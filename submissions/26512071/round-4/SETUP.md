@@ -1,5 +1,7 @@
 # Round 4 개장 전 준비 — 26512071 / fair-furniture
 
+후속 benchmark 기반 튜닝과 **원본 로그를 보존하는 새 오프라인 검증 명령**은 [TUNING_SETUP.md](TUNING_SETUP.md)를 참조하세요. 아래 최초 준비본의 결과와 후속 결과는 별도 receipt입니다.
+
 ## 준비 완료와 아직 하지 않은 일
 
 - 격리 저장소: `C:/Users/qkrgk/Projects/agent-course-round4`. 기존 dirty week07/week08 저장소와 프로세스는 수정·재시작하지 않았습니다.
