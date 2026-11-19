@@ -1,0 +1,39 @@
+{
+  "_doc": "Settings for ops/llm_proxy.py (re-read on every change while it runs; listen needs a restart). No secrets here: tokens live in tokens_file (mode 600), the Anthropic key in ~/.config/ai-agent-market/r4_anthropic.key. Relative paths start at the agent folder. Prices are USD per 1M tokens.",
+  "listen": "127.0.0.1:8790",
+  "day_tz": "Asia/Seoul",
+  "ledger": "logs/llm_usage.jsonl",
+  "tokens_file": "~/.config/ai-agent-market/r4_proxy_tokens.key",
+  "timeout_s": 170,
+  "retries": 1,
+  "keepalive": {"after_s": 5, "every_s": 5},
+  "clients": {
+    "agent": {"model": "claude-sonnet-5-5", "effort": "medium", "max_tokens": 12000, "cache": true,
+              "repair": true, "refusal_fallback": "claude-haiku-5-5", "stop": ["</invoke>", "<function_results>"],
+              "system_replace": [["\"thought\": \"<your reasoning>\"", "\"thought\": \"<one short sentence: why this move>\""]]},
+    "rehearsal-customers": {"model": "claude-haiku-5-5", "effort": "low", "max_tokens": 4000, "cache": true,
+                            "daily_usd": 5, "on_cap": "refuse"}
+  },
+  "budget": {
+    "total_usd": 500,
+    "daily_usd": 35,
+    "hourly_usd": 6,
+    "downgrade_model": "claude-haiku-5-5",
+    "on_total_exhausted": "refuse"
+  },
+  "fallbacks": {
+    "_doc": "server-side refusal fallback (beta server-side-fallback-2026-07-01); Claude Haiku 5.5 has none",
+    "claude-opus-5-5": "default",
+    "claude-sonnet-5-5": "default"
+  },
+  "prices": {
+    "_source": "https://platform.claude.com/docs/en/about-claude/pricing (fetched 2026-11-19); cache_write = 5-minute TTL writes, cache_write_1h = 1-hour TTL writes, cache_read = cache hits and refreshes; Haiku 5.5 'long' applies to the whole request when its prompt (input + cache writes + cache reads) is over 100,000 tokens",
+    "claude-opus-5-5": {"input": 4.0, "output": 20.0, "cache_write": 5.0, "cache_write_1h": 8.0, "cache_read": 0.20},
+    "claude-sonnet-5-5": {"input": 2.0, "output": 10.0, "cache_write": 2.5, "cache_write_1h": 4.0, "cache_read": 0.10},
+    "claude-haiku-5-5": {"input": 0.10, "output": 0.50, "cache_write": 0.125, "cache_write_1h": 0.20, "cache_read": 0.01,
+                         "long": {"over": 100000, "input": 0.50, "output": 2.50, "cache_write": 0.625, "cache_write_1h": 1.0, "cache_read": 0.05}},
+    "claude-sonnet-5": {"input": 2.0, "output": 10.0, "cache_write": 2.5, "cache_write_1h": 4.0, "cache_read": 0.20},
+    "claude-opus-5": {"input": 5.0, "output": 25.0, "cache_write": 6.25, "cache_write_1h": 10.0, "cache_read": 0.50},
+    "claude-opus-4-8": {"input": 5.0, "output": 25.0, "cache_write": 6.25, "cache_write_1h": 10.0, "cache_read": 0.50}
+  }
+}
