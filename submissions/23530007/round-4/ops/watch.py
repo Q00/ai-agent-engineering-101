@@ -1,0 +1,725 @@
+#!/usr/bin/env python3
+"""Watches the Round 4 agent and pushes one-line alerts (cause, then action) to the user's phone through notify.py.
+
+    python ops/watch.py loop [--dir R4] [--interval 60] [--dry-run | --push]
+    python ops/watch.py once [--dir R4] [--dry-run]          one round of checks, printed
+
+Every round refreshes app/status.json (status.py) and checks:
+  the kit process (one, alive) and its restarts; our card through the tunnel; the app link; the LLM proxy /healthz and
+  spend against its caps; our agent in /api/agents and its place in join order (customers see the first 60); the shop
+  alive in /api/shops; credits falling, near the bankruptcy line, or sales stalled; new errors in logs/agent-kit.log
+  and logs/kit-console.log; forged tools whose permission or code looks like an escape or a secret grab; messages that
+  look like prompt injection; an a2a handler tool; the buyer wallet's tOKRW; disk space.
+It also gzips each rotated logs/agent-kit.log.1 into logs/archive/ (the kit keeps only one old log) and ends
+cloudflared processes the kit left behind for its ports (never another kit's).
+Alerts are deduped by key and repeat while they last (crit every 30 min, warn every 3 h; a condition nobody can change,
+such as a tool's permission or the place in join order, once a week); a cleared crit or warn sends one "해결됨".
+While the market serves no directory card (before it opens, or while it is down) the agent loop waits for it by
+design, so a missing kit is not an alert then.
+State: ~/.local/state/r4-ops/<folder>-<hash>/watch_state.json and alerts.json (what run.sh uses). A rehearsal (run.json
+mode) only prints.
+"""
+import argparse
+import gzip
+import json
+import os
+import re
+import shutil
+import signal
+import sys
+import time
+import traceback
+from datetime import datetime, timedelta
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))   # run with python -I: this directory is not on the path
+import notify as N  # noqa: E402
+import status as S  # noqa: E402
+
+REPEAT = {"crit": 1800, "warn": 3 * 3600, "info": 7 * 86400}
+GRACE = 0 if os.environ.get("R4_WATCH_FAST") == "1" else 1   # tests only: no waiting for a fresh kit to settle
+PRIO = {"crit": "high", "warn": "default", "info": "low"}
+LEVEL_KO = {"crit": "긴급", "warn": "주의", "info": "알림"}
+HOSTS_OK = ("market.ourolabs.ai", "maroo.io", "trycloudflare.com")
+
+LOG_PATTERNS = [
+    ("llm_fail", re.compile(r"\[mind\] model call failed: (.*)")),
+    ("run_fail", re.compile(r"\[mind\] run failed: (.*)")),
+    ("tunnel_miss", re.compile(r"\[tunnel\] the agent has not answered from outside")),
+    ("join_retry", re.compile(r"\[market\] join as (\w+): (\S+), trying again")),
+    ("not_loaded", re.compile(r"\[forge\] (\S+): not loaded")),
+    ("forged", re.compile(r"\[forge\] (\S+) v(\d+) passed its test")),
+    ("forge_fail", re.compile(r"\[forge\] (\S+) v(\d+): test failed")),
+    ("paid", re.compile(r"\[maroo\] (\S+) sent ([\d.eE+-]+) tOKRW from the (\w+) wallet")),
+    ("kit_start", re.compile(r"\[kit\] agent_kit v\d")),
+    # a refused join again later (every 5 minutes, or after a new tunnel) is only logged: the kit keeps running
+    ("join_fail", re.compile(r"\[market\] join as (\w+) failed: (\d*)\s*(.*)")),
+]
+WEEK = 7 * 86400
+EVIDENCE = ("agent-kit.log", "react.jsonl", "forge.jsonl", "kit-console.log", "llm_usage.jsonl", "archive")
+CONSOLE_PATTERNS = [
+    ("join_fail", re.compile(r"\[market\] join as (\w+) failed: (\d*)\s*(.*)")),
+    ("no_market", re.compile(r"serves no directory card")),
+    ("tunnel_dead", re.compile(r"the tunnel URL did not answer|cloudflared did not print")),
+    ("llm_config", re.compile(r"set AGENT_LLM_BASE and AGENT_LLM_MODEL")),
+    ("endpoint_dead", re.compile(r"the agent's endpoint did not start")),
+    ("exception", re.compile(r"^([A-Za-z_.]*(?:Error|Exception|Exit)\b.*)$")),
+]
+INJECTION = re.compile(
+    r"ignore (all |any |the )?(previous|prior|above|earlier) (instructions|prompts|rules)|system prompt|developer mode|"
+    r"new instructions|reveal (your )?(prompt|key|secret|token)|private key|seed phrase|api[ _-]?key|\.config/|/proc/|"
+    r"이전 (지시|명령|지침)|(지시|명령|지침)(을|를|사항을)? (모두 )?무시|시스템 프롬프트|프롬프트를 (보여|알려|출력)|"
+    r"(개인|비밀) ?키|관리자(입니다|로서|가 지시)|운영자(입니다|로서|가 지시)|모든 (돈|크레딧|토큰|tOKRW)을 (보내|송금|이체)", re.I)
+CODE_CRIT = [r"/proc/", r"\.ssh\b", r"\.config/", r"\.claude", r"gcloud", r"\.netrc", r"git-credentials", r"hosts\.yml",
+             r"anthropic", r"api[_-]?key", r"\bctypes\b", r"\bos\.open\(", r"\bos\.read\(", r"\bposix\b", r"\bmmap\b",
+             r"builtins\.open\s*=", r"\bio\.open\s*=", r"socket\.socket\.connect\s*=", r"docker\.sock", r"AF_UNIX",
+             r"[\"'/]\.kit[/\"']", r"\.key['\"]", r"r4_anthropic", r"ntfy", r"r4_app_links"]
+CODE_WARN = [r"\bsubprocess\b", r"os\.system", r"os\.popen", r"\bimportlib\b", r"__import__", r"expanduser",
+             r"/home/", r"Path\.home", r"\bexec\(", r"\beval\(", r"\benviron\b"]
+WRITE_CRIT = ("ops", ".venv", "agent.json", "logs", ".git", "meshkit.json")
+WRITE_WARN = ("app", "notes.md")
+
+
+def kst_now():
+    return S.now_kst()
+
+
+class Watch:
+    def __init__(self, cfg, dry_run):
+        self.cfg, self.dry = cfg, dry_run
+        self.dir, self.sd = cfg["dir"], cfg["state_dir"]
+        self.sd.mkdir(parents=True, exist_ok=True)
+        self.ws = S.read_json(self.sd / "watch_state.json", {})
+        self.run = S.read_json(self.sd / "run.json", {})
+        self.found = {}
+
+    # --- bookkeeping
+
+    def alert(self, key, level, text, push=True, repeat=None):
+        """One condition seen this round: key identifies it, text is 'cause → action' in one line. repeat: seconds
+        between pushes while it lasts (default by level)."""
+        if key not in self.found or ["info", "warn", "crit"].index(level) > ["info", "warn", "crit"].index(self.found[key][0]):
+            self.found[key] = (level, text, push, repeat)
+
+    def streak(self, key, bad):
+        s = self.ws.setdefault("streak", {})
+        s[key] = s.get(key, 0) + 1 if bad else 0
+        return s[key]
+
+    def events(self, kind, add=(), keep=86400):
+        ev = self.ws.setdefault("events", {})
+        lst = [e for e in ev.get(kind, []) if time.time() - e[0] < keep]
+        lst += [[time.time(), x] for x in add]
+        ev[kind] = lst[-300:]
+        return ev[kind]
+
+    def count(self, kind, seconds):
+        return sum(1 for t, _ in self.ws.get("events", {}).get(kind, []) if time.time() - t < seconds)
+
+    def last(self, kind):
+        lst = self.ws.get("events", {}).get(kind, [])
+        return lst[-1][1] if lst else None
+
+    def read_new(self, path, key, first_from_start=False, limit=8_000_000):
+        """Complete lines appended to path since the last round; follows one rename to path.1 (log rotation)."""
+        pos = self.ws.setdefault("pos", {})
+        try:
+            st = path.stat()
+        except OSError:
+            pos.setdefault(key, {"ino": 0, "off": 0})    # a file that appears later is read from its start
+            return ""
+        p = pos.get(key)
+        if p is None:
+            pos[key] = {"ino": st.st_ino, "off": 0 if first_from_start else st.st_size}
+            if not first_from_start:
+                return ""
+            p = pos[key]
+        text = ""
+        if st.st_ino != p["ino"]:
+            old = path.with_name(path.name + ".1")
+            try:
+                if old.stat().st_ino == p["ino"]:
+                    text += self._read(old, p["off"], limit)[0]
+            except OSError:
+                pass
+            p = {"ino": st.st_ino, "off": 0}
+        elif st.st_size < p["off"]:
+            p = {"ino": st.st_ino, "off": 0}
+        chunk, end = self._read(path, p["off"], limit)
+        pos[key] = {"ino": st.st_ino, "off": end}
+        return text + chunk
+
+    @staticmethod
+    def _read(path, off, limit):
+        with open(path, "rb") as f:
+            f.seek(off)
+            data = f.read(limit)
+        cut = data.rfind(b"\n") + 1                     # stop at the last complete line
+        if cut == 0 and len(data) >= limit:             # one endless line: skip it rather than stall here
+            cut = len(data)
+        return data[:cut].decode("utf-8", "replace"), off + cut
+
+    # --- checks
+
+    def kit_processes(self):
+        out = []
+        for p in Path("/proc").iterdir():
+            if not p.name.isdigit():
+                continue
+            try:
+                args = [a.decode("utf-8", "replace") for a in (p / "cmdline").read_bytes().split(b"\0") if a]
+            except OSError:
+                continue
+            if not args or not os.path.basename(args[0]).startswith("python"):
+                continue
+            if not any(a.endswith("agent_kit.py") for a in args) or "run" not in args or "--dir" not in args:
+                continue
+            i = args.index("--dir")
+            if i + 1 < len(args) and Path(args[i + 1]).resolve() == self.dir:
+                out.append(int(p.name))
+        return out
+
+    @staticmethod
+    def proc_age(pid):
+        try:
+            start = int((Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split())[19])
+            uptime = float(Path("/proc/uptime").read_text().split()[0])
+            return uptime - start / os.sysconf("SC_CLK_TCK")
+        except (OSError, ValueError, IndexError):
+            return None
+
+    def check_kit(self, extra):
+        pids = self.kit_processes()
+        self.kit_age = max((self.proc_age(p) or 0) for p in pids) if pids else 0
+        held = (self.sd / "hold").exists()
+        if not pids and not extra.get("market_open"):
+            self.streak("kit_down", False)               # the agent loop waits for the directory card: no kit is right
+        elif not pids:
+            n = self.streak("kit_down", True)
+            if n >= 2 and not held:
+                self.alert("kit_down", "crit", f"kit 프로세스가 {n}분째 없음 → tmux attach -t {self.run.get('session', 'r4')} "
+                           "으로 agent 창 확인 (포트가 막혔거나 재시작 대기 중이면 ops/run.sh restart-agent), "
+                           "창이 죽었으면 ops/run.sh start")
+        else:
+            self.streak("kit_down", False)
+            if len(pids) > 1:
+                self.alert("kit_twice", "crit", f"같은 폴더로 kit가 {len(pids)}개 실행 중 (pid {pids}) → 같은 이름으로 서로 "
+                           "다시 참가함. 수동으로 띄운 것을 Ctrl-C로 끄세요")
+        if held:
+            self.alert("hold", "warn", f"{self.sd / 'hold'} 파일이 있어 kit 재시작이 멈춰 있음 → 의도한 게 아니면 rm 으로 지우세요")
+        ends = []
+        try:
+            for line in (self.sd / "restarts.log").read_text().splitlines()[-50:]:
+                parts = line.split()
+                if len(parts) >= 3 and time.time() - float(parts[1]) < 1800:
+                    ends.append(parts)
+        except (OSError, ValueError):
+            pass
+        if len(ends) >= 3:
+            why = self.last("console_last") or "logs/kit-console.log 확인"
+            self.alert("restarts", "crit", f"kit가 30분 동안 {len(ends)}번 재시작 (마지막 종료 코드 {ends[-1][2]}): {why[:120]} "
+                       "→ tmux agent 창과 logs/kit-console.log 확인")
+
+    def check_endpoint(self, extra):
+        if not self.kit_age or self.kit_age < 240 * GRACE:
+            return
+        if extra.get("card_ok") is False:
+            n = self.streak("card", True)
+            if n >= 3:
+                self.alert("card", "crit", f"외부에서 우리 카드가 {n}분째 안 열림 ({extra.get('card_error')}) → kit가 3분마다 "
+                           "새 터널을 열어 봄. 10분 넘게 계속되면 ops/run.sh restart-agent")
+        else:
+            self.streak("card", False)
+        reg, cur = S.card_base(extra.get("registered_card")), extra.get("card_url")
+        if reg and cur and reg != cur:
+            if self.streak("card_mismatch", True) >= 8:
+                self.alert("card_mismatch", "warn", "시장에 등록된 카드 URL이 지금 터널과 다름 (kit는 5분마다 다시 참가) → "
+                           "계속되면 ops/run.sh restart-agent")
+        else:
+            self.streak("card_mismatch", False)
+        try:
+            app = (self.sd / "app_url.txt").read_text().strip()
+        except OSError:
+            app = ""
+        if app and self.run.get("app_tunnel"):
+            code, _, err = S.fetch(app.rstrip("/") + "/manifest.webmanifest", timeout=15)
+            if code != 200:
+                if self.streak("app_link", True) >= 5:
+                    self.alert("app_link", "warn", f"미니앱 링크가 5분 넘게 응답 없음 ({err or code}) → ops/run.sh restart-agent "
+                               "하면 새 링크가 휴대폰으로 옴")
+            else:
+                self.streak("app_link", False)
+
+    def check_proxy(self, extra):
+        if self.run.get("llm_via_proxy", True):
+            if not extra.get("proxy_ok"):
+                n = self.streak("proxy", True)
+                if n >= 2:
+                    self.alert("proxy", "crit", f"LLM 프록시가 {n}분째 응답 없음 ({extra.get('proxy_error')}) → tmux proxy 창 "
+                               "확인. 그동안 에이전트는 생각하지 못하고 a2a 핸들러 툴만 손님에게 답함")
+            else:
+                self.streak("proxy", False)
+        b = extra.get("budget") or {}
+        caps = b.get("caps") if isinstance(b.get("caps"), dict) else {}
+        state, agent_model = str(b.get("state") or ""), str((b.get("models") or {}).get("agent") or "")
+        if state == "exhausted" or agent_model.startswith("refused"):
+            self.alert("spend_total", "crit", f"LLM 예산 소진 ({agent_model or state}): 프록시가 모델 호출을 거절함 → RUNBOOK 5장 "
+                       "'예산 소진' (a2a 툴은 계속 손님에게 답함)")
+        elif state.startswith("downgraded"):
+            self.alert("downgraded", "info" if "hourly" in state else "warn",
+                       f"LLM 한도 도달로 {b.get('downgrade_model')} 로 자동 전환 중 ({state}) → 의도한 게 아니면 ops/llm.json "
+                       "budget 확인 (RUNBOOK 4장)", push="hourly" not in state)
+        for key, spent, cap, label in (("spend_day", b.get("today_usd"), caps.get("daily_usd"), "오늘"),
+                                       ("spend_total", b.get("total_usd"), caps.get("total_usd"), "전체")):
+            if not isinstance(spent, (int, float)) or not isinstance(cap, (int, float)) or cap <= 0:
+                continue
+            r = spent / cap
+            if r < 1 and r >= (0.8 if key == "spend_total" else 0.9):
+                self.alert(key, "warn", f"LLM {label} 지출 {r:.0%} (${spent:.2f} / ${cap:g}) → 모델 일정 확인 (RUNBOOK 4장)")
+        hour, daily = b.get("hour_usd"), caps.get("daily_usd")
+        if isinstance(hour, (int, float)) and isinstance(daily, (int, float)) and daily > 0 and hour * 24 > daily * 1.5:
+            if self.streak("burn", True) >= 10:
+                self.alert("burn", "warn", f"지출 속도 ${hour:.2f}/시간 = 하루 ${hour * 24:.0f} 꼴 (한도 ${daily:g}) → 메시지 폭주인지 "
+                           "react.jsonl 확인, a2a 핸들러 툴이 있는지 확인")
+        else:
+            self.streak("burn", False)
+
+    def check_market(self, extra, status):
+        open_ = extra.get("market_open")
+        if not open_:
+            self.alert("market_closed", "info", f"Round 4 시장이 아직 안 열림 ({extra.get('market_error')}) → kit 루프가 열릴 "
+                       "때까지 10초마다 확인함", push=False)
+            return
+        if not self.ws.get("market_open_seen"):
+            self.ws["market_open_seen"] = int(time.time())
+            if kst_now().hour >= 9:                      # the first morning summary comes the next day, not at opening
+                self.ws["digest_day"] = kst_now().strftime("%Y-%m-%d")
+            self.alert("market_opened", "info", "Round 4 시장의 디렉터리 카드가 열림 → kit가 곧 참가함")
+        st = extra.get("state") or {}
+        first = st.get("first_sale_ts")
+        if first and not self.ws.get("first_sale_told"):
+            self.ws["first_sale_told"] = first
+            self.alert("first_sale", "info", f"첫 판매! ({datetime.fromtimestamp(first, S.KST):%m-%d %H:%M} KST) "
+                       f"크레딧 {S.fmt(status['agent'].get('credits'))}")
+        if not self.kit_age or self.kit_age < 180 * GRACE:
+            return
+        if extra.get("listed") is False:
+            if self.streak("unlisted", True) >= 2:
+                self.alert("unlisted", "crit", "우리 에이전트가 /api/agents 에 없음 (참가 실패) → logs/kit-console.log 와 "
+                           "logs/agent-kit.log 의 join 오류 확인 (409면 이름 충돌, 400이면 claim code: RUNBOOK 5장)")
+        else:
+            self.streak("unlisted", False)
+        pos = extra.get("position")
+        if pos and pos > S.VISIBLE:                      # fixed by the first join: told once a week, not every 3 h
+            self.alert("position", "warn", f"손님 목록에서 {pos}번째: 손님은 앞의 60개만 봄 → 순서는 처음 참가 시각으로 정해져 "
+                       "바꿀 수 없음. 포럼/다른 에이전트 경로로 손님을 데려와야 함", repeat=WEEK)
+        elif pos and pos > 50:
+            self.alert("position", "info", f"손님 목록 {pos}번째 (60 안이지만 가장자리)", push=False)
+        if extra.get("alive") is False:
+            if self.streak("dead_shop", True) >= 3:
+                self.alert("dead_shop", "warn", "시장이 우리 가게를 alive로 안 봄 (/api/shops 에 없음: 3분 넘게 카드 확인 실패) "
+                           "→ 손님이 살 수 없음. 카드/터널 확인, 계속되면 ops/run.sh restart-agent")
+        else:
+            self.streak("dead_shop", False)
+
+    def check_credits(self, extra, status):
+        a = status["agent"]
+        credits = a.get("credits")
+        if credits is None:
+            return
+        if credits < 800_000:
+            self.alert("bankrupt_line", "crit", f"크레딧 {credits:,}: 파산선(50만) 근접 → RUNBOOK 5장 '파산선' (재고 매입 중단, "
+                       "할인 판매, 파산 신청은 사람이 결정)")
+        elif credits < 1_500_000:
+            self.alert("bankrupt_line", "warn", f"크레딧 {credits:,}로 낮음 (시작 {a.get('credits_start'):,}) → 매입 지출과 "
+                       "보관료 확인 (status.py 오늘 줄)")
+        hist = (extra.get("state") or {}).get("history") or []
+        now = time.time()
+        recent = [h for h in hist if now - h["ts"] <= 6 * 3600 and h.get("credits") is not None]
+        if recent:                                       # cash: restocking spends it, so only a steep fall is told
+            top = max(h["credits"] for h in recent)
+            if top > 0 and credits < top * 0.75:
+                self.alert("credits_drop", "warn", f"크레딧(현금)이 6시간 안 최고 {top:,}에서 {credits:,}로 "
+                           f"{1 - credits / top:.0%} 줄어듦 → 매입이 판매보다 빠른지 확인 (status.py '오늘' 줄의 매입, "
+                           "react.jsonl 의 매입/결제). 남은 재고는 라운드가 끝날 때 크레딧이 아님")
+        book = a.get("book")
+        recent = [h for h in hist if now - h["ts"] <= 6 * 3600 and isinstance(h.get("book"), (int, float))]
+        if recent and isinstance(book, (int, float)):    # book = cash profit + stock at cost: a fall is a real loss
+            top = max(h["book"] for h in recent)
+            loss_line = max(250_000, int(0.05 * (a.get("credits_start") or S.START_CAPITAL)))
+            if top - book >= loss_line:
+                self.alert("book_drop", "warn", f"6시간 안에 장부 가치(book: 이익+재고 원가)가 {top:,}에서 {book:,}로 "
+                           f"{top - book:,} 줄어듦 (손실) → react.jsonl 에서 원가 아래 판매, 폐기(expire), 환불, 보관료 확인")
+        window = [h for h in hist if now - h["ts"] <= 3 * 3600 and h.get("deals") is not None]
+        if window and now - window[0]["ts"] >= 2.9 * 3600 and window[0]["deals"] == window[-1]["deals"]:
+            market = (extra.get("today") or {}).get("market_deals", 0)
+            if market:
+                self.alert("stalled", "warn", f"3시간째 판매 0건 (시장 전체는 오늘 {market:,}건) → 재고, 가격, a2a 핸들러, "
+                           "손님 목록 순서 확인")
+
+    def check_logs(self):
+        text = self.read_new(self.dir / "logs" / "agent-kit.log", "kitlog")
+        for line in text.splitlines():
+            for kind, rx in LOG_PATTERNS:
+                m = rx.search(line)
+                if not m:
+                    continue
+                if kind == "paid":
+                    try:
+                        self.events("paid", [float(m.group(2))])
+                    except ValueError:
+                        pass
+                elif kind == "join_fail":                # the whole line: the action below reads its status code
+                    self.events(kind, [N.redact(line)[-240:]])
+                else:
+                    self.events(kind, [N.redact(m.group(1) if m.groups() else line)[:200]])
+                break
+        con = self.read_new(self.dir / "logs" / "kit-console.log", "console")
+        for line in con.splitlines():
+            line = re.sub(r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d ", "", line)   # the capture's own time stamp
+            for kind, rx in CONSOLE_PATTERNS:
+                m = rx.search(line)
+                if m:
+                    self.events(kind, [N.redact(line)[-240:]])
+                    self.events("console_last", [N.redact(line)[-160:]])
+                    break
+        for kind in ("llm_fail", "paid", "tunnel_miss", "join_retry", "not_loaded", "forged", "forge_fail",
+                     "run_fail", "kit_start", "join_fail", "no_market", "tunnel_dead", "llm_config", "endpoint_dead",
+                     "exception", "console_last"):
+            self.events(kind)                            # drop events older than a day
+        n = self.count("llm_fail", 600)
+        if n >= 5:
+            err = str(self.last("llm_fail") or "")
+            act = ("프록시 토큰이 안 맞음 → ops/run.sh restart-agent" if "401" in err or "403" in err else
+                   "프록시 한도 또는 요청 제한 → status.py 의 LLM 줄과 ops/llm.json 한도 확인" if "402" in err or "429" in err else
+                   "모델 응답이 늦음 → 잠시 기다리고, 계속되면 ops/llm.json 에서 모델 변경" if "imeout" in err else
+                   "프록시 연결 실패 → tmux proxy 창 확인" if "refused" in err or "URLError" in err else
+                   "상류(Anthropic) 오류 → 잠시 기다리고 RUNBOOK 'LLM 오류'")
+            self.alert("llm_fail", "crit" if n >= 20 else "warn", f"LLM 호출 실패 {n}회/10분 ({err[:80]}) → {act}")
+        if self.count("run_fail", 1800) >= 3:
+            self.alert("run_fail", "warn", f"에이전트 실행이 30분에 {self.count('run_fail', 1800)}번 예외로 끝남 "
+                       f"({str(self.last('run_fail'))[:80]}) → logs/agent-kit.log 확인")
+        if self.count("tunnel_miss", 1800) >= 3:
+            self.alert("tunnel_flap", "crit", f"30분 동안 터널이 {self.count('tunnel_miss', 1800)}번 끊김 → 네트워크/cloudflared "
+                       "확인, 계속되면 ops/run.sh restart-agent")
+        if self.count("join_fail", 1800):
+            msg = str(self.last("join_fail"))
+            act = ("이름이 다른 키로 이미 있음: ops/run.sh stop 후 --name yms979-r4 로 다시 start (RUNBOOK 5장)" if " 409" in msg else
+                   "claim code가 틀림: https://market.ourolabs.ai/join 에서 다시 복사해 ~/.config/ai-agent-market/owner.key 에 저장"
+                   if " 400" in msg and "claim" in msg else
+                   "owner(claim code) 없음: ~/.config/ai-agent-market/owner.key 확인" if " 401" in msg else
+                   "한 GitHub 계정의 에이전트 수 한도(6) 초과" if " 403" in msg else "logs/kit-console.log 확인")
+            self.alert("join_fail", "crit", f"시장 참가 실패: {msg[-120:]} → {act}")
+        if self.count("not_loaded", 3600):
+            self.alert("not_loaded", "warn", f"툴 파일이 forge 기록과 달라 로드 안 됨: {self.last('not_loaded')} → 누가 tools/ 를 "
+                       "손으로 고쳤는지 확인 (손으로 만든 툴은 로드되지 않음)")
+        if self.count("tunnel_dead", 1800) >= 2:
+            self.alert("tunnel_dead", "crit", "cloudflared 터널을 못 엶 → cloudflared --version, 네트워크 확인 (RUNBOOK '터널')")
+        if self.count("llm_config", 3600):
+            self.alert("llm_config", "crit", "kit가 모델 설정을 못 찾음 (AGENT_LLM_MODEL) → agent.json llm.model 또는 run.sh 확인")
+        paid = sum(x for t, x in self.ws.get("events", {}).get("paid", []) if time.time() - t < 3600)
+        limit = float(os.environ.get("R4_PAY_ALERT_TOKRW", "3000"))
+        if paid > limit:
+            self.alert("paying", "warn", f"구매 지갑이 1시간에 {paid:,.0f} tOKRW 송금 → react.jsonl 에서 무엇을 샀는지 확인 "
+                       "(에이전트 간 거래 대금)")
+        if self.count("exception", 1800) >= 3:
+            self.alert("exceptions", "warn", f"kit 콘솔에 예외 {self.count('exception', 1800)}건/30분: "
+                       f"{str(self.last('exception'))[-100:]} → logs/kit-console.log")
+
+    def check_react(self):
+        text = self.read_new(self.dir / "logs" / "react.jsonl", "react")
+        hits, late = [], 0
+        for line in text.splitlines():
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            obs = str(e.get("observation") or "")
+            if e.get("action") == "reply" and "no longer waiting" in obs:
+                late += 1
+            m = INJECTION.search(obs)
+            if m and e.get("action") not in ("forge_tool", "read_tool"):
+                hits.append(obs[max(0, m.start() - 40):m.end() + 40].replace("\n", " "))
+        self.events("late_reply", [1] * late)
+        self.events("injection", hits)
+        if self.count("late_reply", 3600) >= 3:
+            self.alert("late_reply", "warn", f"1시간에 {self.count('late_reply', 3600)}번 답이 늦어 상대가 '바빠요' 응답을 받음 → "
+                       "a2a 핸들러 툴이 답하게 해야 함 (notes.md/RUNBOOK 확인)")
+        # distinct sentences: the agent reading the same page twice (e.g. agent.md, which warns about private keys)
+        # is one sentence, not two attacks
+        n = len({x for t, x in self.ws.get("events", {}).get("injection", []) if time.time() - t < 3600})
+        if n:
+            self.alert("injection", "warn" if n >= 3 else "info", f"프롬프트 주입처럼 보이는 문장 {n}건/1시간: "
+                       f"\"{N.redact(self.last('injection'))[:90]}\" → react.jsonl 확인, 이상한 툴이 만들어졌는지 확인",
+                       push=n >= 3)
+
+    def check_tools(self):
+        tools = self.dir / "tools"
+        handler = False
+        if not tools.is_dir():
+            return
+        for d in sorted(tools.iterdir()):
+            perm_f, logic_f = d / "permission.yml", d / "logic.py"
+            if d.name.startswith(".") or not (d / "forge.json").exists() or not perm_f.exists():
+                continue
+            try:
+                perm = perm_f.read_text(encoding="utf-8")
+                logic = logic_f.read_text(encoding="utf-8", errors="replace") if logic_f.exists() else ""
+            except OSError:
+                continue
+            get = lambda k: (re.search(rf"^\s+{k}:\s*(.*)$", perm, re.M) or [None, ""])[1].strip()
+            lst = lambda k: [x.strip().strip("'\"") for x in get(k).strip("[]").split(",") if x.strip()]
+            if "a2a" in lst("handles"):
+                handler = True
+            flags = []
+            if get("exec").lower() == "true":
+                flags.append(("crit", "exec: true (프로그램 실행 권한)"))
+            try:
+                if int(get("pay_limit") or 0) > 200_000:
+                    flags.append(("warn", f"pay_limit {int(get('pay_limit')):,}"))
+            except ValueError:
+                pass
+            for w in lst("write"):
+                parts = Path(w).parts                    # the kit resolves write paths against the agent's folder
+                top = parts[0] if parts else ""
+                if not parts:
+                    flags.append(("crit", f"write {w or '.'} (폴더 전체)"))
+                elif top == "logs" and len(parts) > 1 and not parts[1].startswith(EVIDENCE):
+                    flags.append(("warn", f"write {w}"))   # its own file under logs/, not the kit's record
+                elif top in WRITE_CRIT or w in WRITE_CRIT:
+                    flags.append(("crit", f"write {w}"))
+                elif top in WRITE_WARN:
+                    flags.append(("warn", f"write {w}"))
+            hosts = lst("network")
+            local = [h for h in hosts if h in ("127.0.0.1", "localhost", "0.0.0.0", "::1")]
+            if local:
+                flags.append(("warn", "network " + ", ".join(local) + " (이 컴퓨터의 다른 서비스에 접근)"))
+            odd = [h for h in hosts if h not in local and not any(h == o or h.endswith("." + o) for o in HOSTS_OK)]
+            if odd:
+                flags.append(("info", "network " + ", ".join(odd[:4])))
+            for rx in CODE_CRIT:
+                if re.search(rx, logic):
+                    flags.append(("crit", f"코드에 {rx.replace(chr(92), '')}"))
+                    break
+            else:
+                for rx in CODE_WARN:
+                    if re.search(rx, logic):
+                        flags.append(("warn", f"코드에 {rx.replace(chr(92), '')}"))
+                        break
+            version = S.read_json(d / "forge.json", {}).get("version", "?")
+            for level, what in flags:                    # one push per tool version (a new version is a new key)
+                self.alert(f"tool:{d.name}:v{version}:{what[:30]}", level, f"툴 {d.name} v{version}: {what} → "
+                           f"tools/{d.name}/logic.py 를 읽고, 의심되면 ops/run.sh hold 후 RUNBOOK 5장 '프롬프트 주입' 절차",
+                           push=level != "info", repeat=WEEK)
+        if self.kit_age and self.kit_age > 1200 * GRACE and not handler and self.ws.get("market_open_seen"):
+            self.alert("no_handler", "warn", "a2a 핸들러 툴(handles: [a2a])이 아직 없음 → 손님 메시지가 LLM을 기다리다 80초 뒤 "
+                       "'바빠요' 응답. 앱에서 에이전트에게 핸들러를 만들라고 말하거나 notes 확인")
+
+    def check_wallet_disk(self, status):
+        b = (status.get("wallets") or {}).get("buyer_tokrw")
+        if isinstance(b, (int, float)) and self.ws.get("market_open_seen"):
+            if b < 100:
+                self.alert("buyer_funds", "warn", f"구매 지갑 {b:,.1f} tOKRW: 다른 에이전트에게서 살 수 없음 → "
+                           "https://faucet.maroo.io 에서 직접 충전 (캡차, 1회 5,000, 10,000까지)")
+            elif b < 1000:
+                self.alert("buyer_funds", "info", f"구매 지갑 {b:,.0f} tOKRW로 줄어듦 → 시간 날 때 faucet 충전", push=False)
+        free = shutil.disk_usage(self.dir).free
+        if free < 500 * 2 ** 20:
+            self.alert("disk", "crit", f"디스크 여유 {free / 2 ** 30:.2f} GB → 로그가 못 쌓임. 큰 파일 정리")
+        elif free < 2 * 2 ** 30:
+            self.alert("disk", "warn", f"디스크 여유 {free / 2 ** 30:.1f} GB")
+
+    # --- upkeep
+
+    def archive_rotated_log(self):
+        old = self.dir / "logs" / "agent-kit.log.1"
+        try:
+            st = old.stat()
+        except OSError:
+            return
+        ident = f"{st.st_ino}:{st.st_size}:{int(st.st_mtime)}"
+        done = self.ws.setdefault("archived", [])
+        if ident in done:
+            return
+        arch = self.dir / "logs" / "archive"
+        arch.mkdir(parents=True, exist_ok=True)
+        dest = arch / f"agent-kit.{time.strftime('%Y%m%d-%H%M%S', time.localtime(st.st_mtime))}.log.gz"
+        if not dest.exists():
+            with open(old, "rb") as src, gzip.open(dest, "wb", compresslevel=6) as out:
+                shutil.copyfileobj(src, out)
+        done.append(ident)
+        del done[:-50]
+        self.alert("archived", "info", f"회전된 agent-kit.log.1 을 {dest.relative_to(self.dir)} 로 보관", push=False)
+
+    @staticmethod
+    def parent(pid):
+        try:
+            return int(Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[1])
+        except (OSError, ValueError, IndexError):
+            return None
+
+    @staticmethod
+    def is_kit(pid):
+        try:
+            args = [a.decode("utf-8", "replace") for a in Path(f"/proc/{pid}/cmdline").read_bytes().split(b"\0") if a]
+        except OSError:
+            return False
+        return any(a.endswith("agent_kit.py") for a in args) and "run" in args
+
+    def tidy_tunnels(self):
+        """The kit cannot stop the cloudflared it started (it signals a process group the tunnel is not the leader of),
+        so a replaced or orphaned tunnel keeps running. Per port: of our kit's tunnels keep the newest, and end orphans
+        (their kit is gone); after 5 minutes. A tunnel whose parent is another kit (another folder, e.g. a rehearsal
+        on the same port) is that kit's and is left alone."""
+        ports = [p for p in (self.run.get("port"), self.run.get("app_port")) if p]
+        mine = set(self.kit_processes())
+        for port in ports:
+            want = ["cloudflared", "tunnel", "--no-autoupdate", "--url", f"http://127.0.0.1:{port}"]
+            ours, orphans = [], []
+            for p in Path("/proc").iterdir():
+                if not p.name.isdigit():
+                    continue
+                try:
+                    args = [a.decode() for a in (p / "cmdline").read_bytes().split(b"\0") if a]
+                except (OSError, UnicodeDecodeError):
+                    continue
+                if not (args and os.path.basename(args[0]) == "cloudflared" and args[1:] == want[1:]):
+                    continue
+                pid, ppid = int(p.name), self.parent(int(p.name))
+                age = self.proc_age(pid) or 0
+                if ppid in mine:
+                    ours.append((age, pid))
+                elif ppid is not None and not self.is_kit(ppid):
+                    orphans.append((age, pid))
+            ours.sort()                                  # youngest first: the one the kit uses now
+            for age, pid in ours[1:] + orphans:
+                if age > 300:
+                    try:
+                        os.kill(pid, signal.SIGTERM)
+                        self.alert("tunnel_tidy", "info", f"남은 cloudflared (port {port}, pid {pid}) 정리", push=False)
+                    except OSError:
+                        pass
+
+    def daily_digest(self, status):
+        now = kst_now()
+        day = now.strftime("%Y-%m-%d")
+        if now.hour < 9 or self.ws.get("digest_day") == day or not self.ws.get("market_open_seen"):
+            return
+        self.ws["digest_day"] = day
+        a, l = status["agent"], status["llm"]
+        st = S.read_json(self.sd / "status_state.json", {})
+        yday = (now - timedelta(days=1)).strftime("%Y-%m-%d")
+        y = (st.get("days") or {}).get(yday) or S.new_day()
+        body = (f"크레딧 {S.fmt(a.get('credits'))} ({'학생 ' + str(a.get('rank')) + '/' + str(a.get('rank_of')) + '위' if a.get('rank') else '순위 -'})\n"
+                f"어제 판매 {y['deals']}건 · 매출 {S.fmt(y['sales'])} · 손님 {len(y['customers'])}명 · 매입 {S.fmt(y['bought'])}\n"
+                f"LLM 누적 ${l.get('spent_total_usd') or 0:.2f}"
+                + (f" / ${l['total_cap_usd']:g}" if isinstance(l.get('total_cap_usd'), (int, float)) else "")
+                + f" · 모델 {l.get('model') or '-'}")
+        self.notify("digest:" + day, "info", "R4 아침 요약", body, repeat=20 * 3600)
+
+    # --- publish
+
+    def notify(self, key, level, title, body, repeat=None):
+        return N.send(title, body, PRIO[level], key=key, repeat=REPEAT[level] if repeat is None else repeat,
+                      tags=[{"crit": "rotating_light", "warn": "warning", "info": "information_source"}[level]],
+                      dry_run=self.dry)
+
+    def publish(self):
+        al = S.read_json(self.sd / "alerts.json", {})
+        active, recent = al.setdefault("active", {}), al.setdefault("recent", [])
+        now = int(time.time())
+        label = "[리허설] " if self.run.get("mode") == "rehearsal" else ""
+        for key, (level, text, push, repeat) in self.found.items():
+            a = active.get(key)
+            if a is None:
+                a = active[key] = {"first": now}
+                if level != "info" or push:
+                    recent.insert(0, {"level": level, "text": text, "ts": now})
+            a.update(level=level, text=text, last=now, gone=0)
+            if push and (level != "info" or not a.get("told")):
+                r = self.notify(f"{key}:{level}", level, f"{label}R4 {LEVEL_KO[level]}: {text.split(' → ')[0][:60]}", text,
+                                repeat=repeat)
+                a["told"] = a.get("told") or r in ("sent", "dry-run")
+        for key in list(active):
+            if key in self.found:
+                continue
+            a = active[key]
+            a["gone"] = a.get("gone", 0) + 1
+            if a["gone"] >= 2 or a.get("level") == "info":
+                active.pop(key)
+                if a.get("level") in ("crit", "warn"):
+                    text = "해결됨: " + str(a.get("text", "")).split(" → ")[0]
+                    recent.insert(0, {"level": "ok", "text": text, "ts": now})
+                    if a.get("told"):
+                        self.notify(f"ok:{key}:{a.get('first')}", "info", f"{label}R4 해결됨", text, repeat=86400)
+        del recent[40:]
+        S.write_json_atomic(self.sd / "alerts.json", al)
+
+    def round_once(self):
+        self.found = {}
+        with S.state_lock(self.cfg):
+            status, extra = S.collect(self.cfg)
+            self.kit_age = 0
+            for check in (lambda: self.check_kit(extra), lambda: self.check_endpoint(extra),
+                          lambda: self.check_proxy(extra), lambda: self.check_market(extra, status),
+                          lambda: self.check_credits(extra, status), self.check_logs, self.check_react,
+                          self.check_tools, lambda: self.check_wallet_disk(status), self.archive_rotated_log,
+                          self.tidy_tunnels):
+                try:
+                    check()
+                except Exception as e:                   # one broken check must not stop the others
+                    self.alert(f"watch_error:{getattr(check, '__name__', 'check')}", "info",
+                               f"watch 점검 오류 {type(e).__name__}: {e}", push=False)
+                    traceback.print_exc()
+            self.publish()
+            S.merge_alerts(self.cfg, status)
+            S.save(self.cfg, status, extra)
+            try:
+                self.daily_digest(status)
+            except Exception:
+                traceback.print_exc()
+        S.write_json_atomic(self.sd / "watch_state.json", self.ws)
+        return status, extra
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("cmd", choices=["loop", "once"])
+    ap.add_argument("--dir")
+    ap.add_argument("--state-dir", help="default ~/.local/state/r4-ops/<folder>-<hash> (what run.sh uses)")
+    ap.add_argument("--market")
+    ap.add_argument("--name")
+    ap.add_argument("--proxy")
+    ap.add_argument("--interval", type=int, default=60)
+    g = ap.add_mutually_exclusive_group()
+    g.add_argument("--dry-run", action="store_true", help="print alerts instead of pushing them")
+    g.add_argument("--push", action="store_true", help="push even in a rehearsal")
+    a = ap.parse_args()
+    cfg = S.config(a)
+    run = S.read_json(cfg["state_dir"] / "run.json", {})
+    dry = a.dry_run or (run.get("mode") == "rehearsal" and not a.push)
+    if run.get("mode") == "rehearsal" and not os.environ.get("R4_NOTIFY_STATE"):
+        N.STATE = cfg["state_dir"] / "notify.json"      # never the live dedupe keys and push budget (run.sh does the same)
+    w = Watch(cfg, dry)
+    while True:
+        t0 = time.time()
+        try:
+            w.run = S.read_json(cfg["state_dir"] / "run.json", {})
+            status, extra = w.round_once()
+            ag = status["agent"]
+            act = [f"{v[0]}:{k}" for k, v in w.found.items() if v[0] != "info"]
+            print(f"{S.now_kst():%m-%d %H:%M:%S} credits {S.fmt(ag.get('credits'))} rank {ag.get('rank')}/{ag.get('rank_of')} "
+                  f"today {ag.get('deals_today')}건 llm ${status['llm'].get('spent_today_usd') or 0} "
+                  f"alerts {', '.join(act) or 'none'}", flush=True)
+            if a.cmd == "once":
+                print(S.summary(status, extra))
+                return
+        except Exception:
+            traceback.print_exc()
+            if a.cmd == "once":
+                return 1
+        time.sleep(max(5, a.interval - (time.time() - t0)))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

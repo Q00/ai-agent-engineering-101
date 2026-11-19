@@ -1,0 +1,577 @@
+#!/usr/bin/env python3
+"""Read-only status of our Round 4 agent: credits, class rank, today's sales, stock, LLM spend. Writes app/status.json
+for the mini app and prints a one-screen Korean summary.
+
+    python ops/status.py [--market URL] [--name yms979] [--dir R4] [--proxy http://127.0.0.1:8790]
+                         [--out R4/app/status.json] [--no-write] [--json]
+
+Where the numbers come from (all public GETs; the market is never written to):
+  /api/board    our shop row: profit (= balance - start - injected), stock_units, stock_cost, deals, revenue,
+                bankruptcies; owners and the class flags, for the rank among students.
+                The shop's balance itself is only in /api/inventory, which needs the shop's token (it stays inside the
+                kit), so credits = start + profit + what bankruptcies gave (seen on the ledger), unless the board
+                carries "credits" or "balance" itself; agent.credits_basis says which.
+  /api/ledger   read forward from a saved cursor: today's (KST) deals, sales, customers, restock spend, fees.
+  /api/agents   our place in join order among agents with a card (customers see the first 60).
+  /api/shops    whether the market counts us alive, and our stock by SKU.
+  /api/chain    the Maroo RPC, for the buyer and shop wallet balances (eth_getBalance, every 5 minutes).
+  proxy /budget LLM spend and caps (ops/llm_proxy.py).
+While the market serves no directory card (/.well-known/agent-card.json: not Round 4 yet, or down), only that card and
+the proxy are read.
+State (ledger cursor, day counters, history) lives in ~/.local/state/r4-ops/<folder>-<hash>/status_state.json.
+"""
+import argparse
+import fcntl
+import hashlib
+import json
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.request
+from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+OPS = Path(__file__).resolve().parent
+R4 = OPS.parent
+LIVE_MARKET = "https://market.ourolabs.ai"
+KST = timezone(timedelta(hours=9), "KST")
+START_CAPITAL = 5_000_000              # server.py START_CAPITAL (MARKET_START_CAPITAL)
+BANKRUPT_LINE = 500_000
+CREDIT_WEI = 10 ** 15                  # 1,000 credits = 1 tOKRW
+VISIBLE = 60                           # customers list the first 60 agents with a card
+LEDGER_PAGE = 500
+LEDGER_PAGES = 40                      # pages per refresh at most; the rest waits for the next refresh
+CHAIN_EVERY = 300
+HISTORY_FINE = 48 * 3600               # 5-minute points for 2 days, then hourly points for 15 days
+HISTORY_KEEP = 15 * 86400
+PERSONA_NAME = re.compile(r"^[가-힣]{2,4}-[0-9a-f]{4}$")   # customer.py persona_name()
+ADDR = r"0x[0-9a-fA-F]{40}"
+
+
+# --- small helpers
+
+def now_kst():
+    return datetime.now(KST)
+
+
+def kst_day(ts):
+    return datetime.fromtimestamp(ts, KST).strftime("%Y-%m-%d")
+
+
+def read_json(path, default):
+    try:
+        return json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return default
+
+
+def write_json_atomic(path, data):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name("." + path.name + ".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def fetch(url, timeout=15, data=None, headers=None):
+    """(status, json or None, error or None); never raises."""
+    h = {"user-agent": "r4-ops-status", "accept": "application/json"}
+    if data is not None:
+        h["content-type"] = "application/json"
+    h.update(headers or {})
+    req = urllib.request.Request(url, data=None if data is None else json.dumps(data).encode(), headers=h)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            body = r.read(30_000_000)
+            try:
+                return r.status, (json.loads(body) if body else None), None
+            except ValueError:
+                return r.status, None, "not JSON"
+    except urllib.error.HTTPError as e:
+        return e.code, None, f"HTTP {e.code}"
+    except (urllib.error.URLError, OSError, ValueError) as e:
+        return None, None, f"{type(e).__name__}: {getattr(e, 'reason', e)}"
+
+
+def norm_url(u):
+    return (u or "").strip().rstrip("/")
+
+
+def card_base(card_url):
+    return norm_url(str(card_url or "").removesuffix("/.well-known/agent-card.json"))
+
+
+def fmt(n):
+    return "-" if n is None else f"{int(n):,}"
+
+
+def state_dir_for(d):
+    """~/.local/state/r4-ops/<folder>-<hash>: outside the agent's folder, so its forged tools cannot edit what the
+    operator scripts read (run.sh computes the same name)."""
+    d = Path(d).resolve()
+    root = Path(os.environ.get("R4_STATE_ROOT") or Path.home() / ".local" / "state" / "r4-ops")
+    return root / f"{d.name}-{hashlib.sha1(str(d).encode()).hexdigest()[:8]}"
+
+
+def config(args=None):
+    a = args or argparse.Namespace()
+    d = Path(getattr(a, "dir", None) or os.environ.get("R4_DIR") or R4).resolve()
+    sd = Path(getattr(a, "state_dir", None) or os.environ.get("R4_STATE_DIR") or state_dir_for(d))
+    run = read_json(sd / "run.json", {})
+    market = (getattr(a, "market", None) or os.environ.get("R4_MARKET") or run.get("market") or LIVE_MARKET).rstrip("/")
+    return {
+        "dir": d,
+        "state_dir": sd,
+        "market": market,
+        "live": market == LIVE_MARKET,
+        "name": getattr(a, "name", None) or os.environ.get("R4_NAME") or run.get("name") or "yms979",
+        "proxy": (getattr(a, "proxy", None) or os.environ.get("R4_PROXY") or run.get("proxy")
+                  or "http://127.0.0.1:8790").rstrip("/"),
+        "out": Path(getattr(a, "out", None) or d / "app" / "status.json"),
+        "out_given": bool(getattr(a, "out", None)),
+        "start": int(getattr(a, "start", None) or os.environ.get("R4_START_CREDITS") or run.get("start") or START_CAPITAL),
+        "ledger": not getattr(a, "no_ledger", False),
+        "chain": not getattr(a, "no_chain", False),
+        "any_round": getattr(a, "any_round", False),
+        "proxy_used": run.get("llm_via_proxy", True) is not False,
+    }
+
+
+@contextmanager
+def state_lock(cfg):
+    cfg["state_dir"].mkdir(parents=True, exist_ok=True, mode=0o700)
+    with open(cfg["state_dir"] / "status.lock", "a+") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield
+
+
+def roster_logins():
+    """GitHub logins of the class from roster/<student-id>.md (the repository's own list)."""
+    out, root = set(), OPS.parents[3] / "roster"       # ops/ -> round-4 -> 23530007 -> submissions -> repository
+    if root.is_dir():
+        for f in root.glob("*.md"):
+            m = re.search(r"^\s*-\s*github:\s*([A-Za-z0-9-]+)", f.read_text(encoding="utf-8", errors="replace"), re.M)
+            if m:
+                out.add(m.group(1).lower())
+    return out
+
+
+def tail_text(path, nbytes):
+    try:
+        with open(path, "rb") as f:
+            f.seek(0, 2)
+            size = f.tell()
+            f.seek(max(0, size - nbytes))
+            return f.read().decode("utf-8", "replace")
+    except OSError:
+        return ""
+
+
+def kit_log_facts(d, st):
+    """What the kit's log says about our endpoint and wallets: every tunnel URL, the current card base URL."""
+    text = tail_text(d / "logs" / "agent-kit.log", 4_000_000)
+    facts = st.setdefault("kit", {})
+    urls = facts.setdefault("urls", [])
+    current = None
+    for m in re.finditer(r"\[maroo\] shop wallet (" + ADDR + r"), buyer wallet (" + ADDR + r")", text):
+        facts["shop_wallet"], facts["buyer_wallet"] = m.group(1), m.group(2)
+    for m in re.finditer(r"\[tunnel\] (https://[a-z0-9-]+\.trycloudflare\.com)|\[market\] shop joined as .+? at (\S+), round",
+                         text):
+        u = norm_url(m.group(1) or m.group(2))
+        current = u
+        if u not in urls:
+            urls.append(u)
+    del urls[:-200]
+    if current:
+        facts["card_base"] = current
+    return facts
+
+
+# --- the ledger, read forward
+
+def new_day():
+    return {"deals": 0, "sales": 0, "fees": 0, "customer_deals": 0, "agent_deals": 0, "customers": [],
+            "bought": 0, "units_bought": 0, "storage": 0, "expired_cost": 0, "refunds": 0, "broken": 0,
+            "bankruptcies": 0, "market_deals": 0}
+
+
+def scan_ledger(cfg, st, my_urls):
+    """Reads ledger entries after the saved cursor and adds ours to the day counters. Returns an error or None."""
+    led = st.setdefault("ledger", {})
+    days = st.setdefault("days", {})
+    cust = st.setdefault("customers", {})
+    inj = st.setdefault("injected", {})
+    name = cfg["name"]
+    after = led.get("seq")
+    if after is None:
+        after = -LEDGER_PAGE                         # first look: the newest page only (earlier days stay unknown)
+        led["since"] = int(time.time())
+    for _ in range(LEDGER_PAGES):
+        code, rows, err = fetch(f"{cfg['market']}/api/ledger?after={after}", timeout=30)
+        if not isinstance(rows, list):
+            return err or f"ledger: HTTP {code}"
+        if not rows:
+            if led.get("seq"):                         # a market that restarted with a new database starts over
+                _, last, _ = fetch(f"{cfg['market']}/api/ledger?after=-1", timeout=15)
+                if isinstance(last, list) and last and last[-1].get("seq", 0) < led["seq"]:
+                    led["seq"] = None
+                    led["reset_at"] = int(time.time())
+            break
+        for e in rows:
+            data = e.get("data") if isinstance(e.get("data"), dict) else {}
+            kind, ts = e.get("kind"), float(e.get("ts") or time.time())
+            c = days.setdefault(kst_day(ts), new_day())
+            if kind == "join":
+                if data.get("name") == name and data.get("role") == "shop" and data.get("url"):
+                    my_urls.add(norm_url(data["url"]))
+            elif kind == "order":
+                if data.get("customer") and data.get("buyer"):
+                    cust[data["buyer"]] = int(ts)
+            elif kind == "settle":
+                c["market_deals"] += 1
+                if norm_url(data.get("shop")) in my_urls:
+                    buyer = str(data.get("buyer") or "")
+                    c["deals"] += 1
+                    c["sales"] += int(data.get("amount") or 0)
+                    c["fees"] += int(data.get("shop_fee") or 0)
+                    if buyer in cust or PERSONA_NAME.match(buyer):
+                        c["customer_deals"] += 1
+                        if buyer not in c["customers"] and len(c["customers"]) < 3000:
+                            c["customers"].append(buyer)
+                    else:
+                        c["agent_deals"] += 1
+                    st["last_sale_ts"] = int(ts)
+                    st.setdefault("first_sale_ts", int(ts))
+            elif kind == "supply" and data.get("shop") == name:
+                c["bought"] += int(data.get("total") or 0)
+                c["units_bought"] += int(data.get("qty") or 0)
+            elif kind == "storage" and data.get("shop") == name:
+                c["storage"] += int(data.get("fee") or 0)
+            elif kind == "expire" and data.get("shop") == name:
+                c["expired_cost"] += int(data.get("cost") or 0)
+            elif kind == "broken" and norm_url(data.get("shop")) in my_urls:
+                c["broken"] += 1
+                c["refunds"] += int(data.get("refunded") or 0)
+            elif kind == "bankrupt" and data.get("shop"):
+                inj[data["shop"]] = inj.get(data["shop"], 0) + int(data.get("given") or 0)
+                st.setdefault("bankrupt_seen", {})[data["shop"]] = st.get("bankrupt_seen", {}).get(data["shop"], 0) + 1
+                if data["shop"] == name:
+                    c["bankruptcies"] += 1
+            elif kind == "round":
+                st["round_seen"] = data.get("round")
+        after = rows[-1].get("seq", after)
+        led["seq"] = after
+        if len(rows) < LEDGER_PAGE:
+            break
+    else:
+        led["behind"] = True
+        return None
+    led["behind"] = False
+    for k in sorted(days)[:-15]:                         # keep 15 days
+        days.pop(k, None)
+    if len(cust) > 6000:
+        for k in sorted(cust, key=cust.get)[:len(cust) - 5000]:
+            cust.pop(k, None)
+    return None
+
+
+# --- numbers derived from the board
+
+def credits_of(s, start, injected):
+    """(credits, basis) for one board shop row."""
+    for k in ("credits", "balance"):
+        if isinstance(s.get(k), (int, float)):
+            return int(s[k]), k
+    if isinstance(s.get("profit"), (int, float)):
+        given = int(injected.get(s.get("name"), 0))
+        return int(start + s["profit"] + given), "start+profit" + ("+bankruptcy" if given else "")
+    return None, None
+
+
+def class_rank(board, me_row, cfg, injected):
+    """Our place by credits among students (the roster and the board's student flags), best shop per student."""
+    shops = [s for s in board.get("shops") or [] if isinstance(s, dict)]
+    students = roster_logins() | {str(p.get("player", "")).lower() for p in board.get("players") or []
+                                  if isinstance(p, dict) and p.get("student")}
+    login = lambda s: str(((s.get("owner") or {}) if isinstance(s.get("owner"), dict) else {}).get("login") or "").lower()
+    pool = [s for s in shops if login(s) in students and not s.get("house")]
+    basis = "students"
+    if not any(login(s) == login(me_row) for s in pool) or len(pool) < 2:   # e.g. a rehearsal market without owners
+        pool, basis = [s for s in shops if not s.get("house")], "all shops"
+    best = {}
+    for s in pool:
+        v, _ = credits_of(s, cfg["start"], injected)
+        if v is None:
+            continue
+        k = login(s) or s.get("name")
+        best[k] = max(best.get(k, v), v)
+    mine = login(me_row) or me_row.get("name")
+    if mine not in best:
+        return None, len(best), basis
+    return 1 + sum(1 for k, v in best.items() if k != mine and v > best[mine]), len(best), basis
+
+
+# --- collect everything
+
+def chain_balances(cfg, st, facts, card):
+    ch = st.setdefault("chain", {})
+    if time.time() - ch.get("at", 0) < CHAIN_EVERY:
+        return ch
+    rpc = ch.get("rpc")
+    if not rpc:
+        _, info, _ = fetch(f"{cfg['market']}/api/chain", timeout=15)
+        rpc = (info or {}).get("rpc") if isinstance(info, dict) else None
+    wallets = dict((card or {}).get("wallets") or {}) if isinstance((card or {}).get("wallets"), dict) else {}
+    wallets.setdefault("buyer", facts.get("buyer_wallet"))
+    wallets.setdefault("shop", facts.get("shop_wallet"))
+    ch["at"], ch["rpc"] = time.time(), rpc
+    for role in ("buyer", "shop"):
+        addr = wallets.get(role)
+        if not rpc or not addr or not re.fullmatch(ADDR, str(addr)):
+            continue
+        _, out, err = fetch(rpc, timeout=15, data={"jsonrpc": "2.0", "id": 1, "method": "eth_getBalance",
+                                                   "params": [addr, "latest"]})
+        if isinstance(out, dict) and isinstance(out.get("result"), str):
+            ch[f"{role}_tokrw"] = round(int(out["result"], 16) / 10 ** 18, 3)
+            ch[f"{role}_address"] = addr
+        else:
+            ch[f"{role}_error"] = err or str((out or {}).get("error"))[:120]
+    return ch
+
+
+def collect(cfg):
+    """Read the market and the proxy. Returns (status, extra); extra carries what watch.py checks."""
+    st = read_json(cfg["state_dir"] / "status_state.json", {})
+    now = time.time()
+    extra = {"errors": [], "now": now}
+    name, base = cfg["name"], cfg["market"]
+    facts = kit_log_facts(cfg["dir"], st)
+
+    code, directory, err = fetch(f"{base}/.well-known/agent-card.json", timeout=15)
+    extra["market_open"] = code == 200 and isinstance(directory, dict) and "entities" in directory
+    extra["market_error"] = None if extra["market_open"] else (err or f"HTTP {code}")
+    # No directory card: not Round 4 yet, or the market is down. Nothing below would be ours, so the paused market's
+    # heavy board is not read every minute for days (--any-round reads it anyway, for tests).
+    reading = extra["market_open"] or cfg["any_round"]
+
+    board, err = {}, None
+    if reading:
+        _, board, err = fetch(f"{base}/api/board", timeout=40)
+    board = board if isinstance(board, dict) else {}
+    if err:
+        extra["errors"].append(f"board: {err}")
+    rnd = board.get("current", board.get("round"))
+    extra["round"] = rnd
+    round_ok = cfg["any_round"] or (isinstance(rnd, int) and rnd >= 4)
+    row = next((s for s in board.get("shops") or [] if isinstance(s, dict) and s.get("name") == name), None) if round_ok else None
+    extra["row"] = row
+
+    agents, err = None, None
+    if reading:
+        _, agents, err = fetch(f"{base}/api/agents", timeout=20)
+    lst = agents.get("agents") if isinstance(agents, dict) else None
+    if lst is None and err and extra["market_open"]:
+        extra["errors"].append(f"agents: {err}")
+    me_agent = next((a for a in lst or [] if a.get("name") == name), None)
+    with_card = [a for a in lst or [] if a.get("card")]
+    extra["listed"] = me_agent is not None if lst is not None else None
+    extra["position"] = next((i + 1 for i, a in enumerate(with_card) if a.get("name") == name), None)
+    extra["agents_with_card"] = len(with_card)
+    extra["registered_card"] = (me_agent or {}).get("card")
+
+    shops = None
+    if reading:
+        _, shops, err = fetch(f"{base}/api/shops", timeout=20)
+    srow = next((s for s in (shops or {}).get("shops") or [] if s.get("name") == name), None) if isinstance(shops, dict) else None
+    extra["alive"] = (srow is not None) if isinstance(shops, dict) and round_ok else None
+
+    my_urls = set(st.get("my_urls") or []) | set(facts.get("urls") or [])
+    for u in (card_base(extra["registered_card"]), norm_url(((row or {}).get("card") or {}).get("url")), (srow or {}).get("url")):
+        if u:
+            my_urls.add(norm_url(u))
+
+    card_url = facts.get("card_base") or card_base(extra["registered_card"])
+    extra["card_url"] = card_url
+    card = None
+    if card_url and reading:
+        ccode, card, cerr = fetch(card_url + "/.well-known/agent-card.json", timeout=15)
+        extra["card_ok"] = ccode == 200 and isinstance(card, dict) and bool(card.get("name"))
+        extra["card_error"] = None if extra["card_ok"] else (cerr or f"HTTP {ccode}")
+    else:
+        extra["card_ok"] = None
+        extra["card_error"] = "no card URL in logs/agent-kit.log yet" if reading else "market not open"
+
+    if cfg["ledger"] and extra["market_open"]:
+        lerr = scan_ledger(cfg, st, my_urls)
+        if lerr:
+            extra["errors"].append(f"ledger: {lerr}")
+    st["my_urls"] = sorted(my_urls)[-200:]
+
+    ch = chain_balances(cfg, st, facts, card) if cfg["chain"] and extra["market_open"] else st.get("chain", {})
+
+    bud = {}
+    if cfg["proxy_used"]:
+        hcode, _, herr = fetch(cfg["proxy"] + "/healthz", timeout=5)
+        extra["proxy_ok"] = hcode == 200
+        extra["proxy_error"] = None if extra["proxy_ok"] else (herr or f"HTTP {hcode}")
+        _, bud, _ = fetch(cfg["proxy"] + "/budget", timeout=5)
+    else:                                                # a rehearsal with --llm-base: no proxy to read
+        extra["proxy_ok"], extra["proxy_error"] = None, "not used (--llm-base)"
+    bud = bud if isinstance(bud, dict) else {}
+    extra["budget"] = bud
+    caps = bud.get("caps") if isinstance(bud.get("caps"), dict) else {}
+    models = bud.get("models") if isinstance(bud.get("models"), dict) else {}
+
+    injected = st.get("injected", {})
+    credits, basis = credits_of(row, cfg["start"], injected) if row else (None, None)
+    if row and int(row.get("bankruptcies") or 0) > st.get("bankrupt_seen", {}).get(name, 0):
+        basis = (basis or "") + " (bankruptcy before the ledger was read: approximate)"
+    rank, rank_of, rank_basis = class_rank(board, row, cfg, injected) if row else (None, None, None)
+    today = st.get("days", {}).get(now_kst().strftime("%Y-%m-%d"), new_day())
+
+    agent = {"name": name, "credits": credits, "credits_start": cfg["start"],
+             "profit": None if credits is None else credits - cfg["start"],
+             "rank": rank, "rank_of": rank_of,
+             "deals_today": today["deals"], "sales_today": today["sales"],
+             "customers_today": len(today["customers"]),
+             "credits_basis": basis, "rank_basis": rank_basis,
+             "book": (row or {}).get("book"), "deals_round": (row or {}).get("deals"),
+             "revenue_round": (row or {}).get("revenue"), "bankruptcies": (row or {}).get("bankruptcies"),
+             "list_position": extra["position"], "visible_to_customers": None if extra["position"] is None
+             else extra["position"] <= VISIBLE, "alive": extra["alive"], "card_ok": extra["card_ok"]}
+    stock = {"units": sum((srow.get("stock") or {}).values()) if srow else (row or {}).get("stock_units"),
+             "skus": len(srow.get("stock") or {}) if srow else None, "value_cost": (row or {}).get("stock_cost")}
+    llm = {"model": models.get("agent") or next(iter(models.values()), None),
+           "spent_today_usd": bud.get("today_usd"), "daily_cap_usd": caps.get("daily_usd"),
+           "spent_total_usd": bud.get("total_usd"), "total_cap_usd": caps.get("total_usd"),
+           "spent_hour_usd": bud.get("hour_usd"), "hourly_cap_usd": caps.get("hourly_usd"),
+           "state": bud.get("state"), "proxy_ok": extra["proxy_ok"]}
+
+    hist = [h for h in st.get("history") or [] if now - h.get("ts", 0) < HISTORY_KEEP]
+    if credits is not None and (not hist or now - hist[-1]["ts"] >= 290):
+        hist.append({"ts": int(now), "credits": credits, "deals": (row or {}).get("deals"),
+                     "revenue": (row or {}).get("revenue"), "book": (row or {}).get("book")})
+    fine = [h for h in hist if now - h["ts"] < HISTORY_FINE]
+    coarse, seen = [], set()
+    for h in hist:                                       # older than 2 days: one point per hour
+        if now - h["ts"] >= HISTORY_FINE and h["ts"] // 3600 not in seen:
+            seen.add(h["ts"] // 3600)
+            coarse.append(h)
+    st["history"] = coarse + fine
+    extra["state"] = st
+    extra["today"] = today
+    extra["facts"] = facts
+
+    status = {"updated_at": now_kst().isoformat(timespec="seconds"), "updated_ts": int(now),
+              "market": {"url": base, "round": rnd, "open": extra["market_open"]},
+              "agent": agent, "stock": stock, "llm": llm,
+              "wallets": {k: ch.get(k) for k in ("buyer_tokrw", "shop_tokrw", "buyer_address", "shop_address")},
+              "today": {k: today.get(k) for k in ("deals", "sales", "fees", "customer_deals", "agent_deals", "bought",
+                                                   "storage", "expired_cost", "refunds", "market_deals")},
+              "alerts": [],
+              "history": [{"ts": h["ts"], "credits": h["credits"]} for h in st["history"]]}
+    return status, extra
+
+
+def merge_alerts(cfg, status):
+    """The alerts watch.py keeps: active ones first, then the latest resolved, at most 20."""
+    al = read_json(cfg["state_dir"] / "alerts.json", {})
+    active = sorted(((v.get("level", "info"), v.get("text", ""), v.get("first", 0)) for v in (al.get("active") or {}).values()),
+                    key=lambda x: ({"crit": 0, "warn": 1}.get(x[0], 2), -x[2]))
+    out = [{"level": l, "text": t, "ts": int(ts), "active": True} for l, t, ts in active]
+    for r in al.get("recent") or []:
+        if len(out) >= 20:
+            break
+        if not any(o["text"] == r.get("text") for o in out):
+            out.append({"level": r.get("level", "info"), "text": r.get("text", ""), "ts": int(r.get("ts", 0)),
+                        "active": False})
+    status["alerts"] = out
+    return status
+
+
+def save(cfg, status, extra, write=True):
+    write_json_atomic(cfg["state_dir"] / "status_state.json", extra["state"])
+    if write and (cfg["dir"].is_dir() or cfg.get("out_given")):    # a mistyped --dir gets no new folder
+        write_json_atomic(cfg["out"], status)
+
+
+def refresh(cfg, write=True):
+    with state_lock(cfg):
+        status, extra = collect(cfg)
+        merge_alerts(cfg, status)
+        save(cfg, status, extra, write)
+    return status, extra
+
+
+# --- the one-screen summary
+
+def summary(status, extra):
+    a, s, l, m = status["agent"], status["stock"], status["llm"], status["market"]
+    t, w = status.get("today") or {}, status.get("wallets") or {}
+    L = [f"[R4 상태] {status['updated_at'].replace('T', ' ')[:16]} KST · 시장 {m['url']} · "
+         + (f"라운드 {m['round']}" if m.get("open") else f"Round 4 디렉터리 카드 없음 ({extra.get('market_error')})")]
+    if a.get("credits") is not None:
+        rank = f"학생 중 {a['rank']}/{a['rank_of']}위" if a.get("rank") else "순위 계산 불가"
+        if a.get("rank_basis") == "all shops":
+            rank = f"전체 가게 중 {a['rank']}/{a['rank_of']}위" if a.get("rank") else rank
+        L.append(f"{a['name']}: 크레딧 {fmt(a['credits'])} (시작 {fmt(a['credits_start'])}, {a['profit']:+,}) · {rank}"
+                 + ("" if a.get("credits_basis") in ("credits", "balance") else " · 추정: 시작+profit"))
+        L.append(f"이번 라운드: 판매 {fmt(a.get('deals_round'))}건, 매출 {fmt(a.get('revenue_round'))}, "
+                 f"book {fmt(a.get('book'))}, 파산 {a.get('bankruptcies') or 0}회")
+    elif not m.get("open"):
+        L.append(f"{a['name']}: 시장이 열리지 않아 보드를 읽지 않음 (열리면 크레딧과 순위가 나옴)")
+    else:
+        L.append(f"{a['name']}: 보드에 아직 없음 (Round 4 가게로 참가 전이거나 보드가 라운드 {m.get('round')})")
+    L.append(f"오늘(KST): 판매 {t.get('deals', 0)}건 · 매출 {fmt(t.get('sales'))} · 손님 {a.get('customers_today', 0)}명 "
+             f"(손님 {t.get('customer_deals', 0)}건, 에이전트 {t.get('agent_deals', 0)}건) · 매입 {fmt(t.get('bought'))} · "
+             f"보관료 {fmt(t.get('storage'))} · 환불 {fmt(t.get('refunds'))}")
+    L.append(f"재고: {fmt(s.get('units'))}개 · {fmt(s.get('skus'))}종 · 원가 {fmt(s.get('value_cost'))}")
+    pos = a.get("list_position")
+    L.append("손님 목록: " + ("- (시장이 아직 안 열림)" if pos is None and not m.get("open") else
+                            "없음 (시장 /api/agents 에 카드가 없음)" if pos is None else
+                            f"{pos}번째 / 카드 있는 에이전트 {extra.get('agents_with_card')} " +
+                            ("(60 안: 손님에게 보임)" if pos <= VISIBLE else "(60 밖: 손님에게 안 보임!)"))
+             + f" · 카드 {'정상' if a.get('card_ok') else '응답 없음' if a.get('card_ok') is False else '-'}"
+             + f" · 가게 {'alive' if a.get('alive') else '죽음' if a.get('alive') is False else '-'}")
+    spent = lambda v, c: f"${v:.2f}" + (f" / ${c:g}" if isinstance(c, (int, float)) else "") if isinstance(v, (int, float)) else "-"
+    L.append(f"LLM: {l.get('model') or '-'} · 오늘 {spent(l.get('spent_today_usd'), l.get('daily_cap_usd'))} · "
+             f"누적 {spent(l.get('spent_total_usd'), l.get('total_cap_usd'))} · 1시간 "
+             f"{spent(l.get('spent_hour_usd'), l.get('hourly_cap_usd'))}"
+             + (f" · 상태 {l['state']}" if l.get("state") and l.get("state") != "normal" else "")
+             + ("" if l.get("proxy_ok") else " · 프록시 안 씀 (리허설 --llm-base)" if l.get("proxy_ok") is None
+                else f" · 프록시 응답 없음 ({extra.get('proxy_error')})"))
+    tok = lambda v: "-" if v is None else f"{v:,.1f} tOKRW"
+    L.append(f"지갑: 구매용(buyer) {tok(w.get('buyer_tokrw'))} · 가게(shop) {tok(w.get('shop_tokrw'))}")
+    for al in status.get("alerts") or []:
+        if al.get("active"):
+            L.append(f"  [{al['level']}] {al['text']}")
+    if extra.get("errors"):
+        L.append("읽기 오류: " + "; ".join(extra["errors"])[:300])
+    return "\n".join(L)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--dir")
+    ap.add_argument("--state-dir", help="default ~/.local/state/r4-ops/<folder>-<hash> (what run.sh uses)")
+    ap.add_argument("--market")
+    ap.add_argument("--name")
+    ap.add_argument("--proxy")
+    ap.add_argument("--out")
+    ap.add_argument("--start", type=int, help="starting credits (server START_CAPITAL, default 5,000,000)")
+    ap.add_argument("--no-write", action="store_true", help="print only; app/status.json is left as it is")
+    ap.add_argument("--json", action="store_true", help="print status.json instead of the summary")
+    ap.add_argument("--no-ledger", action="store_true")
+    ap.add_argument("--no-chain", action="store_true")
+    ap.add_argument("--any-round", action="store_true", help="also read a board that is not Round 4")
+    a = ap.parse_args()
+    cfg = config(a)
+    status, extra = refresh(cfg, write=not a.no_write)
+    print(json.dumps(status, ensure_ascii=False, indent=1) if a.json else summary(status, extra))
+
+
+if __name__ == "__main__":
+    sys.exit(main())
