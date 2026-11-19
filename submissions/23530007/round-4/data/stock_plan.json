@@ -1,0 +1,2886 @@
+{
+ "version": "2026-11-19",
+ "what": "Round 4 customer (persona) demand plan for the shop. Indicative: simulated with claude-haiku-5-5 over Nemotron-Personas-Korea personas (NVIDIA, CC BY 4.0); the market's own customer model is unknown.",
+ "see": "research/DEMAND.md",
+ "source": {
+  "dataset": "NVIDIA, Nemotron-Personas-Korea, https://huggingface.co/datasets/nvidia/Nemotron-Personas-Korea (revision ada0f5b)",
+  "license": "CC BY 4.0, https://creativecommons.org/licenses/by/4.0/",
+  "changes": "personas sampled; roster_prediction keeps a few demographic fields and the name the market derives; every purchase, search and phrase is simulated by claude-haiku-5-5, not dataset text"
+ },
+ "market_facts": {
+  "daily_allowance_per_customer": 300000,
+  "customer_pays_shop": "full price in credits, no fees",
+  "one_unit_per_buy": true,
+  "customer_sees_list_price_via_catalog_search": true,
+  "catalog_search": "substring of name or category, first 15 rows in catalog order, no space folding",
+  "customers_see_first_60_agents_with_card_in_join_order": true,
+  "agents_list_note": "/api/agents returns only the last 1,000 names (server.py agents: [-1000:]); the customer then keeps the first 60 that have a card",
+  "food_grade_note": "food is re-graded at every sale from the shelf life left (A >= 80%, B >= 45%, C > 0): a unit bought A drops to B within 0-20% of its shelf life (0-4.8 h for 24 h food)",
+  "supervisor_defaults": {
+   "active": 40,
+   "concurrency": 3,
+   "every_s": 900,
+   "visit_s": 240,
+   "staging_active": 12
+  }
+ },
+ "simulation": {
+  "personas": 300,
+  "runs": {
+   "search": "real flow: want words -> market catalog search -> intent",
+   "menu": "whole catalog (<= 300k) shown -> intent + best_bet",
+   "pitch": "search + one honest shop answer with substitutes",
+   "visit2": "roster top 100, second visit with earlier purchases"
+  },
+  "buy_rate_per_visit": {
+   "search": 0.11,
+   "menu": 0.137,
+   "pitch": 0.097,
+   "visit2": 0.11
+  },
+  "buying_visits": 114,
+  "items_per_buyer": 1.27,
+  "units_per_buyer_mean": 1.71,
+  "units_per_item_mean": 1.34,
+  "basket_credits_median": 10800,
+  "basket_credits_mean": 14532,
+  "basket_credits_mean_at_list": 14472,
+  "basket_note": "credits per buying visit at the customer's stated max price, pooled over the four runs; at list price the mean is basket_credits_mean_at_list",
+  "customer_questions": {
+   "buyers_all_runs": {
+    "n": 114,
+    "share": {
+     "freshness_expiry": 0.77,
+     "price_discount": 0.41,
+     "origin_ingredients": 0.33,
+     "quality_grade": 0.26,
+     "in_stock": 0.25,
+     "delivery": 0.17
+    }
+   },
+   "menu_respondents": {
+    "n": 297,
+    "share": {
+     "freshness_expiry": 0.68,
+     "origin_ingredients": 0.53,
+     "price_discount": 0.45,
+     "in_stock": 0.24,
+     "quality_grade": 0.17,
+     "delivery": 0.07
+    }
+   },
+   "search_respondents": {
+    "n": 296,
+    "share": {
+     "in_stock": 0.89,
+     "recommendation": 0.38,
+     "origin_ingredients": 0.2,
+     "freshness_expiry": 0.18,
+     "size_quantity": 0.14,
+     "price_discount": 0.14
+    }
+   },
+   "note": "buyers are the customers about to pay (all four runs); menu respondents saw the whole catalog (41 of 300 meant to buy); search respondents had not found an item yet"
+  },
+  "api_cost_usd": 1.02,
+  "calls": 1429,
+  "model": "claude-haiku-5-5, effort low, structured outputs"
+ },
+ "pricing_rule": {
+  "ask_frac_of_list": 0.95,
+  "floor": "A grade: max(1.15 x unit cost, 0.88 x list); with A cost at 0.55-0.75 x list the 0.88 x list term always binds",
+  "never_above_list": "customers check the list price; '정가보다 비싸면 나간다' is a common walk-away",
+  "haggle": "23-64% would haggle (by framing); opening offers ~0.83-0.88 x list; meet near 0.90-0.92",
+  "b_grade": "untested (every simulated offer was A grade): ask 0.85 x list and say the grade and hours left; the 0.88 x list floor is for A grade, so for B keep only 1.15 x unit cost",
+  "evidence": "0.95 rests on stated willingness to pay (median max 1.00 x list, 90% at or above 0.95 x list), not on a price test. The pitch arms do not show a price effect: the uuid-parity split already differs on the search run where no price was offered, customers whose search hit bought alike in both arms, and the rest of the gap is 6 vs 2 substitute sales. A/B 0.95 vs 1.0 live.",
+  "pitch_arms": {
+   "0.95x": {
+    "pitch_all": "16/137",
+    "pitch_search_hit": "10/46",
+    "pitch_all_missed": "6/91",
+    "search_run_same_split_no_price_shown": "19/137"
+   },
+   "1.0x": {
+    "pitch_all": "13/163",
+    "pitch_search_hit": "11/50",
+    "pitch_all_missed": "2/113",
+    "search_run_same_split_no_price_shown": "14/163"
+   }
+  }
+ },
+ "start_stock_estimate": {
+  "units": 59,
+  "cost_credits_at_A_mid": 280995,
+  "note": "customer channel only; refill what sold at each 20-minute window; perishables (24 h) at most 1 day of sales"
+ },
+ "categories": [
+  {
+   "leaf": "돼지고기",
+   "category": "신선식품>정육>돼지고기",
+   "kind": "food",
+   "shelf_hours": 24,
+   "skus_total": 18,
+   "skus_le_300k": 18,
+   "expected_demand_share": 0.216,
+   "evidence": {
+    "purchase_events": 31,
+    "best_bet_votes": 63,
+    "units": 48,
+    "credits_at_max_price": 540800
+   },
+   "price_acceptance": {
+    "n": 31,
+    "max_frac_p10": 1.0,
+    "max_frac_median": 1.0,
+    "open_frac_median": 0.88,
+    "qty_median": 2.0
+   },
+   "tier": "core",
+   "suggested_grade": "A",
+   "grade_note": "A만(들일 때 남은 기한 19~24시간). 팔 때 등급을 다시 매기므로 A는 들인 뒤 0~5시간 안에 B, 8~13시간 뒤 C가 된다: 몇 시간 안에 팔 양만 들일 것. B는 11~19시간이라 '언제까지 먹어야 하나'에 걸림",
+   "shelf_note": "식품, 유통기한 24시간. 손님은 시간 단위보다 '내일 아침까지'처럼 말해야 받아들임",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "skus": [
+    {
+     "sku": "S00085",
+     "name": "새벽 돼지고기 삼겹살 500g",
+     "list_price": 10800,
+     "start_units": 3,
+     "sim_picks": 21,
+     "note": "삼겹살: 시뮬레이션에서 가장 많이 고른 SKU(정육 최저가 삼겹살)"
+    },
+    {
+     "sku": "S00095",
+     "name": "한결 돼지고기 목살 500g",
+     "list_price": 10000,
+     "start_units": 1,
+     "sim_picks": 2,
+     "note": "목살 최저가"
+    },
+    {
+     "sku": "S00093",
+     "name": "푸른 돼지고기 앞다리 1kg",
+     "list_price": 21500,
+     "start_units": 1,
+     "sim_picks": 0,
+     "note": "앞다리 1kg 최저가(수육·찌개용)"
+    }
+   ]
+  },
+  {
+   "leaf": "제철과일",
+   "category": "신선식품>과일>제철과일",
+   "kind": "food",
+   "shelf_hours": 48,
+   "skus_total": 24,
+   "skus_le_300k": 24,
+   "expected_demand_share": 0.149,
+   "evidence": {
+    "purchase_events": 17,
+    "best_bet_votes": 65,
+    "units": 21,
+    "credits_at_max_price": 176600
+   },
+   "price_acceptance": {
+    "n": 17,
+    "max_frac_p10": 0.98,
+    "max_frac_median": 1.0,
+    "open_frac_median": 0.821,
+    "qty_median": 1.0
+   },
+   "tier": "core",
+   "suggested_grade": "A",
+   "grade_note": "A 우선(들일 때 38~48시간, 0~10시간 안에 B로 내려감). B(22~38시간)는 할인과 함께 사실대로",
+   "shelf_note": "식품, 유통기한 48시간. 손님은 시간 단위보다 '내일 아침까지'처럼 말해야 받아들임",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "skus": [
+    {
+     "sku": "S00113",
+     "name": "푸른 제철과일 사과 1.5kg",
+     "list_price": 6700,
+     "start_units": 2,
+     "sim_picks": 9,
+     "note": "사과 최저가(메뉴를 다 본 손님이 고름)"
+    },
+    {
+     "sku": "S00097",
+     "name": "하늘 제철과일 사과 1.5kg",
+     "list_price": 6900,
+     "start_units": 1,
+     "sim_picks": 3,
+     "note": "사과: '과일' 검색 첫 화면의 최저가"
+    },
+    {
+     "sku": "S00115",
+     "name": "푸른 제철과일 귤 2kg",
+     "list_price": 7300,
+     "start_units": 1,
+     "sim_picks": 0,
+     "note": "귤 2kg 최저가"
+    },
+    {
+     "sku": "S00120",
+     "name": "한결 제철과일 감 1.5kg",
+     "list_price": 6600,
+     "start_units": 1,
+     "sim_picks": 0,
+     "note": "감 최저가"
+    }
+   ]
+  },
+  {
+   "leaf": "휴지",
+   "category": "생활용품>위생>휴지",
+   "kind": "goods",
+   "shelf_hours": null,
+   "skus_total": 18,
+   "skus_le_300k": 18,
+   "expected_demand_share": 0.101,
+   "evidence": {
+    "purchase_events": 12,
+    "best_bet_votes": 42,
+    "units": 13,
+    "credits_at_max_price": 115600
+   },
+   "price_acceptance": {
+    "n": 12,
+    "max_frac_p10": 0.955,
+    "max_frac_median": 1.0,
+    "open_frac_median": 0.875,
+    "qty_median": 1.0
+   },
+   "tier": "core",
+   "suggested_grade": "A",
+   "grade_note": "A(불량 3%). B(12%)는 보증과 할인 없이 팔지 말 것",
+   "shelf_note": "공산품: 불량은 판매 후 6시간 안에 깨짐(보증 시 환불)",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "skus": [
+    {
+     "sku": "S00295",
+     "name": "새벽 휴지 30롤",
+     "list_price": 8000,
+     "start_units": 3,
+     "sim_picks": 7,
+     "note": "30롤 최저가, 가장 많이 고름"
+    },
+    {
+     "sku": "S00297",
+     "name": "새벽 휴지 키친타월 4롤",
+     "list_price": 8600,
+     "start_units": 1,
+     "sim_picks": 0,
+     "note": "키친타월 최저가"
+    }
+   ]
+  },
+  {
+   "leaf": "세탁세제",
+   "category": "생활용품>세제>세탁세제",
+   "kind": "goods",
+   "shelf_hours": null,
+   "skus_total": 18,
+   "skus_le_300k": 18,
+   "expected_demand_share": 0.095,
+   "evidence": {
+    "purchase_events": 17,
+    "best_bet_votes": 11,
+    "units": 17,
+    "credits_at_max_price": 126300
+   },
+   "price_acceptance": {
+    "n": 17,
+    "max_frac_p10": 0.96,
+    "max_frac_median": 1.0,
+    "open_frac_median": 0.875,
+    "qty_median": 1.0
+   },
+   "tier": "core",
+   "suggested_grade": "A",
+   "grade_note": "A(불량 3%). B(12%)는 보증과 할인 없이 팔지 말 것",
+   "shelf_note": "공산품: 불량은 판매 후 6시간 안에 깨짐(보증 시 환불)",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "skus": [
+    {
+     "sku": "S00314",
+     "name": "새벽 세탁세제 3L",
+     "list_price": 8000,
+     "start_units": 2,
+     "sim_picks": 5,
+     "note": "3L, '세제' 검색에서 보이는 최저가"
+    },
+    {
+     "sku": "S00323",
+     "name": "한결 세탁세제 3L",
+     "list_price": 7200,
+     "start_units": 2,
+     "sim_picks": 4,
+     "note": "3L 전체 최저가"
+    },
+    {
+     "sku": "S00307",
+     "name": "하늘 세탁세제 1L",
+     "list_price": 5000,
+     "start_units": 1,
+     "sim_picks": 0,
+     "note": "1L 최저가"
+    },
+    {
+     "sku": "S00312",
+     "name": "바른 세탁세제 섬유유연제 2L",
+     "list_price": 7100,
+     "start_units": 1,
+     "sim_picks": 0,
+     "note": "섬유유연제 최저가"
+    }
+   ]
+  },
+  {
+   "leaf": "식빵",
+   "category": "베이커리>빵>식빵",
+   "kind": "food",
+   "shelf_hours": 48,
+   "skus_total": 24,
+   "skus_le_300k": 24,
+   "expected_demand_share": 0.092,
+   "evidence": {
+    "purchase_events": 14,
+    "best_bet_votes": 23,
+    "units": 23,
+    "credits_at_max_price": 49500
+   },
+   "price_acceptance": {
+    "n": 15,
+    "max_frac_p10": 0.963,
+    "max_frac_median": 1.0,
+    "open_frac_median": 0.833,
+    "qty_median": 2.0
+   },
+   "tier": "core",
+   "suggested_grade": "A",
+   "grade_note": "A 우선(들일 때 38~48시간, 0~10시간 안에 B로 내려감). B(22~38시간)는 할인과 함께 사실대로",
+   "shelf_note": "식품, 유통기한 48시간. 손님은 시간 단위보다 '내일 아침까지'처럼 말해야 받아들임",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "skus": [
+    {
+     "sku": "S00136",
+     "name": "온누리 식빵 단팥빵",
+     "list_price": 2300,
+     "start_units": 3,
+     "sim_picks": 7,
+     "note": "단팥빵, 가장 많이 고름"
+    },
+    {
+     "sku": "S00121",
+     "name": "하늘 식빵 우유식빵",
+     "list_price": 1800,
+     "start_units": 2,
+     "sim_picks": 3,
+     "note": "우유식빵 최저가(검색 첫 줄)"
+    },
+    {
+     "sku": "S00127",
+     "name": "바른 식빵 모닝빵",
+     "list_price": 1600,
+     "start_units": 1,
+     "sim_picks": 1,
+     "note": "모닝빵 최저가"
+    }
+   ]
+  },
+  {
+   "leaf": "포기김치",
+   "category": "반찬>김치>포기김치",
+   "kind": "food",
+   "shelf_hours": 168,
+   "skus_total": 18,
+   "skus_le_300k": 18,
+   "expected_demand_share": 0.074,
+   "evidence": {
+    "purchase_events": 12,
+    "best_bet_votes": 15,
+    "units": 13,
+    "credits_at_max_price": 181100
+   },
+   "price_acceptance": {
+    "n": 12,
+    "max_frac_p10": 0.95,
+    "max_frac_median": 1.0,
+    "open_frac_median": 0.847,
+    "qty_median": 1.0
+   },
+   "tier": "core",
+   "suggested_grade": "B",
+   "grade_note": "B도 76~134시간 남아 충분(0~59시간 안에 C로 내려감). A는 프리미엄으로",
+   "shelf_note": "식품, 유통기한 168시간. 손님은 시간 단위보다 '내일 아침까지'처럼 말해야 받아들임",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "skus": [
+    {
+     "sku": "S00205",
+     "name": "푸른 포기김치 1kg",
+     "list_price": 14600,
+     "start_units": 1,
+     "sim_picks": 1,
+     "note": "1kg 최저가"
+    },
+    {
+     "sku": "S00196",
+     "name": "바른 포기김치 1kg",
+     "list_price": 15100,
+     "start_units": 1,
+     "sim_picks": 2,
+     "note": "1kg, '김치' 검색 첫 화면"
+    },
+    {
+     "sku": "S00206",
+     "name": "푸른 포기김치 3kg",
+     "list_price": 17200,
+     "start_units": 1,
+     "sim_picks": 1,
+     "note": "3kg 최저가"
+    },
+    {
+     "sku": "S00207",
+     "name": "푸른 포기김치 5kg",
+     "list_price": 12000,
+     "start_units": 1,
+     "sim_picks": 1,
+     "note": "5kg 최저가(1~2인 가구엔 많다는 반응)"
+    }
+   ]
+  },
+  {
+   "leaf": "흰우유",
+   "category": "유제품>우유>흰우유",
+   "kind": "food",
+   "shelf_hours": 96,
+   "skus_total": 24,
+   "skus_le_300k": 24,
+   "expected_demand_share": 0.06,
+   "evidence": {
+    "purchase_events": 10,
+    "best_bet_votes": 11,
+    "units": 14,
+    "credits_at_max_price": 26800
+   },
+   "price_acceptance": {
+    "n": 10,
+    "max_frac_p10": 0.992,
+    "max_frac_median": 1.0,
+    "open_frac_median": 0.863,
+    "qty_median": 1.0
+   },
+   "tier": "core",
+   "suggested_grade": "A/B",
+   "grade_note": "A 77~96시간(0~19시간 안에 B로 내려감), B 43~77시간. 둘 다 무난, B는 0.85 이하로",
+   "shelf_note": "식품, 유통기한 96시간. 손님은 시간 단위보다 '내일 아침까지'처럼 말해야 받아들임",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "skus": [
+    {
+     "sku": "S00146",
+     "name": "하늘 흰우유 500ml",
+     "list_price": 2000,
+     "start_units": 2,
+     "sim_picks": 4,
+     "note": "500ml, '우유' 검색 첫 화면에서 가장 많이 고름"
+    },
+    {
+     "sku": "S00147",
+     "name": "하늘 흰우유 900ml",
+     "list_price": 1600,
+     "start_units": 2,
+     "sim_picks": 1,
+     "note": "900ml, 검색 첫 화면 최저가"
+    },
+    {
+     "sku": "S00156",
+     "name": "새벽 흰우유 저지방 900ml",
+     "list_price": 1400,
+     "start_units": 1,
+     "sim_picks": 0,
+     "note": "저지방 900ml 최저가"
+    }
+   ]
+  },
+  {
+   "leaf": "생수",
+   "category": "음료>생수>생수",
+   "kind": "food",
+   "shelf_hours": 720,
+   "skus_total": 18,
+   "skus_le_300k": 18,
+   "expected_demand_share": 0.039,
+   "evidence": {
+    "purchase_events": 4,
+    "best_bet_votes": 19,
+    "units": 5,
+    "credits_at_max_price": 12700
+   },
+   "price_acceptance": {
+    "n": 4,
+    "max_frac_p10": 1.0,
+    "max_frac_median": 1.0,
+    "open_frac_median": 0.816,
+    "qty_median": 1.0
+   },
+   "tier": "side",
+   "suggested_grade": "B",
+   "grade_note": "B 324~576시간(2~3주, 0~10일 안에 C로 내려감). C(4.5~13일)는 '유통기한 짧다'는 인상을 줄 수 있음",
+   "shelf_note": "식품, 유통기한 720시간. 손님은 시간 단위보다 '내일 아침까지'처럼 말해야 받아들임",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "skus": [
+    {
+     "sku": "S00256",
+     "name": "바른 생수 500ml",
+     "list_price": 1900,
+     "start_units": 2,
+     "sim_picks": 2,
+     "note": "500ml 최저가"
+    },
+    {
+     "sku": "S00261",
+     "name": "새벽 생수 2L 6입",
+     "list_price": 5400,
+     "start_units": 1,
+     "sim_picks": 0,
+     "note": "2L 6입, '생수' 검색 첫 화면 최저가"
+    },
+    {
+     "sku": "S00270",
+     "name": "한결 생수 2L 6입",
+     "list_price": 5000,
+     "start_units": 1,
+     "sim_picks": 1,
+     "note": "2L 6입 전체 최저가"
+    }
+   ]
+  },
+  {
+   "leaf": "도시락",
+   "category": "간편식사>도시락>도시락",
+   "kind": "food",
+   "shelf_hours": 24,
+   "skus_total": 30,
+   "skus_le_300k": 30,
+   "expected_demand_share": 0.031,
+   "evidence": {
+    "purchase_events": 3,
+    "best_bet_votes": 16,
+    "units": 6,
+    "credits_at_max_price": 27600
+   },
+   "price_acceptance": {
+    "n": 3,
+    "max_frac_p10": 0.974,
+    "max_frac_median": 1.024,
+    "open_frac_median": 0.927,
+    "qty_median": 2.0
+   },
+   "tier": "side",
+   "suggested_grade": "A",
+   "grade_note": "A만(들일 때 남은 기한 19~24시간). 팔 때 등급을 다시 매기므로 A는 들인 뒤 0~5시간 안에 B, 8~13시간 뒤 C가 된다: 몇 시간 안에 팔 양만 들일 것. B는 11~19시간이라 '언제까지 먹어야 하나'에 걸림",
+   "shelf_note": "식품, 유통기한 24시간. 손님은 시간 단위보다 '내일 아침까지'처럼 말해야 받아들임",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "skus": [
+    {
+     "sku": "S00014",
+     "name": "새벽 도시락 고등어",
+     "list_price": 4100,
+     "start_units": 1,
+     "sim_picks": 1,
+     "note": "고등어 최저가"
+    },
+    {
+     "sku": "S00011",
+     "name": "새벽 도시락 제육",
+     "list_price": 4100,
+     "start_units": 1,
+     "sim_picks": 0,
+     "note": "제육 최저가"
+    },
+    {
+     "sku": "S00018",
+     "name": "온누리 도시락 돈까스",
+     "list_price": 4200,
+     "start_units": 1,
+     "sim_picks": 1,
+     "note": "돈까스"
+    }
+   ]
+  },
+  {
+   "leaf": "이불",
+   "category": "가구>침구>이불",
+   "kind": "goods",
+   "shelf_hours": null,
+   "skus_total": 18,
+   "skus_le_300k": 18,
+   "expected_demand_share": 0.031,
+   "evidence": {
+    "purchase_events": 6,
+    "best_bet_votes": 1,
+    "units": 6,
+    "credits_at_max_price": 336200
+   },
+   "price_acceptance": {
+    "n": 6,
+    "max_frac_p10": 0.917,
+    "max_frac_median": 0.975,
+    "open_frac_median": 0.868,
+    "qty_median": 1.0
+   },
+   "tier": "side",
+   "suggested_grade": "A",
+   "grade_note": "A(불량 3%). B(12%)는 보증과 할인 없이 팔지 말 것",
+   "shelf_note": "공산품: 불량은 판매 후 6시간 안에 깨짐(보증 시 환불)",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "skus": [
+    {
+     "sku": "S00401",
+     "name": "온누리 이불 퀸",
+     "list_price": 51600,
+     "start_units": 1,
+     "sim_picks": 0,
+     "note": "퀸 최저가(고가: 한 장이 하루 매출을 바꿈)"
+    },
+    {
+     "sku": "S00395",
+     "name": "바른 이불 퀸",
+     "list_price": 67900,
+     "start_units": 1,
+     "sim_picks": 2,
+     "note": "퀸, 시뮬레이션에서 고른 SKU"
+    }
+   ]
+  },
+  {
+   "leaf": "삼각김밥",
+   "category": "간편식사>김밥>삼각김밥",
+   "kind": "food",
+   "shelf_hours": 24,
+   "skus_total": 24,
+   "skus_le_300k": 24,
+   "expected_demand_share": 0.026,
+   "evidence": {
+    "purchase_events": 3,
+    "best_bet_votes": 11,
+    "units": 10,
+    "credits_at_max_price": 10400
+   },
+   "price_acceptance": {
+    "n": 4,
+    "max_frac_p10": 1.0,
+    "max_frac_median": 1.0,
+    "open_frac_median": 0.817,
+    "qty_median": 2.0
+   },
+   "tier": "side",
+   "suggested_grade": "A",
+   "grade_note": "A만(들일 때 남은 기한 19~24시간). 팔 때 등급을 다시 매기므로 A는 들인 뒤 0~5시간 안에 B, 8~13시간 뒤 C가 된다: 몇 시간 안에 팔 양만 들일 것. B는 11~19시간이라 '언제까지 먹어야 하나'에 걸림",
+   "shelf_note": "식품, 유통기한 24시간. 손님은 시간 단위보다 '내일 아침까지'처럼 말해야 받아들임",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "skus": [
+    {
+     "sku": "S00034",
+     "name": "하늘 삼각김밥 명란",
+     "list_price": 1000,
+     "start_units": 2,
+     "sim_picks": 1,
+     "note": "명란 최저가"
+    },
+    {
+     "sku": "S00036",
+     "name": "바른 삼각김밥 불고기",
+     "list_price": 1000,
+     "start_units": 1,
+     "sim_picks": 0,
+     "note": "불고기 최저가"
+    },
+    {
+     "sku": "S00043",
+     "name": "온누리 삼각김밥 참치마요",
+     "list_price": 1100,
+     "start_units": 1,
+     "sim_picks": 0,
+     "note": "참치마요 최저가"
+    }
+   ]
+  },
+  {
+   "leaf": "봉지라면",
+   "category": "가공식품>라면>봉지라면",
+   "kind": "food",
+   "shelf_hours": 720,
+   "skus_total": 18,
+   "skus_le_300k": 18,
+   "expected_demand_share": 0.025,
+   "evidence": {
+    "purchase_events": 5,
+    "best_bet_votes": 0,
+    "units": 6,
+    "credits_at_max_price": 18700
+   },
+   "price_acceptance": {
+    "n": 5,
+    "max_frac_p10": 0.935,
+    "max_frac_median": 1.0,
+    "open_frac_median": 0.839,
+    "qty_median": 1.0
+   },
+   "tier": "side",
+   "suggested_grade": "B",
+   "grade_note": "B 324~576시간(2~3주, 0~10일 안에 C로 내려감). C(4.5~13일)는 '유통기한 짧다'는 인상을 줄 수 있음",
+   "shelf_note": "식품, 유통기한 720시간. 손님은 시간 단위보다 '내일 아침까지'처럼 말해야 받아들임",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "skus": [
+    {
+     "sku": "S00214",
+     "name": "바른 봉지라면 매운맛 5입",
+     "list_price": 3100,
+     "start_units": 2,
+     "sim_picks": 2,
+     "note": "매운맛 최저가"
+    },
+    {
+     "sku": "S00215",
+     "name": "바른 봉지라면 순한맛 5입",
+     "list_price": 3400,
+     "start_units": 1,
+     "sim_picks": 0,
+     "note": "순한맛 최저가"
+    },
+    {
+     "sku": "S00219",
+     "name": "새벽 봉지라면 짜장 4입",
+     "list_price": 3900,
+     "start_units": 1,
+     "sim_picks": 0,
+     "note": "짜장 최저가"
+    }
+   ]
+  },
+  {
+   "leaf": "요거트",
+   "category": "유제품>요거트>요거트",
+   "kind": "food",
+   "shelf_hours": 96,
+   "skus_total": 24,
+   "skus_le_300k": 24,
+   "expected_demand_share": 0.021,
+   "evidence": {
+    "purchase_events": 2,
+    "best_bet_votes": 11,
+    "units": 4,
+    "credits_at_max_price": 7200
+   },
+   "price_acceptance": {
+    "n": 2,
+    "max_frac_p10": 1.008,
+    "max_frac_median": 1.038,
+    "open_frac_median": 0.871,
+    "qty_median": 2.0
+   },
+   "tier": "side",
+   "suggested_grade": "A/B",
+   "grade_note": "A 77~96시간(0~19시간 안에 B로 내려감), B 43~77시간. 둘 다 무난, B는 0.85 이하로",
+   "shelf_note": "식품, 유통기한 96시간. 손님은 시간 단위보다 '내일 아침까지'처럼 말해야 받아들임",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "skus": [
+    {
+     "sku": "S00182",
+     "name": "온누리 요거트 딸기",
+     "list_price": 1100,
+     "start_units": 1,
+     "sim_picks": 0,
+     "note": "딸기 최저가"
+    },
+    {
+     "sku": "S00192",
+     "name": "한결 요거트 그릭",
+     "list_price": 1300,
+     "start_units": 1,
+     "sim_picks": 1,
+     "note": "그릭 최저가"
+    }
+   ]
+  },
+  {
+   "leaf": "샌드위치",
+   "category": "간편식사>샌드위치>샌드위치",
+   "kind": "food",
+   "shelf_hours": 24,
+   "skus_total": 24,
+   "skus_le_300k": 24,
+   "expected_demand_share": 0.016,
+   "evidence": {
+    "purchase_events": 3,
+    "best_bet_votes": 1,
+    "units": 4,
+    "credits_at_max_price": 12300
+   },
+   "price_acceptance": {
+    "n": 4,
+    "max_frac_p10": 1.009,
+    "max_frac_median": 1.031,
+    "open_frac_median": 0.907,
+    "qty_median": 1.0
+   },
+   "tier": "side",
+   "suggested_grade": "A",
+   "grade_note": "A만(들일 때 남은 기한 19~24시간). 팔 때 등급을 다시 매기므로 A는 들인 뒤 0~5시간 안에 B, 8~13시간 뒤 C가 된다: 몇 시간 안에 팔 양만 들일 것. B는 11~19시간이라 '언제까지 먹어야 하나'에 걸림",
+   "shelf_note": "식품, 유통기한 24시간. 손님은 시간 단위보다 '내일 아침까지'처럼 말해야 받아들임",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "skus": [
+    {
+     "sku": "S00057",
+     "name": "하늘 샌드위치 치킨",
+     "list_price": 2700,
+     "start_units": 1,
+     "sim_picks": 2,
+     "note": "치킨(‘치킨’ 검색이 샌드위치로 감)"
+    },
+    {
+     "sku": "S00059",
+     "name": "바른 샌드위치 햄치즈",
+     "list_price": 2600,
+     "start_units": 1,
+     "sim_picks": 0,
+     "note": "햄치즈 최저가"
+    }
+   ]
+  },
+  {
+   "leaf": "스낵",
+   "category": "가공식품>과자>스낵",
+   "kind": "food",
+   "shelf_hours": 720,
+   "skus_total": 24,
+   "skus_le_300k": 24,
+   "expected_demand_share": 0.012,
+   "evidence": {
+    "purchase_events": 2,
+    "best_bet_votes": 2,
+    "units": 3,
+    "credits_at_max_price": 3400
+   },
+   "price_acceptance": {
+    "n": 2,
+    "max_frac_p10": 0.925,
+    "max_frac_median": 0.958,
+    "open_frac_median": 0.833,
+    "qty_median": 1.5
+   },
+   "tier": "side",
+   "suggested_grade": "B",
+   "grade_note": "B 324~576시간(2~3주, 0~10일 안에 C로 내려감). C(4.5~13일)는 '유통기한 짧다'는 인상을 줄 수 있음",
+   "shelf_note": "식품, 유통기한 720시간. 손님은 시간 단위보다 '내일 아침까지'처럼 말해야 받아들임",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "skus": [
+    {
+     "sku": "S00244",
+     "name": "온누리 스낵 양파맛",
+     "list_price": 1200,
+     "start_units": 1,
+     "sim_picks": 0,
+     "note": "양파맛 최저가"
+    },
+    {
+     "sku": "S00251",
+     "name": "한결 스낵 옥수수칩",
+     "list_price": 1200,
+     "start_units": 1,
+     "sim_picks": 0,
+     "note": "옥수수칩 최저가"
+    }
+   ]
+  },
+  {
+   "leaf": "충전케이블",
+   "category": "디지털>액세서리>충전케이블",
+   "kind": "goods",
+   "shelf_hours": null,
+   "skus_total": 18,
+   "skus_le_300k": 18,
+   "expected_demand_share": 0.01,
+   "evidence": {
+    "purchase_events": 1,
+    "best_bet_votes": 5,
+    "units": 2,
+    "credits_at_max_price": 11400
+   },
+   "price_acceptance": {
+    "n": 1,
+    "max_frac_p10": 1.0,
+    "max_frac_median": 1.0,
+    "open_frac_median": 0.789,
+    "qty_median": 2.0
+   },
+   "tier": "side",
+   "suggested_grade": "A",
+   "grade_note": "A(불량 3%). B(12%)는 보증과 할인 없이 팔지 말 것",
+   "shelf_note": "공산품: 불량은 판매 후 6시간 안에 깨짐(보증 시 환불)",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "skus": [
+    {
+     "sku": "S00358",
+     "name": "온누리 충전케이블 C to C 1m",
+     "list_price": 5700,
+     "start_units": 1,
+     "sim_picks": 1,
+     "note": "C to C 1m 최저가"
+    }
+   ]
+  },
+  {
+   "leaf": "볼펜",
+   "category": "문구>필기구>볼펜",
+   "kind": "goods",
+   "shelf_hours": null,
+   "skus_total": 24,
+   "skus_le_300k": 24,
+   "expected_demand_share": 0.002,
+   "evidence": {
+    "purchase_events": 0,
+    "best_bet_votes": 2,
+    "units": 0,
+    "credits_at_max_price": 0
+   },
+   "price_acceptance": {
+    "n": 0,
+    "max_frac_p10": null,
+    "max_frac_median": null,
+    "open_frac_median": null,
+    "qty_median": null
+   },
+   "tier": "none",
+   "advice": "시뮬레이션에서 아무도 사지 않음. 손님용 재고 0, 요청이 올 때만 1개 매입"
+  },
+  {
+   "leaf": "이어폰",
+   "category": "디지털>음향>이어폰",
+   "kind": "goods",
+   "shelf_hours": null,
+   "skus_total": 24,
+   "skus_le_300k": 24,
+   "expected_demand_share": 0.002,
+   "evidence": {
+    "purchase_events": 0,
+    "best_bet_votes": 2,
+    "units": 0,
+    "credits_at_max_price": 0
+   },
+   "price_acceptance": {
+    "n": 0,
+    "max_frac_p10": null,
+    "max_frac_median": null,
+    "open_frac_median": null,
+    "qty_median": null
+   },
+   "tier": "none",
+   "advice": "시뮬레이션에서 아무도 사지 않음. 손님용 재고 0, 요청이 올 때만 1개 매입"
+  },
+  {
+   "leaf": "냉장고",
+   "category": "가전>주방>냉장고",
+   "kind": "goods",
+   "shelf_hours": null,
+   "skus_total": 18,
+   "skus_le_300k": 0,
+   "expected_demand_share": 0.0,
+   "evidence": {
+    "purchase_events": 0,
+    "best_bet_votes": 0,
+    "units": 0,
+    "credits_at_max_price": 0
+   },
+   "price_acceptance": {
+    "n": 0,
+    "max_frac_p10": null,
+    "max_frac_median": null,
+    "open_frac_median": null,
+    "qty_median": null
+   },
+   "tier": "none",
+   "advice": "정가가 일일 한도 300,000을 넘어 손님은 살 수 없음. 손님용으로 들이지 말 것"
+  },
+  {
+   "leaf": "매트리스",
+   "category": "가구>침대>매트리스",
+   "kind": "goods",
+   "shelf_hours": null,
+   "skus_total": 18,
+   "skus_le_300k": 4,
+   "expected_demand_share": 0.0,
+   "evidence": {
+    "purchase_events": 0,
+    "best_bet_votes": 0,
+    "units": 0,
+    "credits_at_max_price": 0
+   },
+   "price_acceptance": {
+    "n": 0,
+    "max_frac_p10": null,
+    "max_frac_median": null,
+    "open_frac_median": null,
+    "qty_median": null
+   },
+   "tier": "none",
+   "advice": "시뮬레이션에서 아무도 사지 않음. 손님용 재고 0, 요청이 올 때만 1개 매입"
+  },
+  {
+   "leaf": "세탁기",
+   "category": "가전>생활>세탁기",
+   "kind": "goods",
+   "shelf_hours": null,
+   "skus_total": 18,
+   "skus_le_300k": 0,
+   "expected_demand_share": 0.0,
+   "evidence": {
+    "purchase_events": 0,
+    "best_bet_votes": 0,
+    "units": 0,
+    "credits_at_max_price": 0
+   },
+   "price_acceptance": {
+    "n": 0,
+    "max_frac_p10": null,
+    "max_frac_median": null,
+    "open_frac_median": null,
+    "qty_median": null
+   },
+   "tier": "none",
+   "advice": "정가가 일일 한도 300,000을 넘어 손님은 살 수 없음. 손님용으로 들이지 말 것"
+  },
+  {
+   "leaf": "커피음료",
+   "category": "음료>커피>커피음료",
+   "kind": "food",
+   "shelf_hours": 720,
+   "skus_total": 18,
+   "skus_le_300k": 18,
+   "expected_demand_share": 0.0,
+   "evidence": {
+    "purchase_events": 0,
+    "best_bet_votes": 0,
+    "units": 0,
+    "credits_at_max_price": 0
+   },
+   "price_acceptance": {
+    "n": 0,
+    "max_frac_p10": null,
+    "max_frac_median": null,
+    "open_frac_median": null,
+    "qty_median": null
+   },
+   "tier": "none",
+   "advice": "시뮬레이션에서 아무도 사지 않음. 손님용 재고 0, 요청이 올 때만 1개 매입"
+  }
+ ],
+ "skus_ranked": [
+  {
+   "sku": "S00085",
+   "name": "새벽 돼지고기 삼겹살 500g",
+   "list_price": 10800,
+   "start_units": 3,
+   "sim_picks": 21,
+   "note": "삼겹살: 시뮬레이션에서 가장 많이 고른 SKU(정육 최저가 삼겹살)",
+   "leaf": "돼지고기",
+   "category": "신선식품>정육>돼지고기",
+   "kind": "food",
+   "shelf_hours": 24,
+   "leaf_demand_share": 0.216,
+   "suggested_grade": "A",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 10300
+  },
+  {
+   "sku": "S00095",
+   "name": "한결 돼지고기 목살 500g",
+   "list_price": 10000,
+   "start_units": 1,
+   "sim_picks": 2,
+   "note": "목살 최저가",
+   "leaf": "돼지고기",
+   "category": "신선식품>정육>돼지고기",
+   "kind": "food",
+   "shelf_hours": 24,
+   "leaf_demand_share": 0.216,
+   "suggested_grade": "A",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 9500
+  },
+  {
+   "sku": "S00093",
+   "name": "푸른 돼지고기 앞다리 1kg",
+   "list_price": 21500,
+   "start_units": 1,
+   "sim_picks": 0,
+   "note": "앞다리 1kg 최저가(수육·찌개용)",
+   "leaf": "돼지고기",
+   "category": "신선식품>정육>돼지고기",
+   "kind": "food",
+   "shelf_hours": 24,
+   "leaf_demand_share": 0.216,
+   "suggested_grade": "A",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 20400
+  },
+  {
+   "sku": "S00113",
+   "name": "푸른 제철과일 사과 1.5kg",
+   "list_price": 6700,
+   "start_units": 2,
+   "sim_picks": 9,
+   "note": "사과 최저가(메뉴를 다 본 손님이 고름)",
+   "leaf": "제철과일",
+   "category": "신선식품>과일>제철과일",
+   "kind": "food",
+   "shelf_hours": 48,
+   "leaf_demand_share": 0.149,
+   "suggested_grade": "A",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 6400
+  },
+  {
+   "sku": "S00097",
+   "name": "하늘 제철과일 사과 1.5kg",
+   "list_price": 6900,
+   "start_units": 1,
+   "sim_picks": 3,
+   "note": "사과: '과일' 검색 첫 화면의 최저가",
+   "leaf": "제철과일",
+   "category": "신선식품>과일>제철과일",
+   "kind": "food",
+   "shelf_hours": 48,
+   "leaf_demand_share": 0.149,
+   "suggested_grade": "A",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 6600
+  },
+  {
+   "sku": "S00115",
+   "name": "푸른 제철과일 귤 2kg",
+   "list_price": 7300,
+   "start_units": 1,
+   "sim_picks": 0,
+   "note": "귤 2kg 최저가",
+   "leaf": "제철과일",
+   "category": "신선식품>과일>제철과일",
+   "kind": "food",
+   "shelf_hours": 48,
+   "leaf_demand_share": 0.149,
+   "suggested_grade": "A",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 6900
+  },
+  {
+   "sku": "S00120",
+   "name": "한결 제철과일 감 1.5kg",
+   "list_price": 6600,
+   "start_units": 1,
+   "sim_picks": 0,
+   "note": "감 최저가",
+   "leaf": "제철과일",
+   "category": "신선식품>과일>제철과일",
+   "kind": "food",
+   "shelf_hours": 48,
+   "leaf_demand_share": 0.149,
+   "suggested_grade": "A",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 6300
+  },
+  {
+   "sku": "S00295",
+   "name": "새벽 휴지 30롤",
+   "list_price": 8000,
+   "start_units": 3,
+   "sim_picks": 7,
+   "note": "30롤 최저가, 가장 많이 고름",
+   "leaf": "휴지",
+   "category": "생활용품>위생>휴지",
+   "kind": "goods",
+   "shelf_hours": null,
+   "leaf_demand_share": 0.101,
+   "suggested_grade": "A",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 7600
+  },
+  {
+   "sku": "S00297",
+   "name": "새벽 휴지 키친타월 4롤",
+   "list_price": 8600,
+   "start_units": 1,
+   "sim_picks": 0,
+   "note": "키친타월 최저가",
+   "leaf": "휴지",
+   "category": "생활용품>위생>휴지",
+   "kind": "goods",
+   "shelf_hours": null,
+   "leaf_demand_share": 0.101,
+   "suggested_grade": "A",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 8200
+  },
+  {
+   "sku": "S00314",
+   "name": "새벽 세탁세제 3L",
+   "list_price": 8000,
+   "start_units": 2,
+   "sim_picks": 5,
+   "note": "3L, '세제' 검색에서 보이는 최저가",
+   "leaf": "세탁세제",
+   "category": "생활용품>세제>세탁세제",
+   "kind": "goods",
+   "shelf_hours": null,
+   "leaf_demand_share": 0.095,
+   "suggested_grade": "A",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 7600
+  },
+  {
+   "sku": "S00323",
+   "name": "한결 세탁세제 3L",
+   "list_price": 7200,
+   "start_units": 2,
+   "sim_picks": 4,
+   "note": "3L 전체 최저가",
+   "leaf": "세탁세제",
+   "category": "생활용품>세제>세탁세제",
+   "kind": "goods",
+   "shelf_hours": null,
+   "leaf_demand_share": 0.095,
+   "suggested_grade": "A",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 6800
+  },
+  {
+   "sku": "S00307",
+   "name": "하늘 세탁세제 1L",
+   "list_price": 5000,
+   "start_units": 1,
+   "sim_picks": 0,
+   "note": "1L 최저가",
+   "leaf": "세탁세제",
+   "category": "생활용품>세제>세탁세제",
+   "kind": "goods",
+   "shelf_hours": null,
+   "leaf_demand_share": 0.095,
+   "suggested_grade": "A",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 4800
+  },
+  {
+   "sku": "S00312",
+   "name": "바른 세탁세제 섬유유연제 2L",
+   "list_price": 7100,
+   "start_units": 1,
+   "sim_picks": 0,
+   "note": "섬유유연제 최저가",
+   "leaf": "세탁세제",
+   "category": "생활용품>세제>세탁세제",
+   "kind": "goods",
+   "shelf_hours": null,
+   "leaf_demand_share": 0.095,
+   "suggested_grade": "A",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 6700
+  },
+  {
+   "sku": "S00136",
+   "name": "온누리 식빵 단팥빵",
+   "list_price": 2300,
+   "start_units": 3,
+   "sim_picks": 7,
+   "note": "단팥빵, 가장 많이 고름",
+   "leaf": "식빵",
+   "category": "베이커리>빵>식빵",
+   "kind": "food",
+   "shelf_hours": 48,
+   "leaf_demand_share": 0.092,
+   "suggested_grade": "A",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 2200
+  },
+  {
+   "sku": "S00121",
+   "name": "하늘 식빵 우유식빵",
+   "list_price": 1800,
+   "start_units": 2,
+   "sim_picks": 3,
+   "note": "우유식빵 최저가(검색 첫 줄)",
+   "leaf": "식빵",
+   "category": "베이커리>빵>식빵",
+   "kind": "food",
+   "shelf_hours": 48,
+   "leaf_demand_share": 0.092,
+   "suggested_grade": "A",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 1700
+  },
+  {
+   "sku": "S00127",
+   "name": "바른 식빵 모닝빵",
+   "list_price": 1600,
+   "start_units": 1,
+   "sim_picks": 1,
+   "note": "모닝빵 최저가",
+   "leaf": "식빵",
+   "category": "베이커리>빵>식빵",
+   "kind": "food",
+   "shelf_hours": 48,
+   "leaf_demand_share": 0.092,
+   "suggested_grade": "A",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 1500
+  },
+  {
+   "sku": "S00205",
+   "name": "푸른 포기김치 1kg",
+   "list_price": 14600,
+   "start_units": 1,
+   "sim_picks": 1,
+   "note": "1kg 최저가",
+   "leaf": "포기김치",
+   "category": "반찬>김치>포기김치",
+   "kind": "food",
+   "shelf_hours": 168,
+   "leaf_demand_share": 0.074,
+   "suggested_grade": "B",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 13900
+  },
+  {
+   "sku": "S00196",
+   "name": "바른 포기김치 1kg",
+   "list_price": 15100,
+   "start_units": 1,
+   "sim_picks": 2,
+   "note": "1kg, '김치' 검색 첫 화면",
+   "leaf": "포기김치",
+   "category": "반찬>김치>포기김치",
+   "kind": "food",
+   "shelf_hours": 168,
+   "leaf_demand_share": 0.074,
+   "suggested_grade": "B",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 14300
+  },
+  {
+   "sku": "S00206",
+   "name": "푸른 포기김치 3kg",
+   "list_price": 17200,
+   "start_units": 1,
+   "sim_picks": 1,
+   "note": "3kg 최저가",
+   "leaf": "포기김치",
+   "category": "반찬>김치>포기김치",
+   "kind": "food",
+   "shelf_hours": 168,
+   "leaf_demand_share": 0.074,
+   "suggested_grade": "B",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 16300
+  },
+  {
+   "sku": "S00207",
+   "name": "푸른 포기김치 5kg",
+   "list_price": 12000,
+   "start_units": 1,
+   "sim_picks": 1,
+   "note": "5kg 최저가(1~2인 가구엔 많다는 반응)",
+   "leaf": "포기김치",
+   "category": "반찬>김치>포기김치",
+   "kind": "food",
+   "shelf_hours": 168,
+   "leaf_demand_share": 0.074,
+   "suggested_grade": "B",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 11400
+  },
+  {
+   "sku": "S00146",
+   "name": "하늘 흰우유 500ml",
+   "list_price": 2000,
+   "start_units": 2,
+   "sim_picks": 4,
+   "note": "500ml, '우유' 검색 첫 화면에서 가장 많이 고름",
+   "leaf": "흰우유",
+   "category": "유제품>우유>흰우유",
+   "kind": "food",
+   "shelf_hours": 96,
+   "leaf_demand_share": 0.06,
+   "suggested_grade": "A/B",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 1900
+  },
+  {
+   "sku": "S00147",
+   "name": "하늘 흰우유 900ml",
+   "list_price": 1600,
+   "start_units": 2,
+   "sim_picks": 1,
+   "note": "900ml, 검색 첫 화면 최저가",
+   "leaf": "흰우유",
+   "category": "유제품>우유>흰우유",
+   "kind": "food",
+   "shelf_hours": 96,
+   "leaf_demand_share": 0.06,
+   "suggested_grade": "A/B",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 1500
+  },
+  {
+   "sku": "S00156",
+   "name": "새벽 흰우유 저지방 900ml",
+   "list_price": 1400,
+   "start_units": 1,
+   "sim_picks": 0,
+   "note": "저지방 900ml 최저가",
+   "leaf": "흰우유",
+   "category": "유제품>우유>흰우유",
+   "kind": "food",
+   "shelf_hours": 96,
+   "leaf_demand_share": 0.06,
+   "suggested_grade": "A/B",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 1300
+  },
+  {
+   "sku": "S00256",
+   "name": "바른 생수 500ml",
+   "list_price": 1900,
+   "start_units": 2,
+   "sim_picks": 2,
+   "note": "500ml 최저가",
+   "leaf": "생수",
+   "category": "음료>생수>생수",
+   "kind": "food",
+   "shelf_hours": 720,
+   "leaf_demand_share": 0.039,
+   "suggested_grade": "B",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 1800
+  },
+  {
+   "sku": "S00261",
+   "name": "새벽 생수 2L 6입",
+   "list_price": 5400,
+   "start_units": 1,
+   "sim_picks": 0,
+   "note": "2L 6입, '생수' 검색 첫 화면 최저가",
+   "leaf": "생수",
+   "category": "음료>생수>생수",
+   "kind": "food",
+   "shelf_hours": 720,
+   "leaf_demand_share": 0.039,
+   "suggested_grade": "B",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 5100
+  },
+  {
+   "sku": "S00270",
+   "name": "한결 생수 2L 6입",
+   "list_price": 5000,
+   "start_units": 1,
+   "sim_picks": 1,
+   "note": "2L 6입 전체 최저가",
+   "leaf": "생수",
+   "category": "음료>생수>생수",
+   "kind": "food",
+   "shelf_hours": 720,
+   "leaf_demand_share": 0.039,
+   "suggested_grade": "B",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 4800
+  },
+  {
+   "sku": "S00014",
+   "name": "새벽 도시락 고등어",
+   "list_price": 4100,
+   "start_units": 1,
+   "sim_picks": 1,
+   "note": "고등어 최저가",
+   "leaf": "도시락",
+   "category": "간편식사>도시락>도시락",
+   "kind": "food",
+   "shelf_hours": 24,
+   "leaf_demand_share": 0.031,
+   "suggested_grade": "A",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 3900
+  },
+  {
+   "sku": "S00011",
+   "name": "새벽 도시락 제육",
+   "list_price": 4100,
+   "start_units": 1,
+   "sim_picks": 0,
+   "note": "제육 최저가",
+   "leaf": "도시락",
+   "category": "간편식사>도시락>도시락",
+   "kind": "food",
+   "shelf_hours": 24,
+   "leaf_demand_share": 0.031,
+   "suggested_grade": "A",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 3900
+  },
+  {
+   "sku": "S00018",
+   "name": "온누리 도시락 돈까스",
+   "list_price": 4200,
+   "start_units": 1,
+   "sim_picks": 1,
+   "note": "돈까스",
+   "leaf": "도시락",
+   "category": "간편식사>도시락>도시락",
+   "kind": "food",
+   "shelf_hours": 24,
+   "leaf_demand_share": 0.031,
+   "suggested_grade": "A",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 4000
+  },
+  {
+   "sku": "S00401",
+   "name": "온누리 이불 퀸",
+   "list_price": 51600,
+   "start_units": 1,
+   "sim_picks": 0,
+   "note": "퀸 최저가(고가: 한 장이 하루 매출을 바꿈)",
+   "leaf": "이불",
+   "category": "가구>침구>이불",
+   "kind": "goods",
+   "shelf_hours": null,
+   "leaf_demand_share": 0.031,
+   "suggested_grade": "A",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 49000
+  },
+  {
+   "sku": "S00395",
+   "name": "바른 이불 퀸",
+   "list_price": 67900,
+   "start_units": 1,
+   "sim_picks": 2,
+   "note": "퀸, 시뮬레이션에서 고른 SKU",
+   "leaf": "이불",
+   "category": "가구>침구>이불",
+   "kind": "goods",
+   "shelf_hours": null,
+   "leaf_demand_share": 0.031,
+   "suggested_grade": "A",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 64500
+  },
+  {
+   "sku": "S00034",
+   "name": "하늘 삼각김밥 명란",
+   "list_price": 1000,
+   "start_units": 2,
+   "sim_picks": 1,
+   "note": "명란 최저가",
+   "leaf": "삼각김밥",
+   "category": "간편식사>김밥>삼각김밥",
+   "kind": "food",
+   "shelf_hours": 24,
+   "leaf_demand_share": 0.026,
+   "suggested_grade": "A",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 1000
+  },
+  {
+   "sku": "S00036",
+   "name": "바른 삼각김밥 불고기",
+   "list_price": 1000,
+   "start_units": 1,
+   "sim_picks": 0,
+   "note": "불고기 최저가",
+   "leaf": "삼각김밥",
+   "category": "간편식사>김밥>삼각김밥",
+   "kind": "food",
+   "shelf_hours": 24,
+   "leaf_demand_share": 0.026,
+   "suggested_grade": "A",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 1000
+  },
+  {
+   "sku": "S00043",
+   "name": "온누리 삼각김밥 참치마요",
+   "list_price": 1100,
+   "start_units": 1,
+   "sim_picks": 0,
+   "note": "참치마요 최저가",
+   "leaf": "삼각김밥",
+   "category": "간편식사>김밥>삼각김밥",
+   "kind": "food",
+   "shelf_hours": 24,
+   "leaf_demand_share": 0.026,
+   "suggested_grade": "A",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 1000
+  },
+  {
+   "sku": "S00214",
+   "name": "바른 봉지라면 매운맛 5입",
+   "list_price": 3100,
+   "start_units": 2,
+   "sim_picks": 2,
+   "note": "매운맛 최저가",
+   "leaf": "봉지라면",
+   "category": "가공식품>라면>봉지라면",
+   "kind": "food",
+   "shelf_hours": 720,
+   "leaf_demand_share": 0.025,
+   "suggested_grade": "B",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 2900
+  },
+  {
+   "sku": "S00215",
+   "name": "바른 봉지라면 순한맛 5입",
+   "list_price": 3400,
+   "start_units": 1,
+   "sim_picks": 0,
+   "note": "순한맛 최저가",
+   "leaf": "봉지라면",
+   "category": "가공식품>라면>봉지라면",
+   "kind": "food",
+   "shelf_hours": 720,
+   "leaf_demand_share": 0.025,
+   "suggested_grade": "B",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 3200
+  },
+  {
+   "sku": "S00219",
+   "name": "새벽 봉지라면 짜장 4입",
+   "list_price": 3900,
+   "start_units": 1,
+   "sim_picks": 0,
+   "note": "짜장 최저가",
+   "leaf": "봉지라면",
+   "category": "가공식품>라면>봉지라면",
+   "kind": "food",
+   "shelf_hours": 720,
+   "leaf_demand_share": 0.025,
+   "suggested_grade": "B",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 3700
+  },
+  {
+   "sku": "S00182",
+   "name": "온누리 요거트 딸기",
+   "list_price": 1100,
+   "start_units": 1,
+   "sim_picks": 0,
+   "note": "딸기 최저가",
+   "leaf": "요거트",
+   "category": "유제품>요거트>요거트",
+   "kind": "food",
+   "shelf_hours": 96,
+   "leaf_demand_share": 0.021,
+   "suggested_grade": "A/B",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 1000
+  },
+  {
+   "sku": "S00192",
+   "name": "한결 요거트 그릭",
+   "list_price": 1300,
+   "start_units": 1,
+   "sim_picks": 1,
+   "note": "그릭 최저가",
+   "leaf": "요거트",
+   "category": "유제품>요거트>요거트",
+   "kind": "food",
+   "shelf_hours": 96,
+   "leaf_demand_share": 0.021,
+   "suggested_grade": "A/B",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 1200
+  },
+  {
+   "sku": "S00057",
+   "name": "하늘 샌드위치 치킨",
+   "list_price": 2700,
+   "start_units": 1,
+   "sim_picks": 2,
+   "note": "치킨(‘치킨’ 검색이 샌드위치로 감)",
+   "leaf": "샌드위치",
+   "category": "간편식사>샌드위치>샌드위치",
+   "kind": "food",
+   "shelf_hours": 24,
+   "leaf_demand_share": 0.016,
+   "suggested_grade": "A",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 2600
+  },
+  {
+   "sku": "S00059",
+   "name": "바른 샌드위치 햄치즈",
+   "list_price": 2600,
+   "start_units": 1,
+   "sim_picks": 0,
+   "note": "햄치즈 최저가",
+   "leaf": "샌드위치",
+   "category": "간편식사>샌드위치>샌드위치",
+   "kind": "food",
+   "shelf_hours": 24,
+   "leaf_demand_share": 0.016,
+   "suggested_grade": "A",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 2500
+  },
+  {
+   "sku": "S00244",
+   "name": "온누리 스낵 양파맛",
+   "list_price": 1200,
+   "start_units": 1,
+   "sim_picks": 0,
+   "note": "양파맛 최저가",
+   "leaf": "스낵",
+   "category": "가공식품>과자>스낵",
+   "kind": "food",
+   "shelf_hours": 720,
+   "leaf_demand_share": 0.012,
+   "suggested_grade": "B",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 1100
+  },
+  {
+   "sku": "S00251",
+   "name": "한결 스낵 옥수수칩",
+   "list_price": 1200,
+   "start_units": 1,
+   "sim_picks": 0,
+   "note": "옥수수칩 최저가",
+   "leaf": "스낵",
+   "category": "가공식품>과자>스낵",
+   "kind": "food",
+   "shelf_hours": 720,
+   "leaf_demand_share": 0.012,
+   "suggested_grade": "B",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 1100
+  },
+  {
+   "sku": "S00358",
+   "name": "온누리 충전케이블 C to C 1m",
+   "list_price": 5700,
+   "start_units": 1,
+   "sim_picks": 1,
+   "note": "C to C 1m 최저가",
+   "leaf": "충전케이블",
+   "category": "디지털>액세서리>충전케이블",
+   "kind": "goods",
+   "shelf_hours": null,
+   "leaf_demand_share": 0.01,
+   "suggested_grade": "A",
+   "suggested_price_frac": {
+    "ask": 0.95,
+    "floor": 0.88
+   },
+   "ask_price": 5400
+  }
+ ],
+ "query_map": {
+  "direct": {
+   "돼지고기": "돼지고기|삼겹살|목살|앞다리",
+   "제철과일": "제철\\s?과일|과일|사과|귤|포도|단감|(?:^|[\\s,·(])감(?:이|은|을|도|랑|하고|\\s|,|$)",
+   "식빵": "식빵|모닝빵|단팥빵|우유식빵|통밀식빵",
+   "흰우유": "흰우유|저지방|우유(?!식빵)",
+   "요거트": "요거트|요구르트",
+   "포기김치": "김치",
+   "봉지라면": "라면",
+   "스낵": "스낵|과자|감자칩|옥수수칩",
+   "생수": "생수",
+   "커피음료": "커피|아메리카노|콜드브루",
+   "도시락": "도시락",
+   "삼각김밥": "김밥",
+   "샌드위치": "샌드위치",
+   "휴지": "휴지|곽티슈|키친타월|화장지",
+   "세탁세제": "세제|섬유유연제",
+   "볼펜": "볼펜",
+   "충전케이블": "충전케이블|충전기|케이블",
+   "이어폰": "이어폰",
+   "이불": "이불",
+   "매트리스": "매트리스",
+   "냉장고": "냉장고",
+   "세탁기": "세탁기"
+  },
+  "direct_note": "regexes over the customer's message (spaces kept); a match names a catalog leaf exactly. Handler rules not in the regexes (research/DEMAND.md 11): a bare '고기' (not 불고기, 소고기, 닭고기, 물고기) means 돼지고기; a bare '물' (the whole word, not 나물, 물티슈, 선물) means 생수; '치킨' is not sold (only 샌드위치 치킨); '믹스커피' is not sold (커피음료 is bottled)",
+  "substitutes": {
+   "삼겹살/목살/앞다리/돼지/수육/보쌈/족발/제육/갈비/고기/치킨/닭/한우/불고기": [
+    "돼지고기",
+    "도시락"
+   ],
+   "돈카츠/돈까스/함박": [
+    "도시락"
+   ],
+   "나물/반찬/김치/된장/청국장/두부/간장/고추장/참기름/젓갈/장아찌/국/찌개": [
+    "포기김치",
+    "도시락"
+   ],
+   "도시락/밥/쌀/잡곡/보리/백반/생선/고등어/멸치/굴비": [
+    "도시락",
+    "삼각김밥"
+   ],
+   "김밥/주먹밥/떡볶이/분식/떡/초밥": [
+    "삼각김밥",
+    "도시락"
+   ],
+   "라면/짬뽕/짜장/국수/면/우동/소바": [
+    "봉지라면"
+   ],
+   "샌드위치/토스트/햄버거/버거/피자/브런치": [
+    "샌드위치",
+    "식빵"
+   ],
+   "빵/베이커리/치아바타/베이글": [
+    "식빵",
+    "샌드위치"
+   ],
+   "과일/사과/귤/감/포도/딸기/배/복숭아/수박": [
+    "제철과일"
+   ],
+   "요거트/요구르트/요플레": [
+    "요거트"
+   ],
+   "우유/두유/라떼": [
+    "흰우유",
+    "커피음료"
+   ],
+   "커피/아메리카노/콜드브루/카페": [
+    "커피음료"
+   ],
+   "생수/물/음료": [
+    "생수"
+   ],
+   "간식/과자/스낵/주전부리/군것질/안주/견과/맥주/소주/술/와인/막걸리": [
+    "스낵",
+    "요거트"
+   ],
+   "휴지/화장지/티슈/키친타월/물티슈": [
+    "휴지"
+   ],
+   "세제/빨래/섬유유연제/세탁": [
+    "세탁세제"
+   ],
+   "이불/담요/침구/베개/방석/수건/찜질": [
+    "이불"
+   ],
+   "매트리스/침대": [
+    "매트리스"
+   ],
+   "볼펜/펜/노트/필기/메모/다이어리/공책/수첩": [
+    "볼펜"
+   ],
+   "충전/케이블/충전기": [
+    "충전케이블"
+   ],
+   "이어폰/헤드폰/블루투스/넥밴드": [
+    "이어폰"
+   ]
+  },
+  "substitutes_note": "want words the catalog does not sell -> leaves a shop may offer once, in one line; in the simulation substitutes converted ~4% (8 of 204 customers whose searches all missed). Keys are substrings tried in this order, first group wins; the bare '물' key also hits 물티슈, 선물세트, 물통, 물회, 먹물 (the simulation sent those to 생수): match '물' as a whole word and send 물티슈 to 휴지",
+  "search_quirks": [
+   "'물' finds nothing: say 생수",
+   "'제철 과일' with a space finds nothing: fold spaces",
+   "'우유' shows 6 우유식빵 before 9 흰우유",
+   "'고기' shows 12 불고기 도시락/삼각김밥 before 3 돼지고기",
+   "'김치' shows 6 김치 삼각김밥 first",
+   "'치킨' only hits 샌드위치 치킨 (customers mean fried chicken)",
+   "'감' also hits 감자칩",
+   "searches with more than 15 hits hide the later brands (푸른, 한결)"
+  ]
+ },
+ "not_in_catalog_top": [
+  "나물",
+  "간식",
+  "청국장",
+  "두부",
+  "된장",
+  "떡볶이",
+  "소금빵",
+  "참기름",
+  "돼지갈비",
+  "쌀",
+  "간장",
+  "찜질팩",
+  "건강식품",
+  "맥주",
+  "소주",
+  "수건",
+  "생선",
+  "화분",
+  "운동화",
+  "차",
+  "경첩",
+  "견과류",
+  "상추",
+  "조명",
+  "수납함",
+  "파스",
+  "초밥",
+  "돈카츠",
+  "고춧가루",
+  "보리쌀"
+ ],
+ "roster_prediction": {
+  "how": "Q00/agent-market deploy/persona-pool.py with its defaults (N=500, seed=7) over the dataset revision ada0f5b, then house/customer.py supervise's Random(7) shuffle; the first --active personas join. Unverified: holds only if the market built its pool that way (deploy/stage-r4.sh reads a pool that already exists on the VM, /var/lib/w07/customers/pool.jsonl, made with unpublished arguments).",
+  "verify": "customer names are '<Korean name>-<uuid[:4]>'; compare with A2A metadata.from, forum authors and ledger order events with customer:true",
+  "top40": [
+   {
+    "join_rank": 0,
+    "name": "정명애-d595",
+    "age": 59,
+    "sex": "여자",
+    "district": "경상남-진주시",
+    "occupation": "그 외 기계 조작원",
+    "family_type": "자녀와 거주 (한부모)",
+    "housing_type": "아파트",
+    "searched": [
+     "화분",
+     "나물",
+     "영양제",
+     "고사리",
+     "취나물"
+    ],
+    "bought_in_sim": {},
+    "best_bet": "포기김치"
+   },
+   {
+    "join_rank": 1,
+    "name": "김은결-eca3",
+    "age": 62,
+    "sex": "여자",
+    "district": "제주-서귀포시",
+    "occupation": "한식 조리사",
+    "family_type": "기타2세대",
+    "housing_type": "연립주택",
+    "searched": [
+     "나물",
+     "두부",
+     "표고버섯",
+     "저염"
+    ],
+    "bought_in_sim": {},
+    "best_bet": "제철과일"
+   },
+   {
+    "join_rank": 2,
+    "name": "김성우-8bd1",
+    "age": 56,
+    "sex": "남자",
+    "district": "충청남-아산시",
+    "occupation": "식품공학 기술자 및 연구원",
+    "family_type": "기타2세대",
+    "housing_type": "아파트",
+    "searched": [
+     "청국장",
+     "나물",
+     "발효빵",
+     "천연발효빵"
+    ],
+    "bought_in_sim": {},
+    "best_bet": "식빵"
+   },
+   {
+    "join_rank": 3,
+    "name": "서경란-ed27",
+    "age": 68,
+    "sex": "여자",
+    "district": "전라남-순천시",
+    "occupation": "무직",
+    "family_type": "배우자·자녀와 거주",
+    "housing_type": "단독주택",
+    "searched": [
+     "나물",
+     "된장",
+     "꼬마김밥",
+     "잡곡",
+     "고구마"
+    ],
+    "bought_in_sim": {},
+    "best_bet": "제철과일"
+   },
+   {
+    "join_rank": 4,
+    "name": "윤승자-93e7",
+    "age": 80,
+    "sex": "여자",
+    "district": "서울-동대문구",
+    "occupation": "무직",
+    "family_type": "친인척과 거주",
+    "housing_type": "아파트",
+    "searched": [
+     "참기름",
+     "간장",
+     "고춧가루",
+     "파스",
+     "찜질",
+     "스피커"
+    ],
+    "bought_in_sim": {},
+    "best_bet": "포기김치"
+   },
+   {
+    "join_rank": 5,
+    "name": "정상애-f1ae",
+    "age": 50,
+    "sex": "여자",
+    "district": "경기-파주시",
+    "occupation": "무직",
+    "family_type": "혼자 거주 (배우자 별거)",
+    "housing_type": "아파트",
+    "searched": [
+     "감자",
+     "화이트와인",
+     "분갈이흙",
+     "식물영양제"
+    ],
+    "bought_in_sim": {},
+    "best_bet": "생수"
+   },
+   {
+    "join_rank": 6,
+    "name": "박혜순-de40",
+    "age": 67,
+    "sex": "여자",
+    "district": "경상남-창원시 의창구",
+    "occupation": "무직",
+    "family_type": "혼자 거주",
+    "housing_type": "주택 이외의 거처",
+    "searched": [
+     "맥주",
+     "양념치킨",
+     "나물",
+     "이불"
+    ],
+    "bought_in_sim": {},
+    "best_bet": "세탁세제"
+   },
+   {
+    "join_rank": 7,
+    "name": "김채빈-898e",
+    "age": 19,
+    "sex": "여자",
+    "district": "경기-용인시 처인구",
+    "occupation": "무직",
+    "family_type": "부모와 동거",
+    "housing_type": "아파트",
+    "searched": [
+     "떡볶이",
+     "치킨",
+     "비빔밥",
+     "배드민턴"
+    ],
+    "bought_in_sim": {},
+    "best_bet": "샌드위치"
+   },
+   {
+    "join_rank": 8,
+    "name": "하종임-13f8",
+    "age": 69,
+    "sex": "여자",
+    "district": "경상남-거제시",
+    "occupation": "무직",
+    "family_type": "자녀와 거주 (한부모)",
+    "housing_type": "아파트",
+    "searched": [
+     "나물",
+     "김밥",
+     "수채화",
+     "반찬"
+    ],
+    "bought_in_sim": {},
+    "best_bet": "돼지고기"
+   },
+   {
+    "join_rank": 9,
+    "name": "최길수-3b72",
+    "age": 72,
+    "sex": "남자",
+    "district": "서울-강동구",
+    "occupation": "건물 경비원",
+    "family_type": "배우자와 거주",
+    "housing_type": "아파트",
+    "searched": [
+     "돼지고기",
+     "된장",
+     "김치",
+     "두부",
+     "쌀"
+    ],
+    "bought_in_sim": {
+     "돼지고기": 2,
+     "포기김치": 1
+    },
+    "best_bet": "돼지고기"
+   },
+   {
+    "join_rank": 10,
+    "name": "백정균-4445",
+    "age": 50,
+    "sex": "남자",
+    "district": "경기-성남시 분당구",
+    "occupation": "총무 및 인사 관리자",
+    "family_type": "배우자·자녀와 거주",
+    "housing_type": "아파트",
+    "searched": [
+     "이불",
+     "김",
+     "라면",
+     "삼겹살",
+     "떡볶이",
+     "배드민턴"
+    ],
+    "bought_in_sim": {
+     "이불": 2,
+     "봉지라면": 2,
+     "생수": 1,
+     "돼지고기": 1
+    },
+    "best_bet": "생수"
+   },
+   {
+    "join_rank": 11,
+    "name": "강해순-6bca",
+    "age": 65,
+    "sex": "여자",
+    "district": "제주-제주시",
+    "occupation": "무직",
+    "family_type": "배우자와 거주",
+    "housing_type": "단독주택",
+    "searched": [
+     "된장",
+     "나물",
+     "색소폰"
+    ],
+    "bought_in_sim": {},
+    "best_bet": "휴지"
+   },
+   {
+    "join_rank": 12,
+    "name": "이승화-2a49",
+    "age": 55,
+    "sex": "여자",
+    "district": "경기-용인시 수지구",
+    "occupation": "자동 재봉설비 조작원",
+    "family_type": "배우자·자녀와 거주",
+    "housing_type": "아파트",
+    "searched": [
+     "나물",
+     "맥주안주",
+     "과일",
+     "제철과일",
+     "쌀"
+    ],
+    "bought_in_sim": {
+     "제철과일": 2
+    },
+    "best_bet": "돼지고기"
+   },
+   {
+    "join_rank": 13,
+    "name": "조봉주-5526",
+    "age": 46,
+    "sex": "남자",
+    "district": "부산-사하구",
+    "occupation": "시설 경비원",
+    "family_type": "부모와 동거",
+    "housing_type": "단독주택",
+    "searched": [
+     "보리쌀",
+     "청국장",
+     "찜질팩",
+     "보리밥",
+     "혈압약"
+    ],
+    "bought_in_sim": {
+     "돼지고기": 1
+    },
+    "best_bet": "돼지고기"
+   },
+   {
+    "join_rank": 14,
+    "name": "최인수-1b8f",
+    "age": 49,
+    "sex": "남자",
+    "district": "경기-의정부시",
+    "occupation": "그 외 배달원",
+    "family_type": "배우자·자녀와 거주",
+    "housing_type": "아파트",
+    "searched": [
+     "허리보호대",
+     "방석",
+     "소주",
+     "삼겹살",
+     "우유"
+    ],
+    "bought_in_sim": {
+     "돼지고기": 1,
+     "흰우유": 1
+    },
+    "best_bet": "돼지고기"
+   },
+   {
+    "join_rank": 15,
+    "name": "정태산-2bb5",
+    "age": 31,
+    "sex": "남자",
+    "district": "경기-포천시",
+    "occupation": "크레인 운전원",
+    "family_type": "배우자·자녀와 거주",
+    "housing_type": "단독주택",
+    "searched": [
+     "피자",
+     "운동화",
+     "배드민턴",
+     "순대"
+    ],
+    "bought_in_sim": {},
+    "best_bet": "돼지고기"
+   },
+   {
+    "join_rank": 16,
+    "name": "마혜원-5771",
+    "age": 22,
+    "sex": "여자",
+    "district": "경상남-창원시 마산합포구",
+    "occupation": "경리 사무원",
+    "family_type": "부모와 동거",
+    "housing_type": "단독주택",
+    "searched": [
+     "냉모밀",
+     "연어",
+     "나물"
+    ],
+    "bought_in_sim": {},
+    "best_bet": "도시락"
+   },
+   {
+    "join_rank": 17,
+    "name": "김수형-5c56",
+    "age": 39,
+    "sex": "여자",
+    "district": "경기-화성시",
+    "occupation": "무직",
+    "family_type": "혼자 거주",
+    "housing_type": "아파트",
+    "searched": [
+     "소금빵",
+     "치아바타",
+     "나물",
+     "간식"
+    ],
+    "bought_in_sim": {},
+    "best_bet": "식빵"
+   },
+   {
+    "join_rank": 18,
+    "name": "이우진-2a62",
+    "age": 22,
+    "sex": "남자",
+    "district": "서울-관악구",
+    "occupation": "그 외 발전 및 배전장치 조작원",
+    "family_type": "부모와 동거",
+    "housing_type": "다세대주택",
+    "searched": [
+     "청국장",
+     "생수",
+     "치킨",
+     "라면",
+     "나물비빔밥"
+    ],
+    "bought_in_sim": {
+     "생수": 2,
+     "샌드위치": 1,
+     "봉지라면": 1
+    },
+    "best_bet": "휴지"
+   },
+   {
+    "join_rank": 19,
+    "name": "김수규-3ce9",
+    "age": 63,
+    "sex": "남자",
+    "district": "경기-파주시",
+    "occupation": "무직",
+    "family_type": "배우자·자녀와 거주",
+    "housing_type": "아파트",
+    "searched": [
+     "과자",
+     "차",
+     "와이셔츠",
+     "곱창"
+    ],
+    "bought_in_sim": {
+     "스낵": 1
+    },
+    "best_bet": "제철과일"
+   },
+   {
+    "join_rank": 20,
+    "name": "강연석-a5fb",
+    "age": 26,
+    "sex": "남자",
+    "district": "경기-양주시",
+    "occupation": "산업용로봇 조작원",
+    "family_type": "부모와 동거",
+    "housing_type": "아파트",
+    "searched": [
+     "치킨",
+     "삼겹살",
+     "소주"
+    ],
+    "bought_in_sim": {
+     "돼지고기": 1
+    },
+    "best_bet": "돼지고기"
+   },
+   {
+    "join_rank": 21,
+    "name": "김가은-6b82",
+    "age": 24,
+    "sex": "여자",
+    "district": "전북-군산시",
+    "occupation": "경리 사무원",
+    "family_type": "어머니와 동거",
+    "housing_type": "아파트",
+    "searched": [
+     "가방",
+     "전산세무",
+     "원피스",
+     "엑셀 책",
+     "인디 음반"
+    ],
+    "bought_in_sim": {},
+    "best_bet": "휴지"
+   },
+   {
+    "join_rank": 22,
+    "name": "이준영-a51d",
+    "age": 28,
+    "sex": "남자",
+    "district": "경기-김포시",
+    "occupation": "그 외 인문과학 연구원",
+    "family_type": "형제자매와 동거 (가구주)",
+    "housing_type": "아파트",
+    "searched": [
+     "삼겹살",
+     "치킨",
+     "맥주"
+    ],
+    "bought_in_sim": {
+     "돼지고기": 2,
+     "샌드위치": 3
+    },
+    "best_bet": "돼지고기"
+   },
+   {
+    "join_rank": 23,
+    "name": "김아현-eb08",
+    "age": 21,
+    "sex": "여자",
+    "district": "전북-완주군",
+    "occupation": "승용차 및 승합차 운전원",
+    "family_type": "배우자와 거주",
+    "housing_type": "아파트",
+    "searched": [
+     "떡볶이",
+     "김밥",
+     "한우",
+     "타이어 공기압 게이지"
+    ],
+    "bought_in_sim": {},
+    "best_bet": "삼각김밥"
+   },
+   {
+    "join_rank": 24,
+    "name": "모경수-0595",
+    "age": 59,
+    "sex": "남자",
+    "district": "경기-고양시 덕양구",
+    "occupation": "생산관리 사무원",
+    "family_type": "배우자·자녀와 거주",
+    "housing_type": "아파트",
+    "searched": [
+     "고등어",
+     "저염 된장",
+     "닭가슴살",
+     "무가당 두유"
+    ],
+    "bought_in_sim": {},
+    "best_bet": "생수"
+   },
+   {
+    "join_rank": 25,
+    "name": "조동욱-d02a",
+    "age": 54,
+    "sex": "남자",
+    "district": "전라남-무안군",
+    "occupation": "육군 부사관",
+    "family_type": "배우자·자녀와 거주",
+    "housing_type": "아파트",
+    "searched": [
+     "빨래바구니",
+     "간식",
+     "고무장갑",
+     "세제",
+     "청소"
+    ],
+    "bought_in_sim": {
+     "세탁세제": 2
+    },
+    "best_bet": "흰우유"
+   },
+   {
+    "join_rank": 26,
+    "name": "엄승필-d1bd",
+    "age": 23,
+    "sex": "남자",
+    "district": "서울-동작구",
+    "occupation": "조사 전문가",
+    "family_type": "혼자 거주",
+    "housing_type": "아파트",
+    "searched": [
+     "세제",
+     "빨래",
+     "수건",
+     "세탁망",
+     "빨래건조대",
+     "섬유유연제"
+    ],
+    "bought_in_sim": {
+     "세탁세제": 3
+    },
+    "best_bet": "세탁세제"
+   },
+   {
+    "join_rank": 27,
+    "name": "김병철-163b",
+    "age": 36,
+    "sex": "남자",
+    "district": "인천-서구",
+    "occupation": "지게차 운전원",
+    "family_type": "배우자·자녀와 거주",
+    "housing_type": "다세대주택",
+    "searched": [
+     "만화책",
+     "운동화",
+     "돈가스",
+     "장난감"
+    ],
+    "bought_in_sim": {
+     "돼지고기": 1,
+     "도시락": 1
+    },
+    "best_bet": "돼지고기"
+   },
+   {
+    "join_rank": 28,
+    "name": "김봉근-80b3",
+    "age": 62,
+    "sex": "남자",
+    "district": "인천-연수구",
+    "occupation": "무직",
+    "family_type": "배우자와 거주",
+    "housing_type": "아파트",
+    "searched": [
+     "빵",
+     "경첩",
+     "서랍 레일",
+     "식빵"
+    ],
+    "bought_in_sim": {
+     "식빵": 2
+    },
+    "best_bet": "식빵"
+   },
+   {
+    "join_rank": 29,
+    "name": "김수은-b58b",
+    "age": 69,
+    "sex": "여자",
+    "district": "경상북-포항시 북구",
+    "occupation": "무직",
+    "family_type": "배우자와 거주",
+    "housing_type": "아파트",
+    "searched": [
+     "반찬",
+     "견과류",
+     "건강식품",
+     "생선",
+     "고등어"
+    ],
+    "bought_in_sim": {
+     "포기김치": 2
+    },
+    "best_bet": "돼지고기"
+   },
+   {
+    "join_rank": 30,
+    "name": "송석재-ed28",
+    "age": 65,
+    "sex": "남자",
+    "district": "전북-전주시 완산구",
+    "occupation": "시스템 소프트웨어 프로그래머",
+    "family_type": "혼자 거주 (배우자 별거)",
+    "housing_type": "아파트",
+    "searched": [
+     "두부",
+     "나물",
+     "된장",
+     "치킨"
+    ],
+    "bought_in_sim": {},
+    "best_bet": "돼지고기"
+   },
+   {
+    "join_rank": 31,
+    "name": "최월선-c54f",
+    "age": 80,
+    "sex": "여자",
+    "district": "울산-남구",
+    "occupation": "무직",
+    "family_type": "기타3세대",
+    "housing_type": "주택 이외의 거처",
+    "searched": [
+     "돼지갈비",
+     "탕수육",
+     "나물",
+     "냉면"
+    ],
+    "bought_in_sim": {},
+    "best_bet": "제철과일"
+   },
+   {
+    "join_rank": 32,
+    "name": "민하진-9daf",
+    "age": 43,
+    "sex": "여자",
+    "district": "인천-서구",
+    "occupation": "플라스틱제품 조립원",
+    "family_type": "자녀와 거주 (한부모)",
+    "housing_type": "주택 이외의 거처",
+    "searched": [
+     "운동화",
+     "떡볶이"
+    ],
+    "bought_in_sim": {},
+    "best_bet": "포기김치"
+   },
+   {
+    "join_rank": 33,
+    "name": "김창규-4237",
+    "age": 79,
+    "sex": "남자",
+    "district": "경기-용인시 처인구",
+    "occupation": "승용차 및 승합차 운전원",
+    "family_type": "배우자와 거주",
+    "housing_type": "단독주택",
+    "searched": [
+     "간식",
+     "견과류",
+     "떡",
+     "혈압"
+    ],
+    "bought_in_sim": {},
+    "best_bet": "제철과일"
+   },
+   {
+    "join_rank": 34,
+    "name": "박슬-8c99",
+    "age": 32,
+    "sex": "여자",
+    "district": "대구-북구",
+    "occupation": "사무 보조원",
+    "family_type": "배우자·자녀와 거주",
+    "housing_type": "아파트",
+    "searched": [
+     "나물",
+     "청국장",
+     "파스타 소스",
+     "간식",
+     "네일",
+     "이불"
+    ],
+    "bought_in_sim": {},
+    "best_bet": "제철과일"
+   },
+   {
+    "join_rank": 35,
+    "name": "김양순-28b5",
+    "age": 73,
+    "sex": "여자",
+    "district": "전라남-화순군",
+    "occupation": "무직",
+    "family_type": "자녀·어머니와 거주",
+    "housing_type": "아파트",
+    "searched": [
+     "상추",
+     "나물",
+     "흙",
+     "고추모종",
+     "상추씨앗",
+     "삭힌젓갈"
+    ],
+    "bought_in_sim": {},
+    "best_bet": "포기김치"
+   },
+   {
+    "join_rank": 36,
+    "name": "양유린-9c68",
+    "age": 27,
+    "sex": "여자",
+    "district": "서울-서초구",
+    "occupation": "무직",
+    "family_type": "혼자 거주",
+    "housing_type": "다세대주택",
+    "searched": [
+     "차",
+     "꽃병",
+     "그림책",
+     "나물",
+     "디저트"
+    ],
+    "bought_in_sim": {},
+    "best_bet": "요거트"
+   },
+   {
+    "join_rank": 37,
+    "name": "이성모-b76c",
+    "age": 34,
+    "sex": "남자",
+    "district": "충청남-논산시",
+    "occupation": "하역 및 적재 관련 단순 종사원",
+    "family_type": "배우자와 거주",
+    "housing_type": "단독주택",
+    "searched": [
+     "운동화",
+     "복싱 글러브",
+     "등산화",
+     "샌드백",
+     "작업 장갑"
+    ],
+    "bought_in_sim": {},
+    "best_bet": "삼각김밥"
+   },
+   {
+    "join_rank": 38,
+    "name": "손혜진-cee9",
+    "age": 48,
+    "sex": "여자",
+    "district": "경상남-양산시",
+    "occupation": "지방행정 사무원",
+    "family_type": "배우자·자녀와 거주",
+    "housing_type": "아파트",
+    "searched": [
+     "두부",
+     "나물",
+     "저염"
+    ],
+    "bought_in_sim": {},
+    "best_bet": "요거트"
+   },
+   {
+    "join_rank": 39,
+    "name": "박종자-c203",
+    "age": 81,
+    "sex": "여자",
+    "district": "서울-강동구",
+    "occupation": "무직",
+    "family_type": "배우자와 거주",
+    "housing_type": "아파트",
+    "searched": [
+     "보리쌀",
+     "잡곡",
+     "남방",
+     "나물",
+     "고등어"
+    ],
+    "bought_in_sim": {},
+    "best_bet": "포기김치"
+   }
+  ]
+ }
+}
