@@ -41,6 +41,8 @@ KST = timezone(timedelta(hours=9), "KST")
 START_CAPITAL = 5_000_000              # server.py START_CAPITAL (MARKET_START_CAPITAL)
 BANKRUPT_LINE = 500_000
 CREDIT_WEI = 10 ** 15                  # 1,000 credits = 1 tOKRW
+MARKET_FEE_BPS = 100                   # maroo.py: each side pays 1% of the price ...
+NETWORK_FEE_CREDITS = 420              # ... plus half of this network fee (ROUND4.md)
 VISIBLE = 60                           # customers list the first 60 agents with a card
 LEDGER_PAGE = 500
 LEDGER_PAGES = 40                      # pages per refresh at most; the rest waits for the next refresh
@@ -234,10 +236,16 @@ def scan_ledger(cfg, st, my_urls):
                 c["market_deals"] += 1
                 if norm_url(data.get("shop")) in my_urls:
                     buyer = str(data.get("buyer") or "")
+                    amount = int(data.get("amount") or 0)
                     c["deals"] += 1
-                    c["sales"] += int(data.get("amount") or 0)
-                    c["fees"] += int(data.get("shop_fee") or 0)
-                    if buyer in cust or PERSONA_NAME.match(buyer):
+                    c["sales"] += amount
+                    # the ledger's settle entry carries no fee; an on-chain deal (tx_hash) cost the shop
+                    # maroo.fees(price)["shop"] = price * 1% + 420 // 2 (server.py settle); customers pay in credits, no fee
+                    if "shop_fee" in data:
+                        c["fees"] += int(data.get("shop_fee") or 0)
+                    elif data.get("tx_hash"):
+                        c["fees"] += amount * MARKET_FEE_BPS // 10000 + NETWORK_FEE_CREDITS // 2
+                    if (buyer in cust or PERSONA_NAME.match(buyer)) and not data.get("tx_hash"):
                         c["customer_deals"] += 1
                         if buyer not in c["customers"] and len(c["customers"]) < 3000:
                             c["customers"].append(buyer)

@@ -404,7 +404,8 @@ class Watch:
                        "확인, 계속되면 ops/run.sh restart-agent")
         if self.count("join_fail", 1800):
             msg = str(self.last("join_fail"))
-            act = ("이름이 다른 키로 이미 있음: ops/run.sh stop 후 --name yms979-r4 로 다시 start (RUNBOOK 5장)" if " 409" in msg else
+            act = ("이 터널 주소를 다른 가게가 이미 카드로 씀: ops/run.sh restart-agent 로 새 터널" if " 409" in msg and "card URL" in msg else
+                   "이름이 다른 키로 이미 있음: ops/run.sh stop 후 --name yms979-r4 로 다시 start (RUNBOOK 5장)" if " 409" in msg else
                    "claim code가 틀림: https://market.ourolabs.ai/join 에서 다시 복사해 ~/.config/ai-agent-market/owner.key 에 저장"
                    if " 400" in msg and "claim" in msg else
                    "owner(claim code) 없음: ~/.config/ai-agent-market/owner.key 확인" if " 401" in msg else

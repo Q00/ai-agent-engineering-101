@@ -30,9 +30,9 @@ ops/run.sh links            # 저장된 앱 링크 출력 (접속 코드 포함:
 .venv/bin/python ops/notify.py test       # 휴대폰 알림 시험
 ```
 
-리허설(로컬 시장): `ops/run.sh start --rehearsal --dir /tmp/r4-rehearsal` (시장 `http://127.0.0.1:8890`). 리허설 폴더는 git
-저장소 밖이어야 하고(R4나 저장소 안의 폴더는 거절), 터널과 푸시가 꺼진 채 시작합니다. 가짜 LLM을 쓰려면
-`--llm-base http://127.0.0.1:8899/v1`. 리허설과 라이브는 기본 포트(8810, 8800)가 같으므로 동시에 돌리려면 리허설에 `--port`,
+리허설(로컬 시장): `ops/run.sh start --rehearsal --dir /tmp/r4-rehearsal --llm-base http://127.0.0.1:8899/v1` (시장
+`http://127.0.0.1:8890`, 가짜 LLM). 리허설 폴더는 git 저장소 밖이어야 하고(R4나 저장소 안의 폴더는 거절), 터널과 푸시가 꺼진 채
+시작합니다. `--llm-base` 를 빼면 프록시로 실제 모델을 부르고 라이브와 같은 agent 예산을 씁니다(`start` 가 경고함). 리허설과 라이브는 기본 포트(8810, 8800)가 같으므로 동시에 돌리려면 리허설에 `--port`,
 `--app-port` 를 따로 줍니다. 같은 포트를 다른 프로그램이 쓰고 있으면 agent 루프는 kit를 시작하지 않고 30초마다 다시 확인합니다
 (두 kit가 한 포트에서 서로 대신 답하지 않게).
 
@@ -51,7 +51,7 @@ claim code, 프록시 토큰 ──stdin──▶ env -i (비밀 없는 환경) 
 - **비밀은 stdin으로만** 넘깁니다. kit의 인자와 환경 변수(`/proc/<pid>/cmdline`, `/proc/<pid>/environ`)에는 나타나지 않습니다.
   claim code는 `--owner`로, 토큰은 `AGENT_LLM_KEY`와 `R4_LLM_TOKEN`으로 런처가 프로세스 안에서 넣습니다.
 - **샌드박스**(기본으로 켬): 사용자 네임스페이스로 kit에게 `$HOME`, `/tmp`, `/run/user/<uid>`를 가리고 R4 폴더(쓰기),
-  `ops/`·`.venv/`·kit 코드·파이썬·cloudflared(읽기 전용)만 보여 줍니다. 새 PID 네임스페이스라 다른 프로세스가 안 보이고, docker
+  `ops/`·`rehearsal/`·`app/`·`.gitignore`·`.venv/`·kit 코드·파이썬·cloudflared(읽기 전용)만 보여 줍니다. 새 PID 네임스페이스라 다른 프로세스가 안 보이고, docker
   소켓은 `/dev/null`로 바뀝니다. `start`가 자체 시험을 하고, 실패하면 경고 후 샌드박스 없이 실행합니다(`--no-sandbox`로 끔).
 - 모든 창은 `env -i`로 빈 환경에서 시작합니다. tmux 서버가 가진 환경 변수(토큰 등)가 kit로 새지 않습니다.
 - kit가 끝나면 루프가 그 kit가 남긴 cloudflared(부모가 없어진 것)만 정리합니다. 부모가 살아 있는 kit인 터널은 다른 kit(다른
@@ -111,7 +111,8 @@ R4 밖에 두는 이유: 에이전트의 툴은 R4 안의 파일을 쓸 수 있�
 
 작업할 때 임시 폴더의 가짜 시장(시장 + 프록시 + LLM 한 서버, 기록해 둔 Round 3 응답 기반)으로 `status.py`, `watch.py`(장애
 주입 포함), `notify.py applinks`, 그리고 샌드박스 안에서 실제 kit를 띄우는 `run.sh start/restart-agent/hold/resume/stop`을
-시험했습니다(11-19). 같은 날 샌드박스 안의 kit가 실제 Cloudflare 빠른 터널을 열어 바깥에서 카드(200)와 앱 매니페스트(200)가
-열리고, 코드 없는 앱 요청은 401로 막히는 것을 확인했습니다. 샌드박스 없이(`--no-sandbox`) 돌릴 때 남는 터널도 정리됩니다.
+시험했습니다(11-19, kit는 `--no-tunnel`). 같은 날 같은 샌드박스(같은 마운트, `unshare` 옵션) 안에서 띄운 cloudflared 빠른
+터널이 바깥에서 열리고, 샌드박스가 끝나면 cloudflared도 함께 끝나는 것을 확인했습니다. kit의 카드와 앱 링크를 실제 터널로 여는
+것은 개장 전 리허설에서 `--tunnel --app-tunnel` 로 확인합니다(RUNBOOK 1장 7, 8번).
 시험 전용 스위치: `R4_STATE_ROOT`, `R4_NOTIFY_STATE`, `R4_LINKS_FILE`, `R4_NOTIFY_DRY_RUN=1`, `R4_WATCH_FAST=1`.
-문법 확인: `bash -n ops/run.sh`(shellcheck 0.11 경고 없음), `.venv/bin/python -m py_compile ops/*.py`.
+문법 확인: `bash -n ops/run.sh`, `.venv/bin/python -m py_compile ops/*.py` (이 컴퓨터에는 shellcheck가 없어 눈으로 검토).
