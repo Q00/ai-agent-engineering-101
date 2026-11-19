@@ -61,7 +61,7 @@ def main():
     secret_hits=[str(p.relative_to(ROOT)) for p in candidates if secret_pattern.search(p.read_text(encoding='utf-8'))]
     cases.append(dict(case='authored_source_secret_scan',status='FAIL' if secret_hits else 'PASS',detail=secret_hits))
     fixture=json.loads((HERE/'scenarios.json').read_text(encoding='utf-8'))
-    cases.extend(dict(case='MODEL:'+name,status='PENDING',reason='No provider invocation authorized; fixture replay cannot prove model reasoning') for name in fixture['pending_model_cases'])
+    cases.extend(dict(case='MODEL:'+name,status='PENDING',reason='Fixture-only runner: see separate MODEL evaluation receipts for actual provider outcomes; fixture replay cannot prove model reasoning') for name in fixture['pending_model_cases'])
     files=[*candidates,ROOT/'test_readiness.py',ROOT/'preview.py',REPO/'scripts'/'round4'/'agent_kit.py',REPO/'scripts'/'round4'/'forge_runner.py']
     manifest={str(p.relative_to(REPO)):hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
     report=dict(label='HUMAN FIXTURE OFFLINE EVALUATION; NOT AGENT-GENERATED MARKET EVIDENCE',python=sys.version,kit=5,model_config=json.loads((ROOT/'agent.json').read_text(encoding='utf-8'))['llm'],model_calls=0,wallets_created=False,market_run=False,unittest_count=result.testsRun,cases=cases,counts={s:sum(c['status']==s for c in cases) for s in ['PASS','FAIL','ERROR','PENDING']},source_sha256=manifest)

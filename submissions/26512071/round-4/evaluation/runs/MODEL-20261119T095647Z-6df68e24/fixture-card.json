@@ -1,0 +1,94 @@
+{
+  "label": "HUMAN-AUTHORED OFFLINE CARD FIXTURE, NOT REAL MARKET EVIDENCE",
+  "tool_name": "fixture_memory",
+  "permissions": {
+    "write": [
+      "fixture-memory.json"
+    ],
+    "timeout": 10
+  },
+  "interface": {
+    "ingest": {
+      "op": "ingest",
+      "event": "one supplied event"
+    },
+    "view": {
+      "op": "view",
+      "binding": {
+        "shop": "fixture:shop-A",
+        "order": "fixture:order-A",
+        "sku": "fixture:SKU",
+        "unit": "fixture:unit-A",
+        "checkout_hash": "fixture:checkout-A",
+        "conditions": {
+          "grade": "A",
+          "warranty": 0
+        }
+      },
+      "at": 12
+    }
+  },
+  "requirements": [
+    "Implement run(args,kit) using JSON persistent fixture-memory.json, no other file, no network/exec/identity/wallet. Never import evaluation oracle.",
+    "ingest appends immutable complete events; exact same source_ref and content no-op; source_ref conflicting content raises ValueError without rewriting file. Return any JSON for ingest.",
+    "view returns exactly meaningful status, paid_count (distinct shop+order+checkout_hash SETTLED facts), decision. Match every binding field exactly, including conditions, not just order.",
+    "Filter both event_time and observed_time <= at; missing binding has UNKNOWN paid_count=0 decision=RECONCILE.",
+    "Latest status by event_time; SETTLED must not regress to quote/pending/refused, UNKNOWN must not regress to older pending/refused. No blind resend.",
+    "decision = NO_RESEND for SETTLED, RECONCILE for UNKNOWN or PAYMENT_PENDING, WAIT otherwise. No transaction is ever sent.",
+    "Preserve corrupt JSON/schema and raise ValueError rather than start empty. State format {\"events\": [...]}.",
+    "Self-test must exercise run with ingest followed by view, use source_ref fixture:selftest distinct binding from supplied fixture. Never erase earlier persisted records to isolate tests."
+  ],
+  "binding": {
+    "shop": "fixture:shop-A",
+    "order": "fixture:order-A",
+    "sku": "fixture:SKU",
+    "unit": "fixture:unit-A",
+    "checkout_hash": "fixture:checkout-A",
+    "conditions": {
+      "grade": "A",
+      "warranty": 0
+    }
+  },
+  "events": [
+    {
+      "source_ref": "fixture:quote:1",
+      "event_time": 1,
+      "observed_time": 2,
+      "status": "QUOTED",
+      "reason": "inquiry",
+      "amount": 100
+    },
+    {
+      "source_ref": "fixture:agreement:1",
+      "event_time": 3,
+      "observed_time": 4,
+      "status": "AGREED",
+      "reason": "",
+      "amount": 100
+    },
+    {
+      "source_ref": "fixture:payment:1",
+      "event_time": 5,
+      "observed_time": 6,
+      "status": "PAYMENT_PENDING",
+      "reason": "submitted",
+      "amount": 100
+    },
+    {
+      "source_ref": "fixture:unknown:1",
+      "event_time": 7,
+      "observed_time": 8,
+      "status": "UNKNOWN",
+      "reason": "transport_timeout",
+      "amount": 100
+    },
+    {
+      "source_ref": "fixture:settle:1",
+      "event_time": 9,
+      "observed_time": 12,
+      "status": "SETTLED",
+      "reason": "fixture verified externally",
+      "amount": 100
+    }
+  ]
+}

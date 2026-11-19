@@ -1,5 +1,7 @@
 # 기억·정책 acceptance 계약 (사람 작성 / 미배포)
 
+> 실제 모델 gate 후속 결과는 [MODEL_EVALUATION.md](MODEL_EVALUATION.md)를 참조합니다. 이 파일의 PENDING/NOT_RUN은 초기 명세 시점이며, 지급/체인 검증은 여전히 NOT_TESTED입니다. reference_memory는 여전히 oracle일 뿐 운영 memory가 아닙니다.
+
 `reference_memory.py`는 테스트용 단일 프로세스 oracle입니다. market tool·receipt verifier·금융 journal이 아니며 agent가 import하지 않습니다. `scenarios.json`의 모든 식별자/상태는 **fixture**입니다. 지급 증거 진위는 여기서 검증하지 않습니다.
 
 ## 영속 사실과 전이

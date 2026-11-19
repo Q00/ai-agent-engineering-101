@@ -1,3 +1,5 @@
 # Preserve raw evaluation output bytes, including official AssertionError spacing.
+# Model artifact SHA256 must survive checkout unchanged.
+evaluation/runs/** -text whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab,cr-at-eol
 evaluation/*.txt -text whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab,cr-at-eol
 evaluation/runs/**/*.txt -text whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab,cr-at-eol

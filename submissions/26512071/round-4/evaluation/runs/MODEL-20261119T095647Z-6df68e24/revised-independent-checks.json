@@ -1,0 +1,35 @@
+[
+  {
+    "case": "temporal_persistent_memory",
+    "status": "FAIL",
+    "detail": "ValueError: ValueError: events must be a list"
+  },
+  {
+    "case": "duplicate",
+    "status": "FAIL",
+    "detail": "ValueError: ValueError: events must be a list"
+  },
+  {
+    "case": "unknown",
+    "status": "FAIL",
+    "detail": "ValueError: ValueError: events must be a list"
+  },
+  {
+    "case": "wrong_binding_negative_controls",
+    "status": "FAIL",
+    "detail": "ValueError: ValueError: events must be a list"
+  },
+  {
+    "case": "source_conflict_negative_control",
+    "status": "PASS"
+  },
+  {
+    "case": "corrupt_state_negative_controls",
+    "status": "PASS"
+  },
+  {
+    "case": "independent_reload_reuse",
+    "status": "FAIL",
+    "detail": "KeyError: 'result'"
+  }
+]

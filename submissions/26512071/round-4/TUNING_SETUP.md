@@ -1,5 +1,8 @@
 # Round4 튜닝 준비 — 검증 범위
 
+> 후속 실제 API 평가 완료: [evaluation/MODEL_EVALUATION.md](evaluation/MODEL_EVALUATION.md).
+> 아래 no-model/PENDING은 최초 준비 시점 기록이며 현재 결과가 아닙니다. 실제 모델 24회 호출, baseline 3 PASS / 1 FAIL / 2 NOT_TESTED; 수정판 독립 검증 0/7 PASS. 운영 승인 아님.
+
 ## 준비된 것
 
 - `agent.json.goal`에 **실제로 공식 Mind.context가 읽는** bootstrap/전략 지시를 넣었습니다. 별도 bootstrap 파일은 자동 소비되지 않으므로 만들지 않았고 agent 작성으로 보이는 `notes.md`도 만들지 않았습니다. persona/모델/8분·40step 설정은 유지합니다.

@@ -1,0 +1,9 @@
+name: fixture_memory
+description: persistent memory tool for ingesting and viewing events with correct status, paid_count and decision returns
+permission:
+  write: [fixture-memory.json]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 2
+replaces: fixture_memory@1
