@@ -270,6 +270,8 @@ print(m.get("agent") or next(iter(m.values()), ""))' 2>/dev/null)
 sandbox_specs() {
   SPECS=("rw:$DIR")
   case "$OPS/" in "$DIR"/*) SPECS+=("ro:$OPS") ;; esac
+  local p
+  for p in $(sandbox_extra_ro); do SPECS+=("ro:$p"); done
   SPECS+=("ro:$R4/.venv" "ro:$(dirname "$KIT")")
   local home
   home=$(sed -n 's/^home *= *//p' "$R4/.venv/pyvenv.cfg" 2>/dev/null)
@@ -279,9 +281,21 @@ sandbox_specs() {
   return 0
 }
 
+# Host-run code, the owner's page and git rules inside the agent folder: a forged tool must not edit what later runs outside
+# the sandbox (rehearsal/), the app page the owner opens with the access cookie (app/; watch writes status.json from
+# outside, so the kit still serves it), or un-ignore the wallet keys (.gitignore). Paths without spaces only.
+sandbox_extra_ro() {
+  local p
+  for p in "$DIR/rehearsal" "$DIR/.gitignore" "$DIR/app"; do
+    case "$p" in "$R4"/*) [ -e "$p" ] && printf '%s\n' "$p" ;; esac
+  done
+  return 0
+}
+
 sandbox_ro_paths() {
-  local out="$R4/.venv"
+  local out="$R4/.venv" p
   case "$OPS/" in "$DIR"/*) out="$out:$OPS" ;; esac
+  for p in $(sandbox_extra_ro); do out="$out:$p"; done
   printf '%s' "$out"
 }
 
@@ -310,7 +324,10 @@ read_owner() {
 read_token() {
   TOKEN=""
   if [ "$PROXY_MODE" = 1 ] && [ -f "$OPS/llm_proxy.py" ]; then
-    TOKEN=$("$PY" -I "$OPS/llm_proxy.py" token agent 2>/dev/null | tail -1) || TOKEN=""
+    # a rehearsal through the proxy runs on its own client (llm.json rehearsal-agent: own caps, own ledger line)
+    local client=agent
+    [ "$MODE" = rehearsal ] && client=rehearsal-agent
+    TOKEN=$("$PY" -I "$OPS/llm_proxy.py" token "$client" 2>/dev/null | tail -1) || TOKEN=""
   elif [ -n "$LLM_BASE" ]; then
     TOKEN=rehearsal
   fi
@@ -563,6 +580,9 @@ cmd_start() {
   fi
   preflight
   write_env
+  if [ "$MODE" = rehearsal ] && [ "$PROXY_MODE" = 1 ]; then
+    say "경고: 리허설이 프록시(실제 모델, 실제 비용; llm.json rehearsal-agent 항목: 하루 15, 합계 40 USD 상한, 전체 예산도 같이 씀)를 씁니다. 가짜 모델이면 --llm-base http://127.0.0.1:8899/v1"
+  fi
   if [ -z "$(kit_pids)" ] && { port_busy "$PORT" || { [ "${APP_PORT:-0}" != 0 ] && port_busy "$APP_PORT"; }; }; then
     say "경고: 포트 $PORT 또는 $APP_PORT 를 다른 프로그램이 쓰고 있어, 비워질 때까지 agent 루프가 kit를 시작하지 않습니다 (ss -ltnp 로 확인)"
   fi

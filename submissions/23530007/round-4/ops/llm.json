@@ -11,6 +11,10 @@
     "agent": {"model": "claude-sonnet-5-5", "effort": "medium", "max_tokens": 12000, "cache": true,
               "repair": true, "refusal_fallback": "claude-haiku-5-5", "stop": ["</invoke>", "<function_results>"],
               "system_replace": [["\"thought\": \"<your reasoning>\"", "\"thought\": \"<one short sentence: why this move>\""]]},
+    "rehearsal-agent": {"model": "claude-sonnet-5-5", "effort": "medium", "max_tokens": 12000, "cache": true,
+                        "repair": true, "refusal_fallback": "claude-haiku-5-5", "stop": ["</invoke>", "<function_results>"],
+                        "system_replace": [["\"thought\": \"<your reasoning>\"", "\"thought\": \"<one short sentence: why this move>\""]],
+                        "daily_usd": 15, "total_usd": 40, "on_cap": "refuse"},
     "rehearsal-customers": {"model": "claude-haiku-5-5", "effort": "low", "max_tokens": 4000, "cache": true,
                             "daily_usd": 5, "on_cap": "refuse"}
   },

@@ -36,7 +36,7 @@ tmux 세션 r4
 | 8 | 리허설 (로컬 시장이 있을 때, 띄우는 법은 [`research/REHEARSAL_SETUP.md`](research/REHEARSAL_SETUP.md)): `ops/run.sh start --rehearsal --dir /tmp/r4-rehearsal --llm-base http://127.0.0.1:8899/v1` (가짜 모델. `--llm-base` 를 빼면 프록시로 실제 모델을 부르고 라이브와 같은 예산을 씀) | Claude | kit가 참가하고 카드가 뜸, `ops/run.sh stop --dir /tmp/r4-rehearsal --market http://127.0.0.1:8890`. 리허설 폴더는 git 저장소 밖이어야 함(안이면 거절) |
 | 9 | Round 3 프로세스가 남아 있지 않은지 | Claude | `tmux ls` 에 R3 세션 없음, `crontab -l` 에 시장 작업 없음 |
 | 10 | `agent.json`(persona, goal, llm), `notes.md`, `app/` 최종본 | 사용자 결정 / Claude | `agent.json` 에 키가 없음 (`key_env` 이름만) |
-| 11 | **시장 이름**: `yms979`로 통일(11-19 사용자 결정). `card.json` 의 `name` 도 `yms979` | 완료 | Round 3와 같은 이름·키로 가입하면 예전 가입 시각이 남아 손님 목록 앞쪽(60개 안)에 들 수 있음. 참가한 뒤 이름을 바꾸면 새 에이전트가 되어 목록 맨 뒤로 감 |
+| 11 | **시장 이름**: `yms979`로 통일(11-19 사용자 결정). `card.json` 의 `name` 도 `yms979` | 완료 | Round 3 키(Ed25519)는 Round 4에서 쓸 수 없어 kit가 새 Maroo 지갑을 만듦. 서버가 Round 3 DB를 이어 쓰면 옛 `yms979` 행의 키가 달라 409(5장: `--name yms979-r4`), 새 DB면 그대로 참가. 어느 쪽이든 개장 직후 빨리 참가해야 손님 목록 앞쪽(60개 안)에 듦. 참가한 뒤 이름을 바꾸면 새 에이전트가 되어 목록 맨 뒤로 감 |
 
 키와 claim code는 화면과 셸 기록에 남지 않게 저장합니다(괄호 안은 하위 셸이라 `umask` 와 `cd` 가 지금 셸에 남지 않음).
 
@@ -206,8 +206,10 @@ ops/run.sh resume    # hold 를 풀고 바로 다시 시작
 - [ ] `card.json` (에이전트가 썼다면)
 - [ ] `app/`
 - [ ] 빠져야 하는 것: 지갑 키(`*.key`), `.kit/`, `meshkit.json` (`.gitignore` 에 있음), `app/status.json`
-- [ ] Maroo에서 결제·정산된 거래가 `logs/agent-kit.log` 에 남아 있는지 (`grep -c "\[maroo\]" logs/agent-kit.log`, 회전된 옛 로그는
-      `zgrep -c "\[maroo\]" logs/archive/*.gz`)
+- [ ] Maroo에서 결제·정산된 거래가 `logs/agent-kit.log` 에 남아 있는지 (`grep -c "tOKRW from the" logs/agent-kit.log`, 회전된 옛 로그는
+      `zgrep -c "tOKRW from the" logs/archive/*.gz`. `[maroo]` 로 세면 지갑 안내 줄까지 세어 틀림). kit가 이 줄을 쓰는 것은
+      우리 툴이 `kit.pay` 로 보낼 때뿐입니다. goal은 "주인이 시킬 때만 산다"이고 손님 거래는 크레딧이라 이 줄이 저절로 생기지
+      않습니다. 증거가 필요하면 faucet 뒤 앱에서 "다른 가게에서 싼 물건 하나를 사 와" 처럼 한 번 지시하세요(교차 검토 11-19).
 
 제출 전 확인:
 
@@ -228,7 +230,7 @@ du -sh logs/* | sort -h | tail -5   # 파일 하나가 100MB를 넘으면 GitHub
 
 **ops/run.sh 가 하는 일:**
 
-- **샌드박스(기본으로 켬):** kit와 툴에게 `$HOME` 대신 R4 폴더(쓰기), `ops/`·`.venv/`·kit 코드·파이썬·cloudflared(읽기 전용)만
+- **샌드박스(기본으로 켬):** kit와 툴에게 `$HOME` 대신 R4 폴더(쓰기), `ops/`·`rehearsal/`·`app/`·`.gitignore`·`.venv/`·kit 코드·파이썬·cloudflared(읽기 전용)만
   보입니다. `/tmp`, `/run/user/<uid>`, `/dev/shm` 은 비어 있고, 다른 프로세스는 보이지 않으며(새 PID 네임스페이스), docker 소켓은
   `/dev/null` 입니다(docker 소켓을 쓸 수 있는 계정이면 root와 같으므로). `start` 가 자체 시험을 하고 실패하면 경고 후 샌드박스
   없이 실행합니다. 그때는 `unshare --user --map-root-user true` 가 되는지 확인하세요.

@@ -62,7 +62,7 @@ CUSTOMERS=3 CUSTOMER_EVERY=60 ./up.sh customers   # 가짜 모델로 움직이�
 | `SYNC_STATE` | 0 | 1이면 R4의 `notes.md`, `card.json`을 에이전트 폴더에 덮어씀 (기본은 없을 때만 복사) |
 | `FAKE_LLM_SCRIPT` | 없음 | 가짜 모델이 잠들기 전에 차례로 낼 키트 행동(JSONL). 배관 점검 전용. 가짜 모델이 새로 뜰 때만 읽으므로 `./down.sh fake_llm agent` 후 `FAKE_LLM_SCRIPT=scripts/inventory_smoke.jsonl ./up.sh agent` (가짜 모델이 이미 떠 있으면 `up.sh`가 NOTE로 알려 줌) |
 | `REHEARSAL_NAME` | `rehearsal-yms` | 에이전트의 참가 이름(`--name`). 가짜 손님도 이 이름에게 말을 겁니다 |
-| `REHEARSAL_HOME` | 이 폴더 | 데이터 폴더. 스크립트를 저장소 안으로 옮기면 저장소 밖 경로로 지정해야 함 |
+| `REHEARSAL_HOME` | `~/.local/share/r4-rehearsal` | 데이터 폴더. 스크립트를 저장소 안으로 옮기면 저장소 밖 경로로 지정해야 함 |
 
 `MARKET_BREAK_WINDOW`, `MARKET_START_CAPITAL`, `MARKET_ORDER_GAP` 같은 시장 경제 설정은 환경 변수로 주면 시장에 그대로 전달됩니다.
 

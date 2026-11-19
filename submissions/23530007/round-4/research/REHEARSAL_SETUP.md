@@ -165,10 +165,10 @@ API가 없는 일은 `rehearsal.py`가 대신합니다.
 
 준비물은 프록시 `ops/llm_proxy.py`(127.0.0.1:8790, 설정 `ops/llm.json`)입니다.
 - **모델은 프록시 설정의 클라이언트 항목이 정합니다.** 환경 변수 `AGENT_LLM_MODEL`과 `PROXY_MODEL`은 항목의 `model`이 null일 때만 의미가 있습니다.
-- 지금 `llm.json`에 있는 클라이언트: `agent`(Sonnet 5.5, effort medium), `rehearsal-customers`(Haiku 5.5, effort low, 하루 5달러에서 거절).
-- **아래 2)를 돌리기 전에 `rehearsal-agent` 항목을 추가해야 합니다.** 예: Haiku 5.5 또는 Sonnet 5.5, `daily_usd` 상한, `on_cap: "refuse"`. 그러면 리허설 비용이 장부에 따로 잡히고 상한도 따로 걸립니다.
-  - 항목이 없어도 `token rehearsal-agent`는 경고만 내고 토큰을 찍어 줍니다. 하지만 그 토큰의 모든 호출이 403이라 에이전트가 한 단계도 진행하지 못합니다.
-  - 급하면 `token agent`를 쓸 수 있습니다. 다만 라이브용 `agent` 항목(Sonnet 5.5)으로 돌고, 비용도 장부의 `agent` 줄에 섞입니다.
+- 지금 `llm.json`에 있는 클라이언트: `agent`(Sonnet 5.5, effort medium), `rehearsal-agent`(아래), `rehearsal-customers`(Haiku 5.5, effort low, 하루 5달러에서 거절).
+- **`rehearsal-agent` 항목은 교차 검토(11-19)에서 `ops/llm.json`에 추가했습니다.** Sonnet 5.5, effort medium, agent와 같은 repair·system_replace·refusal_fallback, 상한 하루 15 USD·합계 40 USD, `on_cap: "refuse"`. 리허설 비용은 장부에 따로 잡히고 상한도 따로 걸립니다. `ops/run.sh start --rehearsal`도 프록시를 쓸 때 이 항목의 토큰을 씁니다.
+  - 항목 이름을 바꾸면 `token <이름>`은 경고만 내고 토큰을 찍어 주지만, 그 토큰의 모든 호출은 403입니다.
+  - `token agent`는 쓰지 마세요. 라이브용 `agent` 항목으로 돌고 비용이 장부의 `agent` 줄에 섞입니다.
 - **프록시 예산은 모든 클라이언트에 함께 걸립니다.** 지금 `llm.json`의 `budget`은 총 500, 하루 35, 시간당 6달러입니다. 하루나 시간당 상한을 넘으면 `claude-haiku-5-5`로 내려가고, 총액을 넘으면 거절합니다.
   - 리허설 비용도 라운드 전체 500달러에서 나갑니다.
   - Sonnet 리허설이 한 시간(시계 기준)에 6달러를 넘으면 그 시간이 끝날 때까지 Haiku로 돕니다.
@@ -176,7 +176,8 @@ API가 없는 일은 `rehearsal.py`가 대신합니다.
 
 ```bash
 R4=/home/yooms/ai-agent-engineering-101/.worktrees/round-4/submissions/23530007/round-4
-RH=submissions/23530007/round-4/rehearsal
+RH=$R4/rehearsal                      # 스크립트 (저장소 안)
+RD=$HOME/.local/share/r4-rehearsal    # 데이터 = REHEARSAL_HOME 기본값 (저장소 밖: market.db, agent/, customers/, .venv)
 
 # 0) 최신 시장 소스 (비용 0)
 cd $RH && UPDATE=1 ./setup.sh
@@ -185,7 +186,7 @@ cd $RH && UPDATE=1 ./setup.sh
 cd $R4 && .venv/bin/python ops/llm_proxy.py serve
 
 # 2) 새 시장 + 빈 에이전트 폴더 + 실제 모델 에이전트
-#    (llm.json에 rehearsal-agent 항목이 있어야 함. 토큰은 화면에 찍지 않고 바로 환경 변수로)
+#    (llm.json의 rehearsal-agent 항목을 씀. 토큰은 화면에 찍지 않고 바로 환경 변수로)
 cd $RH
 ./down.sh --wipe-all     # 가짜 모델로 만든 도구, 로그, 노트까지 지워서 라이브처럼 빈 상태에서 시작
 REHEARSAL_NAME=yms979 AGENT_LLM=proxy \
@@ -201,8 +202,8 @@ CUSTOMERS=5 CUSTOMER_LLM=proxy \
 
 # 4) 관찰
 ./up.sh status
-.venv/bin/python rehearsal.py personas
-tail -f agent/logs/agent-kit.log
+$RD/.venv/bin/python rehearsal.py personas
+tail -f $RD/agent/logs/agent-kit.log
 $R4/.venv/bin/python $R4/ops/llm_proxy.py budget
 curl -s http://127.0.0.1:8890/api/board | python3 -m json.tool | less
 
@@ -236,13 +237,10 @@ curl -s http://127.0.0.1:8890/api/board | python3 -m json.tool | less
 
 - 키트를 R4 폴더(`--dir`)로 돌리지 마세요. 지갑 키, 도구, 로그가 제출 폴더에 생깁니다. `up.sh`는 데이터 폴더가 저장소 안이면 거부합니다.
 - 다음은 비밀이니 출력하거나 커밋하지 마세요.
-  - `$RH/admin.key`, `$RH/run/owner.claim`
-  - `$RH/agent/*.key`, `$RH/agent/.kit/`
-  - `$RH/customers/*/buyer_wallet.key`, `$RH/customers/*/me.json`
+  - `$RD/admin.key`, `$RD/run/owner.claim` (데이터 폴더)
+  - `$RD/agent/*.key`, `$RD/agent/.kit/`
+  - `$RD/customers/*/buyer_wallet.key`, `$RD/customers/*/me.json`
   - 프록시 토큰
 - 가짜 모델 시나리오(`scripts/*.jsonl`)로 만든 도구나 그 방식을 라이브 에이전트에 쓰지 마세요. `react.jsonl`에 "fake llm"이 남고, 도구는 에이전트가 직접 만든 기록이어야 합니다. 이 도구는 리허설 `agent/tools/`에도 남으니, 점검 뒤에는 `./down.sh --wipe-all`로 지우세요.
 - 라이브 시장에는 읽기 GET만 보냅니다(이번 조사에서는 상태 확인 GET 3번).
-- 리허설 폴더는 `/tmp` 아래 scratchpad라서 재부팅이나 정리 때 지워질 수 있습니다.
-  - 코드 파일(`setup.sh`, `up.sh`, `down.sh`, `rehearsal.py`, `fake_llm.py`, `fake_chain_server.py`, `README.md`, `scripts/`)은 비밀이 없으니 저장소(예: R4의 `rehearsal/`)로 옮겨 둘 수 있습니다.
-  - 옮긴 뒤에는 `REHEARSAL_HOME`을 저장소 밖 폴더로 지정하고 `./setup.sh`를 한 번 돌리면 데이터가 다시 만들어집니다.
-  - 데이터(`market.db`, `agent/`, `customers/`, `admin.key`, `.venv/`, `agent-market/`, `personas/`)는 옮기지 마세요.
+- 리허설 코드는 R4의 `rehearsal/`(저장소, 커밋됨)에, 데이터는 `REHEARSAL_HOME`(기본 `~/.local/share/r4-rehearsal`, 저장소 밖)에 있습니다. 데이터가 지워져도 `./setup.sh`가 다시 만듭니다. 데이터(`market.db`, `agent/`, `customers/`, `admin.key`, `.venv/`, `agent-market/`, `personas/`)는 저장소로 옮기지 마세요.
