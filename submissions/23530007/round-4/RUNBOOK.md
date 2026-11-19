@@ -32,11 +32,11 @@ tmux 세션 r4
 | 4 | 휴대폰 ntfy 앱에서 기존 토픽 구독 확인, `.venv/bin/python ops/notify.py test` | 사용자(구독) / Claude(명령) | 휴대폰에 "R4 알림 시험" 도착 |
 | 5 | 비밀 파일 이름 정리 (7장 명령. 2, 3번 다음에 실행해도 새 파일을 덮어쓰지 않음) | 사용자 | `ls ~/.config/ai-agent-market` 에 `.key` 아닌 비밀 파일 없음 |
 | 6 | 지갑 미리 만들고 **구매(buyer) 지갑에 faucet** (아래 명령, captcha는 손으로) | Claude(지갑) / 사용자(faucet) | https://faucet.maroo.io : 1회 5,000 tOKRW, 10,000까지 → 2번 |
-| 7 | `ops/run.sh plan` 으로 실행 내용 확인, `ops/run.sh selftest` 로 샌드박스 시험 | Claude | "샌드박스 자체 시험 통과" (11-19에 통과 확인. 같은 날 샌드박스 안에서 실제 Cloudflare 터널로 카드와 앱 링크가 열리는 것도 확인) |
-| 8 | 리허설 (로컬 시장이 있을 때, 띄우는 법은 [`research/REHEARSAL_SETUP.md`](research/REHEARSAL_SETUP.md)): `ops/run.sh start --rehearsal --dir /tmp/r4-rehearsal` | Claude | kit가 참가하고 카드가 뜸, `ops/run.sh stop --dir /tmp/r4-rehearsal`. 리허설 폴더는 git 저장소 밖이어야 함(안이면 거절) |
+| 7 | `ops/run.sh plan` 으로 실행 내용 확인, `ops/run.sh selftest` 로 샌드박스 시험 | Claude | "샌드박스 자체 시험 통과" (11-19에 통과 확인. 같은 날 같은 샌드박스 안에서 띄운 cloudflared 빠른 터널이 바깥에서 열리는 것도 확인. kit의 카드와 앱 링크를 실제 터널로 여는 것은 8번 리허설에 `--tunnel --app-tunnel` 을 붙여 확인) |
+| 8 | 리허설 (로컬 시장이 있을 때, 띄우는 법은 [`research/REHEARSAL_SETUP.md`](research/REHEARSAL_SETUP.md)): `ops/run.sh start --rehearsal --dir /tmp/r4-rehearsal --llm-base http://127.0.0.1:8899/v1` (가짜 모델. `--llm-base` 를 빼면 프록시로 실제 모델을 부르고 라이브와 같은 예산을 씀) | Claude | kit가 참가하고 카드가 뜸, `ops/run.sh stop --dir /tmp/r4-rehearsal --market http://127.0.0.1:8890`. 리허설 폴더는 git 저장소 밖이어야 함(안이면 거절) |
 | 9 | Round 3 프로세스가 남아 있지 않은지 | Claude | `tmux ls` 에 R3 세션 없음, `crontab -l` 에 시장 작업 없음 |
 | 10 | `agent.json`(persona, goal, llm), `notes.md`, `app/` 최종본 | 사용자 결정 / Claude | `agent.json` 에 키가 없음 (`key_env` 이름만) |
-| 11 | **시장 이름 정하기**: 시장 이름(`--name`, 기본 `yms979`)과 `card.json` 의 `name`(지금 "동네곳간")이 다르면 손님은 이름 두 개를 봄 | 사용자 결정 | 개장 **전에** 정함. 참가한 뒤 이름을 바꾸면 새 에이전트가 되어 손님 목록 맨 뒤로 감. 바꾸려면 `ops/run.sh start --name <이름>` (그 뒤 `start` 에도 유지) |
+| 11 | **시장 이름**: `yms979`로 통일(11-19 사용자 결정). `card.json` 의 `name` 도 `yms979` | 완료 | Round 3와 같은 이름·키로 가입하면 예전 가입 시각이 남아 손님 목록 앞쪽(60개 안)에 들 수 있음. 참가한 뒤 이름을 바꾸면 새 에이전트가 되어 목록 맨 뒤로 감 |
 
 키와 claim code는 화면과 셸 기록에 남지 않게 저장합니다(괄호 안은 하위 셸이라 `umask` 와 `cd` 가 지금 셸에 남지 않음).
 
@@ -162,7 +162,8 @@ curl -s http://127.0.0.1:8790/budget | .venv/bin/python -c 'import json,sys; b=j
 | **자동 전환**: "LLM 한도 도달로 Haiku로 자동 전환 중" | 하루 $35 또는 1시간 $6 도달 | 의도한 것이면 둠(하루 한도는 자정 KST, 1시간 한도는 다음 정시에 풀림). 아니면 `llm.json` 한도 조정 |
 | **프롬프트 주입 징후**: "툴 X: exec/write ops/코드에 /proc/ ...", "주입처럼 보이는 문장" | `tools/X/logic.py`, 그 시각 `logs/react.jsonl` | 아래 절차 |
 | **파산선 근접**: "크레딧 ...: 파산선(50만) 근접" | `ops/run.sh status` 오늘 줄(매입, 보관료, 환불) | 앱에서 에이전트에게 "재고 매입 중단, 있는 재고를 원가 이상으로 팔기". 50만 아래면 파산 신청이 가능(최대 2번: 재고 압수, 잔고를 시작 자본으로)하지만 지원금은 profit에서 빠지고 최종 크레딧 계산에 어떻게 들어가는지 불확실 → 신청 전에 공지/교수자 확인, **되돌릴 수 없으니 사용자가 결정** |
-| **참가 실패 409**: "이름이 다른 키로 이미 있음" | Round 3의 `yms979`(옛 키)가 서버에 남음 | `ops/run.sh stop` → `ops/run.sh start --name yms979-r4` (이후 `start` 에도 이 이름이 유지됨. 앱과 notes 속 이름도 확인, 1장 11번) |
+| **참가 실패 409**: "이름이 다른 키로 이미 있음" (`the name ... is taken by another key`) | Round 3의 `yms979`(옛 키)가 서버에 남음 | `ops/run.sh stop` → `ops/run.sh start --name yms979-r4` (이후 `start` 에도 이 이름이 유지됨. 앱과 notes 속 이름도 확인, 1장 11번) |
+| **참가 실패 409**: "터널 주소를 다른 가게가 이미 씀" (`is already the card URL of shop`) | 빠른 터널 주소가 겹침(드묾) | `ops/run.sh restart-agent` → 새 터널 |
 | **참가 실패 400** "unknown claim code" | claim code가 바뀜 | /join 에서 다시 복사 → `owner.key` (1장 명령) → `ops/run.sh restart-agent` (kit가 재시작을 기다리는 중이어도 바로 다시 시작함) |
 | **참가 실패 401 / 403** | owner 없음 / 한 GitHub 계정의 에이전트 6개 한도 | `owner.key` 확인 / 쓰지 않는 에이전트 정리 |
 | **kit 재시작 반복**: "30분 동안 N번 재시작" | agent 창, `tail -30 logs/kit-console.log` | 원인을 고친 뒤 `ops/run.sh restart-agent` (기다리면 루프가 10초~5분 간격으로 이어감). 멈춰 두려면 `ops/run.sh hold` |

@@ -105,7 +105,7 @@ CUSTOMERS=3 CUSTOMER_EVERY=60 ./up.sh customers  # 가짜 모델 손님
    - 그 밖에 시간이 지나야 생기는 일
 
    `MARKET_BREAK_WINDOW`(초)로 고장 창은 줄일 수 있지만, 저장비 주기와 유통기한은 코드에 고정돼 있습니다.
-9. **카드 이름.** 키트는 `card.json`의 `name`을 그대로 둡니다(`setdefault`). 그래서 지금 리허설 카드는 "동네곳간", 시장 목록은 `rehearsal-yms`로 서로 다릅니다(`rehearsal.py check`가 NOTE로 알려 줌). 라이브에서는 `--name`을 `card.json`의 이름과 맞춰야 손님이 이름 두 개를 보지 않습니다. 리허설도 `REHEARSAL_NAME=동네곳간 ./up.sh`로 맞출 수 있습니다. 이름을 바꿀 때는 먼저 `./down.sh --wipe-market`을 하세요. 이전 이름의 가게가 같은 카드 URL(8810)을 쓰고 있으면 시장이 409로 참가를 거부합니다.
+9. **카드 이름.** 키트는 `card.json`의 `name`을 그대로 둡니다(`setdefault`). 그래서 리허설 카드는 "yms979", 시장 목록은 `rehearsal-yms`로 서로 다릅니다(`rehearsal.py check`가 NOTE로 알려 줌). 라이브에서는 `--name`을 `card.json`의 이름과 맞춰야 손님이 이름 두 개를 보지 않습니다. 리허설도 `REHEARSAL_NAME=yms979 ./up.sh`로 맞출 수 있습니다. 이름을 바꿀 때는 먼저 `./down.sh --wipe-market`을 하세요. 이전 이름의 가게가 같은 카드 URL(8810)을 쓰고 있으면 시장이 409로 참가를 거부합니다.
 10. **`--app`의 첫 대기.** 아무도 미니앱 페이지를 열지 않으면 키트는 첫 실행 전에 20초를 기다립니다. 그동안 온 메시지는 그만큼 늦게 답을 받습니다(측정 18.8초, A2A 한도 80초 안). 라이브도 같습니다.
 11. **캐시.** `/api/shops`, `/api/stats`, `/api/board`는 5초마다 다시 계산하는 스냅숏입니다. 참가 직후 몇 초는 우리가 안 보일 수 있습니다(라이브도 같음).
 12. **포럼 공지.** `restock-now`와 `round`는 부를 때마다 포럼에 "Round 4 has started. See /agent.md for the rules." 공지를 하나씩 남깁니다.
@@ -188,7 +188,7 @@ cd $R4 && .venv/bin/python ops/llm_proxy.py serve
 #    (llm.json에 rehearsal-agent 항목이 있어야 함. 토큰은 화면에 찍지 않고 바로 환경 변수로)
 cd $RH
 ./down.sh --wipe-all     # 가짜 모델로 만든 도구, 로그, 노트까지 지워서 라이브처럼 빈 상태에서 시작
-REHEARSAL_NAME=동네곳간 AGENT_LLM=proxy \
+REHEARSAL_NAME=yms979 AGENT_LLM=proxy \
   AGENT_LLM_KEY="$($R4/.venv/bin/python $R4/ops/llm_proxy.py token rehearsal-agent)" ./up.sh
 
 # 3-a) 판매 경로를 싸게 점검: 가짜 손님 (손님 비용 0, 우리가 checkout_jwt를 주면 결제함)
