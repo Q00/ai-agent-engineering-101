@@ -45,6 +45,38 @@ class ReadinessTests(unittest.TestCase):
         self.assertEqual(gated.get('/?k=offline-test-code').status_code,200)
         self.assertEqual(gated.get('/api/state').status_code,200)
 
+    def test_page_tool_round_trip(self):
+        import threading
+        import time
+        web = build_app()
+        client = TestClient(web)
+        token = web.state.page_token
+        client.post('/api/offer', headers={'x-page-token': token}, json={'tools': [{'name':'shopping_brief','description':'input only'}]})
+        # The official SDK's page-side work is covered by the saved browser smoke.
+        # This verifies official server call/answer transport using a controlled answer.
+        result = {}
+        # Locate the mind via a fresh explicit construction, not private server globals.
+        from preview import PreviewMind, agent_kit
+        from types import SimpleNamespace
+        mind = PreviewMind()
+        web = miniapp.app(ROOT, mind, SimpleNamespace(tools={}), agent_kit.Event)
+        client = TestClient(web)
+        headers = {'x-page-token': web.state.page_token}
+        client.post('/api/offer',headers=headers,json={'tools':[{'name':'shopping_brief','description':'input only'}]})
+        worker = threading.Thread(target=lambda: result.update(value=mind.app_tools['app_shopping_brief'][1]({})))
+        worker.start()
+        for _ in range(100):
+            calls = client.get('/api/state').json()['calls']
+            if calls:
+                break
+            time.sleep(.01)
+        self.assertTrue(calls)
+        expected = {'budget_credits':30000,'source':'user-entered','purchase_authorized':False}
+        self.assertTrue(client.post('/api/answer',headers=headers,json={'id':calls[0]['id'],'result':expected}).json()['ok'])
+        worker.join(2)
+        self.assertFalse(worker.is_alive())
+        self.assertEqual(result['value'], expected)
+
     def test_no_wallet_or_forged_evidence(self):
         self.assertFalse((ROOT/'shop_wallet.key').exists())
         self.assertFalse((ROOT/'buyer_wallet.key').exists())

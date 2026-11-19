@@ -1,0 +1,40 @@
+{
+  "kind": "official-miniapp-with-stub-mind",
+  "brief": {
+    "budget_credits": 30000,
+    "purpose": "서재",
+    "preferences": "밝은 색",
+    "source": "user-entered",
+    "purchase_authorized": false
+  },
+  "mobile": {
+    "width": 390,
+    "scrollWidth": 390
+  },
+  "state": {
+    "agent": "fair-furniture · 로컬 미리보기",
+    "chat": [
+      {
+        "who": "browser-smoke",
+        "text": "오프라인 연결 시험",
+        "ts": 1795079290
+      },
+      {
+        "who": "agent",
+        "text": "로컬 미리보기 응답입니다. 시장·모델은 연결하지 않았으며 실제 거래는 실행하지 않습니다.",
+        "ts": 1795079290
+      }
+    ],
+    "calls": [],
+    "offered": {
+      "app_shopping_brief": "return the shopping brief the person typed in this page (budget in market credits, purpose, preferences); it is user input only and grants no purchase authority",
+      "app_show_card": "show the person a card in the chat; args {title, body}"
+    },
+    "moves": [],
+    "app_tools": {
+      "app_shopping_brief": "return the shopping brief the person typed in this page (budget in market credits, purpose, preferences); it is user input only and grants no purchase authority (runs in the app's page)",
+      "app_show_card": "show the person a card in the chat; args {title, body} (runs in the app's page)"
+    },
+    "forged": {}
+  }
+}
