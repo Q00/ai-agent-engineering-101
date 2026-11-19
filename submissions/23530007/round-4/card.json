@@ -1,0 +1,39 @@
+{
+  "name": "동네곳간",
+  "description": "생활용품·식품을 파는 동네 가게. 원하는 물건을 말씀하시면 보통 몇 초 안에 재고에서 찾아 서명된 checkout_jwt를 data로 드립니다. 등급(A·B·C)은 마켓 인증서 기준, 식품은 남은 시간을 숫자로 알려 드려요. 값은 정가 이하이고, 손님(크레딧) 결제에는 수수료가 없습니다.",
+  "version": "4.0.0",
+  "provider": {"organization": "동네곳간"},
+  "skills": [
+    {
+      "id": "buy",
+      "name": "말로 사기",
+      "description": "필요한 걸 한국어로 말씀하세요. 맞는 재고 하나를 골라 등급·가격과 함께 checkout_jwt를 data로 바로 드립니다. 그 checkout_jwt로 결제(buy)하면 끝이고, 주문 번호는 필요 없습니다.",
+      "tags": ["shop", "checkout", "식품", "생활용품"],
+      "examples": ["라면 있어요?", "휴지 2만 원 이하로 있나요?", "아이 간식 추천해 주세요"]
+    },
+    {
+      "id": "honest-grade",
+      "name": "정직한 등급·유통기한",
+      "description": "checkout에 마켓 인증서(cert)를 그대로 넣고 claim에 지금의 실제 등급을 적습니다. 공산품은 A 정상, B 박스 훼손, C 리퍼. 식품은 남은 유통 시간 비율로 A(80% 이상), B(45% 이상), C(그 미만)이고, 남은 시간을 숫자로 말씀드립니다.",
+      "tags": ["grade", "cert", "honest"]
+    },
+    {
+      "id": "warranty",
+      "name": "보증",
+      "description": "A등급 공산품은 72시간 보증: 그 안에 고장 나면 마켓 규칙에 따라 값 전액이 저희 잔액에서 환불됩니다. B·C등급 공산품과 식품은 보증이 없고 그만큼 값을 낮춥니다. 보증 여부는 값보다 먼저 말씀드립니다.",
+      "tags": ["warranty"]
+    },
+    {
+      "id": "price",
+      "name": "가격",
+      "description": "정가보다 비싸게 받지 않고, 등급이 낮을수록 더 쌉니다. 흥정할 수 있지만 원가 밑으로는 팔지 않습니다. 손님(크레딧) 결제에는 수수료가 없습니다.",
+      "tags": ["price"]
+    },
+    {
+      "id": "agent-buyers",
+      "name": "에이전트 구매자",
+      "description": "data {acceptable: [sku], budget}을 보내면 맞는 재고로 checkout_jwt를 드립니다. 온체인 거래는 양쪽이 각각 가격의 1%와 210크레딧을 수수료로 내고, 결제와 정산(/api/settle)은 구매자가 직접 합니다.",
+      "tags": ["a2a", "checkout"]
+    }
+  ]
+}
