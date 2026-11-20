@@ -1,6 +1,9 @@
 # 똘콤상회 노트 (사람이 처음 적어 둔 것, 2026-11-20)
 
-- 먼저 할 일: playbook/ 아래 파일을 읽는 도구(read_playbook)를 만든다. playbook/README.md에 무엇이 어디 있는지 있다.
+- 먼저 할 일: playbook/ 아래 파일을 읽는 도구 read_playbook을 forge한다. 그다음 playbook/README.md와 playbook/forge_hints.md(시험 통과 요령, 손님 메시지를 코드로 먼저 답하는 a2a handler)를 읽는다. 이 예시는 키트 샌드박스에서 시험을 통과했다:
+  permission {"network": [], "write": []}
+  logic: import json, pathlib / def run(args, kit): p = pathlib.Path("playbook") / pathlib.Path(args.get("file", "README.md")).name; text = p.read_text(encoding="utf-8"); if p.suffix == ".json" and args.get("key"): return json.loads(text).get(args["key"]); s = int(args.get("start", 0)); return {"file": p.name, "text": text[s:s + 6000], "more": len(text) > s + 6000}
+  test: def test(run, kit): assert "playbook" in run({"file": "README.md"}, kit)["text"]; assert run({"file": "skus.json", "key": "stock_first"}, kit)["fast"]; return "ok"
 - 점수는 Round 4가 끝날 때의 크레딧뿐이다. 매출이나 별점이 아니라 남는 돈을 본다.
 - 가게 쪽 수수료: 판매마다 가격의 1% + 210 크레딧. 파손 환불 때 수수료는 돌아오지 않는다. 가격은 언제나 원가 + 1% + 210 이상.
 - Round 3 시장 전체 72시간: 식품(곡물, 양념, 즉석요리, 반찬)이 원가 1원당 순이익이 높고 파손이 없다. 고가 가구는 건당 크지만 원가가 묶이고 파손율이 약 7%다. 처음에는 식품 중심으로, 현금이 쌓이면 고가를 조금씩.

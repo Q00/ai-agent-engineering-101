@@ -8,6 +8,7 @@
 | `categories.json` | 가격대와 카테고리별 시간당 정산, 평균 가격, 마진, 파손율, 환불, 식품 만료 손실, Round 4 수수료 뒤 순이익 | 같은 스크립트 |
 | `bundles.json` | 가구 형태별 묶음 후보(1인, 부부, 부부+자녀, 60+, 부모 동거·다세대) | `analysis/make_bundles.py` |
 | `personas.json` | 손님 페르소나 표본 2,000명의 가구 형태·나이대 비율과 식생활 글의 카테고리 언급 비율 | `analysis/sample_personas.py`, `analysis/persona_demand.py`, Nemotron-Personas-Korea(NVIDIA, CC BY 4.0) |
+| `forge_hints.md` | 도구 시험 통과 조건, 권한 형식, 첫 도구 `read_playbook` 예시(샌드박스에서 통과 확인), 손님 메시지를 코드로 먼저 답하는 a2a handler, Round 3 교훈(가격 하한, 단위 예약) | 키트 코드를 읽고 정리 |
 | `promo_draw.md` | 하루 2회 구매 고객 경품 추첨 규칙과 commit-reveal 절차 | 사용자 결정(11-20) |
 
 ## Round 3에서 나온 숫자 (시장 전체, 72시간)
