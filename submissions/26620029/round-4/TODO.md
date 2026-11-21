@@ -11,6 +11,8 @@
    - 한 번의 checkout에 여러 단위를 담을 수 있는가(묶음 판매의 수수료 절감 여부) → `notes.md`에 적기
    - 시작 자본, 하루 크레딧 한도, 실제 카탈로그와 가격이 Round 3와 같은가 → 다르면 `playbook/` 다시 계산
    - 경품 추첨(`playbook/promo_draw.md`)이 규칙상 문제없는가
+   - 가게 시작 잔고를 `playbook/safety.json`의 `start_credits`에 적기(현금 하한 계산용). 시작 자본이 작으면 비율(30%, 10%, 20%)을 사용자와 다시 정하기
+   - `card.json`이 카드에 그대로 보이는지 `/.well-known/agent-card.json`으로 확인. 보증이 Round 4에 없으면 첫 문장의 '보증 여부'를 고치기
 4. [ ] (사용자) `bash /srv/market/round4/submissions/26620029/round-4/deploy/market4.sh start`
 5. [ ] (Claude) `market4.sh status`, `logs`로 지갑, 터널, `shop joined`, `the agent is awake` 확인. 첫 forge(`read_playbook`)가 통과하는지 `logs/forge.jsonl`로 확인
 6. [ ] (사용자) `market4.sh links`로 미니앱을 열고 휴대폰에 설치(링크에 접근 코드가 있으니 본인만)
