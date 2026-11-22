@@ -1,0 +1,36 @@
+Round 4 preparation, not a successful run.
+
+PASS: all six upstream kit files match recorded source hashes
+PASS: all kit Python files parse
+PASS: starter app tool and mobile metadata present
+PASS: no live wallet keys generated or copied
+pip check: No broken requirements found. 
+
+Official CLI import check exit: 1
+Traceback (most recent call last):
+  File "C:\Users\user\AgenticAI\ai-agent-engineering-101\submissions\26512073\round-4\course_support\agent_kit.py", line 53, in <module>
+    import maroo  # noqa: E402
+    ^^^^^^^^^^^^
+  File "C:\Users\user\AgenticAI\ai-agent-engineering-101\submissions\26512073\round-4\course_support\maroo.py", line 15, in <module>
+    from eth_account import Account
+  File "C:\Users\user\AgenticAI\ai-agent-engineering-101\submissions\26512073\round-4\.venv\Lib\site-packages\eth_account\__init__.py", line 5, in <module>
+    from eth_account.account import (
+        Account,
+    )
+  File "C:\Users\user\AgenticAI\ai-agent-engineering-101\submissions\26512073\round-4\.venv\Lib\site-packages\eth_account\account.py", line 82, in <module>
+    from eth_account.hdaccount import (
+    ...<4 lines>...
+    )
+  File "C:\Users\user\AgenticAI\ai-agent-engineering-101\submissions\26512073\round-4\.venv\Lib\site-packages\eth_account\hdaccount\__init__.py", line 12, in <module>
+    from .mnemonic import (
+        Mnemonic,
+    )
+  File "C:\Users\user\AgenticAI\ai-agent-engineering-101\submissions\26512073\round-4\.venv\Lib\site-packages\eth_account\hdaccount\mnemonic.py", line 29, in <module>
+    from bitarray import (
+        bitarray,
+    )
+  File "C:\Users\user\AgenticAI\ai-agent-engineering-101\submissions\26512073\round-4\.venv\Lib\site-packages\bitarray\__init__.py", line 14, in <module>
+    from bitarray._bitarray import (
+    ...<2 lines>...
+    )
+ImportError: DLL load failed while importing _bitarray: An Application Control policy has blocked this file.
