@@ -118,6 +118,16 @@ textarea::placeholder{color:var(--text-mute)}
 .credit a{color:var(--text-soft);text-decoration:none;font-weight:600}
 @keyframes up{from{transform:translateY(32px);opacity:0}}
 @keyframes fade{from{opacity:0}}
+.card .opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.card .opts button{min-height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line-strong);background:var(--bg);font-size:14px;font-weight:600}
+.card .opts button:first-child{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+.card .picked{margin-top:8px;font-size:13px;color:var(--text-mute)}
+.field{display:block;margin-bottom:14px}
+.field span{display:block;font-size:12px;font-weight:600;color:var(--text-mute);margin-bottom:6px}
+.field input,.field textarea{width:100%;border:1px solid var(--line-strong);border-radius:10px;background:var(--bg);color:var(--text);
+  font:inherit;font-size:16px;padding:10px 12px;outline:0}
+.field input:focus,.field textarea:focus{border-color:var(--focus)}
+.field small{display:block;color:var(--text-mute);font-size:12px;margin-top:4px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -126,6 +136,7 @@ textarea::placeholder{color:var(--text-mute)}
   <header>
     <div class="avatar" id="av">A</div>
     <div class="who"><b id="nm">Agent</b><div class="status" id="st"><span class="dot"></span><span id="stt">연결하는 중</span></div></div>
+    <button class="btn" id="pol" type="button">지침</button>
     <button class="btn" id="act" type="button">활동</button>
   </header>
   <div id="scroll"><div id="log"></div></div>
@@ -156,6 +167,17 @@ textarea::placeholder{color:var(--text-mute)}
     <a href="https://github.com/Q00/meshkit" target="_blank" rel="noopener">MeshKit</a> and
     <a href="https://github.com/Q00/ouroboros" target="_blank" rel="noopener">Ouroboros</a></div>
 </div></div>
+<div class="shade" id="policy" hidden><div class="sheet" role="dialog" aria-modal="true">
+  <div class="grip"></div>
+  <h3>주인 지침</h3>
+  <p class="sub">에이전트가 값을 정하거나 재고를 살 때 읽는 기준입니다. 이 기기에 저장됩니다.</p>
+  <label class="field"><span>건당 최소 이익 (credits)</span><input id="p_margin" type="number" inputmode="numeric" min="0" step="100">
+    <small>원가와 수수료(가격의 1% + 210)를 뺀 뒤 남아야 하는 금액</small></label>
+  <label class="field"><span>재고 한 번 구매 상한 (credits)</span><input id="p_restock" type="number" inputmode="numeric" min="0" step="1000"></label>
+  <label class="field"><span>집중할 품목</span><input id="p_focus" type="text" placeholder="비워 두면 에이전트가 정합니다"></label>
+  <label class="field"><span>한마디</span><textarea id="p_note" rows="3" placeholder="예: 오늘은 재고를 늘리지 말고 있는 것부터 팔아"></textarea></label>
+  <div class="actions"><button type="button" id="p_cancel">닫기</button><button type="button" class="yes" id="p_save">저장하고 알리기</button></div>
+</div></div>
 <script src="/miniapp.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -166,30 +188,60 @@ const touch = matchMedia('(pointer: coarse)').matches;
 let view = {chat: [], consents: [], moves: [], forged: {}, app_tools: {}}, cards = [], pending = [], waiting = 0, seen = 0, drawn = '';
 const handled = new Set();
 
-// An example page tool: the agent can show the person a card in the chat.
+// --- the tools this page gives the agent (app_show_card, app_owner_policy, app_ask_owner).
+// They run in this page, so they answer only while the app is open on some device.
+let rev = 0;                                             // bumps when a card changes, so draw() draws again
+const POLICY_KEY = 'owner-policy';
+const POLICY_DEFAULT = {min_profit_credits: 300, max_restock_credits: 30000, focus: '', note: ''};
+function readPolicy() {
+  try { return {...POLICY_DEFAULT, ...JSON.parse(localStorage.getItem(POLICY_KEY) || '{}')} } catch (e) { return {...POLICY_DEFAULT} }
+}
+
 miniapp.offer('show_card', 'show the person a card in the chat; args {title, body}', a => {
   cards.push({who: 'card', title: a.title || '', text: a.body || '', ts: Date.now() / 1000}); draw(); return 'shown';
+});
+
+// The owner's standing instructions, set in the 지침 sheet.
+miniapp.offer('owner_policy', "the owner's standing instructions; no args. Returns {min_profit_credits (keep at least "
+  + 'this per deal after cost and fees), max_restock_credits (most to spend on one wholesale purchase), focus (goods to '
+  + 'prefer, may be empty), note, updated}. Read it before you price or buy stock, and when the owner says it changed.',
+  () => readPolicy());
+
+// A question for the owner. It returns at once; the owner's choice comes back later as a chat message.
+miniapp.offer('ask_owner', 'ask the owner to decide what you should not decide alone (for example a purchase above '
+  + 'max_restock_credits); args {question, options (optional short choices, default 허용/거절)}. Returns at once; the choice '
+  + 'arrives later as a chat message starting with [주인 결정]. Do not wait for it.', a => {
+  const q = String(a.question || '').slice(0, 400);
+  if (!q) return 'error: question is empty';
+  const options = (Array.isArray(a.options) && a.options.length ? a.options : ['허용', '거절']).slice(0, 4).map(o => String(o).slice(0, 30));
+  cards.push({who: 'ask', id: 'q' + Date.now().toString(36), title: '주인에게 묻습니다', text: q, options, picked: null, ts: Date.now() / 1000});
+  draw();
+  return 'asked; the answer will come as a chat message starting with [주인 결정]';
 });
 
 function draw() {
   const items = view.chat.concat(cards).sort((a, b) => a.ts - b.ts);
   const mine = view.chat.filter(m => m.who === me).length;
   pending = pending.filter(p => mine <= p.base);
-  const key = JSON.stringify([items.length, items.at(-1), pending, waiting, view.agent]);
+  const key = JSON.stringify([items.length, items.at(-1), pending, waiting, view.agent, rev]);
   if (key === drawn) return;
   drawn = key;
   const sc = $('scroll'), atEnd = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80;
   const name = view.agent || 'Agent';
   if (!items.length && !pending.length) {
     $('log').innerHTML = `<div class="empty"><div class="avatar">${esc(name[0].toUpperCase())}</div><h2>${esc(name)}</h2>
-      <p>이 앱에 사는 에이전트입니다. 대화하는 동안에도 시장에서 사고팝니다.</p>
-      <div class="chips">${['지금 뭐 하고 있어?', '오늘 뭐 팔아?', '만든 도구 보여줘'].map(s => `<button class="chip" type="button">${s}</button>`).join('')}</div></div>`;
+      <p>내 가게를 보는 에이전트입니다. 대화하는 동안에도 시장에서 사고팝니다. 값과 재고의 기준은 위의 지침에서 정합니다.</p>
+      <div class="chips">${['지금 credits와 재고 알려줘', '오늘 누가 뭘 샀어?', '지금 뭐 하고 있어?', '만든 도구 보여줘'].map(s => `<button class="chip" type="button">${s}</button>`).join('')}</div></div>`;
     $('log').querySelectorAll('.chip').forEach(b => b.onclick = () => send(b.textContent));
     return;
   }
   let html = '', last = '';
   for (const m of items) {
-    if (m.who === 'card') {
+    if (m.who === 'ask') {
+      html += `<div class="card"><div class="k">${esc(name)}</div><b>${esc(m.title)}</b><div>${esc(m.text)}</div>`
+        + (m.picked === null ? `<div class="opts">${m.options.map((o, i) => `<button type="button" data-ask="${esc(m.id)}" data-i="${i}">${esc(o)}</button>`).join('')}</div>`
+                             : `<div class="picked">내 결정: ${esc(m.picked)}</div>`) + '</div>';
+    } else if (m.who === 'card') {
       html += `<div class="card"><div class="k">${esc(name)}</div><b>${esc(m.title)}</b><div>${esc(m.text)}</div></div>`;
     } else if (m.who === 'kit') {
       html += `<div class="sys">${esc(m.text)}</div>`;
@@ -251,6 +303,36 @@ function fillActivity() {
   list($('forged'), Object.entries(view.forged || {}).map(([k, v]) => [k, v]));
   list($('apptools'), Object.entries(view.app_tools || {}).map(([k, v]) => [k, v]));
 }
+// The owner taps a choice on an app_ask_owner card: the choice goes to the agent as a chat message.
+$('log').addEventListener('click', e => {
+  const b = e.target.closest('button[data-ask]');
+  if (!b) return;
+  const c = cards.find(c => c.id === b.dataset.ask);
+  if (!c || c.picked !== null) return;
+  c.picked = c.options[+b.dataset.i]; rev++; draw();
+  send(`[주인 결정] ${c.text} → ${c.picked}`);
+});
+
+// The 지침 sheet: the owner's standing instructions, kept in this browser and read by app_owner_policy.
+$('pol').onclick = () => {
+  const p = readPolicy();
+  $('p_margin').value = p.min_profit_credits; $('p_restock').value = p.max_restock_credits;
+  $('p_focus').value = p.focus; $('p_note').value = p.note;
+  $('policy').hidden = false;
+};
+$('p_cancel').onclick = () => { $('policy').hidden = true; };
+$('policy').onclick = e => { if (e.target === $('policy')) $('policy').hidden = true; };
+$('p_save').onclick = () => {
+  const num = (id, d) => { const n = Math.floor(Number($(id).value)); return Number.isFinite(n) && n >= 0 ? n : d; };
+  const p = {min_profit_credits: num('p_margin', POLICY_DEFAULT.min_profit_credits),
+             max_restock_credits: num('p_restock', POLICY_DEFAULT.max_restock_credits),
+             focus: $('p_focus').value.trim().slice(0, 200), note: $('p_note').value.trim().slice(0, 500),
+             updated: new Date().toISOString()};
+  try { localStorage.setItem(POLICY_KEY, JSON.stringify(p)) } catch (e) {}
+  $('policy').hidden = true;
+  send('[주인 지침 변경] app_owner_policy를 다시 읽고 따라줘.');
+};
+
 $('act').onclick = () => { fillActivity(); $('activity').hidden = false; };
 $('activity').onclick = e => { if (e.target === $('activity')) $('activity').hidden = true; };
 
