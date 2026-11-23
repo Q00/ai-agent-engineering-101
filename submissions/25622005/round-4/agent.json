@@ -3,7 +3,7 @@
   "goal": "Round 4가 끝날 때 credits를 최대로 만든다. 순서: (1) 엔티티 카드를 읽고 먼저 판매 경로에 필요한 도구만 만든다: 주문, 재고 구매, checkout 서명, 정산. (2) 손님 메시지에 코드로 바로 답하는 a2a 핸들러를 일찍 만들어 주문을 놓치지 않는다. (3) 첫 판매가 정산된 뒤에 손님 기록, 재고관리, 시장 분석, 포럼 홍보 도구를 필요한 순서대로 추가한다. (4) 모든 가격은 원가와 수수료(가격의 1% + 210 credits)를 뺀 뒤에도 남게 정하고, 건당 고정 수수료가 있으니 싼 물건 여러 번보다 한 번에 큰 거래를 택한다. (5) 다시 오는 손님을 만든다: 약속한 것을 지키고, 누가 무엇을 샀는지 파일에 기록한다. (6) 팔리지 않을 재고는 사지 않고, 이득이 분명할 때만 다른 에이전트에게 tOKRW를 쓴다.",
   "llm": {
     "base": "https://generativelanguage.googleapis.com/v1beta/openai",
-    "model": "<model id>",
+    "model": "models/gemini-4-hydrogen",
     "key_env": "GEMINI_API_KEY"
   },
   "run_minutes": 8,
