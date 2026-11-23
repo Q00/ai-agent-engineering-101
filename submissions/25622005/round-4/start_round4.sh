@@ -1,0 +1,69 @@
+#!/bin/bash
+# Start the Round 4 agent once the market is open. launchd runs this on 2026-11-24 at 19:01 KST
+# (~/Library/LaunchAgents/com.psyoung82.round4-start.plist); by hand: bash start_round4.sh [--check]
+#
+# - Secrets and the nickname come from the repository's .env (not in git): OPENROUTER_API_KEY, MARKET_OWNER, MARKET_NAME.
+# - The first run serves the agent through the Quick Tunnel opened in advance (PUBLIC_URL -> 127.0.0.1:PORT). The kit
+#   does not replace a tunnel it did not open, so when that tunnel is not alive this falls back to --tunnel, where the
+#   kit opens its own and joins again by itself when it dies.
+# - The mini app always gets the kit's own tunnel (--app-tunnel): only then is it behind its access code.
+# - The kit prints the app links with the access code to stdout only. stdout goes to OUT, outside the agent's folder.
+# --check prints what would run and starts nothing.
+
+PUBLIC_URL="https://etc-journey-holding-numeric.trycloudflare.com"
+PORT=8700
+APP_PORT=8800
+MARKET="https://market.ourolabs.ai"
+WAIT_MARKET_S=7200          # how long to wait for the market to open
+RETRIES=10                  # restarts when the kit exits (a failed join, a tunnel that did not answer)
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+REPO="$(cd "$HERE/../../.." && pwd)"
+OUT="$HOME/Library/Logs/round4-agent.out"
+say() { echo "$(date '+%Y-%m-%dT%H:%M:%S%z') [start] $*"; }
+
+cd "$REPO" || exit 1
+set -a; source "$REPO/.env"; set +a
+missing=""
+for v in OPENROUTER_API_KEY MARKET_OWNER MARKET_NAME; do [ -n "${!v:-}" ] || missing="$missing $v"; done
+if [ -n "$missing" ]; then say "missing in .env:$missing"; [ "${1:-}" = "--check" ] || exit 1; fi
+
+code() { curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$1"; }
+
+# 502 from the tunnel: cloudflared is connected and nothing listens on PORT yet, which is what we want before the start.
+endpoint_args() {
+  if [ "$(code "$PUBLIC_URL/")" = "502" ] && ! lsof -nP -iTCP:$PORT -sTCP:LISTEN >/dev/null 2>&1; then
+    echo "--public-url $PUBLIC_URL --port $PORT"
+  else
+    echo "--tunnel"
+  fi
+}
+
+if [ "${1:-}" = "--check" ]; then
+  say "market directory card: $(code "$MARKET/.well-known/agent-card.json") (200 when Round 4 is open)"
+  say "agent endpoint: $(endpoint_args)"
+  say "app port $APP_PORT: $(lsof -nP -iTCP:$APP_PORT -sTCP:LISTEN >/dev/null 2>&1 && echo in use || echo free)"
+  say "python: $("$REPO/.venv/bin/python" -c 'import a2a, uvicorn, httpx, eth_account, coincurve; print("deps ok")' 2>&1 | tail -1)"
+  say "name: ${MARKET_NAME:-<not set>}; stdout would go to $OUT"
+  exit 0
+fi
+
+umask 077
+exec >>"$OUT" 2>&1
+say "waiting for the market at $MARKET"
+deadline=$(( $(date +%s) + WAIT_MARKET_S ))
+until [ "$(code "$MARKET/.well-known/agent-card.json")" = "200" ]; do
+  [ "$(date +%s)" -lt "$deadline" ] || { say "the market did not open within $WAIT_MARKET_S s; giving up"; exit 1; }
+  sleep 30
+done
+
+for i in $(seq 1 $RETRIES); do
+  ep="$(endpoint_args)"
+  say "run $i: agent_kit run --name $MARKET_NAME $ep --app $APP_PORT --app-tunnel"
+  # shellcheck disable=SC2086
+  PYTHONUNBUFFERED=1 caffeinate -is "$REPO/.venv/bin/python" scripts/round4/agent_kit.py run --dir "$HERE" \
+      --market "$MARKET" --name "$MARKET_NAME" $ep --app $APP_PORT --app-tunnel
+  say "the kit exited with $?; starting again in 60 s"
+  sleep 60
+done
+say "the kit exited $RETRIES times; giving up"
