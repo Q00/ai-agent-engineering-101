@@ -21,3 +21,142 @@
 {"path": "price.goods.A", "old": 0.84, "new": 0.86, "why": "기준가가 제안당 이익 440 > 싼 쪽 247: 전체 가격 +0.02", "role": "pricer", "ts": 1795529474}
 {"path": "price.goods.B", "old": 0.72, "new": 0.74, "why": "기준가가 제안당 이익 440 > 싼 쪽 247: 전체 가격 +0.02", "role": "pricer", "ts": 1795529474}
 {"path": "price.goods.C", "old": 0.6, "new": 0.62, "why": "기준가가 제안당 이익 440 > 싼 쪽 247: 전체 가격 +0.02", "role": "pricer", "ts": 1795529474}
+{"path": "price.adj.빵", "old": 0.0, "new": -0.03, "why": "안 팔림: 제안 12건 중 8% 구매, 재고 5개", "role": "pricer", "ts": 1795530759}
+{"path": "price.adj.즉석조리식품", "old": -0.03, "new": -0.06, "why": "안 팔림: 제안 47건 중 11% 구매, 재고 5개", "role": "pricer", "ts": 1795531416}
+{"path": "price.adj.반찬/젓갈", "old": 0.0, "new": 0.02, "why": "모자람: 3시간 판매 10개, 남은 재고 0개, 못 판 요청 0건", "role": "pricer", "ts": 1795531416}
+{"path": "price.adj.곡물", "old": 0.0, "new": -0.03, "why": "안 팔림: 제안 33건 중 12% 구매, 재고 8개", "role": "pricer", "ts": 1795531416}
+{"path": "price.adj.우유/두유", "old": -0.03, "new": -0.06, "why": "안 팔림: 제안 18건 중 6% 구매, 재고 2개", "role": "pricer", "ts": 1795531416}
+{"path": "price.adj.과자", "old": -0.03, "new": -0.06, "why": "안 팔림: 제안 17건 중 12% 구매, 재고 7개", "role": "pricer", "ts": 1795531416}
+{"path": "price.adj.신선육류", "old": 0.0, "new": -0.03, "why": "안 팔림: 제안 11건 중 9% 구매, 재고 3개", "role": "pricer", "ts": 1795532018}
+{"path": "price.adj.즉석조리식품", "old": -0.06, "new": -0.09, "why": "안 팔림: 제안 53건 중 9% 구매, 재고 4개", "role": "pricer", "ts": 1795533336}
+{"path": "price.adj.주스/코코아/생수", "old": 0.0, "new": 0.02, "why": "잘 팔림: 제안 10건 중 40% 구매", "role": "pricer", "ts": 1795533336}
+{"path": "price.long_life.d14", "old": 0.92, "new": 0.9, "why": "싼 쪽이 제안당 이익 427 > 기준 284: 전체 가격 -0.02", "role": "pricer", "ts": 1795533336}
+{"path": "price.long_life.d5", "old": 0.8, "new": 0.78, "why": "싼 쪽이 제안당 이익 427 > 기준 284: 전체 가격 -0.02", "role": "pricer", "ts": 1795533336}
+{"path": "price.long_life.short", "old": 0.68, "new": 0.66, "why": "싼 쪽이 제안당 이익 427 > 기준 284: 전체 가격 -0.02", "role": "pricer", "ts": 1795533336}
+{"path": "price.fresh.A", "old": 0.88, "new": 0.86, "why": "싼 쪽이 제안당 이익 427 > 기준 284: 전체 가격 -0.02", "role": "pricer", "ts": 1795533336}
+{"path": "price.fresh.B", "old": 0.78, "new": 0.76, "why": "싼 쪽이 제안당 이익 427 > 기준 284: 전체 가격 -0.02", "role": "pricer", "ts": 1795533336}
+{"path": "price.fresh.C", "old": 0.66, "new": 0.64, "why": "싼 쪽이 제안당 이익 427 > 기준 284: 전체 가격 -0.02", "role": "pricer", "ts": 1795533336}
+{"path": "price.goods.A", "old": 0.86, "new": 0.84, "why": "싼 쪽이 제안당 이익 427 > 기준 284: 전체 가격 -0.02", "role": "pricer", "ts": 1795533336}
+{"path": "price.goods.B", "old": 0.74, "new": 0.72, "why": "싼 쪽이 제안당 이익 427 > 기준 284: 전체 가격 -0.02", "role": "pricer", "ts": 1795533336}
+{"path": "price.goods.C", "old": 0.62, "new": 0.6, "why": "싼 쪽이 제안당 이익 427 > 기준 284: 전체 가격 -0.02", "role": "pricer", "ts": 1795533336}
+{"path": "plan.qty_default", "old": 2, "new": 3, "why": "재고가 1시간 판매치밖에 안 되고 폐기는 0입니다. 창당 15로트 한도 안에서 들여오는 양을 늘리고, 가스 205를 더 많은 개수로 나눕니다.", "role": "strategist", "ts": 1795533505}
+{"path": "plan.qty_popular", "old": 3, "new": 4, "why": "인기 품목의 품절이 미충족 대부분입니다. 같은 로트 수로 더 많이 채웁니다.", "role": "strategist", "ts": 1795533505}
+{"path": "price.fresh.B", "old": 0.76, "new": 0.79, "why": "8포인트 싼 arm1의 전환율이 0.206으로 arm0 0.202와 같습니다(제안 각 500건 이상). 가격을 내려도 판매가 늘지 않으므로 마진을 회복합니다.", "role": "strategist", "ts": 1795533505}
+{"path": "price.long_life.d5", "old": 0.78, "new": 0.81, "why": "같은 근거입니다. 점유율 82%이고 같은 품목을 경쟁자에게 뺏긴 것은 6시간에 1건뿐입니다. 소폭 올리고 전환율을 지켜봅니다.", "role": "strategist", "ts": 1795533505}
+{"path": "price.adj.신선육류", "old": -0.03, "new": -0.06, "why": "안 팔림: 제안 21건 중 5% 구매, 재고 3개", "role": "pricer", "ts": 1795533938}
+{"path": "price.adj.즉석조리식품", "old": -0.09, "new": -0.12, "why": "안 팔림: 제안 51건 중 8% 구매, 재고 7개", "role": "pricer", "ts": 1795535258}
+{"path": "price.adj.주스/코코아/생수", "old": 0.02, "new": 0.04, "why": "잘 팔림: 제안 12건 중 42% 구매", "role": "pricer", "ts": 1795535258}
+{"path": "price.fresh.A", "old": 0.86, "new": 0.9, "why": "8포인트 싼 arm1의 전환율이 0.195로 arm0 0.206보다 높지 않습니다(제안 각 580건 이상). 가격 비율 0.75 이상 구간의 전환율은 0.28로 가장 높습니다. 값을 내려도 더 팔리지 않으므로 신선A 마진을 올립니다.", "role": "strategist", "ts": 1795535354}
+{"path": "price.long_life.d14", "old": 0.9, "new": 0.94, "why": "근거는 같습니다. 같은 품목을 경쟁자에게 뺏긴 것은 6시간에 1건뿐입니다. 기한이 넉넉한 상품은 할인할 이유가 적습니다.", "role": "strategist", "ts": 1795535354}
+{"path": "plan.qty_top", "old": 4, "new": 6, "why": "상위 품목은 3시간에 18~21개, 창당 약 2.3개씩 팔립니다. 폐기는 0입니다. 창당 15로트 한도 안에서 이 품목들의 들여오는 양을 늘리고, 가스 205를 더 많은 개수로 나눕니다.", "role": "strategist", "ts": 1795535354}
+{"path": "price.adj.신선육류", "old": -0.06, "new": -0.09, "why": "안 팔림: 제안 25건 중 4% 구매, 재고 3개", "role": "pricer", "ts": 1795535917}
+{"path": "price.adj.즉석조리식품", "old": -0.12, "new": -0.15, "why": "안 팔림: 제안 65건 중 9% 구매, 재고 5개", "role": "pricer", "ts": 1795537175}
+{"path": "price.adj.주스/코코아/생수", "old": 0.04, "new": 0.06, "why": "잘 팔림: 제안 12건 중 42% 구매", "role": "pricer", "ts": 1795537175}
+{"path": "price.adj.신선육류", "old": -0.09, "new": -0.12, "why": "안 팔림: 제안 28건 중 4% 구매, 재고 3개", "role": "pricer", "ts": 1795537776}
+{"path": "forum_minutes", "old": 6, "new": 30, "why": "현재 값 6분은 허용 범위(20~120)를 벗어났습니다. 점유율이 69%라 포럼 홍보로 얻을 것이 적어, 30분으로 줄여 비용과 도배를 막습니다.", "role": "strategist", "ts": 1795538093}
+{"path": "price.adj.곡물", "old": -0.03, "new": -0.05, "why": "다른 가게가 더 싸게 팖: 정가의 0.71 vs 우리 제안 0.85", "role": "pricer", "ts": 1795539037}
+{"path": "price.adj.빵", "old": -0.03, "new": -0.06, "why": "안 팔림: 제안 18건 중 11% 구매, 재고 6개", "role": "pricer", "ts": 1795539037}
+{"path": "price.adj.국수/파스타/누들", "old": 0.0, "new": -0.02, "why": "다른 가게가 더 싸게 팖: 정가의 0.64 vs 우리 제안 0.85", "role": "pricer", "ts": 1795539037}
+{"path": "price.adj.신선육류", "old": -0.12, "new": -0.15, "why": "안 팔림: 제안 35건 중 3% 구매, 재고 3개", "role": "pricer", "ts": 1795539637}
+{"path": "price.adj.과자", "old": -0.06, "new": -0.08, "why": "다른 가게가 더 싸게 팖: 정가의 0.70 vs 우리 제안 0.84", "role": "pricer", "ts": 1795539637}
+{"path": "price.adj.주스/코코아/생수", "old": 0.06, "new": 0.08, "why": "잘 팔림: 제안 13건 중 38% 구매", "role": "pricer", "ts": 1795539637}
+{"path": "price.adj.김치", "old": 0.0, "new": 0.02, "why": "잘 팔림: 제안 66건 중 35% 구매", "role": "pricer", "ts": 1795540298}
+{"path": "price.adj.곡물", "old": -0.05, "new": -0.07, "why": "다른 가게가 더 싸게 팖: 정가의 0.71 vs 우리 제안 0.84", "role": "pricer", "ts": 1795540958}
+{"path": "price.adj.빵", "old": -0.06, "new": -0.09, "why": "안 팔림: 제안 18건 중 11% 구매, 재고 6개", "role": "pricer", "ts": 1795540958}
+{"path": "price.adj.국수/파스타/누들", "old": -0.02, "new": -0.04, "why": "다른 가게가 더 싸게 팖: 정가의 0.64 vs 우리 제안 0.90", "role": "pricer", "ts": 1795540958}
+{"path": "price.adj.과자", "old": -0.08, "new": -0.13, "why": "안 팔림: 제안 21건 중 10% 구매, 재고 5개 · 다른 가게가 더 싸게 팖: 정가의 0.69 vs 우리 제안 0.82", "role": "pricer", "ts": 1795541615}
+{"path": "price.adj.주스/코코아/생수", "old": 0.08, "new": 0.1, "why": "잘 팔림: 제안 11건 중 55% 구매", "role": "pricer", "ts": 1795541615}
+{"path": "price.adj.요거트", "old": 0.0, "new": 0.02, "why": "모자람: 3시간 판매 3개, 남은 재고 0개, 못 판 요청 2건", "role": "pricer", "ts": 1795541615}
+{"path": "price.adj.김치", "old": 0.02, "new": 0.04, "why": "잘 팔림: 제안 48건 중 46% 구매", "role": "pricer", "ts": 1795542217}
+{"path": "price.adj.곡물", "old": -0.07, "new": -0.09, "why": "다른 가게가 더 싸게 팖: 정가의 0.71 vs 우리 제안 0.83", "role": "pricer", "ts": 1795542876}
+{"path": "price.adj.빵", "old": -0.09, "new": -0.12, "why": "안 팔림: 제안 15건 중 7% 구매, 재고 5개", "role": "pricer", "ts": 1795542876}
+{"path": "price.adj.국수/파스타/누들", "old": -0.04, "new": -0.06, "why": "다른 가게가 더 싸게 팖: 정가의 0.65 vs 우리 제안 0.90", "role": "pricer", "ts": 1795542876}
+{"path": "price.adj.신선야채", "old": 0.02, "new": -0.01, "why": "안 팔림: 제안 203건 중 12% 구매, 재고 14개", "role": "pricer", "ts": 1795543538}
+{"path": "price.adj.과자", "old": -0.13, "new": -0.15, "why": "안 팔림: 제안 24건 중 12% 구매, 재고 3개 · 다른 가게가 더 싸게 팖: 정가의 0.65 vs 우리 제안 0.82", "role": "pricer", "ts": 1795543538}
+{"path": "price.adj.요거트", "old": 0.02, "new": 0.04, "why": "잘 팔림: 제안 8건 중 38% 구매", "role": "pricer", "ts": 1795543538}
+{"path": "price.adj.김치", "old": 0.04, "new": 0.06, "why": "잘 팔림: 제안 32건 중 50% 구매", "role": "pricer", "ts": 1795544196}
+{"path": "price.adj.곡물", "old": -0.09, "new": -0.11, "why": "다른 가게가 더 싸게 팖: 정가의 0.67 vs 우리 제안 0.84", "role": "pricer", "ts": 1795544856}
+{"path": "price.adj.국수/파스타/누들", "old": -0.06, "new": -0.08, "why": "다른 가게가 더 싸게 팖: 정가의 0.65 vs 우리 제안 0.90", "role": "pricer", "ts": 1795544856}
+{"path": "price.adj.신선야채", "old": -0.01, "new": -0.04, "why": "안 팔림: 제안 154건 중 12% 구매, 재고 15개", "role": "pricer", "ts": 1795545457}
+{"path": "price.adj.요거트", "old": 0.04, "new": 0.06, "why": "잘 팔림: 제안 11건 중 36% 구매", "role": "pricer", "ts": 1795545457}
+{"path": "price.adj.김치", "old": 0.06, "new": 0.08, "why": "잘 팔림: 제안 31건 중 52% 구매", "role": "pricer", "ts": 1795546059}
+{"path": "price.adj.곡물", "old": -0.11, "new": -0.15, "why": "안 팔림: 제안 19건 중 5% 구매, 재고 9개 · 다른 가게가 더 싸게 팖: 정가의 0.67 vs 우리 제안 0.84", "role": "pricer", "ts": 1795546719}
+{"path": "price.adj.국수/파스타/누들", "old": -0.08, "new": -0.07, "why": "신호 없음: 0으로 되돌림", "role": "pricer", "ts": 1795546719}
+{"path": "price.adj.김치", "old": 0.08, "new": 0.1, "why": "잘 팔림: 제안 28건 중 50% 구매", "role": "pricer", "ts": 1795547977}
+{"path": "price.adj.신선야채", "old": -0.04, "new": -0.07, "why": "안 팔림: 제안 98건 중 10% 구매, 재고 15개", "role": "pricer", "ts": 1795548637}
+{"path": "price.adj.계란", "old": 0.0, "new": 0.02, "why": "잘 팔림: 제안 64건 중 36% 구매", "role": "pricer", "ts": 1795548637}
+{"path": "price.adj.국수/파스타/누들", "old": -0.07, "new": -0.09, "why": "다른 가게가 더 싸게 팖: 정가의 0.63 vs 우리 제안 0.86", "role": "pricer", "ts": 1795548637}
+{"path": "price.long_life.d14", "old": 0.94, "new": 0.96, "why": "기준가가 제안당 이익 430 > 싼 쪽 373: 전체 가격 +0.02", "role": "pricer", "ts": 1795548637}
+{"path": "price.long_life.d5", "old": 0.81, "new": 0.83, "why": "기준가가 제안당 이익 430 > 싼 쪽 373: 전체 가격 +0.02", "role": "pricer", "ts": 1795548637}
+{"path": "price.long_life.short", "old": 0.66, "new": 0.68, "why": "기준가가 제안당 이익 430 > 싼 쪽 373: 전체 가격 +0.02", "role": "pricer", "ts": 1795548637}
+{"path": "price.fresh.A", "old": 0.9, "new": 0.92, "why": "기준가가 제안당 이익 430 > 싼 쪽 373: 전체 가격 +0.02", "role": "pricer", "ts": 1795548637}
+{"path": "price.fresh.B", "old": 0.79, "new": 0.81, "why": "기준가가 제안당 이익 430 > 싼 쪽 373: 전체 가격 +0.02", "role": "pricer", "ts": 1795548637}
+{"path": "price.fresh.C", "old": 0.64, "new": 0.66, "why": "기준가가 제안당 이익 430 > 싼 쪽 373: 전체 가격 +0.02", "role": "pricer", "ts": 1795548637}
+{"path": "price.goods.A", "old": 0.84, "new": 0.86, "why": "기준가가 제안당 이익 430 > 싼 쪽 373: 전체 가격 +0.02", "role": "pricer", "ts": 1795548637}
+{"path": "price.goods.B", "old": 0.72, "new": 0.74, "why": "기준가가 제안당 이익 430 > 싼 쪽 373: 전체 가격 +0.02", "role": "pricer", "ts": 1795548637}
+{"path": "price.goods.C", "old": 0.6, "new": 0.62, "why": "기준가가 제안당 이익 430 > 싼 쪽 373: 전체 가격 +0.02", "role": "pricer", "ts": 1795548637}
+{"path": "price.adj.우유/두유", "old": -0.06, "new": -0.05, "why": "신호 없음: 0으로 되돌림", "role": "pricer", "ts": 1795549239}
+{"path": "price.adj.김치", "old": 0.1, "new": 0.12, "why": "잘 팔림: 제안 28건 중 50% 구매", "role": "pricer", "ts": 1795549896}
+{"path": "price.adj.신선야채", "old": -0.07, "new": -0.1, "why": "안 팔림: 제안 84건 중 7% 구매, 재고 12개", "role": "pricer", "ts": 1795550498}
+{"path": "price.adj.계란", "old": 0.02, "new": 0.04, "why": "잘 팔림: 제안 48건 중 38% 구매", "role": "pricer", "ts": 1795550498}
+{"path": "price.adj.요거트", "old": 0.06, "new": 0.04, "why": "다른 가게가 더 싸게 팖: 정가의 0.63 vs 우리 제안 0.81", "role": "pricer", "ts": 1795550498}
+{"path": "price.adj.주스/코코아/생수", "old": 0.1, "new": 0.09, "why": "신호 없음: 0으로 되돌림", "role": "pricer", "ts": 1795550498}
+{"path": "price.adj.국수/파스타/누들", "old": -0.09, "new": -0.11, "why": "다른 가게가 더 싸게 팖: 정가의 0.63 vs 우리 제안 0.87", "role": "pricer", "ts": 1795550498}
+{"path": "price.adj.반찬/젓갈", "old": 0.02, "new": 0.04, "why": "잘 팔림: 제안 43건 중 35% 구매", "role": "pricer", "ts": 1795551158}
+{"path": "price.adj.우유/두유", "old": -0.05, "new": -0.04, "why": "신호 없음: 0으로 되돌림", "role": "pricer", "ts": 1795551158}
+{"path": "price.adj.김치", "old": 0.12, "new": 0.14, "why": "잘 팔림: 제안 24건 중 50% 구매", "role": "pricer", "ts": 1795551816}
+{"path": "price.adj.과자", "old": -0.15, "new": -0.13, "why": "잘 팔림: 제안 8건 중 38% 구매", "role": "pricer", "ts": 1795551816}
+{"path": "price.adj.신선야채", "old": -0.1, "new": -0.13, "why": "안 팔림: 제안 74건 중 7% 구매, 재고 14개", "role": "pricer", "ts": 1795552477}
+{"path": "price.adj.요거트", "old": 0.04, "new": 0.02, "why": "다른 가게가 더 싸게 팖: 정가의 0.67 vs 우리 제안 0.80", "role": "pricer", "ts": 1795552477}
+{"path": "price.adj.주스/코코아/생수", "old": 0.09, "new": 0.08, "why": "신호 없음: 0으로 되돌림", "role": "pricer", "ts": 1795552477}
+{"path": "price.adj.국수/파스타/누들", "old": -0.11, "new": -0.1, "why": "신호 없음: 0으로 되돌림", "role": "pricer", "ts": 1795552477}
+{"path": "price.long_life.d14", "old": 0.96, "new": 0.98, "why": "기준가가 제안당 이익 554 > 싼 쪽 422: 전체 가격 +0.02", "role": "pricer", "ts": 1795552477}
+{"path": "price.long_life.d5", "old": 0.83, "new": 0.85, "why": "기준가가 제안당 이익 554 > 싼 쪽 422: 전체 가격 +0.02", "role": "pricer", "ts": 1795552477}
+{"path": "price.long_life.short", "old": 0.68, "new": 0.7, "why": "기준가가 제안당 이익 554 > 싼 쪽 422: 전체 가격 +0.02", "role": "pricer", "ts": 1795552477}
+{"path": "price.fresh.A", "old": 0.92, "new": 0.94, "why": "기준가가 제안당 이익 554 > 싼 쪽 422: 전체 가격 +0.02", "role": "pricer", "ts": 1795552477}
+{"path": "price.fresh.B", "old": 0.81, "new": 0.83, "why": "기준가가 제안당 이익 554 > 싼 쪽 422: 전체 가격 +0.02", "role": "pricer", "ts": 1795552477}
+{"path": "price.fresh.C", "old": 0.66, "new": 0.68, "why": "기준가가 제안당 이익 554 > 싼 쪽 422: 전체 가격 +0.02", "role": "pricer", "ts": 1795552477}
+{"path": "price.goods.A", "old": 0.86, "new": 0.88, "why": "기준가가 제안당 이익 554 > 싼 쪽 422: 전체 가격 +0.02", "role": "pricer", "ts": 1795552477}
+{"path": "price.goods.B", "old": 0.74, "new": 0.76, "why": "기준가가 제안당 이익 554 > 싼 쪽 422: 전체 가격 +0.02", "role": "pricer", "ts": 1795552477}
+{"path": "price.goods.C", "old": 0.62, "new": 0.64, "why": "기준가가 제안당 이익 554 > 싼 쪽 422: 전체 가격 +0.02", "role": "pricer", "ts": 1795552477}
+{"path": "price.adj.반찬/젓갈", "old": 0.04, "new": 0.06, "why": "잘 팔림: 제안 40건 중 35% 구매", "role": "pricer", "ts": 1795553137}
+{"path": "price.adj.우유/두유", "old": -0.04, "new": -0.03, "why": "신호 없음: 0으로 되돌림", "role": "pricer", "ts": 1795553137}
+{"path": "price.adj.김치", "old": 0.14, "new": 0.15, "why": "잘 팔림: 제안 25건 중 48% 구매", "role": "pricer", "ts": 1795553797}
+{"path": "price.adj.과자", "old": -0.13, "new": -0.12, "why": "신호 없음: 0으로 되돌림", "role": "pricer", "ts": 1795553797}
+{"path": "price.adj.신선야채", "old": -0.13, "new": -0.15, "why": "안 팔림: 제안 59건 중 7% 구매, 재고 14개", "role": "pricer", "ts": 1795554397}
+{"path": "price.adj.요거트", "old": 0.02, "new": 0.0, "why": "다른 가게가 더 싸게 팖: 정가의 0.67 vs 우리 제안 0.80", "role": "pricer", "ts": 1795554397}
+{"path": "price.adj.빵", "old": -0.12, "new": -0.1, "why": "잘 팔림: 제안 10건 중 40% 구매", "role": "pricer", "ts": 1795554397}
+{"path": "price.adj.주스/코코아/생수", "old": 0.08, "new": 0.07, "why": "신호 없음: 0으로 되돌림", "role": "pricer", "ts": 1795554397}
+{"path": "price.adj.신선생선", "old": 0.0, "new": -0.03, "why": "안 팔림: 제안 31건 중 10% 구매, 재고 2개", "role": "pricer", "ts": 1795555056}
+{"path": "price.adj.우유/두유", "old": -0.03, "new": -0.02, "why": "신호 없음: 0으로 되돌림", "role": "pricer", "ts": 1795555056}
+{"path": "price.fresh.C", "old": 0.68, "new": 0.72, "why": "정가 대비 0.55 미만 구간은 전환 7%(134건 중 10건)로 낮아 가격을 내려도 판매가 늘지 않습니다. 0.04 올려도 손실이 작습니다.", "role": "analyst", "ts": 1795555215}
+{"path": "price.adj.과자", "old": -0.12, "new": -0.11, "why": "신호 없음: 0으로 되돌림", "role": "pricer", "ts": 1795555717}
+{"path": "price.adj.주스/코코아/생수", "old": 0.07, "new": 0.06, "why": "신호 없음: 0으로 되돌림", "role": "pricer", "ts": 1795556318}
+{"path": "price.adj.신선생선", "old": -0.03, "new": -0.06, "why": "안 팔림: 제안 26건 중 12% 구매, 재고 2개", "role": "pricer", "ts": 1795556976}
+{"path": "price.adj.우유/두유", "old": -0.02, "new": -0.01, "why": "신호 없음: 0으로 되돌림", "role": "pricer", "ts": 1795556976}
+{"path": "price.adj.과자", "old": -0.11, "new": -0.1, "why": "신호 없음: 0으로 되돌림", "role": "pricer", "ts": 1795557578}
+{"path": "price.long_life.d14", "old": 0.98, "new": 1.0, "why": "기준가가 제안당 이익 518 > 싼 쪽 271: 전체 가격 +0.02", "role": "pricer", "ts": 1795558236}
+{"path": "price.long_life.d5", "old": 0.85, "new": 0.87, "why": "기준가가 제안당 이익 518 > 싼 쪽 271: 전체 가격 +0.02", "role": "pricer", "ts": 1795558236}
+{"path": "price.long_life.short", "old": 0.7, "new": 0.72, "why": "기준가가 제안당 이익 518 > 싼 쪽 271: 전체 가격 +0.02", "role": "pricer", "ts": 1795558236}
+{"path": "price.fresh.A", "old": 0.94, "new": 0.96, "why": "기준가가 제안당 이익 518 > 싼 쪽 271: 전체 가격 +0.02", "role": "pricer", "ts": 1795558236}
+{"path": "price.fresh.B", "old": 0.83, "new": 0.85, "why": "기준가가 제안당 이익 518 > 싼 쪽 271: 전체 가격 +0.02", "role": "pricer", "ts": 1795558236}
+{"path": "price.fresh.C", "old": 0.72, "new": 0.74, "why": "기준가가 제안당 이익 518 > 싼 쪽 271: 전체 가격 +0.02", "role": "pricer", "ts": 1795558236}
+{"path": "price.goods.A", "old": 0.88, "new": 0.9, "why": "기준가가 제안당 이익 518 > 싼 쪽 271: 전체 가격 +0.02", "role": "pricer", "ts": 1795558236}
+{"path": "price.goods.B", "old": 0.76, "new": 0.78, "why": "기준가가 제안당 이익 518 > 싼 쪽 271: 전체 가격 +0.02", "role": "pricer", "ts": 1795558236}
+{"path": "price.goods.C", "old": 0.64, "new": 0.66, "why": "기준가가 제안당 이익 518 > 싼 쪽 271: 전체 가격 +0.02", "role": "pricer", "ts": 1795558236}
+{"path": "price.adj.신선생선", "old": -0.06, "new": -0.09, "why": "안 팔림: 제안 21건 중 5% 구매, 재고 2개", "role": "pricer", "ts": 1795558837}
+{"path": "price.adj.우유/두유", "old": -0.01, "new": 0.0, "why": "신호 없음: 0으로 되돌림", "role": "pricer", "ts": 1795558837}
+{"path": "stock.floor", "old": 200000, "new": 450000, "why": "직전 1시간 판매(원가 4.9만) × 3 = 14.7만이라 재고 목표가 바닥값 20만에 묶여 있습니다. 그 결과 재고가 48개로 줄었고 점유율도 함께 떨어졌습니다. 6시간 폐기가 0이므로 바닥값을 올려 재고 수와 품목 폭을 회복합니다.", "role": "strategist", "ts": 1795559762}
+{"path": "price.arm_gap", "old": 0.08, "new": 0.04, "why": "arm0과 arm1이 각각 1,100건 안팎의 제안을 쌓았습니다. 제안당 이익은 423 대 356, 전환율은 0.206 대 0.183으로 싼 쪽(arm1)이 둘 다 뒤집니다. 깎아도 더 팔리지 않으므로 할인 폭을 8점에서 4점으로 줄입니다.", "role": "strategist", "ts": 1795559762}
+{"path": "price.adj.신선생선", "old": -0.09, "new": -0.12, "why": "안 팔림: 제안 19건 중 5% 구매, 재고 4개", "role": "pricer", "ts": 1795560696}
+{"path": "price.adj.주스/코코아/생수", "old": 0.06, "new": 0.05, "why": "신호 없음: 0으로 되돌림", "role": "pricer", "ts": 1795561298}
+{"path": "price.adj.우유/두유", "old": 0.0, "new": -0.02, "why": "다른 가게가 더 싸게 팖: 정가의 0.65 vs 우리 제안 0.92", "role": "pricer", "ts": 1795561298}
+{"path": "price.adj.신선생선", "old": -0.12, "new": -0.15, "why": "안 팔림: 제안 25건 중 8% 구매, 재고 6개", "role": "pricer", "ts": 1795562558}
+{"path": "price.adj.빵", "old": -0.1, "new": -0.13, "why": "안 팔림: 제안 11건 중 9% 구매, 재고 4개", "role": "pricer", "ts": 1795563217}
+{"path": "price.adj.우유/두유", "old": -0.02, "new": -0.04, "why": "다른 가게가 더 싸게 팖: 정가의 0.55 vs 우리 제안 0.93", "role": "pricer", "ts": 1795563217}
+{"path": "price.adj.국수/파스타/누들", "old": -0.1, "new": -0.09, "why": "신호 없음: 0으로 되돌림", "role": "pricer", "ts": 1795563217}
+{"path": "price.adj.주스/코코아/생수", "old": 0.05, "new": 0.04, "why": "신호 없음: 0으로 되돌림", "role": "pricer", "ts": 1795563217}
+{"path": "price.adj.신선과일", "old": 0.0, "new": -0.02, "why": "폐기 1개(6시간)", "role": "pricer", "ts": 1795563878}
+{"ts": 1795564666, "role": "operator", "path": "price.*", "old": {"adj": {"신선야채": -0.15, "즉석조리식품": -0.15, "과자": -0.1, "우유/두유": -0.04, "빵": -0.13, "반찬/젓갈": 0.06, "곡물": -0.15, "신선육류": -0.15, "주스/코코아/생수": 0.04, "국수/파스타/누들": -0.09, "김치": 0.15, "요거트": 0.0, "계란": 0.04, "신선생선": -0.15, "신선과일": -0.02}, "long_life": {"d14": 1.0, "d5": 0.87, "short": 0.72}, "fresh": {"A": 0.96, "B": 0.85, "C": 0.74}, "goods": {"A": 0.9, "B": 0.78, "C": 0.66}}, "new": "adj {} ; long_life .90/.78/.66 ; fresh .86/.76/.64 ; goods .84/.72/.60", "why": "the pricer ran to the caps overnight (adj -0.15 on 신선야채/곡물/신선생선, level +0.08): offer price/list fell 0.73->0.64 (margin) while conversion fell 21%->5%, so price was not what customers reacted to; reset, adj limited to +-0.06, one move per 90 min on 15+ new offers, level drift limited to +-0.06"}
+{"ts": 1795564666, "role": "operator", "path": "stock.floor", "old": 200000, "new": 450000, "why": "stock target followed last hour's sales, so falling sales shrank the shelf (100 -> 56 units) and the visible stock count (what customers see before choosing a shop) fell while SUNGJINHO's rose 105 -> 174: a downward loop"}
+{"ts": 1795564706, "role": "operator", "path": "stock.floor", "old": 450000, "new": 500000, "why": "the agent reports 427k stock vs 450k target would block this window's buying; need room to add units"}

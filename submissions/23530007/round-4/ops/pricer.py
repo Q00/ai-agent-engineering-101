@@ -36,10 +36,12 @@ import market_db  # noqa: E402
 import status as S  # noqa: E402
 
 PARAMS = OPS / "params.json"
-ADJ_MIN, ADJ_MAX = -0.15, 0.15
-GROUP_GAP = 1800
-LEVEL_GAP = 3600
-LEVEL_MIN_OFFERS = 60
+ADJ_MIN, ADJ_MAX = -0.06, 0.06                  # 11-25: it had run to +-0.15 on noise (a 3 h window was counted again every 10 min)
+GROUP_GAP = 5400                                 # a group moves once per 90 min, on offers made since the last move
+GROUP_MIN_OFFERS = 15
+LEVEL_DRIFT = 0.06                               # the level may move this far from where this pricer era started
+LEVEL_GAP = 7200
+LEVEL_MIN_OFFERS = 100
 LEVEL_STEP = 0.02
 LEVEL_KEYS = ("long_life.d14", "long_life.d5", "long_life.short", "fresh.A", "fresh.B", "fresh.C",
               "goods.A", "goods.B", "goods.C")
@@ -49,7 +51,7 @@ def group_moves(view, adj, last, now):
     """[(group, new adj, why)] from the 3-hour view."""
     out = []
     for g, x in view.items():
-        if now - last.get(g, 0) < GROUP_GAP:
+        if now - last.get(g, 0) < GROUP_GAP or (x.get("offers") or 0) < GROUP_MIN_OFFERS:
             continue
         a = float(adj.get(g, 0.0))
         conv, offers = x.get("conversion"), x.get("offers") or 0
@@ -151,6 +153,8 @@ def run(cfg, dry=False):
             if not isinstance(old, (int, float)):
                 continue
             lo, hi = brain.BOUNDS.get("price." + k, (0.4, 1.0))
+            base = (st.setdefault("level_base", {})).setdefault(k, old)          # where this era started
+            lo, hi = max(lo, base - LEVEL_DRIFT), min(hi, base + LEVEL_DRIFT)
             new = round(max(lo, min(hi, old + step)), 3)
             if new != old:
                 node[key[-1]] = new

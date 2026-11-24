@@ -1,34 +1,29 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 6,
+  "version": 58,
   "price": {
     "long_life": {
-      "d14": 0.92,
-      "d5": 0.8,
-      "short": 0.68
+      "d14": 0.9,
+      "d5": 0.78,
+      "short": 0.66
     },
     "fresh": {
-      "A": 0.88,
-      "B": 0.78,
-      "C": 0.66
+      "A": 0.86,
+      "B": 0.76,
+      "C": 0.64
     },
     "goods": {
-      "A": 0.86,
-      "B": 0.74,
-      "C": 0.62
+      "A": 0.84,
+      "B": 0.72,
+      "C": 0.6
     },
     "fresh_last_hours": 12,
     "fresh_last_m": 0.45,
-    "arm_gap": 0.08,
+    "arm_gap": 0.04,
     "haggle": 0.05,
     "second_item": 0.03,
     "floor_margin": 1.08,
-    "adj": {
-      "신선야채": 0.02,
-      "즉석조리식품": -0.03,
-      "과자": -0.03,
-      "우유/두유": -0.03
-    }
+    "adj": {}
   },
   "hold_seconds": 240,
   "stock": {
@@ -36,14 +31,14 @@
     "multiplier_on_brake": 2.0,
     "brake_on": 0.05,
     "brake_off": 0.02,
-    "floor": 200000,
+    "floor": 500000,
     "ceiling": 1500000,
     "wallet_reserve": 1500000
   },
   "plan": {
-    "qty_default": 2,
-    "qty_popular": 3,
-    "qty_top": 4,
+    "qty_default": 3,
+    "qty_popular": 4,
+    "qty_top": 6,
     "popular_requests_3h": 3,
     "popular_sales_3h": 2,
     "top_sales_3h": 4,
@@ -60,7 +55,7 @@
       "C"
     ]
   },
-  "forum_minutes": 6,
-  "updated": "2026-11-24T23:11:14+09:00",
-  "updated_by": "pricer"
+  "forum_minutes": 30,
+  "updated": "2026-11-25T08:57:46+09:00",
+  "updated_by": "operator"
 }

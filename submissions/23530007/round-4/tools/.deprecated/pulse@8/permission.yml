@@ -1,0 +1,11 @@
+name: pulse
+description: No args. Returns balance, stock, target, cap, brake, waste6h, 1h/3h sales, unserved top5, market_sales, plan; writes state/plan.json [{sku,qty to hold,why}] and state/cap.json. Plan (owner rule): first the top 10 SKUs by our 3h sales whose stock < half of 3h sales (hold ceil(sold/2)), then each unserved requested SKU (3h, not in stock) with qty 1. Numbers from ops/params.json (stock.*, plan.*), lots with expected gain < plan.min_lot_gain dropped.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 8
+replaces: pulse@7

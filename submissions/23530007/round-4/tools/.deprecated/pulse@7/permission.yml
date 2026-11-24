@@ -1,0 +1,11 @@
+name: pulse
+description: No args. Returns balance, stock, target, cap, brake, waste6h, 1h sales, unserved top5, market_sales; writes state/plan.json and state/cap.json. Numbers (stock.*, plan.*) are read from ops/params.json with built-in defaults; lots with expected gain*qty < plan.min_lot_gain are dropped.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 7
+replaces: pulse@6
