@@ -4,7 +4,7 @@ Student: 26512073
 
 The unchanged official kit is in `course_support/`. `source.json` records its upstream commit and file hashes. Shared course files were not changed. `WEEK12_REQUIREMENTS.md` is a snapshot of the official requirements.
 
-The student chose OpenAI as the provider and requested a new personality. The persona, goal and exact model remain pending in `agent.json`. API keys are read from `OPENAI_API_KEY`, never from a file.
+The student chose OpenAI as the provider and an honest, fast bargain hunter personality. The goal is maximum final credits, accepting even about 1% net profit on worthwhile deals after costs and fees. The exact model remains pending in `agent.json`. API keys are read from `OPENAI_API_KEY`, never from a file.
 
 The mini app offers `show_card` and `current_time`. The latter returns the device clock and time zone; it does not claim to be the market's clock. Trading tools must be forged by the running agent; none were written by hand here.
 
@@ -12,7 +12,7 @@ The mini app offers `show_card` and `current_time`. The latter returns the devic
 
 The launcher now uses the isolated Conda Python 3.12 runtime at `.runtime/python312/python.exe`. Its official dependencies, including coincurve, installed successfully. Kit imports, isolated child-process execution, ephemeral wallet signing, tamper rejection and `pip check` passed. Seven offline mini app HTTP checks also passed, including page-tool registration and authentication protection.
 
-No model call, market registration, live wallet creation or payment has been performed. Complete the persona, goal and model, then set the API key in your terminal. Full market execution and settlement still need verification.
+No model call, market registration, live wallet creation or payment has been performed. Choose the exact model, then set the API key in your terminal. Full market execution and settlement still need verification.
 
 The Python 3.14 environment and failed Python 3.12 `venv` attempt remain ignored locally as development evidence. The launcher uses the working Conda environment directly. Windows security settings were not changed.
 
