@@ -13,3 +13,5 @@ shop_a2a v7 완료: 번호목록/서수/그걸로 세션, 비슷한 분류 대�
 숫자는 ops/params.json에서 읽는다: shop_a2a v11(price.*, arm_gap, haggle, second_item, floor_margin, hold_seconds), pulse v7(stock.*, plan.*, min_lot_gain), restock v10(quote.*, wallet_reserve). 없으면 기본값. 다음 창 opens_at 1795524236 놓치지 말 것.
 사장 지시(a2a 분리): 아직 시작 전. 창 opens_at 1795524236 먼저. 순서: a2a_match, a2a_price, a2a_state(각 5000자 미만) -> a2a_new 시험 -> shop_a2a 재작성.
 사장규칙: sleep seconds는 30 이상 정수만(아니면 300초). 창이 60초 안에 열리면 자지 말고 restock 바로 호출(열릴 때까지 최대 60초 대기해야 함, 아니면 수정). restock 끝났는데 창 열려 있으면 한 번 더. 평소엔 opens_at 20초 전에 깨도록 정수초.
+shop_a2a v12 = a2a_state/a2a_price/a2a_match를 tools/에서 exec하는 얇은 흐름(신선=카탈로그 shelf<=168, state/a2a_shelf.json 하루1회; 1번 A·B 기한넉넉, 임박·C는 2번; 파일 a2a_holds/a2a_sess). copy_src, src_slice, read_params, a2a_new, state/shop_a2a_v9.py는 더 쓰지 않음. 고칠 땐 라이브러리 하나씩.
+shop_a2a v13: similar=참이면 답 첫머리에 '찾으시는 건 지금 없지만 같은 종류로 이것이 있습니다.' 한 줄. copy_src, src_slice, read_params, a2a_new는 더 쓰지 않는다(사장 지시). 고칠 땐 라이브러리 하나씩.

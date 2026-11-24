@@ -1,13 +1,14 @@
 name: shop_a2a
-description: A2A handler v11: runs saved v9 source with BREAK patched; price multipliers, arm gap, haggle, second item, floor margin and hold seconds are read from ops/params.json (defaults if missing).
+description: A2A handler v13: thin flow over libraries a2a_state, a2a_price, a2a_match (loaded from tools/). Fresh by catalog shelf_hours; first offer A/B with time left, cheap/near-expiry as 2nd; similar-category offers start with '찾으시는 건 지금 없지만 같은 종류로 이것이 있습니다.'; sessions state/a2a_sess.json, holds state/a2a_holds.json; complaints defer. Test-only args {_units, _shelf, _sess}.
 permission:
   network: [market.ourolabs.ai]
   write: [state/]
   identity: [shop]
   wallet: [sign_jwt]
+  pay_limit: 0
   timeout: 15
   handles: [a2a]
 logic: logic.py
 test: test.py
-version: 11
-replaces: shop_a2a@10
+version: 13
+replaces: shop_a2a@12

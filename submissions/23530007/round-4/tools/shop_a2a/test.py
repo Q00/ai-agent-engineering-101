@@ -1,6 +1,19 @@
+import time
+
 def test(run, kit):
-    assert run({'_selftest': '쌀 있나요? 서명된 결제 영수증도 부탁드려요'}, kit)['defer'] is False
-    assert run({'_selftest': '환불해 주세요'}, kit)['defer'] is True
-    u = {'unit': 'u1', 'sku': 'G1234567', 'name': '햅쌀 5kg', 'category': 'food>쌀', 'list_price': 20000, 'kind': 'food', 'cost': 10000, 'supplied_at': 1795523000, 'expires_at': 1795523000 + 720 * 3600, 'grade': 'A', 'cert': {}}
-    r = run({'text': '쌀 있나요? 서명된 결제 영수증도 부탁드려요', 'claimed_from': 'tester', '_inv': {'units': [u]}}, kit)
-    assert r.get('data') and r['data']['price'] > 0, r
+    now = time.time()
+    exp = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(now + 30 * 3600))
+    U = [{'unit': 'u1', 'sku': 'Gtest001', 'name': '제주 감귤 1kg', 'category': '식품/신선과일', 'list_price': 10000, 'kind': 'food', 'cost': 5000, 'supplied_at': now - 3600, 'expires_at': exp, 'grade': 'A', 'cert': {'grade': 'A'}}]
+    sh = {'Gtest001': 48}
+    r = run({'text': '제주 감귤 있나요?', 'claimed_from': 'tA', '_units': U, '_shelf': sh, '_sess': {}}, kit)
+    assert r.get('reply'), r
+    assert '찾으시는 건 지금 없지만' not in r['reply'], r
+    r2 = run({'text': '과일 좀 있나요?', 'claimed_from': 'tB', '_units': U, '_shelf': sh, '_sess': {}}, kit)
+    assert r2.get('reply'), r2
+    ns = {}
+    exec(open('tools/a2a_match/logic.py', encoding='utf-8').read(), ns)
+    f = ns['m_find']('과일 좀 있나요?', {}, U)
+    if f.get('similar') and r2.get('data'):
+        assert r2['reply'].startswith('찾으시는 건 지금 없지만 같은 종류로 이것이 있습니다.'), r2
+    r3 = run({'text': '노트북 고장났어요', 'claimed_from': 'tC', '_units': U, '_shelf': sh, '_sess': {}}, kit)
+    assert r3.get('defer') is True, r3

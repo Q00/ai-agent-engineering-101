@@ -1,0 +1,8 @@
+name: a2a_match
+description: Library for shop_a2a (load with exec). m_find(text, data, units) -> {units, keys, skus, list_mode, budget, want_cheap}; m_budget(text, data); m_rank(opts, budget, want_cheap) where opt={unit, q (pr_quote result)}: A/B with time left first, cheap (C/near expiry) second unless the customer wants cheap or budget forces it. run args {} self-tests.
+permission:
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1
