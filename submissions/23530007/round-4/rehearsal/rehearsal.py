@@ -231,7 +231,7 @@ def fund(a):
 
 def a2a(a):
     msg = {"messageId": uuid.uuid4().hex, "role": "ROLE_USER", "parts": [{"text": " ".join(a) or "안녕하세요"}],
-           "metadata": {"from": "rehearsal-tester"}}
+           "metadata": {"from": os.environ.get("A2A_FROM", "rehearsal-tester")}}
     t0 = time.time()
     r = httpx.post(AGENT + "/", json={"jsonrpc": "2.0", "id": 1, "method": "SendMessage", "params": {"message": msg}},
                    headers={"A2A-Version": "1.0"}, timeout=150).json()
@@ -243,7 +243,12 @@ def a2a(a):
 
 def chat(a):
     t0 = time.time()
-    r = httpx.post(APP + "/api/chat", json={"text": " ".join(a) or "안녕하세요", "user": "rehearsal"}, timeout=150)
+    # a kit started with --app keeps the app behind its access code (AGENT_DIR/.kit/app.key); send it as the cookie
+    # the browser would hold, never print it
+    key_file = AGENT_DIR / ".kit" / "app.key"
+    cookies = {"miniapp_access": key_file.read_text().strip()} if key_file.exists() else None
+    r = httpx.post(APP + "/api/chat", json={"text": " ".join(a) or "안녕하세요", "user": "rehearsal"}, timeout=150,
+                   cookies=cookies)
     print(f"{time.time() - t0:.1f} s, HTTP {r.status_code}: {r.text[:500]}")
     return 0 if r.status_code == 200 and r.json().get("reply") else 1
 

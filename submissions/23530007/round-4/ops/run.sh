@@ -554,6 +554,13 @@ preflight() {
     cp "$R4/agent.json" "$DIR/agent.json" && say "리허설 폴더에 agent.json 복사"
     [ -d "$R4/app" ] && [ ! -d "$DIR/app" ] && cp -r "$R4/app" "$DIR/app" && say "리허설 폴더에 app/ 복사"
   fi
+  if [ "$MODE" = rehearsal ]; then     # the live folder has these too: notes.md points at data/stock_plan.json
+    local f
+    for f in notes.md card.json; do
+      [ -f "$R4/$f" ] && [ ! -e "$DIR/$f" ] && cp "$R4/$f" "$DIR/$f" && say "리허설 폴더에 $f 복사"
+    done
+    [ -d "$R4/data" ] && [ ! -e "$DIR/data" ] && cp -r "$R4/data" "$DIR/data" && say "리허설 폴더에 data/ 복사"
+  fi
   if [ "$MODE" = live ]; then
     if [ -n "${R4_OWNER:-}" ]; then
       (umask 077 && printf '%s\n' "$R4_OWNER" > "$RUNTIME/r4_owner.key") && say "R4_OWNER 를 $RUNTIME/r4_owner.key 로 넘김 (재부팅하면 사라짐)"
