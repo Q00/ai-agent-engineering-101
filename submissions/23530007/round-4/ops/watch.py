@@ -551,7 +551,13 @@ class Watch:
         if not port or not self.kit_age or self.kit_age < 120:
             return
         pr = self.ws.setdefault("probe", {})
-        if time.time() - pr.get("at", 0) < PROBE_EVERY:
+        try:                                             # a handler forged again is asked at once, not in ten minutes
+            forged = (self.dir / "tools" / "shop_a2a" / "forge.json").stat().st_mtime
+        except OSError:
+            forged = 0
+        if forged > pr.get("forged_seen", 0):
+            pr["forged_seen"], pr["at"] = forged, 0
+        if time.time() - pr.get("at", 0) < (120 if pr.get("bad_streak") else PROBE_EVERY):
             if pr.get("bad_streak", 0) >= 2:
                 self.alert("probe", "crit", pr.get("text", "응대 도구 장애"))
             return
@@ -570,6 +576,54 @@ class Watch:
             pr["text"] = (f"손님 응대가 고장남: 시험 문의 '{text}'에 {why} → 에이전트에게 알리고(ops/tell.py), 저장 파일 "
                           "형식 문제면 state/holds.json 을 {{}} 로 비움 (RUNBOOK 5장 '응대 도구 실패')")
             self.alert("probe", "crit", pr["text"])
+            if time.time() - pr.get("told_agent", 0) > 1800 and not self.dry:      # the agent can fix it before a person looks
+                pr["told_agent"] = time.time()
+                self.tell_agent(f"[운영 감시] 손님 응대(shop_a2a)가 고장 났습니다. 시험 문의 '{text}'에 {why}. 지금 shop_a2a를 "
+                                "read_tool로 읽고 원인을 고치세요. 원인을 모르면 tools/.deprecated 의 직전 판 내용으로 되돌리세요. "
+                                "실험은 다른 이름으로 합니다.")
+
+    def tell_agent(self, text):
+        """One message to the agent through the app chat (as ops/tell.py does), without waiting for its answer."""
+        import threading
+        import urllib.request
+        key = self.dir / ".kit" / "app.key"
+        port = self.run.get("app_port") or 8800
+
+        def go():
+            try:
+                req = urllib.request.Request(f"http://127.0.0.1:{port}/api/chat", data=json.dumps({"text": text, "user": "owner"}).encode(),
+                                             headers={"content-type": "application/json",
+                                                      "cookie": "miniapp_access=" + (key.read_text().strip() if key.exists() else "")})
+                urllib.request.urlopen(req, timeout=300).read()
+            except Exception:
+                pass
+        threading.Thread(target=go, daemon=True).start()
+
+    def check_wallet(self):
+        """Every 10 minutes: the wallet on chain against the ledger (ops/market_db.py reconcile). Money that arrived
+        without a sale, or left without a lot, twice in a row with the same amount, is told."""
+        import market_db
+        wc = self.ws.setdefault("wallet_check", {})
+        if time.time() - wc.get("at", 0) < 600:
+            if wc.get("text"):
+                self.alert("wallet_mismatch", "crit", wc["text"])
+            return
+        wc["at"] = time.time()
+        r = market_db.reconcile(self.cfg)
+        if not r:
+            return
+        S.write_json_atomic(self.sd / "reconcile.json", r)
+        same = abs(r["surplus"]) >= 300 and abs(r["surplus"] - wc.get("last", 0)) < 50
+        wc["last"] = r["surplus"]
+        wc["text"] = None
+        if same and r["surplus"] > 0:
+            wc["text"] = (f"지갑에 판매 기록 없는 돈 {r['surplus']:,} 크레딧이 들어와 있음 (손님이 이미 팔린 물건의 주문서로 결제했을 수 있음) "
+                          "→ 장부와 체인을 확인하고, 맞으면 그 손님에게 돌려주기를 사용자와 정함 (RUNBOOK 5장)")
+        elif same:
+            wc["text"] = (f"지갑에서 장부에 없는 돈 {-r['surplus']:,} 크레딧이 나감 → logs/agent-kit.log 의 'sent ... tOKRW' 줄과 "
+                          "tools/ 의 pay 권한을 확인 (RUNBOOK 5장 '프롬프트 주입')")
+        if wc["text"]:
+            self.alert("wallet_mismatch", "crit", wc["text"])
 
     def check_wallet_disk(self, status):
         b = (status.get("wallets") or {}).get("buyer_tokrw")
@@ -720,7 +774,8 @@ class Watch:
             for check in (lambda: self.check_kit(extra), lambda: self.check_endpoint(extra),
                           lambda: self.check_proxy(extra), lambda: self.check_market(extra, status),
                           lambda: self.check_credits(extra, status), self.check_logs, self.check_react,
-                          self.check_tools, self.check_probe, lambda: self.check_wallet_disk(status), self.archive_rotated_log,
+                          self.check_tools, self.check_probe, self.check_wallet, lambda: self.check_wallet_disk(status),
+                          self.archive_rotated_log,
                           self.tidy_tunnels):
                 try:
                     check()

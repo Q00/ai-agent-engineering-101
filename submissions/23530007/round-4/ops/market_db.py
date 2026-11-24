@@ -27,7 +27,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import status as S  # noqa: E402
 
-PROBE = "운영점검"
+PROBE = ("운영점검", "점검손님")              # watch.py's probe and the operator's hand tests (ops/ask_shop.py)
+GAS_PER_LOT = 205                                # credits one supply transfer costs in gas (measured 11-24: 205.2)
 SNAP_EVERY = 300
 HOUR = 3600
 
@@ -47,6 +48,7 @@ def connect(cfg):
     create index if not exists shops_ts on shops(ts);
     create table if not exists village(ts real primary key, data text);
     create table if not exists meta(k text primary key, v text);
+    create table if not exists gas(tx text primary key, wei text);
     """)
     return db
 
@@ -116,6 +118,66 @@ def update(cfg, pages=40):
     finally:
         db.close()
     return added
+
+
+def is_probe(who):
+    return str(who or "").startswith(PROBE)
+
+
+def rpc(url, method, params):
+    _, out, err = S.fetch(url, timeout=20, data={"jsonrpc": "2.0", "id": 1, "method": method, "params": params})
+    return out.get("result") if isinstance(out, dict) else None
+
+
+def reconcile(cfg):
+    """The shop wallet on chain against what the public ledger explains: the starting grant, minus every lot we paid
+    for (and its gas), plus every settled sale net of its fee. A surplus means money arrived without a sale (a customer
+    paid a checkout whose unit was already gone: it should go back); a deficit means the wallet paid for something
+    the ledger does not show. Returns {expected, actual, surplus, gas, lots, sales} in credits, or None."""
+    st = S.read_json(cfg["state_dir"] / "status_state.json", {})
+    ch = st.get("chain") or {}
+    url, addr = ch.get("rpc"), ch.get("shop_address")
+    if not url or not addr:
+        return None
+    my_urls = set(st.get("my_urls") or [])
+    db = connect(cfg)
+    try:
+        last_seq = int(meta(db, "seq") or 0)
+        grant = spent = got = lots = sales = 0
+        txs = []
+        for r in db.execute("select kind, data from ledger where round>=4 and kind in ('grant','supply','settle')"):
+            d = json.loads(r["data"] or "null") or {}
+            if r["kind"] == "grant" and d.get("shop") == cfg["name"]:
+                grant += int(d.get("credits") or 0)
+            elif r["kind"] == "supply" and d.get("shop") == cfg["name"]:
+                spent += int(d.get("total") or 0) + int(d.get("storage") or 0) + int(d.get("fees") or 0)
+                lots += 1
+                if d.get("tx_hash"):
+                    txs.append(d["tx_hash"])
+            elif r["kind"] == "settle" and S.norm_url(d.get("shop")) in my_urls:
+                got += int(d.get("amount") or 0) - int(d.get("shop_fee") or 0)
+                sales += 1
+        known = {r["tx"]: int(r["wei"]) for r in db.execute("select tx, wei from gas")}
+        for h in txs:
+            if h in known:
+                continue
+            rc = rpc(url, "eth_getTransactionReceipt", [h])
+            if rc and rc.get("gasUsed"):
+                known[h] = int(rc["gasUsed"], 16) * int(rc.get("effectiveGasPrice") or "0x0", 16)
+                db.execute("insert or replace into gas values(?,?)", (h, str(known[h])))
+        db.commit()
+        bal = rpc(url, "eth_getBalance", [addr, "latest"])
+        if bal is None:
+            return None
+        gas_wei = sum(known.get(h, GAS_PER_LOT * S.CREDIT_WEI) for h in txs)
+        expected = (grant or S.START_CAPITAL) * S.CREDIT_WEI - spent * S.CREDIT_WEI + got * S.CREDIT_WEI - gas_wei
+        out = {"at": int(time.time()), "seq": last_seq, "expected": round(expected / S.CREDIT_WEI), "actual": round(int(bal, 16) / S.CREDIT_WEI),
+               "surplus": round((int(bal, 16) - expected) / S.CREDIT_WEI), "gas": round(gas_wei / S.CREDIT_WEI), "lots": lots, "sales": sales}
+        meta(db, "reconcile", json.dumps(out))
+        db.commit()
+        return out
+    finally:
+        db.close()
 
 
 def jsonl(path):
@@ -200,7 +262,7 @@ def metrics(cfg, hours=24):
                     if ts >= now - 6 * HOUR:
                         sold_cost["6h"] += c
     # our offers and how they ended, by price arm
-    offers = [o for o in jsonl(cfg["dir"] / "state" / "offers.jsonl") if o.get("who") != PROBE and o.get("t", 0) >= since]
+    offers = [o for o in jsonl(cfg["dir"] / "state" / "offers.jsonl") if not is_probe(o.get("who")) and o.get("t", 0) >= since]
     arms = defaultdict(lambda: {"offers": 0, "sold": 0, "gain": 0})
     offered_units = set()
     for o in offers:
@@ -216,11 +278,55 @@ def metrics(cfg, hours=24):
         a["gain_per_offer"] = round(a["gain"] / a["offers"]) if a["offers"] else None
     offers_1h = sum(1 for o in offers if o.get("t", 0) >= now - HOUR)
     sold_1h = sum(1 for u, v in our_units_sold.items() if v[0] >= now - HOUR)
-    reqs = [q for q in jsonl(cfg["dir"] / "state" / "requests.jsonl") if q.get("who") != PROBE and q.get("t", 0) >= now - 3 * HOUR]
+    reqs = [q for q in jsonl(cfg["dir"] / "state" / "requests.jsonl") if not is_probe(q.get("who")) and q.get("t", 0) >= now - 3 * HOUR]
     req_skus = Counter()
     for q in reqs:
         for s in set(q.get("skus") or []) | set(re.findall(r"\bG[0-9a-f]{8}\b", str(q.get("text", "")))):
             req_skus[s] += 1
+    # what became of our offers: bought from us, bought (the same thing or something else) at another shop, or nothing
+    by_buyer = defaultdict(list)
+    lots_24h = 0
+    for seq, ts, kind, d in rows:
+        if kind == "settle":
+            by_buyer[d.get("buyer")].append((ts, shop_of(d), d.get("sku") or d.get("item"), int(d.get("amount") or 0), d.get("unit")))
+        elif kind == "supply" and d.get("shop") == me and ts >= since:
+            lots_24h += 1
+    outcome = {"won": 0, "lost_same_item": 0, "lost_other_item": 0, "no_purchase": 0}
+    gaps, lost_skus, seen = [], Counter(), set()
+    bands = defaultdict(lambda: [0, 0])                  # price as a share of list price -> [offers, bought]
+    waits = []                                           # seconds from our offer to the purchase
+    for o in sorted((o for o in offers if o.get("t", 0) >= now - 6 * HOUR), key=lambda o: o.get("t", 0)):
+        key = (o.get("who"), o.get("sku"), int(o.get("t", 0)) // 600)
+        if key in seen:
+            continue
+        seen.add(key)
+        after = [b for b in by_buyer.get(o.get("who"), []) if o["t"] - 5 <= b[0] <= o["t"] + 900]
+        ratio = (o.get("price") or 0) / o["list"] if o.get("list") else None
+        band = None if ratio is None else "<0.55" if ratio < 0.55 else "0.55-0.65" if ratio < 0.65 else "0.65-0.75" if ratio < 0.75 else ">=0.75"
+        bought_it = any(b[4] == o.get("unit") for b in after)
+        if band and o["t"] < now - 600:
+            bands[band][0] += 1
+            bands[band][1] += int(bought_it)
+        if bought_it:
+            waits.append(next(b[0] for b in after if b[4] == o.get("unit")) - o["t"])
+        if any(b[1] == me for b in after):
+            outcome["won"] += 1
+        elif any(b[2] == o.get("sku") for b in after):
+            outcome["lost_same_item"] += 1
+            b = next(b for b in after if b[2] == o.get("sku"))
+            gaps.append(b[3] - int(o.get("price") or 0))
+            lost_skus[o.get("sku")] += 1
+        elif after:
+            outcome["lost_other_item"] += 1
+        elif o["t"] < now - 900:                          # the visit is over and nothing was bought anywhere
+            outcome["no_purchase"] += 1
+    # regulars: buyers who bought from us on more than one visit (purchases at least 30 minutes apart)
+    mine_by_buyer = defaultdict(list)
+    for buyer, lst in by_buyer.items():
+        for b in lst:
+            if b[1] == me:
+                mine_by_buyer[buyer].append(b[0])
+    repeat = sum(1 for ts_list in mine_by_buyer.values() if max(ts_list) - min(ts_list) >= 1800)
     cap = S.read_json(cfg["dir"] / "state" / "cap.json", {})
     my_stock = latest_stock.get(me, {})
     held_cost = sum(c for u, c in unit_cost.items() if u not in our_units_sold)
@@ -235,11 +341,20 @@ def metrics(cfg, hours=24):
         "ours": {"deals_1h": sold_1h, "offers_1h": offers_1h,
                  "conversion_1h": round(sold_1h / offers_1h, 3) if offers_1h else None,
                  "gain_1h": gain["1h"], "gain_24h": gain["24h"], "sold_cost_1h": sold_cost["1h"],
+                 "lots_24h": lots_24h, "gas_24h": lots_24h * GAS_PER_LOT,
+                 "gain_after_gas_24h": gain["24h"] - lots_24h * GAS_PER_LOT,
+                 "buyers": len(mine_by_buyer), "repeat_buyers": repeat,
                  "stock_units": sum(my_stock.values()), "stock_skus": len(my_stock),
                  "stock_cost_est": held_cost, "target": cap.get("target"), "cap": cap.get("cap"),
                  "expired_cost_6h": expired_cost_6h,
                  "spoilage_6h": round(expired_cost_6h / sold_cost["6h"], 3) if sold_cost["6h"] else None},
         "arms": dict(arms),
+        "offer_outcomes_6h": dict(outcome, price_gap_when_lost=round(sum(gaps) / len(gaps)) if gaps else None,
+                                  lost_skus=lost_skus.most_common(5)),
+        "conversion_by_price_6h": {k: {"offers": v[0], "bought": v[1], "rate": round(v[1] / v[0], 2) if v[0] else None}
+                                   for k, v in sorted(bands.items())},
+        "seconds_to_buy_median": sorted(waits)[len(waits) // 2] if waits else None,
+        "wallet_check": S.read_json(cfg["state_dir"] / "reconcile.json", None),
         "unserved_3h": len(reqs),
         "unserved_top": req_skus.most_common(8),
         "selling_3h": sku_sold.most_common(10),
@@ -253,6 +368,9 @@ def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else "metrics"
     if cmd == "update":
         print(update(cfg), "rows")
+    elif cmd == "reconcile":
+        update(cfg)
+        print(json.dumps(reconcile(cfg), ensure_ascii=False))
     else:
         update(cfg)
         print(json.dumps(metrics(cfg), ensure_ascii=False, indent=1))
