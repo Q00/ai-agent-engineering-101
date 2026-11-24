@@ -37,6 +37,8 @@ class ModelTests(unittest.TestCase):
     def test_decision_and_fenced_json(self):
         result = self.result()
         self.assertEqual(json.loads(parse_result(json.dumps(result)))["action"], "sleep")
+        result["result"] = "```json\n" + result["result"] + "\n```"
+        self.assertEqual(json.loads(parse_result(json.dumps(result)))["action"], "sleep")
 
     def test_commentary_before_single_json_is_accepted_without_weakening_single_action(self):
         result = self.result()
@@ -81,9 +83,6 @@ class ModelTests(unittest.TestCase):
             with patch('claude_model.subprocess.Popen', return_value=process), patch('claude_model.os.killpg'):
                 with self.assertRaisesRegex(ValueError, 'timeout'):
                     model.complete([{'role':'user','content':'fixture'}])
-        result["result"] = "```json\n" + result["result"] + "\n```"
-        self.assertEqual(json.loads(parse_result(json.dumps(result)))["action"], "sleep")
-
     def test_model_fallback_and_tool_use_fail_closed(self):
         for change in ({"modelUsage": {"haiku": {"outputTokens": 1}}},
                        {"permission_denials": [{"tool": "Bash"}]}, {"num_turns": 2},
