@@ -1,0 +1,33 @@
+test_cli_errors_via_http_and_model_reader (test_bridge.BridgeTests.test_cli_errors_via_http_and_model_reader) ... ok
+test_heartbeat_then_structured_error (test_bridge.BridgeTests.test_heartbeat_then_structured_error) ... ok
+test_malformed_request_and_wrong_route (test_bridge.BridgeTests.test_malformed_request_and_wrong_route) ... ok
+test_overload_is_429_without_launch (test_bridge.BridgeTests.test_overload_is_429_without_launch) ... ok
+test_preserves_token_refresh_request_and_socket_timeout (test_bridge.BridgeTests.test_preserves_token_refresh_request_and_socket_timeout) ... ok
+test_reader_ignores_untrusted_error_text_and_never_falls_through_to_choices (test_bridge.BridgeTests.test_reader_ignores_untrusted_error_text_and_never_falls_through_to_choices) ... ok
+test_reader_uses_total_deadline_and_sanitizes_non_json (test_bridge.BridgeTests.test_reader_uses_total_deadline_and_sanitizes_non_json) ... ok
+test_success_preserves_last_message_and_invocation (test_bridge.BridgeTests.test_success_preserves_last_message_and_invocation) ... FAIL
+
+======================================================================
+FAIL: test_success_preserves_last_message_and_invocation (test_bridge.BridgeTests.test_success_preserves_last_message_and_invocation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\clair\Desktop\Projects\ai-agent-engineering-101\submissions\25512085\round-4\bridge\test_bridge.py", line 117, in test_success_preserves_last_message_and_invocation
+    self.assertEqual(args["input"], "<instructions>private-prompt</instructions>next"
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                     " Output ONLY single JSON agent move; do not use Codex local shell tools")
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '<instructions>\nprivate-prompt\n</instructions>\n\nnext[217 chars]tly.' != '<instructions>private-prompt</instructions>next Output [59 chars]ools'
++ <instructions>private-prompt</instructions>next Output ONLY single JSON agent move; do not use Codex local shell tools
+- <instructions>
+- private-prompt
+- </instructions>
+- 
+- next
+- 
+- Output ONLY the single JSON object for your next agent move (for example action: forge_tool, reply, write_note, sleep, or one of your forged tools). Do not use Codex local shell tools; emit the JSON response directly.
+
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.505s
+
+FAILED (failures=1)

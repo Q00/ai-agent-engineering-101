@@ -59,8 +59,8 @@ def run_terra(system, prompt):
         last = work / "last.txt"
         cmd = ["codex", "exec", "--skip-git-repo-check", "--ephemeral", "-s", "read-only", "--color", "never",
                "-C", str(work), "-o", str(last), "-m", MODEL, "-c", f"model_reasoning_effort={EFFORT}", "-"]
-        text = (f"<instructions>{system}</instructions>{prompt}"
-                " Output ONLY single JSON agent move; do not use Codex local shell tools")
+        text = ((f"<instructions>\n{system}\n</instructions>\n\n" if system else "") + prompt +
+                "\n\nOutput ONLY the single JSON object for your next agent move (for example action: forge_tool, reply, write_note, sleep, or one of your forged tools). Do not use Codex local shell tools; emit the JSON response directly.")
         try:
             result = subprocess.run(cmd, input=text, capture_output=True, text=True, timeout=TIMEOUT, cwd=work)
         except subprocess.TimeoutExpired:
