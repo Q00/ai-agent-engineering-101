@@ -20,6 +20,7 @@ HOST_GUARD = Path(__file__).resolve()
 MEMORY = 268435456
 TASKS = 16
 RESULT = b"codedesk: test returned after calling run, JSON result checked\n"
+CANDIDATE_FAILURE = b"codedesk: candidate did not complete its test\n"
 PROBE = b"codedesk: namespace and filesystem probe passed\n"
 
 
@@ -115,10 +116,12 @@ class Sandbox:
                 raise SandboxUnavailable("bubblewrap probe failed (namespace, runtime, or resource guard)")
             code, result = self._invoke(directory, "test")
             ok = (code, result) == (0, RESULT)
-            error = None if ok else (
-                "sandbox timed out" if code is None else f"trusted test did not pass (exit {code})"
-            )
-            return {"ok": ok, "error": error, "exit": code, "probe": "passed",
+            completed = isinstance(code, int) and code != 0 and result == CANDIDATE_FAILURE
+            if ok or completed:
+                error = None if ok else "candidate did not complete its test"
+            else:
+                error = "sandbox timed out" if code is None else f"no trusted test verdict (exit {code})"
+            return {"ok": ok, "error": error, "exit": code, "probe": "passed", "test_verdict": ok or completed,
                     "result": "run invoked; JSON result checked; generated test completed" if ok else None}
 
 

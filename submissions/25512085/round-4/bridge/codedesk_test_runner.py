@@ -199,12 +199,18 @@ def main():
     # Candidate output is never a verdict, even when printed at FD level.
     write, exit_now = os.write, os._exit
     verdict_fd = os.dup(1)
-    with open("/dev/null", "wb") as sink:
-        os.dup2(sink.fileno(), 1)
-        os.dup2(sink.fileno(), 2)
+    # Python open(..., "wb") includes O_CREAT even for an existing device.
+    # The inode guard intentionally rejects that flag after fixture setup.
+    sink = os.open("/dev/null", os.O_WRONLY)
+    try:
+        os.dup2(sink, 1)
+        os.dup2(sink, 2)
+    finally:
+        os.close(sink)
     try:
         run_test()
     except BaseException:
+        write(verdict_fd, b"codedesk: candidate did not complete its test\n")
         exit_now(20)
     write(verdict_fd, b"codedesk: test returned after calling run, JSON result checked\n")
     exit_now(0)
