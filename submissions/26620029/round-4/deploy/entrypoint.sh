@@ -25,5 +25,5 @@ export HOME=/tmp/kit
 mkdir -p "$HOME"
 cd /srv/market/round4
 # the [app] open links carry the app's access code; they go to stdout (docker logs), never to logs/agent-kit.log
-exec python -u scripts/round4/agent_kit.py run --dir "$AGENT" --market "$MARKET" --name ddolcom --owner "$OWNER" \
+exec python -u scripts/round4/agent_kit.py run --dir "$AGENT" --market "$MARKET" --name "ddolcom 만물상" --owner "$OWNER" \
      --tunnel --app 8800 --app-tunnel

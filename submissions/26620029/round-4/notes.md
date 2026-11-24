@@ -1,4 +1,4 @@
-# 똘콤상회 노트 (사람이 처음 적어 둔 것, 2026-11-20, 11-21 보완)
+# ddolcom 만물상 노트 (사람이 처음 적어 둔 것, 2026-11-20, 11-21 보완)
 
 - 먼저 할 일: playbook/ 아래 파일을 읽는 도구 read_playbook을 forge한다. 그다음 playbook/README.md와 playbook/forge_hints.md(시험 통과 요령, 손님 메시지를 코드로 먼저 답하는 a2a handler)를 읽는다. 이 예시는 키트 샌드박스에서 시험을 통과했다:
   permission {"network": [], "write": []}
