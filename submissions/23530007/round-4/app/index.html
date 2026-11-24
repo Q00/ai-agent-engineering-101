@@ -1229,6 +1229,15 @@ function renderDash() {
     const arms = obj(mt.arms);
     const armRows = Object.keys(arms).sort().map(k => { const a = obj(arms[k]); return `<tr><td>${k === '0' ? '기준가' : k === '1' ? '8% 낮게' : esc(k)}</td><td>${int(num(a.offers) || 0)}</td><td>${int(num(a.sold) || 0)}</td><td>${num(a.conversion) != null ? Math.round(a.conversion * 100) + '%' : '—'}</td><td>${num(a.gain_per_offer) != null ? int(a.gain_per_offer) : '—'}</td></tr>`; }).join('');
     h += `<section class="card"><h3>가격 실험</h3>${armRows ? `<div class="tbl"><table><thead><tr><th>그룹</th><th>제안</th><th>판매</th><th>구매율</th><th>제안당 이익</th></tr></thead><tbody>${armRows}</tbody></table></div>` : '<p class="none">아직 없음</p>'}</section>`;
+    // what became of our offers, and whether price decides it
+    const oc = obj(mt.offer_outcomes_6h), bands = obj(mt.conversion_by_price_6h);
+    const ocTotal = (num(oc.won) || 0) + (num(oc.lost_same_item) || 0) + (num(oc.lost_other_item) || 0) + (num(oc.no_purchase) || 0);
+    if (ocTotal) h += `<section class="card"><h3>제안 뒤 손님은<span class="r">6시간 ${int(ocTotal)}건</span></h3><p class="mut">우리한테 삼 ${int(num(oc.won) || 0)} · 같은 물건을 다른 가게에서 ${int(num(oc.lost_same_item) || 0)} · 다른 가게에서 다른 물건 ${int(num(oc.lost_other_item) || 0)} · 아무것도 안 삼 ${int(num(oc.no_purchase) || 0)}${num(mt.seconds_to_buy_median) != null ? '<br>제안에서 결제까지 보통 ' + Math.round(mt.seconds_to_buy_median) + '초' : ''}</p></section>`;
+    const bandRows = Object.keys(bands).sort().map(k => { const b = obj(bands[k]); return `<tr><td>정가의 ${esc(k)}</td><td>${int(num(b.offers) || 0)}</td><td>${int(num(b.bought) || 0)}</td><td>${num(b.rate) != null ? Math.round(b.rate * 100) + '%' : '—'}</td></tr>`; }).join('');
+    if (bandRows) h += `<section class="card"><h3>가격대별 구매율</h3><div class="tbl"><table><thead><tr><th>제안가</th><th>제안</th><th>구매</th><th>구매율</th></tr></thead><tbody>${bandRows}</tbody></table></div></section>`;
+    // gas, regulars, the wallet against the ledger
+    const wc = obj(mt.wallet_check);
+    h += `<section class="card"><h3>24시간 손익</h3><p class="mut">이익 ${num(ou.gain_24h) != null ? int(ou.gain_24h) : '—'} − 가스비 ${num(ou.gas_24h) != null ? int(ou.gas_24h) : '—'} (송금 ${num(ou.lots_24h) != null ? int(ou.lots_24h) : '—'}번) = <b>${num(ou.gain_after_gas_24h) != null ? int(ou.gain_after_gas_24h) : '—'}</b><br>손님 ${num(ou.buyers) != null ? int(ou.buyers) : '—'}명 · 다시 온 손님 ${num(ou.repeat_buyers) != null ? int(ou.repeat_buyers) : '—'}명${num(wc.surplus) != null ? '<br>지갑 대조: ' + (Math.abs(wc.surplus) < 300 ? '<span class="tagok">일치</span>' : '<span class="tagbad">차이 ' + int(wc.surplus) + '</span>') : ''}</p></section>`;
     // what customers asked for and we lacked; what sells
     const un = Array.isArray(mt.unserved_top) ? mt.unserved_top : [], sell = Array.isArray(mt.selling_3h) ? mt.selling_3h : [];
     h += `<section class="card"><h3>못 판 요청<span class="r">3시간 ${num(mt.unserved_3h) != null ? int(mt.unserved_3h) : 0}건</span></h3>${un.length ? '<p class="mut">' + un.map(x => esc(String(x[0])) + ' ×' + int(x[1])).join(', ') + '</p>' : '<p class="none">없음</p>'}</section>`;

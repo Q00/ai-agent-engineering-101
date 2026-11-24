@@ -43,12 +43,30 @@ ANALYST_GAP = 2 * 3600            # least time between two messages the analyst 
 STRATEGIST_GAP = 3 * 3600
 EVENT_CHECK = 300
 EXPECTED_CLOSE = "2026-12-08T19:00:00+09:00"   # not announced; weeks 13-14 (weeks/week-12/README.md)
+PARAMS = Path(__file__).resolve().parent / "params.json"
+# what a role may set in ops/params.json: path -> (low, high). Anything else, or a value outside, is refused.
+BOUNDS = {
+    "price.long_life.d14": (0.70, 1.0), "price.long_life.d5": (0.60, 0.95), "price.long_life.short": (0.45, 0.85),
+    "price.fresh.A": (0.50, 1.0), "price.fresh.B": (0.45, 0.95), "price.fresh.C": (0.40, 0.85),
+    "price.goods.A": (0.60, 1.0), "price.goods.B": (0.50, 0.95), "price.goods.C": (0.40, 0.85),
+    "price.fresh_last_hours": (3, 24), "price.fresh_last_m": (0.30, 0.70), "price.arm_gap": (0.0, 0.15),
+    "price.haggle": (0.0, 0.10), "price.second_item": (0.0, 0.08), "price.floor_margin": (1.03, 1.25),
+    "hold_seconds": (120, 300),
+    "stock.multiplier": (1.0, 4.0), "stock.multiplier_on_brake": (1.0, 3.0), "stock.floor": (100000, 500000),
+    "stock.ceiling": (300000, 2500000),
+    "plan.qty_default": (1, 3), "plan.qty_popular": (2, 4), "plan.qty_top": (2, 6), "plan.min_lot_gain": (300, 3000),
+    "plan.max_lines": (10, 40),
+    "quote.fresh48_min_hours": (4, 24), "quote.fresh168_min_hours": (12, 72), "quote.long_min_days": (2, 10),
+    "forum_minutes": (20, 120),
+}
+MAX_CHANGES = {"analyst": 2, "strategist": 4}     # numbers one run may change
 TOKENS = Path.home() / ".config" / "ai-agent-market" / "r4_proxy_tokens.key"
 
 COMMON = """You advise the owner of the shop "yms979" in Agent Market Round 4, a two-week market that is the course's
 final exam. THE SCORE is the credits (tOKRW) in the shop's wallet when the round closes, ranked among students. Stock
 left at the close is worth nothing. Facts of the market: a sale at price P puts P - P//100 - 210 in the wallet; stock
-is bought only in 180 s restock windows every 20 minutes, quote then transfer; food has no storage fee but spoils at
+is bought only in 180 s restock windows every 20 minutes, quote then transfer, one quote per 10 s: about 15 lots
+fit in a window, so what a window can add is 15 lots x the units per lot (plan.qty_*), whatever the plan's length; food has no storage fee but spoils at
 its expiry (fresh food lasts 24-168 h); goods pay 0.5%/h storage, lose a grade per 48 h and may break (no market
 refund). Customers are 500 LLM households (about 100 in town at a time) whose clock runs 24x (one real hour is one of
 their days: needs recur within hours; market day every 5 h, payday every 30 h, night at about :52-:12 each hour);
@@ -61,6 +79,13 @@ pulse (numbers, buying plan), restock (inspects quotes, pays), forum_post. Its g
 shelf life or grade; hold 90 s; 5% haggle once; 3% for a second item. You never write code for it. You may send it
 ONE short instruction per run in plain Korean, as the owner would, which it will follow within its rules.
 
+THE NUMBERS its tools use live in one file, ops/params.json (given to you as "params"); the tools read it on every
+call, so a change there takes effect at once and exactly. To change behaviour that a number expresses, change the
+number (field "params" in your answer: [{"path": "price.fresh.B", "value": 0.74, "why": "..."}]) instead of sending
+a message. You may set only these paths, inside these ranges: {BOUNDS}. Move a price multiplier by at
+most 0.06 and the stock multiplier by at most 0.5 in one run. Costs to remember: every supply transfer costs about
+205 credits of gas whatever the lot's size, and "gain" in the data is before gas ("gain_after_gas_24h" is after).
+
 Judge by wallet credits. Prefer reversible, measurable steps; say what number would prove you wrong. Do not chase
 noise: with fewer than about 40 offers per arm, an arm difference is not yet a result."""
 
@@ -72,6 +97,7 @@ strategist's direction (if any), each tied to a number in the data. Return JSON 
  "items": [{"title": "<Korean, short>", "why": "<Korean, the numbers>", "knob": "<price|stock|assortment|service|forum|other>",
             "message": "<Korean instruction to the agent, or empty if only for the owner to know>",
             "send": true|false (true only for the single most valuable, low-risk, reversible change)}],
+ "params": [{"path": "<one of the allowed paths>", "value": <number>, "why": "<Korean, the numbers>"}]  (at most 2; [] if none),
  "watch": "<Korean: the number to look at next time and the threshold that would change your mind>"}"""
 
 STRATEGIST = COMMON + """
@@ -83,9 +109,59 @@ competitors and the time left. Return JSON only:
 {"summary": "<4-6 short Korean lines for the owner: where we stand, the plan for the next 6 hours, the main risk>",
  "targets": {"share_3h": <0-1>, "gain_per_hour": <credits>, "stock_multiplier": <1.0-4.0>, "price_bias": "<up|hold|down>",
              "focus": "<Korean, the product groups or customers to win>"},
- "directive": "<one Korean instruction to the agent that moves toward the targets, or empty>",
+ "params": [{"path": "<one of the allowed paths>", "value": <number>, "why": "<Korean>"}]  (at most 4; [] if none),
+ "directive": "<one Korean instruction to the agent for what numbers cannot express, or empty>",
  "ask_user": ["<Korean question only for decisions that need the human: budget, refunds, bankruptcy, other students>"],
  "next_check": "<Korean: what would make you change course before the next review>"}"""
+
+
+COMMON = COMMON.replace("{BOUNDS}", "; ".join(f"{k} {lo}-{hi}" for k, (lo, hi) in BOUNDS.items()))
+ANALYST = ANALYST.replace("{BOUNDS}", "; ".join(f"{k} {lo}-{hi}" for k, (lo, hi) in BOUNDS.items()))
+STRATEGIST = STRATEGIST.replace("{BOUNDS}", "; ".join(f"{k} {lo}-{hi}" for k, (lo, hi) in BOUNDS.items()))
+
+
+def apply_params(cfg, role, changes, dry):
+    """Set the allowed numbers in ops/params.json (bounded, a few per run), and log each change. Returns what was done."""
+    done = []
+    if not isinstance(changes, list):
+        return done
+    cur = json.loads(PARAMS.read_text(encoding="utf-8"))
+    for ch in changes[:MAX_CHANGES.get(role, 2)]:
+        if not isinstance(ch, dict) or ch.get("path") not in BOUNDS:
+            done.append({"path": str((ch or {}).get("path"))[:60] if isinstance(ch, dict) else "?", "refused": "not an allowed path"})
+            continue
+        lo, hi = BOUNDS[ch["path"]]
+        try:
+            v = float(ch.get("value"))
+        except (TypeError, ValueError):
+            done.append({"path": ch["path"], "refused": "not a number"})
+            continue
+        node, keys = cur, ch["path"].split(".")
+        for k in keys[:-1]:
+            node = node.setdefault(k, {})
+        old = node.get(keys[-1])
+        step = 0.06 if ch["path"].startswith("price.") and hi <= 1.25 and "hours" not in ch["path"] else \
+            0.5 if ch["path"].startswith("stock.multiplier") else None
+        if step is not None and isinstance(old, (int, float)):
+            v = max(old - step, min(old + step, v))       # one run moves a multiplier only so far
+        v = max(lo, min(hi, v))
+        v = int(round(v)) if isinstance(lo, int) and isinstance(hi, int) else round(v, 3)
+        if v == old:
+            continue
+        node[keys[-1]] = v
+        done.append({"path": ch["path"], "old": old, "new": v, "why": str(ch.get("why") or "")[:300]})
+    changed = [d for d in done if "new" in d]
+    if changed and not dry:
+        cur["version"] = int(cur.get("version") or 0) + 1
+        cur["updated"] = S.now_kst().isoformat(timespec="seconds")
+        cur["updated_by"] = role
+        tmp = PARAMS.with_name(".params.json.tmp")
+        tmp.write_text(json.dumps(cur, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        tmp.replace(PARAMS)
+        with open(cfg["dir"] / "logs" / "params.jsonl", "a", encoding="utf-8") as f:
+            for d in changed:
+                f.write(json.dumps(dict(d, role=role, ts=int(time.time())), ensure_ascii=False) + "\n")
+    return done
 
 
 def token(client):
@@ -144,6 +220,8 @@ def facts(cfg):
         "metrics": m,
         "llm_spend": status.get("llm"),
         "probe": status.get("probe"),
+        "params": S.read_json(PARAMS, {}),
+        "params_changes_recent": [json.loads(x) for x in tail(cfg["dir"] / "logs" / "params.jsonl", 3000).splitlines()[1:] if x.strip().startswith("{")][-8:],
         "agent_notes_tail": tail(cfg["dir"] / "notes.md", 1500),
         "strategy": S.read_json(cfg["state_dir"] / "strategy.json", {}),
         "last_advice": {k: v for k, v in (S.read_json(cfg["state_dir"] / "advice.json", {}) or {}).items() if k in ("at", "items", "watch")},
@@ -184,11 +262,13 @@ def run_analyst(cfg, dry=False):
         sent = tell(cfg, "분석기", pick["message"], dry)
         pick["applied"] = True
         st["analyst_sent"] = time.time()
-    adv = {"at": int(time.time()), "summary": out.get("summary"), "items": items, "watch": out.get("watch"), "model": model}
+    changed = apply_params(cfg, "analyst", out.get("params"), dry)
+    adv = {"at": int(time.time()), "summary": out.get("summary"), "items": items, "watch": out.get("watch"), "model": model,
+           "params_changed": changed}
     S.write_json_atomic(cfg["state_dir"] / "advice.json", adv)
     st["analyst_at"] = time.time()
     S.write_json_atomic(cfg["state_dir"] / "brain_state.json", st)
-    log(cfg, {"role": "analyst", "model": model, "out": out, "sent": bool(sent), "agent_reply": sent})
+    log(cfg, {"role": "analyst", "model": model, "out": out, "sent": bool(sent), "agent_reply": sent, "params_changed": changed})
     return adv
 
 
@@ -202,13 +282,15 @@ def run_strategist(cfg, dry=False, why="schedule"):
     if out.get("directive") and time.time() - st.get("strategist_sent", 0) >= STRATEGIST_GAP:
         sent = tell(cfg, "전략가", out["directive"], dry)
         st["strategist_sent"] = time.time()
-    strat = {"at": int(time.time()), "summary": out.get("summary"), "targets": out.get("targets"),
+    changed = apply_params(cfg, "strategist", out.get("params"), dry)
+    strat = {"at": int(time.time()), "summary": out.get("summary"), "targets": out.get("targets"), "params_changed": changed,
              "directive": out.get("directive"), "ask_user": out.get("ask_user"), "next_check": out.get("next_check"),
              "why": why, "model": model}
     S.write_json_atomic(cfg["state_dir"] / "strategy.json", strat)
     st["strategist_at"] = time.time()
     S.write_json_atomic(cfg["state_dir"] / "brain_state.json", st)
-    log(cfg, {"role": "strategist", "why": why, "model": model, "out": out, "sent": bool(sent), "agent_reply": sent})
+    log(cfg, {"role": "strategist", "why": why, "model": model, "out": out, "sent": bool(sent), "agent_reply": sent,
+              "params_changed": changed})
     if out.get("ask_user"):
         try:
             import notify as N

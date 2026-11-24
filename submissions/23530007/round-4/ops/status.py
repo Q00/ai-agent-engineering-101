@@ -586,8 +586,14 @@ def summary(status, extra):
     L.append(f"오늘(KST): 판매 {t.get('deals', 0)}건 · 매출 {fmt(t.get('sales'))} · 수수료 {fmt(t.get('fees'))} · "
              f"이익(판매가-수수료-원가) {fmt(t.get('gain'))} · 손님 {a.get('customers_today', 0)}명 "
              f"(손님 {t.get('customer_deals', 0)}건, 에이전트 {t.get('agent_deals', 0)}건)")
+    mo = (status.get("metrics") or {}).get("ours") or {}
     L.append(f"       매입 {fmt(t.get('bought'))} · 보관료 {fmt(t.get('storage'))} · 폐기(기한 지남) {fmt(t.get('expired_cost'))} · "
              f"시장 전체 거래 {fmt(t.get('market_deals'))}건")
+    if mo:
+        wc = (status.get("metrics") or {}).get("wallet_check") or {}
+        L.append(f"       24시간: 이익 {fmt(mo.get('gain_24h'))} - 가스비 {fmt(mo.get('gas_24h'))} (송금 {fmt(mo.get('lots_24h'))}번) = "
+                 f"{fmt(mo.get('gain_after_gas_24h'))} · 손님 {fmt(mo.get('buyers'))}명 중 다시 온 손님 {fmt(mo.get('repeat_buyers'))}명"
+                 + (f" · 지갑 대조 차이 {wc.get('surplus'):+,}" if wc.get("surplus") is not None else ""))
     L.append(f"재고: {fmt(s.get('units'))}개 · {fmt(s.get('skus'))}종 · 원가 {fmt(s.get('value_cost'))}")
     pos, n_cards = a.get("list_position"), extra.get("agents_with_card") or 0
     L.append("손님 목록: " + ("- (시장이 아직 안 열림)" if pos is None and not m.get("open") else
