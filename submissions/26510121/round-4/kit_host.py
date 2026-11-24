@@ -11,8 +11,12 @@ class CapturedProcesses:
         return getattr(subprocess, name)
 
     @staticmethod
-    def run(*args, **kwargs):
-        result = subprocess.run(*args, **kwargs)
+    def run(command, *args, **kwargs):
+        if (isinstance(command, (list, tuple)) and command[:1] and command[0] == sys.executable
+                and len(command) >= 3 and command[1] == "-I" and kwargs.get("encoding") == "utf-8"):
+            # Isolated CPython ignores PYTHONIOENCODING. Keep isolation and select UTF-8 explicitly.
+            command = [*command[:2], "-X", "utf8", *command[2:]]
+        result = subprocess.run(command, *args, **kwargs)
         if kwargs.get("capture_output"):
             blank = "" if kwargs.get("text") or kwargs.get("encoding") or kwargs.get("universal_newlines") else b""
             if result.stdout is None:

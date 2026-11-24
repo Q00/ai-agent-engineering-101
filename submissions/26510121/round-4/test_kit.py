@@ -36,6 +36,13 @@ def stub_toolbox():
 
 
 class KitTests(unittest.TestCase):
+    def test_isolated_runner_keeps_korean_tool_output_in_utf8(self):
+        command = [sys.executable, "-I", "-c", "import sys; print(sys.flags.utf8_mode); print('\uB0A0\uC528')"]
+        # ASCII source keeps the Windows command decoding independent of the output under test.
+        command[-1] = command[-1].encode("ascii", "backslashreplace").decode("ascii")
+        result = CapturedProcesses.run(command, capture_output=True, text=True, encoding="utf-8", check=True)
+        self.assertEqual(result.stdout.splitlines(), ["1", "날씨"])
+
     def test_capture_guard_keeps_official_no_marker_path_available(self):
         with patch("kit_host.subprocess.run", return_value=SimpleNamespace(
             stdout=None, stderr=None, returncode=1,
