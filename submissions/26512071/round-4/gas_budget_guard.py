@@ -107,3 +107,122 @@ def normalize(tx):
     if t.total_wei > CAP_WEI:
         raise GuardRejected(f'value + gas x max fee = {t.total_wei} wei is above the {CAP_WEI} wei cap')
     return t
+
+
+# --- the lifetime ledger: one authority, at most one intent, under <root>/.kit (fixed; never tool-selectable)
+
+import sqlite3  # noqa: E402
+import time  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+from eth_account import Account  # noqa: E402
+from eth_utils import keccak  # noqa: E402
+
+DB_NAME = 'gas_budget_guard.sqlite3'
+LOCK_TIMEOUT = 2.0                         # seconds of lock contention before failing closed
+SCHEMA = """
+create table if not exists authority(id integer primary key check(id = 1), mandate text not null, role text not null,
+    tool text not null, chain_id integer not null, cap_wei text not null, created real not null);
+create table if not exists intents(id integer primary key check(id = 1), mandate text not null, address text not null,
+    chain_id integer not null, nonce text not null, to_addr text not null, value text not null, gas text not null,
+    fee_kind text not null, max_fee text not null, priority_fee text not null, data_hex text not null,
+    total_wei text not null, preimage text not null, preimage_sha256 text not null,
+    status text not null check(status in ('presign', 'signed')), signed_hash text, created real not null,
+    signed_at real);
+create trigger if not exists authority_no_update before update on authority begin select raise(abort, 'immutable'); end;
+create trigger if not exists authority_no_delete before delete on authority begin select raise(abort, 'immutable'); end;
+create trigger if not exists intents_no_delete before delete on intents begin select raise(abort, 'immutable'); end;
+create trigger if not exists intents_one_transition before update on intents
+    when not (old.status = 'presign' and new.status = 'signed' and old.signed_hash is null
+              and new.signed_hash is not null and new.id = old.id and new.address = old.address
+              and new.preimage = old.preimage and new.preimage_sha256 = old.preimage_sha256
+              and new.total_wei = old.total_wei and new.created = old.created)
+    begin select raise(abort, 'immutable'); end;
+"""
+AUTHORITY = (MANDATE_ID, ROLE, TOOL, CHAIN_ID, str(CAP_WEI))
+
+
+class Ledger:
+    def __init__(self, root, lock_timeout=LOCK_TIMEOUT):
+        self.path = Path(root).resolve() / '.kit' / DB_NAME
+        self.lock_timeout = lock_timeout
+
+    def connect(self):
+        self.path.parent.mkdir(exist_ok=True)
+        con = sqlite3.connect(self.path, timeout=self.lock_timeout, isolation_level=None)
+        try:
+            con.execute('pragma synchronous = full')
+            con.executescript(SCHEMA)
+        except BaseException:
+            con.close()
+            raise
+        return con
+
+    def _admit(self, con, t, address):
+        """One exclusive transaction: authority check, budget admission, durable preimage. Commits or raises."""
+        con.execute('begin immediate')
+        try:
+            row = con.execute('select mandate, role, tool, chain_id, cap_wei from authority').fetchone()
+            if row is None:
+                con.execute('insert into authority values (1, ?, ?, ?, ?, ?, ?)', AUTHORITY + (time.time(),))
+            elif tuple(row) != AUTHORITY:
+                raise GuardRejected('persisted authority does not match this runtime')
+            used = con.execute('select status from intents').fetchone()
+            if used:
+                raise GuardRejected(f'the one lifetime intent is already consumed ({used[0]}); no new signature')
+            if t.total_wei > CAP_WEI:
+                raise GuardRejected('above the lifetime cap')
+            con.execute('insert into intents values (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, null, ?, null)',
+                        (MANDATE_ID, address, t.chain_id, str(t.nonce), t.to.lower(), str(t.value), str(t.gas),
+                         t.fee_kind, str(t.max_fee), str(t.priority_fee), '0x' + t.data.hex(), str(t.total_wei),
+                         t.preimage(), t.preimage_sha256(), 'presign', time.time()))
+            con.execute('commit')
+        except BaseException:
+            if con.in_transaction:
+                con.execute('rollback')
+            raise
+
+    def _record_signed(self, con, signed_hash):
+        con.execute('begin immediate')
+        try:
+            n = con.execute("update intents set status = 'signed', signed_hash = ?, signed_at = ? "
+                            "where id = 1 and status = 'presign'", (signed_hash, time.time())).rowcount
+            if n != 1:
+                raise sqlite3.IntegrityError('intent not in presign state')
+            con.execute('commit')
+        except BaseException:
+            if con.in_transaction:
+                con.execute('rollback')
+            raise
+
+    def sign(self, account, tx, expect=None):
+        """Validate, admit and persist, sign once, persist the signed hash, then return the signed transaction.
+        expect: (to, wei, data bytes) of the kit.pay request this signature serves."""
+        t = normalize(tx)
+        if expect is not None:
+            to, wei, data = expect
+            if not isinstance(to, str) or to.lower() != t.to.lower() or type(wei) is not int or wei != t.value \
+                    or bytes(data) != t.data:
+                raise GuardRejected('transaction does not match the kit.pay request')
+        try:
+            con = self.connect()
+        except sqlite3.Error:
+            raise GuardUnavailable('gas guard ledger unavailable; nothing signed') from None
+        try:
+            try:
+                self._admit(con, t, account.address)
+            except sqlite3.Error:
+                raise GuardUnavailable('gas guard could not persist the intent; nothing signed') from None
+            # From here the intent is consumed forever: any failure below leaves it unusable (no retry).
+            signed = account.sign_transaction(t.to_sign())
+            raw = bytes(signed.raw_transaction)
+            signed_hash = '0x' + keccak(raw).hex()
+            if bytes(signed.hash) != keccak(raw) or Account.recover_transaction(raw) != account.address:
+                raise GuardUnavailable('signed transaction does not match the signer; do not broadcast')
+            try:
+                self._record_signed(con, signed_hash)
+            except Exception:
+                raise GuardUnavailable('signed hash not persisted; do not broadcast') from None
+            return signed
+        finally:
+            con.close()
