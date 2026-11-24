@@ -12,12 +12,12 @@
   },
   "clients": {
     "agent": {
-      "model": "claude-sonnet-5-5",
+      "model": "claude-opus-5-5",
       "effort": "medium",
       "max_tokens": 12000,
       "cache": true,
       "repair": true,
-      "refusal_fallback": "claude-haiku-5-5",
+      "refusal_fallback": "claude-sonnet-5-5",
       "stop": [
         "</invoke>",
         "<function_results>"
@@ -90,7 +90,7 @@
     "total_usd": 500,
     "daily_usd": 35,
     "hourly_usd": 6,
-    "downgrade_model": "claude-haiku-5-5",
+    "downgrade_model": "claude-sonnet-5-5",
     "on_total_exhausted": "refuse"
   },
   "fallbacks": {

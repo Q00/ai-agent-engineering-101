@@ -794,6 +794,38 @@ class Watch:
         return status, extra
 
 
+def window_bell(w):
+    """A thread that tells the agent a restock window is about to open, 8 seconds ahead, once per window. The agent
+    plans its own wake-ups, but a sleep that runs past the opening (it happened: a fractional sleep became 300 s) costs
+    most of a 180 s window, and a window is the only time stock can be bought. A message wakes the agent at once."""
+    import threading
+
+    def run():
+        told = 0
+        while True:
+            try:
+                _, r, _ = S.fetch(f"{w.cfg['market']}/api/restock", timeout=10)
+                now = time.time()
+                if not isinstance(r, dict) or not r.get("opens_at"):
+                    time.sleep(30)
+                    continue
+                opens = float(r["opens_at"])
+                if opens != told and opens - 10 <= now <= float(r.get("closes_at") or opens + 180) - 60:
+                    told = opens
+                    if not w.dry and (w.sd / "hold").exists() is False:
+                        w.tell_agent("[운영 감시] 재입고 창이 " + ("지금 열려 있습니다" if r.get("open") else "8초 뒤 열립니다")
+                                     + f" (opens_at {int(opens)}, closes_at {int(r.get('closes_at') or 0)}). 아직 restock을 부르지 "
+                                     "않았다면 지금 바로 부르세요. 이미 부른 뒤라면 이 메시지에는 답하지 않아도 됩니다.")
+                    time.sleep(30)
+                elif opens - now > 10:
+                    time.sleep(min(60, opens - now - 8))
+                else:
+                    time.sleep(15)
+            except Exception:
+                time.sleep(30)
+    threading.Thread(target=run, daemon=True, name="window-bell").start()
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("cmd", choices=["loop", "once"])
@@ -813,6 +845,8 @@ def main():
     if run.get("mode") == "rehearsal" and not os.environ.get("R4_NOTIFY_STATE"):
         N.STATE = cfg["state_dir"] / "notify.json"      # never the live dedupe keys and push budget (run.sh does the same)
     w = Watch(cfg, dry)
+    if a.cmd == "loop":
+        window_bell(w)
     while True:
         t0 = time.time()
         try:

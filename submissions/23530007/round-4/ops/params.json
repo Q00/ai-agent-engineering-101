@@ -1,16 +1,16 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 2,
+  "version": 4,
   "price": {
     "long_life": {
-      "d14": 0.84,
-      "d5": 0.72,
-      "short": 0.6
+      "d14": 0.9,
+      "d5": 0.78,
+      "short": 0.66
     },
     "fresh": {
-      "A": 0.8,
-      "B": 0.7,
-      "C": 0.58
+      "A": 0.86,
+      "B": 0.76,
+      "C": 0.64
     },
     "goods": {
       "A": 0.84,
@@ -55,6 +55,6 @@
     ]
   },
   "forum_minutes": 30,
-  "updated": "2026-11-24T21:37:16+09:00",
-  "updated_by": "strategist"
+  "updated": "2026-11-24T22:00:01+09:00",
+  "updated_by": "analyst"
 }

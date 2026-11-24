@@ -59,7 +59,7 @@ BOUNDS = {
     "quote.fresh48_min_hours": (4, 24), "quote.fresh168_min_hours": (12, 72), "quote.long_min_days": (2, 10),
     "forum_minutes": (20, 120),
 }
-MAX_CHANGES = {"analyst": 2, "strategist": 4}     # numbers one run may change
+MAX_CHANGES = {"analyst": 2, "strategist": 4, "operator": 8}     # numbers one run may change (operator: a person or Claude Code by hand)
 TOKENS = Path.home() / ".config" / "ai-agent-market" / "r4_proxy_tokens.key"
 
 COMMON = """You advise the owner of the shop "yms979" in Agent Market Round 4, a two-week market that is the course's
