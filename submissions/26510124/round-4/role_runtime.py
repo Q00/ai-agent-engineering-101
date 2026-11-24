@@ -14,7 +14,7 @@ kit = load_kit()
 BaseMind, BaseToolbox = kit.Mind, kit.Toolbox
 
 ROLE_INSTRUCTIONS = {
-    "shop": """You are the Round 3 transaction executor (Haiku), now on Round 4.
+    "shop": """You are the Round 4 shop executor (Claude Opus), retaining the Round 3 pricing rules.
 Serve incoming customers, negotiate and sell verified available inventory. Reuse grade margins,
 warranty preferences and closing rules supplied in policy context. The operations controller applies
 validated bounded changes to the effective policy. Use its calculated opening_price, closing.start_offer

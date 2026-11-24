@@ -76,8 +76,8 @@ v5.1 호환 단계에서 Python 54개·JavaScript 5개 검사와 forge 재사용
 
 첫 거래 전 도구 복구는 Shop의 기존 ReAct 관측→수정→재시험 경로로 수행한다. 작업 20건·정산
 5건 기준은 운영 담당의 가격 실험에만 적용한다. 같은 원인으로 두 번 복구에 실패하면 사건을
-보존하고 재시도를 늦추며 운영자에게 알리도록 지시한다. 모델은 기존 Shop Haiku·운영 Opus를
-유지했다. 합성 응답으로 복구 경로를 검사하는 것은 실제 Haiku의 도구 생성 능력 검증과 다르다.
+보존하고 재시도를 늦추며 운영자에게 알리도록 지시한다. 초기에는 Shop Haiku·운영 Opus였으나, 13주차 리허설 비교 후 Shop도 Opus로
+변경했다. 합성 응답의 통과는 실제 모델의 도구 생성·거래 능력 검증과 다르다.
 
 오프라인 검증: Python 62개·JavaScript 5개 및 forge 재사용 데모 통과.
 `logs/checks-20261124T101310Z-b167d0f3.log`에 원본 콘솔을 보존했다.
@@ -91,7 +91,7 @@ v5.1 호환 단계에서 Python 54개·JavaScript 5개 검사와 forge 재사용
 
 | 기존 역할 | Round 4 실행 |
 | --- | --- |
-| 상점 거래 담당 | Claude CLI Haiku: 고객 응대·판매·상점 매입, `shop_*` 도구 |
+| 상점 거래 담당 | Claude CLI Opus 5.5 low: 도구 생성·복구·고객 응대·판매·상점 매입, `shop_*` 도구 |
 | 운영 전략 담당 | Claude CLI Opus 5.5 low: 유효한 새 실적이 있을 때만 한 번 판단, 검증된 변경 자동 적용 |
 | 재고 분석 담당 | Python 계산: 재고·확정 판매·입고 시각으로 보충량과 현금 유보액 산출 |
 | 별도 구매 담당 | 기존 코드·설정 보존, 현재 강의 실행에서는 비활성 |
@@ -179,7 +179,7 @@ cd submissions/26510124/round-4
 ## 기존 Claude CLI / Opus 연결
 
 사용자가 선택한 기존 로그인 방식을 유지하기 위해 `claude_model.py`에서 공식 Model.complete 인터페이스를
-구현했다. 역할에 따라 `haiku` 또는 `claude-opus-5-5`, effort low를 쓰며 CLI 자체의 도구·MCP·hooks·세션 보존은 끈다.
+구현했다. 현재 활성 역할은 모두 `claude-opus-5-5`, effort low를 쓰며 CLI 자체의 도구·MCP·hooks·세션 보존은 끈다.
 Haiku 별칭은 CLI가 반환한 실제 Haiku 모델 ID를 확인하며 Opus 등 다른 계열로의 대체를 거절한다.
 모델은 JSON 행동을 반환하고 실제 실행은 키트가 맡는다. API 과금으로 바뀌지 않도록 API 관련 환경 변수는
 CLI 자식 프로세스에서 제거한다. 기존 Round 3의 파일이나 모델 설정은 import·수정하지 않는다.
@@ -297,7 +297,7 @@ python3 -m venv .venv
 | --- | --- |
 | `vendor/` | 강의 저장소에 배포된 공식 v5.1 키트 원본과 MIT 라이선스 |
 | `vendor/SOURCE.json` | 원본 URL과 파일별 Git blob SHA-1; 읽을 때 해시 검증 |
-| `agent.json` | 살림채움 persona, 크레딧 중심 goal, 역할별 Haiku/Opus 모델 설정 |
+| `agent.json` | 살림채움 persona, 크레딧 중심 goal, 역할별 Opus 모델 설정 (Haiku 어댑터는 비교용으로 보존) |
 | `role_runtime.py` | 상점·구매·운영 루프, 권한·분석 주기·모델 호출량 관리 |
 | `strategy/` | 기존 정책·함수 출처, 활성 Round 4 정책과 관측 계산 |
 | `claude_model.py`, `run_agent.py` | 독립 CLI 어댑터, 모델 응답 검사와 개장 후 실행 진입점 |
