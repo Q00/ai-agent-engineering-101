@@ -554,7 +554,7 @@ preflight() {
     cp "$R4/agent.json" "$DIR/agent.json" && say "리허설 폴더에 agent.json 복사"
     [ -d "$R4/app" ] && [ ! -d "$DIR/app" ] && cp -r "$R4/app" "$DIR/app" && say "리허설 폴더에 app/ 복사"
   fi
-  if [ "$MODE" = rehearsal ]; then     # the live folder has these too: notes.md points at data/stock_plan.json
+  if [ "$MODE" = rehearsal ]; then     # the live folder has these too (data/ moved to research/pre_open on 11-24: copied only if present)
     local f
     for f in notes.md card.json; do
       [ -f "$R4/$f" ] && [ ! -e "$DIR/$f" ] && cp "$R4/$f" "$DIR/$f" && say "리허설 폴더에 $f 복사"
