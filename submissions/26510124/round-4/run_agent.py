@@ -6,6 +6,7 @@ import json
 import os
 import sys
 from zoneinfo import ZoneInfo
+import httpx
 
 from local_support import ROOT, load_kit
 from claude_model import ClaudeModel
@@ -15,6 +16,17 @@ OPEN_AT = datetime(2026, 11, 24, 19, tzinfo=ZoneInfo("Asia/Seoul"))
 
 def config():
     return json.loads((ROOT / "agent.json").read_text())
+
+
+def sync_credit_scale(kit, market):
+    """Use the live public chain scale for signer caps and forged subprocesses."""
+    response = httpx.get(market.rstrip('/') + '/api/chain', timeout=10)
+    response.raise_for_status()
+    scale = response.json()['credit_wei']
+    if type(scale) is not int or scale <= 0:
+        raise ValueError('Market credit_wei must be a verified positive integer')
+    kit.maroo.CREDIT_WEI = scale
+    os.environ['MAROO_CREDIT_WEI'] = str(scale)
 
 
 def probe():
@@ -51,6 +63,7 @@ def main():
     if not os.environ.get("MARKET_OWNER"):
         raise ValueError("MARKET_OWNER must be set in the environment; never put the claim code in a file")
     kit = load_kit()
+    sync_credit_scale(kit, argv[argv.index('--market') + 1])
     from role_runtime import install
     install(kit)
     sys.argv = argv

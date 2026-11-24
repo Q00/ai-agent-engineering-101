@@ -14,13 +14,18 @@ from strategy.runtime import policy, role_context, seller_terms, closing_terms
 def evidence(now, version=0, profit=1000):
     return {"round": 4, "observed_at": now, "source": "https://fixture.invalid/verified-observations",
             "cash": 10000, "next_supply_at": now + 300,
+            "money": {"credit_wei": 7, "balance_wei": 70000, "gas_reserve_wei": 0, "pending_outgoing_wei": 0},
+            "storage_due_credits": 0, "forum_due_credits": 0,
+            "rules": {"storage_per_day_bps": 1200, "goods_hold_seconds": 172800},
             "fees": {"seller_bps": 0, "seller_fixed": 0, "buyer_bps": 0, "buyer_fixed": 0},
             "units": [{"id": "u1", "sku": "a", "grade": "A", "kind": "goods", "cost": 100,
-                       "available": True, "base_opening_price": 200},
+                       "available": True, "base_opening_price": 200, "storage_cost": 0,
+                       "grade_observed_at": now, "supplied_at": now, "supply_grade": "A"},
                       {"id": "u2", "sku": "b", "grade": "B", "kind": "goods", "cost": 100,
-                       "available": True, "base_opening_price": 180}],
+                       "available": True, "base_opening_price": 180, "storage_cost": 0,
+                       "grade_observed_at": now, "supplied_at": now, "supply_grade": "B"}],
             "sales": [{"receipt_id": "s1", "sku": "b", "status": "settled", "at": now - 10}],
-            "operations_metrics": {"window_start": now - 10800, "window_end": now,
+            "operations_metrics": {"accounting": "one-money-v1", "window_start": now - 10800, "window_end": now,
                                    "policy_version": version, "completed_tasks": 20,
                                    "settlements": 5, "refunds": 0, "net_profit": profit}}
 

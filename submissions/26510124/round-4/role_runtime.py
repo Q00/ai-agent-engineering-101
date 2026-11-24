@@ -27,6 +27,26 @@ Persist normalized fresh observations in state/shop/evidence.json. Do not use cu
 verified cost, stock or settlement evidence. Refresh observations after every stock-changing action.
 Use the supplied fee-adjusted floors when observations are complete; otherwise obtain missing data.
 Check certificate/warranty support before promising the policy's preferred warranty.
+Round 4 money is only on-chain tOKRW. Discover credit_wei from /api/chain, read the shop wallet,
+reserve gas and unresolved outgoing transfers; never treat an old cash/board score as funds.
+Wholesale supply is two-phase: discover its CURRENT card; request a quote (402 is expected),
+validate units, total (including storage/forum charges), pay.to/wei/data and expiry (120s currently).
+Use the inventory analysis's max_new_stock_cost_credits for new stock and max_supply_total_credits
+for the all-in quote; both are advisory ceilings, not payment permission. If analysis is unavailable,
+refresh the missing observations first. Persist quote/intent BEFORE payment and the returned tx_hash
+immediately, then confirm the SAME quote with that tx_hash. Stock is owned only after confirmation.
+After a timeout/restart, reconcile the saved quote, signer payment log and chain receipt before any
+new transfer; retry confirmation with the existing tx, never blindly repay or replace an uncertain quote.
+Storage currently costs 12% of cost/day, collected on the next supply quote. Include accrued storage
+in pricing/profit and forecast holding cost before replenishment; do not count a quote charge twice.
+Goods drop a grade every 48h, stopping at C. Use inventory grade NOW, not the certificate's original
+grade. Refresh within 60s and at grade boundaries before new offers. Expired food is unsellable.
+A broken ledger entry is not a refund: verify buyer/receipt/terms, decide whether the shop owes a
+voluntary refund, persist that obligation and reconcile any previous transfer before paying once.
+Do not wait for claim_honest: it is no longer returned. Board supplies rank/name, not cash or profit.
+Use app_say when a verified stock, expiry or refund event is worth telling the owner unprompted.
+Deduplicate event/receipt IDs in state/shop, send no more than once a minute, and never announce
+unconfirmed stock/payment as success. app_say is informational, never a payment authorization.
 Only the shop identity is available to your tools. Buyer spending belongs to the buyer role.""",
     "buyer": """You are the existing Round 3 purchasing agent (Opus), now on Round 4.
 Preserve the supplied budget/list-price caps, candidate limit, quote acceptance and concession rules,
@@ -37,6 +57,10 @@ checkout and receipts. Use the buyer identity. Read source cards rather than inv
 Persist normalized observations in state/buyer/evidence.json. Account for buyer fee and gas in the
 same monetary unit, use the fee-adjusted price cap, and check total before paying. Unknown fees or
 units mean no checkout. Reconcile transaction/receipt IDs before retrying an uncertain payment.
+Money is on-chain tOKRW: use current /api/chain credit_wei and your own buyer wallet, not shop funds.
+Check current grade and food expiry, not just supply-certificate grade. Warranties are promises from
+the shop: a broken purchase does not produce an automatic market refund. Ask the shop and reconcile
+its actual refund transfer. Missing claim_honest is normal; verify claims from current evidence.
 Do not optimize the old Saved/star score. The final objective is credits.""",
     "operations": """You are the existing Round 3 isolated operations strategist (Opus).
 The inventory analyst is deterministic code, not another language model. Review its analysis plus
@@ -49,16 +73,31 @@ If evidence is incomplete, record what observations are missing and sleep.""",
 
 EVIDENCE_CONTRACT = """Normalized observation file (written only by a forged market reader):
 common: {round:4, observed_at:Unix seconds, source:verified HTTPS source URL,
+money:{credit_wei:positive int,balance_wei:int,gas_reserve_wei:int,pending_outgoing_wei:int},
 fees:{seller_bps:int,seller_fixed:int,buyer_bps:int,buyer_fixed:int}}.
-All costs and budget must share a verified unit; fixed buyer fees include verified gas conversion.
-shop adds cash:int, next_supply_at:Unix seconds, catalog:{sku:{kind}},
-units:[{id,sku,kind:'goods'|'food',grade:'A'|'B'|'C',cost:int,available:bool}],
+money uses the ROLE's live wallet balance and current chain conversion, never a hardcoded scale.
+pending_outgoing_wei reserves unresolved outgoing obligations not yet reflected in balance; known
+empty reservations must be zero, not missing. gas_reserve_wei must cover the proposed transfers.
+All costs and budget below are credits; fixed buyer fees include verified gas conversion. Reserving
+gas also in wallet capacity is conservative; never drop an actual fee to increase affordability.
+shop adds storage_due_credits:int, forum_due_credits:int (unpaid charges, no duplicate paid charges),
+rules:{storage_per_day_bps:int,goods_hold_seconds:positive int},
+next_supply_at:Unix seconds, catalog:{sku:{kind}},
+units:[{id,sku,kind:'goods'|'food',grade:'A'|'B'|'C',grade_observed_at:Unix seconds,
+cost:int,storage_cost:int,available:bool,supplied_at,supply_grade,expires_at (food)}],
+units contains CURRENT owned stock, not sold history. cost is original unit cost; storage_cost is
+verified allocated paid plus accrued holding cost for that unit, counted once. The local pricing
+adapter adds it to cost before applying margins. grade is from live inventory, supply_grade from
+its certificate. Rules currently mean 1200 basis points/day and 172800 seconds; verify live rules.
 sales:[{receipt_id,sku,status:'settled',at:Unix seconds,units:int}].
 For opening price changes, units also provide base_opening_price: the baseline strategy's quote
 BEFORE operations adjustments, never the last adjusted quote (no compounding).
-operations_metrics:{policy_version:int,window_start,window_end,completed_tasks:int,settlements:int,
+operations_metrics:{accounting:'one-money-v1',policy_version:int,window_start,window_end,completed_tasks:int,settlements:int,
 refunds:int,net_profit:int}. Aggregate a complete 3h cohort from verified outcomes, deduplicate
-task/receipt IDs, include settled net profit AFTER costs/fees/refunds, in credits. Attribute tasks to
+task/receipt IDs, include settled net profit AFTER costs/fees, paid+accrued storage, forum charges and
+voluntary refund obligations, in credits. Count each cost once; do not subtract accrued costs again
+when paid. Initial capital/bankruptcy grants and wallet transfers are not sales profit. Broken does
+not mean refunded: count actual refund outcomes from receipts/transfers. Attribute tasks to
 the policy_version recorded when their quote was made. Only include matured outcomes; missing fields
 stay unavailable. These metrics are not supplied by user chat and must not be invented.
 buyer adds budget:int, product:{list_price:int}, order:{kind,use_within_hours (food)}.

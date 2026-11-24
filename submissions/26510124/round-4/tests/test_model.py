@@ -2,13 +2,30 @@ import argparse
 from datetime import timedelta
 import json
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from claude_model import ClaudeModel, MODEL, cli_environment, parse_result
-from run_agent import OPEN_AT, market_args
+from run_agent import OPEN_AT, market_args, sync_credit_scale
 
 
 class ModelTests(unittest.TestCase):
+    def test_live_scale_updates_signer_and_child_processes_without_guessing(self):
+        from types import SimpleNamespace
+        import os
+        kit = SimpleNamespace(maroo=SimpleNamespace(CREDIT_WEI=999))
+        response = Mock()
+        with patch('run_agent.httpx.get', return_value=response) as get, patch.dict(os.environ):
+            response.json.return_value = {'credit_wei': 7}
+            sync_credit_scale(kit, 'https://fixture.invalid')
+            get.assert_called_once_with('https://fixture.invalid/api/chain', timeout=10)
+            self.assertEqual(kit.maroo.CREDIT_WEI, 7)
+            self.assertEqual(os.environ['MAROO_CREDIT_WEI'], '7')
+            for invalid in (0, -1, True, '7', None):
+                response.json.return_value = {'credit_wei': invalid}
+                with self.assertRaises(ValueError):
+                    sync_credit_scale(kit, 'https://fixture.invalid')
+                self.assertEqual(kit.maroo.CREDIT_WEI, 7)
+
     def result(self):
         return {"type": "result", "subtype": "success", "is_error": False, "num_turns": 1,
                 "permission_denials": [], "modelUsage": {MODEL: {"outputTokens": 10, "canonicalModel": MODEL}},

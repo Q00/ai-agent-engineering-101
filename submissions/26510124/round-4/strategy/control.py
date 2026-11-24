@@ -65,6 +65,8 @@ class PolicyController:
         m = data.get("operations_metrics")
         if not isinstance(m, dict) or type(m.get("policy_version")) is not int or m["policy_version"] != version:
             raise ValueError("Metrics must belong to the current policy version")
+        if m.get("accounting") != "one-money-v1":
+            raise ValueError("Profit must include storage, forum charges and voluntary refunds; exclude capital grants")
         for key in ("completed_tasks", "settlements", "refunds", "net_profit"):
             if type(m.get(key)) is not int or (key != "net_profit" and m[key] < 0):
                 raise ValueError("Missing/invalid settled cohort metrics")

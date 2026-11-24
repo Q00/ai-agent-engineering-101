@@ -10,6 +10,7 @@ from pathlib import Path
 import time
 
 from strategy.round3_math import buying_terms, selling_terms, closing_context as round3_closing_context
+from strategy.economy import wallet_cash, current_product, storage_forecast
 
 HERE = Path(__file__).resolve().parent
 
@@ -113,7 +114,9 @@ No guessed demand, Round 3 records, or market writes are used here.
     if data is None:
         return {"status": "unavailable", "reason": "No fresh Round 4 evidence; forge a reader first"}
     try:
-        cash = integer(data["cash"])
+        wallet_available = wallet_cash(data)
+        due = integer(data["storage_due_credits"]) + integer(data["forum_due_credits"])
+        cash = max(0, wallet_available - due)
         units, sales = data["units"], data["sales"]
         if not isinstance(units, list) or not isinstance(sales, list):
             raise ValueError("Incomplete inventory")
@@ -124,6 +127,7 @@ No guessed demand, Round 3 records, or market writes are used here.
                 raise ValueError("Unknown inventory kind/SKU")
             kinds[unit["sku"]] = unit["kind"]
             if unit["available"] is True:
+                current_product(unit, data["rules"], now)
                 held[unit["sku"]] += 1
         recent = Counter()
         receipts = set()
@@ -138,6 +142,8 @@ No guessed demand, Round 3 records, or market writes are used here.
             raise ValueError("No current supply schedule")
         cover = opens - now + 1200  # R3 stock_analysis coverage rule
         restock = cfg["restock"]
+        forecast = storage_forecast(units, data["rules"], cover)
+        reserve = (cash * restock["cash_reserve_percent"] + 99) // 100
         targets = []
         for sku in sorted(set(held) | set(recent))[:64]:
             kind = kinds.get(sku, data.get("catalog", {}).get(sku, {}).get("kind"))
@@ -150,7 +156,10 @@ No guessed demand, Round 3 records, or market writes are used here.
         priority = restock.get("priority_skus", [])
         targets.sort(key=lambda row: (priority.index(row["sku"]) if row["sku"] in priority else len(priority), row["sku"]))
         return {"status": "advisory", "targets": targets, "priority_skus": priority, "held_units": len(units),
-                "cash_reserve": (cash * restock["cash_reserve_percent"] + 99) // 100,
+                "wallet_available_credits": wallet_available, "unpaid_charges_credits": due,
+                "cash_reserve": reserve, "storage_forecast_credits": forecast,
+                "max_new_stock_cost_credits": max(0, cash - reserve - forecast),
+                "max_supply_total_credits": max(0, wallet_available - reserve - forecast),
                 "max_units_per_run": min(restock["max_units_per_run"], max(0, restock["max_stock_units"] - len(units))),
                 "qualification": "Forecast only. Profitability, refunds, demand diversity, depth, budget and supply gates still apply."}
     except (KeyError, ValueError, TypeError, AttributeError, OverflowError):
@@ -174,9 +183,10 @@ def role_context(root, role, now=None):
     if data:
         try:
             if role == "buyer":
-                result["calculated_terms"] = buyer_terms(data["budget"], data["product"], data["order"], data["fees"], cfg["buyer"])
+                budget = min(integer(data["budget"]), wallet_cash(data))
+                result["calculated_terms"] = buyer_terms(budget, data["product"], data["order"], data["fees"], cfg["buyer"])
             else:
-                result["calculated_terms"] = [{"unit_id": u["id"], **seller_terms(u, data["fees"], cfg["shop"])}
+                result["calculated_terms"] = [{"unit_id": u["id"], **seller_terms(current_product(u, data["rules"], now), data["fees"], cfg["shop"])}
                                               for u in data["units"][:64] if u.get("available") is True]
         except (KeyError, ValueError, TypeError, AttributeError):
             result["calculated_terms"] = {"status": "unavailable", "reason": "Verified cost, grade, fees and order required"}
