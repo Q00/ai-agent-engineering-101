@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Round 4 operations: one tmux session with three windows (proxy, agent, watch) that keeps the agent running.
+# Round 4 operations: one tmux session with four windows (proxy, agent, watch, brain) that keeps the agent running.
 #
 #   ops/run.sh start [options]   start the session (or bring back windows that died)
 #   ops/run.sh stop  [options]   stop the kit, then the session
@@ -502,6 +502,21 @@ proxy_loop() {
   done
 }
 
+brain_loop() {                       # ops/brain.py: the analyst (Sonnet, 3 h) and the strategist (Opus, 6 h and on events)
+  load_env "$1"
+  trap 'STOP=1' INT TERM HUP
+  local flags=(--dir "$DIR" --state-dir "$STATE" --market "$MARKET" --name "$NAME" --proxy "$PROXY_URL")
+  [ "$MODE" = rehearsal ] && flags+=(--dry-run)
+  local rc
+  while [ -z "${STOP:-}" ]; do
+    "$PY" -I -u "$OPS/brain.py" loop "${flags[@]}"
+    rc=$?
+    [ -n "${STOP:-}" ] && break
+    say "brain 종료 (코드 $rc): 60초 뒤 다시 시작"
+    sleep 60 & wait $!
+  done
+}
+
 watch_loop() {
   load_env "$1"
   trap 'STOP=1' INT TERM HUP
@@ -536,6 +551,7 @@ new_session() {                      # a placeholder window first, so every real
   [ "$PROXY_MODE" = 1 ] && new_window proxy
   new_window agent
   new_window watch
+  [ "$PROXY_MODE" = 1 ] && new_window brain
   tmux kill-window -t "=$SESSION:init" 2>/dev/null
   tmux select-window -t "=$SESSION:agent" 2>/dev/null
   return 0
@@ -595,7 +611,7 @@ cmd_start() {
   fi
   if tmux has-session -t "=$SESSION" 2>/dev/null; then
     local want=(agent watch) name dead
-    [ "$PROXY_MODE" = 1 ] && want=(proxy agent watch)
+    [ "$PROXY_MODE" = 1 ] && want=(proxy agent watch brain)
     for name in "${want[@]}"; do
       dead=$(tmux list-windows -t "=$SESSION" -F '#{window_name} #{pane_dead}' | awk -v n="$name" '$1 == n {print $2}')
       if [ -z "$dead" ]; then new_window "$name"; say "창 $name 새로 만듦"
@@ -635,7 +651,7 @@ stop_kit() {                         # Ctrl-C to the kit, then wait up to 25 s f
 live_panes() { tmux list-panes -s -t "=$SESSION" -F '#{pane_pid} #{pane_dead}' 2>/dev/null | awk '$2 == 0 {print $1}'; }
 
 loop_procs() {                       # every loop process of this folder (the loops and their subshells)
-  pgrep -f -- "run\.sh (agent|proxy|watch)-loop $(printf '%s' "$ENVFILE" | sed 's/[][\.*^$]/\\&/g')" 2>/dev/null
+  pgrep -f -- "run\.sh (agent|proxy|watch|brain)-loop $(printf '%s' "$ENVFILE" | sed 's/[][\.*^$]/\\&/g')" 2>/dev/null
 }
 
 cmd_stop() {
@@ -775,6 +791,7 @@ main() {
     agent-loop) agent_loop "$@" ;;
     proxy-loop) proxy_loop "$@" ;;
     watch-loop) watch_loop "$@" ;;
+    brain-loop) brain_loop "$@" ;;
     *) sed -n '2,/^set -uo/{/^#/s/^# \{0,1\}//p}' "${BASH_SOURCE[0]}"; exit 2 ;;
   esac
 }

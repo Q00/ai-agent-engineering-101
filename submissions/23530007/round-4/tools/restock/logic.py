@@ -29,10 +29,11 @@ def run(args, kit):
             plan = []
     plan = plan or DEF
     try:
-        cap = int(json.load(open("state/cap.json")).get("cap", 400000))
+        cj = json.load(open("state/cap.json"))
+        cap = int(cj.get("target", 200000))
     except Exception:
-        cap = 400000
-    cap = min(cap, 400000)
+        cap = 200000
+    cap = max(200000, min(cap, 1500000))
     inv = c.get("/api/inventory").json()
     have = {}
     scost = 0
@@ -41,7 +42,7 @@ def run(args, kit):
         scost += int(u.get("cost") or 0)
     bal = inv.get("balance") or 0
     if scost >= cap:
-        return {"bought": [], "spent": 0, "skipped": [["all", "stockcap"]], "stock_cost": scost}
+        return {"bought": [], "spent": 0, "skipped": [["all", "target"]], "stock_cost": scost, "target": cap}
     cat = c.get("/api/catalog").json()
     if isinstance(cat, dict):
         cat = cat.get("items") or cat.get("catalog") or []
@@ -54,7 +55,7 @@ def run(args, kit):
         if time.time() > closes - 15 or spent >= maxs:
             break
         if scost + spent >= cap:
-            skipped.append([s, "stockcap"]); break
+            skipped.append([s, "target"]); break
         x = cm.get(s)
         if not x:
             skipped.append([s, "nocat"]); continue
@@ -84,7 +85,7 @@ def run(args, kit):
                     bad = "short"
             elif u.get("grade") == "C":
                 bad = "C"
-        if bad or spent + q["total"] > maxs or scost + spent + q["total"] > cap:
+        if bad or spent + q["total"] > maxs or scost + spent + q["total"] > cap or bal - spent - q["total"] < 1500000:
             skipped.append([s, bad or "cap"]); continue
         p = q["pay"]
         tx = kit.pay(p["to"], int(p["wei"]), p["data"], "shop")
@@ -93,4 +94,4 @@ def run(args, kit):
             spent += q["total"]; bought.append([s, n, q["total"]])
         else:
             skipped.append([s, "pay" + str(r2.status_code)])
-    return {"bought": bought, "spent": spent, "skipped": skipped, "stock_cost": scost}
+    return {"bought": bought, "spent": spent, "skipped": skipped, "stock_cost": scost, "target": cap}

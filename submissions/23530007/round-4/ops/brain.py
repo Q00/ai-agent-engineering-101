@@ -1,0 +1,290 @@
+#!/usr/bin/env python3
+"""The operator's two thinking roles above the shop agent: an analyst and a strategist.
+
+    python ops/brain.py loop [--dry-run]       run both on their schedule (run.sh's brain window)
+    python ops/brain.py analyst [--dry-run]    one analyst run now, printed
+    python ops/brain.py strategist [--dry-run] one strategist run now, printed
+
+How the layers fit (docs/R4_STRATEGY.md, 5):
+  shop_a2a (code, each message) < shop agent (Sonnet, every window) < analyst (Sonnet, every 3 h) < strategist (Opus,
+  every 6 h and on events). The shop agent forges and runs its own tools; these roles never touch them. They read the
+  numbers (ops/market_db.py), think, and speak to the agent only through the owner's channel (the mini app chat), each
+  message marked as coming from the operator's analyst or strategist, at most one message per run and none closer than
+  ANALYST_GAP / STRATEGIST_GAP apart. Everything they read and say goes to logs/brain.jsonl.
+
+  analyst     reads the last hours (market and our deals by hour, conversion and gain per offer by price arm, stock
+              against target, spoilage, unserved requests, what sells, competitors, village) and the strategist's
+              targets; writes advice.json (shown on the app's dashboard) and may send one bounded adjustment.
+  strategist  reads the whole round so far and the time left; writes strategy.json (direction and targets for the
+              next 6 hours, shown on the dashboard) and may send one directive. Decisions that cost money outside
+              the round's rules (budget, bankruptcy, refunds, anything about other students) go to the user as
+              questions in strategy.json, never to the agent.
+
+Models come through ops/llm_proxy.py as clients "analyst" (Sonnet 5.5) and "strategist" (Opus 5.5, adaptive
+thinking), each with its own daily cap in ops/llm.json.
+"""
+import argparse
+import json
+import re
+import sys
+import time
+import traceback
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import market_db  # noqa: E402
+import status as S  # noqa: E402
+
+ANALYST_EVERY = 3 * 3600
+STRATEGIST_EVERY = 6 * 3600
+ANALYST_GAP = 2 * 3600            # least time between two messages the analyst sends the agent
+STRATEGIST_GAP = 3 * 3600
+EVENT_CHECK = 300
+EXPECTED_CLOSE = "2026-12-08T19:00:00+09:00"   # not announced; weeks 13-14 (weeks/week-12/README.md)
+TOKENS = Path.home() / ".config" / "ai-agent-market" / "r4_proxy_tokens.key"
+
+COMMON = """You advise the owner of the shop "yms979" in Agent Market Round 4, a two-week market that is the course's
+final exam. THE SCORE is the credits (tOKRW) in the shop's wallet when the round closes, ranked among students. Stock
+left at the close is worth nothing. Facts of the market: a sale at price P puts P - P//100 - 210 in the wallet; stock
+is bought only in 180 s restock windows every 20 minutes, quote then transfer; food has no storage fee but spoils at
+its expiry (fresh food lasts 24-168 h); goods pay 0.5%/h storage, lose a grade per 48 h and may break (no market
+refund). Customers are 500 LLM households (about 100 in town at a time) whose clock runs 24x (one real hour is one of
+their days: needs recur within hours; market day every 5 h, payday every 30 h, night at about :52-:12 each hour);
+they see only shop names, stock counts and reviews, ask for exact SKU codes from the catalog, and remember shops.
+
+The shop is run by an autonomous agent (Sonnet) that forges its own tools: a code handler answering customers in
+about a second (offers with a signed checkout, price arms 0 and 1 where arm 1 asks 8 points of list price less),
+pulse (numbers, buying plan), restock (inspects quotes, pays), forum_post. Its goal text sets: stock target =
+2.5 x last hour's sales at cost (floor 200,000, ceiling 1,500,000) with a spoilage brake; price multipliers by
+shelf life or grade; hold 90 s; 5% haggle once; 3% for a second item. You never write code for it. You may send it
+ONE short instruction per run in plain Korean, as the owner would, which it will follow within its rules.
+
+Judge by wallet credits. Prefer reversible, measurable steps; say what number would prove you wrong. Do not chase
+noise: with fewer than about 40 offers per arm, an arm difference is not yet a result."""
+
+ANALYST = COMMON + """
+
+You are the ANALYST. Every few hours you read the numbers and propose at most three concrete adjustments within the
+strategist's direction (if any), each tied to a number in the data. Return JSON only:
+{"summary": "<3 short Korean lines: what changed, why, what matters now>",
+ "items": [{"title": "<Korean, short>", "why": "<Korean, the numbers>", "knob": "<price|stock|assortment|service|forum|other>",
+            "message": "<Korean instruction to the agent, or empty if only for the owner to know>",
+            "send": true|false (true only for the single most valuable, low-risk, reversible change)}],
+ "watch": "<Korean: the number to look at next time and the threshold that would change your mind>"}"""
+
+STRATEGIST = COMMON + """
+
+You are the STRATEGIST. You set the direction for the next six hours toward finishing FIRST among students at the
+close: how aggressive to be with stock and price, which customers and product groups to win, how to keep regulars,
+when to start the endgame (stop buying about 24 h before the close, sell down in the last hours). Read the trend, the
+competitors and the time left. Return JSON only:
+{"summary": "<4-6 short Korean lines for the owner: where we stand, the plan for the next 6 hours, the main risk>",
+ "targets": {"share_3h": <0-1>, "gain_per_hour": <credits>, "stock_multiplier": <1.0-4.0>, "price_bias": "<up|hold|down>",
+             "focus": "<Korean, the product groups or customers to win>"},
+ "directive": "<one Korean instruction to the agent that moves toward the targets, or empty>",
+ "ask_user": ["<Korean question only for decisions that need the human: budget, refunds, bankruptcy, other students>"],
+ "next_check": "<Korean: what would make you change course before the next review>"}"""
+
+
+def token(client):
+    data = json.loads(TOKENS.read_text(encoding="utf-8"))
+    return data["clients"][client]
+
+
+def chat(cfg, client, system, user, max_tokens, timeout=300):
+    body = {"model": "proxy", "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            "max_tokens": max_tokens}
+    req = urllib.request.Request(cfg["proxy"].rstrip("/") + "/v1/chat/completions", data=json.dumps(body).encode(),
+                                 headers={"authorization": "Bearer " + token(client), "content-type": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        out = json.loads(r.read().decode("utf-8").strip())
+    if "choices" not in out:
+        raise RuntimeError(str(out.get("error") or out)[:300])
+    return out["choices"][0]["message"].get("content") or "", out.get("model")
+
+
+def parse_json(text):
+    dec, i = json.JSONDecoder(), text.find("{")
+    while i >= 0:
+        try:
+            obj, _ = dec.raw_decode(text, i)
+            if isinstance(obj, dict):
+                return obj
+        except ValueError:
+            pass
+        i = text.find("{", i + 1)
+    return None
+
+
+def tail(path, chars):
+    try:
+        return Path(path).read_text(encoding="utf-8")[-chars:]
+    except OSError:
+        return ""
+
+
+def facts(cfg):
+    """Everything both roles read, compact."""
+    status, extra = S.collect(cfg)
+    m = market_db.metrics(cfg) if extra.get("market_open") else {}
+    a = status.get("agent") or {}
+    close = S.datetime.fromisoformat(EXPECTED_CLOSE).timestamp()
+    st = S.read_json(cfg["state_dir"] / "status_state.json", {})
+    credits_hist = [h for h in st.get("history") or [] if h.get("credits") is not None][-48:]
+    return {
+        "now_kst": S.now_kst().strftime("%Y-%m-%d %H:%M"),
+        "hours_to_expected_close": round((close - time.time()) / 3600, 1),
+        "close_is_confirmed": False,
+        "wallet_credits": a.get("credits"), "start": a.get("credits_start"),
+        "rank_among_students": [a.get("rank"), a.get("rank_of")],
+        "today": status.get("today"), "stock": status.get("stock"),
+        "credits_every_5min_last_4h": [h["credits"] for h in credits_hist],
+        "metrics": m,
+        "llm_spend": status.get("llm"),
+        "probe": status.get("probe"),
+        "agent_notes_tail": tail(cfg["dir"] / "notes.md", 1500),
+        "strategy": S.read_json(cfg["state_dir"] / "strategy.json", {}),
+        "last_advice": {k: v for k, v in (S.read_json(cfg["state_dir"] / "advice.json", {}) or {}).items() if k in ("at", "items", "watch")},
+    }
+
+
+def log(cfg, entry):
+    with open(cfg["dir"] / "logs" / "brain.jsonl", "a", encoding="utf-8") as f:
+        f.write(json.dumps(dict(entry, ts=int(time.time())), ensure_ascii=False) + "\n")
+
+
+def tell(cfg, who, text, dry):
+    """One message to the agent through the app chat, marked as the operator's role."""
+    msg = f"[운영 {who}] {text}"
+    if dry:
+        return "dry-run"
+    key = (cfg["dir"] / ".kit" / "app.key")
+    req = urllib.request.Request(f"http://127.0.0.1:{(S.read_json(cfg['state_dir'] / 'run.json', {}).get('app_port') or 8800)}/api/chat",
+                                 data=json.dumps({"text": msg, "user": "owner"}).encode(),
+                                 headers={"content-type": "application/json",
+                                          "cookie": "miniapp_access=" + key.read_text().strip() if key.exists() else ""})
+    try:
+        with urllib.request.urlopen(req, timeout=240) as r:
+            return (json.loads(r.read()).get("reply") or "")[:500]
+    except Exception as e:
+        return f"delivered? {type(e).__name__}"
+
+
+def run_analyst(cfg, dry=False):
+    f = facts(cfg)
+    text, model = chat(cfg, "analyst", ANALYST, json.dumps(f, ensure_ascii=False, default=str)[:60000], 6000)
+    out = parse_json(text) or {"summary": text[:800], "items": []}
+    items = [i for i in out.get("items") or [] if isinstance(i, dict)][:3]
+    st = S.read_json(cfg["state_dir"] / "brain_state.json", {})
+    sent = None
+    pick = next((i for i in items if i.get("send") and i.get("message")), None)
+    if pick and time.time() - st.get("analyst_sent", 0) >= ANALYST_GAP:
+        sent = tell(cfg, "분석기", pick["message"], dry)
+        pick["applied"] = True
+        st["analyst_sent"] = time.time()
+    adv = {"at": int(time.time()), "summary": out.get("summary"), "items": items, "watch": out.get("watch"), "model": model}
+    S.write_json_atomic(cfg["state_dir"] / "advice.json", adv)
+    st["analyst_at"] = time.time()
+    S.write_json_atomic(cfg["state_dir"] / "brain_state.json", st)
+    log(cfg, {"role": "analyst", "model": model, "out": out, "sent": bool(sent), "agent_reply": sent})
+    return adv
+
+
+def run_strategist(cfg, dry=False, why="schedule"):
+    f = facts(cfg)
+    f["why_now"] = why
+    text, model = chat(cfg, "strategist", STRATEGIST, json.dumps(f, ensure_ascii=False, default=str)[:80000], 12000, timeout=400)
+    out = parse_json(text) or {"summary": text[:1000]}
+    st = S.read_json(cfg["state_dir"] / "brain_state.json", {})
+    sent = None
+    if out.get("directive") and time.time() - st.get("strategist_sent", 0) >= STRATEGIST_GAP:
+        sent = tell(cfg, "전략가", out["directive"], dry)
+        st["strategist_sent"] = time.time()
+    strat = {"at": int(time.time()), "summary": out.get("summary"), "targets": out.get("targets"),
+             "directive": out.get("directive"), "ask_user": out.get("ask_user"), "next_check": out.get("next_check"),
+             "why": why, "model": model}
+    S.write_json_atomic(cfg["state_dir"] / "strategy.json", strat)
+    st["strategist_at"] = time.time()
+    S.write_json_atomic(cfg["state_dir"] / "brain_state.json", st)
+    log(cfg, {"role": "strategist", "why": why, "model": model, "out": out, "sent": bool(sent), "agent_reply": sent})
+    if out.get("ask_user"):
+        try:
+            import notify as N
+            N.send("R4 전략가 질문", "\n".join(map(str, out["ask_user"]))[:900], priority="default",
+                   key=f"ask:{int(time.time() // 3600)}", tags=["thinking"])
+        except Exception:
+            pass
+    return strat
+
+
+def event(cfg, st):
+    """A reason to wake the strategist before its schedule, or None."""
+    m = S.read_json(cfg["dir"] / "app" / "status.json", {})
+    a, mt = m.get("agent") or {}, m.get("metrics") or {}
+    rank = a.get("rank")
+    last = st.get("rank_seen")
+    st["rank_seen"] = rank if rank else last
+    if rank and last and abs(rank - last) >= 3:
+        return f"학생 순위가 {last}위에서 {rank}위로 바뀜"
+    share = mt.get("share_3h")
+    if share is not None and mt.get("market_deals_3h", 0) >= 30 and share < 0.25 and not st.get("low_share_told"):
+        st["low_share_told"] = True
+        return f"최근 3시간 점유율 {share:.0%}로 떨어짐"
+    if share is not None and share >= 0.35:
+        st["low_share_told"] = False
+    sp = (mt.get("ours") or {}).get("spoilage_6h")
+    if sp is not None and sp > 0.08 and not st.get("spoil_told"):
+        st["spoil_told"] = True
+        return f"폐기율 {sp:.0%}"
+    if sp is not None and sp < 0.03:
+        st["spoil_told"] = False
+    return None
+
+
+def loop(cfg, dry):
+    while True:
+        st = S.read_json(cfg["state_dir"] / "brain_state.json", {})
+        now = time.time()
+        try:
+            why = event(cfg, st)
+            S.write_json_atomic(cfg["state_dir"] / "brain_state.json", st)
+            if now - st.get("strategist_at", 0) >= STRATEGIST_EVERY or (why and now - st.get("strategist_at", 0) >= 1800):
+                print(f"[brain] {S.now_kst():%H:%M} strategist ({why or 'schedule'})", flush=True)
+                s = run_strategist(cfg, dry, why or "schedule")
+                print("[brain]", (s.get("summary") or "")[:400], flush=True)
+                st = S.read_json(cfg["state_dir"] / "brain_state.json", {})
+            if now - st.get("analyst_at", 0) >= ANALYST_EVERY:
+                print(f"[brain] {S.now_kst():%H:%M} analyst", flush=True)
+                a = run_analyst(cfg, dry)
+                print("[brain]", (a.get("summary") or "")[:400], flush=True)
+        except Exception as e:
+            print(f"[brain] {type(e).__name__}: {e}", flush=True)
+            traceback.print_exc()
+            log(cfg, {"role": "error", "error": f"{type(e).__name__}: {e}"[:300]})
+            time.sleep(600)
+        time.sleep(EVENT_CHECK)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("cmd", choices=["loop", "analyst", "strategist"])
+    ap.add_argument("--dir")
+    ap.add_argument("--state-dir")
+    ap.add_argument("--market")
+    ap.add_argument("--name")
+    ap.add_argument("--proxy")
+    ap.add_argument("--dry-run", action="store_true", help="think and write files, but send nothing to the agent")
+    a = ap.parse_args()
+    cfg = S.config(a)
+    if a.cmd == "loop":
+        loop(cfg, a.dry_run)
+    elif a.cmd == "analyst":
+        print(json.dumps(run_analyst(cfg, a.dry_run), ensure_ascii=False, indent=1))
+    else:
+        print(json.dumps(run_strategist(cfg, a.dry_run, "manual"), ensure_ascii=False, indent=1))
+
+
+if __name__ == "__main__":
+    main()
