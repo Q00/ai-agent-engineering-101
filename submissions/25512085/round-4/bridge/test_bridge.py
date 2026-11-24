@@ -31,6 +31,12 @@ def shared_model():
 
 
 class BridgeTests(unittest.TestCase):
+    def enterContext(self, manager):
+        """TestCase.enterContext compatibility for the deployed Python 3.10."""
+        result = manager.__enter__()
+        self.addCleanup(manager.__exit__, None, None, None)
+        return result
+
     messages = [{"role": "system", "content": "private-prompt"},
                 {"role": "user", "content": "next"}]
     path = "/v1/chat/completions"
