@@ -171,6 +171,12 @@ miniapp.offer('show_card', 'show the person a card in the chat; args {title, bod
   cards.push({who: 'card', title: a.title || '', text: a.body || '', ts: Date.now() / 1000}); draw(); return 'shown';
 });
 
+// Read the device clock without giving the agent access to private app data.
+miniapp.offer('current_time', 'Read the device time and time zone; this is not the market server clock.', () => ({
+  iso: new Date().toISOString(),
+  time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone
+}));
+
 function draw() {
   const items = view.chat.concat(cards).sort((a, b) => a.ts - b.ts);
   const mine = view.chat.filter(m => m.who === me).length;
