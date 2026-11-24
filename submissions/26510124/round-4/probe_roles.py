@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Shop/buyer CLI response probe plus operations no-evidence gate; no market calls."""
+"""Shop CLI response probe plus operations no-evidence gate; no market calls."""
 from contextlib import redirect_stdout, redirect_stderr
 import json
 from pathlib import Path
@@ -36,8 +36,8 @@ def probe():
         try:
             agent = json.loads((ROOT / "agent.json").read_text())
             ctx = offline_context()
-            ctx["addresses"] = {"shop": "OFFLINE-NO-WALLET", "buyer": "OFFLINE-NO-WALLET"}
-            mind = MultiRoleMind(work, agent, None, SharedToolbox(work, ctx), ctx, ["shop", "buyer"])
+            ctx["addresses"] = {"shop": "OFFLINE-NO-WALLET"}
+            mind = MultiRoleMind(work, agent, None, SharedToolbox(work, ctx), ctx, ["shop"])
             for role, child in mind.minds.items():
                 child.toolbox = NoTools()
                 child.agent.update(max_steps=3, run_minutes=2)
@@ -53,7 +53,7 @@ def probe():
                 print(json.dumps({"role": role, "requested_model": agent["role_models"][role]["model"],
                                   "model_called": role != "operations",
                                   "answer": event.answer, "market": "not contacted"}, ensure_ascii=False), flush=True)
-            print("PASS: shop/buyer model replies; operations correctly skipped its model without evidence; no market/tools/wallets", flush=True)
+            print("PASS: shop model reply; operations correctly skipped its model without evidence; no market/tools/wallets", flush=True)
         finally:
             if (work / "logs").exists():
                 shutil.copytree(work / "logs", evidence / "runtime-logs")

@@ -45,7 +45,7 @@ def market_args(args, now=None):
     if now < OPEN_AT:
         raise ValueError("Round 4 opens 2026-11-24 19:00 KST; use preview_app.py before opening")
     return ["agent_kit.py", "run", "--dir", str(ROOT), "--market", "https://market.ourolabs.ai",
-            "--name", args.name, "--with-buyer", "--tunnel", "--app", "8800"] + (["--app-tunnel"] if args.app_tunnel else [])
+            "--name", args.name, "--shop-only", "--tunnel", "--app", "8800"] + (["--app-tunnel"] if args.app_tunnel else [])
 
 
 def main():

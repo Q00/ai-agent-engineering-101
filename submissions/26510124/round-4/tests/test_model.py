@@ -67,7 +67,8 @@ class ModelTests(unittest.TestCase):
         self.assertIn("https://market.ourolabs.ai", command)
         self.assertTrue(command[command.index("--dir") + 1].endswith("/round-4"))
         self.assertNotIn("--owner", command)
-        self.assertIn("--with-buyer", command)
+        self.assertNotIn("--with-buyer", command)
+        self.assertIn("--shop-only", command)
 
 
 if __name__ == "__main__":
