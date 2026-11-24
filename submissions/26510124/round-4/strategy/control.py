@@ -8,6 +8,7 @@ import math
 from pathlib import Path
 import tempfile
 import time
+from strategy.launch import service_priority
 
 
 def digest(value):
@@ -149,6 +150,8 @@ class PolicyController:
                     raise ValueError("Automatic operations disabled")
                 if state["active"]:
                     raise ValueError("Current experiment is still running; evaluation uses no model")
+                if not service_priority(data, now)['restock_allowed']:
+                    raise ValueError('Service discovery/recovery takes priority over new pricing experiments')
                 metrics = self.metrics(data, state["version"], now)
                 evidence_id = self.evidence_id(data)
                 if now < state["next_model_at"] or evidence_id == state["last_evidence"]:
@@ -185,6 +188,8 @@ class PolicyController:
                     raise ValueError("Automatic operations disabled")
                 if state["active"]:
                     raise ValueError("An experiment is already active")
+                if not service_priority(data, now)['restock_allowed']:
+                    raise ValueError('Resolve service incidents before applying a new pricing experiment')
                 if (not isinstance(proposal, dict) or set(proposal) != {"base_version", "evidence_id", "changes"}
                         or type(proposal["base_version"]) is not int or proposal["base_version"] != state["version"]):
                     raise ValueError("Stale/invalid policy proposal")

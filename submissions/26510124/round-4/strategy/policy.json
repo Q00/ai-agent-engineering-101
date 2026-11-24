@@ -59,7 +59,7 @@
         "minimum_buyers": 2,
         "minimum_shops": 2
       },
-      "exploration_units": 0,
+      "exploration_units": 2,
       "min_mature_sales": 3,
       "refund_recovery": {
         "enabled": true,
@@ -136,6 +136,13 @@
       "goods_warranty_buffer_hours": 6,
       "settlement_buffer_hours": 1,
       "clearance_markup_percent": 1
+    },
+    "initial_stock": {
+      "max_units_total": 2,
+      "max_skus": 2,
+      "max_capital_percent": 10,
+      "demand_max_age_seconds": 3600,
+      "min_food_shelf_seconds": 259200
     }
   },
   "buyer": {

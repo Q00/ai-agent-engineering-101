@@ -1,0 +1,90 @@
+"""Initial stock and service priorities from normalized evidence; no API tools."""
+from strategy.economy import natural, timestamp
+
+
+def service_priority(data, now):
+    """Missing reconciliation is not evidence that no customer is owed money."""
+    try:
+        service = data['service']
+        if not 0 <= now - timestamp(service['checked_at']) <= 300:
+            raise ValueError('Refresh payment/settlement/refund reconciliation')
+        issues = service['unresolved']
+        if not isinstance(issues, list):
+            raise ValueError('Verified unresolved transaction list required')
+        for issue in issues:
+            if (not isinstance(issue, dict) or not isinstance(issue.get('id'), str)
+                    or not issue['id'] or issue.get('kind') not in
+                    ('paid_unsettled', 'refund_due', 'uncertain_payment', 'tool_failure')):
+                raise ValueError('Unknown service incident')
+        return {'phase': 'recover' if issues else 'trade', 'restock_allowed': not issues,
+                'issues': issues[:32], 'requires_sales_history': False,
+                'next': 'Verify and resolve incidents before new stock purchases' if issues
+                        else 'Observe demand, buy a small supported lot, sell and reconcile'}
+    except (KeyError, TypeError, ValueError):
+        return {'phase': 'discover', 'restock_allowed': False, 'requires_sales_history': False,
+                'next': 'Forge/read current cards and reconcile wallet, payments, stock and refunds first'}
+
+
+def launch_plan(data, cfg, now, stock_budget, total_budget, held):
+    """At most two initial units across restarts, supported by fresh demand.
+
+Counters are lifetime confirmed wholesale acquisitions and all-in spending, from
+durable receipts; never infer them from current stock or reset when stock is sold.
+"""
+    limits = cfg['initial_stock']
+    history = data['launch']
+    acquired = natural(history['acquired_units'])
+    spent = natural(history['spent_credits'])
+    capital = natural(history['capital_credits'])  # Actual initial grant received, not promised.
+    remaining_units = max(0, limits['max_units_total'] - acquired)
+    remaining_budget = max(0, capital * limits['max_capital_percent'] // 100 - spent)
+    total_cap = min(total_budget, remaining_budget)
+    # Old storage/forum dues are part of the supply quote, even for the first lot.
+    unpaid = natural(data['storage_due_credits']) + natural(data['forum_due_credits'])
+    stock_cap = min(stock_budget, max(0, total_cap - unpaid))
+    signals = data['demand_signals']
+    if not isinstance(signals, list):
+        raise ValueError('Observed demand list required')
+    candidates, seen = {}, set()
+    for signal in signals:
+        sku, event = signal['sku'], signal['event_id']
+        if not isinstance(sku, str) or not sku or not isinstance(event, str) or not event:
+            raise ValueError('Demand must name a SKU and an observed event')
+        if event in seen:
+            continue
+        seen.add(event)
+        if (not 0 <= now - timestamp(signal['at']) <= limits['demand_max_age_seconds']
+                or signal['kind'] not in ('customer_request', 'public_sale')
+                or not str(signal['source']).startswith('https://') or held.get(sku, 0)):
+            continue
+        product = data['catalog'][sku]
+        if product['kind'] not in ('food', 'goods'):
+            continue
+        cost = natural(product['unit_cost_credits'], 1)
+        profit = product['expected_net_profit_credits']
+        if type(profit) is not int or profit <= 0:
+            continue
+        if (product['kind'] == 'food'
+                and natural(product['shelf_seconds']) < limits['min_food_shelf_seconds']):
+            continue
+        candidates.setdefault(sku, {'sku': sku, 'kind': product['kind'], 'unit_cost_credits': cost,
+                                    'signals': 0, 'expected_net_profit_credits': profit})['signals'] += 1
+    targets, budget_left, food_spent = [], stock_cap, 0
+    food_cap = max(0, stock_cap * cfg['restock']['max_food_cost_percent'] // 100
+                   - sum(natural(u['cost'], 1) for u in data['units'] if u['kind'] == 'food'))
+    for item in sorted(candidates.values(), key=lambda x: (-x['signals'], x['unit_cost_credits'], x['sku'])):
+        if len(targets) >= min(remaining_units, limits['max_skus']):
+            break
+        cost = item['unit_cost_credits']
+        if cost > budget_left:
+            continue
+        if item['kind'] == 'food' and food_spent + cost > food_cap:
+            continue
+        targets.append(dict(item, available=0, confirmed_sales_last_hour=0, target=1, needed=1,
+                            basis='initial_observed_demand'))
+        budget_left -= cost
+        if item['kind'] == 'food':
+            food_spent += cost
+    return {'targets': targets, 'remaining_units': remaining_units,
+            'max_new_stock_cost_credits': stock_cap, 'max_supply_total_credits': total_cap,
+            'qualification': 'One unit per SKU. Estimates require a fresh profitable supply quote; no payment authority.'}

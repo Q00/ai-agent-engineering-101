@@ -48,11 +48,13 @@ class StrategyTests(unittest.TestCase):
 
     def test_analysis_deduplicates_sales_and_does_not_guess_missing_state(self):
         cfg = policy()["shop"]
-        sale = {"receipt_id": "r1", "sku": "milk", "status": "settled", "at": 9900}
+        sale = {"receipt_id": "r1", "sku": "milk", "status": "settled", "at": 9900, "net_profit": 10}
         data = {"cash": 1000, "units": [{"sku": "milk", "kind": "food", "available": True, "grade": "A", "grade_observed_at": 10000, "expires_at": 11000, "cost": 10, "storage_cost": 0}],
                 "sales": [sale, sale, dict(sale, receipt_id="r2", status="pending")], "next_supply_at": 10100}
         data.update(money={"credit_wei": 7, "balance_wei": 7000, "gas_reserve_wei": 0, "pending_outgoing_wei": 0},
                     storage_due_credits=0, forum_due_credits=0, rules={"storage_per_day_bps": 1200})
+        data.update(service={"checked_at": 10000, "unresolved": []},
+                    launch={"capital_credits": 1000, "acquired_units": 2, "spent_credits": 20}, demand_signals=[])
         result = inventory_analysis(data, cfg, 10000)
         self.assertEqual(result["targets"][0]["confirmed_sales_last_hour"], 1)
         self.assertEqual(result["targets"][0]["target"], 1)

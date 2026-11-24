@@ -11,6 +11,7 @@ import time
 
 from strategy.round3_math import buying_terms, selling_terms, closing_context as round3_closing_context
 from strategy.economy import wallet_cash, current_product, storage_forecast
+from strategy.launch import launch_plan, service_priority
 
 HERE = Path(__file__).resolve().parent
 
@@ -121,15 +122,17 @@ No guessed demand, Round 3 records, or market writes are used here.
         if not isinstance(units, list) or not isinstance(sales, list):
             raise ValueError("Incomplete inventory")
         held = Counter()
+        owned = Counter()
         kinds = {}
         for unit in units:
             if unit["kind"] not in ("food", "goods") or not isinstance(unit["sku"], str):
                 raise ValueError("Unknown inventory kind/SKU")
             kinds[unit["sku"]] = unit["kind"]
+            owned[unit["sku"]] += 1
             if unit["available"] is True:
                 current_product(unit, data["rules"], now)
                 held[unit["sku"]] += 1
-        recent = Counter()
+        recent, profitable = Counter(), Counter()
         receipts = set()
         for sale in sales:
             if (sale.get("status") == "settled" and isinstance(sale.get("receipt_id"), str)
@@ -137,6 +140,8 @@ No guessed demand, Round 3 records, or market writes are used here.
                     and 0 <= now - sale["at"] <= 3600):
                 receipts.add(sale["receipt_id"])
                 recent[sale["sku"]] += integer(sale.get("units", 1), 1)
+                if type(sale.get("net_profit")) is int and sale["net_profit"] > 0:
+                    profitable[sale["sku"]] += integer(sale.get("units", 1), 1)
         opens = data["next_supply_at"]
         if type(opens) not in (int, float) or not math.isfinite(opens) or opens < now:
             raise ValueError("No current supply schedule")
@@ -150,17 +155,37 @@ No guessed demand, Round 3 records, or market writes are used here.
             if kind not in ("food", "goods"):
                 continue
             cap = restock["max_food_units_per_sku"] if kind == "food" else restock["max_units_per_sku"]
-            target = min(cap, math.ceil(recent[sku] * cover / 3600) + int(recent[sku] > 0))
+            target = min(cap, math.ceil(profitable[sku] * cover / 3600) + int(profitable[sku] > 0))
             targets.append({"sku": sku, "available": held[sku], "confirmed_sales_last_hour": recent[sku],
-                            "target": target, "needed": max(0, target - held[sku])})
+                            "profitable_sales_last_hour": profitable[sku],
+                            "target": target, "needed": max(0, target - owned[sku]), 'basis': 'profitable_settlements'})
+        stock_budget = max(0, cash - reserve - forecast)
+        total_budget = max(0, wallet_available - reserve - forecast)
+        launch = launch_plan(data, cfg, now, stock_budget, total_budget, owned)
+        targets.extend(t for t in launch['targets'] if t['sku'] not in profitable)
+        if not any(t['needed'] > 0 and t['basis'] == 'profitable_settlements' for t in targets):
+            stock_budget = min(stock_budget, launch['max_new_stock_cost_credits'])
+            total_budget = min(total_budget, launch['max_supply_total_credits'])
+            if not any(t['needed'] > 0 for t in targets):
+                stock_budget = total_budget = 0
+        workflow = service_priority(data, now)
+        if not workflow['restock_allowed']:
+            for row in targets:
+                row['needed'] = 0
+            stock_budget = total_budget = 0
+            launch.update(max_new_stock_cost_credits=0, max_supply_total_credits=0)
+            for row in launch['targets']:
+                row['needed'] = 0
         priority = restock.get("priority_skus", [])
         targets.sort(key=lambda row: (priority.index(row["sku"]) if row["sku"] in priority else len(priority), row["sku"]))
         return {"status": "advisory", "targets": targets, "priority_skus": priority, "held_units": len(units),
                 "wallet_available_credits": wallet_available, "unpaid_charges_credits": due,
                 "cash_reserve": reserve, "storage_forecast_credits": forecast,
-                "max_new_stock_cost_credits": max(0, cash - reserve - forecast),
-                "max_supply_total_credits": max(0, wallet_available - reserve - forecast),
-                "max_units_per_run": min(restock["max_units_per_run"], max(0, restock["max_stock_units"] - len(units))),
+                "max_new_stock_cost_credits": stock_budget,
+                "max_supply_total_credits": total_budget,
+                "initial_stock": launch, "workflow": workflow,
+                "max_units_per_run": min(restock["max_units_per_run"], max(0, restock["max_stock_units"] - len(units)),
+                                         sum(row['needed'] for row in targets)),
                 "qualification": "Forecast only. Profitability, refunds, demand diversity, depth, budget and supply gates still apply."}
     except (KeyError, ValueError, TypeError, AttributeError, OverflowError):
         return {"status": "unavailable", "reason": "Incomplete/invalid normalized inventory observations"}
@@ -178,6 +203,7 @@ def role_context(root, role, now=None):
     if state is not None:
         result["operations_policy"] = state
     if role != "buyer":
+        result['workflow'] = service_priority(data, now)
         result["inventory_analysis"] = inventory_analysis(data, cfg["shop"], now)
     result["calculated_terms"] = []
     if data:
