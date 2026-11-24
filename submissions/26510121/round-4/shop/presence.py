@@ -1,7 +1,9 @@
 """Public shop descriptions, truthful forum drafts and weak demand hints."""
 
 from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 import hashlib
+import re
 
 from .policy import match_catalog, normalize
 from .store import json_text
@@ -11,6 +13,9 @@ WITHDRAWN = ("구했어요", "구했습니다", "필요없", "판매합니다", 
 SHOP_INTRO = "안녕하세요, seochanit입니다. 지금 판매 가능한 재고를 확인해 빠르게 안내합니다."
 SHOP_CONTACT = "상품명이나 SKU, 필요한 수량·시각을 알려주시면 가격·등급·유통기한을 확인해 드립니다."
 SHOP_SUPPORT = "결제 후 문제가 생기면 같은 대화에서 원래 거래를 확인해 드립니다."
+EXPLICIT_SALE = re.compile(r"수락|구매할게|살게|주문할게|결제|진행해|확정|깎아|할인|보증")
+SKU_CODE = re.compile(r"\bG[0-9a-f]{8}\b", re.IGNORECASE)
+KST = timezone(timedelta(hours=9))
 
 
 @dataclass(frozen=True)
@@ -82,6 +87,40 @@ def card_description(items, now):
     available = _labels(current_items(items, now))
     details = " 판매 확인 품목 " + ", ".join(available) + "." if available else ""
     return " ".join((SHOP_INTRO, SHOP_CONTACT, SHOP_SUPPORT)) + details
+
+
+def availability_reply(body, text, now, *, reserved_units=()):
+    """Use the official inventory unit rows to answer simple A2A availability questions."""
+    if not isinstance(text, str) or not text.strip() or EXPLICIT_SALE.search(text):
+        return {"defer": True}
+    asked = {code.casefold() for code in SKU_CODE.findall(text)}
+    if not asked and not any(word in text for word in ("재고", "판매 가능", "품절")):
+        return {"defer": True}
+    if not isinstance(body, dict) or body.get("round") != 4 or not isinstance(body.get("units"), list):
+        return {"reply": "잠시 후 재고를 다시 확인해 주세요.", "state": "input_required"}
+    reserved, seen, groups = set(reserved_units), set(), {}
+    for row in body["units"]:
+        if not isinstance(row, dict):
+            continue
+        unit, sku = row.get("unit"), row.get("sku")
+        if not isinstance(unit, str) or not unit or unit in reserved or unit in seen or not isinstance(sku, str):
+            continue
+        if asked and sku.casefold() not in asked:
+            continue
+        expiry, grade, price = row.get("expires_at"), row.get("grade"), row.get("list_price")
+        if (expiry is not None and (type(expiry) not in (float, int) or not now < expiry < 4_102_444_800)
+                or grade not in {"A", "B", "C"} or type(price) is not int or price < 1):
+            continue
+        seen.add(unit)
+        key = sku, str(row.get("name") or sku)[:100], grade, price, expiry
+        groups[key] = groups.get(key, 0) + 1
+    if not groups:
+        return {"reply": "현재 요청하신 조건으로 판매 가능한 재고가 없습니다.", "state": "input_required"}
+    lines = []
+    for (sku, name, grade, price, expiry), qty in list(groups.items())[:5]:
+        end = datetime.fromtimestamp(expiry, KST).strftime("%Y-%m-%d %H:%M KST") if expiry is not None else "해당 없음"
+        lines.append(f"{name} ({sku}) {qty}개, {grade}등급, 기준가 {price} credits, 유통기한 {end}")
+    return {"reply": "\n".join(lines) + "\n원하시는 수량과 필요한 시각을 알려주세요.", "state": "input_required"}
 
 
 def forum_draft(items, now, *, a2a_ready, previous_fingerprint=None, last_published_at=None):

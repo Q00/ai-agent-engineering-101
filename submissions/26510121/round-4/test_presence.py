@@ -2,10 +2,26 @@ import unittest
 
 from shop.negotiation_bridge import input_fields
 from shop.policy import Item
-from shop.presence import PublicItem, card_description, demand_hints, forum_draft
+from shop.presence import PublicItem, availability_reply, card_description, demand_hints, forum_draft
 
 
 class PublicPresenceTests(unittest.TestCase):
+    def test_availability_counts_actual_units_and_keeps_the_conversation_open(self):
+        unit = {"unit": "u1", "sku": "G3314c8d9", "name": "스파게티", "grade": "B",
+                "list_price": 5700, "expires_at": 1050}
+        inventory = {"round": 4, "units": [unit, unit, dict(unit, unit="u2"), dict(unit, unit="old", expires_at=998)]}
+        result = availability_reply(inventory, "G3314c8d9 재고와 등급은?", 1000, reserved_units=("u2",))
+        self.assertEqual(result["state"], "input_required")
+        self.assertIn("1개, B등급, 기준가 5700 credits", result["reply"])
+        self.assertNotIn("u1", result["reply"])
+        self.assertEqual(availability_reply(inventory, "수락합니다", 1000), {"defer": True})
+
+    def test_availability_scopes_to_requested_sku_and_current_round(self):
+        inventory = {"round": 4, "units": [{"unit": "u1", "sku": "G3314c8d9", "grade": "A",
+                                            "list_price": 5700, "expires_at": None}]}
+        self.assertIn("재고가 없습니다", availability_reply(inventory, "G00000000 재고", 1000)["reply"])
+        self.assertIn("다시 확인", availability_reply(dict(inventory, round=3), "재고", 1000)["reply"])
+
     def test_filter_forum_to_fresh_unambiguous_customer_requests(self):
         post = {"id": 1, "role": "buyer", "round": 4, "author": "visitor", "ts": 100, "text": "비빔밥 구해요"}
         catalog = [Item("Gbowls", ("비빔밥",), "ready")]
