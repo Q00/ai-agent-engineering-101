@@ -91,7 +91,7 @@ def create_app(root, *, use_model=False):
         model = ClaudeModel(json.loads((ROOT / "agent.json").read_text()))
     mind = PreviewMind(root, model)
     toolbox = type("EmptyToolbox", (), {"tools": {}})()
-    web = miniapp.app(root, mind, toolbox, kit.Event, name="덕용상점")
+    web = miniapp.app(root, mind, toolbox, kit.Event, name="살림채움")
 
     async def preparation(_request):
         return JSONResponse({"mode": "claude" if use_model else "fixture", "market_connected": False,

@@ -58,7 +58,7 @@
     for (const msg of chat) {
       const agent = msg.who === 'agent', system = msg.who === 'kit';
       const item = node('article', 'message' + (!agent && !system ? ' user' : ''));
-      item.append(node('span', 'message-label', agent ? (msg.first ? '덕용상점 · 먼저 보낸 소식' : '덕용상점') : system ? '안내' : '나'));
+      item.append(node('span', 'message-label', agent ? (msg.first ? '살림채움 · 먼저 보낸 소식' : '살림채움') : system ? '안내' : '나'));
       item.append(node('div', 'message-body', String(msg.text ?? ''))); fragment.append(item);
     }
     $('messages').replaceChildren(fragment); $('welcome').hidden = chat.length > 0;
@@ -98,7 +98,7 @@
     document.title = news.unread ? `(${news.unread}) ${title}` : title;
     if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
       for (const msg of news.fresh) {
-        try { new Notification('덕용상점 · 먼저 보낸 소식', {body: String(msg.text ?? '')}); } catch (_) {}
+        try { new Notification('살림채움 · 먼저 보낸 소식', {body: String(msg.text ?? '')}); } catch (_) {}
       }
     }
     renderChat(state.chat || []); renderActivity(state); renderConsent(state.consents || []);

@@ -53,7 +53,7 @@ def main():
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("probe", help="one model call, no market registration or wallets")
     run = sub.add_parser("run", help="registers on the live market after opening; not a test")
-    run.add_argument("--name", default="dyishappy")
+    run.add_argument("--name", default="살림채움")
     run.add_argument("--app-tunnel", action="store_true")
     args = parser.parse_args()
     if args.command == "probe":

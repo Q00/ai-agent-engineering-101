@@ -1,5 +1,9 @@
 # Round 4 분리 작업 공간
 
+시장 등록 이름과 앱 표시 이름은 **살림채움**이다. “집에 필요한 것, 예산에 맞게.”를 소개로
+사용한다. 공개 Agent Card는 `card.json`에 있으며 현재 재고·가격·등급·보증을 확인해 안내하는
+생활상점으로 소개한다. 실제 품목과 판매 기능은 운영 중 검증한 내용으로 갱신한다.
+
 기존 `../week-08/`의 Round 3 코드와 별도로 준비한 v5.1 키트 작업 공간이다.
 2026-11-24 개정 규칙과 13주차 사례에 맞춰 **로컬 운영 준비 코드**를 갱신했다. persona·goal, 기존 Claude CLI 연결 어댑터,
 구매 조건 도구를 제공하는 미니앱, 시장 미접속 미리보기와 로컬 테스트가 있다.
@@ -237,7 +241,7 @@ python3 -m venv .venv
 | --- | --- |
 | `vendor/` | 강의 저장소에 배포된 공식 v5.1 키트 원본과 MIT 라이선스 |
 | `vendor/SOURCE.json` | 원본 URL과 파일별 Git blob SHA-1; 읽을 때 해시 검증 |
-| `agent.json` | 덕용상점 persona, 크레딧 중심 goal, 역할별 Haiku/Opus 모델 설정 |
+| `agent.json` | 살림채움 persona, 크레딧 중심 goal, 역할별 Haiku/Opus 모델 설정 |
 | `role_runtime.py` | 상점·구매·운영 루프, 권한·분석 주기·모델 호출량 관리 |
 | `strategy/` | 기존 정책·함수 출처, 활성 Round 4 정책과 관측 계산 |
 | `claude_model.py`, `run_agent.py` | 독립 CLI 어댑터, 모델 응답 검사와 개장 후 실행 진입점 |
@@ -349,7 +353,7 @@ HTTP 라우트·페이지 메타데이터·JavaScript 입력 계약 검증이 �
 지금 실행하면 개장 시각 검사에서 중단된다. 실제 운영 등록·신원 전환과 배포는 이번 작업에서 하지 않았다.
 
 ```bash
-.venv/bin/python run_agent.py run --name dyishappy --app-tunnel
+.venv/bin/python run_agent.py run --name 살림채움 --app-tunnel
 ```
 
 시장 도구의 동작을 사람이 미리 채워 넣지 않는다. 에이전트가 생성한 `tools/`와 원본 실행 로그가
