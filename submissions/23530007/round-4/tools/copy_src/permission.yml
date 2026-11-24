@@ -1,0 +1,9 @@
+name: copy_src
+description: Copies tools/shop_a2a/logic.py to state/shop_a2a_v9.py and returns length. No args.
+permission:
+  write: [state/]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

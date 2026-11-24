@@ -1,0 +1,13 @@
+name: shop_a2a
+description: A2A handler v9: last-category-step matching, 3% only after real settle, numbered lists, 5% once, defers breakage, settles mandates.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 9
+replaces: shop_a2a@8

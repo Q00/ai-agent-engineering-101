@@ -1,4 +1,12 @@
 import httpx, time, json, re, os
+def P(path, d):
+    try:
+        v = json.load(open('ops/params.json', encoding='utf-8'))
+        for k in path.split('.'):
+            v = v[k]
+        return v if isinstance(v, type(d)) or (isinstance(d, float) and isinstance(v, int)) else d
+    except Exception:
+        return d
 def rd(p):
     out = []
     try:
@@ -83,13 +91,14 @@ def run(args, kit):
         pass
     brake = bool(prev.get('brake'))
     ratio = waste / sold6 if sold6 else (1.0 if waste else 0.0)
-    if ratio > 0.05:
+    if ratio > float(P('stock.brake_on', 0.05)):
         brake = True
-    elif ratio < 0.02:
+    elif ratio < float(P('stock.brake_off', 0.02)):
         brake = False
-    mult = 1.5 if brake else 2.5
-    target = int(max(200000, min(1500000, mult * mine_cost)))
-    cap = 1500000
+    mult = float(P('stock.multiplier_on_brake', 2.0)) if brake else float(P('stock.multiplier', 3.0))
+    cap = int(P('stock.ceiling', 1500000))
+    reserve = int(P('stock.wallet_reserve', 1500000))
+    target = int(max(int(P('stock.floor', 200000)), min(cap, mult * mine_cost)))
     res.update({'sold_1h': mine_n, 'rev_1h': mine_rev, 'cost_1h': mine_cost, 'target': target, 'cap': cap,
                 'brake': brake, 'waste6h': waste, 'sold_cost6h': sold6})
     cnt = {}
@@ -103,32 +112,47 @@ def run(args, kit):
             codes |= {str(x) for x in sk}
         for c in codes:
             cnt[c] = cnt.get(c, 0) + 1
+    maxlp = int(P('plan.max_list_price', 300000))
+    allow_goods = bool(P('plan.goods', False))
     def ok(s):
         c = cat.get(s)
         if not c:
             return False
-        return (c.get('list_price') or 0) <= 300000 and c.get('kind') not in ('goods', 'good')
-    order = [s for s, _ in sorted(cnt.items(), key=lambda x: -x[1])] + sorted(mine_sku, key=lambda s: -mine_sku[s]) + sorted(other_sku, key=lambda s: -other_sku[s])
-    plan = []; sn = set()
+        if (c.get('list_price') or 0) > maxlp:
+            return False
+        return allow_goods or c.get('kind') not in ('goods', 'good')
+    pr = int(P('plan.popular_requests_3h', 3)); ps = int(P('plan.popular_sales_3h', 2)); ts_ = int(P('plan.top_sales_3h', 4))
+    qd = int(P('plan.qty_default', 2)); qp = int(P('plan.qty_popular', 3)); qt = int(P('plan.qty_top', 4))
+    def hot(s):
+        return cnt.get(s, 0) >= pr or mine_sku.get(s, 0) >= ps
+    base = [s for s, _ in sorted(cnt.items(), key=lambda x: -x[1])] + sorted(mine_sku, key=lambda s: -mine_sku[s]) + sorted(other_sku, key=lambda s: -other_sku[s])
+    order = [s for s in base if hot(s)] + [s for s in base if not hot(s)]
+    plan = []; sn = set(); dropped = 0
     for s in order:
         if s in sn or not ok(s):
             continue
         sn.add(s)
         n = mine_sku.get(s, 0)
-        q = 3 if n >= 4 else (2 if (cnt.get(s, 0) >= 3 or n >= 2) else 1)
+        q = qt if n >= ts_ else (qp if hot(s) else qd)
         nm = str(cat[s].get('name', ''))
         if '쌀' in nm and '5kg' in nm:
-            q = min(q, 4)
+            q = max(q, qt)
+        lp = int(cat[s].get('list_price') or 0)
+        gain = (lp * 0.75 - lp * 0.75 // 100 - 210 - lp * 0.55) * q
+        if gain < float(P('plan.min_lot_gain', 800)):
+            dropped += 1
+            continue
         plan.append({'sku': s, 'qty': q})
-        if len(plan) >= 40:
+        if len(plan) >= int(P('plan.max_lines', 30)):
             break
     res['unserved_top5'] = [s for s, _ in sorted(cnt.items(), key=lambda x: -x[1]) if s not in have][:5]
     res['plan_lines'] = len(plan)
+    res['dropped_low_gain'] = dropped
     res['market_sales'] = dict(list(market.items())[:10])
     if not kit.testing:
         if plan:
             wr('state/plan.json', plan)
-        wr('state/cap.json', {'target': target, 'cap': cap, 'brake': brake, 'reserve': 1500000})
+        wr('state/cap.json', {'target': target, 'cap': cap, 'brake': brake, 'reserve': reserve})
         wr('state/seen.json', seen)
         wr('state/market.json', {})
     return res

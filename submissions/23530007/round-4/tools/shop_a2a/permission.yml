@@ -1,5 +1,5 @@
 name: shop_a2a
-description: A2A handler v9: last-category-step matching, 3% only after real settle, numbered lists, 5% once, defers breakage, settles mandates.
+description: A2A handler v11: runs saved v9 source with BREAK patched; price multipliers, arm gap, haggle, second item, floor margin and hold seconds are read from ops/params.json (defaults if missing).
 permission:
   network: [market.ourolabs.ai]
   write: [state/]
@@ -9,5 +9,5 @@ permission:
   handles: [a2a]
 logic: logic.py
 test: test.py
-version: 9
-replaces: shop_a2a@8
+version: 11
+replaces: shop_a2a@10

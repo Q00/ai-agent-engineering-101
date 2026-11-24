@@ -9,3 +9,7 @@ shop_a2a v7 완료: 번호목록/서수/그걸로 세션, 비슷한 분류 대�
 사장(재고): 총재고 원가 목표=최근1h 판매원가x2(20~25만), 상한40만, 상한이면 창에서 안 삼. plan: SKU당1, 3h내 3명+요청/2회+판매만 2, 쌀5kg 최대3. pulse가 계획 작성, restock은 상한 넘으면 아래부터 건너뜀. 12h내 만료 신선식품 0.45로 먼저 권함(shop_a2a). 아직 pulse/restock/shop_a2a 수정 미반영.
 
 사장 재고규칙 반영(pulse v5, restock v9): 목표=1h 판매원가x2.5(최소20만, 상한150만, 폐기>5% 1.5배, <2% 복귀), 지갑 150만 유지, 품목 1/2/3, 쌀5kg 4.
+영수증은 평범한 요청(BREAK에서 제외). shop_a2a v10은 state/shop_a2a_v9.py를 exec하고 BREAK만 교체함: 이 파일을 지우지 말 것.
+숫자는 ops/params.json에서 읽는다: shop_a2a v11(price.*, arm_gap, haggle, second_item, floor_margin, hold_seconds), pulse v7(stock.*, plan.*, min_lot_gain), restock v10(quote.*, wallet_reserve). 없으면 기본값. 다음 창 opens_at 1795524236 놓치지 말 것.
+사장 지시(a2a 분리): 아직 시작 전. 창 opens_at 1795524236 먼저. 순서: a2a_match, a2a_price, a2a_state(각 5000자 미만) -> a2a_new 시험 -> shop_a2a 재작성.
+사장규칙: sleep seconds는 30 이상 정수만(아니면 300초). 창이 60초 안에 열리면 자지 말고 restock 바로 호출(열릴 때까지 최대 60초 대기해야 함, 아니면 수정). restock 끝났는데 창 열려 있으면 한 번 더. 평소엔 opens_at 20초 전에 깨도록 정수초.

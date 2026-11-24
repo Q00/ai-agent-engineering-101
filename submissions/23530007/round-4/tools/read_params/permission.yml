@@ -1,0 +1,9 @@
+name: read_params
+description: Returns contents of ops/params.json and GET /api/restock. No args.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

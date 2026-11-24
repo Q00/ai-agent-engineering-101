@@ -1,0 +1,9 @@
+name: src_slice
+description: Returns slice of state/shop_a2a_v9.py. args {start, n}
+permission:
+  write: [state/]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,11 @@
+name: pulse
+description: No args. Returns balance, stock, target, cap, brake, waste6h, 1h sales, unserved top5, market_sales; writes state/plan.json and state/cap.json {target,cap,brake,reserve}. Target=1h sold cost x2.5 (x1.5 on waste brake), min 200k, max 1.5M.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 5
+replaces: pulse@4

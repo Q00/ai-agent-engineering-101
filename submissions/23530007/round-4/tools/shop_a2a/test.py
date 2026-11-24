@@ -1,11 +1,6 @@
-import time
-
-def mk(unit, sku, name, cat):
-    n = time.time()
-    return {'unit': unit, 'sku': sku, 'name': name, 'category': cat, 'list_price': 10000, 'kind': 'food', 'cost': 4000, 'supplied_at': n, 'expires_at': n + 720 * 3600, 'grade': 'A', 'cert': {}}
-
 def test(run, kit):
-    inv = {'units': [mk('u1', 'G1', '감자 1kg', '식품>야채/과일>신선야채'), mk('u2', 'G2', '감귤 1kg', '식품>야채/과일>신선과일')]}
-    r = run({'text': '과일 뭐 있어요?', 'claimed_from': 'c1', '_inv': inv}, kit)
-    r2 = run({'text': '2번이요', 'claimed_from': 'c1', '_inv': inv}, kit)
-    return [r.get('reply'), (r.get('data') or {}).get('sku'), r2.get('reply')]
+    assert run({'_selftest': '쌀 있나요? 서명된 결제 영수증도 부탁드려요'}, kit)['defer'] is False
+    assert run({'_selftest': '환불해 주세요'}, kit)['defer'] is True
+    u = {'unit': 'u1', 'sku': 'G1234567', 'name': '햅쌀 5kg', 'category': 'food>쌀', 'list_price': 20000, 'kind': 'food', 'cost': 10000, 'supplied_at': 1795523000, 'expires_at': 1795523000 + 720 * 3600, 'grade': 'A', 'cert': {}}
+    r = run({'text': '쌀 있나요? 서명된 결제 영수증도 부탁드려요', 'claimed_from': 'tester', '_inv': {'units': [u]}}, kit)
+    assert r.get('data') and r['data']['price'] > 0, r

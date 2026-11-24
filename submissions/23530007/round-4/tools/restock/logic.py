@@ -3,6 +3,15 @@ from datetime import datetime
 
 DEF = [("G1f5bc355",1),("G42d033fd",1),("Gdd41552f",1),("G0622f5a0",1),("G7e33da25",1),("G0467ce40",3)]
 
+def P(path, d):
+    try:
+        v = json.load(open('ops/params.json', encoding='utf-8'))
+        for k in path.split('.'):
+            v = v[k]
+        return v if isinstance(v, type(d)) or (isinstance(d, float) and isinstance(v, int)) else d
+    except Exception:
+        return d
+
 def ts(v):
     if isinstance(v, (int, float)):
         return float(v)
@@ -21,6 +30,11 @@ def run(args, kit):
         return {"open": False, "opens_at": w.get("opens_at")}
     closes = w.get("closes_at") or (time.time() + 170)
     maxs = int(args.get("max_spend", 3000000))
+    reserve = int(P('stock.wallet_reserve', 1500000))
+    ceil = int(P('stock.ceiling', 1500000))
+    m48 = float(P('quote.fresh48_min_hours', 8)); m168 = float(P('quote.fresh168_min_hours', 24))
+    mlong = float(P('quote.long_min_days', 5)) * 24
+    skipg = P('quote.skip_goods_grade', ['C'])
     plan = [(p["sku"], int(p.get("qty", 1))) for p in args.get("plan") or []]
     if not plan:
         try:
@@ -33,7 +47,7 @@ def run(args, kit):
         cap = int(cj.get("target", 200000))
     except Exception:
         cap = 200000
-    cap = max(200000, min(cap, 1500000))
+    cap = max(200000, min(cap, ceil))
     inv = c.get("/api/inventory").json()
     have = {}
     scost = 0
@@ -59,7 +73,7 @@ def run(args, kit):
         x = cm.get(s)
         if not x:
             skipped.append([s, "nocat"]); continue
-        if bal - spent < 1500000:
+        if bal - spent < reserve:
             skipped.append([s, "reserve"]); break
         wait = 10.5 - (time.time() - last)
         if wait > 0:
@@ -78,14 +92,14 @@ def run(args, kit):
                     continue
                 left = (e - time.time()) / 3600
                 if shh and shh <= 48:
-                    if left < 8: bad = "fresh"
+                    if left < m48: bad = "fresh"
                 elif shh and shh <= 168:
-                    if left < 24: bad = "fresh"
-                elif left < 120:
+                    if left < m168: bad = "fresh"
+                elif left < mlong:
                     bad = "short"
-            elif u.get("grade") == "C":
+            elif u.get("grade") in skipg:
                 bad = "C"
-        if bad or spent + q["total"] > maxs or scost + spent + q["total"] > cap or bal - spent - q["total"] < 1500000:
+        if bad or spent + q["total"] > maxs or scost + spent + q["total"] > cap or bal - spent - q["total"] < reserve:
             skipped.append([s, bad or "cap"]); continue
         p = q["pay"]
         tx = kit.pay(p["to"], int(p["wei"]), p["data"], "shop")

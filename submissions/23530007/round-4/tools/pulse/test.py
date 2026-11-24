@@ -1,2 +1,3 @@
 def test(run, kit):
-    pass
+    r = run({}, kit)
+    assert isinstance(r, dict) and 'target' in r, r

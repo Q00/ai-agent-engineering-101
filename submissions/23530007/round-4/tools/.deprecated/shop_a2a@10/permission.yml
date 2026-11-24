@@ -1,0 +1,13 @@
+name: shop_a2a
+description: A2A handler v10: runs the saved v9 source (state/shop_a2a_v9.py) with BREAK patched: 영수증 no longer defers; only real complaints defer.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 10
+replaces: shop_a2a@9
