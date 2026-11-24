@@ -78,7 +78,7 @@ def _persist_turn(store, turn, market, now, stock, signature):
             return replay
         original = state.copy()
         result = _decide(store, turn, market, now, stock, state)
-        if result["action"] == "refresh" and state == original:
+        if result["action"] in {"refresh", "pending"} and state == original:
             return result
         try:
             store.save_negotiation(market.epoch, turn.session, turn.event, signature, revision, state, result)
@@ -199,9 +199,14 @@ def _offer(turn, market, now, stock, state, result, concessions):
     if result["status"] != "propose":
         return {"action": result["status"], "reason": result["reason"]}
     oid = hashlib.sha256(json_text((market.epoch, turn.session, turn.event)).encode("utf-8")).hexdigest()[:24]
+    expires_at = min(now + OFFER_TTL, market.valid_until, market.closes_at, stock.valid_until)
+    if state.get("need_by") is not None:
+        expires_at = min(expires_at, state["need_by"])
+    if expires_at <= now:
+        return {"action": "hold", "reason": "request_deadline_reached"}
     offer = {
         "id": oid, "sku": result["sku"], "price": result["price"], "checkouts": result["checkouts"],
-        "expires_at": min(now + OFFER_TTL, market.valid_until, market.closes_at, stock.valid_until),
+        "expires_at": expires_at,
         "as_of": now, "policy_version": stock.policy_version,
         "evidence_ids": list(stock.evidence_ids),
     }

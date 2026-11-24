@@ -4,7 +4,7 @@ from pathlib import Path
 
 from .negotiation import Stock, Turn, negotiate
 from .policy import Item, Lot, Market
-from .store import Store
+from .store import Conflict, Store
 
 
 STATE = Path(".runtime") / "negotiation" / "state.sqlite3"
@@ -54,5 +54,7 @@ def remember_checkout(operation_id, checkout_jwt):
 def record_verified_settlement(*, epoch, session, operation_id, receipt, cash_delta, confirmed_at, verified_buyer=None):
     """Use only receipts and payer identity verified by the market adapter."""
     store = prepare_store()
+    if not store.is_negotiated_sale(epoch, session, operation_id):
+        raise Conflict("settlement does not match the negotiation and operation")
     store.complete(operation_id, receipt, cash_delta, confirmed_at)
     return store.settle_negotiation(epoch, session, receipt, verified_buyer)

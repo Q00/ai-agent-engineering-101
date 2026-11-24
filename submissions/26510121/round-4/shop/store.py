@@ -263,6 +263,15 @@ class Store:
             result = db.execute("SELECT state FROM operation WHERE id=?", (operation_id,)).fetchone()
         return result[0] if result else None
 
+    def is_negotiated_sale(self, epoch, session, operation_id):
+        with self.connection() as db:
+            result = db.execute(
+                """SELECT 1 FROM operation WHERE id=? AND epoch=? AND scope=? AND kind='sale'
+                   AND EXISTS(SELECT 1 FROM negotiation_session WHERE epoch=? AND session=?)""",
+                (operation_id, epoch, session, epoch, session),
+            ).fetchone()
+        return bool(result)
+
     def checkout_delivery(self, operation_id):
         with self.connection() as db:
             row = db.execute(

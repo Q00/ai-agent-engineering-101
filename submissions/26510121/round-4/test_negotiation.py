@@ -67,7 +67,8 @@ class NegotiationTests(unittest.TestCase):
         rejected = self.turn("stale-accept", "accept", offer_id=offer["id"])
         self.assertEqual(rejected["reason"], "confirm_current_offer")
         fresh = self.first_offer(session="fresh")
-        expired = self.turn("accept", "accept", session="fresh", now=151, offer_id=fresh["id"])
+        self.assertEqual(fresh["expires_at"], 130)
+        expired = self.turn("accept", "accept", session="fresh", now=130, offer_id=fresh["id"])
         self.assertEqual(expired["action"], "refresh")
 
     def test_one_ticket_per_unit_and_confirmed_history(self):
@@ -81,7 +82,7 @@ class NegotiationTests(unittest.TestCase):
         self.assertTrue(self.settle(accepted, "receipt-1", 108))
         self.assertEqual(self.store.purchase_preferences("rule-v4", "payer-A", 110), (("bowl", "bibimbap", 1),))
         self.assertEqual(self.turn("accept", "accept", offer_id=offer["id"], now=110)["action"], "refresh")
-        second = self.turn("accept-2", "accept", offer_id=offer["id"], now=110)
+        second = self.turn("early", "accept", offer_id=offer["id"], now=110)
         self.assertEqual(second["checkout"]["unit"], "b")
         self.assertTrue(self.settle(second, "receipt-2", 111))
         self.assertEqual(self.store.counts("rule-v4", "bibimbap", "bowl", 6000, 2, 120, 100), (1, 1))
@@ -132,6 +133,14 @@ class NegotiationTests(unittest.TestCase):
         with self.assertRaises(Conflict):
             self.store.save_checkout_delivery(key, "fixture.different.jwt")
         self.assertEqual(self.store.checkout_delivery(key), "fixture.original.jwt")
+
+    def test_operation_is_bound_to_its_conversation(self):
+        offer = self.first_offer()
+        result = self.turn("accept", "accept", offer_id=offer["id"])
+        key = result["operation_id"]
+        self.assertTrue(self.store.is_negotiated_sale("rule-v4", "task", key))
+        self.assertFalse(self.store.is_negotiated_sale("rule-v4", "other", key))
+        self.assertFalse(self.store.is_negotiated_sale("rule-v5", "task", key))
 
     def test_preferences_never_cross_a_buyer_id(self):
         stock = replace(self.stock, catalog=(
