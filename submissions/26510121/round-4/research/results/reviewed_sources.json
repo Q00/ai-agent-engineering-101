@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "adult-persona-mentions",
+      "title": "성인 페르소나 전수 집계와 음식 표현",
+      "queries": [
+        {
+          "id": "all-nine-shards",
+          "source": {
+            "label": "NVIDIA Nemotron-Personas-Korea 전체 9개 Parquet",
+            "files": ["download_manifest.json", "analysis.json", "analyze_personas.py", "food_fit_audit.json"],
+            "links": ["https://huggingface.co/datasets/nvidia/Nemotron-Personas-Korea"],
+            "metricDefinitions": [
+              {"label": "음식 언급률", "definition": "성인 페르소나 중 culinary_persona에 해당 정규식이 한 번 이상 나타나는 레코드의 비율. 구매율이나 긍정 선호도가 아니다."},
+              {"label": "분석 단위", "definition": "합성 페르소나 레코드. 100만 건, 고유 UUID 100만 개, 나이 19~99세."}
+            ],
+            "filters": ["age >= 19", "원본 리비전: ada0f5b53a38bb5a30cce09358adde883c1ab63a", "음식 표현은 culinary_persona만 사용"],
+            "caveats": ["표현별 집단은 중복되며 부정·외식 문맥도 포함한다.", "실제 구매·전환·지불의사 데이터가 아니다.", "고객 모델에 전달되지 않는 별도 스포츠·여행·예술 필드는 행동 신호에서 제외했다."],
+            "evidenceFlow": [
+              {"kind": "validation", "label": "9개 파일 SHA-256 검증, 원본 행 수와 집계 100만 건 일치, UUID 중복 없음"},
+              {"kind": "validation", "label": "두 번째 음식 필드 전수 검사에서 육류·국탕·김치 수치 재확인; 126개 출처 위치 표본에서 Python·Arrow 정규식 집계 일치"}
+            ]
+          },
+          "columns": ["표현", "언급 건수", "분모"],
+          "rows": [
+            {"표현": "채소·나물·두부", "언급 건수": 570271, "분모": 1000000},
+            {"표현": "육류", "언급 건수": 566714, "분모": 1000000},
+            {"표현": "국·찌개·탕", "언급 건수": 310684, "분모": 1000000},
+            {"표현": "생선·해산물", "언급 건수": 229015, "분모": 1000000},
+            {"표현": "면류", "언급 건수": 216904, "분모": 1000000},
+            {"표현": "빵·샌드위치", "언급 건수": 117959, "분모": 1000000}
+          ],
+          "preview": {"kind": "aggregate", "note": "28개 표현 지표 중 음식 표현 6개를 선택한 집계 미리보기", "totalRows": 28}
+        }
+      ]
+    },
+    {
+      "id": "catalog-and-market-scope",
+      "title": "상품 연결과 개장 전 시장의 한계",
+      "queries": [
+        {
+          "id": "catalog-and-context-audit",
+          "source": {
+            "label": "공개 시장 상품 목록과 음식 문맥 검사",
+            "files": ["food_fit_audit.json", "analysis.json", "public_market_snapshot_manifest.json", "audit_food_fit.py"],
+            "links": ["https://market.ourolabs.ai/api/catalog", "https://market.ourolabs.ai/api/stats"],
+            "metricDefinitions": [
+              {"label": "관련 상품 수", "definition": "식품 kind 중 상품명 정규식에 매칭되는 SKU 개수. 완제품인지 별도 확인해야 한다."},
+              {"label": "시장 시점", "definition": "2026년 11월 24일 KST 개장 전. stats는 Round 3이고 Round 4 agents·chain API는 404였다."}
+            ],
+            "filters": ["상품 목록 5,629 SKU", "상품명 연결은 kind == food", "Round 4 고객·경쟁 실적 미관측"],
+            "caveats": ["상품 가짓수는 재고량·경쟁 강도·수요가 아니다.", "햄버거 매칭 1개는 햄버거빵이고, 청국장 매칭에는 분말·환·양념이 포함된다.", "초기 가전 카테고리 매핑의 누락은 생활가전·냉난방·청소 관련 카테고리를 포함하도록 수정했다." ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "pool-sensitivity",
+      "title": "전체 분포와 실제 방문 고객을 구분",
+      "queries": [
+        {
+          "id": "public-default-scenarios",
+          "source": {
+            "label": "공개 고객 풀 생성 코드의 조건부 재현",
+            "files": ["sampler_scenarios.json", "analyze_personas.py"],
+            "links": ["https://github.com/Q00/agent-market/blob/647a45e8312372e2839ecda92c1ff04fc4456a1c/deploy/persona-pool.py", "https://github.com/Q00/agent-market/blob/647a45e8312372e2839ecda92c1ff04fc4456a1c/house/customer.py"],
+            "filters": ["가정: 동일 원본 9개 파일, 풀 500건, 활동 고객 40건", "풀 seed 7·0·1·42, 활동 풀 shuffle seed 7"],
+            "caveats": ["실제 운영자가 사용한 파일·seed·풀 크기·활동 고객 수는 확인하지 못했다.", "네 시나리오는 민감도 예시이며 실제 고객 명단이나 통계적 신뢰구간이 아니다." ]
+          }
+        }
+      ]
+    }
+  ]
+}

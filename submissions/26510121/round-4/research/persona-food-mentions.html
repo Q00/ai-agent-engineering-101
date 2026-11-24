@@ -1,0 +1,36 @@
+<section id="persona-food-mentions" data-viz-composition>
+  <div data-viz-container></div>
+  <script type="application/json" data-viz-chart>
+    {
+      "id": "persona-food-mentions",
+      "title": "성인 페르소나 100만 건의 음식 설명 언급률",
+      "description": "구매율이 아닙니다. 키워드 중복·부정 표현·외식 문맥을 포함합니다. NVIDIA 합성 페르소나 전체, 19세 이상.",
+      "height": 300,
+      "spec": {
+        "type": "horizontalBar",
+        "y": "음식 표현",
+        "x": "언급률",
+        "xLabel": "성인 페르소나 중 비율",
+        "xDomain": [0, 0.65],
+        "showValues": true,
+        "valueFormat": {"style": "percent", "maximumFractionDigits": 1},
+        "sortOrder": "original"
+      },
+      "columns": ["음식 표현", "언급률"],
+      "rows": [
+        ["채소·나물·두부", 0.570271],
+        ["육류", 0.566714],
+        ["국·찌개·탕", 0.310684],
+        ["생선·해산물", 0.229015],
+        ["면류", 0.216904],
+        ["빵·샌드위치", 0.117959]
+      ]
+    }
+  </script>
+</section>
+<script type="module">
+  import { mountChart } from "https://persistent.oaistatic.com/plugins/visualize/charts/1.2.3/element.js";
+  const root = document.getElementById("persona-food-mentions");
+  const config = JSON.parse(root.querySelector("[data-viz-chart]").textContent);
+  mountChart(root.querySelector("[data-viz-container]"), config);
+</script>
