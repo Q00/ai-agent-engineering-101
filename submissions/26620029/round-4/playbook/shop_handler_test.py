@@ -1,0 +1,33 @@
+import json, pathlib
+
+
+def test(run, kit):
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    now = 1_800_000_000
+    units = [
+        {"unit": "u-1", "sku": "S1", "name": "정식수입 실큰두부 300g", "cost": 2700, "grade": "B", "expires_at": now + 20 * 3600},
+        {"unit": "u-2", "sku": "S1", "name": "정식수입 실큰두부 300g", "cost": 2700, "grade": "A", "expires_at": now + 60 * 3600},
+        {"unit": "u-3", "sku": "S2", "name": "한계란 유정란 20구", "cost": 7000, "grade": "A", "expires_at": now + 90 * 3600},
+        {"unit": "u-4", "sku": "S3", "name": "국내산 시금치 1kg", "cost": 9500, "grade": "C", "expires_at": now + 10 * 3600},
+    ]
+    sim = {"units": units, "catalog": {"S1": 5000, "S2": 12900, "S3": 10900}}
+    assert run({"text": "환불해 주세요", "_sim": sim, "_now": now}, kit).get("defer")
+    assert run({"text": "3인 가족 추천해 주세요", "_sim": sim, "_now": now}, kit).get("defer")
+    assert run({"text": "커튼 있어요?", "_sim": sim, "_now": now}, kit).get("defer")
+    # tofu for tonight: the shortest unit that still lasts (u-1, 20 h left, under 24 h so 0.65 of list)
+    r = run({"text": "두부 있어요? 오늘 저녁에 먹을 거예요", "_sim": sim, "_now": now}, kit)
+    assert r["data"]["unit"] == "u-1" and r["data"]["price"] == max(round(5000 * 0.65), 2700 + 27 + 210), r
+    assert r["data"]["checkout_jwt"].count(".") == 2 and "두부" in r["reply"]
+    # by the weekend (72 h): u-1 is held now and too short anyway, so u-2 (A, 0.78)
+    r2 = run({"text": "두부 주말까지 먹을 건데 살게요", "_sim": sim, "_now": now}, kit)
+    assert r2["data"]["unit"] == "u-2" and r2["data"]["price"] == 3900, r2
+    # 달걀 -> 계란, A grade at 0.78
+    r3 = run({"text": "달걀 얼마예요?", "_sim": sim, "_now": now}, kit)
+    assert r3["data"]["sku"] == "S2" and r3["data"]["price"] == round(12900 * 0.78), r3
+    # cost floor wins over the discount (C spinach: 0.65 of 10,900 = 7,085 < 9,500 + 95 + 210)
+    r4 = run({"text": "시금치 주세요", "_sim": sim, "_now": now}, kit)
+    assert r4["data"]["price"] == 9805, r4
+    # all held units: nothing left for tofu -> defer to the model
+    assert run({"text": "두부 하나 더요", "_sim": sim, "_now": now + 60}, kit).get("defer")
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    return {"tonight": r["reply"][:80], "weekend_price": r2["data"]["price"]}
