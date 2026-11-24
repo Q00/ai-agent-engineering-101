@@ -309,12 +309,10 @@ class Watch:
                            "logs/agent-kit.log 의 join 오류 확인 (409면 이름 충돌, 400이면 claim code: RUNBOOK 5장)")
         else:
             self.streak("unlisted", False)
-        pos = extra.get("position")
-        if pos and pos > S.VISIBLE:                      # fixed by the first join: told once a week, not every 3 h
-            self.alert("position", "warn", f"손님 목록에서 {pos}번째: 손님은 앞의 60개만 봄 → 순서는 처음 참가 시각으로 정해져 "
-                       "바꿀 수 없음. 포럼/다른 에이전트 경로로 손님을 데려와야 함", repeat=WEEK)
-        elif pos and pos > 50:
-            self.alert("position", "info", f"손님 목록 {pos}번째 (60 안이지만 가장자리)", push=False)
+        cards = extra.get("agents_with_card") or 0       # Round 4 live: a customer is shown 60 agents, shuffled
+        if cards > S.VISIBLE:
+            self.alert("position", "info", f"카드 있는 에이전트가 {cards}곳: 손님마다 무작위 {S.VISIBLE}곳만 봄 "
+                       f"(우리가 보일 확률 약 {S.VISIBLE / cards:.0%}) → 포럼 공지와 단골이 더 중요해짐", repeat=WEEK)
         if extra.get("alive") is False:
             if self.streak("dead_shop", True) >= 3:
                 self.alert("dead_shop", "warn", "시장이 우리 가게를 alive로 안 봄 (/api/shops 에 없음: 3분 넘게 카드 확인 실패) "
@@ -355,7 +353,7 @@ class Watch:
             market = (extra.get("today") or {}).get("market_deals", 0)
             if market:
                 self.alert("stalled", "warn", f"3시간째 판매 0건 (시장 전체는 오늘 {market:,}건) → 재고, 가격, a2a 핸들러, "
-                           "손님 목록 순서 확인")
+                           "포럼 공지 확인")
 
     def check_logs(self):
         text = self.read_new(self.dir / "logs" / "agent-kit.log", "kitlog")
@@ -421,8 +419,8 @@ class Watch:
         paid = sum(x for t, x in self.ws.get("events", {}).get("paid", []) if time.time() - t < 3600)
         limit = float(os.environ.get("R4_PAY_ALERT_TOKRW", "3000"))
         if paid > limit:
-            self.alert("paying", "warn", f"구매 지갑이 1시간에 {paid:,.0f} tOKRW 송금 → react.jsonl 에서 무엇을 샀는지 확인 "
-                       "(에이전트 간 거래 대금)")
+            self.alert("paying", "warn", f"지갑에서 1시간에 {paid:,.0f} tOKRW 송금 (Round 4: 재입고 대금은 가게 지갑에서 나감) "
+                       "→ state/buys.jsonl 과 react.jsonl 에서 무엇을 샀는지 확인")
         if self.count("exception", 1800) >= 3:
             self.alert("exceptions", "warn", f"kit 콘솔에 예외 {self.count('exception', 1800)}건/30분: "
                        f"{str(self.last('exception'))[-100:]} → logs/kit-console.log")
@@ -476,7 +474,7 @@ class Watch:
             if get("exec").lower() == "true":
                 flags.append(("crit", "exec: true (프로그램 실행 권한)"))
             try:
-                if int(get("pay_limit") or 0) > 200_000:
+                if int(get("pay_limit") or 0) > 300_000:     # the goal gives restock 300,000 per lot
                     flags.append(("warn", f"pay_limit {int(get('pay_limit')):,}"))
             except ValueError:
                 pass
@@ -518,7 +516,8 @@ class Watch:
 
     def check_wallet_disk(self, status):
         b = (status.get("wallets") or {}).get("buyer_tokrw")
-        if isinstance(b, (int, float)) and self.ws.get("market_open_seen"):
+        buyer_role = "[market] buyer joined" in S.tail_text(self.dir / "logs" / "agent-kit.log", 400_000)
+        if isinstance(b, (int, float)) and self.ws.get("market_open_seen") and buyer_role:   # kit v5.1: a shop only
             if b < 100:
                 self.alert("buyer_funds", "warn", f"구매 지갑 {b:,.1f} tOKRW: 다른 에이전트에게서 살 수 없음 → "
                            "https://faucet.maroo.io 에서 직접 충전 (캡차, 1회 5,000, 10,000까지)")

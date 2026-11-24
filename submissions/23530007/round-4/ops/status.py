@@ -6,15 +6,15 @@ for the mini app and prints a one-screen Korean summary.
                          [--out R4/app/status.json] [--no-write] [--json]
 
 Where the numbers come from (all public GETs; the market is never written to):
-  /api/board    our shop row: profit (= balance - start - injected), stock_units, stock_cost, deals, revenue,
-                bankruptcies; owners and the class flags, for the rank among students.
-                The shop's balance itself is only in /api/inventory, which needs the shop's token (it stays inside the
-                kit), so credits = start + profit + what bankruptcies gave (seen on the ledger), unless the board
-                carries "credits" or "balance" itself; agent.credits_basis says which.
-  /api/ledger   read forward from a saved cursor: today's (KST) deals, sales, customers, restock spend, fees.
-  /api/agents   our place in join order among agents with a card (customers see the first 60).
+  /api/chain    the Maroo RPC: the shop wallet's balance (eth_getBalance, every minute). In Round 4 that balance IS
+                the score: credits = tOKRW x 1,000 (agent.credits_basis "wallet").
+  /api/board    Round 4 publishes ranks and names only: our rank among the ranked student shops. (A board that still
+                carries profit or credits, as a rehearsal market's does, is read as before.)
+  /api/ledger   read forward from a saved cursor: today's (KST) deals, sales, fees, customers, restock spend and the
+                storage paid with each lot, units expired; the cost of each unit we hold (a lot's total / qty), so
+                today's gain (price - fee - cost) and the stock at cost come from public rows.
+  /api/agents   whether we are listed, and how many agents have a card (a customer is shown 60 of them, shuffled).
   /api/shops    whether the market counts us alive, and our stock by SKU.
-  /api/chain    the Maroo RPC, for the buyer and shop wallet balances (eth_getBalance, every 5 minutes).
   proxy /budget LLM spend and caps (ops/llm_proxy.py).
 While the market serves no directory card (/.well-known/agent-card.json: not Round 4 yet, or down), only that card and
 the proxy are read.
@@ -43,10 +43,10 @@ BANKRUPT_LINE = 500_000
 CREDIT_WEI = 10 ** 15                  # 1,000 credits = 1 tOKRW
 MARKET_FEE_BPS = 100                   # maroo.py: each side pays 1% of the price ...
 NETWORK_FEE_CREDITS = 420              # ... plus half of this network fee (ROUND4.md)
-VISIBLE = 60                           # customers list the first 60 agents with a card
+VISIBLE = 60                           # a customer is shown at most 60 agents with a card, shuffled (customer.py agents())
 LEDGER_PAGE = 500
 LEDGER_PAGES = 40                      # pages per refresh at most; the rest waits for the next refresh
-CHAIN_EVERY = 300
+CHAIN_EVERY = 60                       # the shop wallet is the score: read it every minute
 HISTORY_FINE = 48 * 3600               # 5-minute points for 2 days, then hourly points for 15 days
 HISTORY_KEEP = 15 * 86400
 PERSONA_NAME = re.compile(r"^[가-힣]{2,4}-[0-9a-f]{4}$")   # customer.py persona_name()
@@ -197,7 +197,7 @@ def kit_log_facts(d, st):
 def new_day():
     return {"deals": 0, "sales": 0, "fees": 0, "customer_deals": 0, "agent_deals": 0, "customers": [],
             "bought": 0, "units_bought": 0, "storage": 0, "expired_cost": 0, "refunds": 0, "broken": 0,
-            "bankruptcies": 0, "market_deals": 0}
+            "bankruptcies": 0, "market_deals": 0, "cogs": 0, "gain": 0}
 
 
 def scan_ledger(cfg, st, my_urls):
@@ -206,6 +206,7 @@ def scan_ledger(cfg, st, my_urls):
     days = st.setdefault("days", {})
     cust = st.setdefault("customers", {})
     inj = st.setdefault("injected", {})
+    units = st.setdefault("units", {})                   # unit id -> [sku, cost (its lot's total / qty), bought at]
     name = cfg["name"]
     after = led.get("seq")
     if after is None:
@@ -239,13 +240,16 @@ def scan_ledger(cfg, st, my_urls):
                     amount = int(data.get("amount") or 0)
                     c["deals"] += 1
                     c["sales"] += amount
-                    # the ledger's settle entry carries no fee; an on-chain deal (tx_hash) cost the shop
-                    # maroo.fees(price)["shop"] = price * 1% + 420 // 2 (server.py settle); customers pay in credits, no fee
-                    if "shop_fee" in data:
-                        c["fees"] += int(data.get("shop_fee") or 0)
-                    elif data.get("tx_hash"):
-                        c["fees"] += amount * MARKET_FEE_BPS // 10000 + NETWORK_FEE_CREDITS // 2
-                    if (buyer in cust or PERSONA_NAME.match(buyer)) and not data.get("tx_hash"):
+                    # every Round 4 deal is paid on chain (customers too) and costs the shop
+                    # maroo.fees(price)["shop"] = price * 1% + 420 // 2; the settle row carries it as shop_fee
+                    fee = int(data.get("shop_fee") or 0) if "shop_fee" in data else \
+                        (amount * MARKET_FEE_BPS // 10000 + NETWORK_FEE_CREDITS // 2 if data.get("tx_hash") else 0)
+                    c["fees"] += fee
+                    sold = units.pop(str(data.get("unit")), None)
+                    if sold:                              # what this sale left in the wallet beyond the unit's cost
+                        c["cogs"] = c.get("cogs", 0) + int(sold[1])
+                        c["gain"] = c.get("gain", 0) + amount - fee - int(sold[1])
+                    if buyer in cust or PERSONA_NAME.match(buyer):
                         c["customer_deals"] += 1
                         if buyer not in c["customers"] and len(c["customers"]) < 3000:
                             c["customers"].append(buyer)
@@ -254,12 +258,18 @@ def scan_ledger(cfg, st, my_urls):
                     st["last_sale_ts"] = int(ts)
                     st.setdefault("first_sale_ts", int(ts))
             elif kind == "supply" and data.get("shop") == name:
-                c["bought"] += int(data.get("total") or 0)
-                c["units_bought"] += int(data.get("qty") or 0)
+                total, qty = int(data.get("total") or 0), int(data.get("qty") or 0)
+                c["bought"] += total
+                c["units_bought"] += qty
+                c["storage"] += int(data.get("storage") or 0)     # Round 4: storage is paid with the next lot
+                for u in data.get("units") or []:
+                    units[str(u)] = [data.get("sku"), total // max(1, qty), int(ts)]
             elif kind == "storage" and data.get("shop") == name:
                 c["storage"] += int(data.get("fee") or 0)
             elif kind == "expire" and data.get("shop") == name:
                 c["expired_cost"] += int(data.get("cost") or 0)
+                for u in data.get("units") or []:
+                    units.pop(str(u), None)
             elif kind == "broken" and norm_url(data.get("shop")) in my_urls:
                 c["broken"] += 1
                 c["refunds"] += int(data.get("refunded") or 0)
@@ -320,6 +330,19 @@ def class_rank(board, me_row, cfg, injected):
     if mine not in best:
         return None, len(best), basis
     return 1 + sum(1 for k, v in best.items() if k != mine and v > best[mine]), len(best), basis
+
+
+def board_rank(board, me_row):
+    """Round 4's board gives ranks and names only: our place among the ranked student shops (house shops left out).
+    Returns (rank or None, how many student shops there are, basis)."""
+    shops = [s for s in board.get("shops") or [] if isinstance(s, dict) and not s.get("house")]
+    pool, basis = [s for s in shops if s.get("student")], "students"
+    if not any(s.get("name") == me_row.get("name") for s in pool):
+        pool, basis = shops, "all shops"
+    mine = me_row.get("rank")
+    if not isinstance(mine, int):
+        return None, len(pool), basis
+    return 1 + sum(1 for s in pool if isinstance(s.get("rank"), int) and s["rank"] < mine), len(pool), basis
 
 
 # --- collect everything
@@ -437,7 +460,12 @@ def collect(cfg):
     credits, basis = credits_of(row, cfg["start"], injected) if row else (None, None)
     if row and int(row.get("bankruptcies") or 0) > st.get("bankrupt_seen", {}).get(name, 0):
         basis = (basis or "") + " (bankruptcy before the ledger was read: approximate)"
-    rank, rank_of, rank_basis = class_rank(board, row, cfg, injected) if row else (None, None, None)
+    if credits is None and isinstance(ch.get("shop_tokrw"), (int, float)):   # Round 4: the wallet is the money
+        credits, basis = int(round(ch["shop_tokrw"] * 10 ** 18 / CREDIT_WEI)), "wallet"
+    if row and board.get("ranks_only"):
+        rank, rank_of, rank_basis = board_rank(board, row)
+    else:
+        rank, rank_of, rank_basis = class_rank(board, row, cfg, injected) if row else (None, None, None)
     today = st.get("days", {}).get(now_kst().strftime("%Y-%m-%d"), new_day())
 
     agent = {"name": name, "credits": credits, "credits_start": cfg["start"],
@@ -451,7 +479,9 @@ def collect(cfg):
              "list_position": extra["position"], "visible_to_customers": None if extra["position"] is None
              else extra["position"] <= VISIBLE, "alive": extra["alive"], "card_ok": extra["card_ok"]}
     stock = {"units": sum((srow.get("stock") or {}).values()) if srow else (row or {}).get("stock_units"),
-             "skus": len(srow.get("stock") or {}) if srow else None, "value_cost": (row or {}).get("stock_cost")}
+             "skus": len(srow.get("stock") or {}) if srow else None,
+             "value_cost": (row or {}).get("stock_cost") if (row or {}).get("stock_cost") is not None
+             else (sum(int(u[1]) for u in st.get("units", {}).values()) if st.get("units") is not None else None)}
     llm = {"model": models.get("agent") or next(iter(models.values()), None),
            "spent_today_usd": bud.get("today_usd"), "daily_cap_usd": caps.get("daily_usd"),
            "spent_total_usd": bud.get("total_usd"), "total_cap_usd": caps.get("total_usd"),
@@ -477,8 +507,8 @@ def collect(cfg):
               "market": {"url": base, "round": rnd, "open": extra["market_open"]},
               "agent": agent, "stock": stock, "llm": llm,
               "wallets": {k: ch.get(k) for k in ("buyer_tokrw", "shop_tokrw", "buyer_address", "shop_address")},
-              "today": {k: today.get(k) for k in ("deals", "sales", "fees", "customer_deals", "agent_deals", "bought",
-                                                   "storage", "expired_cost", "refunds", "market_deals")},
+              "today": {k: today.get(k, 0) for k in ("deals", "sales", "fees", "customer_deals", "agent_deals", "bought",
+                                                      "storage", "expired_cost", "refunds", "market_deals", "cogs", "gain")},
               "alerts": [],
               "history": [{"ts": h["ts"], "credits": h["credits"]} for h in st["history"]]}
     return status, extra
@@ -525,23 +555,30 @@ def summary(status, extra):
         rank = f"학생 중 {a['rank']}/{a['rank_of']}위" if a.get("rank") else "순위 계산 불가"
         if a.get("rank_basis") == "all shops":
             rank = f"전체 가게 중 {a['rank']}/{a['rank_of']}위" if a.get("rank") else rank
+        if a.get("rank_basis") and not a.get("rank"):
+            rank = f"아직 순위 없음 (학생 가게 {a.get('rank_of')}곳)" if a.get("rank_basis") == "students" else "아직 순위 없음"
         L.append(f"{a['name']}: 크레딧 {fmt(a['credits'])} (시작 {fmt(a['credits_start'])}, {a['profit']:+,}) · {rank}"
-                 + ("" if a.get("credits_basis") in ("credits", "balance") else " · 추정: 시작+profit"))
-        L.append(f"이번 라운드: 판매 {fmt(a.get('deals_round'))}건, 매출 {fmt(a.get('revenue_round'))}, "
-                 f"book {fmt(a.get('book'))}, 파산 {a.get('bankruptcies') or 0}회")
+                 + (" · 지갑 잔액 기준" if a.get("credits_basis") == "wallet"
+                    else "" if a.get("credits_basis") in ("credits", "balance") else " · 추정: 시작+profit"))
+        if a.get("deals_round") is not None:              # a board that still carries numbers (rehearsal)
+            L.append(f"이번 라운드: 판매 {fmt(a.get('deals_round'))}건, 매출 {fmt(a.get('revenue_round'))}, "
+                     f"book {fmt(a.get('book'))}, 파산 {a.get('bankruptcies') or 0}회")
     elif not m.get("open"):
         L.append(f"{a['name']}: 시장이 열리지 않아 보드를 읽지 않음 (열리면 크레딧과 순위가 나옴)")
     else:
         L.append(f"{a['name']}: 보드에 아직 없음 (Round 4 가게로 참가 전이거나 보드가 라운드 {m.get('round')})")
-    L.append(f"오늘(KST): 판매 {t.get('deals', 0)}건 · 매출 {fmt(t.get('sales'))} · 손님 {a.get('customers_today', 0)}명 "
-             f"(손님 {t.get('customer_deals', 0)}건, 에이전트 {t.get('agent_deals', 0)}건) · 매입 {fmt(t.get('bought'))} · "
-             f"보관료 {fmt(t.get('storage'))} · 환불 {fmt(t.get('refunds'))}")
+    L.append(f"오늘(KST): 판매 {t.get('deals', 0)}건 · 매출 {fmt(t.get('sales'))} · 수수료 {fmt(t.get('fees'))} · "
+             f"이익(판매가-수수료-원가) {fmt(t.get('gain'))} · 손님 {a.get('customers_today', 0)}명 "
+             f"(손님 {t.get('customer_deals', 0)}건, 에이전트 {t.get('agent_deals', 0)}건)")
+    L.append(f"       매입 {fmt(t.get('bought'))} · 보관료 {fmt(t.get('storage'))} · 폐기(기한 지남) {fmt(t.get('expired_cost'))} · "
+             f"시장 전체 거래 {fmt(t.get('market_deals'))}건")
     L.append(f"재고: {fmt(s.get('units'))}개 · {fmt(s.get('skus'))}종 · 원가 {fmt(s.get('value_cost'))}")
-    pos = a.get("list_position")
+    pos, n_cards = a.get("list_position"), extra.get("agents_with_card") or 0
     L.append("손님 목록: " + ("- (시장이 아직 안 열림)" if pos is None and not m.get("open") else
                             "없음 (시장 /api/agents 에 카드가 없음)" if pos is None else
-                            f"{pos}번째 / 카드 있는 에이전트 {extra.get('agents_with_card')} " +
-                            ("(60 안: 손님에게 보임)" if pos <= VISIBLE else "(60 밖: 손님에게 안 보임!)"))
+                            f"등록됨 · 카드 있는 에이전트 {n_cards}곳 " +
+                            ("(손님에게 모두 보임, 순서는 무작위)" if n_cards <= VISIBLE
+                             else f"(손님마다 무작위 {VISIBLE}곳만 봄)"))
              + f" · 카드 {'정상' if a.get('card_ok') else '응답 없음' if a.get('card_ok') is False else '-'}"
              + f" · 가게 {'alive' if a.get('alive') else '죽음' if a.get('alive') is False else '-'}")
     spent = lambda v, c: f"${v:.2f}" + (f" / ${c:g}" if isinstance(c, (int, float)) else "") if isinstance(v, (int, float)) else "-"
@@ -552,7 +589,8 @@ def summary(status, extra):
              + ("" if l.get("proxy_ok") else " · 프록시 안 씀 (리허설 --llm-base)" if l.get("proxy_ok") is None
                 else f" · 프록시 응답 없음 ({extra.get('proxy_error')})"))
     tok = lambda v: "-" if v is None else f"{v:,.1f} tOKRW"
-    L.append(f"지갑: 구매용(buyer) {tok(w.get('buyer_tokrw'))} · 가게(shop) {tok(w.get('shop_tokrw'))}")
+    L.append(f"지갑: 가게(shop) {tok(w.get('shop_tokrw'))}"
+             + (f" · 구매용(buyer) {tok(w.get('buyer_tokrw'))}" if w.get("buyer_tokrw") else ""))
     for al in status.get("alerts") or []:
         if al.get("active"):
             L.append(f"  [{al['level']}] {al['text']}")
