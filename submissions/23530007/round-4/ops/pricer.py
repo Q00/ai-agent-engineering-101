@@ -1,0 +1,188 @@
+#!/usr/bin/env python3
+"""The price controller: watches how prices and demand move, live, and moves our prices with them. Code, no model.
+
+    python ops/pricer.py            one round now, printed (writes params.json and pricer.json)
+    python ops/pricer.py --dry-run  what it would change
+
+watch.py runs a round every PRICER_EVERY seconds. Two levels, both in ops/params.json, which the shop's own pricing
+library (a2a_price) reads on every offer:
+
+1. Per product group (price.adj.<group>, added to the multiplier of list price; -0.15 to +0.15), from the last 3 hours
+   (ops/market_db.py price_view):
+     sells well     8+ offers and 35%+ of them bought                   +0.02
+     runs short     3+ requests we could not serve and less stock than 3 h of sales, or none left after 3+ sales   +0.02
+     sells poorly   10+ offers, 12% or fewer bought, 2+ units on the shelf        -0.03
+     spoils         a unit of the group expired in the last 6 hours              -0.02
+     undercut       other shops sold 2+ of the group 10+ points of list cheaper and ours sell under 20%   -0.02
+     no signal      back toward 0 by 0.01
+   One step per group per 30 minutes.
+2. The whole level, from the price test (customers are split by name: arm 0 at the level, arm 1 at the level minus
+   price.arm_gap): once both arms have 60+ offers since the last level change, the arm that earned more per offer
+   (wallet gain after fee and cost, counting offers that sold nothing as 0) by 15%+ pulls every base multiplier 0.02
+   its way. At most once an hour.
+Every change goes to logs/params.jsonl (role "pricer", with the numbers) and the round's view to pricer.json in the
+operator's state directory (the app's dashboard shows it).
+"""
+import argparse
+import json
+import sys
+import time
+from collections import defaultdict
+from pathlib import Path
+
+OPS = Path(__file__).resolve().parent
+sys.path.insert(0, str(OPS))
+import market_db  # noqa: E402
+import status as S  # noqa: E402
+
+PARAMS = OPS / "params.json"
+ADJ_MIN, ADJ_MAX = -0.15, 0.15
+GROUP_GAP = 1800
+LEVEL_GAP = 3600
+LEVEL_MIN_OFFERS = 60
+LEVEL_STEP = 0.02
+LEVEL_KEYS = ("long_life.d14", "long_life.d5", "long_life.short", "fresh.A", "fresh.B", "fresh.C",
+              "goods.A", "goods.B", "goods.C")
+
+
+def group_moves(view, adj, last, now):
+    """[(group, new adj, why)] from the 3-hour view."""
+    out = []
+    for g, x in view.items():
+        if now - last.get(g, 0) < GROUP_GAP:
+            continue
+        a = float(adj.get(g, 0.0))
+        conv, offers = x.get("conversion"), x.get("offers") or 0
+        step, why = 0.0, []
+        if offers >= 8 and conv is not None and conv >= 0.35:
+            step += 0.02
+            why.append(f"잘 팔림: 제안 {offers}건 중 {conv:.0%} 구매")
+        held, sold = x.get("held") or 0, x.get("sold") or 0
+        if ((x.get("unserved") or 0) >= 3 and held <= sold) or (held == 0 and sold >= 3):
+            step += 0.02
+            why.append(f"모자람: 3시간 판매 {sold}개, 남은 재고 {held}개, 못 판 요청 {x.get('unserved')}건")
+        if offers >= 10 and conv is not None and conv <= 0.12 and (x.get("held") or 0) >= 2:
+            step -= 0.03
+            why.append(f"안 팔림: 제안 {offers}건 중 {conv:.0%} 구매, 재고 {x.get('held')}개")
+        if (x.get("expired_6h") or 0) >= 1:
+            step -= 0.02
+            why.append(f"폐기 {x.get('expired_6h')}개(6시간)")
+        os_, ofs = x.get("others_share"), x.get("offer_share")
+        if (x.get("others_sold") or 0) >= 2 and os_ is not None and ofs is not None and os_ < ofs - 0.10 \
+                and (conv is None or conv < 0.20):
+            step -= 0.02
+            why.append(f"다른 가게가 더 싸게 팖: 정가의 {os_:.2f} vs 우리 제안 {ofs:.2f}")
+        if not why and abs(a) >= 0.01 and offers < 4:
+            step = -0.01 if a > 0 else 0.01
+            why.append("신호 없음: 0으로 되돌림")
+        if step == 0:
+            continue
+        new = round(max(ADJ_MIN, min(ADJ_MAX, a + step)), 3)
+        if new != a:
+            out.append((g, new, " · ".join(why)))
+    return out
+
+
+def arm_result(cfg, since):
+    """Per arm since `since`: offers, gain from the offers that sold (amount - fee - cost), gain per offer."""
+    offers = [o for o in market_db.jsonl(cfg["dir"] / "state" / "offers.jsonl")
+              if not market_db.is_probe(o.get("who")) and o.get("t", 0) >= since and o.get("arm") in (0, 1, "0", "1")]
+    db = market_db.connect(cfg)
+    try:
+        sold = {}
+        for r in db.execute("select data from ledger where kind='settle' and ts>=?", (since,)):
+            d = json.loads(r["data"] or "null") or {}
+            if d.get("unit"):
+                sold[d["unit"]] = (int(d.get("amount") or 0), int(d.get("shop_fee") or 0))
+    finally:
+        db.close()
+    res = defaultdict(lambda: {"offers": 0, "sold": 0, "gain": 0})
+    counted = set()
+    for o in offers:
+        a = res[int(o["arm"])]
+        a["offers"] += 1
+        u = o.get("unit")
+        if u in sold and u not in counted:
+            counted.add(u)
+            amt, fee = sold[u]
+            a["sold"] += 1
+            a["gain"] += amt - fee - int(o.get("cost") or 0)
+    for a in res.values():
+        a["gain_per_offer"] = round(a["gain"] / a["offers"]) if a["offers"] else None
+    return dict(res)
+
+
+def level_move(arms, gap):
+    """+/-LEVEL_STEP or 0, and why."""
+    a0, a1 = arms.get(0) or {}, arms.get(1) or {}
+    if (a0.get("offers") or 0) < LEVEL_MIN_OFFERS or (a1.get("offers") or 0) < LEVEL_MIN_OFFERS:
+        return 0.0, f"표본 부족 (기준 {a0.get('offers', 0)}건, {gap:.2f} 싸게 {a1.get('offers', 0)}건, 각 {LEVEL_MIN_OFFERS}건 필요)"
+    g0, g1 = a0["gain_per_offer"] or 0, a1["gain_per_offer"] or 0
+    if g1 > g0 * 1.15 and g1 > 0:
+        return -LEVEL_STEP, f"싼 쪽이 제안당 이익 {g1} > 기준 {g0}: 전체 가격 -{LEVEL_STEP}"
+    if g0 > g1 * 1.15 and g0 > 0:
+        return LEVEL_STEP, f"기준가가 제안당 이익 {g0} > 싼 쪽 {g1}: 전체 가격 +{LEVEL_STEP}"
+    return 0.0, f"차이 작음 (기준 {g0}, 싼 쪽 {g1})"
+
+
+def run(cfg, dry=False):
+    import brain                                       # BOUNDS: the ranges every role keeps to
+    now = time.time()
+    st = S.read_json(cfg["state_dir"] / "pricer.json", {}) or {}
+    params = json.loads(PARAMS.read_text(encoding="utf-8"))
+    price = params.setdefault("price", {})
+    adj = price.setdefault("adj", {})
+    view = market_db.price_view(cfg, hours=3)
+    changes = []
+    last = st.get("group_changed", {})
+    for g, new, why in group_moves(view["by_leaf"], adj, last, now):
+        changes.append({"path": f"price.adj.{g}", "old": adj.get(g, 0.0), "new": new, "why": why})
+        adj[g] = new
+        last[g] = now
+    level_since = st.get("level_since") or (now - 6 * 3600)
+    arms = arm_result(cfg, level_since)
+    step, level_why = level_move(arms, float(price.get("arm_gap", 0.08)))
+    if step and now - st.get("level_changed", 0) >= LEVEL_GAP:
+        for k in LEVEL_KEYS:
+            node, key = price, k.split(".")
+            for part in key[:-1]:
+                node = node.setdefault(part, {})
+            old = node.get(key[-1])
+            if not isinstance(old, (int, float)):
+                continue
+            lo, hi = brain.BOUNDS.get("price." + k, (0.4, 1.0))
+            new = round(max(lo, min(hi, old + step)), 3)
+            if new != old:
+                node[key[-1]] = new
+                changes.append({"path": "price." + k, "old": old, "new": new, "why": level_why})
+        st["level_changed"] = now
+        st["level_since"] = now                        # a new level starts a new comparison
+    st.update(at=int(now), group_changed=last, adj=adj, level=level_why, arms={str(k): v for k, v in arms.items()},
+              view={g: view["by_leaf"][g] for g in list(view["by_leaf"])[:14]}, trend=view["trend"],
+              last_changes=(changes + list(st.get("last_changes") or []))[:20])
+    if changes and not dry:
+        params["version"] = int(params.get("version") or 0) + 1
+        params["updated"] = S.now_kst().isoformat(timespec="seconds")
+        params["updated_by"] = "pricer"
+        tmp = PARAMS.with_name(".params.json.tmp")
+        tmp.write_text(json.dumps(params, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        tmp.replace(PARAMS)
+        with open(cfg["dir"] / "logs" / "params.jsonl", "a", encoding="utf-8") as f:
+            for c in changes:
+                f.write(json.dumps(dict(c, role="pricer", ts=int(now)), ensure_ascii=False) + "\n")
+    if not dry:
+        S.write_json_atomic(cfg["state_dir"] / "pricer.json", st)
+    return {"changes": changes, "level": level_why, "arms": arms}
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--dry-run", action="store_true")
+    a = ap.parse_args()
+    cfg = S.config()
+    market_db.update(cfg)
+    print(json.dumps(run(cfg, a.dry_run), ensure_ascii=False, indent=1, default=str))
+
+
+if __name__ == "__main__":
+    main()

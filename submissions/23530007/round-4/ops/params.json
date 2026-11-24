@@ -1,28 +1,34 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 5,
+  "version": 6,
   "price": {
     "long_life": {
-      "d14": 0.9,
-      "d5": 0.78,
-      "short": 0.66
+      "d14": 0.92,
+      "d5": 0.8,
+      "short": 0.68
     },
     "fresh": {
-      "A": 0.86,
-      "B": 0.76,
-      "C": 0.64
+      "A": 0.88,
+      "B": 0.78,
+      "C": 0.66
     },
     "goods": {
-      "A": 0.84,
-      "B": 0.72,
-      "C": 0.6
+      "A": 0.86,
+      "B": 0.74,
+      "C": 0.62
     },
     "fresh_last_hours": 12,
     "fresh_last_m": 0.45,
     "arm_gap": 0.08,
     "haggle": 0.05,
     "second_item": 0.03,
-    "floor_margin": 1.08
+    "floor_margin": 1.08,
+    "adj": {
+      "신선야채": 0.02,
+      "즉석조리식품": -0.03,
+      "과자": -0.03,
+      "우유/두유": -0.03
+    }
   },
   "hold_seconds": 240,
   "stock": {
@@ -55,6 +61,6 @@
     ]
   },
   "forum_minutes": 6,
-  "updated": "2026-11-24T22:00:01+09:00",
-  "updated_by": "operator"
+  "updated": "2026-11-24T23:11:14+09:00",
+  "updated_by": "pricer"
 }

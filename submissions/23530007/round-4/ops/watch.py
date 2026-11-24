@@ -634,6 +634,7 @@ class Watch:
             why.append(f"도구 실행 실패 {tf - ev.get('tool_fails', tf)}건")
         ev["tool_fails"] = tf
         react = S.tail_text(self.dir / "logs" / "react.jsonl", 200_000)   # a customer's message reached the model
+        first_look = "react_ts" not in ev                # the first look only sets the mark: old lines are not events
         seen_ts = ev.get("react_ts", 0)
         newest = seen_ts
         for line in react.splitlines()[-200:]:
@@ -646,6 +647,8 @@ class Watch:
                 continue
             newest = max(newest, ts)
             obs = str(r.get("observation") or "")
+            if first_look:
+                continue
             if "a person in your app" in obs and not re.search(r"\[운영 (감시|분석기|전략가)\]|재입고 창이", obs):
                 why.append("사장이 앱에서 말을 걸음")       # the owner wrote from the phone (tell.py and brain.py raise it themselves)
             if "an agent that says" in obs and re.search(r"고장|환불|불량|망가|깨졌|상했|거절|실패|돈을\s*보냈|안\s*왔", obs):
@@ -659,6 +662,17 @@ class Watch:
         if why:
             escalate.up(" / ".join(why))
         escalate.check()
+
+    def check_prices(self):
+        """Every 10 minutes the price controller (ops/pricer.py): group adjustments and the price level, from live data."""
+        pc = self.ws.setdefault("pricer", {})
+        if time.time() - pc.get("at", 0) < 600:
+            return
+        pc["at"] = time.time()
+        import pricer
+        out = pricer.run(self.cfg, self.dry)
+        if out["changes"]:
+            pc["last"] = [f"{c['path']} {c['old']}→{c['new']}" for c in out["changes"]][:6]
 
     def check_wallet(self):
         """Every 10 minutes: the wallet on chain against the ledger (ops/market_db.py reconcile). Money that arrived
@@ -835,7 +849,7 @@ class Watch:
             for check in (lambda: self.check_kit(extra), lambda: self.check_endpoint(extra),
                           lambda: self.check_proxy(extra), lambda: self.check_market(extra, status),
                           lambda: self.check_credits(extra, status), self.check_logs, self.check_react,
-                          self.check_tools, self.check_probe, self.check_wallet, self.check_events,
+                          self.check_tools, self.check_probe, self.check_wallet, self.check_events, self.check_prices,
                           lambda: self.check_wallet_disk(status),
                           self.archive_rotated_log,
                           self.tidy_tunnels):

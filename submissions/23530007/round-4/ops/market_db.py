@@ -49,6 +49,7 @@ def connect(cfg):
     create table if not exists village(ts real primary key, data text);
     create table if not exists meta(k text primary key, v text);
     create table if not exists gas(tx text primary key, wei text);
+    create table if not exists catalog(sku text primary key, name text, leaf text, list_price int, kind text, shelf_hours int);
     """)
     return db
 
@@ -178,6 +179,100 @@ def reconcile(cfg):
         return out
     finally:
         db.close()
+
+
+def leaf(category):
+    """The last step of a catalog category path, without the '(부패주의)' note: what customers and our prices group by."""
+    return re.sub(r"\(.*?\)", "", str(category or "").split(">")[-1]).strip()
+
+
+def catalog(cfg, db):
+    """sku -> (name, leaf, list_price, kind, shelf_hours), cached in the DB and refreshed once a day."""
+    if time.time() - float(meta(db, "catalog_at") or 0) > 86400 or not db.execute("select 1 from catalog limit 1").fetchone():
+        _, rows, _ = S.fetch(f"{cfg['market']}/api/catalog", timeout=60)
+        if isinstance(rows, list) and rows:
+            db.execute("delete from catalog")
+            db.executemany("insert or replace into catalog values(?,?,?,?,?,?)",
+                           [(r["sku"], r.get("name"), leaf(r.get("category")), int(r.get("list_price") or 0), r.get("kind"),
+                             r.get("shelf_hours")) for r in rows])
+            meta(db, "catalog_at", time.time())
+            db.commit()
+    return {r["sku"]: (r["name"], r["leaf"], r["list_price"], r["kind"], r["shelf_hours"]) for r in db.execute("select * from catalog")}
+
+
+def price_view(cfg, hours=3):
+    """What prices are doing, for the pricer and the dashboard.
+    by_leaf: per product group over the last `hours`: our offers and sales (conversion), the average price we offered and
+    sold at as a share of list price, units we hold now, requests we could not serve, other shops' sales and their price
+    share, units of ours that expired (6 h). trend: per hour, the average price share of our sales and of other shops'."""
+    db = connect(cfg)
+    now = time.time()
+    try:
+        cat = catalog(cfg, db)
+        rows = [(r["ts"], r["kind"], json.loads(r["data"] or "null") or {})
+                for r in db.execute("select ts, kind, data from ledger where ts>=? and round>=4 and kind in ('settle','expire') order by seq",
+                                    (now - 24 * HOUR,))]
+        stock = {}
+        for r in db.execute("select stock from shops where name=? and ts=(select max(ts) from shops)", (cfg["name"],)):
+            stock = json.loads(r["stock"] or "{}")
+    finally:
+        db.close()
+    my_urls = set(S.read_json(cfg["state_dir"] / "status_state.json", {}).get("my_urls") or [])
+    lf = lambda sku: (cat.get(sku) or (None, "?"))[1]
+    lp = lambda sku: (cat.get(sku) or (None, None, 0))[2] or 0
+    g = defaultdict(lambda: {"offers": 0, "offer_share": 0.0, "sold": 0, "sold_share": 0.0, "held": 0, "unserved": 0,
+                             "others_sold": 0, "others_share": 0.0, "expired_6h": 0})
+    trend = defaultdict(lambda: {"ours": [], "others": []})
+    for ts, kind, d in rows:
+        sku = d.get("sku") or d.get("item")
+        if kind == "expire":
+            if d.get("shop") == cfg["name"] and ts >= now - 6 * HOUR:
+                for s in d.get("skus") or []:
+                    g[lf(s)]["expired_6h"] += 1
+            continue
+        L = lp(sku)
+        share = (int(d.get("amount") or 0) / L) if L else None
+        mine = S.norm_url(d.get("shop")) in my_urls
+        h = S.datetime.fromtimestamp(ts, S.KST).strftime("%m-%d %H시")
+        if share is not None:
+            trend[h]["ours" if mine else "others"].append(share)
+        if ts < now - hours * HOUR:
+            continue
+        x = g[lf(sku)]
+        if mine:
+            x["sold"] += 1
+            x["sold_share"] += share or 0
+        else:
+            x["others_sold"] += 1
+            x["others_share"] += share or 0
+    for o in jsonl(cfg["dir"] / "state" / "offers.jsonl") + jsonl(cfg["dir"] / "state" / "a2a_offers.jsonl"):
+        if is_probe(o.get("who")) or o.get("t", 0) < now - hours * HOUR:
+            continue
+        x = g[lf(o.get("sku"))]
+        x["offers"] += 1
+        x["offer_share"] += (o.get("price") or 0) / (o.get("list") or lp(o.get("sku")) or 1)
+    for q in jsonl(cfg["dir"] / "state" / "requests.jsonl"):
+        if is_probe(q.get("who")) or q.get("t", 0) < now - hours * HOUR:
+            continue
+        for s in set(q.get("skus") or []) | set(re.findall(r"\bG[0-9a-f]{8}\b", str(q.get("text", "")))):
+            if s in cat:
+                g[lf(s)]["unserved"] += 1
+    for sku, n in stock.items():
+        g[lf(sku)]["held"] += int(n)
+    out = {}
+    for k, x in g.items():
+        if k == "?":
+            continue
+        out[k] = {"offers": x["offers"], "sold": x["sold"], "held": x["held"], "unserved": x["unserved"],
+                  "others_sold": x["others_sold"], "expired_6h": x["expired_6h"],
+                  "conversion": round(x["sold"] / x["offers"], 2) if x["offers"] else None,
+                  "offer_share": round(x["offer_share"] / x["offers"], 2) if x["offers"] else None,
+                  "sold_share": round(x["sold_share"] / x["sold"], 2) if x["sold"] else None,
+                  "others_share": round(x["others_share"] / x["others_sold"], 2) if x["others_sold"] else None}
+    avg = lambda v: round(sum(v) / len(v), 3) if v else None
+    return {"by_leaf": dict(sorted(out.items(), key=lambda kv: -(kv[1]["offers"] + kv[1]["unserved"]))),
+            "trend": [{"hour": h, "ours": avg(v["ours"]), "others": avg(v["others"]), "n_ours": len(v["ours"]),
+                       "n_others": len(v["others"])} for h, v in sorted(trend.items())][-12:]}
 
 
 def jsonl(path):
@@ -360,6 +455,7 @@ def metrics(cfg, hours=24):
         "selling_3h": sku_sold.most_common(10),
         "competitors": comp,
         "village": vil,
+        "prices": S.read_json(cfg["state_dir"] / "pricer.json", None),
     }
 
 

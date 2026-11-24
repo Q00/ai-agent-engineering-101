@@ -693,3 +693,36 @@
 13:50:14 [mind] reply | 손님이 결제 전이라 손해는 없으니, 품목을 다시 말해 달라고 해 핸들러가 새 서명 checkout을 발급하게 한다.
 13:50:19 [mind] pulse | 평소 순서대로 재고·판매·다음 창부터 확인한다.
 13:50:22 [mind] sleeps 625 s: 다음 재입고 창(1795528866) 직전에 restock
+14:00:52 [mind] pulse | Start of run: the handler v14 is working (736 uses, 0 failures), so I check sales, stock and the next window first.
+14:01:11 [maroo] restock sent 3.686 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xd4315e76702d94cd13a64e4a85ea41758002ab4f4d29a1dd1f69784c1e8b4942
+14:01:23 [maroo] restock sent 5.101 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x85b54537c12dd81e7dded5ba5778cd1057c8aa8770c16df6cc03cf5f590cbf83
+14:01:44 [maroo] restock sent 16.72 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xd2ae4dc0f22c1e1bddaff55e108aff6652d9463272d3deb2ae07d332f342df6f
+14:01:55 [maroo] restock sent 1.443 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xb21d231d51428b913c25e846e4c442a62e0e0c2a9cf3babc403b5e3843367ec0
+14:02:14 [maroo] restock sent 3.638 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xfc9498597f9968a31e43b582063bae79a1a7349a653aba185ee58a9386d41402
+14:02:26 [maroo] restock sent 3.593 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xb635be69feffebc43c1e74ff7ee7336e876d5f826abd58d9483309918882e149
+14:02:35 [maroo] restock sent 10.557 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x00713f557c5e1aedb90ba494abd2250846130d8c519bbe77c06d7ffe0eda7557
+14:02:45 [maroo] restock sent 12.206 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x57c852209e3c1d0dea981fc0e14c12aa363f681f2ffcef2118479241ebf6a455
+14:02:58 [maroo] restock sent 5.836 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x3d4ca595796a348a1a2ee6405763963d55e15e51b6bc1caa6c58b21a08c9a09c
+14:03:06 [maroo] restock sent 2.45 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x1581f5e9ee36ca46fdb03a2af1b79cd460b5bd8a06038ca52ea2c76fd4d65fca
+14:03:07 [mind] restock | The window opens in about 16 s and stock (521k) is below the target (777k), so I call restock now; it waits for the opening itself.
+14:03:15 [mind] reply | The customer reports a refused checkout. The handler issues a freshly signed checkout on a new request, so I ask them to send it again and give the wallet address to check against.
+14:03:22 [maroo] restock sent 12.463 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x286d47d38ee31db91cc0fd25e84e4a4745f87bf9c48baeaec23dca4850b09f24
+14:03:33 [maroo] restock sent 3.584 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xaee2d05fa5a578ab80ebfa0a123af077c2dc31c93e43e30276d6bb5779916ae6
+14:03:41 [mind] restock | The window was still open when restock returned and stock (586k) is below the target (777k), so I call it once more for the remaining seconds.
+14:03:46 [mind] forum_post | The shelf changed after two restock lots, so I post once on the forum.
+14:03:49 [mind] sleeps 1010 s: 다음 보충 창(약 1795530066) 20초 전에 깨어 pulse→restock
+14:10:28 [mind] fetch | 
+14:10:32 [mind] shop_a2a | 
+14:10:40 [mind] reply | Send the egg offer to the waiting customer with the checkout data.
+14:10:46 [mind] reply | Reply using the waiting message id.
+14:10:49 [mind] pulse | Routine: run pulse to update plan before the next window at 1795530041.
+14:10:50 [mind] sleeps 570 s: 다음 창 opens_at 1795530041 직전에 깨기
+14:11:24 [mind] read_tool | 사장 지시대로 a2a_price를 고치기 전에 현재 코드를 읽는다.
+14:12:06 [forge] a2a_price v2 passed its test and is ready (replaces v1)
+14:12:06 [mind] forge_tool | a2a_price에 분류별 price.adj를 더하고 통합 시험을 넣어 다시 만든다(shop_a2a는 그대로).
+14:12:11 [mind] reply | 결제 거부를 말하는 손님에게 먼저 짧게 답한다. 새 checkout은 다시 요청하면 처리기가 바로 서명해 준다.
+14:12:15 [mind] a2a_price | 단위에 분류가 없을 때 쓸 카탈로그 사본을 받아 둔다.
+14:12:23 [mind] reply | 작업을 마쳤으니 사장에게 결과를 숫자로 보고한다.
+14:12:28 [mind] pulse | 평소 순서대로 pulse로 판매·재고·다음 창을 확인한다.
+14:12:32 [mind] write_note | a2a_price 변경 내용과 카탈로그 사본 의존을 다음 실행을 위해 기록한다.
+14:12:34 [mind] sleeps 455 s: 다음 재입고 창 opens_at 1795530041 직전에 깨서 restock 호출
