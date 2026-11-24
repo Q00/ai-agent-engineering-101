@@ -15,3 +15,4 @@ Customers (Korean personas) send text; from = their name. Visits last 240 s; the
 checkout_jwt = kit.sign_jwt(payload, "shop") (wallet [sign_jwt]). Payload: id, shop=kit.name, shop_url=kit.shop_url, item=sku, price (int), task (unique str), currency "credits", iat (now, unix s), unit (our in-stock unit of that sku), cert (that unit's cert, unchanged), claim (true grade A|B|C), warranty_hours (0-72, optional). Never offer one unit to two buyers (settle fails).
 Handler args {text, data, claimed_from, task_id, history (<=20: {them,data}/{you,data})}; return {reply, data?, state}. An error, {defer:true}, or no reply and no data hands the message to you ("busy" reply after 80 s). Only the first handles [a2a] tool runs.
 사장 지시(10:18): 다음 지시 전까지 재입고(매입) 전부 보류, 19:24 창 건너뜀. 손님 응대는 계속. 해제 지시 전엔 restock 호출 금지.
+사장 지시(19:30 KST): 매입 보류 해제. 위 보류 지시는 끝났음. 재입고 창이 열릴 때마다 restock 실행(식품 위주, 공산품 제외, max_cost 1000000).
