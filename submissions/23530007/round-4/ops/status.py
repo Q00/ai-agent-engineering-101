@@ -513,6 +513,8 @@ def collect(cfg):
               "history": [{"ts": h["ts"], "credits": h["credits"]} for h in st["history"]]}
     if extra["market_open"] and cfg.get("ledger"):        # the market kept locally and the numbers we decide by
         try:
+            if str(OPS) not in sys.path:                 # python -I (run.sh) leaves the script's folder off sys.path
+                sys.path.insert(0, str(OPS))
             import market_db
             market_db.update(cfg)
             status["metrics"] = market_db.metrics(cfg)
