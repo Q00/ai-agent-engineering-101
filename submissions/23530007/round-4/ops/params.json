@@ -1,0 +1,39 @@
+{
+  "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
+  "version": 1,
+  "price": {
+    "long_life": {"d14": 0.84, "d5": 0.72, "short": 0.60},
+    "fresh": {"A": 0.80, "B": 0.70, "C": 0.58},
+    "goods": {"A": 0.84, "B": 0.72, "C": 0.60},
+    "fresh_last_hours": 12,
+    "fresh_last_m": 0.45,
+    "arm_gap": 0.08,
+    "haggle": 0.05,
+    "second_item": 0.03,
+    "floor_margin": 1.08
+  },
+  "hold_seconds": 240,
+  "stock": {
+    "multiplier": 3.0,
+    "multiplier_on_brake": 2.0,
+    "brake_on": 0.05,
+    "brake_off": 0.02,
+    "floor": 200000,
+    "ceiling": 1500000,
+    "wallet_reserve": 1500000
+  },
+  "plan": {
+    "qty_default": 2,
+    "qty_popular": 3,
+    "qty_top": 4,
+    "popular_requests_3h": 3,
+    "popular_sales_3h": 2,
+    "top_sales_3h": 4,
+    "max_lines": 30,
+    "min_lot_gain": 800,
+    "max_list_price": 300000,
+    "goods": false
+  },
+  "quote": {"fresh48_min_hours": 8, "fresh168_min_hours": 24, "long_min_days": 5, "skip_goods_grade": ["C"]},
+  "forum_minutes": 30
+}
