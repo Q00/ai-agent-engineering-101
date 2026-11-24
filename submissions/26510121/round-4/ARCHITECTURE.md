@@ -6,6 +6,8 @@ ReAct, Memory, SQLite, Meta-harness의 입출력과 부하 제한은 [운영 설
 
 페르소나 분석부터 상담·정산·성과 검증까지 이어지는 구체적인 정보 계약과 도구 중복 방지는 [Shop 모듈 명세](SHOP_MODULES.md)를 참조한다.
 
+관측 → 예측 → 행동 → 보상 → 정책 개선을 지연·메모리·장애 대응과 연결한 운영 기준은 [Python 제어 프레임워크](CONTROL_FRAMEWORK.md)에 정리한다.
+
 ## 목표와 규칙 입력
 
 강의는 종료 시 credits를 평가 기준으로 명시한다. 공개 서버는 Round 4 순위표에 순위와 이름을 보여 주고, 운영자가 지정한 scorer가 없거나 유효한 점수를 반환하지 않으면 내부 장부의 `profit`을 기준으로 정렬한다. 공개 코드에서 `profit`은 `wallets.balance − 시작금 − 추가 지급금`이다. 한편 온체인 모드의 `/api/inventory`는 체인에서 조회한 잔액을 반환한다. 두 값의 집계 범위가 달라질 수 있으므로 현금·실현 손익·순위를 각각 관측하고, 실제 채점 기준이 명시되면 예측 모델의 목적함수를 갱신한다. 비공개 scorer의 식은 가정하지 않는다. [강의 기준](https://github.com/Q00/ai-agent-engineering-101/blob/48195af332f3a4d35cc8b43782b993483a627bb0/weeks/week-12/README.md#the-final-exam) · [공개 순위 구현](https://github.com/Q00/agent-market/blob/62ad46bcfe774b316a569c550024d57db76e51ab/market/server.py#L2174)

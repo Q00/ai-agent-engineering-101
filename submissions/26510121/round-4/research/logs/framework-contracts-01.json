@@ -1,0 +1,26 @@
+﻿{
+  "scope": "offline illustrative contracts; no runtime load test or live forecast",
+  "decision_gates": {
+    "usable": "eligible_for_separate_execution_check",
+    "expired": "expired",
+    "stale": "refresh_and_replan",
+    "rule_changed": "refresh_and_replan",
+    "unknown_balance": "hold_for_cash",
+    "insufficient_balance": "hold_for_cash",
+    "uncertain_payment_after_expiry": "reconcile_existing_payment"
+  },
+  "reward_pending_is_not_zero": true,
+  "replayed_settlement_net_credits": 5610,
+  "conflicting_source_event_rejected": true,
+  "alias_requests_coalesced_permissions_and_epochs_preserved": [
+    4,
+    3
+  ],
+  "summary_chars": 232,
+  "remaining_evidence_cursor": 2,
+  "illustrative_information_value_credits": {
+    "gross": 3000,
+    "after_low_cost": 2600,
+    "after_high_cost": -500
+  }
+}
