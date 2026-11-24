@@ -230,19 +230,21 @@ class Store:
 
     def sale_evidence(self, epoch, segment, candidates, units, qty, as_of, since):
         """Read reservation and conversion evidence in one SQLite snapshot."""
-        skus = tuple(candidates)
-        if not 1 <= len(skus) <= 2:
-            raise ValueError("expected one or two candidate SKUs")
-        placeholders = ",".join("?" for _ in skus)
+        prices = tuple(dict.fromkeys(candidates))
+        if not 1 <= len(prices) <= 6:
+            raise ValueError("expected up to six SKU-price candidates")
+        placeholders = ",".join("(?,?)" for _ in prices)
+        parameters = tuple(x for pair in prices for x in pair)
         with self.connection() as db:
             db.execute("BEGIN")
             reservations = self._reserved_units(db, units)
             rows = db.execute(
-                f"""SELECT sku, price, sum(confirmed), count(*) FROM offer_outcome
-                    WHERE epoch=? AND segment=? AND sku IN ({placeholders}) AND qty=?
-                      AND matured_at BETWEEN ? AND ?
-                    GROUP BY sku, price""",
-                (epoch, segment, *skus, qty, since, as_of),
+                f"""WITH targets(sku, price) AS (VALUES {placeholders})
+                    SELECT o.sku, o.price, sum(o.confirmed), count(*)
+                    FROM targets t JOIN offer_outcome o ON t.sku=o.sku AND t.price=o.price
+                    WHERE o.epoch=? AND o.segment=? AND o.qty=? AND o.matured_at BETWEEN ? AND ?
+                    GROUP BY o.sku, o.price""",
+                (*parameters, epoch, segment, qty, since, as_of),
             ).fetchall()
         return reservations, {(sku, price): (wins, count) for sku, price, wins, count in rows}
 

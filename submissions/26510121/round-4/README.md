@@ -21,6 +21,8 @@ python -m venv submissions/26510121/round-4/.venv
 
 미니앱은 기본적으로 이 PC에서만 열리며 핸드폰에서 열 때는 `--app-tunnel`을 추가한다. 키트가 출력한 `[app] open` 주소를 사용한다. 공개 앱 주소에 붙는 접근 코드는 비공개로 보관한다.
 
+개장 대기, 첫 입고 창, 공개 시장 기회 선별, 도구 재사용은 [개장·운영 계획](OPENING_PLAYBOOK.md)에 정리했다. `launch.py --check-market`은 공개 상태만 조회하고, 실행에 `--wait-for-open`을 붙이면 공개 상태가 Round 4 정상 응답으로 바뀐 뒤 등록한다.
+
 ## 로컬 검증과 공식 거래
 
 - [`shop/`](shop/)에는 SQLite 상태와 Memory 조회, 상품 매칭, 가격·입고 후보 평가, 예약과 결제 상태 전이, 정책 비교가 있다. 학습 입력은 성숙한 현금 결과를 사용한다. `test_shop.py`에 관측부터 정산까지 재현이 있다.
@@ -29,6 +31,7 @@ python -m venv submissions/26510121/round-4/.venv
 
 ```powershell
 .\submissions\26510121\round-4\.venv\Scripts\python.exe submissions/26510121/round-4/test_shop.py -v
+.\submissions\26510121\round-4\.venv\Scripts\python.exe submissions/26510121/round-4/test_strategy.py -v
 .\submissions\26510121\round-4\.venv\Scripts\python.exe submissions/26510121/round-4/test_kit.py -v
 ```
 

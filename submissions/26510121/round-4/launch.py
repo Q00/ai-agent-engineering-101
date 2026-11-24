@@ -10,6 +10,9 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import time
+from urllib.error import HTTPError, URLError
+from urllib.request import urlopen
 
 
 ROOT = Path(__file__).resolve().parent
@@ -57,6 +60,28 @@ def cloudflared_path():
     return None
 
 
+def check_market():
+    """Check public availability without registration or wallet operations."""
+    try:
+        with urlopen(f"{MARKET}/api/restock", timeout=5) as response:
+            data = json.load(response)
+    except HTTPError as error:
+        retry_header = error.headers.get("Retry-After", "")
+        wait = int(retry_header) if retry_header.isascii() and retry_header.isdigit() else 10
+        try:
+            reason = json.loads(error.read(2048)).get("error", "")
+        except (ValueError, AttributeError, OSError):
+            reason = ""
+        retry = max(1, wait) if error.code == 429 or error.code >= 500 else 0
+        return False, retry, reason if isinstance(reason, str) and reason else f"HTTP {error.code}"
+    except (URLError, OSError, ValueError):
+        return False, 10, "public restock status is unavailable"
+    if not isinstance(data, dict) or data.get("round") != 4 or type(data.get("open")) is not bool:
+        return False, 10, "no current Round 4 supply status"
+    label = "open" if data["open"] else "closed"
+    return True, 0, f"Round 4 reachable; supply window {label}"
+
+
 def preflight(kit, public_url=None, app_tunnel=False):
     problems = []
     if sys.version_info < (3, 10):
@@ -93,18 +118,27 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", action="store_true", help="launch and join the live Round 4 market")
     parser.add_argument("--prepare-kit", action="store_true", help="cache the official pinned Kit from local Git")
+    parser.add_argument("--check-market", action="store_true", help="read public Round 4 market status")
+    parser.add_argument("--wait-for-open", action="store_true", help="wait for public Round 4 availability before joining")
     parser.add_argument("--name", default="26510121-shop")
     parser.add_argument("--app-port", type=int, default=8800)
     parser.add_argument("--app-tunnel", action="store_true")
     parser.add_argument("--public-url", help="reuse an existing HTTPS endpoint")
     parser.add_argument("--agent-port", type=int)
     args = parser.parse_args()
+    if args.wait_for_open and not args.run:
+        parser.error("--wait-for-open requires --run")
     if not 1 <= args.app_port <= 65535 or (args.agent_port is not None and (
         not 1 <= args.agent_port <= 65535 or args.agent_port == args.app_port
     )):
         parser.error("ports must be distinct and between 1 and 65535")
     if args.public_url and not (args.public_url.startswith("https://") and args.agent_port):
         parser.error("--public-url requires HTTPS and --agent-port for the existing forwarder")
+    if args.check_market:
+        available, _, reason = check_market()
+        print(f"[market] {reason}")
+        if not args.run:
+            return 0 if available else 1
     kit = kit_path()
     if args.prepare_kit:
         try:
@@ -123,6 +157,21 @@ def main():
     if not args.run:
         print("[preflight] local launch prerequisites present")
         return 0
+    if args.wait_for_open:
+        previous = None
+        try:
+            while True:
+                available, retry, reason = check_market()
+                if reason != previous:
+                    print(f"[market] {reason}", flush=True)
+                    previous = reason
+                if available:
+                    break
+                if not retry:
+                    return 1
+                time.sleep(retry)
+        except KeyboardInterrupt:
+            return 130
     command = [sys.executable, str(kit), "run", "--dir", str(ROOT), "--market", MARKET,
                "--name", args.name, "--app", str(args.app_port)]
     if 'KIT_VERSION = "v5"' in kit.read_text(encoding="utf-8"):

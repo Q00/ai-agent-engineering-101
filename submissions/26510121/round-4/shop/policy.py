@@ -82,6 +82,17 @@ def confirmation_probability(wins, observations):
     return Fraction(wins + 1, observations + 2), Fraction(wins, observations + 2)
 
 
+def checkout_prices(reference, budget, qty, max_discount_pct):
+    if not reference or reference <= 0 or budget <= 0 or not 1 <= qty <= 50:
+        return ()
+    floor = (reference * (100 - max_discount_pct) + 99) // 100
+    unit_floor = (floor + qty - 1) // qty
+    options = {reference // qty, max(unit_floor, reference * 95 // (100 * qty)),
+               min(budget, reference) // qty}
+    return tuple(sorted(price for price in options
+                        if price >= max(1, unit_floor) and price * qty <= min(budget, reference)))
+
+
 def choose_sale(*, market, now, need_by, qty, budget, candidates, lots, prices,
                 counts, hold_values, reserved=(), max_discount_pct=15):
     """Compare bounded price/stock bundles against keeping the stock.
@@ -115,15 +126,9 @@ def choose_sale(*, market, now, need_by, qty, budget, candidates, lots, prices,
         ))[:qty]
         if not reference or reference <= 0 or len(available) < qty:
             continue
-        floor = (reference * (100 - max_discount_pct) + 99) // 100
         alternative = sum(max(0, hold_values.get(lot.unit_id, 0)) for lot in available)
-        unit_floor = (floor + qty - 1) // qty
-        unit_prices = {reference // qty, max(unit_floor, reference * 95 // (100 * qty)),
-                       min(budget, reference) // qty}
-        for unit_price in unit_prices:
+        for unit_price in checkout_prices(reference, budget, qty, max_discount_pct):
             price = unit_price * qty
-            if unit_price < max(1, unit_floor) or price > min(budget, reference):
-                continue
             net_per_unit = market.net_sale(unit_price)
             incremental = qty * net_per_unit - alternative
             if incremental <= 0:

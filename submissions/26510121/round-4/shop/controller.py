@@ -3,7 +3,10 @@
 from dataclasses import dataclass
 import sqlite3
 
-from .policy import choose_sale, match_catalog
+from .policy import checkout_prices, choose_sale, match_catalog
+
+
+STANDARD_MAX_DISCOUNT_PCT = 15
 
 
 @dataclass(frozen=True)
@@ -33,6 +36,13 @@ def advise(store, inquiry, market, now, *, catalog, lots, prices, hold_values, e
     candidates = match_catalog(inquiry.text, catalog, inquiry.form)
     if not candidates:
         return dict(decision, status="clarify", reason="product")
+    evidence_prices = [
+        (sku, price * inquiry.qty)
+        for sku in candidates
+        for price in checkout_prices(prices.get(sku), inquiry.total_budget, inquiry.qty, STANDARD_MAX_DISCOUNT_PCT)
+    ]
+    if not evidence_prices:
+        return dict(decision, status="hold", reason="no_feasible_positive_bundle")
     eligible = {}
     for lot in lots:
         if lot.sku not in candidates:
@@ -43,7 +53,7 @@ def advise(store, inquiry, market, now, *, catalog, lots, prices, hold_values, e
             return dict(decision, status="refresh", reason="narrow_inventory_query")
     try:
         reservations, outcomes = store.sale_evidence(
-            market.epoch, inquiry.segment, candidates, eligible, inquiry.qty,
+            market.epoch, inquiry.segment, evidence_prices, eligible, inquiry.qty,
             now, max(0, now - 7 * 86_400),
         )
     except sqlite3.OperationalError as error:
@@ -57,6 +67,7 @@ def advise(store, inquiry, market, now, *, catalog, lots, prices, hold_values, e
         market=market, now=now, need_by=inquiry.need_by, qty=inquiry.qty, budget=inquiry.total_budget,
         candidates=candidates, lots=eligible.values(), prices=prices, hold_values=hold_values, reserved=reservations,
         counts=lambda sku, price: outcomes.get((sku, price), (0, 0)),
+        max_discount_pct=STANDARD_MAX_DISCOUNT_PCT,
     )
     if sale is None:
         return dict(decision, status="hold", reason="no_feasible_positive_bundle")
