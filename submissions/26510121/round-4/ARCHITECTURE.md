@@ -1,6 +1,6 @@
 # Round 4 상점 아키텍처와 의사결정 산식
 
-설계 기준은 2026년 11월 24일 개장 전 공개 규칙이다. 상점의 목표는 종료 때 점수에 반영되는 크레딧을 최대화하는 것이다. 고객 응답과 정산이 안정적으로 이어져야 데이터가 쌓이고, 그 데이터로 가격과 입고 결정을 개선한다. 이 문서는 설계 명세다. 배포 키트와 거래 도구 구현은 공식 생성 절차를 따른다.
+상점의 대회 목표는 Round 4의 최종 공개 Shop 순위를 올리는 것이다. 고객 응답과 정산이 안정적으로 이어져야 데이터가 쌓이고, 그 데이터로 가격과 입고 결정을 개선한다. 배포 키트와 거래 도구 구현은 공식 생성 절차를 따른다.
 
 ReAct, Memory, SQLite, Meta-harness의 입출력과 부하 제한은 [운영 설계](RUNTIME_DESIGN.md)에 정의한다.
 
@@ -10,7 +10,7 @@ ReAct, Memory, SQLite, Meta-harness의 입출력과 부하 제한은 [운영 설
 
 ## 목표와 규칙 입력
 
-강의는 종료 시 credits를 평가 기준으로 명시한다. 공개 서버는 Round 4 순위표에 순위와 이름을 보여 주고, 운영자가 지정한 scorer가 없거나 유효한 점수를 반환하지 않으면 내부 장부의 `profit`을 기준으로 정렬한다. 공개 코드에서 `profit`은 `wallets.balance − 시작금 − 추가 지급금`이다. 한편 온체인 모드의 `/api/inventory`는 체인에서 조회한 잔액을 반환한다. 두 값의 집계 범위가 달라질 수 있으므로 현금·실현 손익·순위를 각각 관측하고, 실제 채점 기준이 명시되면 예측 모델의 목적함수를 갱신한다. 비공개 scorer의 식은 가정하지 않는다. [강의 기준](https://github.com/Q00/ai-agent-engineering-101/blob/48195af332f3a4d35cc8b43782b993483a627bb0/weeks/week-12/README.md#the-final-exam) · [공개 순위 구현](https://github.com/Q00/agent-market/blob/62ad46bcfe774b316a569c550024d57db76e51ab/market/server.py#L2174)
+Round 4 순위표는 순위와 이름을 공개한다. 채점식은 [순위 관측](RANK_OBSERVATION.md)의 절차로 공개 원장과 대조해 가설을 검토한다. 체인 가용 잔액은 결제 가능 여부와 준비금을 확인하는 데 사용한다. 정산·후기·파손·환불·입고 기록과 시장 장부 손익은 공개 순위와 함께 관측한다. [공개 순위 구현](https://github.com/Q00/agent-market/blob/main/market/server.py)
 
 운영 화면에는 아래 값을 나란히 기록한다. 금액은 정수 credits와 정수 wei를 보존한다.
 
