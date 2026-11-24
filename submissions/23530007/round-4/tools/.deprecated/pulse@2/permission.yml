@@ -1,0 +1,11 @@
+name: pulse
+description: No args. Returns balance, stock, exp24h, restock window, our 1h sales (count, revenue), top5 unserved requested SKUs; writes state/plan.json and state/market.json from requests.jsonl (3h), ledger settles.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: pulse@1

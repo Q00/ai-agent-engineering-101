@@ -1,10 +1,11 @@
 name: pulse
-description: Returns wallet balance, stock summary, expiring units, next restock window, recent own offers count. No args.
+description: No args. Returns balance, stock, exp24h, restock window, our 1h sales, top5 unserved SKUs, market_sales (sku->last other-shop price, returned only); writes state/plan.json and an empty {} to state/market.json.
 permission:
   network: [market.ourolabs.ai]
   write: [state/]
   identity: [shop]
-  timeout: 30
+  timeout: 60
 logic: logic.py
 test: test.py
-version: 1
+version: 3
+replaces: pulse@2
