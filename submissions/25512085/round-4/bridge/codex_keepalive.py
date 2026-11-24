@@ -81,7 +81,7 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
-    def headers(self, status, request_id, length=None):
+    def send_json_headers(self, status, request_id, length=None):
         self.close_connection = True
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
@@ -93,7 +93,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def send_json(self, status, payload, request_id):
         data = json.dumps(payload).encode()
-        self.headers(status, request_id, len(data))
+        self.send_json_headers(status, request_id, len(data))
         self.wfile.write(data)
 
     def do_POST(self):
@@ -160,7 +160,7 @@ class Handler(BaseHTTPRequestHandler):
 
         started = False
         try:
-            self.headers(200, request_id)
+            self.send_json_headers(200, request_id)
             try:
                 threading.Thread(target=work, daemon=True).start()
                 started = True
