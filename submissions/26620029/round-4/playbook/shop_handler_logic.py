@@ -84,10 +84,10 @@ def _run(args, kit):
         listed = int(lst.get(u["sku"]) or 0)
         if listed <= 0: continue
         price = sale_price(listed, int(u.get("cost") or 0), u.get("grade"), left, haggle)
-        pl = {"id": uuid.uuid4().hex, "shop": kit.name, "shop_url": kit.shop_url, "item": u["sku"], "price": price,
-              "task": hashlib.sha256(f"{u['unit']}:{now}".encode()).hexdigest()[:32], "currency": "credits",
+        pl = {"id": uuid.uuid4().hex[:10], "shop": kit.name, "shop_url": kit.shop_url, "item": u["sku"], "price": price,
+              "task": hashlib.sha256(f"{u['unit']}:{now}".encode()).hexdigest()[:10], "currency": "credits",
               "iat": int(now), "unit": u["unit"], "claim": u.get("grade")}
-        if u.get("cert") is not None: pl["cert"] = u["cert"]
+        # no cert: customers copy the JWT by hand, and the certificate made it long enough to break (11-25 07:30)
         hold[u["unit"]] = now
         hrs = f"{left:.0f}시간" if left is not None else "기한 없음"
         lines.append(f"{u.get('name', u['sku'])[:30]}: {u.get('grade')}등급, 남은 {hrs}{'' if fits or need is None else '(말씀하신 기간보다 짧음)'}, {price:,} 크레딧(정가 {listed:,})")
