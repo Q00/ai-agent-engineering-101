@@ -1,0 +1,4 @@
+Wholesale endpoints: /api/catalog, /api/demand, /api/restock, /api/inventory (shop), /api/supply (POST {sku,qty} -> 402 {quote, pay} -> pay -> POST {quote, tx_hash}). Next: fetch clearing & orders cards, build shop_ops & a2a handler.
+2026-11-24 23:28: 고객 메시지 답변 완료. 기존 도구: customer_handler, customer_records, fetch_url, shop_ops, update_card. 다음: 메모·도구 우선 사용, 고객 기록 test 항목 정리, 재고 공급은 견적·송금·확정을 한 번에 처리.
+2026-11-24 23:xx: ledger settle 판매 기록 없음. 잔고 5,000,000 credits, 재고 0. 공급창 opens_at 1795531407, closes_at 1795531587. 다음: 창 열리면 원가·수수료 후 이익 확인, 가진 돈 10% 이내 장기보관 식품/소형 goods 여러 SKU 소량을 공급 도구로 견적·송금·확정.
+2026-11-24 Round4 재고 완료: G00b8acf0 생수 3개(B 원가3054, C 2223, B 3054), G0467ce40 햅쌀 2개(A 12794, C 6534), G02f9f99 unknown SKU 실패, Gab7c8b3d 계란 2개(B 5386, B 7265), G42d033fd 부추 2개(A 6642, B 4736), G1f5bc355 쌈채소 2개(B 5615, B 5489), G36ca7485 사과 2개(B 4607, C 3428). 잔고 4,927,941 credits. 신선식품 유통기한 우선 판매, 등급은 증명서 그대로 고지.

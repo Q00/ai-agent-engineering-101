@@ -1,0 +1,8 @@
+name: fetch_url
+description: Fetch a URL (GET) from market.ourolabs.ai and return status and body (parsed JSON if possible, else text). args: {url: str}
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1
