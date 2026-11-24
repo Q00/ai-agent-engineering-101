@@ -1,0 +1,21 @@
+import pathlib
+
+def test(run, kit):
+    pathlib.Path("state/restock_test.json").unlink(missing_ok=True)
+    pay = {"to": "0x" + "11" * 20, "wei": "1000", "data": "ab"}
+    cands = [{"sku": "A", "name": "계란", "list_price": 10000, "shelf_hours": 96},
+             {"sku": "B", "name": "부추", "list_price": 9000, "shelf_hours": 48},
+             {"sku": "C", "name": "김치", "list_price": 10000, "shelf_hours": 168},
+             {"sku": "D", "name": "쌀 5kg", "list_price": 30000, "shelf_hours": 720}]
+    inv = {"balance": 4000000, "units": [{"sku": "A", "unit": "u1"}]}
+    q = [(402, {"quote": "q1", "total": 4000, "units": ["x"], "pay": pay}),          # B: 4,000 <= 0.65*9,000
+         (402, {"quote": "q2", "total": 16000, "units": ["y", "z"], "pay": pay})]    # C: 8,000 a unit > 6,500
+    r = run({"candidates": cands, "_sim": {"inventory": inv, "quotes": q}}, kit)
+    got = {b["sku"]: b["status"] for b in r["bought"]}
+    assert got == {"B": "bought", "C": "too_dear"}, r        # A skipped (in stock), D skipped (rice)
+    full = {"balance": 4000000, "units": [{"sku": "Z", "unit": f"u{i}"} for i in range(40)]}
+    assert run({"candidates": cands, "_sim": {"inventory": full, "quotes": []}}, kit)["bought"] == []
+    closed = run({"candidates": cands[1:2], "_sim": {"inventory": inv, "quotes": [(429, {"wait": 300})]}}, kit)
+    assert closed["window_closed"] and closed["wait"] == 300
+    pathlib.Path("state/restock_test.json").unlink(missing_ok=True)
+    return r

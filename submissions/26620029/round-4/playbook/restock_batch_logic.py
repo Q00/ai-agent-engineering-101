@@ -1,0 +1,51 @@
+# restock_batch: buys food the market sells, but never more than the shop can sell. The limits are in code, not in a prompt:
+# a SKU already in stock is skipped, total stock stays under MAX_UNITS, unit cost <= 0.65 of list, 10% of balance per lot,
+# cash floor from playbook/safety.json, one quote per 10 s, 150 s budget, 429 (window closed) returns at once.
+import json, pathlib, time, httpx
+MAX_UNITS, MAX_NEW, REC = 40, 8, "state/restock_batch.json"
+
+def run(args, kit):
+    sim = args.get("_sim") if kit.testing else None
+    h = {"authorization": "Bearer " + kit.token("shop")}
+    def post(body):
+        if sim: return sim["quotes"].pop(0) if "sku" in body else (200, {"units": ["u"]})
+        r = httpx.post(kit.market + "/api/supply", headers=h, json=body, timeout=25)
+        try: return r.status_code, r.json()
+        except Exception: return r.status_code, {"text": r.text[:200]}
+    inv = sim["inventory"] if sim else httpx.get(kit.market + "/api/inventory", headers=h, timeout=20).json()
+    units, bal = inv.get("units", []), int(inv.get("balance") or 0)
+    have = {}
+    for u in units: have[u["sku"]] = have.get(u["sku"], 0) + 1
+    room = MAX_UNITS - len(units)
+    if room <= 0: return {"ok": True, "bought": [], "why": f"stock {len(units)} units >= {MAX_UNITS}: sell first"}
+    s = json.loads(pathlib.Path("playbook/safety.json").read_text(encoding="utf-8"))
+    floor = max(s["cash_floor_min"], int(s["cash_floor_ratio"] * (s.get("start_credits") or bal)))
+    cands = args.get("candidates") or json.loads(pathlib.Path("playbook/r4_candidates.json").read_text(encoding="utf-8"))["candidates"]
+    p = pathlib.Path("state/restock_test.json" if kit.testing else REC)
+    rec = json.loads(p.read_text()) if p.exists() else []
+    out, t0, last = [], time.monotonic(), 0.0
+    for c in cands:
+        if len([o for o in out if o["status"] == "bought"]) >= MAX_NEW or room <= 0: break
+        if time.monotonic() - t0 > 150: out.append({"status": "budget", "why": "150 s used: rest next window"}); break
+        sku = c["sku"]
+        if have.get(sku) or "쌀" in c.get("name", "")[:20]: continue
+        qty = min(1 if (c.get("shelf_hours") or 999) <= 48 else 2, room)
+        if not sim: time.sleep(max(0.0, 10.5 - (time.monotonic() - last)))
+        last = time.monotonic()
+        st, q = post({"sku": sku, "qty": qty})
+        if st == 429: return {"ok": True, "window_closed": True, "wait": q.get("wait"), "bought": out}
+        if st != 402 or not q.get("quote"): out.append({"sku": sku, "status": "no_quote", "http": st}); continue
+        total, n = int(q["total"]), len(q.get("units") or []) or qty
+        if total / n > 0.65 * c["list_price"]: out.append({"sku": sku, "status": "too_dear", "unit_cost": total // n}); continue
+        if total > 0.10 * bal or bal - total < floor: out.append({"sku": sku, "status": "cash_guard", "total": total}); continue
+        if any(r["quote"] == q["quote"] for r in rec): continue
+        rec.append({"quote": q["quote"], "sku": sku, "total": total, "status": "sending", "ts": time.time()})
+        p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps(rec[-300:]))
+        pay = q["pay"]
+        tx = kit.pay(pay["to"], int(pay["wei"]), pay.get("data", ""), role="shop")
+        rec[-1].update(status="paid", tx=tx); p.write_text(json.dumps(rec[-300:]))
+        st2, r2 = post({"quote": q["quote"], "tx_hash": tx})
+        rec[-1]["status"] = "bought" if st2 < 300 else f"submit_{st2}"; p.write_text(json.dumps(rec[-300:]))
+        bal -= total; room -= n; have[sku] = n
+        out.append({"sku": sku, "status": rec[-1]["status"], "qty": n, "total": total})
+    return {"ok": True, "stock_units": MAX_UNITS - room, "bought": out}
