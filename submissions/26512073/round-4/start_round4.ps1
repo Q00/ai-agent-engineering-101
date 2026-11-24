@@ -23,6 +23,14 @@ $keyPresent = [bool]$env:AGENT_LLM_KEY
 if ($config.llm.key_env) {
     $keyPresent = $keyPresent -or [Environment]::GetEnvironmentVariable($config.llm.key_env)
 }
+if (-not $keyPresent -and -not $Check -and $pending.Count -eq 0) {
+    $secureApiKey = Read-Host 'Private OpenAI API key (hidden; never paste it into chat)' -AsSecureString
+    $apiKeyValue = [System.Net.NetworkCredential]::new('', $secureApiKey).Password
+    if ([string]::IsNullOrWhiteSpace($apiKeyValue)) { throw 'The API key was empty.' }
+    [Environment]::SetEnvironmentVariable($config.llm.key_env, $apiKeyValue, 'Process')
+    $apiKeyValue = $null
+    $keyPresent = $true
+}
 if (-not $keyPresent) { $pending += 'Set the model API key in this terminal environment.' }
 foreach ($item in $pending) { Write-Host "PENDING: $item" }
 & $python $kit --help

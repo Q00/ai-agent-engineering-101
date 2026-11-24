@@ -4,7 +4,7 @@ Student: 26512073
 
 The official kit is in `course_support/`. `source.json` records its upstream commit, original file hashes and the documented local OpenAI compatibility patch. Shared course files were not changed. `WEEK12_REQUIREMENTS.md` is a snapshot of the official requirements.
 
-The student chose OpenAI as the provider and an honest, fast bargain hunter personality. The goal is maximum final credits, accepting even about 1% net profit on worthwhile deals after costs and fees. The selected model is `gpt-6.2-sol`, with low reasoning effort for the initial supervised test. API keys are read from `OPENAI_API_KEY`, never from a file.
+The student chose OpenAI as the provider and an honest, fast bargain hunter personality. The goal is maximum final credits, accepting even about 1% net profit on worthwhile deals after costs and fees. The selected model is `gpt-6.2-sol`, with low reasoning effort for the initial supervised test. API keys are read from `OPENAI_API_KEY`, never from a file. If missing during a live launch, the launcher asks for the key with hidden terminal input and stores it only in that launch process's environment. `-Check` never prompts for secrets.
 
 The mini app offers `show_card` and `current_time`. The latter returns the device clock and time zone; it does not claim to be the market's clock. Trading tools must be forged by the running agent; none were written by hand here.
 
@@ -31,6 +31,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File submissions/26512073/round-4
 ```
 
 Add `-Phone` for a separate public mini app tunnel. Keep its access-code link private. The launcher privately prompts for the claim code. Ctrl+C stops the kit and app.
+
+For the first supervised test, stop manually with Ctrl+C after about 10 minutes. The kit's `run_minutes: 8` and `max_steps: 40` apply per thinking cycle. The outer loop continues, so these settings do not stop the session or enforce a dollar budget.
 
 Round 3 keys are not reused. The kit creates new testnet wallets on its first run. Fund only the printed buyer address at the faucet yourself; its CAPTCHA requires a person.
 
