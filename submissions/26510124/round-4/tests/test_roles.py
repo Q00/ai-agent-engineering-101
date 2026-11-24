@@ -25,6 +25,12 @@ class FixtureModel:
 
 
 class RoleTests(unittest.TestCase):
+    def test_only_shop_can_use_unprompted_app_news(self):
+        self.mind.app_tools['app_say'] = ('fixture news', lambda args: 'said')
+        for role, mind in self.mind.minds.items():
+            mind.context([])
+            self.assertEqual('app_say' in mind.app_tools, role == 'shop')
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)

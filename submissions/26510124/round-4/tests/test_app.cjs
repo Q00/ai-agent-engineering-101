@@ -3,6 +3,20 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const brief = require('../app/brief.js');
+const updates = require('../app/updates.js');
+
+test('unprompted news counts once even when the server chat window rotates', () => {
+  const tracker = updates.create();
+  const news = n => ({who: 'agent', first: true, ts: n, text: '소식 ' + n});
+  assert.equal(tracker.observe([news(1)], true).unread, 0); // No replay of historical alerts.
+  assert.equal(tracker.observe([news(1), news(2)], true).unread, 1);
+  assert.equal(tracker.observe([news(1), news(2)], true).fresh.length, 0);
+  assert.equal(tracker.observe([news(2), news(3)], true).unread, 2);
+  tracker.clear();
+  assert.equal(tracker.observe([news(2), news(3)], true).unread, 0);
+  assert.equal(tracker.observe([news(3), news(4)], false).unread, 0);
+  assert.equal(tracker.observe([{who: 'agent', text: '일반 응답', ts: 5}], true).fresh.length, 0);
+});
 
 test('page tool returns saved conditions without authorizing payments', () => {
   const result = brief.normalize({budget: '30000', interests: '우유, 생수, 우유', priority: 'balanced'}, 'fixture-time');

@@ -1,4 +1,5 @@
 import concurrent.futures
+import json
 from pathlib import Path
 import tempfile
 import time
@@ -23,7 +24,7 @@ class AppTests(unittest.TestCase):
         self.headers = {"x-page-token": self.web.state.page_token}
 
     def test_assets_and_mobile_manifest(self):
-        for path in ['/', '/styles.css', '/app.js', '/brief.js', '/miniapp.js', '/manifest.webmanifest']:
+        for path in ['/', '/styles.css', '/app.js', '/brief.js', '/updates.js', '/miniapp.js', '/manifest.webmanifest']:
             with self.subTest(path=path):
                 self.assertEqual(self.client.get(path).status_code, 200)
         self.assertEqual(self.client.get('/manifest.webmanifest').json()['display'], 'standalone')
@@ -66,6 +67,26 @@ class AppTests(unittest.TestCase):
         self.assertEqual(self.client.post('/api/chat', json={"text": " "}).status_code, 400)
         result = self.client.post('/api/answer', headers=self.headers, json={"id": "missing", "result": {"approved": True}})
         self.assertFalse(result.json()['ok'])
+
+    def test_unprompted_news_reaches_chat_and_audit_without_a_user_message(self):
+        from unittest.mock import patch
+        speak = self.web.state.preview_mind.app_tools['app_say'][1]
+        with patch('miniapp.time.time', return_value=20000):
+            self.client.get('/api/state')  # Page is open.
+            self.assertEqual(speak({'text': '  '}), 'app_say needs text')
+            self.assertEqual(speak({'text': '테스트 소식'}), 'said')
+            self.assertIn('wait', speak({'text': '중복 알림'}))
+            rows = self.client.get('/api/state').json()['chat']
+        first = [row for row in rows if row.get('first')]
+        self.assertEqual(len(first), 1)
+        self.assertEqual(first[0]['text'], '테스트 소식')
+        with patch('miniapp.time.time', return_value=20060):
+            self.assertIn('nobody', speak({'text': '가' * 601}))
+        audit = [json.loads(line) for line in (self.root / 'logs/app.jsonl').read_text().splitlines()]
+        self.assertEqual(len(audit), 2)
+        self.assertTrue(audit[0]['page_open'])
+        self.assertFalse(audit[1]['page_open'])
+        self.assertEqual(len(audit[1]['said_first']), 600)
 
     def test_real_chat_path_uses_model_interface_without_market(self):
         from unittest.mock import Mock

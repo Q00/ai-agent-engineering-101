@@ -2,6 +2,10 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const storageKey = 'dyishappy.round4.shopping-brief.v1';
+  const updates = window.ShopUpdates.create(), title = document.title;
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) { updates.clear(); document.title = title; }
+  });
   let brief = window.ShopBrief.unset(), lastStateAt = 0, renderedChat = '', renderedActivity = '';
   let activeConsent = null, sending = false;
   try { brief = window.ShopBrief.restore(sessionStorage.getItem(storageKey)); } catch (_) {}
@@ -54,7 +58,7 @@
     for (const msg of chat) {
       const agent = msg.who === 'agent', system = msg.who === 'kit';
       const item = node('article', 'message' + (!agent && !system ? ' user' : ''));
-      item.append(node('span', 'message-label', agent ? '덕용상점' : system ? '안내' : '나'));
+      item.append(node('span', 'message-label', agent ? (msg.first ? '덕용상점 · 먼저 보낸 소식' : '덕용상점') : system ? '안내' : '나'));
       item.append(node('div', 'message-body', String(msg.text ?? ''))); fragment.append(item);
     }
     $('messages').replaceChildren(fragment); $('welcome').hidden = chat.length > 0;
@@ -90,6 +94,13 @@
   }
   window.miniapp.onState(state => {
     lastStateAt = Date.now(); $('connection').textContent = sending ? '답변 기다리는 중' : '앱 연결됨';
+    const news = updates.observe(state.chat || [], document.hidden);
+    document.title = news.unread ? `(${news.unread}) ${title}` : title;
+    if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
+      for (const msg of news.fresh) {
+        try { new Notification('덕용상점 · 먼저 보낸 소식', {body: String(msg.text ?? '')}); } catch (_) {}
+      }
+    }
     renderChat(state.chat || []); renderActivity(state); renderConsent(state.consents || []);
   });
   setInterval(() => { if (!lastStateAt || Date.now() - lastStateAt > 7000) $('connection').textContent = '연결 확인 중'; }, 3000);
