@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import shlex
 import subprocess
@@ -83,6 +84,17 @@ def main():
                 code = process.wait()
                 log.write(f'SSH/INSTALL EXIT: {code}\n')
             if code:
+                # Startup output may contain the private app link: keep it outside public evidence.
+                diagnostic = archive.parent / 'server-console.log'
+                try:
+                    with diagnostic.open('xb') as stream:
+                        os.chmod(diagnostic, 0o600)
+                        fetched = subprocess.run(ssh + ['cat ' + shlex.quote(REMOTE + '/.local/service-console.log')],
+                                                 stdout=stream, stderr=subprocess.DEVNULL, timeout=20)
+                    if fetched.returncode == 0:
+                        print('서버 실행 로그를 비공개 폴더에 보존했습니다:', diagnostic)
+                except (OSError, subprocess.TimeoutExpired):
+                    print('서버 실행 로그 자동 수집 실패; 원래 배포 오류는 아래 로그에 보존됩니다.')
                 print('배포 완료를 확인하지 못했습니다. 원본 로그:', evidence)
                 return code
             # The app access URL is private: show it only on the user's terminal, never in deployment evidence.

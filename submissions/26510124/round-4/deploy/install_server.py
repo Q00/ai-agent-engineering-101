@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import re
+import shlex
 import shutil
 import subprocess
 import tarfile
@@ -79,14 +80,31 @@ def safe_path(root, relative):
     return path
 
 
+def read_owner(env_file):
+    """Read the existing private claim file as data, never as shell code."""
+    try:
+        lines = env_file.read_text().splitlines()
+        values = [line.split('=', 1)[1].strip() for line in lines
+                  if re.match(r'^\s*(?:export\s+)?MARKET_OWNER\s*=', line)]
+        if len(values) != 1:
+            raise ValueError()
+        words = shlex.split(values[0], comments=True)
+        value = words[0] if len(words) == 1 else ''
+        if not value or not value.isascii() or any(ord(c) <= 32 for c in value):
+            raise ValueError()
+        return value
+    except (OSError, ValueError):
+        raise ValueError('Private market.env must contain one nonempty MARKET_OWNER; no credential was printed') from None
+
+
 def unit_text(root, python, env_file, search_path):
     for value in (str(root), str(python), str(env_file), search_path):
         if any(c in value for c in ('"', '\n', '\r', '\\', '%', '$')):
             raise ValueError('Unsupported systemd path characters')
     return (f'[Unit]\nDescription=Round 4 살림채움 shop and operations\nAfter=network-online.target\n\n'
-            f'[Service]\nType=simple\nWorkingDirectory={root}\nEnvironmentFile="{env_file}"\n'
+            f'[Service]\nType=simple\nWorkingDirectory={root}\n'
             f'Environment="PATH={search_path}"\nEnvironment=PYTHONUNBUFFERED=1\n'
-            f'ExecStart="{python}" "{root}/run_agent.py" run --app-tunnel\n'
+            f'ExecStart="{python}" "{root}/deploy/run_service.py" --owner-file "{env_file}" run --app-tunnel\n'
             f'Restart=on-failure\nRestartSec=30\nKillMode=control-group\nTimeoutStopSec=45\nUMask=0077\n'
             f'StandardOutput=append:{root}/.local/service-console.log\n'
             f'StandardError=append:{root}/.local/service-console.log\n\n[Install]\nWantedBy=default.target\n')
@@ -159,8 +177,7 @@ def deploy_locked(root, archive, digest, run):
     evidence = root / 'logs' / run; evidence.mkdir(parents=True, exist_ok=True)
     base = Path.home() / 'agent-market-week07'
     env_file = base / 'secrets/market.env'
-    if not env_file.is_file() or not re.search(r'(?m)^\s*MARKET_OWNER\s*=\s*\S+', env_file.read_text()):
-        raise ValueError('Existing server secrets/market.env has no MARKET_OWNER; no existing service was stopped')
+    read_owner(env_file)
     env = dict(os.environ)
     env['PATH'] = os.pathsep.join([str(base / 'bin'), str(Path.home() / '.local/bin'), env.get('PATH', '')])
     for name in ('claude', 'cloudflared', 'systemd-analyze'):
@@ -208,6 +225,8 @@ result=unittest.TextTestRunner(verbosity=2).run(suite)
 raise SystemExit(not result.wasSuccessful())
 """
     capture([python, '-c', tests], evidence / 'offline-checks.log', env, stage)
+    capture([python, stage / 'deploy/run_service.py', '--owner-file', env_file, '--check'],
+            evidence / 'owner-environment-check.log', env, stage)
     unit = Path.home() / '.config/systemd/user' / UNIT
     if unit.is_symlink() or unit.parent.is_symlink():
         raise ValueError('Refusing symlinked systemd unit')

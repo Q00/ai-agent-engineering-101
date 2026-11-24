@@ -2,14 +2,17 @@
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import tarfile
 import tempfile
+import subprocess
+import sys
 import unittest
 from unittest.mock import Mock, patch
 
 from deploy_round4 import prepare
-from deploy.install_server import allowed_source, unpack, safe_path, unit_text, check_registration, ready, deploy_locked, REMOTE
+from deploy.install_server import allowed_source, unpack, safe_path, unit_text, check_registration, ready, deploy_locked, read_owner, REMOTE
 from local_support import ROOT
 
 
@@ -56,12 +59,40 @@ class DeployTests(unittest.TestCase):
     def test_service_uses_release_environment_and_keeps_console_access_link_private(self):
         python = self.root / '.local/venvs/release/bin/python'
         text = unit_text(self.root, python, self.root / 'server.env', '/usr/bin:/home/fixture/.local/bin')
-        self.assertIn(f'ExecStart="{python}"', text)
+        self.assertIn(f'ExecStart="{python}" "{self.root}/deploy/run_service.py" --owner-file', text)
+        self.assertNotIn('EnvironmentFile=', text)
         self.assertIn('run --app-tunnel', text)
         self.assertIn('KillMode=control-group', text)
         self.assertIn('/.local/service-console.log', text)
         self.assertNotIn('MARKET_OWNER=', text)
         with self.assertRaises(ValueError): unit_text(self.root, python, self.root / 'bad\npath', '/bin')
+
+    def test_private_owner_parser_rejects_empty_duplicate_and_invalid_values(self):
+        path = self.root / 'market.env'
+        for raw in ('', 'MARKET_OWNER=""', "MARKET_OWNER=''", 'MARKET_OWNER= # empty',
+                    'MARKET_OWNER=one\nMARKET_OWNER=two', 'MARKET_OWNER="unterminated',
+                    'MARKET_OWNER="two words"'):
+            path.write_text(raw)
+            with self.assertRaisesRegex(ValueError, 'nonempty MARKET_OWNER'):
+                read_owner(path)
+        for raw in ('MARKET_OWNER="fixture-claim"', 'export MARKET_OWNER=fixture-claim',
+                    "MARKET_OWNER='fixture-claim' # comment"):
+            path.write_text(raw)
+            self.assertEqual(read_owner(path), 'fixture-claim')
+
+    def test_service_bootstrap_populates_child_environment_without_printing_claim(self):
+        path = self.root / 'market.env'
+        path.write_text('MARKET_OWNER="fixture-claim"\n')
+        command = [sys.executable, str(ROOT / 'deploy/run_service.py'), '--owner-file', str(path), '--check']
+        env = {k: v for k, v in os.environ.items() if k != 'MARKET_OWNER'}
+        result = subprocess.run(command, env=env, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('PASS: private owner loaded into child environment', result.stdout)
+        self.assertNotIn('fixture-claim', result.stdout + result.stderr)
+        path.write_text('MARKET_OWNER=""\n')
+        result = subprocess.run(command, env=env, capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn('PASS:', result.stdout)
 
     def test_registration_conflicts_and_missing_wallet_stop_before_join(self):
         check_registration({'round': 4, 'agents': []}, self.root, '살림채움')
