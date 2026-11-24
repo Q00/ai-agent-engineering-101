@@ -26,7 +26,7 @@ def wrap_app(miniapp, kit, desk_factory=CodeDesk):
             raise Rejected("application/json is required")
         body = bytearray()
         async for chunk in req.stream():
-            if len(body) + len(chunk) > 16384:
+            if len(body) + len(chunk) > 50000:
                 raise Rejected("request body too large")
             body.extend(chunk)
         return decode(body)

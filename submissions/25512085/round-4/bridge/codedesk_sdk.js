@@ -14,6 +14,7 @@
   const noteworthy = new Set(['review_required', 'applied', 'failed', 'blocked', 'stale']);
   const seen = new Map();
   let initialized = false, selected = null, rendered = null, review = null, retry = null;
+  let receipt = null;
   let pending = false, submission = false, decision = false;
 
   async function api(path = '', body) {
@@ -57,6 +58,8 @@
       if (alerts.length) $('codeNotice').textContent = alerts.join(' · ');
       initialized = true;
       if ($('codeDesk').hidden) return;
+      if (receipt && !jobs.some(job => job.id === receipt)) return; // older list raced with 202
+      receipt = null;
       if (!jobs.some(job => job.id === selected)) selected = jobs[0]?.id || null;
       const options = jobs.map(job => {
         const option = document.createElement('option');
@@ -106,6 +109,8 @@
     submission = $('codeSubmit').disabled = true;
     try {
       const job = await api('', retry);
+      receipt = job.id;
+      seen.set(job.id, job.state);
       selected = job.id;
       rendered = null;
       showDetail(job);
