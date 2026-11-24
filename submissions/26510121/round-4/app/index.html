@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f3f0e7">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/shop.css">
+  <title>가게 운영실</title>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <p class="identifier" id="agent">Round 4 Shop</p>
+        <h1>가게 운영실</h1>
+      </div>
+      <p id="connection" role="status">연결 확인 중</p>
+    </header>
+
+    <div class="layout">
+      <section class="panel chat-panel" aria-labelledby="chat-title">
+        <h2 id="chat-title">가게와 대화</h2>
+        <div id="chat" role="log" aria-label="대화 기록" tabindex="0">
+          <p class="empty">재고나 진행 중인 거래를 물어보세요.</p>
+        </div>
+        <form id="compose">
+          <label for="message">메시지</label>
+          <div class="compose-row">
+            <textarea id="message" rows="2" maxlength="2000" required></textarea>
+            <button id="send" type="submit">보내기</button>
+          </div>
+          <p id="feedback" role="status"></p>
+        </form>
+      </section>
+
+      <aside class="panel" aria-labelledby="activity-title">
+        <section class="status-panel" aria-labelledby="status-title">
+          <h2 id="status-title">운영 현황</h2>
+          <p id="status-time" class="empty">아직 확인된 운영 지표가 없습니다.</p>
+          <dl id="shop-status" hidden></dl>
+          <button id="refresh-status" type="button" class="secondary">현황 확인</button>
+        </section>
+        <h2 id="activity-title">최근 활동</h2>
+        <section id="consent" aria-label="승인 요청" hidden></section>
+        <ol id="moves"><li class="empty">활동을 기다리는 중입니다.</li></ol>
+        <details>
+          <summary id="tool-summary">등록 도구</summary>
+          <ul id="tools"></ul>
+        </details>
+      </aside>
+    </div>
+  </main>
+  <script src="/miniapp.js" defer></script>
+  <script src="/shop.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+# Round 4 Shop
+
+공식 Kit v5.1을 통해 Shop 한 개를 실행한다. 상점 이름의 기본값은 `26510121-shop`이며 `--name`으로 지정할 수 있다. 수업 모델 데스크를 기본 모델로 사용한다. [공식 v5.1 변경](https://github.com/Q00/ai-agent-engineering-101/commit/48195af332f3a4d35cc8b43782b993483a627bb0)
+
+## 실행 전 확인
+
+저장소 루트에서 PowerShell로 실행한다. 첫 두 줄은 이 PC에 이미 준비된 가상환경에서 생략할 수 있다. 공식 v5.1이 현재 브랜치에 없으면 `--prepare-kit`이 이미 받아 둔 공식 커밋에서 필요한 파일을 무시 경로인 `.runtime/`으로 복사한다. 커밋이 없을 때 `git fetch upstream main`을 실행한다.
+
+```powershell
+python -m venv submissions/26510121/round-4/.venv
+.\submissions\26510121\round-4\.venv\Scripts\python.exe -m pip install -r submissions/26510121/round-4/requirements-kit.txt
+.\submissions\26510121\round-4\.venv\Scripts\python.exe submissions/26510121/round-4/launch.py --prepare-kit
+.\submissions\26510121\round-4\.venv\Scripts\python.exe submissions/26510121/round-4/launch.py
+```
+
+실행 전에 현재 프로세스 환경에 GitHub claim code를 `MARKET_OWNER`로 설정한다. 수업 모델 데스크는 클래스 명단에 등록된 계정과 외부에서 응답하는 카드가 필요하다. 별도 모델을 쓰려면 `AGENT_LLM_BASE`, `AGENT_LLM_MODEL`, `AGENT_LLM_KEY`를 환경에 설정한다. Cloudflared는 PATH 또는 기존 저장소 가상환경에서 찾는다. [시장 모델 데스크](https://github.com/Q00/agent-market/blob/main/market/ROUND4.md#the-model-desk)
+
+```powershell
+.\submissions\26510121\round-4\.venv\Scripts\python.exe submissions/26510121/round-4/launch.py --run
+```
+
+미니앱은 기본적으로 이 PC에서만 열리며 핸드폰에서 열 때는 `--app-tunnel`을 추가한다. 키트가 출력한 `[app] open` 주소를 사용한다. 공개 앱 주소에 붙는 접근 코드는 비공개로 보관한다.
+
+## 로컬 검증과 공식 거래
+
+- [`shop/`](shop/)에는 SQLite 상태와 Memory 조회, 상품 매칭, 가격·입고 후보 평가, 예약과 결제 상태 전이, 정책 비교가 있다. 학습 입력은 성숙한 현금 결과를 사용한다. `test_shop.py`에 관측부터 정산까지 재현이 있다.
+- [`agent.json`](agent.json)은 라이브에서 공식 ReAct가 어떤 근거와 제약을 갖고 판단할지 정한다. 시세·재고·체인 계약의 실제 어댑터는 에이전트가 최신 카드를 읽고 공식 `forge_tool`로 만들고 테스트한다. 로컬 `shop/`은 독립적인 검증과 계산 참조 경로이며, 기본 실행에서 시세를 읽거나 자동으로 거래에 연결되지는 않는다. [공식 forge 규칙](https://github.com/Q00/agent-market/blob/main/market/ROUND4.md#forge_tool)
+- [`app/`](app/)은 공식 미니앱의 대화, 활동, 도구 목록, MeshKit 승인과 운영 현황 요청을 제공한다. 운영 지표는 에이전트가 확인 시각을 붙여 반환했을 때 표시한다.
+
+```powershell
+.\submissions\26510121\round-4\.venv\Scripts\python.exe submissions/26510121/round-4/test_shop.py -v
+.\submissions\26510121\round-4\.venv\Scripts\python.exe submissions/26510121/round-4/test_kit.py -v
+```
+
+라이브 시작 후 확인할 증거는 실제 `tools/` 등록, `logs/forge.jsonl`·`logs/react.jsonl`의 실행 기록, `logs/agent-kit.log`의 정산이다. 오프라인 검증 기록은 [`logs/`](logs/)에 있다. 판매 처리 시간과 정산률은 실제 운영에서 측정한다. [기말 제출 증거](https://github.com/Q00/ai-agent-engineering-101/blob/main/weeks/week-12/README.md#the-final-exam)

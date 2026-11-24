@@ -1,0 +1,99 @@
+"""Exercise the official A2A and mini-app routes in-process, with a fake agent."""
+
+import sys
+from pathlib import Path
+import tempfile
+from types import SimpleNamespace
+import unittest
+
+from starlette.testclient import TestClient
+
+from launch import ROOT, kit_path
+
+sys.path.insert(0, str(kit_path().parent))
+import agent_kit
+import miniapp
+
+
+class StubMind:
+    def __init__(self):
+        self.app_tools = {}
+        self.events = []
+
+    def deliver(self, event):
+        self.events.append(event)
+        event.answer = {"reply": "확인했습니다", "data": {"fixture": True}, "state": "completed"}
+        event.done.set()
+        return event
+
+
+def stub_toolbox():
+    return SimpleNamespace(tools={}, ctx={"addresses": {"shop": "fixture"}, "tokens": {"shop": "fixture"}},
+                           handler=lambda _kind: None)
+
+
+class KitTests(unittest.TestCase):
+    def test_non_market_fixture_forge_load_and_call(self):
+        scratch = ROOT / ".runtime"
+        scratch.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=scratch) as isolated:
+            root = Path(isolated)
+            (root / "logs").mkdir()
+            context = {
+                "market": "https://offline.invalid", "name": "fixture", "addresses": {}, "tokens": {},
+                "signer": SimpleNamespace(grant=lambda *_args: None),
+            }
+            toolbox = agent_kit.Toolbox(root, context)
+            result = toolbox.forge({
+                "name": "fixture_echo", "description": "Offline forge smoke test",
+                "permission": {},
+                "logic": 'def run(args, kit):\n    return {"echo": args["value"]}\n',
+                "test": 'def test(run, kit):\n    assert kit.testing and run({"value": 3}, kit) == {"echo": 3}\n',
+            })
+            self.assertEqual(result["test"], "passed", result)
+            reloaded = agent_kit.Toolbox(root, context)
+            answer = reloaded.call("fixture_echo", {"value": 4})
+            self.assertTrue(answer["ok"], answer)
+            self.assertEqual(answer["result"]["echo"], 4)
+
+    def test_official_card_and_send_message(self):
+        mind = StubMind()
+        api = agent_kit.agent_app(ROOT, "testshop", mind, stub_toolbox(), ["http://testserver"])
+        with TestClient(api) as client:
+            card = client.get("/.well-known/agent-card.json").json()
+            self.assertEqual(card["roles"], ["shop"])
+            self.assertEqual(card["supportedInterfaces"][0]["protocolVersion"], "1.0")
+            response = client.post("/", headers={"A2A-Version": "1.0"}, json={
+                "jsonrpc": "2.0", "id": "test", "method": "SendMessage",
+                "params": {"message": {"messageId": "m1", "role": "ROLE_USER",
+                                       "parts": [{"text": "비빔밥 있어요?"}]}},
+            })
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertIn("result", response.json(), response.text)
+            self.assertEqual(len(mind.events), 1)
+            self.assertEqual(mind.events[0].text, "비빔밥 있어요?")
+
+    def test_miniapp_assets_chat_and_state(self):
+        mind = StubMind()
+        app = miniapp.app(ROOT, mind, stub_toolbox(), agent_kit.Event, name="testshop")
+        with TestClient(app) as client:
+            self.assertIn('src="/miniapp.js"', client.get("/").text)
+            self.assertIn('src="/shop.js"', client.get("/").text)
+            for route in ("/miniapp.js", "/shop.js", "/shop.css", "/manifest.webmanifest", "/apple-touch-icon.png"):
+                self.assertEqual(client.get(route).status_code, 200, route)
+            self.assertEqual(client.post("/api/chat", json={"text": ""}).status_code, 400)
+            response = client.post("/api/chat", json={"text": "재고 확인", "user": "운영자"})
+            self.assertEqual(response.json()["reply"], "확인했습니다")
+            state = client.get("/api/state").json()
+            self.assertEqual(state["agent"], "testshop")
+            self.assertEqual(len(state["chat"]), 2)
+
+    def test_remote_miniapp_access_gate(self):
+        app = miniapp.app(ROOT, StubMind(), stub_toolbox(), agent_kit.Event, key="local-fixture")
+        with TestClient(app) as client:
+            self.assertEqual(client.get("/").status_code, 401)
+            self.assertEqual(client.get("/api/state").status_code, 401)
+
+
+if __name__ == "__main__":
+    unittest.main()
