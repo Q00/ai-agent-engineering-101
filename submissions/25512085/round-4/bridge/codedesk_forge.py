@@ -35,6 +35,10 @@ class RecoveryRequired(Rejected):
     pass
 
 
+class PromotionRecordPending(RuntimeError):
+    """Files might have been installed, but final journal state is not confirmed."""
+
+
 def canonical(value):
     return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
 
@@ -58,6 +62,12 @@ def dir_check(path, required=True):
     if (info is None and required) or (info is not None and not stat.S_ISDIR(info.st_mode)):
         raise Rejected("expected a regular directory")
     return info is not None
+
+
+def exact_entries(path, files):
+    dir_check(path)
+    if {entry.name for entry in path.iterdir()} != set(files):
+        raise Stale("tool directory does not have exactly the expected files")
 
 
 def read_bytes(path, limit=SOURCE_LIMIT):
@@ -203,7 +213,9 @@ def toolbox_class(kit):
                     if path_stat(events) is None:
                         continue
                     records = read_bytes(events, 32768).splitlines()
-                    if records and json.loads(records[-1])["state"] in {"applying", "recovery_required"}:
+                    if records and (json.loads(records[-1])["state"] in {"applying", "recovery_required"}
+                                    or any(path_stat(job / marker) is not None
+                                           for marker in ("completion-pending", "recovery-pending"))):
                         req = json.loads(read_bytes(job / "request.json", 50000))
                         self.quarantined.add(validate_name(kit, req["tool"]))
             except (OSError, ValueError, AttributeError, TypeError, KeyError):
@@ -216,6 +228,7 @@ def toolbox_class(kit):
         def _read_install(self, directory, name):
             if not dir_check(directory, required=False):
                 return {"sha": None, "source": {}, "version": 0, "hashes": {}}
+            exact_entries(directory, TOOL_FILES)
             blobs = {f: read_bytes(directory / f, SOURCE_LIMIT * 2) for f in TOOL_FILES}
             hashes = {f: digest(data) for f, data in blobs.items()}
             record = json.loads(blobs["forge.json"])
@@ -289,7 +302,7 @@ def toolbox_class(kit):
                 raise Rejected("unexpected forge test invocation")
 
             def check_staging():
-                dir_check(d)
+                exact_entries(d, TOOL_FILES[:-1])
                 if {f: digest(read_bytes(d / f, SOURCE_LIMIT * 2)) for f in TOOL_FILES[:-1]} != plan["expected"]:
                     raise Stale("staged files differ from the approved candidate")
 
@@ -359,7 +372,7 @@ def toolbox_class(kit):
                     pass
                 return {"outcome": "ambiguous"}
 
-        def approved_forge(self, candidate, plan, sandbox, evidence, started, needs_recovery):
+        def approved_forge(self, candidate, plan, sandbox, evidence, started, completed, needs_recovery):
             name = validate_name(kit, candidate["name"])
             check_candidate(kit, name, candidate)
             with self.lock:
@@ -399,13 +412,22 @@ def toolbox_class(kit):
                            and result.get("tool") == name and result.get("version") == version)
                 if (success and checked.get("ok") is True and observed["outcome"] == "installed"
                         and digest(canonical(candidate)) == plan["candidate_sha"]):
-                    return {k: observed[k] for k in ("version", "installed_sha")}
+                    promotion = {k: observed[k] for k in ("version", "installed_sha")}
+                    try:
+                        completed(promotion)
+                    except Exception:
+                        self.quarantined.add(name)
+                        raise PromotionRecordPending from None
+                    return
                 if isinstance(result, dict) and result.get("test") == "failed" and observed["outcome"] == "unchanged":
                     return None
                 if result is None and observed["outcome"] == "unchanged":
                     return None
                 self.quarantined.add(name)
-                needs_recovery(observed)
+                try:
+                    needs_recovery(observed)
+                except Exception:
+                    raise PromotionRecordPending from None
                 return None
 
     return DeskToolbox

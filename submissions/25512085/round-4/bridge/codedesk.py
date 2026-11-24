@@ -11,7 +11,7 @@ import time
 import uuid
 
 from codedesk_forge import (
-    SENSITIVE, RecoveryRequired, Rejected, Stale, canonical, check_candidate, digest, dir_check, path_stat,
+    SENSITIVE, PromotionRecordPending, RecoveryRequired, Rejected, Stale, canonical, check_candidate, digest, dir_check, path_stat,
     read_bytes, validate_name,
 )
 from codedesk_sandbox import Sandbox, SandboxUnavailable
@@ -132,7 +132,8 @@ class CodeDesk:
                 self._event(job, "failed", "interrupted by restart; no automatic retry")
             elif job["state"] == "recovery_required":
                 unresolved.add(job["tool"])
-            elif job["state"] == "applying":
+            elif job["state"] == "applying" or any(
+                    path_stat(path / marker) is not None for marker in ("completion-pending", "recovery-pending")):
                 restored = self._recover_promotion(job)
                 (reconciled if restored else unresolved).add(job["tool"])
         with self.toolbox.lock:
@@ -140,8 +141,12 @@ class CodeDesk:
             self.toolbox.quarantined.update(unresolved)
 
     def _recover_promotion(self, job):
+        pending = job["path"] / "completion-pending"
+        if path_stat(job["path"] / "recovery-pending") is not None:
+            self._event(job, "recovery_required", "previous forge mismatch requires operator recovery")
+            return False
         plan = job.get("forge_started")
-        if not plan and job.get("approval", {}).get("expected"):
+        if path_stat(pending) is None and not plan and job.get("approval", {}).get("expected"):
             self._event(job, "failed", "interrupted before forge started; no automatic retry")
             return True
         if plan != job.get("approval"):
@@ -150,6 +155,7 @@ class CodeDesk:
         if outcome["outcome"] == "unchanged":
             self._event(job, "failed", "interrupted by restart; previous version is unchanged",
                         reconciliation=outcome)
+            pending.unlink(missing_ok=True)
             return True
         try:
             proof = datafile(job["path"] / "apply-test.json", 16384)
@@ -160,15 +166,19 @@ class CodeDesk:
         if outcome["outcome"] == "installed" and verified:
             self._event(job, "applied", "recovered: installed candidate and forge metadata match",
                         recovered=True, reconciliation=outcome)
+            pending.unlink(missing_ok=True)
             return True
         self._event(job, "recovery_required", "interrupted promotion has ambiguous files; tool locked",
                     reconciliation=outcome)
         return False
 
-    def _event(self, job, state, message=None, **proof):
+    def _event(self, job, state, message=None, *, publish=True, **proof):
         event = {"state": state, "seq": job["seq"] + 1, "updated_at": time.time(), "message": message}
-        write(job["path"] / "events.jsonl", canonical({**event, **proof}) + b"\n", append=True)
-        job.update(event, **proof)
+        event.update(proof)
+        write(job["path"] / "events.jsonl", canonical(event) + b"\n", append=True)
+        if publish:
+            job.update(event)
+        return event
 
     def _finish(self, job, state, message=None, **proof):
         with self.lock:
@@ -289,6 +299,11 @@ class CodeDesk:
                     self._apply(job, approval)
             except SandboxUnavailable as exc:
                 self._finish(job, "blocked", str(exc))
+            except PromotionRecordPending:
+                # Keep the durable applying intent (or completion marker) for restart
+                # reconciliation. A generic failed event here could unlock installed files.
+                with self.lock:
+                    job.update(state="applying", message="completion journal interrupted; tool locked until restart reconciliation")
             except RecoveryRequired as exc:
                 with self.toolbox.lock:
                     self.toolbox.quarantined.add(job["tool"])
@@ -380,16 +395,23 @@ class CodeDesk:
         def started():
             self._finish(job, "applying", "forge transaction started", forge_started=approval)
 
-        def needs_recovery(observed):
-            self._finish(job, "recovery_required", "forge outcome does not match approval; tool locked",
-                         reconciliation=observed)
+        def completed(promotion):
+            pending = path / "completion-pending"
+            with self.lock:
+                write(pending, b"")
+                event = self._event(job, "applied", "forge metadata and installed files matched",
+                                    promotion=promotion, publish=False)
+                pending.unlink()
+                job.update(event)
 
-        result = self.toolbox.approved_forge(candidate, approval, sandbox, evidence, started, needs_recovery)
-        if job["state"] == "recovery_required":
+        def needs_recovery(observed):
+            with self.lock:
+                write(path / "recovery-pending", b"")
+                self._event(job, "recovery_required", "forge outcome does not match approval; tool locked",
+                            reconciliation=observed)
+
+        self.toolbox.approved_forge(candidate, approval, sandbox, evidence, started, completed, needs_recovery)
+        if job["state"] in {"applied", "recovery_required"}:
             return
-        if result is None or checked.get("ok") is not True:
-            state = "stale" if checked.get("stale") else "blocked" if checked.get("blocked") else "failed"
-            self._finish(job, state,
-                         "forge did not confirm promotion", verification=checked)
-            return
-        self._finish(job, "applied", "forge metadata and installed files matched", promotion=result)
+        state = "stale" if checked.get("stale") else "blocked" if checked.get("blocked") else "failed"
+        self._finish(job, state, "forge did not confirm promotion", verification=checked)
