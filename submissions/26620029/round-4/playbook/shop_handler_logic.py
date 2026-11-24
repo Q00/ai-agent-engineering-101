@@ -55,8 +55,7 @@ def log(kit, args, out):
         with open("state/handler_log.jsonl", "a", encoding="utf-8") as f:
             f.write(json.dumps({"ts": time.time(), "from": args.get("claimed_from"), "text": str(args.get("text"))[:300],
                                 "defer": bool(out.get("defer")), "reply": str(out.get("reply") or "")[:200],
-                                "checkout": bool((out.get("data") or {}).get("checkout_jwt"))}, ensure_ascii=False) + "
-")
+                                "checkout": bool((out.get("data") or {}).get("checkout_jwt"))}, ensure_ascii=False) + "\n")
     except Exception: pass
     return out
 
