@@ -1,0 +1,59 @@
+{
+  "session_start_kst": "2026-11-24T19:44:49+09:00",
+  "session_end_kst": "2026-11-24T20:03:42+09:00",
+  "duration_seconds": 1133,
+  "stopped_marker_present": true,
+  "model_calls": 12,
+  "tokens": {
+    "prompt_tokens": 91563,
+    "completion_tokens": 761,
+    "total_tokens": 92324,
+    "cached_tokens": 80968,
+    "cache_write_tokens": 10559
+  },
+  "runtime_errors": [],
+  "tools": [
+    {
+      "name": "market_cards",
+      "version": 1,
+      "hashes_match": true
+    },
+    {
+      "name": "market_snapshot",
+      "version": 1,
+      "hashes_match": true
+    },
+    {
+      "name": "publish_card",
+      "version": 1,
+      "hashes_match": true
+    },
+    {
+      "name": "wholesale_quote",
+      "version": 1,
+      "hashes_match": true
+    }
+  ],
+  "minor_tool_argument_errors": [
+    {
+      "action": "market_snapshot",
+      "args": {
+        "kind": "supply"
+      },
+      "error": "bad kind"
+    }
+  ],
+  "last_inventory": {
+    "balance_credits": 5000000,
+    "units": 0
+  },
+  "sleep_seconds": 970,
+  "expected_wake_kst": "2026-11-24T20:03:10+09:00",
+  "expected_restock_open_kst": "2026-11-24T20:03:21+09:00",
+  "trade_evidence": "No stock purchase, outgoing transfer, signed checkout or settlement recorded. wholesale_quote was built but not called.",
+  "strategy_assessment": "Honest empty-stock card published. Profit, expiry-loss and customer negotiation untested. Long sleep delayed preparation; no A2A handler or payment tool built.",
+  "estimated_api_cost_usd": 0.042176,
+  "estimate_assumptions": "Standard Sol short-context prices; 30-minute cache-write pricing; cached/write tokens treated as disjoint input categories. Estimate, not invoice.",
+  "pricing_source": "https://developers.openai.com/api/docs/models/gpt-6.2-sol",
+  "next_recommendation": "Ask the student whether to instruct the agent to build and test customer-handling/payment tools while restock is closed and wake briefly before the next window. Do not hand-write trading tools."
+}
