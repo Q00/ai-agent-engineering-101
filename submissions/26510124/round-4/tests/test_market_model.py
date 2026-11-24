@@ -1,6 +1,7 @@
 import io
 import json
 import os
+import ssl
 from pathlib import Path
 import tempfile
 import unittest
@@ -33,6 +34,8 @@ class MarketModelTests(unittest.TestCase):
     def test_real_request_uses_refreshed_join_token_and_ignores_personal_provider_environment(self):
         requests = []
         def answer(request, **kwargs):
+            self.assertTrue(kwargs["context"].check_hostname)
+            self.assertEqual(kwargs["context"].verify_mode, ssl.CERT_REQUIRED)
             requests.append(request)
             return io.BytesIO(json.dumps(self.response()).encode())
         with patch.dict(os.environ, {'AGENT_LLM_BASE': 'https://other.invalid', 'AGENT_LLM_KEY': 'private-fixture'}), \

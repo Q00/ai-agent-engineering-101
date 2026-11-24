@@ -5,16 +5,19 @@ The desk selects the model. Its response ID, model and usage are recorded per ca
 """
 import json
 from pathlib import Path
+import ssl
 import threading
 import time
 import urllib.error
 import urllib.request
+import certifi
 
 from claude_model import single_action
 from local_support import ROOT, load_kit, run_id
 
 WORLD = load_kit().WORLD
 MARKET = 'https://market.ourolabs.ai'
+TLS = ssl.create_default_context(cafile=certifi.where())
 
 
 class DeskError(ValueError):
@@ -22,7 +25,7 @@ class DeskError(ValueError):
 
 
 def desk_status():
-    with urllib.request.urlopen(MARKET + '/llm/health', timeout=15) as response:
+    with urllib.request.urlopen(MARKET + '/llm/health', timeout=15, context=TLS) as response:
         data = json.load(response)
     if data.get('ok') is not True or not isinstance(data.get('model'), str) or not data['model']:
         raise ValueError('Market model desk is unavailable; existing services unchanged')
@@ -54,7 +57,7 @@ class MarketModel:
 
         def call():
             try:
-                with urllib.request.urlopen(request, timeout=min(60, timeout)) as response:
+                with urllib.request.urlopen(request, timeout=min(60, timeout), context=TLS) as response:
                     raw = response.read(1_000_001)
                 if len(raw) > 1_000_000:
                     raise DeskError('response_too_large')

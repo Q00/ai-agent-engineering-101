@@ -14,7 +14,7 @@ REMOTE_CODE = r'''
 import io,json,subprocess,sys,tarfile
 from pathlib import Path
 root=Path.home()/'agent-market-week07/repo/submissions/26510124/round-4'
-names=['agent.json','card.json','role_runtime.py','tool_safety.py','safety_runner.py','notes.md',
+names=['agent.json','card.json','role_runtime.py','market_model.py','tool_safety.py','safety_runner.py','notes.md',
        '.local/service-console.log','.local/preparation-status.json',
        'logs/agent-kit.log','logs/forge.jsonl','logs/react.jsonl','logs/tool-safety.jsonl','logs/app.jsonl',
        'logs/model-health.jsonl']
@@ -22,7 +22,8 @@ for folder in ('tools','state/shop','.local/tool-safety','.local/safety-cases'):
  for p in (root/folder).rglob('*'):
   if p.is_file() and p.suffix in ('.py','.json','.yml','.jsonl'):
    names.append(p.relative_to(root).as_posix())
-names += [p.relative_to(root).as_posix() for p in sorted((root/'logs/model').glob('*.log'))[-12:]]
+model_logs = [p for p in (root/'logs/model').glob('*') if p.is_file() and p.suffix in ('.log','.json')]
+names += [p.relative_to(root).as_posix() for p in sorted(model_logs, key=lambda p:p.stat().st_mtime)[-12:]]
 status=subprocess.run(['systemctl','--user','show','round4-market.service',
                       '-p','ActiveState','-p','SubState','-p','MainPID','-p','NRestarts',
                       '-p','ExecMainStatus','-p','ActiveEnterTimestamp'],capture_output=True,text=True)

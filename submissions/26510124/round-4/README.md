@@ -280,6 +280,12 @@ Shop은 공식 WORLD 시스템 문구를 유지하고, 운영 담당도 동일�
 `probe_roles.py`와 `preview_app.py --model`의 시장 없는 모델 검사는 막는다. `preview_app.py`의
 고정 응답 UI 검사는 계속 가능하다. 이전 `claude_model.py`와 CLI 검사 기록은 시도 이력으로 보존한다.
 
+전환 검증에서는 Python 89개·JavaScript 5개와 forge 재사용 검사를 통과했다.
+초기 공개 상태 검사에서 맥 Python 인증서 경로 오류가 발견돼, 기존 잠금 의존성의 certifi CA 묶음을
+명시했다. TLS 인증서 검증은 유지한다. 실패/성공 상태 검사 원본은 `logs/market-desk-health-*.log`에 보존한다.
+성공 기록 `logs/market-desk-health-20261124T163739Z-96e3e409.log`는 공개 상태 확인이며,
+서버 배포·수강생 토큰 인증·실제 모델 응답과 매입/판매 성공은 아직 확인하지 않았다.
+
 공식 설명: https://github.com/Q00/agent-market/blob/main/market/ROUND4.md#the-model-desk
 
 **`run_agent.py`로 시작해야 한다.** 공식 키트 직접 실행은 우리 역할 분리·정책 제어·거래 안전 검사를 설치하지 않는다.
