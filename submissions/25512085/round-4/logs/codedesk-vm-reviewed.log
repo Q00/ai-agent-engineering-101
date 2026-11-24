@@ -1,0 +1,52 @@
+test_cli_errors_via_http_and_model_reader (test_bridge.BridgeTests) ... ok
+test_heartbeat_then_structured_error (test_bridge.BridgeTests) ... ok
+test_malformed_request_and_wrong_route (test_bridge.BridgeTests) ... ok
+test_overload_is_429_without_launch (test_bridge.BridgeTests) ... ok
+test_preserves_token_refresh_request_and_socket_timeout (test_bridge.BridgeTests) ... ok
+test_reader_ignores_untrusted_error_text_and_never_falls_through_to_choices (test_bridge.BridgeTests) ... ok
+test_reader_uses_total_deadline_and_sanitizes_non_json (test_bridge.BridgeTests) ... ok
+test_success_preserves_last_message_and_invocation (test_bridge.BridgeTests) ... ok
+test_approval_promotes_only_after_second_isolation (test_codedesk.API) ... ok
+test_auth_and_no_public_routes (test_codedesk.API) ... ok
+test_candidate_hash_and_changed_base_become_stale (test_codedesk.API) ... ok
+test_fast_receipt_idempotency_capacity_and_no_autoapply (test_codedesk.API) ... ok
+test_live_call_waits_until_promotion_releases_toolbox_lock (test_codedesk.API) ... ok
+test_non_desk_forge_and_tests_denied_live_calls_preserved (test_codedesk.API) ... ok
+test_post_install_mismatch_quarantines_and_persists (test_codedesk.API) ... ok
+test_rejection_block_and_restart (test_codedesk.API) ... ok
+test_restart_after_forge_installed_and_before_applied_event (test_codedesk.API) ... ok
+test_restart_started_unchanged_and_partial_forge (test_codedesk.API) ... ok
+test_second_verification_failure_preserves_old_tool (test_codedesk.API) ... ok
+test_secrets_and_static_limits (test_codedesk.API) ... ok
+test_staged_tamper_during_promotion_never_installs (test_codedesk.API) ... ok
+test_mock_uses_declared_role_wallet_and_pay_limit (test_codedesk.MockPermissionTests) ... ok
+test_no_declared_permissions_denies_token_signature_and_payment (test_codedesk.MockPermissionTests) ... ok
+test_mock_denies_undeclared_wallet_in_candidate (test_codedesk.SandboxSmoke) ... ok
+test_probe_and_candidate (test_codedesk.SandboxSmoke) ... FAIL
+test_timeout_or_cpu_limit (test_codedesk.SandboxSmoke) ... ok
+test_missing_or_duplicate_entry_fails_closed (test_launch_codedesk.LauncherTests) ... ok
+test_only_entry_point_changes (test_launch_codedesk.LauncherTests) ... ok
+
+======================================================================
+FAIL: test_probe_and_candidate (test_codedesk.SandboxSmoke)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/comalswjd/round4-work/submissions/25512085/round-4/.deploy/c0fd0a4/bridge/test_codedesk.py", line 434, in test_probe_and_candidate
+    self.assertTrue(passed["ok"], passed)
+AssertionError: False is not true : {'ok': False, 'error': 'trusted test did not pass (exit 1)', 'exit': 1, 'probe': 'passed', 'result': None}
+
+----------------------------------------------------------------------
+Ran 28 tests in 4.873s
+
+FAILED (failures=1)
+
+Recommendation: To check for possible causes of SSH connectivity issues and get
+recommendations, rerun the ssh command with the --troubleshoot option.
+
+gcloud compute ssh market-agent --project=studious-plate-458511-a1 --zone=us-central1-a --troubleshoot
+
+Or, to investigate an IAP tunneling issue:
+
+gcloud compute ssh market-agent --project=studious-plate-458511-a1 --zone=us-central1-a --troubleshoot --tunnel-through-iap
+
+ERROR: (gcloud.compute.ssh) [C:\Users\clair\AppData\Local\Google\Cloud SDK\google-cloud-sdk\bin\sdk\plink.exe] exited with return code [1].
