@@ -137,6 +137,14 @@ create trigger if not exists intents_one_transition before update on intents
               and new.preimage = old.preimage and new.preimage_sha256 = old.preimage_sha256
               and new.total_wei = old.total_wei and new.created = old.created)
     begin select raise(abort, 'immutable'); end;
+create trigger if not exists intents_frozen_columns before update on intents
+    when not (new.id is old.id and new.mandate is old.mandate and new.address is old.address
+              and new.chain_id is old.chain_id and new.nonce is old.nonce and new.to_addr is old.to_addr
+              and new.value is old.value and new.gas is old.gas and new.fee_kind is old.fee_kind
+              and new.max_fee is old.max_fee and new.priority_fee is old.priority_fee
+              and new.data_hex is old.data_hex and new.total_wei is old.total_wei and new.preimage is old.preimage
+              and new.preimage_sha256 is old.preimage_sha256 and new.created is old.created)
+    begin select raise(abort, 'immutable'); end;
 """
 AUTHORITY = (MANDATE_ID, ROLE, TOOL, CHAIN_ID, str(CAP_WEI))
 

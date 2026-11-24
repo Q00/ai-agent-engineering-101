@@ -38,18 +38,23 @@ below). This change did not touch any generated tool file or official `scripts/r
 `20 * 10**18` wei. It is hardcoded in wei and does not depend on the `MAROO_CREDIT_WEI` env var. The kit's own
 `pay_limit: 20000` credits (from the tool's permission) is checked first, in wei, as before.
 
-**Fees:** the guard caps only what this signed transaction can take from the wallet (principal plus maximum gas).
-Market fees (`maroo.fees`: 1% each side plus half of the 420-credit network fee) are **not** separate transactions here.
-The cap is only an exact total if the quote's payment principal already includes every fee the shop owes. **The parent must
-check that the quote's `wei` includes all quote fees** before activating. Any fee charged outside this one transaction
-is outside the guard's view, and it is treated as zero only on that condition.
+**Fees:** the guard caps only what this signed transaction can take from the wallet (`value` plus maximum gas).
+- The wholesale supply quote's total is goods plus storage, as the actual wholesale market card states. That total, in
+  credits, is what the shop pays the wholesaler.
+- The buyer-settlement fee schedule (`maroo.fees`: market fee bps and the network-fee share) applies to shop–buyer deals.
+  It does **not** apply to this supplier charge, so do not add it to or subtract it from the quote.
+- Before activating, the parent must verify `quote total (credits) × maroo.CREDIT_WEI == pay.wei`, exactly, in integers.
+- Any fee owed separately from this transaction (one not included in the quote total) must be **reserved inside the 20 tOKRW
+  authority**, so that `pay.wei + padded gas + separate fees ≤ 20 × 10**18`. It must never be ignored or treated as zero. The
+  guard cannot see such fees, so this is the parent's check.
 
 ## Durable ledger
 
 - The path is fixed at `<round-4>/.kit/gas_budget_guard.sqlite3` and comes from the Signer's root. Tools and output-dir arguments cannot change it.
 - It uses `synchronous=FULL` and a bounded lock (`BEGIN IMMEDIATE`, 2 s timeout); contention fails closed with `GuardUnavailable`.
 - `authority` (one row: mandate, role, tool, chain, cap) and `intents` (`CHECK(id = 1)`, which allows **one intent per lifetime**) are protected by
-  triggers. No row can be deleted. The only allowed update is `presign → signed` with a signed hash.
+  triggers. No row can be deleted. The only allowed update is `presign → signed`, and it may set only `status`,
+  `signed_hash` and `signed_at`; every other intent column must stay identical (trigger `intents_frozen_columns`).
 - Order of operations: (1) a transaction admits the payment and commits the canonical preimage, its fields and sha256, with status `presign`,
   (2) the account signs, (3) the guard checks that keccak(raw) equals the signed hash and that the recovered sender is the shop, (4) a transaction
   stores `signed_hash`, (5) only then are the raw bytes returned to `maroo.pay` for broadcast. Raw transactions and keys are never stored or logged.
@@ -61,10 +66,14 @@ is outside the guard's view, and it is treated as zero only on that condition.
 
 1. Verify the sources against `evaluation/gas-guard-opus/MANIFEST.sha256`, then run:
    `.venv/Scripts/python.exe -m unittest evaluation/gas-guard-opus/test_slice1_validation.py evaluation/gas-guard-opus/test_slice2_ledger.py evaluation/gas-guard-opus/test_slice3_integration.py evaluation/test_market_runtime.py`
-   (expected `Ran 30 tests … OK`; see `evaluation/gas-guard-opus/logs/final-green.txt`).
-2. Check that `.kit/gas_budget_guard.sqlite3` does not exist yet. If it exists, read its `intents` row: an existing row means the
-   lifetime intent is spent. Deleting the file would grant new signing authority, and that decision belongs to the parent alone.
-3. Check that the supplier quote's principal includes all fees (see Fees above), and that the quote total plus padded gas fits in 20 tOKRW.
+   (expected `Ran 30 tests … OK`), then `.venv/Scripts/python.exe -m unittest evaluation/gas-guard-opus/test_slice4_transition.py`
+   (expected `Ran 2 tests … OK`; see `evaluation/gas-guard-opus/logs/final-green.txt`).
+2. Check that `.kit/gas_budget_guard.sqlite3` does not exist yet. If it exists, read its `intents` row (read-only): an existing
+   row means the lifetime intent is spent, and this authority is finished. **Never delete, reset, move or edit the ledger.**
+   Doing so would be unauthorized new signing authority. New authority needs a separate, explicit mandate from the user;
+   the parent cannot decide it.
+3. Check the quote against the Fees rules above: `total × CREDIT_WEI == pay.wei`, any separately owed fee reserved, and
+   `pay.wei + padded gas (+ reserved fees) ≤ 20 tOKRW`.
 4. Activation itself means getting a `safe_supply_one` version that calls the standard `kit.pay(to, wei, data_hex, role='shop')`.
    That version must come through the official forge (`replaces: safe_supply_one@2`) and keep its qty-one validation. The guard does not edit generated tools.
    The Mind sees `GUARD_NOTE` every step. It says kit.pay is supported with no gas override, and that the mandate is **not
