@@ -1,4 +1,4 @@
-"""Tool-free Claude CLI adapter for the official v5 Model.complete interface.
+"""Tool-free Claude CLI adapter for the official v5.1 Model.complete interface.
 
 Uses the user's existing CLI login. It does not import the Round 3 backend.
 Only the kit executes the returned action; Claude's own tools are disabled.
@@ -68,7 +68,7 @@ def parse_result(stdout, requested=MODEL):
 
 
 class ClaudeModel:
-    def __init__(self, agent, root=ROOT):
+    def __init__(self, agent, market=None, ctx=None, *, root=ROOT):
         cfg = agent.get("llm", {})
         if cfg.get("backend") != "claude-cli" or cfg.get("model") not in (MODEL, "haiku"):
             raise ValueError("Expected claude-cli with claude-opus-5-5 or the Round 3 haiku profile")

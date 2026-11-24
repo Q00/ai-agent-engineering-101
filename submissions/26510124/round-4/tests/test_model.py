@@ -30,7 +30,8 @@ class ModelTests(unittest.TestCase):
 
     def test_transport_disables_cli_tools_and_api_billing(self):
         with patch("claude_model.shutil.which", return_value="/test/claude"):
-            model = ClaudeModel({"llm": {"backend": "claude-cli", "model": MODEL}})
+            model = ClaudeModel({"llm": {"backend": "claude-cli", "model": MODEL}},
+                                "https://fixture.invalid", {"tokens": {"shop": "fixture-only"}})
         command = model.command()
         self.assertEqual(command[command.index("--tools") + 1], "")
         self.assertEqual(command[command.index("--max-turns") + 1], "1")
@@ -49,6 +50,7 @@ class ModelTests(unittest.TestCase):
         self.assertIn("https://market.ourolabs.ai", command)
         self.assertTrue(command[command.index("--dir") + 1].endswith("/round-4"))
         self.assertNotIn("--owner", command)
+        self.assertIn("--with-buyer", command)
 
 
 if __name__ == "__main__":

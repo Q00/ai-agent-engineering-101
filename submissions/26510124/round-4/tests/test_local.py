@@ -27,7 +27,7 @@ class ForgeTests(unittest.TestCase):
         self.tb = kit.Toolbox(self.root, self.ctx)
 
     def test_verified_source(self):
-        self.assertEqual(verify_vendor(), 6)
+        self.assertEqual(verify_vendor(), 7)
 
     def test_failed_replacement_keeps_working_tool_and_logs_failure(self):
         self.assertEqual(self.tb.forge(tool_fixture())["test"], "passed")
