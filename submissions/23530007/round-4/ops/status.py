@@ -511,6 +511,22 @@ def collect(cfg):
                                                       "storage", "expired_cost", "refunds", "market_deals", "cogs", "gain")},
               "alerts": [],
               "history": [{"ts": h["ts"], "credits": h["credits"]} for h in st["history"]]}
+    if extra["market_open"] and cfg.get("ledger"):        # the market kept locally and the numbers we decide by
+        try:
+            import market_db
+            market_db.update(cfg)
+            status["metrics"] = market_db.metrics(cfg)
+        except Exception as e:                           # the summary still works without them
+            extra["errors"].append(f"metrics: {type(e).__name__}: {e}")
+    probe = (read_json(cfg["state_dir"] / "watch_state.json", {}).get("probe") or {}).get("last")
+    if probe:
+        status["probe"] = {k: probe.get(k) for k in ("ts", "q", "s", "offer", "ok")}
+    adv = read_json(cfg["state_dir"] / "advice.json", None)
+    if adv:
+        status["advice"] = adv
+    strat = read_json(cfg["state_dir"] / "strategy.json", None)
+    if strat:
+        status["strategy"] = {k: strat.get(k) for k in ("at", "summary", "targets", "model")}
     return status, extra
 
 
