@@ -114,8 +114,8 @@ class BridgeTests(unittest.TestCase):
                                     "-c", "model_reasoning_effort=low", "-"])
         self.assertEqual(args["timeout"], 170)
         self.assertTrue(args["capture_output"] and args["text"])
-        self.assertEqual(args["input"], "<instructions>private-prompt</instructions>next"
-                         " Output ONLY single JSON agent move; do not use Codex local shell tools")
+        self.assertEqual(args["input"], "<instructions>\nprivate-prompt\n</instructions>\n\nnext"
+                         "\n\nOutput ONLY the single JSON object for your next agent move (for example action: forge_tool, reply, write_note, sleep, or one of your forged tools). Do not use Codex local shell tools; emit the JSON response directly.")
         self.assertEqual(self.model.complete(self.messages), self.fake_action)
 
     def test_malformed_request_and_wrong_route(self):
