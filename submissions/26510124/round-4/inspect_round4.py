@@ -14,7 +14,7 @@ REMOTE_CODE = r'''
 import io,json,subprocess,sys,tarfile
 from pathlib import Path
 root=Path.home()/'agent-market-week07/repo/submissions/26510124/round-4'
-names=['agent.json','card.json','role_runtime.py','market_model.py','tool_safety.py','safety_runner.py','notes.md',
+names=['agent.json','card.json','role_runtime.py','market_model.py','tool_recovery.py','strategy/runtime.py','tool_safety.py','safety_runner.py','notes.md',
        '.local/service-console.log','.local/preparation-status.json',
        'logs/agent-kit.log','logs/forge.jsonl','logs/react.jsonl','logs/tool-safety.jsonl','logs/app.jsonl',
        'logs/model-health.jsonl']

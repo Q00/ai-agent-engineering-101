@@ -27,6 +27,7 @@ class RecoveryTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
+        (self.root / 'logs').mkdir()
         self.market = 'https://market.fixture.invalid'
         self.cards = {'cards': {'wholesale': {'skills': [
             {'id': 'inventory', 'http': {'method': 'GET', 'url': self.market + '/api/inventory', 'auth': 'shop token', 'returns': '{available}'}},

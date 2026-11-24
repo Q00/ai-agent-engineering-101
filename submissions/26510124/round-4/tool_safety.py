@@ -9,7 +9,7 @@ import time
 
 from strategy.runtime import read_evidence, evidence_diagnostics
 from strategy.launch import service_priority
-from tool_recovery import repair_tasks, card_contracts, contract_digest, REPAIR_INSTRUCTIONS
+from tool_recovery import repair_tasks, card_contracts, contract_digest
 
 KINDS = {'checkout', 'purchase', 'refund'}
 NEXT = {
