@@ -247,3 +247,17 @@
 11:25:59 [mind] forge_tool | Owner wants pulse to write empty market.json and return market prices in output only.
 11:26:01 [mind] write_note | Record the owner's rule change in notes.
 11:26:04 [mind] reply | 
+11:26:08 [mind] pulse | Run pulse to see the current state and the next window.
+11:26:10 [mind] sleeps 930 s: 다음 재입고 창 opens_at 1795520523 직전에 깨기
+11:26:32 [mind] reply | Answer the waiting customer honestly; I haven't checked inventory, so say I'll verify rather than invent.
+11:26:37 [mind] pulse | Routine start: check state with pulse.
+11:26:39 [mind] sleeps 900 s: 다음 재입고 창 opens_at 1795520523 직전에 깨어 restock 실행
+11:28:06 [mind] pulse | 
+11:28:07 [mind] read_tool | 
+11:28:08 [mind] read_tool | 
+11:28:54 [forge] shop_a2a v6 passed its test and is ready (replaces v5)
+11:28:54 [mind] forge_tool | 
+11:28:56 [mind] reply | Answer the owner about the fix.
+11:29:00 [mind] reply | Answer the deferred customer who asked for 총각김치 SKU G02f9f99c; we don't hold it per pulse, say so honestly.
+11:29:01 [mind] reply | Answer the spinach asker honestly, then sleep until the window.
+11:29:03 [mind] sleeps 800 s: 20:42 창(opens_at 1795520523) 직전에 깨어 restock

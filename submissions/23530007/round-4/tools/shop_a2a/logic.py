@@ -30,8 +30,7 @@ def _ap(p, o, kit):
     except Exception:
         pass
 
-def _exp(u):
-    e = u.get('expires_at')
+def _ts(e):
     if isinstance(e, (int, float)):
         return float(e)
     if isinstance(e, str) and e:
@@ -53,31 +52,25 @@ def _floor(cost):
         p += 1
     return p
 
-def _mp(sku, mk):
-    try:
-        v = mk.get(sku) if isinstance(mk, dict) else None
-        if isinstance(v, dict):
-            v = v.get('price')
-        return float(v) if v else None
-    except Exception:
-        return None
-
-def _price(u, arm, now, mk, disc=False):
+def _price(u, arm, now, disc=False):
     lp = int(u['list_price'])
-    e = _exp(u)
-    left = (e - now) / 86400.0
+    e = _ts(u.get('expires_at'))
+    g = u.get('grade')
     if _food(u) and e < 9e17:
-        m = 0.84 if left >= 14 else (0.72 if left >= 5 else 0.60)
-        if left * 24 < 6:
-            m = 0.5
+        hrs = (e - now) / 3600.0
+        tot = (e - _ts(u.get('supplied_at'))) / 3600.0 if _ts(u.get('supplied_at')) < 9e17 else 720
+        if tot <= 168:
+            m = {'A': 0.80, 'B': 0.70}.get(g, 0.58)
+            if hrs < 6:
+                m = 0.45
+        else:
+            d = hrs / 24
+            m = 0.84 if d >= 14 else (0.72 if d >= 5 else 0.60)
     else:
-        m = {'A': 0.84, 'B': 0.72}.get(u.get('grade'), 0.60)
+        m = {'A': 0.84, 'B': 0.72}.get(g, 0.60)
     if arm:
         m -= 0.08
     p = int(round(lp * m / 10.0)) * 10
-    q = _mp(u['sku'], mk)
-    if q:
-        p = min(p, int(q * 1.03 // 10 * 10))
     if disc:
         p = int(round(p * 0.95 / 10.0)) * 10
     p = max(p, _floor(float(u.get('cost', 0) or 0)))
@@ -102,11 +95,27 @@ def _budget(text, data):
         return 0, int(v * 1.1)
     return 0, v
 
+STOP = ('있나', '있어', '있는', '있을', '있습', '주세요', '주실', '예산', '가격', '등급', '필요', '비슷', '하나', '정도', '이하', '이내', '종류', '알려', '얼마', '혹시', '사고', '싶어', '싶은', '해주', '보내', '결제', '재고', '소비', '기한', '서명', '영수', '판매', '가능', '안녕', '그리고', '아니', '중에', '으로', '에서', '그걸', '이것', '저것', '찾고', '찾아', '원해', '만원', '천원')
+JUNK = {'신선', '고체', '기타', '식품', 'food', '제품', 'fresh', 'Fresh'}
+ONE = set('쌀배귤김물밥떡콩무파면빵차꿀잼술')
+JOSA = '은는이가을를도나의에로과와만랑'
 SYN = {'과일': ['사과', '배', '감귤', '귤', '바나나', '포도', '과일'], '채소': ['채소', '야채', '양파', '감자', '당근', '콩나물', '부추', '쌈'], '야채': ['채소', '야채', '양파', '감자', '당근', '콩나물', '부추', '쌈'],
-       '간식': ['과자', '빵', '쿠키', '간식'], '반찬': ['김치', '반찬', '김'], '고기': ['고기', '삼겹', '닭', '소고기', '돼지'], '생선': ['생선', '고등어', '가자미'],
-       '음료': ['음료', '주스', '생수', '콜라'], '생수': ['생수', '물'], '생필품': ['휴지', '세제', '샴푸', '비누'], '잡곡': ['쌀', '잡곡'], '쌀': ['쌀'], '라면': ['라면'],
-       '국수': ['라면', '국수', '면'], '간편식': ['간편', '즉석', '죽', '밥'], '우유': ['우유', '두유'], '두유': ['우유', '두유'], '계란': ['계란', '달걀', '유정란'], '달걀': ['계란', '달걀', '유정란'], '김치': ['김치']}
-JUNK = {'있나', '있어', '필요', '비슷', '하나', '이나', '예산', '정도', '이하', '이내', '가격', '종류', '신선', '고체', '기타', '식품', 'food', '제품'}
+       '간식': ['과자', '빵', '쿠키', '간식'], '반찬': ['김치', '반찬'], '고기': ['고기', '삼겹', '닭', '소고기', '돼지'], '생선': ['생선', '고등어', '가자미'],
+       '음료': ['음료', '주스', '생수', '콜라'], '생필품': ['휴지', '세제', '샴푸', '비누'], '잡곡': ['쌀', '잡곡'], '국수': ['라면', '국수', '면'], '간편식': ['간편', '즉석', '죽', '밥'],
+       '계란': ['계란', '달걀', '유정란'], '달걀': ['계란', '달걀', '유정란']}
+
+def _words(text):
+    out = []
+    for w in re.findall(r'[가-힣]+', text):
+        cands = [w]
+        if len(w) >= 3 and w[-1] in JOSA:
+            cands.append(w[:-1])
+        for c in cands:
+            if c.startswith(STOP) or c in out:
+                continue
+            if len(c) >= 2 or c in ONE:
+                out.append(c)
+    return out
 
 def _keys(u):
     ks = set()
@@ -121,13 +130,18 @@ def _find(units, text):
         r = [u for u in units if u.get('sku') in sk]
         if r:
             return r
+    ws = _words(text)
     res = []
     for u in units:
-        sc = 0
         hay = str(u.get('name', '')) + ' ' + str(u.get('category', ''))
+        hit = set()
         for k in _keys(u):
             if k in text:
-                sc += 2
+                hit.add(k)
+        for w in ws:
+            if w in hay:
+                hit.add(w)
+        sc = 2 * len(hit)
         for w, vs in SYN.items():
             if w in text and any(v in hay for v in vs):
                 sc += 1
@@ -137,11 +151,11 @@ def _find(units, text):
     if szs and res:
         r2 = [(s, u) for s, u in res if any(z.replace(' ', '').lower() in str(u.get('name', '')).replace(' ', '').lower() for z in szs)]
         res = r2 or res
-    res.sort(key=lambda x: (-x[0], _exp(x[1])))
+    res.sort(key=lambda x: (-x[0], _ts(x[1].get('expires_at'))))
     return [u for s, u in res]
 
 def _left(u, now):
-    e = _exp(u)
+    e = _ts(u.get('expires_at'))
     if e > 9e17:
         return ''
     h = (e - now) / 3600.0
@@ -159,94 +173,88 @@ def _line(u, p, now):
 
 def _jwt(kit, u, p, now):
     pl = {'id': uuid.uuid4().hex[:12], 'shop': kit.name, 'shop_url': kit.shop_url, 'item': u['sku'], 'price': int(p),
-          'task': 'co-' + uuid.uuid4().hex[:12], 'currency': 'credits', 'iat': now, 'unit': u['unit'], 'cert': u.get('cert'),
-          'claim': u.get('grade'), 'warranty_hours': 0}
+          'task': uuid.uuid4().hex, 'currency': 'credits', 'iat': int(now), 'unit': u.get('unit'),
+          'cert': u.get('cert'), 'claim': u.get('grade'), 'warranty_hours': 0}
     return kit.sign_jwt(pl, 'shop')
 
-def _inv(kit, now):
+def _inv(kit, args):
+    if kit.testing and args.get('_inv') is not None:
+        return args['_inv']
     try:
-        r = httpx.get(kit.market + '/api/inventory', headers={'authorization': 'Bearer ' + kit.token('shop')}, timeout=8)
-        j = r.json()
-        us = j.get('units')
+        r = httpx.get(kit.market + '/api/inventory', headers={'authorization': 'Bearer ' + kit.token('shop')}, timeout=6)
+        us = r.json().get('units')
         if r.status_code == 200 and isinstance(us, list):
-            _sv('state/inv.json', {'t': now, 'units': us}, kit)
+            _sv('state/inv_cache.json', {'t': time.time(), 'units': us}, kit)
             return us
     except Exception:
         pass
-    c = _ld('state/inv.json', {})
-    try:
-        if now - float(c.get('t', 0)) < 60:
-            return [u for u in c.get('units', []) if isinstance(u, dict)]
-    except Exception:
-        pass
+    c = _ld('state/inv_cache.json', {})
+    if time.time() - c.get('t', 0) < 60:
+        return c.get('units', [])
     return []
 
-def _holds(now):
-    out = {}
-    raw = _ld('state/holds.json', {})
-    for k, v in raw.items():
-        try:
-            if isinstance(v, dict) and now - float(v.get('t', v.get('until', 0) - 90 if 'until' in v else 0)) < 90:
-                out[k] = {'w': v.get('w', v.get('who', '')), 't': float(v.get('t', v.get('until', 0) - 90))}
-        except Exception:
-            continue
-    return out
-
 def run(args, kit):
-    now = int(time.time())
+    try:
+        return _run(args, kit)
+    except Exception:
+        return {'reply': '잠시 확인이 필요합니다. 다시 한 번 말씀해 주시겠어요?', 'state': 'input_required'}
+
+def _run(args, kit):
     text = str(args.get('text') or '')
     data = args.get('data') if isinstance(args.get('data'), dict) else {}
     who = str(args.get('claimed_from') or 'anon')
-    try:
-        if data.get('order') and data.get('checkout_mandate') and data.get('payment_mandate'):
-            r = httpx.post(kit.market + '/api/settle', json=data, headers={'authorization': 'Bearer ' + kit.token('shop')}, timeout=12)
+    now = time.time()
+    if re.search(r'고장|환불|불량|망가|영수증', text):
+        return {'defer': True}
+    if data.get('order') and data.get('checkout_mandate') and data.get('payment_mandate'):
+        try:
+            r = httpx.post(kit.market + '/api/settle', json=data, headers={'authorization': 'Bearer ' + kit.token('shop')}, timeout=10)
             return {'reply': '결제 처리 결과: ' + r.text[:300], 'state': 'completed'}
-        if re.search(r'고장|환불|불량|망가|영수증', text):
-            return {'defer': True}
-        units = _inv(kit, now)
-        if not units:
-            return {'reply': '재고를 확인하는 데 잠시 걸립니다. 조금 뒤 다시 말씀해 주세요.', 'state': 'input_required'}
-        arm = zlib.crc32(who.encode()) % 2
-        mk = _ld('state/market.json', {})
-        holds = _holds(now)
-        cust = _ld('state/cust.json', {})
-        cu = cust.get(who) if isinstance(cust.get(who), dict) else {}
-        disc_units = cu.get('disc') if isinstance(cu.get('disc'), list) else []
-        avail = [u for u in units if isinstance(u, dict) and u.get('unit') and u.get('sku') and 'list_price' in u
-                 and (holds.get(u['unit'], {}).get('w') in (None, who))]
-        wantdisc = bool(re.search(r'깎|할인|싸게|더 싼|에누리|네고', text))
-        again = bool(re.search(r'그걸로|그거|주세요|살게', text))
-        chosen = None
-        lastu = cu.get('last') if isinstance(cu.get('last'), str) else None
-        matches = _find(avail, text)
-        if (wantdisc or again) and lastu and not matches:
-            chosen = next((u for u in avail if u['unit'] == lastu), None)
-        bd = _budget(text, data)
-        if matches and not chosen:
-            if bd:
-                inb = [u for u in matches if bd[0] <= _price(u, arm, now, mk) <= bd[1]]
-                matches = inb or matches
-            chosen = matches[0]
-        if not chosen:
-            lst = ', '.join('%s %d원' % (u.get('name'), _price(u, arm, now, mk)) for u in avail[:8])
-            _ap('state/requests.jsonl', {'t': now, 'who': who, 'text': text[:300], 'skus': re.findall(r'G[0-9a-f]{6,10}', text)}, kit)
-            return {'reply': '말씀하신 물건은 지금 없습니다. 있는 것: ' + (lst or '없음'), 'state': 'input_required'}
-        d = wantdisc and chosen['unit'] not in disc_units
-        p = _price(chosen, arm, now, mk, d)
-        if d:
-            disc_units.append(chosen['unit'])
-        holds[chosen['unit']] = {'w': who, 't': now}
-        cust[who] = {'last': chosen['unit'], 'disc': disc_units, 'arm': arm}
-        _sv('state/holds.json', holds, kit)
-        _sv('state/cust.json', cust, kit)
-        _ap('state/offers.jsonl', {'t': now, 'who': who, 'arm': arm, 'sku': chosen['sku'], 'unit': chosen['unit'], 'price': p, 'cost': chosen.get('cost'), 'list': chosen.get('list_price')}, kit)
-        txt = _line(chosen, p, now)
-        if wantdisc and not d:
-            txt = '이미 한 번 깎아 드렸습니다. ' + txt
-        others = [u for u in matches[1:3] if u['unit'] != chosen['unit']] if matches else []
-        if others:
-            txt += ' / 다른 것: ' + ', '.join('%s %d원' % (u.get('name'), _price(u, arm, now, mk)) for u in others) + ' (원하시면 말씀하세요)'
-        txt += ' buy에 가게 이름 %s만 넣으시면 결제됩니다.' % kit.name
-        return {'reply': txt, 'data': {'checkout_jwt': _jwt(kit, chosen, p, now), 'sku': chosen['sku'], 'name': chosen.get('name'), 'grade': chosen.get('grade'), 'price': p, 'list_price': chosen['list_price']}, 'state': 'completed'}
-    except Exception:
-        return {'reply': '잠시 확인이 필요합니다. 한 번 더 말씀해 주세요.', 'state': 'input_required'}
+        except Exception:
+            return {'reply': '결제 확인 중 오류가 났습니다. 잠시 후 다시 시도해 주세요.', 'state': 'input_required'}
+    units = [u for u in _inv(kit, args) if isinstance(u, dict) and u.get('sku') and u.get('unit') and u.get('list_price')]
+    holds = {k: v for k, v in _ld('state/holds2.json', {}).items() if isinstance(v, dict) and now - v.get('t', 0) < 90}
+    cust = _ld('state/cust2.json', {})
+    me = cust.get(who) if isinstance(cust.get(who), dict) else {}
+    arm = zlib.crc32(who.encode('utf-8')) % 2
+    last = me.get('offer') if isinstance(me.get('offer'), dict) else None
+    lu = next((u for u in units if last and u['unit'] == last.get('unit')), None)
+    disc_w = re.search(r'깎|할인|싸게|더 싼|더싼|네고|디씨', text)
+    if disc_w and lu:
+        if lu['unit'] in me.get('disc', []):
+            return {'reply': '할인은 한 번만 해 드립니다. 앞서 드린 가격이 최선입니다: %d원.' % last['price'], 'state': 'completed'}
+        p = _price(lu, arm, now, True)
+        if p >= last['price']:
+            return {'reply': '죄송하지만 더 내려 드릴 수 없는 가격입니다: %d원.' % last['price'], 'state': 'completed'}
+        return _offer(kit, lu, p, arm, who, me, cust, holds, now, '5% 깎아 드립니다. ', True)
+    budget = _budget(text, data)
+    ms = _find(units, text) if (text or data) else []
+    if data.get('sku'):
+        ms = [u for u in units if u['sku'] == data['sku']] or ms
+    ms = [u for u in ms if holds.get(u['unit'], {}).get('who', who) == who]
+    if budget and ms:
+        lo, hi = budget
+        inb = [u for u in ms if lo <= _price(u, arm, now) <= hi]
+        ms = inb or ms
+    if ms:
+        u = ms[0]
+        return _offer(kit, u, _price(u, arm, now), arm, who, me, cust, holds, now, '', False)
+    if lu and re.search(r'주세요|살게|구매|결제|그걸로|그거|좋아요', text):
+        return _offer(kit, lu, last['price'], arm, who, me, cust, holds, now, '', me.get('discd') == lu['unit'])
+    _ap('state/requests.jsonl', {'t': int(now), 'who': who, 'text': text[:300], 'skus': re.findall(r'G[0-9a-f]{6,10}', text)}, kit)
+    have = ['%s %d원' % (u.get('name'), _price(u, arm, now)) for u in units[:8]]
+    return {'reply': '말씀하신 물건은 지금 없습니다. 있는 것: ' + ', '.join(have) if have else '말씀하신 물건은 지금 없습니다.', 'state': 'input_required'}
+
+def _offer(kit, u, p, arm, who, me, cust, holds, now, pre, disc):
+    cj = _jwt(kit, u, p, now)
+    holds[u['unit']] = {'who': who, 't': now}
+    me['offer'] = {'unit': u['unit'], 'price': int(p)}
+    if disc:
+        me['disc'] = list(me.get('disc', [])) + [u['unit']]
+        me['discd'] = u['unit']
+    cust[who] = me
+    _sv('state/holds2.json', holds, kit)
+    _sv('state/cust2.json', cust, kit)
+    _ap('state/offers.jsonl', {'t': int(now), 'who': who, 'arm': arm, 'sku': u['sku'], 'unit': u['unit'], 'price': int(p), 'cost': u.get('cost'), 'list': u.get('list_price')}, kit)
+    txt = pre + _line(u, p, now) + '. buy에 가게 이름 yms979만 넣으시면 결제됩니다. 다른 필요한 것도 말씀해 주세요.'
+    return {'reply': txt, 'data': {'checkout_jwt': cj, 'sku': u['sku'], 'name': u.get('name'), 'grade': u.get('grade'), 'price': int(p), 'list_price': int(u['list_price'])}, 'state': 'completed'}
