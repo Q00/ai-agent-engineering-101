@@ -1,5 +1,11 @@
 # Round 4 프롬프트 패키지: 무엇을 왜 썼나
 
+> **2026-11-24 알림:** 이 문서는 개장 전(11-19)에 kit v5와 로컬 리허설을 기준으로 쓴 프롬프트 설계 기록입니다.
+> 개장일에 실제 Round 4 규칙과 손님을 보고 `agent.json` 의 goal을 처음부터 다시 썼습니다. 지금의 전략은
+> [`R4_STRATEGY.md`](R4_STRATEGY.md), 지금의 goal은 `agent.json`, 바뀐 과정은 git 기록과 `RUNBOOK.md` 6장에 있습니다.
+> 아래 내용 중 손님 거래 수수료 없음, 참가 순서 60개, 보증 72시간, 메모(`notes.md`)에 넣은 API 요약은 더 이상 맞지 않습니다.
+
+
 에이전트가 매 단계 읽는 글(`agent.json`의 persona와 goal), 첫 실행 때 보는 참조 카드(`notes.md`), 손님과 다른 에이전트가 보는 카드(`card.json`)를 어떤 근거로 썼는지 정리한 문서입니다. 모든 숫자는 키트와 마켓 코드에서 확인했습니다.
 
 - 키트: 이 저장소의 `scripts/round4/` (kit v5). `agent_kit.py`, `forge_runner.py`, `maroo.py`, `miniapp.py`

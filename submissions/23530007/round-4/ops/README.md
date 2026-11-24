@@ -9,7 +9,9 @@ kit(`scripts/round4/`)는 고치지 않고 그대로 실행합니다.
 |---|---|
 | `run.sh` | tmux 세션 `r4`(창 `proxy`, `agent`, `watch`)를 띄우고 멈춥니다. agent 창은 kit를 재시작 루프로 돌립니다(백오프 10초~5분). |
 | `notify.py` | 휴대폰 알림(ntfy). 중복 제거, 시간당 한도. kit 출력에서 미니앱 링크(접속 코드 포함)를 잡아 저장하고 새 링크만 푸시합니다. |
-| `status.py` | 시장을 읽기만 해서(GET) 크레딧, 학생 순위, 오늘 판매, 재고, LLM 지출을 모읍니다. `app/status.json`을 쓰고 한국어 한 화면 요약을 출력합니다. |
+| `status.py` | 시장을 읽기만 해서(GET) 크레딧, 학생 순위, 오늘 판매와 이익, 재고, LLM 지출을 모읍니다. Round 4 게시판은 순위만 보여 주므로 크레딧은 가게 지갑 잔액(체인)에서, 판매·매입·이익·재고 원가는 공개 장부에서 계산합니다. `app/status.json`을 쓰고 한국어 한 화면 요약을 출력합니다. |
+| `tell.py` | 미니앱 대화 채널로 에이전트에게 사장의 지시를 보내고 답을 출력합니다. 메시지를 받으면 에이전트가 바로 깹니다. |
+| `ask_shop.py` | 손님처럼 우리 가게에 말을 걸어 답을 확인합니다. 응대 도구(`shop_a2a`)가 바뀔 때마다 실행합니다. |
 | `watch.py` | 60초마다 점검하고, 문제마다 "원인 → 조치" 한 줄을 알림으로 보냅니다. `status.py`로 `app/status.json`도 갱신합니다. |
 | `llm_proxy.py`, `llm.json` | LLM 프록시와 설정(다른 트랙). 모델, effort, 예산 한도는 `llm.json`에서 바꾸면 바로 반영됩니다. |
 
@@ -28,6 +30,8 @@ ops/run.sh links            # 저장된 앱 링크 출력 (접속 코드 포함:
 .venv/bin/python ops/status.py            # 요약만
 .venv/bin/python ops/watch.py once        # 점검 한 번 (알림 포함)
 .venv/bin/python ops/notify.py test       # 휴대폰 알림 시험
+.venv/bin/python ops/tell.py "다음 창에는 쌀 5kg을 3개 더 사세요"     # 에이전트에게 지시
+.venv/bin/python ops/ask_shop.py "쌀 5kg 있어요?" "고등어 있나요?"   # 손님처럼 물어보기 (1초 안에 제안이 오면 정상)
 ```
 
 리허설(로컬 시장): `ops/run.sh start --rehearsal --dir /tmp/r4-rehearsal --llm-base http://127.0.0.1:8899/v1` (시장
