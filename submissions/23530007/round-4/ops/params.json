@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 4,
+  "version": 5,
   "price": {
     "long_life": {
       "d14": 0.9,
@@ -54,7 +54,7 @@
       "C"
     ]
   },
-  "forum_minutes": 30,
+  "forum_minutes": 6,
   "updated": "2026-11-24T22:00:01+09:00",
-  "updated_by": "analyst"
+  "updated_by": "operator"
 }

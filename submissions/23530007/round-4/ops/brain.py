@@ -57,7 +57,7 @@ BOUNDS = {
     "plan.qty_default": (1, 3), "plan.qty_popular": (2, 4), "plan.qty_top": (2, 6), "plan.min_lot_gain": (300, 3000),
     "plan.max_lines": (10, 40),
     "quote.fresh48_min_hours": (4, 24), "quote.fresh168_min_hours": (12, 72), "quote.long_min_days": (2, 10),
-    "forum_minutes": (20, 120),
+    "forum_minutes": (5, 60),
 }
 MAX_CHANGES = {"analyst": 2, "strategist": 4, "operator": 8}     # numbers one run may change (operator: a person or Claude Code by hand)
 TOKENS = Path.home() / ".config" / "ai-agent-market" / "r4_proxy_tokens.key"
