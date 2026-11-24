@@ -2,6 +2,7 @@
 
 import sys
 from pathlib import Path
+import shutil
 import tempfile
 from types import SimpleNamespace
 import unittest
@@ -55,6 +56,43 @@ class KitTests(unittest.TestCase):
             answer = reloaded.call("fixture_echo", {"value": 4})
             self.assertTrue(answer["ok"], answer)
             self.assertEqual(answer["result"]["echo"], 4)
+
+    def test_forged_fixture_calls_negotiation_helper_in_isolated_runner(self):
+        scratch = ROOT / ".runtime"
+        scratch.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=scratch) as isolated:
+            root = Path(isolated)
+            (root / "logs").mkdir()
+            shutil.copytree(ROOT / "shop", root / "shop", ignore=shutil.ignore_patterns("__pycache__"))
+            toolbox = agent_kit.Toolbox(root, {
+                "market": "https://offline.invalid", "name": "fixture", "addresses": {}, "tokens": {},
+                "signer": SimpleNamespace(grant=lambda *_args: None),
+            })
+            result = toolbox.forge({
+                "name": "fixture_negotiation", "description": "Offline local decision boundary smoke test",
+                "permission": {"write": [".runtime/negotiation"]},
+                "logic": (
+                    "def run(args, kit):\n"
+                    "    import sys\n"
+                    "    from pathlib import Path\n"
+                    "    sys.dont_write_bytecode = True\n"
+                    "    sys.path.insert(0, str(Path.cwd()))\n"
+                    "    from shop.negotiation_bridge import local_turn\n"
+                    "    return local_turn(args)\n"
+                ),
+                "test": (
+                    "def test(run, kit):\n"
+                    "    packet = {'now':105, 'turn':{'session':'a','event':'m','kind':'request','product':'비빔밥'},\n"
+                    "      'market':{'epoch':'4','observed_at':100,'valid_until':200,'closes_at':300,\n"
+                    "                'fee_bps':100,'fixed_fee':210,'cash':10000,'committed_cash':0,'cash_reserve':1000},\n"
+                    "      'stock':{'catalog':[],'lots':[],'prices':{},'hold_values':{},'evidence_ids':['snapshot'],\n"
+                    "               'policy_version':'v1','observed_at':100,'valid_until':180}}\n"
+                    "    reply = run(packet, kit)\n"
+                    "    assert reply['action'] == 'ask' and reply == run(packet, kit)\n"
+                ),
+            })
+            self.assertEqual(result["test"], "passed", result)
+            self.assertTrue((root / ".runtime" / "negotiation" / "state.sqlite3").is_file())
 
     def test_official_card_and_send_message(self):
         mind = StubMind()

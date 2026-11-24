@@ -61,7 +61,7 @@ def normalize(text):
     return "".join(ch for ch in unicodedata.normalize("NFKC", text).casefold() if ch.isalnum())
 
 
-def match_catalog(text, items, form=None):
+def match_catalog(text, items, form=None, *, preferred=()):
     """Only propose catalog matches. Unclear cases go to a question or ReAct."""
     query = normalize(text)
     matches = []
@@ -72,7 +72,8 @@ def match_catalog(text, items, form=None):
         lengths = [len(name) for name in names if len(name) >= 2 and name in query]
         if lengths:
             matches.append((max(lengths), item.sku))
-    return tuple(sku for _, sku in sorted(matches, key=lambda m: (-m[0], m[1]))[:2])
+    favorites = set(preferred)
+    return tuple(sku for _, sku in sorted(matches, key=lambda m: (-m[0], m[1] not in favorites, m[1]))[:2])
 
 
 def confirmation_probability(wins, observations):
@@ -94,7 +95,7 @@ def checkout_prices(reference, budget, qty, max_discount_pct):
 
 
 def choose_sale(*, market, now, need_by, qty, budget, candidates, lots, prices,
-                counts, hold_values, reserved=(), max_discount_pct=15):
+                counts, hold_values, reserved=(), max_discount_pct=15, preferred=()):
     """Compare bounded price/stock bundles against keeping the stock.
 
     Prices and budget are for the entire request. Every unit is a separate
@@ -137,8 +138,9 @@ def choose_sale(*, market, now, need_by, qty, budget, candidates, lots, prices,
             mean, lower = confirmation_probability(wins, sample)
             options.append(Sale(sku, tuple(lot.unit_id for lot in available), price,
                                 lower * incremental, mean * incremental, sample))
+    favorites = set(preferred)
     return max(options, key=lambda option: (
-        option.lower_value, option.expected_value, option.price, option.sku,
+        option.lower_value, option.expected_value, option.sku in favorites, option.price, option.sku,
     ), default=None)
 
 

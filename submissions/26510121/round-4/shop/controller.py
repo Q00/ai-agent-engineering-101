@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import sqlite3
 
 from .policy import checkout_prices, choose_sale, match_catalog
+from .store import busy_error
 
 
 STANDARD_MAX_DISCOUNT_PCT = 15
@@ -21,7 +22,8 @@ class Inquiry:
 
 
 def advise(store, inquiry, market, now, *, catalog, lots, prices, hold_values, evidence_ids,
-           policy_version, stock_observed_at, stock_valid_until):
+           policy_version, stock_observed_at, stock_valid_until, preferred=(),
+           max_discount_pct=STANDARD_MAX_DISCOUNT_PCT):
     """Evaluate a bounded request with external facts supplied by the caller."""
     decision = {
         "decision_id": inquiry.decision_id, "as_of": now, "rule_epoch": market.epoch,
@@ -33,13 +35,13 @@ def advise(store, inquiry, market, now, *, catalog, lots, prices, hold_values, e
         return dict(decision, status="refresh", reason="stale_or_closed")
     if inquiry.total_budget is None:
         return dict(decision, status="clarify", reason="budget")
-    candidates = match_catalog(inquiry.text, catalog, inquiry.form)
+    candidates = match_catalog(inquiry.text, catalog, inquiry.form, preferred=preferred)
     if not candidates:
         return dict(decision, status="clarify", reason="product")
     evidence_prices = [
         (sku, price * inquiry.qty)
         for sku in candidates
-        for price in checkout_prices(prices.get(sku), inquiry.total_budget, inquiry.qty, STANDARD_MAX_DISCOUNT_PCT)
+        for price in checkout_prices(prices.get(sku), inquiry.total_budget, inquiry.qty, max_discount_pct)
     ]
     if not evidence_prices:
         return dict(decision, status="hold", reason="no_feasible_positive_bundle")
@@ -57,17 +59,14 @@ def advise(store, inquiry, market, now, *, catalog, lots, prices, hold_values, e
             now, max(0, now - 7 * 86_400),
         )
     except sqlite3.OperationalError as error:
-        code = getattr(error, "sqlite_errorcode", 0) & 0xFF
-        if (getattr(error, "sqlite_errorname", "") or "").startswith(("SQLITE_BUSY", "SQLITE_LOCKED")) or (
-            code == 0 and "locked" in str(error)
-        ):
+        if busy_error(error):
             return dict(decision, status="refresh", reason="store_busy")
         raise
     sale = choose_sale(
         market=market, now=now, need_by=inquiry.need_by, qty=inquiry.qty, budget=inquiry.total_budget,
         candidates=candidates, lots=eligible.values(), prices=prices, hold_values=hold_values, reserved=reservations,
         counts=lambda sku, price: outcomes.get((sku, price), (0, 0)),
-        max_discount_pct=STANDARD_MAX_DISCOUNT_PCT,
+        max_discount_pct=max_discount_pct, preferred=preferred,
     )
     if sale is None:
         return dict(decision, status="hold", reason="no_feasible_positive_bundle")

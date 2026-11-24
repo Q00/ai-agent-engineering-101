@@ -6,7 +6,10 @@ from pathlib import Path
 import secrets
 import sqlite3
 
+from . import intent
 
+
+SCHEMA_VERSION = 1
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS observation (
     epoch TEXT NOT NULL, source TEXT NOT NULL, ref TEXT NOT NULL,
@@ -52,11 +55,43 @@ CREATE TABLE IF NOT EXISTS work_lease (
     owner TEXT NOT NULL, available_at INTEGER NOT NULL,
     PRIMARY KEY(epoch, kind, scope)
 );
+CREATE TABLE IF NOT EXISTS negotiation_session (
+    epoch TEXT NOT NULL, session TEXT NOT NULL, revision INTEGER NOT NULL, state TEXT NOT NULL,
+    PRIMARY KEY(epoch, session)
+);
+CREATE TABLE IF NOT EXISTS negotiation_turn (
+    epoch TEXT NOT NULL, session TEXT NOT NULL, event TEXT NOT NULL,
+    fingerprint TEXT NOT NULL, result TEXT NOT NULL,
+    PRIMARY KEY(epoch, session, event)
+);
+CREATE TABLE IF NOT EXISTS negotiation_settlement (
+    receipt TEXT PRIMARY KEY REFERENCES settlement(receipt_id),
+    epoch TEXT NOT NULL, session TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS checkout_delivery (
+    operation_id TEXT PRIMARY KEY REFERENCES operation(id),
+    jwt TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS buyer_purchase (
+    receipt TEXT PRIMARY KEY REFERENCES settlement(receipt_id),
+    epoch TEXT NOT NULL, buyer TEXT NOT NULL, sku TEXT NOT NULL, context TEXT NOT NULL,
+    confirmed_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS buyer_memory
+    ON buyer_purchase(epoch, buyer, confirmed_at DESC);
+CREATE TABLE IF NOT EXISTS intent_alias (
+    alias TEXT PRIMARY KEY, segment TEXT NOT NULL, question TEXT NOT NULL, source TEXT NOT NULL
+);
 """
 
 
 class Conflict(ValueError):
     """A retry changed its inputs or a shared resource is already occupied."""
+
+
+def busy_error(error):
+    name = getattr(error, "sqlite_errorname", "") or ""
+    return name.startswith(("SQLITE_BUSY", "SQLITE_LOCKED")) or "locked" in str(error)
 
 
 def json_text(value):
@@ -71,7 +106,15 @@ class Store:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.connection() as db:
             db.execute("PRAGMA journal_mode=DELETE")
-            db.executescript(SCHEMA)
+            db.executescript("BEGIN IMMEDIATE;\n" + SCHEMA + "\nCOMMIT;")
+        with self.connection(write=True) as db:
+            db.executemany("INSERT OR REPLACE INTO intent_alias VALUES (?,?,?,?)",
+                           ((*seed, intent.SOURCE) for seed in intent.SEEDS))
+            db.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
+
+    def initialized(self):
+        with self.connection() as db:
+            return db.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
 
     @contextmanager
     def connection(self, *, write=False):
@@ -138,12 +181,16 @@ class Store:
                     return old[-1]
                 if expires_at <= now:
                     raise ValueError("operation expired")
-                db.execute("INSERT INTO operation VALUES (?,?,?,?,?,?,?)",
-                           (op_id, epoch, kind, scope, request_ref, "reserved", expires_at))
-                db.executemany("INSERT INTO reservation VALUES (?,?,1)", ((op_id, unit) for unit in units))
+                self._reserve(db, op_id, epoch, kind, scope, request_ref, expires_at, units)
         except sqlite3.IntegrityError as error:
             raise Conflict("request, stock or wallet already has an operation") from error
         return "reserved"
+
+    @staticmethod
+    def _reserve(db, op_id, epoch, kind, scope, request_ref, expires_at, units):
+        db.execute("INSERT INTO operation VALUES (?,?,?,?,?,?,?)",
+                   (op_id, epoch, kind, scope, request_ref, "reserved", expires_at))
+        db.executemany("INSERT INTO reservation VALUES (?,?,1)", ((op_id, unit) for unit in units))
 
     def pending(self, op_id, now):
         """Persist possible external effects before calling the external system."""
@@ -210,6 +257,34 @@ class Store:
                 (max(0, min(100, limit)),),
             ).fetchall()
         return [dict(row) for row in rows]
+
+    def operation_status(self, operation_id):
+        with self.connection() as db:
+            result = db.execute("SELECT state FROM operation WHERE id=?", (operation_id,)).fetchone()
+        return result[0] if result else None
+
+    def checkout_delivery(self, operation_id):
+        with self.connection() as db:
+            row = db.execute(
+                """SELECT d.jwt FROM checkout_delivery d JOIN operation o ON o.id=d.operation_id
+                   WHERE d.operation_id=? AND o.kind='sale' AND o.state='pending'""", (operation_id,),
+            ).fetchone()
+        return row[0] if row else None
+
+    def save_checkout_delivery(self, operation_id, checkout_jwt):
+        if not isinstance(checkout_jwt, str) or not 1 <= len(checkout_jwt) <= 16_384:
+            raise ValueError("invalid checkout payload")
+        with self.connection(write=True) as db:
+            row = db.execute("SELECT state, kind FROM operation WHERE id=?", (operation_id,)).fetchone()
+            if row != ("pending", "sale"):
+                raise Conflict("checkout requires a pending sale")
+            previous = db.execute("SELECT jwt FROM checkout_delivery WHERE operation_id=?", (operation_id,)).fetchone()
+            if previous:
+                if previous[0] != checkout_jwt:
+                    raise Conflict("checkout payload changed")
+                return False
+            db.execute("INSERT INTO checkout_delivery VALUES (?,?)", (operation_id, checkout_jwt))
+        return True
 
     def reserved_units(self, units):
         with self.connection() as db:
@@ -322,3 +397,146 @@ class Store:
                 (now + cooldown_seconds, epoch, kind, scope, owner, now),
             ).rowcount
         return bool(changed)
+
+    def negotiation_state(self, epoch, session, event, fingerprint):
+        with self.connection() as db:
+            db.execute("BEGIN")
+            replay = db.execute(
+                "SELECT fingerprint, result FROM negotiation_turn WHERE epoch=? AND session=? AND event=?",
+                (epoch, session, event),
+            ).fetchone()
+            revision = db.execute(
+                "SELECT revision, state FROM negotiation_session WHERE epoch=? AND session=?", (epoch, session),
+            ).fetchone()
+        if replay and replay[0] != fingerprint:
+            raise Conflict("negotiation event was reused with different input")
+        return (
+            revision[0] if revision else 0,
+            json.loads(revision[1]) if revision else {},
+            json.loads(replay[1]) if replay else None,
+        )
+
+    def intent_for(self, normalized_text):
+        with self.connection() as db:
+            found = db.execute(
+                """SELECT segment, question, source FROM intent_alias WHERE instr(?, alias)>0
+                   ORDER BY length(alias) DESC, alias LIMIT 1""",
+                (normalized_text,),
+            ).fetchone()
+        return tuple(found) if found else None
+
+    def save_negotiation(self, epoch, session, event, fingerprint, revision, state, result):
+        try:
+            with self.connection(write=True) as db:
+                previous = db.execute(
+                    "SELECT revision FROM negotiation_session WHERE epoch=? AND session=?", (epoch, session),
+                ).fetchone()
+                if (previous[0] if previous else 0) != revision:
+                    raise Conflict("another turn advanced this negotiation")
+                if result["action"] == "reserve_then_checkout":
+                    self._reserve(db, result["operation_id"], epoch, "sale", session, result["request_ref"],
+                                  result["offer"]["expires_at"], (result["checkout"]["unit"],))
+                if result.get("closed_offer"):
+                    offer = result["closed_offer"]
+                    db.execute(
+                        "INSERT INTO offer_outcome VALUES (?,?,?,?,?,?,?,?,?)",
+                        (offer["id"], epoch, state["segment"], offer["sku"], offer["price"],
+                         len(offer["checkouts"]), offer["policy_version"], 0, result["as_of"]),
+                    )
+                db.execute(
+                    "INSERT OR REPLACE INTO negotiation_session VALUES (?,?,?,?)",
+                    (epoch, session, revision + 1, json_text(state)),
+                )
+                db.execute(
+                    "INSERT INTO negotiation_turn VALUES (?,?,?,?,?)",
+                    (epoch, session, event, fingerprint, json_text(result)),
+                )
+        except sqlite3.IntegrityError as error:
+            raise Conflict("the checkout unit or event was already reserved") from error
+
+    def settle_negotiation(self, epoch, session, receipt, verified_buyer):
+        """Advance only the matching reserved unit after official verified settlement."""
+        with self.connection(write=True) as db:
+            applied = db.execute(
+                "SELECT epoch, session FROM negotiation_settlement WHERE receipt=?", (receipt,),
+            ).fetchone()
+            if applied:
+                if applied != (epoch, session):
+                    raise Conflict("receipt already belongs to another negotiation")
+                return False
+            row = db.execute(
+                "SELECT revision, state FROM negotiation_session WHERE epoch=? AND session=?", (epoch, session),
+            ).fetchone()
+            if not row:
+                raise Conflict("missing negotiation for receipt")
+            state = json.loads(row[1])
+            settled_receipts = state.get("settled_receipts", [])
+            if state.get("phase") != "accepted":
+                raise Conflict("no accepted checkout waiting for this receipt")
+            sale = db.execute(
+                """SELECT s.confirmed_at FROM settlement s JOIN operation o ON o.id=s.operation_id
+                   WHERE s.receipt_id=? AND o.id=? AND o.epoch=? AND o.scope=?
+                     AND o.kind='sale' AND o.state='settled'""",
+                (receipt, state["active_operation"], epoch, session),
+            ).fetchone()
+            if not sale:
+                raise Conflict("receipt did not settle the accepted checkout")
+            offer = state["offer"]
+            if verified_buyer:
+                self._remember_purchase(db, receipt, epoch, verified_buyer, offer["sku"], state["segment"], sale[0])
+            db.execute("INSERT INTO negotiation_settlement VALUES (?,?,?)", (receipt, epoch, session))
+            settled_receipts.append(receipt)
+            state["settled_receipts"] = settled_receipts
+            matched = len(settled_receipts) == len(offer["checkouts"])
+            state["phase"] = "completed" if matched else "offered"
+            state.pop("active_operation", None)
+            if matched:
+                db.execute(
+                    "INSERT INTO offer_outcome VALUES (?,?,?,?,?,?,?,?,?)",
+                    (offer["id"], epoch, state["segment"], offer["sku"], offer["price"],
+                     len(offer["checkouts"]), offer["policy_version"], 1, sale[0]),
+                )
+            db.execute("UPDATE negotiation_session SET revision=?,state=? WHERE epoch=? AND session=?",
+                       (row[0] + 1, json_text(state), epoch, session))
+        return True
+
+    def remember_purchase(self, receipt, verified_buyer, sku, context):
+        """Called after the adapter verifies payer and SKU against the settled sale."""
+        if not all((receipt, verified_buyer, sku, context)):
+            raise ValueError("complete verified purchase identity required")
+        with self.connection(write=True) as db:
+            sale = db.execute(
+                """SELECT o.epoch, s.confirmed_at FROM settlement s JOIN operation o ON o.id=s.operation_id
+                   WHERE s.receipt_id=? AND o.kind='sale' AND o.state='settled'""",
+                (receipt,),
+            ).fetchone()
+            if not sale:
+                raise Conflict("purchase requires a confirmed local sale")
+            return self._remember_purchase(db, receipt, sale[0], verified_buyer, sku, context, sale[1])
+
+    @staticmethod
+    def _remember_purchase(db, receipt, epoch, verified_buyer, sku, context, confirmed_at):
+        previous = db.execute(
+            "SELECT buyer, sku, context FROM buyer_purchase WHERE receipt=?", (receipt,),
+        ).fetchone()
+        details = (verified_buyer, sku, context)
+        if previous:
+            if previous != details:
+                raise Conflict("verified purchase changed")
+            return False
+        db.execute("INSERT INTO buyer_purchase VALUES (?,?,?,?,?,?)",
+                   (receipt, epoch, *details, confirmed_at))
+        return True
+
+    def purchase_preferences(self, epoch, verified_buyer, now):
+        if not verified_buyer:
+            return ()
+        with self.connection() as db:
+            rows = db.execute(
+                """SELECT sku, context, count(*) AS purchases FROM (
+                       SELECT sku, context FROM buyer_purchase WHERE epoch=? AND buyer=?
+                         AND confirmed_at BETWEEN ? AND ? ORDER BY confirmed_at DESC, receipt DESC LIMIT 32
+                   ) GROUP BY sku, context ORDER BY purchases DESC, sku, context LIMIT 3""",
+                (epoch, verified_buyer, max(0, now - 30 * 86_400), now),
+            ).fetchall()
+        return tuple((sku, context, purchases) for sku, context, purchases in rows)

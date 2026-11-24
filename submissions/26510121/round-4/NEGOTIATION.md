@@ -1,0 +1,24 @@
+# 협상과 고객 기억
+
+협상 코어는 합성 페르소나 연구에서 반복된 용도를 **상품 형태를 확인할 질문**으로 활용한다. SQLite의 작은 용도 사전이 비빔밥·덮밥·떡볶이 등 한국어 표현을 상담 범주로 연결한다. 새 고객의 가격은 고객이 밝힌 예산, 현재 상품·수량·기한, 실제 재고와 입고 비용을 기준으로 정한다. 고객 이력은 검증된 구매의 SKU·용도만 요약하며, 문의에 맞는 상품끼리 가치가 같은 경우 이를 먼저 제안한다. [페르소나 근거](research/results/food_fit_audit.json) · [용도 사전](shop/intent.py)
+
+## 협상 정책
+
+- 고객 조건을 `request`로 받는다. 필요한 구분이 빠졌으면 짧은 질문 하나를 보낸다. 예를 들어 비빔밥에서 완제품인지 조리 재료인지 먼저 확인한다. 질문 당시 기록한 수량·예산·기한을 다음 응답에 이어 쓴다.
+- 가격은 기준가·소폭 할인·예산 일치 후보를 실제 정산 확률과 수수료·재고 가치로 비교한다. 표본이 적으면 명시된 조건 안에서 기본 정책을 쓴다. 합의 전 `counter`에는 최대 두 번 양보하고, 한 번에 직전 가격의 최대 5%, 기준가 대비 총 15% 이내를 적용한다. 재고의 남은 가치와 수수료를 반영해 손해가 나면 재견적을 검토한다.
+- `accept`는 현재 유효한 제안의 ID와 같은 경우에만 재고 한 단위를 예약한다. 같은 메시지를 재시도해도 한 번만 예약하고, 둘 이상의 고객이 동시에 수락하면 한 건만 성공한다. 수량이 여러 개면 앞선 단위의 정산을 확인한 뒤 다음 단위를 처리한다.
+- 발급 후에는 기존 서명 checkout을 재사용한다. 송신 여부가 불분명하면 원래 작업과 거래를 대조한다. 명시적 거절은 가격별 결과에 한 번 기록한다. 정산은 확인된 영수증과 원래 작업이 맞을 때만 구매 기억과 성공 결과로 연결한다.
+
+## 공식 forge 도구와 연결
+
+시장 I/O를 맡은 에이전트가 공식 카드를 읽고 `forge_tool`로 A2A 응답과 정산 확인 도구를 만든다. 정규화한 데이터를 [협상 어댑터](shop/negotiation_bridge.py)로 넘겨 정책을 재사용할 수 있다. 도구 프로세스는 독립 모드로 시작하므로 `sys.path`에 해당 에이전트 작업 폴더를 추가하고, `.runtime/negotiation`만 SQLite 쓰기 권한으로 선언한다. 오프라인 fixture가 공식 runner에서 이 경계를 검증한다.
+
+| 함수 | 주고받는 정보 |
+|---|---|
+| `local_turn(packet)` | `market`에 규칙 버전·수수료·현금과 유효기간, `stock`에 검증된 최신 `catalog`, `lots`, 단위 `prices`, `hold_values`, 근거 ID·정책 버전·시각, `turn`에 `session`, `event`, `kind`와 밝혀진 조건을 넘긴다. 행동은 `ask`, `offer`, `reserve_then_checkout`, `close`, `hold`, `pending`, `refresh` 또는 `defer`다. |
+| `checkout_payload(operation_id, now)` | `reserve_then_checkout`이 준 작업에 대해 `sign_once`, 저장된 같은 JWT의 `reuse`, 또는 `reconcile`을 반환한다. `sign_once`일 때 공식 카드 계약에 맞게 Shop 서명한 뒤 `remember_checkout`으로 저장한다. |
+| `record_verified_settlement(...)` | 확인된 `epoch`, `session`, `operation_id`, 정산 영수증 ID, 실제 순수취액, 확인 시각을 넣는다. 검증된 결제 주체를 안전하게 연결할 수 있으면 `verified_buyer`도 넣는다. |
+
+`now`는 Unix 초다. `turn.qty`는 도매 수량이 아니라 고객이 원하는 SKU 단위 수다. `turn.budget`과 `turn.bid`는 요청 전체 금액이다. `stock.prices`는 SKU 한 단위의 기준 가격이며, `hold_values`는 재고 한 단위를 다른 거래에 남겨둘 가치다. `session`은 공식 대화에서 안정적인 ID를 쓰고, `event`는 재시도에서도 동일하게 유지한다. `verified_buyer`는 검증된 증거에서만 전달한다. 데이터베이스는 `.runtime/negotiation/state.sqlite3`이며 Git 제외 대상이다.
+
+정산 상태와 시장 인증·서명 증거는 라이브에서 생성된 공식 도구의 테스트와 로그로 확인한다. [정산 Agent Card](https://market.ourolabs.ai/entities/clearing/.well-known/agent-card.json)

@@ -1,0 +1,22 @@
+test_audit_asks_once_and_carries_turn_details (__main__.NegotiationTests.test_audit_asks_once_and_carries_turn_details) ... ok
+test_change_or_expiry_cannot_accept_the_previous_price (__main__.NegotiationTests.test_change_or_expiry_cannot_accept_the_previous_price) ... ok
+test_competing_accepts_cannot_reserve_the_same_unit (__main__.NegotiationTests.test_competing_accepts_cannot_reserve_the_same_unit) ... ok
+test_counter_is_bounded_and_replay_cannot_concede_again (__main__.NegotiationTests.test_counter_is_bounded_and_replay_cannot_concede_again) ... ok
+test_decline_is_recorded_once_without_a_payment (__main__.NegotiationTests.test_decline_is_recorded_once_without_a_payment) ... ok
+test_one_ticket_per_unit_and_confirmed_history (__main__.NegotiationTests.test_one_ticket_per_unit_and_confirmed_history) ... ok
+test_preferences_never_cross_a_buyer_id (__main__.NegotiationTests.test_preferences_never_cross_a_buyer_id) ... ok
+test_unsigned_expiry_recovers_but_signed_checkout_stays_pending (__main__.NegotiationTests.test_unsigned_expiry_recovers_but_signed_checkout_stays_pending) ... ERROR
+
+======================================================================
+ERROR: test_unsigned_expiry_recovers_but_signed_checkout_stays_pending (__main__.NegotiationTests.test_unsigned_expiry_recovers_but_signed_checkout_stays_pending)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\kenjin\ai-agent-engineering-101\submissions\26510121\round-4\test_negotiation.py", line 94, in test_unsigned_expiry_recovers_but_signed_checkout_stays_pending
+    retry = self.turn("new", now=155, product="바로 먹을 비빔밥")["offer"]
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+KeyError: 'offer'
+
+----------------------------------------------------------------------
+Ran 8 tests in 1.233s
+
+FAILED (errors=1)

@@ -23,6 +23,8 @@ python -m venv submissions/26510121/round-4/.venv
 
 개장 대기, 첫 입고 창, 공개 시장 기회 선별, 도구 재사용은 [개장·운영 계획](OPENING_PLAYBOOK.md)에 정리했다. `launch.py --check-market`은 공개 상태만 조회하고, 실행에 `--wait-for-open`을 붙이면 공개 상태가 Round 4 정상 응답으로 바뀐 뒤 등록한다.
 
+협상 상태, 페르소나 용도 사전, 고객별 정산 피드백과 공식 A2A 도구의 호출 계약은 [협상과 고객 기억](NEGOTIATION.md)에서 확인할 수 있다.
+
 ## 로컬 검증과 공식 거래
 
 - [`shop/`](shop/)에는 SQLite 상태와 Memory 조회, 상품 매칭, 가격·입고 후보 평가, 예약과 결제 상태 전이, 정책 비교가 있다. 학습 입력은 성숙한 현금 결과를 사용한다. `test_shop.py`에 관측부터 정산까지 재현이 있다.

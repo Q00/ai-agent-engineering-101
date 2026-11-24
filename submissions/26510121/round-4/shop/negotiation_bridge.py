@@ -1,0 +1,58 @@
+"""JSON boundary for shop-owned negotiation state inside a forged adapter."""
+
+from pathlib import Path
+
+from .negotiation import Stock, Turn, negotiate
+from .policy import Item, Lot, Market
+from .store import Store
+
+
+STATE = Path(".runtime") / "negotiation" / "state.sqlite3"
+
+
+def prepare_store():
+    """The forged adapter must declare write access to .runtime/negotiation."""
+    path = Path.cwd() / STATE
+    # Use the official runner's guarded open before SQLite opens the same file.
+    try:
+        marker = open(path, "ab")
+    except FileNotFoundError:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        marker = open(path, "ab")
+    marker.close()
+    store = Store(path)
+    if not store.initialized():
+        store.initialize()
+    return store
+
+
+def local_turn(packet):
+    """The adapter supplies normalized current stock, market rules and one turn."""
+    stock = dict(packet["stock"])
+    stock["catalog"] = tuple(Item(**item) for item in stock["catalog"])
+    stock["lots"] = tuple(Lot(**lot) for lot in stock["lots"])
+    stock["evidence_ids"] = tuple(stock["evidence_ids"])
+    return negotiate(prepare_store(), Turn(**packet["turn"]), Market(**packet["market"]),
+                     packet["now"], Stock(**stock))
+
+
+def checkout_payload(operation_id, now):
+    """Claim signing once, replay the stored JWT, or reconcile an uncertain attempt."""
+    store = prepare_store()
+    jwt = store.checkout_delivery(operation_id)
+    if jwt:
+        return {"action": "reuse", "checkout_jwt": jwt}
+    if store.pending(operation_id, now):
+        return {"action": "sign_once"}
+    return {"action": "reconcile"}
+
+
+def remember_checkout(operation_id, checkout_jwt):
+    return prepare_store().save_checkout_delivery(operation_id, checkout_jwt)
+
+
+def record_verified_settlement(*, epoch, session, operation_id, receipt, cash_delta, confirmed_at, verified_buyer=None):
+    """Use only receipts and payer identity verified by the market adapter."""
+    store = prepare_store()
+    store.complete(operation_id, receipt, cash_delta, confirmed_at)
+    return store.settle_negotiation(epoch, session, receipt, verified_buyer)
