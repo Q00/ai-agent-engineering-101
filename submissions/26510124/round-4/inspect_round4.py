@@ -1,0 +1,65 @@
+"""Read-only server snapshot for troubleshooting; never starts or stops trading.
+
+Raw runtime output can contain the private app URL. Save only under ignored .local/.
+Wallets, environment files, CLI auth and .kit/ are never collected.
+"""
+import os
+from pathlib import Path
+import shlex
+import subprocess
+
+from local_support import ROOT, run_id
+
+REMOTE_CODE = r'''
+import io,json,subprocess,sys,tarfile
+from pathlib import Path
+root=Path.home()/'agent-market-week07/repo/submissions/26510124/round-4'
+names=['agent.json','card.json','role_runtime.py','tool_safety.py','safety_runner.py','notes.md',
+       '.local/service-console.log','.local/preparation-status.json',
+       'logs/agent-kit.log','logs/forge.jsonl','logs/react.jsonl','logs/tool-safety.jsonl','logs/app.jsonl']
+for folder in ('tools','state/shop','.local/tool-safety','.local/safety-cases'):
+ for p in (root/folder).rglob('*'):
+  if p.is_file() and p.suffix in ('.py','.json','.yml','.jsonl'):
+   names.append(p.relative_to(root).as_posix())
+names += [p.relative_to(root).as_posix() for p in sorted((root/'logs/model').glob('*.log'))[-12:]]
+status=subprocess.run(['systemctl','--user','show','round4-market.service',
+                      '-p','ActiveState','-p','SubState','-p','MainPID','-p','NRestarts',
+                      '-p','ExecMainStatus','-p','ActiveEnterTimestamp'],capture_output=True,text=True)
+meta={'service':status.stdout,'files':[],'skipped':[],'max_file_bytes':25000000}
+total=0
+with tarfile.open(fileobj=sys.stdout.buffer,mode='w|gz') as out:
+ for name in sorted(set(names)):
+  p=root/name
+  if not p.is_file() or any(q.is_symlink() for q in (p,*p.parents)):
+   meta['skipped'].append(name); continue
+  size=p.stat().st_size
+  if size>25000000 or total+size>150000000:
+   meta['skipped'].append(name); continue
+  # Immutable bytes for this member; no truncation or editing of the source log.
+  raw=p.read_bytes(); entry=tarfile.TarInfo(name); entry.size=len(raw); entry.mode=0o600
+  out.addfile(entry,io.BytesIO(raw)); total+=len(raw); meta['files'].append(name)
+ raw=json.dumps(meta,ensure_ascii=False,indent=2).encode()
+ entry=tarfile.TarInfo('inspection.json');entry.size=len(raw);entry.mode=0o600
+ out.addfile(entry,io.BytesIO(raw))
+'''
+
+
+def main():
+    os.umask(0o077)
+    folder = ROOT / '.local' / run_id('inspection')
+    folder.mkdir(parents=True, mode=0o700)
+    path = folder / 'server-snapshot.tar.gz'
+    print('서버 로그·생성 도구·운영 상태를 읽습니다. 서비스와 거래는 변경하지 않습니다.', flush=True)
+    with path.open('xb') as stream:
+        result = subprocess.run(['ssh', '-o', 'ConnectTimeout=10', 'daintI',
+                                 'python3 -c ' + shlex.quote(REMOTE_CODE)], stdout=stream)
+    if result.returncode:
+        print('수집 실패. 서버 서비스는 변경하지 않았습니다.')
+        return result.returncode
+    print('수집 완료:', path)
+    print('비공개 진단 자료입니다. 채팅에 원문이나 앱 접속 링크를 붙여넣지 않아도 됩니다.')
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
