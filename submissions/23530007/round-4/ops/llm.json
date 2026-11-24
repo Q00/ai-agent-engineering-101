@@ -88,10 +88,11 @@
   },
   "budget": {
     "total_usd": 500,
-    "daily_usd": 35,
-    "hourly_usd": 6,
+    "daily_usd": 60,
+    "hourly_usd": 15,
     "downgrade_model": "claude-sonnet-5-5",
-    "on_total_exhausted": "refuse"
+    "on_total_exhausted": "refuse",
+    "_doc": "Runaway guards only (11-24 user: the model is chosen by events, ops/escalate.py, not by money). total_usd is the user's budget for the round."
   },
   "fallbacks": {
     "_doc": "server-side refusal fallback (beta server-side-fallback-2026-07-01); Claude Haiku 5.5 has none",

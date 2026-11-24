@@ -236,6 +236,12 @@ def log(cfg, entry):
 def tell(cfg, who, text, dry):
     """One message to the agent through the app chat, marked as the operator's role."""
     msg = f"[운영 {who}] {text}"
+    if not dry:
+        try:
+            import escalate
+            escalate.up(f"{who} 지시: {text[:120]}")
+        except Exception:
+            pass
     if dry:
         return "dry-run"
     key = (cfg["dir"] / ".kit" / "app.key")

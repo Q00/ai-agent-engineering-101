@@ -28,11 +28,19 @@ def main():
     ap.add_argument("--port", type=int, default=8800, help="the mini app's local port")
     ap.add_argument("--user", default="owner")
     ap.add_argument("--timeout", type=float, default=120)
+    ap.add_argument("--routine", action="store_true", help="a simple message: do not call the heavy model for it")
     a = ap.parse_args()
     text = Path(a.file).read_text(encoding="utf-8") if a.file else " ".join(a.text)
     text = text.strip()
     if not text:
         sys.exit("tell.py: no message")
+    if not a.routine:                                    # an instruction usually means judgement or tool work
+        try:
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            import escalate
+            escalate.up("사장 지시: " + text[:120])
+        except Exception as e:
+            print(f"[tell] 모델 올리기 실패 ({type(e).__name__}), 지시는 그대로 보냄")
     key_file = Path(a.dir) / ".kit" / "app.key"
     cookies = {"miniapp_access": key_file.read_text().strip()} if key_file.exists() else None
     try:

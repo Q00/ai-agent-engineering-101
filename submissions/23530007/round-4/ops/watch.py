@@ -584,13 +584,20 @@ class Watch:
             self.alert("probe", "crit", pr["text"])
             if time.time() - pr.get("told_agent", 0) > 1800 and not self.dry:      # the agent can fix it before a person looks
                 pr["told_agent"] = time.time()
-                self.tell_agent(f"[운영 감시] 손님 응대(shop_a2a)가 고장 났습니다. 시험 문의 '{text}'에 {why}. 지금 shop_a2a를 "
+                self.tell_agent(escalate_why="응대 도구 장애", text=f"[운영 감시] 손님 응대(shop_a2a)가 고장 났습니다. 시험 문의 '{text}'에 {why}. 지금 shop_a2a를 "
                                 "read_tool로 읽고 원인을 고치세요. 원인을 모르면 tools/.deprecated 의 직전 판 내용으로 되돌리세요. "
                                 "실험은 다른 이름으로 합니다.")
 
-    def tell_agent(self, text):
-        """One message to the agent through the app chat (as ops/tell.py does), without waiting for its answer."""
+    def tell_agent(self, text, escalate_why=None):
+        """One message to the agent through the app chat (as ops/tell.py does), without waiting for its answer.
+        escalate_why: this message needs the heavy model (the window bell does not)."""
         import threading
+        if escalate_why:
+            try:
+                import escalate
+                escalate.up(escalate_why)
+            except Exception:
+                pass
         import urllib.request
         key = self.dir / ".kit" / "app.key"
         port = self.run.get("app_port") or 8800
@@ -604,6 +611,54 @@ class Watch:
             except Exception:
                 pass
         threading.Thread(target=go, daemon=True).start()
+
+    def check_events(self):
+        """Events that need the heavy model for the shop agent (ops/escalate.py), then back to routine when they stop."""
+        import escalate
+        ev = self.ws.setdefault("escalation_seen", {})
+        why = []
+        pr = self.ws.get("probe") or {}
+        if pr.get("bad_streak"):
+            why.append("시험 문의에 응대가 실패함")
+        try:                                             # a tool failed its test since the last look
+            lines = (self.dir / "logs" / "forge.jsonl").read_text(encoding="utf-8").splitlines()
+            fails = sum(1 for x in lines if '"passed": false' in x)
+            if fails > ev.get("forge_fails", fails):
+                why.append(f"도구 테스트 실패 {fails - ev.get('forge_fails', fails)}건")
+            ev["forge_fails"] = fails
+        except OSError:
+            pass
+        idx = S.read_json(self.dir / "tools" / "index.json", {})   # a tool failed when called
+        tf = sum(int((v or {}).get("fails") or 0) for v in idx.values()) if isinstance(idx, dict) else 0
+        if tf > ev.get("tool_fails", tf):
+            why.append(f"도구 실행 실패 {tf - ev.get('tool_fails', tf)}건")
+        ev["tool_fails"] = tf
+        react = S.tail_text(self.dir / "logs" / "react.jsonl", 200_000)   # a customer's message reached the model
+        seen_ts = ev.get("react_ts", 0)
+        newest = seen_ts
+        for line in react.splitlines()[-200:]:
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue
+            ts = int(r.get("ts") or 0)
+            if ts <= seen_ts:
+                continue
+            newest = max(newest, ts)
+            obs = str(r.get("observation") or "")
+            if "a person in your app" in obs and not re.search(r"\[운영 (감시|분석기|전략가)\]|재입고 창이", obs):
+                why.append("사장이 앱에서 말을 걸음")       # the owner wrote from the phone (tell.py and brain.py raise it themselves)
+            if "an agent that says" in obs and re.search(r"고장|환불|불량|망가|깨졌|상했|거절|실패|돈을\s*보냈|안\s*왔", obs):
+                why.append("손님 불만·결제 문제가 에이전트에게 넘어옴")
+                break
+        ev["react_ts"] = newest
+        for key, label in (("wallet_mismatch", "지갑과 장부가 맞지 않음"), ("stalled", "판매가 멈춤"), ("kit_down", "kit가 없음"),
+                           ("restarts", "kit 재시작 반복"), ("llm_fail", "모델 호출 실패 반복")):
+            if key in self.found and self.found[key][0] in ("crit", "warn"):
+                why.append(label)
+        if why:
+            escalate.up(" / ".join(why))
+        escalate.check()
 
     def check_wallet(self):
         """Every 10 minutes: the wallet on chain against the ledger (ops/market_db.py reconcile). Money that arrived
@@ -780,7 +835,8 @@ class Watch:
             for check in (lambda: self.check_kit(extra), lambda: self.check_endpoint(extra),
                           lambda: self.check_proxy(extra), lambda: self.check_market(extra, status),
                           lambda: self.check_credits(extra, status), self.check_logs, self.check_react,
-                          self.check_tools, self.check_probe, self.check_wallet, lambda: self.check_wallet_disk(status),
+                          self.check_tools, self.check_probe, self.check_wallet, self.check_events,
+                          lambda: self.check_wallet_disk(status),
                           self.archive_rotated_log,
                           self.tidy_tunnels):
                 try:
