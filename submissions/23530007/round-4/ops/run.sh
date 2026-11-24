@@ -106,7 +106,7 @@ for spec in "${specs[@]}"; do
     /tmp/*) dst="$st/tmp${path#/tmp}" ;;
     *) continue ;;
   esac
-  if [ -d "$path" ]; then mkdir -p "$dst"; else mkdir -p "$(dirname "$dst")"; : > "$dst"; fi
+  if [ -d "$path" ]; then mkdir -p "$dst"; else mkdir -p "$(dirname "$dst")"; [ -e "$dst" ] || : > "$dst"; fi   # never truncate a file inside an already bound folder
   mount --bind "$path" "$dst"
   if [ "$mode" = ro ]; then mount -o remount,bind,ro "$dst"; fi
 done
