@@ -43,7 +43,8 @@
   }
 
   function showDetail(job) {
-    const text = [job.tool, labels[job.state] || job.state, job.message].filter(Boolean).join(' · ');
+    const text = [job.tool, labels[job.state] || job.state,
+      job.recovered ? '재시작 후 설치 확인됨' : '', job.message].filter(Boolean).join(' · ');
     $('codeState').textContent = text;
     review = job.state === 'review_required' ? job.review : null;
     $('codeReview').hidden = !review;

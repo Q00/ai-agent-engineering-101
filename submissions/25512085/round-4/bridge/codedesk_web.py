@@ -144,6 +144,26 @@ def wrap_app(miniapp, kit, desk_factory=CodeDesk):
                     await asyncio.to_thread(desk.close)
 
             inner.router.lifespan_context = close_with_app
-        return web
+
+        async def secure_owner_cookie(scope, receive, send):
+            # Preserve the shared Gate and its cookie format; do not let this
+            # owner cookie leak on a subsequent HTTP navigation to the tunnel.
+            async def send_secure(message):
+                if message["type"] == "http.response.start":
+                    outgoing = []
+                    issued = False
+                    for field, value in message["headers"]:
+                        if field.lower() == b"set-cookie" and value.startswith(miniapp.COOKIE.encode("ascii") + b"="):
+                            value += b"; Secure"
+                            issued = True
+                        outgoing.append((field, value))
+                    if issued:
+                        outgoing.extend([(b"cache-control", b"no-store"), (b"referrer-policy", b"no-referrer")])
+                    message = {**message, "headers": outgoing}
+                await send(message)
+            await web(scope, receive, send_secure)
+
+        secure_owner_cookie.state = web.state
+        return secure_owner_cookie
 
     return app

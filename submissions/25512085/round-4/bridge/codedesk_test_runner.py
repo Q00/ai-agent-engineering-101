@@ -75,7 +75,8 @@ def probe(port, sentinel):
     for path in ("/work/scratch", "/tmp/scratch"):
         with open(path, "r+b") as out:
             out.write(b"ok")
-    for action in (lambda: open("/work/new", "xb"), lambda: Path("/tmp/new").mkdir(),
+    for action in (lambda: open("/work/new", "xb"), lambda: os.open("/escape", os.O_CREAT | os.O_WRONLY),
+                   lambda: Path("/tmp/new").mkdir(),
                    lambda: os.open("/tmp", os.O_TMPFILE | os.O_RDWR), lambda: Path("/work/new").symlink_to("scratch")):
         try:
             action()
