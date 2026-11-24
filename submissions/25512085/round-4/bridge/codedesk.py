@@ -11,7 +11,7 @@ import time
 import uuid
 
 from codedesk_forge import (
-    SENSITIVE, Rejected, Stale, canonical, check_candidate, digest, dir_check, path_stat,
+    SENSITIVE, RecoveryRequired, Rejected, Stale, canonical, check_candidate, digest, dir_check, path_stat,
     read_bytes, validate_name,
 )
 from codedesk_sandbox import Sandbox, SandboxUnavailable
@@ -23,7 +23,7 @@ MAX_JOBS = 500
 MAX_RESPONSE = 65536
 MODEL_DEADLINE = 175  # slightly over the existing bridge's bounded 170 s CLI deadline
 ACTIVE = {"queued", "drafting", "verifying", "review_required", "applying"}
-TRANSIENT = ACTIVE - {"review_required"}
+TRANSIENT = ACTIVE - {"review_required", "applying"}
 
 
 def decode(data):
@@ -108,6 +108,8 @@ class CodeDesk:
         os.close(self.lock_fd)
 
     def _restore(self):
+        unresolved = set()
+        reconciled = set()
         for path in self.directory.iterdir():
             if not ID.fullmatch(path.name):
                 continue
@@ -127,7 +129,41 @@ class CodeDesk:
             self.requests[req["request_id"]] = (path.name, req["binding"])
             self.jobs[path.name] = job
             if job["state"] in TRANSIENT:
-                self._event(job, "failed", "interrupted by restart; inspect tools if applying was interrupted")
+                self._event(job, "failed", "interrupted by restart; no automatic retry")
+            elif job["state"] == "recovery_required":
+                unresolved.add(job["tool"])
+            elif job["state"] == "applying":
+                restored = self._recover_promotion(job)
+                (reconciled if restored else unresolved).add(job["tool"])
+        with self.toolbox.lock:
+            self.toolbox.quarantined.difference_update(reconciled - unresolved)
+            self.toolbox.quarantined.update(unresolved)
+
+    def _recover_promotion(self, job):
+        plan = job.get("forge_started")
+        if not plan and job.get("approval", {}).get("expected"):
+            self._event(job, "failed", "interrupted before forge started; no automatic retry")
+            return True
+        if plan != job.get("approval"):
+            plan = None
+        outcome = self.toolbox.reconcile(job["tool"], plan or {})
+        if outcome["outcome"] == "unchanged":
+            self._event(job, "failed", "interrupted by restart; previous version is unchanged",
+                        reconciliation=outcome)
+            return True
+        try:
+            proof = datafile(job["path"] / "apply-test.json", 16384)
+            candidate = read_bytes(job["path"] / "candidate.json", 131072)
+            verified = proof.get("ok") is True and digest(candidate) == plan["candidate_sha"]
+        except (OSError, Rejected, TypeError, AttributeError, KeyError, ValueError):
+            verified = False
+        if outcome["outcome"] == "installed" and verified:
+            self._event(job, "applied", "recovered: installed candidate and forge metadata match",
+                        recovered=True, reconciliation=outcome)
+            return True
+        self._event(job, "recovery_required", "interrupted promotion has ambiguous files; tool locked",
+                    reconciliation=outcome)
+        return False
 
     def _event(self, job, state, message=None, **proof):
         event = {"state": state, "seq": job["seq"] + 1, "updated_at": time.time(), "message": message}
@@ -139,12 +175,15 @@ class CodeDesk:
             self._event(job, state, message, **proof)
 
     def submit(self, body):
-        if not isinstance(body, dict) or set(body) != {"request_id", "tool", "requirements"}:
-            raise Rejected("expected request_id, tool and requirements")
+        if (not isinstance(body, dict) or set(body) != {"request_id", "tool", "requirements", "model_consent"}
+                or body["model_consent"] is not True):
+            raise Rejected("request_id, tool, requirements and explicit external model consent are required")
         rid = body["request_id"]
         if not isinstance(rid, str) or not ID.fullmatch(rid):
             raise Rejected("request_id must be 32 lowercase hex digits")
         name = validate_name(self.kit, body["tool"])
+        if self.toolbox.recovery_all or name in self.toolbox.quarantined:
+            raise RecoveryRequired("tool is locked for operator recovery")
         requirements = body["requirements"]
         if not isinstance(requirements, str) or not requirements.strip() or len(requirements.encode("utf-8")) > 8000:
             raise Rejected("requirements must contain 1–8000 UTF-8 bytes")
@@ -165,7 +204,8 @@ class CodeDesk:
             path.mkdir(mode=0o700)
             job = {"id": job_id, "tool": name, "path": path, "seq": 0, "created_at": created}
             write(path / "request.json", canonical({"id": job_id, "tool": name, "requirements": requirements,
-                                                   "request_id": rid, "binding": binding, "created_at": created}))
+                                                   "request_id": rid, "binding": binding, "created_at": created,
+                                                   "model_consent": True}))
             self._event(job, "queued")
             self.requests[rid] = (job_id, binding)
             self.jobs[job_id] = job
@@ -174,11 +214,15 @@ class CodeDesk:
 
     @staticmethod
     def _summary(job):
-        return {k: job[k] for k in ("id", "tool", "state", "seq", "created_at", "updated_at", "message")}
+        result = {k: job[k] for k in ("id", "tool", "state", "seq", "created_at", "updated_at", "message")}
+        if job.get("recovered"):
+            result["recovered"] = True
+        return result
 
     def recent(self):
         with self.lock:
-            ordered = sorted(self.jobs.values(), key=lambda j: (j["state"] in ACTIVE, j["created_at"]), reverse=True)
+            ordered = sorted(self.jobs.values(), key=lambda j: (
+                j["state"] in ACTIVE | {"recovery_required"}, j["updated_at"]), reverse=True)
             return [self._summary(j) for j in ordered[:30]]
 
     def detail(self, job_id):
@@ -203,10 +247,14 @@ class CodeDesk:
             job = self.jobs[job_id]
             if self.closed or job["state"] != "review_required":
                 raise Stale("job is not awaiting approval")
+            if self.toolbox.recovery_all or job["tool"] in self.toolbox.quarantined:
+                raise RecoveryRequired("tool is locked for operator recovery")
             review = self._review(job)
             if any(body[k] != review[k] for k in ("base_sha", "candidate_sha")):
                 raise Stale("approval hashes do not match the review")
-            proof = {"base_sha": body["base_sha"], "candidate_sha": body["candidate_sha"]}
+            proof = datafile(job["path"] / "plan.json", 16384)
+            if any(proof[k] != body[k] for k in ("base_sha", "candidate_sha")):
+                raise Stale("stored promotion plan no longer matches review")
             self._event(job, "applying", "explicit Gate + page approval recorded", approval=proof)
             self.queue.put_nowait((job, proof))
             return self._summary(job)
@@ -241,6 +289,10 @@ class CodeDesk:
                     self._apply(job, approval)
             except SandboxUnavailable as exc:
                 self._finish(job, "blocked", str(exc))
+            except RecoveryRequired as exc:
+                with self.toolbox.lock:
+                    self.toolbox.quarantined.add(job["tool"])
+                self._finish(job, "recovery_required", str(exc))
             except Stale as exc:
                 self._finish(job, "stale", str(exc))
             except Rejected as exc:
@@ -256,7 +308,11 @@ class CodeDesk:
         self._finish(job, "drafting", model=self.model.model)
         sandbox = self.sandbox_factory()
         req = datafile(job["path"] / "request.json", 50000)
-        base = self.toolbox.snapshot(job["tool"])
+        if req.get("model_consent") is not True:
+            raise Rejected("external model consent was not recorded")
+        with self.toolbox.lock:
+            self.toolbox._require_clear(job["tool"])
+            base = self.toolbox.snapshot(job["tool"])
         self._no_secrets([req["requirements"], *base["source"].values()])
         write(job["path"] / "base.json", canonical(base))
         messages = [
@@ -268,7 +324,9 @@ class CodeDesk:
              "Use minimum permissions, never exec or process/native/dynamic access. Include assertions and "
              "regression/boundary cases in test(run, kit), actually call run with dict args and the supplied mock Kit. "
              "Network is disabled. httpx imports an offline stub; inject/mock each HTTP operation. "
-             "The mock policy is /work/policy.json; only /work and /tmp are writable. Never include real secrets."},
+             "The mock policy is /work/policy.json. New files/directories are disabled; for filesystem tests use "
+             "pre-existing /work/scratch or /tmp/scratch with open(..., 'r+'). Mock permissions enforce "
+             "declared identity and wallet limits without real wallets. Never include real secrets."},
             {"role": "user", "content": canonical({"tool": job["tool"], "requirements": req["requirements"],
                                                   "previous_source": base["source"]}).decode("utf-8")},
         ]
@@ -285,6 +343,7 @@ class CodeDesk:
         encoded = canonical(candidate)
         write(job["path"] / "candidate.json", encoded)
         sha = digest(encoded)
+        write(job["path"] / "plan.json", canonical(self.toolbox.plan(candidate, base)))
         self._finish(job, "verifying", candidate_sha=sha, base_sha=base["sha"])
         verified = sandbox.verify(candidate)
         write(job["path"] / "verify.json", canonical(verified))
@@ -297,8 +356,9 @@ class CodeDesk:
             fromfile=f"base/{f}", tofile=f"draft/{f}", lineterm=""))
         review = {"base_sha": base["sha"], "candidate_sha": sha, "permission": candidate["permission"],
                   "diff": diff, "verification": verified,
-                  "warning": "Live execution uses the shared runner and real permissions. Passing isolated "
-                             "tests does not guarantee safe or correct live behavior."}
+                  "warning": "Live execution is not bubblewrap-isolated. Approved runtime permissions can "
+                             "allow real network access, signing and payment. Passing isolated tests does "
+                             "not guarantee safe or correct live behavior."}
         review_data = canonical(review)
         write(job["path"] / "review.json", review_data)
         self._finish(job, "review_required", "isolated test passed; human approval required",
@@ -317,8 +377,16 @@ class CodeDesk:
             checked.update(result)
             write(path / "apply-test.json", canonical(result))
 
-        result = self.toolbox.approved_forge(candidate, approval["base_sha"], approval["candidate_sha"],
-                                             sandbox, evidence)
+        def started():
+            self._finish(job, "applying", "forge transaction started", forge_started=approval)
+
+        def needs_recovery(observed):
+            self._finish(job, "recovery_required", "forge outcome does not match approval; tool locked",
+                         reconciliation=observed)
+
+        result = self.toolbox.approved_forge(candidate, approval, sandbox, evidence, started, needs_recovery)
+        if job["state"] == "recovery_required":
+            return
         if result is None or checked.get("ok") is not True:
             state = "stale" if checked.get("stale") else "blocked" if checked.get("blocked") else "failed"
             self._finish(job, state,

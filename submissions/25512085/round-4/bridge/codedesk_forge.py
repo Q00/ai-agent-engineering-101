@@ -3,6 +3,7 @@
 import ast
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import stat
@@ -27,6 +28,10 @@ class Rejected(ValueError):
 
 
 class Stale(Rejected):
+    pass
+
+
+class RecoveryRequired(Rejected):
     pass
 
 
@@ -153,52 +158,148 @@ def toolbox_class(kit):
     class DeskToolbox(kit.Toolbox):
         def __init__(self, root, ctx):
             self._desk = threading.local()
+            self.quarantined = set()
+            self.recovery_all = False
+            dir_check(root)
+            dir_check(root / "tools", required=False)
+            index = path_stat(root / "tools" / "index.json")
+            if index is not None and (not stat.S_ISREG(index.st_mode) or index.st_nlink != 1):
+                raise Rejected("unexpected shared tool index path")
+            self._prime_recovery(root)
             super().__init__(root, ctx)
-            # The shared forge already locks around the test and filesystem promotion.
             self.lock = threading.RLock()
+
+        def load(self):
+            # The shared loader follows symlinks before hashing them. Read only
+            # regular, matching files here, including while restoring a pending forge.
+            for directory in sorted(self.dir.iterdir()):
+                if not kit.NAME.fullmatch(directory.name):
+                    continue
+                try:
+                    if not dir_check(directory, required=False):
+                        continue
+                    disk = self._read_install(directory, directory.name)
+                    meta = kit.forge_runner.parse_permission(disk["source"]["permission.yml"])
+                    self.tools[directory.name] = {"description": meta.get("description", ""),
+                                                  "perm": meta.get("permission") or {},
+                                                  "version": disk["version"], "dir": directory}
+                except (OSError, ValueError, KeyError, TypeError):
+                    kit.log(f"[forge] {directory.name}: skipped (invalid tool path or metadata)")
+
+        def _prime_recovery(self, root):
+            # The public agent starts before the miniapp restores its queue. Block
+            # ambiguous installs before any live call can observe them.
+            path = root
+            try:
+                for part in (".kit", "codedesk", "jobs"):
+                    path /= part
+                    if not dir_check(path, required=False):
+                        return
+                for job in path.iterdir():
+                    if not re.fullmatch(r"[0-9a-f]{32}", job.name):
+                        continue
+                    dir_check(job)
+                    events = job / "events.jsonl"
+                    if path_stat(events) is None:
+                        continue
+                    records = read_bytes(events, 32768).splitlines()
+                    if records and json.loads(records[-1])["state"] in {"applying", "recovery_required"}:
+                        req = json.loads(read_bytes(job / "request.json", 50000))
+                        self.quarantined.add(validate_name(kit, req["tool"]))
+            except (OSError, ValueError, AttributeError, TypeError, KeyError):
+                self.recovery_all = True
+
+        def _require_clear(self, name):
+            if self.recovery_all or name in self.quarantined:
+                raise RecoveryRequired("tool is locked for operator recovery")
+
+        def _read_install(self, directory, name):
+            if not dir_check(directory, required=False):
+                return {"sha": None, "source": {}, "version": 0, "hashes": {}}
+            blobs = {f: read_bytes(directory / f, SOURCE_LIMIT * 2) for f in TOOL_FILES}
+            hashes = {f: digest(data) for f, data in blobs.items()}
+            record = json.loads(blobs["forge.json"])
+            if (not isinstance(record, dict) or record.get("tool") != name
+                    or type(record.get("version")) is not int or record["version"] < 1
+                    or record.get("sha256") != {f: hashes[f] for f in TOOL_FILES[:-1]}):
+                raise Stale("forge metadata does not match the tool")
+            source = {f: blobs[f].decode("utf-8") for f in TOOL_FILES[:-1]}
+            return {"sha": digest(canonical(hashes)), "source": source, "version": record["version"],
+                    "hashes": {f: hashes[f] for f in TOOL_FILES[:-1]}}
 
         def snapshot(self, name):
             validate_name(kit, name)
             with self.lock:
+                dir_check(self.root)
                 dir_check(self.dir)
                 directory = self.dir / name
                 current = self.tools.get(name)
-                if not dir_check(directory, required=False):
+                disk = self._read_install(directory, name)
+                if not disk["version"]:
                     if current is not None:
                         raise Stale("registered tool is missing")
-                    return {"sha": None, "source": {}, "version": 0}
-                if current is None or current.get("dir") != directory:
-                    raise Stale("existing directory is not a registered forge tool")
-                blobs = {f: read_bytes(directory / f, SOURCE_LIMIT * 2) for f in TOOL_FILES}
-                hashes = {f: digest(data) for f, data in blobs.items()}
-                record = json.loads(blobs["forge.json"])
-                if (record.get("tool") != name or record.get("version") != current["version"]
-                        or record.get("sha256") != {f: hashes[f] for f in TOOL_FILES[:-1]}):
-                    raise Stale("forge metadata does not match the tool")
-                source = {f: blobs[f].decode("utf-8") for f in TOOL_FILES[:-1]}
-                return {"sha": digest(canonical(hashes)), "source": source, "version": current["version"]}
+                elif current is None or current.get("dir") != directory or current.get("version") != disk["version"]:
+                    raise Stale("registered tool does not match disk")
+                return disk
+
+        def forge(self, args):
+            with self.lock:
+                context = getattr(self._desk, "approval", None)
+                if context is None or args is not context[0]:
+                    return {"test": "denied", "error": "Tool creation and updates require Code Desk testing and owner approval."}
+                return super().forge(args)
+
+        def call(self, name, args):
+            with self.lock:  # covers permissions, subprocess lifetime, and shared stats/index writes
+                if self.recovery_all or name in self.quarantined:
+                    return {"ok": False, "error": "tool is locked for operator recovery"}
+                return super().call(name, args)
+
+        def read(self, name):
+            with self.lock:
+                if self.recovery_all or name in self.quarantined:
+                    return "error: tool is locked for operator recovery"
+                if name in self.tools:
+                    try:
+                        self.snapshot(name)
+                    except (OSError, ValueError):
+                        return "error: tool files no longer match trusted metadata"
+                return super().read(name)
 
         def run(self, name, mode, args=None, d=None):
-            context = getattr(self._desk, "approval", None)
-            if context is None:
-                return super().run(name, mode, args, d)
-            candidate, sandbox, version, base_sha, evidence = context
+            with self.lock:
+                context = getattr(self._desk, "approval", None)
+                if context is None:
+                    if self.recovery_all or name in self.quarantined:
+                        return {"ok": False, "error": "tool is locked for operator recovery"}
+                    if mode != "call":
+                        return {"ok": False, "error": "tool tests require approved Code Desk isolation"}
+                    try:
+                        self.snapshot(name)
+                        if name not in self.tools or (d is not None and d != self.tools[name]["dir"]):
+                            raise Rejected("not a registered tool")
+                    except (OSError, ValueError):
+                        return {"ok": False, "error": "tool files no longer match trusted metadata"}
+                    return super().run(name, mode, args, d)
+                return self._promotion_test(name, mode, d, context)
+
+        def _promotion_test(self, name, mode, d, context):
+            candidate, sandbox, plan, evidence = context
             if mode != "test" or name != candidate["name"] or d != self.dir / f".new-{name}":
                 raise Rejected("unexpected forge test invocation")
-            # Read the exact staged sources/policy the shared forge will promote.
-            expected = self._expected(candidate, version)
 
             def check_staging():
                 dir_check(d)
-                if any(read_bytes(d / f, SOURCE_LIMIT * 2).decode("utf-8").replace("\r\n", "\n") != text
-                       for f, text in expected.items()):
+                if {f: digest(read_bytes(d / f, SOURCE_LIMIT * 2)) for f in TOOL_FILES[:-1]} != plan["expected"]:
                     raise Stale("staged files differ from the approved candidate")
 
             try:
                 check_staging()
                 out = sandbox.verify(candidate)
-                if self.snapshot(name)["sha"] != base_sha:
+                if (self.snapshot(name)["sha"] != plan["base_sha"]
+                        or digest(canonical(candidate)) != plan["candidate_sha"]):
                     raise Stale("base tool changed during isolated testing")
+                self._promotion_paths(name, plan["base_version"], staging=True)
                 check_staging()
             except SandboxUnavailable as exc:
                 out = {"ok": False, "blocked": True, "error": str(exc)}
@@ -215,12 +316,56 @@ def toolbox_class(kit):
                         name, candidate["description"], candidate["permission"], version,
                         f"{name}@{version - 1}" if version > 1 else None)}
 
-        def approved_forge(self, candidate, base_sha, candidate_sha, sandbox, evidence):
+        def plan(self, candidate, base):
+            return {"base_sha": base["sha"], "base_version": base["version"],
+                    "candidate_sha": digest(canonical(candidate)),
+                    "expected": {f: digest(text.replace("\n", os.linesep).encode("utf-8"))
+                                 for f, text in self._expected(candidate, base["version"] + 1).items()}}
+
+        def _promotion_paths(self, name, base_version, staging=False):
+            if not staging and path_stat(self.dir / f".new-{name}") is not None:
+                raise Stale("an abandoned forge staging path needs operator inspection")
+            deprecated = self.dir / ".deprecated"
+            if dir_check(deprecated, required=False) and base_version:
+                if path_stat(deprecated / f"{name}@{base_version}") is not None:
+                    raise Stale("expected retirement path already exists")
+            dir_check(self.root / "logs")
+            log_info = path_stat(self.root / "logs" / "forge.jsonl")
+            if log_info is not None and (not stat.S_ISREG(log_info.st_mode) or log_info.st_nlink != 1):
+                raise Rejected("unexpected shared forge log path")
+
+        def reconcile(self, name, plan):
+            """Read-only reconciliation: never move or retry tools based on a partial transaction."""
+            with self.lock:
+                try:
+                    validate_name(kit, name)
+                    if (set(plan) != {"base_sha", "base_version", "candidate_sha", "expected"}
+                            or type(plan["base_version"]) is not int or plan["base_version"] < 0
+                            or set(plan["expected"]) != set(TOOL_FILES[:-1])):
+                        raise Stale("missing approval evidence")
+                    current = self.snapshot(name)
+                    version = plan["base_version"]
+                    retired = self.dir / ".deprecated" / f"{name}@{version}"
+                    archive = dir_check(retired.parent, required=False) and path_stat(retired) is not None
+                    if path_stat(self.dir / f".new-{name}") is not None:
+                        raise Stale("staging remains")
+                    if (current["version"] == version and current["sha"] == plan["base_sha"] and not archive):
+                        return {"outcome": "unchanged"}
+                    base_ok = (version == 0 and plan["base_sha"] is None and not archive
+                               or version > 0 and archive and self._read_install(retired, name)["sha"] == plan["base_sha"])
+                    if current["version"] == version + 1 and current["hashes"] == plan["expected"] and base_ok:
+                        return {"outcome": "installed", "version": current["version"], "installed_sha": current["sha"]}
+                except (OSError, Rejected, TypeError, KeyError, ValueError):
+                    pass
+                return {"outcome": "ambiguous"}
+
+        def approved_forge(self, candidate, plan, sandbox, evidence, started, needs_recovery):
             name = validate_name(kit, candidate["name"])
             check_candidate(kit, name, candidate)
             with self.lock:
+                self._require_clear(name)
                 current = self.snapshot(name)
-                if current["sha"] != base_sha or digest(canonical(candidate)) != candidate_sha:
+                if self.plan(candidate, current) != plan:
                     raise Stale("base tool or draft changed since review")
                 for filename in candidate["permission"].get("write", []):
                     target = self.root
@@ -233,33 +378,34 @@ def toolbox_class(kit):
                         info = path_stat(target / parts[-1])
                         if info is not None and (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1):
                             raise Rejected("declared write target already exists and is not a regular file")
-                # The shared forge removes .new and .deprecated entries; never give it a symlink or
-                # allow it to overwrite an existing retirement record via this path.
-                if path_stat(self.dir / f".new-{name}") is not None:
-                    raise Stale("an abandoned forge staging path needs operator inspection")
-                deprecated = self.dir / ".deprecated"
-                if dir_check(deprecated, required=False) and current["version"]:
-                    if path_stat(deprecated / f"{name}@{current['version']}") is not None:
-                        raise Stale("expected retirement path already exists")
-                dir_check(self.root / "logs")
-                log = self.root / "logs" / "forge.jsonl"
-                log_info = path_stat(log)
-                if log_info is not None and (not stat.S_ISREG(log_info.st_mode) or log_info.st_nlink != 1):
-                    raise Rejected("unexpected shared forge log path")
+                self._promotion_paths(name, current["version"])
                 version = current["version"] + 1
-                self._desk.approval = (candidate, sandbox, version, base_sha, evidence)
+                started()
+                checked = {}
+
+                def record_test(result):
+                    evidence(result)
+                    checked.update(result)
+
+                self._desk.approval = (candidate, sandbox, plan, record_test)
                 try:
-                    result = super().forge(candidate)
+                    result = self.forge(candidate)
+                except Exception:
+                    result = None
                 finally:
                     del self._desk.approval
-                if not isinstance(result, dict) or result.get("test") != "passed":
+                observed = self.reconcile(name, plan)
+                success = (isinstance(result, dict) and result.get("test") == "passed"
+                           and result.get("tool") == name and result.get("version") == version)
+                if (success and checked.get("ok") is True and observed["outcome"] == "installed"
+                        and digest(canonical(candidate)) == plan["candidate_sha"]):
+                    return {k: observed[k] for k in ("version", "installed_sha")}
+                if isinstance(result, dict) and result.get("test") == "failed" and observed["outcome"] == "unchanged":
                     return None
-                final = self.snapshot(name)
-                if (result.get("tool") != name or result.get("version") != version
-                        or final["version"] != version or not final["sha"] or any(
-                            final["source"].get(f, "").replace("\r\n", "\n") != text
-                            for f, text in self._expected(candidate, version).items())):
-                    raise Rejected("forge response and installed metadata do not match; inspect manually")
-                return {"version": version, "installed_sha": final["sha"]}
+                if result is None and observed["outcome"] == "unchanged":
+                    return None
+                self.quarantined.add(name)
+                needs_recovery(observed)
+                return None
 
     return DeskToolbox
