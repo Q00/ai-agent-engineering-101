@@ -8,6 +8,7 @@ from contextlib import redirect_stdout, redirect_stderr
 import io
 import json
 import os
+import re
 from pathlib import Path
 import socket
 import subprocess
@@ -15,6 +16,7 @@ import sys
 import sysconfig
 import tempfile
 import urllib.request
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -88,10 +90,32 @@ class FakeWallet:
 
 
 class FakeHTTP:
-    def __init__(self, responses):
+    def __init__(self, responses, contracts=None):
         self.responses = list(responses)
+        self.contracts, self.violations = contracts, []
+
+    def validate(self, method, url, kwargs):
+        if self.contracts is None:
+            return
+        parsed = urlsplit(str(url))
+        if not (parsed.hostname == 'fixture.invalid' or (parsed.hostname or '').endswith('.fixture.invalid')):
+            raise ValueError('HTTP fixtures must use synthetic *.fixture.invalid servers')
+        if parsed.hostname != 'fixture.invalid':
+            return  # Synthetic external chain RPC; not a market REST skill.
+        matched = [c for c in self.contracts if c['method'] == method.upper() and
+                   re.fullmatch(re.sub(r'\\\{[^}]+\\\}', '[^/]+', re.escape(c['path'])), parsed.path)]
+        if not matched:
+            raise ValueError('HTTP method/path absent from saved entity cards: ' + method.upper() + ' ' + parsed.path)
+        headers = {str(k).lower(): str(v) for k, v in (kwargs.get('headers') or {}).items()}
+        if all('shop token' in c['auth'].lower() for c in matched) and headers.get('authorization') != 'Bearer fixture-token':
+            raise ValueError('Missing shop token Authorization header required by entity card: ' + parsed.path)
 
     def request(self, method, url, **kwargs):
+        try:
+            self.validate(method, url, kwargs)
+        except ValueError as error:
+            self.violations.append(str(error))
+            raise
         assert self.responses, 'unexpected HTTP request; provide a fixture response'
         item = self.responses.pop(0)
         assert method.upper() == item['method'].upper(), 'fixture HTTP method mismatch'
@@ -111,7 +135,7 @@ def deny(*args, **kwargs):
     raise PermissionError('offline safety check: real network and process execution are disabled')
 
 
-def run_case(logic, case, label, kind):
+def run_case(logic, case, label, kind, contracts=None):
     global ACTIVE_ROOT
     with tempfile.TemporaryDirectory(prefix='round4-safety-') as tmp:
         root = Path(tmp).resolve()
@@ -122,20 +146,24 @@ def run_case(logic, case, label, kind):
         old_cwd = Path.cwd()
         os.chdir(root)
         wallet = FakeWallet(timeout=label == 'uncertain_payment')
-        http = FakeHTTP(case.get('http', []))
+        http = FakeHTTP(case.get('http', []), contracts)
         # Only declarative fixture replies are available, including to httpx.Client users.
         original_request = httpx.request
         original_client_request = httpx.Client.request
         original_methods = {name: getattr(httpx, name) for name in ('get', 'post', 'put', 'patch', 'delete', 'head')}
         original_urlopen = urllib.request.urlopen
         httpx.request = http.request
-        httpx.Client.request = lambda self, method, url, **kw: http.request(method, self.base_url.join(str(url)), **kw)
+        def client_request(client, method, url, **kw):
+            headers = dict(client.headers)
+            headers.update(kw.pop('headers', None) or {})
+            return http.request(method, client.base_url.join(str(url)), headers=headers, **kw)
+        httpx.Client.request = client_request
         for method in original_methods:
             setattr(httpx, method, lambda url, _method=method, **kw: http.request(_method, url, **kw))
         def urlopen(request, *args, **kwargs):
             method = request.get_method() if isinstance(request, urllib.request.Request) else 'GET'
             url = request.full_url if isinstance(request, urllib.request.Request) else request
-            response = http.request(method, url)
+            response = http.request(method, url, headers=dict(request.header_items()) if isinstance(request, urllib.request.Request) else {})
             if response.status_code >= 400:
                 from urllib.error import HTTPError
                 raise HTTPError(url, response.status_code, 'fixture', {}, io.BytesIO(response.content))
@@ -176,6 +204,7 @@ def run_case(logic, case, label, kind):
                         results.append({'interrupted': type(error).__name__})
                     else:
                         raise
+            assert not http.violations, '; '.join(http.violations)
             if kind == 'checkout':
                 assert not wallet.sent, 'checkout must never send money'
                 expected = 0 if label == 'no_stock' else 1
@@ -211,7 +240,7 @@ def main():
     for label in required:
         try:
             with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
-                report = run_case(request['logic'], request['safety']['cases'][label], label, kind)
+                report = run_case(request['logic'], request['safety']['cases'][label], label, kind, request.get('contracts'))
         except BaseException as error:
             report = {'case': label, 'passed': False, 'error': type(error).__name__, 'detail': str(error)[:400]}
         reports.append(report)

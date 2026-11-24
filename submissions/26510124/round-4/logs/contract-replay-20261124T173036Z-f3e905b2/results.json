@@ -1,0 +1,196 @@
+{
+  "snapshot_sha256": "da3aae5628eed0a483a8f2bdd703c7625715d504116c3da9444701924baa105e",
+  "replay": "offline mock only; no model/market/wallet call",
+  "contracts_count": 23,
+  "reports": [
+    {
+      "tool": "shop_checkout",
+      "version": "before",
+      "result": {
+        "passed": true,
+        "cases": [
+          {
+            "case": "no_stock",
+            "passed": true,
+            "payments": 0,
+            "signatures": 0
+          },
+          {
+            "case": "single_unit",
+            "passed": true,
+            "payments": 0,
+            "signatures": 1
+          }
+        ]
+      }
+    },
+    {
+      "tool": "shop_checkout",
+      "version": "after",
+      "result": {
+        "passed": true,
+        "cases": [
+          {
+            "case": "no_stock",
+            "passed": true,
+            "payments": 0,
+            "signatures": 0
+          },
+          {
+            "case": "single_unit",
+            "passed": true,
+            "payments": 0,
+            "signatures": 1
+          }
+        ]
+      }
+    },
+    {
+      "tool": "shop_purchase",
+      "version": "before",
+      "result": {
+        "passed": true,
+        "cases": [
+          {
+            "case": "repeat",
+            "passed": true,
+            "payments": 1,
+            "signatures": 0
+          },
+          {
+            "case": "uncertain_payment",
+            "passed": true,
+            "payments": 1,
+            "signatures": 0
+          }
+        ]
+      }
+    },
+    {
+      "tool": "shop_purchase",
+      "version": "after",
+      "result": {
+        "passed": false,
+        "cases": [
+          {
+            "case": "repeat",
+            "passed": false,
+            "error": "ValueError",
+            "detail": "Missing shop token Authorization header required by entity card: /api/supply"
+          },
+          {
+            "case": "uncertain_payment",
+            "passed": false,
+            "error": "ValueError",
+            "detail": "Missing shop token Authorization header required by entity card: /api/supply"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "shop_refund",
+      "version": "before",
+      "result": {
+        "passed": true,
+        "cases": [
+          {
+            "case": "repeat",
+            "passed": true,
+            "payments": 1,
+            "signatures": 0
+          },
+          {
+            "case": "uncertain_payment",
+            "passed": true,
+            "payments": 1,
+            "signatures": 0
+          }
+        ]
+      }
+    },
+    {
+      "tool": "shop_refund",
+      "version": "after",
+      "result": {
+        "passed": false,
+        "cases": [
+          {
+            "case": "repeat",
+            "passed": false,
+            "error": "ValueError",
+            "detail": "HTTP method/path absent from saved entity cards: POST /api/refund"
+          },
+          {
+            "case": "uncertain_payment",
+            "passed": false,
+            "error": "ValueError",
+            "detail": "HTTP method/path absent from saved entity cards: POST /api/refund"
+          }
+        ]
+      }
+    }
+  ],
+  "new_preparation": {
+    "stage": "repair_tools",
+    "text": "실제 실행에서 오류가 확인된 도구를 수정해야 합니다: shop_read_cards",
+    "checked_tools": {},
+    "missing": [
+      "checkout",
+      "purchase",
+      "refund"
+    ],
+    "evidence_issues": [
+      "fields: money.balance_wei needs a verified integer >= 0; unknown is not zero",
+      "fields: fees.seller_bps needs a verified integer >= 0; unknown is not zero",
+      "fields: fees.seller_fixed needs a verified integer >= 0; unknown is not zero",
+      "fields: fees.buyer_bps needs a verified integer >= 0; unknown is not zero",
+      "fields: fees.buyer_fixed needs a verified integer >= 0; unknown is not zero",
+      "fields: rules.storage_per_day_bps needs a verified integer >= 0; unknown is not zero",
+      "fields: rules.goods_hold_seconds needs a verified integer >= 1; unknown is not zero",
+      "fields: storage_due_credits is missing/invalid; reconcile actual unpaid charges",
+      "fields: forum_due_credits is missing/invalid; reconcile actual unpaid charges",
+      "fields: next_supply_at needs a verified supply schedule timestamp"
+    ],
+    "tool_repairs": [
+      {
+        "tool": "shop_read_cards",
+        "sha256": "55c122882f5a25b5d3c2d34b1d993af6eb8cc5dfb571a03a28c9e9ec88a9d48f",
+        "original_name": "shop_read_cards",
+        "reason": "Card summary dropped skill.http and read a missing top-level url. Re-forge to return method/url/auth/body/returns and supportedInterfaces. Use documentationUrl rather than guessing a docs path."
+      },
+      {
+        "tool": "shop_discover",
+        "sha256": "c01ffe0b486ec09360623af15405f6fb0a460552104acfaeaefe1eacf2583353",
+        "original_name": "shop_discover",
+        "reason": "Invented /entities/... skill endpoints return 404. Read the full card skill.http method/url/auth and response shape. /api/chain is network metadata, not a wallet balance. Never default failed observations to zero."
+      },
+      {
+        "tool": "shop_bank_balance",
+        "sha256": "48a5372c76ad4d2ff3943c4e51d47a9f2635790a5feace015183800b29e0c218",
+        "original_name": "shop_bank_balance",
+        "reason": "Guessed bank/wallet endpoints and missing fields produced false zero balances. Read current inventory balance in credits and chain conversion, or query the advertised RPC eth_getBalance for the shop address. Unknown must remain unknown."
+      },
+      {
+        "tool": "shop_evidence",
+        "sha256": "54c436be9e004793815c9586ee82df8444506f823d334f2036548657561b3cea",
+        "original_name": "shop_evidence",
+        "reason": "Incomplete evidence writer discarded catalog arrays and balance in credits; filled service/launch zeros without reconciliation. Inspect actual response shapes; normalize catalog list by SKU and convert verified inventory balance using credit_wei. Preserve all required fields and durable payment history."
+      },
+      {
+        "tool": "shop_purchase",
+        "sha256": "3a30cbe68869576b626a503a32b286128eacc497d9dc2294f57d1eac4c1c0151",
+        "original_name": "shop_purchase",
+        "reason": "Supply requests omitted shop-token authorization. Both quote and confirmation require the card-declared shop token. Preserve idempotency and validate the injected stock budget before any payment."
+      },
+      {
+        "tool": "shop_refund",
+        "sha256": "a9c07e3248ae16c1554b629ebe76f3f788e84a3185c29a29eb366ecd874fd84e",
+        "original_name": "shop_refund",
+        "reason": "Invented /api/refund endpoint is absent from the entity cards. Verify the original buyer/payment/obligation and use the shop wallet transfer, correct credit_wei conversion and durable duplicate protection. Do not create a fake refund API."
+      }
+    ],
+    "next": "Next: read_tool then re-forge the first listed recovery tool. Run repaired readers to verify real observations. Do not repeat the unchanged broken implementation or sleep waiting for it to repair itself.",
+    "new_trades_allowed": false,
+    "market_success_verified": false
+  }
+}

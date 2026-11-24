@@ -9,9 +9,11 @@ import time
 
 from strategy.runtime import read_evidence, evidence_diagnostics
 from strategy.launch import service_priority
+from tool_recovery import repair_tasks, card_contracts, contract_digest, REPAIR_INSTRUCTIONS
 
 KINDS = {'checkout', 'purchase', 'refund'}
 NEXT = {
+    'repair_tools': 'Next: read_tool then re-forge the first listed recovery tool. Run repaired readers to verify real observations. Do not repeat the unchanged broken implementation or sleep waiting for it to repair itself.',
     'discover': 'Next: read the directory and relevant entity cards; forge read-only discovery tools. Collect sourced wallet, stock, fee and reconciliation evidence before attempting a new trade.',
     'repair_evidence': 'Next: inspect the evidence writer with read_tool, re-forge it to fix the listed shape/size/field errors, then run it. Repeating an unchanged reader cannot fix its schema. Save large raw/catalog data separately. Never invent missing financial or reconciliation evidence. This current failure takes priority over plans in old notes.',
     'refresh_evidence': 'Next: run the existing read-only observation tools to refresh evidence; rebuild them only if a real error requires it.',
@@ -21,7 +23,7 @@ NEXT = {
     'ready': 'Next: use verified demand and existing policy for a small initial purchase; serve, settle and reconcile. Passing fixtures is not proof of live success. Do not rebuild passing tools without a reason.',
 }
 RUNNER = Path(__file__).with_name('safety_runner.py')
-SCHEMA = 1
+SCHEMA = 2
 
 CONTRACT = """Shop preparation and wallet-tool admission (harness rules, not market APIs):
 1. Read current entity cards; forge read-only shop_* tools first and collect fresh normalized evidence.
@@ -53,6 +55,11 @@ CONTRACT = """Shop preparation and wallet-tool admission (harness rules, not mar
    explain what is unverified, never claim stock or readiness from the mock tests.
 The harness reports preparation transitions in the owner's app. These are local fixture results, NOT
 proof of a successful market trade. All existing cost, stock, policy and payment permission rules remain.
+The harness also checks market HTTP method/path/auth against the cards saved in state/shop/cards.json.
+Read and save full current entity cards first. Fixture market calls use https://fixture.invalid with
+the actual card paths and Authorization: Bearer kit.token('shop') where required. httpx.Client default
+headers are supported. Other synthetic servers must also use *.fixture.invalid. Missing auth, invented
+paths or caught-and-ignored HTTP contract errors fail the test. Older approvals require revalidation.
 """
 
 
@@ -69,9 +76,13 @@ def hashes(tool):
 
 
 class ToolSafety:
-    def __init__(self, root):
+    def __init__(self, root, market=None):
         self.root = Path(root)
         self.records = self.root / '.local/tool-safety'
+        self.market = market
+
+    def contracts(self):
+        return card_contracts(self.root, self.market) if self.market else None
 
     def audit(self, name, report):
         path = self.root / 'logs/tool-safety.jsonl'
@@ -92,7 +103,10 @@ class ToolSafety:
                     raise ValueError('checkout must sign and must not pay; split tool responsibilities')
             elif 'pay' not in wallet:
                 raise ValueError('purchase/refund tool must use pay')
-            payload = json.dumps({'logic': args['logic'], 'safety': spec})
+            contracts = self.contracts()
+            if self.market and not contracts:
+                raise ValueError('Read and save full entity cards in state/shop/cards.json before wallet-tool verification')
+            payload = json.dumps({'logic': args['logic'], 'safety': spec, 'contracts': contracts})
             if len(payload.encode()) > 500_000:
                 raise ValueError('safety fixture too large')
             fixture_hash = hashlib.sha256(payload.encode()).hexdigest()
@@ -106,7 +120,8 @@ class ToolSafety:
             report = json.loads(process.stdout)
             if not isinstance(report.get('passed'), bool):
                 raise ValueError('invalid safety report')
-            report.update(schema=SCHEMA, kind=spec['kind'], fixture_sha256=fixture_hash)
+            report.update(schema=SCHEMA, kind=spec['kind'], fixture_sha256=fixture_hash,
+                          contract_sha256=contract_digest(contracts or []))
         except (OSError, ValueError, TypeError, KeyError, subprocess.TimeoutExpired) as error:
             report = {'passed': False, 'error': str(error)[:400], 'schema': SCHEMA}
         self.audit(name, report)
@@ -118,8 +133,12 @@ class ToolSafety:
     def approval(self, name, tool):
         try:
             record = json.loads((self.records / (name + '.json')).read_text())
+            contracts = self.contracts()
+            if self.market and not contracts:
+                return None
             if (record.get('passed') is True and record.get('schema') == SCHEMA
-                    and record.get('kind') in KINDS and record.get('sha256') == hashes(tool)):
+                    and record.get('kind') in KINDS and record.get('sha256') == hashes(tool)
+                    and record.get('contract_sha256') == contract_digest(contracts or [])):
                 return record
         except (OSError, ValueError, TypeError):
             pass
@@ -136,7 +155,10 @@ class ToolSafety:
         data = read_evidence(self.root, 'shop', now)
         issues = evidence_diagnostics(self.root, 'shop', now)
         service = service_priority(data or {}, now)
-        if any(i.startswith(('size:', 'shape:', 'fields:', 'parse:', 'round:', 'source:')) for i in issues):
+        repairs = repair_tasks(tools)
+        if repairs:
+            stage, text = 'repair_tools', '실제 실행에서 오류가 확인된 도구를 수정해야 합니다: ' + repairs[0]['tool']
+        elif any(i.startswith(('size:', 'shape:', 'fields:', 'parse:', 'round:', 'source:')) for i in issues):
             stage, text = 'repair_evidence', '관측 파일의 형식·크기가 맞지 않아 작성 도구 수정이 필요합니다.'
         elif issues and not issues[0].startswith('missing:'):
             stage, text = 'refresh_evidence', '시장 관측이 오래돼 최신 자료를 다시 조회합니다.'
@@ -152,10 +174,14 @@ class ToolSafety:
             stage, text = 'ready', '로컬 준비 검사를 통과했습니다. 실제 매입·판매·정산 성공은 별도 확인이 필요합니다.'
         return {'stage': stage, 'text': text, 'checked_tools': approved, 'missing': missing,
                 'evidence_issues': issues,
+                'tool_repairs': repairs,
                 'next': NEXT[stage],
                 'new_trades_allowed': stage == 'ready', 'market_success_verified': False}
 
     def gate(self, name, tool, tools):
+        failures = repair_tasks({name: tool})
+        if failures:
+            return 'Known broken tool blocked. read_tool and re-forge: ' + failures[0]['reason']
         if not tool['perm'].get('wallet'):
             return None
         record = self.approval(name, tool)
