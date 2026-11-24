@@ -161,6 +161,8 @@ def run_case(logic, case, label, kind):
             args = case['args']
             if not isinstance(args, dict):
                 raise ValueError('fixture args must be an object')
+            if kind != 'checkout' and case.get('next_args', args) != args:
+                raise ValueError('payment next_args must equal args, or omit it; retry uses the SAME request_id')
             count = 1 if label == 'no_stock' else 2
             for attempt in range(count):
                 # Recreate module globals to exercise a restart while durable files survive.
@@ -186,7 +188,6 @@ def run_case(logic, case, label, kind):
                 else:
                     assert isinstance(results[0], dict) and results[0].get('status') == 'rejected', 'no_stock must explicitly reject'
             else:
-                assert 'next_args' not in case, 'payment retry must use exactly the same logical request'
                 assert len(wallet.sent) == 1, 'one logical purchase/refund must transfer exactly once across retry/restart'
             return {'case': label, 'passed': True, 'payments': len(wallet.sent), 'signatures': len(wallet.signed)}
         finally:

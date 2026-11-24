@@ -11,6 +11,7 @@ from local_support import ROOT, offline_context
 from role_runtime import SharedToolbox, RoleToolbox, MultiRoleMind
 from tool_safety import ToolSafety
 from test_roles import FixtureModel
+from test_launch import startup
 
 
 PAYMENT = '''import json
@@ -81,9 +82,9 @@ class SafetyTests(unittest.TestCase):
     def evidence(self, issues=None):
         path = self.root / 'state/shop/evidence.json'
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps({'round': 4, 'source': 'https://fixture.invalid/observations',
-                                   'observed_at': time.time(),
-                                   'service': {'checked_at': time.time(), 'unresolved': issues or []}}))
+        data = startup(time.time())
+        data['service'] = {'checked_at': time.time(), 'unresolved': issues or []}
+        path.write_text(json.dumps(data))
 
     def test_actual_logic_rejects_missing_or_reserved_stock_and_retries_after_restart(self):
         for kind in ('checkout', 'purchase', 'refund'):
@@ -105,6 +106,15 @@ class SafetyTests(unittest.TestCase):
             self.assertEqual(result['test'], 'failed', result)
             self.assertNotIn(item['name'], self.shared.tools)
         self.assertEqual(self.ctx['signer'].grants, 0, 'failed safety cases must never reach the live signer')
+
+    def test_explicit_identical_retry_is_accepted_but_a_different_request_is_rejected(self):
+        for kind in ('purchase', 'refund'):
+            args = tool(kind)
+            for case in args['safety']['cases'].values():
+                case['next_args'] = deepcopy(case['args'])
+            self.assertTrue(self.shared.safety.verify(args)['passed'])
+            args['safety']['cases']['repeat']['next_args']['request_id'] = 'different-request'
+            self.assertFalse(self.shared.safety.verify(args)['passed'])
 
     def test_real_network_attempts_fail_and_missing_fixture_cannot_be_self_certified(self):
         args = tool('purchase')
@@ -159,7 +169,19 @@ class SafetyTests(unittest.TestCase):
             call.assert_not_called()
             self.assertTrue(self.shop.call('shop_refund', {})['ok'])
         with patch('tool_safety.time.time', return_value=time.time() + 901):
-            self.assertEqual(status()['stage'], 'discover')
+            self.assertEqual(status()['stage'], 'refresh_evidence')
+
+    def test_wrapped_oversized_evidence_explains_repair_without_inventing_a_balance(self):
+        path = self.root / 'state/shop/evidence.json'
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps({'normalized': {'round': 4}, 'raw': {'catalog': 'x' * 510000}}))
+        result = self.shared.safety.status(self.shop.tools)
+        self.assertEqual(result['stage'], 'repair_evidence')
+        self.assertFalse(result['new_trades_allowed'])
+        self.assertTrue(any(s.startswith('size:') for s in result['evidence_issues']))
+        self.assertTrue(any(s.startswith('shape:') for s in result['evidence_issues']))
+        self.assertIn('re-forge', result['next'])
+        self.assertNotIn('balance_wei', result)
 
     def test_owner_app_gets_stage_changes_once_and_retries_after_rate_limit(self):
         agent = json.loads((ROOT / 'agent.json').read_text())

@@ -300,11 +300,17 @@ class PolicyModel:
         if self.role == 'shop' and self.toolbox is not None:
             state = self.toolbox.shared.safety.status(self.toolbox.tools)
             state['failed_tool'] = self.toolbox.shared.safety_failure
+            state['model_health'] = getattr(self.model, 'health', {'state': 'unknown'})
             current['content'] += '\nCurrent preparation step:\n' + json.dumps(state, ensure_ascii=False)
             if state['missing']:
                 current['content'] += '\n' + SAFETY_CONTRACT
             if self.notify: self.notify(state)
-        raw = self.model.complete([*messages, current], **kwargs)
+        try:
+            raw = self.model.complete([*messages, current], **kwargs)
+        finally:
+            if self.role == 'shop' and self.toolbox is not None and self.notify:
+                state['model_health'] = getattr(self.model, 'health', {'state': 'unknown'})
+                self.notify(state)
         move = json.loads(raw)
         if move.get("action") == "write_note" and isinstance(move.get("args"), dict):
             label = self.role
@@ -344,6 +350,11 @@ class RoleMind(BaseMind):
             text = state['text']
             if state.get('failed_tool'):
                 text += ' 생성 도구의 모의 검사에 실패해 수정이 필요합니다.'
+            health = state.get('model_health', {})
+            if health.get('state') == 'backoff':
+                text += ' 모델 호출 실패로 5분 대기 중입니다. 원인: ' + health.get('reason', 'unknown')
+            elif health.get('state') == 'error':
+                text += ' 모델 응답 처리 오류를 기록했고 다음 호출에 형식 피드백을 전달합니다.'
             try:
                 result = say[1]({'text': text})
                 if isinstance(result, str) and result.startswith('said'):

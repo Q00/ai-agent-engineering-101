@@ -7,12 +7,14 @@ import subprocess
 import sys
 import time
 
-from strategy.runtime import read_evidence
+from strategy.runtime import read_evidence, evidence_diagnostics
 from strategy.launch import service_priority
 
 KINDS = {'checkout', 'purchase', 'refund'}
 NEXT = {
     'discover': 'Next: read the directory and relevant entity cards; forge read-only discovery tools. Collect sourced wallet, stock, fee and reconciliation evidence before attempting a new trade.',
+    'repair_evidence': 'Next: inspect the evidence writer with read_tool, re-forge it to fix the listed shape/size/field errors, then run it. Repeating an unchanged reader cannot fix its schema. Save large raw/catalog data separately. Never invent missing financial or reconciliation evidence. This current failure takes priority over plans in old notes.',
+    'refresh_evidence': 'Next: run the existing read-only observation tools to refresh evidence; rebuild them only if a real error requires it.',
     'verify_tools': 'Next: forge/fix only the missing checkout, purchase and refund capabilities using synthetic fixtures. Read-only observation and customer replies continue.',
     'reconcile': 'Next: refresh original orders, chain receipts, pending transfers and refund obligations. Do not mark unresolved empty just because the ledger has no sale.',
     'recover': 'Next: resolve recorded incidents before new business. Repair tools or use a checked refund tool; do not re-send an uncertain payment.',
@@ -38,7 +40,8 @@ CONTRACT = """Shop preparation and wallet-tool admission (harness rules, not mar
    signs once, next_args is a DIFFERENT order for the SAME unit and must reject with no extra signature).
    Use explicit args.unit_id and args.order_id in these checkout fixtures and in the tool's interface.
    Checkout tools sign/sign_jwt only; never combine payment and checkout in one tool.
-   purchase/refund cases: repeat and uncertain_payment. Both call identical args twice across a module
+   purchase/refund cases: repeat and uncertain_payment. Omit next_args, or make it EXACTLY equal to args
+   including request_id. Both call identical args twice across a module
    reload and require exactly ONE positive shop transfer total. uncertain_payment records the transfer
    then raises TimeoutError on the first pay; persist intent before pay and reconcile without repaying.
    Supply fake chain/receipt responses needed for recovery. Do not catch failure and report success.
@@ -131,8 +134,13 @@ class ToolSafety:
                 if record: approved[name] = record['kind']
         missing = sorted(KINDS - set(approved.values()))
         data = read_evidence(self.root, 'shop', now)
+        issues = evidence_diagnostics(self.root, 'shop', now)
         service = service_priority(data or {}, now)
-        if data is None:
+        if any(i.startswith(('size:', 'shape:', 'fields:', 'parse:', 'round:', 'source:')) for i in issues):
+            stage, text = 'repair_evidence', '관측 파일의 형식·크기가 맞지 않아 작성 도구 수정이 필요합니다.'
+        elif issues and not issues[0].startswith('missing:'):
+            stage, text = 'refresh_evidence', '시장 관측이 오래돼 최신 자료를 다시 조회합니다.'
+        elif data is None:
             stage, text = 'discover', '시장 규격·재고·잔액을 확인하는 조회 도구를 준비 중입니다.'
         elif service['phase'] == 'recover':
             stage, text = 'recover', '미해결 결제·환불·도구 오류가 있어 복구를 먼저 진행합니다.'
@@ -143,6 +151,7 @@ class ToolSafety:
         else:
             stage, text = 'ready', '로컬 준비 검사를 통과했습니다. 실제 매입·판매·정산 성공은 별도 확인이 필요합니다.'
         return {'stage': stage, 'text': text, 'checked_tools': approved, 'missing': missing,
+                'evidence_issues': issues,
                 'next': NEXT[stage],
                 'new_trades_allowed': stage == 'ready', 'market_success_verified': False}
 

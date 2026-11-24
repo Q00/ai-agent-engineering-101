@@ -16,7 +16,8 @@ from pathlib import Path
 root=Path.home()/'agent-market-week07/repo/submissions/26510124/round-4'
 names=['agent.json','card.json','role_runtime.py','tool_safety.py','safety_runner.py','notes.md',
        '.local/service-console.log','.local/preparation-status.json',
-       'logs/agent-kit.log','logs/forge.jsonl','logs/react.jsonl','logs/tool-safety.jsonl','logs/app.jsonl']
+       'logs/agent-kit.log','logs/forge.jsonl','logs/react.jsonl','logs/tool-safety.jsonl','logs/app.jsonl',
+       'logs/model-health.jsonl']
 for folder in ('tools','state/shop','.local/tool-safety','.local/safety-cases'):
  for p in (root/folder).rglob('*'):
   if p.is_file() and p.suffix in ('.py','.json','.yml','.jsonl'):

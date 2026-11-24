@@ -90,6 +90,41 @@ starts. One offer cannot prove improvement, but inventory age can justify closin
             "previous_best_offer": None}
 
 
+def evidence_diagnostics(root, role, now):
+    """Explain rejection without passing raw catalogs or inventing missing financial facts."""
+    path = Path(root) / 'state' / role / 'evidence.json'
+    issues = []
+    if not path.exists():
+        return ['missing: forge a reader and write state/' + role + '/evidence.json']
+    try:
+        size = path.stat().st_size
+        if size > 500_000:
+            issues.append('size: evidence.json exceeds 500000 bytes; keep full catalog/raw responses in observed.json and only compact normalized evidence here')
+        if size > 2_000_000:
+            return issues
+        data = json.loads(path.read_text())
+        if not isinstance(data, dict):
+            return issues + ['shape: evidence.json must be a flat object']
+        if 'normalized' in data or 'raw' in data:
+            issues.append('shape: do not wrap evidence in normalized/raw; round, observed_at, source, money, fees and service belong at the root')
+        if data.get('round') != 4:
+            issues.append('round: root round must be 4')
+        at = data.get('observed_at')
+        if type(at) not in (int, float) or not math.isfinite(at) or not 0 <= now - at <= 900:
+            issues.append('freshness: refresh observed_at from a successful live observation (at most 900s old)')
+        if not isinstance(data.get('source'), str) or not data['source'].startswith('https://'):
+            issues.append('source: root source must identify the verified HTTPS source')
+        if role == 'shop':
+            required = {'money': dict, 'fees': dict, 'rules': dict, 'units': list, 'catalog': dict,
+                        'service': dict, 'launch': dict, 'sales': list, 'demand_signals': list}
+            missing = [key for key, kind in required.items() if not isinstance(data.get(key), kind)]
+            if missing:
+                issues.append('fields: missing/wrong-type normalized fields: ' + ', '.join(missing))
+        return issues
+    except (OSError, ValueError, TypeError):
+        return issues + ['parse: evidence.json must be valid readable JSON']
+
+
 def read_evidence(root, role, now):
     path = Path(root) / "state" / role / "evidence.json"
     try:

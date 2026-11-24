@@ -11,6 +11,7 @@ import shutil
 import signal
 import subprocess
 import tempfile
+import time
 
 from local_support import ROOT, run_id
 
@@ -29,6 +30,36 @@ def cli_environment():
                  "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY"):
         env.pop(name, None)
     return env
+
+
+def single_action(text):
+    """Accept commentary before ONE JSON action, never select one of several actions."""
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError('Duplicate JSON key')
+            result[key] = value
+        return result
+    text = text.strip()
+    start = text.find('{')
+    if start < 0:
+        raise ValueError('No JSON action found')
+    prefix = text[:start].rstrip()
+    fenced = prefix.endswith('```json') or prefix.endswith('```')
+    if fenced:
+        prefix = prefix.rsplit('```', 1)[0]
+    if len(prefix) > 2000 or any(c in prefix for c in '{}[]') or '```' in prefix:
+        raise ValueError('Ambiguous text before JSON action')
+    action, end = json.JSONDecoder(object_pairs_hook=unique).raw_decode(text, start)
+    suffix = text[end:].strip()
+    if suffix != ('```' if fenced else ''):
+        raise ValueError('Expected exactly one JSON action; trailing content or multiple actions')
+    if (not isinstance(action, dict) or not isinstance(action.get('thought'), str)
+            or not isinstance(action.get('action'), str) or not action['action']
+            or not isinstance(action.get('args'), dict)):
+        raise ValueError('Expected one thought/action/args object')
+    return action
 
 
 def parse_result(stdout, requested=MODEL):
@@ -56,14 +87,7 @@ def parse_result(stdout, requested=MODEL):
     text = result.get("result")
     if not isinstance(text, str):
         raise ValueError("CLI returned no response text")
-    fenced = re.fullmatch(r"```(?:json)?\s*\n(.*?)\n```", text.strip(), re.DOTALL)
-    if fenced:
-        text = fenced.group(1)
-    action = json.loads(text)
-    if (not isinstance(action, dict) or not isinstance(action.get("thought"), str)
-            or not isinstance(action.get("action"), str) or not action["action"]
-            or not isinstance(action.get("args"), dict)):
-        raise ValueError("Expected one thought/action/args object")
+    action = single_action(text)
     return json.dumps(action, ensure_ascii=False)
 
 
@@ -77,6 +101,8 @@ class ClaudeModel:
         if self.effort not in ("low", "medium", "high"):
             raise ValueError("Unsupported effort")
         self.root = Path(root).resolve()
+        self.health = {'state': 'ok', 'failures': 0, 'reason': None, 'retry_after': 0}
+        self.feedback = None
         self.executable = shutil.which("claude")
         if not self.executable:
             raise ValueError("Claude CLI is not installed in this environment")
@@ -92,6 +118,10 @@ class ClaudeModel:
         if not messages or any(m.get("role") not in ("system", "user", "assistant")
                                or not isinstance(m.get("content"), str) for m in messages):
             raise ValueError("Invalid message history")
+        if time.time() < self.health['retry_after']:
+            return self.backoff_action()
+        if self.feedback:
+            messages = [*messages, {'role': 'user', 'content': self.feedback}]
         prompt = json.dumps({"messages": messages, "requested_output_token_limit": max_tokens}, ensure_ascii=False)
         scratch = self.root / ".local" / "cli"
         scratch.mkdir(parents=True, exist_ok=True)
@@ -108,19 +138,51 @@ class ClaudeModel:
                                        env=cli_environment(), start_new_session=True)
             try:
                 stdout, stderr = process.communicate(prompt, timeout=timeout)
-            except BaseException:
+            except BaseException as error:
                 try:
                     os.killpg(process.pid, signal.SIGKILL)
                 except ProcessLookupError:
                     pass
                 stdout, stderr = process.communicate()
                 log.write("INTERRUPTED\nSTDOUT:\n" + stdout + "\nSTDERR:\n" + stderr + "\n")
+                if isinstance(error, subprocess.TimeoutExpired):
+                    return self.failed('timeout', path)
                 raise
             log.write(f"EXIT: {process.returncode}\nSTDOUT:\n{stdout}\nSTDERR:\n{stderr}\n")
             log.flush()
             if process.returncode:
-                raise ValueError(f"Claude CLI failed (exit {process.returncode}); see {path.relative_to(self.root)}")
+                try:
+                    refusal = json.loads(stdout).get('stop_reason') == 'refusal'
+                except (ValueError, AttributeError):
+                    refusal = False
+                return self.failed('model_refusal' if refusal else 'cli_exit', path)
             try:
-                return parse_result(stdout, self.model)
+                action = parse_result(stdout, self.model)
             except (ValueError, TypeError, KeyError) as error:
-                raise ValueError(f"Invalid CLI decision; see {path.relative_to(self.root)}") from error
+                return self.failed('invalid_decision', path)
+            self.health = {'state': 'ok', 'failures': 0, 'reason': None, 'retry_after': 0}
+            self.feedback = None
+            return action
+
+    def backoff_action(self):
+        seconds = max(30, min(300, int(self.health['retry_after'] - time.time()) + 1))
+        return json.dumps({'thought': '[harness] model failure cooldown; no model decision or market action',
+                           'action': 'sleep', 'args': {'seconds': seconds, 'why': self.health['reason']}})
+
+    def failed(self, reason, path):
+        count = self.health['failures'] + 1
+        cooldown = reason == 'model_refusal' or count >= 3
+        self.health = {'state': 'backoff' if cooldown else 'error', 'failures': count,
+                       'reason': reason, 'retry_after': time.time() + 300 if cooldown else 0}
+        self.feedback = ('The previous model response was refused. No action executed. Do not bypass the refusal; '
+                         'explain the limitation with write_note or sleep.' if reason == 'model_refusal' else
+                         'Adapter feedback: the previous CLI reply could not be accepted; NO action executed. '
+                         'Return exactly ONE JSON object with thought, action and args, without commentary. '
+                         'Do not emit multiple actions or use CLI tools. Read the latest tool/evidence error before retrying.')
+        evidence = self.root / 'logs/model-health.jsonl'
+        with evidence.open('a') as stream:
+            stream.write(json.dumps({'at': time.time(), 'model': self.model, **self.health,
+                                     'log': str(path.relative_to(self.root))}) + '\n')
+        if cooldown:
+            return self.backoff_action()
+        raise ValueError(f'Claude adapter {reason}; see {path.relative_to(self.root)}')
