@@ -13,6 +13,7 @@
 | `safety.json` | 파산을 막는 한도: 현금 하한, 사입 한 번 상한, 사람에게 물을 금액, 파손이 잦은 카테고리 비중 상한. `forge_hints.md`의 `cash_guard`가 읽는다 | 사용자 결정(11-21), 카테고리는 `categories.json` 파손율 6% 이상 |
 | `refund_order_*.py`, `refund_order_permission.yml` | 보증 환불 도구 그대로 forge할 파일(ledger의 settle·broken 확인, 원 결제 지갑으로, 주문당 한 번, 큰 금액은 사람 승인). 설명은 `forge_hints.md` | Round 4 이미지에서 시험 통과(11-24) |
 | `customer_book_*.py`, `customer_book_permission.yml` | 손님 기억 도구 그대로 forge할 파일(손님이 말한 것과 ledger 구매·고장을 나눠 적기, 다시 살 때가 된 단골 목록). 설명은 `forge_hints.md` | Round 4 이미지에서 시험 통과(11-24) |
+| `r4_market_1125.md` | Round 4 첫 5시간 장부 분석: 팔린 것은 전부 식품, 1위 가게는 식품 52 SKU를 1~3개씩, 정가의 0.76배. 우리 사입·가격·포럼 규칙 | 사람이 `/api/ledger`, `/api/catalog`로 분석(11-25 00:30) |
 | `lecture_1117.md` | 11-17 수업에서 나온 Round 3 관찰(규칙 기반 가게 6위, 에이전트는 ledger와 투명성을 좋아함)과 Round 4 안내(페르소나 손님은 카드 설명을 보고 고름, 지갑과 파산, 점수는 크레딧 안 검토 중) | 수업 속기록(사용자 제공) |
 
 ## Round 3에서 나온 숫자 (시장 전체, 72시간)
