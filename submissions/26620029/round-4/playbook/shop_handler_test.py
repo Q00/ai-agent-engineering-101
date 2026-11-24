@@ -35,6 +35,10 @@ def test(run, kit):
     sim["catalog"].update({"S4": 14500, "S5": 8500})
     ra = run({"text": "사과 2kg 하나 살게요", "_sim": sim, "_now": now}, kit)
     assert ra["data"]["sku"] == "S5" and not ra["data"].get("options"), ra      # "2kg" must not bring the kimchi
+    units.append({"unit": "u-7", "sku": "S6", "name": "아텔라 포테이토 크래커 228g", "cost": 2500, "grade": "A", "expires_at": now + 700 * 3600})
+    sim["catalog"]["S6"] = 4950; sim["cats"] = {"S6": "기타 가공식품>과자"}
+    rk = run({"text": "공부할 때 먹을 과자 있나요?", "_sim": sim, "_now": now}, kit)
+    assert rk["data"]["sku"] == "S6", rk                                       # found by its category
     rc = run({"text": "시금치 있어요? C등급은 안 살게요", "_sim": sim, "_now": now}, kit)
     assert rc.get("defer"), rc                                    # only a C spinach: refuse it, let the model answer
     rf = run({"text": "가족 4명이 먹을 계란 있나요?", "_sim": sim, "_now": now}, kit)

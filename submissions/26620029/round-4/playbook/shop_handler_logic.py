@@ -30,15 +30,18 @@ def catalog(kit):
     p = pathlib.Path(CAT)
     try:
         c = json.loads(p.read_text())
-        if time.time() - c["ts"] < 3600: return c["list"]
+        if time.time() - c["ts"] < 3600 and "cat" in c: return c["list"], c["cat"]
     except Exception: pass
-    lst = {c["sku"]: c["list_price"] for c in get(kit, "/api/catalog", False)}
-    p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps({"ts": time.time(), "list": lst})); return lst
+    cl = get(kit, "/api/catalog", False)
+    lst = {c["sku"]: c["list_price"] for c in cl}
+    cat = {c["sku"]: c["category"].split(">", 1)[-1] for c in cl if c.get("kind") == "food"}
+    p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps({"ts": time.time(), "list": lst, "cat": cat})); return lst, cat
 
 def pick(units, ws, need, now, hold):
     by = {}
     for u in units:
-        s = sum(len(w) for w in ws if w in u.get("name", ""))   # longer, more specific words count more
+        m = u.get("name", "") + " " + u.get("_cat", "")
+        s = sum(len(w) for w in ws if w in m)   # longer, more specific words count more; the category ("과자", "빵", "나물") counts too
         left = (float(u["expires_at"]) - now) / 3600 if u.get("expires_at") else None
         if u["unit"] in hold or not s or (left is not None and left <= 0.5): continue
         by.setdefault(u["sku"], []).append((s, left, u))
@@ -70,7 +73,8 @@ def _run(args, kit):
     now = float(args.get("_now") or time.time()) if kit.testing else time.time()
     sim = args.get("_sim") if kit.testing else None
     units = sim["units"] if sim else get(kit, "/api/inventory").get("units", [])
-    lst = sim["catalog"] if sim else catalog(kit)
+    lst, cats = (sim["catalog"], sim.get("cats", {})) if sim else catalog(kit)
+    units = [dict(u, _cat=cats.get(u["sku"], "")) for u in units]
     try: hold = {u: t for u, t in json.loads(pathlib.Path(RES).read_text()).get("reservations", {}).items() if now - t < HOLD}
     except Exception: hold = {}
     need = need_hours(text) or need_hours(hist)
