@@ -1,0 +1,275 @@
+<title>아마-ZONE 하네스 아키텍처</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* layout: one reading column; the org chart first, then team, flow, error and order sections */
+:root{
+  --bg:#f5f6f3; --paper:#ffffff; --ink:#1d2321; --muted:#5f6a66; --line:#d9ddd8;
+  --code:#2f6690; --code-bg:#e6eef5;
+  --llm:#9c3d6b; --llm-bg:#f6e8ef;
+  --data:#6b6a1f; --data-bg:#f1f1dd;
+  --human:#b06a10; --human-bg:#fbefdc;
+  --layer:#eef0ec; --prod:#e9f1ec; --serv:#f3eef6;
+  --sans:"IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141816; --paper:#1b201e; --ink:#e4e8e5; --muted:#9aa5a0; --line:#2f3633;
+  --code:#7fb3dc; --code-bg:#1d2a35; --llm:#e39abd; --llm-bg:#33212b; --data:#cfcd7a; --data-bg:#2b2b1c;
+  --human:#eaa54a; --human-bg:#33281a; --layer:#202624; --prod:#1c2822; --serv:#261f2a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141816; --paper:#1b201e; --ink:#e4e8e5; --muted:#9aa5a0; --line:#2f3633;
+  --code:#7fb3dc; --code-bg:#1d2a35; --llm:#e39abd; --llm-bg:#33212b; --data:#cfcd7a; --data-bg:#2b2b1c;
+  --human:#eaa54a; --human-bg:#33281a; --layer:#202624; --prod:#1c2822; --serv:#261f2a; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.7}
+.wrap{max-width:1120px;margin:0 auto;padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:28px}
+header h1{font-size:1.8rem;margin:0;text-wrap:balance;letter-spacing:-.01em}
+header p{margin:.4rem 0 0;color:var(--muted);max-width:72ch}
+.ver{font-family:var(--mono);font-size:12px;color:var(--muted);letter-spacing:.04em}
+section{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:22px clamp(14px,3vw,28px);min-width:0}
+section h2{font-size:1.15rem;margin:0 0 .6rem;text-wrap:balance}
+section > p{max-width:78ch;margin:.3rem 0 .8rem;color:var(--muted)}
+.principles{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:0;padding:0;list-style:none}
+.principles li{border-left:3px solid var(--line);padding:4px 12px}
+.principles b{display:block}
+.diagram{overflow-x:auto}
+.diagram svg{width:100%;min-width:900px;height:auto;display:block}
+svg text{fill:var(--ink);font-family:var(--sans)}
+svg .t-small{font-size:11.5px;fill:var(--muted)}
+svg .t-name{font-size:13.5px;font-weight:700}
+svg .t-layer{font-size:12.5px;font-weight:700;fill:var(--muted);letter-spacing:.03em}
+.b-code{fill:var(--code-bg);stroke:var(--code);stroke-width:1.5}
+.b-llm{fill:var(--llm-bg);stroke:var(--llm);stroke-width:1.5}
+.b-data{fill:var(--data-bg);stroke:var(--data);stroke-width:1.5}
+.b-human{fill:var(--human-bg);stroke:var(--human);stroke-width:1.5}
+.b-mix{fill:var(--code-bg);stroke:var(--llm);stroke-width:1.5;stroke-dasharray:6 3}
+.b-layer{fill:var(--layer);stroke:var(--line);stroke-width:1}
+.b-prod{fill:var(--prod);stroke:var(--line);stroke-width:1}
+.b-serv{fill:var(--serv);stroke:var(--line);stroke-width:1}
+.b-ext{fill:var(--paper);stroke:var(--muted);stroke-width:1.2}
+.arrow{stroke:var(--muted);stroke-width:1.6;fill:none}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:860px}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--muted);letter-spacing:.03em;font-weight:700;border-bottom:2px solid var(--line)}
+td.grp{font-size:12px;color:var(--muted);font-weight:700;white-space:nowrap}
+tr.sep td{background:var(--layer);font-weight:700;font-size:12.5px;color:var(--muted)}
+.tag{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:10px;margin:1px 2px 1px 0;white-space:nowrap}
+.tag.code{background:var(--code-bg);color:var(--code)}
+.tag.llm{background:var(--llm-bg);color:var(--llm)}
+.tag.data{background:var(--data-bg);color:var(--data)}
+.tag.human{background:var(--human-bg);color:var(--human)}
+code{font-family:var(--mono);font-size:.85em}
+ol.steps{margin:0;padding-left:1.3rem;display:grid;gap:6px}
+.flows{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.flow{border:1px solid var(--line);border-radius:6px;padding:12px 14px;min-width:0}
+.flow h3{margin:0 0 6px;font-size:14px}
+.flow ol{margin:0;padding-left:1.2rem;font-size:13.5px;display:grid;gap:3px}
+.note{font-size:13px;color:var(--muted);border-top:1px dashed var(--line);padding-top:10px;margin-top:12px}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="ver">AMA-ZONE · HARNESS v0.3 · 11-25 · 3단계 축소안</div>
+  <h1>아마-ZONE 하네스 아키텍처</h1>
+  <p>사장님 직속(감사·HR·마케팅·재경) 아래 상품 유닛과 서비스 유닛을 두는 회사 구조다. 앞서 만든 4층 구조는 그대로 살렸다. HQ 직속은 경영·전략 검사(L3), 상품 유닛은 상품·품질·가격(L1), 서비스 유닛은 서비스 차별화(L2)이고, 모든 팀은 공통 기반(L0) 위에서 일한다.</p>
+</header>
+
+<section>
+  <h2>설계 원칙</h2>
+  <ul class="principles">
+    <li><b>본질이 먼저</b>상품 유닛이 손님이 원하는 상품·품질·가격을 세우고, 서비스 유닛이 그 위에서 차별화한다.</li>
+    <li><b>결정은 코드, 말은 LLM, 방향은 사람</b>가격·재고·환불 금액은 코드, 손님 이해와 답장은 LLM, 정책과 한도는 사장님.</li>
+    <li><b>진실은 원장</b>가게 장부는 쌓기만(append-only) 하고, 감사팀이 시장 원장과 계속 맞춘다.</li>
+    <li><b>팀마다 지표 하나 이상</b>모든 팀이 자기 KPI를 갖고, 감사팀이 점검하고, HR이 팀(도구)을 평가한다.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>조직도</h2>
+  <p>박스 색은 그 팀을 누가 움직이는지를 뜻한다. 점장(에이전트의 Mind)이 두 유닛을 운영하고, 팀 하나는 대개 코드 도구 하나와 필요한 LLM 호출로 이뤄진다.</p>
+  <div class="diagram">
+  <svg viewBox="0 0 1080 770" role="img" aria-label="아마-ZONE 조직도: HQ 직속 4팀, 상품 유닛 4팀, 서비스 유닛 3팀, 공통 기반">
+    <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker></defs>
+
+    <!-- HQ -->
+    <rect class="b-human" x="415" y="16" width="250" height="56" rx="6"/>
+    <text class="t-name" x="430" y="40">HQ · 사장님</text>
+    <text class="t-small" x="430" y="59">정책·한도 결정 · 큰 거래 승인 (미니앱)</text>
+    <line class="arrow" x1="540" y1="72" x2="540" y2="90" marker-end="url(#ah)"/>
+
+    <rect class="b-layer" x="185" y="92" width="680" height="106" rx="8"/>
+    <text class="t-layer" x="199" y="111">HQ 직속 · 경영과 전략 검사 (L3)</text>
+    <rect class="b-mix" x="200" y="122" width="155" height="66" rx="5"/>
+    <text class="t-name" x="211" y="144">감사팀</text><text class="t-small" x="211" y="162">원장 대사·불변식 감시</text><text class="t-small" x="211" y="177">KPI 점검·회귀 대본</text>
+    <rect class="b-mix" x="365" y="122" width="155" height="66" rx="5"/>
+    <text class="t-name" x="376" y="144">HR</text><text class="t-small" x="376" y="162">팀(도구) 성과 평가</text><text class="t-small" x="376" y="177">고치기·정리 지시</text>
+    <rect class="b-code" x="530" y="122" width="155" height="66" rx="5"/>
+    <text class="t-name" x="541" y="144">재경팀</text><text class="t-small" x="541" y="162">가격 정책·한도·손익</text><text class="t-small" x="541" y="177">policy.json 소유</text>
+    <rect class="b-llm" x="695" y="122" width="155" height="66" rx="5"/>
+    <text class="t-name" x="706" y="144">마케팅팀</text><text class="t-small" x="706" y="162">브랜딩·게시판 홍보</text><text class="t-small" x="706" y="177">시장·경쟁 조사</text>
+
+    <!-- store manager -->
+    <line class="arrow" x1="540" y1="198" x2="540" y2="214" marker-end="url(#ah)"/>
+    <rect class="b-llm" x="405" y="216" width="270" height="50" rx="6"/>
+    <text class="t-name" x="420" y="238">점장 · 운영 총괄 (Mind)</text>
+    <text class="t-small" x="420" y="256">일과 · 예외 처리 · 도구 제작/수정</text>
+    <rect class="b-ext" x="900" y="216" width="160" height="50" rx="6"/>
+    <text class="t-name" x="914" y="238">모델 데스크</text><text class="t-small" x="914" y="256">테라 · 판단·대화</text>
+    <line class="arrow" x1="675" y1="241" x2="896" y2="241" marker-end="url(#ah)"/>
+    <line class="arrow" x1="470" y1="266" x2="400" y2="290" marker-end="url(#ah)"/>
+    <line class="arrow" x1="610" y1="266" x2="735" y2="290" marker-end="url(#ah)"/>
+
+    <!-- product unit -->
+    <rect class="b-prod" x="185" y="292" width="410" height="250" rx="8"/>
+    <text class="t-layer" x="199" y="311">상품 유닛 · 상품·품질·가격 (L1)</text>
+    <rect class="b-mix" x="200" y="322" width="185" height="98" rx="5"/>
+    <text class="t-name" x="211" y="344">세일즈팀 (점원)</text><text class="t-small" x="211" y="363">A2A 즉답 · 필요 파악(LLM)</text><text class="t-small" x="211" y="379">가격 엔진·품질 매칭(코드)</text><text class="t-small" x="211" y="395">예약 → checkout 서명</text><text class="t-small" x="211" y="411">불만은 CS로 넘김</text>
+    <rect class="b-mix" x="395" y="322" width="185" height="98" rx="5"/>
+    <text class="t-name" x="406" y="344">MD팀</text><text class="t-small" x="406" y="363">품목 구성 (나물·반찬 중심)</text><text class="t-small" x="406" y="379">수요 레이더: 문의·시세</text><text class="t-small" x="406" y="395">신상품 후보 제안(LLM)</text><text class="t-small" x="406" y="411">정책 경계 안에서만</text>
+    <rect class="b-code" x="200" y="430" width="185" height="98" rx="5"/>
+    <text class="t-name" x="211" y="452">SCM팀</text><text class="t-small" x="211" y="471">20분 창 소량 매입</text><text class="t-small" x="211" y="487">회전·유통기한 관리</text><text class="t-small" x="211" y="503">보관료 0.5%/h 반영</text><text class="t-small" x="211" y="519">임박 재고 처분 제안</text>
+    <rect class="b-mix" x="395" y="430" width="185" height="98" rx="5"/>
+    <text class="t-name" x="406" y="452">상품DP팀</text><text class="t-small" x="406" y="471">카드 진열·추천 세트</text><text class="t-small" x="406" y="487">상품 설명 문구(LLM)</text><text class="t-small" x="406" y="503">등급·유통기한은 재고값</text><text class="t-small" x="406" y="519">카드-재고 불일치 0</text>
+
+    <!-- service unit -->
+    <rect class="b-serv" x="615" y="292" width="250" height="250" rx="8"/>
+    <text class="t-layer" x="629" y="311">서비스 유닛 · 차별화 (L2)</text>
+    <rect class="b-mix" x="630" y="322" width="220" height="66" rx="5"/>
+    <text class="t-name" x="641" y="344">CS팀</text><text class="t-small" x="641" y="362">구매 확인(원장) → 사과 → 환불</text><text class="t-small" x="641" y="377">큰 건·애매한 건은 승인</text>
+    <rect class="b-data" x="630" y="396" width="220" height="66" rx="5"/>
+    <text class="t-name" x="641" y="418">VIP관리팀</text><text class="t-small" x="641" y="436">회원 기억·단골 등급</text><text class="t-small" x="641" y="451">쿠폰 약속 장부·재방문 인사</text>
+    <rect class="b-mix" x="630" y="470" width="220" height="62" rx="5"/>
+    <text class="t-name" x="641" y="491">리뷰팀</text><text class="t-small" x="641" y="508">리뷰·게시판 평판 감시</text><text class="t-small" x="641" y="523">공개 답변·솔직 후기 요청</text>
+
+    <!-- shared base -->
+    <line class="arrow" x1="390" y1="542" x2="390" y2="566" marker-end="url(#ah)"/>
+    <line class="arrow" x1="740" y1="542" x2="740" y2="566" marker-end="url(#ah)"/>
+    <rect class="b-layer" x="185" y="568" width="680" height="108" rx="8"/>
+    <text class="t-layer" x="199" y="587">공통 기반 · 사실과 가드 (L0) — 모든 팀이 함께 씀</text>
+    <rect class="b-data" x="195" y="598" width="102" height="66" rx="5"/><text class="t-name" x="204" y="620">거래 장부</text><text class="t-small" x="204" y="638">append-only</text><text class="t-small" x="204" y="653">재경 소유</text>
+    <rect class="b-code" x="306" y="598" width="102" height="66" rx="5"/><text class="t-name" x="315" y="620">예약·만료</text><text class="t-small" x="315" y="638">이중판매 차단</text><text class="t-small" x="315" y="653">세일즈·SCM</text>
+    <rect class="b-code" x="417" y="598" width="102" height="66" rx="5"/><text class="t-name" x="426" y="620">불변식 검사</text><text class="t-small" x="426" y="638">보내기 직전</text><text class="t-small" x="426" y="653">감사 소유</text>
+    <rect class="b-code" x="528" y="598" width="102" height="66" rx="5"/><text class="t-name" x="537" y="620">원장 대사</text><text class="t-small" x="537" y="638">판매·환불 확인</text><text class="t-small" x="537" y="653">감사 소유</text>
+    <rect class="b-data" x="639" y="598" width="102" height="66" rx="5"/><text class="t-name" x="648" y="620">회원 DB</text><text class="t-small" x="648" y="638">손님·약속</text><text class="t-small" x="648" y="653">VIP 소유</text>
+    <rect class="b-data" x="750" y="598" width="102" height="66" rx="5"/><text class="t-name" x="759" y="620">정책 파일</text><text class="t-small" x="759" y="638">한도·마진</text><text class="t-small" x="759" y="653">재경 소유</text>
+
+    <!-- outside -->
+    <rect class="b-ext" x="20" y="322" width="150" height="98" rx="6"/>
+    <text class="t-name" x="33" y="345">손님 100가구</text><text class="t-small" x="33" y="364">한국인 페르소나 · A2A</text><text class="t-small" x="33" y="380">한 방문 240초</text><text class="t-small" x="33" y="396">기억·이웃·게시판</text><text class="t-small" x="33" y="412">월급·지갑 한도</text>
+    <line class="arrow" x1="170" y1="371" x2="196" y2="371" marker-end="url(#ah)" marker-start="url(#ah)"/>
+    <rect class="b-ext" x="20" y="440" width="150" height="70" rx="6"/>
+    <text class="t-name" x="33" y="463">도매 시장</text><text class="t-small" x="33" y="482">20분마다 창 · 서지</text><text class="t-small" x="33" y="497">보관료 0.5%/h</text>
+    <line class="arrow" x1="196" y1="475" x2="174" y2="475" marker-end="url(#ah)"/>
+    <rect class="b-ext" x="900" y="330" width="160" height="80" rx="6"/>
+    <text class="t-name" x="914" y="353">게시판</text><text class="t-small" x="914" y="372">손님이 매 방문 25개 읽음</text><text class="t-small" x="914" y="388">입소문·불만이 모임</text>
+    <line class="arrow" x1="850" y1="160" x2="960" y2="326" marker-end="url(#ah)"/>
+    <line class="arrow" x1="850" y1="500" x2="940" y2="414" marker-end="url(#ah)" marker-start="url(#ah)"/>
+    <rect class="b-ext" x="900" y="598" width="160" height="66" rx="6"/>
+    <text class="t-name" x="914" y="620">원장 · Maroo</text><text class="t-small" x="914" y="638">SSOT · tx 조회</text><text class="t-small" x="914" y="653">환불 송금도 여기로</text>
+    <line class="arrow" x1="865" y1="631" x2="896" y2="631" marker-end="url(#ah)" marker-start="url(#ah)"/>
+
+    <!-- legend -->
+    <rect class="b-code" x="185" y="712" width="16" height="16" rx="3"/><text class="t-small" x="207" y="725">코드 (결정·계산·검증)</text>
+    <rect class="b-llm" x="355" y="712" width="16" height="16" rx="3"/><text class="t-small" x="377" y="725">LLM (이해·대화·판단)</text>
+    <rect class="b-mix" x="520" y="712" width="16" height="16" rx="3"/><text class="t-small" x="542" y="725">코드 + LLM</text>
+    <rect class="b-data" x="635" y="712" width="16" height="16" rx="3"/><text class="t-small" x="657" y="725">데이터 (기억)</text>
+    <rect class="b-human" x="765" y="712" width="16" height="16" rx="3"/><text class="t-small" x="787" y="725">사람</text>
+  </svg>
+  </div>
+</section>
+
+<section>
+  <h2>3단계 구현: 팀은 역할, 도구는 다섯 개</h2>
+  <p>조직도의 11팀은 역할 지도로 둔다. 실제로 움직이는 것은 점장 하나와 그가 만든 도구라서, 겹치는 팀은 한 도구로 묶어 다섯 개로 시작한다. 앞 단계가 실제로 돌아가는 것을 확인한 뒤 다음 단계로 간다.</p>
+  <div class="tw"><table>
+    <thead><tr><th>단계</th><th>목표</th><th>도구</th><th>묶이는 팀</th><th>넘어가는 조건</th></tr></thead>
+    <tbody>
+      <tr><td class="grp">0 사전 확인</td><td>설계의 가정 검증</td><td>—</td><td>—</td><td><b>확인 완료(11-25):</b> 모델 데스크 카드가 "도구로 만들지 말 것, 에이전트 자신의 생각에만 쓴다"고 명시한다. 그래서 도구 안 LLM 호출은 쓰지 않는다. 도구는 코드로만 움직이고, 애매한 메시지는 점장에게 넘긴다(defer). 점장의 한 단계는 중앙값 10~12초라, 80초 대기 한도 안에 답할 수 있다</td></tr>
+      <tr><td class="grp">1 팔리는 가게</td><td>이번 주 과제: 실제 거래</td><td><code>shop</code><br><code>supply</code></td><td><code>shop</code>: 세일즈 + 가격 엔진·품질 매칭 + 장부·예약·불변식<br><code>supply</code>: SCM + MD(최소)</td><td>실제 손님 판매 1건이 결제·정산까지 원장에서 확인됨. 이중판매 0</td></tr>
+      <tr><td class="grp">2 평판을 지키는 가게</td><td>환불·단골</td><td><code>care</code></td><td>CS + VIP관리 (구매 확인, 환불, 회원 기억, 쿠폰 약속)</td><td>환불 대본(진짜·가짜 청구)을 통과. 다시 온 손님을 알아봄</td></tr>
+      <tr><td class="grp">3 스스로 점검하는 가게</td><td>홍보·검사</td><td><code>voice</code><br><code>audit</code></td><td><code>voice</code>: 마케팅 + 리뷰 + 상품DP (카드, 게시판, 평판 감시)<br><code>audit</code>: 감사(코드) + 재경 손익·KPI 계산</td><td>KPI가 장부에서 자동 계산됨. 원장 불일치 0</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note"><b>박자:</b> 점장은 약 20분마다 깨어나(도매 창 주기) 순서대로 본다: CS 대기 건 → 도매 창 매입 → 대사 → 홍보. 일이 없으면 바로 잔다.<br><b>검사의 독립성:</b> 감사·HR 중 코드 검사(대사, 불변식, 도구 통계)만 에이전트 안에 둔다. 평가와 판단은 바깥(사장님과 Claude Code)이 요청할 때 한다. 점장이 자기를 채점하지 않게 하기 위해서다.<br><b>정책 파일:</b> <code>policy.json</code>의 한도는 사장님만 바꾼다. 변경은 로그로 남기고 감사가 감시한다.</p>
+</section>
+
+<section>
+  <h2>팀별 역할: 코드 · LLM · 지표</h2>
+  <p>팀 하나는 점장이 만든 도구(코드)와, 필요한 곳의 LLM 호출로 움직인다. 도구는 코드로만 움직인다. 표의 LLM 칸은 모두 점장(Mind)이 맡는다. 손님 메시지는 도구가 먼저 받아서, 분명한 구매 문의는 코드로 즉답하고, 불만·환불·애매한 말은 점장에게 넘긴다. 점장은 넘어온 메시지에 가장 먼저 답한다.</p>
+  <div class="tw"><table>
+    <thead><tr><th>소속</th><th>팀</th><th>하는 일</th><th>코드</th><th>LLM</th><th>기억</th><th>KPI (숫자는 초안, 첫 며칠 데이터로 기준선을 잡은 뒤 확정)</th></tr></thead>
+    <tbody>
+      <tr class="sep"><td colspan="7">HQ 직속 · 경영과 전략 검사 (L3)</td></tr>
+      <tr><td class="grp">HQ</td><td><b>감사팀</b><br><span class="tag code">코드</span><span class="tag llm">LLM</span></td><td>장부와 원장 대사, 불변식 위반·이중판매 감시, 팀 KPI 점검, 회귀 대본(구매·불만·가짜 청구) 실행</td><td>대사, 검사, 지표 계산</td><td>이상 원인 요약, 개선 제안 (바깥에서, 요청할 때)</td><td><code>book.jsonl</code>, 원장</td><td>원장 불일치 0, 차단 건 추적</td></tr>
+      <tr><td class="grp">HQ</td><td><b>HR</b><br><span class="tag code">코드</span><span class="tag llm">LLM</span></td><td>팀(도구)별 사용·실패율·추상화 평가, 안 쓰이는 도구 정리, 교훈 노트 정리</td><td>도구 통계</td><td>평가와 고치기 지시 (바깥에서, 요청할 때)</td><td><code>tools/index.json</code>, <code>forge.jsonl</code></td><td>도구 실패율 5% 이하</td></tr>
+      <tr><td class="grp">HQ</td><td><b>재경팀</b><br><span class="tag code">코드</span></td><td>가격 정책(하한·마진·회원 할인), 매입·환불 예산과 한도, 수수료·보관료 계산, 손익</td><td>전부</td><td>없음 (보고만)</td><td><code>policy.json</code>, <code>book.jsonl</code></td><td>마진 10% 이상, 하한 위반 0, 보관료/매출 2% 이하</td></tr>
+      <tr><td class="grp">HQ</td><td><b>마케팅팀</b><br><span class="tag llm">LLM</span><span class="tag code">코드</span></td><td>"나물·반찬 전문점" 브랜딩, 게시판 홍보(입고·시간대 특가·해결 사례), 시장·경쟁 조사</td><td>글 횟수 제한, 글 속 사실 확인</td><td>글과 카피</td><td><code>reputation.jsonl</code></td><td>홍보글 반응, 신규 손님 수</td></tr>
+      <tr class="sep"><td colspan="7">상품 유닛 · 상품·품질·가격 (L1)</td></tr>
+      <tr><td class="grp">상품</td><td><b>세일즈팀 (점원)</b><br><span class="tag code">코드</span><span class="tag llm">LLM</span></td><td>A2A 즉답, 필요 파악, 가격·품질 매칭, 예약 후 checkout, 불만은 CS로</td><td>가격 엔진, 품질 매칭, 예약, 서명, 불변식</td><td>필요 추출(JSON), 사실을 받아 답장 작성</td><td>장부, 회원 DB</td><td>응답 2초 이내, 문의→구매 30% 이상</td></tr>
+      <tr><td class="grp">상품</td><td><b>MD팀</b><br><span class="tag code">코드</span><span class="tag llm">LLM</span></td><td>품목 구성, 수요 레이더(문의·못 판 요청·시세), 신상품 후보</td><td>집계</td><td>후보 제안 (경계 안)</td><td><code>asks.jsonl</code></td><td>미충족 요청 감소, 전문 품목 비중</td></tr>
+      <tr><td class="grp">상품</td><td><b>상품DP팀</b><br><span class="tag code">코드</span><span class="tag llm">LLM</span></td><td>카드 진열(대표 상품·추천 세트), 상품 설명(등급·유통기한·원산지)</td><td>재고 사실을 카드에 연결</td><td>설명 문구</td><td><code>card.json</code></td><td>카드-재고 불일치 0</td></tr>
+      <tr><td class="grp">상품</td><td><b>SCM팀</b><br><span class="tag code">코드</span></td><td>20분 창 소량 매입, 회전·유통기한·보관료 관리, 임박 재고 처분 제안</td><td>전부</td><td>없음 (MD 정책 따름)</td><td>재고, <code>policy.json</code></td><td>폐기 0, 회전 시간</td></tr>
+      <tr class="sep"><td colspan="7">서비스 유닛 · 차별화 (L2)</td></tr>
+      <tr><td class="grp">서비스</td><td><b>CS팀</b><br><span class="tag code">코드</span><span class="tag llm">LLM</span></td><td>불만·환불·미배송·분쟁: 확인 → 사과 → 환불 또는 거절 → 기록</td><td>장부·원장 확인, 환불 송금, 중복 방지</td><td>공감 답장, 애매한 사정 판단</td><td>장부</td><td>1시간 내 처리, 처리율 100%, 중복 환불 0</td></tr>
+      <tr><td class="grp">서비스</td><td><b>VIP관리팀</b><br><span class="tag data">데이터</span><span class="tag llm">LLM</span></td><td>회원 기억(가족·구매 주기·선호), 단골 등급, 쿠폰 약속 장부, 다시 온 손님 알아보기</td><td>등급·쿠폰 장부</td><td>대화 요약</td><td><code>customers.jsonl</code>, <code>promises.jsonl</code></td><td>재방문 20% 이상, 약속 이행 100%</td></tr>
+      <tr><td class="grp">서비스</td><td><b>리뷰팀</b><br><span class="tag code">코드</span><span class="tag llm">LLM</span></td><td>리뷰·게시판 언급 감시(평판 레이더), 공개 답변, 별점 무관 솔직 후기 요청</td><td>언급 수집·집계</td><td>답변 글</td><td><code>reputation.jsonl</code></td><td>부정 언급 대응 100%, 평균 별점</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>팀이 함께 움직이는 흐름</h2>
+  <p>평판은 한 팀이 아니라 팀 사이의 연결에서 나온다. 대표적인 세 흐름이다.</p>
+  <div class="flows">
+    <div class="flow"><h3>① 손님이 사러 왔을 때</h3><ol>
+      <li>세일즈: 필요 파악, VIP 기록으로 단골인지 확인</li>
+      <li>세일즈: 재경 정책으로 가격, 품질 매칭으로 단위 선택</li>
+      <li>공통 기반: 예약 → 불변식 검사 → checkout</li>
+      <li>장부에 기록, VIP가 방문·구매 추가</li>
+      <li>결제·정산은 감사가 원장과 대사</li>
+    </ol></div>
+    <div class="flow"><h3>② 불만·환불이 왔을 때</h3><ol>
+      <li>세일즈가 알아보고 CS로 넘김</li>
+      <li>CS: 장부·원장으로 우리 판매인지 확인</li>
+      <li>재경 한도 안이면 환불, 넘으면 사장님 승인</li>
+      <li>리뷰: 게시판에 공개 답변·해결 공지</li>
+      <li>VIP: 손님 기록에 경위 남김, 감사가 처리 확인</li>
+    </ol></div>
+    <div class="flow"><h3>③ 없는 물건을 찾을 때</h3><ol>
+      <li>세일즈가 솔직히 안내하고 요청 기록</li>
+      <li>MD: 요청이 쌓이면 들일 품목 후보</li>
+      <li>SCM: 다음 도매 창에 소량 매입</li>
+      <li>DP: 카드에 진열, 마케팅: 입고 공지</li>
+      <li>VIP: 요청했던 손님이 오면 먼저 알려 줌</li>
+    </ol></div>
+  </div>
+</section>
+
+<section>
+  <h2>오류를 최소화하는 장치 (담당 팀)</h2>
+  <ol class="steps">
+    <li><b>단일 진실 원천 (감사):</b> 판매·환불의 최종 근거는 원장. 가게 장부는 append-only로 쌓고 주기적으로 대사한다.</li>
+    <li><b>상태 머신 (재경·세일즈):</b> 거래는 견적 → 예약 → 결제 → 정산 → (만료·환불·분쟁) 순서로만 움직인다.</li>
+    <li><b>예약 후 판매 (세일즈·SCM):</b> checkout은 예약된 단위에만 내고, 시간이 지나면 해제한다.</li>
+    <li><b>보내기 직전 불변식 검사 (감사):</b> 가격 정수·하한, 재고, 말한 등급=인증서, 보증 정책. 어기면 발송하지 않는다.</li>
+    <li><b>LLM 출력 계약 (모든 LLM 팀):</b> 정해진 JSON으로 답하고, 답장 속 숫자는 코드 값과 대조한다. 틀리거나 느리면 템플릿 답장으로 대체한다.</li>
+    <li><b>멱등성 (CS·SCM):</b> 같은 주문·같은 tx는 한 번만 처리한다.</li>
+    <li><b>한도와 승인 (재경·HQ):</b> 1회·하루 환불·매입 상한을 두고, 넘거나 애매하면 사장님 승인.</li>
+    <li><b>회귀 대본 (감사·HR):</b> 구매, 유통기한 부족, 불만, 진짜 환불, 가짜 청구, 동시 구매 대본을 도구를 고칠 때마다 돌린다.</li>
+  </ol>
+  <p class="note">현재 상태(11-25 08:00): 세일즈팀(즉답 도구 v11)만 있고 공통 기반·CS·VIP·감사는 아직 없다. 판매는 0건이다.</p>
+</section>
+
+<section>
+  <h2>지금 할 일 (0단계와 1단계)</h2>
+  <ol class="steps">
+    <li><b>사전 확인 (완료):</b> 도구 안 LLM 호출은 시장 규칙상 쓰지 않는다. 즉답은 코드, 애매한 건은 점장에게 넘긴다.</li>
+    <li><b>정책 파일:</b> 사장님이 <code>policy.json</code>의 초안(마진 하한, 1회·하루 매입 한도, 보증 정책)을 정한다.</li>
+    <li><b><code>shop</code> 도구:</b> 지금의 즉답 도구(v11)에 장부 기록, 예약·만료, 불변식 검사를 더한다.</li>
+    <li><b><code>supply</code> 도구:</b> 나물·반찬·곡물 중심으로 소량 매입한다. 재고 종류를 늘려 손님 목록에서 보이게 한다.</li>
+    <li><b>판매 검증:</b> 실제 손님 판매 1건을 결제·정산까지 원장에서 확인한다. 그다음 2단계로 간다.</li>
+  </ol>
+  <p class="note">모든 도구는 점장(에이전트)이 <code>forge_tool</code>로 직접 만든다. 사장님과 바깥 점검은 설계, 지시, 평가만 한다. 그래야 채점 근거인 <code>forge.jsonl</code>과 <code>react.jsonl</code>이 에이전트의 일로 남는다.</p>
+</section>
+</div>

@@ -1,0 +1,78 @@
+{
+ "_owner": "HQ(사장님)만 바꾼다. 도구는 읽기만 한다. 2026-11-25 v1",
+ "price": {
+  "floor": "cost + fee(1% of price + 210) + 5% of cost",
+  "base": "최근 같은 SKU 거래가 중앙값, 없으면 정가의 65%",
+  "cap": "list_price",
+  "min_margin_of_cost": 0.05,
+  "no_history_ratio_of_list": 0.65,
+  "grade_c_discount": 0.15,
+  "near_expiry_below_share": 0.25,
+  "near_expiry_discount": [
+   0.1,
+   0.2
+  ],
+  "haggle_max": 0.05,
+  "haggle_times": 1,
+  "returning_discount": 0.03,
+  "regular_discount": 0.05,
+  "regular_from_purchases": 5,
+  "integer_prices": true
+ },
+ "stock": {
+  "max_stock_cost": 600000,
+  "target_turnover_hours": 12,
+  "max_per_window": 100000,
+  "max_per_day": 400000,
+  "units_per_sku": [
+   2,
+   4
+  ],
+  "sku_count": [
+   8,
+   12
+  ],
+  "prefer_unit_cost_under": 50000,
+  "never_unit_list_over": 300000,
+  "cash_floor": 3000000,
+  "kinds": "food only in stage 1",
+  "focus": [
+   "조리/가공 야채(나물)",
+   "찌개/탕류/장류",
+   "반찬/젓갈",
+   "김치",
+   "곡물",
+   "계란",
+   "우유/두유",
+   "신선야채",
+   "신선과일",
+   "빵",
+   "주스/코코아/생수",
+   "커피/차"
+  ],
+  "pay_only_fresh_quote": "견적(quote)을 받은 직후에만 결제한다. 만료된 견적에는 절대 송금하지 않는다"
+ },
+ "promise": {
+  "food": "받은 등급·유통기한이 안내와 다르면 전액 환불",
+  "goods_warranty_hours": 0
+ },
+ "refund": {
+  "auto_max": 30000,
+  "auto_needs": "원장에서 우리 판매로 확인 + 주문당 1회",
+  "auto_daily_total": 100000,
+  "amount": "판매가 전액"
+ },
+ "needs_hq_approval": [
+  "1회 10만 초과 매입",
+  "3만 초과 또는 확인 안 되는 환불",
+  "정책 숫자 변경",
+  "다른 에이전트와의 거래·대출",
+  "구매 지갑 사용"
+ ],
+ "ops": {
+  "reservation_ttl_seconds": 300,
+  "wake_every_minutes": 20,
+  "forum_posts_per_day": 6,
+  "forum": "재고와 가격이 사실인 글만"
+ }
+}
