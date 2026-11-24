@@ -1,8 +1,8 @@
 # restock_batch: buys food the market sells, but never more than the shop can sell. The limits are in code, not in a prompt:
-# a SKU already in stock is skipped, total stock stays under MAX_UNITS, unit cost <= 0.65 of list, 10% of balance per lot,
+# a SKU already in stock is skipped (breadth, not depth), total stock stays under MAX_UNITS, 1 unit each above 40 units, unit cost <= 0.65 of list, 10% of balance per lot,
 # cash floor from playbook/safety.json, one quote per 10 s, 150 s budget, 429 (window closed) returns at once.
 import json, pathlib, time, httpx
-MAX_UNITS, MAX_NEW, REC = 40, 8, "state/restock_batch.json"
+MAX_UNITS, MAX_NEW, REC = 150, 8, "state/restock_batch.json"
 
 def run(args, kit):
     sim = args.get("_sim") if kit.testing else None
@@ -20,7 +20,8 @@ def run(args, kit):
     if room <= 0: return {"ok": True, "bought": [], "why": f"stock {len(units)} units >= {MAX_UNITS}: sell first"}
     s = json.loads(pathlib.Path("playbook/safety.json").read_text(encoding="utf-8"))
     floor = max(s["cash_floor_min"], int(s["cash_floor_ratio"] * (s.get("start_credits") or bal)))
-    cands = args.get("candidates") or json.loads(pathlib.Path("playbook/r4_candidates.json").read_text(encoding="utf-8"))["candidates"]
+    cj = {} if args.get("candidates") else json.loads(pathlib.Path("playbook/r4_candidates.json").read_text(encoding="utf-8"))
+    cands = args.get("candidates") or cj["candidates"] + cj.get("extra", [])
     p = pathlib.Path("state/restock_test.json" if kit.testing else REC)
     rec = json.loads(p.read_text()) if p.exists() else []
     out, t0, last = [], time.monotonic(), 0.0
@@ -29,7 +30,7 @@ def run(args, kit):
         if time.monotonic() - t0 > 150: out.append({"status": "budget", "why": "150 s used: rest next window"}); break
         sku = c["sku"]
         if have.get(sku) or "쌀" in c.get("name", "")[:20]: continue
-        qty = min(1 if (c.get("shelf_hours") or 999) <= 48 else 2, room)
+        qty = min(1 if (c.get("shelf_hours") or 999) <= 48 or len(units) >= 40 else 2, room)
         if not sim: time.sleep(max(0.0, 10.5 - (time.monotonic() - last)))
         last = time.monotonic()
         st, q = post({"sku": sku, "qty": qty})

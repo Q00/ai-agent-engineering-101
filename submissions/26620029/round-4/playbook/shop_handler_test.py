@@ -12,7 +12,7 @@ def test(run, kit):
     ]
     sim = {"units": units, "catalog": {"S1": 5000, "S2": 12900, "S3": 10900}}
     assert run({"text": "환불해 주세요", "_sim": sim, "_now": now}, kit).get("defer")
-    assert run({"text": "3인 가족 추천해 주세요", "_sim": sim, "_now": now}, kit).get("defer")
+    assert run({"text": "3인 가족 추천해 주세요", "_sim": sim, "_now": now}, kit).get("defer")   # no item word
     assert run({"text": "커튼 있어요?", "_sim": sim, "_now": now}, kit).get("defer")
     # tofu for tonight: the shortest unit that still lasts (u-1, 20 h left, under 24 h so 0.65 of list)
     r = run({"text": "두부 있어요? 오늘 저녁에 먹을 거예요", "_sim": sim, "_now": now}, kit)
@@ -29,5 +29,10 @@ def test(run, kit):
     assert r4["data"]["price"] == 9805, r4
     # all held units: nothing left for tofu -> defer to the model
     assert run({"text": "두부 하나 더요", "_sim": sim, "_now": now + 60}, kit).get("defer")
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    rc = run({"text": "시금치 있어요? C등급은 안 살게요", "_sim": sim, "_now": now}, kit)
+    assert rc.get("defer"), rc                                    # only a C spinach: refuse it, let the model answer
+    rf = run({"text": "가족 4명이 먹을 계란 있나요?", "_sim": sim, "_now": now}, kit)
+    assert rf["data"]["sku"] == "S2", rf                          # a family word no longer hides an item
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     return {"tonight": r["reply"][:80], "weekend_price": r2["data"]["price"]}

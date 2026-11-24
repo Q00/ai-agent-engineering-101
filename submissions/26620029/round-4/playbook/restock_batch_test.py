@@ -13,7 +13,7 @@ def test(run, kit):
     r = run({"candidates": cands, "_sim": {"inventory": inv, "quotes": q}}, kit)
     got = {b["sku"]: b["status"] for b in r["bought"]}
     assert got == {"B": "bought", "C": "too_dear"}, r        # A skipped (in stock), D skipped (rice)
-    full = {"balance": 4000000, "units": [{"sku": "Z", "unit": f"u{i}"} for i in range(40)]}
+    full = {"balance": 4000000, "units": [{"sku": "Z", "unit": f"u{i}"} for i in range(150)]}
     assert run({"candidates": cands, "_sim": {"inventory": full, "quotes": []}}, kit)["bought"] == []
     closed = run({"candidates": cands[1:2], "_sim": {"inventory": inv, "quotes": [(429, {"wait": 300})]}}, kit)
     assert closed["window_closed"] and closed["wait"] == 300

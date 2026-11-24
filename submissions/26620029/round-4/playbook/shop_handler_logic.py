@@ -1,6 +1,6 @@
 import hashlib, json, pathlib, re, time, uuid, httpx
 RES, CAT, HOLD = "state/reserved.json", "state/catalog_cache.json", 900
-DEFER = ("환불", "고장", "불량", "상했", "썩", "불만", "항의", "돌려", "취소", "추천", "골라", "상담", "예산", "식구", "가족", "묶음")
+DEFER = ("환불", "고장", "불량", "상했", "썩", "불만", "항의", "돌려", "취소")
 SYN = {"달걀": "계란", "에그": "계란", "물": "생수", "알타리": "총각김치", "요구르트": "요거트"}
 STOP = set("있어요 있나요 있어 얼마 얼마예요 가격 재고 살게요 주세요 구매 결제 오늘 내일 저녁 아침 점심 정도 혹시 그리고 하나 필요 필요해요 있으면 사장님 안녕하세요 감사합니다 등급 유통기한 남은 언제까지 먹을 거예요".split())
 
@@ -73,6 +73,9 @@ def _run(args, kit):
     try: hold = {u: t for u, t in json.loads(pathlib.Path(RES).read_text()).get("reservations", {}).items() if now - t < HOLD}
     except Exception: hold = {}
     need = need_hours(text) or need_hours(hist)
+    if "하루" in text and need is None: need = 24
+    noc = bool(re.search(r"C\s*등급", text) and re.search(r"(안|않|말|빼|제외|싫)", text))
+    if noc: units = [u for u in units if str(u.get("grade")).upper() != "C"]
     found = pick(units, words(text) or words(hist), need, now, hold)
     haggle = any(w in text for w in ("깎", "할인", "싸게"))
     lines, cos = [], []
