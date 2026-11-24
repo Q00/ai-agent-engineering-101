@@ -1,0 +1,12 @@
+name: shop_a2a
+description: A2A handler: answers customers in Korean with checkout_jwt offer from inventory; settles payment_mandate. args per a2a handler.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 10
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 1
