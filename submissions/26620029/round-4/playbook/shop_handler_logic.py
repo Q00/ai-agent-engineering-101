@@ -18,6 +18,7 @@ def words(t):
     out = []
     for w in re.findall(r"[가-힣A-Za-z0-9]+", t):
         w = re.sub(r"(은|는|이|가|을|를|도|만|요|랑|하고|으로|로|좀)$", "", w)
+        if re.search(r"\d", w): continue                    # "2kg", "300g", "20구" match too many names
         if w in SYN or (len(w) >= 2 and w not in STOP): out.append(SYN.get(w, w))
     return out
 
@@ -37,7 +38,7 @@ def catalog(kit):
 def pick(units, ws, need, now, hold):
     by = {}
     for u in units:
-        s = sum(1 for w in ws if w in u.get("name", ""))
+        s = sum(len(w) for w in ws if w in u.get("name", ""))   # longer, more specific words count more
         left = (float(u["expires_at"]) - now) / 3600 if u.get("expires_at") else None
         if u["unit"] in hold or not s or (left is not None and left <= 0.5): continue
         by.setdefault(u["sku"], []).append((s, left, u))

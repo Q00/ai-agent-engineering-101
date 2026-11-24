@@ -30,6 +30,11 @@ def test(run, kit):
     # all held units: nothing left for tofu -> defer to the model
     assert run({"text": "두부 하나 더요", "_sim": sim, "_now": now + 60}, kit).get("defer")
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    units.append({"unit": "u-5", "sku": "S4", "name": "총각김치 2kg", "cost": 7000, "grade": "B", "expires_at": now + 90 * 3600})
+    units.append({"unit": "u-6", "sku": "S5", "name": "제철과일 사과 가정용 2kg", "cost": 4000, "grade": "B", "expires_at": now + 30 * 3600})
+    sim["catalog"].update({"S4": 14500, "S5": 8500})
+    ra = run({"text": "사과 2kg 하나 살게요", "_sim": sim, "_now": now}, kit)
+    assert ra["data"]["sku"] == "S5" and not ra["data"].get("options"), ra      # "2kg" must not bring the kimchi
     rc = run({"text": "시금치 있어요? C등급은 안 살게요", "_sim": sim, "_now": now}, kit)
     assert rc.get("defer"), rc                                    # only a C spinach: refuse it, let the model answer
     rf = run({"text": "가족 4명이 먹을 계란 있나요?", "_sim": sim, "_now": now}, kit)
