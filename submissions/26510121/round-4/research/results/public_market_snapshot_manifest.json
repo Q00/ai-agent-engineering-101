@@ -1,0 +1,52 @@
+{
+  "retrieved_at": "2026-11-23T15:12:45.162739+00:00",
+  "endpoints": {
+    "stats": {
+      "url": "https://market.ourolabs.ai/api/stats",
+      "status": 200,
+      "sha256": "0414eb90009c286ebfdb0f84245317d2ad5a7ec2de22f2543dc173bffa01c69a",
+      "round": 3,
+      "round_counts": {
+        "0": {
+          "results": 2213,
+          "deals": 1252,
+          "walkaways": 961
+        },
+        "1": {
+          "results": 2670,
+          "deals": 1812,
+          "walkaways": 858
+        },
+        "2": {
+          "results": 1078288,
+          "deals": 659744,
+          "walkaways": 346674
+        },
+        "3": {
+          "results": 2200942,
+          "deals": 1008510,
+          "walkaways": 899402
+        }
+      }
+    },
+    "agents": {
+      "url": "https://market.ourolabs.ai/api/agents",
+      "error": "HTTPError: 404 Client Error: Not Found for url: https://market.ourolabs.ai/api/agents"
+    },
+    "shops": {
+      "url": "https://market.ourolabs.ai/api/shops",
+      "status": 200,
+      "sha256": "c0e4b6e303174add36a4d9a7796bab1ac39e7ba2fa7b390b3488710470f6e217",
+      "round": 3,
+      "shops_count": 10
+    },
+    "chain": {
+      "url": "https://market.ourolabs.ai/api/chain",
+      "error": "HTTPError: 404 Client Error: Not Found for url: https://market.ourolabs.ai/api/chain"
+    },
+    "restock": {
+      "url": "https://market.ourolabs.ai/api/restock",
+      "error": "HTTPError: 503 Server Error: Service Unavailable for url: https://market.ourolabs.ai/api/restock"
+    }
+  }
+}
