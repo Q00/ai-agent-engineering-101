@@ -15,7 +15,7 @@ from unittest.mock import patch
 
 import httpx
 
-from observation import API, PAGE, SHOP, mount_preview, observation, render
+from observation import API, OFFER, PAGE, SHOP, mount_preview, observation, render
 
 SHARED = Path(__file__).resolve().parents[4] / "scripts" / "round4"
 sys.path.insert(0, str(SHARED))
@@ -126,7 +126,7 @@ class PreviewTests(unittest.TestCase):
         async def check():
             # ASGI transport does not make a socket connection.
             async with httpx.AsyncClient(transport=httpx.ASGITransport(app=gate), base_url="http://fixture") as client:
-                for path in (PAGE, API):
+                for path in (PAGE, API, OFFER):
                     self.assertEqual((await client.get(path)).status_code, 401)
                 client.cookies.set(miniapp.COOKIE, key)
                 self.assertEqual((await client.get("/live_market.json")).json(), {"rank": 9})
@@ -144,6 +144,38 @@ class PreviewTests(unittest.TestCase):
 
         with patch("observation.time.time", return_value=NOW):
             asyncio.run(check())
+
+    def test_page_tool_returns_aggregate_via_real_kit_without_model(self):
+        # Act as the owner page over in-process ASGI; the separate JS test exercises its handler.
+        key = secrets.token_urlsafe(12)
+        mind = types.SimpleNamespace(app_tools={})
+        gate = miniapp.app(self.root, mind, types.SimpleNamespace(tools={}), None, key=key)
+        mount_preview(gate, self.db, shop_root=self.root)
+        name = "app_mj_observation"
+        self.assertNotIn(name, mind.app_tools)
+
+        async def cycle():
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=gate), base_url="http://fixture",
+                                         cookies={miniapp.COOKIE: key}) as page:
+                descriptor = {"tools": [{"name": "mj_observation", "description": "Public aggregates"}]}
+                self.assertEqual((await page.post("/api/offer", json=descriptor)).status_code, 403)
+                headers = {"x-page-token": gate.state.page_token}
+                registered = await page.post("/api/offer", json=descriptor, headers=headers)
+                self.assertIn(name, registered.json()["offered"])
+                task = asyncio.create_task(asyncio.to_thread(mind.app_tools[name][1], {}))
+                for _ in range(100):
+                    pending = (await page.get("/api/state")).json()["calls"]
+                    if pending:
+                        break
+                    await asyncio.sleep(0.005)
+                self.assertEqual([c["name"] for c in pending], [name])
+                result = (await page.get(API)).json()
+                response = await page.post("/api/answer", headers=headers, json={"id": pending[0]["id"], "result": result})
+                self.assertTrue(response.json()["ok"])
+                self.assertEqual(await asyncio.wait_for(task, 2), self.view())
+
+        with patch("observation.time.time", return_value=NOW), patch.object(miniapp, "CALL_WAIT", 2):
+            asyncio.run(cycle())
 
 
 if __name__ == "__main__":

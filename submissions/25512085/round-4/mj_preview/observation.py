@@ -19,6 +19,7 @@ FRESH_SECONDS = 300
 SHOP = "온종일마트"
 PAGE = "/mj-observation"
 API = "/api/mj-observation"
+OFFER = "/mj-observation-offer.js"
 KST = timezone(timedelta(hours=9))
 
 
@@ -137,22 +138,28 @@ def render(data):
         if l["state"] == "fresh":
             lines.append(f"표본 직전 1시간 시장 전체 R4 정산 {l['market_settles_1h']}건 "
                          f"(봉인 {l['sealed_1h']}건 포함) · 원장 {l['through_seq']}번까지")
-    return ('<!doctype html><html lang="ko"><meta charset="utf-8"><meta http-equiv="refresh" '
-            'content="30"><meta name="viewport" content="width=device-width, initial-scale=1">'
+    return ('<!doctype html><html lang="ko"><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">'
             '<title>MJ 공개 관측</title><main><h1>MJ 공개 관측</h1>' +
-            "".join("<p>" + escape(line) + "</p>" for line in lines) + "</main></html>")
+            "".join("<p>" + escape(line) + "</p>" for line in lines) +
+            '<p><a href="/mj-observation">다시 조회</a></p>'
+            '<p>선택 사항: 공개 집계만 샵에이전트에 제공합니다. 집계가 모델에 전달될 수 있습니다. '
+            '이 화면을 닫으면 조회 요청에 답하지 못합니다. 판매·결제 판단에는 쓰지 마세요.</p>'
+            '<button type="button" id="mj-offer">에이전트에 조회 도구 제공</button>'
+            '<p role="status" id="mj-result"></p></main><script src="/miniapp.js"></script>'
+            '<script src="/mj-observation-offer.js"></script></html>')
 
 
 def mount_preview(gate, observer_db, *, shop_root):
-    """Opt-in only. Register two read-only routes *inside* the existing Gate."""
+    """Opt-in only. Register the read-only view, data and script inside the Gate."""
     import miniapp
-    from starlette.responses import HTMLResponse, JSONResponse
+    from starlette.responses import HTMLResponse, JSONResponse, Response
     from starlette.routing import Route
 
     if not isinstance(gate, miniapp.Gate) or not gate.key:
         raise ValueError("The private miniapp Gate is required")
     routes = gate.inner.router.routes
-    if any(getattr(r, "path", None) in (PAGE, API) for r in routes):
+    if any(getattr(r, "path", None) in (PAGE, API, OFFER) for r in routes):
         raise ValueError("MJ preview route already exists")
     # The DB must remain outside the app's static file tree; only aggregates travel to the page.
     path = Path(observer_db).resolve()
@@ -160,6 +167,10 @@ def mount_preview(gate, observer_db, *, shop_root):
         raise ValueError("Keep the observer DB outside app/")
     headers = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
                "Referrer-Policy": "no-referrer"}
+    offer_script = Path(__file__).with_name("offer.js").read_text(encoding="utf-8")
+
+    async def sdk(_req):
+        return Response(offer_script, media_type="text/javascript", headers=headers)
 
     async def get(req):
         data = await asyncio.to_thread(observation, path)
@@ -168,5 +179,6 @@ def mount_preview(gate, observer_db, *, shop_root):
             return JSONResponse(data, status_code=status, headers=headers)
         return HTMLResponse(render(data), status_code=status, headers=headers)
 
-    routes[:0] = [Route(PAGE, get, methods=["GET"]), Route(API, get, methods=["GET"])]
+    routes[:0] = [Route(PAGE, get, methods=["GET"]), Route(API, get, methods=["GET"]),
+                  Route(OFFER, sdk, methods=["GET"])]
     return gate
