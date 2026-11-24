@@ -248,6 +248,15 @@ button:disabled{cursor:default}
 .kpi b{display:block;font-size:clamp(17px,5.6vw,21px);font-weight:750;letter-spacing:-.02em;margin-top:2px;line-height:1.25;overflow-wrap:anywhere}
 .kpi b small{font-size:12px;font-weight:600;color:var(--text-mute);margin-left:2px;letter-spacing:0;white-space:nowrap}
 .pair{display:flex;gap:22px;flex-wrap:wrap}
+.hbars{display:flex;align-items:flex-end;gap:4px;height:92px;margin-top:6px}
+.hbar{flex:1;min-width:6px;display:flex;flex-direction:column;justify-content:flex-end;position:relative}
+.hbar i{display:block;background:var(--line-strong);border-radius:3px 3px 0 0}
+.hbar i.o{background:var(--ok);position:absolute;bottom:0;left:22%;right:22%;border-radius:3px 3px 0 0}
+.hlab{display:flex;gap:4px;font-size:10.5px;color:var(--text-mute);margin-top:3px}.hlab span{flex:1;min-width:6px;text-align:center;overflow:hidden}
+.legend{display:flex;gap:12px;font-size:12px;color:var(--text-mute);margin-top:6px}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.tagok{color:var(--ok);font-weight:700}.tagbad{color:var(--fail);font-weight:700}
+.advice{border-left:3px solid var(--info);padding:6px 10px;margin:6px 0;background:var(--info-bg);border-radius:6px;font-size:13.5px;line-height:1.5}
+.advice button{margin-top:6px;min-height:32px;padding:0 12px;border-radius:9px;border:1px solid var(--line-strong);background:var(--surface);font-size:13px;font-weight:650}
 .pair b{font-size:24px;font-weight:750;letter-spacing:-.02em}
 .pair small{font-size:12.5px;color:var(--text-mute);margin-left:3px;font-weight:600}
 .mut{color:var(--text-mute);font-size:13px;margin:8px 0 0}
@@ -1192,10 +1201,62 @@ function renderDash() {
   const model = llm.model ? String(llm.model) : '';
   const m1 = meter('오늘', num(llm.spent_today_usd), num(llm.daily_cap_usd)), m2 = meter('전체', num(llm.spent_total_usd), num(llm.total_cap_usd));
   h += `<section class="card"><h3>LLM 비용${model ? `<span class="r mono" title="${esc(model)}">${esc(model)}</span>` : ''}</h3>${m1 || m2 ? m1 + m2 : '<p class="none">비용 정보가 없습니다.</p>'}</section>`;
+  // market: our share of the market's deals, hour by hour (metrics from ops/market_db.py)
+  const mt = obj(s.metrics), ou = obj(mt.ours);
+  if (Object.keys(mt).length) {
+    const hrs = (Array.isArray(mt.hourly) ? mt.hourly : []).slice(-12);
+    const top = Math.max(1, ...hrs.map(x => num(obj(x).market) || 0));
+    const share = num(mt.share_3h);
+    h += `<section class="card span2" aria-label="시장"><h3>시장 거래<span class="r">최근 3시간 점유율 ${share != null ? Math.round(share * 100) + '%' : '—'} · 시장 ${num(mt.market_deals_3h) != null ? int(mt.market_deals_3h) : '—'}건</span></h3>`;
+    if (hrs.length) {
+      h += `<div class="hbars" role="img" aria-label="시간대별 시장 거래와 우리 거래">${hrs.map(x => { const o = obj(x), m = num(o.market) || 0, u = num(o.ours) || 0;
+        return `<div class="hbar" title="${esc(String(o.hour))}: 시장 ${m}건, 우리 ${u}건"><i style="height:${Math.round(m / top * 88)}px"></i><i class="o" style="height:${Math.round(u / top * 88)}px"></i></div>`; }).join('')}</div>
+        <div class="hlab">${hrs.map(x => `<span>${esc(String(obj(x).hour || '').slice(-3))}</span>`).join('')}</div>
+        <div class="legend"><span><i style="background:var(--line-strong)"></i>시장 전체</span><span><i style="background:var(--ok)"></i>우리</span></div>`;
+    }
+    h += `</section>`;
+    // selling efficiency
+    const conv = num(ou.conversion_1h);
+    h += `<div class="kpis span2">
+      <div class="card kpi"><span class="lbl">1시간 판매</span><b>${num(ou.deals_1h) != null ? int(ou.deals_1h) + '<wbr><small>건</small>' : '—'}</b></div>
+      <div class="card kpi"><span class="lbl">제안→구매</span><b>${conv != null ? Math.round(conv * 100) + '<wbr><small>%</small>' : '—'}</b></div>
+      <div class="card kpi"><span class="lbl">1시간 이익</span><b>${num(ou.gain_1h) != null ? kr(ou.gain_1h) : '—'}</b></div></div>`;
+    // stock against the agent's target, spoilage
+    const sc = num(ou.stock_cost_est), tg = num(ou.target), sp = num(ou.spoilage_6h);
+    h += `<section class="card"><h3>재고 목표</h3><div class="pair"><div><b>${sc != null ? kr(sc) : '—'}</b><small>지금</small></div><div><b>${tg != null ? kr(tg) : '—'}</b><small>목표</small></div></div>
+      <p class="mut">폐기(6시간) ${sp != null ? (sp * 100).toFixed(1) + '%' : '—'}${num(ou.expired_cost_6h) ? ' · ' + kr(ou.expired_cost_6h) : ''}</p></section>`;
+    // price experiment
+    const arms = obj(mt.arms);
+    const armRows = Object.keys(arms).sort().map(k => { const a = obj(arms[k]); return `<tr><td>${k === '0' ? '기준가' : k === '1' ? '8% 낮게' : esc(k)}</td><td>${int(num(a.offers) || 0)}</td><td>${int(num(a.sold) || 0)}</td><td>${num(a.conversion) != null ? Math.round(a.conversion * 100) + '%' : '—'}</td><td>${num(a.gain_per_offer) != null ? int(a.gain_per_offer) : '—'}</td></tr>`; }).join('');
+    h += `<section class="card"><h3>가격 실험</h3>${armRows ? `<div class="tbl"><table><thead><tr><th>그룹</th><th>제안</th><th>판매</th><th>구매율</th><th>제안당 이익</th></tr></thead><tbody>${armRows}</tbody></table></div>` : '<p class="none">아직 없음</p>'}</section>`;
+    // what customers asked for and we lacked; what sells
+    const un = Array.isArray(mt.unserved_top) ? mt.unserved_top : [], sell = Array.isArray(mt.selling_3h) ? mt.selling_3h : [];
+    h += `<section class="card"><h3>못 판 요청<span class="r">3시간 ${num(mt.unserved_3h) != null ? int(mt.unserved_3h) : 0}건</span></h3>${un.length ? '<p class="mut">' + un.map(x => esc(String(x[0])) + ' ×' + int(x[1])).join(', ') + '</p>' : '<p class="none">없음</p>'}</section>`;
+    h += `<section class="card"><h3>잘 팔리는 품목 (시장)</h3>${sell.length ? '<p class="mut">' + sell.map(x => esc(String(x[0])) + ' ×' + int(x[1])).join(', ') + '</p>' : '<p class="none">없음</p>'}</section>`;
+    // competitors
+    const comp = Array.isArray(mt.competitors) ? mt.competitors : [];
+    if (comp.length) h += `<section class="card span2"><h3>가게별 (최근 3시간)</h3><div class="tbl"><table><thead><tr><th>가게</th><th>거래</th><th>매출</th><th>재고</th></tr></thead><tbody>${comp.map(c => { const o = obj(c); return `<tr><td>${esc(String(o.shop))}</td><td>${int(num(o.deals_3h) || 0)}</td><td>${kr(num(o.amount_3h) || 0)}</td><td>${int(num(o.stock_units) || 0)}</td></tr>`; }).join('')}</tbody></table></div></section>`;
+    // village
+    const vl = obj(mt.village);
+    if (Object.keys(vl).length) h += `<section class="card"><h3>마을</h3><p class="mut">${esc([vl.weekday, vl.part, vl.weather].filter(Boolean).join(' · '))}${vl.market_day ? ' · <b>장날</b>' : ''}${vl.payday ? ' · <b>월급날</b>' : ''}<br>시장에 나온 손님 ${int(num(vl.in_town) || 0)} · 오고 싶은 집 ${int(num(vl.wanting_to_come) || 0)}</p></section>`;
+  }
+  // our shop answering a test customer (ops/watch.py every 10 minutes)
+  const pr = obj(s.probe);
+  if (Object.keys(pr).length) h += `<section class="card"><h3>응대 점검</h3><p class="mut">${pr.ok ? '<span class="tagok">정상</span>' : '<span class="tagbad">이상</span>'} · ${num(pr.s) != null ? pr.s + '초' : ''}${pr.offer ? ' · 제안 있음' : ''}<br>${esc(String(pr.q || ''))} · ${pr.ts ? esc(rel(toMs(pr.ts))) : ''}</p></section>`;
+  // the strategist's direction and the analyst's advice (buttons send the advice to the agent as the owner)
+  const sg = obj(s.strategy);
+  if (sg.summary) h += `<section class="card span2"><h3>전략<span class="r">${sg.at ? esc(rel(toMs(sg.at))) : ''}${sg.model ? ' · ' + esc(String(sg.model)) : ''}</span></h3><div class="advice">${esc(String(sg.summary))}</div></section>`;
+  const adv = obj(s.advice), items = Array.isArray(adv.items) ? adv.items : [];
+  if (items.length) h += `<section class="card span2"><h3>권고<span class="r">${adv.at ? esc(rel(toMs(adv.at))) : ''}</span></h3>${items.slice(0, 5).map((it, i) => { const o = obj(it);
+    return `<div class="advice"><b>${esc(String(o.title || ''))}</b><br>${esc(String(o.why || ''))}${o.message ? `<br><button type="button" data-adv="${i}">에이전트에게 보내기</button>` : ''}${o.applied ? ' <span class="tagok">보냄</span>' : ''}</div>`; }).join('')}</section>`;
   // alerts: from the ops script and from the agent (owner_alert)
   h += `<section class="card span2" id="alertsCard"></section></div>`;
   el.innerHTML = h;
   $('dashRefresh').onclick = () => loadStatus();
+  el.querySelectorAll('[data-adv]').forEach(b => b.onclick = () => {
+    const it = obj((obj(sdata && sdata.advice).items || [])[Number(b.dataset.adv)]);
+    if (it.message && confirm('이 권고를 에이전트에게 보낼까요?\n\n' + it.message)) { send(String(it.message)); b.disabled = true; b.textContent = '보냄'; }
+  });
   paintFresh();
   renderAlerts();
   drawSpark();
