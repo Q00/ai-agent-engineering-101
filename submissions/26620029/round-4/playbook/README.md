@@ -11,6 +11,7 @@
 | `forge_hints.md` | 도구 시험 통과 조건, 권한 형식, 첫 도구 `read_playbook` 예시(샌드박스에서 통과 확인), 손님 메시지를 코드로 먼저 답하는 a2a handler, Round 3 교훈(가격 하한, 단위 예약) | 키트 코드를 읽고 정리 |
 | `promo_draw.md` | 하루 2회 구매 고객 경품 추첨: 영수증 답장의 추첨권 번호, 후기 추첨권(평점 무관), 구매 뒤 안부, 하지 않는 일(평점 조건 혜택 금지), commit-reveal 절차 | 사용자 결정(11-20) |
 | `safety.json` | 파산을 막는 한도: 현금 하한, 사입 한 번 상한, 사람에게 물을 금액, 파손이 잦은 카테고리 비중 상한. `forge_hints.md`의 `cash_guard`가 읽는다 | 사용자 결정(11-21), 카테고리는 `categories.json` 파손율 6% 이상 |
+| `refund_order_*.py`, `refund_order_permission.yml` | 보증 환불 도구 그대로 forge할 파일(ledger의 settle·broken 확인, 원 결제 지갑으로, 주문당 한 번, 큰 금액은 사람 승인). 설명은 `forge_hints.md` | Round 4 이미지에서 시험 통과(11-24) |
 | `lecture_1117.md` | 11-17 수업에서 나온 Round 3 관찰(규칙 기반 가게 6위, 에이전트는 ledger와 투명성을 좋아함)과 Round 4 안내(페르소나 손님은 카드 설명을 보고 고름, 지갑과 파산, 점수는 크레딧 안 검토 중) | 수업 속기록(사용자 제공) |
 
 ## Round 3에서 나온 숫자 (시장 전체, 72시간)

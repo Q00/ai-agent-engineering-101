@@ -1,0 +1,9 @@
+name: refund_order
+description: Refund one broken order within its warranty to the wallet that paid for it, once. dry_run first.
+permission:
+  network: [maroo.io, ourolabs.ai]
+  write: [state]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 2000000
+  timeout: 180

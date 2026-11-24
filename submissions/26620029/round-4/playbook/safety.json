@@ -1,6 +1,6 @@
 {
- "about": "파산을 막는 한도(사용자 결정 11-21). 모든 사입·결제 도구는 돈을 보내기 전에 이 규칙으로 확인한다(forge_hints.md의 cash_guard). start_credits는 개장 날 첫 잔고로 채운다.",
- "start_credits": null,
+ "about": "파산을 막는 한도(사용자 결정 11-21). 모든 사입·결제 도구는 돈을 보내기 전에 이 규칙으로 확인한다(forge_hints.md의 cash_guard). start_credits는 ROUND4.md와 bank 카드의 시작 자본 5,000,000 크레딧(11-24 확인).",
+ "start_credits": 5000000,
  "cash_floor_ratio": 0.3,
  "cash_floor_min": 20000,
  "max_single_buy_ratio": 0.1,
@@ -26,6 +26,9 @@
   "한 번의 사입은 지금 잔고의 max_single_buy_ratio 이하.",
   "한 번에 잔고의 ask_person_above_ratio를 넘는 지출은 미니앱 채팅으로 사람에게 먼저 묻고, 승인 뒤에만 한다. 물을 방법이 없으면 하지 않는다.",
   "high_break_categories(Round 3 파손율 6% 이상) 재고는 재고 원가 합계의 high_break_stock_share_max 이하.",
-  "사입 도구의 permission.pay_limit는 pay_limit_stock_tool 이하로 둔다."
- ]
+  "사입 도구의 permission.pay_limit는 pay_limit_stock_tool 이하로 둔다.",
+  "환불은 refund_order 도구로만 한다(forge_hints.md). 보증 시간 안의 고장, 원 결제 지갑으로, 받은 금액(amount - shop_fee)만, 주문당 한 번. refund_auto_max를 넘거나 잔고의 refund_ask_person_above_ratio를 넘으면 사람에게 먼저 묻는다. 환불은 약속이므로 현금 하한 규칙으로 막지 않는다."
+ ],
+ "refund_auto_max": 200000,
+ "refund_ask_person_above_ratio": 0.2
 }
