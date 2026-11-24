@@ -1,6 +1,7 @@
 """Install Code Desk routes inside the *existing* miniapp Gate and router."""
 
 import asyncio
+from contextlib import asynccontextmanager
 import json
 from pathlib import Path
 import secrets
@@ -104,9 +105,17 @@ def wrap_app(miniapp, kit, desk_factory=CodeDesk):
             Route("/api/code/jobs/{job_id}/decline", api, methods=["POST"]),
         ]
         if desk is not None:
-            async def shutdown():
-                await asyncio.to_thread(desk.close)
-            inner.add_event_handler("shutdown", shutdown)
+            lifespan = inner.router.lifespan_context
+
+            @asynccontextmanager
+            async def close_with_app(application):
+                try:
+                    async with lifespan(application) as state:
+                        yield state
+                finally:
+                    await asyncio.to_thread(desk.close)
+
+            inner.router.lifespan_context = close_with_app
         return web
 
     return app

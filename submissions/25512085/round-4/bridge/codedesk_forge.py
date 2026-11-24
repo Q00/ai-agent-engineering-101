@@ -208,6 +208,17 @@ def toolbox_class(kit):
                 current = self.snapshot(name)
                 if current["sha"] != base_sha or digest(canonical(candidate)) != candidate_sha:
                     raise Stale("base tool or draft changed since review")
+                for filename in candidate["permission"].get("write", []):
+                    target = self.root
+                    parts = filename.split("/")
+                    for part in parts[:-1]:
+                        target /= part
+                        if not dir_check(target, required=False):
+                            break
+                    else:
+                        info = path_stat(target / parts[-1])
+                        if info is not None and (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1):
+                            raise Rejected("declared write target already exists and is not a regular file")
                 # The shared forge removes .new and .deprecated entries; never give it a symlink or
                 # allow it to overwrite an existing retirement record via this path.
                 if path_stat(self.dir / f".new-{name}") is not None:
