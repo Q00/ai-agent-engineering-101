@@ -1,0 +1,15 @@
+python -B -m unittest discover -s submissions/25512085/round-4/bridge -p test_bridge.py -v
+test_cli_errors_via_http_and_model_reader (test_bridge.BridgeTests.test_cli_errors_via_http_and_model_reader) ... ok
+test_heartbeat_then_structured_error (test_bridge.BridgeTests.test_heartbeat_then_structured_error) ... ok
+test_malformed_request_and_wrong_route (test_bridge.BridgeTests.test_malformed_request_and_wrong_route) ... ok
+test_overload_is_429_without_launch (test_bridge.BridgeTests.test_overload_is_429_without_launch) ... ok
+test_preserves_token_refresh_request_and_socket_timeout (test_bridge.BridgeTests.test_preserves_token_refresh_request_and_socket_timeout) ... ok
+test_reader_ignores_untrusted_error_text_and_never_falls_through_to_choices (test_bridge.BridgeTests.test_reader_ignores_untrusted_error_text_and_never_falls_through_to_choices) ... ok
+test_reader_uses_total_deadline_and_sanitizes_non_json (test_bridge.BridgeTests.test_reader_uses_total_deadline_and_sanitizes_non_json) ... ok
+test_success_preserves_last_message_and_invocation (test_bridge.BridgeTests.test_success_preserves_last_message_and_invocation) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.613s
+
+OK
+exit: 0
