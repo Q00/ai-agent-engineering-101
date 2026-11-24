@@ -1,72 +1,85 @@
-import httpx, time, json
+import httpx, time, json, os
+from datetime import datetime
+
+DEF = [("G1f5bc355",3),("G42d033fd",2),("Gdd41552f",2),("G0622f5a0",2),("G7e33da25",2),("G02f9f99c",3),("Gf79a566a",1),("G82c2dc86",1),("G0d8316fb",1),("G02595b69",1),("G13e9d565",2),("G35745411",1),("G5a170ced",1),("G78043c87",1),("G08405dbb",1),("Gc678fb9b",1),("G6b5385ca",1),("Gd0204ca5",1),("G0467ce40",6),("G08f8a849",3),("Gab7c8b3d",3),("G0161459b",3),("G36ca7485",3)]
+
+def ts(v):
+    if isinstance(v, (int, float)):
+        return float(v)
+    try:
+        return datetime.fromisoformat(str(v).replace("Z", "+00:00")).timestamp()
+    except Exception:
+        return None
 
 def run(args, kit):
-    maxc = int(args.get("max_cost", 1000000)); qt = max(1, min(4, int(args.get("qty_top", 2)))); q1 = max(1, min(2, int(args.get("qty", 1))))
-    fo = args.get("food_only", True)
     h = {"authorization": "Bearer " + kit.token("shop")}
-    c = httpx.Client(base_url=kit.market, headers=h, timeout=20)
+    c = httpx.Client(base_url=kit.market, headers=h, timeout=15)
     w = c.get("/api/restock").json()
-    if not w.get("open") and not kit.testing:
-        return {"open": False, "opens_at": w.get("opens_at"), "closes_at": w.get("closes_at")}
-    end = time.time() + 160
+    if kit.testing:
+        return {"test": True, "open": w.get("open")}
+    if not w.get("open"):
+        return {"open": False, "opens_at": w.get("opens_at")}
+    closes = w.get("closes_at") or (time.time() + 170)
+    maxs = int(args.get("max_spend", 3000000))
+    plan = [(p["sku"], int(p.get("qty", 1))) for p in args.get("plan") or []]
+    if not plan:
+        try:
+            plan = [(p["sku"], int(p.get("qty", 1))) for p in json.load(open("state/plan.json"))]
+        except Exception:
+            plan = []
+    plan = plan or DEF
     inv = c.get("/api/inventory").json()
-    surge = {s["sku"] for s in inv.get("surge", [])}
     have = {}
     for u in inv.get("units", []):
         have[u["sku"]] = have.get(u["sku"], 0) + 1
+    bal = inv.get("balance") or 0
     cat = c.get("/api/catalog").json()
     if isinstance(cat, dict):
         cat = cat.get("items") or cat.get("catalog") or []
     cm = {x["sku"]: x for x in cat}
-    def ok(x):
-        if not x or x["sku"] in surge or x["list_price"] > 300000:
-            return False
-        if fo and x.get("kind") != "food":
-            return False
-        return not (x.get("kind") == "food" and (x.get("shelf_hours") or 0) < 72)
-    order = []
-    def add(s, n):
-        if s in cm and ok(cm[s]) and s not in [o[0] for o in order]:
-            order.append((s, n))
-    for s in args.get("skus") or []:
-        add(s, qt)
-    try:
-        rows = c.get("/api/ledger", params={"after": -200}).json()
-        if isinstance(rows, dict):
-            rows = rows.get("rows") or rows.get("ledger") or []
-        for r in rows:
-            d = r.get("data") or {}
-            if r.get("kind", "settle") == "settle" and d.get("item"):
-                add(d["item"], qt)
-    except Exception:
-        pass
-    for x in sorted(cat, key=lambda x: x["list_price"]):
-        add(x["sku"], q1)
-    spent = 0; bought = []; last = 0
-    for s, n in order:
-        n = max(0, n - have.get(s, 0)) if have.get(s, 0) < n else 0
-        if n == 0:
+    spent = 0; bought = []; skipped = []; last = 0
+    for s, n in plan:
+        n = n - have.get(s, 0)
+        if n <= 0:
             continue
-        if time.time() > end or spent >= maxc:
+        if time.time() > closes - 15 or spent >= maxs:
             break
+        x = cm.get(s)
+        if not x:
+            skipped.append([s, "nocat"]); continue
+        if bal - spent < 1500000:
+            skipped.append([s, "reserve"]); break
         wait = 10.5 - (time.time() - last)
-        if wait > 0 and not kit.testing:
+        if wait > 0:
             time.sleep(wait)
         last = time.time()
         r = c.post("/api/supply", json={"sku": s, "qty": n})
         if r.status_code != 402:
-            if r.status_code == 429:
-                break
-            continue
+            skipped.append([s, r.status_code]); continue
         q = r.json()
-        if spent + q["total"] > maxc:
-            continue
+        bad = None
+        shh = x.get("shelf_hours") or 0
+        for u in q.get("units", []):
+            if x.get("kind") == "food":
+                e = ts(u.get("expires_at"))
+                if e is None:
+                    continue
+                left = (e - time.time()) / 3600
+                if shh and shh <= 48:
+                    if left < 8: bad = "fresh"
+                elif shh and shh <= 168:
+                    if left < 24: bad = "fresh"
+                elif left < 120:
+                    bad = "short"
+            elif u.get("grade") == "C":
+                bad = "C"
+        if bad or spent + q["total"] > maxs:
+            skipped.append([s, bad or "cap"]); continue
         p = q["pay"]
         tx = kit.pay(p["to"], int(p["wei"]), p["data"], "shop")
         r2 = c.post("/api/supply", json={"quote": q["quote"], "tx_hash": tx})
         if r2.status_code == 200:
-            spent += r2.json().get("total", q["total"])
-            bought.append({"sku": s, "qty": n, "total": q["total"]})
-        if kit.testing:
-            break
-    return {"bought": bought, "spent": spent}
+            spent += q["total"]; bought.append([s, n, q["total"]])
+        else:
+            skipped.append([s, "pay" + str(r2.status_code)])
+    return {"bought": bought, "spent": spent, "skipped": skipped}

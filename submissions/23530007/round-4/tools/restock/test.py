@@ -1,6 +1,3 @@
 def test(run, kit):
-    try:
-        r = run({}, kit)
-    except Exception as e:
-        r = {"err": str(e)}
+    r = run({}, kit)
     assert isinstance(r, dict)

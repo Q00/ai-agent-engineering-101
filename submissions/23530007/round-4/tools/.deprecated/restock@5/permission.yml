@@ -1,0 +1,13 @@
+name: restock
+description: Buy plan in open restock window. args {plan:[{sku,qty}] optional (default owner list), max_spend default 3000000}. Skips quote if fresh food unit has <=half shelf life left or goods unit grade C.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 400000
+  timeout: 175
+logic: logic.py
+test: test.py
+version: 5
+replaces: restock@4

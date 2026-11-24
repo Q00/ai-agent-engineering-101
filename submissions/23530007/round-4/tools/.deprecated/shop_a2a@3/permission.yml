@@ -1,0 +1,13 @@
+name: shop_a2a
+description: A2A handler: Korean offers with checkout_jwt. Hangul-word matching (particles stripped, 1-char foods), SKU/size, budget parsing, m 0.84/0.72/0.60 arm -0.08, market price cap from state/market.json, floor, one 5% discount, defers breakage/refund, settles mandates.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 3
+replaces: shop_a2a@2
