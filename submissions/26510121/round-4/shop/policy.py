@@ -29,6 +29,10 @@ class Sale:
     expected_value: Fraction
     sample: int
 
+    @property
+    def unit_price(self):
+        return self.price // len(self.unit_ids)
+
 
 @dataclass(frozen=True)
 class Market:
@@ -50,8 +54,7 @@ class Market:
         )
 
     def net_sale(self, price):
-        # Round the modeled fee upward. Actual quote/settlement remains authoritative.
-        return price - (price * self.fee_bps + 9_999) // 10_000 - self.fixed_fee
+        return price - price * self.fee_bps // 10_000 - self.fixed_fee
 
 
 def normalize(text):
@@ -83,8 +86,9 @@ def choose_sale(*, market, now, need_by, qty, budget, candidates, lots, prices,
                 counts, hold_values, reserved=(), max_discount_pct=15):
     """Compare bounded price/stock bundles against keeping the stock.
 
-    Prices and budget are for the entire order. counts(sku, price) counts only
-    mature offers with comparable context. Hold values are per-unit alternatives.
+    Prices and budget are for the entire request. Every unit is a separate
+    potential checkout. counts(sku, price) uses full-request offers at that
+    same total price, including only mature outcomes.
     """
     if (
         not market.current(now) or not now <= need_by < market.closes_at
@@ -113,10 +117,15 @@ def choose_sale(*, market, now, need_by, qty, budget, candidates, lots, prices,
             continue
         floor = (reference * (100 - max_discount_pct) + 99) // 100
         alternative = sum(max(0, hold_values.get(lot.unit_id, 0)) for lot in available)
-        for price in {reference, max(floor, reference * 95 // 100), min(budget, reference)}:
-            if not max(1, floor) <= price <= budget:
+        unit_floor = (floor + qty - 1) // qty
+        unit_prices = {reference // qty, max(unit_floor, reference * 95 // (100 * qty)),
+                       min(budget, reference) // qty}
+        for unit_price in unit_prices:
+            price = unit_price * qty
+            if unit_price < max(1, unit_floor) or price > min(budget, reference):
                 continue
-            incremental = market.net_sale(price) - alternative
+            net_per_unit = market.net_sale(unit_price)
+            incremental = qty * net_per_unit - alternative
             if incremental <= 0:
                 continue
             wins, sample = counts(sku, price)
@@ -153,7 +162,7 @@ def choose_supply(market, now, quotes, *, max_units=10, max_cash_loss=0):
     options = []
     for quote in quotes:
         if not (
-            quote.quote_id and 1 <= quote.qty <= max_units
+            quote.quote_id and 1 <= quote.qty <= min(max_units, 20)
             and now < min(quote.valid_until, quote.sell_until, horizon)
             and quote.landed_cost > 0 and quote.price > 0
             and quote.ancillary_cost >= 0 and quote.stock_ahead >= 0

@@ -1,6 +1,7 @@
 """One decision boundary for catalog, memory, role proposals and forecasts."""
 
 from dataclasses import dataclass
+import sqlite3
 
 from .policy import choose_sale, match_catalog
 
@@ -40,18 +41,28 @@ def advise(store, inquiry, market, now, *, catalog, lots, prices, hold_values, e
             return dict(decision, status="refresh", reason="inconsistent_inventory")
         if len(eligible) > 500:
             return dict(decision, status="refresh", reason="narrow_inventory_query")
-    reservations = store.reserved_units(eligible)
+    try:
+        reservations, outcomes = store.sale_evidence(
+            market.epoch, inquiry.segment, candidates, eligible, inquiry.qty,
+            now, max(0, now - 7 * 86_400),
+        )
+    except sqlite3.OperationalError as error:
+        code = getattr(error, "sqlite_errorcode", 0) & 0xFF
+        if (getattr(error, "sqlite_errorname", "") or "").startswith(("SQLITE_BUSY", "SQLITE_LOCKED")) or (
+            code == 0 and "locked" in str(error)
+        ):
+            return dict(decision, status="refresh", reason="store_busy")
+        raise
     sale = choose_sale(
         market=market, now=now, need_by=inquiry.need_by, qty=inquiry.qty, budget=inquiry.total_budget,
         candidates=candidates, lots=eligible.values(), prices=prices, hold_values=hold_values, reserved=reservations,
-        counts=lambda sku, price: store.counts(
-            market.epoch, inquiry.segment, sku, price, inquiry.qty, now, max(0, now - 7 * 86_400),
-        ),
+        counts=lambda sku, price: outcomes.get((sku, price), (0, 0)),
     )
     if sale is None:
         return dict(decision, status="hold", reason="no_feasible_positive_bundle")
     return dict(
         decision, status="propose", sku=sale.sku, units=sale.unit_ids, price=sale.price,
+        checkouts=[{"unit": unit, "price": sale.unit_price} for unit in sale.unit_ids],
         expected_cash_delta=str(sale.expected_value), lower_cash_delta=str(sale.lower_value),
         mature_offers=sale.sample,
     )

@@ -3,6 +3,7 @@
 from contextlib import contextmanager
 import json
 from pathlib import Path
+import secrets
 import sqlite3
 
 
@@ -46,6 +47,11 @@ CREATE TABLE IF NOT EXISTS active_policy (
     activated_at INTEGER NOT NULL, evidence TEXT NOT NULL,
     PRIMARY KEY(epoch, role)
 );
+CREATE TABLE IF NOT EXISTS work_lease (
+    epoch TEXT NOT NULL, kind TEXT NOT NULL, scope TEXT NOT NULL,
+    owner TEXT NOT NULL, available_at INTEGER NOT NULL,
+    PRIMARY KEY(epoch, kind, scope)
+);
 """
 
 
@@ -64,12 +70,12 @@ class Store:
     def initialize(self):
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.connection() as db:
-            db.execute("PRAGMA journal_mode=WAL")
+            db.execute("PRAGMA journal_mode=DELETE")
             db.executescript(SCHEMA)
 
     @contextmanager
     def connection(self, *, write=False):
-        db = sqlite3.connect(self.path, timeout=0.35, isolation_level=None)
+        db = sqlite3.connect(self.path, timeout=0.12, isolation_level=None)
         db.execute("PRAGMA foreign_keys=ON")
         try:
             if write:
@@ -114,7 +120,7 @@ class Store:
         if (
             kind not in {"sale", "supply"} or not all((op_id, epoch, scope, request_ref))
             or not all(units) or len(set(units)) != len(units)
-            or (kind == "sale" and not units) or (kind == "supply" and units)
+            or (kind == "sale" and len(units) != 1) or (kind == "supply" and units)
         ):
             raise ValueError("invalid operation")
         try:
@@ -206,17 +212,39 @@ class Store:
         return [dict(row) for row in rows]
 
     def reserved_units(self, units):
+        with self.connection() as db:
+            return self._reserved_units(db, units)
+
+    @staticmethod
+    def _reserved_units(db, units):
         supplied = tuple(dict.fromkeys(units))
         if len(supplied) > 500:
             raise ValueError("query at most 500 inventory units at a time")
         if not supplied:
             return ()
         placeholders = ",".join("?" for _ in supplied)
-        with self.connection() as db:
-            rows = db.execute(
-                f"SELECT unit_id FROM reservation WHERE active=1 AND unit_id IN ({placeholders})", supplied,
-            ).fetchall()
+        rows = db.execute(
+            f"SELECT unit_id FROM reservation WHERE active=1 AND unit_id IN ({placeholders})", supplied,
+        ).fetchall()
         return tuple(unit for (unit,) in rows)
+
+    def sale_evidence(self, epoch, segment, candidates, units, qty, as_of, since):
+        """Read reservation and conversion evidence in one SQLite snapshot."""
+        skus = tuple(candidates)
+        if not 1 <= len(skus) <= 2:
+            raise ValueError("expected one or two candidate SKUs")
+        placeholders = ",".join("?" for _ in skus)
+        with self.connection() as db:
+            db.execute("BEGIN")
+            reservations = self._reserved_units(db, units)
+            rows = db.execute(
+                f"""SELECT sku, price, sum(confirmed), count(*) FROM offer_outcome
+                    WHERE epoch=? AND segment=? AND sku IN ({placeholders}) AND qty=?
+                      AND matured_at BETWEEN ? AND ?
+                    GROUP BY sku, price""",
+                (epoch, segment, *skus, qty, since, as_of),
+            ).fetchall()
+        return reservations, {(sku, price): (wins, count) for sku, price, wins, count in rows}
 
     def outcome(self, offer_id, epoch, segment, sku, price, qty, version, confirmed, matured_at):
         """Called after the confirmation window or after confirmed settlement."""
@@ -266,3 +294,29 @@ class Store:
             ).fetchone()[0]
             policies = dict(db.execute("SELECT role, version FROM active_policy WHERE epoch=?", (epoch,)))
         return {"operations": states, "recorded_cash_delta": cash, "active_policies": policies}
+
+    def claim_work(self, epoch, kind, scope, now, lease_seconds):
+        """Coalesce background reads, evaluations and forge proposals across workers."""
+        if kind not in {"observe", "forecast", "forge"} or not epoch or not scope or not 1 <= lease_seconds <= 300:
+            raise ValueError("invalid background work lease")
+        owner = secrets.token_hex(16)
+        with self.connection(write=True) as db:
+            changed = db.execute(
+                """INSERT INTO work_lease VALUES (?,?,?,?,?)
+                   ON CONFLICT(epoch,kind,scope) DO UPDATE SET
+                       owner=excluded.owner, available_at=excluded.available_at
+                   WHERE work_lease.available_at<=?""",
+                (epoch, kind, scope, owner, now + lease_seconds, now),
+            ).rowcount
+        return owner if changed else None
+
+    def finish_work(self, epoch, kind, scope, owner, now, cooldown_seconds=0):
+        if not owner or not 0 <= cooldown_seconds <= 3600:
+            raise ValueError("invalid work completion")
+        with self.connection(write=True) as db:
+            changed = db.execute(
+                """UPDATE work_lease SET owner='',available_at=?
+                   WHERE epoch=? AND kind=? AND scope=? AND owner=? AND available_at>?""",
+                (now + cooldown_seconds, epoch, kind, scope, owner, now),
+            ).rowcount
+        return bool(changed)

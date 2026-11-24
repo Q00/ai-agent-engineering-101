@@ -48,6 +48,24 @@ class ShopTests(unittest.TestCase):
         lots = [Lot("u", "ready-bowl", 130, "A"), Lot("u", "ready-bowl", 131, "A")]
         self.assertEqual(self.proposal(lots=lots)["reason"], "inconsistent_inventory")
 
+    def test_each_checkout_uses_its_own_round4_fee_and_reservation(self):
+        market = self.market
+        self.assertEqual(market.net_sale(5_001), 4_741)
+        request = Inquiry("two", "비빔밥", "quick-meal", 2, 10_002, 125, "ready")
+        sale = advise(
+            self.store, request, market, 110,
+            catalog=(Item("bowl", ("비빔밥",), "ready"),),
+            lots=(Lot("one", "bowl", 155, "A"), Lot("two", "bowl", 155, "A")),
+            prices={"bowl": 10_002}, hold_values={}, evidence_ids=("inventory",),
+            policy_version="base", stock_observed_at=105, stock_valid_until=140,
+        )
+        self.assertEqual(sale["checkouts"], [
+            {"unit": "one", "price": 5_001}, {"unit": "two", "price": 5_001},
+        ])
+        self.assertEqual(sale["expected_cash_delta"], "4741")
+        with self.assertRaises(ValueError):
+            self.store.open_operation("bundle", "rule-a", "sale", "shop", "two", 140, 110, sale["units"])
+
     def test_memory_available_at_decision_time_and_replay(self):
         self.assertTrue(self.store.observe("a", "ledger", "event", 90, 110, {"status": "settled"}))
         self.assertFalse(self.store.observe("a", "ledger", "event", 90, 115, {"status": "settled"}))
@@ -56,6 +74,12 @@ class ShopTests(unittest.TestCase):
         self.assertEqual(self.store.memory("a", "ledger", 110, 19), [])
         with self.assertRaises(Conflict):
             self.store.observe("a", "ledger", "event", 90, 115, {"status": "broken"})
+
+    def test_locked_database_defers_a_sale_without_creating_an_operation(self):
+        with self.store.connection() as db:
+            db.execute("BEGIN EXCLUSIVE")
+            self.assertEqual(self.proposal()["reason"], "store_busy")
+        self.assertEqual(self.store.summary("rule-a")["operations"], {})
 
     def test_reservation_race_has_one_winner(self):
         barrier = threading.Barrier(2, timeout=3)
