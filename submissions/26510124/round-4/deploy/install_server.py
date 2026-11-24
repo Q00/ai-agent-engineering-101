@@ -154,7 +154,7 @@ def deploy(archive, digest, run):
 
 
 def deploy_locked(root, archive, digest, run):
-    stage = root / '.local/incoming' / run / 'stage'
+    stage = root / '.local/incoming' / run / 'round-4'
     manifest = unpack(archive, digest, stage)
     evidence = root / 'logs' / run; evidence.mkdir(parents=True, exist_ok=True)
     base = Path.home() / 'agent-market-week07'

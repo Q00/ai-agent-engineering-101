@@ -249,6 +249,11 @@ ssh daintI 'systemctl --user status round4-market.service --no-pager'
 서비스 출력은 비공개 `.local/service-console.log`에 남는다. 소스 포장만 검사하려면
 `deploy_round4.py --prepare-only`를 사용한다. 이 옵션은 SSH·가입·모델·송금을 실행하지 않는다.
 
+배포 도우미 추가 후 로컬 Python 69개·JavaScript 5개 검사를 통과했다. 실제 전송 묶음을
+풀어 실행한 Python 68개 검사도 통과했다. 묶음 밖 Round 3 원본과 대조하는 1개는 로컬에서만
+검사한다. 첫 임시 폴더 이름 오류와 수정 후 성공 기록은 각각 배포 로그에 보존했다.
+서버 비밀번호 인증이 필요해 실제 서버 설치·서비스 시작은 아직 확인하지 않았다.
+
 ### 로컬 검사
 
 저장소 루트에서:
