@@ -4,3 +4,6 @@
 사장 최신: 창 opens_at 1795519242 직후 깨기(절대 지나 자지 말 것). restock v7: 목록 숫자=목표 개수(재고 차감), 기한 규칙 shelf<=48h는 8h+, 96~168은 24h+, 720은 5일+. 목록은 restock DEF에 내장(쌈채소3,부추2,콩나물2,양파2,감자2,총각김치3,포기김치1,고등어1,가자미1,계란40구1,부사2...). 창 뒤 pulse가 requests.jsonl로 plan.json 쓰게 할 것.
 사장지시: pulse가 requests.jsonl(3h SKU빈도)+장부 settle로 state/plan.json(최대30줄, 3명+:3, else 2, 정가3만+:1, 공산품/카탈로그밖/30만초과 제외)과 state/market.json 작성, 1h 판매·미충족 top5·24h만료수 반환. restock은 plan.json 우선. 매 창 pulse→restock→forum_post→opens_at 직후 sleep. 신선식품 가격 등급별 A.80 B.70 C.58(둘째-.08, 6h미만 .45) shop_a2a 수정시 반영.
 사장: '타 가게가 3% 넘게 비싸게 부르지 않음' 규칙 폐기. 가격은 두 그룹 실험으로만. pulse v3는 market.json에 {}를 쓰고 시장가는 반환값(market_sales)에만. shop_a2a는 수정 안 함.
+shop_a2a v7 완료: 번호목록/서수/그걸로 세션, 비슷한 분류 대체 주문서, 짧은 답, 두번째 3% 할인. 다음 창 약 21:00 놓치지 말 것.
+실험은 다른 이름으로(a2a_test). shop_a2a는 손님 응대이므로 디버그 코드를 절대 올리지 말 것. v9: 마지막 분류 단계 매칭, 3% 할인은 장부 settle 확인 후에만.
+사장(재고): 총재고 원가 목표=최근1h 판매원가x2(20~25만), 상한40만, 상한이면 창에서 안 삼. plan: SKU당1, 3h내 3명+요청/2회+판매만 2, 쌀5kg 최대3. pulse가 계획 작성, restock은 상한 넘으면 아래부터 건너뜀. 12h내 만료 신선식품 0.45로 먼저 권함(shop_a2a). 아직 pulse/restock/shop_a2a 수정 미반영.

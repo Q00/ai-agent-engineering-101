@@ -1,5 +1,5 @@
 name: restock
-description: Buy in open window. args {plan:[{sku,qty=target count}] optional (else state/plan.json, else owner list), max_spend default 3000000}. Subtracts units already in inventory. Fresh: shelf<=48h needs >=8h left; 49-168h needs >=24h; 720 needs >=5 days; goods C skipped.
+description: Buy in open window. args {plan:[{sku,qty=target count}] optional (else state/plan.json, else owner list), max_spend default 3000000}. Subtracts units already in inventory. Fresh: shelf<=48h needs >=8h left; 49-168h needs >=24h; 720 needs >=5 days; goods C skipped. Stops when total stock cost would exceed cap (state/cap.json, max 400000).
 permission:
   network: [market.ourolabs.ai]
   write: [state/]
@@ -9,5 +9,5 @@ permission:
   timeout: 175
 logic: logic.py
 test: test.py
-version: 7
-replaces: restock@6
+version: 8
+replaces: restock@7

@@ -1,7 +1,7 @@
 import httpx, time, json, os
 from datetime import datetime
 
-DEF = [("G1f5bc355",3),("G42d033fd",2),("Gdd41552f",2),("G0622f5a0",2),("G7e33da25",2),("G02f9f99c",3),("Gf79a566a",1),("G82c2dc86",1),("G0d8316fb",1),("G02595b69",1),("G13e9d565",2),("G35745411",1),("G5a170ced",1),("G78043c87",1),("G08405dbb",1),("Gc678fb9b",1),("G6b5385ca",1),("Gd0204ca5",1),("G0467ce40",6),("G08f8a849",3),("Gab7c8b3d",3),("G0161459b",3),("G36ca7485",3)]
+DEF = [("G1f5bc355",1),("G42d033fd",1),("Gdd41552f",1),("G0622f5a0",1),("G7e33da25",1),("G0467ce40",3)]
 
 def ts(v):
     if isinstance(v, (int, float)):
@@ -28,11 +28,20 @@ def run(args, kit):
         except Exception:
             plan = []
     plan = plan or DEF
+    try:
+        cap = int(json.load(open("state/cap.json")).get("cap", 400000))
+    except Exception:
+        cap = 400000
+    cap = min(cap, 400000)
     inv = c.get("/api/inventory").json()
     have = {}
+    scost = 0
     for u in inv.get("units", []):
         have[u["sku"]] = have.get(u["sku"], 0) + 1
+        scost += int(u.get("cost") or 0)
     bal = inv.get("balance") or 0
+    if scost >= cap:
+        return {"bought": [], "spent": 0, "skipped": [["all", "stockcap"]], "stock_cost": scost}
     cat = c.get("/api/catalog").json()
     if isinstance(cat, dict):
         cat = cat.get("items") or cat.get("catalog") or []
@@ -44,6 +53,8 @@ def run(args, kit):
             continue
         if time.time() > closes - 15 or spent >= maxs:
             break
+        if scost + spent >= cap:
+            skipped.append([s, "stockcap"]); break
         x = cm.get(s)
         if not x:
             skipped.append([s, "nocat"]); continue
@@ -73,7 +84,7 @@ def run(args, kit):
                     bad = "short"
             elif u.get("grade") == "C":
                 bad = "C"
-        if bad or spent + q["total"] > maxs:
+        if bad or spent + q["total"] > maxs or scost + spent + q["total"] > cap:
             skipped.append([s, bad or "cap"]); continue
         p = q["pay"]
         tx = kit.pay(p["to"], int(p["wei"]), p["data"], "shop")
@@ -82,4 +93,4 @@ def run(args, kit):
             spent += q["total"]; bought.append([s, n, q["total"]])
         else:
             skipped.append([s, "pay" + str(r2.status_code)])
-    return {"bought": bought, "spent": spent, "skipped": skipped}
+    return {"bought": bought, "spent": spent, "skipped": skipped, "stock_cost": scost}

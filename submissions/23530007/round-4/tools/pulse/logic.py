@@ -23,12 +23,11 @@ def run(args, kit):
     def ex(u):
         e = u.get('expires_at')
         return e if isinstance(e, (int, float)) else 9e18
+    scost = sum(int(u.get('cost') or 0) for u in us)
     res = {'balance': inv.get('balance'), 'units': len(us), 'skus': len({u['sku'] for u in us}),
-           'stock_cost': sum(int(u.get('cost') or 0) for u in us),
-           'exp24h': sum(1 for u in us if ex(u) < now + 86400), 'restock': inv.get('restock'), 'now': now}
-    have = {}
-    for u in us:
-        have[u['sku']] = have.get(u['sku'], 0) + 1
+           'stock_cost': scost, 'exp24h': sum(1 for u in us if ex(u) < now + 86400),
+           'restock': inv.get('restock'), 'now': now}
+    have = {u['sku'] for u in us}
     cat = {}
     try:
         for c in httpx.get(kit.market + '/api/catalog', timeout=20).json():
@@ -36,27 +35,33 @@ def run(args, kit):
     except Exception:
         pass
     offers = rd('state/offers.jsonl')
-    offered = {o.get('unit') for o in offers if o.get('unit')}
+    ocost = {o.get('unit'): int(o.get('cost') or 0) for o in offers if o.get('unit')}
     rows = []
     try:
         rows = httpx.get(kit.market + '/api/ledger?after=-500', headers=h, timeout=20).json()
     except Exception:
         pass
-    mine_n = 0; mine_rev = 0; mine_sku = {}; other_sku = {}; market = {}
+    mine_n = 0; mine_rev = 0; mine_cost = 0; mine_sku = {}; other_sku = {}; market = {}
     for r in rows if isinstance(rows, list) else []:
         if r.get('kind') != 'settle':
             continue
         d = r.get('data') or {}
         sku = d.get('sku')
-        ours = d.get('unit') in offered or (kit.shop_url and kit.shop_url in str(d.get('shop', '')))
+        ours = d.get('unit') in ocost or (kit.shop_url and kit.shop_url in str(d.get('shop', '')))
+        ts = r.get('ts') or 0
         if ours:
-            mine_sku[sku] = mine_sku.get(sku, 0) + 1
-            if (r.get('ts') or 0) >= now - 3600:
+            if ts >= now - 10800:
+                mine_sku[sku] = mine_sku.get(sku, 0) + 1
+            if ts >= now - 3600:
                 mine_n += 1; mine_rev += int(d.get('amount') or 0)
+                mine_cost += ocost.get(d.get('unit'), 0)
         else:
             other_sku[sku] = other_sku.get(sku, 0) + 1
             market[sku] = int(d.get('amount') or 0)
-    res['sold_1h'] = mine_n; res['rev_1h'] = mine_rev
+    target = max(200000, min(250000, 2 * mine_cost)) if mine_cost < 125000 else min(400000, 2 * mine_cost)
+    cap = 400000
+    res['sold_1h'] = mine_n; res['rev_1h'] = mine_rev; res['cost_1h'] = mine_cost
+    res['target'] = target; res['cap'] = cap
     cnt = {}
     for q in rd('state/requests.jsonl'):
         t = q.get('t') or 0
@@ -72,16 +77,17 @@ def run(args, kit):
         c = cat.get(s)
         if not c:
             return False
-        lp = c.get('list_price') or 0
-        return lp <= 300000 and c.get('kind') not in ('goods', 'good')
+        return (c.get('list_price') or 0) <= 300000 and c.get('kind') not in ('goods', 'good')
     order = [s for s, _ in sorted(cnt.items(), key=lambda x: -x[1])] + sorted(mine_sku, key=lambda s: -mine_sku[s]) + sorted(other_sku, key=lambda s: -other_sku[s])
     plan = []; seen = set()
     for s in order:
         if s in seen or not ok(s):
             continue
         seen.add(s)
-        lp = cat[s]['list_price']
-        q = 1 if lp > 30000 else (3 if cnt.get(s, 0) >= 3 else 2)
+        q = 2 if (cnt.get(s, 0) >= 3 or mine_sku.get(s, 0) >= 2) else 1
+        nm = str(cat[s].get('name', ''))
+        if '쌀' in nm and '5kg' in nm:
+            q = min(q, 3)
         plan.append({'sku': s, 'qty': q})
         if len(plan) >= 30:
             break
@@ -91,5 +97,6 @@ def run(args, kit):
     if not kit.testing:
         if plan:
             wr('state/plan.json', plan)
+        wr('state/cap.json', {'target': target, 'cap': cap})
         wr('state/market.json', {})
     return res

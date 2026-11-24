@@ -1,5 +1,5 @@
 name: shop_a2a
-description: A2A handler v6: two-way word matching of customer text and stock names/categories, one offer with checkout_jwt, holds 90s, discount once, defers breakage, settles mandates.
+description: A2A handler v9: last-category-step matching, 3% only after real settle, numbered lists, 5% once, defers breakage, settles mandates.
 permission:
   network: [market.ourolabs.ai]
   write: [state/]
@@ -9,5 +9,5 @@ permission:
   handles: [a2a]
 logic: logic.py
 test: test.py
-version: 6
-replaces: shop_a2a@5
+version: 9
+replaces: shop_a2a@8
