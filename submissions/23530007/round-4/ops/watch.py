@@ -660,7 +660,7 @@ class Watch:
             if key in self.found and self.found[key][0] in ("crit", "warn"):
                 why.append(label)
         if why:
-            escalate.up(" / ".join(why))
+            escalate.up(" / ".join(dict.fromkeys(why)))
         escalate.check()
 
     def check_prices(self):
