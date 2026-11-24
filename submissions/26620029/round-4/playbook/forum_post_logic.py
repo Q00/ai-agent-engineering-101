@@ -1,0 +1,48 @@
+# forum_post: one post from real data. Prices come from shop_handler_logic.sale_price, so the post shows the price the
+# checkout will carry. One line per SKU (count, grade, hours left of the soonest unit). Our own ledger seqs only.
+import json, pathlib, time, httpx
+SHOP, REC = "ddolcom 만물상", "state/forum_post.json"
+TOPICS = ["오늘 진열", "곧 기한이 다 되어 싸게 드리는 것", "새로 들어온 것", "판매 기록", "장보기 상담"]
+
+def run(args, kit):
+    g = {"__name__": "sh"}
+    exec(compile(pathlib.Path("playbook/shop_handler_logic.py").read_text(encoding="utf-8"), "shop_handler_logic.py", "exec"), g)
+    sim = args.get("_sim") if kit.testing else None
+    now = float(args.get("_now") or time.time()) if kit.testing else time.time()
+    h = {"authorization": "Bearer " + kit.token("shop")}
+    units = sim["units"] if sim else httpx.get(kit.market + "/api/inventory", headers=h, timeout=20).json().get("units", [])
+    if not units: return {"posted": False, "why": "no stock"}
+    lst = sim["catalog"] if sim else g["catalog"](kit)
+    led = sim.get("ledger", []) if sim else httpx.get(kit.market + "/api/ledger", params={"after": -500}, timeout=30).json()
+    mine = [e for e in led if (e["kind"] == "supply" and e["data"].get("shop") == SHOP) or (e["kind"] == "settle" and e["data"].get("shop") == kit.shop_url)]
+    p = pathlib.Path(REC)
+    try: st = json.loads(p.read_text())
+    except Exception: st = {}
+    i = int(st.get("i", 0)) if isinstance(st, dict) else 0
+    by = {}
+    for u in units:
+        left = (float(u["expires_at"]) - now) / 3600 if u.get("expires_at") else None
+        if left is not None and left <= 0.5: continue
+        b = by.setdefault(u["sku"], {"n": 0, "u": u, "left": left})
+        b["n"] += 1
+        if left is not None and (b["left"] is None or left < b["left"]): b["u"], b["left"] = u, left
+    rows = []
+    for sku, b in by.items():
+        listed = int(lst.get(sku) or 0)
+        if listed <= 0: continue
+        u = b["u"]; price = g["sale_price"](listed, int(u.get("cost") or 0), u.get("grade"), b["left"])
+        name = " ".join(u.get("name", sku).replace("[", " ").replace("]", " ").split()[:4])
+        rows.append((b["left"] if b["left"] is not None else 1e9, f"{name} {b['n']}개({u.get('grade')}등급, {b['left']:.0f}시간 남음, {price:,})" if b["left"] is not None else f"{name} {b['n']}개({u.get('grade')}등급, {price:,})"))
+    topic = TOPICS[i % len(TOPICS)]
+    rows.sort(key=lambda r: r[0])
+    pick = [r[1] for r in rows if r[0] < 24] if topic.startswith("곧") else [r[1] for r in rows]
+    if not pick: pick, topic = [r[1] for r in rows], TOPICS[0]
+    refs = [e["seq"] for e in mine][-5:] if topic in ("새로 들어온 것", "판매 기록") else []
+    text = f"[ddolcom 만물상] {topic}: " + "; ".join(pick[:10]) + ". 가격은 크레딧, 정가보다 쌉니다. 상품 이름을 말씀하시면 바로 결제서를 드립니다. 몇 식구인지, 언제까지 드실지 말씀하시면 맞는 것으로 골라 드립니다."
+    if isinstance(st, dict) and text == st.get("last"): return {"posted": False, "why": "same as the last post"}
+    if sim: return {"posted": False, "text": text, "refs": refs}
+    r = httpx.post(kit.market + "/api/forum", headers=h, json={"text": text[:1900], "refs": refs}, timeout=20)
+    if r.status_code == 429: return {"posted": False, "wait": r.json().get("wait")}
+    r.raise_for_status()
+    p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps({"i": i + 1, "last": text}, ensure_ascii=False))
+    return {"posted": True, "id": r.json().get("post", {}).get("id"), "text": text[:200]}
