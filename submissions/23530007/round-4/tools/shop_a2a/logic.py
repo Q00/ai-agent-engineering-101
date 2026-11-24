@@ -21,15 +21,23 @@ def _line(u, q, p):
 
 
 def run(args, kit):
-    try:
-        return _flow(args or {}, kit)
-    except Exception:
-        return {'reply': '죄송합니다, 잠시 확인이 늦었습니다. 찾으시는 물건을 한 번 더 말씀해 주세요.', 'state': 'input_required'}
-
-
-def _flow(a, kit):
+    args = args or {}
     ns = {}
-    _lib(ns)
+    try:
+        _lib(ns)
+        out = _flow(args, kit, ns)
+    except Exception:
+        out = {'reply': '죄송합니다, 잠시 확인이 늦었습니다. 찾으시는 물건을 한 번 더 말씀해 주세요.', 'state': 'input_required'}
+    if not getattr(kit, 'testing', False) and '_units' not in args:
+        try:
+            exec(open('tools/a2a_forum/logic.py', encoding='utf-8').read(), ns)
+            ns['fo_tick'](kit, None, False, 0.7)
+        except Exception:
+            pass
+    return out
+
+
+def _flow(a, kit, ns):
     S = lambda n: ns[n]
     text = str(a.get('text') or '')
     data = a.get('data') if isinstance(a.get('data'), dict) else {}

@@ -20,6 +20,15 @@ def ts(v):
     except Exception:
         return None
 
+def log(kit, row):
+    if kit.testing:
+        return
+    try:
+        with open("state/buys.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+    except Exception:
+        pass
+
 def run(args, kit):
     h = {"authorization": "Bearer " + kit.token("shop")}
     c = httpx.Client(base_url=kit.market, headers=h, timeout=15)
@@ -27,7 +36,17 @@ def run(args, kit):
     if kit.testing:
         return {"test": True, "open": w.get("open")}
     if not w.get("open"):
-        return {"open": False, "opens_at": w.get("opens_at")}
+        oa = w.get("opens_at") or 0
+        d = oa - time.time()
+        if 0 <= d <= 65:
+            time.sleep(d + 1)
+            for _ in range(8):
+                w = c.get("/api/restock").json()
+                if w.get("open"):
+                    break
+                time.sleep(1.5)
+        if not w.get("open"):
+            return {"open": False, "opens_at": w.get("opens_at")}
     closes = w.get("closes_at") or (time.time() + 170)
     maxs = int(args.get("max_spend", 3000000))
     reserve = int(P('stock.wallet_reserve', 1500000))
@@ -43,8 +62,7 @@ def run(args, kit):
             plan = []
     plan = plan or DEF
     try:
-        cj = json.load(open("state/cap.json"))
-        cap = int(cj.get("target", 200000))
+        cap = int(json.load(open("state/cap.json")).get("target", 200000))
     except Exception:
         cap = 200000
     cap = max(200000, min(cap, ceil))
@@ -100,12 +118,13 @@ def run(args, kit):
             elif u.get("grade") in skipg:
                 bad = "C"
         if bad or spent + q["total"] > maxs or scost + spent + q["total"] > cap or bal - spent - q["total"] < reserve:
-            skipped.append([s, bad or "cap"]); continue
+            skipped.append([s, bad or "cap"]); log(kit, {"t": int(time.time()), "sku": s, "qty": n, "total": q.get("total"), "skip": bad or "cap"}); continue
         p = q["pay"]
         tx = kit.pay(p["to"], int(p["wei"]), p["data"], "shop")
         r2 = c.post("/api/supply", json={"quote": q["quote"], "tx_hash": tx})
         if r2.status_code == 200:
             spent += q["total"]; bought.append([s, n, q["total"]])
+            log(kit, {"t": int(time.time()), "sku": s, "qty": n, "total": q["total"], "took": True})
         else:
             skipped.append([s, "pay" + str(r2.status_code)])
     return {"bought": bought, "spent": spent, "skipped": skipped, "stock_cost": scost, "target": cap}

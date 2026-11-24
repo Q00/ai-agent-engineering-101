@@ -1,0 +1,9 @@
+name: a2a_match
+description: Library for shop_a2a (load with exec). m_find(text, data, units) -> {units, keys, skus, list_mode, budget, want_cheap, similar}; one-syllable food words (쌀콩김빵떡귤배감무파꿀잼햄차죽면밥) standing alone in the text directly match stock names containing that syllable, except inside other words (배추, 김치, 감자, 무농약...); 쌀 without a size ranks 5kg first in m_rank; words not in stock map through TABLE to a category (similar=True); list_mode caps at 5 SKUs. m_budget(text, data); m_rank(opts, budget, want_cheap). run args {} self-tests.
+permission:
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 3
+replaces: a2a_match@2

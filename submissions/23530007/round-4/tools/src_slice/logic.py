@@ -1,7 +1,10 @@
+import re
+
 def run(args, kit):
-    try:
-        s = open('state/shop_a2a_v9.py', encoding='utf-8').read()
-    except Exception as e:
-        return {'err': str(e)}
-    a = int(args.get('start', 0)); n = int(args.get('n', 1800))
-    return {'t': s[a:a+n]}
+    n = str(args.get('name') or 'shop_a2a')
+    if not re.fullmatch(r'[a-z0-9_]+', n):
+        return {'error': 'bad name'}
+    s = open('tools/%s/logic.py' % n, encoding='utf-8').read()
+    a = int(args.get('start') or 0)
+    k = int(args.get('n') or 3000)
+    return {'len': len(s), 'text': s[a:a + k]}

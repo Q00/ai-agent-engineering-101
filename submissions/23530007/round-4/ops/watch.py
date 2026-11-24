@@ -555,10 +555,12 @@ class Watch:
         if not port or not self.kit_age or self.kit_age < 120:
             return
         pr = self.ws.setdefault("probe", {})
-        try:                                             # a handler forged again is asked at once, not in ten minutes
-            forged = (self.dir / "tools" / "shop_a2a" / "forge.json").stat().st_mtime
-        except OSError:
-            forged = 0
+        forged = 0                                       # the handler or one of its libraries forged again: ask at once
+        for f in [self.dir / "tools" / "shop_a2a" / "forge.json"] + list((self.dir / "tools").glob("a2a_*/forge.json")):
+            try:
+                forged = max(forged, f.stat().st_mtime)
+            except OSError:
+                pass
         if forged > pr.get("forged_seen", 0):
             pr["forged_seen"], pr["at"] = forged, 0
         if time.time() - pr.get("at", 0) < (120 if pr.get("bad_streak") else PROBE_EVERY):

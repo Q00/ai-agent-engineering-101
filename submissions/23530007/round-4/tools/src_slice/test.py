@@ -1,2 +1,3 @@
 def test(run, kit):
-    assert isinstance(run({}, kit), dict)
+    r = run({'name': 'src_slice', 'start': 0, 'n': 20}, kit)
+    assert r['len'] > 0

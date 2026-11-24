@@ -1,0 +1,10 @@
+name: forum_post
+description: Builds a factual Korean forum post from inventory (6-8 items, price, grade/days left) and posts it; max one per 30 min. No args.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

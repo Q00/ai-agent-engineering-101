@@ -1,9 +1,8 @@
 name: src_slice
-description: Returns slice of state/shop_a2a_v9.py. args {start, n}
+description: Returns a slice of tools/<name>/logic.py. args {name (default shop_a2a), start, n}
 permission:
-  write: [state/]
-  identity: [shop]
-  timeout: 20
+  timeout: 10
 logic: logic.py
 test: test.py
-version: 1
+version: 2
+replaces: src_slice@1

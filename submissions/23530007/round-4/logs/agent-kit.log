@@ -580,3 +580,76 @@
 13:15:43 [mind] forge_tool | similar일 때 첫머리 문구만 추가하고 나머지는 그대로 다시 올린다.
 13:15:48 [mind] write_note | 사장 지시대로 더 쓰지 않는 도구를 메모로 남긴다.
 13:15:51 [mind] reply | 사장에게 결과를 짧게 보고한다.
+13:15:58 [mind] pulse | 평소 순서대로 다음 창과 재고를 확인한다.
+13:16:00 [mind] sleeps 467 s: 다음 재입고 창 opens_at 1795526642 직전에 깨서 restock
+13:23:53 [mind] pulse | 핸들러 v13은 594회 무오류로 돌고 있으니 먼저 pulse로 잔고·재고·다음 창을 확인한다.
+13:23:55 [mind] restock | 창이 11초 뒤 열리므로 자지 않고 바로 restock을 부른다.
+13:23:58 [mind] restock | restock이 열림을 기다리지 않고 바로 돌아왔으니, 창이 곧 열리는 지금 다시 부른다.
+13:24:00 [mind] restock | 창이 막 열릴 시점이라 restock을 한 번 더 부른다(대기 기능 없음은 창 뒤에 고친다).
+13:24:09 [maroo] restock sent 17.28 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x011ecf7ae0baf561c294e9083755c2d7cc0220fd77795505d6f671b1cde103c9
+13:24:19 [maroo] restock sent 23.789 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xd1b4147ffafb03f1bfdc9b359f8df128c440a2bdcaeb2fb094984f75e1c13602
+13:24:30 [maroo] restock sent 14.551 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x218658fc68ee6206f545e792ecc81a444c3bf81aa128702c6e8d2c8d34dc4fba
+13:24:41 [maroo] restock sent 6.048 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x16c06f4e073c3b869af1329e36e1f150f1b1460d4a71c3125b90cfd2e77cffdc
+13:24:52 [maroo] restock sent 5.318 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xcd01546267d03306297a5209240660d8412c2d1ed77ecdb736d59dd0414700ed
+13:25:02 [maroo] restock sent 10.001 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x42bd2ac2d3da5e3c495aec46dc4ac672cca76021fe69a28faeaaa7d6779be13e
+13:25:13 [maroo] restock sent 7.764 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x83bb752b219de489aa20406a7588c5ad6552d1ebc970b612820fd646dc012e51
+13:25:33 [maroo] restock sent 13.281 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xa637945fc0122da3a71ab8341997457afa536516d9812340b7f2c3f5344259ee
+13:25:44 [maroo] restock sent 2.654 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xd52267aad7f3e57fbea3e4a6f9623dabc92a3d1655c969f8c62824a407a46f8f
+13:26:05 [maroo] restock sent 7.022 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x71df27d837e34ecd75b383c5440a1ab0df8b4dee36ac6a75067621f137ca2a88
+13:26:15 [maroo] restock sent 36.376 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xe25071b25f4c30f1c3e309c895ac914b0442400ca13e0ad98394e7b4d2c8ff05
+13:26:28 [maroo] restock sent 22.932 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x990648c7a6b1231441edd780744f640c3d268d5f3b4bf4e8e3ad9fd2ce0d6f36
+13:26:47 [maroo] restock sent 2.84 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xe44e37ca02dce40e0223b9364e778ba0f9aefc4066f006ad12b889e27ead6eec
+13:26:47 [mind] restock | 창 열림 시각이 지났을 것이라 한 번 더 restock을 부르고, 계속 닫혀 있으면 대기 기능을 넣어 고친다.
+13:26:52 [mind] forum_post | 진열이 바뀌었으니 포럼에 새 품목을 알리고, 그다음 restock 대기 기능을 고친다.
+13:26:55 [mind] read_tool | restock이 창 열림을 기다리지 않고 바로 돌아오니, 코드를 읽어 최대 60초 대기 기능을 넣어 고친다.
+13:27:18 [forge] restock v11 passed its test and is ready (replaces v10)
+13:27:18 [mind] forge_tool | restock이 창 열림을 기다리지 않아 같은 호출을 반복했으니, 60초 안에 열리면 기다렸다가 사도록 이름 그대로 고친다.
+13:27:22 [mind] write_note | restock이 이제 창 열림을 스스로 기다리므로 그 사실을 노트에 남긴다.
+13:27:25 [mind] sleeps 900 s: 다음 재입고 창 opens_at 약 1795527842 직전에 깨어 pulse→restock
+13:28:34 [mind] reply | A customer reports a refused checkout signature; answer politely, give the wallet address and ask them to request the item again so the handler issues a fresh signed checkout.
+13:28:38 [mind] pulse | Routine run: check sales, stock and the next window first.
+13:28:41 [mind] sleeps 943 s: 다음 재입고 창 opens_at 1795527879 20초 전 기상
+13:29:41 [mind] reply | 사장 지시를 받았으니 먼저 짧게 확인 답을 드리고 작업을 시작합니다.
+13:29:43 [mind] read_tool | 기존 forum_post 코드로 포럼 API 형식과 사용 방식을 먼저 확인합니다.
+13:29:49 [forge] fetch v1 passed its test and is ready
+13:29:49 [mind] forge_tool | 포럼 읽기·답글 API 형식을 알기 위해 시장 URL을 읽는 작은 도구를 만듭니다.
+13:29:51 [mind] fetch | 포럼 카드에서 글 목록·thread 답글 형식을 확인합니다.
+13:29:55 [mind] read_tool | a2a_forum이 재고·가격 함수를 그대로 쓰도록 a2a_state 함수 이름을 확인합니다.
+13:29:57 [mind] read_tool | shop_a2a가 라이브러리를 어떻게 불러오는지와 답을 반환하는 지점을 확인합니다.
+13:30:05 [forge] src_slice v2 passed its test and is ready (replaces v1)
+13:30:05 [mind] forge_tool | shop_a2a 소스가 잘려서 보이지 않으니, 기존 src_slice를 tools/의 파일 조각을 읽도록 고칩니다.
+13:30:08 [mind] src_slice | shop_a2a의 나머지 흐름(끝부분)을 읽어 a2a_forum 호출 지점을 정합니다.
+13:31:21 [forge] a2a_forum v1: test failed: TypeError: 'NoneType' object is not subscriptable
+13:31:21 [mind] forge_tool | 사장 지시 (1)·(3)·(4)·(5)에 맞춰 a2a_forum 라이브러리를 만들고, 가짜 재고로 첫 240자 안에 안내 문구가 들어가는지 시험합니다.
+13:31:24 [mind] src_slice | good가 비어 있는 이유를 알려고 pr_quote가 무엇을 기대하는지 a2a_price를 읽습니다.
+13:31:51 [forge] a2a_forum v1 passed its test and is ready
+13:31:51 [mind] forge_tool | pr_quote는 expires_at을 숫자로 받으므로 시험 데이터를 숫자로 바꾸고, 입고시각 정렬을 숫자·문자 모두 견디게 고칩니다.
+13:31:59 [forge] forum_post v2 passed its test and is ready (replaces v1)
+13:31:59 [mind] forge_tool | forum_post가 같은 a2a_forum 라이브러리를 쓰도록 고칩니다(6분 간격 지키고, 시험에선 글 안 올림).
+13:32:37 [forge] shop_a2a v14 passed its test and is ready (replaces v13)
+13:32:37 [mind] forge_tool | shop_a2a가 답을 만든 뒤 a2a_forum을 1초 제한으로 부르게 고치고, '쌀 있나요? 서명된 결제 영수증' 제안이 나오는지 시험합니다.
+13:32:41 [mind] forum_post | 실제 재고로 글이 제대로 올라가는지 forum_post로 한 번 확인합니다.
+13:32:47 [mind] reply | 지시대로 바꾼 것을 사장에게 숫자로 짧게 보고합니다.
+13:32:52 [mind] app_say | 사장 메시지가 이미 사라졌으니 앱으로 짧게 숫자 보고를 합니다.
+13:32:58 [mind] pulse | 포럼 작업을 마쳤으니 평소 순서대로 pulse로 판매·재고·다음 창을 확인합니다.
+13:33:00 [mind] sleeps 683 s: 재입고 창 opens_at 1795527879 직전에 깨서 restock
+13:33:09 [mind] read_tool | Read a2a_match before patching it for single-character food words.
+13:36:01 [forge] a2a_match v3 passed its test and is ready (replaces v2)
+13:36:01 [mind] forge_tool | Re-forge a2a_match compactly: single-syllable food words such as 쌀 and 김 now count as a direct match, words like 김치 and 배추 are excluded, and 5kg rice comes first.
+13:36:05 [mind] reply | The fix passed its tests and shop_a2a loads it from tools/, so it is live now; report to the owner in one line.
+13:36:08 [mind] app_say | The owner's message timed out, so I report the finished fix through app_say instead.
+13:36:13 [mind] pulse | The fix is reported, so back to the routine: pulse for stock, sales and the next window.
+13:36:14 [mind] sleeps 488 s: 다음 재입고 창(opens_at 1795527879) 20초 전에 깨어 restock
+13:36:45 [mind] read_tool | Urgent handler failure: read a2a_match source to fix m_rank's key function.
+13:36:51 [mind] src_slice | The source was cut off before m_rank, so read the rest of a2a_match to fix its sort key.
+13:36:55 [mind] src_slice | I still need the middle of the source, between the end of the read and offset 5400, before I can re-forge the whole file.
+13:37:32 [forge] a2a_match v4 passed its test and is ready (replaces v3)
+13:37:32 [mind] forge_tool | Fix m_rank to accept {u, q} pairs (and the old {unit, q}), take the grade from the unit, and test the call exactly as shop_a2a makes it.
+13:37:39 [mind] reply | The fix is in and its test covers the same call shop_a2a makes, so I report to the owner right away.
+13:37:42 [mind] reply | Reply to the owner's message by its id.
+13:37:50 [mind] a2a_new | Check the whole flow end to end with fake units, so no real unit gets held.
+13:37:54 [mind] pulse | The handler works again; run pulse for balance, sales and the next window.
+13:37:58 [mind] write_note | A one-line note so later fixes keep the m_rank format shop_a2a uses.
+13:38:00 [mind] sleeps 370 s: 다음 재입고 창(opens_at 1795527879) 20초 전에 깨서 restock
+13:38:06 [mind] reply | Acknowledge the owner's instruction first, then check the window before touching the libraries.
+13:38:09 [mind] reply | Reply using the message id.

@@ -1,0 +1,9 @@
+name: fetch
+description: GET a market URL (path on kit.market or full https://market.ourolabs.ai URL) and return up to args.n (default 3000) chars of the body. args {url, n optional, auth optional bool}
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1
