@@ -320,16 +320,24 @@ class Toolbox:
                                           "SSL_CERT_FILE", "REQUESTS_CA_BUNDLE") if k in os.environ}
         env["PYTHONIOENCODING"] = "utf-8"
         try:
-            p = subprocess.run([sys.executable, "-I", str(RUNNER), str(d), mode], input=json.dumps(req),
-                               capture_output=True, text=True, timeout=timeout, cwd=self.root, env=env, encoding="utf-8")
-            line = next((x for x in reversed(p.stdout.splitlines()) if x.startswith(MARK)), None)
+            # -I ignores PYTHONIOENCODING: set UTF-8 explicitly for Korean market data.
+            # Capture bytes so a decode failure cannot crash Windows' pipe reader thread.
+            p = subprocess.run([sys.executable, "-I", "-X", "utf8", str(RUNNER), str(d), mode],
+                               input=json.dumps(req).encode("utf-8"), capture_output=True,
+                               timeout=timeout, cwd=self.root, env=env)
+            stdout = (p.stdout or b"").decode("utf-8")  # protocol text must decode without substitutions
+            stderr = (p.stderr or b"").decode("utf-8", errors="replace")
+            line = next((x for x in reversed(stdout.splitlines()) if x.startswith(MARK)), None)
             out = json.loads(line[len(MARK):]) if line else {
-                "ok": False, "error": f"the tool printed no result (exit {p.returncode})", "trace": p.stderr[-1500:]}
-            printed = p.stdout.split(MARK)[0].strip()
+                "ok": False, "error": f"the tool printed no result (exit {p.returncode})", "trace": stderr[-1500:]}
+            printed = stdout.split(MARK)[0].strip()
             if printed:
                 out["printed"] = printed[-1500:]
         except subprocess.TimeoutExpired:
             out = {"ok": False, "error": f"timed out after {timeout} s (permission.timeout raises the limit up to 180)"}
+        except UnicodeDecodeError as e:
+            out = {"ok": False, "error": "tool output is not valid UTF-8; no result was accepted",
+                   "trace": str(e)}
         finally:
             sent = self.ctx["signer"].revoke(cap) if cap else []
         if sent and not out.get("ok"):

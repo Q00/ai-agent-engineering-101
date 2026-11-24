@@ -1,0 +1,25 @@
+Offline regression tests; no model calls, market access or payments.
+test_invalid_utf8_is_rejected_and_payment_evidence_is_kept (__main__.RunnerEncodingTests.test_invalid_utf8_is_rejected_and_payment_evidence_is_kept) ... ERROR
+test_korean_and_emoji_survive_real_isolated_subprocess (__main__.RunnerEncodingTests.test_korean_and_emoji_survive_real_isolated_subprocess) ... ok
+test_korean_tool_exception_returns_structured_failure (__main__.RunnerEncodingTests.test_korean_tool_exception_returns_structured_failure) ... ok
+test_missing_output_becomes_failure_instead_of_splitlines_crash (__main__.RunnerEncodingTests.test_missing_output_becomes_failure_instead_of_splitlines_crash) ... ok
+
+======================================================================
+ERROR: test_invalid_utf8_is_rejected_and_payment_evidence_is_kept (__main__.RunnerEncodingTests.test_invalid_utf8_is_rejected_and_payment_evidence_is_kept)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\user\AgenticAI\ai-agent-engineering-101\submissions\26512073\round-4\test_runtime.py", line 55, in test_invalid_utf8_is_rejected_and_payment_evidence_is_kept
+    result = self.run_fixture()
+             ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AgenticAI\ai-agent-engineering-101\submissions\26512073\round-4\test_runtime.py", line 38, in run_fixture
+    return self.toolbox.run("fixture", "call", args, d=self.tool)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AgenticAI\ai-agent-engineering-101\submissions\26512073\round-4\course_support\agent_kit.py", line 318, in run
+    "signer": self.ctx["signer"].url if cap else None, "cap": cap}
+              ^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'types.SimpleNamespace' object has no attribute 'url'
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.573s
+
+FAILED (errors=1)
