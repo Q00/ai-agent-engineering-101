@@ -65,4 +65,3 @@ Run the offline regression checks without credentials or market access:
 ```
 
 Four tests pass. Replaying the unchanged agent-forged reader against public catalog, demand, restock and supply-price endpoints also succeeds. Failed attempts and full traceback are under `logs/setup/`. No paid model call or trade was used to reproduce or verify this fix.
-
