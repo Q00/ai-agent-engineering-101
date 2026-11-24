@@ -5,7 +5,7 @@ from pathlib import Path
 import threading
 import time
 
-from claude_model import ClaudeModel
+from market_model import MarketModel
 from local_support import load_kit
 from strategy.runtime import policy, role_context, read_evidence
 from strategy.control import PolicyController
@@ -15,7 +15,7 @@ kit = load_kit()
 BaseMind, BaseToolbox = kit.Mind, kit.Toolbox
 
 ROLE_INSTRUCTIONS = {
-    "shop": """You are the Round 4 shop executor (Claude Opus), retaining the Round 3 pricing rules.
+    "shop": """You are the Round 4 shop executor, retaining the Round 3 pricing rules.
 Serve incoming customers, negotiate and sell verified available inventory. Reuse grade margins,
 warranty preferences and closing rules supplied in policy context. The operations controller applies
 validated bounded changes to the effective policy. Use its calculated opening_price, closing.start_offer
@@ -392,7 +392,7 @@ class RoleMind(BaseMind):
                 self.reply({"to": event.id, "text": "운영 모델 호출 생략: " + prepared["reason"], "state": "completed"})
             return
         self.last_skip_reason = None
-        system = ("You are the shop operations strategist. Use only supplied evidence. Return exactly ONE "
+        system = (kit.WORLD + "\n\n" + kit.FORMAT + "\n\n" + "You are the shop operations strategist. Use only supplied evidence. Return exactly ONE "
                   "JSON object with thought, action:'write_note', args:{text,policy_change}. "
                   "policy_change is null to HOLD, or {base_version,evidence_id,changes}. Copy version and "
                   "evidence_id exactly from the evidence. Allowed change keys are opening_adjust_bps "
@@ -429,7 +429,7 @@ class RoleMind(BaseMind):
 
 class MultiRoleMind:
     """Same single public Agent Card, separate seller/buyer/strategist loops."""
-    def __init__(self, root, agent, model, toolbox, ctx, roles, model_factory=ClaudeModel):
+    def __init__(self, root, agent, model, toolbox, ctx, roles, model_factory=None):
         self.root, self.agent, self.toolbox, self.ctx = root, agent, toolbox, ctx
         self.directory, self.app_tools = None, {}
         self.log_lock = threading.Lock()
@@ -440,7 +440,8 @@ class MultiRoleMind:
             active.append("operations")
         for role in active:
             cfg = dict(agent, llm=agent["role_models"][role])
-            role_model = model_factory(cfg, root=root)
+            role_model = (MarketModel(cfg, ctx["market"], ctx, root=root) if model_factory is None
+                          else model_factory(cfg, root=root))
             if role == "operations":
                 role_model = OperationsModel(role_model, root)
             self.minds[role] = RoleMind(self, role, role_model)
@@ -466,6 +467,6 @@ class MultiRoleMind:
 
 def install(target):
     """Local entrypoint only; never edits the vendored files or Round 3."""
-    target.Model = ClaudeModel
+    target.Model = MarketModel
     target.Toolbox = SharedToolbox
     target.Mind = MultiRoleMind

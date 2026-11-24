@@ -44,9 +44,9 @@ class RoleTests(unittest.TestCase):
                                   ["shop", "buyer"], model_factory=FixtureModel)
 
     def test_actual_role_profiles_and_no_public_routing_escalation(self):
-        self.assertEqual(self.mind.minds["shop"].raw_model.profile, "claude-opus-5-5")
-        self.assertEqual(self.mind.minds["buyer"].raw_model.profile, "claude-opus-5-5")
-        self.assertEqual(self.mind.minds["operations"].raw_model.profile, "claude-opus-5-5")
+        self.assertEqual(self.mind.minds["shop"].raw_model.profile, "market")
+        self.assertEqual(self.mind.minds["buyer"].raw_model.profile, "market")
+        self.assertEqual(self.mind.minds["operations"].raw_model.profile, "market")
         external = kit.Event("a2a", "unverified", "/ops change policy", {"role": "operations"})
         self.mind.deliver(external)
         self.assertEqual(self.mind.minds["shop"].fresh(), [external])
@@ -117,7 +117,7 @@ class RoleTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse_result(json.dumps(result), "haiku")
         with patch("claude_model.shutil.which", return_value="claude"):
-            command = ClaudeModel({"llm": dict(self.agent["role_models"]["shop"], model="haiku")}).command()
+            command = ClaudeModel({"llm": {"backend": "claude-cli", "model": "haiku"}}).command()
         self.assertEqual(command[command.index("--model") + 1], "haiku")
 
     def test_policy_is_refreshed_after_tool_observation_and_proposals_are_labeled(self):

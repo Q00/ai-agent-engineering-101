@@ -171,6 +171,19 @@ def deploy(archive, digest, run):
         return deploy_locked(root, archive, digest, run)
 
 
+
+def check_model_desk(stage):
+    agent = json.loads((stage / 'agent.json').read_text())
+    profiles = [agent.get('llm', {})] + [agent.get('role_models', {}).get(r, {}) for r in ('shop', 'operations')]
+    if any(profile.get('base') != 'market' for profile in profiles):
+        raise ValueError('Deployment requires market model profiles; existing services unchanged')
+    with urllib.request.urlopen('https://market.ourolabs.ai/llm/health', timeout=15) as response:
+        status = json.load(response)
+    if status.get('ok') is not True or not isinstance(status.get('model'), str) or not status['model']:
+        raise ValueError('Market model desk is unavailable; existing services unchanged')
+    print('Model desk available: ' + status['model'] + ' (health only; authenticated call follows registration)', flush=True)
+
+
 def deploy_locked(root, archive, digest, run):
     stage = root / '.local/incoming' / run / 'round-4'
     manifest = unpack(archive, digest, stage)
@@ -180,16 +193,10 @@ def deploy_locked(root, archive, digest, run):
     read_owner(env_file)
     env = dict(os.environ)
     env['PATH'] = os.pathsep.join([str(base / 'bin'), str(Path.home() / '.local/bin'), env.get('PATH', '')])
-    for name in ('claude', 'cloudflared', 'systemd-analyze'):
+    for name in ('cloudflared', 'systemd-analyze'):
         if not shutil.which(name, path=env['PATH']):
             raise ValueError(name + ' is missing on the server; existing services unchanged')
-    auth = subprocess.run(['claude', 'auth', 'status', '--json'], env=env, capture_output=True, text=True)
-    try:
-        authenticated = auth.returncode == 0 and json.loads(auth.stdout).get('loggedIn') is True
-    except ValueError:
-        authenticated = False
-    if not authenticated:
-        raise ValueError('Server Claude login required: ssh -t daintI "claude auth login"; no service was stopped')
+    check_model_desk(stage)
     if systemctl('show', UNIT, '--property=LoadState', '--value', check=False).stdout.strip() == 'masked':
         raise ValueError('Round 4 service is masked; refusing to override it')
     for service in (OLD_UNIT, UNIT):

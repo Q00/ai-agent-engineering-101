@@ -27,6 +27,8 @@ class NoTools:
 
 
 def probe():
+    if json.loads((ROOT / "agent.json").read_text()).get("llm", {}).get("base") == "market":
+        raise SystemExit("Market desk requires a registered live kit agent. Use run_agent.py probe for public health only; verify actual role calls after deployment.")
     name = run_id("role-model-probe")
     work = ROOT / ".local" / name
     work.mkdir(parents=True)

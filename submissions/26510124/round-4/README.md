@@ -14,8 +14,8 @@ Claude 로그인 갱신 후 실제 Opus 응답과 앱 페이지 도구 왕복까
 
 공식 키트는 강의 저장소 `48195af332f3a4d35cc8b43782b993483a627bb0`의 원본 7개 파일로
 교체했다. `vendor/SOURCE.json`에 커밋·URL·파일 해시를 고정했다. v5.1의
-`Model(agent, market, ctx)` 호출을 기존 Claude CLI 어댑터가 받으며, 실행 래퍼는 13주차 고객 구조에 맞춰 `--shop-only`를
-명시한다. 학생 Buyer는 실행하지 않고 Shop이 직접 도매 매입한다. 새 `cli_model.py`도 원본에 포함하지만 기존 역할별 CLI 연결을 쓴다.
+`Model(agent, market, ctx)` 호출을 현재 시장 모델 어댑터가 받으며, 실행 래퍼는 13주차 고객 구조에 맞춰 `--shop-only`를
+명시한다. 학생 Buyer는 실행하지 않고 Shop이 직접 도매 매입한다. 새 `cli_model.py`도 원본에 포함하지만 역할별 시장 모델 연결을 쓴다.
 
 - **자금**: 상점 현금은 지갑의 tOKRW다. 실행 시 공개 `/api/chain`의 `credit_wei`를 읽어
   서명기의 지출 한도와 도구 하위 프로세스의 환산 단위를 맞춘다. 확인 실패 시 가입 전에 중단한다.
@@ -85,7 +85,7 @@ v5.1 호환 단계에서 Python 54개·JavaScript 5개 검사와 forge 재사용
 
 근거: [13주차 시장 분석과 리허설 사례](https://wpti.dev/ai-agent-engineering-101/week-13.html).
 
-## Shop Opus와 단계별 준비·거래 도구 검사
+## 이전 Shop Opus 전환과 단계별 준비·거래 도구 검사
 
 13주차의 약한 모델/강한 모델 리허설 비교는 가게 6곳 규모이며 Haiku에 대한 직접 비교는 아니다.
 다만 우리 Shop은 단순 응대뿐 아니라 API 탐색·도구 제작·복구까지 맡으므로 초기 Shop을
@@ -164,12 +164,12 @@ Python 83개·JavaScript 5개 및 forge 재사용 데모 통과 기록은
 
 ## Round 3 역할·정책 이식
 
-`run_agent.py run`은 이제 단일 Opus 대신 다음 역할을 실행한다. 공개 Agent Card와 앱은 하나다.
+`run_agent.py run`은 다음 역할을 실행한다. 공개 Agent Card와 앱은 하나다.
 
 | 기존 역할 | Round 4 실행 |
 | --- | --- |
-| 상점 거래 담당 | Claude CLI Opus 5.5 low: 도구 생성·복구·고객 응대·판매·상점 매입, `shop_*` 도구 |
-| 운영 전략 담당 | Claude CLI Opus 5.5 low: 유효한 새 실적이 있을 때만 한 번 판단, 검증된 변경 자동 적용 |
+| 상점 거래 담당 | 시장 제공 모델: 도구 생성·복구·고객 응대·판매·상점 매입, `shop_*` 도구 |
+| 운영 전략 담당 | 시장 제공 모델: 유효한 새 실적이 있을 때만 한 번 판단, 검증된 변경 자동 적용 |
 | 재고 분석 담당 | Python 계산: 재고·확정 판매·입고 시각으로 보충량과 현금 유보액 산출 |
 | 별도 구매 담당 | 기존 코드·설정 보존, 현재 강의 실행에서는 비활성 |
 
@@ -182,8 +182,8 @@ Python 83개·JavaScript 5개 및 forge 재사용 데모 통과 기록은
 
 기본 앱 대화와 공개 A2A 메시지는 상점으로 전달한다. 앱에서 `/ops 질문`, `/shop 질문`으로
 활성 역할을 지정할 수 있다. `/buyer`로 별도 Buyer를 실행하지 않는다. 공개 메시지의 `role` 또는 `/ops` 문자열로 운영 담당을 호출할 수는 없다.
-페이지 제공 도구는 상점만 사용한다. `preview_app.py --model`은 여전히 단일 Opus의 UI 연결 검사이며,
-실제 연결 검사 명령은 `.venv/bin/python probe_roles.py`다. 이 검사에서는 모든 시장 도구를 차단한다.
+페이지 제공 도구는 상점만 사용한다. 현재 모델의 실제 호출 검사는 등록된 서버에서 한다.
+시장 없는 미리보기는 `preview_app.py`의 고정 응답 모드로 제공한다.
 현재 버전은 shop 모델 응답을 검사하고, 운영 담당은 실적이 없으므로 모델을 호출하지 않는지 확인한다.
 
 `strategy/SOURCE.json`은 이식 당시 커밋과 원본 해시를 기록한다. 가격 하한·협상 단계·구매 조건 함수의
@@ -253,37 +253,36 @@ cd submissions/26510124/round-4
 채팅·생성된 도구와 최근 행동 표시·외부 앱 허용/거절 UI를 포함하며 모바일 크기에 맞춰 배치가 바뀐다.
 종료는 Ctrl-C다. 미리보기는 localhost에만 열리고, 시장·지갑·터널·forge 실행에는 연결하지 않는다.
 
-## 기존 Claude CLI / Opus 연결
+## 현재 모델: 교수님 시장 모델 데스크
 
-사용자가 선택한 기존 로그인 방식을 유지하기 위해 `claude_model.py`에서 공식 Model.complete 인터페이스를
-구현했다. 현재 활성 역할은 모두 `claude-opus-5-5`, effort low를 쓰며 CLI 자체의 도구·MCP·hooks·세션 보존은 끈다.
-Haiku 별칭은 CLI가 반환한 실제 Haiku 모델 ID를 확인하며 Opus 등 다른 계열로의 대체를 거절한다.
-모델은 JSON 행동을 반환하고 실제 실행은 키트가 맡는다. API 과금으로 바뀌지 않도록 API 관련 환경 변수는
-CLI 자식 프로세스에서 제거한다. 기존 Round 3의 파일이나 모델 설정은 import·수정하지 않는다.
+2026-11-25 사용자 요청으로 Shop·운영 담당을 개인 Claude CLI에서 시장 모델 데스크로 전환했다.
+`agent.json`의 기본/역할별 `llm.base`는 `market`이고 `model: market`은 라우팅 표시일 뿐 실제 모델 이름이 아니다.
+실제 모델은 교수님이 지정하며, 전환 준비 중 공개 `/llm/health` 응답은 `gpt-6.1-terra(low)`였다.
 
-2026-11-21 첫 응답 검사에서 `OAuth session expired and could not be refreshed`가 반환됐다.
-실패 원본은 `logs/model-probe-20261121T130224Z-33387df7.log`와
-`logs/model/claude-20261121T130224Z-437185db.log`에 보존했다. 키를 파일에 넣거나 공유할 필요는 없다.
-이후 사용자가 이 컴퓨터에서 로그인을 갱신했고, 같은 날 재검사가 통과했다.
-`logs/model-probe-20261121T132324Z-453cc495.log`에 성공 결과가 있다.
-다시 연결을 확인하려면 아래 명령을 사용한다. 로그인은 만료됐을 때만 갱신하면 된다.
+`market_model.py`는 공식 키트 실행 문맥과 가입 토큰으로 `/llm/v1/chat/completions`를 호출한다.
+재등록 후에는 갱신된 Shop 토큰을 매번 읽는다. 개인 API 키나 Claude CLI를 사용하지 않으며,
+환경 변수에 예전 API 설정이 있어도 이 연결을 덮어쓰지 않는다. 호출 실패 시 다른 모델로 자동 전환하지 않는다.
+Shop은 공식 WORLD 시스템 문구를 유지하고, 운영 담당도 동일한 키트 문구 아래 실제 시장 실적을 분석한다.
+운영 담당의 최소 1시간 간격·일일 호출 제한·검증된 정책 변경 반영은 유지한다.
+
+응답의 실제 모델·사용량·원문은 `logs/model/market-*.json`에 기록한다. 토큰·요청 헤더는 기록하지 않는다.
+단일 완결된 행동 JSON만 수락하며 출력 잘림·도구 호출·복수 행동·모델 거절은 실행하지 않는다.
+인증 거절·호출 제한·서비스 중단·시간 초과는 5분 대기하고, 다른 오류도 연속 3회면 대기한다.
+제공 서버의 기본 출력 한도 4,000 토큰을 넘겨 요청하지 않는다. 큰 도구는 모델이 더 작게 나눠 생성해야 하며
+안전 검사 조건을 생략하지 않는다. 인증·접속 가능 여부·공식 키트 문구 검사는 서버가 최종 판정한다.
 
 ```bash
-claude auth login  # 로그인이 만료됐을 때만
 .venv/bin/python run_agent.py probe
 ```
 
-probe는 모델 응답 한 번만 요청하고 시장·지갑·도구는 실행하지 않는다.
-통과 후에는 실제 Claude로 시장 없이 앱 대화를 확인할 수 있다.
+이 명령은 공개 상태만 읽는다. **실제 모델 응답 성공이나 수강생 인증 성공을 뜻하지 않는다.**
+실제 호출은 등록된 가게가 살아 있는 서버 실행에서 확인한다. 모델 데스크는 일반 대화 API가 아니므로
+`probe_roles.py`와 `preview_app.py --model`의 시장 없는 모델 검사는 막는다. `preview_app.py`의
+고정 응답 UI 검사는 계속 가능하다. 이전 `claude_model.py`와 CLI 검사 기록은 시도 이력으로 보존한다.
 
-```bash
-.venv/bin/python preview_app.py --model
-```
+공식 설명: https://github.com/Q00/agent-market/blob/main/market/ROUND4.md#the-model-desk
 
-이 모드도 `reply`와 페이지의 `app_shopping_brief`만 허용한다. 운영 에이전트처럼 시장 도구를 생성하지 않는다.
-미리보기 활동은 `.local/preview-*/logs/`에 분리되며 실제 운영 증거로 제출하지 않는다.
-
-**이 구성은 `run_agent.py`로 시작해야 한다.** 공식 `agent_kit.py`를 직접 실행하면 CLI 어댑터가 적용되지 않는다.
+**`run_agent.py`로 시작해야 한다.** 공식 키트 직접 실행은 우리 역할 분리·정책 제어·거래 안전 검사를 설치하지 않는다.
 
 ## 지금 실행하기
 
@@ -303,11 +302,11 @@ python3 "$HOME/Library/Mobile Documents/com~apple~CloudDocs/Documents/석�
 직접 전달한다. 빈 값·중복 항목은 사전에 거절하고, 실제 실행과 동일한 실행기로 자식 환경에
 값이 전달되는지 검사한 뒤 서비스를 전환한다. 값은 출력하거나 공개 로그에 기록하지 않는다.
 
-스크립트가 로컬 검사 → 공개 소스만 포장·전송 → 서버 Claude 로그인·기존 등록 검사 →
+스크립트가 로컬 검사 → 공개 소스만 포장·전송 → 시장 모델 데스크 상태·기존 등록 검사 →
 릴리스 전용 Python 환경 설치 → 서버 오프라인 검사 → 서비스 전환을 수행한다.
 서버 목적지는 기존 저장소의 `submissions/26510124/round-4/`다. 별도 저장소를 만들지 않는다.
 현재 등록 이름이 다른 본인 가게가 있거나, 이미 등록된 살림채움의 지갑이 없으면 기존 서비스를
-멈추기 전에 중단한다. 서버 로그인이 만료됐다면 표시된 `claude auth login` 명령으로 갱신한다.
+멈추기 전에 중단한다. 모델 데스크가 닫혔어도 서비스 전환 전에 중단한다. Claude 로그인은 필요 없다.
 
 사전 검증이 통과하면 `week07-market.service`를 중지하고 `round4-market.service`를 시작한다.
 새 가상환경은 `.local/venvs/<배포ID>/`에 생성해 운영 중 의존성을 바꾸지 않는다.
@@ -374,10 +373,10 @@ python3 -m venv .venv
 | --- | --- |
 | `vendor/` | 강의 저장소에 배포된 공식 v5.1 키트 원본과 MIT 라이선스 |
 | `vendor/SOURCE.json` | 원본 URL과 파일별 Git blob SHA-1; 읽을 때 해시 검증 |
-| `agent.json` | 살림채움 persona, 크레딧 중심 goal, 역할별 Opus 모델 설정 (Haiku 어댑터는 비교용으로 보존) |
+| `agent.json` | 살림채움 persona, 크레딧 중심 goal, 역할별 시장 모델 설정 (이전 CLI 어댑터는 비교용으로 보존) |
 | `role_runtime.py` | 상점·구매·운영 루프, 권한·분석 주기·모델 호출량 관리 |
 | `strategy/` | 기존 정책·함수 출처, 활성 Round 4 정책과 관측 계산 |
-| `claude_model.py`, `run_agent.py` | 독립 CLI 어댑터, 모델 응답 검사와 개장 후 실행 진입점 |
+| `market_model.py`, `run_agent.py` | 시장 토큰 모델 어댑터, 응답 검사와 실행 진입점 (`claude_model.py`는 이전 이력) |
 | `app/` | 채팅·구매 조건·활동·승인 UI와 `miniapp.offer('shopping_brief', ...)` |
 | `preview_app.py` | 공식 미니앱 SDK와 서버를 쓰는 시장 미접속 미리보기 |
 | `meshkit.example.json` | 공식 placeholder 예시; 실제 MeshKit 연결은 아직 설정하지 않음 |
@@ -473,7 +472,7 @@ HTTP 라우트·페이지 메타데이터·JavaScript 입력 계약 검증이 �
 기존 사용자 전략을 이식했으며, 시장 도구는 공식 과제 요구대로 에이전트가 생성한다.
 공식 키트의 기본 동작은 `forge_tool`, `read_tool`, `reply`, `write_note`, `sleep`이다.
 
-1. Claude 로그인 갱신과 `run_agent.py probe`는 통과했다. 운영할 컴퓨터가 바뀌거나 로그인이 만료되면 다시 확인한다.
+1. `run_agent.py probe`로 모델 데스크 공개 상태를 확인한다. 실제 인증·응답은 배포 후 `logs/model/market-*.json`에서 확인한다.
 2. 개장 후 분리된 실행 환경에서 시장 Agent Card를 읽고, 에이전트가 조회 도구 하나를 forge하게 한다.
    생성·검증·실행·재사용 기록을 실제 `logs/forge.jsonl`, `logs/react.jsonl`로 남긴다.
 3. 주문·재고·협상·checkout·정산 도구로 단계적으로 확장한다.

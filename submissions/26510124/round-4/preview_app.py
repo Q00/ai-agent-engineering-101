@@ -88,7 +88,10 @@ def create_app(root, *, use_model=False):
     model = None
     if use_model:
         from claude_model import ClaudeModel
-        model = ClaudeModel(json.loads((ROOT / "agent.json").read_text()))
+        config = json.loads((ROOT / "agent.json").read_text())
+        if config.get("llm", {}).get("base") == "market":
+            raise ValueError("Market desk cannot serve offline chat. Use preview_app.py without --model for the fixture preview.")
+        model = ClaudeModel(config)
     mind = PreviewMind(root, model)
     toolbox = type("EmptyToolbox", (), {"tools": {}})()
     web = miniapp.app(root, mind, toolbox, kit.Event, name="살림채움")

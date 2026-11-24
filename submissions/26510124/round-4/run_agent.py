@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Round 4 entrypoint using the selected CLI model. No live execution by default."""
+"""Round 4 entrypoint using the market model desk. No live execution by default."""
 import argparse
 from datetime import datetime
 import json
@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 import httpx
 
 from local_support import ROOT, load_kit
-from claude_model import ClaudeModel
+from market_model import desk_status
 
 OPEN_AT = datetime(2026, 11, 24, 19, tzinfo=ZoneInfo("Asia/Seoul"))
 
@@ -30,14 +30,9 @@ def sync_credit_scale(kit, market):
 
 
 def probe():
-    model = ClaudeModel(config())
-    raw = model.complete([
-        {"role": "system", "content": "This is a connectivity test with no market and no tools. Return exactly one JSON action: {\"thought\":\"connection checked\",\"action\":\"sleep\",\"args\":{\"seconds\":30,\"why\":\"model probe only\"}}."},
-        {"role": "user", "content": "Return the action. Do not execute it."}], timeout=60)
-    action = json.loads(raw)
-    if action["action"] != "sleep" or action["args"].get("seconds") != 30:
-        raise ValueError("Model did not follow the connectivity probe contract")
-    print("PASS: selected Claude Opus CLI returned a verified decision; no market/tool/wallet execution")
+    status = desk_status()
+    print("PASS: market model desk health " + json.dumps(status, ensure_ascii=False))
+    print("Health only: no model completion, market registration, tools or wallet execution")
 
 
 def market_args(args, now=None):
@@ -51,7 +46,7 @@ def market_args(args, now=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("probe", help="one model call, no market registration or wallets")
+    sub.add_parser("probe", help="public model desk health only; no completion or registration")
     run = sub.add_parser("run", help="registers on the live market after opening; not a test")
     run.add_argument("--name", default="살림채움")
     run.add_argument("--app-tunnel", action="store_true")
