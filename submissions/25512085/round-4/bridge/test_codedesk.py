@@ -3,6 +3,7 @@
 import asyncio
 import importlib.util
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -12,7 +13,7 @@ import threading
 import time
 import types
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import httpx
 
@@ -20,6 +21,7 @@ from codedesk import CodeDesk, datafile
 from codedesk_forge import Rejected, canonical, check_candidate, toolbox_class
 from codedesk_sandbox import Sandbox, SandboxUnavailable
 from codedesk_test_runner import MockKit
+import codedesk_test_runner as harness
 
 
 from codex_keepalive import scripts_dir
@@ -90,6 +92,46 @@ class MockPermissionTests(unittest.TestCase):
                           lambda: fake.pay("test", 2 * 10**15 + 1), lambda: fake.pay("test", -1)):
             with self.assertRaises(PermissionError):
                 operation()
+
+
+class HarnessStartupTests(unittest.TestCase):
+    def test_output_redirect_after_inode_guard_never_requests_create(self):
+        for test_error in (None, AssertionError("not exposed")):
+            with self.subTest(test_error=type(test_error).__name__):
+                guarded = False
+
+                def install_guard():
+                    nonlocal guarded
+                    guarded = True
+
+                def open_sink(path, flags):
+                    self.assertTrue(guarded)
+                    self.assertEqual(path, "/dev/null")
+                    self.assertEqual(flags, os.O_WRONLY)
+                    return 7
+
+                def exit_process(code):
+                    raise SystemExit(code)
+
+                fake_os = types.SimpleNamespace(
+                    write=Mock(), _exit=Mock(side_effect=exit_process), dup=Mock(return_value=5),
+                    O_WRONLY=os.O_WRONLY, open=Mock(side_effect=open_sink), dup2=Mock(), close=Mock(),
+                )
+                with patch.object(harness, "os", fake_os), patch.object(harness, "Path"), \
+                        patch.object(harness, "sys", types.SimpleNamespace(argv=["/runner.py", "test"])), \
+                        patch.object(harness, "guard", side_effect=install_guard), \
+                        patch.object(harness, "run_test", side_effect=test_error) as exercise, \
+                        patch.object(harness, "open", side_effect=PermissionError("O_CREAT denied"), create=True):
+                    with self.assertRaises(SystemExit) as context:
+                        harness.main()
+                self.assertEqual(context.exception.code, 20 if test_error else 0)
+                exercise.assert_called_once_with()
+                fake_os.dup2.assert_any_call(7, 1)
+                fake_os.dup2.assert_any_call(7, 2)
+                fake_os.close.assert_called_once_with(7)
+                verdict, data = fake_os.write.call_args.args
+                self.assertEqual(verdict, 5)
+                self.assertNotIn(b"not exposed", data)
 
 
 class API(unittest.TestCase):
@@ -284,6 +326,66 @@ class API(unittest.TestCase):
         self.assertFalse((self.root / "tools" / "sum_tool").exists())
         self.assertFalse((self.root / "tools" / ".new-sum_tool").exists())
 
+    def test_extra_staged_entry_during_promotion_never_installs(self):
+        job = self.review()
+        original_verify = self.sandbox.verify
+
+        def add_extra_entry(candidate):
+            (self.root / "tools" / ".new-sum_tool" / "extra.txt").write_text("extra", encoding="utf-8")
+            return original_verify(candidate)
+
+        with patch.object(self.sandbox, "verify", side_effect=add_extra_entry):
+            self.assertEqual(self.approve(job).status_code, 202)
+            self.wait(job, "stale")
+        self.assertFalse((self.root / "tools" / "sum_tool").exists())
+        self.assertFalse((self.root / "tools" / ".new-sum_tool").exists())
+
+    def test_extra_final_entry_triggers_recovery_lock(self):
+        job = self.review()
+        parent = kit.Toolbox.forge
+
+        def add_extra_entry(toolbox, candidate):
+            out = parent(toolbox, candidate)
+            (self.root / "tools" / "sum_tool" / "extra.txt").write_text("extra", encoding="utf-8")
+            return out
+
+        with patch.object(kit.Toolbox, "forge", add_extra_entry):
+            self.assertEqual(self.approve(job).status_code, 202)
+            self.wait(job, "recovery_required")
+        self.assertFalse(self.toolbox.run("sum_tool", "call")["ok"])
+
+    def test_failed_applied_write_quarantines_then_reconciles_without_repromotion(self):
+        job = self.review()
+        original = self.desk._event
+        attempted = threading.Event()
+
+        def fail_applied(record, state, *args, **proof):
+            if state == "applied" and not attempted.is_set():
+                attempted.set()
+                raise OSError("injected one-time applied append failure")
+            return original(record, state, *args, **proof)
+
+        with patch.object(self.desk, "_event", side_effect=fail_applied):
+            self.assertEqual(self.approve(job).status_code, 202)
+            self.assertTrue(attempted.wait(2))
+            self.assertFalse(self.toolbox.call("sum_tool", {})["ok"])
+        self.desk.queue.join()
+        self.assertEqual(self.wait(job, "applying")["state"], "applying")
+        self.assertEqual(self.approve(job).status_code, 409)
+        records = (self.desk.directory / job["id"] / "events.jsonl").read_bytes().splitlines()
+        self.assertEqual(json.loads(records[-1])["state"], "applying")
+        toolbox, restored = self.restart_after_last_event(job)
+        self.assertTrue(restored.detail(job["id"])["recovered"])
+        self.assertEqual(restored.detail(job["id"])["state"], "applied")
+        self.assertEqual(toolbox.snapshot("sum_tool")["version"], 1)
+        self.assertEqual(len(self.sandbox.calls), 2)
+        with self.assertRaises(Rejected):
+            restored.approve(job["id"], {"approved": True, "base_sha": job["review"]["base_sha"],
+                                        "candidate_sha": job["review"]["candidate_sha"]})
+        with patch.object(kit.Toolbox, "run", return_value={"ok": True}) as live:
+            self.assertTrue(toolbox.run("sum_tool", "call")["ok"])
+            live.assert_called_once()
+
     def test_rejection_block_and_restart(self):
         self.sandbox.block = True
         self.model.release.set()
@@ -432,20 +534,25 @@ class SandboxSmoke(unittest.TestCase):
         sandbox = Sandbox()
         passed = sandbox.verify(CANDIDATE)
         self.assertTrue(passed["ok"], passed)
+        self.assertTrue(passed["test_verdict"], passed)
         self.assertEqual(passed["probe"], "passed")
         for source in ("def test(run, kit):\n    assert run({'a': 0, 'b': 0}, kit) == 1\n",
                        "def test(run, kit):\n    print('codedesk: test returned after calling run, JSON result checked')\n"):
-            self.assertFalse(sandbox.verify({**CANDIDATE, "test": source})["ok"])
+            rejected = sandbox.verify({**CANDIDATE, "test": source})
+            self.assertFalse(rejected["ok"], rejected)
+            self.assertTrue(rejected["test_verdict"], rejected)
 
     def test_timeout_or_cpu_limit(self):
         result = Sandbox().verify({**CANDIDATE, "test": "def test(run, kit):\n    while True: pass\n"})
         self.assertFalse(result["ok"], result)
+        self.assertFalse(result["test_verdict"], result)
 
     def test_mock_denies_undeclared_wallet_in_candidate(self):
         result = Sandbox().verify({**CANDIDATE,
             "logic": "def run(args, kit):\n    return kit.pay('test', 1)\n",
             "test": "def test(run, kit):\n    assert run({}, kit) == '0x' + '0' * 64\n"})
         self.assertFalse(result["ok"], result)
+        self.assertTrue(result["test_verdict"], result)
 
 
 if __name__ == "__main__":
