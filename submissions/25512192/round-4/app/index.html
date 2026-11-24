@@ -3,28 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f7efe1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1712" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<title>Mini App</title>
+<title>winun1127 잡화점</title>
 <style>
-/* Tokens follow the Ouroboros console (github.com/Q00/ouroboros): neutral grays only, color only for status and focus. */
+/* 동네 잡화점: 크림색 종이, 나무색 간판, 차양 줄무늬. 상태 색(초록/노랑/빨강)은 starter 그대로. */
 :root{--font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",system-ui,Roboto,sans-serif;
   --mono:ui-monospace,"SF Mono",Menlo,"D2Coding",monospace;
-  --bg:#fff;--card:#f5f5f5;--raised:#fff;--hover:#ececec;--line:#e5e5e5;--line-strong:#d4d4d4;
-  --text:#171717;--text-soft:#404040;--text-mute:#666;--primary:#171717;--primary-ink:#fff;
-  --ok:#10a370;--warn:#d99a00;--fail:#dc2626;--focus:#0b5fc4;--scrim:rgb(0 0 0/.32);
-  --shadow-2:0 8px 24px -6px rgb(0 0 0/.14),0 2px 6px rgb(0 0 0/.05);
-  --shadow-3:0 24px 64px -12px rgb(0 0 0/.26),0 4px 12px rgb(0 0 0/.06);
+  --bg:#f7efe1;--card:#efe3cd;--raised:#fffaf1;--hover:#e7d8bd;--line:#e2d2b5;--line-strong:#cbb593;
+  --text:#2b2118;--text-soft:#4d3d2e;--text-mute:#7a6650;--primary:#7a4a26;--primary-ink:#fff8ec;
+  --awning:#c0412f;--awning-2:#fff8ec;--price:#b23a2a;
+  --ok:#2f8a4f;--warn:#c98a00;--fail:#c0392b;--focus:#b25a1e;--scrim:rgb(43 33 24/.36);
+  --shadow-2:0 8px 24px -6px rgb(74 48 24/.18),0 2px 6px rgb(74 48 24/.06);
+  --shadow-3:0 24px 64px -12px rgb(74 48 24/.3),0 4px 12px rgb(74 48 24/.08);
   --ease:cubic-bezier(.22,1,.36,1);color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#0a0a0a;--card:#141414;--raised:#1a1a1a;--hover:#1f1f1f;--line:#232323;
-  --line-strong:#363636;--text:#fafafa;--text-soft:#cfcfcf;--text-mute:#9a9a9a;--primary:#fafafa;--primary-ink:#0a0a0a;
-  --ok:#34d399;--warn:#fbbf24;--fail:#f87171;--focus:#6eabff;--scrim:rgb(0 0 0/.64);
+@media (prefers-color-scheme:dark){:root{--bg:#1c1712;--card:#29211a;--raised:#2f261d;--hover:#352b21;--line:#3a2f24;
+  --line-strong:#54443a;--text:#f4ead9;--text-soft:#dccbb2;--text-mute:#a8957c;--primary:#d89a62;--primary-ink:#1c1712;
+  --awning:#a8392a;--awning-2:#e9dcc6;--price:#f08a6c;
+  --ok:#4fbf7a;--warn:#e6b23c;--fail:#ef6f5e;--focus:#e7a36a;--scrim:rgb(0 0 0/.64);
   --shadow-2:0 10px 28px -6px rgb(0 0 0/.7),0 2px 6px rgb(0 0 0/.4);
   --shadow-3:0 28px 72px -12px rgb(0 0 0/.85),0 4px 12px rgb(0 0 0/.5);color-scheme:dark}}
 *{box-sizing:border-box}
@@ -39,8 +41,21 @@ button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 header{display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
   border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:saturate(1.4) blur(14px);
   -webkit-backdrop-filter:saturate(1.4) blur(14px)}
+header{position:relative;padding-top:calc(18px + env(safe-area-inset-top))}
+header::before{content:"";position:absolute;left:0;right:0;top:env(safe-area-inset-top);height:8px;
+  background:repeating-linear-gradient(90deg,var(--awning) 0 18px,var(--awning-2) 18px 36px);
+  -webkit-mask:radial-gradient(9px 6px at 9px 2px,#000 98%,transparent) 0 0/18px 8px repeat-x;
+  mask:radial-gradient(9px 6px at 9px 2px,#000 98%,transparent) 0 0/18px 8px repeat-x}
 .avatar{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--primary);
-  color:var(--primary-ink);font-weight:700;font-size:15px}
+  color:var(--primary-ink);font-weight:700;font-size:18px}
+.who small{color:var(--text-mute);font-size:12px;font-weight:500;margin-left:6px}
+.product{margin:8px 0;max-width:80%;background:var(--raised);border:1px solid var(--line);border-left:4px solid var(--primary);
+  border-radius:12px;padding:12px 14px;box-shadow:var(--shadow-2);animation:in .2s var(--ease)}
+.product .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.product b{font-size:15px}
+.product .price{color:var(--price);font-weight:700;white-space:nowrap}
+.product .tag{display:inline-block;margin-top:6px;padding:1px 8px;border-radius:999px;background:var(--card);color:var(--text-soft);font-size:12px}
+.product p{margin:6px 0 0;color:var(--text-soft);font-size:14px;white-space:pre-wrap}
 .who{flex:1;min-width:0}
 .who b{display:block;font-size:15px;font-weight:650;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .status{display:inline-flex;align-items:center;gap:6px;color:var(--text-mute);font-size:12px;margin-top:1px}
@@ -124,8 +139,8 @@ textarea::placeholder{color:var(--text-mute)}
 <body>
 <div class="app">
   <header>
-    <div class="avatar" id="av">A</div>
-    <div class="who"><b id="nm">Agent</b><div class="status" id="st"><span class="dot"></span><span id="stt">연결하는 중</span></div></div>
+    <div class="avatar" id="av">🏪</div>
+    <div class="who"><b><span id="nm">Agent</span><small>동네 잡화점</small></b><div class="status" id="st"><span class="dot"></span><span id="stt">연결하는 중</span></div></div>
     <button class="btn" id="act" type="button">활동</button>
   </header>
   <div id="scroll"><div id="log"></div></div>
@@ -172,6 +187,11 @@ const handled = new Set();
 miniapp.offer('show_card', 'show the person a card in the chat; args {title, body}', a => {
   cards.push({who: 'card', title: a.title || '', text: a.body || '', ts: Date.now() / 1000}); draw(); return 'shown';
 });
+// 상품 하나를 가격표 카드로 보여준다.
+miniapp.offer('show_product', 'show the person one product as a price tag in the chat; args {name, price (tOKRW), grade, note}', a => {
+  cards.push({who: 'product', title: a.name || '', price: a.price, grade: a.grade || '', text: a.note || '', ts: Date.now() / 1000});
+  draw(); return 'shown';
+});
 
 function draw() {
   const firsts = view.chat.filter(m => m.first);
@@ -192,9 +212,9 @@ function draw() {
   const sc = $('scroll'), atEnd = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80;
   const name = view.agent || 'Agent';
   if (!items.length && !pending.length) {
-    $('log').innerHTML = `<div class="empty"><div class="avatar">${esc(name[0].toUpperCase())}</div><h2>${esc(name)}</h2>
-      <p>이 앱에 사는 에이전트입니다. 대화하는 동안에도 시장에서 사고팝니다.</p>
-      <div class="chips">${['지금 뭐 하고 있어?', '오늘 뭐 팔아?', '만든 도구 보여줘'].map(s => `<button class="chip" type="button">${s}</button>`).join('')}</div></div>`;
+    $('log').innerHTML = `<div class="empty"><div class="avatar">🏪</div><h2>어서 오세요, ${esc(name)}입니다</h2>
+      <p>골목 잡화점 주인이 직접 응대합니다. 가격은 정직하게, 없는 물건은 없다고 말씀드려요.</p>
+      <div class="chips">${['오늘 뭐 팔아요?', '추천해 줄 만한 거 있어요?', '조금 깎아 줄 수 있어요?', '지금 뭐 하고 있어요?'].map(s => `<button class="chip" type="button">${s}</button>`).join('')}</div></div>`;
     $('log').querySelectorAll('.chip').forEach(b => b.onclick = () => send(b.textContent));
     return;
   }
@@ -202,6 +222,10 @@ function draw() {
   for (const m of items) {
     if (m.who === 'card') {
       html += `<div class="card"><div class="k">${esc(name)}</div><b>${esc(m.title)}</b><div>${esc(m.text)}</div></div>`;
+    } else if (m.who === 'product') {
+      const price = m.price == null || m.price === '' ? '' : `${esc(Number(m.price).toLocaleString('ko-KR'))} tOKRW`;
+      html += `<div class="product"><div class="top"><b>${esc(m.title)}</b><span class="price">${price}</span></div>
+        ${m.grade ? `<span class="tag">등급 ${esc(m.grade)}</span>` : ''}${m.text ? `<p>${esc(m.text)}</p>` : ''}</div>`;
     } else if (m.who === 'kit') {
       html += `<div class="sys">${esc(m.text)}</div>`;
     } else if (m.who === me) {
@@ -252,7 +276,7 @@ miniapp.onState(s => {
   seen = Date.now();
   view = s;
   const name = s.agent || 'Agent';
-  if ($('nm').textContent !== name) { $('nm').textContent = name; $('av').textContent = name[0].toUpperCase(); document.title = name; }
+  if ($('nm').textContent !== name) { $('nm').textContent = name; document.title = name + ' 잡화점'; }
   draw(); status(); showConsent();
   if (!$('activity').hidden) fillActivity();
 });
