@@ -1,0 +1,25 @@
+COMMAND: ['/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/.venv/bin/python', '-m', 'unittest', 'discover', '-s', 'tests', '-p', 'test_operations.py', '-v']
+test_applied_changes_reach_numeric_prices_closing_and_inventory_order (test_operations.OperationsTests.test_applied_changes_reach_numeric_prices_closing_and_inventory_order) ... ok
+test_compare_version_snapshot_ttl_and_duplicate_application (test_operations.OperationsTests.test_compare_version_snapshot_ttl_and_duplicate_application) ... ok
+test_first_offer_closing_does_not_invent_an_improvement_or_crash (test_operations.OperationsTests.test_first_offer_closing_does_not_invent_an_improvement_or_crash) ... ok
+test_good_result_stays_until_expiry_then_restores_baseline_without_evidence (test_operations.OperationsTests.test_good_result_stays_until_expiry_then_restores_baseline_without_evidence) ... ok
+test_higher_refund_share_rolls_back_even_if_profit_improves (test_operations.OperationsTests.test_higher_refund_share_rolls_back_even_if_profit_improves) ... ok
+test_hold_and_model_failure_do_not_change_policy_or_retry_model (test_operations.OperationsTests.test_hold_and_model_failure_do_not_change_policy_or_retry_model) ... ok
+test_incomparable_window_is_not_evaluated_and_baseline_edit_rolls_back (test_operations.OperationsTests.test_incomparable_window_is_not_evaluated_and_baseline_edit_rolls_back) ... ok
+test_opening_adjustment_cannot_break_floor_or_compound (test_operations.OperationsTests.test_opening_adjustment_cannot_break_floor_or_compound) ... ok
+test_operations_decision_is_applied_and_next_forged_shop_call_consumes_it (test_operations.OperationsTests.test_operations_decision_is_applied_and_next_forged_shop_call_consumes_it) ... 19:21:01 [forge] shop_policy_fixture v1 passed its test and is ready
+ok
+test_regression_and_refund_increase_roll_back_without_a_model (test_operations.OperationsTests.test_regression_and_refund_increase_roll_back_without_a_model) ... ok
+test_rejects_out_of_scope_unbounded_and_unknown_targets (test_operations.OperationsTests.test_rejects_out_of_scope_unbounded_and_unknown_targets) ... ok
+test_reserved_call_cooldown_survives_restart_and_fetch_timestamp_is_not_new_evidence (test_operations.OperationsTests.test_reserved_call_cooldown_survives_restart_and_fetch_timestamp_is_not_new_evidence) ... ok
+test_stale_insufficient_missing_and_old_version_data_do_not_reserve_calls (test_operations.OperationsTests.test_stale_insufficient_missing_and_old_version_data_do_not_reserve_calls) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.392s
+
+OK
+OFFLINE OPERATIONS CONSUMPTION: {"before": {"version": 0, "price": 200, "start": 2, "priority": "a"}, "applied": {"version": 1, "price": 198, "start": 1, "priority": "b"}, "expired": {"version": 2, "price": 200, "start": 2, "priority": "a"}}
+EXIT: 0
+COMMAND: hourly cooldown boundary check
+PASS: fresh evidence is blocked at 3599 seconds and eligible at 3600 seconds; no model or market calls
+EXIT: 0
