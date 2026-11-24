@@ -8,7 +8,13 @@ persisted in SQLite, and only then asks the real account to sign. Integers only;
 from dataclasses import dataclass
 import hashlib
 import json
+from pathlib import Path
 import re
+import sqlite3
+import time
+
+from eth_account import Account
+from eth_utils import keccak
 
 ROLE = 'shop'
 TOOL = 'safe_supply_one'
@@ -110,13 +116,6 @@ def normalize(tx):
 
 
 # --- the lifetime ledger: one authority, at most one intent, under <root>/.kit (fixed; never tool-selectable)
-
-import sqlite3  # noqa: E402
-import time  # noqa: E402
-from pathlib import Path  # noqa: E402
-
-from eth_account import Account  # noqa: E402
-from eth_utils import keccak  # noqa: E402
 
 DB_NAME = 'gas_budget_guard.sqlite3'
 LOCK_TIMEOUT = 2.0                         # seconds of lock contention before failing closed
@@ -226,3 +225,66 @@ class Ledger:
             return signed
         finally:
             con.close()
+
+
+# --- the owned Signer: pay is guarded, everything else is the official Signer
+
+GUARD_NOTE = (f'GAS GUARD (runtime, fixed): standard kit.pay is supported only for tool {TOOL} from the {ROLE} wallet, '
+              f'mandate {MANDATE_ID}. The runtime enforces the exact lifetime total (value + gas limit x gas price '
+              f'<= 20 tOKRW) before signing; no gas override is required. One payment intent per lifetime, never '
+              'retried. This mandate is not yet authorization to execute: do not pay until the parent activates it.')
+
+
+class _ScopedAccount:
+    """What maroo.pay sees as wallet.account: an address and a guarded sign_transaction, no key."""
+    __slots__ = ('address', '_sign')
+
+    def __init__(self, account, ledger, expect):
+        self.address = account.address
+        self._sign = lambda tx: ledger.sign(account, tx, expect)
+
+    def sign_transaction(self, tx):
+        return self._sign(tx)
+
+
+class _ScopedWallet:
+    __slots__ = ('address', 'account')
+
+    def __init__(self, wallet, ledger, expect):
+        self.address = wallet.address
+        self.account = _ScopedAccount(wallet.account, ledger, expect)
+
+
+class _ScopedSigner:
+    """The two attributes the official Signer.do reads, with only the guarded shop wallet."""
+    def __init__(self, caps, keys):
+        self.caps, self.keys = caps, keys
+
+
+def guarded_signer(base):
+    """A subclass of the official kit Signer whose pay runs the official Signer.do -> maroo.pay with a guarded wallet."""
+    class Signer(base):
+        gas_budget_guard = True
+
+        def __init__(self, keys, root):
+            super().__init__(keys, root)
+            self.ledger = Ledger(root)
+
+        def do(self, req):
+            if req.get('op') != 'pay':
+                return super().do(req)
+            c = self.caps.get(req.get('cap'))
+            if c is None or time.time() > c['until']:
+                raise PermissionError('no wallet capability for this call')
+            if c['tool'] != TOOL or req.get('role') != ROLE:
+                raise GuardRejected(f'gas guard: only {TOOL} may pay, from the {ROLE} wallet (mandate {MANDATE_ID})')
+            if req.get('testing'):
+                return super().do(req)                    # the sandbox test: official zero hash, nothing signed
+            try:
+                expect = (req['to'], int(req['wei']), bytes.fromhex((req.get('data') or '').removeprefix('0x')))
+            except (KeyError, TypeError, ValueError):
+                raise GuardRejected('gas guard: malformed pay request') from None
+            scoped = _ScopedSigner(self.caps, {ROLE: _ScopedWallet(self.keys[ROLE], self.ledger, expect)})
+            return base.do(scoped, req)
+    Signer.__qualname__ = Signer.__name__ = 'GasGuardedSigner'
+    return Signer
