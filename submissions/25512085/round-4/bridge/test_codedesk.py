@@ -1,0 +1,299 @@
+"""Offline API integration using the real miniapp and shared Toolbox.forge."""
+
+import asyncio
+import importlib.util
+import json
+from pathlib import Path
+import re
+import shutil
+import sys
+import tempfile
+import threading
+import time
+import types
+import unittest
+from unittest.mock import patch
+
+import httpx
+
+from codedesk import CodeDesk
+from codedesk_forge import Rejected, canonical, check_candidate, toolbox_class
+from codedesk_sandbox import Sandbox, SandboxUnavailable
+
+
+SHARED = Path(__file__).resolve().parents[4] / "scripts" / "round4"
+sys.path.insert(0, str(SHARED))
+import miniapp
+from codedesk_web import wrap_app
+
+spec = importlib.util.spec_from_file_location("desk_real_kit", SHARED / "agent_kit.py")
+kit = importlib.util.module_from_spec(spec)
+with patch.dict(sys.modules, {"maroo": types.ModuleType("maroo"),
+                              "market_kit": types.SimpleNamespace(log=lambda *_: None)}):
+    spec.loader.exec_module(kit)
+
+CANDIDATE = {
+    "name": "sum_tool", "description": "Add two numbers", "permission": {},
+    "logic": "import httpx\n\ndef run(args, kit):\n    return args['a'] + args['b']\n",
+    "test": "def test(run, kit):\n    assert run({'a': 1, 'b': 2}, kit) == 3\n"
+            "    assert run({'a': -1, 'b': 1}, kit) == 0\n",
+}
+
+
+class Model:
+    model = "offline-model"
+    key = "fake-bridge-key-not-for-model"
+
+    def __init__(self):
+        self.entered, self.release = threading.Event(), threading.Event()
+        self.calls = []
+
+    def complete(self, messages, **limits):
+        self.calls.append((messages, limits))
+        self.entered.set()
+        if not self.release.wait(4):
+            raise TimeoutError("mock timed out")
+        return json.dumps({"thought": "not part of the draft", "action": "forge_tool", "args": CANDIDATE})
+
+
+class FakeSandbox:
+    def __init__(self):
+        self.calls = []
+        self.fail = False
+        self.block = False
+
+    def verify(self, candidate):
+        if self.block:
+            raise SandboxUnavailable("mock blocked")
+        self.calls.append(candidate)
+        return {"ok": not self.fail, "probe": "mock", "exit": int(self.fail)}
+
+
+class API(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(prefix="codedesk-test-")
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        (self.root / "logs").mkdir()
+        self.model, self.sandbox = Model(), FakeSandbox()
+        # Any accidental shared Toolbox.run test would try to access a missing signer and fail.
+        self.toolbox = toolbox_class(kit)(self.root, {"tokens": {"shop": "fake-external-token"}})
+        self.mind = types.SimpleNamespace(model=self.model, app_tools={}, history=[])
+
+        def create(*args, **kwargs):
+            self.desk = CodeDesk(*args, **kwargs, sandbox_factory=lambda: self.sandbox)
+            self.addCleanup(self.desk.close)
+            return self.desk
+
+        self.make = wrap_app(miniapp, kit, create)
+        self.web = self.make(self.root, self.mind, self.toolbox, kit.Event, key="owner-code-local")
+        self.addCleanup(self.model.release.set)
+        script = self.req("GET", "/codedesk.js", headers={})
+        self.assertEqual(script.status_code, 200)
+        self.assertEqual(script.headers["cache-control"], "no-store")
+        self.tokens = {"x-page-token": self.web.state.page_token,
+                       "x-code-token": re.search(r'const codeToken = "([^"]+)"', script.text)[1]}
+        self.payload = {"tool": "sum_tool", "requirements": "Add signed integer values", "request_id": "f" * 32}
+
+    def req(self, method, path="/api/code/jobs", *, headers=None, cookie=True, **kwargs):
+        async def send():
+            transport = httpx.ASGITransport(app=self.web)
+            cookies = {miniapp.COOKIE: "owner-code-local"} if cookie else {}
+            async with httpx.AsyncClient(transport=transport, base_url="http://app", cookies=cookies) as client:
+                return await client.request(method, path, headers=self.tokens if headers is None else headers, **kwargs)
+        return asyncio.run(send())
+
+    def submit(self):
+        response = self.req("POST", json=self.payload)
+        self.assertEqual(response.status_code, 202, response.text)
+        return response.json()
+
+    def wait(self, job, state):
+        for _ in range(120):
+            response = self.req("GET", f"/api/code/jobs/{job['id']}")
+            self.assertEqual(response.status_code, 200, response.text)
+            result = response.json()
+            if result["state"] == state:
+                return result
+            time.sleep(0.02)
+        self.fail(f"Expected {state}, got {result}")
+
+    def review(self):
+        self.model.release.set()
+        return self.wait(self.submit(), "review_required")
+
+    def approve(self, job, **kwargs):
+        hashes = {k: job["review"][k] for k in ("base_sha", "candidate_sha")}
+        return self.req("POST", f"/api/code/jobs/{job['id']}/approve", json={"approved": True, **hashes}, **kwargs)
+
+    def test_auth_and_no_public_routes(self):
+        self.assertEqual(self.req("GET", "/codedesk.js", cookie=False).status_code, 401)
+        self.assertEqual(self.req("GET", cookie=False).status_code, 401)
+        for headers in ({}, {"x-page-token": self.tokens["x-page-token"]}, {"x-code-token": self.tokens["x-code-token"]}):
+            self.assertEqual(self.req("GET", headers=headers).status_code, 403)
+            self.assertEqual(self.req("POST", headers=headers, json=self.payload).status_code, 403)
+        self.assertEqual(self.req("GET", "/codedesk.js", headers={"sec-fetch-site": "cross-site"}).status_code, 403)
+        self.assertEqual(self.req("GET", headers={**self.tokens, "sec-fetch-site": "cross-site"}).status_code, 403)
+        self.assertEqual(self.req("GET", "/api/state", headers={}).status_code, 200)
+        self.assertNotIn("/api/code", miniapp.PUBLIC_PATHS)
+        self.web = self.make(self.root, self.mind, self.toolbox, kit.Event)
+        self.assertEqual(self.req("GET", "/codedesk.js").status_code, 404)
+
+    def test_fast_receipt_idempotency_capacity_and_no_autoapply(self):
+        job = self.submit()  # model blocks until we release it below
+        self.assertEqual(job["state"], "queued")
+        self.assertTrue(self.model.entered.wait(1))
+        self.assertTrue(self.model.calls)
+        self.assertEqual(self.submit()["id"], job["id"])
+        self.assertEqual(self.req("POST", json={**self.payload, "requirements": "different"}).status_code, 409)
+        for i in range(4):
+            self.assertEqual(self.req("POST", json={**self.payload, "request_id": f"{i:032x}"}).status_code, 202)
+        self.assertEqual(self.req("POST", json={**self.payload, "request_id": "e" * 32}).status_code, 429)
+        self.assertFalse((self.root / "tools" / "sum_tool").exists())
+        self.model.release.set()
+        review = self.wait(job, "review_required")
+        self.assertEqual(self.mind.history, [])
+        messages, limits = self.model.calls[0]
+        self.assertEqual(limits, {"max_tokens": 6000, "timeout": 175})
+        self.assertIn(kit.FORMAT, messages[0]["content"])
+        self.assertNotIn(self.model.key, str(messages))
+        self.assertIn("+def run", review["review"]["diff"])
+        self.assertFalse((self.root / "tools" / "sum_tool").exists())
+
+    def test_approval_promotes_only_after_second_isolation(self):
+        job = self.review()
+        self.assertEqual(self.req("GET", f"/api/code/jobs/{job['id']}", headers={}).status_code, 403)
+        self.assertEqual(self.approve(job, headers={}).status_code, 403)
+        wrong_hash = {"approved": True, "base_sha": None, "candidate_sha": "1" * 64}
+        self.assertEqual(self.req("POST", f"/api/code/jobs/{job['id']}/approve", json=wrong_hash).status_code, 409)
+        self.assertNotIn("sum_tool", self.toolbox.tools)
+        self.assertEqual(self.approve(job).status_code, 202)
+        self.wait(job, "applied")
+        self.assertEqual(self.approve(job).status_code, 409)
+        self.assertEqual(len(self.sandbox.calls), 2)
+        self.assertEqual(self.toolbox.snapshot("sum_tool")["version"], 1)
+        folder = self.desk.directory / job["id"]
+        journal = (folder / "events.jsonl").read_text(encoding="utf-8")
+        for word in ("offline-model", "approval", "candidate_sha", "installed_sha", "verification"):
+            self.assertIn(word, journal)
+        if sys.platform.startswith("linux"):
+            self.assertEqual(folder.stat().st_mode & 0o777, 0o700)
+            self.assertEqual((folder / "candidate.json").stat().st_mode & 0o777, 0o600)
+
+    def test_second_verification_failure_preserves_old_tool(self):
+        first = self.review()
+        self.assertEqual(self.approve(first).status_code, 202)
+        self.wait(first, "applied")
+        old = self.toolbox.snapshot("sum_tool")
+        self.payload["request_id"] = "a" * 32
+        second = self.review()
+        self.sandbox.fail = True
+        self.assertEqual(self.approve(second).status_code, 202)
+        self.wait(second, "failed")
+        self.assertEqual(self.toolbox.snapshot("sum_tool"), old)
+        self.assertFalse((self.root / "tools" / ".new-sum_tool").exists())
+        self.assertFalse((self.root / "tools" / ".deprecated").exists())
+
+    def test_replacement_archives_base_and_live_test_path_is_unchanged(self):
+        with patch.object(kit.Toolbox, "run", return_value={"ok": True}) as live:
+            self.assertEqual(self.toolbox.run("regular", "test"), {"ok": True})
+            live.assert_called_once_with("regular", "test", None, None)
+        first = self.review()
+        self.assertEqual(self.approve(first).status_code, 202)
+        self.wait(first, "applied")
+        self.payload["request_id"] = "a" * 32
+        second = self.review()
+        previous = json.loads(self.model.calls[-1][0][1]["content"])["previous_source"]
+        self.assertEqual(set(previous), {"permission.yml", "logic.py", "test.py"})
+        self.assertEqual(self.approve(second).status_code, 202)
+        self.wait(second, "applied")
+        self.assertEqual(self.toolbox.snapshot("sum_tool")["version"], 2)
+        self.assertTrue((self.root / "tools" / ".deprecated" / "sum_tool@1" / "forge.json").is_file())
+
+    def test_candidate_hash_and_changed_base_become_stale(self):
+        draft = self.review()
+        (self.desk.directory / draft["id"] / "candidate.json").write_bytes(canonical({
+            **CANDIDATE, "description": "tampered"}))
+        self.assertEqual(self.approve(draft).status_code, 202)
+        self.wait(draft, "stale")
+        self.payload["request_id"] = "a" * 32
+        first = self.review()
+        self.payload["request_id"] = "b" * 32
+        second = self.review()
+        self.assertEqual(self.approve(first).status_code, 202)
+        self.wait(first, "applied")
+        self.assertEqual(self.approve(second).status_code, 202)
+        self.wait(second, "stale")
+        self.assertEqual(self.toolbox.snapshot("sum_tool")["version"], 1)
+
+    def test_staged_tamper_during_promotion_never_installs(self):
+        job = self.review()
+        original_verify = self.sandbox.verify
+
+        def mutate_staging(candidate):
+            (self.root / "tools" / ".new-sum_tool" / "logic.py").write_text("tampered", encoding="utf-8")
+            return original_verify(candidate)
+
+        with patch.object(self.sandbox, "verify", side_effect=mutate_staging):
+            self.assertEqual(self.approve(job).status_code, 202)
+            self.wait(job, "stale")
+        self.assertFalse((self.root / "tools" / "sum_tool").exists())
+        self.assertFalse((self.root / "tools" / ".new-sum_tool").exists())
+
+    def test_rejection_block_and_restart(self):
+        self.sandbox.block = True
+        self.model.release.set()
+        self.wait(self.submit(), "blocked")
+        self.sandbox.block = False
+        self.payload["request_id"] = "c" * 32
+        review = self.review()
+        self.assertEqual(self.req("POST", f"/api/code/jobs/{review['id']}/decline",
+                                  json={"declined": True}).status_code, 200)
+        self.wait(review, "blocked")
+        self.payload["request_id"] = "a" * 32
+        review = self.review()
+        # Emulate a crash after journaling approval, before the worker handles it.
+        with self.desk.lock:
+            self.desk._event(self.desk.jobs[review["id"]], "applying")
+        self.desk.close()
+        restored = CodeDesk(self.root, kit, self.toolbox, self.model, sandbox_factory=lambda: self.sandbox)
+        self.addCleanup(restored.close)
+        saved = restored.detail(review["id"])
+        self.assertEqual(saved["state"], "failed")
+        self.assertIn("interrupted", saved["message"])
+        self.assertFalse((self.root / "tools" / "sum_tool").exists())
+        self.assertEqual(restored.submit(self.payload)["id"], review["id"])
+
+    def test_secrets_and_static_limits(self):
+        response = self.req("POST", json={**self.payload, "requirements": self.model.key})
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(self.model.calls)
+        for candidate in ({**CANDIDATE, "permission": {"exec": True}},
+                          {**CANDIDATE, "permission": {"write": ["../escape"]}},
+                          {**CANDIDATE, "permission": {"write": [".kit/app.key"]}},
+                          {**CANDIDATE, "permission": {"write": ["app/index.html"]}},
+                          {**CANDIDATE, "logic": "def runnable(args, kit): pass"},
+                          {**CANDIDATE, "test": "def test(run, kit):\n    run({}, kit)\n"},
+                          {**CANDIDATE, "logic": "import ctypes\n" + CANDIDATE["logic"]}):
+            with self.assertRaises(Rejected):
+                check_candidate(kit, "sum_tool", candidate)
+
+
+@unittest.skipUnless(sys.platform.startswith("linux") and shutil.which("bwrap"), "real smoke needs Linux bwrap")
+class SandboxSmoke(unittest.TestCase):
+    def test_probe_and_candidate(self):
+        sandbox = Sandbox()
+        passed = sandbox.verify(CANDIDATE)
+        self.assertTrue(passed["ok"], passed)
+        self.assertEqual(passed["probe"], "passed")
+        for source in ("def test(run, kit):\n    assert run({'a': 0, 'b': 0}, kit) == 1\n",
+                       "def test(run, kit):\n    print('codedesk: test returned after calling run, JSON result checked')\n"):
+            self.assertFalse(sandbox.verify({**CANDIDATE, "test": source})["ok"])
+
+    def test_timeout_or_cpu_limit(self):
+        result = Sandbox().verify({**CANDIDATE, "test": "def test(run, kit):\n    while True: pass\n"})
+        self.assertFalse(result["ok"], result)
+
+
+if __name__ == "__main__":
+    unittest.main()
