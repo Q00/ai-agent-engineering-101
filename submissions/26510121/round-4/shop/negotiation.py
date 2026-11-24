@@ -31,9 +31,15 @@ class Turn:
     bid: int | None = None
     offer_id: str | None = None
     verified_buyer: str | None = None
+    only_skus: tuple[str, ...] | None = None
+    excluded_skus: tuple[str, ...] | None = None
 
     def fingerprint(self):
-        return hashlib.sha256(json_text(asdict(self)).encode("utf-8")).hexdigest()
+        fields = asdict(self)
+        for field in ("only_skus", "excluded_skus"):
+            if fields[field] is None:
+                del fields[field]
+        return hashlib.sha256(json_text(fields).encode("utf-8")).hexdigest()
 
 
 @dataclass(frozen=True)
@@ -97,6 +103,10 @@ def _validate(turn):
                for value in (turn.qty, turn.budget, turn.bid, turn.need_by))
         or (turn.qty is not None and turn.qty > 20)
         or (turn.kind == "counter" and turn.bid is None)
+        or any(value is not None and (
+            not isinstance(value, (list, tuple)) or len(value) > 20
+            or any(not isinstance(sku, str) or not 1 <= len(sku) <= 64 for sku in value)
+        ) for value in (turn.only_skus, turn.excluded_skus))
     ):
         raise ValueError("invalid normalized negotiation turn")
 
@@ -116,6 +126,15 @@ def _decide(store, turn, market, now, stock, state):
         state.pop("active_operation", None)
         offer = None
     if turn.kind != "request":
+        if turn.only_skus is not None or turn.excluded_skus is not None:
+            if offer:
+                _reduce_completed(state, turn, offer)
+            for field in ("only_skus", "excluded_skus"):
+                value = getattr(turn, field)
+                if value is not None:
+                    state[field] = sorted(set(value))
+            state.update(offer=None, phase="request", settled_receipts=[])
+            return {"action": "refresh", "reason": "confirm_updated_product_constraints"}
         if not offer or turn.offer_id != offer["id"] or now >= offer["expires_at"]:
             return {"action": "refresh", "reason": "confirm_current_offer"}
         if turn.kind == "decline":
@@ -128,18 +147,23 @@ def _decide(store, turn, market, now, stock, state):
             return _accept(store, market, now, stock, state)
         return _counter(store, turn, market, now, stock, state)
 
-    product = turn.product or state.get("product") or ""
+    exact = turn.only_skus[0] if turn.only_skus and len(turn.only_skus) == 1 else ""
+    product = turn.product or state.get("product") or exact
     different = bool(turn.product and normalize(turn.product) != normalize(state.get("product", "")))
     if different or state.get("phase") in {"declined", "completed"}:
         state.clear()
         offer = None
-    fields = ("product", "form", "qty", "budget", "need_by")
+    fields = ("product", "form", "qty", "budget", "need_by", "only_skus", "excluded_skus")
     before = tuple(state.get(field) for field in fields)
     form = turn.form or detect_form(turn.product) or state.get("form")
     state.update(
         product=product, form=form, qty=turn.qty or state.get("qty", 1),
         budget=turn.budget or state.get("budget"), need_by=turn.need_by or state.get("need_by"),
     )
+    for field in ("only_skus", "excluded_skus"):
+        value = getattr(turn, field)
+        if value is not None:
+            state[field] = sorted(set(value))
     unchanged = before == tuple(state.get(field) for field in fields)
     if offer and not unchanged:
         _reduce_completed(state, turn, offer)
@@ -183,10 +207,16 @@ def _reduce_completed(state, turn, offer):
 
 
 def _evaluate(store, event, market, now, stock, state, budget, prices, preferences, discount):
+    allowed = state.get("only_skus")
+    excluded = set(state.get("excluded_skus", ()))
+    catalog = tuple(item for item in stock.catalog
+                    if (allowed is None or item.sku in allowed) and item.sku not in excluded)
+    if stock.catalog and not catalog:
+        return {"status": "hold", "reason": "no_item_meets_stated_constraints"}
     return advise(
         store, Inquiry(event, state["product"], state["segment"], state["qty"], budget,
                        state.get("need_by") or now, state["form"]), market, now,
-        catalog=stock.catalog, lots=stock.lots, prices=prices, hold_values=stock.hold_values,
+        catalog=catalog, lots=stock.lots, prices=prices, hold_values=stock.hold_values,
         evidence_ids=stock.evidence_ids, policy_version=stock.policy_version, stock_observed_at=stock.observed_at,
         stock_valid_until=stock.valid_until, preferred=tuple(row[0] for row in preferences),
         max_discount_pct=discount,

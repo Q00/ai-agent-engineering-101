@@ -71,6 +71,15 @@ class NegotiationTests(unittest.TestCase):
         expired = self.turn("accept", "accept", session="fresh", now=130, offer_id=fresh["id"])
         self.assertEqual(expired["action"], "refresh")
 
+    def test_sku_constraints_are_sticky_and_cannot_accept_an_incompatible_offer(self):
+        self.assertEqual(self.turn("exact", session="other", only_skus=["bowl"])["offer"]["sku"], "bowl")
+        original = self.first_offer()
+        adjusted = self.turn("exclude", "accept", offer_id=original["id"], excluded_skus=["bowl"])
+        self.assertEqual(adjusted["reason"], "confirm_updated_product_constraints")
+        self.assertEqual(self.turn("stale", "accept", offer_id=original["id"])["action"], "refresh")
+        self.assertNotEqual(self.turn("same-request")["action"], "offer")
+        self.assertEqual(self.turn("buyer-cleared", excluded_skus=[])["offer"]["sku"], "bowl")
+
     def test_one_ticket_per_unit_and_confirmed_history(self):
         offer = self.first_offer(qty=2)
         accepted = self.turn("accept", "accept", offer_id=offer["id"])

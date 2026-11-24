@@ -8,6 +8,9 @@ from .store import json_text
 
 WANTED = ("구해요", "구합니다", "찾아요", "찾습니다", "필요해요", "있나요", "살수있나요")
 WITHDRAWN = ("구했어요", "구했습니다", "필요없", "판매합니다", "팔아요")
+SHOP_INTRO = "안녕하세요, seochanit입니다. 지금 판매 가능한 재고를 확인해 빠르게 안내합니다."
+SHOP_CONTACT = "상품명이나 SKU, 필요한 수량·시각을 알려주시면 가격·등급·유통기한을 확인해 드립니다."
+SHOP_SUPPORT = "결제 후 문제가 생기면 같은 대화에서 원래 거래를 확인해 드립니다."
 
 
 @dataclass(frozen=True)
@@ -77,8 +80,8 @@ def _labels(items):
 
 def card_description(items, now):
     available = _labels(current_items(items, now))
-    how = "상품명이나 SKU와 필요한 수량·시각을 알려주세요. 확인된 재고의 가격·등급·유통기한을 안내합니다."
-    return "판매 확인 품목 " + ", ".join(available) + ". " + how if available else how
+    details = " 판매 확인 품목 " + ", ".join(available) + "." if available else ""
+    return " ".join((SHOP_INTRO, SHOP_CONTACT, SHOP_SUPPORT)) + details
 
 
 def forum_draft(items, now, *, a2a_ready, previous_fingerprint=None, last_published_at=None):
@@ -92,8 +95,7 @@ def forum_draft(items, now, *, a2a_ready, previous_fingerprint=None, last_publis
     if fingerprint == previous_fingerprint:
         return None
     return {
-        "text": "현재 판매 문의를 받을 수 있는 품목입니다.\n- " + "\n- ".join(lines)
-                + "\nShop 카드로 상품명 또는 SKU와 필요한 수량을 알려주세요. 가격·등급·유통기한은 현재 재고를 확인해 안내합니다.",
+        "text": SHOP_INTRO + "\n- " + "\n- ".join(lines) + "\n" + SHOP_CONTACT + " " + SHOP_SUPPORT,
         "fingerprint": fingerprint,
         "expires_at": min(min(row.valid_until, row.observed_at + 30) for row in stock),
         "inventory_refs": list(dict.fromkeys(row.inventory_ref for row in stock)),

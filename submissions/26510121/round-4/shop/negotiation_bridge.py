@@ -1,12 +1,14 @@
 """JSON boundary for shop-owned negotiation state inside a forged adapter."""
 
+from dataclasses import asdict, fields
 from pathlib import Path
 
-from dataclasses import fields
-
 from .negotiation import Stock, Turn, negotiate
-from .policy import Item, Lot, Market
+from .policy import Item, Lot, Market, Supply
+from .presence import demand_hints
+from .social import linked_market_facts
 from .store import Conflict, Store
+from .village import DemandWindow, choose_contextual_supply, public_context, record_window
 
 
 STATE = Path(".runtime") / "negotiation" / "state.sqlite3"
@@ -82,3 +84,35 @@ def record_verified_settlement(*, epoch, session, operation_id, receipt, cash_de
         raise Conflict("settlement does not match the negotiation and operation")
     store.complete(operation_id, receipt, cash_delta, confirmed_at)
     return store.settle_negotiation(epoch, session, receipt, verified_buyer)
+
+
+def record_observed_demand(*, epoch, sku, start, end, village, observed_at, recorded_at,
+                           qualified, offered, settled, fully_observed):
+    """Append one deduplicated, mature observation from an official reader."""
+    context = public_context(village, observed_at)
+    if context is None:
+        return False
+    window = DemandWindow(start, end, context, qualified, offered, settled, fully_observed)
+    return record_window(prepare_store(), epoch, sku, window, recorded_at)
+
+
+def local_restock(packet):
+    """Judge real quotes using observed village context and the existing cash gate."""
+    stamp = packet.get("village_observed_at")
+    context = public_context(packet.get("village"), stamp)
+    market = Market(**packet["market"])
+    quotes = [Supply(**row) for row in packet["quotes"][:5]]
+    selected, evidence = choose_contextual_supply(
+        prepare_store(), market, packet["now"], quotes, context,
+        max_units=packet.get("max_units", 10), max_cash_loss=packet.get("max_cash_loss", 0),
+    )
+    return {"quote_id": selected.quote_id if selected else None,
+            "evidence": {key: asdict(value) for key, value in evidence.items()}}
+
+
+def public_market_signals(posts, ledger, catalog, *, round_number, now):
+    """Keep public requests and independently verified transaction references distinct."""
+    scope = {"round_number": round_number, "now": now}
+    items = [Item(**row) for row in catalog]
+    return {"wanted": [asdict(hint) for hint in demand_hints(posts, items, **scope)],
+            "ledger_refs": [asdict(fact) for fact in linked_market_facts(posts, ledger, **scope)]}
