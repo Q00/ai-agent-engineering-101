@@ -9,13 +9,27 @@
   const labels = {
     queued: '접수됨', drafting: '초안 생성 중', verifying: '격리 테스트 중',
     review_required: '사람 검토 필요', applying: '승격 중', applied: '반영 완료',
-    failed: '실패', blocked: '차단됨', stale: '기준 변경 · 새 요청 필요'
+    failed: '실패', blocked: '차단됨', stale: '기준 변경 · 새 요청 필요',
+    recovery_required: '운영자 복구 필요 · 도구 잠김'
   };
-  const noteworthy = new Set(['review_required', 'applied', 'failed', 'blocked', 'stale']);
+  const noteworthy = new Set(['review_required', 'applied', 'failed', 'blocked', 'stale', 'recovery_required']);
   const seen = new Map();
   let initialized = false, selected = null, rendered = null, review = null, retry = null;
   let receipt = null;
   let pending = false, submission = false, decision = false;
+
+  const warning = document.createElement('p');
+  warning.textContent = '소유자 전용: 이 채팅의 접속 코드가 포함된 링크를 공유하면 상대도 도구 변경을 승인할 수 있습니다. '
+    + '일반 채팅/A2A에서 도구를 생성하거나 수정할 수 없습니다.';
+  $('codeForm').before(warning);
+  const modelNotice = document.createElement('label');
+  const modelConsent = document.createElement('input');
+  modelConsent.type = 'checkbox';
+  modelConsent.required = true;
+  modelNotice.append(modelConsent, ' 요청 원문과 선택한 기존 도구의 소스·테스트·권한이 외부 모델로 전송되며, '
+    + '후보 원문은 그 모델에서 반환되어 저장됩니다. 비밀정보를 입력하지 마세요. 모델 브리지 자식 프로세스의 '
+    + '운영 파일 읽기 격리는 보장되지 않습니다.');
+  $('codeForm').append(modelNotice);
 
   async function api(path = '', body) {
     const response = await fetch('/api/code/jobs' + path, {
@@ -95,7 +109,7 @@
   };
   $('codeForm').onsubmit = async e => {
     e.preventDefault();
-    if (submission) return;
+    if (submission || !modelConsent.checked) return;
     const tool = $('codeTool').value.trim(), requirements = $('codeRequirements').value;
     if (new TextEncoder().encode(requirements).length > 8000) {
       $('codeMessage').textContent = '요구사항은 UTF-8 8,000바이트까지 입력할 수 있습니다.';
@@ -104,7 +118,7 @@
     if (!retry || retry.tool !== tool || retry.requirements !== requirements) {
       const bytes = crypto.getRandomValues(new Uint8Array(16));
       const request_id = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
-      retry = {tool, requirements, request_id};
+      retry = {tool, requirements, request_id, model_consent: true};
     }
     submission = $('codeSubmit').disabled = true;
     try {
@@ -116,6 +130,7 @@
       showDetail(job);
       $('codeMessage').textContent = `접수 번호: ${job.id}`;
       $('codeRequirements').value = '';
+      modelConsent.checked = false;
       retry = null;
       poll();
     } catch (err) {

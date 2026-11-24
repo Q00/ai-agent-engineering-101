@@ -4,10 +4,11 @@ import asyncio
 from contextlib import asynccontextmanager
 import json
 from pathlib import Path
+import re
 import secrets
 
 from codedesk import CodeDesk, Full, ID, decode
-from codedesk_forge import Rejected, Stale
+from codedesk_forge import RecoveryRequired, Rejected, Stale
 
 
 def wrap_app(miniapp, kit, desk_factory=CodeDesk):
@@ -15,8 +16,22 @@ def wrap_app(miniapp, kit, desk_factory=CodeDesk):
     from starlette.routing import Route
 
     original = miniapp.app
+    upstream_run = kit.cmd_run
+    tunnel_only = False
     headers = {"Cache-Control": "no-store", "Cross-Origin-Resource-Policy": "same-origin",
                "X-Content-Type-Options": "nosniff"}
+
+    def cmd_run(args):
+        nonlocal tunnel_only
+        # Trust the shared CLI's parsed settings, not a request-supplied proxy header alone.
+        # The CLI keeps the origin listener on loopback so LAN clients cannot spoof Cloudflare.
+        tunnel_only = bool(args.app_tunnel and args.app_host == "127.0.0.1")
+        try:
+            return upstream_run(args)
+        finally:
+            tunnel_only = False
+
+    kit.cmd_run = cmd_run
 
     def reply(value, status=200):
         return JSONResponse(value, status_code=status, headers=headers)
@@ -34,7 +49,7 @@ def wrap_app(miniapp, kit, desk_factory=CodeDesk):
     def app(root, mind, toolbox, Event, name="agent", key=None):
         web = original(root, mind, toolbox, Event, name=name, key=key)
         # Without the kit's real Gate, a local HTTP caller could fetch the SDK and both tokens.
-        if not key or not isinstance(web, miniapp.Gate):
+        if not tunnel_only or not key or not isinstance(web, miniapp.Gate):
             return web
         page_token = web.state.page_token
         code_token = secrets.token_urlsafe(32)
@@ -50,6 +65,19 @@ def wrap_app(miniapp, kit, desk_factory=CodeDesk):
         def local(req):
             return req.headers.get("sec-fetch-site") in (None, "none", "same-origin")
 
+        def https_tunnel(req):
+            # Cloudflare quick tunnel, not arbitrary reverse proxies. Only the loopback
+            # connector can reach this listener remotely; these headers are not standalone auth.
+            host = req.headers.get("host", "").lower()
+            if not re.fullmatch(r"[a-z0-9-]+\.trycloudflare\.com", host):
+                return False
+            if req.headers.get("x-forwarded-proto") != "https" or not req.headers.get("cf-ray"):
+                return False
+            try:
+                return json.loads(req.headers.get("cf-visitor", "")) == {"scheme": "https"}
+            except (ValueError, RecursionError):
+                return False
+
         def authenticated(req):
             page = req.headers.get("x-page-token", "").encode("utf-8")
             code = req.headers.get("x-code-token", "").encode("utf-8")
@@ -57,14 +85,14 @@ def wrap_app(miniapp, kit, desk_factory=CodeDesk):
                     and secrets.compare_digest(code, code_token.encode("ascii")))
 
         async def sdk(req):
-            if not local(req):
-                return reply({"error": "same-origin requests only"}, 403)
+            if not https_tunnel(req) or not local(req):
+                return reply({"error": "same-origin HTTPS tunnel required"}, 403)
             if desk is None:
                 return reply({"error": "Code Desk storage unavailable"}, 503)
             return Response(script, media_type="text/javascript", headers=headers)
 
         async def api(req):
-            if not authenticated(req):
+            if not https_tunnel(req) or not authenticated(req):
                 return reply({"error": "only the authenticated Code Desk page can use this API"}, 403)
             if desk is None:
                 return reply({"error": "Code Desk storage unavailable"}, 503)
@@ -88,7 +116,7 @@ def wrap_app(miniapp, kit, desk_factory=CodeDesk):
                 return reply({"error": "job not found"}, 404)
             except Full as exc:
                 return reply({"error": str(exc)}, 429)
-            except Stale as exc:
+            except (Stale, RecoveryRequired) as exc:
                 return reply({"error": str(exc)}, 409)
             except Rejected as exc:
                 return reply({"error": str(exc)}, 400)
