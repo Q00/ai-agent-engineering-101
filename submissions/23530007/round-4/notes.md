@@ -17,3 +17,4 @@ shop_a2a v12 = a2a_state/a2a_price/a2a_match를 tools/에서 exec하는 얇은 �
 shop_a2a v13: similar=참이면 답 첫머리에 '찾으시는 건 지금 없지만 같은 종류로 이것이 있습니다.' 한 줄. copy_src, src_slice, read_params, a2a_new는 더 쓰지 않는다(사장 지시). 고칠 땐 라이브러리 하나씩.
 restock v11: 창이 65초 안에 열리면 스스로 기다렸다가 산다(state/buys.jsonl에 기록). 창 직전엔 restock 한 번만 부르면 된다. 반복 호출 금지.
 a2a_match v4: shop_a2a calls m_rank([{'u': unit, 'q': quote}], budget, want_cheap); the key reads x['u'] (old {unit,q} also works), and a key error sorts the item last instead of raising. Any library change must be tested with the same call format shop_a2a uses (KeyError 'unit' once left every customer unanswered).
+사장 지시: a2a_match/a2a_price/a2a_state/a2a_forum의 test.py에 통합 시험 필수. 작은 가짜 재고로 tools/shop_a2a/logic.py 실제 흐름을 새 라이브러리와 함께 실행해 '쌀 있나요?'에 checkout_jwt 담긴 제안이 나오는지 assert. 라이브러리 고칠 때마다 적용(창이 오면 창 먼저).
