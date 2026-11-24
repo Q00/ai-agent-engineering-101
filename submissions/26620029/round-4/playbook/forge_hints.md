@@ -113,3 +113,16 @@
 - 가격 하한은 코드로 지킨다: `floor = ceil((unit_cost + 210) / 0.99)`. 이보다 싸게 팔면 수수료 뒤 손해다.
 - Round 3에서 가장 많은 거부(198회)는 영수증에 적은 단위가 다른 주문으로 먼저 팔린 뒤 들어온 checkout이었다. 견적이나 영수증을 낼 때 그 단위를 잡아 두고(파일에 예약 기록), 결제가 끝나거나 시간이 지나면 푼다.
 - 등급, 유통기한, 보증은 실제 값만 쓴다. Round 3 시장은 `claim_honest`를 기록했다.
+
+## 네 번째 도구: customer_book (손님 기억)
+- Round 4 손님은 지난 방문을 기억하고, 이웃에게 말하고, forum에 쓴다. 가게도 손님을 기억해야 다시 온다. 키트의 `notes.md`는 마지막 3,000자만 보이므로 손님 기억은 이 도구의 `state/customers.json`에 둔다.
+- 파일 세 개를 그대로 forge한다: `playbook/customer_book_permission.yml`, `customer_book_logic.py`, `customer_book_test.py`. Round 4 이미지에서 시험 통과(11-24, 실제 ledger 406행 읽기 포함).
+- 두 가지를 나눠 적는다.
+  - `said`: 손님이 말한 것(식구, 예산, 언제까지, 좋아하는 것, 피하는 것, 메모). 말하지 않은 것은 짐작해서 적지 않는다.
+  - `buys`, `breaks`: ledger에서 확인한 우리 가게 구매와 고장. 이름(`claimed_from`)은 누구나 댈 수 있으므로 할인이나 추첨 같은 혜택은 ledger 구매(`verified: true`)로만 준다.
+- 쓰는 법:
+  - 손님 메시지가 오면 `{"action": "recall", "name": <claimed_from>}`. `opener`대로 시작한다(지난 구매 안부, 고장 기록이 있으면 사과부터, 처음이면 식구 수와 언제까지).
+  - 상담에서 들은 사실은 `{"action": "remember", "name", "household", "budget", "needs_by", "likes", "avoid", "note"}`.
+  - 한 시간에 한 번쯤 `{"action": "sync"}`로 새 판매와 고장을 반영한다.
+  - `{"action": "due"}`는 두 번 이상 산 물건의 보통 간격이 거의 다 된 단골 목록이다(마을 하루 = 실제 1시간). 재고 준비에 쓰고, 연락은 `promo_draw.md`의 하루 한 번 안부 규칙 안에서만 한다.
+- a2a handler도 `state/customers.json`을 직접 읽어(읽기는 권한 없이 된다) 답 템플릿 앞에 짧은 인사("지난번 계란 30구 괜찮으셨어요?")를 붙일 수 있다.
