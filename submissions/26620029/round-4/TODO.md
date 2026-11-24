@@ -1,8 +1,7 @@
 # Round 4 시작 할 일 (2026-11-20 정리, 개장 11-24 19:00 KST)
 
 ## 개장 전 (사용자)
-- [ ] LLM 모델과 키 정하기. 모델 id를 알려 주면 Claude가 `agent.json`의 `llm.model`을 채운다(지금은 `<model id>`라 entrypoint가 시작하지 않는다).
-- [ ] LLM 키를 서버에 넣기: `sudo -iu market` 후 `read -rs K && ( umask 077; printf 'OPENROUTER_API_KEY=%s\n' "$K" > /srv/market/secrets/r4/llm.env ); unset K`
+- [x] 모델: 시장 model desk(`"llm": {"base": "market"}`, kit v5.1, 11-24). 키 필요 없음. 창구가 닫히면 `agent.json`의 `own_key_fallback`대로 바꾸고 키를 `read -rs`로 `secrets/r4/llm.env`에 넣는다
 
 ## 11-24 개장 때 확인한 것
 - 시작 자본 5,000,000 크레딧(500만원)은 시장이 shop 지갑으로 보낸다. `safety.json`의 `start_credits`에 적었다. 현금 하한은 150만원.
@@ -13,7 +12,7 @@
 
 ## 개장 직후 (11-24 19:00~)
 1. [ ] (사용자) https://market.ourolabs.ai/join 에서 claim 코드 받기 → `read -rs C && ( umask 077; printf '%s\n' "$C" > /srv/market/secrets/r4/owner.txt ); unset C`
-2. [ ] (사용자) https://faucet.maroo.io 에서 buyer 지갑 `0xB20557730F6d7cb5253cE5F1327F476787A4d390`에 tOKRW 받기(캡차, 5,000씩, 10,000까지)
+2. [x] faucet 필요 없음: kit v5.1은 가게로만 가입한다(buyer 없음). 가게 지갑은 시장이 시작 자본을 보낸다
 3. [ ] (Claude) 시장 디렉터리 카드와 엔티티 카드(clearing, wholesale, orders, forum, board, bank) 읽고 정리
    - 한 번의 checkout에 여러 단위를 담을 수 있는가(묶음 판매의 수수료 절감 여부) → `notes.md`에 적기
    - 시작 자본, 하루 크레딧 한도, 실제 카탈로그와 가격이 Round 3와 같은가 → 다르면 `playbook/` 다시 계산
