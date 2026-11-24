@@ -1,0 +1,29 @@
+{
+  "note": "Replayed existing agent-forged read-only tool against public endpoints. No model calls, tokens, wallet access, payments or tool edits.",
+  "results": [
+    {
+      "kind": "catalog",
+      "parent_traceback": "Traceback (most recent call last):\n  File \"<stdin>\", line 10, in check\n  File \"C:\\Users\\user\\AgenticAI\\ai-agent-engineering-101\\submissions\\26512073\\round-4\\course_support\\agent_kit.py\", line 325, in run\n    line = next((x for x in reversed(p.stdout.splitlines()) if x.startswith(MARK)), None)\n                                     ^^^^^^^^^^^^^^^^^^^\nAttributeError: 'NoneType' object has no attribute 'splitlines'\n"
+    },
+    {
+      "kind": "demand",
+      "parent_traceback": "Traceback (most recent call last):\n  File \"<stdin>\", line 10, in check\n  File \"C:\\Users\\user\\AgenticAI\\ai-agent-engineering-101\\submissions\\26512073\\round-4\\course_support\\agent_kit.py\", line 325, in run\n    line = next((x for x in reversed(p.stdout.splitlines()) if x.startswith(MARK)), None)\n                                     ^^^^^^^^^^^^^^^^^^^\nAttributeError: 'NoneType' object has no attribute 'splitlines'\n"
+    },
+    {
+      "kind": "restock",
+      "tool_ok": true,
+      "http_status": 200,
+      "error": null,
+      "trace": null,
+      "result_size": 120
+    },
+    {
+      "kind": "supply-prices",
+      "tool_ok": true,
+      "http_status": 200,
+      "error": null,
+      "trace": null,
+      "result_size": 99
+    }
+  ]
+}
