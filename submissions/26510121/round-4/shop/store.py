@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS operation (
 CREATE UNIQUE INDEX IF NOT EXISTS one_pending_supply_per_wallet
     ON operation(scope) WHERE kind = 'supply' AND state IN ('reserved', 'pending');
 CREATE INDEX IF NOT EXISTS unsigned_expiry ON operation(expires_at) WHERE state='reserved';
+CREATE INDEX IF NOT EXISTS reconciliation_queue ON operation(expires_at, id) WHERE state='pending';
 CREATE TABLE IF NOT EXISTS reservation (
     operation_id TEXT NOT NULL REFERENCES operation(id), unit_id TEXT NOT NULL,
     active INTEGER NOT NULL, PRIMARY KEY(operation_id, unit_id)
@@ -192,6 +193,17 @@ class Store:
             db.executemany("UPDATE operation SET state='released' WHERE id=?", ids)
             db.executemany("UPDATE reservation SET active=0 WHERE operation_id=?", ids)
         return len(ids)
+
+    def pending_operations(self, limit=20):
+        """Identify the original operations to reconcile after a restart."""
+        with self.connection() as db:
+            db.row_factory = sqlite3.Row
+            rows = db.execute(
+                """SELECT id, epoch, kind, scope, request_ref, expires_at FROM operation
+                   WHERE state='pending' ORDER BY expires_at, id LIMIT ?""",
+                (max(0, min(100, limit)),),
+            ).fetchall()
+        return [dict(row) for row in rows]
 
     def reserved_units(self, units):
         supplied = tuple(dict.fromkeys(units))

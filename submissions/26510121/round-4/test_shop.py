@@ -77,6 +77,7 @@ class ShopTests(unittest.TestCase):
         self.assertTrue(self.store.pending("s", 111))
         reopened = Store(self.store.path)
         reopened.initialize()
+        self.assertEqual(reopened.pending_operations()[0]["request_ref"], "quote-1")
         self.assertFalse(reopened.pending("s", 250))
         self.assertEqual(reopened.expire_unsigned(250), 0)
         with self.assertRaises(Conflict):
@@ -85,6 +86,7 @@ class ShopTests(unittest.TestCase):
             reopened.open_operation("s2", "rule-b", "supply", "wallet", "quote-2", 270, 250)
         self.assertTrue(reopened.complete("s", "receipt-1", -870, 251))
         self.assertFalse(reopened.complete("s", "receipt-1", -870, 252))
+        self.assertEqual(reopened.pending_operations(), [])
         self.assertEqual(self.store.summary("rule-a")["recorded_cash_delta"], -870)
 
     def test_expired_unsigned_and_signed_sale_have_different_paths(self):
@@ -126,6 +128,21 @@ class ShopTests(unittest.TestCase):
         with self.assertRaises(Conflict):
             self.store.activate("rule-a", "price", "base", "other", 120, result)
         self.assertEqual(self.store.summary("rule-a")["active_policies"], {"price": "candidate"})
+
+    def test_closed_loop_from_observation_through_confirmed_sale(self):
+        self.store.observe("rule-a", "inventory", "inventory-1", 105, 106, {"units": ["fresh"]})
+        evidence = self.store.memory("rule-a", "inventory", 110, 10)
+        self.assertEqual(evidence[0]["body"]["units"], ["fresh"])
+        sale = self.proposal()
+        self.store.open_operation("sale", sale["rule_epoch"], "sale", "shop", sale["decision_id"],
+                                  140, sale["as_of"], sale["units"])
+        self.assertTrue(self.store.pending("sale", 112))
+        self.assertEqual(self.store.summary("rule-a")["recorded_cash_delta"], 0)
+        self.store.complete("sale", "clearing-receipt", 2_760, 114)
+        self.store.outcome("offer", "rule-a", "quick-meal", sale["sku"], sale["price"], 1,
+                           sale["policy_version"], True, 114)
+        self.assertEqual(self.store.counts("rule-a", "quick-meal", sale["sku"], 3_000, 1, 115, 100), (1, 1))
+        self.assertEqual(self.store.summary("rule-a")["recorded_cash_delta"], 2_760)
 
 
 if __name__ == "__main__":
