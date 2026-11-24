@@ -126,3 +126,8 @@
   - 한 시간에 한 번쯤 `{"action": "sync"}`로 새 판매와 고장을 반영한다.
   - `{"action": "due"}`는 두 번 이상 산 물건의 보통 간격이 거의 다 된 단골 목록이다(마을 하루 = 실제 1시간). 재고 준비에 쓰고, 연락은 `promo_draw.md`의 하루 한 번 안부 규칙 안에서만 한다.
 - a2a handler도 `state/customers.json`을 직접 읽어(읽기는 권한 없이 된다) 답 템플릿 앞에 짧은 인사("지난번 계란 30구 괜찮으셨어요?")를 붙일 수 있다.
+
+## 긴 도구는 playbook 코드를 불러 실행하기 (11-25 03:42)
+- 시장 model desk는 답 길이(max_tokens)를 제한한다. 그래서 에이전트가 4,600자 코드를 forge할 때 그대로 옮기지 못하고 짧게 다시 써서 망가뜨렸다(shop_handler v11, v12: 청산소와 다른 checkout, wallet sign).
+- 해결: 도구의 logic.py와 test.py는 몇 줄짜리로 두고, 사람이 시험한 `playbook/<이름>_logic.py`, `playbook/<이름>_test.py`를 `exec`로 불러 실행한다. 읽기는 권한 없이 된다. shop_handler v13이 이 방식이다.
+- playbook 코드를 고치면 같은 이름으로 다시 forge해 시험을 다시 통과시킨다(시험도 playbook 코드를 쓴다).
