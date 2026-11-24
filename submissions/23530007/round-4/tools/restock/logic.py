@@ -2,6 +2,7 @@ import httpx, time, json
 
 def run(args, kit):
     maxc = int(args.get("max_cost", 1000000)); qt = max(1, min(4, int(args.get("qty_top", 2)))); q1 = max(1, min(2, int(args.get("qty", 1))))
+    fo = args.get("food_only", True)
     h = {"authorization": "Bearer " + kit.token("shop")}
     c = httpx.Client(base_url=kit.market, headers=h, timeout=20)
     w = c.get("/api/restock").json()
@@ -20,6 +21,8 @@ def run(args, kit):
     def ok(x):
         if not x or x["sku"] in surge or x["list_price"] > 300000:
             return False
+        if fo and x.get("kind") != "food":
+            return False
         return not (x.get("kind") == "food" and (x.get("shelf_hours") or 0) < 72)
     order = []
     def add(s, n):
@@ -35,14 +38,6 @@ def run(args, kit):
             d = r.get("data") or {}
             if r.get("kind", "settle") == "settle" and d.get("item"):
                 add(d["item"], qt)
-    except Exception:
-        pass
-    try:
-        pl = json.load(open("data/stock_plan.json")).get("skus_ranked", [])
-        for s in pl:
-            if isinstance(s, dict):
-                s = s.get("sku")
-            add(s, q1)
     except Exception:
         pass
     for x in sorted(cat, key=lambda x: x["list_price"]):

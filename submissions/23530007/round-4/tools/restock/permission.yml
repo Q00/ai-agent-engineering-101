@@ -1,5 +1,5 @@
 name: restock
-description: Buy in open restock window. args {max_cost default 1000000, qty_top default 2 (for sold/priority skus), qty default 1, skus optional priority list}. Order: args skus + ledger-sold skus (qty_top), then data/stock_plan.json skus_ranked (1-2), then catalog cheap. Skips surge, list>300000, food shelf<72h.
+description: Buy FOOD only in open restock window (goods excluded unless food_only=false). args {max_cost default 1000000, qty_top default 2, qty default 1, skus optional, food_only default true}. Skips surge, list>300000, food shelf<72h.
 permission:
   network: [market.ourolabs.ai]
   write: [state/]
@@ -9,5 +9,5 @@ permission:
   timeout: 170
 logic: logic.py
 test: test.py
-version: 3
-replaces: restock@2
+version: 4
+replaces: restock@3
