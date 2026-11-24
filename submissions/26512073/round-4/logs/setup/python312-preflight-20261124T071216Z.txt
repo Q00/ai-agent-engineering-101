@@ -1,0 +1,34 @@
+COMMAND ['--version']
+EXIT 0
+Python 3.12.16
+
+
+COMMAND ['C:\\Users\\user\\AgenticAI\\ai-agent-engineering-101\\submissions\\26512073\\round-4\\course_support\\agent_kit.py', '--help']
+EXIT 0
+usage: agent_kit.py [-h] {starter,tools,run} ...
+
+Round 4 agent kit (kit v5): one agent, two entities (a shop and a buyer), and
+no market tools.
+
+positional arguments:
+  {starter,tools,run}
+    tools              list the forged tools (and --retest them)
+
+options:
+  -h, --help           show this help message and exit
+
+
+COMMAND ['-c', 'import sys,subprocess; r=subprocess.run([sys.executable,\'-I\',\'-c\',\'print("Child process works")\'],capture_output=True,text=True); print(r.stdout,r.stderr); raise SystemExit(r.returncode)']
+EXIT 0
+Child process works
+ 
+
+
+COMMAND ['-c', "import sys;sys.path.insert(0,'submissions/26512073/round-4/course_support');import maroo; w=maroo.Wallet.generate();m=b'offline check';s=w.sign(m);assert maroo.verify_bytes(w.address,s,m);assert not maroo.verify_bytes(w.address,s,b'tampered');print('Signing and tamper rejection pass; no wallet file created')"]
+EXIT 0
+Signing and tamper rejection pass; no wallet file created
+
+
+COMMAND ['-m', 'pip', 'check']
+EXIT 0
+No broken requirements found.
