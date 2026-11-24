@@ -1,0 +1,9 @@
+name: market_snapshot
+description: Read inventory, demand, catalog, restock or supply prices by kind.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 1
