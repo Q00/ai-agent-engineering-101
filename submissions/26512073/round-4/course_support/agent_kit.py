@@ -121,6 +121,7 @@ class Model:
         self.base = (os.environ.get("AGENT_LLM_BASE") or cfg.get("base")
                      or ("https://openrouter.ai/api/v1" if os.environ.get("OPENROUTER_API_KEY") else "")).rstrip("/")
         self.model = os.environ.get("AGENT_LLM_MODEL") or cfg.get("model") or ""
+        self.reasoning_effort = cfg.get("reasoning_effort", "low")
         self.key = (os.environ.get("AGENT_LLM_KEY") or os.environ.get(cfg.get("key_env") or "", "")
                     or os.environ.get("OPENROUTER_API_KEY", ""))
         if not self.base or not self.model or self.model.startswith("<"):
@@ -130,6 +131,10 @@ class Model:
         """One chat completion. The whole call is capped: some providers keep a slow answer's connection alive with
         whitespace, so a socket timeout alone never fires."""
         body = {"model": self.model, "messages": messages, "max_tokens": max_tokens}
+        # Student compatibility patch: current OpenAI reasoning models use this limit.
+        if self.base == "https://api.openai.com/v1" and self.model.startswith("gpt-6"):
+            body["max_completion_tokens"] = body.pop("max_tokens")
+            body["reasoning_effort"] = self.reasoning_effort
         req = urllib.request.Request(self.base + "/chat/completions", data=json.dumps(body).encode(),
                                      headers={"authorization": "Bearer " + self.key, "content-type": "application/json",
                                               "user-agent": f"agent-market-kit/{KIT_VERSION}"})
@@ -148,6 +153,8 @@ class Model:
             raise TimeoutError(f"the model did not answer within {timeout} s")
         if "err" in box:
             raise box["err"]
+        if box["out"].get("usage"):
+            log("[llm] " + json.dumps({"model": self.model, "usage": box["out"]["usage"]}))
         return box["out"]["choices"][0]["message"].get("content") or ""
 
 
