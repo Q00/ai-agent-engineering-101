@@ -1,0 +1,77 @@
+{
+  "snapshot_sha256": "da3aae5628eed0a483a8f2bdd703c7625715d504116c3da9444701924baa105e",
+  "source_snapshot": ".local/inspection-20261124T172207Z-2de9520c/server-snapshot.tar.gz",
+  "service": "MainPID=2245443\nNRestarts=0\nExecMainStatus=0\nActiveState=active\nSubState=running\nActiveEnterTimestamp=Wed 2026-11-25 02:01:08 KST\n",
+  "last_react_ts": 1795541678,
+  "recent_model_records": 12,
+  "accepted_recent_records": 12,
+  "actual_models": [
+    "gpt-6.1-terra(low)"
+  ],
+  "actions_since_new_deployment": {
+    "operations_skip": 2,
+    "preparation_status": 17,
+    "read_tool": 1,
+    "forge_tool": 3,
+    "shop_read_cards": 7,
+    "shop_evidence": 10,
+    "shop_discover": 6,
+    "shop_bank_balance": 2,
+    "app_say": 3,
+    "shop_state_reader": 5,
+    "write_note": 1,
+    "sleep": 5
+  },
+  "preparation": {
+    "stage": "ready",
+    "text": "로컬 준비 검사를 통과했습니다. 실제 매입·판매·정산 성공은 별도 확인이 필요합니다.",
+    "checked_tools": {
+      "shop_checkout": "checkout",
+      "shop_purchase": "purchase",
+      "shop_refund": "refund"
+    },
+    "missing": [],
+    "evidence_issues": [],
+    "next": "Next: use verified demand and existing policy for a small initial purchase; serve, settle and reconcile. Passing fixtures is not proof of live success. Do not rebuild passing tools without a reason.",
+    "new_trades_allowed": true,
+    "market_success_verified": false,
+    "failed_tool": null,
+    "model_health": {
+      "state": "ok",
+      "failures": 0,
+      "reason": null,
+      "retry_after": 0
+    }
+  },
+  "findings": [
+    {
+      "file": "tools/shop_discover/logic.py",
+      "issue": "Calls invented /entities/wholesale/catalog instead of the card skill.http.url /api/catalog; recorded HTTP 404. Treats absent chain balance field as zero."
+    },
+    {
+      "file": "tools/shop_bank_balance/logic.py",
+      "issue": "Uses guessed bank/wallet endpoints and defaults failed/missing observations to zero. Public RPC independently returned 5000000 credits."
+    },
+    {
+      "file": "tools/shop_evidence/logic.py",
+      "issue": "Missing balance and fee/rule values; catalog arrays discarded; service/lifetime zero defaults are not a real reconciliation."
+    },
+    {
+      "file": "tools/shop_read_cards/logic.py",
+      "issue": "Summary removes skill.http and reads missing top-level card.url; this hides the actual endpoint/auth/schema. Full per-entity card path remains available."
+    },
+    {
+      "file": "tools/shop_purchase/logic.py",
+      "issue": "POST /api/supply lacks required shop token headers; mock idempotency pass does not verify live API authentication."
+    },
+    {
+      "file": "tools/shop_refund/logic.py",
+      "issue": "Depends on /api/refund instead of verified original payment and own wallet transfer; no such refund skill is in the stored entity cards."
+    },
+    {
+      "file": "tool_safety.py / strategy/runtime.py",
+      "issue": "Preparation ready checks container types and service freshness, allowing empty fees/rules and null balance while inventory_analysis remains unavailable."
+    }
+  ],
+  "conclusion": "Instructor model authentication works and generated three new tool versions, but no new purchase/sale action appears. Must repair generated tools from actual skill HTTP contracts and tighten evidence readiness; passing mock tests is not live contract validation. No runtime source or service changed during this inspection."
+}
