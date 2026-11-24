@@ -42,7 +42,11 @@ def bridge_model(kit):
             def call():
                 try:
                     with urllib.request.urlopen(req, timeout=60) as response:
-                        payload = json.load(response)
+                        raw = response.read(262145)
+                    if len(raw) > 262144:
+                        box["err"] = OSError("Model response exceeded the bridge size limit.")
+                        return
+                    payload = json.loads(raw)
                     if isinstance(payload, dict) and "error" in payload:
                         box["err"] = response_error(payload)
                         return
@@ -83,8 +87,13 @@ def bridge_model(kit):
 def main():
     sys.path.insert(0, str(scripts_dir()))
     import agent_kit
+    import miniapp
+    from codedesk_forge import toolbox_class
+    from codedesk_web import wrap_app
 
     agent_kit.Model = bridge_model(agent_kit)
+    agent_kit.Toolbox = toolbox_class(agent_kit)
+    miniapp.app = wrap_app(miniapp, agent_kit)
     agent_kit.main()
 
 

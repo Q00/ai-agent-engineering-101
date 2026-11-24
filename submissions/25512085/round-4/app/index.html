@@ -134,6 +134,9 @@ textarea::placeholder{color:var(--text-mute)}
 .field input[type="text"]{font:inherit;font-size:max(1rem,1em);min-height:48px;padding:10px 12px;border-radius:10px;border:1px solid #767676;background:var(--bg);color:var(--text)}
 .hint{font-size:12px;color:var(--text-mute)}
 .save-msg{font-size:13px;color:var(--ok);min-height:20px;font-weight:500}
+#codeDesk pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);padding:10px;border-radius:8px}
+#codeDesk textarea,#codeDesk select{padding:8px;border:1px solid var(--line-strong);border-radius:8px}
+#codeNotice{margin:0;padding:0 16px;color:var(--brand);font-size:12px}
 
 @supports not (accent-color: auto){
   .pform input[type="range"]{-webkit-appearance:none;appearance:none;background:transparent}
@@ -155,9 +158,11 @@ textarea::placeholder{color:var(--text-mute)}
     <header>
       <div class="avatar" id="av">온</div>
       <div class="who"><b id="nm">온종일마트</b><div class="status" id="st"><span class="dot"></span><span id="stt">연결하는 중</span></div></div>
+      <button class="btn" id="codeBtn" type="button" aria-haspopup="dialog" aria-controls="codeDesk" hidden>코드 작업</button>
       <button class="btn" id="polBtn" type="button" aria-haspopup="dialog" aria-controls="policy">운영 정책</button>
       <button class="btn" id="act" type="button" aria-haspopup="dialog" aria-controls="activity">활동</button>
     </header>
+    <p id="codeNotice" role="status" aria-live="polite"></p>
     <section class="radar-bar" id="rbar" aria-label="실시간 마켓 관제">
       <span class="pill">마켓 관제 불러오는 중...</span>
     </section>
@@ -249,6 +254,35 @@ textarea::placeholder{color:var(--text-mute)}
     <a href="https://github.com/Q00/ouroboros" target="_blank" rel="noopener">Ouroboros</a></div>
 </div></div>
 
+<div class="shade" id="codeDesk" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="codeTitle">
+  <div class="grip"></div>
+  <h3 id="codeTitle">코드 작업</h3>
+  <p class="sub">일반 채팅과 별개로 신규 도구나 버그 수정을 접수합니다. 비밀정보를 입력하지 마세요.</p>
+  <form id="codeForm" class="pform" method="post" action="#">
+    <div class="field">
+      <label for="codeTool">도구 이름</label>
+      <input type="text" id="codeTool" pattern="[a-z][a-z0-9_]{1,40}" required maxlength="41"
+        autocomplete="off" autocapitalize="none" spellcheck="false">
+    </div>
+    <div class="field">
+      <label for="codeRequirements">요구사항 · 재현 조건과 예상 결과</label>
+      <textarea id="codeRequirements" rows="4" maxlength="8000" required></textarea>
+    </div>
+    <div class="actions"><button type="button" id="codeClose">닫기</button>
+      <button type="submit" id="codeSubmit" class="yes">요청 접수</button></div>
+  </form>
+  <p id="codeMessage" role="status"></p>
+  <div class="field"><label for="codeList">최근 코드 작업</label><select id="codeList"></select></div>
+  <p id="codeState"></p>
+  <section id="codeReview" hidden>
+    <h4>권한 및 변경 검토</h4><p id="codeRisk"></p>
+    <pre id="codePerm"></pre><pre id="codeHashes"></pre><pre id="codeVerified"></pre><pre id="codeDiff"></pre>
+    <div class="actions"><button type="button" id="codeDecline">반영 거절</button>
+      <button type="button" id="codeApprove" class="yes">이 변경의 운영 반영 승인</button></div>
+  </section>
+</div></div>
+
+<script src="/codedesk.js" defer></script>
 <script src="/miniapp.js"></script>
 <script>
 const $ = id => document.getElementById(id);
