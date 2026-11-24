@@ -1,0 +1,31 @@
+test_codedesk (unittest.loader._FailedTest) ... ERROR
+
+======================================================================
+ERROR: test_codedesk (unittest.loader._FailedTest)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_codedesk
+Traceback (most recent call last):
+  File "/usr/lib/python3.10/unittest/loader.py", line 436, in _find_test_path
+    module = self._get_module_from_name(name)
+  File "/usr/lib/python3.10/unittest/loader.py", line 377, in _get_module_from_name
+    __import__(name)
+  File "/home/comalswjd/round4-work/submissions/25512085/round-4/.deploy/414ed80/bridge/test_codedesk.py", line 26, in <module>
+    import miniapp
+ModuleNotFoundError: No module named 'miniapp'
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (errors=1)
+
+Recommendation: To check for possible causes of SSH connectivity issues and get
+recommendations, rerun the ssh command with the --troubleshoot option.
+
+gcloud compute ssh market-agent --project=studious-plate-458511-a1 --zone=us-central1-a --troubleshoot
+
+Or, to investigate an IAP tunneling issue:
+
+gcloud compute ssh market-agent --project=studious-plate-458511-a1 --zone=us-central1-a --troubleshoot --tunnel-through-iap
+
+ERROR: (gcloud.compute.ssh) [C:\Users\clair\AppData\Local\Google\Cloud SDK\google-cloud-sdk\bin\sdk\plink.exe] exited with return code [1].

@@ -21,7 +21,9 @@ from codedesk_forge import Rejected, canonical, check_candidate, toolbox_class
 from codedesk_sandbox import Sandbox, SandboxUnavailable
 
 
-SHARED = Path(__file__).resolve().parents[4] / "scripts" / "round4"
+from codex_keepalive import scripts_dir
+
+SHARED = scripts_dir()
 sys.path.insert(0, str(SHARED))
 import miniapp
 from codedesk_web import wrap_app
