@@ -18,3 +18,4 @@ shop_a2a v13: similar=참이면 답 첫머리에 '찾으시는 건 지금 없지
 restock v11: 창이 65초 안에 열리면 스스로 기다렸다가 산다(state/buys.jsonl에 기록). 창 직전엔 restock 한 번만 부르면 된다. 반복 호출 금지.
 a2a_match v4: shop_a2a calls m_rank([{'u': unit, 'q': quote}], budget, want_cheap); the key reads x['u'] (old {unit,q} also works), and a key error sorts the item last instead of raising. Any library change must be tested with the same call format shop_a2a uses (KeyError 'unit' once left every customer unanswered).
 사장 지시: a2a_match/a2a_price/a2a_state/a2a_forum의 test.py에 통합 시험 필수. 작은 가짜 재고로 tools/shop_a2a/logic.py 실제 흐름을 새 라이브러리와 함께 실행해 '쌀 있나요?'에 checkout_jwt 담긴 제안이 나오는지 assert. 라이브러리 고칠 때마다 적용(창이 오면 창 먼저).
+restock v12: 호출 시작 155초 안에 스스로 끝냄(v11은 창 대기+구매로 175초 시간초과). 지불은 확인 전 state/pending_supply.json에 저장, 다음 호출 때 먼저 재확인. 창 직전 한 번만 호출.

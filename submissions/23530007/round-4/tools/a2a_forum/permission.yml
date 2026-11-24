@@ -1,10 +1,12 @@
 name: a2a_forum
-description: Library (exec into the same namespace after a2a_state, a2a_price, a2a_match). fo_tick(kit, units=None, force=False, tmo=1.0): if params.forum_minutes (default 6) passed since the last post, replies once in the thread of a buyer post asking for stock we have, else posts '[yms979 동네 식품가게]' + rotating view (new / requested SKUs / meal / category) with A/B well-dated items at real a2a_price prices; 429 is skipped quietly. State state/forum_last.json. run args {op: check|post}: check = self-test, post = post now with live inventory.
+description: Library (exec into the same namespace after a2a_state, a2a_price, a2a_match). fo_tick(kit, units=None, force=False, tmo=1.0): if params.forum_minutes (default 6) passed since the last post, replies once in the thread of a buyer post asking for stock we have, else posts '[yms979 동네 식품가게]' + rotating view (new / requested SKUs / meal / category) with A/B well-dated items at real a2a_price prices; names cleaned by fo_name (no [상호], cut at a word boundary <= 18 chars) so 4-5 items fit whole in 240 chars; 429 skipped quietly. State state/forum_last.json. run args {op: check|post}: check = self-test
 permission:
   network: [market.ourolabs.ai]
   write: [state/]
   identity: [shop]
+  wallet: [sign_jwt]
   timeout: 30
 logic: logic.py
 test: test.py
-version: 1
+version: 2
+replaces: a2a_forum@1

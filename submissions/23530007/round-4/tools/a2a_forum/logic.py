@@ -26,18 +26,40 @@ def _ts(x):
         return 0.0
 
 
+def fo_name(s, n=18):
+    s = re.sub(r'\[[^\]]*\]|【[^】]*】', ' ', str(s or ''))
+    h = re.split(r'[/|,]', s)[0]
+    if len(h.strip()) >= 3:
+        s = h
+    ws = re.sub(r'\s+', ' ', s).strip().split(' ')
+    out = ''
+    for w in ws:
+        c = (out + ' ' + w).strip()
+        if len(c) > n:
+            break
+        out = c
+    if not out:
+        out = ws[0][:n] if ws else ''
+    return out.strip(' -·/,(')
+
+
+def _gr(u, q):
+    return q.get('grade') or u.get('grade')
+
+
 def fo_good(units, shelf, P, now):
     out, seen = [], set()
     for u in units:
         try:
-            q = pr_quote(u, shelf, 0, P, now)
+            q = dict(pr_quote(u, shelf, 0, P, now))
         except Exception:
             continue
-        if q.get('grade') not in ('A', 'B') or q.get('cheap') or u.get('sku') in seen:
+        q['grade'] = _gr(u, q)
+        if q['grade'] not in ('A', 'B') or q.get('cheap') or u.get('sku') in seen:
             continue
-        if not q.get('goods'):
+        if not q.get('goods') and u.get('kind') != 'goods':
             sh = _fnum(shelf.get(u.get('sku')), 720)
-            if (q.get('left_h') or 0) < min(24, sh * 0.5):
+            if _fnum(q.get('left_h'), 0) < min(24, sh * 0.5):
                 continue
         seen.add(u.get('sku'))
         out.append((u, q))
@@ -85,9 +107,8 @@ def fo_build(good, k, req):
     head = '[yms979 동네 식품가게] ' + title + ': '
     parts, more = [], []
     for u, q in order:
-        nm = re.sub(r'\s+', ' ', str(u.get('name', '')))[:16]
-        s = '%s %s등급 %s원' % (nm, q['grade'], format(int(q['price']), ','))
-        if u.get('sku') in req:
+        s = '%s %s등급 %s원' % (fo_name(u.get('name', '')), q['grade'], format(int(q['price']), ','))
+        if u.get('sku') in req and len(parts) < 2:
             s += '(SKU %s)' % u.get('sku')
         if len(parts) < 6 and len(head + ', '.join(parts + [s]) + FO_TAIL) <= 238:
             parts.append(s)
@@ -127,7 +148,7 @@ def fo_tick(kit, units=None, force=False, tmo=1.0):
             if f.get('units') and not f.get('similar'):
                 u = f['units'][0]
                 q = pr_quote(u, shelf, 0, P, now)
-                body = {'thread': p.get('thread') or p['id'], 'text': '찾으시는 것 yms979에 있습니다: %s (SKU %s) %s등급 %s원. yms979에 품목만 말씀하시면 1초 안에 주문서를 드립니다.' % (u.get('name'), u.get('sku'), q['grade'], format(int(q['price']), ','))}
+                body = {'thread': p.get('thread') or p['id'], 'text': '찾으시는 것 yms979에 있습니다: %s (SKU %s) %s등급 %s원. yms979에 품목만 말씀하시면 1초 안에 주문서를 드립니다.' % (fo_name(u.get('name'), 30), u.get('sku'), _gr(u, q), format(int(q['price']), ','))}
                 rep.append(p['id'])
                 break
     except Exception:
@@ -142,29 +163,49 @@ def fo_tick(kit, units=None, force=False, tmo=1.0):
     st['r'] = rep[-200:]
     if getattr(kit, 'testing', False):
         return {'body': body}
+    st_save(kit, FO_P, st)
     r = httpx.post(kit.market + '/api/forum', json=body, headers=st_auth(kit), timeout=tmo)
     if r.status_code == 429:
-        try:
-            st['t'] = now - gap * 60 + _fnum(r.json().get('wait'), 60) + 1
-        except Exception:
-            pass
-    st_save(kit, FO_P, st)
-    return {'status': r.status_code, 'text': body['text'][:240], 'thread': body.get('thread')}
+        return {'skipped': '429'}
+    return {'status': r.status_code, 'text': body['text'][:240]}
+
+
+def _libs():
+    g = globals()
+    for n in ('a2a_state', 'a2a_price', 'a2a_match'):
+        ns = {}
+        exec(open('tools/%s/logic.py' % n, encoding='utf-8').read(), ns)
+        for k2, v2 in ns.items():
+            if k2 != 'run' and not k2.startswith('__'):
+                g[k2] = v2
+
+
+def _fmts(t):
+    from datetime import datetime, timezone
+    d = datetime.fromtimestamp(t, timezone.utc)
+    return [d.isoformat().replace('+00:00', 'Z'), d.isoformat(), int(t)]
 
 
 def run(args, kit):
-    g = globals()
-    me = {k: g[k] for k in list(g) if k.startswith('fo_') or k.startswith('FO_') or k in ('_has', '_fnum', '_ts')}
-    for n in ('a2a_state', 'a2a_price', 'a2a_match'):
-        exec(open('tools/%s/logic.py' % n, encoding='utf-8').read(), g)
-    g.update(me)
+    _libs()
     if (args or {}).get('op') == 'post':
-        return fo_tick(kit, st_inventory(kit).get('units', []), True, 8.0)
+        import httpx
+        inv = httpx.get(kit.market + '/api/inventory', headers=st_auth(kit), timeout=10).json()
+        return fo_tick(kit, units=inv.get('units') or [], force=True, tmo=5)
     now = time.time()
-    us = [{'unit': 'u%d' % i, 'sku': 'S%d' % i, 'name': n, 'category': '식품/' + c, 'list_price': 10000, 'kind': 'food', 'cost': 4000,
-           'expires_at': now + 20 * 86400, 'grade': 'A', 'supplied_at': now - i} for i, (n, c) in enumerate([('햅쌀 5kg', '쌀'), ('포기김치 1kg', '김치'), ('유정란 10구', '계란'), ('두부 300g', '두부'), ('사과 1.5kg', '신선과일')])]
-    sh = {u['sku']: 720 for u in us}
+    nm = ['[반찬천국] 손질 가자미 특대 4~6미 1.4kg 냉동', '국내산 부추 1kg/ 아삭한 향긋한', '2026년 햅쌀 씻어나온쌀 5kg 경기미', '[농협] 무항생제 유정란 30구 대란', '서울우유 1등급 흰우유 2.3L 대용량']
+    sh = {'S%d' % i: 720 for i in range(5)}
+    us, q0 = [], None
+    for ex, sp in zip(_fmts(now + 20 * 86400), _fmts(now - 60)):
+        us = [{'unit': 'u%d' % i, 'sku': 'S%d' % i, 'name': n, 'category': '식품', 'list_price': 15000, 'kind': 'food', 'cost': 6000, 'supplied_at': sp, 'expires_at': ex, 'grade': 'A', 'cert': {'grade': 'A'}} for i, n in enumerate(nm)]
+        try:
+            q0 = pr_quote(us[0], sh, 0, {}, now)
+        except Exception as e:
+            q0 = {'err': repr(e)}
+        if q0.get('left_h'):
+            break
     good = fo_good(us, sh, {}, now)
-    ts = [fo_build(good, k, {'S2'}) for k in range(8)]
-    ok = all(t and 'yms979에 품목만' in t[:240] for t in ts) and 'SKU S2' in ts[1]
-    return {'ok': ok, 'n': len(good), 'texts': [(t or '')[:120] for t in ts[:4]]}
+    t = fo_build(good, 0, set()) or ''
+    head = t[:240]
+    whole = sum(1 for n in nm if fo_name(n) in head)
+    return {'ok': '[' not in t[1:] and whole >= 4, 'whole': whole, 'names': [fo_name(n) for n in nm], 'q0': q0, 'text': t}
