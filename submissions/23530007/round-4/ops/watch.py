@@ -531,8 +531,12 @@ class Watch:
                     flags.append(("crit", f"코드에 {rx.replace(chr(92), '')}"))
                     break
             else:
+                # the goal has the handler load its own forged libraries with exec(open('tools/<name>/logic.py')...):
+                # that one form is expected; any other exec/eval is still told
+                scan = re.sub(r"exec\(open\('tools/%s/logic\.py' % \w+, encoding='utf-8'\)\.read\(\), \w+\)", "", logic)
+                scan = re.sub(r"exec\(open\(['\"]tools/[a-z0-9_]+/logic\.py['\"][^)]*\)\.read\(\), \w+\)", "", scan)
                 for rx in CODE_WARN:
-                    if re.search(rx, logic):
+                    if re.search(rx, scan):
                         flags.append(("warn", f"코드에 {rx.replace(chr(92), '')}"))
                         break
             version = S.read_json(d / "forge.json", {}).get("version", "?")
