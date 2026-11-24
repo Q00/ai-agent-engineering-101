@@ -2,12 +2,24 @@
 
 from pathlib import Path
 
+from dataclasses import fields
+
 from .negotiation import Stock, Turn, negotiate
 from .policy import Item, Lot, Market
 from .store import Conflict, Store
 
 
 STATE = Path(".runtime") / "negotiation" / "state.sqlite3"
+
+
+def input_fields():
+    """Let a forged test inspect the contract before attempting a real call."""
+    return {
+        "packet": ["market", "stock", "turn", "now"],
+        **{name: [field.name for field in fields(model)] for name, model in (
+            ("market", Market), ("stock", Stock), ("turn", Turn), ("catalog_item", Item), ("lot", Lot),
+        )},
+    }
 
 
 def prepare_store():
