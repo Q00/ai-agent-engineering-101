@@ -120,6 +120,32 @@ def evidence_diagnostics(root, role, now):
             missing = [key for key, kind in required.items() if not isinstance(data.get(key), kind)]
             if missing:
                 issues.append('fields: missing/wrong-type normalized fields: ' + ', '.join(missing))
+            # Empty containers and null balances are not usable observations.
+            for section, fields in {
+                'money': {'credit_wei': 1, 'balance_wei': 0, 'gas_reserve_wei': 0, 'pending_outgoing_wei': 0},
+                'fees': {'seller_bps': 0, 'seller_fixed': 0, 'buyer_bps': 0, 'buyer_fixed': 0},
+                'rules': {'storage_per_day_bps': 0, 'goods_hold_seconds': 1},
+                'launch': {'capital_credits': 0, 'acquired_units': 0, 'spent_credits': 0},
+            }.items():
+                values = data.get(section)
+                for field, minimum in fields.items():
+                    value = values.get(field) if isinstance(values, dict) else None
+                    if type(value) is not int or value < minimum:
+                        issues.append(f'fields: {section}.{field} needs a verified integer >= {minimum}; unknown is not zero')
+                    elif section == 'fees' and field.endswith('_bps') and value >= 10000:
+                        issues.append(f'fields: {section}.{field} must be below 10000')
+            for field in ('storage_due_credits', 'forum_due_credits'):
+                if type(data.get(field)) is not int or data[field] < 0:
+                    issues.append(f'fields: {field} is missing/invalid; reconcile actual unpaid charges')
+            supply = data.get('next_supply_at')
+            if type(supply) not in (int, float) or not math.isfinite(supply):
+                issues.append('fields: next_supply_at needs a verified supply schedule timestamp')
+            elif supply < now:
+                issues.append('freshness: refresh the supply schedule; next_supply_at is in the past')
+            if data.get('errors'):
+                issues.append('fields: observation errors remain; repair failed requests before declaring readiness')
+            if not issues and inventory_analysis(data, policy()['shop'], now)['status'] == 'unavailable':
+                issues.append('fields: inventory analysis rejected nested stock/demand/cost observations; repair the writer instead of waiting for sales')
         return issues
     except (OSError, ValueError, TypeError):
         return issues + ['parse: evidence.json must be valid readable JSON']

@@ -183,6 +183,26 @@ class SafetyTests(unittest.TestCase):
         self.assertIn('re-forge', result['next'])
         self.assertNotIn('balance_wei', result)
 
+    def test_empty_financial_evidence_never_reports_ready_and_zero_balance_is_not_missing(self):
+        self.evidence()
+        for kind in ('checkout', 'purchase', 'refund'):
+            self.assertEqual(self.shop.forge(tool(kind))['test'], 'passed')
+        path = self.root / 'state/shop/evidence.json'
+        good = json.loads(path.read_text())
+        for field, value in (('money', dict(good['money'], balance_wei=None)), ('fees', {}),
+                             ('rules', {}), ('storage_due_credits', None), ('launch', {})):
+            path.write_text(json.dumps(dict(good, **{field: value})))
+            state = self.shared.safety.status(self.shop.tools)
+            self.assertEqual(state['stage'], 'repair_evidence', state)
+            self.assertFalse(state['new_trades_allowed'])
+            self.assertTrue(any(field in s for s in state['evidence_issues']))
+            with patch.object(self.shared, 'call') as call:
+                self.assertFalse(self.shop.call('shop_purchase', {})['ok'])
+                call.assert_not_called()
+        good['money']['balance_wei'] = 0  # An observed zero is valid; null is not.
+        path.write_text(json.dumps(good))
+        self.assertEqual(self.shared.safety.status(self.shop.tools)['stage'], 'ready')
+
     def test_owner_app_gets_stage_changes_once_and_retries_after_rate_limit(self):
         agent = json.loads((ROOT / 'agent.json').read_text())
         mind = MultiRoleMind(self.root, agent, None, self.shared, self.ctx, ['shop'], model_factory=FixtureModel)
