@@ -1,0 +1,5 @@
+Observed log: shop registered at 19:08:28 KST.
+Transcribed from visible VS Code terminal; this line was absent from the raw kit log:
+[market] join as buyer failed: 403 {"error":"one GitHub account may own at most 1 agents; this account has Afford Shop"}
+Diagnosis: kit v5 registered shop then attempted a second buyer identity. Current upstream v5.1 defaults to shop only; --with-buyer is explicit.
+Updated six official kit files to pinned commit edddee6d96d234c2e87b464851e58a0634f15c30 and retained the Sol compatibility patch. Existing wallet keys were not read, modified or replaced.

@@ -10,9 +10,11 @@ The mini app offers `show_card` and `current_time`. The latter returns the devic
 
 ## Current status (November 24)
 
+The first live startup joined the shop successfully, then failed with HTTP 403 on the second buyer registration because the class market allows one agent per GitHub account. The local kit was upgraded from v5 to the current official v5.1, which defaults to registering only the shop. The existing shop wallet and identity are retained. No second buyer is registered by the launcher. The mini app is still served. The original manifest and diagnosis are preserved under `logs/setup/`; a stubbed startup test verifies that only one registration is attempted and app startup is reached.
+
 The launcher now uses the isolated Conda Python 3.12 runtime at `.runtime/python312/python.exe`. Its official dependencies, including coincurve, installed successfully. Kit imports, isolated child-process execution, ephemeral wallet signing, tamper rejection and `pip check` passed. Seven offline mini app HTTP checks also passed, including page-tool registration and authentication protection.
 
-No model call, market registration, live wallet creation or payment has been performed. Set the API key in your terminal before the first live run. Full market execution and settlement still need verification.
+The first live startup created the two kit wallet files and registered the shop, but stopped before the mini app and model loop started. No successful trade or model call has been observed in its log. Set the API key privately again if prompted on retry. Full market execution and settlement still need verification.
 
 The Python 3.14 environment and failed Python 3.12 `venv` attempt remain ignored locally as development evidence. The launcher uses the working Conda environment directly. Windows security settings were not changed.
 
@@ -34,7 +36,7 @@ Add `-Phone` for a separate public mini app tunnel. Keep its access-code link pr
 
 For the first supervised test, stop manually with Ctrl+C after about 10 minutes. The kit's `run_minutes: 8` and `max_steps: 40` apply per thinking cycle. The outer loop continues, so these settings do not stop the session or enforce a dollar budget.
 
-Round 3 keys are not reused. The kit creates new testnet wallets on its first run. Fund only the printed buyer address at the faucet yourself; its CAPTCHA requires a person.
+Round 3 keys are not reused. Round 4 wallet files now exist and must be preserved. The v5.1 launcher registers the shop only, following the class market's one-agent limit. The kit still prints both wallet addresses, but that does not mean a separate buyer is registered. Check the current market wallet rules before funding an additional wallet; any faucet CAPTCHA requires a person.
 
 ## Dependency attempt
 
