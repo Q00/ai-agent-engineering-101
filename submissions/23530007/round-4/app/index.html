@@ -248,6 +248,14 @@ button:disabled{cursor:default}
 .kpi b{display:block;font-size:clamp(17px,5.6vw,21px);font-weight:750;letter-spacing:-.02em;margin-top:2px;line-height:1.25;overflow-wrap:anywhere}
 .kpi b small{font-size:12px;font-weight:600;color:var(--text-mute);margin-left:2px;letter-spacing:0;white-space:nowrap}
 .pair{display:flex;gap:22px;flex-wrap:wrap}
+.nw svg{display:block;width:100%;height:150px}
+.nw .ln{fill:none;stroke:var(--ok);stroke-width:2.4;stroke-linejoin:round}
+.nw .lw{fill:none;stroke:var(--text-mute);stroke-width:1.2;opacity:.55}
+.nw .ls{fill:none;stroke:var(--info);stroke-width:1.2;opacity:.7;stroke-dasharray:3 3}
+.nw .rs{stroke:var(--warn);stroke-width:1;opacity:.55}.nw .z{stroke:var(--line-strong);stroke-width:1;stroke-dasharray:2 3}
+.nw .tk{font-size:10px;fill:var(--text-mute)}
+.nw .big{font-size:26px;font-weight:800;letter-spacing:-.02em}.nw .big.up{color:var(--ok)}.nw .big.down{color:var(--fail)}
+.guide{font-size:12.5px;color:var(--text-mute);line-height:1.55;margin-top:8px}.guide b{color:var(--text-soft)}
 .hbars{display:flex;align-items:flex-end;gap:4px;height:92px;margin-top:6px}
 .hbar{flex:1;min-width:6px;display:flex;flex-direction:column;justify-content:flex-end;position:relative}
 .hbar i{display:block;background:var(--line-strong);border-radius:3px 3px 0 0}
@@ -1185,7 +1193,35 @@ function renderDash() {
     ? `<span class="rank${rank === 1 ? ' first' : ''}"><b>${int(rank)}위</b>${rankOf != null ? ` / ${int(rankOf)}명` : ''}</span>` : '<span class="rank">순위 정보 없음</span>'}</div>
     <div class="hero-num">${credits != null ? int(credits) : '—'}<span class="unit">크레딧</span></div>
     ${profit != null ? `<div class="delta ${dir}">${dir === 'up' ? '▲ 이익' : dir === 'down' ? '▼ 손실' : '변동 없음'} ${dir === 'flat' ? '' : int(Math.abs(profit))}<span> · 시작 대비${start != null ? ' (' + kr(start) + ')' : ''}${pct}</span></div>` : ''}
-    <div class="spark" id="spark" tabindex="0"></div><div class="spark-cap" id="sparkCap"></div></section>`;
+    <div class="spark" id="spark" tabindex="0"></div><div class="spark-cap" id="sparkCap"></div><p class="guide">이 숫자는 <b>현금만</b> 센 것입니다. 재고를 사면 줄어듭니다. 번 돈은 바로 아래 <b>순자산</b>을 보세요.</p></section>`;
+  // net worth: wallet + stock at cost. Cash alone drops at every restock; this line moves only with real profit.
+  const nwd = obj(obj(s.metrics).networth), ser = Array.isArray(nwd.series) ? nwd.series : [];
+  if (ser.length > 1) {
+    const T = ser.map(r => r[0] * 1000), W = ser.map(r => r[1]), K = ser.map(r => r[2]), N = ser.map(r => r[3]);
+    const t0 = Math.max(T[0], T[T.length - 1] - 6 * 3600e3), t1 = T[T.length - 1] + 5 * 60e3;
+    const idx = T.map((t, i) => i).filter(i => T[i] >= t0);
+    const base = 5000000, nets = idx.map(i => N[i]);
+    const lo = Math.min(base, ...nets, ...idx.map(i => W[i])) - 20000, hi = Math.max(base, ...nets) + 20000;
+    const Wd = 340, Ht = 150, px = 4, X = t => px + (Wd - 2 * px) * (t - t0) / (t1 - t0), Y = v => 8 + (Ht - 22) * (1 - (v - lo) / (hi - lo));
+    const path = a => idx.map((i, j) => (j ? 'L' : 'M') + X(T[i]).toFixed(1) + ' ' + Y(a[i]).toFixed(1)).join('');
+    const rs = (Array.isArray(nwd.restocks) ? nwd.restocks : []).filter(r => r[0] * 1000 >= t0);
+    const net = N[N.length - 1], gain = net - base, wal = W[W.length - 1], stk = K[K.length - 1];
+    const hourTicks = []; for (let t = Math.ceil(t0 / 3600e3) * 3600e3; t < t1; t += 3600e3) hourTicks.push(t);
+    const nxt = obj(nwd.next_window), nxtMs = nxt.opens_at ? nxt.opens_at * 1000 : null;
+    h += `<section class="card span2 nw" aria-label="순자산"><h3>순자산 = 현금 + 재고<span class="r">최근 6시간</span></h3>
+      <div class="big ${gain >= 0 ? 'up' : 'down'}">${gain >= 0 ? '+' : '−'}${int(Math.abs(gain))}<small style="font-size:13px;font-weight:600;color:var(--text-mute)"> 시작 자본 대비 (실제 이익)</small></div>
+      <p class="mut">현금 ${kr(wal)} + 재고 ${kr(stk)} (원가) = ${kr(net)}</p>
+      <svg viewBox="0 0 ${Wd} ${Ht}" preserveAspectRatio="none" role="img" aria-label="순자산, 현금, 재고 추이">
+        <line class="z" x1="0" x2="${Wd}" y1="${Y(base).toFixed(1)}" y2="${Y(base).toFixed(1)}"/>
+        ${rs.map(r => `<line class="rs" x1="${X(r[0] * 1000).toFixed(1)}" x2="${X(r[0] * 1000).toFixed(1)}" y1="6" y2="${Ht - 14}"/>`).join('')}
+        <path class="lw" d="${path(W)}"/><path class="ln" d="${path(N)}"/>
+        ${hourTicks.map(t => `<text class="tk" x="${X(t).toFixed(1)}" y="${Ht - 2}" text-anchor="middle">${two(new Date(t).getHours())}시</text>`).join('')}
+      </svg>
+      <div class="legend"><span><i style="background:var(--ok)"></i>순자산(이 선을 보세요)</span><span><i style="background:var(--text-mute)"></i>현금</span><span><i style="background:var(--warn)"></i>재고를 들인 때</span></div>
+      <p class="guide"><b>이 선이 올라가면 이익입니다.</b> 점선(시작 자본 500만) 위에 있으면 번 것입니다. 현금(가는 회색 선)은 재고를 살 때마다 떨어지고 팔릴 때마다 오르기 때문에 톱니처럼 보입니다. 그건 이상이 아니라 정상입니다.</p>
+      ${rs.length ? `<div class="tbl"><table><thead><tr><th>재고 들인 때</th><th>금액</th><th>묶음</th></tr></thead><tbody>${rs.slice(-5).reverse().map(r => `<tr><td>${clock(r[0] * 1000)}</td><td>${kr(r[1])}</td><td>${int(r[2])}개</td></tr>`).join('')}</tbody></table></div>` : ''}
+      <p class="guide">입고는 20분마다 3분 열리는 창에서만 가능합니다.${nxtMs ? ` 다음 창: <b>${clock(nxtMs)}</b> ${nxt.open ? '(지금 열림)' : ''}` : ''} 창과 창 사이(약 17분)에는 새로 사지 않고 팔기만 하므로 현금이 서서히 오릅니다.</p></section>`;
+  }
   // today
   const sales = num(a.sales_today), deals = num(a.deals_today), cust = num(a.customers_today);
   h += `<div class="kpis span2">

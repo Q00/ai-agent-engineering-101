@@ -275,6 +275,58 @@ def price_view(cfg, hours=3):
                        "n_others": len(v["others"])} for h, v in sorted(trend.items())][-12:]}
 
 
+def networth(cfg, bucket=300):
+    """Our money over time, rebuilt from the public ledger: the wallet (start - lots - gas + sales net of fees), the stock
+    still on the shelf at cost, and their sum (net worth). Cash alone drops at every restock and rises one sale at a
+    time, so it looks jagged; the sum moves only with real profit and loss. Returns {series: [[ts, wallet, stock, net]],
+    restocks: [[ts, lot total, lots in that window]], windows: next restock window}."""
+    db = connect(cfg)
+    try:
+        rows = [(r["ts"], r["kind"], json.loads(r["data"] or "null") or {})
+                for r in db.execute("select ts, kind, data from ledger where round>=4 and kind in ('supply','settle','expire') order by seq")]
+    finally:
+        db.close()
+    me = cfg["name"]
+    my_urls = set(S.read_json(cfg["state_dir"] / "status_state.json", {}).get("my_urls") or [])
+    wallet, cost_of, stock = S.START_CAPITAL, {}, 0
+    pts, restocks, win = [], [], None
+    for ts, kind, d in rows:
+        if kind == "supply" and d.get("shop") == me:
+            tot = int(d.get("total") or 0) + int(d.get("storage") or 0) + int(d.get("fees") or 0)
+            wallet -= tot + GAS_PER_LOT
+            per = int(d.get("total") or 0) // max(1, int(d.get("qty") or 1))
+            for u in d.get("units") or []:
+                cost_of[u] = per
+                stock += per
+            if win is not None and ts - win[0] < 400:          # one restock window: lots within ~6 minutes
+                win[1] += tot
+                win[2] += 1
+            else:
+                win = [ts, tot, 1]
+                restocks.append(win)
+        elif kind == "settle" and S.norm_url(d.get("shop")) in my_urls:
+            wallet += int(d.get("amount") or 0) - int(d.get("shop_fee") or 0)
+            stock -= cost_of.pop(d.get("unit"), 0)
+        elif kind == "expire" and d.get("shop") == me:
+            for u in d.get("units") or []:
+                stock -= cost_of.pop(u, 0)
+        else:
+            continue
+        pts.append((ts, wallet, stock))
+    series, last = [], None
+    for ts, w, st in pts:
+        b = int(ts // bucket)
+        row = [int(b * bucket + bucket), w, st, w + st]
+        if last is not None and last[0] == row[0]:
+            series[-1] = row
+        else:
+            series.append(row)
+        last = row
+    _, r, _ = S.fetch(f"{cfg['market']}/api/restock", timeout=10)
+    return {"series": series[-400:], "restocks": [[int(a), int(b), int(c)] for a, b, c in restocks[-24:]],
+            "next_window": {"opens_at": (r or {}).get("opens_at"), "open": (r or {}).get("open")} if isinstance(r, dict) else None}
+
+
 def jsonl(path):
     out = []
     try:
@@ -455,6 +507,7 @@ def metrics(cfg, hours=24):
         "selling_3h": sku_sold.most_common(10),
         "competitors": comp,
         "village": vil,
+        "networth": networth(cfg),
         "prices": S.read_json(cfg["state_dir"] / "pricer.json", None),
     }
 
