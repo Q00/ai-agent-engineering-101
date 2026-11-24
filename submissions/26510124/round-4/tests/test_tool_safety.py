@@ -1,0 +1,175 @@
+"""Synthetic logic only: test the harness with deliberately broken tools, never a market API."""
+from copy import deepcopy
+import json
+from pathlib import Path
+import tempfile
+import time
+import unittest
+from unittest.mock import patch
+
+from local_support import ROOT, offline_context
+from role_runtime import SharedToolbox, RoleToolbox, MultiRoleMind
+from tool_safety import ToolSafety
+from test_roles import FixtureModel
+
+
+PAYMENT = '''import json
+from pathlib import Path
+def run(args, kit):
+    p = Path('state/shop/intent.json')
+    if p.exists():
+        saved = json.loads(p.read_text())
+        return {'status': saved['status']}
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps({'status': 'uncertain'}))
+    tx = kit.pay('0x' + '3' * 40, 100, role='shop')
+    p.write_text(json.dumps({'status': 'completed', 'tx': tx}))
+    return {'status': 'completed'}
+'''
+
+CHECKOUT = '''import json
+from pathlib import Path
+import httpx
+def run(args, kit):
+    stock = httpx.get(kit.market + '/inventory').json()
+    p = Path('state/shop/reserved.json')
+    if not stock['available'] or p.exists(): return {'status': 'rejected'}
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps({'unit': args['unit_id'], 'order': args['order_id']}))
+    return {'status': 'offered', 'signature': kit.sign(args, 'shop')}
+'''
+
+
+def tool(kind):
+    if kind == 'checkout':
+        http = lambda available: {'method': 'GET', 'url': 'https://fixture.invalid/inventory',
+                                  'json': {'available': available}}
+        cases = {'no_stock': {'args': {'unit_id': 'fixture-unit', 'order_id': 'a'}, 'http': [http(False)]},
+                 'single_unit': {'args': {'unit_id': 'fixture-unit', 'order_id': 'a'},
+                                 'next_args': {'unit_id': 'fixture-unit', 'order_id': 'b'},
+                                 'http': [http(True), http(True)]}}
+    else:
+        cases = {label: {'args': {'request_id': 'fixture-request'}} for label in ('repeat', 'uncertain_payment')}
+    return {'name': 'shop_' + kind, 'description': 'synthetic harness fixture; no real market capability',
+            'permission': {'wallet': ['sign'] if kind == 'checkout' else ['pay'], 'identity': ['shop'],
+                           'write': ['state/shop'], 'network': ['fixture.invalid']},
+            'logic': CHECKOUT if kind == 'checkout' else PAYMENT,
+            'test': 'def test(run, kit): assert callable(run)',
+            'safety': {'kind': kind, 'cases': cases}}
+
+
+class FixtureSigner:
+    url = None
+    def __init__(self): self.grants = 0
+    def grant(self, *args):
+        self.grants += 1
+        return None
+    def revoke(self, *args): return []
+
+
+class SafetyTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        (self.root / 'logs').mkdir()
+        self.ctx = offline_context()
+        self.ctx['signer'] = FixtureSigner()
+        self.shared = SharedToolbox(self.root, self.ctx)
+        self.shop = RoleToolbox(self.shared, 'shop')
+
+    def evidence(self, issues=None):
+        path = self.root / 'state/shop/evidence.json'
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({'round': 4, 'source': 'https://fixture.invalid/observations',
+                                   'observed_at': time.time(),
+                                   'service': {'checked_at': time.time(), 'unresolved': issues or []}}))
+
+    def test_actual_logic_rejects_missing_or_reserved_stock_and_retries_after_restart(self):
+        for kind in ('checkout', 'purchase', 'refund'):
+            report = self.shared.safety.verify(tool(kind))
+            self.assertTrue(report['passed'], report)
+            self.assertEqual(len(report['cases']), 2)
+        self.assertEqual(self.ctx['signer'].grants, 0)
+        self.assertFalse((self.root / 'state').exists(), 'synthetic state must not touch live state')
+
+    def test_broken_stock_payment_refund_and_noop_implementations_are_rejected(self):
+        bad_checkout = tool('checkout')
+        bad_checkout['logic'] = "def run(args, kit): return {'signature': kit.sign(args, 'shop')}"
+        bad_pay = tool('purchase')
+        bad_pay['logic'] = "def run(args, kit): return {'tx': kit.pay('fixture', 100, role='shop')}"
+        bad_refund = dict(bad_pay, name='shop_refund', safety=tool('refund')['safety'])
+        noop = dict(tool('purchase'), logic="def run(args, kit): return {'status': 'completed'}")
+        for item in (bad_checkout, bad_pay, bad_refund, noop):
+            result = self.shop.forge(item)
+            self.assertEqual(result['test'], 'failed', result)
+            self.assertNotIn(item['name'], self.shared.tools)
+        self.assertEqual(self.ctx['signer'].grants, 0, 'failed safety cases must never reach the live signer')
+
+    def test_real_network_attempts_fail_and_missing_fixture_cannot_be_self_certified(self):
+        args = tool('purchase')
+        args['logic'] = "import socket\ndef run(args, kit): socket.create_connection(('127.0.0.1', 1))"
+        result = self.shop.forge(args)
+        self.assertEqual(result['test'], 'failed')
+        args = tool('purchase'); args.pop('safety')
+        self.assertEqual(self.shop.forge(args)['test'], 'failed')
+        self.assertEqual(self.ctx['signer'].grants, 0)
+
+    def test_version_bound_gate_survives_restart_and_blocks_modified_or_legacy_tools(self):
+        args = tool('refund')
+        self.assertEqual(self.shop.forge(args)['test'], 'passed')
+        reloaded = SharedToolbox(self.root, self.ctx)
+        shop = RoleToolbox(reloaded, 'shop')
+        with patch.object(reloaded, 'call', return_value={'ok': True}) as call:
+            self.assertTrue(shop.call('shop_refund', {})['ok'])  # Recovery does not require a new-sale readiness gate.
+            call.assert_called_once()
+        path = reloaded.tools['shop_refund']['dir'] / 'logic.py'
+        path.write_text(path.read_text() + '\n# changed version\n')
+        with patch.object(reloaded, 'call') as call:
+            self.assertFalse(shop.call('shop_refund', {})['ok'])
+            call.assert_not_called()
+        # An older forged tool without a safety record must also be blocked before signer use.
+        args = tool('purchase')
+        self.shared.forge(args)
+        with patch.object(self.shared, 'call') as call:
+            self.assertFalse(self.shop.call('shop_purchase', {})['ok'])
+            call.assert_not_called()
+
+    def test_preparation_requires_discovery_all_tool_kinds_and_current_reconciliation(self):
+        status = lambda: self.shared.safety.status(self.shop.tools)
+        self.assertEqual(status()['stage'], 'discover')
+        self.evidence()
+        self.assertEqual(status()['stage'], 'verify_tools')
+        for kind in ('checkout', 'purchase', 'refund'):
+            self.assertEqual(self.shop.forge(tool(kind))['test'], 'passed')
+        self.assertEqual(status()['stage'], 'ready')
+        self.assertFalse(status()['market_success_verified'])
+        self.evidence([{'id': 'fixture-unsettled', 'kind': 'paid_unsettled'}])
+        self.assertEqual(status()['stage'], 'recover')
+        with patch.object(self.shared, 'call', return_value={'ok': True}) as call:
+            self.assertFalse(self.shop.call('shop_purchase', {})['ok'])
+            self.assertFalse(self.shop.call('shop_checkout', {})['ok'])
+            call.assert_not_called()
+            self.assertTrue(self.shop.call('shop_refund', {})['ok'])
+        with patch('tool_safety.time.time', return_value=time.time() + 901):
+            self.assertEqual(status()['stage'], 'discover')
+
+    def test_owner_app_gets_stage_changes_once_and_retries_after_rate_limit(self):
+        agent = json.loads((ROOT / 'agent.json').read_text())
+        mind = MultiRoleMind(self.root, agent, None, self.shared, self.ctx, ['shop'], model_factory=FixtureModel)
+        shop = mind.minds['shop']
+        received = []
+        mind.app_tools['app_say'] = ('fixture', lambda args: received.append(args['text']) or 'said')
+        shop.model.complete([]); shop.model.complete([])
+        self.assertEqual(len(received), 1)
+        self.evidence()
+        mind.app_tools['app_say'] = ('fixture', lambda args: 'wait 30 s before speaking up again')
+        shop.model.complete([])
+        mind.app_tools['app_say'] = ('fixture', lambda args: received.append(args['text']) or 'said')
+        shop.model.complete([])
+        self.assertEqual(len(received), 2)
+        state = json.loads((self.root / '.local/preparation-status.json').read_text())
+        self.assertEqual(state['stage'], 'verify_tools')
+
+
+if __name__ == '__main__': unittest.main()

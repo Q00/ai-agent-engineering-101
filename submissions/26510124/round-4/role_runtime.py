@@ -9,6 +9,7 @@ from claude_model import ClaudeModel
 from local_support import load_kit
 from strategy.runtime import policy, role_context, read_evidence
 from strategy.control import PolicyController
+from tool_safety import ToolSafety, CONTRACT as SAFETY_CONTRACT, write_json
 
 kit = load_kit()
 BaseMind, BaseToolbox = kit.Mind, kit.Toolbox
@@ -179,6 +180,8 @@ statistics writes cannot lose another role's update.
     def __init__(self, root, ctx):
         self.execution_lock = threading.RLock()
         super().__init__(root, ctx)
+        self.safety = ToolSafety(root)
+        self.safety_failure = None
 
     def forge(self, args):
         with self.execution_lock:
@@ -225,13 +228,29 @@ class RoleToolbox:
         name = str(args.get("name", ""))
         if not self.allowed(name, args.get("permission") or {}):
             return {"error": "Role permission denied: use own prefix/identity/state paths; operations has no market tools"}
-        return self.shared.forge(args)
+        with self.shared.execution_lock:
+            report = None
+            if self.role == 'shop' and args.get('permission', {}).get('wallet'):
+                report = self.shared.safety.verify(args)
+                if not report['passed']:
+                    self.shared.safety_failure = name
+                    return {'test': 'failed', 'error': 'Offline trade safety checks failed; no live wallet granted',
+                            'safety': report}
+            out = self.shared.forge(args)
+            if report and isinstance(out, dict) and out.get('test') == 'passed':
+                self.shared.safety.approve(name, self.shared.tools[name], report)
+                self.shared.safety_failure = None
+                out = dict(out, safety=report)
+            return out
 
     def call(self, name, args):
         with self.shared.execution_lock:
             if name not in self.tools:
                 return {"ok": False, "error": "Tool is unavailable to this role"}
             if self.role == "shop":
+                problem = self.shared.safety.gate(name, self.tools[name], self.tools)
+                if problem:
+                    return {'ok': False, 'error': problem}
                 args = dict(args, _shop_policy=json.loads(role_context(self.shared.root, "shop")))
             return self.shared.call(name, args)
 
@@ -271,12 +290,22 @@ class OperationsModel:
 
 class PolicyModel:
     """Refresh deterministic terms after each tool observation, not just on wake."""
-    def __init__(self, model, root, role):
+    def __init__(self, model, root, role, toolbox=None):
         self.model, self.root, self.role = model, root, role
+        self.toolbox, self.notify = toolbox, None
 
     def complete(self, messages, **kwargs):
         current = {"role": "user", "content": "Current local policy/observations (not payment authority):\n"
                    + role_context(self.root, self.role)}
+        if self.role == 'shop' and self.toolbox is not None:
+            state = self.toolbox.shared.safety.status(self.toolbox.tools)
+            state['failed_tool'] = self.toolbox.shared.safety_failure
+            current['content'] += '\nCurrent preparation step:\n' + json.dumps(state, ensure_ascii=False)
+            if state['missing']:
+                current['content'] += '\n' + SAFETY_CONTRACT
+            else:
+                current['content'] += '\nKeep serving verified stock; refresh observations and reconcile after every trade. Do not rebuild passing tools without a reason.'
+            if self.notify: self.notify(state)
         raw = self.model.complete([*messages, current], **kwargs)
         move = json.loads(raw)
         if move.get("action") == "write_note" and isinstance(move.get("args"), dict):
@@ -295,9 +324,34 @@ class RoleMind(BaseMind):
         roles = [role] if role != "operations" else []
         self.raw_model = model.model if role == "operations" else model
         self.operations_model = model if role == "operations" else None
-        super().__init__(owner.root, agent, PolicyModel(model, owner.root, role),
-                         RoleToolbox(owner.toolbox, role), owner.ctx, roles)
+        toolbox = RoleToolbox(owner.toolbox, role)
+        super().__init__(owner.root, agent, PolicyModel(model, owner.root, role, toolbox),
+                         toolbox, owner.ctx, roles)
         self.owner, self.role = owner, role
+        self.model.notify = self.report_preparation
+        self.preparation_key = self.preparation_announced = None
+
+    def report_preparation(self, state):
+        if self.role != 'shop':
+            return
+        key = json.dumps(state, sort_keys=True, ensure_ascii=False)
+        if key != self.preparation_key:
+            write_json(self.root / '.local/preparation-status.json', state)
+            self.step_log({'action': 'preparation_status', 'state': state})
+            self.preparation_key = key
+        if key == self.preparation_announced:
+            return
+        say = self.owner.app_tools.get('app_say')
+        if say:
+            text = state['text']
+            if state.get('failed_tool'):
+                text += ' 생성 도구의 모의 검사에 실패해 수정이 필요합니다.'
+            try:
+                result = say[1]({'text': text})
+                if isinstance(result, str) and result.startswith('said'):
+                    self.preparation_announced = key
+            except Exception:
+                pass  # An unavailable page must not stop recovery or customer replies.
 
     def context(self, events):
         self.directory = self.owner.directory

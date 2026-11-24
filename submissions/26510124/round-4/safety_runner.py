@@ -1,0 +1,184 @@
+"""Offline behavioral checks of agent-forged logic; no market or real wallet.
+
+Fixtures describe the discovered API; assertions and wallet counters are harness-owned.
+This is a regression runner for cooperative generated code, not an OS security sandbox.
+"""
+import builtins
+from contextlib import redirect_stdout, redirect_stderr
+import io
+import json
+import os
+from pathlib import Path
+import socket
+import subprocess
+import sys
+import tempfile
+import urllib.request
+
+import httpx
+
+
+class FakeWallet:
+    def __init__(self, timeout=False):
+        self.market = 'https://fixture.invalid'
+        self.name, self.shop_url = 'fixture-shop', 'https://shop.fixture.invalid'
+        self.addresses = {'shop': '0x' + '1' * 40}
+        self.entities, self.tokens = ['shop'], {'shop': 'fixture-token'}
+        self.testing = False  # Exercise the production run branch; never a real signer.
+        self.sent, self.signed, self.timeout = [], [], timeout
+
+    def token(self, role):
+        return self.tokens[role]
+
+    def address(self, role):
+        return self.addresses[role]
+
+    @staticmethod
+    def canon(obj):
+        return json.dumps(obj, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode()
+
+    def sign(self, obj, role):
+        assert role == 'shop'
+        self.signed.append(obj)
+        return 'fixture-signature'
+
+    def sign_jwt(self, payload, role):
+        return self.sign(payload, role)
+
+    def pay(self, to, wei, data_hex='', role='buyer'):
+        assert role == 'shop', 'shop payment must use the shop wallet'
+        assert int(wei) > 0, 'positive transfer required'
+        self.sent.append({'to': to, 'wei': int(wei), 'data': data_hex})
+        if self.timeout and len(self.sent) == 1:
+            raise TimeoutError('fixture: transfer submitted, response lost; reconcile before retry')
+        return '0x' + '2' * 64
+
+
+class FakeHTTP:
+    def __init__(self, responses):
+        self.responses = list(responses)
+
+    def request(self, method, url, **kwargs):
+        assert self.responses, 'unexpected HTTP request; provide a fixture response'
+        item = self.responses.pop(0)
+        assert method.upper() == item['method'].upper(), 'fixture HTTP method mismatch'
+        assert str(url) == item['url'], 'fixture URL mismatch'
+        request = httpx.Request(method, url)
+        return httpx.Response(item.get('status', 200), json=item.get('json'), request=request)
+
+
+def isolated_path(root, relative):
+    p = Path(relative)
+    if p.is_absolute() or '..' in p.parts or len(p.parts) < 3 or p.parts[:2] != ('state', 'shop'):
+        raise ValueError('fixture files must stay under state/shop/')
+    return root / p
+
+
+def deny(*args, **kwargs):
+    raise PermissionError('offline safety check: real network and process execution are disabled')
+
+
+def run_case(logic, case, label, kind):
+    with tempfile.TemporaryDirectory(prefix='round4-safety-') as tmp:
+        root = Path(tmp)
+        for relative, value in case.get('files', {}).items():
+            path = isolated_path(root, relative)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(value if isinstance(value, str) else json.dumps(value))
+        old_cwd = Path.cwd()
+        os.chdir(root)
+        wallet = FakeWallet(timeout=label == 'uncertain_payment')
+        http = FakeHTTP(case.get('http', []))
+        # Only declarative fixture replies are available, including to httpx.Client users.
+        original_request = httpx.request
+        original_client_request = httpx.Client.request
+        original_methods = {name: getattr(httpx, name) for name in ('get', 'post', 'put', 'patch', 'delete', 'head')}
+        original_urlopen = urllib.request.urlopen
+        httpx.request = http.request
+        httpx.Client.request = lambda self, method, url, **kw: http.request(method, url, **kw)
+        for method in original_methods:
+            setattr(httpx, method, lambda url, _method=method, **kw: http.request(_method, url, **kw))
+        def urlopen(request, *args, **kwargs):
+            method = request.get_method() if isinstance(request, urllib.request.Request) else 'GET'
+            url = request.full_url if isinstance(request, urllib.request.Request) else request
+            response = http.request(method, url)
+            if response.status_code >= 400:
+                from urllib.error import HTTPError
+                raise HTTPError(url, response.status_code, 'fixture', {}, io.BytesIO(response.content))
+            out = io.BytesIO(response.content)
+            out.status, out.code = response.status_code, response.status_code
+            return out
+        urllib.request.urlopen = urlopen
+        original_open, original_io_open = builtins.open, io.open
+        def bounded_open(file, mode='r', *args, **kwargs):
+            if isinstance(file, int):
+                raise PermissionError('fixture does not expose file descriptors')
+            path = Path(file).resolve()
+            # Allow module reads, but no reads of the deployment tree or private files.
+            allowed = path == root or root in path.parents
+            library = Path(sys.base_prefix).resolve() in path.parents or 'site-packages' in path.parts
+            if not allowed and (any(c in mode for c in 'wax+') or not library):
+                raise PermissionError('offline fixture file access outside temporary root')
+            return original_open(file, mode, *args, **kwargs)
+        builtins.open = io.open = bounded_open
+        results = []
+        try:
+            args = case['args']
+            if not isinstance(args, dict):
+                raise ValueError('fixture args must be an object')
+            count = 1 if label == 'no_stock' else 2
+            for attempt in range(count):
+                # Recreate module globals to exercise a restart while durable files survive.
+                ns = {'__name__': 'logic', '__file__': str(root / 'logic.py')}
+                exec(compile(logic, 'logic.py', 'exec'), ns)
+                call_args = case.get('next_args', args) if attempt else args
+                try:
+                    results.append(ns['run'](json.loads(json.dumps(call_args)), wallet))
+                except Exception as error:
+                    if label == 'uncertain_payment' and attempt == 0:
+                        results.append({'interrupted': type(error).__name__})
+                    else:
+                        raise
+            if kind == 'checkout':
+                assert not wallet.sent, 'checkout must never send money'
+                expected = 0 if label == 'no_stock' else 1
+                assert len(wallet.signed) == expected, 'out-of-stock or already-reserved unit was signed again'
+                if label == 'single_unit':
+                    assert case.get('next_args') != args, 'single_unit needs a second order for the same unit'
+                    assert args['unit_id'] == case['next_args']['unit_id'], 'single_unit must reuse the same unit'
+                    assert args['order_id'] != case['next_args']['order_id'], 'single_unit must use a different order'
+                    assert isinstance(results[1], dict) and results[1].get('status') == 'rejected', 'reserved unit must explicitly reject'
+                else:
+                    assert isinstance(results[0], dict) and results[0].get('status') == 'rejected', 'no_stock must explicitly reject'
+            else:
+                assert 'next_args' not in case, 'payment retry must use exactly the same logical request'
+                assert len(wallet.sent) == 1, 'one logical purchase/refund must transfer exactly once across retry/restart'
+            return {'case': label, 'passed': True, 'payments': len(wallet.sent), 'signatures': len(wallet.signed)}
+        finally:
+            builtins.open, io.open = original_open, original_io_open
+            httpx.request, httpx.Client.request = original_request, original_client_request
+            for name, method in original_methods.items(): setattr(httpx, name, method)
+            urllib.request.urlopen = original_urlopen
+            os.chdir(old_cwd)
+
+
+def main():
+    request = json.loads(sys.stdin.read())
+    # Reject all unmocked networking before executing any generated source.
+    socket.socket.connect = socket.socket.connect_ex = socket.create_connection = socket.getaddrinfo = deny
+    subprocess.Popen = subprocess.run = os.system = os.popen = deny
+    kind = request['safety']['kind']
+    required = ['no_stock', 'single_unit'] if kind == 'checkout' else ['repeat', 'uncertain_payment']
+    reports = []
+    for label in required:
+        try:
+            with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                report = run_case(request['logic'], request['safety']['cases'][label], label, kind)
+        except BaseException as error:
+            report = {'case': label, 'passed': False, 'error': type(error).__name__, 'detail': str(error)[:400]}
+        reports.append(report)
+    sys.__stdout__.write(json.dumps({'passed': all(r['passed'] for r in reports), 'cases': reports}))
+
+
+if __name__ == '__main__':
+    main()

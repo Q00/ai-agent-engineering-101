@@ -1,0 +1,149 @@
+"""Admission checks for forged shop tools; does not implement any market tool."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+from strategy.runtime import read_evidence
+from strategy.launch import service_priority
+
+KINDS = {'checkout', 'purchase', 'refund'}
+RUNNER = Path(__file__).with_name('safety_runner.py')
+SCHEMA = 1
+
+CONTRACT = """Shop preparation and wallet-tool admission (harness rules, not market APIs):
+1. Read current entity cards; forge read-only shop_* tools first and collect fresh normalized evidence.
+2. Forge separate checkout, wholesale purchase and refund tools. Keep original official test(run,kit).
+   Any shop tool with permission.wallet MUST also include forge_tool args.safety:
+   {kind:'checkout'|'purchase'|'refund', cases:{CASE:{args:{...},files:{'state/shop/file.json':JSON_VALUE},
+     http:[{method:'GET'|'POST',url:'https://fixture.invalid/path',status:200,json:FAKE_RESPONSE}],
+     next_args:{...}}}}. This is a LOCAL test contract, never send it to the market.
+   Use synthetic data shaped like the entity cards. HTTP responses are consumed in order. httpx
+   module calls, httpx.Client.request and urllib.request.urlopen are mocked; all real network is denied.
+   The runner executes the ACTUAL run(args,kit) with a fake kit; kit.testing=False so no test-only branch.
+   Fake kit has token/address/sign/sign_jwt/pay/canon, market=https://fixture.invalid and a fake shop address.
+   Files are isolated; their state persists across calls while module globals reset (restart simulation).
+   Keep production state durable under state/shop. No subprocess, other filesystem, live URL or real key.
+   checkout cases: no_stock (must return {status:'rejected'} with NO sign/pay), single_unit (first order
+   signs once, next_args is a DIFFERENT order for the SAME unit and must reject with no extra signature).
+   Use explicit args.unit_id and args.order_id in these checkout fixtures and in the tool's interface.
+   Checkout tools sign/sign_jwt only; never combine payment and checkout in one tool.
+   purchase/refund cases: repeat and uncertain_payment. Both call identical args twice across a module
+   reload and require exactly ONE positive shop transfer total. uncertain_payment records the transfer
+   then raises TimeoutError on the first pay; persist intent before pay and reconcile without repaying.
+   Supply fake chain/receipt responses needed for recovery. Do not catch failure and report success.
+3. Fix failing behavior and re-forge. Wallet calls are blocked without a passing report matching the
+   exact tool files. Replacing code invalidates the old report. Read-only discovery and repair stay open.
+4. New purchases/checkouts wait for fresh observations, reconciliation and all three checked tool kinds.
+   A checked refund tool may run earlier to recover an existing obligation. The check is NOT authority
+   to refund: verify the original sender/order/amount first. Reply promptly to customers while preparing;
+   explain what is unverified, never claim stock or readiness from the mock tests.
+The harness reports preparation transitions in the owner's app. These are local fixture results, NOT
+proof of a successful market trade. All existing cost, stock, policy and payment permission rules remain.
+"""
+
+
+def write_json(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix('.tmp')
+    tmp.write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n')
+    tmp.replace(path)
+
+
+def hashes(tool):
+    return {name: hashlib.sha256((tool['dir'] / name).read_bytes()).hexdigest()
+            for name in ('logic.py', 'permission.yml', 'test.py')}
+
+
+class ToolSafety:
+    def __init__(self, root):
+        self.root = Path(root)
+        self.records = self.root / '.local/tool-safety'
+
+    def audit(self, name, report):
+        path = self.root / 'logs/tool-safety.jsonl'
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open('a') as stream:
+            stream.write(json.dumps({'at': time.time(), 'tool': name, **report}, ensure_ascii=False) + '\n')
+
+    def verify(self, args):
+        name, spec = args.get('name'), args.get('safety')
+        try:
+            if not isinstance(spec, dict) or spec.get('kind') not in KINDS:
+                raise ValueError('wallet tool requires safety.kind checkout, purchase or refund and synthetic cases')
+            wallet = set(args['permission']['wallet'])
+            if not wallet <= {'sign', 'sign_jwt', 'pay'}:
+                raise ValueError('unknown wallet operation')
+            if spec['kind'] == 'checkout':
+                if 'pay' in wallet or not wallet.intersection({'sign', 'sign_jwt'}):
+                    raise ValueError('checkout must sign and must not pay; split tool responsibilities')
+            elif 'pay' not in wallet:
+                raise ValueError('purchase/refund tool must use pay')
+            payload = json.dumps({'logic': args['logic'], 'safety': spec})
+            if len(payload.encode()) > 500_000:
+                raise ValueError('safety fixture too large')
+            fixture_hash = hashlib.sha256(payload.encode()).hexdigest()
+            # Reproducible fixture input stays private; no real tokens/keys are supplied by this harness.
+            write_json(self.root / '.local/safety-cases' / (fixture_hash + '.json'), json.loads(payload))
+            env = {k: v for k, v in os.environ.items() if k in ('PATH', 'SYSTEMROOT', 'TMPDIR', 'TEMP', 'TMP')}
+            process = subprocess.run([sys.executable, '-I', str(RUNNER)], input=payload,
+                                     capture_output=True, text=True, timeout=25, env=env)
+            if process.returncode:
+                raise ValueError('offline safety runner failed; no wallet capability was granted')
+            report = json.loads(process.stdout)
+            if not isinstance(report.get('passed'), bool):
+                raise ValueError('invalid safety report')
+            report.update(schema=SCHEMA, kind=spec['kind'], fixture_sha256=fixture_hash)
+        except (OSError, ValueError, TypeError, KeyError, subprocess.TimeoutExpired) as error:
+            report = {'passed': False, 'error': str(error)[:400], 'schema': SCHEMA}
+        self.audit(name, report)
+        return report
+
+    def approve(self, name, tool, report):
+        write_json(self.records / (name + '.json'), {**report, 'sha256': hashes(tool)})
+
+    def approval(self, name, tool):
+        try:
+            record = json.loads((self.records / (name + '.json')).read_text())
+            if (record.get('passed') is True and record.get('schema') == SCHEMA
+                    and record.get('kind') in KINDS and record.get('sha256') == hashes(tool)):
+                return record
+        except (OSError, ValueError, TypeError):
+            pass
+        return None
+
+    def status(self, tools, now=None):
+        now = time.time() if now is None else now
+        approved = {}
+        for name, tool in tools.items():
+            if name.startswith('shop_') and tool['perm'].get('wallet'):
+                record = self.approval(name, tool)
+                if record: approved[name] = record['kind']
+        missing = sorted(KINDS - set(approved.values()))
+        data = read_evidence(self.root, 'shop', now)
+        service = service_priority(data or {}, now)
+        if data is None:
+            stage, text = 'discover', '시장 규격·재고·잔액을 확인하는 조회 도구를 준비 중입니다.'
+        elif service['phase'] == 'recover':
+            stage, text = 'recover', '미해결 결제·환불·도구 오류가 있어 복구를 먼저 진행합니다.'
+        elif missing:
+            stage, text = 'verify_tools', '거래 도구의 모의 검사가 필요합니다: ' + ', '.join(missing)
+        elif service['phase'] == 'discover':
+            stage, text = 'reconcile', '거래 도구 모의 검사는 통과했고, 결제·정산 대조 자료를 확인 중입니다.'
+        else:
+            stage, text = 'ready', '로컬 준비 검사를 통과했습니다. 실제 매입·판매·정산 성공은 별도 확인이 필요합니다.'
+        return {'stage': stage, 'text': text, 'checked_tools': approved, 'missing': missing,
+                'new_trades_allowed': stage == 'ready', 'market_success_verified': False}
+
+    def gate(self, name, tool, tools):
+        if not tool['perm'].get('wallet'):
+            return None
+        record = self.approval(name, tool)
+        if not record:
+            return 'Wallet tool blocked: re-forge with passing safety fixtures for this exact version.'
+        if record['kind'] != 'refund' and not self.status(tools)['new_trades_allowed']:
+            return 'New trade blocked: finish discovery, checkout/purchase/refund fixtures and reconciliation first.'
+        return None
