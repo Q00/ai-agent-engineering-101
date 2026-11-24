@@ -16,9 +16,10 @@ from unittest.mock import patch
 
 import httpx
 
-from codedesk import CodeDesk
+from codedesk import CodeDesk, datafile
 from codedesk_forge import Rejected, canonical, check_candidate, toolbox_class
 from codedesk_sandbox import Sandbox, SandboxUnavailable
+from codedesk_test_runner import MockKit
 
 
 from codex_keepalive import scripts_dir
@@ -31,7 +32,7 @@ from codedesk_web import wrap_app
 spec = importlib.util.spec_from_file_location("desk_real_kit", SHARED / "agent_kit.py")
 kit = importlib.util.module_from_spec(spec)
 with patch.dict(sys.modules, {"maroo": types.ModuleType("maroo"),
-                              "market_kit": types.SimpleNamespace(log=lambda *_: None)}):
+                              "market_kit": types.SimpleNamespace(log=lambda *_: None, write_json=lambda *_: None)}):
     spec.loader.exec_module(kit)
 
 CANDIDATE = {
@@ -71,6 +72,26 @@ class FakeSandbox:
         return {"ok": not self.fail, "probe": "mock", "exit": int(self.fail)}
 
 
+class MockPermissionTests(unittest.TestCase):
+    def test_no_declared_permissions_denies_token_signature_and_payment(self):
+        fake = MockKit({})
+        for operation in (
+            lambda: fake.token("buyer"), lambda: fake.address("buyer"), lambda: fake.sign({}, "buyer"),
+            lambda: fake.sign_jwt({}, "buyer"), lambda: fake.pay("test", 1),
+        ):
+            with self.assertRaises(PermissionError):
+                operation()
+
+    def test_mock_uses_declared_role_wallet_and_pay_limit(self):
+        fake = MockKit({"identity": ["buyer"], "wallet": ["pay"], "pay_limit": 2})
+        self.assertEqual(fake.token("buyer"), "test-only-buyer")
+        self.assertEqual(fake.pay("test", 2 * 10**15), "0x" + "0" * 64)
+        for operation in (lambda: fake.token("shop"), lambda: fake.sign({}, "buyer"),
+                          lambda: fake.pay("test", 2 * 10**15 + 1), lambda: fake.pay("test", -1)):
+            with self.assertRaises(PermissionError):
+                operation()
+
+
 class API(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory(prefix="codedesk-test-")
@@ -87,22 +108,26 @@ class API(unittest.TestCase):
             self.addCleanup(self.desk.close)
             return self.desk
 
+        self.addCleanup(setattr, kit, "cmd_run", kit.cmd_run)
+        kit.cmd_run = lambda args: self.make(self.root, self.mind, self.toolbox, kit.Event, key=args.key)
         self.make = wrap_app(miniapp, kit, create)
-        self.web = self.make(self.root, self.mind, self.toolbox, kit.Event, key="owner-code-local")
+        self.web = kit.cmd_run(types.SimpleNamespace(app_host="127.0.0.1", app_tunnel=True, key="owner-code-local"))
         self.addCleanup(self.model.release.set)
         script = self.req("GET", "/codedesk.js", headers={})
         self.assertEqual(script.status_code, 200)
         self.assertEqual(script.headers["cache-control"], "no-store")
         self.tokens = {"x-page-token": self.web.state.page_token,
                        "x-code-token": re.search(r'const codeToken = "([^"]+)"', script.text)[1]}
-        self.payload = {"tool": "sum_tool", "requirements": "Add signed integer values", "request_id": "f" * 32}
+        self.payload = {"tool": "sum_tool", "requirements": "Add signed integer values", "request_id": "f" * 32,
+                        "model_consent": True}
 
-    def req(self, method, path="/api/code/jobs", *, headers=None, cookie=True, **kwargs):
+    def req(self, method, path="/api/code/jobs", *, headers=None, cookie=True, tls=True, **kwargs):
         async def send():
             transport = httpx.ASGITransport(app=self.web)
             cookies = {miniapp.COOKIE: "owner-code-local"} if cookie else {}
-            async with httpx.AsyncClient(transport=transport, base_url="http://app", cookies=cookies) as client:
-                return await client.request(method, path, headers=self.tokens if headers is None else headers, **kwargs)
+            proxy = {"cf-ray": "sample", "cf-visitor": '{"scheme":"https"}', "x-forwarded-proto": "https"} if tls else {}
+            async with httpx.AsyncClient(transport=transport, base_url="http://test.trycloudflare.com", cookies=cookies) as client:
+                return await client.request(method, path, headers={**proxy, **(self.tokens if headers is None else headers)}, **kwargs)
         return asyncio.run(send())
 
     def submit(self):
@@ -129,6 +154,10 @@ class API(unittest.TestCase):
         return self.req("POST", f"/api/code/jobs/{job['id']}/approve", json={"approved": True, **hashes}, **kwargs)
 
     def test_auth_and_no_public_routes(self):
+        redirect = self.req("GET", "/?k=owner-code-local", cookie=False)
+        self.assertEqual(redirect.status_code, 303)
+        self.assertIn("Secure", redirect.headers["set-cookie"])
+        self.assertEqual(redirect.headers["cache-control"], "no-store")
         self.assertEqual(self.req("GET", "/codedesk.js", cookie=False).status_code, 401)
         self.assertEqual(self.req("GET", cookie=False).status_code, 401)
         for headers in ({}, {"x-page-token": self.tokens["x-page-token"]}, {"x-code-token": self.tokens["x-code-token"]}):
@@ -137,7 +166,12 @@ class API(unittest.TestCase):
         self.assertEqual(self.req("GET", "/codedesk.js", headers={"sec-fetch-site": "cross-site"}).status_code, 403)
         self.assertEqual(self.req("GET", headers={**self.tokens, "sec-fetch-site": "cross-site"}).status_code, 403)
         self.assertEqual(self.req("GET", "/api/state", headers={}).status_code, 200)
+        self.assertEqual(self.req("GET", "/codedesk.js", headers={}, tls=False).status_code, 403)
+        self.assertEqual(self.req("GET", tls=False).status_code, 403)
         self.assertNotIn("/api/code", miniapp.PUBLIC_PATHS)
+        self.web = kit.cmd_run(types.SimpleNamespace(app_host="0.0.0.0", app_tunnel=True, key="owner-code-local"))
+        self.assertEqual(self.req("GET", "/codedesk.js").status_code, 404)
+        self.assertEqual(self.req("GET", "/api/state").status_code, 200)
         self.web = self.make(self.root, self.mind, self.toolbox, kit.Event)
         self.assertEqual(self.req("GET", "/codedesk.js").status_code, 404)
 
@@ -196,10 +230,15 @@ class API(unittest.TestCase):
         self.assertFalse((self.root / "tools" / ".new-sum_tool").exists())
         self.assertFalse((self.root / "tools" / ".deprecated").exists())
 
-    def test_replacement_archives_base_and_live_test_path_is_unchanged(self):
+    def test_non_desk_forge_and_tests_denied_live_calls_preserved(self):
+        with patch.object(kit.Toolbox, "forge") as forge:
+            self.assertEqual(self.toolbox.forge(CANDIDATE)["test"], "denied")
+            forge.assert_not_called()
+        self.assertFalse((self.root / "tools" / "sum_tool").exists())
+        self.assertFalse((self.root / "tools" / ".new-sum_tool").exists())
         with patch.object(kit.Toolbox, "run", return_value={"ok": True}) as live:
-            self.assertEqual(self.toolbox.run("regular", "test"), {"ok": True})
-            live.assert_called_once_with("regular", "test", None, None)
+            self.assertFalse(self.toolbox.run("sum_tool", "test")["ok"])
+            live.assert_not_called()
         first = self.review()
         self.assertEqual(self.approve(first).status_code, 202)
         self.wait(first, "applied")
@@ -209,6 +248,9 @@ class API(unittest.TestCase):
         self.assertEqual(set(previous), {"permission.yml", "logic.py", "test.py"})
         self.assertEqual(self.approve(second).status_code, 202)
         self.wait(second, "applied")
+        with patch.object(kit.Toolbox, "run", return_value={"ok": True}) as live:
+            self.assertEqual(self.toolbox.run("sum_tool", "call"), {"ok": True})
+            live.assert_called_once_with("sum_tool", "call", None, None)
         self.assertEqual(self.toolbox.snapshot("sum_tool")["version"], 2)
         self.assertTrue((self.root / "tools" / ".deprecated" / "sum_tool@1" / "forge.json").is_file())
 
@@ -254,9 +296,10 @@ class API(unittest.TestCase):
         self.wait(review, "blocked")
         self.payload["request_id"] = "a" * 32
         review = self.review()
-        # Emulate a crash after journaling approval, before the worker handles it.
+        # Emulate a crash just before entering the shared forge.
         with self.desk.lock:
-            self.desk._event(self.desk.jobs[review["id"]], "applying")
+            job = self.desk.jobs[review["id"]]
+            self.desk._event(job, "applying", approval=datafile(job["path"] / "plan.json"))
         self.desk.close()
         restored = CodeDesk(self.root, kit, self.toolbox, self.model, sandbox_factory=lambda: self.sandbox)
         self.addCleanup(restored.close)
@@ -266,10 +309,112 @@ class API(unittest.TestCase):
         self.assertFalse((self.root / "tools" / "sum_tool").exists())
         self.assertEqual(restored.submit(self.payload)["id"], review["id"])
 
+    def restart_after_last_event(self, job, *, remove_last=False):
+        self.desk.close()
+        if remove_last:
+            events = self.desk.directory / job["id"] / "events.jsonl"
+            events.write_bytes(b"".join(events.read_bytes().splitlines(keepends=True)[:-1]))
+        toolbox = type(self.toolbox)(self.root, self.toolbox.ctx)
+        self.assertEqual(toolbox.run("sum_tool", "call")["ok"], False)
+        restored = CodeDesk(self.root, kit, toolbox, self.model, sandbox_factory=lambda: self.sandbox)
+        self.addCleanup(restored.close)
+        return toolbox, restored
+
+    def test_restart_after_forge_installed_and_before_applied_event(self):
+        first = self.review()
+        self.assertEqual(self.approve(first).status_code, 202)
+        self.wait(first, "applied")
+        self.payload["request_id"] = "a" * 32
+        job = self.review()
+        self.assertEqual(self.approve(job).status_code, 202)
+        self.wait(job, "applied")
+        toolbox, restored = self.restart_after_last_event(job, remove_last=True)
+        result = restored.detail(job["id"])
+        self.assertEqual(result["state"], "applied")
+        self.assertTrue(result["recovered"])
+        self.assertEqual(toolbox.snapshot("sum_tool")["version"], 2)
+        self.assertNotIn("sum_tool", toolbox.quarantined)
+        self.assertEqual(len(self.sandbox.calls), 4)  # reconciliation does not re-test or re-forge
+
+    def test_restart_started_unchanged_and_partial_forge(self):
+        job = self.review()
+        local = self.desk.jobs[job["id"]]
+        plan = datafile(local["path"] / "plan.json")
+        self.desk._event(local, "applying", approval=plan)
+        self.desk._event(local, "applying", forge_started=plan)
+        toolbox, restored = self.restart_after_last_event(job)
+        self.assertEqual(restored.detail(job["id"])["state"], "failed")
+        self.assertNotIn("sum_tool", toolbox.quarantined)
+        restored.close()
+        # An incomplete install (directory created without forge metadata) cannot be trusted.
+        events = local["path"] / "events.jsonl"
+        events.write_bytes(b"".join(events.read_bytes().splitlines(keepends=True)[:-1]))
+        (self.root / "tools" / "sum_tool").mkdir()
+        toolbox, restored = self.restart_after_last_event(job)
+        self.assertEqual(restored.detail(job["id"])["state"], "recovery_required")
+        self.assertIn("sum_tool", toolbox.quarantined)
+        with self.assertRaises(Rejected):
+            restored.submit({**self.payload, "request_id": "6" * 32})
+
+    def test_post_install_mismatch_quarantines_and_persists(self):
+        job = self.review()
+        parent_forge = kit.Toolbox.forge
+
+        def mismatch(instance, args):
+            out = parent_forge(instance, args)
+            return {**out, "version": 999}
+
+        with patch.object(kit.Toolbox, "forge", mismatch):
+            self.assertEqual(self.approve(job).status_code, 202)
+            self.wait(job, "recovery_required")
+        self.assertEqual(self.req("POST", json={**self.payload, "request_id": "b" * 32}).status_code, 409)
+        self.assertFalse(self.toolbox.call("sum_tool", {})["ok"])
+        toolbox, restored = self.restart_after_last_event(job)
+        self.assertIn("sum_tool", toolbox.quarantined)
+        self.assertEqual(restored.detail(job["id"])["state"], "recovery_required")
+
+    def test_live_call_waits_until_promotion_releases_toolbox_lock(self):
+        first = self.review()
+        self.assertEqual(self.approve(first).status_code, 202)
+        self.wait(first, "applied")
+        self.payload["request_id"] = "a" * 32
+        job = self.review()
+        entered, release, waiting, ran = (threading.Event() for _ in range(4))
+        observed = []
+
+        def isolated(_candidate):
+            entered.set()
+            return {"ok": release.wait(3)}
+
+        def live(instance, name, *_args):
+            observed.append(instance.snapshot(name)["version"])
+            ran.set()
+            return {"ok": True}
+
+        def call():
+            waiting.set()
+            self.toolbox.call("sum_tool", {})
+
+        caller = threading.Thread(target=call)
+        with patch.object(self.sandbox, "verify", isolated), patch.object(kit.Toolbox, "run", live):
+            try:
+                self.assertEqual(self.approve(job).status_code, 202)
+                self.assertTrue(entered.wait(1))
+                caller.start()
+                self.assertTrue(waiting.wait(1))
+                self.assertFalse(ran.wait(0.1))
+            finally:
+                release.set()
+                if caller.ident:
+                    caller.join(4)
+            self.wait(job, "applied")
+        self.assertEqual(observed, [2])
+
     def test_secrets_and_static_limits(self):
         response = self.req("POST", json={**self.payload, "requirements": self.model.key})
         self.assertEqual(response.status_code, 400)
         self.assertFalse(self.model.calls)
+        self.assertEqual(self.req("POST", json={**self.payload, "model_consent": False}).status_code, 400)
         for candidate in ({**CANDIDATE, "permission": {"exec": True}},
                           {**CANDIDATE, "permission": {"write": ["../escape"]}},
                           {**CANDIDATE, "permission": {"write": [".kit/app.key"]}},
@@ -294,6 +439,12 @@ class SandboxSmoke(unittest.TestCase):
 
     def test_timeout_or_cpu_limit(self):
         result = Sandbox().verify({**CANDIDATE, "test": "def test(run, kit):\n    while True: pass\n"})
+        self.assertFalse(result["ok"], result)
+
+    def test_mock_denies_undeclared_wallet_in_candidate(self):
+        result = Sandbox().verify({**CANDIDATE,
+            "logic": "def run(args, kit):\n    return kit.pay('test', 1)\n",
+            "test": "def test(run, kit):\n    assert run({}, kit) == '0x' + '0' * 64\n"})
         self.assertFalse(result["ok"], result)
 
 
