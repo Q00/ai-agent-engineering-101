@@ -34,6 +34,7 @@ def run(args, kit):
         name = " ".join(u.get("name", sku).replace("[", " ").replace("]", " ").split()[:4])
         rows.append((b["left"] if b["left"] is not None else 1e9, f"{name} {b['n']}개({u.get('grade')}등급, {b['left']:.0f}시간 남음, {price:,})" if b["left"] is not None else f"{name} {b['n']}개({u.get('grade')}등급, {price:,})"))
     topic = TOPICS[i % len(TOPICS)]
+    if i % 2 == 0 and any(r[0] < 12 for r in rows): topic = TOPICS[1]      # every other post leads with what expires soon
     rows.sort(key=lambda r: r[0])
     pick = [r[1] for r in rows if r[0] < 24] if topic.startswith("곧") else [r[1] for r in rows]
     if not pick: pick, topic = [r[1] for r in rows], TOPICS[0]

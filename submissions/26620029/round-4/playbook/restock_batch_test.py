@@ -17,5 +17,10 @@ def test(run, kit):
     assert run({"candidates": cands, "_sim": {"inventory": full, "quotes": []}}, kit)["bought"] == []
     closed = run({"candidates": cands[1:2], "_sim": {"inventory": inv, "quotes": [(429, {"wait": 300})]}}, kit)
     assert closed["window_closed"] and closed["wait"] == 300
+    order = run({"candidates": [{"sku": "Q", "name": "찰보리빵 18개입", "list_price": 13500, "shelf_hours": 48},
+                                {"sku": "P", "name": "단팥빵 1개", "list_price": 3000, "shelf_hours": 48}],
+                 "_sim": {"inventory": inv, "quotes": [(402, {"quote": "q9", "total": 1500, "units": ["p"], "pay": pay}),
+                                                       (402, {"quote": "q8", "total": 6000, "units": ["q"], "pay": pay})]}}, kit)
+    assert [b["sku"] for b in order["bought"]][:1] == ["P"], order                  # the single bun before the 18-pack
     pathlib.Path("state/restock_test.json").unlink(missing_ok=True)
     return r

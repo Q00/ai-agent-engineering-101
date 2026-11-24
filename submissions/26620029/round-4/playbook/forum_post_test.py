@@ -6,6 +6,6 @@ def test(run, kit):
     led = [{"seq": 7, "kind": "supply", "data": {"shop": "다른가게"}}, {"seq": 8, "kind": "supply", "data": {"shop": "ddolcom 만물상"}}]
     r = run({"_sim": {"units": units, "catalog": {"S1": 5000, "S2": 5400}, "ledger": led}, "_now": now}, kit)
     t = r["text"]
-    assert "두부" in t and "2개" in t and "3,250" in t and "4,212" in t and "다른가게" not in t, t   # 0.65*5000, 0.78*5400
+    assert "곧 기한" in t and "두부" in t and "2개" in t and "2,250" in t and "다른가게" not in t, t   # 3 h left: 0.45*5000, the expiring post first
     assert run({"_sim": {"units": [], "catalog": {}}, "_now": now}, kit)["posted"] is False
     return t

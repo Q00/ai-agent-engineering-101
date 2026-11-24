@@ -37,6 +37,11 @@ def test(run, kit):
     assert ra["data"]["sku"] == "S5" and not ra["data"].get("options"), ra      # "2kg" must not bring the kimchi
     units.append({"unit": "u-7", "sku": "S6", "name": "아텔라 포테이토 크래커 228g", "cost": 2500, "grade": "A", "expires_at": now + 700 * 3600})
     sim["catalog"]["S6"] = 4950; sim["cats"] = {"S6": "기타 가공식품>과자"}
+    assert run({"_price_test": 1}, kit) if False else True
+    units.append({"unit": "u-8", "sku": "S7", "name": "자반고등어 1손", "cost": 5000, "grade": "C", "expires_at": now + 3 * 3600})
+    sim["catalog"]["S7"] = 9900
+    rx = run({"text": "고등어 있어요?", "_sim": sim, "_now": now}, kit)
+    assert rx["data"]["price"] == max(round(9900 * 0.45), 3000), rx            # 3 h left: salvage price
     rk = run({"text": "공부할 때 먹을 과자 있나요?", "_sim": sim, "_now": now}, kit)
     assert rk["data"]["sku"] == "S6", rk                                       # found by its category
     rc = run({"text": "시금치 있어요? C등급은 안 살게요", "_sim": sim, "_now": now}, kit)

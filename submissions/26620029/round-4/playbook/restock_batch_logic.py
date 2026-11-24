@@ -22,6 +22,9 @@ def run(args, kit):
     floor = max(s["cash_floor_min"], int(s["cash_floor_ratio"] * (s.get("start_credits") or bal)))
     cj = {} if args.get("candidates") else json.loads(pathlib.Path("playbook/r4_candidates.json").read_text(encoding="utf-8"))
     cands = args.get("candidates") or cj["candidates"] + cj.get("extra", [])
+    import re
+    big = lambda c: bool(re.search(r"(\d{2,}\s*(개입|개|봉|입|알|구|팩|병|T))|박스|[3-9]\s*kg|\d{2,}\s*kg|대용량|업소용", c.get("name", "")))
+    cands = sorted(cands, key=lambda c: (big(c), cands.index(c)))           # small packs first: customers refuse 6-32 piece packs
     p = pathlib.Path("state/restock_test.json" if kit.testing else REC)
     rec = json.loads(p.read_text()) if p.exists() else []
     out, t0, last = [], time.monotonic(), 0.0
