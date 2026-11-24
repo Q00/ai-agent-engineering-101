@@ -49,7 +49,21 @@ def pick(units, ws, need, now, hold):
         best.append((pool[0], fits))
     best.sort(key=lambda b: -b[0][0]); return best[:3]
 
+def log(kit, args, out):
+    if kit.testing: return out
+    try:
+        with open("state/handler_log.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps({"ts": time.time(), "from": args.get("claimed_from"), "text": str(args.get("text"))[:300],
+                                "defer": bool(out.get("defer")), "reply": str(out.get("reply") or "")[:200],
+                                "checkout": bool((out.get("data") or {}).get("checkout_jwt"))}, ensure_ascii=False) + "
+")
+    except Exception: pass
+    return out
+
 def run(args, kit):
+    return log(kit, args, _run(args, kit))
+
+def _run(args, kit):
     text = str(args.get("text") or "").strip()
     hist = " ".join(str(h.get("text", "")) if isinstance(h, dict) else str(h) for h in (args.get("history") or [])[-4:])
     if not text or any(w in text for w in DEFER): return {"defer": True}
