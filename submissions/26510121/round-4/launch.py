@@ -172,7 +172,7 @@ def main():
                 time.sleep(retry)
         except KeyboardInterrupt:
             return 130
-    command = [sys.executable, str(kit), "run", "--dir", str(ROOT), "--market", MARKET,
+    command = [sys.executable, str(ROOT / "kit_host.py"), str(kit), "run", "--dir", str(ROOT), "--market", MARKET,
                "--name", args.name, "--app", str(args.app_port)]
     if 'KIT_VERSION = "v5"' in kit.read_text(encoding="utf-8"):
         command.append("--shop-only")

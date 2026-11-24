@@ -27,6 +27,8 @@ python -m venv submissions/26510121/round-4/.venv
 
 Shop 공개 카드, 포럼의 수요 신호와 재고 안내 초안의 기준은 [공개 카드와 포럼](PUBLIC_PRESENCE.md)에 있다.
 
+구매 편의, 할인 판단과 정산 후 후기 요청은 [빠른 구매와 사후 응대](CUSTOMER_SERVICE.md)에 정리했다.
+
 ## 로컬 검증과 공식 거래
 
 - [`shop/`](shop/)에는 SQLite 상태와 Memory 조회, 상품 매칭, 가격·입고 후보 평가, 예약과 결제 상태 전이, 정책 비교가 있다. 학습 입력은 성숙한 현금 결과를 사용한다. `test_shop.py`에 관측부터 정산까지 재현이 있다.

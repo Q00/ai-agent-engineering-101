@@ -13,6 +13,8 @@
 
 시장 I/O를 맡은 에이전트가 공식 카드를 읽고 `forge_tool`로 A2A 응답과 정산 확인 도구를 만든다. 정규화한 데이터를 [협상 어댑터](shop/negotiation_bridge.py)로 넘겨 정책을 재사용할 수 있다. 도구 프로세스는 독립 모드로 시작하므로 `sys.path`에 해당 에이전트 작업 폴더를 추가하고, `.runtime/negotiation`만 SQLite 쓰기 권한으로 선언한다. 오프라인 fixture가 공식 runner에서 이 경계를 검증한다.
 
+도구 테스트는 `fixture_packet()`을 그대로 사용하면 필드 누락 없이 정상 협상 호출을 확인할 수 있다. `input_fields()`는 라이브 어댑터가 정규화할 필드를 반환한다. [실행 호스트](kit_host.py)는 Windows에서 자식 도구의 출력이 없는 경우를 빈 스트림으로 전달해 공식 키트가 정상 실패로 처리하게 한다. 공식 서명, 도구 검증, 실패 처리의 기준은 기존 키트에서 적용한다.
+
 | 함수 | 주고받는 정보 |
 |---|---|
 | `local_turn(packet)` | `market`에 규칙 버전·수수료·현금과 유효기간, `stock`에 검증된 최신 `catalog`, `lots`, 단위 `prices`, `hold_values`, 근거 ID·정책 버전·시각, `turn`에 `session`, `event`, `kind`와 밝혀진 조건을 넘긴다. 행동은 `ask`, `offer`, `reserve_then_checkout`, `close`, `hold`, `pending`, `refresh` 또는 `defer`다. |

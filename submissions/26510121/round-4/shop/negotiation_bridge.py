@@ -22,6 +22,18 @@ def input_fields():
     }
 
 
+def fixture_packet():
+    """A complete mock input for a kit.testing branch; never use as live stock."""
+    return {
+        "now": 105,
+        "turn": {"session": "local-fixture", "event": "fixture-request", "kind": "request", "product": "비빔밥"},
+        "market": {"epoch": "local-fixture", "observed_at": 100, "valid_until": 200, "closes_at": 300,
+                   "fee_bps": 100, "fixed_fee": 210, "cash": 10000, "committed_cash": 0, "cash_reserve": 1000},
+        "stock": {"catalog": [], "lots": [], "prices": {}, "hold_values": {}, "evidence_ids": ["fixture-inventory"],
+                  "policy_version": "fixture-v1", "observed_at": 100, "valid_until": 180},
+    }
+
+
 def prepare_store():
     """The forged adapter must declare write access to .runtime/negotiation."""
     path = Path.cwd() / STATE

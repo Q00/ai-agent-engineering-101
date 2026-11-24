@@ -6,10 +6,12 @@ import shutil
 import tempfile
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 from starlette.testclient import TestClient
 
 from launch import ROOT, kit_path
+from kit_host import CapturedProcesses
 
 sys.path.insert(0, str(kit_path().parent))
 import agent_kit
@@ -34,6 +36,13 @@ def stub_toolbox():
 
 
 class KitTests(unittest.TestCase):
+    def test_capture_guard_keeps_official_no_marker_path_available(self):
+        with patch("kit_host.subprocess.run", return_value=SimpleNamespace(
+            stdout=None, stderr=None, returncode=1,
+        )):
+            out = CapturedProcesses.run(["runner"], capture_output=True, text=True)
+        self.assertEqual((out.stdout, out.stderr, out.returncode), ("", "", 1))
+
     def test_non_market_fixture_forge_load_and_call(self):
         scratch = ROOT / ".runtime"
         scratch.mkdir(exist_ok=True)
@@ -82,11 +91,12 @@ class KitTests(unittest.TestCase):
                 ),
                 "test": (
                     "def test(run, kit):\n"
-                    "    packet = {'now':105, 'turn':{'session':'a','event':'m','kind':'request','product':'비빔밥'},\n"
-                    "      'market':{'epoch':'4','observed_at':100,'valid_until':200,'closes_at':300,\n"
-                    "                'fee_bps':100,'fixed_fee':210,'cash':10000,'committed_cash':0,'cash_reserve':1000},\n"
-                    "      'stock':{'catalog':[],'lots':[],'prices':{},'hold_values':{},'evidence_ids':['snapshot'],\n"
-                    "               'policy_version':'v1','observed_at':100,'valid_until':180}}\n"
+                    "    import sys\n"
+                    "    from pathlib import Path\n"
+                    "    sys.dont_write_bytecode = True\n"
+                    "    sys.path.insert(0, str(Path.cwd()))\n"
+                    "    from shop.negotiation_bridge import fixture_packet\n"
+                    "    packet = fixture_packet()\n"
                     "    reply = run(packet, kit)\n"
                     "    assert reply['action'] == 'ask' and reply == run(packet, kit)\n"
                 ),

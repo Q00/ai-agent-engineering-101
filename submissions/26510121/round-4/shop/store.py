@@ -9,7 +9,7 @@ import sqlite3
 from . import intent
 
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS observation (
     epoch TEXT NOT NULL, source TEXT NOT NULL, ref TEXT NOT NULL,
@@ -71,6 +71,10 @@ CREATE TABLE IF NOT EXISTS negotiation_settlement (
 CREATE TABLE IF NOT EXISTS checkout_delivery (
     operation_id TEXT PRIMARY KEY REFERENCES operation(id),
     jwt TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS feedback_invite (
+    receipt TEXT PRIMARY KEY REFERENCES settlement(receipt_id),
+    prepared_at INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS buyer_purchase (
     receipt TEXT PRIMARY KEY REFERENCES settlement(receipt_id),
@@ -549,3 +553,15 @@ class Store:
                 (epoch, verified_buyer, max(0, now - 30 * 86_400), now),
             ).fetchall()
         return tuple((sku, context, purchases) for sku, context, purchases in rows)
+
+    def reserve_feedback_invite(self, epoch, receipt, now):
+        """Deduplicate a voluntary review draft using the settled sale's receipt."""
+        with self.connection(write=True) as db:
+            changed = db.execute(
+                """INSERT OR IGNORE INTO feedback_invite
+                   SELECT s.receipt_id, ? FROM settlement s JOIN operation o ON o.id=s.operation_id
+                   WHERE o.epoch=? AND o.kind='sale' AND o.state='settled'
+                     AND s.receipt_id=? AND s.confirmed_at<=?""",
+                (now, epoch, receipt, now),
+            ).rowcount
+        return bool(changed)
