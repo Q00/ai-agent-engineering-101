@@ -84,6 +84,36 @@ def kst_now():
     return S.now_kst()
 
 
+PROBE_EVERY = 600                                   # seconds between test questions to our own shop
+PROBE_TEXTS = ("쌀 있어요?", "과일 뭐 있어요?", "라면 있나요? 예산은 5천 원쯤이에요.", "김치 있어요?", "우유나 두유 있나요?")
+PROBE_BAD = re.compile(r"^\s*(x|잠시|죄송합니다, 잠시|error)", re.I)
+PROBE_FROM = "운영점검"                               # analysis leaves this sender out
+
+
+def probe_shop(port, text, timeout=20):
+    """One customer-style question to our own A2A endpoint on this computer: (seconds, reply text, has_offer, error)."""
+    import urllib.request
+    import uuid
+    body = {"jsonrpc": "2.0", "id": 1, "method": "SendMessage", "params": {"message": {
+        "messageId": uuid.uuid4().hex, "role": "ROLE_USER", "parts": [{"text": text}], "metadata": {"from": PROBE_FROM}}}}
+    req = urllib.request.Request(f"http://127.0.0.1:{port}/", data=json.dumps(body).encode(),
+                                 headers={"content-type": "application/json", "A2A-Version": "1.0"})
+    t0 = time.time()
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            out = json.loads(r.read())
+    except Exception as e:
+        return time.time() - t0, "", False, f"{type(e).__name__}: {e}"
+    took = time.time() - t0
+    if "error" in out:
+        return took, "", False, str(out["error"])[:120]
+    task = out.get("result", {}).get("task") or out.get("result", {})
+    said = " ".join(p.get("text", "") for p in ((task.get("status") or {}).get("message") or {}).get("parts", []))
+    offer = any("data" in p and isinstance(p["data"], dict) and p["data"].get("checkout_jwt")
+                for a in task.get("artifacts") or [] for p in a.get("parts", []))
+    return took, said, offer, None
+
+
 class Watch:
     def __init__(self, cfg, dry_run):
         self.cfg, self.dry = cfg, dry_run
@@ -514,6 +544,33 @@ class Watch:
             self.alert("no_handler", "warn", "a2a 핸들러 툴(handles: [a2a])이 아직 없음 → 손님 메시지가 LLM을 기다리다 80초 뒤 "
                        "'바빠요' 응답. 앱에서 에이전트에게 핸들러를 만들라고 말하거나 notes 확인")
 
+    def check_probe(self):
+        """Every PROBE_EVERY seconds ask our own shop a customer question. The handler answers in code within about a
+        second; a slow, empty or 'x'/'잠시' answer means it broke and the model is answering, or nobody is."""
+        port = self.run.get("port")
+        if not port or not self.kit_age or self.kit_age < 120:
+            return
+        pr = self.ws.setdefault("probe", {})
+        if time.time() - pr.get("at", 0) < PROBE_EVERY:
+            if pr.get("bad_streak", 0) >= 2:
+                self.alert("probe", "crit", pr.get("text", "응대 도구 장애"))
+            return
+        n = pr.get("n", 0)
+        text = PROBE_TEXTS[n % len(PROBE_TEXTS)]
+        took, said, offer, err = probe_shop(port, text)
+        bad = bool(err) or took > 6 or not said.strip() or bool(PROBE_BAD.match(said))
+        pr.update(at=time.time(), n=n + 1, last={"ts": int(time.time()), "q": text, "s": round(took, 1),
+                                                   "offer": offer, "ok": not bad, "reply": said[:160], "err": err})
+        pr["bad_streak"] = pr.get("bad_streak", 0) + 1 if bad else 0
+        hist = pr.setdefault("hist", [])
+        hist.append([int(time.time()), round(took, 2), int(not bad), int(offer)])
+        del hist[:-300]
+        if pr["bad_streak"] >= 2:
+            why = err or (f"{took:.0f}초 걸림" if took > 6 else f"답: {said[:40]!r}")
+            pr["text"] = (f"손님 응대가 고장남: 시험 문의 '{text}'에 {why} → 에이전트에게 알리고(ops/tell.py), 저장 파일 "
+                          "형식 문제면 state/holds.json 을 {{}} 로 비움 (RUNBOOK 5장 '응대 도구 실패')")
+            self.alert("probe", "crit", pr["text"])
+
     def check_wallet_disk(self, status):
         b = (status.get("wallets") or {}).get("buyer_tokrw")
         buyer_role = "[market] buyer joined" in S.tail_text(self.dir / "logs" / "agent-kit.log", 400_000)
@@ -663,7 +720,7 @@ class Watch:
             for check in (lambda: self.check_kit(extra), lambda: self.check_endpoint(extra),
                           lambda: self.check_proxy(extra), lambda: self.check_market(extra, status),
                           lambda: self.check_credits(extra, status), self.check_logs, self.check_react,
-                          self.check_tools, lambda: self.check_wallet_disk(status), self.archive_rotated_log,
+                          self.check_tools, self.check_probe, lambda: self.check_wallet_disk(status), self.archive_rotated_log,
                           self.tidy_tunnels):
                 try:
                     check()
