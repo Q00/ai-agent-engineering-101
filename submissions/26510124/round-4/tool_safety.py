@@ -11,6 +11,13 @@ from strategy.runtime import read_evidence
 from strategy.launch import service_priority
 
 KINDS = {'checkout', 'purchase', 'refund'}
+NEXT = {
+    'discover': 'Next: read the directory and relevant entity cards; forge read-only discovery tools. Collect sourced wallet, stock, fee and reconciliation evidence before attempting a new trade.',
+    'verify_tools': 'Next: forge/fix only the missing checkout, purchase and refund capabilities using synthetic fixtures. Read-only observation and customer replies continue.',
+    'reconcile': 'Next: refresh original orders, chain receipts, pending transfers and refund obligations. Do not mark unresolved empty just because the ledger has no sale.',
+    'recover': 'Next: resolve recorded incidents before new business. Repair tools or use a checked refund tool; do not re-send an uncertain payment.',
+    'ready': 'Next: use verified demand and existing policy for a small initial purchase; serve, settle and reconcile. Passing fixtures is not proof of live success. Do not rebuild passing tools without a reason.',
+}
 RUNNER = Path(__file__).with_name('safety_runner.py')
 SCHEMA = 1
 
@@ -136,6 +143,7 @@ class ToolSafety:
         else:
             stage, text = 'ready', '로컬 준비 검사를 통과했습니다. 실제 매입·판매·정산 성공은 별도 확인이 필요합니다.'
         return {'stage': stage, 'text': text, 'checked_tools': approved, 'missing': missing,
+                'next': NEXT[stage],
                 'new_trades_allowed': stage == 'ready', 'market_success_verified': False}
 
     def gate(self, name, tool, tools):

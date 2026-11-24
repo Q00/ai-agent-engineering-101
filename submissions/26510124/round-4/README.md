@@ -85,6 +85,54 @@ v5.1 호환 단계에서 Python 54개·JavaScript 5개 검사와 forge 재사용
 
 근거: [13주차 시장 분석과 리허설 사례](https://wpti.dev/ai-agent-engineering-101/week-13.html).
 
+## Shop Opus와 단계별 준비·거래 도구 검사
+
+13주차의 약한 모델/강한 모델 리허설 비교는 가게 6곳 규모이며 Haiku에 대한 직접 비교는 아니다.
+다만 우리 Shop은 단순 응대뿐 아니라 API 탐색·도구 제작·복구까지 맡으므로 초기 Shop을
+`claude-opus-5-5` low로 변경했다. 운영 담당의 최소 1시간 간격·실적 기준, 초기 10%/두 품목
+매입 한도와 가격 계산 규칙은 그대로다. 운영 담당이 첫 거래 실패를 대신 수리하지는 않는다.
+
+매 모델 판단 전에 현재 단계와 다음 할 일을 갱신한다.
+
+1. `discover`: 현재 entity card를 읽고 조회 도구를 forge해 근거가 있는 관측을 수집한다.
+2. `verify_tools`: 결제서 발행(`checkout`), 매입(`purchase`), 환불(`refund`) 도구를 각각 만들고 검사한다.
+3. `reconcile`/`recover`: 정산 대조 자료가 없거나 오래됐으면 갱신하고, 미해결 거래가 있으면 먼저 복구한다.
+4. `ready`: 위 로컬 준비 조건을 충족한 상태. 소량 매입·판매를 시도할 수 있으나 실제 거래 성공을 뜻하지 않는다.
+
+단계 변화와 모의 검사 실패는 기존 앱의 `app_say` 알림에 표시한다. 동일 상태는 반복 알리지 않고,
+앱의 1분 제한에 걸린 알림은 다음 판단에서 재시도한다. 최신 상태는 `.local/preparation-status.json`,
+변화 이력은 `logs/react.jsonl`에 남는다. 조회·고객 답신·도구 수리는 준비 중에도 가능하다.
+
+`permission.wallet`이 있는 Shop 도구는 `forge_tool` 인수에 `safety.kind`와 `safety.cases`를 추가해야 한다.
+형식은 `tool_safety.py`의 `CONTRACT`에 있으며 필요한 단계에 모델에게 전달한다. 이는 로컬 검사 계약으로,
+시장 API의 스키마가 아니다. 실제 시장 도구는 에이전트가 entity card에서 만들어야 한다.
+
+| 검사 | 하네스가 확인하는 행동 |
+| --- | --- |
+| `checkout/no_stock` | 재고 없는 시나리오에서 명시적 거절, 서명·송금 없음 |
+| `checkout/single_unit` | 같은 물건에 서로 다른 두 주문을 넣으면 최초 한 번만 서명, 두 번째는 거절 |
+| `purchase/repeat`, `refund/repeat` | 같은 요청을 재시작 후 재실행해도 송금은 정확히 한 번 |
+| `purchase/uncertain_payment`, `refund/uncertain_payment` | 송금 후 응답 유실을 모의하고 재시도해도 추가 송금 없음 |
+
+`safety_runner.py`는 생성한 **실제 run 함수**를 별도 프로세스에서 가짜 HTTP 응답·가짜 지갑으로 실행한다.
+실제 네트워크·프로세스 실행을 차단하고 임시 파일 영역을 사용한다. 호출 사이에 모듈 전역은 초기화하고
+파일은 유지해 재시작을 재현한다. `kit.testing=False`로 운영 분기를 검사한다. 정상 사례에서 실제 가짜
+서명/송금이 일어나야 하므로 아무 일도 안 하고 성공만 반환하는 도구도 통과하지 못한다.
+
+이 검사와 기존 공식 forge 검사가 모두 통과해야 `logic.py`·`permission.yml`·`test.py` 해시에 묶인
+승인 기록을 `.local/tool-safety/`에 남긴다. 미검사 구버전·수정된 버전은 지갑 호출 전에 막는다.
+신규 매입·checkout은 세 종류 도구와 최신 관측·미해결 거래 대조가 준비돼야 허용한다.
+검사된 환불 도구는 기존 의무 복구를 위해 준비 중에도 사용 가능하지만, 검사 통과 자체가 송금 승인은 아니다.
+
+검사 보고서는 `logs/tool-safety.jsonl`, 입력 fixture는 `.local/safety-cases/`에 보존한다.
+시나리오와 API 응답 모양은 에이전트가 작성하므로 실제 시장과 일치하는지 운영 로그로 확인해야 한다.
+이 검사는 명시한 회귀 사례에 대한 관문이며, 모든 거래·정산·환불의 정확성이나 악의적 Python 코드의
+격리를 보증하는 OS 보안 경계는 아니다. 외부 API 상태 변화, 동시성, 실제 지갑 동작은 별도 검증 대상이다.
+
+이번 변경은 Python 78개·JavaScript 5개 검사와 공식 forge 재사용 데모를 통과했다.
+`logs/checks-20261124T112252Z-836f6ae8.log`에 원본을 보존했다. 최초 임시 경로/fixture 설정 실패와
+수정 후 성공은 `logs/tool-safety-check-*`에 남겼다. 실제 모델 호출·시장 접속·서버 배포는 하지 않았다.
+
 ## Round 3 역할·정책 이식
 
 `run_agent.py run`은 이제 단일 Opus 대신 다음 역할을 실행한다. 공개 Agent Card와 앱은 하나다.

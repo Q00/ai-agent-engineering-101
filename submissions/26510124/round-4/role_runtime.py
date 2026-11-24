@@ -303,8 +303,6 @@ class PolicyModel:
             current['content'] += '\nCurrent preparation step:\n' + json.dumps(state, ensure_ascii=False)
             if state['missing']:
                 current['content'] += '\n' + SAFETY_CONTRACT
-            else:
-                current['content'] += '\nKeep serving verified stock; refresh observations and reconcile after every trade. Do not rebuild passing tools without a reason.'
             if self.notify: self.notify(state)
         raw = self.model.complete([*messages, current], **kwargs)
         move = json.loads(raw)

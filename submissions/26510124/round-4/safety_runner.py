@@ -12,10 +12,43 @@ from pathlib import Path
 import socket
 import subprocess
 import sys
+import sysconfig
 import tempfile
 import urllib.request
 
 import httpx
+
+ACTIVE_ROOT = None
+LIBRARIES = tuple(Path(sysconfig.get_path(name)).resolve() for name in ('stdlib', 'purelib', 'platlib'))
+
+
+def audit(event, args):
+    """Also cover os.open/removal/exec, which bypass Python open/socket wrappers."""
+    root = ACTIVE_ROOT
+    if root is None:
+        return
+    if (event in {'socket.connect', 'socket.getaddrinfo', 'subprocess.Popen', 'os.system',
+                  'os.exec', 'os.posix_spawn', 'os.fork', 'os.forkpty'} or event.startswith('ctypes.')):
+        raise PermissionError('offline safety check: external effects disabled')
+    def inside(value, read=False):
+        if not isinstance(value, (str, bytes, os.PathLike)):
+            raise PermissionError('offline safety check: external file descriptor disabled')
+        path = Path(os.fsdecode(value)).resolve()
+        if path == root or root in path.parents:
+            return
+        if read and any(path == lib or lib in path.parents for lib in LIBRARIES):
+            return
+        raise PermissionError('offline safety check: file access outside fixture root')
+    if event == 'open':
+        flags = args[2] or 0
+        writing = flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND)
+        inside(args[0], read=not writing)
+    elif event in {'os.remove', 'os.rmdir', 'os.mkdir', 'os.chmod', 'os.truncate', 'os.chdir'}:
+        inside(args[0])
+    elif event == 'os.rename':
+        inside(args[0]); inside(args[1])
+    elif event in {'os.symlink', 'os.link'}:
+        raise PermissionError('offline safety check: links disabled')
 
 
 class FakeWallet:
@@ -79,8 +112,9 @@ def deny(*args, **kwargs):
 
 
 def run_case(logic, case, label, kind):
+    global ACTIVE_ROOT
     with tempfile.TemporaryDirectory(prefix='round4-safety-') as tmp:
-        root = Path(tmp)
+        root = Path(tmp).resolve()
         for relative, value in case.get('files', {}).items():
             path = isolated_path(root, relative)
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -95,7 +129,7 @@ def run_case(logic, case, label, kind):
         original_methods = {name: getattr(httpx, name) for name in ('get', 'post', 'put', 'patch', 'delete', 'head')}
         original_urlopen = urllib.request.urlopen
         httpx.request = http.request
-        httpx.Client.request = lambda self, method, url, **kw: http.request(method, url, **kw)
+        httpx.Client.request = lambda self, method, url, **kw: http.request(method, self.base_url.join(str(url)), **kw)
         for method in original_methods:
             setattr(httpx, method, lambda url, _method=method, **kw: http.request(_method, url, **kw))
         def urlopen(request, *args, **kwargs):
@@ -122,6 +156,7 @@ def run_case(logic, case, label, kind):
             return original_open(file, mode, *args, **kwargs)
         builtins.open = io.open = bounded_open
         results = []
+        ACTIVE_ROOT = root
         try:
             args = case['args']
             if not isinstance(args, dict):
@@ -155,6 +190,7 @@ def run_case(logic, case, label, kind):
                 assert len(wallet.sent) == 1, 'one logical purchase/refund must transfer exactly once across retry/restart'
             return {'case': label, 'passed': True, 'payments': len(wallet.sent), 'signatures': len(wallet.signed)}
         finally:
+            ACTIVE_ROOT = None
             builtins.open, io.open = original_open, original_io_open
             httpx.request, httpx.Client.request = original_request, original_client_request
             for name, method in original_methods.items(): setattr(httpx, name, method)
@@ -167,6 +203,7 @@ def main():
     # Reject all unmocked networking before executing any generated source.
     socket.socket.connect = socket.socket.connect_ex = socket.create_connection = socket.getaddrinfo = deny
     subprocess.Popen = subprocess.run = os.system = os.popen = deny
+    sys.addaudithook(audit)
     kind = request['safety']['kind']
     required = ['no_stock', 'single_unit'] if kind == 'checkout' else ['repeat', 'uncertain_payment']
     reports = []

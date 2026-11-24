@@ -52,7 +52,7 @@ def tool(kind):
         cases = {label: {'args': {'request_id': 'fixture-request'}} for label in ('repeat', 'uncertain_payment')}
     return {'name': 'shop_' + kind, 'description': 'synthetic harness fixture; no real market capability',
             'permission': {'wallet': ['sign'] if kind == 'checkout' else ['pay'], 'identity': ['shop'],
-                           'write': ['state/shop'], 'network': ['fixture.invalid']},
+                           'write': ['state/shop/intent.json', 'state/shop/reserved.json'], 'network': ['fixture.invalid']},
             'logic': CHECKOUT if kind == 'checkout' else PAYMENT,
             'test': 'def test(run, kit): assert callable(run)',
             'safety': {'kind': kind, 'cases': cases}}
@@ -115,6 +115,13 @@ class SafetyTests(unittest.TestCase):
         self.assertEqual(self.shop.forge(args)['test'], 'failed')
         self.assertEqual(self.ctx['signer'].grants, 0)
 
+    def test_os_file_calls_cannot_write_outside_the_isolated_fixture_directory(self):
+        outside = self.root / 'must-not-be-created'
+        args = tool('purchase')
+        args['logic'] = 'import os\ndef run(args, kit): os.open(' + repr(str(outside)) + ', os.O_CREAT | os.O_WRONLY)'
+        self.assertEqual(self.shop.forge(args)['test'], 'failed')
+        self.assertFalse(outside.exists())
+
     def test_version_bound_gate_survives_restart_and_blocks_modified_or_legacy_tools(self):
         args = tool('refund')
         self.assertEqual(self.shop.forge(args)['test'], 'passed')
@@ -160,13 +167,13 @@ class SafetyTests(unittest.TestCase):
         shop = mind.minds['shop']
         received = []
         mind.app_tools['app_say'] = ('fixture', lambda args: received.append(args['text']) or 'said')
-        shop.model.complete([]); shop.model.complete([])
+        shop.model.complete([{'role': 'system', 'content': 'fixture'}]); shop.model.complete([{'role': 'system', 'content': 'fixture'}])
         self.assertEqual(len(received), 1)
         self.evidence()
         mind.app_tools['app_say'] = ('fixture', lambda args: 'wait 30 s before speaking up again')
-        shop.model.complete([])
+        shop.model.complete([{'role': 'system', 'content': 'fixture'}])
         mind.app_tools['app_say'] = ('fixture', lambda args: received.append(args['text']) or 'said')
-        shop.model.complete([])
+        shop.model.complete([{'role': 'system', 'content': 'fixture'}])
         self.assertEqual(len(received), 2)
         state = json.loads((self.root / '.local/preparation-status.json').read_text())
         self.assertEqual(state['stage'], 'verify_tools')
