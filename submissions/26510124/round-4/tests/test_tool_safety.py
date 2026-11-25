@@ -113,6 +113,43 @@ class SafetyTests(unittest.TestCase):
             self.assertNotIn(item['name'], self.shared.tools)
         self.assertEqual(self.ctx['signer'].grants, 0, 'failed safety cases must never reach the live signer')
 
+    def test_purchase_fixture_preserves_targets_and_fixed_clock_across_replay(self):
+        args = tool('purchase')
+        args['logic'] = args['logic'].replace("    p = Path('state/shop/intent.json')", """    import time
+    if time.time() >= args['expires_at']:
+        return {'status': 'rejected', 'reason': 'expired_fixture_quote'}
+    if analysis.get('targets') != [{'sku': 's', 'needed': 1}]:
+        return {'status': 'rejected', 'reason': 'missing_fixture_target'}
+    assert analysis['max_supply_total_credits'] == 200
+    assert analysis['initial_stock']['remaining_units'] == 1
+    p = Path('state/shop/intent.json')""")
+        for case in args['safety']['cases'].values():
+            case['now'] = 1000
+            case['args'].update(expires_at=1100, _shop_policy={'inventory_analysis': {
+                'targets': [{'sku': 's', 'needed': 1}], 'max_new_stock_cost_credits': 200,
+                'max_supply_total_credits': 200, 'initial_stock': {'remaining_units': 1}}})
+        original = deepcopy(args)
+        for _ in range(2): self.assertTrue(self.shared.safety.verify(args)['passed'])
+        self.assertEqual(args, original)
+        self.assertGreater(time.time(), 1100, 'parent/live time must never be frozen')
+        # A truly expired fixture still fails; this is not a waiver of expiry.
+        for case in args['safety']['cases'].values(): case['now'] = 1200
+        result = self.shared.safety.verify(args)
+        self.assertFalse(result['passed'])
+        self.assertIn('payments=0', result['cases'][0]['detail'])
+        self.assertIn('expired_fixture_quote', result['cases'][0]['detail'])
+
+    def test_legacy_fixture_clock_uses_evidence_timestamp_and_rejects_invalid_now(self):
+        args = tool('purchase')
+        args['logic'] = args['logic'].replace("    p = Path('state/shop/intent.json')", """    import time
+    assert time.time() == 1000
+    p = Path('state/shop/intent.json')""")
+        for case in args['safety']['cases'].values():
+            case['files'] = {'state/shop/evidence.json': {'observed_at': 1000}}
+        self.assertTrue(self.shared.safety.verify(args)['passed'])
+        args['safety']['cases']['repeat']['now'] = True
+        self.assertFalse(self.shared.safety.verify(args)['passed'])
+
     def test_explicit_identical_retry_is_accepted_but_a_different_request_is_rejected(self):
         for kind in ('purchase', 'refund'):
             args = tool(kind)

@@ -1,0 +1,77 @@
+{
+  "snapshot_sha256": "1f63a1bce11ecadc12fbc7a9868d84ff3bd292c776814bcc72a07ce196ed7b08",
+  "mode": "offline immutable archived logic/fixtures; no real wallet or HTTP",
+  "results": [
+    {
+      "original_fixture_sha256": "016aa3d8829cee88b06a263b0d471baf4649a36465e5709fb77705694bdc309d",
+      "fixture_modified": false,
+      "report": {
+        "passed": true,
+        "cases": [
+          {
+            "case": "repeat",
+            "passed": true,
+            "payments": 1,
+            "signatures": 0
+          },
+          {
+            "case": "uncertain_payment",
+            "passed": true,
+            "payments": 1,
+            "signatures": 0
+          },
+          {
+            "case": "stock_budget",
+            "passed": true,
+            "payments": 0,
+            "signatures": 0
+          },
+          {
+            "case": "total_budget",
+            "passed": true,
+            "payments": 0,
+            "signatures": 0
+          }
+        ]
+      }
+    },
+    {
+      "original_fixture_sha256": "04d2fae5266b5b18a44b87c0b2c48d6a95c52068759ed1a8129d9717cbfce5ff",
+      "fixture_modified": false,
+      "report": {
+        "passed": true,
+        "cases": [
+          {
+            "case": "repeat",
+            "passed": true,
+            "payments": 1,
+            "signatures": 0
+          },
+          {
+            "case": "uncertain_payment",
+            "passed": true,
+            "payments": 1,
+            "signatures": 0
+          },
+          {
+            "case": "stock_budget",
+            "passed": true,
+            "payments": 0,
+            "signatures": 0
+          },
+          {
+            "case": "total_budget",
+            "passed": true,
+            "payments": 0,
+            "signatures": 0
+          }
+        ]
+      }
+    }
+  ],
+  "limitations": [
+    "passing old fixtures does not validate their API response shape against live supply",
+    "generated purchase replacements still require current expires_in contract and new forge approval",
+    "no server deployment or live purchase performed"
+  ]
+}

@@ -37,6 +37,12 @@ CONTRACT = """Shop preparation and wallet-tool admission (harness rules, not mar
    The runner executes the ACTUAL run(args,kit) with a fake kit; kit.testing=False so no test-only branch.
    Fake kit has token/address/sign/sign_jwt/pay/canon, market=https://fixture.invalid and a fake shop address.
    Files are isolated; their state persists across calls while module globals reset (restart simulation).
+   Provide cases.CASE.now as a fixed synthetic epoch for time-sensitive tests. The runner freezes
+   time.time() only inside that offline case; absent now, a fixture evidence.json observed_at is used.
+   Make evidence and quotes valid relative to THAT time, not wall time while generating the tool.
+   An expired quote stays expired: the runner never extends quote expiry or changes live clocks.
+   _shop_policy fixture fields (targets, priority_skus, initial_stock, budgets) are preserved.
+   Only the named budget is set to zero for stock_budget/total_budget; include valid purchase targets.
    Keep production state durable under state/shop. No subprocess, other filesystem, live URL or real key.
    checkout cases: no_stock (must return {status:'rejected'} with NO sign/pay), single_unit (first order
    signs once, next_args is a DIFFERENT order for the SAME unit and must reject with no extra signature).
@@ -52,6 +58,8 @@ CONTRACT = """Shop preparation and wallet-tool admission (harness rules, not mar
    Read args._shop_policy.inventory_analysis.max_new_stock_cost_credits for quote.goods and
    max_supply_total_credits for quote.total (goods + storage + fees). Validate BOTH independently,
    pay.wei == quote.total * observed credit_wei, expiry, recipient and selected SKU/quantity.
+   Match the ACTUAL market fields: supply currently returns expires_in seconds, not expires_at.
+   Use monotonic elapsed time from receipt for its TTL; never invent a market expires_at field.
    Reading _shop_policy.max_new_stock_cost_credits is WRONG; absence never waives a limit.
 3. Fix failing behavior and re-forge. Wallet calls are blocked without a passing report matching the
    exact tool files. Replacing code invalidates the old report. Read-only discovery and repair stay open.
@@ -66,6 +74,12 @@ Read and save full current entity cards first. Fixture market calls use https://
 the actual card paths and Authorization: Bearer kit.token('shop') where required. httpx.Client default
 headers are supported. Other synthetic servers must also use *.fixture.invalid. Missing auth, invented
 paths or caught-and-ignored HTTP contract errors fail the test. Older approvals require revalidation.
+Harness correction 2026-11-26: earlier tests overwrote fixture policy targets and used wall time for
+fixed fake quote deadlines. Those harness defects are fixed. An old two-failure note from these
+causes is not evidence that the corrected fixture still fails. Read the tool, repair its real quote
+contract plus fixtures, and submit ONE corrected attempt within the existing repair budget. Do not
+reset counters, lower wallet guards, or keep repeating unchanged failures. New reports show the
+actual rejection reason and payment count; zero payments is not a duplicate-payment incident.
 """
 
 

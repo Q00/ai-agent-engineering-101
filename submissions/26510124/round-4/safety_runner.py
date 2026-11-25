@@ -7,6 +7,7 @@ import builtins
 from contextlib import redirect_stdout, redirect_stderr
 import io
 import json
+import math
 import os
 import re
 from pathlib import Path
@@ -15,6 +16,7 @@ import subprocess
 import sys
 import sysconfig
 import tempfile
+import time
 import urllib.request
 from urllib.parse import urlsplit
 
@@ -185,8 +187,18 @@ def run_case(logic, case, label, kind, contracts=None, test_source=None):
             return original_open(file, mode, *args, **kwargs)
         builtins.open = io.open = bounded_open
         results = []
+        original_time = time.time
         ACTIVE_ROOT = root
         try:
+            # Synthetic quotes must not expire while a model writes the fixture
+            # or when the same fixture is replayed days later. Never change the
+            # OS clock, the quote itself, or the parent/live process's clock.
+            sample = case.get('files', {}).get('state/shop/evidence.json', {})
+            fixture_now = case.get('now', sample.get('observed_at') if isinstance(sample, dict) else None)
+            if fixture_now is not None:
+                if type(fixture_now) not in (int, float) or not math.isfinite(fixture_now) or fixture_now < 0:
+                    raise ValueError('fixture now must be a finite nonnegative epoch')
+                time.time = lambda: fixture_now
             if test_source is not None:
                 ns = {'__name__': 'logic', '__file__': str(root / 'logic.py')}
                 exec(compile(logic, 'logic.py', 'exec'), ns)
@@ -203,9 +215,14 @@ def run_case(logic, case, label, kind, contracts=None, test_source=None):
             budget_rejection = kind == 'purchase' and label in ('stock_budget', 'total_budget')
             if kind == 'purchase':
                 args = json.loads(json.dumps(args))
-                args['_shop_policy'] = {'workflow': {'restock_allowed': True}, 'inventory_analysis': {
-                    'status': 'advisory', 'max_new_stock_cost_credits': 10**12,
-                    'max_supply_total_credits': 10**12}}
+                policy = args.setdefault('_shop_policy', {})
+                policy.setdefault('workflow', {'restock_allowed': True})
+                analysis = policy.setdefault('inventory_analysis', {})
+                # Preserve fixture targets, initial-stock limits and supplied
+                # budgets. Only zero the ONE budget being tested below.
+                for key, value in {'status': 'advisory', 'max_new_stock_cost_credits': 10**12,
+                                   'max_supply_total_credits': 10**12}.items():
+                    analysis.setdefault(key, value)
                 if budget_rejection:
                     field = 'max_new_stock_cost_credits' if label == 'stock_budget' else 'max_supply_total_credits'
                     args['_shop_policy']['inventory_analysis'][field] = 0
@@ -238,10 +255,14 @@ def run_case(logic, case, label, kind, contracts=None, test_source=None):
                 else:
                     assert isinstance(results[0], dict) and results[0].get('status') == 'rejected', 'no_stock must explicitly reject'
             else:
-                assert len(wallet.sent) == 1, 'one logical purchase/refund must transfer exactly once across retry/restart'
+                summary = [{k: str(r[k])[:180] for k in ('status', 'reason', 'detail', 'interrupted') if k in r}
+                           for r in results if isinstance(r, dict)]
+                assert len(wallet.sent) == 1, ('one logical purchase/refund must transfer exactly once across retry/restart; '
+                                              f'payments={len(wallet.sent)}, results={summary}')
             return {'case': label, 'passed': True, 'payments': len(wallet.sent), 'signatures': len(wallet.signed)}
         finally:
             ACTIVE_ROOT = None
+            time.time = original_time
             builtins.open, io.open = original_open, original_io_open
             httpx.request, httpx.Client.request = original_request, original_client_request
             for name, method in original_methods.items(): setattr(httpx, name, method)
