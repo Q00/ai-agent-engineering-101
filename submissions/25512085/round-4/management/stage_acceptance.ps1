@@ -7,10 +7,13 @@ if (Test-Path -LiteralPath $dir) { throw 'Stage already exists' }
 New-Item -ItemType Directory -Path $dir | Out-Null
 $core = @('acceptance_archive.py','acceptance_rules.py','acceptance_gate.py','acceptance_worker.py','acceptance_attest.py',
     'acceptance_nomination.py','onjongil-acceptance.service','onjongil-acceptance.timer','onjongil-acceptance-attest.service',
-    'experiment_lab.py','adviser.py','install_acceptance.py','experiment_policy.py','experiment_cases.py','manager_policy.py',
+    'experiment_lab.py','adviser.py','install_acceptance.py','upgrade_acceptance.py','experiment_policy.py','experiment_cases.py','manager_policy.py',
     'evidence_worker.py','ledger_evidence.py','log_evidence.py',
     'test_acceptance_gate.py','test_acceptance_archive.py','test_acceptance_feedback.py','test_acceptance_nomination.py')
 foreach ($n in $core) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $n) -Destination $dir }
+foreach ($n in @('codedesk_sandbox.py','codedesk_test_runner.py')) {
+    Copy-Item -LiteralPath (Join-Path $sub "bridge/$n") -Destination $dir
+}
 foreach ($n in @('check_saved.py','fixture.py','oracle.py','CONTRACT.md')) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot "owner_recheck/$n") -Destination $dir
 }

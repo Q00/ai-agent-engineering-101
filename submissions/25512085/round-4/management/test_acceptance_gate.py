@@ -163,7 +163,7 @@ class Tests(unittest.TestCase):
         source=b"synthetic sealed candidate";base=b"synthetic frozen baseline"
         rec={"id":r.sha(b"case-receipt"),"source":r.sha(base),"candidate":r.sha(source),"version":11,"registered":NOW}
         q=positive(self.seed);exe=Fake(q);stage=self.root
-        mod=SimpleNamespace(active=lambda:rec,source_bytes=lambda receipt:source)
+        mod=SimpleNamespace(INTAKE=stage,active=lambda:rec,source_bytes=lambda receipt:source)
         used=[]
         def publish(state,reasons,items):
             used.append(state);ep.save(stage/"queue.json",{"schema":1,"checked_at":NOW,"items":items})
@@ -184,6 +184,34 @@ class Tests(unittest.TestCase):
                 with self.assertRaises(ValueError):att.verified()
             with patch.object(mod,"active",return_value={**rec,"id":r.sha(b"different authorized attempt")}):
                 with self.assertRaises(ValueError):att.verified()
+
+    def test_independent_nomination_route_does_not_need_previous_lab_directory(self):
+        rec={"id":r.sha(b"different authorized attempt"),"source":worker.SRC,"candidate":r.sha(b"local"),"version":11,
+             "registered":NOW}
+        orphan=g.identity("superseded")
+        with self.db:
+            self.db.execute("INSERT INTO decisions(run,candidate_key,candidate,base_version,started,suite,origin) "
+                            "VALUES(?,?,?,?,?,?,?)",(orphan,"x","y",11,NOW,"x","z"))
+        with patch.object(worker.qa,"BASE",self.root/"absent"),patch.object(worker,"load_suite",return_value="a"*64),\
+             patch.object(worker,"candidate_slot",return_value=rec),patch.object(worker.qa,"module",return_value=None),\
+             patch.object(worker,"nominated",return_value="independent_lane") as nominated:
+            self.assertEqual(worker.cycle(self.a,self.db),"independent_lane")
+            self.assertEqual(nominated.call_args.args[-1],rec)
+        self.assertEqual(self.db.execute("SELECT outcome FROM decisions WHERE run=?",(orphan,)).fetchone()[0],"hold")
+
+    def test_nonce_is_bound_to_this_reads_markers_not_another_tab(self):
+        from acceptance_attest import Lane
+        l=Lane();a=list(range(16));b=list(range(64,80))
+        def send(names):
+            ans=None
+            for n in names:
+                v=l.receive(n,1)
+                if v is not None:ans=v
+            return ans
+        def marks(xs):return [f"k{x:02x}.json" for x in xs]
+        self.assertEqual(send(["begin.json",*marks(reversed(a)),"end.json"]),bytes(a).hex())
+        self.assertNotEqual(send(["begin.json",*marks(a[:8]),"begin.json",*marks(b),"end.json"]),bytes(a).hex())
+        self.assertFalse(send(["begin.json",*marks(a),*marks(b),"end.json"]))
 
 
 def sha_from_file(path):

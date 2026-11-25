@@ -36,8 +36,9 @@ RUNTIME=w.MEM.parent
 INTAKE=Path("/var/lib/onjongil-acceptance-intake")
 CODE=("acceptance_archive.py","acceptance_rules.py","acceptance_gate.py","acceptance_worker.py","acceptance_attest.py",
       "acceptance_nomination.py",
+      "experiment_policy.py","experiment_cases.py","codedesk_sandbox.py","codedesk_test_runner.py",
       "check_saved.py","fixture.py","oracle.py","CONTRACT.md")
-FILES={*CODE,*NAMES,"index.html","queue.js","menu.html","experiment_lab.py","adviser.py","install_acceptance.py",
+FILES={*CODE,*NAMES,"index.html","queue.js","menu.html","experiment_lab.py","adviser.py","install_acceptance.py","upgrade_acceptance.py",
        "evidence_worker.py","ledger_evidence.py","log_evidence.py",
        "experiment_policy.py","experiment_cases.py","manager_policy.py","test_acceptance_gate.py",
        "test_acceptance_archive.py","test_acceptance_feedback.py","test_acceptance_nomination.py","test_seed.json"}
@@ -146,11 +147,12 @@ def replace_lab(before,after):
 
 def unauth():
     vals=[]
-    for n in ("index.html","queue.js","data/queue.json","data/check.json","data/attest.json"):
+    for n in ("index.html","queue.js","data/queue.json","data/check.json","data/attest.json",
+              "data/proof/0/begin.json","data/proof/0/k01.json","data/proof/0/answer.json"):
         try:
             with urlopen("http://127.0.0.1:8800/shop-management/approval-review/"+n,timeout=4) as out:vals.append(out.status)
         except HTTPError as e:vals.append(e.code)
-    need(vals==[401]*5,"live gate")
+    need(vals==[401]*8,"live gate")
     return vals
 
 
@@ -169,15 +171,18 @@ async def owner():
             for n in ("index.html","queue.js","data/queue.json"):
                 z=await c.get(base+n);need(z.status_code==200 and z.content==(WEB/n).read_bytes(),"owner resource")
             m=await c.get("/shop-management/index.html");need(m.status_code==200 and b"./approval-review/index.html" in m.content)
-            prior=await c.get(base+"data/attest.json");need(prior.status_code==200)
-            serial=prior.json()["serial"];challenge=await c.get(base+"data/check.json")
-            need(challenge.status_code==200 and challenge.json()=={"schema":1})
-            for _ in range(30):
-                att=await c.get(base+"data/attest.json");val=att.json()
-                if att.status_code==200 and val["serial"]!=serial and val["id"] is None:
-                    return
-                await asyncio.sleep(.05)
-            raise RuntimeError("read-time challenge was not handled")
+            for lane in (0,1,2,3):
+                url=base+f"data/proof/{lane}/"
+                prior=await c.get(url+"answer.json");need(prior.status_code==200)
+                serial=prior.json()["serial"]; numbers=sorted(secrets.SystemRandom().sample(range(256),16))
+                expected=bytes(numbers).hex()
+                for marker in ["begin",*(f"k{x:02x}" for x in numbers),"end"]:
+                    z=await c.get(url+marker+".json");need(z.status_code==200 and z.json()=={"schema":1})
+                for _ in range(40):
+                    att=await c.get(url+"answer.json");val=att.json()
+                    if att.status_code==200 and val["serial"]!=serial and val.get("nonce")==expected and val["id"] is None:break
+                    await asyncio.sleep(.05)
+                else:raise RuntimeError("authenticated per-read challenge did not bind")
 
 
 def observed():
@@ -240,6 +245,8 @@ def main():
             f=w.HOME/"release"/n;write(f,(ST/n).read_bytes());f.chmod(0o400)
         for n in ("index.html","queue.js"):write(WEB/n,(ST/n).read_bytes())
         write(w.FEED.parent/"check.json",b'{"schema":1}\n')
+        import acceptance_attest
+        acceptance_attest.layout(w.FEED.parent/"proof")
         a=Archive(w.HOME/"archive")
         try:need(a.blob(seed)==w.SEED,"seed archival failure")
         finally:a.close()
@@ -273,7 +280,7 @@ def main():
         audit={"verified":int(time.time()),"history_gate":advice["history_gate"],"existing_shop_pid":ref[0][0],
                "adviser_pid_old":prior_adviser,"adviser_pid_new":prop(ADVUNIT,"MainPID"),"other_manager_pids_unchanged":True,
                "experiment_artifacts_unchanged":len(proof),"timer":"active/enabled","repeat_identical":True,
-               "live_unauth":unauth(),"test_owner_paths":6,"read_time_challenge":"fresh_null","archive":second}
+               "live_unauth":unauth(),"read_time_challenge":"4_distinct_bound_nulls","archive":second}
         write(ST/"verified.json",json.dumps(audit,sort_keys=True).encode());print("ACTIVATED",json.dumps(audit),flush=True)
     except BaseException:
         for n in (NAMES[1],NAMES[2]):

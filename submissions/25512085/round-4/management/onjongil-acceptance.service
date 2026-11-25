@@ -17,14 +17,14 @@ ProtectSystem=strict
 ProtectHome=tmpfs
 BindReadOnlyPaths=/run/user/1001/bus /run/user/1001/systemd/private
 BindReadOnlyPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/management_acceptance/release
-BindReadOnlyPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/shop_experiment
+BindReadOnlyPaths=-/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/shop_experiment
 # Observe the named tool after an atomic directory rename; never mount the wallet or shop root.
 BindReadOnlyPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/tools
-BindReadOnlyPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/app/shop-management/experiments/data
+BindReadOnlyPaths=-/home/comalswjd/round4-work/submissions/25512085/round-4/app/shop-management/experiments/data
 BindPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/management_acceptance/archive
 BindPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/management_acceptance/state
 BindPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/management_acceptance/scratch
-BindPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/shop_experiment/state/acceptance-outbox
+BindPaths=-/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/shop_experiment/state/acceptance-outbox
 BindPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/app/shop-management/approval-review/data
 NoNewPrivileges=yes
 PrivateTmp=yes

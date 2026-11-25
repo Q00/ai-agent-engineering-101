@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 import time
 
-from acceptance_archive import Archive, LateEventError
+from acceptance_archive import Archive, ArchiveError, LateEventError
 from acceptance_rules import BASIC, EXTRA, EXPECT, POLICY, SIDES, basic, canonical, detail, hid, keys, nat, need, sha, strict_json
 from acceptance_gate import Deferred, Gate, event, history, identity, intake, origin, runid
 if (Path(__file__).with_name("owner_recheck")/"check_saved.py").is_file():
@@ -75,6 +75,9 @@ class Journal:
 
 
 def load_suite(a):
+    # The acceptance service owns a hash-verified standalone copy. An old experiment's spool/release
+    # can disappear without disabling the independently registered candidate lane.
+    qa.RELEASE=Path(__file__).resolve().parent
     paths={n:qa.RELEASE/n for n in qa.PINS}
     paths.update({n:Path(__file__).resolve().parent/n for n in CHECKS})
     matches={**qa.PINS,**CHECKS}
@@ -147,7 +150,7 @@ def legacy(q,meta):
     return seed
 
 
-def pending_files(a,journal,suite,now,policy):
+def pending_files(a,journal,suite,now,policy,live):
     # Terminal producer handoffs are per-run, not overwritten status snapshots. Only consumed staging copies
     # are acknowledged/unlinked, and only after each individual outcome is durable in the archive.
     for f in sorted(INCOMING.glob("*.json"))[:32]:
@@ -166,7 +169,6 @@ def pending_files(a,journal,suite,now,policy):
                          "candidate_not_bound")
                 a.blob(b)
         # Store the durable evidence first; keep any unvalidated old run explicitly in the gate history as such.
-        live=checked(strict_json(read(qa.REPORT,8192)),now)
         if q!=live:
             event(journal,r,q["updated"],"superseded",{"outcome":"hold","reason":"no_longer_current","applied":False})
             intake(journal.db,r,q,"hold","no_longer_current")
@@ -181,6 +183,7 @@ def pending_files(a,journal,suite,now,policy):
 
 def candidate_slot():
     import acceptance_nomination as nomination
+    need(nomination.INTAKE.is_dir(),"nomination_registry_unavailable")
     return nomination.active()
 
 
@@ -271,22 +274,40 @@ def nominated(a,db,j,gate,suite,policy,rec):
 
 
 def cycle(a,db):
-    import fcntl
     now=int(time.time());j=Journal(a,db);gate=Gate(db,j)
     suite=load_suite(a)
     policy=qa.module("experiment_policy.py")
     qa.STAGE=HOME/"scratch"  # only the fresh synthetic per-test directories can be mounted inside the existing stock boxes.
-    with (qa.BASE/"state/lab.lock").open("rb") as lablock:
-        try:fcntl.flock(lablock,fcntl.LOCK_SH|fcntl.LOCK_NB)
-        except BlockingIOError:
-            snapshot("pending",[],[]);return "producer_busy"
-        pending_files(a,j,suite,now,policy)
-        q=checked(strict_json(read(qa.REPORT,8192)),now)
-    producer=origin(j,q,suite) if q["state"] in TERMINAL else None
     nominated_candidate=candidate_slot()
+    if nominated_candidate:
+        preview={"baseline":SRC,"candidate":nominated_candidate["candidate"]}
+        gate.retire(runid(preview,{"forge":FORGE,"base_version":11,"suite":suite},nominated_candidate["id"]))
+    book_first(db,j,nominated_candidate["id"] if nominated_candidate else None)
+    q=None;was_busy=False
+    try:
+        with (qa.BASE/"state/lab.lock").open("rb") as lablock:
+            import fcntl
+            fcntl.flock(lablock,fcntl.LOCK_SH|fcntl.LOCK_NB)
+            try:q=checked(strict_json(read(qa.REPORT,8192)),now)
+            except (OSError,RuntimeError,ValueError,KeyError,TypeError):pass
+            pending_files(a,j,suite,now,policy,None if nominated_candidate else q)
+    except BlockingIOError:
+        was_busy=True
+    except FileNotFoundError:
+        pass  # No legacy producer. It is not the authority for root-sealed nominations.
+    except ArchiveError:
+        raise  # broken shared archive: neither lane can safely issue a review request
+    except (ValueError,RuntimeError,KeyError,TypeError,OSError):
+        if nominated_candidate is None:
+            gate.retire();snapshot("error",["verification_unavailable"],[]);return "legacy_unavailable"
+        print("Legacy input withheld without consuming it; independent evaluation continues.",flush=True)
     if nominated_candidate is not None:
         return nominated(a,db,j,gate,suite,policy,nominated_candidate)
-    book_first(db,j)
+    if was_busy:
+        snapshot("pending",[],[]);return "producer_busy"
+    if q is None:
+        gate.retire();snapshot("error",["verification_unavailable"],[]);return "legacy_unavailable"
+    producer=origin(j,q,suite) if q["state"] in TERMINAL else None
     for stale,at in db.execute("SELECT id,stamp FROM intake WHERE disposition='pending' AND id!=?",(producer or "",)).fetchall():
         event(j,stale,at,"superseded",{"outcome":"hold","reason":"no_longer_current","applied":False})
         with db:
