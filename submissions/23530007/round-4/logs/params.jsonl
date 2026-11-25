@@ -320,3 +320,7 @@
 {"path": "price.goods.B", "old": 0.72, "new": 0.74, "why": "기준가가 제안당 이익 217 > 싼 쪽 187: 전체 가격 +0.02", "role": "pricer", "ts": 1795602270}
 {"path": "price.goods.C", "old": 0.6, "new": 0.62, "why": "기준가가 제안당 이익 217 > 싼 쪽 187: 전체 가격 +0.02", "role": "pricer", "ts": 1795602270}
 {"path": "stock.fast_budget", "old": 110000, "new": 30000, "why": "selfcheck 재고 유지: 재고 원가 1,769,226 > 상한 1,200,000, 지난 1시간 판 원가 197,124 → 창당 빠른 줄 예산 30,000", "role": "operator", "ts": 1795602494}
+{"path": "price.match", "old": 19, "new": 21, "why": "rival prices (cheapest credible seller, 3 h): 21 SKUs, 3 moved; Gab7c8b3d 0.729, G02f9f99c 0.604, G159be1f8 0.712, G0d8316fb 0.644, G045659e8 0.663, G1f5bc355 0.718", "role": "pricer", "ts": 1795602872}
+{"path": "price.match", "old": 21, "new": 22, "why": "rival prices (cheapest credible seller, 3 h): 22 SKUs, 4 moved; Gab7c8b3d 0.65, G02f9f99c 0.759, G159be1f8 0.712, G0d8316fb 0.644, G045659e8 0.663, G35745411 0.644", "role": "pricer", "ts": 1795603505}
+{"path": "suggest,member,price.arm_gap", "old": {"removed": ["suggest", "member"], "arm_gap": "was set"}, "new": {"arm_gap": 0.0}, "why": "user 11-25 20:00 cleanup: the agent never built the suggestion and membership tests; price arms off (noise)", "role": "operator", "ts": 1795604042}
+{"path": "price.match", "old": 22, "new": 22, "why": "rival prices (cheapest credible seller, 3 h): 22 SKUs, 1 moved; Gab7c8b3d 0.65, G02f9f99c 0.759, G159be1f8 0.712, G0d8316fb 0.644, G045659e8 0.663, G35745411 0.818", "role": "pricer", "ts": 1795604125}

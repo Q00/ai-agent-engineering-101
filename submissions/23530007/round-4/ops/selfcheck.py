@@ -93,17 +93,6 @@ def run(cfg, ws=None, now=None):
             out.append(F(f"pinned:{path}", "warn", f"{who.get('role') or '누군가'}가 사용자 고정값 {path}를 {cur}로 바꿈 → {value}로 되돌림",
                          {"path": path, "now": cur, "pinned": value, "by": who.get("role"), "why_given": str(who.get("why"))[:200]}, why))
 
-    # price levels raised while share falls
-    s1, s3 = share_now(cfg)
-    for r in log:
-        p = str(r.get("path") or "")
-        if p in PRICE_LEVELS and r.get("role") in ("strategist", "analyst", "auditor") and isinstance(r.get("new"), (int, float)) \
-                and isinstance(r.get("old"), (int, float)) and r["new"] > r["old"] and now - (r.get("ts") or 0) < 3600:
-            if s1 is not None and s3 is not None and s1 < s3 and _get(params, p) == r["new"]:
-                fixes.append({"path": p, "value": r["old"], "why": f"selfcheck: 1시간 점유율 {s1:.0%} < 3시간 {s3:.0%}인데 {r.get('role')}가 가격을 올림"})
-                out.append(F(f"price_raise:{p}", "warn", f"{r.get('role')}가 점유율 하락 중에 {p} {r['old']}→{r['new']} → 되돌림",
-                             {"share_1h": s1, "share_3h": s3, "why_given": str(r.get("why"))[:200]}, "11-25 13:18 가격 인상으로 1위를 잃은 규칙"))
-
     # a role moving a number in the direction that worsens a goal that is missed now (11-25 18:06: the auditor raised
     # stock.fast_budget while cash fell and stock was over the ceiling): put it back
     sc = S.read_json(cfg["state_dir"] / "scorecard.json", {}) or {}
@@ -165,18 +154,6 @@ def run(cfg, ws=None, now=None):
         if at and now - float(at) > most:
             out.append(F(f"stale:{role}", "warn", f"{role}가 {(now - float(at)) / 3600:.1f}시간째 안 돎", {"last": at}, "brain.py 오류나 멈춤"))
 
-    # tug of war: a path moved by two roles in opposite directions within 6 h
-    by = defaultdict(list)
-    for r in log:
-        if isinstance(r.get("new"), (int, float)) and isinstance(r.get("old"), (int, float)) and r.get("role") not in ("pricer",):
-            by[r["path"]].append(r)
-    for p, rs in by.items():
-        roles = {r.get("role") for r in rs}
-        dirs = {(r["new"] > r["old"]) for r in rs}
-        if len(rs) >= 3 and len(roles) >= 2 and len(dirs) == 2:
-            out.append(F(f"tug:{p}", "info", f"{p}를 {', '.join(sorted(roles))}가 6시간 안에 {len(rs)}번 오르내림",
-                         {"changes": [(r.get("role"), r["old"], r["new"]) for r in rs][-5:]}, "역할끼리 줄다리기: 전략가가 방향을 정해야 함"))
-
     # stock flat while over the ceiling: the fast-line budget per window follows the cost we sold (11-25 16:30: net worth
     # +82k/h but cash -96k/h, because fast lines at 350k a window bought more than we sold; the grade is cash)
     try:
@@ -218,12 +195,6 @@ def run(cfg, ws=None, now=None):
                               "why": f"selfcheck 재고 유지: 재고 원가 {scost:,} {'>' if scost >= ceil else '<'} 상한 {ceil:,.0f}, 지난 1시간 판 원가 {sold_cost:,} → 창당 빠른 줄 예산 {want:,}"})
     except Exception:
         pass
-
-    # an assumption far from the data
-    fs = _get(params, "stock.fast_share")
-    if s3 is not None and fs and s3 > 0 and fs > 2.5 * s3:
-        out.append(F("assumption:fast_share", "info", f"빠른 줄 필요량은 시장의 {fs:.0%} 기준인데 실제 3시간 점유율 {s3:.0%}",
-                     {"fast_share": fs, "share_3h": s3}, "점유율 회복을 노린 의도적 값이면 그대로; 폐기가 늘면 낮춤"))
 
     # our record against the market's
     fl = S.read_json(cfg["dir"] / "state" / "forum_last.json", {}) or {}

@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 140,
+  "version": 144,
   "price": {
     "long_life": {
       "d14": 0.96,
@@ -19,7 +19,7 @@
     },
     "fresh_last_hours": 12,
     "fresh_last_m": 0.5,
-    "arm_gap": 0.04,
+    "arm_gap": 0.0,
     "haggle": 0.05,
     "second_item": 0.03,
     "floor_margin": 1.08,
@@ -44,29 +44,29 @@
     "match": {
       "Gab7c8b3d": {
         "B": 0.65,
-        "*": 0.729,
-        "n": 37,
+        "*": 0.65,
+        "n": 41,
         "by": "SUNGJINHO",
         "A": 0.73
       },
       "G02f9f99c": {
         "B": 0.579,
-        "*": 0.604,
-        "n": 21,
+        "*": 0.759,
+        "n": 24,
         "by": "SUNGJINHO",
-        "A": 0.759
+        "A": 0.72
       },
       "G159be1f8": {
         "B": 0.563,
         "*": 0.712,
-        "n": 15,
+        "n": 13,
         "by": "SUNGJINHO",
         "A": 0.768
       },
       "G0d8316fb": {
         "B": 0.644,
         "*": 0.644,
-        "n": 11,
+        "n": 10,
         "by": "SUNGJINHO"
       },
       "G045659e8": {
@@ -76,60 +76,72 @@
         "by": "로얄 서클(Royal Circle)"
       },
       "G35745411": {
-        "B": 0.529,
-        "*": 0.644,
-        "n": 8,
-        "by": "골목상회",
         "A": 0.818,
+        "*": 0.818,
+        "n": 9,
+        "by": "SUNGJINHO",
+        "B": 0.529,
         "C": 0.65
       },
-      "Gdd41552f": {
-        "B": 0.686,
-        "*": 0.686,
+      "G82c2dc86": {
+        "B": 0.671,
+        "*": 0.671,
+        "n": 7,
+        "by": "kcwarni-mart"
+      },
+      "G5c96ee78": {
+        "B": 0.621,
+        "*": 0.621,
         "n": 6,
+        "by": "SUNGJINHO",
+        "C": 0.23
+      },
+      "Gdd41552f": {
+        "B": 0.658,
+        "*": 0.658,
+        "n": 6,
+        "by": "SUNGJINHO"
+      },
+      "G0746760c": {
+        "*": 0.688,
+        "n": 6,
+        "by": "골목상회",
+        "B": 0.688
+      },
+      "G78043c87": {
+        "B": 0.684,
+        "*": 0.684,
+        "n": 5,
+        "by": "SUNGJINHO"
+      },
+      "G1f5bc355": {
+        "B": 0.707,
+        "*": 0.707,
+        "n": 5,
+        "by": "SUNGJINHO"
+      },
+      "G010b96aa": {
+        "B": 0.729,
+        "*": 0.729,
+        "n": 5,
         "by": "SUNGJINHO"
       },
       "G36ca7485": {
         "B": 0.74,
         "*": 0.74,
-        "n": 6,
-        "by": "ddolcom 만물상"
-      },
-      "G1f5bc355": {
-        "*": 0.718,
-        "n": 6,
-        "by": "SUNGJINHO",
-        "B": 0.718
-      },
-      "G82c2dc86": {
-        "B": 0.671,
-        "*": 0.671,
-        "n": 6,
-        "by": "kcwarni-mart"
-      },
-      "G5c96ee78": {
-        "B": 0.664,
-        "*": 0.664,
         "n": 4,
-        "by": "로얄 서클(Royal Circle)",
-        "C": 0.23
+        "by": "ddolcom 만물상"
       },
       "G00b8acf0": {
         "*": 0.818,
-        "n": 4,
+        "n": 3,
         "by": "골목상회"
       },
-      "G0746760c": {
-        "B": 0.688,
-        "*": 0.688,
-        "n": 4,
+      "Gd0204ca5": {
+        "B": 0.588,
+        "*": 0.588,
+        "n": 3,
         "by": "골목상회"
-      },
-      "G78043c87": {
-        "B": 0.684,
-        "*": 0.684,
-        "n": 4,
-        "by": "SUNGJINHO"
       },
       "Gc971eb37": {
         "B": 0.67,
@@ -137,18 +149,18 @@
         "n": 3,
         "by": "kcwarni-mart"
       },
+      "G00c60e91": {
+        "B": 0.681,
+        "*": 0.681,
+        "n": 2,
+        "by": "온종일마트"
+      },
       "Ga6acb15a": {
         "C": 0.647,
         "B": 0.647,
         "*": 0.647,
         "n": 2,
         "by": "inextro"
-      },
-      "Gd0204ca5": {
-        "B": 0.588,
-        "*": 0.588,
-        "n": 2,
-        "by": "골목상회"
       },
       "G53c53244": {
         "*": 0.755,
@@ -160,6 +172,9 @@
         "*": 0.689,
         "n": 2,
         "by": "cheapest-in-town"
+      },
+      "G02595b69": {
+        "C": 0.952
       }
     },
     "match_gap": 0.02,
@@ -204,8 +219,8 @@
     ]
   },
   "forum_minutes": 5,
-  "updated": "2026-11-25T19:28:14+09:00",
-  "updated_by": "operator",
+  "updated": "2026-11-25T19:55:25+09:00",
+  "updated_by": "pricer",
   "shelf": {
     "min_units": 260,
     "rival_ratio": 0.6,
@@ -218,23 +233,10 @@
       "shelf_hours_min": 720
     }
   },
-  "suggest": {
-    "on": true,
-    "share": 0.5,
-    "_doc": "one-line add-on suggestion after an offer (A/B by customer: arm 1 = hash(who)%100 < share*100). No hold, no discount; the customer asks for it to get a checkout. Pairs come from the market's co-purchases (veg hub). ops/multi_guard.py compares the arms."
-  },
   "stale": {
     "h24": -0.18,
     "h48": -0.33,
     "_doc": "markdown for a unit held this long without selling (from supplied_at); never below the floor (cost x floor_margin + fee + gas)"
-  },
-  "member": {
-    "reserve": true,
-    "reserve_minutes": 10,
-    "min_purchases": 2,
-    "loyal_discount": 0.03,
-    "share": 0.5,
-    "_doc": "regulars (>= min_purchases paid purchases from us): reserve = a regular who names an item for later gets 1 unit held for reserve_minutes after the next restock window; loyal_discount A/B: arm 1 = hash('member:'+who)%100 < share*100 gets the discount and a thank-you line; floor still holds. ops/multi_guard.py compares the arms (mem_arm in offers)."
   },
   "goals": {
     "cash_rank": 1,

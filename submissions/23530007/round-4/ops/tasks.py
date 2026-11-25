@@ -33,7 +33,7 @@ sys.path.insert(0, str(OPS))
 import market_db  # noqa: E402
 import status as S  # noqa: E402
 
-RETELL = 40 * 60
+RETELL = 60 * 60
 MAX_TELLS = 4
 EXPIRE = 24 * 3600
 
@@ -169,6 +169,7 @@ def follow(cfg, ws, tell, escalate=None, alert=None, now=None):
     now = now or time.time()
     tasks = load(cfg)
     soon = None
+    due = []
     out = {"closed": [], "retold": [], "escalated": [], "expired": []}
     for t in tasks:
         if t["status"] != "open":
@@ -194,20 +195,22 @@ def follow(cfg, ws, tell, escalate=None, alert=None, now=None):
             soon = window_soon(cfg, now)
         if soon:
             continue
-        if t["tells"] >= MAX_TELLS:
+        if t["tells"] >= MAX_TELLS:                       # 11-25 20:00: alert the person; no heavy model for reminders (cost)
             if not t.get("escalated"):
                 t["escalated"] = int(now)
                 out["escalated"].append(t["id"])
-                if escalate:
-                    escalate(f"과제 #{t['id']} {t['tells']}번 알려도 미완료")
                 if alert:
                     alert(f"task:{t['id']}", "warn", f"과제 #{t['id']}를 {t['tells']}번 알렸지만 확인 안 됨: {t['text'][:80]}")
             if now - (t.get("told_at") or 0) < 2 * RETELL:
                 continue
-        tell(task_message(t, again=True))
-        t["tells"] += 1
-        t["told_at"] = int(now)
-        out["retold"].append(t["id"])
+        due.append(t)
+    if due:                                              # one message for all late tasks, not one per task
+        tell("[사장 과제 다시 알림] 아직 확인되지 않은 과제입니다. 판매와 입고 창이 먼저이고, 그다음 번호 순서로 하세요.\n"
+             + "\n".join(f"#{t['id']} {t['text'][:400]} (확인: {CHECK_KO.get(t['check'], t['check'])})" for t in due))
+        for t in due:
+            t["tells"] += 1
+            t["told_at"] = int(now)
+            out["retold"].append(t["id"])
     save(cfg, tasks)
     return out
 

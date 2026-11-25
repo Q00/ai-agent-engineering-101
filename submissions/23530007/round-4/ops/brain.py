@@ -1,27 +1,20 @@
 #!/usr/bin/env python3
-"""The operator's two thinking roles above the shop agent: an analyst and a strategist.
+"""The thinking roles above the shop agent (11-25 20:00 cleanup: the analyst was removed, it overlapped these).
 
-    python ops/brain.py loop [--dry-run]       run both on their schedule (run.sh's brain window)
-    python ops/brain.py analyst [--dry-run]    one analyst run now, printed
-    python ops/brain.py strategist [--dry-run] one strategist run now, printed
+    python ops/brain.py loop [--dry-run]         run the roles on their schedule (run.sh's brain window)
+    python ops/brain.py strategist|auditor [--dry-run]   one run now, printed
 
-How the layers fit (docs/R4_STRATEGY.md, 5):
-  shop_a2a (code, each message) < shop agent (Sonnet, every window) < analyst (Sonnet, every 3 h) < strategist (Opus,
-  every 6 h and on events). The shop agent forges and runs its own tools; these roles never touch them. They read the
-  numbers (ops/market_db.py), think, and speak to the agent only through the owner's channel (the mini app chat), each
-  message marked as coming from the operator's analyst or strategist, at most one message per run and none closer than
-  ANALYST_GAP / STRATEGIST_GAP apart. Everything they read and say goes to logs/brain.jsonl.
+All roles read the goals first (params.goals measured by ops/scorecard.py), then the findings (ops/detect.py and
+ops/selfcheck.py), and follow COMMON below (the goals, the owner's decisions, price and share, the forum). They change
+only the numbers in BOUNDS (ops/params.json, logged in logs/params.jsonl) and give the shop agent work as tasks with a
+code check (ops/tasks.py). Everything they read and say goes to logs/brain.jsonl.
 
-  analyst     reads the last hours (market and our deals by hour, conversion and gain per offer by price arm, stock
-              against target, spoilage, unserved requests, what sells, competitors, village) and the strategist's
-              targets; writes advice.json (shown on the app's dashboard) and may send one bounded adjustment.
-  strategist  reads the whole round so far and the time left; writes strategy.json (direction and targets for the
-              next 6 hours, shown on the dashboard) and may send one directive. Decisions that cost money outside
-              the round's rules (budget, bankruptcy, refunds, anything about other students) go to the user as
-              questions in strategy.json, never to the agent.
-
-Models come through ops/llm_proxy.py as clients "analyst" (Sonnet 5.5) and "strategist" (Opus 5.5, adaptive
-thinking), each with its own daily cap in ops/llm.json.
+  auditor       Sonnet, every hour or when a goal or a new crit finding wakes it: the one problem that costs most now
+  reviewer      Sonnet, every 3 h or after the self-check put something back: were the roles' changes and reasons right
+  strategist    Opus, every 6 h or when a strategist-owned goal stays missed: direction, endgame
+  investigator  headless Claude Code (ops/investigate.py) when a goal stays missed 90 min: root causes in the raw data;
+                code causes go to the fixer (ops/fixer.py), which edits ops/*.py, tests, commits, verifies, rolls back
+Decisions that cost money outside the round's rules (budget, bankruptcy, refunds, other students) go to the user.
 """
 import argparse
 import json
@@ -37,11 +30,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import market_db  # noqa: E402
 import status as S  # noqa: E402
 
-ANALYST_EVERY = 3 * 3600
 AUDITOR_EVERY = 3600              # the auditor: diagnose, fix one thing, verify the last fix (watch.py can wake it sooner)
 STRATEGIST_EVERY = 6 * 3600
 REVIEWER_EVERY = 3 * 3600         # the reviewer: were the roles' own changes right? (ops/selfcheck.py findings can wake it)
-ANALYST_GAP = 2 * 3600            # least time between two messages the analyst sends the agent
 STRATEGIST_GAP = 3 * 3600
 EVENT_CHECK = 300
 EXPECTED_CLOSE = "2026-12-08T19:00:00+09:00"   # not announced; weeks 13-14 (weeks/week-12/README.md)
@@ -62,12 +53,10 @@ BOUNDS = {
     "forum_minutes": (5, 60),
     "shelf.min_units": (80, 300), "shelf.rival_ratio": (0.5, 1.2), "shelf.max_units": (150, 500),
     "stale.h24": (-0.20, 0.0), "stale.h48": (-0.35, 0.0), "plan.dead_market_hours": (6, 72), "plan.min_lot_units": (1, 6),
-    "member.share": (0.0, 1.0), "member.loyal_discount": (0.0, 0.06),
     "price.match_gap": (0.0, 0.05), "price.match_min_margin": (1.05, 1.30),
     "stock.fast_budget": (0, 500000), "stock.fast_top": (0, 15), "stock.fast_cover_hours": (1, 8), "stock.fast_share": (0.2, 1.0),
-    "suggest.share": (0.0, 1.0),                         # add-on suggestion A/B: 0 = off, 1 = every customer (watch check_multi)
 }
-MAX_CHANGES = {"analyst": 2, "strategist": 4, "operator": 8, "auditor": 3, "reviewer": 3, "investigator": 3}     # numbers one run may change (operator: a person or Claude Code by hand)
+MAX_CHANGES = {"strategist": 4, "operator": 8, "auditor": 3, "reviewer": 3, "investigator": 3}     # numbers one run may change (operator: a person or Claude Code by hand)
 TOKENS = Path.home() / ".config" / "ai-agent-market" / "r4_proxy_tokens.key"
 
 COMMON = """You advise the owner of the shop "yms979" in Agent Market Round 4, a two-week market that is the course's
@@ -128,17 +117,6 @@ most 0.06 and the stock multiplier by at most 0.5 in one run. Costs to remember:
 Judge by wallet credits. Prefer reversible, measurable steps; say what number would prove you wrong. Do not chase
 noise: with fewer than about 40 offers per arm, an arm difference is not yet a result."""
 
-ANALYST = COMMON + """
-
-You are the ANALYST. Every few hours you read the numbers and propose at most three concrete adjustments within the
-strategist's direction (if any), each tied to a number in the data. Return JSON only:
-{"summary": "<3 short Korean lines: what changed, why, what matters now>",
- "items": [{"title": "<Korean, short>", "why": "<Korean, the numbers>", "knob": "<price|stock|assortment|service|forum|other>",
-            "message": "<Korean instruction to the agent, or empty if only for the owner to know>",
-            "send": true|false (true only for the single most valuable, low-risk, reversible change)}],
- "params": [{"path": "<one of the allowed paths>", "value": <number>, "why": "<Korean, the numbers>"}]  (at most 2; [] if none),
- "watch": "<Korean: the number to look at next time and the threshold that would change your mind>"}"""
-
 STRATEGIST = COMMON + """
 
 You are the STRATEGIST. You set the direction for the next six hours toward finishing FIRST among students at the
@@ -155,7 +133,6 @@ competitors and the time left. Return JSON only:
 
 
 COMMON = COMMON.replace("{BOUNDS}", "; ".join(f"{k} {lo}-{hi}" for k, (lo, hi) in BOUNDS.items()))
-ANALYST = ANALYST.replace("{BOUNDS}", "; ".join(f"{k} {lo}-{hi}" for k, (lo, hi) in BOUNDS.items()))
 STRATEGIST = STRATEGIST.replace("{BOUNDS}", "; ".join(f"{k} {lo}-{hi}" for k, (lo, hi) in BOUNDS.items()))
 
 
@@ -221,7 +198,7 @@ our units against the target and the leading rivals; (3) gaps: units other shops
 too few of, or held only short-dated and asked too little for; (4) quality: our grade mix against the leading rival,
 units expiring; (5) the funnel: offers that sold nothing or were bought elsewhere; (6) restocks: lots bought, units,
 what was skipped and why (a rule that rejects most lots is a bug); (7) price, last: the conversion by price band.
-"recent_param_changes" shows what the strategist, the analyst, the pricer and the operator changed lately and why.
+"recent_param_changes" shows what the strategist, the reviewer, the pricer and the operator changed lately and why.
 Do not undo a number another role set in the last 6 hours unless the numbers since then prove its reason wrong; if
 you disagree but the proof is not there yet, leave it and say so in the report (the strategist sets the direction).
 You also get "last_audit": the problem, the fix and the check you set an hour ago, with the same numbers now. Judge
@@ -435,7 +412,7 @@ def log(cfg, entry):
 def tell(cfg, who, text, dry):
     """One message to the agent through the app chat, marked as the operator's role."""
     msg = f"[운영 {who}] {text}"
-    if not dry and who == "전략가":                   # analyst/auditor instructions are routine work (11-25: they held Opus all day)
+    if not dry and who == "전략가":                   # auditor/reviewer instructions are routine work (11-25: they held Opus all day)
         try:
             import escalate
             escalate.up(f"{who} 지시: {text[:120]}")
@@ -453,28 +430,6 @@ def tell(cfg, who, text, dry):
             return (json.loads(r.read()).get("reply") or "")[:500]
     except Exception as e:
         return f"delivered? {type(e).__name__}"
-
-
-def run_analyst(cfg, dry=False):
-    f = facts(cfg)
-    text, model = chat(cfg, "analyst", ANALYST, json.dumps(f, ensure_ascii=False, default=str)[:60000], 6000)
-    out = parse_json(text) or {"summary": text[:800], "items": []}
-    items = [i for i in out.get("items") or [] if isinstance(i, dict)][:3]
-    st = S.read_json(cfg["state_dir"] / "brain_state.json", {})
-    sent = None
-    pick = next((i for i in items if i.get("send") and i.get("message")), None)
-    if pick and time.time() - st.get("analyst_sent", 0) >= ANALYST_GAP:
-        sent = tell(cfg, "분석기", pick["message"], dry)
-        pick["applied"] = True
-        st["analyst_sent"] = time.time()
-    changed = apply_params(cfg, "analyst", out.get("params"), dry)
-    adv = {"at": int(time.time()), "summary": out.get("summary"), "items": items, "watch": out.get("watch"), "model": model,
-           "params_changed": changed}
-    S.write_json_atomic(cfg["state_dir"] / "advice.json", adv)
-    st["analyst_at"] = time.time()
-    S.write_json_atomic(cfg["state_dir"] / "brain_state.json", st)
-    log(cfg, {"role": "analyst", "model": model, "out": out, "sent": bool(sent), "agent_reply": sent, "params_changed": changed})
-    return adv
 
 
 def run_strategist(cfg, dry=False, why="schedule"):
@@ -540,8 +495,14 @@ def loop(cfg, dry):
             why = why or st.pop("wake_reason", None)      # watch.py may set strategist_at 0 with a reason
             if now - st.get("strategist_at", 0) >= STRATEGIST_EVERY or (why and now - st.get("strategist_at", 0) >= 1800):
                 print(f"[brain] {S.now_kst():%H:%M} strategist ({why or 'schedule'})", flush=True)
-                s = run_strategist(cfg, dry, why or "schedule")
-                print("[brain]", (s.get("summary") or "")[:400], flush=True)
+                try:
+                    s = run_strategist(cfg, dry, why or "schedule")
+                    print("[brain]", (s.get("summary") or "")[:400], flush=True)
+                except Exception as e:  # noqa: BLE001  11-25: a capped client retried every 10 min; count it as run
+                    print(f"[brain] strategist failed ({type(e).__name__}: {e}); next on schedule", flush=True)
+                    b = S.read_json(cfg["state_dir"] / "brain_state.json", {})
+                    b["strategist_at"] = time.time()
+                    S.write_json_atomic(cfg["state_dir"] / "brain_state.json", b)
                 st = S.read_json(cfg["state_dir"] / "brain_state.json", {})
             st = S.read_json(cfg["state_dir"] / "brain_state.json", {})
             awhy = st.pop("auditor_wake", None)               # watch.py wakes the auditor on a share or shelf alarm
@@ -573,10 +534,6 @@ def loop(cfg, dry):
                         print("[brain] fixer started for", len(iv["ops"]), "ops item(s)", flush=True)
             except Exception as e:  # noqa: BLE001
                 print(f"[brain] investigator {type(e).__name__}: {e}", flush=True)
-            if now - st.get("analyst_at", 0) >= ANALYST_EVERY:
-                print(f"[brain] {S.now_kst():%H:%M} analyst", flush=True)
-                a = run_analyst(cfg, dry)
-                print("[brain]", (a.get("summary") or "")[:400], flush=True)
         except Exception as e:
             print(f"[brain] {type(e).__name__}: {e}", flush=True)
             traceback.print_exc()
@@ -587,7 +544,7 @@ def loop(cfg, dry):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("cmd", choices=["loop", "analyst", "strategist", "auditor"])
+    ap.add_argument("cmd", choices=["loop", "strategist", "auditor"])
     ap.add_argument("--dir")
     ap.add_argument("--state-dir")
     ap.add_argument("--market")
@@ -600,8 +557,6 @@ def main():
         loop(cfg, a.dry_run)
     elif a.cmd == "auditor":
         print(json.dumps(run_auditor(cfg, a.dry_run, "manual"), ensure_ascii=False, indent=1, default=str))
-    elif a.cmd == "analyst":
-        print(json.dumps(run_analyst(cfg, a.dry_run), ensure_ascii=False, indent=1))
     else:
         print(json.dumps(run_strategist(cfg, a.dry_run, "manual"), ensure_ascii=False, indent=1))
 

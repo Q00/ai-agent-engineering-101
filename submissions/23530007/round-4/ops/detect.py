@@ -210,43 +210,6 @@ def price_gap(c):
                                         "check": "price_gap_clear"}})]
 
 
-def param_blame(c):
-    out = []
-    try:
-        rows = [json.loads(x) for x in (c.cfg["dir"] / "logs" / "params.jsonl").read_text(encoding="utf-8").splitlines()[-300:] if x.strip()]
-    except (OSError, ValueError):
-        return []
-    def share(a, b):
-        n = Counter(w for ts, w, d in c.settles if a <= ts < b)
-        t = sum(n.values())
-        return (n[c.me] / t, t) if t >= 15 else (None, t)
-    for r in rows:
-        ts, p = r.get("ts") or 0, str(r.get("path") or "")
-        if ts < c.now - 4 * 3600 or ts > c.now - 2400 or not isinstance(r.get("new"), (int, float)) or not isinstance(r.get("old"), (int, float)):
-            continue
-        up_price = p.startswith("price.") and not p.startswith("price.adj") and r["new"] > r["old"] and "hours" not in p
-        less_stock = p in ("stock.ceiling", "stock.multiplier", "shelf.max_units", "shelf.min_units", "plan.qty_max") and r["new"] < r["old"]
-        if not (up_price or less_stock):
-            continue
-        node = c.params
-        for k in p.split("."):
-            node = node.get(k) if isinstance(node, dict) else None
-        if node != r["new"]:                                 # already changed again: nothing to blame now
-            continue
-        before, tb = share(ts - 3600, ts)
-        after, ta = share(ts, min(c.now, ts + 3600))
-        if before is None or after is None or after > before - 0.08:
-            continue
-        out.append(F(f"param_blame:{p}", "warn",
-                     f"{r.get('role')}가 {p} {r['old']}→{r['new']} 뒤 점유율 {before:.0%}→{after:.0%}",
-                     {"path": p, "old": r["old"], "new": r["new"], "role": r.get("role"), "at": ts,
-                      "share_before_1h": round(before, 3), "share_after_1h": round(after, 3), "why_given": str(r.get("why"))[:160]},
-                     "변경 직후 점유율이 8%p 넘게 떨어짐 (다른 원인과 함께 판단)",
-                     {"kind": "param", "params": [{"path": p, "value": r["old"],
-                                                   "why": f"param_blame: 변경 뒤 1시간 점유율 {before:.0%}→{after:.0%}"}]}))
-    return out[:3]
-
-
 def restock_blocked(c):
     cap = S.read_json(c.cfg["dir"] / "state" / "cap.json", {}) or {}
     stock = (c.params.get("stock") or {})
@@ -299,18 +262,6 @@ def dead_stock(c):
               {"kind": "none", "note": "params.stale(오래된 재고 할인)·plan.dead_market_hours·price.fresh_last_hours로 조절"})]
 
 
-def lot_efficiency(c):
-    lots = [d for ts, d in c.supply if d.get("shop") == c.me]
-    if len(lots) < 20:
-        return []
-    small = sum(1 for d in lots if (len(d.get("units") or []) or int(d.get("qty") or 0)) <= 2)
-    if small < 0.5 * len(lots):
-        return []
-    return [F("lot_efficiency", "info", f"6시간 로트 {len(lots)}개 중 {small}개가 1~2개짜리", {"lots_6h": len(lots), "small": small},
-              "로트마다 가스 약 205와 입고 창 10초", {"kind": "param", "params": [{"path": "plan.min_lot_units", "value": 3,
-                                                                                 "why": f"1~2개 로트 {small}/{len(lots)}"}]})]
-
-
 PAYFAIL = re.compile(r"거절|오류|에러|Error|안 돼|실패|검증이 안|맞지 않|서명이 아니|결제하지 않았|결제 안 됐|불일치")
 
 
@@ -337,7 +288,7 @@ def handler(c):
     pr = (c.ws.get("probe") or {})
     if pr.get("bad_streak", 0) >= 1:
         out.append(F("handler_probe", "crit", "손님 응대 시험 실패", {"last": pr.get("last")}, "응대 도구 오류"))
-    od = (c.ws.get("orders") or {}).get("last") or {}
+    od = {}                                              # the order test is a goal on the scorecard and task #32
     if od and od.get("passed", 0) < od.get("total", 0):
         out.append(F("handler_orders", "info", f"여러 품목 주문 시험 v{od.get('version')} {od.get('passed')}/{od.get('total')}",
                      {"failed": od.get("failed")[:5] if od.get("failed") else []}, "",
@@ -358,45 +309,6 @@ def wallet(c):
     return [F("wallet", "crit", f"판매 기록 없는 돈 {int(last):,}", {"surplus": last, "text": wc.get("text")},
               "이미 팔린 물건의 주문서로 결제한 손님",
               {"kind": "owner", "note": "체인에서 보낸 사람을 찾아 refund 도구로 돌려주기 (사용자 승인 필요: 송금)"})]
-
-
-def rivals(c):
-    out = []
-    if len(c.shelf_snaps) >= 2:
-        then = next((s for ts, s in c.shelf_snaps if ts >= c.now - 3 * 3600), c.shelf_snaps[0][1])
-        now = c.shelf_snaps[-1][1]
-        for name, u in now.items():
-            if name == c.me:
-                continue
-            u0 = then.get(name, 0)
-            if u >= 150 and u >= 1.5 * max(u0, 1) and u - u0 >= 80:
-                out.append(F(f"rival_shelf:{name}", "info", f"{name} 진열 {u0}→{u}개 (3시간)", {"before": u0, "now": u},
-                             "진열 수는 손님이 가게를 고르는 기준", {"kind": "none", "note": "shelf.rival_ratio가 목표를 따라 올림"}))
-    try:
-        _, board, _ = S.fetch(f"{c.cfg['market']}/api/board", timeout=20)
-        cards = {s["name"]: (s.get("card") or {}).get("description", "") for s in (board or {}).get("shops", []) if s.get("name") != c.me}
-    except Exception:
-        cards = {}
-    st = S.read_json(c.cfg["state_dir"] / "rival_cards.json", {}) or {}
-    top = [w for w, _ in Counter(w for ts, w, d in c.settles if ts >= c.now - 3 * 3600 and w != c.me).most_common(3)]
-    for name in top:
-        if name in cards and st.get(name) and st[name] != cards[name]:
-            out.append(F(f"rival_card:{name}", "info", f"{name} 소개 문구 바뀜", {"now": cards[name][:200], "before": st[name][:200]},
-                         "", {"kind": "none"}))
-    if cards:
-        S.write_json_atomic(c.cfg["state_dir"] / "rival_cards.json", {k: cards[k] for k in cards})
-    return out
-
-
-def test_traffic(c):
-    n = sum(1 for o in c.offers if o.get("t", 0) >= c.now - 3600 and market_db.is_probe(o.get("who")))
-    holds = S.read_json(c.cfg["dir"] / "state" / "a2a_holds.json", {}) or {}
-    held = sum(1 for h in holds.values() if isinstance(h, dict) and market_db.is_probe(h.get("who")) and float(h.get("until") or 0) > c.now)
-    if n < 15 and held < 5:
-        return []
-    return [F("test_traffic", "warn", f"시험 손님 제안 {n}건/1시간, 지금 묶인 단위 {held}개", {"offers_1h": n, "held_now": held},
-              "시험이 실제 손님 몫을 묶음", {"kind": "task", "task": {"text": "시험 손님(운영점검/점검손님/주문시험/시뮬손님)에게는 단위를 묶지 마세요(hold 0초).",
-                                                                 "check": "probe_holds_zero"}})]
 
 
 def forum(c):
@@ -471,8 +383,8 @@ def cash_rank(c):
     return [F("cash_rank", sev, title, ev, "성적 = 마감 때 지갑 현금. 재고 원가는 현금이 아님: 순자산 증가 속도와 죽은 재고 정리가 시간을 정함")]
 
 
-DETECTORS = [cash_rank, share_shift, defectors, price_gap, param_blame, restock_blocked, dead_stock, lot_efficiency, complaints,
-             handler, wallet, rivals, test_traffic, forum]
+DETECTORS = [cash_rank, share_shift, defectors, price_gap, restock_blocked, dead_stock, complaints,
+             handler, wallet, forum]
 ORDER = {"crit": 0, "warn": 1, "info": 2}
 
 

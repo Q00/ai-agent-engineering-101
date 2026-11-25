@@ -803,42 +803,6 @@ class Watch:
 
         threading.Thread(target=go, daemon=True).start()
 
-    def check_multi(self):
-        """Every 30 minutes: does the multi-item handler earn less or sell below cost (ops/multi_guard.py)? If so,
-        alert and tell the agent once to restore shop_a2a to the last version before the multi-item change (v16)."""
-        mg = self.ws.setdefault("multi", {})
-        if time.time() - mg.get("at", 0) < 1800:
-            return
-        mg["at"] = time.time()
-        import multi_guard
-        r = multi_guard.evaluate(self.cfg)
-        mg["last"] = {k: r.get(k) for k in ("ts", "verdict", "why")} | {
-            k: {x: r[k].get(x) for x in ("visits", "conversion", "margin_per_visit")} for k in ("single", "multi")}
-        params = S.read_json(self.dir / "ops" / "params.json", {})
-        for key, label in (("suggest", "함께 사면 좋은 것"), ("member", "단골 할인")):    # the 50/50 tests: decide once
-            sg = r.get(key) or {}
-            mg["last"][key] = sg
-            share = float((params.get(key) or {}).get("share", 0.5))
-            new = {"off": 0.0, "all": 1.0}.get(sg.get("verdict"))
-            if new is not None and new != share and 0 < share < 1 and not self.dry:
-                import brain
-                a0, a1 = sg.get("arm0") or {}, sg.get("arm1") or {}
-                brain.apply_params(self.cfg, "operator", [{"path": f"{key}.share", "value": new, "why": (
-                    f"{key} A/B: arm1 margin/customer {a1.get('margin_per_visit')} vs arm0 {a0.get('margin_per_visit')} "
-                    f"({a1.get('visits')}/{a0.get('visits')} customers) -> {'off' if new == 0 else 'everyone'}")}], False)
-                self.alert(key, "info", f"{label} 시험 판정: {'끔' if new == 0 else '모든 손님에게'} "
-                           f"(고객당 이익 시험 {a1.get('margin_per_visit')} / 대조 {a0.get('margin_per_visit')})")
-        if r["verdict"] != "rollback":
-            return
-        text = "여러 품목 판매가 손해: " + "; ".join(r["why"]) + " → 에이전트에게 shop_a2a를 v16으로 되돌리라고 알림"
-        self.alert("multi", "crit", text)
-        if time.time() - mg.get("told", 0) > 6 * 3600 and not self.dry:
-            mg["told"] = time.time()
-            self.tell_agent(escalate_why="여러 품목 판매 롤백", text=(
-                "[운영 감시] 여러 품목 주문 처리가 손해입니다: " + "; ".join(r["why"]) + ". 지금 shop_a2a를 "
-                "tools/.deprecated/shop_a2a@16 의 내용(여러 품목 변경 전 판)으로 되돌려 새 판으로 forge하세요. "
-                "되돌린 뒤 '쌀 있나요?'에 1초 안에 주문서가 나오는지 확인하고, 원인은 a2a_new에서 따로 고칩니다."))
-
     def check_forum_tick(self):
         """Keep our forum sign on the page customers read. The handler posts (code, no model) after any message once
         params.forum_minutes have passed, so when customers stop writing, the posts stop too (11-25 15:00-16:00: 3 posts
@@ -941,6 +905,8 @@ class Watch:
             elif i["owner"] == "strategist":
                 bs = self.sd / "brain_state.json"
                 b = S.read_json(bs, {})
+                if now - b.get("strategist_at", 0) < 3 * 3600:  # slow goals (cash rank) must not wake Opus over and over
+                    continue
                 b["strategist_at"] = min(b.get("strategist_at", 0), now - 6 * 3600 + 1800)   # runs within 30 min
                 b["wake_reason"] = text[:200]
                 S.write_json_atomic(bs, b)
@@ -1144,7 +1110,7 @@ class Watch:
             for check in (lambda: self.check_kit(extra), lambda: self.check_endpoint(extra),
                           lambda: self.check_proxy(extra), lambda: self.check_market(extra, status),
                           lambda: self.check_credits(extra, status), self.check_logs, self.check_react,
-                          self.check_tools, self.check_probe, self.check_orders, self.check_multi, self.check_card, self.check_forum_tick, self.check_findings, self.check_tasks, self.check_wallet, self.check_events, self.check_prices,
+                          self.check_tools, self.check_probe, self.check_orders, self.check_card, self.check_forum_tick, self.check_findings, self.check_tasks, self.check_wallet, self.check_events, self.check_prices,
                           lambda: self.check_market_position(status),
                           lambda: self.check_wallet_disk(status),
                           self.archive_rotated_log,

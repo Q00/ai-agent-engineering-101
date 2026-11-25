@@ -587,12 +587,6 @@ def collect(cfg):
                            for t in tl if t.get("status") == "open"] + \
                           [{k: t.get(k) for k in ("id", "text", "check", "by", "status", "tells", "created", "closed_at")}
                            for t in tl if t.get("status") != "open"][-6:]
-    multi = (ws.get("multi") or {}).get("last")        # multi-item handler: help or harm (watch check_multi, ops/multi_guard.py)
-    if multi:
-        status["multi"] = multi
-    adv = read_json(cfg["state_dir"] / "advice.json", None)
-    if adv:
-        status["advice"] = adv
     aud = read_json(cfg["state_dir"] / "audit.json", None)
     if aud:
         status["audit"] = {k: aud.get(k) for k in ("at", "problem", "report", "check", "last_verdict", "verdict_why", "params_changed",

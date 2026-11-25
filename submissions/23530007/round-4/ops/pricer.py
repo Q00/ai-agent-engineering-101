@@ -214,7 +214,7 @@ def run(cfg, dry=False):
     level_since = st.get("level_since") or (now - 6 * 3600)
     arms = arm_result(cfg, level_since)
     step, level_why = level_move(arms, float(price.get("arm_gap", 0.08)))
-    if step and now - st.get("level_changed", 0) >= LEVEL_GAP:
+    if False and step and now - st.get("level_changed", 0) >= LEVEL_GAP:   # 11-25 20:00: off (arm gains were noise; price.match sets contested prices)
         for k in LEVEL_KEYS:
             node, key = price, k.split(".")
             for part in key[:-1]:

@@ -65,7 +65,7 @@ def changed_files(cfg):
 
 def smoke(cfg):
     code = ("import sys; sys.path.insert(0, 'ops')\n"
-            "import status as S, detect, selfcheck, scorecard, tasks, brain, pricer, investigate, market_db, card, multi_guard, diagnose\n"
+            "import status as S, detect, selfcheck, scorecard, tasks, brain, pricer, investigate, market_db, card, diagnose\n"
             "import importlib; importlib.import_module('watch')\n"
             "cfg = S.config(); ctx = []\n"
             "r = detect.run(cfg, ctx); sc = selfcheck.run(cfg); scorecard.build(ctx[0], r['findings'] + sc['findings'], {})\n"
