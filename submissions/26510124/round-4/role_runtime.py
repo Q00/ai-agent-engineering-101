@@ -16,6 +16,7 @@ from tool_safety import ToolSafety, CONTRACT as SAFETY_CONTRACT, write_json
 from tool_recovery import card_contracts, REPAIR_INSTRUCTIONS
 from repair_budget import RepairBudget
 from strategy.observations import NORMALIZATION_GUIDE
+from runtime_migrations import quarantine_test_refund
 
 kit = load_kit()
 BaseMind, BaseToolbox = kit.Mind, kit.Toolbox
@@ -193,6 +194,7 @@ statistics writes cannot lose another role's update.
 """
     def __init__(self, root, ctx):
         self.execution_lock = threading.RLock()
+        quarantine_test_refund(root)
         super().__init__(root, ctx)
         self.safety = ToolSafety(root, market=None if ctx['market'] == 'http://offline.invalid' else ctx['market'])
         self.safety_failure = None
