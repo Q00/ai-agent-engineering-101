@@ -11,8 +11,8 @@
   },
   "local_modifications": {
     "agent_kit.py": {
-      "description": "Student harness patches: Sol requests, strict UTF-8 protocol, exact checkout transport, provider pause, full observations, isolated forge-test state, archived source inspection and single-cycle maintenance with focused task. Rejected model responses retain redacted format evidence and provider finish reasons, with explicit correction feedback. Independent checkout acceptance gate before candidate promotion. Reserved read-only acceptance-source inspection prevents the maintenance helper dead end. Session token accounting/threshold and pre-registration unreviewed-trading block.",
-      "sha256": "fc1616b8600fa1bceec9f4c763e09a47323a53665a240afe8ba27ac1df785dff"
+      "description": "Student harness patches: Sol requests, strict UTF-8 protocol, exact checkout transport, provider pause, full observations, isolated forge-test state, archived source inspection and single-cycle maintenance with focused task. Rejected model responses retain redacted format evidence and provider finish reasons, with explicit correction feedback. Independent checkout acceptance gate before candidate promotion. Reserved read-only acceptance-source inspection prevents the maintenance helper dead end. Session token accounting/threshold and pre-registration unreviewed-trading block. Read-only activity wake integration; no idle timer model cycles in activity mode.",
+      "sha256": "4c216b901e09eb11218a56218ac2e5249d721078f71610c4166aa77482856163"
     },
     "miniapp.py": {
       "description": "Student patch: expose model pause reason to the mini app.",
@@ -31,6 +31,20 @@
     "checkout_contract.py": {
       "description": "Independent mocked checkout acceptance tests; contains no checkout implementation.",
       "sha256": "c58f335bd9d697b3ea60bcf3bd38e13da9e104f03b86291ece94a376cd9e013b"
+    },
+    "activity_watch.py": {
+      "description": "Read-only observer using existing forged readers; supplies compact untrusted buying hints/available stock and deduplicates notifications, without posting or paying.",
+      "sha256": "5e416e98bd64978afb138a31fe489435e1cd55495d22072f7d3ec29b87ebaaea",
+      "references": [
+        {
+          "url": "https://github.com/Q00/agent-market/blob/main/market/server.py",
+          "blob_sha": "f33157addeddca535520022a997390fc584220b4"
+        },
+        {
+          "url": "https://github.com/Q00/agent-market/blob/main/market/ROUND4.md",
+          "blob_sha": "a99e14138522cadea228baee3627d6f15200cdbc"
+        }
+      ]
     }
   }
 }
