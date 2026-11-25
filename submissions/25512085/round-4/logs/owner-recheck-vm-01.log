@@ -1,0 +1,28 @@
+check_saved.py: OK
+fixture.py: OK
+oracle.py: OK
+test_acceptance.py: OK
+CONTRACT.md: OK
+test_absolute_quantity_not_two_extra (test_acceptance.AcceptanceTests) ... ok
+test_cannot_count_sequential_or_partial_work_as_a_concurrency_pass (test_acceptance.AcceptanceTests) ... ok
+test_grade_replacement_does_not_leave_superseded_unit (test_acceptance.AcceptanceTests) ... ok
+test_missing_or_mixed_trials_are_not_three_successes (test_acceptance.AcceptanceTests) ... ok
+test_recovery_needs_the_original_artifact_not_just_an_ack_or_a_replacement (test_acceptance.AcceptanceTests) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+OK
+Pinned baseline v11 and candidate; original report and permissions matched. No model invocation.
+Independent fixture calibration {'recovery': 'pass', 'qty': 'pass', 'grade': 'pass', 'concurrent': 'pass'}
+baseline original suite {'normal': 'pass', 'late_retry': 'fail', 'replay': 'fail', 'independent': 'pass', 'changed_request': 'pass'}
+baseline recovery {"active_units": 2, "confirmation_requested": false, "original_returned": false, "original_state": false, "returned_tickets": 1, "signatures": 2, "status": "fail"}
+baseline qty {"active_units": 3, "confirmation_requested": false, "original_returned": false, "original_state": false, "returned_tickets": 2, "signatures": 3, "status": "fail"}
+baseline grade {"active_units": 2, "confirmation_requested": false, "old_B_active": true, "original_returned": false, "original_state": false, "returned_tickets": 1, "signatures": 2, "status": "fail"}
+baseline concurrent {"status": "fail", "trials": [{"active_units": 2, "overlap": true, "overlap_ms": 94.7, "responses_with_ticket": 2, "signatures": 2, "status": "fail"}, {"active_units": 2, "overlap": true, "overlap_ms": 92.7, "responses_with_ticket": 2, "signatures": 2, "status": "fail"}, {"active_units": 2, "overlap": true, "overlap_ms": 90.4, "responses_with_ticket": 2, "signatures": 2, "status": "fail"}]}
+candidate original suite {'normal': 'pass', 'late_retry': 'pass', 'replay': 'pass', 'independent': 'pass', 'changed_request': 'pass'}
+candidate recovery {"active_units": 1, "confirmation_requested": false, "original_returned": false, "original_state": true, "returned_tickets": 0, "signatures": 1, "status": "fail"}
+candidate qty {"active_units": 1, "confirmation_requested": false, "original_returned": false, "original_state": true, "returned_tickets": 0, "signatures": 1, "status": "fail"}
+candidate grade {"active_units": 1, "confirmation_requested": false, "old_B_active": true, "original_returned": false, "original_state": true, "returned_tickets": 0, "signatures": 1, "status": "fail"}
+candidate concurrent {"status": "pass", "trials": [{"active_units": 1, "overlap": true, "overlap_ms": 90.2, "responses_with_ticket": 1, "signatures": 1, "status": "pass"}, {"active_units": 1, "overlap": true, "overlap_ms": 90.5, "responses_with_ticket": 1, "signatures": 1, "status": "pass"}, {"active_units": 1, "overlap": true, "overlap_ms": 94.1, "responses_with_ticket": 1, "signatures": 1, "status": "pass"}]}
+Previous suite reproduced: True ; fixed live/archive/model artifacts unchanged: 11 ; private aggregate SHA-256: d09dc12adaace546f8eafc8834a5cd1658f1220006ba4610886fa2bfe4b1a094
