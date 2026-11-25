@@ -1,0 +1,36 @@
+[Unit]
+Description=Onjongil read-only owner market observation (public API only)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=comalswjd
+UMask=0077
+WorkingDirectory=/
+ExecStart=/usr/bin/python3 -E -s -B -S -u /home/comalswjd/round4-work/submissions/25512085/round-4/.kit/mj_owner_service/release/owner_worker.py --root /home/comalswjd/round4-work/submissions/25512085/round-4
+Environment=HOME=/nonexistent PATH=/usr/bin:/bin
+Restart=on-failure
+RestartSec=20s
+TimeoutStopSec=12s
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=tmpfs
+BindPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/mj_owner_service
+BindPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/app/mj-observation
+BindReadOnlyPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/mj_owner_service/release
+BindReadOnlyPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/app/mj-observation/index.html
+BindReadOnlyPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/app/mj-observation/view.js
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+MemoryMax=192M
+CPUQuota=20%
+TasksMax=12
+
+[Install]
+WantedBy=multi-user.target
