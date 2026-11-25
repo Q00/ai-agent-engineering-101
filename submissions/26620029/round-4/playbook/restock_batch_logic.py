@@ -2,13 +2,13 @@
 # a SKU already in stock is skipped (breadth, not depth), total stock stays under MAX_UNITS, 1 unit each above 40 units, unit cost <= 0.65 of list, 10% of balance per lot,
 # cash floor from playbook/safety.json, one quote per 10 s, 150 s budget, 429 (window closed) returns at once.
 import json, pathlib, time, httpx
-MAX_UNITS, MAX_NEW, REC = 150, 8, "state/restock_batch.json"
+MAX_UNITS, SOFT, CORE, MAX_NEW, REC = 150, 80, 20, 8, "state/restock_batch.json"
 
 def run(args, kit):
     sim = args.get("_sim") if kit.testing else None
     h = {"authorization": "Bearer " + kit.token("shop")}
     def post(body):
-        if sim: return sim["quotes"].pop(0) if "sku" in body else (200, {"units": ["u"]})
+        if sim: return (sim["quotes"].pop(0) if sim["quotes"] else (429, {"wait": 1})) if "sku" in body else (200, {"units": ["u"]})
         r = httpx.post(kit.market + "/api/supply", headers=h, json=body, timeout=25)
         try: return r.status_code, r.json()
         except Exception: return r.status_code, {"text": r.text[:200]}
@@ -22,6 +22,9 @@ def run(args, kit):
     floor = max(s["cash_floor_min"], int(s["cash_floor_ratio"] * (s.get("start_credits") or bal)))
     cj = {} if args.get("candidates") else json.loads(pathlib.Path("playbook/r4_candidates.json").read_text(encoding="utf-8"))
     cands = args.get("candidates") or cj["candidates"] + cj.get("extra", [])
+    core = {c["sku"] for c in (args.get("candidates") or cj["candidates"])[:CORE]}
+    if len(units) >= SOFT:                    # money in stock is not score: above 80 units only refill the 20 best sellers
+        cands = [c for c in cands if c["sku"] in core]
     import re
     big = lambda c: bool(re.search(r"(\d{2,}\s*(개입|개|봉|입|알|구|팩|병|T))|박스|[3-9]\s*kg|\d{2,}\s*kg|대용량|업소용", c.get("name", "")))
     cands = sorted(cands, key=lambda c: (big(c), cands.index(c)))           # small packs first: customers refuse 6-32 piece packs
