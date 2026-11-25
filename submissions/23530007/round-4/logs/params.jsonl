@@ -200,3 +200,6 @@
 {"path": "price.adj.신선과일", "old": -0.04, "new": -0.06, "why": "폐기 2개(6시간)", "role": "pricer", "ts": 1795576871}
 {"path": "plan.min_lot_gain", "old": 700, "new": 500, "why": "최근 세 창이 2로트 이하였습니다. 전략가가 정한 기준(5로트 미만 + 재고 원가 80% 미만)에 해당하므로 700에서 500으로 내려 로트를 늘립니다. 로트당 gas 205보다는 충분히 큽니다.", "role": "analyst", "ts": 1795577255}
 {"ts": 1795577442, "role": "operator", "path": "quote.fresh*_min_hours", "old": {"fresh48_min_hours": 20, "fresh168_min_hours": 48, "long_min_days": 5, "skip_goods_grade": ["C"]}, "new": {"fresh48_min_hours": 12, "fresh168_min_hours": 30}, "why": "20 h / 48 h rejected most lots of 3-4 (each food unit is C with p=0.25, so a lot of 4 has no C only 32% of the time): the 12:01 window bought 2 lots, 3 units"}
+{"path": "shelf.max_units", "old": 160, "new": 200, "why": "진열 상한 160이 경쟁사(179)보다 낮아 재고 수 때문에 점유율을 잃고 있습니다. 상한을 200으로 올립니다.", "role": "auditor", "ts": 1795577774}
+{"path": "shelf.min_units", "old": 160, "new": 200, "why": "진열 목표를 160에서 200으로 올려 경쟁사 179를 넘깁니다. 원가 585k는 목표 790k 안에 있고 지갑 여유도 충분합니다.", "role": "auditor", "ts": 1795577774}
+{"path": "plan.market_depth", "old": 0.5, "new": 0.7, "why": "경쟁사가 많이 파는 SKU(계란 26개, 시금치 18개 등)를 더 깊게 사서 갭을 줄입니다. 0.5에서 0.7로 올립니다.", "role": "auditor", "ts": 1795577774}

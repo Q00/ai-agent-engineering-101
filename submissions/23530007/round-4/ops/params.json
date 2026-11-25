@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 75,
+  "version": 76,
   "price": {
     "long_life": {
       "d14": 0.92,
@@ -55,7 +55,7 @@
     "min_lot_gain": 500,
     "max_list_price": 300000,
     "goods": false,
-    "market_depth": 0.5,
+    "market_depth": 0.7,
     "qty_max": 8
   },
   "quote": {
@@ -67,12 +67,12 @@
     ]
   },
   "forum_minutes": 30,
-  "updated": "2026-11-25T12:27:35+09:00",
-  "updated_by": "operator",
+  "updated": "2026-11-25T12:36:14+09:00",
+  "updated_by": "auditor",
   "shelf": {
-    "min_units": 160,
+    "min_units": 200,
     "rival_ratio": 0.6,
-    "max_units": 160,
+    "max_units": 200,
     "_doc": "units on the shelf (what customers see before choosing a shop): at least max(min_units, rival_ratio x the largest rival shelf), at most max_units; fill with cheap fast-selling food 3-4 per SKU"
   }
 }

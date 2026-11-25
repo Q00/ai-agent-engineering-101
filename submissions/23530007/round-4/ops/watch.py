@@ -693,6 +693,7 @@ class Watch:
                                     "고를 때 재고 개수를 봄. 에이전트에게 채우라고 알림")
                 self.alert("shelf", "warn", mp["shelf_text"])
                 escalate.up(f"진열 부족: {mine}/{target}개")
+                self.wake_auditor(f"진열 부족 {mine}/{target}개")
                 if time.time() - mp.get("shelf_told", 0) > 3600:
                     mp["shelf_told"] = time.time()
                     self.tell_agent(escalate_why="진열 부족", text=(
@@ -709,6 +710,7 @@ class Watch:
                                 + " → 전략가를 지금 깨우고 무거운 모델로 대응 (경쟁 가게 진열·가격 확인)")
             self.alert("share", "warn", mp["share_text"])
             escalate.up(mp["share_text"][:80])
+            self.wake_auditor(mp["share_text"][:80])
             if time.time() - mp.get("share_woke", 0) > 3 * 3600:
                 mp["share_woke"] = time.time()
                 bs = self.sd / "brain_state.json"
@@ -716,6 +718,14 @@ class Watch:
                 b["strategist_at"] = 0                    # the brain loop runs the strategist on its next check (5 min)
                 b["wake_reason"] = mp["share_text"]
                 S.write_json_atomic(bs, b)
+
+    def wake_auditor(self, why):
+        """Ask ops/brain.py to run the auditor at its next check (it keeps 20 minutes between audits)."""
+        bs = self.sd / "brain_state.json"
+        b = S.read_json(bs, {})
+        if not b.get("auditor_wake"):
+            b["auditor_wake"] = why
+            S.write_json_atomic(bs, b)
 
     def check_prices(self):
         """Every 10 minutes the price controller (ops/pricer.py): group adjustments and the price level, from live data."""

@@ -38,6 +38,7 @@ import market_db  # noqa: E402
 import status as S  # noqa: E402
 
 ANALYST_EVERY = 3 * 3600
+AUDITOR_EVERY = 3600              # the auditor: diagnose, fix one thing, verify the last fix (watch.py can wake it sooner)
 STRATEGIST_EVERY = 6 * 3600
 ANALYST_GAP = 2 * 3600            # least time between two messages the analyst sends the agent
 STRATEGIST_GAP = 3 * 3600
@@ -60,7 +61,7 @@ BOUNDS = {
     "forum_minutes": (5, 60),
     "shelf.min_units": (80, 300), "shelf.rival_ratio": (0.5, 1.2), "shelf.max_units": (150, 500),
 }
-MAX_CHANGES = {"analyst": 2, "strategist": 4, "operator": 8}     # numbers one run may change (operator: a person or Claude Code by hand)
+MAX_CHANGES = {"analyst": 2, "strategist": 4, "operator": 8, "auditor": 3}     # numbers one run may change (operator: a person or Claude Code by hand)
 TOKENS = Path.home() / ".config" / "ai-agent-market" / "r4_proxy_tokens.key"
 
 COMMON = """You advise the owner of the shop "yms979" in Agent Market Round 4, a two-week market that is the course's
@@ -165,6 +166,92 @@ def apply_params(cfg, role, changes, dry):
             for d in changed:
                 f.write(json.dumps(dict(d, role=role, ts=int(time.time())), ensure_ascii=False) + "\n")
     return done
+
+
+AUDITOR = COMMON + """
+
+You are the AUDITOR. Every hour you do what a careful operator does by hand: read the diagnosis ("picture"), find
+the ONE problem that costs the most sales or money right now, prove its cause with the numbers in the picture, fix it
+with the smallest change that should work, and say how the next audit will know whether it worked.
+Look in this order: (1) health: the handler probe failing, the wallet not matching, the model stuck; (2) the shelf:
+our units against the target and the leading rivals; (3) gaps: units other shops sold of SKUs we did not hold, or held
+too few of, or held only short-dated and asked too little for; (4) quality: our grade mix against the leading rival,
+units expiring; (5) the funnel: offers that sold nothing or were bought elsewhere; (6) restocks: lots bought, units,
+what was skipped and why (a rule that rejects most lots is a bug); (7) price, last: the conversion by price band.
+"recent_param_changes" shows what the strategist, the analyst, the pricer and the operator changed lately and why.
+Do not undo a number another role set in the last 6 hours unless the numbers since then prove its reason wrong; if
+you disagree but the proof is not there yet, leave it and say so in the report (the strategist sets the direction).
+You also get "last_audit": the problem, the fix and the check you set an hour ago, with the same numbers now. Judge
+it first: "kept" if the check moved the right way, "reverted" if it moved the wrong way (your numeric changes from
+that audit are then put back automatically), "too_early" if the window has not passed.
+Return JSON only:
+{"last_audit_verdict": "kept|reverted|too_early|none", "verdict_why": "<Korean, the numbers>",
+ "problem": "<Korean: the one problem now>", "evidence": "<Korean: the numbers that prove the cause>",
+ "params": [{"path": "<allowed path>", "value": <number>, "why": "<Korean>"}]  (at most 3; [] if the fix is not a number),
+ "message": "<one Korean instruction to the shop agent for a fix numbers cannot express, or empty>",
+ "check": {"metric": "<a field of the picture, e.g. share.last_60_min.share or shelves.ours>", "now": <value>,
+           "expect": "<up|down>", "by": "<what value, in how many hours>"},
+ "report": "<2-3 short Korean lines for the owner: what was wrong, what you did, what to watch>"}"""
+AUDITOR = AUDITOR.replace("{BOUNDS}", "; ".join(f"{k} {lo}-{hi}" for k, (lo, hi) in BOUNDS.items()))
+
+
+def revert_params(cfg, changes, dry):
+    """Put back the numbers an earlier audit changed (only where they still hold that audit's value)."""
+    done = []
+    cur = json.loads(PARAMS.read_text(encoding="utf-8"))
+    for ch in changes or []:
+        if "new" not in ch or ch.get("old") is None:
+            continue
+        node, keys = cur, ch["path"].split(".")
+        for k in keys[:-1]:
+            node = node.setdefault(k, {})
+        if node.get(keys[-1]) == ch["new"]:
+            node[keys[-1]] = ch["old"]
+            done.append({"path": ch["path"], "old": ch["new"], "new": ch["old"], "why": "auditor: the last fix did not work, put back"})
+    if done and not dry:
+        cur["version"] = int(cur.get("version") or 0) + 1
+        cur["updated_by"] = "auditor"
+        tmp = PARAMS.with_name(".params.json.tmp")
+        tmp.write_text(json.dumps(cur, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        tmp.replace(PARAMS)
+        with open(cfg["dir"] / "logs" / "params.jsonl", "a", encoding="utf-8") as f:
+            for d in done:
+                f.write(json.dumps(dict(d, role="auditor", ts=int(time.time())), ensure_ascii=False) + "\n")
+    return done
+
+
+def run_auditor(cfg, dry=False, why="schedule"):
+    import diagnose
+    pic = diagnose.picture(cfg)
+    last = S.read_json(cfg["state_dir"] / "audit.json", None)
+    payload = {"why_now": why, "picture": pic,
+               "last_audit": {k: last.get(k) for k in ("at", "problem", "params_changed", "message", "check")} if last else None,
+               "recent_param_changes": [json.loads(x) for x in tail(cfg["dir"] / "logs" / "params.jsonl", 3000).splitlines()[1:]
+                                        if x.strip().startswith("{")][-8:]}
+    text, model = chat(cfg, "auditor", AUDITOR, json.dumps(payload, ensure_ascii=False, default=str)[:70000], 6000, timeout=300)
+    out = parse_json(text) or {"report": text[:800]}
+    reverted = []
+    if last and out.get("last_audit_verdict") == "reverted":
+        reverted = revert_params(cfg, last.get("params_changed"), dry)
+    changed = apply_params(cfg, "auditor", out.get("params"), dry)
+    sent = None
+    if out.get("message"):
+        st = S.read_json(cfg["state_dir"] / "brain_state.json", {})
+        if time.time() - st.get("auditor_sent", 0) >= 1800:
+            sent = tell(cfg, "진단", out["message"], dry)
+            st["auditor_sent"] = time.time()
+            S.write_json_atomic(cfg["state_dir"] / "brain_state.json", st)
+    audit = {"at": int(time.time()), "why": why, "model": model, "problem": out.get("problem"), "evidence": out.get("evidence"),
+             "params_changed": changed, "reverted": reverted, "message": out.get("message"), "check": out.get("check"),
+             "last_verdict": out.get("last_audit_verdict"), "verdict_why": out.get("verdict_why"), "report": out.get("report"),
+             "share_1h": ((pic.get("share") or {}).get("last_60_min") or {}).get("share"), "shelf": (pic.get("shelves") or {}).get("ours")}
+    if not dry:
+        S.write_json_atomic(cfg["state_dir"] / "audit.json", audit)
+        hist = S.read_json(cfg["state_dir"] / "audits.json", []) or []
+        S.write_json_atomic(cfg["state_dir"] / "audits.json", (hist + [audit])[-48:])
+    log(cfg, {"role": "auditor", "why": why, "model": model, "out": out, "params_changed": changed, "reverted": reverted,
+              "sent": bool(sent), "agent_reply": sent})
+    return audit
 
 
 def token(client):
@@ -357,6 +444,15 @@ def loop(cfg, dry):
                 s = run_strategist(cfg, dry, why or "schedule")
                 print("[brain]", (s.get("summary") or "")[:400], flush=True)
                 st = S.read_json(cfg["state_dir"] / "brain_state.json", {})
+            st = S.read_json(cfg["state_dir"] / "brain_state.json", {})
+            awhy = st.pop("auditor_wake", None)               # watch.py wakes the auditor on a share or shelf alarm
+            if now - st.get("auditor_at", 0) >= AUDITOR_EVERY or (awhy and now - st.get("auditor_at", 0) >= 1200):
+                st["auditor_at"] = now
+                S.write_json_atomic(cfg["state_dir"] / "brain_state.json", st)
+                print(f"[brain] {S.now_kst():%H:%M} auditor ({awhy or 'schedule'})", flush=True)
+                a = run_auditor(cfg, dry, awhy or "schedule")
+                print("[brain]", (a.get("report") or "")[:400], flush=True)
+                st = S.read_json(cfg["state_dir"] / "brain_state.json", {})
             if now - st.get("analyst_at", 0) >= ANALYST_EVERY:
                 print(f"[brain] {S.now_kst():%H:%M} analyst", flush=True)
                 a = run_analyst(cfg, dry)
@@ -371,7 +467,7 @@ def loop(cfg, dry):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("cmd", choices=["loop", "analyst", "strategist"])
+    ap.add_argument("cmd", choices=["loop", "analyst", "strategist", "auditor"])
     ap.add_argument("--dir")
     ap.add_argument("--state-dir")
     ap.add_argument("--market")
@@ -382,6 +478,8 @@ def main():
     cfg = S.config(a)
     if a.cmd == "loop":
         loop(cfg, a.dry_run)
+    elif a.cmd == "auditor":
+        print(json.dumps(run_auditor(cfg, a.dry_run, "manual"), ensure_ascii=False, indent=1, default=str))
     elif a.cmd == "analyst":
         print(json.dumps(run_analyst(cfg, a.dry_run), ensure_ascii=False, indent=1))
     else:

@@ -1297,6 +1297,18 @@ function renderDash() {
   // our shop answering a test customer (ops/watch.py every 10 minutes)
   const pr = obj(s.probe);
   if (Object.keys(pr).length) h += `<section class="card"><h3>응대 점검</h3><p class="mut">${pr.ok ? '<span class="tagok">정상</span>' : '<span class="tagbad">이상</span>'} · ${num(pr.s) != null ? pr.s + '초' : ''}${pr.offer ? ' · 제안 있음' : ''}<br>${esc(String(pr.q || ''))} · ${pr.ts ? esc(rel(toMs(pr.ts))) : ''}</p></section>`;
+  // the auditor: every hour one problem, one fix, and whether the last fix worked
+  const au = obj(s.audit);
+  if (au.report) {
+    const vw = {kept: '<span class="tagok">효과 있음 · 유지</span>', reverted: '<span class="tagbad">효과 없음 · 되돌림</span>', too_early: '판단하기 이름', none: '첫 진단'}[au.last_verdict] || '';
+    const pc = (Array.isArray(au.params_changed) ? au.params_changed : []).filter(c => obj(c).new !== undefined);
+    h += `<section class="card span2"><h3>자동 진단<span class="r">${au.at ? esc(rel(toMs(au.at))) : ''} · 매시간</span></h3>
+      <div class="advice">${esc(String(au.report))}</div>
+      ${au.problem ? `<p class="mut"><b>문제</b> ${esc(String(au.problem))}</p>` : ''}
+      ${pc.length ? `<p class="mut"><b>바꾼 값</b> ${pc.map(c => esc(String(obj(c).path)) + ' ' + esc(String(obj(c).old)) + '→' + esc(String(obj(c).new))).join(', ')}</p>` : ''}
+      ${au.check ? `<p class="mut"><b>확인 기준</b> ${esc(String(obj(au.check).metric || ''))}: ${esc(String(obj(au.check).by || ''))}</p>` : ''}
+      ${vw ? `<p class="mut"><b>지난 조치</b> ${vw}${au.verdict_why ? ' — ' + esc(String(au.verdict_why)) : ''}</p>` : ''}</section>`;
+  }
   // the strategist's direction and the analyst's advice (buttons send the advice to the agent as the owner)
   const sg = obj(s.strategy);
   if (sg.summary) h += `<section class="card span2"><h3>전략<span class="r">${sg.at ? esc(rel(toMs(sg.at))) : ''}${sg.model ? ' · ' + esc(String(sg.model)) : ''}</span></h3><div class="advice">${esc(String(sg.summary))}</div></section>`;

@@ -526,6 +526,10 @@ def collect(cfg):
     adv = read_json(cfg["state_dir"] / "advice.json", None)
     if adv:
         status["advice"] = adv
+    aud = read_json(cfg["state_dir"] / "audit.json", None)
+    if aud:
+        status["audit"] = {k: aud.get(k) for k in ("at", "problem", "report", "check", "last_verdict", "verdict_why", "params_changed",
+                                                    "reverted", "share_1h", "shelf")}
     strat = read_json(cfg["state_dir"] / "strategy.json", None)
     if strat:
         status["strategy"] = {k: strat.get(k) for k in ("at", "summary", "targets", "model")}
