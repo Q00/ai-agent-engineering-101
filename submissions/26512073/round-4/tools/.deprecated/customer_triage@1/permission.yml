@@ -1,0 +1,10 @@
+name: customer_triage
+description: Answer stockout inquiries from verified inventory; defer other messages.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 10
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 1

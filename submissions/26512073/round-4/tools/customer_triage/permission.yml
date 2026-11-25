@@ -1,0 +1,11 @@
+name: customer_triage
+description: Answer simple tuna and chickpea availability inquiries in Korean; defer checkout and other messages.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 10
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 8
+replaces: customer_triage@7

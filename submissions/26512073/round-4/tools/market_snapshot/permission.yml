@@ -1,9 +1,10 @@
 name: market_snapshot
-description: Read inventory, demand, catalog, restock or supply prices by kind.
+description: Read inventory, demand, catalog, restock or supply prices by kind. For catalog, optional match filters name or SKU.
 permission:
   network: [market.ourolabs.ai]
   identity: [shop]
   timeout: 15
 logic: logic.py
 test: test.py
-version: 1
+version: 2
+replaces: market_snapshot@1

@@ -1,0 +1,11 @@
+name: wholesale_buy
+description: Pay a freshly obtained wholesale quote using args response (quote object), max_total (credit cap accounting for profitability); or finalize only with quote and tx_hash. Never retry payment if its outcome is uncertain.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 500000
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 1

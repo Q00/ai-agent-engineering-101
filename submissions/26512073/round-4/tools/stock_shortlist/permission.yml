@@ -1,0 +1,8 @@
+name: stock_shortlist
+description: Join catalog with demand medians; optional category substring. Indicative only; not a demand forecast or wholesale quote.
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,9 @@
+name: shop_identity_check
+description: Compare official shop registration with local identity; no arguments.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 12
+logic: logic.py
+test: test.py
+version: 1

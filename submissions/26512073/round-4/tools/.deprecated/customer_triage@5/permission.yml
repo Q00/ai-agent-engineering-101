@@ -1,0 +1,11 @@
+name: customer_triage
+description: Answer simple tuna stock inquiries in Korean; defer negotiation and checkout.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 10
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 5
+replaces: customer_triage@4
