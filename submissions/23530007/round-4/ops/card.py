@@ -5,8 +5,8 @@
     .venv/bin/python ops/card.py --write    write it into card.json (the kit reads card.json on every request)
 
 Customers choose a shop from its name, card and stock count. The first line names the staples the market buys most
-that we hold right now (short names), so a customer looking for eggs or kimchi sees them at once. A rank claim is made
-only when the public ledger shows it ("최근 24시간 거래 1위"), so the card never says something false.
+that we hold right now (short names), so a customer looking for eggs or kimchi sees them at once. No rank claim (user
+11-25 20:30).
 ops/watch.py (check_card) rewrites it every 30 minutes.
 """
 import argparse
@@ -31,7 +31,7 @@ ALIAS = [("계란", r"(\d+)구", "계란 {}구"), ("총각김치", r"(\d+kg)", "
          ("양파", r"(\d+kg)", "양파 {}"), ("취나물", None, "취나물"), ("요거트", None, "그릭요거트"), ("라면", None, "라면"),
          ("생수", None, "생수")]
 
-BODY = ("여러 가지를 한 번에 말씀하시면 품목마다 주문서를 한꺼번에 드립니다. 등급과 남은 기한은 있는 그대로, "
+BODY = ("여러 가지를 한 번에 말씀하시면 목록을 드리고 주문서는 하나씩 드립니다(buy에는 가게 이름만). 등급과 남은 기한은 있는 그대로, "
         "값은 정가보다 쌉니다. 없는 것은 다음 장(20분마다)에 들여놓습니다.")
 
 
@@ -77,10 +77,7 @@ def describe(cfg, now=None):
             items.append(s)
         if len(items) >= 9:
             break
-    tags = []
-    top = deals.most_common(1)
-    if top and top[0][0] == cfg["name"] and sum(deals.values()) >= 50:
-        tags.append("최근 24시간 거래 1위")
+    tags = []                                            # 11-25 20:30 user: no rank claim in the card
     units = sum(ours.values())
     if units >= 100:
         tags.append(f"진열 {units // 10 * 10}개 이상")
