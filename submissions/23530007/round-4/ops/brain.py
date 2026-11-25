@@ -54,7 +54,7 @@ BOUNDS = {
     "shelf.min_units": (80, 300), "shelf.rival_ratio": (0.5, 1.2), "shelf.max_units": (150, 500),
     "stale.h24": (-0.20, 0.0), "stale.h48": (-0.35, 0.0), "plan.dead_market_hours": (6, 72), "plan.min_lot_units": (1, 6),
     "price.match_gap": (0.0, 0.05), "price.match_min_margin": (1.05, 1.30),
-    "stock.fast_budget": (0, 500000), "stock.fast_top": (0, 15), "stock.fast_cover_hours": (1, 8), "stock.fast_share": (0.2, 1.0),
+    "stock.fast_budget": (0, 500000), "stock.window_budget": (0, 300000), "stock.fast_top": (0, 15), "stock.fast_cover_hours": (1, 8), "stock.fast_share": (0.2, 1.0),
 }
 MAX_CHANGES = {"strategist": 4, "operator": 8, "auditor": 3, "reviewer": 3, "investigator": 3, "guard": 12}     # numbers one run may change (operator: a person or Claude Code by hand)
 TOKENS = Path.home() / ".config" / "ai-agent-market" / "r4_proxy_tokens.key"
@@ -98,8 +98,10 @@ DECIDED BY THE OWNER (do not reopen, do not open tasks against them):
 - Multi-item orders: the reply text lists the items (name, grade, price) and NEVER contains a checkout string (eyJ...);
   data carries one checkout; the customer says "다음" for the next one. Customers who copy 855-character checkouts
   break the signature (11-25: 5-8 rejected payments in 3 h); a customer pays with buy and the shop name only.
-- stock.fast_budget is set every 10 minutes by the self-check from the cost we sold (while stock is over the
-  ceiling, cash must rise); do not set it. Ask for more stock through goals, not by raising this number.
+- CREDITS AND NET WORTH BOTH RISE (user 11-25 21:05): stock.window_budget (one window's total buying) and
+  stock.fast_budget are set every 10 minutes by the self-check to the cost we sold in the last 20 minutes, so the stock's
+  cost stays flat and the whole gain lands in the wallet. Do not set them. Deeper best sellers (depth.targets) come from
+  not buying slow SKUs inside that budget, never from a bigger budget.
 - forum_minutes stays 5.
 
 PRICE AND SHARE (learned 11-25): customers ask several shops and remember prices. At 13:18-13:50 the fresh levels were

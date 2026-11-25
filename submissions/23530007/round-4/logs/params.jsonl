@@ -353,3 +353,8 @@
 {"path": "stock.fast_cover_hours", "old": 4, "new": 5, "why": "same bridge: eggs ~52, kimchi ~27, 시금치 ~18 until restock reads depth.targets (task #43)", "role": "operator", "ts": 1795607445}
 {"path": "price.match", "old": 18, "new": 18, "why": "rival prices (cheapest credible seller, 3 h): 18 SKUs, 1 moved; Gab7c8b3d 0.65, G02f9f99c 0.759, G159be1f8 0.583, G35745411 0.818, G0746760c 0.657, Gdd41552f 0.564", "role": "pricer", "ts": 1795607709}
 {"path": "price.market_avg", "old": 0, "new": 17, "why": "3 h market average sale price per SKU (5+ sales): G0746760c 3280, G82c2dc86 5810, G1f5bc355 6480, Gab7c8b3d 8770, G3c4127d8 6410", "role": "pricer", "ts": 1795607709}
+{"path": "price.match", "old": 18, "new": 18, "why": "rival prices (cheapest credible seller, 3 h): 18 SKUs, 1 moved; Gab7c8b3d 0.65, G02f9f99c 0.759, G159be1f8 0.583, G35745411 0.818, G0746760c 0.682, Gdd41552f 0.564", "role": "pricer", "ts": 1795607917}
+{"path": "price.market_avg", "old": 17, "new": 17, "why": "3 h market average sale price per SKU (5+ sales): G82c2dc86 5810, G1f5bc355 6480, Gab7c8b3d 8770, G3c4127d8 6410, G5c96ee78 2800", "role": "pricer", "ts": 1795607917}
+{"path": "stock.fast_budget", "old": 150000, "new": 180000, "why": "selfcheck 재고 유지: 재고 원가 1,651,062 > 상한 1,200,000, 지난 1시간 판 원가 177,492 → 창당 빠른 줄 예산 180,000", "role": "operator", "ts": 1795608041}
+{"path": "stock.fast_budget", "old": 180000, "new": 40000, "why": "selfcheck 현금도 오르게: 지난 1시간 판 원가 182,914 → 창당 매입 한도 60,000 (호출 1.4번이면 호출당 40,000)", "role": "operator", "ts": 1795608182}
+{"path": "stock.window_budget", "old": null, "new": 60000, "why": "selfcheck 창당 전체 매입 한도 = 지난 20분 판 원가 (182,914/3)", "role": "operator", "ts": 1795608182}

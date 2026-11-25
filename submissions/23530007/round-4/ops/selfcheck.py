@@ -33,7 +33,7 @@ PINNED = {
 }
 # goal -> (settings that move it, True if raising the setting makes the goal worse)
 HARMS = {
-    "cash_trend": (("stock.fast_budget", "stock.ceiling", "stock.fast_share", "stock.fast_cover_hours", "stock.multiplier",
+    "cash_trend": (("stock.window_budget", "stock.fast_budget", "stock.ceiling", "stock.fast_share", "stock.fast_cover_hours", "stock.multiplier",
                     "stock.floor", "plan.qty_max", "plan.market_depth"), True),
     "stock_cost": (("stock.fast_budget", "stock.ceiling", "stock.fast_share", "stock.fast_cover_hours", "stock.multiplier",
                     "stock.floor", "plan.qty_max", "plan.market_depth"), True),
@@ -190,22 +190,22 @@ def run(cfg, ws=None, now=None):
         cur = int(stock.get("fast_budget") or 0)
         if (params.get("endgame") or {}).get("no_buy"):      # the endgame stopped buying: never hand out a budget again
             scost = None
-        if scost and ceil:
-            want = 350000 if scost < ceil else int(max(30000, min(350000, sold_cost / 3 * 1.0 / max(1, calls_per_window))) // 10000 * 10000)
-            # the best sellers' depth (ops/depth.py, user 11-25 20:35): fund the gap to the targets on top of the flat budget,
-            # at most 200k a window; slow SKUs stay unbought while over the ceiling, so stock moves into the best sellers
-            tg = ((params.get("depth") or {}).get("targets") or {})
-            if tg and scost >= ceil:
-                inv = ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
-                have, unit_cost = {}, {}
-                for u in inv:
-                    have[u.get("sku")] = have.get(u.get("sku"), 0) + 1
-                    unit_cost[u.get("sku")] = int(u.get("cost") or 0)
-                gap = sum(max(0, t - have.get(sku, 0)) * unit_cost.get(sku, 6000) for sku, t in tg.items())
-                want = int(min(350000, max(want, want + min(200000, gap) / max(1, calls_per_window))) // 10000 * 10000)
-            if cur and abs(want - cur) >= 0.2 * cur:
+        if scost is not None:
+            # USER GOAL 11-25 21:05: credits AND net worth must both rise. A window may spend at most what we sold at cost
+            # in the last 20 minutes (the hour's sold cost / 3), whatever the ceiling: the stock's cost stays flat and the
+            # whole gain (sale - fee - cost) lands in the wallet. Best sellers get deeper only by not buying slow SKUs
+            # (ops/depth.py targets come first inside this budget), never by a bigger budget. Below the shelf target the
+            # window may spend 20% more so the shelf can recover.
+            units = sum(1 for _ in ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or [])
+            shelf_low = units and units < 0.9 * float((params.get("shelf") or {}).get("min_units") or 0)
+            per_window = sold_cost / 3 * (1.2 if shelf_low else 1.0)
+            want = int(max(20000, min(250000, per_window / max(1, calls_per_window))) // 10000 * 10000)
+            wb = int(max(20000, min(250000, per_window)) // 10000 * 10000)
+            if cur != want and (not cur or abs(want - cur) >= 0.15 * cur):
                 fixes.append({"path": "stock.fast_budget", "value": want,
-                              "why": f"selfcheck 재고 유지: 재고 원가 {scost:,} {'>' if scost >= ceil else '<'} 상한 {ceil:,.0f}, 지난 1시간 판 원가 {sold_cost:,} → 창당 빠른 줄 예산 {want:,}"})
+                              "why": f"selfcheck 현금도 오르게: 지난 1시간 판 원가 {sold_cost:,} → 창당 매입 한도 {wb:,} (호출 {calls_per_window:.1f}번이면 호출당 {want:,})"})
+            if int(stock.get("window_budget") or 0) != wb:
+                fixes.append({"path": "stock.window_budget", "value": wb, "why": f"selfcheck 창당 전체 매입 한도 = 지난 20분 판 원가 ({sold_cost:,}/3)"})
     except Exception:
         pass
 

@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 161,
+  "version": 164,
   "price": {
     "long_life": {
       "d14": 0.96,
@@ -46,7 +46,7 @@
       "Gab7c8b3d": {
         "B": 0.635,
         "*": 0.65,
-        "n": 52,
+        "n": 54,
         "by": "SUNGJINHO",
         "A": 0.73
       },
@@ -60,7 +60,7 @@
       "G159be1f8": {
         "B": 0.563,
         "*": 0.583,
-        "n": 17,
+        "n": 19,
         "by": "골목상회"
       },
       "G35745411": {
@@ -71,10 +71,11 @@
         "B": 0.617
       },
       "G0746760c": {
-        "*": 0.657,
+        "B": 0.657,
+        "*": 0.682,
         "n": 12,
         "by": "아마-ZONE",
-        "B": 0.657
+        "A": 0.876
       },
       "Gdd41552f": {
         "B": 0.564,
@@ -107,15 +108,15 @@
         "n": 5,
         "by": "SUNGJINHO"
       },
+      "G010b96aa": {
+        "*": 0.922,
+        "n": 5,
+        "by": "SUNGJINHO"
+      },
       "G5e1cf31d": {
         "B": 0.699,
         "*": 0.699,
         "n": 5,
-        "by": "SUNGJINHO"
-      },
-      "G010b96aa": {
-        "*": 0.922,
-        "n": 4,
         "by": "SUNGJINHO"
       },
       "G1f5bc355": {
@@ -156,10 +157,6 @@
     "match_gap": 0.02,
     "match_min_margin": 1.1,
     "market_avg": {
-      "G0746760c": {
-        "avg": 3280,
-        "n": 19
-      },
       "G82c2dc86": {
         "avg": 5810,
         "n": 8
@@ -170,7 +167,7 @@
       },
       "Gab7c8b3d": {
         "avg": 8770,
-        "n": 70
+        "n": 72
       },
       "G3c4127d8": {
         "avg": 6410,
@@ -180,13 +177,17 @@
         "avg": 2800,
         "n": 15
       },
+      "G0746760c": {
+        "avg": 3330,
+        "n": 19
+      },
       "G02f9f99c": {
         "avg": 10030,
         "n": 28
       },
       "G159be1f8": {
-        "avg": 2690,
-        "n": 28
+        "avg": 2700,
+        "n": 30
       },
       "G35745411": {
         "avg": 7180,
@@ -217,8 +218,8 @@
         "n": 5
       },
       "G010b96aa": {
-        "avg": 4740,
-        "n": 7
+        "avg": 4620,
+        "n": 8
       },
       "G5e1cf31d": {
         "avg": 7780,
@@ -235,10 +236,11 @@
     "floor": 400000,
     "ceiling": 1200000,
     "wallet_reserve": 1500000,
-    "fast_budget": 150000,
+    "fast_budget": 40000,
     "fast_top": 8,
     "fast_cover_hours": 5,
-    "fast_share": 1.0
+    "fast_share": 1.0,
+    "window_budget": 60000
   },
   "plan": {
     "qty_default": 3,
@@ -265,8 +267,8 @@
     ]
   },
   "forum_minutes": 5,
-  "updated": "2026-11-25T20:55:09+09:00",
-  "updated_by": "pricer",
+  "updated": "2026-11-25T21:03:02+09:00",
+  "updated_by": "operator",
   "shelf": {
     "min_units": 260,
     "rival_ratio": 0.6,

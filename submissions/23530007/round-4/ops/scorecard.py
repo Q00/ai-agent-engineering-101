@@ -69,8 +69,9 @@ def build(c, findings, prev=None):
         ceil = float((params.get("stock") or {}).get("ceiling") or 1)
         cph = cr.get("cash_per_hour_3h")
         if cph is not None:
-            add("cash_trend", "현금 증가 (3시간, 재고가 상한 이상일 때)", cph, f">= {G['cash_trend_min']:,}/h",
-                cph >= G["cash_trend_min"] or scost < ceil, "auditor", f"순자산 {cr.get('networth_per_hour_3h'):,}/h")
+            nph = cr.get("networth_per_hour_3h") or 0           # user 11-25 21:05: credits AND net worth must both rise
+            add("cash_trend", "현금과 순자산 둘 다 증가 (3시간)", f"현금 {cph:,}/h · 순자산 {nph:,}/h", "둘 다 > 0",
+                cph > G["cash_trend_min"] and nph > 0, "auditor", "창당 매입 ≤ 지난 20분 판 원가 (stock.window_budget)")
         add("stock_cost", "재고 원가 / 상한", round(scost / ceil, 2), f"<= {G['stock_over_ceiling_max']}",
             scost / ceil <= G["stock_over_ceiling_max"], "auditor", f"{scost:,} / {ceil:,.0f}")
 

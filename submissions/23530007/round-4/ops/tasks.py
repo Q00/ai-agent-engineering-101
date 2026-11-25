@@ -78,7 +78,7 @@ CHECK_KO = {"fast_restock": "빨리 팔리는 상품이 모자라지 않거나 �
             "complaints_drop": "2시간 동안 결제 거절 불만 없음", "orders_pass": "새 판의 여러 품목 주문 시험 통과",
             "probe_holds_zero": "시험 손님에게 묶인 단위 없음", "forum_recent": "포럼에 30분간 우리 글 3개 이상", "forged": "도구 새 판",
             "offer_field": "새 제안 기록에 필드가 생김", "manual": "진단 역할이 확인",
-            "market_avg_line": "손님처럼 물으면 우리가 쌀 때 시장 평균 한 줄이 붙음", "forum_reply_ok": "새 답글이 우리 언급 글이나 질문 글에만, 판에 박힌 문구 없이", "forum_replied": "그 글들에 우리 답글이 달림", "forum_issue_gone": "2시간 동안 같은 불만이 3건 미만", "depth_ok": "잘 팔리는 품목 재고가 목표의 80% 이상", "offer_match_ok": "2시간 동안 손님 단어와 다른 1번 제안 15% 미만", "forum_winback": "손님 글 답글과 계란 가격 글이 포럼에 있음", "forum_no_rank": "새 포럼 글에 1위 문구 없음", "clear_applied": "12시간 안에 상할 단위를 원가 이하로 제안한 기록", "pay_retry": "손님처럼 제안을 받고 '결제 거절'을 말하면 같은 상품 주문서를 다시 받음"}
+            "window_budget_ok": "최근 3개 창 매입이 창당 한도 이내", "market_avg_line": "손님처럼 물으면 우리가 쌀 때 시장 평균 한 줄이 붙음", "forum_reply_ok": "새 답글이 우리 언급 글이나 질문 글에만, 판에 박힌 문구 없이", "forum_replied": "그 글들에 우리 답글이 달림", "forum_issue_gone": "2시간 동안 같은 불만이 3건 미만", "depth_ok": "잘 팔리는 품목 재고가 목표의 80% 이상", "offer_match_ok": "2시간 동안 손님 단어와 다른 1번 제안 15% 미만", "forum_winback": "손님 글 답글과 계란 가격 글이 포럼에 있음", "forum_no_rank": "새 포럼 글에 1위 문구 없음", "clear_applied": "12시간 안에 상할 단위를 원가 이하로 제안한 기록", "pay_retry": "손님처럼 제안을 받고 '결제 거절'을 말하면 같은 상품 주문서를 다시 받음"}
 
 
 def _forge_mtime(cfg, tool):
@@ -113,6 +113,20 @@ def check(cfg, t, ws, now):
             return None
         holds = S.read_json(cfg["dir"] / "state" / "a2a_holds.json", {}) or {}
         return not any(isinstance(h, dict) and market_db.is_probe(h.get("who")) and float(h.get("until") or 0) > now for h in holds.values())
+    if c == "window_budget_ok":                   # the last 3 windows after the task each spent <= window_budget x 1.15
+        wb = int((((S.read_json(OPS / "params.json", {}) or {}).get("stock") or {}).get("window_budget")) or 0)
+        db = market_db.connect(cfg)
+        try:
+            per = {}
+            for r in db.execute("select ts, data from ledger where kind='supply' and round>=4 and ts>?", (t0,)):
+                d = json.loads(r["data"] or "null") or {}
+                if d.get("shop") == cfg["name"]:
+                    per[int(r["ts"]) // 1200] = per.get(int(r["ts"]) // 1200, 0) + int(d.get("total") or 0)
+        finally:
+            db.close()
+        if len(per) < 3 or not wb:
+            return None
+        return all(v <= wb * 1.15 for k, v in sorted(per.items())[-3:])
     if c == "market_avg_line":                    # ask as a customer: the answer names the market average when we are cheaper
         from ask_shop import ask
         port = (S.read_json(cfg["state_dir"] / "run.json", {}) or {}).get("port") or 8810
