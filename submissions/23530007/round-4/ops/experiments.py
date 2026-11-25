@@ -4,6 +4,9 @@
     .venv/bin/python ops/experiments.py                 list experiments and their numbers now
     .venv/bin/python ops/experiments.py start <path> <b-value> [--why "..."]
 
+Both designs are BANDITS (user 11-25 21:15): A and B run together and the share of B moves toward the one that earns
+more, P(B better) from a normal approximation, kept within 10-90% while learning; adopted at P >= 95% (dropped at
+<= 5%), or at the time limit by P >= 80%.
 Two designs, chosen by the setting:
   customer   price.* and reply settings: customers are split by a hash of (experiment, customer) into A (the current
              value) and B. The shop's pricing library reads params.experiments and uses B's value for B's customers, and
@@ -41,12 +44,25 @@ C_MIN, C_EDGE, C_MAX_H = 150, 0.08, 6
 S_MIN_H, S_MAX_H = 4, 10
 
 
+def p_b_better(a, b):
+    """P(mean of b > mean of a), normal approximation on per-unit values (customers or hours)."""
+    import math
+    if len(a) < 2 or len(b) < 2:
+        return 0.5
+    ma, mb = sum(a) / len(a), sum(b) / len(b)
+    va = sum((x - ma) ** 2 for x in a) / (len(a) - 1)
+    vb = sum((x - mb) ** 2 for x in b) / (len(b) - 1)
+    se = math.sqrt(va / len(a) + vb / len(b)) or 1.0
+    return 0.5 * (1 + math.erf((mb - ma) / se / math.sqrt(2)))
+
+
 def kind_of(path):
     return "customer" if path.startswith(CUSTOMER_PREFIX) and "hours" not in path and "match" not in path else "switchback"
 
 
-def arm_of(name, who):
-    return int(hashlib.sha1(f"{name}:{who}".encode()).hexdigest(), 16) % 2
+def arm_of(name, who, share=0.5):
+    """1 (B) when the customer's hash falls under B's current share (the bandit moves the share toward the winner)."""
+    return 1 if int(hashlib.sha1(f"{name}:{who}".encode()).hexdigest(), 16) % 10000 < share * 10000 else 0
 
 
 def _get(d, path):
@@ -109,7 +125,7 @@ def start(cfg, path, b, why="", by="operator", now=None):
     st[name] = e
     save(cfg, st)
     if kind == "customer":
-        _write_params(cfg, lambda q: q.setdefault("experiments", {}).__setitem__(name, {"path": path, "b": b, "kind": "customer"}),
+        _write_params(cfg, lambda q: q.setdefault("experiments", {}).__setitem__(name, {"path": path, "b": b, "kind": "customer", "share": 0.5}),
                       [{"path": "experiments." + name, "old": None, "new": {"path": path, "a": a, "b": b}, "why": f"A/B 시작 ({by}): {why[:160]}"}])
     _log(cfg, {"event": "start", **{k: e[k] for k in ("name", "path", "a", "b", "kind", "by", "why")}})
     return True, f"A/B 시험 시작: {path} A {a} / B {b} ({'손님별' if kind == 'customer' else '1시간씩 번갈아'})"
@@ -127,7 +143,7 @@ def _customer_metrics(cfg, ctx, e, now):
             continue
         arm = ((o.get("exp") or {}).get(e["name"]))
         if arm is None:
-            arm = arm_of(e["name"], o.get("who"))
+            arm = arm_of(e["name"], o.get("who"), e.get("share", 0.5))
         c = per[int(arm)][o.get("who")]
         if o.get("unit") in sold:
             amt = sold.pop(o["unit"])
@@ -137,7 +153,8 @@ def _customer_metrics(cfg, ctx, e, now):
     for arm, cs in per.items():
         n = len(cs)
         out[arm] = {"customers": n, "gain_per_customer": round(sum(v[0] for v in cs.values()) / n) if n else None,
-                    "conversion": round(sum(1 for v in cs.values() if v[1]) / n, 3) if n else None}
+                    "conversion": round(sum(1 for v in cs.values() if v[1]) / n, 3) if n else None,
+                    "_gains": [v[0] for v in cs.values()]}
     return out
 
 
@@ -169,18 +186,25 @@ def step(cfg, ctx, now=None):
             continue
         if e["kind"] == "customer":
             m = _customer_metrics(cfg, ctx, e, now)
-            e["metrics"] = m
+            pb = p_b_better(m[0].pop("_gains"), m[1].pop("_gains"))
+            # BANDIT (user 11-25 21:15: use A and B together and turn toward the better one): B's share of customers
+            # follows P(B earns more per customer), kept between 10% and 90% while learning
+            share = round(min(0.9, max(0.1, pb)), 2) if m[0]["customers"] >= 30 and m[1]["customers"] >= 30 else 0.5
+            if abs(share - e.get("share", 0.5)) >= 0.05:
+                e["share"] = share
+                _write_params(cfg, lambda q, sh=share: (q.setdefault("experiments", {}).get(e["name"]) or {}).__setitem__("share", sh),
+                              [{"path": f"experiments.{name}.share", "old": None, "new": share, "why": f"밴딧: B가 더 나을 확률 {pb:.0%}"}])
+            e["metrics"] = {**m, "p_b_better": round(pb, 3), "share_b": e.get("share", 0.5)}
             a, b = m[0], m[1]
             hours = (now - e["started"]) / 3600
             verdict = None
-            if a["customers"] >= C_MIN and b["customers"] >= C_MIN and a["gain_per_customer"] is not None and b["gain_per_customer"] is not None:
-                ga, gb = a["gain_per_customer"], b["gain_per_customer"]
-                if gb >= ga * (1 + C_EDGE) and gb > 0:
+            if a["customers"] + b["customers"] >= 2 * C_MIN:
+                if pb >= 0.95:
                     verdict = "adopt"
-                elif gb <= ga * (1 - C_EDGE):
+                elif pb <= 0.05:
                     verdict = "drop"
             if verdict is None and hours >= C_MAX_H:
-                verdict = "drop"
+                verdict = "adopt" if pb >= 0.8 else "drop"
         else:
             # one hour per period, B first; record the finished period, then set the next arm
             periods = e["periods"]
@@ -188,7 +212,14 @@ def step(cfg, ctx, now=None):
             if cur is None or now >= cur["end"]:
                 if cur is not None and "metrics" not in cur:
                     cur["metrics"] = _hour_metrics(cfg, ctx, cur["start"], cur["end"])
-                arm = 1 if not periods else 1 - cur["arm"]
+                doneA = [p["metrics"].get("gain") or 0 for p in periods if "metrics" in p and p["arm"] == 0]
+                doneB = [p["metrics"].get("gain") or 0 for p in periods if "metrics" in p and p["arm"] == 1]
+                if len(doneA) < 2 or len(doneB) < 2:
+                    arm = 1 if not periods else 1 - cur["arm"]          # learn both first: alternate
+                else:                                                  # BANDIT: the next hour goes to an arm with
+                    pbh = p_b_better(doneA, doneB)                     # probability P(B better), drawn from the hour
+                    draw = int(hashlib.sha1(f"{name}:{len(periods)}".encode()).hexdigest(), 16) % 1000 / 1000
+                    arm = 1 if draw < min(0.9, max(0.1, pbh)) else 0
                 periods.append({"arm": arm, "start": int(now), "end": int(now + 3600)})
                 val = e["b"] if arm == 1 else e["a"]
                 _write_params(cfg, lambda q, v=val: _set(q, e["path"], v),
@@ -199,8 +230,9 @@ def step(cfg, ctx, now=None):
             avg = lambda xs, k: (sum(x[k] for x in xs if x.get(k) is not None) / max(1, len([x for x in xs if x.get(k) is not None]))) if xs else None
             e["metrics"] = {"A": {k: avg(A, k) for k in ("share", "gain", "cash_change")}, "B": {k: avg(B, k) for k in ("share", "gain", "cash_change")},
                             "hours": [len(A), len(B)]}
+            e["metrics"]["p_b_better"] = round(p_b_better([x.get("gain") or 0 for x in A], [x.get("gain") or 0 for x in B]), 3)
             verdict = None
-            if len(A) >= S_MIN_H and len(B) >= S_MIN_H:
+            if len(A) >= 2 and len(B) >= 2 and len(A) + len(B) >= 2 * S_MIN_H:
                 ma, mb = e["metrics"]["A"], e["metrics"]["B"]
                 ok_share = (mb["share"] or 0) >= (ma["share"] or 0) - 0.02
                 ok_gain = (mb["gain"] or 0) >= (ma["gain"] or 0) * 1.05 and (mb["gain"] or 0) > 0

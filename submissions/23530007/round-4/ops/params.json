@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 164,
+  "version": 167,
   "price": {
     "long_life": {
       "d14": 0.96,
@@ -40,28 +40,29 @@
       "찌개/탕류/장류": -0.06,
       "국수/파스타/누들": -0.06,
       "주스/코코아/생수": -0.05,
-      "가공/조리 생선": -0.03
+      "가공/조리 생선": -0.03,
+      "조리/가공 견과류": -0.03
     },
     "match": {
       "Gab7c8b3d": {
-        "B": 0.635,
+        "B": 0.65,
         "*": 0.65,
-        "n": 54,
+        "n": 53,
         "by": "SUNGJINHO",
         "A": 0.73
       },
       "G02f9f99c": {
-        "B": 0.579,
-        "*": 0.759,
+        "A": 0.759,
+        "*": 0.598,
         "n": 23,
         "by": "SUNGJINHO",
-        "A": 0.759
+        "B": 0.579
       },
       "G159be1f8": {
-        "B": 0.563,
         "*": 0.583,
-        "n": 19,
-        "by": "골목상회"
+        "n": 18,
+        "by": "골목상회",
+        "B": 0.583
       },
       "G35745411": {
         "A": 0.818,
@@ -84,16 +85,20 @@
         "by": "골목상회"
       },
       "G82c2dc86": {
-        "B": 0.651,
-        "*": 0.651,
-        "n": 7,
-        "by": "SUNGJINHO"
+        "B": 0.663,
+        "*": 0.663,
+        "n": 6,
+        "by": "아마-ZONE"
       },
-      "G5c96ee78": {
-        "C": 0.23,
-        "B": 0.621,
-        "*": 0.63,
-        "n": 5,
+      "G010b96aa": {
+        "*": 0.649,
+        "n": 6,
+        "by": "로얄 서클(Royal Circle)"
+      },
+      "G5e1cf31d": {
+        "B": 0.674,
+        "*": 0.674,
+        "n": 6,
         "by": "SUNGJINHO"
       },
       "G045659e8": {
@@ -108,14 +113,9 @@
         "n": 5,
         "by": "SUNGJINHO"
       },
-      "G010b96aa": {
-        "*": 0.922,
-        "n": 5,
-        "by": "SUNGJINHO"
-      },
-      "G5e1cf31d": {
-        "B": 0.699,
-        "*": 0.699,
+      "G5c96ee78": {
+        "B": 0.621,
+        "*": 0.63,
         "n": 5,
         "by": "SUNGJINHO"
       },
@@ -141,89 +141,82 @@
         "*": 0.667,
         "n": 3,
         "by": "골목상회"
-      },
-      "G53c53244": {
-        "*": 0.755,
-        "n": 2,
-        "by": "아마-ZONE"
-      },
-      "G42d033fd": {
-        "B": 0.689,
-        "*": 0.689,
-        "n": 2,
-        "by": "cheapest-in-town"
       }
     },
     "match_gap": 0.02,
     "match_min_margin": 1.1,
     "market_avg": {
-      "G82c2dc86": {
-        "avg": 5810,
-        "n": 8
-      },
-      "G1f5bc355": {
-        "avg": 6480,
-        "n": 14
-      },
-      "Gab7c8b3d": {
-        "avg": 8770,
-        "n": 72
-      },
-      "G3c4127d8": {
-        "avg": 6410,
-        "n": 7
-      },
-      "G5c96ee78": {
-        "avg": 2800,
-        "n": 15
-      },
-      "G0746760c": {
-        "avg": 3330,
-        "n": 19
-      },
-      "G02f9f99c": {
-        "avg": 10030,
-        "n": 28
+      "Gdd41552f": {
+        "avg": 3570,
+        "n": 12
       },
       "G159be1f8": {
-        "avg": 2700,
-        "n": 30
-      },
-      "G35745411": {
-        "avg": 7180,
-        "n": 16
-      },
-      "G0467ce40": {
-        "avg": 16460,
-        "n": 8
-      },
-      "Gdd41552f": {
-        "avg": 3610,
-        "n": 11
+        "avg": 2710,
+        "n": 28
       },
       "G045659e8": {
         "avg": 7940,
         "n": 5
       },
+      "Gab7c8b3d": {
+        "avg": 8830,
+        "n": 66
+      },
+      "G3c4127d8": {
+        "avg": 6260,
+        "n": 5
+      },
+      "G82c2dc86": {
+        "avg": 5720,
+        "n": 7
+      },
       "G36ca7485": {
         "avg": 5230,
         "n": 5
       },
+      "G5c96ee78": {
+        "avg": 3140,
+        "n": 13
+      },
       "G0d8316fb": {
         "avg": 7220,
+        "n": 7
+      },
+      "G02f9f99c": {
+        "avg": 9900,
+        "n": 29
+      },
+      "G0746760c": {
+        "avg": 3360,
+        "n": 19
+      },
+      "G35745411": {
+        "avg": 7220,
+        "n": 15
+      },
+      "G0467ce40": {
+        "avg": 16490,
         "n": 7
       },
       "Gd0204ca5": {
         "avg": 7070,
         "n": 5
       },
+      "G1f5bc355": {
+        "avg": 6410,
+        "n": 12
+      },
       "G010b96aa": {
-        "avg": 4620,
-        "n": 8
+        "avg": 4610,
+        "n": 9
+      },
+      "G08f8a849": {
+        "avg": 18500,
+        "n": 5
       },
       "G5e1cf31d": {
-        "avg": 7780,
-        "n": 8
+        "avg": 8110,
+        "n": 10
       }
     }
   },
@@ -236,11 +229,11 @@
     "floor": 400000,
     "ceiling": 1200000,
     "wallet_reserve": 1500000,
-    "fast_budget": 40000,
+    "fast_budget": 50000,
     "fast_top": 8,
     "fast_cover_hours": 5,
     "fast_share": 1.0,
-    "window_budget": 60000
+    "window_budget": 70000
   },
   "plan": {
     "qty_default": 3,
@@ -267,7 +260,7 @@
     ]
   },
   "forum_minutes": 5,
-  "updated": "2026-11-25T21:03:02+09:00",
+  "updated": "2026-11-25T21:11:35+09:00",
   "updated_by": "operator",
   "shelf": {
     "min_units": 260,
@@ -309,14 +302,14 @@
   },
   "depth": {
     "targets": {
-      "Gab7c8b3d": 59,
-      "G02f9f99c": 23,
+      "Gab7c8b3d": 64,
+      "G02f9f99c": 26,
       "G159be1f8": 17,
       "G0746760c": 8,
       "G35745411": 24,
-      "G5c96ee78": 10
+      "G5c96ee78": 7
     },
-    "at": 1795607273,
+    "at": 1795608574,
     "_doc": "ops/depth.py: hold more of the best sellers than any rival"
   }
 }

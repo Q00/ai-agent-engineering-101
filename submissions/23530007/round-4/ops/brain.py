@@ -79,10 +79,10 @@ life or grade (params.price); hold params.hold_seconds; haggle and second-item d
 write code for it. You may send it ONE short instruction per run in plain Korean, as the owner would, which it will
 follow within its rules.
 
-A/B FIRST (user 11-25 21:10): a new value you ask for in "params" does not jump: it starts an A/B test
-(ops/experiments.py). Price settings split the customers (A = now, B = your value); other settings alternate hour by
-hour. B is adopted only if it earns more (customers: 8%+ more gain per customer with 150+ each; hours: 5%+ more gain per
-hour without a lower share or cash change, 4+ hours each), else A stays. At most 3 tests at once, one per setting.
+A/B FIRST, AS A BANDIT (user 11-25 21:10/21:15): a new value you ask for in "params" does not jump: it starts a test
+(ops/experiments.py) where A (now) and B (your value) run together and B's share moves toward whichever earns more
+(price settings: share of customers; other settings: share of hours), from P(B better); B is adopted at P >= 95%,
+dropped at <= 5%, or decided at the time limit (P >= 80% adopts). At most 3 tests at once, one per setting.
 Putting back a recent value is a repair and applies at once. "experiments" in your input shows the tests and numbers.
 
 SAFETY LINES (ops/guard.py, user 11-25 20:40: one wrong choice dropped the rank): every change you make is a one-hour
