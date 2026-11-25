@@ -10,8 +10,8 @@ sys.path.insert(0, str(ROOT))
 import contract  # noqa: E402
 import mock_payment as mp  # noqa: E402
 from mock_payment import (Ledger, PaymentError, check_mandate,  # noqa: E402
-                          load_mandate, pay, route_payment, settle,
-                          verify_event)
+                          load_mandate, make_event, pay, route_payment,
+                          routing_reason, settle_and_receipt, verify_event)
 
 KEY = contract.DEMO_KEY
 NOW = 1795570100
@@ -160,7 +160,16 @@ class LedgerTest(Base):
 
 class RouteTest(Base):
     def decide(self, wrapper, now=NOW):
-        return route_payment(wrapper, self.mandate, now, KEY)
+        decision = route_payment(wrapper, self.mandate, now, KEY)
+        reason = routing_reason(wrapper, self.mandate, now, KEY)
+        return {"decision": decision, "reason": reason}
+
+    def test_returns_the_lecture_strings(self):
+        self.assertEqual(
+            [route_payment(make(total, seller), self.mandate, NOW, KEY)
+             for total, seller in ((1, "신뢰상점"), (1, "처음상점"),
+                                   (1, "금지상점"))],
+            ["auto", "confirm", "reject"])
 
     def test_limit(self):
         self.assertEqual(self.decide(make(10000))["decision"], "auto")
@@ -254,7 +263,7 @@ class PayTest(Base):
 class SettleTest(Base):
     def test_ten_thousand(self):
         w = make()
-        event = settle(self.ledger, w, self.paid(w), NOW + 1, KEY)
+        event = settle_and_receipt(self.ledger, w, self.paid(w), NOW + 1, KEY)
         self.assertEqual(
             [(e["txn"], e["acct"], e["delta"], e["ts"])
              for e in self.ledger.entries],
@@ -272,7 +281,7 @@ class SettleTest(Base):
         for amount in (1, 16, 17, 50, 150, 250, 10000, BIG):
             with self.subTest(amount=amount):
                 ledger, w = Ledger(), make(amount)
-                event = settle(ledger, w, self.paid(w), NOW, KEY)
+                event = settle_and_receipt(ledger, w, self.paid(w), NOW, KEY)
                 self.assertEqual(event["fee"], round(amount * 0.03))
                 self.assertEqual(ledger.balance("platform"), event["fee"])
                 self.assertEqual(ledger.balance("seller"),
@@ -283,7 +292,7 @@ class SettleTest(Base):
 
     def none_posted(self, reason, *args):
         before = self.ledger.entries
-        self.refused(reason, settle, self.ledger, *args)
+        self.refused(reason, settle_and_receipt, self.ledger, *args)
         self.assertEqual(self.ledger.entries, before)
 
     def test_without_paid(self):
@@ -293,7 +302,7 @@ class SettleTest(Base):
 
     def test_settled_event_is_not_paid(self):
         w = make()
-        event = settle(Ledger(), w, self.paid(w), NOW, KEY)
+        event = settle_and_receipt(Ledger(), w, self.paid(w), NOW, KEY)
         self.none_posted("not a paid event", w, event, NOW, KEY)
 
     def test_other_contracts(self):
@@ -313,11 +322,11 @@ class SettleTest(Base):
     def test_twice(self):
         w = make()
         paid = self.paid(w)
-        settle(self.ledger, w, paid, NOW, KEY)
+        settle_and_receipt(self.ledger, w, paid, NOW, KEY)
         self.none_posted("already settled", w, paid, NOW, KEY)
         self.none_posted("already settled", w, self.paid(w), NOW, KEY)
         other = make(cid="c-2")
-        settle(self.ledger, other, self.paid(other), NOW, KEY)
+        settle_and_receipt(self.ledger, other, self.paid(other), NOW, KEY)
 
     def test_tampered_wrapper(self):
         w = make()
@@ -340,10 +349,48 @@ class SettleTest(Base):
         route_payment(w, self.mandate, NOW, KEY)
         paid = self.paid(w)
         kept = copy.deepcopy(paid)
-        settle(self.ledger, w, paid, NOW, KEY)
+        settle_and_receipt(self.ledger, w, paid, NOW, KEY)
         self.assertEqual(contract.canonical(w), before)
         self.assertEqual(paid, kept)
         self.assertEqual(self.mandate, mandate)
+
+
+class MakeEventTest(Base):
+    def test_kinds(self):
+        w = make()
+        for kind, extra in (("created", {}), ("refunded", {}),
+                            ("cancelled", {"reason": "사유"})):
+            event = make_event(kind, w, NOW, KEY, **extra)
+            self.assertEqual(verify_event(event, KEY), event)
+            self.assertEqual(event[kind + "_at"], NOW)
+            self.assertEqual(event["contract_hash"], w["hash"])
+
+    def test_refusals(self):
+        w = make()
+        for name in sorted(mp.BASE_KEYS - {"event"}):
+            self.refused("cannot replace", lambda: make_event(
+                "created", w, NOW, KEY, **{name: 5}))
+        for bad in (10**5000, object(), chr(0xD800)):
+            self.refused("event.reason", lambda: make_event(
+                "cancelled", w, NOW, KEY, reason=bad))
+            self.refused("unknown event kind", make_event, bad, w, NOW, KEY)
+        self.refused("event.route", lambda: make_event(
+            "paid", w, NOW, KEY, route="reject"))
+        self.refused("event.fee", lambda: make_event(
+            "settled", w, NOW, KEY, fee=1))
+        for bad in ("", "  ", None, 1, "가" * 201):
+            self.refused("event.reason", lambda: make_event(
+                "cancelled", w, NOW, KEY, reason=bad))
+        make_event("cancelled", w, NOW, KEY, reason="가" * 200)
+        self.refused("missing key", make_event, "cancelled", w, NOW, KEY)
+        self.refused("unknown key", lambda: make_event(
+            "created", w, NOW, KEY, reason="x"))
+        self.refused("unknown event kind", make_event, "x", w, NOW, KEY)
+        self.refused("now", make_event, "created", w, None, KEY)
+        self.refused("key", make_event, "created", w, NOW, b"")
+        w["body"]["offer"]["item"] = "바꿈"
+        self.refused("contract hash mismatch", make_event, "created", w, NOW,
+                     KEY)
 
 
 class EventTest(Base):
@@ -351,7 +398,7 @@ class EventTest(Base):
         super().setUp()
         w = make()
         paid = self.paid(w)
-        self.events = [paid, settle(self.ledger, w, paid, NOW, KEY)]
+        self.events = [paid, settle_and_receipt(self.ledger, w, paid, NOW, KEY)]
 
     def test_exact_keys_and_types(self):
         for event in self.events:

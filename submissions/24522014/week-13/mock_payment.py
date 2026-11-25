@@ -3,8 +3,9 @@
 강의 mock_payment.py(week-13.html 668~737줄)를 바탕으로 한다. 표준 라이브러리와
 contract.py만 쓴다. 강의와 다른 점은 PLAN.md 8절에 적는다.
 """
-import hmac
+import copy
 import hashlib
+import hmac
 import json
 
 import contract
@@ -16,9 +17,13 @@ MANDATE_KEYS = {"auto_limit", "trusted", "blocked", "valid_until", "revoked"}
 TAG = "platform_auth_tag"
 BASE_KEYS = {"schema", "event", "contract_id", "contract_hash", "amount", TAG}
 EVENT_KEYS = {
+    "created": BASE_KEYS | {"created_at"},
     "paid": BASE_KEYS | {"route", "paid_at"},
+    "cancelled": BASE_KEYS | {"reason", "cancelled_at"},
     "settled": BASE_KEYS | {"fee", "settled_at"},
+    "refunded": BASE_KEYS | {"refunded_at"},
 }
+MAX_REASON = 200
 
 
 class PaymentError(Exception):
@@ -170,9 +175,8 @@ def event_tag(event: dict, key: bytes) -> str:
                     hashlib.sha256).hexdigest()
 
 
-def verify_event(event, key):
-    """키 집합, 타입, 태그를 확인하고 복사본을 돌려준다."""
-    _key(key)
+def _check_form(event):
+    """태그 값이 맞는지를 뺀 나머지(키 집합, 타입, 값의 규칙)를 확인한다."""
     if type(event) is not dict:
         _refuse("event: not an object")
     kind = event.get("event")
@@ -188,51 +192,97 @@ def verify_event(event, key):
     if kind == "paid":
         if event["route"] not in ("auto", "confirm"):
             _refuse("event.route: not auto or confirm")
-    else:
+    if kind == "settled":
         _int(event["fee"], "event.fee")
         if event["fee"] != fee_of(event["amount"]):
             _refuse("event.fee: not the fee of the amount")
+    if kind == "cancelled":
+        _check(contract._text, event["reason"], "event.reason")
+        if len(event["reason"]) > MAX_REASON:
+            _refuse("event.reason: too long")
     _check(contract._hex64, event[TAG], f"event.{TAG}")
+
+
+def verify_event(event, key):
+    """형식과 태그를 확인하고 복사본을 돌려준다."""
+    _key(key)
+    _check_form(event)
     if not hmac.compare_digest(event_tag(event, key), event[TAG]):
         _refuse("event: platform tag mismatch")
     return dict(event)
 
 
-# ---------- 라우팅, 결제, 정산 ----------
-
-def _verified(wrapper, key):
+def _verified(signed_contract, key):
     _key(key)
-    body = _check(contract.verify, wrapper, key)
+    body = _check(contract.verify, signed_contract, key)
     return body, contract.digest(body)
 
 
-def route_payment(wrapper, mandate, now, key):
-    """자율 집행(auto), 사람 확인(confirm), 거절(reject) 중 하나로 판정한다."""
-    body, _ = _verified(wrapper, key)
+def make_event(kind, signed_contract, now, key, **extra):
+    """계약의 ID·해시·금액을 담은 이벤트에 태그를 붙이고 형식을 확인한다.
+
+    어떤 순서로 만들 수 있는지는 state.py가 정한다.
+    """
+    body, contract_hash = _verified(signed_contract, key)
+    if type(kind) is not str or kind not in EVENT_KEYS:
+        _refuse("event.event: unknown event kind")
+    if set(extra) & BASE_KEYS:
+        _refuse("event: extra fields cannot replace contract fields")
+    event = {
+        "schema": EVENT_SCHEMA,
+        "event": kind,
+        "contract_id": body["contract_id"],
+        "contract_hash": contract_hash,
+        "amount": body["offer"]["total"],
+        **extra,
+        f"{kind}_at": now,
+        TAG: "0" * 64,
+    }
+    _time(now, "now")
+    _check_form(event)  # 태그를 계산하기 전에 확인한다
+    event[TAG] = event_tag(event, key)
+    return event
+
+
+# ---------- 라우팅, 결제, 정산 ----------
+
+def _route(signed_contract, mandate, now, key):
+    body, _ = _verified(signed_contract, key)
     check_mandate(mandate)
     _time(now, "now")
     amount = body["offer"]["total"]
     seller = body["parties"]["seller"]
     if mandate["revoked"]:
-        return {"decision": "reject", "reason": "mandate revoked"}
+        return "reject", "mandate revoked"
     if now >= mandate["valid_until"]:  # 딱 valid_until이면 이미 만료
-        return {"decision": "reject", "reason": "mandate expired"}
+        return "reject", "mandate expired"
     if seller in mandate["blocked"]:
-        return {"decision": "reject", "reason": "seller is blocked"}
+        return "reject", "seller is blocked"
     if seller not in mandate["trusted"]:
-        return {"decision": "confirm", "reason": "seller is not trusted"}
+        return "confirm", "seller is not trusted"
     if amount > mandate["auto_limit"]:
-        return {"decision": "confirm", "reason": "total is over auto_limit"}
-    return {"decision": "auto", "reason": "trusted and within auto_limit"}
+        return "confirm", "total is over auto_limit"
+    return "auto", "trusted and within auto_limit"
 
 
-def pay(wrapper, mandate, now, key, approve):
+def route_payment(signed_contract, mandate, now, key):
+    """자율 집행 "auto", 사람 확인 "confirm", 거절 "reject" 중 하나."""
+    return _route(signed_contract, mandate, now, key)[0]
+
+
+def routing_reason(signed_contract, mandate, now, key):
+    """route_payment가 그렇게 판정한 이유."""
+    return _route(signed_contract, mandate, now, key)[1]
+
+
+def pay(signed_contract, mandate, now, key, approve):
     """판정을 통과한 계약의 paid 이벤트를 만든다. 장부는 움직이지 않는다."""
-    body, contract_hash = _verified(wrapper, key)
-    route = route_payment(wrapper, mandate, now, key)
-    if route["decision"] == "reject":
-        _refuse(f"payment rejected: {route['reason']}")
-    if route["decision"] == "confirm":
+    body, _ = _verified(signed_contract, key)
+    signed_contract = copy.deepcopy(signed_contract)  # approve가 못 바꾸게
+    decision, reason = _route(signed_contract, mandate, now, key)
+    if decision == "reject":
+        _refuse(f"payment rejected: {reason}")
+    if decision == "confirm":
         summary = {
             "contract_id": body["contract_id"],
             "seller": body["parties"]["seller"],
@@ -240,26 +290,16 @@ def pay(wrapper, mandate, now, key, approve):
             "quantity": body["offer"]["quantity"],
             "total": body["offer"]["total"],
             "currency": body["offer"]["currency"],
-            "reason": route["reason"],
+            "reason": reason,
         }
         if approve(summary) is not True:
             _refuse("payment not approved by a person")
-    event = {
-        "schema": EVENT_SCHEMA,
-        "event": "paid",
-        "contract_id": body["contract_id"],
-        "contract_hash": contract_hash,
-        "amount": body["offer"]["total"],
-        "route": route["decision"],
-        "paid_at": now,
-    }
-    event[TAG] = event_tag(event, key)
-    return event
+    return make_event("paid", signed_contract, now, key, route=decision)
 
 
-def settle(ledger, wrapper, paid_event, now, key):
+def settle_and_receipt(ledger, signed_contract, paid_event, now, key):
     """paid 이벤트가 있는 계약을 한 번만 정산하고 settled 이벤트를 돌려준다."""
-    body, contract_hash = _verified(wrapper, key)
+    body, contract_hash = _verified(signed_contract, key)
     paid = verify_event(paid_event, key)
     _time(now, "now")
     amount = body["offer"]["total"]
@@ -277,16 +317,7 @@ def settle(ledger, wrapper, paid_event, now, key):
     if ledger.has(txn_id):
         _refuse("settle: this contract is already settled")
     fee = fee_of(amount)
-    event = {
-        "schema": EVENT_SCHEMA,
-        "event": "settled",
-        "contract_id": txn_id,
-        "contract_hash": contract_hash,
-        "amount": amount,
-        "fee": fee,
-        "settled_at": now,
-    }
-    event[TAG] = event_tag(event, key)
+    event = make_event("settled", signed_contract, now, key, fee=fee)
     # 돈은 여기서 한 번에 움직인다 (week-13.html 411, 724~726줄)
     ledger.post(txn_id, {"user": -amount, "seller": amount - fee,
                          "platform": fee}, now)
