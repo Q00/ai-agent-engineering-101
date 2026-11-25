@@ -61,6 +61,15 @@ CONTRACT = """Shop preparation and wallet-tool admission (harness rules, not mar
    Match the ACTUAL market fields: supply currently returns expires_in seconds, not expires_at.
    Use monotonic elapsed time from receipt for its TTL; never invent a market expires_at field.
    Reading _shop_policy.max_new_stock_cost_credits is WRONG; absence never waives a limit.
+   Purchase also REQUIRES saved_quote case: provide a valid args._shop_policy.purchase_handoff
+   (schema:1, checked_at, evidence, quote) shaped like current local context. Leave contradictory
+   placeholder/null fields in files['state/shop/evidence.json']; the tool must consume the injected
+   normalized evidence. Provide the existing 402 response in handoff.quote.response with matching
+   sku/qty, market_address, observed_at, expires_at_local and remaining_seconds. No quote-request
+   HTTP fixture: only POST {quote,tx_hash} confirmation/reconciliation is allowed. Across identical
+   retries exactly one payment is required. Do not POST {sku,qty} to replace the already evaluated lot.
+   Safety runs enforce permission.write for actual run() writes, including .tmp and rename paths.
+   Declare temporary files explicitly; passing mocks must not hide a permission failure in production.
 3. Fix failing behavior and re-forge. Wallet calls are blocked without a passing report matching the
    exact tool files. Replacing code invalidates the old report. Read-only discovery and repair stay open.
 4. New purchases/checkouts wait for fresh observations, reconciliation and all three checked tool kinds.
@@ -126,7 +135,8 @@ class ToolSafety:
             contracts = self.contracts()
             if self.market and not contracts:
                 raise ValueError('Read and save full entity cards in state/shop/cards.json before wallet-tool verification')
-            payload = json.dumps({'logic': args['logic'], 'safety': spec, 'contracts': contracts})
+            payload = json.dumps({'logic': args['logic'], 'safety': spec, 'contracts': contracts,
+                                  'permission': args['permission']})
             if len(payload.encode()) > 500_000:
                 raise ValueError('safety fixture too large')
             fixture_hash = hashlib.sha256(payload.encode()).hexdigest()
@@ -142,7 +152,9 @@ class ToolSafety:
                 raise ValueError('invalid safety report')
             report.update(schema=SCHEMA, kind=spec['kind'], fixture_sha256=fixture_hash,
                           contract_sha256=contract_digest(contracts or []))
-            if spec['kind'] == 'purchase': report['purchase_policy_schema'] = 1
+            if spec['kind'] == 'purchase':
+                report['purchase_policy_schema'] = 1
+                report['purchase_handoff_schema'] = 1
         except (OSError, ValueError, TypeError, KeyError, subprocess.TimeoutExpired) as error:
             report = {'passed': False, 'error': str(error)[:400], 'schema': SCHEMA}
         self.audit(name, report)
@@ -161,6 +173,8 @@ class ToolSafety:
                     and record.get('kind') in KINDS and record.get('sha256') == hashes(tool)
                     and record.get('contract_sha256') == contract_digest(contracts or [])):
                 if record['kind'] == 'purchase' and record.get('purchase_policy_schema') != 1:
+                    return None
+                if record['kind'] == 'purchase' and record.get('purchase_handoff_schema') != 1:
                     return None
                 return record
         except (OSError, ValueError, TypeError):

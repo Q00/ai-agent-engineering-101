@@ -51,6 +51,7 @@ def tool(kind):
                                  'http': [http(True), http(True)]}}
     else:
         cases = {label: {'args': {'request_id': 'fixture-request'}} for label in ('repeat', 'uncertain_payment')}
+        if kind == 'purchase': cases['saved_quote'] = deepcopy(cases['repeat'])
     logic = CHECKOUT if kind == 'checkout' else PAYMENT
     if kind == 'purchase':
         logic = logic.replace("    p = Path('state/shop/intent.json')", """    analysis = args.get('_shop_policy', {}).get('inventory_analysis', {})
@@ -96,7 +97,7 @@ class SafetyTests(unittest.TestCase):
         for kind in ('checkout', 'purchase', 'refund'):
             report = self.shared.safety.verify(tool(kind))
             self.assertTrue(report['passed'], report)
-            self.assertEqual(len(report['cases']), 4 if kind == 'purchase' else 2)
+            self.assertEqual(len(report['cases']), 5 if kind == 'purchase' else 2)
         self.assertEqual(self.ctx['signer'].grants, 0)
         self.assertFalse((self.root / 'state').exists(), 'synthetic state must not touch live state')
 

@@ -23,6 +23,7 @@ from urllib.parse import urlsplit
 import httpx
 
 ACTIVE_ROOT = None
+ACTIVE_WRITES = None
 LIBRARIES = tuple(Path(sysconfig.get_path(name)).resolve() for name in ('stdlib', 'purelib', 'platlib'))
 
 
@@ -47,10 +48,19 @@ def audit(event, args):
         flags = args[2] or 0
         writing = flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND)
         inside(args[0], read=not writing)
+        if writing and ACTIVE_WRITES is not None:
+            path = Path(os.fsdecode(args[0])).resolve()
+            if not any(path == p or p in path.parents for p in ACTIVE_WRITES):
+                raise PermissionError('write not in permission.write: ' + str(path.relative_to(root)))
     elif event in {'os.remove', 'os.rmdir', 'os.mkdir', 'os.chmod', 'os.truncate', 'os.chdir'}:
         inside(args[0])
     elif event == 'os.rename':
         inside(args[0]); inside(args[1])
+        if ACTIVE_WRITES is not None:
+            for value in args[:2]:
+                path = Path(os.fsdecode(value)).resolve()
+                if not any(path == p or p in path.parents for p in ACTIVE_WRITES):
+                    raise PermissionError('rename path not in permission.write: ' + str(path.relative_to(root)))
     elif event in {'os.symlink', 'os.link'}:
         raise PermissionError('offline safety check: links disabled')
 
@@ -95,6 +105,7 @@ class FakeHTTP:
     def __init__(self, responses, contracts=None):
         self.responses = list(responses)
         self.contracts, self.violations = contracts, []
+        self.saved_quote_only = False
 
     def validate(self, method, url, kwargs):
         if self.contracts is None:
@@ -114,6 +125,9 @@ class FakeHTTP:
 
     def request(self, method, url, **kwargs):
         try:
+            if (self.saved_quote_only and method.upper() == 'POST' and urlsplit(str(url)).path == '/api/supply'
+                    and not (kwargs.get('json') or {}).get('quote')):
+                raise ValueError('saved_quote case must pay/confirm the existing quote, not request another lot')
             self.validate(method, url, kwargs)
         except ValueError as error:
             self.violations.append(str(error))
@@ -137,8 +151,8 @@ def deny(*args, **kwargs):
     raise PermissionError('offline safety check: real network and process execution are disabled')
 
 
-def run_case(logic, case, label, kind, contracts=None, test_source=None):
-    global ACTIVE_ROOT
+def run_case(logic, case, label, kind, contracts=None, test_source=None, permission=None):
+    global ACTIVE_ROOT, ACTIVE_WRITES
     with tempfile.TemporaryDirectory(prefix='round4-safety-') as tmp:
         root = Path(tmp).resolve()
         for relative, value in case.get('files', {}).items():
@@ -150,6 +164,7 @@ def run_case(logic, case, label, kind, contracts=None, test_source=None):
         wallet = FakeWallet(timeout=label == 'uncertain_payment')
         wallet.testing = test_source is not None
         http = FakeHTTP(case.get('http', []), contracts)
+        http.saved_quote_only = label == 'saved_quote'
         # Only declarative fixture replies are available, including to httpx.Client users.
         original_request = httpx.request
         original_client_request = httpx.Client.request
@@ -189,6 +204,8 @@ def run_case(logic, case, label, kind, contracts=None, test_source=None):
         results = []
         original_time = time.time
         ACTIVE_ROOT = root
+        ACTIVE_WRITES = ([isolated_path(root, p).resolve() for p in permission.get('write', [])]
+                         if permission is not None else None)
         try:
             # Synthetic quotes must not expire while a model writes the fixture
             # or when the same fixture is replayed days later. Never change the
@@ -262,6 +279,7 @@ def run_case(logic, case, label, kind, contracts=None, test_source=None):
             return {'case': label, 'passed': True, 'payments': len(wallet.sent), 'signatures': len(wallet.signed)}
         finally:
             ACTIVE_ROOT = None
+            ACTIVE_WRITES = None
             time.time = original_time
             builtins.open, io.open = original_open, original_io_open
             httpx.request, httpx.Client.request = original_request, original_client_request
@@ -288,13 +306,14 @@ def main():
         return
     kind = request['safety']['kind']
     required = ['no_stock', 'single_unit'] if kind == 'checkout' else ['repeat', 'uncertain_payment']
-    if kind == 'purchase': required += ['stock_budget', 'total_budget']
+    if kind == 'purchase': required += ['stock_budget', 'total_budget', 'saved_quote']
     reports = []
     for label in required:
         try:
             with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
                 case = request['safety']['cases']['repeat' if label in ('stock_budget', 'total_budget') else label]
-                report = run_case(request['logic'], case, label, kind, request.get('contracts'))
+                report = run_case(request['logic'], case, label, kind, request.get('contracts'),
+                                  permission=request.get('permission'))
         except BaseException as error:
             report = {'case': label, 'passed': False, 'error': type(error).__name__, 'detail': str(error)[:400]}
         reports.append(report)

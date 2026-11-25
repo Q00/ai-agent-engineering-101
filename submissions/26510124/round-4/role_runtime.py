@@ -19,6 +19,7 @@ from repair_budget import RepairBudget
 from strategy.observations import NORMALIZATION_GUIDE
 from strategy.bootstrap import BOOTSTRAP_GUIDE
 from strategy.demand import record_request, DEMAND_GUIDE
+from strategy.handoff import HANDOFF_GUIDE
 from runtime_migrations import quarantine_test_refund
 
 kit = load_kit()
@@ -469,6 +470,7 @@ class PolicyModel:
                 current['content'] += '\n' + DEMAND_GUIDE + '\n' + NORMALIZATION_GUIDE
             if state['missing']:
                 current['content'] += '\n' + SAFETY_CONTRACT
+            current['content'] += '\n' + HANDOFF_GUIDE
             if self.notify: self.notify(state)
             if state['repair_budget']['backoff'] and not self.has_pending():
                 return json.dumps({'thought': 'Repair budget exhausted; no model call made', 'action': 'sleep',

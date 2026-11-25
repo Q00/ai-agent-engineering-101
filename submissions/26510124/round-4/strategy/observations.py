@@ -9,6 +9,7 @@ import json
 import math
 from pathlib import Path
 from strategy.bootstrap import first_trade
+from strategy.handoff import saved_quote, current_quote
 
 
 def scaled(value, factor, minimum=0):
@@ -104,6 +105,7 @@ def adapt_saved(root, data):
     data = deepcopy(data)
     data.pop('bootstrap', None)  # Only the harness validator may supply this flag.
     data.pop('market_clock', None)
+    data.pop('saved_supply_quote', None)
     try:
         saved = saved_raw(root)
         if saved.get('observed_at') != data.get('observed_at') or data.get('round') != 4:
@@ -152,6 +154,8 @@ def adapt_saved(root, data):
                 if closes > opens:
                     result['supply_window'] = {'opens_at': opens, 'closes_at': closes}
                     result['next_supply_at'] = opens
+        quote = saved_quote(root, result, saved['raw'].get('chain', {}))
+        if quote: result['saved_supply_quote'] = quote
         return result
     except (OSError, ValueError, TypeError, AttributeError, InvalidOperation):
         return data
@@ -159,6 +163,8 @@ def adapt_saved(root, data):
 
 def supply_horizon(data, now):
     """An opening in the past is valid while its verified window is still open."""
+    if current_quote(data, now):
+        return now  # Existing quote has its own TTL; no new quote is requested.
     window = data.get('supply_window', {})
     if isinstance(window, dict):
         opens, closes = window.get('opens_at'), window.get('closes_at')
