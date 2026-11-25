@@ -570,7 +570,7 @@ class Watch:
         n = pr.get("n", 0)
         text = PROBE_TEXTS[n % len(PROBE_TEXTS)]
         took, said, offer, err = probe_shop(port, text)
-        bad = bool(err) or took > 6 or not said.strip() or bool(PROBE_BAD.match(said))
+        bad = bool(err) or took > 6 or not said.strip() or bool(PROBE_BAD.match(said)) or "eyJ" in said   # a checkout pasted in the text gets copied and breaks
         pr.update(at=time.time(), n=n + 1, last={"ts": int(time.time()), "q": text, "s": round(took, 1),
                                                    "offer": offer, "ok": not bad, "reply": said[:160], "err": err})
         pr["bad_streak"] = pr.get("bad_streak", 0) + 1 if bad else 0

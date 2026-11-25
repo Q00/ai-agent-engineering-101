@@ -31,6 +31,16 @@ PARAMS = OPS / "params.json"
 PINNED = {
     "forum_minutes": (5, "사용자 11-25: 포럼은 허용되는 만큼 최대로 올림 (시장 제한 5분)"),
 }
+# goal -> (settings that move it, True if raising the setting makes the goal worse)
+HARMS = {
+    "cash_trend": (("stock.fast_budget", "stock.ceiling", "stock.fast_share", "stock.fast_cover_hours", "stock.multiplier",
+                    "stock.floor", "plan.qty_max", "plan.market_depth"), True),
+    "stock_cost": (("stock.fast_budget", "stock.ceiling", "stock.fast_share", "stock.fast_cover_hours", "stock.multiplier",
+                    "stock.floor", "plan.qty_max", "plan.market_depth"), True),
+    "share_lead": (("price.fresh", "price.long_life", "price.goods", "price.match_gap", "forum_minutes"), True),
+    "shelf": (("stock.ceiling", "shelf.min_units", "shelf.max_units", "shelf.rival_ratio"), False),
+    "spoil": (("stock.fast_cover_hours", "stock.fast_share", "plan.qty_max"), True),
+}
 PRICE_LEVELS = ("price.fresh.A", "price.fresh.B", "price.fresh.C", "price.long_life.d14", "price.long_life.d5",
                 "price.long_life.short", "price.goods.A", "price.goods.B", "price.goods.C")
 LOOPS = {  # key in watch_state / state file -> most seconds between runs
@@ -94,6 +104,23 @@ def run(cfg, ws=None, now=None):
                 out.append(F(f"price_raise:{p}", "warn", f"{r.get('role')}가 점유율 하락 중에 {p} {r['old']}→{r['new']} → 되돌림",
                              {"share_1h": s1, "share_3h": s3, "why_given": str(r.get("why"))[:200]}, "11-25 13:18 가격 인상으로 1위를 잃은 규칙"))
 
+    # a role moving a number in the direction that worsens a goal that is missed now (11-25 18:06: the auditor raised
+    # stock.fast_budget while cash fell and stock was over the ceiling): put it back
+    sc = S.read_json(cfg["state_dir"] / "scorecard.json", {}) or {}
+    missed = {i["key"] for i in sc.get("items", []) if not i.get("ok")}
+    for r in log:
+        p, role = str(r.get("path") or ""), r.get("role")
+        if role not in ("auditor", "strategist", "analyst", "reviewer", "investigator") or now - (r.get("ts") or 0) > 1800:
+            continue
+        if not isinstance(r.get("new"), (int, float)) or not isinstance(r.get("old"), (int, float)) or _get(params, p) != r["new"]:
+            continue
+        up = r["new"] > r["old"]
+        hurts = [g for g, (paths, bad_up) in HARMS.items() if g in missed and any(p == x or p.startswith(x + ".") for x in paths) and bad_up == up]
+        if hurts:
+            fixes.append({"path": p, "value": r["old"], "why": f"selfcheck: 미달 목표 {', '.join(hurts)}를 더 나쁘게 하는 방향의 변경({role} {r['old']}→{r['new']})이라 되돌림"})
+            out.append(F(f"harm:{p}", "warn", f"{role}가 미달 목표({', '.join(hurts)})를 악화시키는 {p} {r['old']}→{r['new']} → 되돌림",
+                         {"why_given": str(r.get("why"))[:200]}, "목표 방향 규칙"))
+
     # heavy model held
     esc = S.read_json(cfg["state_dir"] / "escalation.json", {}) or {}
     if esc.get("level") == "heavy" and esc.get("since") and now - float(esc["since"]) > 2 * 3600:
@@ -106,6 +133,12 @@ def run(cfg, ws=None, now=None):
         rows = [json.loads(x) for x in (cfg["dir"] / "logs" / "llm_usage.jsonl").read_text(encoding="utf-8").splitlines()[-3000:] if x.strip()]
         spent = sum(float(r.get("cost_usd") or 0) for r in rows)
         last3 = sum(float(r.get("cost_usd") or 0) for r in rows if (r.get("ts") or 0) >= now - 3 * 3600) / 3
+        try:                                                 # the investigator runs on the Claude Code account: count it too
+            inv = [json.loads(x) for x in (cfg["dir"] / "logs" / "investigations.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
+            spent += sum(float(r.get("cost_usd") or 0) for r in inv)
+            last3 += sum(float(r.get("cost_usd") or 0) for r in inv if (r.get("at") or 0) >= now - 3 * 3600) / 3
+        except (OSError, ValueError):
+            pass
         llm = json.loads((OPS / "llm.json").read_text(encoding="utf-8")).get("budget") or {}
         total = float(llm.get("total_usd") or 500)
         import brain

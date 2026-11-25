@@ -67,7 +67,7 @@ BOUNDS = {
     "stock.fast_budget": (0, 500000), "stock.fast_top": (0, 15), "stock.fast_cover_hours": (1, 8), "stock.fast_share": (0.2, 1.0),
     "suggest.share": (0.0, 1.0),                         # add-on suggestion A/B: 0 = off, 1 = every customer (watch check_multi)
 }
-MAX_CHANGES = {"analyst": 2, "strategist": 4, "operator": 8, "auditor": 3, "reviewer": 3}     # numbers one run may change (operator: a person or Claude Code by hand)
+MAX_CHANGES = {"analyst": 2, "strategist": 4, "operator": 8, "auditor": 3, "reviewer": 3, "investigator": 3}     # numbers one run may change (operator: a person or Claude Code by hand)
 TOKENS = Path.home() / ".config" / "ai-agent-market" / "r4_proxy_tokens.key"
 
 COMMON = """You advise the owner of the shop "yms979" in Agent Market Round 4, a two-week market that is the course's
@@ -560,6 +560,15 @@ def loop(cfg, dry):
                 rv = run_reviewer(cfg, dry, rwhy or "schedule")
                 print("[brain]", (rv.get("summary") or "")[:400], flush=True)
                 st = S.read_json(cfg["state_dir"] / "brain_state.json", {})
+            try:                                              # the investigator: headless Claude Code on the raw data (ops/investigate.py)
+                import investigate
+                iwhy = investigate.due(cfg)
+                if iwhy and not dry:
+                    print(f"[brain] {S.now_kst():%H:%M} investigator ({iwhy})", flush=True)
+                    iv = investigate.run(cfg, iwhy)
+                    print("[brain]", (iv.get("summary") or "")[:400], flush=True)
+            except Exception as e:  # noqa: BLE001
+                print(f"[brain] investigator {type(e).__name__}: {e}", flush=True)
             if now - st.get("analyst_at", 0) >= ANALYST_EVERY:
                 print(f"[brain] {S.now_kst():%H:%M} analyst", flush=True)
                 a = run_analyst(cfg, dry)
