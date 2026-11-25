@@ -791,6 +791,28 @@ class Watch:
 
         threading.Thread(target=go, daemon=True).start()
 
+    def check_multi(self):
+        """Every 30 minutes: does the multi-item handler earn less or sell below cost (ops/multi_guard.py)? If so,
+        alert and tell the agent once to restore shop_a2a to the last version before the multi-item change (v16)."""
+        mg = self.ws.setdefault("multi", {})
+        if time.time() - mg.get("at", 0) < 1800:
+            return
+        mg["at"] = time.time()
+        import multi_guard
+        r = multi_guard.evaluate(self.cfg)
+        mg["last"] = {k: r.get(k) for k in ("ts", "verdict", "why")} | {
+            k: {x: r[k].get(x) for x in ("visits", "conversion", "margin_per_visit")} for k in ("single", "multi")}
+        if r["verdict"] != "rollback":
+            return
+        text = "여러 품목 판매가 손해: " + "; ".join(r["why"]) + " → 에이전트에게 shop_a2a를 v16으로 되돌리라고 알림"
+        self.alert("multi", "crit", text)
+        if time.time() - mg.get("told", 0) > 6 * 3600 and not self.dry:
+            mg["told"] = time.time()
+            self.tell_agent(escalate_why="여러 품목 판매 롤백", text=(
+                "[운영 감시] 여러 품목 주문 처리가 손해입니다: " + "; ".join(r["why"]) + ". 지금 shop_a2a를 "
+                "tools/.deprecated/shop_a2a@16 의 내용(여러 품목 변경 전 판)으로 되돌려 새 판으로 forge하세요. "
+                "되돌린 뒤 '쌀 있나요?'에 1초 안에 주문서가 나오는지 확인하고, 원인은 a2a_new에서 따로 고칩니다."))
+
     def check_wallet(self):
         """Every 10 minutes: the wallet on chain against the ledger (ops/market_db.py reconcile). Money that arrived
         without a sale, or left without a lot, twice in a row with the same amount, is told."""
@@ -966,7 +988,7 @@ class Watch:
             for check in (lambda: self.check_kit(extra), lambda: self.check_endpoint(extra),
                           lambda: self.check_proxy(extra), lambda: self.check_market(extra, status),
                           lambda: self.check_credits(extra, status), self.check_logs, self.check_react,
-                          self.check_tools, self.check_probe, self.check_orders, self.check_wallet, self.check_events, self.check_prices,
+                          self.check_tools, self.check_probe, self.check_orders, self.check_multi, self.check_wallet, self.check_events, self.check_prices,
                           lambda: self.check_market_position(status),
                           lambda: self.check_wallet_disk(status),
                           self.archive_rotated_log,

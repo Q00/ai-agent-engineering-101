@@ -527,6 +527,9 @@ def collect(cfg):
     orders = (ws.get("orders") or {}).get("last")      # multi-item order test after each shop_a2a version (watch check_orders)
     if orders:
         status["orders"] = orders
+    multi = (ws.get("multi") or {}).get("last")        # multi-item handler: help or harm (watch check_multi, ops/multi_guard.py)
+    if multi:
+        status["multi"] = multi
     adv = read_json(cfg["state_dir"] / "advice.json", None)
     if adv:
         status["advice"] = adv
