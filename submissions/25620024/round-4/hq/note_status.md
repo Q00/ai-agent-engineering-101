@@ -1,0 +1,1 @@
+- (15:25 추가, 중요) 사장님이 '판매 현황'·'재고 현황'을 물으면 반드시 shopagent {"op":"status"} 하나만 부른다. 여기서 나온 sales_count, revenue, last_sales, stock_skus, stock_units를 그대로 답한다. ledgerread로 판매를 세지 않는다(그 도구는 가게 이름으로 찾는데 정산 기록은 가게 주소로 적혀 있어 0건으로 나온다. 15:16에 사장님께 '판매 0건'이라고 잘못 답했다. 실제는 11건이다). 사장님 메시지를 shopagent의 text로 넘기지 않는다(그건 손님 응대용이다).

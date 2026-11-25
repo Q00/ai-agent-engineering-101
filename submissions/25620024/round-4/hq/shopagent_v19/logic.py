@@ -96,7 +96,7 @@ def settled_count(kit):
     p = 'data/settle_state.json'
     try: st = json.load(open(p, encoding='utf-8'))
     except Exception: st = {}
-    if st.get('v') != 3: st = {'v': 3, 'after': 3500, 'count': 0, 'urls': [], 'buyers': {}}   # v3 also counts each buyer's purchases
+    if st.get('v') != 4: st = {'v': 4, 'after': 3500, 'count': 0, 'urls': [], 'buyers': {}, 'revenue': 0, 'sales': []}   # v4 keeps the sales too
     urls = set(st['urls']) | {str(getattr(kit, 'shop_url', '') or '').rstrip('/')}
     try:
         for _ in range(8):
@@ -114,6 +114,9 @@ def settled_count(kit):
                     st['count'] += 1
                     b = str(x['data'].get('buyer') or '')
                     if b: st['buyers'][b] = st['buyers'].get(b, 0) + 1
+                    st['revenue'] += int(x['data'].get('amount') or 0)
+                    st['sales'] = (st['sales'] + [{'ts': x.get('ts'), 'buyer': b, 'name': str(x['data'].get('name') or '')[:30],
+                                                   'grade': x['data'].get('grade'), 'amount': x['data'].get('amount')}])[-40:]
             st['after'] = e[-1]['seq']
             if len(e) < 500: break
         st['urls'] = sorted(u for u in urls if u)
@@ -354,6 +357,16 @@ def run(args, kit):
     used -= mine                                         # what this customer was quoted is still theirs to ask about and buy
     dry = args.get('claimed_from') == '운영자-점검'      # HQ's check: same answer, but nothing is reserved, booked or signed
     lines = shelf(inv, used, now)
+    if args.get('op') == 'status':                       # for the owner's "판매 현황": exact numbers from the ledger, no model
+        n = settled_count(kit)
+        try: st = json.load(open('data/settle_state.json', encoding='utf-8'))
+        except Exception: st = {}
+        fmt = lambda x: time.strftime('%H:%M', time.gmtime(float(x.get('ts') or 0) + 9 * 3600)) + f" {x.get('name')} {x.get('grade')}등급 {x.get('amount')}"
+        return {'sales_count': n, 'revenue': st.get('revenue'), 'customers': len(st.get('buyers') or {}),
+                'repeat_customers': sum(1 for v in (st.get('buyers') or {}).values() if v > 1),
+                'last_sales': [fmt(x) for x in (st.get('sales') or [])[-6:]],
+                'stock_skus': len({ln['sku'] for ln in lines}), 'stock_units': sum(len(ln['units']) for ln in lines),
+                'clearance_units': sum(1 for ln in lines for u in ln['units'] if u.get('clear')), 'as_of': time.strftime('%H:%M KST', time.gmtime(now + 9 * 3600))}
     if args.get('op') == 'shelf':                        # for the branch manager's forum posts: no model, no reservation
         return {'shelf': for_clerk(lines), 'settled': settled_count(kit), 'as_of': now}
     settled = settled_count(kit)

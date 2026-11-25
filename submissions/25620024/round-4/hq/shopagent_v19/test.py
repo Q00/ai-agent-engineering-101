@@ -48,6 +48,8 @@ def test(run, kit):
     try:
         sh = run({'op': 'shelf'}, kit)                                                    # the shelf for forum posts: real stock, no checkout
         assert any('귀리' in x['name'] and x['grade'] == 'A' and type(x['price']) is int for x in sh['shelf']) and 'data' not in sh
+        stt = run({'op': 'status'}, kit)                                                  # the owner's numbers: counts, no checkout
+        assert stt['stock_skus'] >= 5 and 'last_sales' in stt and 'data' not in stt
         r = A('귀리 있나요?', 't1')                                                        # step 1: a plain question is answered by rules
         assert five(r, 'oat') and mode['calls'] == 0
         assert math.ceil((1000 * 1.10 + 210 + 103) / .99) <= r['data']['price'] <= 3000   # the floor: cost + 10% + fee + gas

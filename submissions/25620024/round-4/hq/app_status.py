@@ -42,7 +42,7 @@ def main():
     try:
         for l in (root / "data" / "visits.jsonl").read_text(encoding="utf-8").splitlines():
             v = json.loads(l)
-            if v.get("from") not in ("test", "운영자-점검", "서명-점검"): visits.append(v)
+            if v.get("from") not in ("test", "운영자-점검", "서명-점검") and not str(v.get("from")).startswith("guest-"): visits.append(v)
     except (OSError, ValueError): pass
     now = time.time()
     out = {"sales": sales, "revenue": revenue, "last_sale": last, "skus": len(me.get("stock") or {}),
