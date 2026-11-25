@@ -6,7 +6,8 @@ The kit gives a model call 60 s. On this VPS two subscription CLIs are logged in
     ("API Error: ... safeguards flagged this message ... [reasoning_extraction]"), in about 5 s;
   - Codex answers a short step in about 5 s, but a long tool takes it over 60 s.
 So: ask Claude first (35 s cap); when it refuses, fails or runs out of time, ask Codex with what is left of 56 s
-(11-25 13:40: a fixed 20 s cap made Codex time out on every long tool, so the manager got empty answers). The prompt arrives
+(11-25 13:45: Sonnet refuses most kit prompts in ~5 s, so Opus and Sonnet again are tried before Codex;
+13:40: a fixed 20 s cap made Codex time out on every long tool, so the manager got empty answers). The prompt arrives
 on stdin and the answer goes to stdout, as cli_model.py --cmd expects. Each call is logged to model_router.log.
 """
 import os
@@ -23,9 +24,9 @@ ENV = {**os.environ, "CLAUDE_CONFIG_DIR": os.environ.get("CLAUDE_CONFIG_DIR", "/
        "PATH": "/root/.local/bin:/usr/local/bin:/usr/bin:/bin"}
 
 
-def claude(text, work, cap):
+def claude(text, work, cap, model="sonnet"):
     cmd = ["claude", "-p", "--output-format", "text", "--no-session-persistence", "--disable-slash-commands",
-           "--strict-mcp-config", "--setting-sources", "", "--model", "sonnet", "--tools", ""]
+           "--strict-mcp-config", "--setting-sources", "", "--model", model, "--tools", ""]
     r = subprocess.run(cmd, input=text, capture_output=True, text=True, timeout=cap, cwd=work, env=ENV)
     out = (r.stdout or "").strip()
     if not out or out.startswith("API Error") or "safeguards flagged" in out[:300]:
@@ -49,9 +50,14 @@ def main():
     text = sys.stdin.read()
     t0, notes, out, who = time.time(), [], "", "none"
     with tempfile.TemporaryDirectory(prefix="router-") as work:
-        for name, fn, cap in (("claude", claude, 35), ("codex", codex, None)):
-            if cap is None:                              # Codex gets what is left of the kit's 60 s, minus a margin
-                cap = max(10, int(DEADLINE - (time.time() - t0)))
+        tries = (("claude", claude, 35), ("opus", lambda t, w, c: claude(t, w, c, "opus"), 30),
+                 ("sonnet-again", claude, 25), ("codex", codex, None))
+        for name, fn, cap in tries:
+            left = DEADLINE - (time.time() - t0)
+            if left < 8:
+                notes.append(f"{name} skipped (no time)")
+                continue
+            cap = min(cap or left, left)
             try:
                 out, who = fn(text, work, cap), name
                 break

@@ -88,7 +88,7 @@ def main():
         t["amounts"].append(s["amount"])
         t["shops"].add(state["shops"].get(s["shop"], "?"))
     rows = []
-    for t in sorted(top.values(), key=lambda t: -t["n"])[:40]:
+    for t in sorted(top.values(), key=lambda t: -t["n"])[:80]:
         c = catalog.get(t["sku"], {})
         rows.append({"sku": t["sku"], "name": t["name"], "category": (c.get("category") or "").split(">")[-1],
                      "list_price": c.get("list_price"), "kind": c.get("kind"), "sold": t["n"],
@@ -102,6 +102,9 @@ def main():
     (data / "buy_plan.json").write_text(json.dumps(plan, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"[marketing] ledger at {after}; {len(others)} sales of other shops in {a.hours:g} h, {len(sheet)} SKUs priced, "
           f"our sales {len(ours)}; buy plan {len(plan['items'])} items")
+
+
+MIN_SOLD = 3                                              # sold at other shops in the window (was 5 until 11-25 13:40)
 
 
 def buy_plan(root, top, ours, now):
@@ -122,7 +125,7 @@ def buy_plan(root, top, ours, now):
     ranked = sorted(top, key=lambda t: (t["sku"] not in sold_out, -t["sold"]))
     for t in ranked:
         lp = t.get("list_price") or 0
-        if t.get("kind") != "food" or not lp or lp > 30000 or t["sold"] < 5 or t["sku"] in held:
+        if t.get("kind") != "food" or not lp or lp > 30000 or t["sold"] < MIN_SOLD or t["sku"] in held:
             continue
         max_unit_cost = int((t["median_price"] * 0.99 - 210) / 1.05)     # floor(cost) <= market median
         expect = int(lp * 0.6)                                           # costs seen so far: 50 to 57% of list
