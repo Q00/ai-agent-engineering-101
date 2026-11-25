@@ -13,6 +13,10 @@ class PublicPresenceTests(unittest.TestCase):
         result = availability_reply(inventory, "G3314c8d9 재고와 등급은?", 1000, reserved_units=("u2",))
         self.assertEqual(result["state"], "input_required")
         self.assertIn("1개, B등급, 기준가 5700 credits", result["reply"])
+        separate = dict(inventory, units=[unit, dict(unit, unit="later", expires_at=1250)])
+        reply = availability_reply(separate, "G3314c8d9 재고", 1000)["reply"]
+        self.assertIn("2개, B등급", reply)
+        self.assertEqual(reply.count("유통기한"), 1)
         self.assertNotIn("u1", result["reply"])
         self.assertEqual(availability_reply(inventory, "수락합니다", 1000), {"defer": True})
 

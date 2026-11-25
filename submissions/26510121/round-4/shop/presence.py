@@ -114,14 +114,17 @@ def availability_reply(body, text, now, *, reserved_units=()):
                 or grade not in {"A", "B", "C"} or type(price) is not int or price < 1):
             continue
         seen.add(unit)
-        key = sku, str(row.get("name") or sku)[:100], grade, price, expiry
-        groups[key] = groups.get(key, 0) + 1
+        key = sku, str(row.get("name") or sku)[:100], grade, price
+        count, earliest = groups.get(key, (0, None))
+        if expiry is not None:
+            earliest = expiry if earliest is None else min(earliest, expiry)
+        groups[key] = count + 1, earliest
     if not groups:
         return {"reply": "현재 요청하신 조건으로 판매 가능한 재고가 없습니다.", "state": "input_required"}
     lines = []
-    for (sku, name, grade, price, expiry), qty in list(groups.items())[:5]:
-        end = datetime.fromtimestamp(expiry, KST).strftime("%Y-%m-%d %H:%M KST") if expiry is not None else "해당 없음"
-        lines.append(f"{name} ({sku}) {qty}개, {grade}등급, 기준가 {price} credits, 유통기한 {end}")
+    for (sku, name, grade, price), (qty, earliest) in list(groups.items())[:5]:
+        end = datetime.fromtimestamp(earliest, KST).strftime("%Y-%m-%d %H:%M KST") if earliest is not None else "해당 없음"
+        lines.append(f"{name} ({sku}) {qty}개, {grade}등급, 기준가 {price} credits, 가장 빠른 유통기한 {end}")
     return {"reply": "\n".join(lines) + "\n원하시는 수량과 필요한 시각을 알려주세요.", "state": "input_required"}
 
 
