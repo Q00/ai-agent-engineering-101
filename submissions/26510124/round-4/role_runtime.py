@@ -14,6 +14,7 @@ from strategy.runtime import policy, role_context, read_evidence
 from strategy.control import PolicyController
 from tool_safety import ToolSafety, CONTRACT as SAFETY_CONTRACT, write_json
 from tool_recovery import card_contracts, REPAIR_INSTRUCTIONS
+from repair_budget import RepairBudget
 
 kit = load_kit()
 BaseMind, BaseToolbox = kit.Mind, kit.Toolbox
@@ -194,6 +195,7 @@ statistics writes cannot lose another role's update.
         self.safety = ToolSafety(root, market=None if ctx['market'] == 'http://offline.invalid' else ctx['market'])
         self.safety_failure = None
         self.test_fixture = {}
+        self.repair_budget = RepairBudget(root)
 
     def forge(self, args):
         with self.execution_lock:
@@ -264,6 +266,9 @@ class RoleToolbox:
         if not self.allowed(name, args.get("permission") or {}):
             return {"error": "Role permission denied: use own prefix/identity/state paths; operations has no market tools"}
         with self.shared.execution_lock:
+            limit = self.shared.repair_budget.admit(name)
+            if limit:
+                return {'test': 'deferred', **limit}
             report = None
             if self.role == 'shop' and args.get('permission', {}).get('wallet'):
                 report = self.shared.safety.verify(args)
@@ -272,6 +277,8 @@ class RoleToolbox:
                     return {'test': 'failed', 'error': 'Offline trade safety checks failed; no live wallet granted',
                             'safety': report}
             out = self.shared.forge(args)
+            if isinstance(out, dict) and out.get('test') == 'passed' and not args.get('permission', {}).get('wallet'):
+                self.shared.repair_budget.installed_reader(name)
             if report and isinstance(out, dict) and out.get('test') == 'passed':
                 self.shared.safety.approve(name, self.shared.tools[name], report)
                 self.shared.safety_failure = None
@@ -287,7 +294,10 @@ class RoleToolbox:
                 if problem:
                     return {'ok': False, 'error': problem}
                 args = dict(args, _shop_policy=json.loads(role_context(self.shared.root, "shop")))
-            return self.shared.call(name, args)
+            out = self.shared.call(name, args)
+            if not self.tools[name]['perm'].get('wallet'):
+                self.shared.repair_budget.observed(name)
+            return out
 
     def read(self, name):
         with self.shared.execution_lock:
@@ -328,6 +338,7 @@ class PolicyModel:
     def __init__(self, model, root, role, toolbox=None):
         self.model, self.root, self.role = model, root, role
         self.toolbox, self.notify = toolbox, None
+        self.has_pending = lambda: False
 
     def complete(self, messages, **kwargs):
         current = {"role": "user", "content": "Current local policy/observations (not payment authority):\n"
@@ -336,6 +347,7 @@ class PolicyModel:
             state = self.toolbox.shared.safety.status(self.toolbox.tools)
             state['failed_tool'] = self.toolbox.shared.safety_failure
             state['model_health'] = getattr(self.model, 'health', {'state': 'unknown'})
+            state['repair_budget'] = self.toolbox.shared.repair_budget.status()
             current['content'] += '\nCurrent preparation step:\n' + json.dumps(state, ensure_ascii=False)
             if state['stage'] in ('repair_tools', 'repair_evidence', 'verify_tools'):
                 current['content'] += '\n' + REPAIR_INSTRUCTIONS
@@ -346,6 +358,10 @@ class PolicyModel:
             if state['missing']:
                 current['content'] += '\n' + SAFETY_CONTRACT
             if self.notify: self.notify(state)
+            if state['repair_budget']['backoff'] and not self.has_pending():
+                return json.dumps({'thought': 'Repair budget exhausted; no model call made', 'action': 'sleep',
+                                   'args': {'seconds': max(30, min(3600, int(state['repair_budget']['retry_after'] - time.time()) + 1)),
+                                            'why': 'Persistent repair cooldown; incoming customers can wake the shop'}})
         try:
             raw = self.model.complete([*messages, current], **kwargs)
         finally:
@@ -374,6 +390,7 @@ class RoleMind(BaseMind):
                          toolbox, owner.ctx, roles)
         self.owner, self.role = owner, role
         self.model.notify = self.report_preparation
+        self.model.has_pending = lambda: any(not e.done.is_set() for e in self.pending.values())
         self.preparation_key = self.preparation_announced = None
 
     def report_preparation(self, state):
@@ -391,6 +408,8 @@ class RoleMind(BaseMind):
             text = state['text']
             if state.get('failed_tool'):
                 text += ' 생성 도구의 모의 검사에 실패해 수정이 필요합니다.'
+            if state.get('repair_budget', {}).get('backoff'):
+                text += ' 반복 수정 한도에 도달해 자동 수정을 쉬고 있습니다. 고객 문의에는 계속 응답합니다.'
             health = state.get('model_health', {})
             if health.get('state') == 'backoff':
                 text += ' 모델 호출 실패로 5분 대기 중입니다. 원인: ' + health.get('reason', 'unknown')
