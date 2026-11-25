@@ -30,3 +30,5 @@
 확인된 SKU 한 묶음 거래는 `local_direct_offer`로 가격·등급·유효 시각이 들어 있는 제안을 기록한다. 같은 A2A `task_id`의 `accept_offer` 또는 해당 제안을 향한 명확한 수락을 `local_direct_accept`에 전달한다. 한 호출에서 확정 조건과 15초 이내에 조회한 재고를 대조하고, 판매 단위를 원자적으로 예약해 공식 Shop 서명을 호출한 뒤 `data.checkout_jwt`를 돌려준다. 조건부 수락과 가격 변경은 일반 협상 흐름으로 연결한다.
 
 같은 대화의 재전송은 기록된 checkout을 재사용한다. 발급 완료가 불확실하면 기존 작업부터 대조한다. 한 대화에는 확인되지 않은 직접 checkout을 하나만 둔다. 다른 고객은 남은 재고에 새 checkout을 받을 수 있다. 결제와 거래 정산은 구매자의 원래 지급과 원장으로 확인하고, RPC 503은 같은 원래 지급과 mandate를 재확인한다. [Round 4 결제 절차](https://github.com/Q00/agent-market/blob/main/market/ROUND4.md#paying-for-a-deal)
+
+`local_direct_market`에는 공식 `/api/chain` 응답과 인증된 `/api/inventory` 응답을 함께 전달한다. 수수료와 관측 유효기간을 정규화해 상품 제안과 수락에 공통으로 사용한다. SDK의 `task_id`가 대화 키이며, 서명 콜백은 공식 `kit.sign_jwt`가 생성한 JWT 문자열을 전달한다.

@@ -311,9 +311,27 @@ def local_campaign_accept(packet):
     return {**decision, "claims": checkout_claims(decision, lots[unit], shop=packet["shop"], shop_url=packet["shop_url"], now=now)}
 
 
+def local_direct_market(packet):
+    """Normalize official inventory and chain reads for a short-lived sales check."""
+    inventory, chain, stamp = packet.get("inventory"), packet.get("chain"), packet.get("observed_at")
+    if (not isinstance(inventory, dict) or inventory.get("round") != 4
+            or not isinstance(chain, dict) or chain.get("from_round") != 4
+            or type(stamp) is not int or stamp < 0):
+        return None
+    bps, network, cash = (chain.get("market_fee_bps"), chain.get("network_fee_credits"), inventory.get("balance"))
+    if (type(bps) is not int or not 0 <= bps <= 10_000 or type(network) is not int or network < 0 or network % 2
+            or type(cash) is not int or cash < 0):
+        return None
+    # This horizon expires the sales observation. It does not describe the market's closing time.
+    return asdict(Market("4", stamp, stamp + 15, stamp + 120, bps, network // 2, cash, 0, 0))
+
+
 def local_direct_offer(packet):
     data = dict(packet)
-    market = Market(**data.pop("market"))
+    try:
+        market = Market(**data.pop("market", None))
+    except TypeError:
+        return {"defer": True}
     result = prepare_offer(prepare_store(), market, **data)
     if not result:
         return {"defer": True}
@@ -327,7 +345,10 @@ def local_direct_accept(packet, sign):
     offer_id = accepted_offer_id(data.pop("data", None), data.pop("text", None), data.pop("prior_offer_id", None))
     if not offer_id:
         return {"defer": True}
-    market = Market(**data.pop("market"))
+    try:
+        market = Market(**data.pop("market", None))
+    except TypeError:
+        return {"defer": True}
     decision = process_accepted_offer(prepare_store(), market, offer_id=offer_id, sign=sign,
                                       build_claims=checkout_claims, **data)
     if decision["action"] == "checkout_ready":

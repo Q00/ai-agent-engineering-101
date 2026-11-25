@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
 
-from shop.negotiation_bridge import local_direct_accept, local_direct_offer, record_verified_settlement
+from shop.negotiation_bridge import local_direct_accept, local_direct_market, local_direct_offer, record_verified_settlement
 from shop.policy import Market
 from shop.store import Store
 
@@ -76,3 +76,11 @@ class DirectCheckoutTests(unittest.TestCase):
         self.assertIn("확인하고 있습니다", first["reply"])
         self.assertEqual(first, second)
         sign.assert_called_once()
+
+    def test_official_chain_and_inventory_hold_the_market_contract(self):
+        packet = {"inventory": dict(self.stock, balance=70_000), "observed_at": 115,
+                  "chain": {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420}}
+        self.assertEqual(local_direct_market(packet)["fixed_fee"], 210)
+        self.assertIsNone(local_direct_market(dict(packet, chain="https://example.invalid")))
+        self.assertTrue(local_direct_offer({"market": "https://example.invalid"})["defer"])
+        self.assertTrue(local_direct_accept(dict(self.acceptance("s"), market="https://example.invalid"), Mock())["defer"])
