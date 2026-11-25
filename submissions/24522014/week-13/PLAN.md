@@ -158,3 +158,35 @@
 | fee | - | O | 강의 733 |
 | settled_at | - | O | 강의 734 |
 | platform_auth_tag | O | O | 강의 736, 태그를 뺀 이벤트의 HMAC-SHA256 |
+
+## 9. 4단계 추가 (2026-11-25)
+
+사용자가 조율 세션에서 승인하고 전달받은 결정(시각 모름)과, 구현하면서 정한 것이다. 앞의 행은 고치지 않는다. 8절의 예시 mandate 값은 승인됐다.
+
+- 이름: settle → `settle_and_receipt(ledger, signed_contract, paid_event, now, key)`, `route_payment`는 강의처럼 "auto"·"confirm"·"reject" 문자열을 돌려주고 이유는 `routing_reason`이 돌려준다. 강의 이름(757~758)에 맞추기 위해서다. 추가 인자는 남긴다(게이트를 건너뛰는 얇은 버전은 만들지 않음). 강의 인자 그대로의 호출은 실패한다.
+- 상태는 저장하지 않고 이벤트를 재생해 계산한다(state.py). 장부가 잔고를 저장하지 않는 것(403)과 같은 생각이다.
+- 결제 전 환불은 없고, paid에서 환불하면 장부 항목 없이 refunded가 된다(돈이 움직이지 않았으므로).
+- 사람이 거부(정확히 False)하면 이유를 담은 cancelled, 라우팅 거절도 cancelled. True도 False도 아닌 답은 거부하고 created에 남긴다. 333줄은 금지 범주를 "집행 전에 거절한다"고 하고, 407줄은 "결제 전에 취소하면" 취소됨이라고 한다. 이와 어긋나는 줄은 찾지 못했다. 748줄은 선택 트랙에서 policyDenied를 다른 상태와 섞지 말라고 하므로, 이유를 "routing: ..."과 "person declined: ..."로 구분한다.
+- replay는 첫 이벤트 시각이 계약 created_at보다 앞서지 않는지도 본다. 같은 시각은 허용한다.
+
+### 허용 전이
+
+| 지금 | 다음 |
+|---|---|
+| 없음 | created |
+| created | paid, cancelled |
+| paid | settled, refunded |
+| settled | refunded |
+| cancelled, refunded | 없음 |
+
+### 추가된 이벤트 필드
+
+모든 이벤트에 8절의 공통 필드와 `<종류>_at`이 있다.
+
+| 종류 | 추가 필드 |
+|---|---|
+| created | created_at |
+| cancelled | reason(빈 문자열 아님, 200자 이하), cancelled_at |
+| refunded | refunded_at (만드는 코드는 6단계) |
+
+한계: 목록의 마지막 이벤트가 빠진 것은 replay만으로 알 수 없다(장부와 대조해야 하며 7단계에서 한다). 키를 아는 사람은 이벤트를 새로 만들 수 있다. 같은 계약으로 Trade를 두 개 만들면 각각 paid까지 갈 수 있고, 정산은 장부가 한 번만 허용한다.
