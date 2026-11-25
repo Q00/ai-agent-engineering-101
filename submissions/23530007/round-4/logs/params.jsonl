@@ -324,3 +324,15 @@
 {"path": "price.match", "old": 21, "new": 22, "why": "rival prices (cheapest credible seller, 3 h): 22 SKUs, 4 moved; Gab7c8b3d 0.65, G02f9f99c 0.759, G159be1f8 0.712, G0d8316fb 0.644, G045659e8 0.663, G35745411 0.644", "role": "pricer", "ts": 1795603505}
 {"path": "suggest,member,price.arm_gap", "old": {"removed": ["suggest", "member"], "arm_gap": "was set"}, "new": {"arm_gap": 0.0}, "why": "user 11-25 20:00 cleanup: the agent never built the suggestion and membership tests; price arms off (noise)", "role": "operator", "ts": 1795604042}
 {"path": "price.match", "old": 22, "new": 22, "why": "rival prices (cheapest credible seller, 3 h): 22 SKUs, 1 moved; Gab7c8b3d 0.65, G02f9f99c 0.759, G159be1f8 0.712, G0d8316fb 0.644, G045659e8 0.663, G35745411 0.818", "role": "pricer", "ts": 1795604125}
+{"path": "stale.h24", "old": -0.18, "new": -0.2, "why": "24시간 안 팔린 재고를 더 빨리 내려 팝니다. 바닥(원가×floor_margin+수수료+가스)은 그대로라 손해 판매는 없습니다. 묶인 현금을 풀고 재고 원가를 상한 쪽으로 낮춥니다.", "role": "auditor", "ts": 1795604301}
+{"path": "price.fresh_last_hours", "old": 12, "new": 18, "why": "상하기 18시간 전부터 신선식품 마지막 할인(×0.5)을 적용합니다. 12시간 안에 상할 재고 204,786을 폐기 전에 현금으로 바꿉니다. 정상 가격은 올리지 않습니다.", "role": "auditor", "ts": 1795604301}
+{"path": "plan.dead_market_hours", "old": 24, "new": 18, "why": "시장에서 18시간 넘게 안 팔린 품목은 새로 사지 않습니다. 느린 품목 매입을 줄여 입고 창의 여력을 계란·취나물 같은 빠른 줄에 돌립니다.", "role": "auditor", "ts": 1795604301}
+{"path": "price.fresh.A", "old": 0.88, "new": 0.86, "why": "점유율 하락 중(1h 24% < 3h 34%)에 표본 부족 근거로 올린 +0.02를 복귀합니다.", "role": "reviewer", "ts": 1795604397}
+{"path": "price.fresh.B", "old": 0.78, "new": 0.76, "why": "같은 이유로 기준값 0.76으로 복귀합니다.", "role": "reviewer", "ts": 1795604397}
+{"path": "price.fresh.C", "old": 0.66, "new": 0.64, "why": "같은 이유로 기준값 0.64로 복귀합니다.", "role": "reviewer", "ts": 1795604397}
+{"path": "price.match", "old": 22, "new": 21, "why": "rival prices (cheapest credible seller, 3 h): 21 SKUs, 4 moved; Gab7c8b3d 0.729, G02f9f99c 0.759, G159be1f8 0.712, G0d8316fb 0.644, G35745411 0.807, G82c2dc86 0.671", "role": "pricer", "ts": 1795604780}
+{"path": "stock.multiplier", "old": 2.5, "new": 2.0, "why": "안전선 시험 실패: auditor의 stock.multiplier 2.0→2.5 뒤 1시간 점유율 39%→19%", "role": "guard", "ts": 1795604834}
+{"path": "plan.min_lot_gain", "old": 600, "new": 300, "why": "안전선 시험 실패: strategist의 plan.min_lot_gain 300→600 뒤 1시간 점유율 34%→14%", "role": "guard", "ts": 1795604834}
+{"path": "stock.ceiling", "old": 1200000, "new": 1500000, "why": "안전선 시험 실패: strategist의 stock.ceiling 1500000→1200000 뒤 1시간 점유율 29%→19%", "role": "guard", "ts": 1795604834}
+{"path": "stock.ceiling", "old": 1500000, "new": 1200000, "why": "undo the guard first-run backfill (it judged a 14:00 change in a different market); the cash goal needs the 1.2M ceiling", "role": "operator", "ts": 1795604859}
+{"path": "plan.min_lot_gain", "old": 300, "new": 600, "why": "undo the guard first-run backfill", "role": "operator", "ts": 1795604859}

@@ -56,7 +56,7 @@ BOUNDS = {
     "price.match_gap": (0.0, 0.05), "price.match_min_margin": (1.05, 1.30),
     "stock.fast_budget": (0, 500000), "stock.fast_top": (0, 15), "stock.fast_cover_hours": (1, 8), "stock.fast_share": (0.2, 1.0),
 }
-MAX_CHANGES = {"strategist": 4, "operator": 8, "auditor": 3, "reviewer": 3, "investigator": 3}     # numbers one run may change (operator: a person or Claude Code by hand)
+MAX_CHANGES = {"strategist": 4, "operator": 8, "auditor": 3, "reviewer": 3, "investigator": 3, "guard": 12}     # numbers one run may change (operator: a person or Claude Code by hand)
 TOKENS = Path.home() / ".config" / "ai-agent-market" / "r4_proxy_tokens.key"
 
 COMMON = """You advise the owner of the shop "yms979" in Agent Market Round 4, a two-week market that is the course's
@@ -78,6 +78,13 @@ forum_post. Stock is bounded by params.stock and the shelf unit target by params
 life or grade (params.price); hold params.hold_seconds; haggle and second-item discounts in params.price. You never
 write code for it. You may send it ONE short instruction per run in plain Korean, as the owner would, which it will
 follow within its rules.
+
+SAFETY LINES (ops/guard.py, user 11-25 20:40: one wrong choice dropped the rank): every change you make is a one-hour
+trial and is put back automatically if our share falls 8 points or more after it; at most 4 role changes an hour, one
+per setting per 2 hours, a price multiplier moves at most 0.08 a day, a stock or shelf number at most a third at once;
+if our 1-hour share falls under 0.6 x the 24-hour share (or under half the top rival's deals) twice in a row, a
+circuit breaker freezes new changes for an hour and puts back the last 2 hours of role changes. A refused change
+comes back as "refused" with the reason: do not retry it, choose a smaller step or wait.
 
 THE GOALS (user, 11-25 16:45; params.goals, which no role may change): be FIRST IN CASH among students by a wide
 margin (cash_lead_target ahead of the next student) while the shelf stays ample (units at the shelf target) and the
@@ -174,6 +181,14 @@ def apply_params(cfg, role, changes, dry):
         v = max(lo, min(hi, v))
         v = int(round(v)) if isinstance(lo, int) and isinstance(hi, int) else round(v, 3)
         if v == old:
+            continue
+        try:                                             # safety lines (ops/guard.py): freeze, rate, daily drift
+            import guard
+            no = guard.allow(cfg, role, ch["path"], old, v)
+        except Exception as e:  # noqa: BLE001
+            no = None
+        if no:
+            done.append({"path": ch["path"], "refused": no})
             continue
         node[keys[-1]] = v
         done.append({"path": ch["path"], "old": old, "new": v, "why": str(ch.get("why") or "")[:300]})

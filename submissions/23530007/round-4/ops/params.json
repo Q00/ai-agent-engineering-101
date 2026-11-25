@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 144,
+  "version": 149,
   "price": {
     "long_life": {
       "d14": 0.96,
@@ -8,16 +8,16 @@
       "short": 0.68
     },
     "fresh": {
-      "A": 0.88,
-      "B": 0.78,
-      "C": 0.66
+      "A": 0.86,
+      "B": 0.76,
+      "C": 0.64
     },
     "goods": {
       "A": 0.86,
       "B": 0.74,
       "C": 0.62
     },
-    "fresh_last_hours": 12,
+    "fresh_last_hours": 18,
     "fresh_last_m": 0.5,
     "arm_gap": 0.0,
     "haggle": 0.05,
@@ -44,15 +44,15 @@
     "match": {
       "Gab7c8b3d": {
         "B": 0.65,
-        "*": 0.65,
-        "n": 41,
+        "*": 0.729,
+        "n": 42,
         "by": "SUNGJINHO",
         "A": 0.73
       },
       "G02f9f99c": {
-        "B": 0.579,
+        "B": 0.598,
         "*": 0.759,
-        "n": 24,
+        "n": 19,
         "by": "SUNGJINHO",
         "A": 0.72
       },
@@ -69,19 +69,13 @@
         "n": 10,
         "by": "SUNGJINHO"
       },
-      "G045659e8": {
-        "B": 0.663,
-        "*": 0.663,
-        "n": 9,
-        "by": "로얄 서클(Royal Circle)"
-      },
       "G35745411": {
-        "A": 0.818,
-        "*": 0.818,
+        "B": 0.529,
+        "*": 0.807,
         "n": 9,
         "by": "SUNGJINHO",
-        "B": 0.529,
-        "C": 0.65
+        "C": 0.65,
+        "A": 0.818
       },
       "G82c2dc86": {
         "B": 0.671,
@@ -89,30 +83,30 @@
         "n": 7,
         "by": "kcwarni-mart"
       },
-      "G5c96ee78": {
-        "B": 0.621,
-        "*": 0.621,
-        "n": 6,
-        "by": "SUNGJINHO",
-        "C": 0.23
-      },
       "Gdd41552f": {
-        "B": 0.658,
-        "*": 0.658,
-        "n": 6,
-        "by": "SUNGJINHO"
+        "B": 0.564,
+        "*": 0.564,
+        "n": 7,
+        "by": "골목상회"
       },
       "G0746760c": {
         "*": 0.688,
-        "n": 6,
+        "n": 7,
         "by": "골목상회",
         "B": 0.688
       },
-      "G78043c87": {
-        "B": 0.684,
-        "*": 0.684,
+      "G045659e8": {
+        "B": 0.701,
+        "*": 0.701,
+        "n": 6,
+        "by": "kcwarni-mart"
+      },
+      "G5c96ee78": {
+        "B": 0.621,
+        "*": 0.621,
         "n": 5,
-        "by": "SUNGJINHO"
+        "by": "SUNGJINHO",
+        "C": 0.23
       },
       "G1f5bc355": {
         "B": 0.707,
@@ -120,22 +114,23 @@
         "n": 5,
         "by": "SUNGJINHO"
       },
+      "G36ca7485": {
+        "B": 0.74,
+        "*": 0.74,
+        "n": 5,
+        "by": "ddolcom 만물상"
+      },
       "G010b96aa": {
         "B": 0.729,
         "*": 0.729,
         "n": 5,
         "by": "SUNGJINHO"
       },
-      "G36ca7485": {
-        "B": 0.74,
-        "*": 0.74,
+      "G78043c87": {
+        "*": 0.684,
         "n": 4,
-        "by": "ddolcom 만물상"
-      },
-      "G00b8acf0": {
-        "*": 0.818,
-        "n": 3,
-        "by": "골목상회"
+        "by": "SUNGJINHO",
+        "B": 0.684
       },
       "Gd0204ca5": {
         "B": 0.588,
@@ -182,7 +177,7 @@
   },
   "hold_seconds": 240,
   "stock": {
-    "multiplier": 2.5,
+    "multiplier": 2.0,
     "multiplier_on_brake": 1.5,
     "brake_on": 0.05,
     "brake_off": 0.02,
@@ -207,7 +202,7 @@
     "goods": false,
     "market_depth": 1.0,
     "qty_max": 12,
-    "dead_market_hours": 24,
+    "dead_market_hours": 18,
     "min_lot_units": 3
   },
   "quote": {
@@ -219,8 +214,8 @@
     ]
   },
   "forum_minutes": 5,
-  "updated": "2026-11-25T19:55:25+09:00",
-  "updated_by": "pricer",
+  "updated": "2026-11-25T20:07:39+09:00",
+  "updated_by": "operator",
   "shelf": {
     "min_units": 260,
     "rival_ratio": 0.6,
@@ -234,7 +229,7 @@
     }
   },
   "stale": {
-    "h24": -0.18,
+    "h24": -0.2,
     "h48": -0.33,
     "_doc": "markdown for a unit held this long without selling (from supplied_at); never below the floor (cost x floor_margin + fee + gas)"
   },

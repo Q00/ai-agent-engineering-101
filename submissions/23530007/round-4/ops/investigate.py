@@ -80,6 +80,11 @@ def due(cfg, now=None):
     now = now or time.time()
     st = S.read_json(cfg["state_dir"] / "investigation.json", {}) or {}
     last = st.get("at", 0)
+    b = S.read_json(cfg["state_dir"] / "brain_state.json", {}) or {}
+    if b.get("investigate_now") and now - last >= 1800 and not st.get("running"):   # the guard's circuit breaker tripped
+        why = b.pop("investigate_now")
+        S.write_json_atomic(cfg["state_dir"] / "brain_state.json", b)
+        return "회로 차단: " + why
     if now - last < INVESTIGATE_GAP:
         return None
     m = missed_goals(cfg, now)

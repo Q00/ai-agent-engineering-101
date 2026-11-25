@@ -858,6 +858,20 @@ class Watch:
             self.goals(ctx[0], r["findings"])
         except Exception as e:  # noqa: BLE001
             fd["goal_error"] = f"{type(e).__name__}: {e}"[:200]
+        try:                                             # safety lines: trials of role changes and the circuit breaker
+            import guard
+            if not self.dry:
+                guard.trials(self.cfg, ctx[0])
+                trip = guard.breaker(self.cfg, ctx[0])
+                if trip:
+                    self.alert("guard_trip", "crit", trip)
+                    self.wake_auditor(trip[:160])
+                    bs = self.sd / "brain_state.json"
+                    b = S.read_json(bs, {})
+                    b["investigate_now"] = trip[:200]
+                    S.write_json_atomic(bs, b)
+        except Exception as e:  # noqa: BLE001
+            fd["guard_error"] = f"{type(e).__name__}: {e}"[:200]
         seen = fd.setdefault("seen", {})
         now = time.time()
         ids = {f["id"] for f in r["findings"]}
