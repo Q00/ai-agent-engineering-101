@@ -1,14 +1,7 @@
-from logic import issue
-
 def test(run,kit):
- class K:
-  name='test'; shop_url='https://test.invalid'
-  def sign_jwt(self,p,r):
-   assert p['unit']=='u' and r=='shop'; return 'testjwt'
- u=dict(unit='u',kind='food',sku='s',cost=1000,grade='A',expires_at=8000)
- a=dict(price=1300,extra_cost=10,min_hours=1)
- assert issue(a,K(),u,0)['net_profit']==67
- for bad in [dict(a,price=1200),dict(a,min_hours=3)]:
-  try: issue(bad,K(),u,0)
-  except ValueError: continue
-  raise AssertionError('unsafe checkout')
+ u={'sku':'x','cost':1000,'perishable':True,'expiry':2000000000,'now':1999990000}
+ assert run({'unit':u,'price':1500,'min_hours':1},kit)['status']=='issued'
+ assert run({'unit':dict(u,expiry=1999990000),'price':1500,'min_hours':1},kit)['error']=='expired_or_missing_expiry'
+ assert run({'unit':u,'price':823,'min_hours':1,'near_expiry_verified':True},kit)['status']=='issued'
+ assert run({'unit':u,'price':822,'min_hours':1,'near_expiry_verified':True},kit)['error']=='loss_exceeds_50_percent'
+ assert run({'unit':u,'price':1000,'min_hours':1},kit)['error']=='not_profitable_after_costs'

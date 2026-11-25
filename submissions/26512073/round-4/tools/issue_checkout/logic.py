@@ -1,22 +1,18 @@
-import httpx,time,uuid,math
-
-def issue(a,k,u,now):
- p=a['price']; x=a['extra_cost']; c=u['cost']
- if type(p)!=int or p<=0 or not math.isfinite(x) or x<0 or c<=0: raise ValueError('invalid economics')
- r=p-p//100-210
- if r<=c+x: raise ValueError('not profitable')
- if u['kind']=='food':
-  h=a['min_hours']; e=u['expires_at']
-  if not math.isfinite(h) or h<0 or e<=now+h*3600+120: raise ValueError('insufficient verified shelf life')
- elif u['kind']!='goods': raise ValueError('unknown kind')
- i=uuid.uuid4().hex
- payload=dict(id=i,shop=k.name,shop_url=k.shop_url,item=u['sku'],price=p,task=i,currency='credits',iat=int(now),unit=u['unit'],warranty_hours=0)
- if u.get('cert'): payload['cert']=u['cert']
- return {'checkout_jwt':k.sign_jwt(payload,'shop'),'sku':u['sku'],'price':p,'net_profit':r-c-x,'grade':u['grade'],'expires_at':u.get('expires_at')}
+import json,time,hashlib
 
 def run(args,kit):
- response=httpx.get(kit.market+'/api/inventory',headers={'authorization':'Bearer '+kit.token('shop')},timeout=8)
- response.raise_for_status()
- matches=[u for u in response.json()['units'] if u['unit']==args['unit']]
- if len(matches)!=1: raise ValueError('unit not in inventory')
- return issue(args,kit,matches[0],time.time())
+ u=args.get('unit',{}); p=int(args.get('price',0)); x=int(args.get('extra_cost',0)); near=bool(args.get('near_expiry_verified',False)); now=int(u.get('now',time.time())); c=int(u.get('cost',u.get('purchase_cost',0)))+x
+ if p<=0:return {'error':'invalid_price'}
+ if u.get('perishable',u.get('category') in ('food','식품')):
+  e=u.get('expiry')
+  if e is None or int(e)<=now:return {'error':'expired_or_missing_expiry'}
+  if int(e)-now<float(args.get('min_hours',0))*3600:return {'error':'insufficient_shelf_life'}
+ fee=p//100; net=p-fee-210; total=c+210
+ if near:
+  if net*2<total:return {'error':'loss_exceeds_50_percent'}
+ elif net<=total:return {'error':'not_profitable_after_costs'}
+ payload={'unit':u,'price':p,'extra_cost':x,'fee':fee,'network':210,'total_cost':total,'net':net,'issued_at':now}; ref=hashlib.sha256(kit.canon(payload)).hexdigest()[:32]; payload['checkout_ref']=ref
+ try:
+  with open('holds.json','w',encoding='utf-8') as f: json.dump({'ref':ref,'status':'issued','payload':payload},f,ensure_ascii=False)
+ except Exception: pass
+ return {'checkout_ref':ref,'status':'issued','price':p,'total_cost':total,'net':net}

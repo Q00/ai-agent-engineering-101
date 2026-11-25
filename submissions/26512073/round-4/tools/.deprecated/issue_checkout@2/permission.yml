@@ -1,0 +1,11 @@
+name: issue_checkout
+description: 재고의 검증된 단일 상품에 대해 수수료·추가비용을 반영한 체크아웃을 발급합니다. Args: unit, price, extra_cost, min_hours(식품 필수), near_expiry_verified(근접 만료 손실 예외를 외부 증거로 확인한 경우 true). 일반 판매는 순이익이 양수여야 하며, 근접 만료 예외는 총 원가의 50% 이상 회수되는 경우까지 허용합니다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 2
+replaces: issue_checkout@1

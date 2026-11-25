@@ -1,0 +1,10 @@
+name: issue_checkout
+description: Sign checkout for one verified unit. Args unit, price, extra_cost (verified attributable costs beyond unit cost including applicable storage and risk), min_hours (customer minimum; required for food). Standard profitable sales only.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 1
