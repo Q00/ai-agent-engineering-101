@@ -11,7 +11,7 @@ class Resp:
         u = lambda i, sku, name, lp, cost, g: {'unit': f'u{i}-' + RUN, 'sku': sku, 'name': name, 'category': '', 'list_price': lp,
                                                'cost': cost, 'grade': g, 'expires_at': t, 'cert': 'c'}
         return {'units': [u(1, 'oat', '특 귀리', 3000, 1000, 'A'), u(7, 'oat', '특 귀리', 3000, 1000, 'A'), u(8, 'oat', '특 귀리', 3000, 1000, 'A'), u(2, 'egg', '한계란 유정란 20구', 12000, 6000, 'B'),
-                          u(3, 'yog', '그릭요거트 400g', 9000, 4500, 'B'), u(4, 'kim', '총각김치 2kg', 16000, 5000, 'C'), u(5, 'app', '사과 2kg', 9000, 4000, 'A'), u(9, 'tofu', '국산콩 연두부 5팩', 9000, 4000, 'B'), u(10, 'water', '몽베스트 생수 2L', 5000, 2000, 'A'),
+                          u(3, 'yog', '그릭요거트 400g', 9000, 4500, 'B'), u(4, 'kim', '총각김치 2kg', 16000, 5000, 'C'), u(5, 'app', '사과 2kg', 9000, 4000, 'A'), u(9, 'pot', '햇감자 1kg', 9000, 4000, 'B'), u(10, 'water', '몽베스트 생수 2L', 5000, 2000, 'A'),
                           {**u(6, 'fish', '손질 가자미 1팩', 12000, 6000, 'C'), 'expires_at': time.time() + 5 * 3600}],
                 'restock': {'open': False, 'opens_at': time.time() + 600}}
 
@@ -69,8 +69,8 @@ def test(run, kit):
         mode['want'], mode['missing'] = ['요거트'], ['두부']                                # several items: quote what we have, "없음" only for the rest
         r = A('요거트랑 두부 주세요', 't4')
         assert five(r, 'yog') and '두부: 지금 재고에 없습니다' in r['reply'] and mode['calls'] == 2
-        mode['want'], mode['missing'] = ['연두부', '생수'], []                             # two picks: one checkout, the other is held and named
-        r = A('연두부랑 생수 주세요', 't4b')
+        mode['want'], mode['missing'] = ['감자', '생수'], []                             # two picks: one checkout, the other is held and named
+        r = A('감자랑 생수 주세요', 't4b')
         assert 'options' not in r['data'] and r['data'].get('checkout_jwt') and '5분간 잡아 두었습니다' in r['reply'] and '다음 상품 이름' in r['reply']
         mode['want'], mode['missing'] = [], ['두부']                                        # we do not carry it: no checkout, said plainly
         r = A('두부 있어요?', 't5')
