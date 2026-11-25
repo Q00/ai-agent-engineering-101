@@ -41,11 +41,12 @@ def catalog(kit):
     cat = {c["sku"]: c["category"].split(">", 1)[-1] for c in cl if c.get("kind") == "food"}
     p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps({"ts": time.time(), "list": lst, "cat": cat})); return lst, cat
 
-def pick(units, ws, need, now, hold, cheap=False):
+def pick(units, ws, need, now, hold, cheap=False, text=""):
     by = {}
     for u in units:
         m = u.get("name", "") + " " + u.get("_cat", "")
         s = sum(len(w) for w in ws if w in m)   # longer, more specific words count more; the category ("과자", "빵", "나물") counts too
+        if u["sku"] in text: s += 50             # the customer named the SKU code
         left = (float(u["expires_at"]) - now) / 3600 if u.get("expires_at") else None
         if u["unit"] in hold or not s or (left is not None and left <= 0.5): continue
         by.setdefault(u["sku"], []).append((s, left, u))
@@ -82,28 +83,35 @@ def _run(args, kit):
     units = sim["units"] if sim else get(kit, "/api/inventory").get("units", [])
     lst, cats = (sim["catalog"], sim.get("cats", {})) if sim else catalog(kit)
     units = [dict(u, _cat=cats.get(u["sku"], "")) for u in units]
-    try: hold = {u: t for u, t in json.loads(pathlib.Path(RES).read_text()).get("reservations", {}).items() if now - t < HOLD}
-    except Exception: hold = {}
+    who = str(args.get("claimed_from") or "")
+    try: raw = json.loads(pathlib.Path(RES).read_text()).get("reservations", {})
+    except Exception: raw = {}
+    hold = {u: (v if isinstance(v, list) else [v, ""]) for u, v in raw.items()}
+    hold = {u: v for u, v in hold.items() if now - v[0] < HOLD}
+    others = {u for u, v in hold.items() if not who or v[1] != who}     # a unit held for this customer is theirs to buy
     need = need_hours(text) or need_hours(hist)
     if "하루" in text and need is None: need = 24
     noc = bool(re.search(r"C\s*등급", text) and re.search(r"(안|않|말|빼|제외|싫)", text))
     if noc: units = [u for u in units if str(u.get("grade")).upper() != "C"]
     cheap = bool(re.search(r"(싼|저렴|할인|떨이)", text) or (re.search(r"C\s*등급", text) and not re.search(r"(안|않|말|빼|제외|싫)", text)))
-    found = pick(units, words(text) or words(hist), need, now, hold, cheap)
+    found = pick(units, words(text) or words(hist), need, now, others, cheap, text)
     haggle = any(w in text for w in ("깎", "할인", "싸게"))
     lines, cos = [], []
     for (s, left, u), fits in found:
         listed = int(lst.get(u["sku"]) or 0)
         if listed <= 0: continue
         price = sale_price(listed, int(u.get("cost") or 0), u.get("grade"), left, haggle)
+        if cos:                                # one checkout per reply: customers copy it by hand or take the first one
+            lines.append(f"{u.get('name', u['sku'])[:30]}: {u.get('grade')}등급, {price:,} 크레딧 ('{' '.join(u.get('name', '').replace('[', ' ').replace(']', ' ').split()[:2])} 살게요'라고 하시면 결제서를 드립니다)")
+            continue
         pl = {"id": uuid.uuid4().hex[:10], "shop": kit.name, "shop_url": kit.shop_url, "item": u["sku"], "price": price,
               "task": hashlib.sha256(f"{u['unit']}:{now}".encode()).hexdigest()[:10], "currency": "credits",
               "iat": int(now), "unit": u["unit"], "claim": u.get("grade")}
         # no cert: customers copy the JWT by hand, and the certificate made it long enough to break (11-25 07:30)
-        hold[u["unit"]] = now
+        hold[u["unit"]] = [now, who]
         hrs = f"{left:.0f}시간" if left is not None else "기한 없음"
         lines.append(f"{u.get('name', u['sku'])[:30]}: {u.get('grade')}등급, 남은 {hrs}{'' if fits or need is None else '(말씀하신 기간보다 짧음)'}, {price:,} 크레딧(정가 {listed:,})")
-        alt = [x for x in units if x["sku"] == u["sku"] and x["unit"] != u["unit"] and x["unit"] not in hold and x.get("expires_at")
+        alt = [x for x in units if x["sku"] == u["sku"] and x["unit"] != u["unit"] and x["unit"] not in others and x.get("expires_at")
                and (str(x.get("grade")).upper() == "C" or (float(x["expires_at"]) - now) / 3600 < 24)]
         if alt and not cheap:
             a = min(alt, key=lambda x: float(x["expires_at"])); al = (float(a["expires_at"]) - now) / 3600
@@ -111,5 +119,5 @@ def _run(args, kit):
         cos.append({"checkout_jwt": kit.sign_jwt(pl, "shop"), "sku": u["sku"], "unit": u["unit"], "price": price, "grade": u.get("grade")})
     if not cos: return {"defer": True}
     p = pathlib.Path(RES); p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps({"reservations": hold}))
-    data = dict(cos[0], options=cos[1:]) if len(cos) > 1 else cos[0]
-    return {"reply": " / ".join(lines) + ". 결제서를 함께 드립니다(15분간 잡아 둡니다). 보증은 없습니다.", "data": data, "state": "input_required"}
+    rest = " 다른 상품: " + " / ".join(lines[1:]) + "." if len(lines) > 1 else ""
+    return {"reply": lines[0] + f". 이 상품의 결제서를 함께 드립니다(15분간 잡아 둡니다). 보증은 없습니다.{rest}", "data": cos[0], "state": "input_required"}

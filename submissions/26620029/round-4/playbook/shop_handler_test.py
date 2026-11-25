@@ -50,6 +50,14 @@ def test(run, kit):
     assert rx["data"]["price"] == max(round(9900 * 0.45), 3000), rx            # 3 h left: salvage price
     rk = run({"text": "공부할 때 먹을 과자 있나요?", "_sim": sim, "_now": now}, kit)
     assert rk["data"]["sku"] == "S6", rk                                       # found by its category
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    r1 = run({"text": "계란 있어요?", "claimed_from": "손님A", "_sim": sim, "_now": now}, kit)
+    r2 = run({"text": "계란 살게요", "claimed_from": "손님A", "_sim": sim, "_now": now + 30}, kit)
+    assert r2["data"]["unit"] == r1["data"]["unit"], r2                         # held for this customer: theirs to buy
+    assert run({"text": "계란 살게요", "claimed_from": "손님B", "_sim": sim, "_now": now + 40}, kit).get("defer")   # not for another
+    rs = run({"text": "S4 있나요?", "_sim": sim, "_now": now}, kit)
+    assert rs["data"]["sku"] == "S4" and "options" not in rs["data"], rs        # SKU code, one checkout only
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     rc = run({"text": "시금치 있어요? C등급은 안 살게요", "_sim": sim, "_now": now}, kit)
     assert rc.get("defer"), rc                                    # only a C spinach: refuse it, let the model answer
     rf = run({"text": "가족 4명이 먹을 계란 있나요?", "_sim": sim, "_now": now}, kit)
