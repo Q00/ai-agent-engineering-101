@@ -383,7 +383,59 @@ def cash_rank(c):
     return [F("cash_rank", sev, title, ev, "성적 = 마감 때 지갑 현금. 재고 원가는 현금이 아님: 순자산 증가 속도와 죽은 재고 정리가 시간을 정함")]
 
 
-DETECTORS = [cash_rank, share_shift, defectors, price_gap, restock_blocked, dead_stock, complaints,
+# words customers use for the staples (ops/test_multi_order.py WORDS, widened): what a request names
+ASK_WORDS = {"쌀": ["쌀", "백미", "현미"], "계란": ["계란", "유정란", "특란", "대란", "달걀"], "김치": ["김치"], "우유": ["우유"],
+             "두유": ["두유"], "두부": ["두부"], "생수": ["생수", "샘물", "워터"], "라면": ["라면"], "사과": ["사과"], "배": ["신고배", "햇배"],
+             "귤": ["귤", "감귤"], "바나나": ["바나나"], "감자": ["감자"], "고구마": ["고구마"], "양파": ["양파"], "콩나물": ["콩나물"],
+             "시금치": ["시금치"], "쌈채소": ["쌈채소", "상추"], "부추": ["부추"], "대파": ["대파", "파"], "고등어": ["고등어"],
+             "가자미": ["가자미"], "생선": ["고등어", "가자미", "갈치", "조기", "삼치", "열빙어"], "요거트": ["요거트"], "취나물": ["취나물"],
+             "삼겹살": ["삼겹", "돼지"], "돼지고기": ["돼지", "삼겹", "목살"], "닭": ["닭"], "빵": ["빵"], "과자": ["과자", "스낵"]}
+
+
+def offer_match(c):
+    """Do our offers give what the customer named? From offers.jsonl 'q' (the customer's words, logged since the agent
+    restart of 11-25 20:28). User 11-25 20:25: 60% of our visitors bought nothing anywhere; switchers had been offered
+    둥굴레차 or 곶감약과 when they came for eggs and kimchi."""
+    rows = [o for o in c.real_offers if o.get("q") and o.get("t", 0) >= c.now - 2 * 3600]
+    if len(rows) < 15:
+        return []
+    visits = {}
+    for o in rows:
+        visits.setdefault((o["who"], round(o["t"], 1)), []).append(o)
+    sold = {d.get("unit") for ts, w, d in c.settles if w == c.me}
+    stats = Counter()
+    bad = []
+    for (who, _t), os_ in visits.items():
+        q = os_[0]["q"]
+        asked = [k for k, ws in ASK_WORDS.items() if any(wd in q for wd in ws)]
+        if not asked:
+            stats["no_staple_word"] += 1
+            continue
+        first = c.name(os_[0].get("sku"))
+        hit = any(any(wd in first for wd in ASK_WORDS[k]) for k in asked)
+        bought = any(o.get("unit") in sold for o in os_)
+        stats["match" if hit else "miss"] += 1
+        stats["match_bought" if hit and bought else "miss_bought" if bought else "x"] += 1
+        if not hit and len(bad) < 6:
+            bad.append({"asked": "/".join(asked), "q": q[:60], "offered_first": first})
+    n = stats["match"] + stats["miss"]
+    if n < 10:
+        return []
+    miss = stats["miss"] / n
+    ev = {"visits_with_staple_word": n, "first_offer_matches": stats["match"], "misses": stats["miss"],
+          "conversion_when_match": round(stats["match_bought"] / max(stats["match"], 1), 2),
+          "conversion_when_miss": round(stats["miss_bought"] / max(stats["miss"], 1), 2), "examples": bad}
+    if miss < 0.15:
+        return []
+    return [F("offer_match", "crit" if miss >= 0.3 else "warn", f"손님이 말한 품목과 다른 물건을 1번으로 제안: {stats['miss']}/{n} ({miss:.0%})", ev,
+              "매칭이 손님 단어보다 등급·가격 순위를 먼저 봄",
+              {"kind": "task", "task": {"text": "손님이 말한 품목(계란·김치·두부 등)과 다른 물건을 1번으로 제안하는 경우가 " + f"{miss:.0%}입니다. 예: "
+                                                + "; ".join(f"'{b['q']}' → {b['offered_first']}" for b in bad[:3])
+                                                + ". 손님 단어가 상품명에 들어 있는 상품을 항상 1번으로 두세요(없으면 '없음'과 비슷한 것).",
+                                        "check": "offer_match_ok"}})]
+
+
+DETECTORS = [cash_rank, share_shift, defectors, offer_match, price_gap, restock_blocked, dead_stock, complaints,
              handler, wallet, forum]
 ORDER = {"crit": 0, "warn": 1, "info": 2}
 
