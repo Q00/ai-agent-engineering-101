@@ -3,7 +3,9 @@
 from dataclasses import asdict, fields
 from pathlib import Path
 
+from .aftercare import ReturnEvidence, claim_warranty_refund, return_plan
 from .negotiation import Stock, Turn, negotiate
+from .opportunity import Shelf, record_unfilled_request, shortlist, unfilled_requests
 from .policy import Item, Lot, Market, Supply
 from .presence import demand_hints
 from .social import linked_market_facts
@@ -73,7 +75,7 @@ def checkout_payload(operation_id, now):
     return {"action": "reconcile"}
 
 
-def checkout_claims(decision, live_unit, *, shop, shop_url, now):
+def checkout_claims(decision, live_unit, *, shop, shop_url, now, warranty_hours=0):
     """Build the official unsigned claims for one accepted and rechecked stock unit."""
     if decision.get("action") != "reserve_then_checkout":
         raise ValueError("an accepted reservation is required")
@@ -88,6 +90,11 @@ def checkout_claims(decision, live_unit, *, shop, shop_url, now):
                 "currency": "credits", "iat": now, "claim": grade}
     if isinstance(live_unit.get("cert"), dict):
         checkout["cert"] = live_unit["cert"]
+    if (type(warranty_hours) not in (int, float) or not 0 <= warranty_hours <= 72
+            or warranty_hours > 0 and live_unit.get("kind") != "goods"):
+        raise ValueError("warranty must match an approved goods offer and the market limit")
+    if warranty_hours > 0:
+        checkout["warranty_hours"] = warranty_hours
     return checkout
 
 
@@ -134,3 +141,29 @@ def public_market_signals(posts, ledger, catalog, *, round_number, now):
     items = [Item(**row) for row in catalog]
     return {"wanted": [asdict(hint) for hint in demand_hints(posts, items, **scope)],
             "ledger_refs": [asdict(fact) for fact in linked_market_facts(posts, ledger, **scope)]}
+
+
+def local_purchase_request(packet):
+    """Use only explicitly confirmed buyer terms and an unambiguous catalog match."""
+    return record_unfilled_request(prepare_store(), **packet)
+
+
+def local_requested_stock(packet):
+    """Serve a confirmed request if stocked, otherwise shortlist it ahead of the next window."""
+    market = Market(**packet["market"])
+    store = prepare_store()
+    shelves = [Shelf(**row) for row in packet["shelves"][:20]]
+    now = packet["now"]
+    inquiries = [signal for sku in {row.sku for row in shelves} for signal in unfilled_requests(store, market.epoch, sku, now)]
+    return [asdict(row) for row in shortlist(market=market, own_shop=packet["own_shop"], now=now,
+                                            first_supply_ready_at=packet["first_supply_ready_at"], shelves=shelves,
+                                            inquiries=inquiries, public_sales=(), peer_stock=())]
+
+
+def local_return(packet):
+    """The official adapter must obtain original payment and defect evidence independently."""
+    evidence = ReturnEvidence(**packet["evidence"])
+    if not packet.get("claim"):
+        return asdict(return_plan(evidence, now=packet["now"]))
+    return claim_warranty_refund(prepare_store(), evidence, epoch=packet["epoch"], wallet=packet["wallet"],
+                                 now=packet["now"], spendable_credits=packet["spendable_credits"])

@@ -1,6 +1,6 @@
 """Window, market-opportunity and tool-contract regression checks."""
 
-from dataclasses import replace
+from dataclasses import asdict, replace
 from io import BytesIO
 from pathlib import Path
 import tempfile
@@ -10,6 +10,7 @@ from urllib.error import HTTPError
 
 from launch import check_market
 
+from shop.negotiation_bridge import local_purchase_request, local_requested_stock
 from shop.opportunity import InquirySignal, PeerStock, PublicSale, Purchase, Shelf, buyer_preferences, shortlist
 from shop.policy import Market
 from shop.restock import Window, next_step, quote_can_pay
@@ -73,6 +74,25 @@ class StrategyTests(unittest.TestCase):
         withdrawn = replace(revision, active=False, observed_at=106)
         self.assertEqual(self.opportunities(inquiries=[revision, withdrawn]), [])
         self.assertEqual(self.opportunities(inquiries=[revision], stock_at=75), [])
+
+    def test_explicit_stock_requests_feed_the_existing_restock_gate(self):
+        with tempfile.TemporaryDirectory() as folder:
+            store = Store(Path(folder) / "store.sqlite")
+            store.initialize()
+            request = {"epoch": "rule", "session": "private-fixture", "sku": "meal", "units": 2,
+                       "total_budget": 7800, "now": 101, "need_by": 180}
+            portfolio = {"market": asdict(self.market), "now": 110, "own_shop": "fixture", "first_supply_ready_at": 160,
+                         "shelves": [asdict(Shelf("meal", 1, 4000, 2100, 105))]}
+            with patch("shop.negotiation_bridge.prepare_store", return_value=store):
+                self.assertFalse(local_purchase_request(dict(request, total_budget=None)))
+                self.assertTrue(local_purchase_request(request))
+                self.assertFalse(local_purchase_request(request))
+                signals = local_requested_stock(portfolio)
+                self.assertEqual([(item["action"], item["units"]) for item in signals], [("serve_stock", 1), ("request_quote", 1)])
+                self.assertNotIn("private-fixture", repr(signals))
+                self.assertEqual(len(local_requested_stock(dict(portfolio, first_supply_ready_at=180))), 1)
+                self.assertTrue(local_purchase_request(dict(request, now=102, active=False)))
+                self.assertEqual(local_requested_stock(portfolio), [])
 
     def test_peer_pilot_requires_multiple_real_sales_and_fresh_coverage(self):
         one = PublicSale("a", "rule", "shop-a", "meal", 3900, 105)

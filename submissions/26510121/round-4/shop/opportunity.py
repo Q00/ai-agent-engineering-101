@@ -1,7 +1,8 @@
 """Rank sale and replenishment opportunities from bounded normalized evidence."""
 
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+from hashlib import sha256
 from statistics import median_low
 
 
@@ -16,6 +17,26 @@ class InquirySignal:
     observed_at: int
     valid_until: int
     active: bool = True  # set only after checking the buyer's stated constraints
+
+
+def record_unfilled_request(store, *, epoch, session, sku, units, total_budget, need_by, now, active=True):
+    """Persist only confirmed conditions, keyed by the actual A2A conversation and SKU."""
+    if (not epoch or not isinstance(session, str) or not 1 <= len(session) <= 240
+            or not isinstance(sku, str) or not sku.isalnum() or len(sku) > 64 or type(active) is not bool
+            or any(type(value) is not int for value in (units, total_budget, need_by, now))
+            or not 1 <= units <= 20 or total_budget < units or now < 0 or active and need_by <= now):
+        return False
+    ref = sha256(f"{session}\0{sku}".encode("utf-8")).hexdigest()
+    signal = InquirySignal(ref, epoch, sku, units, total_budget // units, need_by, now,
+                           min(need_by, now + 900), active)
+    return store.observe(epoch, f"unfilled:{sku}", f"{ref}:{now}", now, now, asdict(signal))
+
+
+def unfilled_requests(store, epoch, sku, now):
+    """Return current intent once per conversation; a closed request suppresses old versions."""
+    rows = store.memory(epoch, f"unfilled:{sku}", now, 900, limit=20)
+    signals = latest_by((InquirySignal(**row["body"]) for row in rows), lambda row: row.ref, epoch, now)
+    return tuple(signal for signal in signals if signal.active and now < signal.valid_until)
 
 
 @dataclass(frozen=True)
