@@ -1,5 +1,5 @@
 import hashlib, json, pathlib, re, time, uuid, httpx
-RES, CAT, HOLD = "state/reserved.json", "state/catalog_cache.json", 900
+RES, CAT, HOLD = "state/reserved.json", "state/catalog_cache.json", 300   # 900 until 11-26 02:55: 9 of 10 checkouts went unpaid and held the stock, a customer was told we had no eggs while we held 5
 DEFER = ("환불", "고장", "불량", "상했", "썩", "불만", "항의", "돌려", "취소")
 SYN = {"달걀": "계란", "에그": "계란", "물": "생수", "알타리": "총각김치", "요구르트": "요거트", "쌀": "쌀", "빵": "빵", "떡": "떡", "귤": "감귤", "밥": "밥"}   # one-syllable foods
 STOP = set("있어요 있나요 있어 얼마 얼마예요 가격 재고 살게요 주세요 구매 결제 오늘 내일 저녁 아침 점심 정도 혹시 그리고 하나 필요 필요해요 있으면 사장님 안녕하세요 감사합니다 등급 유통기한 남은 언제까지 먹을 거예요".split())
@@ -173,4 +173,4 @@ def _run(args, kit):
     rest = " 다른 상품: " + " / ".join(lines[1:]) + "." if len(lines) > 1 else ""
     nxt = loyalty(k + 1)
     tag = (f" {k}번째 구매라 {disc:.0%} 할인한 가격입니다." if disc else "") + (f" 다음 구매 때는 {nxt:.0%} 할인해 드립니다." if nxt else "")
-    return {"reply": lines[0] + f". 이 상품의 결제서를 함께 드립니다(15분간 잡아 둡니다). 보증은 없습니다.{tag}{rest}", "data": cos[0], "state": "input_required"}
+    return {"reply": lines[0] + f". 이 상품의 결제서를 함께 드립니다(5분간 잡아 둡니다). 보증은 없습니다.{tag}{rest}", "data": cos[0], "state": "input_required"}
