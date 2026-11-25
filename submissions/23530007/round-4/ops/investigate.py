@@ -59,6 +59,8 @@ number in the direction that worsens a missed goal; the agent's reply text break
 constant far from the data; our own check reading the agent's record instead of the market. Look for causes like
 these, and for new ones. Check each cause against the data before you name it.
 
+BUDGET: at most 25 tool calls, then answer. A run that hits the turn limit before the JSON changes nothing (11-26 02:08 and
+04:13 both ended at 41 turns with no answer while the share fell to 18-29%).
 Answer with ONE JSON object and nothing after it:
 {{"summary": "<3-5 short Korean lines for the owner: what is wrong, the cause, what you changed>",
  "causes": [{{"goal": "<key>", "cause": "<Korean>", "evidence": "<the numbers and where you found them>"}}],
@@ -105,7 +107,7 @@ def run(cfg, why="manual", dry=False):
         print(prompt)
         return {}
     S.write_json_atomic(cfg["state_dir"] / "investigation.json", {"at": int(now), "running": True, "why": why})   # no second run meanwhile
-    cmd = ["claude", "-p", prompt, "--model", MODEL, "--output-format", "json", "--max-turns", "40",
+    cmd = ["claude", "-p", prompt, "--model", MODEL, "--output-format", "json", "--max-turns", "60",
            "--allowedTools", " ".join(TOOLS), "--disallowedTools", "Edit Write NotebookEdit"]
     t0 = time.time()
     try:
@@ -114,6 +116,19 @@ def run(cfg, why="manual", dry=False):
     except (subprocess.TimeoutExpired, ValueError) as e:
         meta = {"result": "", "error": f"{type(e).__name__}"}
     text = meta.get("result") or ""
+    if not re.search(r"\{[\s\S]*\}\s*$", text.strip()) and meta.get("session_id"):
+        # 11-26: the turn limit cut two runs before the JSON; resume the same session and ask only for the answer
+        try:
+            p2 = subprocess.run(["claude", "-p", "Stop investigating. Answer now with the ONE JSON object the task asked for, from what you found.",
+                                 "--resume", meta["session_id"], "--model", MODEL, "--output-format", "json", "--max-turns", "3",
+                                 "--allowedTools", " ".join(TOOLS), "--disallowedTools", "Edit Write NotebookEdit"],
+                                cwd=str(cfg["dir"]), capture_output=True, text=True, timeout=600)
+            m2 = json.loads(p2.stdout or "{}")
+            text = m2.get("result") or text
+            meta["total_cost_usd"] = (meta.get("total_cost_usd") or 0) + (m2.get("total_cost_usd") or 0)
+            meta["resumed"] = True
+        except (subprocess.TimeoutExpired, ValueError) as e:
+            meta["error"] = f"resume {type(e).__name__}"
     out = {}
     mt = re.search(r"\{[\s\S]*\}\s*$", text.strip())
     if mt:
@@ -132,7 +147,7 @@ def run(cfg, why="manual", dry=False):
             opened.append(got.get("id"))
     rec = {"at": int(now), "why": why, "seconds": round(time.time() - t0), "cost_usd": meta.get("total_cost_usd"),
            "turns": meta.get("num_turns"), "summary": out.get("summary") or text[:600], "causes": out.get("causes"),
-           "params_changed": changed, "tasks_opened": opened, "ops": out.get("ops"), "error": meta.get("error")}
+           "params_changed": changed, "tasks_opened": opened, "ops": out.get("ops"), "error": meta.get("error") or (meta.get("subtype") if meta.get("subtype") != "success" else None), "resumed": meta.get("resumed")}
     S.write_json_atomic(cfg["state_dir"] / "investigation.json", rec)
     with open(cfg["dir"] / "logs" / "investigations.jsonl", "a", encoding="utf-8") as f:
         f.write(json.dumps(rec, ensure_ascii=False) + "\n")
