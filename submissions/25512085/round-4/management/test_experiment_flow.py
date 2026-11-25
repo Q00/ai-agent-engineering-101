@@ -115,6 +115,14 @@ class FlowTests(unittest.TestCase):
             with self.assertRaises(ValueError):p.checked_helper(text)
         with self.assertRaises(ValueError):p.splice(SOURCE+b"\n",HELPER)
 
+    def test_compact_reviewed_tool_indentation_preserved_in_private_candidate(self):
+        for width in (1,2,4):
+            src=SOURCE.replace(b"    ",b" "*width)
+            with patch.object(p,"APPROVED",p.sha(src)):
+                result=p.splice(src,HELPER)
+                self.assertIn("\n"+" "*width+"if should_keep",result)
+                self.assertIn("\n"+" "*width+"def ok(x):",result)
+
     def test_unapproved_source_resources_and_interrupted_compare_do_not_queue(self):
         self.assertEqual(lab.cycle(NOW,lambda:"capacity_wait",self.fail),"capacity_wait")
         p.LIVE.write_bytes(SOURCE+b"\n")

@@ -153,11 +153,13 @@ def splice(source, helper):
     run=next(n for n in ast.parse(text).body if isinstance(n,ast.FunctionDef) and n.name=="run")
     marker=next(n for n in run.body if isinstance(n,ast.FunctionDef) and n.name=="ok")
     lines=text.splitlines(keepends=True)
-    if marker.col_offset!=4:
+    indent=lines[marker.lineno-1][:marker.col_offset]
+    if not (1<=len(indent)<=8 and indent==" "*len(indent)
+            and lines[marker.lineno-1][len(indent):].startswith("def ok(")):
         raise ValueError("insertion point changed")
     lines[marker.lineno-1:marker.lineno-1]=[
-        "    if should_keep(args, reserved, us, now) is True:\n",
-        "        return {'state':'completed','reply':'같은 요청의 기존 예약을 유지합니다.'}\n"]
+        indent+"if should_keep(args, reserved, us, now) is True:\n",
+        indent+"    return {'state':'completed','reply':'같은 요청의 기존 예약을 유지합니다.'}\n"]
     candidate="".join(lines)+"\n\n"+checked_helper(helper)
     ast.parse(candidate)
     return candidate
