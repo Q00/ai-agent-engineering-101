@@ -1,0 +1,21 @@
+node --test test_acceptance_view.cjs test_management_ui.cjs test_experiment_ui.cjs
+✔ authenticated same-origin GET and idempotent fixed single card (7.0494ms)
+✔ verified zero, missing, unauthorized, stale and unreachable are distinct (2.9379ms)
+✔ expiry is monotonic and clears the same card without an HTTP response (2.2068ms)
+✔ visibility catches throttled expiry; a slow body does not renew the clock (2.0077ms)
+✔ reject all unprojected, failed, future or malformed data without displaying it (11.2974ms)
+✔ only back navigation and the parent keeps the historical links (0.7824ms)
+✔ one read-only request and clearly historical results with each fixed case (20.2187ms)
+✔ an empty candidate phase does not invent results or model success (1.8602ms)
+✔ unauthorized, invalid, or unavailable responses show no report data (11.8336ms)
+✔ unknown suite strings never become markup or visible report text; only navigation is back (2.7619ms)
+✔ owner sees only evidence and clearly marked proposed tests; no writes (22.0233ms)
+✔ no login or incomplete sync never shows trade values (2.5245ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 267.8891
