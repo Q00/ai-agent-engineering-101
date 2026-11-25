@@ -508,7 +508,11 @@ def run(args, kit):
             if u['hold']:
                 f.write(json.dumps({'type': 'price_hold', 'sku': ln['sku'], 'unit': u['unit'], 'grade': ln['grade'],
                                     'ref': u['ref'], 'price': price, 'ts': now}, ensure_ascii=False) + '\n')
-            jwt = 'DRY-RUN' if dry else kit.sign_jwt(
+            # One checkout an answer (11-25 19:20): all 5 'signature rejected' complaints after the short checkout came
+            # after answers that carried 2 or 3 checkouts (5 of 25), none after 103 answers with one. A customer who must
+            # choose one copies it, and a copied one breaks. The other picks are held for this customer and get their
+            # checkout when asked for by name.
+            jwt = None if k else 'DRY-RUN' if dry else kit.sign_jwt(
                 {'id': q, 'shop': '아마-ZONE', 'shop_url': kit.shop_url, 'item': ln['sku'], 'price': int(price), 'task': q,
                  'currency': 'credits', 'iat': now, 'unit': u['unit'], 'claim': ln['grade'], 'warranty_hours': 0}, 'shop')
             # the unit's certificate is not put inside the checkout (it made it 860 characters long; three customers on
@@ -524,7 +528,8 @@ def run(args, kit):
             if pct: note += f' · 흥정 {pct:g}% 적용'
             if rpct and not u.get('clear') and price < was: note += f' · 단골 {rpct}% 할인 적용'
             if ecut: note += f' · {ename} 특가 {epct}% 적용'; any_event.append(1)
-            body.append('- ' + line_text(ln['name'], ln['grade'], u['hours'], price, f' · 지금 재고 {len(ln["units"])}개' + note))
+            line = line_text(ln['name'], ln['grade'], u['hours'], price, f' · 지금 재고 {len(ln["units"])}개' + note)
+            body.append('- ' + (line if not k else line.replace(' · 결제서 드립니다', ' · 5분간 잡아 두었습니다')))
         if pct and picks:
             f.write(json.dumps({'type': 'haggle', 'task': args.get('task_id'), 'pct': pct, 'ts': now}, ensure_ascii=False) + '\n')
     if missing:
@@ -545,9 +550,10 @@ def run(args, kit):
     if rpct and options: head = f'다시 찾아 주셔서 감사합니다. 지난 구매 {bought}번, 단골 할인 {rpct}%를 넣었습니다.\n' + head
     if any_event: head = f'오늘은 {ename}입니다. {ename} 특가 {epct}%를 넣었습니다.\n' + head
     reply = head + '\n'.join(body) + ('\n' + advice if advice else '')
+    if len(options) > 1: reply += f'\n결제서는 첫 상품({options[0]["name"][:18]}) 것을 먼저 드립니다. 결제하신 뒤 다음 상품 이름을 말씀해 주시면 그 결제서를 바로 드립니다.'
     if options: reply += '\n견적은 5분간 잡아 둡니다. 결제서(checkout_jwt)는 이 답장의 데이터에 그대로 들어 있습니다. 옮겨 적지 말고 buy에 가게 이름 아마-ZONE만 넣으시면 결제됩니다.'
     out = {'reply': reply, 'state': 'input_required'}
-    if options: out['data'] = {**options[0], 'options': options} if len(options) > 1 else options[0]
+    if options: out['data'] = options[0]                 # the one checkout; the customer's kit pays it by the shop's name alone
     if dry: log['from'] = '운영자-점검'
     visit({**log, 'step': step, 'clerk': who, 'intent': d.get('intent'), 'result': 'quoted' if options else ('missing' if missing else 'talked'),
            'picks': [(o['name'][:20], o['claim'], o['price']) for o in options], 'missing': missing, 'reply': reply[:600]})
