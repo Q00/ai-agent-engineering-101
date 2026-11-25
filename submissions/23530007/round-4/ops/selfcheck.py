@@ -144,6 +144,35 @@ def run(cfg, ws=None, now=None):
             out.append(F(f"tug:{p}", "info", f"{p}를 {', '.join(sorted(roles))}가 6시간 안에 {len(rs)}번 오르내림",
                          {"changes": [(r.get("role"), r["old"], r["new"]) for r in rs][-5:]}, "역할끼리 줄다리기: 전략가가 방향을 정해야 함"))
 
+    # stock flat while over the ceiling: the fast-line budget per window follows the cost we sold (11-25 16:30: net worth
+    # +82k/h but cash -96k/h, because fast lines at 350k a window bought more than we sold; the grade is cash)
+    try:
+        import market_db
+        stock = params.get("stock") or {}
+        series = (market_db.metrics(cfg).get("networth") or {}).get("series") or []
+        scost = series[-1][2] if series else None
+        ceil = float(stock.get("ceiling") or 0)
+        offers = {o.get("unit"): int(o.get("cost") or 0) for o in market_db.jsonl(cfg["dir"] / "state" / "offers.jsonl")
+                  if o.get("t", 0) >= now - 6 * 3600}
+        mine = set(S.read_json(cfg["state_dir"] / "status_state.json", {}).get("my_urls") or [])
+        db = market_db.connect(cfg)
+        try:
+            sold_cost = 0
+            for r in db.execute("select data from ledger where kind='settle' and round>=4 and ts>=?", (now - 3600,)):
+                d = json.loads(r["data"] or "null") or {}
+                if S.norm_url(d.get("shop")) in mine:
+                    sold_cost += offers.get(d.get("unit"), 0)
+        finally:
+            db.close()
+        cur = int(stock.get("fast_budget") or 0)
+        if scost and ceil:
+            want = 350000 if scost < ceil else int(max(100000, min(350000, sold_cost / 3 * 1.5)) // 10000 * 10000)
+            if cur and abs(want - cur) >= 0.2 * cur:
+                fixes.append({"path": "stock.fast_budget", "value": want,
+                              "why": f"selfcheck 재고 유지: 재고 원가 {scost:,} {'>' if scost >= ceil else '<'} 상한 {ceil:,.0f}, 지난 1시간 판 원가 {sold_cost:,} → 창당 빠른 줄 예산 {want:,}"})
+    except Exception:
+        pass
+
     # an assumption far from the data
     fs = _get(params, "stock.fast_share")
     if s3 is not None and fs and s3 > 0 and fs > 2.5 * s3:

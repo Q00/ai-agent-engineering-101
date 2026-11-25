@@ -423,7 +423,52 @@ def forum(c):
                                         "check": "forum_recent"}})]
 
 
-DETECTORS = [share_shift, defectors, price_gap, param_blame, restock_blocked, dead_stock, lot_efficiency, complaints,
+def cash_rank(c):
+    """The grade: wallet cash at the close, ranked among students. Our cash against the top student's (chain balances,
+    one RPC batch), and how fast our cash and net worth move (ops/market_db.py networth: cash, stock at cost)."""
+    import urllib.request
+    st = S.read_json(c.cfg["state_dir"] / "status_state.json", {}) or {}
+    rpc = (st.get("chain") or {}).get("rpc")
+    _, board, _ = S.fetch(f"{c.cfg['market']}/api/board", timeout=20)
+    students = {s["name"] for s in (board or {}).get("shops", []) if s.get("student")}
+    db = market_db.connect(c.cfg)
+    try:
+        addr = {}
+        for r in db.execute("select data from ledger where kind='join' and round>=4"):
+            d = json.loads(r["data"] or "null") or {}
+            if d.get("role") == "shop" and d.get("name") in students and (d.get("pubkey") or d.get("address")):
+                addr[d["name"]] = d.get("pubkey") or d.get("address")
+    finally:
+        db.close()
+    if not rpc or not addr:
+        return []
+    names = list(addr)
+    body = [{"jsonrpc": "2.0", "id": i, "method": "eth_getBalance", "params": [addr[n], "latest"]} for i, n in enumerate(names)]
+    req = urllib.request.Request(rpc, data=json.dumps(body).encode(), headers={"content-type": "application/json", "user-agent": "r4-ops-status"})
+    out = json.load(urllib.request.urlopen(req, timeout=30))
+    bal = {names[o["id"]]: int(o["result"], 16) / 1e15 for o in out if o.get("result")}
+    if c.me not in bal:
+        return []
+    ranked = sorted(bal.items(), key=lambda x: -x[1])
+    rank = [n for n, _ in ranked].index(c.me) + 1
+    top_other = next((n, v) for n, v in ranked if n != c.me)
+    series = (market_db.metrics(c.cfg).get("networth") or {}).get("series") or []
+    back = [x for x in series if x[0] >= c.now - 3 * 3600]
+    cash_rate = (back[-1][1] - back[0][1]) / max((back[-1][0] - back[0][0]) / 3600, 1) if len(back) >= 2 else None
+    nw_rate = (back[-1][3] - back[0][3]) / max((back[-1][0] - back[0][0]) / 3600, 1) if len(back) >= 2 else None
+    gap = top_other[1] - bal[c.me]
+    eta = round(gap / nw_rate, 1) if gap > 0 and nw_rate and nw_rate > 0 else None
+    ev = {"rank": rank, "of": len(bal), "ours": round(bal[c.me]), "top_other": [top_other[0], round(top_other[1])], "gap": round(gap),
+          "cash_per_hour_3h": round(cash_rate) if cash_rate is not None else None, "networth_per_hour_3h": round(nw_rate) if nw_rate else None,
+          "stock_cost": back[-1][2] if back else None, "hours_to_first_if_stock_held": eta}
+    sev = "info" if rank == 1 else "warn"
+    title = (f"현금 1위 ({bal[c.me]:,.0f}, 2위 {top_other[0]}보다 {-gap:,.0f} 많음)" if rank == 1 else
+             f"현금 {rank}위: {bal[c.me]:,.0f} (1위 {top_other[0]} {top_other[1]:,.0f}, 차이 {gap:,.0f})"
+             + (f", 재고를 유지하면 약 {eta}시간 뒤 1위" if eta else ""))
+    return [F("cash_rank", sev, title, ev, "성적 = 마감 때 지갑 현금. 재고 원가는 현금이 아님: 순자산 증가 속도와 죽은 재고 정리가 시간을 정함")]
+
+
+DETECTORS = [cash_rank, share_shift, defectors, price_gap, param_blame, restock_blocked, dead_stock, lot_efficiency, complaints,
              handler, wallet, rivals, test_traffic, forum]
 ORDER = {"crit": 0, "warn": 1, "info": 2}
 
