@@ -84,3 +84,14 @@ class DirectCheckoutTests(unittest.TestCase):
         self.assertIsNone(local_direct_market(dict(packet, chain="https://example.invalid")))
         self.assertTrue(local_direct_offer({"market": "https://example.invalid"})["defer"])
         self.assertTrue(local_direct_accept(dict(self.acceptance("s"), market="https://example.invalid"), Mock())["defer"])
+
+    def test_forged_adapter_projection_keeps_chain_and_omits_wallet_balance(self):
+        chain = {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420}
+        market = local_direct_market({"inventory": self.stock, "chain": chain, "observed_at": 100})
+        packet = {"market": market, "chain": chain, "inventory": self.stock, "observed_at": 100, "now": 101,
+                  "session": "adapter-session", "sku": self.sku}
+        offered = local_direct_offer(packet)["data"]
+        accepted = dict(packet, shop="fixture", shop_url="https://example.invalid", now=102,
+                        data={"type": "accept_offer", "offer_id": offered["offer_id"]})
+        del accepted["sku"]
+        self.assertEqual(local_direct_accept(accepted, Mock(return_value="jwt"))["data"], {"checkout_jwt": "jwt"})

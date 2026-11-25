@@ -318,7 +318,8 @@ def local_direct_market(packet):
             or not isinstance(chain, dict) or chain.get("from_round") != 4
             or type(stamp) is not int or stamp < 0):
         return None
-    bps, network, cash = (chain.get("market_fee_bps"), chain.get("network_fee_credits"), inventory.get("balance"))
+    bps, network = chain.get("market_fee_bps"), chain.get("network_fee_credits")
+    cash = inventory.get("balance", 0)  # A projected sale inventory need not include wallet balances.
     if (type(bps) is not int or not 0 <= bps <= 10_000 or type(network) is not int or network < 0 or network % 2
             or type(cash) is not int or cash < 0):
         return None
@@ -328,6 +329,7 @@ def local_direct_market(packet):
 
 def local_direct_offer(packet):
     data = dict(packet)
+    data.pop("chain", None)  # Some adapters keep the official chain response alongside the normalized market.
     try:
         market = Market(**data.pop("market", None))
     except TypeError:
@@ -342,6 +344,7 @@ def local_direct_offer(packet):
 
 def local_direct_accept(packet, sign):
     data = dict(packet)
+    data.pop("chain", None)
     offer_id = accepted_offer_id(data.pop("data", None), data.pop("text", None), data.pop("prior_offer_id", None))
     if not offer_id:
         return {"defer": True}
