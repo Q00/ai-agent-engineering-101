@@ -5,23 +5,32 @@ import unittest
 from unittest.mock import patch
 
 from repair_budget import RepairBudget
-from test_roles import RoleTests, decision
+import test_roles
+from test_roles import decision
 from role_runtime import PolicyModel, kit
 
 
 class RepairBudgetTests(unittest.TestCase):
     def test_new_hashes_restart_and_fake_success_cannot_reset_three_attempt_limit(self):
-        with tempfile.TemporaryDirectory() as temp, patch('repair_budget.time.time', return_value=100):
+        with tempfile.TemporaryDirectory() as temp, patch('repair_budget.time.time', return_value=100) as clock:
             for i in range(3):
+                clock.return_value = 100 + i
                 budget = RepairBudget(temp)
                 self.assertIsNone(budget.admit('shop_evidence', now=100 + i))
                 budget.installed_reader('shop_evidence')
-                self.assertIn('Call the installed', budget.admit('shop_evidence', now=100 + i)['error']) if i < 2 else None
                 budget.observed('shop_evidence')
             budget = RepairBudget(temp)
             self.assertIn('limit reached', budget.admit('shop_evidence', now=105)['error'])
             self.assertTrue(RepairBudget(temp).status(now=110)['backoff'])
             self.assertIsNone(budget.admit('shop_evidence', now=3703))
+
+    def test_skipping_required_observation_also_exhausts_the_budget(self):
+        with tempfile.TemporaryDirectory() as temp:
+            budget = RepairBudget(temp)
+            self.assertIsNone(budget.admit('shop_reader'))
+            budget.installed_reader('shop_reader')
+            for _ in range(2): self.assertIn('Call the installed', budget.admit('shop_reader')['error'])
+            self.assertIn('limit reached', budget.admit('shop_reader')['error'])
 
     def test_global_limit_prevents_renaming_workaround_and_corruption_fails_closed(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -33,7 +42,7 @@ class RepairBudgetTests(unittest.TestCase):
 
     def test_cooldown_skips_model_but_waiting_customer_is_answered(self):
         # Build the real role loop, including its pending-event tracking.
-        setup = RoleTests(methodName='test_customer_reply_and_role_tagged_log_use_real_kit_loop')
+        setup = test_roles.RoleTests(methodName='test_customer_reply_and_role_tagged_log_use_real_kit_loop')
         setup.setUp()
         self.addCleanup(setup.doCleanups)
         shop = setup.mind.minds['shop']

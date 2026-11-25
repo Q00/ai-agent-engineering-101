@@ -54,6 +54,7 @@ class RepairBudget:
         elif name in state['awaiting_observation']:
             # Force one real observation after a tested read-only revision.
             error = 'Call the installed reader once and inspect its observation before another forge'
+            state['attempts'].append({'tool': name, 'at': now})
         if not error:
             state['attempts'].append({'tool': name, 'at': now})
         self.save(state)
