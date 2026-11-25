@@ -3,6 +3,7 @@
 from dataclasses import replace
 from datetime import datetime
 from hashlib import sha256
+import re
 
 from .presence import KST, SHOP_SUPPORT, current_items
 from .store import json_text
@@ -12,6 +13,7 @@ TITLES = {"clearance": "유통·보관 기한 임박 할인", "flash": "반짝 �
           "arrival": "신규 입고", "market_day": "장날 행사", "shop_intro": "판매 안내", "goodwill": "3일 환불 안내"}
 DISCOUNTS = {"clearance", "flash", "special"}
 FORUM_GAP = 300
+PACK_COUNT = re.compile(r"(?:\s*[×xX*]\s*)?\d+\s*(?:개입|박스|묶음|세트|팩|병|봉|포|개|입)\b")
 
 
 def clearance_price(market, *, now, valid_until, regular_price, landed_cost, sale_costs=0):
@@ -116,14 +118,22 @@ def campaign_post(kind, items, now, *, card_url, event_ref, sale_active, valid_u
     fingerprint = sha256(json_text((kind, event_ref, sorted(key))).encode("utf-8")).hexdigest()
     if fingerprint in previous_fingerprints:
         return None
-    header = f"[seochanit Shop] {TITLES[kind]}"
+    is_discount = any(actual.price < former.price for former, actual in stock)
+    header = f"[마감임박] seochanit Shop · {TITLES[kind]}" if is_discount else f"[seochanit Shop] {TITLES[kind]}"
     lines = []
     for former, actual in stock:
         grade = f" · {actual.grade}등급" if actual.grade in {"A", "B", "C"} else ""
         old = f" (기준가 {former.price:,})" if actual.price < former.price else ""
-        lines.append(f"- {' '.join(actual.name.split())[:100]} ({actual.sku}) · {actual.quantity}묶음 · 묶음당 {actual.price:,} credits{old}{grade}")
+        name = actual.name
+        count = f"{actual.quantity}묶음 · "
+        if is_discount:
+            name = PACK_COUNT.sub("", name)
+            count = ""
+        label = " ".join(name.split())[:100] or actual.sku
+        lines.append(f"- {label} ({actual.sku}) · {count}묶음당 {actual.price:,} credits{old}{grade}")
     end = datetime.fromtimestamp(valid_until, KST).strftime("%m-%d %H:%M KST")
-    terms = f"{end}까지 또는 재고 소진 시까지. 현재 수량과 유통기한은 문의해 주세요."
+    terms = (f"할인 종료 {end}. 재고와 유통기한은 문의해 주세요." if is_discount
+             else f"{end}까지 또는 재고 소진 시까지. 현재 수량과 유통기한은 문의해 주세요.")
     if refund_ready is True:
         terms += " 이번 행사로 정산한 상품은 정산 후 72시간 이내 사유와 관계없이 상품값 전액을 환불합니다. 주문 번호를 이 대화에 알려주세요."
     else:
