@@ -13,7 +13,7 @@ def test(run, kit):
     rp.unlink()
     r = run({"_sim": {"units": units, "catalog": {"S1": 5000, "S2": 5400}, "ledger": led}, "_now": now}, kit)
     t = r["text"]
-    assert "곧 기한" in t and "두부" in t and "2개" in t and "2,250" in t and "다른가게" not in t, t   # 3 h left: 0.45*5000, the expiring post first
+    assert "곧 기한" in t and "두부" in t and "2개" in t and "1,750" in t and "다른가게" not in t, t   # 3 h left: 0.45*5000, the expiring post first
     assert run({"_sim": {"units": [], "catalog": {}}, "_now": now}, kit)["posted"] is False
     import json, pathlib
     pathlib.Path("state").mkdir(exist_ok=True); pathlib.Path("state/forum_post.json").write_text(json.dumps({"i": 3}))   # topic 3: 판매 기록

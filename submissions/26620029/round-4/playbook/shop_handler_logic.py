@@ -5,10 +5,12 @@ SYN = {"달걀": "계란", "에그": "계란", "물": "생수", "알타리": "�
 STOP = set("있어요 있나요 있어 얼마 얼마예요 가격 재고 살게요 주세요 구매 결제 오늘 내일 저녁 아침 점심 정도 혹시 그리고 하나 필요 필요해요 있으면 사장님 안녕하세요 감사합니다 등급 유통기한 남은 언제까지 먹을 거예요".split())
 
 def sale_price(listed, cost, grade, hours, haggle=False):
-    if hours is not None and hours < 6:          # about to expire: an expired unit is a total loss, so take part of the cost back
-        return max(round(listed * 0.45), round(cost * 0.6), 500)
+    # an expired unit is a total loss: in the last 12 h sell below cost to take part of it back
+    # (11-26 04:55: over 6 h the gross profit was 20,035 and expiry cost 35,836)
+    if hours is not None and hours < 6:
+        return max(round(listed * 0.35), round(cost * 0.4), 300)
     if hours is not None and hours < 12:
-        return max(round(listed * 0.55), cost + cost // 100 + 210)
+        return max(round(listed * 0.50), round(cost * 0.8))
     # 11-26 02:25: the market sold A/B at a median 0.66-0.70 of list over 3 h (yms979 0.70); ours 0.74 converted 18%. 0.78 until 11-25 16:28, 0.74 until now.
     f = 0.60 if hours is not None and hours < 24 else 0.62 if str(grade).upper() == "C" or haggle else 0.68
     return max(round(listed * f), cost + cost // 100 + 210)

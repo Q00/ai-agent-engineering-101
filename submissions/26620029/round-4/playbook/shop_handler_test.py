@@ -40,7 +40,7 @@ def test(run, kit):
     assert r3["data"]["sku"] == "S2" and r3["data"]["price"] == round(12900 * 0.68), r3
     # cost floor wins over the discount (C spinach: 0.65 of 10,900 = 7,085 < 9,500 + 95 + 210)
     r4 = run({"text": "시금치 주세요", "_sim": sim, "_now": now}, kit)
-    assert r4["data"]["price"] == 9805, r4
+    assert r4["data"]["price"] == 7600, r4
     # all held units: nothing left for tofu -> defer to the model
     assert run({"text": "두부 하나 더요", "_sim": sim, "_now": now + 60}, kit).get("defer")
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
@@ -55,7 +55,7 @@ def test(run, kit):
     units.append({"unit": "u-8", "sku": "S7", "name": "자반고등어 1손", "cost": 5000, "grade": "C", "expires_at": now + 3 * 3600})
     sim["catalog"]["S7"] = 9900
     rx = run({"text": "고등어 있어요?", "_sim": sim, "_now": now}, kit)
-    assert rx["data"]["price"] == max(round(9900 * 0.45), 3000), rx            # 3 h left: salvage price
+    assert rx["data"]["price"] == max(round(9900 * 0.35), 2000), rx            # 3 h left: salvage price
     rk = run({"text": "공부할 때 먹을 과자 있나요?", "_sim": sim, "_now": now}, kit)
     assert rk["data"]["sku"] == "S6", rk                                       # found by its category
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
