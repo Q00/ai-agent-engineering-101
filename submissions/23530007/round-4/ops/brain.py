@@ -79,6 +79,12 @@ life or grade (params.price); hold params.hold_seconds; haggle and second-item d
 write code for it. You may send it ONE short instruction per run in plain Korean, as the owner would, which it will
 follow within its rules.
 
+A/B FIRST (user 11-25 21:10): a new value you ask for in "params" does not jump: it starts an A/B test
+(ops/experiments.py). Price settings split the customers (A = now, B = your value); other settings alternate hour by
+hour. B is adopted only if it earns more (customers: 8%+ more gain per customer with 150+ each; hours: 5%+ more gain per
+hour without a lower share or cash change, 4+ hours each), else A stays. At most 3 tests at once, one per setting.
+Putting back a recent value is a repair and applies at once. "experiments" in your input shows the tests and numbers.
+
 SAFETY LINES (ops/guard.py, user 11-25 20:40: one wrong choice dropped the rank): every change you make is a one-hour
 trial and is put back automatically if our share falls 8 points or more after it; at most 4 role changes an hour, one
 per setting per 2 hours, a price multiplier moves at most 0.08 a day, a stock or shelf number at most a third at once;
@@ -192,6 +198,24 @@ def apply_params(cfg, role, changes, dry):
         if no:
             done.append({"path": ch["path"], "refused": no})
             continue
+        if role in ("auditor", "strategist", "reviewer", "investigator") and not dry:   # user 11-25 21:10: changes go through A/B
+            restore = False
+            try:
+                for line in (cfg["dir"] / "logs" / "params.jsonl").read_text(encoding="utf-8").splitlines()[-400:]:
+                    r = json.loads(line)
+                    if r.get("path") == ch["path"] and r.get("old") == v and (r.get("ts") or 0) >= time.time() - 12 * 3600:
+                        restore = True                   # putting back a recent value is a repair, not a new policy
+            except (OSError, ValueError):
+                pass
+            if not restore:
+                try:
+                    import experiments
+                    ok, msg = experiments.start(cfg, ch["path"], v, str(ch.get("why") or ""), role)
+                except Exception as e:  # noqa: BLE001
+                    ok, msg = False, f"A/B 시작 실패 {type(e).__name__}: {e}"
+                if ok or "시험하지 않는" not in msg:
+                    done.append({"path": ch["path"], "experiment": msg})
+                    continue
         node[keys[-1]] = v
         done.append({"path": ch["path"], "old": old, "new": v, "why": str(ch.get("why") or "")[:300]})
     changed = [d for d in done if "new" in d]
@@ -411,6 +435,7 @@ def facts(cfg):
         "probe": status.get("probe"),
         "params": S.read_json(PARAMS, {}),
         "scorecard": S.read_json(cfg["state_dir"] / "scorecard.json", {}),
+        "experiments": __import__("experiments").summary(cfg),
         "shelves_now": shelves(cfg),
         "findings": [{k: f.get(k) for k in ("id", "severity", "title", "cause")}
                      for f in (S.read_json(cfg["state_dir"] / "findings.json", {}) or {}).get("findings", [])[:10]],

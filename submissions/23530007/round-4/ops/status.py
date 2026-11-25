@@ -578,6 +578,10 @@ def collect(cfg):
         x = read_json(cfg["state_dir"] / fname, None)                   # investigator and fixer (ops/investigate.py, ops/fixer.py)
         if x:
             status[key] = {k: x.get(k) for k in keys}
+    ex = read_json(cfg["state_dir"] / "experiments.json", None)         # A/B tests (ops/experiments.py)
+    if ex:
+        status["experiments"] = [{k: e.get(k) for k in ("path", "a", "b", "kind", "status", "metrics", "final")}
+                                 for e in sorted(ex.values(), key=lambda x: -x.get("started", 0))[:6]]
     gd = read_json(cfg["state_dir"] / "guard.json", None)               # safety lines (ops/guard.py)
     if gd:
         status["guard"] = {"freeze_until": gd.get("freeze_until"), "last_trip": gd.get("last_trip"), "last_trials": (gd.get("last_trials") or [])[:6]}

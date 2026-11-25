@@ -141,6 +141,7 @@ def build(cfg, ctx=None):
     return {
         "now_kst": time.strftime("%m-%d %H:%M", time.gmtime(now + KST)),
         "goals": S.read_json(sd / "scorecard.json", {}),
+        "experiments": __import__("experiments").summary(cfg),
         "hourly_24h": hourly,
         "shops": shops,
         "cash_rank": (cr or {}).get("evidence"),

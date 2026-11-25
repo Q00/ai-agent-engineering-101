@@ -880,6 +880,13 @@ class Watch:
             self.goals(ctx[0], r["findings"])
         except Exception as e:  # noqa: BLE001
             fd["goal_error"] = f"{type(e).__name__}: {e}"[:200]
+        try:                                             # A/B tests: switch hours, evaluate, adopt or drop (ops/experiments.py)
+            import experiments
+            if not self.dry:
+                for dcs in experiments.step(self.cfg, ctx[0]):
+                    self.alert(f"exp:{dcs['name']}", "info", f"A/B 결과: {dcs['path']} → {'B 채택' if dcs['verdict'] == 'adopt' else 'A 유지'} ({dcs['final']})", push=True)
+        except Exception as e:  # noqa: BLE001
+            fd["experiments_error"] = f"{type(e).__name__}: {e}"[:200]
         try:                                             # safety lines: trials of role changes and the circuit breaker
             import guard
             if not self.dry:
