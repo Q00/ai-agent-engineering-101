@@ -1,0 +1,22 @@
+Management ledger verification (local only, Python 3.13.14)
+Workdir: submissions/25512085/round-4
+Command: python -B -m unittest -v management.test_ledger_evidence
+
+Initial run: 7 tests; one synthetic fixture cursor expectation failed (9 expected, 10 actual).
+Second run: 8 tests; one transport mock error (unbound redirect handler in the assertion).
+Final run:
+test_catch_up_limit_and_retry_after_persist_across_reopen ... ok
+test_conflicting_attribution_fails_closed_and_unit_lookup_is_unbounded_by_latest ... ok
+test_corrupt_new_row_rolls_back_entire_page_and_overlap_is_rehashed ... ok
+test_cost_fee_sealed_and_refund_unknown ... ok
+test_own_only_idempotent_and_private ... ok
+test_retention_cap_rolls_back_and_non_management_db_rejected ... ok
+test_supply_join_by_unit_without_inference_and_duplicate_unit_no_margin ... ok
+test_transport_request_policy_and_byte_cap ... ok
+Ran 8 tests in 0.098s
+OK
+
+Python 3.10 grammar via ast.parse(feature_version=(3, 10)): OK.
+Read-only observer schema/canonical-chain replay into ephemeral SQLite: PASS (no payload emitted).
+Only synthetic schema/economics fixtures exercised the baseline arithmetic; the local observer capture predates the supplied baseline event.
+Network, live ledger refresh, Python 3.10 runtime, model and transaction calls: not executed.
