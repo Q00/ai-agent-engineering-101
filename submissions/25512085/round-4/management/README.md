@@ -32,3 +32,7 @@
 - 상세: `logs/mgr-activation-20261125-01.log`, `logs/mgr-vm-tail-tests-01.log`, `logs/mgr-postdeploy-20261125-01.log`.
 
 운영 경로는 제출 폴더의 `.kit/shop_management/{release,data}`, 출력은 `app/shop-management/data/status.json`이다. 최초 메뉴 백업은 `.deploy/mgmt-ro-20261125-02/owner.before.html`이다. 롤백 시 후속 편집을 먼저 확인하고 점주 보조조회에서 이 링크만 제거한다. 중지 대상은 두 `onjongil-mgmt-*` 서비스뿐이다. 기존 샵·브리지·`onjongil-mj-observer`를 중지하거나 증거 DB를 삭제하지 않는다.
+
+## 후속 변경: `late_reply`만 격리 시험 허용
+
+위 기록은 격리 시험 도입 전의 운영 구성이다. 2026-11-25 14:49:56 KST 기준, 별도 실험 타이머는 승인된 `delivery_repeats / late_reply` 제안만 고정된 판매 응대 소스의 복사본으로 시험할 수 있다. 기존 화면의 ‘자동 실행 안함’은 제안을 운영 샵에 자동 적용하지 않는다는 뜻이다. 모든 제안을 시험하도록 허용한 것도 아니다. **미니앱 → 점주 보조조회 → 샵 내부관리 → 판매 응대 모의시험 기록**에서 결과를 읽을 수 있다. [시험 조건·비교 결과·실험만 중지하는 방법](EXPERIMENT.md)
