@@ -12,7 +12,7 @@ def run(args, kit):
     h = {"authorization": "Bearer " + kit.token("shop")}
     units = sim["units"] if sim else httpx.get(kit.market + "/api/inventory", headers=h, timeout=20).json().get("units", [])
     if not units: return {"posted": False, "why": "no stock"}
-    lst = sim["catalog"] if sim else g["catalog"](kit)
+    lst = sim["catalog"] if sim else g["catalog"](kit)[0]          # catalog() returns (list prices, categories) since 07:58
     led = sim.get("ledger", []) if sim else httpx.get(kit.market + "/api/ledger", params={"after": -500}, timeout=30).json()
     mine = [e for e in led if (e["kind"] == "supply" and e["data"].get("shop") == SHOP) or (e["kind"] == "settle" and e["data"].get("shop") == kit.shop_url)]
     p = pathlib.Path(REC)
