@@ -1,0 +1,100 @@
+{
+  "source_snapshot": ".local/inspection-20261125T145757Z-48b57b98/server-snapshot.tar.gz",
+  "snapshot_sha256": "bed2f85c23551f74e4f01a47870f000ad03ebee111d2f26d946166c1db1ae05d",
+  "scope": "Read-only offline inspection; no live RPC, market call, source edit or service change.",
+  "latest_react_at_kst": "2026-11-26T00:07:45+09:00",
+  "service": "MainPID=2788085\nNRestarts=1\nExecMainStatus=0\nActiveState=active\nSubState=running\nActiveEnterTimestamp=Wed 2026-11-25 12:00:14 KST\n",
+  "sources_match_local": {
+    "role_runtime.py": true,
+    "repair_budget.py": true,
+    "strategy/observations.py": true,
+    "tool_safety.py": true
+  },
+  "actions_since_deploy": {
+    "preparation_status": 258,
+    "read_tool": 73,
+    "sleep": 46,
+    "operations_skip": 5,
+    "forge_tool": 39,
+    "write_note": 11,
+    "shop_evidence": 19,
+    "shop_read_cards": 8,
+    "reply": 4,
+    "shop_state_reader": 1,
+    "app_say": 7,
+    "shop_discover": 1,
+    "shop_reconcile_inspect": 1
+  },
+  "purchase_role": "shop explicitly passed to k.pay",
+  "purchase_permissions": {
+    "identity": [
+      "shop"
+    ],
+    "wallet": [
+      "pay"
+    ],
+    "pay_limit_credits": 500000
+  },
+  "permission_error_observations": {
+    "PermissionError": 0,
+    "above permission.pay_limit": 0,
+    "permission.identity": 0,
+    "no wallet capability": 0
+  },
+  "preparation": {
+    "stage": "repair_evidence",
+    "checked_tools": {
+      "shop_checkout": "checkout",
+      "shop_refund": "refund"
+    },
+    "missing": [
+      "purchase"
+    ],
+    "evidence_issues": [
+      "freshness: refresh observed_at from a successful live observation (at most 900s old)",
+      "fields: money.pending_outgoing_wei needs a verified integer >= 0; unknown is not zero",
+      "fields: launch.acquired_units needs a verified integer >= 0; unknown is not zero",
+      "fields: launch.spent_credits needs a verified integer >= 0; unknown is not zero",
+      "fields: forum_due_credits is missing/invalid; reconcile actual unpaid charges",
+      "freshness: refresh the supply schedule; next_supply_at is in the past"
+    ],
+    "new_trades_allowed": false,
+    "repair_budget": {
+      "retry_after": 1795611741.8403351,
+      "backoff": false,
+      "awaiting_observation": [],
+      "attempts_last_hour": 0,
+      "per_tool_limit": 3,
+      "total_limit": 12
+    }
+  },
+  "last_evidence": {
+    "observed_at": 1795612833,
+    "observed_at_kst": "2026-11-25T22:20:33+09:00",
+    "balance_credits": 5000000,
+    "units": 0,
+    "errors": [],
+    "service": {
+      "checked_at": 1795612833,
+      "unresolved": [
+        {
+          "id": "reconciliation",
+          "kind": "tool_failure"
+        }
+      ]
+    }
+  },
+  "confirmed_blockers": [
+    "shop_evidence v306 hardcodes complete=False, pending_outgoing_wei=None, forum_due_credits=None, launch.acquired_units=None and launch.spent_credits=None; its service always contains reconciliation/tool_failure and result is always incomplete.",
+    "The reader checks local file presence but never reconciles complete chain/supply/settlement history. Repeating the same reader cannot produce those required values.",
+    "The harness requires those fields before new trades. Latest behavior repeats read_tool and sleep; the last actual evidence read was at 22:20 KST and then went stale.",
+    "shop_purchase remains v2 with the old missing nested-budget validation; its previous approval is invalidated, and no purchase re-forge appears after this deployment. Checkout v2 now passes.",
+    "catalog is filtered to currently owned SKUs and demand_signals is always empty; with zero stock the normalized catalog is empty. This would still prevent initial-stock candidates after reconciliation is fixed."
+  ],
+  "improvements": [
+    "Initial capital, fees, storage and gas observations now exist.",
+    "Synthetic refund entry t is absent; refunds.json is empty.",
+    "Repeated forging is reduced and cooldown is applied."
+  ],
+  "conclusion": "No purchase call occurred in the inspected post-deployment log. This evidence supports a preparation/bootstrap deadlock, not a buyer-role payment failure. It does not independently prove complete historical on-chain activity or current live market state."
+}
