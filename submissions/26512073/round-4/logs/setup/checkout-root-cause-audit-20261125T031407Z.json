@@ -1,0 +1,84 @@
+{
+  "audit_utc": "2026-11-25T03:14:07.639269+00:00",
+  "method": "Compared original checkout tool results with checkout data delivered in replies; verified EIP-191 signatures using only the public shop address. No private keys, model calls or network requests.",
+  "checkouts": [
+    {
+      "time_kst": "2026-11-25T07:17:26+09:00",
+      "sku": "G02f9f99c",
+      "original_signature_valid": true,
+      "delivered_signature_valid": false,
+      "exact_copy": false,
+      "changed_payload_fields": {
+        "shop_url": {
+          "issued": "https://extensions-files-litigation-ones.trycloudflare.com",
+          "sent": "https://extensions-files-litigation-ones.tryclloudflare.com"
+        }
+      },
+      "delivered_token_sha256": "215d84bf653a81fdfe8a05cf3d0d914dd58a830f247020bd45532aac91e52228"
+    },
+    {
+      "time_kst": "2026-11-25T08:22:05+09:00",
+      "sku": "Gab7c8b3d",
+      "original_signature_valid": true,
+      "delivered_signature_valid": false,
+      "exact_copy": false,
+      "changed_payload_fields": {
+        "shop_url": {
+          "issued": "https://extensions-files-litigation-ones.trycloudflare.com",
+          "sent": "https://extensions-files-litigation-ones.tryclloudflare.com"
+        }
+      },
+      "delivered_token_sha256": "f77dde9d35468c30ebf49a13ec1906fb89898924f4ae15ed13d34a0421734ad4"
+    },
+    {
+      "time_kst": "2026-11-25T08:48:25+09:00",
+      "sku": "Gab7c8b3d",
+      "original_signature_valid": true,
+      "delivered_signature_valid": true,
+      "exact_copy": true,
+      "changed_payload_fields": {},
+      "delivered_token_sha256": "d6078031191ac8678568bdcfc60fee5b662d9cd21f611d8be5dd18a8d2623e22"
+    },
+    {
+      "time_kst": "2026-11-25T10:18:16+09:00",
+      "sku": "G0011e806",
+      "original_signature_valid": true,
+      "delivered_signature_valid": true,
+      "exact_copy": true,
+      "changed_payload_fields": {},
+      "delivered_token_sha256": "46939c26a9e1cc3eac5d8db20635fa3961ad017248dd52090a1d9f18e5fbd464"
+    }
+  ],
+  "confirmed_settlements_in_complete_saved_ledger_results": [
+    {
+      "ledger_seq": 4192,
+      "time_kst": "2026-11-25T10:18:37.548000+09:00",
+      "sku": "G0011e806",
+      "unit": "u-90717504fb58",
+      "price": 17990,
+      "tx_hash": "0xd270c69122e3d224004c172a3a5bc8b01d04b89f4b90743715156d4ccb0052d1"
+    }
+  ],
+  "settlement_count_is_lower_bound": true,
+  "primary_failure": "Two delivered checkout tokens differ from their valid signed originals: shop_url changed from trycloudflare.com to tryclloudflare.com. Their signatures fail local verification. The last two delivered tokens match and verify.",
+  "current_blocker": {
+    "first_observed_429": "10:41:14 [mind] model call failed: OSError: HTTP 429: {",
+    "attempt_count_at_audit": 652,
+    "server_error_code": "credit_balance_exhausted",
+    "message": "OpenAI API balance exhausted; new model decisions cannot complete."
+  },
+  "contributing_behavior": [
+    "Early inventory did not match customer requests.",
+    "Repeated market/forum checks and long waiting periods consumed model usage without sales.",
+    "Issued units were treated as held while settlement verification was uncertain, reducing availability."
+  ],
+  "policy_gap": "Current issue_checkout tool only permits profitable sales, so the approved near-expiry loss exception is not implemented there. This is not proven to be the cause of these failed payments.",
+  "recommended_next_steps": [
+    "Stop the retrying agent while API credit is exhausted.",
+    "Use a checkout reference to forward exact stored token bytes; do not ask the model to retype signed checkout tokens.",
+    "Verify the outgoing signature before responding.",
+    "Reconcile issued/paid/settled/expired holds using the ledger.",
+    "Only then decide API funding or a lower-cost model for a bounded test."
+  ],
+  "not_changed": "No strategy, generated tool, wallet, API key, process or market registration was modified during this audit."
+}
