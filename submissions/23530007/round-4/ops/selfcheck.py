@@ -169,13 +169,15 @@ def run(cfg, ws=None, now=None):
         try:
             # 11-25: the base is the 3-hour average per 20 minutes (the 1-hour base let one slow stretch cut the budget, the
             # shelf emptied, sales fell further); share_lead is the scorecard's test (our 1-hour deals vs the top rival's)
-            sold_cost = 0
+            sold_cost = sold_rev = 0
             n1 = {}
             for r in db.execute("select ts, data from ledger where kind='settle' and round>=4 and ts>=?", (now - 3 * 3600,)):
                 d = json.loads(r["data"] or "null") or {}
                 shop = S.norm_url(d.get("shop"))
                 if shop in mine:
                     sold_cost += offers.get(d.get("unit"), 0)
+                    amt = int(d.get("amount") or 0)
+                    sold_rev += amt - amt // 100 - 210          # what the wallet took in
                 if r["ts"] >= now - 3600:
                     n1[shop] = n1.get(shop, 0) + 1
             n_me = sum(v for k, v in n1.items() if k in mine)
@@ -207,6 +209,17 @@ def run(cfg, ws=None, now=None):
             units = sum(1 for _ in ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or [])
             shelf_low = units and units < 0.9 * float((params.get("shelf") or {}).get("min_units") or 0)
             per_window = sold_cost / 9 * (1.2 if shelf_low else 1.0)
+            # 11-26 00:30 (user: secure the share): the best sellers' gap to depth.targets is bought too, as long as a
+            # window spends under 90% of what the wallet took in (3 h average per 20 min): cash still rises every window
+            inv = ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
+            tg = (params.get("depth") or {}).get("targets") or {}
+            have, ucost = {}, {}
+            for u in inv:
+                have[u.get("sku")] = have.get(u.get("sku"), 0) + 1
+                ucost[u.get("sku")] = int(u.get("cost") or 0)
+            gap = sum(max(0, t - have.get(k, 0)) * ucost.get(k, 6000) for k, t in tg.items())
+            if sold_rev:
+                per_window = min(max(per_window, sold_cost / 9 + gap), sold_rev / 9 * 0.9)
             # while the share lead is missed, one step may cut the budget by 20% at most (the cut feeds the share loss)
             old_wb = int(stock.get("window_budget") or 0)
             if n_me < n_rival and old_wb:
@@ -215,7 +228,7 @@ def run(cfg, ws=None, now=None):
             wb = int(max(20000, min(250000, per_window)) // 10000 * 10000)
             if cur != want and (not cur or abs(want - cur) >= 0.15 * cur):
                 fixes.append({"path": "stock.fast_budget", "value": want,
-                              "why": f"selfcheck 현금도 오르게: 지난 3시간 판 원가 {sold_cost:,} → 창당 매입 한도 {wb:,} (호출 {calls_per_window:.1f}번이면 호출당 {want:,})"})
+                              "why": f"selfcheck 현금·순자산·점유율: 3시간 판 원가 {sold_cost:,}, 들어온 돈 {sold_rev:,}, 주력 부족분 {gap:,} → 창당 {wb:,} (호출당 {want:,})"})
             if int(stock.get("window_budget") or 0) != wb:
                 fixes.append({"path": "stock.window_budget", "value": wb, "why": f"selfcheck 창당 전체 매입 한도 = 3시간 평균 20분 판 원가 ({sold_cost:,}/9)"})
     except Exception:

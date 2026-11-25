@@ -442,3 +442,15 @@
 {"path": "plan.min_lot_gain", "old": null, "new": 600, "why": "A/B plan.min_lot_gain@1795612749 중단: 시간 교대 시험이 겹쳐 효과 구분 불가", "role": "experiment", "ts": 1795619022}
 {"path": "stale.h48", "old": null, "new": -0.33, "why": "A/B stale.h48@1795612749 중단: 시간 교대 시험이 겹쳐 효과 구분 불가", "role": "experiment", "ts": 1795619022}
 {"path": "price.floor_margin", "old": null, "new": 1.08, "why": "A/B price.floor_margin@1795612749 중단: 에이전트가 손님 분할을 아직 못 해 측정 불가", "role": "experiment", "ts": 1795619022}
+{"path": "price.match", "old": 19, "new": 19, "why": "rival prices (cheapest credible seller, 3 h): 19 SKUs, 8 moved; Gab7c8b3d 0.729, G02f9f99c 0.611, Gdd41552f 0.651, G159be1f8 0.608, G0746760c 0.703, G35745411 0.686", "role": "pricer", "ts": 1795619390}
+{"path": "price.market_avg", "old": 14, "new": 13, "why": "3 h market average sale price per SKU (5+ sales): Gab7c8b3d 8670, Gdd41552f 3710, G159be1f8 2690, G1f5bc355 6470, G35745411 7310", "role": "pricer", "ts": 1795619390}
+{"path": "price.match_gap", "old": null, "new": -0.06, "why": "A/B price.match_gap@1795619022: B 시간 시작", "role": "experiment", "ts": 1795619628}
+{"path": "price.match", "old": 19, "new": 19, "why": "rival prices (cheapest credible seller, 3 h): 19 SKUs, 3 moved; Gab7c8b3d 0.729, G02f9f99c 0.611, G159be1f8 0.608, G0746760c 0.703, Gdd41552f 0.651, G35745411 0.623", "role": "pricer", "ts": 1795620044}
+{"path": "price.market_avg", "old": 13, "new": 14, "why": "3 h market average sale price per SKU (5+ sales): G159be1f8 2670, G0746760c 3050, G00b8acf0 3700, G35745411 7310, Gab7c8b3d 8730", "role": "pricer", "ts": 1795620044}
+{"path": "stock.fast_budget", "old": 40000, "new": 30000, "why": "selfcheck 현금도 오르게: 지난 3시간 판 원가 348,335 → 창당 매입 한도 30,000 (호출 1.0번이면 호출당 30,000)", "role": "operator", "ts": 1795620228}
+{"path": "stock.window_budget", "old": 40000, "new": 30000, "why": "selfcheck 창당 전체 매입 한도 = 3시간 평균 20분 판 원가 (348,335/9)", "role": "operator", "ts": 1795620228}
+{"path": "price.adj.김치", "old": 0.0, "new": -0.03, "why": "안 팔림: 제안 81건 중 12% 구매, 재고 20개", "role": "pricer", "ts": 1795620647}
+{"path": "price.adj.가공/조리 해조류", "old": -0.03, "new": -0.06, "why": "안 팔림: 제안 15건 중 7% 구매, 재고 4개", "role": "pricer", "ts": 1795620647}
+{"path": "price.match", "old": 19, "new": 19, "why": "rival prices (cheapest credible seller, 3 h): 19 SKUs, 3 moved; Gab7c8b3d 0.729, G02f9f99c 0.759, G159be1f8 0.608, G35745411 0.686, Gdd41552f 0.651, G0746760c 0.703", "role": "pricer", "ts": 1795620647}
+{"path": "stock.fast_budget", "old": 30000, "new": 40000, "why": "selfcheck 현금·순자산·점유율: 3시간 판 원가 356,318, 들어온 돈 447,633, 주력 부족분 125,018 → 창당 40,000 (호출당 40,000)", "role": "operator", "ts": 1795620656}
+{"path": "stock.window_budget", "old": 30000, "new": 40000, "why": "selfcheck 창당 전체 매입 한도 = 3시간 평균 20분 판 원가 (356,318/9)", "role": "operator", "ts": 1795620656}
