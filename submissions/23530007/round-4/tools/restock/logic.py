@@ -1,70 +1,47 @@
 import httpx, time, json, os
 from datetime import datetime
-
-DEF = [("G0467ce40",3)]
 PEND = 'state/pending_supply.json'
-
 def P(path, d):
     try:
         v = json.load(open('ops/params.json', encoding='utf-8'))
-        for k in path.split('.'):
-            v = v[k]
+        for k in path.split('.'): v = v[k]
         return v if isinstance(v, type(d)) or (isinstance(d, float) and isinstance(v, int)) else d
-    except Exception:
-        return d
-
+    except Exception: return d
 def ts(v):
-    if isinstance(v, (int, float)):
-        return float(v)
-    try:
-        return datetime.fromisoformat(str(v).replace('Z', '+00:00')).timestamp()
-    except Exception:
-        return None
-
+    if isinstance(v, (int, float)): return float(v)
+    try: return datetime.fromisoformat(str(v).replace('Z', '+00:00')).timestamp()
+    except Exception: return None
 def log(kit, row):
-    if kit.testing:
-        return
+    if kit.testing: return
     try:
-        with open('state/buys.jsonl', 'a', encoding='utf-8') as f:
-            f.write(json.dumps(row, ensure_ascii=False) + '\n')
-    except Exception:
-        pass
-
+        with open('state/buys.jsonl', 'a', encoding='utf-8') as f: f.write(json.dumps(row, ensure_ascii=False) + '\n')
+    except Exception: pass
 def lpend():
-    try:
-        v = json.load(open(PEND))
-        return [x for x in v if isinstance(x, dict) and x.get('quote') and x.get('tx')]
-    except Exception:
-        return []
-
+    try: return [x for x in json.load(open(PEND)) if isinstance(x, dict) and x.get('quote') and x.get('tx')]
+    except Exception: return []
 def spend(kit, v):
-    if kit.testing:
-        return
-    tmp = PEND + '.tmp'
-    json.dump(v[-50:], open(tmp, 'w'))
-    os.replace(tmp, PEND)
-
+    if kit.testing: return
+    json.dump(v[-50:], open(PEND + '.tmp', 'w')); os.replace(PEND + '.tmp', PEND)
+def gate(units, starget, scost, cap, ceil):
+    if units < starget: return 'ceiling' if scost >= ceil else 'go'
+    return 'target' if scost >= cap else 'go'
+MG = {'A': 0.8, 'B': 0.7, 'C': 0.58}
 def run(args, kit):
-    t0 = time.time()
-    dl = t0 + 155
-    h = {'authorization': 'Bearer ' + kit.token('shop')}
-    c = httpx.Client(base_url=kit.market, headers=h, timeout=12)
+    if kit.testing and '_gate' in args:
+        g = args['_gate']; return {'gate': gate(g['units'], g['shelf_target'], g['scost'], g['cap'], g['ceil'])}
+    t0 = time.time(); dl = t0 + 155
+    c = httpx.Client(base_url=kit.market, headers={'authorization': 'Bearer ' + kit.token('shop')}, timeout=12)
     w = c.get('/api/restock').json()
-    if kit.testing:
-        return {'test': True, 'open': w.get('open'), 'pend': len(lpend())}
+    if kit.testing: return {'test': True, 'open': w.get('open'), 'pend': len(lpend())}
     pend = lpend(); fixed = []
     for x in list(pend):
-        if time.time() - x.get('t', 0) > 3600:
-            pend.remove(x); continue
+        if time.time() - x.get('t', 0) > 3600: pend.remove(x); continue
         try:
-            r = c.post('/api/supply', json={'quote': x['quote'], 'tx_hash': x['tx']})
-            fixed.append([x.get('sku'), r.status_code])
+            r = c.post('/api/supply', json={'quote': x['quote'], 'tx_hash': x['tx']}); fixed.append([x.get('sku'), r.status_code])
             if r.status_code < 500:
                 pend.remove(x)
-                if r.status_code == 200:
-                    log(kit, {'t': int(time.time()), 'sku': x.get('sku'), 'total': x.get('total'), 'took': True, 'late': True})
-        except Exception:
-            pass
+                if r.status_code == 200: log(kit, {'t': int(time.time()), 'sku': x.get('sku'), 'total': x.get('total'), 'took': True, 'late': True})
+        except Exception: pass
     spend(kit, pend)
     if not w.get('open'):
         d = (w.get('opens_at') or 0) - time.time()
@@ -72,101 +49,71 @@ def run(args, kit):
             time.sleep(d + 1)
             for _ in range(8):
                 w = c.get('/api/restock').json()
-                if w.get('open'):
-                    break
+                if w.get('open'): break
                 time.sleep(1.5)
-        if not w.get('open'):
-            return {'open': False, 'opens_at': w.get('opens_at'), 'fixed': fixed}
-    closes = w.get('closes_at') or (time.time() + 170)
-    stop = min(closes - 15, dl - 20)
+        if not w.get('open'): return {'open': False, 'opens_at': w.get('opens_at'), 'fixed': fixed}
+    stop = min((w.get('closes_at') or time.time() + 170) - 15, dl - 20)
     maxs = int(args.get('max_spend', 3000000))
     reserve = int(P('stock.wallet_reserve', 1500000)); ceil = int(P('stock.ceiling', 1500000))
     m48 = float(P('quote.fresh48_min_hours', 8)); m168 = float(P('quote.fresh168_min_hours', 24))
-    mlong = float(P('quote.long_min_days', 5)) * 24
-    skipg = P('quote.skip_goods_grade', ['C'])
-    plan = [(p['sku'], int(p.get('qty', 1))) for p in args.get('plan') or []]
+    mlong = float(P('quote.long_min_days', 5)) * 24; skipg = P('quote.skip_goods_grade', ['C'])
+    mgain = int(P('plan.min_lot_gain', 800))
+    plan = args.get('plan') or []
     if not plan:
-        try:
-            plan = [(p['sku'], int(p.get('qty', 1))) for p in json.load(open('state/plan.json'))]
-        except Exception:
-            plan = []
-    plan = plan or DEF
-    try:
-        cap = int(json.load(open('state/cap.json')).get('target', 200000))
-    except Exception:
-        cap = 200000
-    cap = max(200000, min(cap, ceil))
-    inv = c.get('/api/inventory').json()
-    have = {}; scost = 0
-    for u in inv.get('units', []):
-        have[u['sku']] = have.get(u['sku'], 0) + 1
-        scost += int(u.get('cost') or 0)
-    bal = inv.get('balance') or 0
-    if scost >= cap:
-        return {'bought': [], 'spent': 0, 'stock_cost': scost, 'target': cap, 'fixed': fixed}
-    cat = c.get('/api/catalog').json()
-    if isinstance(cat, dict):
-        cat = cat.get('items') or cat.get('catalog') or []
-    cm = {x['sku']: x for x in cat}
-    spent = 0; bought = []; skipped = []; last = 0
-    for s, n in plan:
-        n = n - have.get(s, 0)
-        if n <= 0:
-            continue
-        if time.time() + max(0, 10.5 - (time.time() - last)) > stop or spent >= maxs:
-            skipped.append(['rest', 'time']); break
-        if scost + spent >= cap:
-            skipped.append([s, 'target']); break
+        try: plan = json.load(open('state/plan.json'))
+        except Exception: plan = []
+    plan = [(p['sku'], int(p.get('qty', 1))) for p in plan if isinstance(p, dict) and p.get('sku')]
+    try: cj = json.load(open('state/cap.json'))
+    except Exception: cj = {}
+    cap = max(200000, min(int(cj.get('target') or 200000), ceil)); starget = int(cj.get('shelf_target') or 0)
+    inv = c.get('/api/inventory').json(); us = inv.get('units', [])
+    have = {}; scost = sum(int(u.get('cost') or 0) for u in us)
+    for u in us: have[u['sku']] = have.get(u['sku'], 0) + 1
+    bal = inv.get('balance') or 0; nunits = len(us)
+    if gate(nunits, starget, scost, cap, ceil) != 'go':
+        return {'bought': [], 'spent': 0, 'stock_cost': scost, 'target': cap, 'units': nunits, 'shelf_target': starget, 'fixed': fixed}
+    todo = [(s, n - have.get(s, 0)) for s, n in plan if n - have.get(s, 0) > 0]
+    if nunits < starget: todo.sort(key=lambda x: -x[1])
+    cm = {x['sku']: x for x in c.get('/api/catalog').json()}
+    spent = 0; got = 0; bought = []; skipped = []; last = 0
+    for s, n in todo:
+        if time.time() + max(0, 10.5 - (time.time() - last)) > stop or spent >= maxs: skipped.append(['rest', 'time']); break
+        g = gate(nunits + got, starget, scost + spent, cap, ceil)
+        if g != 'go': skipped.append([s, g]); break
         x = cm.get(s)
-        if not x:
-            skipped.append([s, 'nocat']); continue
-        if bal - spent < reserve:
-            skipped.append([s, 'reserve']); break
-        wait = 10.5 - (time.time() - last)
-        if wait > 0:
-            time.sleep(wait)
+        if not x: skipped.append([s, 'nocat']); continue
+        if bal - spent < reserve: skipped.append([s, 'reserve']); break
+        wt = 10.5 - (time.time() - last)
+        if wt > 0: time.sleep(wt)
         last = time.time()
         r = c.post('/api/supply', json={'sku': s, 'qty': n})
-        if r.status_code != 402:
-            skipped.append([s, r.status_code]); continue
-        q = r.json(); bad = None
-        shh = x.get('shelf_hours') or 0
+        if r.status_code != 402: skipped.append([s, r.status_code]); continue
+        q = r.json(); bad = None; shh = x.get('shelf_hours') or 0; lp = int(x.get('list_price') or 0); gain = 0
         for u in q.get('units', []):
+            gain += int(lp * MG.get(u.get('grade'), 0.6)) * 99 // 100 - 210 - int(u.get('cost') or 0)
             if x.get('kind') == 'food':
                 e = ts(u.get('expires_at'))
-                if e is None:
-                    continue
+                if e is None: continue
                 left = (e - time.time()) / 3600
-                if shh and shh <= 48:
-                    if left < m48: bad = 'fresh'
-                elif shh and shh <= 168:
-                    if left < m168: bad = 'fresh'
-                elif left < mlong:
-                    bad = 'short'
-            elif u.get('grade') in skipg:
-                bad = 'C'
-        if bad or spent + q['total'] > maxs or scost + spent + q['total'] > cap or bal - spent - q['total'] < reserve:
-            skipped.append([s, bad or 'cap']); log(kit, {'t': int(time.time()), 'sku': s, 'qty': n, 'total': q.get('total'), 'skip': bad or 'cap'}); continue
-        if time.time() > dl - 15:
-            skipped.append([s, 'time']); break
-        p = q['pay']
-        tx = kit.pay(p['to'], int(p['wei']), p['data'], 'shop')
-        pend.append({'t': time.time(), 'sku': s, 'quote': q['quote'], 'tx': tx, 'total': q['total']}); spend(kit, pend)
+                if (shh and shh <= 48 and left < m48) or (48 < shh <= 168 and left < m168) or (shh > 168 and left < mlong): bad = 'expiry'
+            elif u.get('grade') in skipg: bad = 'grade'
+        tot = int(q.get('total') or 0)
+        if not bad and gain < mgain: bad = 'gain%d' % gain
+        if not bad and (scost + spent + tot > ceil or bal - spent - tot < reserve): bad = 'money'
+        if bad:
+            skipped.append([s, bad]); log(kit, {'t': int(time.time()), 'sku': s, 'qty': n, 'took': False, 'why': bad}); continue
+        pay = q.get('pay') or {}
         try:
-            r2 = c.post('/api/supply', json={'quote': q['quote'], 'tx_hash': tx})
-            code = r2.status_code
-        except Exception:
-            code = 0
-        if code and code < 500:
-            pend = [y for y in pend if y.get('tx') != tx]; spend(kit, pend)
-        if code == 200:
-            spent += q['total']; bought.append([s, n, q['total']])
-            log(kit, {'t': int(time.time()), 'sku': s, 'qty': n, 'total': q['total'], 'took': True})
-        else:
-            skipped.append([s, 'pay' + str(code)])
-    w2 = {}
-    try:
-        w2 = c.get('/api/restock').json()
-    except Exception:
-        pass
-    return {'bought': bought[:20], 'spent': spent, 'skipped': skipped[:15], 'stock_cost': scost + spent, 'target': cap, 'fixed': fixed, 'pending': len(pend), 'open': w2.get('open'), 'secs': int(time.time() - t0)}
+            tx = kit.pay(pay['to'], int(pay['wei']), pay.get('data') or '0x', 'shop')
+        except Exception as ex:
+            skipped.append([s, 'pay:' + str(ex)[:40]]); continue
+        pend.append({'t': time.time(), 'sku': s, 'quote': q.get('quote'), 'tx': tx, 'total': tot}); spend(kit, pend)
+        try:
+            r2 = c.post('/api/supply', json={'quote': q.get('quote'), 'tx_hash': tx})
+            if r2.status_code < 500: pend = [p for p in pend if p.get('tx') != tx]; spend(kit, pend)
+            ok = r2.status_code == 200
+        except Exception: ok = False
+        spent += tot; got += n; bought.append([s, n, tot, ok])
+        log(kit, {'t': int(time.time()), 'sku': s, 'qty': n, 'total': tot, 'took': ok, 'gain': gain})
+    return {'bought': bought[:20], 'n_lots': len(bought), 'units_added': got, 'spent': spent, 'stock_cost': scost + spent, 'units': nunits + got,
+            'shelf_target': starget, 'target': cap, 'skipped': skipped[:12], 'fixed': fixed}

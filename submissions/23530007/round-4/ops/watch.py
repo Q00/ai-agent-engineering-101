@@ -663,6 +663,61 @@ class Watch:
             escalate.up(" / ".join(dict.fromkeys(why)))
         escalate.check()
 
+    def check_market_position(self, status):
+        """Every 5 minutes, two guards that act without waiting for a person (11-25: share fell 80% -> 15% overnight
+        while nothing raised an alarm):
+          shelf  our units on the shelf (what customers see before choosing) against params.shelf: under the target
+                 -> warn, heavy model, and one message to the agent per hour with the numbers;
+          share  our share of market deals: 3 h share under 40% with 30+ market deals, or the last hour under half
+                 of the 3 h share -> warn, heavy model, wake the strategist now (brain_state strategist_at = 0)."""
+        mp = self.ws.setdefault("market_position", {})
+        if time.time() - mp.get("at", 0) < 300:
+            for k in ("shelf", "share"):
+                if mp.get(k + "_text"):
+                    self.alert(k, "warn", mp[k + "_text"])
+            return
+        mp["at"] = time.time()
+        import escalate
+        params = S.read_json(Path(__file__).resolve().parent / "params.json", {})
+        sh = params.get("shelf") or {}
+        _, shops, _ = S.fetch(f"{self.cfg['market']}/api/shops", timeout=20)
+        units = {s0.get("name"): sum((s0.get("stock") or {}).values()) for s0 in (shops or {}).get("shops") or []} if isinstance(shops, dict) else {}
+        mine = units.get(self.cfg["name"])
+        rivals = sorted(((v, k) for k, v in units.items() if k != self.cfg["name"]), reverse=True)
+        mp["shelf_text"] = None
+        if mine is not None and rivals:
+            target = min(int(sh.get("max_units", 320)), max(int(sh.get("min_units", 160)), int(float(sh.get("rival_ratio", 0.8)) * rivals[0][0])))
+            mp["shelf"] = {"ours": mine, "target": target, "top_rival": rivals[0][1], "top_rival_units": rivals[0][0]}
+            if mine < target * 0.85:
+                mp["shelf_text"] = (f"진열 {mine}개 < 목표 {target}개 (가장 많은 경쟁 가게 {rivals[0][1]} {rivals[0][0]}개) → 손님은 가게를 "
+                                    "고를 때 재고 개수를 봄. 에이전트에게 채우라고 알림")
+                self.alert("shelf", "warn", mp["shelf_text"])
+                escalate.up(f"진열 부족: {mine}/{target}개")
+                if time.time() - mp.get("shelf_told", 0) > 3600:
+                    mp["shelf_told"] = time.time()
+                    self.tell_agent(escalate_why="진열 부족", text=(
+                        f"[운영 감시] 진열이 {mine}개로 목표 {target}개보다 적습니다(가장 많은 경쟁 가게 {rivals[0][1]}: {rivals[0][0]}개). "
+                        "다음 창에서 원가 4,000원 미만의 빨리 팔리는 식재료를 SKU당 3~4개씩 사서 목표 개수까지 채우세요. "
+                        "pulse가 /api/shops로 경쟁 가게 개수를 읽어 params.shelf 기준으로 목표 개수를 계산하게 되어 있는지도 확인하세요."))
+        m = (status.get("metrics") or {})
+        hourly = m.get("hourly") or []
+        share3 = m.get("share_3h")
+        last = hourly[-1] if hourly else {}
+        share1 = (last.get("ours", 0) / last["market"]) if last.get("market") else None
+        mp["share_text"] = None
+        if share3 is not None and (m.get("market_deals_3h") or 0) >= 30 and (share3 < 0.40 or (share1 is not None and last.get("market", 0) >= 15 and share1 < share3 / 2)):
+            mp["share_text"] = (f"판매 점유율 하락: 3시간 {share3:.0%}" + (f", 이번 시간 {share1:.0%}" if share1 is not None else "")
+                                + " → 전략가를 지금 깨우고 무거운 모델로 대응 (경쟁 가게 진열·가격 확인)")
+            self.alert("share", "warn", mp["share_text"])
+            escalate.up(mp["share_text"][:80])
+            if time.time() - mp.get("share_woke", 0) > 3 * 3600:
+                mp["share_woke"] = time.time()
+                bs = self.sd / "brain_state.json"
+                b = S.read_json(bs, {})
+                b["strategist_at"] = 0                    # the brain loop runs the strategist on its next check (5 min)
+                b["wake_reason"] = mp["share_text"]
+                S.write_json_atomic(bs, b)
+
     def check_prices(self):
         """Every 10 minutes the price controller (ops/pricer.py): group adjustments and the price level, from live data."""
         pc = self.ws.setdefault("pricer", {})
@@ -850,6 +905,7 @@ class Watch:
                           lambda: self.check_proxy(extra), lambda: self.check_market(extra, status),
                           lambda: self.check_credits(extra, status), self.check_logs, self.check_react,
                           self.check_tools, self.check_probe, self.check_wallet, self.check_events, self.check_prices,
+                          lambda: self.check_market_position(status),
                           lambda: self.check_wallet_disk(status),
                           self.archive_rotated_log,
                           self.tidy_tunnels):

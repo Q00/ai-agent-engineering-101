@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 58,
+  "version": 61,
   "price": {
     "long_life": {
       "d14": 0.9,
@@ -23,11 +23,17 @@
     "haggle": 0.05,
     "second_item": 0.03,
     "floor_margin": 1.08,
-    "adj": {}
+    "adj": {
+      "신선야채": -0.05,
+      "신선과일": -0.02,
+      "빵": -0.03,
+      "곡물": -0.03,
+      "우유/두유": -0.02
+    }
   },
   "hold_seconds": 240,
   "stock": {
-    "multiplier": 3.0,
+    "multiplier": 3.5,
     "multiplier_on_brake": 2.0,
     "brake_on": 0.05,
     "brake_off": 0.02,
@@ -56,6 +62,12 @@
     ]
   },
   "forum_minutes": 30,
-  "updated": "2026-11-25T08:57:46+09:00",
-  "updated_by": "operator"
+  "updated": "2026-11-25T09:09:51+09:00",
+  "updated_by": "strategist",
+  "shelf": {
+    "min_units": 160,
+    "rival_ratio": 0.6,
+    "max_units": 320,
+    "_doc": "units on the shelf (what customers see before choosing a shop): at least max(min_units, rival_ratio x the largest rival shelf), at most max_units; fill with cheap fast-selling food 3-4 per SKU"
+  }
 }

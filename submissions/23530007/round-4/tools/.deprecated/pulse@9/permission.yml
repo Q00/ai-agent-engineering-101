@@ -1,0 +1,11 @@
+name: pulse
+description: No args. Returns balance, stock, target, brake, waste6h, 1h/3h sales, unserved top5, plan; writes state/plan.json [{sku,qty to hold,why}] and state/cap.json. Target = max(stock.target_min 450000, mult x 1h sold cost), capped by stock.ceiling. Plan (owner rule): 1) our 3h top sellers that would sell out within 40 min (hold ~1h of sales), 2) unserved requested SKUs (3h), 3) SKUs we lack in the best-selling categories (sold ones first, then catalog 3k-35k). Skips SKUs/categories selling under 0.55 of list, 즉석조리식품 and fresh meat, goods unless plan.goods. Lots with expected gain < plan.min_lot_gain
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 9
+replaces: pulse@8

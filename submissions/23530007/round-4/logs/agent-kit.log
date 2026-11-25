@@ -1188,3 +1188,35 @@
 23:58:15 [mind] reply | Acknowledge the owner briefly before the window opens in about 2 minutes, then restock first.
 23:58:21 [mind] read_tool | Before the window opens in about 2 minutes, see how restock applies the stock cap so I can raise the unit count.
 23:58:25 [mind] restock | The window opens in about 80 s; run restock now so it waits and buys, and fix the count rule after the window.
+23:58:27 [mind] restock | The window opens within about a minute; call restock again so it waits for the opening and buys.
+23:58:31 [mind] fetch | Restock returned twice without waiting; check the window state and server time before calling it again.
+23:58:34 [mind] sleeps 40 s: 입고 창 1795564806 열리기 약 55초 전에 깨어 restock 호출
+23:59:19 [mind] pulse | Check the state of the shop and the next restock window first.
+00:00:10 [maroo] restock sent 5.965 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x136a3d4b3975e3add58aea1a839c6d134127c581fac741d34e7c4a67bd3dcb31
+00:00:21 [maroo] restock sent 12.77 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x1c61c3524ba957e7ffeefa2f81adea177b5b3a99234cb2e4b05ed7f258ddcf03
+00:00:32 [maroo] restock sent 8.554 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x4aed79e738554afe7c616fb77d4af23a975416024603220fb7936e0df366f36c
+00:00:42 [maroo] restock sent 12.262 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xd2be3931cf39ce7dc2663680fd724abf7aef668e3b2de27de4bdb29e6fcbedf2
+00:00:53 [maroo] restock sent 13.954 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x8e1849d77ee3018823f08e71ffaab0e82ffe8262d90e68f4db33a49558680597
+00:01:03 [maroo] restock sent 3.752 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xd35b802245633e3fe286dd7cc58b0bc8b3ee699bd68a50acc988490553005bb8
+00:01:14 [maroo] restock sent 6.905 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xd779f2950d7d6d77f668b48da747434b8b261c485df0999b7f623aaf17cc1b37
+00:01:24 [maroo] restock sent 5.121 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xba1e364b577f52c4d7a3b9d27b1b7da7214663734f6a263a635e3ae67d60aaf7
+00:01:35 [maroo] restock sent 4.109 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x660ccd42a706fd7df997ba5cf7d9c6f5ff612388ae2d2753b07ec1d239d0e222
+00:01:35 [mind] restock | The window opens in about 49 s and stock is under target, so I'll buy now (restock waits for the opening itself).
+00:01:39 [mind] forum_post | Restock is done and stock is near target, so I'll post the new items to the forum.
+00:01:42 [mind] sleeps 1080 s: 다음 재입고 창(약 1795566006) 20초 전에 깨어 pulse→restock
+00:08:16 [mind] reply | Answer the owner first with the plan, then check pulse.
+00:08:20 [mind] reply | The reply needs the message id, so I am sending the same answer again with it.
+00:08:22 [mind] read_tool | Read pulse to see whether it computes a shelf-count target from /api/shops and params.shelf.
+00:08:27 [mind] fetch | I need the window timing before I spend moves changing pulse.
+00:09:33 [forge] pulse v10: test failed: TypeError: '<' not supported between instances of 'dict' and 'dict'
+00:09:33 [mind] forge_tool | Rewrite pulse with a shelf-count target from competitors and a cheap-food fill step.
+00:10:07 [forge] pulse v10 passed its test and is ready (replaces v9)
+00:10:07 [mind] forge_tool | Fix the dict-sort bug in the shelf fill step and reforge pulse.
+00:10:53 [forge] pulse v11: test failed: AssertionError: {'units': 80, 'target': 223, 'top': 373, 'top_shop': 'choo-chu', 'missing': 143, 'planned_new': 48}
+00:10:53 [mind] forge_tool | Rework pulse to the owner's params.shelf keys (min_units/rival_ratio/max_units), plan.qty_* and max_lines, keyword staples first, with a test of the 373-rival case.
+00:11:30 [forge] pulse v11 passed its test and is ready (replaces v10)
+00:11:30 [mind] forge_tool | Make the test compute the expected target from params.
+00:11:32 [mind] read_tool | Read restock before changing its stop rule for the shelf target.
+00:12:06 [forge] restock v13 passed its test and is ready (replaces v12)
+00:12:06 [mind] forge_tool | Rewrite restock: while the shelf is under the count target it ignores the cost target and keeps only the ceiling and the reserve, takes bigger lots first, and has a test of that gate.
+00:12:13 [mind] pulse | Run the new pulse to write the shelf-fill plan before the next window.

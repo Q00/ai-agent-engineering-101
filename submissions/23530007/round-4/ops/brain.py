@@ -58,6 +58,7 @@ BOUNDS = {
     "plan.max_lines": (10, 40),
     "quote.fresh48_min_hours": (4, 24), "quote.fresh168_min_hours": (12, 72), "quote.long_min_days": (2, 10),
     "forum_minutes": (5, 60),
+    "shelf.min_units": (80, 300), "shelf.rival_ratio": (0.5, 1.2), "shelf.max_units": (150, 500),
 }
 MAX_CHANGES = {"analyst": 2, "strategist": 4, "operator": 8}     # numbers one run may change (operator: a person or Claude Code by hand)
 TOKENS = Path.home() / ".config" / "ai-agent-market" / "r4_proxy_tokens.key"
@@ -71,6 +72,8 @@ its expiry (fresh food lasts 24-168 h); goods pay 0.5%/h storage, lose a grade p
 refund). Customers are 500 LLM households (about 100 in town at a time) whose clock runs 24x (one real hour is one of
 their days: needs recur within hours; market day every 5 h, payday every 30 h, night at about :52-:12 each hour);
 they see only shop names, stock counts and reviews, ask for exact SKU codes from the catalog, and remember shops.
+The STOCK COUNT matters: on 11-25 our share fell 80% -> 15% while a rival's shelf grew 105 -> 174 units and ours shrank
+100 -> 56 ("shelves_now" lists every shop's units now; params.shelf sets our unit target).
 
 The shop is run by an autonomous agent (Sonnet) that forges its own tools: a code handler answering customers in
 about a second (offers with a signed checkout, price arms 0 and 1 where arm 1 asks 8 points of list price less),
@@ -221,11 +224,21 @@ def facts(cfg):
         "llm_spend": status.get("llm"),
         "probe": status.get("probe"),
         "params": S.read_json(PARAMS, {}),
+        "shelves_now": shelves(cfg),
+        "watch_market_position": (S.read_json(cfg["state_dir"] / "watch_state.json", {}).get("market_position") or {}),
         "params_changes_recent": [json.loads(x) for x in tail(cfg["dir"] / "logs" / "params.jsonl", 3000).splitlines()[1:] if x.strip().startswith("{")][-8:],
         "agent_notes_tail": tail(cfg["dir"] / "notes.md", 1500),
         "strategy": S.read_json(cfg["state_dir"] / "strategy.json", {}),
         "last_advice": {k: v for k, v in (S.read_json(cfg["state_dir"] / "advice.json", {}) or {}).items() if k in ("at", "items", "watch")},
     }
+
+
+def shelves(cfg):
+    """Units on each shop's shelf now (what customers see before choosing a shop), largest first."""
+    _, shops, _ = S.fetch(f"{cfg['market']}/api/shops", timeout=20)
+    if not isinstance(shops, dict):
+        return None
+    return sorted(([s0.get("name"), sum((s0.get("stock") or {}).values())] for s0 in shops.get("shops") or []), key=lambda x: -x[1])[:10]
 
 
 def log(cfg, entry):
@@ -317,10 +330,10 @@ def event(cfg, st):
     if rank and last and abs(rank - last) >= 3:
         return f"학생 순위가 {last}위에서 {rank}위로 바뀜"
     share = mt.get("share_3h")
-    if share is not None and mt.get("market_deals_3h", 0) >= 30 and share < 0.25 and not st.get("low_share_told"):
+    if share is not None and mt.get("market_deals_3h", 0) >= 30 and share < 0.40 and not st.get("low_share_told"):
         st["low_share_told"] = True
         return f"최근 3시간 점유율 {share:.0%}로 떨어짐"
-    if share is not None and share >= 0.35:
+    if share is not None and share >= 0.50:
         st["low_share_told"] = False
     sp = (mt.get("ours") or {}).get("spoilage_6h")
     if sp is not None and sp > 0.08 and not st.get("spoil_told"):
@@ -338,6 +351,7 @@ def loop(cfg, dry):
         try:
             why = event(cfg, st)
             S.write_json_atomic(cfg["state_dir"] / "brain_state.json", st)
+            why = why or st.pop("wake_reason", None)      # watch.py may set strategist_at 0 with a reason
             if now - st.get("strategist_at", 0) >= STRATEGIST_EVERY or (why and now - st.get("strategist_at", 0) >= 1800):
                 print(f"[brain] {S.now_kst():%H:%M} strategist ({why or 'schedule'})", flush=True)
                 s = run_strategist(cfg, dry, why or "schedule")
