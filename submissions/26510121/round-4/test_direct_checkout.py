@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
 
-from shop.negotiation_bridge import local_direct_accept, local_direct_market, local_direct_offer, record_verified_settlement
+from shop.negotiation_bridge import checkout_claims, local_direct_accept, local_direct_market, local_direct_offer, record_verified_settlement
 from shop.policy import Market
 from shop.store import Store
 
@@ -95,3 +95,11 @@ class DirectCheckoutTests(unittest.TestCase):
                         data={"type": "accept_offer", "offer_id": offered["offer_id"]})
         del accepted["sku"]
         self.assertEqual(local_direct_accept(accepted, Mock(return_value="jwt"))["data"], {"checkout_jwt": "jwt"})
+
+    def test_pasted_grade_and_expiry_prose_never_enters_the_signed_claim(self):
+        row = self.stock["units"][0]
+        decision = {"action": "reserve_then_checkout", "offer": {"sku": self.sku, "expires_at": 150},
+                    "checkout": {"unit": row["unit"], "price": 5415, "claim": "B등급, 소비기한 2027-01-15까지"},
+                    "operation_id": "fixture-operation", "request_ref": "fixture-request"}
+        claims = checkout_claims(decision, row, shop="fixture", shop_url="https://example.invalid", now=110)
+        self.assertEqual(claims["claim"], "B")

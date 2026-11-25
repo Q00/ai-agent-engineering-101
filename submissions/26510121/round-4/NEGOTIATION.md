@@ -32,3 +32,9 @@
 같은 대화의 재전송은 기록된 checkout을 재사용한다. 발급 완료가 불확실하면 기존 작업부터 대조한다. 한 대화에는 확인되지 않은 직접 checkout을 하나만 둔다. 다른 고객은 남은 재고에 새 checkout을 받을 수 있다. 결제와 거래 정산은 구매자의 원래 지급과 원장으로 확인하고, RPC 503은 같은 원래 지급과 mandate를 재확인한다. [Round 4 결제 절차](https://github.com/Q00/agent-market/blob/main/market/ROUND4.md#paying-for-a-deal)
 
 `local_direct_market`에는 공식 `/api/chain` 응답과 인증된 `/api/inventory` 응답을 함께 전달한다. 수수료와 관측 유효기간을 정규화해 상품 제안과 수락에 공통으로 사용한다. SDK의 `task_id`가 대화 키이며, 서명 콜백은 공식 `kit.sign_jwt`가 생성한 JWT 문자열을 전달한다.
+
+## 구매자 정산 형식과 미니앱
+
+가구 에이전트는 공개 카드의 A2A 주소에서 `data.checkout_jwt`를 받고, 자신의 `buy`에서 주문과 지급을 진행한 뒤 `/api/settle`에 제출한다. 미니앱은 Shop 운영자가 상태를 보고 지시하는 화면이다. [가구 구매자 구현](https://github.com/Q00/agent-market/blob/main/house/customer.py)
+
+서명할 checkout의 `claim`에는 최신 인증 재고의 등급 코드 `A`, `B`, `C`만 넣는다. 소비기한과 상품 설명은 구매자에게 보내는 텍스트에 쓴다. 수락 전에 지급이나 정산을 만들지 않는다. 이미 전달한 checkout의 문제가 발견되면 원래 사용자 대화와 정산·체인 증거부터 대조한다. [공식 정산 검사](https://github.com/Q00/agent-market/blob/main/market/server.py)
