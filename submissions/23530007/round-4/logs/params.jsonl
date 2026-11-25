@@ -243,3 +243,7 @@
 {"path": "suggest", "old": null, "new": {"on": true, "share": 0.5}, "why": "user 11-25 15:15: one-line add-on suggestion A/B (half the customers, by hash of who), no hold, no discount", "role": "operator", "ts": 1795587243}
 {"path": "price.adj.계란", "old": 0.0, "new": -0.1, "why": "SUNGJINHO sold 20 eggs (Gab7c8b3d) in 1 h at 0.69 of list, we sold 4 at 0.78; same SKU, we hold 11: B .82-.10 = .72", "role": "operator", "ts": 1795587516}
 {"path": "price.adj.즉석조리식품", "old": -0.06, "new": -0.12, "why": "silken tofu G5c96ee78: SUNGJINHO 12/h at 0.65, we 1 at ~0.76 with 12 in stock: B .82-.12 = .70", "role": "operator", "ts": 1795587516}
+{"path": "price.fresh_last_hours", "old": 8, "new": 12, "why": "user 11-25 15:25 review: tofu (all 12 expire <24 h) and fish (14) expire before selling; start the last-hours markdown at 12 h instead of 8", "role": "operator", "ts": 1795587745}
+{"path": "stale", "old": null, "new": {"h24": -0.1, "h48": -0.2}, "why": "user review: 52 of 103 SKUs (518,775 at cost) sold nothing in 24 h", "role": "operator", "ts": 1795587745}
+{"path": "plan.dead_market_hours", "old": null, "new": 24, "why": "do not buy SKUs the whole market did not sell in 24 h through asked/shelf lines", "role": "operator", "ts": 1795587745}
+{"path": "plan.min_lot_units", "old": null, "new": 3, "why": "303 of 445 lots in 24 h were 1-2 units (gas 205 and 10 s of the window each)", "role": "operator", "ts": 1795587745}

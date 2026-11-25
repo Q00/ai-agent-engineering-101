@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 99,
+  "version": 101,
   "price": {
     "long_life": {
       "d14": 0.96,
@@ -17,7 +17,7 @@
       "B": 0.72,
       "C": 0.6
     },
-    "fresh_last_hours": 8,
+    "fresh_last_hours": 12,
     "fresh_last_m": 0.5,
     "arm_gap": 0.04,
     "haggle": 0.05,
@@ -59,7 +59,9 @@
     "max_list_price": 300000,
     "goods": false,
     "market_depth": 1.0,
-    "qty_max": 12
+    "qty_max": 12,
+    "dead_market_hours": 24,
+    "min_lot_units": 3
   },
   "quote": {
     "fresh48_min_hours": 8,
@@ -70,8 +72,8 @@
     ]
   },
   "forum_minutes": 15,
-  "updated": "2026-11-25T15:13:52+09:00",
-  "updated_by": "strategist",
+  "updated": "2026-11-25T15:22:25+09:00",
+  "updated_by": "operator",
   "shelf": {
     "min_units": 260,
     "rival_ratio": 0.6,
@@ -88,5 +90,10 @@
     "on": true,
     "share": 0.5,
     "_doc": "one-line add-on suggestion after an offer (A/B by customer: arm 1 = hash(who)%100 < share*100). No hold, no discount; the customer asks for it to get a checkout. Pairs come from the market's co-purchases (veg hub). ops/multi_guard.py compares the arms."
+  },
+  "stale": {
+    "h24": -0.1,
+    "h48": -0.2,
+    "_doc": "markdown for a unit held this long without selling (from supplied_at); never below the floor (cost x floor_margin + fee + gas)"
   }
 }

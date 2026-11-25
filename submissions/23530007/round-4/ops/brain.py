@@ -60,6 +60,7 @@ BOUNDS = {
     "quote.fresh48_min_hours": (4, 24), "quote.fresh168_min_hours": (12, 72), "quote.long_min_days": (2, 10),
     "forum_minutes": (5, 60),
     "shelf.min_units": (80, 300), "shelf.rival_ratio": (0.5, 1.2), "shelf.max_units": (150, 500),
+    "stale.h24": (-0.20, 0.0), "stale.h48": (-0.35, 0.0), "plan.dead_market_hours": (6, 72), "plan.min_lot_units": (1, 6),
     "suggest.share": (0.0, 1.0),                         # add-on suggestion A/B: 0 = off, 1 = every customer (watch check_multi)
 }
 MAX_CHANGES = {"analyst": 2, "strategist": 4, "operator": 8, "auditor": 3}     # numbers one run may change (operator: a person or Claude Code by hand)
