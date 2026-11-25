@@ -75,8 +75,9 @@ def loyalty(k):
 def pick(units, ws, need, now, hold, cheap=False, text=""):
     by = {}
     for u in units:
-        m = u.get("name", "") + " " + u.get("_cat", "")
-        s = sum(len(w) for w in ws if w in m)   # longer, more specific words count more; the category ("과자", "빵", "나물") counts too
+        nm, ct = u.get("name", ""), u.get("_cat", "")
+        # longer words count more; a word that names the category counts double ("마실 커피" is 커피/차, not 커피콩빵, 11-25 21:35)
+        s = sum(len(w) for w in ws if w in nm) + sum(2 * len(w) for w in ws if w in ct)
         if u["sku"] in text: s += 50             # the customer named the SKU code
         left = (float(u["expires_at"]) - now) / 3600 if u.get("expires_at") else None
         if u["unit"] in hold or not s or (left is not None and left <= 0.5): continue

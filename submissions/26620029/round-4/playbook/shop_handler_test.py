@@ -74,6 +74,12 @@ def test(run, kit):
     rn2 = run({"text": "계란 있어요?", "claimed_from": "처음손님", "_sim": sim, "_now": now}, kit)
     assert rn2["data"]["price"] == round(12900 * 0.74) and "다음 구매 때는 2%" in rn2["reply"], rn2       # first purchase: full price, told about next
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    units.append({"unit": "u-9", "sku": "S8", "name": "만쥬데이 커피콩빵 70g", "cost": 5000, "grade": "B", "expires_at": now + 40 * 3600})
+    units.append({"unit": "u-10", "sku": "S9", "name": "맥심 카누 말차 라떼 24T", "cost": 8000, "grade": "A", "expires_at": now + 700 * 3600})
+    sim["catalog"].update({"S8": 11900, "S9": 15300}); sim["cats"].update({"S8": "빵/제과>빵", "S9": "음료>커피/차"})
+    rcf = run({"text": "마실 커피 있나요?", "_sim": sim, "_now": now}, kit)
+    assert rcf["data"]["sku"] == "S9", rcf                                    # the drink, not the coffee-bean bread
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     rc = run({"text": "시금치 있어요? C등급은 안 살게요", "_sim": sim, "_now": now}, kit)
     assert not rc.get("data") and "없습니다" in rc.get("reply", ""), rc   # only a C spinach and the customer refuses C: no checkout
     rf = run({"text": "가족 4명이 먹을 계란 있나요?", "_sim": sim, "_now": now}, kit)
