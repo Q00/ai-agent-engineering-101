@@ -104,6 +104,34 @@ class RunnerEncodingTests(unittest.TestCase):
         self.assertEqual(live.read_text(), 'original')
         self.assertFalse(list((self.root / ".runtime").glob("forge-test-*")))
 
+    def test_failed_independent_gate_preserves_previous_checkout_version(self):
+        self.toolbox.tools['issue_checkout'] = {'dir': self.tool, 'version': 4}
+        previous = (self.tool / 'logic.py').read_bytes()
+        result = {'ok': False, 'error': 'independent hold check failed'}
+        with patch.object(self.toolbox, 'run', side_effect=[{'ok': True}, result]) as checks, patch.object(kit, 'log'):
+            out = self.toolbox.forge({'name': 'issue_checkout', 'logic': 'def run(args, kit): pass',
+                                      'test': 'def test(run, kit): pass', 'permission': {}})
+        self.assertEqual(out['test'], 'failed')
+        self.assertEqual([c.args[1] for c in checks.call_args_list], ['test', 'contract'])
+        self.assertEqual((self.tool / 'logic.py').read_bytes(), previous)
+        self.assertEqual(self.toolbox.tools['issue_checkout']['version'], 4)
+
+    def test_contract_runner_has_no_live_wallet_capability_or_credentials(self):
+        self.toolbox.ctx['tokens'] = {'shop': 'offline-do-not-forward'}
+        def subprocess_result(cmd, **kwargs):
+            import json
+            request = json.loads(kwargs['input'])
+            self.assertEqual(request['tokens'], {})
+            self.assertEqual(request['addresses'], {})
+            self.assertIsNone(request['signer'])
+            self.assertIsNone(request['cap'])
+            self.assertNotEqual(pathlib.Path(request['root']), self.root)
+            self.assertEqual(pathlib.Path(kwargs['cwd']), pathlib.Path(request['root']))
+            return subprocess.CompletedProcess(cmd, 0, (kit.MARK+'{"ok":true}\n').encode(), b'')
+        with patch.object(kit.subprocess, 'run', side_effect=subprocess_result):
+            self.assertTrue(self.toolbox.run('fixture', 'contract', d=self.tool)['ok'])
+        self.signer.grant.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

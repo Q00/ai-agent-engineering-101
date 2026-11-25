@@ -11,18 +11,26 @@
   },
   "local_modifications": {
     "agent_kit.py": {
-      "description": "Student harness patches: Sol requests, strict UTF-8 protocol, exact checkout transport, provider pause, full observations, isolated forge-test state, archived source inspection and single-cycle maintenance with focused task. Rejected model responses retain redacted format evidence and provider finish reasons, with explicit correction feedback.",
-      "sha256": "3eb6103067afd87d967709705401eb6f63aa0909f01472adcc6c2be3caaa886a"
+      "description": "Student harness patches: Sol requests, strict UTF-8 protocol, exact checkout transport, provider pause, full observations, isolated forge-test state, archived source inspection and single-cycle maintenance with focused task. Rejected model responses retain redacted format evidence and provider finish reasons, with explicit correction feedback. Independent checkout acceptance gate before candidate promotion.",
+      "sha256": "1b972d22bdac7de937feff528c992720e22e905659712f8ba7752b6e07093f05"
     },
     "miniapp.py": {
       "description": "Student patch: expose model pause reason to the mini app.",
       "sha256": "54d287139c3b072f4906a39926c5f0ddbc32c64d20f92377cf38f81e94a21154"
+    },
+    "forge_runner.py": {
+      "description": "Student acceptance-check mode: isolated mocked checkout tests, no live wallet capability and denied network.",
+      "sha256": "43b411be2f1c41b36a19d0f36c58d4310cb4aa8e053ac9bff01ecd78a2c1d9a4"
     }
   },
   "student_modules": {
     "checkout_delivery.py": {
       "description": "Student harness module storing and forwarding existing signed checkouts; does not create or pay them.",
       "sha256": "21e98bfc37ce56c269f305eddecf848c252802b46c05d5743fdb2a59951ad013"
+    },
+    "checkout_contract.py": {
+      "description": "Independent mocked checkout acceptance tests; contains no checkout implementation.",
+      "sha256": "c58f335bd9d697b3ea60bcf3bd38e13da9e104f03b86291ece94a376cd9e013b"
     }
   }
 }

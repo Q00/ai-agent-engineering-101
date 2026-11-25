@@ -1,9 +1,10 @@
 name: reconcile_holds
-description: 영속 checkout hold 상태를 기록·조회하고 제공된 전체 관련 원장 범위를 단위·checkout hash·거래 식별자별로 대조합니다. args: {action:'record'|'get'|'reconcile', hold?:object, unit?:string, checkout_hash?:string, tx_hash?:string, ledger_entries?:array}. 결제만 확인되면 paid_unsettled로 유지합니다.
+description: 영속 business hold 상태를 안전하게 기록·조회하고, 제공된 완전한 관련 원장에서 unit·checkout hash·tx identity·참여자·실제 ledger kind를 exact 검증합니다. 결제만 확인되면 paid_unsettled, clearing의 settle만 settled, coverage가 불완전하면 unresolved로 유지합니다.
 permission:
-  write: [holds.json, reconciliation.json]
+  write: [business_holds_v2.json, business_reconciliation_v2.json, notes.md]
   pay_limit: 0
   timeout: 30
 logic: logic.py
 test: test.py
-version: 1
+version: 2
+replaces: reconcile_holds@1

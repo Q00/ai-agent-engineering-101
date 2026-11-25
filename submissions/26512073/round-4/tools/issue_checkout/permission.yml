@@ -1,11 +1,13 @@
 name: issue_checkout
-description: 검증된 단일 재고 단위 체크아웃 발급. Args: unit, price, extra_cost, min_hours, near_expiry_verified. 식품은 만료 및 최소 잔여기한을 검증하고 1% 판매 수수료와 210 네트워크 비용을 반영합니다. 일반 판매는 총원가 초과 순수익, 검증된 근접 만료품은 총원가의 50% 이상 회수만 허용합니다.
+description: 인증된 shop inventory의 실제 단일 단위를 검증하고 clearing v4 호환 checkout_jwt를 발급합니다. Args: unit(단위 ID 또는 inventory unit 객체 식별자), sku, price, extra_cost, min_hours, near_expiry_verified, warranty_hours. caller가 제공한 비용·expiry는 증거로 사용하지 않습니다.
 permission:
-  write: [holds.json]
+  network: [market.ourolabs.ai]
+  write: [holds.json, notes.md]
   identity: [shop]
+  wallet: [sign_jwt]
   pay_limit: 0
   timeout: 30
 logic: logic.py
 test: test.py
-version: 3
-replaces: issue_checkout@2
+version: 4
+replaces: issue_checkout@3

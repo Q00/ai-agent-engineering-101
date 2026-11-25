@@ -2,6 +2,14 @@
 
 The operator reviewed the previous maintenance attempt. Passing the generated tests did not establish compatibility. Read this whole task before forging. Keep the user's pricing strategy and all deprecated versions. Do not buy, advertise, settle, refund, or pay during this run.
 
+## Latest review: v4 still needs two specific repairs
+
+An independent offline check now confirms that v4 CAN create a cryptographically valid checkout when given an ephemeral signer. Its own test's fake token was insufficient proof, not proof that production signing was broken. The independent check fails these concrete cases: issuing a second unit erases the first unit's hold, and a fresh A-grade food unit with 30 days remaining is sold at a loss just because `near_expiry_verified=True` was supplied.
+
+Fix these two failures first without regressing the valid signed checkout. Use one validated versioned business-state store for issuance and reconciliation, preserve unrelated unit records, and reject or reuse an outstanding checkout for the same unit. Do not overwrite `holds.json` or import its old fake fixtures as live stock. Keep persistence failures visible. Loss eligibility must depend on recorded unit-linked expiry and credible risk evidence; an unaudited flag alone is not enough. Do not invent a universal expiry threshold or simply disable the user's approved loss exception.
+
+Every new `issue_checkout` candidate must now pass the independent `course_support/checkout_contract.py` checks after its own tests, before promotion. The check uses authenticated MOCK inventory and an ephemeral signer, verifies the signature and payload, preserves two unit holds, and rejects fresh-food flag-only loss, expired food, insufficient shelf life, unknown/mismatched units and malformed costs. It makes no live payment and runs in isolated state. You may inspect this file to understand failures, but do not modify it or hardcode behavior for its fixture names. It does not replace your own exact loss-boundary, persistence, duplicate-issuance, corruption and settlement tests.
+
 ## First priority: issue_checkout
 
 Read the current implementation and the saved `tools/.deprecated/issue_checkout@1/` and `@2/` sources. `read_tool` accepts names `issue_checkout`, `issue_checkout@1` and `issue_checkout@2` for this read-only inspection. Read the market's current clearing/inventory cards. Preserve the verified market contract instead of replacing checkout with a local status object.

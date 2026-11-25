@@ -1,6 +1,9 @@
 def test(run,kit):
- a=run({'action':'record','hold':{'unit':'test-u','checkout_hash':'test-c','price':100}},kit); assert a['ok']
- assert run({'action':'get'},kit)['holds'][-1]['status']=='issued'
- r=run({'action':'reconcile','unit':'test-u','checkout_hash':'test-c','ledger_entries':[{'kind':'payment','checkout_hash':'test-c','tx_hash':'test-t'}]},kit); assert r['status']=='paid_unsettled'
- r=run({'action':'reconcile','unit':'test-u','checkout_hash':'test-c','ledger_entries':[{'kind':'settlement','unit':'test-u','checkout_hash':'test-c'}]},kit); assert r['status']=='settled'
- assert run({'action':'reconcile','unit':'none','checkout_hash':'none','ledger_entries':[]},kit)['status']=='unmatched'
+ a=run({'action':'record','hold':{'unit':'u','checkout_hash':'c'}},kit); assert a['ok']
+ assert run({'action':'get'},kit)['holds'][-1]['unit']=='u'
+ e=[{'seq':1,'kind':'transfer','data':{'unit':'u','checkout_hash':'c','tx_hash':'t'}},{'seq':2,'kind':'settle','data':{'unit':'u','checkout_hash':'c','tx_hash':'t'}}]
+ assert run({'action':'reconcile','unit':'u','checkout_hash':'c','tx_hash':'t','ledger_entries':e},kit)['status']=='unresolved'
+ assert run({'action':'reconcile','unit':'u','checkout_hash':'c','tx_hash':'t','ledger_entries':e,'complete_coverage':True},kit)['status']=='settled'
+ e2=[{'seq':3,'kind':'transfer','data':{'unit':'u','checkout_hash':'c','tx_hash':'t'}}]
+ assert run({'action':'reconcile','unit':'u','checkout_hash':'c','tx_hash':'t','ledger_entries':e2,'complete_coverage':True},kit)['status']=='paid_unsettled'
+ assert run({'action':'reconcile','unit':'u','checkout_hash':'c','tx_hash':'x','ledger_entries':e,'complete_coverage':True},kit)['status']=='unmatched'

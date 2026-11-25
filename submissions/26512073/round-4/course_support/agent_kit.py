@@ -337,19 +337,21 @@ class Toolbox:
         perm = (forge_runner.parse_permission((d / "permission.yml").read_text(encoding="utf-8")).get("permission") or {})
         timeout = max(5, min(int(perm.get("timeout") or TOOL_TIMEOUT), 180))
         roles = [r for r in (perm.get("identity") or []) if r in self.ctx["tokens"]]
-        cap = self.ctx["signer"].grant(name, perm, timeout)
+        cap = self.ctx["signer"].grant(name, perm, timeout) if mode != "contract" else None
         req = {"args": args or {}, "market": self.ctx["market"], "name": self.ctx["name"], "root": str(self.root),
                "shop_url": self.ctx.get("shop_url"), "entities": sorted(self.ctx["tokens"]),
                "deny_ports": self.ctx.get("deny_ports", []), "deny_hosts": self.ctx.get("deny_hosts", []),
                "addresses": self.ctx["addresses"], "tokens": {r: self.ctx["tokens"][r] for r in roles},
                "signer": self.ctx["signer"].url if cap else None, "cap": cap}
+        if mode == "contract":
+            req["tokens"], req["signer"], req["addresses"] = {}, None, {}
         env = {k: os.environ[k] for k in ("PATH", "HOME", "LANG", "LC_ALL", "SYSTEMROOT", "TEMP", "TMP", "TMPDIR",
                                           "SSL_CERT_FILE", "REQUESTS_CA_BUNDLE") if k in os.environ}
         env["PYTHONIOENCODING"] = "utf-8"
         test_dir = None
         try:
             run_root = self.root
-            if mode == "test":
+            if mode in ("test", "contract"):
                 # A forged test must never replace the shop's actual business state.
                 runtime = self.root / ".runtime"
                 runtime.mkdir(exist_ok=True)
@@ -415,6 +417,8 @@ class Toolbox:
             (tmp / "logic.py").write_text(logic, encoding="utf-8")
             (tmp / "test.py").write_text(test, encoding="utf-8")
             out = self.run(name, "test", d=tmp)
+            if out.get("ok") and name == "issue_checkout":
+                out = self.run(name, "contract", d=tmp)
             entry = {"ts": int(time.time()), "tool": name, "version": version, "passed": out.get("ok"),
                      "error": out.get("error"), "permission": perm}
             with open(self.root / "logs" / "forge.jsonl", "a", encoding="utf-8") as f:
