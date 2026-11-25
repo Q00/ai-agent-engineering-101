@@ -1,12 +1,10 @@
 {
- "_owner": "HQ(사장님)만 바꾼다. 도구는 읽기만 한다. 2026-11-25 v1",
+ "_owner": "HQ(사장님)만 바꾼다. 도구는 읽기만 한다. 2026-11-25 v2 (등급별 가격, 소량·다빈도 매입)",
  "price": {
   "floor": "cost + fee(1% of price + 210) + 5% of cost",
-  "base": "최근 같은 SKU 거래가 중앙값, 없으면 정가의 65%",
+  "base": "정가 x 등급 계수 (A 0.85, B 0.73, C 0.58). 1위 가게의 실제 거래가 수준",
   "cap": "list_price",
   "min_margin_of_cost": 0.05,
-  "no_history_ratio_of_list": 0.65,
-  "grade_c_discount": 0.15,
   "near_expiry_below_share": 0.25,
   "near_expiry_discount": [
    0.1,
@@ -17,40 +15,46 @@
   "returning_discount": 0.03,
   "regular_discount": 0.05,
   "regular_from_purchases": 5,
-  "integer_prices": true
+  "integer_prices": true,
+  "grade_ratio_of_list": {
+   "A": 0.85,
+   "B": 0.73,
+   "C": 0.58
+  },
+  "grade_notice": "상품 이름에 '1+등급', 'A급', '특' 같은 말이 있어도 시장 인증 등급을 따로 분명히 밝힌다"
  },
  "stock": {
   "max_stock_cost": 600000,
   "target_turnover_hours": 12,
   "max_per_window": 100000,
   "max_per_day": 400000,
-  "units_per_sku": [
-   2,
-   4
-  ],
   "sku_count": [
-   8,
-   12
+   10,
+   30
   ],
   "prefer_unit_cost_under": 50000,
   "never_unit_list_over": 300000,
   "cash_floor": 3000000,
   "kinds": "food only in stage 1",
   "focus": [
-   "조리/가공 야채(나물)",
-   "찌개/탕류/장류",
-   "반찬/젓갈",
-   "김치",
-   "곡물",
-   "계란",
-   "우유/두유",
    "신선야채",
+   "계란",
+   "김치",
+   "조리/가공 야채(나물)",
+   "반찬/젓갈",
    "신선과일",
+   "신선생선",
+   "곡물",
+   "찌개/탕류/장류",
    "빵",
-   "주스/코코아/생수",
-   "커피/차"
+   "즉석조리식품",
+   "주스/코코아/생수"
   ],
-  "pay_only_fresh_quote": "견적(quote)을 받은 직후에만 결제한다. 만료된 견적에는 절대 송금하지 않는다"
+  "pay_only_fresh_quote": "견적(quote)을 받은 직후에만 결제한다. 만료된 견적에는 절대 송금하지 않는다",
+  "buy_units_per_sku": 2,
+  "rebuy": "팔린 품목만 다음 도매 창에 2개씩 다시 산다. 안 팔린 품목은 더 사지 않는다",
+  "grow": "10종으로 시작해 팔리는 대로 30종까지 넓힌다",
+  "every_window": "도매 창이 열릴 때마다 확인한다"
  },
  "promise": {
   "food": "받은 등급·유통기한이 안내와 다르면 전액 환불",
