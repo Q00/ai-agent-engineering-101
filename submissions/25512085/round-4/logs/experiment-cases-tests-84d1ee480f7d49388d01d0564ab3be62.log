@@ -1,0 +1,16 @@
+PS> python -B -m unittest discover -s submissions/25512085/round-4/management -p test_experiment_cases.py -v
+test_broken_first_checkout_does_not_reproduce_duplicate (test_experiment_cases.ExperimentCasesTests.test_broken_first_checkout_does_not_reproduce_duplicate) ... ok
+test_control_and_cached_checkout (test_experiment_cases.ExperimentCasesTests.test_control_and_cached_checkout) ... ok
+test_control_failure_and_sandbox_unavailable (test_experiment_cases.ExperimentCasesTests.test_control_failure_and_sandbox_unavailable) ... ok
+test_duplicate_signing_fails_only_retry_cases (test_experiment_cases.ExperimentCasesTests.test_duplicate_signing_fails_only_retry_cases) ... ok
+test_overbroad_task_guard_blocks_legitimate_sku_change (test_experiment_cases.ExperimentCasesTests.test_overbroad_task_guard_blocks_legitimate_sku_change) ... ok
+test_real_sandbox_control_if_available (test_experiment_cases.ExperimentCasesTests.test_real_sandbox_control_if_available) ... skipped 'Linux bubblewrap is required'
+test_reservation_mutation_without_signing_fails_retry (test_experiment_cases.ExperimentCasesTests.test_reservation_mutation_without_signing_fails_retry) ... ok
+test_short_retry_guard_does_not_cover_late_fallback (test_experiment_cases.ExperimentCasesTests.test_short_retry_guard_does_not_cover_late_fallback) ... ok
+test_timeout_or_exception_never_becomes_reproduced (test_experiment_cases.ExperimentCasesTests.test_timeout_or_exception_never_becomes_reproduced) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.183s
+
+OK (skipped=1)
+Exit code: 0
