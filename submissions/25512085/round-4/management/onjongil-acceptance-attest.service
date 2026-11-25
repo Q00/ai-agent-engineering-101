@@ -1,0 +1,39 @@
+[Unit]
+Description=Onjongil owner queue fresh check (authenticated static file open, no network)
+After=onjongil-acceptance.service
+
+[Service]
+Type=simple
+User=comalswjd
+UMask=0077
+WorkingDirectory=/
+Environment=HOME=/nonexistent PATH=/usr/bin:/bin
+ExecStart=/usr/bin/python3 -E -s -B -S -u /home/comalswjd/round4-work/submissions/25512085/round-4/.kit/management_acceptance/release/acceptance_attest.py
+Restart=on-failure
+RestartSec=4
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+InaccessiblePaths=-/run/user -/run/dbus -/run/systemd/private
+ProtectHome=tmpfs
+ProtectSystem=strict
+BindReadOnlyPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/management_acceptance/release
+BindReadOnlyPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/management_acceptance/state
+BindReadOnlyPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/shop_experiment
+BindReadOnlyPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/tools
+BindReadOnlyPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/app/shop-management/experiments/data
+BindPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/app/shop-management/approval-review/data
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectProc=invisible
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=
+Nice=15
+CPUQuota=15%
+MemoryMax=64M
+TasksMax=4
+
+[Install]
+WantedBy=multi-user.target

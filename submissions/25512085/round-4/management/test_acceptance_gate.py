@@ -4,7 +4,9 @@ from copy import deepcopy
 import hashlib
 import json
 from pathlib import Path
+import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -136,6 +138,52 @@ class Tests(unittest.TestCase):
             self.assertEqual(sha_from_file(files[0]),files[0].stem)
             files[0].unlink()  # synthetic consumer acknowledgement
             lab.handoff(s,pub);self.assertEqual(list(folder.glob("*.json")),[])
+
+    def test_supersession_flushes_observation_committed_before_monthly_append(self):
+        f=Fake(positive(self.seed));f.enabled=False
+        with self.assertRaises(g.Deferred):self.assess(exe=f)
+        rid=g.runid(self.q,self.meta,self.pr)
+        trial=positive(self.seed)["supplement"]["candidate"]["concurrent"]["trials"][0]
+        with self.db:
+            for label,data in (("control:concurrent",{"status":"pass"}),("extra:candidate:concurrent:1",trial),
+                               ("extra:candidate:concurrent:2",None)):
+                self.db.execute("INSERT INTO work VALUES(?,?,?,?,?)",
+                                (rid,label,NOW,r.canonical(data).decode() if data is not None else None,
+                                 "observed" if data is not None else None))
+        self.restart();self.g.retire()
+        preserved={x["data"]["step"]:x["data"] for x in self.events()}
+        self.assertEqual(preserved["extra:candidate:concurrent:1"]["observed"],trial)
+        self.assertEqual(preserved["extra:candidate:concurrent:2"]["reason"],"interrupted_before_verdict")
+        self.assertEqual(self.db.execute("SELECT outcome FROM decisions WHERE run=?",(rid,)).fetchone()[0],"hold")
+        self.assertEqual(self.db.execute("SELECT count(*) FROM work").fetchone()[0],0)
+        self.assertIsNone(self.db.execute("SELECT id FROM requests").fetchone())
+
+    def test_independently_nominated_candidate_pipeline_and_read_time_attestation(self):
+        import acceptance_attest as att
+        source=b"synthetic sealed candidate";base=b"synthetic frozen baseline"
+        rec={"id":r.sha(b"case-receipt"),"source":r.sha(base),"candidate":r.sha(source),"version":11,"registered":NOW}
+        q=positive(self.seed);exe=Fake(q);stage=self.root
+        mod=SimpleNamespace(active=lambda:rec,source_bytes=lambda receipt:source)
+        used=[]
+        def publish(state,reasons,items):
+            used.append(state);ep.save(stage/"queue.json",{"schema":1,"checked_at":NOW,"items":items})
+        # Use the real acceptance gate, outbox, history, and serving-time verifier, not the shop's files or queue.
+        with patch.dict(sys.modules,{"acceptance_nomination":mod}),patch.object(worker,"fixed_base",return_value=base),\
+            patch.object(worker,"SRC",r.sha(base)),patch.object(worker,"Executor",return_value=exe),\
+            patch.object(worker,"snapshot",side_effect=publish),patch.object(worker,"STATE",stage),\
+            patch.object(worker,"FEED",stage/"queue.json"),patch.object(worker,"load_suite",return_value=self.meta["suite"]),\
+            patch.object(att.time,"time",return_value=NOW):
+            self.g.db.close(); self.db=g.history(stage/"history.sqlite3"); self.g=g.Gate(self.db,self.a,lambda:NOW)
+            self.assertEqual(worker.nominated(self.a,self.db,self.a,self.g,self.meta["suite"],None,rec),"reported")
+            self.assertEqual(exe.count,20)
+            accepted=json.loads((stage/"queue.json").read_bytes())["items"]
+            self.assertEqual(att.verified(),accepted[0]["id"])
+            self.assertEqual(worker.nominated(self.a,self.db,self.a,self.g,self.meta["suite"],None,rec),"reported")
+            self.assertEqual(exe.count,20)
+            with patch.object(mod,"source_bytes",return_value=b"changed"):
+                with self.assertRaises(ValueError):att.verified()
+            with patch.object(mod,"active",return_value={**rec,"id":r.sha(b"different authorized attempt")}):
+                with self.assertRaises(ValueError):att.verified()
 
 
 def sha_from_file(path):

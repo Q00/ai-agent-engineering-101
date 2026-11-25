@@ -31,7 +31,7 @@ HISTORY_STATES = MEMORY_STATES | {"missing", "malformed", "stale"}
 HISTORY_REASONS = frozenset((
     "integrity_changed", "not_reproduced", "unverified_baseline", "unverified_controls", "interrupted",
     "compared_pass", "compared_fail", "environment_unverified", "model_unconfirmed", "stale_source",
-    "verification_unavailable",
+    "verification_unavailable", "no_longer_current",
     "normal", "late_retry", "replay", "independent", "changed_request",
     "recovery", "qty", "grade", "concurrent",
 ))

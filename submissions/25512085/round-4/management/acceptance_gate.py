@@ -124,7 +124,8 @@ class Gate:
         for case in EXTRA:
             label="control:"+case
             at,v,why=part(label,lambda:{"status":seed["calibration"][case]} if seed is not None
-                          else executor.fixture(None,case),{"status":"unverified"},lambda x:validate_controls(case,x))
+                          else executor.fixture(None,case),{"status":"unverified"},
+                          lambda x:validate_controls(case,x) if seed is not None else trial(x) if case=="concurrent" else detail(case,x))
             controls[case]=v["status"]
             event(a,rid,at,label,{"case":case,"expected":"positive_control","observed":v,"reason":why})
         for side in SIDES:
@@ -181,6 +182,10 @@ class Gate:
             return "hold",["integrity_changed"],[]
         if outcome!="request":
             return "hold",result["reasons"],[]
+        stored=self.db.execute("SELECT outcome,basic_count,extra_count,reasons,base_version FROM decisions "
+                               "WHERE run=? AND candidate_key=?",(rid,k)).fetchone()
+        need(stored==("request",5,4,"[]",base_version) and result=={"outcome":"request","reasons":[],"basic":5,"extra":4},
+             "not_a_verified_request")
         with self.db:
             self.db.execute("INSERT OR IGNORE INTO requests(id,first_run,created) VALUES(?,?,?)",(k,rid,self.clock()))
         at=self.db.execute("SELECT created FROM requests WHERE id=?",(k,)).fetchone()[0]

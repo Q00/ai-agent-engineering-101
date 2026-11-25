@@ -1,0 +1,40 @@
+test_block_on_missing_trial_or_nonoverlap_or_failed_calibration (test_acceptance_gate.Tests.test_block_on_missing_trial_or_nonoverlap_or_failed_calibration) ... ok
+test_capacity_wait_and_crash_reserved_stage_never_fabricate_pass (test_acceptance_gate.Tests.test_capacity_wait_and_crash_reserved_stage_never_fabricate_pass) ... ok
+test_exact_historical_hold_journals_all_trials_once_across_restart (test_acceptance_gate.Tests.test_exact_historical_hold_journals_all_trials_once_across_restart) ... ok
+test_fresh_positive_candidate_uses_executor_and_single_transactional_outbox (test_acceptance_gate.Tests.test_fresh_positive_candidate_uses_executor_and_single_transactional_outbox) ... ok
+test_immutable_terminal_handoff_not_reemitted_on_poll_or_restart (test_acceptance_gate.Tests.test_immutable_terminal_handoff_not_reemitted_on_poll_or_restart) ... ok
+test_independently_nominated_candidate_pipeline_and_read_time_attestation (test_acceptance_gate.Tests.test_independently_nominated_candidate_pipeline_and_read_time_attestation) ... ok
+test_late_backfill_retains_observation_time_and_replays_once (test_acceptance_gate.Tests.test_late_backfill_retains_observation_time_and_replays_once) ... ok
+test_supersession_flushes_observation_committed_before_monthly_append (test_acceptance_gate.Tests.test_supersession_flushes_observation_committed_before_monthly_append) ... ok
+test_unknown_free_text_and_conflicting_pass_cannot_enter_approval (test_acceptance_gate.Tests.test_unknown_free_text_and_conflicting_pass_cannot_enter_approval) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 5.590s
+
+OK
+✔ one static card is hidden until authenticated GET queue → watermark → check → distinct proof (18.6951ms)
+✔ zero, missing, unauthorized, stale and offline never read attest or trigger check (3.1108ms)
+✔ missing or malformed watermark fails closed before opening the trigger (5.6223ms)
+✔ trigger is a capped static schema-1 response; errors never produce a card (3.3717ms)
+✔ changed serial is not enough: null or changed ID, stale/future proof and invalid fields fail closed (5.2846ms)
+✔ unchanged watermark retries without re-opening check; stopped or hung verifier times out (1.9727ms)
+✔ renewal hides the card before any GET and no card returns with only the old serial (1.59ms)
+✔ same ID can renew with a newly verified serial without adding a second card (1.0995ms)
+✔ proof TTL and earlier queue TTL clear the card without a network response (1.5932ms)
+✔ visibility clears synchronously and discards late results from the aborted generation (1.0004ms)
+✔ reject non-projected, failed, future or malformed queue data before any verifier request (9.5695ms)
+✔ only back navigation and the parent keeps the historical links (34.2859ms)
+✔ one read-only request and clearly historical results with each fixed case (159.424ms)
+✔ an empty candidate phase does not invent results or model success (1.1586ms)
+✔ unauthorized, invalid, or unavailable responses show no report data (8.6011ms)
+✔ unknown suite strings never become markup or visible report text; only navigation is back (4.053ms)
+✔ owner sees only evidence and clearly marked proposed tests; no writes (85.676ms)
+✔ no login or incomplete sync never shows trade values (2.9649ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 823.4799
