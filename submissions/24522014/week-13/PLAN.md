@@ -134,3 +134,27 @@
 | auth_tags.buyer, auth_tags.seller | 이름은 강의 756, 모양은 우리 결정 | 당사자 역할별 인증 | HMAC-SHA256(키, canonical({"contract_hash", "party": 역할})) |
 
 표에 없는 필드가 있으면 거부한다. 정수와 created_at의 상한은 2**53 - 1이다(강의에 없음, 시도 2에서 큰 수가 다른 예외를 내서 추가).
+
+## 8. 3단계 추가 (2026-11-25)
+
+사용자가 조율 세션에서 정하고 전달받은 결정(시각 모름)과, 구현하면서 정한 것이다. 앞의 행은 고치지 않는다.
+
+- 수수료: 강의 722줄의 `round(amount * 0.03)` 그대로. 금액을 100으로 나눈 나머지가 50이면 수수료가 x.5원이 되고 짝수 쪽으로 간다: 50 → 2, 150 → 4, 250 → 8, 350 → 10, 450 → 14, 550 → 16, 650 → 20, 750 → 22, 850 → 26, 950 → 28. 반올림(0.5 올림)과 다른 것은 150, 350, 550, 750, 950처럼 100으로 나눈 나머지가 50이고 몫이 홀수인 금액이다. 1~2,000,000원을 모두 계산해 정확한 유리수의 짝수 반올림과 같음을 확인했다(float 오차로 달라진 금액 0개).
+- mandate: 강의 필수 세 필드 + valid_until(기간) + revoked(취소). 329줄의 네 축. now가 valid_until과 같으면 이미 만료로 본다. valid_until은 2026-12-31 23:59:59 KST(1798729199), auto_limit 30000, 판매자 이름은 예시로 정했다(사용자 미확인).
+- 판정 순서: revoked → 만료 → blocked는 reject, 그다음 신뢰하지 않는 판매자·한도 초과는 confirm, 나머지 auto.
+- paid는 같은 transaction-event/v1의 이벤트이고 장부를 움직이지 않는다. 돈은 정산 때 한 번의 post로 움직인다(411, 724~726줄). 397줄은 유저→플랫폼, 플랫폼→판매자 두 이동을 말하지만 사용자가 예제 코드 쪽을 골랐다.
+- 라우팅을 통과한 거래만 정산한다: settle은 태그가 맞는 paid 이벤트를 요구한다. 한 계약은 한 번만 정산한다(장부에 그 txn이 있으면 거부).
+- 강의 757~758의 `route_payment(signed_contract, mandate)`·`settle_and_receipt(ledger, signed_contract)`와 이름과 인자가 다르다. 우리는 now, key, paid 이벤트를 더 받고, route_payment는 문자열 대신 {"decision", "reason"}을 돌려준다.
+- approve가 예외를 내면 그 예외가 그대로 나가고 아무것도 기록되지 않는다.
+- approve를 기다리는 동안 mandate가 만료되어도 다시 보지 않는다(판정은 now 하나로 한다).
+
+### 이벤트 필드 (meshkit.transaction-event/v1)
+
+| 필드 | paid | settled | 근거 |
+|---|---|---|---|
+| schema, event, contract_id, contract_hash, amount | O | O | 강의 727~732 |
+| route ("auto" 또는 "confirm") | O | - | 추가: 어느 판정으로 결제됐는지 |
+| paid_at | O | - | 추가: settled_at에 맞춘 이름 |
+| fee | - | O | 강의 733 |
+| settled_at | - | O | 강의 734 |
+| platform_auth_tag | O | O | 강의 736, 태그를 뺀 이벤트의 HMAC-SHA256 |
