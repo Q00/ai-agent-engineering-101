@@ -282,3 +282,28 @@ def role_context(root, role, now=None):
             result["calculated_terms"] = {"status": "unavailable", "reason": "Verified cost, grade, fees and order required"}
     result["disabled_until_revalidated"] = cfg["disabled_until_revalidated"]
     return json.dumps(result, ensure_ascii=False)
+
+
+def purchase_policy_problem(args, context):
+    """Check the requested lot before launching a generated purchase process.
+
+    The tool must still verify its actual quoted goods/total and transfer fields;
+    this entry gate is not a substitute for quote validation.
+    """
+    try:
+        analysis = context['inventory_analysis']
+        if analysis['status'] != 'advisory' or context['workflow']['restock_allowed'] is not True:
+            raise ValueError('No reconciled inventory analysis')
+        integer(analysis['max_new_stock_cost_credits'], 1)
+        integer(analysis['max_supply_total_credits'], 1)
+        qty = integer(args['qty'], 1)
+        if qty > integer(analysis['max_units_per_run']):
+            raise ValueError('Lot exceeds run quantity limit')
+        target = next((r for r in analysis['targets'] if r['sku'] == args['sku']), None)
+        if target is None or qty > integer(target['needed']):
+            raise ValueError('SKU/quantity has no supported demand target')
+        if not isinstance(args.get('request_id'), str) or not args['request_id'].strip():
+            raise ValueError('Durable request_id is required')
+        return None
+    except (KeyError, ValueError, TypeError, AttributeError) as error:
+        return 'Purchase blocked by local policy: ' + str(error)

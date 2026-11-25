@@ -10,7 +10,7 @@ import time
 
 from market_model import MarketModel
 from local_support import load_kit
-from strategy.runtime import policy, role_context, read_evidence
+from strategy.runtime import policy, role_context, read_evidence, purchase_policy_problem
 from strategy.control import PolicyController
 from tool_safety import ToolSafety, CONTRACT as SAFETY_CONTRACT, write_json
 from tool_recovery import card_contracts, REPAIR_INSTRUCTIONS
@@ -296,6 +296,11 @@ class RoleToolbox:
                 if problem:
                     return {'ok': False, 'error': problem}
                 args = dict(args, _shop_policy=json.loads(role_context(self.shared.root, "shop")))
+                approval = self.shared.safety.approval(name, self.tools[name]) if self.tools[name]['perm'].get('wallet') else None
+                if approval and approval['kind'] == 'purchase':
+                    problem = purchase_policy_problem(args, args['_shop_policy'])
+                    if problem:
+                        return {'ok': False, 'error': problem}
             out = self.shared.call(name, args)
             if not self.tools[name]['perm'].get('wallet'):
                 self.shared.repair_budget.observed(name)

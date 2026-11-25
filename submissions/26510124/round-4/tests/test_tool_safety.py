@@ -51,10 +51,16 @@ def tool(kind):
                                  'http': [http(True), http(True)]}}
     else:
         cases = {label: {'args': {'request_id': 'fixture-request'}} for label in ('repeat', 'uncertain_payment')}
+    logic = CHECKOUT if kind == 'checkout' else PAYMENT
+    if kind == 'purchase':
+        logic = logic.replace("    p = Path('state/shop/intent.json')", """    analysis = args.get('_shop_policy', {}).get('inventory_analysis', {})
+    if any(type(analysis.get(k)) is not int or analysis[k] < 1 for k in ('max_new_stock_cost_credits', 'max_supply_total_credits')):
+        return {'status': 'rejected'}
+    p = Path('state/shop/intent.json')""")
     return {'name': 'shop_' + kind, 'description': 'synthetic harness fixture; no real market capability',
             'permission': {'wallet': ['sign'] if kind == 'checkout' else ['pay'], 'identity': ['shop'],
                            'write': ['state/shop/intent.json', 'state/shop/reserved.json'], 'network': ['fixture.invalid']},
-            'logic': CHECKOUT if kind == 'checkout' else PAYMENT,
+            'logic': logic,
             'test': 'def test(run, kit): assert callable(run)',
             'safety': {'kind': kind, 'cases': cases}}
 
@@ -90,7 +96,7 @@ class SafetyTests(unittest.TestCase):
         for kind in ('checkout', 'purchase', 'refund'):
             report = self.shared.safety.verify(tool(kind))
             self.assertTrue(report['passed'], report)
-            self.assertEqual(len(report['cases']), 2)
+            self.assertEqual(len(report['cases']), 4 if kind == 'purchase' else 2)
         self.assertEqual(self.ctx['signer'].grants, 0)
         self.assertFalse((self.root / 'state').exists(), 'synthetic state must not touch live state')
 

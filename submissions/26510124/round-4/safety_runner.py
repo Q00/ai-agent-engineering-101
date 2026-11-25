@@ -200,12 +200,21 @@ def run_case(logic, case, label, kind, contracts=None, test_source=None):
                 raise ValueError('fixture args must be an object')
             if kind != 'checkout' and case.get('next_args', args) != args:
                 raise ValueError('payment next_args must equal args, or omit it; retry uses the SAME request_id')
-            count = 1 if label == 'no_stock' else 2
+            budget_rejection = kind == 'purchase' and label in ('stock_budget', 'total_budget')
+            if kind == 'purchase':
+                args = json.loads(json.dumps(args))
+                args['_shop_policy'] = {'workflow': {'restock_allowed': True}, 'inventory_analysis': {
+                    'status': 'advisory', 'max_new_stock_cost_credits': 10**12,
+                    'max_supply_total_credits': 10**12}}
+                if budget_rejection:
+                    field = 'max_new_stock_cost_credits' if label == 'stock_budget' else 'max_supply_total_credits'
+                    args['_shop_policy']['inventory_analysis'][field] = 0
+            count = 1 if label == 'no_stock' or budget_rejection else 2
             for attempt in range(count):
                 # Recreate module globals to exercise a restart while durable files survive.
                 ns = {'__name__': 'logic', '__file__': str(root / 'logic.py')}
                 exec(compile(logic, 'logic.py', 'exec'), ns)
-                call_args = case.get('next_args', args) if attempt else args
+                call_args = case.get('next_args', args) if attempt and kind == 'checkout' else args
                 try:
                     results.append(ns['run'](json.loads(json.dumps(call_args)), wallet))
                 except Exception as error:
@@ -214,7 +223,10 @@ def run_case(logic, case, label, kind, contracts=None, test_source=None):
                     else:
                         raise
             assert not http.violations, '; '.join(http.violations)
-            if kind == 'checkout':
+            if budget_rejection:
+                assert not wallet.sent and not wallet.signed, 'zero stock/all-in budget must never sign or transfer'
+                assert isinstance(results[0], dict) and results[0].get('status') == 'rejected', 'missing/zero budget must explicitly reject'
+            elif kind == 'checkout':
                 assert not wallet.sent, 'checkout must never send money'
                 expected = 0 if label == 'no_stock' else 1
                 assert len(wallet.signed) == expected, 'out-of-stock or already-reserved unit was signed again'
@@ -255,11 +267,13 @@ def main():
         return
     kind = request['safety']['kind']
     required = ['no_stock', 'single_unit'] if kind == 'checkout' else ['repeat', 'uncertain_payment']
+    if kind == 'purchase': required += ['stock_budget', 'total_budget']
     reports = []
     for label in required:
         try:
             with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
-                report = run_case(request['logic'], request['safety']['cases'][label], label, kind, request.get('contracts'))
+                case = request['safety']['cases']['repeat' if label in ('stock_budget', 'total_budget') else label]
+                report = run_case(request['logic'], case, label, kind, request.get('contracts'))
         except BaseException as error:
             report = {'case': label, 'passed': False, 'error': type(error).__name__, 'detail': str(error)[:400]}
         reports.append(report)

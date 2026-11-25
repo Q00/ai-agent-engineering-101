@@ -47,6 +47,12 @@ CONTRACT = """Shop preparation and wallet-tool admission (harness rules, not mar
    reload and require exactly ONE positive shop transfer total. uncertain_payment records the transfer
    then raises TimeoutError on the first pay; persist intent before pay and reconcile without repaying.
    Supply fake chain/receipt responses needed for recovery. Do not catch failure and report success.
+   Purchase checks also replay the repeat fixture with each injected inventory_analysis budget set
+   to zero. Reject with status='rejected' before signing/paying if either budget is missing or zero.
+   Read args._shop_policy.inventory_analysis.max_new_stock_cost_credits for quote.goods and
+   max_supply_total_credits for quote.total (goods + storage + fees). Validate BOTH independently,
+   pay.wei == quote.total * observed credit_wei, expiry, recipient and selected SKU/quantity.
+   Reading _shop_policy.max_new_stock_cost_credits is WRONG; absence never waives a limit.
 3. Fix failing behavior and re-forge. Wallet calls are blocked without a passing report matching the
    exact tool files. Replacing code invalidates the old report. Read-only discovery and repair stay open.
 4. New purchases/checkouts wait for fresh observations, reconciliation and all three checked tool kinds.
@@ -122,6 +128,7 @@ class ToolSafety:
                 raise ValueError('invalid safety report')
             report.update(schema=SCHEMA, kind=spec['kind'], fixture_sha256=fixture_hash,
                           contract_sha256=contract_digest(contracts or []))
+            if spec['kind'] == 'purchase': report['purchase_policy_schema'] = 1
         except (OSError, ValueError, TypeError, KeyError, subprocess.TimeoutExpired) as error:
             report = {'passed': False, 'error': str(error)[:400], 'schema': SCHEMA}
         self.audit(name, report)
@@ -139,6 +146,8 @@ class ToolSafety:
             if (record.get('passed') is True and record.get('schema') == SCHEMA
                     and record.get('kind') in KINDS and record.get('sha256') == hashes(tool)
                     and record.get('contract_sha256') == contract_digest(contracts or [])):
+                if record['kind'] == 'purchase' and record.get('purchase_policy_schema') != 1:
+                    return None
                 return record
         except (OSError, ValueError, TypeError):
             pass
