@@ -109,6 +109,8 @@ def logged_own_action(entry, key):
         action = f'warehouse_{args["op"]}'
     if action == "forum_ops" and args.get("op") == "post":
         action = "forum_campaign"
+    elif action == "local_campaign_post":
+        action = "forum_campaign"
     if action not in OWN_LOG_ACTIONS:
         return None
     if action == "reply":
@@ -122,7 +124,11 @@ def logged_own_action(entry, key):
             result = outer.get("result", {})
             if isinstance(result, dict):
                 status = result.get("status")
-                posted = kind == "forum_campaign" and type(result.get("post")) is int and result["post"] > 0
+                post = result.get("post")
+                post_id = post.get("post") if isinstance(post, dict) else post
+                posted = kind == "forum_campaign" and type(post_id) is int and post_id > 0
+                if entry.get("action") == "local_campaign_post" and not posted:
+                    return None  # A campaign preview or dry run is not a published event.
                 if posted or (kind, status) in {("warehouse_quote", 402), ("warehouse_pay", 200)} or result.get("ok") is True:
                     outcome = "confirmed"
                 elif type(status) is int and status >= 400 or outer.get("ok") is False:

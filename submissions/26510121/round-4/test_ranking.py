@@ -76,6 +76,9 @@ class RankingTests(unittest.TestCase):
                   "observation": '{"ok":true,"result":{"post":1007}}'}
         action = logged_own_action(posted, "forum")
         self.assertEqual((action.kind, action.outcome), ("forum_campaign", "confirmed"))
+        campaign = dict(posted, action="local_campaign_post", observation='{"ok":true,"result":{"post":{"post":1018}}}')
+        self.assertEqual(logged_own_action(campaign, "flash").outcome, "confirmed")
+        self.assertIsNone(logged_own_action(dict(campaign, observation='{"ok":true,"result":{"dry_run":true}}'), "draft"))
 
     def test_public_audit_reconciles_old_card_and_sale_fees(self):
         state = board(10, 100, 1, 2)
