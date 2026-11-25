@@ -34,6 +34,47 @@ def run(args, kit):
     return {"state": "completed", "reply": "synthetic"}
 """
 
+HOOK_BASE = b"""\
+def run(args, kit):
+    reserved, us, now = {}, [], 0
+    try:
+        with open("reserved_units.json", "w", encoding="utf-8") as handle:
+            json.dump(reserved, handle, ensure_ascii=False)
+    except Exception:
+        return {"reply": "synthetic fixture error", "state": "input_required"}
+    def ok():
+        reply, data = "", {}
+        return {"reply": reply, "data": data, "state": "completed"}
+    return ok()
+"""
+HOOK_WRITE = HOOK_BASE[HOOK_BASE.index(b"    try:"):HOOK_BASE.index(b"    def ok():")]
+HOOK_RETRY = (b"    prior_response = review_retry(args, reserved, us, now)\n"
+              b"    if isinstance(prior_response, dict):\n"
+              b"        return prior_response\n")
+HOOK_RESPONSE = b'{"reply": reply, "data": data, "state": "completed"}'
+HOOK_HELPERS = b"""
+def review_retry(args, reserved, units, now):
+    test_data = {"qty": 0}
+    for entry in units[:4]:
+        if isinstance(entry, dict):
+            test_data["qty"] = entry.get("qty")
+    return None
+
+def review_remember(args, reserved, response, now):
+    scratch = dict()
+    scratch["receipt"] = response.get("data")
+    reserved.pop("replay", None)
+"""
+
+
+def hook_candidate():
+    return (HOOK_BASE.replace(b"    def ok():", HOOK_RETRY + b"    def ok():")
+            .replace(b"        return " + HOOK_RESPONSE,
+                     b"        review_remember(args, reserved, " + HOOK_RESPONSE + b", now)\n"
+                     + b"".join(b"    " + line for line in HOOK_WRITE.splitlines(keepends=True))
+                     + b"        return " + HOOK_RESPONSE)
+            + HOOK_HELPERS)
+
 
 def candidate(number):
     return BASE.replace(
@@ -331,6 +372,75 @@ class NominationTests(unittest.TestCase):
                                    env=env, timeout=20, capture_output=True)
             self.assertNotEqual(child.returncode, 0)
             self.assertIn(b"only the installed root-owned register.py", child.stderr)
+
+
+class HookScopeTests(unittest.TestCase):
+    # Structural only: these dummy hooks are never executed and provide no
+    # usable replay or amendment algorithm.
+    def test_exact_hook_abi_accepts_synthetic_scaffold(self):
+        n._scope(HOOK_BASE, hook_candidate())
+
+    def test_completed_return_directly_in_run_is_also_supported(self):
+        helper_body = b"    def ok():\n        return None\n"
+        tail = b"    reply, data = '', {}\n    return " + HOOK_RESPONSE + b"\n"
+        base = HOOK_BASE[:HOOK_BASE.index(b"    def ok():")] + helper_body + tail
+        raw = (base.replace(helper_body, HOOK_RETRY + helper_body)
+               .replace(b"    return " + HOOK_RESPONSE,
+                        b"    review_remember(args, reserved, " + HOOK_RESPONSE + b", now)\n"
+                        + HOOK_WRITE + b"    return " + HOOK_RESPONSE)
+               + HOOK_HELPERS)
+        n._scope(base, raw)
+
+    def test_exact_scaffold_and_single_write_are_required(self):
+        raw = hook_candidate()
+        for changed in (
+            raw.replace(b'reserved_units.json', b'other.json'),
+            raw.replace(b'json.dump(reserved, handle, ensure_ascii=False)',
+                        b'json.dump({}, handle, ensure_ascii=False)'),
+            raw.replace(b"synthetic fixture error", b"changed error reply", 1),
+            raw.replace(b"synthetic fixture error", b"changed error reply").replace(
+                b"changed error reply", b"synthetic fixture error", 1),
+            raw.replace(HOOK_RETRY, b""),
+            raw.replace(HOOK_RETRY, HOOK_RETRY + HOOK_RETRY),
+            raw.replace(b"        return " + HOOK_RESPONSE,
+                        b"".join(b"    " + line for line in HOOK_WRITE.splitlines(keepends=True))
+                        + b"        return " + HOOK_RESPONSE),
+            raw.replace(b"    def ok():", b"    def other():"),
+            raw.replace(b"        review_remember(", b"        return\n        review_remember("),
+            raw.replace(b"        return " + HOOK_RESPONSE, b"        return None"),
+            raw.replace(b"    return ok()", b"    if True:\n        return ok()"),
+            raw.replace(b"def review_retry(args, reserved, units, now):",
+                        b"def review_retry(args, reserved, units, now=None):"),
+        ):
+            self.assertNotEqual(changed, raw, "negative fixture must actually change the source")
+            with self.subTest(changed=changed[:70]), self.assertRaises(n.NominationError):
+                n._scope(HOOK_BASE, changed)
+        with self.assertRaisesRegex(n.NominationError, "one ok marker and one reservations write"):
+            n._scope(HOOK_BASE.replace(HOOK_WRITE, HOOK_WRITE * 2), raw)
+        with self.assertRaisesRegex(n.NominationError, "one completed reply/data return"):
+            n._scope(HOOK_BASE.replace(b"    return ok()", b"    return " + HOOK_RESPONSE), raw)
+
+    def test_hook_language_refuses_scope_or_unbounded_constructs(self):
+        raw = hook_candidate()
+        for stmt in (
+            b"    import math",
+            b"    return review_retry(args, reserved, units, now)",
+            b"    while True: pass",
+            b"    for x in units: pass",
+            b"    for x in units[:65]: pass",
+            b"    for x in units[:2]:\n        for y in units[:2]: pass",
+            b"    for key, item in reserved.items(): pass",
+            b"    return args.get('fixture-label')",
+            b"    global scratch",
+            b"    scratch = reserved",
+            b"    reserved['receipt'] = reserved",
+            b"    response['reply'] = ''",
+            b"    scratch = args.get('data')",
+            b"    scratch = dict(open('reserved_units.json'))",
+            b"    scratch = dict(kit.review(args))",
+        ):
+            with self.subTest(stmt=stmt), self.assertRaises(n.NominationError):
+                n._scope(HOOK_BASE, raw.replace(b"    scratch = dict()", stmt))
 
 
 if __name__ == "__main__":
