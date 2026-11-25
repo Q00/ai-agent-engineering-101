@@ -127,6 +127,20 @@ def run_cases(port=8810, only=None):
                 took, said, data = 0.0, "", {}
                 problems, cos = [f"연결 실패 {type(e).__name__}"], []
             else:
+                # one checkout at a time (task #5, 11-25: copying long checkouts broke signatures): follow "다음"
+                rows_ = (data or {}).get("checkouts") or ([data] if (data or {}).get("checkout_jwt") else [])
+                follow = 0
+                while count and len(rows_) < count and "다음" in (said or "") and follow < 6:
+                    follow += 1
+                    t2, _s2, said2, data2 = ask(port, "다음", sender, 60)
+                    more = (data2 or {}).get("checkouts") or ([data2] if (data2 or {}).get("checkout_jwt") else [])
+                    if not more:
+                        break
+                    rows_ += more
+                    said = (said or "") + "\n" + (said2 or "")
+                    took = max(took, t2)
+                if follow:
+                    data = {"checkouts": [{k: r.get(k) for k in ("sku", "name", "price", "list_price", "checkout_jwt")} for r in rows_]}
                 problems, cos = check(said or "", data or {}, want, missing, count)
             if took > 5:
                 problems.append(f"느림 {took:.1f}초")
