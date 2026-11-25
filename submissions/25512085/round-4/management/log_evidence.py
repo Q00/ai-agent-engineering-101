@@ -4,12 +4,13 @@ import hashlib
 import json
 import os
 import re
+import stat
 import time
 
 
 ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}\Z", re.ASCII)
 MAX_LINE = 256 * 1024
-READ_BUDGET = 6 * 1024 * 1024
+READ_BUDGET = 12 * 1024 * 1024
 
 
 def unique(items):
@@ -31,6 +32,11 @@ def uid(obj):
 
 def natural(v):
     return type(v) is int and 0 <= v <= 2**53-1
+
+
+def claimed_checkout(d):
+    # Shape only. Never decode, hash, persist or treat a credential string as proof of delivery.
+    return isinstance(d, dict) and isinstance(d.get("checkout_jwt"), str) and bool(d["checkout_jwt"].strip())
 
 
 def array_prefix(text, route):
@@ -144,7 +150,7 @@ def extract(line):
                  if re.match(r"^\s*error\s*:", text, re.I) else None)
         # Only the presence of the field is checked. Its contents are never decoded, hashed or written.
         return [], [(ts,state,uid(x),x.get("price") if natural(x.get("price")) else None)
-                    for x in rows if state and isinstance(x, dict) and "checkout_jwt" in x], False
+                    for x in rows if state and claimed_checkout(x)], False
     is_clipped = False
     route = {"supply_stock":("result","confirm","units"), "shop_inventory":("result","units"),
              "sales_handler":("result","data","checkouts")}[action]
@@ -168,7 +174,7 @@ def extract(line):
                 continue
             digest = uid(part)
             if action == "sales_handler":
-                if "checkout_jwt" in part and natural(part.get("price")):
+                if claimed_checkout(part) and natural(part.get("price")):
                     events.append((ts, "issued", digest, part["price"]))
             elif digest and natural(part.get("cost")):
                 costs.append((digest, part["cost"]))
@@ -180,52 +186,72 @@ def ensure(db):
         CREATE TABLE IF NOT EXISTS mgr_cost(unit TEXT PRIMARY KEY,cost INTEGER,conflict INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS mgr_delivery(file INTEGER,position INTEGER,ord INTEGER,ts INTEGER,state TEXT,unit TEXT,price INTEGER,
                                                PRIMARY KEY(file,position,ord));
-        CREATE TABLE IF NOT EXISTS mgr_cursor(id INTEGER PRIMARY KEY,ino INTEGER,position INTEGER,bad INTEGER,clipped INTEGER);
+        CREATE TABLE IF NOT EXISTS mgr_cursor(id INTEGER PRIMARY KEY,ino INTEGER,position INTEGER,bad INTEGER,
+                                               clipped INTEGER,mtime INTEGER,tail INTEGER);
     """)
 
 
 def scan(db, path, now=None):
     clock = int(time.time()) if now is None else now
     ensure(db)
-    with open(path, "rb") as f:
-        stat = os.fstat(f.fileno())
-        inode = int(hashlib.sha256(f"{stat.st_dev}:{stat.st_ino}".encode()).hexdigest()[:15],16)
-        prev = db.execute("SELECT ino,position,bad,clipped FROM mgr_cursor WHERE id=1").fetchone()
-        pos, bad, clipped = prev[1:] if prev and prev[0]==inode and prev[1]<=stat.st_size else (0,0,0)
-        f.seek(pos); start = pos
+    if os.path.islink(path):
+        raise OSError("refusing log symlink")
+    flags = os.O_RDONLY | getattr(os,"O_NOFOLLOW",0) | getattr(os,"O_NONBLOCK",0) | getattr(os,"O_BINARY",0)
+    with os.fdopen(os.open(path, flags),"rb") as f:
+        st = os.fstat(f.fileno())
+        if not stat.S_ISREG(st.st_mode):
+            raise OSError("expected regular log")
+        inode = int(hashlib.sha256(f"{st.st_dev}:{st.st_ino}".encode()).hexdigest()[:15],16)
+        prev = db.execute("SELECT ino,position,bad,clipped,mtime,tail FROM mgr_cursor WHERE id=1").fetchone()
+        end = st.st_size
+        if prev and (prev[0],prev[1],prev[4])==(inode,end,st.st_mtime_ns):
+            return {"complete":not (prev[2] or prev[3] or prev[5]),"bad":prev[2],"clipped":prev[3],"caught_up":True}
+        tail = end>READ_BUDGET
+        bad = clipped = 0
+        f.seek(max(0,end-READ_BUDGET))
+        def skip_line():
+            while f.tell()<end:
+                chunk=f.readline(min(MAX_LINE,end-f.tell()))
+                if not chunk or chunk.endswith(b"\n"):
+                    break
+        if tail:
+            skip_line()
         with db:
-            while f.tell()-start < READ_BUDGET:
+            # Rebuild ONLY derived management tables from the current named file
+            # snapshot. Rename, copytruncate or same-inode rewrites cannot reuse old offsets.
+            db.execute("DELETE FROM mgr_delivery")
+            db.execute("DELETE FROM mgr_cost")
+            while f.tell()<end:
                 pos = f.tell()
-                line = f.readline(MAX_LINE)
+                line = f.readline(min(MAX_LINE,end-pos))
                 if not line:
                     break
                 if not line.endswith(b"\n"):
                     if len(line)<MAX_LINE:
-                        break  # retry the incomplete last line on the next cycle
-                    # Skip an oversized record, never persist or print its contents.
-                    while line and not line.endswith(b"\n"):
-                        line = f.readline(MAX_LINE)
+                        break
+                    skip_line()
                     bad += 1
-                    pos = f.tell()
                     continue
                 try:
                     costs, events, partial = extract(line.decode("utf8"))
                     clipped += int(partial)
                 except (ValueError, TypeError, AttributeError, RecursionError):
                     bad += 1
-                    pos = f.tell()
                     continue
                 for unit, value in costs:
                     db.execute("""INSERT INTO mgr_cost VALUES(?,?,0) ON CONFLICT(unit) DO UPDATE SET
                                conflict=max(mgr_cost.conflict, mgr_cost.cost!=excluded.cost)""", (unit, value))
                 for seq, event in enumerate(events):
                     db.execute("INSERT OR IGNORE INTO mgr_delivery VALUES(?,?,?,?,?,?,?)", (inode,pos,seq,*event))
-                pos = f.tell()
-            db.execute("INSERT OR REPLACE INTO mgr_cursor VALUES(1,?,?,?,?)", (inode,pos,bad,clipped))
+            current=os.stat(path, follow_symlinks=False)
+            if ((current.st_dev,current.st_ino)!=(st.st_dev,st.st_ino) or current.st_size<end
+                    or (current.st_size==end and current.st_mtime_ns!=st.st_mtime_ns)):
+                raise OSError("log changed during replay")
+            db.execute("INSERT OR REPLACE INTO mgr_cursor VALUES(1,?,?,?,?,?,?)",
+                       (inode,end,bad,clipped,st.st_mtime_ns,int(tail)))
             db.execute("DELETE FROM mgr_delivery WHERE ts<?", (clock-7*86400,))
     # `complete` is a cursor indicator, not a claim that every chat/fast-path action was logged.
-    return {"complete": pos>=stat.st_size and not (bad or clipped), "bad":bad, "clipped":clipped,
-            "caught_up":pos>=stat.st_size}
+    return {"complete": not (bad or clipped or tail), "bad":bad, "clipped":clipped,"caught_up":True}
 
 
 def costs(db):

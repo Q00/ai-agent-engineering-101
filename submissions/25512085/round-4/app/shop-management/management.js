@@ -27,7 +27,7 @@
       line("deals",`정산 #${num(row.settle_seq)} · ${stamp(row.settled_at)} · 판매가 ${num(row.price)} / 판매자 수수료 ${num(row.fee)} / 순수령 ${num(row.net)} / 개별 원가 ${num(row.cost)} / 거래이익 ${signed(row.margin)} 크레딧`);
     }
     const e=data.events||{};
-    text("delivery",`최근 24시간 기록 · 결제서 응답 성공 ${num(e.sent)}건 (단위 미식별 ${num(e.sent_unkeyed)}건) / 응답 전달 오류 ${num(e.failed)}건 · 식별된 단위 중 정산 미대조 ${num(e.unmatched_units)}개 · 로그 판독 ${e.complete?"기록 범위 내 완료":"부분/미확인"}`);
+    text("delivery",`최근 24시간 기록 · 결제서 표시가 있는 응답을 키트가 대기 요청에 넘김 ${num(e.sent)}건 (단위 미식별 ${num(e.sent_unkeyed)}건) / 넘기지 못함 ${num(e.failed)}건 · 식별된 단위 중 정산 미대조 ${num(e.unmatched_units)}개 · 로그 판독 ${e.complete?"기록 범위 내 완료":"부분/미확인"}`);
     const a=data.advice||{};
     text("adviser",`${labels[a.state]||"근거 대기"}${n(a.decision_at)?` · ${stamp(a.decision_at)}`:""}`);
     for(const q of (Array.isArray(a.items)?a.items:[]).slice(0,6))line("reviews",`${q.selected===true?"모델 우선 제안":"규칙 후보"}: ${safe(q.title)} — ${safe(q.test)}`);

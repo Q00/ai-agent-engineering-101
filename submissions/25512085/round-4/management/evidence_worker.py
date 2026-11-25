@@ -19,16 +19,25 @@ STATES = {"await_evidence","model_unconfirmed","budget_wait","response_priority"
 
 
 def section(db, scan, clock):
-    book = ledger.reconcile(db, logs.costs(db), limit=25)
+    have_log = scan.get("caught_up", True)
+    book = ledger.reconcile(db, logs.costs(db) if have_log else {}, limit=25)
     # Make the publication schema positive: do not remove sensitive fields from free-form records.
     recent = [{k:(int(row[k]) if row[k] is not None else None)
                for k in ("settle_seq","settled_at","order_seq","supply_seq","price","fee","net","cost","margin")}
               for row in book["latest"]]
     result = {k:book[k] for k in ("count_settled","count_costed","count_margined","known_margin_sum")}
     result["latest"] = recent
-    actions = logs.delivery(db, clock)
+    actions = logs.delivery(db, clock) if have_log else []
     sent = {u for _,st,u,_ in actions if st=="sent" and u}
-    failed = {u for _,st,u,_ in actions if st=="transport_error" and u}
+    issued = {}
+    failed = set()
+    for ts,st,u,price in actions:
+        if not u or price is None:
+            continue
+        if st=="issued":
+            issued[u,price]=ts
+        if st=="transport_error" and (u,price) in issued and 0<=ts-issued[u,price]<=600:
+            failed.add(u)
     tracked = ledger.settled_units(db, list(sent))
     e = {"complete": bool(scan["complete"]), "clipped_observations": scan["clipped"],
          "issued": sum(st=="issued" for _,st,_,_ in actions),
@@ -37,6 +46,9 @@ def section(db, scan, clock):
          "failed": sum(st=="transport_error" for _,st,_,_ in actions),
          "distinct_failed_units": len(failed),"unmatched_units":len(sent-tracked),
          "unit_match_only":True, "scope_hours":24}
+    if not have_log:
+        for k in ("issued","sent","sent_unkeyed","failed","distinct_failed_units","unmatched_units"):
+            e[k] = None
     choices = []
     if len(failed)>=2:
         choices.append("delivery_repeats")
@@ -85,10 +97,13 @@ def main():
                 delay = {"current":60, "catching_up":8, "error":60}.get(source["state"],source.get("retry_after",60))
                 next_fetch = time.monotonic()+max(1,delay)
             now = int(time.time())
-            scan = logs.scan(db, ROOT/"logs/react.jsonl", now=now)
+            try:
+                scan = logs.scan(db, ROOT/"logs/react.jsonl", now=now)
+            except (OSError, ValueError):
+                scan = {"complete":False, "caught_up":False,"bad":0,"clipped":0}
             book, evidence, choices = section(db,scan,now)
             stamp = int(source["as_of"] or 0)
-            ready = source["state"]=="current" and 0 <= now-stamp <= 300 and scan["caught_up"]
+            ready = source["state"]=="current" and 0 <= now-stamp <= 300 and scan["caught_up"] and len(choices)>1
             allowed = choices if ready else ["wait_for_evidence"]
             job = {"schema":1, "observed":stamp, "ready":ready, "options":allowed, "ticket":ticket(allowed)}
             atomic(JOB, job, 0o644, 2048)

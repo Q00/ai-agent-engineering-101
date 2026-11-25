@@ -1,6 +1,7 @@
 import hashlib
 import json
 from pathlib import Path
+import os
 import sqlite3
 import tempfile
 import unittest
@@ -68,6 +69,36 @@ class ManagerTests(unittest.TestCase):
         rows=logs.delivery(self.db,NOW)
         self.assertEqual([e[1] for e in rows],["sent","transport_error","sent"])
         self.assertIsNone(rows[-1][2]);self.assertNotIn(SENSITIVE,"\n".join(self.db.iterdump()))
+
+    def test_null_token_is_not_a_reply_and_unverified_error_not_a_repeat_proposal(self):
+        for v in (None,False,"",[]):
+            self.assertFalse(logs.extract(event("reply","sent",{"data":{"checkout_jwt":v}}))[1])
+        st=[(NOW,"transport_error","a",12),(NOW,"transport_error","b",12)]
+        b={"count_settled":0,"count_costed":0,"count_margined":0,"known_margin_sum":None,"latest":[]}
+        with patch.object(worker.ledger,"reconcile",return_value=b),patch.object(logs,"costs",return_value={}), \
+             patch.object(logs,"delivery",side_effect=lambda *_:list(st)),patch.object(worker.ledger,"settled_units",return_value=set()):
+            cfg={"complete":True,"clipped":0}
+            self.assertNotIn("delivery_repeats",worker.section(self.db,cfg,NOW)[2])
+            st[:0]=[(NOW-2,"issued","a",12),(NOW-1,"issued","b",12)]
+            self.assertIn("delivery_repeats",worker.section(self.db,cfg,NOW)[2])
+            _,ev,_=worker.section(self.db,{**cfg,"caught_up":False},NOW)
+            self.assertIsNone(ev["sent"])
+
+    def test_rotation_and_same_inode_rewrite_never_reuse_old_costs_or_events(self):
+        def write(n,amt):
+            self.log.write_text(event("shop_inventory",{"ok":True,"result":{"units":[{"unit":n,"cost":amt}]}})+"\n"+
+                                event("reply","sent",{"data":{"unit":n,"checkout_jwt":"fixture"}})+"\n",encoding="utf8")
+        def observe(n):
+            self.assertTrue(logs.scan(self.db,self.log,now=NOW)["caught_up"])
+            d=hashlib.sha256(n.encode()).hexdigest()
+            self.assertEqual(list(logs.costs(self.db)),[d])
+            self.assertEqual([x[2] for x in logs.delivery(self.db,NOW)],[d])
+        write("aaa",10);observe("aaa")
+        self.log.rename(self.root/"old.jsonl");write("bbb",11);observe("bbb")
+        old=self.log.stat();write("ccc",22)
+        os.utime(self.log,ns=(old.st_atime_ns,old.st_mtime_ns+1_000_000_000))
+        self.assertEqual(self.log.stat().st_ino,old.st_ino)
+        observe("ccc")
 
     def test_private_ids_filtered_and_pending_does_not_mean_defect(self):
         book={"count_settled":1,"count_costed":1,"count_margined":1,"known_margin_sum":7,"latest":[{
