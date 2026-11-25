@@ -75,12 +75,41 @@ def loyalty(k):
     except Exception: return 0.0
     return float(t.get(str(k), t.get("default", 0)))
 
+MKT = "state/market_prices.json"
+
+def market_prices(kit):
+    """Median price per SKU in the market's last ~1,500 ledger rows, cached 10 minutes (11-26 09:00: the market sold
+    총각김치 at a median 8,565 while we asked 9,860, and sold 1 of 12)."""
+    p = pathlib.Path(MKT)
+    try:
+        c = json.loads(p.read_text())
+        if time.time() - c["ts"] < 600: return c["med"]
+    except Exception: pass
+    try:
+        top = get(kit, "/api/ledger?after=-1", False)[-1]["seq"]
+        rows, a = [], max(0, top - 1500)
+        while True:
+            page = get(kit, f"/api/ledger?after={a}", False)
+            if not page: break
+            rows += page; a = page[-1]["seq"]
+            if len(page) < 500: break
+        by = {}
+        for e in rows:
+            d = e.get("data") or {}
+            if e.get("kind") == "settle" and d.get("sku") and d.get("amount"): by.setdefault(d["sku"], []).append(int(d["amount"]))
+        med = {s: sorted(v)[len(v) // 2] for s, v in by.items() if len(v) >= 3}
+        p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps({"ts": time.time(), "med": med}))
+        return med
+    except Exception:
+        return {}
+
 def pick(units, ws, need, now, hold, cheap=False, text="", first=False):
     by = {}
     for u in units:
         nm, ct = u.get("name", ""), u.get("_cat", "")
         # longer words count more; a word that names the category counts double ("마실 커피" is 커피/차, not 커피콩빵, 11-25 21:35)
-        s = sum(len(w) for w in ws if w in nm) + sum(2 * len(w) for w in ws if w in ct)
+        hit = lambda w, m: (w in m) if len(w) > 1 else bool(re.search(r"(^|[\s\[(/·])" + w + r"($|[\s\]),/·0-9])", m))   # '쌀' must not match '찹쌀'
+        s = sum(len(w) for w in ws if hit(w, nm)) + sum(2 * len(w) for w in ws if hit(w, ct))
         if u["sku"] in text: s += 50             # the customer named the SKU code
         left = (float(u["expires_at"]) - now) / 3600 if u.get("expires_at") else None
         if u["unit"] in hold or not s or (left is not None and left <= 0.5): continue
@@ -117,6 +146,7 @@ def _run(args, kit):
     sim = args.get("_sim") if kit.testing else None
     units = sim["units"] if sim else get(kit, "/api/inventory").get("units", [])
     lst, cats = (sim["catalog"], sim.get("cats", {})) if sim else catalog(kit)
+    med = sim.get("market", {}) if sim else market_prices(kit)
     units = [dict(u, _cat=cats.get(u["sku"], "")) for u in units]
     who = str(args.get("claimed_from") or "")
     try: raw = json.loads(pathlib.Path(RES).read_text()).get("reservations", {})
@@ -138,6 +168,9 @@ def _run(args, kit):
         listed = int(lst.get(u["sku"]) or 0)
         if listed <= 0: continue
         price = sale_price(listed, int(u.get("cost") or 0), u.get("grade"), left, haggle)
+        if med.get(u["sku"]):   # never above what this SKU sells for in the market right now, never under the cost floor
+            cost0 = int(u.get("cost") or 0)
+            price = max(min(price, int(med[u["sku"]] * 0.98)), min(price, cost0 + cost0 // 100 + 210))
         cost = int(u.get("cost") or 0)
         if disc and not cos: price = max(round(price * (1 - disc)), cost + cost // 100 + 210)
         if cos:                                # one checkout per reply: customers copy it by hand or take the first one

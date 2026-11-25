@@ -86,6 +86,16 @@ def test(run, kit):
     rr0 = run({"text": "쌀·잡곡이랑 종이신문도 필요합니다. 재고 있나요?", "_sim": sim, "_now": now}, kit)
     assert rr0.get("data", {}).get("sku") == "S10", rr0                         # one-syllable 쌀 found
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    units.append({"unit": "u-12", "sku": "S11", "name": "꿀이구마 호박 찹쌀 약과 40개", "cost": 9000, "grade": "C", "expires_at": now + 30 * 3600})
+    sim["catalog"]["S11"] = 19900; sim["cats"]["S11"] = "기타 가공식품>한과/떡"
+    rs5 = run({"text": "쌀 5kg 있나요?", "_sim": sim, "_now": now}, kit)
+    assert rs5.get("data", {}).get("sku") != "S11", rs5                         # '쌀' is not '찹쌀'
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    sim["market"] = {"S2": 8000}
+    rm = run({"text": "계란 있어요?", "_sim": sim, "_now": now}, kit)
+    assert rm["data"]["price"] == max(min(round(12900 * 0.68), int(8000 * 0.98)), 7000 + 70 + 210), rm   # under the market median
+    sim["market"] = {}
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     rc = run({"text": "시금치 있어요? C등급은 안 살게요", "_sim": sim, "_now": now}, kit)
     assert not rc.get("data") and "없습니다" in rc.get("reply", ""), rc   # only a C spinach and the customer refuses C: no checkout
     rf = run({"text": "가족 4명이 먹을 계란 있나요?", "_sim": sim, "_now": now}, kit)
