@@ -55,7 +55,7 @@ BOUNDS = {
     "stock.multiplier": (1.0, 4.0), "stock.multiplier_on_brake": (1.0, 3.0), "stock.floor": (100000, 500000),
     "stock.ceiling": (300000, 2500000),
     "plan.qty_default": (1, 3), "plan.qty_popular": (2, 4), "plan.qty_top": (2, 6), "plan.min_lot_gain": (300, 3000),
-    "plan.max_lines": (10, 40),
+    "plan.max_lines": (10, 40), "plan.market_depth": (0.2, 1.0), "plan.qty_max": (4, 12),
     "quote.fresh48_min_hours": (4, 24), "quote.fresh168_min_hours": (12, 72), "quote.long_min_days": (2, 10),
     "forum_minutes": (5, 60),
     "shelf.min_units": (80, 300), "shelf.rival_ratio": (0.5, 1.2), "shelf.max_units": (150, 500),

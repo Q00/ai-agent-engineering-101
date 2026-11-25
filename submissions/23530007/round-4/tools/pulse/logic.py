@@ -1,4 +1,4 @@
-import httpx, time, json, re, os
+import httpx, time, json, re, os, math
 def P(path, d):
     try:
         v = json.load(open('ops/params.json', encoding='utf-8'))
@@ -91,6 +91,7 @@ def run(args, kit):
     maxlp = int(P('plan.max_list_price', 300000)); goods = bool(P('plan.goods', False))
     mg = int(P('plan.min_lot_gain', 800)); rmin = float(P('plan.min_ratio', 0.55))
     qd = int(P('plan.qty_default', 3)); qp = int(P('plan.qty_popular', 4)); qt = int(P('plan.qty_top', 6)); ml = int(P('plan.max_lines', 40))
+    qmax = int(P('plan.qty_max', 8)); mdep = float(P('plan.market_depth', 0.5))
     avg = lambda l: sum(l) / len(l) if l else 1.0
     def ok(s, q):
         c = cat.get(s)
@@ -103,17 +104,16 @@ def run(args, kit):
     def cheap(c):
         lp = int(c.get('list_price') or 0)
         return c.get('kind') not in ('goods', 'good') and lp >= 2000 and lp * 0.5 < maxuc
-    def add(s, q, why):
+    def add(s, q, why, cap2=True):
         if s in plan or len(plan) >= ml: return 0
-        if cat.get(s) and not cheap(cat[s]): q = min(q, 2)
+        if cap2 and cat.get(s) and not cheap(cat[s]): q = min(q, 2)
         if not ok(s, q): return 0
         plan[s] = [q, why]; return max(0, q - stock.get(s, 0))
-    for s, n in sorted(s3.items(), key=lambda x: -x[1]): add(s, qt if n >= 4 else (qp if n >= 2 else 2), 'sold3h:%d' % n)
-    for s, n in sorted(cnt.items(), key=lambda x: -x[1]): add(s, qp if n >= 3 else qd, 'asked:%d' % n)
     fill = 0
     for s, n in sorted(msold.items(), key=lambda x: -x[1]):
-        if fill >= miss: break
-        if cat.get(s) and cheap(cat[s]): fill += add(s, qp, 'shelf:mkt%d' % n)
+        fill += add(s, min(qmax, max(qd, int(math.ceil(mdep * n)))), 'mkt3h:%d' % n, False)
+    for s, n in sorted(s3.items(), key=lambda x: -x[1]): add(s, qt if n >= 4 else (qp if n >= 2 else 2), 'sold3h:%d' % n)
+    for s, n in sorted(cnt.items(), key=lambda x: -x[1]): add(s, qp if n >= 3 else qd, 'asked:%d' % n)
     kw = lambda c: next((i for i, w in enumerate(KW) if w in str(c.get('name', ''))), 99)
     cs = [c for c in cat.values() if cheap(c) and (kw(c) < 99 or (int(c.get('shelf_hours') or 0) >= 96 and csold.get(c.get('category'), 0)))]
     cs.sort(key=lambda c: (kw(c), -csold.get(c.get('category'), 0), int(c.get('list_price') or 0)))
@@ -126,11 +126,12 @@ def run(args, kit):
         if g: usedk[k] = usedk.get(k, 0) + 1; fill += g
     if miss: target = int(min(cap, max(target, scost + fill * maxuc * 0.8)))
     pl = [{'sku': s, 'qty': v[0], 'why': v[1], 'name': str((cat.get(s) or {}).get('name', ''))[:16]} for s, v in plan.items()]
+    top10 = [[s, n, stock.get(s, 0), str((cat.get(s) or {}).get('name', ''))[:8]] for s, n in sorted(msold.items(), key=lambda x: -x[1])[:10]]
     if not kit.testing:
         wr('state/plan.json', pl); wr('state/seen.json', seen); wr('state/market.json', {})
         wr('state/cap.json', {'target': target, 'brake': brake, 'stock_cost': scost, 'shelf_target': tcount, 'units': len(us), 't': now})
     res.update({'sold_1h': n1, 'rev_1h': rev1, 'cost_1h': cost1, 'sold_3h': sum(s3.values()), 'target': target, 'brake': brake, 'waste6h': waste,
                 'shelf': {'units': len(us), 'target': tcount, 'top': top, 'top_shop': tops, 'missing': miss, 'planned_new': fill},
-                'unserved': sorted(cnt.items(), key=lambda x: -x[1])[:5], 'plan_n': len(pl),
+                'unserved': sorted(cnt.items(), key=lambda x: -x[1])[:5], 'mkt_top10': top10, 'plan_n': len(pl),
                 'plan': [[p['sku'], p['qty'], p['why'], p['name'][:10]] for p in pl[:14]]})
     return res

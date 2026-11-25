@@ -1,12 +1,10 @@
-import json
 def test(run, kit):
-    try: s = json.load(open('ops/params.json', encoding='utf-8')).get('shelf', {})
-    except Exception: s = {}
-    exp = int(min(s.get('max_units', 320), max(s.get('min_units', 160), s.get('rival_ratio', 0.8) * 373)))
-    r = run({'_top': 373}, kit)
-    sh = r['shelf']
-    assert sh['top'] == 373 and sh['target'] == exp, (sh, s)
-    if sh['units'] < sh['target']:
-        assert sh['missing'] > 0 and sh['planned_new'] > 0, sh
-        assert any(p[2].startswith('shelf') for p in r['plan']) or r['plan_n'] > 14, r['plan']
-    assert r['plan_n'] <= 40
+    r = run({'_top': 100}, kit)
+    assert 'plan' in r and 'mkt_top10' in r, r
+    assert isinstance(r['mkt_top10'], list)
+    for p in r['plan']:
+        assert 1 <= p[1] <= 8, p
+    mk = [p for p in r['plan'] if str(p[2]).startswith('mkt3h')]
+    if mk:
+        assert r['plan'][0][2].startswith('mkt3h'), r['plan'][:3]
+    return True

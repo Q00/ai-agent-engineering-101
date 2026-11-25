@@ -168,3 +168,31 @@
 {"ts": 1795565248, "role": "operator", "path": "shelf.*, plan.qty_*", "new": "shelf min 160 / 0.8 x largest rival / max 320; plan qty 3/4/6, 40 lines", "why": "plan had 30 lines but 34 units (1 per SKU) while rivals' shelves reached 373 and 210 units"}
 {"path": "stock.multiplier", "old": 3.0, "new": 3.5, "why": "판매가 회복될 때 재고 원가 목표가 함께 올라가도록 배수를 높입니다. 직전 1시간 판매 원가가 14만을 넘으면 바닥값 50만보다 목표가 커집니다. 6시간 폐기율이 1.6%라 여유가 있습니다.", "role": "strategist", "ts": 1795565391}
 {"path": "shelf.rival_ratio", "old": 0.8, "new": 0.6, "why": "지금 설정이면 목표가 0.8 × 373 = 298개입니다. 원가 목표 50만으로는 채울 수 없는 숫자입니다. choo-chu는 373개를 진열하고도 거래 상위에 없습니다. 실제로 팔고 있는 SUNGJINHO 210개를 넘는 약 224개를 목표로 삼습니다.", "role": "strategist", "ts": 1795565391}
+{"path": "quote.fresh48_min_hours", "old": 8, "new": 14, "why": "유통기한 8시간 남은 신선식품까지 사면 들어오자마자 마감 할인(0.45)에 걸립니다. 정가 0.55 미만 제안이 160건인데 전환율은 4%였습니다. 14시간 이상 남은 물건만 사서 정상가에 팔리는 기간을 확보합니다.", "role": "strategist", "ts": 1795567383}
+{"path": "price.fresh_last_hours", "old": 12, "new": 8, "why": "마감 할인을 12시간 전부터 하면 제안의 3분의 1이 정가 0.55 미만이 됩니다. 이 가격대 전환율은 4%로, 0.65~0.85 구간(26~28%)보다 크게 낮습니다. 정상가로 파는 기간을 늘립니다.", "role": "strategist", "ts": 1795567383}
+{"path": "price.fresh_last_m", "old": 0.45, "new": 0.5, "why": "싸게 낸다고 팔리지 않았습니다(전환율 4%). 그래도 팔리는 건에서는 이익을 더 남깁니다. 0.06 한도 안에서 올립니다.", "role": "strategist", "ts": 1795567383}
+{"path": "plan.min_lot_gain", "old": 600, "new": 450, "why": "신선도 기준을 올리면 살 수 있는 후보가 줄어듭니다. 지난 창도 15로트 중 11로트만 채웠습니다. 가스를 빼도 로트당 약 250이 남는 싼 식품 로트까지 허용해 진열을 채웁니다.", "role": "strategist", "ts": 1795567383}
+{"path": "price.adj.요거트", "old": 0.0, "new": -0.03, "why": "안 팔림: 제안 16건 중 0% 구매, 재고 2개", "role": "pricer", "ts": 1795569135}
+{"path": "shelf.max_units", "old": 320, "new": 180, "why": "진열이 162개로 두 배가 됐는데 시간당 거래는 10~13건 그대로입니다. 재고 0개 가게들이 더 많이 팔았습니다. choo-chu 411개를 따라가지 않고 180개 상한에서 진열 가설을 마지막으로 시험합니다. 지금은 목표 246개가 원가 목표를 무시하게 만들어 과잉 구매가 일어나고 있습니다.", "role": "strategist", "ts": 1795569237}
+{"path": "stock.multiplier", "old": 3.5, "new": 3.0, "why": "재고 원가 70.9만은 판매 원가 기준 약 10시간 치입니다. 순자산도 4~5시간째 585만 근처에 머물러 있습니다. 지난 검토에서 정한 기준대로 3.0으로 내립니다.", "role": "strategist", "ts": 1795569237}
+{"path": "stock.floor", "old": 500000, "new": 400000, "why": "시간당 판매 원가 7만 수준에서 바닥값 50만은 7시간 치 재고를 강제합니다. 40만으로 낮춰 팔리는 속도에 맞춥니다. 되돌리기 쉬운 조정입니다.", "role": "strategist", "ts": 1795569237}
+{"path": "stock.multiplier", "old": 3.0, "new": 2.5, "why": "6시간 폐기율이 4.6%로, 지난 검토에서 정한 기준 3%를 넘었습니다. 재고 원가 74만은 시간당 판매 원가 7.1만의 약 10시간 치입니다. 정한 대로 3.0에서 2.5로 내립니다.", "role": "strategist", "ts": 1795571106}
+{"path": "shelf.max_units", "old": 180, "new": 160, "why": "지금 진열 목표 180개는 원가 목표를 무시하고 구매를 강제합니다. 160개로 두면 진열 가설 시험 범위(160~180)는 유지하면서, 현재 178개가 팔려 줄어드는 동안 억지 구매를 하지 않습니다. choo-chu는 432개를 진열하고도 판매 상위권에 없습니다.", "role": "strategist", "ts": 1795571106}
+{"path": "plan.min_lot_gain", "old": 450, "new": 700, "why": "로트마다 가스가 약 205씩 들고, 24시간 동안 로트 340개에 가스 7만을 썼습니다. 진열을 억지로 채울 필요가 없어졌으므로 가스를 빼고 로트당 500 이상 남는 로트만 삽니다.", "role": "strategist", "ts": 1795571106}
+{"path": "price.adj.신선야채", "old": -0.05, "new": -0.06, "why": "안 팔림: 제안 64건 중 9% 구매, 재고 36개 · 폐기 3개(6시간)", "role": "pricer", "ts": 1795571113}
+{"path": "price.adj.신선과일", "old": -0.02, "new": -0.04, "why": "폐기 1개(6시간)", "role": "pricer", "ts": 1795571113}
+{"path": "quote.fresh48_min_hours", "old": 14, "new": 18, "why": "6시간 폐기율이 4.5%로 브레이크 기준 5%에 가깝고, 야채 폐기가 계속 나옵니다. 유통기한이 18시간 이상 남은 신선식품만 사서 폐기를 줄입니다. 되돌리기 쉬운 조정입니다.", "role": "strategist", "ts": 1795572953}
+{"path": "price.adj.신선생선", "old": 0.0, "new": -0.02, "why": "폐기 1개(6시간)", "role": "pricer", "ts": 1795573031}
+{"path": "stock.multiplier", "old": 2.5, "new": 2.0, "why": "6시간 폐기율이 7.6%(폐기 원가 3.6만)로, 지난 검토에서 정한 기준 5%를 넘었습니다. 재고 원가 67만은 목표 62만보다 많습니다. 정한 대로 2.5에서 2.0으로 내립니다. 되돌리기 쉬운 조정입니다.", "role": "strategist", "ts": 1795574803}
+{"path": "quote.fresh48_min_hours", "old": 18, "new": 24, "why": "정가 0.55 미만 떨이 제안은 122건 중 6건만 팔렸습니다. 유통기한이 임박하면 반값에도 팔리지 않으니, 처음부터 유통기한이 24시간 이상 남은 신선식품만 삽니다. 야채·과일·생선 폐기를 줄이려는 조정입니다.", "role": "strategist", "ts": 1795574803}
+{"path": "price.adj.곡물", "old": -0.03, "new": -0.06, "why": "안 팔림: 제안 16건 중 6% 구매, 재고 13개", "role": "pricer", "ts": 1795574951}
+{"path": "price.long_life.d14", "old": 0.9, "new": 0.92, "why": "기준가가 제안당 이익 380 > 싼 쪽 327: 전체 가격 +0.02", "role": "pricer", "ts": 1795574951}
+{"path": "price.long_life.d5", "old": 0.78, "new": 0.8, "why": "기준가가 제안당 이익 380 > 싼 쪽 327: 전체 가격 +0.02", "role": "pricer", "ts": 1795574951}
+{"path": "price.long_life.short", "old": 0.66, "new": 0.68, "why": "기준가가 제안당 이익 380 > 싼 쪽 327: 전체 가격 +0.02", "role": "pricer", "ts": 1795574951}
+{"path": "price.fresh.A", "old": 0.86, "new": 0.88, "why": "기준가가 제안당 이익 380 > 싼 쪽 327: 전체 가격 +0.02", "role": "pricer", "ts": 1795574951}
+{"path": "price.fresh.B", "old": 0.76, "new": 0.78, "why": "기준가가 제안당 이익 380 > 싼 쪽 327: 전체 가격 +0.02", "role": "pricer", "ts": 1795574951}
+{"path": "price.fresh.C", "old": 0.64, "new": 0.66, "why": "기준가가 제안당 이익 380 > 싼 쪽 327: 전체 가격 +0.02", "role": "pricer", "ts": 1795574951}
+{"path": "price.goods.A", "old": 0.84, "new": 0.86, "why": "기준가가 제안당 이익 380 > 싼 쪽 327: 전체 가격 +0.02", "role": "pricer", "ts": 1795574951}
+{"path": "price.goods.B", "old": 0.72, "new": 0.74, "why": "기준가가 제안당 이익 380 > 싼 쪽 327: 전체 가격 +0.02", "role": "pricer", "ts": 1795574951}
+{"path": "price.goods.C", "old": 0.6, "new": 0.62, "why": "기준가가 제안당 이익 380 > 싼 쪽 327: 전체 가격 +0.02", "role": "pricer", "ts": 1795574951}
+{"ts": 1795575543, "role": "operator", "path": "quote.fresh*_min_hours, plan.market_depth, plan.qty_max", "old": {"fresh48_min_hours": 24, "fresh168_min_hours": 24, "long_min_days": 5, "skip_goods_grade": ["C"]}, "new": {"fresh48_min_hours": 20, "fresh168_min_hours": 48, "market_depth": 0.5, "qty_max": 8}, "why": "rivals sold 111 units in 3 h, 53 of SKUs we did not hold; we held 0-2 of the market's top sellers (eggs: rival 19 sold, we held 2) and what we held was short-dated C (our sales 36% C vs SUNGJINHO 3%), asked at 0.42-0.47 of list and still unsold"}

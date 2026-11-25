@@ -1373,3 +1373,18 @@
 02:39:24 [mind] pulse | Refunds done; back to the routine and check the shop's state and next window.
 02:39:28 [mind] write_note | Record the refund lesson in one line, then sleep until the window.
 02:39:31 [mind] sleeps 130 s: next restock window opens_at 1795574514; plan: 계란 Gab7c8b3d, 가자미 G045659e8, 그릭요거트 G700ccf38 (strategist 3-SKU rule)
+02:41:59 [maroo] restock sent 21.571 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x0ca985120aee38ce9273e275303f77a8876bd1411487dcd74466863aeaaa7dad
+02:42:20 [maroo] restock sent 17.219 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x77b8e3e4d00af4c1dc24b8ae2ea0aa0878aa8906585d4941cb5591b86409706c
+02:42:20 [mind] restock | The window opens in about 13 s, so I call restock straight away; it buys only the strategist's 3 items.
+02:42:27 [mind] pulse | Restock is done (eggs 3, milk 1; fish skipped for expiry), so pulse checks sales, shelf and the next window.
+02:42:33 [mind] forum_post | The shelf changed (eggs and milk added), so I post to the forum, then sleep until just before the next window.
+02:42:37 [mind] sleeps 980 s: 다음 재입고 창(약 1795575714) 20초 전에 깨어 restock 호출
+02:59:03 [mind] pulse | 새 실행 시작이고 다음 창이 약 3분 뒤에 열리니, 먼저 pulse로 상태와 plan을 확인합니다.
+02:59:10 [mind] reply | 사장 지시를 접수했다고 답하고 바로 작업합니다.
+02:59:13 [mind] read_tool | 창까지 약 5분, pulse 코드를 먼저 읽어 시장 수요 계획을 넣을 자리를 확인합니다.
+02:59:19 [mind] src_slice | pulse 코드가 잘려 보여서 나머지 부분을 읽습니다.
+02:59:22 [mind] src_slice | 중간 부분(계획 함수 정의)을 읽어야 고칠 수 있습니다.
+03:00:12 [forge] pulse v12 passed its test and is ready (replaces v11)
+03:00:12 [mind] forge_tool | 창 전에 pulse에 시장 수요 계획(맨 앞)과 상위10 표시를 넣어 다시 만듭니다.
+03:00:19 [mind] pulse | 새 pulse로 시장 수요 계획을 state/plan.json에 쓰고 상위10을 확인한 뒤 바로 restock합니다.
+03:00:24 [mind] restock | 창이 곧 열리니 새 plan.json으로 restock을 바로 부릅니다(열릴 때까지 스스로 기다림).

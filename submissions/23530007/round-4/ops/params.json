@@ -1,43 +1,45 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 61,
+  "version": 71,
   "price": {
     "long_life": {
-      "d14": 0.9,
-      "d5": 0.78,
-      "short": 0.66
+      "d14": 0.92,
+      "d5": 0.8,
+      "short": 0.68
     },
     "fresh": {
-      "A": 0.86,
-      "B": 0.76,
-      "C": 0.64
+      "A": 0.88,
+      "B": 0.78,
+      "C": 0.66
     },
     "goods": {
-      "A": 0.84,
-      "B": 0.72,
-      "C": 0.6
+      "A": 0.86,
+      "B": 0.74,
+      "C": 0.62
     },
-    "fresh_last_hours": 12,
-    "fresh_last_m": 0.45,
+    "fresh_last_hours": 8,
+    "fresh_last_m": 0.5,
     "arm_gap": 0.04,
     "haggle": 0.05,
     "second_item": 0.03,
     "floor_margin": 1.08,
     "adj": {
-      "신선야채": -0.05,
-      "신선과일": -0.02,
+      "신선야채": -0.06,
+      "신선과일": -0.04,
       "빵": -0.03,
-      "곡물": -0.03,
-      "우유/두유": -0.02
+      "곡물": -0.06,
+      "우유/두유": -0.02,
+      "요거트": -0.03,
+      "신선생선": -0.02
     }
   },
   "hold_seconds": 240,
   "stock": {
-    "multiplier": 3.5,
+    "multiplier": 2.0,
     "multiplier_on_brake": 2.0,
     "brake_on": 0.05,
     "brake_off": 0.02,
-    "floor": 500000,
+    "floor": 400000,
     "ceiling": 1500000,
     "wallet_reserve": 1500000
   },
@@ -49,25 +51,27 @@
     "popular_sales_3h": 2,
     "top_sales_3h": 4,
     "max_lines": 40,
-    "min_lot_gain": 600,
+    "min_lot_gain": 700,
     "max_list_price": 300000,
-    "goods": false
+    "goods": false,
+    "market_depth": 0.5,
+    "qty_max": 8
   },
   "quote": {
-    "fresh48_min_hours": 8,
-    "fresh168_min_hours": 24,
+    "fresh48_min_hours": 20,
+    "fresh168_min_hours": 48,
     "long_min_days": 5,
     "skip_goods_grade": [
       "C"
     ]
   },
   "forum_minutes": 30,
-  "updated": "2026-11-25T09:09:51+09:00",
-  "updated_by": "strategist",
+  "updated": "2026-11-25T11:49:11+09:00",
+  "updated_by": "operator",
   "shelf": {
     "min_units": 160,
     "rival_ratio": 0.6,
-    "max_units": 320,
+    "max_units": 160,
     "_doc": "units on the shelf (what customers see before choosing a shop): at least max(min_units, rival_ratio x the largest rival shelf), at most max_units; fill with cheap fast-selling food 3-4 per SKU"
   }
 }
