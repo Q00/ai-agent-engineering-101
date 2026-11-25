@@ -26,12 +26,12 @@ sys.path.insert(0, str(OPS))
 import status as S  # noqa: E402
 
 PARAMS = OPS / "params.json"
-TOP, OVER, EXTRA, CAP = 6, 1.1, 2, 70
+TOP, OVER, EXTRA, CAP = 10, 1.1, 2, 70   # 11-26: 6 -> 10, rice/tofu/mackerel/coffee (7th-10th) went to SUNGJINHO
 
 
 def targets(ctx):
     me = ctx.me
-    sold3 = Counter(ctx.sku(d) for ts, w, d in ctx.settles if ts >= ctx.now - 3 * 3600)
+    sold3 = Counter(ctx.sku(d) for ts, w, d in ctx.settles if ts >= ctx.now - 3 * 3600 and ctx.sku(d))
     out = {}
     sellers = Counter((w, ctx.sku(d)) for ts, w, d in ctx.settles if ts >= ctx.now - 3 * 3600)
     for sku, n in sold3.most_common(TOP):

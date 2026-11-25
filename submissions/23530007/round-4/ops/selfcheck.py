@@ -220,6 +220,15 @@ def run(cfg, ws=None, now=None):
             gap = sum(max(0, t - have.get(k, 0)) * ucost.get(k, 6000) for k, t in tg.items())
             if sold_rev:
                 per_window = min(max(per_window, sold_cost / 9 + gap), sold_rev / 9 * 0.9)
+            # 11-26 06:00 (user: share 1st lost again): the cap refused 20-28 fresh lots an hour (state/buys.jsonl why=fbud:
+            # eggs, kimchi, rice, tofu, ssam) while 61% of the shelf was grade C, so customers took fresh goods at
+            # SUNGJINHO (36 of its 42 sales in 90 min were our customers). While we lead in cash, the lead above a 60k
+            # buffer may pay for the best sellers' gap, a third per window: cash stays 1st, the shelf gets fresh stock.
+            cash_ev = next((x.get("evidence") or {} for x in (S.read_json(cfg["state_dir"] / "findings.json", {}) or {}).get("findings", [])
+                            if x.get("id") == "cash_rank"), {})
+            lead = -(cash_ev.get("gap") or 0) if cash_ev.get("rank") == 1 else 0
+            if gap and lead > 60000:
+                per_window += min(gap, (lead - 60000) / 3)
             # while the share lead is missed, one step may cut the budget by 20% at most (the cut feeds the share loss)
             old_wb = int(stock.get("window_budget") or 0)
             if n_me < n_rival and old_wb:
