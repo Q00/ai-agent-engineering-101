@@ -1,0 +1,106 @@
+# Week 13 계획
+
+기준 문서는 저장소 루트의 week-13.html(main aa05df63)이다. 1단계 시점에 weeks/week-13/README.md와 scripts/check_week13.py는 없다. 아래 파일과 명령은 PLAN.md, RECORDER.md 말고는 아직 없으며 이후 단계에서 만든다. 인용은 HTML 태그를 뺀 글자이고, 줄 번호는 그 파일의 줄이다.
+
+## 단계
+
+1 PLAN.md + RECORDER.md → 2 contract.py → 3 mock_payment.py + mandate.json → 4 state.py → 5 run_trade.py + logs/ → 6 refund.py → 7 verify.py + tests/ → 8 README.md, REPORT.md, 비밀 검사, 사용자 승인 뒤 PR
+
+## 1. 제출물과 채점 기준
+
+| 번호 | 강의 원문 (week-13.html 줄) | 파일 | 확인 방법 |
+|---|---|---|---|
+| D1 | "팀 미니앱에서 협상→계약→결제→정산→기록을 한 번 완결한 거래의 전체 로그를 제출한다" (791) | run_trade.py, logs/trade.jsonl | `python run_trade.py` 종료 코드 0, 그 로그로 `python verify.py logs/trade.jsonl --mandate mandate.json` 통과 |
+| D1-순서 | "이벤트가 순서대로 담겨야 한다" (791) | logs/trade.jsonl | verify.py: (1) 합의문 → (2) 계약 → (3) 라우팅 → (4) 장부 항목·잔고 합 → (5) settled 이벤트 순서 검사 |
+| D1-합 | "(4) 정산 후 세 계정의 장부 항목과 잔고 합(0이어야 함)" (791) | state.py, mock_payment.py, logs/trade.jsonl | verify.py: 항목을 다시 더해 세 잔고와 합 0 확인 (기록된 잔고를 믿지 않음) |
+| D1-재생 | "제3자(조교)가 이 로그만 받아 재생했을 때 거래가 규칙대로 진행되었음을 독립적으로 검증할 수 있어야 한다" (791) | verify.py, README.md | verify.py는 run_trade.py·mock_payment.py를 import하지 않고 계산을 따로 구현; 다른 폴더에 로그·mandate·verify.py만 복사해 실행 |
+| D2 | "위 완결된 거래 중 하나에 환불을 적용한 결과를 제출한다" (792) | refund.py, logs/trade.jsonl | `python refund.py --contract-id <id>` 뒤 `python verify.py logs/trade.jsonl --mandate mandate.json` |
+| D2-추가 | "반대 항목의 추가로 처리되었는지" (792) | refund.py | verify.py: 같은 txn의 환불 항목이 정산 항목의 부호 반대, 정산 항목은 그대로; 환불 전 커밋의 로그가 환불 후 로그의 앞부분과 같은지 `git show <환불 전 커밋>:...` 비교 |
+| D2-상태 | "상태가 refunded로 전이되었는지" (792) | state.py | verify.py: 이벤트로 상태를 재생해 마지막이 refunded |
+| D2-합 | "환불 후에도 장부 항목의 합이 여전히 0인지를 로그로 보여라" (792) | refund.py | verify.py: txn 전체 항목 합 0 |
+| D2-검산 | "원 거래 전과 일치하는지 확인하는 한 줄 검산을 포함한다" (792) | refund.py, verify.py | 출력 한 줄: user·seller 잔고 거래 전 = 환불 후 (거래 전 값은 시작 항목에서 계산) |
+| G1 40% | "거래 완결성(다섯 걸음이 끊김 없이 이어지는가) 40%" (793) | run_trade.py | 한 프로세스, 명령 1회로 다섯 단계; 중간 실패 시 0이 아닌 종료 코드 |
+| G2 35% | "검증 가능성(제3자가 로그만으로 재생·확인 가능한가 — 코드와 mandate 설정 공개 필수) 35%" (793) | verify.py, tests/, mandate.json, README.md | `python verify.py logs/trade.jsonl --mandate mandate.json` 와 `python -m unittest discover -s tests -v` (변조 사례가 실패하는지 포함) |
+| G3 25% | "환불 처리의 정확성(append-only 원칙 준수, 합=0 유지) 25%" (793) | refund.py, state.py | D2 검사 전부 + 이중 환불 거부 테스트 |
+| 공개 | "재현을 위해 실행 코드·mandate·계약 스키마를 모두 공개할 것" (793) | contract.py, mandate.json, README.md | `git ls-files`에 세 가지가 있고, README에 계약 필드 표가 있음 |
+| Recorder | "무엇을 시켰고 무엇을 버렸는지가 Recorder에 남아야 한다" (793) | RECORDER.md | 단계마다 행 추가; `git log -p RECORDER.md`에 기존 행 삭제·수정이 없음 |
+
+## 2. CHECKPOINT
+
+| 번호 | 강의 원문 (week-13.html 줄) | 파일 | 확인 방법 |
+|---|---|---|---|
+| C1 | "협상 합의 → 계약 → 결제 → 정산 → 영수증까지 한 번의 실행으로 끊김 없이 통과했는가" (766) | run_trade.py | G1과 같음 |
+| C2 | "정산 후 세 계정 잔고의 합이 정확히 0인가" (767) | mock_payment.py | 테스트: 세 `ledger.balance` 합 == 0 (정수) |
+| C3 | "정산 이벤트에 계약 ID와 해시가 들어 있어 원 계약을 대조할 수 있는가" (768) | mock_payment.py | verify.py: 이벤트의 contract_id·contract_hash를 로그의 계약에서 다시 계산한 값과 비교 |
+| C4 | "이벤트만 append하는가" (769) | mock_payment.py, run_trade.py | 테스트: 정산·환불 전후 계약 canonical 바이트가 같음; 추가된 이벤트 schema가 transaction-event/v1 |
+| C5 | "경로로 빠져 사람 확인을 요구하는가" (770) | mock_payment.py, mandate.json | 테스트: 총액 = auto_limit 은 auto, auto_limit+1 은 confirm; 사람 y/n 실행 1회는 5단계에서 기록 |
+| C6 | "재실행해도 과거 항목이 수정·삭제되지 않는가" (771) | state.py, run_trade.py | 테스트: 두 번째 실행 뒤 첫 실행의 바이트가 그대로 앞부분 |
+
+## 3. LAB 순서와 본문 요구
+
+| 번호 | 강의 원문 (week-13.html 줄) | 파일 | 확인 방법 |
+|---|---|---|---|
+| L1 | "오늘의 목표는 그 계약 wrapper를 변경하지 않고 모의 결제 레이어에 연결해" (664) | contract.py, mock_payment.py | C4 |
+| L2 | "세 필드는 필수다" (755) | mandate.json | 테스트: auto_limit·trusted·blocked 중 하나라도 없으면 오류 |
+| L3 | "금액은 body.offer.total, 판매자는 body.parties.seller에서 읽는다" (756) | mock_payment.py | 테스트: 다른 위치의 금액·판매자를 바꿔도 결과 불변 |
+| L4 | "콘솔에 확인 프롬프트를 띄우고 사람이 y/n을 입력하게 한다" (757) | run_trade.py | 테스트: 가짜 입력 n → cancelled, 장부 항목 0개; 실제 사람 입력은 RECORDER에 기록 |
+| L5 | "장부 합이 0인지 자동 검사하고" (758) | mock_payment.py | 테스트: 불균형 moves는 ValueError, 항목 추가 없음 |
+| L6 | "를 검증한 뒤 협상 로그·정본 계약·정산 이벤트를 하나의 append-only 거래 기록으로 저장한다" (759) | run_trade.py | 저장 전 태그 검증; verify.py가 다시 검증; 변조 1바이트 테스트 |
+| L7 | "같은 txn_id로 append하고" (760) | refund.py | D2-추가 |
+| R1 | "이 세 갈래를 코드로 못 박는 것이 결제 게이트웨이 설계의 본질이다" (333) | mock_payment.py | 테스트: auto/confirm/reject 각 1건 이상, blocked는 한도 안이어도 reject |
+| R2 | "이미 기록된 항목은 결코 수정되거나 삭제되지 않는다" (403) | state.py | C6 |
+| R3 | "허용되는 전이만 허용하는 것이다" (407) | state.py | 테스트: 상태 쌍 전체 표, 허용 외 전이는 예외 |
+| R4 | "유저 -10,000, 판매자 +9,700, 플랫폼 +300으로 세 항목이 동시에 기록되어 합이 0이 되게 한다" (411) | mock_payment.py | 테스트: 총액 10000의 세 항목이 이 값과 같음 |
+| R5 | "결제 금액, 정산 결과, 발생 시각을 담아" (422) | mock_payment.py | verify.py: amount, fee, settled_at 존재; 판매자 몫은 amount-fee와 장부 항목 비교 |
+| R6 | "계약 해시, 원장 합계, 상태 전이를 독립적으로 확인할 수 있다는 점이 핵심이다" (426) | verify.py | D1-재생 |
+| R7 | "플랫폼 HMAC 인증 태그까지만 구현하며" (430) | REPORT.md | 부인 방지가 된다고 쓰지 않음 (문장 검토, 자동 검사 아님) |
+| R8 | "실서비스에선 절대 하드코딩 금지" (672) | mock_payment.py, README.md | 테스트: 환경 변수를 주면 다른 태그; 비밀 검사는 8단계 |
+| R9 | "실패·중단 시도를 포함하고 분자·분모를 함께 기록한다" (777) | RECORDER.md | 폐기율 줄에 분자/분모가 있고 행 수와 맞음 (수동 확인) |
+| R10 | "시작부터 성공·실패 판정까지의 경과시간" (776) | RECORDER.md | 시작·끝 시각은 시계 명령의 출력 |
+| R11 | "사람이 중단·수정·승인한 시점, 사유, 변경 내용을 기록한다" (778) | RECORDER.md | 인간 개입 열 (시각을 모르면 모름이라고 적음) |
+| R12 | "라우팅·정산·인증 병목, 장부 불균형, 인간 확인" (779) | RECORDER.md | 보조 관찰 열. 온체인은 선택 트랙(752)이라 하지 않음 |
+
+범위 밖: 공개키 전자서명(430, 759), 온체인 트랙(752), Round 3·4 사례와 토론 절(요구 사항이 아니라 설명).
+
+## 4. 강의가 정하지 않은 것
+
+| 번호 | 빈 곳 | 우리 처리 |
+|---|---|---|
+| O1 | 11주차 계약 wrapper: 756·759는 week-11이 만들었다고 하지만, main의 week-*.html과 weeks/, week-08 브랜치의 우리 파일에서 `transaction-contract`·`auth_tags`를 찾은 결과 week-13 문서(한·영)에만 있다 | LAB 코드가 읽는 필드를 기본으로 한다: body.schema, body.contract_id, body.offer.total, body.parties.seller, hash, auth_tags |
+| O2 | body의 나머지 필드 | 우리가 추가: body.parties.buyer(누구의 돈인지), body.offer.item·quantity·unit_price·currency(총액을 다시 계산해 맞추기 위해), body.negotiation_hash(합의문과 계약을 묶기 위해), body.created_at(순서 확인). 이름은 2단계에서 확정 |
+| O3 | auth_tags의 모양, 키, 태그 대상 | 기본안: 당사자 이름 → body에 대한 HMAC. 키를 하나로 쓸지 당사자별로 쓸지는 2단계에서 묻는다 |
+| O4 | 협상 구현 | **기본안** (미확정): week-06을 본떠 week-13 안에 작은 협상을 새로 만든다. week-06을 import하지 않는다 |
+| O5 | 비밀 키 | **기본안** (미확정): 강의의 공개 데모 키를 이름표를 붙여 기본값으로 쓰고 환경 변수로 바꿀 수 있게 한다. 단, 제3자가 태그를 검증하려면 제출 로그는 공개 데모 키로 만들어야 한다 |
+| O6 | paid, cancelled, refunded 이벤트의 이름과 필드, created→paid 시점 | 같은 event/v1 안에 event 값으로 둔다. 3·4단계에서 확정 |
+| O7 | 환불 이벤트의 이름과 필드, 환불 권한자, 부분 환불 | refunded 이벤트에 원 계약 ID·해시. 전액 환불만. 권한자 규칙은 강의에 없음 |
+| O8 | mandate의 기간·취소 | 세 필드만 필수. 추가할지는 3단계에서 확인 |
+| O9 | confirm 때 y/n을 입력할 사람 | 미정. 실제 실행은 사용자가 입력해야 한다 |
+| O10 | "팀 미니앱"의 범위, 정확한 마감 시각(790: 다음 주 수업 시작 전) | 추정하지 않음 |
+| O11 | AGENTS.md: 핵심 학습 목표를 통째로 풀지 말 것 | 단계마다 사용자가 코드를 이해하고 승인하는지 확인이 필요하다 |
+
+로그 해시 연결(각 줄에 앞줄 해시)은 강의에 없으며, 넣는다면 우리가 추가하는 것이다. 로그 전체를 다시 쓰는 것은 막지 못하므로 git 커밋과 함께 쓴다.
+
+## 5. 강의 본문과 예제 코드가 다른 곳
+
+| 줄 | 본문 | 예제 코드 |
+|---|---|---|
+| 420, 664 / 714~737 | 계약이 인증·봉인된다, HMAC은 참여자 인증 | settle_and_receipt는 schema와 hash만 확인하고 auth_tags를 읽지 않는다. auth_tag()는 플랫폼 이벤트용이다 |
+| 407 / 714~737 | created → paid → settled, cancelled, refunded | 상태가 없고 settled 이벤트만 만든다 |
+| 407 / 760 | 정산이 끝난 거래를 "취소 전"처럼 되돌리는 시도는 거부 | 완결된 거래에 환불을 적용한다. settled→refunded는 허용, settled→cancelled는 거부로 읽는다 |
+| 397 / 724~726 | 유저→플랫폼, 플랫폼→판매자 두 이동 | 세 항목을 한 번에 기록한다 |
+| 411 / 722 | 3%의 정수 예만 있음 | `round(amount * FEE_RATE)`: float 곱에 짝수 쪽 반올림. 예) 50원은 1.5 → 2, 150원은 4.5 → 4. 반올림 규칙은 본문에 없음. 코드 규칙을 따를지는 3단계에서 확정 |
+| 399 / 724~726 | 팀별 잔고 | 계정 이름이 user, seller, platform으로 고정 |
+| 329, 333 / 703~712 | 기간·취소 축, 취소 불가능한 거래는 확인, 금지 "범주" | 한도·신뢰·금지 판매자만 본다 |
+| 403, 771 / 666, 687~698 | 지워지지 않는 장부 | 666은 인메모리 장부라고 밝힌다. list는 바꿀 수 있고 프로세스가 끝나면 사라진다. 파일 저장이 필요하다 |
+| 333 / 703~737 | 게이트를 통과한 결제만 집행 | settle_and_receipt는 라우팅 결과를 받지 않고, 두 번 부르면 두 번 정산된다 |
+| 592 / 760 | 리허설 사례는 수수료를 뺀 금액을 환불 | LAB은 수수료까지 전액 되돌린다. 과제는 760과 792를 따른다 |
+| 422 / 727~736 | 정산 결과를 담는다 | amount와 fee만 있고 판매자 몫은 없다 (계산 가능) |
+
+본문끼리 다른 곳: 411은 "플랫폼 -300"을 쓰다가 바로 "정확히는"으로 고쳐 말한다. 뒤의 값을 쓴다.
+
+## 6. 검사로 옮기지 못한 것
+
+- 430의 부인 방지: 공개 키로 만든 HMAC은 키를 아는 누구나 만들 수 있어 누가 만들었는지 증명하지 못한다.
+- 777~778의 시간과 개입 기록이 사실인지는 git 커밋 시각과 맞춰 볼 수 있을 뿐이다.
+- 757의 "사람이" 입력했는지는 로그만으로 증명할 수 없다.
+- 791의 "팀 미니앱"인지, 조교의 환경에서 실제로 통과하는지는 여기서 확인할 수 없다.
