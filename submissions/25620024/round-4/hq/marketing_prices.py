@@ -265,13 +265,20 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None):
     cap_window = int(st.get("max_per_window", 100000))
     # Owner, 11-26 06:00: buy no more in six hours than the shop sold in six hours (the 400,000-a-day cap was never
     # enforced and 1,004,394 went out in 24 hours). A small floor keeps an empty shop from never buying again.
-    rev6 = bought6 = 0
+    rev6 = bought6 = cash_round = 0
+    spend_ratio = 1.0
     try:
+        cash_round = sales6 = 0
         for ts, kind, amt in json.loads((root / "hq" / "cash_state.json").read_text(encoding="utf-8"))["events"]:   # the ledger, not our book
+            cash_round += amt if kind == "sale" else -amt if kind == "supply" else 0
             if ts > now - 6 * 3600:
-                if kind == "sale": rev6 += amt
+                if kind == "sale": rev6 += amt; sales6 += 1
                 elif kind == "supply": bought6 += amt
-        rev6 *= float(st.get("spend_ratio", 1.0))        # the owner's ratio of six-hour sales that may be spent again
+        # Owner, 11-26 08:25: while the round's cash is under zero, spend only 70% of six-hour sales (the shelf holds more
+        # at cost than the deficit). Back to 100% when cash is above zero, or when six-hour sales fall under the stop line.
+        tight = cash_round < 0 and sales6 >= int(st.get("spend_ratio_stop_sales_6h", 35))
+        spend_ratio = float(st.get("spend_ratio", 1.0)) if tight else 1.0
+        rev6 *= spend_ratio
         if st.get("max_spend_6h") == "revenue_6h":
             cap_window = int(min(cap_window, max(int(st.get("spend_floor_per_window", 20000)), rev6 - bought6)))
     except (OSError, ValueError):
@@ -352,7 +359,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None):
                       else "new: sells often at other shops"})
         if asked and t["sku"] not in ours and t["sku"] not in sold_out and t["sku"] not in selling: trials += 1
     return {"generated_at": int(now), "valid_seconds": 2400, "by": "HQ marketing rule (no model)",
-            "max_total_credits": cap_window, "revenue_6h": int(rev6), "bought_6h": int(bought6), "max_stock_cost": int(st.get("max_stock_cost", 600000)),
+            "max_total_credits": cap_window, "revenue_6h": int(rev6), "bought_6h": int(bought6), "spend_ratio": spend_ratio, "cash_round": int(cash_round), "max_stock_cost": int(st.get("max_stock_cost", 600000)),
             "gap_seconds": 11, "held_by_ledger": sorted(held), "event_within_2h": bool(event), "depth": depth, "event_extra": extra, "items": items}
 
 
