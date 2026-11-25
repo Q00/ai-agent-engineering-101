@@ -89,5 +89,18 @@
   "wake_every_minutes": 20,
   "forum_posts_per_day": 6,
   "forum": "재고와 가격이 사실인 글만"
- }
+ },
+ "promo": {
+  "name": "오픈 기념 특가 찬스",
+  "sale_numbers": [
+   1,
+   10,
+   20,
+   30
+  ],
+  "discount": 0.1,
+  "rule": "다음 판매가 우리 가게의 1·10·20·30번째 정산이면 견적가를 10% 내린다. 판매 번호 = 원장에서 우리 가게 settle 수 + 1. 할인가도 floor 아래로는 내리지 않는다. 30번째 이후 종료.",
+  "approved_by": "HQ 11-25"
+ },
+ "version": null
 }
