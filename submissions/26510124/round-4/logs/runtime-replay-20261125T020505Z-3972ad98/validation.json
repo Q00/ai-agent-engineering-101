@@ -1,0 +1,27 @@
+{
+  "scope": "Local source fixes only; no server deployment, market operation, model call or real payment in this change.",
+  "full_checks": {
+    "python": 112,
+    "javascript": 5,
+    "vendor_hashes": 7,
+    "passed": true,
+    "log": "logs/checks-20261125T020818Z-e6eec2a5.log"
+  },
+  "packaged_checks": {
+    "python": 111,
+    "passed": true,
+    "omitted": "Round 3 source comparison outside the source-only release",
+    "log": "logs/deploy-round4-20261125T020849Z-1d19928e/staged-offline-checks.log"
+  },
+  "first_staging_failure": {
+    "log": "logs/deploy-round4-20261125T020631Z-e2c644dd/staged-offline-checks.log",
+    "reason": "Local staging directory was named stage; existing test requires release directory basename round-4. Repacked under the actual installer layout; no test relaxed."
+  },
+  "runtime_replay": "logs/runtime-replay-20261125T020505Z-3972ad98/results.json",
+  "remaining_live_work": [
+    "Redeploy with the user terminal SSH authentication.",
+    "Agent must refresh supply schedule and reconcile gas/pending transfers/lifetime acquisitions/forum charges from real evidence.",
+    "Agent must revalidate purchase budget behavior and the missing checkout capability.",
+    "Verify real stock, payment and settlement after deployment; offline checks do not establish trading success."
+  ]
+}
