@@ -1,0 +1,36 @@
+{
+  "scope": "Read-only public RPC; no signing or payment",
+  "previous_attempt": "urllib returned HTTP 403",
+  "results": [
+    {
+      "method": "eth_getTransactionCount",
+      "block": "latest",
+      "http_status": 200,
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": "0x0"
+      }
+    },
+    {
+      "method": "eth_getTransactionCount",
+      "block": "pending",
+      "http_status": 200,
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": "0x0"
+      }
+    },
+    {
+      "method": "eth_getBalance",
+      "block": "latest",
+      "http_status": 200,
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": "0x10f0cf064dd59200000"
+      }
+    }
+  ]
+}
