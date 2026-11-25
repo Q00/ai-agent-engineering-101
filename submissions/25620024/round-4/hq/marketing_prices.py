@@ -91,7 +91,7 @@ def main():
     for t in sorted(top.values(), key=lambda t: -t["n"])[:80]:
         c = catalog.get(t["sku"], {})
         rows.append({"sku": t["sku"], "name": t["name"], "category": (c.get("category") or "").split(">")[-1],
-                     "list_price": c.get("list_price"), "kind": c.get("kind"), "sold": t["n"],
+                     "list_price": c.get("list_price"), "kind": c.get("kind"), "shelf_hours": c.get("shelf_hours"), "sold": t["n"],
                      "median_price": int(statistics.median(t["amounts"])), "min_price": min(t["amounts"]),
                      "shops_selling": len(t["shops"])})
     ours = [s for s in state["sales"] if state["shops"].get(s["shop"]) == a.name]
@@ -131,10 +131,16 @@ def buy_plan(root, top, ours, now):
     depth = int(st.get("core_depth", qty))             # units to keep of what sells here (HQ 11-25: 4)
     day = int(now // 3600)                               # the customers' day: one real hour
     event = [n for n in (day, day + 1, day + 2) if n % 5 == 0 or n % 30 == 25]   # market day / payday now or within 2 h
-    if event:
-        depth += int(st.get("event_extra_depth", 2))     # more of what sells, bought before the crowd comes
+    extra = int(st.get("event_extra_depth", 2)) if event else 0   # more of what sells, bought before the crowd comes
+    shelf = {t["sku"]: t.get("shelf_hours") or 0 for t in top}
+
+    def depth_of(sku):
+        """Units to keep of an SKU. Fresh food ages into clearance: on 11-25 16 units were under 12 h. So the event extra
+        is only for what keeps 96 h or more, and what keeps a day (fish) is never held deeper than 2."""
+        h = shelf.get(sku, 0)
+        return min(depth, 2) if h and h <= int(st.get("short_shelf_hours", 24)) else depth + (extra if h >= int(st.get("event_extra_min_shelf_hours", 96)) else 0)
     have = {s: o["bought"] - o["sold"] for s, o in ours.items()}
-    selling = {s: o["sold"] for s, o in ours.items() if o["sold"] and 0 < have[s] < depth}   # sells here: keep it deep
+    selling = {s: o["sold"] for s, o in ours.items() if o["sold"] and 0 < have[s] < depth_of(s)}   # sells here: keep it deep
     held -= set(selling)                                 # top these up: buy back what was sold
     sold_out = {s for s, o in ours.items() if o["bought"] and o["sold"] >= o["bought"]}
     items, total = [], 0
@@ -153,7 +159,8 @@ def buy_plan(root, top, ours, now):
         new_ok = st.get("new_skus", True) or any(c in (t.get("category") or "") for c in st.get("new_sku_categories") or [])
         if not new_ok and t["sku"] not in sold_out and t["sku"] not in selling:
             continue                                                     # HQ: no new SKUs until sales are normal
-        n = min(qty, depth - have[t["sku"]]) if t["sku"] in selling else min(depth, 4) if t["sku"] in sold_out else qty
+        d = depth_of(t["sku"])
+        n = min(qty, d - have[t["sku"]]) if t["sku"] in selling else min(d, 4) if t["sku"] in sold_out else qty
         if total + expect * n > cap_window or len(held) + len(selling) + len(items) >= max_skus + (t["sku"] in selling):
             break
         total += expect * n
@@ -163,7 +170,7 @@ def buy_plan(root, top, ours, now):
                       else "new: sells often at other shops"})
     return {"generated_at": int(now), "valid_seconds": 2400, "by": "HQ marketing rule (no model)",
             "max_total_credits": cap_window, "max_stock_cost": int(st.get("max_stock_cost", 600000)),
-            "gap_seconds": 11, "held_by_ledger": sorted(held), "event_within_2h": bool(event), "depth": depth, "items": items}
+            "gap_seconds": 11, "held_by_ledger": sorted(held), "event_within_2h": bool(event), "depth": depth, "event_extra": extra, "items": items}
 
 
 if __name__ == "__main__":
