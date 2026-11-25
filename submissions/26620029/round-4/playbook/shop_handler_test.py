@@ -96,6 +96,11 @@ def test(run, kit):
     assert rm["data"]["price"] == max(min(round(12900 * 0.68), int(8000 * 0.98)), 7000 + 70 + 210), rm   # under the market median
     sim["market"] = {}
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    old = dict(units[2]); units[2]["supplied_at"] = now - 30 * 3600
+    ra2 = run({"text": "계란 있어요?", "_sim": sim, "_now": now}, kit)
+    assert ra2["data"]["price"] == max(round(round(12900 * 0.68) * 0.9), 7000 + 70 + 210), ra2   # unsold over a day: 10% off, cost floor kept
+    units[2] = old
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     sim["timesale"] = {"until": now + 3600, "prices": {"S2": 5000}}
     rt = run({"text": "계란 있어요?", "_sim": sim, "_now": now}, kit)
     assert rt["data"]["price"] == 5000, rt                                     # time sale goes under the cost floor

@@ -21,6 +21,13 @@ def timesale(now, sim=None):
     except Exception: return {}
     return t.get("prices", {}) if now < float(t.get("until", 0)) else {}
 
+def aged(u, price, now):
+    """A unit unsold for over a day: 10% off, never under cost + 1% + 210 (11-26 09:00 user decision)."""
+    if u.get("supplied_at") and now - float(u["supplied_at"]) > 24 * 3600:
+        c = int(u.get("cost") or 0)
+        return max(round(price * 0.9), min(price, c + c // 100 + 210))
+    return price
+
 def need_hours(t):
     m = re.search(r"(\d+)\s*(일|날)", t)
     if m: return int(m.group(1)) * 24
@@ -178,6 +185,7 @@ def _run(args, kit):
         if med.get(u["sku"]):   # never above what this SKU sells for in the market right now, never under the cost floor
             cost0 = int(u.get("cost") or 0)
             price = max(min(price, int(med[u["sku"]] * 0.98)), min(price, cost0 + cost0 // 100 + 210))
+        price = aged(u, price, now)
         if u["sku"] in tsale: price = min(price, int(tsale[u["sku"]]))      # time sale, below cost on purpose
         cost = int(u.get("cost") or 0)
         if disc and not cos: price = max(round(price * (1 - disc)), cost + cost // 100 + 210)
