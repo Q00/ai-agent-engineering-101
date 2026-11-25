@@ -825,6 +825,18 @@ class Watch:
                 "tools/.deprecated/shop_a2a@16 의 내용(여러 품목 변경 전 판)으로 되돌려 새 판으로 forge하세요. "
                 "되돌린 뒤 '쌀 있나요?'에 1초 안에 주문서가 나오는지 확인하고, 원인은 a2a_new에서 따로 고칩니다."))
 
+    def check_card(self):
+        """Every 30 minutes rewrite the card description from the ledger and our shelf (ops/card.py): the staples we
+        hold that sell most, and a rank claim only while it is true."""
+        cc = self.ws.setdefault("card", {})
+        if time.time() - cc.get("at", 0) < 1800:
+            return
+        cc["at"] = time.time()
+        import card
+        out = card.describe(self.cfg)
+        changed = False if self.dry else card.write(self.cfg, out["description"])
+        cc["last"] = {"ts": int(time.time()), "changed": changed, "description": out["description"][:300]}
+
     def check_wallet(self):
         """Every 10 minutes: the wallet on chain against the ledger (ops/market_db.py reconcile). Money that arrived
         without a sale, or left without a lot, twice in a row with the same amount, is told."""
@@ -1000,7 +1012,7 @@ class Watch:
             for check in (lambda: self.check_kit(extra), lambda: self.check_endpoint(extra),
                           lambda: self.check_proxy(extra), lambda: self.check_market(extra, status),
                           lambda: self.check_credits(extra, status), self.check_logs, self.check_react,
-                          self.check_tools, self.check_probe, self.check_orders, self.check_multi, self.check_wallet, self.check_events, self.check_prices,
+                          self.check_tools, self.check_probe, self.check_orders, self.check_multi, self.check_card, self.check_wallet, self.check_events, self.check_prices,
                           lambda: self.check_market_position(status),
                           lambda: self.check_wallet_disk(status),
                           self.archive_rotated_log,
