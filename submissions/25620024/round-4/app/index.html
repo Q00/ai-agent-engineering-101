@@ -310,7 +310,7 @@ $('quick').addEventListener('click', e => {
 });
 // Tabs: 대화 (chat and approvals), 현황 (sales), 재고 (the shelf), 손님 (what customers asked). The numbers come from
 // /live.json, which the shop's answering tool rewrites on every customer visit and every forum post.
-let tab = 'chat', live = null, stat = null;
+let tab = 'chat', live = null, stat = null, met = null;
 const won = n => Number(n || 0).toLocaleString();
 const rowsHtml = (rows, empty) => rows.length ? `<div class="rows">${rows.join('')}</div>` : `<div class="rows"><div class="empty2">${empty}</div></div>`;
 function panel() {
@@ -324,7 +324,9 @@ function panel() {
       <div class="kpi"><span>문의</span><b>${won(V.total)}번</b><small>최근 1시간 ${won(V.h1)}번 · 구매율 ${conv}%</small></div>
       <div class="kpi"><span>순위</span><b>${S.rank ?? '-'}위</b><small>리뷰 ${won(S.reviews)}개</small></div></div>
       <div class="h">최근 판매</div>` + rowsHtml((L.last_sales || []).map(x => `<div><div class="l">${esc(x.name)}<span class="tag">${esc(x.grade)}</span><small>${esc(x.at)} · ${esc(x.buyer)}</small></div><div class="r">${won(x.amount)}</div></div>`), '아직 판매가 없습니다.')
-      + `<div class="h">점장별 응대</div>` + rowsHtml(Object.entries(L.managers || {}).map(([k, v]) => `<div><div class="l">${esc(k)}</div><div class="r">${won(v.visits)}번<small>견적 ${won(v.quoted)}번</small></div></div>`), '아직 응대 기록이 없습니다.');
+      + ((met && met.alarms || []).length ? `<div class="h">경보</div>` + rowsHtml(met.alarms.map(a => `<div><div class="l"><span class="tag fail">경보</span> ${esc(a.why)}</div></div>`), '') : '')
+      + `<div class="h">점장별 성과 (최근 6시간)</div>` + rowsHtml(Object.entries((met && met.managers_6h) || L.managers || {}).map(([k, v]) => `<div><div class="l">${esc(k)}<small>응대 ${won(v.visits)}번 · 견적 ${won(v.quoted)}번${v.refused ? ' · 결제 거절 ' + won(v.refused) : ''}</small></div><div class="r">${v.sales != null ? won(v.sales) + '건' : ''}<small>${v.conversion != null ? '구매율 ' + Math.round(v.conversion * 100) + '%' : ''}</small></div></div>`), '아직 응대 기록이 없습니다.')
+      + (met && met.h1 ? `<div class="h">최근 1시간</div>` + rowsHtml([`<div><div class="l">문의 ${won(met.h1.visits)}번 · 견적 ${won(met.h1.quoted)}번 · 판매 ${won(met.h1.sales)}건</div><div class="r">${met.h1.share != null ? (met.h1.share * 100).toFixed(1) + '%' : '-'}<small>시장 점유율</small></div></div>`], '') : '');
   } else if (tab === 'stock') {
     const st = (L.stock || []).slice().sort((a, b) => (a.hours ?? 1e9) - (b.hours ?? 1e9));
     const units = st.reduce((n, x) => n + x.count, 0);
@@ -347,6 +349,7 @@ function setTab(t) {
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.tab); });
 async function pull() {
   try { live = await (await fetch('/live.json?' + Date.now())).json(); } catch (e) {}
+  try { met = await (await fetch('/metrics.json?' + Date.now())).json(); } catch (e) {}
   if (tab !== 'chat') panel();
   shop();
 }

@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""HQ 감사팀 관측소 (code only, no model): what happened in the shop, and an alarm when it goes wrong.
+
+    python metrics.py --dir <round-4 dir> [--no-consult]
+
+Runs in the 20-minute HQ run, after the marketing and review teams. It reads only what the shop already keeps
+(data/visits.jsonl, data/settle_state.json, data/book.jsonl, data/products.json, app/live.json, hq/market_state.json)
+and appends one line to hq/metrics.jsonl: the last hour and the last six hours, the two managers side by side, and
+the alarms. It buys nothing, posts nothing, changes no price.
+
+Why (11-25): the day's two costly faults were found by a person reading logs, hours late -- zero sales for 15 hours,
+then 19 customers whose checkout was refused. Tests and the owner's checks are left out of every count (179 'test'
+rows once made a diagnosis read a fall in visits that never happened).
+
+Alarms (each at most once an hour; an alarm starts one diagnosis, consult.py):
+  visits_down / sales_down   the last hour is under half of the hourly average of the five hours before
+  checkout_refused           3 or more customers in the last hour said their checkout was refused
+  no_answer                  10% or more of the last hour's messages got no manager (10+ messages)
+  refund_waiting             a customer asked for a refund in the last six hours (the branch manager must close it)
+  paid_unconfirmed           a supply payment went out and the purchase was not confirmed
+  best_seller_out            something that sold 2+ times here is at 0 on the shelf
+"""
+import argparse, json, re, subprocess, sys, time
+from pathlib import Path
+
+NOT_CUSTOMERS = ("test", "운영자-점검", "서명-점검", "사장님", "본사-SCM", "None", "")
+REFUSED = re.compile(r"거절됐|거부됐|유효하지 않|not signed|서명이 맞지|서명과 일치하지|서명 불일치")
+CERT = re.compile(r"null|보증도 0|보증이 0|등급 확인이 (안|조금 헷갈)")
+REFUND = re.compile(r"환불(해|을? ?(요청|부탁|받)|이 필요| 처리)")   # a request, not the word (another shop asked about our refund policy)
+
+
+def jl(p):
+    out = []
+    try:
+        for line in Path(p).read_text(encoding="utf-8").splitlines():
+            try: out.append(json.loads(line))
+            except ValueError: pass
+    except OSError:
+        pass
+    return out
+
+
+def js(p, default):
+    try: return json.loads(Path(p).read_text(encoding="utf-8"))
+    except (OSError, ValueError): return default
+
+
+def window(visits, sales, market, quotes_by, t0, t1):
+    v = [x for x in visits if t0 <= x["ts"] < t1]
+    s = [x for x in sales if t0 <= float(x.get("ts") or 0) < t1]
+    quoted = [x for x in v if x.get("result") == "quoted"]
+    step = {}
+    for x in v:
+        k = x.get("step") or "model"
+        step[k] = step.get(k, 0) + 1
+    mk = sum(1 for m in market if t0 <= m["ts"] < t1)
+    return {"visits": len(v), "customers": len({x.get("from") for x in v}), "by_step": step, "quoted": len(quoted),
+            "sales": len(s), "revenue": sum(int(x.get("amount") or 0) for x in s),
+            "conversion": round(len(s) / len(quoted), 2) if quoted else None,
+            "checkout_refused": len({x.get("from") for x in v if REFUSED.search(x.get("text", ""))}),
+            "cert_doubt": sum(1 for x in v if CERT.search(x.get("text", ""))),
+            "no_answer": sum(1 for x in v if x.get("result") in ("no_answer", "no_clerk")),
+            "fallback": step.get("fallback", 0), "deferred": sum(1 for x in v if x.get("result") == "defer"),
+            "refund_asked": sum(1 for x in v if REFUND.search(x.get("text", ""))),
+            "missing": sum(1 for x in v if x.get("result") == "missing"),
+            "market_sales": mk, "share": round(len(s) / (mk + len(s)), 3) if mk + len(s) else None}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dir", required=True)
+    ap.add_argument("--no-consult", action="store_true")
+    a = ap.parse_args()
+    root, now = Path(a.dir), time.time()
+    visits = [x for x in jl(root / "data" / "visits.jsonl")
+              if str(x.get("from")) not in NOT_CUSTOMERS and not str(x.get("from")).startswith("guest-") and x.get("ts")]
+    st = js(root / "data" / "settle_state.json", {})
+    sales = st.get("sales") or []
+    market = [m for m in js(root / "hq" / "market_state.json", {}).get("sales", [])]
+    h1 = window(visits, sales, market, None, now - 3600, now)
+    h6 = window(visits, sales, market, None, now - 6 * 3600, now)
+    prev5 = window(visits, sales, market, None, now - 6 * 3600, now - 3600)
+
+    # the two managers, last six hours: a sale belongs to the manager who quoted that customer last before it
+    mgr = {}
+    recent = [x for x in visits if x["ts"] > now - 6 * 3600]
+    for x in recent:
+        k = x.get("clerk") or ("규칙" if x.get("step") == "rule" else "코드(점장 부재)" if x.get("step") == "fallback" else "기타")
+        m = mgr.setdefault(k, {"visits": 0, "quoted": 0, "sales": 0, "revenue": 0, "refused": 0})
+        m["visits"] += 1
+        m["quoted"] += x.get("result") == "quoted"
+        m["refused"] += bool(REFUSED.search(x.get("text", "")))
+    for s in sales:
+        ts = float(s.get("ts") or 0)
+        if ts < now - 6 * 3600: continue
+        q = [x for x in recent if x.get("from") == s.get("buyer") and x.get("result") == "quoted" and x["ts"] <= ts + 5]
+        if q:
+            k = q[-1].get("clerk") or ("규칙" if q[-1].get("step") == "rule" else "코드(점장 부재)" if q[-1].get("step") == "fallback" else "기타")
+            mgr[k]["sales"] += 1
+            mgr[k]["revenue"] += int(s.get("amount") or 0)
+    for m in mgr.values():
+        m["conversion"] = round(m["sales"] / m["quoted"], 2) if m["quoted"] else None
+
+    live = js(root / "app" / "live.json", {})
+    stock = live.get("stock") or []
+    prod = js(root / "data" / "products.json", {}).get("products", {})
+    out_of = [p["name"][:24] for p in prod.values() if (p.get("ours") or {}).get("sold", 0) >= 2 and (p.get("ours") or {}).get("stock", 0) == 0]
+    book = jl(root / "data" / "book.jsonl")
+    unconfirmed = [b for b in book if b.get("type") == "supply" and b.get("status") == "paid_unconfirmed" and b.get("ts", 0) > now - 6 * 3600]
+    refunds = [x for x in visits if x["ts"] > now - 6 * 3600 and REFUND.search(x.get("text", "")) and "운영 방법" not in x.get("text", "")]
+
+    alarms = []
+    if prev5["visits"] >= 30 and h1["visits"] < 0.5 * prev5["visits"] / 5: alarms.append(("visits_down", f"방문 {h1['visits']}번/시간, 앞 5시간 평균 {prev5['visits'] / 5:.0f}"))
+    if prev5["sales"] >= 10 and h1["sales"] < 0.5 * prev5["sales"] / 5: alarms.append(("sales_down", f"판매 {h1['sales']}건/시간, 앞 5시간 평균 {prev5['sales'] / 5:.1f}"))
+    if h1["checkout_refused"] >= 3: alarms.append(("checkout_refused", f"최근 1시간 결제 거절을 말한 손님 {h1['checkout_refused']}명"))
+    if h1["visits"] >= 10 and h1["no_answer"] / h1["visits"] >= 0.1: alarms.append(("no_answer", f"최근 1시간 응답 없음 {h1['no_answer']}/{h1['visits']}"))
+    if refunds: alarms.append(("refund_waiting", f"최근 6시간 환불을 말한 손님 {len({x['from'] for x in refunds})}명: 처리 확인 필요"))
+    if unconfirmed: alarms.append(("paid_unconfirmed", f"결제 후 확정 안 된 매입 {len(unconfirmed)}건"))
+    if out_of: alarms.append(("best_seller_out", "잘 팔리던 품목 재고 0: " + ", ".join(out_of[:4])))
+
+    flags_p = root / "hq" / "alarms.json"
+    flags = js(flags_p, {})
+    fresh = [(k, why) for k, why in alarms if now - flags.get(k, 0) > 3600]
+    for k, _ in fresh: flags[k] = now
+    flags_p.write_text(json.dumps(flags), encoding="utf-8")
+
+    rec = {"ts": int(now), "at": time.strftime("%m-%d %H:%M", time.gmtime(now + 9 * 3600)), "h1": h1, "h6": h6,
+           "managers_6h": mgr, "stock": {"skus": len({x.get("name") for x in stock}), "units": sum(x.get("count", 0) for x in stock),
+                                         "clearance_units": sum(x.get("count", 0) for x in stock if x.get("clear"))},
+           "sales_total": st.get("count"), "revenue_total": st.get("revenue"), "customers_total": len(st.get("buyers") or {}),
+           "repeat_customers": sum(1 for n in (st.get("buyers") or {}).values() if n > 1),
+           "alarms": [{"kind": k, "why": why} for k, why in alarms], "new_alarms": [k for k, _ in fresh]}
+    with (root / "hq" / "metrics.jsonl").open("a", encoding="utf-8") as f:
+        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    (root / "app" / "metrics.json").write_text(json.dumps({k: rec[k] for k in ("at", "h1", "h6", "managers_6h", "alarms")}, ensure_ascii=False), encoding="utf-8")
+    print(f"[metrics] {rec['at']} 1h: visits {h1['visits']} quoted {h1['quoted']} sales {h1['sales']} conv {h1['conversion']} "
+          f"refused {h1['checkout_refused']} share {h1['share']}; alarms {[k for k, _ in alarms]} new {[k for k, _ in fresh]}")
+    if fresh and not a.no_consult:                        # an alarm starts one diagnosis (detached; it uses the owner's Codex plan)
+        subprocess.Popen([sys.executable, str(Path(__file__).with_name("consult.py")), "--dir", str(root), "--reason",
+                          "alarm: " + ", ".join(k for k, _ in fresh)], start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+if __name__ == "__main__":
+    main()

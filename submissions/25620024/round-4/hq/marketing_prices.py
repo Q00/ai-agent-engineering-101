@@ -123,6 +123,8 @@ def main():
         # The other HQ teams share this 20-minute run (one scheduler, separate scripts and outputs):
         subprocess.run([sys.executable, str(Path(__file__).with_name("review_team.py")), "--dir", str(root), "--market", a.market,
                         "--name", a.name], timeout=120, capture_output=True)   # 리뷰팀: forum and reviews -> the member DB
+        subprocess.run([sys.executable, str(Path(__file__).with_name("metrics.py")), "--dir", str(root)],
+                       timeout=120, capture_output=True)                       # 감사팀 관측소: numbers and alarms (an alarm starts consult.py)
         subprocess.Popen([sys.executable, str(Path(__file__).with_name("supply_bell.py")), "--dir", str(root), "--market", a.market],
                          start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)   # SCM: ring at the next wholesale window
     except Exception:

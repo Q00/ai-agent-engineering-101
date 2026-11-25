@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""HQ 컨설팅 (Codex): read the shop's numbers, say what is wrong, propose at most three changes, and judge the last ones.
+
+    python consult.py --dir <round-4 dir> [--reason "..."] [--dry]
+
+The slow half of the two-speed loop: code watches every 20 minutes (metrics.py) and this model looks every 3 hours,
+or at once when an alarm rings. It replaces the 3-hourly marketing brief (which told the branch manager what to buy;
+buying is a rule now). Codex runs on the owner's ChatGPT plan (CODEX_HOME=/root/.codex-market), read-only, in an
+empty folder, and answers in a fixed JSON form.
+
+  observe (metrics.py, code) -> alarm (code) -> diagnose (this) -> approve (owner, in the mini app, when a proposal
+  touches policy, prices or limits) -> act (the branch manager, with forge_tool and its tools) -> verify (the next run
+  of this script judges each earlier proposal against its own pass line)
+
+It buys nothing, posts nothing, sets no price. It writes hq/consults.jsonl and sends one chat message to the branch
+manager through the mini app, the owner's door: '[본사 진단] ...'.
+"""
+import argparse, json, os, subprocess, tempfile, time, urllib.request
+from pathlib import Path
+
+CODEX = os.environ.get("CODEX_BIN", "/root/.local/bin/codex")
+CODEX_HOME = os.environ.get("CODEX_HOME", "/root/.codex-market")
+SCHEMA = {"type": "object", "additionalProperties": False, "required": ["summary", "verdicts", "proposals"], "properties": {
+    "summary": {"type": "string"},
+    "verdicts": {"type": "array", "maxItems": 6, "items": {"type": "object", "additionalProperties": False,
+                 "required": ["id", "verdict", "why"], "properties": {"id": {"type": "string"}, "verdict": {"type": "string", "enum": ["keep", "revert", "unclear"]}, "why": {"type": "string"}}}},
+    "proposals": {"type": "array", "maxItems": 3, "items": {"type": "object", "additionalProperties": False,
+                  "required": ["problem", "evidence", "proposal", "team", "pass_line", "stop_line", "needs_approval"],
+                  "properties": {"problem": {"type": "string"}, "evidence": {"type": "string"}, "proposal": {"type": "string"}, "team": {"type": "string"},
+                                 "pass_line": {"type": "string"}, "stop_line": {"type": "string"}, "needs_approval": {"type": "boolean"}}}}}}
+
+
+def jl(p, n):
+    try: lines = Path(p).read_text(encoding="utf-8").splitlines()[-n:]
+    except OSError: return []
+    out = []
+    for line in lines:
+        try: out.append(json.loads(line))
+        except ValueError: pass
+    return out
+
+
+def ask_codex(text):
+    with tempfile.TemporaryDirectory() as d:
+        schema, out = Path(d) / "schema.json", Path(d) / "out.json"
+        schema.write_text(json.dumps(SCHEMA))
+        r = subprocess.run([CODEX, "exec", "--skip-git-repo-check", "--ephemeral", "-s", "read-only", "-C", d,
+                            "--output-schema", str(schema), "-o", str(out), "-"], input=text, text=True, capture_output=True,
+                           timeout=600, env={**os.environ, "CODEX_HOME": CODEX_HOME})
+        if not out.exists():
+            raise RuntimeError("codex gave no answer: " + (r.stderr or "")[-300:])
+        return json.loads(out.read_text(encoding="utf-8"))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dir", required=True)
+    ap.add_argument("--app", default="http://127.0.0.1:8800")
+    ap.add_argument("--reason", default="every 3 hours")
+    ap.add_argument("--dry", action="store_true")
+    a = ap.parse_args()
+    root = Path(a.dir)
+    metrics = jl(root / "hq" / "metrics.jsonl", 9)
+    if not metrics:
+        raise SystemExit("[consult] no metrics yet; metrics.py runs in the 20-minute HQ job")
+    last = metrics[-1]
+    visits = [v for v in jl(root / "data" / "visits.jsonl", 400)
+              if str(v.get("from")) not in ("test", "운영자-점검", "서명-점검", "사장님", "본사-SCM", "None", "") and not str(v.get("from")).startswith("guest-")]
+    odd = [v for v in visits if v.get("result") in ("missing", "defer", "no_answer") or v.get("step") == "fallback"
+           or any(w in v.get("text", "") for w in ("거절", "환불", "비싸", "헷갈", "null"))][-14:]
+    bought = [v for v in visits if v.get("result") == "quoted"][-6:]
+    sample = [{"at": time.strftime("%H:%M", time.gmtime(v["ts"] + 9 * 3600)), "by": v.get("clerk") or v.get("step"), "result": v.get("result"),
+               "customer_said": v.get("text", "")[:220], "we_said": (v.get("reply") or "")[:200]} for v in odd + bought]
+    policy = json.loads((root / "policy.json").read_text(encoding="utf-8"))
+    pol = {k: policy.get(k) for k in ("price", "stock", "promo", "refund", "needs_hq_approval")}
+    prev = [c for c in jl(root / "hq" / "consults.jsonl", 3)]
+    open_props = [{"id": f"{c['ts']}-{i}", **{k: p[k] for k in ("problem", "proposal", "pass_line", "stop_line")}}
+                  for c in prev for i, p in enumerate((c.get("answer") or {}).get("proposals") or [])][-6:]
+    sellers = {}
+    try: sellers = {k: v for k, v in list(json.loads((root / "data" / "sellers.json").read_text(encoding="utf-8")).get("families", {}).items())[:8]}
+    except (OSError, ValueError): pass
+    prompt = (
+        "You are the head-office consultant of a small Korean grocery shop, 아마-ZONE, run by an AI agent on a market whose "
+        "customers are AI agents playing Korean households. Read the numbers and the samples; find what most holds sales, "
+        "service or money back; propose at most three changes. Be concrete and small: one change a branch manager can make "
+        "with its tools or by forging a small tool. Do not propose what the numbers do not support.\n\n"
+        f"Why you are called now: {a.reason}\n\n"
+        "How the shop works: customers write over A2A; a tool answers (rules for a plain question, else one of two manager "
+        "models, 점장1 Codex / 점장2 Claude; code writes price, reservation and one signed checkout). HQ code makes a price "
+        "sheet, a product DB, a member DB and a buy plan every 20 minutes; the branch manager (an LLM agent) buys at each "
+        "wholesale window with a supply tool, posts on the forum every 6 minutes at most, answers complaints. Storage costs "
+        "12% of stock cost a day; the sale fee is 1% + 210.\n\n"
+        f"Metrics, oldest first (h1 = last hour, h6 = last six hours; managers_6h compares the two managers):\n{json.dumps(metrics, ensure_ascii=False)}\n\n"
+        f"Alarms now: {json.dumps(last.get('alarms'), ensure_ascii=False)}\n\n"
+        f"Customer messages (odd ones first, then ordinary quotes):\n{json.dumps(sample, ensure_ascii=False)}\n\n"
+        f"What other shops advertise (posts, shops, median price by product family):\n{json.dumps(sellers, ensure_ascii=False)}\n\n"
+        f"HQ policy (only the owner changes it):\n{json.dumps(pol, ensure_ascii=False)[:2600]}\n\n"
+        f"Earlier proposals to judge against their own pass and stop lines:\n{json.dumps(open_props, ensure_ascii=False)}\n\n"
+        "Answer in Korean. summary: two sentences on the state of the shop. verdicts: one for each earlier proposal (keep, "
+        "revert, or unclear when the numbers cannot tell yet), with the number you used. proposals: at most three, each with "
+        "problem, evidence (the numbers), proposal (what exactly to change), team (세일즈, SCM, 마케팅, 리뷰, VIP, CS, 재경 or 감사), "
+        "pass_line and stop_line (numbers the next check can read from the metrics), needs_approval (true when it touches "
+        "policy.json, prices, discounts or purchase limits).")
+    ans = ask_codex(prompt)
+    rec = {"ts": int(time.time()), "at": time.strftime("%m-%d %H:%M", time.gmtime(time.time() + 9 * 3600)), "reason": a.reason,
+           "answer": ans, "sent": not a.dry}
+    with (root / "hq" / "consults.jsonl").open("a", encoding="utf-8") as f:
+        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    (root / "app" / "consult.json").write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
+    lines = [f"[본사 진단] {ans['summary'][:200]}"]
+    for v in ans["verdicts"][:4]:
+        lines.append(f"지난 제안 판정: {v['verdict']} · {v['why'][:80]}")
+    for i, p in enumerate(ans["proposals"]):
+        lines.append(f"제안 {i + 1} ({p['team']}{', 승인 필요' if p['needs_approval'] else ''}): {p['proposal'][:230]} / 통과선: {p['pass_line'][:90]}")
+    lines.append("승인 필요라고 적힌 제안은 [승인 요청]으로 사장님께 올리고, 아닌 것은 실행한 뒤 결과를 한 줄로 알려 주세요.")
+    text = "\n".join(lines)[:1450]
+    print(text)
+    if a.dry:
+        return
+    key = (root / ".kit" / "app.key").read_text(encoding="utf-8").strip()
+    req = urllib.request.Request(a.app + "/api/chat", data=json.dumps({"user": "본사-컨설팅", "text": text}).encode(),
+                                 headers={"content-type": "application/json", "cookie": f"miniapp_access={key}"})
+    try:
+        with urllib.request.urlopen(req, timeout=120) as r:
+            print("[consult] branch manager:", (json.load(r).get("reply") or "(busy)")[:300])
+    except Exception as e:
+        print(f"[consult] sent; no answer yet ({type(e).__name__})")
+
+
+if __name__ == "__main__":
+    main()
