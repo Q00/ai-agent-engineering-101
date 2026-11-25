@@ -90,6 +90,14 @@ life or grade (params.price); hold params.hold_seconds; haggle and second-item d
 write code for it. You may send it ONE short instruction per run in plain Korean, as the owner would, which it will
 follow within its rules.
 
+THE GOALS (user, 11-25 16:45; params.goals, which no role may change): be FIRST IN CASH among students by a wide
+margin (cash_lead_target ahead of the next student) while the shelf stays ample (units at the shelf target) and the
+1-hour deals stay at least the top rival's. Cash grows only from profit that is NOT put back into stock: while stock
+cost is at or over stock.ceiling, cash must rise (the fast-line budget follows the cost we sell; dead stock is marked
+down). "scorecard" (computed every 10 minutes) shows each goal, its value, its target, how long it has been missed and
+its owner role; read it first and work on the missed goals you own. Never trade a met goal for another: e.g. do not
+raise prices for cash while the share lead is at risk, do not buy stock for share while cash falls.
+
 PRICE AND SHARE (learned 11-25): customers ask several shops and remember prices. At 13:18-13:50 the fresh levels were
 raised (our offers went from 0.70 to 0.81 of list) because offers at 0.75+ "converted better"; within the hour
 SUNGJINHO, selling the same eggs, tofu, bean sprouts and milk at 0.67-0.70, took the lead, and 31 of its buyers in
@@ -250,7 +258,7 @@ def run_reviewer(cfg, dry=False, why="schedule"):
     found = (S.read_json(cfg["state_dir"] / "findings.json", {}) or {}).get("findings", [])
     payload = {"why_now": why, "changes": selfcheck.param_log(cfg, 6)[-40:], "findings": found[:16],
                "open_tasks": T.summary(cfg)["open"], "facts": facts(cfg)}
-    text, model = chat(cfg, "auditor", REVIEWER, json.dumps(payload, ensure_ascii=False, default=str)[:60000], 5000, timeout=300)
+    text, model = chat(cfg, "auditor", REVIEWER, json.dumps(payload, ensure_ascii=False, default=str)[:60000], 14000, timeout=400)
     out = parse_json(text) or {"summary": text[:800]}
     changed = apply_params(cfg, "reviewer", out.get("params"), dry)
     review = {"at": int(time.time()), "why": why, "model": model, "summary": out.get("summary"), "verdicts": out.get("verdicts"),
@@ -292,7 +300,7 @@ def run_auditor(cfg, dry=False, why="schedule"):
     last = S.read_json(cfg["state_dir"] / "audit.json", None)
     import tasks as T
     found = S.read_json(cfg["state_dir"] / "findings.json", {}) or {}
-    payload = {"why_now": why, "findings": found.get("findings", [])[:14], "open_tasks": T.summary(cfg)["open"], "picture": pic,
+    payload = {"why_now": why, "scorecard": S.read_json(cfg["state_dir"] / "scorecard.json", {}), "findings": found.get("findings", [])[:14], "open_tasks": T.summary(cfg)["open"], "picture": pic,
                "last_audit": {k: last.get(k) for k in ("at", "problem", "params_changed", "message", "check")} if last else None,
                "recent_param_changes": [json.loads(x) for x in tail(cfg["dir"] / "logs" / "params.jsonl", 3000).splitlines()[1:]
                                         if x.strip().startswith("{")][-8:]}
@@ -389,6 +397,7 @@ def facts(cfg):
         "llm_spend": status.get("llm"),
         "probe": status.get("probe"),
         "params": S.read_json(PARAMS, {}),
+        "scorecard": S.read_json(cfg["state_dir"] / "scorecard.json", {}),
         "shelves_now": shelves(cfg),
         "findings": [{k: f.get(k) for k in ("id", "severity", "title", "cause")}
                      for f in (S.read_json(cfg["state_dir"] / "findings.json", {}) or {}).get("findings", [])[:10]],

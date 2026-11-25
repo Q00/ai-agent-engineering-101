@@ -869,7 +869,8 @@ class Watch:
         fd["at"] = time.time()
         import detect
         import tasks
-        r = detect.run(self.cfg)
+        ctx = []
+        r = detect.run(self.cfg, ctx)
         try:                                             # the operating system itself (ops/selfcheck.py)
             import selfcheck
             sc = selfcheck.run(self.cfg, self.ws)
@@ -889,6 +890,10 @@ class Watch:
         except Exception as e:  # noqa: BLE001
             r["errors"].append(f"selfcheck: {type(e).__name__}: {e}")
         S.write_json_atomic(self.sd / "findings.json", r)
+        try:
+            self.goals(ctx[0], r["findings"])
+        except Exception as e:  # noqa: BLE001
+            fd["goal_error"] = f"{type(e).__name__}: {e}"[:200]
         seen = fd.setdefault("seen", {})
         now = time.time()
         ids = {f["id"] for f in r["findings"]}
@@ -913,6 +918,33 @@ class Watch:
                       "errors": r["errors"]}
         if new_crit:
             self.wake_auditor("새 발견: " + "; ".join(f["title"] for f in new_crit)[:160])
+
+    def goals(self, ctx, findings):
+        """The scorecard (ops/scorecard.py): user goals in numbers. A goal missed for GOAL_GRACE wakes its owner role
+        (auditor: tactics, strategist: direction; "tasks" goals are followed by ops/tasks.py) and alerts the person,
+        at most once per 2 hours per goal."""
+        import scorecard
+        prev = S.read_json(self.sd / "scorecard.json", {}) or {}
+        sc = scorecard.build(ctx, findings, prev)
+        S.write_json_atomic(self.sd / "scorecard.json", sc)
+        gs = self.ws.setdefault("goals", {})
+        now = time.time()
+        late = [i for i in sc["items"] if not i["ok"] and i.get("missed_since") and now - i["missed_since"] >= scorecard.GOAL_GRACE]
+        for i in late:
+            if now - gs.get(i["key"], 0) < 2 * 3600:
+                continue
+            gs[i["key"]] = now
+            text = f"목표 미달 {(now - i['missed_since']) / 60:.0f}분: {i['label']} {i['value']} (목표 {i['target']}) {i.get('note') or ''}"
+            self.alert(f"goal:{i['key']}", "warn", text + f" → {i['owner']}가 대응")
+            if i["owner"] == "auditor":
+                self.wake_auditor(text[:160])
+            elif i["owner"] == "strategist":
+                bs = self.sd / "brain_state.json"
+                b = S.read_json(bs, {})
+                b["strategist_at"] = min(b.get("strategist_at", 0), now - 6 * 3600 + 1800)   # runs within 30 min
+                b["wake_reason"] = text[:200]
+                S.write_json_atomic(bs, b)
+        self.ws.setdefault("findings", {})["goals"] = f"{sc['met']}/{sc['total']}"
 
     def check_tasks(self):
         """Every 10 minutes: close tasks whose check passed, tell the agent again about the ones still open."""

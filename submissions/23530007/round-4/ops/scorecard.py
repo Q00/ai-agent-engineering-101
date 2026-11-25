@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""The goals, measured every 10 minutes: what "cash first with ample stock and the share lead" means in numbers.
+
+    .venv/bin/python ops/scorecard.py      print the scorecard (computes the detectors' context once)
+
+User 11-25 16:45: be first in CASH (the grade) by a wide margin, keep the stock ample, keep it that way. Each goal has
+a value, a target (params.goals, set by the user; no role may change them: they are not in brain.BOUNDS), whether it
+is met, how long it has been missed, and the role that owns it. ops/watch.py (check_findings) writes scorecard.json;
+a goal missed for GOAL_GRACE wakes its owner (auditor: tactics, strategist: direction) and alerts the owner (person);
+every role reads the scorecard before anything else; the app shows it first.
+"""
+import json
+import sys
+import time
+from collections import Counter
+from pathlib import Path
+
+OPS = Path(__file__).resolve().parent
+sys.path.insert(0, str(OPS))
+import market_db  # noqa: E402
+import status as S  # noqa: E402
+
+GOAL_GRACE = 1800          # seconds a goal may be missed before its owner is woken
+
+DEFAULT_GOALS = {
+    "cash_rank": 1,                 # our wallet cash among students (the grade)
+    "cash_lead_target": 1000000,    # how far ahead of the next student we want to be
+    "cash_trend_min": 0,            # cash per hour over 3 h while stock is at or over the ceiling
+    "share_lead": True,             # 1 h deals at least the top rival's
+    "share_3h_min": 0.35,
+    "shelf_vs_target_min": 0.95,    # units on the shelf / shelf target
+    "stock_over_ceiling_max": 1.15, # stock cost / stock.ceiling
+    "spoil_share_max": 0.03,        # expired cost 24 h / cost of goods sold 24 h
+    "dead_share_max": 0.20,         # stock cost with no sale in 24 h / stock cost
+    "forum_in_25_min": 3,           # our posts among the 25 newest
+    "orders_pass_min": 16,          # multi-item order test cases passed (of 18)
+    "complaints_3h_max": 2,
+    "llm_pace_max": 1.3,            # LLM $/h over the last 3 h / what the budget allows to the expected close
+}
+
+
+def goals(params):
+    g = dict(DEFAULT_GOALS)
+    g.update(params.get("goals") or {})
+    return g
+
+
+def build(c, findings, prev=None):
+    """c: detect.Ctx; findings: this round's findings. Returns {"at", "items": [...], "met", "total"}."""
+    now = c.now
+    params = c.params
+    G = goals(params)
+    fx = {f["id"]: f for f in findings}
+    items = []
+
+    def add(key, label, value, target, ok, owner, note=""):
+        items.append({"key": key, "label": label, "value": value, "target": target, "ok": bool(ok), "owner": owner, "note": note})
+
+    cr = (fx.get("cash_rank") or {}).get("evidence") or {}
+    if cr:
+        lead = -cr.get("gap", 0)
+        add("cash_rank", "현금 순위 (성적)", f"{cr.get('rank')}위/{cr.get('of')} · {cr.get('ours'):,}", f"{G['cash_rank']}위",
+            cr.get("rank") == G["cash_rank"], "strategist",
+            f"1위와 {cr.get('gap'):,} 차이" if lead < 0 else f"2위보다 {lead:,} 앞섬")
+        add("cash_lead", "현금 차이 (2위 대비)", lead, G["cash_lead_target"], lead >= G["cash_lead_target"], "strategist",
+            f"재고 유지 시 1위까지 {cr.get('hours_to_first_if_stock_held')}시간" if lead < 0 else "")
+        series = (market_db.metrics(c.cfg).get("networth") or {}).get("series") or []
+        scost = series[-1][2] if series else 0
+        ceil = float((params.get("stock") or {}).get("ceiling") or 1)
+        cph = cr.get("cash_per_hour_3h")
+        if cph is not None:
+            add("cash_trend", "현금 증가 (3시간, 재고가 상한 이상일 때)", cph, f">= {G['cash_trend_min']:,}/h",
+                cph >= G["cash_trend_min"] or scost < ceil, "auditor", f"순자산 {cr.get('networth_per_hour_3h'):,}/h")
+        add("stock_cost", "재고 원가 / 상한", round(scost / ceil, 2), f"<= {G['stock_over_ceiling_max']}",
+            scost / ceil <= G["stock_over_ceiling_max"], "auditor", f"{scost:,} / {ceil:,.0f}")
+
+    n1 = Counter(w for ts, w, d in c.settles if ts >= now - 3600)
+    rival = next(((w, n) for w, n in n1.most_common() if w != c.me), (None, 0))
+    add("share_lead", "1시간 거래 (우리 vs 1위 경쟁)", f"{n1[c.me]} vs {rival[1]}", "우리 >= 경쟁", n1[c.me] >= rival[1], "auditor",
+        str(rival[0] or ""))
+    n3 = Counter(w for ts, w, d in c.settles if ts >= now - 3 * 3600)
+    s3 = n3[c.me] / max(sum(n3.values()), 1)
+    add("share_3h", "3시간 점유율", round(s3, 3), f">= {G['share_3h_min']}", s3 >= G["share_3h_min"], "strategist")
+
+    sh = params.get("shelf") or {}
+    units = {k: sum(v.values()) for k, v in c.shelf_now.items()}
+    rivals = sorted((v for k, v in units.items() if k != c.me), reverse=True)
+    target = min(int(sh.get("max_units", 320)), max(int(sh.get("min_units", 160)), int(float(sh.get("rival_ratio", 0.6)) * (rivals[0] if rivals else 0))))
+    ours = units.get(c.me, 0)
+    add("shelf", "진열 개수 / 목표", f"{ours}/{target}", f">= {G['shelf_vs_target_min']:.0%}", ours >= G["shelf_vs_target_min"] * target, "auditor")
+
+    cost_of = {o.get("unit"): int(o.get("cost") or 0) for o in c.offers}
+    sold_cost = sum(cost_of.get(d.get("unit"), 0) for ts, w, d in c.settles if w == c.me)
+    spoiled = sum(int(d.get("cost") or 0) for ts, d in c.expired if d.get("shop") == c.me)
+    sp = spoiled / max(sold_cost, 1)
+    add("spoil", "폐기 / 판 원가 (24시간)", round(sp, 3), f"<= {G['spoil_share_max']}", sp <= G["spoil_share_max"], "auditor", f"{spoiled:,} / {sold_cost:,}")
+    ds = ((fx.get("dead_stock") or {}).get("evidence") or {}).get("dead_share", 0)
+    add("dead", "24시간 안 팔린 재고 비율", ds, f"<= {G['dead_share_max']}", ds <= G["dead_share_max"], "auditor")
+
+    _, posts, _ = S.fetch(f"{c.cfg['market']}/api/forum?limit=60", timeout=20)
+    if isinstance(posts, list) and posts:
+        mine25 = sum(1 for x in sorted(posts, key=lambda x: -(x.get("ts") or 0))[:25] if x.get("author") == c.me)
+        add("forum", "포럼 최신 25개 중 우리 글", mine25, f">= {G['forum_in_25_min']}", mine25 >= G["forum_in_25_min"], "tasks")
+    od = (c.ws.get("orders") or {}).get("last") or {}
+    if od:
+        add("orders", "여러 품목 주문 시험", f"{od.get('passed')}/{od.get('total')} (v{od.get('version')})", f">= {G['orders_pass_min']}",
+            od.get("passed", 0) >= G["orders_pass_min"], "tasks")
+    pr = (c.ws.get("probe") or {})
+    add("probe", "손님 응대 시험", "정상" if not pr.get("bad_streak") else "실패", "정상", not pr.get("bad_streak"), "tasks")
+    cm = ((fx.get("complaints") or {}).get("evidence") or {}).get("count_3h", 0)
+    add("complaints", "결제 거절 불만 (3시간)", cm, f"<= {G['complaints_3h_max']}", cm <= G["complaints_3h_max"], "tasks")
+    sp_ = ((fx.get("system:spend_pace") or {}).get("evidence") or {})
+    if sp_:
+        pace = sp_["last_3h_per_hour"] / max(sp_["allowed_per_hour"], 0.01)
+        add("llm", "LLM 비용 속도 / 예산 허용", round(pace, 2), f"<= {G['llm_pace_max']}", pace <= G["llm_pace_max"], "selfcheck",
+            f"${sp_['last_3h_per_hour']}/h vs ${sp_['allowed_per_hour']}/h")
+    else:
+        add("llm", "LLM 비용 속도 / 예산 허용", "범위 안", f"<= {G['llm_pace_max']}", True, "selfcheck")
+
+    prev_items = {i["key"]: i for i in (prev or {}).get("items", [])}
+    for i in items:
+        p = prev_items.get(i["key"]) or {}
+        i["missed_since"] = None if i["ok"] else (p.get("missed_since") or int(now))
+    return {"at": int(now), "items": items, "met": sum(i["ok"] for i in items), "total": len(items)}
+
+
+if __name__ == "__main__":
+    import detect
+    cfg = S.config()
+    c = detect.Ctx(cfg)
+    f = []
+    for d in detect.DETECTORS:
+        try:
+            f += d(c)
+        except Exception as e:  # noqa: BLE001
+            print("detector", d.__name__, e)
+    print(json.dumps(build(c, f), ensure_ascii=False, indent=1, default=str))

@@ -1309,6 +1309,10 @@ function renderDash() {
       ${au.check ? `<p class="mut"><b>확인 기준</b> ${esc(String(obj(au.check).metric || ''))}: ${esc(String(obj(au.check).by || ''))}</p>` : ''}
       ${vw ? `<p class="mut"><b>지난 조치</b> ${vw}${au.verdict_why ? ' — ' + esc(String(au.verdict_why)) : ''}</p>` : ''}</section>`;
   }
+  // the goals in numbers, every 10 minutes (ops/scorecard.py): cash first, ample stock, share lead
+  const scd = obj(s.scorecard), sci = Array.isArray(scd.items) ? scd.items : [];
+  if (sci.length) h = h.replace(/(<div class="dgrid[^"]*">)/, (m0) => m0 + `<section class="card span2"><h3>목표 현황<span class="r">${int(num(scd.met) || 0)}/${int(num(scd.total) || 0)} 달성 · ${scd.at ? esc(rel(toMs(scd.at))) : ''}</span></h3><div class="tbl"><table><thead><tr><th>목표</th><th>지금</th><th>기준</th><th></th></tr></thead><tbody>${sci.map(i => { const o = obj(i);
+    return `<tr><td>${esc(String(o.label || ''))}${o.note ? '<br><small class="mut">' + esc(String(o.note)) + '</small>' : ''}</td><td>${esc(String(o.value))}</td><td>${esc(String(o.target))}</td><td>${o.ok ? '<span class="tagok">달성</span>' : '<span class="tagbad">미달</span>'}</td></tr>`; }).join('')}</tbody></table></div></section>`);
   // detectors every 10 minutes (ops/detect.py) and the tasks followed until their check passes (ops/tasks.py)
   const fd = obj(s.findings), fi = Array.isArray(fd.items) ? fd.items : [];
   const tsk = Array.isArray(s.tasks) ? s.tasks : [];

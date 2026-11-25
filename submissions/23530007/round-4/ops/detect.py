@@ -473,8 +473,10 @@ DETECTORS = [cash_rank, share_shift, defectors, price_gap, param_blame, restock_
 ORDER = {"crit": 0, "warn": 1, "info": 2}
 
 
-def run(cfg):
+def run(cfg, ctx_out=None):
     c = Ctx(cfg)
+    if ctx_out is not None:                              # watch.py reuses the context for the scorecard
+        ctx_out.append(c)
     out, errors = [], []
     for d in DETECTORS:
         try:

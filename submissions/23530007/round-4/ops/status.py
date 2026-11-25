@@ -531,6 +531,9 @@ def collect(cfg):
     if fnd:
         status["findings"] = {"at": fnd.get("at"), "items": [{k: f.get(k) for k in ("id", "severity", "title", "cause")}
                                                              for f in fnd.get("findings", [])[:12]]}
+    sc = read_json(cfg["state_dir"] / "scorecard.json", None)           # the goals in numbers (ops/scorecard.py)
+    if sc:
+        status["scorecard"] = sc
     rv = read_json(cfg["state_dir"] / "review.json", None)              # the reviewer: were the roles' changes right?
     if rv:
         status["review"] = {k: rv.get(k) for k in ("at", "summary", "params_changed")}
