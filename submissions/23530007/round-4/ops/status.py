@@ -527,6 +527,16 @@ def collect(cfg):
     orders = (ws.get("orders") or {}).get("last")      # multi-item order test after each shop_a2a version (watch check_orders)
     if orders:
         status["orders"] = orders
+    fnd = read_json(cfg["state_dir"] / "findings.json", None)          # detectors (watch check_findings, ops/detect.py)
+    if fnd:
+        status["findings"] = {"at": fnd.get("at"), "items": [{k: f.get(k) for k in ("id", "severity", "title", "cause")}
+                                                             for f in fnd.get("findings", [])[:12]]}
+    tl = read_json(cfg["state_dir"] / "tasks.json", None)              # tasks followed until their check passes (ops/tasks.py)
+    if tl:
+        status["tasks"] = [{k: t.get(k) for k in ("id", "text", "check", "by", "status", "tells", "created", "closed_at")}
+                           for t in tl if t.get("status") == "open"] + \
+                          [{k: t.get(k) for k in ("id", "text", "check", "by", "status", "tells", "created", "closed_at")}
+                           for t in tl if t.get("status") != "open"][-6:]
     multi = (ws.get("multi") or {}).get("last")        # multi-item handler: help or harm (watch check_multi, ops/multi_guard.py)
     if multi:
         status["multi"] = multi

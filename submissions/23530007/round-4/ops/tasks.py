@@ -1,0 +1,232 @@
+#!/usr/bin/env python3
+"""Owner tasks for the shop agent, followed until a check in code says they are done.
+
+    .venv/bin/python ops/tasks.py                     list open and recent tasks
+    .venv/bin/python ops/tasks.py add "<text>" --check fast_restock [--args '{"min": 18}']
+    .venv/bin/python ops/tasks.py close <id> [--why "..."]
+
+Why: on 11-25 the agent dropped instructions (it judged a 30-minute-old owner message "expired" and slept), and only a
+person checking by hand noticed. Now every instruction the auditor, a detector or a person gives is a task with a
+check. ops/watch.py (check_tasks) runs the checks every 10 minutes: a passed check closes the task; an open task is
+told to the agent again every RETELL seconds (never in the 2 minutes before a restock window), and after MAX_TELLS
+the heavy model is called in and the owner alerted. A task with check "manual" closes only by the auditor or a person.
+
+Checks (CHECKS below), all from data the agent cannot fake:
+  fast_restock      no fast seller short, or a lot of a fast seller bought after the task
+  price_gap_clear   no offer in the last 30 minutes above the rival match (ops/detect.py price_gap)
+  complaints_drop   no checkout-failure complaint for 2 hours after the task
+  orders_pass       the multi-item order test, run on a version forged after the task, passes args.min cases
+  probe_holds_zero  a probe ran after the task and no unit is held for a test customer
+  forum_recent      our forum sign posted within 15 minutes
+  forged            tools/<args.tool>/forge.json changed after the task
+  offer_field       an offer after the task carries field args.field
+  manual            never by itself
+"""
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+OPS = Path(__file__).resolve().parent
+sys.path.insert(0, str(OPS))
+import market_db  # noqa: E402
+import status as S  # noqa: E402
+
+RETELL = 40 * 60
+MAX_TELLS = 4
+EXPIRE = 24 * 3600
+
+
+def path(cfg):
+    return cfg["state_dir"] / "tasks.json"
+
+
+def load(cfg):
+    return S.read_json(path(cfg), []) or []
+
+
+def save(cfg, tasks):
+    S.write_json_atomic(path(cfg), tasks[-200:])
+
+
+def add(cfg, text, check="manual", args=None, by="operator", tell=None):
+    """Open a task (unless the same check with the same args is already open) and tell the agent at once."""
+    tasks = load(cfg)
+    for t in tasks:
+        if t["status"] == "open" and t["check"] == check and (t.get("args") or {}) == (args or {}) and check != "manual":
+            return t
+    t = {"id": (max([x["id"] for x in tasks] or [0]) + 1), "text": text, "check": check, "args": args or {}, "by": by,
+         "created": int(time.time()), "status": "open", "tells": 0, "told_at": 0}
+    tasks.append(t)
+    save(cfg, tasks)
+    if tell:
+        tell(task_message(t))
+        t["tells"], t["told_at"] = 1, int(time.time())
+        save(cfg, tasks)
+    return t
+
+
+def task_message(t, again=False):
+    head = f"[사장 과제 #{t['id']}" + (f", {t['tells'] + 1}번째 알림: 아직 확인되지 않았습니다" if again else "") + "] "
+    tail = (f" (완료 확인 방법: {CHECK_KO.get(t['check'], t['check'])}. 판매와 입고 창이 먼저이고, 그다음 바로 하세요. "
+            "이 과제는 시간이 지나도 만료되지 않습니다.)")
+    return head + t["text"] + tail
+
+
+CHECK_KO = {"fast_restock": "빨리 팔리는 상품이 모자라지 않거나 그 로트를 산 기록", "price_gap_clear": "30분 동안 경쟁가보다 비싼 제안 없음",
+            "complaints_drop": "2시간 동안 결제 거절 불만 없음", "orders_pass": "새 판의 여러 품목 주문 시험 통과",
+            "probe_holds_zero": "시험 손님에게 묶인 단위 없음", "forum_recent": "포럼에 30분간 우리 글 3개 이상", "forged": "도구 새 판",
+            "offer_field": "새 제안 기록에 필드가 생김", "manual": "진단 역할이 확인"}
+
+
+def _forge_mtime(cfg, tool):
+    try:
+        return (cfg["dir"] / "tools" / tool / "forge.json").stat().st_mtime
+    except OSError:
+        return 0
+
+
+def check(cfg, t, ws, now):
+    """True when the task is done, False when not yet, None when it cannot be judged."""
+    c, a, t0 = t["check"], t.get("args") or {}, t["created"]
+    if c == "manual":
+        return None
+    if c == "forged":
+        return _forge_mtime(cfg, a.get("tool", "shop_a2a")) > t0
+    if c == "offer_field":
+        f = a.get("field")
+        return any(o.get(f) is not None for o in market_db.jsonl(cfg["dir"] / "state" / "offers.jsonl") if o.get("t", 0) > t0)
+    if c == "forum_recent":                        # from the market's forum: 3+ of our posts in the last 30 minutes, the task 30+ min old
+        _, posts, _ = S.fetch(f"{cfg['market']}/api/forum?limit=120", timeout=20)
+        if not isinstance(posts, list):
+            return None
+        n = sum(1 for x in posts if x.get("author") == cfg["name"] and (x.get("ts") or 0) >= max(now - 1800, t0))
+        return n >= 3 and now - t0 >= 1800
+    if c == "orders_pass":
+        od = (ws.get("orders") or {}).get("last") or {}
+        return od.get("ts", 0) > t0 and od.get("passed", 0) >= int(a.get("min", od.get("total") or 18))
+    if c == "probe_holds_zero":
+        pr = ((ws.get("probe") or {}).get("last") or {})
+        if pr.get("ts", 0) <= t0:
+            return None
+        holds = S.read_json(cfg["dir"] / "state" / "a2a_holds.json", {}) or {}
+        return not any(isinstance(h, dict) and market_db.is_probe(h.get("who")) and float(h.get("until") or 0) > now for h in holds.values())
+    import detect
+    f = {x["id"]: x for x in (S.read_json(cfg["state_dir"] / "findings.json", {}) or {}).get("findings", [])}
+    if c == "price_gap_clear":
+        return "price_gap" not in f and now - t0 > 1800
+    if c == "complaints_drop":
+        last = max([r.get("t", 0) for r in market_db.jsonl(cfg["dir"] / "state" / "requests.jsonl")
+                    if detect.PAYFAIL.search(r.get("text") or "")] or [0])
+        return now - max(last, t0) > 7200
+    if c == "fast_restock":
+        if "restock_blocked" not in f:
+            return now - t0 > 1200
+        short = {s for s, *_ in (f["restock_blocked"]["evidence"].get("fast_lines_short") or [])}
+        db = market_db.connect(cfg)
+        try:
+            for r in db.execute("select data from ledger where kind='supply' and round>=4 and ts>?", (t0,)):
+                d = json.loads(r["data"] or "null") or {}
+                if d.get("shop") == cfg["name"] and (d.get("sku") or d.get("item")) in short:
+                    return True
+        finally:
+            db.close()
+        return False
+    return None
+
+
+def window_soon(cfg, now):
+    _, r, _ = S.fetch(f"{cfg['market']}/api/restock", timeout=10)
+    if not isinstance(r, dict):
+        return False
+    return bool(r.get("open")) or 0 <= float(r.get("opens_at") or 0) - now <= 120
+
+
+def follow(cfg, ws, tell, escalate=None, alert=None, now=None):
+    """One pass: close what passed, retell what is late, escalate what keeps failing. Returns a summary."""
+    now = now or time.time()
+    tasks = load(cfg)
+    soon = None
+    out = {"closed": [], "retold": [], "escalated": [], "expired": []}
+    for t in tasks:
+        if t["status"] != "open":
+            continue
+        try:
+            ok = check(cfg, t, ws, now)
+        except Exception as e:  # noqa: BLE001
+            ok = None
+            t["check_error"] = f"{type(e).__name__}: {e}"[:200]
+        if ok:
+            t.update(status="done", closed_at=int(now), result="check passed")
+            out["closed"].append(t["id"])
+            continue
+        if now - t["created"] > EXPIRE:
+            t.update(status="expired", closed_at=int(now))
+            out["expired"].append(t["id"])
+            if alert:
+                alert(f"task:{t['id']}", "warn", f"과제 #{t['id']} 24시간 안에 확인 안 됨: {t['text'][:80]}")
+            continue
+        if t["check"] == "manual" or now - (t.get("told_at") or 0) < RETELL:
+            continue
+        if soon is None:
+            soon = window_soon(cfg, now)
+        if soon:
+            continue
+        if t["tells"] >= MAX_TELLS:
+            if not t.get("escalated"):
+                t["escalated"] = int(now)
+                out["escalated"].append(t["id"])
+                if escalate:
+                    escalate(f"과제 #{t['id']} {t['tells']}번 알려도 미완료")
+                if alert:
+                    alert(f"task:{t['id']}", "warn", f"과제 #{t['id']}를 {t['tells']}번 알렸지만 확인 안 됨: {t['text'][:80]}")
+            if now - (t.get("told_at") or 0) < 2 * RETELL:
+                continue
+        tell(task_message(t, again=True))
+        t["tells"] += 1
+        t["told_at"] = int(now)
+        out["retold"].append(t["id"])
+    save(cfg, tasks)
+    return out
+
+
+def close(cfg, tid, why="closed by hand"):
+    tasks = load(cfg)
+    for t in tasks:
+        if t["id"] == tid and t["status"] == "open":
+            t.update(status="done", closed_at=int(time.time()), result=why)
+    save(cfg, tasks)
+
+
+def summary(cfg, n=12):
+    tasks = load(cfg)
+    open_ = [t for t in tasks if t["status"] == "open"]
+    recent = [t for t in tasks if t["status"] != "open"][-n:]
+    slim = lambda t: {k: t.get(k) for k in ("id", "text", "check", "by", "created", "status", "tells", "closed_at", "result")}
+    return {"open": [slim(t) for t in open_], "recent": [slim(t) for t in recent]}
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sub = ap.add_subparsers(dest="cmd")
+    a1 = sub.add_parser("add")
+    a1.add_argument("text")
+    a1.add_argument("--check", default="manual")
+    a1.add_argument("--args", default="{}")
+    a1.add_argument("--no-tell", action="store_true")
+    a2 = sub.add_parser("close")
+    a2.add_argument("id", type=int)
+    a2.add_argument("--why", default="closed by hand")
+    a = ap.parse_args()
+    cfg = S.config()
+    if a.cmd == "add":
+        import subprocess
+        teller = None if a.no_tell else (lambda m: subprocess.run([sys.executable, str(OPS / "tell.py"), "--routine", "--timeout", "20", m],
+                                                                 check=False, capture_output=True))
+        print(json.dumps(add(cfg, a.text, a.check, json.loads(a.args), "operator", teller), ensure_ascii=False))
+    elif a.cmd == "close":
+        close(cfg, a.id, a.why)
+        print("closed", a.id)
+    else:
+        print(json.dumps(summary(cfg), ensure_ascii=False, indent=1))

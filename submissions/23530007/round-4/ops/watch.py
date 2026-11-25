@@ -620,12 +620,20 @@ class Watch:
         pr = self.ws.get("probe") or {}
         if pr.get("bad_streak"):
             why.append("시험 문의에 응대가 실패함")
-        try:                                             # a tool failed its test since the last look
-            lines = (self.dir / "logs" / "forge.jsonl").read_text(encoding="utf-8").splitlines()
-            fails = sum(1 for x in lines if '"passed": false' in x)
-            if fails > ev.get("forge_fails", fails):
-                why.append(f"도구 테스트 실패 {fails - ev.get('forge_fails', fails)}건")
-            ev["forge_fails"] = fails
+        try:                                             # a tool stuck: 3+ failed tests in a row (one failure is normal while building)
+            streak = {}
+            for x in (self.dir / "logs" / "forge.jsonl").read_text(encoding="utf-8").splitlines()[-400:]:
+                try:
+                    r = json.loads(x)
+                except ValueError:
+                    continue
+                name = r.get("name") or r.get("tool")
+                if name:
+                    streak[name] = 0 if r.get("passed") else streak.get(name, 0) + 1
+            stuck = sorted(k for k, n in streak.items() if n >= 3)
+            if stuck and stuck != ev.get("stuck"):
+                why.append("도구 테스트 3번 연속 실패: " + ", ".join(stuck))
+            ev["stuck"] = stuck
         except OSError:
             pass
         idx = S.read_json(self.dir / "tools" / "index.json", {})   # a tool failed when called
@@ -692,7 +700,9 @@ class Watch:
                 mp["shelf_text"] = (f"진열 {mine}개 < 목표 {target}개 (가장 많은 경쟁 가게 {rivals[0][1]} {rivals[0][0]}개) → 손님은 가게를 "
                                     "고를 때 재고 개수를 봄. 에이전트에게 채우라고 알림")
                 self.alert("shelf", "warn", mp["shelf_text"])
-                escalate.up(f"진열 부족: {mine}/{target}개")
+                if time.time() - mp.get("shelf_esc", 0) > 3 * 3600:   # 11-25: a standing alarm held Opus for 16 h ($5/h)
+                    mp["shelf_esc"] = time.time()
+                    escalate.up(f"진열 부족: {mine}/{target}개")
                 self.wake_auditor(f"진열 부족 {mine}/{target}개")
                 if time.time() - mp.get("shelf_told", 0) > 3600:
                     mp["shelf_told"] = time.time()
@@ -709,7 +719,9 @@ class Watch:
             mp["share_text"] = (f"판매 점유율 하락: 3시간 {share3:.0%}" + (f", 이번 시간 {share1:.0%}" if share1 is not None else "")
                                 + " → 전략가를 지금 깨우고 무거운 모델로 대응 (경쟁 가게 진열·가격 확인)")
             self.alert("share", "warn", mp["share_text"])
-            escalate.up(mp["share_text"][:80])
+            if time.time() - mp.get("share_esc", 0) > 3 * 3600:     # the roles (auditor, strategist) work on share; the agent needs Opus once
+                mp["share_esc"] = time.time()
+                escalate.up(mp["share_text"][:80])
             self.wake_auditor(mp["share_text"][:80])
             if time.time() - mp.get("share_woke", 0) > 3 * 3600:
                 mp["share_woke"] = time.time()
@@ -826,6 +838,54 @@ class Watch:
                 "[운영 감시] 여러 품목 주문 처리가 손해입니다: " + "; ".join(r["why"]) + ". 지금 shop_a2a를 "
                 "tools/.deprecated/shop_a2a@16 의 내용(여러 품목 변경 전 판)으로 되돌려 새 판으로 forge하세요. "
                 "되돌린 뒤 '쌀 있나요?'에 1초 안에 주문서가 나오는지 확인하고, 원인은 a2a_new에서 따로 고칩니다."))
+
+    def check_findings(self):
+        """Every 10 minutes the detectors (ops/detect.py): the hand investigations of 11-24/25 as code. A crit or warn
+        finding that names a task becomes a task for the agent (ops/tasks.py, followed until its check passes); a new
+        crit finding wakes the auditor, who reads all findings and decides the params."""
+        fd = self.ws.setdefault("findings", {})
+        if time.time() - fd.get("at", 0) < 600:
+            return
+        fd["at"] = time.time()
+        import detect
+        import tasks
+        r = detect.run(self.cfg)
+        S.write_json_atomic(self.sd / "findings.json", r)
+        seen = fd.setdefault("seen", {})
+        now = time.time()
+        ids = {f["id"] for f in r["findings"]}
+        new_crit = [f for f in r["findings"] if f["severity"] == "crit" and f["id"] not in seen]
+        for f in r["findings"]:
+            seen.setdefault(f["id"], now)
+        for k in list(seen):
+            if k not in ids and now - seen[k] > 1800:          # gone for good: a return is new again
+                seen.pop(k)
+        opened = 0
+        for f in r["findings"]:
+            act = f.get("action") or {}
+            if f["severity"] in ("crit", "warn") and act.get("kind") == "task" and not self.dry and opened < 2:
+                t = act["task"]
+                before = len(tasks.load(self.cfg))
+                tasks.add(self.cfg, t["text"], t.get("check", "manual"), t.get("args"), by=f"detect:{f['id']}",
+                          tell=lambda m: self.tell_agent(m))
+                opened += len(tasks.load(self.cfg)) > before
+            if f["severity"] == "crit":
+                self.alert(f"finding:{f['id']}", "warn", f"{f['title']} → {f.get('cause') or ''}"[:200], push=False)
+        fd["last"] = {"at": int(now), "n": len(r["findings"]), "crit": [f["id"] for f in r["findings"] if f["severity"] == "crit"],
+                      "errors": r["errors"]}
+        if new_crit:
+            self.wake_auditor("새 발견: " + "; ".join(f["title"] for f in new_crit)[:160])
+
+    def check_tasks(self):
+        """Every 10 minutes: close tasks whose check passed, tell the agent again about the ones still open."""
+        tk = self.ws.setdefault("tasks", {})
+        if time.time() - tk.get("at", 0) < 600:
+            return
+        tk["at"] = time.time()
+        import escalate
+        import tasks
+        tk["last"] = tasks.follow(self.cfg, self.ws, tell=lambda m: self.tell_agent(m), escalate=lambda w: escalate.up(w),
+                                  alert=lambda k, lvl, t: self.alert(k, lvl, t))
 
     def check_card(self):
         """Every 30 minutes rewrite the card description from the ledger and our shelf (ops/card.py): the staples we
@@ -1014,7 +1074,7 @@ class Watch:
             for check in (lambda: self.check_kit(extra), lambda: self.check_endpoint(extra),
                           lambda: self.check_proxy(extra), lambda: self.check_market(extra, status),
                           lambda: self.check_credits(extra, status), self.check_logs, self.check_react,
-                          self.check_tools, self.check_probe, self.check_orders, self.check_multi, self.check_card, self.check_wallet, self.check_events, self.check_prices,
+                          self.check_tools, self.check_probe, self.check_orders, self.check_multi, self.check_card, self.check_findings, self.check_tasks, self.check_wallet, self.check_events, self.check_prices,
                           lambda: self.check_market_position(status),
                           lambda: self.check_wallet_disk(status),
                           self.archive_rotated_log,

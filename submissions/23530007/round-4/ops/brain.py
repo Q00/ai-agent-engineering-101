@@ -97,7 +97,9 @@ both cost more and sell better) and says nothing about the customers who never a
 while share_1h is falling or below share_3h; params.price.match (kept by the pricer every 10 minutes) caps each
 contested SKU at the main rival's price minus price.match_gap, never below cost x price.match_min_margin, and you do
 not work against it. Margin comes from volume on staples and from what rivals do not sell, not from asking more for
-the same SKU.
+the same SKU. FORUM: customers read only the 25 newest posts (about 20 minutes with 15 shops posting); our posts are
+written by the handler's code and cost no LLM call, so forum_minutes stays at 5 (the market's limit); LLM cost comes
+from the agent's own turns on the heavy model, not from the forum.
 
 THE NUMBERS its tools use live in one file, ops/params.json (given to you as "params"); the tools read it on every
 call, so a change there takes effect at once and exactly. To change behaviour that a number expresses, change the
@@ -186,9 +188,17 @@ def apply_params(cfg, role, changes, dry):
 
 AUDITOR = COMMON + """
 
-You are the AUDITOR. Every hour you do what a careful operator does by hand: read the diagnosis ("picture"), find
-the ONE problem that costs the most sales or money right now, prove its cause with the numbers in the picture, fix it
-with the smallest change that should work, and say how the next audit will know whether it worked.
+You are the AUDITOR. Every hour (sooner when a detector finds something new) you do what a careful operator does by
+hand: read "findings" first (ops/detect.py: share shifts and who took them, our former customers buying from a rival,
+offers above the rival price, a param change followed by a share drop, the restock gate blocking fast sellers, dead
+and expiring stock, checkout complaints, handler tests, the forum, test traffic), then the diagnosis ("picture"); find
+the ONE problem that costs the most sales or money right now, prove its cause with the numbers, fix it with the
+smallest change that should work, and say how the next audit will know whether it worked.
+A fix that is a number goes in "params". A fix the agent must build goes in "tasks" with a check from this list
+(ops/tasks.py runs it every 10 minutes and tells the agent again until it passes, so never repeat an open task):
+fast_restock, price_gap_clear, complaints_drop, orders_pass {"min": n}, probe_holds_zero, forum_recent,
+forged {"tool": name}, offer_field {"field": name}, manual. "open_tasks" lists what is already open; close a task in
+"close_tasks" when the findings show it is done or no longer right.
 Look in this order: (1) health: the handler probe failing, the wallet not matching, the model stuck; (2) the shelf:
 our units against the target and the leading rivals; (3) gaps: units other shops sold of SKUs we did not hold, or held
 too few of, or held only short-dated and asked too little for; (4) quality: our grade mix against the leading rival,
@@ -204,7 +214,8 @@ Return JSON only:
 {"last_audit_verdict": "kept|reverted|too_early|none", "verdict_why": "<Korean, the numbers>",
  "problem": "<Korean: the one problem now>", "evidence": "<Korean: the numbers that prove the cause>",
  "params": [{"path": "<allowed path>", "value": <number>, "why": "<Korean>"}]  (at most 3; [] if the fix is not a number),
- "message": "<one Korean instruction to the shop agent for a fix numbers cannot express, or empty>",
+ "tasks": [{"text": "<Korean instruction to the shop agent>", "check": "<a check id>", "args": {}}]  (at most 2; [] if none),
+ "close_tasks": [<task ids>],
  "check": {"metric": "<a field of the picture, e.g. share.last_60_min.share or shelves.ours>", "now": <value>,
            "expect": "<up|down>", "by": "<what value, in how many hours>"},
  "report": "<2-3 short Korean lines for the owner: what was wrong, what you did, what to watch>"}"""
@@ -240,7 +251,9 @@ def run_auditor(cfg, dry=False, why="schedule"):
     import diagnose
     pic = diagnose.picture(cfg)
     last = S.read_json(cfg["state_dir"] / "audit.json", None)
-    payload = {"why_now": why, "picture": pic,
+    import tasks as T
+    found = S.read_json(cfg["state_dir"] / "findings.json", {}) or {}
+    payload = {"why_now": why, "findings": found.get("findings", [])[:14], "open_tasks": T.summary(cfg)["open"], "picture": pic,
                "last_audit": {k: last.get(k) for k in ("at", "problem", "params_changed", "message", "check")} if last else None,
                "recent_param_changes": [json.loads(x) for x in tail(cfg["dir"] / "logs" / "params.jsonl", 3000).splitlines()[1:]
                                         if x.strip().startswith("{")][-8:]}
@@ -251,14 +264,24 @@ def run_auditor(cfg, dry=False, why="schedule"):
         reverted = revert_params(cfg, last.get("params_changed"), dry)
     changed = apply_params(cfg, "auditor", out.get("params"), dry)
     sent = None
-    if out.get("message"):
-        st = S.read_json(cfg["state_dir"] / "brain_state.json", {})
-        if time.time() - st.get("auditor_sent", 0) >= 1800:
-            sent = tell(cfg, "진단", out["message"], dry)
-            st["auditor_sent"] = time.time()
-            S.write_json_atomic(cfg["state_dir"] / "brain_state.json", st)
+    opened = []
+    for tid in out.get("close_tasks") or []:
+        try:
+            T.close(cfg, int(tid), "auditor: done or no longer right")
+        except (TypeError, ValueError):
+            pass
+    new_tasks = list(out.get("tasks") or [])[:2]
+    if out.get("message"):                               # an older-style answer: follow it as a manual task
+        new_tasks.append({"text": out["message"], "check": "manual"})
+    for t in new_tasks[:2]:
+        if isinstance(t, dict) and t.get("text") and not dry:
+            got = T.add(cfg, str(t["text"])[:900], str(t.get("check") or "manual"), t.get("args") if isinstance(t.get("args"), dict) else {},
+                        by="auditor", tell=lambda m: tell(cfg, "진단", m, dry))
+            opened.append(got.get("id"))
+    sent = opened or None
     audit = {"at": int(time.time()), "why": why, "model": model, "problem": out.get("problem"), "evidence": out.get("evidence"),
-             "params_changed": changed, "reverted": reverted, "message": out.get("message"), "check": out.get("check"),
+             "params_changed": changed, "reverted": reverted, "message": out.get("message"), "tasks_opened": opened,
+             "check": out.get("check"),
              "last_verdict": out.get("last_audit_verdict"), "verdict_why": out.get("verdict_why"), "report": out.get("report"),
              "share_1h": ((pic.get("share") or {}).get("last_60_min") or {}).get("share"), "shelf": (pic.get("shelves") or {}).get("ours")}
     if not dry:
@@ -328,6 +351,9 @@ def facts(cfg):
         "probe": status.get("probe"),
         "params": S.read_json(PARAMS, {}),
         "shelves_now": shelves(cfg),
+        "findings": [{k: f.get(k) for k in ("id", "severity", "title", "cause")}
+                     for f in (S.read_json(cfg["state_dir"] / "findings.json", {}) or {}).get("findings", [])[:10]],
+        "open_tasks": [{k: t.get(k) for k in ("id", "text", "check", "tells")} for t in __import__("tasks").summary(cfg)["open"]],
         "watch_market_position": (S.read_json(cfg["state_dir"] / "watch_state.json", {}).get("market_position") or {}),
         "params_changes_recent": [json.loads(x) for x in tail(cfg["dir"] / "logs" / "params.jsonl", 3000).splitlines()[1:] if x.strip().startswith("{")][-8:],
         "agent_notes_tail": tail(cfg["dir"] / "notes.md", 1500),
@@ -352,7 +378,7 @@ def log(cfg, entry):
 def tell(cfg, who, text, dry):
     """One message to the agent through the app chat, marked as the operator's role."""
     msg = f"[운영 {who}] {text}"
-    if not dry:
+    if not dry and who == "전략가":                   # analyst/auditor instructions are routine work (11-25: they held Opus all day)
         try:
             import escalate
             escalate.up(f"{who} 지시: {text[:120]}")
