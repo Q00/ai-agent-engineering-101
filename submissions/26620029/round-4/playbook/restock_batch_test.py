@@ -25,6 +25,13 @@ def test(run, kit):
     kq = [(402, {"quote": "q5", "total": 9000, "units": ["k1", "k2", "k3"], "pay": pay})]
     kp = run({"candidates": cands, "keep": {"A": 4}, "_sim": {"inventory": many, "quotes": kq}}, kit)
     assert kp["bought"][0]["sku"] == "A" and kp["bought"][0]["qty"] == 3, kp      # keep 4: inventory has A? no -> buys up to target in one quote
+    import time as _t
+    old = [(402, {"quote": "q4", "total": 2000, "units": [{"unit": "o1", "expires_at": _t.time() + 5 * 3600}], "pay": pay})]
+    ro = run({"candidates": [{"sku": "F", "name": "두부", "list_price": 5000, "shelf_hours": 24}], "_sim": {"inventory": inv, "quotes": old}}, kit)
+    assert ro["bought"][0]["status"] == "too_old", ro                            # 5 h left of a 24 h shelf: not paid
+    vk = run({"candidates": [{"sku": "G", "name": "계란", "list_price": 12900, "shelf_hours": 96}], "keep": {"G": 5},
+              "_sim": {"inventory": inv, "quotes": [(402, {"quote": "q3", "total": 6000, "units": [{"unit": "g1", "expires_at": _t.time() + 80 * 3600}], "pay": pay})], "sold12": {"G": 1}}}, kit)
+    assert vk["bought"][0]["qty"] == 1, vk                                        # sold 1 in 12 h: keep at most 1, not 5
     order = run({"candidates": [{"sku": "Q", "name": "찰보리빵 18개입", "list_price": 13500, "shelf_hours": 48},
                                 {"sku": "P", "name": "단팥빵 1개", "list_price": 3000, "shelf_hours": 48}],
                  "_sim": {"inventory": inv, "quotes": [(402, {"quote": "q9", "total": 1500, "units": ["p"], "pay": pay}),

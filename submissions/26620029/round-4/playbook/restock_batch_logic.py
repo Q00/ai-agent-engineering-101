@@ -36,6 +36,22 @@ def run(args, kit):
     import re
     big = lambda c: bool(re.search(r"(\d{2,}\s*(개입|개|봉|입|알|구|팩|병|T))|박스|[3-9]\s*kg|\d{2,}\s*kg|대용량|업소용", c.get("name", "")))
     cands = sorted(cands, key=lambda c: (big(c), cands.index(c)))           # small packs first: customers refuse 6-32 piece packs
+    sold12 = sim.get("sold12", {}) if sim else {}
+    if not sim and not args.get("candidates"):
+        try:
+            top = httpx.get(kit.market + "/api/ledger", params={"after": -1}, timeout=15).json()[-1]["seq"]
+            a, mine, now0 = max(0, top - 3000), set(), time.time()
+            while True:
+                rows = httpx.get(kit.market + "/api/ledger", params={"after": a}, timeout=30).json()
+                if not rows: break
+                for e in rows:
+                    d = e.get("data") or {}
+                    if e["kind"] == "join" and d.get("name") == kit.name: mine.add(d.get("url"))
+                    if e["kind"] == "settle" and (d.get("shop") in mine or d.get("shop") == kit.shop_url) and e["ts"] > now0 - 12 * 3600:
+                        sold12[d.get("sku")] = sold12.get(d.get("sku"), 0) + 1
+                a = rows[-1]["seq"]
+                if len(rows) < 500: break
+        except Exception: pass
     p = pathlib.Path("state/restock_test.json" if kit.testing else REC)
     rec = json.loads(p.read_text()) if p.exists() else []
     out, t0, last = [], time.monotonic(), 0.0
@@ -45,7 +61,11 @@ def run(args, kit):
         sku = c["sku"]
         tgt = int(keep.get(sku, 1))
         if have.get(sku, 0) >= tgt: continue
-        if sku in keep and (c.get("shelf_hours") or 999) <= 96: tgt = min(tgt, have.get(sku, 0) + 2)   # perishables: at most 2 a lot, fresher units
+        if sku in keep and (c.get("shelf_hours") or 999) <= 96:
+            tgt = min(tgt, have.get(sku, 0) + 2)   # perishables: at most 2 a lot, fresher units
+            # no more than we sold in the last 12 h (at least 1): 13 units expired, eggs were kept at 5 while we sold 1 in 12 h
+            tgt = min(tgt, max(1, sold12.get(sku, 0)))
+            if have.get(sku, 0) >= tgt: continue
         qty = min(tgt - have.get(sku, 0) if sku in keep else (1 if (c.get("shelf_hours") or 999) <= 48 or len(units) >= 40 else 2), room)
         if not sim: time.sleep(max(0.0, 10.5 - (time.monotonic() - last)))
         last = time.monotonic()
@@ -53,6 +73,10 @@ def run(args, kit):
         if st == 429: return {"ok": True, "window_closed": True, "wait": q.get("wait"), "bought": out}
         if st != 402 or not q.get("quote"): out.append({"sku": sku, "status": "no_quote", "http": st}); continue
         total, n = int(q["total"]), len(q.get("units") or []) or qty
+        sh = c.get("shelf_hours") or 0
+        lefts = [(float(u["expires_at"]) - time.time()) / 3600 for u in (q.get("units") or []) if isinstance(u, dict) and u.get("expires_at")]
+        if sh and lefts and min(lefts) < (0.5 if sh < 720 else 0.3) * sh:
+            out.append({"sku": sku, "status": "too_old", "hours_left": round(min(lefts), 1), "shelf_hours": sh}); continue   # not paid: the quote lapses
         if total / n > 0.65 * c["list_price"]: out.append({"sku": sku, "status": "too_dear", "unit_cost": total // n}); continue
         if total > 0.10 * bal or bal - total < max(floor, int(cj.get("breadth_floor", 0)) if sku not in core else floor): out.append({"sku": sku, "status": "cash_guard", "total": total}); continue
         if any(r["quote"] == q["quote"] for r in rec): continue

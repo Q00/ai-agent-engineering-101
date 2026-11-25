@@ -173,6 +173,13 @@ def _run(args, kit):
                 "state": "input_required"}
     p = pathlib.Path(RES); p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps({"reservations": hold}))
     rest = " 다른 상품: " + " / ".join(lines[1:]) + "." if len(lines) > 1 else ""
+    # one near-expiry unit of another product, offered cheap, so it sells before it is thrown away
+    soon = [u for u in units if u["sku"] != cos[0]["sku"] and u["unit"] not in others and u.get("expires_at")
+            and 1 < (float(u["expires_at"]) - now) / 3600 < 12 and int(lst.get(u["sku"]) or 0) > 0]
+    if soon:
+        u = min(soon, key=lambda x: float(x["expires_at"])); ul = (float(u["expires_at"]) - now) / 3600
+        nm = " ".join(u.get("name", "").replace("[", " ").replace("]", " ").split()[:3])
+        rest += f" 오늘만: {nm} {sale_price(int(lst[u['sku']]), int(u.get('cost') or 0), u.get('grade'), ul):,} 크레딧(남은 {ul:.0f}시간, '{nm.split()[-1]} 살게요')."
     nxt = loyalty(k + 1)
     tag = (f" {k}번째 구매라 {disc:.0%} 할인한 가격입니다." if disc else "") + (f" 다음 구매 때는 {nxt:.0%} 할인해 드립니다." if nxt else "")
     return {"reply": lines[0] + f". 이 상품의 결제서를 함께 드립니다(5분간 잡아 둡니다). 보증은 없습니다.{tag}{rest}", "data": cos[0], "state": "input_required"}
