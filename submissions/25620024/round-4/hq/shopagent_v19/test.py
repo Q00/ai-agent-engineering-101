@@ -11,7 +11,8 @@ class Resp:
         u = lambda i, sku, name, lp, cost, g: {'unit': f'u{i}-' + RUN, 'sku': sku, 'name': name, 'category': '', 'list_price': lp,
                                                'cost': cost, 'grade': g, 'expires_at': t, 'cert': 'c'}
         return {'units': [u(1, 'oat', '특 귀리', 3000, 1000, 'A'), u(2, 'egg', '한계란 유정란 20구', 12000, 6000, 'B'),
-                          u(3, 'yog', '그릭요거트 400g', 9000, 4500, 'B'), u(4, 'kim', '총각김치 2kg', 16000, 5000, 'C'), u(5, 'app', '사과 2kg', 9000, 4000, 'A')],
+                          u(3, 'yog', '그릭요거트 400g', 9000, 4500, 'B'), u(4, 'kim', '총각김치 2kg', 16000, 5000, 'C'), u(5, 'app', '사과 2kg', 9000, 4000, 'A'),
+                          {**u(6, 'fish', '손질 가자미 1팩', 12000, 6000, 'C'), 'expires_at': time.time() + 5 * 3600}],
                 'restock': {'open': False, 'opens_at': time.time() + 600}}
 
 
@@ -49,9 +50,11 @@ def test(run, kit):
         assert any('귀리' in x['name'] and x['grade'] == 'A' and type(x['price']) is int for x in sh['shelf']) and 'data' not in sh
         r = A('귀리 있나요?', 't1')                                                        # step 1: a plain question is answered by rules
         assert five(r, 'oat') and mode['calls'] == 0
-        assert math.ceil((1000 * 1.05 + 210 + 103) / .99) <= r['data']['price'] <= 3000   # the floor counts fee and gas
+        assert math.ceil((1000 * 1.10 + 210 + 103) / .99) <= r['data']['price'] <= 3000   # the floor: cost + 10% + fee + gas
         r = A('김치 있어요?', 't2')                                                        # only a C unit: say so and still quote it
         assert five(r, 'kim') and 'A·B등급은 지금 없어' in r['reply'] and mode['calls'] == 0
+        r = A('가자미 있어요?', 't2b')                                                    # under 6 h left: clearance at half of cost, said so
+        assert five(r, 'fish') and r['data']['price'] == 3000 and '임박 떨이' in r['reply']
         mode['want'] = ['계란']                                                            # step 2: a period of use goes to a manager
         r = A('계란 20구 얼마예요? 일주일 먹을 거예요', 't3')
         assert five(r, 'egg') and mode['calls'] == 1 and '손님의 이번 말' in mode['seen'] and '냉장 보관' in r['reply']
@@ -70,12 +73,12 @@ def test(run, kit):
         assert '② 다른 가게의 최근 거래가' in g['DESC'] and '⑥ 오픈 기념 특가 찬스' in g['DESC'] and '집밥 재료 전문' in g['DESC']
         now = int(time.time()); rr = {'A': .85, 'B': .73, 'C': .58}
         fresh = {'updated_at': now - 60, 'skus': {'s': {'A': {'min': 8000, 'median': 9000, 'n': 3}}}}
-        assert g['dyn_ref'](fresh, 's', 'A', rr, now) == 8000.0
-        assert abs(g['dyn_ref'](fresh, 's', 'B', rr, now) - 8000 / .85 * .73) < 1e-6
+        assert g['dyn_ref'](fresh, 's', 'A', rr, now) == 9000.0                               # the median, not the minimum
+        assert abs(g['dyn_ref'](fresh, 's', 'B', rr, now) - 9000 / .85 * .73) < 1e-6
         assert g['dyn_ref'](fresh, 'zz', 'A', rr, now) is None
         stale = {'updated_at': now - 7200, 'skus': fresh['skus']}
         assert g['dyn_ref'](stale, 's', 'A', rr, now) is None
-        assert g['dyn_price'](10000, 3000, 8500, 8000.0) == (7920, False)
+        assert g['dyn_price'](10000, 3000, 8500, 8000.0) == (7760, False)                     # 3% under the reference
         assert g['dyn_price'](10000, 8000, 8500, 8000.0) == (8000, True)
         assert g['dyn_price'](10000, 3000, 8500, None) == (8500, False)
         assert g['dyn_price'](7000, 3000, 5000, 8000.0) == (7000, False)

@@ -131,13 +131,15 @@ def buy_plan(root, top, ours, now):
         lp = t.get("list_price") or 0
         if t.get("kind") != "food" or not lp or lp > 30000 or t["sold"] < MIN_SOLD or t["sku"] in held:
             continue
-        max_unit_cost = int((t["median_price"] * 0.99 - 210) / 1.05)     # floor(cost) <= market median
+        max_unit_cost = int((t["median_price"] * 0.97 * 0.99 - 210 - GAS_SHARE) / 1.10)   # our floor <= our target price
         expect = int(lp * 0.6)                                           # costs seen so far: 50 to 57% of list
         if expect > max_unit_cost:
             continue                                                     # no margin even at the market median
-        margin = int(t["median_price"] * 0.99 - 210 - expect * 1.05 - GAS_SHARE)
-        if margin < MIN_MARGIN:
+        margin = int(t["median_price"] * 0.97 * 0.99 - 210 - expect - GAS_SHARE)   # at our price: 3% under the median
+        if margin < (MIN_MARGIN // 2 if t["sku"] in sold_out or t["sku"] in selling else MIN_MARGIN):   # proven here: half the bar
             continue                                                     # sells, but leaves too little (cheap items)
+        if not st.get("new_skus", True) and t["sku"] not in sold_out and t["sku"] not in selling:
+            continue                                                     # HQ: no new SKUs until sales are normal
         n = 1 if t["sku"] in selling else qty
         if total + expect * n > cap_window or len(held) + len(selling) + len(items) >= max_skus + (t["sku"] in selling):
             break

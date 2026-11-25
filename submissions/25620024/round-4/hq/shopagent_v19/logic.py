@@ -42,6 +42,7 @@ SYSTEM = """너는 한국의 온라인 식료품점 '아마-ZONE'의 {who}이다
 - 손님이 찾는 상품이 재고에 있으면 반드시 그 상품을 pick에 넣는다. 찾는 상품을 엉뚱한 다른 상품으로 바꾸지 않는다.
 - 손님이 여러 품목을 물으면 있는 품목은 모두 pick에 넣고(최대 3개), 재고에 없는 품목만 missing에 손님이 쓴 말 그대로 적는다. 하나가 없다고 전체를 없다고 하지 않는다.
 - 같은 상품에 등급이 여럿이면 A·B를 고른다. "c": true(C등급)는 A·B가 없을 때, 또는 손님이 더 싼 것을 원하거나 흥정이 안 맞거나 예산이 모자랄 때만 고른다.
+- "clearance": true 는 기한이 12시간 안쪽이라 원가 아래로 내놓은 떨이 상품이다. 오늘 바로 먹을 손님이나 싼 것을 찾는 손님에게는 먼저 권해도 된다(기한이 짧다는 말을 advice에 꼭 적는다).
 - 손님이 언제까지/며칠 동안 먹을지 말했으면 hours_left가 넉넉한 쪽을 고르고, 모자라면 advice에 그 사실을 먼저 적는다.
 - 예산을 말했으면 그 안에서 고른다. 넓게 물으면(추천, 반찬거리, 장보기) 상황에 맞는 것을 최대 3개 고른다.
 - 수량을 말하면 qty에 적는다(재고 count 안에서).
@@ -152,8 +153,8 @@ def dyn_ref(pr, sku, g, rr, now):
         return None
     e = s.get(g)
     try:
-        if isinstance(e, dict) and e.get('min'): return float(e['min'])
-        c = [float(v['min']) / rr[k] * rr[g] for k, v in s.items() if k in rr and isinstance(v, dict) and v.get('min')]
+        if isinstance(e, dict) and e.get('median'): return float(e['median'])
+        c = [float(v['median']) / rr[k] * rr[g] for k, v in s.items() if k in rr and isinstance(v, dict) and v.get('median')]
         return min(c) if c else None
     except Exception:
         return None
@@ -161,7 +162,7 @@ def dyn_ref(pr, sku, g, rr, now):
 
 def dyn_price(listed, floor, base, ref):
     if ref is None: return min(listed, max(floor, base)), False
-    t = min(int(ref * 0.99), int(ref) - 10)
+    t = int(ref * 0.97)                                  # 3% under the market median of the same grade (policy v5; was 1% under the minimum)
     return min(listed, max(floor, t)), t < floor
 
 
@@ -175,15 +176,18 @@ def shelf(inv, used, now):
         except Exception: continue
         ep = exp_epoch(u.get('expires_at'))
         if ep is not None and ep <= now: continue
-        floor = math.ceil((cost * 1.05 + 210 + GAS_SHARE) / .99)
-        if floor > listed: continue
+        floor = min(listed, math.ceil((cost * 1.10 + 210 + GAS_SHARE) / .99))   # cost + 10% + fee + gas; never above list
         sku = str(u.get('sku', ''))
         ref = dyn_ref(pr, sku, g, rr, now)
         price, hold = dyn_price(listed, floor, int(listed * rr[g]), ref)
         hours = None if ep is None else max(0, int((ep - now) / 3600))
+        clear = hours is not None and hours < 12          # clearance (policy v5): an expired unit loses all of its cost
+        if clear:
+            floor = max(1000, int(cost * (0.7 if hours >= 6 else 0.5)))
+            price = min(price, floor)
         ln = lines.setdefault((sku, g), {'sku': sku, 'name': str(u.get('name', sku)), 'grade': g, 'units': []})
         ln['units'].append({'unit': unit, 'price': price, 'floor': floor, 'hours': hours, 'hold': hold, 'ref': ref,
-                            'cert': u.get('cert')})
+                            'cert': u.get('cert'), 'clear': clear})
     out = []
     for i, ln in enumerate(sorted(lines.values(), key=lambda x: (x['name'], x['grade']))):
         ln['units'].sort(key=lambda x: (x['price'], -(x['hours'] or 0)))
@@ -199,6 +203,7 @@ def for_clerk(lines):
         row = {'id': ln['id'], 'name': ln['name'], 'grade': ln['grade'], 'hours_left': u['hours'], 'price': u['price'],
                'count': len(ln['units'])}
         if ln['grade'] == 'C': row['c'] = True
+        if u.get('clear'): row['clearance'] = True
         rows.append(row)
     return rows
 
@@ -410,6 +415,7 @@ def run(args, kit):
             note = ''
             if ln['grade'] == 'C': note += ' (A·B등급은 지금 없어 C등급으로 안내드립니다. 기한이 짧습니다)' if not any(
                 x['sku'] == ln['sku'] and x['grade'] in ('A', 'B') for x in lines) else ' (C등급: 기한이 짧은 대신 쌉니다)'
+            if u.get('clear'): note += ' (기한 임박 떨이: 오늘 드실 분께 원가 아래로 드립니다)'
             if promo and first and cut: note += ' · 오픈 기념 10% 할인 적용'
             if pct: note += f' · 흥정 {pct:g}% 적용'
             body.append('- ' + line_text(ln['name'], ln['grade'], u['hours'], price, note))
