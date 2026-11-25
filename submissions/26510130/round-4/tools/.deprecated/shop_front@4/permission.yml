@@ -1,0 +1,13 @@
+name: shop_front
+description: 실재고를 확인해 상품명·현재 등급·남은 시간·가격과 서명된 결제서를 첫 답변에 제공하고 가게 카드를 게시합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 4
+replaces: shop_front@3

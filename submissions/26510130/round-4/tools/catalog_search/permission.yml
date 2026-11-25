@@ -1,0 +1,8 @@
+name: catalog_search
+description: 도매 상품명을 검색합니다. args: terms, limit
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

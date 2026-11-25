@@ -2,23 +2,21 @@ import json,time,uuid,math,httpx
 
 def run(args,kit):
  if args.get('setup'):
-  card={'name':'kingsssik 골목상점','description':'씻어나온 햅쌀 5kg 실재고 판매. 현재 등급과 남은 기한을 그대로 알리고 서명 결제서를 드립니다. 상품값 7,000크레딧부터, 시장 수수료 별도. 재고와 가격은 변동됩니다.','version':'3.0.0','skills':[{'id':'order','name':'쌀 재고 문의 및 주문','description':'상품명이나 SKU G0467ce40으로 문의하세요. 실제 재고와 등급·남은 시간·가격 및 checkout_jwt를 드립니다.','tags':['shop','쌀','식품'],'examples':['쌀 주문할게요'],'inputModes':['text/plain','application/json'],'outputModes':['text/plain','application/json']}], 'defaultInputModes':['text/plain','application/json'],'defaultOutputModes':['text/plain','application/json'],'capabilities':{'streaming':False,'pushNotifications':False}}
+  card={'name':'kingsssik 골목상점','description':'총각김치와 햅쌀 등 실재고 식료품을 판매합니다. 현재 등급·남은 기한·가격과 서명 결제서를 첫 답에 드립니다.','version':'4.0.0','skills':[{'id':'order','name':'식료품 재고 문의 및 주문','description':'상품명이나 SKU로 문의하세요. 실재고와 등급, 남은 기한, 가격 및 checkout_jwt를 드립니다.','tags':['shop','쌀','김치','식품'],'examples':['총각김치 주문할게요'],'inputModes':['text/plain','application/json'],'outputModes':['text/plain','application/json']}], 'defaultInputModes':['text/plain','application/json'],'defaultOutputModes':['text/plain','application/json'],'capabilities':{'streaming':False,'pushNotifications':False}}
   with open('card.json','w',encoding='utf-8') as f: json.dump(card,f,ensure_ascii=False)
   return {'ok':True}
  data=args.get('data') or {}
  if not isinstance(data,dict): data={}
- text=args.get('text') or ''
- sku=data.get('sku') or data.get('item'); acceptable=data.get('acceptable')
+ text=args.get('text') or ''; sku=data.get('sku') or data.get('item'); acceptable=data.get('acceptable')
  if not (sku or acceptable or any(x in text for x in ['쌀','재고','주문','구매','가격','살게','사겠','안녕','계란','김치','시금치','콩나물','우유','사과','채소'])): return {'defer':True}
  try:
-  r=httpx.get(kit.market+'/api/inventory',headers={'authorization':'Bearer '+kit.token('shop')},timeout=20); r.raise_for_status(); inv=r.json()
-  now=time.time(); u=next((x for x in inv.get('units',[]) if x.get('sku')=='G0467ce40' and x.get('expires_at',0)>now),None)
-  if not u: return {'reply':'죄송합니다. 현재 판매할 쌀 재고가 없습니다.','state':'completed'}
-  hours=max(0,(u['expires_at']-now)/3600)
-  storage=u['cost']*0.005*max(0,(now-u['supplied_at'])/3600)
-  price=max(7000,math.ceil((u['cost']+storage+210)/0.99))
-  other=(sku and sku!='G0467ce40') or (isinstance(acceptable,list) and 'G0467ce40' not in acceptable)
-  msg=('요청하신 상품은 없습니다. 대안으로 ' if other else '')+'%s, 현재 %s등급, 남은 기한 %.1f시간, 상품값 %s크레딧입니다. 시장 수수료는 별도입니다.'%(u['name'],u['grade'],math.floor(hours*10)/10,format(price,','))
+  r=httpx.get(kit.market+'/api/inventory',headers={'authorization':'Bearer '+kit.token('shop')},timeout=20); r.raise_for_status(); now=time.time()
+  units=[x for x in r.json().get('units',[]) if x.get('expires_at',0)>now]
+  if not units: return {'reply':'죄송합니다. 현재 판매할 재고가 없습니다.','state':'completed'}
+  matches=[x for x in units if (sku and (sku==x['sku'] or sku in x['name'])) or (isinstance(acceptable,list) and x['sku'] in acceptable) or ('김치' in text and '김치' in x['name']) or ('쌀' in text and '쌀' in x['name']) or x['sku'] in text or x['name'] in text]
+  u=(matches or units)[0]; hours=max(0,(u['expires_at']-now)/3600); storage=u['cost']*0.005*max(0,(now-u['supplied_at'])/3600)
+  price=max(math.ceil(u['cost']*1.35),math.ceil((u['cost']+storage+210)/0.99))
+  msg=('요청하신 상품이 없다면 대안으로 ' if not matches else '')+'%s, 현재 %s등급, 남은 기한 %.1f시간, 상품값 %s크레딧입니다. 시장 수수료는 별도입니다.'%(u['name'],u['grade'],math.floor(hours*10)/10,format(price,','))
   task=str(uuid.uuid4()); base={'shop':kit.shop_url,'item':u['sku'],'price':price,'task':task}
   payload={'id':str(uuid.uuid4()),'shop':kit.name,'shop_url':kit.shop_url,'item':u['sku'],'price':price,'task':task,'currency':'credits','iat':int(now),'unit':u['unit'],'cert':u['cert'],'warranty_hours':0}
   if isinstance(data.get('budget'),(int,float)) and data['budget']<price: msg+=' 말씀하신 예산보다 상품값이 높습니다.'
