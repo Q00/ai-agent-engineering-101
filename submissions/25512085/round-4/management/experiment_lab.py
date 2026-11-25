@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+import tempfile
 import time
 
 import experiment_policy as p
@@ -23,10 +24,56 @@ def valid_results(result):
             and all(x in ("pass","fail","unverified") for x in result.values()))
 
 
+def _sync_path(path):
+    if os.name=="posix":
+        fd=os.open(path,os.O_RDONLY|os.O_DIRECTORY)
+        try:os.fsync(fd)
+        finally:os.close(fd)
+
+
+def _exclusive(directory,name,data):
+    dest=directory/name
+    if dest.exists():
+        if p.read(dest,max(20000,len(data)))!=data:raise ValueError("handoff conflict")
+        return
+    with tempfile.NamedTemporaryFile(dir=directory,delete=False,prefix=".stage-") as f:
+        tmp=Path(f.name);f.write(data);f.flush();os.fsync(f.fileno())
+    try:
+        try:os.link(tmp,dest)
+        except FileExistsError:
+            if p.read(dest,max(20000,len(data)))!=data:raise ValueError("handoff conflict")
+    finally:
+        tmp.unlink(missing_ok=True)
+    _sync_path(directory)
+
+
+def handoff(s,public):
+    """Durable terminal results until acknowledged. Never send drafts, model prompts or trading records."""
+    if s.get("phase")!="done" or not s.get("completed_at") or public["state"]!=s.get("verdict"):
+        return
+    directory=p.STATE/"acceptance-outbox"
+    if directory.is_symlink():raise ValueError("unexpected handoff path")
+    directory.mkdir(mode=0o700,exist_ok=True)
+    data=(json.dumps({**public,"updated":s["completed_at"]},ensure_ascii=True,sort_keys=True,separators=(",",":"))+"\n").encode()
+    ident=p.sha(data)
+    last=p.STATE/"acceptance-last.json"
+    if p.record(last).get("id")==ident:return
+    if sum(1 for _ in directory.iterdir())>256:raise ValueError("handoff full: results retained in lab state")
+    for key,file,cap in (("baseline","baseline.py",12000),("candidate","candidate.py",16000)):
+        if s.get(key) and (p.STATE/file).is_file():
+            b=p.read(p.STATE/file,cap)
+            if p.sha(b)==s[key]:_exclusive(directory,s[key]+".src",b)
+    _exclusive(directory,ident+".json",data)
+    p.save(last,{"id":ident});_sync_path(p.STATE)
+
+
 def publish(s, state, now):
     public={k:s[k] for k in ("schema","suite","baseline","candidate","before","after","called")}
     public.update(state=state,updated=now,model=p.MODEL if s["called"] else None,
                   effort=p.EFFORT if s["called"] else None,applied=False)
+    handoff(s,public)
+    if s.get("completed_at") and state==s.get("verdict"):
+        public["updated"]=s["completed_at"]
     prev=p.record(p.REPORT)
     # This is a historical experiment. Polling must not make an old result look recent.
     if not prev or any(prev.get(k)!=v for k,v in public.items() if k!="updated"):
@@ -38,7 +85,7 @@ def persist(s):
 
 
 def finish(s,state,now):
-    s.update(phase="done",verdict=state)
+    s.update(phase="done",verdict=state,completed_at=now)
     persist(s);publish(s,state,now)
     return state
 
