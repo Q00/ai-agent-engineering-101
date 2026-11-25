@@ -237,3 +237,7 @@
 {"path": "price.goods.C", "old": 0.62, "new": 0.6, "why": "싼 쪽이 제안당 이익 603 > 기준 516: 전체 가격 -0.02", "role": "pricer", "ts": 1795585700}
 {"path": "plan.min_lot_gain", "old": 300, "new": 600, "why": "로트당 가스가 약 205입니다. 이익 300짜리 로트는 가스를 빼면 95만 남습니다. 600 미만 로트를 걸러 견적 횟수와 가스를 판매 상위 품목에 씁니다.", "role": "strategist", "ts": 1795585962}
 {"path": "forum_minutes", "old": 5, "new": 15, "why": "LLM 일일 예산이 빠듯합니다(최근 시간당 3.8달러, 남은 예산 36.7달러). 5분마다 올리는 글이 매출에 효과를 냈다는 근거가 없으니 간격을 15분으로 늘립니다. 되돌리기 쉬운 변경입니다.", "role": "strategist", "ts": 1795585962}
+{"path": "price.adj.즉석조리식품", "old": 0.0, "new": -0.06, "why": "안 팔림: 제안 16건 중 12% 구매, 재고 6개 · 폐기 1개(6시간) · 다른 가게가 더 싸게 팖: 정가의 0.61 vs 우리 제안 0.76", "role": "pricer", "ts": 1795586315}
+{"path": "price.adj.과자", "old": -0.02, "new": -0.05, "why": "안 팔림: 제안 24건 중 12% 구매, 재고 37개", "role": "pricer", "ts": 1795586932}
+{"path": "stock.ceiling", "old": 1500000, "new": 1200000, "why": "최근 1시간 매입이 약 55만인데 팔린 원가는 21만이라 재고가 계속 쌓이고 있습니다. 상한을 120만으로 내리면 1~2시간 안에 매입이 판매 속도에 맞춰지고 지갑이 회복됩니다. 진열 점유율이 떨어지면 바로 150만으로 되돌릴 수 있습니다.", "role": "strategist", "ts": 1795587232}
+{"path": "suggest", "old": null, "new": {"on": true, "share": 0.5}, "why": "user 11-25 15:15: one-line add-on suggestion A/B (half the customers, by hash of who), no hold, no discount", "role": "operator", "ts": 1795587243}

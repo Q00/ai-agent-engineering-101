@@ -77,6 +77,48 @@ def evaluate(cfg, now=None):
         why.append(f"여러 품목 주문에서 원가 아래 판매 {len(below)}건")
     out["verdict"] = "rollback" if why else ("ok" if m["visits"] >= 15 else "too_early")
     out["why"] = why
+    out["suggest"] = suggest_arms(visits, sold)
+    return out
+
+
+def suggest_arms(visits, sold):
+    """The add-on suggestion A/B (params.suggest): arm 1 gets one line '함께 많이 사세요: …', arm 0 does not.
+    Per arm ('visits' here are customers in the window): units bought, margin, and how often a suggested SKU was bought.
+    verdict: 'off' when arm 1 earns less per visit by 10%+ with 60+ visits per arm, 'all' when it earns 10%+ more
+    with 100+ visits per arm, else 'wait'. ops/watch.py check_multi applies it to params.suggest."""
+    # per customer, not per reply: a customer who takes the suggestion asks again and gets it in a later reply
+    arms = {0: Counter(), 1: Counter()}
+    per = defaultdict(list)
+    for (who, _t), os_ in visits.items():
+        per[who].extend(os_)
+    for who, os_ in per.items():
+        a = next((o.get("sug_arm") for o in os_ if o.get("sug_arm") in (0, 1)), None)
+        if a is None:
+            continue
+        c = arms[a]
+        c["visits"] += 1
+        sugs = {o.get("sug") for o in os_ if o.get("sug")}
+        c["suggested"] += bool(sugs)
+        seen = set()
+        for o in os_:
+            if o.get("unit") in sold and o["unit"] not in seen:
+                seen.add(o["unit"])
+                amt = sold[o["unit"]]
+                c["bought"] += 1
+                c["margin"] += amt - amt // 100 - 210 - int(o.get("cost") or 0)
+                c["sug_bought"] += o.get("sku") in sugs
+    out = {}
+    for a, c in arms.items():
+        v = max(c["visits"], 1)
+        out[f"arm{a}"] = {"visits": 0, "bought": 0, "margin": 0, "suggested": 0, "sug_bought": 0, **c, "units_per_visit": round(c["bought"] / v, 3), "margin_per_visit": round(c["margin"] / v)}
+    a0, a1 = out["arm0"], out["arm1"]
+    n = min(a0.get("visits", 0), a1.get("visits", 0))
+    if n >= 60 and a1["margin_per_visit"] < 0.9 * a0["margin_per_visit"]:
+        out["verdict"] = "off"
+    elif n >= 100 and a1["margin_per_visit"] > 1.1 * a0["margin_per_visit"]:
+        out["verdict"] = "all"
+    else:
+        out["verdict"] = "wait"
     return out
 
 

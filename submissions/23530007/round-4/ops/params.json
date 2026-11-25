@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 94,
+  "version": 98,
   "price": {
     "long_life": {
       "d14": 0.96,
@@ -31,8 +31,9 @@
       "우유/두유": 0.0,
       "요거트": -0.01,
       "신선생선": -0.06,
-      "과자": -0.02,
-      "반찬/젓갈": 0.02
+      "과자": -0.05,
+      "반찬/젓갈": 0.02,
+      "즉석조리식품": -0.06
     }
   },
   "hold_seconds": 240,
@@ -42,7 +43,7 @@
     "brake_on": 0.05,
     "brake_off": 0.02,
     "floor": 400000,
-    "ceiling": 1500000,
+    "ceiling": 1200000,
     "wallet_reserve": 1500000
   },
   "plan": {
@@ -68,7 +69,7 @@
     ]
   },
   "forum_minutes": 15,
-  "updated": "2026-11-25T14:52:42+09:00",
+  "updated": "2026-11-25T15:13:52+09:00",
   "updated_by": "strategist",
   "shelf": {
     "min_units": 260,
@@ -81,5 +82,10 @@
       "list_max": 4000,
       "shelf_hours_min": 720
     }
+  },
+  "suggest": {
+    "on": true,
+    "share": 0.5,
+    "_doc": "one-line add-on suggestion after an offer (A/B by customer: arm 1 = hash(who)%100 < share*100). No hold, no discount; the customer asks for it to get a checkout. Pairs come from the market's co-purchases (veg hub). ops/multi_guard.py compares the arms."
   }
 }
