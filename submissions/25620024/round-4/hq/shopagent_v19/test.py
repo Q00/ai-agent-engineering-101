@@ -82,7 +82,7 @@ def test(run, kit):
         r = A('오늘 저녁 반찬 추천해 주세요', 't7')                                          # nothing on the shelf matches: the shelf list, no checkout
         assert 'data' not in r and '지금 드릴 수 있는 것' in r['reply']
         r = A('혹시 신고배 지금도 재고 넉넉한가요', 't7b')                                   # a manager would have read this; the shelf finds it by name
-        assert r['data']['item'] == 'pear' and 'cert' not in r['data'] and r['data']['warranty_hours'] == 24 and '보증은 구매 후 24시간' in r['reply']
+        assert r['data']['item'] == 'pear' and 'cert' not in r['data'] and r['data']['warranty_hours'] == 24 and '보증은 구매 후 24시간' in r['reply'] and '비어' not in r['reply']
         assert five(A('귀리 주세요', 't8'), 'oat')
         assert '② 다른 가게의 최근 거래가' in g['DESC'] and '⑥ 오픈 기념 특가 찬스' in g['DESC'] and '집밥 재료 전문' in g['DESC']
         now = int(time.time()); rr = {'A': .85, 'B': .73, 'C': .58}
@@ -122,6 +122,13 @@ def test(run, kit):
         httpx.get = lambda *a, **k: Resp()
         assert g['customer_memo']('한 번도 안 온 손님-zz') == ''                               # nothing on file: no memo, nothing invented
         assert g['vip_of']('한 번도 안 온 손님-zz') is None
+        assert g['spec_gap']('우포 계란 60구는 재고가 없고', '한계란 유정란 20구') == '60구 / 20구' and g['spec_gap']('계란 20구를 찾았는데', '한계란 유정란 20구') is None
+        L = [{'id': 'i1', 'sku': 'egg', 'name': '한계란 유정란 20구', 'grade': 'B', 'units': [{'hours': 50, 'price': 8000}]}]
+        c = g['care_lines']('이태식-c58c', [{'kind': 'lead', 'wanted': '계란', 'item': '한계란 유정란 20구', 'sku': 'egg', 'spec_gap': '60구 / 20구'}], L, None)
+        assert '이태식님' in c[0] and '규격과 다릅니다' in c[0]                                    # we told them on the forum: say what differs
+        c = g['care_lines']('이태식-c58c', [{'kind': 'lead', 'wanted': '계란', 'item': '한계란 유정란 20구', 'sku': 'egg'}], [], None)
+        assert '다른 분께 팔렸습니다' in c[0] and '죄송' in c[0]                                   # it sold out since: say so and apologise
+        assert '고쳤습니다' in g['care_lines']('김은선-6a20', [{'kind': 'payment_failed'}], [], None)[0]
         assert g['rule_pick']('귀리 있나요?', [], None) is None                             # nothing in stock matches: not a rule answer
     finally:
         httpx.get, httpx.post = old_get, old_post

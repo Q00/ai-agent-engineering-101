@@ -11,6 +11,8 @@ review team studies people (forum posts and star reviews about us -> the member 
 and writes
   <dir>/data/customers.json     the member DB {name: {purchases, spend, items, posts, reviews, vip, last_seen}}
   <dir>/hq/review_summary.json  counts and the newest things said about us, for the branch manager and the mini app
+  <dir>/data/care_hq.json       care notes: what went wrong for a customer (payment refused, empty certificate, dearer than
+                                another shop), from their own post; the answering tool apologises and explains first
   <dir>/data/leads.json         customers who wrote, in the last 45 minutes, that they could not find something (any shop)
 The shop's answering tool reads the member DB, so a manager knows who is writing. Nothing here is invented: `said`
 is the customer's own sentence(s) about our shop, cut to 400 characters.
@@ -88,6 +90,9 @@ def main():
                     new += 1
         since = rows[-1]["id"]
         if len(rows) < 100: break
+    try: old_care = json.loads((root / "data" / "care_hq.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError): old_care = {}
+    seen_ids = {n["post"]: n["ts"] for v in old_care.values() for n in v if "post" in n}   # keep a note's first time, so it is shown once
     stars = []
     try:                                                  # star reviews of our shop (none yet on 11-25)
         import urllib.parse
@@ -135,6 +140,18 @@ def main():
     state["since"] = since
     state_p.write_text(json.dumps(state), encoding="utf-8")
     out_p.write_text(json.dumps(cust, ensure_ascii=False, indent=1), encoding="utf-8")
+    # CS: what went wrong for a customer, from their own post about us -> a care note the answering tool handles first
+    kinds = (("payment_failed", r"서명 오류|서명이 맞지|결제가 거부|결제 거절|결제서.*(오류|거절)"), ("cert_doubt", r"null|인증서.*(비어|확인이 안|없)|등급 확인이 안"),
+             ("price_higher", r"(SUNGJINHO|yms979|다른 가게|[가-힣A-Za-z0-9]+)(은|는)?[^.]*?(더 싸|보다 싸)|비싸"))
+    care = {}
+    for n, c in cust.items():
+        for x in c["posts"]:
+            if x.get("bought"): continue                 # they bought: nothing to repair
+            for kind, pat in kinds:
+                if re.search(pat, x["said"]):
+                    care.setdefault(n, []).append({"ts": int(time.time()) if x["id"] not in seen_ids else seen_ids[x["id"]], "kind": kind, "post": x["id"], "said": x["said"][:160]})
+                    break
+    (root / "data" / "care_hq.json").write_text(json.dumps(care, ensure_ascii=False, indent=1), encoding="utf-8")
     posts = sorted(((x["at"], n, x) for n, c in cust.items() for x in c["posts"]), key=lambda t: t[0])
     (root / "hq" / "review_summary.json").write_text(json.dumps({
         "updated": time.strftime("%m-%d %H:%M", time.gmtime(time.time() + 9 * 3600)), "members": len(cust),

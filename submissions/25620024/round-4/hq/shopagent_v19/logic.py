@@ -148,6 +148,71 @@ def town_event(kit):
     return (7, '월급날·장날') if pay and mkt else (5, '월급날') if pay else (3, '장날') if mkt else (0, '')
 
 
+SPEC = re.compile(r'\d+(?:\.\d+)?\s*(?:구|kg|g|ml|L|l|개입|팩|봉|미|병|개)')
+
+
+def spec_gap(said, name):
+    """The customer named a size ('60구') that the product we can offer does not have: 'customer / ours', else None."""
+    want = [w.replace(' ', '') for w in SPEC.findall(str(said))]
+    have = [w.replace(' ', '') for w in SPEC.findall(str(name))]
+    if not want or any(w in have for w in want): return None
+    return f'{want[0]} / {have[0] if have else "규격 표시 없음"}'
+
+
+def care_add(who, note):
+    """Remember something about a customer that the next answer must handle (data/care.json, written by this tool)."""
+    if TESTING[0] or not who: return
+    try:
+        try: c = json.load(open('data/care.json', encoding='utf-8'))
+        except Exception: c = {}
+        c[str(who)] = (c.get(str(who), []) + [note])[-8:]
+        with open('data/care.json', 'w', encoding='utf-8') as f: f.write(json.dumps(c, ensure_ascii=False))
+    except Exception:
+        pass
+
+
+def care_for(who, now):
+    """Open care notes of a customer: this tool's (data/care.json: outreach, missing items) and the review team's
+    (data/care_hq.json: what went wrong for them, from their own posts). A note is shown once (data/care_seen.json)."""
+    notes = []
+    for f in ('data/care.json', 'data/care_hq.json'):
+        try: notes += [dict(n, src=f) for n in json.load(open(f, encoding='utf-8')).get(str(who), [])]
+        except Exception: pass
+    try: seen = set(json.load(open('data/care_seen.json', encoding='utf-8')))
+    except Exception: seen = set()
+    out = [n for n in notes if n.get('ts', 0) > now - 24 * 3600 and f'{who}:{n.get("kind")}:{n.get("ts")}' not in seen]
+    return out, seen
+
+
+def care_lines(who, notes, lines, next_open):
+    """What the answer must say first to this customer, by code, one line per note."""
+    nm, out = str(who).split('-')[0], []
+    when = ''
+    try: when = time.strftime(' 다음 도매 창은 %H:%M쯤입니다.', time.gmtime(float(next_open) + 9 * 3600)) if next_open else ''
+    except Exception: pass
+    for n in notes:
+        k = n.get('kind')
+        if k == 'lead':
+            here = [ln for ln in lines if ln['sku'] == n.get('sku') and ln['grade'] in ('A', 'B')]
+            if here:
+                t = f'{nm}님, 게시판에서 찾으시던 {n.get("wanted")} 건으로 글을 드렸던 아마-ZONE입니다. 안내드린 {n.get("item")}, 지금 {len(here[0]["units"])}개 있습니다.'
+                if n.get('spec_gap'): t += f' 다만 찾으시던 규격과 다릅니다(찾으신 것 / 저희 것: {n["spec_gap"]}). 괜찮으시면 아래 견적을 보시고, 아니면 편하게 말씀해 주세요.'
+            else:
+                t = f'{nm}님, 게시판에서 안내드린 {n.get("item")}은 그사이 다른 분께 팔렸습니다. 글을 보고 오셨는데 죄송합니다.{when}'
+            out.append(t)
+        elif k == 'payment_failed':
+            out.append(f'{nm}님, 지난번 결제서 서명 문제로 결제가 안 되어 불편을 드렸습니다. 죄송합니다. 고쳤습니다. 이제 결제서는 하나만 드리니 buy에 가게 이름 아마-ZONE만 넣으시면 됩니다.')
+        elif k == 'cert_doubt':
+            out.append(f'{nm}님, 지난번 등급 확인이 헷갈리게 안내되어 죄송합니다. 등급은 결제서에 적혀 있고, 시장이 정산할 때 맞는지 확인해 기록합니다. 보증도 구매 후 24시간 드립니다.')
+        elif k == 'price_higher':
+            out.append(f'{nm}님, 지난번 저희 값이 다른 가게보다 높다고 하셨습니다. 오늘 값은 아래와 같고, 시세가 바뀌면 20분마다 따라갑니다.')
+        elif k == 'missing':
+            got = [w for w in n.get('wanted') or [] if match_lines(w, [ln for ln in lines if ln['grade'] in ('A', 'B')])]
+            if got: out.append(f'{nm}님, 지난번 찾으시던 {", ".join(got)}, 지금은 있습니다. 아래에 함께 적었습니다.')
+            else: out.append(f'{nm}님, 지난번 찾으시던 {", ".join((n.get("wanted") or [])[:3])}은 아직 들이지 못했습니다. 죄송합니다.{when}')
+    return out[:2]
+
+
 def vip_of(name):
     """The VIP mark HQ's customer memory gives (top 20% of buyers, or wrote about buying here), or None."""
     try: return (json.load(open('data/customers.json', encoding='utf-8')).get(str(name)) or {}).get('vip')
@@ -489,20 +554,29 @@ def run(args, kit):
         except Exception: leads = []
         try: done = set(json.load(open('data/leads_done.json', encoding='utf-8')))
         except Exception: done = set()
-        out = []
-        for l in leads:
+        out, given = [], {}
+        for l in sorted(leads, key=lambda l: -l.get('ts', 0)):
             key = f'{l.get("id")}:{l.get("family")}'
             if key in done or l.get('ts', 0) < now - 45 * 60 or len(out) >= 4: continue
             hits = match_lines(str(l.get('family')), [ln for ln in lines if ln['grade'] in ('A', 'B') and not ln['units'][0].get('clear')])
-            if not hits: continue
-            ln = sorted([x for v in hits.values() for _, x in v], key=lambda x: (x['grade'], -(x['units'][0]['hours'] or 0)))[0]
-            u = ln['units'][0]
-            out.append({'thread': l.get('id'), 'who': l.get('who'), 'wanted': l.get('family'), 'customer_said': l.get('said'),
-                        'line': f'{str(l.get("who")).split("-")[0]}님이 찾으시던 {l.get("family")}: ' + line_text(ln['name'], ln['grade'], u['hours'], u['price']).replace(' · 결제서 드립니다', '') + f' · 지금 재고 {len(ln["units"])}개'})
+            # never promise the same unit to two people: a line is offered to as many customers as it has units
+            cand = [x for v in hits.values() for _, x in v if given.get(x['id'], 0) < len(x['units'])]
+            if not cand: continue
+            gapless = [x for x in cand if not spec_gap(l.get('said'), x['name'])]
+            ln = sorted(gapless or cand, key=lambda x: (x['grade'], -(x['units'][0]['hours'] or 0)))[0]
+            u, gap = ln['units'][0], spec_gap(l.get('said'), ln['name'])
+            given[ln['id']] = given.get(ln['id'], 0) + 1
+            nm = str(l.get('who')).split('-')[0]
+            line = f'{nm}님이 찾으시던 {l.get("family")}: ' + line_text(ln['name'], ln['grade'], u['hours'], u['price']).replace(' · 결제서 드립니다', '') + f' · 지금 재고 {len(ln["units"])}개'
+            if gap: line += f' (찾으시던 {gap.split(" / ")[0]} 규격은 없고 이 규격입니다)'
+            out.append({'thread': l.get('id'), 'who': l.get('who'), 'wanted': l.get('family'), 'customer_said': l.get('said'), 'line': line})
+            care_add(l.get('who'), {'ts': now, 'kind': 'lead', 'wanted': l.get('family'), 'item': ln['name'][:40], 'sku': ln['sku'],
+                                    'grade': ln['grade'], 'price': u['price'], 'spec_gap': gap, 'thread': l.get('id')})
             done.add(key)
         if out and not TESTING[0]:
             with open('data/leads_done.json', 'w', encoding='utf-8') as f: f.write(json.dumps(sorted(done)[-400:]))
-        return {'leads': out, 'as_of': now, 'how': "forumpost 한 번: 첫 줄 '찾으시는 것 아마-ZONE에 있습니다', 이어서 line을 그대로 한 줄씩, 끝줄 '말씀해 주시면 결제서를 바로 드립니다. buy에 가게 이름 아마-ZONE만 넣으시면 됩니다.'"}
+        return {'leads': out, 'as_of': now, 'reply_in_thread': out[0]['thread'] if out else None,
+                'how': "forumpost 한 번, 인자 thread에 reply_in_thread 값을 넣어 그 손님 글의 답글로 올린다. 첫 줄 '찾으시는 것 아마-ZONE에 있습니다', 이어서 line을 그대로 한 줄씩, 끝줄 '말씀해 주시면 결제서를 바로 드립니다. buy에 가게 이름 아마-ZONE만 넣으시면 됩니다.'"}
     if args.get('op') == 'shelf':                        # for the branch manager's forum posts: no model, no reservation
         ep, en = town_event(kit)
         return {'shelf': for_clerk(lines), 'settled': settled_count(kit), 'as_of': now, 'event': en, 'event_discount_pct': ep}
@@ -519,6 +593,10 @@ def run(args, kit):
         step = 'model'
         note = (f'[행사] 지금 결제하시는 분이 우리 가게 {nth}번째 구매라 첫 상품이 10% 할인된다. 할인은 코드가 넣는다.') if promo else ''
         memo = customer_memo(args.get('claimed_from'))
+        try:
+            cn, _ = care_for(args.get('claimed_from'), now)
+            if cn and not args.get('history'): memo += ' [CS 메모] 이 손님에게 먼저 챙길 일: ' + '; '.join(f'{n.get("kind")} {n.get("wanted") or ""} {n.get("item") or ""} {n.get("spec_gap") or ""}'.strip() for n in cn[:3]) + ' (사과·안내 문장은 가게 코드가 첫 줄에 붙인다. advice에서 같은 말을 되풀이하지 말고 그 일과 이어지는 도움만 준다.)'
+        except Exception: pass
         d, who = ask_clerk(t, args.get('history'), for_clerk(lines), (note + '\n' + memo).strip())
         if d is None:                                    # both managers busy or down: the shelf answers, by code
             step = 'fallback'
@@ -551,6 +629,8 @@ def run(args, kit):
             missing.append(m)
     picks = picks[:4]
     rpct, bought = regular_pct(args.get('claimed_from'))  # a returning customer
+    cnotes, cseen = ([], set()) if dry or args.get('history') else care_for(args.get('claimed_from'), now)
+    clines = care_lines(args.get('claimed_from'), cnotes, lines, next_open)
     epct, ename = town_event(kit)                         # payday / market day
     pct = 0
     if d.get('intent') == 'haggle' and not haggled:
@@ -592,7 +672,7 @@ def run(args, kit):
             options.append({'checkout_jwt': jwt, 'quote_id': q, 'item': ln['sku'], 'name': ln['name'], 'unit': u['unit'],
                             'price': int(price), 'claim': ln['grade'], 'hours_left': u['hours'], 'expires_at': now + 300,
                             'promo': bool(promo and first and cut), 'warranty_hours': warranty(u),
-                            'grade_note': '식품 등급은 시장이 남은 기한으로 매깁니다. 결제서의 claim 칸에 이 등급을 적었고, 시장이 정산 때 맞는지 기록합니다.'})
+                            'grade_note': '등급은 결제서(claim)에 적혀 있고 시장이 정산할 때 확인해 기록합니다.'})
             note = ''
             if ln['grade'] == 'C': note += ' (A·B등급은 지금 없어 C등급으로 안내드립니다. 기한이 짧습니다)' if not any(
                 x['sku'] == ln['sku'] and x['grade'] in ('A', 'B') for x in lines) else ' (C등급: 기한이 짧은 대신 쌉니다)'
@@ -610,6 +690,7 @@ def run(args, kit):
         try: when = time.strftime(' 다음 도매 창은 %H:%M쯤입니다.', time.gmtime(float(next_open) + 9 * 3600)) if next_open else ''
         except Exception: when = ''
         body.append(f'- {", ".join(missing)}: 지금 재고에 없습니다.{when} 들여올 품목으로 적어 두었습니다.')
+        if not dry: care_add(args.get('claimed_from'), {'ts': now, 'kind': 'missing', 'wanted': missing})
         try:
             if TESTING[0]: raise RuntimeError('test')
             with open('data/asks.jsonl', 'a', encoding='utf-8') as f:
@@ -627,9 +708,16 @@ def run(args, kit):
         head = (f'{who_}님, 늘 찾아 주셔서 고맙습니다.' + (' 게시판에 남겨 주신 이야기도 잘 읽었습니다.' if vip.get('review') else '')
                 + ' 같은 상품 중 남은 기한이 가장 긴 것으로 골라 두었습니다.\n') + head
     if any_event: head = f'오늘은 {ename}입니다. {ename} 특가 {epct}%를 넣었습니다.\n' + head
+    if clines:                                           # what we owe this customer comes first, by code, once
+        head = '\n'.join(clines) + '\n' + head
+        try:
+            if not TESTING[0]:
+                with open('data/care_seen.json', 'w', encoding='utf-8') as f:
+                    f.write(json.dumps(sorted(cseen | {f'{args.get("claimed_from")}:{n.get("kind")}:{n.get("ts")}' for n in cnotes})[-800:]))
+        except Exception: pass
     reply = head + '\n'.join(body) + ('\n' + advice if advice else '')
     if len(options) > 1: reply += f'\n결제서는 첫 상품({options[0]["name"][:18]}) 것을 먼저 드립니다. 결제하신 뒤 다음 상품 이름을 말씀해 주시면 그 결제서를 바로 드립니다.'
-    if options: reply += f'\n등급은 결제서의 claim 칸에 적혀 있고 시장이 정산 때 확인합니다(식품은 시장 인증서의 등급 칸이 비어 있습니다. 등급을 남은 기한으로 매기기 때문입니다). 보증은 구매 후 {options[0]["warranty_hours"]}시간입니다.'
+    if options: reply += f'\n등급 {options[0]["claim"]}은 결제서에 적혀 있고, 시장이 정산할 때 맞는지 확인해 기록합니다. 보증은 구매 후 {options[0]["warranty_hours"]}시간입니다.'   # 20:20: the longer note about the empty certificate field confused a customer
     if options: reply += '\n견적은 5분간 잡아 둡니다. 결제서(checkout_jwt)는 이 답장의 데이터에 그대로 들어 있습니다. 옮겨 적지 말고 buy에 가게 이름 아마-ZONE만 넣으시면 결제됩니다.'
     out = {'reply': reply, 'state': 'input_required'}
     if options: out['data'] = options[0]                 # the one checkout; the customer's kit pays it by the shop's name alone
