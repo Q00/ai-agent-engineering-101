@@ -53,6 +53,12 @@ def main():
             if x.get("kind") == "settle" and d.get("sku") and d.get("amount") is not None:
                 state["sales"].append({"ts": x["ts"], "shop": str(d.get("shop", "")).rstrip("/"), "sku": d["sku"],
                                        "name": d.get("name"), "grade": d.get("grade"), "amount": int(d["amount"])})
+                if state["shops"].get(str(d.get("shop", "")).rstrip("/")) == a.name:
+                    state.setdefault("ours", {}).setdefault(d["sku"], {"bought": 0, "sold": 0})["sold"] += 1
+            if x.get("kind") == "supply" and d.get("shop") == a.name and d.get("sku"):
+                o = state.setdefault("ours", {}).setdefault(d["sku"], {"bought": 0, "sold": 0})
+                o["bought"] += int(d.get("qty") or 0)
+                o["last_buy"] = x["ts"]
         after = rows[-1]["seq"]
         if len(rows) < 500:
             break
@@ -92,8 +98,45 @@ def main():
     (hq / "market_summary.json").write_text(json.dumps(
         {"updated_at": int(now), "window_hours": a.hours, "market_sales": len(others), "our_sales": len(ours),
          "top": rows}, ensure_ascii=False, indent=1), encoding="utf-8")
+    plan = buy_plan(root, rows, state.get("ours", {}), now)
+    (data / "buy_plan.json").write_text(json.dumps(plan, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"[marketing] ledger at {after}; {len(others)} sales of other shops in {a.hours:g} h, {len(sheet)} SKUs priced, "
-          f"our sales {len(ours)}")
+          f"our sales {len(ours)}; buy plan {len(plan['items'])} items")
+
+
+def buy_plan(root, top, ours, now):
+    """The rule-based buy plan the shop's supply tool executes (HQ rule, no model). An item qualifies when it is food,
+    lists at or under policy.stock.never... and prefer limits, sold at least MIN_SOLD times in the window at other
+    shops, and its market median leaves our floor margin even at a pessimistic cost. We hold at most one lot of an
+    SKU: an SKU we bought and have not sold out is not bought again; an SKU that sold out here is rebought first.
+    max_unit_cost is the dearest unit cost at which the market median still covers cost + fee (1% + 210) + 5%:
+    the tool must refuse a quote above it. The tool also checks the real inventory, the window and the limits."""
+    policy = json.loads((root / "policy.json").read_text(encoding="utf-8"))
+    st = policy.get("stock", {})
+    qty = int(st.get("buy_units_per_sku", 2))
+    cap_window = int(st.get("max_per_window", 100000))
+    max_skus = int((st.get("sku_count") or [10, 30])[1])
+    held = {s for s, o in ours.items() if o["bought"] > o["sold"] and now - o.get("last_buy", 0) < 4 * 86400}
+    sold_out = {s for s, o in ours.items() if o["bought"] and o["sold"] >= o["bought"]}
+    items, total = [], 0
+    ranked = sorted(top, key=lambda t: (t["sku"] not in sold_out, -t["sold"]))
+    for t in ranked:
+        lp = t.get("list_price") or 0
+        if t.get("kind") != "food" or not lp or lp > 30000 or t["sold"] < 5 or t["sku"] in held:
+            continue
+        max_unit_cost = int((t["median_price"] * 0.99 - 210) / 1.05)     # floor(cost) <= market median
+        expect = int(lp * 0.6)                                           # costs seen so far: 50 to 57% of list
+        if expect > max_unit_cost:
+            continue                                                     # no margin even at the market median
+        if total + expect * qty > cap_window or len(held) + len(items) >= max_skus:
+            break
+        total += expect * qty
+        items.append({"sku": t["sku"], "name": t["name"], "qty": qty, "max_unit_cost": max_unit_cost,
+                      "expected_unit_cost": expect, "market_median": t["median_price"], "sold_6h": t["sold"],
+                      "why": "rebuy: sold out here" if t["sku"] in sold_out else "new: sells often at other shops"})
+    return {"generated_at": int(now), "valid_seconds": 2400, "by": "HQ marketing rule (no model)",
+            "max_total_credits": cap_window, "max_stock_cost": int(st.get("max_stock_cost", 600000)),
+            "gap_seconds": 11, "held_by_ledger": sorted(held), "items": items}
 
 
 if __name__ == "__main__":

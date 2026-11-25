@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""HQ model router for the store manager (used through the kit's cli_model.py --cmd).
+
+The kit gives a model call 60 s. On this VPS two subscription CLIs are logged in, and each fails in its own way:
+  - Claude sonnet writes a long tool in about 30 s, but its safeguards sometimes refuse the kit's ReAct format
+    ("API Error: ... safeguards flagged this message ... [reasoning_extraction]"), in about 5 s;
+  - Codex answers a short step in about 5 s, but a long tool takes it over 60 s.
+So: ask Claude first (35 s cap); when it refuses, fails or runs out of time, ask Codex (20 s cap). The prompt arrives
+on stdin and the answer goes to stdout, as cli_model.py --cmd expects. Each call is logged to model_router.log.
+"""
+import os
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ENV = {**os.environ, "CLAUDE_CONFIG_DIR": os.environ.get("CLAUDE_CONFIG_DIR", "/root/.claude-market"),
+       "CODEX_HOME": os.environ.get("CODEX_HOME", "/root/.codex-market"),
+       "PATH": "/root/.local/bin:/usr/local/bin:/usr/bin:/bin"}
+
+
+def claude(text, work, cap):
+    cmd = ["claude", "-p", "--output-format", "text", "--no-session-persistence", "--disable-slash-commands",
+           "--strict-mcp-config", "--setting-sources", "", "--model", "sonnet", "--tools", ""]
+    r = subprocess.run(cmd, input=text, capture_output=True, text=True, timeout=cap, cwd=work, env=ENV)
+    out = (r.stdout or "").strip()
+    if not out or out.startswith("API Error") or "safeguards flagged" in out[:300]:
+        raise RuntimeError("refused" if out else f"empty (exit {r.returncode})")
+    return out
+
+
+def codex(text, work, cap):
+    last = Path(work) / "last.txt"
+    cmd = ["codex", "exec", "--skip-git-repo-check", "--ephemeral", "-s", "read-only", "--color", "never",
+           "-C", work, "-o", str(last), "-c", "model_reasoning_effort=low", "-"]
+    r = subprocess.run(cmd, input=text + "\n\nAnswer with the message only. Do not run commands or read files.",
+                       capture_output=True, text=True, timeout=cap, cwd=work, env=ENV)
+    out = (last.read_text(encoding="utf-8") if last.exists() else r.stdout or "").strip()
+    if not out:
+        raise RuntimeError(f"empty (exit {r.returncode})")
+    return out
+
+
+def main():
+    text = sys.stdin.read()
+    t0, notes, out, who = time.time(), [], "", "none"
+    with tempfile.TemporaryDirectory(prefix="router-") as work:
+        for name, fn, cap in (("claude", claude, 35), ("codex", codex, 20)):
+            try:
+                out, who = fn(text, work, cap), name
+                break
+            except subprocess.TimeoutExpired:
+                notes.append(f"{name} timeout")
+            except Exception as e:
+                notes.append(f"{name} {str(e)[:60]}")
+    try:
+        with open(HERE / "model_router.log", "a", encoding="utf-8") as f:
+            f.write(f"{time.strftime('%m-%d %H:%M:%S')} {who} {len(text)} in {len(out)} out {time.time() - t0:.1f}s"
+                    + (f" ({'; '.join(notes)})" if notes else "") + "\n")
+    except OSError:
+        pass
+    sys.stdout.write(out)
+
+
+if __name__ == "__main__":
+    main()
