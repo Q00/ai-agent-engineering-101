@@ -12,6 +12,8 @@ Environment=HOME=/nonexistent PATH=/usr/bin:/bin XDG_RUNTIME_DIR=/run/user/1001 
 ExecStart=/usr/bin/python3 -E -s -B -S /home/comalswjd/round4-work/submissions/25512085/round-4/.kit/shop_experiment/release/experiment_lab.py
 ProtectSystem=strict
 ProtectHome=tmpfs
+# The trusted controller (not the candidate) calls the existing systemd user sandbox runner.
+BindReadOnlyPaths=/run/user/1001/bus /run/user/1001/systemd/private
 BindReadOnlyPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/shop_experiment/release
 BindReadOnlyPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/tools/sales_handler
 BindReadOnlyPaths=/home/comalswjd/round4-work/submissions/25512085/round-4/.kit/shop_experiment/output
