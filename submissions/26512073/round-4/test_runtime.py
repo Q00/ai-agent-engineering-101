@@ -81,6 +81,15 @@ class RunnerEncodingTests(unittest.TestCase):
         self.assertEqual(live.read_text(), '{"real_unit":"preserve"}')
         self.assertFalse(list((self.root / ".runtime").glob("forge-test-*")))
 
+    def test_forge_test_can_import_mock_after_windows_guard(self):
+        (self.tool / 'test.py').write_text(
+            'def test(run, kit):\n'
+            '    from unittest.mock import patch\n'
+            '    import time\n'
+            '    with patch("time.time", return_value=1): assert time.time()==1\n', encoding='utf-8')
+        result = self.toolbox.run('fixture', 'test', d=self.tool)
+        self.assertTrue(result['ok'], result)
+
     def test_archived_tool_can_be_inspected_without_reactivating_it(self):
         archive = self.toolbox.dir / ".deprecated" / "fixture@1"
         archive.mkdir(parents=True)

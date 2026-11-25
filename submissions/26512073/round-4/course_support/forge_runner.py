@@ -17,6 +17,7 @@ import socket
 import sys
 import traceback
 import urllib.request
+import unittest.mock  # preload asyncio before the Windows subprocess guard replaces Popen
 from pathlib import Path
 
 MARK = "@@forge-result@@ "
