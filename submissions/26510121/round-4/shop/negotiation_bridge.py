@@ -5,7 +5,7 @@ from pathlib import Path
 
 from .aftercare import ReturnEvidence, claim_warranty_refund, return_plan
 from .negotiation import Stock, Turn, negotiate
-from .opportunity import Shelf, record_unfilled_request, shortlist, unfilled_requests
+from .opportunity import REQUEST_TTL, Shelf, record_unfilled_request, shortlist, unfilled_requests
 from .policy import Item, Lot, Market, Supply
 from .presence import demand_hints
 from .social import linked_market_facts
@@ -157,7 +157,7 @@ def local_requested_stock(packet):
     inquiries = [signal for sku in {row.sku for row in shelves} for signal in unfilled_requests(store, market.epoch, sku, now)]
     return [asdict(row) for row in shortlist(market=market, own_shop=packet["own_shop"], now=now,
                                             first_supply_ready_at=packet["first_supply_ready_at"], shelves=shelves,
-                                            inquiries=inquiries, public_sales=(), peer_stock=())]
+                                            inquiries=inquiries, public_sales=(), peer_stock=(), demand_age=REQUEST_TTL)]
 
 
 def local_return(packet):

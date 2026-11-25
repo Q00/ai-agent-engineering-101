@@ -6,6 +6,9 @@ from hashlib import sha256
 from statistics import median_low
 
 
+REQUEST_TTL = 1800  # Cover a normal 20-minute restock cycle and opening jitter.
+
+
 @dataclass(frozen=True)
 class InquirySignal:
     ref: str
@@ -28,13 +31,13 @@ def record_unfilled_request(store, *, epoch, session, sku, units, total_budget, 
         return False
     ref = sha256(f"{session}\0{sku}".encode("utf-8")).hexdigest()
     signal = InquirySignal(ref, epoch, sku, units, total_budget // units, need_by, now,
-                           min(need_by, now + 900), active)
+                           min(need_by, now + REQUEST_TTL), active)
     return store.observe(epoch, f"unfilled:{sku}", f"{ref}:{now}", now, now, asdict(signal))
 
 
 def unfilled_requests(store, epoch, sku, now):
     """Return current intent once per conversation; a closed request suppresses old versions."""
-    rows = store.memory(epoch, f"unfilled:{sku}", now, 900, limit=20)
+    rows = store.memory(epoch, f"unfilled:{sku}", now, REQUEST_TTL, limit=20)
     signals = latest_by((InquirySignal(**row["body"]) for row in rows), lambda row: row.ref, epoch, now)
     return tuple(signal for signal in signals if signal.active and now < signal.valid_until)
 

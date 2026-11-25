@@ -93,6 +93,11 @@ class StrategyTests(unittest.TestCase):
                 self.assertEqual(len(local_requested_stock(dict(portfolio, first_supply_ready_at=180))), 1)
                 self.assertTrue(local_purchase_request(dict(request, now=102, active=False)))
                 self.assertEqual(local_requested_stock(portfolio), [])
+                self.assertTrue(local_purchase_request(dict(request, session="new-fixture", need_by=1700)))
+                following_window = dict(portfolio, now=1100, first_supply_ready_at=1300,
+                                        market=asdict(replace(self.market, valid_until=1600, closes_at=2000)),
+                                        shelves=[asdict(Shelf("meal", 0, 4000, 2100, 1095))])
+                self.assertEqual([row["action"] for row in local_requested_stock(following_window)], ["request_quote"])
 
     def test_peer_pilot_requires_multiple_real_sales_and_fresh_coverage(self):
         one = PublicSale("a", "rule", "shop-a", "meal", 3900, 105)
