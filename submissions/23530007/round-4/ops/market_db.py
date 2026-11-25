@@ -27,7 +27,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import status as S  # noqa: E402
 
-PROBE = ("운영점검", "점검손님")              # watch.py's probe and the operator's hand tests (ops/ask_shop.py)
+PROBE = ("운영점검", "점검손님", "주문시험", "시뮬손님")              # watch.py's probe and the operator's hand tests (ops/ask_shop.py)
 GAS_PER_LOT = 205                                # credits one supply transfer costs in gas (measured 11-24: 205.2)
 SNAP_EVERY = 300
 HOUR = 3600
