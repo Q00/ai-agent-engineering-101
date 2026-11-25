@@ -250,6 +250,13 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None):
     selling = {s: o["sold"] for s, o in ours.items() if o["sold"] and 0 < have[s] < depth_of(s)}   # sells here: keep it deep
     held -= set(selling)                                 # top these up: buy back what was sold
     sold_out = {s for s, o in ours.items() if o["bought"] and o["sold"] and (have.get(s, 0) == 0 if stock is not None else o["sold"] >= o["bought"])}
+    wanted = {}                                           # the needs ledger: words at least 2 customers asked us for
+    try:
+        for w, n, people in json.loads((root / "data" / "needs.json").read_text(encoding="utf-8")).get("asked_us", []):
+            if people >= 2 and len(w) >= 2: wanted[w] = n
+    except (OSError, ValueError):
+        pass
+    trial_max, trials = int(st.get("needs_trials_per_window", 2)), 0
     items, total = [], 0
     ranked = sorted(top, key=lambda t: (t["sku"] not in sold_out and t["sku"] not in selling, -t["sold"]))   # what sold out here first, then the market's best sellers
     for t in ranked:
@@ -266,7 +273,9 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None):
         margin = int(t["median_price"] * 0.97 * 0.99 - 210 - expect - GAS_SHARE)   # at our price: 3% under the median
         if margin < (MIN_MARGIN // 2 if t["sku"] in sold_out or t["sku"] in selling else MIN_MARGIN):   # proven here: half the bar
             continue                                                     # sells, but leaves too little (cheap items)
-        new_ok = st.get("new_skus", True) or any(c in (t.get("category") or "") for c in st.get("new_sku_categories") or [])
+        asked = next((w for w in wanted if w in str(t.get("name")) or w in str(t.get("category"))), None)
+        new_ok = st.get("new_skus", True) or any(c in (t.get("category") or "") for c in st.get("new_sku_categories") or []) \
+            or (asked is not None and trials < trial_max and (stock or {}).get(t["sku"], 0) == 0 and t["sku"] not in ours)
         if not new_ok and t["sku"] not in sold_out and t["sku"] not in selling:
             continue                                                     # HQ: no new SKUs until sales are normal
         d = depth_of(t["sku"])
@@ -284,7 +293,9 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None):
         items.append({"sku": t["sku"], "name": t["name"], "qty": n, "top_up": t["sku"] in selling, "max_unit_cost": max_unit_cost,
                       "expected_unit_cost": expect, "market_median": t["median_price"], "sold_6h": t["sold"], "expected_margin": margin,
                       "why": "rebuy: sold out here" if t["sku"] in sold_out else "top up: sells here" if t["sku"] in selling
+                      else f"trial: {wanted[asked]} asks for {asked!r} we could not serve" if asked and t["sku"] not in ours
                       else "new: sells often at other shops"})
+        if asked and t["sku"] not in ours and t["sku"] not in sold_out and t["sku"] not in selling: trials += 1
     return {"generated_at": int(now), "valid_seconds": 2400, "by": "HQ marketing rule (no model)",
             "max_total_credits": cap_window, "max_stock_cost": int(st.get("max_stock_cost", 600000)),
             "gap_seconds": 11, "held_by_ledger": sorted(held), "event_within_2h": bool(event), "depth": depth, "event_extra": extra, "items": items}

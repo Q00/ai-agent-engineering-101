@@ -13,6 +13,8 @@ and writes
   <dir>/hq/review_summary.json  counts and the newest things said about us, for the branch manager and the mini app
   <dir>/data/care_hq.json       care notes: what went wrong for a customer (payment refused, empty certificate, dearer than
                                 another shop), from their own post; the answering tool apologises and explains first
+  <dir>/data/needs.json         the needs ledger: asked_us [word, times, customers] and forum [family, not found, put off by a
+                                short shelf life, customers, example], six hours; the buy plan reads it
   <dir>/data/leads.json         customers who wrote, in the last 45 minutes, that they could not find something (any shop)
 The shop's answering tool reads the member DB, so a manager knows who is writing. Nothing here is invented: `said`
 is the customer's own sentence(s) about our shop, cut to 400 characters.
@@ -41,6 +43,7 @@ def about_us(text, name):
 FAMILIES = ("계란", "달걀", "김치", "시금치", "쌈채소", "상추", "콩나물", "부추", "가자미", "고등어", "생선", "사과", "두부", "취나물", "나물",
             "귀리", "쌀", "두유", "우유", "요거트", "생수", "빵", "채소", "과일", "반찬")
 WANT = re.compile(r"없다고|없어서|없었|못 샀|못 구|못 찾|찾았는데|찾고 있|찾는데|구하고|구합니다|필요한데|필요했|품절|재고가 없|다 떨어")
+SHORT = re.compile(r"기한이? ?(짧|얼마 안|임박)|C등급|시간 남|오늘 안에")
 GOT = re.compile(r"샀어요|샀습니다|샀고|구매했|결제했|결제는 했|결제 완료")
 
 
@@ -71,6 +74,9 @@ def main():
     try: cust = json.loads(out_p.read_text(encoding="utf-8"))
     except (OSError, ValueError): cust = {}
     since, new = state["since"], 0
+    ev_p = root / "hq" / "needs_events.json"
+    try: events = json.loads(ev_p.read_text(encoding="utf-8"))
+    except (OSError, ValueError): events = []
     leads_p = root / "data" / "leads.json"
     try: leads = json.loads(leads_p.read_text(encoding="utf-8")).get("leads", [])
     except (OSError, ValueError): leads = []
@@ -81,6 +87,8 @@ def main():
             if p.get("role") == "buyer":                  # leads: what customers could not find, anywhere on the market
                 for fam, sent in wants(p.get("text", "")):
                     leads.append({"id": p["id"], "ts": p["ts"], "who": p["author"], "family": fam, "said": sent})
+                    events.append({"ts": p["ts"], "who": p["author"], "family": fam, "said": sent[:120],
+                                   "why": "short_shelf" if SHORT.search(sent) else "no_stock"})
             if p.get("role") == "buyer" and a.name in p.get("text", ""):
                 c = cust.setdefault(p["author"], {"purchases": 0, "items": [], "posts": []})
                 if all(x["id"] != p["id"] for x in c["posts"]):
@@ -137,6 +145,30 @@ def main():
             seen.add((l["who"], l["family"])); keep.append(l)
     leads_p.write_text(json.dumps({"updated": int(time.time()), "by": "HQ 리뷰팀: customers who wrote that they could not find something",
                                    "leads": keep}, ensure_ascii=False, indent=1), encoding="utf-8")
+    # the needs ledger (data/needs.json): what customers looked for and did not get, six hours, three sources
+    now = time.time()
+    events = [e for e in events if e["ts"] > now - 6 * 3600]
+    ev_p.write_text(json.dumps(events, ensure_ascii=False), encoding="utf-8")
+    asked = {}
+    try:
+        for line in (root / "data" / "asks.jsonl").read_text(encoding="utf-8").splitlines():
+            x = json.loads(line)
+            if x.get("ts", 0) > now - 6 * 3600 and x.get("from") not in ("운영자-점검", "test", None):
+                for w in x.get("missing") or []:
+                    k = re.sub(r"\s+", " ", str(w)).strip()[:20]
+                    a_ = asked.setdefault(k, {"count": 0, "who": set()})
+                    a_["count"] += 1; a_["who"].add(x.get("from"))
+    except (OSError, ValueError):
+        pass
+    fam = {}
+    for e in events:
+        f_ = fam.setdefault(e["family"], {"not_found": 0, "short_shelf": 0, "who": set(), "example": e["said"]})
+        f_["short_shelf" if e["why"] == "short_shelf" else "not_found"] += 1; f_["who"].add(e["who"])
+    (root / "data" / "needs.json").write_text(json.dumps({
+        "updated": int(now), "window_hours": 6, "by": "HQ 리뷰팀: forum posts (any shop), our missing-item asks",
+        "asked_us": sorted(([k, v["count"], len(v["who"])] for k, v in asked.items()), key=lambda r: -r[1])[:25],
+        "forum": sorted(([k, v["not_found"], v["short_shelf"], len(v["who"]), v["example"]] for k, v in fam.items()), key=lambda r: -(r[1] + r[2]))[:25]},
+        ensure_ascii=False, indent=1), encoding="utf-8")
     state["since"] = since
     state_p.write_text(json.dumps(state), encoding="utf-8")
     out_p.write_text(json.dumps(cust, ensure_ascii=False, indent=1), encoding="utf-8")
