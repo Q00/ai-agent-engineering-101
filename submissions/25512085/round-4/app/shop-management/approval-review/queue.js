@@ -6,13 +6,15 @@
   const id = document.getElementById("request-id");
   const queueTtl = 600_000;
   const proofTtl = 10_000;
-  const timeout = 2_000;
+  const timeout = 5_000;
+  const emptyRefresh = 60_000;
   const dateSkew = 1_250; // HTTP Date has second precision.
   const needsCheck = "검토 요청 확인 필요: 최신 검증을 확인할 수 없습니다.";
   let serverAnchor = -Infinity;
   let until = null;
   let expiryTimer;
   let active = null;
+  let emptyUntil = 0;
 
   const fields = (value, names) => value !== null && typeof value === "object" &&
     !Array.isArray(value) && Object.keys(value).length === names.length &&
@@ -29,8 +31,23 @@
   }
 
   function isAttestation(value) {
-    return fields(value, ["schema", "serial", "verified_ms", "id"]) && value.schema === 1 &&
-      hex(value.serial, 32) && timestamp(value.verified_ms) && (value.id === null || hex(value.id, 64));
+    return fields(value, ["schema", "serial", "verified_ms", "id", "nonce"]) && value.schema === 1 &&
+      hex(value.serial, 32) && timestamp(value.verified_ms) && (value.id === null || hex(value.id, 64)) &&
+      (value.nonce === null || hex(value.nonce, 32));
+  }
+
+  function challenge() {
+    // Independent lane byte; taking the first 16 distinct draws uniformly samples a subset.
+    const random = new Uint8Array(129);
+    globalThis.crypto.getRandomValues(random);
+    const bytes = new Set();
+    for (const byte of random.subarray(1)) {
+      bytes.add(byte);
+      if (bytes.size === 16) break;
+    }
+    if (bytes.size !== 16) throw new Error("randomness unavailable");
+    const keys = [...bytes].sort((a, b) => a - b).map(byte => byte.toString(16).padStart(2, "0"));
+    return {lane: random[0] & 3, keys, nonce: keys.join("")};
   }
 
   function show(message, nextId = "") {
@@ -86,8 +103,8 @@
     }
   }
 
-  async function attest(controller, live) {
-    const response = await get("./data/attest.json", controller);
+  async function answer(lane, controller, live) {
+    const response = await get(`${lane}/answer.json`, controller);
     if (response.status !== 200 || !live()) throw new Error("unavailable");
     const stamp = readClock(response);
     if (stamp === null) throw new Error("unavailable");
@@ -96,19 +113,32 @@
     return proof;
   }
 
-  async function verify(item, controller, live) {
-    const watermark = await attest(controller, live);
-    const openedAt = performance.now();
-    const response = await get("./data/check.json", controller);
+  async function marker(lane, name, controller, live) {
+    if (!live()) throw new Error("unavailable");
+    const response = await get(`${lane}/${name}.json`, controller);
     if (response.status !== 200 || !live() || readClock(response) === null) throw new Error("unavailable");
     const trigger = await smallJson(response, 64);
     if (!live() || !fields(trigger, ["schema"]) || trigger.schema !== 1) throw new Error("invalid");
+  }
+
+  async function verify(item, controller, live) {
+    const {lane, keys, nonce} = challenge();
+    const path = `./data/proof/${lane}`;
+    const watermark = await answer(path, controller, live);
+    if (watermark.nonce === nonce) throw new Error("reused challenge");
+    await marker(path, "begin", controller, live);
+    await Promise.all(keys.map(key => marker(path, `k${key}`, controller, live)));
+    const endedAt = performance.now();
+    await marker(path, "end", controller, live);
     while (live()) {
-      const proof = await attest(controller, live);
+      const proof = await answer(path, controller, live);
       if (proof.serial !== watermark.serial) {
-        if (proof.id !== item.id || proof.verified_ms < watermark.verified_ms ||
-            proof.verified_ms < openedAt + serverAnchor - dateSkew) throw new Error("unverified");
+        if (proof.nonce !== nonce || proof.id !== item.id || proof.verified_ms <= watermark.verified_ms ||
+            proof.verified_ms < endedAt + serverAnchor - dateSkew) throw new Error("unverified");
         return proof;
+      }
+      if (proof.nonce !== watermark.nonce || proof.id !== watermark.id || proof.verified_ms !== watermark.verified_ms) {
+        throw new Error("inconsistent answer");
       }
       await new Promise(resolve => setTimeout(resolve, 150));
     }
@@ -117,6 +147,7 @@
 
   async function refresh() {
     if (active || document.hidden) return;
+    emptyUntil = 0;
     if (!request.hidden) invalidate("검토 요청 확인 중");
     const controller = new AbortController();
     active = controller;
@@ -158,6 +189,7 @@
       const [item] = queue.items;
       clearTimeout(expiryTimer);
       if (!item) {
+        emptyUntil = performance.now() + emptyRefresh;
         until = queueUntil();
         show("검토 요청 자료에 0건");
         expire(expired);
@@ -173,6 +205,7 @@
       show("검토 요청 1건", item.id);
       expire(needsCheck);
     } catch {
+      controller.abort();
       if (current()) invalidate(candidate ? needsCheck : "검토 요청 자료를 열 수 없습니다.");
     } finally {
       clearTimeout(abortTimer);
@@ -189,6 +222,8 @@
   document.addEventListener("visibilitychange", () => document.hidden ? hide() : void refresh());
   window.addEventListener("pagehide", hide);
   window.addEventListener("pageshow", refresh);
-  setInterval(refresh, 8_000);
+  setInterval(() => {
+    if (performance.now() >= emptyUntil) void refresh();
+  }, 8_000);
   void refresh();
 })();
