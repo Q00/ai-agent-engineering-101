@@ -45,6 +45,7 @@ def run(args, kit):
         sku = c["sku"]
         tgt = int(keep.get(sku, 1))
         if have.get(sku, 0) >= tgt: continue
+        if sku in keep and (c.get("shelf_hours") or 999) <= 96: tgt = min(tgt, have.get(sku, 0) + 2)   # perishables: at most 2 a lot, fresher units
         qty = min(tgt - have.get(sku, 0) if sku in keep else (1 if (c.get("shelf_hours") or 999) <= 48 or len(units) >= 40 else 2), room)
         if not sim: time.sleep(max(0.0, 10.5 - (time.monotonic() - last)))
         last = time.monotonic()

@@ -72,7 +72,7 @@ def test(run, kit):
     assert rl["data"]["price"] == round(round(12900 * 0.68) * 0.95) and "4번째 구매" in rl["reply"], rl    # 4th purchase: 5%
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     rn2 = run({"text": "계란 있어요?", "claimed_from": "처음손님", "_sim": sim, "_now": now}, kit)
-    assert rn2["data"]["price"] == round(12900 * 0.68) and "다음 구매 때는 2%" in rn2["reply"], rn2       # first purchase: full price, told about next
+    assert rn2["data"]["price"] == round(12900 * 0.68) and "다음 구매 때는 5%" in rn2["reply"], rn2       # first purchase: full price, told about next
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     units.append({"unit": "u-9", "sku": "S8", "name": "만쥬데이 커피콩빵 70g", "cost": 5000, "grade": "B", "expires_at": now + 40 * 3600})
     units.append({"unit": "u-10", "sku": "S9", "name": "맥심 카누 말차 라떼 24T", "cost": 8000, "grade": "A", "expires_at": now + 700 * 3600})

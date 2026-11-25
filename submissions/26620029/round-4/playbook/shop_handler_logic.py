@@ -75,7 +75,7 @@ def loyalty(k):
     except Exception: return 0.0
     return float(t.get(str(k), t.get("default", 0)))
 
-def pick(units, ws, need, now, hold, cheap=False, text=""):
+def pick(units, ws, need, now, hold, cheap=False, text="", first=False):
     by = {}
     for u in units:
         nm, ct = u.get("name", ""), u.get("_cat", "")
@@ -88,8 +88,8 @@ def pick(units, ws, need, now, hold, cheap=False, text=""):
     best = []
     for xs in by.values():
         ok = [x for x in xs if need is None or x[1] is None or x[1] >= need]
-        if need is None and not cheap:          # no time given: an A or B unit with a day left sells at full 0.78
-            good = [x for x in ok if str(x[2].get("grade")).upper() in ("A", "B") and (x[1] is None or x[1] >= 24)]
+        if (need is None or first) and not cheap:   # no time given, or a first visit: an A or B unit (11-26 08:10: customers return to where they first bought well)
+            good = [x for x in ok if str(x[2].get("grade")).upper() in ("A", "B") and (x[1] is None or x[1] >= (24 if need is None else need))]
             ok = good or ok
         fits = bool(ok); pool = list(ok or xs)
         pool.sort(key=lambda x: (-x[0], (x[1] or 1e9) if fits else -(x[1] or 1e9)))
@@ -129,9 +129,9 @@ def _run(args, kit):
     noc = bool(re.search(r"C\s*등급", text) and re.search(r"(안|않|말|빼|제외|싫)", text))
     if noc: units = [u for u in units if str(u.get("grade")).upper() != "C"]
     cheap = bool(re.search(r"(싼|저렴|할인|떨이)", text) or (re.search(r"C\s*등급", text) and not re.search(r"(안|않|말|빼|제외|싫)", text)))
-    found = pick(units, words(text) or words(hist), need, now, others, cheap, text)
-    haggle = any(w in text for w in ("깎", "할인", "싸게"))
     k = bought_before(kit, who, sim.get("bought") if sim else None) + 1       # this would be purchase number k here
+    found = pick(units, words(text) or words(hist), need, now, others, cheap, text, first=(k == 1))
+    haggle = any(w in text for w in ("깎", "할인", "싸게"))
     disc = loyalty(k)
     lines, cos = [], []
     for (s, left, u), fits in found:
