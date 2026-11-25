@@ -845,6 +845,45 @@ class Watch:
         if err:
             ft["err"] = err[:120]
 
+    def check_board_log(self):
+        """Every 30 minutes write the board's order with each shop's chain cash, deals and shelf to logs/board.jsonl.
+        The order comes from the operator's private scorer (MARKET_SCORER in Q00/agent-market market/server.py
+        ranked_view); 11-26 it matched cash only loosely (Kendall 0.67). A series lets us infer what it rewards."""
+        bl = self.ws.setdefault("board_log", {})
+        if time.time() - bl.get("at", 0) < 1800:
+            return
+        bl["at"] = time.time()
+        import urllib.request
+        _, board, _ = S.fetch(f"{self.cfg['market']}/api/board", timeout=20)
+        _, sh, _ = S.fetch(f"{self.cfg['market']}/api/shops", timeout=20)
+        if not isinstance(board, dict):
+            return
+        import market_db
+        db = market_db.connect(self.cfg)
+        try:
+            addr = {}
+            for r in db.execute("select data from ledger where kind='join' and round>=4"):
+                d = json.loads(r["data"] or "null") or {}
+                if d.get("role") == "shop":
+                    addr[d.get("name")] = d.get("pubkey") or d.get("address")
+        finally:
+            db.close()
+        rows = [(s.get("rank"), s.get("name"), s.get("student")) for s in board.get("shops", [])]
+        names = [n for _, n, _ in rows if addr.get(n)]
+        rpc = (S.read_json(self.sd / "status_state.json", {}).get("chain") or {}).get("rpc")
+        cash = {}
+        try:
+            body = [{"jsonrpc": "2.0", "id": i, "method": "eth_getBalance", "params": [addr[n], "latest"]} for i, n in enumerate(names)]
+            out = json.load(urllib.request.urlopen(urllib.request.Request(rpc, data=json.dumps(body).encode(),
+                                                   headers={"content-type": "application/json", "user-agent": "r4-ops-status"}), timeout=30))
+            cash = {names[o["id"]]: round(int(o["result"], 16) / 1e15) for o in out if o.get("result")}
+        except Exception:  # noqa: BLE001
+            pass
+        shelf = {x.get("name"): sum((x.get("stock") or {}).values()) for x in (sh or {}).get("shops", [])} if isinstance(sh, dict) else {}
+        with open(self.dir / "logs" / "board.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps({"ts": int(time.time()), "shops": [{"rank": r, "name": n, "student": st, "cash": cash.get(n), "shelf": shelf.get(n)}
+                                                                   for r, n, st in rows]}, ensure_ascii=False) + "\n")
+
     def check_findings(self):
         """Every 10 minutes the detectors (ops/detect.py): the hand investigations of 11-24/25 as code. A crit or warn
         finding that names a task becomes a task for the agent (ops/tasks.py, followed until its check passes); a new
@@ -1153,7 +1192,7 @@ class Watch:
             for check in (lambda: self.check_kit(extra), lambda: self.check_endpoint(extra),
                           lambda: self.check_proxy(extra), lambda: self.check_market(extra, status),
                           lambda: self.check_credits(extra, status), self.check_logs, self.check_react,
-                          self.check_tools, self.check_probe, self.check_orders, self.check_card, self.check_endgame, self.check_forum_tick, self.check_findings, self.check_tasks, self.check_wallet, self.check_events, self.check_prices,
+                          self.check_tools, self.check_probe, self.check_orders, self.check_card, self.check_endgame, self.check_board_log, self.check_forum_tick, self.check_findings, self.check_tasks, self.check_wallet, self.check_events, self.check_prices,
                           lambda: self.check_market_position(status),
                           lambda: self.check_wallet_disk(status),
                           self.archive_rotated_log,
