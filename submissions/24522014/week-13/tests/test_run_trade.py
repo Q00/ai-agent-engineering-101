@@ -476,7 +476,7 @@ class CheckLogTest(Base):
                          lambda r: r[5]["data"].update(changes))
         self.refused("ledger differs", lambda r: r[5]["data"]["balances"]
                      .update(user=-12300.0))
-        self.refused("ledger differs", lambda r: [
+        self.refused("not the settlement's", lambda r: [
             e.update(txn="other") for e in r[5]["data"]["entries"]])
         self.refused("not a list", lambda r: r[5]["data"].update(entries=None))
 

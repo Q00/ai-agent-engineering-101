@@ -21,7 +21,7 @@ EVENT_KEYS = {
     "paid": BASE_KEYS | {"route", "paid_at"},
     "cancelled": BASE_KEYS | {"reason", "cancelled_at"},
     "settled": BASE_KEYS | {"fee", "settled_at"},
-    "refunded": BASE_KEYS | {"refunded_at"},
+    "refunded": BASE_KEYS | {"reason", "reversal_hash", "refunded_at"},
 }
 MAX_REASON = 200
 
@@ -66,6 +66,22 @@ def _key(key):
 def fee_of(amount: int) -> int:
     # week-13.html 722줄과 같은 식 (float 곱, 짝수 쪽 반올림)
     return round(amount * FEE_RATE)
+
+
+def settlement_moves(amount: int) -> dict:
+    # 유저, 판매자, 플랫폼의 세 항목. 합은 0이다 (week-13.html 411, 724~726줄)
+    fee = fee_of(amount)
+    return {"user": -amount, "seller": amount - fee, "platform": fee}
+
+
+def reversal_moves(amount: int) -> dict:
+    # 원 결제의 반대 항목 (week-13.html 760줄)
+    return {name: -delta for name, delta in settlement_moves(amount).items()}
+
+
+def reversal_hash(entries: list) -> str:
+    """refunded 이벤트가 가리키는 반대 항목들의 해시. 항목이 없으면 빈 목록의 해시."""
+    return contract.digest({"entries": entries})
 
 
 # ---------- mandate ----------
@@ -196,7 +212,9 @@ def _check_form(event):
         _int(event["fee"], "event.fee")
         if event["fee"] != fee_of(event["amount"]):
             _refuse("event.fee: not the fee of the amount")
-    if kind == "cancelled":
+    if kind == "refunded":
+        _check(contract._hex64, event["reversal_hash"], "event.reversal_hash")
+    if kind in ("cancelled", "refunded"):
         _check(contract._text, event["reason"], "event.reason")
         if len(event["reason"]) > MAX_REASON:
             _refuse("event.reason: too long")
@@ -318,7 +336,45 @@ def settle_and_receipt(ledger, signed_contract, paid_event, now, key):
         _refuse("settle: this contract is already settled")
     fee = fee_of(amount)
     event = make_event("settled", signed_contract, now, key, fee=fee)
-    # 돈은 여기서 한 번에 움직인다 (week-13.html 411, 724~726줄)
-    ledger.post(txn_id, {"user": -amount, "seller": amount - fee,
-                         "platform": fee}, now)
+    # 돈은 여기서 한 번에 움직인다
+    ledger.post(txn_id, settlement_moves(amount), now)
+    return event
+
+
+def refund_and_receipt(ledger, signed_contract, last_event, reason, now, key):
+    """전액 환불. 정산된 거래면 반대 항목을 같은 txn으로 한 번에 더한다.
+
+    아무것도 지우거나 고치지 않는다. 정산 전(paid)이면 움직인 돈이 없어 항목도 없다.
+    """
+    body, contract_hash = _verified(signed_contract, key)
+    last = verify_event(last_event, key)
+    _time(now, "now")
+    amount = body["offer"]["total"]
+    txn_id = body["contract_id"]
+    if last["event"] not in ("paid", "settled"):
+        _refuse("refund: not a paid or settled event")
+    if (last["contract_id"], last["contract_hash"], last["amount"]) \
+            != (txn_id, contract_hash, amount):
+        _refuse("refund: the event names another contract")
+    if now < last[f"{last['event']}_at"]:
+        _refuse("refund: earlier than the last event")
+    posted = [(e["acct"], e["delta"]) for e in ledger.entries
+              if e["txn"] == txn_id]
+    if last["event"] == "paid" and posted:
+        _refuse("refund: the ledger has entries but there is no settled "
+                "event, a person must look")
+    if last["event"] == "settled":
+        moved = list(settlement_moves(amount).items())
+        if posted == moved + list(reversal_moves(amount).items()):
+            _refuse("refund: the ledger already has the reversal")
+        if posted != moved:
+            _refuse("refund: the ledger entries are not the settlement's, "
+                    "a person must look")
+    reversal = [{"txn": txn_id, "acct": name, "delta": delta, "ts": now}
+                for name, delta in reversal_moves(amount).items()] \
+        if last["event"] == "settled" else []
+    event = make_event("refunded", signed_contract, now, key, reason=reason,
+                       reversal_hash=reversal_hash(reversal))
+    if reversal:
+        ledger.post(txn_id, reversal_moves(amount), now)
     return event

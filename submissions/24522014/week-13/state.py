@@ -81,6 +81,17 @@ class Trade:
         self._events = []
         self._append("created", now)
 
+    @classmethod
+    def resume(cls, wrapper, events, ledger, key):
+        """저장된 이벤트로 거래를 이어 간다. 올바른 기록일 때만 만든다."""
+        replay(events, wrapper, key)
+        trade = cls.__new__(cls)
+        trade._wrapper = copy.deepcopy(wrapper)
+        trade._ledger = ledger
+        trade._key = key
+        trade._events = copy.deepcopy(events)
+        return trade
+
     @property
     def events(self):
         return copy.deepcopy(self._events)
@@ -131,12 +142,18 @@ class Trade:
 
     def settle(self, now):
         next_state(self.state, "settled")
-        paid = self._events[-1]
+        return self._move(mp.settle_and_receipt, self._events[-1], now)
+
+    def refund(self, reason, now):
+        """전액 환불. 정산 전이면 장부 항목 없이 refunded가 된다."""
+        next_state(self.state, "refunded")
+        return self._move(mp.refund_and_receipt, self._events[-1], reason, now)
+
+    def _move(self, function, *args):
         # 장부 복사본에서 먼저 해 보고, 기록까지 맞을 때만 진짜 장부에 적는다
         trial = mp.Ledger.from_entries(self._ledger.entries)
-        event = _check(mp.settle_and_receipt, trial, self._wrapper, paid, now,
-                       self._key)
+        event = _check(function, trial, self._wrapper, *args, self._key)
         replay(self._events + [event], self._wrapper, self._key)
-        self._commit(_check(mp.settle_and_receipt, self._ledger,
-                            self._wrapper, paid, now, self._key))
+        self._commit(_check(function, self._ledger, self._wrapper, *args,
+                            self._key))
         return copy.deepcopy(event)

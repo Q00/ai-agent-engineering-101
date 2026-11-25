@@ -25,8 +25,13 @@ NEXT = {
     None: ("negotiation",), "negotiation": ("contract",),
     "contract": ("created",), "created": ("routing",),
     "routing": ("paid", "cancelled"), "paid": ("ledger",),
-    "ledger": ("settled",), "settled": (), "cancelled": (),
+    "ledger": ("settled",), "cancelled": (),
+    # 환불: 정산된 거래는 반대 항목 줄 다음에 refunded, 정산 전이면 refunded만
+    "settled": ("refund_ledger",), "refund_ledger": ("refunded",),
+    "refunded": (),
 }
+NEXT["paid"] += ("refunded",)
+FINISHED = ("settled", "cancelled", "refunded")
 ERRORS = (contract.ContractError, mp.PaymentError, state.StateError,
           nego.NegotiationError, LogError)
 
@@ -47,9 +52,42 @@ def ledger_data(ledger, contract_id):
             "balances": balances, "sum": sum(balances.values())}
 
 
-def _expected_moves(amount):
-    fee = mp.fee_of(amount)
-    return [("user", -amount), ("seller", amount - fee), ("platform", fee)]
+def refund_data(ledger, contract_id):
+    """반대 항목이 장부 끝에 더해진 뒤의 기록 줄. 값은 모두 항목에서 계산한다."""
+    entries = ledger.entries
+    own = [i for i, e in enumerate(entries) if e["txn"] == contract_id]
+    reversal = [entries[i] for i in own[len(mp.ACCOUNTS):]]
+    before = {name: sum(e["delta"] for e in entries[:own[0]]
+                        if e["acct"] == name) for name in mp.ACCOUNTS}
+    after = {name: ledger.balance(name) for name in mp.ACCOUNTS}
+    between = any(e["txn"] != contract_id for e in entries[own[0]:])
+    if between:
+        own_sum = {name: sum(entries[i]["delta"] for i in own
+                             if entries[i]["acct"] == name)
+                   for name in mp.ACCOUNTS}
+        line = check_line("환불 후 이 계약의 user·seller 합 = 거래 전 "
+                          "(사이에 다른 거래가 있어 계약별 합으로 비교)",
+                          own_sum, dict.fromkeys(mp.ACCOUNTS, 0))
+    else:
+        line = check_line("환불 후 user·seller 잔고 = 거래 전", after, before)
+    return {"entries": reversal, "balances": after,
+            "sum": sum(after.values()), "before": before, "check": line}
+
+
+def check_line(title, after, before):
+    pairs = ", ".join(f"{name} {after[name]} = {before[name]}"
+                      if after[name] == before[name]
+                      else f"{name} {after[name]} != {before[name]}"
+                      for name in mp.ACCOUNTS)
+    return f"{title}: {pairs} → {'일치' if after == before else '불일치'}"
+
+
+def _same(data, expected):
+    """1과 True, 0과 0.0도 구분하도록 기록될 바이트로 비교한다."""
+    try:
+        return contract.canonical(data) == contract.canonical(expected)
+    except (ValueError, TypeError, RecursionError):
+        return False
 
 
 def check_log(records, key):
@@ -62,6 +100,9 @@ def check_log(records, key):
         if step == "event":
             step = data.get("event")
             step = step if type(step) is str else "event"
+        elif step == "ledger" and cid in trades \
+                and trades[cid]["step"] == "settled":
+            step = "refund_ledger"
         trade = trades.setdefault(cid, {"step": None, "events": []})
         if step not in NEXT[trade["step"]]:
             raise RunError(f"{where}: {step} cannot follow {trade['step']}")
@@ -72,6 +113,10 @@ def check_log(records, key):
         except ERRORS as error:
             raise RunError(f"{where}: {error}") from None
         trade["step"] = step
+    for cid, trade in trades.items():
+        if trade["step"] == "refund_ledger":
+            raise RunError(f"{cid}: a reversal without the refunded event, "
+                           "a person must look")
     ledger = mp.Ledger.from_entries(entries)
     if sum(ledger.balance(name) for name in mp.ACCOUNTS) != 0:
         raise RunError("ledger: the sum of all balances is not 0")
@@ -104,19 +149,23 @@ def _check_line(record, step, trade, entries, key):
         if data["at"] < trade["events"][-1]["created_at"]:
             raise RunError("routing is earlier than the created event")
         trade["routing"] = data
-    elif step == "ledger":
+    elif step in ("ledger", "refund_ledger"):
+        settling = step == "ledger"
         amount = trade["wrapper"]["body"]["offer"]["total"]
         if type(data.get("entries")) is not list:
             raise RunError("ledger entries is not a list")
         ledger = mp.Ledger.from_entries(entries + data["entries"])
-        if data != ledger_data(ledger, cid) or _types(data) != _types(
-                ledger_data(ledger, cid)):
+        moves = mp.settlement_moves if settling else mp.reversal_moves
+        if [(e["txn"], e["acct"], e["delta"]) for e in data["entries"]] \
+                != [(cid, *move) for move in moves(amount).items()]:
+            raise RunError("ledger entries are not the "
+                           + ("settlement's" if settling else "reversal"))
+        make = ledger_data if settling else refund_data
+        if not _same(data, make(ledger, cid)):
             raise RunError("ledger differs from a new calculation")
-        if [(e["acct"], e["delta"]) for e in data["entries"]] \
-                != _expected_moves(amount):
-            raise RunError("ledger entries are not the settlement's")
         entries.extend(data["entries"])
         trade["posted_at"] = {e["ts"] for e in data["entries"]}
+        trade["reversal"] = data["entries"]  # 마지막 장부 줄의 항목
     else:
         trade["events"].append(data)
         state.replay(trade["events"], trade["wrapper"], key)
@@ -130,6 +179,12 @@ def _check_line(record, step, trade, entries, key):
             raise RunError("cancelled reason differs from the routing line")
         if step == "settled" and trade["posted_at"] != {data["settled_at"]}:
             raise RunError("settled_at differs from the ledger entries")
+        if step == "refunded":
+            reversal = trade.get("reversal", [])
+            if data["reversal_hash"] != mp.reversal_hash(reversal):
+                raise RunError("reversal_hash is not the reversal's hash")
+            if reversal and trade["posted_at"] != {data["refunded_at"]}:
+                raise RunError("refunded_at differs from the ledger entries")
 
 
 def _cancel_fits(reason, routing):
@@ -138,10 +193,6 @@ def _cancel_fits(reason, routing):
     # confirm은 사람이 거부했거나, 답을 기다리는 동안 판정이 거절로 바뀐 경우
     return routing["decision"] == "confirm" and reason in (
         f"person declined: {routing['reason']}", "routing: mandate expired")
-
-
-def _types(data):
-    return [type(data["sum"])] + [type(v) for v in data["balances"].values()]
 
 
 # ---------- 사람 확인 ----------
@@ -202,7 +253,7 @@ def run(scenario, mandate, log_path, contract_id=None, ask=None,
     with TradeLog(log_path) as log:
         ledger, trades = check_log(log.records, key)
         for cid, step in trades.items():
-            if step not in ("settled", "cancelled"):
+            if step not in FINISHED:
                 out(f"알림: 끝나지 않은 거래가 기록에 있음: {cid} ({step}까지)")
 
         # 1. 협상

@@ -358,7 +358,9 @@ class SettleTest(Base):
 class MakeEventTest(Base):
     def test_kinds(self):
         w = make()
-        for kind, extra in (("created", {}), ("refunded", {}),
+        for kind, extra in (("created", {}),
+                            ("refunded", {"reason": "사유",
+                                          "reversal_hash": "ab" * 32}),
                             ("cancelled", {"reason": "사유"})):
             event = make_event(kind, w, NOW, KEY, **extra)
             self.assertEqual(verify_event(event, KEY), event)

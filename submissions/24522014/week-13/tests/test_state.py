@@ -18,7 +18,8 @@ from test_mock_payment import KEY, MANDATE, NOW, make, never  # noqa: E402
 KINDS = ("created", "paid", "cancelled", "settled", "refunded")
 ALLOWED = {(None, "created"), ("created", "paid"), ("created", "cancelled"),
            ("paid", "settled"), ("paid", "refunded"), ("settled", "refunded")}
-EXTRA = {"paid": {"route": "auto"}, "cancelled": {"reason": "사유"}}
+EXTRA = {"paid": {"route": "auto"}, "cancelled": {"reason": "사유"},
+         "refunded": {"reason": "사유", "reversal_hash": "ab" * 32}}
 # 각 상태에 이르는 이벤트 순서
 PATHS = {"created": ["created"], "paid": ["created", "paid"],
          "cancelled": ["created", "cancelled"],
