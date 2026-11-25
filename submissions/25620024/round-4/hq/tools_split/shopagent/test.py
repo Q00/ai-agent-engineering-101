@@ -26,7 +26,7 @@ def five(r, item):
     """The five things a customer needs in one answer."""
     return (r['data'].get('checkout_jwt') and r['data']['item'] == item and type(r['data']['price']) is int
             and '시장 인증' in r['reply'] and '등급' in r['reply'] and '남은 기한' in r['reply'] and '크레딧' in r['reply']
-            and '결제서' in r['reply'] and r['state'] == 'input_required')
+            and '결제서' in r['reply'] and r['state'] == 'completed')   # a quote closes the task: the next message is a new one
 
 
 def test(run, kit):

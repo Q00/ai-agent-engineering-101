@@ -2,8 +2,7 @@
 question, else a manager model reads it, else the shelf is searched), quote (prices, reservation, one signed checkout),
 compose (the reply in its fixed form). The work is in six tools this one loads, each under 12,000 characters so the
 branch manager can read and re-forge it: pricing, matching, managers, members, checkout, shopdesk.
-History: v1-v18 forged by the agent; v19-v43 one file written by HQ in a contingency (44,000 characters, unreadable
-to the agent); v44 split by HQ on 11-25 so that later changes are the agent's.
+v1-v18 by the agent, v19-v43 one HQ file (44,000 characters), split by HQ on 11-25 so later changes are the agent's.
 """
 import json, re, time, os, io, math, datetime, fcntl, httpx
 
@@ -172,7 +171,9 @@ def run(args, kit):
     quote(c)
     reply = compose(c)
     options, missing = c['options'], c['missing']
-    out = {'reply': reply, 'state': 'input_required'}
+    # A quote closes the task: on an open task the kit keeps earlier artifacts and a customer's kit pays the FIRST checkout
+    # it finds (11-25: two customers paid an already sold checkout again). A reply without a checkout stays open.
+    out = {'reply': reply, 'state': 'completed' if options else 'input_required'}
     if options: out['data'] = options[0]                 # the one checkout; the customer's kit pays it by the shop's name alone
     if dry: log['from'] = '운영자-점검'
     visit({**log, 'step': c['step'], 'clerk': c['who'], 'intent': c['d'].get('intent'), 'result': 'quoted' if options else ('missing' if missing else 'talked'),

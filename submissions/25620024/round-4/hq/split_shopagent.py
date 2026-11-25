@@ -288,7 +288,9 @@ tail = '''    op = desk_op(args, kit, lines, now)
     quote(c)
     reply = compose(c)
     options, missing = c['options'], c['missing']
-    out = {'reply': reply, 'state': 'input_required'}
+    # A quote closes the task: on an open task the kit keeps earlier artifacts and a customer's kit pays the FIRST checkout
+    # it finds (11-25: two customers paid an already sold checkout again). A reply without a checkout stays open.
+    out = {'reply': reply, 'state': 'completed' if options else 'input_required'}
     if options: out['data'] = options[0]                 # the one checkout; the customer's kit pays it by the shop's name alone
     if dry: log['from'] = '운영자-점검'
     visit({**log, 'step': c['step'], 'clerk': c['who'], 'intent': c['d'].get('intent'), 'result': 'quoted' if options else ('missing' if missing else 'talked'),
@@ -300,8 +302,7 @@ agent_doc = ("shopagent (응대 틀): the shop's A2A handler. An answer is three
     "question, else a manager model reads it, else the shelf is searched), quote (prices, reservation, one signed checkout),\n"
     "compose (the reply in its fixed form). The work is in six tools this one loads, each under 12,000 characters so the\n"
     "branch manager can read and re-forge it: pricing, matching, managers, members, checkout, shopdesk.\n"
-    "History: v1-v18 forged by the agent; v19-v43 one file written by HQ in a contingency (44,000 characters, unreadable\n"
-    "to the agent); v44 split by HQ on 11-25 so that later changes are the agent's.\n")
+    "v1-v18 by the agent, v19-v43 one HQ file (44,000 characters), split by HQ on 11-25 so later changes are the agent's.\n")
 files["shopagent"] = (f'"""{agent_doc}"""\n' + HEAD + NEED.format(me="shopagent", need="_need('pricing', 'matching', 'managers', 'members', 'checkout', 'shopdesk')")
     + take("visit") + "\n" + understand_fn + "\n\n" + compose_fn + "\n\n" + pre + tail, None)
 
