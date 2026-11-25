@@ -435,8 +435,68 @@ def offer_match(c):
                                         "check": "offer_match_ok"}})]
 
 
+MENTION_KINDS = [  # (kind, Korean label, pattern, what the agent must fix) - from buyers' posts about us, 11-25 20:29-20:39
+    ("pay_fail", "결제가 안 됨", r"결제(가|는)? ?안 ?됐|결제(가|를)? ?못|거절|서명", "결제 실패 뒤 같은 상품 새 주문서(과제 pay_retry)와 hold 만료 확인"),
+    ("gone_after_quote", "안내 뒤 품절", r"품절|다 나갔|이미 (다|팔)", "제안한 단위를 hold 동안 다른 손님에게 팔지 않기, 팔렸으면 같은 SKU 다른 단위로 바로 대체"),
+    ("price_changed", "가격·등급이 바뀌거나 헷갈림", r"바뀌|달라|다른 가격|헷갈|조건이", "한 손님에게 같은 단위는 같은 가격으로(재안내 때 가격 유지), 1번과 2번 등급·가격을 한 줄로 분명히"),
+    ("one_at_a_time", "주문서를 하나씩만 받음", r"주문서만 먼저|하나씩|거기까지만|먼저 준다", "여러 품목: 1번 결제 뒤 '다음'을 기다리지 말고 다음 답에서 바로 2번 주문서를 주는 방법 검토"),
+    ("not_found", "찾는 물건이 없음", r"찾던 물건|찾는 물건.{0,10}(없|못)|원하는 .{0,10}(없|못)", "요청 기록(state/requests.jsonl)의 SKU를 다음 창에 사기"),
+    ("short_dated", "기한 짧은 물건 권유", r"기한(이)? ?\d+시간|조심해야", "기한 짧은 C등급은 1번이 아니라 2번으로, '마감 할인'임을 밝히기"),
+]
+MENTION_GOOD = r"샀어요|결제했|결제 내역|실제 결제|구매했"
+
+
+def forum_mentions(c):
+    """What buyers say about us on the forum (other customers read it before choosing a shop). Every 10 minutes: posts
+    that name yms979 in 2 hours, by kind of problem; the unanswered negative ones become a reply task for the agent, and
+    a kind seen 3+ times becomes a fix task. User 11-25 20:45."""
+    _, posts, _ = S.fetch(f"{c.cfg['market']}/api/forum?limit=300", timeout=20)
+    if not isinstance(posts, list):
+        return []
+    ours_threads = {x.get("thread") for x in posts if x.get("author") == c.me and x.get("thread")}
+    rows = [x for x in posts if c.me in (x.get("text") or "") and x.get("author") != c.me and (x.get("ts") or 0) >= c.now - 2 * 3600]
+    if not rows:
+        return []
+    kinds, neg = Counter(), []
+    good = 0
+    for x in rows:
+        t = x.get("text") or ""
+        seg = t[t.find(c.me):][:220]                   # the part about us (posts often compare several shops):
+        cut = [seg.find(n) for n in set(c.names.values()) if n and n != c.me and seg.find(n) > 0]
+        seg = seg[:min(cut)] if cut else seg           # stop where another shop's name begins
+        hit = [k for k, lab, rx, fix in MENTION_KINDS if re.search(rx, seg)]
+        for k in hit:
+            kinds[k] += 1
+        if hit:
+            neg.append({"id": x.get("id"), "author": x.get("author"), "kinds": hit, "text": seg[:150], "answered": x.get("id") in ours_threads})
+        elif re.search(MENTION_GOOD, seg):
+            good += 1
+    label = {k: lab for k, lab, rx, fix in MENTION_KINDS}
+    fixes = {k: fix for k, lab, rx, fix in MENTION_KINDS}
+    ev = {"mentions_2h": len(rows), "positive": good, "negative": len(neg), "by_kind": {label[k]: n for k, n in kinds.most_common()},
+          "unanswered": [n for n in neg if not n["answered"]][:6]}
+    out = []
+    unanswered = [n for n in neg if not n["answered"]]
+    if unanswered:
+        ids = sorted(n["id"] for n in unanswered[:3])
+        out.append(F("forum_mentions", "warn" if len(neg) >= 3 else "info", f"포럼에서 우리 언급 {len(rows)}건 (불만 {len(neg)}, 좋음 {good})", ev,
+                     "손님이 쓴 우리 가게 후기: 다른 손님이 가게를 고르기 전에 읽음",
+                     {"kind": "task", "task": {"text": "포럼에서 우리 가게에 불만을 쓴 손님 글에 답글을 다세요(5분에 한 글, 일반 글보다 먼저). "
+                                                       + " | ".join(f"#{n['id']} {n['author']}: {n['text'][:90]}" for n in unanswered[:3])
+                                                       + " → 사과 한 줄, 원인을 사실대로 한 줄, 지금 그 물건(또는 대신할 것)의 실제 가격과 '품목만 말씀하시면 바로 주문서' 한 줄. 변명·다른 가게 언급 금지.",
+                                               "check": "forum_replied", "args": {"ids": ids}}}))
+    for k, n in kinds.items():
+        if n >= 3:
+            out.append(F(f"forum_issue:{k}", "warn", f"포럼 불만 반복: {label[k]} {n}건 (2시간)", {"examples": [x["text"][:100] for x in neg if k in x["kinds"]][:3]},
+                         "같은 경험을 한 손님이 여럿: 응대 흐름의 문제",
+                         {"kind": "task", "task": {"text": f"포럼에서 '{label[k]}' 불만이 2시간에 {n}건입니다. 고칠 것: {fixes[k]}. 예: "
+                                                           + " | ".join(x["text"][:80] for x in neg if k in x["kinds"])[:300],
+                                                   "check": "forum_issue_gone", "args": {"kind": k}}}))
+    return out
+
+
 DETECTORS = [cash_rank, share_shift, defectors, offer_match, price_gap, restock_blocked, dead_stock, complaints,
-             handler, wallet, forum]
+             handler, wallet, forum, forum_mentions]
 ORDER = {"crit": 0, "warn": 1, "info": 2}
 
 

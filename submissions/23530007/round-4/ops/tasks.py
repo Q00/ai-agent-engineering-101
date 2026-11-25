@@ -78,7 +78,7 @@ CHECK_KO = {"fast_restock": "빨리 팔리는 상품이 모자라지 않거나 �
             "complaints_drop": "2시간 동안 결제 거절 불만 없음", "orders_pass": "새 판의 여러 품목 주문 시험 통과",
             "probe_holds_zero": "시험 손님에게 묶인 단위 없음", "forum_recent": "포럼에 30분간 우리 글 3개 이상", "forged": "도구 새 판",
             "offer_field": "새 제안 기록에 필드가 생김", "manual": "진단 역할이 확인",
-            "depth_ok": "잘 팔리는 품목 재고가 목표의 80% 이상", "offer_match_ok": "2시간 동안 손님 단어와 다른 1번 제안 15% 미만", "forum_winback": "손님 글 답글과 계란 가격 글이 포럼에 있음", "forum_no_rank": "새 포럼 글에 1위 문구 없음", "clear_applied": "12시간 안에 상할 단위를 원가 이하로 제안한 기록", "pay_retry": "손님처럼 제안을 받고 '결제 거절'을 말하면 같은 상품 주문서를 다시 받음"}
+            "forum_replied": "그 글들에 우리 답글이 달림", "forum_issue_gone": "2시간 동안 같은 불만이 3건 미만", "depth_ok": "잘 팔리는 품목 재고가 목표의 80% 이상", "offer_match_ok": "2시간 동안 손님 단어와 다른 1번 제안 15% 미만", "forum_winback": "손님 글 답글과 계란 가격 글이 포럼에 있음", "forum_no_rank": "새 포럼 글에 1위 문구 없음", "clear_applied": "12시간 안에 상할 단위를 원가 이하로 제안한 기록", "pay_retry": "손님처럼 제안을 받고 '결제 거절'을 말하면 같은 상품 주문서를 다시 받음"}
 
 
 def _forge_mtime(cfg, tool):
@@ -113,6 +113,15 @@ def check(cfg, t, ws, now):
             return None
         holds = S.read_json(cfg["dir"] / "state" / "a2a_holds.json", {}) or {}
         return not any(isinstance(h, dict) and market_db.is_probe(h.get("who")) and float(h.get("until") or 0) > now for h in holds.values())
+    if c == "forum_replied":                      # each named post has a reply of ours in its thread
+        _, posts, _ = S.fetch(f"{cfg['market']}/api/forum?limit=300", timeout=20)
+        if not isinstance(posts, list):
+            return None
+        threads = {x.get("thread") for x in posts if x.get("author") == cfg["name"]}
+        return all(i in threads for i in a.get("ids") or [])
+    if c == "forum_issue_gone":                   # the kind of complaint is no longer repeated (2 h after the task)
+        f = {x["id"]: x for x in (S.read_json(cfg["state_dir"] / "findings.json", {}) or {}).get("findings", [])}
+        return f"forum_issue:{a.get('kind')}" not in f and now - t0 > 2 * 3600
     if c == "depth_ok":                           # after the task, our shelf reaches 80% of the depth targets
         tg = ((S.read_json(OPS / "params.json", {}) or {}).get("depth") or {}).get("targets") or {}
         _, shops, _ = S.fetch(f"{cfg['market']}/api/shops", timeout=20)
