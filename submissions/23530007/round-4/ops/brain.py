@@ -567,6 +567,10 @@ def loop(cfg, dry):
                     print(f"[brain] {S.now_kst():%H:%M} investigator ({iwhy})", flush=True)
                     iv = investigate.run(cfg, iwhy)
                     print("[brain]", (iv.get("summary") or "")[:400], flush=True)
+                    if iv.get("ops"):                         # code changes: the fixer applies, tests, commits, verifies (ops/fixer.py)
+                        import fixer
+                        fixer.start_detached(cfg)
+                        print("[brain] fixer started for", len(iv["ops"]), "ops item(s)", flush=True)
             except Exception as e:  # noqa: BLE001
                 print(f"[brain] investigator {type(e).__name__}: {e}", flush=True)
             if now - st.get("analyst_at", 0) >= ANALYST_EVERY:

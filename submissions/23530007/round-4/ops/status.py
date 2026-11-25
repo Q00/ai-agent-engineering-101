@@ -573,6 +573,11 @@ def collect(cfg):
     sc = read_json(cfg["state_dir"] / "scorecard.json", None)           # the goals in numbers (ops/scorecard.py)
     if sc:
         status["scorecard"] = sc
+    for key, fname, keys in (("investigation", "investigation.json", ("at", "why", "summary", "cost_usd", "ops")),
+                             ("fixer", "fixer.json", ("at", "state", "summary", "files", "commit", "cost_usd"))):
+        x = read_json(cfg["state_dir"] / fname, None)                   # investigator and fixer (ops/investigate.py, ops/fixer.py)
+        if x:
+            status[key] = {k: x.get(k) for k in keys}
     rv = read_json(cfg["state_dir"] / "review.json", None)              # the reviewer: were the roles' changes right?
     if rv:
         status["review"] = {k: rv.get(k) for k in ("at", "summary", "params_changed")}
