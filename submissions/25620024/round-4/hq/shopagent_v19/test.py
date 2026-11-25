@@ -106,6 +106,14 @@ def test(run, kit):
         assert 'data' not in r or r['data']['checkout_jwt'] == 'DRY-RUN'
         assert g['regular_pct']('처음 온 손님-zz')[0] == 0                                     # no purchase on record: no regular discount
         assert g['match_lines']('명란젓 400g 미만 포장', [{'sku': 'f', 'name': '손질 가자미 1팩 (400g 내외)', 'grade': 'B', 'units': []}]) == {}   # a size alone is not a product
+        class K: market = 'https://m.example'
+        class V:
+            def __init__(s, d): s.d = d
+            def json(s): return s.d
+        httpx.get = lambda *a, **k: V({'payday': True, 'market_day': True}); assert g['town_event'](K) == (7, '월급날·장날')   # the town's calendar
+        httpx.get = lambda *a, **k: V({'payday': False, 'market_day': True}); assert g['town_event'](K) == (3, '장날')
+        httpx.get = lambda *a, **k: V({'payday': False, 'market_day': False}); assert g['town_event'](K)[0] == 0
+        httpx.get = lambda *a, **k: Resp()
         assert g['rule_pick']('귀리 있나요?', [], None) is None                             # nothing in stock matches: not a rule answer
     finally:
         httpx.get, httpx.post = old_get, old_post

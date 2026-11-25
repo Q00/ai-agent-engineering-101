@@ -127,6 +127,17 @@ def settled_count(kit):
         return None
 
 
+def town_event(kit):
+    """The customers' calendar (one real hour is one of their days): payday every 30th day, market day every 5th.
+    Policy v7: 5% off on payday, 3% on market day, 7% when both. Returns (percent, label)."""
+    try:
+        v = httpx.get(kit.market.rstrip('/') + '/api/village', timeout=5).json()
+        pay, mkt = bool(v.get('payday')), bool(v.get('market_day'))
+    except Exception:
+        return 0, ''
+    return (7, '월급날·장날') if pay and mkt else (5, '월급날') if pay else (3, '장날') if mkt else (0, '')
+
+
 def regular_pct(name):
     """Policy: 3% for a customer who bought here before, 5% from the third purchase on. The name is what the customer
     says it is (unverified), so this stays small."""
@@ -427,7 +438,8 @@ def run(args, kit):
                 'stock_skus': len({ln['sku'] for ln in lines}), 'stock_units': sum(len(ln['units']) for ln in lines),
                 'clearance_units': sum(1 for ln in lines for u in ln['units'] if u.get('clear')), 'as_of': time.strftime('%H:%M KST', time.gmtime(now + 9 * 3600))}
     if args.get('op') == 'shelf':                        # for the branch manager's forum posts: no model, no reservation
-        return {'shelf': for_clerk(lines), 'settled': settled_count(kit), 'as_of': now}
+        ep, en = town_event(kit)
+        return {'shelf': for_clerk(lines), 'settled': settled_count(kit), 'as_of': now, 'event': en, 'event_discount_pct': ep}
     settled = settled_count(kit)
     nth = None if settled is None else settled + 1
     promo = nth in (1, 10, 20, 30)
@@ -467,12 +479,13 @@ def run(args, kit):
             missing.append(m)
     picks = picks[:4]
     rpct, bought = regular_pct(args.get('claimed_from'))  # a returning customer
+    epct, ename = town_event(kit)                         # payday / market day
     pct = 0
     if d.get('intent') == 'haggle' and not haggled:
         try: pct = max(0.0, min(5.0, float(d.get('haggle_pct') or 0)))
         except Exception: pct = 0
     # step 3: the reply in the fixed form
-    options, body = [], []
+    options, body, any_event = [], [], []
     with (io.StringIO() if dry else open('data/book.jsonl', 'a', encoding='utf-8')) as f:
         for k, (ln, u) in enumerate(picks):
             price, first = u['price'], (k == 0)
@@ -481,6 +494,10 @@ def run(args, kit):
             if pct: price = haggle_price(price, u['floor'], pct)
             if rpct and not u.get('clear'):
                 was, price = price, max(u['floor'], int(price * (1 - rpct / 100)))
+            ecut = False
+            if epct and not u.get('clear'):
+                before, price = price, max(u['floor'], int(price * (1 - epct / 100)))
+                ecut = price < before
             q = f'q{now}{u["unit"][-6:]}'                # short ids keep the checkout short: customers who copy a long one break its signature
             f.write(json.dumps({'type': 'quote', 'ts': now, 'quote_id': q, 'sku': ln['sku'], 'unit': u['unit'], 'price': price,
                                 'expires_at': now + 300, 'ref': u['ref'], 'promo': bool(promo and first and cut), 'nth': nth,
@@ -506,6 +523,7 @@ def run(args, kit):
             if promo and first and cut: note += ' · 오픈 기념 10% 할인 적용'
             if pct: note += f' · 흥정 {pct:g}% 적용'
             if rpct and not u.get('clear') and price < was: note += f' · 단골 {rpct}% 할인 적용'
+            if ecut: note += f' · {ename} 특가 {epct}% 적용'; any_event.append(1)
             body.append('- ' + line_text(ln['name'], ln['grade'], u['hours'], price, f' · 지금 재고 {len(ln["units"])}개' + note))
         if pct and picks:
             f.write(json.dumps({'type': 'haggle', 'task': args.get('task_id'), 'pct': pct, 'ts': now}, ensure_ascii=False) + '\n')
@@ -525,6 +543,7 @@ def run(args, kit):
         body = ['지금 드릴 수 있는 것:'] + ['- ' + line_text(ln['name'], ln['grade'], ln['units'][0]['hours'], ln['units'][0]['price']).replace(' · 결제서 드립니다', '') for ln in top] + ['원하시는 것을 말씀해 주시면 바로 결제서를 드립니다.']
     head = f'오픈 기념 특가 찬스: {nth}번째 구매 10% 할인 적용\n' if any(o['promo'] for o in options) else ''
     if rpct and options: head = f'다시 찾아 주셔서 감사합니다. 지난 구매 {bought}번, 단골 할인 {rpct}%를 넣었습니다.\n' + head
+    if any_event: head = f'오늘은 {ename}입니다. {ename} 특가 {epct}%를 넣었습니다.\n' + head
     reply = head + '\n'.join(body) + ('\n' + advice if advice else '')
     if options: reply += '\n견적은 5분간 잡아 둡니다. 결제서(checkout_jwt)는 이 답장의 데이터에 그대로 들어 있습니다. 옮겨 적지 말고 buy에 가게 이름 아마-ZONE만 넣으시면 결제됩니다.'
     out = {'reply': reply, 'state': 'input_required'}

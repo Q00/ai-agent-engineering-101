@@ -129,6 +129,10 @@ def buy_plan(root, top, ours, now):
     max_skus = int((st.get("sku_count") or [10, 30])[1])
     held = {s for s, o in ours.items() if o["bought"] > o["sold"] and now - o.get("last_buy", 0) < 4 * 86400}
     depth = int(st.get("core_depth", qty))             # units to keep of what sells here (HQ 11-25: 4)
+    day = int(now // 3600)                               # the customers' day: one real hour
+    event = [n for n in (day, day + 1, day + 2) if n % 5 == 0 or n % 30 == 25]   # market day / payday now or within 2 h
+    if event:
+        depth += int(st.get("event_extra_depth", 2))     # more of what sells, bought before the crowd comes
     have = {s: o["bought"] - o["sold"] for s, o in ours.items()}
     selling = {s: o["sold"] for s, o in ours.items() if o["sold"] and 0 < have[s] < depth}   # sells here: keep it deep
     held -= set(selling)                                 # top these up: buy back what was sold
@@ -159,7 +163,7 @@ def buy_plan(root, top, ours, now):
                       else "new: sells often at other shops"})
     return {"generated_at": int(now), "valid_seconds": 2400, "by": "HQ marketing rule (no model)",
             "max_total_credits": cap_window, "max_stock_cost": int(st.get("max_stock_cost", 600000)),
-            "gap_seconds": 11, "held_by_ledger": sorted(held), "items": items}
+            "gap_seconds": 11, "held_by_ledger": sorted(held), "event_within_2h": bool(event), "depth": depth, "items": items}
 
 
 if __name__ == "__main__":
