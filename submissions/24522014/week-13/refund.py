@@ -16,6 +16,7 @@ import state
 from trade_log import TradeLog
 
 WHY_NOT = {
+    "evidence": "the trade is unfinished",
     "negotiation": "the trade is unfinished", "contract":
     "the trade is unfinished", "created": "the trade is unfinished",
     "routing": "the trade is unfinished", "cancelled":

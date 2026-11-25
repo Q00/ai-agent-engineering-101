@@ -17,6 +17,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import sys
 
 DEMO_KEY = b"meshkit-demo-key"  # 강의 672줄의 공개 데모 값
@@ -168,7 +169,7 @@ class Verifier:
             text(record["contract_id"], f"{where} contract_id")
             need(type(record["data"]) is dict, f"{where}: data가 객체가 아님")
             need(record["type"] in ("negotiation", "contract", "event",
-                                    "routing", "ledger"),
+                                    "routing", "ledger", "evidence"),
                  f"{where}: 모르는 type")
             self.records.append(record)
         return f"{len(lines)}줄"
@@ -192,12 +193,14 @@ class Verifier:
             cid = records[i]["contract_id"]
             here = f"{i + 1}번째 줄"
             labels = [label(r) if r["contract_id"] == cid else None
-                      for r in records[i:i + 7]]
+                      for r in records[i:i + 8]]
             trade = self.trades.get(cid)
             if trade is None:
                 need(not late, f"{here}: 떨어진 환불 뒤에 새 거래")
                 for tail in TAILS:
                     shape = list(HEAD + tail)
+                    if labels[0] == "evidence":
+                        shape.insert(0, "evidence")
                     if labels[:len(shape)] == shape:
                         break
                 else:
@@ -221,8 +224,13 @@ class Verifier:
     def check_agreement(self):
         for cid, trade in self.trades.items():
             a = trade["negotiation"]
-            keys(a, ("parties", "item", "quantity", "unit_price", "total",
-                     "messages"), cid)
+            names = ("parties", "item", "quantity", "unit_price", "total",
+                     "messages")
+            need(("evidence" in trade) == ("evidence_hash" in a),
+                 f"{cid}: evidence 줄과 evidence_hash가 짝이 아님")
+            if "evidence" in trade:
+                names += ("evidence_hash",)
+            keys(a, names, cid)
             keys(a["parties"], ("buyer", "seller"), cid)
             for value in (*a["parties"].values(), a["item"]):
                 text(value, f"{cid} 당사자·물건")
@@ -248,6 +256,53 @@ class Verifier:
                            a["quantity"]]), f"{where}: 차례나 내용이 다름")
             need(m[-1]["unit_price"] == m[-2]["unit_price"]
                  == a["unit_price"], f"{cid}: 합의 가격이 메시지와 다름")
+            if "evidence" in trade:
+                self.evidence(cid, trade["evidence"], a)
+
+    def evidence(self, cid, e, a):
+        """대화, checkout payload, 합의문이 같은지. 지갑 서명은 확인하지 못한다."""
+        keys(e, ("agent", "transcript", "checkout"), cid)
+        keys(e["checkout"], ("payload", "sha256"), cid)
+        sha = e["checkout"]["sha256"]
+        need(type(sha) is str and re.fullmatch("[0-9a-f]{64}", sha),
+             f"{cid}: checkout sha256이 아님")
+        need(a["evidence_hash"] == digest(e), f"{cid}: evidence_hash가 다름")
+        need(e["agent"] == a["parties"]["seller"], f"{cid}: 상점이 다름")
+        need(a["quantity"] == 1, f"{cid}: checkout은 한 개짜리인데 수량이 다름")
+        item = re.fullmatch(r"(.+) \((G[0-9a-f]{8})\)", a["item"], re.DOTALL)
+        need(item, f"{cid}: 물건에 SKU가 없음")
+        name, sku = item.groups()
+        talk, m = e["transcript"], a["messages"]
+        need(type(talk) is list and len(talk) in range(2, 13, 2),
+             f"{cid}: 대화 길이가 다름")
+        for n, entry in enumerate(talk):
+            where = f"{cid} 대화 {n + 1}"
+            keys(entry, ("from", "text", "state"), where)
+            text(entry["text"], where)
+            need([entry["from"], entry["state"]] == (
+                ["buyer", "sent"] if n % 2 == 0 else
+                ["seller", "completed" if n == len(talk) - 1
+                 else "input_required"]), f"{where}: 차례나 상태가 다름")
+        need([[x["from"], x["text"]] for x in m]
+             == [[x["from"], x["text"]] for x in talk[-len(m):]],
+             f"{cid}: 합의문 메시지가 대화의 끝이 아님")
+        for n, x in enumerate(m):
+            said = f"{cid} 메시지 {n + 1}: 글의 가격이나 물건이 다름"
+            if x["from"] == "buyer":
+                found = re.findall(r"(G[0-9a-f]{8}) ([0-9]{1,12})에 살게요",
+                                   x["text"])
+                need([(s, int(p)) for s, p in found]
+                     == [(sku, x["unit_price"])], said)
+            else:
+                found = re.findall("([0-9]{1,12})크레딧", x["text"])
+                need(x["text"].startswith(name + " ")
+                     and [int(p) for p in found] == [x["unit_price"]], said)
+        payload = e["checkout"]["payload"]
+        need(type(payload) is dict, f"{cid}: payload가 객체가 아님")
+        for field in ("price", "iat"):
+            count(payload.get(field), f"{cid} payload {field}")
+        need(payload.get("item") == sku, f"{cid}: checkout의 물건이 다름")
+        need(payload["price"] == a["unit_price"], f"{cid}: checkout의 가격이 다름")
 
     def check_contract(self):
         for cid, trade in self.trades.items():
@@ -264,6 +319,10 @@ class Verifier:
             need(same(wrapper["body"], expected),
                  f"{cid}: 계약이 합의문과 다름")
             need(wrapper["hash"] == digest(expected), f"{cid}: 해시가 다름")
+            if "evidence" in trade:
+                need(trade["evidence"]["checkout"]["payload"]["iat"]
+                     <= wrapper["body"]["created_at"],
+                     f"{cid}: checkout이 계약보다 늦음")
 
     def tag(self, value):
         return hmac.new(self.key, canonical(value),

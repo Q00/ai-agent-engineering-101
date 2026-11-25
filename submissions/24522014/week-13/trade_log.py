@@ -13,7 +13,7 @@ import os
 import contract
 
 KEYS = {"seq", "prev", "type", "contract_id", "data"}
-TYPES = ("negotiation", "contract", "event", "routing", "ledger")
+TYPES = ("evidence", "negotiation", "contract", "event", "routing", "ledger")
 FIRST_PREV = "0" * 64
 
 

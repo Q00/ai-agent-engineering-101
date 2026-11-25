@@ -14,6 +14,7 @@ import sys
 import time
 
 import contract
+import evidence as ev
 import mock_payment as mp
 import negotiate as nego
 import state
@@ -22,7 +23,9 @@ from trade_log import LogError, TradeLog
 HERE = pathlib.Path(__file__).resolve().parent
 # 기록에서 한 거래의 줄 순서. 끝까지 못 간 거래는 앞부분만 있다.
 NEXT = {
-    None: ("negotiation",), "negotiation": ("contract",),
+    # evidence는 실제 대화에서 나온 거래에만 있다 (PLAN.md 14절)
+    None: ("evidence", "negotiation"), "evidence": ("negotiation",),
+    "negotiation": ("contract",),
     "contract": ("created",), "created": ("routing",),
     "routing": ("paid", "cancelled"), "paid": ("ledger",),
     "ledger": ("settled",), "cancelled": (),
@@ -125,8 +128,14 @@ def check_log(records, key):
 
 def _check_line(record, step, trade, entries, key):
     cid, data = record["contract_id"], record["data"]
-    if step == "negotiation":
+    if step == "evidence":
+        trade["evidence"] = ev.check_shape(data)
+    elif step == "negotiation":
         trade["agreement"] = nego.check_agreement(data)
+        if "evidence" in trade:
+            ev.check(trade["evidence"], data)
+        elif "evidence_hash" in data:
+            raise RunError("evidence_hash without an evidence line")
     elif step == "contract":
         body = contract.verify(data, key)
         agreement = trade["agreement"]
@@ -138,6 +147,9 @@ def _check_line(record, step, trade, entries, key):
                 body["offer"][name] != agreement[name]
                 for name in ("item", "quantity", "unit_price", "total")):
             raise RunError("the contract differs from the agreement")
+        if "evidence" in trade and trade["evidence"]["checkout"]["payload"][
+                "iat"] > body["created_at"]:
+            raise RunError("the checkout is later than the contract")
         trade["wrapper"] = data
     elif step == "routing":
         contract._keys(data, {"decision", "reason", "at", "mandate"},
@@ -247,8 +259,11 @@ def ask_terminal(summary, limit, read=input):
 # ---------- 실행 ----------
 
 def run(scenario, mandate, log_path, contract_id=None, ask=None,
-        ready=None, clock=time.time, out=print):
-    """거래 하나를 끝까지 하고 계약 ID를 돌려준다. 못 하면 RunError."""
+        ready=None, clock=time.time, out=print, talk=None):
+    """거래 하나를 끝까지 하고 계약 ID를 돌려준다. 못 하면 RunError.
+
+    talk가 있으면 scenario 대신 talk()가 (합의문, evidence)를 준다.
+    """
     key = contract.load_key()
     with TradeLog(log_path) as log:
         ledger, trades = check_log(log.records, key)
@@ -257,7 +272,14 @@ def run(scenario, mandate, log_path, contract_id=None, ask=None,
                 out(f"알림: 끝나지 않은 거래가 기록에 있음: {cid} ({step}까지)")
 
         # 1. 협상
-        agreement, messages = nego.negotiate(scenario)
+        evidence = None
+        if talk is not None:
+            agreement, evidence = talk()
+            messages = agreement["messages"]
+            nego.check_agreement(agreement)
+            ev.check(evidence, agreement)
+        else:
+            agreement, messages = nego.negotiate(scenario)
         if agreement is None:
             raise RunError(f"no deal after {len(messages)} messages", 4)
         created_at = clock()
@@ -282,6 +304,8 @@ def run(scenario, mandate, log_path, contract_id=None, ask=None,
         decision = mp.route_payment(wrapper, mandate, created_at, key)
         if decision == "confirm" and ready is not None:
             ready()
+        if evidence is not None:
+            log.append("evidence", contract_id, evidence)
         log.append("negotiation", contract_id, agreement)
         out(f"1 협상  : {agreement['item']} x {agreement['quantity']}, "
             f"총 {agreement['total']:,}원 (메시지 {len(messages)}개)")

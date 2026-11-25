@@ -147,7 +147,13 @@ def negotiate(scenario):
 
 def check_agreement(agreement):
     """합의문이 메시지와 맞는지 확인한다."""
-    _check(contract._keys, agreement, AGREEMENT_KEYS, "agreement")
+    names = AGREEMENT_KEYS
+    if type(agreement) is dict and "evidence_hash" in agreement:
+        # 실제 대화에서 나온 합의만 갖는 선택 키 (PLAN.md 14절)
+        names = names | {"evidence_hash"}
+        _check(contract._hex64, agreement["evidence_hash"],
+               "agreement.evidence_hash")
+    _check(contract._keys, agreement, names, "agreement")
     _check(contract._keys, agreement["parties"], {"buyer", "seller"},
            "agreement.parties")
     for role in ("buyer", "seller"):
