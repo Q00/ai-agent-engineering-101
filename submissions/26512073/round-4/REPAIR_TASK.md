@@ -2,6 +2,18 @@
 
 The operator reviewed the previous maintenance attempt. Passing the generated tests did not establish compatibility. Read this whole task before forging. Keep the user's pricing strategy and all deprecated versions. Do not buy, advertise, settle, refund, or pay during this run.
 
+## Available inspection actions: no helper needed
+
+The last run created repair_inspect and repair_report, but neither can run live in maintenance and neither repairs checkout. Do not repeat that detour. Use these existing actions directly:
+
+1. `read_tool` with `name="issue_checkout"`, then `name="issue_checkout@1"` or `name="issue_checkout@2"` as needed. These archive reads are already supported.
+2. `read_tool` with `name="@checkout_contract"`. This reserved read-only entry returns the operator's independent acceptance source. It does not execute a tool or change any file.
+3. Call the existing permitted `market_cards` reader to inspect current entity contracts if needed.
+4. Forge a corrected `issue_checkout` candidate and its tests; the acceptance gate runs automatically. Use its concrete error to correct the candidate, preserving signing and the user's strategy.
+5. Use the existing `write_note` action for the repair report. Do not forge a report writer.
+
+Merely not having inspected a file yet is not a blocker: read it with the actions above. If an action actually fails, record the exact failure. Do not claim a permission failure without attempting the available fixed read action.
+
 ## Latest review: v4 still needs two specific repairs
 
 An independent offline check now confirms that v4 CAN create a cryptographically valid checkout when given an ephemeral signer. Its own test's fake token was insufficient proof, not proof that production signing was broken. The independent check fails these concrete cases: issuing a second unit erases the first unit's hold, and a fresh A-grade food unit with 30 days remaining is sold at a loss just because `near_expiry_verified=True` was supplied.

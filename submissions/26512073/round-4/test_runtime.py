@@ -90,6 +90,13 @@ class RunnerEncodingTests(unittest.TestCase):
         self.assertNotIn("fixture@1", self.toolbox.tools)
         self.assertTrue(self.toolbox.read("../../fixture@1").startswith("error:"))
 
+    def test_operator_acceptance_source_has_a_direct_read_only_entry(self):
+        before = set(self.toolbox.tools)
+        source = self.toolbox.read('@checkout_contract')['operator_acceptance.py']
+        self.assertEqual(source, (kit.HERE / 'checkout_contract.py').read_text(encoding='utf-8'))
+        self.assertEqual(set(self.toolbox.tools), before)
+        self.assertFalse((self.toolbox.dir / '@checkout_contract').exists())
+
     def test_failed_forge_test_also_preserves_business_state(self):
         live = self.root / "holds.json"
         live.write_text('original', encoding="utf-8")

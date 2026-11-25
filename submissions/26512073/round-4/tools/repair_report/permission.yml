@@ -1,0 +1,8 @@
+name: repair_report
+description: Write the repair-only operator report to notes.md; no trading or state changes.
+permission:
+  write: [notes.md]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

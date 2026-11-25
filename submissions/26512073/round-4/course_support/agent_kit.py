@@ -465,6 +465,8 @@ class Toolbox:
         return "\n".join(rows)
 
     def read(self, name):
+        if name == "@checkout_contract":
+            return {"operator_acceptance.py": (HERE / "checkout_contract.py").read_text(encoding="utf-8")}
         t = self.tools.get(name)
         archived = re.fullmatch(r"([a-z][a-z0-9_]{1,40})@([1-9][0-9]*)", name)
         if t is None and archived:
@@ -566,6 +568,13 @@ class Mind:
                          "Finish with a concise repair report in notes.md and sleep. "
                          "This mode runs one thinking cycle, then pauses for operator review. "
                          "Forge tests run in a fresh temporary state directory; do not chdir or use live state files.")
+            parts.append("Inspection needs no new helper. Use fixed read_tool with name='@checkout_contract' "
+                         "for the independent acceptance source, name='issue_checkout@1' or 'issue_checkout@2' "
+                         "for archived versions, and name='issue_checkout' for current source. "
+                         "market_cards is permitted for live read-only entity cards. write_note already saves reports. "
+                         "Do not forge inspection/report helpers instead of repairing checkout. "
+                         "Not having read a source yet is a next read action, not an access failure. "
+                         "If a read actually fails, record its exact error.")
             parts.append("Action format is essential: return an object with string action='forge_tool' and object args. "
                          "Python source must be valid JSON strings: escape line breaks as \\n and inner double quotes as \\\". "
                          "Do not use triple-quoted strings, Python dict syntax, or a prose-only proposed implementation. "
