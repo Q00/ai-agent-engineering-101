@@ -332,14 +332,16 @@ def run(args, kit):
         next_open = (r.get('restock') or {}).get('opens_at')
     except Exception:
         inv = []
-    used, haggled = set(), False
+    used, haggled, mine = set(), False, set()
     try:
         for l in open('data/book.jsonl', encoding='utf-8'):
             z = json.loads(l)
+            if z.get('type') == 'quote' and args.get('task_id') and z.get('task') == args.get('task_id'): mine.add(str(z.get('unit')))
             if z.get('type') == 'reservation' and z.get('reserved_until', 0) > now: used.add(str(z.get('unit')))
             if z.get('type') == 'haggle' and args.get('task_id') and z.get('task') == args.get('task_id'): haggled = True
     except Exception:
         pass
+    used -= mine                                         # what this customer was quoted is still theirs to ask about and buy
     dry = args.get('claimed_from') == '운영자-점검'      # HQ's check: same answer, but nothing is reserved, booked or signed
     lines = shelf(inv, used, now)
     if args.get('op') == 'shelf':                        # for the branch manager's forum posts: no model, no reservation
@@ -418,7 +420,7 @@ def run(args, kit):
             if u.get('clear'): note += ' (기한 임박 떨이: 오늘 드실 분께 원가 아래로 드립니다)'
             if promo and first and cut: note += ' · 오픈 기념 10% 할인 적용'
             if pct: note += f' · 흥정 {pct:g}% 적용'
-            body.append('- ' + line_text(ln['name'], ln['grade'], u['hours'], price, note))
+            body.append('- ' + line_text(ln['name'], ln['grade'], u['hours'], price, f' · 지금 재고 {len(ln["units"])}개' + note))
         if pct and picks:
             f.write(json.dumps({'type': 'haggle', 'task': args.get('task_id'), 'pct': pct, 'ts': now}, ensure_ascii=False) + '\n')
     if missing:

@@ -55,6 +55,8 @@ def test(run, kit):
         assert five(r, 'kim') and 'A·B등급은 지금 없어' in r['reply'] and mode['calls'] == 0
         r = A('가자미 있어요?', 't2b')                                                    # under 6 h left: clearance at half of cost, said so
         assert five(r, 'fish') and r['data']['price'] == 3000 and '임박 떨이' in r['reply']
+        r = A('귀리 지금도 재고 있나요?', 't1')                                             # the same customer asks again: their own reservation does not hide it
+        assert five(r, 'oat') and '지금 재고 1개' in r['reply']
         mode['want'] = ['계란']                                                            # step 2: a period of use goes to a manager
         r = A('계란 20구 얼마예요? 일주일 먹을 거예요', 't3')
         assert five(r, 'egg') and mode['calls'] == 1 and '손님의 이번 말' in mode['seen'] and '냉장 보관' in r['reply']
