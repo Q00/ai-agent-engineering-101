@@ -170,8 +170,10 @@ def main():
         alarms.append(("loop_stalled", "6시간 동안 실행된 제안이 없습니다(진단은 나갔습니다)"))
     if len(closed) >= 4 and sum(s["event"] in ("unclear", "not_done") for s in closed) * 2 > len(closed):
         alarms.append(("verdict_unclear", f"최근 판정 {len(closed)}건 중 절반 넘게 모름·미실행"))
-    if bought_24h > int(pol.get("max_per_day", 10 ** 9)):
-        alarms.append(("spend_over_policy", f"24시간 매입 {bought_24h:,} > 정책 하루 한도 {int(pol['max_per_day']):,}: 사장님 결정 필요(순환 탭)"))
+    bought_6h = int(sum(b.get("credits", 0) for b in book if b.get("type") == "supply" and b.get("status") == "bought" and b.get("ts", 0) > now - 6 * 3600))
+    h6["bought_6h"] = bought_6h
+    if bought_6h > h6["revenue"] * 1.1 + int(pol.get("spend_floor_per_window", 20000)):      # owner 11-26: six-hour buying within six-hour sales
+        alarms.append(("spend_over_policy", f"6시간 매입 {bought_6h:,} > 6시간 매출 {h6['revenue']:,}: 매입 계획 확인"))
     if waiting or todo:
         alarms.append(("approval_waiting", f"사장님을 기다리는 일: 승인 {len(waiting)}건, 본사 코드 변경 {len(todo)}건 (미니앱 순환 탭)"))
     if med("visits") >= 6 and h1["visits"] < 0.5 * med("visits"): alarms.append(("visits_down", f"방문 {h1['visits']}번/시간, 앞 5시간의 가운데 값 {med('visits')}"))

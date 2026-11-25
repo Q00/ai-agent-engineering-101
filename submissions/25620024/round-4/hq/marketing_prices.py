@@ -230,6 +230,20 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None):
     st = policy.get("stock", {})
     qty = int(st.get("buy_units_per_sku", 2))
     cap_window = int(st.get("max_per_window", 100000))
+    # Owner, 11-26 06:00: buy no more in six hours than the shop sold in six hours (the 400,000-a-day cap was never
+    # enforced and 1,004,394 went out in 24 hours). A small floor keeps an empty shop from never buying again.
+    rev6 = bought6 = 0
+    try:
+        rev6 = sum(float(s.get("amount") or 0) for s in json.loads((root / "data" / "settle_state.json").read_text(encoding="utf-8")).get("sales", [])
+                   if float(s.get("ts") or 0) > now - 6 * 3600)
+        for line in (root / "data" / "book.jsonl").read_text(encoding="utf-8").splitlines():
+            if '"bought"' in line:
+                b = json.loads(line)
+                if b.get("type") == "supply" and b.get("status") == "bought" and b.get("ts", 0) > now - 6 * 3600: bought6 += b.get("credits", 0)
+        if st.get("max_spend_6h") == "revenue_6h":
+            cap_window = int(min(cap_window, max(int(st.get("spend_floor_per_window", 20000)), rev6 - bought6)))
+    except (OSError, ValueError):
+        pass
     max_skus = int((st.get("sku_count") or [10, 30])[1])
     try: lev = {k: v["value"] for k, v in json.loads((root / "hq" / "levers.json").read_text(encoding="utf-8")).items()}
     except (OSError, ValueError, KeyError, TypeError): lev = {}       # hq/levers.json: numbers apply.py may move inside the owner's range
@@ -294,8 +308,10 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None):
                 continue
             n = min(n, room)
             fam[f] = fam.get(f, 0) + n
-        if total + expect * n > cap_window or len(held) + len(selling) + len(items) >= max_skus + (t["sku"] in selling):
+        if len(held) + len(selling) + len(items) >= max_skus + (t["sku"] in selling):
             break
+        if total + expect * n > cap_window:
+            continue                                     # over this window's budget: a cheaper line further down may still fit
         total += expect * n
         items.append({"sku": t["sku"], "name": t["name"], "qty": n, "top_up": t["sku"] in selling, "max_unit_cost": max_unit_cost,
                       "expected_unit_cost": expect, "market_median": t["median_price"], "sold_6h": t["sold"], "expected_margin": margin,
@@ -304,7 +320,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None):
                       else "new: sells often at other shops"})
         if asked and t["sku"] not in ours and t["sku"] not in sold_out and t["sku"] not in selling: trials += 1
     return {"generated_at": int(now), "valid_seconds": 2400, "by": "HQ marketing rule (no model)",
-            "max_total_credits": cap_window, "max_stock_cost": int(st.get("max_stock_cost", 600000)),
+            "max_total_credits": cap_window, "revenue_6h": int(rev6), "bought_6h": int(bought6), "max_stock_cost": int(st.get("max_stock_cost", 600000)),
             "gap_seconds": 11, "held_by_ledger": sorted(held), "event_within_2h": bool(event), "depth": depth, "event_extra": extra, "items": items}
 
 
