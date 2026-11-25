@@ -63,7 +63,7 @@ def test(run, kit):
     assert rl["data"]["price"] == round(round(12900 * 0.78) * 0.95) and "4번째 구매" in rl["reply"], rl    # 4th purchase: 5%
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     rn2 = run({"text": "계란 있어요?", "claimed_from": "처음손님", "_sim": sim, "_now": now}, kit)
-    assert rn2["data"]["price"] == round(12900 * 0.78) and "다음 구매 때는 5%" in rn2["reply"], rn2       # first purchase: full price, told about next
+    assert rn2["data"]["price"] == round(12900 * 0.78) and "다음 구매 때는 2%" in rn2["reply"], rn2       # first purchase: full price, told about next
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     rc = run({"text": "시금치 있어요? C등급은 안 살게요", "_sim": sim, "_now": now}, kit)
     assert rc.get("defer"), rc                                    # only a C spinach: refuse it, let the model answer
