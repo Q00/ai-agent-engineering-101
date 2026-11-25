@@ -62,6 +62,8 @@ class PublicItem:
     observed_at: int
     valid_until: int
     inventory_ref: str
+    price: int | None = None
+    grade: str | None = None
 
 
 def current_items(items, now):
@@ -129,10 +131,19 @@ def forum_draft(items, now, *, a2a_ready, previous_fingerprint=None, last_publis
     if not a2a_ready or not stock or (last_published_at is not None and now - last_published_at < 300):
         return None
     # Fingerprint substantive change only. Routine refreshes must not generate duplicate posts.
-    lines = _labels(stock)
-    fingerprint = hashlib.sha256(json_text(sorted(lines)).encode("utf-8")).hexdigest()
+    labels = _labels(stock)
+    signature = sorted((label, row.price, row.grade) for label, row in zip(labels, stock))
+    fingerprint = hashlib.sha256(json_text(signature).encode("utf-8")).hexdigest()
     if fingerprint == previous_fingerprint:
         return None
+    lines = []
+    for label, row in zip(labels, stock):
+        details = [f"현재 {row.quantity}개"]
+        if type(row.price) is int and row.price > 0:
+            details.append(f"기준가 {row.price:,} credits")
+        if row.grade in {"A", "B", "C"}:
+            details.append(f"{row.grade}등급")
+        lines.append(f"{label} · " + " · ".join(details))
     return {
         "text": SHOP_INTRO + "\n- " + "\n- ".join(lines) + "\n" + SHOP_CONTACT + " " + SHOP_SUPPORT,
         "fingerprint": fingerprint,

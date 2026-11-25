@@ -42,6 +42,13 @@ class PublicPresenceTests(unittest.TestCase):
         self.assertIn("G123", draft["text"])
         self.assertEqual(draft["expires_at"], 130)
         self.assertIsNone(forum_draft([item], 105, a2a_ready=True, last_published_at=90))
+
+    def test_forum_lists_verified_pack_price_and_grade_without_reposting_count_changes(self):
+        item = PublicItem("G123", "스파게티 500g × 3팩", 2, 100, 150, "inventory:100", 5700, "B")
+        draft = forum_draft([item], 105, a2a_ready=True)
+        self.assertIn("현재 2개 · 기준가 5,700 credits · B등급", draft["text"])
+        later = PublicItem(item.sku, item.name, 1, 400, 500, "inventory:400", 5700, "B")
+        self.assertIsNone(forum_draft([later], 405, a2a_ready=True, previous_fingerprint=draft["fingerprint"]))
         self.assertIsNone(forum_draft([item], 105, a2a_ready=True, previous_fingerprint=draft["fingerprint"]))
 
     def test_forged_tool_can_discover_exact_input_fields(self):
