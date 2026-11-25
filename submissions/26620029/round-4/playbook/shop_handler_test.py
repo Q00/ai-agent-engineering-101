@@ -13,7 +13,9 @@ def test(run, kit):
     sim = {"units": units, "catalog": {"S1": 5000, "S2": 12900, "S3": 10900}}
     assert run({"text": "환불해 주세요", "_sim": sim, "_now": now}, kit).get("defer")
     assert run({"text": "3인 가족 추천해 주세요", "_sim": sim, "_now": now}, kit).get("defer")   # no item word
-    assert run({"text": "커튼 있어요?", "_sim": sim, "_now": now}, kit).get("defer")
+    rx0 = run({"text": "커튼 있어요?", "_sim": sim, "_now": now}, kit)
+    assert "없습니다" in rx0["reply"] and not rx0.get("data") and "두부" in rx0["reply"], rx0   # no match: said at once, with what we have
+    assert run({"text": "안녕하세요", "_sim": sim, "_now": now}, kit).get("defer")
     rn = run({"text": "두부 있어요?", "_sim": sim, "_now": now}, kit)
     assert rn["data"]["unit"] == "u-2" and rn["data"]["price"] == 3700 and "더 싼 것" in rn["reply"], rn   # no time given: A first, the cheaper B named
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
@@ -60,7 +62,8 @@ def test(run, kit):
     r1 = run({"text": "계란 있어요?", "claimed_from": "손님A", "_sim": sim, "_now": now}, kit)
     r2 = run({"text": "계란 살게요", "claimed_from": "손님A", "_sim": sim, "_now": now + 30}, kit)
     assert r2["data"]["unit"] == r1["data"]["unit"], r2                         # held for this customer: theirs to buy
-    assert run({"text": "계란 살게요", "claimed_from": "손님B", "_sim": sim, "_now": now + 40}, kit).get("defer")   # not for another
+    rb2 = run({"text": "계란 살게요", "claimed_from": "손님B", "_sim": sim, "_now": now + 40}, kit)
+    assert not rb2.get("data") and "없습니다" in rb2.get("reply", ""), rb2   # held for another customer: no checkout, said plainly
     rs = run({"text": "S4 있나요?", "_sim": sim, "_now": now}, kit)
     assert rs["data"]["sku"] == "S4" and "options" not in rs["data"], rs        # SKU code, one checkout only
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
@@ -72,7 +75,7 @@ def test(run, kit):
     assert rn2["data"]["price"] == round(12900 * 0.74) and "다음 구매 때는 2%" in rn2["reply"], rn2       # first purchase: full price, told about next
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     rc = run({"text": "시금치 있어요? C등급은 안 살게요", "_sim": sim, "_now": now}, kit)
-    assert rc.get("defer"), rc                                    # only a C spinach: refuse it, let the model answer
+    assert not rc.get("data") and "없습니다" in rc.get("reply", ""), rc   # only a C spinach and the customer refuses C: no checkout
     rf = run({"text": "가족 4명이 먹을 계란 있나요?", "_sim": sim, "_now": now}, kit)
     assert rf["data"]["sku"] == "S2", rf                          # a family word no longer hides an item
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)

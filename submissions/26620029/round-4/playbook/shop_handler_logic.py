@@ -154,7 +154,19 @@ def _run(args, kit):
             if al > 0.5 and ap < price:      # only a unit that really is cheaper (a customer saw a 'cheaper' one at a higher price, 11-25 19:15)
                 lines[-1] += f" (더 싼 것: {a.get('grade')}등급·남은 {al:.0f}시간 {ap:,}, 'C등급 살게요'라고 하시면 드립니다)"
         cos.append({"checkout_jwt": kit.sign_jwt(pl, "shop"), "sku": u["sku"], "unit": u["unit"], "price": price, "grade": u.get("grade")})
-    if not cos: return {"defer": True}
+    if not cos:
+        # a product question we cannot match: say so at once instead of leaving it to the slow model (a customer posted
+        # that we never answered about 하루견과, 11-25 20:14). Greetings, advice and complaints still go to the model.
+        if not re.search(r"(있나요|있어요|있습니까|있소|재고|얼마|가격|살게|사고|구매|결제|주세요|찾)", text) or re.search(r"(추천|골라|상담|예산|식구)", text):
+            return {"defer": True}
+        avail = {}
+        for u in units:
+            if u["unit"] in others or not u.get("expires_at") or (float(u["expires_at"]) - now) / 3600 < 6: continue
+            avail.setdefault(u["sku"], u)
+        names = [" ".join(u.get("name", "").replace("[", " ").replace("]", " ").split()[:3]) for u in list(avail.values())[:6]]
+        return {"reply": "말씀하신 상품은 지금 저희 가게에 없습니다. 지어내거나 대신 결제서를 드리지 않습니다."
+                         + (" 오늘 있는 것: " + ", ".join(names) + ". 이름을 말씀하시면 등급·남은 기한·가격과 결제서를 바로 드립니다." if names else ""),
+                "state": "input_required"}
     p = pathlib.Path(RES); p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps({"reservations": hold}))
     rest = " 다른 상품: " + " / ".join(lines[1:]) + "." if len(lines) > 1 else ""
     nxt = loyalty(k + 1)
