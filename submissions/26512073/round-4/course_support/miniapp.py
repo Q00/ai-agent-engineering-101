@@ -304,7 +304,8 @@ def app(root, mind, toolbox, Event, name="agent", key=None):
         page_polled[0] = time.time()
         with chat_lock:
             msgs = list(chat)
-        return JSONResponse({"agent": name, "chat": msgs, "calls": bridge.pending(), "offered": bridge.offered,
+        return JSONResponse({"agent": name, "model_blocked": getattr(mind, "model_blocked", None),
+                             "chat": msgs, "calls": bridge.pending(), "offered": bridge.offered,
                              "moves": recent_moves(root),
                              "app_tools": {k: v[0] for k, v in mind.app_tools.items()},
                              "forged": {k: t["description"] for k, t in toolbox.tools.items()}})

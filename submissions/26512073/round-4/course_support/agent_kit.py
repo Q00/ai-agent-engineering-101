@@ -45,6 +45,7 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -55,6 +56,7 @@ sys.path.insert(0, str(HERE))
 import maroo  # noqa: E402
 import forge_runner  # noqa: E402  (its permission.yml reader)
 import market_kit as mk  # noqa: E402  (wallets, joining, the tunnel: the same code as kit v4)
+from checkout_delivery import CheckoutDelivery
 
 KIT_VERSION = "v5.1"
 RUNNER = HERE / "forge_runner.py"
@@ -117,9 +119,14 @@ def log(line=""):
 
 # --- the model
 
+class ModelUnavailable(OSError):
+    """A configuration, authentication or exhausted-budget error requiring intervention."""
+
+
 class Model:
     def __init__(self, agent, market=None, ctx=None):
         cfg = agent.get("llm") or {}
+        self.calls, self.max_calls = 0, int(cfg.get("max_calls") or 0)
         self.base = (os.environ.get("AGENT_LLM_BASE") or cfg.get("base")
                      or ("https://openrouter.ai/api/v1" if os.environ.get("OPENROUTER_API_KEY") else "")).rstrip("/")
         desk = (market or "").rstrip("/") + "/llm/v1"
@@ -138,6 +145,9 @@ class Model:
     def complete(self, messages, max_tokens=4000, timeout=180):
         """One chat completion. The whole call is capped: some providers keep a slow answer's connection alive with
         whitespace, so a socket timeout alone never fires."""
+        if self.max_calls and self.calls >= self.max_calls:
+            raise ModelUnavailable("supervised model-call limit reached; review before restarting")
+        self.calls += 1
         key = self.key
         if self.ctx is not None:                        # read at call time: a re-join replaces the tokens
             key = next((t for t in self.ctx["tokens"].values() if t), "")
@@ -156,7 +166,18 @@ class Model:
                 with urllib.request.urlopen(req, timeout=60) as r:
                     box["out"] = json.load(r)
             except urllib.error.HTTPError as e:         # say why: the body names the reason (key, class list, ...)
-                box["err"] = OSError(f"HTTP {e.code}: {e.read(600).decode('utf-8', 'replace').strip()}")
+                body = e.read(4096).decode("utf-8", "replace")
+                try:
+                    error = json.loads(body)
+                    detail = error.get("error")
+                    reason = (detail.get("code") or detail.get("type")) if isinstance(detail, dict) else error.get("reason")
+                except (ValueError, AttributeError):
+                    reason = None
+                reason = reason or "provider_refused_request"
+                if e.code in (400, 401, 403) or reason in ("insufficient_quota", "credit_balance_exhausted"):
+                    box["err"] = ModelUnavailable(f"HTTP {e.code}: {reason}; fix the provider/account, then restart")
+                else:
+                    box["err"] = OSError(f"HTTP {e.code}: {reason}")
             except Exception as e:                      # handed to the caller below
                 box["err"] = e
         t = threading.Thread(target=call, daemon=True)
@@ -189,8 +210,9 @@ def parse(text):
 # --- the wallet: keys stay in this process; tools reach them through a local signer with a one-call capability
 
 class Signer:
-    def __init__(self, keys, root):
+    def __init__(self, keys, root, allow_payments=True):
         self.keys, self.root, self.caps = keys, root, {}
+        self.allow_payments = allow_payments
         signer = self
 
         class H(BaseHTTPRequestHandler):
@@ -243,6 +265,8 @@ class Signer:
         if op == "sign_jwt":
             return mk.jwt_sign(key, req["payload"])
         if op == "pay":
+            if not self.allow_payments and not req.get("testing"):
+                raise PermissionError("live payments are disabled in repair-only mode")
             wei, limit = int(req["wei"]), c["pay_limit"] * maroo.CREDIT_WEI
             if wei < 0 or wei > limit:
                 raise PermissionError(f"{wei} wei is above permission.pay_limit ({c['pay_limit']} credits)")
@@ -338,6 +362,8 @@ class Toolbox:
         except UnicodeDecodeError as e:
             out = {"ok": False, "error": "tool output is not valid UTF-8; no result was accepted",
                    "trace": str(e)}
+        except (OSError, ValueError) as e:
+            out = {"ok": False, "error": f"{type(e).__name__}: {e}", "trace": traceback.format_exc()}
         finally:
             sent = self.ctx["signer"].revoke(cap) if cap else []
         if sent and not out.get("ok"):
@@ -458,8 +484,15 @@ class Mind:
         self.inbox, self.pending = queue.Queue(), {}
         self.wake_at, self.directory = 0.0, None
         self.app_tools = {}                             # name -> (description, fn(args)): tools the mini app gives
+        self.checkout_delivery = CheckoutDelivery(root, ctx["addresses"]["shop"])
+        self.model_blocked = None
 
     def deliver(self, ev):
+        if self.model_blocked:
+            ev.answer = {"reply": "The shop's model service is unavailable. Please try again after it restarts.",
+                         "state": "input_required"}
+            ev.done.set()
+            return ev
         self.pending[ev.id] = ev
         self.inbox.put(ev)
         return ev
@@ -498,13 +531,26 @@ class Mind:
         parts.append("The market's entities (read their cards, then build the tools you need):\n"
                      + json.dumps(book, ensure_ascii=False))
         parts.append("Your tools:\n" + self.toolbox.listing())
+        if self.agent.get("repair_only"):
+            parts.append("REPAIR-ONLY RUN: repair and test your existing tools using forge_tool. "
+                         "Do not buy stock, post advertisements, settle, refund, or send payments. Customers see maintenance. "
+                         "Live tool calls are limited to existing read-only helpers; newly forged tools can be tested "
+                         "but cannot be called live until reviewed in a normal restart. "
+                         "Finish with a concise repair report in notes.md and sleep.")
+        parts.append("Signed checkout transport: tool results return checkout_ref instead of signed bytes. "
+                     "Use reply args {to, text, checkout_ref, state}; the kit attaches the exact stored checkout_jwt. "
+                     "For a tool expecting checkout_jwt, supply checkout_ref in the same object instead; "
+                     "the kit resolves it before calling the tool. "
+                     "Never retype or reconstruct a signed token. References prove issuance only, not payment or settlement. "
+                     "Old tunnel checkouts need reconciliation before reissuing. Stored references:\n"
+                     + json.dumps(self.checkout_delivery.summary()))
         if self.app_tools:
             parts.append("Tools your app gives you (they run in the app; you cannot change them):\n"
                          + "\n".join(f"- {n}: {d}" for n, (d, _) in self.app_tools.items()))
         parts.append("Your notes:\n" + self.notes())
         if events:
             parts.append("Messages waiting for you (answer with reply):\n"
-                         + json.dumps([e.view() for e in events], ensure_ascii=False)[:4000])
+                         + json.dumps(self.checkout_delivery.for_model([e.view() for e in events], strict=False), ensure_ascii=False)[:4000])
         return "\n\n".join(parts)
 
     def step_log(self, entry):
@@ -519,7 +565,11 @@ class Mind:
             self.pending.pop(ev.id, None)
             return "error: that message is no longer waiting (it was answered, or it waited too long and got a busy answer)"
         state = args.get("state") if args.get("state") in ("input_required", "completed", "rejected") else "input_required"
-        ev.answer = {"reply": str(args.get("text") or "")[:4000], "data": args.get("data"), "state": state}
+        try:
+            data = self.checkout_delivery.outgoing(args.get("data"), self.ctx.get("shop_url"), args.get("checkout_ref"))
+        except ValueError as e:
+            return f"error: {e}"
+        ev.answer = {"reply": str(args.get("text") or "")[:4000], "data": data, "state": state}
         ev.done.set()
         self.pending.pop(ev.id, None)
         return "sent"
@@ -545,6 +595,8 @@ class Mind:
                                                                  "your tools and notes keep what they found.)"}]
             try:
                 raw = self.model.complete(messages)
+            except ModelUnavailable:
+                raise
             except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError, IndexError, TypeError) as e:
                 log(f"[mind] model call failed: {type(e).__name__}: {e}")
                 time.sleep(random.uniform(3, 8))
@@ -574,19 +626,30 @@ class Mind:
                     f.write(str(args.get("text", ""))[:800] + "\n")
                 out = "saved"
             elif name in self.toolbox.tools:
-                out = self.toolbox.call(name, args)
+                try:
+                    if self.agent.get("repair_only"):
+                        allowed = {"market_cards", "market_snapshot", "chain_facts", "ledger_scan",
+                                   "stock_shortlist", "shop_identity_check", "verify_sale_payment"}
+                        if name not in allowed and not (name == "shop_forum" and "text" not in args):
+                            raise ValueError("repair-only mode permits tests and existing read-only helpers, not live trading")
+                    out = self.toolbox.call(name, self.checkout_delivery.for_tool(args))
+                except ValueError as e:
+                    out = {"ok": False, "error": f"checkout reference rejected: {e}"}
             elif name in self.app_tools:
                 out = self.app_tools[name][1](args)
             else:
                 out = f"error: no tool {name!r}. Fixed moves: {', '.join(FIXED)}. Your tools: {', '.join(list(self.toolbox.tools) + list(self.app_tools)) or 'none'}"
+            try:
+                out = self.checkout_delivery.for_model(out)
+            except ValueError as e:
+                out = {"ok": False, "error": f"signed checkout transport refused the tool result: {e}"}
             text = out if isinstance(out, str) else json.dumps(out, ensure_ascii=False, default=str)
             self.step_log({"thought": move.get("thought"), "action": name,
-                           "args": {k: (v[:300] + "...") if isinstance(v, str) and len(v) > 300 else v for k, v in args.items()},
-                           "observation": text[:2000]})
+                           "args": args, "observation": text})  # full evidence; model context remains bounded below
             log(f"[mind] {name} | {str(move.get('thought'))[:240]}")
             new = self.fresh()
             if new:
-                text += "\n\nNew messages waiting for you (answer with reply):\n" + json.dumps([e.view() for e in new], ensure_ascii=False)[:3000]
+                text += "\n\nNew messages waiting for you (answer with reply):\n" + json.dumps(self.checkout_delivery.for_model([e.view() for e in new], strict=False), ensure_ascii=False)[:3000]
             if name == "forge_tool":
                 text += "\n\nYour tools now:\n" + self.toolbox.listing()
             messages.append({"role": "user", "content": "Observation: " + text[:OBS_LIMIT]})
@@ -604,8 +667,20 @@ class Mind:
                     events = []
             try:
                 self.run_once(events)
+            except ModelUnavailable as e:
+                self.model_blocked = str(e)
+                log(f"[mind] paused: {e}; no automatic retry")
+                for ev in list(self.pending.values()):
+                    if not ev.done.is_set():
+                        ev.answer = {"reply": "The shop's model service is unavailable. Please try again after it restarts.",
+                                     "state": "input_required"}
+                        ev.done.set()
+                self.pending.clear()
+                return
             except Exception as e:                      # nothing in one run may end the agent
                 log(f"[mind] run failed: {type(e).__name__}: {e}")
+                self.step_log({"action": "runtime_error", "error": f"{type(e).__name__}: {e}",
+                               "trace": traceback.format_exc()})
                 self.wake_at = time.time() + 60
 
 
@@ -643,6 +718,10 @@ def agent_app(root, name, mind, toolbox, public):
                 task = new_task_from_user_message(context.message)
                 await event_queue.enqueue_event(task)
             up = TaskUpdater(event_queue=event_queue, task_id=task.id, context_id=task.context_id)
+            if mind.agent.get("repair_only"):
+                await up.requires_input(up.new_agent_message(parts=[new_text_part(
+                    "The shop is temporarily under maintenance. Please try again later.")]))
+                return
             text = get_message_text(context.message) or ""
             data = plain(get_data_parts(context.message.parts))
             data = data[0] if len(data) == 1 else (data or None)
@@ -659,7 +738,11 @@ def agent_app(root, name, mind, toolbox, public):
                                                                 "context_id": task.context_id, "history": hist[-20:]})
                 r = out.get("result") if out.get("ok") else None
                 if isinstance(r, dict) and not r.get("defer") and (r.get("reply") or r.get("data") is not None):
-                    answer = r
+                    try:
+                        r["data"] = mind.checkout_delivery.outgoing(r.get("data"), public[0], r.get("checkout_ref"), trusted_tool=True)
+                        answer = r
+                    except ValueError as e:
+                        why = f"checkout delivery failed: {e}"
                 else:
                     why = out.get("error") or "the handler deferred"
             if answer is None:
@@ -807,6 +890,12 @@ def cmd_run(a):
     agent = mk_read(d / "agent.json", None)
     if agent is None:
         sys.exit(f"[kit] no agent.json in {d}; run the starter first")
+    repair_only = getattr(a, "repair_only", False)
+    if repair_only:
+        agent["repair_only"] = True
+    call_limit = getattr(a, "max_model_calls", 0) or (20 if repair_only else 0)
+    if call_limit:
+        agent["llm"] = dict(agent.get("llm") or {}, max_calls=call_limit)
     (d / "logs").mkdir(exist_ok=True)
     (d / ".kit").mkdir(exist_ok=True)
     mk.LOG_FILE = d / "logs" / "agent-kit.log"
@@ -818,7 +907,7 @@ def cmd_run(a):
         f"Fund the buyer wallet at {maroo.FAUCET}")
     market = mk.Market(a.market, a.owner or os.environ.get("MARKET_OWNER"))
     ctx = {"market": market.base, "name": a.name, "tokens": {}, "addresses": {r: k.address for r, k in keys.items()},
-           "signer": Signer(keys, d)}
+           "signer": Signer(keys, d, allow_payments=not repair_only)}
     model = Model(agent, market.base, ctx)
     toolbox = Toolbox(d, ctx)
     mind = Mind(d, agent, model, toolbox, ctx, roles)
@@ -962,6 +1051,8 @@ def main():
     r.add_argument("--app", type=int, help="serve the mini app on this local port")
     r.add_argument("--app-host", default="127.0.0.1", help="where the mini app listens (0.0.0.0: also this Wi-Fi)")
     r.add_argument("--app-tunnel", action="store_true", help="a public https URL for the mini app (a phone anywhere)")
+    r.add_argument("--repair-only", action="store_true", help="maintenance, no live payments; repair and test tools")
+    r.add_argument("--max-model-calls", type=int, default=0, help="pause after this many model attempts; repair default 20")
     a = ap.parse_args()
     {"starter": cmd_starter, "tools": cmd_tools, "run": cmd_run}[a.cmd](a)
 

@@ -11,8 +11,18 @@
   },
   "local_modifications": {
     "agent_kit.py": {
-      "description": "Sol token-limit/reasoning/usage patch; Windows isolated tool subprocess explicitly uses UTF-8, byte capture and strict protocol decoding. files retains original upstream hashes.",
-      "sha256": "0f6df1b5b0eaf918d99744d02f05fee180d58bfc934f3c907ce0b5d58a8ad372"
+      "description": "Student harness patches: Sol requests, strict UTF-8 subprocess protocol, exact checkout references, provider-error pause, full observations and maintenance/call limits.",
+      "sha256": "64dd540a2d5fbe2a4319e1c91b9a5394cf10483683e6a348244aca9f30654124"
+    },
+    "miniapp.py": {
+      "description": "Student patch: expose model pause reason to the mini app.",
+      "sha256": "54d287139c3b072f4906a39926c5f0ddbc32c64d20f92377cf38f81e94a21154"
+    }
+  },
+  "student_modules": {
+    "checkout_delivery.py": {
+      "description": "Student harness module storing and forwarding existing signed checkouts; does not create or pay them.",
+      "sha256": "4d553fcfc623259e780696ef46963ca6953d8be2e71fead8e819e373e2ae36bf"
     }
   }
 }

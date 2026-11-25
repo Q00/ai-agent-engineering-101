@@ -218,8 +218,8 @@ function draw() {
 
 function status() {
   const st = $('st'), on = Date.now() - seen < 6000;
-  st.className = 'status ' + (!on ? 'off' : waiting ? 'busy' : 'on');
-  $('stt').textContent = !on ? '연결 끊김' : waiting ? '답을 쓰는 중' : '시장에서 거래 중';
+  st.className = 'status ' + (!on || view.model_blocked ? 'off' : waiting ? 'busy' : 'on');
+  $('stt').textContent = !on ? '연결 끊김' : view.model_blocked ? 'Model paused — restart after resolving provider access' : waiting ? '답을 쓰는 중' : '시장에서 거래 중';
 }
 setInterval(status, 1000);
 

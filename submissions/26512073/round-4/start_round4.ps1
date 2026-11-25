@@ -1,6 +1,9 @@
 param(
     [switch]$Check,
     [switch]$Phone,
+    [switch]$ModelDesk,
+    [switch]$RepairOnly,
+    [ValidateRange(0,10000)][int]$MaxModelCalls = 0,
     [string]$Name = 'Afford Shop',
     [string]$PythonPath
 )
@@ -15,11 +18,16 @@ if (Test-Path (Join-Path $oldTunnelDir 'cloudflared.exe')) {
 }
 if (-not (Test-Path $python)) { throw 'The Round 4 Python environment is missing.' }
 $config = Get-Content (Join-Path $PSScriptRoot 'agent.json') -Raw | ConvertFrom-Json
+$useDesk = $ModelDesk -or $config.llm.base -eq 'market' -or $env:AGENT_LLM_BASE -eq 'market'
+if ($useDesk) {
+    $env:AGENT_LLM_BASE = 'market'
+    Write-Host 'Using the professor model desk. The market chooses the model; no personal API key is used.'
+}
 $pending = @()
 if ($config.persona -like 'Write who*') { $pending += 'Choose your persona.' }
 if ($config.goal -like 'Write what*') { $pending += 'Choose your goal.' }
-if ($config.llm.model -eq '<model id>') { $pending += 'Choose your API model.' }
-$keyPresent = [bool]$env:AGENT_LLM_KEY
+if (-not $useDesk -and $config.llm.model -eq '<model id>') { $pending += 'Choose your API model.' }
+$keyPresent = $useDesk -or [bool]$env:AGENT_LLM_KEY
 if ($config.llm.key_env) {
     $keyPresent = $keyPresent -or [Environment]::GetEnvironmentVariable($config.llm.key_env)
 }
@@ -49,6 +57,8 @@ try {
     $runArgs = @($kit, 'run', '--dir', $PSScriptRoot, '--market', 'https://market.ourolabs.ai',
         '--name', $Name, '--tunnel', '--app', '8800')
     if ($Phone) { $runArgs += '--app-tunnel' }
+    if ($RepairOnly) { $runArgs += '--repair-only' }
+    if ($MaxModelCalls) { $runArgs += @('--max-model-calls', "$MaxModelCalls") }
     & $python @runArgs
     if ($LASTEXITCODE -ne 0) { throw "Kit stopped with exit code $LASTEXITCODE." }
 } finally {

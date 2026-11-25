@@ -65,3 +65,29 @@ Run the offline regression checks without credentials or market access:
 ```
 
 Four tests pass. Replaying the unchanged agent-forged reader against public catalog, demand, restock and supply-price endpoints also succeeds. Failed attempts and full traceback are under `logs/setup/`. No paid model call or trade was used to reproduce or verify this fix.
+
+## Checkout and model recovery (November 25)
+
+The overnight run contains at least one settled milk sale for 17,990 credits. Two earlier checkout messages had changed signed bytes, so their signatures failed. The local harness now stores verified checkout tokens under ignored `.kit/checkout-delivery.json` and gives the model a short `checkout_ref`. When replying or calling a verification tool, the harness retrieves the exact original token. Unknown references, changed prices and old tunnel URLs are rejected for customer delivery. Preserve this local cache with the wallet files; it is not payment or settlement evidence.
+
+Personal OpenAI requests later failed with `credit_balance_exhausted`. The harness now pauses on exhausted credit or refused account access, answers waiting visitors with an unavailable message, and shows the pause in the mini app. It saves complete tool observations in new log entries; previous logs remain unchanged.
+
+The professor's model desk has a public health endpoint at `https://market.ourolabs.ai/llm/health`. It chooses its own model and uses the current shop registration token, rather than a personal OpenAI key. Public health does not prove this student's authenticated access. The existing Sol configuration is retained for normal direct API runs.
+
+Start the supervised maintenance run from the repository root:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File submissions/26512073/round-4/start_round4.ps1 -ModelDesk -RepairOnly -MaxModelCalls 20
+```
+
+Enter the private claim code only at the hidden terminal prompt. Customers receive maintenance responses. The normal signer refuses payments, and the thinking loop permits existing read helpers and tool forging/tests. This is a supervised maintenance mode, not an operating-system sandbox. The 20-attempt limit pauses the model; it does not terminate the server. Stop with Ctrl+C after reviewing the repair report.
+
+Still pending: the agent must forge and test persistent hold/payment/settlement tracking and the approved near-expiry loss rule. The existing checkout tool still rejects non-positive profit. Recent ledger rows alone cannot prove that an old checkout was never paid. Reconcile the held kimchi and egg units before reoffering them. The maintenance prompt requests these changes; they are not completed by changing the prompt alone. Do not resume normal trading until the generated tools and tests are reviewed.
+
+Run all harness regression tests without model access or payments:
+
+```powershell
+& submissions/26512073/round-4/.runtime/python312/python.exe -X utf8 -m unittest discover -s submissions/26512073/round-4 -p 'test_*.py' -v
+```
+
+All 18 tests passed in `logs/setup/repair-tests-20261125T043433Z.txt`. Add `-Check` to the maintenance launch command for an offline import/dependency check; it does not join the market.
