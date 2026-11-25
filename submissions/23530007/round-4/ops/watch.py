@@ -747,6 +747,11 @@ class Watch:
         pc["at"] = time.time()
         import pricer
         out = pricer.run(self.cfg, self.dry)
+        try:                                             # best sellers' depth targets (ops/depth.py)
+            import depth
+            pc["depth"] = depth.update(self.cfg, dry=self.dry)
+        except Exception as e:  # noqa: BLE001
+            pc["depth_error"] = f"{type(e).__name__}: {e}"[:160]
         if out["changes"]:
             pc["last"] = [f"{c['path']} {c['old']}→{c['new']}" for c in out["changes"]][:6]
 

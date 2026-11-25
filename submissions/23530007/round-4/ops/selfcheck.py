@@ -192,6 +192,17 @@ def run(cfg, ws=None, now=None):
             scost = None
         if scost and ceil:
             want = 350000 if scost < ceil else int(max(30000, min(350000, sold_cost / 3 * 1.0 / max(1, calls_per_window))) // 10000 * 10000)
+            # the best sellers' depth (ops/depth.py, user 11-25 20:35): fund the gap to the targets on top of the flat budget,
+            # at most 200k a window; slow SKUs stay unbought while over the ceiling, so stock moves into the best sellers
+            tg = ((params.get("depth") or {}).get("targets") or {})
+            if tg and scost >= ceil:
+                inv = ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
+                have, unit_cost = {}, {}
+                for u in inv:
+                    have[u.get("sku")] = have.get(u.get("sku"), 0) + 1
+                    unit_cost[u.get("sku")] = int(u.get("cost") or 0)
+                gap = sum(max(0, t - have.get(sku, 0)) * unit_cost.get(sku, 6000) for sku, t in tg.items())
+                want = int(min(350000, max(want, want + min(200000, gap) / max(1, calls_per_window))) // 10000 * 10000)
             if cur and abs(want - cur) >= 0.2 * cur:
                 fixes.append({"path": "stock.fast_budget", "value": want,
                               "why": f"selfcheck 재고 유지: 재고 원가 {scost:,} {'>' if scost >= ceil else '<'} 상한 {ceil:,.0f}, 지난 1시간 판 원가 {sold_cost:,} → 창당 빠른 줄 예산 {want:,}"})

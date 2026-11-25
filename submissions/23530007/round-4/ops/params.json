@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 150,
+  "version": 156,
   "price": {
     "long_life": {
       "d14": 0.96,
@@ -39,61 +39,60 @@
       "커피/차": -0.06,
       "찌개/탕류/장류": -0.06,
       "국수/파스타/누들": -0.06,
-      "주스/코코아/생수": -0.05
+      "주스/코코아/생수": -0.05,
+      "가공/조리 생선": -0.03
     },
     "match": {
       "Gab7c8b3d": {
-        "B": 0.65,
-        "*": 0.729,
-        "n": 42,
+        "A": 0.73,
+        "*": 0.65,
+        "n": 45,
         "by": "SUNGJINHO",
-        "A": 0.73
+        "B": 0.65
       },
       "G02f9f99c": {
-        "B": 0.598,
+        "A": 0.759,
         "*": 0.759,
-        "n": 19,
+        "n": 21,
         "by": "SUNGJINHO",
-        "A": 0.72
+        "B": 0.579
       },
       "G159be1f8": {
         "B": 0.563,
-        "*": 0.712,
-        "n": 13,
-        "by": "SUNGJINHO",
-        "A": 0.768
-      },
-      "G0d8316fb": {
-        "B": 0.644,
-        "*": 0.644,
-        "n": 10,
-        "by": "SUNGJINHO"
+        "*": 0.583,
+        "n": 16,
+        "by": "골목상회"
       },
       "G35745411": {
         "B": 0.529,
         "*": 0.807,
-        "n": 9,
+        "n": 13,
         "by": "SUNGJINHO",
-        "C": 0.65,
         "A": 0.818
       },
-      "G82c2dc86": {
-        "B": 0.671,
-        "*": 0.671,
-        "n": 7,
-        "by": "kcwarni-mart"
+      "G0746760c": {
+        "*": 0.657,
+        "n": 9,
+        "by": "아마-ZONE",
+        "B": 0.648
       },
       "Gdd41552f": {
         "B": 0.564,
         "*": 0.564,
-        "n": 7,
+        "n": 8,
         "by": "골목상회"
       },
-      "G0746760c": {
-        "*": 0.688,
+      "G0d8316fb": {
+        "B": 0.644,
+        "*": 0.644,
         "n": 7,
-        "by": "골목상회",
-        "B": 0.688
+        "by": "SUNGJINHO"
+      },
+      "G82c2dc86": {
+        "B": 0.651,
+        "*": 0.651,
+        "n": 6,
+        "by": "SUNGJINHO"
       },
       "G045659e8": {
         "B": 0.701,
@@ -101,57 +100,49 @@
         "n": 6,
         "by": "kcwarni-mart"
       },
-      "G5c96ee78": {
-        "B": 0.621,
-        "*": 0.621,
-        "n": 5,
-        "by": "SUNGJINHO",
-        "C": 0.23
-      },
       "G1f5bc355": {
         "B": 0.707,
         "*": 0.707,
         "n": 5,
         "by": "SUNGJINHO"
       },
-      "G36ca7485": {
-        "B": 0.74,
-        "*": 0.74,
-        "n": 5,
-        "by": "ddolcom 만물상"
-      },
-      "G010b96aa": {
-        "B": 0.729,
-        "*": 0.729,
+      "G5c96ee78": {
+        "C": 0.23,
+        "B": 0.621,
+        "*": 0.63,
         "n": 5,
         "by": "SUNGJINHO"
       },
-      "G78043c87": {
-        "*": 0.684,
-        "n": 4,
-        "by": "SUNGJINHO",
-        "B": 0.684
-      },
       "Gd0204ca5": {
         "B": 0.588,
-        "*": 0.588,
-        "n": 3,
+        "*": 0.667,
+        "n": 4,
         "by": "골목상회"
       },
       "Gc971eb37": {
         "B": 0.67,
         "*": 0.67,
-        "n": 3,
+        "n": 4,
         "by": "kcwarni-mart"
       },
-      "G00c60e91": {
-        "B": 0.681,
-        "*": 0.681,
-        "n": 2,
-        "by": "온종일마트"
+      "G010b96aa": {
+        "*": 0.922,
+        "n": 4,
+        "by": "SUNGJINHO"
+      },
+      "G5e1cf31d": {
+        "B": 0.699,
+        "*": 0.699,
+        "n": 4,
+        "by": "SUNGJINHO"
+      },
+      "G78043c87": {
+        "B": 0.684,
+        "*": 0.684,
+        "n": 3,
+        "by": "SUNGJINHO"
       },
       "Ga6acb15a": {
-        "C": 0.647,
         "B": 0.647,
         "*": 0.647,
         "n": 2,
@@ -167,9 +158,6 @@
         "*": 0.689,
         "n": 2,
         "by": "cheapest-in-town"
-      },
-      "G02595b69": {
-        "C": 0.952
       }
     },
     "match_gap": 0.02,
@@ -184,10 +172,10 @@
     "floor": 400000,
     "ceiling": 1200000,
     "wallet_reserve": 1500000,
-    "fast_budget": 30000,
+    "fast_budget": 150000,
     "fast_top": 8,
     "fast_cover_hours": 4,
-    "fast_share": 0.35
+    "fast_share": 0.6
   },
   "plan": {
     "qty_default": 3,
@@ -214,7 +202,7 @@
     ]
   },
   "forum_minutes": 5,
-  "updated": "2026-11-25T20:07:39+09:00",
+  "updated": "2026-11-25T20:38:05+09:00",
   "updated_by": "operator",
   "shelf": {
     "min_units": 260,
@@ -253,5 +241,17 @@
     "hours": 12,
     "cost_ratio": 0.85,
     "_doc": "user 11-25 20:15: a unit that will expire within `hours` and will not sell before it at our current rate is sold down to cost x cost_ratio + fee + gas (below the usual floor): 85% of cost beats 0. Long-life stock is not cleared this way (it keeps the stale markdown)."
+  },
+  "depth": {
+    "targets": {
+      "Gab7c8b3d": 56,
+      "G02f9f99c": 26,
+      "G159be1f8": 19,
+      "G35745411": 24,
+      "G0746760c": 7,
+      "G1f5bc355": 13
+    },
+    "at": 1795606645,
+    "_doc": "ops/depth.py: hold more of the best sellers than any rival"
   }
 }

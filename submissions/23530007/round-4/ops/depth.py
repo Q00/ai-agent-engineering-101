@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Hold more of the market's best sellers than any rival (user 11-25 20:35: apply now).
+
+    .venv/bin/python ops/depth.py          print the targets it would set (no write)
+
+Why (11-25, last 10 h, the 6 best-selling SKUs, 10-minute snapshots of /api/shops): when SUNGJINHO held more units of
+a SKU than we did, we made 41% of that SKU's sales between us (330 sales); when we held more, 62% (34 sales). Customers
+see every shop's stock per SKU and go where the item is plentiful. SUNGJINHO keeps 60 SKUs deep in the best sellers;
+we kept 111 SKUs thin.
+
+update() runs every 10 minutes (watch.py check_prices): for the TOP SKUs by market sales in 3 h, target = the largest
+rival's units x OVER + EXTRA, at least what the market sells in 3 h x 0.4, at most CAP. It writes params.depth
+{targets: {sku: units}, at}; the agent's restock buys fast lines up to max(its own need, the target), and the
+self-check gives the fast-line budget what it takes to fill the gap (ops/selfcheck.py). Slow SKUs are not bought while
+stock is over the ceiling, so the stock's cost moves into the best sellers instead of growing.
+"""
+import json
+import math
+import sys
+import time
+from collections import Counter
+from pathlib import Path
+
+OPS = Path(__file__).resolve().parent
+sys.path.insert(0, str(OPS))
+import status as S  # noqa: E402
+
+PARAMS = OPS / "params.json"
+TOP, OVER, EXTRA, CAP = 6, 1.1, 2, 70
+
+
+def targets(ctx):
+    me = ctx.me
+    sold3 = Counter(ctx.sku(d) for ts, w, d in ctx.settles if ts >= ctx.now - 3 * 3600)
+    out = {}
+    sellers = Counter((w, ctx.sku(d)) for ts, w, d in ctx.settles if ts >= ctx.now - 3 * 3600)
+    for sku, n in sold3.most_common(TOP):
+        # only rivals that actually sell this SKU (2+ in 3 h): choo-chu holds ~500 units and sells almost nothing
+        rival = max((v.get(sku, 0) for k, v in ctx.shelf_now.items() if k != me and sellers[(k, sku)] >= 2), default=0)
+        out[sku] = int(min(CAP, max(math.ceil(rival * OVER) + EXTRA, math.ceil(n * 0.4))))
+    return out
+
+
+def update(cfg, ctx=None, dry=False):
+    import detect
+    c = ctx or detect.Ctx(cfg)
+    new = targets(c)
+    params = json.loads(PARAMS.read_text(encoding="utf-8"))
+    old = (params.get("depth") or {}).get("targets") or {}
+    moved = set(new) != set(old) or any(abs(new[s] - old.get(s, 0)) >= 3 for s in new)
+    if moved and not dry:
+        params["depth"] = {"targets": new, "at": int(time.time()), "_doc": "ops/depth.py: hold more of the best sellers than any rival"}
+        params["version"] = int(params.get("version") or 0) + 1
+        tmp = PARAMS.with_name(".params.json.tmp")
+        tmp.write_text(json.dumps(params, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        tmp.replace(PARAMS)
+        with open(cfg["dir"] / "logs" / "params.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps({"path": "depth.targets", "old": old, "new": new, "role": "depth", "ts": int(time.time()),
+                                "why": "best sellers: hold more than the largest rival (x1.1 + 2)"}, ensure_ascii=False) + "\n")
+    have = c.shelf_now.get(c.me, {})
+    return {"targets": new, "have": {s: have.get(s, 0) for s in new}, "changed": moved}
+
+
+if __name__ == "__main__":
+    import detect
+    cfg = S.config()
+    c = detect.Ctx(cfg)
+    r = update(cfg, c, dry=True)
+    for s, t in r["targets"].items():
+        print(s, c.name(s), "target", t, "have", r["have"][s])
