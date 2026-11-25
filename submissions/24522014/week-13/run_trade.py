@@ -300,6 +300,10 @@ def run(scenario, mandate, log_path, contract_id=None, ask=None,
                       "currency": contract.CURRENCY,
                       "total": agreement["total"]},
         }, key)
+        # verify가 거부할 기록(계약보다 늦은 checkout)은 적기 전에 멈춘다
+        if evidence is not None and \
+                evidence["checkout"]["payload"]["iat"] > created_at:
+            raise RunError("the checkout is later than the contract")
         # 사람에게 물을 수 없는 자리면 아무것도 적기 전에 멈춘다
         decision = mp.route_payment(wrapper, mandate, created_at, key)
         if decision == "confirm" and ready is not None:

@@ -256,6 +256,21 @@ class BadTest(Base):
         record["data"]["transcript"][1]["state"] = "completed"
         self.check_log_refuses(tv.build([record]))
 
+    def test_run_writes_nothing_when_checkout_is_from_the_future(self):
+        self.log.unlink()
+        for ahead, good in ((1, False), (10**6, False), (0, True)):
+            pair = sample()
+            pair[1]["checkout"]["payload"]["iat"] = int(NOW) + ahead
+            pair[0]["evidence_hash"] = contract.digest(pair[1])
+            self.clock = lambda: int(NOW)
+            if good:
+                self.trade(pair)
+                self.assertEqual(self.verify(), 0, self.out)
+            else:
+                with self.assertRaisesRegex(rt.RunError, "later than"):
+                    self.trade(pair)
+                self.assertFalse(self.log.exists())
+
     def test_run_writes_nothing_when_evidence_is_wrong(self):
         self.log.unlink()
         for change in (lambda a, e: e.update(agent="x"),
