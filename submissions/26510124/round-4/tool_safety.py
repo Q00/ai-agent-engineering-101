@@ -172,7 +172,8 @@ class ToolSafety:
             # Repair an installed legacy purchase implementation before asking the
             # reader to repeatedly manufacture a fully ready accounting snapshot.
             stage, text = 'verify_tools', '기존 매입 도구의 예산 검사 승인이 없어 재검증이 필요합니다.'
-        elif issues and any(i.startswith('freshness:') for i in issues):
+        elif (any(i.startswith('freshness:') for i in issues)
+              and not any(i.startswith(('size:', 'shape:', 'parse:', 'round:', 'source:')) for i in issues)):
             stage, text = 'refresh_evidence', '먼저 현재 관측을 갱신한 뒤 남은 오류를 확인합니다.'
         elif any(i.startswith(('size:', 'shape:', 'fields:', 'parse:', 'round:', 'source:')) for i in issues):
             stage, text = 'repair_evidence', '관측 파일의 형식·크기가 맞지 않아 작성 도구 수정이 필요합니다.'

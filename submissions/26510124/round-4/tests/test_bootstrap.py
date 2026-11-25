@@ -3,11 +3,13 @@ from copy import deepcopy
 import json
 from pathlib import Path
 import tempfile
+import threading
+import time
 import unittest
 from unittest.mock import patch
 
 from local_support import offline_context
-from role_runtime import SharedToolbox, RoleToolbox, BaseToolbox, kit
+from role_runtime import SharedToolbox, RoleToolbox, BaseToolbox, AuditedSigner, kit
 from strategy.runtime import read_evidence, evidence_diagnostics, inventory_analysis, policy
 from strategy.demand import record_request, quote_candidates
 from tool_safety import ToolSafety
@@ -121,6 +123,23 @@ class BootstrapTests(unittest.TestCase):
         self.assertEqual(status['stage'], 'verify_tools')
         self.assertFalse(status['new_trades_allowed'])
 
+    def test_real_forge_admission_can_reach_ready_with_verified_bootstrap(self):
+        from test_tool_recovery import tool as api_fixture
+        cards = {'cards': {'wholesale': {'skills': [{'id': 'inventory', 'http': {
+            'method': 'GET', 'url': 'https://fixture.invalid/api/inventory', 'auth': 'none'}}]}}}
+        (self.state / 'cards.json').write_text(json.dumps(cards))
+        ctx = offline_context(); ctx['addresses']['shop'] = self.address; ctx['market'] = 'https://fixture.invalid'
+        shared = SharedToolbox(self.root, ctx); shop = RoleToolbox(shared, 'shop')
+        for kind in ('checkout', 'purchase', 'refund'):
+            result = shop.forge(api_fixture(kind))
+            self.assertEqual(result['test'], 'passed', result)
+        status = shared.safety.status(shop.tools, now=20000)
+        self.assertEqual(status['stage'], 'ready', status)
+        self.assertEqual(status['missing'], [])
+        self.assertFalse(status['market_success_verified'])
+        self.raw['rpc_nonce_pending'] = {'result': '0x1'}; self.write()
+        self.assertFalse(shared.safety.status(shop.tools, now=20000)['new_trades_allowed'])
+
     def test_wallet_attempt_is_recorded_before_execution_even_if_process_crashes(self):
         ctx = offline_context(); ctx['addresses']['shop'] = self.address; ctx['market'] = 'https://fixture.invalid'
         shared = SharedToolbox(self.root, ctx)
@@ -129,6 +148,57 @@ class BootstrapTests(unittest.TestCase):
             with self.assertRaises(TimeoutError): shared.run('shop_refund', 'call', args={})
         self.assertTrue((self.root / '.local/wallet-attempts.jsonl').stat().st_size)
         self.assertNotIn('bootstrap', read_evidence(self.root, 'shop', 20000))
+
+    def audited_signer(self):
+        # No HTTP listener or real key/network is needed for capability accounting.
+        signer = AuditedSigner.__new__(AuditedSigner)
+        signer.audit_lock = threading.RLock()
+        signer.caps = {}; signer.keys = {'shop': object()}; signer.url = 'http://offline.invalid'
+        return signer
+
+    def test_closed_window_without_signer_use_can_retry_but_payment_timeout_cannot(self):
+        ctx = offline_context(); ctx['addresses']['shop'] = self.address; ctx['market'] = 'https://fixture.invalid'
+        ctx['signer'] = self.audited_signer()
+        shared = SharedToolbox(self.root, ctx); shared.forge(tool('refund'))
+        attempt_payment = False
+        def simulated_call(box, name, mode, args=None, d=None):
+            signer = box.ctx['signer']
+            cap = signer.grant(name, {'wallet': ['pay'], 'identity': ['shop']}, 5)
+            try:
+                if attempt_payment:
+                    with patch.object(kit.maroo, 'pay', side_effect=TimeoutError('after broadcast')):
+                        ctx['signer'].do({'cap': cap, 'op': 'pay', 'role': 'shop', 'wei': 1, 'to': self.address})
+                return {'ok': True, 'result': {'status': 'closed', 'http_status': 429}}
+            finally:
+                signer.revoke(cap)
+        with patch.object(BaseToolbox, 'run', simulated_call):
+            shared.run('shop_refund', 'call', args={})
+            with (self.root / 'logs/react.jsonl').open('a') as stream:
+                stream.write(json.dumps({'action': 'shop_refund', 'ts': int(time.time())}) + '\n')
+            self.assertIn('bootstrap', read_evidence(self.root, 'shop', 20000))
+            attempt_payment = True
+            with self.assertRaises(TimeoutError): shared.run('shop_refund', 'call', args={})
+        self.assertNotIn('bootstrap', read_evidence(self.root, 'shop', 20000))
+
+    def test_audited_revocation_waits_for_inflight_signer_operation(self):
+        signer = self.audited_signer()
+        cap = signer.grant('shop_purchase', {'wallet': ['pay'], 'identity': ['shop']}, 5)
+        entered, release, revoked = threading.Event(), threading.Event(), threading.Event()
+        def delayed_pay(*args):
+            entered.set(); release.wait(2)
+            return '0x'+'1'*64
+        result = []
+        def revoke():
+            result.append(signer.revoke_audited(cap)); revoked.set()
+        with patch.object(kit.maroo, 'pay', delayed_pay):
+            call = threading.Thread(target=lambda: signer.do({'cap': cap, 'op': 'pay', 'role': 'shop', 'wei': 1, 'to': self.address}))
+            call.start(); self.assertTrue(entered.wait(1))
+            finish = threading.Thread(target=revoke); finish.start()
+            self.assertFalse(revoked.wait(.05))
+            release.set(); call.join(2); finish.join(2)
+        self.assertEqual(result[0][1], 1)
+        self.assertEqual(len(result[0][0]), 1)
+        with self.assertRaises(PermissionError): signer.do({'cap': cap, 'op': 'pay'})
 
     def test_one_request_can_quote_an_alternative_without_buying_both(self):
         self.raw['raw']['catalog'].append({'sku': 'b', 'kind': 'goods', 'list_price': 600})

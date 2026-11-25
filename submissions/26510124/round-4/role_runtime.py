@@ -7,6 +7,7 @@ import subprocess
 import sys
 import threading
 import time
+import uuid
 
 from market_model import MarketModel
 from local_support import load_kit
@@ -22,6 +23,7 @@ from runtime_migrations import quarantine_test_refund
 
 kit = load_kit()
 BaseMind, BaseToolbox = kit.Mind, kit.Toolbox
+BaseSigner = kit.Signer
 
 ROLE_INSTRUCTIONS = {
     "shop": """You are the Round 4 shop executor, retaining the Round 3 pricing rules.
@@ -218,15 +220,7 @@ statistics writes cannot lose another role's update.
 
     def run(self, name, mode, args=None, d=None):
         if mode != 'test':
-            if name in self.tools and self.tools[name]['perm'].get('wallet'):
-                # Record BEFORE granting capability: crash/timeout must not reset
-                # the unused-wallet exception. Tests never enter this branch.
-                path = Path(self.root) / '.local/wallet-attempts.jsonl'
-                path.parent.mkdir(parents=True, exist_ok=True)
-                with path.open('a') as stream:
-                    stream.write(json.dumps({'at': time.time(), 'tool': name,
-                        'request_id': (args or {}).get('request_id'), 'state': 'started'}) + '\n')
-                    stream.flush(); os.fsync(stream.fileno())
+            limit = None
             record = self.safety.approval(name, self.tools[name]) if name in self.tools else None
             if record and record['kind'] == 'purchase':
                 try:
@@ -235,12 +229,28 @@ statistics writes cannot lose another role's update.
                         raise ValueError('missing positive all-in purchase budget')
                 except (KeyError, TypeError, ValueError):
                     return {'ok': False, 'error': 'No verified purchase budget for signer capability'}
+            if name in self.tools and self.tools[name]['perm'].get('wallet'):
+                path = Path(self.root) / '.local/wallet-attempts.jsonl'
+                path.parent.mkdir(parents=True, exist_ok=True)
+                attempt = {'id': uuid.uuid4().hex, 'tool': name,
+                           'request_id': (args or {}).get('request_id')}
+                def journal(state):
+                    with path.open('a') as stream:
+                        stream.write(json.dumps(dict(attempt, at=time.time(), state=state)) + '\n')
+                        stream.flush(); os.fsync(stream.fileno())
+                journal('started')
                 original_ctx = self.ctx
-                self.ctx = dict(original_ctx, signer=BudgetedSigner(original_ctx['signer'], limit))
+                observer = (BudgetedSigner(original_ctx['signer'], limit) if limit is not None
+                            else ObservedSigner(original_ctx['signer']))
+                self.ctx = dict(original_ctx, signer=observer)
                 try:
                     return super().run(name, mode, args=args, d=d)
                 finally:
                     self.ctx = original_ctx
+                    # Only a revoked, audited capability proves no wallet use.
+                    # A payment timeout can have broadcast a transaction already.
+                    if observer.operation_count == 0:
+                        journal('no_wallet_effect')
             return super().run(name, mode, args=args, d=d)
         # The upstream test runner uses the live root and live HTTP tokens. Never
         # grant a signer capability or pass real context to a generated test.
@@ -266,15 +276,58 @@ statistics writes cannot lose another role's update.
         return None  # Never bypass role routing with a previously forged handler.
 
 
-class BudgetedSigner:
+class AuditedSigner(BaseSigner):
+    """Count attempted wallet operations before signing/broadcasting, under a lock."""
+    def __init__(self, keys, root):
+        self.audit_lock = threading.RLock()
+        super().__init__(keys, root)
+
+    def grant(self, name, permission, seconds):
+        with self.audit_lock:
+            cap = super().grant(name, permission, seconds)
+            if cap: self.caps[cap]['operation_count'] = 0
+            return cap
+
+    def do(self, request):
+        with self.audit_lock:
+            cap = self.caps.get(request.get('cap'))
+            if cap is not None:
+                cap['operation_count'] += 1
+            return super().do(request)
+
+    def revoke_audited(self, cap):
+        with self.audit_lock:
+            count = self.caps.get(cap, {}).get('operation_count')
+            return super().revoke(cap), count
+
+    def revoke(self, cap):
+        return self.revoke_audited(cap)[0]
+
+
+class ObservedSigner:
+    def __init__(self, signer):
+        self.signer, self.url = signer, signer.url
+        self.operation_count = None
+
+    def grant(self, name, permission, seconds):
+        return self.signer.grant(name, permission, seconds)
+
+    def revoke(self, cap):
+        if isinstance(self.signer, AuditedSigner):
+            sent, self.operation_count = self.signer.revoke_audited(cap)
+            return sent
+        return self.signer.revoke(cap)
+
+
+class BudgetedSigner(ObservedSigner):
     """Narrow one purchase capability using the existing official credit limit.
 
     No keys, custom transfers, or replacement signer protocol. This bounds EACH
     transfer; idempotency and quote validation remain the generated tool's duty.
     """
     def __init__(self, signer, limit):
-        self.signer, self.limit = signer, limit
-        self.url = signer.url
+        super().__init__(signer)
+        self.limit = limit
 
     def grant(self, name, permission, seconds):
         if type(self.limit) is not int or self.limit < 1:
@@ -282,10 +335,6 @@ class BudgetedSigner:
         original = int(permission.get('pay_limit') or kit.DEFAULT_PAY_LIMIT)
         if original < 1: raise ValueError('positive declared pay_limit required')
         return self.signer.grant(name, dict(permission, pay_limit=min(original, self.limit)), seconds)
-
-    def revoke(self, cap):
-        return self.signer.revoke(cap)
-
 
 class RoleToolbox:
     def __init__(self, shared, role):
@@ -600,5 +649,6 @@ class MultiRoleMind:
 def install(target):
     """Local entrypoint only; never edits the vendored files or Round 3."""
     target.Model = MarketModel
+    target.Signer = AuditedSigner
     target.Toolbox = SharedToolbox
     target.Mind = MultiRoleMind

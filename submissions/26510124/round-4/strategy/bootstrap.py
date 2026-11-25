@@ -4,6 +4,7 @@ The agent must obtain current RPC nonces. Empty files alone never prove no trade
 An actual wallet invocation permanently ends this narrowly defined bootstrap path.
 """
 import json
+import math
 from pathlib import Path
 
 
@@ -16,6 +17,29 @@ def rpc_zero(value):
     return (isinstance(value, dict) and not value.get('error')
             and isinstance(value.get('result'), str) and value['result'].startswith('0x')
             and int(value['result'], 16) == 0)
+
+
+def harmless_wallet_calls(path):
+    """Every attempt must have a durable, signer-verified no-effect completion."""
+    if not path.exists(): return []
+    started, completed = {}, {}
+    with path.open() as stream:
+        for line in stream:
+            row = json.loads(line)
+            key = row['id']
+            if row['state'] == 'started' and key not in started:
+                started[key] = row
+            elif row['state'] == 'no_wallet_effect' and key in started and key not in completed:
+                completed[key] = row
+            else: raise ValueError('unreconciled wallet attempt')
+    if started.keys() != completed.keys(): raise ValueError('unfinished wallet attempt')
+    ranges = []
+    for key, begin in started.items():
+        end = completed[key]
+        if end['tool'] != begin['tool'] or end['at'] < begin['at']:
+            raise ValueError('invalid wallet audit')
+        ranges.append((begin['tool'], math.floor(begin['at']), math.ceil(end['at']) + 1))
+    return ranges
 
 
 def first_trade(root, saved, data):
@@ -34,8 +58,7 @@ def first_trade(root, saved, data):
         if (type(chain['credit_wei']) is not int or chain['credit_wei'] <= 0
                 or data['money']['balance_wei'] != inv['start'] * chain['credit_wei']
                 or inv['balance'] != inv['start']): return None
-        journal = root / '.local/wallet-attempts.jsonl'
-        if journal.exists() and journal.stat().st_size: return None
+        harmless = harmless_wallet_calls(root / '.local/wallet-attempts.jsonl')
         for name in ('intents', 'purchases', 'refunds', 'payments', 'settlements', 'reservations', 'checkout_events'):
             path = root / 'state/shop' / (name + '.json')
             if path.exists() and read_json(path) not in ({}, []): return None
@@ -53,7 +76,9 @@ def first_trade(root, saved, data):
             for line in stream:
                 if not line.strip(): continue
                 row = json.loads(line)
-                if row.get('action') not in allowed: return None
+                if row.get('action') not in allowed:
+                    if not any(row.get('action') == name and start <= row.get('ts', -1) <= end
+                               for name, start, end in harmless): return None
                 count += 1
         if count == 0: return None
         issues = data['service']['unresolved']
@@ -88,7 +113,8 @@ The harness checks identity, both zero nonces, unchanged initial balance, zero s
 no financial state and no historical wallet calls. Only if ALL match does it supply zero lifetime
 purchases/pending outgoing and resolve the specific placeholder incident id=reconciliation.
 It NEVER zeroes forum debt: quote.total must include quote.goods+quote.storage+quote.forum_fees.
-The first real wallet call durably disables this exception, even if the tool times out. Afterwards,
+The first real signer invocation durably disables this exception, even if the tool times out.
+A tool rejected before any signer invocation may retry after its capability is safely revoked. Afterwards,
 use confirmed supply receipts and the paginated ledger plus chain receipts to reconcile real history.
 The public ledger uses ?after=<seq>, up to 500 rows, then continue from the last seq until empty;
 after=-500 gives recent public sales for demand, NOT complete accounting history.
