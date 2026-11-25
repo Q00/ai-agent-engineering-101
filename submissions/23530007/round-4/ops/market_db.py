@@ -171,6 +171,10 @@ def reconcile(cfg):
         if bal is None:
             return None
         gas_wei = sum(known.get(h, GAS_PER_LOT * S.CREDIT_WEI) for h in txs)
+        # refunds the shop sent back (state/refunds.jsonl, the agent's refund tool): each one returns a payment that
+        # arrived without a sale, so the two cancel and only the refund's gas is left to explain
+        refunds = [r0 for r0 in jsonl(cfg["dir"] / "state" / "refunds.jsonl") if r0.get("tx")]
+        gas_wei += GAS_PER_LOT * S.CREDIT_WEI * len(refunds)
         expected = (grant or S.START_CAPITAL) * S.CREDIT_WEI - spent * S.CREDIT_WEI + got * S.CREDIT_WEI - gas_wei
         out = {"at": int(time.time()), "seq": last_seq, "expected": round(expected / S.CREDIT_WEI), "actual": round(int(bal, 16) / S.CREDIT_WEI),
                "surplus": round((int(bal, 16) - expected) / S.CREDIT_WEI), "gas": round(gas_wei / S.CREDIT_WEI), "lots": lots, "sales": sales}

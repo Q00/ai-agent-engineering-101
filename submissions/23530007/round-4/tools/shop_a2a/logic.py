@@ -1,7 +1,15 @@
 import time, re, uuid
-BAD = ['고장', '환불', '불량', '망가졌', '깨졌', '상했', '부서졌', '결제가 거부', '결제 거부', '돈만 나가', '못 받았', '받지 못했']
+BAD = ['고장', '환불', '불량', '망가졌', '깨졌', '상했', '부서졌', '결제가 거부', '결제 거부', '돈만 나가']
+NOGET = ['못 받았', '받지 못했']
+MONEY = ['돈', '결제', '송금', '입금', '보냈', '지불']
 ORD = {'첫': 1, '두': 2, '세': 3, '네': 4, '다섯': 5}
 SIM = '찾으시는 건 지금 없지만 같은 종류로 이것이 있습니다.\n'
+
+
+def is_complaint(text):
+    if any(b in text for b in BAD):
+        return True
+    return any(b in text for b in NOGET) and any(m in text for m in MONEY)
 
 
 def _lib(ns):
@@ -42,7 +50,7 @@ def _flow(a, kit, ns):
     text = str(a.get('text') or '')
     data = a.get('data') if isinstance(a.get('data'), dict) else {}
     who = str(a.get('claimed_from') or '')
-    if any(b in text for b in BAD):
+    if is_complaint(text):
         return {'defer': True}
     if data.get('order') and data.get('checkout_mandate') and data.get('payment_mandate'):
         import httpx

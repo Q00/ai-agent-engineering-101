@@ -21,3 +21,8 @@ a2a_match v4: shop_a2a calls m_rank([{'u': unit, 'q': quote}], budget, want_chea
 restock v12: 호출 시작 155초 안에 스스로 끝냄(v11은 창 대기+구매로 175초 시간초과). 지불은 확인 전 state/pending_supply.json에 저장, 다음 호출 때 먼저 재확인. 창 직전 한 번만 호출.
 a2a_price v2: m에 params.price.adj[분류 마지막 단계, 괄호 제거]를 더한다(±0.15). 분류는 unit.category를 쓰고, 없으면 state/a2a_cat.json(카탈로그 사본, a2a_price op=refresh로 갱신)에서 찾는다. 이 파일은 지우지 말 것. shop_a2a는 손대지 않았다.
 shop_a2a가 '답변을 아직 못 받았습니다'(요거트·두부 재문의)를 불만으로 보고 defer함. '못 받았'은 결제 언급(돈·결제·송금)과 함께일 때만 불만으로 볼 것. a2a 불만 판정을 고칠 때 이 문장으로 시험.
+사장 지시(진열 개수): pulse v11은 /api/shops에서 최대 경쟁 가게 개수를 읽어 목표 개수를 계산한다(params.shelf: min_units, rival_ratio, max_units). 부족하면 원가 4000 미만 식재료를 SKU당 3~4개 담는다. restock v13은 진열 개수가 목표 미만이면 원가 목표를 무시한다(상한 150만과 지갑 유보 150만만 지킴). 폐기 브레이크를 주시할 것.
+11-25 00:25 창: 11로트 34개 96,653 구매. 진열 77->111(목표 224, choo-chu 374). 15로트 못 채운 이유: 창 열린 뒤 약 35초 늦게 시작해서 시간 부족, 1로트는 이익 324<800이라 건너뜀. 다음 창 opens_at 1795567465 20초 전에 restock 호출.
+사장(전략가) 11-25 01:45: 창마다 3종만 산다: 판매상위 중 재고<=2, 미충족 요청 SKU, 재구매 손님 품목. 야채·곡물·과자·요거트·즉석식품 금지. restock엔 pulse plan을 걸러 args.plan으로. 할일: 02:45까지 제안 후 미구매 대화 20건 이유별 건수(가격/품목없음/수량/지연/타가게/기타) 노트 한 줄.
+shop_a2a v15: '못 받았/받지 못했' is a complaint only with 돈/결제/송금/입금/보냈/지불 (is_complaint). Next window 1795573427: restock with args.plan of 3 SKUs only (strategist): 계란 Gab7c8b3d, 우유 G0011e806, 가자미 G045659e8. Brake on (waste 6h 90k).
+11-25 02:39 사장지시 환불 2건 완료(refund v2, state/refunds.jsonl, 같은 ref_tx 재송금 차단). kit.pay는 EIP-55 체크섬 주소만 받음(refund 안 checksum() 사용). 원인: 같은 유닛 주문서 중복 결제 가능성. 다음 창 opens_at 1795574514, 전략가 규칙대로 3종만 구매.
