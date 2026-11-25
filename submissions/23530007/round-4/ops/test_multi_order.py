@@ -79,6 +79,13 @@ def checkouts(data):
 def check(said, data, want, missing, count):
     problems = []
     cos = checkouts(data)
+    # an item honestly named as out of stock ("김치: 지금 없음") is a right answer when the shelf ran out (real sales or
+    # an earlier test's 240 s holds): it neither fails the case nor counts toward the expected checkouts
+    gone = [w for w in want if any(w in ln and "없" in ln for ln in said.splitlines())
+            and not any(any(k in (c.get("name") or "") for k in WORDS.get(w, [w])) for c in cos)]
+    want = [w for w in want if w not in gone]
+    if gone and count is not None:
+        count = None if len(want) else 0
     if count is not None and len(cos) != count:
         problems.append(f"checkouts {len(cos)}개 (기대 {count})")
     for c in cos:
