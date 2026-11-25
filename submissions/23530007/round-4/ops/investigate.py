@@ -241,9 +241,18 @@ def run(cfg, why="manual", dry=False):
     out = parse_answer(text)
     import brain
     import tasks as T
+    # 11-26 06:15: a cause in the agent's own tool code (tools/, state/*.py such as restock_base.py) cannot go to the
+    # fixer (ops/*.py only; the agent's tools are exam evidence and are never hand-written): it becomes an agent task
+    agent_items = [x for x in (out.get("ops") or []) if isinstance(x, dict) and re.search(r"tools/|state/|restock_base|logic\.py|shop_a2a|a2a_", str(x.get("what")))]
+    if agent_items:
+        out["ops"] = [x for x in out["ops"] if x not in agent_items]
+        out.setdefault("tasks", [])
+        for x in agent_items[:2]:
+            out["tasks"].append({"text": f"도구 코드 수정(조사관 발견): {x.get('what')} 이유: {x.get('why')} 도구 테스트 후 적용하세요.",
+                                 "check": "depth_ok" if re.search(r"restock|입고|매입", str(x.get("what"))) else "manual"})
     changed = brain.apply_params(cfg, "investigator", out.get("params"), False) if out.get("params") else []
     opened = []
-    for t in (out.get("tasks") or [])[:2]:
+    for t in (out.get("tasks") or [])[:4]:
         if isinstance(t, dict) and t.get("text"):
             got = T.add(cfg, str(t["text"])[:900], str(t.get("check") or "manual"), t.get("args") if isinstance(t.get("args"), dict) else {},
                         by="investigator", tell=lambda msg: brain.tell(cfg, "조사관", msg, False))
