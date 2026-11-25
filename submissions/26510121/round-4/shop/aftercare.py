@@ -2,6 +2,10 @@
 
 from dataclasses import dataclass
 from fractions import Fraction
+from hashlib import sha256
+import re
+
+from .store import Conflict, json_text
 
 
 @dataclass(frozen=True)
@@ -59,3 +63,96 @@ def support_route(*, payment_verified, settled, issue_reported, warranty_valid=F
     if issue_reported:
         return "review_promised_warranty" if warranty_valid else "investigate_reported_issue"
     return "purchase_complete"
+
+
+SUPPORT_REQUEST = re.compile(r"환불|반품|교환|파손|불량|깨졌|고장|오배송|잘못\s*(?:왔|받)|이중\s*(?:결제|지급)|돈이\s*나갔")
+ADDRESS = re.compile(r"0x[0-9a-fA-F]{40}")
+
+
+def support_acknowledgement(text):
+    """A prompt response collects only the reference needed to find the original purchase."""
+    if not SUPPORT_REQUEST.search(text) or re.search(r"보증\s*조건|반품\s*가능|환불\s*정책", text):
+        return None
+    if re.search(r"(?:order|주문)\s*(?:번호|id)\s*[:：]?\s*[\w-]{5,}", text, re.IGNORECASE):
+        return None  # Let the official adapter look up the supplied reference in the same conversation.
+    return {"reply": "주문 번호를 이 대화에 알려주세요. 원래 결제와 정산 상태부터 확인하고, "
+                     "보증이나 환불이 적용되는지 안내하겠습니다.", "state": "input_required"}
+
+
+@dataclass(frozen=True)
+class ReturnEvidence:
+    order: str
+    verified_buyer: str
+    settled_at: int | None
+    price: int
+    warranty_hours: int | float
+    payment_verified: bool
+    verified_defect_at: int | None = None
+    refund_tx: str | None = None
+
+
+@dataclass(frozen=True)
+class ReturnPlan:
+    action: str
+    order: str
+    credits: int = 0
+    recipient: str | None = None
+
+
+def return_plan(evidence, *, now):
+    """Classify independently verified market and chain facts before any refund is considered."""
+    order = evidence.order
+    if (not order or evidence.payment_verified is not True or not isinstance(evidence.verified_buyer, str)
+            or not ADDRESS.fullmatch(evidence.verified_buyer)):
+        return ReturnPlan("verify_original_order_and_payment", order)
+    if evidence.refund_tx:
+        return ReturnPlan("reconcile_existing_refund", order)
+    if evidence.settled_at is None:
+        return ReturnPlan("reconcile_paid_unsettled", order)
+    if (type(evidence.price) is not int or evidence.price <= 0 or type(evidence.settled_at) is not int
+            or not 0 <= evidence.settled_at <= now
+            or type(evidence.warranty_hours) not in (int, float) or not 0 <= evidence.warranty_hours <= 72):
+        return ReturnPlan("verify_original_settlement", order)
+    defect = evidence.verified_defect_at
+    if (evidence.warranty_hours > 0 and type(defect) is int and evidence.settled_at <= defect <= now
+            and defect - evidence.settled_at <= evidence.warranty_hours * 3600):
+        return ReturnPlan("eligible_warranty_refund", order, evidence.price, evidence.verified_buyer)
+    return ReturnPlan("review_reported_return", order)
+
+
+def claim_warranty_refund(store, evidence, *, epoch, wallet, now, spendable_credits):
+    """Reserve one full promised refund per order before the official wallet is called."""
+    plan = return_plan(evidence, now=now)
+    if plan.action != "eligible_warranty_refund":
+        return {"action": plan.action}
+    op_id = "refund:" + sha256(json_text((epoch, plan.order)).encode("utf-8")).hexdigest()
+    existing = store.operation_status(op_id)
+    if existing in {"pending", "settled", "released"}:
+        return {"action": "reconcile_original_refund", "operation_id": op_id}
+    if type(spendable_credits) is not int or spendable_credits < plan.credits:
+        return {"action": "refund_needs_liquidity", "operation_id": op_id}
+    try:
+        if existing is None:
+            store.open_operation(op_id, epoch, "refund", wallet, plan.order, now + 90, now)
+        if store.pending(op_id, now):
+            return {"action": "pay_once", "operation_id": op_id, "credits": plan.credits,
+                    "recipient": plan.recipient}
+    except Conflict:
+        pass
+    return {"action": "reconcile_original_refund", "operation_id": op_id}
+
+
+def warranty_option(market, *, now, price, landed_cost, payment_cost=0, expected_break_rate,
+                    ordinary_conversion, covered_conversion):
+    """Offer coverage only when measured lift covers both expected payout and processing cost."""
+    if not market.current(now) or type(price) is not int or type(landed_cost) is not int or type(payment_cost) is not int:
+        return False
+    margin = market.net_sale(price) - landed_cost
+    if price <= 0 or landed_cost <= 0 or payment_cost < 0 or margin <= 0:
+        return False
+    try:
+        risk, base, covered = map(Fraction, (expected_break_rate, ordinary_conversion, covered_conversion))
+    except (TypeError, ValueError, ArithmeticError):
+        return False
+    return (all(0 <= value <= 1 for value in (risk, base, covered))
+            and covered * (margin - risk * (price + payment_cost)) > base * margin)

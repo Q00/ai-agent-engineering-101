@@ -165,9 +165,9 @@ class Store:
     def open_operation(self, op_id, epoch, kind, scope, request_ref, expires_at, now, units=()):
         units = tuple(sorted(units))
         if (
-            kind not in {"sale", "supply"} or not all((op_id, epoch, scope, request_ref))
+            kind not in {"sale", "supply", "refund"} or not all((op_id, epoch, scope, request_ref))
             or not all(units) or len(set(units)) != len(units)
-            or (kind == "sale" and len(units) != 1) or (kind == "supply" and units)
+            or (len(units) != 1 if kind == "sale" else bool(units))
         ):
             raise ValueError("invalid operation")
         try:
@@ -220,7 +220,7 @@ class Store:
                         raise Conflict("confirmed receipt changed")
                     return False
                 row = db.execute("SELECT state, kind FROM operation WHERE id=?", (op_id,)).fetchone()
-                if not row or row[0] != "pending" or (cash_delta < 0) != (row[1] == "supply"):
+                if not row or row[0] != "pending" or (cash_delta < 0) != (row[1] in {"supply", "refund"}):
                     raise Conflict("receipt does not describe a pending operation")
                 db.execute("INSERT INTO settlement VALUES (?,?,?,?)", (op_id, receipt_id, cash_delta, confirmed_at))
                 db.execute("UPDATE operation SET state='settled' WHERE id=?", (op_id,))

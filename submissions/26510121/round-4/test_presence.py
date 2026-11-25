@@ -26,6 +26,16 @@ class PublicPresenceTests(unittest.TestCase):
         self.assertIn("재고가 없습니다", availability_reply(inventory, "G00000000 재고", 1000)["reply"])
         self.assertIn("다시 확인", availability_reply(dict(inventory, round=3), "재고", 1000)["reply"])
 
+    def test_support_collects_only_order_reference_and_name_queries_stay_relevant(self):
+        urgent = availability_reply({}, "받은 상품이 깨졌어요. 환불 부탁해요.", 1000)
+        self.assertIn("주문 번호", urgent["reply"])
+        self.assertNotIn("환불 완료", urgent["reply"])
+        self.assertEqual(availability_reply({}, "파손됐어요. 주문 번호 ABCDE123", 1000), {"defer": True})
+        stock = {"round": 4, "units": [{"unit": "u", "sku": "G3314c8d9", "name": "파스타 스파게티",
+                                        "grade": "A", "list_price": 5700, "expires_at": None}]}
+        self.assertIn("G3314c8d9", availability_reply(stock, "스파게티 있나요?", 1000)["reply"])
+        self.assertEqual(availability_reply(stock, "들기름 재고 있나요?", 1000), {"defer": True})
+
     def test_filter_forum_to_fresh_unambiguous_customer_requests(self):
         post = {"id": 1, "role": "buyer", "round": 4, "author": "visitor", "ts": 100, "text": "비빔밥 구해요"}
         catalog = [Item("Gbowls", ("비빔밥",), "ready")]

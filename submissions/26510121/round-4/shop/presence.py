@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 import hashlib
 import re
 
+from .aftercare import SUPPORT_REQUEST, support_acknowledgement
 from .policy import match_catalog, normalize
 from .store import json_text
 
@@ -13,8 +14,10 @@ WITHDRAWN = ("구했어요", "구했습니다", "필요없", "판매합니다", 
 SHOP_INTRO = "안녕하세요, seochanit입니다. 지금 판매 가능한 재고를 확인해 빠르게 안내합니다."
 SHOP_CONTACT = "상품명이나 SKU, 필요한 수량·시각을 알려주시면 가격·등급·유통기한을 확인해 드립니다."
 SHOP_SUPPORT = "결제 후 문제가 생기면 같은 대화에서 원래 거래를 확인해 드립니다."
-EXPLICIT_SALE = re.compile(r"수락|구매할게|살게|주문할게|결제|진행해|확정|깎아|할인|보증")
+EXPLICIT_SALE = re.compile(r"수락|구매할게|살게|주문할게|결제|진행해|확정|깎아|할인|보증|제외|말고")
 SKU_CODE = re.compile(r"\bG[0-9a-f]{8}\b", re.IGNORECASE)
+SHOPPING_QUESTION = re.compile(r"재고|판매|품절|있나요|있어요|얼마|가격|팔아요|구할 수")
+GENERAL_STOCK = re.compile(r"(?:(?:안녕하세요|지금|현재|가게|상품|판매|가능한|가능|품목|남은|재고|품절|확인|알려|주세요|무엇|뭐|있나요|있어요|은|는|이|가))*")
 KST = timezone(timedelta(hours=9))
 
 
@@ -93,13 +96,25 @@ def card_description(items, now):
 
 def availability_reply(body, text, now, *, reserved_units=()):
     """Use the official inventory unit rows to answer simple A2A availability questions."""
-    if not isinstance(text, str) or not text.strip() or EXPLICIT_SALE.search(text):
+    if not isinstance(text, str) or not text.strip():
+        return {"defer": True}
+    if SUPPORT_REQUEST.search(text):
+        return support_acknowledgement(text) or {"defer": True}
+    if EXPLICIT_SALE.search(text):
         return {"defer": True}
     asked = {code.casefold() for code in SKU_CODE.findall(text)}
-    if not asked and not any(word in text for word in ("재고", "판매 가능", "품절")):
+    if not asked and not SHOPPING_QUESTION.search(text):
         return {"defer": True}
     if not isinstance(body, dict) or body.get("round") != 4 or not isinstance(body.get("units"), list):
         return {"reply": "잠시 후 재고를 다시 확인해 주세요.", "state": "input_required"}
+    if not asked and not GENERAL_STOCK.fullmatch(normalize(text)):
+        query = normalize(text)
+        for row in body["units"]:
+            if isinstance(row, dict) and isinstance(row.get("sku"), str) and isinstance(row.get("name"), str):
+                if any(part in query for part in re.findall(r"[가-힣]{3,}", row["name"])):
+                    asked.add(row["sku"].casefold())
+        if len(asked) != 1:
+            return {"defer": True}  # Ask about the intended product rather than listing unrelated stock.
     reserved, seen, groups = set(reserved_units), set(), {}
     for row in body["units"]:
         if not isinstance(row, dict):
@@ -120,7 +135,8 @@ def availability_reply(body, text, now, *, reserved_units=()):
             earliest = expiry if earliest is None else min(earliest, expiry)
         groups[key] = count + 1, earliest
     if not groups:
-        return {"reply": "현재 요청하신 조건으로 판매 가능한 재고가 없습니다.", "state": "input_required"}
+        return {"reply": "현재 요청하신 조건으로 판매 가능한 재고가 없습니다. 필요한 수량과 시각, 예산을 "
+                         "알려주시면 대체 상품이나 다음 입고 가능 시각을 확인하겠습니다.", "state": "input_required"}
     lines = []
     for (sku, name, grade, price), (qty, earliest) in list(groups.items())[:5]:
         end = datetime.fromtimestamp(earliest, KST).strftime("%Y-%m-%d %H:%M KST") if earliest is not None else "해당 없음"
