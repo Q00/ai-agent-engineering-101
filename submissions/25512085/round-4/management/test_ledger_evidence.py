@@ -15,7 +15,10 @@ from unittest.mock import Mock, patch
 from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlsplit
 
-from . import ledger_evidence as ledger
+if __package__:
+    from . import ledger_evidence as ledger
+else:  # unittest discovery under the isolated release directory
+    import ledger_evidence as ledger
 
 
 URL = "https://synthetic-own.invalid/private-shop"
