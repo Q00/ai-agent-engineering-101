@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 102,
+  "version": 104,
   "price": {
     "long_life": {
       "d14": 0.96,
@@ -28,7 +28,7 @@
       "신선과일": -0.06,
       "빵": -0.03,
       "곡물": -0.06,
-      "우유/두유": 0.0,
+      "우유/두유": -0.02,
       "요거트": -0.01,
       "신선생선": -0.06,
       "과자": -0.05,
@@ -72,8 +72,8 @@
     ]
   },
   "forum_minutes": 15,
-  "updated": "2026-11-25T15:25:40+09:00",
-  "updated_by": "operator",
+  "updated": "2026-11-25T15:29:21+09:00",
+  "updated_by": "pricer",
   "shelf": {
     "min_units": 260,
     "rival_ratio": 0.6,
@@ -95,5 +95,13 @@
     "h24": -0.1,
     "h48": -0.2,
     "_doc": "markdown for a unit held this long without selling (from supplied_at); never below the floor (cost x floor_margin + fee + gas)"
+  },
+  "member": {
+    "reserve": true,
+    "reserve_minutes": 10,
+    "min_purchases": 2,
+    "loyal_discount": 0.03,
+    "share": 0.5,
+    "_doc": "regulars (>= min_purchases paid purchases from us): reserve = a regular who names an item for later gets 1 unit held for reserve_minutes after the next restock window; loyal_discount A/B: arm 1 = hash('member:'+who)%100 < share*100 gets the discount and a thank-you line; floor still holds. ops/multi_guard.py compares the arms (mem_arm in offers)."
   }
 }

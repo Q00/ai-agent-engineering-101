@@ -802,18 +802,20 @@ class Watch:
         r = multi_guard.evaluate(self.cfg)
         mg["last"] = {k: r.get(k) for k in ("ts", "verdict", "why")} | {
             k: {x: r[k].get(x) for x in ("visits", "conversion", "margin_per_visit")} for k in ("single", "multi")}
-        sg = r.get("suggest") or {}
-        mg["last"]["suggest"] = sg
-        share = float((S.read_json(self.dir / "ops" / "params.json", {}).get("suggest") or {}).get("share", 0.5))
-        new = {"off": 0.0, "all": 1.0}.get(sg.get("verdict"))
-        if new is not None and new != share and 0 < share < 1 and not self.dry:     # decide once, from the 50/50 test
-            import brain
-            a0, a1 = sg.get("arm0") or {}, sg.get("arm1") or {}
-            brain.apply_params(self.cfg, "operator", [{"path": "suggest.share", "value": new, "why": (
-                f"add-on suggestion A/B: arm1 margin/customer {a1.get('margin_per_visit')} vs arm0 {a0.get('margin_per_visit')} "
-                f"({a1.get('visits')}/{a0.get('visits')} customers) -> {'off' if new == 0 else 'everyone'}")}], False)
-            self.alert("suggest", "info", f"함께 사면 좋은 것 시험 판정: {'끔' if new == 0 else '모든 손님에게'} "
-                       f"(고객당 이익 시험 {a1.get('margin_per_visit')} / 대조 {a0.get('margin_per_visit')})")
+        params = S.read_json(self.dir / "ops" / "params.json", {})
+        for key, label in (("suggest", "함께 사면 좋은 것"), ("member", "단골 할인")):    # the 50/50 tests: decide once
+            sg = r.get(key) or {}
+            mg["last"][key] = sg
+            share = float((params.get(key) or {}).get("share", 0.5))
+            new = {"off": 0.0, "all": 1.0}.get(sg.get("verdict"))
+            if new is not None and new != share and 0 < share < 1 and not self.dry:
+                import brain
+                a0, a1 = sg.get("arm0") or {}, sg.get("arm1") or {}
+                brain.apply_params(self.cfg, "operator", [{"path": f"{key}.share", "value": new, "why": (
+                    f"{key} A/B: arm1 margin/customer {a1.get('margin_per_visit')} vs arm0 {a0.get('margin_per_visit')} "
+                    f"({a1.get('visits')}/{a0.get('visits')} customers) -> {'off' if new == 0 else 'everyone'}")}], False)
+                self.alert(key, "info", f"{label} 시험 판정: {'끔' if new == 0 else '모든 손님에게'} "
+                           f"(고객당 이익 시험 {a1.get('margin_per_visit')} / 대조 {a0.get('margin_per_visit')})")
         if r["verdict"] != "rollback":
             return
         text = "여러 품목 판매가 손해: " + "; ".join(r["why"]) + " → 에이전트에게 shop_a2a를 v16으로 되돌리라고 알림"

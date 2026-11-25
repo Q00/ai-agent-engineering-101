@@ -4,7 +4,7 @@
     .venv/bin/python ops/multi_guard.py         print the verdict as JSON
 
 A visit is one reply to one customer (offers in state/offers.jsonl with the same customer and time). It compares
-visits that got several items against visits that got one, over the last 2 hours, using offers at least 15 minutes
+visits that got several items against visits that got one, over the last 4 hours, using offers at least 15 minutes
 old (the customer had time to pay). Bought = the offered unit settled for our shop.
 
 verdict "rollback" when, with at least 15 multi visits:
@@ -23,7 +23,7 @@ sys.path.insert(0, str(OPS))
 import market_db  # noqa: E402
 import status as S  # noqa: E402
 
-WINDOW = 2 * 3600
+WINDOW = 4 * 3600
 AGE = 900
 
 
@@ -78,10 +78,11 @@ def evaluate(cfg, now=None):
     out["verdict"] = "rollback" if why else ("ok" if m["visits"] >= 15 else "too_early")
     out["why"] = why
     out["suggest"] = suggest_arms(visits, sold)
+    out["member"] = suggest_arms(visits, sold, field="mem_arm", min_off=40, min_all=60)
     return out
 
 
-def suggest_arms(visits, sold):
+def suggest_arms(visits, sold, field="sug_arm", min_off=60, min_all=100):
     """The add-on suggestion A/B (params.suggest): arm 1 gets one line '함께 많이 사세요: …', arm 0 does not.
     Per arm ('visits' here are customers in the window): units bought, margin, and how often a suggested SKU was bought.
     verdict: 'off' when arm 1 earns less per visit by 10%+ with 60+ visits per arm, 'all' when it earns 10%+ more
@@ -92,7 +93,7 @@ def suggest_arms(visits, sold):
     for (who, _t), os_ in visits.items():
         per[who].extend(os_)
     for who, os_ in per.items():
-        a = next((o.get("sug_arm") for o in os_ if o.get("sug_arm") in (0, 1)), None)
+        a = next((o.get(field) for o in os_ if o.get(field) in (0, 1)), None)
         if a is None:
             continue
         c = arms[a]
@@ -113,9 +114,9 @@ def suggest_arms(visits, sold):
         out[f"arm{a}"] = {"visits": 0, "bought": 0, "margin": 0, "suggested": 0, "sug_bought": 0, **c, "units_per_visit": round(c["bought"] / v, 3), "margin_per_visit": round(c["margin"] / v)}
     a0, a1 = out["arm0"], out["arm1"]
     n = min(a0.get("visits", 0), a1.get("visits", 0))
-    if n >= 60 and a1["margin_per_visit"] < 0.9 * a0["margin_per_visit"]:
+    if n >= min_off and a1["margin_per_visit"] < 0.9 * a0["margin_per_visit"]:
         out["verdict"] = "off"
-    elif n >= 100 and a1["margin_per_visit"] > 1.1 * a0["margin_per_visit"]:
+    elif n >= min_all and a1["margin_per_visit"] > 1.1 * a0["margin_per_visit"]:
         out["verdict"] = "all"
     else:
         out["verdict"] = "wait"
