@@ -80,6 +80,11 @@ def test(run, kit):
     rcf = run({"text": "마실 커피 있나요?", "_sim": sim, "_now": now}, kit)
     assert rcf["data"]["sku"] == "S9", rcf                                    # the drink, not the coffee-bean bread
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    units.append({"unit": "u-11", "sku": "S10", "name": "2026년 햅쌀 국산 백미 쌀 2kg", "cost": 4000, "grade": "A", "expires_at": now + 700 * 3600})
+    sim["catalog"]["S10"] = 7700; sim["cats"]["S10"] = "시리얼/곡물/콩류>곡물"
+    rr0 = run({"text": "쌀·잡곡이랑 종이신문도 필요합니다. 재고 있나요?", "_sim": sim, "_now": now}, kit)
+    assert rr0.get("data", {}).get("sku") == "S10", rr0                         # one-syllable 쌀 found
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     rc = run({"text": "시금치 있어요? C등급은 안 살게요", "_sim": sim, "_now": now}, kit)
     assert not rc.get("data") and "없습니다" in rc.get("reply", ""), rc   # only a C spinach and the customer refuses C: no checkout
     rf = run({"text": "가족 4명이 먹을 계란 있나요?", "_sim": sim, "_now": now}, kit)
