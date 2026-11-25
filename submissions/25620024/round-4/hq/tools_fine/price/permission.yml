@@ -1,0 +1,7 @@
+name: price
+description: 재경. 하한(원가×1.10+수수료+가스비), 시세(같은 등급 중앙값 −3%), 프로모션, 흥정 5% 상한. args: listed, cost, grade, sku
+permission:
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

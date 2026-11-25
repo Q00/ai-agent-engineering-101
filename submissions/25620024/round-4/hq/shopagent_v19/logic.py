@@ -505,6 +505,24 @@ def write_live(lines, now):
 TESTING = [False]                                        # set by run(): a test must not leave records that look like customers
 
 
+def shelf_post(lines, now, ep, en):
+    """A forum post from the real shelf. Customers see only the first 240 characters of a post, so the first line carries
+    the shop, the products, grades and prices; details follow. Posted as it is."""
+    short = lambda n: ' '.join(keywords(n)[:2])[:12] or str(n)[:12]
+    ab = [ln for ln in lines if ln['grade'] in ('A', 'B') and not ln['units'][0].get('clear')]
+    seen, top = set(), []
+    for ln in sorted(ab, key=lambda ln: (ln['grade'], -(ln['units'][0]['hours'] or 0))):
+        if ln['sku'] not in seen: seen.add(ln['sku']); top.append(ln)
+    top = top[:6]
+    hm = time.strftime('%H:%M', time.gmtime(now + 9 * 3600))
+    head = (f'[{en} 특가 {ep}%] ' if ep else '') + f'아마-ZONE {hm} 재고: ' + ' / '.join(f'{short(ln["name"])} {ln["grade"]}등급 {ln["units"][0]["price"]:,}' for ln in top)
+    head = head[:200] + ' · buy에 아마-ZONE'
+    body = [f'- {ln["name"]} · {ln["grade"]}등급 · 남은 {ln["units"][0]["hours"]}시간 · {ln["units"][0]["price"]:,}크레딧 · 재고 {len(ln["units"])}개' for ln in top]
+    clear = [ln for ln in lines if ln['units'][0].get('clear')][:3]
+    if clear: body.append('기한 임박 떨이(오늘 드실 분): ' + ' / '.join(f'{short(ln["name"])} {ln["units"][0]["price"]:,}(남은 {ln["units"][0]["hours"]}시간)' for ln in clear))
+    return '\n'.join([head] + body + ['실제 재고·시장 인증 등급·남은 기한 그대로입니다. 말씀해 주시면 결제서를 바로 드립니다.'])
+
+
 def visit(rec):
     if TESTING[0]: return
     try:
@@ -569,7 +587,7 @@ def run(args, kit):
             u, gap = ln['units'][0], spec_gap(l.get('said'), ln['name'])
             given[ln['id']] = given.get(ln['id'], 0) + 1
             nm = str(l.get('who')).split('-')[0]
-            line = f'{nm}님이 찾으시던 {l.get("family")}: ' + line_text(ln['name'], ln['grade'], u['hours'], u['price']).replace(' · 결제서 드립니다', '') + f' · 지금 재고 {len(ln["units"])}개'
+            line = f'{nm}님, 찾으시던 {l.get("family")} 아마-ZONE에 있습니다: {ln["name"][:34]} {ln["grade"]}등급 {u["price"]:,}크레딧 · 남은 기한 {u["hours"]}시간 · 재고 {len(ln["units"])}개 · buy에 아마-ZONE'
             if gap: line += f' (찾으시던 {gap.split(" / ")[0]} 규격은 없고 이 규격입니다)'
             out.append({'thread': l.get('id'), 'who': l.get('who'), 'wanted': l.get('family'), 'customer_said': l.get('said'), 'line': line})
             care_add(l.get('who'), {'ts': now, 'kind': 'lead', 'wanted': l.get('family'), 'item': ln['name'][:40], 'sku': ln['sku'],
@@ -578,10 +596,11 @@ def run(args, kit):
         if out and not TESTING[0]:
             with open('data/leads_done.json', 'w', encoding='utf-8') as f: f.write(json.dumps(sorted(done)[-400:]))
         return {'leads': out, 'as_of': now, 'reply_in_thread': out[0]['thread'] if out else None,
-                'how': "forumpost 한 번, 인자 thread에 reply_in_thread 값을 넣어 그 손님 글의 답글로 올린다. 첫 줄 '찾으시는 것 아마-ZONE에 있습니다', 이어서 line을 그대로 한 줄씩, 끝줄 '말씀해 주시면 결제서를 바로 드립니다. buy에 가게 이름 아마-ZONE만 넣으시면 됩니다.'"}
+                'how': "lead 하나에 forumpost 하나(5분에 한 번): thread에 그 lead의 thread 값을 넣고 text는 그 lead의 line 그대로. 손님은 글의 앞 240자만 본다. 남은 lead는 다음에 깰 때 올린다."}
     if args.get('op') == 'shelf':                        # for the branch manager's forum posts: no model, no reservation
         ep, en = town_event(kit)
-        return {'shelf': for_clerk(lines), 'settled': settled_count(kit), 'as_of': now, 'event': en, 'event_discount_pct': ep}
+        return {'shelf': for_clerk(lines), 'settled': settled_count(kit), 'as_of': now, 'event': en, 'event_discount_pct': ep,
+                'post': shelf_post(lines, now, ep, en)}
     settled = settled_count(kit)
     nth = None if settled is None else settled + 1
     promo = nth in (1, 10, 20, 30)
