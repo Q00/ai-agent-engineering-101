@@ -1,0 +1,20 @@
+Experiment install rolled back; staged data retained, existing shop not restarted.
+Traceback (most recent call last):
+  File "/home/comalswjd/round4-work/submissions/25512085/round-4/.deploy/shop-exp-release-20261125-01/install_experiment.py", line 194, in <module>
+    main()
+  File "/home/comalswjd/round4-work/submissions/25512085/round-4/.deploy/shop-exp-release-20261125-01/install_experiment.py", line 169, in main
+    require(state in {"awaiting_model","not_reproduced","capacity_wait","sales_busy","wait_advice"},
+  File "/home/comalswjd/round4-work/submissions/25512085/round-4/.deploy/shop-exp-release-20261125-01/install_experiment.py", line 37, in require
+    raise RuntimeError(why)
+RuntimeError: baseline or isolation unverified: environment_unverified
+
+Recommendation: To check for possible causes of SSH connectivity issues and get
+recommendations, rerun the ssh command with the --troubleshoot option.
+
+gcloud compute ssh market-agent --project=studious-plate-458511-a1 --zone=us-central1-a --troubleshoot
+
+Or, to investigate an IAP tunneling issue:
+
+gcloud compute ssh market-agent --project=studious-plate-458511-a1 --zone=us-central1-a --troubleshoot --tunnel-through-iap
+
+ERROR: (gcloud.compute.ssh) [C:\Users\clair\AppData\Local\Google\Cloud SDK\google-cloud-sdk\bin\sdk\plink.exe] exited with return code [1].

@@ -1,0 +1,11 @@
+[Unit]
+Description=Check an already witnessed offline experiment for one Sol draft
+
+[Timer]
+OnBootSec=120s
+OnCalendar=*-*-* *:00/3:30
+AccuracySec=10s
+Unit=onjongil-exp-sol.service
+
+[Install]
+WantedBy=timers.target
