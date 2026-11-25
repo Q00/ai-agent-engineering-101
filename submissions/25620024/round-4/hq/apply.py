@@ -104,7 +104,11 @@ def main():
         if ev == "open_tool":
             done = [f for f in forged if f.get("ts", 0) > s["made"] and (not s.get("tool") or f.get("tool") == s["tool"])]
             if done: emit(pid, "executed", by=f"{done[-1]['tool']}@v{done[-1].get('version')}")
-            elif age > GIVE_UP: emit(pid, "not_done", why="no passed forge_tool in 6 hours")
+            elif age > GIVE_UP:                                  # the branch manager did not do it: the owner hears of it
+                emit(pid, "not_done", why="no passed forge_tool in 6 hours")
+                if not a.dry:
+                    with (root / "hq" / "hq_todo.jsonl").open("a", encoding="utf-8") as f:
+                        f.write(json.dumps({"ts": int(now), "id": pid, "what": "지점장이 6시간 안에 하지 않은 도구 수정: " + s.get("what", ""), "done": False}, ensure_ascii=False) + "\n")
         ev = state[pid].get("event")
         if ev in ("applied", "executed") and age >= JUDGE_AFTER:
             verdict, v = judge(s.get("check"), h6)

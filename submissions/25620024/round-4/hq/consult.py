@@ -23,7 +23,7 @@ CODEX_HOME = os.environ.get("CODEX_HOME", "/root/.codex-market")
 # The six-hour numbers metrics.py really writes. A proposal names one of them as its check, and CODE gives the verdict:
 # until 11-26 04:00 the model wrote free-text pass lines about numbers nobody records, and all 34 verdicts were "unclear".
 KEYS = ["visits", "quoted", "sales", "revenue", "conversion", "checkout_refused", "no_answer", "missing", "deferred", "share",
-        "rank", "reviews", "regulars", "stock_skus", "stock_units"]
+        "rank", "reviews", "regulars", "stock_skus", "stock_units", "forum_mentions", "forum_mention_share"]
 LEVERS = ["", "core_depth", "needs_trials_per_window", "needs_people"]
 SCHEMA = {"type": "object", "additionalProperties": False, "required": ["summary", "verdicts", "proposals"], "properties": {
     "summary": {"type": "string"},
@@ -160,7 +160,8 @@ def main():
         "its pass line is met, revert when its stop line is met, unclear only when the numbers truly cannot tell; give the "
         "then and now numbers you used. proposals: at most three, each with "
         "problem, evidence (the numbers), proposal (what exactly to change), team (세일즈, SCM, 마케팅, 리뷰, VIP, CS, 재경 or 감사), "
-        "kind (the owner is away, so prefer what can run without them: 'lever' when one of the levers above fits, with lever "
+        "kind (when the weakest link is 상품 and a lever is not at the end of its range, one proposal MUST be kind lever; "
+        "the owner is away, so prefer what can run without them: 'lever' when one of the levers above fits, with lever "
         "and to = the new value one step from the current one; 'tool' when the branch manager can do it by changing one of "
         "its own tools with forge_tool, with tool = that tool's name, e.g. supply, forumpost, care, deskops, replyform, "
         "clerkprompt; 'policy' only for policy.json numbers, it waits for the owner; 'hq_code' only when an HQ script must "

@@ -133,8 +133,26 @@ def main():
         h6["rank"] = me(get("/api/board").get("shops", [])).get("rank")
     except Exception:
         pass
-    try: h6["reviews"] = len(me(get("/api/shops")).get("reviews") or [])
+    shops = []
+    try:
+        shops = get("/api/shops"); shops = shops if isinstance(shops, list) else shops.get("shops") or []
+        h6["reviews"] = len(me(shops).get("reviews") or [])
     except Exception: h6["reviews"] = js(root / "hq" / "review_summary.json", {}).get("star_reviews")
+    # the forum, newest 100 posts (about 15 minutes): how often customers name us, against the three most-named shops
+    h6["forum_mentions"] = h6["forum_mention_share"] = h6["forum_likes"] = None
+    try:
+        posts = get("/api/forum?limit=100"); posts = posts if isinstance(posts, list) else posts.get("posts") or []
+        names = [s["name"] for s in shops if isinstance(s, dict) and s.get("name")] or ["아마-ZONE"]
+        cnt = {n: sum(1 for p in posts if p.get("role") != "shop" and n in str(p.get("text"))) for n in names}
+        top3 = sorted((v for n, v in cnt.items() if n != "아마-ZONE"), reverse=True)[:3]
+        h6["forum_mentions"] = cnt.get("아마-ZONE", 0)
+        h6["forum_mention_share"] = round(h6["forum_mentions"] / (sum(top3) / len(top3)), 2) if top3 and sum(top3) else None
+        h6["forum_likes"] = sum(int(p.get("likes") or 0) for p in posts if "아마-ZONE" in str(p.get("author")) or "dragonash" in str(p.get("owner")))
+    except Exception:
+        pass
+    pol = js(root / "policy.json", {}).get("stock", {})
+    bought_24h = int(sum(b.get("credits", 0) for b in book if b.get("type") == "supply" and b.get("status") == "bought" and b.get("ts", 0) > now - 86400))
+    h6["bought_24h"] = bought_24h
     supply = [b for b in book if b.get("type") == "supply" and b.get("ts", 0) > now - 2 * 3600]
     ch = jl(root / "hq" / "changes.jsonl")
     cons = [c for c in jl(root / "hq" / "consults.jsonl") if c.get("sent")]
@@ -151,6 +169,8 @@ def main():
         alarms.append(("loop_stalled", "6시간 동안 실행된 제안이 없습니다(진단은 나갔습니다)"))
     if len(closed) >= 4 and sum(s["event"] in ("unclear", "not_done") for s in closed) * 2 > len(closed):
         alarms.append(("verdict_unclear", f"최근 판정 {len(closed)}건 중 절반 넘게 모름·미실행"))
+    if bought_24h > int(pol.get("max_per_day", 10 ** 9)):
+        alarms.append(("spend_over_policy", f"24시간 매입 {bought_24h:,} > 정책 하루 한도 {int(pol['max_per_day']):,}: 사장님 결정 필요(순환 탭)"))
     if waiting or todo:
         alarms.append(("approval_waiting", f"사장님을 기다리는 일: 승인 {len(waiting)}건, 본사 코드 변경 {len(todo)}건 (미니앱 순환 탭)"))
     if med("visits") >= 6 and h1["visits"] < 0.5 * med("visits"): alarms.append(("visits_down", f"방문 {h1['visits']}번/시간, 앞 5시간의 가운데 값 {med('visits')}"))
@@ -184,7 +204,7 @@ def main():
     print(f"[metrics] {rec['at']} 1h: visits {h1['visits']} quoted {h1['quoted']} sales {h1['sales']} conv {h1['conversion']} "
           f"refused {h1['checkout_refused']} share {h1['share']}; alarms {[k for k, _ in alarms]} new {[k for k, _ in fresh]}")
     last_call = flags.get("_consult_at", 0)               # alarms of different kinds an hour apart called Codex four times in two hours (11-25)
-    QUIET = ("loop_stalled", "verdict_unclear", "approval_waiting")   # for the owner to read; they do not call the model
+    QUIET = ("loop_stalled", "verdict_unclear", "approval_waiting", "spend_over_policy")   # for the owner to read; they do not call the model
     fresh = [(k, why) for k, why in fresh if k not in QUIET]
     if fresh and not a.no_consult and now - last_call > 2 * 3600:
         flags["_consult_at"] = now

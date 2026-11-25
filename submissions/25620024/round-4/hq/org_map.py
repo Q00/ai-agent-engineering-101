@@ -69,7 +69,7 @@ LINKS = [
  ["지점장", "미니앱", "logs/app.jsonl", None, None],
  ["metrics.py", "hq/managers.json (승진·강등)", None, None, "planned"],
  ["metrics.py", "장부와 원장 대사", None, None, "planned"],
- ["review_team.py", "평판 지표 (후기 언급 비율)", None, None, "planned"],
+ ["게시판 후기", "metrics.py", "hq/metrics.jsonl", 45, None],
 ]
 
 
@@ -104,7 +104,7 @@ def main():
         "verdicts": "실행기 판정: " + " · ".join(f"{k} {v}" for k, v in (js("app/loop.json", {}).get("verdicts") or {}).items()) + f" · 사장님 대기 {len(js('app/loop.json', {}).get('hq_todo') or [])}건",
         "plan": f"매입 계획 {len(plan.get('items', []))}품목 (시험 {sum(1 for i in plan.get('items', []) if str(i.get('why', '')).startswith('trial'))})",
         "answers": f"6시간 문의 {h6.get('visits', 0)} · 견적 {h6.get('quoted', 0)} · 판매 {h6.get('sales', 0)} · 응답 없음 {h6.get('no_answer', 0)} · 결제 거절 {h6.get('checkout_refused', 0)}",
-        "repeat": f"구매 손님 {last.get('customers_total', 0)}명 중 다시 산 손님 {last.get('repeat_customers', 0)}명",
+        "repeat": f"게시판 최근 100개 중 우리 언급 {h6.get('forum_mentions')}건(상위 3곳 평균의 {h6.get('forum_mention_share')}배) · 순위 {h6.get('rank')} · 구매 손님 {last.get('customers_total', 0)}명 중 다시 산 손님 {last.get('repeat_customers', 0)}명",
     }
     zones = [{"id": z["id"], "title": z["title"], "who": z["who"], "kpi": kpi.get(z["kpi"]) if z["kpi"] else None,
               "boxes": [{"name": b[0], "runs": b[1], "does": b[2]} for b in z["boxes"]]} for z in ZONES]
