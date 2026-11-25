@@ -23,7 +23,8 @@ CODEX_HOME = os.environ.get("CODEX_HOME", "/root/.codex-market")
 # The six-hour numbers metrics.py really writes. A proposal names one of them as its check, and CODE gives the verdict:
 # until 11-26 04:00 the model wrote free-text pass lines about numbers nobody records, and all 34 verdicts were "unclear".
 KEYS = ["visits", "quoted", "sales", "revenue", "conversion", "checkout_refused", "no_answer", "missing", "deferred", "share",
-        "rank", "reviews", "regulars", "stock_skus", "stock_units", "forum_mentions", "forum_mention_share"]
+        "rank", "reviews", "regulars", "stock_skus", "stock_units", "forum_mentions", "forum_mention_share",
+        "cash_net_6h", "cash_net_round", "inv_cost", "expired_6h", "bought_6h"]
 LEVERS = ["", "core_depth", "needs_trials_per_window", "needs_people"]
 SCHEMA = {"type": "object", "additionalProperties": False, "required": ["summary", "verdicts", "proposals"], "properties": {
     "summary": {"type": "string"},
@@ -145,6 +146,11 @@ def main():
         f"The needs ledger, six hours (asked_us: [what, times, customers]; forum: [family, not found, put off by a short shelf "
         f"life, customers]):\n{json.dumps(needs, ensure_ascii=False)}\n\n"
         f"What customers wrote about us on the forum:\n{json.dumps(reviews, ensure_ascii=False)}\n\n"
+        "What the public ranking follows (measured 11-26 over 34 shops, the formula is secret): cash, not sales. Rank "
+        "correlates 0.79 with cash surplus (sales in minus shop fee minus supply paid) and 0.11 with the number of sales; "
+        "stock on the shelf is cash not yet earned back and 12 units have expired here. So the goal is cash_net_round above "
+        "zero while service stays good; a proposal that sells more by buying more is not an improvement unless cash_net_6h "
+        "rises. The owner's rule: six-hour buying stays within six-hour sales.\n\n"
         "How a customer chooses a shop (fixed facts): the shop list shows each shop's name, its count of units in stock and "
         "its two newest reviews; the forum shows about the 11 newest posts, first 240 characters; the customer's own memory "
         "of each shop; what a neighbour said. Customers do not read the skills on the shop card.\n\n"

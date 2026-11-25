@@ -72,6 +72,7 @@ def main():
     state["sales"] = [s for s in state["sales"] if s["ts"] >= now - a.hours * 3600]
     state_p.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
 
+    cash_ledger(hq, a.market, a.name, state["shops"])
     others = [s for s in state["sales"] if state["shops"].get(s["shop"]) != a.name]
     by = {}
     for s in others:
@@ -209,6 +210,38 @@ def product_db(root, top, sheet, ours, stock, catalog, plan, now):
                                                               "products": out}, ensure_ascii=False), encoding="utf-8")
 
 
+def cash_ledger(hq, market, name, shops):
+    """Our money, from the market ledger alone (hq/cash_state.json): every sale in (amount - shop_fee), every supply out
+    (total + storage + fees), every expiry, and what each unit on the shelf cost. 11-26: the board's rank follows cash
+    (Spearman 0.79 over 34 shops) and not sales (0.11); our book missed about a fifth of what the ledger says we paid."""
+    p = hq / "cash_state.json"
+    try: st = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError): st = {"after": 0, "events": [], "units": {}}
+    after = st["after"]
+    while True:
+        rows = get(f"{market}/api/ledger?after={after}")
+        rows = rows if isinstance(rows, list) else rows.get("entries", [])
+        if not rows: break
+        for x in rows:
+            d, k = x.get("data") or {}, x.get("kind")
+            if x.get("round") != 4: continue
+            if k == "supply" and d.get("shop") == name:
+                out = (d.get("total") or 0) + (d.get("storage") or 0) + (d.get("fees") or 0)
+                st["events"].append([x["ts"], "supply", out])
+                for u in d.get("units") or []: st["units"][u] = (d.get("total") or 0) / max(1, len(d["units"]))
+            elif k == "settle" and shops.get(str(d.get("shop", "")).rstrip("/")) == name:
+                st["events"].append([x["ts"], "sale", (d.get("amount") or 0) - (d.get("shop_fee") or 0)])
+                st["units"].pop(d.get("unit"), None)
+            elif k == "expire" and (d.get("shop") == name or shops.get(str(d.get("shop", "")).rstrip("/")) == name):
+                for u in d.get("units") or []: st["units"].pop(u, None)
+                st["events"].append([x["ts"], "expire", d.get("cost") or 0])
+        after = rows[-1]["seq"]
+        if len(rows) < 500: break
+    st["after"] = after
+    p.write_text(json.dumps(st, ensure_ascii=False), encoding="utf-8")
+    return st
+
+
 FAMILIES = ("계란", "란 ", "김치", "시금치", "쌈채소", "콩나물", "부추", "상추", "가자미", "고등어", "사과", "두부", "취나물", "귀리", "쌀",
             "두유", "우유", "요거트", "생수", "빵")
 
@@ -234,12 +267,11 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None):
     # enforced and 1,004,394 went out in 24 hours). A small floor keeps an empty shop from never buying again.
     rev6 = bought6 = 0
     try:
-        rev6 = sum(float(s.get("amount") or 0) for s in json.loads((root / "data" / "settle_state.json").read_text(encoding="utf-8")).get("sales", [])
-                   if float(s.get("ts") or 0) > now - 6 * 3600)
-        for line in (root / "data" / "book.jsonl").read_text(encoding="utf-8").splitlines():
-            if '"bought"' in line:
-                b = json.loads(line)
-                if b.get("type") == "supply" and b.get("status") == "bought" and b.get("ts", 0) > now - 6 * 3600: bought6 += b.get("credits", 0)
+        for ts, kind, amt in json.loads((root / "hq" / "cash_state.json").read_text(encoding="utf-8"))["events"]:   # the ledger, not our book
+            if ts > now - 6 * 3600:
+                if kind == "sale": rev6 += amt
+                elif kind == "supply": bought6 += amt
+        rev6 *= float(st.get("spend_ratio", 1.0))        # the owner's ratio of six-hour sales that may be spent again
         if st.get("max_spend_6h") == "revenue_6h":
             cap_window = int(min(cap_window, max(int(st.get("spend_floor_per_window", 20000)), rev6 - bought6)))
     except (OSError, ValueError):

@@ -85,7 +85,7 @@ def main():
                 if why:
                     emit(pid, "rejected", **base, lever=name, to=to, why=why)
                 else:
-                    emit(pid, "applied", **base, lever=name, **{"from": L["value"]}, to=to)
+                    emit(pid, "applied", **base, lever=name, **{"from": L["value"]}, to=to, cash_then=(h6 or {}).get("cash_net_6h"))
                     L["value"] = int(to) if float(to).is_integer() else to
             elif kind == "tool":
                 emit(pid, "open_tool", **base, tool=pr.get("tool") or "")
@@ -113,9 +113,13 @@ def main():
         if ev in ("applied", "executed") and age >= JUDGE_AFTER:
             verdict, v = judge(s.get("check"), h6)
             if verdict == "unclear" and age < GIVE_UP: continue
+            cash_now, cash_then = (h6 or {}).get("cash_net_6h"), s.get("cash_then")
+            if ev == "applied" and verdict == "keep" and None not in (cash_now, cash_then) and cash_now < cash_then:
+                verdict = "revert"                               # it met its own line by spending: six-hour cash fell
+                s["why_cash"] = f"cash_net_6h {cash_then} -> {cash_now}"
             if ev == "applied" and verdict != "keep":            # stop line, or six hours without an answer: the old value
                 levers[s["lever"]]["value"] = s["from"]
-                emit(pid, "reverted", lever=s["lever"], to=s["from"], verdict=verdict, now_value=v)
+                emit(pid, "reverted", lever=s["lever"], to=s["from"], verdict=verdict, now_value=v, why=s.get("why_cash"))
             else:
                 emit(pid, {"keep": "kept", "revert": "failed", "unclear": "unclear"}[verdict], now_value=v)
         if ev == "waiting_owner" and age > 24 * 3600:

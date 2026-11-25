@@ -151,6 +151,13 @@ def main():
         h6["forum_likes"] = sum(int(p.get("likes") or 0) for p in posts if "아마-ZONE" in str(p.get("author")) or "dragonash" in str(p.get("owner")))
     except Exception:
         pass
+    cs = js(root / "hq" / "cash_state.json", {})         # our money from the market ledger (marketing_prices.cash_ledger)
+    ev = cs.get("events") or []
+    net = lambda t0: int(sum(a if k == "sale" else -a if k == "supply" else 0 for ts, k, a in ev if ts > t0))
+    h6["cash_net_6h"], h6["cash_net_round"] = (net(now - 6 * 3600), net(0)) if ev else (None, None)
+    h6["inv_cost"] = int(sum((cs.get("units") or {}).values())) if ev else None
+    h6["expired_6h"] = sum(1 for ts, k, a in ev if k == "expire" and ts > now - 6 * 3600) if ev else None
+    h6["expired_cost_round"] = int(sum(a for ts, k, a in ev if k == "expire")) if ev else None
     pol = js(root / "policy.json", {}).get("stock", {})
     bought_24h = int(sum(b.get("credits", 0) for b in book if b.get("type") == "supply" and b.get("status") == "bought" and b.get("ts", 0) > now - 86400))
     h6["bought_24h"] = bought_24h
@@ -170,7 +177,7 @@ def main():
         alarms.append(("loop_stalled", "6시간 동안 실행된 제안이 없습니다(진단은 나갔습니다)"))
     if len(closed) >= 4 and sum(s["event"] in ("unclear", "not_done") for s in closed) * 2 > len(closed):
         alarms.append(("verdict_unclear", f"최근 판정 {len(closed)}건 중 절반 넘게 모름·미실행"))
-    bought_6h = int(sum(b.get("credits", 0) for b in book if b.get("type") == "supply" and b.get("status") == "bought" and b.get("ts", 0) > now - 6 * 3600))
+    bought_6h = int(sum(a for ts, k, a in ev if k == "supply" and ts > now - 6 * 3600))
     h6["bought_6h"] = bought_6h
     if bought_6h > h6["revenue"] * 1.1 + int(pol.get("spend_floor_per_window", 20000)):      # owner 11-26: six-hour buying within six-hour sales
         alarms.append(("spend_over_policy", f"6시간 매입 {bought_6h:,} > 6시간 매출 {h6['revenue']:,}: 매입 계획 확인"))
