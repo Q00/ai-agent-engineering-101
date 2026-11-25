@@ -100,7 +100,12 @@ def main():
     (hq / "market_summary.json").write_text(json.dumps(
         {"updated_at": int(now), "window_hours": a.hours, "market_sales": len(others), "our_sales": len(ours),
          "top": rows}, ensure_ascii=False, indent=1), encoding="utf-8")
-    plan = buy_plan(root, rows, state.get("ours", {}), now)
+    stock = {}                                            # what is really on our shelf now, by SKU (public list)
+    try:
+        stock = next((x.get("stock") or {} for x in get(f"{a.market}/api/shops")["shops"] if x["name"] == a.name), {})
+    except Exception:
+        stock = None
+    plan = buy_plan(root, rows, state.get("ours", {}), now, stock, catalog)
     (data / "buy_plan.json").write_text(json.dumps(plan, ensure_ascii=False, indent=1), encoding="utf-8")
     try:                                                  # the mini app's top bar (app/status.json), same run, no model
         import subprocess, sys
@@ -117,7 +122,17 @@ MIN_MARGIN = 400                                          # credits a unit must 
 GAS_SHARE = 103                                           # a supply transfer costs about 205 credits of gas; 2 units a transfer
 
 
-def buy_plan(root, top, ours, now):
+FAMILIES = ("계란", "란 ", "김치", "시금치", "쌈채소", "콩나물", "부추", "상추", "가자미", "고등어", "사과", "두부", "취나물", "귀리", "쌀",
+            "두유", "우유", "요거트", "생수", "빵")
+
+
+def family(name):
+    """The product family of a name, so that two SKUs of spinach count as spinach (11-25 19:30: the plan wanted 4 more
+    of one spinach SKU while 5 of another were on the shelf)."""
+    return next((f.strip() for f in FAMILIES if f in str(name)), None)
+
+
+def buy_plan(root, top, ours, now, stock=None, catalog=None):
     """The rule-based buy plan the shop's supply tool executes (HQ rule, no model). An item qualifies when it is food,
     lists at or under policy.stock.never... and prefer limits, sold at least MIN_SOLD times in the window at other
     shops, and its market median leaves our floor margin even at a pessimistic cost. We hold at most one lot of an
@@ -129,7 +144,6 @@ def buy_plan(root, top, ours, now):
     qty = int(st.get("buy_units_per_sku", 2))
     cap_window = int(st.get("max_per_window", 100000))
     max_skus = int((st.get("sku_count") or [10, 30])[1])
-    held = {s for s, o in ours.items() if o["bought"] > o["sold"] and now - o.get("last_buy", 0) < 4 * 86400}
     depth = int(st.get("core_depth", qty))             # units to keep of what sells here (HQ 11-25: 4)
     day = int(now // 3600)                               # the customers' day: one real hour
     event = [n for n in (day, day + 1, day + 2) if n % 5 == 0 or n % 30 == 25]   # market day / payday now or within 2 h
@@ -142,9 +156,17 @@ def buy_plan(root, top, ours, now):
         h = shelf.get(sku, 0)
         return min(depth, 2) if h and h <= int(st.get("short_shelf_hours", 24)) else depth + (extra if h >= int(st.get("event_extra_min_shelf_hours", 96)) else 0)
     have = {s: o["bought"] - o["sold"] for s, o in ours.items()}
+    if stock is not None:                                # the shelf itself beats the ledger sum (expired units are gone)
+        have = {s: int(stock.get(s, 0)) for s in set(have) | set(stock)}
+    fam = {}
+    for s_, n_ in (stock or {}).items():
+        f = family((catalog or {}).get(s_, {}).get("name"))
+        if f: fam[f] = fam.get(f, 0) + int(n_)
+    held = {s for s, o in ours.items() if (have.get(s, 0) > 0 if stock is not None else o["bought"] > o["sold"])
+            and now - o.get("last_buy", 0) < 4 * 86400}
     selling = {s: o["sold"] for s, o in ours.items() if o["sold"] and 0 < have[s] < depth_of(s)}   # sells here: keep it deep
     held -= set(selling)                                 # top these up: buy back what was sold
-    sold_out = {s for s, o in ours.items() if o["bought"] and o["sold"] >= o["bought"]}
+    sold_out = {s for s, o in ours.items() if o["bought"] and o["sold"] and (have.get(s, 0) == 0 if stock is not None else o["sold"] >= o["bought"])}
     items, total = [], 0
     ranked = sorted(top, key=lambda t: (t["sku"] not in sold_out and t["sku"] not in selling, -t["sold"]))   # what sold out here first, then the market's best sellers
     for t in ranked:
@@ -166,6 +188,13 @@ def buy_plan(root, top, ours, now):
             continue                                                     # HQ: no new SKUs until sales are normal
         d = depth_of(t["sku"])
         n = min(qty, d - have[t["sku"]]) if t["sku"] in selling else min(d, 4) if t["sku"] in sold_out else qty
+        f = family(t["name"])
+        if f:                                            # the family's units on the shelf and already in this plan count
+            room = d - fam.get(f, 0)
+            if room <= 0:
+                continue
+            n = min(n, room)
+            fam[f] = fam.get(f, 0) + n
         if total + expect * n > cap_window or len(held) + len(selling) + len(items) >= max_skus + (t["sku"] in selling):
             break
         total += expect * n
