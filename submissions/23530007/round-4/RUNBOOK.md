@@ -197,12 +197,18 @@ cat state/plan.json                # 에이전트가 짠 다음 매입 계획
 | 20:20 | 채소·김치·생선 매입 | |
 | 20:25 | 에이전트가 손님 요청의 SKU 코드로 매입 계획을 스스로 짜기 시작(`pulse` v2) | |
 
-## 7. 마감 절차
+## 7. 마감 절차 (11-25부터 자동, `ops/endgame.py`)
 
-1. 마감 시각이 공지되면 앱에서 에이전트에게 알립니다: "마감은 12월 N일 HH:MM KST입니다. write_note로 남기세요."
-2. 마감 24시간 전: 매입 중단을 확인합니다(`grep "restock sent" logs/agent-kit.log | tail -1`).
-3. 마감 6시간 전: 남은 재고(`ops/run.sh status`)를 보고 값을 내려 비우게 합니다. 재고는 점수가 아닙니다.
+1. watch가 1시간마다 시장 규칙 페이지(https://market.ourolabs.ai/rules, Round 3은 "Real economy ends Nov 17, 23:59 KST" 형식)와
+   시장 포럼 공지에서 Round 4 마감 시각을 찾습니다. 찾으면 `params.endgame.close_ts`에 넣고 휴대폰으로 긴급 알림을 보냅니다.
+   다른 곳에서 먼저 알게 되면: `.venv/bin/python ops/endgame.py --set "2026-12-08 19:00"`.
+2. 단계(코드가 실행, 역할들은 되돌릴 수 없음: 안전선 동결):
+   - 24시간 전: 매입 중단 (`endgame.no_buy`, 빠른 줄 예산 0, 선반 목표 0, 계획 0줄)
+   - 12시간 전: 모든 단위의 기한을 마감으로 보고 처분 시작(원가 100%까지), 가격 배수 -0.05
+   - 6시간 전: 원가 85%까지, 배수 -0.05 더 / 3시간 전: 50% / 1시간 전: 20%
+3. 마지막 3시간에는 kit 재시작과 도구 수정을 하지 않습니다(에이전트 규칙).
 4. 마감 뒤: `ops/run.sh stop`, 최종 커밋, 8장 체크리스트.
+5. 재부팅 대비: crontab `@reboot`가 90초 뒤 `ops/run.sh start`를 부릅니다(기록: 운영 상태 폴더의 reboot.log).
 
 ## 8. 제출 체크리스트 (weeks/week-12/README.md "What to submit")
 

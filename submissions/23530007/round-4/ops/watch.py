@@ -29,7 +29,7 @@ import signal
 import sys
 import time
 import traceback
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))   # run with python -I: this directory is not on the path
@@ -803,6 +803,23 @@ class Watch:
 
         threading.Thread(target=go, daemon=True).start()
 
+    def check_endgame(self):
+        """Every 10 minutes (ops/endgame.py): find the announced close (rules page, hourly) and apply the sell-down
+        phases in code. A newly found close is pushed to the person at once."""
+        eg = self.ws.setdefault("endgame", {})
+        if time.time() - eg.get("at", 0) < 600:
+            return
+        eg["at"] = time.time()
+        import endgame
+        before = (S.read_json(self.sd / "endgame.json", {}) or {}).get("close_ts")
+        r = endgame.step(self.cfg, dry=self.dry)
+        eg["last"] = {k: r.get(k) for k in ("close_ts", "source", "applied")}
+        if r.get("close_ts") and r["close_ts"] != before:
+            when = datetime.fromtimestamp(r["close_ts"], tz=timezone(timedelta(hours=9))).strftime("%m-%d %H:%M")
+            self.alert("endgame_found", "crit", f"Round 4 마감 감지: {when} KST ({r.get('source')}) → 24시간 전 매입 중단, 12시간 전부터 단계별 처분 자동 실행")
+        for name in r.get("applied") or []:
+            self.alert(f"endgame:{name}", "warn", f"마감 대응 단계 실행: {name}")
+
     def check_forum_tick(self):
         """Keep our forum sign on the page customers read. The handler posts (code, no model) after any message once
         params.forum_minutes have passed, so when customers stop writing, the posts stop too (11-25 15:00-16:00: 3 posts
@@ -1124,7 +1141,7 @@ class Watch:
             for check in (lambda: self.check_kit(extra), lambda: self.check_endpoint(extra),
                           lambda: self.check_proxy(extra), lambda: self.check_market(extra, status),
                           lambda: self.check_credits(extra, status), self.check_logs, self.check_react,
-                          self.check_tools, self.check_probe, self.check_orders, self.check_card, self.check_forum_tick, self.check_findings, self.check_tasks, self.check_wallet, self.check_events, self.check_prices,
+                          self.check_tools, self.check_probe, self.check_orders, self.check_card, self.check_endgame, self.check_forum_tick, self.check_findings, self.check_tasks, self.check_wallet, self.check_events, self.check_prices,
                           lambda: self.check_market_position(status),
                           lambda: self.check_wallet_disk(status),
                           self.archive_rotated_log,

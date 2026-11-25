@@ -188,6 +188,8 @@ def run(cfg, ws=None, now=None):
         per = _C(calls)
         calls_per_window = max(1.0, sum(per.values()) / max(len(per), 1))
         cur = int(stock.get("fast_budget") or 0)
+        if (params.get("endgame") or {}).get("no_buy"):      # the endgame stopped buying: never hand out a budget again
+            scost = None
         if scost and ceil:
             want = 350000 if scost < ceil else int(max(30000, min(350000, sold_cost / 3 * 1.0 / max(1, calls_per_window))) // 10000 * 10000)
             if cur and abs(want - cur) >= 0.2 * cur:
