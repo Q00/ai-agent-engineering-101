@@ -11,7 +11,7 @@ class Resp:
         u = lambda i, sku, name, lp, cost, g: {'unit': f'u{i}-' + RUN, 'sku': sku, 'name': name, 'category': '', 'list_price': lp,
                                                'cost': cost, 'grade': g, 'expires_at': t, 'cert': 'c'}
         return {'units': [u(1, 'oat', '특 귀리', 3000, 1000, 'A'), u(7, 'oat', '특 귀리', 3000, 1000, 'A'), u(8, 'oat', '특 귀리', 3000, 1000, 'A'), u(2, 'egg', '한계란 유정란 20구', 12000, 6000, 'B'),
-                          u(3, 'yog', '그릭요거트 400g', 9000, 4500, 'B'), u(4, 'kim', '총각김치 2kg', 16000, 5000, 'C'), u(5, 'app', '사과 2kg', 9000, 4000, 'A'), u(9, 'pot', '햇감자 1kg', 9000, 4000, 'B'), u(10, 'water', '몽베스트 생수 2L', 5000, 2000, 'A'),
+                          u(3, 'yog', '그릭요거트 400g', 9000, 4500, 'B'), u(4, 'kim', '총각김치 2kg', 16000, 5000, 'C'), u(5, 'app', '사과 2kg', 9000, 4000, 'A'), u(9, 'pot', '햇감자 1kg', 9000, 4000, 'B'), u(10, 'water', '몽베스트 생수 2L', 5000, 2000, 'A'), u(11, 'pear', '신고배 3입', 9000, 4000, 'B'),
                           {**u(6, 'fish', '손질 가자미 1팩', 12000, 6000, 'C'), 'expires_at': time.time() + 5 * 3600}],
                 'restock': {'open': False, 'opens_at': time.time() + 600}}
 
@@ -78,8 +78,10 @@ def test(run, kit):
         mode['intent'], mode['missing'] = 'complaint', []
         assert A('환불해 주세요', 't6').get('defer') is True
         mode['down'], mode['intent'] = True, 'buy'                                          # no manager: wide questions wait, plain ones still sell
-        r = A('오늘 저녁 반찬 추천해 주세요', 't7')
-        assert 'data' not in r and '다시 말씀' in r['reply']
+        r = A('오늘 저녁 반찬 추천해 주세요', 't7')                                          # nothing on the shelf matches: the shelf list, no checkout
+        assert 'data' not in r and '지금 드릴 수 있는 것' in r['reply']
+        r = A('혹시 신고배 지금도 재고 넉넉한가요', 't7b')                                   # a manager would have read this; the shelf finds it by name
+        assert r['data']['item'] == 'pear' and 'cert' not in r['data'] and r['data']['warranty_hours'] == 24 and '보증은 구매 후 24시간' in r['reply']
         assert five(A('귀리 주세요', 't8'), 'oat')
         assert '② 다른 가게의 최근 거래가' in g['DESC'] and '⑥ 오픈 기념 특가 찬스' in g['DESC'] and '집밥 재료 전문' in g['DESC']
         now = int(time.time()); rr = {'A': .85, 'B': .73, 'C': .58}

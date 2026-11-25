@@ -130,8 +130,18 @@ def settled_count(kit):
 def town_event(kit):
     """The customers' calendar (one real hour is one of their days): payday every 30th day, market day every 5th.
     Policy v7: 5% off on payday, 3% on market day, 7% when both. Returns (percent, label)."""
+    now, v = time.time(), None
     try:
-        v = httpx.get(kit.market.rstrip('/') + '/api/village', timeout=5).json()
+        c = json.load(open('data/village_cache.json', encoding='utf-8'))
+        if int(now // 3600) == c.get('day') and now - c.get('at', 0) < 600 and not TESTING[0]: v = c['v']   # the day is one real hour
+    except Exception:
+        pass
+    try:
+        if v is None:
+            v = httpx.get(kit.market.rstrip('/') + '/api/village', timeout=5).json()
+            if not TESTING[0]:
+                with open('data/village_cache.json', 'w', encoding='utf-8') as f:
+                    f.write(json.dumps({'day': int(now // 3600), 'at': now, 'v': {'payday': v.get('payday'), 'market_day': v.get('market_day')}}))
         pay, mkt = bool(v.get('payday')), bool(v.get('market_day'))
     except Exception:
         return 0, ''
@@ -261,7 +271,7 @@ def ask_clerk(text, history, rows, promo_note):
             if h.get('you'): hist.append('점원: ' + str(h['you'])[:400])
     user = ('[재고]\n' + json.dumps(rows, ensure_ascii=False) + '\n\n' + (promo_note + '\n\n' if promo_note else '')
             + ('[지금까지의 대화]\n' + '\n'.join(hist) + '\n\n' if hist else '') + '[손님의 이번 말]\n' + text[:1500])
-    order, deadline = clerk_order(text), time.time() + 75
+    order, deadline = clerk_order(text), time.time() + 45
     for wait in (False, True):                           # first only free clerks; then wait for the first one
         for port, who, _ in order:
             if time.time() > deadline: return None, None
@@ -345,6 +355,14 @@ def rule_pick(text, lines, history):
     return out
 
 
+def warranty(u):
+    """Hours we stand behind a food unit after the sale: a day, or what is left of its shelf life if that is less.
+    (Three customers on 11-25 would not buy with 'warranty 0' and a certificate whose grade field is empty: the market
+    leaves it empty for food, so the certificate is no longer sent; the grade is in the checkout's claim.)"""
+    h = u.get('hours')
+    return 0 if h is None else int(max(0, min(24, h)))
+
+
 def line_text(name, grade, hours, price, note=''):
     """Step 3. The one fixed form of a quote line."""
     rem = '남은 기한 정보 없음' if hours is None else f'남은 기한 {hours}시간(약 {hours / 24:.1f}일)'
@@ -393,7 +411,11 @@ def write_live(lines, now):
         pass
 
 
+TESTING = [False]                                        # set by run(): a test must not leave records that look like customers
+
+
 def visit(rec):
+    if TESTING[0]: return
     try:
         with open('data/visits.jsonl', 'a', encoding='utf-8') as f: f.write(json.dumps(rec, ensure_ascii=False) + '\n')
     except Exception:
@@ -402,6 +424,7 @@ def visit(rec):
 
 def run(args, kit):
     t, now = str(args.get('text', '')), int(time.time())
+    TESTING[0] = bool(getattr(kit, '_testing', False))
     write_card()
     os.makedirs('data', exist_ok=True)
     log = {'ts': now, 'from': args.get('claimed_from'), 'task': args.get('task_id'), 'text': t[:400],
@@ -453,10 +476,13 @@ def run(args, kit):
         step = 'model'
         note = (f'[행사] 지금 결제하시는 분이 우리 가게 {nth}번째 구매라 첫 상품이 10% 할인된다. 할인은 코드가 넣는다.') if promo else ''
         d, who = ask_clerk(t, args.get('history'), for_clerk(lines), note)
-        if d is None:
-            visit({**log, 'step': step, 'result': 'no_answer'})
-            return {'reply': '죄송합니다, 지금 점장이 모두 다른 손님을 응대하고 있습니다. 같은 대화로 한 번만 다시 말씀해 주세요.',
-                    'state': 'input_required'}
+        if d is None:                                    # both managers busy or down: the shelf answers, by code
+            step = 'fallback'
+            hits = match_lines(t, lines)
+            best = sorted(hits.values(), key=lambda v: -max(n for n, _ in v))[:1]
+            pick = [sorted([l for _, l in v], key=lambda l: (l['grade'] not in ('A', 'B'), l['grade']))[0]['id'] for v in best]
+            d = {'intent': 'buy', 'pick': pick, 'qty': {}, 'missing': [], 'haggle_pct': 0,
+                 'advice': '지금 점장이 다른 손님을 응대하고 있어 재고에서 바로 찾아 드렸습니다. 더 물어보실 것은 다시 말씀해 주세요.'}
     if d.get('intent') == 'complaint':
         visit({**log, 'step': step, 'result': 'defer', 'clerk': who})
         return {'defer': True}
@@ -514,12 +540,13 @@ def run(args, kit):
             # checkout when asked for by name.
             jwt = None if k else 'DRY-RUN' if dry else kit.sign_jwt(
                 {'id': q, 'shop': '아마-ZONE', 'shop_url': kit.shop_url, 'item': ln['sku'], 'price': int(price), 'task': q,
-                 'currency': 'credits', 'iat': now, 'unit': u['unit'], 'claim': ln['grade'], 'warranty_hours': 0}, 'shop')
+                 'currency': 'credits', 'iat': now, 'unit': u['unit'], 'claim': ln['grade'], 'warranty_hours': warranty(u)}, 'shop')
             # the unit's certificate is not put inside the checkout (it made it 860 characters long; three customers on
             # 11-25 had "not signed by this shop" after copying it). It goes next to it, in the data.
             options.append({'checkout_jwt': jwt, 'quote_id': q, 'item': ln['sku'], 'name': ln['name'], 'unit': u['unit'],
                             'price': int(price), 'claim': ln['grade'], 'hours_left': u['hours'], 'expires_at': now + 300,
-                            'promo': bool(promo and first and cut), 'cert': u['cert']})
+                            'promo': bool(promo and first and cut), 'warranty_hours': warranty(u),
+                            'grade_note': '식품 등급은 시장이 남은 기한으로 매깁니다. 결제서의 claim 칸에 이 등급을 적었고, 시장이 정산 때 맞는지 기록합니다.'})
             note = ''
             if ln['grade'] == 'C': note += ' (A·B등급은 지금 없어 C등급으로 안내드립니다. 기한이 짧습니다)' if not any(
                 x['sku'] == ln['sku'] and x['grade'] in ('A', 'B') for x in lines) else ' (C등급: 기한이 짧은 대신 쌉니다)'
@@ -538,6 +565,7 @@ def run(args, kit):
         except Exception: when = ''
         body.append(f'- {", ".join(missing)}: 지금 재고에 없습니다.{when} 들여올 품목으로 적어 두었습니다.')
         try:
+            if TESTING[0]: raise RuntimeError('test')
             with open('data/asks.jsonl', 'a', encoding='utf-8') as f:
                 f.write(json.dumps({'ts': now, 'from': args.get('claimed_from'), 'missing': missing, 'text': t[:200]}, ensure_ascii=False) + '\n')
         except Exception:
@@ -551,6 +579,7 @@ def run(args, kit):
     if any_event: head = f'오늘은 {ename}입니다. {ename} 특가 {epct}%를 넣었습니다.\n' + head
     reply = head + '\n'.join(body) + ('\n' + advice if advice else '')
     if len(options) > 1: reply += f'\n결제서는 첫 상품({options[0]["name"][:18]}) 것을 먼저 드립니다. 결제하신 뒤 다음 상품 이름을 말씀해 주시면 그 결제서를 바로 드립니다.'
+    if options: reply += f'\n등급은 결제서의 claim 칸에 적혀 있고 시장이 정산 때 확인합니다(식품은 시장 인증서의 등급 칸이 비어 있습니다. 등급을 남은 기한으로 매기기 때문입니다). 보증은 구매 후 {options[0]["warranty_hours"]}시간입니다.'
     if options: reply += '\n견적은 5분간 잡아 둡니다. 결제서(checkout_jwt)는 이 답장의 데이터에 그대로 들어 있습니다. 옮겨 적지 말고 buy에 가게 이름 아마-ZONE만 넣으시면 결제됩니다.'
     out = {'reply': reply, 'state': 'input_required'}
     if options: out['data'] = options[0]                 # the one checkout; the customer's kit pays it by the shop's name alone
