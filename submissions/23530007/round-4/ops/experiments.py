@@ -103,7 +103,7 @@ def _log(cfg, row):
         f.write(json.dumps(dict(row, ts=int(time.time())), ensure_ascii=False, default=str) + "\n")
 
 
-def start(cfg, path, b, why="", by="operator", now=None):
+def start(cfg, path, b, why="", by="operator", now=None, kind=None):
     """Start an experiment on `path` with B = b. Returns (started?, message)."""
     now = now or time.time()
     if any(path == n or path.startswith(n + ".") for n in NEVER):
@@ -114,12 +114,19 @@ def start(cfg, path, b, why="", by="operator", now=None):
         return False, f"{path}는 이미 시험 중"
     if len(running) >= MAX_RUNNING:
         return False, f"시험은 동시에 {MAX_RUNNING}개까지"
+    kind = kind or kind_of(path)
+    if kind == "customer":                                 # the agent must split customers, else the arms are not real
+        import market_db
+        recent = [o for o in market_db.jsonl(cfg["dir"] / "state" / "offers.jsonl") if o.get("t", 0) >= now - 3600]
+        if not any(o.get("exp") for o in recent):
+            kind = "switchback"
+    if kind == "switchback" and any(e.get("kind") == "switchback" for e in running):
+        return False, "시간 교대 시험은 한 번에 하나만(겹치면 어느 쪽 효과인지 모름): 지금 것이 끝난 뒤"
     p = json.loads(PARAMS.read_text(encoding="utf-8"))
     a = _get(p, path)
     if not isinstance(a, (int, float)) or not isinstance(b, (int, float)) or a == b:
         return False, f"{path}: A {a}, B {b} — 숫자가 아니거나 같음"
     name = f"{path}@{int(now)}"
-    kind = kind_of(path)
     e = {"name": name, "path": path, "a": a, "b": b, "kind": kind, "by": by, "why": why[:300], "started": int(now), "status": "running",
          "periods": []}
     st[name] = e
@@ -251,6 +258,23 @@ def step(cfg, ctx, now=None):
             decisions.append({"name": name, "path": e["path"], "verdict": verdict, "final": final, "metrics": e.get("metrics")})
     save(cfg, st)
     return decisions
+
+
+def stop(cfg, name, why="stopped"):
+    """End a test and put A back."""
+    st = state(cfg)
+    e = st.get(name)
+    if not e or e.get("status") != "running":
+        return False
+
+    def mutate(q, e=e):
+        _set(q, e["path"], e["a"])
+        (q.get("experiments") or {}).pop(e["name"], None)
+    _write_params(cfg, mutate, [{"path": e["path"], "old": None, "new": e["a"], "why": f"A/B {name} 중단: {why}"}])
+    e.update(status="stopped", ended=int(time.time()), final=e["a"], stop_why=why)
+    save(cfg, st)
+    _log(cfg, {"event": "stop", "name": name, "why": why})
+    return True
 
 
 def summary(cfg):
