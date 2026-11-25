@@ -78,7 +78,7 @@ CHECK_KO = {"fast_restock": "빨리 팔리는 상품이 모자라지 않거나 �
             "complaints_drop": "2시간 동안 결제 거절 불만 없음", "orders_pass": "새 판의 여러 품목 주문 시험 통과",
             "probe_holds_zero": "시험 손님에게 묶인 단위 없음", "forum_recent": "포럼에 30분간 우리 글 3개 이상", "forged": "도구 새 판",
             "offer_field": "새 제안 기록에 필드가 생김", "manual": "진단 역할이 확인",
-            "forum_replied": "그 글들에 우리 답글이 달림", "forum_issue_gone": "2시간 동안 같은 불만이 3건 미만", "depth_ok": "잘 팔리는 품목 재고가 목표의 80% 이상", "offer_match_ok": "2시간 동안 손님 단어와 다른 1번 제안 15% 미만", "forum_winback": "손님 글 답글과 계란 가격 글이 포럼에 있음", "forum_no_rank": "새 포럼 글에 1위 문구 없음", "clear_applied": "12시간 안에 상할 단위를 원가 이하로 제안한 기록", "pay_retry": "손님처럼 제안을 받고 '결제 거절'을 말하면 같은 상품 주문서를 다시 받음"}
+            "forum_reply_ok": "새 답글이 우리 언급 글이나 질문 글에만, 판에 박힌 문구 없이", "forum_replied": "그 글들에 우리 답글이 달림", "forum_issue_gone": "2시간 동안 같은 불만이 3건 미만", "depth_ok": "잘 팔리는 품목 재고가 목표의 80% 이상", "offer_match_ok": "2시간 동안 손님 단어와 다른 1번 제안 15% 미만", "forum_winback": "손님 글 답글과 계란 가격 글이 포럼에 있음", "forum_no_rank": "새 포럼 글에 1위 문구 없음", "clear_applied": "12시간 안에 상할 단위를 원가 이하로 제안한 기록", "pay_retry": "손님처럼 제안을 받고 '결제 거절'을 말하면 같은 상품 주문서를 다시 받음"}
 
 
 def _forge_mtime(cfg, tool):
@@ -113,6 +113,20 @@ def check(cfg, t, ws, now):
             return None
         holds = S.read_json(cfg["dir"] / "state" / "a2a_holds.json", {}) or {}
         return not any(isinstance(h, dict) and market_db.is_probe(h.get("who")) and float(h.get("until") or 0) > now for h in holds.values())
+    if c == "forum_reply_ok":                     # after the task: our replies answer only posts that ask or name us, never
+        _, posts, _ = S.fetch(f"{cfg['market']}/api/forum?limit=100", timeout=20)   # a post about another shop, no stock phrase
+        if not isinstance(posts, list):
+            return None
+        by = {x.get("id"): x for x in posts}
+        names = [n for n in (a.get("shops") or []) if n and n != cfg["name"]]
+        mine = [x for x in posts if x.get("author") == cfg["name"] and x.get("thread") and (x.get("ts") or 0) > t0]
+        if not mine:
+            return None
+        for x in mine:
+            parent = (by.get(x["thread"]) or {}).get("text") or ""
+            if "1초" in (x.get("text") or "") or (any(n in parent for n in names) and cfg["name"] not in parent):
+                return False
+        return True
     if c == "forum_replied":                      # each named post has a reply of ours in its thread
         _, posts, _ = S.fetch(f"{cfg['market']}/api/forum?limit=300", timeout=20)
         if not isinstance(posts, list):
