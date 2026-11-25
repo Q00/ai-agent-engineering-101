@@ -51,4 +51,5 @@ def run(args, kit):
     if r.status_code == 429: return {"posted": False, "wait": r.json().get("wait")}
     r.raise_for_status()
     p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps({"i": i + 1, "last": text}, ensure_ascii=False))
-    return {"posted": True, "id": r.json().get("post", {}).get("id"), "text": text[:200]}
+    j = r.json(); post = j.get("post") if isinstance(j, dict) else j
+    return {"posted": True, "id": post.get("id") if isinstance(post, dict) else post, "text": text[:200]}   # the forum answers {"post": <id>}
