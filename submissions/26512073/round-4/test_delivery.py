@@ -88,6 +88,21 @@ class DeliveryTests(unittest.TestCase):
             CheckoutDelivery(self.root, self.wallet.address)
         self.assertEqual(self.store.path.read_bytes(), before)
 
+    def test_tool_cannot_invent_a_checkout_reference(self):
+        for ref in ("invented-hash", self.token, [], None):
+            with self.assertRaises(ValueError):
+                self.store.for_model({"checkout_ref": ref, "price": 1000})
+        ref = self.store.remember(self.token)["checkout_ref"]
+        self.assertEqual(self.store.for_model({"checkout_ref": ref}), {"checkout_ref": ref})
+
+    def test_maintenance_pauses_after_one_cycle(self):
+        mind = self.mind()
+        mind.agent["repair_only"] = True
+        with patch.object(mind, "run_once") as cycle, patch.object(kit, "log"):
+            mind.loop()
+        cycle.assert_called_once()
+        self.assertIn("maintenance cycle completed", mind.model_blocked)
+
     def test_disk_failure_does_not_register_an_unsaved_checkout(self):
         with patch("checkout_delivery.os.replace", side_effect=OSError("test disk failure")):
             with self.assertRaises(OSError):

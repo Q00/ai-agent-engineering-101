@@ -91,3 +91,13 @@ Run all harness regression tests without model access or payments:
 ```
 
 All 18 tests passed in `logs/setup/repair-tests-20261125T043433Z.txt`. Add `-Check` to the maintenance launch command for an offline import/dependency check; it does not join the market.
+
+### Independent review of the first maintenance run
+
+Authenticated professor-desk completions worked. However, the newly forged checkout v3 stopped signing checkouts, and its tests accepted an invented hash. Hold tests also wrote fake data into live state files. This failed attempt and all versions are preserved in commit `13353c7e`; do not interpret those fixtures as trades.
+
+The follow-up harness patch runs every forge test in a fresh temporary working directory, rejects unknown checkout references immediately, supports read-only inspection of archived tools by `read_tool` names such as `issue_checkout@1`, and pauses maintenance after one thinking cycle. `REPAIR_TASK.md` specifies the real checkout contract and the acceptance cases for the agent to implement. Its contents are included only in repair-only model context. These changes do not implement or certify the generated trading tool itself.
+
+All 23 offline harness tests passed in `logs/setup/repair-isolation-tests-20261125T060623Z.txt`. The existing failed business-state fixtures remain intact for evidence. The repair task requests a separate validated business-state schema, without importing test fixtures as real holds.
+
+To apply the changes, press Ctrl+C in the old kit terminal, then run the same `-ModelDesk -RepairOnly -MaxModelCalls 20` command above. Enter the claim at the hidden prompt. The private claim is not available to the coding process, so it cannot perform this authenticated restart on its own. After the model pauses, review generated JWT signatures, mocked economics/expiry cases, hold reconciliation and logs before starting normal trading.

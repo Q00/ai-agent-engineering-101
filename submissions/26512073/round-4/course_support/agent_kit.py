@@ -44,6 +44,7 @@ import socket
 import subprocess
 import sys
 import threading
+import tempfile
 import time
 import traceback
 import urllib.error
@@ -343,12 +344,22 @@ class Toolbox:
         env = {k: os.environ[k] for k in ("PATH", "HOME", "LANG", "LC_ALL", "SYSTEMROOT", "TEMP", "TMP", "TMPDIR",
                                           "SSL_CERT_FILE", "REQUESTS_CA_BUNDLE") if k in os.environ}
         env["PYTHONIOENCODING"] = "utf-8"
+        test_dir = None
         try:
+            run_root = self.root
+            if mode == "test":
+                # A forged test must never replace the shop's actual business state.
+                runtime = self.root / ".runtime"
+                runtime.mkdir(exist_ok=True)
+                test_dir = tempfile.TemporaryDirectory(dir=runtime, prefix="forge-test-")
+                run_root = Path(test_dir.name).resolve()
+                assert run_root.parent == runtime.resolve()
+                req["root"] = str(run_root)
             # -I ignores PYTHONIOENCODING: set UTF-8 explicitly for Korean market data.
             # Capture bytes so a decode failure cannot crash Windows' pipe reader thread.
             p = subprocess.run([sys.executable, "-I", "-X", "utf8", str(RUNNER), str(d), mode],
                                input=json.dumps(req).encode("utf-8"), capture_output=True,
-                               timeout=timeout, cwd=self.root, env=env)
+                               timeout=timeout, cwd=run_root, env=env)
             stdout = (p.stdout or b"").decode("utf-8")  # protocol text must decode without substitutions
             stderr = (p.stderr or b"").decode("utf-8", errors="replace")
             line = next((x for x in reversed(stdout.splitlines()) if x.startswith(MARK)), None)
@@ -366,6 +377,8 @@ class Toolbox:
             out = {"ok": False, "error": f"{type(e).__name__}: {e}", "trace": traceback.format_exc()}
         finally:
             sent = self.ctx["signer"].revoke(cap) if cap else []
+            if test_dir is not None:
+                test_dir.cleanup()
         if sent and not out.get("ok"):
             out["payments_sent"] = sent                  # the money moved even though the tool failed
         return out
@@ -447,6 +460,11 @@ class Toolbox:
 
     def read(self, name):
         t = self.tools.get(name)
+        archived = re.fullmatch(r"([a-z][a-z0-9_]{1,40})@([1-9][0-9]*)", name)
+        if t is None and archived:
+            directory = self.dir / ".deprecated" / name
+            if directory.is_dir():
+                t = {"dir": directory}
         if t is None:
             return f"error: no tool {name!r}. Tools: {', '.join(self.tools) or 'none'}"
         return {f: (t["dir"] / f).read_text(encoding="utf-8")[:12000] for f in ("permission.yml", "logic.py", "test.py")}
@@ -532,12 +550,19 @@ class Mind:
                      + json.dumps(book, ensure_ascii=False))
         parts.append("Your tools:\n" + self.toolbox.listing())
         if self.agent.get("repair_only"):
+            task = self.root / "REPAIR_TASK.md"
+            if task.exists():
+                parts.append("Operator's focused maintenance task:\n" + task.read_text(encoding="utf-8")[:12000])
             parts.append("REPAIR-ONLY RUN: repair and test your existing tools using forge_tool. "
                          "Do not buy stock, post advertisements, settle, refund, or send payments. Customers see maintenance. "
                          "Live tool calls are limited to existing read-only helpers; newly forged tools can be tested "
                          "but cannot be called live until reviewed in a normal restart. "
-                         "Finish with a concise repair report in notes.md and sleep.")
+                         "Finish with a concise repair report in notes.md and sleep. "
+                         "This mode runs one thinking cycle, then pauses for operator review. "
+                         "Forge tests run in a fresh temporary state directory; do not chdir or use live state files.")
         parts.append("Signed checkout transport: tool results return checkout_ref instead of signed bytes. "
+                     "Tool implementations MUST return checkout_jwt containing the original signed token. "
+                     "Only the harness creates checkout_ref after verifying and storing that token. "
                      "Use reply args {to, text, checkout_ref, state}; the kit attaches the exact stored checkout_jwt. "
                      "For a tool expecting checkout_jwt, supply checkout_ref in the same object instead; "
                      "the kit resolves it before calling the tool. "
@@ -667,6 +692,8 @@ class Mind:
                     events = []
             try:
                 self.run_once(events)
+                if self.agent.get("repair_only"):
+                    raise ModelUnavailable("maintenance cycle completed; review generated tools before restarting")
             except ModelUnavailable as e:
                 self.model_blocked = str(e)
                 log(f"[mind] paused: {e}; no automatic retry")

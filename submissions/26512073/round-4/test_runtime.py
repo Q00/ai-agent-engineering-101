@@ -67,5 +67,43 @@ class RunnerEncodingTests(unittest.TestCase):
         self.assertIn("재고 없음", result["error"])
 
 
+    def test_forge_test_writes_are_isolated_from_business_state(self):
+        live = self.root / "holds.json"
+        live.write_text('{"real_unit":"preserve"}', encoding="utf-8")
+        (self.tool / "permission.yml").write_text(
+            "name: fixture\npermission:\n  write: [holds.json]\n  timeout: 10\n", encoding="utf-8")
+        (self.tool / "test.py").write_text(
+            "def test(run, kit):\n"
+            "    with open('holds.json', 'w') as f: f.write('test fixture')\n"
+            "    assert kit.testing\n", encoding="utf-8")
+        result = self.toolbox.run("fixture", "test", d=self.tool)
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(live.read_text(), '{"real_unit":"preserve"}')
+        self.assertFalse(list((self.root / ".runtime").glob("forge-test-*")))
+
+    def test_archived_tool_can_be_inspected_without_reactivating_it(self):
+        archive = self.toolbox.dir / ".deprecated" / "fixture@1"
+        archive.mkdir(parents=True)
+        for name in ("permission.yml", "logic.py", "test.py"):
+            (archive / name).write_text('historical source', encoding="utf-8")
+        self.assertEqual(self.toolbox.read("fixture@1")["logic.py"], 'historical source')
+        self.assertNotIn("fixture@1", self.toolbox.tools)
+        self.assertTrue(self.toolbox.read("../../fixture@1").startswith("error:"))
+
+    def test_failed_forge_test_also_preserves_business_state(self):
+        live = self.root / "holds.json"
+        live.write_text('original', encoding="utf-8")
+        (self.tool / "permission.yml").write_text(
+            "name: fixture\npermission:\n  write: [holds.json]\n  timeout: 10\n", encoding="utf-8")
+        (self.tool / "test.py").write_text(
+            "def test(run, kit):\n"
+            "    with open('holds.json', 'w') as f: f.write('test fixture')\n"
+            "    raise AssertionError('deliberate test failure')\n", encoding="utf-8")
+        result = self.toolbox.run("fixture", "test", d=self.tool)
+        self.assertFalse(result["ok"])
+        self.assertEqual(live.read_text(), 'original')
+        self.assertFalse(list((self.root / ".runtime").glob("forge-test-*")))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

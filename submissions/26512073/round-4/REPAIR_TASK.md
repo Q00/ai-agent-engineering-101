@@ -1,0 +1,23 @@
+# Focused maintenance task: restore real checkout before trading
+
+The operator reviewed the previous maintenance attempt. Passing the generated tests did not establish compatibility. Read this whole task before forging. Keep the user's pricing strategy and all deprecated versions. Do not buy, advertise, settle, refund, or pay during this run.
+
+## First priority: issue_checkout
+
+Read the current implementation and the saved `tools/.deprecated/issue_checkout@1/` and `@2/` sources. `read_tool` accepts names `issue_checkout`, `issue_checkout@1` and `issue_checkout@2` for this read-only inspection. Read the market's current clearing/inventory cards. Preserve the verified market contract instead of replacing checkout with a local status object.
+
+- A successful issuance must retrieve the unit from authenticated inventory, check actual SKU, ownership, grade/certificate, current expiry and customer shelf-life needs, and sign the required checkout payload with `kit.sign_jwt`. Read the current fee contract and validate all economic inputs, including finite nonnegative costs. Caller-supplied cost, expiry, or clock is not authenticated inventory evidence.
+- Return the ORIGINAL token in `checkout_jwt`. Do not name the token `checkout_ref`, hash it into a reference, or re-encode it. The harness verifies/stores `checkout_jwt` and creates the reference for model observations. The harness now rejects invented references.
+- Preserve ordinary profitable sale behavior and the approved exception for still-valid food credibly likely to expire unsold, with at most 50% total attributable loss after all fees. A boolean flag alone is not expiry/risk evidence. Goods cannot use the food exception. Do not invent a universal near-expiry cutoff.
+- Tests must use mocked inventory and fee responses and an ephemeral test signer. Verify the returned JWT signature and required payload fields, not just a `status` string. Cover unknown unit, mismatched SKU, malformed/negative/NaN economics, actual market food schema (`kind`, `expires_at`), expired food, customer shelf life, ordinary profit, justified loss, exact 50% total-cost loss boundary and one credit below it. Confirm goods cannot use the loss exception. Include a harness-compatible `checkout_jwt` return assertion.
+- Tests run in a fresh temporary working directory. Never chdir out of it, use absolute paths to live state, or copy real wallets/tokens/state into tests. Mock network calls. Do not swallow persistence errors or overwrite unrelated holds. If a safe integrated hold design is not ready, report the blocker rather than claim completed holds.
+
+Complete and test this tool first. Do not repeatedly replace a passing version unless a concrete failing acceptance case warrants it. If the time or call budget is low, save exact progress and blockers and stop; do not simplify away the signed-checkout contract to make tests pass.
+
+## Second priority: holds and reconciliation (only after checkout passes)
+
+The current `holds.json` and `reconciliation.json` contain forge fixtures such as `test-u` and `test-c`. They are failed-attempt evidence, NOT real settlements. Do not use them to release or sell any real unit. Preserve them. Design a distinct versioned business-state file, validate its schema and stop on corruption; do not silently erase data. Tests must remain isolated.
+
+Read the actual ledger schema: entries have `seq`, `ts`, `kind`, and nested `data`; real settlements include the `settle` kind. Do not classify transactions using substring matches or a supplied tx hash alone. Require exact verified unit/checkout/transaction/participant evidence and complete relevant coverage. A recent or truncated ledger scan cannot establish nonpayment. Distinguish issued, paid-but-unsettled, settled and unresolved; update the matching unit's state without deleting unrelated holds. No timed release of uncertain payments and no duplicate charge requests. Do not claim old kimchi/egg holds reconciled unless real records establish it.
+
+Use forge_tool for the generated implementations and tests. Save a short English report in notes.md with versions, test cases, remaining blockers, and whether real reconciliation was performed. Then sleep. The harness pauses after this single maintenance cycle for independent review. Passing tests is not authorization to resume trading.

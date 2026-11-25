@@ -71,6 +71,12 @@ class CheckoutDelivery:
                 if strict:
                     raise
                 result["checkout_delivery_error"] = "not verified as this shop's signed checkout"
+        elif "checkout_ref" in result and (not isinstance(result["checkout_ref"], str)
+                                          or self.records.get(result["checkout_ref"]) is None):
+            if strict:
+                raise ValueError("unknown checkout_ref from tool; return the signed checkout_jwt so the harness can store it")
+            result.pop("checkout_ref", None)
+            result["checkout_delivery_error"] = "unknown checkout reference"
         return result
 
     def outgoing(self, data, shop_url, checkout_ref=None, trusted_tool=False):
