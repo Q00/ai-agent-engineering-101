@@ -167,11 +167,19 @@ def run(cfg, ws=None, now=None):
         mine = set(S.read_json(cfg["state_dir"] / "status_state.json", {}).get("my_urls") or [])
         db = market_db.connect(cfg)
         try:
+            # 11-25: the base is the 3-hour average per 20 minutes (the 1-hour base let one slow stretch cut the budget, the
+            # shelf emptied, sales fell further); share_lead is the scorecard's test (our 1-hour deals vs the top rival's)
             sold_cost = 0
-            for r in db.execute("select data from ledger where kind='settle' and round>=4 and ts>=?", (now - 3600,)):
+            n1 = {}
+            for r in db.execute("select ts, data from ledger where kind='settle' and round>=4 and ts>=?", (now - 3 * 3600,)):
                 d = json.loads(r["data"] or "null") or {}
-                if S.norm_url(d.get("shop")) in mine:
+                shop = S.norm_url(d.get("shop"))
+                if shop in mine:
                     sold_cost += offers.get(d.get("unit"), 0)
+                if r["ts"] >= now - 3600:
+                    n1[shop] = n1.get(shop, 0) + 1
+            n_me = sum(v for k, v in n1.items() if k in mine)
+            n_rival = max([v for k, v in n1.items() if k not in mine] or [0])
         finally:
             db.close()
         # the agent may call restock twice in one window and the budget is per call (11-25 18:44/18:45, 19:03/19:05):
@@ -198,14 +206,18 @@ def run(cfg, ws=None, now=None):
             # window may spend 20% more so the shelf can recover.
             units = sum(1 for _ in ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or [])
             shelf_low = units and units < 0.9 * float((params.get("shelf") or {}).get("min_units") or 0)
-            per_window = sold_cost / 3 * (1.2 if shelf_low else 1.0)
+            per_window = sold_cost / 9 * (1.2 if shelf_low else 1.0)
+            # while the share lead is missed, one step may cut the budget by 20% at most (the cut feeds the share loss)
+            old_wb = int(stock.get("window_budget") or 0)
+            if n_me < n_rival and old_wb:
+                per_window = max(per_window, 0.8 * old_wb)
             want = int(max(20000, min(250000, per_window / max(1, calls_per_window))) // 10000 * 10000)
             wb = int(max(20000, min(250000, per_window)) // 10000 * 10000)
             if cur != want and (not cur or abs(want - cur) >= 0.15 * cur):
                 fixes.append({"path": "stock.fast_budget", "value": want,
-                              "why": f"selfcheck 현금도 오르게: 지난 1시간 판 원가 {sold_cost:,} → 창당 매입 한도 {wb:,} (호출 {calls_per_window:.1f}번이면 호출당 {want:,})"})
+                              "why": f"selfcheck 현금도 오르게: 지난 3시간 판 원가 {sold_cost:,} → 창당 매입 한도 {wb:,} (호출 {calls_per_window:.1f}번이면 호출당 {want:,})"})
             if int(stock.get("window_budget") or 0) != wb:
-                fixes.append({"path": "stock.window_budget", "value": wb, "why": f"selfcheck 창당 전체 매입 한도 = 지난 20분 판 원가 ({sold_cost:,}/3)"})
+                fixes.append({"path": "stock.window_budget", "value": wb, "why": f"selfcheck 창당 전체 매입 한도 = 3시간 평균 20분 판 원가 ({sold_cost:,}/9)"})
     except Exception:
         pass
 
