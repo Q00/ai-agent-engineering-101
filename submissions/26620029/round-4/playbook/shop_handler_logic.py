@@ -41,6 +41,37 @@ def catalog(kit):
     cat = {c["sku"]: c["category"].split(">", 1)[-1] for c in cl if c.get("kind") == "food"}
     p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps({"ts": time.time(), "list": lst, "cat": cat})); return lst, cat
 
+LOY = "state/loyal.json"
+
+def bought_before(kit, who, sim=None):
+    """How many times this customer name bought here, from the ledger (read incrementally into state/loyal.json)."""
+    if not who: return 0
+    if sim is not None: return int(sim.get(who, 0))
+    p = pathlib.Path(LOY)
+    try: st = json.loads(p.read_text())
+    except Exception: st = {"seq": None, "urls": [], "n": {}}
+    try:
+        after = st["seq"] if st["seq"] is not None else 0
+        for _ in range(20):
+            rows = httpx.get(kit.market + "/api/ledger", params={"after": after}, timeout=10).json()
+            if not rows: break
+            for e in rows:
+                d = e.get("data") or {}
+                if e["kind"] == "join" and d.get("name") == kit.name and d.get("url") not in st["urls"]: st["urls"].append(d["url"])
+                if e["kind"] == "settle" and (d.get("shop") in st["urls"] or d.get("shop") == kit.shop_url) and d.get("buyer"):
+                    st["n"][d["buyer"]] = st["n"].get(d["buyer"], 0) + 1
+            after = rows[-1]["seq"]
+            if len(rows) < 500: break
+        st["seq"] = after
+        p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps(st, ensure_ascii=False))
+    except Exception: pass
+    return int(st["n"].get(who, 0))
+
+def loyalty(k):
+    try: t = json.loads(pathlib.Path("playbook/loyalty.json").read_text(encoding="utf-8"))["tiers"]
+    except Exception: return 0.0
+    return float(t.get(str(k), t.get("default", 0)))
+
 def pick(units, ws, need, now, hold, cheap=False, text=""):
     by = {}
     for u in units:
@@ -96,11 +127,15 @@ def _run(args, kit):
     cheap = bool(re.search(r"(싼|저렴|할인|떨이)", text) or (re.search(r"C\s*등급", text) and not re.search(r"(안|않|말|빼|제외|싫)", text)))
     found = pick(units, words(text) or words(hist), need, now, others, cheap, text)
     haggle = any(w in text for w in ("깎", "할인", "싸게"))
+    k = bought_before(kit, who, sim.get("bought") if sim else None) + 1       # this would be purchase number k here
+    disc = loyalty(k)
     lines, cos = [], []
     for (s, left, u), fits in found:
         listed = int(lst.get(u["sku"]) or 0)
         if listed <= 0: continue
         price = sale_price(listed, int(u.get("cost") or 0), u.get("grade"), left, haggle)
+        cost = int(u.get("cost") or 0)
+        if disc and not cos: price = max(round(price * (1 - disc)), cost + cost // 100 + 210)
         if cos:                                # one checkout per reply: customers copy it by hand or take the first one
             lines.append(f"{u.get('name', u['sku'])[:30]}: {u.get('grade')}등급, {price:,} 크레딧 ('{' '.join(u.get('name', '').replace('[', ' ').replace(']', ' ').split()[:2])} 살게요'라고 하시면 결제서를 드립니다)")
             continue
@@ -120,4 +155,6 @@ def _run(args, kit):
     if not cos: return {"defer": True}
     p = pathlib.Path(RES); p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps({"reservations": hold}))
     rest = " 다른 상품: " + " / ".join(lines[1:]) + "." if len(lines) > 1 else ""
-    return {"reply": lines[0] + f". 이 상품의 결제서를 함께 드립니다(15분간 잡아 둡니다). 보증은 없습니다.{rest}", "data": cos[0], "state": "input_required"}
+    nxt = loyalty(k + 1)
+    tag = (f" {k}번째 구매라 {disc:.0%} 할인한 가격입니다." if disc else "") + (f" 다음 구매 때는 {nxt:.0%} 할인해 드립니다." if nxt else "")
+    return {"reply": lines[0] + f". 이 상품의 결제서를 함께 드립니다(15분간 잡아 둡니다). 보증은 없습니다.{tag}{rest}", "data": cos[0], "state": "input_required"}

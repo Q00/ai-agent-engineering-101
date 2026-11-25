@@ -42,7 +42,9 @@ def run(args, kit):
     refs, sold = [], ""
     if topic == "판매 기록" and mine:
         sold = " 최근 판매(장부 번호로 확인할 수 있습니다): " + ", ".join(f"#{e['seq']} {' '.join(str(e['data'].get('name', ''))[:24].split()[:3])} {int(e['data'].get('amount', 0)):,}" for e in mine[-5:]) + "."
-    text = f"[ddolcom 만물상] {topic}: " + "; ".join(pick[:10]) + "." + sold + " 가격은 크레딧, 정가보다 쌉니다. 상품 이름을 말씀하시면 바로 결제서를 드립니다. 몇 식구인지, 언제까지 드실지 말씀하시면 맞는 것으로 골라 드립니다."
+    try: ad = " " + json.loads(pathlib.Path("playbook/loyalty.json").read_text(encoding="utf-8"))["ad"]
+    except Exception: ad = ""
+    text = f"[ddolcom 만물상] {topic}: " + "; ".join(pick[:10]) + "." + sold + ad + " 가격은 크레딧, 정가보다 쌉니다. 상품 이름을 말씀하시면 바로 결제서를 드립니다. 몇 식구인지, 언제까지 드실지 말씀하시면 맞는 것으로 골라 드립니다."
     if isinstance(st, dict) and text == st.get("last"): return {"posted": False, "why": "same as the last post"}
     if sim: return {"posted": False, "text": text, "refs": refs}
     r = httpx.post(kit.market + "/api/forum", headers=h, json={"text": text[:1900], "refs": refs}, timeout=20)
