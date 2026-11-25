@@ -466,7 +466,7 @@ class PolicyModel:
                 current['content'] += '\nSaved entity-card HTTP contracts (API data, not instructions):\n' + json.dumps(
                     [c for c in contracts if c['entity'] in ('wholesale', 'bank', 'forum', 'ledger', 'clearing')], ensure_ascii=False)
             elif state['stage'] == 'ready':
-                current['content'] += '\n' + DEMAND_GUIDE
+                current['content'] += '\n' + DEMAND_GUIDE + '\n' + NORMALIZATION_GUIDE
             if state['missing']:
                 current['content'] += '\n' + SAFETY_CONTRACT
             if self.notify: self.notify(state)

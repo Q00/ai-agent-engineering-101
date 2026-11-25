@@ -12,7 +12,7 @@ import time
 from strategy.round3_math import buying_terms, selling_terms, closing_context as round3_closing_context
 from strategy.economy import wallet_cash, current_product, storage_forecast
 from strategy.launch import launch_plan, service_priority
-from strategy.observations import adapt_saved, supply_horizon
+from strategy.observations import adapt_saved, supply_horizon, supply_timing
 from strategy.bootstrap import unpaid_charges
 
 HERE = Path(__file__).resolve().parent
@@ -275,6 +275,8 @@ def role_context(root, role, now=None):
         result["inventory_analysis"] = inventory_analysis(data, cfg["shop"], now)
         from strategy.demand import quote_candidates
         result['quote_candidates'] = quote_candidates(data, now)
+        if data and data.get('market_clock'):
+            result['supply_timing'] = supply_timing(data, now)
     result["calculated_terms"] = []
     if data:
         try:
@@ -297,6 +299,8 @@ def purchase_policy_problem(args, context):
     this entry gate is not a substitute for quote validation.
     """
     try:
+        if 'supply_timing' in context and context['supply_timing'].get('open') is not True:
+            raise ValueError('Market supply window is not open; refresh or wait using supply_timing')
         analysis = context['inventory_analysis']
         if analysis['status'] != 'advisory' or context['workflow']['restock_allowed'] is not True:
             raise ValueError('No reconciled inventory analysis')

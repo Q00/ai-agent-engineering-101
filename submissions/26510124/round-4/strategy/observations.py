@@ -6,6 +6,7 @@ entity card on 2026-11-25. Local obligations are deliberately NOT invented here.
 from copy import deepcopy
 from decimal import Decimal, InvalidOperation
 import json
+import math
 from pathlib import Path
 from strategy.bootstrap import first_trade
 
@@ -55,6 +56,45 @@ def saved_raw(root):
     return saved
 
 
+def clock_window(window, observed_at, received_at=None):
+    """Map a market schedule onto the host clock, without changing either clock.
+
+    Prefer the reader's per-response receipt timestamp. Older readers only supply
+    the snapshot timestamp; that is an estimate, and the live quote remains final.
+    """
+    values = [window.get(k) for k in ('now', 'opens_at', 'closes_at')]
+    anchor = observed_at if received_at is None else received_at
+    if any(type(v) not in (int, float) or not math.isfinite(v) or v < 0
+           for v in [*values, observed_at, anchor]):
+        raise ValueError('invalid market clock sample')
+    market_now, opens, closes = values
+    if (window.get('round') != 4 or type(window.get('open')) is not bool
+            or closes <= opens or window['open'] != (opens <= market_now < closes)
+            or not observed_at <= anchor <= observed_at + 300):
+        raise ValueError('inconsistent market clock sample')
+    offset = anchor - market_now
+    clock = {'market_at': market_now, 'local_at': anchor,
+             'local_minus_market_seconds': offset,
+             'anchor': 'response_received_at' if received_at is not None else 'snapshot_estimate'}
+    return clock, {'opens_at': opens + offset, 'closes_at': closes + offset}
+
+
+def supply_timing(data, now):
+    if not isinstance(data, dict) or not isinstance(data.get('market_clock'), dict):
+        return {'status': 'unknown', 'open': False}
+    clock, window = data['market_clock'], data['supply_window']
+    age = now - clock['local_at']
+    opens, closes = window['opens_at'], window['closes_at']
+    if not 0 <= age <= 900 or now >= closes:
+        return {'status': 'refresh_required', 'open': False}
+    return {'status': 'estimated', 'open': opens <= now < closes,
+            'market_now': clock['market_at'] + age,
+            'local_minus_market_seconds': clock['local_minus_market_seconds'],
+            'anchor': clock['anchor'], 'opens_at_local': opens, 'closes_at_local': closes,
+            'seconds_until_open': max(0, opens - now), 'seconds_until_close': closes - now,
+            'quote_required': True}
+
+
 def adapt_saved(root, data):
     """Overlay exact conversions only for the SAME reader observation timestamp.
 
@@ -63,6 +103,7 @@ def adapt_saved(root, data):
     """
     data = deepcopy(data)
     data.pop('bootstrap', None)  # Only the harness validator may supply this flag.
+    data.pop('market_clock', None)
     try:
         saved = saved_raw(root)
         if saved.get('observed_at') != data.get('observed_at') or data.get('round') != 4:
@@ -92,11 +133,25 @@ def adapt_saved(root, data):
         result['demand_signals'] = observed_demand(root, saved, result)
         window = saved['raw'].get('restock')
         if isinstance(window, dict) and window.get('round') == 4:
-            opens = scaled(window.get('opens_at'), 1)
-            closes = scaled(window.get('closes_at'), 1, 1)
-            if closes > opens:
-                result['supply_window'] = {'opens_at': opens, 'closes_at': closes}
-                result['next_supply_at'] = opens
+            if 'now' in window:
+                try:
+                    clock, mapped = clock_window(window, saved['observed_at'], saved.get('restock_received_at'))
+                    result['market_clock'] = clock
+                    result['supply_window'] = mapped
+                    result['next_supply_at'] = mapped['opens_at']
+                    # This exact legacy error was a cross-clock comparison. Keep
+                    # all HTTP/parse/financial errors and the original files.
+                    if isinstance(result.get('errors'), list):
+                        result['errors'] = [e for e in result['errors'] if e != 'restock:invalid_or_stale_window']
+                except ValueError:
+                    result.pop('supply_window', None)
+                    result['next_supply_at'] = None
+            else:
+                opens = scaled(window.get('opens_at'), 1)
+                closes = scaled(window.get('closes_at'), 1, 1)
+                if closes > opens:
+                    result['supply_window'] = {'opens_at': opens, 'closes_at': closes}
+                    result['next_supply_at'] = opens
         return result
     except (OSError, ValueError, TypeError, AttributeError, InvalidOperation):
         return data
@@ -117,8 +172,18 @@ inventory.start is a scalar initial grant -> launch.capital_credits.
 inventory.storage_due_with_next_lot -> storage_due_credits.
 inventory.storage_per_day * 10000 -> rules.storage_per_day_bps (0.12 -> 1200).
 inventory.goods_lose_a_grade_every_hours * 3600 -> rules.goods_hold_seconds (48 -> 172800).
-restock.{opens_at,closes_at} -> supply_window. An open window is usable until closes_at;
-do not replace opens_at with null merely because the opening has already happened.
+Restock timestamps use the MARKET clock, not this host's clock. Keep untouched
+raw.restock={round,now,open,opens_at,closes_at}; record top-level restock_received_at=time.time()
+immediately after the successful HTTP response, and observed_at at snapshot start.
+Use an uncached live response; record failures explicitly. Do NOT reject a window merely because
+host time differs from restock.now. The harness maps market times to local times using
+offset=restock_received_at-restock.now (older readers use observed_at as an estimate).
+Its supply_timing gives open, seconds_until_open/close and the current offset. Refresh a closed or
+expired sample; never extrapolate the next window or reuse a fixed 742-second adjustment.
+Readiness and money are separate gates: an open window alone does not authorize purchasing.
+For quote expiry, read the actual card/quote contract: current supply quotes carry expires_in seconds.
+Measure remaining TTL with monotonic elapsed time since receipt; do NOT invent expires_at or compare
+market absolute timestamps directly with host time. Revalidate the actual quote before paying.
 The local adapter applies those exact conversions from evidence_raw.json ONLY when observed_at
 matches evidence.json. It never supplies missing local reconciliation or authorizes spending.
 For the current clearing contract m=floor(price*market_fee_bps/10000), n=network_fee_credits/2:
