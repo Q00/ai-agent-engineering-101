@@ -116,7 +116,8 @@ def main():
     try:                                                  # a request already paid back (care note 'refunded' after it) is closed, not waiting
         care = json.loads((root / "data" / "care.json").read_text(encoding="utf-8"))
         paid = {k: max((n.get("ts", 0) for n in v if n.get("kind") == "refunded"), default=0) for k, v in care.items()}
-        refunds = [x for x in refunds if paid.get(x.get("from"), 0) < x["ts"]]
+        # paid back within a day: a later "was it really refunded?" is answered with the hash (11-26 05:44), not a new request
+        refunds = [x for x in refunds if x["ts"] - paid.get(x.get("from"), 0) > 86400]
     except (OSError, ValueError, AttributeError):
         pass
 
