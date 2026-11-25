@@ -4,12 +4,14 @@ from datetime import datetime, timezone
 from email.message import Message
 from email.utils import format_datetime
 import hashlib
+from io import BytesIO
 import json
 from pathlib import Path
 import sqlite3
 from tempfile import TemporaryDirectory
+import time
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlsplit
 
@@ -100,11 +102,11 @@ class ManagementLedgerTests(unittest.TestCase):
         self.data.add("settle", shop="https://unjoined.invalid", unit="unseen-unit",
                       sku="same-sku", amount=9999, shop_fee=0)
         self.data.add("settle", round_no=3, shop=URL, unit="older-unit", amount=100, shop_fee=0)
-        self.assertEqual(self.refresh(), {"state": "current", "through_seq": 9, "as_of": 500})
+        self.assertEqual(self.refresh(), {"state": "current", "through_seq": 10, "as_of": 500})
         self.db.close()
         self.db = self.open_again()
-        self.assertEqual(self.refresh(now=511), {"state": "current", "through_seq": 9, "as_of": 511})
-        self.assertEqual(self.data.requests, [0, 8])
+        self.assertEqual(self.refresh(now=511), {"state": "current", "through_seq": 10, "as_of": 511})
+        self.assertEqual(self.data.requests, [0, 9])
         result = ledger.reconcile(self.db, {digest(UNIT): 2392})
         self.assertEqual((result["count_settled"], result["count_costed"], result["known_margin_sum"]), (1, 1, 432))
         self.assertEqual(result["latest"], [{
@@ -147,6 +149,9 @@ class ManagementLedgerTests(unittest.TestCase):
             self.assertIsNone(by_seq[seq]["margin"])
         self.assertEqual(ledger.reconcile(self.db, {})["known_margin_sum"], 432)
         self.assertIsNone(ledger.reconcile(self.db, {digest(UNIT): None})["known_margin_sum"])
+        multi_exact = ledger.reconcile(self.db, {digest("multi-a"): 11})
+        self.assertEqual(multi_exact["count_margined"], 2)
+        self.assertEqual(multi_exact["known_margin_sum"], 484)
 
     def test_conflicting_attribution_fails_closed_and_unit_lookup_is_unbounded_by_latest(self):
         _, _, first = self.baseline()
@@ -240,6 +245,26 @@ class ManagementLedgerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             ledger.open_db(path)
         self.assertEqual(path.read_bytes(), original)
+
+    def test_transport_request_policy_and_byte_cap(self):
+        class Response(BytesIO):
+            status = 200
+            headers = {}
+
+        opener = Mock()
+        opener.open.return_value = Response(b"[]")
+        with patch.object(ledger, "build_opener", return_value=opener) as build:
+            url = ledger._BASE + "0"
+            self.assertEqual(ledger._download(url, time.monotonic() + 1), [])
+            proxy, redirect = build.call_args.args
+            self.assertEqual(proxy.proxies, {})
+            self.assertIsNone(redirect.redirect_request(None, None, 302, "", {}, "https://synthetic.invalid"))
+            request = opener.open.call_args.args[0]
+            self.assertEqual((request.full_url, request.get_method()), (url, "GET"))
+            self.assertEqual(opener.open.call_args.kwargs["timeout"], ledger._TIMEOUT)
+            opener.open.return_value = Response(b" " * 9)
+            with patch.object(ledger, "_MAX_BYTES", 8), self.assertRaises(ValueError):
+                ledger._download(url, time.monotonic() + 1)
 
 
 if __name__ == "__main__":
