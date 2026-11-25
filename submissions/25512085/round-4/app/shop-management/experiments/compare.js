@@ -65,7 +65,7 @@
     const model = report.model === "gpt-6.2-sol" ? "gpt-6.2-sol" : "모델 미기록";
     const effort = report.effort === "medium" ? "medium" : "추론 강도 미기록";
     get("model").textContent = report.called ?
-      `호출 기록 있음 (${model} · ${effort}). 호출 자체는 성공을 뜻하지 않습니다.` :
+      `호출 시도 기록 있음 (${model} · ${effort}). 시도 자체는 성공을 뜻하지 않습니다.` :
       "호출 기록 없음";
     get("baseline").textContent = report.baseline ?? "미기록";
     get("candidate").textContent = report.candidate ?? "미기록";
