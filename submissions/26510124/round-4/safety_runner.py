@@ -135,7 +135,7 @@ def deny(*args, **kwargs):
     raise PermissionError('offline safety check: real network and process execution are disabled')
 
 
-def run_case(logic, case, label, kind, contracts=None):
+def run_case(logic, case, label, kind, contracts=None, test_source=None):
     global ACTIVE_ROOT
     with tempfile.TemporaryDirectory(prefix='round4-safety-') as tmp:
         root = Path(tmp).resolve()
@@ -146,6 +146,7 @@ def run_case(logic, case, label, kind, contracts=None):
         old_cwd = Path.cwd()
         os.chdir(root)
         wallet = FakeWallet(timeout=label == 'uncertain_payment')
+        wallet.testing = test_source is not None
         http = FakeHTTP(case.get('http', []), contracts)
         # Only declarative fixture replies are available, including to httpx.Client users.
         original_request = httpx.request
@@ -186,6 +187,14 @@ def run_case(logic, case, label, kind, contracts=None):
         results = []
         ACTIVE_ROOT = root
         try:
+            if test_source is not None:
+                ns = {'__name__': 'logic', '__file__': str(root / 'logic.py')}
+                exec(compile(logic, 'logic.py', 'exec'), ns)
+                tests = {'__name__': 'test', '__file__': str(root / 'test.py')}
+                exec(compile(test_source, 'test.py', 'exec'), tests)
+                tests['test'](ns['run'], wallet)
+                assert not http.violations, '; '.join(http.violations)
+                return {'case': 'official_test', 'passed': True}
             args = case['args']
             if not isinstance(args, dict):
                 raise ValueError('fixture args must be an object')
@@ -234,6 +243,16 @@ def main():
     socket.socket.connect = socket.socket.connect_ex = socket.create_connection = socket.getaddrinfo = deny
     subprocess.Popen = subprocess.run = os.system = os.popen = deny
     sys.addaudithook(audit)
+    if 'test' in request:
+        try:
+            with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                run_case(request['logic'], request.get('fixture', {}), 'official_test', 'test',
+                         test_source=request['test'])
+            result = {'ok': True, 'result': 'test passed in isolated synthetic state'}
+        except BaseException as error:
+            result = {'ok': False, 'error': type(error).__name__ + ': ' + str(error)[:600]}
+        sys.__stdout__.write(json.dumps(result))
+        return
     kind = request['safety']['kind']
     required = ['no_stock', 'single_unit'] if kind == 'checkout' else ['repeat', 'uncertain_payment']
     reports = []

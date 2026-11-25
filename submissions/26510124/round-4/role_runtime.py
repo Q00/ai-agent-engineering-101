@@ -1,7 +1,10 @@
 """Round 3 role split on the unchanged official Round 4 forge/market kit."""
 from copy import deepcopy
 import json
+import os
 from pathlib import Path
+import subprocess
+import sys
 import threading
 import time
 
@@ -158,6 +161,13 @@ schema first and normalize it. Keep uncertainty explicit; do not fabricate missi
 older than 900s is ignored. Refresh within a transaction before acting. Policy formulas live in
 strategy/round3_math.py and strategy/runtime.py, available as local reference for your forged tools.
 Your only writable tool paths are state/<your role>/... and, for shop, card.json.
+forge_tool test(run,kit) runs in an EMPTY temporary directory with fake identity/wallet,
+kit.testing=True and NO live network. It never reads or writes actual state. Supply optional
+args.fixture={files:{'state/shop/example.json':JSON_VALUE},http:[{method:'GET',
+url:'https://fixture.invalid/api/example',status:200,json:FAKE_RESPONSE}]} for test inputs,
+or mock dependencies within test. kit.market is https://fixture.invalid in tests. A passing
+test does NOT refresh live evidence: explicitly call the installed reader afterwards.
+Wallet safety cases separately execute run with kit.testing=False and a fake wallet.
 No tool handles/a2a shortcut: all inbound messages go through the shop's decision loop.
 Every shop tool call receives reserved args._shop_policy from the harness (ignore model-supplied values).
 It contains the effective policy version, calculated_terms per unit and ordered inventory targets.
@@ -183,10 +193,34 @@ statistics writes cannot lose another role's update.
         super().__init__(root, ctx)
         self.safety = ToolSafety(root, market=None if ctx['market'] == 'http://offline.invalid' else ctx['market'])
         self.safety_failure = None
+        self.test_fixture = {}
 
     def forge(self, args):
         with self.execution_lock:
-            return super().forge(args)
+            self.test_fixture = args.get('fixture', {})
+            try:
+                return super().forge(args)
+            finally:
+                self.test_fixture = {}
+
+    def run(self, name, mode, args=None, d=None):
+        if mode != 'test':
+            return super().run(name, mode, args=args, d=d)
+        # The upstream test runner uses the live root and live HTTP tokens. Never
+        # grant a signer capability or pass real context to a generated test.
+        folder = d or self.tools[name]['dir']
+        payload = {'logic': (folder / 'logic.py').read_text(),
+                   'test': (folder / 'test.py').read_text(), 'fixture': self.test_fixture}
+        env = {k: v for k, v in os.environ.items() if k in ('PATH', 'SYSTEMROOT', 'TMPDIR', 'TEMP', 'TMP')}
+        try:
+            process = subprocess.run([sys.executable, '-I', str(Path(__file__).with_name('safety_runner.py'))],
+                                     input=json.dumps(payload), capture_output=True, text=True,
+                                     timeout=25, env=env)
+            if process.returncode:
+                return {'ok': False, 'error': 'Isolated test runner failed; no live state or credentials supplied'}
+            return json.loads(process.stdout)
+        except (OSError, ValueError, subprocess.TimeoutExpired) as error:
+            return {'ok': False, 'error': 'Isolated test failed: ' + type(error).__name__}
 
     def call(self, name, args):
         with self.execution_lock:
