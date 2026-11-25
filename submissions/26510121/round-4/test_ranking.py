@@ -3,7 +3,7 @@
 from dataclasses import replace
 import unittest
 
-from shop.ranking import board_snapshot, isolated_change
+from shop.ranking import board_snapshot, isolated_change, logged_own_action, own_ledger_actions, own_rank_delta
 
 
 def board(at, seq, alpha, beta, *, alive=True, round_number=4, only=True):
@@ -49,3 +49,25 @@ class RankingTests(unittest.TestCase):
         self.assertTrue(isolated_change(first, second, replace(second, at=100), [settle(101)])["newly_ranked"])
         self.assertIsNone(board(10, 100, None, 1, round_number=3))
         self.assertIsNone(board(10, 100, None, 1, only=False))
+
+    def test_own_action_checks_before_and_after_and_reports_concurrent_trade(self):
+        first, last = board(10, 100, None, 1), board(55, 102, 1, 2)
+        own = {"seq": 101, "ts": 25, "round": 4, "kind": "supply", "data": {"shop": "Alpha"}}
+        other = settle(102, "Beta")
+        action = own_ledger_actions([own, other], {"Alpha"})[0]
+        ev = own_rank_delta(action, [first, last], [own, other], "@a")
+        self.assertTrue(ev["newly_ranked"])
+        self.assertIsNone(ev["places_gained"])
+        self.assertEqual(ev["other_visible_events"], {"settle": 1})
+        self.assertEqual(ev["own_visible_events"], {"supply": 1})
+        self.assertTrue(ev["ledger_complete"])
+        self.assertFalse(own_rank_delta(action, [first, last], [own], "@a")["ledger_complete"])
+
+    def test_own_log_drops_payload_and_checks_success_metadata(self):
+        event = {"action": "reply", "ts": 25, "args": {"text": "customer data", "data": {"checkout_jwt": "opaque"}},
+                 "observation": "sent"}
+        action = logged_own_action(event, "observation")
+        self.assertEqual((action.kind, action.outcome), ("checkout", "sent"))
+        self.assertNotIn("opaque", repr(action))
+        self.assertNotIn("customer data", repr(action))
+        self.assertIsNone(logged_own_action(dict(event, action="inspect_market"), "read"))
