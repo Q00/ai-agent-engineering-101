@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 149,
+  "version": 150,
   "price": {
     "long_life": {
       "d14": 0.96,
@@ -248,5 +248,10 @@
     "complaints_3h_max": 2,
     "llm_pace_max": 1.3,
     "_doc": "user 11-25 16:45: cash first by a wide margin, ample stock, share lead. Set by the user; not in brain.BOUNDS, so no role can change them. ops/scorecard.py measures them."
+  },
+  "clear": {
+    "hours": 12,
+    "cost_ratio": 0.85,
+    "_doc": "user 11-25 20:15: a unit that will expire within `hours` and will not sell before it at our current rate is sold down to cost x cost_ratio + fee + gas (below the usual floor): 85% of cost beats 0. Long-life stock is not cleared this way (it keeps the stale markdown)."
   }
 }

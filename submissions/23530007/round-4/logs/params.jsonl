@@ -336,3 +336,4 @@
 {"path": "stock.ceiling", "old": 1200000, "new": 1500000, "why": "안전선 시험 실패: strategist의 stock.ceiling 1500000→1200000 뒤 1시간 점유율 29%→19%", "role": "guard", "ts": 1795604834}
 {"path": "stock.ceiling", "old": 1500000, "new": 1200000, "why": "undo the guard first-run backfill (it judged a 14:00 change in a different market); the cash goal needs the 1.2M ceiling", "role": "operator", "ts": 1795604859}
 {"path": "plan.min_lot_gain", "old": 300, "new": 600, "why": "undo the guard first-run backfill", "role": "operator", "ts": 1795604859}
+{"path": "clear", "old": null, "new": {"hours": 12, "cost_ratio": 0.85}, "why": "user 11-25 20:15: 658k of stock will expire before it sells at our pace (428k within 24 h); the floor stops selling it under cost so it is thrown away", "role": "operator", "ts": 1795605112}

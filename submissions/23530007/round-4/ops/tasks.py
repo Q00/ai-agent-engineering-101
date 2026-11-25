@@ -78,7 +78,7 @@ CHECK_KO = {"fast_restock": "빨리 팔리는 상품이 모자라지 않거나 �
             "complaints_drop": "2시간 동안 결제 거절 불만 없음", "orders_pass": "새 판의 여러 품목 주문 시험 통과",
             "probe_holds_zero": "시험 손님에게 묶인 단위 없음", "forum_recent": "포럼에 30분간 우리 글 3개 이상", "forged": "도구 새 판",
             "offer_field": "새 제안 기록에 필드가 생김", "manual": "진단 역할이 확인",
-            "pay_retry": "손님처럼 제안을 받고 '결제 거절'을 말하면 같은 상품 주문서를 다시 받음"}
+            "clear_applied": "12시간 안에 상할 단위를 원가 이하로 제안한 기록", "pay_retry": "손님처럼 제안을 받고 '결제 거절'을 말하면 같은 상품 주문서를 다시 받음"}
 
 
 def _forge_mtime(cfg, tool):
@@ -113,6 +113,14 @@ def check(cfg, t, ws, now):
             return None
         holds = S.read_json(cfg["dir"] / "state" / "a2a_holds.json", {}) or {}
         return not any(isinstance(h, dict) and market_db.is_probe(h.get("who")) and float(h.get("until") or 0) > now for h in holds.values())
+    if c == "clear_applied":                      # an offer after the task for a unit expiring within 12 h asks <= cost x 1.0
+        inv = {u.get("unit"): u for u in ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []}
+        for o in market_db.jsonl(cfg["dir"] / "state" / "offers.jsonl"):
+            u = inv.get(o.get("unit"))
+            if o.get("t", 0) > t0 and u and u.get("expires_at") and float(u["expires_at"]) - o["t"] < 12 * 3600 \
+                    and o.get("cost") and o["price"] <= int(o["cost"]) * 1.0:
+                return True
+        return False
     if c == "pay_retry":                         # ask as a customer: an offer, then "the checkout was rejected"
         from ask_shop import ask
         port = (S.read_json(cfg["state_dir"] / "run.json", {}) or {}).get("port") or 8810
