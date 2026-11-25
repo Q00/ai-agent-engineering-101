@@ -369,3 +369,10 @@ README와 REPORT는 새 기록의 sha256, 명령, 한계를 더한다. 이미 �
 - 글에 주소나 JWT로 보이는 것이 있거나 2,000자를 넘으면 그 글을 적지 않고 unclear로 끝낸다.
 - checkout 원문은 checkout-raw.local.txt에만 덧붙인다(worktree의 local-exclude에 추가함).
 - 14절의 실패 길 가운데 이름이 다른 것: 상점의 답을 읽을 수 없으면 unreachable, 상태와 checkout이 안 맞으면 unclear다.
+
+## 17. A4·A5 추가 (2026-11-25)
+
+- 실제 거래: wk13-531ab753a7c72282, 유정란 20구 x 1, 8,190(모의), confirm, settled 뒤 전액 환불. logs/trade-miniapp.jsonl 10줄, sha256 66782a5520f45f5be1295044ebfe1ea170443257a87cb28ee385076217155aca. 이 기록에도 더 붙이지 않는다.
+- checkout의 iat가 계약보다 늦으면 run_trade가 적기 전에 거부한다(조율 세션이 찾음).
+- 서명 확인은 kit .venv로 한 번 했고 맞았다. 원문은 커밋하지 않았다(A6에서 다시 정함).
+- A6(README, REPORT, PR 본문)은 하지 않았다. README와 REPORT는 시도 21까지의 내용이다.
