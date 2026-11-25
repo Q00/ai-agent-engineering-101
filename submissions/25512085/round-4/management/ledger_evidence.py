@@ -257,13 +257,15 @@ def _refund_flag(data):
 
 
 def _ingest(db, row):
-    if row["round"] != _ROUND:
-        return
     seq, ts, kind, data = row["seq"], row["ts"], row["kind"], row["data"]
-    if kind == "join" and "sealed" not in data:
+    if kind == "join":
+        # A buyer can share the shop URL; only explicit shop registrations
+        # establish ownership, including registrations before R4.
+        if row["round"] > _ROUND or data.get("role") != "shop" or "sealed" in data:
+            return
         digest = _url(data.get("url", data.get("shop")))
         if digest:
-            own = data.get("name") == _SHOP and data.get("role", "shop") == "shop"
+            own = data.get("name") == _SHOP
             db.execute(
                 """INSERT INTO shops VALUES (?,?) ON CONFLICT(digest)
                    DO UPDATE SET owners=shops.owners | excluded.owners""",
@@ -272,7 +274,10 @@ def _ingest(db, row):
             if not own:
                 db.execute("UPDATE units SET owners=owners | 2, supply_seq=NULL, single_total=NULL, shop=NULL"
                            " WHERE shop=?", (digest,))
-    elif kind == "supply":
+        return
+    if row["round"] != _ROUND:
+        return
+    if kind == "supply":
         _supply(db, seq, data)
     elif kind == "order":
         order = _id(data.get("order"))

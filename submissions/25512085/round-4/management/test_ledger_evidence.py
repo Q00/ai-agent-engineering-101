@@ -156,6 +156,27 @@ class ManagementLedgerTests(unittest.TestCase):
         self.assertEqual(multi_exact["count_margined"], 2)
         self.assertEqual(multi_exact["known_margin_sum"], 484)
 
+    def test_historical_shop_join_ignores_buyers_but_conflicting_shop_blocks_sealed(self):
+        historical_url = "https://synthetic-historical.invalid/shop"
+        self.data.add("join", round_no=3, name=SHOP, role="shop", url=historical_url)
+        self.data.add("join", round_no=3, name="Synthetic buyer", role="buyer", url=historical_url)
+        self.data.add("join", name="Synthetic buyer", role="buyer", url=historical_url)
+        self.data.add("join", round_no=3, name="Unspecified role", url=historical_url)
+        self.data.add("join", round_no=5, name="Future shop", role="shop", url=historical_url)
+        self.data.add("supply", round_no=3, shop=SHOP, unit=UNIT, qty=1, total=1)
+        self.data.add("settle", round_no=3, shop=historical_url, sealed="older")
+        self.data.add("settle", unit=UNIT, amount=2, shop_fee=0)
+        sealed = self.data.add("settle", shop=historical_url, sealed="synthetic")
+        self.assertEqual(self.refresh()["state"], "current")
+        view = ledger.reconcile(self.db, {})
+        self.assertEqual(view["count_settled"], 1)
+        row = view["latest"][0]
+        self.assertEqual(row["settle_seq"], sealed)
+        self.assertTrue(all(row[key] is None for key in ("unit_hash", "supply_seq", "price", "fee", "margin")))
+        self.data.add("join", name="Different shop", role="shop", url=historical_url)
+        self.assertEqual(self.refresh(now=501)["state"], "current")
+        self.assertEqual(ledger.reconcile(self.db, {})["count_settled"], 0)
+
     def test_conflicting_attribution_fails_closed_and_unit_lookup_is_unbounded_by_latest(self):
         _, _, first = self.baseline()
         for i in range(26):

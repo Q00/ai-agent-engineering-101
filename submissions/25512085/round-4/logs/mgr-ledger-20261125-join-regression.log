@@ -1,0 +1,15 @@
+Management ledger regression (local only; synthetic data and temporary SQLite)
+Workdir: submissions/25512085/round-4
+Command: python -B -m unittest discover -v -s management -p test_ledger_evidence.py
+test_catch_up_limit_and_retry_after_persist_across_reopen ... ok
+test_conflicting_attribution_fails_closed_and_unit_lookup_is_unbounded_by_latest ... ok
+test_corrupt_new_row_rolls_back_entire_page_and_overlap_is_rehashed ... ok
+test_cost_fee_sealed_and_refund_unknown ... ok
+test_historical_shop_join_ignores_buyers_but_conflicting_shop_blocks_sealed ... ok
+test_own_only_idempotent_and_private ... ok
+test_retention_cap_rolls_back_and_non_management_db_rejected ... ok
+test_supply_join_by_unit_without_inference_and_duplicate_unit_no_margin ... ok
+test_transport_request_policy_and_byte_cap ... ok
+Ran 9 tests in 0.121s
+OK
+No production database, network, VM, model, or transaction calls.
