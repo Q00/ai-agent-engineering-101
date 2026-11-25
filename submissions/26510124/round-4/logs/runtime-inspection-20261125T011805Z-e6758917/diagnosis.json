@@ -1,0 +1,85 @@
+{
+  "snapshot_sha256": "a3b3c32cc0c83d789b1a470c4f7664ac47f6b8529f1d9c9c5aa79bc86e3b2d54",
+  "source_snapshot": ".local/inspection-20261125T011805Z-e6758917/server-snapshot.tar.gz",
+  "service": "MainPID=2301980\nNRestarts=0\nExecMainStatus=0\nActiveState=active\nSubState=running\nActiveEnterTimestamp=Wed 2026-11-25 02:45:50 KST\n",
+  "latest_react_ts": 1795570212,
+  "deployed_sources_match": {
+    "role_runtime.py": true,
+    "tool_safety.py": true,
+    "tool_recovery.py": true,
+    "strategy/runtime.py": true
+  },
+  "actions_since_deploy": {
+    "operations_skip": 4,
+    "preparation_status": 235,
+    "read_tool": 239,
+    "forge_tool": 302,
+    "write_note": 40,
+    "reply": 1,
+    "shop_read_cards": 9,
+    "shop_bank_balance": 1,
+    "shop_evidence": 6
+  },
+  "evidence_tool_version": 275,
+  "verified_progress": {
+    "balance_credits": 5000000,
+    "catalog_count": 5629,
+    "inventory_units": 0,
+    "purchase_tool_has_authorization": true,
+    "refund_tool_uses_chain_conversion": true
+  },
+  "preparation": {
+    "stage": "repair_evidence",
+    "text": "관측 파일의 형식·크기가 맞지 않아 작성 도구 수정이 필요합니다.",
+    "checked_tools": {
+      "shop_purchase": "purchase",
+      "shop_refund": "refund"
+    },
+    "missing": [
+      "checkout"
+    ],
+    "evidence_issues": [
+      "fields: money.gas_reserve_wei needs a verified integer >= 0; unknown is not zero",
+      "fields: money.pending_outgoing_wei needs a verified integer >= 0; unknown is not zero",
+      "fields: fees.buyer_bps needs a verified integer >= 0; unknown is not zero",
+      "fields: fees.buyer_fixed needs a verified integer >= 0; unknown is not zero",
+      "fields: rules.storage_per_day_bps needs a verified integer >= 0; unknown is not zero",
+      "fields: rules.goods_hold_seconds needs a verified integer >= 1; unknown is not zero",
+      "fields: launch.capital_credits needs a verified integer >= 0; unknown is not zero",
+      "fields: launch.acquired_units needs a verified integer >= 0; unknown is not zero",
+      "fields: launch.spent_credits needs a verified integer >= 0; unknown is not zero",
+      "fields: storage_due_credits is missing/invalid; reconcile actual unpaid charges",
+      "fields: forum_due_credits is missing/invalid; reconcile actual unpaid charges",
+      "fields: next_supply_at needs a verified supply schedule timestamp"
+    ],
+    "tool_repairs": [],
+    "next": "Next: inspect the evidence writer with read_tool, re-forge it to fix the listed shape/size/field errors, then run it. Repeating an unchanged reader cannot fix its schema. Save large raw/catalog data separately. Never invent missing financial or reconciliation evidence. This current failure takes priority over plans in old notes.",
+    "new_trades_allowed": false,
+    "market_success_verified": false,
+    "failed_tool": null,
+    "model_health": {
+      "state": "ok",
+      "failures": 0,
+      "reason": null,
+      "retry_after": 0
+    }
+  },
+  "source_shape_examples": {
+    "inventory.start": 5000000,
+    "inventory.storage_due_with_next_lot": 0,
+    "inventory.storage_per_day": 0.12,
+    "inventory.goods_lose_a_grade_every_hours": 48.0,
+    "inventory.next_dislike_fee": 0,
+    "chain.market_fee_bps": 100,
+    "chain.network_fee_credits": 420
+  },
+  "remaining_causes": [
+    "Generated reader recursively searches for internal normalized field names instead of mapping actual scalar balance/start and differently named inventory fields.",
+    "Gas reserve is a local spending policy and pending transfers/lifetime acquired/spent require local and ledger reconciliation; these are not fields in the public chain metadata.",
+    "Repair feedback does not bound repeated rewrites without progress. shop_evidence reached version 275; 302 total forge attempts appear after this deployment.",
+    "Official test(run,kit) executes in the live state root. Read-only tool tests rewrite evidence; refund test created request t with fake zero transaction hash in state/shop/refunds.json. This is test contamination, not a confirmed refund.",
+    "Generated purchase reads _shop_policy.max_new_stock_cost_credits at the wrong nesting level; the supplied budget is inside inventory_analysis. Missing cap must not permit payment.",
+    "Checkout safety approval still missing after schema update; no new trading permission."
+  ],
+  "limitations": "Diagnostics only. No source, service, wallet or raw runtime state changed. Zero-stock public view and snapshot show no progress to purchase; separate latest chain ledger scan was not performed this time."
+}
