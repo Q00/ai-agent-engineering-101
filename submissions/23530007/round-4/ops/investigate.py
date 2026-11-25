@@ -33,6 +33,8 @@ import status as S  # noqa: E402
 INVESTIGATE_AFTER = 90 * 60
 INVESTIGATE_GAP = 2 * 3600
 SCHEDULE = 8 * 3600
+URGENT_AFTER = 30 * 60
+URGENT_GAP = 3600
 MODEL = "sonnet"
 TOOLS = ["Read", "Grep", "Glob", "Bash(.venv/bin/python ops/query.py:*)", "Bash(.venv/bin/python ops/detect.py)",
          "Bash(.venv/bin/python ops/scorecard.py)", "Bash(.venv/bin/python ops/diagnose.py)", "Bash(.venv/bin/python ops/tasks.py)",
@@ -45,6 +47,13 @@ grep -n "DECIDED BY THE OWNER" -A 10 ops/brain.py.
 
 These goals have been missed for a while although the roles acted:
 {missed}
+
+FACTS computed by code just now (start here; open raw files only to check a cause these do not settle):
+{facts}
+
+Ask of every missed goal: which RULE or NUMBER in our code produced it? (11-26: the share fell because the window budget
+followed night sales down to 30k, a 60k egg lot never fit, the leftover went to over-target 취나물, the shelf turned 61%
+grade C, customers bought fresh goods at SUNGJINHO.) A code rule that misfires is an "ops" item for the fixer.
 
 Find the ROOT CAUSE of each, with numbers from the raw data, not from the summaries. You may only read:
 - .venv/bin/python ops/query.py "<SQL>" (read-only; --schema for tables; ledger.data is JSON text, use json_extract)
@@ -71,6 +80,76 @@ At most 3 params and 2 tasks. Do not repeat an open task (ops/tasks.py lists the
 owner's decisions."""
 
 
+def facts(cfg):
+    """Numbers for the usual mechanisms, computed by code so the investigator starts from them instead of spending its
+    turns on raw files (11-26 02:08 and 04:13 ended at the turn limit with no answer). Each block names its source."""
+    import detect
+    from collections import Counter, defaultdict
+    c = detect.Ctx(cfg)
+    now, me, K = c.now, c.me, 9 * 3600
+    hm = lambda t: time.strftime("%H:%M", time.gmtime(t + K))
+    out = {}
+    sl = []
+    for i in range(8):                                   # share by 15 minutes (ledger settles)
+        a, b = now - (i + 1) * 900, now - i * 900
+        cnt = Counter(w for ts, w, d in c.settles if a <= ts < b)
+        sl.append({"from": hm(a), "market": sum(cnt.values()), "ours": cnt.get(me, 0),
+                   "top_rival": next(((w, n) for w, n in cnt.most_common() if w != me), None)})
+    out["share_15min_2h"] = sl
+    P = S.read_json(OPS / "params.json", {}) or {}
+    tg = (P.get("depth") or {}).get("targets") or {}
+    inv = ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
+    have = Counter(u.get("sku") for u in inv)
+    out["shelf_grades"] = dict(Counter(u.get("grade") for u in inv))
+    took, refused = defaultdict(lambda: [0, 0]), defaultdict(lambda: Counter())
+    for line in (cfg["dir"] / "state" / "buys.jsonl").read_text(encoding="utf-8").splitlines()[-3000:]:
+        try:
+            d = json.loads(line)
+        except ValueError:
+            continue
+        if d.get("t", 0) < now - 3 * 3600:
+            continue
+        if d.get("took"):
+            took[d.get("sku")][0] += 1
+            took[d.get("sku")][1] += int(d.get("qty") or 0)
+        else:
+            refused[d.get("sku")][d.get("why")] += 1
+    skus = set(took) | set(refused) | set(tg)
+    out["restock_3h_by_sku (state/buys.jsonl; why fbud = over the window budget)"] = sorted(
+        [{"sku": k, "name": c.name(k)[:20], "have": have.get(k, 0), "depth_target": tg.get(k), "lots_bought": took[k][0],
+          "units_bought": took[k][1], "refused": dict(refused[k])} for k in skus if k],
+        key=lambda x: -(sum(x["refused"].values()) + x["lots_bought"]))[:14]
+    bt = []
+    try:
+        for line in (cfg["dir"] / "logs" / "params.jsonl").read_text(encoding="utf-8").splitlines()[-600:]:
+            r = json.loads(line)
+            if r.get("ts", 0) >= now - 6 * 3600 and r.get("path") in ("stock.window_budget", "price.match_gap", "clear.cost_ratio"):
+                bt.append(f"{hm(r['ts'])} {r.get('path')} {r.get('old')}->{r.get('new')} ({r.get('role')})")
+    except (OSError, ValueError):
+        pass
+    out["setting_timeline_6h"] = bt[-20:]
+    offs = [o for o in c.real_offers if o["t"] >= now - 3 * 3600]
+    bought = {d.get("buyer") for ts, w, d in c.settles if ts >= now - 3 * 3600 and w == me}
+    else_ = defaultdict(set)
+    for ts, w, d in c.settles:
+        if ts >= now - 3 * 3600 and w != me:
+            else_[d.get("buyer")].add((w, c.sku(d)))
+    lost = Counter()
+    for o in offs:
+        hit = [w for w, k in else_.get(o.get("who"), ()) if k == o.get("sku")]
+        if o.get("who") not in bought and hit:
+            lost[(c.name(o.get("sku"))[:16], o.get("grade"), hit[0])] += 1
+    out["lost_3h (asked us, bought the same SKU elsewhere): (item, grade we offered, where)"] = [list(k) + [n] for k, n in lost.most_common(10)]
+    out["offers_3h_by_grade"] = dict(Counter(o.get("grade") for o in offs))
+    out["visitors_3h"], out["our_buyers_3h"] = len({o.get("who") for o in offs}), len(bought)
+    fnd = (S.read_json(cfg["state_dir"] / "findings.json", {}) or {}).get("findings", [])
+    out["findings"] = [f"{f.get('severity')} {f.get('id')}: {f.get('title')}" for f in fnd][:16]
+    last = S.read_json(cfg["state_dir"] / "investigation.json", {}) or {}
+    out["last_investigation"] = {"at": hm(last.get("at") or 0), "summary": str(last.get("summary"))[:300],
+                                 "params_changed": last.get("params_changed"), "tasks_opened": last.get("tasks_opened")}
+    return out
+
+
 def missed_goals(cfg, now=None):
     now = now or time.time()
     sc = S.read_json(cfg["state_dir"] / "scorecard.json", {}) or {}
@@ -87,6 +166,14 @@ def due(cfg, now=None):
         why = b.pop("investigate_now")
         S.write_json_atomic(cfg["state_dir"] / "brain_state.json", b)
         return "회로 차단: " + why
+    empty = st.get("at") and not st.get("running") and not st.get("causes") and not st.get("params_changed") and not st.get("tasks_opened")
+    if empty and now - last >= 1200 and st.get("retries", 0) < 2:          # an empty answer is retried in 20 min, twice
+        return "재시도: 직전 조사가 결론 없이 끝남"
+    sc = S.read_json(cfg["state_dir"] / "scorecard.json", {}) or {}
+    urgent = [i["key"] for i in sc.get("items", []) if not i.get("ok") and i.get("missed_since") and str(i.get("key", "")).startswith("share")
+              and now - i["missed_since"] >= URGENT_AFTER]
+    if urgent and now - last >= URGENT_GAP:            # share falls fast: 30 min, not 90 (11-26 the share stayed lost 3 h)
+        return "점유율 급락: " + ", ".join(urgent)
     if now - last < INVESTIGATE_GAP:
         return None
     m = missed_goals(cfg, now)
@@ -102,11 +189,16 @@ def run(cfg, why="manual", dry=False):
     m = missed_goals(cfg, now)
     missed = "\n".join(f"- {i['key']}: {i['label']} = {i['value']} (target {i['target']}), missed {(now - i['missed_since']) / 60:.0f} min, "
                        f"owner {i['owner']}. {i.get('note') or ''}" for i in m) or "- (none missed long: do a general check of the goals)"
-    prompt = PROMPT.format(missed=missed)
+    try:
+        fx = json.dumps(facts(cfg), ensure_ascii=False, default=str)[:9000]
+    except Exception as e:  # noqa: BLE001
+        fx = f"(facts failed: {type(e).__name__}: {e})"
+    prompt = PROMPT.format(missed=missed, facts=fx)
     if dry:
         print(prompt)
         return {}
-    S.write_json_atomic(cfg["state_dir"] / "investigation.json", {"at": int(now), "running": True, "why": why})   # no second run meanwhile
+    prev = S.read_json(cfg["state_dir"] / "investigation.json", {}) or {}
+    S.write_json_atomic(cfg["state_dir"] / "investigation.json", {"at": int(now), "running": True, "why": why, "retries": prev.get("retries", 0)})   # no second run meanwhile
     cmd = ["claude", "-p", prompt, "--model", MODEL, "--output-format", "json", "--max-turns", "60",
            "--allowedTools", " ".join(TOOLS), "--disallowedTools", "Edit Write NotebookEdit"]
     t0 = time.time()
@@ -145,7 +237,7 @@ def run(cfg, why="manual", dry=False):
             got = T.add(cfg, str(t["text"])[:900], str(t.get("check") or "manual"), t.get("args") if isinstance(t.get("args"), dict) else {},
                         by="investigator", tell=lambda msg: brain.tell(cfg, "조사관", msg, False))
             opened.append(got.get("id"))
-    rec = {"at": int(now), "why": why, "seconds": round(time.time() - t0), "cost_usd": meta.get("total_cost_usd"),
+    rec = {"at": int(now), "why": why, "retries": (prev.get("retries", 0) + 1) if why.startswith("재시도") else 0, "seconds": round(time.time() - t0), "cost_usd": meta.get("total_cost_usd"),
            "turns": meta.get("num_turns"), "summary": out.get("summary") or text[:600], "causes": out.get("causes"),
            "params_changed": changed, "tasks_opened": opened, "ops": out.get("ops"), "error": meta.get("error") or (meta.get("subtype") if meta.get("subtype") != "success" else None), "resumed": meta.get("resumed")}
     S.write_json_atomic(cfg["state_dir"] / "investigation.json", rec)
