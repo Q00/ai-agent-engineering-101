@@ -128,6 +128,8 @@ class Model:
     def __init__(self, agent, market=None, ctx=None):
         cfg = agent.get("llm") or {}
         self.calls, self.max_calls = 0, int(cfg.get("max_calls") or 0)
+        self.observed_tokens = 0
+        self.max_total_tokens = int(cfg.get("max_total_tokens") or 0)
         self.base = (os.environ.get("AGENT_LLM_BASE") or cfg.get("base")
                      or ("https://openrouter.ai/api/v1" if os.environ.get("OPENROUTER_API_KEY") else "")).rstrip("/")
         desk = (market or "").rstrip("/") + "/llm/v1"
@@ -148,6 +150,8 @@ class Model:
         whitespace, so a socket timeout alone never fires."""
         if self.max_calls and self.calls >= self.max_calls:
             raise ModelUnavailable("supervised model-call limit reached; review before restarting")
+        if self.max_total_tokens and self.observed_tokens >= self.max_total_tokens:
+            raise ModelUnavailable("session token-usage threshold reached; review before restarting")
         self.calls += 1
         key = self.key
         if self.ctx is not None:                        # read at call time: a re-join replaces the tokens
@@ -190,7 +194,15 @@ class Model:
             raise box["err"]
         self.last_response_meta = {"finish_reason": box["out"]["choices"][0].get("finish_reason")}
         if box["out"].get("usage"):
+            usage = box["out"]["usage"]
+            observed = usage.get("total_tokens")
+            if observed is None:
+                observed = usage.get("prompt_tokens", 0) + usage.get("completion_tokens", 0)
+            if type(observed) is int and observed >= 0:
+                self.observed_tokens += observed
             log("[llm] " + json.dumps({"model": self.model, "usage": box["out"]["usage"],
+                                      "session": {"attempts": self.calls, "observed_tokens": self.observed_tokens,
+                                                  "max_calls": self.max_calls, "max_total_tokens": self.max_total_tokens},
                                       **self.last_response_meta}))
         return box["out"]["choices"][0]["message"].get("content") or ""
 
@@ -953,6 +965,8 @@ def cmd_run(a):
     if agent is None:
         sys.exit(f"[kit] no agent.json in {d}; run the starter first")
     repair_only = getattr(a, "repair_only", False)
+    if not repair_only and agent.get("trading_enabled") is False:
+        sys.exit("[kit] Normal trading is paused until checkout review passes. Use --repair-only for maintenance.")
     if repair_only:
         agent["repair_only"] = True
     call_limit = getattr(a, "max_model_calls", 0) or (20 if repair_only else 0)

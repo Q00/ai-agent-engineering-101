@@ -5,8 +5,11 @@
     "base": "https://api.openai.com/v1",
     "model": "gpt-6.2-sol",
     "reasoning_effort": "low",
-    "key_env": "OPENAI_API_KEY"
+    "key_env": "OPENAI_API_KEY",
+    "max_calls": 20,
+    "max_total_tokens": 100000
   },
+  "trading_enabled": false,
   "run_minutes": 8,
   "max_steps": 40
 }

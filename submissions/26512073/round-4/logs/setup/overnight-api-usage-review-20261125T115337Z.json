@@ -1,0 +1,50 @@
+{
+  "checked_at": "2026-11-25T11:53:37.429300+00:00",
+  "source": "logs/agent-kit.log",
+  "source_lines_one_based": [
+    230,
+    10784
+  ],
+  "session_start_kst": "2026-11-24 21:58:32",
+  "last_successful_model_response_kst": "2026-11-25 10:30:23",
+  "recorded_model_responses": 925,
+  "token_usage": {
+    "prompt_tokens": 7351288,
+    "completion_tokens": 61123,
+    "total_tokens": 7412411,
+    "cached_prompt_tokens": 6030827
+  },
+  "action_counts": {
+    "market_snapshot": 287,
+    "shop_forum": 165,
+    "ledger_scan": 94,
+    "market_cards": 42,
+    "sleep": 129,
+    "read_tool": 42,
+    "forge_tool": 11,
+    "write_note": 30,
+    "reply": 25,
+    "wholesale_quote": 35,
+    "stock_shortlist": 7,
+    "publish_card": 25,
+    "chain_facts": 16,
+    "app_say": 6,
+    "wholesale_buy": 6,
+    "issue_checkout": 4,
+    "shop_identity_check": 1
+  },
+  "confirmed_market_sale": {
+    "ledger_seq": 4192,
+    "time_kst": "2026-11-25 10:18:37.548",
+    "price_market_credits": 17990,
+    "evidence": "logs/setup/checkout-root-cause-audit-20261125T031407Z.json"
+  },
+  "limitations": [
+    "Tokens include cached input, not all charged at a full input rate.",
+    "No USD cost, starting balance or billing records were available.",
+    "Quota-error log lines are not counted as successful paid completions.",
+    "Market credits are distinct from OpenAI API billing credit.",
+    "The recorded sale count is a lower bound."
+  ],
+  "configuration_issue": "No whole-session model-call cap in overnight configuration; run_minutes and max_steps limited each cycle, not the full session."
+}

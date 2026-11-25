@@ -103,6 +103,16 @@ class DeliveryTests(unittest.TestCase):
         cycle.assert_called_once()
         self.assertIn("maintenance cycle completed", mind.model_blocked)
 
+    def test_unreviewed_trading_stops_before_model_or_market_initialization(self):
+        (self.root / 'agent.json').write_text('{"trading_enabled":false}', encoding='utf-8')
+        args = types.SimpleNamespace(dir=str(self.root), repair_only=False)
+        with patch.object(kit, 'Model') as model, patch.object(kit.mk, 'Market') as market:
+            with self.assertRaises(SystemExit) as stopped:
+                kit.cmd_run(args)
+        self.assertIn('Normal trading is paused', str(stopped.exception))
+        model.assert_not_called()
+        market.assert_not_called()
+
     def test_rejected_response_is_recorded_and_model_can_resubmit(self):
         token = "offline-registration-secret"
         key = "offline-provider-secret"
@@ -194,6 +204,31 @@ class DeliveryTests(unittest.TestCase):
 
 
 class ModelErrorTests(unittest.TestCase):
+    def test_usage_threshold_prevents_next_request_and_counts_cached_tokens(self):
+        model = kit.Model({'llm': {'base': 'market', 'max_total_tokens': 100}},
+                          'https://test.invalid', {'tokens': {'shop': 'offline'}})
+        response = {'usage': {'prompt_tokens': 90, 'completion_tokens': 20, 'total_tokens': 110,
+                              'prompt_tokens_details': {'cached_tokens': 80}},
+                    'choices': [{'message': {'content': 'ok'}}]}
+        with patch.object(kit.urllib.request, 'urlopen', return_value=io.BytesIO(json.dumps(response).encode())), patch.object(kit, 'log'):
+            self.assertEqual(model.complete([]), 'ok')
+        self.assertEqual(model.observed_tokens, 110)
+        with patch.object(kit.urllib.request, 'urlopen') as request:
+            with self.assertRaises(kit.ModelUnavailable):
+                model.complete([])
+        request.assert_not_called()
+
+    def test_failed_network_attempts_also_consume_the_call_limit(self):
+        model = kit.Model({'llm': {'base': 'market', 'max_calls': 1}},
+                          'https://test.invalid', {'tokens': {'shop': 'offline'}})
+        with patch.object(kit.urllib.request, 'urlopen', side_effect=TimeoutError('offline timeout')):
+            with self.assertRaises(TimeoutError):
+                model.complete([])
+        with patch.object(kit.urllib.request, 'urlopen') as request:
+            with self.assertRaises(kit.ModelUnavailable):
+                model.complete([])
+        request.assert_not_called()
+
     def test_provider_finish_reason_is_available_for_diagnosis(self):
         model = kit.Model({"llm": {"base": "market"}}, "https://test.invalid",
                           {"tokens": {"shop": "offline"}})

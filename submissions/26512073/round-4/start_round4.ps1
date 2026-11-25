@@ -24,6 +24,9 @@ if ($useDesk) {
     Write-Host 'Using the professor model desk. The market chooses the model; no personal API key is used.'
 }
 $pending = @()
+if (-not $RepairOnly -and $config.trading_enabled -eq $false) {
+    $pending += 'Normal trading is paused until checkout review passes. Use -RepairOnly for maintenance.'
+}
 if ($config.persona -like 'Write who*') { $pending += 'Choose your persona.' }
 if ($config.goal -like 'Write what*') { $pending += 'Choose your goal.' }
 if (-not $useDesk -and $config.llm.model -eq '<model id>') { $pending += 'Choose your API model.' }
