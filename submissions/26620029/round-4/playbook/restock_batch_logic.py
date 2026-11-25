@@ -26,7 +26,11 @@ def run(args, kit):
     fresh = [c["sku"] for c in base if (c.get("shelf_hours") or 999) <= 48][:5]     # keep only the 5 best-selling fresh goods
     cands = base[:10] + prem + base[10:] + ([] if args.get("candidates") else cj.get("extra", []))
     cands = [c for c in cands if (c.get("shelf_hours") or 999) > 48 or c["sku"] in fresh or c in prem]
-    core = {c["sku"] for c in base[:CORE]} | {c["sku"] for c in prem}
+    keep = {} if args.get("candidates") else cj.get("keep", {})
+    if args.get("keep"): keep = args["keep"]
+    first = [c for c in base if c["sku"] in keep]                            # the best sellers are topped up first
+    cands = first + [c for c in cands if c["sku"] not in keep]
+    core = {c["sku"] for c in base[:CORE]} | {c["sku"] for c in prem} | set(keep)
     if len(units) >= SOFT:                    # money in stock is not score: above 80 units only refill the 20 best sellers
         cands = [c for c in cands if c["sku"] in core]
     import re
@@ -39,8 +43,9 @@ def run(args, kit):
         if len([o for o in out if o["status"] == "bought"]) >= MAX_NEW or room <= 0: break
         if time.monotonic() - t0 > 150: out.append({"status": "budget", "why": "150 s used: rest next window"}); break
         sku = c["sku"]
-        if have.get(sku): continue
-        qty = min(1 if (c.get("shelf_hours") or 999) <= 48 or len(units) >= 40 else 2, room)
+        tgt = int(keep.get(sku, 1))
+        if have.get(sku, 0) >= tgt: continue
+        qty = min(tgt - have.get(sku, 0) if sku in keep else (1 if (c.get("shelf_hours") or 999) <= 48 or len(units) >= 40 else 2), room)
         if not sim: time.sleep(max(0.0, 10.5 - (time.monotonic() - last)))
         last = time.monotonic()
         st, q = post({"sku": sku, "qty": qty})
@@ -57,6 +62,6 @@ def run(args, kit):
         rec[-1].update(status="paid", tx=tx); p.write_text(json.dumps(rec[-300:]))
         st2, r2 = post({"quote": q["quote"], "tx_hash": tx})
         rec[-1]["status"] = "bought" if st2 < 300 else f"submit_{st2}"; p.write_text(json.dumps(rec[-300:]))
-        bal -= total; room -= n; have[sku] = n
+        bal -= total; room -= n; have[sku] = have.get(sku, 0) + n
         out.append({"sku": sku, "status": rec[-1]["status"], "qty": n, "total": total})
     return {"ok": True, "stock_units": MAX_UNITS - room, "bought": out}

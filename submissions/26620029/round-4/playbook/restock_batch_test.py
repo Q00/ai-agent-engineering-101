@@ -22,6 +22,9 @@ def test(run, kit):
     q2 = [(402, {"quote": "q7", "total": 4000, "units": ["x"], "pay": pay}), (402, {"quote": "q6", "total": 9000, "units": ["y"], "pay": pay})]
     soft = run({"candidates": extra, "_sim": {"inventory": many, "quotes": q2}}, kit)
     assert [b["sku"] for b in soft["bought"] if b["status"] == "bought"] == ["A"], soft      # 90 units: core sellers only, 1 each
+    kq = [(402, {"quote": "q5", "total": 9000, "units": ["k1", "k2", "k3"], "pay": pay})]
+    kp = run({"candidates": cands, "keep": {"A": 4}, "_sim": {"inventory": many, "quotes": kq}}, kit)
+    assert kp["bought"][0]["sku"] == "A" and kp["bought"][0]["qty"] == 3, kp      # keep 4: inventory has A? no -> buys up to target in one quote
     order = run({"candidates": [{"sku": "Q", "name": "찰보리빵 18개입", "list_price": 13500, "shelf_hours": 48},
                                 {"sku": "P", "name": "단팥빵 1개", "list_price": 3000, "shelf_hours": 48}],
                  "_sim": {"inventory": inv, "quotes": [(402, {"quote": "q9", "total": 1500, "units": ["p"], "pay": pay}),
