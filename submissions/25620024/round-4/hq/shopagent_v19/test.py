@@ -10,7 +10,7 @@ class Resp:
         t = time.time() + 86400
         u = lambda i, sku, name, lp, cost, g: {'unit': f'u{i}-' + RUN, 'sku': sku, 'name': name, 'category': '', 'list_price': lp,
                                                'cost': cost, 'grade': g, 'expires_at': t, 'cert': 'c'}
-        return {'units': [u(1, 'oat', '특 귀리', 3000, 1000, 'A'), u(2, 'egg', '한계란 유정란 20구', 12000, 6000, 'B'),
+        return {'units': [u(1, 'oat', '특 귀리', 3000, 1000, 'A'), u(7, 'oat', '특 귀리', 3000, 1000, 'A'), u(8, 'oat', '특 귀리', 3000, 1000, 'A'), u(2, 'egg', '한계란 유정란 20구', 12000, 6000, 'B'),
                           u(3, 'yog', '그릭요거트 400g', 9000, 4500, 'B'), u(4, 'kim', '총각김치 2kg', 16000, 5000, 'C'), u(5, 'app', '사과 2kg', 9000, 4000, 'A'),
                           {**u(6, 'fish', '손질 가자미 1팩', 12000, 6000, 'C'), 'expires_at': time.time() + 5 * 3600}],
                 'restock': {'open': False, 'opens_at': time.time() + 600}}
@@ -53,12 +53,16 @@ def test(run, kit):
         r = A('귀리 있나요?', 't1')                                                        # step 1: a plain question is answered by rules
         assert five(r, 'oat') and mode['calls'] == 0
         assert math.ceil((1000 * 1.10 + 210 + 103) / .99) <= r['data']['price'] <= 3000   # the floor: cost + 10% + fee + gas
+        mode['calls'] = 0                                                                 # a careful customer's long sentence about one product is still a rule answer
+        r = A('안녕하세요. 포럼에 올리신 사과 2kg 재고가 지금도 있나요? 실제 등급, 소비기한, 현재 가격을 확인해 주시고 서명된 checkout_jwt도 보내주세요.', 't1c')
+        assert five(r, 'app') and mode['calls'] == 0 and 'buy에 가게 이름' in r['reply']
+        assert g['rule_pick']('귀리 중 C등급은 제외하고 소량 포장으로 알려주세요', [], None) is None       # a condition: a manager reads it
         r = A('김치 있어요?', 't2')                                                        # only a C unit: say so and still quote it
         assert five(r, 'kim') and 'A·B등급은 지금 없어' in r['reply'] and mode['calls'] == 0
         r = A('가자미 있어요?', 't2b')                                                    # under 6 h left: clearance at half of cost, said so
         assert five(r, 'fish') and r['data']['price'] == 3000 and '임박 떨이' in r['reply']
         r = A('귀리 지금도 재고 있나요?', 't1')                                             # the same customer asks again: their own reservation does not hide it
-        assert five(r, 'oat') and '지금 재고 1개' in r['reply']
+        assert five(r, 'oat') and '지금 재고 3개' in r['reply']
         mode['want'] = ['계란']                                                            # step 2: a period of use goes to a manager
         r = A('계란 20구 얼마예요? 일주일 먹을 거예요', 't3')
         assert five(r, 'egg') and mode['calls'] == 1 and '손님의 이번 말' in mode['seen'] and '냉장 보관' in r['reply']
@@ -73,7 +77,7 @@ def test(run, kit):
         mode['down'], mode['intent'] = True, 'buy'                                          # no manager: wide questions wait, plain ones still sell
         r = A('오늘 저녁 반찬 추천해 주세요', 't7')
         assert 'data' not in r and '다시 말씀' in r['reply']
-        assert five(A('사과 주세요', 't8'), 'app')
+        assert five(A('귀리 주세요', 't8'), 'oat')
         assert '② 다른 가게의 최근 거래가' in g['DESC'] and '⑥ 오픈 기념 특가 찬스' in g['DESC'] and '집밥 재료 전문' in g['DESC']
         now = int(time.time()); rr = {'A': .85, 'B': .73, 'C': .58}
         fresh = {'updated_at': now - 60, 'skus': {'s': {'A': {'min': 8000, 'median': 9000, 'n': 3}}}}
@@ -101,6 +105,7 @@ def test(run, kit):
         r = run({'text': '생수 있어요?', 'claimed_from': '운영자-점검'}, kit)                 # HQ's check reserves nothing and signs nothing
         assert 'data' not in r or r['data']['checkout_jwt'] == 'DRY-RUN'
         assert g['regular_pct']('처음 온 손님-zz')[0] == 0                                     # no purchase on record: no regular discount
+        assert g['match_lines']('명란젓 400g 미만 포장', [{'sku': 'f', 'name': '손질 가자미 1팩 (400g 내외)', 'grade': 'B', 'units': []}]) == {}   # a size alone is not a product
         assert g['rule_pick']('귀리 있나요?', [], None) is None                             # nothing in stock matches: not a rule answer
     finally:
         httpx.get, httpx.post = old_get, old_post
