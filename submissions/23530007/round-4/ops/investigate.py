@@ -150,6 +150,22 @@ def facts(cfg):
     return out
 
 
+def parse_answer(text):
+    """The answer object, also when it comes in a ```json fence or with words around it (11-26 06:10: a correct
+    diagnosis in a fence was dropped and the fixer never ran)."""
+    t = (text or "").strip()
+    t = re.sub(r"^```(?:json)?\s*|\s*```\s*$", "", t)
+    dec = json.JSONDecoder()
+    for i in [m.start() for m in re.finditer(r"\{", t)][:50]:
+        try:
+            obj, _ = dec.raw_decode(t[i:])
+        except ValueError:
+            continue
+        if isinstance(obj, dict) and ("summary" in obj or "causes" in obj):
+            return obj
+    return {}
+
+
 def missed_goals(cfg, now=None):
     now = now or time.time()
     sc = S.read_json(cfg["state_dir"] / "scorecard.json", {}) or {}
@@ -208,7 +224,7 @@ def run(cfg, why="manual", dry=False):
     except (subprocess.TimeoutExpired, ValueError) as e:
         meta = {"result": "", "error": f"{type(e).__name__}"}
     text = meta.get("result") or ""
-    if not re.search(r"\{[\s\S]*\}\s*$", text.strip()) and meta.get("session_id"):
+    if not parse_answer(text) and meta.get("session_id"):
         # 11-26: the turn limit cut two runs before the JSON; resume the same session and ask only for the answer
         try:
             p2 = subprocess.run(["claude", "-p", "Stop investigating. Answer now with the ONE JSON object the task asked for, from what you found.",
@@ -222,12 +238,7 @@ def run(cfg, why="manual", dry=False):
         except (subprocess.TimeoutExpired, ValueError) as e:
             meta["error"] = f"resume {type(e).__name__}"
     out = {}
-    mt = re.search(r"\{[\s\S]*\}\s*$", text.strip())
-    if mt:
-        try:
-            out = json.loads(mt.group(0))
-        except ValueError:
-            out = {}
+    out = parse_answer(text)
     import brain
     import tasks as T
     changed = brain.apply_params(cfg, "investigator", out.get("params"), False) if out.get("params") else []
@@ -238,7 +249,7 @@ def run(cfg, why="manual", dry=False):
                         by="investigator", tell=lambda msg: brain.tell(cfg, "조사관", msg, False))
             opened.append(got.get("id"))
     rec = {"at": int(now), "why": why, "retries": (prev.get("retries", 0) + 1) if why.startswith("재시도") else 0, "seconds": round(time.time() - t0), "cost_usd": meta.get("total_cost_usd"),
-           "turns": meta.get("num_turns"), "summary": out.get("summary") or text[:600], "causes": out.get("causes"),
+           "turns": meta.get("num_turns"), "summary": out.get("summary") or text[:600], "raw": text[:12000] if not out else None, "causes": out.get("causes"),
            "params_changed": changed, "tasks_opened": opened, "ops": out.get("ops"), "error": meta.get("error") or (meta.get("subtype") if meta.get("subtype") != "success" else None), "resumed": meta.get("resumed")}
     S.write_json_atomic(cfg["state_dir"] / "investigation.json", rec)
     with open(cfg["dir"] / "logs" / "investigations.jsonl", "a", encoding="utf-8") as f:
