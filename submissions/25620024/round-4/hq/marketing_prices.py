@@ -100,6 +100,12 @@ def main():
          "top": rows}, ensure_ascii=False, indent=1), encoding="utf-8")
     plan = buy_plan(root, rows, state.get("ours", {}), now)
     (data / "buy_plan.json").write_text(json.dumps(plan, ensure_ascii=False, indent=1), encoding="utf-8")
+    try:                                                  # the mini app's top bar (app/status.json), same run, no model
+        import subprocess, sys
+        subprocess.run([sys.executable, str(Path(__file__).with_name("app_status.py")), "--dir", str(root), "--market", a.market,
+                        "--name", a.name], timeout=120, capture_output=True)
+    except Exception:
+        pass
     print(f"[marketing] ledger at {after}; {len(others)} sales of other shops in {a.hours:g} h, {len(sheet)} SKUs priced, "
           f"our sales {len(ours)}; buy plan {len(plan['items'])} items")
 
