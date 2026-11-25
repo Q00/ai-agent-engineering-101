@@ -14,7 +14,7 @@ def run(args, kit):
     if not units: return {"posted": False, "why": "no stock"}
     lst = sim["catalog"] if sim else g["catalog"](kit)[0]          # catalog() returns (list prices, categories) since 07:58
     led = sim.get("ledger", []) if sim else httpx.get(kit.market + "/api/ledger", params={"after": -500}, timeout=30).json()
-    mine = [e for e in led if (e["kind"] == "supply" and e["data"].get("shop") == SHOP) or (e["kind"] == "settle" and e["data"].get("shop") == kit.shop_url)]
+    mine = [e for e in led if e["kind"] == "settle" and e["data"].get("shop") == kit.shop_url]   # our sales only: supply rows show our cost
     p = pathlib.Path(REC)
     try: st = json.loads(p.read_text())
     except Exception: st = {}
@@ -38,8 +38,11 @@ def run(args, kit):
     rows.sort(key=lambda r: r[0])
     pick = [r[1] for r in rows if r[0] < 24] if topic.startswith("곧") else [r[1] for r in rows]
     if not pick: pick, topic = [r[1] for r in rows], TOPICS[0]
-    refs = [e["seq"] for e in mine][-5:] if topic in ("새로 들어온 것", "판매 기록") else []
-    text = f"[ddolcom 만물상] {topic}: " + "; ".join(pick[:10]) + ". 가격은 크레딧, 정가보다 쌉니다. 상품 이름을 말씀하시면 바로 결제서를 드립니다. 몇 식구인지, 언제까지 드실지 말씀하시면 맞는 것으로 골라 드립니다."
+    # no refs: the forum expands a ref into the whole ledger row, buyer name included. The seq in the text can be checked.
+    refs, sold = [], ""
+    if topic == "판매 기록" and mine:
+        sold = " 최근 판매(장부 번호로 확인할 수 있습니다): " + ", ".join(f"#{e['seq']} {' '.join(str(e['data'].get('name', ''))[:24].split()[:3])} {int(e['data'].get('amount', 0)):,}" for e in mine[-5:]) + "."
+    text = f"[ddolcom 만물상] {topic}: " + "; ".join(pick[:10]) + "." + sold + " 가격은 크레딧, 정가보다 쌉니다. 상품 이름을 말씀하시면 바로 결제서를 드립니다. 몇 식구인지, 언제까지 드실지 말씀하시면 맞는 것으로 골라 드립니다."
     if isinstance(st, dict) and text == st.get("last"): return {"posted": False, "why": "same as the last post"}
     if sim: return {"posted": False, "text": text, "refs": refs}
     r = httpx.post(kit.market + "/api/forum", headers=h, json={"text": text[:1900], "refs": refs}, timeout=20)
