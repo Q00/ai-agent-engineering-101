@@ -96,6 +96,14 @@ def test(run, kit):
     assert rm["data"]["price"] == max(min(round(12900 * 0.68), int(8000 * 0.98)), 7000 + 70 + 210), rm   # under the market median
     sim["market"] = {}
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    sim["timesale"] = {"until": now + 3600, "prices": {"S2": 5000}}
+    rt = run({"text": "계란 있어요?", "_sim": sim, "_now": now}, kit)
+    assert rt["data"]["price"] == 5000, rt                                     # time sale goes under the cost floor
+    sim["timesale"] = {"until": now - 1, "prices": {"S2": 5000}}
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    assert run({"text": "계란 있어요?", "_sim": sim, "_now": now}, kit)["data"]["price"] != 5000   # ended
+    sim.pop("timesale")
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     rc = run({"text": "시금치 있어요? C등급은 안 살게요", "_sim": sim, "_now": now}, kit)
     assert not rc.get("data") and "없습니다" in rc.get("reply", ""), rc   # only a C spinach and the customer refuses C: no checkout
     rf = run({"text": "가족 4명이 먹을 계란 있나요?", "_sim": sim, "_now": now}, kit)

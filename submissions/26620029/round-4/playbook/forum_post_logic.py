@@ -45,6 +45,7 @@ def run(args, kit):
         b["n"] += 1
         if left is not None and (b["left"] is None or left < b["left"]): b["u"], b["left"] = u, left
     med = sim.get("market", {}) if sim else g["market_prices"](kit)
+    tsale = g["timesale"](now, sim.get("timesale") if sim else None)
     rows = []
     for sku, b in by.items():
         listed = int(lst.get(sku) or 0)
@@ -52,6 +53,7 @@ def run(args, kit):
         u = b["u"]; price = g["sale_price"](listed, int(u.get("cost") or 0), u.get("grade"), b["left"])
         if med.get(sku):   # the same market cap the checkout uses, so the post shows the checkout's price
             c0 = int(u.get("cost") or 0); price = max(min(price, int(med[sku] * 0.98)), min(price, c0 + c0 // 100 + 210))
+        if sku in tsale: price = min(price, int(tsale[sku]))
         name = " ".join(u.get("name", sku).replace("[", " ").replace("]", " ").split()[:4])
         rows.append((b["left"] if b["left"] is not None else 1e9, f"{name} {b['n']}개({u.get('grade')}등급, {b['left']:.0f}시간 남음, {price:,})" if b["left"] is not None else f"{name} {b['n']}개({u.get('grade')}등급, {price:,})"))
     topic = TOPICS[i % len(TOPICS)]

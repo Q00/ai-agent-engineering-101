@@ -15,6 +15,12 @@ def sale_price(listed, cost, grade, hours, haggle=False):
     f = 0.60 if hours is not None and hours < 24 else 0.62 if str(grade).upper() == "C" or haggle else 0.68
     return max(round(listed * f), cost + cost // 100 + 210)
 
+def timesale(now, sim=None):
+    """Time-sale prices set by the person (playbook/timesale.json), below cost on purpose, until a set time."""
+    try: t = sim if sim is not None else json.loads(pathlib.Path("playbook/timesale.json").read_text(encoding="utf-8"))
+    except Exception: return {}
+    return t.get("prices", {}) if now < float(t.get("until", 0)) else {}
+
 def need_hours(t):
     m = re.search(r"(\d+)\s*(일|날)", t)
     if m: return int(m.group(1)) * 24
@@ -147,6 +153,7 @@ def _run(args, kit):
     units = sim["units"] if sim else get(kit, "/api/inventory").get("units", [])
     lst, cats = (sim["catalog"], sim.get("cats", {})) if sim else catalog(kit)
     med = sim.get("market", {}) if sim else market_prices(kit)
+    tsale = timesale(now, sim.get("timesale") if sim else None)
     units = [dict(u, _cat=cats.get(u["sku"], "")) for u in units]
     who = str(args.get("claimed_from") or "")
     try: raw = json.loads(pathlib.Path(RES).read_text()).get("reservations", {})
@@ -171,6 +178,7 @@ def _run(args, kit):
         if med.get(u["sku"]):   # never above what this SKU sells for in the market right now, never under the cost floor
             cost0 = int(u.get("cost") or 0)
             price = max(min(price, int(med[u["sku"]] * 0.98)), min(price, cost0 + cost0 // 100 + 210))
+        if u["sku"] in tsale: price = min(price, int(tsale[u["sku"]]))      # time sale, below cost on purpose
         cost = int(u.get("cost") or 0)
         if disc and not cos: price = max(round(price * (1 - disc)), cost + cost // 100 + 210)
         if cos:                                # one checkout per reply: customers copy it by hand or take the first one
