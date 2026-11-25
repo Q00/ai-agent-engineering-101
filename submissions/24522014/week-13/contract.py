@@ -65,6 +65,8 @@ def _keys(value, expected, where):
         if name not in value:
             _refuse(f"{where}: missing key {name!r}")
     for name in value:
+        if type(name) is not str:  # 큰 정수 키는 repr에서 다른 예외를 낸다
+            _refuse(f"{where}: key is not a string")
         if name not in expected:
             _refuse(f"{where}: unknown key {name!r}")
 

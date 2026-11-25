@@ -216,6 +216,10 @@ class ContractTest(unittest.TestCase):
             self.refused_body(body, "unknown key 'x'")
         w = dict(self.wrapper, x=1)
         self.refused(w, "wrapper: unknown key 'x'")
+        for bad in (1, None, 10**5000):
+            w = dict(self.wrapper)
+            w[bad] = 1
+            self.refused(w, "wrapper: key is not a string")
 
     def test_wrong_shapes(self):
         for bad in (None, [], "x", 1):
