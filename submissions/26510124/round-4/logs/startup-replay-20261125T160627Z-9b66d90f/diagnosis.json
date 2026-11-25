@@ -1,0 +1,15 @@
+{
+  "snapshot_sha256": "222772572e9511e90c832de59da3241903ee91b755022457f84e3df6a4a077be",
+  "service_at_collection": "MainPID=0\nNRestarts=1\nExecMainStatus=15\nActiveState=inactive\nSubState=dead\nActiveEnterTimestamp=Thu 2026-11-26 00:53:49 KST\n",
+  "app_tunnel_timeout_present": true,
+  "latest_two_starts_use_different_endpoints": true,
+  "latest_process_awake": true,
+  "replay": {
+    "inputs": "unchanged last two startup sequences; public-card response and active service are mocked",
+    "before_fix_ready": false,
+    "after_fix_ready": true,
+    "live_recovery_verified": false
+  },
+  "restored_sources_observed": true,
+  "conclusion": "App tunnel startup timed out once; restart reached awake. Old readiness selected the first dead endpoint and installer stopped the service on timeout."
+}

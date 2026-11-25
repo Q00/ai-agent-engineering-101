@@ -135,9 +135,14 @@ def ready(root, offset, name):
 
     with path.open('rb') as stream:
         stream.seek(offset); text = stream.read().decode('utf-8', errors='replace')
-    match = re.search(r'\[market\] shop joined as ' + re.escape(name) + r' at (https://\S+), round 4', text)
-    if not match or '[kit] the agent is awake' not in text:
+    # A failed app tunnel can restart the service and replace its public URL.
+    # Never combine an old process's registration/awake marker with a new one.
+    text = text.rsplit('[kit] agent_kit ', 1)[-1]
+    matches = list(re.finditer(r'\[market\] shop joined as ' + re.escape(name)
+                              + r' at (https://\S+), round 4', text))
+    if not matches or '[kit] the agent is awake' not in text[matches[-1].end():]:
         return False
+    match = matches[-1]
     if systemctl('is-active', UNIT, check=False).stdout.strip() != 'active':
         return False
     try:

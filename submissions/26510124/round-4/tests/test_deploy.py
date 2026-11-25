@@ -124,3 +124,26 @@ class DeployTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'MARKET_OWNER'):
                 deploy_locked(root, archive, digest, run)
             ctl.assert_not_called()
+
+    def test_readiness_uses_restarted_process_not_dead_first_tunnel(self):
+        log = self.root / 'logs/agent-kit.log'; log.parent.mkdir()
+        first = ('[kit] agent_kit v5.1\n'
+                 '[market] shop joined as 살림채움 at https://dead.fixture.invalid, round 4\n')
+        second = ('[kit] agent_kit v5.1\n'
+                  '[market] shop joined as 살림채움 at https://live.fixture.invalid, round 4\n')
+        log.write_text(first + second + '[kit] the agent is awake\n')
+        def public_card(url, **kwargs):
+            if url != 'https://live.fixture.invalid/.well-known/agent-card.json':
+                raise OSError('dead tunnel')
+            return io.StringIO(json.dumps({'name': '살림채움', 'roles': ['shop']}))
+        with patch('deploy.install_server.systemctl', return_value=Mock(stdout='active')), \
+             patch('deploy.install_server.urllib.request.urlopen', side_effect=public_card) as fetch:
+            self.assertTrue(ready(self.root, 0, '살림채움'))
+            self.assertEqual(fetch.call_count, 1)
+            # An old awake marker must not certify a new, still-starting process.
+            log.write_text(first + '[kit] the agent is awake\n' + second)
+            fetch.reset_mock()
+            self.assertFalse(ready(self.root, 0, '살림채움'))
+            fetch.assert_not_called()
+            log.write_text(first + '[kit] the agent is awake\n[kit] agent_kit v5.1\n')
+            self.assertFalse(ready(self.root, 0, '살림채움'))
