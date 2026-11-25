@@ -112,6 +112,12 @@ def main():
     book = jl(root / "data" / "book.jsonl")
     unconfirmed = [b for b in book if b.get("type") == "supply" and b.get("status") == "paid_unconfirmed" and b.get("ts", 0) > now - 6 * 3600]
     refunds = [x for x in visits if x["ts"] > now - 6 * 3600 and REFUND.search(x.get("text", "")) and "운영 방법" not in x.get("text", "")]
+    try:                                                  # a request already paid back (care note 'refunded' after it) is closed, not waiting
+        care = json.loads((root / "data" / "care.json").read_text(encoding="utf-8"))
+        paid = {k: max((n.get("ts", 0) for n in v if n.get("kind") == "refunded"), default=0) for k, v in care.items()}
+        refunds = [x for x in refunds if paid.get(x.get("from"), 0) < x["ts"]]
+    except (OSError, ValueError, AttributeError):
+        pass
 
     alarms = []
     if med("visits") >= 6 and h1["visits"] < 0.5 * med("visits"): alarms.append(("visits_down", f"방문 {h1['visits']}번/시간, 앞 5시간의 가운데 값 {med('visits')}"))

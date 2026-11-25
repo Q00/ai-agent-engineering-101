@@ -20,14 +20,20 @@ from pathlib import Path
 
 CODEX = os.environ.get("CODEX_BIN", "/root/.local/bin/codex")
 CODEX_HOME = os.environ.get("CODEX_HOME", "/root/.codex-market")
+# The six-hour numbers metrics.py really writes. A proposal names one of them as its check, and CODE gives the verdict:
+# until 11-26 04:00 the model wrote free-text pass lines about numbers nobody records, and all 34 verdicts were "unclear".
+KEYS = ["visits", "quoted", "sales", "revenue", "conversion", "checkout_refused", "no_answer", "missing", "deferred", "share"]
 SCHEMA = {"type": "object", "additionalProperties": False, "required": ["summary", "verdicts", "proposals"], "properties": {
     "summary": {"type": "string"},
     "verdicts": {"type": "array", "maxItems": 6, "items": {"type": "object", "additionalProperties": False,
                  "required": ["id", "verdict", "why"], "properties": {"id": {"type": "string"}, "verdict": {"type": "string", "enum": ["keep", "revert", "unclear"]}, "why": {"type": "string"}}}},
     "proposals": {"type": "array", "maxItems": 3, "items": {"type": "object", "additionalProperties": False,
-                  "required": ["problem", "evidence", "proposal", "team", "pass_line", "stop_line", "needs_approval"],
+                  "required": ["problem", "evidence", "proposal", "team", "pass_line", "stop_line", "check", "needs_approval"],
                   "properties": {"problem": {"type": "string"}, "evidence": {"type": "string"}, "proposal": {"type": "string"}, "team": {"type": "string"},
-                                 "pass_line": {"type": "string"}, "stop_line": {"type": "string"}, "needs_approval": {"type": "boolean"}}}}}}
+                                 "pass_line": {"type": "string"}, "stop_line": {"type": "string"}, "needs_approval": {"type": "boolean"},
+                                 "check": {"type": "object", "additionalProperties": False, "required": ["metric", "op", "pass_value", "stop_value"],
+                                           "properties": {"metric": {"type": "string", "enum": KEYS}, "op": {"type": "string", "enum": [">=", "<="]},
+                                                          "pass_value": {"type": "number"}, "stop_value": {"type": "number"}}}}}}}}
 
 
 def jl(p, n):
@@ -76,17 +82,26 @@ def main():
     # Earlier proposals, each with the numbers of the hour it was made in, so that a verdict compares before and after.
     # One is judged only when it is at least 3 hours old (its pass line reads a window of hours) and has no verdict yet;
     # until 11-25 22:00 every run was asked to judge every proposal at once and all 25 verdicts were "unclear".
-    snap = lambda m: {k: (m.get("h6") or {}).get(k) for k in ("visits", "quoted", "sales", "conversion", "checkout_refused", "no_answer", "missing", "share")}
+    snap = lambda m: {k: (m.get("h6") or {}).get(k) for k in KEYS}
     allc = jl(root / "hq" / "consults.jsonl", 40)
     judged = {v["id"] for c in allc for v in (c.get("answer") or {}).get("verdicts") or [] if v.get("verdict") in ("keep", "revert")}
     now_ts = time.time()
-    open_props = []
+    open_props, code_verdicts, now_h6 = [], [], snap(last)
     for c in allc:
         if not c.get("sent"): continue
         for i, pr in enumerate((c.get("answer") or {}).get("proposals") or []):
             pid = f"{c['ts']}-{i}"
             age = (now_ts - c["ts"]) / 3600
             if pid in judged or age < 3 or age > 24: continue
+            ck = pr.get("check")
+            if ck and now_h6.get(ck["metric"]) is not None:       # judged by code: the named number, then and now
+                v, then = now_h6[ck["metric"]], (c.get("snapshot") or {}).get(ck["metric"])
+                up = ck["op"] == ">="
+                verdict = ("keep" if (v >= ck["pass_value"] if up else v <= ck["pass_value"]) else
+                           "revert" if (v <= ck["stop_value"] if up else v >= ck["stop_value"]) else "unclear")
+                code_verdicts.append({"id": pid, "verdict": verdict, "by": "code", "why": f"{pr['proposal'][:40]}… 6시간 {ck['metric']}: 당시 {then} → 지금 {v} "
+                                      f"(통과 {ck['op']} {ck['pass_value']}, 중단 {ck['stop_value']})"})
+                continue
             open_props.append({"id": pid, "made_at": c.get("at"), "hours_ago": round(age, 1), "numbers_then": c.get("snapshot"),
                                **{k: pr[k] for k in ("problem", "proposal", "pass_line", "stop_line")}})
     open_props = open_props[-4:]
@@ -128,9 +143,13 @@ def main():
         "its pass line is met, revert when its stop line is met, unclear only when the numbers truly cannot tell; give the "
         "then and now numbers you used. proposals: at most three, each with "
         "problem, evidence (the numbers), proposal (what exactly to change), team (세일즈, SCM, 마케팅, 리뷰, VIP, CS, 재경 or 감사), "
-        "pass_line and stop_line (numbers the next check can read from the metrics), needs_approval (true when it touches "
+        "pass_line and stop_line (one sentence each), check (the ONE six-hour number that decides it: metric is one of "
+        + ", ".join(KEYS) + "; op >= when the number should rise and <= when it should fall; pass_value and stop_value are "
+        "thresholds for that six-hour number three hours from now, set from the newest h6 above; do not propose a change "
+        "none of these numbers can show), needs_approval (true when it touches "
         "policy.json, prices, discounts or purchase limits).")
     ans = ask_codex(prompt)
+    ans["verdicts"] = code_verdicts + [v for v in ans.get("verdicts") or [] if v.get("id") not in {c["id"] for c in code_verdicts}]
     rec = {"ts": int(time.time()), "at": time.strftime("%m-%d %H:%M", time.gmtime(time.time() + 9 * 3600)), "reason": a.reason,
            "answer": ans, "sent": not a.dry, "snapshot": snap(last)}
     with (root / "hq" / "consults.jsonl").open("a", encoding="utf-8") as f:
