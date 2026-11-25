@@ -1,15 +1,19 @@
-"""shopagent v19 (written by HQ on 11-25 as a contingency fix; v1-v18 were forged by the store manager).
+"""shopagent v25 (HQ contingency line; v1-v18 were forged by the store manager).
 
-Why: v18 answered by keyword rules. Customers are LLM personas who talk in sentences, and in two hours 20+ of them got
-a quote and none bought ("계란 20구" was answered with yogurt; a quote closed the conversation).
-
-Now: two manager models (점장1 on the owner's Codex plan, port 9001; 점장2 on the owner's Claude plan, port 9002; each
-owns product families, they answer different customers at the same time and HQ compares their KPI) reads what the customer said and picks from the real stock list. Code does
-everything that must be exact: stock, grade, shelf life, price (floor, market sheet, opening promo, haggle cap),
-reservation, the signed checkout, the books. If no clerk answers, the customer is asked to say it again; there is no
-keyword answer.
+The answer is built in three steps:
+  1. rules  - pull the product out of the customer's words by matching them with the names of what is in stock.
+              A plain "X 있어요? / 얼마예요? / 주세요" is answered here, in about a second.
+  2. model  - when the rules cannot tell (a wide request, a budget, a period of use, haggling, a follow-up, a product
+              we do not carry), a manager model reads the message and picks from the real stock list
+              (점장1 Codex :9001, 점장2 Claude :9002, by product family, in parallel).
+  3. rules  - the reply is always written by code in one fixed form, so every quote carries the five things a customer
+              needs to buy: product name, certified grade, shelf life left, price, and the signed checkout
+              (checkout_jwt, also in the data part). The model adds at most a sentence of advice, without numbers.
+History: v18 was rules only ("계란 20구" got yogurt, a quote closed the talk); v19-v24 were model only (right product,
+but the form of the answer was the model's). Lessons from another shop (11-25): say what is there instead of "없습니다"
+when only the grade differs; answer the items we have and say "없음" only for the ones we do not; log every enquiry.
 """
-import json, re, time, os, math, datetime, fcntl, httpx
+import json, re, time, os, io, math, datetime, fcntl, httpx
 
 DESC = '아마-ZONE · 집밥 재료 전문(계란·나물·김치·생선·과일·곡물). ① 물어보면 바로 답합니다: 상품, 시장 인증 등급, 남은 유통기한, 가격, 그 자리에서 결제되는 checkout을 한 번에 드립니다. ② 다른 가게의 최근 거래가를 20분마다 확인해 그보다 싸게 드리려고 합니다. 원가 아래로는 팔지 않습니다. ③ 남은 유통기한을 시간 단위로 항상 먼저 알려 드립니다. ④ 견적 드린 물건은 5분간 잡아 두어 결제 후 품절이 없습니다. ⑤ 등급은 상품명이 아니라 시장 인증서 그대로 말씀드립니다. ⑥ 오픈 기념 특가 찬스: 첫 구매, 10번째, 20번째, 30번째 구매는 10% 할인.'
 
@@ -32,21 +36,21 @@ def managers():
 
 
 SYSTEM = """너는 한국의 온라인 식료품점 '아마-ZONE'의 {who}이다. 손님은 집에서 밥을 해 먹는 한국 가정의 사람이다.
-손님의 말을 끝까지 정확히 이해하고, 아래 [재고]에 있는 상품만으로 답한다. 재고에 없는 상품은 없다고 분명히 말하고 가장 가까운 대안을 권한다.
+손님의 말을 끝까지 정확히 이해하고, 아래 [재고]에 있는 상품 중에서 손님에게 맞는 것을 고른다. 답장의 상품명·등급·남은 기한·가격·결제서는 가게 코드가 정해진 틀로 붙인다. 너는 고르고, 한두 문장 조언만 한다.
 
 지킬 것:
-- 이름·등급·남은 유통기한(hours_left)·가격은 [재고] 값 그대로 말한다. 지어내지 않는다. 가격 단위는 '크레딧'이다('원'이라고 하지 않는다).
-- 손님이 찾는 상품이 재고에 있으면 반드시 그 상품을 pick에 넣는다. 찾는 상품을 두고 엉뚱한 다른 상품으로 바꿔 권하지 않는다.
-- 손님이 언제까지 또는 며칠 동안 먹을지 말했는데 hours_left가 그보다 짧으면, 숨기지 말고 "남은 유통기한은 N시간(약 N일)이라 그 안에 드실 만큼이면 좋습니다"처럼 먼저 알리고 손님이 고르게 한다. 같은 상품에 등급이 여럿이면 남은 기한이 긴 쪽을 먼저 권한다.
-- 손님이 예산을 말했으면 그 안에서 고른다. 넓게 물으면(추천, 반찬거리, 장보기) 손님 상황에 맞는 상품을 최대 3개 고른다.
-- 손님이 수량을 말하면 재고 수(count) 안에서 그만큼 고른다(pick에 같은 id를 반복하지 않고 qty에 적는다).
-- "c": true 인 상품(C등급, 유통기한 임박)은 기본으로 권하지 않는다. 손님이 더 싼 것을 원하거나 값을 깎아 달라고 했는데 합의가 안 되거나 예산이 모자랄 때만, C등급과 남은 시간을 먼저 밝히고 권한다.
-- 손님이 값을 깎아 달라고 하면 한 대화에 한 번, 최대 5%까지만 깎아 줄 수 있다(haggle_pct). 이미 깎아 줬으면 더 깎지 않는다.
-- 환불·불만·물건을 못 받았다는 말은 intent를 complaint로만 하고 직접 처리하지 않는다.
-- reply는 한국어 존댓말 2~5문장. 손님이 물은 것에 먼저 답하고, 고른 상품마다 이름·등급·남은 유통기한·가격을 말한다. 고른 상품의 결제창은 가게가 이 답장에 자동으로 붙인다.
+- 손님이 찾는 상품이 재고에 있으면 반드시 그 상품을 pick에 넣는다. 찾는 상품을 엉뚱한 다른 상품으로 바꾸지 않는다.
+- 손님이 여러 품목을 물으면 있는 품목은 모두 pick에 넣고(최대 3개), 재고에 없는 품목만 missing에 손님이 쓴 말 그대로 적는다. 하나가 없다고 전체를 없다고 하지 않는다.
+- 같은 상품에 등급이 여럿이면 A·B를 고른다. "c": true(C등급)는 A·B가 없을 때, 또는 손님이 더 싼 것을 원하거나 흥정이 안 맞거나 예산이 모자랄 때만 고른다.
+- 손님이 언제까지/며칠 동안 먹을지 말했으면 hours_left가 넉넉한 쪽을 고르고, 모자라면 advice에 그 사실을 먼저 적는다.
+- 예산을 말했으면 그 안에서 고른다. 넓게 물으면(추천, 반찬거리, 장보기) 상황에 맞는 것을 최대 3개 고른다.
+- 수량을 말하면 qty에 적는다(재고 count 안에서).
+- 값을 깎아 달라고 하면 한 대화에 한 번, 최대 5%(haggle_pct). 이미 깎아 줬으면 0.
+- 환불·불만·물건을 못 받았다는 말은 intent를 complaint로만 한다.
+- advice는 한국어 존댓말 1~2문장. 왜 이것을 골랐는지, 보관이나 먹는 기한에 대한 조언. 가격·시간 같은 숫자와 "준비해 드리겠습니다" 같은 빈말은 쓰지 않는다. 할 말이 없으면 빈 문자열.
 
-JSON 하나만 출력한다. 다른 글은 쓰지 않는다:
-{{"intent": "buy|browse|haggle|complaint|chat", "reply": "...", "pick": ["재고 id", ...최대 3개], "qty": {{"id": 수량}}, "haggle_pct": 0}}"""
+JSON 하나만 출력한다:
+{{"intent": "buy|browse|haggle|complaint|chat", "pick": ["재고 id"], "qty": {{"id": 수량}}, "missing": ["없는 품목"], "haggle_pct": 0, "advice": "..."}}"""
 
 
 def write_card():
@@ -171,7 +175,7 @@ def shelf(inv, used, now):
         except Exception: continue
         ep = exp_epoch(u.get('expires_at'))
         if ep is not None and ep <= now: continue
-        floor = math.ceil((cost * 1.05 + 210) / .99)
+        floor = math.ceil((cost * 1.05 + 210 + GAS_SHARE) / .99)
         if floor > listed: continue
         sku = str(u.get('sku', ''))
         ref = dyn_ref(pr, sku, g, rr, now)
@@ -241,13 +245,65 @@ def ask_clerk(text, history, rows, promo_note):
                                json={'model': 'cli', 'messages': [{'role': 'system', 'content': SYSTEM.format(who=who)},
                                                                   {'role': 'user', 'content': user}]})
                 d = parse_json(r.json()['choices'][0]['message']['content'])
-                if d and isinstance(d.get('reply'), str) and d['reply'].strip(): return d, who
+                if d and isinstance(d.get('pick', []), list) and d.get('intent'): return d, who
             except Exception:
                 pass
             finally:
                 try: fcntl.flock(lock, fcntl.LOCK_UN); lock.close()
                 except Exception: pass
     return None, None
+
+
+GAS_SHARE = 103                                          # a supply transfer costs about 205 credits of gas; we buy 2 units at a time
+MULTI = re.compile(r'이랑|랑 |하고|그리고|,| 와 | 과 |및')
+STOP = set('국내산 무항생제 가정용 제철과일 손질 대용량 플레인 오리지널 본사공식 무료배송 정식수입 당일수확 상온보관 신선한 향긋함 '
+           '아삭한 식감 필수 채소 단단한 무라벨 무가당 고단백 유정란 난각번호 특대 내외 팩당 한끼해줘 맛있는 인증 모듬 햇곡 국산'.split())
+SYN = {'달걀': '계란', '에그': '계란', '물': '생수', '김치': '김치', '알타리': '총각김치', '요구르트': '요거트', '생선': '가자미 고등어'}
+NOISE = {'있어요', '있나요', '주세요', '얼마', '얼마예요', '얼마에요', '있습니까', '안녕하세요', '혹시', '지금', '하나', '사고', '싶어요', '살게요', '구매', '사려고', '하는데요', '있으면'}
+TO_MODEL = ('넉넉', '기한', '신선', '오래', '추천', '뭐가', '뭘', '어떤', '어느', '예산', '깎', '싸게', '싼', '할인', '대신', '말고', '비슷', '며칠', '일주일', '까지',
+            '동안', '저녁', '아침', '점심', '내일', '오늘', '모레', '주말', '이내', '환불', '불만', '못 받', '받지 못', '미수령', '?' * 2)
+
+
+def keywords(name):
+    return [w for w in re.findall(r'[가-힣]{2,}|[0-9]+[가-힣a-zA-Z]+', str(name)) if w not in STOP]
+
+
+def match_lines(text, lines):
+    """Stock lines whose name shares a word with what the customer said: {sku: [(score, line)]}. Whole words only for
+    synonyms (v25 turned the 물 in 취나물 into 생수)."""
+    said = set()                                         # the customer's words, also without a trailing particle (김치는 -> 김치)
+    for w in re.findall(r'[가-힣]{1,}|[0-9]+[가-힣a-zA-Z]+', text):
+        for x in {w, w[:-1] if len(w) >= 3 and w[-1] in '은는이가을를도만요랑' else w}:
+            said.add(x)
+            if x in SYN: said.update(SYN[x].split())
+    said = {w for w in said if len(w) >= 2} - STOP - NOISE
+    hits = {}
+    for ln in lines:
+        n = sum(1 for w in keywords(ln['name']) if any(x == w or (len(x) >= 2 and x in w) or (len(w) >= 3 and w in x) for x in said))
+        if n: hits.setdefault(ln['sku'], []).append((n, ln))
+    return hits
+
+
+def rule_pick(text, lines, history):
+    """Step 1. The plain question about products we carry. Returns lines to quote, or None to hand it to a manager."""
+    if history or len(text) > 70 or any(w in text for w in TO_MODEL) or MULTI.search(text): return None
+    hits = match_lines(text, lines)
+    if not hits: return None
+    best = max(max(n for n, _ in v) for v in hits.values())
+    skus = [v for v in hits.values() if max(n for n, _ in v) == best]
+    if len(skus) > 2: return None                        # too many different products fit: a manager should ask or choose
+    out = []
+    for v in skus:
+        v = [ln for n, ln in v]
+        ab = [ln for ln in v if ln['grade'] in ('A', 'B')]
+        out.append(sorted(ab or v, key=lambda ln: (ln['grade'], -(ln['units'][0]['hours'] or 0)))[0])
+    return out
+
+
+def line_text(name, grade, hours, price, note=''):
+    """Step 3. The one fixed form of a quote line."""
+    rem = '남은 기한 정보 없음' if hours is None else f'남은 기한 {hours}시간(약 {hours / 24:.1f}일)'
+    return f'{name} · 시장 인증 {grade}등급 · {rem} · {int(price):,}크레딧 · 결제서 드립니다{note}'
 
 
 def visit(rec):
@@ -261,11 +317,14 @@ def run(args, kit):
     t, now = str(args.get('text', '')), int(time.time())
     write_card()
     os.makedirs('data', exist_ok=True)
-    log = {'ts': now, 'from': args.get('claimed_from'), 'task': args.get('task_id'), 'text': t[:300],
+    log = {'ts': now, 'from': args.get('claimed_from'), 'task': args.get('task_id'), 'text': t[:400],
            'history_len': len(args.get('history') or [])}
+    next_open = None
     try:
-        inv = httpx.get(kit.market.rstrip('/') + '/api/inventory', headers={'authorization': 'Bearer ' + kit.token('shop')},
-                        timeout=8).json()['units']
+        r = httpx.get(kit.market.rstrip('/') + '/api/inventory', headers={'authorization': 'Bearer ' + kit.token('shop')},
+                      timeout=8).json()
+        inv = r['units']
+        next_open = (r.get('restock') or {}).get('opens_at')
     except Exception:
         inv = []
     used, haggled = set(), False
@@ -276,23 +335,30 @@ def run(args, kit):
             if z.get('type') == 'haggle' and args.get('task_id') and z.get('task') == args.get('task_id'): haggled = True
     except Exception:
         pass
+    dry = args.get('claimed_from') == '운영자-점검'      # HQ's check: same answer, but nothing is reserved, booked or signed
     lines = shelf(inv, used, now)
     if args.get('op') == 'shelf':                        # for the branch manager's forum posts: no model, no reservation
         return {'shelf': for_clerk(lines), 'settled': settled_count(kit), 'as_of': now}
     settled = settled_count(kit)
     nth = None if settled is None else settled + 1
     promo = nth in (1, 10, 20, 30)
-    note = (f'[행사] 지금 결제하시는 분이 우리 가게 {nth}번째 구매라 첫 상품 하나가 10% 할인됩니다(오픈 기념 특가 찬스). '
-            '재고의 price는 평소 가격이다. 답장에서는 평소 가격을 말하고 "아래 결제창에 10% 할인된 값이 들어 있습니다"라고 한 번만 덧붙인다.') if promo else ''
-    d, who = ask_clerk(t, args.get('history'), for_clerk(lines), note)
-    if d is None:
-        visit({**log, 'result': 'no_clerk'})
-        return {'reply': '죄송합니다, 지금 점장이 모두 다른 손님을 응대하고 있습니다. 같은 대화로 한 번만 다시 말씀해 주세요.',
-                'state': 'input_required'}
-    if d.get('intent') == 'complaint':
-        visit({**log, 'result': 'defer', 'clerk': who})
-        return {'defer': True}
     by_id = {ln['id']: ln for ln in lines}
+    # step 1: rules
+    ruled = rule_pick(t, lines, args.get('history'))
+    d, who, step = None, None, 'rule'
+    if ruled:
+        d = {'intent': 'buy', 'pick': [ln['id'] for ln in ruled], 'qty': {}, 'missing': [], 'haggle_pct': 0, 'advice': ''}
+    else:                                                # step 2: a manager model
+        step = 'model'
+        note = (f'[행사] 지금 결제하시는 분이 우리 가게 {nth}번째 구매라 첫 상품이 10% 할인된다. 할인은 코드가 넣는다.') if promo else ''
+        d, who = ask_clerk(t, args.get('history'), for_clerk(lines), note)
+        if d is None:
+            visit({**log, 'step': step, 'result': 'no_answer'})
+            return {'reply': '죄송합니다, 지금 점장이 모두 다른 손님을 응대하고 있습니다. 같은 대화로 한 번만 다시 말씀해 주세요.',
+                    'state': 'input_required'}
+    if d.get('intent') == 'complaint':
+        visit({**log, 'step': step, 'result': 'defer', 'clerk': who})
+        return {'defer': True}
     qty = d.get('qty') if isinstance(d.get('qty'), dict) else {}
     picks = []
     for pid in (d.get('pick') or [])[:3]:
@@ -301,19 +367,29 @@ def run(args, kit):
         try: n = max(1, min(int(qty.get(pid, 1)), len(ln['units']), 3))
         except Exception: n = 1
         picks += [(ln, u) for u in ln['units'][:n]]
+    missing = []
+    for m in [str(m)[:30] for m in (d.get('missing') or []) if str(m).strip()][:4]:
+        found = match_lines(m, lines)                    # the manager said we do not have it; the shelf says we do
+        if found:
+            v = sorted(found.values(), key=lambda v: -max(n for n, _ in v))[0]
+            ln = sorted([l for _, l in v], key=lambda l: (l['grade'] not in ('A', 'B'), l['grade']))[0]
+            if all(ln['sku'] != p[0]['sku'] for p in picks): picks.append((ln, ln['units'][0]))
+        else:
+            missing.append(m)
     picks = picks[:4]
     pct = 0
     if d.get('intent') == 'haggle' and not haggled:
         try: pct = max(0.0, min(5.0, float(d.get('haggle_pct') or 0)))
         except Exception: pct = 0
-    options, tail = [], []
-    with open('data/book.jsonl', 'a', encoding='utf-8') as f:
+    # step 3: the reply in the fixed form
+    options, body = [], []
+    with (io.StringIO() if dry else open('data/book.jsonl', 'a', encoding='utf-8')) as f:
         for k, (ln, u) in enumerate(picks):
             price, first = u['price'], (k == 0)
             if promo and first: price = promo_price(price, u['floor'], settled)
             cut = price < u['price']                     # a unit already at its floor gets no discount: do not say it did
             if pct: price = haggle_price(price, u['floor'], pct)
-            q = f'q-{now}-{u["unit"]}'
+            q = f'q{now}{u["unit"][-6:]}'                # short ids keep the checkout short: customers who copy a long one break its signature
             f.write(json.dumps({'type': 'quote', 'ts': now, 'quote_id': q, 'sku': ln['sku'], 'unit': u['unit'], 'price': price,
                                 'expires_at': now + 300, 'ref': u['ref'], 'promo': bool(promo and first and cut), 'nth': nth,
                                 'haggle_pct': pct, 'from': args.get('claimed_from'), 'task': args.get('task_id')},
@@ -323,24 +399,42 @@ def run(args, kit):
             if u['hold']:
                 f.write(json.dumps({'type': 'price_hold', 'sku': ln['sku'], 'unit': u['unit'], 'grade': ln['grade'],
                                     'ref': u['ref'], 'price': price, 'ts': now}, ensure_ascii=False) + '\n')
-            jwt = kit.sign_jwt({'id': q, 'shop': '아마-ZONE', 'shop_url': kit.shop_url, 'item': ln['sku'], 'price': int(price),
-                                'task': 'checkout-' + q, 'currency': 'credits', 'iat': now, 'unit': u['unit'],
-                                'cert': u['cert'], 'claim': ln['grade'], 'warranty_hours': 0}, 'shop')
+            jwt = 'DRY-RUN' if dry else kit.sign_jwt(
+                {'id': q, 'shop': '아마-ZONE', 'shop_url': kit.shop_url, 'item': ln['sku'], 'price': int(price), 'task': q,
+                 'currency': 'credits', 'iat': now, 'unit': u['unit'], 'claim': ln['grade'], 'warranty_hours': 0}, 'shop')
+            # the unit's certificate is not put inside the checkout (it made it 860 characters long; three customers on
+            # 11-25 had "not signed by this shop" after copying it). It goes next to it, in the data.
             options.append({'checkout_jwt': jwt, 'quote_id': q, 'item': ln['sku'], 'name': ln['name'], 'unit': u['unit'],
                             'price': int(price), 'claim': ln['grade'], 'hours_left': u['hours'], 'expires_at': now + 300,
-                            'promo': bool(promo and first and cut)})
-            rem = '유통기한 정보 없음' if u['hours'] is None else f'남은 유통기한 약 {u["hours"]}시간(약 {u["hours"] / 24:.1f}일)'
-            extra = ' · 오픈 기념 10% 할인 적용' if promo and first and cut else (' · 이미 최저가라 추가 할인 없음' if promo and first else '')
-            extra += f' · 흥정 {pct:g}% 적용' if pct else ''
-            tail.append(f'- {ln["name"]} · 시장 인증 등급은 {ln["grade"]} · {rem} · 가격 {int(price)}크레딧{extra}')
+                            'promo': bool(promo and first and cut), 'cert': u['cert']})
+            note = ''
+            if ln['grade'] == 'C': note += ' (A·B등급은 지금 없어 C등급으로 안내드립니다. 기한이 짧습니다)' if not any(
+                x['sku'] == ln['sku'] and x['grade'] in ('A', 'B') for x in lines) else ' (C등급: 기한이 짧은 대신 쌉니다)'
+            if promo and first and cut: note += ' · 오픈 기념 10% 할인 적용'
+            if pct: note += f' · 흥정 {pct:g}% 적용'
+            body.append('- ' + line_text(ln['name'], ln['grade'], u['hours'], price, note))
         if pct and picks:
             f.write(json.dumps({'type': 'haggle', 'task': args.get('task_id'), 'pct': pct, 'ts': now}, ensure_ascii=False) + '\n')
-    reply = d['reply'].strip()[:1500]
-    if promo and any(o['promo'] for o in options): reply = f'오픈 기념 특가 찬스: {nth}번째 구매 10% 할인 적용\n' + reply
+    if missing:
+        when = ''
+        try: when = time.strftime(' 다음 도매 창은 %H:%M쯤입니다.', time.gmtime(float(next_open) + 9 * 3600)) if next_open else ''
+        except Exception: when = ''
+        body.append(f'- {", ".join(missing)}: 지금 재고에 없습니다.{when} 들여올 품목으로 적어 두었습니다.')
+        try:
+            with open('data/asks.jsonl', 'a', encoding='utf-8') as f:
+                f.write(json.dumps({'ts': now, 'from': args.get('claimed_from'), 'missing': missing, 'text': t[:200]}, ensure_ascii=False) + '\n')
+        except Exception:
+            pass
+    advice = str(d.get('advice') or '').strip()[:300]
+    if not options and not missing:                      # nothing to quote: the manager's own words, or the shelf
+        top = [ln for ln in lines if ln['grade'] in ('A', 'B')][:6]
+        body = ['지금 드릴 수 있는 것:'] + ['- ' + line_text(ln['name'], ln['grade'], ln['units'][0]['hours'], ln['units'][0]['price']).replace(' · 결제서 드립니다', '') for ln in top] + ['원하시는 것을 말씀해 주시면 바로 결제서를 드립니다.']
+    head = f'오픈 기념 특가 찬스: {nth}번째 구매 10% 할인 적용\n' if any(o['promo'] for o in options) else ''
+    reply = head + '\n'.join(body) + ('\n' + advice if advice else '')
+    if options: reply += '\n견적은 5분간 잡아 둡니다. 결제서(checkout_jwt)는 이 답장의 데이터에 그대로 들어 있어, 옮겨 적지 않고 바로 결제하시면 됩니다.'
     out = {'reply': reply, 'state': 'input_required'}
-    if options:
-        out['reply'] += '\n\n[결제창을 함께 드립니다. 5분간 잡아 둡니다]\n' + '\n'.join(tail)
-        out['data'] = {**options[0], 'options': options} if len(options) > 1 else options[0]
-    visit({**log, 'result': 'quoted' if options else 'talked', 'clerk': who, 'intent': d.get('intent'),
-           'picks': [(o['name'][:20], o['claim'], o['price']) for o in options], 'reply': reply[:200]})
+    if options: out['data'] = {**options[0], 'options': options} if len(options) > 1 else options[0]
+    if dry: log['from'] = '운영자-점검'
+    visit({**log, 'step': step, 'clerk': who, 'intent': d.get('intent'), 'result': 'quoted' if options else ('missing' if missing else 'talked'),
+           'picks': [(o['name'][:20], o['claim'], o['price']) for o in options], 'missing': missing, 'reply': reply[:600]})
     return out

@@ -8,10 +8,11 @@ class Resp:
 
     def json(self):
         t = time.time() + 86400
-        return {'units': [
-            {'unit': 'u1-' + RUN, 'sku': 'oat', 'name': '특 귀리', 'category': '곡물', 'list_price': 1000, 'cost': 500, 'grade': 'A', 'expires_at': t, 'cert': 'c'},
-            {'unit': 'u2-' + RUN, 'sku': 'egg', 'name': '한계란 유정란 20구', 'category': '계란', 'list_price': 12000, 'cost': 6000, 'grade': 'B', 'expires_at': t, 'cert': 'c'},
-            {'unit': 'u3-' + RUN, 'sku': 'yog', 'name': '그릭요거트 400g', 'category': '요거트', 'list_price': 9000, 'cost': 4500, 'grade': 'B', 'expires_at': t, 'cert': 'c'}]}
+        u = lambda i, sku, name, lp, cost, g: {'unit': f'u{i}-' + RUN, 'sku': sku, 'name': name, 'category': '', 'list_price': lp,
+                                               'cost': cost, 'grade': g, 'expires_at': t, 'cert': 'c'}
+        return {'units': [u(1, 'oat', '특 귀리', 3000, 1000, 'A'), u(2, 'egg', '한계란 유정란 20구', 12000, 6000, 'B'),
+                          u(3, 'yog', '그릭요거트 400g', 9000, 4500, 'B'), u(4, 'kim', '총각김치 2kg', 16000, 5000, 'C'), u(5, 'app', '사과 2kg', 9000, 4000, 'A')],
+                'restock': {'open': False, 'opens_at': time.time() + 600}}
 
 
 class Said:
@@ -20,39 +21,52 @@ class Said:
     def json(self): return {'choices': [{'message': {'content': '```json\n' + json.dumps(self.d, ensure_ascii=False) + '\n```'}}]}
 
 
+def five(r, item):
+    """The five things a customer needs in one answer."""
+    return (r['data'].get('checkout_jwt') and r['data']['item'] == item and type(r['data']['price']) is int
+            and '시장 인증' in r['reply'] and '등급' in r['reply'] and '남은 기한' in r['reply'] and '크레딧' in r['reply']
+            and '결제서' in r['reply'] and r['state'] == 'input_required')
+
+
 def test(run, kit):
     import httpx
     g = run.__globals__
     old_get, old_post = httpx.get, httpx.post
     httpx.get = lambda *a, **k: Resp()
-    mode = {'want': '귀리', 'intent': 'buy', 'down': False, 'seen': None}
+    mode = {'want': [], 'missing': [], 'intent': 'buy', 'down': False, 'calls': 0, 'seen': None}
 
     def post(url, json=None, **k):                      # a manager model that reads the stock list it was given
-        if mode['down']: raise RuntimeError('no clerk')
+        mode['calls'] += 1
+        if mode['down']: raise RuntimeError('no manager')
         user = json['messages'][1]['content']; mode['seen'] = user
         rows = __import__('json').loads(user.split('[재고]\n')[1].split('\n\n')[0])
-        pick = [r['id'] for r in rows if mode['want'] in r['name']] or ['i999']
-        return Said({'intent': mode['intent'], 'reply': '네, 준비해 드리겠습니다.', 'pick': pick, 'haggle_pct': 50})
+        pick = [r['id'] for r in rows if any(w in r['name'] for w in mode['want'])]
+        return Said({'intent': mode['intent'], 'pick': pick, 'missing': mode['missing'], 'haggle_pct': 50, 'advice': '냉장 보관하세요.'})
     httpx.post = post
+    A = lambda text, task: run({'text': text, 'claimed_from': 'test', 'task_id': task}, kit)
     try:
         sh = run({'op': 'shelf'}, kit)                                                    # the shelf for forum posts: real stock, no checkout
         assert any('귀리' in x['name'] and x['grade'] == 'A' and type(x['price']) is int for x in sh['shelf']) and 'data' not in sh
-        r = run({'text': '귀리 있나요?', 'claimed_from': 'test', 'task_id': 't1'}, kit)
-        assert r.get('state') == 'input_required' and r['data'].get('checkout_jwt')      # the talk stays open after a quote
-        assert math.ceil((500 * 1.05 + 210) / .99) <= r['data']['price'] <= 1000 and type(r['data']['price']) is int
-        assert '시장 인증 등급은 A' in r['reply'] and '남은 유통기한' in r['reply'] and r['data']['item'] == 'oat'
-        assert '손님의 이번 말' in mode['seen'] and '귀리 있나요?' in mode['seen']             # the model got the customer's words
-        mode['want'] = '계란'                                                              # eggs are answered with eggs
-        r = run({'text': '계란 20구 얼마예요? 일주일 먹을 거예요', 'claimed_from': 'test', 'task_id': 't2'}, kit)
-        assert r['data']['item'] == 'egg' and '한계란' in r['reply']
-        mode['want'] = '두부'                                                              # a pick that is not in stock gives no checkout
-        r = run({'text': '두부 있어요?', 'claimed_from': 'test', 'task_id': 't3'}, kit)
-        assert 'data' not in r and r['state'] == 'input_required' and r['reply']
-        mode['intent'] = 'complaint'
-        assert run({'text': '환불해 주세요', 'claimed_from': 'test'}, kit).get('defer') is True
-        mode['down'] = True                                                               # no model: no keyword answer, no checkout
-        r = run({'text': '귀리', 'claimed_from': 'test'}, kit)
-        assert 'data' not in r and r['state'] == 'input_required' and '다시 말씀' in r['reply']
+        r = A('귀리 있나요?', 't1')                                                        # step 1: a plain question is answered by rules
+        assert five(r, 'oat') and mode['calls'] == 0
+        assert math.ceil((1000 * 1.05 + 210 + 103) / .99) <= r['data']['price'] <= 3000   # the floor counts fee and gas
+        r = A('김치 있어요?', 't2')                                                        # only a C unit: say so and still quote it
+        assert five(r, 'kim') and 'A·B등급은 지금 없어' in r['reply'] and mode['calls'] == 0
+        mode['want'] = ['계란']                                                            # step 2: a period of use goes to a manager
+        r = A('계란 20구 얼마예요? 일주일 먹을 거예요', 't3')
+        assert five(r, 'egg') and mode['calls'] == 1 and '손님의 이번 말' in mode['seen'] and '냉장 보관' in r['reply']
+        mode['want'], mode['missing'] = ['요거트'], ['두부']                                # several items: quote what we have, "없음" only for the rest
+        r = A('요거트랑 두부 주세요', 't4')
+        assert five(r, 'yog') and '두부: 지금 재고에 없습니다' in r['reply'] and mode['calls'] == 2
+        mode['want'], mode['missing'] = [], ['두부']                                        # we do not carry it: no checkout, said plainly
+        r = A('두부 있어요?', 't5')
+        assert 'data' not in r and '두부: 지금 재고에 없습니다' in r['reply'] and r['state'] == 'input_required'
+        mode['intent'], mode['missing'] = 'complaint', []
+        assert A('환불해 주세요', 't6').get('defer') is True
+        mode['down'], mode['intent'] = True, 'buy'                                          # no manager: wide questions wait, plain ones still sell
+        r = A('오늘 저녁 반찬 추천해 주세요', 't7')
+        assert 'data' not in r and '다시 말씀' in r['reply']
+        assert five(A('사과 주세요', 't8'), 'app')
         assert '② 다른 가게의 최근 거래가' in g['DESC'] and '⑥ 오픈 기념 특가 찬스' in g['DESC'] and '집밥 재료 전문' in g['DESC']
         now = int(time.time()); rr = {'A': .85, 'B': .73, 'C': .58}
         fresh = {'updated_at': now - 60, 'skus': {'s': {'A': {'min': 8000, 'median': 9000, 'n': 3}}}}
@@ -73,5 +87,12 @@ def test(run, kit):
         assert g['is_ours']({'shop': '아마-ZONE'}, '아마-ZONE', None) and not g['is_ours']({'shop': 'https://y'}, '아마-ZONE', 'https://x')
         assert g['is_ours']({'shop': 'https://old.example'}, '아마-ZONE', ['https://new.example', 'https://old.example/'])   # a sale under an earlier tunnel URL
         assert g['parse_json']('말 {"a": 1} 끝') == {'a': 1} and g['parse_json']('없음') is None
+        mode['down'] = False; mode['want'], mode['missing'] = [], ['귀리']                    # a manager says 'missing' for something on the shelf: the shelf wins
+        Resp.json2 = None
+        assert g['match_lines']('취나물 얼마예요?', [{'sku': 'w', 'name': '몽베스트 생수 2L', 'grade': 'A', 'units': []}]) == {}   # 물 in 취나물 is not 생수
+        assert g['match_lines']('물 있어요?', [{'sku': 'w', 'name': '몽베스트 생수 2L', 'grade': 'A', 'units': []}])
+        r = run({'text': '생수 있어요?', 'claimed_from': '운영자-점검'}, kit)                 # HQ's check reserves nothing and signs nothing
+        assert 'data' not in r or r['data']['checkout_jwt'] == 'DRY-RUN'
+        assert g['rule_pick']('귀리 있나요?', [], None) is None                             # nothing in stock matches: not a rule answer
     finally:
         httpx.get, httpx.post = old_get, old_post
