@@ -188,8 +188,10 @@ class Model:
             raise TimeoutError(f"the model did not answer within {timeout} s")
         if "err" in box:
             raise box["err"]
+        self.last_response_meta = {"finish_reason": box["out"]["choices"][0].get("finish_reason")}
         if box["out"].get("usage"):
-            log("[llm] " + json.dumps({"model": self.model, "usage": box["out"]["usage"]}))
+            log("[llm] " + json.dumps({"model": self.model, "usage": box["out"]["usage"],
+                                      **self.last_response_meta}))
         return box["out"]["choices"][0]["message"].get("content") or ""
 
 
@@ -560,6 +562,11 @@ class Mind:
                          "Finish with a concise repair report in notes.md and sleep. "
                          "This mode runs one thinking cycle, then pauses for operator review. "
                          "Forge tests run in a fresh temporary state directory; do not chdir or use live state files.")
+            parts.append("Action format is essential: return an object with string action='forge_tool' and object args. "
+                         "Python source must be valid JSON strings: escape line breaks as \\n and inner double quotes as \\\". "
+                         "Do not use triple-quoted strings, Python dict syntax, or a prose-only proposed implementation. "
+                         "If a response is rejected for format, resend the complete corrected action; no forge occurred. "
+                         "Never describe an unexecuted action as a completed repair.")
         parts.append("Signed checkout transport: tool results return checkout_ref instead of signed bytes. "
                      "Tool implementations MUST return checkout_jwt containing the original signed token. "
                      "Only the harness creates checkout_ref after verifying and storing that token. "
@@ -629,8 +636,23 @@ class Mind:
             move = parse(raw)
             messages.append({"role": "assistant", "content": raw})
             if move is None:
-                messages.append({"role": "user", "content": "Observation: no move found. Answer with one JSON object: "
-                                                            '{"thought": "...", "action": "<tool name>", "args": {...}}'})
+                # A missing move used to disappear from the evidence, hiding the actual failure.
+                evidence = raw
+                secrets_in_context = list((self.ctx.get("tokens") or {}).values())
+                secrets_in_context.append(getattr(self.model, "key", None))
+                for secret in secrets_in_context:
+                    if isinstance(secret, str) and len(secret) >= 8:
+                        evidence = evidence.replace(secret, "[credential redacted]")
+                self.step_log({"action": "invalid_model_response", "raw": evidence,
+                               "response_chars": len(raw),
+                               "response_meta": getattr(self.model, "last_response_meta", {})})
+                log("[mind] rejected model response: no action was executed; saved format evidence")
+                messages.append({"role": "user", "content": "Observation: REJECTED RESPONSE; no action ran. "
+                                 "Resend the complete intended action as one valid JSON object with string action "
+                                 "and object args. For forge_tool, encode logic and test as JSON strings with escaped "
+                                 "line breaks and quotes. Do not replace the failed action with a success note or sleep. "
+                                 "If the provider truncated the response, make the same repair concise; do not remove "
+                                 "the signature or market-contract requirements to shorten it."})
                 continue
             name = str(move.get("action"))
             args = move.get("args") if isinstance(move.get("args"), dict) else {}

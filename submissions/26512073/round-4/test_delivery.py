@@ -103,6 +103,33 @@ class DeliveryTests(unittest.TestCase):
         cycle.assert_called_once()
         self.assertIn("maintenance cycle completed", mind.model_blocked)
 
+    def test_rejected_response_is_recorded_and_model_can_resubmit(self):
+        token = "offline-registration-secret"
+        key = "offline-provider-secret"
+        bad = '{"action":"forge_tool","args": broken ' + token + key
+        responses = iter([bad, '{"action":"forge_tool","args":{"name":"fixture"}}',
+                          '{"action":"sleep","args":{"seconds":30}}'])
+        def complete(messages):
+            if len(messages) > 3 and messages[-2].get("content") == bad:
+                self.assertIn("REJECTED RESPONSE", messages[-1]["content"])
+            return next(responses)
+        model = types.SimpleNamespace(complete=complete, key=key,
+                                      last_response_meta={"finish_reason": "length"})
+        toolbox = types.SimpleNamespace(tools={}, listing=lambda: "none",
+                                        forge=Mock(return_value={"test": "passed"}))
+        mind = self.mind(model, toolbox)
+        mind.ctx["tokens"] = {"shop": token}
+        with patch.object(kit, "log"):
+            mind.run_once([])
+        toolbox.forge.assert_called_once_with({"name": "fixture"})
+        logs = (self.root / "logs/react.jsonl").read_text(encoding="utf-8")
+        self.assertNotIn(token, logs)
+        self.assertNotIn(key, logs)
+        entry = json.loads(logs.splitlines()[0])
+        self.assertEqual(entry["action"], "invalid_model_response")
+        self.assertEqual(entry["response_meta"]["finish_reason"], "length")
+        self.assertIn("[credential redacted]", entry["raw"])
+
     def test_disk_failure_does_not_register_an_unsaved_checkout(self):
         with patch("checkout_delivery.os.replace", side_effect=OSError("test disk failure")):
             with self.assertRaises(OSError):
@@ -167,6 +194,14 @@ class DeliveryTests(unittest.TestCase):
 
 
 class ModelErrorTests(unittest.TestCase):
+    def test_provider_finish_reason_is_available_for_diagnosis(self):
+        model = kit.Model({"llm": {"base": "market"}}, "https://test.invalid",
+                          {"tokens": {"shop": "offline"}})
+        with patch.object(kit.urllib.request, "urlopen", return_value=io.BytesIO(
+                b'{"choices":[{"finish_reason":"length","message":{"content":"partial"}}]}')):
+            self.assertEqual(model.complete([]), "partial")
+        self.assertEqual(model.last_response_meta, {"finish_reason": "length"})
+
     def test_supervised_call_limit_stops_before_another_request(self):
         model = kit.Model({"llm": {"base": "market", "max_calls": 1}},
                           "https://test.invalid", {"tokens": {"shop": "test"}})

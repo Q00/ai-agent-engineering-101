@@ -101,3 +101,9 @@ The follow-up harness patch runs every forge test in a fresh temporary working d
 All 23 offline harness tests passed in `logs/setup/repair-isolation-tests-20261125T060623Z.txt`. The existing failed business-state fixtures remain intact for evidence. The repair task requests a separate validated business-state schema, without importing test fixtures as real holds.
 
 To apply the changes, press Ctrl+C in the old kit terminal, then run the same `-ModelDesk -RepairOnly -MaxModelCalls 20` command above. Enter the claim at the hidden prompt. The private claim is not available to the coding process, so it cannot perform this authenticated restart on its own. After the model pauses, review generated JWT signatures, mocked economics/expiry cases, hold reconciliation and logs before starting normal trading.
+
+### Rejected repair response
+
+The 16:28–16:31 KST follow-up connected successfully and inspected all checkout versions and entity cards. No replacement was forged: the agent recorded that its proposed action was rejected as `no move found`. It paused after one cycle and the kit later stopped at 16:44 KST. The previous harness did not record rejected response text or provider finish reasons, so the exact malformed content or possible truncation cannot be reconstructed from those logs. Do not describe the checkout as repaired.
+
+The harness now records rejected response text (redacting known registration/API credentials), character count and provider finish reason, and explicitly asks for the complete corrected JSON action before claiming success. Maintenance context explains JSON escaping for generated Python source. These changes preserve the strict parser and do not execute guessed or automatically rewritten code. All 25 offline harness tests passed in `logs/setup/response-format-tests-20261125T074610Z.txt`; a live repair still needs verification.
