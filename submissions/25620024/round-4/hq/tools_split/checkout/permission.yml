@@ -1,0 +1,11 @@
+name: checkout
+description: 결제서·예약. 견적 줄(상품명·시장 인증 등급·남은 기한·가격), 5분 예약과 장부, 서명한 결제서(답장당 하나). args: name, grade, hours, price → 손님이 읽는 견적 줄
+permission:
+  write: [data/book.jsonl]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,9 @@
+name: members
+description: 리뷰·VIP·CS의 기억. 원장에서 센 판매 수, 단골 할인, VIP, 손님 메모, 케어 메모(약속·불편). args: customer → 그 손님에 대해 기억하는 것
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/settle_state.json, data/care.json, data/care_seen.json]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1
