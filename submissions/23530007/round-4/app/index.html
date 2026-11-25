@@ -1243,7 +1243,8 @@ function renderDash() {
     const hrs = (Array.isArray(mt.hourly) ? mt.hourly : []).slice(-12);
     const top = Math.max(1, ...hrs.map(x => num(obj(x).market) || 0));
     const share = num(mt.share_3h);
-    h += `<section class="card span2" aria-label="시장"><h3>시장 거래<span class="r">최근 3시간 점유율 ${share != null ? Math.round(share * 100) + '%' : '—'} · 시장 ${num(mt.market_deals_3h) != null ? int(mt.market_deals_3h) : '—'}건</span></h3>`;
+    const s1 = num(mt.share_1h);
+    h += `<section class="card span2" aria-label="시장"><h3>시장 거래<span class="r">최근 1시간 점유율 <b>${s1 != null ? Math.round(s1 * 100) + '%' : '—'}</b> (시장 ${num(mt.market_deals_1h) != null ? int(mt.market_deals_1h) : '—'}건) · 3시간 ${share != null ? Math.round(share * 100) + '%' : '—'}</span></h3>`;
     if (hrs.length) {
       h += `<div class="hbars" role="img" aria-label="시간대별 시장 거래와 우리 거래">${hrs.map(x => { const o = obj(x), m = num(o.market) || 0, u = num(o.ours) || 0;
         return `<div class="hbar" title="${esc(String(o.hour))}: 시장 ${m}건, 우리 ${u}건"><i style="height:${Math.round(m / top * 88)}px"></i><i class="o" style="height:${Math.round(u / top * 88)}px"></i></div>`; }).join('')}</div>

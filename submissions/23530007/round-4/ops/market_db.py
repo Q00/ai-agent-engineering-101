@@ -478,6 +478,9 @@ def metrics(cfg, hours=24):
             if b[1] == me:
                 mine_by_buyer[buyer].append(b[0])
     repeat = sum(1 for ts_list in mine_by_buyer.values() if max(ts_list) - min(ts_list) >= 1800)
+    market_1h = sum(1 for seq, ts, kind, d in rows if kind == "settle" and ts >= now - HOUR)
+    ours_1h = sum(1 for seq, ts, kind, d in rows if kind == "settle" and ts >= now - HOUR and shop_of(d) == me)
+    share_1h = round(ours_1h / market_1h, 3) if market_1h else None
     cap = S.read_json(cfg["dir"] / "state" / "cap.json", {})
     my_stock = latest_stock.get(me, {})
     held_cost = sum(c for u, c in unit_cost.items() if u not in our_units_sold)
@@ -488,6 +491,7 @@ def metrics(cfg, hours=24):
         "at": int(now),
         "hourly": [{"hour": h, **v} for h, v in sorted(hourly.items())][-24:],
         "share_3h": round(by_shop[me]["deals_3h"] / total_3h, 3) if total_3h else None,
+        "share_1h": share_1h, "market_deals_1h": market_1h,
         "market_deals_3h": total_3h,
         "ours": {"deals_1h": sold_1h, "offers_1h": offers_1h,
                  "conversion_1h": round(sold_1h / offers_1h, 3) if offers_1h else None,

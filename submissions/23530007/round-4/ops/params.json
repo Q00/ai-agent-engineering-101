@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 71,
+  "version": 75,
   "price": {
     "long_life": {
       "d14": 0.92,
@@ -25,12 +25,13 @@
     "floor_margin": 1.08,
     "adj": {
       "신선야채": -0.06,
-      "신선과일": -0.04,
+      "신선과일": -0.06,
       "빵": -0.03,
       "곡물": -0.06,
       "우유/두유": -0.02,
       "요거트": -0.03,
-      "신선생선": -0.02
+      "신선생선": -0.02,
+      "과자": -0.02
     }
   },
   "hold_seconds": 240,
@@ -51,22 +52,22 @@
     "popular_sales_3h": 2,
     "top_sales_3h": 4,
     "max_lines": 40,
-    "min_lot_gain": 700,
+    "min_lot_gain": 500,
     "max_list_price": 300000,
     "goods": false,
     "market_depth": 0.5,
     "qty_max": 8
   },
   "quote": {
-    "fresh48_min_hours": 20,
-    "fresh168_min_hours": 48,
+    "fresh48_min_hours": 12,
+    "fresh168_min_hours": 30,
     "long_min_days": 5,
     "skip_goods_grade": [
       "C"
     ]
   },
   "forum_minutes": 30,
-  "updated": "2026-11-25T11:49:11+09:00",
+  "updated": "2026-11-25T12:27:35+09:00",
   "updated_by": "operator",
   "shelf": {
     "min_units": 160,

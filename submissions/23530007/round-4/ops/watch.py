@@ -700,10 +700,9 @@ class Watch:
                         "다음 창에서 원가 4,000원 미만의 빨리 팔리는 식재료를 SKU당 3~4개씩 사서 목표 개수까지 채우세요. "
                         "pulse가 /api/shops로 경쟁 가게 개수를 읽어 params.shelf 기준으로 목표 개수를 계산하게 되어 있는지도 확인하세요."))
         m = (status.get("metrics") or {})
-        hourly = m.get("hourly") or []
         share3 = m.get("share_3h")
-        last = hourly[-1] if hourly else {}
-        share1 = (last.get("ours", 0) / last["market"]) if last.get("market") else None
+        share1 = m.get("share_1h")                       # the last 60 minutes (not the clock hour)
+        last = {"market": m.get("market_deals_1h") or 0}
         mp["share_text"] = None
         if share3 is not None and (m.get("market_deals_3h") or 0) >= 30 and (share3 < 0.40 or (share1 is not None and last.get("market", 0) >= 15 and share1 < share3 / 2)):
             mp["share_text"] = (f"판매 점유율 하락: 3시간 {share3:.0%}" + (f", 이번 시간 {share1:.0%}" if share1 is not None else "")
