@@ -84,10 +84,26 @@ class RankingTests(unittest.TestCase):
         state = board(10, 100, 1, 2)
         events = [
             {"kind": "join", "data": {"role": "shop", "name": "Alpha", "url": "https://old.example/"}},
-            {"kind": "settle", "data": {"shop": "https://old.example", "amount": 2500, "buyer": "fixture"}},
+            {"kind": "settle", "data": {"shop": "https://old.example", "amount": 2500, "shop_fee": 235, "buyer": "fixture"}},
             {"kind": "supply", "data": {"shop": "Alpha", "qty": 2, "total": 1700, "storage": 12, "fees": 3}},
         ]
         result = compare(state, events)
         top = result["ranked"][0]
         self.assertEqual((top["cash_proxy"], top["sell_through"], top["buyers"]), (550, .5, 1))
         self.assertEqual(result["associations"]["cash_proxy"], {"higher_rank_has_more": 1, "non_tied_pairs": 1})
+
+    def test_sealed_sales_count_without_inventing_amounts_buyers_or_fees(self):
+        state = board(10, 100, 1, 2)
+        events = [
+            {"kind": "settle", "data": {"shop": "Alpha", "amount": 2500, "shop_fee": 242, "buyer": "fixture"}},
+            {"kind": "settle", "data": {"shop": "Alpha", "sealed": True, "order": "sealed-order"}},
+            {"kind": "settle", "data": {"shop": "Beta", "amount": 2000, "shop_fee": 230, "buyer": "other"}},
+        ]
+        result = compare(state, events)
+        top = result["ranked"][0]
+        self.assertEqual((top["settled"], top["visible_unique_buyers"], top["visible_sale_amounts"]), (2, 1, 1))
+        for field in ("gross", "cash_proxy", "buyers"):
+            with self.subTest(field=field):
+                self.assertIsNone(top[field])
+                self.assertEqual(result["associations"][field]["non_tied_pairs"], 0)
+        self.assertEqual(result["ranked"][1]["cash_proxy"], 1770)

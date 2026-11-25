@@ -44,11 +44,16 @@ def compare(board, ledger):
         counts = rows[key]
         if kind == "settle":
             counts["settled"] += 1
-            price = int(data.get("amount") or 0)
-            counts["gross"] += price
-            counts["sale_receipts"] += price - price // 100 - 210
-            if data.get("buyer"):
-                buyers[key].add(data["buyer"])
+            price, fee, buyer = data.get("amount"), data.get("shop_fee"), data.get("buyer")
+            if not data.get("sealed") and type(price) is int and price >= 0:
+                counts["visible_amounts"] += 1
+                counts["gross"] += price
+                if type(fee) is int and 0 <= fee <= price:
+                    counts["visible_receipts"] += 1
+                    counts["sale_receipts"] += price - fee
+            if not data.get("sealed") and isinstance(buyer, str) and buyer:
+                counts["visible_buyers"] += 1
+                buyers[key].add(buyer)
         elif kind == "supply":
             counts["units_in"] += int(data.get("qty") or 0)
             counts["supplies"] += 1
@@ -64,14 +69,20 @@ def compare(board, ledger):
     for key, rank in sorted(board.shops.items(), key=lambda row: row[1].rank or 10**6):
         if rank.rank is not None or key == "@seochanit":
             counts = rows[key]
-            counts["buyers"] = len(buyers[key])
-            counts["cash_proxy"] = counts["sale_receipts"] - counts["merchandise_cost"] - counts["supply_fees"]
+            counts["buyers"] = len(buyers[key]) if counts["visible_buyers"] == counts["settled"] else None
+            counts["cash_proxy"] = (counts["sale_receipts"] - counts["merchandise_cost"] - counts["supply_fees"]
+                                    if counts["visible_receipts"] == counts["settled"] else None)
+            if counts["visible_amounts"] != counts["settled"]:
+                counts["gross"] = None
             counts["sell_through"] = round(counts["settled"] / max(1, counts["units_in"]), 4)
-            ranked.append({"shop": key, "rank": rank.rank, **{metric: counts[metric] for metric in metrics}})
+            ranked.append({"shop": key, "rank": rank.rank, "visible_unique_buyers": len(buyers[key]),
+                           "visible_sale_amounts": counts["visible_amounts"],
+                           **{metric: counts[metric] for metric in metrics}})
     associations = {}
     for metric in metrics:
         pairs = [(higher, lower) for higher, lower in combinations(ranked, 2)
-                 if higher["rank"] and lower["rank"] and higher["rank"] < lower["rank"] and higher[metric] != lower[metric]]
+                 if higher["rank"] and lower["rank"] and higher["rank"] < lower["rank"]
+                 and higher[metric] is not None and lower[metric] is not None and higher[metric] != lower[metric]]
         wins = sum(higher[metric] > lower[metric] for higher, lower in pairs)
         associations[metric] = {"higher_rank_has_more": wins, "non_tied_pairs": len(pairs)}
     return {"snapshot_at": board.at, "cursor": board.seq, "shop_count": len(board.shops),
