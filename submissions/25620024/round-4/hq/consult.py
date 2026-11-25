@@ -73,9 +73,32 @@ def main():
                "customer_said": v.get("text", "")[:220], "we_said": (v.get("reply") or "")[:200]} for v in odd + bought]
     policy = json.loads((root / "policy.json").read_text(encoding="utf-8"))
     pol = {k: policy.get(k) for k in ("price", "stock", "promo", "refund", "needs_hq_approval")}
-    prev = [c for c in jl(root / "hq" / "consults.jsonl", 3)]
-    open_props = [{"id": f"{c['ts']}-{i}", **{k: p[k] for k in ("problem", "proposal", "pass_line", "stop_line")}}
-                  for c in prev for i, p in enumerate((c.get("answer") or {}).get("proposals") or [])][-6:]
+    # Earlier proposals, each with the numbers of the hour it was made in, so that a verdict compares before and after.
+    # One is judged only when it is at least 3 hours old (its pass line reads a window of hours) and has no verdict yet;
+    # until 11-25 22:00 every run was asked to judge every proposal at once and all 25 verdicts were "unclear".
+    snap = lambda m: {k: (m.get("h6") or {}).get(k) for k in ("visits", "quoted", "sales", "conversion", "checkout_refused", "no_answer", "missing", "share")}
+    allc = jl(root / "hq" / "consults.jsonl", 40)
+    judged = {v["id"] for c in allc for v in (c.get("answer") or {}).get("verdicts") or [] if v.get("verdict") in ("keep", "revert")}
+    now_ts = time.time()
+    open_props = []
+    for c in allc:
+        if not c.get("sent"): continue
+        for i, pr in enumerate((c.get("answer") or {}).get("proposals") or []):
+            pid = f"{c['ts']}-{i}"
+            age = (now_ts - c["ts"]) / 3600
+            if pid in judged or age < 3 or age > 24: continue
+            open_props.append({"id": pid, "made_at": c.get("at"), "hours_ago": round(age, 1), "numbers_then": c.get("snapshot"),
+                               **{k: pr[k] for k in ("problem", "proposal", "pass_line", "stop_line")}})
+    open_props = open_props[-4:]
+    needs, reviews = {}, {}
+    try:                                                  # 리뷰팀's ledgers: what customers could not find, what they wrote about us
+        n = json.loads((root / "data" / "needs.json").read_text(encoding="utf-8"))
+        needs = {"asked_us_and_we_had_none": n.get("asked_us", [])[:10], "forum_not_found_or_put_off": [r[:4] for r in n.get("forum", [])[:10]]}
+        r = json.loads((root / "hq" / "review_summary.json").read_text(encoding="utf-8"))
+        reviews = {k: r.get(k) for k in ("members", "wrote_about_us", "bought_and_wrote", "star_reviews")}
+        reviews["newest"] = [{"bought": x.get("bought"), "said": x.get("said", "")[:140]} for x in (r.get("newest") or [])[:5]]
+    except (OSError, ValueError):
+        pass
     sellers = {}
     try: sellers = {k: v for k, v in list(json.loads((root / "data" / "sellers.json").read_text(encoding="utf-8")).get("families", {}).items())[:8]}
     except (OSError, ValueError): pass
@@ -94,16 +117,22 @@ def main():
         f"Alarms now: {json.dumps(last.get('alarms'), ensure_ascii=False)}\n\n"
         f"Customer messages (odd ones first, then ordinary quotes):\n{json.dumps(sample, ensure_ascii=False)}\n\n"
         f"What other shops advertise (posts, shops, median price by product family):\n{json.dumps(sellers, ensure_ascii=False)}\n\n"
+        f"The needs ledger, six hours (asked_us: [what, times, customers]; forum: [family, not found, put off by a short shelf "
+        f"life, customers]):\n{json.dumps(needs, ensure_ascii=False)}\n\n"
+        f"What customers wrote about us on the forum:\n{json.dumps(reviews, ensure_ascii=False)}\n\n"
         f"HQ policy (only the owner changes it):\n{json.dumps(pol, ensure_ascii=False)[:2600]}\n\n"
-        f"Earlier proposals to judge against their own pass and stop lines:\n{json.dumps(open_props, ensure_ascii=False)}\n\n"
-        "Answer in Korean. summary: two sentences on the state of the shop. verdicts: one for each earlier proposal (keep, "
-        "revert, or unclear when the numbers cannot tell yet), with the number you used. proposals: at most three, each with "
+        f"Earlier proposals that are now old enough to judge (numbers_then are the six-hour numbers when each was made; "
+        f"compare with the newest metrics):\n{json.dumps(open_props, ensure_ascii=False)}\n\n"
+        "Answer in Korean. summary: two sentences on the state of the shop, naming which link of the loop is weakest now "
+        "(감지, 상품, 상호작용, 평판). verdicts: one for each earlier proposal listed above and none for others: keep when "
+        "its pass line is met, revert when its stop line is met, unclear only when the numbers truly cannot tell; give the "
+        "then and now numbers you used. proposals: at most three, each with "
         "problem, evidence (the numbers), proposal (what exactly to change), team (세일즈, SCM, 마케팅, 리뷰, VIP, CS, 재경 or 감사), "
         "pass_line and stop_line (numbers the next check can read from the metrics), needs_approval (true when it touches "
         "policy.json, prices, discounts or purchase limits).")
     ans = ask_codex(prompt)
     rec = {"ts": int(time.time()), "at": time.strftime("%m-%d %H:%M", time.gmtime(time.time() + 9 * 3600)), "reason": a.reason,
-           "answer": ans, "sent": not a.dry}
+           "answer": ans, "sent": not a.dry, "snapshot": snap(last)}
     with (root / "hq" / "consults.jsonl").open("a", encoding="utf-8") as f:
         f.write(json.dumps(rec, ensure_ascii=False) + "\n")
     (root / "app" / "consult.json").write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")

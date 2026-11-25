@@ -171,6 +171,7 @@ textarea::placeholder{color:var(--text-mute)}
     <button type="button" data-tab="now">현황</button>
     <button type="button" data-tab="stock">재고</button>
     <button type="button" data-tab="guests">손님</button>
+    <button type="button" data-tab="loop">순환</button>
   </div>
   <div id="panel" hidden></div>
   <div id="scroll"><div id="log"></div></div>
@@ -310,7 +311,7 @@ $('quick').addEventListener('click', e => {
 });
 // Tabs: 대화 (chat and approvals), 현황 (sales), 재고 (the shelf), 손님 (what customers asked). The numbers come from
 // /live.json, which the shop's answering tool rewrites on every customer visit and every forum post.
-let tab = 'chat', live = null, stat = null, met = null;
+let tab = 'chat', live = null, stat = null, met = null, org = null;
 const won = n => Number(n || 0).toLocaleString();
 const rowsHtml = (rows, empty) => rows.length ? `<div class="rows">${rows.join('')}</div>` : `<div class="rows"><div class="empty2">${empty}</div></div>`;
 function panel() {
@@ -338,6 +339,25 @@ function panel() {
     h = `<div class="h">손님이 찾았는데 없던 것</div>` + rowsHtml((L.asks || []).map(([k, n]) => `<div><div class="l">${esc(k)}</div><div class="r">${won(n)}번</div></div>`), '아직 없습니다.')
       + `<div class="h">최근 문의</div>` + rowsHtml((L.recent || []).map(x => { const [t, c] = lab[x.result] || [x.result, '']; return `<div><div class="l">${esc(x.from)}<span class="tag ${c}">${esc(t)}</span><small>${esc(x.text)}</small>${(x.picks || []).length ? `<small>→ ${esc(x.picks.join(', '))}</small>` : ''}</div><div class="r"><small>${esc(x.at)}</small><small>${esc(x.by || '')}</small></div></div>`; }), '아직 문의가 없습니다.');
   }
+  if (tab === 'loop') {
+    // The shop as a loop: sense -> diagnose -> stock -> serve -> reputation -> sense. Every arrow is a real data file with its
+    // age; one that stopped moving is red, what is planned is dashed, the outside world (where we cannot write) is grey.
+    const O = org || {zones: [], links: [], counts: {}}, C = O.counts || {};
+    const st = {live: ['이어짐', 'ok'], stale: ['멈춤', 'fail'], missing: ['파일 없음', 'fail'], planned: ['예정', 'warn'], outside: ['바깥', '']};
+    const zoneOf = {}; O.zones.forEach(z => z.boxes.forEach(b => zoneOf[b.name] = z.id));
+    h = `<div class="kpis"><div class="kpi"><span>이어진 화살표</span><b>${won(C.live)}</b><small>자료가 제때 갱신됨</small></div>
+      <div class="kpi"><span>멈춘 화살표</span><b>${won((C.stale || 0) + (C.missing || 0))}</b><small>있으면 경보</small></div>
+      <div class="kpi"><span>예정</span><b>${won(C.planned)}</b><small>아직 안 만든 것</small></div>
+      <div class="kpi"><span>바깥 세계</span><b>${won(C.outside)}</b><small>직접 쓸 수 없음</small></div></div>
+      <div class="credit" style="margin:0 0 6px">감지 → 이해·진단 → 상품 → 상호작용 → 평판 → 다시 감지</div>`;
+    for (const z of O.zones) {
+      const outl = O.links.filter(l => zoneOf[l.from] === z.id);
+      h += `<div class="h">${esc(z.title)}<small style="font-weight:400;color:var(--text-mute)"> · ${esc(z.who)}</small></div>`
+        + (z.kpi ? `<div class="credit" style="margin:0 0 6px;text-align:left">${esc(z.kpi)}</div>` : '')
+        + rowsHtml(z.boxes.map(b => `<div><div class="l">${esc(b.name)}<small>${esc(b.does)}</small></div><div class="r"><small>${esc(b.runs)}</small></div></div>`), '')
+        + (outl.length ? `<div class="rows" style="margin-top:6px;border-style:dashed">${outl.map(l => { const [t, c] = st[l.state] || [l.state, '']; return `<div><div class="l"><small>${esc(l.from)} → ${esc(l.to)}</small>${l.file ? esc(l.file) : '<span style="color:var(--text-mute)">(파일 아님)</span>'}</div><div class="r"><span class="tag ${c}">${t}</span><small>${l.age_min != null ? won(l.age_min) + '분 전' : ''}</small></div></div>`; }).join('')}</div>` : '');
+    }
+  }
   $('panel').innerHTML = h + (tab !== 'chat' ? `<div class="credit">${esc(L.as_of || '-')} 기준 · 손님이 오거나 재고 글을 올릴 때마다 갱신</div>` : '');
 }
 function setTab(t) {
@@ -350,6 +370,7 @@ $('tabs').addEventListener('click', e => { const b = e.target.closest('button');
 async function pull() {
   try { live = await (await fetch('/live.json?' + Date.now())).json(); } catch (e) {}
   try { met = await (await fetch('/metrics.json?' + Date.now())).json(); } catch (e) {}
+  try { org = await (await fetch('/org.json?' + Date.now())).json(); } catch (e) {}
   if (tab !== 'chat') panel();
   shop();
 }

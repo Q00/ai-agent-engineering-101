@@ -19,6 +19,8 @@ Alarms (each at most once an hour; an alarm starts one diagnosis, consult.py):
   refund_waiting             a customer asked for a refund in the last six hours (the branch manager must close it)
   paid_unconfirmed           a supply payment went out and the purchase was not confirmed
   best_seller_out            something that sold 2+ times here is at 0 on the shelf
+  stale_link                 a data file of the loop stopped being updated (app/org.json, from org_map.py)
+An alarm calls the diagnosis at most once every two hours, whatever its kind.
 """
 import argparse, json, re, subprocess, sys, time
 from pathlib import Path
@@ -80,6 +82,8 @@ def main():
     h1 = window(visits, sales, market, None, now - 3600, now)
     h6 = window(visits, sales, market, None, now - 6 * 3600, now)
     prev5 = window(visits, sales, market, None, now - 6 * 3600, now - 3600)
+    hours = [window(visits, sales, market, None, now - (k + 1) * 3600, now - k * 3600) for k in range(1, 6)]
+    med = lambda key: sorted(h[key] for h in hours)[2]    # the middle hour of the five before: one market-day hour does not move it
 
     # the two managers, last six hours: a sale belongs to the manager who quoted that customer last before it
     mgr = {}
@@ -110,8 +114,13 @@ def main():
     refunds = [x for x in visits if x["ts"] > now - 6 * 3600 and REFUND.search(x.get("text", "")) and "운영 방법" not in x.get("text", "")]
 
     alarms = []
-    if prev5["visits"] >= 30 and h1["visits"] < 0.5 * prev5["visits"] / 5: alarms.append(("visits_down", f"방문 {h1['visits']}번/시간, 앞 5시간 평균 {prev5['visits'] / 5:.0f}"))
-    if prev5["sales"] >= 10 and h1["sales"] < 0.5 * prev5["sales"] / 5: alarms.append(("sales_down", f"판매 {h1['sales']}건/시간, 앞 5시간 평균 {prev5['sales'] / 5:.1f}"))
+    if med("visits") >= 6 and h1["visits"] < 0.5 * med("visits"): alarms.append(("visits_down", f"방문 {h1['visits']}번/시간, 앞 5시간의 가운데 값 {med('visits')}"))
+    if med("sales") >= 2 and h1["sales"] < 0.5 * med("sales"): alarms.append(("sales_down", f"판매 {h1['sales']}건/시간, 앞 5시간의 가운데 값 {med('sales')}"))
+    try:                                                  # the wiring map: a data file that stopped moving
+        stale = [l for l in json.loads((root / "app" / "org.json").read_text(encoding="utf-8")).get("links", []) if l.get("state") == "stale"]
+        if stale: alarms.append(("stale_link", "갱신이 멈춘 자료: " + ", ".join(f"{l['file']}({l['age_min']}분)" for l in stale[:4])))
+    except (OSError, ValueError):
+        pass
     if h1["checkout_refused"] >= 3: alarms.append(("checkout_refused", f"최근 1시간 결제 거절을 말한 손님 {h1['checkout_refused']}명"))
     if h1["visits"] >= 10 and h1["no_answer"] / h1["visits"] >= 0.1: alarms.append(("no_answer", f"최근 1시간 응답 없음 {h1['no_answer']}/{h1['visits']}"))
     if refunds: alarms.append(("refund_waiting", f"최근 6시간 환불을 말한 손님 {len({x['from'] for x in refunds})}명: 처리 확인 필요"))
@@ -135,9 +144,12 @@ def main():
     (root / "app" / "metrics.json").write_text(json.dumps({k: rec[k] for k in ("at", "h1", "h6", "managers_6h", "alarms")}, ensure_ascii=False), encoding="utf-8")
     print(f"[metrics] {rec['at']} 1h: visits {h1['visits']} quoted {h1['quoted']} sales {h1['sales']} conv {h1['conversion']} "
           f"refused {h1['checkout_refused']} share {h1['share']}; alarms {[k for k, _ in alarms]} new {[k for k, _ in fresh]}")
-    if fresh and not a.no_consult:                        # an alarm starts one diagnosis (detached; it uses the owner's Codex plan)
+    last_call = flags.get("_consult_at", 0)               # alarms of different kinds an hour apart called Codex four times in two hours (11-25)
+    if fresh and not a.no_consult and now - last_call > 2 * 3600:
+        flags["_consult_at"] = now
+        flags_p.write_text(json.dumps(flags), encoding="utf-8")
         subprocess.Popen([sys.executable, str(Path(__file__).with_name("consult.py")), "--dir", str(root), "--reason",
-                          "alarm: " + ", ".join(k for k, _ in fresh)], start_new_session=True,
+                          "alarm: " + "; ".join(why for _, why in fresh)], start_new_session=True,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
