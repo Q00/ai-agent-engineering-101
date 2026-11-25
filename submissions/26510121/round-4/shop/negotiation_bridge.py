@@ -73,6 +73,24 @@ def checkout_payload(operation_id, now):
     return {"action": "reconcile"}
 
 
+def checkout_claims(decision, live_unit, *, shop, shop_url, now):
+    """Build the official unsigned claims for one accepted and rechecked stock unit."""
+    if decision.get("action") != "reserve_then_checkout":
+        raise ValueError("an accepted reservation is required")
+    offer, line = decision["offer"], decision["checkout"]
+    expiry, grade = live_unit.get("expires_at"), live_unit.get("grade")
+    if (live_unit.get("unit") != line["unit"] or live_unit.get("sku") != offer["sku"]
+            or grade not in {"A", "B", "C"} or now >= offer["expires_at"]
+            or (expiry is not None and now >= expiry) or type(line["price"]) is not int or line["price"] < 1):
+        raise ValueError("the accepted unit or price must be rechecked")
+    checkout = {"id": decision["request_ref"], "task": decision["operation_id"], "shop": shop,
+                "shop_url": shop_url, "item": offer["sku"], "unit": line["unit"], "price": line["price"],
+                "currency": "credits", "iat": now, "claim": grade}
+    if isinstance(live_unit.get("cert"), dict):
+        checkout["cert"] = live_unit["cert"]
+    return checkout
+
+
 def remember_checkout(operation_id, checkout_jwt):
     return prepare_store().save_checkout_delivery(operation_id, checkout_jwt)
 

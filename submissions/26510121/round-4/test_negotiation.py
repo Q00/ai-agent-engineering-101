@@ -8,6 +8,7 @@ import threading
 import unittest
 
 from shop.negotiation import Stock, Turn, negotiate
+from shop.negotiation_bridge import checkout_claims
 from shop.policy import Item, Lot, Market
 from shop.store import Conflict, Store
 
@@ -97,6 +98,20 @@ class NegotiationTests(unittest.TestCase):
         self.assertEqual(self.store.counts("rule-v4", "bibimbap", "bowl", 6000, 2, 120, 100), (1, 1))
         self.assertEqual(self.store.purchase_preferences("rule-v4", "payer-A", 120), (("bowl", "bibimbap", 2),))
         self.assertFalse(self.store.settle_negotiation("rule-v4", "task", "receipt-2", "payer-A"))
+
+    def test_checkout_claims_use_only_the_accepted_price_and_certified_unit(self):
+        original = self.first_offer()
+        agreed = self.turn("accept", "accept", offer_id=original["id"])
+        unit = {"unit": agreed["checkout"]["unit"], "sku": "bowl", "grade": "B", "expires_at": 185,
+                "cert": {"fixture": True}}
+        identity = {"shop": "fixture", "shop_url": "https://example.invalid", "now": 110}
+        claims = checkout_claims(agreed, unit, **identity)
+        self.assertEqual((claims["price"], claims["unit"], claims["currency"], claims["claim"]),
+                         (3000, unit["unit"], "credits", "B"))
+        with self.assertRaises(ValueError):
+            checkout_claims(agreed, dict(unit, unit="different"), **identity)
+        with self.assertRaises(ValueError):
+            checkout_claims({"action": "offer"}, unit, **identity)
 
     def test_unsigned_expiry_recovers_but_signed_checkout_stays_pending(self):
         offer = self.first_offer()
