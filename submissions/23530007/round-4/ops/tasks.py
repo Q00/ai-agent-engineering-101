@@ -77,7 +77,8 @@ def task_message(t, again=False):
 CHECK_KO = {"fast_restock": "빨리 팔리는 상품이 모자라지 않거나 그 로트를 산 기록", "price_gap_clear": "30분 동안 경쟁가보다 비싼 제안 없음",
             "complaints_drop": "2시간 동안 결제 거절 불만 없음", "orders_pass": "새 판의 여러 품목 주문 시험 통과",
             "probe_holds_zero": "시험 손님에게 묶인 단위 없음", "forum_recent": "포럼에 30분간 우리 글 3개 이상", "forged": "도구 새 판",
-            "offer_field": "새 제안 기록에 필드가 생김", "manual": "진단 역할이 확인"}
+            "offer_field": "새 제안 기록에 필드가 생김", "manual": "진단 역할이 확인",
+            "pay_retry": "손님처럼 제안을 받고 '결제 거절'을 말하면 같은 상품 주문서를 다시 받음"}
 
 
 def _forge_mtime(cfg, tool):
@@ -112,6 +113,17 @@ def check(cfg, t, ws, now):
             return None
         holds = S.read_json(cfg["dir"] / "state" / "a2a_holds.json", {}) or {}
         return not any(isinstance(h, dict) and market_db.is_probe(h.get("who")) and float(h.get("until") or 0) > now for h in holds.values())
+    if c == "pay_retry":                         # ask as a customer: an offer, then "the checkout was rejected"
+        from ask_shop import ask
+        port = (S.read_json(cfg["state_dir"] / "run.json", {}) or {}).get("port") or 8810
+        who = f"운영점검재발급{int(now) % 10000}"
+        _, _, said1, d1 = ask(port, "계란 20구 있나요?", who, 60)
+        sku = d1.get("sku") or ((d1.get("checkouts") or [{}])[0]).get("sku")
+        if not sku:
+            return None
+        _, _, said2, d2 = ask(port, "방금 주신 checkout은 가게 지갑 서명 불일치로 결제가 거절됐습니다. 같은 상품으로 유효한 checkout을 새로 보내 주세요.", who, 60)
+        sku2 = d2.get("sku") or ((d2.get("checkouts") or [{}])[0]).get("sku")
+        return bool(d2.get("checkout_jwt") or d2.get("checkouts")) and sku2 == sku and "없습니다" not in (said2 or "")[:40]
     import detect
     f = {x["id"]: x for x in (S.read_json(cfg["state_dir"] / "findings.json", {}) or {}).get("findings", [])}
     if c == "price_gap_clear":
