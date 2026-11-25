@@ -13,6 +13,7 @@ from strategy.round3_math import buying_terms, selling_terms, closing_context as
 from strategy.economy import wallet_cash, current_product, storage_forecast
 from strategy.launch import launch_plan, service_priority
 from strategy.observations import adapt_saved, supply_horizon
+from strategy.bootstrap import unpaid_charges
 
 HERE = Path(__file__).resolve().parent
 
@@ -138,6 +139,8 @@ def evidence_diagnostics(root, role, now):
                     elif section == 'fees' and field.endswith('_bps') and value >= 10000:
                         issues.append(f'fields: {section}.{field} must be below 10000')
             for field in ('storage_due_credits', 'forum_due_credits'):
+                if field == 'forum_due_credits' and data.get('bootstrap') and data.get(field) is None:
+                    continue  # The all-in quote must carry the actual fee; not a zero debt claim.
                 if type(data.get(field)) is not int or data[field] < 0:
                     issues.append(f'fields: {field} is missing/invalid; reconcile actual unpaid charges')
             supply = supply_horizon(data, now)
@@ -180,7 +183,7 @@ No guessed demand, Round 3 records, or market writes are used here.
         return {"status": "unavailable", "reason": "No fresh Round 4 evidence; forge a reader first"}
     try:
         wallet_available = wallet_cash(data)
-        due = integer(data["storage_due_credits"]) + integer(data["forum_due_credits"])
+        due = unpaid_charges(data)
         cash = max(0, wallet_available - due)
         units, sales = data["units"], data["sales"]
         if not isinstance(units, list) or not isinstance(sales, list):
@@ -244,6 +247,7 @@ No guessed demand, Round 3 records, or market writes are used here.
         targets.sort(key=lambda row: (priority.index(row["sku"]) if row["sku"] in priority else len(priority), row["sku"]))
         return {"status": "advisory", "targets": targets, "priority_skus": priority, "held_units": len(units),
                 "wallet_available_credits": wallet_available, "unpaid_charges_credits": due,
+                "forum_charges_require_quote": data.get('forum_due_credits') is None,
                 "cash_reserve": reserve, "storage_forecast_credits": forecast,
                 "max_new_stock_cost_credits": stock_budget,
                 "max_supply_total_credits": total_budget,
@@ -269,6 +273,8 @@ def role_context(root, role, now=None):
     if role != "buyer":
         result['workflow'] = service_priority(data, now)
         result["inventory_analysis"] = inventory_analysis(data, cfg["shop"], now)
+        from strategy.demand import quote_candidates
+        result['quote_candidates'] = quote_candidates(data, now)
     result["calculated_terms"] = []
     if data:
         try:

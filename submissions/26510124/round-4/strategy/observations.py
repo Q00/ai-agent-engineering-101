@@ -7,6 +7,7 @@ from copy import deepcopy
 from decimal import Decimal, InvalidOperation
 import json
 from pathlib import Path
+from strategy.bootstrap import first_trade
 
 
 def scaled(value, factor, minimum=0):
@@ -60,6 +61,8 @@ def adapt_saved(root, data):
     Preserve original files, service incidents, missing fields and uncertainty.
     A later raw snapshot may not make older reconciliation appear fresh.
     """
+    data = deepcopy(data)
+    data.pop('bootstrap', None)  # Only the harness validator may supply this flag.
     try:
         saved = saved_raw(root)
         if saved.get('observed_at') != data.get('observed_at') or data.get('round') != 4:
@@ -72,6 +75,21 @@ def adapt_saved(root, data):
                 result[section][field] = value
             else:
                 result[section] = value
+        proof = first_trade(root, saved, result)
+        if proof:
+            result['bootstrap'] = proof
+            result['money']['pending_outgoing_wei'] = 0
+            result['launch'].update(acquired_units=0, spent_credits=0)
+            result['service'] = {'checked_at': proof['checked_at'], 'unresolved': []}
+        # A stock-empty shop still needs the market catalog to evaluate requests.
+        catalog = saved['raw'].get('catalog')
+        if isinstance(catalog, list):
+            existing = result.get('catalog') if isinstance(result.get('catalog'), dict) else {}
+            result['catalog'] = {row['sku']: dict(existing.get(row['sku'], {}), **{
+                k: row[k] for k in ('kind', 'name', 'list_price', 'shelf_hours') if k in row})
+                for row in catalog if isinstance(row, dict) and isinstance(row.get('sku'), str)}
+        from strategy.demand import observed_demand
+        result['demand_signals'] = observed_demand(root, saved, result)
         window = saved['raw'].get('restock')
         if isinstance(window, dict) and window.get('round') == 4:
             opens = scaled(window.get('opens_at'), 1)
@@ -112,6 +130,8 @@ reserve gas_limit*gas_price in wei (with a conservative margin); persist the cal
 pending_outgoing_wei, launch.acquired_units/spent_credits and forum_due_credits are LOCAL reconciled
 totals, not fields in /api/chain, scalar inventory.balance/start, or forum post arrays. Read saved
 purchase intents, refunds, actual payment/chain receipts and complete shop supply/settlement history.
+For a never-used wallet, follow First-trade repair below; that bounded proof avoids requiring
+nonexistent purchase files. Unknown forum fees stay unknown until the all-in supply quote.
 Reconcile confirmed supply totals including storage and fees; deduplicate quote/tx IDs. An empty
 current inventory is NOT proof of zero historical purchases. If a complete check proves no prior
 operations/obligations, record zero with that evidence; otherwise keep an explicit incident.

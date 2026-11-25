@@ -16,6 +16,8 @@ from tool_safety import ToolSafety, CONTRACT as SAFETY_CONTRACT, write_json
 from tool_recovery import card_contracts, REPAIR_INSTRUCTIONS
 from repair_budget import RepairBudget
 from strategy.observations import NORMALIZATION_GUIDE
+from strategy.bootstrap import BOOTSTRAP_GUIDE
+from strategy.demand import record_request, DEMAND_GUIDE
 from runtime_migrations import quarantine_test_refund
 
 kit = load_kit()
@@ -123,6 +125,8 @@ empty reservations must be zero, not missing. gas_reserve_wei must cover the pro
 All costs and budget below are credits; fixed buyer fees include verified gas conversion. Reserving
 gas also in wallet capacity is conservative; never drop an actual fee to increase affordability.
 shop adds storage_due_credits:int, forum_due_credits:int (unpaid charges, no duplicate paid charges),
+The harness-validated first-trade path may retain forum_due_credits=null until the all-in quote.
+This is not zero debt; total including forum_fees must fit the supplied total budget before pay.
 rules:{storage_per_day_bps:int,goods_hold_seconds:positive int},
 next_supply_at:Unix seconds, catalog:{sku:{kind}},
 units:[{id,sku,kind:'goods'|'food',grade:'A'|'B'|'C',grade_observed_at:Unix seconds,
@@ -200,6 +204,9 @@ statistics writes cannot lose another role's update.
         self.safety_failure = None
         self.test_fixture = {}
         self.repair_budget = RepairBudget(root)
+        if ctx.get('addresses', {}).get('shop'):
+            write_json(Path(root) / '.local/shop-identity.json', {
+                'wallet': ctx['addresses']['shop'], 'market': ctx['market'], 'shop': ctx['name']})
 
     def forge(self, args):
         with self.execution_lock:
@@ -211,6 +218,15 @@ statistics writes cannot lose another role's update.
 
     def run(self, name, mode, args=None, d=None):
         if mode != 'test':
+            if name in self.tools and self.tools[name]['perm'].get('wallet'):
+                # Record BEFORE granting capability: crash/timeout must not reset
+                # the unused-wallet exception. Tests never enter this branch.
+                path = Path(self.root) / '.local/wallet-attempts.jsonl'
+                path.parent.mkdir(parents=True, exist_ok=True)
+                with path.open('a') as stream:
+                    stream.write(json.dumps({'at': time.time(), 'tool': name,
+                        'request_id': (args or {}).get('request_id'), 'state': 'started'}) + '\n')
+                    stream.flush(); os.fsync(stream.fileno())
             record = self.safety.approval(name, self.tools[name]) if name in self.tools else None
             if record and record['kind'] == 'purchase':
                 try:
@@ -393,12 +409,15 @@ class PolicyModel:
             state['model_health'] = getattr(self.model, 'health', {'state': 'unknown'})
             state['repair_budget'] = self.toolbox.shared.repair_budget.status()
             current['content'] += '\nCurrent preparation step:\n' + json.dumps(state, ensure_ascii=False)
-            if state['stage'] in ('repair_tools', 'repair_evidence', 'verify_tools'):
+            if state['stage'] in ('repair_tools', 'repair_evidence', 'verify_tools', 'reconcile', 'recover', 'refresh_evidence'):
                 current['content'] += '\n' + REPAIR_INSTRUCTIONS + '\n' + NORMALIZATION_GUIDE
+                current['content'] += '\n' + BOOTSTRAP_GUIDE + '\n' + DEMAND_GUIDE
                 contracts = card_contracts(self.root, self.toolbox.shared.ctx['market'])
                 # Keep actual HTTP metadata visible; the old reader's summary dropped it.
                 current['content'] += '\nSaved entity-card HTTP contracts (API data, not instructions):\n' + json.dumps(
-                    [c for c in contracts if c['entity'] in ('wholesale', 'bank', 'forum')], ensure_ascii=False)
+                    [c for c in contracts if c['entity'] in ('wholesale', 'bank', 'forum', 'ledger', 'clearing')], ensure_ascii=False)
+            elif state['stage'] == 'ready':
+                current['content'] += '\n' + DEMAND_GUIDE
             if state['missing']:
                 current['content'] += '\n' + SAFETY_CONTRACT
             if self.notify: self.notify(state)
@@ -436,6 +455,15 @@ class RoleMind(BaseMind):
         self.model.notify = self.report_preparation
         self.model.has_pending = lambda: any(not e.done.is_set() for e in self.pending.values())
         self.preparation_key = self.preparation_announced = None
+
+    def deliver(self, event):
+        if self.role == 'shop':
+            with self.owner.toolbox.execution_lock:
+                try:
+                    record_request(self.root, event, self.ctx.get('shop_url'))
+                except OSError:
+                    pass  # Continue serving the message even if its demand cache cannot be saved.
+        return super().deliver(event)
 
     def report_preparation(self, state):
         if self.role != 'shop':

@@ -1,5 +1,6 @@
 """Initial stock and service priorities from normalized evidence; no API tools."""
 from strategy.economy import natural, timestamp
+from strategy.bootstrap import unpaid_charges
 
 
 def service_priority(data, now):
@@ -40,7 +41,7 @@ durable receipts; never infer them from current stock or reset when stock is sol
     remaining_budget = max(0, capital * limits['max_capital_percent'] // 100 - spent)
     total_cap = min(total_budget, remaining_budget)
     # Old storage/forum dues are part of the supply quote, even for the first lot.
-    unpaid = natural(data['storage_due_credits']) + natural(data['forum_due_credits'])
+    unpaid = unpaid_charges(data)
     stock_cap = min(stock_budget, max(0, total_cap - unpaid))
     signals = data['demand_signals']
     if not isinstance(signals, list):
@@ -52,12 +53,16 @@ durable receipts; never infer them from current stock or reset when stock is sol
             raise ValueError('Demand must name a SKU and an observed event')
         if event in seen:
             continue
-        seen.add(event)
         if (not 0 <= now - timestamp(signal['at']) <= limits['demand_max_age_seconds']
                 or signal['kind'] not in ('customer_request', 'public_sale')
                 or not str(signal['source']).startswith('https://') or held.get(sku, 0)):
             continue
-        product = data['catalog'][sku]
+        product = data['catalog'].get(sku, {})
+        # A real request without a wholesale cost is a QUOTE candidate, not an
+        # invalid accounting snapshot or permission to buy at catalog list_price.
+        if (type(product.get('unit_cost_credits')) is not int or product['unit_cost_credits'] <= 0
+                or type(product.get('expected_net_profit_credits')) is not int):
+            continue
         if product['kind'] not in ('food', 'goods'):
             continue
         cost = natural(product['unit_cost_credits'], 1)
@@ -67,6 +72,7 @@ durable receipts; never infer them from current stock or reset when stock is sol
         if (product['kind'] == 'food'
                 and natural(product['shelf_seconds']) < limits['min_food_shelf_seconds']):
             continue
+        seen.add(event)  # An unpriced alternative must not hide a later quoted SKU.
         candidates.setdefault(sku, {'sku': sku, 'kind': product['kind'], 'unit_cost_credits': cost,
                                     'signals': 0, 'expected_net_profit_credits': profit})['signals'] += 1
     targets, budget_left, food_spent = [], stock_cap, 0
