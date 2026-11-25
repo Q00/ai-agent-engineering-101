@@ -1,0 +1,61 @@
+viewport=375 theme=light height=34px color=rgb(0, 0, 238) decoration=underline labelOffsetY=-6.5px focus=none,3px
+node:assert:152
+  throw new AssertionError(obj);
+  ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   'rgb(0, 0, 238)',
+-   'rgb(23, 23, 23)',
+    'rgb(255, 255, 255)',
++   'underline',
+-   'none',
+    '"Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, Roboto, sans-serif',
+    '13px',
+    '500',
+    '20.15px',
+    '1px solid rgb(212, 212, 212)',
+
+    at Object.<anonymous> (C:\Users\clair\Desktop\Projects\ai-agent-engineering-101\submissions\25512085\round-4\mj_preview\check_header.cjs:65:16)
+    at Module._compile (node:internal/modules/cjs/loader:1872:14)
+    at Object..js (node:internal/modules/cjs/loader:2003:10)
+    at Module.load (node:internal/modules/cjs/loader:1594:32)
+    at Module._load (node:internal/modules/cjs/loader:1396:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+    at node:internal/main/run_main_module:33:47 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [
+    'rgb(0, 0, 238)',
+    'rgb(255, 255, 255)',
+    'underline',
+    '"Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, Roboto, sans-serif',
+    '13px',
+    '500',
+    '20.15px',
+    '1px solid rgb(212, 212, 212)',
+    '8px',
+    '11px',
+    '11px'
+  ],
+  expected: [
+    'rgb(23, 23, 23)',
+    'rgb(255, 255, 255)',
+    'none',
+    '"Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, Roboto, sans-serif',
+    '13px',
+    '500',
+    '20.15px',
+    '1px solid rgb(212, 212, 212)',
+    '8px',
+    '11px',
+    '11px'
+  ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.19.0
