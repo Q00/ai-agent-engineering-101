@@ -1,5 +1,5 @@
 {
- "_owner": "HQ(사장님)만 바꾼다. 도구는 읽기만 한다. 2026-11-25 v2 (등급별 가격, 소량·다빈도 매입)",
+ "_owner": "HQ(사장님)만 바꾼다. 도구는 읽기만 한다. 2026-11-25 v3 (시세 조사와 다이내믹 가격: 별도 지시 전까지 자동 시행)",
  "price": {
   "floor": "cost + fee(1% of price + 210) + 5% of cost",
   "base": "정가 x 등급 계수 (A 0.85, B 0.73, C 0.58). 1위 가게의 실제 거래가 수준",
@@ -21,7 +21,18 @@
    "B": 0.73,
    "C": 0.58
   },
-  "grade_notice": "상품 이름에 '1+등급', 'A급', '특' 같은 말이 있어도 시장 인증 등급을 따로 분명히 밝힌다"
+  "grade_notice": "상품 이름에 '1+등급', 'A급', '특' 같은 말이 있어도 시장 인증 등급을 따로 분명히 밝힌다",
+  "dynamic": {
+   "status": "자동 시행. HQ의 별도 지시가 있을 때까지 계속한다",
+   "who": "마케팅 도구(market)가 시세표 data/prices.json을 만들고, 세일즈 도구(shopagent)가 읽어서 값을 정한다. 사람이나 점장의 승인 없이 돈다",
+   "reference": "다른 가게가 최근 6시간에 같은 SKU·같은 등급을 판 가격 중 최저가. 같은 등급 기록이 없으면 그 SKU의 최저가를 등급 계수 비율로 환산. SKU 기록이 없으면 grade_ratio_of_list",
+   "window_hours": 6,
+   "undercut": 0.01,
+   "undercut_min_credits": 10,
+   "formula": "target = min(int(ref*0.99), ref-10); price = min(list_price, max(floor, target))",
+   "hold": "target이 floor보다 낮으면 보류: 값을 floor 아래로 내리지 않고 floor로만 판다. 그 품목은 다시 매입하지 않고 점장이 앱으로 보고한다",
+   "refresh": "점장이 깨어날 때마다(약 20분) 시세표를 새로 만든다. 시세표가 1시간 넘게 낡았으면 grade_ratio_of_list를 쓴다"
+  }
  },
  "stock": {
   "max_stock_cost": 600000,

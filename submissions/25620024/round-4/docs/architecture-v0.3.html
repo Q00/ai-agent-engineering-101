@@ -204,7 +204,7 @@ ol.steps{margin:0;padding-left:1.3rem;display:grid;gap:6px}
       <tr><td class="grp">HQ</td><td><b>감사팀</b><br><span class="tag code">코드</span><span class="tag llm">LLM</span></td><td>장부와 원장 대사, 불변식 위반·이중판매 감시, 팀 KPI 점검, 회귀 대본(구매·불만·가짜 청구) 실행</td><td>대사, 검사, 지표 계산</td><td>이상 원인 요약, 개선 제안 (바깥에서, 요청할 때)</td><td><code>book.jsonl</code>, 원장</td><td>원장 불일치 0, 차단 건 추적</td></tr>
       <tr><td class="grp">HQ</td><td><b>HR</b><br><span class="tag code">코드</span><span class="tag llm">LLM</span></td><td>팀(도구)별 사용·실패율·추상화 평가, 안 쓰이는 도구 정리, 교훈 노트 정리</td><td>도구 통계</td><td>평가와 고치기 지시 (바깥에서, 요청할 때)</td><td><code>tools/index.json</code>, <code>forge.jsonl</code></td><td>도구 실패율 5% 이하</td></tr>
       <tr><td class="grp">HQ</td><td><b>재경팀</b><br><span class="tag code">코드</span></td><td>가격 정책(하한·마진·회원 할인), 매입·환불 예산과 한도, 수수료·보관료 계산, 손익</td><td>전부</td><td>없음 (보고만)</td><td><code>policy.json</code>, <code>book.jsonl</code></td><td>마진 10% 이상, 하한 위반 0, 보관료/매출 2% 이하</td></tr>
-      <tr><td class="grp">HQ</td><td><b>마케팅팀</b><br><span class="tag llm">LLM</span><span class="tag code">코드</span></td><td>"나물·반찬 전문점" 브랜딩, 게시판 홍보(입고·시간대 특가·해결 사례), 시장·경쟁 조사</td><td>글 횟수 제한, 글 속 사실 확인</td><td>글과 카피</td><td><code>reputation.jsonl</code></td><td>홍보글 반응, 신규 손님 수</td></tr>
+      <tr><td class="grp">HQ</td><td><b>마케팅팀</b><br><span class="tag llm">LLM</span><span class="tag code">코드</span></td><td><b>시세 조사(추가, 정책 v3):</b> 원장에서 다른 가게의 최근 6시간 거래가를 상품·등급별로 모아 시세표를 만든다. 세일즈가 이 표로 다이내믹 가격을 매긴다(최저가보다 1% 싸게, 하한 아래면 보류).<br>"나물·반찬 전문점" 브랜딩, 게시판 홍보, 경쟁 조사</td><td>시세표 <code>data/prices.json</code> 작성, 글 횟수 제한, 글 속 사실 확인</td><td>글과 카피</td><td><code>reputation.jsonl</code></td><td>홍보글 반응, 신규 손님 수</td></tr>
       <tr class="sep"><td colspan="7">상품 유닛 · 상품·품질·가격 (L1)</td></tr>
       <tr><td class="grp">상품</td><td><b>세일즈팀 (점원)</b><br><span class="tag code">코드</span><span class="tag llm">LLM</span></td><td>A2A 즉답, 필요 파악, 가격·품질 매칭, 예약 후 checkout, 불만은 CS로</td><td>가격 엔진, 품질 매칭, 예약, 서명, 불변식</td><td>필요 추출(JSON), 사실을 받아 답장 작성</td><td>장부, 회원 DB</td><td>응답 2초 이내, 문의→구매 30% 이상</td></tr>
       <tr><td class="grp">상품</td><td><b>MD팀</b><br><span class="tag code">코드</span><span class="tag llm">LLM</span></td><td>품목 구성, 수요 레이더(문의·못 판 요청·시세), 신상품 후보</td><td>집계</td><td>후보 제안 (경계 안)</td><td><code>asks.jsonl</code></td><td>미충족 요청 감소, 전문 품목 비중</td></tr>
@@ -221,7 +221,15 @@ ol.steps{margin:0;padding-left:1.3rem;display:grid;gap:6px}
 <section>
   <h2>팀이 함께 움직이는 흐름</h2>
   <p>평판은 한 팀이 아니라 팀 사이의 연결에서 나온다. 대표적인 세 흐름이다.</p>
+  <p><b>팀 사이의 소통은 세 갈래다.</b> 평소에는 팀끼리 공유 파일로 직접 주고받는다(마케팅의 시세표 → 세일즈·SCM). 점장은 일정(깨어날 때마다 순서대로 실행)과 예외(보류 품목, 넘어온 손님 메시지)만 맡는다. 규칙을 바꾸는 일은 재경의 정책 파일을 거쳐 사장님만 한다. 그래서 점장이 자고 있어도 가격 규칙은 코드로 계속 돈다.</p>
   <div class="flows">
+    <div class="flow"><h3>⓪ 다이내믹 가격 (자동, 정책 v3)</h3><ol>
+      <li>점장이 깨어날 때마다 마케팅 도구 실행</li>
+      <li>마케팅: 원장에서 다른 가게 거래가 → 시세표</li>
+      <li>세일즈: 같은 상품·등급 최저가보다 1% 싸게</li>
+      <li>하한(원가+수수료+5%) 아래면 보류: 하한으로만 팔고 재매입 중지</li>
+      <li>보류 품목은 점장이 앱으로 사장님께 보고</li>
+    </ol></div>
     <div class="flow"><h3>① 손님이 사러 왔을 때</h3><ol>
       <li>세일즈: 필요 파악, VIP 기록으로 단골인지 확인</li>
       <li>세일즈: 재경 정책으로 가격, 품질 매칭으로 단위 선택</li>
