@@ -207,6 +207,11 @@ class Store:
                     raise Conflict("campaign checkout replay changed the request")
                 unit = db.execute("SELECT unit_id FROM reservation WHERE operation_id=?", (op_id,)).fetchone()[0]
                 return old[4], unit, old[5]
+            if op_id.startswith("direct:") and db.execute(
+                """SELECT 1 FROM operation WHERE epoch=? AND scope=? AND kind='sale'
+                   AND state IN ('reserved','pending') AND id LIKE 'direct:%' LIMIT 1""", (epoch, scope),
+            ).fetchone():
+                return "in_progress", None, expires_at
             if expires_at <= now:
                 return "expired", None, expires_at
             occupied = set(self._reserved_units(db, units))
@@ -303,11 +308,12 @@ class Store:
             ).fetchone()
         return bool(result)
 
-    def is_campaign_sale(self, epoch, session, operation_id):
+    def is_direct_stock_sale(self, epoch, session, operation_id):
         with self.connection() as db:
             row = db.execute(
                 """SELECT 1 FROM operation o JOIN checkout_delivery d ON o.id=d.operation_id
-                   WHERE o.id=? AND o.epoch=? AND o.scope=? AND o.kind='sale' AND o.id LIKE 'campaign:%'""",
+                   WHERE o.id=? AND o.epoch=? AND o.scope=? AND o.kind='sale'
+                   AND (o.id LIKE 'campaign:%' OR o.id LIKE 'direct:%')""",
                 (operation_id, epoch, session),
             ).fetchone()
         return row is not None

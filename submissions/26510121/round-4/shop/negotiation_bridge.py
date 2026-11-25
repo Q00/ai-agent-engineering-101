@@ -9,6 +9,7 @@ import sqlite3
 
 from .aftercare import ReturnEvidence, claim_warranty_refund, record_goodwill_checkout, refund_campaign_ready, return_plan
 from .campaign import campaign_post, campaign_terms, clearance_price, eligible_campaign_units, record_campaign_price, register_campaign_batch
+from .direct_checkout import accepted_offer_id, prepare_offer, process_accepted_offer
 from .negotiation import Stock, Turn, negotiate
 from .opportunity import REQUEST_TTL, Shelf, record_unfilled_request, shortlist, unfilled_requests
 from .policy import Item, Lot, Market, Supply
@@ -110,9 +111,9 @@ def remember_checkout(operation_id, checkout_jwt):
 def record_verified_settlement(*, epoch, session, operation_id, receipt, cash_delta, confirmed_at, verified_buyer=None):
     """Use only receipts and payer identity verified by the market adapter."""
     store = prepare_store()
-    if operation_id.startswith("campaign:"):
-        if not store.is_campaign_sale(epoch, session, operation_id):
-            raise Conflict("settlement does not match the signed campaign checkout")
+    if operation_id.startswith(("campaign:", "direct:")):
+        if not store.is_direct_stock_sale(epoch, session, operation_id):
+            raise Conflict("settlement does not match the signed stock checkout")
         return store.complete(operation_id, receipt, cash_delta, confirmed_at)
     if not store.is_negotiated_sale(epoch, session, operation_id):
         raise Conflict("settlement does not match the negotiation and operation")
@@ -308,3 +309,33 @@ def local_campaign_accept(packet):
     decision = {"action": "reserve_then_checkout", "operation_id": op_id, "request_ref": ref,
                 "offer": {"sku": sku, "expires_at": expiry}, "checkout": {"unit": unit, "price": term["price"]}}
     return {**decision, "claims": checkout_claims(decision, lots[unit], shop=packet["shop"], shop_url=packet["shop_url"], now=now)}
+
+
+def local_direct_offer(packet):
+    data = dict(packet)
+    market = Market(**data.pop("market"))
+    result = prepare_offer(prepare_store(), market, **data)
+    if not result:
+        return {"defer": True}
+    return {"reply": f"{result['sku']} {result['grade']}등급 한 묶음은 {result['price']:,} credits입니다. "
+                     "이 조건으로 구매하시려면 같은 대화에서 구매를 수락해 주세요.",
+            "data": result, "state": "input_required"}
+
+
+def local_direct_accept(packet, sign):
+    data = dict(packet)
+    offer_id = accepted_offer_id(data.pop("data", None), data.pop("text", None), data.pop("prior_offer_id", None))
+    if not offer_id:
+        return {"defer": True}
+    market = Market(**data.pop("market"))
+    decision = process_accepted_offer(prepare_store(), market, offer_id=offer_id, sign=sign,
+                                      build_claims=checkout_claims, **data)
+    if decision["action"] == "checkout_ready":
+        return {"reply": "수락하신 조건의 checkout을 발급했습니다. 이 checkout으로 결제를 진행해 주세요.",
+                "data": {"checkout_jwt": decision["checkout_jwt"]}, "state": "input_required"}
+    if decision["action"] == "sold_out":
+        return {"reply": "수락하신 조건의 재고가 방금 소진됐습니다. 다른 등급이나 상품을 확인해 드릴 수 있습니다.",
+                "state": "input_required"}
+    if decision["action"] == "reconcile":
+        return {"reply": "앞서 발급된 checkout을 확인하고 있습니다. 이 대화에서 이어서 확인해 주세요.", "state": "input_required"}
+    return {"defer": True}

@@ -24,3 +24,9 @@
 `now`는 Unix 초다. `turn.qty`는 도매 수량이 아니라 고객이 원하는 SKU 단위 수다. `turn.budget`과 `turn.bid`는 요청 전체 금액이다. `stock.prices`는 SKU 한 단위의 기준 가격이며, `hold_values`는 재고 한 단위를 다른 거래에 남겨둘 가치다. `session`은 공식 대화에서 안정적인 ID를 쓰고, `event`는 재시도에서도 동일하게 유지한다. `verified_buyer`는 검증된 증거에서만 전달한다. 데이터베이스는 `.runtime/negotiation/state.sqlite3`이며 Git 제외 대상이다.
 
 정산 상태와 시장 인증·서명 증거는 라이브에서 생성된 공식 도구의 테스트와 로그로 확인한다. [정산 Agent Card](https://market.ourolabs.ai/entities/clearing/.well-known/agent-card.json)
+
+## 동일 대화의 빠른 checkout
+
+확인된 SKU 한 묶음 거래는 `local_direct_offer`로 가격·등급·유효 시각이 들어 있는 제안을 기록한다. 같은 A2A `task_id`의 `accept_offer` 또는 해당 제안을 향한 명확한 수락을 `local_direct_accept`에 전달한다. 한 호출에서 확정 조건과 15초 이내에 조회한 재고를 대조하고, 판매 단위를 원자적으로 예약해 공식 Shop 서명을 호출한 뒤 `data.checkout_jwt`를 돌려준다. 조건부 수락과 가격 변경은 일반 협상 흐름으로 연결한다.
+
+같은 대화의 재전송은 기록된 checkout을 재사용한다. 발급 완료가 불확실하면 기존 작업부터 대조한다. 한 대화에는 확인되지 않은 직접 checkout을 하나만 둔다. 다른 고객은 남은 재고에 새 checkout을 받을 수 있다. 결제와 거래 정산은 구매자의 원래 지급과 원장으로 확인하고, RPC 503은 같은 원래 지급과 mandate를 재확인한다. [Round 4 결제 절차](https://github.com/Q00/agent-market/blob/main/market/ROUND4.md#paying-for-a-deal)
