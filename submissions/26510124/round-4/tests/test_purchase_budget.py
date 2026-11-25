@@ -8,9 +8,28 @@ from unittest.mock import patch
 from strategy.runtime import purchase_policy_problem
 from test_tool_safety import tool, PAYMENT
 from tool_safety import ToolSafety
+from role_runtime import BudgetedSigner, kit
 
 
 class PurchaseBudgetTests(unittest.TestCase):
+    def test_actual_signer_rejects_over_budget_transfer_even_if_tool_ignores_policy(self):
+        # Use real capability admission/do(), with no HTTP server or real key/RPC.
+        signer = object.__new__(kit.Signer)
+        signer.keys, signer.caps, signer.url = {'shop': object()}, {}, 'http://fixture.invalid'
+        restricted = BudgetedSigner(signer, 100)
+        cap = restricted.grant('shop_purchase', {'wallet': ['pay'], 'identity': ['shop'], 'pay_limit': 1000}, 30)
+        request = {'cap': cap, 'op': 'pay', 'role': 'shop', 'wei': 101 * kit.maroo.CREDIT_WEI,
+                   'to': 'fixture', 'testing': False}
+        with patch.object(kit.maroo, 'pay', return_value='fake-tx') as pay:
+            with self.assertRaises(PermissionError): signer.do(request)
+            pay.assert_not_called()
+            request['wei'] = 100 * kit.maroo.CREDIT_WEI
+            self.assertEqual(signer.do(request), 'fake-tx')
+            pay.assert_called_once()
+        self.assertEqual(len(restricted.revoke(cap)), 1)
+        self.assertNotIn(cap, signer.caps)
+        with self.assertRaises(ValueError): BudgetedSigner(signer, 0).grant('x', {}, 30)
+
     def test_old_wrong_nesting_or_ignored_budget_fails_actual_run_checks(self):
         with tempfile.TemporaryDirectory() as tmp:
             safety = ToolSafety(tmp)

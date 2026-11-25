@@ -211,6 +211,20 @@ statistics writes cannot lose another role's update.
 
     def run(self, name, mode, args=None, d=None):
         if mode != 'test':
+            record = self.safety.approval(name, self.tools[name]) if name in self.tools else None
+            if record and record['kind'] == 'purchase':
+                try:
+                    limit = args['_shop_policy']['inventory_analysis']['max_supply_total_credits']
+                    if type(limit) is not int or limit < 1:
+                        raise ValueError('missing positive all-in purchase budget')
+                except (KeyError, TypeError, ValueError):
+                    return {'ok': False, 'error': 'No verified purchase budget for signer capability'}
+                original_ctx = self.ctx
+                self.ctx = dict(original_ctx, signer=BudgetedSigner(original_ctx['signer'], limit))
+                try:
+                    return super().run(name, mode, args=args, d=d)
+                finally:
+                    self.ctx = original_ctx
             return super().run(name, mode, args=args, d=d)
         # The upstream test runner uses the live root and live HTTP tokens. Never
         # grant a signer capability or pass real context to a generated test.
@@ -234,6 +248,27 @@ statistics writes cannot lose another role's update.
 
     def handler(self, kind):
         return None  # Never bypass role routing with a previously forged handler.
+
+
+class BudgetedSigner:
+    """Narrow one purchase capability using the existing official credit limit.
+
+    No keys, custom transfers, or replacement signer protocol. This bounds EACH
+    transfer; idempotency and quote validation remain the generated tool's duty.
+    """
+    def __init__(self, signer, limit):
+        self.signer, self.limit = signer, limit
+        self.url = signer.url
+
+    def grant(self, name, permission, seconds):
+        if type(self.limit) is not int or self.limit < 1:
+            raise ValueError('positive purchase budget required')
+        original = int(permission.get('pay_limit') or kit.DEFAULT_PAY_LIMIT)
+        if original < 1: raise ValueError('positive declared pay_limit required')
+        return self.signer.grant(name, dict(permission, pay_limit=min(original, self.limit)), seconds)
+
+    def revoke(self, cap):
+        return self.signer.revoke(cap)
 
 
 class RoleToolbox:
