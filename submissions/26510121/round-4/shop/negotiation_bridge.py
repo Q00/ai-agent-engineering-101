@@ -2,17 +2,19 @@
 
 from base64 import urlsafe_b64decode
 from dataclasses import asdict, fields, replace
+from hashlib import sha256
 import json
 from pathlib import Path
+import sqlite3
 
 from .aftercare import ReturnEvidence, claim_warranty_refund, record_goodwill_checkout, refund_campaign_ready, return_plan
-from .campaign import campaign_post, campaign_terms, clearance_price, record_campaign_price
+from .campaign import campaign_post, campaign_terms, clearance_price, eligible_campaign_units, record_campaign_price, register_campaign_batch
 from .negotiation import Stock, Turn, negotiate
 from .opportunity import REQUEST_TTL, Shelf, record_unfilled_request, shortlist, unfilled_requests
 from .policy import Item, Lot, Market, Supply
-from .presence import PublicItem, current_items, demand_hints
+from .presence import PublicItem, availability_reply, current_items, demand_hints
 from .social import linked_market_facts
-from .store import Conflict, Store
+from .store import Conflict, Store, busy_error, json_text
 from .village import DemandWindow, choose_contextual_supply, public_context, record_window
 
 
@@ -108,6 +110,10 @@ def remember_checkout(operation_id, checkout_jwt):
 def record_verified_settlement(*, epoch, session, operation_id, receipt, cash_delta, confirmed_at, verified_buyer=None):
     """Use only receipts and payer identity verified by the market adapter."""
     store = prepare_store()
+    if operation_id.startswith("campaign:"):
+        if not store.is_campaign_sale(epoch, session, operation_id):
+            raise Conflict("settlement does not match the signed campaign checkout")
+        return store.complete(operation_id, receipt, cash_delta, confirmed_at)
     if not store.is_negotiated_sale(epoch, session, operation_id):
         raise Conflict("settlement does not match the negotiation and operation")
     store.complete(operation_id, receipt, cash_delta, confirmed_at)
@@ -185,15 +191,35 @@ def local_campaign_post(packet):
     info = dict(packet)
     market, kind, now = Market(**info.pop("market")), info.pop("kind"), info.pop("now")
     guarantee = info.pop("refund_readiness", None)
+    inventory, observed_at = info.pop("inventory", None), info.pop("inventory_observed_at", None)
     items = [PublicItem(**row) for row in info.pop("items")[:20]]
     if not market.current(now):
         return None
     if kind in {"clearance", "flash", "special"}:
-        active = campaign_terms(prepare_store(), market.epoch, [item.sku for item in items], now)
+        store = prepare_store()
+        active = campaign_terms(store, market.epoch, [item.sku for item in items], now)
         if not active:
             return None
         info["live_prices"] = {sku: entry["price"] for sku, entry in active.items()}
         info["valid_until"] = min(info["valid_until"], *(entry["valid_until"] for entry in active.values()))
+        checked_items = []
+        for item in items:
+            entry = active.get(item.sku, {})
+            bound = set(entry.get("unit_ids", ()))
+            if not bound:
+                if kind != "flash":
+                    checked_items.append(item)
+                continue
+            if type(observed_at) is not int:
+                continue
+            units = eligible_campaign_units(store, market, sku=item.sku, price=entry["price"], inventory=inventory,
+                                            observed_at=observed_at, now=now, valid_until=info["valid_until"])
+            units = [row for row in units if row["unit"] in bound]
+            if len(units) < (2 if kind == "flash" else 1):
+                continue
+            grades = {row["grade"] for row in units}
+            checked_items.append(replace(item, quantity=len(units), grade=next(iter(grades)) if len(grades) == 1 else None))
+        items = checked_items
     refund_ready = False
     if guarantee:
         prices = info.get("live_prices") or {}
@@ -233,3 +259,52 @@ def local_campaign_prices(packet):
 def local_campaign_price(packet):
     terms = dict(packet)
     return record_campaign_price(prepare_store(), Market(**terms.pop("market")), **terms)
+
+
+def local_campaign_batch(packet):
+    terms = dict(packet)
+    return register_campaign_batch(prepare_store(), Market(**terms.pop("market")), **terms)
+
+
+def local_campaign_availability(packet):
+    inventory, now = packet["inventory"], packet["now"]
+    units = [row for row in inventory.get("units", ()) if isinstance(row, dict) and isinstance(row.get("unit"), str)]
+    store = prepare_store()
+    active = campaign_terms(store, packet["epoch"], [row["sku"] for row in units if isinstance(row.get("sku"), str)], now)
+    prices = {unit: terms["price"] for terms in active.values() for unit in terms.get("unit_ids", ())}
+    reserved = store.reserved_units(tuple(row["unit"] for row in units)) if units else ()
+    return availability_reply(inventory, packet["text"], now, reserved_units=reserved, unit_prices=prices)
+
+
+def local_campaign_accept(packet):
+    """Select a different verified unit for each accepted buyer checkout."""
+    market, now = Market(**packet["market"]), packet["now"]
+    sku, session, offer_id = (packet.get(key) for key in ("sku", "session", "offer_id"))
+    if packet.get("explicit_acceptance") is not True or not all(isinstance(value, str) and value for value in (sku, session, offer_id)):
+        return {"action": "confirm_offer"}
+    store = prepare_store()
+    term = campaign_terms(store, market.epoch, [sku], now).get(sku)
+    if not term or term["price"] != packet.get("accepted_price"):
+        return {"action": "refresh_offer"}
+    deadline = min(term["valid_until"], packet["offer_expires_at"], market.valid_until, now + 45)
+    live = eligible_campaign_units(store, market, sku=sku, price=term["price"], inventory=packet["inventory"],
+                                   observed_at=packet["inventory_observed_at"], now=now, valid_until=deadline,
+                                   exclude_reserved=False)
+    bound = set(term.get("unit_ids", ()))
+    lots = {row["unit"]: row for row in live if row["unit"] in bound and row["grade"] in packet.get("grades", ("A", "B", "C"))}
+    op_id = "campaign:" + sha256(json_text((market.epoch, session, offer_id)).encode("utf-8")).hexdigest()
+    ref = sha256(json_text((sku, term.get("event_ref"), term["price"])).encode("utf-8")).hexdigest() + op_id[-16:]
+    try:
+        state, unit, expiry = store.reserve_first_unit(op_id, market.epoch, session, ref, tuple(lots), deadline, now)
+    except sqlite3.OperationalError as error:
+        if busy_error(error):
+            return {"action": "refresh_offer"}
+        raise
+    if state == "pending":
+        saved = store.checkout_delivery(op_id)
+        return {"action": "reuse", "checkout_jwt": saved} if saved else {"action": "reconcile", "operation_id": op_id}
+    if state != "reserved" or unit not in lots or expiry <= now:
+        return {"action": state if state in {"sold_out", "settled"} else "refresh_offer"}
+    decision = {"action": "reserve_then_checkout", "operation_id": op_id, "request_ref": ref,
+                "offer": {"sku": sku, "expires_at": expiry}, "checkout": {"unit": unit, "price": term["price"]}}
+    return {**decision, "claims": checkout_claims(decision, lots[unit], shop=packet["shop"], shop_url=packet["shop_url"], now=now)}

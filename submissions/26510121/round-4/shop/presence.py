@@ -94,7 +94,7 @@ def card_description(items, now):
     return " ".join((SHOP_INTRO, SHOP_CONTACT, SHOP_SUPPORT)) + details
 
 
-def availability_reply(body, text, now, *, reserved_units=(), live_prices=None):
+def availability_reply(body, text, now, *, reserved_units=(), live_prices=None, unit_prices=None):
     """Use the official inventory unit rows to answer simple A2A availability questions."""
     if not isinstance(text, str) or not text.strip():
         return {"defer": True}
@@ -129,7 +129,9 @@ def availability_reply(body, text, now, *, reserved_units=(), live_prices=None):
                 or grade not in {"A", "B", "C"} or type(price) is not int or price < 1):
             continue
         seen.add(unit)
-        key = sku, str(row.get("name") or sku)[:100], grade, price
+        offer = (unit_prices or {}).get(unit, (live_prices or {}).get(sku))
+        offer = offer if type(offer) is int and 0 < offer < price else None
+        key = sku, str(row.get("name") or sku)[:100], grade, price, offer
         count, earliest = groups.get(key, (0, None))
         if expiry is not None:
             earliest = expiry if earliest is None else min(earliest, expiry)
@@ -138,9 +140,8 @@ def availability_reply(body, text, now, *, reserved_units=(), live_prices=None):
         return {"reply": "현재 요청하신 조건으로 판매 가능한 재고가 없습니다. 필요한 수량과 시각, 예산을 "
                          "알려주시면 대체 상품이나 다음 입고 가능 시각을 확인하겠습니다.", "state": "input_required"}
     lines = []
-    for (sku, name, grade, price), (qty, earliest) in list(groups.items())[:5]:
+    for (sku, name, grade, price, offer), (qty, earliest) in list(groups.items())[:5]:
         end = datetime.fromtimestamp(earliest, KST).strftime("%Y-%m-%d %H:%M KST") if earliest is not None else "해당 없음"
-        offer = (live_prices or {}).get(sku)
         price_text = f"기준가 {price} credits"
         if type(offer) is int and 0 < offer < price:
             price_text = f"할인가 {offer} credits (기준가 {price})"

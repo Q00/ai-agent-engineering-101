@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -5,10 +6,10 @@ import unittest
 from unittest.mock import patch
 
 from shop.campaign import campaign_post, clearance_price
-from shop.negotiation_bridge import local_campaign_post, local_campaign_price, local_campaign_prices
+from shop.negotiation_bridge import checkout_payload, local_campaign_accept, local_campaign_availability, local_campaign_batch, local_campaign_post, local_campaign_prices, record_verified_settlement, remember_checkout
 from shop.policy import Market
 from shop.presence import PublicItem
-from shop.store import Store
+from shop.store import Conflict, Store
 
 
 class CampaignTests(unittest.TestCase):
@@ -17,6 +18,11 @@ class CampaignTests(unittest.TestCase):
         self.item = PublicItem("G3314c8d9", "스파게티 500g × 3팩", 2, 100, 120, "inventory:fixture", 5700, "B")
         self.context = {"card_url": "https://example.invalid/card", "event_ref": "village:fixture",
                         "sale_active": True, "valid_until": 310}
+
+    def stock(self, count):
+        units = [{"unit": f"unit-{i}", "sku": self.item.sku, "name": self.item.name, "grade": "B",
+                  "cost": 3000, "list_price": 5700, "expires_at": 320 + i} for i in range(count)]
+        return {"round": 4, "units": units}
 
     def test_timed_clearance_does_not_lose_money_and_uses_the_best_safe_tier(self):
         terms = {"now": 110, "regular_price": 5700, "valid_until": 200}
@@ -49,12 +55,49 @@ class CampaignTests(unittest.TestCase):
             store.initialize()
             market = asdict(self.market)
             sku = self.item.sku
+            inventory = self.stock(3)
+            inventory["units"][-1]["cost"] = 5300
             terms = {"market": market, "now": 100, "event_ref": "promotion:1", "sku": sku,
-                     "regular_price": 5700, "price": 5415, "landed_cost": 3000, "valid_until": 119}
-            post = {"market": market, "now": 110, "kind": "flash", "items": [asdict(self.item)], **self.context}
+                     "inventory": inventory, "observed_at": 100, "price": 5415, "valid_until": 119}
+            post = {"market": market, "now": 110, "kind": "flash", "items": [asdict(self.item)],
+                    "inventory": inventory, "inventory_observed_at": 108, **self.context}
             with patch("shop.negotiation_bridge.prepare_store", return_value=store):
                 self.assertIsNone(local_campaign_post(post))
-                self.assertTrue(local_campaign_price(terms))
+                self.assertEqual(local_campaign_batch(terms)["available"], 2)
                 self.assertEqual(local_campaign_prices({"epoch": "4", "skus": [sku], "now": 110}), {sku: 5415})
                 self.assertEqual(local_campaign_post(post)["expires_at"], 119)
+                self.assertIn("2묶음", local_campaign_post(post)["text"])
+                public = local_campaign_availability({"epoch": "4", "inventory": inventory, "now": 110, "text": f"{sku} 재고"})
+                self.assertIn("2개, B등급, 할인가 5415", public["reply"])
+                self.assertIn("1개, B등급, 기준가 5700", public["reply"])
                 self.assertIsNone(local_campaign_post(dict(post, now=119)))
+
+    def test_seven_buyers_can_reserve_seven_distinct_packs_at_the_advertised_price(self):
+        with TemporaryDirectory() as folder:
+            store = Store(Path(folder) / "campaign.db")
+            store.initialize()
+            market, sku, inventory = asdict(self.market), self.item.sku, self.stock(7)
+            batch = {"market": market, "now": 100, "event_ref": "promo:seven", "sku": sku,
+                     "inventory": inventory, "observed_at": 100, "price": 5415, "valid_until": 190}
+            packet = {"market": market, "now": 110, "inventory": inventory, "inventory_observed_at": 110,
+                      "sku": sku, "accepted_price": 5415, "offer_expires_at": 160, "explicit_acceptance": True,
+                      "shop": "fixture", "shop_url": "https://example.invalid"}
+            with patch("shop.negotiation_bridge.prepare_store", return_value=store):
+                self.assertEqual(local_campaign_batch(batch)["available"], 7)
+                offers = [dict(packet, session=f"buyer-{i}", offer_id=f"offer-{i}") for i in range(7)]
+                with ThreadPoolExecutor(max_workers=7) as workers:
+                    accepted = list(workers.map(local_campaign_accept, offers))
+                self.assertEqual({row["claims"]["unit"] for row in accepted}, {f"unit-{i}" for i in range(7)})
+                self.assertTrue(all(row["claims"]["price"] == 5415 for row in accepted))
+                self.assertEqual(local_campaign_accept(offers[0])["operation_id"], accepted[0]["operation_id"])
+                self.assertEqual(local_campaign_accept(dict(packet, session="extra", offer_id="offer-8"))["action"], "sold_out")
+                operation = accepted[0]["operation_id"]
+                self.assertEqual(checkout_payload(operation, 111)["action"], "sign_once")
+                self.assertTrue(remember_checkout(operation, "fixture-jwt"))
+                self.assertEqual(local_campaign_accept(offers[0]), {"action": "reuse", "checkout_jwt": "fixture-jwt"})
+                receipt = {"epoch": "4", "session": "buyer-0", "operation_id": operation, "receipt": "fixture-receipt",
+                           "cash_delta": 5151, "confirmed_at": 112}
+                with self.assertRaises(Conflict):
+                    record_verified_settlement(**dict(receipt, session="wrong-buyer"))
+                self.assertTrue(record_verified_settlement(**receipt))
+                self.assertFalse(record_verified_settlement(**receipt))

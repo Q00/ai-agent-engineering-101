@@ -28,7 +28,7 @@ def clearance_price(market, *, now, valid_until, regular_price, landed_cost, sal
     return None
 
 
-def record_campaign_price(store, market, *, now, event_ref, sku, regular_price, price, landed_cost, valid_until):
+def record_campaign_price(store, market, *, now, event_ref, sku, regular_price, price, landed_cost, valid_until, unit_ids=()):
     """Register a short-lived price for both the A2A offer and the campaign post."""
     if (not market.current(now) or not isinstance(sku, str) or not sku.isalnum() or not event_ref
             or any(type(value) is not int for value in (regular_price, price, landed_cost, valid_until))
@@ -37,7 +37,7 @@ def record_campaign_price(store, market, *, now, event_ref, sku, regular_price, 
             or market.net_sale(price) <= landed_cost):
         return False
     return store.observe(market.epoch, f"campaign_price:{sku}", event_ref, now, now,
-                         {"price": price, "valid_until": valid_until})
+                         {"event_ref": event_ref, "price": price, "valid_until": valid_until, "unit_ids": list(unit_ids)})
 
 
 def campaign_terms(store, epoch, skus, now):
@@ -47,6 +47,48 @@ def campaign_terms(store, epoch, skus, now):
         if latest and now < latest[0]["body"]["valid_until"]:
             terms[sku] = latest[0]["body"]
     return terms
+
+
+def eligible_campaign_units(store, market, *, sku, price, inventory, observed_at, now, valid_until, exclude_reserved=True):
+    """Match each advertised unit to fresh stock, expiry, list price and actual cost."""
+    if (not market.current(now) or not isinstance(inventory, dict) or inventory.get("round") != 4
+            or not isinstance(inventory.get("units"), list) or not 0 <= now - observed_at <= 30
+            or not now < valid_until <= market.closes_at or type(price) is not int or price <= 0):
+        return ()
+    stock = {}
+    for row in inventory["units"]:
+        if not isinstance(row, dict) or row.get("sku") != sku or row.get("grade") not in {"A", "B", "C"}:
+            continue
+        unit, expiry, cost, regular = (row.get(field) for field in ("unit", "expires_at", "cost", "list_price"))
+        if (not isinstance(unit, str) or not unit or expiry is not None and
+                (type(expiry) not in (float, int) or expiry <= valid_until)
+                or type(cost) is not int or not 0 < cost < market.net_sale(price)
+                or type(regular) is not int or not (regular * 85 + 99) // 100 <= price < regular):
+            continue
+        stock[unit] = row
+    reserved = set(store.reserved_units(tuple(stock))) if stock and exclude_reserved else set()
+    return tuple(sorted((row for unit, row in stock.items() if unit not in reserved),
+                        key=lambda row: (row.get("expires_at") is None, row.get("expires_at") or 0, row["unit"])))
+
+
+def register_campaign_batch(store, market, *, sku, price, inventory, observed_at, now, valid_until, event_ref):
+    if not isinstance(event_ref, str) or not event_ref or not now < valid_until <= now + 3600:
+        return {"action": "invalid_campaign"}
+    stock = eligible_campaign_units(store, market, sku=sku, price=price, inventory=inventory,
+                                    observed_at=observed_at, now=now, valid_until=valid_until)
+    previous = store.observation(market.epoch, f"campaign_price:{sku}", event_ref, now)
+    if previous is not None:
+        if (previous["price"], previous["valid_until"]) != (price, valid_until):
+            return {"action": "invalid_campaign"}
+        remaining = {row["unit"] for row in stock}.intersection(previous.get("unit_ids", ()))
+        return {"action": "already_registered", "available": len(remaining), "price": price, "valid_until": valid_until}
+    if len(stock) < 2:
+        return {"action": "needs_more_stock", "available": len(stock)}
+    units = [row["unit"] for row in stock]
+    saved = record_campaign_price(store, market, now=now, event_ref=event_ref, sku=sku, regular_price=stock[0]["list_price"],
+                                  price=price, landed_cost=max(row["cost"] for row in stock), valid_until=valid_until, unit_ids=units)
+    return {"action": "ready" if saved else "invalid_campaign", "available": len(stock),
+            "price": price, "valid_until": valid_until}
 
 
 def campaign_post(kind, items, now, *, card_url, event_ref, sale_active, valid_until, market_day=False,
@@ -79,7 +121,7 @@ def campaign_post(kind, items, now, *, card_url, event_ref, sale_active, valid_u
     for former, actual in stock:
         grade = f" · {actual.grade}등급" if actual.grade in {"A", "B", "C"} else ""
         old = f" (기준가 {former.price:,})" if actual.price < former.price else ""
-        lines.append(f"- {' '.join(actual.name.split())[:100]} ({actual.sku}) · {actual.price:,} credits{old}{grade}")
+        lines.append(f"- {' '.join(actual.name.split())[:100]} ({actual.sku}) · {actual.quantity}묶음 · 묶음당 {actual.price:,} credits{old}{grade}")
     end = datetime.fromtimestamp(valid_until, KST).strftime("%m-%d %H:%M KST")
     terms = f"{end}까지 또는 재고 소진 시까지. 현재 수량과 유통기한은 문의해 주세요."
     if refund_ready is True:

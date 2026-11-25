@@ -196,6 +196,26 @@ class Store:
             raise Conflict("request, stock or wallet already has an operation") from error
         return "reserved"
 
+    def reserve_first_unit(self, op_id, epoch, scope, request_ref, units, expires_at, now):
+        """Choose an available unit and reserve it in a single write transaction."""
+        with self.connection(write=True) as db:
+            self._expire_unsigned(db, now)
+            old = db.execute("SELECT epoch, kind, scope, request_ref, state, expires_at FROM operation WHERE id=?",
+                             (op_id,)).fetchone()
+            if old:
+                if old[:4] != (epoch, "sale", scope, request_ref):
+                    raise Conflict("campaign checkout replay changed the request")
+                unit = db.execute("SELECT unit_id FROM reservation WHERE operation_id=?", (op_id,)).fetchone()[0]
+                return old[4], unit, old[5]
+            if expires_at <= now:
+                return "expired", None, expires_at
+            occupied = set(self._reserved_units(db, units))
+            unit = next((unit for unit in units if unit not in occupied), None)
+            if unit is None:
+                return "sold_out", None, expires_at
+            self._reserve(db, op_id, epoch, "sale", scope, request_ref, expires_at, (unit,))
+            return "reserved", unit, expires_at
+
     @staticmethod
     def _reserve(db, op_id, epoch, kind, scope, request_ref, expires_at, units):
         db.execute("INSERT INTO operation VALUES (?,?,?,?,?,?,?)",
@@ -249,12 +269,13 @@ class Store:
     def expire_unsigned(self, now):
         """Drop only reservations that never entered the external-effects state."""
         with self.connection(write=True) as db:
-            ids = db.execute(
-                "SELECT id FROM operation WHERE state='reserved' AND expires_at<=? LIMIT 100",
-                (now,),
-            ).fetchall()
-            db.executemany("UPDATE operation SET state='released' WHERE id=?", ids)
-            db.executemany("UPDATE reservation SET active=0 WHERE operation_id=?", ids)
+            return self._expire_unsigned(db, now)
+
+    @staticmethod
+    def _expire_unsigned(db, now):
+        ids = db.execute("SELECT id FROM operation WHERE state='reserved' AND expires_at<=? LIMIT 100", (now,)).fetchall()
+        db.executemany("UPDATE operation SET state='released' WHERE id=?", ids)
+        db.executemany("UPDATE reservation SET active=0 WHERE operation_id=?", ids)
         return len(ids)
 
     def pending_operations(self, limit=20):
@@ -281,6 +302,15 @@ class Store:
                 (operation_id, epoch, session, epoch, session),
             ).fetchone()
         return bool(result)
+
+    def is_campaign_sale(self, epoch, session, operation_id):
+        with self.connection() as db:
+            row = db.execute(
+                """SELECT 1 FROM operation o JOIN checkout_delivery d ON o.id=d.operation_id
+                   WHERE o.id=? AND o.epoch=? AND o.scope=? AND o.kind='sale' AND o.id LIKE 'campaign:%'""",
+                (operation_id, epoch, session),
+            ).fetchone()
+        return row is not None
 
     def checkout_delivery(self, operation_id):
         with self.connection() as db:
