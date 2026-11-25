@@ -99,6 +99,7 @@ def run(cfg, why="manual", dry=False):
     if dry:
         print(prompt)
         return {}
+    S.write_json_atomic(cfg["state_dir"] / "investigation.json", {"at": int(now), "running": True, "why": why})   # no second run meanwhile
     cmd = ["claude", "-p", prompt, "--model", MODEL, "--output-format", "json", "--max-turns", "40",
            "--allowedTools", " ".join(TOOLS), "--disallowedTools", "Edit Write NotebookEdit"]
     t0 = time.time()
