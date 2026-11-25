@@ -79,10 +79,67 @@ def group_moves(view, adj, last, now):
             why.append("신호 없음: 0으로 되돌림")
         if step == 0:
             continue
-        new = round(max(ADJ_MIN, min(ADJ_MAX, a + step)), 3)
+        # a value an operator set outside +-0.06 stays there unless this step moves it back toward the range
+        new = round(max(min(ADJ_MIN, a), min(max(ADJ_MAX, a), a + step)), 3)
         if new != a:
             out.append((g, new, " · ".join(why)))
     return out
+
+
+MATCH_HOURS = 3
+MATCH_MIN_SALES = 2                              # a rival needs this many sales of the SKU (in the grade) to count
+
+
+def rival_match(cfg, now):
+    """Per SKU other shops sold in the last MATCH_HOURS: the cheapest credible rival price as a share of list price,
+    per grade and overall ("*", grades A and B only: C is clearance). A rival counts for a SKU (and grade) once it sold
+    it MATCH_MIN_SALES times; its price is the median of those sales. The shop's pricing library caps our multiplier
+    for that SKU at this value minus price.match_gap, never below its floor (price.match_min_margin x cost + fees).
+    11-25: SUNGJINHO sold the same eggs, tofu, bean sprouts and milk at .67-.70 while we asked .80+, and took the lead."""
+    db = market_db.connect(cfg)
+    try:
+        cat = market_db.catalog(cfg, db)
+        names = {}
+        for r in db.execute("select data from ledger where kind='join'"):
+            d = json.loads(r["data"] or "null") or {}
+            if d.get("role") == "shop" and d.get("url"):
+                names[S.norm_url(d["url"])] = d.get("name")
+        mine = set(S.read_json(cfg["state_dir"] / "status_state.json", {}).get("my_urls") or [])
+        by = defaultdict(lambda: defaultdict(list))            # (sku, grade) -> shop -> [ratio]
+        for r in db.execute("select data from ledger where kind='settle' and round>=4 and ts>=?", (now - MATCH_HOURS * 3600,)):
+            d = json.loads(r["data"] or "null") or {}
+            if S.norm_url(d.get("shop")) in mine:
+                continue
+            sku = d.get("sku") or d.get("item")
+            lp = (cat.get(sku) or (None, None, 0))[2] or 0
+            if not lp or not d.get("amount"):
+                continue
+            shop = names.get(S.norm_url(d.get("shop"))) or S.norm_url(d.get("shop"))
+            ratio = int(d["amount"]) / lp
+            g = d.get("grade") or "?"
+            by[(sku, g)][shop].append(ratio)
+            if g in ("A", "B"):
+                by[(sku, "*")][shop].append(ratio)
+    finally:
+        db.close()
+    med = lambda xs: sorted(xs)[len(xs) // 2]
+    out = {}
+    for (sku, g), shops in by.items():
+        total = sum(len(v) for v in shops.values())
+        # the sellers customers actually buy this from: 25%+ of the rival units (a shop that clears two at .58 does not
+        # set the market; SUNGJINHO selling 30 at .67 does)
+        cands = [(round(med(v), 3), s, len(v)) for s, v in shops.items()
+                 if len(v) >= MATCH_MIN_SALES and len(v) >= 0.25 * total]
+        if not cands:
+            continue
+        r, s, n = min(cands)
+        out.setdefault(sku, {})[g] = r
+        if g == "*":
+            out[sku]["n"] = sum(len(v) for v in shops.values())
+            out[sku]["by"] = s
+    out = {k: v for k, v in out.items() if "*" in v or any(x in v for x in ("A", "B", "C"))}
+    top = sorted(out.items(), key=lambda kv: -(kv[1].get("n") or 0))[:40]
+    return dict(top)
 
 
 def arm_result(cfg, since):
@@ -141,6 +198,19 @@ def run(cfg, dry=False):
         changes.append({"path": f"price.adj.{g}", "old": adj.get(g, 0.0), "new": new, "why": why})
         adj[g] = new
         last[g] = now
+    if price.get("match_on", True):
+        new_match = rival_match(cfg, now)
+        old_match = price.get("match") or {}
+        moved = [s for s in set(new_match) | set(old_match)
+                 if abs(float((new_match.get(s) or {}).get("*") or 0) - float((old_match.get(s) or {}).get("*") or 0)) >= 0.02
+                 or set(k for k in (new_match.get(s) or {}) if k in "ABC") != set(k for k in (old_match.get(s) or {}) if k in "ABC")]
+        if moved:
+            price["match"] = new_match
+            price.setdefault("match_gap", 0.01)
+            price.setdefault("match_min_margin", 1.10)
+            changes.append({"path": "price.match", "old": len(old_match), "new": len(new_match),
+                            "why": f"rival prices (cheapest credible seller, 3 h): {len(new_match)} SKUs, {len(moved)} moved; "
+                                   + ", ".join(f"{s} {new_match[s].get('*')}" for s in list(new_match)[:6] if new_match[s].get('*'))})
     level_since = st.get("level_since") or (now - 6 * 3600)
     arms = arm_result(cfg, level_since)
     step, level_why = level_move(arms, float(price.get("arm_gap", 0.08)))

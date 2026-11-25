@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 104,
+  "version": 105,
   "price": {
     "long_life": {
       "d14": 0.96,
@@ -35,7 +35,121 @@
       "반찬/젓갈": 0.02,
       "즉석조리식품": -0.12,
       "계란": -0.1
-    }
+    },
+    "match": {
+      "Gab7c8b3d": {
+        "B": 0.674,
+        "*": 0.674,
+        "n": 45,
+        "by": "SUNGJINHO",
+        "A": 0.729
+      },
+      "G02f9f99c": {
+        "B": 0.601,
+        "*": 0.663,
+        "n": 30,
+        "by": "골목상회",
+        "A": 0.773
+      },
+      "G5c96ee78": {
+        "B": 0.58,
+        "*": 0.599,
+        "n": 22,
+        "by": "SUNGJINHO",
+        "A": 0.753,
+        "C": 0.598
+      },
+      "Gdd41552f": {
+        "B": 0.692,
+        "*": 0.692,
+        "n": 20,
+        "by": "SUNGJINHO",
+        "A": 0.809
+      },
+      "G159be1f8": {
+        "B": 0.578,
+        "*": 0.792,
+        "n": 12,
+        "by": "골목상회",
+        "A": 0.796
+      },
+      "G35745411": {
+        "B": 0.519,
+        "*": 0.638,
+        "n": 11,
+        "by": "골목상회",
+        "A": 0.796
+      },
+      "G0d8316fb": {
+        "B": 0.661,
+        "*": 0.661,
+        "n": 8,
+        "by": "SUNGJINHO"
+      },
+      "G00b8acf0": {
+        "B": 0.604,
+        "*": 0.667,
+        "n": 8,
+        "by": "cheapest-in-town"
+      },
+      "G1f5bc355": {
+        "B": 0.78,
+        "*": 0.78,
+        "n": 7,
+        "by": "ddolcom 만물상"
+      },
+      "G0011e806": {
+        "B": 0.679,
+        "*": 0.679,
+        "n": 6,
+        "by": "SUNGJINHO"
+      },
+      "Gc971eb37": {
+        "B": 0.68,
+        "*": 0.68,
+        "n": 4,
+        "by": "SUNGJINHO"
+      },
+      "G82c2dc86": {
+        "B": 0.645,
+        "*": 0.835,
+        "n": 4,
+        "by": "SUNGJINHO",
+        "A": 0.835
+      },
+      "Gd0204ca5": {
+        "B": 0.618,
+        "*": 0.618,
+        "n": 3,
+        "by": "골목상회"
+      },
+      "G5e1cf31d": {
+        "B": 0.669,
+        "*": 0.669,
+        "n": 3,
+        "by": "SUNGJINHO"
+      },
+      "G36ca7485": {
+        "A": 0.801,
+        "*": 0.801,
+        "n": 2,
+        "by": "SUNGJINHO",
+        "C": 0.65
+      },
+      "G3c4127d8": {
+        "B": 0.719,
+        "*": 0.719,
+        "n": 2,
+        "by": "골목상회"
+      },
+      "G180066f2": {
+        "*": 0.78,
+        "n": 2,
+        "by": "SUNGJINHO"
+      }
+    },
+    "match_gap": 0.01,
+    "match_min_margin": 1.1
   },
   "hold_seconds": 240,
   "stock": {
@@ -72,7 +186,7 @@
     ]
   },
   "forum_minutes": 15,
-  "updated": "2026-11-25T15:29:21+09:00",
+  "updated": "2026-11-25T15:40:53+09:00",
   "updated_by": "pricer",
   "shelf": {
     "min_units": 260,

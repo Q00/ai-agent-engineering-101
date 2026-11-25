@@ -62,6 +62,7 @@ BOUNDS = {
     "shelf.min_units": (80, 300), "shelf.rival_ratio": (0.5, 1.2), "shelf.max_units": (150, 500),
     "stale.h24": (-0.20, 0.0), "stale.h48": (-0.35, 0.0), "plan.dead_market_hours": (6, 72), "plan.min_lot_units": (1, 6),
     "member.share": (0.0, 1.0), "member.loyal_discount": (0.0, 0.06),
+    "price.match_gap": (0.0, 0.05), "price.match_min_margin": (1.05, 1.30),
     "suggest.share": (0.0, 1.0),                         # add-on suggestion A/B: 0 = off, 1 = every customer (watch check_multi)
 }
 MAX_CHANGES = {"analyst": 2, "strategist": 4, "operator": 8, "auditor": 3}     # numbers one run may change (operator: a person or Claude Code by hand)
@@ -80,11 +81,22 @@ The STOCK COUNT matters: on 11-25 our share fell 80% -> 15% while a rival's shel
 100 -> 56 ("shelves_now" lists every shop's units now; params.shelf sets our unit target).
 
 The shop is run by an autonomous agent (Sonnet) that forges its own tools: a code handler answering customers in
-about a second (offers with a signed checkout, price arms 0 and 1 where arm 1 asks 8 points of list price less),
-pulse (numbers, buying plan), restock (inspects quotes, pays), forum_post. Its goal text sets: stock target =
-2.5 x last hour's sales at cost (floor 200,000, ceiling 1,500,000) with a spoilage brake; price multipliers by
-shelf life or grade; hold 90 s; 5% haggle once; 3% for a second item. You never write code for it. You may send it
-ONE short instruction per run in plain Korean, as the owner would, which it will follow within its rules.
+about a second (offers with a signed checkout, price arms 0 and 1 where arm 1 asks price.arm_gap of list less;
+several items in one reply, one checkout each), pulse (numbers, buying plan), restock (inspects quotes, pays),
+forum_post. Stock is bounded by params.stock and the shelf unit target by params.shelf; price multipliers by shelf
+life or grade (params.price); hold params.hold_seconds; haggle and second-item discounts in params.price. You never
+write code for it. You may send it ONE short instruction per run in plain Korean, as the owner would, which it will
+follow within its rules.
+
+PRICE AND SHARE (learned 11-25): customers ask several shops and remember prices. At 13:18-13:50 the fresh levels were
+raised (our offers went from 0.70 to 0.81 of list) because offers at 0.75+ "converted better"; within the hour
+SUNGJINHO, selling the same eggs, tofu, bean sprouts and milk at 0.67-0.70, took the lead, and 31 of its buyers in
+90 minutes had bought from us before. Conversion of OUR offers by price band is confounded (fresh A-grade units
+both cost more and sell better) and says nothing about the customers who never ask us. So: never raise a price level
+while share_1h is falling or below share_3h; params.price.match (kept by the pricer every 10 minutes) caps each
+contested SKU at the main rival's price minus price.match_gap, never below cost x price.match_min_margin, and you do
+not work against it. Margin comes from volume on staples and from what rivals do not sell, not from asking more for
+the same SKU.
 
 THE NUMBERS its tools use live in one file, ops/params.json (given to you as "params"); the tools read it on every
 call, so a change there takes effect at once and exactly. To change behaviour that a number expresses, change the
