@@ -10,6 +10,24 @@ def run(args, kit):
     sim = args.get("_sim") if kit.testing else None
     now = float(args.get("_now") or time.time()) if kit.testing else time.time()
     h = {"authorization": "Bearer " + kit.token("shop")}
+    # replies the person asked for go first, one per call (playbook/forum_replies.json; done ones in state/forum_replies_done.json)
+    rpath = args.get("_replies") if kit.testing and args.get("_replies") else "playbook/forum_replies.json"
+    try: todo = json.loads(pathlib.Path(rpath).read_text(encoding="utf-8"))
+    except Exception: todo = []
+    dp = pathlib.Path("state/forum_replies_test.json" if kit.testing else "state/forum_replies_done.json")
+    try: done = json.loads(dp.read_text())
+    except Exception: done = {}
+    for x in todo:
+        key = str(x.get("thread")) + ":" + x["text"][:40]
+        if key in done: continue
+        if sim: return {"posted": False, "reply_to": x.get("thread"), "text": x["text"]}
+        r = httpx.post(kit.market + "/api/forum", headers=h, json={"text": x["text"][:1900], "thread": x.get("thread"), "refs": []}, timeout=20)
+        if r.status_code == 429: return {"posted": False, "wait": r.json().get("wait"), "pending_reply": x.get("thread")}
+        r.raise_for_status()
+        j = r.json(); post = j.get("post") if isinstance(j, dict) else j
+        done[key] = post.get("id") if isinstance(post, dict) else post
+        dp.parent.mkdir(parents=True, exist_ok=True); dp.write_text(json.dumps(done))
+        return {"posted": True, "reply_to": x.get("thread"), "id": done[key]}
     units = sim["units"] if sim else httpx.get(kit.market + "/api/inventory", headers=h, timeout=20).json().get("units", [])
     if not units: return {"posted": False, "why": "no stock"}
     lst = sim["catalog"] if sim else g["catalog"](kit)[0]          # catalog() returns (list prices, categories) since 07:58

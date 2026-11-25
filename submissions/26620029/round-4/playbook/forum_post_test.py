@@ -5,6 +5,12 @@ def test(run, kit):
              {"unit": "c", "sku": "S2", "name": "[본사공식] 몽베스트 무라벨 생수 2Lx6병", "cost": 2600, "grade": "A", "expires_at": now + 700 * 3600}]
     led = [{"seq": 7, "kind": "supply", "data": {"shop": "다른가게"}}, {"seq": 8, "kind": "supply", "data": {"shop": "ddolcom 만물상", "total": 1762}},
            {"seq": 9, "kind": "settle", "data": {"shop": kit.shop_url, "buyer": "손님-1234", "name": "무농약 산소 콩나물 1kg", "amount": 3575}}]
+    import json as _j, pathlib as _p
+    rp = _p.Path("state/replies_test.json"); rp.parent.mkdir(exist_ok=True)
+    rp.write_text(_j.dumps([{"thread": 7, "text": "정정합니다"}], ensure_ascii=False), encoding="utf-8")
+    rr = run({"_sim": {"units": units, "catalog": {"S1": 5000}, "ledger": []}, "_now": now, "_replies": str(rp)}, kit)
+    assert rr.get("reply_to") == 7 and rr["text"] == "정정합니다", rr           # a pending reply goes before the regular post
+    rp.unlink()
     r = run({"_sim": {"units": units, "catalog": {"S1": 5000, "S2": 5400}, "ledger": led}, "_now": now}, kit)
     t = r["text"]
     assert "곧 기한" in t and "두부" in t and "2개" in t and "2,250" in t and "다른가게" not in t, t   # 3 h left: 0.45*5000, the expiring post first
