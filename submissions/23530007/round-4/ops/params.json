@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 156,
+  "version": 160,
   "price": {
     "long_life": {
       "d14": 0.96,
@@ -17,7 +17,7 @@
       "B": 0.74,
       "C": 0.62
     },
-    "fresh_last_hours": 18,
+    "fresh_last_hours": 12,
     "fresh_last_m": 0.5,
     "arm_gap": 0.0,
     "haggle": 0.05,
@@ -44,37 +44,37 @@
     },
     "match": {
       "Gab7c8b3d": {
-        "A": 0.73,
+        "A": 0.729,
         "*": 0.65,
-        "n": 45,
+        "n": 53,
         "by": "SUNGJINHO",
-        "B": 0.65
+        "B": 0.635
       },
       "G02f9f99c": {
         "A": 0.759,
         "*": 0.759,
-        "n": 21,
+        "n": 23,
         "by": "SUNGJINHO",
         "B": 0.579
       },
       "G159be1f8": {
         "B": 0.563,
         "*": 0.583,
-        "n": 16,
+        "n": 18,
         "by": "골목상회"
       },
       "G35745411": {
-        "B": 0.529,
-        "*": 0.807,
-        "n": 13,
-        "by": "SUNGJINHO",
-        "A": 0.818
+        "A": 0.818,
+        "*": 0.794,
+        "n": 12,
+        "by": "아마-ZONE",
+        "B": 0.617
       },
       "G0746760c": {
         "*": 0.657,
-        "n": 9,
+        "n": 11,
         "by": "아마-ZONE",
-        "B": 0.648
+        "B": 0.657
       },
       "Gdd41552f": {
         "B": 0.564,
@@ -82,29 +82,17 @@
         "n": 8,
         "by": "골목상회"
       },
-      "G0d8316fb": {
-        "B": 0.644,
-        "*": 0.644,
-        "n": 7,
-        "by": "SUNGJINHO"
-      },
       "G82c2dc86": {
         "B": 0.651,
         "*": 0.651,
-        "n": 6,
+        "n": 7,
         "by": "SUNGJINHO"
       },
-      "G045659e8": {
-        "B": 0.701,
-        "*": 0.701,
+      "G0d8316fb": {
+        "*": 0.663,
         "n": 6,
-        "by": "kcwarni-mart"
-      },
-      "G1f5bc355": {
-        "B": 0.707,
-        "*": 0.707,
-        "n": 5,
-        "by": "SUNGJINHO"
+        "by": "kcwarni-mart",
+        "B": 0.644
       },
       "G5c96ee78": {
         "C": 0.23,
@@ -113,28 +101,27 @@
         "n": 5,
         "by": "SUNGJINHO"
       },
-      "Gd0204ca5": {
-        "B": 0.588,
-        "*": 0.667,
-        "n": 4,
-        "by": "골목상회"
-      },
-      "Gc971eb37": {
-        "B": 0.67,
-        "*": 0.67,
-        "n": 4,
+      "G045659e8": {
+        "B": 0.701,
+        "*": 0.701,
+        "n": 5,
         "by": "kcwarni-mart"
+      },
+      "G5e1cf31d": {
+        "B": 0.699,
+        "*": 0.699,
+        "n": 5,
+        "by": "SUNGJINHO"
       },
       "G010b96aa": {
         "*": 0.922,
         "n": 4,
         "by": "SUNGJINHO"
       },
-      "G5e1cf31d": {
-        "B": 0.699,
-        "*": 0.699,
+      "G1f5bc355": {
+        "*": 0.874,
         "n": 4,
-        "by": "SUNGJINHO"
+        "by": "골목상회"
       },
       "G78043c87": {
         "B": 0.684,
@@ -142,11 +129,17 @@
         "n": 3,
         "by": "SUNGJINHO"
       },
-      "Ga6acb15a": {
-        "B": 0.647,
-        "*": 0.647,
-        "n": 2,
-        "by": "inextro"
+      "Gc971eb37": {
+        "B": 0.67,
+        "*": 0.67,
+        "n": 3,
+        "by": "kcwarni-mart"
+      },
+      "Gd0204ca5": {
+        "B": 0.667,
+        "*": 0.667,
+        "n": 3,
+        "by": "골목상회"
       },
       "G53c53244": {
         "*": 0.755,
@@ -174,8 +167,8 @@
     "wallet_reserve": 1500000,
     "fast_budget": 150000,
     "fast_top": 8,
-    "fast_cover_hours": 4,
-    "fast_share": 0.6
+    "fast_cover_hours": 5,
+    "fast_share": 1.0
   },
   "plan": {
     "qty_default": 3,
@@ -190,7 +183,7 @@
     "goods": false,
     "market_depth": 1.0,
     "qty_max": 12,
-    "dead_market_hours": 18,
+    "dead_market_hours": 24,
     "min_lot_units": 3
   },
   "quote": {
@@ -202,7 +195,7 @@
     ]
   },
   "forum_minutes": 5,
-  "updated": "2026-11-25T20:38:05+09:00",
+  "updated": "2026-11-25T20:50:45+09:00",
   "updated_by": "operator",
   "shelf": {
     "min_units": 260,
@@ -217,7 +210,7 @@
     }
   },
   "stale": {
-    "h24": -0.2,
+    "h24": -0.18,
     "h48": -0.33,
     "_doc": "markdown for a unit held this long without selling (from supplied_at); never below the floor (cost x floor_margin + fee + gas)"
   },
@@ -244,14 +237,14 @@
   },
   "depth": {
     "targets": {
-      "Gab7c8b3d": 56,
-      "G02f9f99c": 26,
-      "G159be1f8": 19,
+      "Gab7c8b3d": 59,
+      "G02f9f99c": 23,
+      "G159be1f8": 17,
+      "G0746760c": 8,
       "G35745411": 24,
-      "G0746760c": 7,
-      "G1f5bc355": 13
+      "G5c96ee78": 10
     },
-    "at": 1795606645,
+    "at": 1795607273,
     "_doc": "ops/depth.py: hold more of the best sellers than any rival"
   }
 }
