@@ -657,7 +657,7 @@ class Watch:
             obs = str(r.get("observation") or "")
             if first_look:
                 continue
-            if "a person in your app" in obs and not re.search(r"\[운영 (감시|분석기|전략가)\]|재입고 창이", obs):
+            if "a person in your app" in obs and not re.search(r"\[운영 (감시|분석기|전략가|진단)\]|재입고 창이|\[사장·일상\]|\[사장 과제", obs):
                 why.append("사장이 앱에서 말을 걸음")       # the owner wrote from the phone (tell.py and brain.py raise it themselves)
             if "an agent that says" in obs and re.search(r"고장|환불|불량|망가|깨졌|상했|거절|실패|돈을\s*보냈|안\s*왔", obs):
                 why.append("손님 불만·결제 문제가 에이전트에게 넘어옴")
@@ -870,6 +870,24 @@ class Watch:
         import detect
         import tasks
         r = detect.run(self.cfg)
+        try:                                             # the operating system itself (ops/selfcheck.py)
+            import selfcheck
+            sc = selfcheck.run(self.cfg, self.ws)
+            r["findings"] = sorted(r["findings"] + sc["findings"], key=lambda f: detect.ORDER.get(f["severity"], 3))
+            if sc["fixes"] and not self.dry:
+                import brain
+                done = brain.apply_params(self.cfg, "operator", sc["fixes"], False)
+                fd["selfcheck_fixed"] = [d for d in done if "new" in d][-6:]
+                if fd["selfcheck_fixed"]:                # a role's change was put back: the reviewer explains it to the strategist
+                    bs = self.sd / "brain_state.json"
+                    b = S.read_json(bs, {})
+                    b["reviewer_wake"] = "selfcheck가 되돌림: " + ", ".join(d["path"] for d in fd["selfcheck_fixed"])
+                    S.write_json_atomic(bs, b)
+            if any(f["id"] == "system:heavy_stuck" for f in sc["findings"]) and not self.dry:
+                import escalate
+                escalate.down("selfcheck: 2시간 넘게 무거운 모델 (계속 켜진 경보) → 일상 모델로, 다음 실제 사건 때 다시 올림")
+        except Exception as e:  # noqa: BLE001
+            r["errors"].append(f"selfcheck: {type(e).__name__}: {e}")
         S.write_json_atomic(self.sd / "findings.json", r)
         seen = fd.setdefault("seen", {})
         now = time.time()

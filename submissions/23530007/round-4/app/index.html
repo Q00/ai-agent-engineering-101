@@ -1316,6 +1316,7 @@ function renderDash() {
     const sevTag = v => v === 'crit' ? '<span class="tagbad">긴급</span>' : v === 'warn' ? '<span class="tagbad">주의</span>' : '<span class="mut">참고</span>';
     const stTag = v => v === 'done' ? '<span class="tagok">완료</span>' : v === 'expired' ? '<span class="tagbad">만료</span>' : '<b>진행</b>';
     h += `<section class="card span2"><h3>자동 발견 · 과제<span class="r">${fd.at ? esc(rel(toMs(fd.at))) : ''} · 10분마다</span></h3>
+      ${obj(s.review).summary ? `<div class="advice"><b>검토</b> ${esc(String(obj(s.review).summary))}</div>` : ''}
       ${fi.length ? fi.slice(0, 8).map(f => { const o = obj(f); return `<p class="mut">${sevTag(o.severity)} ${esc(String(o.title || ''))}${o.cause ? '<br><small>' + esc(String(o.cause)) + '</small>' : ''}</p>`; }).join('') : '<p class="mut">발견 없음</p>'}
       ${tsk.length ? `<div class="tbl"><table><thead><tr><th>#</th><th>과제</th><th>상태</th><th>알림</th></tr></thead><tbody>${tsk.slice(0, 10).map(t => { const o = obj(t);
         return `<tr><td>${int(num(o.id) || 0)}</td><td>${esc(String(o.text || '').slice(0, 90))}</td><td>${stTag(o.status)}</td><td>${int(num(o.tells) || 0)}</td></tr>`; }).join('')}</tbody></table></div>` : ''}</section>`;

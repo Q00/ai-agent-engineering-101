@@ -531,6 +531,9 @@ def collect(cfg):
     if fnd:
         status["findings"] = {"at": fnd.get("at"), "items": [{k: f.get(k) for k in ("id", "severity", "title", "cause")}
                                                              for f in fnd.get("findings", [])[:12]]}
+    rv = read_json(cfg["state_dir"] / "review.json", None)              # the reviewer: were the roles' changes right?
+    if rv:
+        status["review"] = {k: rv.get(k) for k in ("at", "summary", "params_changed")}
     tl = read_json(cfg["state_dir"] / "tasks.json", None)              # tasks followed until their check passes (ops/tasks.py)
     if tl:
         status["tasks"] = [{k: t.get(k) for k in ("id", "text", "check", "by", "status", "tells", "created", "closed_at")}

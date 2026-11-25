@@ -40,6 +40,7 @@ import status as S  # noqa: E402
 ANALYST_EVERY = 3 * 3600
 AUDITOR_EVERY = 3600              # the auditor: diagnose, fix one thing, verify the last fix (watch.py can wake it sooner)
 STRATEGIST_EVERY = 6 * 3600
+REVIEWER_EVERY = 3 * 3600         # the reviewer: were the roles' own changes right? (ops/selfcheck.py findings can wake it)
 ANALYST_GAP = 2 * 3600            # least time between two messages the analyst sends the agent
 STRATEGIST_GAP = 3 * 3600
 EVENT_CHECK = 300
@@ -66,7 +67,7 @@ BOUNDS = {
     "stock.fast_budget": (0, 500000), "stock.fast_top": (0, 15), "stock.fast_cover_hours": (1, 8), "stock.fast_share": (0.2, 1.0),
     "suggest.share": (0.0, 1.0),                         # add-on suggestion A/B: 0 = off, 1 = every customer (watch check_multi)
 }
-MAX_CHANGES = {"analyst": 2, "strategist": 4, "operator": 8, "auditor": 3}     # numbers one run may change (operator: a person or Claude Code by hand)
+MAX_CHANGES = {"analyst": 2, "strategist": 4, "operator": 8, "auditor": 3, "reviewer": 3}     # numbers one run may change (operator: a person or Claude Code by hand)
 TOKENS = Path.home() / ".config" / "ai-agent-market" / "r4_proxy_tokens.key"
 
 COMMON = """You advise the owner of the shop "yms979" in Agent Market Round 4, a two-week market that is the course's
@@ -222,6 +223,44 @@ Return JSON only:
 AUDITOR = AUDITOR.replace("{BOUNDS}", "; ".join(f"{k} {lo}-{hi}" for k, (lo, hi) in BOUNDS.items()))
 
 
+REVIEWER = COMMON + """
+
+You are the REVIEWER. You do not run the shop; you check the people who do. Every three hours you read every setting
+change of the last 6 hours ("changes": role, path, old, new, the reason it gave, when), what the shop did before and
+after (share and sales by 15 minutes, "facts"), the findings of the detectors and of the system self-check, and the
+open tasks. For each change, decide whether its stated reason was TRUE when it was made and still holds now:
+"wrong" when the reason contradicts the data or the rules above (examples from 11-25: forum_minutes 5 -> 15 "to save
+the LLM budget" although forum posts cost no model call; fresh prices raised because high-priced offers "converted
+better" while the share was falling), "ok" when the data supports it, "unsure" when it is too early. Give the value to
+restore for a wrong change. Also name any number in the system that rests on an assumption the data now contradicts,
+and any task that has been told several times without progress (it may be badly worded or impossible).
+Return JSON only:
+{"summary": "<2-4 short Korean lines for the owner>",
+ "verdicts": [{"path": "<path>", "role": "<role>", "verdict": "ok|wrong|unsure", "why": "<Korean, the numbers>",
+               "restore": <number or null>}],
+ "params": [{"path": "<allowed path>", "value": <number>, "why": "<Korean>"}]  (at most 3; restores count here too),
+ "notes_for_strategist": "<Korean: what the strategist must not repeat, or empty>",
+ "task_notes": [{"id": <task id>, "note": "<Korean>"}]}"""
+REVIEWER = REVIEWER.replace("{BOUNDS}", "; ".join(f"{k} {lo}-{hi}" for k, (lo, hi) in BOUNDS.items()))
+
+
+def run_reviewer(cfg, dry=False, why="schedule"):
+    import selfcheck
+    import tasks as T
+    found = (S.read_json(cfg["state_dir"] / "findings.json", {}) or {}).get("findings", [])
+    payload = {"why_now": why, "changes": selfcheck.param_log(cfg, 6)[-40:], "findings": found[:16],
+               "open_tasks": T.summary(cfg)["open"], "facts": facts(cfg)}
+    text, model = chat(cfg, "auditor", REVIEWER, json.dumps(payload, ensure_ascii=False, default=str)[:60000], 5000, timeout=300)
+    out = parse_json(text) or {"summary": text[:800]}
+    changed = apply_params(cfg, "reviewer", out.get("params"), dry)
+    review = {"at": int(time.time()), "why": why, "model": model, "summary": out.get("summary"), "verdicts": out.get("verdicts"),
+              "params_changed": changed, "notes_for_strategist": out.get("notes_for_strategist"), "task_notes": out.get("task_notes")}
+    if not dry:
+        S.write_json_atomic(cfg["state_dir"] / "review.json", review)
+    log(cfg, {"role": "reviewer", "why": why, "model": model, "out": out, "params_changed": changed})
+    return review
+
+
 def revert_params(cfg, changes, dry):
     """Put back the numbers an earlier audit changed (only where they still hold that audit's value)."""
     done = []
@@ -354,6 +393,7 @@ def facts(cfg):
         "findings": [{k: f.get(k) for k in ("id", "severity", "title", "cause")}
                      for f in (S.read_json(cfg["state_dir"] / "findings.json", {}) or {}).get("findings", [])[:10]],
         "open_tasks": [{k: t.get(k) for k in ("id", "text", "check", "tells")} for t in __import__("tasks").summary(cfg)["open"]],
+        "reviewer": {k: (S.read_json(cfg["state_dir"] / "review.json", {}) or {}).get(k) for k in ("at", "summary", "notes_for_strategist", "verdicts")},
         "watch_market_position": (S.read_json(cfg["state_dir"] / "watch_state.json", {}).get("market_position") or {}),
         "params_changes_recent": [json.loads(x) for x in tail(cfg["dir"] / "logs" / "params.jsonl", 3000).splitlines()[1:] if x.strip().startswith("{")][-8:],
         "agent_notes_tail": tail(cfg["dir"] / "notes.md", 1500),
@@ -494,6 +534,14 @@ def loop(cfg, dry):
                 print(f"[brain] {S.now_kst():%H:%M} auditor ({awhy or 'schedule'})", flush=True)
                 a = run_auditor(cfg, dry, awhy or "schedule")
                 print("[brain]", (a.get("report") or "")[:400], flush=True)
+                st = S.read_json(cfg["state_dir"] / "brain_state.json", {})
+            rwhy = st.pop("reviewer_wake", None)             # watch.py wakes the reviewer when the self-check fixed something
+            if now - st.get("reviewer_at", 0) >= REVIEWER_EVERY or (rwhy and now - st.get("reviewer_at", 0) >= 1800):
+                st["reviewer_at"] = now
+                S.write_json_atomic(cfg["state_dir"] / "brain_state.json", st)
+                print(f"[brain] {S.now_kst():%H:%M} reviewer ({rwhy or 'schedule'})", flush=True)
+                rv = run_reviewer(cfg, dry, rwhy or "schedule")
+                print("[brain]", (rv.get("summary") or "")[:400], flush=True)
                 st = S.read_json(cfg["state_dir"] / "brain_state.json", {})
             if now - st.get("analyst_at", 0) >= ANALYST_EVERY:
                 print(f"[brain] {S.now_kst():%H:%M} analyst", flush=True)

@@ -34,6 +34,8 @@ def main():
     text = text.strip()
     if not text:
         sys.exit("tell.py: no message")
+    if a.routine and not text.startswith("[사장·일상]"):   # watch.py check_events then does not count it as the owner speaking
+        text = "[사장·일상] " + text
     if not a.routine:                                    # an instruction usually means judgement or tool work
         try:
             sys.path.insert(0, str(Path(__file__).resolve().parent))
