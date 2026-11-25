@@ -70,6 +70,14 @@ op=refund {order, customer, approved}:
 - 받는 주소: POST https://rpc-testnet.maroo.io 에 {"jsonrpc":"2.0","id":1,"method":"eth_getTransactionByHash","params":[sale.tx_hash]} 를 보내 result.from 을 읽는다(손님이 결제에 쓴 지갑).
 - 송금 전 검사(하나라도 어기면 보내지 않고 이유를 돌려준다): 주소가 0x로 시작하는 42자, 그 주소가 시장 주소(GET /api/chain 의 market_address)나 우리 지갑(kit.address('shop'))이 아님, 금액이 sale.amount와 같고 30000 이하(approved면 예외).
 - wei = amount × (GET /api/chain 의 credit_wei). kit.pay(주소, wei, '', role='shop') 로 보낸다. 돌아온 해시와 함께 장부에 type refund {order, buyer, amount, to, tx_hash, ts} 를 남기고 돌려준다. 같은 order는 두 번 보내지 않는다.
+op=refund_unsettled {tx_hash, customer, approved} (11-25 21:20 추가): 손님이 돈은 보냈는데 정산이 안 되어 물건을 못 받은 경우. 원장에 판매가 없으므로 verify로는 찾을 수 없다.
+- approved가 true일 때만 진행한다(이 경우는 항상 사장님 승인 후).
+- 체인 확인: eth_getTransactionByHash와 eth_getTransactionReceipt. to가 우리 지갑(kit.address('shop'), 소문자로 비교)이고 receipt의 status가 0x1이며 value가 0보다 커야 한다. amount = value ÷ credit_wei(나누어떨어져야 한다).
+- 원장 확인: after=3500부터 끝까지 읽어, 어느 가게든 settle의 data.tx_hash가 이 해시와 같으면 reject(정산된 거래다. refund를 쓴다).
+- 장부 확인: type refund 또는 refund_pending 중 source_tx가 이 해시인 것이 있으면 reject(이미 돌려줌).
+- amount가 30000을 넘으면 보내지 않는다. 받는 주소는 그 거래의 from. 주소 검사는 refund와 같다(0x 42자, 시장 주소·우리 지갑 아님).
+- 장부에 refund_pending {order: 'unsettled', source_tx, buyer, amount, to}를 먼저 쓰고 kit.pay(to, amount×credit_wei, '', role='shop'), 그다음 type refund {order: 'unsettled', source_tx, buyer, amount, to, tx_hash}. 오늘 환불 합계에도 넣는다.
+- 테스트: 판정 함수만 네트워크 없이. 우리 지갑으로 온 성공 거래는 통과 / 다른 지갑으로 간 거래는 reject / 실패한 거래는 reject / 원장에 정산된 해시는 reject / 장부에 source_tx가 있으면 reject / 30000 초과는 reject.
 권한: network [market.ourolabs.ai, rpc-testnet.maroo.io], write [data/book.jsonl], identity [shop], wallet [pay], pay_limit 30000, timeout 90.
 테스트(네트워크 없이, 판매 찾기와 판정 함수만): 우리 주소의 판매를 order·tx_hash로 찾는다 / 다른 가게 주소의 같은 order는 못 찾는다 / 구매자가 다르면 reject / 이미 환불 기록이 있으면 reject / 40000이면 needs_hq / 정상은 auto.
 

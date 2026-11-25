@@ -13,6 +13,8 @@ def test(run, kit):
     assert '고쳤습니다' in g['care_lines']('김은선-6a20', [{'kind': 'payment_failed'}], [], None)[0]
     c = g['care_lines']('경병권-eb34', [{'kind': 'missing', 'wanted': ['계란']}], L, None)
     assert '지금은 있습니다' in c[0]                                                          # what they could not find is in now
+    c = g['care_lines']('최규환-d79a', [{'kind': 'refunded', 'amount': 7895, 'tx_hash': '0xbb46edddd489781f'}], [], None)
+    assert '7,895크레딧은 환불' in c[0] and '죄송' in c[0]                                      # a refund we made: say it first
     assert g['regular_pct']('처음 온 손님-zz')[0] == 0 and g['vip_of']('한 번도 안 온 손님-zz') is None
     assert g['customer_memo']('한 번도 안 온 손님-zz') == ''                                  # nothing on file: nothing invented
     r = run({'customer': '처음 온 손님-zz'}, kit)

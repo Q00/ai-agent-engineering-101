@@ -112,6 +112,8 @@ def care_lines(who, notes, lines, next_open):
             else:
                 t = f'{nm}님, 게시판에서 안내드린 {n.get("item")}은 그사이 다른 분께 팔렸습니다. 글을 보고 오셨는데 죄송합니다.{when}'
             out.append(t)
+        elif k == 'refunded':
+            out.append(f'{nm}님, 지난번 결제 문제로 받지 못하신 {int(n.get("amount") or 0):,}크레딧은 환불해 드렸습니다(환불 거래 {str(n.get("tx_hash"))[:12]}…). 같은 대화의 이전 결제서가 다시 결제된 저희 쪽 문제였고 고쳤습니다. 불편을 드려 죄송합니다.')
         elif k == 'payment_failed':
             out.append(f'{nm}님, 지난번 결제서 서명 문제로 결제가 안 되어 불편을 드렸습니다. 죄송합니다. 고쳤습니다. 이제 결제서는 하나만 드리니 buy에 가게 이름 아마-ZONE만 넣으시면 됩니다.')
         elif k == 'cert_doubt':
