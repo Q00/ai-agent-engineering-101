@@ -69,6 +69,7 @@ def test(run, kit):
         assert g['haggle_price'](10000, 9800, 5) == 9800                                                  # never below the floor
         assert g['is_ours']({'shop': 'https://x.example/'}, '아마-ZONE', 'https://x.example')
         assert g['is_ours']({'shop': '아마-ZONE'}, '아마-ZONE', None) and not g['is_ours']({'shop': 'https://y'}, '아마-ZONE', 'https://x')
+        assert g['is_ours']({'shop': 'https://old.example'}, '아마-ZONE', ['https://new.example', 'https://old.example/'])   # a sale under an earlier tunnel URL
         assert g['parse_json']('말 {"a": 1} 끝') == {'a': 1} and g['parse_json']('없음') is None
     finally:
         httpx.get, httpx.post = old_get, old_post

@@ -78,28 +78,38 @@ def haggle_price(price, floor, pct):
 
 
 def is_ours(d, name, url):
+    """url: our card URL, or every URL we have had (a restarted tunnel gets a new one; settles keep the old)."""
     s = str((d or {}).get('shop', '')).rstrip('/')
-    return bool(s) and s in (str(name), str(url or '').rstrip('/'))
+    urls = [url] if isinstance(url, str) or url is None else list(url)
+    return bool(s) and s in [str(name)] + [str(u or '').rstrip('/') for u in urls]
 
 
 def settled_count(kit):
-    """Our settled sales so far, from the public ledger (v18 compared the shop URL with the shop name, so it always
-    counted 0). The count and the ledger position are kept in data/settle_state.json."""
+    """Our settled sales so far, from the public ledger. v18 compared the shop URL with the shop name and always
+    counted 0; v19-v21 knew only today's URL, so a sale made before a tunnel restart was missed. The ledger's join
+    entries give every URL this shop has had. Count, URLs and ledger position are kept in data/settle_state.json."""
     p = 'data/settle_state.json'
     try: st = json.load(open(p, encoding='utf-8'))
-    except Exception: st = {'after': 4600, 'count': 0}
+    except Exception: st = {}
+    if st.get('v') != 2: st = {'v': 2, 'after': 3500, 'count': 0, 'urls': []}
+    urls = set(st['urls']) | {str(getattr(kit, 'shop_url', '') or '').rstrip('/')}
     try:
-        for _ in range(6):
+        for _ in range(8):
             r = httpx.get(kit.market.rstrip('/') + '/api/ledger', params={'after': st['after']}, timeout=8)
             if r.status_code != 200: return None
             e = r.json()
             e = e if isinstance(e, list) else e.get('entries') if isinstance(e, dict) else None
             if not isinstance(e, list): return None
             if not e: break
-            st['count'] += sum(1 for x in e if isinstance(x, dict) and x.get('kind') == 'settle'
-                               and is_ours(x.get('data'), kit.name, getattr(kit, 'shop_url', '')))
+            for x in e:
+                if not isinstance(x, dict) or not isinstance(x.get('data'), dict): continue
+                if x.get('kind') == 'join' and x['data'].get('name') == kit.name and x['data'].get('url'):
+                    urls.add(str(x['data']['url']).rstrip('/'))
+                elif x.get('kind') == 'settle' and is_ours(x['data'], kit.name, urls):
+                    st['count'] += 1
             st['after'] = e[-1]['seq']
             if len(e) < 500: break
+        st['urls'] = sorted(u for u in urls if u)
         with open(p, 'w', encoding='utf-8') as f: f.write(json.dumps(st))
         return int(st['count'])
     except Exception:
