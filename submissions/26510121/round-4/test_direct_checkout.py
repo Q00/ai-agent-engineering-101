@@ -1,12 +1,19 @@
 from concurrent.futures import ThreadPoolExecutor
+from base64 import urlsafe_b64encode
 from dataclasses import asdict
+from hashlib import sha256
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
 
-from shop.negotiation_bridge import checkout_claims, local_direct_accept, local_direct_market, local_direct_offer, record_verified_settlement
+from shop.negotiation_bridge import (
+    checkout_claims, local_direct_accept, local_direct_market, local_direct_offer, local_stock_a2a,
+    record_verified_settlement,
+)
 from shop.policy import Market
+from shop.settlement import pending_sales, reconcile_stock_sales
 from shop.store import Store
 
 
@@ -95,6 +102,64 @@ class DirectCheckoutTests(unittest.TestCase):
                         data={"type": "accept_offer", "offer_id": offered["offer_id"]})
         del accepted["sku"]
         self.assertEqual(local_direct_accept(accepted, Mock(return_value="jwt"))["data"], {"checkout_jwt": "jwt"})
+
+    def test_live_sdk_history_requires_the_shops_last_offer_and_clear_acceptance(self):
+        packet = self.acceptance("session-1")
+        data = dict(packet["data"], type="shop_offer")
+        sign = Mock(return_value="jwt")
+        history = [{"you": "가격 제안", "data": data}, {"them": "구매하겠습니다", "data": dict(data, offer_id="f" * 24)}]
+        packet = dict(packet, text="구매하겠습니다", data=None, history=history)
+        self.assertTrue(local_direct_accept(dict(packet, history=history[1:]), sign)["defer"])
+        self.assertTrue(local_direct_accept(dict(packet, history=[*history, {"you": "다시 확인 중입니다."}]), sign)["defer"])
+        self.assertTrue(local_direct_accept(dict(packet, text="I don't accept.", data=dict(data, type="accept_offer")), sign)["defer"])
+        self.assertTrue(local_direct_accept(dict(packet, data={"type": "accept_offer", "offer_id": "f" * 24}), sign)["defer"])
+        self.assertEqual(local_direct_accept(dict(packet, text="Yes, I'll buy it."), sign)["data"], {"checkout_jwt": "jwt"})
+        sign.assert_called_once()
+
+    def test_real_household_text_routes_same_task_acceptance_and_handles_unrelated_requests(self):
+        sign = Mock(return_value="jwt")
+        stock = {"round": 4, "units": [dict(row, name="아라비아따 스파게티 500g") for row in self.stock["units"]]}
+        chain = {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420}
+        options = {"inventory": stock, "chain": chain, "observed_at": 100, "now": 100,
+                   "shop": "fixture", "shop_url": "https://example.invalid", "sign": sign}
+        args = {"task_id": "sdk-task", "text": "스파게티 있나요?", "data": None, "history": []}
+        reply = local_stock_a2a(args, **options)
+        self.assertEqual(reply["data"]["sku"], self.sku)
+        self.assertIn("아라비아따 스파게티", reply["reply"])
+        for text in ("스테인리스 냄비 있나요?", "스파게티 소스 있나요?", "스파게티 두 개 구매하고 싶어요"):
+            self.assertTrue(local_stock_a2a(dict(args, text=text), **options)["defer"])
+        self.assertIn("주문 번호", local_stock_a2a(dict(args, text="스파게티 환불"), **options)["reply"])
+        sign.assert_not_called()
+        history = [{"them": args["text"]}, {"you": reply["reply"], "data": reply["data"]}]
+        result = local_stock_a2a(dict(args, history=history, text="네, 구매하겠습니다."), **options)
+        self.assertEqual(result["data"], {"checkout_jwt": "jwt"})
+        sign.assert_called_once()
+
+    def test_matches_only_the_verified_stock_settlement_and_never_counts_it_twice(self):
+        packet = self.acceptance("session-1")
+        signer = Mock(side_effect=lambda claims: "header." + urlsafe_b64encode(json.dumps(claims).encode()).decode().rstrip("=") + ".fixture")
+        token = local_direct_accept(packet, signer)["data"]["checkout_jwt"]
+        claims = signer.call_args.args[0]
+        digest = urlsafe_b64encode(sha256(token.encode()).digest()).decode().rstrip("=")
+        data = {"checkout_hash": digest, "sku": claims["item"], "unit": claims["unit"],
+                "shop": "https://example.invalid/", "amount": claims["price"], "shop_fee": 267}
+        event = {"seq": 201, "round": 4, "kind": "settle", "ts": 120.5, "data": data}
+        sales = pending_sales(self.store, "fixture")
+        self.assertEqual(list(sales), [digest])
+        invalid = [
+            dict(event, data=dict(data, **changed)) for changed in (
+                {"sealed": True}, {"unit": "different"}, {"amount": 5500}, {"sku": "other"},
+                {"shop": "https://other.invalid"}, {"shop_fee": None}, {"checkout_hash": "other"},
+            )
+        ] + [dict(event, ts=100), dict(event, round=3)]
+        self.assertEqual(reconcile_stock_sales(self.store, sales, invalid), 0)
+        self.assertEqual(self.store.operation_status(claims["task"]), "pending")
+        self.assertEqual(reconcile_stock_sales(self.store, sales, [event, event]), 1)
+        self.assertEqual(self.store.operation_status(claims["task"]), "settled")
+        self.assertEqual(pending_sales(self.store, "fixture"), {})
+        with self.store.connection() as db:
+            receipt = db.execute("SELECT receipt_id,cash_delta,confirmed_at FROM settlement").fetchone()
+        self.assertEqual(receipt, ("market-ledger:201", 5433, 120))
 
     def test_pasted_grade_and_expiry_prose_never_enters_the_signed_claim(self):
         row = self.stock["units"][0]

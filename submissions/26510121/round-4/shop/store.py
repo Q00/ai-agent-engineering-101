@@ -294,6 +294,17 @@ class Store:
             ).fetchall()
         return [dict(row) for row in rows]
 
+    def pending_stock_checkouts(self):
+        """Return signed direct and campaign sales with their reserved units."""
+        with self.connection() as db:
+            return db.execute(
+                """SELECT o.id, r.unit_id, d.jwt FROM operation o
+                   JOIN checkout_delivery d ON d.operation_id=o.id
+                   JOIN reservation r ON r.operation_id=o.id AND r.active=1
+                   WHERE o.epoch='4' AND o.kind='sale' AND o.state='pending'
+                     AND (o.id LIKE 'direct:%' OR o.id LIKE 'campaign:%')""",
+            ).fetchall()
+
     def operation_status(self, operation_id):
         with self.connection() as db:
             result = db.execute("SELECT state FROM operation WHERE id=?", (operation_id,)).fetchone()

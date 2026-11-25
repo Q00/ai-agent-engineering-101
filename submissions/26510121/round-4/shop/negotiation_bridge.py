@@ -9,7 +9,7 @@ import sqlite3
 
 from .aftercare import ReturnEvidence, claim_warranty_refund, record_goodwill_checkout, refund_campaign_ready, return_plan
 from .campaign import campaign_post, campaign_terms, clearance_price, eligible_campaign_units, record_campaign_price, register_campaign_batch
-from .direct_checkout import accepted_offer_id, prepare_offer, process_accepted_offer
+from .direct_checkout import accepted_offer_id, prepare_offer, prior_shop_offer, process_accepted_offer, requested_stock_sku
 from .negotiation import Stock, Turn, negotiate
 from .opportunity import REQUEST_TTL, Shelf, record_unfilled_request, shortlist, unfilled_requests
 from .policy import Item, Lot, Market, Supply
@@ -337,7 +337,7 @@ def local_direct_offer(packet):
     result = prepare_offer(prepare_store(), market, **data)
     if not result:
         return {"defer": True}
-    return {"reply": f"{result['sku']} {result['grade']}등급 한 묶음은 {result['price']:,} credits입니다. "
+    return {"reply": f"{result['name']} ({result['sku']}) {result['grade']}등급 한 묶음은 {result['price']:,} credits입니다. "
                      "이 조건으로 구매하시려면 같은 대화에서 구매를 수락해 주세요.",
             "data": result, "state": "input_required"}
 
@@ -345,7 +345,12 @@ def local_direct_offer(packet):
 def local_direct_accept(packet, sign):
     data = dict(packet)
     data.pop("chain", None)
-    offer_id = accepted_offer_id(data.pop("data", None), data.pop("text", None), data.pop("prior_offer_id", None))
+    prior = data.pop("prior_offer_id", None)
+    if "history" in data:
+        prior = prior_shop_offer(data.pop("history"))
+        if prior is None:
+            return {"defer": True}
+    offer_id = accepted_offer_id(data.pop("data", None), data.pop("text", None), prior)
     if not offer_id:
         return {"defer": True}
     try:
@@ -363,3 +368,32 @@ def local_direct_accept(packet, sign):
     if decision["action"] == "reconcile":
         return {"reply": "앞서 발급된 checkout을 확인하고 있습니다. 이 대화에서 이어서 확인해 주세요.", "state": "input_required"}
     return {"defer": True}
+
+
+def local_stock_a2a(args, *, inventory, chain, observed_at, now, shop, shop_url, sign):
+    """Route live stock requests and acceptance through one checked signing path."""
+    text, data = args.get("text"), args.get("data")
+    if isinstance(text, str) and any(word in text.casefold() for word in
+                                     ("환불", "파손", "깨짐", "반품", "refund", "damage", "broken")):
+        return {"reply": "파손·환불 확인을 위해 원래 주문 번호와 결제 거래 해시를 보내 주세요.",
+                "state": "input_required"}
+    session, history = args.get("task_id"), args.get("history")
+    if not isinstance(session, str) or not session:
+        return {"defer": True}
+    packet = {"inventory": inventory, "chain": chain, "observed_at": observed_at}
+    market = local_direct_market(packet)
+    if market is None:
+        return {"defer": True}
+    packet.update(market=market, now=now, session=session)
+    prior = prior_shop_offer(history)
+    if (isinstance(data, dict) and data.get("type") == "accept_offer") or accepted_offer_id(None, text, prior):
+        outcome = local_direct_accept(dict(packet, history=history, data=data, text=text, shop=shop, shop_url=shop_url), sign)
+        if not outcome.get("defer"):
+            return outcome
+        return {"reply": "현재 결제 가능한 제안을 확인하지 못했습니다. 구매하실 상품명이나 SKU를 다시 알려 주세요.",
+                "state": "input_required"}
+    units = inventory.get("units")
+    sku = requested_stock_sku(text, data, units) if isinstance(units, list) else None
+    if sku is None:
+        return {"defer": True}
+    return local_direct_offer(dict(packet, sku=sku))

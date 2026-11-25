@@ -1,4 +1,4 @@
-"""Sample the public Round 4 scoreboard and ledger in a separate read-only loop."""
+"""Sample the public Round 4 scoreboard and reconcile signed stock sales."""
 
 from argparse import ArgumentParser
 from collections import deque
@@ -6,10 +6,13 @@ from dataclasses import asdict
 import json
 from hashlib import sha256
 from pathlib import Path
+import sqlite3
 import time
 from urllib.request import urlopen
 
 from shop.ranking import Board, ShopRank, board_snapshot, isolated_change, logged_own_action, own_ledger_actions, own_rank_delta
+from shop.settlement import pending_sales, reconcile_stock_sales
+from shop.store import Store
 
 
 MARKET = "https://market.ourolabs.ai"
@@ -86,6 +89,26 @@ def track_own_actions(boards, done):
             done.add(action.key)
 
 
+def check_settlements(store, cursor):
+    if not store.path.is_file():
+        return None
+    sales = pending_sales(store, OWN_KEY.removeprefix("@"))
+    if not sales:
+        return None
+    events = get(f"/api/ledger?after={-500 if cursor is None else cursor}")
+    if not events:
+        return cursor
+    if cursor is None and events[0]["seq"] > 1 and min(row["iat"] for _, row in sales.values()) <= events[0]["ts"]:
+        # Older checkouts can still settle during downtime. Catch up one page per sample.
+        events = get("/api/ledger?after=0")
+        if not events:
+            return None
+    completed = reconcile_stock_sales(store, sales, events)
+    if completed:
+        print(json.dumps({"ledger_cursor": events[-1]["seq"], "local_sales_reconciled": completed}), flush=True)
+    return events[-1]["seq"]
+
+
 def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--watch", action="store_true", help="Keep taking one sample every 45 seconds")
@@ -93,7 +116,13 @@ def main():
     RUNTIME.mkdir(exist_ok=True)
     history = deque(restore_boards(int(time.time())), maxlen=42)
     done = {row["id"] for _, row in recent_rows(RUNTIME / "own-rank-actions.jsonl")}
+    store = Store(RUNTIME / "negotiation" / "state.sqlite3")
+    settlement_cursor = None
     while True:
+        try:
+            settlement_cursor = check_settlements(store, settlement_cursor)
+        except (OSError, ValueError, KeyError, sqlite3.OperationalError) as error:
+            print(f"Stock settlement check delayed ({type(error).__name__})", flush=True)
         try:
             current = sample()
             if current is not None:

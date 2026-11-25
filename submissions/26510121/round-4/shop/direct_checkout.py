@@ -9,18 +9,77 @@ from .store import Conflict, busy_error, json_text
 
 
 OFFER_SECONDS = 90
-ACCEPTANCE = re.compile(r"(?:네[, ]+)?(?:이 조건으로 )?(?:구매하겠습니다|구매할게요|살게요|주문하겠습니다|수락합니다)[.! ]*")
+ACCEPTANCE = re.compile(
+    r"(?:네[, ]+)?(?:이 조건으로 )?(?:구매하겠습니다|구매할게요|살게요|주문하겠습니다|주문할게요|"
+    r"수락합니다|제안을 수락합니다|결제하겠습니다|결제할게요)[.! ]*"
+)
+ENGLISH_ACCEPTANCE = re.compile(
+    r"(?:yes[, ]+)?i(?: accept(?: the offer)?|(?: will|'ll) (?:buy|take) it)[.! ]*",
+    re.IGNORECASE,
+)
+MULTI_ITEM = re.compile(
+    r"(?:[2-9]|[1-9][0-9]+)\s*(?:개|묶음|팩|units?\b)|[두세네]\s*(?:개|묶음|팩)",
+    re.IGNORECASE,
+)
+PRODUCT_ALIASES = ("스파게티",)
 
 
 def accepted_offer_id(data, text, prior_offer_id):
     if isinstance(data, dict) and data.get("type") == "accept_offer":
-        if isinstance(text, str) and re.search(r"안\s*(?:사|살)|취소|아직|이면|이하|말고|나중", text):
+        if isinstance(text, str) and text.strip() and not _explicit_acceptance(text):
             return None
         ident = data.get("offer_id")
-        return ident if isinstance(ident, str) and re.fullmatch(r"[0-9a-f]{24}", ident) else None
-    if isinstance(text, str) and ACCEPTANCE.fullmatch(text.strip()):
+        if isinstance(ident, str) and re.fullmatch(r"[0-9a-f]{24}", ident) and prior_offer_id in {None, ident}:
+            return ident
+        return None
+    if isinstance(text, str) and _explicit_acceptance(text):
         return prior_offer_id
     return None
+
+
+def _explicit_acceptance(text):
+    return ACCEPTANCE.fullmatch(text.strip()) or ENGLISH_ACCEPTANCE.fullmatch(text.strip())
+
+
+def prior_shop_offer(history):
+    """Use a seller reply in the official kit's current task history."""
+    for turn in reversed(history if isinstance(history, list) else []):
+        if not isinstance(turn, dict) or "you" not in turn:
+            continue
+        data = turn.get("data")
+        if isinstance(data, dict) and data.get("type") == "shop_offer":
+            ident = data.get("offer_id")
+            return ident if isinstance(ident, str) and re.fullmatch(r"[0-9a-f]{24}", ident) else None
+        if not isinstance(data, dict) or "checkout_jwt" not in data:
+            return None
+    return None
+
+
+def requested_stock_sku(text, data, units):
+    """Find one explicitly requested in-stock SKU without assuming interest in other stock."""
+    if not isinstance(text, str) or not text.strip() or MULTI_ITEM.search(text):
+        return None
+    data = data if isinstance(data, dict) else {}
+    if any(key in data and (type(data[key]) is not int or data[key] != 1) for key in ("qty", "quantity")):
+        return None
+    if any(word in text for word in ("말고", "빼고", "제외", "환불", "파손", "반품")):
+        return None
+    sku = data.get("sku")
+    available = {row["sku"]: row for row in units
+                 if isinstance(row, dict) and isinstance(row.get("sku"), str)}
+    if sku is not None:
+        return sku if isinstance(sku, str) and sku in available else None
+    matches = set()
+    for code, row in available.items():
+        name = row.get("name")
+        if re.search(rf"(?<![A-Za-z0-9]){re.escape(code)}(?![A-Za-z0-9])", text, re.IGNORECASE):
+            matches.add(code)
+        form_matches = isinstance(name, str) and all(
+            word not in text or word in name for word in ("소스", "건면", "완제품", "즉석")
+        )
+        if form_matches and name and (name in text or any(alias in text and alias in name for alias in PRODUCT_ALIASES)):
+            matches.add(code)
+    return next(iter(matches)) if len(matches) == 1 else None
 
 
 def _inventory(inventory, observed_at, now, sku):
@@ -73,8 +132,9 @@ def prepare_offer(store, market, *, inventory, observed_at, now, session, sku, g
              "expires_at": expiry, "promotion": promotion}
     key = sha256(json_text((market.epoch, now, offer)).encode("utf-8")).hexdigest()[:24]
     store.observe(market.epoch, "direct_offer", key, now, now, offer)
-    return {"type": "shop_offer", "offer_id": key, "sku": sku, "price": price, "currency": "credits", "quantity": 1,
-            "grade": first["grade"], "valid_until": deadline, "expires_at": expiry}
+    return {"type": "shop_offer", "offer_id": key, "sku": sku, "name": first.get("name") or sku,
+            "price": price, "currency": "credits", "quantity": 1, "grade": first["grade"],
+            "valid_until": deadline, "expires_at": expiry}
 
 
 def process_accepted_offer(store, market, *, inventory, observed_at, now, session, offer_id, shop, shop_url, sign, build_claims):
