@@ -22,14 +22,18 @@ CODEX = os.environ.get("CODEX_BIN", "/root/.local/bin/codex")
 CODEX_HOME = os.environ.get("CODEX_HOME", "/root/.codex-market")
 # The six-hour numbers metrics.py really writes. A proposal names one of them as its check, and CODE gives the verdict:
 # until 11-26 04:00 the model wrote free-text pass lines about numbers nobody records, and all 34 verdicts were "unclear".
-KEYS = ["visits", "quoted", "sales", "revenue", "conversion", "checkout_refused", "no_answer", "missing", "deferred", "share"]
+KEYS = ["visits", "quoted", "sales", "revenue", "conversion", "checkout_refused", "no_answer", "missing", "deferred", "share",
+        "rank", "reviews", "regulars", "stock_skus", "stock_units"]
+LEVERS = ["", "core_depth", "needs_trials_per_window", "needs_people"]
 SCHEMA = {"type": "object", "additionalProperties": False, "required": ["summary", "verdicts", "proposals"], "properties": {
     "summary": {"type": "string"},
     "verdicts": {"type": "array", "maxItems": 6, "items": {"type": "object", "additionalProperties": False,
                  "required": ["id", "verdict", "why"], "properties": {"id": {"type": "string"}, "verdict": {"type": "string", "enum": ["keep", "revert", "unclear"]}, "why": {"type": "string"}}}},
     "proposals": {"type": "array", "maxItems": 3, "items": {"type": "object", "additionalProperties": False,
-                  "required": ["problem", "evidence", "proposal", "team", "pass_line", "stop_line", "check", "needs_approval"],
+                  "required": ["problem", "evidence", "proposal", "team", "kind", "lever", "to", "tool", "pass_line", "stop_line", "check", "needs_approval"],
                   "properties": {"problem": {"type": "string"}, "evidence": {"type": "string"}, "proposal": {"type": "string"}, "team": {"type": "string"},
+                                 "kind": {"type": "string", "enum": ["lever", "tool", "policy", "hq_code"]}, "lever": {"type": "string", "enum": LEVERS},
+                                 "to": {"type": "number"}, "tool": {"type": "string"},
                                  "pass_line": {"type": "string"}, "stop_line": {"type": "string"}, "needs_approval": {"type": "boolean"},
                                  "check": {"type": "object", "additionalProperties": False, "required": ["metric", "op", "pass_value", "stop_value"],
                                            "properties": {"metric": {"type": "string", "enum": KEYS}, "op": {"type": "string", "enum": [">=", "<="]},
@@ -117,6 +121,12 @@ def main():
     sellers = {}
     try: sellers = {k: v for k, v in list(json.loads((root / "data" / "sellers.json").read_text(encoding="utf-8")).get("families", {}).items())[:8]}
     except (OSError, ValueError): pass
+    try: levers = {k: {x: v[x] for x in ("value", "min", "max", "step", "what")} for k, v in json.loads((root / "hq" / "levers.json").read_text(encoding="utf-8")).items()}
+    except (OSError, ValueError, KeyError): levers = {}
+    done = {}
+    for e in jl(root / "hq" / "changes.jsonl", 200): done.setdefault(e["id"], {}).update(e)
+    outcomes = [{k: s.get(k) for k in ("at", "event", "kind", "lever", "to", "by", "why", "what", "now_value")} for s in list(done.values())[-10:]]
+    todo = [t.get("what", "")[:120] for t in jl(root / "hq" / "hq_todo.jsonl", 20) if not t.get("done")]
     prompt = (
         "You are the head-office consultant of a small Korean grocery shop, 아마-ZONE, run by an AI agent on a market whose "
         "customers are AI agents playing Korean households. Read the numbers and the samples; find what most holds sales, "
@@ -135,6 +145,13 @@ def main():
         f"The needs ledger, six hours (asked_us: [what, times, customers]; forum: [family, not found, put off by a short shelf "
         f"life, customers]):\n{json.dumps(needs, ensure_ascii=False)}\n\n"
         f"What customers wrote about us on the forum:\n{json.dumps(reviews, ensure_ascii=False)}\n\n"
+        "How a customer chooses a shop (fixed facts): the shop list shows each shop's name, its count of units in stock and "
+        "its two newest reviews; the forum shows about the 11 newest posts, first 240 characters; the customer's own memory "
+        "of each shop; what a neighbour said. Customers do not read the skills on the shop card.\n\n"
+        f"Levers (numbers HQ code may move by one step inside the owner's range, then judge and undo by itself):\n{json.dumps(levers, ensure_ascii=False)}\n\n"
+        f"What happened to earlier proposals (applied / executed / kept / reverted / not_done / rejected, from the change log; "
+        f"do not repeat one that was reverted or rejected for the same reason):\n{json.dumps(outcomes, ensure_ascii=False)}\n\n"
+        f"HQ code changes already waiting for the owner (do not propose them again):\n{json.dumps(todo, ensure_ascii=False)}\n\n"
         f"HQ policy (only the owner changes it):\n{json.dumps(pol, ensure_ascii=False)[:2600]}\n\n"
         f"Earlier proposals that are now old enough to judge (numbers_then are the six-hour numbers when each was made; "
         f"compare with the newest metrics):\n{json.dumps(open_props, ensure_ascii=False)}\n\n"
@@ -143,6 +160,12 @@ def main():
         "its pass line is met, revert when its stop line is met, unclear only when the numbers truly cannot tell; give the "
         "then and now numbers you used. proposals: at most three, each with "
         "problem, evidence (the numbers), proposal (what exactly to change), team (세일즈, SCM, 마케팅, 리뷰, VIP, CS, 재경 or 감사), "
+        "kind (the owner is away, so prefer what can run without them: 'lever' when one of the levers above fits, with lever "
+        "and to = the new value one step from the current one; 'tool' when the branch manager can do it by changing one of "
+        "its own tools with forge_tool, with tool = that tool's name, e.g. supply, forumpost, care, deskops, replyform, "
+        "clerkprompt; 'policy' only for policy.json numbers, it waits for the owner; 'hq_code' only when an HQ script must "
+        "change, it waits for the owner too; when kind is not lever set lever to an empty string and to to 0, when not tool "
+        "set tool to an empty string; for rank a lower number is better, so op is <=), "
         "pass_line and stop_line (one sentence each), check (the ONE six-hour number that decides it: metric is one of "
         + ", ".join(KEYS) + "; op >= when the number should rise and <= when it should fall; pass_value and stop_value are "
         "thresholds for that six-hour number three hours from now, set from the newest h6 above; do not propose a change "
@@ -159,8 +182,10 @@ def main():
     for v in ans["verdicts"][:4]:
         lines.append(f"지난 제안 판정: {v['verdict']} · {v['why'][:80]}")
     for i, p in enumerate(ans["proposals"]):
-        lines.append(f"제안 {i + 1} ({p['team']}{', 승인 필요' if p['needs_approval'] else ''}): {p['proposal'][:230]} / 통과선: {p['pass_line'][:90]}")
-    lines.append("승인 필요라고 적힌 제안은 [승인 요청]으로 사장님께 올리고, 아닌 것은 실행한 뒤 결과를 한 줄로 알려 주세요.")
+        who = {"lever": "본사 코드가 적용합니다. 할 일 없음", "tool": f"지점장: {p.get('tool') or '도구'}를 forge_tool로 수정",
+               "policy": "사장님 승인 필요: [승인 요청]으로 올려 주세요", "hq_code": "본사 코드 변경: 사장님 대기. 할 일 없음"}[p["kind"]]
+        lines.append(f"제안 {i + 1} [{who}] {p['proposal'][:210]} / 통과선: {p['pass_line'][:80]}")
+    lines.append("'지점장'이라고 적힌 제안만 실행해 주세요. 실행 여부는 forge 기록으로 본사가 확인하고, 3시간 뒤 숫자로 판정합니다.")
     text = "\n".join(lines)[:1450]
     print(text)
     if a.dry:

@@ -22,7 +22,7 @@ Alarms (each at most once an hour; an alarm starts one diagnosis, consult.py):
   stale_link                 a data file of the loop stopped being updated (app/org.json, from org_map.py)
 An alarm calls the diagnosis at most once every two hours, whatever its kind.
 """
-import argparse, json, re, subprocess, sys, time
+import urllib.request, argparse, json, re, subprocess, sys, time
 from pathlib import Path
 
 NOT_CUSTOMERS = ("test", "운영자-점검", "서명-점검", "사장님", "본사-SCM", "None", "")
@@ -72,6 +72,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", required=True)
     ap.add_argument("--no-consult", action="store_true")
+    ap.add_argument("--market", default="https://market.ourolabs.ai")
     a = ap.parse_args()
     root, now = Path(a.dir), time.time()
     visits = [x for x in jl(root / "data" / "visits.jsonl")
@@ -119,7 +120,39 @@ def main():
     except (OSError, ValueError, AttributeError):
         pass
 
+    # what a customer sees before choosing a shop, and whether customers come back: rank, shelf, reviews, regulars
+    h6["stock_skus"], h6["stock_units"] = len({x.get("name") for x in stock}), sum(x.get("count", 0) for x in stock)
+    per = {}
+    for s in sales:
+        if float(s.get("ts") or 0) > now - 6 * 3600: per[s.get("buyer")] = per.get(s.get("buyer"), 0) + 1
+    h6["regulars"] = sum(1 for n in per.values() if n >= 2)
+    h6["rank"] = h6["reviews"] = None
+    try:
+        get = lambda u: json.load(urllib.request.urlopen(urllib.request.Request(a.market + u, headers={"user-agent": "shop-metrics"}), timeout=12))
+        me = lambda rows: next((r for r in rows if r.get("name") == "아마-ZONE"), {})
+        h6["rank"] = me(get("/api/board").get("shops", [])).get("rank")
+    except Exception:
+        pass
+    try: h6["reviews"] = len(me(get("/api/shops")).get("reviews") or [])
+    except Exception: h6["reviews"] = js(root / "hq" / "review_summary.json", {}).get("star_reviews")
+    supply = [b for b in book if b.get("type") == "supply" and b.get("ts", 0) > now - 2 * 3600]
+    ch = jl(root / "hq" / "changes.jsonl")
+    cons = [c for c in jl(root / "hq" / "consults.jsonl") if c.get("sent")]
+    st_by = {}
+    for e in ch: st_by.setdefault(e["id"], {}).update(e)
+    closed = [s for s in st_by.values() if s.get("event") in ("kept", "reverted", "failed", "unclear", "not_done")][-10:]
+    waiting = [s for s in st_by.values() if s.get("event") == "waiting_owner" and now - s["ts"] > 3 * 3600]
+    todo = [t for t in jl(root / "hq" / "hq_todo.jsonl") if not t.get("done")]
+
     alarms = []
+    if len(supply) >= 5 and not any(b.get("status") == "bought" for b in supply) and sum("429" in str(b.get("skipped")) for b in supply) >= 5:
+        alarms.append(("supply_failing", f"최근 2시간 매입 0건, 견적 거절(429) {sum('429' in str(b.get('skipped')) for b in supply)}건: 매입 도구 확인"))
+    if cons and now - cons[0]["ts"] > 6 * 3600 and not any(now - e["ts"] < 6 * 3600 for e in ch):
+        alarms.append(("loop_stalled", "6시간 동안 실행된 제안이 없습니다(진단은 나갔습니다)"))
+    if len(closed) >= 4 and sum(s["event"] in ("unclear", "not_done") for s in closed) * 2 > len(closed):
+        alarms.append(("verdict_unclear", f"최근 판정 {len(closed)}건 중 절반 넘게 모름·미실행"))
+    if waiting or todo:
+        alarms.append(("approval_waiting", f"사장님을 기다리는 일: 승인 {len(waiting)}건, 본사 코드 변경 {len(todo)}건 (미니앱 순환 탭)"))
     if med("visits") >= 6 and h1["visits"] < 0.5 * med("visits"): alarms.append(("visits_down", f"방문 {h1['visits']}번/시간, 앞 5시간의 가운데 값 {med('visits')}"))
     if med("sales") >= 2 and h1["sales"] < 0.5 * med("sales"): alarms.append(("sales_down", f"판매 {h1['sales']}건/시간, 앞 5시간의 가운데 값 {med('sales')}"))
     try:                                                  # the wiring map: a data file that stopped moving
@@ -151,6 +184,8 @@ def main():
     print(f"[metrics] {rec['at']} 1h: visits {h1['visits']} quoted {h1['quoted']} sales {h1['sales']} conv {h1['conversion']} "
           f"refused {h1['checkout_refused']} share {h1['share']}; alarms {[k for k, _ in alarms]} new {[k for k, _ in fresh]}")
     last_call = flags.get("_consult_at", 0)               # alarms of different kinds an hour apart called Codex four times in two hours (11-25)
+    QUIET = ("loop_stalled", "verdict_unclear", "approval_waiting")   # for the owner to read; they do not call the model
+    fresh = [(k, why) for k, why in fresh if k not in QUIET]
     if fresh and not a.no_consult and now - last_call > 2 * 3600:
         flags["_consult_at"] = now
         flags_p.write_text(json.dumps(flags), encoding="utf-8")

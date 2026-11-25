@@ -311,7 +311,7 @@ $('quick').addEventListener('click', e => {
 });
 // Tabs: 대화 (chat and approvals), 현황 (sales), 재고 (the shelf), 손님 (what customers asked). The numbers come from
 // /live.json, which the shop's answering tool rewrites on every customer visit and every forum post.
-let tab = 'chat', live = null, stat = null, met = null, org = null;
+let tab = 'chat', live = null, stat = null, met = null, org = null, lp = null;
 const won = n => Number(n || 0).toLocaleString();
 const rowsHtml = (rows, empty) => rows.length ? `<div class="rows">${rows.join('')}</div>` : `<div class="rows"><div class="empty2">${empty}</div></div>`;
 function panel() {
@@ -350,6 +350,13 @@ function panel() {
       <div class="kpi"><span>예정</span><b>${won(C.planned)}</b><small>아직 안 만든 것</small></div>
       <div class="kpi"><span>바깥 세계</span><b>${won(C.outside)}</b><small>직접 쓸 수 없음</small></div></div>
       <div class="credit" style="margin:0 0 6px">감지 → 이해·진단 → 상품 → 상호작용 → 평판 → 다시 감지</div>`;
+    if (lp) {
+      const evk = {applied: '적용 중', open_tool: '지점장 대기', executed: '실행됨', waiting_owner: '승인 대기', kept: '유지', reverted: '되돌림', failed: '실패', unclear: '모름', not_done: '미실행', rejected: '거절', todo: '사장님 대기', expired: '만료'};
+      h += `<div class="h">스스로 고치는 중<small style="font-weight:400;color:var(--text-mute)"> · ${esc(lp.at)}</small></div>`
+        + rowsHtml(Object.entries(lp.levers || {}).map(([k, v]) => `<div><div class="l">${esc(v.what)}<small>${esc(k)} · 범위 ${v.min}~${v.max}</small></div><div class="r"><b>${v.value}</b></div></div>`), '')
+        + rowsHtml((lp.recent || []).map(s => `<div><div class="l"><small>${esc(s.at || '')} · ${esc(s.kind || '')}${s.lever ? ' · ' + esc(s.lever) + ' → ' + s.to : ''}${s.by ? ' · ' + esc(s.by) : ''}${s.why ? ' · ' + esc(s.why) : ''}</small>${esc((s.what || '').slice(0, 110))}</div><div class="r"><span class="tag">${evk[s.event] || esc(s.event)}</span></div></div>`), '아직 실행된 제안이 없습니다')
+        + ((lp.hq_todo || []).length ? `<div class="h">사장님을 기다리는 본사 코드 변경</div>` + rowsHtml(lp.hq_todo.map(t => `<div><div class="l">${esc(t.what)}</div></div>`), '') : '');
+    }
     for (const z of O.zones) {
       const outl = O.links.filter(l => zoneOf[l.from] === z.id);
       h += `<div class="h">${esc(z.title)}<small style="font-weight:400;color:var(--text-mute)"> · ${esc(z.who)}</small></div>`
@@ -371,6 +378,7 @@ async function pull() {
   try { live = await (await fetch('/live.json?' + Date.now())).json(); } catch (e) {}
   try { met = await (await fetch('/metrics.json?' + Date.now())).json(); } catch (e) {}
   try { org = await (await fetch('/org.json?' + Date.now())).json(); } catch (e) {}
+  try { lp = await (await fetch('/loop.json?' + Date.now())).json(); } catch (e) {}
   if (tab !== 'chat') panel();
   shop();
 }

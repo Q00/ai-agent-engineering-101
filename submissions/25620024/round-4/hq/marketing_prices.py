@@ -123,6 +123,8 @@ def main():
         # The other HQ teams share this 20-minute run (one scheduler, separate scripts and outputs):
         subprocess.run([sys.executable, str(Path(__file__).with_name("review_team.py")), "--dir", str(root), "--market", a.market,
                         "--name", a.name], timeout=120, capture_output=True)   # 리뷰팀: forum and reviews -> the member DB
+        subprocess.run([sys.executable, str(Path(__file__).with_name("apply.py")), "--dir", str(root)],
+                       timeout=60, capture_output=True)                        # 실행기: carry out and judge the consultant's proposals (no model)
         subprocess.run([sys.executable, str(Path(__file__).with_name("org_map.py")), "--dir", str(root)],
                        timeout=60, capture_output=True)                        # 감사팀: the wiring map with file ages (app/org.json)
         subprocess.run([sys.executable, str(Path(__file__).with_name("metrics.py")), "--dir", str(root)],
@@ -229,7 +231,9 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None):
     qty = int(st.get("buy_units_per_sku", 2))
     cap_window = int(st.get("max_per_window", 100000))
     max_skus = int((st.get("sku_count") or [10, 30])[1])
-    depth = int(st.get("core_depth", qty))             # units to keep of what sells here (HQ 11-25: 4)
+    try: lev = {k: v["value"] for k, v in json.loads((root / "hq" / "levers.json").read_text(encoding="utf-8")).items()}
+    except (OSError, ValueError, KeyError, TypeError): lev = {}       # hq/levers.json: numbers apply.py may move inside the owner's range
+    depth = int(lev.get("core_depth", st.get("core_depth", qty)))             # units to keep of what sells here (HQ 11-25: 4)
     day = int(now // 3600)                               # the customers' day: one real hour
     event = [n for n in (day, day + 1, day + 2) if n % 5 == 0 or n % 30 == 25]   # market day / payday now or within 2 h
     extra = int(st.get("event_extra_depth", 2)) if event else 0   # more of what sells, bought before the crowd comes
@@ -255,15 +259,16 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None):
     wanted = {}                                           # the needs ledger: words at least 2 customers asked us for
     try:
         for w, n, people in json.loads((root / "data" / "needs.json").read_text(encoding="utf-8")).get("asked_us", []):
-            if people >= 2 and len(w) >= 2: wanted[w] = n
+            if people >= int(lev.get("needs_people", 2)) and len(w) >= 2: wanted[w] = n
     except (OSError, ValueError):
         pass
-    trial_max, trials = int(st.get("needs_trials_per_window", 2)), 0
+    trial_max, trials = int(lev.get("needs_trials_per_window", st.get("needs_trials_per_window", 2))), 0
     items, total = [], 0
     ranked = sorted(top, key=lambda t: (t["sku"] not in sold_out and t["sku"] not in selling, -t["sold"]))   # what sold out here first, then the market's best sellers
     for t in ranked:
         lp = t.get("list_price") or 0
-        if t.get("kind") != "food" or not lp or lp > 30000 or t["sold"] < MIN_SOLD or t["sku"] in held:
+        if t.get("kind") != "food" or not lp or lp > 30000 or t["sku"] in held \
+                or (t["sold"] < MIN_SOLD and t["sku"] not in sold_out and t["sku"] not in selling):   # proven here: the market count does not gate it (11-26: Kona coffee, sold out here, fell out at 4 market sales)
             continue
         max_unit_cost = int((t["median_price"] * 0.97 * 0.99 - 210 - GAS_SHARE) / 1.10)   # our floor <= our target price
         mine = ours.get(t["sku"]) or {}
