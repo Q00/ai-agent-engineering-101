@@ -9,7 +9,8 @@ def sale_price(listed, cost, grade, hours, haggle=False):
         return max(round(listed * 0.45), round(cost * 0.6), 500)
     if hours is not None and hours < 12:
         return max(round(listed * 0.55), cost + cost // 100 + 210)
-    f = 0.65 if hours is not None and hours < 24 else 0.70 if str(grade).upper() == "C" or haggle else 0.74   # 0.78 until 11-25 16:28 (conversion fell to 15%)
+    # 11-26 02:25: the market sold A/B at a median 0.66-0.70 of list over 3 h (yms979 0.70); ours 0.74 converted 18%. 0.78 until 11-25 16:28, 0.74 until now.
+    f = 0.60 if hours is not None and hours < 24 else 0.62 if str(grade).upper() == "C" or haggle else 0.68
     return max(round(listed * f), cost + cost // 100 + 210)
 
 def need_hours(t):

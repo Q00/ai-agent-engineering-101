@@ -17,7 +17,7 @@ def test(run, kit):
     assert "없습니다" in rx0["reply"] and not rx0.get("data") and "두부" in rx0["reply"], rx0   # no match: said at once, with what we have
     assert run({"text": "안녕하세요", "_sim": sim, "_now": now}, kit).get("defer")
     rn = run({"text": "두부 있어요?", "_sim": sim, "_now": now}, kit)
-    assert rn["data"]["unit"] == "u-2" and rn["data"]["price"] == 3700 and "더 싼 것" in rn["reply"], rn   # no time given: A first, the cheaper B named
+    assert rn["data"]["unit"] == "u-2" and rn["data"]["price"] == 3400 and "더 싼 것" in rn["reply"], rn   # no time given: A first, the cheaper B named
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     s2 = {"units": [{"unit": "c1", "sku": "N", "name": "국내산 부추 1kg", "cost": 4000, "grade": "C", "expires_at": now + 8 * 3600},
                     {"unit": "c2", "sku": "N", "name": "국내산 부추 1kg", "cost": 4800, "grade": "C", "expires_at": now + 10 * 3600}],
@@ -30,14 +30,14 @@ def test(run, kit):
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     # tofu for tonight: the shortest unit that still lasts (u-1, 20 h left, under 24 h so 0.65 of list)
     r = run({"text": "두부 있어요? 오늘 저녁에 먹을 거예요", "_sim": sim, "_now": now}, kit)
-    assert r["data"]["unit"] == "u-1" and r["data"]["price"] == max(round(5000 * 0.65), 2700 + 27 + 210), r
+    assert r["data"]["unit"] == "u-1" and r["data"]["price"] == max(round(5000 * 0.60), 2700 + 27 + 210), r
     assert r["data"]["checkout_jwt"].count(".") == 2 and "두부" in r["reply"]
     # by the weekend (72 h): u-1 is held now and too short anyway, so u-2 (A, 0.78)
     r2 = run({"text": "두부 주말까지 먹을 건데 살게요", "_sim": sim, "_now": now}, kit)
-    assert r2["data"]["unit"] == "u-2" and r2["data"]["price"] == 3700, r2
+    assert r2["data"]["unit"] == "u-2" and r2["data"]["price"] == 3400, r2
     # 달걀 -> 계란, A grade at 0.78
     r3 = run({"text": "달걀 얼마예요?", "_sim": sim, "_now": now}, kit)
-    assert r3["data"]["sku"] == "S2" and r3["data"]["price"] == round(12900 * 0.74), r3
+    assert r3["data"]["sku"] == "S2" and r3["data"]["price"] == round(12900 * 0.68), r3
     # cost floor wins over the discount (C spinach: 0.65 of 10,900 = 7,085 < 9,500 + 95 + 210)
     r4 = run({"text": "시금치 주세요", "_sim": sim, "_now": now}, kit)
     assert r4["data"]["price"] == 9805, r4
@@ -69,10 +69,10 @@ def test(run, kit):
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     sim["bought"] = {"단골": 3}
     rl = run({"text": "생수 아닌 계란 있어요?", "claimed_from": "단골", "_sim": sim, "_now": now}, kit)
-    assert rl["data"]["price"] == round(round(12900 * 0.74) * 0.95) and "4번째 구매" in rl["reply"], rl    # 4th purchase: 5%
+    assert rl["data"]["price"] == round(round(12900 * 0.68) * 0.95) and "4번째 구매" in rl["reply"], rl    # 4th purchase: 5%
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     rn2 = run({"text": "계란 있어요?", "claimed_from": "처음손님", "_sim": sim, "_now": now}, kit)
-    assert rn2["data"]["price"] == round(12900 * 0.74) and "다음 구매 때는 2%" in rn2["reply"], rn2       # first purchase: full price, told about next
+    assert rn2["data"]["price"] == round(12900 * 0.68) and "다음 구매 때는 2%" in rn2["reply"], rn2       # first purchase: full price, told about next
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     units.append({"unit": "u-9", "sku": "S8", "name": "만쥬데이 커피콩빵 70g", "cost": 5000, "grade": "B", "expires_at": now + 40 * 3600})
     units.append({"unit": "u-10", "sku": "S9", "name": "맥심 카누 말차 라떼 24T", "cost": 8000, "grade": "A", "expires_at": now + 700 * 3600})
