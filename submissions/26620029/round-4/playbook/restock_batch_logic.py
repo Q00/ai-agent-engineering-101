@@ -31,7 +31,7 @@ def run(args, kit):
     first = [c for c in base if c["sku"] in keep]                            # the best sellers are topped up first
     cands = first + [c for c in cands if c["sku"] not in keep]
     core = {c["sku"] for c in base[:CORE]} | {c["sku"] for c in prem} | set(keep)
-    if len(units) >= SOFT:                    # money in stock is not score: above 80 units only refill the 20 best sellers
+    if len(units) >= int(cj.get("soft_cap", SOFT)):                    # money in stock is not score: above 80 units only refill the 20 best sellers
         cands = [c for c in cands if c["sku"] in core]
     import re
     big = lambda c: bool(re.search(r"(\d{2,}\s*(개입|개|봉|입|알|구|팩|병|T))|박스|[3-9]\s*kg|\d{2,}\s*kg|대용량|업소용", c.get("name", "")))
