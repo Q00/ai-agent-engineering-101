@@ -3,6 +3,7 @@
 from dataclasses import replace
 import unittest
 
+from rank_audit import compare
 from shop.ranking import board_snapshot, isolated_change, logged_own_action, own_ledger_actions, own_rank_delta
 
 
@@ -71,3 +72,15 @@ class RankingTests(unittest.TestCase):
         self.assertNotIn("opaque", repr(action))
         self.assertNotIn("customer data", repr(action))
         self.assertIsNone(logged_own_action(dict(event, action="inspect_market"), "read"))
+
+    def test_public_audit_reconciles_old_card_and_sale_fees(self):
+        state = board(10, 100, 1, 2)
+        events = [
+            {"kind": "join", "data": {"role": "shop", "name": "Alpha", "url": "https://old.example/"}},
+            {"kind": "settle", "data": {"shop": "https://old.example", "amount": 2500, "buyer": "fixture"}},
+            {"kind": "supply", "data": {"shop": "Alpha", "qty": 2, "total": 1700, "storage": 12, "fees": 3}},
+        ]
+        result = compare(state, events)
+        top = result["ranked"][0]
+        self.assertEqual((top["cash_proxy"], top["sell_through"], top["buyers"]), (550, .5, 1))
+        self.assertEqual(result["associations"]["cash_proxy"], {"higher_rank_has_more": 1, "non_tied_pairs": 1})
