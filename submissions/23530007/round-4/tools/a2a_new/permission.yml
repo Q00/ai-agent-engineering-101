@@ -1,5 +1,5 @@
 name: a2a_new
-description: Assembled A2A flow (no handles) from a2a_state, a2a_price, a2a_match. args {text, data, claimed_from}; test-only {_units, _shelf, _sess}. Returns {reply, data, state} or {defer: true}.
+description: Trial of shop_a2a v18 (no handles): v17 flow plus a2a_multi v5: English/newline lists, quantities ('계란 3개' -> 3 checkouts), and session picks via mu_session ('1번이랑 3번', '전부 살게요', '우유 빼고') before the single-number branch. args {text, data, claimed_from}; test-only {_units, _shelf, _sess, _past}.
 permission:
   network: [market.ourolabs.ai]
   write: [state/]
@@ -9,4 +9,5 @@ permission:
   timeout: 15
 logic: logic.py
 test: test.py
-version: 1
+version: 4
+replaces: a2a_new@3

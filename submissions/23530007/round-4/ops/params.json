@@ -1,21 +1,21 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 92,
+  "version": 94,
   "price": {
     "long_life": {
-      "d14": 0.98,
-      "d5": 0.83,
-      "short": 0.68
+      "d14": 0.96,
+      "d5": 0.81,
+      "short": 0.66
     },
     "fresh": {
-      "A": 0.94,
-      "B": 0.84,
-      "C": 0.66
+      "A": 0.92,
+      "B": 0.82,
+      "C": 0.64
     },
     "goods": {
-      "A": 0.86,
-      "B": 0.74,
-      "C": 0.62
+      "A": 0.84,
+      "B": 0.72,
+      "C": 0.6
     },
     "fresh_last_hours": 8,
     "fresh_last_m": 0.5,
@@ -53,7 +53,7 @@
     "popular_sales_3h": 2,
     "top_sales_3h": 4,
     "max_lines": 40,
-    "min_lot_gain": 300,
+    "min_lot_gain": 600,
     "max_list_price": 300000,
     "goods": false,
     "market_depth": 1.0,
@@ -67,9 +67,9 @@
       "C"
     ]
   },
-  "forum_minutes": 5,
-  "updated": "2026-11-25T14:44:07+09:00",
-  "updated_by": "operator",
+  "forum_minutes": 15,
+  "updated": "2026-11-25T14:52:42+09:00",
+  "updated_by": "strategist",
   "shelf": {
     "min_units": 260,
     "rival_ratio": 0.6,

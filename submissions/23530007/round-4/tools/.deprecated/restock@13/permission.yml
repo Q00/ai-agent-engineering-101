@@ -1,0 +1,13 @@
+name: restock
+description: Buy in open window. args {plan optional, max_spend default 3000000}; test-only {_gate: {units, shelf_target, scost, cap, ceil}} returns the stop decision. If the window opens within 65 s it waits, then buys; ends by 155 s. Pending payments in state/pending_supply.json are retried first. Uses state/plan.json and state/cap.json: while units < shelf_target it ignores the cost target (only stock.ceiling and stock.wallet_reserve) and buys the lots with most missing units first; else stops at the cost target. Quote rules from quote.*; skips lots with expected gain < plan.min_lot_gain. Logs to state/
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 400000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 13
+replaces: restock@12

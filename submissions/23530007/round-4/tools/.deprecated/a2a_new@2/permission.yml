@@ -1,0 +1,13 @@
+name: a2a_new
+description: Trial of shop_a2a v16 (no handles): v15 flow plus a2a_loyal (a single offer adds '2번' = an item this buyer bought from us before, if in stock) and multi-item lists price items 2+ with params.price.second_item (default 5%) off, never under floor. args {text, data, claimed_from}; test-only {_units, _shelf, _sess, _past}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 2
+replaces: a2a_new@1

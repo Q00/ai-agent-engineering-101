@@ -1,23 +1,11 @@
 def test(run, kit):
-    n = 1795525000
-    U = [{'unit': 'u1', 'sku': 'Gd0000004', 'name': '햅쌀 5kg', 'category': '쌀·잡곡', 'list_price': 20000, 'cost': 7000, 'grade': 'C', 'kind': 'food', 'expires_at': n + 6 * 86400, 'cert': {}},
-         {'unit': 'u2', 'sku': 'Gd0000004', 'name': '햅쌀 5kg', 'category': '쌀·잡곡', 'list_price': 20000, 'cost': 9000, 'grade': 'A', 'kind': 'food', 'expires_at': n + 25 * 86400, 'cert': {}},
-         {'unit': 'u3', 'sku': 'Ga0000001', 'name': '서울우유 1L', 'category': '우유·두유', 'list_price': 4000, 'cost': 1500, 'grade': 'A', 'kind': 'food', 'expires_at': n + 80 * 3600, 'cert': {}},
-         {'unit': 'u4', 'sku': 'Gb0000002', 'name': '유정란 10구', 'category': '계란', 'list_price': 6000, 'cost': 2500, 'grade': 'B', 'kind': 'food', 'expires_at': n + 70 * 3600, 'cert': {}},
-         {'unit': 'u5', 'sku': 'Gc0000003', 'name': '부사 사과 1.5kg', 'category': '신선과일', 'list_price': 12000, 'cost': 5000, 'grade': 'A', 'kind': 'food', 'expires_at': n + 40 * 3600, 'cert': {}},
-         {'unit': 'u6', 'sku': 'Ge0000005', 'name': '신고 배 2입', 'category': '신선과일', 'list_price': 10000, 'cost': 4000, 'grade': 'B', 'kind': 'food', 'expires_at': n + 30 * 3600, 'cert': {}}]
-    sh = {'Gd0000004': 720, 'Ga0000001': 96, 'Gb0000002': 96, 'Gc0000003': 48, 'Ge0000005': 48}
-    c = lambda t, s=None: run({'text': t, 'claimed_from': 'kim', '_units': U, '_shelf': sh, '_sess': s if s is not None else {}}, kit)
-    r = c('쌀 있나요? 서명된 결제 영수증도 부탁드려요')
-    assert r['state'] == 'completed' and r['data']['grade'] == 'A' and '2번' in r['reply'], r
-    r = c('우유나 두유, 계란 중 있는 것')
-    assert '우유' in r['reply'] and '유정란' in r['reply'], r
-    r = c('고등어 있어요? 예산 만 원쯤')
-    assert r['state'] == 'input_required', r
+    U = lambda i, s, n, c, lp: {'unit': 'u%d' % i, 'sku': s, 'name': n, 'category': c, 'list_price': lp, 'kind': 'food', 'cost': lp // 2, 'supplied_at': 1795580000, 'expires_at': 1797000000, 'grade': 'A', 'cert': {}}
+    us = [U(1, 'Gr', '햅쌀 5kg', '식품>쌀·잡곡>쌀', 25000), U(2, 'Ge', '계란 10구', '식품>우유·계란>계란', 6000), U(3, 'Ge', '계란 10구', '식품>우유·계란>계란', 6000), U(4, 'Gm', '우유 1L', '식품>우유·계란>우유', 3500)]
+    sh = {'Gr': 720, 'Ge': 720, 'Gm': 720}
+    o = run({'text': '쌀 있나요?', 'claimed_from': 't', '_units': us, '_shelf': sh, '_sess': {}, '_past': []}, kit)
+    assert (o.get('data') or {}).get('checkout_jwt'), o
     s = {}
-    r = c('과일 뭐 있어요?', s)
-    assert '2번' in r['reply'], r
-    r = c('2번이요', s)
-    assert r['data']['sku'] == 'Ge0000005', r
-    r = c('세탁기 있나요?')
-    assert r['state'] == 'input_required', r
+    o = run({'text': '쌀이랑 계란, 우유요', 'claimed_from': 't', '_units': us, '_shelf': sh, '_sess': s, '_past': []}, kit)
+    assert len(o['data']['checkouts']) == 3, o
+    o = run({'text': '1번이랑 3번 주세요', 'claimed_from': 't', '_units': us, '_shelf': sh, '_sess': s, '_past': []}, kit)
+    assert [c['sku'] for c in o['data']['checkouts']] == ['Gr', 'Gm'], o

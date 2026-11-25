@@ -203,3 +203,37 @@
 {"path": "shelf.max_units", "old": 160, "new": 200, "why": "진열 상한 160이 경쟁사(179)보다 낮아 재고 수 때문에 점유율을 잃고 있습니다. 상한을 200으로 올립니다.", "role": "auditor", "ts": 1795577774}
 {"path": "shelf.min_units", "old": 160, "new": 200, "why": "진열 목표를 160에서 200으로 올려 경쟁사 179를 넘깁니다. 원가 585k는 목표 790k 안에 있고 지갑 여유도 충분합니다.", "role": "auditor", "ts": 1795577774}
 {"path": "plan.market_depth", "old": 0.5, "new": 0.7, "why": "경쟁사가 많이 파는 SKU(계란 26개, 시금치 18개 등)를 더 깊게 사서 갭을 줄입니다. 0.5에서 0.7로 올립니다.", "role": "auditor", "ts": 1795577774}
+{"path": "stock.multiplier_on_brake", "old": 2.0, "new": 1.5, "why": "폐기율이 7%로 브레이크 기준 5%를 넘었습니다. 그런데 브레이크가 걸려도 배수가 평소와 같은 2.0이라 실제로는 아무 효과가 없습니다. 브레이크가 걸린 동안에는 원가 목표를 1.5배로 낮춥니다. 폐기율이 2% 아래로 내려오면 자동으로 2.0으로 돌아갑니다.", "role": "strategist", "ts": 1795578444}
+{"ts": 1795578573, "role": "operator", "path": "shelf.min/max_units, shelf.filler, forum_minutes", "old": {"min_units": 200, "rival_ratio": 0.6, "max_units": 200, "_doc": "units on the shelf (what customers see before choosing a shop): at least max(min_units, rival_ratio x the largest rival shelf), at most max_units; fill with cheap fast-selling food 3-4 per SKU"}, "new": {"min_units": 260, "rival_ratio": 0.6, "max_units": 320, "_doc": "units on the shelf (what customers see before choosing a shop): at least max(min_units, rival_ratio x the largest rival shelf), at most max_units; fill with cheap fast-selling food 3-4 per SKU", "filler": {"max_cost": 250000, "lot_units": 15, "list_max": 4000, "shelf_hours_min": 720}}, "why": "customer inflow is the bottleneck (85 offers/h vs ~300 last night; conversion is up to 31%): customers choose by shelf count (ours 162 vs SUNGJINHO 184) and the forum view (we had 0 of the 25 newest posts). Filler: cheap 720 h food (no spoilage, no storage fee) in lots of ~15 units, at most 250k at cost, lifts the count fast"}
+{"path": "price.adj.신선생선", "old": -0.02, "new": -0.04, "why": "폐기 2개(6시간)", "role": "pricer", "ts": 1795578733}
+{"path": "plan.market_depth", "old": 0.7, "new": 0.9, "why": "경쟁사가 많이 파는 SKU(계란, 생수, 총각김치)를 더 깊게 삽니다. 로트당 gas 205는 수량과 무관하므로 로트를 깊게 사는 쪽이 진열을 빨리 채웁니다. 0.7에서 0.9로 올립니다.", "role": "auditor", "ts": 1795579064}
+{"path": "plan.qty_max", "old": 8, "new": 10, "why": "창당 견적 약 9번이 한계라 로트당 수량 상한을 8에서 10으로 올려, 잘 팔리는 SKU를 한 번에 더 많이 담습니다.", "role": "auditor", "ts": 1795579064}
+{"path": "price.fresh.A", "old": 0.88, "new": 0.91, "why": "4포인트 싼 arm 1이 1,338건에서 구매율 19.2%로 기준가(19.4%)와 같았습니다. 손님이 가격에 거의 반응하지 않으니 기준가를 0.03 올립니다. 그러면 arm 1은 예전 기준가 근처에 머물러, 두 arm을 비교하는 실험이 그대로 이어집니다.", "role": "strategist", "ts": 1795580317}
+{"path": "price.fresh.B", "old": 0.78, "new": 0.81, "why": "같은 근거입니다. 구매율 구간을 보면 정가의 0.65~0.75에서 27%, 0.75 이상에서 28%로 높은 가격대에서도 구매율이 떨어지지 않았습니다.", "role": "strategist", "ts": 1795580317}
+{"path": "price.long_life.d14", "old": 0.92, "new": 0.95, "why": "기한이 긴 품목은 폐기 위험이 없어 값을 올리기가 가장 안전합니다. 다른 가게에 같은 품목을 뺏긴 경우는 6시간에 1건뿐입니다.", "role": "strategist", "ts": 1795580317}
+{"path": "plan.market_depth", "old": 0.9, "new": 1.0, "why": "시장 수요 대비 로트 깊이를 0.9에서 1.0으로 올립니다. 로트당 gas 205는 수량과 무관하므로, 잘 팔리는 SKU를 한 번에 더 많이 담아 창당 보충량을 늘립니다.", "role": "auditor", "ts": 1795580336}
+{"path": "price.adj.우유/두유", "old": -0.02, "new": 0.0, "why": "잘 팔림: 제안 17건 중 35% 구매", "role": "pricer", "ts": 1795581309}
+{"path": "quote.fresh48_min_hours", "old": 12, "new": 8, "why": "기한 12시간 미만 규칙이 로트를 너무 많이 버립니다. 판매 속도상 8시간이면 충분히 팔리므로 12에서 8로 낮춥니다.", "role": "auditor", "ts": 1795581551}
+{"path": "quote.fresh168_min_hours", "old": 30, "new": 20, "why": "30시간 기준이 취나물, 두부, 가자미 같은 잘 팔리는 SKU를 거부합니다. 20으로 낮춰 창당 매입을 늘립니다.", "role": "auditor", "ts": 1795581551}
+{"ts": 1795581673, "role": "operator", "path": "price.second_item", "old": 0.03, "new": 0.05, "why": "in 6 h 84 buyers bought once and only 18 bought 2+ items, while customers come with up to 4 needs: a bigger second-item discount to grow baskets"}
+{"path": "price.adj.반찬/젓갈", "old": 0.0, "new": 0.02, "why": "잘 팔림: 제안 16건 중 38% 구매", "role": "pricer", "ts": 1795581912}
+{"path": "price.long_life.d14", "old": 0.95, "new": 0.98, "why": "가격 수준을 바꾼 뒤 기준가 arm이 127건에서 제안당 593으로 싼 쪽(144건, 569)보다 높습니다. 기한이 긴 품목은 폐기 위험이 없어 올리기에 가장 안전합니다.", "role": "strategist", "ts": 1795582202}
+{"path": "price.long_life.d5", "old": 0.8, "new": 0.83, "why": "같은 근거입니다. 정가의 0.75 이상 제안도 구매율이 30%로, 가장 높은 가격대인데도 가장 잘 팔립니다.", "role": "strategist", "ts": 1795582202}
+{"path": "price.fresh.A", "old": 0.91, "new": 0.94, "why": "신선 A등급은 기한이 넉넉해 폐기 부담이 작습니다. 손님은 가격을 보지 않고 가게를 고르므로 0.03 올립니다. arm 1(4포인트 싼 쪽)이 비교 기준으로 계속 남습니다.", "role": "strategist", "ts": 1795582202}
+{"path": "price.fresh.B", "old": 0.81, "new": 0.84, "why": "같은 근거로 0.03 올립니다. 폐기가 많은 야채·과일은 그룹 조정(-0.06)이 따로 걸려 있어 그대로 둡니다.", "role": "strategist", "ts": 1795582202}
+{"path": "price.adj.요거트", "old": -0.03, "new": -0.01, "why": "잘 팔림: 제안 16건 중 38% 구매", "role": "pricer", "ts": 1795583170}
+{"path": "plan.min_lot_gain", "old": 500, "new": 300, "why": "gain 432짜리 로트를 건너뜁니다. 가스 205를 빼도 이익이 남고 진열 수도 늘어납니다.", "role": "auditor", "ts": 1795584087}
+{"path": "price.adj.신선생선", "old": -0.04, "new": -0.06, "why": "폐기 2개(6시간)", "role": "pricer", "ts": 1795584374}
+{"path": "stock.multiplier", "old": 2.0, "new": 2.5, "why": "재고 원가가 목표의 97%라 수량을 늘리면 예산에 막힙니다. 한도를 2.0에서 2.5로 올립니다(1회 최대 변경폭). 폐기가 작아 감당할 수 있습니다.", "role": "auditor", "ts": 1795585310}
+{"path": "plan.qty_max", "old": 10, "new": 12, "why": "eggs: market sold 29-32 in 3 h, we hold 8-10 and buy 1-2 per window; let top sellers stock up to 12", "role": "operator", "ts": 1795585447}
+{"path": "price.long_life.d14", "old": 0.98, "new": 0.96, "why": "싼 쪽이 제안당 이익 603 > 기준 516: 전체 가격 -0.02", "role": "pricer", "ts": 1795585700}
+{"path": "price.long_life.d5", "old": 0.83, "new": 0.81, "why": "싼 쪽이 제안당 이익 603 > 기준 516: 전체 가격 -0.02", "role": "pricer", "ts": 1795585700}
+{"path": "price.long_life.short", "old": 0.68, "new": 0.66, "why": "싼 쪽이 제안당 이익 603 > 기준 516: 전체 가격 -0.02", "role": "pricer", "ts": 1795585700}
+{"path": "price.fresh.A", "old": 0.94, "new": 0.92, "why": "싼 쪽이 제안당 이익 603 > 기준 516: 전체 가격 -0.02", "role": "pricer", "ts": 1795585700}
+{"path": "price.fresh.B", "old": 0.84, "new": 0.82, "why": "싼 쪽이 제안당 이익 603 > 기준 516: 전체 가격 -0.02", "role": "pricer", "ts": 1795585700}
+{"path": "price.fresh.C", "old": 0.66, "new": 0.64, "why": "싼 쪽이 제안당 이익 603 > 기준 516: 전체 가격 -0.02", "role": "pricer", "ts": 1795585700}
+{"path": "price.goods.A", "old": 0.86, "new": 0.84, "why": "싼 쪽이 제안당 이익 603 > 기준 516: 전체 가격 -0.02", "role": "pricer", "ts": 1795585700}
+{"path": "price.goods.B", "old": 0.74, "new": 0.72, "why": "싼 쪽이 제안당 이익 603 > 기준 516: 전체 가격 -0.02", "role": "pricer", "ts": 1795585700}
+{"path": "price.goods.C", "old": 0.62, "new": 0.6, "why": "싼 쪽이 제안당 이익 603 > 기준 516: 전체 가격 -0.02", "role": "pricer", "ts": 1795585700}
+{"path": "plan.min_lot_gain", "old": 300, "new": 600, "why": "로트당 가스가 약 205입니다. 이익 300짜리 로트는 가스를 빼면 95만 남습니다. 600 미만 로트를 걸러 견적 횟수와 가스를 판매 상위 품목에 씁니다.", "role": "strategist", "ts": 1795585962}
+{"path": "forum_minutes", "old": 5, "new": 15, "why": "LLM 일일 예산이 빠듯합니다(최근 시간당 3.8달러, 남은 예산 36.7달러). 5분마다 올리는 글이 매출에 효과를 냈다는 근거가 없으니 간격을 15분으로 늘립니다. 되돌리기 쉬운 변경입니다.", "role": "strategist", "ts": 1795585962}

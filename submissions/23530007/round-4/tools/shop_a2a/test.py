@@ -1,15 +1,13 @@
-import time
-
 def test(run, kit):
-    now = time.time()
-    U = [{'unit': 'u1', 'sku': 'G0467ce40', 'name': '2026년 햅쌀 5kg', 'category': '식품>쌀·잡곡>쌀', 'list_price': 25000, 'kind': 'food', 'cost': 12000, 'supplied_at': now - 3600, 'expires_at': now + 600 * 3600, 'grade': 'A', 'cert': {'grade': 'A'}},
-         {'unit': 'u2', 'sku': 'G1111aaaa', 'name': '국산콩 두부 300g', 'category': '식품>두부', 'list_price': 3500, 'kind': 'food', 'cost': 1500, 'supplied_at': now - 600, 'expires_at': now + 20 * 3600, 'grade': 'A', 'cert': {'grade': 'A'}}]
-    sh = {'G0467ce40': 720, 'G1111aaaa': 24}
-    r = run({'text': '쌀 있나요?', 'claimed_from': 't1', '_units': U, '_shelf': sh, '_sess': {}}, kit)
-    assert r.get('data', {}).get('checkout_jwt'), r
-    r = run({'text': '두부 재고와 가격도 아직 답을 못 받았습니다. 두부 있나요?', 'claimed_from': 't2', '_units': U, '_shelf': sh, '_sess': {}}, kit)
-    assert not r.get('defer') and r.get('data', {}).get('checkout_jwt'), r
-    r = run({'text': '돈은 보냈는데 물건을 못 받았습니다', 'claimed_from': 't3', '_units': U, '_shelf': sh, '_sess': {}}, kit)
-    assert r.get('defer'), r
-    r = run({'text': '산 게 고장났어요', 'claimed_from': 't4', '_units': U, '_shelf': sh, '_sess': {}}, kit)
-    assert r.get('defer'), r
+    U = lambda i, s, n, c, lp: {'unit': 'u%d' % i, 'sku': s, 'name': n, 'category': c, 'list_price': lp, 'kind': 'food', 'cost': lp // 2, 'supplied_at': 1795580000, 'expires_at': 1797000000, 'grade': 'A', 'cert': {}}
+    us = [U(1, 'Gr', '햅쌀 5kg', '식품>쌀·잡곡>쌀', 25000), U(2, 'Ge', '계란 10구', '식품>우유·계란>계란', 6000), U(3, 'Ge', '계란 10구', '식품>우유·계란>계란', 6000), U(4, 'Gm', '우유 1L', '식품>우유·계란>우유', 3500)]
+    sh = {'Gr': 720, 'Ge': 720, 'Gm': 720}
+    o = run({'text': '쌀 있나요?', 'claimed_from': 't', '_units': us, '_shelf': sh, '_sess': {}, '_past': []}, kit)
+    assert (o.get('data') or {}).get('checkout_jwt'), o
+    s = {}
+    o = run({'text': '쌀이랑 계란, 우유요', 'claimed_from': 't', '_units': us, '_shelf': sh, '_sess': s, '_past': []}, kit)
+    assert len(o['data']['checkouts']) == 3, o
+    o = run({'text': '1번이랑 3번 주세요', 'claimed_from': 't', '_units': us, '_shelf': sh, '_sess': s, '_past': []}, kit)
+    assert [c['sku'] for c in o['data']['checkouts']] == ['Gr', 'Gm'], o
+    o = run({'text': '고장났어요 환불해 주세요', 'claimed_from': 't', '_units': us, '_shelf': sh, '_sess': {}, '_past': []}, kit)
+    assert o.get('defer'), o

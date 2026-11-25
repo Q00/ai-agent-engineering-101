@@ -16,12 +16,14 @@ def rd(p):
 def wr(p, o):
     os.makedirs('state', exist_ok=True); t = p + '.tmp'
     json.dump(o, open(t, 'w'), ensure_ascii=False); os.replace(t, p)
-BADC = ('즉석', '육류', '정육', '축산', '돈육', '우육', '계육')
+MEATC = ('육류', '정육', '축산', '돈육', '우육', '계육')
+KEEP = ('김치', '두부', '반찬')
 MEAT = ('고기', '돼지', '한우', '삼겹', '목살', '갈비', '닭', '오리', '등심', '불고기', '차돌')
 KW = ('콩나물', '두부', '시금치', '쌈채소', '상추', '부추', '양파', '감자', '라면', '계란', '대파', '애호박', '오이', '당근', '버섯', '우유', '두유')
 def bad(c):
-    k = str(c.get('category', '')); nm = str(c.get('name', ''))
-    return any(b in k for b in BADC) or ('고기' in k and any(m in nm for m in MEAT))
+    k = str(c.get('category', '')); nm = str(c.get('name', '')); last = k.split('>')[-1].strip()
+    if any(w in last or w in nm for w in KEEP): return False
+    return '즉석' in last or any(b in k for b in MEATC) or ('고기' in k and any(m in nm for m in MEAT))
 def shelf_target(top):
     return int(min(int(P('shelf.max_units', 320)), max(int(P('shelf.min_units', 160)), float(P('shelf.rival_ratio', 0.8)) * top)))
 def run(args, kit):
@@ -133,5 +135,6 @@ def run(args, kit):
     res.update({'sold_1h': n1, 'rev_1h': rev1, 'cost_1h': cost1, 'sold_3h': sum(s3.values()), 'target': target, 'brake': brake, 'waste6h': waste,
                 'shelf': {'units': len(us), 'target': tcount, 'top': top, 'top_shop': tops, 'missing': miss, 'planned_new': fill},
                 'unserved': sorted(cnt.items(), key=lambda x: -x[1])[:5], 'mkt_top10': top10, 'plan_n': len(pl),
-                'plan': [[p['sku'], p['qty'], p['why'], p['name'][:10]] for p in pl[:14]]})
+                'plan': [[p['sku'], p['qty'], p['why'], p['name'][:10]] for p in pl[:14]],
+                'kimchi_tofu': {s: (plan.get(s) or [0])[0] for s in ('G02f9f99c', 'G5c96ee78')}})
     return res

@@ -1,0 +1,12 @@
+name: a2a_loyal
+description: Library for shop_a2a (load with exec). lo_past(kit, who, tmo=1.0) -> [[sku, name], ...] newest first: what this buyer bought from us (public ledger settle rows naming our shop), cached in state/a2a_buyers.json and refreshed at most every 120 s from the saved seq. lo_unit(past, avail, skip) -> first available unit of a past SKU; lo_line(unit, price) -> ' 지난번 사신 ○○도 있어요 (가격원).'. run args {} self-test.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

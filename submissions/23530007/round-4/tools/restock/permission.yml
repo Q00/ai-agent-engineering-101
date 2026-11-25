@@ -1,5 +1,5 @@
 name: restock
-description: Buy in open window. args {plan optional, max_spend default 3000000}; test-only {_gate: {units, shelf_target, scost, cap, ceil}} returns the stop decision. If the window opens within 65 s it waits, then buys; ends by 155 s. Pending payments in state/pending_supply.json are retried first. Uses state/plan.json and state/cap.json: while units < shelf_target it ignores the cost target (only stock.ceiling and stock.wallet_reserve) and buys the lots with most missing units first; else stops at the cost target. Quote rules from quote.*; skips lots with expected gain < plan.min_lot_gain. Logs to state/
+description: Buy in open window. args {plan optional, max_spend default 3000000}; test-only {_gate: {units, shelf_target, scost, cap, ceil}} -> stop decision, {_v: {units, kind, shh}} -> quote verdict, {_f: {cat, have, n}} -> filler SKUs. Waits if window opens within 65 s; ends by 155 s. Pending payments retried first. Food quote accepted when units under quote.* min shelf are <= 1/4 of lot, else re-quoted once with qty 2. Goods with skip grade rejected. Order: args.plan, then state/plan.json, then (while units < shelf target) FILLER lots: long-life food (shelf_hours>=720, list 2,500-4,000, not held, marke
 permission:
   network: [market.ourolabs.ai]
   write: [state/]
@@ -9,5 +9,5 @@ permission:
   timeout: 180
 logic: logic.py
 test: test.py
-version: 13
-replaces: restock@12
+version: 15
+replaces: restock@14

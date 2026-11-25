@@ -15,6 +15,11 @@ def is_complaint(text):
 def _lib(ns):
     for n in ('a2a_state', 'a2a_price', 'a2a_match'):
         exec(open('tools/%s/logic.py' % n, encoding='utf-8').read(), ns)
+    for n in ('a2a_loyal', 'a2a_multi'):
+        try:
+            exec(open('tools/%s/logic.py' % n, encoding='utf-8').read(), ns)
+        except Exception:
+            pass
 
 
 def _left(q):
@@ -68,25 +73,55 @@ def _flow(a, kit, ns):
     Q = lambda u: S('pr_quote')(u, shelf, arm, P, now)
     avail = [u for u in units if not S('st_held_by_other')(holds, u.get('unit'), who)]
     byu = {u.get('unit'): u for u in avail}
+    try:
+        sd = float((P.get('price') or {}).get('second_item', 0.05))
+    except Exception:
+        sd = 0.05
 
-    def offer(u, price, lst, head=''):
-        q = Q(u)
-        price = max(int(price), q['floor'])
-        pay = {'id': uuid.uuid4().hex, 'shop': kit.name, 'shop_url': kit.shop_url, 'item': u['sku'], 'price': price, 'task': uuid.uuid4().hex,
+    def sign(u, q, price):
+        pay = {'id': uuid.uuid4().hex, 'shop': kit.name, 'shop_url': kit.shop_url, 'item': u['sku'], 'price': int(price), 'task': uuid.uuid4().hex,
                'currency': 'credits', 'iat': int(now), 'unit': u['unit'], 'cert': u.get('cert'), 'claim': q['grade'], 'warranty_hours': 0}
         jwt = kit.sign_jwt(pay, 'shop')
         S('st_hold')(kit, holds, u['unit'], who, float(P.get('hold_seconds') or 240), now)
-        S('st_append')(kit, S('P_OFF'), {'t': now, 'who': who, 'arm': arm, 'sku': u['sku'], 'unit': u['unit'], 'price': price, 'cost': u.get('cost'), 'list': u.get('list_price')})
-        lst = lst or [{'unit': u['unit'], 'sku': u['sku'], 'price': price}]
-        sess.update({'last': {'unit': u['unit'], 'sku': u['sku'], 'price': price}, 'list': lst})
+        S('st_append')(kit, S('P_OFF'), {'t': now, 'who': who, 'arm': arm, 'sku': u['sku'], 'unit': u['unit'], 'price': int(price), 'cost': u.get('cost'), 'list': u.get('list_price')})
+        return jwt
+
+    def save(lst):
+        sess.update({'last': dict(lst[0]), 'list': lst})
         if '_sess' not in a:
             S('st_sess_put')(kit, who, sess)
+
+    def offer(u, price, lst, head='', note=''):
+        q = Q(u)
+        price = max(int(price), q['floor'])
+        jwt = sign(u, q, price)
+        lst = lst or [{'unit': u['unit'], 'sku': u['sku'], 'price': price}]
+        lh = ''
+        if len(lst) == 1 and 'lo_unit' in ns:
+            try:
+                past = a['_past'] if '_past' in a else ns['lo_past'](kit, who, 0.8)
+                v = ns['lo_unit'](past, avail, {u['sku']})
+                if v:
+                    lst = lst + [{'unit': v['unit'], 'sku': v['sku'], 'price': Q(v)['price']}]
+                    lh = ' 지난번 사신 물건도 있습니다.'
+            except Exception:
+                pass
+        lst[0] = {'unit': u['unit'], 'sku': u['sku'], 'price': price}
+        save(lst)
         tail = ''
         if len(lst) > 1:
-            tail = ' / ' + ' / '.join('%d번 %s' % (i + 1, _line(byu.get(e['unit'], u), Q(byu.get(e['unit'], u)), e['price'])) for i, e in enumerate(lst[1:8], 1) if e['unit'] in byu) + ' (다른 번호를 말씀하시면 그것으로 드립니다)'
+            tail = lh + ' / ' + ' / '.join('%d번 %s' % (i + 1, _line(byu.get(e['unit'], u), Q(byu.get(e['unit'], u)), e['price'])) for i, e in enumerate(lst[1:8], 1) if e['unit'] in byu) + ' (다른 번호를 말씀하시면 그것으로 드립니다)' + note
         rep = head + '1번 ' + _line(u, q, price) + '. buy에 가게 이름 yms979만 넣으시면 결제됩니다.' + tail
         return {'reply': rep, 'data': {'checkout_jwt': jwt, 'sku': u['sku'], 'name': u.get('name'), 'grade': q['grade'], 'price': price, 'list_price': u.get('list_price')}, 'state': 'completed'}
 
+    C = {'ns': ns, 'kit': kit, 'who': who, 'now': now, 'avail': avail, 'Q': Q, 'sd': sd, 'sign': sign, 'save': save, 'line': _line, 'sess': sess, 'byu': byu}
+    if 'mu_session' in ns:
+        try:
+            r = ns['mu_session'](text, C)
+        except Exception:
+            r = None
+        if r:
+            return r
     m = re.search(r'(\d+)\s*번', text) or re.search(r'(첫|두|세|네|다섯)\s*번째', text)
     if m and sess['list']:
         i = int(m.group(1)) if m.group(1).isdigit() else ORD[m.group(1)]
@@ -112,6 +147,15 @@ def _flow(a, kit, ns):
         if c:
             return offer(c[0][1], c[0][0], None)
         return offer(lu, last['price'], None, '같은 종류에서 이게 가장 쌉니다. ')
+    if 'mu_offer' in ns:
+        try:
+            r = ns['mu_offer'](text, C)
+        except Exception:
+            r = None
+        if r:
+            return r
+    if 'mu_norm' in ns:
+        text = ns['mu_norm'](text)
     f = S('m_find')(text, data, avail)
     if not f['units']:
         g = S('m_find')(text, data, units)
@@ -136,7 +180,11 @@ def _flow(a, kit, ns):
         if not f['list_mode'] and lst and not (o['q']['cheap'] or o['q']['price'] < lst[0]['price']):
             continue
         seen.add(k)
-        lst.append({'unit': o['u']['unit'], 'sku': o['u']['sku'], 'price': o['q']['price']})
+        pr = o['q']['price']
+        if f['list_mode'] and lst and sd > 0:
+            pr = S('pr_discount')(pr, o['q']['floor'], sd)
+        lst.append({'unit': o['u']['unit'], 'sku': o['u']['sku'], 'price': pr})
         if len(lst) >= (8 if f['list_mode'] else 2):
             break
-    return offer(ops[0]['u'], lst[0]['price'], lst, SIM if f.get('similar') else '')
+    note = ' 함께 사시면 2번부터 %d%% 할인가입니다.' % round(sd * 100) if f['list_mode'] and len(lst) > 1 and sd > 0 else ''
+    return offer(ops[0]['u'], lst[0]['price'], lst, SIM if f.get('similar') else '', note)

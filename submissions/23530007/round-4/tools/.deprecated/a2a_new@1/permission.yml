@@ -1,0 +1,12 @@
+name: a2a_new
+description: Assembled A2A flow (no handles) from a2a_state, a2a_price, a2a_match. args {text, data, claimed_from}; test-only {_units, _shelf, _sess}. Returns {reply, data, state} or {defer: true}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 1

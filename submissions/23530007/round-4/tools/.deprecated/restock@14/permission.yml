@@ -1,0 +1,13 @@
+name: restock
+description: Buy in open window. args {plan optional, max_spend default 3000000}; test-only {_gate: {units, shelf_target, scost, cap, ceil}} returns the stop decision, {_v: {units, kind, shh}} returns the quote verdict. Waits if the window opens within 65 s; ends by 155 s. Pending payments retried first. Food quote: accepted when units under quote.fresh48_min_hours/fresh168_min_hours/long_min_days are <= 1/4 of the lot; else rejected and the SKU re-quoted once with qty 2. Goods with a skip grade rejected. After args.plan, fills up to 15 lots from state/plan.json. Gate by state/cap.json, stock.ceiling, stoc
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 400000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 14
+replaces: restock@13
