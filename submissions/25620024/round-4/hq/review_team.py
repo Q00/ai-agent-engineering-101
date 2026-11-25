@@ -11,6 +11,7 @@ review team studies people (forum posts and star reviews about us -> the member 
 and writes
   <dir>/data/customers.json     the member DB {name: {purchases, spend, items, posts, reviews, vip, last_seen}}
   <dir>/hq/review_summary.json  counts and the newest things said about us, for the branch manager and the mini app
+  <dir>/data/leads.json         customers who wrote, in the last 45 minutes, that they could not find something (any shop)
 The shop's answering tool reads the member DB, so a manager knows who is writing. Nothing here is invented: `said`
 is the customer's own sentence(s) about our shop, cut to 400 characters.
 """
@@ -35,6 +36,26 @@ def about_us(text, name):
     return " ".join(keep)[:400] or text[:400]
 
 
+FAMILIES = ("계란", "달걀", "김치", "시금치", "쌈채소", "상추", "콩나물", "부추", "가자미", "고등어", "생선", "사과", "두부", "취나물", "나물",
+            "귀리", "쌀", "두유", "우유", "요거트", "생수", "빵", "채소", "과일", "반찬")
+WANT = re.compile(r"없다고|없어서|없었|못 샀|못 구|못 찾|찾았는데|찾고 있|찾는데|구하고|구합니다|필요한데|필요했|품절|재고가 없|다 떨어")
+GOT = re.compile(r"샀어요|샀습니다|샀고|구매했|결제했|결제는 했|결제 완료")
+
+
+def wants(text):
+    """Product families a customer looked for and did not get, from their own post: a sentence that names a family,
+    says it was missing or not found, and does not say it was bought."""
+    out = []
+    for sent in re.split(r"(?<=[.!?요다])\s+", text):
+        m = WANT.search(sent)
+        if m and not GOT.search(sent):
+            before = sent[:m.end()]                       # the thing that was missing is named before "없다고 / 못 샀"
+            found = sorted(((before.rfind(f), f) for f in FAMILIES if f in before), reverse=True)
+            if re.search(r"쌀밥|햇반|쌀국수|쌀과자", before): found = [x for x in found if x[1] != "쌀"]
+            out += [(f, sent.strip()[:160]) for _, f in found[:2]]
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", required=True)
@@ -48,10 +69,16 @@ def main():
     try: cust = json.loads(out_p.read_text(encoding="utf-8"))
     except (OSError, ValueError): cust = {}
     since, new = state["since"], 0
+    leads_p = root / "data" / "leads.json"
+    try: leads = json.loads(leads_p.read_text(encoding="utf-8")).get("leads", [])
+    except (OSError, ValueError): leads = []
     while True:
         rows = get(f"{a.market}/api/forum?since={since}&limit=100")
         if not rows: break
         for p in rows:
+            if p.get("role") == "buyer":                  # leads: what customers could not find, anywhere on the market
+                for fam, sent in wants(p.get("text", "")):
+                    leads.append({"id": p["id"], "ts": p["ts"], "who": p["author"], "family": fam, "said": sent})
             if p.get("role") == "buyer" and a.name in p.get("text", ""):
                 c = cust.setdefault(p["author"], {"purchases": 0, "items": [], "posts": []})
                 if all(x["id"] != p["id"] for x in c["posts"]):
@@ -99,6 +126,12 @@ def main():
         if any((r.get("stars") or 0) >= 4 for r in c.get("reviews") or []): why.append("별점 4점 이상 리뷰를 남김")
         c["vip"] = {"why": why, "review": good[-1]["said"][:160] if good else None} if why else None
         c["last_seen"] = max([x["at"] for x in c["posts"]] + [i[:11] for i in c["items"]] + [""])
+    seen, keep = set(), []
+    for l in sorted(leads, key=lambda l: -l["ts"]):       # 45 minutes of leads, one per customer and family
+        if l["ts"] > time.time() - 45 * 60 and (l["who"], l["family"]) not in seen:
+            seen.add((l["who"], l["family"])); keep.append(l)
+    leads_p.write_text(json.dumps({"updated": int(time.time()), "by": "HQ 리뷰팀: customers who wrote that they could not find something",
+                                   "leads": keep}, ensure_ascii=False, indent=1), encoding="utf-8")
     state["since"] = since
     state_p.write_text(json.dumps(state), encoding="utf-8")
     out_p.write_text(json.dumps(cust, ensure_ascii=False, indent=1), encoding="utf-8")

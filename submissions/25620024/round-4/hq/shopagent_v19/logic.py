@@ -321,7 +321,8 @@ GAS_SHARE = 103                                          # a supply transfer cos
 MULTI = re.compile(r'이랑|랑 |하고|그리고|,| 와 | 과 |및')
 STOP = set('국내산 무항생제 가정용 제철과일 손질 대용량 플레인 오리지널 본사공식 무료배송 정식수입 당일수확 상온보관 신선한 향긋함 '
            '아삭한 식감 필수 채소 단단한 무라벨 무가당 고단백 유정란 난각번호 특대 내외 팩당 한끼해줘 맛있는 인증 모듬 햇곡 국산'.split())
-SYN = {'달걀': '계란', '에그': '계란', '물': '생수', '김치': '김치', '알타리': '총각김치', '요구르트': '요거트', '생선': '가자미 고등어'}
+SYN = {'달걀': '계란', '에그': '계란', '물': '생수', '김치': '김치', '알타리': '총각김치', '요구르트': '요거트', '생선': '가자미 고등어',
+       '채소': '시금치 쌈채소 부추 콩나물', '야채': '시금치 쌈채소 부추 콩나물', '과일': '사과', '반찬': '취나물 김치', '나물': '취나물 콩나물'}
 NOISE = {'있어요', '있나요', '주세요', '얼마', '얼마예요', '얼마에요', '있습니까', '안녕하세요', '혹시', '지금', '하나', '사고', '싶어요', '살게요', '구매', '사려고', '하는데요', '있으면'}
 TO_MODEL = ('넉넉', '신선', '오래', '제외', '소량', '작은', '적은', '미만', '이상', '보다', '단위', '포장', '중량', '용량', '몇', '거부', '거절', '일치', '추천', '뭐가', '뭘', '어떤', '어느', '예산', '깎', '싸게', '싼', '할인', '대신', '말고', '비슷', '며칠', '일주일', '까지',
             '동안', '저녁', '아침', '점심', '내일', '오늘', '모레', '주말', '이내', '환불', '불만', '못 받', '받지 못', '미수령', '?' * 2)
@@ -483,6 +484,25 @@ def run(args, kit):
                 'last_sales': [fmt(x) for x in (st.get('sales') or [])[-6:]],
                 'stock_skus': len({ln['sku'] for ln in lines}), 'stock_units': sum(len(ln['units']) for ln in lines),
                 'clearance_units': sum(1 for ln in lines for u in ln['units'] if u.get('clear')), 'as_of': time.strftime('%H:%M KST', time.gmtime(now + 9 * 3600))}
+    if args.get('op') == 'leads':                        # customers who wrote that they could not find something we have
+        try: leads = json.load(open('data/leads.json', encoding='utf-8')).get('leads', [])
+        except Exception: leads = []
+        try: done = set(json.load(open('data/leads_done.json', encoding='utf-8')))
+        except Exception: done = set()
+        out = []
+        for l in leads:
+            key = f'{l.get("id")}:{l.get("family")}'
+            if key in done or l.get('ts', 0) < now - 45 * 60 or len(out) >= 4: continue
+            hits = match_lines(str(l.get('family')), [ln for ln in lines if ln['grade'] in ('A', 'B') and not ln['units'][0].get('clear')])
+            if not hits: continue
+            ln = sorted([x for v in hits.values() for _, x in v], key=lambda x: (x['grade'], -(x['units'][0]['hours'] or 0)))[0]
+            u = ln['units'][0]
+            out.append({'thread': l.get('id'), 'who': l.get('who'), 'wanted': l.get('family'), 'customer_said': l.get('said'),
+                        'line': f'{str(l.get("who")).split("-")[0]}님이 찾으시던 {l.get("family")}: ' + line_text(ln['name'], ln['grade'], u['hours'], u['price']).replace(' · 결제서 드립니다', '') + f' · 지금 재고 {len(ln["units"])}개'})
+            done.add(key)
+        if out and not TESTING[0]:
+            with open('data/leads_done.json', 'w', encoding='utf-8') as f: f.write(json.dumps(sorted(done)[-400:]))
+        return {'leads': out, 'as_of': now, 'how': "forumpost 한 번: 첫 줄 '찾으시는 것 아마-ZONE에 있습니다', 이어서 line을 그대로 한 줄씩, 끝줄 '말씀해 주시면 결제서를 바로 드립니다. buy에 가게 이름 아마-ZONE만 넣으시면 됩니다.'"}
     if args.get('op') == 'shelf':                        # for the branch manager's forum posts: no model, no reservation
         ep, en = town_event(kit)
         return {'shelf': for_clerk(lines), 'settled': settled_count(kit), 'as_of': now, 'event': en, 'event_discount_pct': ep}
