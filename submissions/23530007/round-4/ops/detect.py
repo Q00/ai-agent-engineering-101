@@ -326,7 +326,9 @@ def forum(c):
     top = last30.most_common(1)[0] if last30 else None
     ev = {"ours_in_newest_25": mine_25, "ours_30min": last30[c.me], "top_poster_30min": top,
           "minutes_since_our_last": round(mins) if mins is not None else None, "posters_30min": len(last30)}
-    if last30[c.me] >= 3 and mine_25 >= 2:
+    sign30 = sum(1 for x in posts if x.get("author") == c.me and not x.get("thread") and (x.get("ts") or 0) >= c.now - 1800)
+    ev["our_sign_posts_30min"] = sign30
+    if last30[c.me] >= 5 and sign30 >= 3 and mine_25 >= 2:    # user 11-25 20:50: mostly promotion posts, as many as allowed
         return []
     every = float(c.params.get("forum_minutes", 5))
     return [F("forum", "crit" if last30[c.me] == 0 else "warn",
