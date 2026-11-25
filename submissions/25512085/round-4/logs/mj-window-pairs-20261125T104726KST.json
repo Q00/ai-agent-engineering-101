@@ -1,0 +1,298 @@
+{
+  "method": "actual R4 closed/open/closed; independent source timestamps; one-to-one within period, <=15s",
+  "mj": {
+    "cycles": 119,
+    "start": 1795571254.273707,
+    "end": 1795573687.0204222,
+    "complete_ledger_cycles": 117,
+    "deferred": 0,
+    "endpoint_attempts": {
+      "forum": 119,
+      "ledger": 119,
+      "restock": 119,
+      "shops": 119,
+      "village": 119
+    },
+    "endpoint_errors": {},
+    "ledger_count_min_max_seq": [
+      4521,
+      1,
+      4521
+    ],
+    "checks": {
+      "restock_attempts": 119,
+      "village_attempts": 119,
+      "shops_attempts": 119
+    }
+  },
+  "radar": {
+    "checks": {
+      "reads": 487,
+      "repeated_file_reads": 330
+    },
+    "unique_fresh_updates": 157,
+    "first_read": 1795571253.3937502,
+    "last_read": 1795573685.6668398,
+    "read_minus_update_s_median": 8.420118570327759,
+    "read_minus_update_s_max": 16.223570346832275
+  },
+  "windows": [
+    {
+      "opens_at": 1795572278,
+      "closes_at": 1795572458,
+      "last_before": 1795572271,
+      "first_open": 1795572279,
+      "last_open": 1795572447,
+      "first_closed": 1795572459,
+      "open_samples": 15,
+      "radar": {
+        "confirmed": true,
+        "before": 1795572270,
+        "both_edges_within_90s": true,
+        "open_count": 12,
+        "first_open": 1795572286,
+        "last_open": 1795572457,
+        "first_closed": 1795572473,
+        "first_open_difference_from_mj_s": 7,
+        "first_closed_difference_from_mj_s": 14
+      }
+    },
+    {
+      "opens_at": 1795573427,
+      "closes_at": 1795573607,
+      "last_before": 1795573420,
+      "first_open": 1795573427,
+      "last_open": 1795573595,
+      "first_closed": 1795573607,
+      "open_samples": 15,
+      "radar": {
+        "confirmed": true,
+        "before": 1795573422,
+        "both_edges_within_90s": true,
+        "open_count": 11,
+        "first_open": 1795573438,
+        "last_open": 1795573593,
+        "first_closed": 1795573609,
+        "first_open_difference_from_mj_s": 11,
+        "first_closed_difference_from_mj_s": 2
+      }
+    }
+  ],
+  "periods": {
+    "outside": {
+      "restock": {
+        "mj": 89,
+        "radar": 134,
+        "paired": 89,
+        "all_equal": 89,
+        "field_equal": {
+          "open": 89,
+          "opens_at": 89,
+          "closes_at": 89
+        },
+        "unpaired_mj": 0,
+        "unpaired_radar": 45,
+        "median_abs_lag_s": 4,
+        "max_abs_lag_s": 15
+      },
+      "stock": {
+        "mj": 89,
+        "radar": 134,
+        "paired": 88,
+        "all_equal": 88,
+        "field_equal": {
+          "skus": 88,
+          "units": 88
+        },
+        "unpaired_mj": 1,
+        "unpaired_radar": 46,
+        "median_abs_lag_s": 3.82,
+        "max_abs_lag_s": 14.01,
+        "distinct_paired_mj_stock": [
+          [
+            7,
+            21
+          ]
+        ]
+      },
+      "village": {
+        "mj": 89,
+        "radar": 134,
+        "paired": 88,
+        "all_equal": 85,
+        "field_equal": {
+          "weekday": 87,
+          "part": 85,
+          "weather": 87,
+          "market_day": 87,
+          "payday": 88
+        },
+        "unpaired_mj": 1,
+        "unpaired_radar": 46,
+        "median_abs_lag_s": 3.58,
+        "max_abs_lag_s": 13.01
+      }
+    },
+    "window_1": {
+      "restock": {
+        "mj": 15,
+        "radar": 12,
+        "paired": 12,
+        "all_equal": 12,
+        "field_equal": {
+          "open": 12,
+          "opens_at": 12,
+          "closes_at": 12
+        },
+        "unpaired_mj": 3,
+        "unpaired_radar": 0,
+        "median_abs_lag_s": 3.5,
+        "max_abs_lag_s": 10
+      },
+      "stock": {
+        "mj": 15,
+        "radar": 12,
+        "paired": 12,
+        "all_equal": 12,
+        "field_equal": {
+          "skus": 12,
+          "units": 12
+        },
+        "unpaired_mj": 3,
+        "unpaired_radar": 0,
+        "median_abs_lag_s": 3.56,
+        "max_abs_lag_s": 7.07,
+        "distinct_paired_mj_stock": [
+          [
+            7,
+            21
+          ]
+        ]
+      },
+      "village": {
+        "mj": 15,
+        "radar": 12,
+        "paired": 12,
+        "all_equal": 12,
+        "field_equal": {
+          "weekday": 12,
+          "part": 12,
+          "weather": 12,
+          "market_day": 12,
+          "payday": 12
+        },
+        "unpaired_mj": 3,
+        "unpaired_radar": 0,
+        "median_abs_lag_s": 4.02,
+        "max_abs_lag_s": 8.07
+      }
+    },
+    "window_2": {
+      "restock": {
+        "mj": 15,
+        "radar": 11,
+        "paired": 11,
+        "all_equal": 11,
+        "field_equal": {
+          "open": 11,
+          "opens_at": 11,
+          "closes_at": 11
+        },
+        "unpaired_mj": 4,
+        "unpaired_radar": 0,
+        "median_abs_lag_s": 3,
+        "max_abs_lag_s": 6
+      },
+      "stock": {
+        "mj": 15,
+        "radar": 11,
+        "paired": 11,
+        "all_equal": 11,
+        "field_equal": {
+          "skus": 11,
+          "units": 11
+        },
+        "unpaired_mj": 4,
+        "unpaired_radar": 0,
+        "median_abs_lag_s": 3.02,
+        "max_abs_lag_s": 5.03,
+        "distinct_paired_mj_stock": [
+          [
+            7,
+            21
+          ]
+        ]
+      },
+      "village": {
+        "mj": 15,
+        "radar": 11,
+        "paired": 11,
+        "all_equal": 11,
+        "field_equal": {
+          "weekday": 11,
+          "part": 11,
+          "weather": 11,
+          "market_day": 11,
+          "payday": 11
+        },
+        "unpaired_mj": 4,
+        "unpaired_radar": 0,
+        "median_abs_lag_s": 3.0,
+        "max_abs_lag_s": 5.98
+      }
+    }
+  },
+  "mismatches": [
+    {
+      "period": "outside",
+      "metric": "village",
+      "mj_at": "2026-11-25T10:52:29+09:00",
+      "radar_at": "2026-11-25T10:52:34+09:00",
+      "delta_s": 4.64,
+      "differences": {
+        "part": [
+          "저녁",
+          "밤"
+        ]
+      }
+    },
+    {
+      "period": "outside",
+      "metric": "village",
+      "mj_at": "2026-11-25T10:59:59+09:00",
+      "radar_at": "2026-11-25T11:00:06+09:00",
+      "delta_s": 6.58,
+      "differences": {
+        "weekday": [
+          "토요일",
+          "일요일"
+        ],
+        "part": [
+          "밤",
+          "이른 아침"
+        ],
+        "weather": [
+          "흐림",
+          "맑음"
+        ],
+        "market_day": [
+          false,
+          true
+        ]
+      }
+    },
+    {
+      "period": "outside",
+      "metric": "village",
+      "mj_at": "2026-11-25T11:12:40+09:00",
+      "radar_at": "2026-11-25T11:12:33+09:00",
+      "delta_s": -7.41,
+      "differences": {
+        "part": [
+          "아침",
+          "이른 아침"
+        ]
+      }
+    }
+  ]
+}
