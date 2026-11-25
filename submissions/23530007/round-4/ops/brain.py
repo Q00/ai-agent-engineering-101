@@ -98,6 +98,14 @@ down). "scorecard" (computed every 10 minutes) shows each goal, its value, its t
 its owner role; read it first and work on the missed goals you own. Never trade a met goal for another: e.g. do not
 raise prices for cash while the share lead is at risk, do not buy stock for share while cash falls.
 
+DECIDED BY THE OWNER (do not reopen, do not open tasks against them):
+- Multi-item orders: the reply text lists the items (name, grade, price) and NEVER contains a checkout string (eyJ...);
+  data carries one checkout; the customer says "다음" for the next one. Customers who copy 855-character checkouts
+  break the signature (11-25: 5-8 rejected payments in 3 h); a customer pays with buy and the shop name only.
+- stock.fast_budget is set every 10 minutes by the self-check from the cost we sold (while stock is over the
+  ceiling, cash must rise); do not set it. Ask for more stock through goals, not by raising this number.
+- forum_minutes stays 5.
+
 PRICE AND SHARE (learned 11-25): customers ask several shops and remember prices. At 13:18-13:50 the fresh levels were
 raised (our offers went from 0.70 to 0.81 of list) because offers at 0.75+ "converted better"; within the hour
 SUNGJINHO, selling the same eggs, tofu, bean sprouts and milk at 0.67-0.70, took the lead, and 31 of its buyers in

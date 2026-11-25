@@ -273,3 +273,50 @@
 {"path": "stock.fast_cover_hours", "old": 3, "new": 4, "why": "빨리 팔리는 줄의 목표 수량이 판매 속도에 비해 낮아 한 창에 3~4줄만 삽니다. 3시간분에서 4시간분으로 올려 계란·김치·두부·콩나물 부족분을 더 채웁니다. 예산(350k)은 138k만 써서 여유가 있습니다.", "role": "auditor", "ts": 1795592137}
 {"path": "goals", "old": null, "new": {"cash_rank": 1, "cash_lead_target": 1000000, "cash_trend_min": 0, "share_lead": true, "share_3h_min": 0.35, "shelf_vs_target_min": 0.95, "stock_over_ceiling_max": 1.15, "spoil_share_max": 0.03, "dead_share_max": 0.2, "forum_in_25_min": 3, "orders_pass_min": 16, "complaints_3h_max": 2, "llm_pace_max": 1.3}, "why": "user 11-25 16:45: keep cash first with ample stock; goals every role works from", "role": "operator", "ts": 1795592161}
 {"path": "stock.fast_budget", "old": 350000, "new": 100000, "why": "selfcheck 재고 유지: 재고 원가 1,445,043 > 상한 1,200,000, 지난 1시간 판 원가 219,725 → 창당 빠른 줄 예산 100,000", "role": "operator", "ts": 1795592201}
+{"path": "price.adj.과자", "old": -0.05, "new": -0.06, "why": "안 팔림: 제안 37건 중 11% 구매, 재고 38개 · 다른 가게가 더 싸게 팖: 정가의 0.70 vs 우리 제안 0.82", "role": "pricer", "ts": 1795592681}
+{"path": "price.match", "old": 19, "new": 17, "why": "rival prices (cheapest credible seller, 3 h): 17 SKUs, 3 moved; Gab7c8b3d 0.705, G02f9f99c 0.653, G5c96ee78 0.68, Gdd41552f 0.698, G159be1f8 0.709, G00b8acf0 0.667", "role": "pricer", "ts": 1795592681}
+{"path": "stock.fast_budget", "old": 100000, "new": 140000, "why": "selfcheck 재고 유지: 재고 원가 1,460,395 > 상한 1,200,000, 지난 1시간 판 원가 286,966 → 창당 빠른 줄 예산 140,000", "role": "operator", "ts": 1795592806}
+{"path": "stock.fast_share", "old": 0.6, "new": 0.35, "why": "계란 6시간 판매는 우리 14개 대 타사 61개로 우리 비중이 19%이고 3시간 점유율은 31%입니다. 시장의 60%를 가져간다는 가정이 틀려 상하기 쉬운 재고가 쌓일 수 있습니다. 계란 보유가 36개 안팎인데 3시간 우리 판매가 10개 아래면 0.25까지 더 내리고, 20개를 넘으면 0.5로 올립니다.", "role": "reviewer", "ts": 1795592922}
+{"path": "price.second_item", "old": 0.05, "new": 0.03, "why": "다품목 주문서가 1/18이라 2번째 품목 할인이 쓰일 여지가 없고, 올린 뒤 점유율이 47%→39%로 떨어졌습니다. 이전 값 0.03으로 복구합니다.", "role": "reviewer", "ts": 1795592922}
+{"path": "price.match", "old": 17, "new": 18, "why": "rival prices (cheapest credible seller, 3 h): 18 SKUs, 3 moved; Gab7c8b3d 0.705, G02f9f99c 0.653, G5c96ee78 0.605, Gdd41552f 0.698, G159be1f8 0.709, G1f5bc355 0.742", "role": "pricer", "ts": 1795593339}
+{"path": "price.adj.우유/두유", "old": -0.02, "new": -0.05, "why": "안 팔림: 제안 50건 중 4% 구매, 재고 9개", "role": "pricer", "ts": 1795593989}
+{"path": "price.adj.요거트", "old": -0.01, "new": -0.04, "why": "안 팔림: 제안 35건 중 11% 구매, 재고 6개", "role": "pricer", "ts": 1795593989}
+{"path": "price.adj.국수/파스타/누들", "old": 0.0, "new": -0.05, "why": "안 팔림: 제안 17건 중 0% 구매, 재고 9개 · 다른 가게가 더 싸게 팖: 정가의 0.78 vs 우리 제안 0.92", "role": "pricer", "ts": 1795593989}
+{"path": "price.match", "old": 18, "new": 19, "why": "rival prices (cheapest credible seller, 3 h): 19 SKUs, 4 moved; Gab7c8b3d 0.705, G02f9f99c 0.643, G5c96ee78 0.605, Gdd41552f 0.704, G159be1f8 0.712, G00b8acf0 0.724", "role": "pricer", "ts": 1795593989}
+{"path": "price.match", "old": 19, "new": 19, "why": "rival prices (cheapest credible seller, 3 h): 19 SKUs, 3 moved; Gab7c8b3d 0.705, G02f9f99c 0.666, G5c96ee78 0.605, Gdd41552f 0.704, G159be1f8 0.712, G1f5bc355 0.723", "role": "pricer", "ts": 1795594592}
+{"path": "stale.h24", "old": -0.13, "new": -0.18, "why": "24시간 안 팔린 재고 67개(원가 262k)를 더 빨리 현금으로 바꿉니다. 하한(원가×1.08+수수료+가스)은 그대로 지켜집니다. 가격을 내리는 것이라 점유율에도 해롭지 않습니다.", "role": "auditor", "ts": 1795594870}
+{"path": "stale.h48", "old": -0.28, "new": -0.33, "why": "오래 묶인 재고를 정리해 재고 원가를 상한 1.15배(1.38M) 아래로 내립니다.", "role": "auditor", "ts": 1795594870}
+{"path": "price.adj.주스/코코아/생수", "old": 0.0, "new": -0.05, "why": "안 팔림: 제안 16건 중 12% 구매, 재고 46개 · 다른 가게가 더 싸게 팖: 정가의 0.64 vs 우리 제안 0.80", "role": "pricer", "ts": 1795595250}
+{"path": "price.match", "old": 19, "new": 20, "why": "rival prices (cheapest credible seller, 3 h): 20 SKUs, 4 moved; Gab7c8b3d 0.705, G02f9f99c 0.666, G5c96ee78 0.664, G159be1f8 0.712, Gdd41552f 0.704, G1f5bc355 0.723", "role": "pricer", "ts": 1795595250}
+{"path": "price.match", "old": 20, "new": 20, "why": "rival prices (cheapest credible seller, 3 h): 20 SKUs, 2 moved; Gab7c8b3d 0.705, G02f9f99c 0.643, G5c96ee78 0.664, G159be1f8 0.712, Gdd41552f 0.704, G0d8316fb 0.663", "role": "pricer", "ts": 1795595851}
+{"path": "stock.fast_budget", "old": 140000, "new": 110000, "why": "selfcheck 재고 유지: 재고 원가 1,439,792 > 상한 1,200,000, 지난 1시간 판 원가 220,852 → 창당 빠른 줄 예산 110,000", "role": "operator", "ts": 1795595973}
+{"path": "price.adj.커피/차", "old": -0.02, "new": -0.04, "why": "다른 가게가 더 싸게 팖: 정가의 0.64 vs 우리 제안 0.86", "role": "pricer", "ts": 1795596453}
+{"path": "price.adj.반찬/젓갈", "old": 0.0, "new": -0.03, "why": "안 팔림: 제안 59건 중 10% 구매, 재고 11개", "role": "pricer", "ts": 1795596453}
+{"path": "price.match", "old": 20, "new": 20, "why": "rival prices (cheapest credible seller, 3 h): 20 SKUs, 6 moved; Gab7c8b3d 0.705, G02f9f99c 0.666, G5c96ee78 0.664, G159be1f8 0.712, Gdd41552f 0.704, G0d8316fb 0.644", "role": "pricer", "ts": 1795596453}
+{"path": "price.adj.찌개/탕류/장류", "old": -0.03, "new": -0.06, "why": "안 팔림: 제안 39건 중 5% 구매, 재고 27개", "role": "pricer", "ts": 1795597111}
+{"path": "price.adj.빵", "old": -0.05, "new": -0.06, "why": "폐기 1개(6시간)", "role": "pricer", "ts": 1795597111}
+{"path": "price.match", "old": 20, "new": 20, "why": "rival prices (cheapest credible seller, 3 h): 20 SKUs, 1 moved; Gab7c8b3d 0.705, G02f9f99c 0.666, G5c96ee78 0.664, G159be1f8 0.712, Gdd41552f 0.704, G0d8316fb 0.644", "role": "pricer", "ts": 1795597111}
+{"path": "stock.fast_budget", "old": 110000, "new": 140000, "why": "마지막 창에서 김치 8개와 콩나물 3개가 예산 때문에 건너뛰어졌습니다. 11만에서 14만으로 올려 부족한 빠른 줄을 채웁니다. 재고 원가는 한도 1.15 아래로 유지됩니다. 창당 추가 지출이 약 3만이라 재고 원가 상한을 넘지 않습니다.", "role": "auditor", "ts": 1795597566}
+{"path": "price.match", "old": 20, "new": 20, "why": "rival prices (cheapest credible seller, 3 h): 20 SKUs, 4 moved; Gab7c8b3d 0.705, G02f9f99c 0.666, G0d8316fb 0.644, G5c96ee78 0.664, Gdd41552f 0.704, G159be1f8 0.712", "role": "pricer", "ts": 1795597712}
+{"path": "price.match", "old": 20, "new": 18, "why": "rival prices (cheapest credible seller, 3 h): 18 SKUs, 8 moved; Gab7c8b3d 0.705, G02f9f99c 0.666, G159be1f8 0.712, G5c96ee78 0.664, G0d8316fb 0.644, Gdd41552f 0.704", "role": "pricer", "ts": 1795598370}
+{"path": "price.match", "old": 18, "new": 17, "why": "rival prices (cheapest credible seller, 3 h): 17 SKUs, 3 moved; Gab7c8b3d 0.705, G02f9f99c 0.666, G159be1f8 0.563, Gdd41552f 0.704, G0d8316fb 0.644, G5c96ee78 0.664", "role": "pricer", "ts": 1795598971}
+{"path": "stock.fast_budget", "old": 140000, "new": 110000, "why": "selfcheck 재고 유지: 재고 원가 1,520,561 > 상한 1,200,000, 지난 1시간 판 원가 226,695 → 창당 빠른 줄 예산 110,000", "role": "operator", "ts": 1795599095}
+{"path": "price.adj.우유/두유", "old": -0.05, "new": -0.06, "why": "안 팔림: 제안 70건 중 3% 구매, 재고 8개", "role": "pricer", "ts": 1795599631}
+{"path": "price.adj.요거트", "old": -0.04, "new": -0.06, "why": "안 팔림: 제안 34건 중 6% 구매, 재고 6개", "role": "pricer", "ts": 1795599631}
+{"path": "price.adj.국수/파스타/누들", "old": -0.05, "new": -0.06, "why": "다른 가게가 더 싸게 팖: 정가의 0.73 vs 우리 제안 0.84", "role": "pricer", "ts": 1795599631}
+{"path": "price.match", "old": 17, "new": 18, "why": "rival prices (cheapest credible seller, 3 h): 18 SKUs, 4 moved; Gab7c8b3d 0.672, G02f9f99c 0.683, G159be1f8 0.563, G0d8316fb 0.644, Gdd41552f 0.698, G5c96ee78 0.664", "role": "pricer", "ts": 1795599631}
+{"path": "price.match", "old": 18, "new": 18, "why": "rival prices (cheapest credible seller, 3 h): 18 SKUs, 2 moved; Gab7c8b3d 0.683, G02f9f99c 0.604, G159be1f8 0.563, G0d8316fb 0.644, G045659e8 0.663, G82c2dc86 0.679", "role": "pricer", "ts": 1795600291}
+{"path": "price.match", "old": 18, "new": 19, "why": "rival prices (cheapest credible seller, 3 h): 19 SKUs, 2 moved; Gab7c8b3d 0.7, G02f9f99c 0.604, G159be1f8 0.563, G0d8316fb 0.644, G82c2dc86 0.679, G00b8acf0 0.647", "role": "pricer", "ts": 1795600952}
+{"path": "price.match", "old": 19, "new": 19, "why": "rival prices (cheapest credible seller, 3 h): 19 SKUs, 3 moved; Gab7c8b3d 0.7, G02f9f99c 0.594, G159be1f8 0.563, G045659e8 0.663, G0d8316fb 0.644, G35745411 0.644", "role": "pricer", "ts": 1795601612}
+{"path": "price.adj.반찬/젓갈", "old": -0.03, "new": -0.06, "why": "안 팔림: 제안 80건 중 10% 구매, 재고 14개", "role": "pricer", "ts": 1795602270}
+{"path": "price.adj.커피/차", "old": -0.04, "new": -0.06, "why": "다른 가게가 더 싸게 팖: 정가의 0.63 vs 우리 제안 0.83", "role": "pricer", "ts": 1795602270}
+{"path": "price.match", "old": 19, "new": 19, "why": "rival prices (cheapest credible seller, 3 h): 19 SKUs, 6 moved; Gab7c8b3d 0.729, G02f9f99c 0.604, G159be1f8 0.712, G0d8316fb 0.644, G045659e8 0.663, G35745411 0.644", "role": "pricer", "ts": 1795602270}
+{"path": "price.long_life.d5", "old": 0.81, "new": 0.83, "why": "기준가가 제안당 이익 217 > 싼 쪽 187: 전체 가격 +0.02", "role": "pricer", "ts": 1795602270}
+{"path": "price.long_life.short", "old": 0.66, "new": 0.68, "why": "기준가가 제안당 이익 217 > 싼 쪽 187: 전체 가격 +0.02", "role": "pricer", "ts": 1795602270}
+{"path": "price.fresh.A", "old": 0.86, "new": 0.88, "why": "기준가가 제안당 이익 217 > 싼 쪽 187: 전체 가격 +0.02", "role": "pricer", "ts": 1795602270}
+{"path": "price.fresh.B", "old": 0.76, "new": 0.78, "why": "기준가가 제안당 이익 217 > 싼 쪽 187: 전체 가격 +0.02", "role": "pricer", "ts": 1795602270}
+{"path": "price.fresh.C", "old": 0.64, "new": 0.66, "why": "기준가가 제안당 이익 217 > 싼 쪽 187: 전체 가격 +0.02", "role": "pricer", "ts": 1795602270}
+{"path": "price.goods.A", "old": 0.84, "new": 0.86, "why": "기준가가 제안당 이익 217 > 싼 쪽 187: 전체 가격 +0.02", "role": "pricer", "ts": 1795602270}
+{"path": "price.goods.B", "old": 0.72, "new": 0.74, "why": "기준가가 제안당 이익 217 > 싼 쪽 187: 전체 가격 +0.02", "role": "pricer", "ts": 1795602270}
+{"path": "price.goods.C", "old": 0.6, "new": 0.62, "why": "기준가가 제안당 이익 217 > 싼 쪽 187: 전체 가격 +0.02", "role": "pricer", "ts": 1795602270}
+{"path": "stock.fast_budget", "old": 110000, "new": 30000, "why": "selfcheck 재고 유지: 재고 원가 1,769,226 > 상한 1,200,000, 지난 1시간 판 원가 197,124 → 창당 빠른 줄 예산 30,000", "role": "operator", "ts": 1795602494}

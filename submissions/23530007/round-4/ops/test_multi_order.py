@@ -61,7 +61,7 @@ def claims(jwt):
 
 
 def checkouts(data):
-    rows = data.get("checkouts") or []
+    rows = [r for r in (data.get("checkouts") or []) if isinstance(r, dict)]
     if not rows and data.get("checkout_jwt"):
         rows = [{k: data.get(k) for k in ("sku", "name", "price", "list_price", "checkout_jwt")}]
     out = []
@@ -105,6 +105,8 @@ def check(said, data, want, missing, count):
     for w in missing:
         if w not in said:
             problems.append(f"없는 품목 '{w}' 안내 없음")
+    if "eyJ" in said:
+        problems.append("답 본문에 주문서 문자열이 있음(손님이 옮겨 적다 서명이 깨짐)")
     for line in said.splitlines():
         if "없" in line and any(f in line.split("없")[0] for f in FILLER):
             problems.append(f"인사/군말을 품목으로 봄: {line.strip()[:60]}")
@@ -128,12 +130,14 @@ def run_cases(port=8810, only=None):
                 problems, cos = [f"연결 실패 {type(e).__name__}"], []
             else:
                 # one checkout at a time (task #5, 11-25: copying long checkouts broke signatures): follow "다음"
-                rows_ = (data or {}).get("checkouts") or ([data] if (data or {}).get("checkout_jwt") else [])
+                data = data if isinstance(data, dict) else {}
+                rows_ = [r for r in (data.get("checkouts") or []) if isinstance(r, dict)] or ([data] if data.get("checkout_jwt") else [])
                 follow = 0
                 while count and len(rows_) < count and "다음" in (said or "") and follow < 6:
                     follow += 1
                     t2, _s2, said2, data2 = ask(port, "다음", sender, 60)
-                    more = (data2 or {}).get("checkouts") or ([data2] if (data2 or {}).get("checkout_jwt") else [])
+                    data2 = data2 if isinstance(data2, dict) else {}
+                    more = [r for r in (data2.get("checkouts") or []) if isinstance(r, dict)] or ([data2] if data2.get("checkout_jwt") else [])
                     if not more:
                         break
                     rows_ += more

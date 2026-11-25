@@ -1,159 +1,165 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 117,
+  "version": 140,
   "price": {
     "long_life": {
       "d14": 0.96,
-      "d5": 0.81,
-      "short": 0.66
+      "d5": 0.83,
+      "short": 0.68
     },
     "fresh": {
-      "A": 0.86,
-      "B": 0.76,
-      "C": 0.64
+      "A": 0.88,
+      "B": 0.78,
+      "C": 0.66
     },
     "goods": {
-      "A": 0.84,
-      "B": 0.72,
-      "C": 0.6
+      "A": 0.86,
+      "B": 0.74,
+      "C": 0.62
     },
     "fresh_last_hours": 12,
     "fresh_last_m": 0.5,
     "arm_gap": 0.04,
     "haggle": 0.05,
-    "second_item": 0.05,
+    "second_item": 0.03,
     "floor_margin": 1.08,
     "adj": {
       "신선야채": -0.06,
       "신선과일": -0.06,
-      "빵": -0.05,
+      "빵": -0.06,
       "곡물": -0.06,
-      "우유/두유": -0.02,
-      "요거트": -0.01,
+      "우유/두유": -0.06,
+      "요거트": -0.06,
       "신선생선": -0.06,
-      "과자": -0.05,
-      "반찬/젓갈": 0.0,
+      "과자": -0.06,
+      "반찬/젓갈": -0.06,
       "즉석조리식품": -0.12,
       "계란": -0.1,
       "한과/떡": -0.03,
-      "커피/차": -0.02,
-      "찌개/탕류/장류": -0.03
+      "커피/차": -0.06,
+      "찌개/탕류/장류": -0.06,
+      "국수/파스타/누들": -0.06,
+      "주스/코코아/생수": -0.05
     },
     "match": {
       "Gab7c8b3d": {
-        "B": 0.674,
-        "*": 0.705,
-        "n": 55,
+        "B": 0.65,
+        "*": 0.729,
+        "n": 37,
         "by": "SUNGJINHO",
-        "A": 0.729
+        "A": 0.73
       },
       "G02f9f99c": {
-        "B": 0.601,
-        "*": 0.653,
-        "n": 31,
-        "by": "골목상회",
-        "A": 0.798
-      },
-      "G5c96ee78": {
-        "A": 0.753,
-        "*": 0.68,
-        "n": 25,
+        "B": 0.579,
+        "*": 0.604,
+        "n": 21,
         "by": "SUNGJINHO",
-        "C": 0.598,
-        "B": 0.58
-      },
-      "Gdd41552f": {
-        "A": 0.809,
-        "*": 0.698,
-        "n": 23,
-        "by": "SUNGJINHO",
-        "B": 0.698
-      },
-      "G35745411": {
-        "B": 0.533,
-        "*": 0.638,
-        "n": 12,
-        "by": "골목상회",
-        "A": 0.796
+        "A": 0.759
       },
       "G159be1f8": {
-        "A": 0.796,
-        "*": 0.707,
-        "n": 12,
+        "B": 0.563,
+        "*": 0.712,
+        "n": 15,
         "by": "SUNGJINHO",
-        "B": 0.707
-      },
-      "G00b8acf0": {
-        "*": 0.667,
-        "n": 11,
-        "by": "골목상회",
-        "B": 0.667
-      },
-      "G1f5bc355": {
-        "B": 0.742,
-        "*": 0.742,
-        "n": 9,
-        "by": "SUNGJINHO"
+        "A": 0.768
       },
       "G0d8316fb": {
-        "B": 0.663,
-        "*": 0.663,
-        "n": 8,
-        "by": "로얄 서클(Royal Circle)"
-      },
-      "G0011e806": {
-        "B": 0.679,
-        "*": 0.679,
-        "n": 6,
-        "by": "SUNGJINHO"
-      },
-      "G82c2dc86": {
-        "A": 0.696,
-        "*": 0.696,
-        "n": 6,
-        "by": "로얄 서클(Royal Circle)",
-        "B": 0.727
-      },
-      "Gd0204ca5": {
-        "B": 0.557,
-        "*": 0.557,
-        "n": 6,
-        "by": "골목상회"
-      },
-      "G5e1cf31d": {
-        "B": 0.669,
-        "*": 0.669,
-        "n": 4,
-        "by": "SUNGJINHO",
-        "A": 0.868
-      },
-      "Gc971eb37": {
-        "*": 0.68,
-        "n": 3,
-        "by": "SUNGJINHO",
-        "B": 0.68
-      },
-      "G180066f2": {
-        "*": 0.78,
-        "n": 2,
+        "B": 0.644,
+        "*": 0.644,
+        "n": 11,
         "by": "SUNGJINHO"
       },
       "G045659e8": {
-        "B": 0.698,
-        "*": 0.698,
-        "n": 2,
+        "B": 0.663,
+        "*": 0.663,
+        "n": 9,
+        "by": "로얄 서클(Royal Circle)"
+      },
+      "G35745411": {
+        "B": 0.529,
+        "*": 0.644,
+        "n": 8,
+        "by": "골목상회",
+        "A": 0.818,
+        "C": 0.65
+      },
+      "Gdd41552f": {
+        "B": 0.686,
+        "*": 0.686,
+        "n": 6,
         "by": "SUNGJINHO"
       },
-      "G53c53244": {
-        "*": 0.778,
+      "G36ca7485": {
+        "B": 0.74,
+        "*": 0.74,
+        "n": 6,
+        "by": "ddolcom 만물상"
+      },
+      "G1f5bc355": {
+        "*": 0.718,
+        "n": 6,
+        "by": "SUNGJINHO",
+        "B": 0.718
+      },
+      "G82c2dc86": {
+        "B": 0.671,
+        "*": 0.671,
+        "n": 6,
+        "by": "kcwarni-mart"
+      },
+      "G5c96ee78": {
+        "B": 0.664,
+        "*": 0.664,
+        "n": 4,
+        "by": "로얄 서클(Royal Circle)",
+        "C": 0.23
+      },
+      "G00b8acf0": {
+        "*": 0.818,
+        "n": 4,
+        "by": "골목상회"
+      },
+      "G0746760c": {
+        "B": 0.688,
+        "*": 0.688,
+        "n": 4,
+        "by": "골목상회"
+      },
+      "G78043c87": {
+        "B": 0.684,
+        "*": 0.684,
+        "n": 4,
+        "by": "SUNGJINHO"
+      },
+      "Gc971eb37": {
+        "B": 0.67,
+        "*": 0.67,
+        "n": 3,
+        "by": "kcwarni-mart"
+      },
+      "Ga6acb15a": {
+        "C": 0.647,
+        "B": 0.647,
+        "*": 0.647,
+        "n": 2,
+        "by": "inextro"
+      },
+      "Gd0204ca5": {
+        "B": 0.588,
+        "*": 0.588,
         "n": 2,
         "by": "골목상회"
       },
-      "G36ca7485": {
-        "C": 0.65
+      "G53c53244": {
+        "*": 0.755,
+        "n": 2,
+        "by": "아마-ZONE"
       },
       "G42d033fd": {
-        "C": 0.087
+        "B": 0.689,
+        "*": 0.689,
+        "n": 2,
+        "by": "cheapest-in-town"
       }
     },
     "match_gap": 0.02,
@@ -168,10 +174,10 @@
     "floor": 400000,
     "ceiling": 1200000,
     "wallet_reserve": 1500000,
-    "fast_budget": 100000,
+    "fast_budget": 30000,
     "fast_top": 8,
     "fast_cover_hours": 4,
-    "fast_share": 0.6
+    "fast_share": 0.35
   },
   "plan": {
     "qty_default": 3,
@@ -198,7 +204,7 @@
     ]
   },
   "forum_minutes": 5,
-  "updated": "2026-11-25T16:36:41+09:00",
+  "updated": "2026-11-25T19:28:14+09:00",
   "updated_by": "operator",
   "shelf": {
     "min_units": 260,
@@ -218,8 +224,8 @@
     "_doc": "one-line add-on suggestion after an offer (A/B by customer: arm 1 = hash(who)%100 < share*100). No hold, no discount; the customer asks for it to get a checkout. Pairs come from the market's co-purchases (veg hub). ops/multi_guard.py compares the arms."
   },
   "stale": {
-    "h24": -0.13,
-    "h48": -0.28,
+    "h24": -0.18,
+    "h48": -0.33,
     "_doc": "markdown for a unit held this long without selling (from supplied_at); never below the floor (cost x floor_margin + fee + gas)"
   },
   "member": {

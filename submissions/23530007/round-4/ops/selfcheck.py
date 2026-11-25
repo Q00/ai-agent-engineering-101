@@ -164,9 +164,22 @@ def run(cfg, ws=None, now=None):
                     sold_cost += offers.get(d.get("unit"), 0)
         finally:
             db.close()
+        # the agent may call restock twice in one window and the budget is per call (11-25 18:44/18:45, 19:03/19:05):
+        # count the calls per window in the last 2 hours and split the budget
+        calls = []
+        for line in (cfg["dir"] / "logs" / "react.jsonl").read_text(encoding="utf-8").splitlines()[-1500:]:
+            try:
+                rr = json.loads(line)
+            except ValueError:
+                continue
+            if rr.get("action") == "restock" and (rr.get("ts") or 0) >= now - 7200 and '"bought": [[' in str(rr.get("observation")):
+                calls.append(int(rr["ts"]) // 1200)
+        from collections import Counter as _C
+        per = _C(calls)
+        calls_per_window = max(1.0, sum(per.values()) / max(len(per), 1))
         cur = int(stock.get("fast_budget") or 0)
         if scost and ceil:
-            want = 350000 if scost < ceil else int(max(100000, min(350000, sold_cost / 3 * 1.5)) // 10000 * 10000)
+            want = 350000 if scost < ceil else int(max(30000, min(350000, sold_cost / 3 * 1.0 / max(1, calls_per_window))) // 10000 * 10000)
             if cur and abs(want - cur) >= 0.2 * cur:
                 fixes.append({"path": "stock.fast_budget", "value": want,
                               "why": f"selfcheck 재고 유지: 재고 원가 {scost:,} {'>' if scost >= ceil else '<'} 상한 {ceil:,.0f}, 지난 1시간 판 원가 {sold_cost:,} → 창당 빠른 줄 예산 {want:,}"})
