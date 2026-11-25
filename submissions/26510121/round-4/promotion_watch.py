@@ -1,0 +1,100 @@
+"""Keep approved forum outreach moving through the existing official Shop agent."""
+
+from argparse import ArgumentParser
+import json
+import time
+from urllib.request import Request, urlopen
+
+from rank_watch import RUNTIME, get
+from shop.campaign import FORUM_GAP
+
+
+SHOP = "seochanit"
+APP = "http://127.0.0.1:8800"
+STATE = RUNTIME / "promotion-watch-state.json"
+
+
+def due_at(posts, now, last_signal):
+    """Use public Shop timestamps and wait when the recent forum feed is incomplete."""
+    if not isinstance(posts, list):
+        return None
+    times = [post["ts"] for post in posts if isinstance(post, dict) and type(post.get("ts")) in (int, float)
+             and 0 <= post["ts"] <= now + 5]
+    if len(posts) >= 100 and (len(times) != len(posts) or min(times) > now - FORUM_GAP):
+        return None
+    own = [post["ts"] for post in posts if isinstance(post, dict) and post.get("author") == SHOP
+           and post.get("role") == "shop" and post.get("round") == 4 and type(post.get("ts")) in (int, float)
+           and 0 <= post["ts"] <= now + 5]
+    return int(max(last_signal, max(own, default=0))) + FORUM_GAP + 3
+
+
+def operator_text(slot):
+    angle = ("상품의 실제 쓰임새와 한 묶음의 기준가", "필요한 상품명과 시각으로 문의하는 방법",
+             "재고 확인부터 같은 대화에서 결제까지 이어가는 방법")[slot % 3]
+    return (
+        f"승인된 포럼 운영 점검 {slot}. 실제 구매 수락·결제를 우선 처리하세요. "
+        "공식 포럼을 확인해 글을 올릴 수 있고 새 안내에 쓸 판매 가능 재고가 있으면 이번에 한 건 게시하세요. "
+        f"글의 초점은 {angle}입니다. 유통기한이 넉넉한 재고도 소개합니다. "
+        "기존 글과 동일한 내용을 그대로 올리지 마세요. 재고·등급·가격을 공식 조회로 확인하세요. "
+        "실제 적용 중인 할인에만 [마감임박] 표제와 실제 종료를 표시하고, 글에 수량은 적지 마세요. "
+        "같은 가격의 실제 checkout이 준비된 범위만 할인하며, 미검증 환불 약속은 넣지 마세요. "
+        "forum_ops의 refs는 []로 사용하고, 429는 서버 안내를 따라 대기하세요. 공개 피드에서 글 ID를 확인하세요. "
+        "중복을 피하고, 성과는 확인된 고유 구매자와 정산 건수로 판단하세요."
+    )
+
+
+def notify(slot):
+    request = Request(f"{APP}/api/chat", method="POST",
+                      data=json.dumps({"user": "operator", "text": operator_text(slot)}, ensure_ascii=False).encode("utf-8"),
+                      headers={"Content-Type": "application/json; charset=utf-8"})
+    with urlopen(request, timeout=12) as response:
+        return response.status
+
+
+def checkpoint(now):
+    temp = STATE.with_suffix(".tmp")
+    temp.write_text(json.dumps({"last_signal": now}), encoding="utf-8")
+    temp.replace(STATE)
+
+
+def main():
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("--watch", action="store_true", help="Dispatch a due promotion to the local Shop agent")
+    args = parser.parse_args()
+    RUNTIME.mkdir(exist_ok=True)
+    now = int(time.time())
+    last_signal = json.loads(STATE.read_text(encoding="utf-8"))["last_signal"] if STATE.is_file() else now
+    if args.watch and not STATE.exists():
+        checkpoint(last_signal)
+    while True:
+        try:
+            now = int(time.time())
+            market = get("/api/restock")
+            if market.get("round") != 4:
+                print("Round 4 is no longer active", flush=True)
+                return 0
+            ready = due_at(get("/api/forum?limit=100"), now, last_signal)
+            if not args.watch:
+                print(json.dumps({"now": now, "next_check": ready}), flush=True)
+                return 0
+            if ready is not None and now >= ready:
+                with urlopen(f"{APP}/api/state", timeout=5) as response:
+                    if json.load(response).get("agent") != SHOP:
+                        raise ValueError("the configured mini-app is not this Shop")
+                checkpoint(now)
+                last_signal = now
+                print(json.dumps({"at": now, "event": "operator_nudge", "slot": now // FORUM_GAP}), flush=True)
+                try:
+                    notify(now // FORUM_GAP)
+                except TimeoutError:
+                    # The official mini-app waits for a reply long after it enqueues the message.
+                    print("Shop reply pending", flush=True)
+        except (OSError, ValueError, KeyError) as error:
+            print(f"Promotion check delayed ({type(error).__name__})", flush=True)
+            if not args.watch:
+                return 1
+        time.sleep(45)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
