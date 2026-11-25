@@ -5,6 +5,7 @@ from hashlib import sha256
 import re
 
 from .restock import quote_can_pay
+from .store import Conflict
 
 
 ADDRESS = re.compile(r"0x[0-9a-fA-F]{40}")
@@ -24,7 +25,7 @@ class SupplyTransfer:
         return {"quote": self.quote_id, "tx_hash": tx_hash}
 
 
-def transfer_for_quote(body, *, observed_at, now, p95_seconds, expected_to, max_wei):
+def transfer_for_quote(body, *, observed_at, now, p95_seconds, expected_to, max_wei, credit_wei):
     """Build payment inputs from a trusted 402 response, with a cap and expiry check."""
     ident, lifetime, pay = body.get("quote"), body.get("expires_in"), body.get("pay")
     if (not isinstance(ident, str) or not 1 <= len(ident) <= 128 or type(lifetime) is not int
@@ -34,8 +35,48 @@ def transfer_for_quote(body, *, observed_at, now, p95_seconds, expected_to, max_
         raise ValueError("missing or stale supply quote")
     to, raw_wei = pay.get("to"), pay.get("wei")
     digest = "0x" + sha256(ident.encode("utf-8")).hexdigest()
+    total, goods, storage, forum_fees = (body.get(name) for name in ("total", "goods", "storage", "forum_fees"))
     if (not isinstance(to, str) or not ADDRESS.fullmatch(to) or to.casefold() != expected_to.casefold()
             or not isinstance(raw_wei, str) or not re.fullmatch(r"[0-9]{1,78}", raw_wei)
+            or type(credit_wei) is not int or credit_wei <= 0
+            or any(type(value) is not int or value < 0 for value in (total, goods, storage, forum_fees))
+            or total != goods + storage + forum_fees or int(raw_wei) != total * credit_wei
             or not 0 < int(raw_wei) <= max_wei or pay.get("data") != digest):
         raise ValueError("supply quote destination, amount or identifier does not match")
     return SupplyTransfer(ident, to, int(raw_wei), digest)
+
+
+def begin_supply_transfer(store, body, *, shop, now, pay, **checks):
+    """Persist the operation before payment and return the original confirmation on retries."""
+    if not isinstance(shop, str) or not shop:
+        raise ValueError("shop identity required")
+    quote_id = body.get("quote")
+    if not isinstance(quote_id, str) or not 1 <= len(quote_id) <= 128:
+        raise ValueError("invalid quote")
+    op_id = f"supply:{quote_id}"
+    state = store.operation_status(op_id)
+    if state in {"pending", "settled"}:
+        saved = store.observation("4", "supply_transfer", op_id, now)
+        if not saved or saved["shop"] != shop:
+            return {"action": "reconcile", "operation_id": op_id}
+        return {"action": "settled" if state == "settled" else "confirm",
+                "operation_id": op_id, "confirmation": saved["confirmation"]}
+    transfer = transfer_for_quote(body, now=now, **checks)
+    deadline = checks["observed_at"] + body["expires_in"]
+    store.expire_unsigned(now)
+    state = store.open_operation(op_id, "4", "supply", shop, quote_id, deadline, now)
+    if state != "reserved" or not store.pending(op_id, now):
+        return {"action": "reconcile", "operation_id": op_id}
+    confirmation = transfer.confirmation(pay(transfer.to, transfer.wei, transfer.digest))
+    store.observe("4", "supply_transfer", op_id, now, now,
+                  {"shop": shop, "total": body["total"], "confirmation": confirmation})
+    return {"action": "confirm", "operation_id": op_id, "confirmation": confirmation}
+
+
+def record_supply_delivery(store, *, operation_id, shop, tx_hash, total, verified_at):
+    """Complete payment after an authenticated delivery or matching public supply event."""
+    saved = store.observation("4", "supply_transfer", operation_id, verified_at)
+    if (not saved or saved["shop"] != shop or saved["confirmation"]["tx_hash"] != tx_hash
+            or type(total) is not int or saved["total"] != total):
+        raise Conflict("supply delivery does not match the recorded transfer")
+    return store.complete(operation_id, f"supply-tx:{tx_hash.casefold()}", -total, verified_at)
