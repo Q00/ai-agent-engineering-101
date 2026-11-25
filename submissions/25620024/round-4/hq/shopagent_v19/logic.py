@@ -117,7 +117,7 @@ def settled_count(kit):
                     if b: st['buyers'][b] = st['buyers'].get(b, 0) + 1
                     st['revenue'] += int(x['data'].get('amount') or 0)
                     st['sales'] = (st['sales'] + [{'ts': x.get('ts'), 'buyer': b, 'name': str(x['data'].get('name') or '')[:30],
-                                                   'grade': x['data'].get('grade'), 'amount': x['data'].get('amount')}])[-40:]
+                                                   'grade': x['data'].get('grade'), 'amount': x['data'].get('amount')}])[-600:]
             st['after'] = e[-1]['seq']
             if len(e) < 500: break
         st['urls'] = sorted(u for u in urls if u)
@@ -146,6 +146,29 @@ def town_event(kit):
     except Exception:
         return 0, ''
     return (7, '월급날·장날') if pay and mkt else (5, '월급날') if pay else (3, '장날') if mkt else (0, '')
+
+
+def vip_of(name):
+    """The VIP mark HQ's customer memory gives (top 20% of buyers, or wrote about buying here), or None."""
+    try: return (json.load(open('data/customers.json', encoding='utf-8')).get(str(name)) or {}).get('vip')
+    except Exception: return None
+
+
+def customer_memo(name):
+    """What the shop remembers of this customer (data/customers.json, kept by HQ marketing from the ledger and the forum):
+    past purchases and what they wrote about us in public. For the manager model only."""
+    try:
+        c = json.load(open('data/customers.json', encoding='utf-8')).get(str(name))
+        if not c or not (c.get('purchases') or c.get('posts')): return ''
+        m = f'[이 손님 메모] {name}: 우리 가게 구매 {c.get("purchases", 0)}번.'
+        if c.get('items'): m += ' 최근 구매: ' + '; '.join(c['items'][-2:]) + '.'
+        if c.get('posts'): m += ' 게시판에 우리 가게에 대해 남긴 말: "' + c['posts'][-1]['said'][:200] + '"'
+        v = c.get('vip')
+        if v: m += (' ★ VIP 손님(' + ', '.join(v.get('why') or []) + '). 감사 인사는 가게 코드가 첫 줄에 붙이므로, advice에는 이 손님만을 위한 한마디를 쓴다: '
+                    '지난번 산 물건이 어땠는지 묻거나, 그 물건과 어울리는 오늘 재고 하나를 권하거나, 남긴 글의 한 대목을 고맙게 짚는다.')
+        return m + ' (알아보는 한마디를 advice에 넣는다. 지난 구매가 있으면 고맙다고 하고, 불편을 겪었으면 사과한다. 메모에 없는 일은 지어내지 않는다.)'
+    except Exception:
+        return ''
 
 
 def regular_pct(name):
@@ -475,7 +498,8 @@ def run(args, kit):
     else:                                                # step 2: a manager model
         step = 'model'
         note = (f'[행사] 지금 결제하시는 분이 우리 가게 {nth}번째 구매라 첫 상품이 10% 할인된다. 할인은 코드가 넣는다.') if promo else ''
-        d, who = ask_clerk(t, args.get('history'), for_clerk(lines), note)
+        memo = customer_memo(args.get('claimed_from'))
+        d, who = ask_clerk(t, args.get('history'), for_clerk(lines), (note + '\n' + memo).strip())
         if d is None:                                    # both managers busy or down: the shelf answers, by code
             step = 'fallback'
             hits = match_lines(t, lines)
@@ -487,13 +511,15 @@ def run(args, kit):
         visit({**log, 'step': step, 'result': 'defer', 'clerk': who})
         return {'defer': True}
     qty = d.get('qty') if isinstance(d.get('qty'), dict) else {}
+    vip = None if dry else vip_of(args.get('claimed_from'))
     picks = []
     for pid in (d.get('pick') or [])[:3]:
         ln = by_id.get(str(pid))
         if not ln: continue
         try: n = max(1, min(int(qty.get(pid, 1)), len(ln['units']), 3))
         except Exception: n = 1
-        picks += [(ln, u) for u in ln['units'][:n]]
+        us = sorted(ln['units'], key=lambda u: -(u['hours'] or 0)) if vip else ln['units']   # a VIP gets the freshest unit
+        picks += [(ln, u) for u in us[:n]]
     missing = []
     for m in [str(m)[:30] for m in (d.get('missing') or []) if str(m).strip()][:4]:
         found = match_lines(m, lines)                    # the manager said we do not have it; the shelf says we do
@@ -576,6 +602,10 @@ def run(args, kit):
         body = ['지금 드릴 수 있는 것:'] + ['- ' + line_text(ln['name'], ln['grade'], ln['units'][0]['hours'], ln['units'][0]['price']).replace(' · 결제서 드립니다', '') for ln in top] + ['원하시는 것을 말씀해 주시면 바로 결제서를 드립니다.']
     head = f'오픈 기념 특가 찬스: {nth}번째 구매 10% 할인 적용\n' if any(o['promo'] for o in options) else ''
     if rpct and options: head = f'다시 찾아 주셔서 감사합니다. 지난 구매 {bought}번, 단골 할인 {rpct}%를 넣었습니다.\n' + head
+    if vip and options and not args.get('history'):
+        who_ = str(args.get('claimed_from')).split('-')[0]
+        head = (f'{who_}님, 늘 찾아 주셔서 고맙습니다.' + (' 게시판에 남겨 주신 이야기도 잘 읽었습니다.' if vip.get('review') else '')
+                + ' 같은 상품 중 남은 기한이 가장 긴 것으로 골라 두었습니다.\n') + head
     if any_event: head = f'오늘은 {ename}입니다. {ename} 특가 {epct}%를 넣었습니다.\n' + head
     reply = head + '\n'.join(body) + ('\n' + advice if advice else '')
     if len(options) > 1: reply += f'\n결제서는 첫 상품({options[0]["name"][:18]}) 것을 먼저 드립니다. 결제하신 뒤 다음 상품 이름을 말씀해 주시면 그 결제서를 바로 드립니다.'

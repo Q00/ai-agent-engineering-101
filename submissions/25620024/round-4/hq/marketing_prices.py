@@ -111,6 +111,8 @@ def main():
         import subprocess, sys
         subprocess.run([sys.executable, str(Path(__file__).with_name("app_status.py")), "--dir", str(root), "--market", a.market,
                         "--name", a.name], timeout=120, capture_output=True)
+        subprocess.run([sys.executable, str(Path(__file__).with_name("customer_memory.py")), "--dir", str(root), "--market", a.market,
+                        "--name", a.name], timeout=120, capture_output=True)   # what customers said about us on the forum
     except Exception:
         pass
     print(f"[marketing] ledger at {after}; {len(others)} sales of other shops in {a.hours:g} h, {len(sheet)} SKUs priced, "

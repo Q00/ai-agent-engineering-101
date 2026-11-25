@@ -119,6 +119,8 @@ def test(run, kit):
         httpx.get = lambda *a, **k: V({'payday': False, 'market_day': True}); assert g['town_event'](K) == (3, '장날')
         httpx.get = lambda *a, **k: V({'payday': False, 'market_day': False}); assert g['town_event'](K)[0] == 0
         httpx.get = lambda *a, **k: Resp()
+        assert g['customer_memo']('한 번도 안 온 손님-zz') == ''                               # nothing on file: no memo, nothing invented
+        assert g['vip_of']('한 번도 안 온 손님-zz') is None
         assert g['rule_pick']('귀리 있나요?', [], None) is None                             # nothing in stock matches: not a rule answer
     finally:
         httpx.get, httpx.post = old_get, old_post
