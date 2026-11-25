@@ -122,7 +122,9 @@ def buy_plan(root, top, ours, now):
     cap_window = int(st.get("max_per_window", 100000))
     max_skus = int((st.get("sku_count") or [10, 30])[1])
     held = {s for s, o in ours.items() if o["bought"] > o["sold"] and now - o.get("last_buy", 0) < 4 * 86400}
-    selling = {s: o["sold"] for s, o in ours.items() if o["sold"] and 0 < o["bought"] - o["sold"] < qty}   # sells here, one left
+    depth = int(st.get("core_depth", qty))             # units to keep of what sells here (HQ 11-25: 4)
+    have = {s: o["bought"] - o["sold"] for s, o in ours.items()}
+    selling = {s: o["sold"] for s, o in ours.items() if o["sold"] and 0 < have[s] < depth}   # sells here: keep it deep
     held -= set(selling)                                 # top these up: buy back what was sold
     sold_out = {s for s, o in ours.items() if o["bought"] and o["sold"] >= o["bought"]}
     items, total = [], 0
@@ -138,15 +140,16 @@ def buy_plan(root, top, ours, now):
         margin = int(t["median_price"] * 0.97 * 0.99 - 210 - expect - GAS_SHARE)   # at our price: 3% under the median
         if margin < (MIN_MARGIN // 2 if t["sku"] in sold_out or t["sku"] in selling else MIN_MARGIN):   # proven here: half the bar
             continue                                                     # sells, but leaves too little (cheap items)
-        if not st.get("new_skus", True) and t["sku"] not in sold_out and t["sku"] not in selling:
+        new_ok = st.get("new_skus", True) or any(c in (t.get("category") or "") for c in st.get("new_sku_categories") or [])
+        if not new_ok and t["sku"] not in sold_out and t["sku"] not in selling:
             continue                                                     # HQ: no new SKUs until sales are normal
-        n = 1 if t["sku"] in selling else qty
+        n = min(qty, depth - have[t["sku"]]) if t["sku"] in selling else min(depth, 4) if t["sku"] in sold_out else qty
         if total + expect * n > cap_window or len(held) + len(selling) + len(items) >= max_skus + (t["sku"] in selling):
             break
         total += expect * n
         items.append({"sku": t["sku"], "name": t["name"], "qty": n, "top_up": t["sku"] in selling, "max_unit_cost": max_unit_cost,
                       "expected_unit_cost": expect, "market_median": t["median_price"], "sold_6h": t["sold"], "expected_margin": margin,
-                      "why": "rebuy: sold out here" if t["sku"] in sold_out else "top up: one sold here" if t["sku"] in selling
+                      "why": "rebuy: sold out here" if t["sku"] in sold_out else "top up: sells here" if t["sku"] in selling
                       else "new: sells often at other shops"})
     return {"generated_at": int(now), "valid_seconds": 2400, "by": "HQ marketing rule (no model)",
             "max_total_credits": cap_window, "max_stock_cost": int(st.get("max_stock_cost", 600000)),

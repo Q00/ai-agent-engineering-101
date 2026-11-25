@@ -96,7 +96,7 @@ def settled_count(kit):
     p = 'data/settle_state.json'
     try: st = json.load(open(p, encoding='utf-8'))
     except Exception: st = {}
-    if st.get('v') != 2: st = {'v': 2, 'after': 3500, 'count': 0, 'urls': []}
+    if st.get('v') != 3: st = {'v': 3, 'after': 3500, 'count': 0, 'urls': [], 'buyers': {}}   # v3 also counts each buyer's purchases
     urls = set(st['urls']) | {str(getattr(kit, 'shop_url', '') or '').rstrip('/')}
     try:
         for _ in range(8):
@@ -112,6 +112,8 @@ def settled_count(kit):
                     urls.add(str(x['data']['url']).rstrip('/'))
                 elif x.get('kind') == 'settle' and is_ours(x['data'], kit.name, urls):
                     st['count'] += 1
+                    b = str(x['data'].get('buyer') or '')
+                    if b: st['buyers'][b] = st['buyers'].get(b, 0) + 1
             st['after'] = e[-1]['seq']
             if len(e) < 500: break
         st['urls'] = sorted(u for u in urls if u)
@@ -119,6 +121,14 @@ def settled_count(kit):
         return int(st['count'])
     except Exception:
         return None
+
+
+def regular_pct(name):
+    """Policy: 3% for a customer who bought here before, 5% from the third purchase on. The name is what the customer
+    says it is (unverified), so this stays small."""
+    try: n = int(json.load(open('data/settle_state.json', encoding='utf-8')).get('buyers', {}).get(str(name), 0))
+    except Exception: n = 0
+    return (5 if n >= 2 else 3 if n == 1 else 0), n
 
 
 def exp_epoch(v):
@@ -384,6 +394,7 @@ def run(args, kit):
         else:
             missing.append(m)
     picks = picks[:4]
+    rpct, bought = regular_pct(args.get('claimed_from'))  # a returning customer
     pct = 0
     if d.get('intent') == 'haggle' and not haggled:
         try: pct = max(0.0, min(5.0, float(d.get('haggle_pct') or 0)))
@@ -396,6 +407,8 @@ def run(args, kit):
             if promo and first: price = promo_price(price, u['floor'], settled)
             cut = price < u['price']                     # a unit already at its floor gets no discount: do not say it did
             if pct: price = haggle_price(price, u['floor'], pct)
+            if rpct and not u.get('clear'):
+                was, price = price, max(u['floor'], int(price * (1 - rpct / 100)))
             q = f'q{now}{u["unit"][-6:]}'                # short ids keep the checkout short: customers who copy a long one break its signature
             f.write(json.dumps({'type': 'quote', 'ts': now, 'quote_id': q, 'sku': ln['sku'], 'unit': u['unit'], 'price': price,
                                 'expires_at': now + 300, 'ref': u['ref'], 'promo': bool(promo and first and cut), 'nth': nth,
@@ -420,6 +433,7 @@ def run(args, kit):
             if u.get('clear'): note += ' (기한 임박 떨이: 오늘 드실 분께 원가 아래로 드립니다)'
             if promo and first and cut: note += ' · 오픈 기념 10% 할인 적용'
             if pct: note += f' · 흥정 {pct:g}% 적용'
+            if rpct and not u.get('clear') and price < was: note += f' · 단골 {rpct}% 할인 적용'
             body.append('- ' + line_text(ln['name'], ln['grade'], u['hours'], price, f' · 지금 재고 {len(ln["units"])}개' + note))
         if pct and picks:
             f.write(json.dumps({'type': 'haggle', 'task': args.get('task_id'), 'pct': pct, 'ts': now}, ensure_ascii=False) + '\n')
@@ -438,6 +452,7 @@ def run(args, kit):
         top = [ln for ln in lines if ln['grade'] in ('A', 'B')][:6]
         body = ['지금 드릴 수 있는 것:'] + ['- ' + line_text(ln['name'], ln['grade'], ln['units'][0]['hours'], ln['units'][0]['price']).replace(' · 결제서 드립니다', '') for ln in top] + ['원하시는 것을 말씀해 주시면 바로 결제서를 드립니다.']
     head = f'오픈 기념 특가 찬스: {nth}번째 구매 10% 할인 적용\n' if any(o['promo'] for o in options) else ''
+    if rpct and options: head = f'다시 찾아 주셔서 감사합니다. 지난 구매 {bought}번, 단골 할인 {rpct}%를 넣었습니다.\n' + head
     reply = head + '\n'.join(body) + ('\n' + advice if advice else '')
     if options: reply += '\n견적은 5분간 잡아 둡니다. 결제서(checkout_jwt)는 이 답장의 데이터에 그대로 들어 있어, 옮겨 적지 않고 바로 결제하시면 됩니다.'
     out = {'reply': reply, 'state': 'input_required'}

@@ -98,6 +98,7 @@ def test(run, kit):
         assert g['match_lines']('물 있어요?', [{'sku': 'w', 'name': '몽베스트 생수 2L', 'grade': 'A', 'units': []}])
         r = run({'text': '생수 있어요?', 'claimed_from': '운영자-점검'}, kit)                 # HQ's check reserves nothing and signs nothing
         assert 'data' not in r or r['data']['checkout_jwt'] == 'DRY-RUN'
+        assert g['regular_pct']('처음 온 손님-zz')[0] == 0                                     # no purchase on record: no regular discount
         assert g['rule_pick']('귀리 있나요?', [], None) is None                             # nothing in stock matches: not a rule answer
     finally:
         httpx.get, httpx.post = old_get, old_post
