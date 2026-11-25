@@ -839,6 +839,26 @@ class Watch:
                 "tools/.deprecated/shop_a2a@16 의 내용(여러 품목 변경 전 판)으로 되돌려 새 판으로 forge하세요. "
                 "되돌린 뒤 '쌀 있나요?'에 1초 안에 주문서가 나오는지 확인하고, 원인은 a2a_new에서 따로 고칩니다."))
 
+    def check_forum_tick(self):
+        """Keep our forum sign on the page customers read. The handler posts (code, no model) after any message once
+        params.forum_minutes have passed, so when customers stop writing, the posts stop too (11-25 15:00-16:00: 3 posts
+        to SUNGJINHO's 9, 1 of the 25 newest). If our last post is older than the interval, send our own handler one
+        short test message: its forum tick runs and posts."""
+        ft = self.ws.setdefault("forum_tick", {})
+        port = self.run.get("port")
+        if not port or time.time() - ft.get("at", 0) < 120:
+            return
+        ft["at"] = time.time()
+        every = float(S.read_json(Path(__file__).resolve().parent / "params.json", {}).get("forum_minutes", 5)) * 60
+        last = float((S.read_json(self.dir / "state" / "forum_last.json", {}) or {}).get("t") or 0)
+        if time.time() - last < every + 20:
+            return
+        took, said, offer, err = probe_shop(port, "안녕하세요")
+        ft["pinged"] = int(time.time())
+        ft["n"] = ft.get("n", 0) + 1
+        if err:
+            ft["err"] = err[:120]
+
     def check_findings(self):
         """Every 10 minutes the detectors (ops/detect.py): the hand investigations of 11-24/25 as code. A crit or warn
         finding that names a task becomes a task for the agent (ops/tasks.py, followed until its check passes); a new
@@ -1074,7 +1094,7 @@ class Watch:
             for check in (lambda: self.check_kit(extra), lambda: self.check_endpoint(extra),
                           lambda: self.check_proxy(extra), lambda: self.check_market(extra, status),
                           lambda: self.check_credits(extra, status), self.check_logs, self.check_react,
-                          self.check_tools, self.check_probe, self.check_orders, self.check_multi, self.check_card, self.check_findings, self.check_tasks, self.check_wallet, self.check_events, self.check_prices,
+                          self.check_tools, self.check_probe, self.check_orders, self.check_multi, self.check_card, self.check_forum_tick, self.check_findings, self.check_tasks, self.check_wallet, self.check_events, self.check_prices,
                           lambda: self.check_market_position(status),
                           lambda: self.check_wallet_disk(status),
                           self.archive_rotated_log,
