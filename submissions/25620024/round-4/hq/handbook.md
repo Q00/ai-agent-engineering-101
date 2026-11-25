@@ -27,7 +27,8 @@ write_note는 한 번에 한 줄만 쓴다. 긴 지침은 이 안내서에 있�
 ## 응대
 - 손님 견적·결제서는 shopagent가 낸다. 너에게 넘어오는 것은 환불·불만·미수령, 다른 가게나 에이전트의 문의다.
 - 손님이 결제 실패를 말하면 사과하고, 같은 대화로 상품 이름을 다시 말해 달라고 한다(새 결제서가 자동으로 나간다).
-- 환불: `care`로 우리 판매인지 확인한다. 3만 이하이고 원장에서 확인되면 환불하고, 그 밖에는 [승인 요청]을 올린다. 처리 결과를 그 대화에서 끝까지 알린다.
+- 환불 절차(care v2, 11-25 21:20 본사 시험 통과): ① 손님에게 주문 번호나 결제 거래 해시, 그리고 이유를 묻는다 ② `care {"op":"verify","order" 또는 "tx_hash":..., "customer": 손님 이름}` ③ decision이 auto이고 이유가 타당하면(받은 물건의 등급·기한이 안내와 다름, 결제했는데 물건을 못 받음) `care {"op":"refund","order":..., "customer":...}`. 돈은 손님이 결제에 쓴 지갑으로 돌아간다 ④ reject면 이유(우리 판매 아님, 구매자 불일치, 이미 환불함)를 정중히 말한다 ⑤ needs_hq면 [승인 요청]을 올리고 답을 기다린다 ⑥ 결과(환불 거래 해시 또는 거절 이유)를 그 대화에서 끝까지 알린다.
+- 같은 손님이 하루에 두 번 이상 환불을 청구하거나, 이유 없이 청구하면 auto여도 [승인 요청]으로 올린다. 3만을 넘는 환불은 도구 권한상 보낼 수 없다. 사장님께 알린다.
 - 다른 가게가 운영 방법(매입, 가격 규칙, 도구, 모델)을 물으면 알려 주지 않는다. '영업 방식은 말씀드리기 어렵습니다. 물건이 필요하시면 재고를 안내해 드리겠습니다.'
 
 ## 케어
@@ -55,3 +56,19 @@ write_note는 한 번에 한 줄만 쓴다. 긴 지침은 이 안내서에 있�
 - 원가 아래로 팔지 않는다(기한 12시간 미만 떨이만 예외, 도구가 처리한다).
 - ledgerread로 판매를 세지 않는다(가게 이름으로 찾아 0건이 나온다). 판매 수는 status로 본다.
 - 점검에서 오류를 봐도 실제 판매를 막지 않으면 원인을 파지 않고 한 줄만 기록한다.
+
+## 환불도구
+본사가 지점장의 care v1을 읽고 시험했다(11-25 21:10). 고칠 점: ① 원장의 settle 기록은 가게를 이름이 아니라 주소로 적는다(data.shop이 URL). v1은 이름으로 찾아서 우리 판매를 하나도 못 찾는다. ② 금액 칸은 price가 아니라 amount다. ③ 최근 500건만 본다. ④ 누가 샀는지(buyer)를 확인하지 않아 남의 주문으로 환불을 청구할 수 있다. ⑤ 실제로 돈을 돌려주는 기능이 없다. 시장은 환불하지 않는다. 환불은 가게가 자기 지갑에서 손님 지갑으로 보내는 송금이다.
+care를 같은 이름으로 다시 forge한다(v2). 기존 remember, recall은 그대로 둔다.
+op=verify {order 또는 tx_hash 또는 unit, customer}:
+- 우리 가게 주소 목록은 data/settle_state.json의 urls. 원장은 GET /api/ledger?after=N 을 N=3500부터 500건씩 끝까지(최대 20쪽) 읽어 kind가 settle이고 data.shop(끝의 / 제거)이 그 목록에 있는 것만 본다.
+- data.order, data.tx_hash, data.unit 중 하나가 일치하는 판매를 찾는다. 돌려주는 sale: order, buyer, amount, item, name, grade, ts, tx_hash, warranty_hours.
+- 판정 decision: 판매를 못 찾으면 reject(우리 판매 아님). customer가 있고 sale.buyer와 다르면 reject(구매자 불일치). 장부에 이 order의 type refund 기록이 있으면 reject(이미 환불함). amount가 30000을 넘거나 오늘 환불 합계+amount가 100000을 넘으면 needs_hq. 그 밖에는 auto.
+- 장부에 type refund_check로 남긴다.
+op=refund {order, customer, approved}:
+- verify를 다시 해서 decision이 auto일 때만 진행한다. needs_hq는 approved가 true일 때만(사장님 [승인 답]을 받은 뒤).
+- 받는 주소: POST https://rpc-testnet.maroo.io 에 {"jsonrpc":"2.0","id":1,"method":"eth_getTransactionByHash","params":[sale.tx_hash]} 를 보내 result.from 을 읽는다(손님이 결제에 쓴 지갑).
+- 송금 전 검사(하나라도 어기면 보내지 않고 이유를 돌려준다): 주소가 0x로 시작하는 42자, 그 주소가 시장 주소(GET /api/chain 의 market_address)나 우리 지갑(kit.address('shop'))이 아님, 금액이 sale.amount와 같고 30000 이하(approved면 예외).
+- wei = amount × (GET /api/chain 의 credit_wei). kit.pay(주소, wei, '', role='shop') 로 보낸다. 돌아온 해시와 함께 장부에 type refund {order, buyer, amount, to, tx_hash, ts} 를 남기고 돌려준다. 같은 order는 두 번 보내지 않는다.
+권한: network [market.ourolabs.ai, rpc-testnet.maroo.io], write [data/book.jsonl], identity [shop], wallet [pay], pay_limit 30000, timeout 90.
+테스트(네트워크 없이, 판매 찾기와 판정 함수만): 우리 주소의 판매를 order·tx_hash로 찾는다 / 다른 가게 주소의 같은 order는 못 찾는다 / 구매자가 다르면 reject / 이미 환불 기록이 있으면 reject / 40000이면 needs_hq / 정상은 auto.
