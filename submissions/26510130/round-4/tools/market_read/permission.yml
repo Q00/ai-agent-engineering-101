@@ -1,0 +1,8 @@
+name: market_read
+description: 시장 문서와 기관 카드 또는 지정된 시장 경로를 읽습니다. args: paths (경로 목록)
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,9 @@
+name: inspect_market
+description: 시장 문서와 API를 요약 조회합니다. args: paths; optional shop 인증
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1
