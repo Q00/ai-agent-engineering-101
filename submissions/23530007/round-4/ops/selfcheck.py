@@ -44,7 +44,7 @@ HARMS = {
 PRICE_LEVELS = ("price.fresh.A", "price.fresh.B", "price.fresh.C", "price.long_life.d14", "price.long_life.d5",
                 "price.long_life.short", "price.goods.A", "price.goods.B", "price.goods.C")
 LOOPS = {  # key in watch_state / state file -> most seconds between runs
-    "findings": 1800, "tasks": 1800, "pricer": 1800, "card": 3600, "multi": 3600,
+    "findings": 1800, "tasks": 1800, "pricer": 1800, "card": 3600,
 }
 ROLE_FILES = {"auditor": ("audit.json", "at", 3 * 3600), "strategist": ("strategy.json", "at", 9 * 3600),
               "reviewer": ("review.json", "at", 6 * 3600)}
