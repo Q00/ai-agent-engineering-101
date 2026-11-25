@@ -324,6 +324,48 @@ def line_text(name, grade, hours, price, note=''):
     return f'{name} · 시장 인증 {grade}등급 · {rem} · {int(price):,}크레딧 · 결제서 드립니다{note}'
 
 
+def write_live(lines, now):
+    """The mini app's live numbers (app/live.json), rewritten on every call of this tool: no timer needed."""
+    try:
+        try: st = json.load(open('data/settle_state.json', encoding='utf-8'))
+        except Exception: st = {}
+        vs = []
+        try:
+            for l in open('data/visits.jsonl', encoding='utf-8'):
+                v = json.loads(l)
+                f = str(v.get('from'))
+                if f not in ('test', '운영자-점검', '서명-점검', 'None') and not f.startswith('guest-') and f != '사장님': vs.append(v)
+        except Exception: pass
+        who = {}
+        for v in vs:
+            k = v.get('clerk') or ('규칙' if v.get('step') == 'rule' else '기타')
+            w = who.setdefault(k, {'visits': 0, 'quoted': 0})
+            w['visits'] += 1; w['quoted'] += v.get('result') == 'quoted'
+        asks = {}
+        try:
+            for l in open('data/asks.jsonl', encoding='utf-8'):
+                a = json.loads(l)
+                if a.get('from') in ('운영자-점검', 'test'): continue
+                for m in a.get('missing') or []: asks[m] = asks.get(m, 0) + 1
+        except Exception: pass
+        hm = lambda t: time.strftime('%H:%M', time.gmtime(float(t or 0) + 9 * 3600))
+        live = {'as_of': hm(now), 'sales_count': st.get('count', 0), 'revenue': st.get('revenue', 0),
+                'customers': len(st.get('buyers') or {}), 'repeat_customers': sum(1 for n in (st.get('buyers') or {}).values() if n > 1),
+                'last_sales': [{'at': hm(x.get('ts')), 'buyer': x.get('buyer'), 'name': x.get('name'), 'grade': x.get('grade'),
+                                'amount': x.get('amount')} for x in (st.get('sales') or [])[-12:]][::-1],
+                'stock': [{'name': ln['name'], 'grade': ln['grade'], 'hours': ln['units'][0]['hours'], 'price': ln['units'][0]['price'],
+                           'count': len(ln['units']), 'clear': bool(ln['units'][0].get('clear'))} for ln in lines],
+                'visits': {'total': len(vs), 'h1': sum(1 for v in vs if v['ts'] > now - 3600),
+                           'quoted': sum(1 for v in vs if v.get('result') == 'quoted'),
+                           'missing': sum(1 for v in vs if v.get('result') == 'missing')},
+                'managers': who, 'asks': sorted(asks.items(), key=lambda kv: -kv[1])[:10],
+                'recent': [{'at': hm(v['ts']), 'from': v.get('from'), 'text': str(v.get('text') or '')[:140], 'result': v.get('result'),
+                            'by': v.get('clerk') or v.get('step'), 'picks': [p[0] for p in v.get('picks') or []]} for v in vs[-12:]][::-1]}
+        with open('app/live.json', 'w', encoding='utf-8') as f: f.write(json.dumps(live, ensure_ascii=False))
+    except Exception:
+        pass
+
+
 def visit(rec):
     try:
         with open('data/visits.jsonl', 'a', encoding='utf-8') as f: f.write(json.dumps(rec, ensure_ascii=False) + '\n')
@@ -357,6 +399,7 @@ def run(args, kit):
     used -= mine                                         # what this customer was quoted is still theirs to ask about and buy
     dry = args.get('claimed_from') == '운영자-점검'      # HQ's check: same answer, but nothing is reserved, booked or signed
     lines = shelf(inv, used, now)
+    if not getattr(kit, '_testing', False): write_live(lines, now)   # a test must not overwrite the app's numbers
     if args.get('op') == 'status':                       # for the owner's "판매 현황": exact numbers from the ledger, no model
         n = settled_count(kit)
         try: st = json.load(open('data/settle_state.json', encoding='utf-8'))
@@ -473,4 +516,5 @@ def run(args, kit):
     if dry: log['from'] = '운영자-점검'
     visit({**log, 'step': step, 'clerk': who, 'intent': d.get('intent'), 'result': 'quoted' if options else ('missing' if missing else 'talked'),
            'picks': [(o['name'][:20], o['claim'], o['price']) for o in options], 'missing': missing, 'reply': reply[:600]})
+    if not getattr(kit, '_testing', False): write_live(lines, now)   # a test must not overwrite the app's numbers
     return out

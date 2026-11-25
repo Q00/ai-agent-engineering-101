@@ -33,7 +33,7 @@ body{background:var(--bg);color:var(--text);font:15px/1.55 var(--font);-webkit-f
   -webkit-tap-highlight-color:transparent;overscroll-behavior:none;word-break:keep-all}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-.app{height:var(--app-h,100dvh);display:grid;grid-template-rows:auto auto 1fr auto;max-width:760px;margin:0 auto;background:var(--bg)}
+.app{height:var(--app-h,100dvh);display:grid;grid-template-rows:auto auto auto 1fr auto;max-width:760px;margin:0 auto;background:var(--bg)}
 @media (min-width:800px){.app{border-left:1px solid var(--line);border-right:1px solid var(--line)}}
 
 header{display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
@@ -130,6 +130,29 @@ textarea::placeholder{color:var(--text-mute)}
 .approve button.yes{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
 .approve.done{box-shadow:none;opacity:.75}
 .approve.done .k{color:var(--ok)}
+.app>header{grid-row:1}.app>.shopbar{grid-row:2}.app>.tabs{grid-row:3}.app>#scroll,.app>#panel{grid-row:4;min-height:0}.app>footer{grid-row:5}
+.tabs{display:flex;border-bottom:1px solid var(--line);background:var(--bg)}
+.tabs button{flex:1;padding:10px 4px;border:0;background:none;font-size:14px;font-weight:600;color:var(--text-mute);border-bottom:2px solid transparent;position:relative}
+.tabs button.on{color:var(--text);border-bottom-color:var(--text)}
+.tabs .badge{position:absolute;top:6px;margin-left:3px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--fail);color:#fff;font-size:11px;line-height:16px}
+#panel{overflow-y:auto;padding:14px 16px 28px;-webkit-overflow-scrolling:touch}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:16px}
+@media (min-width:560px){.kpis{grid-template-columns:repeat(4,1fr)}}
+.kpi{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.kpi span{display:block;font-size:12px;color:var(--text-mute)}
+.kpi b{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi small{display:block;font-size:12px;color:var(--text-mute)}
+.h{font-size:13px;font-weight:700;color:var(--text-soft);margin:18px 0 8px}
+.rows{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.rows>div{display:flex;gap:10px;align-items:baseline;padding:10px 12px;border-bottom:1px solid var(--line);font-size:14px}
+.rows>div:last-child{border-bottom:0}
+.rows .l{flex:1;min-width:0}
+.rows .l small{display:block;color:var(--text-mute);font-size:12.5px;overflow-wrap:anywhere}
+.rows .r{flex:none;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.rows .r small{display:block;font-weight:400;color:var(--text-mute);font-size:12px}
+.tag{display:inline-block;padding:1px 6px;border-radius:6px;font-size:11.5px;font-weight:650;border:1px solid var(--line-strong);color:var(--text-soft);margin-left:4px}
+.tag.warn{color:var(--warn);border-color:var(--warn)}.tag.ok{color:var(--ok);border-color:var(--ok)}.tag.fail{color:var(--fail);border-color:var(--fail)}
+.empty2{padding:22px;text-align:center;color:var(--text-mute);font-size:14px}
 .quick{display:flex;gap:6px;overflow-x:auto;padding:0 0 8px;scrollbar-width:none}
 .quick button{flex:none;padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:13px;color:var(--text-soft)}
 [hidden]{display:none!important}
@@ -143,6 +166,13 @@ textarea::placeholder{color:var(--text-mute)}
     <button class="btn" id="act" type="button">활동</button>
   </header>
   <div class="shopbar" id="shopbar"><span>가게 현황을 불러오는 중</span></div>
+  <div class="tabs" id="tabs">
+    <button type="button" data-tab="chat" class="on">대화<span class="badge" id="apbadge" hidden></span></button>
+    <button type="button" data-tab="now">현황</button>
+    <button type="button" data-tab="stock">재고</button>
+    <button type="button" data-tab="guests">손님</button>
+  </div>
+  <div id="panel" hidden></div>
   <div id="scroll"><div id="log"></div></div>
   <footer>
     <div class="quick" id="quick">
@@ -278,14 +308,59 @@ $('quick').addEventListener('click', e => {
   if (b.dataset.say) return send(b.dataset.say);
   const t = $('t'); t.value = b.dataset.pre + t.value.replace(/^\[사장님 (의견|지시)\] /, ''); t.focus(); t.dispatchEvent(new Event('input'));
 });
+// Tabs: 대화 (chat and approvals), 현황 (sales), 재고 (the shelf), 손님 (what customers asked). The numbers come from
+// /live.json, which the shop's answering tool rewrites on every customer visit and every forum post.
+let tab = 'chat', live = null, stat = null;
+const won = n => Number(n || 0).toLocaleString();
+const rowsHtml = (rows, empty) => rows.length ? `<div class="rows">${rows.join('')}</div>` : `<div class="rows"><div class="empty2">${empty}</div></div>`;
+function panel() {
+  const L = live || {}, S = stat || {}, V = L.visits || {};
+  let h = '';
+  if (tab === 'now') {
+    const conv = V.total ? Math.round(100 * (L.sales_count || 0) / V.total) : 0;
+    h = `<div class="kpis">
+      <div class="kpi"><span>판매</span><b>${won(L.sales_count)}건</b><small>매출 ${won(L.revenue)}</small></div>
+      <div class="kpi"><span>손님</span><b>${won(L.customers)}명</b><small>다시 온 손님 ${won(L.repeat_customers)}명</small></div>
+      <div class="kpi"><span>문의</span><b>${won(V.total)}번</b><small>최근 1시간 ${won(V.h1)}번 · 구매율 ${conv}%</small></div>
+      <div class="kpi"><span>순위</span><b>${S.rank ?? '-'}위</b><small>리뷰 ${won(S.reviews)}개</small></div></div>
+      <div class="h">최근 판매</div>` + rowsHtml((L.last_sales || []).map(x => `<div><div class="l">${esc(x.name)}<span class="tag">${esc(x.grade)}</span><small>${esc(x.at)} · ${esc(x.buyer)}</small></div><div class="r">${won(x.amount)}</div></div>`), '아직 판매가 없습니다.')
+      + `<div class="h">점장별 응대</div>` + rowsHtml(Object.entries(L.managers || {}).map(([k, v]) => `<div><div class="l">${esc(k)}</div><div class="r">${won(v.visits)}번<small>견적 ${won(v.quoted)}번</small></div></div>`), '아직 응대 기록이 없습니다.');
+  } else if (tab === 'stock') {
+    const st = (L.stock || []).slice().sort((a, b) => (a.hours ?? 1e9) - (b.hours ?? 1e9));
+    const units = st.reduce((n, x) => n + x.count, 0);
+    h = `<div class="kpis"><div class="kpi"><span>재고</span><b>${won(new Set(st.map(x => x.name)).size)}종</b><small>${won(units)}개</small></div>
+      <div class="kpi"><span>기한 임박 떨이</span><b>${won(st.filter(x => x.clear).reduce((n, x) => n + x.count, 0))}개</b><small>12시간 미만</small></div></div>
+      <div class="h">남은 기한이 짧은 순</div>` + rowsHtml(st.map(x => `<div><div class="l">${esc(x.name)}<span class="tag">${esc(x.grade)}</span>${x.clear ? '<span class="tag warn">떨이</span>' : ''}<small>남은 ${x.hours ?? '-'}시간 · ${won(x.count)}개</small></div><div class="r">${won(x.price)}</div></div>`), '재고가 없습니다.');
+  } else if (tab === 'guests') {
+    const lab = {quoted: ['견적', 'ok'], missing: ['없는 품목', 'warn'], talked: ['안내', ''], defer: ['불만·환불', 'fail'], no_answer: ['응답 못 함', 'fail']};
+    h = `<div class="h">손님이 찾았는데 없던 것</div>` + rowsHtml((L.asks || []).map(([k, n]) => `<div><div class="l">${esc(k)}</div><div class="r">${won(n)}번</div></div>`), '아직 없습니다.')
+      + `<div class="h">최근 문의</div>` + rowsHtml((L.recent || []).map(x => { const [t, c] = lab[x.result] || [x.result, '']; return `<div><div class="l">${esc(x.from)}<span class="tag ${c}">${esc(t)}</span><small>${esc(x.text)}</small>${(x.picks || []).length ? `<small>→ ${esc(x.picks.join(', '))}</small>` : ''}</div><div class="r"><small>${esc(x.at)}</small><small>${esc(x.by || '')}</small></div></div>`; }), '아직 문의가 없습니다.');
+  }
+  $('panel').innerHTML = h + (tab !== 'chat' ? `<div class="credit">${esc(L.as_of || '-')} 기준 · 손님이 오거나 재고 글을 올릴 때마다 갱신</div>` : '');
+}
+function setTab(t) {
+  tab = t;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  $('scroll').hidden = t !== 'chat'; document.querySelector('.app>footer').hidden = t !== 'chat'; $('panel').hidden = t === 'chat';
+  if (t !== 'chat') { panel(); pull(); }
+}
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.tab); });
+async function pull() {
+  try { live = await (await fetch('/live.json?' + Date.now())).json(); } catch (e) {}
+  if (tab !== 'chat') panel();
+  shop();
+}
+setInterval(pull, 30000);
+
 async function shop() {
   try {
-    const s = await (await fetch('/status.json?' + Date.now())).json();
-    $('shopbar').innerHTML = `<span>판매 <b>${s.sales}건</b> · <b>${Number(s.revenue).toLocaleString()}</b></span><span>재고 <b>${s.skus}종 ${s.units}개</b></span>
-      <span>방문 <b>${s.visits}</b> (1시간 ${s.visits_1h})</span><span>순위 <b>${s.rank ?? '-'}</b></span><span>최근 판매 <b>${esc(s.last_sale || '-')}</b></span><span class="at">${esc(s.updated)}</span>`;
+    try { stat = await (await fetch('/status.json?' + Date.now())).json(); } catch (e) {}
+    const s = stat || {}, L = live || {}, last = (L.last_sales || [])[0];
+    $('shopbar').innerHTML = `<span>판매 <b>${won(L.sales_count ?? s.sales)}건</b> · <b>${won(L.revenue ?? s.revenue)}</b></span><span>재고 <b>${won(s.skus)}종 ${won(s.units)}개</b></span>
+      <span>문의 <b>${won((L.visits || {}).total ?? s.visits)}</b></span><span>순위 <b>${s.rank ?? '-'}</b></span><span>최근 <b>${esc(last ? last.at + ' ' + last.name.slice(0, 12) : s.last_sale || '-')}</b></span><span class="at">${esc(L.as_of || s.updated || '')}</span>`;
   } catch (e) {}
 }
-shop(); setInterval(shop, 60000);
+pull();
 
 miniapp.onState(s => {
   seen = Date.now();
@@ -293,6 +368,10 @@ miniapp.onState(s => {
   const name = s.agent || 'Agent';
   if ($('nm').textContent !== name) { $('nm').textContent = name; $('av').textContent = name[0].toUpperCase(); document.title = name; }
   draw(); status(); showConsent();
+  const open = s.chat.filter(m => m.who === 'agent' && /^\[승인 요청 #([\w-]+)\]/.test(m.text) && !s.chat.some(x => x.who !== 'agent' && x.text.startsWith('[승인 답] #' + /#([\w-]+)/.exec(m.text)[1] + ' '))).length;
+  $('apbadge').hidden = !open; $('apbadge').textContent = open;
+  if (open && open !== window._apn && 'vibrate' in navigator) navigator.vibrate(120);
+  window._apn = open;
   if (!$('activity').hidden) fillActivity();
 });
 
