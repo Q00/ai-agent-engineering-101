@@ -202,10 +202,15 @@ def scan(db, path, now=None):
         if not stat.S_ISREG(st.st_mode):
             raise OSError("expected regular log")
         inode = int(hashlib.sha256(f"{st.st_dev}:{st.st_ino}".encode()).hexdigest()[:15],16)
-        prev = db.execute("SELECT ino,position,bad,clipped,mtime,tail FROM mgr_cursor WHERE id=1").fetchone()
         end = st.st_size
+        trailing = False
+        if end:
+            f.seek(end-1)
+            trailing = f.read(1) != b"\n"
+        prev = db.execute("SELECT ino,position,bad,clipped,mtime,tail FROM mgr_cursor WHERE id=1").fetchone()
         if prev and (prev[0],prev[1],prev[4])==(inode,end,st.st_mtime_ns):
-            return {"complete":not (prev[2] or prev[3] or prev[5]),"bad":prev[2],"clipped":prev[3],"caught_up":True}
+            return {"complete":not (prev[2] or prev[3] or prev[5] or trailing),"bad":prev[2],
+                    "clipped":prev[3],"caught_up":not trailing}
         tail = end>READ_BUDGET
         bad = clipped = 0
         f.seek(max(0,end-READ_BUDGET))
@@ -251,7 +256,7 @@ def scan(db, path, now=None):
                        (inode,end,bad,clipped,st.st_mtime_ns,int(tail)))
             db.execute("DELETE FROM mgr_delivery WHERE ts<?", (clock-7*86400,))
     # `complete` is a cursor indicator, not a claim that every chat/fast-path action was logged.
-    return {"complete": not (bad or clipped or tail), "bad":bad, "clipped":clipped,"caught_up":True}
+    return {"complete": not (bad or clipped or tail or trailing), "bad":bad, "clipped":clipped,"caught_up":not trailing}
 
 
 def costs(db):

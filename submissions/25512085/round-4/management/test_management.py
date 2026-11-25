@@ -100,6 +100,19 @@ class ManagerTests(unittest.TestCase):
         self.assertEqual(self.log.stat().st_ino,old.st_ino)
         observe("ccc")
 
+    def test_incomplete_last_record_blocks_advice_even_when_file_unchanged(self):
+        a=event("shop_inventory",{"ok":True,"result":{"units":[{"unit":"one","cost":12}]}})
+        b=event("reply","sent",{"data":{"checkout_jwt":"fixture"}})
+        self.log.write_bytes((a+"\n"+b[:-1]).encode("utf8"))
+        for _ in range(2):
+            m=logs.scan(self.db,self.log,now=NOW)
+            self.assertFalse(m["complete"])
+            self.assertFalse(m["caught_up"])
+            self.assertEqual(logs.delivery(self.db,NOW),[])
+        with self.log.open("ab") as f:f.write((b[-1]+"\n").encode("utf8"))
+        self.assertTrue(logs.scan(self.db,self.log,now=NOW)["caught_up"])
+        self.assertEqual(len(logs.delivery(self.db,NOW)),1)
+
     def test_private_ids_filtered_and_pending_does_not_mean_defect(self):
         book={"count_settled":1,"count_costed":1,"count_margined":1,"known_margin_sum":7,"latest":[{
               "settle_seq":12,"settled_at":NOW,"order_seq":10,"supply_seq":4,"unit_hash":SENSITIVE,"order_hash":SENSITIVE,
