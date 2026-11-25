@@ -104,7 +104,9 @@ def main():
           f"our sales {len(ours)}; buy plan {len(plan['items'])} items")
 
 
-MIN_SOLD = 3                                              # sold at other shops in the window (was 5 until 11-25 13:40)
+MIN_SOLD = 5                                              # sold at other shops in the window (3 from 13:40 to 14:45 on 11-25)
+MIN_MARGIN = 400                                          # credits a unit must leave at the market median after fee, gas and 5%
+GAS_SHARE = 103                                           # a supply transfer costs about 205 credits of gas; 2 units a transfer
 
 
 def buy_plan(root, top, ours, now):
@@ -122,7 +124,7 @@ def buy_plan(root, top, ours, now):
     held = {s for s, o in ours.items() if o["bought"] > o["sold"] and now - o.get("last_buy", 0) < 4 * 86400}
     sold_out = {s for s, o in ours.items() if o["bought"] and o["sold"] >= o["bought"]}
     items, total = [], 0
-    ranked = sorted(top, key=lambda t: (t["sku"] not in sold_out, -t["sold"]))
+    ranked = sorted(top, key=lambda t: (t["sku"] not in sold_out, -t["sold"]))   # what sold out here first, then the market's best sellers
     for t in ranked:
         lp = t.get("list_price") or 0
         if t.get("kind") != "food" or not lp or lp > 30000 or t["sold"] < MIN_SOLD or t["sku"] in held:
@@ -131,11 +133,14 @@ def buy_plan(root, top, ours, now):
         expect = int(lp * 0.6)                                           # costs seen so far: 50 to 57% of list
         if expect > max_unit_cost:
             continue                                                     # no margin even at the market median
+        margin = int(t["median_price"] * 0.99 - 210 - expect * 1.05 - GAS_SHARE)
+        if margin < MIN_MARGIN:
+            continue                                                     # sells, but leaves too little (cheap items)
         if total + expect * qty > cap_window or len(held) + len(items) >= max_skus:
             break
         total += expect * qty
         items.append({"sku": t["sku"], "name": t["name"], "qty": qty, "max_unit_cost": max_unit_cost,
-                      "expected_unit_cost": expect, "market_median": t["median_price"], "sold_6h": t["sold"],
+                      "expected_unit_cost": expect, "market_median": t["median_price"], "sold_6h": t["sold"], "expected_margin": margin,
                       "why": "rebuy: sold out here" if t["sku"] in sold_out else "new: sells often at other shops"})
     return {"generated_at": int(now), "valid_seconds": 2400, "by": "HQ marketing rule (no model)",
             "max_total_credits": cap_window, "max_stock_cost": int(st.get("max_stock_cost", 600000)),
