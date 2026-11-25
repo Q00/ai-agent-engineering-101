@@ -313,5 +313,20 @@ class ProductionRouting(unittest.TestCase):
             self.assertIn(cd.MIND_NOTE, Path(market_runtime.__file__).read_text(encoding='utf-8') + cd.MIND_NOTE)
 
 
+class OfficialKitFormat(unittest.TestCase):
+    def test_opens_with_kit_system_text_and_reads_official_reply_action(self):
+        sys.path.insert(0, str(KIT))
+        import agent_kit
+        system = agent_kit.WORLD + chr(10) * 2 + agent_kit.FORMAT
+        m = ScriptedModel(json.dumps({'thought': 't', 'action': 'reply',
+                                      'args': {'text': '김치 있어요', 'offer': 'FIXTURE-KIMCHI', 'checkout': None}},
+                                     ensure_ascii=False))
+        d = cd.Desk(m, offers, lambda o, a: self.fail('no checkout'), log=lambda s: None, system=system)
+        r = d.handle({'text': '김치 있나요? 사지는 않아요', 'data': None, 'task_id': 'k', 'history': []})
+        self.assertEqual(m.seen[0]['messages'][0], {'role': 'system', 'content': system})
+        self.assertIn('14500', m.seen[0]['messages'][1]['content'])
+        self.assertEqual((r['data']['desk'], r['data']['offer']['price'], r['state']), ('ai', 14500, 'input_required'))
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

@@ -129,7 +129,7 @@ def installed(kit, bootstrap=None):
         def call(self, name, args):
             if name == customer_desk.NAME:
                 try:
-                    out = {'ok': True, 'result': customer_desk.production_desk(self, kit.log).handle(args)}
+                    out = {'ok': True, 'result': customer_desk.production_desk(self, kit.log, kit.WORLD + '\n\n' + kit.FORMAT).handle(args)}
                 except Exception as exc:
                     kit.log(f'[desk] failed {type(exc).__name__}')
                     out = {'ok': False, 'error': 'customer_desk_' + type(exc).__name__}

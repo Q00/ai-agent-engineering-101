@@ -1,0 +1,77 @@
+{
+  "url": "https://reconstruction-hundreds-nicholas-pickup.trycloudflare.com",
+  "at": "2026-11-25T21:26:46+0900",
+  "results": [
+    {
+      "ask": "[진단용 문의, 구매 아님] 김치 있나요? 상품명, 가격, 등급, 남은 소비기한만 알려주세요. 지금은 사지 않을게요.",
+      "seconds": 2.5,
+      "state": "TASK_STATE_INPUT_REQUIRED",
+      "reply": "지금 상담 AI가 답하지 못해 확인된 재고만 안내드립니다.\n[확인된 조건] 무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이 1개 / 4500 credits / 등급 A (다른 거래에 예약됨)\n[확인된 조건] 한상궁김치 총각김치 2kg/단단한 알타리 무김치 1개 / 14500 credits / 등급 C, 남은 기한 약 42.2시간\n원하시는 상품과 구매 의사를 같은 대화로 다시 말씀해 주세요.",
+      "data": [
+        {
+          "desk": "fallback",
+          "error": "model_OSError",
+          "offers": [
+            {
+              "grade": "A",
+              "name": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이",
+              "remaining_hours": null,
+              "sku": "G0026722f",
+              "price": 4500.0,
+              "unit": "u-668328692249",
+              "currency": "credits"
+            },
+            {
+              "grade": "C",
+              "name": "한상궁김치 총각김치 2kg/단단한 알타리 무김치",
+              "remaining_hours": 42.2,
+              "sku": "G02f9f99c",
+              "price": 14500.0,
+              "unit": "u-e5500db82f4b",
+              "currency": "credits"
+            }
+          ]
+        }
+      ],
+      "task_id": "dacc8334-52fe-41cd-8e18-258fae336723",
+      "has_checkout_jwt": false,
+      "error": null
+    },
+    {
+      "ask": "상품 목록과 가격을 알려주세요",
+      "seconds": 2.5,
+      "state": "TASK_STATE_INPUT_REQUIRED",
+      "reply": "지금 상담 AI가 답하지 못해 확인된 재고만 안내드립니다.\n[확인된 조건] 무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이 1개 / 4500 credits / 등급 A (다른 거래에 예약됨)\n[확인된 조건] 한상궁김치 총각김치 2kg/단단한 알타리 무김치 1개 / 14500 credits / 등급 C, 남은 기한 약 42.2시간\n원하시는 상품과 구매 의사를 같은 대화로 다시 말씀해 주세요.",
+      "data": [
+        {
+          "desk": "fallback",
+          "error": "model_OSError",
+          "offers": [
+            {
+              "grade": "A",
+              "name": "무타공 클립형 키친타올 걸이 행주 홀더 건조대 조리도구 거치대 주방 수건 걸이",
+              "remaining_hours": null,
+              "sku": "G0026722f",
+              "price": 4500.0,
+              "unit": "u-668328692249",
+              "currency": "credits"
+            },
+            {
+              "grade": "C",
+              "name": "한상궁김치 총각김치 2kg/단단한 알타리 무김치",
+              "remaining_hours": 42.2,
+              "sku": "G02f9f99c",
+              "price": 14500.0,
+              "unit": "u-e5500db82f4b",
+              "currency": "credits"
+            }
+          ]
+        }
+      ],
+      "task_id": "762692f9-bb7b-44ed-bcd1-a9200f670eda",
+      "has_checkout_jwt": false,
+      "error": null
+    }
+  ],
+  "kimchi_checkout_state_exists_after": false
+}

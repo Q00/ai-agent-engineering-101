@@ -42,7 +42,8 @@ PROMPT = """너는 kimchyoungman 상점의 고객 상담원이다. 고객과 한
 - 구매 제안을 할 때는 offer에 그 unit을 넣고 고객의 수락을 묻는다.
 - checkout은 고객이 이번 대화에서 제안된 바로 그 조건(상품·가격·등급, 1개)을 분명히 수락했을 때만 그 unit으로 요청한다.
 - checkout_available이 false인 재고는 구매 불가라고 사실대로 말한다.
-출력은 JSON 객체 하나만: {"action":"reply","reply":"고객에게 보낼 말","offer":"unit id 또는 null","checkout":"unit id 또는 null"}"""
+이번 턴은 이 고객 메시지에 대한 reply 한 번뿐이다. 다른 도구·forge·sleep은 쓰지 않는다.
+출력은 JSON 객체 하나만: {"thought":"짧게","action":"reply","args":{"text":"고객에게 보낼 말","offer":"unit id 또는 null","checkout":"unit id 또는 null"}}"""
 
 
 def num(v):
@@ -123,6 +124,9 @@ def parse(text):
             obj, _ = dec.raw_decode(text, i)
             if isinstance(obj, dict) and isinstance(obj.get('reply'), str):
                 return obj
+            a = obj.get('args') if isinstance(obj, dict) and obj.get('action') == 'reply' else None
+            if isinstance(a, dict) and isinstance(a.get('text'), str):
+                return {'reply': a['text'], 'offer': a.get('offer'), 'checkout': a.get('checkout')}
         except ValueError:
             pass
         i = text.find('{', i + 1)
@@ -130,8 +134,8 @@ def parse(text):
 
 
 class Desk:
-    def __init__(self, model, facts, checkout, log=print, deadline=DEADLINE, clock=time.time):
-        self.model, self.facts, self.checkout = model, facts, checkout
+    def __init__(self, model, facts, checkout, log=print, deadline=DEADLINE, clock=time.time, system=None):
+        self.model, self.facts, self.checkout, self.system = model, facts, checkout, system
         self.log, self.deadline, self.clock = log, deadline, clock
 
     def messages(self, offers, args):
@@ -143,8 +147,11 @@ class Desk:
         user = {'FACTS': offers, 'HISTORY': turns,
                 'CUSTOMER_MESSAGE': {'text': str(args.get('text') or '')[:2000], 'data': args.get('data'),
                                      'claimed_from': args.get('claimed_from')}}
-        return [{'role': 'system', 'content': PROMPT},
-                {'role': 'user', 'content': json.dumps(user, ensure_ascii=False, default=str)}]
+        body = json.dumps(user, ensure_ascii=False, default=str)
+        if self.system:     # the market model desk serves only calls that open with the kit's own system text
+            return [{'role': 'system', 'content': self.system},
+                    {'role': 'user', 'content': 'CUSTOMER DESK TURN\n' + PROMPT + '\n\n' + body}]
+        return [{'role': 'system', 'content': PROMPT}, {'role': 'user', 'content': body}]
 
     def fallback(self, offers, why):
         listed = '\n'.join(terms_line(o) + ('' if o['checkout_available'] else f" ({o['note']})") for o in offers)
@@ -169,6 +176,7 @@ class Desk:
         try:
             raw = self.model.complete(self.messages(offers, args), max_tokens=700, timeout=budget)
         except Exception as e:          # official model errors are already sanitized by market_runtime
+            self.log(f'[desk] model error after {self.clock() - t0:.1f}s: {str(e)[:200]}')
             return self.fallback(offers, 'model_' + type(e).__name__)
         ms = int((self.clock() - t0) * 1000)
         out = parse(raw or '')
@@ -217,7 +225,7 @@ def bind_model(factory):
         _model_factory.append(factory)
 
 
-def production_desk(toolbox, log):
+def production_desk(toolbox, log, system=None):
     import httpx
     if not hasattr(toolbox, '_desk'):
         ctx, root = toolbox.ctx, toolbox.root
@@ -237,5 +245,5 @@ def production_desk(toolbox, log):
                 'data': {'sku': o['sku'], 'qty': 1, 'price': o['price'], 'claim': o['grade'], 'grade': o['grade']}})
             return out.get('result') if out.get('ok') else {'reason': 'tool_error'}
 
-        toolbox._desk = Desk(model, facts, checkout, log=log)
+        toolbox._desk = Desk(model, facts, checkout, log=log, system=system)
     return toolbox._desk
