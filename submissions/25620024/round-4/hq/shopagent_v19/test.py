@@ -35,6 +35,8 @@ def test(run, kit):
         return Said({'intent': mode['intent'], 'reply': '네, 준비해 드리겠습니다.', 'pick': pick, 'haggle_pct': 50})
     httpx.post = post
     try:
+        sh = run({'op': 'shelf'}, kit)                                                    # the shelf for forum posts: real stock, no checkout
+        assert any('귀리' in x['name'] and x['grade'] == 'A' and type(x['price']) is int for x in sh['shelf']) and 'data' not in sh
         r = run({'text': '귀리 있나요?', 'claimed_from': 'test', 'task_id': 't1'}, kit)
         assert r.get('state') == 'input_required' and r['data'].get('checkout_jwt')      # the talk stays open after a quote
         assert math.ceil((500 * 1.05 + 210) / .99) <= r['data']['price'] <= 1000 and type(r['data']['price']) is int

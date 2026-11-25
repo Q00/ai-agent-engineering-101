@@ -277,6 +277,8 @@ def run(args, kit):
     except Exception:
         pass
     lines = shelf(inv, used, now)
+    if args.get('op') == 'shelf':                        # for the branch manager's forum posts: no model, no reservation
+        return {'shelf': for_clerk(lines), 'settled': settled_count(kit), 'as_of': now}
     settled = settled_count(kit)
     nth = None if settled is None else settled + 1
     promo = nth in (1, 10, 20, 30)
