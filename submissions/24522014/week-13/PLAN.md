@@ -104,3 +104,33 @@
 - 777~778의 시간과 개입 기록이 사실인지는 git 커밋 시각과 맞춰 볼 수 있을 뿐이다.
 - 757의 "사람이" 입력했는지는 로그만으로 증명할 수 없다.
 - 791의 "팀 미니앱"인지, 조교의 환경에서 실제로 통과하는지는 여기서 확인할 수 없다.
+
+## 7. 2단계 추가 (2026-11-25)
+
+앞의 행은 고치지 않고 여기에 덧붙인다. 결정은 사용자가 조율 세션에서 승인했고(10:4x, 정확한 분은 모름, 전달 시각 10:48:47) 전달받은 것이다.
+
+- O10: 개인 과제다. 강의의 "팀 미니앱"은 이 폴더의 작은 week-13 거래로 읽는다. 마감 시각은 여전히 모른다.
+- O3: auth_tags는 당사자별 태그 하나씩, 키는 모두 강의의 공개 데모 키.
+- O4: 협상은 week-06을 본떠 week-13 안에 새로 만든다 (기본안 확정).
+- O5: 제출 로그는 공개 데모 키로 만들고 환경 변수 MESHKIT_DEMO_SECRET으로 바꿀 수 있다 (기본안 확정).
+- .gitattributes로 이 폴더의 텍스트를 LF로 고정한다.
+
+### 계약 필드 (contract.py)
+
+| 필드 | 근거 | 무엇에 쓰나 | 규칙 |
+|---|---|---|---|
+| body.schema | 강의 717 | 계약 형식 구분 | "meshkit.transaction-contract/v1" |
+| body.contract_id | 강의 723 | 거래 ID, 이벤트가 참조 | 빈 문자열 아님 |
+| body.parties.seller | 강의 707, 756 | 라우팅 판정 | 빈 문자열 아님, buyer와 다름 |
+| body.offer.total | 강의 706, 756 | 결제 금액 | 양의 정수, quantity * unit_price |
+| body.parties.buyer | 추가 | 누구의 돈인지 | 빈 문자열 아님 |
+| body.offer.item | 추가 | 무엇을 사는지 | 빈 문자열 아님 |
+| body.offer.quantity | 추가 | 총액 재계산 | 양의 정수 |
+| body.offer.unit_price | 추가 | 총액 재계산 | 양의 정수 |
+| body.offer.currency | 추가 | 금액의 단위 | "KRW" |
+| body.negotiation_hash | 추가 | 합의문과 계약을 묶음 | 소문자 16진수 64자 |
+| body.created_at | 추가 | 순서 확인 | 0보다 큰 수 (bool, NaN 아님) |
+| hash | 강의 719, 756 | body의 SHA-256 | 소문자 16진수 64자 |
+| auth_tags.buyer, auth_tags.seller | 이름은 강의 756, 모양은 우리 결정 | 당사자 역할별 인증 | HMAC-SHA256(키, canonical({"contract_hash", "party": 역할})) |
+
+표에 없는 필드가 있으면 거부한다. 정수와 created_at의 상한은 2**53 - 1이다(강의에 없음, 시도 2에서 큰 수가 다른 예외를 내서 추가).
