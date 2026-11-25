@@ -88,6 +88,11 @@ class MarketRuntimeTests(unittest.TestCase):
                 self.assertTrue(type(mind.ctx['signer']).gas_budget_guard)
                 self.assertEqual(mind.ctx['signer'].root, fixture)
                 self.assertEqual(mind.context([]).count(gg.GUARD_NOTE), 1)
+                # The owner forum/card exceptions must reach the EFFECTIVE context once, after the guard.
+                effective = mind.context([])
+                self.assertEqual(effective.count(rt.FORUM_OWNER_NOTE), 1)
+                self.assertEqual(effective.count(rt.CARD_OWNER_NOTE), 1)
+                self.assertGreater(effective.index(rt.FORUM_OWNER_NOTE), effective.index(gg.GUARD_NOTE))
                 mind.ctx['tokens'] = {'shop':'synthetic-joined'}
                 mind.run_once([])
                 self.assertEqual(requests[0]['messages'][0]['content'], kit.WORLD+'\n\n'+kit.FORMAT)
@@ -121,6 +126,18 @@ class MarketRuntimeTests(unittest.TestCase):
                     self.assertIn(reason, str(caught.exception))
                     self.assertNotIn('SECRET-MUST-NOT-LEAK', str(caught.exception))
                     self.assertEqual(provider.call_count,1)
+
+    def test_forum_authorization_is_a_narrow_one_shot(self):
+        import market_runtime as rt
+        note = getattr(rt, 'FORUM_OWNER_NOTE', '')
+        self.assertIn('forum-kimchi-pilot-20261125-v1', note)
+        self.assertIn('one public post', note)
+        self.assertIn('No votes', note)
+        self.assertIn('no paid promotion', note)
+        self.assertIn('G02f9f99c', note)
+        self.assertIn('forum_stock_announce', note)
+        self.assertIn('no wallet/sign/pay permission', note)
+        self.assertIn('pause_stale_shop_card', rt.CARD_OWNER_NOTE)
 
     def test_selected_configuration_and_launcher_check(self):
         import market_runtime as rt
