@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer"><title>판매 응대 모의시험 기록</title>
+<style>
+:root{color-scheme:light dark;font:16px/1.6 system-ui,sans-serif}body{max-width:47rem;margin:auto;padding:1rem;overflow-wrap:anywhere}
+a{color:LinkText}h1{font-size:1.6rem}h2{font-size:1.12rem}p,dd{margin:.35rem 0}dt{font-weight:600}
+section{margin:.9rem 0;padding:.75rem 1rem;border:1px solid #888;border-radius:.6rem}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:.4rem;border-bottom:1px solid #888;vertical-align:top}
+</style><script defer src="./compare.js"></script></head><body>
+<nav><a href="../index.html">← 샵 내부관리</a></nav>
+<main>
+<h1>판매 응대 모의시험 기록</h1>
+<p><strong>모의 조건·결과, 운영 미반영</strong></p>
+<p>고정된 가상 재고·요청·시각으로 남긴 과거 기록입니다. 현재 판매 상태나 실제 주문·결제를 나타내지 않습니다.</p>
+<p id="status" role="status">기록 확인 중</p>
+<div id="report" hidden>
+<section aria-labelledby="record-title">
+<h2 id="record-title">관측 기록</h2>
+<dl>
+<dt>보고서 관측 시각</dt><dd id="observed"></dd>
+<dt>기록된 단계</dt><dd id="stage"></dd>
+<dt>비교 묶음</dt><dd id="suite"></dd>
+<dt>모델 호출 기록</dt><dd id="model"></dd>
+<dt>비교 전 SHA-256</dt><dd><code id="baseline"></code></dd>
+<dt>후보 SHA-256</dt><dd><code id="candidate"></code></dd>
+</dl>
+<p>해시는 비교 대상으로 기록된 바이트를 식별할 뿐입니다. 후보의 존재나 모의시험 통과는 운영 배포를 뜻하지 않습니다.</p>
+</section>
+<section aria-labelledby="checks">
+<h2 id="checks">비교 전과 후보의 모의시험 결과</h2>
+<table><thead><tr><th scope="col">모의 조건 및 확인 항목</th><th scope="col">비교 전</th><th scope="col">후보</th></tr></thead><tbody id="cases"></tbody></table>
+<p>초 단위는 첫 요청 기준의 가상 시간 차이입니다. 실제 응답 시간이나 네트워크 타임아웃을 잰 값이 아닙니다.</p>
+</section>
+</div>
+<noscript>기록을 보려면 자바스크립트가 필요합니다.</noscript>
+</main></body></html>
