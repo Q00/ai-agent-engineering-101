@@ -218,11 +218,18 @@ def run(cfg, ws=None, now=None):
                 have[u.get("sku")] = have.get(u.get("sku"), 0) + 1
                 ucost[u.get("sku")] = int(u.get("cost") or 0)
             gap = sum(max(0, t - have.get(k, 0)) * ucost.get(k, 6000) for k, t in tg.items())
+            # 11-26 01:05 (user: "cash 1st keeps getting postponed"): at 90% the wallet kept only a tenth of what came in,
+            # so one slow hour or a refund pushed the pass back again (14 h to 01:00: sales net 3.46 M, restock 3.50 M).
+            # While another shop holds more cash, a window spends at most 60% of what came in; at 1st, 90% again.
+            cash_ev = next((x.get("evidence") or {} for x in (S.read_json(cfg["state_dir"] / "findings.json", {}) or {}).get("findings", [])
+                            if x.get("id") == "cash_rank"), {})
+            keep = 0.6 if (cash_ev.get("rank") or 1) > 1 else 0.9
             if sold_rev:
-                per_window = min(max(per_window, sold_cost / 9 + gap), sold_rev / 9 * 0.9)
-            # while the share lead is missed, one step may cut the budget by 20% at most (the cut feeds the share loss)
+                per_window = min(max(per_window, sold_cost / 9 + gap), sold_rev / 9 * keep)
+            # while the share lead is missed, one step may cut the budget by 20% at most (the cut feeds the share loss),
+            # except while cash is behind: the 60% cap wins
             old_wb = int(stock.get("window_budget") or 0)
-            if n_me < n_rival and old_wb:
+            if n_me < n_rival and old_wb and keep > 0.6:
                 per_window = max(per_window, 0.8 * old_wb)
             want = int(max(20000, min(250000, per_window / max(1, calls_per_window))) // 10000 * 10000)
             wb = int(max(20000, min(250000, per_window)) // 10000 * 10000)
