@@ -150,7 +150,9 @@ def _run(args, kit):
                and (str(x.get("grade")).upper() == "C" or (float(x["expires_at"]) - now) / 3600 < 24)]
         if alt and not cheap:
             a = min(alt, key=lambda x: float(x["expires_at"])); al = (float(a["expires_at"]) - now) / 3600
-            if al > 0.5: lines[-1] += f" (더 싼 것: {a.get('grade')}등급·남은 {al:.0f}시간 {sale_price(listed, int(a.get('cost') or 0), a.get('grade'), al):,}, 'C등급 살게요'라고 하시면 드립니다)"
+            ap = sale_price(listed, int(a.get('cost') or 0), a.get('grade'), al)
+            if al > 0.5 and ap < price:      # only a unit that really is cheaper (a customer saw a 'cheaper' one at a higher price, 11-25 19:15)
+                lines[-1] += f" (더 싼 것: {a.get('grade')}등급·남은 {al:.0f}시간 {ap:,}, 'C등급 살게요'라고 하시면 드립니다)"
         cos.append({"checkout_jwt": kit.sign_jwt(pl, "shop"), "sku": u["sku"], "unit": u["unit"], "price": price, "grade": u.get("grade")})
     if not cos: return {"defer": True}
     p = pathlib.Path(RES); p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps({"reservations": hold}))

@@ -17,6 +17,12 @@ def test(run, kit):
     rn = run({"text": "두부 있어요?", "_sim": sim, "_now": now}, kit)
     assert rn["data"]["unit"] == "u-2" and rn["data"]["price"] == 3700 and "더 싼 것" in rn["reply"], rn   # no time given: A first, the cheaper B named
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    s2 = {"units": [{"unit": "c1", "sku": "N", "name": "국내산 부추 1kg", "cost": 4000, "grade": "C", "expires_at": now + 8 * 3600},
+                    {"unit": "c2", "sku": "N", "name": "국내산 부추 1kg", "cost": 4800, "grade": "C", "expires_at": now + 10 * 3600}],
+          "catalog": {"N": 9000}}
+    rb = run({"text": "부추 있어요?", "_sim": s2, "_now": now}, kit)
+    assert "더 싼 것" not in rb["reply"], rb                                  # the other unit costs more: never call it cheaper
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     rc0 = run({"text": "두부 싼 걸로 주세요", "_sim": sim, "_now": now}, kit)
     assert rc0["data"]["unit"] == "u-1", rc0                                  # asked for cheap: the short one
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
