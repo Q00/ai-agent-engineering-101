@@ -311,14 +311,17 @@ def lot_efficiency(c):
                                                                                  "why": f"1~2개 로트 {small}/{len(lots)}"}]})]
 
 
-PAYFAIL = re.compile(r"거절|오류|에러|Error|안 돼|실패|검증이 안|맞지 않")
+PAYFAIL = re.compile(r"거절|오류|에러|Error|안 돼|실패|검증이 안|맞지 않|서명이 아니|결제하지 않았|결제 안 됐|불일치")
 
 
 def complaints(c):
-    rows = []
+    rows, seen = [], set()                                   # real customers only, one count per customer (investigator 11-25)
     for r in market_db.jsonl(c.cfg["dir"] / "state" / "requests.jsonl"):
         t = r.get("text") or ""
+        if market_db.is_probe(r.get("who")) or r.get("who") in seen:
+            continue
         if r.get("t", 0) >= c.now - 3 * 3600 and PAYFAIL.search(t) and ("checkout" in t or "결제" in t or "서명" in t):
+            seen.add(r.get("who"))
             rows.append({"t": time.strftime("%H:%M", time.gmtime(r["t"] + 9 * 3600)), "who": r.get("who"), "text": t[:120]})
     if len(rows) < 2:
         return []

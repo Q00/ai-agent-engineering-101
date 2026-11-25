@@ -121,9 +121,18 @@ def check(cfg, t, ws, now):
         sku = d1.get("sku") or ((d1.get("checkouts") or [{}])[0]).get("sku")
         if not sku:
             return None
-        _, _, said2, d2 = ask(port, "방금 주신 checkout은 가게 지갑 서명 불일치로 결제가 거절됐습니다. 같은 상품으로 유효한 checkout을 새로 보내 주세요.", who, 60)
-        sku2 = d2.get("sku") or ((d2.get("checkouts") or [{}])[0]).get("sku")
-        return bool(d2.get("checkout_jwt") or d2.get("checkouts")) and sku2 == sku and "없습니다" not in (said2 or "")[:40]
+        # the phrasings real customers used (state/requests.jsonl, 11-25): every one must get the same SKU again
+        for i, msg in enumerate(("방금 주신 checkout은 가게 지갑 서명 불일치로 결제가 거절됐습니다. 같은 상품으로 유효한 checkout을 새로 보내 주세요.",
+                                 "가게 지갑 서명이 아니라고 떠서 결제하지 않았습니다.",
+                                 "결제가 '이 가게 지갑 서명이 아니다'라며 거절됐습니다. 송금은 안 됐습니다.")):
+            w = f"{who}-{i}"
+            _, _, _, d1 = ask(port, "계란 20구 있나요?", w, 60)
+            sku = d1.get("sku") or ((d1.get("checkouts") or [{}])[0]).get("sku")
+            _, _, said2, d2 = ask(port, msg, w, 60)
+            sku2 = d2.get("sku") or ((d2.get("checkouts") or [{}])[0]).get("sku")
+            if not (bool(d2.get("checkout_jwt") or d2.get("checkouts")) and sku2 == sku and "없습니다" not in (said2 or "")[:40]):
+                return False
+        return True
     import detect
     f = {x["id"]: x for x in (S.read_json(cfg["state_dir"] / "findings.json", {}) or {}).get("findings", [])}
     if c == "price_gap_clear":
