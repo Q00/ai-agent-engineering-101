@@ -74,6 +74,8 @@ balance. Handle array catalogs explicitly. HTTP/JSON failures must be explicit e
 with empty catalogs or zero money. Zero reservations and empty unresolved lists require reconciliation
 of actual local intents, chain receipts and obligations. Do not reset lifetime acquisition counters.
 Read-only fixes must run and produce valid evidence before financial tool repair. An unchanged
-fingerprinted failure is blocked, but read_tool and forge_tool always remain available.
+fingerprinted failure is blocked; read_tool remains available and forge_tool has a durable budget:
+three attempts per tool/hour, twelve total/hour. After a passing reader test, CALL it once before
+another rewrite. Changing code, timestamps or tool names does not reset spent attempts.
 Passing synthetic tests is not proof of live success. Do not remove safety gates to make a test pass.
 """

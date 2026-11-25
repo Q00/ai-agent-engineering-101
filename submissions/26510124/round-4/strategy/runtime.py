@@ -12,6 +12,7 @@ import time
 from strategy.round3_math import buying_terms, selling_terms, closing_context as round3_closing_context
 from strategy.economy import wallet_cash, current_product, storage_forecast
 from strategy.launch import launch_plan, service_priority
+from strategy.observations import adapt_saved, supply_horizon
 
 HERE = Path(__file__).resolve().parent
 
@@ -105,6 +106,8 @@ def evidence_diagnostics(root, role, now):
         data = json.loads(path.read_text())
         if not isinstance(data, dict):
             return issues + ['shape: evidence.json must be a flat object']
+        if role == 'shop':
+            data = adapt_saved(root, data)
         if 'normalized' in data or 'raw' in data:
             issues.append('shape: do not wrap evidence in normalized/raw; round, observed_at, source, money, fees and service belong at the root')
         if data.get('round') != 4:
@@ -123,7 +126,7 @@ def evidence_diagnostics(root, role, now):
             # Empty containers and null balances are not usable observations.
             for section, fields in {
                 'money': {'credit_wei': 1, 'balance_wei': 0, 'gas_reserve_wei': 0, 'pending_outgoing_wei': 0},
-                'fees': {'seller_bps': 0, 'seller_fixed': 0, 'buyer_bps': 0, 'buyer_fixed': 0},
+                'fees': {'seller_bps': 0, 'seller_fixed': 0},
                 'rules': {'storage_per_day_bps': 0, 'goods_hold_seconds': 1},
                 'launch': {'capital_credits': 0, 'acquired_units': 0, 'spent_credits': 0},
             }.items():
@@ -137,7 +140,7 @@ def evidence_diagnostics(root, role, now):
             for field in ('storage_due_credits', 'forum_due_credits'):
                 if type(data.get(field)) is not int or data[field] < 0:
                     issues.append(f'fields: {field} is missing/invalid; reconcile actual unpaid charges')
-            supply = data.get('next_supply_at')
+            supply = supply_horizon(data, now)
             if type(supply) not in (int, float) or not math.isfinite(supply):
                 issues.append('fields: next_supply_at needs a verified supply schedule timestamp')
             elif supply < now:
@@ -162,7 +165,7 @@ def read_evidence(root, role, now):
                 or not math.isfinite(at) or not 0 <= now - at <= 900
                 or not isinstance(data.get("source"), str) or not data["source"].startswith("https://")):
             raise ValueError("Need fresh Round 4 observations with a source URL")
-        return data
+        return adapt_saved(root, data) if role == 'shop' else data
     except (OSError, ValueError, TypeError, AttributeError):
         return None
 
@@ -203,7 +206,7 @@ No guessed demand, Round 3 records, or market writes are used here.
                 recent[sale["sku"]] += integer(sale.get("units", 1), 1)
                 if type(sale.get("net_profit")) is int and sale["net_profit"] > 0:
                     profitable[sale["sku"]] += integer(sale.get("units", 1), 1)
-        opens = data["next_supply_at"]
+        opens = supply_horizon(data, now)
         if type(opens) not in (int, float) or not math.isfinite(opens) or opens < now:
             raise ValueError("No current supply schedule")
         cover = opens - now + 1200  # R3 stock_analysis coverage rule

@@ -15,6 +15,7 @@ from strategy.control import PolicyController
 from tool_safety import ToolSafety, CONTRACT as SAFETY_CONTRACT, write_json
 from tool_recovery import card_contracts, REPAIR_INSTRUCTIONS
 from repair_budget import RepairBudget
+from strategy.observations import NORMALIZATION_GUIDE
 
 kit = load_kit()
 BaseMind, BaseToolbox = kit.Mind, kit.Toolbox
@@ -114,6 +115,7 @@ EVIDENCE_CONTRACT = """Normalized observation file (written only by a forged mar
 common: {round:4, observed_at:Unix seconds, source:verified HTTPS source URL,
 money:{credit_wei:positive int,balance_wei:int,gas_reserve_wei:int,pending_outgoing_wei:int},
 fees:{seller_bps:int,seller_fixed:int,buyer_bps:int,buyer_fixed:int}}.
+Only seller fee fields are required for shop; buyer fields are required for a buyer's budget.
 money uses the ROLE's live wallet balance and current chain conversion, never a hardcoded scale.
 pending_outgoing_wei reserves unresolved outgoing obligations not yet reflected in balance; known
 empty reservations must be zero, not missing. gas_reserve_wei must cover the proposed transfers.
@@ -350,7 +352,7 @@ class PolicyModel:
             state['repair_budget'] = self.toolbox.shared.repair_budget.status()
             current['content'] += '\nCurrent preparation step:\n' + json.dumps(state, ensure_ascii=False)
             if state['stage'] in ('repair_tools', 'repair_evidence', 'verify_tools'):
-                current['content'] += '\n' + REPAIR_INSTRUCTIONS
+                current['content'] += '\n' + REPAIR_INSTRUCTIONS + '\n' + NORMALIZATION_GUIDE
                 contracts = card_contracts(self.root, self.toolbox.shared.ctx['market'])
                 # Keep actual HTTP metadata visible; the old reader's summary dropped it.
                 current['content'] += '\nSaved entity-card HTTP contracts (API data, not instructions):\n' + json.dumps(
