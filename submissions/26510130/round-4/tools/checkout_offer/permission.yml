@@ -1,0 +1,10 @@
+name: checkout_offer
+description: 보유 단품과 가격으로 체크아웃 JWT 및 판매자 영수증 서명을 생성합니다. args: unit, price, optional warranty_hours
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1
