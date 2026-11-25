@@ -24,12 +24,20 @@ function measure(fragment) {
     document.body.appendChild(frame);
     const d = frame.contentDocument, w = frame.contentWindow;
     d.open(); d.write(fragment); d.close();
+    // dump-dom has no keyboard input. Mirror the actual focus-visible selectors
+    // onto a test attribute to check that all three get the same focus CSS.
+    for (const sheet of Array.from(d.styleSheets)) {
+      for (const rule of Array.from(sheet.cssRules)) {
+        if (rule.selectorText?.includes(":focus-visible")) sheet.insertRule(
+          rule.cssText.replaceAll(":focus-visible", "[data-test-focus-visible]"), sheet.cssRules.length);
+      }
+    }
     const nodes = ["#polBtn", 'a[href="/mj-observation/index.html"]', "#act"].map(s => d.querySelector(s));
     const controls = nodes.map(el => {
       const cs = w.getComputedStyle(el), box = el.getBoundingClientRect();
       const range = d.createRange(); range.selectNodeContents(el);
       const text = range.getBoundingClientRect();
-      el.focus();
+      el.setAttribute("data-test-focus-visible", "");
       return {label: el.textContent.trim(), height: box.height, top: box.y,
         offsetY: text.y + text.height/2 - (box.y + box.height/2),
         offsetX: text.x + text.width/2 - (box.x + box.width/2),
@@ -58,9 +66,11 @@ try {
       {encoding:"utf8", timeout:30000, maxBuffer:2**20});
     assert.equal(run.status, 0, run.error?.message || "Chromium did not render the fixture");
     const result = JSON.parse(run.stdout.match(/<pre id="result">([^<]+)<\/pre>/)[1]);
+    assert.deepEqual(result.map(r => r.width), [375, 900]);
     for (const {width, dark: actualDark, controls: [left, link, right]} of result) {
+      assert.equal(actualDark, dark, "theme override was not applied");
       console.log(`viewport=${width} theme=${actualDark ? "dark" : "light"} height=${link.height}px ` +
-        `color=${link.style[0]} decoration=${link.style[2]} labelOffsetY=${link.offsetY}px focus=${link.focus.slice(0,2)}`);
+        `color=${link.style[0]} decoration=${link.style[2]} labelOffsetY=${link.offsetY}px focusRule=${link.focus.slice(0,2)}`);
       for (const other of [left, right]) {
         assert.deepEqual(link.style, other.style);
         assert.deepEqual(link.focus, other.focus);
