@@ -1148,15 +1148,27 @@ def window_bell(w):
                     time.sleep(30)
                     continue
                 opens = float(r["opens_at"])
-                if opens != told and opens - 10 <= now <= float(r.get("closes_at") or opens + 180) - 60:
+                # 11-25 20:30: ring only when the agent missed the opening (no restock call from 60 s before opens_at
+                # until 25 s after it): every bell costs the agent a turn and a reply, and on time it is not needed
+                if opens != told and opens + 25 <= now <= float(r.get("closes_at") or opens + 180) - 60:
                     told = opens
-                    if not w.dry and (w.sd / "hold").exists() is False:
-                        w.tell_agent("[운영 감시] 재입고 창이 " + ("지금 열려 있습니다" if r.get("open") else "8초 뒤 열립니다")
+                    called = False
+                    try:                                  # agent-kit.log notes a move when it starts ("HH:MM:SS [mind] restock | ...", UTC)
+                        day = time.strftime("%Y-%m-%d", time.gmtime(now))
+                        for line in S.tail_text(w.dir / "logs" / "agent-kit.log", 40_000).splitlines()[-200:]:
+                            if "[mind] restock" in line or "restock sent" in line:
+                                t = time.mktime(time.strptime(day + " " + line[:8], "%Y-%m-%d %H:%M:%S")) - time.timezone
+                                if opens - 60 <= t <= now + 5:
+                                    called = True
+                    except (OSError, ValueError):
+                        pass
+                    if not called and not w.dry and (w.sd / "hold").exists() is False:
+                        w.tell_agent("[운영 감시] 재입고 창이 " + ("지금 열려 있습니다" if r.get("open") else "곧 열립니다")
                                      + f" (opens_at {int(opens)}, closes_at {int(r.get('closes_at') or 0)}). 아직 restock을 부르지 "
                                      "않았다면 지금 바로 부르세요. 이미 부른 뒤라면 이 메시지에는 답하지 않아도 됩니다.")
                     time.sleep(30)
-                elif opens - now > 10:
-                    time.sleep(min(60, opens - now - 8))
+                elif opens + 25 - now > 0:
+                    time.sleep(max(1, min(60, opens + 25 - now)))
                 else:
                     time.sleep(15)
             except Exception:

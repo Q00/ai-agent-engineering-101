@@ -31,7 +31,7 @@ import market_db  # noqa: E402
 import status as S  # noqa: E402
 
 AUDITOR_EVERY = 3600              # the auditor: diagnose, fix one thing, verify the last fix (watch.py can wake it sooner)
-STRATEGIST_EVERY = 6 * 3600
+STRATEGIST_EVERY = 4 * 3600         # the director (11-25 20:30: every 4 h with the whole data pack)
 REVIEWER_EVERY = 3 * 3600         # the reviewer: were the roles' own changes right? (ops/selfcheck.py findings can wake it)
 STRATEGIST_GAP = 3 * 3600
 EVENT_CHECK = 300
@@ -119,17 +119,28 @@ noise: with fewer than about 40 offers per arm, an arm difference is not yet a r
 
 STRATEGIST = COMMON + """
 
-You are the STRATEGIST. You set the direction for the next six hours toward finishing FIRST among students at the
-close: how aggressive to be with stock and price, which customers and product groups to win, how to keep regulars,
-when to start the endgame (stop buying about 24 h before the close, sell down in the last hours). Read the trend, the
-competitors and the time left. Return JSON only:
-{"summary": "<4-6 short Korean lines for the owner: where we stand, the plan for the next 6 hours, the main risk>",
- "targets": {"share_3h": <0-1>, "gain_per_hour": <credits>, "stock_multiplier": <1.0-4.0>, "price_bias": "<up|hold|down>",
-             "focus": "<Korean, the product groups or customers to win>"},
- "params": [{"path": "<one of the allowed paths>", "value": <number>, "why": "<Korean>"}]  (at most 4; [] if none),
- "directive": "<one Korean instruction to the agent for what numbers cannot express, or empty>",
- "ask_user": ["<Korean question only for decisions that need the human: budget, refunds, bankruptcy, other students>"],
- "next_check": "<Korean: what would make you change course before the next review>"}"""
+You are the DIRECTOR (the strategist role; since 11-25 20:30 also the reviewer). Every 4 hours, or sooner when a goal
+you own stays missed, you read "pack", the whole picture built by code (ops/datapack.py): the last 24 hours hour by
+hour (market, ours, the top rival, share, sales, gain, visitors, offers, restock spend, spoilage, LLM $, cash, stock,
+net worth), deals and shelves by shop, students' cash, the 15 products the market buys most (rival price, our offer,
+our stock), our stock by price band with dead and expiring cost, the agent's moves per hour, the goals, the findings,
+the open tasks, every setting change of the last 12 hours with its role and reason, and the last investigation.
+Do three things, in this order:
+1. JUDGE the last 12 hours of setting changes: for each, was its stated reason true and did the hours after it move
+   the goals the right way? Restore a wrong one in "params" (its old value) and say so in "verdicts".
+2. DIRECT the next 4 hours toward the goals: what limits cash growth now (stock bought vs cost sold, dead stock, prices,
+   share), what limits the share (which products and hours we lose, to whom, and why), and the 1-3 numbers to change.
+   Prefer what the hourly data shows over a single snapshot; a change must name the hour-by-hour figure it should move.
+3. COST: the agent's moves per hour and LLM $ per hour against the budget ($35 a day for everything); if the agent
+   spends moves on work that code or the routine already does, say what to stop (as a task).
+Return JSON only:
+{"summary": "<4-6 short Korean lines for the owner: where we stand, the cause, the plan for 4 hours, the main risk>",
+ "verdicts": [{"path": "<path>", "role": "<role>", "verdict": "ok|wrong|unsure", "why": "<Korean, the numbers>"}],
+ "targets": {"cash_per_hour": <credits>, "share_1h_min": <0-1>, "stock_cost_max": <credits>, "focus": "<Korean>"},
+ "params": [{"path": "<one of the allowed paths>", "value": <number>, "why": "<Korean, the figure it should move>"}]  (at most 4),
+ "tasks": [{"text": "<Korean instruction to the shop agent>", "check": "<a check id>", "args": {}}]  (at most 1),
+ "ask_user": ["<Korean question only for: budget, refunds, bankruptcy, other students>"],
+ "next_check": "<Korean: the hourly figure that would make you change course before the next run>"}"""
 
 
 COMMON = COMMON.replace("{BOUNDS}", "; ".join(f"{k} {lo}-{hi}" for k, (lo, hi) in BOUNDS.items()))
@@ -433,19 +444,26 @@ def tell(cfg, who, text, dry):
 
 
 def run_strategist(cfg, dry=False, why="schedule"):
-    f = facts(cfg)
-    f["why_now"] = why
-    text, model = chat(cfg, "strategist", STRATEGIST, json.dumps(f, ensure_ascii=False, default=str)[:80000], 12000, timeout=400)
+    import datapack
+    import tasks as T
+    pack = datapack.build(cfg)
+    payload = {"why_now": why, "pack": pack}
+    text, model = chat(cfg, "strategist", STRATEGIST, json.dumps(payload, ensure_ascii=False, default=str)[:90000], 14000, timeout=450)
     out = parse_json(text) or {"summary": text[:1000]}
     st = S.read_json(cfg["state_dir"] / "brain_state.json", {})
     sent = None
-    if out.get("directive") and time.time() - st.get("strategist_sent", 0) >= STRATEGIST_GAP:
-        sent = tell(cfg, "전략가", out["directive"], dry)
-        st["strategist_sent"] = time.time()
+    for t in (out.get("tasks") or [])[:1]:              # work for the agent goes through the task follow-through
+        if isinstance(t, dict) and t.get("text") and not dry:
+            sent = T.add(cfg, str(t["text"])[:900], str(t.get("check") or "manual"), t.get("args") if isinstance(t.get("args"), dict) else {},
+                         by="director", tell=lambda m: tell(cfg, "전략가", m, dry)).get("id")
     changed = apply_params(cfg, "strategist", out.get("params"), dry)
     strat = {"at": int(time.time()), "summary": out.get("summary"), "targets": out.get("targets"), "params_changed": changed,
-             "directive": out.get("directive"), "ask_user": out.get("ask_user"), "next_check": out.get("next_check"),
+             "verdicts": out.get("verdicts"), "task": sent, "ask_user": out.get("ask_user"), "next_check": out.get("next_check"),
              "why": why, "model": model}
+    if not dry:                                          # the app's review line shows the director's verdicts now
+        S.write_json_atomic(cfg["state_dir"] / "review.json", {"at": strat["at"], "summary": "; ".join(
+            f"{v.get('path')}: {v.get('verdict')}" for v in (out.get("verdicts") or []) if isinstance(v, dict))[:600],
+            "verdicts": out.get("verdicts"), "params_changed": changed})
     S.write_json_atomic(cfg["state_dir"] / "strategy.json", strat)
     st["strategist_at"] = time.time()
     S.write_json_atomic(cfg["state_dir"] / "brain_state.json", st)
@@ -513,8 +531,8 @@ def loop(cfg, dry):
                 a = run_auditor(cfg, dry, awhy or "schedule")
                 print("[brain]", (a.get("report") or "")[:400], flush=True)
                 st = S.read_json(cfg["state_dir"] / "brain_state.json", {})
-            rwhy = st.pop("reviewer_wake", None)             # watch.py wakes the reviewer when the self-check fixed something
-            if now - st.get("reviewer_at", 0) >= REVIEWER_EVERY or (rwhy and now - st.get("reviewer_at", 0) >= 1800):
+            rwhy = st.pop("reviewer_wake", None)             # 11-25 20:30: the director reviews the changes now; no separate run
+            if False:
                 st["reviewer_at"] = now
                 S.write_json_atomic(cfg["state_dir"] / "brain_state.json", st)
                 print(f"[brain] {S.now_kst():%H:%M} reviewer ({rwhy or 'schedule'})", flush=True)
