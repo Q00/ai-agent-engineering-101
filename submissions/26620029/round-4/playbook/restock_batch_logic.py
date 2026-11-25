@@ -21,8 +21,12 @@ def run(args, kit):
     s = json.loads(pathlib.Path("playbook/safety.json").read_text(encoding="utf-8"))
     floor = max(s["cash_floor_min"], int(s["cash_floor_ratio"] * (s.get("start_credits") or bal)))
     cj = {} if args.get("candidates") else json.loads(pathlib.Path("playbook/r4_candidates.json").read_text(encoding="utf-8"))
-    cands = args.get("candidates") or cj["candidates"] + cj.get("extra", [])
-    core = {c["sku"] for c in (args.get("candidates") or cj["candidates"])[:CORE]}
+    base = args.get("candidates") or cj["candidates"]
+    prem = [] if args.get("candidates") else cj.get("premium", [])
+    fresh = [c["sku"] for c in base if (c.get("shelf_hours") or 999) <= 48][:5]     # keep only the 5 best-selling fresh goods
+    cands = base[:10] + prem + base[10:] + ([] if args.get("candidates") else cj.get("extra", []))
+    cands = [c for c in cands if (c.get("shelf_hours") or 999) > 48 or c["sku"] in fresh or c in prem]
+    core = {c["sku"] for c in base[:CORE]} | {c["sku"] for c in prem}
     if len(units) >= SOFT:                    # money in stock is not score: above 80 units only refill the 20 best sellers
         cands = [c for c in cands if c["sku"] in core]
     import re
@@ -35,7 +39,7 @@ def run(args, kit):
         if len([o for o in out if o["status"] == "bought"]) >= MAX_NEW or room <= 0: break
         if time.monotonic() - t0 > 150: out.append({"status": "budget", "why": "150 s used: rest next window"}); break
         sku = c["sku"]
-        if have.get(sku) or "쌀" in c.get("name", "")[:20]: continue
+        if have.get(sku): continue
         qty = min(1 if (c.get("shelf_hours") or 999) <= 48 or len(units) >= 40 else 2, room)
         if not sim: time.sleep(max(0.0, 10.5 - (time.monotonic() - last)))
         last = time.monotonic()

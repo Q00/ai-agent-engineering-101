@@ -12,7 +12,7 @@ def test(run, kit):
          (402, {"quote": "q2", "total": 16000, "units": ["y", "z"], "pay": pay})]    # C: 8,000 a unit > 6,500
     r = run({"candidates": cands, "_sim": {"inventory": inv, "quotes": q}}, kit)
     got = {b["sku"]: b["status"] for b in r["bought"]}
-    assert got == {"B": "bought", "C": "too_dear"}, r        # A skipped (in stock), D skipped (rice)
+    assert got == {"B": "bought", "C": "too_dear"}, r        # A skipped (in stock); D (rice) not reached: no quotes left
     full = {"balance": 4000000, "units": [{"sku": "Z", "unit": f"u{i}"} for i in range(150)]}
     assert run({"candidates": cands, "_sim": {"inventory": full, "quotes": []}}, kit)["bought"] == []
     closed = run({"candidates": cands[1:2], "_sim": {"inventory": inv, "quotes": [(429, {"wait": 300})]}}, kit)

@@ -41,7 +41,7 @@ def catalog(kit):
     cat = {c["sku"]: c["category"].split(">", 1)[-1] for c in cl if c.get("kind") == "food"}
     p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps({"ts": time.time(), "list": lst, "cat": cat})); return lst, cat
 
-def pick(units, ws, need, now, hold):
+def pick(units, ws, need, now, hold, cheap=False):
     by = {}
     for u in units:
         m = u.get("name", "") + " " + u.get("_cat", "")
@@ -52,6 +52,9 @@ def pick(units, ws, need, now, hold):
     best = []
     for xs in by.values():
         ok = [x for x in xs if need is None or x[1] is None or x[1] >= need]
+        if need is None and not cheap:          # no time given: an A or B unit with a day left sells at full 0.78
+            good = [x for x in ok if str(x[2].get("grade")).upper() in ("A", "B") and (x[1] is None or x[1] >= 24)]
+            ok = good or ok
         fits = bool(ok); pool = list(ok or xs)
         pool.sort(key=lambda x: (-x[0], (x[1] or 1e9) if fits else -(x[1] or 1e9)))
         best.append((pool[0], fits))
@@ -85,7 +88,8 @@ def _run(args, kit):
     if "하루" in text and need is None: need = 24
     noc = bool(re.search(r"C\s*등급", text) and re.search(r"(안|않|말|빼|제외|싫)", text))
     if noc: units = [u for u in units if str(u.get("grade")).upper() != "C"]
-    found = pick(units, words(text) or words(hist), need, now, hold)
+    cheap = bool(re.search(r"(싼|저렴|할인|떨이)", text) or (re.search(r"C\s*등급", text) and not re.search(r"(안|않|말|빼|제외|싫)", text)))
+    found = pick(units, words(text) or words(hist), need, now, hold, cheap)
     haggle = any(w in text for w in ("깎", "할인", "싸게"))
     lines, cos = [], []
     for (s, left, u), fits in found:
@@ -99,6 +103,11 @@ def _run(args, kit):
         hold[u["unit"]] = now
         hrs = f"{left:.0f}시간" if left is not None else "기한 없음"
         lines.append(f"{u.get('name', u['sku'])[:30]}: {u.get('grade')}등급, 남은 {hrs}{'' if fits or need is None else '(말씀하신 기간보다 짧음)'}, {price:,} 크레딧(정가 {listed:,})")
+        alt = [x for x in units if x["sku"] == u["sku"] and x["unit"] != u["unit"] and x["unit"] not in hold and x.get("expires_at")
+               and (str(x.get("grade")).upper() == "C" or (float(x["expires_at"]) - now) / 3600 < 24)]
+        if alt and not cheap:
+            a = min(alt, key=lambda x: float(x["expires_at"])); al = (float(a["expires_at"]) - now) / 3600
+            if al > 0.5: lines[-1] += f" (더 싼 것: {a.get('grade')}등급·남은 {al:.0f}시간 {sale_price(listed, int(a.get('cost') or 0), a.get('grade'), al):,}, 'C등급 살게요'라고 하시면 드립니다)"
         cos.append({"checkout_jwt": kit.sign_jwt(pl, "shop"), "sku": u["sku"], "unit": u["unit"], "price": price, "grade": u.get("grade")})
     if not cos: return {"defer": True}
     p = pathlib.Path(RES); p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps({"reservations": hold}))

@@ -14,6 +14,12 @@ def test(run, kit):
     assert run({"text": "환불해 주세요", "_sim": sim, "_now": now}, kit).get("defer")
     assert run({"text": "3인 가족 추천해 주세요", "_sim": sim, "_now": now}, kit).get("defer")   # no item word
     assert run({"text": "커튼 있어요?", "_sim": sim, "_now": now}, kit).get("defer")
+    rn = run({"text": "두부 있어요?", "_sim": sim, "_now": now}, kit)
+    assert rn["data"]["unit"] == "u-2" and rn["data"]["price"] == 3900 and "더 싼 것" in rn["reply"], rn   # no time given: A first, the cheaper B named
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    rc0 = run({"text": "두부 싼 걸로 주세요", "_sim": sim, "_now": now}, kit)
+    assert rc0["data"]["unit"] == "u-1", rc0                                  # asked for cheap: the short one
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     # tofu for tonight: the shortest unit that still lasts (u-1, 20 h left, under 24 h so 0.65 of list)
     r = run({"text": "두부 있어요? 오늘 저녁에 먹을 거예요", "_sim": sim, "_now": now}, kit)
     assert r["data"]["unit"] == "u-1" and r["data"]["price"] == max(round(5000 * 0.65), 2700 + 27 + 210), r
