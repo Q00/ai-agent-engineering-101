@@ -43,6 +43,7 @@ CREATE TABLE units (
   digest TEXT PRIMARY KEY, owners INTEGER NOT NULL, supply_seq INTEGER, single_total INTEGER,
   shop TEXT
 ) WITHOUT ROWID;
+CREATE INDEX unit_shop ON units(shop) WHERE shop IS NOT NULL;
 CREATE TABLE settlements (
   seq INTEGER PRIMARY KEY, ts REAL NOT NULL, shop TEXT, unit TEXT, order_id TEXT, checkout TEXT,
   sealed INTEGER NOT NULL, refund_unknown INTEGER NOT NULL, price INTEGER, fee INTEGER
@@ -145,7 +146,10 @@ class _NoRedirect(HTTPRedirectHandler):
 
 
 def _download(url, deadline):
-    opener = build_opener(ProxyHandler({}), _NoRedirect)
+    after = url[len(_BASE):]
+    if not url.startswith(_BASE) or not (after.isascii() and after.isdecimal() and 1 <= len(after) <= 19):
+        raise ValueError("invalid public ledger target")
+    opener = build_opener(ProxyHandler({}), _NoRedirect())
     req = Request(url, headers={
         "Accept": "application/json", "Accept-Encoding": "identity",
         "User-Agent": "MJ-Management-Ledger/1",

@@ -262,6 +262,9 @@ class ManagementLedgerTests(unittest.TestCase):
             request = opener.open.call_args.args[0]
             self.assertEqual((request.full_url, request.get_method()), (url, "GET"))
             self.assertEqual(opener.open.call_args.kwargs["timeout"], ledger._TIMEOUT)
+            with self.assertRaises(ValueError):
+                ledger._download(url + "&extra=1", time.monotonic() + 1)
+            self.assertEqual(opener.open.call_count, 1)
             opener.open.return_value = Response(b" " * 9)
             with patch.object(ledger, "_MAX_BYTES", 8), self.assertRaises(ValueError):
                 ledger._download(url, time.monotonic() + 1)
