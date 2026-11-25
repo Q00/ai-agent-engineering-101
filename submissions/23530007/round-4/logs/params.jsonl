@@ -351,3 +351,5 @@
 {"path": "plan.dead_market_hours", "old": 18, "new": 24, "why": "안전선 회로 차단: 2시간 안의 역할 변경을 되돌림", "role": "guard", "ts": 1795607394}
 {"path": "stock.fast_share", "old": 0.6, "new": 1.0, "why": "bridge: pulse counts the market's 3 h sales from the last 500 ledger rows (eggs 31 vs 67 real), so the formula asked 25 eggs while we held 34 and the 20:41 window bought nothing", "role": "operator", "ts": 1795607445}
 {"path": "stock.fast_cover_hours", "old": 4, "new": 5, "why": "same bridge: eggs ~52, kimchi ~27, 시금치 ~18 until restock reads depth.targets (task #43)", "role": "operator", "ts": 1795607445}
+{"path": "price.match", "old": 18, "new": 18, "why": "rival prices (cheapest credible seller, 3 h): 18 SKUs, 1 moved; Gab7c8b3d 0.65, G02f9f99c 0.759, G159be1f8 0.583, G35745411 0.818, G0746760c 0.657, Gdd41552f 0.564", "role": "pricer", "ts": 1795607709}
+{"path": "price.market_avg", "old": 0, "new": 17, "why": "3 h market average sale price per SKU (5+ sales): G0746760c 3280, G82c2dc86 5810, G1f5bc355 6480, Gab7c8b3d 8770, G3c4127d8 6410", "role": "pricer", "ts": 1795607709}

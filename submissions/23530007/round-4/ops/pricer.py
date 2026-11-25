@@ -142,6 +142,22 @@ def rival_match(cfg, now):
     return dict(top)
 
 
+def market_avg(cfg, now, hours=3, min_n=5):
+    """Per SKU, the average price (won) of every settled sale in the market in the last `hours` (all shops, from the
+    public ledger), for SKUs with min_n+ sales: the handler tells a customer when our offer is under it (user 11-25 21:00:
+    show we are cheaper without naming any shop; anyone can check the ledger)."""
+    db = market_db.connect(cfg)
+    try:
+        acc = defaultdict(list)
+        for r in db.execute("select data from ledger where kind='settle' and round>=4 and ts>=?", (now - hours * 3600,)):
+            d = json.loads(r["data"] or "null") or {}
+            if d.get("amount"):
+                acc[d.get("sku") or d.get("item")].append(int(d["amount"]))
+    finally:
+        db.close()
+    return {s: {"avg": int(round(sum(v) / len(v), -1)), "n": len(v)} for s, v in acc.items() if len(v) >= min_n}
+
+
 def arm_result(cfg, since):
     """Per arm since `since`: offers, gain from the offers that sold (amount - fee - cost), gain per offer."""
     offers = [o for o in market_db.jsonl(cfg["dir"] / "state" / "offers.jsonl")
@@ -211,6 +227,12 @@ def run(cfg, dry=False):
             changes.append({"path": "price.match", "old": len(old_match), "new": len(new_match),
                             "why": f"rival prices (cheapest credible seller, 3 h): {len(new_match)} SKUs, {len(moved)} moved; "
                                    + ", ".join(f"{s} {new_match[s].get('*')}" for s in list(new_match)[:6] if new_match[s].get('*'))})
+    avg = market_avg(cfg, now)
+    old_avg = price.get("market_avg") or {}
+    if set(avg) != set(old_avg) or any(abs(avg[k]["avg"] - (old_avg.get(k) or {}).get("avg", 0)) >= 100 for k in avg):
+        price["market_avg"] = avg
+        changes.append({"path": "price.market_avg", "old": len(old_avg), "new": len(avg),
+                        "why": "3 h market average sale price per SKU (5+ sales): " + ", ".join(f"{k} {v['avg']}" for k, v in list(avg.items())[:5])})
     level_since = st.get("level_since") or (now - 6 * 3600)
     arms = arm_result(cfg, level_since)
     step, level_why = level_move(arms, float(price.get("arm_gap", 0.08)))

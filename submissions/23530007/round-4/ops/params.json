@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 160,
+  "version": 161,
   "price": {
     "long_life": {
       "d14": 0.96,
@@ -44,35 +44,35 @@
     },
     "match": {
       "Gab7c8b3d": {
-        "A": 0.729,
+        "B": 0.635,
         "*": 0.65,
-        "n": 53,
+        "n": 52,
         "by": "SUNGJINHO",
-        "B": 0.635
+        "A": 0.73
       },
       "G02f9f99c": {
-        "A": 0.759,
+        "B": 0.579,
         "*": 0.759,
         "n": 23,
         "by": "SUNGJINHO",
-        "B": 0.579
+        "A": 0.759
       },
       "G159be1f8": {
         "B": 0.563,
         "*": 0.583,
-        "n": 18,
+        "n": 17,
         "by": "골목상회"
       },
       "G35745411": {
         "A": 0.818,
-        "*": 0.794,
-        "n": 12,
-        "by": "아마-ZONE",
+        "*": 0.818,
+        "n": 13,
+        "by": "SUNGJINHO",
         "B": 0.617
       },
       "G0746760c": {
         "*": 0.657,
-        "n": 11,
+        "n": 12,
         "by": "아마-ZONE",
         "B": 0.657
       },
@@ -88,12 +88,6 @@
         "n": 7,
         "by": "SUNGJINHO"
       },
-      "G0d8316fb": {
-        "*": 0.663,
-        "n": 6,
-        "by": "kcwarni-mart",
-        "B": 0.644
-      },
       "G5c96ee78": {
         "C": 0.23,
         "B": 0.621,
@@ -106,6 +100,12 @@
         "*": 0.701,
         "n": 5,
         "by": "kcwarni-mart"
+      },
+      "G0d8316fb": {
+        "B": 0.644,
+        "*": 0.644,
+        "n": 5,
+        "by": "SUNGJINHO"
       },
       "G5e1cf31d": {
         "B": 0.699,
@@ -154,7 +154,77 @@
       }
     },
     "match_gap": 0.02,
-    "match_min_margin": 1.1
+    "match_min_margin": 1.1,
+    "market_avg": {
+      "G0746760c": {
+        "avg": 3280,
+        "n": 19
+      },
+      "G82c2dc86": {
+        "avg": 5810,
+        "n": 8
+      },
+      "G1f5bc355": {
+        "avg": 6480,
+        "n": 14
+      },
+      "Gab7c8b3d": {
+        "avg": 8770,
+        "n": 70
+      },
+      "G3c4127d8": {
+        "avg": 6410,
+        "n": 7
+      },
+      "G5c96ee78": {
+        "avg": 2800,
+        "n": 15
+      },
+      "G02f9f99c": {
+        "avg": 10030,
+        "n": 28
+      },
+      "G159be1f8": {
+        "avg": 2690,
+        "n": 28
+      },
+      "G35745411": {
+        "avg": 7180,
+        "n": 16
+      },
+      "G0467ce40": {
+        "avg": 16460,
+        "n": 8
+      },
+      "Gdd41552f": {
+        "avg": 3610,
+        "n": 11
+      },
+      "G045659e8": {
+        "avg": 7940,
+        "n": 5
+      },
+      "G36ca7485": {
+        "avg": 5230,
+        "n": 5
+      },
+      "G0d8316fb": {
+        "avg": 7220,
+        "n": 7
+      },
+      "Gd0204ca5": {
+        "avg": 7070,
+        "n": 5
+      },
+      "G010b96aa": {
+        "avg": 4740,
+        "n": 7
+      },
+      "G5e1cf31d": {
+        "avg": 7780,
+        "n": 8
+      }
+    }
   },
   "hold_seconds": 240,
   "stock": {
@@ -195,8 +265,8 @@
     ]
   },
   "forum_minutes": 5,
-  "updated": "2026-11-25T20:50:45+09:00",
-  "updated_by": "operator",
+  "updated": "2026-11-25T20:55:09+09:00",
+  "updated_by": "pricer",
   "shelf": {
     "min_units": 260,
     "rival_ratio": 0.6,
