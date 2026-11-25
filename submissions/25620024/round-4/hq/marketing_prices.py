@@ -58,6 +58,8 @@ def main():
             if x.get("kind") == "supply" and d.get("shop") == a.name and d.get("sku"):
                 o = state.setdefault("ours", {}).setdefault(d["sku"], {"bought": 0, "sold": 0})
                 o["bought"] += int(d.get("qty") or 0)
+                o["cost_sum"] = o.get("cost_sum", 0) + int(d.get("total") or 0)      # what we really paid, for the plan's expected cost
+                o["cost_qty"] = o.get("cost_qty", 0) + int(d.get("qty") or 0)
                 o["last_buy"] = x["ts"]
         after = rows[-1]["seq"]
         if len(rows) < 500:
@@ -150,9 +152,12 @@ def buy_plan(root, top, ours, now):
         if t.get("kind") != "food" or not lp or lp > 30000 or t["sold"] < MIN_SOLD or t["sku"] in held:
             continue
         max_unit_cost = int((t["median_price"] * 0.97 * 0.99 - 210 - GAS_SHARE) / 1.10)   # our floor <= our target price
-        expect = int(lp * 0.6)                                           # costs seen so far: 50 to 57% of list
-        if expect > max_unit_cost:
-            continue                                                     # no margin even at the market median
+        mine = ours.get(t["sku"]) or {}
+        expect = int(mine["cost_sum"] / mine["cost_qty"]) if mine.get("cost_qty") else int(lp * 0.55)   # what we paid; else 55% of list
+        if expect * 0.92 > max_unit_cost:
+            continue                                                     # no margin even at a good draw; the supply tool
+        # refuses any quote above max_unit_cost, so a plan line never costs more than a look. (11-25 19:20-19:30: the
+        # test was "60% of list > max" and it dropped eggs and kimchi, our two best sellers, while eggs were at 0.)
         margin = int(t["median_price"] * 0.97 * 0.99 - 210 - expect - GAS_SHARE)   # at our price: 3% under the median
         if margin < (MIN_MARGIN // 2 if t["sku"] in sold_out or t["sku"] in selling else MIN_MARGIN):   # proven here: half the bar
             continue                                                     # sells, but leaves too little (cheap items)
