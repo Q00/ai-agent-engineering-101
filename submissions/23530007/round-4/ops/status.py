@@ -373,6 +373,41 @@ def chain_balances(cfg, st, facts, card):
     return ch
 
 
+def shop_share(cfg):
+    """Deals per shop in the last 1 h, 3 h and 24 h, amount in 3 h and units on the shelf now: the app's top table and
+    the share bars. Shop names come from every join (a shop gets a new URL at each restart)."""
+    import market_db
+    now = time.time()
+    db = market_db.connect(cfg)
+    try:
+        names = {}
+        for r in db.execute("select data from ledger where kind='join'"):
+            d = json.loads(r["data"] or "null") or {}
+            if d.get("role") == "shop" and d.get("url"):
+                names[norm_url(d["url"])] = d.get("name")
+        mine = set(read_json(cfg["state_dir"] / "status_state.json", {}).get("my_urls") or [])
+        rows = {}
+        for r in db.execute("select ts, data from ledger where kind='settle' and round>=4 and ts>=?", (now - 24 * 3600,)):
+            d = json.loads(r["data"] or "null") or {}
+            u = norm_url(d.get("shop"))
+            w = cfg["name"] if u in mine else (names.get(u) or u)
+            x = rows.setdefault(w, {"shop": w, "d1": 0, "d3": 0, "d24": 0, "a3": 0})
+            x["d24"] += 1
+            if r["ts"] >= now - 3 * 3600:
+                x["d3"] += 1
+                x["a3"] += int(d.get("amount") or 0)
+            if r["ts"] >= now - 3600:
+                x["d1"] += 1
+        last = db.execute("select max(ts) from shops").fetchone()[0]
+        for r in db.execute("select name, stock from shops where ts=?", (last,)):
+            rows.setdefault(r["name"], {"shop": r["name"], "d1": 0, "d3": 0, "d24": 0, "a3": 0})["units"] = sum((json.loads(r["stock"] or "{}") or {}).values())
+    finally:
+        db.close()
+    out = sorted(rows.values(), key=lambda x: (-x["d1"], -x["d3"]))
+    return {"at": int(now), "me": cfg["name"], "m1": sum(x["d1"] for x in out), "m3": sum(x["d3"] for x in out),
+            "rows": [x for x in out if x["d3"] or x["d1"]][:10]}
+
+
 def collect(cfg):
     """Read the market and the proxy. Returns (status, extra); extra carries what watch.py checks."""
     st = read_json(cfg["state_dir"] / "status_state.json", {})
@@ -531,6 +566,10 @@ def collect(cfg):
     if fnd:
         status["findings"] = {"at": fnd.get("at"), "items": [{k: f.get(k) for k in ("id", "severity", "title", "cause")}
                                                              for f in fnd.get("findings", [])[:12]]}
+    try:                                                                # deals by shop for the top of the app (names from every join)
+        status["shop_share"] = shop_share(cfg)
+    except Exception as e:  # noqa: BLE001
+        extra["errors"].append(f"shop_share: {type(e).__name__}: {e}")
     sc = read_json(cfg["state_dir"] / "scorecard.json", None)           # the goals in numbers (ops/scorecard.py)
     if sc:
         status["scorecard"] = sc

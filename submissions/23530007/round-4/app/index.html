@@ -1189,6 +1189,7 @@ function renderDash() {
   const dir = profit == null ? 'flat' : profit > 0 ? 'up' : profit < 0 ? 'down' : 'flat';
   const pct = profit != null && start ? ` · ${profit >= 0 ? '+' : '−'}${Math.abs(profit / start * 100).toFixed(1)}%` : '';
   h += `<div class="dgrid${fc === 'old' || fc === 'stale' ? ' stale-data' : ''}">`;
+  h += topBlock(s);
   h += `<section class="card span2" aria-label="크레딧"><div class="hero-top"><span class="lbl">크레딧</span>${rank != null
     ? `<span class="rank${rank === 1 ? ' first' : ''}"><b>${int(rank)}위</b>${rankOf != null ? ` / ${int(rankOf)}명` : ''}</span>` : '<span class="rank">순위 정보 없음</span>'}</div>
     <div class="hero-num">${credits != null ? int(credits) : '—'}<span class="unit">크레딧</span></div>
@@ -1342,6 +1343,62 @@ function renderDash() {
   paintFresh();
   renderAlerts();
   drawSpark();
+}
+// the top of the dashboard (user 11-25 17:10): credits and net worth (chart + table), market share bars, deals by shop, LLM
+function topBlock(s) {
+  let h = '';
+  const nwd = obj(obj(s.metrics).networth), ser = Array.isArray(nwd.series) ? nwd.series : [];
+  if (ser.length > 1) {
+    const T = ser.map(r => r[0] * 1000), W = ser.map(r => r[1]), K = ser.map(r => r[2]), N = ser.map(r => r[3]);
+    const tEnd = T[T.length - 1], t0 = Math.max(T[0], tEnd - 24 * 3600e3), t1 = tEnd + 10 * 60e3;
+    const idx = T.map((t, i) => i).filter(i => T[i] >= t0);
+    const vals = idx.flatMap(i => [W[i], N[i]]).concat([5000000]);
+    const lo = Math.min(...vals) - 30000, hi = Math.max(...vals) + 30000;
+    const Wd = 360, Ht = 170, X = t => 30 + (Wd - 36) * (t - t0) / (t1 - t0), Y = v => 8 + (Ht - 26) * (1 - (v - lo) / (hi - lo));
+    const path = a => idx.map((i, j) => (j ? 'L' : 'M') + X(T[i]).toFixed(1) + ' ' + Y(a[i]).toFixed(1)).join('');
+    const ticks = []; for (let t = Math.ceil(t0 / (3 * 3600e3)) * 3 * 3600e3; t < t1; t += 3 * 3600e3) ticks.push(t);
+    const at = ms => { let k = 0; for (let i = 0; i < T.length; i++) if (T[i] <= ms) k = i; return k; };
+    const cols = [['지금', T.length - 1], ['1시간 전', at(tEnd - 3600e3)], ['6시간 전', at(tEnd - 6 * 3600e3)], ['24시간 전', at(tEnd - 24 * 3600e3)]];
+    const yl = [lo + 30000, (lo + hi) / 2, hi - 30000];
+    h += `<section class="card span2" aria-label="크레딧과 순자산"><h3>크레딧(현금)과 순자산<span class="r">최근 24시간</span></h3>
+      <svg viewBox="0 0 ${Wd} ${Ht}" style="width:100%;height:190px" role="img" aria-label="현금과 순자산 추이">
+        <line x1="30" x2="${Wd - 6}" y1="${Y(5000000).toFixed(1)}" y2="${Y(5000000).toFixed(1)}" stroke="var(--text-mute)" stroke-dasharray="3 3" stroke-width="1"/>
+        ${yl.map(v => `<text x="2" y="${(Y(v) + 3).toFixed(1)}" font-size="9" fill="var(--text-mute)">${(v / 1e6).toFixed(2)}M</text>`).join('')}
+        <path d="${path(N)}" fill="none" stroke="var(--ok)" stroke-width="2.2"/>
+        <path d="${path(W)}" fill="none" stroke="var(--accent, #4a7bd0)" stroke-width="1.8"/>
+        ${ticks.map(t => `<text x="${X(t).toFixed(1)}" y="${Ht - 4}" font-size="9" text-anchor="middle" fill="var(--text-mute)">${two(new Date(t).getHours())}시</text>`).join('')}
+      </svg>
+      <div class="legend"><span><i style="background:var(--ok)"></i>순자산(현금+재고 원가)</span><span><i style="background:var(--accent, #4a7bd0)"></i>크레딧(현금, 성적)</span><span>점선: 시작 500만</span></div>
+      <div class="tbl"><table><thead><tr><th></th>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>
+        <tr><td>크레딧(현금)</td>${cols.map(c => `<td>${kr(W[c[1]])}</td>`).join('')}</tr>
+        <tr><td>재고(원가)</td>${cols.map(c => `<td>${kr(K[c[1]])}</td>`).join('')}</tr>
+        <tr><td><b>순자산</b></td>${cols.map(c => `<td><b>${kr(N[c[1]])}</b></td>`).join('')}</tr></tbody></table></div></section>`;
+  }
+  const sh = obj(s.shop_share), rows = Array.isArray(sh.rows) ? sh.rows : [];
+  if (rows.length) {
+    const m1 = num(sh.m1) || 1, m3 = num(sh.m3) || 1, top = rows.slice(0, 7);
+    const by3 = top.slice().sort((a, b) => (num(obj(b).d3) || 0) - (num(obj(a).d3) || 0));
+    const bar = (o, k, m) => { const v = num(obj(o)[k]) || 0, p = v / m * 100, me = obj(o).shop === sh.me;
+      return `<div style="display:flex;align-items:center;gap:6px;margin:3px 0"><span style="width:92px;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${me ? '<b>' : ''}${esc(String(obj(o).shop))}${me ? '</b>' : ''}</span>
+        <span style="flex:1;background:var(--line, #ddd);border-radius:3px;height:12px"><span style="display:block;height:12px;border-radius:3px;width:${p.toFixed(1)}%;background:${me ? 'var(--ok)' : 'var(--text-mute)'}"></span></span>
+        <span style="width:64px;text-align:right;font-size:12px">${p.toFixed(0)}% (${int(v)})</span></div>`; };
+    h += `<section class="card" aria-label="거래 점유율"><h3>시장 거래 점유율<span class="r">최근 1시간 · 시장 ${int(m1)}건</span></h3>${top.map(o => bar(o, 'd1', m1)).join('')}
+      <h3 style="margin-top:10px">최근 3시간<span class="r">시장 ${int(m3)}건</span></h3>${by3.map(o => bar(o, 'd3', m3)).join('')}</section>`;
+    h += `<section class="card" aria-label="가게별 거래"><h3>가게별 거래 양<span class="r">${sh.at ? esc(rel(toMs(sh.at))) : ''}</span></h3><div class="tbl"><table>
+      <thead><tr><th>가게</th><th>1시간</th><th>3시간</th><th>24시간</th><th>3시간 매출</th><th>진열</th></tr></thead><tbody>${rows.map(o => { const x = obj(o), me = x.shop === sh.me;
+        return `<tr${me ? ' style="font-weight:700"' : ''}><td>${esc(String(x.shop))}</td><td>${int(num(x.d1) || 0)}</td><td>${int(num(x.d3) || 0)}</td><td>${int(num(x.d24) || 0)}</td><td>${kr(num(x.a3) || 0)}</td><td>${x.units != null ? int(x.units) : '—'}</td></tr>`; }).join('')}</tbody></table></div></section>`;
+  }
+  const l = obj(s.llm);
+  if (Object.keys(l).length) {
+    const pbar = (v, cap) => { const p = Math.min(100, (num(v) || 0) / (num(cap) || 1) * 100);
+      return `<span style="display:inline-block;width:120px;background:var(--line, #ddd);border-radius:3px;height:10px;vertical-align:middle"><span style="display:block;height:10px;border-radius:3px;width:${p.toFixed(1)}%;background:${p > 80 ? 'var(--bad, #c0392b)' : 'var(--ok)'}"></span></span>`; };
+    const sp = ((obj(s.scorecard).items) || []).map(obj).find(i => i.key === 'llm');
+    h += `<section class="card span2" aria-label="LLM"><h3>LLM 사용<span class="r">모델 ${esc(String(l.model || '—'))}</span></h3><div class="tbl"><table><tbody>
+      <tr><td>오늘</td><td>$${(num(l.spent_today_usd) || 0).toFixed(2)} / $${num(l.daily_cap_usd) || 0}</td><td>${pbar(l.spent_today_usd, l.daily_cap_usd)}</td></tr>
+      <tr><td>라운드 전체</td><td>$${(num(l.spent_total_usd) || 0).toFixed(2)} / $${num(l.total_cap_usd) || 0}</td><td>${pbar(l.spent_total_usd, l.total_cap_usd)}</td></tr>
+      <tr><td>최근 1시간</td><td>$${(num(l.spent_hour_usd) || 0).toFixed(2)}</td><td>${sp ? esc(String(sp.note || sp.value)) + (sp.ok ? '' : ' <span class="tagbad">예산 속도 초과</span>') : ''}</td></tr></tbody></table></div></section>`;
+  }
+  return h;
 }
 function thin(pts, max) {
   if (pts.length <= max) return pts;
