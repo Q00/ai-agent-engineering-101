@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""HQ marketing team, part 1 (code only, no model): the market price sheet.
+"""HQ 마케팅팀 (code only, no model): the market's prices and products.
 
     python marketing_prices.py --dir <round-4 dir> [--market URL] [--name 아마-ZONE]
 
-Runs outside the agent (a meta-harness job on the VPS, every 20 minutes). It reads the public ledger from where it
-stopped last time, keeps the last 6 hours of other shops' settled sales, and writes
-  <dir>/data/prices.json      {"updated_at", "window_hours", "skus": {sku: {grade: {"min", "median", "n"}}}}
-  <dir>/hq/market_summary.json  what sold most in the window (for the Codex brief)
-The agent's own shop tool reads data/prices.json and prices by policy.json (price.dynamic). This script sets no price.
+Runs outside the agent, every 20 minutes. The owner's split (11-25 19:50): marketing studies the market (prices,
+products); the review team studies people (review_team.py). From the public ledger and catalog it writes
+  <dir>/data/prices.json        the price sheet by SKU and grade (the answering tool prices from it)
+  <dir>/data/products.json      the product DB: market side and our side of every SKU that matters
+  <dir>/data/buy_plan.json      the buy plan the supply tool executes (SCM rule)
+  <dir>/hq/market_summary.json  what sold most in the window
+  <dir>/data/sellers.json       what other shops advertise on the forum (posts, promotions, prices by product family)
+It sets no price and buys nothing. The same run starts the other HQ jobs (app status, review team, supply bell).
 """
 import argparse
 import json
@@ -106,13 +109,22 @@ def main():
     except Exception:
         stock = None
     plan = buy_plan(root, rows, state.get("ours", {}), now, stock, catalog)
+    product_db(root, rows, sheet, state.get("ours", {}), stock or {}, catalog, plan, now)
+    try:
+        sw = seller_watch(root, a.market, a.name, now)
+        print(f"[marketing] sellers: {len(sw['shops'])} shops posted in 3 h, ours {sw['our_posts']}; most advertised {list(sw['families'])[:5]}")
+    except Exception as e:
+        print(f"[marketing] seller watch failed: {type(e).__name__}: {e}")
     (data / "buy_plan.json").write_text(json.dumps(plan, ensure_ascii=False, indent=1), encoding="utf-8")
     try:                                                  # the mini app's top bar (app/status.json), same run, no model
         import subprocess, sys
         subprocess.run([sys.executable, str(Path(__file__).with_name("app_status.py")), "--dir", str(root), "--market", a.market,
                         "--name", a.name], timeout=120, capture_output=True)
-        subprocess.run([sys.executable, str(Path(__file__).with_name("customer_memory.py")), "--dir", str(root), "--market", a.market,
-                        "--name", a.name], timeout=120, capture_output=True)   # what customers said about us on the forum
+        # The other HQ teams share this 20-minute run (one scheduler, separate scripts and outputs):
+        subprocess.run([sys.executable, str(Path(__file__).with_name("review_team.py")), "--dir", str(root), "--market", a.market,
+                        "--name", a.name], timeout=120, capture_output=True)   # 리뷰팀: forum and reviews -> the member DB
+        subprocess.Popen([sys.executable, str(Path(__file__).with_name("supply_bell.py")), "--dir", str(root), "--market", a.market],
+                         start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)   # SCM: ring at the next wholesale window
     except Exception:
         pass
     print(f"[marketing] ledger at {after}; {len(others)} sales of other shops in {a.hours:g} h, {len(sheet)} SKUs priced, "
@@ -122,6 +134,73 @@ def main():
 MIN_SOLD = 5                                              # sold at other shops in the window (3 from 13:40 to 14:45 on 11-25)
 MIN_MARGIN = 400                                          # credits a unit must leave at the market median after fee, gas and 5%
 GAS_SHARE = 103                                           # a supply transfer costs about 205 credits of gas; 2 units a transfer
+
+
+def seller_watch(root, market, name, now):
+    """마케팅팀 reads the sellers' side of the forum too (the owner, 11-25 19:55): what other shops advertise. Keeps three
+    hours of shop posts and writes data/sellers.json: per shop how often it posts, whether it runs a promotion, its
+    newest post; per product family how many shop posts name it and the prices they quote."""
+    import re
+    sp = root / "hq" / "seller_forum_state.json"
+    try: st = json.loads(sp.read_text(encoding="utf-8"))
+    except (OSError, ValueError): st = {"since": 0, "posts": []}
+    since = st["since"]
+    if not since:                                          # first run: the newest page only
+        page = get(f"{market}/api/forum?limit=100")
+        st["posts"], since = [p for p in page if p.get("role") == "shop"], (page[-1]["id"] if page else 0)
+    while since:
+        page = get(f"{market}/api/forum?since={since}&limit=100")
+        if not page: break
+        st["posts"] += [p for p in page if p.get("role") == "shop"]
+        since = page[-1]["id"]
+        if len(page) < 100: break
+    st["since"] = since
+    st["posts"] = [{k: p[k] for k in ("id", "ts", "author", "text", "likes", "dislikes") if k in p} for p in st["posts"] if p["ts"] > now - 3 * 3600][-900:]
+    sp.write_text(json.dumps(st, ensure_ascii=False), encoding="utf-8")
+    promo = re.compile(r"특가|할인|세일|행사|이벤트|덤|쿠폰|무료|1\+1|떨이|임박")
+    shops, fams = {}, {}
+    for p in st["posts"]:
+        if p["author"] == name: continue
+        sh = shops.setdefault(p["author"], {"posts": 0, "promo_posts": 0, "likes": 0, "newest": "", "newest_at": ""})
+        sh["posts"] += 1; sh["promo_posts"] += bool(promo.search(p["text"])); sh["likes"] += p.get("likes") or 0
+        sh["newest"], sh["newest_at"] = p["text"][:220], time.strftime("%H:%M", time.gmtime(p["ts"] + 9 * 3600))
+        for line in re.split(r"[\n/;]", p["text"]):
+            f = family(line)
+            if not f: continue
+            fm = fams.setdefault(f, {"posts": 0, "shops": set(), "prices": []})
+            fm["posts"] += 1; fm["shops"].add(p["author"])
+            fm["prices"] += [int(x.replace(",", "")) for x in re.findall(r"(\d{1,3}(?:,\d{3})+|\d{4,6})\s*(?:크레딧|원|credits)", line)][:2]
+    ours = [p for p in st["posts"] if p["author"] == name]
+    out = {"updated_at": int(now), "window_hours": 3, "by": "HQ 마케팅팀 (sellers' forum posts; no model)",
+           "our_posts": len(ours), "our_likes": sum(p.get("likes") or 0 for p in ours),
+           "shops": dict(sorted(shops.items(), key=lambda kv: -kv[1]["posts"])[:30]),
+           "families": {f: {"posts": v["posts"], "shops": len(v["shops"]), "price_min": min(v["prices"]) if v["prices"] else None,
+                            "price_median": int(statistics.median(v["prices"])) if v["prices"] else None}
+                        for f, v in sorted(fams.items(), key=lambda kv: -kv[1]["posts"])}}
+    (root / "data" / "sellers.json").write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
+    return out
+
+
+def product_db(root, top, sheet, ours, stock, catalog, plan, now):
+    """마케팅팀's product DB (data/products.json): for every SKU that sells on the market or sits on our shelf, the market
+    side (what it sold, at what price by grade, how many shops) and our side (stock, bought, sold, what we paid, margin
+    at our target price, whether it is in the buy plan)."""
+    planned = {i["sku"]: i["qty"] for i in plan["items"]}
+    rows = {t["sku"]: t for t in top}
+    out = {}
+    for sku in set(rows) | set(stock) | set(ours):
+        t, c, o = rows.get(sku, {}), catalog.get(sku, {}), ours.get(sku, {})
+        paid = int(o["cost_sum"] / o["cost_qty"]) if o.get("cost_qty") else None
+        med = t.get("median_price")
+        target = int(med * 0.97) if med else None
+        out[sku] = {"name": c.get("name") or t.get("name"), "category": (c.get("category") or "").split(">")[-1], "family": family(c.get("name") or t.get("name")),
+                    "list_price": c.get("list_price"), "shelf_hours": c.get("shelf_hours"),
+                    "market": {"sold_6h": t.get("sold", 0), "median": med, "min": t.get("min_price"), "shops": t.get("shops_selling"), "by_grade": sheet.get(sku)},
+                    "ours": {"stock": int(stock.get(sku, 0)), "bought": o.get("bought", 0), "sold": o.get("sold", 0), "paid_avg": paid,
+                             "target_price": target, "margin_at_target": int(target * 0.99 - 210 - 103 - paid) if target and paid else None,
+                             "in_buy_plan": planned.get(sku, 0)}}
+    (root / "data" / "products.json").write_text(json.dumps({"updated_at": int(now), "by": "HQ 마케팅팀 (market prices and products; no model)",
+                                                              "products": out}, ensure_ascii=False), encoding="utf-8")
 
 
 FAMILIES = ("계란", "란 ", "김치", "시금치", "쌈채소", "콩나물", "부추", "상추", "가자미", "고등어", "사과", "두부", "취나물", "귀리", "쌀",
