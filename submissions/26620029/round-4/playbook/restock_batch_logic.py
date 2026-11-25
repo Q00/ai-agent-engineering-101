@@ -53,7 +53,7 @@ def run(args, kit):
         if st != 402 or not q.get("quote"): out.append({"sku": sku, "status": "no_quote", "http": st}); continue
         total, n = int(q["total"]), len(q.get("units") or []) or qty
         if total / n > 0.65 * c["list_price"]: out.append({"sku": sku, "status": "too_dear", "unit_cost": total // n}); continue
-        if total > 0.10 * bal or bal - total < floor: out.append({"sku": sku, "status": "cash_guard", "total": total}); continue
+        if total > 0.10 * bal or bal - total < max(floor, int(cj.get("breadth_floor", 0)) if sku not in core else floor): out.append({"sku": sku, "status": "cash_guard", "total": total}); continue
         if any(r["quote"] == q["quote"] for r in rec): continue
         rec.append({"quote": q["quote"], "sku": sku, "total": total, "status": "sending", "ts": time.time()})
         p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps(rec[-300:]))
