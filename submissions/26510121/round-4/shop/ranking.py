@@ -6,7 +6,7 @@ import json
 
 ACTIVITY = frozenset({"settle", "supply", "result", "review", "broken", "refund", "expire", "storage", "bankrupt"})
 OWN_LOG_ACTIONS = {"warehouse_quote": "도매 견적", "warehouse_pay": "도매 지급", "update_public_card": "카드 갱신",
-                   "reply": "응대", "checkout": "checkout 발급"}
+                   "reply": "응대", "checkout": "checkout 발급", "forum_campaign": "포럼 게시"}
 
 
 @dataclass(frozen=True)
@@ -107,6 +107,8 @@ def logged_own_action(entry, key):
         return None
     if action == "wholesale_ops" and args.get("op") in {"quote", "pay"}:
         action = f'warehouse_{args["op"]}'
+    if action == "forum_ops" and args.get("op") == "post":
+        action = "forum_campaign"
     if action not in OWN_LOG_ACTIONS:
         return None
     if action == "reply":
@@ -120,7 +122,8 @@ def logged_own_action(entry, key):
             result = outer.get("result", {})
             if isinstance(result, dict):
                 status = result.get("status")
-                if (kind, status) in {("warehouse_quote", 402), ("warehouse_pay", 200)} or result.get("ok") is True:
+                posted = kind == "forum_campaign" and type(result.get("post")) is int and result["post"] > 0
+                if posted or (kind, status) in {("warehouse_quote", 402), ("warehouse_pay", 200)} or result.get("ok") is True:
                     outcome = "confirmed"
                 elif type(status) is int and status >= 400 or outer.get("ok") is False:
                     outcome = "failed"

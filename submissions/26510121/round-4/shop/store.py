@@ -162,6 +162,12 @@ class Store:
         return [{"ref": ref, "observed_at": observed, "body": json.loads(body)}
                 for ref, observed, body in rows]
 
+    def observation(self, epoch, source, ref, as_of):
+        with self.connection() as db:
+            row = db.execute("SELECT body FROM observation WHERE epoch=? AND source=? AND ref=? AND recorded_at<=?",
+                             (epoch, source, ref, as_of)).fetchone()
+        return json.loads(row[0]) if row is not None else None
+
     def open_operation(self, op_id, epoch, kind, scope, request_ref, expires_at, now, units=()):
         units = tuple(sorted(units))
         if (

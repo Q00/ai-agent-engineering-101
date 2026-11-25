@@ -67,6 +67,7 @@ def support_route(*, payment_verified, settled, issue_reported, warranty_valid=F
 
 SUPPORT_REQUEST = re.compile(r"환불|반품|교환|파손|불량|깨졌|고장|오배송|잘못\s*(?:왔|받)|이중\s*(?:결제|지급)|돈이\s*나갔")
 ADDRESS = re.compile(r"0x[0-9a-fA-F]{40}")
+GOODWILL_WINDOW = 72 * 3600
 
 
 def support_acknowledgement(text):
@@ -89,6 +90,9 @@ class ReturnEvidence:
     payment_verified: bool
     verified_defect_at: int | None = None
     refund_tx: str | None = None
+    goodwill_promised: bool = False
+    return_requested_at: int | None = None
+    checkout_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -117,13 +121,17 @@ def return_plan(evidence, *, now):
     if (evidence.warranty_hours > 0 and type(defect) is int and evidence.settled_at <= defect <= now
             and defect - evidence.settled_at <= evidence.warranty_hours * 3600):
         return ReturnPlan("eligible_warranty_refund", order, evidence.price, evidence.verified_buyer)
+    requested = evidence.return_requested_at
+    if (evidence.goodwill_promised is True and type(requested) is int and evidence.settled_at <= requested <= now
+            and requested - evidence.settled_at <= GOODWILL_WINDOW):
+        return ReturnPlan("eligible_goodwill_refund", order, evidence.price, evidence.verified_buyer)
     return ReturnPlan("review_reported_return", order)
 
 
 def claim_warranty_refund(store, evidence, *, epoch, wallet, now, spendable_credits):
     """Reserve one full promised refund per order before the official wallet is called."""
     plan = return_plan(evidence, now=now)
-    if plan.action != "eligible_warranty_refund":
+    if plan.action not in {"eligible_warranty_refund", "eligible_goodwill_refund"}:
         return {"action": plan.action}
     op_id = "refund:" + sha256(json_text((epoch, plan.order)).encode("utf-8")).hexdigest()
     existing = store.operation_status(op_id)
@@ -156,3 +164,28 @@ def warranty_option(market, *, now, price, landed_cost, payment_cost=0, expected
         return False
     return (all(0 <= value <= 1 for value in (risk, base, covered))
             and covered * (margin - risk * (price + payment_cost)) > base * margin)
+
+
+def refund_campaign_ready(market, *, now, exposure, new_offer_prices, payout_ready, service_until, last_sale_at=None):
+    """Reserve enough cash for full merchandise-price refunds on all active promises."""
+    prices = tuple(new_offer_prices)
+    last_sale_at = now if last_sale_at is None else last_sale_at
+    if (not market.current(now) or payout_ready is not True or type(service_until) is not int
+            or type(last_sale_at) is not int or last_sale_at < now
+            or service_until < last_sale_at + GOODWILL_WINDOW or type(exposure) is not int or exposure < 0
+            or not prices or any(type(price) is not int or price <= 0 for price in prices)):
+        return False
+    return market.cash - market.committed_cash - market.cash_reserve >= exposure + sum(prices)
+
+
+def record_goodwill_checkout(store, *, epoch, checkout_id, price, now):
+    """Persist the explicit customer promise against the shop's own signed checkout ID."""
+    if (not isinstance(checkout_id, str) or not 1 <= len(checkout_id) <= 120
+            or type(price) is not int or price <= 0 or type(now) is not int or now < 0):
+        raise ValueError("invalid checkout promise")
+    old = store.observation(epoch, "goodwill_checkout", checkout_id, now)
+    if old is not None:
+        if old["price"] != price:
+            raise Conflict("existing checkout promise has a different price")
+        return False
+    return store.observe(epoch, "goodwill_checkout", checkout_id, now, now, {"price": price})

@@ -1,13 +1,16 @@
 """JSON boundary for shop-owned negotiation state inside a forged adapter."""
 
-from dataclasses import asdict, fields
+from base64 import urlsafe_b64decode
+from dataclasses import asdict, fields, replace
+import json
 from pathlib import Path
 
-from .aftercare import ReturnEvidence, claim_warranty_refund, return_plan
+from .aftercare import ReturnEvidence, claim_warranty_refund, record_goodwill_checkout, refund_campaign_ready, return_plan
+from .campaign import campaign_post, campaign_terms, clearance_price, record_campaign_price
 from .negotiation import Stock, Turn, negotiate
 from .opportunity import REQUEST_TTL, Shelf, record_unfilled_request, shortlist, unfilled_requests
 from .policy import Item, Lot, Market, Supply
-from .presence import demand_hints
+from .presence import PublicItem, current_items, demand_hints
 from .social import linked_market_facts
 from .store import Conflict, Store
 from .village import DemandWindow, choose_contextual_supply, public_context, record_window
@@ -163,7 +166,70 @@ def local_requested_stock(packet):
 def local_return(packet):
     """The official adapter must obtain original payment and defect evidence independently."""
     evidence = ReturnEvidence(**packet["evidence"])
+    store = None
+    if evidence.checkout_id or packet.get("claim"):
+        store = prepare_store()
+    if store is not None and evidence.checkout_id:
+        promise = store.observation(packet["epoch"], "goodwill_checkout", evidence.checkout_id, packet["now"])
+        evidence = replace(evidence, goodwill_promised=bool(promise and promise["price"] == evidence.price))
+    elif evidence.goodwill_promised:
+        evidence = replace(evidence, goodwill_promised=False)
     if not packet.get("claim"):
         return asdict(return_plan(evidence, now=packet["now"]))
-    return claim_warranty_refund(prepare_store(), evidence, epoch=packet["epoch"], wallet=packet["wallet"],
+    return claim_warranty_refund(store, evidence, epoch=packet["epoch"], wallet=packet["wallet"],
                                  now=packet["now"], spendable_credits=packet["spendable_credits"])
+
+
+def local_campaign_post(packet):
+    """Build a bounded promotion from registered sale conditions and verified inventory."""
+    info = dict(packet)
+    market, kind, now = Market(**info.pop("market")), info.pop("kind"), info.pop("now")
+    guarantee = info.pop("refund_readiness", None)
+    items = [PublicItem(**row) for row in info.pop("items")[:20]]
+    if not market.current(now):
+        return None
+    if kind in {"clearance", "flash", "special"}:
+        active = campaign_terms(prepare_store(), market.epoch, [item.sku for item in items], now)
+        if not active:
+            return None
+        info["live_prices"] = {sku: entry["price"] for sku, entry in active.items()}
+        info["valid_until"] = min(info["valid_until"], *(entry["valid_until"] for entry in active.values()))
+    refund_ready = False
+    if guarantee:
+        prices = info.get("live_prices") or {}
+        offer_prices = [prices.get(item.sku, item.price) * item.quantity for item in current_items(items, now)
+                        if type(prices.get(item.sku, item.price)) is int]
+        readiness = dict(guarantee, new_offer_prices=offer_prices, last_sale_at=info["valid_until"])
+        refund_ready = refund_campaign_ready(market, now=now, **readiness)
+    return campaign_post(kind, items, now, refund_ready=refund_ready, **info)
+
+
+def local_clearance(packet):
+    terms = dict(packet)
+    return clearance_price(Market(**terms.pop("market")), **terms)
+
+
+def local_goodwill_promise(packet):
+    """Call only for a signed checkout covered by the published, funded policy."""
+    terms = dict(packet)
+    store = prepare_store()
+    jwt = store.checkout_delivery(terms.pop("operation_id"))
+    if not jwt:
+        return False
+    try:
+        _, encoded, _ = jwt.split(".")
+        payload = json.loads(urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4)))
+    except (ValueError, UnicodeError):
+        return False
+    if not isinstance(payload, dict) or (payload.get("id"), payload.get("price")) != (terms["checkout_id"], terms["price"]):
+        return False
+    return record_goodwill_checkout(store, **terms)
+
+
+def local_campaign_prices(packet):
+    return {sku: entry["price"] for sku, entry in campaign_terms(prepare_store(), **packet).items()}
+
+
+def local_campaign_price(packet):
+    terms = dict(packet)
+    return record_campaign_price(prepare_store(), Market(**terms.pop("market")), **terms)

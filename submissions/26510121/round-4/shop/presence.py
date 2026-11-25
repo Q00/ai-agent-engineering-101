@@ -94,7 +94,7 @@ def card_description(items, now):
     return " ".join((SHOP_INTRO, SHOP_CONTACT, SHOP_SUPPORT)) + details
 
 
-def availability_reply(body, text, now, *, reserved_units=()):
+def availability_reply(body, text, now, *, reserved_units=(), live_prices=None):
     """Use the official inventory unit rows to answer simple A2A availability questions."""
     if not isinstance(text, str) or not text.strip():
         return {"defer": True}
@@ -140,7 +140,11 @@ def availability_reply(body, text, now, *, reserved_units=()):
     lines = []
     for (sku, name, grade, price), (qty, earliest) in list(groups.items())[:5]:
         end = datetime.fromtimestamp(earliest, KST).strftime("%Y-%m-%d %H:%M KST") if earliest is not None else "해당 없음"
-        lines.append(f"{name} ({sku}) {qty}개, {grade}등급, 기준가 {price} credits, 가장 빠른 유통기한 {end}")
+        offer = (live_prices or {}).get(sku)
+        price_text = f"기준가 {price} credits"
+        if type(offer) is int and 0 < offer < price:
+            price_text = f"할인가 {offer} credits (기준가 {price})"
+        lines.append(f"{name} ({sku}) {qty}개, {grade}등급, {price_text}, 가장 빠른 유통기한 {end}")
     return {"reply": "\n".join(lines) + "\n원하시는 수량과 필요한 시각을 알려주세요.", "state": "input_required"}
 
 

@@ -3,9 +3,11 @@ import unittest
 from dataclasses import replace
 from fractions import Fraction
 from pathlib import Path
+from unittest.mock import patch
 
-from shop.aftercare import ReturnEvidence, claim_warranty_refund, discount_option, review_draft, return_plan, support_route, warranty_option
+from shop.aftercare import GOODWILL_WINDOW, ReturnEvidence, claim_warranty_refund, discount_option, refund_campaign_ready, review_draft, return_plan, support_route, warranty_option
 from shop.policy import Market
+from shop.negotiation_bridge import local_return
 from shop.store import Store
 
 
@@ -77,6 +79,31 @@ class AftercareTests(unittest.TestCase):
                   "ordinary_conversion": Fraction(1, 2), "covered_conversion": Fraction(3, 4)}
         self.assertTrue(warranty_option(self.market, **inputs, expected_break_rate=Fraction(1, 100)))
         self.assertFalse(warranty_option(self.market, **inputs, expected_break_rate=Fraction(1, 3)))
+
+    def test_goodwill_is_a_separate_verified_72_hour_promise(self):
+        evidence = ReturnEvidence("order", "0x" + "1" * 40, 100, 5700, 0, True,
+                                  goodwill_promised=True, return_requested_at=100 + GOODWILL_WINDOW)
+        self.assertEqual(return_plan(evidence, now=200 + GOODWILL_WINDOW).credits, 5700)
+        self.assertEqual(return_plan(replace(evidence, goodwill_promised=False), now=200 + GOODWILL_WINDOW).credits, 0)
+        self.assertEqual(return_plan(replace(evidence, return_requested_at=101 + GOODWILL_WINDOW),
+                                     now=200 + GOODWILL_WINDOW).credits, 0)
+        risk = {"now": 110, "exposure": 10_000, "new_offer_prices": [5700] * 7, "payout_ready": True,
+                "service_until": 110 + GOODWILL_WINDOW}
+        self.assertTrue(refund_campaign_ready(self.market, **risk))
+        self.assertFalse(refund_campaign_ready(self.market, **dict(risk, exposure=55_000)))
+        self.assertFalse(refund_campaign_ready(self.market, **dict(risk, payout_ready=False)))
+
+    def test_adapter_cannot_accept_a_buyer_claim_as_a_goodwill_promise(self):
+        with tempfile.TemporaryDirectory() as folder:
+            store = Store(Path(folder) / "store.sqlite")
+            store.initialize()
+            original = {"order": "case", "verified_buyer": "0x" + "2" * 40, "settled_at": 100,
+                        "price": 5700, "warranty_hours": 0, "payment_verified": True,
+                        "goodwill_promised": True, "return_requested_at": 120, "checkout_id": "signed-offer"}
+            with patch("shop.negotiation_bridge.prepare_store", return_value=store):
+                self.assertEqual(local_return({"epoch": "4", "now": 130, "evidence": original})["credits"], 0)
+                store.observe("4", "goodwill_checkout", "signed-offer", 90, 90, {"price": 5700})
+                self.assertEqual(local_return({"epoch": "4", "now": 130, "evidence": original})["credits"], 5700)
 
 
 if __name__ == "__main__":

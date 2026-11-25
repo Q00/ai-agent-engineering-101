@@ -72,6 +72,10 @@ class RankingTests(unittest.TestCase):
         self.assertNotIn("opaque", repr(action))
         self.assertNotIn("customer data", repr(action))
         self.assertIsNone(logged_own_action(dict(event, action="inspect_market"), "read"))
+        posted = {"action": "forum_ops", "ts": 25, "args": {"op": "post", "text": "promotion"},
+                  "observation": '{"ok":true,"result":{"post":1007}}'}
+        action = logged_own_action(posted, "forum")
+        self.assertEqual((action.kind, action.outcome), ("forum_campaign", "confirmed"))
 
     def test_public_audit_reconciles_old_card_and_sale_fees(self):
         state = board(10, 100, 1, 2)
