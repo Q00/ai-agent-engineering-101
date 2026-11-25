@@ -738,6 +738,59 @@ class Watch:
         if out["changes"]:
             pc["last"] = [f"{c['path']} {c['old']}→{c['new']}" for c in out["changes"]][:6]
 
+    def check_orders(self):
+        """After every new shop_a2a version, ask the shop the multi-item order cases of ops/test_multi_order.py once
+        (in a thread: about 20 s, no payment) and tell the agent what failed. Holds about 40 units for 4 minutes,
+        so it runs once per version, not on a clock."""
+        oc = self.ws.setdefault("orders", {})
+        port = self.run.get("port")
+        if oc.get("running") and time.time() - oc.get("started", 0) > 600:   # a restart or a dead thread left it set
+            oc["running"] = False
+        if not port or oc.get("running"):
+            return
+        if oc.get("done"):                                # the thread finished: report it here, in the main loop
+            r = oc.pop("done")
+            bad = [x for x in r["rows"] if not x["ok"]]
+            oc["last"] = {"ts": r["ts"], "version": r["version"], "passed": len(r["rows"]) - len(bad), "total": len(r["rows"]),
+                          "failed": [f"{x['label']} {x['msg'][:30]!r}: {'; '.join(x['problems'])[:120]}" for x in bad][:10]}
+            prev = oc.get("best", 0)
+            if len(r["rows"]) - len(bad) < prev:
+                self.alert("orders", "warn", f"여러 품목 주문 시험이 나빠짐: v{r['version']} {len(r['rows']) - len(bad)}/{len(r['rows'])} "
+                           f"(이전 최고 {prev}) → 에이전트에게 알림, 계속 나쁘면 shop_a2a 직전 판으로")
+            oc["best"] = max(prev, len(r["rows"]) - len(bad))
+            if bad and not self.dry:
+                lines = "\n".join(f"- {x['msg']!r} → {'; '.join(x['problems'])[:160]} (답: {x['said'][:120]!r})" for x in bad[:8])
+                self.tell_agent(text=f"[운영 감시] shop_a2a v{r['version']} 손님 주문 시험 {len(r['rows']) - len(bad)}/{len(r['rows'])} 통과. "
+                                f"실패한 문장:\n{lines}\n판매와 입고 창이 먼저이고, 그다음 a2a_new 시험에 이 문장들을 assert로 넣어 고친 뒤 shop_a2a를 교체하세요.")
+            return
+        f = self.dir / "tools" / "shop_a2a" / "forge.json"
+        try:
+            mt = f.stat().st_mtime
+            ver = (json.loads(f.read_text(encoding="utf-8")).get("version"))
+        except (OSError, ValueError):
+            return
+        if mt <= oc.get("seen", 0) or time.time() - mt < 60:      # give the kit a minute to load the new version
+            return
+        oc["seen"], oc["running"], oc["started"] = mt, True, time.time()
+        import threading
+        import test_multi_order as T
+
+        def go():
+            try:
+                rows = T.run_cases(port)
+            except Exception as e:  # noqa: BLE001
+                rows = [{"label": "-", "msg": "", "ok": False, "problems": [f"시험 오류 {type(e).__name__}: {e}"], "said": ""}]
+            try:
+                out = self.dir / "logs" / f"multi-order-test-{time.strftime('%m%d-%H%M')}.txt"
+                out.write_text("\n".join(f"[{'PASS' if x['ok'] else 'FAIL'}] {x['label']} {x['msg']!r} {'; '.join(x['problems'])}"
+                                         for x in rows) + "\n", encoding="utf-8")
+            except OSError:
+                pass
+            oc["done"] = {"ts": int(time.time()), "version": ver, "rows": rows}
+            oc["running"] = False
+
+        threading.Thread(target=go, daemon=True).start()
+
     def check_wallet(self):
         """Every 10 minutes: the wallet on chain against the ledger (ops/market_db.py reconcile). Money that arrived
         without a sale, or left without a lot, twice in a row with the same amount, is told."""
@@ -913,7 +966,7 @@ class Watch:
             for check in (lambda: self.check_kit(extra), lambda: self.check_endpoint(extra),
                           lambda: self.check_proxy(extra), lambda: self.check_market(extra, status),
                           lambda: self.check_credits(extra, status), self.check_logs, self.check_react,
-                          self.check_tools, self.check_probe, self.check_wallet, self.check_events, self.check_prices,
+                          self.check_tools, self.check_probe, self.check_orders, self.check_wallet, self.check_events, self.check_prices,
                           lambda: self.check_market_position(status),
                           lambda: self.check_wallet_disk(status),
                           self.archive_rotated_log,

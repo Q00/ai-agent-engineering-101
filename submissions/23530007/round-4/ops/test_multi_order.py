@@ -104,32 +104,46 @@ def check(said, data, want, missing, count):
     return problems, cos
 
 
+def run_cases(port=8810, only=None):
+    """Run the cases; returns one row per turn: {label, title, msg, took, ok, problems, checkouts, said}.
+    ops/watch.py calls this after every new shop_a2a version (check_orders)."""
+    stamp = time.strftime("%H%M%S")
+    rows = []
+    for cid, title, turns in CASES:
+        if only and cid != only:
+            continue
+        sender = f"주문시험{stamp}-{cid}"
+        for i, (msg, want, missing, count) in enumerate(turns):
+            try:
+                took, state, said, data = ask(port, msg, sender, 60)
+            except Exception as e:  # noqa: BLE001
+                took, said, data = 0.0, "", {}
+                problems, cos = [f"연결 실패 {type(e).__name__}"], []
+            else:
+                problems, cos = check(said or "", data or {}, want, missing, count)
+            if took > 5:
+                problems.append(f"느림 {took:.1f}초")
+            rows.append({"label": f"{cid}{'abcde'[i] if len(turns) > 1 else ''}", "title": title, "msg": msg,
+                         "took": round(took, 1), "ok": not problems, "problems": problems, "checkouts": cos,
+                         "said": said or ""})
+    return rows
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--only", type=int)
     ap.add_argument("--port", type=int, default=8810)
     a = ap.parse_args()
-    stamp = time.strftime("%H%M%S")
-    failed = 0
-    for cid, title, turns in CASES:
-        if a.only and cid != a.only:
-            continue
-        sender = f"주문시험{stamp}-{cid}"
-        for i, (msg, want, missing, count) in enumerate(turns):
-            took, state, said, data = ask(a.port, msg, sender, 60)
-            problems, cos = check(said or "", data or {}, want, missing, count)
-            if took > 5:
-                problems.append(f"느림 {took:.1f}초")
-            tag = "PASS" if not problems else "FAIL"
-            failed += bool(problems)
-            label = f"{cid}{'abcde'[i] if len(turns) > 1 else ''}"
-            print(f"[{tag}] {label} {title}: {msg!r} ({took:.1f}초)")
-            for c in cos:
-                print(f"       - {c.get('sku')} {(c.get('name') or '')[:28]} {c.get('price')}원 / 정가 {c.get('list')}")
-            for p in problems:
-                print(f"       ! {p}")
-            if problems:
-                print("       답: " + " / ".join(x.strip() for x in (said or "").splitlines())[:400])
+    rows = run_cases(a.port, a.only)
+    for r in rows:
+        print(f"[{'PASS' if r['ok'] else 'FAIL'}] {r['label']} {r['title']}: {r['msg']!r} ({r['took']:.1f}초)")
+        for c in r["checkouts"]:
+            print(f"       - {c.get('sku')} {(c.get('name') or '')[:28]} {c.get('price')}원 / 정가 {c.get('list')}")
+        for p in r["problems"]:
+            print(f"       ! {p}")
+        if r["problems"]:
+            print("       답: " + " / ".join(x.strip() for x in r["said"].splitlines())[:400])
+    failed = sum(not r["ok"] for r in rows)
     print(f"\n실패 {failed}건")
     return 1 if failed else 0
 

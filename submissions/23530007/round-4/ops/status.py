@@ -520,9 +520,13 @@ def collect(cfg):
             status["metrics"] = market_db.metrics(cfg)
         except Exception as e:                           # the summary still works without them
             extra["errors"].append(f"metrics: {type(e).__name__}: {e}")
-    probe = (read_json(cfg["state_dir"] / "watch_state.json", {}).get("probe") or {}).get("last")
+    ws = read_json(cfg["state_dir"] / "watch_state.json", {})
+    probe = (ws.get("probe") or {}).get("last")
     if probe:
         status["probe"] = {k: probe.get(k) for k in ("ts", "q", "s", "offer", "ok")}
+    orders = (ws.get("orders") or {}).get("last")      # multi-item order test after each shop_a2a version (watch check_orders)
+    if orders:
+        status["orders"] = orders
     adv = read_json(cfg["state_dir"] / "advice.json", None)
     if adv:
         status["advice"] = adv
