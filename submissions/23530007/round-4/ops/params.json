@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 98,
+  "version": 99,
   "price": {
     "long_life": {
       "d14": 0.96,
@@ -33,7 +33,8 @@
       "신선생선": -0.06,
       "과자": -0.05,
       "반찬/젓갈": 0.02,
-      "즉석조리식품": -0.06
+      "즉석조리식품": -0.12,
+      "계란": -0.1
     }
   },
   "hold_seconds": 240,
