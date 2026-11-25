@@ -255,7 +255,7 @@ def restock_blocked(c):
     msold3 = Counter(c.sku(d) for ts, w, d in c.settles if ts >= c.now - 3 * 3600)
     short = []
     for s, n in msold3.most_common(int(stock.get("fast_top", 8))):
-        need = max(2, round(n * 0.4 / 3 * float(stock.get("fast_cover_hours", 3))))
+        need = max(2, round(n * float(stock.get("fast_share", 0.4)) / 3 * float(stock.get("fast_cover_hours", 3))))
         if ours.get(s, 0) < need:
             short.append((s, c.name(s), ours.get(s, 0), need))
     bought = [ts for ts, d in c.supply if d.get("shop") == c.me and ts >= c.now - 2700]

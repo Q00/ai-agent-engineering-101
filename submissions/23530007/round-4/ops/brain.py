@@ -63,7 +63,7 @@ BOUNDS = {
     "stale.h24": (-0.20, 0.0), "stale.h48": (-0.35, 0.0), "plan.dead_market_hours": (6, 72), "plan.min_lot_units": (1, 6),
     "member.share": (0.0, 1.0), "member.loyal_discount": (0.0, 0.06),
     "price.match_gap": (0.0, 0.05), "price.match_min_margin": (1.05, 1.30),
-    "stock.fast_budget": (0, 500000), "stock.fast_top": (0, 15), "stock.fast_cover_hours": (1, 8),
+    "stock.fast_budget": (0, 500000), "stock.fast_top": (0, 15), "stock.fast_cover_hours": (1, 8), "stock.fast_share": (0.2, 1.0),
     "suggest.share": (0.0, 1.0),                         # add-on suggestion A/B: 0 = off, 1 = every customer (watch check_multi)
 }
 MAX_CHANGES = {"analyst": 2, "strategist": 4, "operator": 8, "auditor": 3}     # numbers one run may change (operator: a person or Claude Code by hand)
