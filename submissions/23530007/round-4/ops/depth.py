@@ -61,6 +61,39 @@ def targets(ctx):
     return out
 
 
+def flow_targets(c, new, params, now=None):
+    """User 11-26 23:10 KST: "재고는 줄이면서 신선한 제품들이 계속 들어오면서 동시에 나가도록 최적의 밸런스" and "재고가
+    약간 부족해도 돼". Flow mode (params depth.mode = "flow"): for every SKU in the targets, hold only the FRESH (grade A/B)
+    units that sell in the next H hours (H = 2 h for food keeping <= 48 h, 3 h up to 168 h, 4 h longer):
+        rate = max(our sales in 6 h, 0.35 x market sales in 6 h) / 6;  want = max(1, ceil(rate x H)) (2 for the top lines)
+    and buy only the shortfall, at most plan.qty_max a window: target = held (all grades) + min(qty_max, want - fresh).
+    C units never count as stock to sell (they convert 1-2%) and are not bought; they run off. A SKU with enough fresh
+    units gets target = held, so nothing is bought."""
+    now = now or time.time()
+    inv = ((S.read_json(c.cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
+    held, fresh = Counter(), Counter()
+    for u in inv:
+        held[u.get("sku")] += 1
+        if str(u.get("grade") or "")[:1] in ("A", "B"):
+            fresh[u.get("sku")] += 1
+    ours6, mkt6 = Counter(), Counter()
+    for ts, w, d in c.settles:
+        if ts >= now - 6 * 3600 and c.sku(d):
+            mkt6[c.sku(d)] += 1
+            if w == c.me:
+                ours6[c.sku(d)] += 1
+    qmax = int((params.get("plan") or {}).get("qty_max") or 4)
+    top = set((params.get("depth") or {}).get("top_fresh") or TOP_FRESH)
+    out = {}
+    for s in new:
+        hrs = (c.cat.get(s) or (None,) * 5)[4]
+        h = 2 if hrs and hrs <= 48 else 3 if hrs and hrs <= 168 else 4
+        rate = max(ours6[s], 0.35 * mkt6[s]) / 6
+        want = max(2 if s in top else 1, math.ceil(rate * h))
+        out[s] = held[s] + min(qmax, max(0, want - fresh[s]))
+    return out
+
+
 def update(cfg, ctx=None, dry=False):
     import detect
     c = ctx or detect.Ctx(cfg)
@@ -150,6 +183,8 @@ def update(cfg, ctx=None, dry=False):
     dp = params.get("depth") or {}
     owner_nb = list(dp.get("no_buy_owner") or [])
     nb_new = sorted(set(owner_nb) | set(slow))
+    if (dp.get("mode") or "") == "flow":                  # user 11-26 23:10: fresh flow, lean stock (flow_targets)
+        new = flow_targets(c, new, params)
     moved = set(new) != set(old) or nb_new != sorted(dp.get("no_buy") or []) or any(abs(new[s] - old.get(s, 0)) >= 3 for s in new)
     if moved and not dry:
         keep = {k: v for k, v in dp.items() if k not in ("targets", "extra", "no_buy", "no_buy_owner", "slow", "at", "_doc")}

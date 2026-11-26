@@ -36,6 +36,7 @@ PINNED = {
     "stock.fast_cover_hours": (2, "사용자 11-26 19:00: 잘 팔리는 품목은 2시간 판매분만"),
     "clear.hours": (36, "사용자 11-26 재고 털기: 36시간 안에 상할 재고는 원가 75%까지 정리 (21:00의 48시간·60%는 22:20 되돌림: 신선한 시금치까지 원가 아래로 팔림)"),
     "clear.cost_ratio": (0.75, "사용자 11-26 재고 털기: 원가 75%까지"),
+    "shelf.min_units": (120, "사용자 11-26 23:10: 재고는 줄이고 신선한 흐름 유지, '재고가 약간 부족해도 돼'"),
 }
 # goal -> (settings that move it, True if raising the setting makes the goal worse)
 HARMS = {
@@ -260,9 +261,27 @@ def run(cfg, ws=None, now=None):
                             for r in market_db.jsonl(cfg["dir"] / "logs" / "params.jsonl")[-200:])
             if old_wb:
                 per_window = max(per_window, 0.8 * old_wb)
+            # 11-26 23:10 (user approved: fresh flow inside a cash guard): the budget fell with sales (70k -> 20k by 23:00)
+            # and the 23:04 window could not buy eggs, 취나물 or tea (fbud). stock.flow: at least min_window per window while
+            # our cash is at or above cash_ok; under cash_floor at once low_window (no 20%/30-min smoothing); in between as
+            # computed. Depth flow targets (ops/depth.py) keep each purchase to the fresh shortfall, so stock still falls.
+            flow = stock.get("flow") or {}
+            force_low = False
+            if flow:
+                try:
+                    last = json.loads((cfg["dir"] / "logs" / "board.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+                    cash = next((x.get("cash") for x in last.get("shops") or [] if x.get("name") == cfg["name"]), None)
+                except (OSError, ValueError, IndexError):
+                    cash = None
+                if cash is not None and cash < float(flow.get("cash_floor") or 0):
+                    per_window, force_low = float(flow.get("low_window") or 20000), True
+                elif cash is not None and cash >= float(flow.get("cash_ok") or 0):
+                    per_window = max(per_window, float(flow.get("min_window") or 0))
             want = int(max(20000, min(250000, per_window / max(1, calls_per_window))) // 10000 * 10000)
             wb = int(max(20000, min(250000, per_window)) // 10000 * 10000)
-            if wb_recent and old_wb and wb < old_wb:
+            if force_low:
+                want = wb
+            if wb_recent and old_wb and wb < old_wb and not force_low:
                 want, wb = cur or want, old_wb
             if cur != want and (not cur or abs(want - cur) >= 0.15 * cur):
                 fixes.append({"path": "stock.fast_budget", "value": want,
