@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 512,
+  "version": 513,
   "price": {
     "long_life": {
       "d14": 0.96,
@@ -48,21 +48,21 @@
       "티슈/면봉/데오그란트": 0.02
     },
     "match": {
-      "G159be1f8": {
-        "A": 0.758,
-        "*": 0.727,
-        "n": 22,
-        "by": "골목상회",
-        "B": 0.609,
-        "C": 0.298
-      },
       "Gab7c8b3d": {
-        "C": 0.436,
-        "B": 0.533,
-        "*": 0.542,
-        "n": 22,
+        "B": 0.542,
+        "*": 0.581,
+        "n": 24,
+        "by": "SUNGJINHO",
+        "A": 0.712,
+        "C": 0.436
+      },
+      "G159be1f8": {
+        "B": 0.609,
+        "*": 0.691,
+        "n": 21,
         "by": "골목상회",
-        "A": 0.712
+        "C": 0.298,
+        "A": 0.893
       },
       "G0746760c": {
         "B": 0.612,
@@ -71,25 +71,26 @@
         "by": "SUNGJINHO",
         "A": 0.738
       },
+      "G35745411": {
+        "A": 0.596,
+        "*": 0.596,
+        "n": 14,
+        "by": "ddolcom 만물상",
+        "B": 0.583,
+        "C": 0.383
+      },
       "G02f9f99c": {
         "B": 0.579,
         "*": 0.589,
-        "n": 15,
+        "n": 14,
         "by": "SUNGJINHO",
         "A": 0.759
       },
-      "G35745411": {
-        "B": 0.558,
-        "*": 0.596,
-        "n": 13,
-        "by": "ddolcom 만물상",
-        "A": 0.596
-      },
       "G3c4127d8": {
-        "B": 0.606,
         "*": 0.606,
-        "n": 8,
-        "by": "SUNGJINHO"
+        "n": 6,
+        "by": "SUNGJINHO",
+        "B": 0.606
       },
       "G045659e8": {
         "B": 0.66,
@@ -110,18 +111,6 @@
         "n": 5,
         "by": "골목상회"
       },
-      "G1f5bc355": {
-        "B": 0.59,
-        "*": 0.59,
-        "n": 4,
-        "by": "ddolcom 만물상"
-      },
-      "G36ca7485": {
-        "B": 0.653,
-        "*": 0.653,
-        "n": 4,
-        "by": "ddolcom 만물상"
-      },
       "Gdd41552f": {
         "B": 0.567,
         "*": 0.567,
@@ -140,10 +129,11 @@
         "n": 4,
         "by": "SUNGJINHO"
       },
-      "Gd0204ca5": {
-        "*": 0.67,
-        "n": 3,
-        "by": "cheapest-in-town"
+      "G82c2dc86": {
+        "B": 0.72,
+        "*": 0.72,
+        "n": 4,
+        "by": "SUNGJINHO"
       },
       "G5c96ee78": {
         "*": 0.61,
@@ -157,11 +147,22 @@
         "n": 3,
         "by": "ddolcom 만물상"
       },
-      "G82c2dc86": {
-        "B": 0.72,
-        "*": 0.72,
+      "G36ca7485": {
+        "B": 0.653,
+        "*": 0.653,
         "n": 3,
-        "by": "SUNGJINHO"
+        "by": "ddolcom 만물상"
+      },
+      "G1f5bc355": {
+        "B": 0.59,
+        "*": 0.59,
+        "n": 3,
+        "by": "ddolcom 만물상"
+      },
+      "Gd0204ca5": {
+        "*": 0.67,
+        "n": 2,
+        "by": "cheapest-in-town"
       },
       "G08f8a849": {
         "B": 0.9,
@@ -173,33 +174,25 @@
     "match_gap": 0.02,
     "match_min_margin": 1.1,
     "market_avg": {
-      "G3c4127d8": {
-        "avg": 4730,
-        "n": 14
-      },
-      "G159be1f8": {
-        "avg": 2520,
-        "n": 30
-      },
-      "G1f5bc355": {
-        "avg": 5790,
-        "n": 5
-      },
       "G35745411": {
-        "avg": 6500,
-        "n": 20
-      },
-      "G02f9f99c": {
-        "avg": 9360,
-        "n": 17
+        "avg": 6420,
+        "n": 21
       },
       "G36ca7485": {
-        "avg": 4350,
-        "n": 6
+        "avg": 4270,
+        "n": 5
       },
       "Gab7c8b3d": {
-        "avg": 7610,
-        "n": 36
+        "avg": 7620,
+        "n": 38
+      },
+      "G159be1f8": {
+        "avg": 2510,
+        "n": 29
+      },
+      "G02f9f99c": {
+        "avg": 9310,
+        "n": 16
       },
       "G0746760c": {
         "avg": 3020,
@@ -220,6 +213,10 @@
       "G00b8acf0": {
         "avg": 3540,
         "n": 5
+      },
+      "G3c4127d8": {
+        "avg": 4650,
+        "n": 12
       },
       "G010b96aa": {
         "avg": 4930,
@@ -292,7 +289,7 @@
     "stale_c_mode": "optin"
   },
   "forum_minutes": 5,
-  "updated": "2026-11-26T23:19:42+09:00",
+  "updated": "2026-11-26T23:30:33+09:00",
   "updated_by": "pricer",
   "shelf": {
     "min_units": 120,
@@ -605,5 +602,38 @@
     "repost_approved": true,
     "repost_hours": 1,
     "why": "user 11-26 20:10 KST approved the text, every 1 h ('그 문안으로 1시간에 한번씩')"
+  },
+  "card": {
+    "description": "신선한 A·B등급 위주로, 계란 20구·취나물·총각김치·시금치·쌀·둥굴레차를 20분마다 조금씩 새로 들여놓습니다. 등급과 남은 기한은 시간 단위로 있는 그대로 알려 드립니다. 여러 가지를 말씀하시면 목록을 드리고 주문서는 하나씩, '다음'이라고 하시면 이어서 드립니다(buy에는 가게 이름만).",
+    "_doc": "owner-approved card text (11-27 00:50); ops/card.py uses it as is"
+  },
+  "forum": {
+    "feature": [
+      [
+        "Gab7c8b3d",
+        "계란 20구"
+      ],
+      [
+        "G159be1f8",
+        "취나물"
+      ],
+      [
+        "G0746760c",
+        "둥굴레차"
+      ],
+      [
+        "G02f9f99c",
+        "총각김치 2kg"
+      ],
+      [
+        "G35745411",
+        "시금치 1kg"
+      ],
+      [
+        "G3c4127d8",
+        "햅쌀 2kg"
+      ]
+    ],
+    "_doc": "owner-approved featured staples for the forum sign (11-27 00:50); tools/a2a_forum fo_feat reads it; shown only when held A/B and not marked down"
   }
 }

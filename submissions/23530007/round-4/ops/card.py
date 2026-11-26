@@ -82,6 +82,10 @@ def describe(cfg, now=None):
     if units >= 100:
         tags.append(f"진열 {units // 10 * 10}개 이상")
     head = (f"[{' · '.join(tags)}] " if tags else "") + (" · ".join(items) + ". " if items else "")
+    # 11-27 00:50 (user approved the exact text: "그 문안대로 둘 다 바꿔줘"): the owner's card text, when set, is used as is
+    fixed = (json.loads((Path(__file__).resolve().parent / "params.json").read_text(encoding="utf-8")).get("card") or {}).get("description")
+    if fixed:
+        return {"description": fixed, "items": items, "tags": tags, "deals_24h": dict(deals.most_common(3)), "units": units}
     return {"description": head + BODY, "items": items, "tags": tags, "deals_24h": dict(deals.most_common(3)), "units": units}
 
 
