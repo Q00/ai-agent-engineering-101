@@ -35,6 +35,8 @@ KST = 9 * 3600
 HINTS = {"혼자 삶": r"혼자|자취|1인", "아이 있음": r"아이|애들|아들|딸|손주|유치원|학교", "부모님과": r"부모님|어머니|아버지|시어머니|장모",
          "부부": r"남편|아내|집사람|와이프", "손님 접대": r"손님(이|들)? ?(오|온|와)|손님상|집들이|생일|제사|명절",
          "건강 신경": r"건강|다이어트|저염|당뇨|혈압", "아침 식사": r"아침|출근 전", "도시락": r"도시락|점심"}
+BOUGHT = r"샀어|샀습|샀고|구매했|결제했|결제됐|결제가 됐|결제를 마쳤"
+LOOKED = r"사지 않았|사지는 않|안 샀|구매하지 않|구매는 하지 않|결제하지 않|결제는 하지 않|주문하진 않|주문하지 않|확인만 했|둘러만|보기만 했"
 COMPLAIN = r"못 ?받|거절|실패|불만|짧|부족|오류|안 ?돼|안 ?됐|비싸|속았|틀렸|달랐|문제|불친절|환불"
 PRAISE = r"만족|좋았|좋아요|추천|친절|저렴|싸게|잘 ?샀|믿을|빠르|정확|정직|괜찮|감사"
 WORDS = ("계란", "두부", "김치", "쌀", "우유", "라면", "생수", "커피", "사과", "콩나물", "시금치", "고등어", "가자미", "취나물",
@@ -119,6 +121,7 @@ def build(cfg, now=None):
         for p in market_db.jsonl(cfg["state_dir"] / "forum_r4.jsonl"):
             if p.get("role") == "buyer":
                 posts[p.get("author")].append(p)
+        shop_names = sorted({r["name"] for r in db.execute("select distinct name from shops")}, key=len, reverse=True)
         names = set(buys) | set(said) | set(home) | set(posts)
         names = {n for n in names if n and re.search(r"-[0-9a-f]{4}$", str(n))}      # village households only
         day = time.strftime("%Y-%m-%d", time.gmtime(now + KST))
@@ -193,6 +196,24 @@ def build(cfg, now=None):
                     "household_hints": hints, "times_in_town": seen_town.get(n, 0), "spent_by_shop": {}}
             for x in b:
                 data["spent_by_shop"][x["shop"]] = data["spent_by_shop"].get(x["shop"], 0) + x["paid"]
+            # user 11-26: customers who looked and did not buy (their own forum words, or our offer with no purchase from
+            # us after it) in the last 24 h: the handler offers them a little less if they come back
+            look = None
+            last_ours_t = max((x["t"] for x in b if x["shop"] == cfg["name"]), default=0)
+            for p_ in sorted(fp, key=lambda p_: -(p_.get("ts") or 0)):
+                if (p_.get("ts") or 0) < now - 86400:
+                    break
+                tx = p_.get("text") or ""
+                if re.search(LOOKED, tx) and not re.search(BOUGHT, tx) and (p_.get("ts") or 0) > last_ours_t:
+                    shop = next((sh for sh in shop_names if sh in tx), None)
+                    look = {"at": int(p_["ts"]), "source": "forum", "where": shop, "said": tx[:160]}
+                    break
+            if not look and offs:
+                o_last = max(offs, key=lambda o: o.get("t", 0))
+                if o_last.get("t", 0) >= now - 86400 and o_last.get("t", 0) > last_ours_t + 60:
+                    look = {"at": int(o_last["t"]), "source": "our offer", "where": cfg["name"],
+                            "item": cat.get(o_last.get("sku"), (o_last.get("sku"),))[0][:40], "price": o_last.get("price")}
+            data["looked_no_buy"] = look
             lastours = next((x for x in reversed(b) if x["shop"] == cfg["name"]), None)
             data["last_from_us"] = {"item": cat.get(lastours["sku"], (lastours["sku"],))[0][:40], "t": int(lastours["t"]),
                                     "grade": lastours["grade"]} if lastours else None
@@ -235,7 +256,7 @@ def export(cfg, db):
                           "price": "cheap" if (r["price_to_list"] or 1) < 0.62 else ("not price-minded" if (r["price_to_list"] or 0) >= 0.8 else "normal"),
                           "asked_unmet": unmet[:4], "unmet_now_in_stock": now_held, "household": d.get("household_hints") or [],
                           "complains_often": "불만 많음" in (r["segment"] or ""), "refunded": d.get("refunds", 0),
-                          "last_buy_from_us": d.get("last_from_us")}
+                          "last_buy_from_us": d.get("last_from_us"), "looked_no_buy": d.get("looked_no_buy")}
     p = cfg["dir"] / "state" / "personas.json"
     tmp = p.with_suffix(".json.tmp")
     tmp.write_text(json.dumps({"built_at": int(time.time()), "customers": out}, ensure_ascii=False) + "\n", encoding="utf-8")

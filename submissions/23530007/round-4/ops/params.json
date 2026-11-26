@@ -209,7 +209,14 @@
         "n": 5
       }
     },
-    "match_over": 0.04
+    "match_over": 0.04,
+    "nudge": {
+      "on": true,
+      "discount": 0.02,
+      "valid_minutes": 10,
+      "once_per_day": true,
+      "_doc": "user 11-26: a customer who asks a price and hesitates (or looked and left in the last 24 h, personas.json looked_no_buy) gets 'buy now and it is 2% less' with a fresh checkout valid 10 min; once per customer per KST day; with the loyal bonus and referral at most 5% in all; never under the floor"
+    }
   },
   "hold_seconds": 240,
   "stock": {
