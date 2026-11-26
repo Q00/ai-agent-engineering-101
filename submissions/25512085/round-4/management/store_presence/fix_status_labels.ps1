@@ -14,6 +14,13 @@ function Replace-One($text, $old, $new) {
     if ([regex]::Matches($text, $old).Count -ne 1) { throw "Unexpected anchor: $old" }
     [regex]::Replace($text, $old, [Text.RegularExpressions.MatchEvaluator]{param($m) $new})
 }
+function Grant-ShopRead($path) {
+    $identity = 'NT TASK\Aquarium Market Shop'
+    & icacls.exe $path /grant:r "${identity}:(RX)" | Out-Null
+    if ($LASTEXITCODE) { throw 'Shop read grant failed' }
+    $rules = & icacls.exe $path
+    if ($LASTEXITCODE -or ($rules -join "`n") -notmatch 'NT TASK\\Aquarium Market Shop:[^\r\n]*\(RX\)') { throw 'Shop read grant not found' }
+}
 for ($i = 0; $i -lt $names.Count; $i++) {
     $p = Join-Path $dir $names[$i]
     if ((Get-Item -LiteralPath $p).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Unexpected link' }
@@ -39,10 +46,12 @@ try {
         $bak = Join-Path $worker "$tag-$i.before"
         [IO.File]::WriteAllBytes($tmp, $utf.GetBytes($data[$i]))
         Set-Acl -LiteralPath $tmp -AclObject (Get-Acl -LiteralPath $p)
-        & icacls.exe $tmp /grant:r 'NT TASK\Aquarium Market Shop:(RX)' | Out-Null
-        if ($LASTEXITCODE -or (Get-FileHash -LiteralPath $p).Hash -ne $hashes[$i]) { throw 'ACL or concurrent change' }
+        Grant-ShopRead $tmp
+        if ((Get-FileHash -LiteralPath $p).Hash -ne $hashes[$i]) { throw 'Concurrent change' }
         [IO.File]::Replace($tmp, $p, $bak)
         $done += $i
+        # Replace can retain the destination DACL instead of the staging DACL.
+        Grant-ShopRead $p
         if ($utf.GetString([IO.File]::ReadAllBytes($p)) -cne $data[$i]) { throw 'Asset verification failed' }
     }
     $http = & curl.exe --noproxy '*' --max-time 4 -s -o NUL -w '%{http_code}' http://127.0.0.1:8800/store-presence/index.html
@@ -53,6 +62,7 @@ try {
         $p = Join-Path $dir $names[$i]
         if ($utf.GetString([IO.File]::ReadAllBytes($p)) -ceq $data[$i]) {
             [IO.File]::Replace((Join-Path $worker "$tag-$i.before"), $p, (Join-Path $worker "$tag-$i.failed"))
+            Grant-ShopRead $p
         }
     }
     throw
