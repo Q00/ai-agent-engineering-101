@@ -30,6 +30,7 @@ from marketing_runner import check_source as check_marketing_source
 from marketing_agent import MarketingMind, NAMES as MARKETING_TOOLS
 from demand_agent import DemandMind
 from customer_flow import CustomerFlow
+from sale_handler import SaleHandler, NAME as SALE_HANDLER, permission_ok as sale_permission, verify as verify_sale_handler, answer as sale_answer
 from evidence_guard import EvidenceGuard
 from evidence_repair import EvidenceRepair
 from strategy.reactive import capture as capture_inquiry
@@ -196,7 +197,7 @@ url:'https://fixture.invalid/api/example',status:200,json:FAKE_RESPONSE}]} for t
 or mock dependencies within test. kit.market is https://fixture.invalid in tests. A passing
 test does NOT refresh live evidence: explicitly call the installed reader afterwards.
 Wallet safety cases separately execute run with kit.testing=False and a fake wallet.
-No tool handles/a2a shortcut: all inbound messages go through the shop's decision loop.
+Only shop_sale_handler may use handles:[a2a], for verified stock/price replies with no wallet, identity, network or writes. Complex customer turns still use the shop loop.
 Every shop tool call receives reserved args._shop_policy from the harness (ignore model-supplied values).
 It contains the effective policy version, calculated_terms per unit and ordered inventory targets.
 Forged quote tools MUST consume these opening prices/closing rules and record the policy version.
@@ -382,6 +383,8 @@ class RoleToolbox:
                     and not perm.get('write') and not perm.get('exec') and not perm.get('handles')
                     and perm.get('identity') == ['shop']
                     and perm.get('network') == [self.shared.ctx['market'].split('/')[2]])
+        if self.role == 'shop' and name == SALE_HANDLER:
+            return sale_permission(perm)
         if self.role in ("operations", "demand") or not name.startswith(self.role + "_"):
             return False
         if (not isinstance(perm, dict) or perm.get("handles") or perm.get("exec")
@@ -422,6 +425,10 @@ class RoleToolbox:
                 return {'test': 'deferred', **limit}
             replaced = repair_tasks({name: self.tools[name]}) if name in self.tools else []
             report = None
+            if name == SALE_HANDLER:
+                handler_report = verify_sale_handler(args)
+                if not handler_report['passed']:
+                    return {'test':'failed','error':'Independent reply handler contract failed','handler_contract':handler_report}
             if name == 'shop_evidence':
                 reader_report = self.shared.evidence_guard.verify(args)
                 if not reader_report['passed']:
@@ -437,7 +444,7 @@ class RoleToolbox:
                     checkout_repair_feedback(self.shared.root, name, result)
                     return result
             out = self.shared.forge(args)
-            if isinstance(out, dict) and out.get('test') == 'passed' and not args.get('permission', {}).get('wallet'):
+            if isinstance(out, dict) and out.get('test') == 'passed' and not args.get('permission', {}).get('wallet') and not args.get('permission', {}).get('handles'):
                 self.shared.repair_budget.installed_reader(name)
             if report and isinstance(out, dict) and out.get('test') == 'passed':
                 self.shared.safety.approve(name, self.shared.tools[name], report)
@@ -553,6 +560,7 @@ class PolicyModel:
         self.pending_events = lambda: []
         self.customer_flow = CustomerFlow(root)
         self.evidence_repair = EvidenceRepair(root)
+        self.sale_handler = SaleHandler(root)
         self.purchase_repair = PurchaseRepair(root)
         self.checkout_repair = CheckoutRepair(root)
         self.shop_flow = ShopFlow(root)
@@ -594,6 +602,9 @@ class PolicyModel:
                 if result is not None:
                     return result
             if not self.has_pending():
+                if state.get('new_trades_allowed'):
+                    result = self.sale_handler.complete(self.model,messages,self.toolbox,**kwargs)
+                    if result is not None: return result
                 if self.notify: self.notify(state)
                 result = self.shop_flow.complete(self.model, messages, self.toolbox, json.loads(context), state, **kwargs)
                 if result is not None:
@@ -671,6 +682,15 @@ class RoleMind(BaseMind):
                         capture_inquiry(self.root, event, self.ctx.get('shop_url'))
                 except OSError:
                     pass  # Continue serving the message even if its demand cache cannot be saved.
+                if SALE_HANDLER in self.toolbox.tools:
+                    state = self.owner.toolbox.safety.status(self.toolbox.tools)
+                    result = sale_answer(self.root,self.toolbox,event,json.loads(role_context(self.root,'shop')),state)
+                    if result is not None:
+                        event.answer = result
+                        event.done.set()
+                        self.step_log({'action':'sale_handler_reply','event_id':event.id,'reply':result['reply']})
+                        self.owner.wake_role('demand')
+                        return event
         delivered = super().deliver(event)
         if self.role == 'shop': self.owner.wake_role('demand')
         return delivered

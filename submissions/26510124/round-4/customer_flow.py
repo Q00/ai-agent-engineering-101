@@ -71,6 +71,9 @@ class CustomerFlow:
         if remaining < 12 or turn['calls'] >= 3:
             return reply(event, '요청을 받았습니다. 현재 재고·결제 조건 확인이 끝나지 않아 '
                          '이번 응답에서 결제서를 제공하지 못했습니다. 잠시 후 다시 문의해 주세요.')
+        from sale_handler import answer
+        fast = answer(self.root, toolbox, event, context, preparation)
+        if fast is not None: return reply(event, fast['reply'])
         allowed = {'reply'}
         issues = preparation.get('evidence_issues', [])
         data = read_evidence(self.root, 'shop', now)
