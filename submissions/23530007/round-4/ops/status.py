@@ -374,6 +374,7 @@ def chain_balances(cfg, st, facts, card):
 
 
 # the plan to pass the board's #1, shown under the board card (user 11-26); keep it in step with what is running
+NEG_FEATS = ("expired", "grade_c", "neg", "own_dislikes", "grants")   # stored negative in the model (fewer is better)
 BOARD_PLAN = [
     "현금은 이미 학생 1위: 점수에서 가장 큰 항목이라 유지 (가격 소폭 인상으로 이익률 회복)",
     "재고 원가를 줄이기: 141만 → 90만(진행 중) → 60만. 진열은 220개 이상 유지 (220~350개는 점수 차이 없음)",
@@ -602,7 +603,10 @@ def collect(cfg):
             "history": [[s0["ts"], next((x["rank"] for x in s0["shops"] if x["name"] == cfg["name"]), None),
                          next((x["name"] for x in s0["shops"] if x.get("rank") == 1), None)] for s0 in snaps[-200:]],
             "model": {"at": bm.get("at"), "snapshots": bm.get("snapshots"), "pair": bm.get("holdout_pair_accuracy"), "top1": bm.get("holdout_top1"),
-                      "lose": [dict(g, ko=ko.get(g.get("feature"), g.get("feature"))) for g in (bm.get("where_we_lose_to_first") or [])[:6]],
+                      "lose": [dict(g, ko=ko.get(g.get("feature"), g.get("feature")),
+                                    ours=abs(g.get("ours") or 0) if g.get("feature") in NEG_FEATS else g.get("ours"),
+                                    first=abs(g.get("first") or 0) if g.get("feature") in NEG_FEATS else g.get("first"))
+                               for g in (bm.get("where_we_lose_to_first") or [])[:6]],
                       "win": [dict(g, ko=ko.get(g.get("feature"), g.get("feature"))) for g in (bm.get("where_we_win") or [])[:4]]},
             "plan": BOARD_PLAN}
     except Exception as e:  # noqa: BLE001
