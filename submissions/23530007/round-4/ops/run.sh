@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Round 4 operations: one tmux session with four windows (proxy, agent, watch, brain) that keeps the agent running.
+# Round 4 operations: one tmux session with five windows (proxy, agent, watch, brain, share: info desk report links) that keeps the agent running.
 #
 #   ops/run.sh start [options]   start the session (or bring back windows that died)
 #   ops/run.sh stop  [options]   stop the kit, then the session
@@ -532,6 +532,37 @@ watch_loop() {
   done
 }
 
+share_loop() {                       # ops/share_server.py + a quick tunnel: one-file report links for other shops (live only)
+  load_env "$1"
+  trap 'STOP=1' INT TERM HUP
+  local port=8820 log="$DIR/logs/share_tunnel.log" urlf="$DIR/state/infodesk/share_url.txt" spid="" tpid="" url
+  mkdir -p "$DIR/state/infodesk"
+  while [ -z "${STOP:-}" ]; do
+    # adopt a server and tunnel already running (links already sent keep working: a new quick tunnel = a new address)
+    if curl -s -m 3 -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/" 2>/dev/null | grep -q 404 && \
+       pgrep -f "^cloudflared tunnel --no-autoupdate --url http://127\.0\.0\.1:$port\$" >/dev/null; then
+      url=$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' "$log" 2>/dev/null | tail -1)
+      [ -n "$url" ] && [ "$(cat "$urlf" 2>/dev/null)" != "$url" ] && printf '%s\n' "$url" > "$urlf" && say "공유 링크 주소: $url"
+      sleep 60 & wait $!
+      continue
+    fi
+    pkill -f "^cloudflared tunnel --no-autoupdate --url http://127\.0\.0\.1:$port\$" 2>/dev/null
+    pkill -f "share_server\.py serve --port $port" 2>/dev/null
+    say "공유 서버와 터널 시작 (포트 $port). 터널 주소가 바뀌면 이전에 보낸 링크는 열리지 않습니다"
+    "$PY" -I -u "$OPS/share_server.py" serve --port "$port" & spid=$!
+    PATH=$SAFE_PATH cloudflared tunnel --no-autoupdate --url "http://127.0.0.1:$port" >> "$log" 2>&1 & tpid=$!
+    sleep 15 & wait $!
+    url=$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' "$log" 2>/dev/null | tail -1)
+    [ -n "$url" ] && printf '%s\n' "$url" > "$urlf" && say "공유 링크 주소: $url"
+    while [ -z "${STOP:-}" ] && kill -0 "$spid" 2>/dev/null && kill -0 "$tpid" 2>/dev/null; do sleep 30 & wait $!; done
+    kill "$spid" "$tpid" 2>/dev/null
+    [ -n "${STOP:-}" ] && break
+    say "공유 서버나 터널이 멈춤: 30초 뒤 다시 시작"
+    sleep 30 & wait $!
+  done
+  kill "$spid" "$tpid" 2>/dev/null
+}
+
 # --- commands
 
 window_cmd() {                      # each window starts from an empty environment (nothing inherited from tmux)
@@ -552,6 +583,7 @@ new_session() {                      # a placeholder window first, so every real
   new_window agent
   new_window watch
   [ "$PROXY_MODE" = 1 ] && new_window brain
+  [ "$MODE" = live ] && new_window share
   tmux kill-window -t "=$SESSION:init" 2>/dev/null
   tmux select-window -t "=$SESSION:agent" 2>/dev/null
   return 0
@@ -612,6 +644,7 @@ cmd_start() {
   if tmux has-session -t "=$SESSION" 2>/dev/null; then
     local want=(agent watch) name dead
     [ "$PROXY_MODE" = 1 ] && want=(proxy agent watch brain)
+    [ "$MODE" = live ] && want+=(share)
     for name in "${want[@]}"; do
       dead=$(tmux list-windows -t "=$SESSION" -F '#{window_name} #{pane_dead}' | awk -v n="$name" '$1 == n {print $2}')
       if [ -z "$dead" ]; then new_window "$name"; say "창 $name 새로 만듦"
@@ -651,7 +684,7 @@ stop_kit() {                         # Ctrl-C to the kit, then wait up to 25 s f
 live_panes() { tmux list-panes -s -t "=$SESSION" -F '#{pane_pid} #{pane_dead}' 2>/dev/null | awk '$2 == 0 {print $1}'; }
 
 loop_procs() {                       # every loop process of this folder (the loops and their subshells)
-  pgrep -f -- "run\.sh (agent|proxy|watch|brain)-loop $(printf '%s' "$ENVFILE" | sed 's/[][\.*^$]/\\&/g')" 2>/dev/null
+  pgrep -f -- "run\.sh (agent|proxy|watch|brain|share)-loop $(printf '%s' "$ENVFILE" | sed 's/[][\.*^$]/\\&/g')" 2>/dev/null
 }
 
 cmd_stop() {
@@ -792,6 +825,7 @@ main() {
     proxy-loop) proxy_loop "$@" ;;
     watch-loop) watch_loop "$@" ;;
     brain-loop) brain_loop "$@" ;;
+    share-loop) share_loop "$@" ;;
     *) sed -n '2,/^set -uo/{/^#/s/^# \{0,1\}//p}' "${BASH_SOURCE[0]}"; exit 2 ;;
   esac
 }
