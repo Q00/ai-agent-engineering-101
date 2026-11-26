@@ -356,26 +356,28 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0):
     items, total = [], 0
     ranked = sorted(top, key=lambda t: (t["sku"] not in sold_out and t["sku"] not in selling,          # proven here first,
                                         -rate.get(t["sku"], 0) * avg_net.get(t["sku"], 0), -t["sold"]))   # by the money its own A/B demand brings an hour   # what sold out here first, then the market's best sellers
+    skipped = {}                                         # why a SKU proven here is not in the plan (read by HQ and the diagnosis)
+    why = lambda t, r: (t["sku"] in sold_out or t["sku"] in selling) and skipped.setdefault(t["sku"], f'{str(t["name"])[:18]}: {r}')
     for t in ranked:
         lp = t.get("list_price") or 0
         if t.get("kind") != "food" or not lp or lp > 30000 or t["sku"] in held \
                 or (t["sold"] < MIN_SOLD and t["sku"] not in sold_out and t["sku"] not in selling):   # proven here: the market count does not gate it (11-26: Kona coffee, sold out here, fell out at 4 market sales)
-            continue
+            why(t, 'held (A/B on the shelf at depth) or not food / over 30,000 / too few market sales'); continue
         max_unit_cost = int((t["median_price"] * 0.97 * 0.99 - 210 - GAS_SHARE) / 1.10)   # our floor <= our target price
         mine = ours.get(t["sku"]) or {}
         expect = int(mine["cost_sum"] / mine["cost_qty"]) if mine.get("cost_qty") else int(lp * 0.55)   # what we paid; else 55% of list
         if expect * 0.92 > max_unit_cost:
-            continue                                                     # no margin even at a good draw; the supply tool
+            why(t, 'no margin even at a good draw (cost against the market median)'); continue                                                     # no margin even at a good draw; the supply tool
         # refuses any quote above max_unit_cost, so a plan line never costs more than a look. (11-25 19:20-19:30: the
         # test was "60% of list > max" and it dropped eggs and kimchi, our two best sellers, while eggs were at 0.)
         margin = int(t["median_price"] * 0.97 * 0.99 - 210 - expect - GAS_SHARE)   # at our price: 3% under the median
         if margin < (MIN_MARGIN // 2 if t["sku"] in sold_out or t["sku"] in selling else MIN_MARGIN):   # proven here: half the bar
-            continue                                                     # sells, but leaves too little (cheap items)
+            why(t, 'margin under the bar'); continue                                                     # sells, but leaves too little (cheap items)
         asked = next((w for w in wanted if w in str(t.get("name")) or w in str(t.get("category"))), None)
         new_ok = st.get("new_skus", True) or any(c in (t.get("category") or "") for c in st.get("new_sku_categories") or []) \
             or (asked is not None and trials < trial_max and (stock or {}).get(t["sku"], 0) == 0 and t["sku"] not in ours)
         if not new_ok and t["sku"] not in sold_out and t["sku"] not in selling:
-            continue                                                     # HQ: no new SKUs until sales are normal
+            why(t, 'new SKUs are off'); continue                                                     # HQ: no new SKUs until sales are normal
         d = depth_of(t["sku"])
         n = min(qty, d - have[t["sku"]]) if t["sku"] in selling else min(d, 4) if t["sku"] in sold_out else qty
         proven = t["sku"] in sold_out or t["sku"] in selling
@@ -384,21 +386,21 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0):
             sellable = have.get(t["sku"], 0)                                          # A and B units only (C is taken off above)
             need = math.ceil(r * hours - sellable) if r else (1 if sellable <= 0 and shelf.get(t["sku"], 0) > 24 else 0)   # no A/B sale in a day: one unit to ask the market again, never of what keeps a day
             if need <= 0:
-                continue                                 # the shelf already covers what should sell
+                why(t, 'the A/B shelf already covers the next hours of demand'); continue                                 # the shelf already covers what should sell
             if 0.85 * avg_net.get(t["sku"], t["median_price"] * 0.97 * 0.96 - 210) - expect - GAS_SHARE <= 0:
-                continue                                 # with one unit in four drawn at grade C, it does not pay
+                why(t, 'does not pay with one unit in four drawn at C'); continue                                 # with one unit in four drawn at grade C, it does not pay
             n = min(n, need)
         f = family(t["name"])
         if f:                                            # the family's units on the shelf and already in this plan count
             room = d - fam.get(f, 0)
             if room <= 0:
-                continue
+                why(t, 'family already at depth'); continue
             n = min(n, room)
             fam[f] = fam.get(f, 0) + n
         if len(held) + len(selling) + len(items) >= max_skus + (t["sku"] in selling):
             break
         if total + expect * n > cap_window:
-            continue                                     # over this window's budget: a cheaper line further down may still fit
+            why(t, "over this window's budget"); continue                                     # over this window's budget: a cheaper line further down may still fit
         total += expect * n
         items.append({"sku": t["sku"], "name": t["name"], "qty": n, "max_unit_cost": max_unit_cost,
                       # top_up: the supply tool skips an SKU it holds unless this is set (C units on the shelf made it skip 74 lines in
@@ -411,6 +413,8 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0):
                       else "new: sells often at other shops"})
         if asked and t["sku"] not in ours and t["sku"] not in sold_out and t["sku"] not in selling: trials += 1
     return {"generated_at": int(now), "valid_seconds": 2400, "by": "HQ marketing rule (no model)",
+            "skipped": {**{k: f'{str((catalog or {}).get(k, {}).get("name"))[:18]}: not in the six-hour market sales sheet' for k in (sold_out | set(selling))
+                             if k not in skipped and all(i["sku"] != k for i in items)}, **{k: v for k, v in skipped.items() if all(i["sku"] != k for i in items)}},
             "max_total_credits": cap_window, "revenue_6h": int(rev6), "bought_6h": int(bought6), "spend_ratio": spend_ratio, "cash_round": int(cash_round),
             "projection": {"market_trend": round(trend, 2), "demand_in_6h": int(potential), "may_spend_6h": int(spend_ratio * potential),
                            "already_spent_6h": int(bought6), "this_plan": int(total), "shelf_can_bring_6h": int(servable), "cash_round_in_6h": int(cash_round + servable - total)}, "max_stock_cost": int(st.get("max_stock_cost", 600000)),

@@ -122,7 +122,7 @@ def main():
         care = json.loads((root / "data" / "care.json").read_text(encoding="utf-8"))
         paid = {k: max((n.get("ts", 0) for n in v if n.get("kind") == "refunded"), default=0) for k, v in care.items()}
         # paid back within a day: a later "was it really refunded?" is answered with the hash (11-26 05:44), not a new request
-        refunds = [x for x in refunds if x["ts"] - paid.get(x.get("from"), 0) > 86400]
+        refunds = [x for x in refunds if not paid.get(x.get("from"))]     # paid back once: later "did it arrive?" questions are answered, not owed (최나래 asked three times)
     except (OSError, ValueError, AttributeError):
         pass
 
