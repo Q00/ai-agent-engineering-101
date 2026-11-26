@@ -27,7 +27,7 @@ sys.path.insert(0, str(OPS))
 import market_db  # noqa: E402
 import status as S  # noqa: E402
 
-AGENT_NAME = "만복이"      # user 11-26: the agent speaks as itself, with an old, warm name (not as the operator)
+AGENT_NAME = "덕배"        # user 11-26: the agent speaks as itself, with an old, warm name (not as the operator)
 RIVALS = ["SUNGJINHO", "골목상회", "아마-ZONE"]       # largest sellers after us: no demand / price products for them
 WITHHELD = "the board rank model itself (weights, method) and our own diagnosis are not for sale (user 11-26: '모델을 주는건 아닌거같아')"
 CATALOG = {
