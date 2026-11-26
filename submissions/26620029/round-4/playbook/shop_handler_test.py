@@ -65,6 +65,10 @@ def test(run, kit):
     assert r2["data"]["unit"] == r1["data"]["unit"], r2                         # held for this customer: theirs to buy
     rb2 = run({"text": "계란 살게요", "claimed_from": "손님B", "_sim": sim, "_now": now + 40}, kit)
     assert not rb2.get("data") and "없습니다" in rb2.get("reply", ""), rb2   # held for another customer: no checkout, said plainly
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    rd = run({"text": "", "data": {"acceptable": ["S2"], "budget": 20000}, "_sim": sim, "_now": now}, kit)
+    assert rd["data"]["sku"] == "S2", rd                                          # a structured request from an agent buyer
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     rs = run({"text": "S4 있나요?", "_sim": sim, "_now": now}, kit)
     assert rs["data"]["sku"] == "S4" and "options" not in rs["data"], rs        # SKU code, one checkout only
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)

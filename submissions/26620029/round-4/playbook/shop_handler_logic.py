@@ -153,6 +153,10 @@ def run(args, kit):
 
 def _run(args, kit):
     text = str(args.get("text") or "").strip()
+    d = args.get("data")
+    if isinstance(d, dict) and (d.get("sku") or d.get("acceptable")):   # agent buyers send {sku} or {acceptable: [sku], budget} (as yms979's card invites)
+        skus = [d["sku"]] if d.get("sku") else [str(x) for x in d.get("acceptable") or []]
+        text = (text + " " + " ".join(skus) + " 살게요").strip()
     hist = " ".join(str(h.get("text", "")) if isinstance(h, dict) else str(h) for h in (args.get("history") or [])[-4:])
     if not text or any(w in text for w in DEFER): return {"defer": True}
     now = float(args.get("_now") or time.time()) if kit.testing else time.time()

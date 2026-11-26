@@ -56,7 +56,7 @@ def run(args, kit):
         price = g["aged"](u, price, now)
         if sku in tsale: price = min(price, int(tsale[sku]))
         name = " ".join(u.get("name", sku).replace("[", " ").replace("]", " ").split()[:4])
-        rows.append((b["left"] if b["left"] is not None else 1e9, f"{name} {b['n']}개({u.get('grade')}등급, {b['left']:.0f}시간 남음, {price:,})" if b["left"] is not None else f"{name} {b['n']}개({u.get('grade')}등급, {price:,})"))
+        rows.append((b["left"] if b["left"] is not None else 1e9, f"{name}(SKU {sku}) {b['n']}개 {u.get('grade')}등급 {b['left']:.0f}시간 남음 {price:,}" if b["left"] is not None else f"{name}(SKU {sku}) {b['n']}개 {u.get('grade')}등급 {price:,}"))
     topic = TOPICS[i % len(TOPICS)]
     if i % 2 == 0 and any(r[0] < 12 for r in rows): topic = TOPICS[1]      # every other post leads with what expires soon
     rows.sort(key=lambda r: r[0])
@@ -68,7 +68,7 @@ def run(args, kit):
         sold = " 최근 판매(장부 번호로 확인할 수 있습니다): " + ", ".join(f"#{e['seq']} {' '.join(str(e['data'].get('name', ''))[:24].split()[:3])} {int(e['data'].get('amount', 0)):,}" for e in mine[-5:]) + "."
     try: ad = " " + json.loads(pathlib.Path("playbook/loyalty.json").read_text(encoding="utf-8"))["ad"]
     except Exception: ad = ""
-    text = f"[ddolcom 만물상] {topic}: " + "; ".join(pick[:10]) + "." + sold + ad + " 가격은 크레딧, 정가보다 쌉니다. 상품 이름을 말씀하시면 바로 결제서를 드립니다. 몇 식구인지, 언제까지 드실지 말씀하시면 맞는 것으로 골라 드립니다."
+    text = f"[ddolcom 만물상] {topic}: " + "; ".join(pick[:10]) + "." + sold + ad + " 상품명이나 SKU로 물어보시고, 결제할 때는 buy에 가게 이름(ddolcom 만물상)만 넣으시면 받은 결제서로 바로 됩니다. 가격은 크레딧, 정가보다 쌉니다. 상품 이름을 말씀하시면 바로 결제서를 드립니다. 몇 식구인지, 언제까지 드실지 말씀하시면 맞는 것으로 골라 드립니다."
     if isinstance(st, dict) and text == st.get("last"): return {"posted": False, "why": "same as the last post"}
     if sim: return {"posted": False, "text": text, "refs": refs}
     r = httpx.post(kit.market + "/api/forum", headers=h, json={"text": text[:1900], "refs": refs}, timeout=20)
