@@ -1,0 +1,17 @@
+test_scripted_customer_flow_uses_real_tools_and_exact_signed_checkout (test_sourcing.SourcingTests.test_scripted_customer_flow_uses_real_tools_and_exact_signed_checkout) ... FAIL
+
+======================================================================
+FAIL: test_scripted_customer_flow_uses_real_tools_and_exact_signed_checkout (test_sourcing.SourcingTests.test_scripted_customer_flow_uses_real_tools_and_exact_signed_checkout)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\user\AgenticAI\ai-agent-engineering-101\submissions\26512073\round-4\test_sourcing.py", line 230, in test_scripted_customer_flow_uses_real_tools_and_exact_signed_checkout
+    self.assertEqual(mind.sourcing.due_at_window(window)[0]['id'],source_id)
+AssertionError: 'src-68800b9bd417dd78e92f' != 'src-8db2d404700ff4b12718'
+- src-68800b9bd417dd78e92f
++ src-8db2d404700ff4b12718
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.076s
+
+FAILED (failures=1)

@@ -1,10 +1,12 @@
 """Offline missing-SKU follow-up checks; no real purchasing or customer contacts."""
 import json
+import contextlib
 from pathlib import Path
 import sys
 import tempfile
 import types
 import unittest
+import httpx
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parent
@@ -163,6 +165,88 @@ class SourcingTests(unittest.TestCase):
     def test_closing_requires_a_reason(self):
         with self.assertRaisesRegex(ValueError,'concrete reason'):
             self.queue.update({'action':'update','id':self.id,'status':'closed'})
+
+    def test_scripted_customer_flow_uses_real_tools_and_exact_signed_checkout(self):
+        # Operator-authored protocol simulation, NOT a live model/customer or settlement.
+        wallet=kit.maroo.Wallet.generate()
+        market='https://market.ourolabs.ai'
+        shop_url='https://offline-shop.invalid'
+        units=[]; payments=[]; calls=[]
+        quote={'quote':'offline-quote','total':1000,'expires_in':120,
+               'units':[{'unit':'sourced-unit','sku':'G12345678'}],
+               'pay':{'to':'0x'+'1'*40,'wei':'1000','data':'0x'}}
+        unit={'unit':'sourced-unit','sku':'G12345678','kind':'goods','grade':'B','cost':1000}
+        window={'open':False,'opens_at':200,'closes_at':380}
+        def pay(*args,**kwargs):
+            payments.append((args,kwargs));return '0x'+'a'*64
+        sdk=types.SimpleNamespace(market=market,name='offline-shop',shop_url=shop_url,
+            token=lambda role:'offline-token',address=lambda role:wallet.address,
+            sign_jwt=lambda payload,role:kit.mk.jwt_sign(wallet,payload),pay=pay)
+        implementations={}
+        for name in ('wholesale_quote','wholesale_buy','issue_checkout','market_snapshot'):
+            namespace={}
+            exec(compile((ROOT/'tools'/name/'logic.py').read_text(encoding='utf-8'),name,'exec'),namespace)
+            implementations[name]=namespace['run']
+        def request(method,url,**kwargs):
+            path=str(url).removeprefix(market)
+            if method=='GET' and path=='/api/inventory':data={'units':list(units),'restock':dict(window),'balance':5000000};status=200
+            elif method=='GET' and path=='/api/restock':data=dict(window);status=200
+            elif method=='GET' and path=='/api/chain':data={'credit_wei':1,'market_address':'0x'+'1'*40};status=200
+            elif method=='POST' and path=='/api/supply':
+                body=kwargs['json']
+                if 'sku' in body:
+                    self.assertTrue(window['open']);self.assertEqual(body,{'sku':'G12345678','qty':1})
+                    data=quote;status=402
+                else:
+                    self.assertEqual(body,{'quote':'offline-quote','tx_hash':'0x'+'a'*64})
+                    units.append(unit);data={'ok':True};status=200
+            else:raise AssertionError(('Unexpected HTTP operation',method,path))
+            return httpx.Response(status,json=data,request=httpx.Request(method,url))
+        def tool_call(name,args):
+            calls.append(name)
+            return {'ok':True,'result':implementations[name](args,sdk)}
+        toolbox=types.SimpleNamespace(tools={k:{} for k in implementations},listing=lambda:'offline fixture tools',call=tool_call)
+        mind=kit.Mind(self.root,{'max_steps':15},None,toolbox,
+            {'name':'offline-shop','market':market,'shop_url':shop_url,'addresses':{'shop':wallet.address}},['shop'])
+        def cycle(moves,events):
+            scripted=iter(moves)
+            def complete(messages):
+                move=next(scripted)
+                if callable(move):move=move(messages)
+                return json.dumps(move)
+            mind.model=types.SimpleNamespace(complete=complete)
+            mind.run_once(events)
+        def action(name,**args):return {'action':name,'args':args}
+        with contextlib.chdir(self.root),patch('httpx.get',side_effect=lambda url,**kw:request('GET',url,**kw)),patch('httpx.post',side_effect=lambda url,**kw:request('POST',url,**kw)),patch.object(kit,'log'):
+            inquiry=mind.deliver(kit.Event('a2a','buyer','Need one B-grade G12345678. Can you source it?',task='flow-task'))
+            source_id=inquiry.sourcing_request_ids[0]
+            cycle([action('market_snapshot',kind='inventory'),
+                   action('reply',to=inquiry.id,text='Wholesale is closed. Can you wait and accept B grade, price 1500, no installation or warranty?',state='input_required'),
+                   action('sleep',seconds=60)],[inquiry])
+            self.assertEqual(inquiry.answer['state'],'input_required')
+            self.assertEqual(mind.sourcing.summary()[0]['status'],'waiting_wholesale')
+            self.assertFalse(payments)
+            window['open']=True
+            self.assertIn(source_id,[r['id'] for r in mind.sourcing.due_at_window(window)])
+            confirm=mind.deliver(kit.Event('a2a','buyer','Yes. One B-grade G12345678 at 1500, no installation or warranty; I can wait.',task='flow-task'))
+            def send_checkout(messages):
+                observation=json.loads(messages[-1]['content'].removeprefix('Observation: '))
+                self.assertTrue(observation['ok'],observation)
+                self.assertEqual(mind.sourcing.read()['requests'][source_id]['status'],'stock_reserved')
+                return action('reply',to=confirm.id,checkout_ref=observation['result']['checkout_ref'],text='Your verified checkout is ready.',state='input_required')
+            cycle([action('source_request',action='update',id=source_id,agreed_terms=confirm.text),
+                   action('wholesale_quote',sku='G12345678',qty=1,source_request_id=source_id),
+                   action('wholesale_buy',response=quote,max_total=1000),
+                   action('market_snapshot',kind='inventory'),
+                   action('issue_checkout',source_request_id=source_id,unit='sourced-unit',sku='G12345678',price=1500,extra_cost=0,warranty_hours=0),
+                   send_checkout,action('sleep',seconds=60)],[confirm])
+            self.assertEqual(len(payments),1)
+            self.assertEqual(calls,['market_snapshot','wholesale_quote','wholesale_buy','market_snapshot','issue_checkout'])
+            token=confirm.answer['data']['checkout_jwt']
+            payload=kit.mk.jwt_payload(token,wallet.address)
+            self.assertEqual((payload['item'],payload['unit'],payload['price'],payload['shop_url']),('G12345678','sourced-unit',1500,shop_url))
+            self.assertEqual(mind.sourcing.read()['requests'][source_id]['status'],'stock_reserved')
+            self.assertEqual(mind.sourcing.due_at_window(window),[])
 
     def mind(self):
         return kit.Mind(self.root,{},None,types.SimpleNamespace(tools={},listing=lambda:'none'),
