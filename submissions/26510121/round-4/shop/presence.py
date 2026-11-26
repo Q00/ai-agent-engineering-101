@@ -12,7 +12,7 @@ from .store import json_text
 WANTED = ("구해요", "구합니다", "찾아요", "찾습니다", "필요해요", "있나요", "살수있나요")
 WITHDRAWN = ("구했어요", "구했습니다", "필요없", "판매합니다", "팔아요")
 SHOP_INTRO = "안녕하세요, seochanit입니다. 지금 판매 가능한 재고를 확인해 빠르게 안내합니다."
-PUBLIC_CARD_NAME = "C00-pang"
+PUBLIC_CARD_NAME = "seochanit"
 SHOP_CONTACT = "상품명이나 SKU, 필요한 수량·시각을 알려주시면 가격·등급·유통기한을 확인해 드립니다."
 SHOP_SUPPORT = "결제 후 문제가 생기면 같은 대화에서 원래 거래를 확인해 드립니다."
 EXPLICIT_SALE = re.compile(r"수락|구매할게|살게|주문할게|결제|진행해|확정|깎아|할인|보증|제외|말고")

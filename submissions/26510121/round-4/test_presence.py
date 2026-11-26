@@ -2,7 +2,7 @@ import unittest
 
 from shop.negotiation_bridge import input_fields
 from shop.policy import Item
-from shop.presence import PublicItem, availability_reply, card_description, demand_hints, forum_draft
+from shop.presence import PUBLIC_CARD_NAME, PublicItem, availability_reply, card_description, demand_hints, forum_draft
 
 
 class PublicPresenceTests(unittest.TestCase):
@@ -52,7 +52,8 @@ class PublicPresenceTests(unittest.TestCase):
         item = PublicItem("G123", "확인된 비빔밥", 2, 100, 150, "inventory:100")
         self.assertIsNone(forum_draft([item], 105, a2a_ready=False))
         self.assertNotIn("G123", card_description([item], 151))
-        self.assertTrue(card_description([item], 105).startswith("안녕하세요, C00-pang입니다."))
+        self.assertEqual(PUBLIC_CARD_NAME, "seochanit")
+        self.assertTrue(card_description([item], 105).startswith("안녕하세요, seochanit입니다."))
         draft = forum_draft([item], 105, a2a_ready=True)
         self.assertIn("G123", draft["text"])
         self.assertEqual(draft["expires_at"], 130)
