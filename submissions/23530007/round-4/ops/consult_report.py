@@ -3,7 +3,7 @@
 순위 진단은 모자이크"). The shop's own numbers are shown; the shop above, the #1, which items lose, what to do and how
 much are masked. The full report (--full) has everything and goes out only after payment.
 
-    .venv/bin/python ops/consult_report.py "ddolcom 만물상"          preview -> state/infodesk/reports/<shop>_preview.{md,pdf}
+    .venv/bin/python ops/consult_report.py "ddolcom 만물상"          preview -> state/infodesk/reports/<shop>_preview_<KST time>.{md,pdf}
     .venv/bin/python ops/consult_report.py "ddolcom 만물상" --full   the paid report
 
 Data: state/infodesk/consult/<shop>.json (ops/infodesk.py, from the board model and public data). PDF by xelatex with
@@ -226,10 +226,15 @@ if __name__ == "__main__":
     cfg, safe, blocks = build(a.shop, a.full)
     out = cfg["dir"] / "state" / "infodesk" / "reports"
     out.mkdir(parents=True, exist_ok=True)
-    stem = out / f"{safe}_{'full' if a.full else 'preview'}"
+    stamp = time.strftime("%Y%m%d-%H%M", time.gmtime(time.time() + 9 * 3600))      # KST; a shop may ask more than once
+    stem = out / f"{safe}_{'full' if a.full else 'preview'}_{stamp}"
     stem.with_suffix(".md").write_text(to_md(blocks), encoding="utf-8")
     stem.with_suffix(".tex").write_text(to_tex(blocks), encoding="utf-8")
     r = subprocess.run(["xelatex", "-interaction=nonstopmode", "-halt-on-error", "-output-directory", str(out), str(stem.with_suffix(".tex"))],
                        capture_output=True, text=True, timeout=120)
     print(stem.with_suffix(".md"))
+    if r.returncode == 0:                                # a copy the owner can open in the app (app/reports, not in git)
+        app = cfg["dir"] / "app" / "reports"
+        app.mkdir(parents=True, exist_ok=True)
+        (app / stem.with_suffix(".pdf").name).write_bytes(stem.with_suffix(".pdf").read_bytes())
     print(stem.with_suffix(".pdf") if r.returncode == 0 else "PDF failed: " + r.stdout[-800:])
