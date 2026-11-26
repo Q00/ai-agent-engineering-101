@@ -259,16 +259,7 @@ def run(cfg, ws=None, now=None):
             old_wb = int(stock.get("window_budget") or 0)
             wb_recent = any(r.get("path") == "stock.window_budget" and r.get("ts", 0) >= now - 1800
                             for r in market_db.jsonl(cfg["dir"] / "logs" / "params.jsonl")[-200:])
-            # 11-26 (investigator): while the stock's cost is over the ceiling the limit stays tied to the cost we sold: the
-            # flow floors below are capped at max(sold cost/9 x 1.2, the biggest lot bought in 6 h) and the 0.8 x old_wb
-            # floor is released (real buys were ~35k a window under a 90k limit, so the limit never bound)
-            over = scost_now > int(stock.get("ceiling") or 0)
-            lot_cap = None
-            if over:
-                big = max([int(o.get("total") or 0) for o in market_db.jsonl(cfg["dir"] / "state" / "buys.jsonl")
-                           if o.get("took") and o.get("t", 0) >= now - 6 * 3600] or [0])
-                lot_cap = max(sold_cost / 9 * 1.2, big)
-            if old_wb and not over:
+            if old_wb:
                 per_window = max(per_window, 0.8 * old_wb)
             # 11-26 23:10 (user approved: fresh flow inside a cash guard): the budget fell with sales (70k -> 20k by 23:00)
             # and the 23:04 window could not buy eggs, 취나물 or tea (fbud). stock.flow: at least min_window per window while
@@ -285,14 +276,12 @@ def run(cfg, ws=None, now=None):
                 if cash is not None and cash < float(flow.get("cash_floor") or 0):
                     per_window, force_low = float(flow.get("low_window") or 20000), True
                 elif cash is not None and cash >= float(flow.get("cash_ok") or 0):
-                    mw = float(flow.get("min_window") or 0)
-                    per_window = max(per_window, min(mw, lot_cap) if lot_cap is not None else mw)
+                    per_window = max(per_window, float(flow.get("min_window") or 0))
                 # 11-26: at 20-40k a window the big egg lot (~60k) was refused by fbud, so the shelf could not go fresh and the
                 # share fell. Outside the cash floor the limit never drops under one lot; units stay bounded by depth's fresh
                 # shortfall (flow_targets) and the sell-through of each SKU, so the higher limit does not add stock by itself.
                 if not force_low:
-                    lf = float(flow.get("lot_floor") or 60000)
-                    per_window = max(per_window, min(lf, lot_cap) if lot_cap is not None else lf)
+                    per_window = max(per_window, float(flow.get("lot_floor") or 60000))
             want = int(max(20000, min(250000, per_window / max(1, calls_per_window))) // 10000 * 10000)
             wb = int(max(20000, min(250000, per_window)) // 10000 * 10000)
             if force_low:

@@ -102,13 +102,7 @@ def flow_targets(c, new, params, now=None):
         share = ours24[s] / mkt24[s] if mkt24[s] >= 5 else 0.3
         rate = max(ours6[s] / 6, 0.35 * mkt6[s] / 6, float(fwd.get(s) or 0) / nh * share)
         want = max(2 if s in top else 1, math.ceil(rate * h))
-        short = max(0, want - fresh[s])
-        # 11-26 (investigator): short-lived food (eggs, spinach, 취나물) with old C stock already at or over the target: buy at
-        # most its 3 h expected sales minus fresh units, and never more than sells before expiry at our share (discard = no value)
-        if hrs and hrs <= 48 and held[s] - fresh[s] >= want:
-            sold3 = max(ours6[s] / 6, 0.35 * mkt6[s] / 6) * 3
-            short = min(short, max(0, math.ceil(sold3) - fresh[s]), max(0, int(rate * min(hrs, 3 * h) * share) - fresh[s]))
-        out[s] = held[s] + min(qmax, short)
+        out[s] = held[s] + min(qmax, max(0, want - fresh[s]))
     return out
 
 
