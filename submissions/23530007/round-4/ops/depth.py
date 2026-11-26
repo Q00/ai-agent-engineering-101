@@ -29,6 +29,11 @@ PARAMS = OPS / "params.json"
 TOP, OVER, EXTRA, CAP = 10, 1.1, 2, 70   # 11-26: 6 -> 10, rice/tofu/mackerel/coffee (7th-10th) went to SUNGJINHO
 
 
+# 11-26 21:00 KST (user: fresh A/B of the four best sellers first; the shelf was 69% C and the 1 h share fell to 13%):
+# for these lines a unit with under HALF its life left no longer counts toward the target (+12 at most), so restock
+# buys them fresh first inside the window budget; the old ones go out through the clearance rules
+TOP_FRESH = {"Gab7c8b3d", "G159be1f8", "G0746760c", "G02f9f99c"}   # eggs, 취나물, 둥굴레차, 총각김치
+
 def targets(ctx):
     me = ctx.me
     sold3 = Counter(ctx.sku(d) for ts, w, d in ctx.settles if ts >= ctx.now - 3 * 3600 and ctx.sku(d))
@@ -72,11 +77,12 @@ def update(cfg, ctx=None, dry=False):
         for u in inv:
             hrs = (c.cat.get(u.get("sku")) or (None,) * 5)[4]
             ex = u.get("expires_at")
-            if hrs and hrs <= 168 and ex and (ex - time.time()) / 3600 < 0.35 * hrs:
+            top = u.get("sku") in TOP_FRESH
+            if hrs and hrs <= 168 and ex and (ex - time.time()) / 3600 < (0.5 if top else 0.35) * hrs:
                 old_n[u.get("sku")] += 1
         for s, n in old_n.items():
-            if s in new:
-                new[s] = int(new[s] + min(8, n))     # user 11-26 19:00: small and often (was up to +30 at once)
+            if s in new:                             # user 11-26 19:00: small and often (was up to +30 at once)
+                new[s] = int(new[s] + min(12 if s in TOP_FRESH else 8, n))
     except Exception as e:  # noqa: BLE001
         print("depth old units", e)
     # 11-26 (user: why customers did not buy; 36 % of the 'did not buy here' posts were "none now, about 20 min to the next

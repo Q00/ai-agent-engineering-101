@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 471,
+  "version": 473,
   "price": {
     "long_life": {
       "d14": 1.0,
@@ -51,14 +51,14 @@
       "Gab7c8b3d": {
         "B": 0.59,
         "*": 0.59,
-        "n": 18,
+        "n": 19,
         "by": "골목상회",
         "over": 0.04
       },
       "G159be1f8": {
         "B": 0.646,
         "*": 0.731,
-        "n": 15,
+        "n": 16,
         "by": "골목상회",
         "A": 0.854,
         "over": 0.04
@@ -79,25 +79,25 @@
         "over": 0.04
       },
       "G0746760c": {
-        "A": 0.808,
+        "A": 0.803,
         "*": 0.717,
-        "n": 10,
+        "n": 9,
         "by": "골목상회",
         "B": 0.717,
+        "over": 0.04
+      },
+      "G0d8316fb": {
+        "B": 0.7,
+        "*": 0.7,
+        "n": 9,
+        "by": "SUNGJINHO",
+        "A": 0.8,
         "over": 0.04
       },
       "G045659e8": {
         "B": 0.7,
         "*": 0.7,
         "n": 7,
-        "by": "SUNGJINHO",
-        "A": 0.8,
-        "over": 0.04
-      },
-      "G0d8316fb": {
-        "B": 0.7,
-        "*": 0.7,
-        "n": 6,
         "by": "SUNGJINHO",
         "A": 0.8,
         "over": 0.04
@@ -119,7 +119,7 @@
       "G3c4127d8": {
         "B": 0.663,
         "*": 0.663,
-        "n": 4,
+        "n": 5,
         "by": "골목상회",
         "over": 0.04
       },
@@ -128,6 +128,13 @@
         "*": 0.634,
         "n": 4,
         "by": "SUNGJINHO",
+        "over": 0.04
+      },
+      "Gdd41552f": {
+        "B": 0.81,
+        "*": 0.81,
+        "n": 3,
+        "by": "골목상회",
         "over": 0.04
       },
       "Ge7c7a1f6": {
@@ -178,41 +185,41 @@
     "match_gap": 0.02,
     "match_min_margin": 1.1,
     "market_avg": {
-      "G0746760c": {
-        "avg": 3240,
-        "n": 18
-      },
       "G010b96aa": {
         "avg": 4480,
         "n": 6
       },
       "G3c4127d8": {
         "avg": 4600,
-        "n": 8
+        "n": 9
+      },
+      "G0746760c": {
+        "avg": 3220,
+        "n": 17
       },
       "G045659e8": {
         "avg": 7900,
         "n": 8
       },
       "Gab7c8b3d": {
-        "avg": 7530,
-        "n": 20
+        "avg": 7400,
+        "n": 22
       },
       "G35745411": {
         "avg": 6530,
         "n": 15
       },
       "G00b8acf0": {
-        "avg": 3190,
-        "n": 6
+        "avg": 3350,
+        "n": 7
       },
       "G0d8316fb": {
         "avg": 8250,
-        "n": 6
+        "n": 9
       },
       "G159be1f8": {
-        "avg": 2570,
-        "n": 22
+        "avg": 2590,
+        "n": 23
       },
       "Ge7c7a1f6": {
         "avg": 20410,
@@ -223,8 +230,8 @@
         "n": 7
       },
       "G02f9f99c": {
-        "avg": 9000,
-        "n": 17
+        "avg": 8950,
+        "n": 18
       },
       "G5e1cf31d": {
         "avg": 7720,
@@ -281,7 +288,7 @@
     ]
   },
   "forum_minutes": 5,
-  "updated": "2026-11-26T20:41:24+09:00",
+  "updated": "2026-11-26T20:51:26+09:00",
   "updated_by": "pricer",
   "shelf": {
     "min_units": 220,
@@ -296,8 +303,8 @@
     }
   },
   "stale": {
-    "h24": -0.3,
-    "h48": -0.45,
+    "h24": -0.35,
+    "h48": -0.5,
     "_doc": "markdown for a unit held this long without selling (from supplied_at); never below the floor (cost x floor_margin + fee + gas)"
   },
   "goals": {
@@ -317,29 +324,28 @@
     "_doc": "user 11-25 16:45: cash first by a wide margin, ample stock, share lead. Set by the user; not in brain.BOUNDS, so no role can change them. ops/scorecard.py measures them."
   },
   "clear": {
-    "hours": 36,
-    "cost_ratio": 0.75,
+    "hours": 48,
+    "cost_ratio": 0.6,
     "_doc": "user 11-25 20:15: a unit that will expire within `hours` and will not sell before it at our current rate is sold down to cost x cost_ratio + fee + gas (below the usual floor): 85% of cost beats 0. Long-life stock is not cleared this way (it keeps the stale markdown)."
   },
   "depth": {
     "targets": {
       "G159be1f8": 35,
       "Gab7c8b3d": 46,
-      "G0746760c": 56,
-      "G02f9f99c": 36,
+      "G02f9f99c": 38,
+      "G0746760c": 58,
       "G35745411": 14,
       "G3c4127d8": 4,
+      "G0d8316fb": 2,
       "G045659e8": 2,
+      "G00b8acf0": 20,
       "Ge7c7a1f6": 4,
-      "G36ca7485": 4,
-      "G010b96aa": 6,
       "G5e1cf31d": 8,
       "G700ccf38": 5,
       "G0011e806": 4,
-      "G17d416cc": 3,
+      "G17d416cc": 4,
       "G53c53244": 6,
-      "G7e3bf262": 2,
-      "Ge6ac564b": 3
+      "G7e3bf262": 3
     },
     "extra": {
       "G5e1cf31d": 3,
@@ -352,7 +358,7 @@
     },
     "no_buy": [
       "G0069861f",
-      "G00b8acf0",
+      "G010b96aa",
       "G0132317a",
       "G02595b69",
       "G0260b9fc",
@@ -412,6 +418,7 @@
       "Gdc598357",
       "Gdfbdecc3",
       "Ge30dbaab",
+      "Ge6ac564b",
       "Gf23d2f3d",
       "Gfb13eca0",
       "Gfeba49e6"
@@ -420,6 +427,7 @@
     "slow": {
       "G89ad88ad": "none sold 48h, held 1, asked 0/24h",
       "G51044bd3": "none sold 48h, held 0, asked 1/24h",
+      "G010b96aa": "slow 4/48h, held 6",
       "G76ba0184": "none sold 48h, held 1, asked 0/24h",
       "Gae4ac358": "none sold 48h, held 3, asked 0/24h",
       "G2ab8ab99": "slow 1/48h, held 2",
@@ -459,11 +467,11 @@
       "G41312ca8": "none sold 48h, held 1, asked 0/24h",
       "Gd12cff31": "none sold 48h, held 1, asked 0/24h",
       "G18c3a609": "none sold 48h, held 0, asked 1/24h",
+      "Ge6ac564b": "none sold 48h, held 3, asked 6/24h",
       "Gc9a68a86": "none sold 48h, held 0, asked 1/24h",
       "G80f0cac4": "none sold 48h, held 3, asked 0/24h",
       "G2f0cd216": "none sold 48h, held 0, asked 1/24h",
       "G11a4a7fe": "slow 1/48h, held 6",
-      "G00b8acf0": "slow 4/48h, held 22",
       "G03777c42": "none sold 48h, held 0, asked 1/24h",
       "Gf23d2f3d": "none sold 48h, held 3, asked 0/24h",
       "G8a7493d8": "none sold 48h, held 3, asked 0/24h",
@@ -483,7 +491,7 @@
       "G78043c87": "slow 3/48h, held 3",
       "G3b644c78": "none sold 48h, held 0, asked 1/24h"
     },
-    "at": 1795693285,
+    "at": 1795693886,
     "_doc": "ops/depth.py: hold more of the best sellers than any rival; extra = the owner's fixed small holdings; no_buy = slow lines held back (slow) + the owner's (no_buy_owner)"
   },
   "experiments": {},
