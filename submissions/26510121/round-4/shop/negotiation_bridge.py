@@ -9,7 +9,9 @@ import sqlite3
 
 from .aftercare import ReturnEvidence, claim_warranty_refund, record_goodwill_checkout, refund_campaign_ready, return_plan
 from .campaign import campaign_post, campaign_terms, clearance_price, eligible_campaign_units, record_campaign_price, register_campaign_batch
-from .direct_checkout import accepted_offer_id, prepare_offer, prior_shop_offer, process_accepted_offer, requested_stock_sku
+from .direct_checkout import (
+    accepted_offer_id, explicitly_buys_at_price, prepare_offer, prior_shop_offer, process_accepted_offer, requested_stock_sku,
+)
 from .negotiation import Stock, Turn, negotiate
 from .opportunity import REQUEST_TTL, Shelf, record_unfilled_request, shortlist, unfilled_requests
 from .policy import Item, Lot, Market, Supply
@@ -324,7 +326,7 @@ def local_direct_market(packet):
             or type(cash) is not int or cash < 0):
         return None
     # This horizon expires the sales observation. It does not describe the market's closing time.
-    return asdict(Market("4", stamp, stamp + 15, stamp + 120, bps, network // 2, cash, 0, 0))
+    return asdict(Market("4", stamp, stamp + 15, stamp + 180, bps, network // 2, cash, 0, 0))
 
 
 def local_direct_offer(packet):
@@ -346,11 +348,13 @@ def local_direct_accept(packet, sign):
     data = dict(packet)
     data.pop("chain", None)
     prior = data.pop("prior_offer_id", None)
+    offer = data.pop("offer_terms", None)
     if "history" in data:
-        prior = prior_shop_offer(data.pop("history"))
-        if prior is None:
+        offer = prior_shop_offer(data.pop("history"))
+        if offer is None:
             return {"defer": True}
-    offer_id = accepted_offer_id(data.pop("data", None), data.pop("text", None), prior)
+        prior = offer["offer_id"]
+    offer_id = accepted_offer_id(data.pop("data", None), data.pop("text", None), prior, offer)
     if not offer_id:
         return {"defer": True}
     try:
@@ -388,15 +392,27 @@ def local_stock_a2a(request, sign):
         return {"defer": True}
     packet.update(market=market, now=request["now"], session=session)
     prior = prior_shop_offer(history)
-    if (isinstance(data, dict) and data.get("type") == "accept_offer") or accepted_offer_id(None, text, prior):
+    prior_id = prior["offer_id"] if prior else None
+    if (isinstance(data, dict) and data.get("type") == "accept_offer") or accepted_offer_id(None, text, prior_id, prior):
         outcome = local_direct_accept(dict(packet, history=history, data=data, text=text,
                                            shop=request["shop"], shop_url=request["shop_url"]), sign)
         if not outcome.get("defer"):
             return outcome
+        if prior:
+            refreshed = local_direct_offer(dict(packet, sku=prior["sku"]))
+            if not refreshed.get("defer"):
+                return refreshed
         return {"reply": "현재 결제 가능한 제안을 확인하지 못했습니다. 구매하실 상품명이나 SKU를 다시 알려 주세요.",
                 "state": "input_required"}
     units = inventory.get("units")
     sku = requested_stock_sku(text, data, units) if isinstance(units, list) else None
     if sku is None:
         return {"defer": True}
-    return local_direct_offer(dict(packet, sku=sku))
+    proposal = local_direct_offer(dict(packet, sku=sku))
+    offer = proposal.get("data")
+    if prior is None and offer and explicitly_buys_at_price(text, offer):
+        checkout = local_direct_accept(dict(packet, data=None, text=text, prior_offer_id=offer["offer_id"],
+                                            offer_terms=offer, shop=request["shop"], shop_url=request["shop_url"]), sign)
+        if not checkout.get("defer"):
+            return checkout
+    return proposal

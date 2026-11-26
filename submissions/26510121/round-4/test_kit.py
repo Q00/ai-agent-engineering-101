@@ -1,5 +1,6 @@
 """Exercise the official A2A and mini-app routes in-process, with a fake agent."""
 
+from hashlib import sha256
 import sys
 from pathlib import Path
 import shutil
@@ -12,10 +13,15 @@ from starlette.testclient import TestClient
 
 from launch import ROOT, kit_path
 from kit_host import CapturedProcesses
+from shop.negotiation_bridge import local_stock_a2a
+from shop.settlement import pending_sales, reconcile_stock_sales
+from shop.store import Store
 
 sys.path.insert(0, str(kit_path().parent))
 import agent_kit
 import miniapp
+from market_kit import b64url, jwt_payload, jwt_sign
+from maroo import Wallet
 
 
 class StubMind:
@@ -127,6 +133,64 @@ class KitTests(unittest.TestCase):
             self.assertIn("result", response.json(), response.text)
             self.assertEqual(len(mind.events), 1)
             self.assertEqual(mind.events[0].text, "비빔밥 있어요?")
+
+    def test_household_text_only_a2a_delivers_a_verifiable_checkout_to_the_buyer(self):
+        mind = StubMind()
+        key = Wallet.generate()
+        shop = "fixture"
+        url = "https://example.invalid"
+        unit = {"unit": "unit-fixture", "sku": "G3314c8d9", "name": "아라비아따 스파게티", "grade": "B",
+                "list_price": 5700, "cost": 3000, "expires_at": 1000, "cert": {"unit": "unit-fixture"}}
+        toolbox = stub_toolbox()
+        toolbox.handler = lambda _kind: "fixture"
+        packet = {"inventory": {"round": 4, "units": [unit]},
+                  "chain": {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420}, "shop": shop, "shop_url": url}
+
+        def route(_tool, args):
+            now = 125 if args["history"] else 100
+            return {"ok": True, "result": local_stock_a2a(
+                dict(packet, args=args, now=now, observed_at=now), lambda claims: jwt_sign(key, claims),
+            )}
+
+        def send(client, text, message_id, task_id=None):
+            message = {"messageId": message_id, "role": "ROLE_USER", "parts": [{"text": text}],
+                       "metadata": {"from": "household-fixture"}}
+            if task_id:
+                message["taskId"] = task_id
+            response = client.post("/", headers={"A2A-Version": "1.0"}, json={
+                "jsonrpc": "2.0", "id": 1, "method": "SendMessage", "params": {"message": message},
+            })
+            self.assertIn("result", response.json(), response.text)
+            result = response.json()["result"]
+            return result.get("task", result)
+
+        toolbox.call = route
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            store = Store(root / "fixture.sqlite3")
+            store.initialize()
+            api = agent_kit.agent_app(root, shop, mind, toolbox, [url])
+            with patch("shop.negotiation_bridge.prepare_store", return_value=store), TestClient(api) as client:
+                quote = send(client, "스파게티 있나요?", "enter")
+                checkout = send(client, "네, 5,700 credits에 스파게티 한 묶음 구매할게요. checkout_jwt를 보내 주세요.",
+                                "accept", quote["id"])
+            self.assertEqual(mind.events, [])
+            parts = [p["data"] for a in checkout.get("artifacts", []) for p in a.get("parts", []) if "data" in p]
+            tokens = [part["checkout_jwt"] for part in parts if "checkout_jwt" in part]
+            self.assertEqual(len(tokens), 1)
+            token = tokens[0]
+            self.assertIn({"checkout_jwt": token}, parts[:3])
+            claims = jwt_payload(token, key.address)
+            self.assertIsNotNone(claims)
+            self.assertEqual((claims["item"], claims["unit"], claims["claim"], claims["price"]),
+                             (unit["sku"], unit["unit"], "B", 5700))
+            self.assertEqual(claims["cert"], unit["cert"])
+            receipt = {"round": 4, "kind": "settle", "seq": 4, "ts": 145, "data": {
+                "checkout_hash": b64url(sha256(token.encode()).digest()), "shop": url,
+                "amount": claims["price"], "sku": unit["sku"], "unit": unit["unit"], "shop_fee": 267,
+            }}
+            self.assertEqual(reconcile_stock_sales(store, pending_sales(store, shop), [receipt, receipt]), 1)
+            self.assertEqual(store.operation_status(claims["task"]), "settled")
 
     def test_miniapp_assets_chat_and_state(self):
         mind = StubMind()

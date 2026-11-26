@@ -135,6 +135,43 @@ class DirectCheckoutTests(unittest.TestCase):
         self.assertEqual(result["data"], {"checkout_jwt": "jwt"})
         sign.assert_called_once()
 
+    def test_explicit_price_and_product_can_start_checkout_without_an_extra_round_trip(self):
+        sign = Mock(return_value="jwt")
+        stock = {"round": 4, "units": [dict(row, name="아라비아따 스파게티 500g") for row in self.stock["units"]]}
+        packet = {"inventory": stock, "chain": {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420},
+                  "observed_at": 100, "now": 100, "shop": "fixture", "shop_url": "https://example.invalid"}
+        args = {"task_id": "sdk-task", "data": None, "history": []}
+        content = (
+            "5,700 credits에 스파게티 한 묶음 구매할게요. checkout_jwt를 보내 주세요.",
+            "5,700 credits에 스파게티 두 묶음 구매할게요. checkout_jwt를 보내 주세요.",
+            "5,400 credits에 스파게티 한 묶음 구매할게요. checkout_jwt를 보내 주세요.",
+            "5,700 credits에 스파게티 한 묶음 구매할 수 있나요? checkout_jwt를 보내 주세요.",
+            "5,700 credits에 스파게티 한 묶음 구매하지 않겠습니다.",
+            "5,700 credits에 A등급 스파게티 한 묶음 구매할게요.",
+        )
+        for text in content[1:]:
+            response = local_stock_a2a(dict(packet, args=dict(args, text=text)), sign)
+            self.assertNotIn("checkout_jwt", response.get("data", {}), text)
+        sign.assert_not_called()
+        self.assertEqual(local_stock_a2a(dict(packet, args=dict(args, text=content[0])), sign)["data"], {"checkout_jwt": "jwt"})
+        sign.assert_called_once()
+
+    def test_expired_offer_returns_current_price_instead_of_losing_the_purchase_context(self):
+        sign = Mock()
+        stock = {"round": 4, "units": [dict(row, name="아라비아따 스파게티 500g") for row in self.stock["units"]]}
+        packet = {"inventory": stock, "chain": {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420},
+                  "observed_at": 100, "now": 100, "shop": "fixture", "shop_url": "https://example.invalid"}
+        args = {"task_id": "sdk-task", "data": None, "history": [], "text": "스파게티 있나요?"}
+        reply = local_stock_a2a(dict(packet, args=args), sign)
+        history = [{"them": args["text"]}, {"you": reply["reply"], "data": reply["data"]}]
+        after = 1 + reply["data"]["valid_until"]
+        revised = {"round": 4, "units": [dict(row, list_price=5850) for row in stock["units"]]}
+        response = local_stock_a2a(dict(packet, observed_at=after, now=after, inventory=revised,
+                                       args=dict(args, history=history, text="구매할게요. checkout_jwt를 보내 주세요.")), sign)
+        self.assertEqual((response["data"]["type"], response["data"]["price"]), ("shop_offer", 5850))
+        self.assertNotEqual(response["data"]["offer_id"], reply["data"]["offer_id"])
+        sign.assert_not_called()
+
     def test_matches_only_the_verified_stock_settlement_and_never_counts_it_twice(self):
         packet = self.acceptance("session-1")
         signer = Mock(side_effect=lambda claims: "header." + urlsafe_b64encode(json.dumps(claims).encode()).decode().rstrip("=") + ".fixture")

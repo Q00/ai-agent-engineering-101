@@ -3,20 +3,34 @@
 from hashlib import sha256
 import re
 import sqlite3
+from unicodedata import normalize
 
 from .campaign import campaign_terms
 from .store import Conflict, busy_error, json_text
 
 
-OFFER_SECONDS = 90
+OFFER_SECONDS = 180
 ACCEPTANCE = re.compile(
-    r"(?:네[, ]+)?(?:이 조건으로 )?(?:구매하겠습니다|구매할게요|살게요|주문하겠습니다|주문할게요|"
-    r"수락합니다|제안을 수락합니다|결제하겠습니다|결제할게요)[.! ]*"
+    r"(?:(?:네|좋아요|좋습니다)[, ]+)?(?:이 (?:조건으로|가격에|상품을?) )?"
+    r"(?:구매하겠습니다|구매할게요?|살게요?|주문하겠습니다|주문할게요?|"
+    r"수락합니다|제안을 수락합니다|결제(?:를? 진행)?하겠습니다|결제할게요)[.! ]*"
 )
 ENGLISH_ACCEPTANCE = re.compile(
-    r"(?:yes[, ]+)?i(?: accept(?: the offer)?|(?: will|'ll) (?:buy|take) it)[.! ]*",
+    r"(?:(?:yes|okay|ok)[, ]+)?i(?: accept(?: the offer)?|(?: will|'ll) (?:buy|take) (?:it|one))[.! ]*",
     re.IGNORECASE,
 )
+CHECKOUT_REQUEST = re.compile(
+    r"[.!, ]+(?:(?:checkout(?:_jwt| link)?|체크아웃(?: 토큰| 링크)?|결제 링크)(?:를|을)?\s*"
+    r"(?:보내\s*주세요|주세요|부탁드려요|부탁드립니다)|(?:please\s+)?send(?: me)? (?:the )?"
+    r"(?:checkout(?:_jwt| link)?|payment link))[.! ]*$",
+    re.IGNORECASE,
+)
+AGREED_PRICE = re.compile(
+    r"(?:(?<!\w)(?:at|for) )?(?<![\w,])(\d{1,3}(?:,\d{3})+|\d{1,9})\s*(?:크레딧|credits?)(?:으로|에|로)?",
+    re.IGNORECASE,
+)
+AGREED_GRADE = re.compile(r"(?<![A-Za-z0-9])([ABCabc])\s*등급(?:을|으로)?")
+ONE_UNIT = re.compile(r"(?<!\w)(?:한|1)\s*(?:묶음|개|팩)(?:을|를)?(?![\w])")
 MULTI_ITEM = re.compile(
     r"(?:[2-9]|[1-9][0-9]+)\s*(?:개|묶음|팩|units?\b)|[두세네]\s*(?:개|묶음|팩)",
     re.IGNORECASE,
@@ -24,21 +38,46 @@ MULTI_ITEM = re.compile(
 PRODUCT_ALIASES = ("스파게티",)
 
 
-def accepted_offer_id(data, text, prior_offer_id):
+def accepted_offer_id(data, text, prior_offer_id, offer=None):
     if isinstance(data, dict) and data.get("type") == "accept_offer":
-        if isinstance(text, str) and text.strip() and not _explicit_acceptance(text):
+        if any(key in data and (type(data[key]) is not int or data[key] != 1) for key in ("qty", "quantity")):
+            return None
+        if offer and any(key in data and data[key] != offer.get(key) for key in ("sku", "price", "grade", "currency")):
+            return None
+        if isinstance(text, str) and text.strip() and not _explicit_acceptance(text, offer):
             return None
         ident = data.get("offer_id")
         if isinstance(ident, str) and re.fullmatch(r"[0-9a-f]{24}", ident) and prior_offer_id in {None, ident}:
             return ident
         return None
-    if isinstance(text, str) and _explicit_acceptance(text):
+    if isinstance(text, str) and _explicit_acceptance(text, offer):
         return prior_offer_id
     return None
 
 
-def _explicit_acceptance(text):
-    return ACCEPTANCE.fullmatch(text.strip()) or ENGLISH_ACCEPTANCE.fullmatch(text.strip())
+def _explicit_acceptance(text, offer, *, require_price=False):
+    text = " ".join(normalize("NFKC", text).replace("’", "'").split())
+    text = CHECKOUT_REQUEST.sub("", text)
+    prices = AGREED_PRICE.findall(text)
+    if prices and (not offer or len(prices) != 1 or int(prices[0].replace(",", "")) != offer.get("price")):
+        return False
+    if require_price and not prices:
+        return False
+    grades = AGREED_GRADE.findall(text)
+    if grades and (not offer or len(grades) != 1 or grades[0].upper() != offer.get("grade")):
+        return False
+    text = ONE_UNIT.sub("", AGREED_GRADE.sub("", AGREED_PRICE.sub("", text)))
+    if offer:
+        name, sku = offer.get("name"), offer.get("sku")
+        names = [name, sku, *(alias for alias in PRODUCT_ALIASES if isinstance(name, str) and alias in name)]
+        for label in filter(None, names):
+            text = re.sub(rf"(?<!\w){re.escape(label)}(?:을|를)?(?!\w)", "", text, flags=re.IGNORECASE)
+    text = " ".join(text.split()).strip()
+    return ACCEPTANCE.fullmatch(text) is not None or ENGLISH_ACCEPTANCE.fullmatch(text) is not None
+
+
+def explicitly_buys_at_price(text, offer):
+    return isinstance(text, str) and _explicit_acceptance(text, offer, require_price=True)
 
 
 def prior_shop_offer(history):
@@ -49,7 +88,7 @@ def prior_shop_offer(history):
         data = turn.get("data")
         if isinstance(data, dict) and data.get("type") == "shop_offer":
             ident = data.get("offer_id")
-            return ident if isinstance(ident, str) and re.fullmatch(r"[0-9a-f]{24}", ident) else None
+            return data if isinstance(ident, str) and re.fullmatch(r"[0-9a-f]{24}", ident) else None
         if not isinstance(data, dict) or "checkout_jwt" not in data:
             return None
     return None
