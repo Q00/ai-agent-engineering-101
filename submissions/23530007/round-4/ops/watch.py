@@ -659,6 +659,11 @@ class Watch:
                 continue
             if "a person in your app" in obs and not re.search(r"\[운영 (감시|분석기|전략가|진단)\]|재입고 창이|\[사장·일상\]|\[사장 과제", obs):
                 why.append("사장이 앱에서 말을 걸음")       # the owner wrote from the phone (tell.py and brain.py raise it themselves)
+            if r.get("action") == "app_say" and "[경고]" in str((r.get("args") or {}).get("text")):
+                w = str((r.get("args") or {}).get("text"))[:300]           # the light model's warning: to the owner
+                self.alert("agent_warning", "warn", "에이전트 경고: " + w, repeat=3600)
+                with open(self.cfg["dir"] / "logs" / "agent_warnings.jsonl", "a", encoding="utf-8") as f:
+                    f.write(json.dumps({"ts": ts, "text": w}, ensure_ascii=False) + "\n")
             if "an agent that says" in obs and re.search(r"고장|환불|불량|망가|깨졌|상했|거절|실패|돈을\s*보냈|안\s*왔", obs):
                 why.append("손님 불만·결제 문제가 에이전트에게 넘어옴")
                 break
@@ -1006,6 +1011,15 @@ class Watch:
         import tasks
         tk["last"] = tasks.follow(self.cfg, self.ws, tell=lambda m: self.tell_agent(m), escalate=lambda w: escalate.up(w),
                                   alert=lambda k, lvl, t: self.alert(k, lvl, t))
+        # 11-26 (owner: the light model does not carry out big strategy): tool and code tasks wait for a heavy work slot,
+        # 40 minutes at most every 3 hours, oldest first
+        tool = [t for t in tasks.summary(self.cfg)["open"]
+                if re.search(r"도구|tools/|restock|a2a_|forge|logic\.py|코드|handler|shop_a2a", str(t.get("text")))]
+        if tool and time.time() - tk.get("slot_at", 0) >= 3 * 3600 and not self.dry:
+            tk["slot_at"] = time.time()
+            ids = ", ".join(f"#{t['id']}" for t in tool[:3])
+            escalate.up(f"도구 과제 작업 시간 (40분): {ids}. 가장 오래된 것부터, 테스트 후 적용", minutes=40)
+            self.tell_agent(f"[운영 작업시간] 지금부터 40분은 무거운 모델입니다. 도구 과제 {ids}를 오래된 것부터 처리하고, 끝나면 결과를 한 줄로 알려 주세요.")
 
     def check_card(self):
         """Every 30 minutes rewrite the card description from the ledger and our shelf (ops/card.py): the staples we

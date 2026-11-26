@@ -155,7 +155,9 @@ Do three things, in this order:
    priorities with numbers from the pack (SKUs to keep deep and their targets, SKUs not to buy now and why, prices to
    hold); how to handle an operator message (one line, do the task after the window, never answer a reminder twice);
    what never to do (manual forum posts, tool rebuilds without a failing test, buying over a target, anything in the
-   goal's RULES); and the signs that it should stop and leave the problem to the operator. Plain imperative sentences;
+   goal's RULES); and the signs that it should stop and leave the problem to the operator. The light model does only
+   the routine (pulse, restock, sleep, one-line answers) and sends a "[경고]" line for anything bigger; tool and code
+   tasks are done in the heavy model's work slot, so write the playbook for that split. Plain imperative sentences;
    no XML tags and no instructions about the reply format (a format rule in a suffix once made Sonnet refuse every step).
 Return JSON only:
 {"summary": "<4-6 short Korean lines for the owner: where we stand, the cause, the plan for 4 hours, the main risk>",
@@ -507,12 +509,10 @@ def write_playbook(cfg, text, by):
     body = re.sub(r"<[^>]{1,40}>", "", str(text)).strip()[:3600]
     block = (f"PLAYBOOK FROM THE OPERATOR'S DIRECTOR ({S.now_kst():%m-%d %H:%M} KST, refreshed every 4 hours). "
              "It adds to your goal for these hours; the goal's RULES still come first.\n" + body)
-    cfg_llm = json.loads(LLM_JSON.read_text(encoding="utf-8"))
-    cfg_llm["clients"]["agent"]["system_suffix"] = block
-    tmp = LLM_JSON.with_name(".llm.json.tmp")
-    tmp.write_text(json.dumps(cfg_llm, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    tmp.replace(LLM_JSON)
     (cfg["dir"] / "state" / "playbook.md").write_text(block + "\n", encoding="utf-8")
+    import escalate                                   # the suffix = playbook + what the current model may do
+    cur = json.loads(LLM_JSON.read_text(encoding="utf-8"))["clients"]["agent"].get("model")
+    escalate.set_model(cur, "새 지침서")
     st = S.read_json(cfg["state_dir"] / "brain_state.json", {})
     st["playbook_at"] = time.time()
     S.write_json_atomic(cfg["state_dir"] / "brain_state.json", st)

@@ -51,12 +51,47 @@ def write(st, path=None):
     tmp.replace(p)
 
 
+PLAYBOOK = R4 / "state" / "playbook.md"            # the director's working method (ops/brain.py write_playbook)
+PLAYBOOK_OFF = R4 / "state" / "playbook.off"       # selfcheck writes it when the suffix brought refusals
+ROUTINE_SCOPE = (
+    "ROUTINE MODE (you run on the light model now; owner 11-26: the light model does not carry out big strategy). "
+    "Do only: pulse, restock, sleep, and a one-line answer to an operator message. Do NOT forge or rebuild tools, read "
+    "tool source, work on code tasks, change strategy, prices, targets or settings, post or reply on the forum, or "
+    "answer customers by hand, even when a task or reminder asks you to: those wait for the heavy model's work slot. "
+    "When something needs more than the routine (a tool fails, a task needs code, a number looks wrong, a customer "
+    "problem reaches you), call app_say ONCE with one line that starts with \"[경고]\": what you saw, with the number, "
+    "and go back to the routine. Never send the same warning twice in an hour.")
+HEAVY_SCOPE = (
+    "HEAVY MODE (you were raised to the heavy model for this reason: {reason}). Do that work now, keep selling while "
+    "you build, test a tool before it replaces the old one, and report the result in one app_say line. The playbook's "
+    "routine still applies to restock windows.")
+
+
+def suffix_for(model, reason=""):
+    if PLAYBOOK_OFF.exists():
+        return None
+    try:
+        body = PLAYBOOK.read_text(encoding="utf-8").strip()
+    except OSError:
+        body = ""
+    scope = HEAVY_SCOPE.format(reason=(reason or "an event")[:200]) if model == HEAVY else ROUTINE_SCOPE
+    return (body + "\n\n" + scope).strip()
+
+
 def set_model(model, reason):
-    """Point the proxy's "agent" client at model (atomic write; the proxy picks it up on its next call)."""
+    """Point the proxy's "agent" client at model (atomic write; the proxy picks it up on its next call), with the
+    system suffix of that mode: the director's playbook plus what this model may do (11-26)."""
     cfg = json.loads(LLM.read_text(encoding="utf-8"))
     a = cfg["clients"]["agent"]
-    if a.get("model") == model:
+    suffix = suffix_for(model, reason)
+    if a.get("model") == model and (model == HEAVY or a.get("system_suffix") == suffix):
         return False
+    a["system_suffix"] = suffix
+    if a.get("model") == model:                      # same model, new playbook: write the suffix only
+        tmp = LLM.with_name(".llm.json.tmp")
+        tmp.write_text(json.dumps(cfg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        tmp.replace(LLM)
+        return True
     old = a.get("model")
     a["model"] = model
     a["refusal_fallback"] = FALLBACK.get(model, ROUTINE)

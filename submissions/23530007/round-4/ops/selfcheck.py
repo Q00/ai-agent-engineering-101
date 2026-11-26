@@ -286,6 +286,7 @@ def run(cfg, ws=None, now=None):
                     n += 1
                     bad += u.get("status") == "refusal" or u.get("stop_reason") == "refusal"
             if bad >= 3 and bad >= 0.2 * n:
+                (cfg["dir"] / "state" / "playbook.off").write_text(str(int(now)), encoding="utf-8")
                 lj["clients"]["agent"]["system_suffix"] = None
                 tmp = llm_p.with_name(".llm.json.tmp")
                 tmp.write_text(json.dumps(lj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
