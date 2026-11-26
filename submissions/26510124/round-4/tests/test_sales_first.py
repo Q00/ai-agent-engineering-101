@@ -10,6 +10,7 @@ from unittest.mock import patch
 from local_support import offline_context
 from role_runtime import SharedToolbox, RoleToolbox
 from strategy.runtime import inventory_analysis, policy, checkout_policy_problem, purchase_policy_problem
+from strategy.demand import quote_candidates, observed_demand
 from test_launch import startup
 from test_operations import evidence, write_evidence
 
@@ -29,13 +30,15 @@ class SalesFirstTests(unittest.TestCase):
         self.assertEqual(a['status'], 'advisory', a)
         return a
 
-    def test_signed_or_paid_order_does_not_unlock_expansion(self):
+    def test_first_sale_not_required_but_paid_order_does_not_prove_profitable_rebuy(self):
         for state in ('quoted', 'paid', 'pending'):
             d = self.pilot(); d['sales'][0]['status'] = state
             a = self.analysis(d)
-            self.assertEqual(a['sales_first']['name'], 'sell_first')
-            self.assertEqual(a['max_supply_total_credits'], 0)
-            self.assertTrue(all(t['needed'] == 0 for t in a['targets']))
+            self.assertEqual(a['sales_first']['name'], 'pilot')
+            self.assertFalse(a['sales_first']['settlement_verified'])
+            self.assertEqual(a['max_supply_total_credits'], 47862)
+            self.assertEqual([t['sku'] for t in a['targets'] if t['needed']], ['a', 'b'])
+            self.assertFalse(any(t['needed'] for t in a['targets'] if t['basis'] == 'profitable_settlements'))
 
     def test_verified_sale_unlocks_small_cumulative_budget_and_one_unit_per_sku(self):
         a = self.analysis(self.pilot())
@@ -48,8 +51,8 @@ class SalesFirstTests(unittest.TestCase):
         d = self.pilot(); d['launch']['spent_credits'] = 50000
         for _ in range(2): self.assertEqual(self.analysis(d)['max_supply_total_credits'], 0)
 
-    def test_five_distinct_limit_and_no_rebuy_without_profitable_settlement(self):
-        d = self.pilot(); d['launch']['purchased_skus'] = ['seed','a','b','c','d']
+    def test_three_distinct_limit_and_no_rebuy_without_profitable_settlement(self):
+        d = self.pilot(); d['launch'].update(purchased_skus=['seed','a','b'], acquired_units=3)
         a = self.analysis(d)
         self.assertEqual([t['sku'] for t in a['targets'] if t['needed']], ['seed'])
         d['sales'][0]['net_profit'] = 0
@@ -64,6 +67,60 @@ class SalesFirstTests(unittest.TestCase):
             d['demand_signals'].append(dict(d['demand_signals'][0], event_id=f'public-{i}'))
         t = [t for t in self.analysis(d)['targets'] if t['basis'] == 'pilot_observed_demand']
         self.assertEqual(t[0]['sku'], 'b')
+
+    def food_pilot(self):
+        d = self.pilot(); d['sales'] = []
+        d['units'] = [{'id': 'snack-unit', 'sku': 'seed', 'kind': 'food', 'grade': 'C',
+                       'grade_observed_at': 20000, 'cost': 2138, 'storage_cost': 0,
+                       'available': True, 'supplied_at': 19900, 'expires_at': 400000}]
+        d['catalog'] = {
+            'rice': {'name': '햅쌀 5kg', 'kind': 'food', 'unit_cost_credits': 10000,
+                     'shelf_seconds': 400000, 'expected_net_profit_credits': 3000},
+            'eggs': {'name': '신선한 등급란 40구', 'kind': 'food', 'unit_cost_credits': 12000,
+                     'shelf_seconds': 300000, 'expected_net_profit_credits': 2000},
+            'other': {'name': '과자', 'kind': 'food', 'unit_cost_credits': 500,
+                      'shelf_seconds': 400000, 'expected_net_profit_credits': 100}}
+        d['demand_signals'] = [{'event_id': sku, 'sku': sku, 'kind': 'public_sale', 'at': 19995,
+                               'source': 'https://fixture.invalid/api/ledger'} for sku in ('other', 'rice', 'eggs')]
+        return d
+
+    def test_snack_unsold_does_not_block_one_rice_and_one_egg_unit(self):
+        d = self.food_pilot(); a = self.analysis(d)
+        trials = [t for t in a['targets'] if t['needed']]
+        self.assertEqual({t['sku'] for t in trials}, {'rice', 'eggs'})
+        self.assertTrue(all(t['needed'] == 1 for t in trials))
+        self.assertEqual(a['max_supply_total_credits'], 47862)
+        self.assertEqual({t['sku'] for t in quote_candidates(d, 20000, policy()['shop'])[:2]}, {'rice', 'eggs'})
+        for sku in ('rice', 'eggs'):
+            self.assertIsNone(purchase_policy_problem({'sku': sku, 'qty': 1, 'request_id': sku},
+                {'inventory_analysis': a, 'workflow': a['workflow']}))
+        d['demand_signals'] = []
+        self.assertFalse(any(t['needed'] for t in self.analysis(d)['targets']))
+
+    def test_loss_expiry_unknown_history_and_actual_overbudget_quote_stay_blocked(self):
+        d = self.food_pilot()
+        d['catalog']['rice']['expected_net_profit_credits'] = -1
+        d['catalog']['eggs']['shelf_seconds'] = 100
+        self.assertFalse(any(t['sku'] in ('rice', 'eggs') and t['needed'] for t in self.analysis(d)['targets']))
+        d = self.food_pilot(); d['launch']['purchased_skus'] = []
+        self.assertFalse(any(t['needed'] for t in self.analysis(d)['targets']))
+        d = self.food_pilot(); a = self.analysis(d)
+        ctx = {'inventory_analysis': a, 'workflow': a['workflow'], 'purchase_handoff': {
+            'quote': {'sku': 'rice', 'qty': 1, 'remaining_seconds': 60, 'evaluation_quote': 'q',
+                      'response': {'quote': 'q', 'goods': 10000, 'total': 47863}}}}
+        self.assertIsNotNone(purchase_policy_problem({'sku': 'rice', 'qty': 1, 'request_id': 'r'}, ctx))
+
+    def test_public_ledger_cannot_drop_direct_requests_or_ignore_market_clock(self):
+        with tempfile.TemporaryDirectory() as root:
+            data = {'source': 'https://fixture.invalid', 'market_clock': {'local_minus_market_seconds': 742},
+                    'demand_signals': [{'event_id': 'customer', 'sku': 'eggs', 'kind': 'customer_request',
+                                       'at': 20000, 'source': 'https://fixture.invalid'}]}
+            saved = {'raw': {'ledger': [{'seq': i, 'round': 4, 'kind': 'settle',
+                     'ts': 19258, 'data': {'sku': 'rice'}} for i in range(300)]}}
+            signals = observed_demand(root, saved, data)
+            self.assertEqual(len(signals), 256)
+            self.assertEqual(signals[0]['event_id'], 'customer')
+            self.assertTrue(all(s['at'] == 20000 for s in signals))
 
     def test_checkout_price_grade_warranty_gate_before_tool_or_signer(self):
         with tempfile.TemporaryDirectory() as root:

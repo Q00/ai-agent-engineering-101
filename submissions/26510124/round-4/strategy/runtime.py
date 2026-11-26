@@ -258,7 +258,7 @@ No guessed demand, Round 3 records, or market writes are used here.
             for row in launch['targets']:
                 row['needed'] = 0
         priority = restock.get("priority_skus", [])
-        targets.sort(key=lambda row: (-row.get('customer_requests', 0), priority.index(row["sku"]) if row["sku"] in priority else len(priority), row["sku"]))
+        targets.sort(key=lambda row: (-bool(row.get('customer_requests', 0)), -row.get('food_priority', 0), priority.index(row["sku"]) if row["sku"] in priority else len(priority), row["sku"]))
         return {"status": "advisory", "targets": targets, "priority_skus": priority, "held_units": len(units),
                 "wallet_available_credits": wallet_available, "unpaid_charges_credits": due,
                 "forum_charges_require_quote": data.get('forum_due_credits') is None,
@@ -288,7 +288,7 @@ def role_context(root, role, now=None):
         result['workflow'] = service_priority(data, now)
         result["inventory_analysis"] = inventory_analysis(data, cfg["shop"], now)
         from strategy.demand import quote_candidates
-        result['quote_candidates'] = quote_candidates(data, now)
+        result['quote_candidates'] = quote_candidates(data, now, cfg['shop'])
         result['purchase_handoff'] = execution_context(data, now)
         if data and data.get('market_clock'):
             result['supply_timing'] = supply_timing(data, now)

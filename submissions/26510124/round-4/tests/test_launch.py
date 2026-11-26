@@ -15,7 +15,7 @@ from test_operations import evidence, write_evidence
 
 def startup(now=20000):
     data = evidence(now)
-    data.update(units=[], sales=[], launch={'capital_credits': 10000, 'acquired_units': 0, 'spent_credits': 0},
+    data.update(units=[], sales=[], launch={'capital_credits': 10000, 'acquired_units': 0, 'spent_credits': 0, 'purchased_skus': []},
                 catalog={sku: {'kind': 'goods', 'unit_cost_credits': cost, 'expected_net_profit_credits': 10}
                          for sku, cost in [('a', 300), ('b', 400), ('c', 500)]},
                 demand_signals=[{'event_id': sku, 'sku': sku, 'kind': 'customer_request', 'at': now,
@@ -30,12 +30,12 @@ class LaunchTests(unittest.TestCase):
         self.assertEqual(result['status'], 'advisory', result)
         return result
 
-    def test_first_stock_is_one_seed_before_any_settlement(self):
+    def test_small_pilot_can_start_before_any_settlement(self):
         result = self.analyze(startup())
-        self.assertEqual([(t['sku'], t['needed']) for t in result['targets']], [('a', 1)])
+        self.assertEqual([(t['sku'], t['needed']) for t in result['targets']], [('a', 1), ('b', 1)])
         self.assertEqual(result['max_supply_total_credits'], 1000)
         self.assertEqual(result['max_new_stock_cost_credits'], 1000)
-        self.assertEqual(result['max_units_per_run'], 1)
+        self.assertEqual(result['max_units_per_run'], 2)
         self.assertEqual(result['cash_reserve'], 4000)
         with tempfile.TemporaryDirectory() as root:
             self.assertFalse(PolicyController(root, policy()).prepare(startup(), 20000)['ready'])
@@ -122,7 +122,7 @@ class LaunchTests(unittest.TestCase):
         data['demand_signals'] = data['demand_signals'][:2]
         for sku in 'ab':
             data['catalog'][sku].update(kind='food', shelf_seconds=259200, unit_cost_credits=60)
-        self.assertEqual(len(self.analyze(data)['targets']), 1)  # Combined food cap is 100, not per SKU.
+        self.assertEqual(len(self.analyze(data)['targets']), 2)  # Small pilot uses its total budget, not 10% of it.
 
     def test_shop_repairs_a_failed_forge_before_any_sale_without_operations_call(self):
         tool = {'name': 'shop_launch_fixture', 'description': 'offline repair fixture', 'permission': {},

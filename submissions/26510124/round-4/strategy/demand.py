@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import time
+from strategy.sales_first import food_priority
 
 
 def record_request(root, event, source):
@@ -43,8 +44,11 @@ def observed_demand(root, saved, data):
             detail = entry.get('data', {})
             if not isinstance(detail, dict) or detail.get('sealed') or not isinstance(detail.get('sku'), str): continue
             if type(entry.get('seq')) is not int: continue
+            at = entry.get('ts')
+            if type(at) not in (int, float): continue
+            offset = data.get('market_clock', {}).get('local_minus_market_seconds', 0)
             rows.append({'event_id': 'ledger:' + str(entry['seq']), 'sku': detail['sku'],
-                         'kind': 'public_sale', 'at': entry.get('ts'), 'source': data['source'] + '/api/ledger'})
+                         'kind': 'public_sale', 'at': at + offset, 'source': data['source'] + '/api/ledger'})
     result, seen = [], set()
     for row in rows:
         if not isinstance(row, dict): continue
@@ -55,13 +59,17 @@ def observed_demand(root, saved, data):
         key = (row['event_id'], row['sku'])
         if key not in seen:
             seen.add(key); result.append(row)
-    return result[-256:]
+    # A large public ledger must not push our own customer requests out of context.
+    return sorted(result, key=lambda r: (r['kind'] != 'customer_request', -r['at']))[:256]
 
 
-def quote_candidates(data, now):
+def quote_candidates(data, now, cfg=None):
     if not isinstance(data, dict): return []
     candidates = {}
-    for row in sorted(data.get('demand_signals', []), key=lambda r: r.get('kind') != 'customer_request'):
+    for row in sorted(data.get('demand_signals', []), key=lambda r: (
+            r.get('kind') != 'customer_request',
+            -food_priority(data.get('catalog', {}).get(r.get('sku'), {}), cfg or {}),
+            -r.get('at', 0))):
         try:
             if not 0 <= now - row['at'] <= 3600: continue
             sku = row['sku']; item = data['catalog'][sku]

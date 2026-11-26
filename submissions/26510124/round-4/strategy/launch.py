@@ -1,7 +1,7 @@
 """Initial stock and service priorities from normalized evidence; no API tools."""
 from strategy.economy import natural, timestamp
 from strategy.bootstrap import unpaid_charges
-from strategy.sales_first import phase
+from strategy.sales_first import phase, food_priority
 
 
 def service_priority(data, now):
@@ -52,6 +52,8 @@ durable receipts; never infer them from current stock or reset when stock is sol
             skus = history.get('purchased_skus')
             if not isinstance(skus, list) or any(not isinstance(s, str) or not s for s in skus):
                 skus = None
+            if skus is not None and (len(set(skus)) > acquired or (acquired > 0 and not skus)):
+                skus = None
             purchased = set(skus or [])
             remaining_units = (max(0, stage['max_distinct_skus'] - len(purchased)) if skus is not None else 0)
     total_cap = min(total_budget, remaining_budget)
@@ -89,13 +91,19 @@ durable receipts; never infer them from current stock or reset when stock is sol
             continue
         seen.add(event)  # An unpriced alternative must not hide a later quoted SKU.
         candidate = candidates.setdefault(sku, {'sku': sku, 'kind': product['kind'], 'unit_cost_credits': cost,
-                                    'signals': 0, 'customer_requests': 0, 'expected_net_profit_credits': profit})
+                                    'signals': 0, 'customer_requests': 0, 'expected_net_profit_credits': profit,
+                                    'food_priority': food_priority(product, cfg) if stage else 0})
         candidate['signals'] += 1
         candidate['customer_requests'] += int(signal['kind'] == 'customer_request')
     targets, budget_left, food_spent = [], stock_cap, 0
     food_cap = max(0, stock_cap * cfg['restock']['max_food_cost_percent'] // 100
                    - sum(natural(u['cost'], 1) for u in data['units'] if u['kind'] == 'food'))
-    for item in sorted(candidates.values(), key=lambda x: (-x['customer_requests'], -x['signals'], x['unit_cost_credits'], x['sku'])):
+    if stage and not cfg['sales_first'].get('require_first_settlement', True):
+        # The 50k cumulative cap already ring-fences a small food experiment.
+        # Applying the legacy 10% food fraction AGAIN would exclude a single rice/egg unit.
+        held_food = sum(natural(u['cost'], 1) for u in data['units'] if u['kind'] == 'food')
+        food_cap = min(stock_cap, max(0, stage['max_total_spend_credits'] - held_food))
+    for item in sorted(candidates.values(), key=lambda x: (-bool(x['customer_requests']), -x['food_priority'], -x['signals'], x['unit_cost_credits'], x['sku'])):
         if len(targets) >= min(remaining_units, stage['max_distinct_skus'] if stage else limits['max_skus']):
             break
         cost = item['unit_cost_credits']

@@ -126,7 +126,7 @@ def adapt_saved(root, data):
         if proof:
             result['bootstrap'] = proof
             result['money']['pending_outgoing_wei'] = 0
-            result['launch'].update(acquired_units=0, spent_credits=0)
+            result['launch'].update(acquired_units=0, spent_credits=0, purchased_skus=[])
             result['service'] = {'checked_at': proof['checked_at'], 'unresolved': []}
         bought = purchased_only(root, saved, result)
         if bought:
@@ -141,8 +141,6 @@ def adapt_saved(root, data):
             result['catalog'] = {row['sku']: dict(existing.get(row['sku'], {}), **{
                 k: row[k] for k in ('kind', 'name', 'list_price', 'shelf_hours') if k in row})
                 for row in catalog if isinstance(row, dict) and isinstance(row.get('sku'), str)}
-        from strategy.demand import observed_demand
-        result['demand_signals'] = observed_demand(root, saved, result)
         window = saved['raw'].get('restock')
         if isinstance(window, dict) and window.get('round') == 4:
             if 'now' in window:
@@ -178,6 +176,8 @@ def adapt_saved(root, data):
                 unit['storage_cost'] = 0
                 unit['supplied_at'] = raw_unit['supplied_at'] + offset
                 if unit['kind'] == 'food': unit['expires_at'] = raw_unit['expires_at'] + offset
+        from strategy.demand import observed_demand
+        result['demand_signals'] = observed_demand(root, saved, result)
         quote = saved_quote(root, result, saved['raw'].get('chain', {}))
         if quote: result['saved_supply_quote'] = quote
         return result

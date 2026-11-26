@@ -14,7 +14,8 @@ def phase(data, cfg, now):
                   for s in data['sales'])
     budget = min(natural(limits['max_total_spend_credits']),
                  natural(history['capital_credits']) * limits['max_capital_percent'] // 100)
-    return {'name': 'pilot' if settled else 'sell_first' if acquired else 'seed',
+    needs_sale = limits.get('require_first_settlement', True)
+    return {'name': 'pilot' if settled or not needs_sale else 'sell_first' if acquired else 'seed',
             'settlement_verified': settled, 'max_total_spend_credits': budget,
             'remaining_spend_credits': max(0, budget - spent),
             'max_distinct_skus': limits['max_distinct_skus'],
@@ -22,19 +23,37 @@ def phase(data, cfg, now):
             'qualification': 'Cumulative all-in supply spending, including the first purchase; never reset on sale/restart.'}
 
 
-GUIDE = """Sales-first operating policy:
-Sell current verified inventory before expanding. Refresh the public description/card to match actual
+def food_priority(product, cfg):
+    """A preference only; a matching name never constitutes observed demand."""
+    if product.get('kind') != 'food': return 0
+    text = str(product.get('name', ''))
+    terms = cfg.get('sales_first', {}).get('preferred_food_terms', [])
+    return 2 if any(term in text for term in terms) else 1
+
+
+GUIDE = """Demand-led small food pilot (supersedes the previous wait-for-first-sale rule):
+Do NOT wait for the sweet-potato snack or any first sale before trying another demanded SKU.
+Continue selling current verified inventory. Refresh the public description/card to match actual
 stock, reply promptly with a valid quote, and promote only truthful stock/terms without forum spam.
-Until the first verified settlement, no additional purchase after the seed unit. Do NOT wait for the
-operations model's 20-task threshold to sell. After settlement, pilot up to FIVE distinct SKUs, one
-held unit each. This is a ceiling, not a requirement to buy five. Prioritize fresh direct customer
-requests over public sales. Cumulative all-in supply spending is capped at 50,000 credits (and 10%
+Pilot up to THREE distinct SKUs lifetime, INCLUDING existing stock, one held unit per SKU.
+With the current snack, try at most two additional SKUs: prioritize demanded rice and eggs, not
+three versions of the same product when both categories have supported, affordable candidates.
+These are ceilings, not compulsory purchases. Prefer fresh direct customer requests, then actual
+recent public settlements. A popular name, category list or another shop's rank is not demand proof.
+Do not wait for the operations model's 20-task threshold. Cumulative all-in supply spending is
+capped at 50,000 credits (and 10%
 of actual starting capital if smaller), INCLUDING the original purchase. This ceiling is deliberately
 conservative; sales/restarts do not replenish it. Only replenish a SKU with recent verified positive
 net profit after cost, gas, fees, storage and refunds. No sale or negative profit means no repeat buy.
 Refresh confirmed lifetime purchased_skus and acquired_units/spent_credits from deduplicated receipts.
 Do not guess empty history. Slow stock gets truthful promotion/negotiation within calculated floors,
 not additional units. Lack of payment or settlement proof is not sales success.
+Refresh the evidence reader AND the recent-ledger reader before quote evaluation; the current
+evaluator requires ledger_observed_at. Evaluate the actual quote using plausible recent same-SKU
+sale prices, grade/expiry, fees, actual/estimated purchase gas, holding cost and risk. Catalog list
+price is a ceiling/reference, not a guaranteed sale price. If the old evaluator hardcodes list_price
+as expected revenue or omits gas, inspect and re-forge it with offline fixtures before relying on it.
+Keep enough shelf life under current initial_stock rules; do not force-buy eggs near expiry.
 Before checkout use calculated_terms: the harness blocks below-floor prices and unsupported grade/
 warranty claims. Obtain fresh inventory/cost data if terms are unavailable.
 The purchased-only accounting adapter verifies chain receipts, contiguous nonces, exact balance,
@@ -44,7 +63,7 @@ pending_outgoing=None stub into general order reconciliation: inspect reservatio
 query the exact buyer payment/clearing receipts, match order and unit IDs, and update paid/settled/refund
 states and net profit. Never mark a signed checkout as settled or clear uncertain obligations.
 Pilot targets have basis=pilot_observed_demand, distinct from legacy initial_observed_demand:
-the harness validates the first settlement, lifetime distinct SKUs, one-unit depth and cumulative
+the harness validates observed demand, lifetime distinct SKUs, one-unit depth and cumulative
 budget. Do not apply the old TWO lifetime seed-unit rule to this explicitly authorized later phase.
 Use current inventory_analysis caps for both phases and validate every actual saved quote.
 """
