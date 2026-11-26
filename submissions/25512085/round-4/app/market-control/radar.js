@@ -124,7 +124,7 @@
   function lists({ market_sales, demand, pipeline, market_observed_at }) {
     table(part("sales"), market_sales, [["정산", "settled", "건"], ["가구", "households", "곳"]],
       market_observed_at ? "표시 범위에 포함된 정산 기록이 없습니다." : "최근 공개 원장을 확인하지 못했습니다.");
-    table(part("demand"), demand, [["예상 가구", "households", ""], ["공개 재고", "public_stock", "개"]],
+    table(part("demand"), demand, [["예상 가구", "households", ""], ["마트 재고", "public_stock", "개"]],
       pipeline.operations === "matched"
         ? "현재 조건을 충족하는 수요 전망이 없습니다."
         : "관측 기준에 맞는 운영 전망을 확인하지 못했습니다.");
