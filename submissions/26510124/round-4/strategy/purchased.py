@@ -10,6 +10,26 @@ from strategy.bootstrap import read_json
 from strategy.economy import natural
 
 
+PRE_EXECUTION_BLOCK = 'New trade blocked: finish discovery, checkout/purchase/refund fixtures and reconciliation first.'
+
+
+def preparation_rejection(row):
+    """Recognize only the harness's pre-dispatch preparation gate.
+
+    This is NOT proof by itself: purchased_only also requires that every wallet
+    invocation matches a non-rejected purchase log, all signer effects match the
+    confirmed receipts, and there are no reservations/orders. A generated tool
+    returning this same text has a wallet invocation and fails that cross-check.
+    Keep the exact legacy response readable without rewriting historical logs.
+    """
+    if row.get('action') not in ('shop_checkout', 'shop_purchase'): return False
+    value = row.get('observation')
+    if isinstance(value, str):
+        try: value = json.loads(value)
+        except ValueError: return False
+    return value == {'ok': False, 'error': PRE_EXECUTION_BLOCK}
+
+
 def rpc(reply):
     if reply.get('error') or reply.get('result') is None:
         raise ValueError('missing RPC result')
@@ -101,6 +121,7 @@ def purchased_only(root, saved, data):
         for line in (root / 'logs/react.jsonl').read_text().splitlines():
             row = json.loads(line)
             if row.get('action') in allowed: continue
+            if preparation_rejection(row): continue
             if row.get('action') != 'shop_purchase': return None
             actions.append(row)
         if len(actions) != len(started): return None

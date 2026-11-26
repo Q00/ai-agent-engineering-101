@@ -9,6 +9,7 @@ import time
 
 from strategy.runtime import read_evidence, evidence_diagnostics
 from strategy.launch import service_priority
+from strategy.purchased import PRE_EXECUTION_BLOCK
 from tool_recovery import repair_tasks, card_contracts, contract_digest
 from purchase_fixtures import expand_suite
 from checkout_fixtures import expand_suite as expand_checkout_suite
@@ -245,5 +246,5 @@ class ToolSafety:
         if not record:
             return 'Wallet tool blocked: re-forge with passing safety fixtures for this exact version.'
         if record['kind'] != 'refund' and not self.status(tools)['new_trades_allowed']:
-            return 'New trade blocked: finish discovery, checkout/purchase/refund fixtures and reconciliation first.'
+            return PRE_EXECUTION_BLOCK
         return None

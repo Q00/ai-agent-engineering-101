@@ -6,6 +6,7 @@ import tempfile
 import unittest
 
 from strategy.runtime import read_evidence, evidence_diagnostics, role_context
+from strategy.purchased import PRE_EXECUTION_BLOCK
 from test_launch import startup
 
 
@@ -103,4 +104,31 @@ class PurchasedTests(unittest.TestCase):
         with (self.root/'.local/wallet-attempts.jsonl').open('a') as f:
             f.write(json.dumps({'id': 'b', 'state': 'started', 'tool': 'shop_purchase',
                                'request_id': 'second', 'at': 19999})+'\n')
+        self.assertNotIn('purchase_reconciliation', self.result())
+
+    def append_action(self, action, observation):
+        with (self.root/'logs/react.jsonl').open('a') as stream:
+            stream.write(json.dumps({'action': action, 'observation': json.dumps(observation)})+'\n')
+
+    def test_pre_dispatch_denial_does_not_create_a_financial_incident(self):
+        for action in ('shop_checkout', 'shop_purchase'):
+            self.append_action(action, {'ok': False, 'error': PRE_EXECUTION_BLOCK})
+        self.assertIn('purchase_reconciliation', self.result())
+        self.assertEqual(evidence_diagnostics(self.root, 'shop', 20010), [])
+        self.assertIsNone(self.result()['forum_due_credits'])  # Unknown fee stays unknown.
+
+    def test_dispatched_tool_cannot_spoof_pre_dispatch_denial(self):
+        self.append_action('shop_checkout', {'ok': False, 'error': PRE_EXECUTION_BLOCK})
+        with (self.root/'.local/wallet-attempts.jsonl').open('a') as stream:
+            for state in ('started', 'no_wallet_effect'):
+                stream.write(json.dumps({'id': 'b', 'state': state, 'tool': 'shop_checkout',
+                                         'request_id': None, 'at': 20000})+'\n')
+        self.assertNotIn('purchase_reconciliation', self.result())
+
+    def test_arbitrary_failed_checkout_and_reservations_stay_blocked(self):
+        self.append_action('shop_checkout', {'ok': False, 'error': 'timeout'})
+        self.assertNotIn('purchase_reconciliation', self.result())
+        (self.root/'logs/react.jsonl').write_text('{"action":"shop_purchase"}\n')
+        self.append_action('shop_checkout', {'ok': False, 'error': PRE_EXECUTION_BLOCK})
+        self.write('state/shop/reservations.json', {'u1': {'state': 'reserving'}})
         self.assertNotIn('purchase_reconciliation', self.result())
