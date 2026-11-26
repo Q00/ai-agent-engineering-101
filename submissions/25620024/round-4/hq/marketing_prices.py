@@ -380,12 +380,15 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     # market price or sales exist to qualify it. Two units, ahead of everything else. Tofu: 83 forum posts by 53 customers
     # could not find "one block of tofu"; the catalog has a single 300 g pack at 5,000.
     rr = (policy.get("price") or {}).get("grade_ratio_of_list") or {}
+    med_of = {t["sku"]: t.get("median_price") for t in top}
     for sku in st.get("first_mover") or []:
-        c = (catalog or {}).get(sku) or {}
+        c, o = (catalog or {}).get(sku) or {}, ours.get(sku) or {}
+        if sku in (st.get("no_buy") or []) or (o.get("bought", 0) >= 2 and not o.get("sold") and now - o.get("last_buy", 0) > 6 * 3600):
+            continue                                     # a trial that sold nothing in six hours is over
         n, lp = 2 - have.get(sku, 0), c.get("list_price") or 0
         cost = int(lp * 0.55)
         if n > 0 and lp and cost * n <= cap_window:   # first in the plan: it takes its two units before the ranked lines
-            items.append({"sku": sku, "name": c.get("name"), "qty": n, "max_unit_cost": int((lp * float(rr.get("B", 0.73)) * 0.99 - 210 - GAS_SHARE) / 1.10),
+            items.append({"sku": sku, "name": c.get("name"), "qty": n, "max_unit_cost": int(((med_of.get(sku) * 0.97 if med_of.get(sku) else lp * float(rr.get("B", 0.73))) * 0.99 - 210 - GAS_SHARE) / 1.10),
                              "top_up": (stock or {}).get(sku, 0) > 0, "expected_unit_cost": cost, "market_median": None, "sold_6h": 0,
                              "expected_margin": None, "why": "first mover: customers across the market could not find it"})
             total += cost * n
@@ -407,6 +410,8 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     why = lambda t, r: (t["sku"] in sold_out or t["sku"] in selling) and skipped.setdefault(t["sku"], f'{str(t["name"])[:18]}: {r} [A/B an hour {rate.get(t["sku"], 0):.2f}, roi {roi(t["sku"]):.3f}, A/B on shelf {have.get(t["sku"], 0)}, window {cap_window}]')
     for t in ranked:
         lp = t.get("list_price") or 0
+        if t["sku"] in (st.get("no_buy") or []):         # policy.stock.no_buy: sold at or under cost on this market (owner's rule: cash first)
+            why(t, 'no_buy (policy): the market sells it at or under what it costs'); continue
         if t.get("kind") != "food" or not lp or lp > 30000 or t["sku"] in held \
                 or (t["sold"] < MIN_SOLD and t["sku"] not in sold_out and t["sku"] not in selling):   # proven here: the market count does not gate it (11-26: Kona coffee, sold out here, fell out at 4 market sales)
             why(t, 'held (A/B on the shelf at depth) or not food / over 30,000 / too few market sales'); continue
