@@ -73,6 +73,9 @@ def run(args, kit):
         if st == 429: return {"ok": True, "window_closed": True, "wait": q.get("wait"), "bought": out}
         if st != 402 or not q.get("quote"): out.append({"sku": sku, "status": "no_quote", "http": st}); continue
         total, n = int(q["total"]), len(q.get("units") or []) or qty
+        grades = [str(u.get("grade")).upper() for u in (q.get("units") or []) if isinstance(u, dict) and u.get("grade")]
+        if "C" in grades:   # customers pass over C grade (11-26 13:00): the quote shows each unit's grade before we pay
+            out.append({"sku": sku, "status": "grade_c", "grades": grades}); continue   # not paid: the quote lapses
         sh = c.get("shelf_hours") or 0
         lefts = [(float(u["expires_at"]) - time.time()) / 3600 for u in (q.get("units") or []) if isinstance(u, dict) and u.get("expires_at")]
         if sh and lefts and min(lefts) < (0.5 if sh < 720 else 0.3) * sh:

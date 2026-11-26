@@ -29,6 +29,9 @@ def test(run, kit):
     old = [(402, {"quote": "q4", "total": 2000, "units": [{"unit": "o1", "expires_at": _t.time() + 5 * 3600}], "pay": pay})]
     ro = run({"candidates": [{"sku": "F", "name": "두부", "list_price": 5000, "shelf_hours": 24}], "_sim": {"inventory": inv, "quotes": old}}, kit)
     assert ro["bought"][0]["status"] == "too_old", ro                            # 5 h left of a 24 h shelf: not paid
+    qc = [(402, {"quote": "qc", "total": 2000, "units": [{"unit": "c1", "grade": "C", "expires_at": _t.time() + 700 * 3600}], "pay": pay})]
+    rcg = run({"candidates": [{"sku": "H", "name": "생수", "list_price": 5400, "shelf_hours": 720}], "_sim": {"inventory": inv, "quotes": qc}}, kit)
+    assert rcg["bought"][0]["status"] == "grade_c", rcg                          # a C grade lot is not bought
     vk = run({"candidates": [{"sku": "G", "name": "계란", "list_price": 12900, "shelf_hours": 96}], "keep": {"G": 5},
               "_sim": {"inventory": inv, "quotes": [(402, {"quote": "q3", "total": 6000, "units": [{"unit": "g1", "expires_at": _t.time() + 80 * 3600}], "pay": pay})], "sold12": {"G": 1}}}, kit)
     assert vk["bought"][0]["qty"] == 1, vk                                        # sold 1 in 12 h: keep at most 1, not 5
