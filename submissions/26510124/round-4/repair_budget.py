@@ -35,10 +35,24 @@ class RepairBudget:
     def status(self, now=None):
         now = time.time() if now is None else now
         state = self.read(now)
+        counts = {}
+        for attempt in state['attempts']:
+            name = attempt['tool']
+            counts[name] = counts.get(name, 0) + 1
         return {'retry_after': state['retry_after'], 'backoff': state['retry_after'] > now,
                 'awaiting_observation': state['awaiting_observation'],
                 'attempts_last_hour': len(state['attempts']),
+                'attempts_by_tool': counts,
+                'remaining_by_tool': {name: max(0, self.PER_TOOL - count) for name, count in counts.items()},
+                'remaining_total': max(0, self.TOTAL - len(state['attempts'])),
                 'per_tool_limit': self.PER_TOOL, 'total_limit': self.TOTAL}
+
+    def available(self, name, now=None):
+        """Read-only eligibility; the forge entry point still consumes the attempt."""
+        state = self.status(now)
+        return (not state['backoff'] and state['remaining_total'] > 0
+                and state['attempts_by_tool'].get(name, 0) < self.PER_TOOL
+                and name not in state['awaiting_observation'])
 
     def admit(self, name, now=None):
         now = time.time() if now is None else now

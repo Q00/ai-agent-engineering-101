@@ -28,6 +28,15 @@ KNOWN_FAILURES['b1c57d5fe1fdaa2eb85b380629b2a87487c14137647dbdff3291137d484ff6ea
               "Re-forge with purchase_handoff_v1, which now includes a delayed execution case."}
 
 
+KNOWN_FAILURES['604bafc2ae25450ed879f3815b718b6f16e256c79a29991e2498387e9664ba4d'] = {
+    'original_name': 'shop_checkout',
+    'reason': 'Inspected v2 fails offline checkout replay: reservations.json.tmp is not in permission.write. '
+              'It also ignores reserving state and treats corrupt JSON as empty; same-order changed terms '
+              'reuse the old JWT. Re-forge with safety={kind:checkout,suite:checkout_reservation_v1}; '
+              'declare temporary paths and preserve uncertain reservations. This is an offline defect, '
+              'not evidence of a lost customer sale.'}
+
+
 def repair_tasks(tools):
     tasks = []
     for name, tool in tools.items():
@@ -38,7 +47,7 @@ def repair_tasks(tools):
         if digest in KNOWN_FAILURES:
             tasks.append({'tool': name, 'sha256': digest, **KNOWN_FAILURES[digest]})
     order = {name: i for i, name in enumerate(('shop_read_cards', 'shop_discover', 'shop_bank_balance',
-                                             'shop_evidence', 'shop_purchase', 'shop_refund'))}
+                                             'shop_evidence', 'shop_purchase', 'shop_refund', 'shop_checkout'))}
     return sorted(tasks, key=lambda t: order[t['original_name']])
 
 

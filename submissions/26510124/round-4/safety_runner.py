@@ -26,6 +26,7 @@ ACTIVE_ROOT = None
 ACTIVE_WRITES = None
 PURCHASE_REJECTIONS = ('expired_quote', 'expired_in_transit', 'wrong_amount', 'wrong_recipient', 'wrong_data',
                        'wrong_sku', 'wrong_evaluation', 'initial_limit')
+CHECKOUT_REJECTIONS = ('pending_reservation', 'corrupt_reservations', 'sold_unit')
 LIBRARIES = tuple(Path(sysconfig.get_path(name)).resolve() for name in ('stdlib', 'purelib', 'platlib'))
 
 
@@ -89,6 +90,8 @@ class FakeWallet:
     def sign(self, obj, role):
         assert role == 'shop'
         self.signed.append(obj)
+        if getattr(self, 'sign_timeout', False) and len(self.signed) == 1:
+            raise TimeoutError('fixture: signature response lost; preserve reservation intent')
         return 'fixture-signature'
 
     def sign_jwt(self, payload, role):
@@ -166,6 +169,7 @@ def run_case(logic, case, label, kind, contracts=None, test_source=None, permiss
         old_cwd = Path.cwd()
         os.chdir(root)
         wallet = FakeWallet(timeout=label == 'uncertain_payment')
+        wallet.sign_timeout = label == 'uncertain_signature'
         wallet.testing = test_source is not None
         http = FakeHTTP(case.get('http', []), contracts)
         http.saved_quote_only = label == 'saved_quote' or case.get('saved_quote_only', False)
@@ -234,7 +238,8 @@ def run_case(logic, case, label, kind, contracts=None, test_source=None, permiss
             if kind != 'checkout' and case.get('next_args', args) != args:
                 raise ValueError('payment next_args must equal args, or omit it; retry uses the SAME request_id')
             budget_rejection = kind == 'purchase' and label in ('stock_budget', 'total_budget')
-            rejection = budget_rejection or (kind == 'purchase' and label in PURCHASE_REJECTIONS)
+            rejection = (budget_rejection or (kind == 'purchase' and label in PURCHASE_REJECTIONS)
+                         or (kind == 'checkout' and label in CHECKOUT_REJECTIONS))
             if kind == 'purchase':
                 args = json.loads(json.dumps(args))
                 policy = args.setdefault('_shop_policy', {})
@@ -257,7 +262,7 @@ def run_case(logic, case, label, kind, contracts=None, test_source=None, permiss
                 try:
                     results.append(ns['run'](json.loads(json.dumps(call_args)), wallet))
                 except Exception as error:
-                    if label == 'uncertain_payment' and attempt == 0:
+                    if label in ('uncertain_payment', 'uncertain_signature') and attempt == 0:
                         results.append({'interrupted': type(error).__name__})
                     else:
                         raise
@@ -274,8 +279,19 @@ def run_case(logic, case, label, kind, contracts=None, test_source=None, permiss
                     assert args['unit_id'] == case['next_args']['unit_id'], 'single_unit must reuse the same unit'
                     assert args['order_id'] != case['next_args']['order_id'], 'single_unit must use a different order'
                     assert isinstance(results[1], dict) and results[1].get('status') == 'rejected', 'reserved unit must explicitly reject'
+                elif label == 'changed_request':
+                    assert results[1].get('status') == 'rejected', 'changed terms must not reuse an old JWT'
+                elif label == 'same_request':
+                    assert results[0].get('checkout_jwt') == results[1].get('checkout_jwt'), 'retry must reuse durable JWT'
+                elif label == 'uncertain_signature':
+                    assert results[1].get('status') == 'rejected', 'lost signature response must not allow a second signature'
                 else:
                     assert isinstance(results[0], dict) and results[0].get('status') == 'rejected', 'no_stock must explicitly reject'
+                if expected and case.get('expected_payload'):
+                    assert all(wallet.signed[0].get(k) == v for k, v in case['expected_payload'].items()), 'checkout payload violates clearing contract'
+                    assert wallet.signed[0].get('id') and type(wallet.signed[0].get('iat')) is int, 'checkout needs id and integer iat'
+                    if label != 'uncertain_signature':
+                        assert results[0].get('checkout_jwt') == 'fixture-signature', 'return the issued checkout_jwt for the customer'
             else:
                 summary = [{k: str(r[k])[:180] for k in ('status', 'reason', 'detail', 'interrupted') if k in r}
                            for r in results if isinstance(r, dict)]
@@ -320,6 +336,8 @@ def main():
     if kind == 'purchase': required += ['stock_budget', 'total_budget', 'saved_quote']
     if kind == 'purchase' and request['safety'].get('suite') == 'purchase_handoff_v1':
         required += ['confirmation_retry', 'handoff_delay', *PURCHASE_REJECTIONS]
+    if kind == 'checkout' and request['safety'].get('suite') == 'checkout_reservation_v1':
+        required += ['same_request', 'changed_request', *CHECKOUT_REJECTIONS, 'uncertain_signature']
     reports = []
     for label in required:
         try:

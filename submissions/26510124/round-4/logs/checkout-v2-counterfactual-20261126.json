@@ -1,0 +1,61 @@
+{
+  "scope": "OFFLINE COUNTERFACTUAL ONLY: original v2 logic, temporary-file permissions added only inside synthetic replay. No deployment, network or real wallet.",
+  "source_sha256": "604bafc2ae25450ed879f3815b718b6f16e256c79a29991e2498387e9664ba4d",
+  "report": {
+    "passed": false,
+    "cases": [
+      {
+        "case": "no_stock",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      },
+      {
+        "case": "single_unit",
+        "passed": true,
+        "payments": 0,
+        "signatures": 1
+      },
+      {
+        "case": "same_request",
+        "passed": true,
+        "payments": 0,
+        "signatures": 1
+      },
+      {
+        "case": "changed_request",
+        "passed": false,
+        "error": "AssertionError",
+        "detail": "changed terms must not reuse an old JWT"
+      },
+      {
+        "case": "pending_reservation",
+        "passed": false,
+        "error": "AssertionError",
+        "detail": "invalid quote or budget must never sign or transfer"
+      },
+      {
+        "case": "corrupt_reservations",
+        "passed": false,
+        "error": "AssertionError",
+        "detail": "invalid quote or budget must never sign or transfer"
+      },
+      {
+        "case": "sold_unit",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      },
+      {
+        "case": "uncertain_signature",
+        "passed": false,
+        "error": "AssertionError",
+        "detail": "out-of-stock or already-reserved unit was signed again"
+      }
+    ],
+    "schema": 2,
+    "kind": "checkout",
+    "fixture_sha256": "12393f903d9dc453838e9b7b7b0fc7140fd89e9acb5770586954779f72684f82",
+    "contract_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  }
+}

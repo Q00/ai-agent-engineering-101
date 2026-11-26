@@ -11,6 +11,7 @@ from strategy.runtime import read_evidence, evidence_diagnostics
 from strategy.launch import service_priority
 from tool_recovery import repair_tasks, card_contracts, contract_digest
 from purchase_fixtures import expand_suite
+from checkout_fixtures import expand_suite as expand_checkout_suite
 
 KINDS = {'checkout', 'purchase', 'refund'}
 NEXT = {
@@ -48,6 +49,9 @@ CONTRACT = """Shop preparation and wallet-tool admission (harness rules, not mar
    checkout cases: no_stock (must return {status:'rejected'} with NO sign/pay), single_unit (first order
    signs once, next_args is a DIFFERENT order for the SAME unit and must reject with no extra signature).
    Use explicit args.unit_id and args.order_id in these checkout fixtures and in the tool's interface.
+   For checkout repair use safety={kind:'checkout',suite:'checkout_reservation_v1'} instead of cases.
+   The harness supplies eight cases including retries, changed terms, pending/corrupt/sold state and
+   a lost signature response. order_id is a local correlation ID, NOT the buyer's private order.
    Checkout tools sign/sign_jwt only; never combine payment and checkout in one tool.
    purchase/refund cases: repeat and uncertain_payment. Omit next_args, or make it EXACTLY equal to args
    including request_id. Both call identical args twice across a module
@@ -123,7 +127,7 @@ class ToolSafety:
     def verify(self, args):
         name, spec = args.get('name'), args.get('safety')
         try:
-            args = expand_suite(args)
+            args = expand_suite(expand_checkout_suite(args))
             spec = args.get('safety')
             if not isinstance(spec, dict) or spec.get('kind') not in KINDS:
                 raise ValueError('wallet tool requires safety.kind checkout, purchase or refund and synthetic cases')

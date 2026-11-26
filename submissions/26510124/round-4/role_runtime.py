@@ -16,6 +16,7 @@ from strategy.control import PolicyController
 from tool_safety import ToolSafety, CONTRACT as SAFETY_CONTRACT, write_json
 from tool_recovery import card_contracts, REPAIR_INSTRUCTIONS, repair_tasks
 from repair_budget import RepairBudget
+from checkout_repair import CheckoutRepair, feedback as checkout_repair_feedback
 from purchase_repair import (PurchaseRepair, feedback as purchase_repair_feedback,
                              remember_resolution, resolution, current_notes)
 from strategy.observations import NORMALIZATION_GUIDE
@@ -387,6 +388,7 @@ class RoleToolbox:
                     result = {'test': 'failed', 'error': 'Offline trade safety checks failed; no live wallet granted',
                               'safety': report}
                     purchase_repair_feedback(self.shared.root, name, result)
+                    checkout_repair_feedback(self.shared.root, name, result)
                     return result
             out = self.shared.forge(args)
             if isinstance(out, dict) and out.get('test') == 'passed' and not args.get('permission', {}).get('wallet'):
@@ -400,6 +402,7 @@ class RoleToolbox:
                     if approved:
                         remember_resolution(self.shared.root, approved['sha256'], replaced)
             purchase_repair_feedback(self.shared.root, name, out)
+            checkout_repair_feedback(self.shared.root, name, out)
             return out
 
     def call(self, name, args):
@@ -466,6 +469,7 @@ class PolicyModel:
         self.toolbox, self.notify = toolbox, None
         self.has_pending = lambda: False
         self.purchase_repair = PurchaseRepair(root)
+        self.checkout_repair = CheckoutRepair(root)
 
     def complete(self, messages, **kwargs):
         current = {"role": "user", "content": "Current local policy/observations (not payment authority):\n"
@@ -483,7 +487,18 @@ class PolicyModel:
                 result = self.purchase_repair.complete(self.model, messages, self.toolbox, **kwargs)
                 if result is not None:
                     return result
+            if (self.checkout_repair.target(state, self.toolbox.tools) and not self.has_pending()
+                    and not state['repair_budget']['backoff']):
+                if self.notify: self.notify(state)
+                result = self.checkout_repair.complete(self.model, messages, self.toolbox, **kwargs)
+                if result is not None:
+                    return result
             current['content'] += '\nCurrent preparation step:\n' + json.dumps(state, ensure_ascii=False)
+            current['content'] += ('\nCurrent repair_budget is authoritative. attempts_last_hour counts ALL tools; '
+                'use attempts_by_tool for the named tool. A missing name means zero attempts, not exhausted. '
+                'Old notes about exhausted repair attempts do not override these durable current counters. '
+                'Current checked_tools are exact-file approvals; historical failed replacement attempts do not '
+                'invalidate a subsequently checked version. A passing test is not a sale; retain unresolved transactions.')
             resolved = resolution(self.root, self.toolbox)
             if resolved:
                 current['content'] += ('\nVerified purchase repair: the exact previous failed purchase implementation '
@@ -500,7 +515,7 @@ class PolicyModel:
                     [c for c in contracts if c['entity'] in ('wholesale', 'bank', 'forum', 'ledger', 'clearing')], ensure_ascii=False)
             elif state['stage'] == 'ready':
                 current['content'] += '\n' + DEMAND_GUIDE + '\n' + NORMALIZATION_GUIDE
-            if state['missing']:
+            if state['missing'] or state['failed_tool']:
                 current['content'] += '\n' + SAFETY_CONTRACT
             current['content'] += '\n' + HANDOFF_GUIDE + '\n' + SALES_FIRST_GUIDE
             if self.notify: self.notify(state)
