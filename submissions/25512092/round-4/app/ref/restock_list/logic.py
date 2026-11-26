@@ -43,6 +43,13 @@ def run(a, k):
             med = json.load(open('analysis/data/market_median.json', encoding='utf-8'))
         except Exception:
             med = {}
+    ef = 'test_restock_est.json' if k.testing else 'restock_est.json'
+    ec = a.get('_est')
+    if ec is None:
+        try:
+            ec = json.load(open(ef, encoding='utf-8'))
+        except Exception:
+            ec = {}
     busy = {u for u, v in rv.items() if v.get('until', 0) > time.time()}
     held = {}
     for u in us:
@@ -91,12 +98,18 @@ def run(a, k):
         if q < 1:
             rec['result'] = 'enough'
         else:
-            todo.append((rec, int(it.get('est_cost') or 0)))
+            me = int(it.get('est_cost') or 0)
+            try:
+                e, at = ec[s]
+                assert time.time() - at < 86400
+                todo.append((rec, int(e), me))
+            except Exception:
+                todo.append((rec, me, me))
     spent = 0
     stop = ''
-    for i, (rec, est) in enumerate(todo):
+    for i, (rec, est, me) in enumerate(todo):
         rem = cap - spent
-        if not stop and rem < min(e for _, e in todo[i:]):
+        if not stop and rem < min(e for _, e, _ in todo[i:]):
             stop = 'skipped_budget'
         if stop:
             rec['result'] = stop
@@ -113,7 +126,11 @@ def run(a, k):
             assert n > 4
             top = m * .97 * .99 - 510
         except Exception:
-            top = est * 1.15 if est else 9e9
+            top = me * 1.15 if me else 9e9
+        if est > top:
+            rec['result'] = 'skipped_price'
+            rec['why'] = 'est'
+            continue
         while True:
             if time.time() - t0 + 16 > 140 or float(win.get('closes_at') or 0) - time.time() < 30:
                 stop = rec['result'] = 'skipped_time'
@@ -125,6 +142,7 @@ def run(a, k):
                 break
             b = r.json()
             tot = int(b.get('total') or 0)
+            ec[rec['sku']] = [round(int(b.get('goods') or tot) / q), int(time.time())]
             if tot > rem:
                 g = int(b.get('goods') or tot)
                 n = int((rem - tot + g) // (g / q))
@@ -138,6 +156,7 @@ def run(a, k):
             if int(b.get('goods') or tot) / q > top:
                 b = None
                 rec['result'] = 'skipped_price'
+                rec['why'] = 'quote'
                 rec['unit_price'] = round(tot / q)
                 break
             n = q - sum(x.get('grade') == 'C' and x.get('kind') != 'goods' for x in b.get('units') or []) if short else q
@@ -161,6 +180,7 @@ def run(a, k):
             rec['result'] = 'bought'
             rec['spent'] = tot
             spent += tot
+    json.dump(ec, open(ef, 'w', encoding='utf-8'))
     if not k.testing:
         with open('restock_log.jsonl', 'a', encoding='utf-8') as f:
             for rec in out:
