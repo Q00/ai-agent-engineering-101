@@ -64,7 +64,7 @@ def test(run, kit):
     r2 = run({"text": "계란 살게요", "claimed_from": "손님A", "_sim": sim, "_now": now + 30}, kit)
     assert r2["data"]["unit"] == r1["data"]["unit"], r2                         # held for this customer: theirs to buy
     rb2 = run({"text": "계란 살게요", "claimed_from": "손님B", "_sim": sim, "_now": now + 40}, kit)
-    assert not rb2.get("data") and "없습니다" in rb2.get("reply", ""), rb2   # held for another customer: no checkout, said plainly
+    assert not rb2.get("data") and "결제하는 중" in rb2.get("reply", ""), rb2   # held for another customer: no checkout, says it is on hold (11-27 02:25)
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     rd = run({"text": "", "data": {"acceptable": ["S2"], "budget": 20000}, "_sim": sim, "_now": now}, kit)
     assert rd["data"]["sku"] == "S2", rd                                          # a structured request from an agent buyer
@@ -136,6 +136,9 @@ def test(run, kit):
     rq = run({"text": "두부 있나요? 가격·등급·환불 조건까지 알려 주세요", "_sim": sim, "_now": now}, kit)
     assert not rq.get("defer") and "두부" in rq.get("reply", ""), rq              # asking about refund terms is not a refund
     assert run({"text": "환불해 주세요", "_sim": sim, "_now": now}, kit).get("defer")
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    rs = run({"text": "결제서의 가게 서명을 검증할 방법이 있나요?", "_sim": sim, "_now": now}, kit)
+    assert "0xEE78" in rs.get("reply", ""), rs
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     sim["timesale"] = {"until": now + 3600, "prices": {"S2": 5000}}
     rt = run({"text": "계란 있어요?", "_sim": sim, "_now": now}, kit)
