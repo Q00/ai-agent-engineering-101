@@ -121,17 +121,17 @@ class DirectCheckoutTests(unittest.TestCase):
         stock = {"round": 4, "units": [dict(row, name="아라비아따 스파게티 500g") for row in self.stock["units"]]}
         chain = {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420}
         options = {"inventory": stock, "chain": chain, "observed_at": 100, "now": 100,
-                   "shop": "fixture", "shop_url": "https://example.invalid", "sign": sign}
+                   "shop": "fixture", "shop_url": "https://example.invalid"}
         args = {"task_id": "sdk-task", "text": "스파게티 있나요?", "data": None, "history": []}
-        reply = local_stock_a2a(args, **options)
+        reply = local_stock_a2a(dict(options, args=args), sign)
         self.assertEqual(reply["data"]["sku"], self.sku)
         self.assertIn("아라비아따 스파게티", reply["reply"])
         for text in ("스테인리스 냄비 있나요?", "스파게티 소스 있나요?", "스파게티 두 개 구매하고 싶어요"):
-            self.assertTrue(local_stock_a2a(dict(args, text=text), **options)["defer"])
-        self.assertIn("주문 번호", local_stock_a2a(dict(args, text="스파게티 환불"), **options)["reply"])
+            self.assertTrue(local_stock_a2a(dict(options, args=dict(args, text=text)), sign)["defer"])
+        self.assertIn("주문 번호", local_stock_a2a(dict(options, args=dict(args, text="스파게티 환불")), sign)["reply"])
         sign.assert_not_called()
         history = [{"them": args["text"]}, {"you": reply["reply"], "data": reply["data"]}]
-        result = local_stock_a2a(dict(args, history=history, text="네, 구매하겠습니다."), **options)
+        result = local_stock_a2a(dict(options, args=dict(args, history=history, text="네, 구매하겠습니다.")), sign)
         self.assertEqual(result["data"], {"checkout_jwt": "jwt"})
         sign.assert_called_once()
 

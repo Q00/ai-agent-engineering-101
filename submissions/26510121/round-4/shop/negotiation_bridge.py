@@ -370,8 +370,9 @@ def local_direct_accept(packet, sign):
     return {"defer": True}
 
 
-def local_stock_a2a(args, *, inventory, chain, observed_at, now, shop, shop_url, sign):
+def local_stock_a2a(request, sign):
     """Route live stock requests and acceptance through one checked signing path."""
+    args = request["args"]
     text, data = args.get("text"), args.get("data")
     if isinstance(text, str) and any(word in text.casefold() for word in
                                      ("환불", "파손", "깨짐", "반품", "refund", "damage", "broken")):
@@ -380,14 +381,16 @@ def local_stock_a2a(args, *, inventory, chain, observed_at, now, shop, shop_url,
     session, history = args.get("task_id"), args.get("history")
     if not isinstance(session, str) or not session:
         return {"defer": True}
-    packet = {"inventory": inventory, "chain": chain, "observed_at": observed_at}
+    inventory = request["inventory"]
+    packet = {key: request[key] for key in ("inventory", "chain", "observed_at")}
     market = local_direct_market(packet)
     if market is None:
         return {"defer": True}
-    packet.update(market=market, now=now, session=session)
+    packet.update(market=market, now=request["now"], session=session)
     prior = prior_shop_offer(history)
     if (isinstance(data, dict) and data.get("type") == "accept_offer") or accepted_offer_id(None, text, prior):
-        outcome = local_direct_accept(dict(packet, history=history, data=data, text=text, shop=shop, shop_url=shop_url), sign)
+        outcome = local_direct_accept(dict(packet, history=history, data=data, text=text,
+                                           shop=request["shop"], shop_url=request["shop_url"]), sign)
         if not outcome.get("defer"):
             return outcome
         return {"reply": "현재 결제 가능한 제안을 확인하지 못했습니다. 구매하실 상품명이나 SKU를 다시 알려 주세요.",
