@@ -334,7 +334,7 @@ def networth(cfg, bucket=300):
 def jsonl(path):
     out = []
     try:
-        for line in Path(path).read_text(encoding="utf-8").splitlines():
+        for line in Path(path).read_text(encoding="utf-8", errors="replace").splitlines():   # one torn write must not blind every reader (task #254)
             try:
                 out.append(json.loads(line))
             except ValueError:
