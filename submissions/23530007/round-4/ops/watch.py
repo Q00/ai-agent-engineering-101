@@ -901,6 +901,7 @@ class Watch:
         self.check_infodesk_contacts()
         self.check_price_test()
         self.check_stock_plan()
+        self.check_refunds_due()
         self.check_infodesk_launch()
         try:                                             # user 11-26: customer personas (ops/customers.py)
             import customers
@@ -981,6 +982,28 @@ class Watch:
             return n
         finally:
             db.close()
+
+    def check_refunds_due(self):
+        """User 11-26 (semi-automatic refunds): find customer payments that never became a sale (ops/autorefund.py, chain
+        scan, 30 min grace) and tell the owner on the phone and in the app; nothing is sent until the owner says yes."""
+        try:
+            import autorefund
+            autorefund.scan(self.cfg)
+            due = autorefund.due(self.cfg)
+            if not due:
+                return
+            total = sum(v["credits"] for v in due.values())
+            lines = " · ".join(f"{v['credits']:,} ({v['from'][:8]}…)" for v in list(due.values())[:5])
+            self.alert("refund_due", "warn", f"환불 대기 {len(due)}건, 합계 {total:,}: 판매로 처리되지 않은 손님 결제 → 승인하면 돌려줌 ({lines})", push=False)
+            seen = self.ws.setdefault("refund_due_told", [])
+            new = [h for h in due if h not in seen]
+            if new:
+                self.notify("refund:" + new[0], "warn", f"환불 대기 {len(due)}건 · {total:,} 크레딧",
+                            f"판매로 처리되지 않은 손님 결제입니다. 돌려주려면 승인해 주세요. {lines}", repeat=10 ** 9)
+                seen.extend(new)
+                del seen[:-200]
+        except Exception as e:  # noqa: BLE001
+            print("refunds_due", e, flush=True)
 
     def check_stock_plan(self):
         """User 11-26: stock cost down in steps (params.stock_plan): 1.2 M -> 0.9 M now, 0.6 M after 3 h if our 1 h deals
@@ -1422,7 +1445,7 @@ class Watch:
 
     # 11-26 owner: "이런 경고만 ntfy로" - the phone gets the light model's [경고] lines, plus the shop going dark
     # (kit_down: nobody would answer customers). Everything else stays in the app and the logs.
-    PUSH_ONLY = ("agent_warning", "kit_down", "infodesk")       # 11-26 owner: "연락 오면 ntfy" (info desk contacts and sales)
+    PUSH_ONLY = ("agent_warning", "kit_down", "infodesk", "refund")       # 11-26 owner: "연락 오면 ntfy" (info desk contacts and sales)
 
     def notify(self, key, level, title, body, repeat=None):
         if not str(key).startswith(self.PUSH_ONLY):
