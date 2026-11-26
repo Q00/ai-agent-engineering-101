@@ -659,13 +659,16 @@ def collect(cfg):
                          "pnl": f.get("pnl_since_start"), "model_place": m.get("model_place")})
         ko = {"cash": "현금", "lots": "매입 횟수", "stock_cost": "재고 원가", "shelf": "진열 수", "supply": "매입 총액", "networth": "순자산",
               "expired": "폐기", "cust_gain": "손님 할인액", "margin": "이익률", "price_to_list": "정가 대비 판매가", "own_posts": "우리 포럼 글 수",
-              "own_dislikes": "우리 글 싫어요", "deals_6h": "최근 6시간 거래", "rev_6h": "최근 6시간 매출", "return_on_supply": "매입 대비 수익률"}
+              "own_dislikes": "우리 글 싫어요", "deals_6h": "최근 6시간 거래", "rev_6h": "최근 6시간 매출", "return_on_supply": "매입 대비 수익률",
+              "deals_24h": "24시간 거래", "gross_profit": "판매 이익", "customers": "손님 수", "alive": "영업 중", "grade_c": "C등급 판매"}
         status["board"] = {
             "at": last.get("ts"), "first": next((x["name"] for x in rows if x["rank"] == 1), None),
             "ours": next((x["rank"] for x in rows if x["name"] == cfg["name"]), None), "rows": rows,
             "history": [[s0["ts"], next((x["rank"] for x in s0["shops"] if x["name"] == cfg["name"]), None),
                          next((x["name"] for x in s0["shops"] if x.get("rank") == 1), None)] for s0 in snaps[-200:]],
             "model": {"at": bm.get("at"), "snapshots": bm.get("snapshots"), "pair": bm.get("holdout_pair_accuracy"), "top1": bm.get("holdout_top1"),
+                      "weights": [dict(x, ko=ko.get(x["feature"], x["feature"])) for x in (bm.get("weights") or [])[:12]],
+                      "score_first": (bm.get("scores") or {}).get(bm.get("first")), "score_ours": (bm.get("scores") or {}).get(cfg["name"]),
                       "lose": [dict(g, ko=ko.get(g.get("feature"), g.get("feature")),
                                     ours=abs(g.get("ours") or 0) if g.get("feature") in NEG_FEATS else g.get("ours"),
                                     first=abs(g.get("first") or 0) if g.get("feature") in NEG_FEATS else g.get("first"))

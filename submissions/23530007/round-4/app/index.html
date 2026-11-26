@@ -1391,7 +1391,9 @@ function boardBlock(s) {
     ${chart}
     ${h2h}
     <div class="tbl" style="margin-top:8px"><table><thead><tr><th>순위</th><th>가게</th><th>현금</th><th>재고 원가</th><th>진열</th><th>24시간 거래</th><th>모델 자리</th></tr></thead><tbody>${tr}</tbody></table></div>
-    <p class="mut" style="margin-top:8px"><b>1위와 차이 (역산 모델: 처음 보는 기록에서 순서 ${md.pair != null ? Math.round(num(md.pair) * 100) + '%' : '—'} 적중, 1위 ${esc(String(md.top1 || '—'))})</b></p>
+    <p class="mut" style="margin-top:8px"><b>모델 점수 (항목별 순위 백분율 × 가중치, 0~1)</b>: 1위 ${md.score_first != null ? num(md.score_first).toFixed(3) : '—'} · 우리 ${md.score_ours != null ? num(md.score_ours).toFixed(3) : '—'}${md.score_first != null && md.score_ours != null ? ' · 차이 ' + (num(md.score_ours) - num(md.score_first)).toFixed(3) : ''}</p>
+    <p class="mut">가중치: ${(Array.isArray(md.weights) ? md.weights : []).map(x => { const o = obj(x); return esc(String(o.ko)) + '(' + (o.better === 'less' ? '적을수록' : '많을수록') + ') ' + Math.round(num(o.w) * 100) + '%'; }).join(' · ')}</p>
+    <p class="mut" style="margin-top:8px"><b>1위와 차이 (처음 보는 기록에서 순서 ${md.pair != null ? Math.round(num(md.pair) * 100) + '%' : '—'} 적중, 1위 ${esc(String(md.top1 || '—'))})</b></p>
     <ul>${lose.map(g => { const o = obj(g); return `<li>${esc(String(o.ko))}: 우리 ${fmt(o.ours)} · 1위 ${fmt(o.first)}</li>`; }).join('')}</ul>
     ${plan.length ? `<p class="mut"><b>1위로 가는 방법</b></p><ol>${plan.map(x => `<li>${esc(String(x))}</li>`).join('')}</ol>` : ''}</section>`;
 }

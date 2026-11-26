@@ -33,6 +33,10 @@ import status as S  # noqa: E402
 NEG = re.compile(r'못 ?받|거절|실패|불만|짧|부족|오류|안 ?돼|안 ?됐|비싸|속았|틀렸|달랐|주의|조심|문제|불친절|tx not found|unit_in_stock|환불')
 POS = re.compile(r'만족|좋았|좋아요|추천|친절|저렴|싸게|잘 ?샀|믿을|빠르|정확|정직|괜찮|감사')
 SKIP = ("snap", "ts", "name", "rank", "student")
+# direction per item: +1 more is better, -1 less is better (stored-negative items like expired are already 'more = fewer')
+ORIENT = {"cash": 1, "networth": 1, "stock_cost": -1, "lots": -1, "shelf": -1, "supply": -1, "expired": 1, "margin": 1,
+          "return_on_supply": 1, "deals_24h": 1, "deals_6h": 1, "rev_6h": 1, "price_to_list": 1, "gross_profit": 1,
+          "grade_c": 1, "own_dislikes": 1, "neg": 1, "customers": 1, "alive": 1}
 ACTIONABLE = {"cash", "stock_cost", "networth", "shelf", "lots", "supply", "expired", "margin", "return_on_supply", "deals_6h",
               "rev_6h", "deals_1h", "deals_24h", "gross_profit"}
 
@@ -180,10 +184,13 @@ def fit_pairs(D, Y, l2=1e-2, it=60):
 
 def model(cfg, rows=None):
     rows = rows or features(cfg)
-    feats = [k for k in rows[0] if k not in SKIP]
+    # 11-26 (user: "각 항목별 순위에 대한 백분율 가중합"): each item is turned so that a higher percentile is better
+    # (ORIENT), then weighted with weights >= 0 that sum to 1, like Round 3's board; items whose weight would be negative
+    # are dropped and the fit repeated. Same accuracy as the free fit, every weight readable.
+    feats = [k for k in ORIENT if k in rows[0]]
     snaps = sorted({r["snap"] for r in rows})
     by = {s: [r for r in rows if r["snap"] == s] for s in snaps}
-    P = {s: pct_matrix(by[s], feats) for s in snaps}
+    P = {s: pct_matrix([dict(r, **{k: ORIENT[k] * r[k] for k in feats}) for r in by[s]], feats) for s in snaps}
     cut = snaps[int(len(snaps) * 2 / 3)]
 
     def pairs(keep):
@@ -196,12 +203,23 @@ def model(cfg, rows=None):
             D.append(P[s][i] - P[s][j]); Y.append((rk[i] < rk[j]).astype(float))
         return np.vstack(D), np.concatenate(Y)
 
+    def nonneg(D, Y):
+        cols = list(range(len(feats)))
+        for _ in range(30):
+            w_ = fit_pairs(D[:, cols], Y)
+            if (w_ >= 0).all():
+                break
+            cols = [c for c, v in zip(cols, w_) if v >= 0]
+        full = np.zeros(len(feats))
+        full[cols] = np.maximum(w_, 0)
+        return full / max(full.sum(), 1e-9)
+
     Dtr, Ytr = pairs(lambda s: s < cut)
     Dte, Yte = pairs(lambda s: s >= cut)
-    w = fit_pairs(Dtr, Ytr)
+    w = nonneg(Dtr, Ytr)
     acc = lambda D, Y: float((((D @ w) > 0) == (Y > 0.5)).mean())
     top_hits = sum(int(by[s][int(np.argmax(P[s] @ w))]["rank"] == 1) for s in snaps if s >= cut)
-    wfull = fit_pairs(*pairs(lambda s: True))
+    wfull = nonneg(*pairs(lambda s: True))
     last = snaps[-1]
     rs = by[last]
     first = next(r for r in rs if r["rank"] == 1)
@@ -244,13 +262,15 @@ def model(cfg, rows=None):
     return {"at": int(time.time()), "snapshots": len(snaps), "shops": len(rs), "first": first["name"], "our_rank": me and me["rank"],
             "holdout_pair_accuracy": round(acc(Dte, Yte), 3), "train_pair_accuracy": round(acc(Dtr, Ytr), 3),
             "holdout_top1": f"{top_hits}/{len([s for s in snaps if s >= cut])}",
-            "weights": sorted(({"feature": k, "w": round(float(v), 2)} for k, v in zip(feats, wfull)), key=lambda x: -abs(x["w"]))[:12],
+            "weights": sorted(({"feature": k, "w": round(float(v), 3), "better": "more" if ORIENT[k] > 0 else "less"} for k, v in zip(feats, wfull) if v > 0),
+                              key=lambda x: -x["w"]),
+            "scores": {r["name"]: round(float(score[rs.index(r)]), 3) for r in order},
             "where_we_lose_to_first": [g for g in gap if g["contribution"] < 0][:8],
             "where_we_win": [g for g in gap[::-1] if g["contribution"] > 0][:5],
             "flips": flips, "flips_with_no_public_change": quiet, "features": feats, "weights_all": {k: round(float(v), 3) for k, v in zip(feats, wfull)},
             "per_shop": per_shop,
-            "read": ("percentiles inside each snapshot; a weight is how much a step up that feature's percentile moves the board; "
-                     "negative-better features (expired, grade_c, neg, own_dislikes, grants) are already sign-flipped")}
+            "read": ("score = sum of weight x percentile of the shop among all ranked shops in the snapshot, each item turned so "
+                     "higher is better (ORIENT); weights >= 0 and sum to 1")}
 
 
 if __name__ == "__main__":
