@@ -67,6 +67,8 @@ def run(args, kit):
             byk = {c["sku"]: c for c in cands + newc}
             cands = [byk[s] for s in topm] + [c for c in cands if c["sku"] not in topm]
         except Exception: pass
+    first = [s for s in (cj.get("first") or []) if s in keep]   # the person's one-off tests go before the market list (11-26 16:55)
+    if first: cands = [c for c in cands if c["sku"] in first] + [c for c in cands if c["sku"] not in first]
     p = pathlib.Path("state/restock_test.json" if kit.testing else REC)
     rec = json.loads(p.read_text()) if p.exists() else []
     out, t0, last = [], time.monotonic(), 0.0
