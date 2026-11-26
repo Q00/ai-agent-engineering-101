@@ -9,8 +9,9 @@ def test(f,k):
     def P(q,p,**z):
         assert F(q,**z)['price']==p
     r=F('사과')
-    assert r['price']==300 and '바로 결제서' in r['say']
-    assert F('A등급 사과')['grade']=='A' and F('사과, 임박 말고')['grade']=='A'
+    assert r['price']==1390 and r['grade']=='A' and '임박 특가 300원' in r['say'] and '바로 결제서' in r['say']
+    P('사과 싼 거',300)
+    assert F('A등급 사과')['grade']=='A' and '임박 특가' not in F('사과, 임박 말고')['say']
     assert not F('사과 25시간 이하 제외',_inventory=[u])['ok']
     P('사과, 임박 말고',5000,_med={'Q':[5000,9]})
     P('사과',4850,_inventory=[dict(v,grade='B')],_med={'Q':[5000,9]})

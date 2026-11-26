@@ -1,13 +1,19 @@
-import json
-import math
-import re
-import time
-import httpx
+import json,math,re,time,httpx
+R=re.search
 SW='기한 국내산 국산 신선 등급 가격 재고 상품 결제서 영수증 receipt 있나 있어 주세요 알려 얼마 오늘 구매 판매 시간 보관 다른 포장 구성 대한 세트 반찬 찌개 냉장 냉동 친환경 모듬 제철'.split()
 GN='나물 채소 야채 과일 생선 고기 돼지고기 간식'.split()
 FO='임박[^ ]*( 상품| 품목)?[은는이을과]? ?(제외|[말빼]고|안 ?사|사지)|임박한 [건것]|임박품|신선한 ?([거것]|상품)|넉넉|충분|짧'
 NO='않겠|않을|안 ?살|아니|필요 ?없|취소|환불|보류'
 FRESH='채소 야채 나물 계란 곡물 생수 김치 과일 생선 두부'.split()
+DC='할인|임박|싼 ?[거것]|저렴|떨이|특가|땡처리|싸게'
+RJ=FO+'|C ?등급[^.?!]{0,12}(제외|[말빼]고|않|안 ?사)|임박[^.?!]{0,12}(않|안 ?사|싫)'
+def pick(rs,s,hs):
+    w=R(DC,s) and not R(RJ,s)
+    k=min(rs,key=lambda r:r[:3])[4]['sku']
+    rs.sort(key=lambda r:(r[4]['sku']!=k,r[0],r[1],r[3]<=24 and not w,r[2]))
+    b=rs[0]
+    im=[r for r in rs if r[4]['sku']==b[4]['sku'] and r[3]<=24 and not r[1]]
+    return b,f" 임박 특가 {im[0][2]:,}원도 있어요(남은 {round(im[0][3]) or 1}시간)." if b[3]>24 and im and not R(RJ,s+' '+hs) else ''
 def rd(f):
     try:
         return open(f,encoding='utf-8').read()
@@ -35,12 +41,12 @@ def run(a,k):
     for c in re.split('[?,!]|[.] |[.]$',re.sub('[^가-힣A-Za-z0-9 ?,!.]',' ',re.sub('(SKU ?)?G[0-9a-f]{8}',' ',s))):
         *e,w=re.split('[말빼]고',c)
         ex+=' '.join(e).split()
-        ws+=[] if re.search(NO,c) else w.split()
+        ws+=[] if R(NO,c) else w.split()
     sk=re.findall('G[0-9a-f]{8}',s)
-    lo=re.search('C ?등급[^.?!]{0,12}(제외|[말빼]고|않|안 ?사)|더 높|등급 이상|[AB] ?등급',s)
-    G='A' if re.search('A ?등급|등급[이은는가]? ?A[^a-zA-Z]',s) and not re.search('B ?등급',s) else 'AB' if lo else 'ABC'
-    m=re.search('([0-9]+) ?시간 ?(이하|미만)',s)
-    hm=int(m[1]) if m else 48 if '이틀' in s else 24 if re.search(FO,s) else 0
+    lo=R('C ?등급[^.?!]{0,12}(제외|[말빼]고|않|안 ?사)|더 높|등급 이상|[AB] ?등급',s)
+    G='A' if R('A ?등급|등급[이은는가]? ?A[^a-zA-Z]',s) and not R('B ?등급',s) else 'AB' if lo else 'ABC'
+    m=R('([0-9]+) ?시간 ?(이하|미만)',s)
+    hm=int(m[1]) if m else 48 if '이틀' in s else 24 if R(FO,s) else 0
     sf='test_state.json' if k.testing else 'handler_state.json'
     try:
         st=json.load(open(sf,encoding='utf-8'))
@@ -67,14 +73,14 @@ def run(a,k):
     for u in us:
         h=((u.get('expires_at') or 9e12)-n)/3600
         t=u['name']
-        if h<=0 or not u.get('cost') or res.get(u['unit'],{}).get('until',0)>n or any(hit(w,t) for w in ex) or any(re.search('[0-9] ?'+z,s) and not re.search(y+' ?'+z,s) for y,z in re.findall('([0-9]+) ?(구|kg)',t)):
+        if h<=0 or not u.get('cost') or res.get(u['unit'],{}).get('until',0)>n or any(hit(w,t) for w in ex) or any(R('[0-9] ?'+z,s) and not R(y+' ?'+z,s) for y,z in re.findall('([0-9]+) ?(구|kg)',t)):
             continue
         c=u['cost']
         fl=max(300,math.ceil(c*(.2 if h<=6 else.4))) if h<=24 else math.ceil((c*1.1+210)/.99)
         p=0 if h<=24 else {'A':.8,'B':.75}.get(u['grade'],0)*(u.get('list_price') or 0) if any(w in f"{t} {u.get('category')}" for w in FRESH) else fl*1.05
         sc=sum(1 if q in GN else 10 for q in {min(Q(w),key=len) for w in ws if hit(w,t)})+100*(u['sku'] in sk) if rk or all(x in s for x in re.sub('[([][^])]*[])]','',t.split('/')[0]).split() if ok(x)) else 0
         rs.append((-sc*(sc>=1+19*bool(sk)),u['grade'] not in G or h<=hm,pf(u,h,fl,p,M),h,u))
-    rs.sort(key=lambda r:r[:3])
+    b,tip=pick(rs,s,'') if rs else (0,'')
     names=list(dict.fromkeys(r[4]['name'] for r in rs if r[0]==rs[0][0]))
     if not key or not rs or not rs[0][0]:
         return {'ok':False,'others':names[:3],'say':'그 상품은 지금 없습니다. 대신 있는 상품: '+', '.join(names[:3])}
@@ -87,5 +93,5 @@ def run(a,k):
     when=f'임박 특가, 약 {round(h) or 1}시간 뒤 만료' if h<=24 else f'소비기한 약 {round(h / 24)}일'
     others=names[1:4]
     extra='다른 상품: '+', '.join(others)+'. ' if others else ''
-    say=f"{names[0]} {gr}등급({when}), {price:,}크레딧입니다. {extra}구매하시려면 원하시는 상품 이름을 말씀해 주세요. 바로 결제서를 드려요."
+    say=f"{names[0]} {gr}등급({when}), {price:,}크레딧입니다. {extra}구매하시려면 원하시는 상품 이름을 말씀해 주세요. 바로 결제서를 드려요.{tip}"
     return {'ok':True,'sku':u['sku'],'name':names[0],'grade':gr,'price':price,'expires_h':round(h,1),'others':others,'say':say}

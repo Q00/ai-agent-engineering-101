@@ -1,5 +1,5 @@
 name: quote
-description: 손님 응대 1단계. args {customer_key: 대기 메시지 from의 손님 이름, query: 찾는 말}. shop_handler와 같은 매칭·조건·판매가(상품명 10점, 일반어 1점, 우리 SKU 100점, 등급·기한 조건 필터, 24시간 넘은 A는 중앙값×1.0·B는 ×0.97 규칙)로 1개를 골라 handler_state.json의 offers[손님]={sku, price, unit, grade, ts}에 저장. 반환 {ok, sku, name, grade, price, expires_h, others, say}. say를 그대로 reply. '말고/빼고' 앞 품목 제외. 없으면 ok=false + '그 상품은 지금 없습니다' + 대체품 이름, 조건 불일치면 ok=false + '조건에 맞는 재고가 없습니다' + 지금 있는 등급·기한.
+description: 손님 응대 1단계. args {customer_key, query}. shop_handler와 같은 매칭·조건·순서(24시간 넘은 단위 먼저)·판매가로 1개를 골라 handler_state.json offers[손님]에 저장. 반환 {ok, sku, name, grade, price, expires_h, others, say}, say를 그대로 reply. 임박 단위가 있으면 '임박 특가' 한 줄. 없으면 ok=false + 대체품, 조건 불일치면 ok=false + 지금 있는 등급·기한.
 permission:
   network: [market.ourolabs.ai]
   write: [handler_state.json, test_state.json]

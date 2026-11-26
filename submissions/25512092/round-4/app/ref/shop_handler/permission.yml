@@ -1,5 +1,5 @@
 name: shop_handler
-description: A2A 핸들러: 첫 답에 결제서. 손님 단어↔상품명 매칭(불용어·숫자·괄호·SKU 제외), 점수 상품명 10·일반어 1·우리 SKU 100(남의 SKU면 20 이상만). 등급·기한 조건 맞는 unit 없으면 defer_cond, 같으면 싼 것. 판매가: 24시간 넘은 A·B는 market_median.json(5건 이상)으로 max(floor, (원가+210)/0.99+300, 중앙값×A 1.0·B 0.97), 없거나 깨지면 기존 규칙. 10분 예약 + 가게 지갑 서명 checkout_jwt(같은 상품은 재안내). 조건절 아닌 거절은 예약 해제 후 defer, 재고 비율 절반 이하도 defer. ledger.jsonl에 원문·상품·결과·jwt 기록.
+description: A2A 핸들러: 첫 답에 결제서. 손님 단어↔상품명 매칭(점수 상품명 10·일반어 1·우리 SKU 100, 남의 SKU면 20 이상). 등급·기한 조건 불일치면 defer_cond. 24시간 넘은 단위 먼저(할인·임박·떨이 요청 때만 임박 먼저), 그다음 싼 것. 같은 상품 임박 단위가 있으면 '임박 특가' 한 줄(거절한 대화면 없음). 판매가: 24시간 넘은 A·B는 market_median.json(5건↑)으로 max(floor, (원가+210)/0.99+300, 중앙값×A 1.0·B 0.97). 10분 예약 + 서명 checkout_jwt. 거절이면 예약 해제 후 defer. ledger.jsonl에 원문·결과·jwt.
 permission:
   network: [market.ourolabs.ai]
   write: [handler_state.json, ledger.jsonl, test_state.json, test_ledger.jsonl]
