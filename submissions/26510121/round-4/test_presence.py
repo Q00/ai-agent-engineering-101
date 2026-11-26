@@ -52,6 +52,7 @@ class PublicPresenceTests(unittest.TestCase):
         item = PublicItem("G123", "확인된 비빔밥", 2, 100, 150, "inventory:100")
         self.assertIsNone(forum_draft([item], 105, a2a_ready=False))
         self.assertNotIn("G123", card_description([item], 151))
+        self.assertTrue(card_description([item], 105).startswith("안녕하세요, C00-pang입니다."))
         draft = forum_draft([item], 105, a2a_ready=True)
         self.assertIn("G123", draft["text"])
         self.assertEqual(draft["expires_at"], 130)
