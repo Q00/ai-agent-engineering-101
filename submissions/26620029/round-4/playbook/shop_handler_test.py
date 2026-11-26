@@ -130,6 +130,13 @@ def test(run, kit):
     assert run({"text": "토장 찌개양념 있어요?", "_sim": sim, "_now": now}, kit)["data"]["price"] == round(3000 * 0.88)   # 4 hours: 12% off
     sim.pop("clearance"); units.remove(cu)
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    rr = run({"text": "결제서 서명 검증에 실패했습니다. 새 결제서를 발급해 주세요.", "history": [{"text": "시금치 있어요?"}], "_sim": sim, "_now": now}, kit)
+    assert "시금치" in rr.get("reply", ""), rr                                    # a reissue takes the product from the history
+    rq = run({"text": "두부 있나요? 가격·등급·환불 조건까지 알려 주세요", "_sim": sim, "_now": now}, kit)
+    assert not rq.get("defer") and "두부" in rq.get("reply", ""), rq              # asking about refund terms is not a refund
+    assert run({"text": "환불해 주세요", "_sim": sim, "_now": now}, kit).get("defer")
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     sim["timesale"] = {"until": now + 3600, "prices": {"S2": 5000}}
     rt = run({"text": "계란 있어요?", "_sim": sim, "_now": now}, kit)
     assert rt["data"]["price"] == 5000, rt                                     # time sale goes under the cost floor

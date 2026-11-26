@@ -61,7 +61,7 @@ def need_hours(t):
     for w, h in (("오늘", 6), ("저녁", 6), ("지금", 3), ("내일", 30), ("모레", 54), ("주말", 72), ("사흘", 72), ("일주일", 168)):
         if w in t: return h
 
-GENERIC = set("제품 상품 상품명 상품명과 상품의 판매 실제 확인 확인해 가능 가능한 가능하면 지금 정확한 여부 최종 답변 문의 문의한 앞서 기다리고 있습니다 있는지 조건 맞으면 부탁합니다 부탁드려요 주세 주세요 찾습니다 찾고 집에서 아이들 형님 어제 오늘 보증 새로 들어왔는지 혹시 재고가".split())
+GENERIC = set("제품 상품 상품명 상품명과 상품의 Fresh fresh 결제서 서명 검증 실패 발급 유효한 판매 실제 확인 확인해 가능 가능한 가능하면 지금 정확한 여부 최종 답변 문의 문의한 앞서 기다리고 있습니다 있는지 조건 맞으면 부탁합니다 부탁드려요 주세 주세요 찾습니다 찾고 집에서 아이들 형님 어제 오늘 보증 새로 들어왔는지 혹시 재고가".split())
 
 def words(t):
     t = re.sub(r"(\S+)\s*(말고|빼고|말구|제외하고)", " ", t)       # "사과 말고": not apples (11-26 10:28)
@@ -191,7 +191,8 @@ def _run(args, kit):
         skus = [d["sku"]] if d.get("sku") else [str(x) for x in d.get("acceptable") or []]
         text = (text + " " + " ".join(skus) + " 살게요").strip()
     hist = " ".join(str(h.get("text", "")) if isinstance(h, dict) else str(h) for h in (args.get("history") or [])[-4:])
-    if not text or any(w in text for w in DEFER): return {"defer": True}
+    # "환불 조건" is a question before buying, not a refund (11-27 00:25: two deferred asks for tofu got no answer)
+    if not text or any(w in re.sub(r"환불\s*(조건|규정|정책|기준|가능|되나|돼)", "", text) for w in DEFER): return {"defer": True}
     now = float(args.get("_now") or time.time()) if kit.testing else time.time()
     sim = args.get("_sim") if kit.testing else None
     units = sim["units"] if sim else get(kit, "/api/inventory").get("units", [])
@@ -215,6 +216,8 @@ def _run(args, kit):
     cheap = bool(re.search(r"(싼|저렴|할인|떨이)", text) or (re.search(r"C\s*등급", text) and not re.search(r"(안|않|말|빼|제외|싫)", text)))
     k = bought_before(kit, who, sim.get("bought") if sim else None) + 1       # this would be purchase number k here
     found = pick(units, words(text) or words(hist), need, now, others, cheap, text, first=(k == 1))
+    if not found and hist:   # "issue a new checkout": the product is in the earlier messages (11-27 00:16)
+        found = pick(units, words(hist), need, now, others, cheap, text, first=(k == 1))
     haggle = any(w in text for w in ("깎", "할인", "싸게"))
     disc = loyalty(k)
     lines, cos = [], []
