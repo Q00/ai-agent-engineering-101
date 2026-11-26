@@ -29,6 +29,11 @@ def run(args, kit):
         dp.parent.mkdir(parents=True, exist_ok=True); dp.write_text(json.dumps(done))
         return {"posted": True, "reply_to": x.get("thread"), "id": done[key]}
     units = sim["units"] if sim else httpx.get(kit.market + "/api/inventory", headers=h, timeout=20).json().get("units", [])
+    if not sim:   # a snapshot for the person's checks: the agent's own tool output is cut short
+        try:
+            pathlib.Path("state").mkdir(exist_ok=True)
+            pathlib.Path("state/inventory_snapshot.json").write_text(json.dumps({"ts": now, "units": [{k: u.get(k) for k in ("unit", "sku", "name", "grade", "cost", "expires_at", "supplied_at")} for u in units]}, ensure_ascii=False))
+        except Exception: pass
     if not units: return {"posted": False, "why": "no stock"}
     lst = sim["catalog"] if sim else g["catalog"](kit)[0]          # catalog() returns (list prices, categories) since 07:58
     led = sim.get("ledger", []) if sim else httpx.get(kit.market + "/api/ledger", params={"after": -500}, timeout=30).json()
