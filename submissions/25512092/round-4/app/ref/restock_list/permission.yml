@@ -1,5 +1,5 @@
 name: restock_list
-description: 목록의 목표 수량까지만 재고를 산다. args {items: [{sku, target, est_cost(선택, 예상 단가)}], max_spend: 기본 30000}. 도구 안에서 /api/inventory로 보유 수(만료 제외, handler_state 예약 중 unit 제외)를 세어 부족분만 산다(충분하면 enough). {sku, qty}면 그 수량. 남은 예산 < est_cost면 견적 없이 skipped_budget, 남은 예산 < 남은 SKU 중 최소 est_cost면 나머지 전부 skipped_budget로 종료. 견적 총액이 예산을 넘으면 qty = min(부족분, floor(남은 예산 / 견적 단가))로 한 번 다시 견적, 0이면 skipped_budget. catalog shelf_hours 96 이하(모르면 96 이하로 봄) 식품 견적에 C가 있으면 결제 안 하고 수량을 C 아닌 개수로 줄여 한 번 재견적, 0이거나 재견적에도 C면 skipped_grade(168·720은 C도 산다). 다음 견적(재견적 포함)이 경과 + 16초 > 140초면 나머지 skipped_time. 공급 창이 열려 있을 때만. 402 quote → kit.pay → quote+tx_hash 확정. 호출 간 11초, 429는 wait+1초 뒤 최대 2회. 결과(sku, held, qty, total, spent, result)를 restock_log.jsonl에 남긴다.
+description: 목표 수량까지 재고 구매. args {items: [{sku, target, est_cost}], max_spend: 기본 30000}. 공급 창이 열려 있을 때만. /api/inventory 보유 수(만료·예약 unit 제외)로 부족분만 산다(충분하면 enough, {sku, qty}면 그 수량). 남은 예산 < est_cost면 견적 없이 skipped_budget, 남은 SKU 최소 est_cost보다 적으면 종료, 견적이 예산을 넘으면 살 수 있는 수량으로 1회 재견적. shelf 96시간 이하(모르면 96 이하) 식품 견적에 C가 있으면 C 아닌 수량으로 1회 재견적, 안 되면 skipped_grade. 402 quote → kit.pay → {quote, tx_hash} 확정. 호출 간 11초, 429는 wait+1초 뒤 최대 2회. 경과+16초 > 140초면 skipped_time. 결과는 restock_log.jsonl.
 permission:
   network: [market.ourolabs.ai]
   write: [restock_log.jsonl]
