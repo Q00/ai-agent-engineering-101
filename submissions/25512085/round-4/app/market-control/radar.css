@@ -1,0 +1,54 @@
+.mc-page,.mc-shell,#market-observer-summary{
+  --mc-cream:#fff7eb;--mc-paper:#fffcf5;--mc-green:#22513f;--mc-ink:#302922;
+  --mc-muted:#665348;--mc-line:#ddc3ad;--mc-salmon:#f4c3ae;--mc-rose:#983e4e;
+  color:var(--mc-ink)
+}
+.mc-page{margin:0;background:#eee4cf;color-scheme:light;font:16px/1.55 system-ui,"Malgun Gothic",sans-serif;word-break:keep-all}
+.mc-page *,.mc-page *::before,.mc-page *::after,#market-observer-summary *{box-sizing:border-box}
+.mc-shell{max-width:980px;margin:auto;padding:clamp(16px,4vw,38px)}
+.mc-shell [hidden],#market-observer-summary [hidden]{display:none!important}
+.mc-shell h1,.mc-shell h2,.mc-shell p,.mc-shell dl,.mc-shell dd,#market-observer-summary h2,#market-observer-summary p{margin:0}
+.mc-shell a,#market-observer-summary a{color:var(--mc-green);font-weight:750;text-underline-offset:3px}
+.mc-shell :focus-visible,#market-observer-summary :focus-visible{outline:3px solid var(--mc-green);outline-offset:3px}
+.mc-hero{
+  padding:clamp(18px,5vw,36px);border:1px solid var(--mc-line);border-radius:22px;
+  background:repeating-linear-gradient(128deg,#f9d5c5 0 12px,#f6ceba 12px 24px) top/100% 9px no-repeat,var(--mc-cream);
+  box-shadow:0 4px 0 #b7866b35
+}
+.mc-hero a{display:inline-block;margin-bottom:18px}
+.mc-hero h1{color:var(--mc-green);font-size:clamp(2rem,7vw,3rem);letter-spacing:-.06em;line-height:1.15;margin:4px 0 8px}
+.mc-hero>p:last-child{color:var(--mc-muted)}
+.mc-eyebrow{color:var(--mc-rose);font-size:.76rem;font-weight:800;letter-spacing:.04em}
+.mc-shell .mc-status,#market-observer-summary .mc-status{margin:12px 0;color:var(--mc-muted);font-size:.86rem;font-variant-numeric:tabular-nums}
+.mc-stack,.mc-grid{display:grid;gap:12px}
+.mc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mc-tile,#market-observer-summary{
+  min-width:0;border:1px solid var(--mc-line);border-radius:16px;background:var(--mc-paper);
+  padding:clamp(12px,3vw,19px);box-shadow:0 3px 0 #896a4e15
+}
+.mc-tile h2,#market-observer-summary h2{color:var(--mc-green);font-size:1.12rem;letter-spacing:-.025em}
+.mc-tile .mc-note{margin-top:6px;color:var(--mc-muted);font-size:.82rem}
+.mc-observed{border-top:4px solid #56816b}
+.mc-forecast{border-top:4px solid #ba6978}
+.mc-facts{padding-top:8px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:5px 12px;font-size:.87rem}
+.mc-facts dt{color:var(--mc-muted)}
+.mc-facts dd{color:var(--mc-green);font-weight:700;text-align:right;overflow-wrap:anywhere}
+.mc-filter{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;font-size:.85rem;font-weight:700;color:var(--mc-green)}
+.mc-filter input{max-width:100%;background:var(--mc-paper);border:1px solid #aa8b73;border-radius:9px;padding:7px 10px;color:var(--mc-ink);font:inherit}
+.mc-table{width:100%;margin-top:10px;border-collapse:collapse;font-size:.85rem}
+.mc-table th,.mc-table td{padding:7px 5px;border-bottom:1px solid var(--mc-line);text-align:right;vertical-align:top}
+.mc-table th:first-child,.mc-table td:first-child{text-align:left;overflow-wrap:anywhere}
+.mc-table thead th{background:#f6ecdf;color:var(--mc-muted);white-space:nowrap}
+.mc-table td:not(:first-child){font-variant-numeric:tabular-nums}
+.mc-table small{display:block;color:var(--mc-muted);font-size:.72rem}
+.mc-sources{margin-top:12px;background:var(--mc-cream);font-size:.86rem;color:var(--mc-muted)}
+.mc-sources summary{cursor:pointer;color:var(--mc-green);font-weight:750}
+.mc-sources p{margin-top:8px}
+#market-observer-summary{margin:0 0 18px;background:var(--mc-cream);border-top:4px solid #c47c81}
+.mc-summary-head{display:flex;justify-content:space-between;align-items:center;gap:8px 14px;flex-wrap:wrap}
+.mc-summary-head a{font-size:.83rem}
+.mc-summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr));gap:8px}
+.mc-summary-item{min-width:0;border:1px solid var(--mc-line);border-radius:11px;background:var(--mc-paper);padding:7px 9px}
+.mc-summary-item strong{display:block;color:var(--mc-green);font-size:.89rem;overflow-wrap:anywhere}
+.mc-summary-item small{display:block;color:var(--mc-muted);font-size:.74rem}
+@media(max-width:680px){.mc-grid{grid-template-columns:minmax(0,1fr)}}
