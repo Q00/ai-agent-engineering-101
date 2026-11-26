@@ -243,6 +243,30 @@ def run(cfg, ws=None, now=None):
     except Exception:
         pass
 
+    # 11-26 10:10 (user: net worth flat, stock expiring): restock's fast list wants market sales x fast_share x cover
+    # hours; at 1.0 it bought the whole market's demand while we sell a third of it (flounder 58 bought, 17 sold, 13
+    # expired). fast_share follows our 6-hour share of deals x 1.3, between 0.3 and 0.8.
+    try:
+        import market_db
+        mine = set(S.read_json(cfg["state_dir"] / "status_state.json", {}).get("my_urls") or [])
+        db = market_db.connect(cfg)
+        try:
+            tot = ours = 0
+            for r in db.execute("select data from ledger where kind='settle' and round>=4 and ts>=?", (now - 6 * 3600,)):
+                d = json.loads(r["data"] or "null") or {}
+                tot += 1
+                ours += S.norm_url(d.get("shop")) in mine
+        finally:
+            db.close()
+        if tot >= 60:
+            fs = round(min(0.8, max(0.3, ours / tot * 1.3)), 2)
+            curfs = float((params.get("stock") or {}).get("fast_share") or 0)
+            if abs(fs - curfs) >= 0.08:
+                fixes.append({"path": "stock.fast_share", "value": fs,
+                              "why": f"selfcheck 폐기 방지: fast 줄 목표 = 시장 판매 x 우리 6시간 점유율 {ours}/{tot} x 1.3 = {fs}"})
+    except Exception:
+        pass
+
     # our record against the market's
     fl = S.read_json(cfg["dir"] / "state" / "forum_last.json", {}) or {}
     _, posts, _ = S.fetch(f"{cfg['market']}/api/forum?limit=80", timeout=15)
