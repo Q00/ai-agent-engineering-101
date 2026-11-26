@@ -137,8 +137,9 @@ def update(cfg, ctx=None, dry=False):
     nb_new = sorted(set(owner_nb) | set(slow))
     moved = set(new) != set(old) or nb_new != sorted(dp.get("no_buy") or []) or any(abs(new[s] - old.get(s, 0)) >= 3 for s in new)
     if moved and not dry:
-        params["depth"] = {"targets": new, "extra": extra, "no_buy": nb_new, "no_buy_owner": owner_nb, "slow": slow, "at": int(time.time()),
-                           "_doc": "ops/depth.py: hold more of the best sellers than any rival; extra = the owner's fixed small holdings; no_buy = slow lines held back (slow) + the owner's (no_buy_owner)"}
+        keep = {k: v for k, v in dp.items() if k not in ("targets", "extra", "no_buy", "no_buy_owner", "slow", "at", "_doc")}
+        params["depth"] = {**keep, "targets": new, "extra": extra, "no_buy": nb_new, "no_buy_owner": owner_nb, "slow": slow, "at": int(time.time()),
+                           "_doc": "ops/depth.py: hold more of the best sellers than any rival; extra = the owner's fixed small holdings; no_buy = slow lines held back (slow) + the owner's (no_buy_owner); other keys (e.g. extra_paused) are kept"}
         params["version"] = int(params.get("version") or 0) + 1
         tmp = PARAMS.with_name(".params.json.tmp")
         tmp.write_text(json.dumps(params, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
