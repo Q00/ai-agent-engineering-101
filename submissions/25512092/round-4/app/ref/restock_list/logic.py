@@ -15,7 +15,7 @@ class Fake:
 
 def run(a, k):
     t0 = time.time()
-    cap = int(a.get('max_spend') or 200000)
+    cap = int(a.get('max_spend') or 30000)
     url = k.market.rstrip('/')
     head = {'authorization': 'Bearer ' + k.token('shop')}
     win = {'open': True, 'closes_at': t0 + 180}
@@ -23,6 +23,20 @@ def run(a, k):
         win = httpx.get(url + '/api/restock', timeout=15).json()
     if not win.get('open'):
         return {'ok': False, 'error': 'window closed', 'window': win}
+    us = a.get('_inventory')
+    if us is None:
+        us = httpx.get(url + '/api/inventory', headers=head, timeout=15).json()['units']
+    rv = a.get('_reserved')
+    if rv is None:
+        try:
+            rv = json.load(open('test_state.json' if k.testing else 'handler_state.json', encoding='utf-8')).get('reserved') or {}
+        except Exception:
+            rv = {}
+    busy = {u for u, v in rv.items() if v.get('until', 0) > t0}
+    held = {}
+    for u in us:
+        if (u.get('expires_at') or 9e12) > t0 and u['unit'] not in busy:
+            held[u['sku']] = held.get(u['sku'], 0) + 1
     last = [0.0]
 
     def post(body):
@@ -53,15 +67,21 @@ def run(a, k):
     out = []
     spent = 0
     for it in a.get('items') or []:
-        rec = {'sku': it.get('sku'), 'qty': int(it.get('qty') or 1), 'spent': 0}
+        s = it.get('sku')
+        h = held.get(s, 0)
+        q = int(it['target']) - h if 'target' in it else int(it.get('qty') or 1)
+        rec = {'sku': s, 'held': h, 'qty': max(q, 0), 'spent': 0}
         out.append(rec)
+        if q < 1:
+            rec['result'] = 'enough'
+            continue
         if float(win.get('closes_at') or 0) - time.time() < 30 or time.time() - t0 > 140:
             rec['result'] = 'skipped_time'
             continue
         if spent >= cap:
             rec['result'] = 'skipped_cap'
             continue
-        r = supply({'sku': rec['sku'], 'qty': rec['qty']})
+        r = supply({'sku': s, 'qty': q})
         if r.status_code != 402:
             rec['result'] = 'failed_quote'
             rec['body'] = r.text[:150]
@@ -82,5 +102,5 @@ def run(a, k):
     if not k.testing:
         with open('restock_log.jsonl', 'a', encoding='utf-8') as f:
             for rec in out:
-                f.write(json.dumps(dict(rec, ts=int(time.time())), ensure_ascii=False) + '\n')
+                f.write(json.dumps(dict(rec, ts=int(time.time())), ensure_ascii=False) + chr(10))
     return {'ok': True, 'spent': spent, 'results': out}

@@ -37,7 +37,8 @@
 - 대기 메시지는 80초 뒤 "바쁨" 답이 나가고 닫힌다. 빨리 답한다.
 
 [restock]
-- 현재 구매 중지, 사장 지시 전엔 쓰지 않음.
+- 공급 창 알람이 오면 메모 1번 목록으로 restock_list 한 번(items=[{sku, target}], max_spend 30000). 목록 외 구매 금지.
+- restock_list v2(target 방식): 도구 안에서 /api/inventory로 보유 수(만료 제외, handler_state 예약 중 unit 제외)를 세어 target 미만인 만큼만 산다. 충분하면 enough. {sku, qty}도 받는다(그 수량 그대로). 결과에 held·qty를 남긴다.
 - 창: /api/inventory의 restock{open, opens_at, closes_at}와 app_clock now_epoch로 판단. 창이 닫혀 있으면 dry-run으로 계획을 끝까지 계산해 app_say로 알린다.
 - 순서: POST /api/supply {sku, qty} → 402 {quote(문자열), total, pay{to, wei, data}, units} → kit.pay(to, wei, data, "shop") → POST {quote, tx_hash}.
 - /api/supply 호출(견적·확정 모두) 사이 최소 11초. 건너뛸 때도 11초. 429면 응답의 wait + 1초 뒤 같은 SKU 재시도(최대 2번).

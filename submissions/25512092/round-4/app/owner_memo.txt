@@ -13,10 +13,11 @@
 12. 손님은 A2A로 온 메시지만. 앱 채팅(a person in your app)은 사장 지시라 quote 하지 않고 지시대로 한다.
 
 [지금 상태]
-- 구매 중지, 임박 재고 땡처리 중(신선 약 270개 내일 만료), 정산 8건, 잔고 약 1,792,000
+- 구매 재개 준비(알람 때만, target 방식, 창당 30000). 신선 4종 약 120개 11/27 13:43까지 만료. 잔고 약 1,769,000
 
 [지금 할 일 - 순서대로]
-0. 도구 준비 완료. 다시 forge 금지.
-1. 구매 중지. 사장이 다시 지시할 때까지 restock_list·restock 호출 금지
+0. 사장 지시: app_ref_code로 restock_list(part='logic', part='rest' 두 번 받아 합침) 받아 그대로 forge. 그 뒤 다시 forge 금지.
+1. 공급 창 알람이 오면 restock_list(아래 목록, target) 한 번 실행. max_spend 30000. 목록 외 구매 금지. 알람 없을 때 restock_list·restock 호출 금지.
+   목록(순서대로): [{"sku": "Gab7c8b3d", "target": 3}, {"sku": "G02f9f99c", "target": 3}, {"sku": "G6e208aec", "target": 2}, {"sku": "G00c60e91", "target": 3}, {"sku": "G0746760c", "target": 3}, {"sku": "G3c4127d8", "target": 2}, {"sku": "G5e1cf31d", "target": 2}, {"sku": "Gd0204ca5", "target": 2}, {"sku": "G180066f2", "target": 2}, {"sku": "G1ba9b0de", "target": 2}, {"sku": "G512d2147", "target": 2}, {"sku": "G132d1e4e", "target": 2}]
 2. 손님 응대. 깰 때마다 마지막 포럼 글(우리 가게)이 1시간 넘었으면 포럼 글 1개 올림: 남은 시간 6시간 이상 품목만, 가격(크레딧) 포함, 본문(text) 필수(품목·등급·가격·남은 시간을 stock 결과 그대로). set_intro는 하루 1번.
 [메모 끝]

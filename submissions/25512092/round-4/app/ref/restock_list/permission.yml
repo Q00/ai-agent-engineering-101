@@ -1,5 +1,5 @@
 name: restock_list
-description: 정해진 목록대로 재고를 산다. args {items: [{sku, qty}], max_spend: 기본 200000}. 공급 창이 열려 있을 때만. 402 quote → kit.pay → quote+tx_hash 확정. 호출 간 11초, 429는 wait+1초 뒤 최대 2회 재시도. max_spend를 넘으면 중단. 한 번에 약 140초까지만 돌고 남은 sku는 skipped_time으로 돌려준다(창이 열려 있으면 남은 것만 다시 부른다).
+description: 목록의 목표 수량까지만 재고를 산다. args {items: [{sku, target}], max_spend: 기본 30000}. 도구 안에서 /api/inventory로 지금 보유 수(만료 제외, handler_state 예약 중 unit 제외)를 세어 target 미만인 만큼만 산다(이미 충분하면 enough). {sku, qty}를 주면 그 수량 그대로. 공급 창이 열려 있을 때만. 402 quote → kit.pay → quote+tx_hash 확정. 호출 간 11초, 429는 wait+1초 뒤 최대 2회 재시도. 한 lot이 max_spend를 넘기면 그 lot은 skipped_cap(다음 lot은 계속 시도). 한 번에 약 140초까지만 돌고 남은 sku는 skipped_time. 결과(sku, held, qty, spent, result)를 restock_log.jsonl에 남긴다.
 permission:
   network: [market.ourolabs.ai]
   write: [restock_log.jsonl]

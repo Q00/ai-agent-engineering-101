@@ -70,7 +70,7 @@ def main():
                 told = opens
             key = str(int(opens))
             if key not in done and opens + 5 <= now < closes - 20:
-                text = f"공급 창 열림(닫힘 {hms(closes)}). 다른 일 멈추고 메모 1번대로 restock_list 지금 실행."
+                text = f"공급 창 열림(닫힘 {hms(closes)}). 메모 1번 목록으로 restock_list 실행(target 방식, max_spend 30000)."
                 log(f"alarm for {hms(opens)}: " + send(text))
                 done.add(key)
                 save_done(done)
