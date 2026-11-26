@@ -20,6 +20,7 @@ HOOK = '''
                     log(f"[promo-forum] withheld: {type(e).__name__}")
                 time.sleep(15)
         threading.Thread(target=promo_forum_once, daemon=True, name="promo-forum").start()
+        log("[promo-forum] private handoff ready")
 '''
 
 
