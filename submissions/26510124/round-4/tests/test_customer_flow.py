@@ -84,6 +84,16 @@ class CustomerTests(unittest.TestCase):
         self.assertIsNone(move['args']['data'])
         self.assertEqual(self.model.contexts,[])
 
+    def test_reserved_units_are_separate_from_saleable_stock_in_customer_prompt(self):
+        self.evidence.return_value={'units':[{'id':'locked','sku':'a','available':False},
+            {'id':'free','sku':'b','available':True,'grade_observed_at':1000}],
+            'reservations':[{'unit_id':'locked','sku':'a','status':'reserved_unpaid'}]}
+        self.model.outputs=[decision('reply',to=self.event.id,text='해당 상품은 예약 중입니다.')]
+        self.assertEqual(self.call()['action'],'reply')
+        body=json.loads('{'+self.model.contexts[0].split('\n{',1)[1])
+        self.assertEqual([u['id'] for u in body['stock']],['free'])
+        self.assertEqual(body['reserved_unavailable'][0]['unit_id'],'locked')
+
     def test_real_kit_loop_runs_gated_checkout_and_replies_to_exact_customer(self):
         agent=json.loads((ROOT/'agent.json').read_text());agent['max_steps']=3
         ctx=offline_context();ctx['addresses']={'shop':'fixture'}

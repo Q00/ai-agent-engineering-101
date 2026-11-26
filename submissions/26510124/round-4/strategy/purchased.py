@@ -1,13 +1,14 @@
-"""Validate the purchased-but-never-offered phase from saved, independent evidence.
+"""Validate purchased units, issued reservations and market-confirmed settlements.
 
 No API calls, forged tool bodies, or edits to source observations. This bounded
-proof ends at the first checkout/refund; general accounting remains the reader's job.
+Unknown incoming transfers, refunds and incomplete histories still require general reconciliation.
 """
 import json
 from pathlib import Path
 
 from strategy.bootstrap import read_json
 from strategy.economy import natural
+from strategy.reservations import accounting, RESERVATION_ERROR, LOCKED_UNIT, LOCKED_REQUEST
 
 
 PRE_EXECUTION_BLOCK = 'New trade blocked: finish discovery, checkout/purchase/refund fixtures and reconciliation first.'
@@ -18,7 +19,7 @@ def preparation_rejection(row):
 
     This is NOT proof by itself: purchased_only also requires that every wallet
     invocation matches a non-rejected purchase log, all signer effects match the
-    confirmed receipts, and there are no reservations/orders. A generated tool
+    confirmed receipts and validated reservations. A generated tool
     returning this same text has a wallet invocation and fails that cross-check.
     Keep the exact legacy response readable without rewriting historical logs.
     """
@@ -27,7 +28,8 @@ def preparation_rejection(row):
     if isinstance(value, str):
         try: value = json.loads(value)
         except ValueError: return False
-    return value == {'ok': False, 'error': PRE_EXECUTION_BLOCK}
+    return any(value == {'ok': False, 'error': reason}
+               for reason in (PRE_EXECUTION_BLOCK, LOCKED_UNIT, LOCKED_REQUEST))
 
 
 def rpc(reply):
@@ -41,14 +43,16 @@ def purchased_only(root, saved, data):
     try:
         identity = read_json(root / '.local/shop-identity.json')
         raw = saved['raw']; inv = raw['inventory']; chain = raw['chain']
+        checkouts = accounting(root, saved, identity)
         address = identity['wallet'].lower()
         if (identity['market'] != data['source'] or inv['wallet'].lower() != address
                 or saved['rpc_wallet'].lower() != address or inv['round'] != 4
-                or saved['observed_at'] != data['observed_at'] or data.get('errors')
+                or saved['observed_at'] != data['observed_at']
+                or any(e != RESERVATION_ERROR or not checkouts['records'] for e in data.get('errors', []))
                 or inv['bankruptcies'] != 0 or inv['injected'] != 0): return None
         purchases = read_json(root / 'state/shop/purchases.json')
         if not isinstance(purchases, dict) or not purchases: return None
-        for name in ('intents', 'refunds', 'payments', 'settlements', 'reservations', 'checkout_events'):
+        for name in ('intents', 'refunds', 'payments', 'settlements', 'checkout_events'):
             path = root / 'state/shop' / (name + '.json')
             if path.exists() and read_json(path) not in ({}, []): return None
         if data['sales'] != []: return None
@@ -91,15 +95,18 @@ def purchased_only(root, saved, data):
                 if uid in units or unit['sku'] != record['sku']: return None
                 units[uid] = {'raw': unit, 'acquisition_overhead_credits': overhead}
         if nonces != set(range(nonce)): return None
+        if not checkouts['records'].keys() <= units.keys(): return None
         balance = int(rpc(saved['rpc_balance']), 16)
         if (balance != data['money']['balance_wei']
-                or natural(inv['start'], 1) * scale - spent * scale - gas != balance): return None
+                or (natural(inv['start'], 1) - spent + checkouts['income']) * scale - gas != balance): return None
         live = {u['unit']: u for u in inv['units']}
-        if len(live) != len(inv['units']) or live.keys() != units.keys(): return None
+        if len(live) != len(inv['units']) or live.keys() != units.keys() - checkouts['sold']: return None
+        if {u['id'] for u in data['units']} != live.keys() or len(data['units']) != len(live): return None
         for uid, record in units.items():
+            if uid in checkouts['sold']: continue
             if any(live[uid][k] != record['raw'][k] for k in ('sku', 'cost', 'supplied_at', 'kind')): return None
-        # Every signer attempt is either audited no-effect, or this exact settled
-        # supply request. Unknown/unfinished attempts and checkout signatures fail.
+        # Every invocation is audited no-effect, an exact confirmed purchase, or
+        # a signature matched to a verified durable reservation and successful log.
         started, finished = {}, set()
         for line in (root / '.local/wallet-attempts.jsonl').read_text().splitlines():
             row = json.loads(line); key = row['id']
@@ -107,7 +114,10 @@ def purchased_only(root, saved, data):
             elif (row['state'] == 'no_wallet_effect' and key in started and key not in finished
                   and row['tool'] == started[key]['tool'] and row['at'] >= started[key]['at']): finished.add(key)
             else: return None
-        paid = [r for k, r in started.items() if k not in finished]
+        effects = [r for k, r in started.items() if k not in finished]
+        signed = [r for r in effects if r['tool'] == 'shop_checkout']
+        paid = [r for r in effects if r['tool'] != 'shop_checkout']
+        if len(signed) != len(checkouts['records']): return None
         if (len(paid) != len(request_ids) or {r['request_id'] for r in paid} != request_ids
                 or any(r['tool'] != 'shop_purchase' for r in paid)): return None
         allowed = {'forge_tool', 'read_tool', 'reply', 'write_note', 'sleep', 'preparation_status',
@@ -117,15 +127,30 @@ def purchased_only(root, saved, data):
             text = (folder / 'permission.yml').read_text()
             wallet = [s.partition(':')[2].strip() for s in text.splitlines() if s.strip().startswith('wallet:')]
             if not wallet or wallet == ['[]']: allowed.add(folder.name)
-        actions = []
+        actions, checkout_actions = [], []
         for line in (root / 'logs/react.jsonl').read_text().splitlines():
             row = json.loads(line)
             if row.get('action') in allowed: continue
             if preparation_rejection(row): continue
+            if row.get('action') == 'shop_checkout':
+                out = row.get('observation'); out = json.loads(out) if isinstance(out,str) else out
+                if not isinstance(out,dict) or out.get('ok') is not True: return None
+                result = out.get('result',{})
+                uid = row['args']['unit_id']; record = checkouts['records'].get(uid)
+                if (not record or result.get('status') != 'ok' or result.get('unit_id') != uid
+                        or result.get('checkout_jwt') != record['checkout_jwt']
+                        or row['args'].get('order_id') != record['order_id']): return None
+                checkout_actions.append(row)
+                continue
             if row.get('action') != 'shop_purchase': return None
             actions.append(row)
-        if len(actions) != len(started): return None
-        return {'kind': 'purchased-only-v1', 'checked_at': saved['observed_at'],
+        if (len(actions) != sum(r['tool']=='shop_purchase' for r in started.values())
+                or len(checkout_actions) != sum(r['tool']=='shop_checkout' for r in started.values())
+                or len(actions)+len(checkout_actions)!=len(started)
+                or {r['args']['unit_id'] for r in checkout_actions} != checkouts['records'].keys()): return None
+        return {'kind': 'reserved-stock-v1' if checkouts['records'] else 'purchased-only-v1',
+                'checked_at': saved['observed_at'], 'reservation_states': checkouts['states'],
+                'verified_sales': checkouts['sales'],
                 'pending_outgoing_wei': 0, 'acquired_units': acquired, 'spent_credits': spent,
                 'purchased_skus': sorted({r['raw']['sku'] for r in units.values()}),
                 'units': units, 'forum_charges': 'check_actual_quote'}

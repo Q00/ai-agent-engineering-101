@@ -31,6 +31,7 @@ from marketing_agent import MarketingMind, NAMES as MARKETING_TOOLS
 from demand_agent import DemandMind
 from customer_flow import CustomerFlow
 from strategy.reactive import capture as capture_inquiry
+from strategy.reservations import checkout_lock_problem
 
 kit = load_kit()
 BaseMind, BaseToolbox = kit.Mind, kit.Toolbox
@@ -450,6 +451,11 @@ class RoleToolbox:
             if name not in self.tools:
                 return {"ok": False, "error": "Tool is unavailable to this role"}
             if self.role == "shop":
+                # Check the durable unit lock before any freshness/financial gate
+                # or signer grant. A generated reader may still report it in stock.
+                if name == 'shop_checkout':
+                    problem = checkout_lock_problem(self.shared.root, args)
+                    if problem: return {'ok': False, 'error': problem}
                 problem = self.shared.safety.gate(name, self.tools[name], self.tools)
                 if problem:
                     return {'ok': False, 'error': problem}
@@ -460,6 +466,8 @@ class RoleToolbox:
                     if problem:
                         return {'ok': False, 'error': problem}
                 if approval and approval['kind'] == 'checkout':
+                    problem = checkout_lock_problem(self.shared.root, args)
+                    if problem: return {'ok': False, 'error': problem}
                     problem = checkout_policy_problem(args, args['_shop_policy'])
                     if problem:
                         return {'ok': False, 'error': problem}

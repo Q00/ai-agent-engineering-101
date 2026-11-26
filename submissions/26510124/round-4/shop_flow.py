@@ -20,6 +20,12 @@ checks the owned available unit, SKU, fee-adjusted price floor, grade claim and 
 are outside generated logic and need not be duplicated inside it to make the existing tool usable.
 An approved checkout is locally tested, NOT a completed sale. Only offer it for a real customer's
 matching request and currently verified stock/terms. Preserve any actual uncertain reservation/payment.
+Current reservations are not available stock, even when public inventory still lists them. Never delete
+or expire a signed reservation locally. The harness validates saved signatures, complete ledger, stock,
+wallet and attempts to distinguish a reserved unpaid unit from a settled one. This preserves raw records;
+an old reservations.json 'reserved' label alone does not override the current derived settlement state.
+The exact old reader error about reservations.json is resolved ONLY when this full proof passes.
+Other payment/refund/chain errors still require reconciliation. Sell only units in calculated_terms.
 opening_price is optional, not a missing authorization. Choose a truthful integer price at or above
 calculated_terms.price_floor; never invent a mandatory opening-price gate or waive the floor.
 quote_candidates are UNPRICED demand. Zero payable budget/empty purchase targets before evaluation

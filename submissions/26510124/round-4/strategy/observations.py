@@ -11,6 +11,7 @@ from pathlib import Path
 from strategy.bootstrap import first_trade
 from strategy.purchased import purchased_only
 from strategy.handoff import saved_quote, current_quote
+from strategy.reservations import overlay as reservation_overlay, RESERVATION_ERROR
 
 
 def scaled(value, factor, minimum=0):
@@ -100,6 +101,12 @@ def supply_timing(data, now):
 
 
 def adapt_saved(root, data):
+    result = _adapt_saved(root, data)
+    states = (result.get('purchase_reconciliation') or {}).get('reservation_states', {})
+    return reservation_overlay(root, result, states)
+
+
+def _adapt_saved(root, data):
     """Overlay exact conversions only for the SAME reader observation timestamp.
 
     Preserve original files, service incidents, missing fields and uncertainty.
@@ -130,10 +137,11 @@ def adapt_saved(root, data):
             result['service'] = {'checked_at': proof['checked_at'], 'unresolved': []}
         bought = purchased_only(root, saved, result)
         if bought:
-            result['purchase_reconciliation'] = {k: v for k, v in bought.items() if k != 'units'}
+            result['purchase_reconciliation'] = {k: v for k, v in bought.items() if k not in ('units','verified_sales')}
             result['money']['pending_outgoing_wei'] = 0
             result['launch'].update({k: bought[k] for k in ('acquired_units', 'spent_credits', 'purchased_skus')})
             result['service'] = {'checked_at': bought['checked_at'], 'unresolved': []}
+            result['errors'] = [e for e in result.get('errors',[]) if e != RESERVATION_ERROR]
         # A stock-empty shop still needs the market catalog to evaluate requests.
         catalog = saved['raw'].get('catalog')
         if isinstance(catalog, list):
@@ -164,6 +172,14 @@ def adapt_saved(root, data):
                     result['next_supply_at'] = opens
         if bought and result.get('market_clock'):
             offset = result['market_clock']['local_minus_market_seconds']
+            if bought['verified_sales']:
+                from strategy.economy import storage_forecast
+                result['sales'] = []
+                for sale in bought['verified_sales']:
+                    verified = bought['units'][sale['unit_id']]; unit = verified['raw']
+                    storage = storage_forecast([unit], result['rules'], max(0,sale['at']-unit['supplied_at']))
+                    result['sales'].append(dict(sale, at=sale['at']+offset,
+                        net_profit=sale['net_received']-unit['cost']-verified['acquisition_overhead_credits']-storage))
             for unit in result['units']:
                 verified = bought['units'].get(unit['id'])
                 if not verified: continue

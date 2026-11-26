@@ -293,6 +293,7 @@ def role_context(root, role, now=None):
         if data and data.get('market_clock'):
             result['supply_timing'] = supply_timing(data, now)
     result["calculated_terms"] = []
+    if role != 'buyer': result['reservations'] = (data or {}).get('reservations', [])
     if data:
         try:
             if role == "buyer":

@@ -97,7 +97,7 @@ def unpaid_charges(data):
     storage = natural(data['storage_due_credits'])
     forum = data.get('forum_due_credits')
     if forum is None and (data.get('bootstrap', {}).get('kind') == 'first-trade-v1'
-                         or data.get('purchase_reconciliation', {}).get('kind') == 'purchased-only-v1'):
+                         or data.get('purchase_reconciliation', {}).get('kind') in ('purchased-only-v1','reserved-stock-v1')):
         return storage
     return storage + natural(forum)
 

@@ -1,0 +1,160 @@
+"""Synthetic signed reservations, settlement ledger and RPC snapshots; no I/O to market."""
+from copy import deepcopy
+from concurrent.futures import ThreadPoolExecutor
+import base64
+import hashlib
+import json
+import unittest
+from unittest.mock import patch
+
+from local_support import load_kit, offline_context
+from role_runtime import SharedToolbox, RoleToolbox
+from strategy.reservations import checkout_lock_problem, RESERVATION_ERROR
+from strategy.runtime import read_evidence, evidence_diagnostics, role_context
+import test_purchased as purchased_fixtures
+
+
+class ReservationTests(unittest.TestCase):
+    write = purchased_fixtures.PurchasedTests.write
+    result = purchased_fixtures.PurchasedTests.result
+    append_action = purchased_fixtures.PurchasedTests.append_action
+
+    def setUp(self):
+        purchased_fixtures.PurchasedTests.setUp(self)
+        kit=load_kit(); self.key=kit.maroo.Wallet.generate()
+        self.address=self.key.address
+        self.write('.local/shop-identity.json',{'wallet':self.address,'market':self.market,'shop':'fixture'})
+        self.raw['rpc_wallet']=self.address;self.raw['raw']['inventory']['wallet']=self.address
+        for name in ('transaction','receipt'):
+            self.raw['rpc_receipts']['0xtx'][name]['result']['from']=self.address
+        # One confirmed wholesale payment purchased two units; reserve only u1.
+        purchase=self.purchase['request'];purchase['qty']=2
+        purchase['quote_response'].update(total=200,goods=200)
+        purchase['quote_response']['pay']['wei']='2000'
+        second=dict(purchase['result']['units'][0],unit='u2',sku='a')
+        purchase['result'].update(total=200,units=[purchase['result']['units'][0],second])
+        self.write('state/shop/purchases.json',self.purchase)
+        self.raw['rpc_receipts']['0xtx']['transaction']['result']['value']=hex(2000)
+        self.raw['raw']['inventory']['units'].append(second)
+        self.data['units'].append(dict(self.data['units'][0],id='u2'))
+        self.data['money']['balance_wei']=97980;self.raw['rpc_balance']['result']=hex(97980)
+        self.raw['raw']['chain'].update(market_fee_bps=100,network_fee_credits=420)
+        self.raw['reconciliation']={'ledger_complete':True}
+        self.raw['raw']['ledger']=[{'seq':1,'round':4,'ts':19000,'kind':'grant','data':{'shop':'fixture'}}]
+        self.payload={'id':'checkout-one','shop':'fixture','shop_url':'https://shop.fixture.invalid',
+            'unit':'u1','item':'a','task':'customer-one','price':500,'currency':'credits','iat':19990,
+            'claim':'C','warranty_hours':0}
+        self.token=kit.mk.jwt_sign(self.key,self.payload)
+        self.reservation={'state':'reserved','order_id':'customer-one','sku':'a','price':500,
+            'claim':'C','grade':'C','warranty_hours':0,'at':19990,'payload':self.payload,'checkout_jwt':self.token}
+        self.write('state/shop/reservations.json',{'u1':self.reservation})
+        self.data['errors']=[RESERVATION_ERROR]
+        with (self.root/'.local/wallet-attempts.jsonl').open('a') as f:
+            f.write(json.dumps({'id':'b','tool':'shop_checkout','request_id':None,'state':'started','at':19990})+'\n')
+        with (self.root/'logs/react.jsonl').open('a') as f:
+            f.write(json.dumps({'action':'shop_checkout','args':{'unit_id':'u1','order_id':'customer-one'},
+                'observation':json.dumps({'ok':True,'result':{'status':'ok','checkout_jwt':self.token,
+                                                           'unit_id':'u1'}})})+'\n')
+
+    def settle(self):
+        digest=base64.urlsafe_b64encode(hashlib.sha256(self.token.encode()).digest()).rstrip(b'=').decode()
+        self.raw['raw']['ledger'].append({'seq':2,'round':4,'ts':19300,'kind':'settle','data':{
+            'shop':self.payload['shop_url'],'checkout_hash':digest,'unit':'u1','sku':'a','item':'a',
+            'order':'market-order','amount':500,'claim':'C','warranty_hours':0,
+            'shop_fee':215,'buyer_fee':215,'market_fee':10,'tx_hash':'0x'+'a'*64,'fee_tx_hash':'0x'+'b'*64}})
+        self.raw['raw']['inventory']['units']=self.raw['raw']['inventory']['units'][1:]
+        self.data['units']=self.data['units'][1:]
+        self.data['money']['balance_wei']+=2850
+        self.raw['rpc_balance']['result']=hex(self.data['money']['balance_wei'])
+
+    def test_reserved_unit_is_unavailable_but_other_stock_can_trade_after_restart(self):
+        before=(self.root/'state/shop/reservations.json').read_bytes()
+        for _ in range(2):
+            data=self.result()
+            self.assertEqual(data['purchase_reconciliation']['kind'],'reserved-stock-v1')
+            self.assertEqual(data['reservations'][0]['status'],'reserved_unpaid')
+            self.assertEqual([u['id'] for u in data['units'] if u['available']],['u2'])
+            self.assertEqual(evidence_diagnostics(self.root,'shop',20010),[])
+            context=json.loads(role_context(self.root,'shop',20010))
+            self.assertEqual([t['unit_id'] for t in context['calculated_terms']],['u2'])
+            self.assertIsNone(data['forum_due_credits'])
+        self.assertEqual((self.root/'state/shop/reservations.json').read_bytes(),before)
+
+    def test_completed_sale_needs_matching_ledger_wallet_and_inventory(self):
+        self.settle();data=self.result()
+        self.assertEqual(data['reservations'][0]['status'],'settled')
+        self.assertEqual(data['sales'][0]['receipt_id'],'2')
+        self.assertEqual(data['sales'][0]['net_received'],285)
+        self.assertGreater(data['sales'][0]['net_profit'],0)
+        self.assertEqual(evidence_diagnostics(self.root,'shop',20010),[])
+        self.assertIsNotNone(checkout_lock_problem(self.root,{'unit_id':'u1','order_id':'another'}))
+
+    def test_incoming_payment_without_settlement_stays_unreconciled(self):
+        self.data['money']['balance_wei']+=2850;self.raw['rpc_balance']['result']=hex(self.data['money']['balance_wei'])
+        data=self.result()
+        self.assertNotIn('purchase_reconciliation',data)
+        self.assertFalse(data['units'][0]['available'])
+        self.assertEqual(data['reservations'][0]['status'],'reserved_unreconciled')
+
+    def test_malformed_pending_and_bad_signature_never_unlock(self):
+        for change in [{'state':'reserving'},{'checkout_jwt':self.token[:-4]+'xxxx'},{'price':501},{'state':'sold'}]:
+            self.write('state/shop/reservations.json',{'u1':dict(self.reservation,**change)})
+            data=self.result()
+            self.assertNotIn('purchase_reconciliation',data)
+            self.assertFalse(data['units'][0]['available'])
+        (self.root/'state/shop/reservations.json').write_text('{broken')
+        self.assertTrue(all(not u['available'] for u in self.result()['units']))
+
+    def test_missing_ledger_rpc_error_and_partial_payments_remain_blocked(self):
+        original=deepcopy(self.raw)
+        for mutate in [lambda x:x['reconciliation'].update(ledger_complete=False),
+                       lambda x:x['raw']['ledger'][0].update(seq=2),
+                       lambda x:x['rpc_nonce_pending'].update(result='0x2'),
+                       lambda x:x['rpc_balance'].update(error='unavailable')]:
+            self.raw=deepcopy(original);mutate(self.raw)
+            self.assertNotIn('purchase_reconciliation',self.result())
+        self.raw=original;self.write('state/shop/payments.json',{'order':{'status':'uncertain'}})
+        self.assertNotIn('purchase_reconciliation',self.result())
+
+    def test_duplicate_settlement_and_mismatched_fees_fail(self):
+        self.settle();original=deepcopy(self.raw)
+        for field,value in [('amount',501),('shop_fee',0),('unit','other'),('checkout_hash','wrong'),('sealed','hidden')]:
+            self.raw=deepcopy(original);self.raw['raw']['ledger'][-1]['data'][field]=value
+            self.assertNotIn('purchase_reconciliation',self.result())
+        self.raw=original
+        self.raw['raw']['ledger'].append(dict(deepcopy(self.raw['raw']['ledger'][-1]),seq=3))
+        self.assertNotIn('purchase_reconciliation',self.result())
+
+    def test_harness_blocks_duplicate_before_tool_or_signer_even_if_reader_says_available(self):
+        shared=SharedToolbox(self.root,offline_context())
+        shared.tools['shop_checkout']={'perm':{'wallet':['sign_jwt']},'description':'synthetic'}
+        with patch.object(shared.safety,'gate',return_value=None) as gate,patch.object(shared,'call') as call:
+            for order in ('customer-one','another-customer'):
+                out=RoleToolbox(shared,'shop').call('shop_checkout',{'unit_id':'u1','order_id':order})
+                self.assertFalse(out['ok'])
+            gate.assert_not_called();call.assert_not_called()
+        self.assertIsNone(checkout_lock_problem(self.root,{'unit_id':'u2','order_id':'another'}))
+
+    def test_time_passage_never_releases_a_signed_reservation(self):
+        self.result()
+        data=read_evidence(self.root,'shop',20800)
+        self.assertFalse(data['units'][0]['available'])
+        self.assertIsNotNone(checkout_lock_problem(self.root,{'unit_id':'u1','order_id':'later'}))
+
+    def test_simultaneous_customers_only_execute_one_checkout_for_free_unit(self):
+        shared=SharedToolbox(self.root,offline_context())
+        shared.tools['shop_checkout']={'perm':{'wallet':['sign_jwt']},'description':'synthetic'}
+        def reserve(name,args):
+            self.write('state/shop/reservations.json',{'u1':self.reservation,
+                'u2':{'state':'reserving','order_id':args['order_id']}})
+            return {'ok':True,'result':{'status':'fixture_only'}}
+        with patch.object(shared.safety,'gate',return_value=None), \
+             patch.object(shared.safety,'approval',return_value={'kind':'checkout'}), \
+             patch('role_runtime.role_context',return_value='{}'), \
+             patch('role_runtime.checkout_policy_problem',return_value=None), \
+             patch.object(shared,'call',side_effect=reserve) as execute:
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                results=list(pool.map(lambda oid:RoleToolbox(shared,'shop').call('shop_checkout',
+                    {'unit_id':'u2','order_id':oid}),['one','two']))
+        self.assertEqual(sum(r['ok'] is True for r in results),1)
+        execute.assert_called_once()
