@@ -362,7 +362,11 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0):
         o = ours.get(sku) or {}
         paid = o["cost_sum"] / o["cost_qty"] if o.get("cost_qty") else 0
         return rate.get(sku, 0) * (avg_net.get(sku, 0) - paid) / paid if paid else 0
-    ranked = sorted(top, key=lambda t: (t["sku"] not in sold_out and t["sku"] not in selling,          # proven here first,
+    # The core shelf: the market's six best sellers among what we have sold five times or more (11-27: eggs 70, 취나물 61,
+    # tea 53, spinach 38, kimchi 31 market sales in six hours; ours sold 15-27 each and stood at 0-2 A/B units). Our own
+    # rate for them is low only because they were out, so they come first and are kept at two A/B units at least.
+    core = {t["sku"] for t in sorted((t for t in top if (ours.get(t["sku"]) or {}).get("sold", 0) >= 5), key=lambda t: -t["sold"])[:6]}
+    ranked = sorted(top, key=lambda t: (t["sku"] not in core, t["sku"] not in sold_out and t["sku"] not in selling,          # core, then proven here,
                                         -roi(t["sku"]), -t["sold"]))   # by profit an hour for each credit tied up   # what sold out here first, then the market's best sellers
     skipped = {}                                         # why a SKU proven here is not in the plan (read by HQ and the diagnosis)
     why = lambda t, r: (t["sku"] in sold_out or t["sku"] in selling) and skipped.setdefault(t["sku"], f'{str(t["name"])[:18]}: {r} [A/B an hour {rate.get(t["sku"], 0):.2f}, roi {roi(t["sku"]):.3f}, A/B on shelf {have.get(t["sku"], 0)}, window {cap_window}]')
@@ -393,6 +397,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0):
             r, hours = rate.get(t["sku"], 0), 4 if 0 < shelf.get(t["sku"], 0) <= 24 else 6
             sellable = have.get(t["sku"], 0)                                          # A and B units only (C is taken off above)
             need = math.ceil(r * hours - sellable) if r else (1 if sellable <= 0 and shelf.get(t["sku"], 0) > 24 else 0)   # no A/B sale in a day: one unit to ask the market again, never of what keeps a day
+            if t["sku"] in core: need = max(need, 2 - sellable)
             if need <= 0:
                 why(t, 'the A/B shelf already covers the next hours of demand'); continue                                 # the shelf already covers what should sell
             if 0.85 * avg_net.get(t["sku"], t["median_price"] * 0.97 * 0.96 - 210) - expect - GAS_SHARE <= 0:
@@ -424,7 +429,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0):
             "skipped": {**{k: f'{str((catalog or {}).get(k, {}).get("name"))[:18]}: not in the six-hour market sales sheet' for k in (sold_out | set(selling))
                              if k not in skipped and all(i["sku"] != k for i in items)}, **{k: v for k, v in skipped.items() if all(i["sku"] != k for i in items)}},
             "max_total_credits": cap_window, "revenue_6h": int(rev6), "bought_6h": int(bought6), "spend_ratio": spend_ratio, "cash_round": int(cash_round),
-            "projection": {"market_trend": round(trend, 2), "demand_in_6h": int(potential), "may_spend_6h": int(spend_ratio * potential),
+            "core": sorted(core), "projection": {"market_trend": round(trend, 2), "demand_in_6h": int(potential), "may_spend_6h": int(spend_ratio * potential),
                            "already_spent_6h": int(bought6), "this_plan": int(total), "shelf_can_bring_6h": int(servable), "cash_round_in_6h": int(cash_round + servable - total)}, "max_stock_cost": int(st.get("max_stock_cost", 600000)),
             "gap_seconds": 11, "held_by_ledger": sorted(held), "event_within_2h": bool(event), "depth": depth, "event_extra": extra, "items": items}
 
