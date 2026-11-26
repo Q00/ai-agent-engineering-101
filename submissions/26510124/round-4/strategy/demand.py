@@ -31,6 +31,8 @@ def record_request(root, event, source):
 
 def observed_demand(root, saved, data):
     rows = list(data.get('demand_signals') or [])
+    from strategy.reactive import demand_signals
+    rows.extend(demand_signals(root,time.time(),data.get('catalog',{})))
     try:
         path = Path(root) / '.local/customer-demand.json'
         if path.stat().st_size <= 200_000: rows.extend(json.loads(path.read_text()))
@@ -67,23 +69,29 @@ def quote_candidates(data, now, cfg=None):
     if not isinstance(data, dict): return []
     candidates = {}
     for row in sorted(data.get('demand_signals', []), key=lambda r: (
+            -r.get('request_count',0) if r.get('reactive') else 0,
             r.get('kind') != 'customer_request',
             -food_priority(data.get('catalog', {}).get(r.get('sku'), {}), cfg or {}),
             -r.get('at', 0))):
         try:
-            if not 0 <= now - row['at'] <= 3600: continue
+            if not 0 <= now - row['at'] <= (21600 if row.get('reactive') else 3600): continue
             sku = row['sku']; item = data['catalog'][sku]
             if item.get('kind') not in ('goods', 'food'): continue
             if any(u.get('sku') == sku for u in data.get('units', [])): continue
             candidates.setdefault(sku, {'sku': sku, 'kind': item['kind'], 'name': item.get('name'),
                 'list_price_reference': item.get('list_price'), 'max_quote_qty': 1,
                 'demand_event': row['event_id'], 'payment_authorized': False,
+                'repeat_requests':row.get('request_count',0) if row.get('reactive') else 0,
                 'next': 'Fetch a no-payment supply quote; evaluate actual cost, fees, grade, expiry and net profit.'})
         except (KeyError, TypeError): continue
     return list(candidates.values())[:8]
 
 
 DEMAND_GUIDE = """Zero stock must not erase the catalog. The harness restores raw.catalog by SKU and
+The demand role maps direct inquiries to catalog SKUs. Two distinct inquiry threads in six hours
+create reactive demand priority, ahead of fixed rice/egg preferences. They are not verified buyers,
+orders or payment authorization. Quote one unit at the next market-clock window, evaluate actual
+profit/fees/conditions, and pay only through existing gates. Confirmed purchased stock triggers marketing.
 captures structured customer acceptable/SKU requests as demand only, never payment authorization.
 Read current ledger-card contracts; forge a read-only recent-ledger reader (current API uses
 /api/ledger?after=-500), save returned rows under evidence_raw.json raw.ledger with the same snapshot

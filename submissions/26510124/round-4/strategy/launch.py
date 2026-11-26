@@ -42,6 +42,7 @@ durable receipts; never infer them from current stock or reset when stock is sol
     remaining_budget = max(0, capital * limits['max_capital_percent'] // 100 - spent)
     stage = phase(data, cfg, now)
     purchased = set()
+    reactive_enabled = False
     if stage:
         remaining_budget = min(remaining_budget, stage['remaining_spend_credits'])
         if stage['name'] == 'sell_first':
@@ -55,6 +56,7 @@ durable receipts; never infer them from current stock or reset when stock is sol
             if skus is not None and (len(set(skus)) > acquired or (acquired > 0 and not skus)):
                 skus = None
             purchased = set(skus or [])
+            reactive_enabled = skus is not None
             remaining_units = (max(0, stage['max_distinct_skus'] - len(purchased)) if skus is not None else 0)
     total_cap = min(total_budget, remaining_budget)
     # Old storage/forum dues are part of the supply quote, even for the first lot.
@@ -64,13 +66,16 @@ durable receipts; never infer them from current stock or reset when stock is sol
     if not isinstance(signals, list):
         raise ValueError('Observed demand list required')
     candidates, seen = {}, set()
+    base_remaining = remaining_units
+    reactive_slots = max(0, (stage['max_distinct_skus'] if stage else limits['max_skus'])-len({u['sku'] for u in data['units']}))
     for signal in signals:
         sku, event = signal['sku'], signal['event_id']
         if not isinstance(sku, str) or not sku or not isinstance(event, str) or not event:
             raise ValueError('Demand must name a SKU and an observed event')
         if event in seen:
             continue
-        if (not 0 <= now - timestamp(signal['at']) <= limits['demand_max_age_seconds']
+        reactive = signal.get('reactive') is True and signal.get('request_count',0) >= 2
+        if (not 0 <= now - timestamp(signal['at']) <= (21600 if reactive else limits['demand_max_age_seconds'])
                 or signal['kind'] not in ('customer_request', 'public_sale')
                 or not str(signal['source']).startswith('https://') or held.get(sku, 0) or sku in purchased):
             continue
@@ -92,6 +97,7 @@ durable receipts; never infer them from current stock or reset when stock is sol
         seen.add(event)  # An unpriced alternative must not hide a later quoted SKU.
         candidate = candidates.setdefault(sku, {'sku': sku, 'kind': product['kind'], 'unit_cost_credits': cost,
                                     'signals': 0, 'customer_requests': 0, 'expected_net_profit_credits': profit,
+                                    'repeat_requests':signal.get('request_count',0) if reactive else 0,
                                     'food_priority': food_priority(product, cfg) if stage else 0})
         candidate['signals'] += 1
         candidate['customer_requests'] += int(signal['kind'] == 'customer_request')
@@ -103,9 +109,12 @@ durable receipts; never infer them from current stock or reset when stock is sol
         # Applying the legacy 10% food fraction AGAIN would exclude a single rice/egg unit.
         held_food = sum(natural(u['cost'], 1) for u in data['units'] if u['kind'] == 'food')
         food_cap = min(stock_cap, max(0, stage['max_total_spend_credits'] - held_food))
-    for item in sorted(candidates.values(), key=lambda x: (-bool(x['customer_requests']), -x['food_priority'], -x['signals'], x['unit_cost_credits'], x['sku'])):
-        if len(targets) >= min(remaining_units, stage['max_distinct_skus'] if stage else limits['max_skus']):
-            break
+    if reactive_enabled and stage and stage['name']=='pilot' and any(s.get('reactive') and s.get('request_count',0)>=2
+            and 0<=now-s.get('at',0)<=21600 and not held.get(s.get('sku'),0) and s.get('sku') not in purchased for s in signals):
+        remaining_units=max(remaining_units,reactive_slots)
+    for item in sorted(candidates.values(), key=lambda x: (-x['repeat_requests'], -bool(x['customer_requests']), -x['food_priority'], -x['signals'], x['unit_cost_credits'], x['sku'])):
+        capacity = reactive_slots if reactive_enabled and stage and stage['name']=='pilot' and item['repeat_requests']>=2 else base_remaining
+        if len(targets) >= min(capacity, stage['max_distinct_skus'] if stage else limits['max_skus']): continue
         cost = item['unit_cost_credits']
         if cost > budget_left:
             continue

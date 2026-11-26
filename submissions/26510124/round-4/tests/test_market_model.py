@@ -91,7 +91,7 @@ class MarketModelTests(unittest.TestCase):
     def test_real_role_factory_shares_live_context_and_operations_uses_kit_prefix(self):
         toolbox = SharedToolbox(self.root, self.ctx)
         mind = MultiRoleMind(self.root, self.agent, None, toolbox, self.ctx, ['shop'])
-        self.assertEqual(set(mind.minds), {'shop', 'operations', 'marketing'})
+        self.assertEqual(set(mind.minds), {'shop', 'operations', 'marketing', 'demand'})
         for child in mind.minds.values():
             self.assertIsInstance(child.raw_model, MarketModel)
             self.assertIs(child.raw_model.ctx, self.ctx)

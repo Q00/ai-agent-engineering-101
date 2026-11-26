@@ -31,11 +31,18 @@ def food_priority(product, cfg):
     return 2 if any(term in text for term in terms) else 1
 
 
-GUIDE = """Demand-led small food pilot (supersedes the previous wait-for-first-sale rule):
+GUIDE = """Demand-led small pilot (supersedes the previous wait-for-first-sale rule):
+Repeated direct inquiries now take precedence over fixed food preferences. The demand role provides
+reactive signals only after two distinct inquiry threads in six hours. Such an unseen SKU may fill
+one of THREE currently held SKU slots even when three SKUs were tried historically; this exception
+does NOT reset lifetime spending, authorize another unit of unsold stock or permit unprofitable rebuys.
+Unknown acquisition history still blocks purchases. Marketing announces only confirmed receipts
+matched to current available inventory. No forum hype or quote response counts as owned stock.
 Do NOT wait for the sweet-potato snack or any first sale before trying another demanded SKU.
 Continue selling current verified inventory. Refresh the public description/card to match actual
 stock, reply promptly with a valid quote, and promote only truthful stock/terms without forum spam.
-Pilot up to THREE distinct SKUs lifetime, INCLUDING existing stock, one held unit per SKU.
+Ordinary non-reactive pilots remain limited to THREE distinct SKUs lifetime, INCLUDING existing stock.
+One held unit per pilot SKU; reactive demand can replace a freed SKU slot under the same cumulative budget.
 With the current snack, try at most two additional SKUs: prioritize demanded rice and eggs, not
 three versions of the same product when both categories have supported, affordable candidates.
 These are ceilings, not compulsory purchases. Prefer fresh direct customer requests, then actual

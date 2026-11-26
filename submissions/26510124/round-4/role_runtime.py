@@ -28,6 +28,8 @@ from strategy.sales_first import GUIDE as SALES_FIRST_GUIDE
 from runtime_migrations import quarantine_test_refund
 from marketing_runner import check_source as check_marketing_source
 from marketing_agent import MarketingMind, NAMES as MARKETING_TOOLS
+from demand_agent import DemandMind
+from strategy.reactive import capture as capture_inquiry
 
 kit = load_kit()
 BaseMind, BaseToolbox = kit.Mind, kit.Toolbox
@@ -375,7 +377,7 @@ class RoleToolbox:
                     and not perm.get('write') and not perm.get('exec') and not perm.get('handles')
                     and perm.get('identity') == ['shop']
                     and perm.get('network') == [self.shared.ctx['market'].split('/')[2]])
-        if self.role == "operations" or not name.startswith(self.role + "_"):
+        if self.role in ("operations", "demand") or not name.startswith(self.role + "_"):
             return False
         if (not isinstance(perm, dict) or perm.get("handles") or perm.get("exec")
                 or not isinstance(perm.get("identity", []), list)
@@ -470,6 +472,8 @@ class RoleToolbox:
                     return {'ok': False, 'error': str(error)}
             if self.role == 'shop':
                 ShopFlow(self.shared.root).feedback(name, out)
+                if name == 'shop_purchase' and hasattr(self.shared, 'wake_marketing'):
+                    self.shared.wake_marketing()  # Marketing independently verifies receipts and current stock.
             if not self.tools[name]['perm'].get('wallet'):
                 self.shared.repair_budget.observed(name)
             return out
@@ -613,9 +617,13 @@ class RoleMind(BaseMind):
             with self.owner.toolbox.execution_lock:
                 try:
                     record_request(self.root, event, self.ctx.get('shop_url'))
+                    if self.owner.agent.get('demand', {}).get('enabled'):
+                        capture_inquiry(self.root, event, self.ctx.get('shop_url'))
                 except OSError:
                     pass  # Continue serving the message even if its demand cache cannot be saved.
-        return super().deliver(event)
+        delivered = super().deliver(event)
+        if self.role == 'shop': self.owner.wake_role('demand')
+        return delivered
 
     def report_preparation(self, state):
         if self.role != 'shop':
@@ -727,17 +735,20 @@ class MultiRoleMind:
         self.log_lock = threading.Lock()
         (root / "logs").mkdir(exist_ok=True)
         self.minds = {}
+        toolbox.wake_marketing = lambda: self.wake_role('marketing')
         active = [r for r in ("shop", "buyer") if r in roles]
         if "shop" in active:
             active.append("operations")
             if agent.get('marketing', {}).get('enabled', False): active.append('marketing')
+            if agent.get('demand', {}).get('enabled', False): active.append('demand')
         for role in active:
             cfg = dict(agent, llm=agent["role_models"][role])
             role_model = (MarketModel(cfg, ctx["market"], ctx, root=root) if model_factory is None
                           else model_factory(cfg, root=root))
             if role == "operations":
                 role_model = OperationsModel(role_model, root)
-            self.minds[role] = (MarketingMind(self, role_model, RoleToolbox(toolbox, 'marketing'))
+            self.minds[role] = (DemandMind(self, role_model) if role == 'demand' else
+                               MarketingMind(self, role_model, RoleToolbox(toolbox, 'marketing'))
                                 if role == 'marketing' else RoleMind(self, role, role_model))
 
     def deliver(self, event):
@@ -745,12 +756,20 @@ class MultiRoleMind:
         # Only the kit's authenticated mini app may choose an internal role.
         # Public A2A role/from fields are untrusted and never dispatch to operations.
         if event.kind == "human":
-            for prefix, target in (("/buyer ", "buyer"), ("/ops ", "operations"), ("/shop ", "shop"), ("/marketing ", "marketing")):
+            for prefix, target in (("/buyer ", "buyer"), ("/ops ", "operations"), ("/shop ", "shop"), ("/marketing ", "marketing"), ("/demand ", "demand")):
                 if event.text.startswith(prefix) and target in self.minds:
                     role = target
                     event.text = event.text[len(prefix):]
                     break
         return self.minds[role].deliver(event)
+
+    def wake_role(self, role):
+        mind = self.minds.get(role)
+        if mind is None: return
+        mind.wake_at = time.time()
+        pulse = kit.Event('internal', 'local coordinator', '')
+        pulse.done.set()  # Wake the inbox wait without creating a customer or a reply obligation.
+        mind.inbox.put(pulse)
 
     def loop(self):
         names = list(self.minds)

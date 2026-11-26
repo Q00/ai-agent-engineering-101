@@ -258,7 +258,7 @@ No guessed demand, Round 3 records, or market writes are used here.
             for row in launch['targets']:
                 row['needed'] = 0
         priority = restock.get("priority_skus", [])
-        targets.sort(key=lambda row: (-bool(row.get('customer_requests', 0)), -row.get('food_priority', 0), priority.index(row["sku"]) if row["sku"] in priority else len(priority), row["sku"]))
+        targets.sort(key=lambda row: (-row.get('repeat_requests',0), -bool(row.get('customer_requests', 0)), -row.get('food_priority', 0), priority.index(row["sku"]) if row["sku"] in priority else len(priority), row["sku"]))
         return {"status": "advisory", "targets": targets, "priority_skus": priority, "held_units": len(units),
                 "wallet_available_credits": wallet_available, "unpaid_charges_credits": due,
                 "forum_charges_require_quote": data.get('forum_due_credits') is None,

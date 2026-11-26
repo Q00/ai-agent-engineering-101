@@ -11,6 +11,9 @@ from purchase_repair import save, PurchaseRepair
 
 
 GUIDE = '''Current execution contract overrides historical notes about these implementation details:
+Repeated direct customer inquiries rank before fixed food preferences. Choose the provided next
+quote candidate at the next supply window; uncertainty, real losses and all-in budget gates remain.
+Do not wait for the operations role to approve this authorized one-unit demand pilot.
 RoleToolbox.call holds the shared execution lock throughout the generated tool call, including signing.
 Before checkout, current_product checks fresh grade and normalized food expiry; checkout_policy_problem
 checks the owned available unit, SKU, fee-adjusted price floor, grade claim and warranty. These checks
