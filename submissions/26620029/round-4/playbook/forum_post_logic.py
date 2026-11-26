@@ -46,9 +46,11 @@ def run(args, kit):
     for u in units:
         left = (float(u["expires_at"]) - now) / 3600 if u.get("expires_at") else None
         if left is not None and left <= 0.5: continue
-        b = by.setdefault(u["sku"], {"n": 0, "u": u, "left": left})
+        b = by.setdefault(u["sku"], {"n": 0, "u": u, "left": left, "g": {}})
         b["n"] += 1
         if left is not None and (b["left"] is None or left < b["left"]): b["u"], b["left"] = u, left
+        gk = str(u.get("grade")).upper()
+        if gk not in b["g"] or (left is not None and b["g"][gk][1] is not None and left < b["g"][gk][1]): b["g"][gk] = (u, left)
     med = sim.get("market", {}) if sim else g["market_prices"](kit)
     tsale = g["timesale"](now, sim.get("timesale") if sim else None)
     rows = []
@@ -62,7 +64,18 @@ def run(args, kit):
         price = g["clearance"](u, price, now, sim.get("clearance") if sim else None, listed, med.get(sku))
         if sku in tsale: price = min(price, int(tsale[sku]))
         name = " ".join(u.get("name", sku).replace("[", " ").replace("]", " ").split()[:4])
-        rows.append((b["left"] if b["left"] is not None else 1e9, f"{name}(SKU {sku}) {b['n']}개 {u.get('grade')}등급 {b['left']:.0f}시간 남음 {price:,}" if b["left"] is not None else f"{name}(SKU {sku}) {b['n']}개 {u.get('grade')}등급 {price:,}"))
+        # 11-26 23:55: one price per grade on the line. A customer saw the C unit's 1,811 for 고등어 and got a B checkout at 6,307
+        parts = []
+        for gk in sorted(b["g"]):
+            gu, gl = b["g"][gk]
+            gp = g["sale_price"](listed, int(gu.get("cost") or 0), gu.get("grade"), gl)
+            if med.get(sku):
+                c1 = int(gu.get("cost") or 0); gp = max(min(gp, int(med[sku] * 0.98)), min(gp, c1 + c1 // 100 + 210))
+            gp = g["aged"](gu, gp, now)
+            gp = g["clearance"](gu, gp, now, sim.get("clearance") if sim else None, listed, med.get(sku))
+            if sku in tsale: gp = min(gp, int(tsale[sku]))
+            parts.append(f"{gk}등급 " + (f"{gl:.0f}시간 남음 " if gl is not None else "") + f"{gp:,}")
+        rows.append((b["left"] if b["left"] is not None else 1e9, f"{name}(SKU {sku}) {b['n']}개 " + " · ".join(parts)))
     topic = TOPICS[i % len(TOPICS)]
     if i % 2 == 0 and any(r[0] < 12 for r in rows): topic = TOPICS[1]      # every other post leads with what expires soon
     rows.sort(key=lambda r: r[0])
