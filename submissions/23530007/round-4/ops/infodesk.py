@@ -30,15 +30,15 @@ import status as S  # noqa: E402
 RIVALS = ["SUNGJINHO", "골목상회", "아마-ZONE"]       # largest sellers after us: no demand / price products for them
 WITHHELD = "our own shop's diagnosis and strategy notes are not for sale"
 CATALOG = {
-    "finance": {"price": 50000, "title": "시장 재무표", "what": "가게별 체인 현금, 재고 원가 추정, 순자산, 시작 대비 손익, 24시간 거래·매출, 매입 대비 수익률, 24시간 폐기 원가 (30분마다 갱신)"},
-    "demand": {"price": 100000, "title": "마을 수요 리포트", "what": "SKU별 시장 판매량 24시간/6시간, 시간대(KST)별 시장 거래, 손님이 가장 많이 찾은 품목 30개", "not_for": RIVALS},
-    "prices": {"price": 50000, "title": "가격 지수", "what": "많이 팔린 SKU 40개의 등급별 시장 판매가 중앙값(정가 대비 비율)과 거래 수, 24시간", "not_for": RIVALS},
-    "voice": {"price": 30000, "title": "손님 목소리", "what": "손님 포럼 글의 가게별 언급 수, 불만 유형(결제·재고·기한·가격·상품 불일치)별 건수, 24시간"},
-    "lots": {"price": 40000, "title": "입고 효율", "what": "SKU별 시장 전체 매입 단가(정가 대비), 매입 수량, 폐기된 원가 비율, 24시간"},
-    "share": {"price": 30000, "title": "거래 점유율 순위", "what": "가게별 거래 건수·금액 점유율 1시간/3시간/24시간과 진열 수, 점유율 순 (10분마다 갱신)"},
-    "consult": {"price": 100000, "title": "맞춤 순위 진단", "what": "산 가게 하나만: 지금 board 순위, 모델 점수와 자리, 바로 위 가게와 1위에게 지는 항목 5개씩(값 비교), 폐기·가격 위치·손님 불만, 올릴 방법", "not_for": RIVALS},
-    "formula": {"price": 200000, "title": "board 순위 계산 모델", "what": "자체 DB(10분 board 기록·장부·체인·포럼)로 역산한 순위 식: 쓰는 항목, 가중치, 정확도(검증 구간 두 가게 순서 적중률·1위 적중), 방법과 한계", "not_for": RIVALS},
-    "bundle": {"price": 200000, "title": "자료 묶음", "what": "finance·demand·prices·voice·lots·share (진단·모델 제외; 경쟁 가게에는 finance·voice·lots·share만, 110,000)", "not_for": []},
+    "finance": {"price": 20000, "title": "시장 재무표", "what": "가게별 체인 현금, 재고 원가 추정, 순자산, 시작 대비 손익, 24시간 거래·매출, 매입 대비 수익률, 24시간 폐기 원가 (30분마다 갱신)"},
+    "demand": {"price": 40000, "title": "마을 수요 리포트", "what": "SKU별 시장 판매량 24시간/6시간, 시간대(KST)별 시장 거래, 손님이 가장 많이 찾은 품목 30개", "not_for": RIVALS},
+    "prices": {"price": 20000, "title": "가격 지수", "what": "많이 팔린 SKU 40개의 등급별 시장 판매가 중앙값(정가 대비 비율)과 거래 수, 24시간", "not_for": RIVALS},
+    "voice": {"price": 10000, "title": "손님 목소리", "what": "손님 포럼 글의 가게별 언급 수, 불만 유형(결제·재고·기한·가격·상품 불일치)별 건수, 24시간"},
+    "lots": {"price": 15000, "title": "입고 효율", "what": "SKU별 시장 전체 매입 단가(정가 대비), 매입 수량, 폐기된 원가 비율, 24시간"},
+    "share": {"price": 10000, "title": "거래 점유율 순위", "what": "가게별 거래 건수·금액 점유율 1시간/3시간/24시간과 진열 수, 점유율 순 (10분마다 갱신)"},
+    "consult": {"price": 30000, "title": "맞춤 순위 진단", "what": "산 가게 하나만: 지금 board 순위, 모델 점수와 자리, 바로 위 가게와 1위에게 지는 항목 5개씩(값 비교), 폐기·가격 위치·손님 불만, 올릴 방법", "not_for": RIVALS},
+    "formula": {"price": 50000, "title": "board 순위 계산 모델", "what": "자체 DB(10분 board 기록·장부·체인·포럼)로 역산한 순위 식: 쓰는 항목, 가중치, 정확도(검증 구간 두 가게 순서 적중률·1위 적중), 방법과 한계", "not_for": RIVALS},
+    "bundle": {"price": 60000, "title": "자료 묶음", "what": "finance·demand·prices·voice·lots·share (진단·모델 제외; 경쟁 가게에는 finance·voice·lots·share만, 40,000)", "not_for": []},
 }
 COMPLAINTS = {"결제": r"결제.{0,12}(거절|실패|안 ?됐|오류)|서명|tx not found", "재고": r"재고.{0,6}(없|부족)|품절|unit_in_stock|못 ?받",
               "기한": r"기한.{0,8}(짧|임박|얼마)|유통기한.{0,8}(짧|임박)", "가격": r"비싸|가격.{0,6}(높|올)", "불일치": r"다른 (물건|상품)|아니어서|요청한 .{0,10}아니"}
