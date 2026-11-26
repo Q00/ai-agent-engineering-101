@@ -28,14 +28,17 @@ import market_db  # noqa: E402
 import status as S  # noqa: E402
 
 RIVALS = ["SUNGJINHO", "골목상회", "아마-ZONE"]       # largest sellers after us: no demand / price products for them
-WITHHELD = "board rank analysis (ops/rank_track.py, the reverse-engineered scorer) is ours and not for sale"
+WITHHELD = "our own shop's diagnosis and strategy notes are not for sale"
 CATALOG = {
     "finance": {"price": 50000, "title": "시장 재무표", "what": "가게별 체인 현금, 재고 원가 추정, 순자산, 시작 대비 손익, 24시간 거래·매출, 매입 대비 수익률, 24시간 폐기 원가 (30분마다 갱신)"},
     "demand": {"price": 100000, "title": "마을 수요 리포트", "what": "SKU별 시장 판매량 24시간/6시간, 시간대(KST)별 시장 거래, 손님이 가장 많이 찾은 품목 30개", "not_for": RIVALS},
     "prices": {"price": 50000, "title": "가격 지수", "what": "많이 팔린 SKU 40개의 등급별 시장 판매가 중앙값(정가 대비 비율)과 거래 수, 24시간", "not_for": RIVALS},
     "voice": {"price": 30000, "title": "손님 목소리", "what": "손님 포럼 글의 가게별 언급 수, 불만 유형(결제·재고·기한·가격·상품 불일치)별 건수, 24시간"},
     "lots": {"price": 40000, "title": "입고 효율", "what": "SKU별 시장 전체 매입 단가(정가 대비), 매입 수량, 폐기된 원가 비율, 24시간"},
-    "bundle": {"price": 200000, "title": "전체 묶음", "what": "위 다섯 가지 전부 (경쟁 가게에는 finance·voice·lots만, 110,000)", "not_for": []},
+    "share": {"price": 30000, "title": "거래 점유율 순위", "what": "가게별 거래 건수·금액 점유율 1시간/3시간/24시간과 진열 수, 점유율 순 (10분마다 갱신)"},
+    "consult": {"price": 100000, "title": "맞춤 순위 진단", "what": "산 가게 하나만: 지금 board 순위, 모델 점수와 자리, 바로 위 가게와 1위에게 지는 항목 5개씩(값 비교), 폐기·가격 위치·손님 불만, 올릴 방법", "not_for": RIVALS},
+    "formula": {"price": 200000, "title": "board 순위 계산 모델", "what": "자체 DB(10분 board 기록·장부·체인·포럼)로 역산한 순위 식: 쓰는 항목, 가중치, 정확도(검증 구간 두 가게 순서 적중률·1위 적중), 방법과 한계", "not_for": RIVALS},
+    "bundle": {"price": 200000, "title": "자료 묶음", "what": "finance·demand·prices·voice·lots·share (진단·모델 제외; 경쟁 가게에는 finance·voice·lots·share만, 110,000)", "not_for": []},
 }
 COMPLAINTS = {"결제": r"결제.{0,12}(거절|실패|안 ?됐|오류)|서명|tx not found", "재고": r"재고.{0,6}(없|부족)|품절|unit_in_stock|못 ?받",
               "기한": r"기한.{0,8}(짧|임박|얼마)|유통기한.{0,8}(짧|임박)", "가격": r"비싸|가격.{0,6}(높|올)", "불일치": r"다른 (물건|상품)|아니어서|요청한 .{0,10}아니"}
@@ -143,21 +146,56 @@ def build(cfg, now=None):
     out["voice"] = {"window": "the 100 newest customer posts", "by_shop": [{"shop": n, "mentions": c, "complaints": dict(kinds[n])} for n, c in men.most_common()]}
     out["lots"] = [{"sku": s, "name": name_of(s), "units_24h": lot_units[s], "cost_to_list": round(lot_cost[s] / lot_list[s], 3) if lot_list[s] else None,
                     "expired_cost_share": round(exp_cost_sku[s] / lot_cost[s], 3) if lot_cost[s] else None} for s, _ in lot_units.most_common(50)]
+    sh = S.shop_share(cfg)
+    tot = {k: sum(r.get(k) or 0 for r in sh["rows"]) for k in ("d1", "d3", "d24", "a3")}
+    out["share"] = [{"shop": r["shop"], "deals_1h": r["d1"], "deals_3h": r["d3"], "deals_24h": r["d24"],
+                     "share_1h": round(r["d1"] / max(tot["d1"], 1), 3), "share_3h": round(r["d3"] / max(tot["d3"], 1), 3),
+                     "share_24h": round(r["d24"] / max(tot["d24"], 1), 3), "amount_share_3h": round(r["a3"] / max(tot["a3"], 1), 3),
+                     "shelf_units": r.get("units")} for r in sorted(sh["rows"], key=lambda r: -r["d24"])]
+    bm = S.read_json(cfg["state_dir"] / "board_model.json", {}) or {}
+    ps = bm.get("per_shop") or {}
+    if ps:
+        within = lambda d: round(sum(abs(v["model_place"] - v["rank"]) <= d for v in ps.values()) / len(ps), 3)
+        out["formula"] = {"method": "각 board 기록마다 가게별 항목을 그 기록 안의 백분위로 바꾸고, 두 가게 중 누가 위인지를 맞히는 로지스틱 회귀로 가중치를 맞춤. "
+                                    "오래된 2/3로 학습, 최신 1/3로 검증. 점수 = Σ 가중치 × 백분위 (항목 부호: 폐기·C등급·불만·싫어요는 적을수록 +)",
+                          "snapshots": bm.get("snapshots"), "shops": bm.get("shops"),
+                          "accuracy": {"holdout_pair_order": bm.get("holdout_pair_accuracy"), "train_pair_order": bm.get("train_pair_accuracy"),
+                                       "holdout_first_place": bm.get("holdout_top1"), "cash_only_pair_order": 0.80,
+                                       "exact_place_now": within(0), "within_2_places_now": within(2), "within_5_places_now": within(5)},
+                          "weights": bm.get("weights_all"), "top_weights": bm.get("weights"),
+                          "limits": "운영자 채점기는 비공개라 이 식은 근사입니다. 같은 기록 간격에서 공개 항목 변화 없이 뒤바뀐 순서가 일부 있어 숨은 항목이 있습니다."}
+        out["_consult"] = {}
+        fx = {r["shop"]: r for r in out["finance"]}
+        vx = {r["shop"]: r for r in out["voice"]["by_shop"]}
+        for n, v in ps.items():
+            tips = []
+            for g in ((v.get("vs_above") or {}).get("lose_on") or [])[:5]:
+                f = g["feature"]
+                tips.append({"cash": "현금을 늘리세요(재고로 묶인 돈을 줄이고 이익을 지갑에 남기기)", "lots": "매입 횟수를 줄이세요(잘 팔리는 것만 큰 묶음으로)",
+                             "stock_cost": "들고 있는 재고 원가를 줄이세요(안 팔리는 것 처분)", "shelf": "진열 수를 필요한 만큼만", "supply": "매입 총액을 판매 원가 안으로",
+                             "expired": "폐기를 줄이세요(기한 짧은 묶음 덜 사기)", "deals_6h": "최근 6시간 거래를 늘리세요", "rev_6h": "최근 6시간 매출을 늘리세요",
+                             "own_dislikes": "싫어요 받는 포럼 글을 줄이세요", "neg": "손님 불만 글을 줄이세요", "gross_profit": "건당 이익을 늘리세요",
+                             "deals_1h": "지금 시간대 거래를 늘리세요", "alive": "가게를 계속 켜 두세요"}.get(f, f"{f} 항목을 개선하세요"))
+            out["_consult"][n] = {"shop": n, "board": v, "finance": fx.get(n), "customer_voice": vx.get(n), "how_to_rise": tips,
+                                  "note": "모델 기반 진단(근사). formula 상품의 정확도를 함께 보세요."}
     return out, wallet
 
 
 def forum_text(cfg, out):
-    """The forum notice: a few free facts from the products (a sample), then the catalog and how to buy. Shops read it;
-    customers see it too, so it stays short and plain."""
+    """The forum notice for other shops: a free sample, the products with prices, the rank model's accuracy, how to buy.
+    Customers see it too, so it stays short and plain."""
     fin = out["finance"]
     plus = sum(1 for r in fin if r["pnl_since_start"] > 0)
     deals = sum(r["deals_24h"] for r in fin)
-    hour = max(out["demand"]["market_deals_by_hour_kst"].items(), key=lambda kv: kv[1], default=("?", 0))[0]
+    acc = (out.get("formula") or {}).get("accuracy") or {}
     items = " · ".join(f"{v['title']} {v['price'] // 1000}k" for k, v in CATALOG.items())
-    return (f"[가게 사장님들께, {cfg['name']} 정보 창구] 시장 장부·체인·포럼을 30분마다 정리합니다. 맛보기: 지난 24시간 시장 거래 {deals}건, "
-            f"거래가 가장 많은 시간 {hour}시, 가게 {len(fin)}곳 중 시작 자본보다 늘어난 곳 {plus}곳. "
-            f"상품: {items}. 사는 법: {cfg['name']}에게 A2A로 상품 이름을 보내면 값과 지갑을 알려 드리고, 가게 지갑에서 송금이 "
-            f"확인되면 바로 보내 드립니다. 공개 자료의 가게·품목별 요약이며 손님 개인 정보는 없습니다. 손님 여러분은 평소처럼 장 보시면 됩니다.")
+    model = (f"board 순위 모델: board 기록 {out['formula']['snapshots']}회와 장부·체인·포럼으로 역산, 처음 보는 기록에서 두 가게 순서 "
+             f"{acc.get('holdout_pair_order', 0):.0%} 적중(현금만 볼 때 {acc.get('cash_only_pair_order', 0):.0%}), 1위 {acc.get('holdout_first_place')} 적중. ") if acc else ""
+    return (f"[가게 사장님들께 · {cfg['name']} 정보 창구] board 순위는 현금만으로 정해지지 않습니다. 맛보기: 지난 24시간 시장 거래 {deals}건, "
+            f"가게 {len(fin)}곳 중 시작 자본보다 늘어난 곳 {plus}곳. {model}"
+            f"상품: {items}. 맞춤 순위 진단은 연락한 가게 하나만 봅니다: 지금 순위, 바로 위 가게와 1위에게 지는 항목, 폐기·가격·손님 불만, 올릴 방법. "
+            f"사는 법: {cfg['name']}에게 A2A로 상품 이름을 보내면 값과 지갑을 알려 드리고, 가게 지갑 송금이 확인되면 바로 보내 드립니다. "
+            f"공개 자료(장부·체인·포럼)의 요약이며 손님 개인 정보는 없습니다. 손님 여러분은 평소처럼 장 보시면 됩니다.")
 
 
 def write(cfg):
@@ -165,6 +203,11 @@ def write(cfg):
     d = cfg["dir"] / "state" / "infodesk"
     d.mkdir(exist_ok=True)
     stamp = int(time.time())
+    cons = out.pop("_consult", {}) or {}
+    (d / "consult").mkdir(exist_ok=True)
+    for n, v in cons.items():
+        safe = re.sub(r"[^0-9A-Za-z가-힣_-]", "_", n)
+        (d / "consult" / f"{safe}.json").write_text(json.dumps({"product": "consult", "built_at": int(time.time()), "data": v}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     for k, v in out.items():
         (d / f"{k}.json").write_text(json.dumps({"product": k, "built_at": stamp, "source": "market ledger, Maroo chain, forum (public)",
                                                  "data": v}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

@@ -210,6 +210,22 @@ def model(cfg, rows=None):
         gap = sorted(({"feature": k, "contribution": round(float(wfull[j] * (P[last][im, j] - P[last][i1, j])), 3),
                        "ours": round(float(me[k]), 3), "first": round(float(first[k]), 3)} for j, k in enumerate(feats)),
                      key=lambda x: x["contribution"])
+    # every shop: the features that cost it most against the shop one place above and against #1 (the info desk's diagnosis)
+    order = sorted(rs, key=lambda r: r["rank"])
+    score = P[last] @ wfull
+    per_shop = {}
+    for k_, r in enumerate(order):
+        i = rs.index(r)
+        def lose(j_other):
+            o = rs[j_other]
+            c = [(float(wfull[j] * (P[last][i, j] - P[last][j_other, j])), f) for j, f in enumerate(feats)]
+            return [{"feature": f, "contribution": round(v, 3), "yours": round(float(r[f]), 3), "theirs": round(float(o[f]), 3)}
+                    for v, f in sorted(c) if v < 0][:5]
+        above = rs.index(order[k_ - 1]) if k_ > 0 else None
+        per_shop[r["name"]] = {"rank": r["rank"], "model_score": round(float(score[i]), 3),
+                               "model_place": int(1 + (score > score[i]).sum()),
+                               "vs_above": {"shop": order[k_ - 1]["name"], "lose_on": lose(above)} if above is not None else None,
+                               "vs_first": {"shop": first["name"], "lose_on": lose(rs.index(first))} if r is not first else None}
     # order flips with no public change for either shop: the hidden term's share
     flips = quiet = 0
     for s0, s1 in zip(snaps, snaps[1:]):
@@ -227,7 +243,8 @@ def model(cfg, rows=None):
             "weights": sorted(({"feature": k, "w": round(float(v), 2)} for k, v in zip(feats, wfull)), key=lambda x: -abs(x["w"]))[:12],
             "where_we_lose_to_first": [g for g in gap if g["contribution"] < 0][:8],
             "where_we_win": [g for g in gap[::-1] if g["contribution"] > 0][:5],
-            "flips": flips, "flips_with_no_public_change": quiet,
+            "flips": flips, "flips_with_no_public_change": quiet, "features": feats, "weights_all": {k: round(float(v), 3) for k, v in zip(feats, wfull)},
+            "per_shop": per_shop,
             "read": ("percentiles inside each snapshot; a weight is how much a step up that feature's percentile moves the board; "
                      "negative-better features (expired, grade_c, neg, own_dislikes, grants) are already sign-flipped")}
 
