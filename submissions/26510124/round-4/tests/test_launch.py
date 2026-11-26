@@ -146,7 +146,7 @@ class LaunchTests(unittest.TestCase):
             agent = json.loads((ROOT / 'agent.json').read_text()); agent['max_steps'] = 3
             shared = SharedToolbox(root, ctx)
             mind = MultiRoleMind(root, agent, None, shared, ctx, ['shop'], model_factory=ScriptedModel)
-            self.assertEqual(set(mind.minds), {'shop', 'operations'})
+            self.assertEqual(set(mind.minds), {'shop', 'operations', 'marketing'})
             with patch('role_runtime.time.time', return_value=20000):
                 mind.minds['operations'].run_once([])
                 mind.minds['shop'].run_once([])

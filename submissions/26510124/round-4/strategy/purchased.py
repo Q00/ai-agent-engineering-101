@@ -91,7 +91,7 @@ def purchased_only(root, saved, data):
         if (len(paid) != len(request_ids) or {r['request_id'] for r in paid} != request_ids
                 or any(r['tool'] != 'shop_purchase' for r in paid)): return None
         allowed = {'forge_tool', 'read_tool', 'reply', 'write_note', 'sleep', 'preparation_status',
-                   'operations_skip', 'operations_decision', 'app_say', 'app_shopping_brief'}
+                   'operations_skip', 'operations_decision', 'marketing_cycle', 'app_say', 'app_shopping_brief'}
         for folder in (root / 'tools').iterdir():
             if folder.name.startswith('.') or not folder.is_dir(): continue
             text = (folder / 'permission.yml').read_text()

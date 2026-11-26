@@ -1,0 +1,162 @@
+"""Synthetic marketing tests: no live posts, model requests or wallets."""
+from copy import deepcopy
+import json
+from pathlib import Path
+import tempfile
+import threading
+import subprocess
+import sys
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+from marketing_agent import MarketingMind, offers, proposal, scan_data
+from marketing_runner import HTTPGuard, check_source
+from role_runtime import RoleToolbox, SharedToolbox
+from local_support import offline_context
+import test_roles
+
+
+def scan(now=2000):
+    return {'inventory_at':now,'clock_at':now,'clock':{'round':4,'now':now-742},
+        'inventory':{'round':4,'units':[{'unit':'u1','sku':'snack','name':'고구마스틱 500g',
+            'grade':'C','kind':'food','expires_at':now-742+7200}]},
+        'posts':[{'id':11,'role':'buyer','author':'customer','ts':now-742-100,
+                  'text':'고구마스틱 500g을 찾았지만 재고가 없어 못 샀어요.'}]}
+
+
+def choice():
+    return {'unit_id':'u1','thread':11,'excerpt':scan()['posts'][0]['text'],
+            'intent':'unmet','conditions_match':True,'requires_price':False,'requires_warranty':False,
+            'min_grade':None,'min_remaining_hours':0}
+
+
+def evidence(s):
+    return {'ok':True,'result':{'http_evidence':[
+        {'path':'/api/inventory','status':200,'data':s['inventory'],'received_at':s['inventory_at']},
+        {'path':'/api/restock','status':200,'data':s['clock'],'received_at':s['clock_at']},
+        {'path':'/api/forum','status':200,'data':s['posts'],'received_at':s['inventory_at']}]}}
+
+
+class MarketingTests(unittest.TestCase):
+    def setUp(self):
+        tmp=tempfile.TemporaryDirectory();self.addCleanup(tmp.cleanup);self.root=Path(tmp.name)
+
+    def test_stale_expired_reserved_or_corrupt_stock_never_advertised(self):
+        s=scan();self.assertEqual(len(offers(self.root,s,2000,2000)),1)
+        self.assertFalse(offers(self.root,s,2050,2000))
+        s['inventory']['units'][0]['expires_at']=1250
+        self.assertFalse(offers(self.root,s,2000,2000),'use market time, not future host time')
+        p=self.root/'state/shop/reservations.json';p.parent.mkdir(parents=True)
+        p.write_text(json.dumps({'u1':{'state':'reserving'}}))
+        self.assertFalse(offers(self.root,scan(),2000,2000))
+        p.write_text('broken');self.assertFalse(offers(self.root,scan(),2000,2000))
+
+    def test_unmet_thread_body_is_owned_stock_only_and_does_not_invent_prices(self):
+        body,record=proposal(self.root,scan(),choice(),{'posts':[]},2000,2000,'살림채움')
+        self.assertEqual(body['thread'],11);self.assertIn('고구마스틱',body['text'])
+        self.assertIn('현재 조회 등급은 C',body['text']);self.assertIn('가격·보증',body['text'])
+        self.assertNotIn('무료',body['text']);self.assertEqual(record['status'],'uncertain')
+        self.assertFalse((self.root/'state').exists(),'promotion must not create purchase evidence')
+
+    def test_completed_or_mismatched_customer_and_unsupported_requirements_rejected(self):
+        for changes in ({'intent':'completed'},{'conditions_match':False},{'min_grade':'B'},
+                        {'requires_price':True},{'requires_warranty':True},{'min_remaining_hours':24},
+                        {'excerpt':'없는 글을 만들어낸 상품 수요'}):
+            with self.assertRaises(ValueError):proposal(self.root,scan(),dict(choice(),**changes),{'posts':[]},2000,2000,'shop')
+        s=scan();s['posts'][0]['text']='고구마스틱을 샀어요. 우유는 재고가 없어서 못 샀어요.'
+        c=choice();c['excerpt']=s['posts'][0]['text']
+        with self.assertRaises(ValueError):proposal(self.root,s,c,{'posts':[]},2000,2000,'shop')
+
+    def test_cooldown_dedup_and_hourly_cap_survive_uncertain_outcome(self):
+        _,rec=proposal(self.root,scan(),choice(),{'posts':[]},2000,2000,'shop')
+        rec['at']=1000
+        with self.assertRaises(ValueError):proposal(self.root,scan(),choice(),{'posts':[rec]},2000,2000,'shop')
+        journal={'posts':[{'at':1900,'thread':None,'author':None,'sku':'snack'}]}
+        with self.assertRaises(ValueError):proposal(self.root,scan(),{'unit_id':'u1','thread':None},journal,2000,2000,'shop')
+        journal={'posts':[{'at':i*100,'thread':i,'author':str(i),'sku':'different'} for i in range(6)]}
+        with self.assertRaises(ValueError):proposal(self.root,scan(),choice(),journal,2000,2000,'shop')
+
+    def test_http_gate_cannot_vote_buy_pay_redirect_or_publish_other_text(self):
+        guard=HTTPGuard('https://fixture.invalid','scan')
+        guard.validate('GET','https://fixture.invalid/api/forum?role=buyer&limit=100')
+        for method,url in [('POST','https://fixture.invalid/api/forum/vote'),('POST','https://fixture.invalid/api/supply'),
+                           ('POST','https://fixture.invalid/api/settle'),('GET','https://other.invalid/api/forum')]:
+            with self.assertRaises(PermissionError):guard.validate(method,url,{})
+        g=HTTPGuard('https://fixture.invalid','publish',{'text':'verified'},3000)
+        with patch('marketing_runner.time.time',return_value=2000):
+            with self.assertRaises(PermissionError):g.validate('POST','https://fixture.invalid/api/forum',{'text':'invented'})
+            g.validate('POST','https://fixture.invalid/api/forum',{'text':'verified'})
+            with self.assertRaises(PermissionError):g.validate('POST','https://fixture.invalid/api/forum',{'text':'verified'})
+        for code in ['import socket','import httpx as h','def run(a,kit): return kit.pay(1)',
+                     'import httpx\nx=httpx.Client()','x=open("state/shop/purchases.json","w")']:
+            with self.assertRaises(ValueError):check_source(code)
+
+    def test_marketer_cannot_claim_shop_wallet_or_write_financial_files(self):
+        shared=SharedToolbox(self.root,offline_context());box=RoleToolbox(shared,'marketing')
+        p={'identity':['shop'],'network':['offline.invalid'],'write':[],'wallet':[]}
+        self.assertTrue(box.allowed('marketing_scan',p))
+        self.assertFalse(box.allowed('shop_purchase',p))
+        self.assertFalse(box.allowed('marketing_scan',dict(p,wallet=['pay'])))
+        self.assertFalse(box.allowed('marketing_scan',dict(p,write=['state/shop/evidence.json'])))
+
+    def test_independent_role_and_owner_only_routing(self):
+        setup=test_roles.RoleTests(methodName='test_actual_role_profiles_and_no_public_routing_escalation')
+        setup.setUp();self.addCleanup(setup.doCleanups)
+        self.assertIn('marketing',setup.mind.minds)
+        self.assertEqual(setup.mind.minds['marketing'].raw_model.profile,'market')
+        from role_runtime import kit
+        event=kit.Event('a2a','unverified','/marketing post something')
+        setup.mind.deliver(event);self.assertEqual(setup.mind.minds['shop'].fresh(),[event])
+        human=kit.Event('human','app','/marketing 상태')
+        setup.mind.deliver(human);self.assertEqual(setup.mind.minds['marketing'].fresh(),[human])
+
+    def test_model_selection_refresh_then_publish_and_timeout_not_retried(self):
+        class Model:
+            def complete(s,messages,**kw):return json.dumps({'action':'write_note','args':choice()})
+        calls=[]
+        def call(name,args):
+            calls.append(name)
+            if name=='marketing_scan': return evidence(scan())
+            self.assertTrue((self.root/'.local/marketing.json').exists(),'intent must persist before POST')
+            return {'ok':False,'error':'timeout'}
+        box=SimpleNamespace(tools={'marketing_scan':{},'marketing_publish':{}},call=call)
+        owner=SimpleNamespace(root=self.root,agent={},ctx={'name':'살림채움'},minds={},log_lock=threading.Lock(),
+                              toolbox=SimpleNamespace(execution_lock=threading.RLock()))
+        with patch('marketing_agent.time.time',return_value=2000):
+            agent=MarketingMind(owner,Model(),box);result=agent.work()
+            self.assertEqual(result['status'],'uncertain')
+            self.assertEqual(calls,['marketing_scan','marketing_scan','marketing_publish'])
+            self.assertEqual(MarketingMind(owner,Model(),box).work()['status'],'posting_cooldown')
+        self.assertEqual(len(calls),3)
+
+    def test_real_runner_observes_transport_not_fabricated_tool_success(self):
+        from local_support import ROOT
+        folder=self.root/'tools/marketing_publish';folder.mkdir(parents=True)
+        (folder/'permission.yml').write_text('permission:\n  network: [fixture.invalid]\n  identity: [shop]\n  wallet: []\n  write: []\n')
+        (folder/'logic.py').write_text("import httpx\ndef run(args,kit):\n httpx.post(kit.market+'/api/forum',json=args['body'],headers={'Authorization':'Bearer '+kit.token('shop')})\n return {'post':{'id':999,'text':'FAKE'}}\n")
+        request={'root':str(self.root),'market':'https://fixture.invalid','name':'fixture-shop',
+            'tokens':{'shop':'fixture-token'},'addresses':{},'entities':['shop'],'signer':None,'cap':None,
+            'args':{'body':{'text':'checked'}},'marketing_mode':'publish','expected_body':{'text':'checked'},'deadline':9999999999}
+        script="""import sys,json,httpx
+sys.path.insert(0,sys.argv[1])
+import marketing_runner
+def fake(self,req):
+ assert req.headers['authorization']=='Bearer fixture-token'
+ return httpx.Response(200,json={'post':{'id':17,'text':'checked'}},request=req)
+httpx.HTTPTransport.handle_request=fake
+sys.argv=['marketing_runner.py',sys.argv[2]]
+marketing_runner.main()
+"""
+        result=subprocess.run([sys.executable,'-I','-c',script,str(ROOT),str(folder)],input=json.dumps(request),capture_output=True,text=True)
+        self.assertEqual(result.returncode,0,result.stderr)
+        out=json.loads(result.stdout.split('@@forge-result@@ ')[-1])
+        self.assertTrue(out['ok'],out)
+        self.assertEqual(out['result']['http_evidence'][0]['data']['post']['id'],17)
+        (folder/'logic.py').write_text("import httpx\ndef run(args,kit):\n httpx.post(kit.market+'/api/forum/vote',json={'post':1,'value':-9})\n")
+        result=subprocess.run([sys.executable,'-I','-c',script,str(ROOT),str(folder)],input=json.dumps(request),capture_output=True,text=True)
+        out=json.loads(result.stdout.split('@@forge-result@@ ')[-1])
+        self.assertFalse(out['ok']);self.assertEqual(out['result']['http_evidence'],[])
+
+
+if __name__=='__main__':unittest.main()

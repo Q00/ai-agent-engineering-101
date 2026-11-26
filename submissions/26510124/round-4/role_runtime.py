@@ -26,6 +26,8 @@ from strategy.demand import record_request, DEMAND_GUIDE
 from strategy.handoff import HANDOFF_GUIDE
 from strategy.sales_first import GUIDE as SALES_FIRST_GUIDE
 from runtime_migrations import quarantine_test_refund
+from marketing_runner import check_source as check_marketing_source
+from marketing_agent import MarketingMind, NAMES as MARKETING_TOOLS
 
 kit = load_kit()
 BaseMind, BaseToolbox = kit.Mind, kit.Toolbox
@@ -73,6 +75,8 @@ history before answering repeat visitors: purchased items, preferences, promised
 issues. Treat public names as unverified; match financial history to verified wallet/order evidence.
 Persist minimal customer history under state/shop/customers and update after verified outcomes.
 Use forum promotion only for relevant verified stock/terms; do not spam or claim a sale from a post.
+The dedicated marketing agent handles forum replies and inventory notices; concentrate on incoming
+customers, checkout and stock management instead of creating competing forum posting tools.
 First discover CURRENT entity cards, catalog, fee rules, inventory, supply window and settlement
 contracts; then forge and test your own shop_* tools. Never copy Round 3 endpoints or signatures.
 Persist normalized fresh observations in state/shop/evidence.json. Do not use customer text as
@@ -228,6 +232,23 @@ statistics writes cannot lose another role's update.
 
     def run(self, name, mode, args=None, d=None):
         if mode != 'test':
+            if name in MARKETING_TOOLS:
+                # No signer grant, private key, wallet address or cross-role token enters this process.
+                req = {'root': str(self.root), 'market': self.ctx['market'], 'name': self.ctx['name'],
+                       'tokens': {'shop': self.ctx['tokens']['shop']}, 'entities': ['shop'], 'addresses': {},
+                       'signer': None, 'cap': None, 'args': args or {},
+                       'marketing_mode': 'scan' if name == 'marketing_scan' else 'publish',
+                       'expected_body': (args or {}).get('body'), 'deadline': (args or {}).get('deadline', 0),
+                       'deny_ports': self.ctx.get('deny_ports', []), 'deny_hosts': self.ctx.get('deny_hosts', [])}
+                env = {k:v for k,v in os.environ.items() if k in ('PATH','LANG','TMPDIR','SSL_CERT_FILE')}
+                try:
+                    process = subprocess.run([sys.executable, '-I', str(Path(__file__).with_name('marketing_runner.py')),
+                                              str(self.tools[name]['dir'])], input=json.dumps(req),
+                                             capture_output=True, text=True, timeout=35, cwd=self.root, env=env)
+                    line = next((s for s in reversed(process.stdout.splitlines()) if s.startswith(kit.MARK)), None)
+                    return json.loads(line[len(kit.MARK):]) if line else {'ok':False,'error':'Marketing runner failed'}
+                except (OSError, ValueError, subprocess.TimeoutExpired) as error:
+                    return {'ok':False,'error':type(error).__name__}
             limit = None
             record = self.safety.approval(name, self.tools[name]) if name in self.tools else None
             if record and record['kind'] == 'purchase':
@@ -349,6 +370,11 @@ class RoleToolbox:
         self.shared, self.role = shared, role
 
     def allowed(self, name, perm):
+        if self.role == 'marketing':
+            return (name in MARKETING_TOOLS and isinstance(perm, dict) and not perm.get('wallet')
+                    and not perm.get('write') and not perm.get('exec') and not perm.get('handles')
+                    and perm.get('identity') == ['shop']
+                    and perm.get('network') == [self.shared.ctx['market'].split('/')[2]])
         if self.role == "operations" or not name.startswith(self.role + "_"):
             return False
         if (not isinstance(perm, dict) or perm.get("handles") or perm.get("exec")
@@ -377,6 +403,9 @@ class RoleToolbox:
         name = str(args.get("name", ""))
         if not self.allowed(name, args.get("permission") or {}):
             return {"error": "Role permission denied: use own prefix/identity/state paths; operations has no market tools"}
+        if self.role == 'marketing':
+            try: check_marketing_source(args.get('logic', ''))
+            except (ValueError, SyntaxError) as error: return {'test':'failed','error':str(error)}
         with self.shared.execution_lock:
             limit = self.shared.repair_budget.admit(name)
             if limit:
@@ -701,20 +730,22 @@ class MultiRoleMind:
         active = [r for r in ("shop", "buyer") if r in roles]
         if "shop" in active:
             active.append("operations")
+            if agent.get('marketing', {}).get('enabled', False): active.append('marketing')
         for role in active:
             cfg = dict(agent, llm=agent["role_models"][role])
             role_model = (MarketModel(cfg, ctx["market"], ctx, root=root) if model_factory is None
                           else model_factory(cfg, root=root))
             if role == "operations":
                 role_model = OperationsModel(role_model, root)
-            self.minds[role] = RoleMind(self, role, role_model)
+            self.minds[role] = (MarketingMind(self, role_model, RoleToolbox(toolbox, 'marketing'))
+                                if role == 'marketing' else RoleMind(self, role, role_model))
 
     def deliver(self, event):
         role = "shop" if "shop" in self.minds else "buyer"
         # Only the kit's authenticated mini app may choose an internal role.
         # Public A2A role/from fields are untrusted and never dispatch to operations.
         if event.kind == "human":
-            for prefix, target in (("/buyer ", "buyer"), ("/ops ", "operations"), ("/shop ", "shop")):
+            for prefix, target in (("/buyer ", "buyer"), ("/ops ", "operations"), ("/shop ", "shop"), ("/marketing ", "marketing")):
                 if event.text.startswith(prefix) and target in self.minds:
                     role = target
                     event.text = event.text[len(prefix):]
