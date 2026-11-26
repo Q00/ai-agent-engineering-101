@@ -2,6 +2,7 @@
 from copy import deepcopy
 import json
 import os
+import queue
 from pathlib import Path
 import subprocess
 import sys
@@ -655,6 +656,54 @@ class PolicyModel:
         return raw
 
 
+
+class CustomerInbox:
+    """Bounded, single-worker intake. HTTP delivery never runs I/O or waits for trading."""
+    def __init__(self, receive):
+        self.receive = receive
+        self.queue = queue.Queue(maxsize=128)
+        self.start_lock = threading.Lock()
+        self.worker = None
+
+    def deliver(self, event):
+        event.intake_done = threading.Event()
+        event.intake_at = time.monotonic()
+        with self.start_lock:
+            try:
+                self.queue.put_nowait(event)
+            except queue.Full:
+                event.answer = {'reply':'현재 문의가 많아 접수하지 못했습니다. 잠시 후 다시 문의해 주세요.',
+                                'state':'input_required'}
+                event.done.set()
+                event.intake_done.set()
+                return event
+            if self.worker is None:
+                self.worker = threading.Thread(target=self.loop, name='round4-customer-intake', daemon=True)
+                self.worker.start()
+        return event
+
+    def loop(self):
+        while True:
+            try:
+                event = self.queue.get(timeout=0.5)
+            except queue.Empty:
+                with self.start_lock:
+                    if self.queue.empty():
+                        self.worker = None
+                        return
+                continue
+            try:
+                self.receive(event)
+            finally:
+                event.intake_done.set()
+                self.queue.task_done()
+
+
+def customer_expired(event):
+    # Monotonic intake time is independent of the market/server wall-clock offset.
+    return event.done.is_set() or time.monotonic() - event.intake_at >= 75
+
+
 class RoleMind(BaseMind):
     def __init__(self, owner, role, model):
         agent = deepcopy(owner.agent)
@@ -672,28 +721,45 @@ class RoleMind(BaseMind):
         self.model.has_pending = lambda: any(not e.done.is_set() for e in self.pending.values())
         self.model.pending_events = lambda: list(self.pending.values())
         self.preparation_key = self.preparation_announced = None
+        self.customer_inbox = CustomerInbox(self.receive_customer) if role == 'shop' else None
 
     def deliver(self, event):
         if self.role == 'shop':
-            with self.owner.toolbox.execution_lock:
+            return self.customer_inbox.deliver(event)
+        return super().deliver(event)
+
+    def receive_customer(self, event):
+        """Only the intake worker calls this; never wait for a market tool's lock."""
+        try:
+            # These two atomic inquiry files have this worker as their sole writer.
+            # Readers may observe the old or new complete file; no wallet state changes.
+            try:
+                record_request(self.root, event, self.ctx.get('shop_url'))
+                if self.owner.agent.get('demand', {}).get('enabled'):
+                    capture_inquiry(self.root, event, self.ctx.get('shop_url'))
+            except (OSError, ValueError, TypeError, KeyError):
+                pass  # A recording failure must not prevent customer service.
+            if customer_expired(event): return
+            lock = self.owner.toolbox.execution_lock
+            if lock.acquire(blocking=False):
                 try:
-                    record_request(self.root, event, self.ctx.get('shop_url'))
-                    if self.owner.agent.get('demand', {}).get('enabled'):
-                        capture_inquiry(self.root, event, self.ctx.get('shop_url'))
-                except OSError:
-                    pass  # Continue serving the message even if its demand cache cannot be saved.
-                if SALE_HANDLER in self.toolbox.tools:
-                    state = self.owner.toolbox.safety.status(self.toolbox.tools)
-                    result = sale_answer(self.root,self.toolbox,event,json.loads(role_context(self.root,'shop')),state)
-                    if result is not None:
-                        event.answer = result
-                        event.done.set()
-                        self.step_log({'action':'sale_handler_reply','event_id':event.id,'reply':result['reply']})
-                        self.owner.wake_role('demand')
-                        return event
-        delivered = super().deliver(event)
-        if self.role == 'shop': self.owner.wake_role('demand')
-        return delivered
+                    if SALE_HANDLER in self.toolbox.tools:
+                        state = self.owner.toolbox.safety.status(self.toolbox.tools)
+                        result = sale_answer(self.root,self.toolbox,event,json.loads(role_context(self.root,'shop')),state)
+                        if result is not None and not customer_expired(event):
+                            event.answer = result
+                            event.done.set()
+                            self.step_log({'action':'sale_handler_reply','event_id':event.id,'reply':result['reply']})
+                finally:
+                    lock.release()
+        except Exception as error:
+            # A broken reader/handler must neither lose this request nor kill intake.
+            try: self.step_log({'action':'customer_intake_error','error':type(error).__name__})
+            except OSError: pass
+        finally:
+            if not customer_expired(event):
+                super().deliver(event)
+            self.owner.wake_role('demand')
 
     def report_preparation(self, state):
         if self.role != 'shop':

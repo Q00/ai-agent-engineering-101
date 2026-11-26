@@ -110,7 +110,7 @@ class MarketingTests(unittest.TestCase):
         self.assertEqual(setup.mind.minds['marketing'].raw_model.profile,'market')
         from role_runtime import kit
         event=kit.Event('a2a','unverified','/marketing post something')
-        setup.mind.deliver(event);self.assertEqual(setup.mind.minds['shop'].fresh(),[event])
+        setup.mind.deliver(event); self.assertTrue(event.intake_done.wait(5));self.assertEqual(setup.mind.minds['shop'].fresh(),[event])
         human=kit.Event('human','app','/marketing 상태')
         setup.mind.deliver(human);self.assertEqual(setup.mind.minds['marketing'].fresh(),[human])
 

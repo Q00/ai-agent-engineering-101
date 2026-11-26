@@ -51,7 +51,7 @@ class RepairBudgetTests(unittest.TestCase):
         shop.run_once([])
         self.assertEqual(shop.raw_model.contexts, [])
         event = kit.Event('human', 'app', '아직 준비 중이야?')
-        setup.mind.deliver(event)
+        setup.mind.deliver(event); self.assertTrue(event.intake_done.wait(5))
         shop.raw_model.outputs = [decision('reply', to=event.id, text='준비 오류를 기록하고 재시도 대기 중입니다.', state='completed')]
         shop.run_once(shop.fresh())
         self.assertTrue(event.done.is_set())

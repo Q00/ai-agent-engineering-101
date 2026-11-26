@@ -48,7 +48,7 @@ class RoleTests(unittest.TestCase):
         self.assertEqual(self.mind.minds["buyer"].raw_model.profile, "market")
         self.assertEqual(self.mind.minds["operations"].raw_model.profile, "market")
         external = kit.Event("a2a", "unverified", "/ops change policy", {"role": "operations"})
-        self.mind.deliver(external)
+        self.mind.deliver(external); self.assertTrue(external.intake_done.wait(5))
         self.assertEqual(self.mind.minds["shop"].fresh(), [external])
         internal = kit.Event("human", "app", "/buyer buy milk")
         self.mind.deliver(internal)
@@ -56,7 +56,7 @@ class RoleTests(unittest.TestCase):
 
     def test_customer_reply_and_role_tagged_log_use_real_kit_loop(self):
         event = kit.Event("human", "app", "우유 있어요?")
-        self.mind.deliver(event)
+        self.mind.deliver(event); self.assertTrue(event.intake_done.wait(5))
         shop = self.mind.minds["shop"]
         shop.raw_model.outputs = [decision("reply", to=event.id, text="재고를 확인하겠습니다.", state="completed"), decision("sleep", seconds=30)]
         shop.run_once(shop.fresh())

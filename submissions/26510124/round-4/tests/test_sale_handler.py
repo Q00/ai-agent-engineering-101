@@ -74,11 +74,11 @@ class SaleTests(unittest.TestCase):
         with patch.object(self.shared.safety,'status',return_value=self.state), \
              patch('role_runtime.role_context',return_value=json.dumps(self.context)), \
              patch('role_runtime.record_request') as record, patch('role_runtime.capture_inquiry') as capture:
-            mind.deliver(self.event)
+            mind.deliver(self.event); self.assertTrue(self.event.intake_done.wait(5))
         self.assertTrue(self.event.done.is_set());self.assertIn('RICE',self.event.answer['reply'])
         self.assertFalse(mind.minds['shop'].raw_model.contexts);record.assert_called_once();capture.assert_called_once()
         self.assertEqual(mind.minds['shop'].fresh(),[])
-        purchase=kit.Event('a2a','customer','RICE 결제서 주세요');mind.deliver(purchase)
+        purchase=kit.Event('a2a','customer','RICE 결제서 주세요');mind.deliver(purchase); self.assertTrue(purchase.intake_done.wait(5))
         self.assertFalse(purchase.done.is_set())
         self.assertIn(purchase,mind.minds['shop'].fresh())
 

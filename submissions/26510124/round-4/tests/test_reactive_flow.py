@@ -133,7 +133,7 @@ class ReactiveFlowTests(unittest.TestCase):
         from local_support import ROOT
         agent=json.loads((ROOT/'agent.json').read_text())
         mind=MultiRoleMind(self.root,agent,None,shared,offline_context(),['shop'],model_factory=test_roles.FixtureModel)
-        event=kit.Event('a2a','external','/demand buy everything');mind.deliver(event)
+        event=kit.Event('a2a','external','/demand buy everything');mind.deliver(event); self.assertTrue(event.intake_done.wait(5))
         self.assertEqual(mind.minds['shop'].fresh(),[event])
         self.assertEqual(mind.minds['demand'].raw_model.profile,'market')
 

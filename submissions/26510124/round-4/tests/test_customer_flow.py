@@ -115,7 +115,7 @@ class CustomerTests(unittest.TestCase):
         ctx=offline_context();ctx['addresses']={'shop':'fixture'}
         shared=SharedToolbox(self.root,ctx);shared.tools=self.tools
         mind=MultiRoleMind(self.root,agent,None,shared,ctx,['shop'],model_factory=FixtureModel)
-        shop=mind.minds['shop'];mind.deliver(self.event)
+        shop=mind.minds['shop'];mind.deliver(self.event); self.assertTrue(self.event.intake_done.wait(5))
         shop.raw_model.outputs=[decision('shop_checkout',order_id=self.event.id,unit_id='u',sku='a',price=150)]
         with patch.object(shared.safety,'status',return_value=dict(self.state,missing=[],failed_tool=None)), \
              patch.object(shared.safety,'gate',return_value=None) as gate, \
