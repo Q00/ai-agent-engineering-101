@@ -1,4 +1,4 @@
-"""Sample the public Round 4 scoreboard and reconcile signed stock sales."""
+"""Sample the public Round 4 scoreboard and reconcile signed sales and deliveries."""
 
 from argparse import ArgumentParser
 from collections import deque
@@ -13,6 +13,7 @@ from urllib.request import urlopen
 from shop.ranking import Board, ShopRank, board_snapshot, isolated_change, logged_own_action, own_ledger_actions, own_rank_delta
 from shop.settlement import pending_sales, reconcile_stock_sales
 from shop.store import Store
+from shop.supply_payment import pending_deliveries, reconcile_deliveries
 
 
 MARKET = "https://market.ourolabs.ai"
@@ -92,20 +93,25 @@ def track_own_actions(boards, done):
 def check_settlements(store, cursor):
     if not store.path.is_file():
         return None
-    sales = pending_sales(store, OWN_KEY.removeprefix("@"))
-    if not sales:
+    shop = OWN_KEY.removeprefix("@")
+    sales = pending_sales(store, shop)
+    supplies = pending_deliveries(store, shop)
+    sent = [row["iat"] for _, row in sales.values()] + [at for _, _, at in supplies.values()]
+    if not sent:
         return None
     events = get(f"/api/ledger?after={-500 if cursor is None else cursor}")
     if not events:
         return cursor
-    if cursor is None and events[0]["seq"] > 1 and min(row["iat"] for _, row in sales.values()) <= events[0]["ts"]:
+    if cursor is None and events[0]["seq"] > 1 and min(sent) <= events[0]["ts"]:
         # Older checkouts can still settle during downtime. Catch up one page per sample.
         events = get("/api/ledger?after=0")
         if not events:
             return None
     completed = reconcile_stock_sales(store, sales, events)
-    if completed:
-        print(json.dumps({"ledger_cursor": events[-1]["seq"], "local_sales_reconciled": completed}), flush=True)
+    supplied = reconcile_deliveries(store, shop, supplies, events)
+    if completed or supplied:
+        print(json.dumps({"ledger_cursor": events[-1]["seq"], "local_sales_reconciled": completed,
+                          "local_supplies_reconciled": supplied}), flush=True)
     return events[-1]["seq"]
 
 
@@ -122,7 +128,7 @@ def main():
         try:
             settlement_cursor = check_settlements(store, settlement_cursor)
         except (OSError, ValueError, KeyError, sqlite3.OperationalError) as error:
-            print(f"Stock settlement check delayed ({type(error).__name__})", flush=True)
+            print(f"Market receipt check delayed ({type(error).__name__})", flush=True)
         try:
             current = sample()
             if current is not None:

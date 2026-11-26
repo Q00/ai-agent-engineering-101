@@ -7,7 +7,9 @@ import unittest
 from unittest.mock import Mock
 
 from shop.store import Conflict, Store
-from shop.supply_payment import begin_supply_transfer, record_supply_delivery, transfer_for_quote
+from shop.supply_payment import (
+    begin_supply_transfer, pending_deliveries, reconcile_deliveries, record_supply_delivery, transfer_for_quote,
+)
 
 
 class SupplyPaymentTests(unittest.TestCase):
@@ -67,4 +69,23 @@ class SupplyPaymentTests(unittest.TestCase):
             quote = dict(self.quote, quote=other, pay=dict(self.quote["pay"], data=digest))
             with self.assertRaises(Conflict):
                 begin_supply_transfer(store, quote, shop="fixture", pay=pay, **self.constraints)
+            pay.assert_called_once()
+
+    def test_public_delivery_recovers_a_lost_confirmation_without_another_payment(self):
+        with TemporaryDirectory() as folder:
+            store = Store(Path(folder) / "state.db")
+            store.initialize()
+            tx = "0x" + "2" * 64
+            pay = Mock(return_value=tx)
+            attempt = begin_supply_transfer(store, self.quote, shop="fixture", pay=pay, **self.constraints)
+            pending = pending_deliveries(store, "fixture")
+            data = {"shop": "fixture", "tx_hash": tx, "total": 40, "storage": 10, "fees": 0}
+            row = {"kind": "supply", "round": 4, "ts": 120.5, "data": data}
+            wrong_total = dict(row, data=dict(data, fees=1))
+            wrong_shop = dict(row, data=dict(data, shop="different"))
+            old_delivery = dict(row, ts=100)
+            self.assertEqual(reconcile_deliveries(store, "fixture", pending, [wrong_total, wrong_shop, old_delivery]), 0)
+            self.assertEqual(reconcile_deliveries(store, "fixture", pending, [row, row]), 1)
+            self.assertEqual(store.operation_status(attempt["operation_id"]), "settled")
+            self.assertEqual(pending_deliveries(store, "fixture"), {})
             pay.assert_called_once()

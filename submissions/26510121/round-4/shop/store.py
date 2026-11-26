@@ -305,6 +305,16 @@ class Store:
                      AND (o.id LIKE 'direct:%' OR o.id LIKE 'campaign:%')""",
             ).fetchall()
 
+    def pending_supply_transfers(self, shop):
+        """Read recorded transfers still awaiting a verified delivery."""
+        with self.connection() as db:
+            return db.execute(
+                """SELECT o.id, a.observed_at, a.body FROM operation o
+                   JOIN observation a ON a.epoch=o.epoch AND a.ref=o.id AND a.source='supply_transfer'
+                   WHERE o.epoch='4' AND o.kind='supply' AND o.state='pending' AND o.scope=?""",
+                (shop,),
+            ).fetchall()
+
     def operation_status(self, operation_id):
         with self.connection() as db:
             result = db.execute("SELECT state FROM operation WHERE id=?", (operation_id,)).fetchone()

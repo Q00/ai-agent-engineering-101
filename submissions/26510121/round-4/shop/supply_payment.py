@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 from hashlib import sha256
+import json
+from math import isfinite
 import re
 
 from .restock import quote_can_pay
@@ -80,3 +82,34 @@ def record_supply_delivery(store, *, operation_id, shop, tx_hash, total, verifie
             or type(total) is not int or saved["total"] != total):
         raise Conflict("supply delivery does not match the recorded transfer")
     return store.complete(operation_id, f"supply-tx:{tx_hash.casefold()}", -total, verified_at)
+
+
+def pending_deliveries(store, shop):
+    pending = {}
+    for operation, at, raw in store.pending_supply_transfers(shop):
+        row = json.loads(raw)
+        pending[row["confirmation"]["tx_hash"]] = (operation, row["total"], at)
+    return pending
+
+
+def reconcile_deliveries(store, shop, pending, events):
+    """Recover confirmation when supply succeeded but the HTTP reply was lost."""
+    completed = 0
+    for event in events:
+        if event.get("round") != 4 or event.get("kind") != "supply":
+            continue
+        data, stamp = event.get("data"), event.get("ts")
+        if (not isinstance(data, dict) or data.get("shop") != shop
+                or not isinstance(data.get("tx_hash"), str) or type(stamp) not in (int, float) or not isfinite(stamp)):
+            continue
+        tx_hash = data["tx_hash"]
+        original = pending.get(tx_hash)
+        if original is None:
+            continue
+        operation, total, observed_at = original
+        charges = (data.get("total"), data.get("storage"), data.get("fees"))
+        if stamp < observed_at or any(type(value) is not int or value < 0 for value in charges) or sum(charges) != total:
+            continue
+        completed += record_supply_delivery(store, operation_id=operation, shop=shop, tx_hash=tx_hash,
+                                            total=total, verified_at=int(stamp))
+    return completed
