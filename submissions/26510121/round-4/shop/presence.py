@@ -70,7 +70,7 @@ class PublicItem:
     grade: str | None = None
 
 
-def current_items(items, now):
+def current_items(items, now, *, priority_skus=()):
     found = {}
     for item in items:
         if (
@@ -82,18 +82,28 @@ def current_items(items, now):
         if item.sku in found and found[item.sku] != item:
             raise ValueError("conflicting public stock for SKU")
         found[item.sku] = item
-    return tuple(sorted(found.values(), key=lambda row: (-row.quantity, row.sku))[:3])
+    return tuple(sorted(found.values(), key=lambda row: (row.sku not in priority_skus, -row.quantity, row.sku))[:3])
 
 
 def _labels(items):
     return [f'{" ".join(row.name.split())[:100]} ({row.sku})' for row in items]
 
 
-def card_description(items, now):
-    available = _labels(current_items(items, now))
+def card_description(items, now, *, active_prices=()):
+    active_prices = tuple(offer for offer in active_prices if type(offer["price"]) is int and offer["price"] > 0
+                          and offer["grade"] in ("A", "B", "C") and now < offer["valid_until"] < 4_102_444_800)
+    items = current_items(items, now, priority_skus={offer["sku"] for offer in active_prices})
+    available = _labels(items)
     details = " 판매 확인 품목 " + ", ".join(available) + "." if available else ""
+    valid_skus = {item.sku for item in items}
+    prices = []
+    for offer in active_prices:
+        if offer["sku"] in valid_skus:
+            end = datetime.fromtimestamp(offer["valid_until"], KST).strftime("%m-%d %H:%M KST")
+            prices.append(f"{offer['sku']} {offer['grade']}등급 묶음당 {offer['price']:,} credits · {end}까지")
+    discount = ("현재 할인 " + ", ".join(prices[:3]) + ". ") if prices else ""
     intro = SHOP_INTRO.replace("seochanit", PUBLIC_CARD_NAME, 1)
-    return " ".join((intro, SHOP_CONTACT, SHOP_SUPPORT)) + details
+    return discount + " ".join((intro, SHOP_CONTACT, SHOP_SUPPORT)) + details
 
 
 def availability_reply(body, text, now, *, reserved_units=(), live_prices=None, unit_prices=None):

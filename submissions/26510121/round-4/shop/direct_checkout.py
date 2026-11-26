@@ -139,9 +139,14 @@ def _inventory(inventory, observed_at, now, sku):
 
 
 def _price(row, campaign):
-    if campaign and row["unit"] in campaign.get("unit_ids", ()):
+    if (campaign and row["unit"] in campaign.get("unit_ids", ())
+            and (not campaign.get("comparison") or row["grade"] == campaign["comparison"]["grade"])):
         return campaign["price"], campaign.get("event_ref")
     return row["list_price"], None
+
+
+def _landed_cost(row, campaign, promotion):
+    return max(row["cost"], campaign.get("unit_costs", {}).get(row["unit"], row["cost"])) if promotion else row["cost"]
 
 
 def prepare_offer(store, market, *, inventory, observed_at, now, session, sku, grade=None, budget=None):
@@ -155,7 +160,8 @@ def prepare_offer(store, market, *, inventory, observed_at, now, session, sku, g
     candidates = []
     for row in rows:
         price, promotion = _price(row, campaign)
-        if (row["unit"] not in reserved and grade in {None, row["grade"]} and market.net_sale(price) > row["cost"]
+        if (row["unit"] not in reserved and grade in {None, row["grade"]}
+                and market.net_sale(price) > _landed_cost(row, campaign, promotion)
                 and (budget is None or type(budget) is int and price <= budget)):
             candidates.append((price, row, promotion))
     if not candidates:
@@ -196,7 +202,7 @@ def process_accepted_offer(store, market, *, inventory, observed_at, now, sessio
         price, promotion = _price(row, period)
         expiry = row.get("expires_at")
         if (row["grade"] == offer["grade"] and (price, promotion) == (offer["price"], offer["promotion"])
-                and market.net_sale(price) > row["cost"] and (offer["expires_at"] is None or
+                and market.net_sale(price) > _landed_cost(row, period, promotion) and (offer["expires_at"] is None or
                     expiry is not None and expiry >= offer["expires_at"])):
             matching[row["unit"]] = row
     try:

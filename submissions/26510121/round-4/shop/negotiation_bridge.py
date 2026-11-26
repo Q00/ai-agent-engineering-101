@@ -9,6 +9,7 @@ import sqlite3
 
 from .aftercare import ReturnEvidence, claim_warranty_refund, record_goodwill_checkout, refund_campaign_ready, return_plan
 from .campaign import campaign_post, campaign_terms, clearance_price, eligible_campaign_units, record_campaign_price, register_campaign_batch
+from .competition import comparable_prices, verified_unit_costs
 from .direct_checkout import (
     MULTI_ITEM, accepted_offer_id, explicitly_buys_at_price, prepare_offer, prior_shop_offer, process_accepted_offer,
     requested_stock_sku,
@@ -224,7 +225,8 @@ def local_campaign_post(packet):
             if type(observed_at) is not int:
                 continue
             units = eligible_campaign_units(store, market, sku=item.sku, price=entry["price"], inventory=inventory,
-                                            observed_at=observed_at, now=now, valid_until=info["valid_until"])
+                                            observed_at=observed_at, now=now, valid_until=info["valid_until"],
+                                            comparison=entry.get("comparison"), unit_costs=entry.get("unit_costs"))
             units = [row for row in units if row["unit"] in bound]
             if len(units) < (2 if kind == "flash" else 1):
                 continue
@@ -316,14 +318,124 @@ def local_conversion_campaign(packet):
     return {**result, "action": "ready", "post": draft}
 
 
+def local_competitive_campaign(packet):
+    """Preview a verified low-price offer, or persist one offer for checkout and the forum."""
+    market_data = local_direct_market(packet)
+    now, shop, card_url = (packet.get(key) for key in ("now", "shop", "card_url"))
+    if (market_data is None or type(now) is not int or not isinstance(shop, str) or not shop
+            or not isinstance(card_url, str) or not card_url.startswith("https://")):
+        return {"action": "verify_inventory"}
+    inventory, observed = packet["inventory"], packet["observed_at"]
+    if not isinstance(inventory.get("units"), list):
+        return {"action": "verify_inventory"}
+    rows = [row for row in inventory["units"] if isinstance(row, dict) and isinstance(row.get("sku"), str)
+            and row["sku"].isalnum() and isinstance(row.get("name"), str) and row["name"].strip()
+            and type(row.get("list_price")) is int and row["list_price"] > 0]
+    names = {row["sku"]: row["name"] for row in rows}
+    prices = {row["sku"]: row["list_price"] for row in rows}
+    requested = packet.get("sku")
+    if requested is not None:
+        if not isinstance(requested, str) or requested not in names:
+            return {"action": "sku_unavailable"}
+        names = {requested: names[requested]}
+    store = prepare_store()
+    active = campaign_terms(store, market_data["epoch"], names, now)
+    facts = packet.get("ledger")
+    shops = packet.get("shops")
+    supply = packet.get("supply_ledger", facts)
+    posts = packet.get("posts")
+    posts = [post for post in posts[:100] if isinstance(post, dict)] if isinstance(posts, list) else []
+    wanted = demand_hints(posts, [Item(sku, (name,), "") for sku, name in names.items()], round_number=4, now=now) \
+        if posts else ()
+    rival_posts = [post for post in posts if isinstance(post, dict) and post.get("role") == "shop"
+                   and post.get("round") == 4 and post.get("author") != shop
+                   and isinstance(post.get("text"), str) and type(post.get("id")) is int
+                   and type(post.get("ts")) in (int, float) and 0 <= now - post["ts"] <= 1800]
+    options, observations = [], {}
+    for sku in names:
+        term = active.get(sku)
+        if term and not term.get("comparison"):
+            observations[sku] = "other_campaign_active"
+            continue
+        comparisons = ({term["comparison"]["grade"]: term["comparison"]} if term
+                       else comparable_prices(facts, shops, shop, now, sku))
+        if not comparisons:
+            observations[sku] = "no_comparable_prices"
+            continue
+        end = term["valid_until"] if term else now + 20 * 60
+        market = replace(Market(**market_data), closes_at=end)
+        costs = term["unit_costs"] if term else verified_unit_costs(
+            supply, rows, shop=shop, sku=sku, now=now, extra_per_unit=packet.get("extra_per_unit", 0),
+        )
+        for grade, comparison in comparisons.items():
+            price = term["price"] if term else min(prices[sku], comparison["lowest"]) - 1
+            eligible = eligible_campaign_units(
+                store, market, sku=sku, price=price, inventory=inventory, observed_at=observed, now=now,
+                valid_until=end, comparison=comparison, unit_costs=costs,
+            )
+            if term:
+                eligible = tuple(row for row in eligible if row["unit"] in term["unit_ids"])
+            if len(eligible) >= 2:
+                gap = sum(hint.sku == sku for hint in wanted)
+                deadline = eligible[0].get("expires_at") or float("inf")
+                margin = market.net_sale(price) - max(costs[row["unit"]] for row in eligible)
+                options.append(((-gap, deadline, -comparison["sample"], -margin, sku, grade),
+                                sku, market, comparison, costs, price, len(eligible)))
+        observations[sku] = {"comparables": comparisons, "costed_units": len(costs)}
+    if not options:
+        return {"action": "no_competitive_batch", "observations": observations}
+    _, sku, market, comparison, costs, price, units = min(options, key=lambda option: option[0])
+    grade, end = comparison["grade"], market.closes_at
+    summary = {"sku": sku, "grade": grade, "price": price, "available": units, "valid_until": end,
+               "comparison": comparison, "buyer_request_refs": [hint.post_id for hint in wanted if hint.sku == sku],
+               "rival_notice_ids": [post["id"] for post in rival_posts if sku.casefold() in post["text"].casefold()][:5]}
+    if packet.get("activate") is not True:
+        return {"action": "preview", **summary}
+    event = active[sku]["event_ref"] if sku in active else f"competitive:{sku}:{grade}:{now}"
+    stored = register_campaign_batch(store, market, sku=sku, price=price, inventory=inventory, observed_at=observed,
+                                     now=now, valid_until=end, event_ref=event, comparison=comparison, unit_costs=costs)
+    if stored["action"] not in {"ready", "already_registered"} or stored["available"] < 2:
+        return {"action": stored["action"], **summary, "available": stored.get("available", 0)}
+    item = PublicItem(sku, names[sku], stored["available"], observed, observed + 30, event, prices[sku], grade)
+    draft = campaign_post("flash", [item], now, card_url=card_url, event_ref=event, sale_active=True,
+                          valid_until=end, live_prices={sku: price})
+    return {"action": "ready", **summary, "post": draft} if draft else {"action": "refresh_inventory"}
+
+
 def local_campaign_availability(packet):
     inventory, now = packet["inventory"], packet["now"]
     units = [row for row in inventory.get("units", ()) if isinstance(row, dict) and isinstance(row.get("unit"), str)]
     store = prepare_store()
     active = campaign_terms(store, packet["epoch"], [row["sku"] for row in units if isinstance(row.get("sku"), str)], now)
-    prices = {unit: terms["price"] for terms in active.values() for unit in terms.get("unit_ids", ())}
+    prices = {row["unit"]: term["price"] for row in units if (term := active.get(row.get("sku")))
+              and row["unit"] in term.get("unit_ids", ())
+              and (not term.get("comparison") or row.get("grade") == term["comparison"]["grade"])}
     reserved = store.reserved_units(tuple(row["unit"] for row in units)) if units else ()
     return availability_reply(inventory, packet["text"], now, reserved_units=reserved, unit_prices=prices)
+
+
+def local_public_prices(inventory, now):
+    """Expose only current, unreserved units covered by the same registered checkout price."""
+    if not isinstance(inventory, dict) or inventory.get("round") != 4 or not isinstance(inventory.get("units"), list):
+        return []
+    units = [row for row in inventory["units"] if isinstance(row, dict) and isinstance(row.get("unit"), str)
+             and isinstance(row.get("sku"), str)]
+    store = prepare_store()
+    live = campaign_terms(store, "4", {row["sku"] for row in units}, now)
+    reserved = set(store.reserved_units(tuple(row["unit"] for row in units)))
+    visible = []
+    for sku, term in live.items():
+        comparison = term.get("comparison")
+        if not comparison:
+            continue
+        grade = comparison["grade"]
+        bound = set(term["unit_ids"])
+        if any(row["sku"] == sku and row["unit"] in bound and row["unit"] not in reserved
+               and row.get("grade") == grade and (row.get("expires_at") is None or
+                   type(row["expires_at"]) in (int, float) and row["expires_at"] > now)
+               for row in units):
+            visible.append({"sku": sku, "grade": grade, "price": term["price"], "valid_until": term["valid_until"]})
+    return sorted(visible, key=lambda offer: (offer["valid_until"], offer["sku"]))
 
 
 def local_campaign_accept(packet):
@@ -339,7 +451,8 @@ def local_campaign_accept(packet):
     deadline = min(term["valid_until"], packet["offer_expires_at"], market.valid_until, now + 45)
     live = eligible_campaign_units(store, market, sku=sku, price=term["price"], inventory=packet["inventory"],
                                    observed_at=packet["inventory_observed_at"], now=now, valid_until=deadline,
-                                   exclude_reserved=False)
+                                   exclude_reserved=False, comparison=term.get("comparison"),
+                                   unit_costs=term.get("unit_costs"))
     bound = set(term.get("unit_ids", ()))
     lots = {row["unit"]: row for row in live if row["unit"] in bound and row["grade"] in packet.get("grades", ("A", "B", "C"))}
     op_id = "campaign:" + sha256(json_text((market.epoch, session, offer_id)).encode("utf-8")).hexdigest()

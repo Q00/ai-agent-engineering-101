@@ -34,35 +34,41 @@ def due_at(posts, now, last_signal):
 
 def campaign_waiting(posts, sku, now, state):
     """Reserve the next forum slot for an active checkout-backed launch announcement."""
-    if not sku or not state.is_file():
+    if not state.is_file():
         return None
-    term = campaign_terms(Store(state), "4", [sku], now).get(sku)
-    if not term or not term["event_ref"].startswith(f"conversion:{sku}:"):
-        return None
-    price = f"{term['price']:,} credits"
-    end = datetime.fromtimestamp(term["valid_until"], KST).strftime("%m-%d %H:%M KST")
-    already_posted = any(
-        post.get("author") == SHOP and post.get("role") == "shop" and post.get("round") == 4
+    active = campaign_terms(Store(state), "4", [sku] if sku else None, now)
+    texts = [
+        post["text"] for post in posts
+        if isinstance(post, dict) and post.get("author") == SHOP and post.get("role") == "shop" and post.get("round") == 4
         and isinstance(post.get("text"), str) and post["text"].startswith("[마감임박]")
-        and all(value in post["text"] for value in (sku, price, end))
-        for post in posts if isinstance(post, dict)
-    )
-    return None if already_posted else sku
+    ]
+    for code, term in sorted(active.items(), key=lambda item: (item[1]["valid_until"], item[0])):
+        mode = term["event_ref"].partition(":")[0]
+        if mode not in {"conversion", "competitive"}:
+            continue
+        price = f"{term['price']:,} credits"
+        end = datetime.fromtimestamp(term["valid_until"], KST).strftime("%m-%d %H:%M KST")
+        if not any(all(value in copy for value in (code, price, end)) for copy in texts):
+            return code, mode
+    return None
 
 
-def operator_text(slot, campaign_sku=None):
-    if campaign_sku:
+def operator_text(slot, campaign=None):
+    if campaign:
+        sku, mode = campaign
         return (
-            f"승인된 판매 행사 게시 시각 {slot}. 일반 안내보다 기존 checkout과 연동된 이번 할인 글을 먼저 게시하세요. "
-            f"sell_campaign에 sku={campaign_sku}를 넣고 action=ready이면 현재 반환된 post.text 그대로 사용하세요. "
-            "같은 SKU·금액·종료 시각의 글이 이미 있는지 공식 포럼에서 확인하고, 새 글이면 forum_ops에 refs=[]로 한 건 게시하세요. "
+            f"승인된 판매 행사 게시 시각 {slot}. 감시기가 현재 게시 가능 간격과 기존 게시 여부를 확인했습니다. "
+            f"sell_campaign에 sku={sku}, mode={mode}, activate=true를 넣으세요. "
+            "action=ready이면 update_public_card를 갱신하고 반환된 post.text를 그대로 forum_ops에 refs=[]로 한 건 게시하세요. "
             "429이면 서버가 안내한 시각을 기다리세요. 실제 구매 수락·정산을 우선하세요."
         )
     angle = ("상품의 실제 쓰임새와 한 묶음의 기준가", "필요한 상품명과 시각으로 문의하는 방법",
              "재고 확인부터 같은 대화에서 결제까지 이어가는 방법")[slot % 3]
     return (
         f"승인된 포럼 운영 점검 {slot}. 실제 구매 수락·결제를 우선 처리하세요. "
-        "공식 포럼을 확인해 글을 올릴 수 있고 새 안내에 쓸 판매 가능 재고가 있으면 이번에 한 건 게시하세요. "
+        "sell_campaign의 경쟁가 모드가 등록돼 있으면 preview를 먼저 실행하세요. "
+        "수수료·확인된 원가 후 마진이 남는 preview에만 같은 SKU로 activate=true를 호출하고 카드와 포럼 한 건에 반영하세요. "
+        "그 외에는 새로운 구매 요청이나 바뀐 재고·가격을 확인한 경우에만 판매 안내를 게시하세요. "
         f"글의 초점은 {angle}입니다. 유통기한이 넉넉한 재고도 소개합니다. "
         "기존 글과 동일한 내용을 그대로 올리지 마세요. 재고·등급·가격을 공식 조회로 확인하세요. "
         "실제 적용 중인 할인에만 [마감임박] 표제와 실제 종료를 표시하고, 글에 수량은 적지 마세요. "
@@ -72,9 +78,9 @@ def operator_text(slot, campaign_sku=None):
     )
 
 
-def notify(slot, campaign_sku=None):
+def notify(slot, campaign=None):
     request = Request(f"{APP}/api/chat", method="POST",
-                      data=json.dumps({"user": "operator", "text": operator_text(slot, campaign_sku)}, ensure_ascii=False).encode("utf-8"),
+                      data=json.dumps({"user": "operator", "text": operator_text(slot, campaign)}, ensure_ascii=False).encode("utf-8"),
                       headers={"Content-Type": "application/json; charset=utf-8"})
     with urlopen(request, timeout=12) as response:
         return response.status

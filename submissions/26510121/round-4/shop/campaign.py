@@ -30,20 +30,45 @@ def clearance_price(market, *, now, valid_until, regular_price, landed_cost, sal
     return None
 
 
-def record_campaign_price(store, market, *, now, event_ref, sku, regular_price, price, landed_cost, valid_until, unit_ids=()):
+def _campaign_price_allowed(price, regular, comparison):
+    if type(regular) is not int or not 0 < price < regular:
+        return False
+    if comparison is None:
+        return (regular * 85 + 99) // 100 <= price
+    return (isinstance(comparison, dict) and comparison.get("grade") in ("A", "B", "C")
+            and type(comparison.get("lowest")) is int and price < comparison["lowest"]
+            and type(comparison.get("sample")) is int and comparison["sample"] >= 3
+            and type(comparison.get("sellers")) is int and comparison["sellers"] >= 2)
+
+
+def record_campaign_price(store, market, *, now, event_ref, sku, regular_price, price, landed_cost, valid_until,
+                          unit_ids=(), comparison=None, unit_costs=None):
     """Register a short-lived price for both the A2A offer and the campaign post."""
     if (not market.current(now) or not isinstance(sku, str) or not sku.isalnum() or not event_ref
             or any(type(value) is not int for value in (regular_price, price, landed_cost, valid_until))
             or not now < valid_until <= min(now + 3600, market.closes_at)
-            or not 0 < landed_cost or not (regular_price * 85 + 99) // 100 <= price < regular_price
+            or not 0 < landed_cost or not _campaign_price_allowed(price, regular_price, comparison)
             or market.net_sale(price) <= landed_cost):
         return False
-    return store.observe(market.epoch, f"campaign_price:{sku}", event_ref, now, now,
-                         {"event_ref": event_ref, "price": price, "valid_until": valid_until, "unit_ids": list(unit_ids)})
+    term = {"event_ref": event_ref, "price": price, "valid_until": valid_until, "unit_ids": list(unit_ids)}
+    if comparison is not None:
+        if not unit_ids or not isinstance(unit_costs, dict) or any(
+                type(unit_costs.get(unit)) is not int or not 0 < unit_costs[unit] < market.net_sale(price)
+                for unit in unit_ids):
+            return False
+        term.update(comparison=comparison, unit_costs={unit: unit_costs[unit] for unit in unit_ids})
+    return store.observe(market.epoch, f"campaign_price:{sku}", event_ref, now, now, term)
 
 
 def campaign_terms(store, epoch, skus, now):
     terms = {}
+    if skus is None:
+        with store.connection() as db:
+            sources = db.execute(
+                """SELECT DISTINCT source FROM observation WHERE epoch=? AND source LIKE 'campaign_price:%'
+                   AND observed_at BETWEEN ? AND ? AND recorded_at<=?""", (epoch, now - 3600, now, now),
+            ).fetchall()
+        skus = (source.split(":", 1)[1] for source, in sources)
     for sku in set(skus):
         latest = store.memory(epoch, f"campaign_price:{sku}", now, 3600, limit=1)
         if latest and now < latest[0]["body"]["valid_until"]:
@@ -51,10 +76,13 @@ def campaign_terms(store, epoch, skus, now):
     return terms
 
 
-def eligible_campaign_units(store, market, *, sku, price, inventory, observed_at, now, valid_until, exclude_reserved=True):
+def eligible_campaign_units(store, market, *, sku, price, inventory, observed_at, now, valid_until,
+                            exclude_reserved=True, comparison=None, unit_costs=None):
     """Match each advertised unit to fresh stock, expiry, list price and actual cost."""
     if (not market.current(now) or not isinstance(inventory, dict) or inventory.get("round") != 4
-            or not isinstance(inventory.get("units"), list) or not 0 <= now - observed_at <= 30
+            or not isinstance(inventory.get("units"), list) or type(observed_at) is not int
+            or not 0 <= now - observed_at <= 30
+            or comparison is not None and (not isinstance(comparison, dict) or not isinstance(unit_costs, dict))
             or not now < valid_until <= market.closes_at or type(price) is not int or price <= 0):
         return ()
     stock = {}
@@ -65,7 +93,10 @@ def eligible_campaign_units(store, market, *, sku, price, inventory, observed_at
         if (not isinstance(unit, str) or not unit or expiry is not None and
                 (type(expiry) not in (float, int) or expiry <= valid_until)
                 or type(cost) is not int or not 0 < cost < market.net_sale(price)
-                or type(regular) is not int or not (regular * 85 + 99) // 100 <= price < regular):
+                or not _campaign_price_allowed(price, regular, comparison)):
+            continue
+        if comparison is not None and (row.get("grade") != comparison["grade"] or type(unit_costs.get(unit)) is not int
+                                       or not cost <= unit_costs[unit] < market.net_sale(price)):
             continue
         stock[unit] = row
     reserved = set(store.reserved_units(tuple(stock))) if stock and exclude_reserved else set()
@@ -73,22 +104,26 @@ def eligible_campaign_units(store, market, *, sku, price, inventory, observed_at
                         key=lambda row: (row.get("expires_at") is None, row.get("expires_at") or 0, row["unit"])))
 
 
-def register_campaign_batch(store, market, *, sku, price, inventory, observed_at, now, valid_until, event_ref):
+def register_campaign_batch(store, market, *, sku, price, inventory, observed_at, now, valid_until, event_ref,
+                            comparison=None, unit_costs=None):
     if not isinstance(event_ref, str) or not event_ref or not now < valid_until <= now + 3600:
         return {"action": "invalid_campaign"}
     stock = eligible_campaign_units(store, market, sku=sku, price=price, inventory=inventory,
-                                    observed_at=observed_at, now=now, valid_until=valid_until)
+                                    observed_at=observed_at, now=now, valid_until=valid_until,
+                                    comparison=comparison, unit_costs=unit_costs)
     previous = store.observation(market.epoch, f"campaign_price:{sku}", event_ref, now)
     if previous is not None:
-        if (previous["price"], previous["valid_until"]) != (price, valid_until):
+        if (previous["price"], previous["valid_until"], previous.get("comparison")) != (price, valid_until, comparison):
             return {"action": "invalid_campaign"}
         remaining = {row["unit"] for row in stock}.intersection(previous.get("unit_ids", ()))
         return {"action": "already_registered", "available": len(remaining), "price": price, "valid_until": valid_until}
     if len(stock) < 2:
         return {"action": "needs_more_stock", "available": len(stock)}
     units = [row["unit"] for row in stock]
+    landed = max(row["cost"] if comparison is None else unit_costs[row["unit"]] for row in stock)
     saved = record_campaign_price(store, market, now=now, event_ref=event_ref, sku=sku, regular_price=stock[0]["list_price"],
-                                  price=price, landed_cost=max(row["cost"] for row in stock), valid_until=valid_until, unit_ids=units)
+                                  price=price, landed_cost=landed, valid_until=valid_until, unit_ids=units,
+                                  comparison=comparison, unit_costs=unit_costs)
     return {"action": "ready" if saved else "invalid_campaign", "available": len(stock),
             "price": price, "valid_until": valid_until}
 
