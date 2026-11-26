@@ -29,6 +29,7 @@ from runtime_migrations import quarantine_test_refund
 from marketing_runner import check_source as check_marketing_source
 from marketing_agent import MarketingMind, NAMES as MARKETING_TOOLS
 from demand_agent import DemandMind
+from customer_flow import CustomerFlow
 from strategy.reactive import capture as capture_inquiry
 
 kit = load_kit()
@@ -439,6 +440,12 @@ class RoleToolbox:
             return out
 
     def call(self, name, args):
+        result = self._call(name, args)
+        if self.role == 'shop' and name in ('shop_evidence', 'shop_checkout'):
+            self.customer_result = {'name': name, 'args': dict(args), 'result': result, 'at': time.time()}
+        return result
+
+    def _call(self, name, args):
         with self.shared.execution_lock:
             if name not in self.tools:
                 return {"ok": False, "error": "Tool is unavailable to this role"}
@@ -518,6 +525,8 @@ class PolicyModel:
         self.model, self.root, self.role = model, root, role
         self.toolbox, self.notify = toolbox, None
         self.has_pending = lambda: False
+        self.pending_events = lambda: []
+        self.customer_flow = CustomerFlow(root)
         self.purchase_repair = PurchaseRepair(root)
         self.checkout_repair = CheckoutRepair(root)
         self.shop_flow = ShopFlow(root)
@@ -530,6 +539,11 @@ class PolicyModel:
             state['failed_tool'] = self.toolbox.shared.safety_failure
             state['model_health'] = getattr(self.model, 'health', {'state': 'unknown'})
             state['repair_budget'] = self.toolbox.shared.repair_budget.status()
+            result = self.customer_flow.complete(self.model, messages, self.toolbox,
+                self.pending_events(), json.loads(context), state, **kwargs)
+            if result is not None:
+                if self.notify: self.notify(state)
+                return result
             # Repair does not depend on a live quote/budget. Give the model one
             # bounded coding task, before normal trading context/old notes.
             if (self.purchase_repair.target(state, self.toolbox.tools) and not self.has_pending()
@@ -610,6 +624,7 @@ class RoleMind(BaseMind):
         self.owner, self.role = owner, role
         self.model.notify = self.report_preparation
         self.model.has_pending = lambda: any(not e.done.is_set() for e in self.pending.values())
+        self.model.pending_events = lambda: list(self.pending.values())
         self.preparation_key = self.preparation_announced = None
 
     def deliver(self, event):

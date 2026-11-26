@@ -1,0 +1,104 @@
+"""Offline customer deadlines and actual-loop handoff; no network or real JWT."""
+import json
+from pathlib import Path
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+from customer_flow import CustomerFlow
+from local_support import ROOT, offline_context
+from role_runtime import MultiRoleMind, SharedToolbox, kit
+from test_roles import FixtureModel, decision
+
+
+class CustomerTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.event = kit.Event('a2a', 'fixture-buyer', '과자 결제서 주세요')
+        self.event.at = 1000
+        self.tools = {'shop_evidence': {'perm': {}, 'description': 'fixture reader'},
+                      'shop_checkout': {'perm': {'wallet': ['sign_jwt']}, 'description': 'fixture checkout'}}
+        self.box = SimpleNamespace(tools=self.tools)
+        self.flow = CustomerFlow(self.root)
+        self.state = {'stage': 'ready', 'new_trades_allowed': True, 'evidence_issues': []}
+        self.context = {'policy': {}, 'calculated_terms': [{'unit_id': 'u', 'sku':'a', 'price_floor':100}]}
+        self.messages = [{'role': 'system', 'content': kit.WORLD}, {'role':'user', 'content':'old giant catalog'}]
+        self.model = FixtureModel({'llm': {'model': 'fixture'}}, self.root)
+        self.addCleanup(patch.stopall)
+        patch('customer_flow.time.time', return_value=1001).start()
+        self.evidence = patch('customer_flow.read_evidence', return_value={}).start()
+
+    def call(self):
+        return json.loads(self.flow.complete(self.model,self.messages,self.box,[self.event],self.context,self.state))
+
+    def test_checkout_then_full_jwt_reply_without_another_model_call(self):
+        self.model.outputs=[decision('shop_checkout', order_id=self.event.id,unit_id='u',sku='a',price=150)]
+        self.assertEqual(self.call()['action'], 'shop_checkout')
+        token = 'synthetic.' + 'x'*5000
+        self.box.customer_result={'name':'shop_checkout', 'args':{'order_id':self.event.id},'at':1002,
+            'result': {'ok':True,'result':{'status':'ok','checkout_jwt':token,'price':150}}}
+        self.state.update(stage='reconcile',new_trades_allowed=False)
+        move=self.call()
+        self.assertEqual(move['action'],'reply')
+        self.assertEqual(move['args']['data']['checkout_jwt'],token)
+        self.assertEqual(len(self.model.contexts),1)
+        self.assertNotIn('old giant catalog',self.model.contexts[0])
+
+    def test_refresh_once_then_checkout_without_discovery(self):
+        self.state.update(stage='refresh_evidence',new_trades_allowed=False)
+        self.model.outputs=[decision('shop_evidence'),decision('shop_checkout',order_id=self.event.id)]
+        self.assertEqual(self.call()['action'],'shop_evidence')
+        self.state.update(stage='ready',new_trades_allowed=True)
+        self.assertEqual(self.call()['action'],'shop_checkout')
+
+    def test_near_stale_stock_refreshes_before_model_latency_expires_grade(self):
+        self.evidence.return_value={'units':[{'id':'u','sku':'a','available':True,'grade_observed_at':950}]}
+        self.model.outputs=[decision('shop_evidence')]
+        self.assertEqual(self.call()['action'],'shop_evidence')
+        self.assertIn('"allowed_actions": ["reply", "shop_evidence"]',self.model.contexts[0])
+
+    def test_late_customer_gets_reply_without_a_model_or_trade(self):
+        self.event.at=930
+        self.assertEqual(self.call()['action'],'reply')
+        self.assertEqual(self.model.contexts,[])
+
+    def test_invalid_grade_timestamp_still_allows_an_honest_customer_reply(self):
+        self.evidence.return_value={'units':[{'id':'u','available':True,'grade_observed_at':None}]}
+        self.model.outputs=[decision('reply',to=self.event.id,text='현재 등급을 확인해야 합니다.')]
+        self.assertEqual(self.call()['action'],'reply')
+
+    def test_no_wholesale_or_repair_in_customer_turn_and_no_invented_jwt(self):
+        for action,args in [('shop_purchase',{}),('read_tool',{'name':'shop_evidence'}),
+                            ('reply',{'to':self.event.id,'data':{'checkout_jwt':'made-up'}})]:
+            self.model.outputs=[decision(action,**args)]
+            move=self.call()
+            self.assertEqual(move['action'],'reply')
+            self.assertIsNone(move['args']['data'])
+
+    def test_failed_checkout_is_not_a_sale_or_a_retry(self):
+        self.box.customer_result={'name':'shop_checkout','args':{'order_id':self.event.id},'at':1002,
+            'result':{'ok':False,'error':'blocked'}}
+        move=self.call()
+        self.assertIsNone(move['args']['data'])
+        self.assertEqual(self.model.contexts,[])
+
+    def test_real_kit_loop_runs_gated_checkout_and_replies_to_exact_customer(self):
+        agent=json.loads((ROOT/'agent.json').read_text());agent['max_steps']=3
+        ctx=offline_context();ctx['addresses']={'shop':'fixture'}
+        shared=SharedToolbox(self.root,ctx);shared.tools=self.tools
+        mind=MultiRoleMind(self.root,agent,None,shared,ctx,['shop'],model_factory=FixtureModel)
+        shop=mind.minds['shop'];mind.deliver(self.event)
+        shop.raw_model.outputs=[decision('shop_checkout',order_id=self.event.id,unit_id='u',sku='a',price=150)]
+        with patch.object(shared.safety,'status',return_value=dict(self.state,missing=[],failed_tool=None)), \
+             patch.object(shared.safety,'gate',return_value=None) as gate, \
+             patch.object(shared.safety,'approval',return_value={'kind':'checkout'}), \
+             patch('role_runtime.role_context',return_value=json.dumps(self.context)), \
+             patch('role_runtime.checkout_policy_problem',return_value=None) as policy, \
+             patch.object(shared,'call',return_value={'ok':True,'result':{'status':'ok','checkout_jwt':'synthetic.jwt'}}) as execute, \
+             patch.object(shop,'report_preparation'),patch.object(shop.model,'notify'):
+            shop.run_once(shop.fresh())
+        self.assertTrue(self.event.done.is_set())
+        self.assertEqual(self.event.answer['data']['checkout_jwt'],'synthetic.jwt')
+        gate.assert_called_once();policy.assert_called_once();execute.assert_called_once()
