@@ -663,7 +663,9 @@ class Watch:
                 why.append("손님 불만·결제 문제가 에이전트에게 넘어옴")
                 break
         ev["react_ts"] = newest
-        for key, label in (("wallet_mismatch", "지갑과 장부가 맞지 않음"), ("stalled", "판매가 멈춤"), ("kit_down", "kit가 없음"),
+        # 11-26: wallet_mismatch left out. It stays on for hours (refunds the owner approved, unmatched payments), the agent
+        # cannot settle it, and it pulled the agent back to the heavy model 4 s after every step-down: $50 of $72 a day.
+        for key, label in (("stalled", "판매가 멈춤"), ("kit_down", "kit가 없음"),
                            ("restarts", "kit 재시작 반복"), ("llm_fail", "모델 호출 실패 반복")):
             if key in self.found and self.found[key][0] in ("crit", "warn"):
                 why.append(label)

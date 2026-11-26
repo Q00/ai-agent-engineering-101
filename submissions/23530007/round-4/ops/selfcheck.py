@@ -272,6 +272,29 @@ def run(cfg, ws=None, now=None):
     except Exception:
         pass
 
+    # 11-26: the director's playbook rides on every agent call as the proxy's system_suffix (brain.write_playbook). A
+    # suffix once made Sonnet refuse every step: if 3+ agent calls (and 20%+) were refused since it last changed, remove it.
+    try:
+        llm_p = Path(__file__).resolve().parent / "llm.json"
+        lj = json.loads(llm_p.read_text(encoding="utf-8"))
+        pb_at = (S.read_json(cfg["state_dir"] / "brain_state.json", {}) or {}).get("playbook_at") or 0
+        if lj["clients"]["agent"].get("system_suffix") and pb_at:
+            n = bad = 0
+            for line in (cfg["dir"] / "logs" / "llm_usage.jsonl").read_text(encoding="utf-8").splitlines()[-600:]:
+                u = json.loads(line)
+                if u.get("client") == "agent" and (u.get("ts") or 0) >= max(pb_at, now - 1800):
+                    n += 1
+                    bad += u.get("status") == "refusal" or u.get("stop_reason") == "refusal"
+            if bad >= 3 and bad >= 0.2 * n:
+                lj["clients"]["agent"]["system_suffix"] = None
+                tmp = llm_p.with_name(".llm.json.tmp")
+                tmp.write_text(json.dumps(lj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                tmp.replace(llm_p)
+                out.append(F("playbook_refused", "warn", f"지침서를 붙인 뒤 에이전트 호출 {n}건 중 {bad}건 거절 → 지침서 뗌",
+                             {"calls": n, "refusals": bad}, "system_suffix가 모델 거절을 부름", {"kind": "removed"}))
+    except Exception:
+        pass
+
     # our record against the market's
     fl = S.read_json(cfg["dir"] / "state" / "forum_last.json", {}) or {}
     _, posts, _ = S.fetch(f"{cfg['market']}/api/forum?limit=80", timeout=15)

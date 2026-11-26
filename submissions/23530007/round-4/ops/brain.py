@@ -30,7 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import market_db  # noqa: E402
 import status as S  # noqa: E402
 
-AUDITOR_EVERY = 3600              # the auditor: diagnose, fix one thing, verify the last fix (watch.py can wake it sooner)
+AUDITOR_EVERY = 2 * 3600              # the auditor: diagnose, fix one thing, verify the last fix (watch.py can wake it sooner)
 STRATEGIST_EVERY = 4 * 3600         # the director (11-25 20:30: every 4 h with the whole data pack)
 REVIEWER_EVERY = 3 * 3600         # the reviewer: were the roles' own changes right? (ops/selfcheck.py findings can wake it)
 STRATEGIST_GAP = 3 * 3600
@@ -148,8 +148,18 @@ Do three things, in this order:
    Prefer what the hourly data shows over a single snapshot; a change must name the hour-by-hour figure it should move.
 3. COST: the agent's moves per hour and LLM $ per hour against the budget ($35 a day for everything); if the agent
    spends moves on work that code or the routine already does, say what to stop (as a task).
+4. PLAYBOOK for the routine model (user 11-26: the light model runs the shop most of the time; you, the heavy model,
+   must tell it in detail how to work). Write in English, at most 3,500 characters, as direct instructions to the shop
+   agent for the next 4 hours: its role in one line; the exact moves of one restock window (which tool, in which order,
+   what to check in the result, when to sleep and for how long) and that a normal window is 3 moves; the current
+   priorities with numbers from the pack (SKUs to keep deep and their targets, SKUs not to buy now and why, prices to
+   hold); how to handle an operator message (one line, do the task after the window, never answer a reminder twice);
+   what never to do (manual forum posts, tool rebuilds without a failing test, buying over a target, anything in the
+   goal's RULES); and the signs that it should stop and leave the problem to the operator. Plain imperative sentences;
+   no XML tags and no instructions about the reply format (a format rule in a suffix once made Sonnet refuse every step).
 Return JSON only:
 {"summary": "<4-6 short Korean lines for the owner: where we stand, the cause, the plan for 4 hours, the main risk>",
+ "playbook": "<the routine model's working method for the next 4 hours, English, <= 3500 chars>",
  "verdicts": [{"path": "<path>", "role": "<role>", "verdict": "ok|wrong|unsure", "why": "<Korean, the numbers>"}],
  "targets": {"cash_per_hour": <credits>, "share_1h_min": <0-1>, "stock_cost_max": <credits>, "focus": "<Korean>"},
  "params": [{"path": "<one of the allowed paths>", "value": <number>, "why": "<Korean, the figure it should move>"}]  (at most 4),
@@ -485,6 +495,28 @@ def tell(cfg, who, text, dry):
         return f"delivered? {type(e).__name__}"
 
 
+LLM_JSON = Path(__file__).resolve().parent / "llm.json"
+
+
+def write_playbook(cfg, text, by):
+    """The director's working method for the routine model, sent with every agent call as the proxy's system_suffix
+    (ops/llm.json clients.agent; the proxy re-reads the file on change). User 11-26: the light model must be told in
+    detail how to work by the heavy one. selfcheck removes it if the agent's refusals rise after it changed."""
+    body = re.sub(r"<[^>]{1,40}>", "", str(text)).strip()[:3600]
+    block = (f"PLAYBOOK FROM THE OPERATOR'S DIRECTOR ({S.now_kst():%m-%d %H:%M} KST, refreshed every 4 hours). "
+             "It adds to your goal for these hours; the goal's RULES still come first.\n" + body)
+    cfg_llm = json.loads(LLM_JSON.read_text(encoding="utf-8"))
+    cfg_llm["clients"]["agent"]["system_suffix"] = block
+    tmp = LLM_JSON.with_name(".llm.json.tmp")
+    tmp.write_text(json.dumps(cfg_llm, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    tmp.replace(LLM_JSON)
+    (cfg["dir"] / "state" / "playbook.md").write_text(block + "\n", encoding="utf-8")
+    st = S.read_json(cfg["state_dir"] / "brain_state.json", {})
+    st["playbook_at"] = time.time()
+    S.write_json_atomic(cfg["state_dir"] / "brain_state.json", st)
+    log(cfg, {"role": "playbook", "by": by, "chars": len(block)})
+
+
 def run_strategist(cfg, dry=False, why="schedule"):
     import datapack
     import tasks as T
@@ -499,6 +531,8 @@ def run_strategist(cfg, dry=False, why="schedule"):
             sent = T.add(cfg, str(t["text"])[:900], str(t.get("check") or "manual"), t.get("args") if isinstance(t.get("args"), dict) else {},
                          by="director", tell=lambda m: tell(cfg, "전략가", m, dry)).get("id")
     changed = apply_params(cfg, "strategist", out.get("params"), dry)
+    if isinstance(out.get("playbook"), str) and len(out["playbook"]) > 200 and not dry:
+        write_playbook(cfg, out["playbook"], model)
     strat = {"at": int(time.time()), "summary": out.get("summary"), "targets": out.get("targets"), "params_changed": changed,
              "verdicts": out.get("verdicts"), "task": sent, "ask_user": out.get("ask_user"), "next_check": out.get("next_check"),
              "why": why, "model": model}
@@ -553,7 +587,7 @@ def loop(cfg, dry):
             why = event(cfg, st)
             S.write_json_atomic(cfg["state_dir"] / "brain_state.json", st)
             why = why or st.pop("wake_reason", None)      # watch.py may set strategist_at 0 with a reason
-            if now - st.get("strategist_at", 0) >= STRATEGIST_EVERY or (why and now - st.get("strategist_at", 0) >= 1800):
+            if now - st.get("strategist_at", 0) >= STRATEGIST_EVERY or (why and now - st.get("strategist_at", 0) >= 2 * 3600):
                 print(f"[brain] {S.now_kst():%H:%M} strategist ({why or 'schedule'})", flush=True)
                 try:
                     s = run_strategist(cfg, dry, why or "schedule")
@@ -566,7 +600,7 @@ def loop(cfg, dry):
                 st = S.read_json(cfg["state_dir"] / "brain_state.json", {})
             st = S.read_json(cfg["state_dir"] / "brain_state.json", {})
             awhy = st.pop("auditor_wake", None)               # watch.py wakes the auditor on a share or shelf alarm
-            if now - st.get("auditor_at", 0) >= AUDITOR_EVERY or (awhy and now - st.get("auditor_at", 0) >= 1200):
+            if now - st.get("auditor_at", 0) >= AUDITOR_EVERY or (awhy and now - st.get("auditor_at", 0) >= 3600):
                 st["auditor_at"] = now
                 S.write_json_atomic(cfg["state_dir"] / "brain_state.json", st)
                 print(f"[brain] {S.now_kst():%H:%M} auditor ({awhy or 'schedule'})", flush=True)
