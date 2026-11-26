@@ -45,6 +45,19 @@ RAMP_CAP = 3.0            # never above 3x the base
 LAUNCH = "launch.json"    # {"at": ts} written when the user approves the forum notice and it is posted; no ramp before
 
 
+EARLY = "early_offer.json"  # {"shops": [...], "discount": 0.2, "approved": bool, "sent": {...}}: 20 % off before the forum launch
+
+
+def price_for(cfg, key, shop, now=None):
+    """What one shop pays: today's price, 20 % off for the low-ranked shops we wrote to first, until the forum launch."""
+    p = price_now(cfg, key, now)
+    d = cfg["dir"] / "state" / "infodesk"
+    eo = S.read_json(d / EARLY, {}) or {}
+    if shop in (eo.get("shops") or []) and not (d / LAUNCH).exists():
+        p = int(round(p * (1 - float(eo.get("discount", 0.2))), -3))
+    return p
+
+
 def price_now(cfg, key, now=None):
     """The product's price today: the base price, raised RAMP_PER_DAY per day since the launch (at most RAMP_CAP x)."""
     now = now or time.time()
@@ -243,7 +256,10 @@ def write(cfg):
                                                 "rules": ["pay first with kit.pay to our shop wallet, data = 'info:<product>'", "from your shop's registered wallet",
                                                           "one product per transfer; at most 200,000 credits a transfer", "public data only, summaries by shop or SKU"],
                                                 "products": {k: dict(v, base_price=v["price"], price=price_now(cfg, k)) for k, v in CATALOG.items()},
-                                                "price_rule": f"base x (1 + {RAMP_PER_DAY} x days since launch), at most {RAMP_CAP}x", "withheld": WITHHELD, "shop_wallets": wallet}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+                                                "price_rule": f"base x (1 + {RAMP_PER_DAY} x days since launch), at most {RAMP_CAP}x",
+                                                "early_offer": {"what": "20% off for the shops in early_offer.json until the forum launch (launch.json)",
+                                                                "shops": (S.read_json(d / EARLY, {}) or {}).get("shops", []),
+                                                                "prices": {k: int(round(price_now(cfg, k) * 0.8, -3)) for k in CATALOG}}, "withheld": WITHHELD, "shop_wallets": wallet}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return d
 
 
