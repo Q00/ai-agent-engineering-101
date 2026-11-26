@@ -18,6 +18,7 @@ in llm.json stay only as a guard against a runaway loop; they do not choose the 
 """
 import argparse
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -67,6 +68,24 @@ HEAVY_SCOPE = (
     "routine still applies to restock windows.")
 
 
+# 11-26 21:05 KST: the playbook (written 10:43, not refreshed since) told the agent to STOP restocking for 1200 s when a
+# window spent over window_budget, cash fell under 5,000,000 or the shelf fell under 250 units. It skipped windows at
+# 19:31 and 20:05 for a 75k vs 70k overshoot while the shelf aged to 69% grade C and the 1 h share fell to 13%; with the
+# owner's 600k stock plan the shelf rule would stop buying exactly when the shelf runs low. These lines come after the
+# playbook on every call and replace what it says on these points.
+OVERRIDES = (
+    "OPERATOR OVERRIDES (owner 11-26 21:05 KST; they replace any playbook line that says otherwise): "
+    "1) Call restock once in EVERY restock window. Never skip a window because a window spent over window_budget, "
+    "cash is under 5,000,000, stock cost is over the ceiling or the shelf is low: the restock tool and the self-check "
+    "keep the budget (70% of the cost sold while stock cost is over the 600,000 ceiling). If a window spent more than "
+    "1.3x window_budget, send one [경고] line and still restock in the next window. "
+    "2) A shelf under 250 units is a reason to restock the best sellers, never a reason to stop. "
+    "3) Stop and leave it to the operator only when restock returns errors in two windows in a row. "
+    "4) The depth targets are the ones in params (depth.targets, refreshed every 10 min by the operator's code); "
+    "older numbers in the playbook are stale. 취나물 G159be1f8 may be bought up to its params target (task #317). "
+    "5) Fresh units of the best sellers (eggs, 취나물, 둥굴레차, 총각김치) come first inside the budget.")
+
+
 def suffix_for(model, reason=""):
     if PLAYBOOK_OFF.exists():
         return None
@@ -75,7 +94,23 @@ def suffix_for(model, reason=""):
     except OSError:
         body = ""
     scope = HEAVY_SCOPE.format(reason=(reason or "an event")[:200]) if model == HEAVY else ROUTINE_SCOPE
-    return (body + "\n\n" + scope).strip()
+    return (body + "\n\n" + OVERRIDES + "\n\n" + scope).strip()
+
+
+def refresh_suffix():
+    """Rewrite the agent's system suffix for its current model (keeping the heavy mode's reason), e.g. after OVERRIDES
+    changed. set_model() leaves the suffix alone while the model stays heavy."""
+    cfg = json.loads(LLM.read_text(encoding="utf-8"))
+    a = cfg["clients"]["agent"]
+    m = re.search(r"for this reason: (.*?)\)\. Do that work", a.get("system_suffix") or "")
+    suffix = suffix_for(a.get("model"), m.group(1) if m else "")
+    if a.get("system_suffix") == suffix:
+        return False
+    a["system_suffix"] = suffix
+    tmp = LLM.with_name(".llm.json.tmp")
+    tmp.write_text(json.dumps(cfg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    tmp.replace(LLM)
+    return True
 
 
 def set_model(model, reason):
