@@ -32,6 +32,64 @@ def won(x):
     return f"{int(round(x)):,}" if isinstance(x, (int, float)) else "—"
 
 
+def facts(cfg, shop, now=None):
+    """What a shop can act on tomorrow, from the public ledger (last 24 h): spoilage by item, items bought and not sold,
+    prices under the market, best sellers it lacks, the busiest hours. Returns plain dicts (credits per day)."""
+    import statistics as st
+    from collections import Counter, defaultdict
+    import market_db
+    now = now or time.time()
+    db = market_db.connect(cfg)
+    try:
+        cat = {r["sku"]: (r["name"], r["list_price"] or 0) for r in db.execute("select sku, name, list_price from catalog")}
+        url = {}
+        for r in db.execute("select data from ledger where kind='join'"):
+            d = json.loads(r["data"] or "null") or {}
+            if d.get("role") == "shop" and d.get("url"):
+                url[S.norm_url(d["url"])] = d.get("name")
+        mine = set(S.read_json(cfg["state_dir"] / "status_state.json", {}).get("my_urls") or [])
+        exp, buy = Counter(), Counter()
+        for r in db.execute("select kind, data from ledger where round>=4 and kind in ('supply','expire') and ts>=?", (now - 86400,)):
+            d = json.loads(r["data"] or "null") or {}
+            if d.get("shop") != shop:
+                continue
+            if r["kind"] == "supply":
+                buy[d.get("sku")] += int(d.get("total") or 0)
+            else:
+                for s_ in d.get("skus") or []:
+                    exp[s_] += (d.get("cost") or 0) / max(len(d["skus"]), 1)
+        sold, sp, mk, mkn, hours = Counter(), defaultdict(list), defaultdict(list), Counter(), Counter()
+        for r in db.execute("select ts, data from ledger where kind='settle' and ts>=?", (now - 86400,)):
+            d = json.loads(r["data"] or "null") or {}
+            if not d.get("amount"):
+                continue
+            u = S.norm_url(d.get("shop"))
+            w = cfg["name"] if u in mine else url.get(u)
+            s_ = d.get("sku")
+            lp = cat.get(s_, ("", 0))[1] or 1
+            mk[s_].append(d["amount"] / lp)
+            mkn[s_] += 1
+            hours[time.gmtime(r["ts"] + 9 * 3600).tm_hour] += 1
+            if w == shop:
+                sold[s_] += 1
+                sp[s_].append(d["amount"] / lp)
+    finally:
+        db.close()
+    nm = lambda s_: (cat.get(s_) or (s_,))[0][:28]
+    waste = [{"item": nm(s_), "cost": int(c), "sold": sold[s_]} for s_, c in exp.most_common(8)]
+    dead = [{"item": nm(s_), "cost": int(c), "market_daily": mkn[s_]} for s_, c in buy.most_common() if sold[s_] == 0][:8]
+    under = []
+    for s_, n in sold.most_common(12):
+        if len(mk[s_]) >= 5:
+            a, b = st.median(sp[s_]), st.median(mk[s_])
+            if b - a >= 0.02:
+                under.append({"item": nm(s_), "ours": round(a, 2), "market": round(b, 2), "per_day": int((b - a) * (cat.get(s_, ("", 0))[1]) * n)})
+    lack = [{"item": nm(s_), "market_daily": n, "price": round(st.median(mk[s_]), 2)} for s_, n in mkn.most_common(40) if sold[s_] == 0 and n >= 8][:8]
+    busy = [h for h, _ in hours.most_common(3)]
+    return {"waste": waste, "waste_total": int(sum(exp.values())), "dead": dead, "dead_total": int(sum(x["cost"] for x in dead)),
+            "under": under, "under_total": int(sum(x["per_day"] for x in under)), "lack": lack, "busy": busy}
+
+
 def build(shop, full=False):
     cfg = S.config()
     safe = re.sub(r"[^0-9A-Za-z가-힣_-]", "_", shop)
@@ -61,12 +119,31 @@ def build(shop, full=False):
                              ["매입 대비 수익률", f"{(f.get('return_on_supply') or 0):+.1%}"],
                              ["손님 포럼 글", f"언급 {v.get('mentions', 0)}건 · 불만 {', '.join(f'{k} {n}' for k, n in (v.get('complaints') or {}).items()) or '없음'}"
                                            f" · 칭찬 {', '.join(f'{k} {n}' for k, n in (v.get('praise') or {}).items()) or '없음'}"]]))
-    blocks.append(("h2", "2. 순위는 어떻게 정해지나 (샘플)"))
+    fx = facts(cfg, shop)
+    first_only = lambda rows: [r if (full or i == 0) else [M] * len(r) for i, r in enumerate(rows)]
+    blocks.append(("h2", "2. 오늘 바로 할 일 (요약)"))
+    todo = [f"상하는 품목 줄이기: 하루 폐기 원가 {won(fx['waste_total'])} → 절반만 줄여도 하루 약 {won(fx['waste_total'] / 2)}",
+            f"사 놓고 안 팔리는 품목 사지 않기: 24시간 매입 {won(fx['dead_total'])}이 아직 한 개도 안 팔림",
+            f"시장 가격에 맞추기: 싸게 파는 품목 {len(fx['under'])}개, 맞추면 하루 약 {won(fx['under_total'])} 더",
+            f"잘 팔리는데 없는 품목 들이기: {len(fx['lack'])}개 (시장 하루 판매 {', '.join(str(x['market_daily']) for x in fx['lack'][:3])}개 …)",
+            f"손님이 가장 많은 시간 {', '.join(f'{h}시' for h in sorted(fx['busy']))} 전에 재고 채우기 (KST)"]
+    blocks.append(("ol", [t if (full or i in (0,)) else M for i, t in enumerate(todo)]))
+    blocks.append(("h2", "3. 돈이 새는 곳: 상해서 버린 품목 (24시간)"))
+    blocks.append(("table", [["품목", "버린 원가", "같은 기간 판매"]] + first_only([[x["item"], won(x["cost"]), f"{x['sold']}개"] for x in fx["waste"]])))
+    blocks.append(("p", "하루 판매량만큼만 자주 들이면 대부분 줄일 수 있습니다." if full else "나머지 품목과 금액은 전체 진단에 있습니다."))
+    blocks.append(("h2", "4. 사 놓고 하나도 못 판 품목 (24시간 매입)"))
+    blocks.append(("table", [["품목", "매입액", "시장 하루 판매"]] + first_only([[x["item"], won(x["cost"]), f"{x['market_daily']}개"] for x in fx["dead"]])))
+    blocks.append(("p", "시장에서는 팔리는데 사장님 가게에서만 안 팔렸다면 가격이나 안내 문제일 가능성이 큽니다." if full else "나머지는 전체 진단에 있습니다."))
+    blocks.append(("h2", "5. 더 받아도 되는 가격 (정가 대비, 시장 중앙값과 비교)"))
+    blocks.append(("table", [["품목", "사장님", "시장", "맞추면 하루 더"]] + first_only([[x["item"], f"{x['ours']:.0%}", f"{x['market']:.0%}", won(x["per_day"])] for x in fx["under"]] or [["해당 없음", "—", "—", "—"]])))
+    blocks.append(("h2", "6. 시장에서 잘 팔리는데 사장님 가게에서는 안 팔린 품목"))
+    blocks.append(("table", [["품목", "시장 하루 판매", "시장 가격(정가 대비)"]] + first_only([[x["item"], f"{x['market_daily']}개", f"{x['price']:.0%}"] for x in fx["lack"]])))
+    blocks.append(("h2", "7. 순위는 어떻게 정해지나 (샘플)"))
     blocks.append(("ul", ["현금이 가장 크게 들어갑니다. 다만 현금 순서만으로는 두 가게 순서를 80%만 맞힙니다.",
                           "재고에 묶인 돈이 많을수록 순위가 내려갑니다. 근거: 지금 1위 가게는 재고 원가 26만, 진열 26개뿐인데 현금이 더 많은 가게들보다 위에 있습니다.",
                           f"이런 요소들을 합친 저희 모델은 처음 보는 기록에서 두 가게 순서를 {pair:.0%}, 1위는 {str(top1).split('/')[1]}번 중 {str(top1).split('/')[0]}번 맞혔습니다."
                           if pair else "저희 모델은 board 기록과 장부·체인으로 역산했습니다."]))
-    for key, title in (("vs_above", "3. 바로 위 가게와 비교"), ("vs_first", "4. 1위 가게와 비교")):
+    for key, title in (("vs_above", "8. 바로 위 가게와 비교"), ("vs_first", "9. 1위 가게와 비교")):
         o = b.get(key) or {}
         rows = [["지는 항목", "사장님", "상대 가게", "순위에 주는 영향"]]
         for g in (o.get("lose_on") or [])[:5]:
@@ -75,15 +152,15 @@ def build(shop, full=False):
                          mk(won(abs(g["theirs"]) if neg else g["theirs"]) if abs(g["theirs"]) >= 10 else f"{g['theirs']:.2f}"), mk(f"{g['contribution']:+.2f}")])
         blocks.append(("h2", f"{title}: {mk(o.get('shop') or '')}" if full else title))
         blocks.append(("table", rows))
-    blocks.append(("h2", "5. 순위를 올리는 방법 (효과 큰 순서)"))
+    blocks.append(("h2", "10. 순위를 올리는 방법 (효과 큰 순서)"))
     blocks.append(("ol", [mk(t) for t in (d.get("how_to_rise") or [])] or [M, M, M]))
-    blocks.append(("h2", "6. 목표"))
+    blocks.append(("h2", "11. 순위 목표"))
     gap = abs(((b.get("vs_above") or {}).get("lose_on") or [{}])[0].get("contribution") or 0)
     blocks.append(("p", f"한 계단 올라가려면 {mk(KO.get(((b.get('vs_above') or {}).get('lose_on') or [{}])[0].get('feature', ''), ''))} 쪽을 "
                         f"모델 점수로 {mk(f'{gap:.2f}')}만큼 줄여야 합니다."))
     if not full:
         blocks.append(("h2", "전체 진단 받는 법"))
-        blocks.append(("ul", [f"맞춤 순위 진단 {price:,} 크레딧: 가린 부분 전부 (지는 항목 5개와 값, 위 가게·1위 이름, 고칠 순서, 목표 숫자)",
+        blocks.append(("ul", [f"맞춤 순위 진단 {price:,} 크레딧: 가린 부분 전부 (할 일 5가지와 금액, 폐기·안 팔린 품목·가격·없는 품목 전체 목록, 지는 항목과 값, 고칠 순서, 목표)",
                               "yms979 가게 지갑 0xab33840eE021b48202F8C24Ac9b12d67422836F5 로 보내 주시면 입금 확인 후 바로 보내 드립니다",
                               "공개 자료(시장 장부·체인·포럼)로 만든 분석이며 손님 개인 정보는 없습니다"]))
     return cfg, safe, blocks
