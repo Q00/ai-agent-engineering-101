@@ -376,12 +376,75 @@ def chain_balances(cfg, st, facts, card):
 # the plan to pass the board's #1, shown under the board card (user 11-26); keep it in step with what is running
 NEG_FEATS = ("expired", "grade_c", "neg", "own_dislikes", "grants")   # stored negative in the model (fewer is better)
 BOARD_PLAN = [
-    "현금은 이미 학생 1위: 점수에서 가장 큰 항목이라 유지 (가격 소폭 인상으로 이익률 회복)",
+    "현금: 이미 1위, 유지 (가격 소폭 인상으로 이익률 회복)",
     "재고 원가를 줄이기: 141만 → 90만(진행 중) → 60만. 진열은 220개 이상 유지 (220~350개는 점수 차이 없음)",
     "폐기를 0에 가깝게: 상하는 품목은 기한 절반 동안 팔 양만, 찾는데 없는 품목은 소량 바로 매입",
     "손님 경험(숨은 항목 후보): 기한 짧은 C등급 먼저 권하지 않기, '결제 먼저' 문구 고치기, 맞춤 응대",
     "매입 횟수·매입 총액은 누적이라 줄일 수 없음: 앞으로는 큰 묶음으로 덜 자주",
 ]
+
+
+# items where the board's #1 beats us, with our target (user 11-26: "저런 항목을 하나씩 이길 수 있도록"); higher=True means
+# more is better. "can" = whether we can still pass it (cumulative counts and a shelf we keep on purpose cannot)
+H2H = [("cash", "현금", True, None, True), ("stock_cost", "재고에 묶인 돈", False, 600000, True),
+       ("margin_24h", "판매 이익률 (24시간)", True, 0.30, True), ("ptl_24h", "정가 대비 판매가 (24시간)", True, 0.75, True),
+       ("expired_24h", "폐기 원가 (24시간)", False, 50000, True), ("lots_24h", "매입 횟수 (24시간)", False, None, False),
+       ("shelf", "진열 개수", False, None, False), ("deals_24h", "거래 수 (24시간)", True, None, True)]
+
+
+def head_to_head(cfg, first):
+    """Us against the board's #1 on the items above, last 24 h where it is a rate."""
+    import market_db
+    if not first:
+        return []
+    now = time.time()
+    db = market_db.connect(cfg)
+    try:
+        mine = set(read_json(cfg["state_dir"] / "status_state.json", {}).get("my_urls") or [])
+        url = {}
+        for r in db.execute("select data from ledger where kind='join'"):
+            d = json.loads(r["data"] or "null") or {}
+            if d.get("role") == "shop" and d.get("url"):
+                url[norm_url(d["url"])] = d.get("name")
+        lp = {r["sku"]: r["list_price"] or 0 for r in db.execute("select sku, list_price from catalog")}
+        cost, m = {}, {}
+        for r in db.execute("select ts, kind, data from ledger where round>=4 and kind in ('supply','settle','expire') order by seq"):
+            d = json.loads(r["data"] or "null") or {}
+            if r["kind"] == "supply":
+                for u in d.get("units") or []:
+                    cost[u] = (d.get("total") or 0) / max(len(d["units"]), 1)
+            if r["ts"] < now - 86400:
+                continue
+            w = cfg["name"] if r["kind"] == "settle" and norm_url(d.get("shop")) in mine else (url.get(norm_url(d.get("shop"))) if r["kind"] == "settle" else d.get("shop"))
+            if w not in (cfg["name"], first):
+                continue
+            x = m.setdefault(w, {"rev": 0, "net": 0, "cogs": 0, "list": 0, "deals": 0, "exp": 0, "lots": 0})
+            if r["kind"] == "settle":
+                a = int(d.get("amount") or 0)
+                x["rev"] += a; x["net"] += a - a // 100 - 210; x["cogs"] += cost.get(d.get("unit"), 0); x["list"] += lp.get(d.get("sku"), 0); x["deals"] += 1
+            elif r["kind"] == "expire":
+                x["exp"] += int(d.get("cost") or 0)
+            else:
+                x["lots"] += 1
+    finally:
+        db.close()
+    fin = {r.get("shop"): r for r in (read_json(cfg["dir"] / "state" / "infodesk" / "finance.json", {}) or {}).get("data", [])}
+    snaps = [json.loads(x) for x in (cfg["dir"] / "logs" / "board.jsonl").read_text(encoding="utf-8").splitlines()[-1:] if x.strip()]
+    shelf = {x["name"]: x.get("shelf") for x in (snaps[0]["shops"] if snaps else [])}
+
+    def val(w, k):
+        x, f = m.get(w) or {}, fin.get(w) or {}
+        return {"cash": f.get("cash"), "stock_cost": f.get("stock_cost_est"), "shelf": shelf.get(w),
+                "margin_24h": round((x["net"] - x["cogs"]) / x["net"], 3) if x.get("net") else None,
+                "ptl_24h": round(x["rev"] / x["list"], 3) if x.get("list") else None, "expired_24h": x.get("exp", 0),
+                "lots_24h": x.get("lots", 0), "deals_24h": x.get("deals", 0)}[k]
+    out = []
+    for k, label, higher, target, can in H2H:
+        a, b = val(cfg["name"], k), val(first, k)
+        win = None if a is None or b is None else (a >= b if higher else a <= b)
+        hit = None if target is None or a is None else (a >= target if higher else a <= target)
+        out.append({"key": k, "label": label, "ours": a, "first": b, "win": win, "target": target, "hit": hit, "can": can})
+    return out
 
 
 def shop_share(cfg):
@@ -608,7 +671,8 @@ def collect(cfg):
                                     first=abs(g.get("first") or 0) if g.get("feature") in NEG_FEATS else g.get("first"))
                                for g in (bm.get("where_we_lose_to_first") or [])[:6]],
                       "win": [dict(g, ko=ko.get(g.get("feature"), g.get("feature"))) for g in (bm.get("where_we_win") or [])[:4]]},
-            "plan": BOARD_PLAN}
+            "plan": BOARD_PLAN,
+            "h2h": head_to_head(cfg, next((x["name"] for x in rows if x["rank"] == 1), None))}
     except Exception as e:  # noqa: BLE001
         extra["errors"].append(f"board: {type(e).__name__}: {e}")
     try:                                                                # info desk (user 11-26): contacts, sales, offers sent

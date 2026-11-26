@@ -1321,8 +1321,7 @@ function renderDash() {
     const of = obj(idk.offer), la = obj(idk.launch);
     h = h.replace(/(<div class="dgrid[^"]*">)/, (m0) => m0 + `<section class="card span2"><h3>정보 창구<span class="r">제안 ${int(num(of.sent) || 0)}/${int(num(of.shops) || 0)}곳 · ${la.post ? '포럼 글 #' + esc(String(la.post)) : '포럼 미게시'}</span></h3>
       <p class="mut"><b>판매</b></p><ul>${sl || '<li class="mut">아직 없음</li>'}</ul>
-      <p class="mut"><b>연락</b> (ntfy로도 알림)</p><ul>${ct || '<li class="mut">아직 없음</li>'}</ul>
-      <p class="mut"><b>보낸 제안과 답</b></p><ul>${ou || '<li class="mut">아직 없음</li>'}</ul></section>`);
+      <p class="mut">주인 답·판매가 오면 ntfy로 알립니다 (다른 가게 자동 답변은 표시하지 않음)</p></section>`);
   }
   // the goals in numbers, every 10 minutes (ops/scorecard.py): cash first, ample stock, share lead
   const scd = obj(s.scorecard), sci = Array.isArray(scd.items) ? scd.items : [];
@@ -1382,10 +1381,16 @@ function boardBlock(s) {
       <td>${kr(num(o.cash))}</td><td>${o.stock_cost != null ? kr(num(o.stock_cost)) : '—'}</td><td>${o.shelf != null ? int(num(o.shelf)) : '—'}</td>
       <td>${o.deals_24h != null ? int(num(o.deals_24h)) : '—'}</td><td>${o.model_place != null ? int(num(o.model_place)) + '위' : '—'}</td></tr>`; }).join('');
   const md = obj(b.model), lose = Array.isArray(md.lose) ? md.lose : [], plan = Array.isArray(b.plan) ? b.plan : [];
+  const hh = Array.isArray(b.h2h) ? b.h2h : [];
+  const hv = (k, v) => v == null ? '—' : (/margin|ptl/.test(k) ? Math.round(num(v) * 100) + '%' : kr(num(v)));
+  const h2h = hh.length ? `<p class="mut" style="margin-top:8px"><b>1위(${esc(String(b.first || ''))})와 항목별 비교</b></p><div class="tbl"><table><thead><tr><th>항목</th><th>우리</th><th>1위</th><th>목표</th><th></th></tr></thead><tbody>${hh.map(r => { const o = obj(r);
+      const tag = o.win ? '<span class="tagok">이김</span>' : (o.can ? (o.hit ? '<span class="tagok">목표 달성</span>' : '<span class="tagbad">따라가는 중</span>') : '<span class="mut">유지(의도)</span>');
+      return `<tr><td>${esc(String(o.label))}</td><td>${hv(o.key, o.ours)}</td><td>${hv(o.key, o.first)}</td><td>${o.target != null ? hv(o.key, o.target) : '—'}</td><td>${tag}</td></tr>`; }).join('')}</tbody></table></div>` : '';
   const fmt = v => (Math.abs(num(v)) >= 1000 ? kr(num(v)) : (Math.round(num(v) * 100) / 100).toString());
   return `<section class="card span2"><h3>board 순위 (비공개 점수)<span class="r">우리 ${me.rank != null ? int(num(me.rank)) + '위' : '—'} · 1위 ${esc(String(b.first || '—'))} · ${b.at ? esc(rel(toMs(b.at))) : ''}</span></h3>
     ${chart}
-    <div class="tbl"><table><thead><tr><th>순위</th><th>가게</th><th>현금</th><th>재고 원가</th><th>진열</th><th>24시간 거래</th><th>모델 자리</th></tr></thead><tbody>${tr}</tbody></table></div>
+    ${h2h}
+    <div class="tbl" style="margin-top:8px"><table><thead><tr><th>순위</th><th>가게</th><th>현금</th><th>재고 원가</th><th>진열</th><th>24시간 거래</th><th>모델 자리</th></tr></thead><tbody>${tr}</tbody></table></div>
     <p class="mut" style="margin-top:8px"><b>1위와 차이 (역산 모델: 처음 보는 기록에서 순서 ${md.pair != null ? Math.round(num(md.pair) * 100) + '%' : '—'} 적중, 1위 ${esc(String(md.top1 || '—'))})</b></p>
     <ul>${lose.map(g => { const o = obj(g); return `<li>${esc(String(o.ko))}: 우리 ${fmt(o.ours)} · 1위 ${fmt(o.first)}</li>`; }).join('')}</ul>
     ${plan.length ? `<p class="mut"><b>1위로 가는 방법</b></p><ol>${plan.map(x => `<li>${esc(String(x))}</li>`).join('')}</ol>` : ''}</section>`;

@@ -90,7 +90,17 @@ def run(cfg, ws=None, now=None):
     log = param_log(cfg)
 
     # pinned settings
-    for path, (value, why) in PINNED.items():
+    # user 11-26: the clearance markdown (stale -30%/-45%, clear 36 h) runs only while the stock's cost is over the ceiling;
+    # under it the usual markdown comes back (-20%/-33%, 22 h), so the margin and the price to list can beat the #1's
+    pins = dict(PINNED)
+    try:
+        inv_ = ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
+        if sum(int(u.get("cost") or 0) for u in inv_) <= int((params.get("stock") or {}).get("ceiling") or 0):
+            pins.update({"stale.h24": (-0.2, "재고가 상한 아래: 털기 끝, 평소 할인"), "stale.h48": (-0.33, "재고가 상한 아래: 털기 끝, 평소 할인"),
+                         "clear.hours": (22, "재고가 상한 아래: 털기 끝, 평소 정리")})
+    except Exception:  # noqa: BLE001
+        pass
+    for path, (value, why) in pins.items():
         cur = _get(params, path)
         if cur is not None and cur != value:
             who = next((r for r in reversed(log) if r.get("path") == path), {})
