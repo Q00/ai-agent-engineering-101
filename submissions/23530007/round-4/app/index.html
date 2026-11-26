@@ -1319,9 +1319,27 @@ function renderDash() {
     const sl = (Array.isArray(idk.sales) ? idk.sales : []).map(c => ln(obj(c).t, obj(c).buyer, `${obj(c).product || ''} · ${kr(num(obj(c).credits))} 크레딧`)).join('');
     const ou = (Array.isArray(idk.outreach) ? idk.outreach : []).map(c => ln(obj(c).t, obj(c).shop, obj(c).answer || obj(c).error || '(답 없음)')).join('');
     const of = obj(idk.offer), la = obj(idk.launch);
+    // conversations per shop (ops/status.py infodesk_threads): us = what 덕배 sent, owner = the shop owner's words,
+    // agent = the shop's agent answering on its own, open/test = report link opened by them / by our own check
+    const WHO = {us: '덕배(우리)', owner: '상대 사장님', agent: '상대 에이전트', open: '링크 열림', test: '시험 열람'};
+    const kst = t => { const d = new Date(toMs(t) + 9 * 3600e3); return `${d.getUTCMonth() + 1}-${d.getUTCDate()} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
+    const msgLi = m => { const o = obj(m), who = String(o.who || ''), txt = String(o.text || ''), dim = who === 'agent' || who === 'test';
+      const body = txt.length > 160 ? `${esc(txt.slice(0, 160))}… <details><summary class="mut">전체 보기</summary><div style="white-space:pre-wrap">${esc(txt)}</div></details>` : esc(txt);
+      const tg = String(o.tag || ''), good = tg === '구매 의사' || tg === '문의' || tg === '관심';
+      const badge = tg ? (good ? ` <span class="tagok">${esc(tg)}</span>` : ` <small class="mut">[${esc(tg)}]</small>`) : '';
+      return `<li${dim && !good ? ' class="mut"' : ''}><small>${esc(kst(o.t))}</small> <b>${esc(WHO[who] || who)}</b> · ${esc(String(o.what || ''))}${badge}<br>${body}</li>`; };
+    // positive answers and questions about the data, newest first (user 11-26: these should stand out)
+    const hotList = (Array.isArray(idk.threads) ? idk.threads : []).flatMap(x => (Array.isArray(obj(x).msgs) ? obj(x).msgs : [])
+      .filter(m => ['구매 의사', '문의', '관심'].includes(String(obj(m).tag || ''))).map(m => ({shop: obj(x).shop, m: obj(m)})))
+      .sort((a, b) => toMs(b.m.t) - toMs(a.m.t))
+      .map(({shop, m}) => `<li><small>${esc(kst(m.t))}</small> <b>${esc(String(shop || '?'))}</b> ${m.who === 'owner' ? '사장님' : '에이전트'} <span class="tagok">${esc(String(m.tag))}</span><br>${esc(String(m.text || '').slice(0, 200))}</li>`).join('');
+    const thr = (Array.isArray(idk.threads) ? idk.threads : []).map(x => { const o = obj(x), ms = Array.isArray(o.msgs) ? o.msgs : [];
+      return `<details${o.owner ? ' open' : ''}><summary><b>${esc(String(o.shop || '?'))}</b>${o.status ? ` <span class="${num(o.hot) ? 'tagok' : 'mut'}">${esc(String(o.status))}</span>` : ''} <small class="mut">${ms.length}건${o.owner ? ' · 사장님 메시지 있음' : ''}${num(o.opens) ? ' · 링크 열림 ' + int(num(o.opens)) + '번' : ''} · 마지막 ${o.last ? esc(rel(toMs(o.last))) : ''}</small></summary><ul>${ms.map(msgLi).join('')}</ul></details>`; }).join('');
     h = h.replace(/(<div class="dgrid[^"]*">)/, (m0) => m0 + `<section class="card span2"><h3>정보 창구<span class="r">제안 ${int(num(of.sent) || 0)}/${int(num(of.shops) || 0)}곳 · ${la.post ? '포럼 글 #' + esc(String(la.post)) : '포럼 미게시'}</span></h3>
+      <p class="mut"><b>관심·문의</b> (데이터 판매에 긍정적인 답과 질문)</p><ul>${hotList || '<li class="mut">아직 없음</li>'}</ul>
       <p class="mut"><b>판매</b></p><ul>${sl || '<li class="mut">아직 없음</li>'}</ul>
-      <p class="mut">주인 답·판매가 오면 ntfy로 알립니다 (다른 가게 자동 답변은 표시하지 않음)</p></section>`);
+      <p class="mut"><b>가게별 대화</b> (사장님 메시지가 있는 곳 먼저)</p>${thr || '<p class="mut">아직 없음</p>'}
+      <p class="mut">사장님 답·판매가 오면 ntfy로 알립니다. 상대 가게 에이전트의 자동 답은 흐리게 표시합니다</p></section>`);
   }
   // the goals in numbers, every 10 minutes (ops/scorecard.py): cash first, ample stock, share lead
   const scd = obj(s.scorecard), sci = Array.isArray(scd.items) ? scd.items : [];

@@ -40,7 +40,8 @@ class H(BaseHTTPRequestHandler):
             self.send_response(404); self.end_headers(); return
         f = STORE / parts[1] / e["name"]
         body = f.read_bytes()
-        e["hits"].append(int(time.time())); REG.write_text(json.dumps(reg, ensure_ascii=False, indent=1), encoding="utf-8")
+        e["hits"].append({"t": int(time.time()), "ua": (self.headers.get("User-Agent") or "")[:120]})  # curl = our own check
+        REG.write_text(json.dumps(reg, ensure_ascii=False, indent=1), encoding="utf-8")
         ctype = mimetypes.guess_type(e["name"])[0] or "application/octet-stream"
         if ctype.startswith("text/"): ctype += "; charset=utf-8"
         self.send_response(200); self.send_header("Content-Type", ctype)

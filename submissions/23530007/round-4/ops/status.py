@@ -392,6 +392,61 @@ H2H = [("cash", "현금", True, None, True), ("stock_cost", "재고에 묶인 �
        ("shelf", "진열 개수", False, None, False), ("deals_24h", "거래 수 (24시간)", True, None, True)]
 
 
+def infodesk_threads(cfg):
+    """Info desk conversations per shop (user 11-26: show what was said in the app): what we sent (logs/outreach.jsonl
+    text), the shop's answer in the same call (its agent, usually automatic), messages it wrote to us later
+    (contacts.jsonl "message to us"; an owner's words when they ask to be passed to the owner), and opens of the report
+    links we gave it (state/infodesk/share_links.json hits). Shops with an owner message first."""
+    import market_db
+    idd = cfg["dir"] / "state" / "infodesk"
+    th = {}
+    kinds = {"offer": "제안", "followup": "샘플", "followup-pdf": "샘플 PDF"}
+    for r in market_db.jsonl(cfg["dir"] / "logs" / "outreach.jsonl"):
+        m = th.setdefault(r.get("shop") or "?", [])
+        k = str(r.get("kind") or "offer")
+        if r.get("text"):
+            m.append({"t": r.get("t"), "who": "us", "what": kinds.get(k, "다시 보냄" if "resend" in k else k), "text": r["text"]})
+        if r.get("answer") or r.get("error"):
+            m.append({"t": (r.get("t") or 0) + int((r.get("ms") or 0) / 1000), "who": "agent", "what": "바로 온 답",
+                      "text": r.get("answer") or f"(오류) {r.get('error')}"})
+    for r in market_db.jsonl(idd / "contacts.jsonl"):
+        if r.get("via") != "message to us":
+            continue
+        owner = "사장님께 전달" in (r.get("text") or "") or "사장님" in (r.get("text") or "")[:40]
+        th.setdefault(r.get("shop") or "?", []).append({"t": r.get("t"), "who": "owner" if owner else "agent",
+                                                        "what": "사장님 메시지" if owner else "보내온 글", "text": r.get("text")})
+    for tok, e in (read_json(idd / "share_links.json", {}) or {}).items():
+        shop = next((s for s in th if s.replace(" ", "_") in (e.get("src") or "")), None)
+        if shop:
+            sent = min((m["t"] for m in th[shop] if m["who"] == "us" and "/s/" + tok in (m.get("text") or "")), default=None)
+            for h in e.get("hits") or []:
+                t, ua = (h.get("t"), h.get("ua") or "") if isinstance(h, dict) else (h, "")
+                test = sent is None or t < sent or ua.startswith("curl")
+                th[shop].append({"t": t, "who": "test" if test else "open", "what": "시험 열람(우리)" if test else "링크 열림",
+                                 "text": e.get("name") + (f" · {ua[:60]}" if ua else "")})
+    import re
+    tags = [("구매 의사", r"구매하겠|사겠습|살게요|결제하겠|송금하겠|입금했|보냈습니다.{0,10}크레딧"),
+            ("거절", r"계획이 없|필요 ?없|사지 않|구매하지 않|관심 ?없|사양|집중하고 있어|진행하지 않겠|구매를 정할 수 없"),
+            ("문의", r"(샘플|자료|진단|분석|리포트|보고서|메뉴).{0,40}(보여|보내|알려|확인하|싶|가능|어떻게|얼마|검토)|가격과 제공|제공 방식"),
+            ("사장님께 전달됨", r"전달했|전달하겠|전달해|전달은|앱에 전달|사장님께 (알|보고)"),
+            ("주문으로 오해", r"상품|재고|SKU|등급|결제서|기한|대안|비슷한 물건"),
+            ("관심", r"관심|좋습니다|좋네요|궁금")]
+    for msgs in th.values():
+        for m in msgs:
+            if m["who"] in ("owner", "agent"):
+                m["tag"] = next((k for k, rx in tags if re.search(rx, m.get("text") or "")), "")
+    out = []
+    for shop, msgs in th.items():
+        msgs.sort(key=lambda m: m.get("t") or 0)
+        hot = [m for m in msgs if m.get("tag") in ("구매 의사", "문의", "관심")]  # positive answers and questions about the data
+        out.append({"shop": shop, "owner": any(m["who"] == "owner" for m in msgs), "last": msgs[-1].get("t") if msgs else 0,
+                    "hot": len(hot), "status": next((m["tag"] + " (사장님)" for m in reversed(msgs) if m.get("tag") and m["who"] == "owner"),  # the owner's word
+                                   next((m["tag"] for m in reversed(msgs) if m.get("tag")), "")),  # outranks its agent's
+                    "opens": sum(m["who"] == "open" for m in msgs), "msgs": msgs})
+    out.sort(key=lambda x: (not x["owner"], not x["hot"], -(x["last"] or 0)))
+    return out
+
+
 def head_to_head(cfg, first):
     """Us against the board's #1 on the items above, last 24 h where it is a rate."""
     import market_db
@@ -687,7 +742,8 @@ def collect(cfg):
             "sales": market_db.jsonl(idd / "sales.jsonl")[-10:][::-1],
             "outreach": [{k: r.get(k) for k in ("t", "shop", "answer", "error")} for r in market_db.jsonl(cfg["dir"] / "logs" / "outreach.jsonl")[-25:][::-1]],
             "offer": {"shops": len(eo.get("shops") or []), "sent": len(eo.get("sent") or {}), "approved": bool(eo.get("approved"))},
-            "launch": read_json(idd / "launch.json", None)}
+            "launch": read_json(idd / "launch.json", None),
+            "threads": infodesk_threads(cfg)}
     except Exception as e:  # noqa: BLE001
         extra["errors"].append(f"infodesk: {type(e).__name__}: {e}")
     sc = read_json(cfg["state_dir"] / "scorecard.json", None)           # the goals in numbers (ops/scorecard.py)

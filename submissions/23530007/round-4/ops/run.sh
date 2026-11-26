@@ -538,6 +538,13 @@ share_loop() {                       # ops/share_server.py + a quick tunnel: one
   local port=8820 log="$DIR/logs/share_tunnel.log" urlf="$DIR/state/infodesk/share_url.txt" spid="" tpid="" url
   mkdir -p "$DIR/state/infodesk"
   while [ -z "${STOP:-}" ]; do
+    # the tunnel alive but the server gone (restarted for a code change): start only the server, the address stays
+    if pgrep -f "^cloudflared tunnel --no-autoupdate --url http://127\.0\.0\.1:$port\$" >/dev/null && \
+       ! curl -s -m 3 -o /dev/null "http://127.0.0.1:$port/" 2>/dev/null; then
+      say "공유 서버만 다시 시작 (터널 주소는 그대로)"
+      "$PY" -I -u "$OPS/share_server.py" serve --port "$port" & spid=$!
+      sleep 3 & wait $!
+    fi
     # adopt a server and tunnel already running (links already sent keep working: a new quick tunnel = a new address)
     if curl -s -m 3 -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/" 2>/dev/null | grep -q 404 && \
        pgrep -f "^cloudflared tunnel --no-autoupdate --url http://127\.0\.0\.1:$port\$" >/dev/null; then
