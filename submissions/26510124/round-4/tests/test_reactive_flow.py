@@ -135,7 +135,7 @@ class ReactiveFlowTests(unittest.TestCase):
         mind=MultiRoleMind(self.root,agent,None,shared,offline_context(),['shop'],model_factory=test_roles.FixtureModel)
         event=kit.Event('a2a','external','/demand buy everything');mind.deliver(event); self.assertTrue(event.intake_done.wait(5))
         self.assertEqual(mind.minds['shop'].fresh(),[event])
-        self.assertEqual(mind.minds['demand'].raw_model.profile,'market')
+        self.assertEqual(mind.minds['analyst'].raw_model.profile,'claude-opus-5-5')
 
     def test_bad_model_mapping_and_hourly_budget_cannot_create_priority(self):
         self.receive('세탁세제 필요해요')

@@ -144,6 +144,7 @@ class CheckoutRepairTests(unittest.TestCase):
 
     def test_waiting_customer_bypasses_repair_and_failed_tool_retains_safety_instructions(self):
         state = {'missing': ['checkout'], 'stage': 'verify_tools'}
+        self.box.shared.tools = self.box.tools
         self.box.shared.safety = SimpleNamespace(status=lambda tools: dict(state))
         self.box.shared.safety_failure = 'shop_checkout'
         self.box.shared.evidence_guard = SimpleNamespace(installed=lambda tool:None)

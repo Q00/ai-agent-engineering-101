@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 
 from local_support import ROOT, offline_context
-from role_runtime import MultiRoleMind, SharedToolbox, RoleToolbox
+from role_runtime import MultiRoleMind, SharedToolbox, RoleToolbox, RoleMind, OperationsModel
 from strategy.control import PolicyController
 from strategy.runtime import policy, role_context, seller_terms, closing_terms
 
@@ -181,6 +181,7 @@ class OperationsTests(unittest.TestCase):
         shared = SharedToolbox(root, ctx)
         agent = json.loads((ROOT / "agent.json").read_text())
         mind = MultiRoleMind(root, agent, None, shared, ctx, ["shop", "buyer"], model_factory=DecisionModel)
+        mind.minds["operations"] = RoleMind(mind,"operations",OperationsModel(DecisionModel(agent,root=root),root))
         write_evidence(root, self.data)
         shop = RoleToolbox(shared, "shop")
         # Real official forge/runner; no network/identity/wallet permission.
@@ -220,7 +221,8 @@ class OperationsTests(unittest.TestCase):
             shared = SharedToolbox(root, ctx)
             agent = json.loads((ROOT / "agent.json").read_text())
             mind = MultiRoleMind(root, agent, None, shared, ctx, ["shop"], model_factory=OutcomeModel)
-            ops = mind.minds["operations"]; ops.raw_model.fail = fail
+            ops = RoleMind(mind,"operations",OperationsModel(OutcomeModel(agent,root=root),root))
+            ops.raw_model.fail = fail
             write_evidence(root, self.data)
             with patch("role_runtime.time.time", return_value=self.now):
                 ops.run_once([])

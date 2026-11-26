@@ -299,7 +299,8 @@ def role_context(root, role, now=None):
     cfg = policy()
     data = read_evidence(root, "buyer" if role == "buyer" else "shop", now)
     state = None
-    if role != "buyer":
+    from strategy.buy_plan import enabled as four_roles
+    if role != "buyer" and not four_roles(root):
         from strategy.control import PolicyController
         cfg, state = PolicyController(root, cfg).effective(data, now)
     result = {"round": 4, "objective": "credits", "policy": cfg["buyer" if role == "buyer" else "shop"]}
@@ -329,6 +330,9 @@ def role_context(root, role, now=None):
         except (KeyError, ValueError, TypeError, AttributeError):
             result["calculated_terms"] = {"status": "unavailable", "reason": "Verified cost, grade, fees and order required"}
     result["disabled_until_revalidated"] = cfg["disabled_until_revalidated"]
+    if role != 'buyer':
+        from strategy.buy_plan import constrain
+        result = constrain(root,result,data,now)
     return json.dumps(result, ensure_ascii=False)
 
 

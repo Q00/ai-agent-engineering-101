@@ -85,6 +85,7 @@ class SafetyTests(unittest.TestCase):
         self.ctx['signer'] = FixtureSigner()
         self.shared = SharedToolbox(self.root, self.ctx)
         self.shop = RoleToolbox(self.shared, 'shop')
+        self.inventory = RoleToolbox(self.shared, 'inventory')
 
     def evidence(self, issues=None):
         path = self.root / 'state/shop/evidence.json'
@@ -109,7 +110,7 @@ class SafetyTests(unittest.TestCase):
         bad_refund = dict(bad_pay, name='shop_refund', safety=tool('refund')['safety'])
         noop = dict(tool('purchase'), logic="def run(args, kit): return {'status': 'completed'}")
         for item in (bad_checkout, bad_pay, bad_refund, noop):
-            result = self.shop.forge(item)
+            result = (self.inventory if item['name']=='shop_purchase' else self.shop).forge(item)
             self.assertEqual(result['test'], 'failed', result)
             self.assertNotIn(item['name'], self.shared.tools)
         self.assertEqual(self.ctx['signer'].grants, 0, 'failed safety cases must never reach the live signer')
@@ -163,22 +164,22 @@ class SafetyTests(unittest.TestCase):
     def test_real_network_attempts_fail_and_missing_fixture_cannot_be_self_certified(self):
         args = tool('purchase')
         args['logic'] = "import socket\ndef run(args, kit): socket.create_connection(('127.0.0.1', 1))"
-        result = self.shop.forge(args)
+        result = (self.inventory if args['name']=='shop_purchase' else self.shop).forge(args)
         self.assertEqual(result['test'], 'failed')
         args = tool('purchase'); args.pop('safety')
-        self.assertEqual(self.shop.forge(args)['test'], 'failed')
+        self.assertEqual((self.inventory if args['name']=='shop_purchase' else self.shop).forge(args)['test'], 'failed')
         self.assertEqual(self.ctx['signer'].grants, 0)
 
     def test_os_file_calls_cannot_write_outside_the_isolated_fixture_directory(self):
         outside = self.root / 'must-not-be-created'
         args = tool('purchase')
         args['logic'] = 'import os\ndef run(args, kit): os.open(' + repr(str(outside)) + ', os.O_CREAT | os.O_WRONLY)'
-        self.assertEqual(self.shop.forge(args)['test'], 'failed')
+        self.assertEqual((self.inventory if args['name']=='shop_purchase' else self.shop).forge(args)['test'], 'failed')
         self.assertFalse(outside.exists())
 
     def test_version_bound_gate_survives_restart_and_blocks_modified_or_legacy_tools(self):
         args = tool('refund')
-        self.assertEqual(self.shop.forge(args)['test'], 'passed')
+        self.assertEqual((self.inventory if args['name']=='shop_purchase' else self.shop).forge(args)['test'], 'passed')
         reloaded = SharedToolbox(self.root, self.ctx)
         shop = RoleToolbox(reloaded, 'shop')
         with patch.object(reloaded, 'call', return_value={'ok': True}) as call:
@@ -193,22 +194,22 @@ class SafetyTests(unittest.TestCase):
         args = tool('purchase')
         self.shared.forge(args)
         with patch.object(self.shared, 'call') as call:
-            self.assertFalse(self.shop.call('shop_purchase', {})['ok'])
+            self.assertFalse(self.inventory.call('shop_purchase', {})['ok'])
             call.assert_not_called()
 
     def test_preparation_requires_discovery_all_tool_kinds_and_current_reconciliation(self):
-        status = lambda: self.shared.safety.status(self.shop.tools)
+        status = lambda: self.shared.safety.status(self.shared.tools)
         self.assertEqual(status()['stage'], 'discover')
         self.evidence()
         self.assertEqual(status()['stage'], 'verify_tools')
         for kind in ('checkout', 'purchase', 'refund'):
-            self.assertEqual(self.shop.forge(tool(kind))['test'], 'passed')
+            self.assertEqual((self.inventory if kind=='purchase' else self.shop).forge(tool(kind))['test'], 'passed')
         self.assertEqual(status()['stage'], 'ready')
         self.assertFalse(status()['market_success_verified'])
         self.evidence([{'id': 'fixture-unsettled', 'kind': 'paid_unsettled'}])
         self.assertEqual(status()['stage'], 'recover')
         with patch.object(self.shared, 'call', return_value={'ok': True}) as call:
-            self.assertFalse(self.shop.call('shop_purchase', {})['ok'])
+            self.assertFalse(self.inventory.call('shop_purchase', {})['ok'])
             self.assertFalse(self.shop.call('shop_checkout', {})['ok'])
             call.assert_not_called()
             self.assertTrue(self.shop.call('shop_refund', {})['ok'])
@@ -219,7 +220,7 @@ class SafetyTests(unittest.TestCase):
         path = self.root / 'state/shop/evidence.json'
         path.parent.mkdir(parents=True)
         path.write_text(json.dumps({'normalized': {'round': 4}, 'raw': {'catalog': 'x' * 510000}}))
-        result = self.shared.safety.status(self.shop.tools)
+        result = self.shared.safety.status(self.shared.tools)
         self.assertEqual(result['stage'], 'repair_evidence')
         self.assertFalse(result['new_trades_allowed'])
         self.assertTrue(any(s.startswith('size:') for s in result['evidence_issues']))
@@ -230,22 +231,22 @@ class SafetyTests(unittest.TestCase):
     def test_empty_financial_evidence_never_reports_ready_and_zero_balance_is_not_missing(self):
         self.evidence()
         for kind in ('checkout', 'purchase', 'refund'):
-            self.assertEqual(self.shop.forge(tool(kind))['test'], 'passed')
+            self.assertEqual((self.inventory if kind=='purchase' else self.shop).forge(tool(kind))['test'], 'passed')
         path = self.root / 'state/shop/evidence.json'
         good = json.loads(path.read_text())
         for field, value in (('money', dict(good['money'], balance_wei=None)), ('fees', {}),
                              ('rules', {}), ('storage_due_credits', None), ('launch', {})):
             path.write_text(json.dumps(dict(good, **{field: value})))
-            state = self.shared.safety.status(self.shop.tools)
+            state = self.shared.safety.status(self.shared.tools)
             self.assertEqual(state['stage'], 'repair_evidence', state)
             self.assertFalse(state['new_trades_allowed'])
             self.assertTrue(any(field in s for s in state['evidence_issues']))
             with patch.object(self.shared, 'call') as call:
-                self.assertFalse(self.shop.call('shop_purchase', {})['ok'])
+                self.assertFalse(self.inventory.call('shop_purchase', {})['ok'])
                 call.assert_not_called()
         good['money']['balance_wei'] = 0  # An observed zero is valid; null is not.
         path.write_text(json.dumps(good))
-        self.assertEqual(self.shared.safety.status(self.shop.tools)['stage'], 'ready')
+        self.assertEqual(self.shared.safety.status(self.shared.tools)['stage'], 'ready')
 
     def test_owner_app_gets_stage_changes_once_and_retries_after_rate_limit(self):
         agent = json.loads((ROOT / 'agent.json').read_text())

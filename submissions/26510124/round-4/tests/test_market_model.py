@@ -124,25 +124,18 @@ class MarketModelTests(unittest.TestCase):
             self.model.complete(self.messages)
             self.assertEqual(self.model.health['retry_after'],1300)
 
-    def test_real_role_factory_shares_live_context_and_operations_uses_kit_prefix(self):
+    def test_hybrid_factory_preserves_market_context_and_isolates_cli(self):
+        from claude_model import ClaudeModel
         toolbox = SharedToolbox(self.root, self.ctx)
-        mind = MultiRoleMind(self.root, self.agent, None, toolbox, self.ctx, ['shop'])
-        self.assertEqual(set(mind.minds), {'shop', 'operations', 'marketing', 'demand'})
-        for child in mind.minds.values():
-            self.assertIsInstance(child.raw_model, MarketModel)
-            self.assertIs(child.raw_model.ctx, self.ctx)
-        ops = mind.minds['operations']
-        prepared = {'ready': True, 'version': 1, 'evidence_id': 'fixture-evidence'}
-        response = self.response(choices=[{'finish_reason': 'stop', 'message': {'role': 'assistant', 'content':
-            json.dumps({'thought': 'hold', 'action': 'write_note', 'args': {'text': 'insufficient improvement', 'policy_change': None}})}}])
-        with patch('role_runtime.PolicyController') as controller, patch('role_runtime.read_evidence', return_value={}), \
-                patch.object(ops.raw_model, 'request', return_value=response) as request:
-            controller.return_value.prepare.return_value = prepared
-            ops.run_once([])
-            sent = request.call_args.args[0]
-            self.assertTrue(sent[0]['content'].startswith(WORLD))
-            self.assertIn('operations strategist', sent[0]['content'])
-            controller.return_value.apply.assert_not_called()
+        with patch('claude_model.shutil.which',return_value='/fixture/claude'):
+            mind = MultiRoleMind(self.root, self.agent, None, toolbox, self.ctx, ['shop'])
+        self.assertEqual(set(mind.minds), {'shop','inventory','analyst','marketing'})
+        for role in ('shop','inventory','marketing'):
+            self.assertIsInstance(mind.minds[role].raw_model,MarketModel)
+            self.assertIs(mind.minds[role].raw_model.ctx,self.ctx)
+        self.assertIsInstance(mind.minds['analyst'].raw_model,ClaudeModel)
+        self.assertIsNone(mind.minds['analyst'].toolbox)
+        self.assertEqual(mind.minds['analyst'].raw_model.model,'claude-opus-5-5')
 
     def test_deployment_requires_open_desk_and_market_profiles_without_claude(self):
         (self.root / 'agent.json').write_text(json.dumps(self.agent))
@@ -153,6 +146,6 @@ class MarketModelTests(unittest.TestCase):
                 else:
                     with self.assertRaisesRegex(ValueError, 'unavailable'): check_model_desk(self.root)
                 subprocess.assert_not_called()
-        self.agent['role_models']['operations'] = {'backend': 'claude-cli'}
+        self.agent['role_models']['inventory'] = {'backend': 'claude-cli'}
         (self.root / 'agent.json').write_text(json.dumps(self.agent))
         with self.assertRaisesRegex(ValueError, 'profiles'): check_model_desk(self.root)

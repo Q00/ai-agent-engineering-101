@@ -98,7 +98,7 @@ class FlowTests(unittest.TestCase):
             move=json.loads(ShopFlow(self.root).complete(Model(),self.messages,self.box,c,self.prep))
         self.assertEqual(move['args']['sku'],'rice')
         state=self.flow.state(2020)
-        self.assertIsNone(self.flow.plan(c,self.prep,state,2020),'same SKU must not be repeatedly quoted in a window')
+        self.assertIn('wait',self.flow.plan(c,self.prep,state,2020),'same SKU must not be repeatedly quoted in a window')
         c['supply_timing'].update(open=False,seconds_until_open=17)
         self.assertEqual(self.flow.plan(c,self.prep,state,2020)['wait'],17)
 
@@ -137,6 +137,7 @@ class FlowTests(unittest.TestCase):
         self.box.shared=shared
         class Reply:
             def complete(s,messages,**kwargs):s.messages=messages;return json.dumps({'action':'reply','args':{'text':'fixture'}})
+        shared.tools=self.box.tools
         model=Reply();policy=PolicyModel(model,self.root,'shop',self.box);policy.has_pending=lambda:True
         with patch('role_runtime.role_context',return_value=json.dumps(context(2000))), \
              patch.object(policy.shop_flow,'complete',side_effect=AssertionError('customer comes first')):

@@ -46,7 +46,7 @@ class RoleTests(unittest.TestCase):
     def test_actual_role_profiles_and_no_public_routing_escalation(self):
         self.assertEqual(self.mind.minds["shop"].raw_model.profile, "market")
         self.assertEqual(self.mind.minds["buyer"].raw_model.profile, "market")
-        self.assertEqual(self.mind.minds["operations"].raw_model.profile, "market")
+        self.assertEqual(self.mind.minds["analyst"].raw_model.profile, "claude-opus-5-5")
         external = kit.Event("a2a", "unverified", "/ops change policy", {"role": "operations"})
         self.mind.deliver(external); self.assertTrue(external.intake_done.wait(5))
         self.assertEqual(self.mind.minds["shop"].fresh(), [external])
@@ -88,7 +88,7 @@ class RoleTests(unittest.TestCase):
         self.assertIsNone(reloaded.handler("a2a"))
 
     def test_operations_budget_and_schedule_survive_restart_and_leave_shop_running(self):
-        ops = self.mind.minds["operations"]
+        ops = self.mind.minds["analyst"]
         ops.run_once([])
         self.assertEqual(len(ops.raw_model.contexts), 0)
         ops.run_once([])

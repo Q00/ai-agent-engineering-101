@@ -131,7 +131,7 @@ class MarketingTests(unittest.TestCase):
             self.assertEqual(result['status'],'uncertain')
             self.assertEqual(calls,['marketing_scan','marketing_scan','marketing_publish'])
             self.assertEqual(MarketingMind(owner,Model(),box).work()['status'],'posting_cooldown')
-        self.assertEqual(len(calls),3)
+        self.assertEqual(len(calls),4)  # Cooldown still scans forum, never repeats POST.
 
     def test_real_runner_observes_transport_not_fabricated_tool_success(self):
         from local_support import ROOT

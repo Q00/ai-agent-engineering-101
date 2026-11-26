@@ -67,7 +67,7 @@ class RepairBudgetTests(unittest.TestCase):
             shop.raw_model.outputs = [decision('sleep', seconds=30)]
             with patch.object(setup.toolbox.safety, 'status', return_value=dict(base, stage=stage, missing=[])):
                 shop.run_once([])
-        self.assertEqual(len(shop.raw_model.contexts), 2)
+        self.assertEqual(len(shop.raw_model.contexts), 1)  # Ready idle sales desk needs no LLM call.
         self.assertTrue(budget.status()['backoff'])
         self.assertIsNotNone(budget.admit('shop_evidence'), 'normal work must not reset forge limits')
 

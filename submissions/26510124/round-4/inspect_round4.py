@@ -24,7 +24,7 @@ names=['agent.json','card.json','role_runtime.py','market_model.py','tool_recove
        '.local/purchase-repair.json','.local/purchase-repair-result.json','.local/purchase-repair-resolution.json',
        '.local/checkout-repair.json','.local/checkout-repair-result.json','.local/shop-flow.json',
        'marketing_agent.py','marketing_runner.py','.local/marketing.json',
-       'demand_agent.py','strategy/reactive.py','.local/demand-agent.json','.local/demand-inbox.json',
+       'analyst_agent.py','claude_model.py','strategy/buy_plan.py','.local/analyst-state.json','.local/buy-plan.json','.local/strategy-forum.json','demand_agent.py','strategy/reactive.py','.local/demand-agent.json','.local/demand-inbox.json',
        '.local/shop-identity.json','.local/wallet-attempts.jsonl','.local/customer-demand.json',
        'logs/agent-kit.log','logs/forge.jsonl','logs/react.jsonl','logs/tool-safety.jsonl','logs/app.jsonl',
        'logs/model-health.jsonl']

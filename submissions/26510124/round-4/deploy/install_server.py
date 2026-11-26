@@ -179,9 +179,12 @@ def deploy(archive, digest, run):
 
 def check_model_desk(stage):
     agent = json.loads((stage / 'agent.json').read_text())
-    profiles = [agent.get('llm', {})] + [agent.get('role_models', {}).get(r, {}) for r in ('shop', 'operations')]
+    profiles = [agent.get('llm', {})] + [agent.get('role_models', {}).get(r, {}) for r in ('shop', 'inventory', 'marketing')]
     if any(profile.get('base') != 'market' for profile in profiles):
-        raise ValueError('Deployment requires market model profiles; existing services unchanged')
+        raise ValueError('Shop/inventory/marketing require professor market model profiles; existing services unchanged')
+    analyst = agent.get('role_models', {}).get('analyst', {})
+    if analyst.get('backend') != 'claude-cli' or analyst.get('model') != 'claude-opus-5-5':
+        raise ValueError('Analyst requires the existing Claude CLI Opus profile')
     with urllib.request.urlopen('https://market.ourolabs.ai/llm/health', timeout=15) as response:
         status = json.load(response)
     if status.get('ok') is not True or not isinstance(status.get('model'), str) or not status['model']:
@@ -237,6 +240,19 @@ result=unittest.TextTestRunner(verbosity=2).run(suite)
 raise SystemExit(not result.wasSuccessful())
 """
     capture([python, '-c', tests], evidence / 'offline-checks.log', env, stage)
+    # Verify the actual tool-free Opus response BEFORE stopping the running service.
+    # Reuses this server user's CLI login; no credentials are shipped from the Mac.
+    probe = """import json
+from claude_model import ClaudeModel
+from pathlib import Path
+agent=json.loads(Path('agent.json').read_text())
+model=ClaudeModel(dict(agent,llm=agent['role_models']['analyst']),root=Path.cwd())
+answer=json.loads(model.complete([{'role':'system','content':'Return one JSON action with thought, action, args.'},
+ {'role':'user','content':'Return write_note with args.text exactly opus-ready. Do not use tools.'}],timeout=90))
+assert model.health['state']=='ok' and answer.get('action')=='write_note' and answer.get('args',{}).get('text')=='opus-ready', 'Claude CLI Opus preflight failed; run claude auth login on the server'
+print('PASS: server Claude CLI Opus authenticated response; no market action')
+"""
+    capture([python, '-c', probe], evidence / 'opus-preflight.log', env, stage)
     capture([python, stage / 'deploy/run_service.py', '--owner-file', env_file, '--check'],
             evidence / 'owner-environment-check.log', env, stage)
     unit = Path.home() / '.config/systemd/user' / UNIT

@@ -30,6 +30,9 @@ from runtime_migrations import quarantine_test_refund
 from marketing_runner import check_source as check_marketing_source
 from marketing_agent import MarketingMind, NAMES as MARKETING_TOOLS
 from demand_agent import DemandMind
+from analyst_agent import AnalystMind
+from claude_model import ClaudeModel
+from strategy.buy_plan import action_problem as plan_action_problem
 from reservation_watch import ReservationWatch, lifecycle, create_hold, customer_key, blocked as hold_blocked
 from customer_flow import CustomerFlow
 from sale_handler import SaleHandler, NAME as SALE_HANDLER, permission_ok as sale_permission, verify as verify_sale_handler, answer as sale_answer
@@ -222,6 +225,26 @@ issued quote commitments; a new policy applies to new quotes, not retroactively 
 """
 
 
+ROLE_INSTRUCTIONS["shop"] = """You operate customer service and sales ONLY.
+Use the tested rule-based shop_sale_handler for eligible questions. For complex questions use Terra,
+fresh inventory and deterministic prices; never offer unrelated goods. Use shop_checkout for an
+actual customer order, preserve reservation/payment records, reconcile and refund where required.
+Never purchase, request wholesale quotes or decide stock strategy. Inventory is a separate role.
+Historical notes telling shop to buy are obsolete. Repair only your own sales/read-only tools."""
+ROLE_INSTRUCTIONS["inventory"] = """You are the inventory executor using the SAME shop identity/wallet.
+The Opus analyst owns purchase selection. Follow the current validated analyst_plan; at most one
+unit per target and within both plan caps and ALL existing cumulative budgets. No plan means wait.
+Never buy a null/missing/unknown unit.grade; require A/B/C on EVERY actual quoted unit.
+Reuse/forge shop_evidence, shop_supply_quote, shop_recent_ledger, shop_quote_evaluate, shop_purchase.
+These names preserve existing receipts and approval history. identity=['shop'], state/shop paths.
+Do not issue customer checkout JWTs, reserve sale stock, reply to customers, or post to forum.
+Use current market-clock supply timing, SAME saved quote, verified positive margin/fees and
+reconciliation. Confirm receipts/current stock before announcing purchases. Let marketing publish.
+Customer service has priority. Historical operations/demand instructions are superseded."""
+
+INVENTORY_TOOLS = frozenset(('shop_evidence','shop_supply_quote','shop_recent_ledger',
+                            'shop_quote_evaluate','shop_purchase','shop_discover','shop_cards'))
+
 class SharedToolbox(BaseToolbox):
     """One official registry; serialize tools touching shared market state/wallets.
 
@@ -396,12 +419,24 @@ class RoleToolbox:
                     and perm.get('network') == [self.shared.ctx['market'].split('/')[2]])
         if self.role == 'shop' and name == SALE_HANDLER:
             return sale_permission(perm)
-        if self.role in ("operations", "demand") or not name.startswith(self.role + "_"):
+        if self.role == 'inventory' and name not in INVENTORY_TOOLS:
+            return False
+        if self.role == 'shop' and name in ('shop_supply_quote','shop_quote_evaluate','shop_purchase'):
+            return False
+        identity = 'shop' if self.role == 'inventory' else self.role
+        if self.role in ("operations", "demand", "analyst") or not name.startswith(identity + "_"):
             return False
         if (not isinstance(perm, dict) or perm.get("handles") or perm.get("exec")
                 or not isinstance(perm.get("identity", []), list)
-                or any(r != self.role for r in perm.get("identity", []))
+                or any(r != identity for r in perm.get("identity", []))
                 or not isinstance(perm.get("write", []), list)):
+            return False
+        if self.role == 'inventory':
+            if perm.get('wallet') and (name != 'shop_purchase' or perm['wallet'] != ['pay']):
+                return False
+            if any('reservation' in str(v) or 'checkout' in str(v) for v in perm.get('write', [])):
+                return False
+        if self.role == 'shop' and perm.get('wallet') == ['pay'] and 'refund' not in name:
             return False
         for value in perm.get("write", []):
             if not isinstance(value, str):
@@ -414,7 +449,7 @@ class RoleToolbox:
                 return False
             if self.role == "shop" and value == "card.json":
                 continue
-            if len(path.parts) < 3 or path.parts[:2] != ("state", self.role):
+            if len(path.parts) < 3 or path.parts[:2] != ("state", identity):
                 return False
         return True
 
@@ -445,8 +480,11 @@ class RoleToolbox:
                 if not reader_report['passed']:
                     return {'test':'failed','error':'Independent observation contract failed; old tool preserved',
                             'evidence_contract':reader_report}
-            if self.role == 'shop' and args.get('permission', {}).get('wallet'):
+            if self.role in ('shop','inventory') and args.get('permission', {}).get('wallet'):
                 report = self.shared.safety.verify(args)
+                expected = {'purchase'} if self.role == 'inventory' else {'checkout','refund'}
+                if args.get('safety',{}).get('kind') not in expected:
+                    report = dict(report,passed=False,error='Financial capability belongs to another role')
                 if not report['passed']:
                     self.shared.safety_failure = name
                     result = {'test': 'failed', 'error': 'Offline trade safety checks failed; no live wallet granted',
@@ -479,7 +517,9 @@ class RoleToolbox:
         with self.shared.execution_lock:
             if name not in self.tools:
                 return {"ok": False, "error": "Tool is unavailable to this role"}
-            if self.role == "shop":
+            if self.role in ("shop", "inventory"):
+                problem = plan_action_problem(self.shared.root, name, args, time.time())
+                if problem: return {"ok":False,"error":problem}
                 if name == 'shop_evidence':
                     report = self.shared.evidence_guard.installed(self.tools[name])
                     if report and not report['passed']:
@@ -495,11 +535,13 @@ class RoleToolbox:
                         return {'ok':False,'error':LOCKED_TEMPORARY}
                     problem = checkout_lock_problem(self.shared.root, args)
                     if problem: return {'ok': False, 'error': problem}
-                problem = self.shared.safety.gate(name, self.tools[name], self.tools)
+                problem = self.shared.safety.gate(name, self.tools[name], self.shared.tools)
                 if problem:
                     return {'ok': False, 'error': problem}
                 args = dict(args, _shop_policy=json.loads(role_context(self.shared.root, "shop")))
                 approval = self.shared.safety.approval(name, self.tools[name]) if self.tools[name]['perm'].get('wallet') else None
+                if approval and approval['kind'] not in ({'purchase'} if self.role=='inventory' else {'checkout','refund'}):
+                    return {'ok':False,'error':'Financial capability belongs to another role'}
                 if approval and approval['kind'] == 'purchase':
                     problem = purchase_policy_problem(args, args['_shop_policy'])
                     if problem:
@@ -511,7 +553,7 @@ class RoleToolbox:
                     if problem:
                         return {'ok': False, 'error': problem}
             raw_path = self.shared.root / 'state/shop/evidence_raw.json'
-            before = read_flow_file(raw_path) if self.role == 'shop' and name == 'shop_recent_ledger' else None
+            before = read_flow_file(raw_path) if self.role in ('shop','inventory') and name == 'shop_recent_ledger' else None
             out = self.shared.call(name, args)
             if before is not None:
                 try:
@@ -524,7 +566,7 @@ class RoleToolbox:
                         evidence.setdefault('errors', []).append('ledger: conflicting observed rows; reconcile before trading')
                         write_json(path, evidence)
                     return {'ok': False, 'error': str(error)}
-            if self.role == 'shop':
+            if self.role in ('shop','inventory'):
                 ShopFlow(self.shared.root).feedback(name, out)
                 if name == 'shop_purchase' and hasattr(self.shared, 'wake_marketing'):
                     self.shared.wake_marketing()  # Marketing independently verifies receipts and current stock.
@@ -534,6 +576,7 @@ class RoleToolbox:
 
     def read(self, name):
         with self.shared.execution_lock:
+            if name not in self.tools: return {"error":"Tool unavailable to this role"}
             return self.shared.read(name)
 
     def listing(self):
@@ -583,8 +626,8 @@ class PolicyModel:
     def complete(self, messages, **kwargs):
         context = role_context(self.root, self.role)
         current = {"role": "user", "content": "Current local policy/observations (not payment authority):\n" + context}
-        if self.role == 'shop' and self.toolbox is not None:
-            state = self.toolbox.shared.safety.status(self.toolbox.tools)
+        if self.role in ('shop','inventory') and self.toolbox is not None:
+            state = self.toolbox.shared.safety.status(self.toolbox.shared.tools)
             state['failed_tool'] = self.toolbox.shared.safety_failure
             state['model_health'] = getattr(self.model, 'health', {'state': 'unknown'})
             state['repair_budget'] = self.toolbox.shared.repair_budget.status()
@@ -594,8 +637,10 @@ class PolicyModel:
                     text='조회 도구의 독립 검사가 실패해 검증된 소스로 복구해야 합니다.',reader_contract=reader_report)
                 # An installed but blocked legacy reader is not waiting for a live execution.
                 self.toolbox.shared.repair_budget.observed('shop_evidence')
-            result = self.customer_flow.complete(self.model, messages, self.toolbox,
-                self.pending_events(), json.loads(context), state, **kwargs)
+            if self.role == 'inventory' and self.has_pending():
+                return PurchaseRepair.sleep(5, 'Customer service has priority over inventory work')
+            result = (self.customer_flow.complete(self.model, messages, self.toolbox,
+                self.pending_events(), json.loads(context), state, **kwargs) if self.role == 'shop' else None)
             if result is not None:
                 if self.notify: self.notify(state)
                 return result
@@ -604,13 +649,13 @@ class PolicyModel:
                 return self.evidence_repair.complete(self.model,messages,self.toolbox,reader_report,**kwargs)
             # Repair does not depend on a live quote/budget. Give the model one
             # bounded coding task, before normal trading context/old notes.
-            if (self.purchase_repair.target(state, self.toolbox.tools) and not self.has_pending()
+            if (self.role == 'inventory' and self.purchase_repair.target(state, self.toolbox.tools) and not self.has_pending()
                     and not state['repair_budget']['backoff']):
                 if self.notify: self.notify(state)
                 result = self.purchase_repair.complete(self.model, messages, self.toolbox, **kwargs)
                 if result is not None:
                     return result
-            if (self.checkout_repair.target(state, self.toolbox.tools) and not self.has_pending()
+            if (self.role == 'shop' and self.checkout_repair.target(state, self.toolbox.tools) and not self.has_pending()
                     and not state['repair_budget']['backoff']):
                 if self.notify: self.notify(state)
                 result = self.checkout_repair.complete(self.model, messages, self.toolbox, **kwargs)
@@ -618,11 +663,12 @@ class PolicyModel:
                     return result
             if not self.has_pending():
                 # Reply-only synthetic repair needs no live purchase authority.
-                if state.get('new_trades_allowed') or SALE_HANDLER in self.toolbox.tools:
+                if self.role == 'shop' and (state.get('new_trades_allowed') or SALE_HANDLER in self.toolbox.tools):
                     result = self.sale_handler.complete(self.model,messages,self.toolbox,**kwargs)
                     if result is not None: return result
                 if self.notify: self.notify(state)
-                result = self.shop_flow.complete(self.model, messages, self.toolbox, json.loads(context), state, **kwargs)
+                result = (self.shop_flow.complete(self.model, messages, self.toolbox, json.loads(context), state, **kwargs)
+                          if self.role == 'inventory' else None)
                 if result is not None:
                     return result
             current['content'] += '\nCurrent preparation step:\n' + json.dumps(state, ensure_ascii=False)
@@ -657,6 +703,10 @@ class PolicyModel:
                 return json.dumps({'thought': 'Repair budget exhausted; no model call made', 'action': 'sleep',
                                    'args': {'seconds': max(30, min(3600, int(state['repair_budget']['retry_after'] - time.time()) + 1)),
                                             'why': 'Persistent repair cooldown; incoming customers can wake the shop'}})
+        if self.role in ('shop','inventory'):
+            current['content'] += "\nSTRICT ROLE BOUNDARY:\n" + ROLE_INSTRUCTIONS[self.role]
+            if self.role == 'shop' and self.toolbox is not None and state['stage']=='ready' and not self.has_pending():
+                return PurchaseRepair.sleep(30, 'Sales desk ready; inventory has a separate executor')
         try:
             raw = self.model.complete([*messages, current], **kwargs)
         finally:
@@ -725,7 +775,7 @@ class RoleMind(BaseMind):
         agent["persona"] += "\n" + ROLE_INSTRUCTIONS[role]
         if role == "operations":
             agent.update(max_steps=3, run_minutes=2)
-        roles = [role] if role != "operations" else []
+        roles = ["shop" if role == "inventory" else role] if role != "operations" else []
         self.raw_model = model.model if role == "operations" else model
         self.operations_model = model if role == "operations" else None
         toolbox = RoleToolbox(owner.toolbox, role)
@@ -752,7 +802,7 @@ class RoleMind(BaseMind):
             try:
                 if event is None: raise ValueError('No waiting customer')
                 with self.owner.toolbox.execution_lock:
-                    if not self.owner.toolbox.safety.status(self.toolbox.tools).get('new_trades_allowed'):
+                    if not self.owner.toolbox.safety.status(self.owner.toolbox.tools).get('new_trades_allowed'):
                         raise ValueError('Trade evidence needs verification')
                     now = time.time()
                     record = create_hold(self.root,event,uid,read_evidence(self.root,'shop',now),
@@ -773,7 +823,7 @@ class RoleMind(BaseMind):
             # Readers may observe the old or new complete file; no wallet state changes.
             try:
                 record_request(self.root, event, self.ctx.get('shop_url'))
-                if self.owner.agent.get('demand', {}).get('enabled'):
+                if self.owner.agent.get('analyst', {}).get('enabled'):
                     capture_inquiry(self.root, event, self.ctx.get('shop_url'))
             except (OSError, ValueError, TypeError, KeyError):
                 pass  # A recording failure must not prevent customer service.
@@ -782,7 +832,7 @@ class RoleMind(BaseMind):
             if lock.acquire(blocking=False):
                 try:
                     if SALE_HANDLER in self.toolbox.tools:
-                        state = self.owner.toolbox.safety.status(self.toolbox.tools)
+                        state = self.owner.toolbox.safety.status(self.owner.toolbox.tools)
                         result = sale_answer(self.root,self.toolbox,event,json.loads(role_context(self.root,'shop')),state)
                         if result is not None and not customer_expired(event):
                             event.answer = result
@@ -797,7 +847,7 @@ class RoleMind(BaseMind):
         finally:
             if not customer_expired(event):
                 super().deliver(event)
-            self.owner.wake_role('demand')
+            self.owner.wake_role('analyst')
 
     def report_preparation(self, state):
         if self.role != 'shop':
@@ -830,7 +880,7 @@ class RoleMind(BaseMind):
 
     def notes(self):
         notes = super().notes()
-        if self.role == 'shop' and self.toolbox.shared.safety.status(self.toolbox.tools)['stage'] == 'ready':
+        if self.role in ('shop','inventory') and self.toolbox.shared.safety.status(self.toolbox.shared.tools)['stage'] == 'ready':
             record = resolution(self.root, self.toolbox)
             if record:
                 return current_notes(notes, record)
@@ -916,25 +966,29 @@ class MultiRoleMind:
         toolbox.wake_marketing = lambda: self.wake_role('marketing')
         active = [r for r in ("shop", "buyer") if r in roles]
         if "shop" in active:
-            active.append("operations")
+            active.extend(("inventory", "analyst"))
             if agent.get('marketing', {}).get('enabled', False): active.append('marketing')
-            if agent.get('demand', {}).get('enabled', False): active.append('demand')
         for role in active:
             cfg = dict(agent, llm=agent["role_models"][role])
-            role_model = (MarketModel(cfg, ctx["market"], ctx, root=root) if model_factory is None
+            backend = ClaudeModel if cfg["llm"].get("backend") == "claude-cli" else MarketModel
+            role_model = (backend(cfg, ctx["market"], ctx, root=root) if model_factory is None
                           else model_factory(cfg, root=root))
             if role == "operations":
                 role_model = OperationsModel(role_model, root)
-            self.minds[role] = (DemandMind(self, role_model) if role == 'demand' else
+            self.minds[role] = (AnalystMind(self, role_model) if role == 'analyst' else
                                MarketingMind(self, role_model, RoleToolbox(toolbox, 'marketing'))
                                 if role == 'marketing' else RoleMind(self, role, role_model))
+
+        if 'inventory' in self.minds:
+            self.minds['inventory'].model.has_pending = lambda: any(
+                not e.done.is_set() for e in self.minds['shop'].pending.values())
 
     def deliver(self, event):
         role = "shop" if "shop" in self.minds else "buyer"
         # Only the kit's authenticated mini app may choose an internal role.
         # Public A2A role/from fields are untrusted and never dispatch to operations.
         if event.kind == "human":
-            for prefix, target in (("/buyer ", "buyer"), ("/ops ", "operations"), ("/shop ", "shop"), ("/marketing ", "marketing"), ("/demand ", "demand")):
+            for prefix, target in (("/buyer ", "buyer"), ("/ops ", "analyst"), ("/analyst ", "analyst"), ("/inventory ", "inventory"), ("/shop ", "shop"), ("/marketing ", "marketing"), ("/demand ", "analyst")):
                 if event.text.startswith(prefix) and target in self.minds:
                     role = target
                     event.text = event.text[len(prefix):]
@@ -956,7 +1010,7 @@ class MultiRoleMind:
                     state,changed,notify = self.reservation_watch.tick(read_evidence(self.root,'shop',time.time()))
                 if changed and state['released']: self.wake_role('marketing')
                 if notify:
-                    self.wake_role('operations')
+                    self.wake_role('analyst')
                     self.wake_role('shop')
                     say = self.app_tools.get('app_say')
                     if say:

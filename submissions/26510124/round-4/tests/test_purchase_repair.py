@@ -95,6 +95,7 @@ class PurchaseRepairTests(unittest.TestCase):
                                  evidence_guard=SimpleNamespace(installed=lambda tool:None), safety_failure=None, ctx={'market': 'https://fixture.invalid'},
                                  repair_budget=SimpleNamespace(status=lambda: {'backoff': False}))
         box = SimpleNamespace(shared=shared, tools={'shop_purchase': {'perm': {'wallet': ['pay']}}})
+        shared.tools = box.tools
         model = Model('reply')
         policy = PolicyModel(model, self.root, 'shop', box)
         policy.has_pending = lambda: True
@@ -131,7 +132,7 @@ class PurchaseRepairTests(unittest.TestCase):
 
     def test_live_failure_invalidates_old_pass_and_enters_focused_repair(self):
         shared = SharedToolbox(self.root, offline_context())
-        box = RoleToolbox(shared, 'shop')
+        box = RoleToolbox(shared, 'inventory')
         args = tool('purchase')
         self.assertEqual(box.forge(args)['test'], 'passed')
         self.assertIsNotNone(shared.safety.approval('shop_purchase', box.tools['shop_purchase']))
@@ -142,14 +143,14 @@ class PurchaseRepairTests(unittest.TestCase):
             self.assertIsNone(shared.safety.approval('shop_purchase', box.tools['shop_purchase']))
             self.assertIn('purchase', state['missing'])
             self.assertTrue(PurchaseRepair.target(state, box.tools))
-            policy = PolicyModel(Model(), self.root, 'shop', box)
+            policy = PolicyModel(Model(), self.root, 'inventory', box)
             with patch.object(policy.purchase_repair, 'complete', return_value='focused') as focused:
                 self.assertEqual(policy.complete(self.messages), 'focused')
                 focused.assert_called_once()
 
     def test_resolution_is_bound_to_replacement_and_preserves_original_and_new_incidents(self):
         shared = SharedToolbox(self.root, offline_context())
-        box = RoleToolbox(shared, 'shop')
+        box = RoleToolbox(shared, 'inventory')
         self.assertEqual(box.forge(tool('purchase'))['test'], 'passed')
         approval = shared.safety.approval('shop_purchase', box.tools['shop_purchase'])
         original = 'old estimate_quote failure\ncustomer refund still pending\n'

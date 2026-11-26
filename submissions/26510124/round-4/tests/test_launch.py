@@ -146,11 +146,11 @@ class LaunchTests(unittest.TestCase):
             agent = json.loads((ROOT / 'agent.json').read_text()); agent['max_steps'] = 3
             shared = SharedToolbox(root, ctx)
             mind = MultiRoleMind(root, agent, None, shared, ctx, ['shop'], model_factory=ScriptedModel)
-            self.assertEqual(set(mind.minds), {'shop', 'operations', 'marketing', 'demand'})
+            self.assertEqual(set(mind.minds), {'shop', 'inventory', 'analyst', 'marketing'})
             with patch('role_runtime.time.time', return_value=20000):
-                mind.minds['operations'].run_once([])
+                mind.minds['analyst'].run_once([])
                 mind.minds['shop'].run_once([])
-            self.assertEqual(mind.minds['operations'].raw_model.calls, 0)
+            self.assertEqual(mind.minds['analyst'].raw_model.calls, 0)
             self.assertEqual(mind.minds['shop'].raw_model.calls, 3)
             self.assertIn('shop_launch_fixture', shared.tools)
             records = [json.loads(line) for line in (root / 'logs/forge.jsonl').read_text().splitlines()]

@@ -32,7 +32,8 @@ def record_request(root, event, source):
 def observed_demand(root, saved, data):
     rows = list(data.get('demand_signals') or [])
     from strategy.reactive import demand_signals
-    rows.extend(demand_signals(root,time.time(),data.get('catalog',{})))
+    from strategy.buy_plan import enabled, signals
+    rows.extend(signals(root,time.time()) if enabled(root) else demand_signals(root,time.time(),data.get('catalog',{})))
     try:
         path = Path(root) / '.local/customer-demand.json'
         if path.stat().st_size <= 200_000: rows.extend(json.loads(path.read_text()))

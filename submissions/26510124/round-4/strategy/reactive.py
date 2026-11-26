@@ -75,7 +75,10 @@ def catalog_candidates(text, catalog):
     scored = []
     for sku, item in catalog.items():
         tokens = set(re.findall(r'[가-힣A-Za-z]{2,}', item.get('name','')+' '+item.get('category','').split('>')[-1]))-stop
-        matches = [t for t in tokens if t.lower() in normalized]
+        # Standalone one-syllable staples are real product names, not stop words.
+        short = {t for t in ('쌀','김','물','빵','떡','햄','파','무')
+                 if t in item.get('name','') and re.search(r'(?<![가-힣])'+t+r'(?=$|\s|[0-9]|은|이|을|도|좀|로)', text)}
+        matches = [t for t in tokens if t.lower() in normalized] + list(short)
         score = 10000 if sku in text else sum(len(t)**2 for t in matches)
         if score: scored.append((score, sku, item))
     return [dict(item, sku=sku) for _,sku,item in sorted(scored,key=lambda x:(-x[0],x[1]))[:16]]
@@ -110,7 +113,9 @@ def demand_signals(root, now, catalog):
 
 def arrivals(root, scan, journal, now):
     """Promote only confirmed acquisitions still present in fresh market inventory."""
-    wanted = {g['sku']:g for g in repeated(root,now)}
+    from strategy.buy_plan import enabled, signals
+    wanted = ({r['sku']:{'request_count':max(1,r.get('request_count',0))} for r in signals(root,now)}
+              if enabled(root) else {g['sku']:g for g in repeated(root,now)})
     purchases = read(Path(root)/'state/shop/purchases.json', {})
     if not isinstance(purchases,dict): return []
     confirmed = {u.get('unit') for p in purchases.values() if isinstance(p,dict) and p.get('status')=='confirmed'

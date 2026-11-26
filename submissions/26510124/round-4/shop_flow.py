@@ -103,6 +103,10 @@ class ShopFlow:
         if name == 'shop_quote_evaluate':
             quote = read(self.root/'state/shop/supply_quote.json', {})
             state['evaluation'] = dict(state['last'], quote=(quote.get('response') or {}).get('quote'))
+        if name == 'shop_quote_evaluate' and data.get('status') == 'rejected':
+            sku = quote.get('sku')
+            if sku:
+                state.setdefault('rejections',{})[sku] = {'at':time.time(),'reason':data.get('reason','rejected')}
         save(self.path, state)
 
     def plan(self, context, preparation, state, now):
@@ -119,10 +123,15 @@ class ShopFlow:
             return {'step': step, 'action': 'shop_evidence', 'args': {},
                     'reason': 'Refresh the actual financial/inventory snapshot; keep unknown fields until successful.'}
         if stage != 'ready': return None
+        analyst = context.get('analyst_plan')
+        if analyst is not None and not analyst.get('targets'):
+            return {'wait':60,'reason':'Await a current nonempty validated Opus purchase plan'}
         analysis = context.get('inventory_analysis', {})
         quote = context.get('purchase_handoff', {}).get('quote')
         if quote:
             qid = quote['response']['quote']
+            if analyst is not None and quote['sku'] not in {t['sku'] for t in analyst['targets']}:
+                return {'wait':max(1,quote.get('remaining_seconds',0)+1),'reason':'Old quote outside current analyst plan; never pay'}
             if quote.get('remaining_seconds', 0) < 10:
                 return {'wait': 10, 'reason': 'Quote too close to expiry; never extend it.'}
             evaluated = state.get('evaluation', {})
@@ -161,8 +170,9 @@ class ShopFlow:
         window = str(round(timing['opens_at_local'] - timing['local_minus_market_seconds']))
         used = [q['sku'] for q in state['quotes'] if q['window'] == window]
         if len(used) >= 3: return {'wait': 60, 'reason': 'Three quote attempts in this window; no uncontrolled polling.'}
-        candidates = [c for c in context.get('quote_candidates', []) if c['sku'] not in used]
-        if not candidates: return None
+        rejected={sku for sku,row in state.get('rejections',{}).items() if 0<=now-row['at']<3600}
+        candidates = [c for c in context.get('quote_candidates', []) if c['sku'] not in used and c['sku'] not in rejected]
+        if not candidates: return {'wait':60,'reason':'No untried eligible plan target; respect rejected-SKU cooldown'}
         return {'step': 'quote', 'action': 'shop_supply_quote', 'args': {'sku': candidates[0]['sku']},
                 'window': window, 'reason': 'Unpriced verified demand: get one no-payment quote despite zero pre-evaluation payable budget.'}
 

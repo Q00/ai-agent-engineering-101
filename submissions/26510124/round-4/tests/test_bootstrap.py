@@ -131,14 +131,14 @@ class BootstrapTests(unittest.TestCase):
         ctx = offline_context(); ctx['addresses']['shop'] = self.address; ctx['market'] = 'https://fixture.invalid'
         shared = SharedToolbox(self.root, ctx); shop = RoleToolbox(shared, 'shop')
         for kind in ('checkout', 'purchase', 'refund'):
-            result = shop.forge(api_fixture(kind))
+            result = (RoleToolbox(shared,'inventory') if kind=='purchase' else shop).forge(api_fixture(kind))
             self.assertEqual(result['test'], 'passed', result)
-        status = shared.safety.status(shop.tools, now=20000)
+        status = shared.safety.status(shared.tools, now=20000)
         self.assertEqual(status['stage'], 'ready', status)
         self.assertEqual(status['missing'], [])
         self.assertFalse(status['market_success_verified'])
         self.raw['rpc_nonce_pending'] = {'result': '0x1'}; self.write()
-        self.assertFalse(shared.safety.status(shop.tools, now=20000)['new_trades_allowed'])
+        self.assertFalse(shared.safety.status(shared.tools, now=20000)['new_trades_allowed'])
 
     def test_wallet_attempt_is_recorded_before_execution_even_if_process_crashes(self):
         ctx = offline_context(); ctx['addresses']['shop'] = self.address; ctx['market'] = 'https://fixture.invalid'
