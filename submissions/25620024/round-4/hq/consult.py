@@ -24,7 +24,7 @@ CODEX_HOME = os.environ.get("CODEX_HOME", "/root/.codex-market")
 # until 11-26 04:00 the model wrote free-text pass lines about numbers nobody records, and all 34 verdicts were "unclear".
 KEYS = ["visits", "quoted", "sales", "revenue", "conversion", "checkout_refused", "no_answer", "missing", "deferred", "share",
         "rank", "reviews", "regulars", "stock_skus", "stock_units", "forum_mentions", "forum_mention_share",
-        "cash_net_6h", "cash_net_round", "inv_cost", "expired_6h", "bought_6h", "missing_food"]
+        "cash_net_6h", "cash_net_round", "inv_cost", "expired_6h", "bought_6h", "missing_food", "ab_share"]
 LEVERS = ["", "core_depth", "needs_trials_per_window", "needs_people"]
 SCHEMA = {"type": "object", "additionalProperties": False, "required": ["summary", "verdicts", "proposals"], "properties": {
     "summary": {"type": "string"},
@@ -75,6 +75,11 @@ def main():
     if not metrics:
         raise SystemExit("[consult] no metrics yet; metrics.py runs in the 20-minute HQ job")
     last = metrics[-1]
+    if not a.dry:                                         # cost rules: at most 12 diagnoses a day, none while the market stands still
+        if sum(1 for c in jl(root / "hq" / "consults.jsonl", 60) if c.get("sent") and time.time() - c["ts"] < 86400) >= 12:
+            raise SystemExit("[consult] 12 diagnoses in 24 hours already: skipped")
+        if (last.get("h1") or {}).get("market_sales") == 0 and (last.get("h1") or {}).get("sales") == 0:
+            raise SystemExit("[consult] no sale on the whole market in the last hour: skipped")
     visits = [v for v in jl(root / "data" / "visits.jsonl", 400)
               if str(v.get("from")) not in ("test", "운영자-점검", "서명-점검", "사장님", "본사-SCM", "None", "") and not str(v.get("from")).startswith("guest-")]
     odd = [v for v in visits if v.get("result") in ("missing", "defer", "no_answer") or v.get("step") == "fallback"

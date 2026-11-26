@@ -68,7 +68,7 @@ LINKS = [
  ["게시판 후기", "review_team.py", "hq/forum_state.json", 45, None],
  ["지점장", "미니앱", "logs/app.jsonl", None, None],
  ["metrics.py", "hq/managers.json (승진·강등)", None, None, "planned"],
- ["metrics.py", "장부와 원장 대사", None, None, "planned"],
+ ["시장 원장", "metrics.py", "hq/cash_state.json", 45, None],
  ["게시판 후기", "metrics.py", "hq/metrics.jsonl", 45, None],
 ]
 

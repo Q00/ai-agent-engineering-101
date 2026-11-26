@@ -189,6 +189,16 @@ def main():
     h6["bought_6h"] = bought_6h
     if bought_6h > h6["revenue"] * 1.1:      # owner 11-26: six-hour buying within six-hour sales
         alarms.append(("spend_over_policy", f"6시간 매입 {bought_6h:,} > 6시간 매출 {h6['revenue']:,}: 매입 계획 확인"))
+    # the chain plan -> buy -> ledger, and what the shelf is made of: three faults of 11-26/27 that no number above showed
+    ab = sum(x.get("count", 0) for x in stock if x.get("grade") in ("A", "B"))
+    h6["ab_share"] = round(ab / h6["stock_units"], 2) if h6["stock_units"] else None
+    if h6["stock_units"] >= 20 and h6["ab_share"] < 0.3:
+        alarms.append(("grade_mix", f"진열 {h6['stock_units']}개 중 A·B등급 {ab}개({int(h6['ab_share'] * 100)}%): 손님이 찾는 등급이 비었습니다"))
+    led = sum(1 for ts, k, a_ in ev if k == "supply" and ts > now - 86400)
+    mine = sum(1 for b in book if b.get("type") == "supply" and b.get("status") == "bought" and b.get("ts", 0) > now - 86400)
+    h6["ledger_gap"] = led - mine
+    if ev and abs(led - mine) > 2:
+        alarms.append(("ledger_mismatch", f"24시간 매입: 시장 원장 {led}건, 가게 장부 {mine}건"))
     if waiting or todo:
         alarms.append(("approval_waiting", f"사장님을 기다리는 일: 승인 {len(waiting)}건, 본사 코드 변경 {len(todo)}건 (미니앱 순환 탭)"))
     if med("visits") >= 6 and h1["visits"] < 0.5 * med("visits"): alarms.append(("visits_down", f"방문 {h1['visits']}번/시간, 앞 5시간의 가운데 값 {med('visits')}"))
@@ -206,7 +216,7 @@ def main():
 
     flags_p = root / "hq" / "alarms.json"
     flags = js(flags_p, {})
-    fresh = [(k, why) for k, why in alarms if now - flags.get(k, 0) > 3600]
+    fresh = [(k, why) for k, why in alarms if now - flags.get(k, 0) > 6 * 3600]   # a fault that goes on does not call the model again every hour
     for k, _ in fresh: flags[k] = now
     flags_p.write_text(json.dumps(flags), encoding="utf-8")
 
