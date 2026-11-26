@@ -7,8 +7,8 @@ STOP = set("있어요 있나요 있어 얼마 얼마예요 가격 재고 살게�
 def sale_price(listed, cost, grade, hours, haggle=False):
     # an expired unit is a total loss: in the last 12 h sell below cost to take part of it back
     # (11-26 04:55: over 6 h the gross profit was 20,035 and expiry cost 35,836)
-    if hours is not None and hours < 6:
-        return max(round(listed * 0.35), round(cost * 0.4), 300)
+    if hours is not None and hours < 6:          # 11-26 13:25 user: under 6 h, take even 30% of cost rather than throw it away
+        return max(round(cost * 0.3), 300)
     if hours is not None and hours < 12:
         return max(round(listed * 0.50), round(cost * 0.8))
     # 11-26 02:25: the market sold A/B at a median 0.66-0.70 of list over 3 h (yms979 0.70); ours 0.74 converted 18%. 0.78 until 11-25 16:28, 0.74 until now.

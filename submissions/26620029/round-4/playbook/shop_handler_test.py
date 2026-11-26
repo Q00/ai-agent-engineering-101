@@ -56,7 +56,7 @@ def test(run, kit):
     units.append({"unit": "u-8", "sku": "S7", "name": "자반고등어 1손", "cost": 5000, "grade": "C", "expires_at": now + 3 * 3600})
     sim["catalog"]["S7"] = 9900
     rx = run({"text": "고등어 있어요?", "_sim": sim, "_now": now}, kit)
-    assert rx["data"]["price"] == max(round(9900 * 0.35), 2000), rx            # 3 h left: salvage price
+    assert rx["data"]["price"] == max(round(5000 * 0.3), 300), rx            # 3 h left: salvage price
     rk = run({"text": "공부할 때 먹을 과자 있나요?", "_sim": sim, "_now": now}, kit)
     assert rk["data"]["sku"] == "S6", rk                                       # found by its category
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
