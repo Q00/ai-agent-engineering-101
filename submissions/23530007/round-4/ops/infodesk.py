@@ -198,6 +198,7 @@ def build(cfg, now=None):
                           "weights": bm.get("weights_all"), "top_weights": bm.get("weights"),
                           "limits": "운영자 채점기는 비공개라 이 식은 근사입니다. 같은 기록 간격에서 공개 항목 변화 없이 뒤바뀐 순서가 일부 있어 숨은 항목이 있습니다."}
         out["_consult"] = {}
+        out["_preview"] = {}
         fx = {r["shop"]: r for r in out["finance"]}
         vx = {r["shop"]: r for r in out["voice"]["by_shop"]}
         for n, v in ps.items():
@@ -209,9 +210,53 @@ def build(cfg, now=None):
                              "expired": "폐기를 줄이세요(기한 짧은 묶음 덜 사기)", "deals_6h": "최근 6시간 거래를 늘리세요", "rev_6h": "최근 6시간 매출을 늘리세요",
                              "own_dislikes": "싫어요 받는 포럼 글을 줄이세요", "neg": "손님 불만 글을 줄이세요", "gross_profit": "건당 이익을 늘리세요",
                              "deals_1h": "지금 시간대 거래를 늘리세요", "alive": "가게를 계속 켜 두세요"}.get(f, f"{f} 항목을 개선하세요"))
+            out["_preview"][n] = preview_text(n, v, fx.get(n) or {}, len(tips), fx.get((v.get("vs_above") or {}).get("shop")),
+                                              fx.get((v.get("vs_first") or {}).get("shop")))
             out["_consult"][n] = {"shop": n, "board": v, "finance": fx.get(n), "customer_voice": vx.get(n), "how_to_rise": tips,
                                   "note": "순위 모델 기반 진단(근사): 처음 보는 기록에서 두 가게 순서 적중률은 포럼 글과 같습니다."}
     return out, wallet
+
+
+KO = {"cash": "현금", "lots": "매입 횟수", "stock_cost": "재고 원가", "shelf": "진열 수", "supply": "매입 총액", "expired": "폐기",
+      "deals_6h": "최근 6시간 거래", "rev_6h": "최근 6시간 매출", "deals_1h": "최근 1시간 거래", "networth": "순자산",
+      "gross_profit": "판매 이익", "own_dislikes": "포럼 싫어요", "neg": "손님 불만", "alive": "영업 시간"}
+
+
+def _mask(x):
+    return "█" * max(2, min(12, len(str(x))))
+
+
+def _man(x):
+    return f"{int(round((x or 0) / 10000)):,}만"
+
+
+def preview_text(name, v, fin, ntips, fin_above=None, fin_first=None):
+    """User 11-26: the shop's own diagnosis as a free preview, like the one sent to lee-sungsoo: its own numbers and the
+    neighbours' sales stay visible; the cause, which items, what to do and how much are masked."""
+    fa, ff = fin_above or {}, fin_first or {}
+    lose = ((v.get("vs_above") or {}).get("lose_on") or [])
+    r = v.get("rank")
+    L = [f"{name} 사장님 가게 진단 미리보기 (가린 부분이 실제 진단 내용입니다)", ""]
+    if fin:
+        L.append(f"사장님 가게 (board {r}위): 현금 {_man(fin.get('cash'))} · 재고 원가 ██만 · 하루 거래 {fin.get('deals_24h')}건 · 하루 폐기 ██")
+    if fa and r and r > 1:
+        L.append(f"바로 위 가게 ({r - 1}위): 현금 ███만 · 재고 원가 ██만 · 하루 거래 {fa.get('deals_24h')}건")
+    if ff:
+        L.append(f"1위 가게: 현금 ███만 · 하루 거래 {ff.get('deals_24h')}건")
+    L += ["", "지금 순위를 붙잡고 있는 건 ████████████입니다."]
+    if lose:
+        L.append(f"- 바로 위 가게에 지는 항목 {len(lose)}개 중 가장 큰 건 ████이고, 사장님 가게가 ███.")
+    if fin and fin.get("expired_cost_24h") and fin.get("revenue_24h") is not None:
+        more = fin["expired_cost_24h"] > (fin.get("revenue_24h") or 0)
+        L.append(f"- 하루 ████가 하루 매출{'보다 많습니다' if more else '의 ██% 수준입니다'}.")
+    L += ["", "올리는 방법도 순서대로 정리해 뒀습니다."]
+    hints = {"cash": "현금 쪽", "lots": "매입 쪽", "stock_cost": "재고 쪽", "shelf": "진열 쪽", "supply": "매입 쪽", "expired": "폐기 쪽",
+             "deals_6h": "최근 거래 쪽", "rev_6h": "최근 매출 쪽", "deals_1h": "지금 시간대 거래 쪽", "networth": "자산 쪽"}
+    for i in range(max(ntips, 3)):
+        h = hints.get(lose[i]["feature"]) if i < len(lose) and i > 0 else None
+        L.append(f"{i + 1}. {'█' * (10 + 2 * (i % 3))}" + (f" ({h})" if h else (" (이게 순위를 가장 많이 끌어내리고 있습니다)" if i == 0 else "")))
+    L += ["", "한 계단 올라가려면 ████이 약 ██만 더 필요합니다."]
+    return "\n".join(L)
 
 
 def _of(x):
@@ -231,18 +276,7 @@ def forum_text(cfg, out):
         L += ["해 보니 board 순위는 현금만으로 정해지지 않더라고요.",
               f"저희 기록으로 순위를 맞춰 보면, 처음 보는 기록에서도 두 가게 중 누가 위인지 {acc.get('holdout_pair_order', 0):.0%} 맞혔고"
               f"(현금만 보면 {acc.get('cash_only_pair_order', 0):.0%}), 1위는 {_of(acc.get('holdout_first_place'))} 맞혔습니다.", ""]
-    L += ["맞춤 순위 진단은 이런 식으로 나옵니다 (실제 진단 일부, 가게 이름과 숫자는 가렸습니다)",
-          "20위권 가게 A",
-          "- 바로 위 가게보다 현금은 ██만 적고, 재고는 ██배 많습니다",
-          "- 하루 ████가 하루 매출보다 많습니다",
-          "- 지금 순위를 붙잡고 있는 건 ████████████입니다",
-          "뭘 하면 오르는지",
-          "1. ██████████ (이게 순위를 가장 많이 끌어내리고 있습니다)",
-          "2. ██████████████████ (절반만 해도 바로 위 가게를 따라잡습니다)",
-          "3. ████████████",
-          "4. 최근 거래 늘리기 (지금 바로 위 가게의 ██ 수준)",
-          "→ 한 계단 올라가려면 ████이 약 ██만 더 필요합니다", "",
-          "파는 자료 (크레딧)",
+    L += ["파는 자료 (크레딧)",
           f"- 시장 재무표 {P('finance')}: 가게별 현금, 재고, 손익",
           f"- 거래 점유율 순위 {P('share')}: 가게별 거래 건수와 금액 비중",
           f"- 마을 수요 {P('demand')}: 잘 팔리는 품목, 붐비는 시간, 손님이 많이 찾는 품목",
@@ -292,6 +326,11 @@ def write(cfg):
     d.mkdir(exist_ok=True)
     stamp = int(time.time())
     cons = out.pop("_consult", {}) or {}
+    prev = out.pop("_preview", {}) or {}
+    (d / "consult_preview").mkdir(exist_ok=True)
+    for n, txt in prev.items():
+        safe = re.sub(r"[^0-9A-Za-z가-힣_-]", "_", n)
+        (d / "consult_preview" / f"{safe}.txt").write_text(txt + "\n", encoding="utf-8")
     (d / "consult").mkdir(exist_ok=True)
     for n, v in cons.items():
         safe = re.sub(r"[^0-9A-Za-z가-힣_-]", "_", n)
