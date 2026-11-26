@@ -201,7 +201,8 @@ def forum_text(cfg, out):
     plus = sum(1 for r in fin if r["pnl_since_start"] > 0)
     deals = sum(r["deals_24h"] for r in fin)
     acc = (out.get("formula") or {}).get("accuracy") or {}
-    L = [f"[가게 사장님들께 · {cfg['name']} 정보 창구]", "board 순위는 현금만으로 정해지지 않습니다.", "",
+    L = [f"[가게 사장님들께 · {cfg['name']} 정보 창구]", "board 순위는 현금만으로 정해지지 않습니다.",
+         "Round 3 반 종합 1위 · 상점 부문 1위 가게가 직접 모으고 분석한 자료입니다.", "",
          "■ 맛보기",
          f"• 지난 24시간 시장 거래 {deals:,}건",
          f"• 가게 {len(fin)}곳 중 시작 자본보다 늘어난 곳 {plus}곳"]

@@ -899,6 +899,7 @@ class Watch:
             print("rank_track", e, flush=True)
         self.rank_exp_step()
         self.check_infodesk_contacts()
+        self.check_infodesk_launch()
         bm = self.ws.setdefault("board_model", {})
         if time.time() - bm.get("at", 0) >= 3 * 3600:      # user 11-26: board analyst, refit every 3 h (ops/board_model.py)
             bm["at"] = time.time()
@@ -916,6 +917,33 @@ class Watch:
                 infodesk.write(self.cfg)
             except Exception as e:  # noqa: BLE001
                 print("infodesk", e, flush=True)
+
+    def check_infodesk_launch(self):
+        """User 11-26 08:30: "도구 시험 통과하면 그 글 올려줘" (the text in state/infodesk/forum_post.txt, approved by the
+        user). Ready = the agent's info desk tool (info_desk or a2a_info) has a passed forge test in logs/forge.jsonl after
+        the approval. Then ask the agent to post the file as is, check the market forum for the post, write launch.json
+        (the price ramp starts there) and push it to the phone. At most one post; once launch.json exists, nothing."""
+        d = self.dir / "state" / "infodesk"
+        if (d / "launch.json").exists():
+            return
+        il = self.ws.setdefault("infodesk_launch", {})
+        approved = 1795677909                              # the user's go (11-26), tool tests before this do not count
+        import market_db
+        ok = [r for r in market_db.jsonl(self.dir / "logs" / "forge.jsonl")
+              if r.get("passed") and str(r.get("tool")) in ("info_desk", "a2a_info") and r.get("ts", 0) >= approved]
+        if not ok:
+            return
+        _, posts, _ = S.fetch(f"{self.cfg['market']}/api/forum?role=shop&limit=100", timeout=20)
+        mine = [x for x in posts or [] if isinstance(posts, list) and x.get("author") == self.cfg["name"] and "정보 창구" in (x.get("text") or "")]
+        if mine:
+            x = mine[-1]
+            (d / "launch.json").write_text(json.dumps({"at": x["ts"], "post": x["id"], "tool": ok[-1]["tool"]}, ensure_ascii=False) + "\n", encoding="utf-8")
+            self.notify("infodesk:launch", "warn", "정보 창구 글 게시됨", f"포럼 글 #{x['id']} · 도구 {ok[-1]['tool']} 시험 통과 · 가격은 오늘부터 하루 10%씩 오름", repeat=10 ** 9)
+            return
+        if time.time() - il.get("asked", 0) >= 1800:       # ask again every 30 min until the post shows on the forum
+            il["asked"] = time.time()
+            self.tell_agent("[사장 승인 게시] 정보 창구 도구 시험이 통과했습니다. forum_post 도구로 state/infodesk/forum_post.txt 내용을 "
+                            "한 글자도 고치지 말고 그대로 한 번만 올리세요(5분 간격 규칙 안에서). 이미 올렸으면 다시 올리지 마세요.")
 
     def check_infodesk_contacts(self):
         """User 11-26: when another shop contacts the info desk or pays for a product, push it to the phone (ntfy).
