@@ -97,9 +97,41 @@ def update(cfg, ctx=None, dry=False):
                 new[s] = 2 if hrs and hrs <= 48 else 3
     except Exception as e:  # noqa: BLE001
         print("depth asked", e)
-    moved = set(new) != set(old) or any(abs(new[s] - old.get(s, 0)) >= 3 for s in new)
+    # 11-26 19:40 KST (user: "안 팔리는 품목은 매입 목록에서 잘 관리해줘. 다 빼지는 말고"): 24 h spoilage was 27% slow or
+    # never-sold SKUs. Over the last 48 h: 1-4 sold -> at most 2 held (no buying at 2+); none sold -> keep what is held,
+    # buy no more, and buy a missing one only when customers asked for it 2+ times in 24 h. Owner holdings (depth.extra),
+    # targets and best sellers are never held back. Written to depth.no_buy (owner entries in depth.no_buy_owner stay).
+    slow = {}
+    try:
+        import market_db
+        sold48 = Counter(c.sku(d) for ts, w, d in c.settles if w == c.me and ts >= c.now - 48 * 3600 and c.sku(d))
+    except Exception:  # noqa: BLE001
+        sold48 = Counter()
+    try:
+        held = Counter(u.get("sku") for u in (((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []))
+        asked24 = Counter()
+        for x in market_db.jsonl(cfg["dir"] / "state" / "requests.jsonl")[-4000:]:
+            if x.get("t", 0) >= time.time() - 86400:
+                for s_ in set(x.get("skus") or []):
+                    asked24[s_] += 1
+        keep = set(new) | set(extra)
+        for s_ in set(held) | set(sold48) | set(asked24):
+            if s_ in keep:
+                continue
+            n = sold48.get(s_, 0)
+            if 1 <= n <= 4 and held.get(s_, 0) >= 2:
+                slow[s_] = f"slow {n}/48h, held {held[s_]}"
+            elif n == 0 and (held.get(s_, 0) >= 1 or asked24.get(s_, 0) < 2):
+                slow[s_] = f"none sold 48h, held {held.get(s_, 0)}, asked {asked24.get(s_, 0)}/24h"
+    except Exception as e:  # noqa: BLE001
+        print("depth slow", e)
+    dp = params.get("depth") or {}
+    owner_nb = list(dp.get("no_buy_owner") or [])
+    nb_new = sorted(set(owner_nb) | set(slow))
+    moved = set(new) != set(old) or nb_new != sorted(dp.get("no_buy") or []) or any(abs(new[s] - old.get(s, 0)) >= 3 for s in new)
     if moved and not dry:
-        params["depth"] = {"targets": new, "extra": extra, "at": int(time.time()), "_doc": "ops/depth.py: hold more of the best sellers than any rival; extra = the owner's fixed small holdings"}
+        params["depth"] = {"targets": new, "extra": extra, "no_buy": nb_new, "no_buy_owner": owner_nb, "slow": slow, "at": int(time.time()),
+                           "_doc": "ops/depth.py: hold more of the best sellers than any rival; extra = the owner's fixed small holdings; no_buy = slow lines held back (slow) + the owner's (no_buy_owner)"}
         params["version"] = int(params.get("version") or 0) + 1
         tmp = PARAMS.with_name(".params.json.tmp")
         tmp.write_text(json.dumps(params, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
