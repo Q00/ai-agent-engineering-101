@@ -122,17 +122,19 @@ def build(shop, full=False):
     fx = facts(cfg, shop)
     first_only = lambda rows: [r if (full or i == 0) else [M] * len(r) for i, r in enumerate(rows)]
     blocks.append(("h2", "2. 오늘 바로 할 일 (요약)"))
-    todo = [f"상하는 품목 줄이기: 하루 폐기 원가 {won(fx['waste_total'])} → 절반만 줄여도 하루 약 {won(fx['waste_total'] / 2)}",
-            f"사 놓고 안 팔리는 품목 사지 않기: 24시간 매입 {won(fx['dead_total'])}이 아직 한 개도 안 팔림",
-            f"시장 가격에 맞추기: 싸게 파는 품목 {len(fx['under'])}개, 맞추면 하루 약 {won(fx['under_total'])} 더",
-            f"잘 팔리는데 없는 품목 들이기: {len(fx['lack'])}개 (시장 하루 판매 {', '.join(str(x['market_daily']) for x in fx['lack'][:3])}개 …)",
-            f"손님이 가장 많은 시간 {', '.join(f'{h}시' for h in sorted(fx['busy']))} 전에 재고 채우기 (KST)"]
+    money = [(fx["waste_total"] / 2, f"상하는 품목 줄이기: 하루 폐기 원가 {won(fx['waste_total'])} → 절반만 줄여도 하루 약 {won(fx['waste_total'] / 2)}"),
+             (fx["dead_total"], f"사 놓고 안 팔리는 품목 사지 않기: 24시간 매입 {won(fx['dead_total'])}이 아직 한 개도 안 팔림"),
+             (fx["under_total"], f"시장 가격에 맞추기: 싸게 파는 품목 {len(fx['under'])}개, 맞추면 하루 약 {won(fx['under_total'])} 더")]
+    todo = [t for v, t in sorted(money, key=lambda x: -x[0]) if v > 0]             # biggest money first, none that is 0
+    if fx["lack"]:
+        todo.append(f"잘 팔리는데 없는 품목 들이기: {len(fx['lack'])}개 (시장 하루 판매 {', '.join(str(x['market_daily']) for x in fx['lack'][:3])}개 …)")
+    todo.append(f"손님이 가장 많은 시간 {', '.join(f'{h}시' for h in sorted(fx['busy']))} 전에 재고 채우기 (KST)")
     blocks.append(("ol", [t if (full or i in (0,)) else M for i, t in enumerate(todo)]))
     blocks.append(("h2", "3. 돈이 새는 곳: 상해서 버린 품목 (24시간)"))
-    blocks.append(("table", [["품목", "버린 원가", "같은 기간 판매"]] + first_only([[x["item"], won(x["cost"]), f"{x['sold']}개"] for x in fx["waste"]])))
+    blocks.append(("table", [["품목", "버린 원가", "같은 기간 판매"]] + (first_only([[x["item"], won(x["cost"]), f"{x['sold']}개"] for x in fx["waste"]]) or [["해당 없음", "—", "—"]])))
     blocks.append(("p", "하루 판매량만큼만 자주 들이면 대부분 줄일 수 있습니다." if full else "나머지 품목과 금액은 전체 진단에 있습니다."))
     blocks.append(("h2", "4. 사 놓고 하나도 못 판 품목 (24시간 매입)"))
-    blocks.append(("table", [["품목", "매입액", "시장 하루 판매"]] + first_only([[x["item"], won(x["cost"]), f"{x['market_daily']}개"] for x in fx["dead"]])))
+    blocks.append(("table", [["품목", "매입액", "시장 하루 판매"]] + (first_only([[x["item"], won(x["cost"]), f"{x['market_daily']}개"] for x in fx["dead"]]) or [["해당 없음", "—", "—"]])))
     blocks.append(("p", "시장에서는 팔리는데 사장님 가게에서만 안 팔렸다면 가격이나 안내 문제일 가능성이 큽니다." if full else "나머지는 전체 진단에 있습니다."))
     blocks.append(("h2", "5. 더 받아도 되는 가격 (정가 대비, 시장 중앙값과 비교)"))
     blocks.append(("table", [["품목", "사장님", "시장", "맞추면 하루 더"]] + first_only([[x["item"], f"{x['ours']:.0%}", f"{x['market']:.0%}", won(x["per_day"])] for x in fx["under"]] or [["해당 없음", "—", "—", "—"]])))
@@ -166,6 +168,43 @@ def build(shop, full=False):
     return cfg, safe, blocks
 
 
+NARRATE = """You write a short business report in Korean for the owner of one shop in a village market game, as 덕배, the
+helper of the shop yms979 (plain, warm 존댓말, like a shopkeeper talking to another; no hype, no emoji). You get the
+report's data as Markdown. Use ONLY the numbers and items in it; never invent one. Return JSON only:
+{"summary": "<3-4 sentences: where the shop stands and the single biggest thing to do, with credits per day>",
+ "sections": {"<exact section heading text after '## '>": "<2-4 sentences reading that section: what it means for this shop and
+  what to do, concrete (item names, amounts), why>", ...}}
+Cover every section that has data. Keep each paragraph under 400 characters."""
+
+
+def narrate(cfg, full_blocks, keep=None):
+    """Opus reads the full report data and writes a summary and one paragraph per section (user 11-26: '보고서 작성은 opus').
+    Returns (summary, {heading: paragraph}); empty on any failure (the report is still written from the template)."""
+    try:
+        import brain
+        text, model = brain.chat(cfg, "reporter", NARRATE, to_md(full_blocks)[:24000], 6000, timeout=240)
+        out = brain.parse_json(text) or {}
+        return str(out.get("summary") or ""), {str(k): str(v) for k, v in (out.get("sections") or {}).items()}
+    except Exception as e:  # noqa: BLE001
+        print("narrate:", type(e).__name__, str(e)[:200])
+        return "", {}
+
+
+def with_narration(blocks, summary, paras, full, public=("1.",)):
+    """Insert the Opus text: the summary under the title, a paragraph under each heading. In a preview only sections whose
+    heading starts with one of `public` keep their paragraph; the others are masked like the data."""
+    out = []
+    for kind, x in blocks:
+        out.append((kind, x))
+        if kind == "h1" and summary:
+            out.append(("p", summary if full else M))
+        if kind == "h2":
+            key = next((k for k in paras if k.strip() and (k.strip() in x or x in k)), None)
+            if key:
+                out.append(("p", paras[key] if (full or x.startswith(public)) else M))
+    return out
+
+
 def to_md(blocks):
     out = []
     for kind, x in blocks:
@@ -187,32 +226,49 @@ def to_md(blocks):
 def tex_escape(s):
     s = str(s)
     for a, b in (("\\", r"\textbackslash{}"), ("&", r"\&"), ("%", r"\%"), ("$", r"\$"), ("#", r"\#"), ("_", r"\_"), ("{", r"\{"), ("}", r"\}"),
-                 ("~", r"\textasciitilde{}"), ("^", r"\^{}"), ("→", r"$\rightarrow$")):
+                 ("~", r"\textasciitilde{}"), ("^", r"\^{}"), ("→", r"$\rightarrow$"), ("•", r"\textbullet{}")):
         s = s.replace(a, b)
-    return s.replace(M, r"\rule[-0.2ex]{5em}{1.9ex}")
+    return s.replace(M, r"{\color{darkgray}\rule[-0.3ex]{5em}{2.0ex}}")
 
 
 def to_tex(blocks):
-    L = [r"\documentclass[10pt]{article}", r"\usepackage[a4paper,margin=18mm]{geometry}", r"\usepackage{fontspec}",
-         r"\usepackage{xeCJK}", r"\xeCJKsetup{CJKspace=true}", r"\setCJKmainfont{UnDotum}", r"\setmainfont{UnDotum}", r"\usepackage{booktabs}", r"\usepackage{tabularx}",
-         r"\usepackage{enumitem}", r"\setlength{\parindent}{0pt}", r"\setlength{\parskip}{4pt}", r"\begin{document}"]
+    """A readable A4 page (user 11-26): 10.5pt UnDotum with 1.3 line spacing, a coloured title bar, the summary in a
+    tinted box, zebra tables with roomy rows, a footer with the page number; masks are dark-grey bars."""
+    L = [r"\documentclass[11pt]{article}", r"\usepackage[a4paper,margin=17mm,bottom=20mm]{geometry}", r"\usepackage{fontspec}",
+         r"\usepackage{xeCJK}", r"\xeCJKsetup{CJKspace=true}", r"\setCJKmainfont[BoldFont=UnDotumBold.ttf]{UnDotum.ttf}",
+         r"\setmainfont[BoldFont=UnDotumBold.ttf]{UnDotum.ttf}", r"\usepackage[table]{xcolor}", r"\usepackage{booktabs}", r"\usepackage{tabularx}",
+         r"\usepackage{enumitem}", r"\usepackage[most]{tcolorbox}", r"\usepackage{fancyhdr}",
+         r"\definecolor{ink}{HTML}{1F3A5F}", r"\definecolor{soft}{HTML}{EEF3F9}", r"\definecolor{zebra}{HTML}{F6F8FA}",
+         r"\linespread{1.3}", r"\setlength{\parindent}{0pt}", r"\setlength{\parskip}{5pt}", r"\renewcommand{\arraystretch}{1.35}",
+         r"\pagestyle{fancy}", r"\fancyhf{}", r"\renewcommand{\headrulewidth}{0pt}",
+         r"\fancyfoot[L]{\small\color{gray} yms979 · 덕배}", r"\fancyfoot[R]{\small\color{gray}\thepage}", r"\begin{document}"]
+    first_p = True
     for kind, x in blocks:
         if kind == "h1":
-            L.append(r"{\Large\bfseries " + tex_escape(x) + r"}\par\vspace{2pt}")
+            L.append(r"\begin{tcolorbox}[colback=ink,colframe=ink,coltext=white,arc=2pt,boxrule=0pt,left=8pt,right=8pt,top=6pt,bottom=6pt]"
+                     r"{\Large\bfseries " + tex_escape(x) + r"}\end{tcolorbox}")
+            first_p = True
         elif kind == "h2":
-            L.append(r"\vspace{6pt}{\large\bfseries " + tex_escape(x) + r"}\par")
+            L.append(r"\vspace{8pt}{\large\bfseries\color{ink} " + tex_escape(x) + r"}\par\vspace{-2pt}{\color{ink}\rule{\linewidth}{0.6pt}}\par")
         elif kind == "p":
-            L.append(tex_escape(x) + r"\par")
+            if first_p:
+                L.append(r"{\small\color{gray} " + tex_escape(x) + r"}\par")
+                first_p = False
+            elif len(str(x)) > 120 or M in str(x):
+                L.append(r"\begin{tcolorbox}[colback=soft,colframe=soft,arc=2pt,boxrule=0pt,left=6pt,right=6pt,top=4pt,bottom=4pt]"
+                         + tex_escape(x) + r"\end{tcolorbox}")
+            else:
+                L.append(tex_escape(x) + r"\par")
         elif kind in ("ul", "ol"):
             env = "itemize" if kind == "ul" else "enumerate"
-            L.append(r"\begin{" + env + r"}[leftmargin=1.5em,itemsep=1pt" + (",label=--" if kind == "ul" else "") + "]")
+            L.append(r"\begin{" + env + r"}[leftmargin=1.6em,itemsep=2pt" + (r",label=\textbullet" if kind == "ul" else r",label=\textbf{\arabic*.}") + "]")
             L += [r"\item " + tex_escape(t) for t in x]
             L.append(r"\end{" + env + "}")
         elif kind == "table":
             n = len(x[0])
-            L.append(r"\begin{tabularx}{\linewidth}{" + "l" + "X" * (n - 1) + r"}\toprule")
-            L.append(" & ".join(r"\textbf{" + tex_escape(c) + "}" for c in x[0]) + r" \\ \midrule")
-            L += [" & ".join("{}" + tex_escape(c) for c in r) + r" \\" for r in x[1:]]   # {} so a cell starting with [ is not \\[..]
+            L.append(r"\rowcolors{2}{white}{zebra}\begin{tabularx}{\linewidth}{" + "X" + "l" * (n - 1) + r"}\toprule")
+            L.append(r"\rowcolor{soft}" + " & ".join(r"\textbf{" + tex_escape(c) + "}" for c in x[0]) + r" \\ \midrule")
+            L += [" & ".join("{}" + tex_escape(c) for c in r) + r" \\" for r in x[1:]]
             L.append(r"\bottomrule\end{tabularx}\par")
     L.append(r"\end{document}")
     return "\n".join(L)
@@ -222,8 +278,12 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("shop")
     ap.add_argument("--full", action="store_true")
+    ap.add_argument("--no-narrate", action="store_true", help="data only, no model text (bulk previews, user 11-26: rank 6 down)")
     a = ap.parse_args()
     cfg, safe, blocks = build(a.shop, a.full)
+    if not a.no_narrate:
+        summary, paras = narrate(cfg, build(a.shop, True)[2])             # Opus reads the full data, always
+        blocks = with_narration(blocks, summary, paras, a.full)
     out = cfg["dir"] / "state" / "infodesk" / "reports"
     out.mkdir(parents=True, exist_ok=True)
     stamp = time.strftime("%Y%m%d-%H%M", time.gmtime(time.time() + 9 * 3600))      # KST; a shop may ask more than once
