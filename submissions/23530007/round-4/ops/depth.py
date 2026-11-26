@@ -62,6 +62,23 @@ def update(cfg, ctx=None, dry=False):
     for s, q in extra.items():
         if isinstance(q, int) and q > 0:
             new[s] = max(new.get(s, 0), q)
+    # 11-26 18:30 KST (share fell to 0% in an hour): 41 eggs met the target of 43, so restock bought no fresh eggs, while
+    # 30 of them had under a day left and the handler offered "C grade, 0 h left" first. Units of food that keeps a week
+    # or less with under 35% of their life left do not count toward the target: the target grows by that many (up to
+    # +30) and restock buys fresh units; the old ones are sold down by the clearance rules.
+    try:
+        inv = ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
+        old_n = Counter()
+        for u in inv:
+            hrs = (c.cat.get(u.get("sku")) or (None,) * 5)[4]
+            ex = u.get("expires_at")
+            if hrs and hrs <= 168 and ex and (ex - time.time()) / 3600 < 0.35 * hrs:
+                old_n[u.get("sku")] += 1
+        for s, n in old_n.items():
+            if s in new:
+                new[s] = int(new[s] + min(30, n))
+    except Exception as e:  # noqa: BLE001
+        print("depth old units", e)
     # 11-26 (user: why customers did not buy; 36 % of the 'did not buy here' posts were "none now, about 20 min to the next
     # lot"): a SKU asked for 3+ times in 6 h that we hold none of joins the targets with a small depth (2 if it spoils
     # within 48 h, else 3); restock buys targets furthest below first

@@ -1002,7 +1002,7 @@ class Watch:
             P["stock"]["ceiling"] = (sp.get("old") or {}).get("ceiling", 1200000)
             sp["ended"] = int(now)
             why = f"우리 1시간 거래가 2시간 연속 1위 경쟁 가게보다 적음 → 재고 상한 원래대로 {P['stock']['ceiling']:,} (시간별 뒤짐 {behind})"
-        elif sp.get("step", 0) == 0 and hours >= 3 and not any(behind[:3]):
+        elif sp.get("step", 0) == 0 and hours >= 3 and not any(behind[:3]) and now >= float(sp.get("paused_until") or 0):
             P["stock"]["ceiling"] = sp["steps"][1]
             sp["step"] = 1
             why = f"3시간 동안 거래 유지 → 재고 상한 2단계 {sp['steps'][1]:,}"

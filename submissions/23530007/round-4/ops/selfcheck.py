@@ -237,7 +237,8 @@ def run(cfg, ws=None, now=None):
             # still come first inside it, so the best sellers keep their depth while slow lines run down
             sp = params.get("stock_plan") or {}
             scost_now = sum(int(u.get("cost") or 0) for u in inv)
-            if sp.get("start") and not sp.get("ended") and scost_now > int(stock.get("ceiling") or 0):
+            if sp.get("start") and not sp.get("ended") and time.time() >= float(sp.get("paused_until") or 0) \
+                    and scost_now > int(stock.get("ceiling") or 0):
                 per_window = min(per_window, 0.7 * sold_cost / 9)
             # one step may cut the budget by 20% at most, always (11-26: the cut applied only while we trailed, so the moment
             # we led for a while it fell 43%, the shelf shrank and the share was lost again); cuts at least 30 min apart
