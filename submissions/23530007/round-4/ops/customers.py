@@ -193,6 +193,9 @@ def build(cfg, now=None):
                     "household_hints": hints, "times_in_town": seen_town.get(n, 0), "spent_by_shop": {}}
             for x in b:
                 data["spent_by_shop"][x["shop"]] = data["spent_by_shop"].get(x["shop"], 0) + x["paid"]
+            lastours = next((x for x in reversed(b) if x["shop"] == cfg["name"]), None)
+            data["last_from_us"] = {"item": cat.get(lastours["sku"], (lastours["sku"],))[0][:40], "t": int(lastours["t"]),
+                                    "grade": lastours["grade"]} if lastours else None
             row = (n, int(now), home.get(n), int(b[0]["t"]) if b else None, int(b[-1]["t"]) if b else None, len(b), sum(paid),
                    int(st.median(paid)) if paid else None, ptl, ours, round(ours / len(b), 3) if b else None, main,
                    round(mcount / len(b), 3) if b else None, round(sum(nxt) / len(nxt), 3) if nxt else None,
@@ -205,9 +208,38 @@ def build(cfg, now=None):
                                                           data=data), ensure_ascii=False)))
             out += 1
         db.commit()
+        export(cfg, db)
         return out
     finally:
         db.close()
+
+
+def export(cfg, db):
+    """state/personas.json for the shop's own handler (user 11-26: answer each customer by its persona). Short facts
+    per household: what it usually buys from us and anywhere, the grade it likes, how price-minded it is, what it asked
+    us for and could not get (and whether we hold it now), household hints, and whether it often complains. Prices stay
+    the same for everyone; only what is offered first and what is said changes."""
+    _, sh, _ = S.fetch(f"{cfg['market']}/api/shops", timeout=20)
+    held = next((x.get("stock") or {} for x in (sh or {}).get("shops", []) if x.get("name") == cfg["name"]), {}) if isinstance(sh, dict) else {}
+    names = {r["sku"]: r["name"] for r in db.execute("select sku, name from catalog")}
+    out = {}
+    for r in db.execute("select * from customer_profile"):
+        d = json.loads(r["data"] or "{}")
+        g = d.get("grades") or {}
+        tot = sum(g.values()) or 1
+        unmet = d.get("unmet_asks") or []
+        now_held = [w for w in unmet if any(w in (names.get(k) or "") and v > 0 for k, v in held.items())]
+        out[r["name"]] = {"segment": r["segment"], "lives_in": r["lives_in"], "buys": r["purchases"], "ours": r["our_purchases"],
+                          "usual": list((d.get("items") or {}).keys())[:3], "categories": list((d.get("categories") or {}).keys())[:3],
+                          "grade_pref": "A" if g.get("A", 0) / tot >= 0.5 else ("C ok" if g.get("C", 0) / tot >= 0.3 else "B"),
+                          "price": "cheap" if (r["price_to_list"] or 1) < 0.62 else ("not price-minded" if (r["price_to_list"] or 0) >= 0.8 else "normal"),
+                          "asked_unmet": unmet[:4], "unmet_now_in_stock": now_held, "household": d.get("household_hints") or [],
+                          "complains_often": "불만 많음" in (r["segment"] or ""), "refunded": d.get("refunds", 0),
+                          "last_buy_from_us": d.get("last_from_us")}
+    p = cfg["dir"] / "state" / "personas.json"
+    tmp = p.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps({"built_at": int(time.time()), "customers": out}, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp.replace(p)
 
 
 def show(cfg, name):
