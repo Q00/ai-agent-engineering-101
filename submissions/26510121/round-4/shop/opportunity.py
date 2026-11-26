@@ -69,6 +69,7 @@ class Shelf:
     target_price: int
     upper_unit_cost: int  # includes estimated incremental charges until the real quote
     observed_at: int
+    family: str = ""  # catalog category or deliberately mapped customer need
 
 
 @dataclass(frozen=True)
@@ -93,6 +94,47 @@ def latest_by(records, key, epoch, now):
         elif old.observed_at == record.observed_at and old != record:
             raise ValueError(f"conflicting event for {identity}")
     return latest.values()
+
+
+def public_opportunity_inputs(*, ledger, shops, skus, epoch, own_shop, observed_at, now):
+    """Normalize recent public settlements and a current shop inventory snapshot."""
+    if not isinstance(ledger, list) or not isinstance(shops, list) or type(observed_at) is not int:
+        return (), ()
+    skus = set(skus)
+    peers = {}
+    aliases = {own_shop: own_shop}
+    for row in shops:
+        if not isinstance(row, dict) or not isinstance(row.get("name"), str) or not row["name"]:
+            continue
+        name = row["name"]
+        aliases[name] = name
+        url = row.get("url")
+        if isinstance(url, str) and url.startswith("https://"):
+            aliases[url.rstrip("/")] = name
+        if name != own_shop:
+            peers[name] = row.get("stock")
+    sales = []
+    seen = set()
+    for row in ledger:
+        if not isinstance(row, dict) or row.get("round") != 4 or row.get("kind") != "settle":
+            continue
+        data, seq, at = (row.get(key) for key in ("data", "seq", "ts"))
+        if (not isinstance(data, dict) or data.get("sealed") or type(seq) is not int or seq < 1 or seq in seen
+                or type(at) not in (int, float) or not now - 3600 <= at <= now):
+            continue
+        sku, amount, url = data.get("sku", data.get("item")), data.get("amount"), data.get("shop")
+        seller = aliases.get(url.rstrip("/")) if isinstance(url, str) else None
+        if isinstance(sku, str) and sku in skus and type(amount) is int and amount > 0 and seller and seller != own_shop:
+            sales.append(PublicSale(str(seq), epoch, seller, sku, amount, int(at)))
+            seen.add(seq)
+    stock = []
+    if 0 <= now - observed_at <= 120:
+        for sku in sorted(skus):
+            known = [inventory.get(sku, 0) for inventory in peers.values() if isinstance(inventory, dict)]
+            known = [qty for qty in known if type(qty) is int and qty >= 0]
+            if known:
+                stock.append(PeerStock(sku, epoch, sum(known), len(known), len(peers), observed_at))
+    return sales, stock
 
 
 def shortlist(*, market, own_shop, now, first_supply_ready_at, shelves, inquiries, public_sales,
@@ -162,7 +204,18 @@ def shortlist(*, market, own_shop, now, first_supply_ready_at, shelves, inquirie
                                            tuple(sale.ref for sale in newest)))
     # Confirmed customer need is stronger evidence than peer-only discovery.
     order = {"serve_stock": 0, "request_quote": 1, "pilot_quote": 2}
-    return sorted(results, key=lambda x: (order[x.action], -x.score, x.sku))[:min(limit, 10)]
+    preferred = sorted(results, key=lambda x: (order[x.action], -x.score, x.sku))
+    chosen, explored = [], set()
+    for candidate in preferred:
+        family = unique_shelves[candidate.sku].family
+        if candidate.action == "pilot_quote" and isinstance(family, str) and family:
+            if family in explored:
+                continue
+            explored.add(family)
+        chosen.append(candidate)
+        if len(chosen) == min(limit, 10):
+            break
+    return chosen
 
 
 @dataclass(frozen=True)

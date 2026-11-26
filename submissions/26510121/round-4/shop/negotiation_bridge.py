@@ -14,7 +14,7 @@ from .direct_checkout import (
     requested_stock_sku,
 )
 from .negotiation import Stock, Turn, negotiate
-from .opportunity import REQUEST_TTL, Shelf, record_unfilled_request, shortlist, unfilled_requests
+from .opportunity import REQUEST_TTL, Shelf, public_opportunity_inputs, record_unfilled_request, shortlist, unfilled_requests
 from .policy import Item, Lot, Market, Supply
 from .presence import SHOPPING_QUESTION, PublicItem, availability_reply, current_items, demand_hints
 from .social import linked_market_facts
@@ -168,9 +168,16 @@ def local_requested_stock(packet):
     shelves = [Shelf(**row) for row in packet["shelves"][:20]]
     now = packet["now"]
     inquiries = [signal for sku in {row.sku for row in shelves} for signal in unfilled_requests(store, market.epoch, sku, now)]
+    public = packet.get("public_market")
+    sales, peer_stock = (), ()
+    if isinstance(public, dict) and public.get("round") == 4:
+        sales, peer_stock = public_opportunity_inputs(ledger=public.get("ledger"), shops=public.get("shops"),
+                                                     skus=(row.sku for row in shelves), epoch=market.epoch,
+                                                     own_shop=packet["own_shop"], observed_at=public.get("observed_at"), now=now)
     return [asdict(row) for row in shortlist(market=market, own_shop=packet["own_shop"], now=now,
                                             first_supply_ready_at=packet["first_supply_ready_at"], shelves=shelves,
-                                            inquiries=inquiries, public_sales=(), peer_stock=(), demand_age=REQUEST_TTL)]
+                                            inquiries=inquiries, public_sales=sales, peer_stock=peer_stock,
+                                            demand_age=REQUEST_TTL)]
 
 
 def local_return(packet):

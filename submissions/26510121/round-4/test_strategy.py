@@ -112,6 +112,41 @@ class StrategyTests(unittest.TestCase):
         self.assertEqual(self.opportunities(sales=[one, two, three], peer=[replace(peers, shops_visible=20)], units=0), [])
         self.assertEqual(self.opportunities(sales=[one, two, three], peer=[replace(peers, units=4)], units=0), [])
 
+    def test_public_settlements_and_stock_select_diverse_one_unit_quote_candidates(self):
+        with tempfile.TemporaryDirectory() as folder:
+            store = Store(Path(folder) / "store.sqlite")
+            store.initialize()
+            shelves = [Shelf("rice", 0, 4_000, 2_100, 105, "quick meal"),
+                       Shelf("ricealt", 0, 4_100, 2_100, 105, "quick meal"),
+                       Shelf("tea", 0, 3_900, 2_100, 105, "pantry"),
+                       Shelf("popular", 0, 3_900, 2_100, 105, "staple"),
+                       Shelf("hidden", 0, 3_900, 2_100, 105, "unknown")]
+            shops = [{"name": "fixture", "url": "https://own.invalid", "stock": {}},
+                     {"name": "a", "url": "https://a.invalid", "stock": {"popular": 80}},
+                     {"name": "b", "url": "https://b.invalid", "stock": {}},
+                     {"name": "c", "url": "https://c.invalid", "stock": {}},
+                     {"name": "d", "url": "https://d.invalid", "stock": None}]
+            visible = []
+            for shelf in shelves:
+                for shop in ("a", "a", "b"):
+                    visible.append({"seq": len(visible) + 1, "round": 4, "kind": "settle", "ts": 105.2,
+                                    "data": {"sku": shelf.sku, "amount": shelf.target_price,
+                                             "shop": f"https://{shop}.invalid/", "sealed": shelf.sku == "hidden"}})
+            public = {"round": 4, "observed_at": 108, "shops": shops, "ledger": [*visible, visible[0]]}
+            packet = {"market": asdict(self.market), "now": 110, "own_shop": "fixture", "first_supply_ready_at": 160,
+                      "shelves": [asdict(shelf) for shelf in shelves]}
+            with patch("shop.negotiation_bridge.prepare_store", return_value=store):
+                self.assertEqual(local_requested_stock(packet), [])
+                chosen = local_requested_stock(dict(packet, public_market=public))
+                self.assertEqual([(row["sku"], row["action"], row["units"]) for row in chosen],
+                                 [("ricealt", "pilot_quote", 1), ("tea", "pilot_quote", 1)])
+                stale = dict(public, observed_at=-11)
+                self.assertEqual(local_requested_stock(dict(packet, public_market=stale)), [])
+                self.assertTrue(local_purchase_request({"epoch": "rule", "session": "request", "sku": "rice",
+                                                        "units": 1, "total_budget": 4000, "now": 108, "need_by": 190}))
+                chosen = local_requested_stock(dict(packet, public_market=public))
+                self.assertEqual((chosen[0]["sku"], chosen[0]["source"]), ("rice", "unfilled_inquiries"))
+
     def test_only_verified_buyer_has_purchase_history(self):
         first = Purchase("a", "rule", "wallet-a", "meal", "quick-meal", 100)
         second = replace(first, ref="b", observed_at=105)
