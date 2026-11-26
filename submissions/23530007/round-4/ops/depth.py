@@ -62,6 +62,24 @@ def update(cfg, ctx=None, dry=False):
     for s, q in extra.items():
         if isinstance(q, int) and q > 0:
             new[s] = max(new.get(s, 0), q)
+    # 11-26 (user: why customers did not buy; 36 % of the 'did not buy here' posts were "none now, about 20 min to the next
+    # lot"): a SKU asked for 3+ times in 6 h that we hold none of joins the targets with a small depth (2 if it spoils
+    # within 48 h, else 3); restock buys targets furthest below first
+    try:
+        import market_db
+        held = (c.shelf_now or {}).get(c.me) or {}
+        asks = Counter()
+        for x in market_db.jsonl(cfg["dir"] / "state" / "requests.jsonl")[-3000:]:
+            if x.get("t", 0) >= time.time() - 6 * 3600:
+                for s in set(x.get("skus") or []):
+                    asks[s] += 1
+        nb = set((params.get("depth") or {}).get("no_buy") or [])
+        for s, n in asks.most_common(12):
+            if n >= 3 and not held.get(s) and s not in nb and s not in new:
+                hrs = (c.cat.get(s) or (None,) * 5)[4]
+                new[s] = 2 if hrs and hrs <= 48 else 3
+    except Exception as e:  # noqa: BLE001
+        print("depth asked", e)
     moved = set(new) != set(old) or any(abs(new[s] - old.get(s, 0)) >= 3 for s in new)
     if moved and not dry:
         params["depth"] = {"targets": new, "extra": extra, "at": int(time.time()), "_doc": "ops/depth.py: hold more of the best sellers than any rival; extra = the owner's fixed small holdings"}
