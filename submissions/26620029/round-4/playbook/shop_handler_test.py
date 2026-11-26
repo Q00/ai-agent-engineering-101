@@ -139,6 +139,8 @@ def test(run, kit):
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     rs = run({"text": "결제서의 가게 서명을 검증할 방법이 있나요?", "_sim": sim, "_now": now}, kit)
     assert "0xEE78" in rs.get("reply", ""), rs
+    rm = run({"text": "27인치 게이밍 모니터 재고 있나요? 가게 서명 결제서로 확인하고 싶어요", "_sim": sim, "_now": now}, kit)
+    assert "0xEE78" not in rm.get("reply", "") and "없습니다" in rm.get("reply", ""), rm   # a product question that mentions the signature
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     sim["timesale"] = {"until": now + 3600, "prices": {"S2": 5000}}
     rt = run({"text": "계란 있어요?", "_sim": sim, "_now": now}, kit)

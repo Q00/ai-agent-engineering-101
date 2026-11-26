@@ -256,7 +256,7 @@ def _run(args, kit):
         # that we never answered about 하루견과, 11-25 20:14). Greetings, advice and complaints still go to the model.
         if not re.search(r"(있나요|있어요|있습니까|있소|재고|얼마|가격|살게|사고|구매|결제|주세요|찾)", text) or re.search(r"(추천|골라|상담|예산|식구)", text):
             return {"defer": True}
-        if re.search(r"서명", text) and re.search(r"(검증|확인|방법)", text):   # 11-27 02:20: asked how to check our signature
+        if re.search(r"서명", text) and re.search(r"(방법|어떻게|검증할 수|확인할 수)", text):   # 11-27 02:20: asked how to check our signature (06:25: not every "서명된 결제서 주세요")
             return {"reply": "결제서는 ddolcom 만물상 가게 지갑 0xEE782937E3a030D39f266D2d7014D1E66F91e367 의 키로 서명합니다. "
                              "buy에 가게 이름(ddolcom 만물상)만 넣으시면 장터가 이 서명을 확인하고 결제합니다. 실패하면 상품 이름을 말씀해 주세요. 새 결제서를 드립니다.",
                     "state": "input_required"}
