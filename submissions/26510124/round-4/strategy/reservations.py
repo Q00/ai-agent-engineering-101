@@ -16,6 +16,7 @@ from strategy.economy import natural
 RESERVATION_ERROR = 'reconciliation: financial history requires order reconciliation: reservations.json'
 LOCKED_UNIT = 'Checkout blocked: unit has an existing reservation; do not issue another checkout.'
 LOCKED_REQUEST = 'Checkout blocked: request already has a reservation.'
+LOCKED_TEMPORARY = 'Unit temporarily held for another customer; wait for expiry'
 
 
 def locks(root):

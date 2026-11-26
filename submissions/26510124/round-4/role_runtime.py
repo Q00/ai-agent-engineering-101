@@ -30,12 +30,13 @@ from runtime_migrations import quarantine_test_refund
 from marketing_runner import check_source as check_marketing_source
 from marketing_agent import MarketingMind, NAMES as MARKETING_TOOLS
 from demand_agent import DemandMind
+from reservation_watch import ReservationWatch, lifecycle, create_hold, customer_key, blocked as hold_blocked
 from customer_flow import CustomerFlow
 from sale_handler import SaleHandler, NAME as SALE_HANDLER, permission_ok as sale_permission, verify as verify_sale_handler, answer as sale_answer
 from evidence_guard import EvidenceGuard
 from evidence_repair import EvidenceRepair
 from strategy.reactive import capture as capture_inquiry
-from strategy.reservations import checkout_lock_problem
+from strategy.reservations import checkout_lock_problem, LOCKED_TEMPORARY
 
 kit = load_kit()
 BaseMind, BaseToolbox = kit.Mind, kit.Toolbox
@@ -199,6 +200,10 @@ or mock dependencies within test. kit.market is https://fixture.invalid in tests
 test does NOT refresh live evidence: explicitly call the installed reader afterwards.
 Wallet safety cases separately execute run with kit.testing=False and a fake wallet.
 Only shop_sale_handler may use handles:[a2a], for verified stock/price replies with no wallet, identity, network or writes. Complex customer turns still use the shop loop.
+reservation_lifecycle is an administrative queue, NOT a paid-unsettled incident or proof of sale.
+A stalled unpaid checkout locks only its own unit; do not block other verified stock or delete signatures.
+Only an explicit customer hold request may use reply args.hold_unit_id for a 180-second soft hold.
+Never sign merely to reserve stock. No local timer revokes a signed checkout.
 Every shop tool call receives reserved args._shop_policy from the harness (ignore model-supplied values).
 It contains the effective policy version, calculated_terms per unit and ordered inventory targets.
 Forged quote tools MUST consume these opening prices/closing rules and record the policy version.
@@ -479,6 +484,10 @@ class RoleToolbox:
                 # Check the durable unit lock before any freshness/financial gate
                 # or signer grant. A generated reader may still report it in stock.
                 if name == 'shop_checkout':
+                    request = getattr(self, 'customer_request', lambda _: None)(args.get('order_id'))
+                    owner = customer_key(request) if request and not request.done.is_set() else None
+                    if hold_blocked(self.shared.root, args.get('unit_id'), owner):
+                        return {'ok':False,'error':LOCKED_TEMPORARY}
                     problem = checkout_lock_problem(self.shared.root, args)
                     if problem: return {'ok': False, 'error': problem}
                 problem = self.shared.safety.gate(name, self.tools[name], self.tools)
@@ -717,6 +726,7 @@ class RoleMind(BaseMind):
         super().__init__(owner.root, agent, PolicyModel(model, owner.root, role, toolbox),
                          toolbox, owner.ctx, roles)
         self.owner, self.role = owner, role
+        toolbox.customer_request = lambda event_id: self.pending.get(event_id)
         self.model.notify = self.report_preparation
         self.model.has_pending = lambda: any(not e.done.is_set() for e in self.pending.values())
         self.model.pending_events = lambda: list(self.pending.values())
@@ -727,6 +737,28 @@ class RoleMind(BaseMind):
         if self.role == 'shop':
             return self.customer_inbox.deliver(event)
         return super().deliver(event)
+
+    def reply(self, args):
+        uid = args.get('hold_unit_id')
+        if self.role == 'shop' and uid is not None:
+            event = self.pending.get(str(args.get('to')))
+            args = dict(args, data=None)
+            try:
+                if event is None: raise ValueError('No waiting customer')
+                with self.owner.toolbox.execution_lock:
+                    if not self.owner.toolbox.safety.status(self.toolbox.tools).get('new_trades_allowed'):
+                        raise ValueError('Trade evidence needs verification')
+                    now = time.time()
+                    record = create_hold(self.root,event,uid,read_evidence(self.root,'shop',now),
+                                         json.loads(role_context(self.root,'shop',now)),now)
+                    left = max(0,int(record['expires']-now))
+                    args['text'] = (f"{record['sku']} 상품 1개를 임시예약했습니다. 남은 예약 시간은 {left}초이며 "
+                                    "추가 문의로 연장되지 않습니다. 결제서 발급 전 미구매 시 자동 해제됩니다. "
+                                    "아직 결제·판매 완료가 아니며 가격과 등급은 결제서 요청 때 다시 확인합니다.")
+            except (OSError,ValueError,TypeError,KeyError):
+                args['text'] = '현재 해당 상품을 임시예약할 수 없습니다. 재고와 기존 예약 상태를 확인해 주세요.'
+            args.pop('hold_unit_id',None)
+        return super().reply(args)
 
     def receive_customer(self, event):
         """Only the intake worker calls this; never wait for a market tool's lock."""
@@ -817,6 +849,9 @@ class RoleMind(BaseMind):
         controller = PolicyController(self.root, policy())
         now = time.time()
         data = read_evidence(self.root, "shop", now)
+        reservation_state = lifecycle(self.root,data,now)
+        if reservation_state['alerts']:
+            self.step_log({'action':'operations_reservation_attention','alerts':reservation_state['alerts']})
         prepared = controller.prepare(data, now)
         self.wake_at = now + policy()["operations"]["event_min_seconds"]
         if not prepared["ready"]:
@@ -869,6 +904,7 @@ class MultiRoleMind:
         self.root, self.agent, self.toolbox, self.ctx = root, agent, toolbox, ctx
         self.directory, self.app_tools = None, {}
         self.log_lock = threading.Lock()
+        self.reservation_watch = ReservationWatch(root)
         (root / "logs").mkdir(exist_ok=True)
         self.minds = {}
         toolbox.wake_marketing = lambda: self.wake_role('marketing')
@@ -907,7 +943,26 @@ class MultiRoleMind:
         pulse.done.set()  # Wake the inbox wait without creating a customer or a reply obligation.
         mind.inbox.put(pulse)
 
+    def watch_reservations(self):
+        while True:
+            try:
+                state,changed,notify = self.reservation_watch.tick(read_evidence(self.root,'shop',time.time()))
+                if changed and state['released']: self.wake_role('marketing')
+                if notify:
+                    self.wake_role('operations')
+                    self.wake_role('shop')
+                    say = self.app_tools.get('app_say')
+                    if say:
+                        say[1]({'text':'장기 미결제 또는 예약 확인 필요 건이 '+str(len(state['alerts']))+
+                                '개 있습니다. 판매 완료가 아니며 결제·정산 확인이 필요합니다. '
+                                '발급한 결제서의 무효화가 확인되기 전에는 재판매하지 않습니다.'})
+            except Exception as error:
+                kit.log('[reservation-watch] '+type(error).__name__)
+            time.sleep(60)
+
     def loop(self):
+        if 'shop' in self.minds:
+            threading.Thread(target=self.watch_reservations,name='round4-reservation-watch',daemon=True).start()
         names = list(self.minds)
         for name in names[1:]:
             threading.Thread(target=self.minds[name].loop, name="round4-" + name, daemon=True).start()

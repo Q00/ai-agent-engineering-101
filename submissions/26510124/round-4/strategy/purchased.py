@@ -8,7 +8,7 @@ from pathlib import Path
 
 from strategy.bootstrap import read_json
 from strategy.economy import natural
-from strategy.reservations import accounting, RESERVATION_ERROR, LOCKED_UNIT, LOCKED_REQUEST
+from strategy.reservations import accounting, RESERVATION_ERROR, LOCKED_UNIT, LOCKED_REQUEST, LOCKED_TEMPORARY
 
 
 PRE_EXECUTION_BLOCK = 'New trade blocked: finish discovery, checkout/purchase/refund fixtures and reconciliation first.'
@@ -29,7 +29,7 @@ def preparation_rejection(row):
         try: value = json.loads(value)
         except ValueError: return False
     return any(value == {'ok': False, 'error': reason}
-               for reason in (PRE_EXECUTION_BLOCK, LOCKED_UNIT, LOCKED_REQUEST))
+               for reason in (PRE_EXECUTION_BLOCK, LOCKED_UNIT, LOCKED_REQUEST, LOCKED_TEMPORARY))
 
 
 def rpc(reply):
@@ -121,7 +121,8 @@ def purchased_only(root, saved, data):
         if (len(paid) != len(request_ids) or {r['request_id'] for r in paid} != request_ids
                 or any(r['tool'] != 'shop_purchase' for r in paid)): return None
         allowed = {'forge_tool', 'read_tool', 'reply', 'write_note', 'sleep', 'preparation_status',
-                   'operations_skip', 'operations_decision', 'marketing_cycle', 'demand_cycle', 'app_say', 'app_shopping_brief'}
+                   'operations_skip', 'operations_decision', 'operations_reservation_attention',
+                   'sale_handler_reply', 'customer_intake_error', 'marketing_cycle', 'demand_cycle', 'app_say', 'app_shopping_brief'}
         for folder in (root / 'tools').iterdir():
             if folder.name.startswith('.') or not folder.is_dir(): continue
             text = (folder / 'permission.yml').read_text()

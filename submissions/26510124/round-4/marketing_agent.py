@@ -11,6 +11,7 @@ from local_support import load_kit
 from purchase_repair import save
 from shop_flow import read
 from strategy.reactive import arrivals
+from reservation_watch import blocked as hold_blocked, lifecycle, release_candidates
 
 kit = load_kit()
 NAMES = ('marketing_scan', 'marketing_publish')
@@ -135,7 +136,7 @@ def offers(root, scan, now, observed_at):
     result = []
     for unit in inventory.get('units', []):
         uid = unit.get('unit')
-        if not uid or uid in reservations or unit.get('available') is False: continue
+        if not uid or uid in reservations or unit.get('available') is False or hold_blocked(root,uid,now=now): continue
         if unit.get('grade') not in ('A', 'B', 'C') or not unit.get('sku') or not unit.get('name'): continue
         hours = None
         if unit.get('kind') == 'food':
@@ -192,6 +193,9 @@ def proposal(root, scan, choice, journal, now, observed_at, shop):
     elif (any(p.get('thread') is None and now-p['at'] < 1800 for p in history)
           and not any(u['unit']==unit['unit_id'] for u in arrivals(root,scan,journal,now))):
         raise ValueError('General stock notice at most once per thirty minutes')
+    release_id = choice.get('release_id')
+    if release_id is not None and not any(r['release_id']==release_id and r['unit_id']==unit['unit_id'] for r in release_candidates(root,journal,now)):
+        raise ValueError('Temporary release is no longer eligible')
     expiry = (f"남은 소비기한은 약 {unit['remaining_hours']}시간입니다. " if unit['remaining_hours'] is not None else '')
     text = (f"[{shop}] {unit['name']} (SKU {unit['sku']}) 보유 재고 1개가 방금 조회에서 확인됐어요. "
             f"현재 조회 등급은 {unit['grade']}입니다. {expiry}"
@@ -201,7 +205,7 @@ def proposal(root, scan, choice, journal, now, observed_at, shop):
     if thread is not None: body['thread'] = thread
     return body, {'at': now, 'market_at': scan['clock']['now'] + now-scan['clock_at'],
                   'thread': thread, 'author': author, 'sku': unit['sku'],
-                  'unit_id':unit['unit_id'],
+                  'unit_id':unit['unit_id'],'release_id':release_id,
                   'stock_arrival':any(u['unit']==unit['unit_id'] for u in arrivals(root,scan,journal,now)),
                   'forum_since': max([p.get('id', 0) for p in scan.get('shop_posts', [])] or [0]),
                   'text_sha256': hashlib.sha256(text.encode()).hexdigest(), 'status': 'uncertain'}
@@ -305,10 +309,17 @@ class MarketingMind(kit.Mind):
                 p.get('forum_since', 1) or 1 for p in journal['posts'] if p.get('status') == 'uncertain'))
             save(self.path, journal)
         available = offers(self.root, scan, observed, observed)
-        if not available: return {'status':'no_verified_stock'}
+        if not available: return {'status':'no_verified_stock','reservation_lifecycle':lifecycle(self.root,now=observed)}
         new_stock = [u for u in arrivals(self.root,scan,journal,observed)
                      if any(a['unit_id']==u['unit'] for a in available)]
-        if new_stock:
+        released = [r for r in release_candidates(self.root,journal,observed)
+                    if any(a['unit_id']==r['unit_id'] for a in available)]
+        release_notice_allowed = not any(p.get('thread') is None and observed-p['at']<1800 for p in journal['posts'])
+        if released and release_notice_allowed:
+            selected = None
+            restored = sorted(released,key=lambda r:r['expires'])[0]
+            choice = {'unit_id':restored['unit_id'],'thread':None,'release_id':restored['release_id']}
+        elif new_stock:
             selected = None
             arrival = sorted(new_stock,key=lambda u:(-u['request_count'],u['unit']))[0]
             choice = {'unit_id':arrival['unit'],'thread':None}
