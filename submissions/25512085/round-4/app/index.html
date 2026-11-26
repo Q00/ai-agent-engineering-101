@@ -90,6 +90,25 @@ a.btn:any-link{display:inline-flex;align-items:center;justify-content:center;col
 .agent-card .sub{margin:0 0 10px;font-size:13px;color:var(--text-mute)}
 .agent-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .agent-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+html,body,.app{max-width:100%;overflow-x:hidden}
+.app>div,.panels,footer{min-width:0;max-width:100%}
+@media (max-width: 560px){
+  header{gap:6px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;flex-wrap:wrap}
+  .avatar{width:30px;height:30px;border-radius:8px;font-size:13px}
+  .who b{font-size:14px}
+  .btn{min-height:30px;padding:0 8px;font-size:12px}
+  .radar-bar,.badge-bar{padding:6px 10px;gap:5px;font-size:11.5px}
+  .pill{padding:2px 7px;font-size:11px}
+  .agent-tabs{padding:0 8px}
+  .agent-tabs [role="tab"]{padding:8px 8px;font-size:12.5px;gap:4px}
+  .tab-badge{font-size:10px;padding:1px 5px}
+  #scroll{padding:12px 10px 6px}
+  .bubble{max-width:88%;padding:8px 12px;font-size:14px}
+  footer{padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+  .chat-form{padding:4px 4px 4px 12px;gap:6px}
+  textarea{font-size:14px;padding:6px 0}
+  .send{width:32px;height:32px}
+}
 
 #scroll{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px 8px}
 .empty{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 8px;gap:8px}
@@ -519,12 +538,7 @@ function renderRadar() {
       : '<span class="pill live-open">입고창 곧 열림</span>';
   }
   const stockHtml = `<span class="pill">재고 ${esc(radar.stock_skus ?? 0)}종 · ${esc(radar.stock_units ?? 0)}개</span>`;
-  const v = radar.village || {};
-  const vParts = [v.weekday, v.part, v.weather].filter(Boolean).join(' · ');
-  const villageHtml = vParts ? `<span class="pill">${esc(vParts)}</span>` : '';
-  const flags = [v.market_day ? '장날' : '', v.payday ? '월급날' : ''].filter(Boolean).join('·');
-  const flagHtml = flags ? `<span class="pill live-event">${esc(flags)}</span>` : '';
-  el.innerHTML = `<span class="pill live-rank">순위 ${esc(rk)}</span>${restockHtml}${stockHtml}${villageHtml}${flagHtml}`;
+  el.innerHTML = `<span class="pill live-rank">순위 ${esc(rk)}</span>${restockHtml}${stockHtml}`;
 }
 async function pollRadar() {
   try {
