@@ -901,6 +901,15 @@ class Watch:
         self.check_infodesk_contacts()
         self.check_price_test()
         self.check_infodesk_launch()
+        try:                                             # user 11-26: customer personas (ops/customers.py)
+            import customers
+            customers.log_presence(self.cfg)                 # who is in town and where they live, every 10 min
+            cp = self.ws.setdefault("customers", {})
+            if time.time() - cp.get("at", 0) >= 1800:
+                cp["at"] = time.time()
+                cp["n"] = customers.build(self.cfg)
+        except Exception as e:  # noqa: BLE001
+            print("customers", e, flush=True)
         bm = self.ws.setdefault("board_model", {})
         if time.time() - bm.get("at", 0) >= 3 * 3600:      # user 11-26: board analyst, refit every 3 h (ops/board_model.py)
             bm["at"] = time.time()

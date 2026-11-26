@@ -104,9 +104,17 @@ def build(cfg, now=None):
         for o in market_db.jsonl(cfg["dir"] / "state" / "offers.jsonl"):
             if o.get("who"):
                 offered[o["who"]].append(o)
+        # a refund line has the wallet and the paying transaction, not the name: find the customer by that transaction
+        tx2buyer = {}
+        for r in db.execute("select data from ledger where kind='settle' and round>=4"):
+            d = json.loads(r["data"] or "null") or {}
+            if d.get("tx_hash"):
+                tx2buyer[d["tx_hash"].lower()] = d.get("buyer")
         refunds = Counter()
         for x in market_db.jsonl(cfg["dir"] / "state" / "refunds.jsonl"):
-            refunds[x.get("who") or x.get("to")] += 1
+            who = x.get("who") or tx2buyer.get(str(x.get("ref_tx") or "").lower())
+            if who:
+                refunds[who] += 1
         posts = defaultdict(list)
         for p in market_db.jsonl(cfg["state_dir"] / "forum_r4.jsonl"):
             if p.get("role") == "buyer":
