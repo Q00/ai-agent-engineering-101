@@ -37,6 +37,7 @@ def run(args, kit):
     big = lambda c: bool(re.search(r"(\d{2,}\s*(개입|개|봉|입|알|구|팩|병|T))|박스|[3-9]\s*kg|\d{2,}\s*kg|대용량|업소용", c.get("name", "")))
     cands = sorted(cands, key=lambda c: (big(c), cands.index(c)))           # small packs first: customers refuse 6-32 piece packs
     sold12 = sim.get("sold12", {}) if sim else {}
+    mkt3 = dict(sim.get("mkt3", {})) if sim else {}      # what the whole market sold in the last 3 h
     if not sim and not args.get("candidates"):
         try:
             top = httpx.get(kit.market + "/api/ledger", params={"after": -1}, timeout=15).json()[-1]["seq"]
@@ -49,8 +50,22 @@ def run(args, kit):
                     if e["kind"] == "join" and d.get("name") == kit.name: mine.add(d.get("url"))
                     if e["kind"] == "settle" and (d.get("shop") in mine or d.get("shop") == kit.shop_url) and e["ts"] > now0 - 12 * 3600:
                         sold12[d.get("sku")] = sold12.get(d.get("sku"), 0) + 1
+                    if e["kind"] == "settle" and d.get("sku") and e["ts"] > now0 - 3 * 3600:
+                        mkt3[d["sku"]] = mkt3.get(d["sku"], 0) + 1
                 a = rows[-1]["seq"]
                 if len(rows) < 500: break
+        except Exception: pass
+    # 11-26 13:50 user: buy what the market sells most right now (top 15 foods of the last 3 h), A/B only
+    if mkt3:
+        try:
+            catl = sim.get("catalog") if sim else {c["sku"]: c for c in httpx.get(kit.market + "/api/catalog", timeout=30).json()}
+            topm = [s for s, _ in sorted(mkt3.items(), key=lambda kv: -kv[1]) if s in catl and catl[s].get("kind") == "food"][:15]
+            known = {c["sku"] for c in cands}
+            newc = [{"sku": s, "name": catl[s]["name"], "list_price": catl[s]["list_price"], "shelf_hours": catl[s].get("shelf_hours")}
+                    for s in topm if s not in known]
+            for s in topm: keep.setdefault(s, 2); core.add(s)
+            byk = {c["sku"]: c for c in cands + newc}
+            cands = [byk[s] for s in topm] + [c for c in cands if c["sku"] not in topm]
         except Exception: pass
     p = pathlib.Path("state/restock_test.json" if kit.testing else REC)
     rec = json.loads(p.read_text()) if p.exists() else []

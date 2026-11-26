@@ -35,6 +35,10 @@ def test(run, kit):
     vk = run({"candidates": [{"sku": "G", "name": "계란", "list_price": 12900, "shelf_hours": 96}], "keep": {"G": 5},
               "_sim": {"inventory": inv, "quotes": [(402, {"quote": "q3", "total": 6000, "units": [{"unit": "g1", "expires_at": _t.time() + 80 * 3600}], "pay": pay})], "sold12": {"G": 1}}}, kit)
     assert vk["bought"][0]["qty"] == 1, vk                                        # sold 1 in 12 h: keep at most 1, not 5
+    mq = [(402, {"quote": "qm", "total": 3000, "units": [{"unit": "m1", "grade": "A", "expires_at": _t.time() + 700 * 3600}], "pay": pay})]
+    rm = run({"candidates": cands, "_sim": {"inventory": inv, "quotes": mq, "mkt3": {"HOT": 40},
+              "catalog": {"HOT": {"name": "둥굴레차", "list_price": 4580, "shelf_hours": 720, "kind": "food"}}}}, kit)
+    assert rm["bought"][0]["sku"] == "HOT", rm                                   # the market's best seller goes first
     order = run({"candidates": [{"sku": "Q", "name": "찰보리빵 18개입", "list_price": 13500, "shelf_hours": 48},
                                 {"sku": "P", "name": "단팥빵 1개", "list_price": 3000, "shelf_hours": 48}],
                  "_sim": {"inventory": inv, "quotes": [(402, {"quote": "q9", "total": 1500, "units": ["p"], "pay": pay}),
