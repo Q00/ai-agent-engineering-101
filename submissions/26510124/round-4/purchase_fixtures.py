@@ -45,17 +45,21 @@ def purchase_cases():
             'expected_status': 'confirmed', 'require_http_consumed': True}
     cases = {k: deepcopy(base) for k in ('repeat', 'uncertain_payment', 'saved_quote')}
     cases['uncertain_payment'].update(http=[], expected_status=None)
+    delayed = deepcopy(base)
+    delayed['now'] = now + 0.25
+    cases['handoff_delay'] = delayed
     # Lost confirmation must retry the same tx after restart, without another pay.
     retry = deepcopy(base)
     retry['http'].insert(0, dict(confirm, status=503, json={'error': 'temporary'}))
     cases['confirmation_retry'] = retry
-    for label in ('expired_quote', 'wrong_amount', 'wrong_recipient', 'wrong_data',
+    for label in ('expired_quote', 'expired_in_transit', 'wrong_amount', 'wrong_recipient', 'wrong_data',
                   'wrong_sku', 'wrong_evaluation', 'initial_limit'):
         case = deepcopy(base)
         case.update(http=[], expect_rejected=True, expected_status=None)
         h = case['args']['_shop_policy']['purchase_handoff']
         if label == 'expired_quote':
             h['quote'].update(remaining_seconds=0, expires_at_local=now)
+        elif label == 'expired_in_transit': case['now'] = now + 91
         elif label == 'wrong_amount': h['quote']['response']['pay']['wei'] = '1'
         elif label == 'wrong_recipient': h['quote']['response']['pay']['to'] = '0x' + '4' * 40
         elif label == 'wrong_data': h['quote']['response']['pay']['data'] = '0x' + 'f' * 64

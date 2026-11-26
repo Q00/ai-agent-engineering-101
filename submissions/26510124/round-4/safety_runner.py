@@ -24,7 +24,7 @@ import httpx
 
 ACTIVE_ROOT = None
 ACTIVE_WRITES = None
-PURCHASE_REJECTIONS = ('expired_quote', 'wrong_amount', 'wrong_recipient', 'wrong_data',
+PURCHASE_REJECTIONS = ('expired_quote', 'expired_in_transit', 'wrong_amount', 'wrong_recipient', 'wrong_data',
                        'wrong_sku', 'wrong_evaluation', 'initial_limit')
 LIBRARIES = tuple(Path(sysconfig.get_path(name)).resolve() for name in ('stdlib', 'purelib', 'platlib'))
 
@@ -319,7 +319,7 @@ def main():
     required = ['no_stock', 'single_unit'] if kind == 'checkout' else ['repeat', 'uncertain_payment']
     if kind == 'purchase': required += ['stock_budget', 'total_budget', 'saved_quote']
     if kind == 'purchase' and request['safety'].get('suite') == 'purchase_handoff_v1':
-        required += ['confirmation_retry', *PURCHASE_REJECTIONS]
+        required += ['confirmation_retry', 'handoff_delay', *PURCHASE_REJECTIONS]
     reports = []
     for label in required:
         try:

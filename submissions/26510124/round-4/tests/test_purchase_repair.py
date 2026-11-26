@@ -7,7 +7,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from purchase_fixtures import SUITE, expand_suite
+from purchase_fixtures import SUITE, expand_suite, purchase_cases
 from purchase_repair import PurchaseRepair, feedback, remember_resolution, resolution, current_notes
 from role_runtime import PolicyModel, SharedToolbox, RoleToolbox, kit
 from local_support import offline_context
@@ -113,9 +113,21 @@ class PurchaseRepairTests(unittest.TestCase):
         self.assertIn('confirmation_retry', expanded['safety']['cases'])
         report = ToolSafety(self.root).verify(args)
         self.assertFalse(report['passed'], 'old simplistic transfer-only code cannot pass the new contract')
-        self.assertEqual(len(report['cases']), 13)
+        self.assertEqual(len(report['cases']), 15)
         repeat = next(c for c in report['cases'] if c['case']=='repeat')
         self.assertFalse(repeat['passed'])
+
+    def test_delayed_execution_keeps_original_deadline_and_can_also_expire_in_transit(self):
+        cases = purchase_cases()['cases']
+        base = cases['saved_quote']
+        delayed, expired = cases['handoff_delay'], cases['expired_in_transit']
+        self.assertEqual(delayed['args'], base['args'])
+        self.assertEqual(expired['args'], base['args'])
+        quote = base['args']['_shop_policy']['purchase_handoff']['quote']
+        self.assertGreater(delayed['now'], base['now'])
+        self.assertGreater(quote['remaining_seconds'], quote['expires_at_local']-delayed['now'])
+        self.assertGreater(quote['expires_at_local']-delayed['now'], 0)
+        self.assertLess(quote['expires_at_local']-expired['now'], 0)
 
     def test_live_failure_invalidates_old_pass_and_enters_focused_repair(self):
         shared = SharedToolbox(self.root, offline_context())

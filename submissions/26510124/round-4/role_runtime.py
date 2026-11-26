@@ -480,7 +480,7 @@ class PolicyModel:
             current['content'] += '\nCurrent preparation step:\n' + json.dumps(state, ensure_ascii=False)
             resolved = resolution(self.root, self.toolbox)
             if resolved:
-                current['content'] += ('\nVerified purchase repair: the exact previous estimate_quote implementation '
+                current['content'] += ('\nVerified purchase repair: the exact previous failed purchase implementation '
                     'was replaced and passed actual execution tests for the real handoff shape. Old notes saying '
                     'two failed repairs are historical, not a new permanent payment prohibition. This is not '
                     'live trade success. Current gates, fresh quotes, reconciliation and budgets still apply.\n'

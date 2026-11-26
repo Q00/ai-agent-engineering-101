@@ -19,6 +19,15 @@ KNOWN_FAILURES['f64e7014d12509f868077e540a7722454c726e443291179b9cc140933cd17cdd
               "fixtures included a catalog that the real handoff never supplies; re-forge with purchase_handoff_v1."}
 
 
+KNOWN_FAILURES['b1c57d5fe1fdaa2eb85b380629b2a87487c14137647dbdff3291137d484ff6ea'] = {
+    'original_name': 'shop_purchase',
+    'reason': "Live v5 rejected quote_expiry with about 102 seconds left, before any transfer. "
+              "The earlier harness instruction was wrong: remaining_seconds > deadline-now is expected after "
+              "subprocess startup. Remove that rejection and clamp to min(remaining_seconds, deadline-now, "
+              "quote.expires_in), then require positive time and recheck expiry before pay. Never extend TTL. "
+              "Re-forge with purchase_handoff_v1, which now includes a delayed execution case."}
+
+
 def repair_tasks(tools):
     tasks = []
     for name, tool in tools.items():

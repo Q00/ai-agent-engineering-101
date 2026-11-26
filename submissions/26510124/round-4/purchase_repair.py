@@ -31,7 +31,8 @@ def remember_resolution(root, hashes, replaced):
         lines = (Path(root) / 'notes.md').read_text().splitlines()[-200:]
     except OSError:
         lines = []
-    lines = [line for line in lines if 'estimate_quote' in line or
+    lines = [line for line in lines if 'estimate_quote' in line or 'quote_expiry' in line or
+             ('견적' in line and ('시간 검사' in line or '만료 검사' in line)) or
              ('매입' in line and '수리' in line and ('2회' in line or '두 차례' in line))]
     save(Path(root) / '.local/purchase-repair-resolution.json', {
         'tool_sha256': hashes, 'replaced': replaced, 'at': time.time(),
@@ -53,7 +54,7 @@ def resolution(root, toolbox):
 def current_notes(notes, record):
     old = set(record['historical_note_lines'])
     keep = [line for line in notes.splitlines() if hashlib.sha256(line.encode()).hexdigest() not in old]
-    return ('[harness] Historical estimate_quote repair holds listed in the verified replacement record are '
+    return ('[harness] Historical purchase repair holds listed in the verified replacement record are '
             'resolved at the code/test level. Original notes remain on disk. This is NOT a claim of a live '
             'purchase. Use current verified observations and retain all actual payment uncertainties.\n'
             + '\n'.join(keep))
@@ -123,8 +124,13 @@ The synthetic suite tests exact saved-quote confirmation, contradictory raw stat
 across restart, lost pay response, failed confirmation then retry, expired quote, wrong amount,
 recipient/data/SKU/evaluation and exhausted initial-unit budget. It never sends real funds.
 Compare pay.data to sha256(quote ID), sum unit costs, and use targets[*].basis (also accept old
-reason/source fields) for initial_observed_demand caps. A saved quote's remaining_seconds must be
-positive, no more than expires_at_local-time.time(), and decremented by monotonic elapsed time.
+reason/source fields) for initial_observed_demand caps. remaining_seconds was calculated at HANDOFF
+creation, before subprocess startup. It will normally EXCEED expires_at_local-time.time() when run
+starts; NEVER reject for that inequality. Validate finite positive values, then compute the effective
+remaining time as min(remaining_seconds, expires_at_local-time.time(), response.expires_in).
+Reject only if this effective duration is <=0; decrement it by monotonic elapsed time thereafter.
+Never increase a deadline or add a grace period. The handoff_delay case starts execution 0.25 seconds
+after context creation with the original deadline and duration; it must complete a valid purchase.
 Check the deadline again immediately before kit.pay, after persisting intent. A valid quote need
 not have the full original 120 seconds left. Never use raw market epoch as host time.
 Return confirmed only after successful POST {quote,tx_hash} with matching acquired units; a pay
