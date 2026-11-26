@@ -60,10 +60,12 @@ def preserve_ledger(before, path):
                 raise ValueError('recent ledger conflicts with saved accounting rows')
         # Keep the full original snapshot and a separately timestamped recent page.
         # Do not mix new accounting rows with old wallet/receipt observations.
-        after['raw']['accounting_ledger'] = full
-        after['accounting_ledger_observed_at'] = before['observed_at']
-        after['reconciliation']['ledger_complete'] = False
-        save(path, after)
+        from copy import deepcopy
+        saved = deepcopy(before)
+        saved['raw']['recent_ledger'] = recent
+        saved['recent_ledger_observed_at'] = after.get('ledger_observed_at')
+        saved['ledger_observed_at'] = before.get('ledger_observed_at', before['observed_at'])
+        save(path, saved)
     except (KeyError, TypeError):
         return  # Unknown shapes are not silently repaired or treated as empty.
 

@@ -30,6 +30,8 @@ from marketing_runner import check_source as check_marketing_source
 from marketing_agent import MarketingMind, NAMES as MARKETING_TOOLS
 from demand_agent import DemandMind
 from customer_flow import CustomerFlow
+from evidence_guard import EvidenceGuard
+from evidence_repair import EvidenceRepair
 from strategy.reactive import capture as capture_inquiry
 from strategy.reservations import checkout_lock_problem
 
@@ -222,6 +224,7 @@ statistics writes cannot lose another role's update.
         self.safety_failure = None
         self.test_fixture = {}
         self.repair_budget = RepairBudget(root)
+        self.evidence_guard = EvidenceGuard(root)
         if ctx.get('addresses', {}).get('shop'):
             write_json(Path(root) / '.local/shop-identity.json', {
                 'wallet': ctx['addresses']['shop'], 'market': ctx['market'], 'shop': ctx['name']})
@@ -390,6 +393,9 @@ class RoleToolbox:
             if not isinstance(value, str):
                 return False
             path = Path(value)
+            if (str(path).startswith(('state/shop/evidence.','state/shop/evidence_raw.'))
+                    and name not in ('shop_evidence','shop_recent_ledger','shop_quote_evaluate')):
+                return False
             if path.is_absolute() or ".." in path.parts:
                 return False
             if self.role == "shop" and value == "card.json":
@@ -416,6 +422,11 @@ class RoleToolbox:
                 return {'test': 'deferred', **limit}
             replaced = repair_tasks({name: self.tools[name]}) if name in self.tools else []
             report = None
+            if name == 'shop_evidence':
+                reader_report = self.shared.evidence_guard.verify(args)
+                if not reader_report['passed']:
+                    return {'test':'failed','error':'Independent observation contract failed; old tool preserved',
+                            'evidence_contract':reader_report}
             if self.role == 'shop' and args.get('permission', {}).get('wallet'):
                 report = self.shared.safety.verify(args)
                 if not report['passed']:
@@ -451,6 +462,12 @@ class RoleToolbox:
             if name not in self.tools:
                 return {"ok": False, "error": "Tool is unavailable to this role"}
             if self.role == "shop":
+                if name == 'shop_evidence':
+                    report = self.shared.evidence_guard.installed(self.tools[name])
+                    if report and not report['passed']:
+                        self.shared.repair_budget.observed(name)
+                        return {'ok':False,'error':'Reader contract failed; repair this source before running it',
+                                'evidence_contract':report}
                 # Check the durable unit lock before any freshness/financial gate
                 # or signer grant. A generated reader may still report it in stock.
                 if name == 'shop_checkout':
@@ -535,6 +552,7 @@ class PolicyModel:
         self.has_pending = lambda: False
         self.pending_events = lambda: []
         self.customer_flow = CustomerFlow(root)
+        self.evidence_repair = EvidenceRepair(root)
         self.purchase_repair = PurchaseRepair(root)
         self.checkout_repair = CheckoutRepair(root)
         self.shop_flow = ShopFlow(root)
@@ -547,11 +565,20 @@ class PolicyModel:
             state['failed_tool'] = self.toolbox.shared.safety_failure
             state['model_health'] = getattr(self.model, 'health', {'state': 'unknown'})
             state['repair_budget'] = self.toolbox.shared.repair_budget.status()
+            reader_report = self.toolbox.shared.evidence_guard.installed(self.toolbox.tools.get('shop_evidence'))
+            if reader_report and not reader_report['passed']:
+                state.update(stage='repair_evidence',new_trades_allowed=False,
+                    text='조회 도구의 독립 검사가 실패해 검증된 소스로 복구해야 합니다.',reader_contract=reader_report)
+                # An installed but blocked legacy reader is not waiting for a live execution.
+                self.toolbox.shared.repair_budget.observed('shop_evidence')
             result = self.customer_flow.complete(self.model, messages, self.toolbox,
                 self.pending_events(), json.loads(context), state, **kwargs)
             if result is not None:
                 if self.notify: self.notify(state)
                 return result
+            if reader_report and not reader_report['passed'] and not self.has_pending():
+                if self.notify:self.notify(state)
+                return self.evidence_repair.complete(self.model,messages,self.toolbox,reader_report,**kwargs)
             # Repair does not depend on a live quote/budget. Give the model one
             # bounded coding task, before normal trading context/old notes.
             if (self.purchase_repair.target(state, self.toolbox.tools) and not self.has_pending()

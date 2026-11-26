@@ -94,6 +94,22 @@ class CustomerTests(unittest.TestCase):
         self.assertEqual([u['id'] for u in body['stock']],['free'])
         self.assertEqual(body['reserved_unavailable'][0]['unit_id'],'locked')
 
+    def test_broken_reader_reports_unknown_not_sold_out_and_keeps_reserved_stock_locked(self):
+        self.evidence.return_value=None
+        self.state['reader_contract']={'passed':False}
+        for name,value in {
+            '.local/shop-identity.json':{'wallet':'fixture'},
+            'state/shop/evidence_raw.json':{'raw':{'inventory':{'round':4,'wallet':'fixture','units':[
+                {'unit':'free','sku':'rice'},{'unit':'locked','sku':'snack'}]},
+                'catalog':[{'sku':'rice','name':'쌀'},{'sku':'snack','name':'고구마'}]}},
+            'state/shop/reservations.json':{'locked':{'state':'reserved'}}}.items():
+            path=self.root/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_text(json.dumps(value))
+        move=self.call()
+        self.assertIn('쌀 (rice): 이전 조회에서 보유',move['args']['text'])
+        self.assertIn('고구마 (snack): 이미 예약됨',move['args']['text'])
+        self.assertIn('현재 판매 가능 여부는 확인이 필요',move['args']['text'])
+        self.assertEqual(self.model.contexts,[]);self.assertIsNone(move['args']['data'])
+
     def test_real_kit_loop_runs_gated_checkout_and_replies_to_exact_customer(self):
         agent=json.loads((ROOT/'agent.json').read_text());agent['max_steps']=3
         ctx=offline_context();ctx['addresses']={'shop':'fixture'}

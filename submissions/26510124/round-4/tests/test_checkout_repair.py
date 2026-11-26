@@ -146,6 +146,7 @@ class CheckoutRepairTests(unittest.TestCase):
         state = {'missing': ['checkout'], 'stage': 'verify_tools'}
         self.box.shared.safety = SimpleNamespace(status=lambda tools: dict(state))
         self.box.shared.safety_failure = 'shop_checkout'
+        self.box.shared.evidence_guard = SimpleNamespace(installed=lambda tool:None)
         model = Model('reply')
         policy = PolicyModel(model, self.root, 'shop', self.box); policy.has_pending = lambda: True
         with patch('role_runtime.role_context', return_value='{}'), \

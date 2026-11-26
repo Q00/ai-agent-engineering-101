@@ -92,7 +92,7 @@ class PurchaseRepairTests(unittest.TestCase):
     def test_pending_customer_keeps_normal_policy_path(self):
         state = {'missing': ['purchase'], 'stage': 'verify_tools', 'repair_budget': {}}
         shared = SimpleNamespace(safety=SimpleNamespace(status=lambda tools: dict(state)),
-                                 safety_failure=None, ctx={'market': 'https://fixture.invalid'},
+                                 evidence_guard=SimpleNamespace(installed=lambda tool:None), safety_failure=None, ctx={'market': 'https://fixture.invalid'},
                                  repair_budget=SimpleNamespace(status=lambda: {'backoff': False}))
         box = SimpleNamespace(shared=shared, tools={'shop_purchase': {'perm': {'wallet': ['pay']}}})
         model = Model('reply')

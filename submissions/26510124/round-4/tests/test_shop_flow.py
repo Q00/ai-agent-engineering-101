@@ -121,16 +121,18 @@ class FlowTests(unittest.TestCase):
         after=deepcopy(before);after['raw']['ledger']=recent;after['ledger_observed_at']=2000
         p=self.file('state/shop/evidence_raw.json',after)
         preserve_ledger(before,p);saved=json.loads(p.read_text())
-        self.assertEqual(saved['raw']['accounting_ledger'],before['raw']['ledger'])
-        self.assertEqual(saved['raw']['ledger'],recent)
-        self.assertFalse(saved['reconciliation']['ledger_complete'])
+        self.assertEqual(saved['raw']['ledger'],before['raw']['ledger'])
+        self.assertEqual(saved['raw']['recent_ledger'],recent)
+        self.assertEqual(saved['ledger_observed_at'],1900)
+        self.assertEqual(saved['recent_ledger_observed_at'],2000)
+        self.assertTrue(saved['reconciliation']['ledger_complete'])
         self.assertEqual(saved['observed_at'],1900,'recent page never refreshes financial timestamps')
         after['raw']['ledger'][0]['data']={'changed':True};p.write_text(json.dumps(after))
         with self.assertRaises(ValueError):preserve_ledger(before,p)
 
     def test_pending_customer_keeps_message_history_and_gets_real_execution_contract(self):
         shared=SimpleNamespace(safety=SimpleNamespace(status=lambda tools:dict(self.prep)),
-            safety_failure=None,ctx={'market':'https://fixture.invalid'},
+            evidence_guard=SimpleNamespace(installed=lambda tool:None), safety_failure=None,ctx={'market':'https://fixture.invalid'},
             repair_budget=SimpleNamespace(status=lambda:{'backoff':False}))
         self.box.shared=shared
         class Reply:

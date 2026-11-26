@@ -6,6 +6,7 @@ drop the JWT before the reply. The generated tool owns durable reservations.
 """
 import json
 import time
+from pathlib import Path
 
 from strategy.runtime import read_evidence
 
@@ -14,6 +15,32 @@ def reply(event, text, data=None):
     return json.dumps({'thought': '[harness] bounded customer response; not a sale confirmation',
         'action': 'reply', 'args': {'to': event.id, 'text': text, 'data': data,
                                   'state': 'input_required'}}, ensure_ascii=False)
+
+
+def unknown_stock(root):
+    """Only historical availability hints; never a quote or checkout authority."""
+    from shop_flow import read
+    try:
+        root = Path(root)
+        saved = read(root/'state/shop/evidence_raw.json', {})
+        identity = read(root/'.local/shop-identity.json', {})
+        inv = saved['raw']['inventory']
+        if inv.get('round') != 4 or inv['wallet'].lower() != identity['wallet'].lower():
+            raise ValueError('wrong inventory')
+        from strategy.reservations import locks
+        reserved = locks(root)
+        catalog = saved['raw'].get('catalog', [])
+        if isinstance(catalog, list): catalog = {p['sku']: p for p in catalog if isinstance(p, dict) and 'sku' in p}
+        hints = []
+        for unit in inv['units'][:8]:
+            sku = unit['sku']; name = (catalog.get(sku) or {}).get('name', sku)
+            label = '이미 예약됨' if unit['unit'] in reserved else '이전 조회에서 보유'
+            hints.append(f"{str(name)[:80]} ({sku}): {label}")
+        details = ' / '.join(hints)
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        details = ''
+    return ('현재 재고와 판매 조건을 다시 확인하고 있습니다. 확인이 끝나지 않아 품절로 단정하거나 '
+            '가격·결제서를 확정해 드릴 수 없습니다.' + (' 이전 기록: ' + details + '. 현재 판매 가능 여부는 확인이 필요합니다.' if details else ''))
 
 
 class CustomerFlow:
@@ -46,16 +73,22 @@ class CustomerFlow:
                          '이번 응답에서 결제서를 제공하지 못했습니다. 잠시 후 다시 문의해 주세요.')
         allowed = {'reply'}
         issues = preparation.get('evidence_issues', [])
-        data = read_evidence(self.root, 'shop', now) or {}
+        data = read_evidence(self.root, 'shop', now)
+        if preparation.get('reader_contract', {}).get('passed') is False:
+            return reply(event, unknown_stock(self.root))
+        if data is None and (turn['read'] or remaining < 50 or 'shop_evidence' not in toolbox.tools):
+            return reply(event, unknown_stock(self.root))
+        unknown = data is None
+        data = data or {}
         units = data.get('units') if isinstance(data.get('units'), list) else []
         near_stale = any(not isinstance(u, dict) or (u.get('available') and (
             type(u.get('grade_observed_at')) not in (int, float)
             or not 0 <= now - u['grade_observed_at'] <= 40)) for u in units)
         if (not turn['read'] and remaining >= 50 and 'shop_evidence' in toolbox.tools
                 and not toolbox.tools['shop_evidence']['perm'].get('wallet')
-                and (near_stale or preparation['stage'] in ('refresh_evidence', 'repair_evidence'))):
+                and (unknown or near_stale or preparation['stage'] in ('refresh_evidence', 'repair_evidence'))):
             allowed.add('shop_evidence')
-        if (not turn['checkout'] and not near_stale and remaining >= 25 and preparation.get('new_trades_allowed')
+        if (not unknown and not turn['checkout'] and not near_stale and remaining >= 25 and preparation.get('new_trades_allowed')
                 and 'shop_checkout' in toolbox.tools):
             allowed.add('shop_checkout')
         catalog = data.get('catalog') if isinstance(data.get('catalog'), dict) else {}
@@ -63,7 +96,7 @@ class CustomerFlow:
                  if isinstance(u, dict) and u.get('available') is True]
         body = {'customer': event.view(), 'seconds_remaining': round(remaining),
                 'allowed_actions': sorted(allowed), 'preparation': preparation['stage'],
-                'evidence_issues': issues, 'stock': stock, 'calculated_terms': context.get('calculated_terms'),
+                'evidence_issues': issues, 'stock_state': 'unknown' if unknown else 'observed', 'stock': stock, 'calculated_terms': context.get('calculated_terms'),
                 'policy': context.get('policy'), 'reserved_unavailable': data.get('reservations', []),
                 'last_reader_result': last if last and last['name']=='shop_evidence' else None,
                 'tools': {name: toolbox.tools[name].get('description') for name in allowed if name in toolbox.tools}}
@@ -75,7 +108,10 @@ For a matching purchase/checkout request with ready stock, choose shop_checkout 
 unit_id, sku, integer price >= price_floor, observed claim, warranty_hours <= policy, and order_id
 EXACTLY equal to customer.id. Do not require an optional opening_price or another strategy approval.
 Do not substitute another product without agreement. Replies must use args.to=customer.id.
-Use the exact units/terms here; missing stock is unavailable. Never invent a JWT or call a quote a sale.
+Use the exact units/terms here. If stock_state is unknown, do NOT claim sold out or no stock.
+For each offered item state product name, SKU, integer price in credits, quantity and current grade.
+A calculated price floor is a permissible opening price when opening_price is absent.
+Do not show raw Unix expiry timestamps; explain remaining shelf life only when verified. Never invent a JWT or call a quote a sale.
 reserved_unavailable units are NOT saleable even when a public inventory lists them. Explain that they
 are reserved/awaiting reconciliation; do not call them available, offer them or promise another checkout.
 If a payment/refund needs reconciliation, acknowledge it honestly; do not initiate a second payment.
