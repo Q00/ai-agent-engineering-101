@@ -1310,6 +1310,19 @@ function renderDash() {
       ${au.check ? `<p class="mut"><b>확인 기준</b> ${esc(String(obj(au.check).metric || ''))}: ${esc(String(obj(au.check).by || ''))}</p>` : ''}
       ${vw ? `<p class="mut"><b>지난 조치</b> ${vw}${au.verdict_why ? ' — ' + esc(String(au.verdict_why)) : ''}</p>` : ''}</section>`;
   }
+  // info desk (user 11-26): other shops' contacts and payments, the offers we sent and their answers; ntfy gets the same
+  const idk = obj(s.infodesk);
+  if (s.infodesk) {
+    const ln = (t, who, txt) => `<li><b>${esc(String(who || '?'))}</b> <small class="mut">${t ? esc(rel(toMs(t))) : ''}</small><br>${esc(String(txt || '').slice(0, 220))}</li>`;
+    const ct = (Array.isArray(idk.contacts) ? idk.contacts : []).map(c => ln(obj(c).t, obj(c).shop, obj(c).text)).join('');
+    const sl = (Array.isArray(idk.sales) ? idk.sales : []).map(c => ln(obj(c).t, obj(c).buyer, `${obj(c).product || ''} · ${kr(num(obj(c).credits))} 크레딧`)).join('');
+    const ou = (Array.isArray(idk.outreach) ? idk.outreach : []).map(c => ln(obj(c).t, obj(c).shop, obj(c).answer || obj(c).error || '(답 없음)')).join('');
+    const of = obj(idk.offer), la = obj(idk.launch);
+    h = h.replace(/(<div class="dgrid[^"]*">)/, (m0) => m0 + `<section class="card span2"><h3>정보 창구<span class="r">제안 ${int(num(of.sent) || 0)}/${int(num(of.shops) || 0)}곳 · ${la.post ? '포럼 글 #' + esc(String(la.post)) : '포럼 미게시'}</span></h3>
+      <p class="mut"><b>판매</b></p><ul>${sl || '<li class="mut">아직 없음</li>'}</ul>
+      <p class="mut"><b>연락</b> (ntfy로도 알림)</p><ul>${ct || '<li class="mut">아직 없음</li>'}</ul>
+      <p class="mut"><b>보낸 제안과 답</b></p><ul>${ou || '<li class="mut">아직 없음</li>'}</ul></section>`);
+  }
   // the goals in numbers, every 10 minutes (ops/scorecard.py): cash first, ample stock, share lead
   const scd = obj(s.scorecard), sci = Array.isArray(scd.items) ? scd.items : [];
   if (sci.length) h = h.replace(/(<div class="dgrid[^"]*">)/, (m0) => m0 + `<section class="card span2"><h3>목표 현황<span class="r">${int(num(scd.met) || 0)}/${int(num(scd.total) || 0)} 달성 · ${scd.at ? esc(rel(toMs(scd.at))) : ''}</span></h3><div class="tbl"><table><thead><tr><th>목표</th><th>지금</th><th>기준</th><th></th></tr></thead><tbody>${sci.map(i => { const o = obj(i);

@@ -570,6 +570,18 @@ def collect(cfg):
         status["shop_share"] = shop_share(cfg)
     except Exception as e:  # noqa: BLE001
         extra["errors"].append(f"shop_share: {type(e).__name__}: {e}")
+    try:                                                                # info desk (user 11-26): contacts, sales, offers sent
+        import market_db
+        idd = cfg["dir"] / "state" / "infodesk"
+        eo = read_json(idd / "early_offer.json", {}) or {}
+        status["infodesk"] = {
+            "contacts": market_db.jsonl(idd / "contacts.jsonl")[-10:][::-1],
+            "sales": market_db.jsonl(idd / "sales.jsonl")[-10:][::-1],
+            "outreach": [{k: r.get(k) for k in ("t", "shop", "answer", "error")} for r in market_db.jsonl(cfg["dir"] / "logs" / "outreach.jsonl")[-25:][::-1]],
+            "offer": {"shops": len(eo.get("shops") or []), "sent": len(eo.get("sent") or {}), "approved": bool(eo.get("approved"))},
+            "launch": read_json(idd / "launch.json", None)}
+    except Exception as e:  # noqa: BLE001
+        extra["errors"].append(f"infodesk: {type(e).__name__}: {e}")
     sc = read_json(cfg["state_dir"] / "scorecard.json", None)           # the goals in numbers (ops/scorecard.py)
     if sc:
         status["scorecard"] = sc
