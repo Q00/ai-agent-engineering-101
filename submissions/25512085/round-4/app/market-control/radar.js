@@ -7,6 +7,8 @@
 
   const refreshMs = 30_000;
   const maxAgeMs = 300_000;
+  // Increment only when a new observer feature is enabled in production.
+  const observerLevel = 1;
   const unknown = "미확인";
   const ints = new Intl.NumberFormat("ko-KR");
   const clock = new Intl.DateTimeFormat("ko-KR", {
@@ -64,10 +66,15 @@
   };
 
   let compact;
+  const level = dashboard?.querySelector('[data-mc="level"]');
+  if (level) level.textContent = `Lv${observerLevel}`;
   if (summary) {
     const head = element("div", undefined, "mc-summary-head");
     const title = element("h2", "시장 레이더");
     title.id = "mc-summary-heading";
+    const badge = element("span", `Lv${observerLevel}`, "mc-level");
+    badge.title = "관측기 기능 출시 단계";
+    title.append(badge);
     const link = element("a", "시장 레이더 상세 보기 →");
     link.href = "/market-control/index.html";
     head.append(title, link);
