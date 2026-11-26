@@ -59,7 +59,7 @@ def run(args, kit):
     if mkt3:
         try:
             catl = sim.get("catalog") if sim else {c["sku"]: c for c in httpx.get(kit.market + "/api/catalog", timeout=30).json()}
-            topm = [s for s, _ in sorted(mkt3.items(), key=lambda kv: -kv[1]) if s in catl and catl[s].get("kind") == "food"][:15]
+            topm = [s for s, _ in sorted(mkt3.items(), key=lambda kv: -kv[1]) if s in catl and catl[s].get("kind") == "food" and (catl[s].get("shelf_hours") or 999) >= 48][:15]   # 24 h shelf items expired unsold (11-26 21:55)
             known = {c["sku"] for c in cands}
             newc = [{"sku": s, "name": catl[s]["name"], "list_price": catl[s]["list_price"], "shelf_hours": catl[s].get("shelf_hours")}
                     for s in topm if s not in known]
