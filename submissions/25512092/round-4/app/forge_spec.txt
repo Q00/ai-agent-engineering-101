@@ -41,14 +41,14 @@
 - 공급 창 알람이 오면 메모 1번 목록으로 restock_list 한 번(items=[{sku, target}], max_spend 30000). 목록 외 구매 금지.
 - restock_list v2(target 방식): 도구 안에서 /api/inventory로 보유 수(만료 제외, handler_state 예약 중 unit 제외)를 세어 target 미만인 만큼만 산다. 충분하면 enough. {sku, qty}도 받는다(그 수량 그대로). 결과에 held·qty를 남긴다.
 - 예산: items의 est_cost(예상 단가)로 남은 예산 < est_cost면 견적 없이 skipped_budget, 남은 예산 < 남은 SKU 최소 est_cost면 종료. 견적이 예산을 넘으면 qty = min(부족분, floor(남은 예산 / 견적 단가))로 한 번 재견적. 0이면 skipped_budget.
-- 등급: 견적 units에 C등급 식품이 있고 shelf_hours 168 이하(카탈로그에 없으면 168 이하로 봄)면 결제하지 않고 skipped_grade. 720은 C도 산다.
-- 시간: 다음 견적이 경과 + 11초 + 여유 5초 > 140초면 남은 것 전부 skipped_time.
+- 등급(restock_list): shelf_hours 96 이하(카탈로그에 없는 SKU도 96 이하로 봄) 식품 견적에 C가 있으면 결제하지 않고, 수량을 그 견적의 C 아닌 개수로 줄여 딱 한 번 재견적. C 아닌 개수가 0이거나 재견적에도 C가 있으면 skipped_grade. 168·720은 C도 산다. 시장 API는 등급 지정·C 제외를 지원하지 않는다(POST /api/supply {sku, qty}만).
+- 시간: 다음 견적(재견적 포함)이 경과 + 11초 + 여유 5초 > 140초면 남은 것 전부 skipped_time.
 - 창: /api/inventory의 restock{open, opens_at, closes_at}와 app_clock now_epoch로 판단. 창이 닫혀 있으면 dry-run으로 계획을 끝까지 계산해 app_say로 알린다.
 - 순서: POST /api/supply {sku, qty} → 402 {quote(문자열), total, pay{to, wei, data}, units} → kit.pay(to, wei, data, "shop") → POST {quote, tx_hash}.
 - /api/supply 호출(견적·확정 모두) 사이 최소 11초. 건너뛸 때도 11초. 429면 응답의 wait + 1초 뒤 같은 SKU 재시도(최대 2번).
 - SKU마다 closes_at까지 30초 이상 남았는지 확인. 한 SKU가 실패해도 다음 SKU로. 최소 종 수 조건 없음(1종이어도 산다).
 - catalog 항목엔 cost가 없다. 예상 단가 = list_price × 0.75, 실제는 quote total. quote가 예상의 1.5배를 넘으면(서지) 건너뛴다.
-- 등급: quote units[].grade로 결제 전에 확인. catalog shelf_hours 720 이상은 C가 섞여도 산다. 168 이하(계란·빵·채소·김치·두부 등)는 C가 하나라도 있으면 건너뛴다. C는 최저가로 먼저 판다.
+- 등급: quote units[].grade로 결제 전에 확인. catalog shelf_hours 720 이상은 C가 섞여도 산다(못 읽으면 허용). 96 이하(계란·빵·채소 등)는 C면 건너뛴다. C는 최저가로 먼저 판다.
 - 후보: kind=="food" + category 마지막 단계 + 이름으로 매칭. 보유 SKU(inventory units[].sku)는 뺀다.
 - 창당 최대 30만, 품목군당 1~2종. shelf 720 식품은 SKU당 3~5개, 신선식품 1~2개. SKU당 1만 크레딧 이상.
 - 우선 품목군: 라면, 생수, 즉석식품(즉석밥·카레, shelf 720), 통조림, 식용유·참기름, 설탕·소금·양념, 차. 신선은 두부·김치·나물·제철과일 1~2개. 쌀·보리차·커피·국수·장류·해조류·과자·계란은 재고 0이 된 SKU만.

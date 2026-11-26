@@ -236,10 +236,10 @@ miniapp.offer('forge_spec', 'Detailed rules and specs. Read before forging or fi
 });
 
 // Reference tool code in app/ref/<name>/: the agent forges it as is.
-miniapp.offer('ref_code', 'Reference code for a tool; args {name: "stock" | "offer" | "shop_handler" | "restock_list" | "checkout" | "sku_lookup" | "quote" | "set_intro", part (optional): "logic" | "rest"}. No part: returns {name, description, permission, permission_yml, logic_py, test_py}. part "logic": {name, part, logic_py} only. part "rest": {name, part, description, permission, test_py}. For a big tool call it twice (part "logic" and part "rest") and join the two. Call forge_tool with {name, description, permission, logic: logic_py, test: test_py} exactly as returned.', async a => {
+miniapp.offer('ref_code', 'Reference code for a tool; args {name: "stock" | "offer" | "shop_handler" | "restock_list" | "checkout" | "sku_lookup" | "quote" | "set_intro", part (optional): "logic" | "logic1" | "logic2" | "rest"}. No part: returns {name, description, permission, permission_yml, logic_py, test_py}. part "logic": {name, part, logic_py} only. part "logic1"/"logic2": the first/second half of logic_py (split at a line end); logic_py = logic1 + logic2 joined as is, nothing added. part "rest": {name, part, description, permission, test_py}. For a big tool call it twice (part "logic" and part "rest") and join the two; for a very big one three times (logic1, logic2, rest). Call forge_tool with {name, description, permission, logic: logic_py, test: test_py} exactly as returned.', async a => {
   const name = String((a && a.name) || '');
   const part = String((a && a.part) || '');
-  if (part && !['logic', 'rest'].includes(part)) return {error: 'part must be "logic", "rest" or left out'};
+  if (part && !['logic', 'logic1', 'logic2', 'rest'].includes(part)) return {error: 'part must be "logic", "logic1", "logic2", "rest" or left out'};
   if (!['stock', 'offer', 'shop_handler', 'restock_list', 'checkout', 'sku_lookup', 'quote', 'set_intro'].includes(name)) return {error: 'name must be "stock", "offer", "shop_handler", "restock_list", "checkout", "sku_lookup", "quote" or "set_intro"'};
   const get = async f => {
     const r = await fetch('ref/' + name + '/' + f + '?t=' + Date.now(), {cache: 'no-store'});
@@ -259,6 +259,13 @@ miniapp.offer('ref_code', 'Reference code for a tool; args {name: "stock" | "off
                       : /^\d+$/.test(val) ? Number(val) : val;
     }
     if (part === 'logic') return {name, part, logic_py};
+    if (part === 'logic1' || part === 'logic2') {
+      const lines = logic_py.split(/(?<=\n)/);
+      let k = 0, n = 0;
+      while (k < lines.length && n < logic_py.length / 2) n += lines[k++].length;
+      const piece = (part === 'logic1' ? lines.slice(0, k) : lines.slice(k)).join('');
+      return {name, part, logic_py: piece, join: 'logic_py = logic1 + logic2, as is'};
+    }
     if (part === 'rest') return {name, part, description, permission, test_py};
     return {name, description, permission, permission_yml, logic_py, test_py};
   } catch (e) {

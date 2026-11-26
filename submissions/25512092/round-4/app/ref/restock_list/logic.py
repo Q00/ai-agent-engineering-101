@@ -53,9 +53,12 @@ def run(a, k):
             return Fake(200, {'ok': True})
         if k.testing:
             p = (a.get('_price') or {}).get(body['sku'], 1000) * body['qty']
-            g = (a.get('_grade') or {}).get(body['sku'], 'B')
+            g = (a.get('_grade') or {}).get(body['sku']) or 'B'
+            if isinstance(g, list):
+                g = g.pop(0)
+            time.sleep(a.get('_lag') or 0)
             pay = {'to': '0x' + '0' * 40, 'wei': '1000', 'data': '0x'}
-            return Fake(402, {'quote': 'q-t', 'total': p, 'goods': p, 'pay': pay, 'units': [{'grade': g, 'kind': 'food'}] * body['qty']})
+            return Fake(402, {'quote': 'q-t', 'total': p, 'goods': p, 'pay': pay, 'units': [{'grade': g[i % len(g)], 'kind': 'food'} for i in range(body['qty'])]})
         return httpx.post(url + '/api/supply', json=body, headers=head, timeout=30)
 
     def supply(body):
@@ -97,7 +100,8 @@ def run(a, k):
             continue
         q = min(rec['qty'], rem // est) if est else rec['qty']
         b = None
-        again = 0
+        again = cg = 0
+        short = sh.get(rec['sku'], 0) <= 96
         while True:
             if time.time() - t0 + 16 > 140 or float(win.get('closes_at') or 0) - time.time() < 30:
                 stop = rec['result'] = 'skipped_time'
@@ -109,23 +113,29 @@ def run(a, k):
                 break
             b = r.json()
             tot = int(b.get('total') or 0)
-            if tot <= rem:
+            if tot > rem:
+                g = int(b.get('goods') or tot)
+                n = int((rem - tot + g) // (g / q))
+                b = None
+                if n < 1 or again:
+                    rec['result'] = 'skipped_budget'
+                    break
+                q = n
+                again = 1
+                continue
+            n = q - sum(x.get('grade') == 'C' and x.get('kind') != 'goods' for x in b.get('units') or []) if short else q
+            if n == q:
                 break
-            g = int(b.get('goods') or tot)
-            n = int((rem - tot + g) // (g / q))
             b = None
-            if n < 1 or again:
-                rec['result'] = 'skipped_budget'
+            if n < 1 or cg:
+                rec['result'] = 'skipped_grade'
                 break
             q = n
-            again = 1
+            cg = 1
         if not b:
             continue
         rec['qty'] = q
         rec['total'] = tot
-        if sh.get(rec['sku'], 0) <= 168 and any(x.get('grade') == 'C' and x.get('kind') != 'goods' for x in b.get('units') or []):
-            rec['result'] = 'skipped_grade'
-            continue
         pay = b.get('pay') or {}
         rec['tx_hash'] = k.pay(pay['to'], int(pay['wei']), pay.get('data', '0x'), 'shop')
         c = supply({'quote': b.get('quote'), 'tx_hash': rec['tx_hash']})

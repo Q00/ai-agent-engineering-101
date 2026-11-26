@@ -10,8 +10,14 @@ def test(f, k):
     b = dict(_inventory=[], _reserved={})
     r = f(dict(b, items=[dict(sku='T7', target=3)], max_spend=2500), k)
     assert r['results'][0]['result'] == 'bought' and r['results'][0]['qty'] == 2 and r['spent'] == 2000
-    r = f(dict(b, items=[dict(sku='T8', target=1), dict(sku='T9', target=1)], _grade={'T8': 'C', 'T9': 'C'}, _shelf={'T9': 720}), k)
-    assert [x['result'] for x in r['results']] == ['skipped_grade', 'bought'] and r['spent'] == 1000
+    g = {'T10': ['BCB', 'BB'], 'T11': ['CB', 'C'], 'T8': ['CC', 'B'], 'T9': 'C', 'T12': 'C'}
+    i = [dict(sku='T10', target=3), dict(sku='T11', target=2), dict(sku='T8', target=2), dict(sku='T9', target=1), dict(sku='T12', target=1)]
+    r = f(dict(b, items=i, _grade=g, _shelf={'T9': 168, 'T12': 720, 'T10': 96}), k)
+    assert [x['result'] for x in r['results']] == ['bought', 'skipped_grade', 'skipped_grade', 'bought', 'bought']
+    assert r['results'][0]['qty'] == 2 and g['T8'] == ['B'] and r['spent'] == 4000
+    g = {'T13': ['BC', 'B']}
+    r = f(dict(b, items=[dict(sku='T13', target=2)], _grade=g, _lag=0.3, _t0=time.time() - 123.9), k)
+    assert r['results'][0]['result'] == 'skipped_time' and g['T13'] == ['B']
     r = f(dict(b, items=[dict(sku='T1', target=1), dict(sku='T2', target=1)], _t0=n - 130), k)
     assert [x['result'] for x in r['results']] == ['skipped_time', 'skipped_time'] and r['spent'] == 0
     assert f(dict(b, items=[dict(sku='T5', qty=2)]), k)['spent'] == 2000
