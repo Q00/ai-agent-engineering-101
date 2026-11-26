@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 415,
+  "version": 427,
   "price": {
     "long_life": {
       "d14": 1.0,
@@ -47,92 +47,80 @@
       "소스/양념/조미료": -0.06
     },
     "match": {
-      "G02f9f99c": {
-        "B": 0.575,
-        "*": 0.633,
-        "n": 17,
-        "by": "골목상회",
-        "C": 0.567
-      },
       "Gab7c8b3d": {
-        "*": 0.608,
-        "n": 12,
-        "by": "골목상회"
+        "*": 0.623,
+        "n": 16,
+        "by": "SUNGJINHO",
+        "A": 0.712
+      },
+      "G02f9f99c": {
+        "B": 0.585,
+        "*": 0.579,
+        "n": 15,
+        "by": "SUNGJINHO"
+      },
+      "G159be1f8": {
+        "C": 0.48,
+        "B": 0.661,
+        "*": 0.759,
+        "n": 13,
+        "by": "SUNGJINHO",
+        "A": 0.759
       },
       "G0746760c": {
-        "B": 0.591,
-        "*": 0.775,
-        "n": 11,
+        "B": 0.574,
+        "*": 0.591,
+        "n": 12,
         "by": "SUNGJINHO",
         "A": 0.783
       },
-      "G159be1f8": {
-        "B": 0.626,
-        "*": 0.71,
-        "n": 10,
-        "by": "SUNGJINHO",
-        "A": 0.787,
-        "C": 0.507
+      "G045659e8": {
+        "B": 0.66,
+        "*": 0.66,
+        "n": 9,
+        "by": "SUNGJINHO"
       },
       "G0d8316fb": {
         "B": 0.66,
         "*": 0.66,
-        "n": 9,
-        "by": "SUNGJINHO",
-        "C": 0.373
-      },
-      "G045659e8": {
-        "*": 0.66,
-        "n": 9,
-        "by": "SUNGJINHO",
-        "B": 0.66
-      },
-      "G00b8acf0": {
-        "B": 0.574,
-        "*": 0.574,
-        "n": 7,
-        "by": "lee-sungsoo"
-      },
-      "G82c2dc86": {
-        "A": 0.762,
-        "*": 0.558,
-        "n": 5,
-        "by": "로얄 서클(Royal Circle)",
-        "B": 0.558
-      },
-      "G35745411": {
-        "B": 0.662,
-        "*": 0.662,
-        "n": 5,
-        "by": "골목상회"
-      },
-      "G3c4127d8": {
-        "B": 0.597,
-        "*": 0.597,
-        "n": 4,
-        "by": "골목상회"
-      },
-      "G6e208aec": {
-        "*": 0.757,
-        "n": 3,
+        "n": 8,
         "by": "SUNGJINHO"
       },
       "G00c60e91": {
         "B": 0.579,
         "*": 0.579,
-        "n": 3,
+        "n": 7,
         "by": "SUNGJINHO"
       },
-      "G5c96ee78": {
-        "B": 0.654,
-        "*": 0.654,
-        "n": 2,
+      "G35745411": {
+        "B": 0.653,
+        "*": 0.653,
+        "n": 7,
+        "by": "골목상회"
+      },
+      "G00b8acf0": {
+        "*": 0.795,
+        "n": 6,
+        "by": "골목상회",
+        "A": 0.915,
+        "C": 0.554
+      },
+      "G3c4127d8": {
+        "B": 0.597,
+        "*": 0.597,
+        "n": 6,
+        "by": "골목상회"
+      },
+      "G36ca7485": {
+        "B": 0.596,
+        "*": 0.596,
+        "n": 5,
         "by": "ddolcom 만물상"
       },
-      "G3314c8d9": {
-        "B": 0.635,
-        "*": 0.635,
-        "n": 2,
+      "G6e208aec": {
+        "A": 0.757,
+        "*": 0.745,
+        "n": 3,
         "by": "SUNGJINHO"
       },
       "Ge30dbaab": {
@@ -145,54 +133,64 @@
         "*": 0.873,
         "n": 2,
         "by": "SUNGJINHO"
+      },
+      "G5e1cf31d": {
+        "B": 0.55,
+        "*": 0.55,
+        "n": 2,
+        "by": "ddolcom 만물상"
       }
     },
     "match_gap": 0.02,
     "match_min_margin": 1.1,
     "market_avg": {
-      "G82c2dc86": {
-        "avg": 5220,
-        "n": 8
-      },
       "G35745411": {
-        "avg": 6670,
-        "n": 16
-      },
-      "G02f9f99c": {
-        "avg": 8750,
-        "n": 21
-      },
-      "G00b8acf0": {
-        "avg": 3640,
-        "n": 9
-      },
-      "Gab7c8b3d": {
-        "avg": 7960,
-        "n": 24
-      },
-      "G0746760c": {
-        "avg": 3210,
-        "n": 29
-      },
-      "G159be1f8": {
-        "avg": 2470,
-        "n": 26
-      },
-      "G0d8316fb": {
-        "avg": 6900,
-        "n": 12
-      },
-      "G3c4127d8": {
-        "avg": 4960,
-        "n": 9
-      },
-      "G045659e8": {
-        "avg": 7060,
-        "n": 10
+        "avg": 6360,
+        "n": 17
       },
       "G36ca7485": {
-        "avg": 4850,
+        "avg": 4890,
         "n": 6
+      },
+      "G0d8316fb": {
+        "avg": 7110,
+        "n": 10
+      },
+      "Gab7c8b3d": {
+        "avg": 8020,
+        "n": 24
+      },
+      "G045659e8": {
+        "avg": 6950,
+        "n": 11
+      },
+      "G0746760c": {
+        "avg": 3170,
+        "n": 24
+      },
+      "G02f9f99c": {
+        "avg": 8690,
+        "n": 17
+      },
+      "G3c4127d8": {
+        "avg": 4990,
+        "n": 13
+      },
+      "G00b8acf0": {
+        "avg": 3720,
+        "n": 10
+      },
+      "G00c60e91": {
+        "avg": 5970,
+        "n": 7
+      },
+      "G159be1f8": {
+        "avg": 2500,
+        "n": 31
+      },
+      "G82c2dc86": {
+        "avg": 4060,
+        "n": 5
       }
     }
   },
@@ -209,7 +207,7 @@
     "fast_top": 8,
     "fast_cover_hours": 4,
     "fast_share": 0.42,
-    "window_budget": 150000
+    "window_budget": 120000
   },
   "plan": {
     "qty_default": 3,
@@ -237,7 +235,7 @@
     ]
   },
   "forum_minutes": 5,
-  "updated": "2026-11-26T07:29:38+09:00",
+  "updated": "2026-11-26T08:28:53+09:00",
   "updated_by": "operator",
   "shelf": {
     "min_units": 260,
@@ -279,16 +277,16 @@
   },
   "depth": {
     "targets": {
-      "G0746760c": 44,
-      "Gab7c8b3d": 43,
-      "G02f9f99c": 23,
-      "G159be1f8": 22,
+      "G159be1f8": 21,
+      "G0746760c": 49,
+      "Gab7c8b3d": 41,
       "G35745411": 7,
-      "G045659e8": 4,
+      "G02f9f99c": 26,
       "G3c4127d8": 5,
-      "G0d8316fb": 8,
-      "G82c2dc86": 8,
-      "G00b8acf0": 11,
+      "G045659e8": 2,
+      "G0d8316fb": 6,
+      "G00b8acf0": 23,
+      "G00c60e91": 7,
       "G5e1cf31d": 3,
       "G700ccf38": 3,
       "G0011e806": 2,
@@ -306,7 +304,7 @@
       "G7e3bf262": 2,
       "Ge7c7a1f6": 3
     },
-    "at": 1795676463,
+    "at": 1795680964,
     "_doc": "ops/depth.py: hold more of the best sellers than any rival; extra = the owner's fixed small holdings"
   },
   "experiments": {},
@@ -341,5 +339,19 @@
     "what": "level +0.05 on fresh/long_life/goods; arm 1 (half the customers) keeps the old prices via arm_gap 0.05; pricer moves the level to the arm that earns more per offer",
     "guard": "revert if our 1 h deals are below the top rival's in 2 consecutive full hours",
     "end": "after 6 h arm_gap 0, the level stays where the pricer left it"
+  },
+  "member": {
+    "loyal_discount": 0.03,
+    "share": 0.5,
+    "min_purchases": 3,
+    "reserve": false,
+    "_doc": "user 11-26 단골 덤 A/B: customers with 3+ purchases from us are split by name (a2a_member me_arm); arm 1 gets 3% off with '단골 가격' said; arm 0 the usual price. reserve off (no unit holds)."
+  },
+  "loyal_test": {
+    "start": null,
+    "by": "user 11-26",
+    "what": "단골 덤 3% for half of our 3+ customers (arm 1)",
+    "judge": "6 h after the agent wires it: repeat purchases per regular, deals and gain per regular, arm 1 vs arm 0 (ops/multi_guard suggest_arms with field mem_arm)",
+    "stop": "if arm 1 gain per regular is lower and repeat is not higher"
   }
 }
