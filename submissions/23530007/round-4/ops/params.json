@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 428,
+  "version": 429,
   "price": {
     "long_life": {
       "d14": 1.0,
@@ -218,13 +218,13 @@
     "brake_on": 0.05,
     "brake_off": 0.02,
     "floor": 400000,
-    "ceiling": 1200000,
+    "ceiling": 900000,
     "wallet_reserve": 1500000,
-    "fast_budget": 140000,
+    "fast_budget": 100000,
     "fast_top": 8,
     "fast_cover_hours": 4,
     "fast_share": 0.42,
-    "window_budget": 120000
+    "window_budget": 100000
   },
   "plan": {
     "qty_default": 3,
@@ -252,10 +252,10 @@
     ]
   },
   "forum_minutes": 5,
-  "updated": "2026-11-26T17:36:16+09:00",
-  "updated_by": "pricer",
+  "updated": "2026-11-26T08:41:19+09:00",
+  "updated_by": "operator",
   "shelf": {
-    "min_units": 260,
+    "min_units": 220,
     "rival_ratio": 0.6,
     "max_units": 320,
     "_doc": "units on the shelf (what customers see before choosing a shop): at least max(min_units, rival_ratio x the largest rival shelf), at most max_units; fill with cheap fast-selling food 3-4 per SKU",
@@ -330,7 +330,12 @@
     "by": "user 11-26 06:40",
     "what": "customer experience: fresh48_min_hours 14->18, fresh168_min_hours 20->30 (pinned), short-dated C not offered first (task #236), new checkout after a failed payment | 07:20 freshness rule reverted (blocked mackerel/eggs restock); experiment continues with #236 and refunds only",
     "baseline": "board rank 2 behind olstjr in 27/28 snapshots since 11-25 16:23",
-    "judge": "logs/rank_track.jsonl every 30 min; ops/rank_track.py; stop if 1h deals fall below the top rival for 2 h"
+    "judge": "logs/rank_track.jsonl every 30 min; ops/rank_track.py; stop if 1h deals fall below the top rival for 2 h",
+    "ceiling_step": {
+      "at": 1795682479,
+      "skipped": true,
+      "why": "superseded by stock_plan (user 11-26)"
+    }
   },
   "price_test": {
     "start": 1795682169,
@@ -381,5 +386,22 @@
     "discount": 0.03,
     "max_total": 0.05,
     "_doc": "user 11-26 neighbour referral codes; rules R1-R8 in ops/referral.py; state/referral.json is the handler's source; switch on after the loyal bonus A/B result"
+  },
+  "stock_plan": {
+    "start": 1795682479,
+    "by": "user 11-26 (keep the shelf, lower stock cost like olstjr)",
+    "steps": [
+      900000,
+      600000
+    ],
+    "step": 0,
+    "old": {
+      "ceiling": 1200000,
+      "min_units": 260,
+      "max_units": 320
+    },
+    "shelf_floor": 220,
+    "rule": "step 2 (600k) 3 h after step 1 if our 1 h deals held the top rival's every hour; back to the old ceiling after 2 hours behind in a row",
+    "how": "keep >= 220 units with cheap long-life fillers, perishables shallow, dead stock marked down; the self-check keeps each window's buying under the cost sold"
   }
 }

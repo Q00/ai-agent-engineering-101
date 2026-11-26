@@ -900,6 +900,7 @@ class Watch:
         self.rank_exp_step()
         self.check_infodesk_contacts()
         self.check_price_test()
+        self.check_stock_plan()
         self.check_infodesk_launch()
         try:                                             # user 11-26: customer personas (ops/customers.py)
             import customers
@@ -980,6 +981,41 @@ class Watch:
             return n
         finally:
             db.close()
+
+    def check_stock_plan(self):
+        """User 11-26: stock cost down in steps (params.stock_plan): 1.2 M -> 0.9 M now, 0.6 M after 3 h if our 1 h deals
+        held the top rival's every full hour; back to the old ceiling after 2 hours behind in a row."""
+        OPS = Path(__file__).resolve().parent
+        P = S.read_json(OPS / "params.json", {})
+        sp = P.get("stock_plan") or {}
+        if not sp.get("start") or sp.get("ended"):
+            return
+        now = time.time()
+        hours = int((now - sp["start"]) // 3600)
+        behind = []
+        for h in range(hours):
+            n = self.hourly_deals(sp["start"] + h * 3600, sp["start"] + (h + 1) * 3600)
+            ours = n.pop(self.cfg["name"], 0)
+            behind.append(ours < max(n.values() or [0]))
+        why = None
+        if any(a and b for a, b in zip(behind, behind[1:])):
+            P["stock"]["ceiling"] = (sp.get("old") or {}).get("ceiling", 1200000)
+            sp["ended"] = int(now)
+            why = f"우리 1시간 거래가 2시간 연속 1위 경쟁 가게보다 적음 → 재고 상한 원래대로 {P['stock']['ceiling']:,} (시간별 뒤짐 {behind})"
+        elif sp.get("step", 0) == 0 and hours >= 3 and not any(behind[:3]):
+            P["stock"]["ceiling"] = sp["steps"][1]
+            sp["step"] = 1
+            why = f"3시간 동안 거래 유지 → 재고 상한 2단계 {sp['steps'][1]:,}"
+        if not why:
+            return
+        sp["last"] = why
+        P["stock_plan"] = sp
+        tmp = OPS / "params.json.tmp"
+        tmp.write_text(json.dumps(P, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        tmp.replace(OPS / "params.json")
+        with open(self.dir / "logs" / "params.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps({"path": "stock.ceiling", "new": P["stock"]["ceiling"], "role": "operator", "ts": int(now), "why": why}, ensure_ascii=False) + "\n")
+        self.notify("stock_plan", "info", "재고 단계 조정", why)
 
     def check_price_test(self):
         """User 11-26 07:40 price A/B (params.price_test): level +0.05, half the customers keep the old prices. Revert
