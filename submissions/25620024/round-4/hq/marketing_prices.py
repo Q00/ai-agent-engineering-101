@@ -276,7 +276,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0):
     # under zero, owner 08:25); what was already paid in six hours comes off. An SKU gets only the units it should sell in
     # the next hours, less what is on the shelf. (A sold unit made +2,188 at grade A, +1,314 at B, -134 at C; a quarter
     # of what supply draws is C; and the 20,000-a-window floor alone could spend 360,000 in six hours.)
-    rev6 = bought6 = cash_round = potential = 0
+    rev6 = bought6 = cash_round = potential = servable = 0
     spend_ratio, rate, avg_net, c_units = 1.0, {}, {}, {}
     try:
         cs = json.loads((root / "hq" / "cash_state.json").read_text(encoding="utf-8"))
@@ -286,19 +286,31 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0):
             if ts > now - 6 * 3600:
                 if kind == "sale": rev6 += amt; sales6 += 1
                 elif kind == "supply": bought6 += amt
-        s6, s12, nsum, ncnt = {}, {}, {}, {}
-        for ts, sku, grade, net in cs.get("sold", []):
-            if ts > now - 12 * 3600: s12[sku] = s12.get(sku, 0) + 1
-            if ts > now - 6 * 3600: s6[sku] = s6.get(sku, 0) + 1
-            if grade in ("A", "B"): nsum[sku] = nsum.get(sku, 0) + net; ncnt[sku] = ncnt.get(sku, 0) + 1
-        avg_net = {k: nsum[k] / ncnt[k] for k in nsum}
-        rate = {k: (s6.get(k, 0) / 6 + s12[k] / 12) / 2 * trend for k in s12}           # units an hour
-        potential = sum(r * 6 * avg_net.get(k, 0) for k, r in rate.items())
-        tight = cash_round < 0 and sales6 >= int(st.get("spend_ratio_stop_sales_6h", 35))
-        spend_ratio = float(st.get("spend_ratio", 1.0)) if tight else 1.0
+        # 11-26 19:40: A/B demand is met by A/B units only. Counting a C unit as half a unit of stock left eggs, kimchi
+        # and soy milk "covered" by five C units each while A/B sales fell from 21 to 7 in six hours; C sold 7 either way.
         names = {(catalog or {}).get(k, {}).get("name"): k for k in (stock or {})}
         for x in json.loads((root / "app" / "live.json").read_text(encoding="utf-8")).get("stock", []):
             if x.get("grade") == "C" and names.get(x.get("name")): c_units[names[x["name"]]] = c_units.get(names[x["name"]], 0) + x.get("count", 0)
+        s6, s12, nsum, ncnt, c6, cnet, s24 = {}, {}, {}, {}, {}, {}, {}
+        for ts, sku, grade, net in cs.get("sold", []):
+            if grade == "C":
+                if ts > now - 6 * 3600: c6[sku] = c6.get(sku, 0) + 1; cnet[sku] = cnet.get(sku, 0) + net
+                continue
+            if ts > now - 24 * 3600: s24[sku] = s24.get(sku, 0) + 1
+            if ts > now - 12 * 3600: s12[sku] = s12.get(sku, 0) + 1
+            if ts > now - 6 * 3600: s6[sku] = s6.get(sku, 0) + 1
+            nsum[sku] = nsum.get(sku, 0) + net; ncnt[sku] = ncnt.get(sku, 0) + 1
+        avg_net = {k: nsum[k] / ncnt[k] for k in nsum}
+        rate = {k: (s6.get(k, 0) / 6 + s12.get(k, 0) / 12) / 2 * trend for k in s24}    # A/B units an hour
+        for k in s24:                                    # no A/B unit on the shelf: recent sales say nothing about demand,
+            if (stock or {}).get(k, 0) - c_units.get(k, 0) <= 0:                         # so the day's rate stands in
+                rate[k] = max(rate[k], s24[k] / 24 * trend)
+        potential = sum(r * 6 * avg_net.get(k, 0) for k, r in rate.items())
+        tight = cash_round < 0 and sales6 >= int(st.get("spend_ratio_stop_sales_6h", 35))
+        spend_ratio = float(st.get("spend_ratio", 1.0)) if tight else 1.0
+        # what the shelf as it stands can bring in over six hours: A/B at their rate, C at the rate C really sold
+        servable = sum(min(r * 6, max(0, (stock or {}).get(k, 0) - c_units.get(k, 0))) * avg_net.get(k, 0) for k, r in rate.items()) \
+            + sum(min(c6.get(k, 0) * trend, n) * (cnet[k] / c6[k]) for k, n in c_units.items() if c6.get(k))
         empty = sum((stock or {}).values()) - sum(c_units.values()) < int(st.get("empty_shelf_units", 10))   # almost no A/B left: the floor applies
         if st.get("max_spend_6h") == "revenue_6h":
             cap_window = int(min(cap_window, max(int(st.get("spend_floor_per_window", 20000)) if empty else 0, spend_ratio * potential - bought6)))
@@ -320,11 +332,12 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0):
         return min(depth, 2) if h and h <= int(st.get("short_shelf_hours", 24)) else depth + (extra if h >= int(st.get("event_extra_min_shelf_hours", 96)) else 0)
     have = {s: o["bought"] - o["sold"] for s, o in ours.items()}
     if stock is not None:                                # the shelf itself beats the ledger sum (expired units are gone)
-        have = {s: int(stock.get(s, 0)) for s in set(have) | set(stock)}
+        have = {s: int(stock.get(s, 0)) - c_units.get(s, 0) for s in set(have) | set(stock)}   # A and B units: five C units of
+        # eggs are not "eggs in stock" for the customer who asks for A or B (11-26: they kept every best seller out of the plan)
     fam = {}
     for s_, n_ in (stock or {}).items():
         f = family((catalog or {}).get(s_, {}).get("name"))
-        if f: fam[f] = fam.get(f, 0) + int(n_)
+        if f: fam[f] = fam.get(f, 0) + max(0, int(n_) - c_units.get(s_, 0))      # A and B units of the family
     held = {s for s, o in ours.items() if (have.get(s, 0) > 0 if stock is not None else o["bought"] > o["sold"])
             and now - o.get("last_buy", 0) < 4 * 86400}
     selling = {s: o["sold"] for s, o in ours.items() if o["sold"] and 0 < have[s] < depth_of(s)}   # sells here: keep it deep
@@ -338,7 +351,8 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0):
         pass
     trial_max, trials = int(lev.get("needs_trials_per_window", st.get("needs_trials_per_window", 2))), 0
     items, total = [], 0
-    ranked = sorted(top, key=lambda t: (t["sku"] not in sold_out and t["sku"] not in selling, -t["sold"]))   # what sold out here first, then the market's best sellers
+    ranked = sorted(top, key=lambda t: (t["sku"] not in sold_out and t["sku"] not in selling,          # proven here first,
+                                        -rate.get(t["sku"], 0) * avg_net.get(t["sku"], 0), -t["sold"]))   # by the money its own A/B demand brings an hour   # what sold out here first, then the market's best sellers
     for t in ranked:
         lp = t.get("list_price") or 0
         if t.get("kind") != "food" or not lp or lp > 30000 or t["sku"] in held \
@@ -364,8 +378,8 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0):
         proven = t["sku"] in sold_out or t["sku"] in selling
         if proven and rate:
             r, hours = rate.get(t["sku"], 0), 4 if 0 < shelf.get(t["sku"], 0) <= 24 else 6
-            sellable = have.get(t["sku"], 0) - 0.5 * c_units.get(t["sku"], 0)          # a C unit sells about half as readily
-            need = math.ceil(r * hours - sellable) if r else (1 if sellable <= 0 else 0)   # not sold in 12 h: one unit, to ask the market again
+            sellable = have.get(t["sku"], 0)                                          # A and B units only (C is taken off above)
+            need = math.ceil(r * hours - sellable) if r else (1 if sellable <= 0 and shelf.get(t["sku"], 0) > 24 else 0)   # no A/B sale in a day: one unit to ask the market again, never of what keeps a day
             if need <= 0:
                 continue                                 # the shelf already covers what should sell
             if 0.85 * avg_net.get(t["sku"], t["median_price"] * 0.97 * 0.96 - 210) - expect - GAS_SHARE <= 0:
@@ -392,7 +406,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0):
     return {"generated_at": int(now), "valid_seconds": 2400, "by": "HQ marketing rule (no model)",
             "max_total_credits": cap_window, "revenue_6h": int(rev6), "bought_6h": int(bought6), "spend_ratio": spend_ratio, "cash_round": int(cash_round),
             "projection": {"market_trend": round(trend, 2), "demand_in_6h": int(potential), "may_spend_6h": int(spend_ratio * potential),
-                           "already_spent_6h": int(bought6), "this_plan": int(total), "cash_round_in_6h": int(cash_round + potential - total)}, "max_stock_cost": int(st.get("max_stock_cost", 600000)),
+                           "already_spent_6h": int(bought6), "this_plan": int(total), "shelf_can_bring_6h": int(servable), "cash_round_in_6h": int(cash_round + servable - total)}, "max_stock_cost": int(st.get("max_stock_cost", 600000)),
             "gap_seconds": 11, "held_by_ledger": sorted(held), "event_within_2h": bool(event), "depth": depth, "event_extra": extra, "items": items}
 
 
