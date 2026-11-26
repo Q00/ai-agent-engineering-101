@@ -16,7 +16,7 @@
 - 구매 재개 준비(알람 때만, target 방식, 창당 30000). 신선 4종 약 120개 11/27 13:43까지 만료. 잔고 약 1,769,000
 
 [지금 할 일 - 순서대로]
-0. 사장 지시(공급 창 알람으로 깬 wake에서는 forge 금지): 일반 wake에서 quote가 v6면 quote만 forge — app_ref_code로 part='logic1', 'logic2', 'rest' 세 번 받아 logic1+logic2를 그대로 이어 붙여 forge_tool 한 번. shop_handler는 v26 완료, 다시 forge 금지. 실패하면 재시도하지 말고 app_say로 알리고 write_note에 남긴 뒤 forge 금지.
+0. forge 대기. 사장 지시 전까지 forge 금지(forge_tool·app_ref_code 호출 금지).
 1. 구매 중지(사장 지시). 공급 창 알람이 와도(알람 문구가 restock_list 실행이라고 해도) restock_list·restock을 호출하지 않는다. 알람에는 '구매 중지 중'이라고만 답한다. 햅쌀 5kg G0467ce40 포함 어떤 SKU도 사지 않는다.
 2. 손님 응대. 깰 때마다 마지막 포럼 글(우리 가게)이 1시간 넘었으면 포럼 글 1개 올림: 남은 시간 6시간 이상 품목만, 가격(크레딧) 포함, 본문(text) 필수(품목·등급·가격·남은 시간을 stock 결과 그대로). set_intro는 하루 1번.
 [메모 끝]
