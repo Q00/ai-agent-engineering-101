@@ -31,11 +31,14 @@ def choice():
             'min_grade':None,'min_remaining_hours':0}
 
 
-def evidence(s):
+def evidence(s, shop_since=0):
     return {'ok':True,'result':{'http_evidence':[
         {'path':'/api/inventory','status':200,'data':s['inventory'],'received_at':s['inventory_at']},
         {'path':'/api/restock','status':200,'data':s['clock'],'received_at':s['clock_at']},
-        {'path':'/api/forum','status':200,'data':s['posts'],'received_at':s['inventory_at']}]}}
+        {'path':'/api/forum','query':'role=buyer&limit=100','status':200,
+         'data':[p for p in s['posts'] if p.get('role')=='buyer'],'received_at':s['inventory_at']},
+        {'path':'/api/forum','query':f'role=shop&limit=100&since={shop_since}','status':200,
+         'data':[p for p in s['posts'] if p.get('role')=='shop'],'received_at':s['inventory_at']}]}}
 
 
 class MarketingTests(unittest.TestCase):
@@ -235,6 +238,113 @@ marketing_runner.main()
         saved=json.loads((self.root/'.local/marketing.json').read_text())['posts'][0]
         self.assertEqual(saved['post_id'],8533)
         self.assertEqual(saved['confirmation'],'post_response')
+
+    def agent_fixture(self, model, call):
+        (self.root/'logs').mkdir(exist_ok=True)
+        box=SimpleNamespace(tools={'marketing_scan':{},'marketing_publish':{}},call=call)
+        owner=SimpleNamespace(root=self.root,agent={},ctx={'name':'살림채움'},minds={},log_lock=threading.Lock(),
+            toolbox=SimpleNamespace(execution_lock=threading.RLock()))
+        return MarketingMind(owner,model,box)
+
+    def test_buyer_only_installed_scan_requests_model_repair_before_posting(self):
+        def old_scan(name,args):
+            out=evidence(scan());out['result']['http_evidence'].pop();return out
+        agent=self.agent_fixture(None,old_scan)
+        with patch('marketing_agent.time.time',return_value=2000):
+            self.assertEqual(agent.work()['status'],'shop_forum_scan_missing')
+        saved=json.loads(agent.path.read_text())
+        self.assertEqual(saved['tool_error']['name'],'marketing_scan')
+        self.assertIn('role=shop',saved['tool_error']['result'])
+        # Actual next work cycle asks the model to repair the existing forged scan, not hand-install code.
+        cards=self.root/'state/shop/cards.json';cards.parent.mkdir(parents=True)
+        cards.write_text(json.dumps({'cards':{'forum':{'skills':[]}}}))
+        captured=[]
+        class Model:
+            def complete(s,messages,**kw):
+                captured.append(messages[-1]['content'])
+                return json.dumps({'action':'forge_tool','args':{'name':'marketing_scan'}})
+        agent.model=Model()
+        agent.ctx['market']='https://fixture.invalid'
+        agent.toolbox.shared=SimpleNamespace(repair_budget=SimpleNamespace(available=lambda name:True))
+        agent.toolbox.read=lambda name:{'logic':'buyer-only existing fixture'}
+        agent.toolbox.forge=lambda args:{'test':'passed'}
+        with patch('marketing_agent.time.time',return_value=2120):
+            self.assertEqual(agent.work()['status'],'tool_preparation')
+        self.assertIn('shop_since',captured[0]);self.assertIn('Buyer-only reads',captured[0])
+
+    def test_no_opportunity_means_no_model_call_and_no_budget_consumption(self):
+        def call(name,args):
+            self.assertEqual(name,'marketing_scan')
+            s=scan();s['posts']=[];return evidence(s)
+        agent=self.agent_fixture(None,call)
+        agent.path.parent.mkdir();agent.path.write_text(json.dumps({'posts':[
+            {'at':1400,'thread':None,'sku':'snack','status':'posted'}],'calls':[]}))
+        with patch('marketing_agent.time.time',return_value=2000):
+            self.assertEqual(agent.work()['status'],'no_posting_opportunity')
+        self.assertEqual(agent.journal()['calls'],[])
+
+    def test_same_skipped_candidates_wait_fifteen_minutes_including_restart(self):
+        count=[]; clock=[2000]
+        class Model:
+            def complete(s,messages,**kw):
+                count.append(1);return json.dumps({'action':'sleep','args':{}})
+        def call(name,args):return evidence(scan(clock[0]))
+        with patch('marketing_agent.time.time',side_effect=lambda:clock[0]):
+            self.assertEqual(self.agent_fixture(Model(),call).work()['status'],'model_skipped')
+            clock[0]=2120
+            self.assertEqual(self.agent_fixture(Model(),call).work()['status'],'no_posting_opportunity')
+            clock[0]=2900
+            self.assertEqual(self.agent_fixture(Model(),call).work()['status'],'model_skipped')
+        self.assertEqual(len(count),2)
+
+    def test_model_cannot_break_original_passage_with_ellipsis(self):
+        calls=[]
+        class Model:
+            def complete(s,messages,**kw):
+                self.assertIn('Do not rewrite',messages[-1]['content'])
+                return json.dumps({'action':'write_note','args':dict(choice(),excerpt='made up ... passage')})
+        def call(name,args):
+            calls.append(name)
+            if name=='marketing_scan':return evidence(scan())
+            return {'ok':True,'result':{'http_evidence':[{'path':'/api/forum','status':200,'data':{'post':91}}]}}
+        with patch('marketing_agent.time.time',return_value=2000):
+            self.assertEqual(self.agent_fixture(Model(),call).work()['status'],'posted')
+        self.assertEqual(calls.count('marketing_publish'),1)
+
+    def test_changed_post_after_model_decision_cannot_be_published(self):
+        calls=[]
+        class Model:
+            def complete(s,messages,**kw):return json.dumps({'action':'write_note','args':choice()})
+        def call(name,args):
+            calls.append(name);self.assertEqual(name,'marketing_scan');s=scan()
+            if len(calls)>1:s['posts'][0]['text']='고구마스틱은 이미 샀어요.'
+            return evidence(s)
+        with patch('marketing_agent.time.time',return_value=2000):
+            self.assertEqual(self.agent_fixture(Model(),call).work()['status'],'customer_post_changed')
+
+    def test_uncertain_history_uses_bounded_shop_pages_without_reposting(self):
+        body,record=proposal(self.root,scan(1000),choice(),{'posts':[]},1000,1000,'살림채움')
+        # Recorded market time corresponds to scan's clock; use a legacy record to test skew too.
+        record.pop('market_at');record.pop('forum_since')
+        clock=[2000]; cursors=[]
+        def call(name,args):
+            self.assertEqual(name,'marketing_scan');cursor=args.get('shop_since',0);cursors.append(cursor)
+            s=scan(clock[0]);s['posts']=[]
+            if cursor==1:s['posts']=[{'id':9,'role':'shop','author':'other','text':'other','round':4,'ts':100}]
+            if cursor==9:s['posts']=[{'id':17,'role':'shop','author':'살림채움','round':4,'ts':258,**body}]
+            return evidence(s,cursor)
+        agent=self.agent_fixture(None,call);agent.path.parent.mkdir()
+        agent.path.write_text(json.dumps({'posts':[record],'calls':[1999]*16}))
+        with patch('marketing_agent.time.time',side_effect=lambda:clock[0]):
+            agent.work();clock[0]=2120;agent.work();clock[0]=2240
+            self.assertEqual(agent.work(),{'status':'reconciled','post_ids':[17]})
+        self.assertEqual(cursors,[0,1,9]);self.assertEqual(agent.journal()['posts'][0]['at'],1000)
+
+    def test_explicit_no_payment_phrase_is_preserved_without_invented_excerpt(self):
+        s=scan();s['posts'][0]['text']='고구마스틱 500g을 안내받았어요. 실제로 결제하거나 물건 상태를 확인하진 않았습니다.'
+        c=dict(choice(),excerpt=s['posts'][0]['text'])
+        body,_=proposal(self.root,s,c,{'posts':[]},2000,2000,'살림채움')
+        self.assertEqual(body['thread'],11)
 
 
 if __name__=='__main__':unittest.main()
