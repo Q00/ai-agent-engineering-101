@@ -132,9 +132,15 @@ Only the actual checkout tool result will be forwarded as a checkout. Keep the r
 '''
         turn['calls'] += 1
         try:
-            opts = dict(kwargs, timeout=min(10, max(1, int(remaining)-5)), max_tokens=1200)
-            raw = model.complete([messages[0], {'role': 'user', 'content': instruction + '\n' +
+            # Leave time for the selected tool and the final HTTP reply. The
+            # old 10s cap repeatedly cut off otherwise healthy desk responses.
+            reserve = 20 if allowed - {'reply'} else 5
+            opts = dict(kwargs, timeout=min(30, max(1, int(remaining)-reserve)), max_tokens=1200)
+            complete = getattr(model, 'complete_customer', model.complete)
+            raw = complete([messages[0], {'role': 'user', 'content': instruction + '\n' +
                                   json.dumps(body, ensure_ascii=False)}], **opts)
+            if event.done.is_set() or time.time() - event.at >= 75:
+                return reply(event, '응답 대기 시간이 지나 이번 요청에서는 결제서를 발급하지 않았습니다. 다시 문의해 주세요.')
             move = json.loads(raw); action = move.get('action'); args = move.get('args')
             if action not in allowed or not isinstance(args, dict): raise ValueError('unsupported customer action')
             if action == 'reply':

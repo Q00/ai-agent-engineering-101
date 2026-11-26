@@ -64,6 +64,33 @@ class CustomerTests(unittest.TestCase):
         self.assertEqual(self.call()['action'],'reply')
         self.assertEqual(self.model.contexts,[])
 
+    def test_customer_model_has_30_seconds_but_reserves_time_for_tools(self):
+        result=decision('reply',to=self.event.id,text='확인 중입니다.')
+        with patch.object(self.model,'complete_customer',return_value=result,create=True) as complete:
+            self.call()
+            self.assertEqual(complete.call_args.kwargs['timeout'],30)
+            self.event.at=960  # 34 seconds remain; reserve 20 for checkout/reply.
+            self.call()
+            self.assertEqual(complete.call_args.kwargs['timeout'],14)
+        self.assertEqual(self.model.contexts,[])
+
+    def test_slow_but_in_budget_customer_reply_is_not_discarded_at_ten_seconds(self):
+        def delayed(*args,**kwargs):
+            self.assertEqual(kwargs['timeout'],30)
+            # A simulated 22-second model response, no real waiting/network.
+            patch('customer_flow.time.time',return_value=1023).start()
+            return decision('reply',to=self.event.id,text='쌀 재고와 조건을 확인했습니다.')
+        with patch.object(self.model,'complete_customer',side_effect=delayed,create=True):
+            self.assertIn('쌀 재고',self.call()['args']['text'])
+
+    def test_model_overrunning_customer_deadline_cannot_dispatch_checkout(self):
+        def delayed(*args,**kwargs):
+            patch('customer_flow.time.time',return_value=1081).start()
+            return decision('shop_checkout',order_id=self.event.id,unit_id='u')
+        with patch.object(self.model,'complete_customer',side_effect=delayed,create=True):
+            move=self.call()
+        self.assertEqual(move['action'],'reply');self.assertIsNone(move['args']['data'])
+
     def test_invalid_grade_timestamp_still_allows_an_honest_customer_reply(self):
         self.evidence.return_value={'units':[{'id':'u','available':True,'grade_observed_at':None}]}
         self.model.outputs=[decision('reply',to=self.event.id,text='현재 등급을 확인해야 합니다.')]

@@ -65,6 +65,8 @@ class MarketModel:
             except urllib.error.HTTPError as error:
                 # Do not echo HTTP bodies/headers, which can contain credentials or upstream details.
                 box['error'] = DeskError('http_' + str(error.code))
+            except TimeoutError:
+                box['error'] = DeskError('timeout')
             except (OSError, ValueError) as error:
                 box['error'] = error if isinstance(error, DeskError) else DeskError('transport_or_json_error')
 
@@ -82,7 +84,10 @@ class MarketModel:
                            'action': 'sleep', 'args': {'seconds': max(30, min(300, int(self.health['retry_after'] - time.time()) + 1)),
                                                      'why': self.health['reason']}})
 
-    def complete(self, messages, max_tokens=4000, timeout=180):
+    def complete_customer(self, messages, max_tokens=1200, timeout=30):
+        return self.complete(messages, max_tokens=max_tokens, timeout=timeout, customer_turn=True)
+
+    def complete(self, messages, max_tokens=4000, timeout=180, *, customer_turn=False):
         if (not messages or any(m.get('role') not in ('system', 'user', 'assistant')
                 or not isinstance(m.get('content'), str) for m in messages)
                 or messages[0]['role'] != 'system' or not messages[0]['content'].startswith(WORLD)):
@@ -94,7 +99,8 @@ class MarketModel:
         logs = self.root / 'logs/model'
         logs.mkdir(parents=True, exist_ok=True)
         path = logs / (run_id('market') + '.json')
-        record = {'at': time.time(), 'backend': 'market', 'status': 'started'}
+        record = {'at': time.time(), 'backend': 'market', 'status': 'started',
+                  'purpose': 'customer' if customer_turn else 'agent', 'timeout_seconds': timeout}
         try:
             output = self.request(messages, max_tokens, timeout)
             record['response'] = output
@@ -127,8 +133,11 @@ class MarketModel:
             reason = str(error)
             count = self.health['failures'] + 1
             cooldown = count >= 3 or reason in ('model_refusal', 'http_401', 'http_403', 'http_429', 'http_503', 'timeout')
+            # A bounded customer deadline is not a desk refusal/rate limit. Do
+            # not retry this request; allow the NEXT customer after a short pause.
+            delay = (30 * count if customer_turn and reason == 'timeout' and count < 3 else 300)
             self.health = {'state': 'backoff' if cooldown else 'error', 'failures': count,
-                           'reason': reason, 'retry_after': time.time() + 300 if cooldown else 0}
+                           'reason': reason, 'retry_after': time.time() + delay if cooldown else 0}
             self.feedback = ('Previous response was refused; do not bypass it. Explain the limitation with write_note or sleep.'
                              if reason == 'model_refusal' else
                              'Adapter feedback: previous call failed or its response was invalid; no action executed. '
@@ -137,6 +146,7 @@ class MarketModel:
             record.update(status='rejected', reason=reason)
             with (self.root / 'logs/model-health.jsonl').open('a') as log:
                 log.write(json.dumps({'at': time.time(), 'model': self.model, **self.health,
+                                      'purpose': record['purpose'], 'timeout_seconds': timeout,
                                       'log': str(path.relative_to(self.root))}) + '\n')
             if cooldown:
                 return self.sleep()

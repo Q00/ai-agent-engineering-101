@@ -9,7 +9,7 @@ import urllib.error
 from unittest.mock import patch
 
 from local_support import ROOT
-from market_model import MARKET, WORLD, MarketModel
+from market_model import MARKET, WORLD, MarketModel, DeskError
 from deploy.install_server import check_model_desk
 from role_runtime import MultiRoleMind, SharedToolbox, kit
 
@@ -87,6 +87,42 @@ class MarketModelTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'WORLD'): self.model.complete([{'role': 'system', 'content': 'chat'}])
             request.assert_not_called()
         with self.assertRaises(ValueError): MarketModel(self.agent, 'https://other.invalid', self.ctx)
+
+    def test_customer_timeouts_back_off_30_60_then_300_without_immediate_retry(self):
+        with patch('market_model.time.time',return_value=1000) as clock, \
+                patch.object(self.model,'request',side_effect=DeskError('timeout')) as request:
+            for now,delay in ((1000,30),(1031,60),(1092,300)):
+                clock.return_value=now
+                self.assertEqual(json.loads(self.model.complete_customer(self.messages))['action'],'sleep')
+                self.assertEqual(self.model.health['retry_after'],now+delay)
+                count=request.call_count
+                self.model.complete_customer(self.messages)
+                self.assertEqual(request.call_count,count)
+            self.assertEqual(request.call_count,3)
+        with patch('market_model.time.time',return_value=1393), \
+                patch.object(self.model,'request',return_value=self.response()):
+            self.model.complete_customer(self.messages)
+        self.assertEqual(self.model.health['failures'],0)
+
+    def test_customer_path_keeps_rate_limit_refusal_and_auth_backoff(self):
+        for reason in ('http_401','http_403','http_429','http_503','model_refusal'):
+            model=MarketModel(self.agent,MARKET,self.ctx,root=self.root)
+            with patch('market_model.time.time',return_value=1000), \
+                    patch.object(model,'request',side_effect=DeskError(reason)) as request:
+                model.complete_customer(self.messages)
+                self.assertEqual(model.health['retry_after'],1300)
+                model.complete_customer(self.messages)
+                self.assertEqual(request.call_count,1)
+
+    def test_socket_timeout_is_classified_and_ordinary_agent_keeps_old_backoff(self):
+        with patch('market_model.time.time',return_value=1000), \
+                patch('market_model.urllib.request.urlopen',side_effect=TimeoutError):
+            self.model.complete_customer(self.messages)
+            self.assertEqual(self.model.health['reason'],'timeout')
+            self.assertEqual(self.model.health['retry_after'],1030)
+            self.model.health['retry_after']=0
+            self.model.complete(self.messages)
+            self.assertEqual(self.model.health['retry_after'],1300)
 
     def test_real_role_factory_shares_live_context_and_operations_uses_kit_prefix(self):
         toolbox = SharedToolbox(self.root, self.ctx)
