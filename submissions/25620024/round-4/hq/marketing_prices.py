@@ -354,8 +354,14 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0):
         pass
     trial_max, trials = int(lev.get("needs_trials_per_window", st.get("needs_trials_per_window", 2))), 0
     items, total = [], 0
+    def roi(sku):
+        """A/B units an hour x profit a unit / what a unit costs: rice at 9,716 a unit took the whole window on 11-27 04:00
+        and eggs, kimchi and spinach were 'over budget'."""
+        o = ours.get(sku) or {}
+        paid = o["cost_sum"] / o["cost_qty"] if o.get("cost_qty") else 0
+        return rate.get(sku, 0) * (avg_net.get(sku, 0) - paid) / paid if paid else 0
     ranked = sorted(top, key=lambda t: (t["sku"] not in sold_out and t["sku"] not in selling,          # proven here first,
-                                        -rate.get(t["sku"], 0) * avg_net.get(t["sku"], 0), -t["sold"]))   # by the money its own A/B demand brings an hour   # what sold out here first, then the market's best sellers
+                                        -roi(t["sku"]), -t["sold"]))   # by profit an hour for each credit tied up   # what sold out here first, then the market's best sellers
     skipped = {}                                         # why a SKU proven here is not in the plan (read by HQ and the diagnosis)
     why = lambda t, r: (t["sku"] in sold_out or t["sku"] in selling) and skipped.setdefault(t["sku"], f'{str(t["name"])[:18]}: {r}')
     for t in ranked:
