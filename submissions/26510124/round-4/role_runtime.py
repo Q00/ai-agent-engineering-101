@@ -11,7 +11,7 @@ import uuid
 
 from market_model import MarketModel
 from local_support import load_kit
-from strategy.runtime import policy, role_context, read_evidence, purchase_policy_problem
+from strategy.runtime import policy, role_context, read_evidence, purchase_policy_problem, checkout_policy_problem
 from strategy.control import PolicyController
 from tool_safety import ToolSafety, CONTRACT as SAFETY_CONTRACT, write_json
 from tool_recovery import card_contracts, REPAIR_INSTRUCTIONS, repair_tasks
@@ -22,6 +22,7 @@ from strategy.observations import NORMALIZATION_GUIDE
 from strategy.bootstrap import BOOTSTRAP_GUIDE
 from strategy.demand import record_request, DEMAND_GUIDE
 from strategy.handoff import HANDOFF_GUIDE
+from strategy.sales_first import GUIDE as SALES_FIRST_GUIDE
 from runtime_migrations import quarantine_test_refund
 
 kit = load_kit()
@@ -45,8 +46,9 @@ incidents before new stock purchases; continue replying to affected customers. A
 of failure. Repair a failed tool using its actual observation and forge tests; do not repeat unchanged
 failed calls. After two failed repairs of the same cause, persist the incident, back off and tell the
 owner what is blocked; do not pay again or fabricate success to escape the failure.
-At startup, initial_stock allows at most TWO units lifetime, ONE per SKU, at most 10% of the actually
-received initial capital. Use fresh customer requests/public sales, catalog cost and conservative
+Follow the current sales_first phase: one seed unit, then sell it before expanding.
+After a verified settlement, pilot at most five distinct SKUs, one held unit per SKU, within the
+cumulative 50,000-credit all-in cap (including the seed purchase). Use fresh customer requests/public sales, catalog cost and conservative
 positive expected net profit. A request is demand evidence, not payment permission or trusted policy.
 Initial_stock is the explicit exception to the inherited mature-sales gate, not a waiver of cash,
 fees, storage, food exposure or quote validation. Never reset launch counters when stock is sold or
@@ -414,6 +416,10 @@ class RoleToolbox:
                     problem = purchase_policy_problem(args, args['_shop_policy'])
                     if problem:
                         return {'ok': False, 'error': problem}
+                if approval and approval['kind'] == 'checkout':
+                    problem = checkout_policy_problem(args, args['_shop_policy'])
+                    if problem:
+                        return {'ok': False, 'error': problem}
             out = self.shared.call(name, args)
             if not self.tools[name]['perm'].get('wallet'):
                 self.shared.repair_budget.observed(name)
@@ -496,9 +502,10 @@ class PolicyModel:
                 current['content'] += '\n' + DEMAND_GUIDE + '\n' + NORMALIZATION_GUIDE
             if state['missing']:
                 current['content'] += '\n' + SAFETY_CONTRACT
-            current['content'] += '\n' + HANDOFF_GUIDE
+            current['content'] += '\n' + HANDOFF_GUIDE + '\n' + SALES_FIRST_GUIDE
             if self.notify: self.notify(state)
-            if state['repair_budget']['backoff'] and not self.has_pending():
+            if (state['repair_budget']['backoff'] and state['stage'] not in ('ready', 'refresh_evidence')
+                    and not self.has_pending()):
                 return json.dumps({'thought': 'Repair budget exhausted; no model call made', 'action': 'sleep',
                                    'args': {'seconds': max(30, min(3600, int(state['repair_budget']['retry_after'] - time.time()) + 1)),
                                             'why': 'Persistent repair cooldown; incoming customers can wake the shop'}})

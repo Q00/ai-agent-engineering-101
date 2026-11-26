@@ -9,6 +9,7 @@ import json
 import math
 from pathlib import Path
 from strategy.bootstrap import first_trade
+from strategy.purchased import purchased_only
 from strategy.handoff import saved_quote, current_quote
 
 
@@ -49,7 +50,9 @@ def project(raw):
 
 def saved_raw(root):
     path = Path(root) / 'state/shop/evidence_raw.json'
-    if path.stat().st_size > 2_000_000:
+    # Complete paginated ledgers exceed the compact normalized snapshot budget.
+    # Still bound memory; the generated reader should archive/filter older rows.
+    if path.stat().st_size > 32_000_000:
         raise ValueError('raw observations too large')
     saved = json.loads(path.read_text())
     if not isinstance(saved.get('raw'), dict):
@@ -106,6 +109,7 @@ def adapt_saved(root, data):
     data.pop('bootstrap', None)  # Only the harness validator may supply this flag.
     data.pop('market_clock', None)
     data.pop('saved_supply_quote', None)
+    data.pop('purchase_reconciliation', None)
     try:
         saved = saved_raw(root)
         if saved.get('observed_at') != data.get('observed_at') or data.get('round') != 4:
@@ -124,6 +128,12 @@ def adapt_saved(root, data):
             result['money']['pending_outgoing_wei'] = 0
             result['launch'].update(acquired_units=0, spent_credits=0)
             result['service'] = {'checked_at': proof['checked_at'], 'unresolved': []}
+        bought = purchased_only(root, saved, result)
+        if bought:
+            result['purchase_reconciliation'] = {k: v for k, v in bought.items() if k != 'units'}
+            result['money']['pending_outgoing_wei'] = 0
+            result['launch'].update({k: bought[k] for k in ('acquired_units', 'spent_credits', 'purchased_skus')})
+            result['service'] = {'checked_at': bought['checked_at'], 'unresolved': []}
         # A stock-empty shop still needs the market catalog to evaluate requests.
         catalog = saved['raw'].get('catalog')
         if isinstance(catalog, list):
@@ -154,6 +164,20 @@ def adapt_saved(root, data):
                 if closes > opens:
                     result['supply_window'] = {'opens_at': opens, 'closes_at': closes}
                     result['next_supply_at'] = opens
+        if bought and result.get('market_clock'):
+            offset = result['market_clock']['local_minus_market_seconds']
+            for unit in result['units']:
+                verified = bought['units'].get(unit['id'])
+                if not verified: continue
+                raw_unit = verified['raw']
+                if any(unit[k] != raw_unit[k] for k in ('sku', 'kind', 'cost')): continue
+                unit['acquisition_overhead_credits'] = verified['acquisition_overhead_credits']
+                # Lifetime storage is a conservative price reserve, not a claim
+                # that this amount is currently payable. Never add it to debt.
+                unit['storage_cost_basis'] = 'lifetime_upper_bound'
+                unit['storage_cost'] = 0
+                unit['supplied_at'] = raw_unit['supplied_at'] + offset
+                if unit['kind'] == 'food': unit['expires_at'] = raw_unit['expires_at'] + offset
         quote = saved_quote(root, result, saved['raw'].get('chain', {}))
         if quote: result['saved_supply_quote'] = quote
         return result

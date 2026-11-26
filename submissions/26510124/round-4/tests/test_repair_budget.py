@@ -57,5 +57,19 @@ class RepairBudgetTests(unittest.TestCase):
         self.assertTrue(event.done.is_set())
         self.assertEqual(len(shop.raw_model.contexts), 1)
 
+    def test_repair_cooldown_does_not_stop_ready_sales_or_read_only_refresh(self):
+        setup = test_roles.RoleTests(methodName='test_customer_reply_and_role_tagged_log_use_real_kit_loop')
+        setup.setUp(); self.addCleanup(setup.doCleanups)
+        shop = setup.mind.minds['shop']; budget = setup.toolbox.repair_budget
+        for _ in range(4): budget.admit('shop_evidence')
+        base = setup.toolbox.safety.status(setup.toolbox.tools)
+        for stage in ('ready', 'refresh_evidence'):
+            shop.raw_model.outputs = [decision('sleep', seconds=30)]
+            with patch.object(setup.toolbox.safety, 'status', return_value=dict(base, stage=stage, missing=[])):
+                shop.run_once([])
+        self.assertEqual(len(shop.raw_model.contexts), 2)
+        self.assertTrue(budget.status()['backoff'])
+        self.assertIsNotNone(budget.admit('shop_evidence'), 'normal work must not reset forge limits')
+
 
 if __name__ == '__main__': unittest.main()

@@ -1,6 +1,7 @@
 """Initial stock and service priorities from normalized evidence; no API tools."""
 from strategy.economy import natural, timestamp
 from strategy.bootstrap import unpaid_charges
+from strategy.sales_first import phase
 
 
 def service_priority(data, now):
@@ -27,7 +28,7 @@ def service_priority(data, now):
 
 
 def launch_plan(data, cfg, now, stock_budget, total_budget, held):
-    """At most two initial units across restarts, supported by fresh demand.
+    """Demand-backed launch limits, with the current sales-first policy overlay.
 
 Counters are lifetime confirmed wholesale acquisitions and all-in spending, from
 durable receipts; never infer them from current stock or reset when stock is sold.
@@ -39,6 +40,20 @@ durable receipts; never infer them from current stock or reset when stock is sol
     capital = natural(history['capital_credits'])  # Actual initial grant received, not promised.
     remaining_units = max(0, limits['max_units_total'] - acquired)
     remaining_budget = max(0, capital * limits['max_capital_percent'] // 100 - spent)
+    stage = phase(data, cfg, now)
+    purchased = set()
+    if stage:
+        remaining_budget = min(remaining_budget, stage['remaining_spend_credits'])
+        if stage['name'] == 'sell_first':
+            remaining_units = 0
+        elif stage['name'] == 'seed':
+            remaining_units = min(1, remaining_units)
+        else:
+            skus = history.get('purchased_skus')
+            if not isinstance(skus, list) or any(not isinstance(s, str) or not s for s in skus):
+                skus = None
+            purchased = set(skus or [])
+            remaining_units = (max(0, stage['max_distinct_skus'] - len(purchased)) if skus is not None else 0)
     total_cap = min(total_budget, remaining_budget)
     # Old storage/forum dues are part of the supply quote, even for the first lot.
     unpaid = unpaid_charges(data)
@@ -55,7 +70,7 @@ durable receipts; never infer them from current stock or reset when stock is sol
             continue
         if (not 0 <= now - timestamp(signal['at']) <= limits['demand_max_age_seconds']
                 or signal['kind'] not in ('customer_request', 'public_sale')
-                or not str(signal['source']).startswith('https://') or held.get(sku, 0)):
+                or not str(signal['source']).startswith('https://') or held.get(sku, 0) or sku in purchased):
             continue
         product = data['catalog'].get(sku, {})
         # A real request without a wholesale cost is a QUOTE candidate, not an
@@ -73,13 +88,15 @@ durable receipts; never infer them from current stock or reset when stock is sol
                 and natural(product['shelf_seconds']) < limits['min_food_shelf_seconds']):
             continue
         seen.add(event)  # An unpriced alternative must not hide a later quoted SKU.
-        candidates.setdefault(sku, {'sku': sku, 'kind': product['kind'], 'unit_cost_credits': cost,
-                                    'signals': 0, 'expected_net_profit_credits': profit})['signals'] += 1
+        candidate = candidates.setdefault(sku, {'sku': sku, 'kind': product['kind'], 'unit_cost_credits': cost,
+                                    'signals': 0, 'customer_requests': 0, 'expected_net_profit_credits': profit})
+        candidate['signals'] += 1
+        candidate['customer_requests'] += int(signal['kind'] == 'customer_request')
     targets, budget_left, food_spent = [], stock_cap, 0
     food_cap = max(0, stock_cap * cfg['restock']['max_food_cost_percent'] // 100
                    - sum(natural(u['cost'], 1) for u in data['units'] if u['kind'] == 'food'))
-    for item in sorted(candidates.values(), key=lambda x: (-x['signals'], x['unit_cost_credits'], x['sku'])):
-        if len(targets) >= min(remaining_units, limits['max_skus']):
+    for item in sorted(candidates.values(), key=lambda x: (-x['customer_requests'], -x['signals'], x['unit_cost_credits'], x['sku'])):
+        if len(targets) >= min(remaining_units, stage['max_distinct_skus'] if stage else limits['max_skus']):
             break
         cost = item['unit_cost_credits']
         if cost > budget_left:
@@ -87,10 +104,11 @@ durable receipts; never infer them from current stock or reset when stock is sol
         if item['kind'] == 'food' and food_spent + cost > food_cap:
             continue
         targets.append(dict(item, available=0, confirmed_sales_last_hour=0, target=1, needed=1,
-                            basis='initial_observed_demand'))
+                            basis='pilot_observed_demand' if stage and stage['name'] == 'pilot'
+                                  else 'initial_observed_demand'))
         budget_left -= cost
         if item['kind'] == 'food':
             food_spent += cost
-    return {'targets': targets, 'remaining_units': remaining_units,
+    return {'targets': targets, 'remaining_units': remaining_units, 'sales_first': stage,
             'max_new_stock_cost_credits': stock_cap, 'max_supply_total_credits': total_cap,
             'qualification': 'One unit per SKU. Estimates require a fresh profitable supply quote; no payment authority.'}

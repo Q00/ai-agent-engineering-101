@@ -15,6 +15,7 @@ from strategy.launch import launch_plan, service_priority
 from strategy.observations import adapt_saved, supply_horizon, supply_timing
 from strategy.bootstrap import unpaid_charges
 from strategy.handoff import execution_context
+from strategy.sales_first import phase
 
 HERE = Path(__file__).resolve().parent
 
@@ -140,7 +141,7 @@ def evidence_diagnostics(root, role, now):
                     elif section == 'fees' and field.endswith('_bps') and value >= 10000:
                         issues.append(f'fields: {section}.{field} must be below 10000')
             for field in ('storage_due_credits', 'forum_due_credits'):
-                if field == 'forum_due_credits' and data.get('bootstrap') and data.get(field) is None:
+                if field == 'forum_due_credits' and (data.get('bootstrap') or data.get('purchase_reconciliation')) and data.get(field) is None:
                     continue  # The all-in quote must carry the actual fee; not a zero debt claim.
                 if type(data.get(field)) is not int or data[field] < 0:
                     issues.append(f'fields: {field} is missing/invalid; reconcile actual unpaid charges')
@@ -151,6 +152,12 @@ def evidence_diagnostics(root, role, now):
                 issues.append('freshness: refresh the supply schedule; next_supply_at is in the past')
             if data.get('errors'):
                 issues.append('fields: observation errors remain; repair failed requests before declaring readiness')
+            for unit in data.get('units', []):
+                if not isinstance(unit, dict) or unit.get('available') is not True: continue
+                grade_at = unit.get('grade_observed_at')
+                if type(grade_at) in (int, float) and math.isfinite(grade_at) and now - grade_at > 60:
+                    issues.append('freshness: refresh inventory grade before quoting; grade observation exceeds 60s')
+                    break
             if not issues and inventory_analysis(data, policy()['shop'], now)['status'] == 'unavailable':
                 issues.append('fields: inventory analysis rejected nested stock/demand/cost observations; repair the writer instead of waiting for sales')
         return issues
@@ -215,6 +222,7 @@ No guessed demand, Round 3 records, or market writes are used here.
             raise ValueError("No current supply schedule")
         cover = opens - now + 1200  # R3 stock_analysis coverage rule
         restock = cfg["restock"]
+        stage = phase(data, cfg, now)
         forecast = storage_forecast(units, data["rules"], cover)
         reserve = (cash * restock["cash_reserve_percent"] + 99) // 100
         targets = []
@@ -224,11 +232,16 @@ No guessed demand, Round 3 records, or market writes are used here.
                 continue
             cap = restock["max_food_units_per_sku"] if kind == "food" else restock["max_units_per_sku"]
             target = min(cap, math.ceil(profitable[sku] * cover / 3600) + int(profitable[sku] > 0))
+            if stage:
+                target = min(1, target) if stage['settlement_verified'] else 0
             targets.append({"sku": sku, "available": held[sku], "confirmed_sales_last_hour": recent[sku],
                             "profitable_sales_last_hour": profitable[sku],
                             "target": target, "needed": max(0, target - owned[sku]), 'basis': 'profitable_settlements'})
         stock_budget = max(0, cash - reserve - forecast)
         total_budget = max(0, wallet_available - reserve - forecast)
+        if stage:
+            total_budget = min(total_budget, stage['remaining_spend_credits'])
+            stock_budget = min(stock_budget, max(0, total_budget - due))
         launch = launch_plan(data, cfg, now, stock_budget, total_budget, owned)
         targets.extend(t for t in launch['targets'] if t['sku'] not in profitable)
         if not any(t['needed'] > 0 and t['basis'] == 'profitable_settlements' for t in targets):
@@ -245,14 +258,14 @@ No guessed demand, Round 3 records, or market writes are used here.
             for row in launch['targets']:
                 row['needed'] = 0
         priority = restock.get("priority_skus", [])
-        targets.sort(key=lambda row: (priority.index(row["sku"]) if row["sku"] in priority else len(priority), row["sku"]))
+        targets.sort(key=lambda row: (-row.get('customer_requests', 0), priority.index(row["sku"]) if row["sku"] in priority else len(priority), row["sku"]))
         return {"status": "advisory", "targets": targets, "priority_skus": priority, "held_units": len(units),
                 "wallet_available_credits": wallet_available, "unpaid_charges_credits": due,
                 "forum_charges_require_quote": data.get('forum_due_credits') is None,
                 "cash_reserve": reserve, "storage_forecast_credits": forecast,
                 "max_new_stock_cost_credits": stock_budget,
                 "max_supply_total_credits": total_budget,
-                "initial_stock": launch, "workflow": workflow,
+                "initial_stock": launch, "workflow": workflow, "sales_first": stage,
                 "max_units_per_run": min(restock["max_units_per_run"], max(0, restock["max_stock_units"] - len(units)),
                                          sum(row['needed'] for row in targets)),
                 "qualification": "Forecast only. Profitability, refunds, demand diversity, depth, budget and supply gates still apply."}
@@ -286,12 +299,32 @@ def role_context(root, role, now=None):
                 budget = min(integer(data["budget"]), wallet_cash(data))
                 result["calculated_terms"] = buyer_terms(budget, data["product"], data["order"], data["fees"], cfg["buyer"])
             else:
-                result["calculated_terms"] = [{"unit_id": u["id"], **seller_terms(current_product(u, data["rules"], now), data["fees"], cfg["shop"])}
+                result["calculated_terms"] = [{"unit_id": u["id"], "sku": u['sku'], **seller_terms(current_product(u, data["rules"], now), data["fees"], cfg["shop"])}
                                               for u in data["units"][:64] if u.get("available") is True]
         except (KeyError, ValueError, TypeError, AttributeError):
             result["calculated_terms"] = {"status": "unavailable", "reason": "Verified cost, grade, fees and order required"}
     result["disabled_until_revalidated"] = cfg["disabled_until_revalidated"]
     return json.dumps(result, ensure_ascii=False)
+
+
+def checkout_policy_problem(args, context):
+    """Enforce verified current terms before granting a checkout signer capability."""
+    try:
+        terms = context['calculated_terms']
+        if not isinstance(terms, list): raise ValueError('Refresh verified inventory, costs and fees')
+        term = next((r for r in terms if r['unit_id'] == args.get('unit_id')), None)
+        if not term: raise ValueError('No fresh available unit with verified costs')
+        if args.get('sku') not in (None, '', term['sku']): raise ValueError('SKU differs from owned unit')
+        if integer(args.get('price'), 1) < integer(term['price_floor'], 1):
+            raise ValueError('Price is below the verified fee-adjusted floor')
+        grade = args.get('claim') or term['observed_grade']
+        if grade not in ('A', 'B', 'C') or 'ABC'.index(grade) < 'ABC'.index(term['observed_grade']):
+            raise ValueError('Claim exceeds observed grade')
+        if integer(args.get('warranty_hours', 0)) > integer(term['warranty_hours']):
+            raise ValueError('Warranty exceeds current policy')
+        return None
+    except (KeyError, ValueError, TypeError, AttributeError) as error:
+        return 'Checkout blocked by local policy: ' + str(error)
 
 
 def purchase_policy_problem(args, context):
@@ -317,6 +350,11 @@ def purchase_policy_problem(args, context):
             raise ValueError('No reconciled inventory analysis')
         integer(analysis['max_new_stock_cost_credits'], 1)
         integer(analysis['max_supply_total_credits'], 1)
+        if quote:
+            actual = quote['response']
+            if (integer(actual['goods']) > analysis['max_new_stock_cost_credits']
+                    or integer(actual['total'], 1) > analysis['max_supply_total_credits']):
+                raise ValueError('Actual saved quote exceeds current stock/all-in budget')
         qty = integer(args['qty'], 1)
         if qty > integer(analysis['max_units_per_run']):
             raise ValueError('Lot exceeds run quantity limit')

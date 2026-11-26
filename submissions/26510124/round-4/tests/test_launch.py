@@ -30,12 +30,12 @@ class LaunchTests(unittest.TestCase):
         self.assertEqual(result['status'], 'advisory', result)
         return result
 
-    def test_first_stock_without_own_sales_is_two_distinct_units_under_ten_percent(self):
+    def test_first_stock_is_one_seed_before_any_settlement(self):
         result = self.analyze(startup())
-        self.assertEqual([(t['sku'], t['needed']) for t in result['targets']], [('a', 1), ('b', 1)])
+        self.assertEqual([(t['sku'], t['needed']) for t in result['targets']], [('a', 1)])
         self.assertEqual(result['max_supply_total_credits'], 1000)
         self.assertEqual(result['max_new_stock_cost_credits'], 1000)
-        self.assertEqual(result['max_units_per_run'], 2)
+        self.assertEqual(result['max_units_per_run'], 1)
         self.assertEqual(result['cash_reserve'], 4000)
         with tempfile.TemporaryDirectory() as root:
             self.assertFalse(PolicyController(root, policy()).prepare(startup(), 20000)['ready'])
@@ -88,8 +88,10 @@ class LaunchTests(unittest.TestCase):
         result = self.analyze(data)
         self.assertTrue(all(t['needed'] == 0 for t in result['targets']))
         data['sales'][0]['net_profit'] = 10
+        sold = data['units'].pop(1)
+        data['catalog'] = {'b': {'kind': 'goods'}}
         self.assertEqual(next(t for t in self.analyze(data)['targets'] if t['sku'] == 'b')['needed'], 1)
-        reserved = dict(data['units'][1], id='reserved', available=False)
+        reserved = dict(sold, id='reserved', available=False)
         data['units'].append(reserved)
         self.assertEqual(next(t for t in self.analyze(data)['targets'] if t['sku'] == 'b')['needed'], 0)
 

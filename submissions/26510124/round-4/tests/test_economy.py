@@ -41,6 +41,8 @@ class EconomyTests(unittest.TestCase):
     def test_storage_is_in_price_floor_and_restock_exposure(self):
         data = evidence(20000)
         data['units'][0]['storage_cost'] = 10
+        data['units'].pop(1)  # The profitable SKU was sold; one replacement is permitted.
+        data['catalog'] = {'b': {'kind': 'goods'}}
         data.update(storage_due_credits=100, forum_due_credits=20)
         data['money']['balance_wei'] = 7000
         result = inventory_analysis(data, policy()['shop'], 20000)

@@ -61,7 +61,7 @@ def observed_demand(root, saved, data):
 def quote_candidates(data, now):
     if not isinstance(data, dict): return []
     candidates = {}
-    for row in data.get('demand_signals', []):
+    for row in sorted(data.get('demand_signals', []), key=lambda r: r.get('kind') != 'customer_request'):
         try:
             if not 0 <= now - row['at'] <= 3600: continue
             sku = row['sku']; item = data['catalog'][sku]
@@ -91,5 +91,5 @@ Only then can a SKU become a paid purchase target. list_price is not wholesale c
 Keep the SAME quote for validated payment; quote.total includes goods+storage+forum_fees. Zero forum
 fees on one quote do not prove no debt: another outstanding quote may carry the debt. Do not request
 multiple concurrent lots; expire/reconcile an earlier quote before replacing it. Never treat a
-quote-only response as bought stock. Initial two-unit/10% limits and all-in budget remain in force.
+quote-only response as bought stock. Follow current sales_first phase and initial_stock/all-in caps.
 """

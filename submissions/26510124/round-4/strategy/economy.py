@@ -49,7 +49,12 @@ def current_product(unit, rules, now):
     else:
         raise ValueError("Unknown inventory kind")
     # Reader allocates paid + accrued storage once per unit. Preserve raw cost.
-    return dict(unit, cost=natural(unit["cost"], 1) + natural(unit["storage_cost"]))
+    storage = natural(unit['storage_cost'])
+    if unit.get('storage_cost_basis') == 'lifetime_upper_bound':
+        age = max(0, now - timestamp(unit['supplied_at']))
+        storage = max(storage, storage_forecast([unit], rules, age))
+    overhead = natural(unit.get('acquisition_overhead_credits', 0))
+    return dict(unit, cost=natural(unit["cost"], 1) + storage + overhead)
 
 
 def storage_forecast(units, rules, seconds):
