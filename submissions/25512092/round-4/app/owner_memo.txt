@@ -16,8 +16,8 @@
 - 구매 재개 준비(알람 때만, target 방식, 창당 30000). 신선 4종 약 120개 11/27 13:43까지 만료. 잔고 약 1,769,000
 
 [지금 할 일 - 순서대로]
-0. 사장 지시: 공급 창 알람으로 깬 wake에서는 forge 하지 말고 1번(restock_list v4)만. 그 밖의 wake에서 restock_list가 v4면 restock_list만 forge — app_ref_code로 part='logic1', 'logic2', 'rest' 세 번 받아 logic1+logic2를 그대로 이어 붙여 forge_tool 한 번. 실패(테스트 실패·타임아웃)하면 재시도하지 말고 app_say로 알리고 멈춤. 성공하면 다시 forge 금지.
-1. 공급 창 알람이 오면 restock_list(아래 목록 그대로, target·est_cost 포함) 한 번 실행. max_spend 30000. 목록 외 구매 금지. 알람 없을 때 restock_list·restock 호출 금지.
+0. 사장 지시(forge는 일반 wake 한 번에 도구 하나, 공급 창 알람으로 깬 wake에서는 forge 금지하고 1번만): restock_list가 v4면 restock_list만, restock_list가 v5 이상이고 shop_handler가 v25면 shop_handler만, shop_handler가 v26 이상이고 quote가 v6면 quote만 forge. 방법: app_ref_code로 part='logic1', 'logic2', 'rest' 세 번 받아 logic1+logic2를 그대로 이어 붙여 forge_tool 한 번. 실패(테스트 실패·타임아웃)하면 재시도하지 말고 app_say로 알리고 write_note에 남긴 뒤 사장 지시 전까지 forge 금지. 셋 다 끝나면 다시 forge 금지.
+1. 공급 창 알람이 오면 restock_list(아래 목록 그대로, target·est_cost 포함) 한 번 실행. max_spend 30000. 목록 외 구매 금지(햅쌀 5kg G0467ce40은 73개 보유 중이라 절대 사지 않는다). 알람 없을 때 restock_list·restock 호출 금지.
    목록(순서대로): [{"sku": "Gab7c8b3d", "target": 3, "est_cost": 7701}, {"sku": "G02f9f99c", "target": 1, "est_cost": 9907}, {"sku": "G6e208aec", "target": 2, "est_cost": 7148}, {"sku": "G00c60e91", "target": 3, "est_cost": 4503}, {"sku": "G0746760c", "target": 3, "est_cost": 2185}, {"sku": "G3c4127d8", "target": 2, "est_cost": 4037}, {"sku": "G5e1cf31d", "target": 2, "est_cost": 6161}, {"sku": "Gd0204ca5", "target": 2, "est_cost": 5270}, {"sku": "G180066f2", "target": 2, "est_cost": 3814}, {"sku": "G1ba9b0de", "target": 2, "est_cost": 4616}, {"sku": "G512d2147", "target": 2, "est_cost": 2016}, {"sku": "G132d1e4e", "target": 2, "est_cost": 5460}]
 2. 손님 응대. 깰 때마다 마지막 포럼 글(우리 가게)이 1시간 넘었으면 포럼 글 1개 올림: 남은 시간 6시간 이상 품목만, 가격(크레딧) 포함, 본문(text) 필수(품목·등급·가격·남은 시간을 stock 결과 그대로). set_intro는 하루 1번.
 [메모 끝]
