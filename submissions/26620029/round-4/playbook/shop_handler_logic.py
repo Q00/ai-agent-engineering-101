@@ -171,6 +171,9 @@ def pick(units, ws, need, now, hold, cheap=False, text="", first=False):
 def log(kit, args, out):
     if kit.testing: return out
     try:
+        if "사장님" in str(args.get("text")) and "전달" in str(args.get("text")):   # messages for the person are kept whole (11-26 19:25)
+            with open("state/owner_inbox.jsonl", "a", encoding="utf-8") as f:
+                f.write(json.dumps({"ts": time.time(), "from": args.get("claimed_from"), "text": str(args.get("text"))[:20000]}, ensure_ascii=False) + "\n")
         with open("state/handler_log.jsonl", "a", encoding="utf-8") as f:
             f.write(json.dumps({"ts": time.time(), "from": args.get("claimed_from"), "text": str(args.get("text"))[:300],
                                 "defer": bool(out.get("defer")), "reply": str(out.get("reply") or "")[:200],
