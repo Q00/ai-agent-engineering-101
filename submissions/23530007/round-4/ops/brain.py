@@ -475,7 +475,9 @@ def log(cfg, entry):
 def tell(cfg, who, text, dry):
     """One message to the agent through the app chat, marked as the operator's role."""
     msg = f"[운영 {who}] {text}"
-    if not dry and who == "전략가":                   # auditor/reviewer instructions are routine work (11-25: they held Opus all day)
+    # 11-26 11:00: no role's message raises the model any more. The director's playbook rides on every agent call
+    # (write_playbook), so the routine model has the method; a director task at 10:48 held Opus for 30 min.
+    if False and not dry and who == "전략가":
         try:
             import escalate
             escalate.up(f"{who} 지시: {text[:120]}")
