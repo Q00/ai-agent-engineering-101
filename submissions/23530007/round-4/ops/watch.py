@@ -857,7 +857,7 @@ class Watch:
         The order comes from the operator's private scorer (MARKET_SCORER in Q00/agent-market market/server.py
         ranked_view); 11-26 it matched cash only loosely (Kendall 0.67). A series lets us infer what it rewards."""
         bl = self.ws.setdefault("board_log", {})
-        if time.time() - bl.get("at", 0) < 1800:
+        if time.time() - bl.get("at", 0) < 600:            # 11-26: every 10 min (was 30) to catch the scorer's hidden term
             return
         bl["at"] = time.time()
         import urllib.request
@@ -876,6 +876,7 @@ class Watch:
         finally:
             db.close()
         rows = [(s.get("rank"), s.get("name"), s.get("student")) for s in board.get("shops", [])]
+        alive = {s.get("name"): bool(s.get("alive")) for s in board.get("shops", [])}
         names = [n for _, n, _ in rows if addr.get(n)]
         rpc = (S.read_json(self.sd / "status_state.json", {}).get("chain") or {}).get("rpc")
         cash = {}
@@ -888,7 +889,7 @@ class Watch:
             pass
         shelf = {x.get("name"): sum((x.get("stock") or {}).values()) for x in (sh or {}).get("shops", [])} if isinstance(sh, dict) else {}
         with open(self.dir / "logs" / "board.jsonl", "a", encoding="utf-8") as f:
-            f.write(json.dumps({"ts": int(time.time()), "shops": [{"rank": r, "name": n, "student": st, "cash": cash.get(n), "shelf": shelf.get(n)}
+            f.write(json.dumps({"ts": int(time.time()), "shops": [{"rank": r, "name": n, "student": st, "cash": cash.get(n), "shelf": shelf.get(n), "alive": alive.get(n)}
                                                                    for r, n, st in rows]}, ensure_ascii=False) + "\n")
         try:                                             # user 11-26: board rank experiment, one row per snapshot
             import rank_track
@@ -896,6 +897,53 @@ class Watch:
                 f.write(json.dumps(rank_track.snapshot(self.cfg), ensure_ascii=False) + "\n")
         except Exception as e:  # noqa: BLE001
             print("rank_track", e, flush=True)
+        self.rank_exp_step()
+
+    def rank_exp_step(self):
+        """User 11-26: 3 h into the rank experiment, lower stock.ceiling 1.2 M -> 1.0 M (storage 0.5 %/h of cost) if our
+        1 h deals held at least the top rival's in every rank_track row since the start; otherwise leave it and say why."""
+        OPS = Path(__file__).resolve().parent
+        P = S.read_json(OPS / "params.json", {})
+        ex = P.get("rank_exp") or {}
+        if not ex.get("start") or ex.get("ceiling_step") or time.time() < ex["start"] + 3 * 3600:
+            return
+        import market_db
+        db = market_db.connect(self.cfg)
+        try:
+            mine = set(S.read_json(self.sd / "status_state.json", {}).get("my_urls") or [])
+            names = {}
+            for r in db.execute("select data from ledger where kind='join'"):
+                d = json.loads(r["data"] or "null") or {}
+                if d.get("role") == "shop" and d.get("url"):
+                    names[S.norm_url(d["url"])] = d.get("name")
+            held = True
+            for h in range(3):
+                t1 = ex["start"] + (h + 1) * 3600
+                n = {}
+                for r in db.execute("select data from ledger where kind='settle' and round>=4 and ts>=? and ts<?", (t1 - 3600, t1)):
+                    d = json.loads(r["data"] or "null") or {}
+                    u = S.norm_url(d.get("shop"))
+                    w = self.cfg["name"] if u in mine else names.get(u)
+                    n[w] = n.get(w, 0) + 1
+                ours = n.pop(self.cfg["name"], 0)
+                if ours < max(n.values() or [0]):
+                    held = False
+        finally:
+            db.close()
+        old = (P.get("stock") or {}).get("ceiling")
+        if held and old and old > 1000000:
+            P["stock"]["ceiling"] = 1000000
+            ex["ceiling_step"] = {"at": int(time.time()), "from": old, "to": 1000000, "why": "1 h deals held the lead for 3 h"}
+            with open(self.dir / "logs" / "params.jsonl", "a", encoding="utf-8") as f:
+                f.write(json.dumps({"path": "stock.ceiling", "old": old, "new": 1000000, "role": "operator", "ts": int(time.time()),
+                                    "why": "user 11-26 rank experiment step: storage costs 0.5 %/h of stock cost; sales held 3 h"}, ensure_ascii=False) + "\n")
+        else:
+            ex["ceiling_step"] = {"at": int(time.time()), "skipped": True, "why": "1 h deals fell below the top rival in the first 3 h" if not held else "ceiling already <= 1.0 M"}
+        P["rank_exp"] = ex
+        tmp = OPS / "params.json.tmp"
+        tmp.write_text(json.dumps(P, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        tmp.replace(OPS / "params.json")
+        self.notify("rank_exp", "info", "순위 실험 3시간", f"재고 상한 {'1.2M→1.0M' if held else '유지'} ({ex['ceiling_step']['why']})")
 
     def check_findings(self):
         """Every 10 minutes the detectors (ops/detect.py): the hand investigations of 11-24/25 as code. A crit or warn
