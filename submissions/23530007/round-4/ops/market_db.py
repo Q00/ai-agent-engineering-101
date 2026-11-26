@@ -175,7 +175,9 @@ def reconcile(cfg):
         # arrived without a sale, so the two cancel and only the refund's gas is left to explain
         refunds = [r0 for r0 in jsonl(cfg["dir"] / "state" / "refunds.jsonl") if r0.get("tx")]
         gas_wei += GAS_PER_LOT * S.CREDIT_WEI * len(refunds)
-        expected = (grant or S.START_CAPITAL) * S.CREDIT_WEI - spent * S.CREDIT_WEI + got * S.CREDIT_WEI - gas_wei
+        # information sold to other shops (state/infodesk/sales.jsonl, the agent's info desk): money in without a sale
+        info = sum(int(r0.get("credits") or 0) for r0 in jsonl(cfg["dir"] / "state" / "infodesk" / "sales.jsonl") if r0.get("tx"))
+        expected = (grant or S.START_CAPITAL) * S.CREDIT_WEI - spent * S.CREDIT_WEI + (got + info) * S.CREDIT_WEI - gas_wei
         out = {"at": int(time.time()), "seq": last_seq, "expected": round(expected / S.CREDIT_WEI), "actual": round(int(bal, 16) / S.CREDIT_WEI),
                "surplus": round((int(bal, 16) - expected) / S.CREDIT_WEI), "gas": round(gas_wei / S.CREDIT_WEI), "lots": lots, "sales": sales}
         meta(db, "reconcile", json.dumps(out))

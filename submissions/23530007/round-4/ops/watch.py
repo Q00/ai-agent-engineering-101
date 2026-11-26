@@ -898,6 +898,14 @@ class Watch:
         except Exception as e:  # noqa: BLE001
             print("rank_track", e, flush=True)
         self.rank_exp_step()
+        idk = self.ws.setdefault("infodesk", {})
+        if time.time() - idk.get("at", 0) >= 1800:          # user 11-26: data products other shops may buy (ops/infodesk.py)
+            idk["at"] = time.time()
+            try:
+                import infodesk
+                infodesk.write(self.cfg)
+            except Exception as e:  # noqa: BLE001
+                print("infodesk", e, flush=True)
 
     def rank_exp_step(self):
         """User 11-26: 3 h into the rank experiment, lower stock.ceiling 1.2 M -> 1.0 M (storage 0.5 %/h of cost) if our
