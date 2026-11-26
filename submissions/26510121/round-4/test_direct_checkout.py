@@ -126,8 +126,11 @@ class DirectCheckoutTests(unittest.TestCase):
         reply = local_stock_a2a(dict(options, args=args), sign)
         self.assertEqual(reply["data"]["sku"], self.sku)
         self.assertIn("아라비아따 스파게티", reply["reply"])
-        for text in ("스테인리스 냄비 있나요?", "스파게티 소스 있나요?", "스파게티 두 개 구매하고 싶어요"):
-            self.assertTrue(local_stock_a2a(dict(options, args=dict(args, text=text)), sign)["defer"])
+        for text in ("소면 있나요?", "스테인리스 냄비 있나요?", "스파게티 소스 있나요?"):
+            missing = local_stock_a2a(dict(options, args=dict(args, text=text)), sign)
+            self.assertIn("총예산", missing["reply"])
+            self.assertNotIn("data", missing)
+        self.assertTrue(local_stock_a2a(dict(options, args=dict(args, text="스파게티 두 개 있나요?")), sign)["defer"])
         self.assertIn("주문 번호", local_stock_a2a(dict(options, args=dict(args, text="스파게티 환불")), sign)["reply"])
         sign.assert_not_called()
         history = [{"them": args["text"]}, {"you": reply["reply"], "data": reply["data"]}]

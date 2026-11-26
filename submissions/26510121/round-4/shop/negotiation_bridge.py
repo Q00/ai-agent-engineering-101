@@ -10,12 +10,13 @@ import sqlite3
 from .aftercare import ReturnEvidence, claim_warranty_refund, record_goodwill_checkout, refund_campaign_ready, return_plan
 from .campaign import campaign_post, campaign_terms, clearance_price, eligible_campaign_units, record_campaign_price, register_campaign_batch
 from .direct_checkout import (
-    accepted_offer_id, explicitly_buys_at_price, prepare_offer, prior_shop_offer, process_accepted_offer, requested_stock_sku,
+    MULTI_ITEM, accepted_offer_id, explicitly_buys_at_price, prepare_offer, prior_shop_offer, process_accepted_offer,
+    requested_stock_sku,
 )
 from .negotiation import Stock, Turn, negotiate
 from .opportunity import REQUEST_TTL, Shelf, record_unfilled_request, shortlist, unfilled_requests
 from .policy import Item, Lot, Market, Supply
-from .presence import PublicItem, availability_reply, current_items, demand_hints
+from .presence import SHOPPING_QUESTION, PublicItem, availability_reply, current_items, demand_hints
 from .social import linked_market_facts
 from .store import Conflict, Store, busy_error, json_text
 from .village import DemandWindow, choose_contextual_supply, public_context, record_window
@@ -442,6 +443,12 @@ def local_stock_a2a(request, sign):
     units = inventory.get("units")
     sku = requested_stock_sku(text, data, units) if isinstance(units, list) else None
     if sku is None:
+        if (prior is None and isinstance(units, list) and isinstance(text, str)
+                and SHOPPING_QUESTION.search(text) and not MULTI_ITEM.search(text)
+                and not (isinstance(data, dict) and any(key in data for key in ("quantity", "qty")))):
+            return {"reply": "문의 조건과 일치하는 상품을 현재 재고에서 확인하지 못했습니다. "
+                             "입고가 필요하시면 같은 대화에서 상품명 또는 SKU와 필요한 수량·총예산·시각을 알려 주세요.",
+                    "state": "input_required"}
         return {"defer": True}
     proposal = local_direct_offer(dict(packet, sku=sku))
     offer = proposal.get("data")
