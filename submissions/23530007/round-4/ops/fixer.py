@@ -92,14 +92,14 @@ def record(cfg, rec):
         f.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
 
-def run(cfg, dry=False):
+def run(cfg, dry=False, force=False):
     now = time.time()
     inv = S.read_json(cfg["state_dir"] / "investigation.json", {}) or {}
     items = [x for x in (inv.get("ops") or []) if isinstance(x, dict) and x.get("what")]
     last = S.read_json(cfg["state_dir"] / "fixer.json", {}) or {}
     if not items:
         return {"skipped": "no ops items"}
-    if not dry and (now - (last.get("at") or 0) < FIX_GAP or last.get("investigation_at") == inv.get("at")):
+    if not dry and not force and (now - (last.get("at") or 0) < FIX_GAP or last.get("investigation_at") == inv.get("at")):
         return {"skipped": "done for this investigation or too soon"}
     prompt = PROMPT.format(items="\n".join(f"- {x['what']} (why: {x.get('why')})" for x in items))
     if dry:
@@ -116,9 +116,12 @@ def run(cfg, dry=False):
     except (subprocess.TimeoutExpired, ValueError) as e:
         meta = {"result": "", "error": type(e).__name__}
     rec["cost_usd"] = meta.get("total_cost_usd")
+    # 11-26 10:13 a run ended "nothing changed" with no answer and no clue why: keep how the session ended
+    rec["session"] = {"subtype": meta.get("subtype"), "turns": meta.get("num_turns"), "error": meta.get("error"),
+                      "denied": [str(d)[:200] for d in (meta.get("permission_denials") or [])][:6], "result": (meta.get("result") or "")[:800]}
     text = meta.get("result") or ""
-    m = re.search(r"\{[\s\S]*\}\s*$", text.strip())
-    out = json.loads(m.group(0)) if m else {}
+    import investigate
+    out = investigate.parse_answer(text) or {}
     rec["summary"], rec["skipped"] = out.get("summary"), out.get("skipped")
     # only .py files can be edited by the session (Edit/Write(ops/*.py)); data files such as params.json change all the
     # time by the pricer and the roles, so they are never put back here
