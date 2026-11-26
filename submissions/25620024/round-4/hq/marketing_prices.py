@@ -313,7 +313,9 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0):
             + sum(min(c6.get(k, 0) * trend, n) * (cnet[k] / c6[k]) for k, n in c_units.items() if c6.get(k))
         empty = sum((stock or {}).values()) - sum(c_units.values()) < int(st.get("empty_shelf_units", 10))   # almost no A/B left: the floor applies
         if st.get("max_spend_6h") == "revenue_6h":
-            cap_window = int(min(cap_window, max(int(st.get("spend_floor_per_window", 20000)) if empty else 0, spend_ratio * potential - bought6)))
+            room = spend_ratio * potential - bought6
+            # a third of the room a window: what the first units sell for is seen before the rest is bought (23:40: 98,715 in one plan)
+            cap_window = int(min(cap_window, max(int(st.get("spend_floor_per_window", 20000)) if empty else 0, room / 3 if room > 30000 else room)))
     except (OSError, ValueError, KeyError):
         pass
     max_skus = int((st.get("sku_count") or [10, 30])[1])
@@ -397,7 +399,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0):
         if total + expect * n > cap_window:
             continue                                     # over this window's budget: a cheaper line further down may still fit
         total += expect * n
-        items.append({"sku": t["sku"], "name": t["name"], "qty": n, "top_up": t["sku"] in selling, "max_unit_cost": max_unit_cost,
+        items.append({"sku": t["sku"], "name": t["name"], "qty": n, "top_up": t["sku"] in selling or (stock or {}).get(t["sku"], 0) > 0,   # the supply tool skips an SKU it holds unless this is set: C units on the shelf made it skip 74 lines in 3 h (11-26 20:40-23:40) "max_unit_cost": max_unit_cost,
                       "expected_unit_cost": expect, "market_median": t["median_price"], "sold_6h": t["sold"], "expected_margin": margin,
                       "why": "rebuy: sold out here" if t["sku"] in sold_out else "top up: sells here" if t["sku"] in selling
                       else f"trial: {wanted[asked]} asks for {asked!r} we could not serve" if asked and t["sku"] not in ours
