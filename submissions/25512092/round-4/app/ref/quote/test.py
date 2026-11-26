@@ -12,6 +12,8 @@ def test(f, k):
     assert not f(dict(b, query='사과 25시간 이하 제외', _inventory=[u]), k)['ok']
     assert f(dict(b, query='사과, 임박 말고', _med={'Q': [5000, 9]}), k)['price'] == 4850
     assert f(dict(b, query='사과, 임박 말고', _med={'Q': [5000, 4]}), k)['price'] == 1390
+    for m in [[1, 2], {'Q': 5000}, {'Q': ['x', 9]}]:
+        assert f(dict(b, query='사과, 임박 말고', _med=m), k)['price'] == 1390
     for q in ['소비기한 알려주세요', '구워 먹을 삼겹살']:
         assert not f(dict(b, query=q), k)['ok']
     r = f(dict(b, query='배추김치 2kg 등급'), k)

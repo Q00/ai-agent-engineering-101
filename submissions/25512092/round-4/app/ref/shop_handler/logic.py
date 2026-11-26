@@ -16,10 +16,13 @@ def Q(w):
 def hit(w, t):
     return ok(w) and any(x.endswith(q) for x in re.findall('[가-힣A-Za-z]+', t) for q in Q(w) if q[1:])
 def pf(u, h, fl, q, M):
-    md = M.get(u['sku']) or [0, 0]
     p = max(fl, round(q))
-    if h > 24 and u['grade'] in ('A', 'B') and md[1] > 4:
-        p = max(fl, math.ceil((u['cost'] + 210) / .99 + 300), round(md[0] * .97), p * (u['grade'] == 'A'))
+    try:
+        m, n = M[u['sku']]
+        if h > 24 and u['grade'] in ('A', 'B') and n > 4:
+            return max(fl, math.ceil((u['cost'] + 210) / .99 + 300), round(m * .97), p * (u['grade'] == 'A'))
+    except:
+        pass
     return p
 def run(a, k):
     s = a.get('text') or ''

@@ -14,7 +14,6 @@ import time
 import urllib.request
 from pathlib import Path
 
-import market_median                                # analysis/market_median.py: price medians for shop_handler
 
 MARKET = "https://market.ourolabs.ai"
 RPC = "https://rpc-testnet.maroo.io"
@@ -27,6 +26,17 @@ ROOT = HERE.parent                      # submissions/25512092/round-4
 DATA = HERE / "data"
 STATE = DATA / "collector_state.json"
 UA = {"user-agent": "Mozilla/5.0 (compatible; market-research)"}
+
+
+def _load_median():                                    # analysis/market_median.py by path (python -I drops the script dir)
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("market_median", HERE / "market_median.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+market_median = _load_median()
 
 
 def get(path):
