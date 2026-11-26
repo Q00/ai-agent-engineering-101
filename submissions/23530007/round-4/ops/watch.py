@@ -890,6 +890,12 @@ class Watch:
         with open(self.dir / "logs" / "board.jsonl", "a", encoding="utf-8") as f:
             f.write(json.dumps({"ts": int(time.time()), "shops": [{"rank": r, "name": n, "student": st, "cash": cash.get(n), "shelf": shelf.get(n)}
                                                                    for r, n, st in rows]}, ensure_ascii=False) + "\n")
+        try:                                             # user 11-26: board rank experiment, one row per snapshot
+            import rank_track
+            with open(self.dir / "logs" / "rank_track.jsonl", "a", encoding="utf-8") as f:
+                f.write(json.dumps(rank_track.snapshot(self.cfg), ensure_ascii=False) + "\n")
+        except Exception as e:  # noqa: BLE001
+            print("rank_track", e, flush=True)
 
     def check_findings(self):
         """Every 10 minutes the detectors (ops/detect.py): the hand investigations of 11-24/25 as code. A crit or warn

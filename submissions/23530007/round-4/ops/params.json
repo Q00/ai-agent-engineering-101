@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 224,
+  "version": 406,
   "price": {
     "long_life": {
       "d14": 0.96,
@@ -17,7 +17,7 @@
       "B": 0.74,
       "C": 0.62
     },
-    "fresh_last_hours": 12,
+    "fresh_last_hours": 18,
     "fresh_last_m": 0.5,
     "arm_gap": 0.0,
     "haggle": 0.05,
@@ -35,185 +35,205 @@
       "반찬/젓갈": -0.06,
       "즉석조리식품": -0.12,
       "계란": -0.1,
-      "한과/떡": -0.03,
+      "한과/떡": -0.05,
       "커피/차": -0.06,
       "찌개/탕류/장류": -0.06,
       "국수/파스타/누들": -0.06,
-      "주스/코코아/생수": -0.05,
+      "주스/코코아/생수": -0.06,
       "가공/조리 생선": -0.06,
       "조리/가공 견과류": -0.06,
       "가공/조리 해조류": -0.06,
-      "김치": -0.03
+      "김치": -0.06,
+      "소스/양념/조미료": -0.06
     },
     "match": {
       "Gab7c8b3d": {
-        "A": 0.729,
-        "*": 0.729,
-        "n": 27,
+        "A": 0.712,
+        "*": 0.581,
+        "n": 18,
         "by": "SUNGJINHO",
-        "B": 0.65
+        "B": 0.581,
+        "C": 0.5
       },
       "G02f9f99c": {
-        "*": 0.759,
-        "n": 21,
+        "B": 0.608,
+        "*": 0.624,
+        "n": 17,
         "by": "SUNGJINHO",
-        "A": 0.76,
-        "C": 0.64
+        "A": 0.749
       },
       "G159be1f8": {
-        "B": 0.549,
-        "*": 0.608,
-        "n": 13,
-        "by": "골목상회",
-        "A": 0.814,
-        "C": 0.693
-      },
-      "G35745411": {
-        "B": 0.623,
-        "*": 0.686,
-        "n": 13,
-        "by": "골목상회",
-        "A": 0.786
-      },
-      "Gdd41552f": {
-        "B": 0.646,
-        "*": 0.651,
-        "n": 12,
+        "B": 0.656,
+        "*": 0.661,
+        "n": 16,
         "by": "SUNGJINHO",
-        "A": 0.791
+        "A": 0.759
       },
       "G0746760c": {
-        "B": 0.541,
-        "*": 0.703,
-        "n": 11,
-        "by": "골목상회",
-        "A": 0.706
-      },
-      "G0467ce40": {
-        "A": 0.763,
-        "*": 0.72,
-        "n": 8,
-        "by": "아마-ZONE",
-        "B": 0.673
-      },
-      "G1f5bc355": {
-        "B": 0.612,
-        "*": 0.612,
-        "n": 7,
-        "by": "로얄 서클(Royal Circle)"
+        "B": 0.598,
+        "*": 0.598,
+        "n": 12,
+        "by": "SUNGJINHO",
+        "A": 0.738
       },
       "G045659e8": {
         "B": 0.66,
-        "*": 0.76,
-        "n": 5,
-        "by": "SUNGJINHO",
-        "A": 0.76
-      },
-      "Gb5f1ef48": {
-        "*": 0.648,
-        "n": 4,
-        "by": "골목상회",
-        "B": 0.609
-      },
-      "G3c4127d8": {
-        "A": 0.822,
-        "*": 0.841,
-        "n": 4,
-        "by": "골목상회"
-      },
-      "G00b8acf0": {
-        "B": 0.574,
-        "*": 0.574,
-        "n": 4,
-        "by": "lee-sungsoo"
-      },
-      "G82c2dc86": {
-        "B": 0.671,
-        "*": 0.671,
-        "n": 3,
-        "by": "kcwarni-mart"
-      },
-      "G700ccf38": {
-        "*": 0.824,
-        "n": 2,
+        "*": 0.66,
+        "n": 9,
         "by": "SUNGJINHO"
       },
-      "G512d2147": {
-        "*": 0.815,
-        "n": 2,
-        "by": "골목상회"
-      },
-      "G3314c8d9": {
-        "C": 0.47
-      },
       "G5c96ee78": {
-        "C": 0.467
-      },
-      "G6e208aec": {
-        "C": 0.45
-      },
-      "G08f8a849": {
-        "C": 0.904
-      }
-    },
-    "match_gap": -0.06,
-    "match_min_margin": 1.1,
-    "market_avg": {
-      "G159be1f8": {
-        "avg": 2670,
-        "n": 29
-      },
-      "G0746760c": {
-        "avg": 3050,
-        "n": 29
-      },
-      "G00b8acf0": {
-        "avg": 3700,
-        "n": 7
-      },
-      "G35745411": {
-        "avg": 7310,
-        "n": 19
-      },
-      "Gab7c8b3d": {
-        "avg": 8730,
-        "n": 35
-      },
-      "G5c96ee78": {
-        "avg": 2630,
-        "n": 9
-      },
-      "G02f9f99c": {
-        "avg": 9220,
-        "n": 36
-      },
-      "Gdd41552f": {
-        "avg": 3720,
-        "n": 16
-      },
-      "G0467ce40": {
-        "avg": 16030,
-        "n": 9
-      },
-      "G3c4127d8": {
-        "avg": 6320,
-        "n": 5
+        "B": 0.609,
+        "*": 0.609,
+        "n": 7,
+        "by": "SUNGJINHO"
       },
       "G1f5bc355": {
-        "avg": 6420,
-        "n": 9
-      },
-      "G010b96aa": {
-        "avg": 4120,
-        "n": 7
+        "C": 0.417,
+        "B": 0.576,
+        "*": 0.576,
+        "n": 6,
+        "by": "로얄 서클(Royal Circle)"
       },
       "G82c2dc86": {
-        "avg": 5730,
-        "n": 6
+        "B": 0.633,
+        "*": 0.633,
+        "n": 6,
+        "by": "SUNGJINHO"
+      },
+      "G35745411": {
+        "B": 0.582,
+        "*": 0.582,
+        "n": 6,
+        "by": "ddolcom 만물상",
+        "C": 0.363
+      },
+      "Gdd41552f": {
+        "B": 0.686,
+        "*": 0.686,
+        "n": 5,
+        "by": "아마-ZONE"
+      },
+      "G36ca7485": {
+        "B": 0.612,
+        "*": 0.612,
+        "n": 4,
+        "by": "로얄 서클(Royal Circle)",
+        "A": 0.857
+      },
+      "G00c60e91": {
+        "B": 0.68,
+        "*": 0.68,
+        "n": 4,
+        "by": "SUNGJINHO"
+      },
+      "G3c4127d8": {
+        "B": 0.612,
+        "*": 0.728,
+        "n": 4,
+        "by": "골목상회"
+      },
+      "Ge7c7a1f6": {
+        "A": 0.234,
+        "*": 0.234,
+        "n": 3,
+        "by": "cheapest-in-town"
+      },
+      "G5e1cf31d": {
+        "*": 0.789,
+        "n": 3,
+        "by": "SUNGJINHO"
+      },
+      "G0d8316fb": {
+        "A": 0.76,
+        "*": 0.76,
+        "n": 3,
+        "by": "SUNGJINHO"
+      },
+      "G6e208aec": {
+        "B": 0.78,
+        "*": 0.78,
+        "n": 3,
+        "by": "SUNGJINHO"
+      },
+      "G08f8a849": {
+        "A": 1.0,
+        "*": 1.0,
+        "n": 2,
+        "by": "olstjr"
+      },
+      "G2b27288a": {
+        "*": 0.853,
+        "n": 2,
+        "by": "SUNGJINHO"
+      }
+    },
+    "match_gap": 0.02,
+    "match_min_margin": 1.1,
+    "market_avg": {
+      "G0746760c": {
+        "avg": 3030,
+        "n": 22
+      },
+      "G02f9f99c": {
+        "avg": 9370,
+        "n": 24
+      },
+      "G1f5bc355": {
+        "avg": 5400,
+        "n": 15
+      },
+      "G35745411": {
+        "avg": 5690,
+        "n": 20
+      },
+      "G36ca7485": {
+        "avg": 6040,
+        "n": 7
+      },
+      "Gab7c8b3d": {
+        "avg": 7790,
+        "n": 40
       },
       "G045659e8": {
-        "avg": 8140,
+        "avg": 7610,
+        "n": 9
+      },
+      "G82c2dc86": {
+        "avg": 5380,
+        "n": 9
+      },
+      "G159be1f8": {
+        "avg": 2590,
+        "n": 26
+      },
+      "G5c96ee78": {
+        "avg": 3160,
+        "n": 9
+      },
+      "Gdd41552f": {
+        "avg": 3620,
+        "n": 6
+      },
+      "G0467ce40": {
+        "avg": 12990,
         "n": 5
+      },
+      "G00c60e91": {
+        "avg": 6200,
+        "n": 7
+      },
+      "G5e1cf31d": {
+        "avg": 7430,
+        "n": 5
+      },
+      "G0d8316fb": {
+        "avg": 8430,
+        "n": 6
+      },
+      "G3c4127d8": {
+        "avg": 5200,
+        "n": 11
       }
     }
   },
@@ -226,11 +246,11 @@
     "floor": 400000,
     "ceiling": 1200000,
     "wallet_reserve": 1500000,
-    "fast_budget": 40000,
+    "fast_budget": 70000,
     "fast_top": 8,
-    "fast_cover_hours": 5,
-    "fast_share": 1.0,
-    "window_budget": 40000
+    "fast_cover_hours": 4,
+    "fast_share": 0.42,
+    "window_budget": 80000
   },
   "plan": {
     "qty_default": 3,
@@ -246,18 +266,19 @@
     "market_depth": 1.0,
     "qty_max": 12,
     "dead_market_hours": 24,
-    "min_lot_units": 3
+    "min_lot_units": 3,
+    "min_unit_margin": 0.06
   },
   "quote": {
-    "fresh48_min_hours": 8,
-    "fresh168_min_hours": 20,
+    "fresh48_min_hours": 18,
+    "fresh168_min_hours": 30,
     "long_min_days": 5,
     "skip_goods_grade": [
       "C"
     ]
   },
   "forum_minutes": 5,
-  "updated": "2026-11-26T00:30:56+09:00",
+  "updated": "2026-11-26T06:42:52+09:00",
   "updated_by": "operator",
   "shelf": {
     "min_units": 260,
@@ -272,7 +293,7 @@
     }
   },
   "stale": {
-    "h24": -0.18,
+    "h24": -0.2,
     "h48": -0.33,
     "_doc": "markdown for a unit held this long without selling (from supplied_at); never below the floor (cost x floor_margin + fee + gas)"
   },
@@ -293,21 +314,46 @@
     "_doc": "user 11-25 16:45: cash first by a wide margin, ample stock, share lead. Set by the user; not in brain.BOUNDS, so no role can change them. ops/scorecard.py measures them."
   },
   "clear": {
-    "hours": 12,
-    "cost_ratio": 0.85,
+    "hours": 22,
+    "cost_ratio": 0.75,
     "_doc": "user 11-25 20:15: a unit that will expire within `hours` and will not sell before it at our current rate is sold down to cost x cost_ratio + fee + gas (below the usual floor): 85% of cost beats 0. Long-life stock is not cleared this way (it keeps the stale markdown)."
   },
   "depth": {
     "targets": {
-      "Gab7c8b3d": 54,
-      "G02f9f99c": 24,
-      "G159be1f8": 16,
-      "G0746760c": 11,
-      "G35745411": 7,
-      "Gdd41552f": 15
+      "Gab7c8b3d": 44,
+      "G159be1f8": 24,
+      "G02f9f99c": 23,
+      "G0746760c": 37,
+      "G35745411": 9,
+      "G1f5bc355": 6,
+      "G3c4127d8": 5,
+      "G045659e8": 4,
+      "G82c2dc86": 4,
+      "G5c96ee78": 4,
+      "G5e1cf31d": 3,
+      "G700ccf38": 3,
+      "G0011e806": 2,
+      "G17d416cc": 2,
+      "G53c53244": 2,
+      "G7e3bf262": 2
     },
-    "at": 1795617482,
-    "_doc": "ops/depth.py: hold more of the best sellers than any rival"
+    "extra": {
+      "G5e1cf31d": 3,
+      "G700ccf38": 3,
+      "G0011e806": 2,
+      "G17d416cc": 2,
+      "G53c53244": 2,
+      "G7e3bf262": 2
+    },
+    "at": 1795667400,
+    "_doc": "ops/depth.py: hold more of the best sellers than any rival; extra = the owner's fixed small holdings"
   },
-  "experiments": {}
+  "experiments": {},
+  "rank_exp": {
+    "start": 1795675372,
+    "by": "user 11-26 06:40",
+    "what": "customer experience: fresh48_min_hours 14->18, fresh168_min_hours 20->30 (pinned), short-dated C not offered first (task #236), new checkout after a failed payment",
+    "baseline": "board rank 2 behind olstjr in 27/28 snapshots since 11-25 16:23",
+    "judge": "logs/rank_track.jsonl every 30 min; ops/rank_track.py; stop if 1h deals fall below the top rival for 2 h"
+  }
 }

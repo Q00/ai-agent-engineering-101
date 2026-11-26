@@ -30,6 +30,8 @@ PARAMS = OPS / "params.json"
 # settings the user decided: a role may not move them (value, the user's words, when)
 PINNED = {
     "forum_minutes": (5, "사용자 11-25: 포럼은 허용되는 만큼 최대로 올림 (시장 제한 5분)"),
+    "quote.fresh48_min_hours": (18, "사용자 11-26 순위 실험(params.rank_exp): 신선식품은 남은 기한이 넉넉한 로트만"),
+    "quote.fresh168_min_hours": (30, "사용자 11-26 순위 실험(params.rank_exp): 신선식품은 남은 기한이 넉넉한 로트만"),
 }
 # goal -> (settings that move it, True if raising the setting makes the goal worse)
 HARMS = {
