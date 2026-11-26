@@ -376,6 +376,19 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         pass
     trial_max, trials = int(lev.get("needs_trials_per_window", st.get("needs_trials_per_window", 2))), 0
     items, total = [], 0
+    # First mover (policy.stock.first_mover, owner 11-27): what the whole market's customers ask for and nobody stocks, so no
+    # market price or sales exist to qualify it. Two units, ahead of everything else. Tofu: 83 forum posts by 53 customers
+    # could not find "one block of tofu"; the catalog has a single 300 g pack at 5,000.
+    rr = (policy.get("price") or {}).get("grade_ratio_of_list") or {}
+    for sku in st.get("first_mover") or []:
+        c = (catalog or {}).get(sku) or {}
+        n, lp = 2 - have.get(sku, 0), c.get("list_price") or 0
+        cost = int(lp * 0.55)
+        if n > 0 and lp and cost * n <= cap_window:   # first in the plan: it takes its two units before the ranked lines
+            items.append({"sku": sku, "name": c.get("name"), "qty": n, "max_unit_cost": int((lp * float(rr.get("B", 0.73)) * 0.99 - 210 - GAS_SHARE) / 1.10),
+                             "top_up": (stock or {}).get(sku, 0) > 0, "expected_unit_cost": cost, "market_median": None, "sold_6h": 0,
+                             "expected_margin": None, "why": "first mover: customers across the market could not find it"})
+            total += cost * n
     def roi(sku):
         """A/B units an hour x profit a unit / what a unit costs: rice at 9,716 a unit took the whole window on 11-27 04:00
         and eggs, kimchi and spinach were 'over budget'."""
@@ -447,19 +460,6 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
                       else f"trial: {wanted[asked]} asks for {asked!r} we could not serve" if asked and t["sku"] not in ours
                       else "new: sells often at other shops"})
         if asked and t["sku"] not in ours and t["sku"] not in sold_out and t["sku"] not in selling: trials += 1
-    # First mover (policy.stock.first_mover, owner 11-27): what the whole market's customers ask for and nobody stocks, so no
-    # market price or sales exist to qualify it. Two units, ahead of everything else. Tofu: 83 forum posts by 53 customers
-    # could not find "one block of tofu"; the catalog has a single 300 g pack at 5,000.
-    rr = (policy.get("price") or {}).get("grade_ratio_of_list") or {}
-    for sku in st.get("first_mover") or []:
-        c = (catalog or {}).get(sku) or {}
-        n, lp = 2 - have.get(sku, 0), c.get("list_price") or 0
-        cost = int(lp * 0.55)
-        if n > 0 and lp and total + cost * n <= max(cap_window, cost * n if total == 0 else 0):
-            items.insert(0, {"sku": sku, "name": c.get("name"), "qty": n, "max_unit_cost": int((lp * float(rr.get("B", 0.73)) * 0.99 - 210 - GAS_SHARE) / 1.10),
-                             "top_up": (stock or {}).get(sku, 0) > 0, "expected_unit_cost": cost, "market_median": None, "sold_6h": 0,
-                             "expected_margin": None, "why": "first mover: customers across the market could not find it"})
-            total += cost * n
     return {"generated_at": int(now), "valid_seconds": 2400, "by": "HQ marketing rule (no model)",
             "skipped": {**{k: f'{str((catalog or {}).get(k, {}).get("name"))[:18]}: not in the six-hour market sales sheet' for k in (sold_out | set(selling))
                              if k not in skipped and all(i["sku"] != k for i in items)}, **{k: v for k, v in skipped.items() if all(i["sku"] != k for i in items)}},
