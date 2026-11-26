@@ -81,7 +81,7 @@ def main():
                 elif not L["min"] <= to <= L["max"]: why = f"outside the owner's range {L['min']}..{L['max']}"
                 elif abs(to - L["value"]) > L["step"]: why = f"more than one step ({L['step']}) from {L['value']}"
                 elif any(s.get("event") == "applied" for s in state.values()): why = "another lever change is still being measured"
-                elif any(e.get("lever") == name and now - e["ts"] < HOLD for e in events + new): why = "this lever was touched in the last 6 hours"
+                elif any(e.get("lever") == name and e.get("event") in ("applied", "reverted") and now - e["ts"] < HOLD for e in events + new): why = "this lever was touched in the last 6 hours"
                 if why:
                     emit(pid, "rejected", **base, lever=name, to=to, why=why)
                 else:
