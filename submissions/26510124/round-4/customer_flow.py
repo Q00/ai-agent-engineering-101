@@ -133,7 +133,12 @@ For an explicit request to hold/reserve before checkout, you may reply with args
 set to one listed stock unit. The harness checks and records a non-renewing 180-second soft hold.
 Ordinary inquiries NEVER reserve anything. Do not issue a signed checkout merely to hold inventory.
 A soft hold expiry is NOT revocation of an issued JWT. Stalled checkout states are NOT sold.
-Never delete signed reservations, infer cancellation from silence, or promise automatic JWT expiry.
+The harness can release a signed checkout's exclusive local hold after 15 minutes only with fresh
+verified unpaid accounting. It archives the original JWT for late-payment reconciliation; it does
+not revoke the signature. Only units in stock here with calculated_terms may be offered again.
+Never delete signed history, infer cancellation from silence, or promise automatic JWT expiry.
+For clearance terms quote the supplied opening_price/price_floor immediately without adding margin.
+That price covers purchase and transaction fees; it does NOT promise to recover past storage fees.
 When asked about an old checkout, acknowledge its recorded state; no replacement signature for that unit.
 Only the actual checkout tool result will be forwarded as a checkout. Keep the reply short in Korean.
 '''

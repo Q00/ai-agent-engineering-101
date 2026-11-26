@@ -1,6 +1,7 @@
 """Local reservation lifecycle; no market tools, signing, cancellation or money movement.
 
-Soft holds expire. Signed or possibly signed checkout records NEVER expire here.
+Soft holds expire; verified unpaid signed holds can release exclusivity with an
+immutable signature archive. Possibly signed/unverified records stay locked.
 Only the existing verified accounting projection can call a unit settled/unpaid.
 """
 import fcntl
@@ -13,6 +14,7 @@ import time
 
 from purchase_repair import save
 from strategy.reservations import locks
+from strategy.released_checkouts import archive, release_unpaid
 
 HOLD_SECONDS = 180
 STALLED_SECONDS = 900
@@ -84,7 +86,7 @@ def create_hold(root,event,uid,data,context,now=None):
 def lifecycle(root,data=None,now=None):
     now=time.time() if now is None else now
     data=data or {};rows=[];alerts=[]
-    try:signed=locks(root);temporary=holds(root)
+    try:signed=locks(root);temporary=holds(root);released_records=archive(root)
     except (OSError,ValueError,TypeError):
         return {'units':[],'alerts':[{'state':'reservation_state_unreadable','action':'inspect_records_keep_locked'}],'released':[]}
     stamp=data.get('observed_at')
@@ -114,6 +116,17 @@ def lifecycle(root,data=None,now=None):
             row['next_action']='refresh_payment_evidence_then_check_official_cancellation'
             alerts.append(dict(row))
         rows.append(row)
+    for key,rec in released_records.items():
+        uid=rec['unit_id']
+        if uid in signed: continue
+        status=verified.get(uid)
+        row={'unit_id':uid,'sku':rec['record']['sku'],
+             'state':'sold' if status=='settled' else 'checkout_released_unpaid' if status=='released_unpaid' else 'released_checkout_unverified',
+             'is_sale':status=='settled','auto_release':True,'signature_revoked':False,
+             'saleable':status=='released_unpaid','expires':rec['released_at'],'release_id':key}
+        rows.append(row)
+        if status=='released_unpaid':released.append(row)
+        elif status!='settled':alerts.append(dict(row,next_action='reconcile_late_payment_before_resale'))
     for uid,rec in temporary.items():
         if uid in signed:continue  # A signed checkout always takes precedence over a soft timeout.
         active=now<rec['expires']
@@ -126,8 +139,9 @@ def lifecycle(root,data=None,now=None):
 
 
 def release_candidates(root,journal,now):
+    from strategy.runtime import read_evidence
     seen={p.get('release_id') for p in journal.get('posts',[])}
-    return [r for r in lifecycle(root,now=now)['released']
+    return [r for r in lifecycle(root,read_evidence(root,'shop',now),now)['released']
             if r['release_id'] not in seen and 0<=now-r['expires']<=21600]
 
 
@@ -137,6 +151,9 @@ class ReservationWatch:
 
     def tick(self,data,now=None):
         now=time.time() if now is None else now
+        if release_unpaid(self.root,data,now):
+            from strategy.runtime import read_evidence
+            data=read_evidence(self.root,'shop',now)
         state=lifecycle(self.root,data,now)
         try:old=json.loads(self.path.read_text())
         except (OSError,ValueError):old={}

@@ -120,7 +120,7 @@ def purchased_only(root, saved, data):
         effects = [r for k, r in started.items() if k not in finished]
         signed = [r for r in effects if r['tool'] == 'shop_checkout']
         paid = [r for r in effects if r['tool'] != 'shop_checkout']
-        if len(signed) != len(checkouts['records']): return None
+        if len(signed) != len(checkouts['issued']): return None
         if (len(paid) != len(request_ids) or {r['request_id'] for r in paid} != request_ids
                 or any(r['tool'] != 'shop_purchase' for r in paid)): return None
         allowed = {'forge_tool', 'read_tool', 'reply', 'write_note', 'sleep', 'preparation_status',
@@ -140,7 +140,8 @@ def purchased_only(root, saved, data):
                 out = row.get('observation'); out = json.loads(out) if isinstance(out,str) else out
                 if not isinstance(out,dict) or out.get('ok') is not True: return None
                 result = out.get('result',{})
-                uid = row['args']['unit_id']; record = checkouts['records'].get(uid)
+                uid = row['args']['unit_id']
+                record = next((r for u,r in checkouts['issued'] if u==uid and r['order_id']==row['args'].get('order_id')),None)
                 if (not record or result.get('status') != 'ok' or result.get('unit_id') != uid
                         or result.get('checkout_jwt') != record['checkout_jwt']
                         or row['args'].get('order_id') != record['order_id']): return None

@@ -1,7 +1,8 @@
 """Read-only reservation locks and accounting checks, never a market tool.
 
-An issued signature cannot be revoked by deleting a local file or waiting. Keep
-the unit locked after restart, timeout, URL change and even confirmed settlement.
+An issued signature cannot be revoked by deleting a local file or waiting.
+The owner permits releasing verified unpaid holds, preserving every issued JWT
+in an archive. Unknown payments/signatures still lock the affected stock.
 Only a complete market ledger plus exact wallet/stock reconciliation can let the
 other units trade. Incoming money without a matching settlement stays unresolved.
 """
@@ -12,6 +13,7 @@ from pathlib import Path
 
 from strategy.bootstrap import read_json
 from strategy.economy import natural
+from strategy.released_checkouts import archive, all_records
 
 RESERVATION_ERROR = 'reconciliation: financial history requires order reconciliation: reservations.json'
 LOCKED_UNIT = 'Checkout blocked: unit has an existing reservation; do not issue another checkout.'
@@ -36,6 +38,8 @@ def checkout_lock_problem(root, args):
             return LOCKED_UNIT
         if any(v.get('order_id') == args.get('order_id') for v in records.values()):
             return LOCKED_REQUEST
+        if any(r['record'].get('order_id')==args.get('order_id') for r in archive(root).values()):
+            return LOCKED_REQUEST
     except (OSError, ValueError, TypeError):
         return 'Checkout blocked: reservation state is unreadable; reconcile it first.'
     return None
@@ -44,12 +48,13 @@ def checkout_lock_problem(root, args):
 def overlay(root, data, verified=None):
     """Even if accounting fails, locked stock must never be offered as available."""
     try:
-        records = locks(root)
+        active = locks(root)
+        records={r['unit_id']:r['record'] for r in archive(root).values()} | active
         if not records:
             data.pop('reservations', None)
             return data
         for unit in data.get('units', []):
-            if unit['id'] in records:
+            if unit['id'] in active or (unit['id'] in records and (verified or {}).get(unit['id'])!='released_unpaid'):
                 unit['available'] = False
                 unit['reservation_status'] = (verified or {}).get(unit['id'], 'reserved_unreconciled')
         data['reservations'] = [{'unit_id': uid, 'sku': rec.get('sku'),
@@ -69,13 +74,14 @@ def accounting(root, saved, identity):
     nonces, inventory and every wallet invocation. This is not a standalone proof.
     No private/sealed settlement is inferred without its authenticated evidence.
     """
-    records = locks(root)
-    if not records: return {'records': {}, 'states': {}, 'sales': [], 'income': 0, 'sold': set()}
+    active = locks(root); issued=all_records(root,active)
+    records={uid:rec for uid,rec in issued}
+    if not records: return {'records': {}, 'issued':[], 'states': {}, 'sales': [], 'income': 0, 'sold': set()}
     # Official local verifier checks EIP-191 bytes, without loading a private key.
     from local_support import load_kit
     verifier = load_kit().mk.jwt_payload
     by_hash, urls, tasks = {}, set(), set()
-    for uid,rec in records.items():
+    for uid,rec in issued:
         if rec.get('state') not in ('reserved', 'sold'): raise ValueError('Unfinished reservation')
         payload = verifier(rec.get('checkout_jwt'), identity['wallet'])
         if not isinstance(payload, dict) or payload != rec.get('payload'):
@@ -97,7 +103,8 @@ def accounting(root, saved, identity):
     if (saved.get('reconciliation',{}).get('ledger_complete') is not True or not isinstance(ledger,list)
             or not ledger or [r.get('seq') for r in ledger]!=list(range(1,len(ledger)+1))):
         raise ValueError('Complete contiguous ledger required')
-    states={uid:'reserved_unpaid' for uid in records};sales=[];sold=set();orders=set();transfers=set();income=0
+    states={uid:'reserved_unpaid' if uid in active else 'released_unpaid' for uid in records}
+    sales=[];sold=set();orders=set();transfers=set();income=0
     chain=saved['raw']['chain']
     for row in ledger:
         if row.get('round')!=4: continue
@@ -131,6 +138,6 @@ def accounting(root, saved, identity):
         income+=price-fee;sold.add(uid);orders.add(d['order']);states[uid]='settled'
         sales.append({'status':'settled','receipt_id':str(row['seq']),'sku':rec['sku'],'units':1,
                       'at':row['ts'],'unit_id':uid,'price':price,'net_received':price-fee})
-    if any(rec.get('state')=='sold' and uid not in sold for uid,rec in records.items()):
+    if any(rec.get('state')=='sold' and uid not in sold for uid,rec in issued):
         raise ValueError('Sold claim lacks market settlement')
-    return {'records':records,'states':states,'sales':sales,'income':income,'sold':sold}
+    return {'records':records,'issued':issued,'states':states,'sales':sales,'income':income,'sold':sold}

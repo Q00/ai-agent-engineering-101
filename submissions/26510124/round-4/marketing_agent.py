@@ -129,6 +129,15 @@ def offers(root, scan, now, observed_at):
     reservations_path = Path(root)/'state/shop/reservations.json'
     reservations = read(reservations_path) if reservations_path.exists() else {}
     if not isinstance(reservations, dict): return []
+    try:
+        from strategy.released_checkouts import archive
+        from strategy.runtime import read_evidence
+        released={r['unit_id'] for r in archive(root).values()}
+        verified=read_evidence(root,'shop',now) if released else {}
+        states=(verified or {}).get('purchase_reconciliation',{}).get('reservation_states',{})
+        # Release alone never establishes saleability after an ambiguous late payment.
+        reservations=dict(reservations,**{u:{} for u in released if states.get(u)!='released_unpaid'})
+    except (OSError,ValueError,TypeError): return []
     inventory, clock = scan.get('inventory', {}), scan.get('clock', {})
     if inventory.get('round') != 4 or clock.get('round') != 4: return []
     market_at = clock.get('now')

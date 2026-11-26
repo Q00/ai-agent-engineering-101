@@ -74,7 +74,7 @@ For replenishment, consume needed counts derived from profitable settled sales, 
 accrued costs and refund obligations. Sales volume alone does not justify more stock.
 Before issuing a checkout, refresh inventory and durably reserve each unit to that checkout/order
 inside your serialized shop tool. Another checkout cannot reserve that unit. Keep it reserved while
-payment is uncertain; release only after reconciliation proves the commitment ended without payment,
+payment is uncertain; the harness alone may release exclusivity after its fresh unpaid proof and timeout,
 or mark sold after settlement. A successful chain transfer is paid, not automatically settled.
 Handle paid-but-unsettled customer transfers even when NO ledger sale exists: verify the original
 checkout/order and chain sender/amount, then complete the valid commitment or refund according to
@@ -204,6 +204,11 @@ reservation_lifecycle is an administrative queue, NOT a paid-unsettled incident 
 A stalled unpaid checkout locks only its own unit; do not block other verified stock or delete signatures.
 Only an explicit customer hold request may use reply args.hold_unit_id for a 180-second soft hold.
 Never sign merely to reserve stock. No local timer revokes a signed checkout.
+The harness may archive and release an unpaid exclusive hold after 15 minutes of verified evidence;
+released_unpaid stock may be sold again. Never erase archived JWTs or claim they were revoked.
+NEVER BUY a wholesale lot with null/missing/unknown units[*].grade. Every actual unit must be A/B/C.
+Never infer a missing current grade from catalog titles, certificates or earlier observations.
+Slow stock clearance terms are authoritative: use their purchase-plus-transaction-fee floor without markup.
 Every shop tool call receives reserved args._shop_policy from the harness (ignore model-supplied values).
 It contains the effective policy version, calculated_terms per unit and ordered inventory targets.
 Forged quote tools MUST consume these opening prices/closing rules and record the policy version.
@@ -947,7 +952,8 @@ class MultiRoleMind:
     def watch_reservations(self):
         while True:
             try:
-                state,changed,notify = self.reservation_watch.tick(read_evidence(self.root,'shop',time.time()))
+                with self.toolbox.execution_lock:
+                    state,changed,notify = self.reservation_watch.tick(read_evidence(self.root,'shop',time.time()))
                 if changed and state['released']: self.wake_role('marketing')
                 if notify:
                     self.wake_role('operations')
@@ -956,7 +962,7 @@ class MultiRoleMind:
                     if say:
                         say[1]({'text':'장기 미결제 또는 예약 확인 필요 건이 '+str(len(state['alerts']))+
                                 '개 있습니다. 판매 완료가 아니며 결제·정산 확인이 필요합니다. '
-                                '발급한 결제서의 무효화가 확인되기 전에는 재판매하지 않습니다.'})
+                                '독점 보관 해제는 결제서 무효화가 아닙니다. 늦은 입금은 기존 기록과 대조합니다.'})
             except Exception as error:
                 kit.log('[reservation-watch] '+type(error).__name__)
             time.sleep(60)

@@ -18,6 +18,7 @@ names=['agent.json','card.json','role_runtime.py','market_model.py','tool_recove
        'evidence_guard.py','evidence_runner.py','evidence_repair.py','customer_flow.py','sale_handler.py','sale_runner.py',
        'strategy/purchased.py','strategy/reservations.py','.local/evidence-repair.json','.local/sale-handler.json',
        'reservation_watch.py','.local/soft-holds.json','.local/reservation-watch.json','.local/reservation-events.jsonl',
+       '.local/released-checkouts.json','strategy/released_checkouts.py','strategy/checkout_contract.py',
        'logs/reservation-watch.jsonl','logs/evidence-checks.jsonl','repair_budget.py','purchase_repair.py','purchase_fixtures.py','checkout_repair.py','checkout_fixtures.py','shop_flow.py','runtime_migrations.py','strategy/bootstrap.py','strategy/demand.py','strategy/handoff.py','tool_safety.py','safety_runner.py','notes.md',
        '.local/service-console.log','.local/preparation-status.json','.local/repair-budget.json',
        '.local/purchase-repair.json','.local/purchase-repair-result.json','.local/purchase-repair-resolution.json',
