@@ -37,7 +37,14 @@ def targets(ctx):
     for sku, n in sold3.most_common(TOP):
         # only rivals that actually sell this SKU (2+ in 3 h): choo-chu holds ~500 units and sells almost nothing
         rival = max((v.get(sku, 0) for k, v in ctx.shelf_now.items() if k != me and sellers[(k, sku)] >= 2), default=0)
-        out[sku] = int(min(CAP, max(math.ceil(rival * OVER) + EXTRA, math.ceil(n * 0.4))))
+        t = min(CAP, max(math.ceil(rival * OVER) + EXTRA, math.ceil(n * 0.4)))
+        # 11-26 (investigator): two flounder SKUs expired for 70k and 63 stir-fried greens sat over target: food that
+        # spoils within 24 h is held only to what we sell before it spoils (our 6-hour sales x shelf_hours / 6)
+        hrs = (ctx.cat.get(sku) or (None,) * 5)[4]
+        if hrs and hrs <= 24:
+            ours6 = sum(1 for ts, w, d in ctx.settles if w == me and ts >= ctx.now - 6 * 3600 and ctx.sku(d) == sku)
+            t = min(t, max(2, math.ceil(ours6 * hrs / 6)))
+        out[sku] = int(t)
     return out
 
 

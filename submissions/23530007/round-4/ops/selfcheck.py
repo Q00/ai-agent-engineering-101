@@ -229,12 +229,17 @@ def run(cfg, ws=None, now=None):
             lead = -(cash_ev.get("gap") or 0) if cash_ev.get("rank") == 1 else 0
             if gap and lead > 60000:
                 per_window += min(gap, (lead - 60000) / 3)
-            # while the share lead is missed, one step may cut the budget by 20% at most (the cut feeds the share loss)
+            # one step may cut the budget by 20% at most, always (11-26: the cut applied only while we trailed, so the moment
+            # we led for a while it fell 43%, the shelf shrank and the share was lost again); cuts at least 30 min apart
             old_wb = int(stock.get("window_budget") or 0)
-            if n_me < n_rival and old_wb:
+            wb_recent = any(r.get("path") == "stock.window_budget" and r.get("ts", 0) >= now - 1800
+                            for r in market_db.jsonl(cfg["dir"] / "logs" / "params.jsonl")[-200:])
+            if old_wb:
                 per_window = max(per_window, 0.8 * old_wb)
             want = int(max(20000, min(250000, per_window / max(1, calls_per_window))) // 10000 * 10000)
             wb = int(max(20000, min(250000, per_window)) // 10000 * 10000)
+            if wb_recent and old_wb and wb < old_wb:
+                want, wb = cur or want, old_wb
             if cur != want and (not cur or abs(want - cur) >= 0.15 * cur):
                 fixes.append({"path": "stock.fast_budget", "value": want,
                               "why": f"selfcheck 현금·순자산·점유율: 3시간 판 원가 {sold_cost:,}, 들어온 돈 {sold_rev:,}, 주력 부족분 {gap:,} → 창당 {wb:,} (호출당 {want:,})"})
