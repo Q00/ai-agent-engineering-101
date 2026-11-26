@@ -1164,7 +1164,13 @@ class Watch:
 
     # --- publish
 
+    # 11-26 owner: "이런 경고만 ntfy로" - the phone gets the light model's [경고] lines, plus the shop going dark
+    # (kit_down: nobody would answer customers). Everything else stays in the app and the logs.
+    PUSH_ONLY = ("agent_warning", "kit_down")
+
     def notify(self, key, level, title, body, repeat=None):
+        if not str(key).startswith(self.PUSH_ONLY):
+            return "app-only"
         return N.send(title, body, PRIO[level], key=key, repeat=REPEAT[level] if repeat is None else repeat,
                       tags=[{"crit": "rotating_light", "warn": "warning", "info": "information_source"}[level]],
                       dry_run=self.dry)

@@ -547,7 +547,7 @@ def run_strategist(cfg, dry=False, why="schedule"):
     S.write_json_atomic(cfg["state_dir"] / "brain_state.json", st)
     log(cfg, {"role": "strategist", "why": why, "model": model, "out": out, "sent": bool(sent), "agent_reply": sent,
               "params_changed": changed})
-    if out.get("ask_user"):
+    if out.get("ask_user") and False:                # 11-26 owner: only the agent's [경고] lines go to ntfy (the question stays in strategy.json and the app)
         try:
             import notify as N
             N.send("R4 전략가 질문", "\n".join(map(str, out["ask_user"]))[:900], priority="default",
