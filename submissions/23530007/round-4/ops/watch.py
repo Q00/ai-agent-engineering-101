@@ -1010,6 +1010,22 @@ class Watch:
         ic = self.ws.setdefault("infodesk_seen", {})
         d = self.dir / "state" / "infodesk"
         import market_db
+        # a shop we wrote to may answer later in a message of its own (the owner's view takes time): every message
+        # (state/requests.jsonl, who + text) from a shop in early_offer.json "sent" becomes a contact line
+        eo = S.read_json(d / "early_offer.json", {}) or {}
+        sent = eo.get("sent") or {}
+        if sent:
+            last = float(ic.get("req_t", 0)) or time.time() - 600
+            newest = last
+            for r in market_db.jsonl(self.dir / "state" / "requests.jsonl")[-400:]:
+                tt = float(r.get("t") or 0)
+                if tt <= last:
+                    continue
+                newest = max(newest, tt)
+                if r.get("who") in sent and tt > sent[r["who"]]:
+                    with open(d / "contacts.jsonl", "a", encoding="utf-8") as f:
+                        f.write(json.dumps({"t": int(tt), "shop": r["who"], "text": str(r.get("text"))[:500], "via": "message to us"}, ensure_ascii=False) + "\n")
+            ic["req_t"] = newest
         for fname, label in (("contacts.jsonl", "정보 창구 연락"), ("sales.jsonl", "정보 판매")):
             rows = market_db.jsonl(d / fname)
             seen = int(ic.get(fname, 0))
