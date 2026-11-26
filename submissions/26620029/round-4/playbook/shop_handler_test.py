@@ -117,6 +117,14 @@ def test(run, kit):
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     rg = run({"text": "토장 찌개양념 있어요?", "_sim": sim, "_now": now}, kit)
     assert rg["data"]["price"] == max(round(max(round(4000 * 0.62), 2400 + 24 + 210) * 0.7), 720), rg   # 3 hours: 70% of the price it had
+    sim["clearance"] = {"start": now - 5 * 3600, "grades": ["C"], "step": 0.1, "floor": 0.3,
+                        "grain_c": {"start": now - 2.5 * 86400, "per_day": 0.03, "floor_cost": 1.1, "min_hours_left": 96, "skus": ["S13"]}}
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    rgc = run({"text": "토장 찌개양념 있어요?", "_sim": sim, "_now": now}, kit)
+    assert rgc["data"]["price"] == max(round(max(round(4000 * 0.68), 2400 + 24 + 210) * 0.94), 2640), rgc   # 2 days: B price - 6%
+    cu["expires_at"] = now + 50 * 3600
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    assert run({"text": "토장 찌개양념 있어요?", "_sim": sim, "_now": now}, kit)["data"]["price"] == round(2400 * 0.5)   # 4 days or less: hourly clearance
     sim.pop("clearance"); units.remove(cu)
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     sim["timesale"] = {"until": now + 3600, "prices": {"S2": 5000}}

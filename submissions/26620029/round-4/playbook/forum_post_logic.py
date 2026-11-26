@@ -59,7 +59,7 @@ def run(args, kit):
         if med.get(sku):   # the same market cap the checkout uses, so the post shows the checkout's price
             c0 = int(u.get("cost") or 0); price = max(min(price, int(med[sku] * 0.98)), min(price, c0 + c0 // 100 + 210))
         price = g["aged"](u, price, now)
-        price = g["clearance"](u, price, now, sim.get("clearance") if sim else None)
+        price = g["clearance"](u, price, now, sim.get("clearance") if sim else None, listed, med.get(sku))
         if sku in tsale: price = min(price, int(tsale[sku]))
         name = " ".join(u.get("name", sku).replace("[", " ").replace("]", " ").split()[:4])
         rows.append((b["left"] if b["left"] is not None else 1e9, f"{name}(SKU {sku}) {b['n']}개 {u.get('grade')}등급 {b['left']:.0f}시간 남음 {price:,}" if b["left"] is not None else f"{name}(SKU {sku}) {b['n']}개 {u.get('grade')}등급 {price:,}"))

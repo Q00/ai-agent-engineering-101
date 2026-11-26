@@ -28,7 +28,7 @@ def aged(u, price, now):
         return max(round(price * 0.9), min(price, c + c // 100 + 210))
     return price
 
-def clearance(u, price, now, conf=None):
+def clearance(u, price, now, conf=None, listed=0, med=None):
     """C grade clearance (11-26 13:35 user): from 100% of cost, 10% of cost lower every hour, stopping at 30% of cost."""
     try: c = conf if conf is not None else json.loads(pathlib.Path("playbook/clearance.json").read_text(encoding="utf-8"))
     except Exception: return price
@@ -36,6 +36,16 @@ def clearance(u, price, now, conf=None):
     if u.get("sku") in dc.get("skus", []) and now >= float(dc.get("start", 0)):   # grain clearance: the price itself falls 10% an hour
         h = int((now - float(dc["start"])) // 3600)
         price = max(round(price * max(0.0, 1.0 - float(dc.get("step", 0.1)) * h)), round(int(u.get("cost") or 0) * float(dc.get("floor_cost", 0.3))), 300)
+    gc = c.get("grain_c") or {}
+    left = (float(u["expires_at"]) - now) / 3600 if u.get("expires_at") else None
+    if (str(u.get("grade")).upper() == "C" and u.get("sku") in gc.get("skus", []) and listed > 0 and now >= float(gc.get("start", 0))
+            and left is not None and left > float(gc.get("min_hours_left", 96))):
+        # C grade grain (11-26 14:15 user, option 2): the B grade price of the SKU, 3% lower a day, never under cost + 10%
+        cost0 = int(u.get("cost") or 0)
+        b = sale_price(listed, cost0, "B", None)
+        if med: b = max(min(b, int(med * 0.98)), min(b, cost0 + cost0 // 100 + 210))
+        d = int((now - float(gc["start"])) // 86400)
+        return max(round(b * (1 - float(gc.get("per_day", 0.03)) * d)), round(cost0 * float(gc.get("floor_cost", 1.1))))
     if str(u.get("grade")).upper() not in c.get("grades", ["C"]) or now < float(c.get("start", 0)): return price
     k = max(float(c.get("floor", 0.3)), 1.0 - float(c.get("step", 0.1)) * int((now - float(c["start"])) // 3600))
     return min(price, max(round(int(u.get("cost") or 0) * k), 300))
@@ -208,7 +218,7 @@ def _run(args, kit):
             cost0 = int(u.get("cost") or 0)
             price = max(min(price, int(med[u["sku"]] * 0.98)), min(price, cost0 + cost0 // 100 + 210))
         price = aged(u, price, now)
-        price = clearance(u, price, now, sim.get("clearance") if sim else None)
+        price = clearance(u, price, now, sim.get("clearance") if sim else None, listed, med.get(u["sku"]))
         if u["sku"] in tsale: price = min(price, int(tsale[u["sku"]]))      # time sale, below cost on purpose
         cost = int(u.get("cost") or 0)
         if disc and not cos: price = max(round(price * (1 - disc)), cost + cost // 100 + 210)
