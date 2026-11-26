@@ -51,6 +51,26 @@ def seller_terms(product, fees, config=None):
     return result
 
 
+def inventory_seller_terms(unit, data, config, now):
+    product=current_product(unit,data['rules'],now)
+    rule=config.get('clearance',{})
+    slow=(rule.get('enabled') is True and type(unit.get('supplied_at')) in (int,float)
+          and now-unit['supplied_at']>=rule.get('after_hours',6)*3600
+          and not any(s.get('sku')==unit['sku'] and s.get('status')=='settled'
+                      and 0<=now-s.get('at',0)<=rule.get('after_hours',6)*3600 for s in data.get('sales',[])))
+    terms=seller_terms(product,data['fees'],config)
+    if slow:
+        # User-requested liquidation: purchase + acquisition fees + sale fees.
+        # Accrued holding cost is sunk; it must not raise the liquidation offer.
+        cost=integer(unit['cost'],1)+integer(unit.get('acquisition_overhead_credits',0))
+        bps=integer(data['fees']['seller_bps']); fixed=integer(data['fees']['seller_fixed'])
+        floor=((cost+fixed)*10000+9999-bps)//(10000-bps)
+        terms.update(price_floor=floor,closing_price_floor=floor,opening_price=floor,margin_percent=0,
+                     clearance={'reason':'slow_stock','after_hours':rule.get('after_hours',6),
+                                'basis':'purchase_and_transaction_fees','past_storage_recovery':False})
+    return terms
+
+
 def buyer_terms(budget, product, order, fees, config=None):
     cfg = config or policy()["buyer"]
     result = buying_terms(budget, product=product, order=dict(order, round=4), config=cfg)
@@ -304,7 +324,7 @@ def role_context(root, role, now=None):
                 budget = min(integer(data["budget"]), wallet_cash(data))
                 result["calculated_terms"] = buyer_terms(budget, data["product"], data["order"], data["fees"], cfg["buyer"])
             else:
-                result["calculated_terms"] = [{"unit_id": u["id"], "sku": u['sku'], **seller_terms(current_product(u, data["rules"], now), data["fees"], cfg["shop"])}
+                result["calculated_terms"] = [{"unit_id": u["id"], "sku": u['sku'], **inventory_seller_terms(u,data,cfg['shop'],now)}
                                               for u in data["units"][:64] if u.get("available") is True]
         except (KeyError, ValueError, TypeError, AttributeError):
             result["calculated_terms"] = {"status": "unavailable", "reason": "Verified cost, grade, fees and order required"}
@@ -341,6 +361,11 @@ def purchase_policy_problem(args, context):
     try:
         handoff = context.get('purchase_handoff')
         quote = handoff.get('quote') if isinstance(handoff, dict) else None
+        if quote:
+            units=(quote.get('response') or {}).get('units')
+            if (not isinstance(units,list) or not units or len(units)!=quote.get('qty')
+                    or any(not isinstance(u,dict) or u.get('grade') not in ('A','B','C') for u in units)):
+                raise ValueError('Never buy null, missing or unknown unit.grade; require explicit A/B/C on EVERY quoted unit')
         if 'supply_timing' in context and context['supply_timing'].get('open') is not True and not quote:
             raise ValueError('Market supply window is not open; refresh or wait using supply_timing')
         if handoff is not None:

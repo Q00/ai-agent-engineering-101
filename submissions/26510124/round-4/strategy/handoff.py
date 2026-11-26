@@ -70,7 +70,10 @@ When paying this quote, do NOT POST {sku,qty} again. Check matching requested SK
 quote ID using purchase_handoff.quote.evaluation_quote == purchase_handoff.quote.response.quote.
 The compact purchase_handoff.evidence deliberately has NO catalog. Reading evidence.catalog for
 estimate_basis will always fail in production, even if a model-authored fixture invents that field.
-Also check units, recipient, data hash, wei, both budgets, and all
+NEVER BUY any unit whose actual quote units[*].grade is null, missing, empty or not A/B/C.
+Do not guess from product title, certificate, list price or past grade. Food certificate.grade may
+be null by schema; it cannot replace the mandatory current quote unit.grade. One unknown unit
+rejects the entire lot BEFORE payment. Also check units, recipient, data hash, wei, both budgets, and all
 initial-stock limits. At execution entry clamp the duration to min(remaining_seconds,
 expires_at_local-time.time(), response.expires_in). Subprocess startup consumes time, so the supplied
 duration exceeding deadline-now is NORMAL, not a quote error. Require a positive finite effective

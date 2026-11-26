@@ -70,6 +70,20 @@ class HandoffTests(unittest.TestCase):
         args['permission']['write'].append('state/shop/intent.tmp')
         self.assertTrue(safety.verify(args)['passed'])
 
+    def test_null_missing_or_unknown_grade_never_reaches_purchase_permission(self):
+        record=self.quote();good=json.loads(role_context(self.root,'shop',20020))
+        for grade in (None,'','null','D'):
+            changed=deepcopy(record);changed['response']['units'][0]['grade']=grade
+            (self.state/'supply_quote.json').write_text(json.dumps(changed))
+            self.assertIsNone(json.loads(role_context(self.root,'shop',20020))['purchase_handoff']['quote'])
+            malformed=deepcopy(good);malformed['purchase_handoff']['quote']['response']['units'][0]['grade']=grade
+            self.assertIn('Never buy null',purchase_policy_problem({'request_id':'r','sku':'a','qty':1},malformed))
+        changed=deepcopy(record);del changed['response']['units'][0]['grade']
+        (self.state/'supply_quote.json').write_text(json.dumps(changed))
+        self.assertIsNone(json.loads(role_context(self.root,'shop',20020))['purchase_handoff']['quote'])
+        valid=deepcopy(good);valid['purchase_handoff']['quote']['response']['units'][0]['cert']={'cert':{'grade':None}}
+        self.assertIsNone(purchase_policy_problem({'request_id':'r','sku':'a','qty':1},valid))
+
     def test_saved_quote_case_rejects_second_quote_even_when_error_is_swallowed(self):
         args=tool('purchase')
         args['logic']=args['logic'].replace("    p = Path('state/shop/intent.json')", """    import httpx
