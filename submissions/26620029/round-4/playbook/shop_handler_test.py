@@ -113,6 +113,13 @@ def test(run, kit):
     assert run({"text": "계란 있어요?", "_sim": sim, "_now": now}, kit)["data"]["price"] != 5000   # ended
     sim.pop("timesale")
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    rmon = run({"text": "LG 27인치 게이밍 모니터 실제 판매 재고가 있는지, 새 제품 여부와 가격 확인해 주세요", "_sim": sim, "_now": now}, kit)
+    assert not rmon.get("data"), rmon                                           # no egg for a monitor ('제품' was matching 유제품)
+    units.append({"unit": "u-13", "sku": "S12", "name": "제주 노지 감귤 4.5kg", "cost": 4600, "grade": "B", "expires_at": now + 30 * 3600})
+    sim["catalog"]["S12"] = 9500; sim["cats"].update({"S12": "야채/과일>신선과일(부패주의)", "S3": "야채/과일>신선야채(부패주의)"})
+    rf = run({"text": "제철 과일 찾습니다. 사과 말고 판매 가능한 상품 알려주세요", "_sim": sim, "_now": now}, kit)
+    assert rf["data"]["sku"] == "S12", rf                                       # fruit, not 시금치, and not apples
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     rc = run({"text": "시금치 있어요? C등급은 안 살게요", "_sim": sim, "_now": now}, kit)
     assert not rc.get("data") and "없습니다" in rc.get("reply", ""), rc   # only a C spinach and the customer refuses C: no checkout
     rf = run({"text": "가족 4명이 먹을 계란 있나요?", "_sim": sim, "_now": now}, kit)

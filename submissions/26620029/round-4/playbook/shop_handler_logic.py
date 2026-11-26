@@ -34,12 +34,15 @@ def need_hours(t):
     for w, h in (("오늘", 6), ("저녁", 6), ("지금", 3), ("내일", 30), ("모레", 54), ("주말", 72), ("사흘", 72), ("일주일", 168)):
         if w in t: return h
 
+GENERIC = set("제품 상품 상품명 상품명과 상품의 판매 실제 확인 확인해 가능 가능한 가능하면 지금 정확한 여부 최종 답변 문의 문의한 앞서 기다리고 있습니다 있는지 조건 맞으면 부탁합니다 부탁드려요 주세 주세요 찾습니다 찾고 집에서 아이들 형님 어제 오늘 보증 새로 들어왔는지 혹시 재고가".split())
+
 def words(t):
+    t = re.sub(r"(\S+)\s*(말고|빼고|말구|제외하고)", " ", t)       # "사과 말고": not apples (11-26 10:28)
     out = []
     for w in re.findall(r"[가-힣A-Za-z0-9]+", t):
         w = re.sub(r"(이나|이랑|하고|으로|은|는|이|가|을|를|도|만|요|랑|로|좀)$", "", w)
         if re.search(r"\d", w): continue                    # "2kg", "300g", "20구" match too many names
-        if w in SYN or (len(w) >= 2 and w not in STOP): out.append(SYN.get(w, w))
+        if w in SYN or (len(w) >= 2 and w not in STOP and w not in GENERIC): out.append(SYN.get(w, w))   # '제품' had matched 계란/유제품
     return out
 
 def get(kit, path, auth=True):
@@ -119,7 +122,7 @@ def market_prices(kit):
 def pick(units, ws, need, now, hold, cheap=False, text="", first=False):
     by = {}
     for u in units:
-        nm, ct = u.get("name", ""), u.get("_cat", "")
+        nm, ct = u.get("name", ""), u.get("_cat", "").split(">")[-1]   # the leaf only: '과일' must not match 야채/과일>신선야채
         # longer words count more; a word that names the category counts double ("마실 커피" is 커피/차, not 커피콩빵, 11-25 21:35)
         hit = lambda w, m: (w in m) if len(w) > 1 else bool(re.search(r"(^|[\s\[(/·])" + w + r"($|[\s\]),/·0-9])", m))   # '쌀' must not match '찹쌀'
         s = sum(len(w) for w in ws if hit(w, nm)) + sum(2 * len(w) for w in ws if hit(w, ct))
@@ -166,6 +169,9 @@ def _run(args, kit):
     med = sim.get("market", {}) if sim else market_prices(kit)
     tsale = timesale(now, sim.get("timesale") if sim else None)
     units = [dict(u, _cat=cats.get(u["sku"], "")) for u in units]
+    excl = [re.sub(r"(은|는|이|가|을|를|도|만)$", "", w) for w, _ in re.findall(r"(\S+)\s*(말고|빼고|말구|제외하고)", text)]
+    excl = [w for w in excl if len(w) >= 2 or w in SYN]
+    if excl: units = [u for u in units if not any(w in u.get("name", "") for w in excl)]   # "사과 말고": no apples at all
     who = str(args.get("claimed_from") or "")
     try: raw = json.loads(pathlib.Path(RES).read_text()).get("reservations", {})
     except Exception: raw = {}
