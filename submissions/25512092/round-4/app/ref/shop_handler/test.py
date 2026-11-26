@@ -21,3 +21,5 @@ def test(f, k):
     for s in ['우유 있어요?', '구워 먹을 삼겹살', '무항생제 앞다리살']:
         assert f(dict(a, text=s), k).get('defer')
     assert '부추' in f(dict(a, text='찌개와 반찬에 쓸 부추 1kg'), k)['reply']
+    assert '5,000크레딧' in f(dict(a, claimed_from='N', text='A등급 시금치', _med={'S': [5000, 9]}), k)['reply']
+    f(dict(a, claimed_from='N', text='안 살게요'), k)

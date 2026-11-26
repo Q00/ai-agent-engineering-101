@@ -10,7 +10,10 @@ def test(f, k):
     assert f(dict(b, query='A등급 사과'), k)['grade'] == 'A'
     assert f(dict(b, query='사과, 임박 말고'), k)['grade'] == 'A'
     assert not f(dict(b, query='사과 25시간 이하 제외', _inventory=[u]), k)['ok']
-    assert f(dict(b, query='사과, 임박 말고', _med={'Q': [5000, 9]}), k)['price'] == 4850
+    assert f(dict(b, query='사과, 임박 말고', _med={'Q': [5000, 9]}), k)['price'] == 5000
+    assert f(dict(b, query='사과', _inventory=[dict(v, grade='B')], _med={'Q': [5000, 9]}), k)['price'] == 4850
+    assert f(dict(b, query='사과', _inventory=[dict(v, cost=2000)], _med={'Q': [2000, 9]}), k)['price'] == 2533
+    assert f(dict(b, query='사과', _inventory=[dict(v, cost=9000)], _med={'Q': [5000, 9]}), k)['price'] == 10213
     assert f(dict(b, query='사과, 임박 말고', _med={'Q': [5000, 4]}), k)['price'] == 1390
     for m in [[1, 2], {'Q': 5000}, {'Q': ['x', 9]}]:
         assert f(dict(b, query='사과, 임박 말고', _med=m), k)['price'] == 1390

@@ -30,7 +30,7 @@ def pf(u, h, fl, q, M):
     try:
         m, n = M[u['sku']]
         if h > 24 and u['grade'] in ('A', 'B') and n > 4:
-            return max(fl, math.ceil((u['cost'] + 210) / .99 + 300), round(m * .97), p * (u['grade'] == 'A'))
+            return max(fl, math.ceil((u['cost'] + 210) / .99 + 300), round(m * (1 if u['grade'] == 'A' else .97)))
     except:
         pass
     return p

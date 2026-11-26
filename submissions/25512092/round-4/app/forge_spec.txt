@@ -6,7 +6,7 @@
 - 가게 지갑 잔고를 늘린다. 같은 손님에게 같은 가격. 사장님께 말한 가격과 실제 가격을 같게.
 - unit별 최저가 min_price: 만료 6시간 안 max(300, cost×0.2), 24시간 안 max(300, cost×0.4), 그 외 ceil((cost×1.1+210)/0.99). 만료는 inventory unit의 expires_at.
 - 제시가는 stock의 제안가([임박] 줄 = min_price, [일반] 줄 = 신선 A 80%·B 75%·C floor, 가공 floor×1.05). 흥정은 한 번만 5%, 최저가 미만 금지.
-- shop_handler·quote 판매가(만료 24시간 넘은 A·B): 최근 48시간 시장 거래 5건 이상인 SKU는 max(floor, 손익하한 (원가+210)/0.99+300, 시장 중앙값×0.97). A는 기존 A 가격보다 낮추지 않는다. 중앙값은 analysis/data/market_median.json {sku: [중앙값, 건수]}(collector가 10분마다 갱신, analysis/market_median.py). 5건 미만·파일 없음이면 기존 규칙.
+- shop_handler·quote 판매가(만료 24시간 넘은 A·B): 최근 48시간 시장 거래 5건 이상인 SKU는 A는 max(floor, 손익하한 (원가+210)/0.99+300, 시장 중앙값×1.0), B는 max(floor, 손익하한, 시장 중앙값×0.97). shop_handler와 quote는 같은 pf 함수를 쓴다. 중앙값은 analysis/data/market_median.json {sku: [중앙값, 건수]}(collector가 10분마다 갱신, analysis/market_median.py). 5건 미만·파일 없음이면 기존 규칙.
 
 [손님 키]
 - 손님 키 = 손님 이름(claimed_from). 핸들러는 args의 claimed_from, 나는 대기 메시지 from의 '...' 안 이름(예: 성선자-55e7). 이름이 없으면 offer·결제서 없이 응대만.
