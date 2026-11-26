@@ -44,6 +44,10 @@ function Swap([string]$name,[byte[]]$bytes){
     $tmp=Join-Path $backup ([guid]::NewGuid().ToString('N')+'.stage')
     $saved=Join-Path $backup ($name.Replace('\','-')+'.before')
     [IO.File]::WriteAllBytes($tmp,$bytes)
+    # A file moved from the backup directory does not inherit the app directory's task ACL.
+    Set-Acl -LiteralPath $tmp -AclObject (Get-Acl -LiteralPath $dest)
+    & icacls.exe $tmp /grant:r 'NT TASK\Aquarium Market Shop:(RX)' | Out-Null
+    if($LASTEXITCODE){throw "Cannot preserve shop read access: $name"}
     [IO.File]::Replace($tmp,$dest,$saved)
 }
 $changed=[Collections.Generic.List[string]]::new()
