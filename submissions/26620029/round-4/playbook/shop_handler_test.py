@@ -125,6 +125,9 @@ def test(run, kit):
     cu["expires_at"] = now + 50 * 3600
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     assert run({"text": "토장 찌개양념 있어요?", "_sim": sim, "_now": now}, kit)["data"]["price"] == round(2400 * 0.5)   # 4 days or less: hourly clearance
+    sim["clearance"]["unit_decay"] = {"start": now - 4.5 * 3600, "per_hour": 0.03, "floor_cost": 0.3, "units": {"u-14": 3000}}
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    assert run({"text": "토장 찌개양념 있어요?", "_sim": sim, "_now": now}, kit)["data"]["price"] == round(3000 * 0.88)   # 4 hours: 12% off
     sim.pop("clearance"); units.remove(cu)
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     sim["timesale"] = {"until": now + 3600, "prices": {"S2": 5000}}
