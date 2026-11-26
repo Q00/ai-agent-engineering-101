@@ -23,12 +23,14 @@ class CustomerTests(unittest.TestCase):
         self.box = SimpleNamespace(tools=self.tools)
         self.flow = CustomerFlow(self.root)
         self.state = {'stage': 'ready', 'new_trades_allowed': True, 'evidence_issues': []}
-        self.context = {'policy': {}, 'calculated_terms': [{'unit_id': 'u', 'sku':'a', 'price_floor':100}]}
+        self.context = {'policy': {}, 'calculated_terms': [{'unit_id': 'u', 'sku':'a', 'price_floor':100,
+                                                         'observed_grade':'C','warranty_hours':0}]}
         self.messages = [{'role': 'system', 'content': kit.WORLD}, {'role':'user', 'content':'old giant catalog'}]
         self.model = FixtureModel({'llm': {'model': 'fixture'}}, self.root)
         self.addCleanup(patch.stopall)
         patch('customer_flow.time.time', return_value=1001).start()
-        self.evidence = patch('customer_flow.read_evidence', return_value={}).start()
+        self.evidence = patch('customer_flow.read_evidence', return_value={'units':[
+            {'id':'u','sku':'a','available':True,'grade':'C','grade_observed_at':1000}]}).start()
 
     def call(self):
         return json.loads(self.flow.complete(self.model,self.messages,self.box,[self.event],self.context,self.state))
@@ -48,7 +50,7 @@ class CustomerTests(unittest.TestCase):
 
     def test_refresh_once_then_checkout_without_discovery(self):
         self.state.update(stage='refresh_evidence',new_trades_allowed=False)
-        self.model.outputs=[decision('shop_evidence'),decision('shop_checkout',order_id=self.event.id)]
+        self.model.outputs=[decision('shop_evidence'),decision('shop_checkout',unit_id='u',order_id=self.event.id)]
         self.assertEqual(self.call()['action'],'shop_evidence')
         self.state.update(stage='ready',new_trades_allowed=True)
         self.assertEqual(self.call()['action'],'shop_checkout')
@@ -110,6 +112,33 @@ class CustomerTests(unittest.TestCase):
         move=self.call()
         self.assertIsNone(move['args']['data'])
         self.assertEqual(self.model.contexts,[])
+
+    def test_observed_grade_replaces_description_before_checkout_dispatch(self):
+        self.model.outputs=[decision('shop_checkout',order_id=self.event.id,unit_id='u',sku='a',price=150,
+            claim='2026년 햅쌀 씻어나온쌀 5kg 상등급, C등급으로 관찰된 실제 재고')]
+        move=self.call()
+        self.assertEqual(move['action'],'shop_checkout')
+        self.assertEqual(move['args']['claim'],'C')
+        from strategy.runtime import checkout_policy_problem
+        self.assertIsNone(checkout_policy_problem(move['args'],self.context))
+
+    def test_missing_claim_is_bound_to_verified_grade_without_extra_model_call(self):
+        self.model.outputs=[decision('shop_checkout',order_id=self.event.id,unit_id='u',price=150)]
+        move=self.call()
+        self.assertEqual(move['args']['claim'],'C');self.assertEqual(move['args']['sku'],'a')
+        self.assertEqual(len(self.model.contexts),1)
+
+    def test_conflicting_grade_sku_or_unobserved_unit_cannot_dispatch(self):
+        for change in ({'claim':'A'},{'claim':'A등급 상품 C등급 관측'},{'claim':'상등급 상품'},
+                       {'sku':'other'},{'unit_id':'unknown'}):
+            self.flow=CustomerFlow(self.root)
+            args=dict(order_id=self.event.id,unit_id='u',sku='a',price=150,claim='C');args.update(change)
+            self.model.outputs=[decision('shop_checkout',**args)]
+            move=self.call()
+            self.assertEqual(move['action'],'reply');self.assertIsNone(move['args']['data'])
+        self.evidence.return_value['units'][0]['grade']='B'
+        self.model.outputs=[decision('shop_checkout',order_id=self.event.id,unit_id='u',price=150)]
+        self.assertEqual(self.call()['action'],'reply')
 
     def test_reserved_units_are_separate_from_saleable_stock_in_customer_prompt(self):
         self.evidence.return_value={'units':[{'id':'locked','sku':'a','available':False},

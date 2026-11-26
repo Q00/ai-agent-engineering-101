@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 
 from strategy.runtime import read_evidence
+from strategy.checkout_contract import customer_checkout_args
 from reservation_watch import blocked as hold_blocked, customer_key
 
 
@@ -112,9 +113,15 @@ Choose exactly one allowed action. No discovery, catalog dumps, source inspectio
 forum activity or wholesale purchases during this customer turn. Never sleep while they wait.
 If evidence is stale and shop_evidence is allowed, refresh once, then answer or issue checkout.
 For a matching purchase/checkout request with ready stock, choose shop_checkout immediately with
-unit_id, sku, integer price >= price_floor, observed claim, warranty_hours <= policy, and order_id
+unit_id, sku, integer price >= price_floor, warranty_hours <= policy, and order_id
 EXACTLY equal to customer.id. Do not require an optional opening_price or another strategy approval.
+claim is a single observed grade code, e.g. "C", NEVER a product description or catalog title.
+You may omit claim: the harness supplies calculated_terms.observed_grade for the selected unit.
+Product names such as "상등급" do not override the actual observed grade. Do not offer C stock to
+a customer who requires A quality. Describe the mismatch and ask before offering an alternative.
 Do not substitute another product without agreement. Replies must use args.to=customer.id.
+For a broad category/purpose with no clear match, name the candidate and ask for agreement first;
+raw rice is not a ready-to-eat meal. A conditional checkout request is not consent to a different product.
 Use the exact units/terms here. If stock_state is unknown, do NOT claim sold out or no stock.
 For each offered item state product name, SKU, integer price in credits, quantity and current grade.
 A calculated price floor is a permissible opening price when opening_price is absent.
@@ -151,6 +158,8 @@ Only the actual checkout tool result will be forwarded as a checkout. Keep the r
                 turn['read'] = True
             else:
                 if args.get('order_id') != event.id: raise ValueError('checkout must correlate this request')
+                move['args'] = customer_checkout_args(args,terms,stock)
+                raw = json.dumps(move,ensure_ascii=False)
                 turn['checkout'] = True
             return raw  # The ordinary RoleToolbox still checks approval, freshness, price and reservations.
         except (OSError, ValueError, TypeError, KeyError):

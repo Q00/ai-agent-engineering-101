@@ -1,0 +1,31 @@
+{
+  "kind": "read_only_server_snapshot_replay",
+  "snapshot": "inspection-20261126T142639Z-3d0ec9ff",
+  "live_market_calls": 0,
+  "evaluation_time": "snapshot observed_at + 35 seconds; not current live freshness",
+  "collector_attempts": [
+    "Initial summary raised KeyError: verified_sales because compact adapter omits that proof field.",
+    "Second attempt asserted the historical price still passed later policy; inspect current floor separately."
+  ],
+  "original_failure": "Checkout blocked by local policy: Claim exceeds observed grade",
+  "reconciliation": {
+    "kind": "reserved-stock-v1",
+    "pending_outgoing_wei": 0,
+    "acquired_units": 2,
+    "spent_credits": 8020,
+    "reservation_states": {
+      "u-aee04299b602": "reserved_unpaid"
+    },
+    "verified_sales": []
+  },
+  "diagnostics": [],
+  "available_skus": [
+    "G0467ce40"
+  ],
+  "bound_claim": "C",
+  "historical_price": 6686,
+  "later_observed_price_floor": 6707,
+  "historical_price_policy_error": "Checkout blocked by local policy: Price is below the verified fee-adjusted floor",
+  "hypothetical_fresh_floor_policy_error": null,
+  "source_state_and_logs_unchanged": true
+}
