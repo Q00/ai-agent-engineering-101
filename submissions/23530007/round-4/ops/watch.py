@@ -899,6 +899,7 @@ class Watch:
             print("rank_track", e, flush=True)
         self.rank_exp_step()
         self.check_infodesk_contacts()
+        self.check_price_test()
         self.check_infodesk_launch()
         bm = self.ws.setdefault("board_model", {})
         if time.time() - bm.get("at", 0) >= 3 * 3600:      # user 11-26: board analyst, refit every 3 h (ops/board_model.py)
@@ -944,6 +945,64 @@ class Watch:
             il["asked"] = time.time()
             self.tell_agent("[사장 승인 게시] 정보 창구 도구 시험이 통과했습니다. forum_post 도구로 state/infodesk/forum_post.txt 내용을 "
                             "한 글자도 고치지 말고 그대로 한 번만 올리세요(5분 간격 규칙 안에서). 이미 올렸으면 다시 올리지 마세요.")
+
+    def hourly_deals(self, t0, t1):
+        """{shop: deals} settled in [t0, t1)."""
+        import market_db
+        db = market_db.connect(self.cfg)
+        try:
+            mine = set(S.read_json(self.sd / "status_state.json", {}).get("my_urls") or [])
+            names = {}
+            for r in db.execute("select data from ledger where kind='join'"):
+                d = json.loads(r["data"] or "null") or {}
+                if d.get("role") == "shop" and d.get("url"):
+                    names[S.norm_url(d["url"])] = d.get("name")
+            n = {}
+            for r in db.execute("select data from ledger where kind='settle' and round>=4 and ts>=? and ts<?", (t0, t1)):
+                d = json.loads(r["data"] or "null") or {}
+                u = S.norm_url(d.get("shop"))
+                w = self.cfg["name"] if u in mine else names.get(u)
+                n[w] = n.get(w, 0) + 1
+            return n
+        finally:
+            db.close()
+
+    def check_price_test(self):
+        """User 11-26 07:40 price A/B (params.price_test): level +0.05, half the customers keep the old prices. Revert
+        to the old level if our 1 h deals are below the top rival's in two consecutive full hours since the start; after
+        6 h turn the arms off (arm_gap 0) and keep the level the pricer chose."""
+        OPS = Path(__file__).resolve().parent
+        P = S.read_json(OPS / "params.json", {})
+        pt = P.get("price_test") or {}
+        if not pt.get("start") or pt.get("ended"):
+            return
+        now = time.time()
+        hours = int((now - pt["start"]) // 3600)
+        behind = []
+        for h in range(hours):
+            n = self.hourly_deals(pt["start"] + h * 3600, pt["start"] + (h + 1) * 3600)
+            ours = n.pop(self.cfg["name"], 0)
+            behind.append(ours < max(n.values() or [0]))
+        lose = any(a and b for a, b in zip(behind, behind[1:]))
+        if not lose and now - pt["start"] < 6 * 3600:
+            return
+        old = pt.get("old") or {}
+        if lose:
+            for g in ("fresh", "long_life", "goods"):
+                if isinstance(old.get(g), dict):
+                    P["price"][g] = old[g]
+            why = f"우리 1시간 거래가 2시간 연속 1위 경쟁 가게보다 적음 → 이전 가격으로 되돌림 (시간별 뒤짐: {behind})"
+        else:
+            why = f"6시간 종료: A/B 끔, 가격 수준은 pricer가 정한 값 유지 (시간별 뒤짐: {behind})"
+        P["price"]["arm_gap"] = 0.0
+        pt.update(ended=int(now), result=why)
+        P["price_test"] = pt
+        tmp = OPS / "params.json.tmp"
+        tmp.write_text(json.dumps(P, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        tmp.replace(OPS / "params.json")
+        with open(self.dir / "logs" / "params.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps({"path": "price_test", "old": "running", "new": "ended", "role": "operator", "ts": int(now), "why": why}, ensure_ascii=False) + "\n")
+        self.notify("price_test", "info", "가격 A/B 종료", why)
 
     def check_infodesk_contacts(self):
         """User 11-26: when another shop contacts the info desk or pays for a product, push it to the phone (ntfy).

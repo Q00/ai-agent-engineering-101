@@ -41,9 +41,11 @@ def targets(ctx):
         # 11-26 (investigator): two flounder SKUs expired for 70k and 63 stir-fried greens sat over target: food that
         # spoils within 24 h is held only to what we sell before it spoils (our 6-hour sales x shelf_hours / 6)
         hrs = (ctx.cat.get(sku) or (None,) * 5)[4]
-        if hrs and hrs <= 24:
+        # 11-26 07:40 (user: cut spoilage; 24 h expired 342k = 9.5 % of cost sold): lots arrive with part of the life
+        # gone, so food that keeps 48 h or less is held to what we sell in HALF its shelf life
+        if hrs and hrs <= 48:
             ours6 = sum(1 for ts, w, d in ctx.settles if w == me and ts >= ctx.now - 6 * 3600 and ctx.sku(d) == sku)
-            t = min(t, max(2, math.ceil(ours6 * hrs / 6)))
+            t = min(t, max(2, math.ceil(ours6 * (hrs / 2) / 6)))
         out[sku] = int(t)
     return out
 

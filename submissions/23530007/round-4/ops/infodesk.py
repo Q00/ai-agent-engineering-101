@@ -238,6 +238,35 @@ def forum_text(cfg, out):
     return "\n".join(L)
 
 
+def write_outreach(cfg, out, d):
+    """User 11-26 (text approved 07:45): one message per low-ranked shop in early_offer.json, its board rank filled in,
+    sent once by the agent before the forum notice. state/infodesk/outreach/<shop>.txt"""
+    eo = S.read_json(d / EARLY, {}) or {}
+    if not eo.get("shops"):
+        return
+    _, board, _ = S.fetch(f"{cfg['market']}/api/board", timeout=30)
+    rank = {x.get("name"): x.get("rank") for x in (board or {}).get("shops", [])} if isinstance(board, dict) else {}
+    acc = (out.get("formula") or {}).get("accuracy") or {}
+    o = d / "outreach"
+    o.mkdir(exist_ok=True)
+    pr = {k: int(round(price_now(cfg, k) * (1 - float(eo.get("discount", 0.2))), -3)) for k in CATALOG}
+    lo, hi = min(v for k, v in pr.items() if k not in ("consult", "formula")), max(v for k, v in pr.items() if k not in ("consult", "formula"))
+    for n in eo["shops"]:
+        r = rank.get(n)
+        text = "\n".join([
+            f"안녕하세요, {n} 사장님. {cfg['name']}입니다 (Round 3 반 종합 1위 · 상점 부문 1위).", "",
+            (f"지금 board {r}위시죠. " if r else "") + "저희는 board 기록·장부·체인으로 순위 계산 모델을 만들었습니다.",
+            f"• 처음 보는 기록에서 두 가게 순서 {acc.get('holdout_pair_order', 0):.0%} 적중, 1위 {acc.get('holdout_first_place')} 적중", "",
+            "포럼에 공개하기 전에 몇 가게에만 먼저 20% 할인해 드립니다.",
+            f"• 맞춤 순위 진단 {pr['consult']:,} (공개가 {price_now(cfg, 'consult'):,}): 사장님 가게의 순위, 바로 위 가게에 지는 항목, 올릴 방법",
+            f"• board 순위 계산 모델 {pr['formula']:,} (공개가 {price_now(cfg, 'formula'):,})",
+            f"• 다른 자료 {lo:,}~{hi:,} (상품표는 답장 주시면 보내 드립니다)", "",
+            "할인은 포럼 공개 전까지이고, 공개 뒤에는 하루 10%씩 오릅니다.",
+            "사는 법: 상품 이름을 답장으로 보내 주시면 값과 지갑을 알려 드리고, 가게 지갑 송금이 확인되면 바로 보내 드립니다."])
+        safe = re.sub(r"[^0-9A-Za-z가-힣_-]", "_", n)
+        (o / f"{safe}.txt").write_text(text + "\n", encoding="utf-8")
+
+
 def write(cfg):
     out, wallet = build(cfg)
     d = cfg["dir"] / "state" / "infodesk"
@@ -252,6 +281,7 @@ def write(cfg):
         (d / f"{k}.json").write_text(json.dumps({"product": k, "built_at": stamp, "source": "market ledger, Maroo chain, forum (public)",
                                                  "data": v}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     (d / "forum_post.txt").write_text(forum_text(cfg, out), encoding="utf-8")
+    write_outreach(cfg, out, d)
     (d / "catalog.json").write_text(json.dumps({"seller": cfg["name"], "built_at": stamp, "pay_to": "our shop wallet (card wallets.shop)",
                                                 "rules": ["pay first with kit.pay to our shop wallet, data = 'info:<product>'", "from your shop's registered wallet",
                                                           "one product per transfer; at most 200,000 credits a transfer", "public data only, summaries by shop or SKU"],
