@@ -15,6 +15,11 @@ def test(f, k):
     r = f(dict(b, items=i, _grade=g, _shelf={'T9': 168, 'T12': 720, 'T10': 96}), k)
     assert [x['result'] for x in r['results']] == ['bought', 'skipped_grade', 'skipped_grade', 'bought', 'bought']
     assert r['results'][0]['qty'] == 2 and g['T8'] == ['B'] and r['spent'] == 4000
+    assert r['results'][0]['requote'] is True and 'requote' not in r['results'][3]
+    i = [dict(sku='P1', target=1), dict(sku='P2', target=1), dict(sku='P3', target=1, est_cost=1000), dict(sku='P4', target=1, est_cost=1000), dict(sku='P5', target=1, est_cost=1000)]
+    m = {'P1': [1000, 9], 'P2': [1000, 9], 'P5': [9000, 4]}
+    r = f(dict(b, items=i, _med=m, _price={'P1': 500, 'P2': 400, 'P3': 1200, 'P4': 1100, 'P5': 1200}), k)
+    assert [x['result'] for x in r['results']] == ['skipped_price', 'bought', 'skipped_price', 'bought', 'skipped_price']
     g = {'T13': ['BC', 'B']}
     r = f(dict(b, items=[dict(sku='T13', target=2)], _grade=g, _lag=0.3, _t0=time.time() - 123.9), k)
     assert r['results'][0]['result'] == 'skipped_time' and g['T13'] == ['B']

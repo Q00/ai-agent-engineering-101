@@ -37,6 +37,12 @@ def run(a, k):
     except Exception:
         sh = {}
     sh.update(a.get('_shelf') or {})
+    med = a.get('_med')
+    if med is None:
+        try:
+            med = json.load(open('analysis/data/market_median.json', encoding='utf-8'))
+        except Exception:
+            med = {}
     busy = {u for u, v in rv.items() if v.get('until', 0) > time.time()}
     held = {}
     for u in us:
@@ -102,6 +108,12 @@ def run(a, k):
         b = None
         again = cg = 0
         short = sh.get(rec['sku'], 0) <= 96
+        try:
+            m, n = med[rec['sku']]
+            assert n > 4
+            top = m * .97 * .99 - 510
+        except Exception:
+            top = est * 1.15 if est else 9e9
         while True:
             if time.time() - t0 + 16 > 140 or float(win.get('closes_at') or 0) - time.time() < 30:
                 stop = rec['result'] = 'skipped_time'
@@ -123,6 +135,11 @@ def run(a, k):
                 q = n
                 again = 1
                 continue
+            if int(b.get('goods') or tot) / q > top:
+                b = None
+                rec['result'] = 'skipped_price'
+                rec['unit_price'] = round(tot / q)
+                break
             n = q - sum(x.get('grade') == 'C' and x.get('kind') != 'goods' for x in b.get('units') or []) if short else q
             if n == q:
                 break
@@ -131,7 +148,7 @@ def run(a, k):
                 rec['result'] = 'skipped_grade'
                 break
             q = n
-            cg = 1
+            cg = rec['requote'] = True
         if not b:
             continue
         rec['qty'] = q
