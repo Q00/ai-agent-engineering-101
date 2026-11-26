@@ -11,8 +11,8 @@
   },
   "local_modifications": {
     "agent_kit.py": {
-      "description": "Student harness patches: Sol requests, strict UTF-8 protocol, exact checkout transport, provider pause, full observations, isolated forge-test state, archived source inspection and single-cycle maintenance with focused task. Rejected model responses retain redacted format evidence and provider finish reasons, with explicit correction feedback. Independent checkout acceptance gate before candidate promotion. Reserved read-only acceptance-source inspection prevents the maintenance helper dead end. Session token accounting/threshold and pre-registration unreviewed-trading block. Read-only activity wake integration; no idle timer model cycles in activity mode.",
-      "sha256": "4c216b901e09eb11218a56218ac2e5249d721078f71610c4166aa77482856163"
+      "description": "Student harness patches: Sol requests, strict UTF-8 protocol, exact checkout transport, provider pause, full observations, isolated forge-test state, archived source inspection and single-cycle maintenance with focused task. Rejected model responses retain redacted format evidence and provider finish reasons, with explicit correction feedback. Independent checkout acceptance gate before candidate promotion. Reserved read-only acceptance-source inspection prevents the maintenance helper dead end. Session token accounting/threshold and pre-registration unreviewed-trading block. Read-only activity wake integration; no idle timer model cycles in activity mode. Forum announcement completion reminders and confirmed receipt/cooldown tracking; card edits do not count as publication.",
+      "sha256": "bafe9ed761465b93f3a6252e74a0f593de777718c2519e9abc51a964e2de64b6"
     },
     "miniapp.py": {
       "description": "Student patch: expose model pause reason to the mini app.",
@@ -34,7 +34,7 @@
     },
     "activity_watch.py": {
       "description": "Read-only observer using existing forged readers; supplies compact untrusted buying hints/available stock and deduplicates notifications, without posting or paying.",
-      "sha256": "5e416e98bd64978afb138a31fe489435e1cd55495d22072f7d3ec29b87ebaaea",
+      "sha256": "6362a5e4ec84119c17ae58739491f6cc7902cecfe777b3b0c7b0c332f02a7db6",
       "references": [
         {
           "url": "https://github.com/Q00/agent-market/blob/main/market/server.py",
@@ -45,6 +45,10 @@
           "blob_sha": "a99e14138522cadea228baee3627d6f15200cdbc"
         }
       ]
+    },
+    "stock_offers.py": {
+      "description": "Operator harness module tracking confirmed forum post IDs, uncertain results and cooldown; never drafts/posts content itself.",
+      "sha256": "ba7c8586b6081a4e8ca6b3b3997f35a85472b4343f1a369373a3a3a6c7a0c45e"
     }
   }
 }

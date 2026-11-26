@@ -59,6 +59,7 @@ import forge_runner  # noqa: E402  (its permission.yml reader)
 import market_kit as mk  # noqa: E402  (wallets, joining, the tunnel: the same code as kit v4)
 from checkout_delivery import CheckoutDelivery
 from activity_watch import ActivityWatch
+from stock_offers import StockOffers
 
 KIT_VERSION = "v5.1"
 RUNNER = HERE / "forge_runner.py"
@@ -526,6 +527,8 @@ class Mind:
         self.app_tools = {}                             # name -> (description, fn(args)): tools the mini app gives
         self.checkout_delivery = CheckoutDelivery(root, ctx["addresses"]["shop"])
         self.model_blocked = None
+        self.stock_offers = StockOffers(root)
+        self.latest_stock_hash = None
 
     def deliver(self, ev):
         if self.model_blocked:
@@ -647,6 +650,12 @@ class Mind:
         system = f"{WORLD}\n\n{FORMAT}"
         messages = [{"role": "system", "content": system}, {"role": "user", "content": self.context(events)}]
         nudged = False
+        pending_offer = next((e.data.get('stock_hash') for e in events if e.kind == 'market_activity'
+                              and isinstance(e.data, dict) and e.data.get('stock_offer_due')), None)
+        snapshot_hash = next((e.data.get('stock_hash') for e in events if e.kind == 'market_activity'
+                              and isinstance(e.data, dict) and e.data.get('stock_hash')), None)
+        self.latest_stock_hash = snapshot_hash or self.latest_stock_hash
+        offer_nudged = False
         for n in range(steps):
             if time.time() > deadline:
                 break
@@ -692,6 +701,19 @@ class Mind:
             name = str(move.get("action"))
             args = move.get("args") if isinstance(move.get("args"), dict) else {}
             if name == "sleep":
+                if pending_offer and self.stock_offers.due(pending_offer):
+                    if not offer_nudged and n < steps-2 and deadline-time.time() > 60:
+                        offer_nudged = True
+                        messages.append({'role': 'user', 'content': 'Observation: stock announcement is still unfinished. '
+                                         'publish_card only changes your Agent Card; it does NOT post to the forum. '
+                                         'Use existing shop_forum with {text: <one factual Korean stock offer>} to publish. '
+                                         'Mention verified SKU/stock and terms; do not invent prices or expiry. A forum POST '
+                                         'must return status 200 and a positive post id. If it cannot be done, record the '
+                                         'specific blocker with write_note, then sleep. Do not call a card update a forum post.'})
+                        self.step_log({'action': 'stock_offer_reminder', 'stock_hash': pending_offer})
+                        continue
+                    self.step_log({'action': 'stock_offer_incomplete', 'stock_hash': pending_offer,
+                                   'reason': 'No confirmed public forum announcement before sleep'})
                 secs = max(30, min(int(args.get("seconds") or 300) if str(args.get("seconds", "")).isdigit() else 300, 3600))
                 self.wake_at = time.time() + secs
                 self.step_log({"thought": move.get("thought"), "action": "sleep", "args": args})
@@ -714,7 +736,17 @@ class Mind:
                                    "stock_shortlist", "shop_identity_check", "verify_sale_payment"}
                         if name not in allowed and not (name == "shop_forum" and "text" not in args):
                             raise ValueError("repair-only mode permits tests and existing read-only helpers, not live trading")
-                    out = self.toolbox.call(name, self.checkout_delivery.for_tool(args))
+                    forum_offer = self.latest_stock_hash and name == 'shop_forum' and args.get('text') and args.get('thread') is None
+                    receipt = self.stock_offers.read()['published'].get(self.latest_stock_hash) if forum_offer else None
+                    if receipt:
+                        out = {'ok': True, 'result': {'status': 200, 'data': {'post': receipt['post'], 'already_published': True}}}
+                    elif forum_offer and not self.stock_offers.due(self.latest_stock_hash):
+                        out = {'ok': False, 'error': 'Stock offer is in cooldown or unconfirmed; do not repost blindly'}
+                    else:
+                        out = self.toolbox.call(name, self.checkout_delivery.for_tool(args))
+                        if forum_offer:
+                            outcome = self.stock_offers.record(self.latest_stock_hash, out)
+                            self.step_log({'action': 'stock_offer_' + outcome, 'stock_hash': self.latest_stock_hash})
                 except ValueError as e:
                     out = {"ok": False, "error": f"checkout reference rejected: {e}"}
             elif name in self.app_tools:
@@ -731,6 +763,13 @@ class Mind:
             log(f"[mind] {name} | {str(move.get('thought'))[:240]}")
             new = self.fresh()
             if new:
+                latest_offer = next((e.data.get('stock_hash') for e in new if e.kind == 'market_activity'
+                                     and isinstance(e.data, dict) and e.data.get('stock_offer_due')), None)
+                if latest_offer:
+                    pending_offer, offer_nudged = latest_offer, False
+                latest_hash = next((e.data.get('stock_hash') for e in new if e.kind == 'market_activity'
+                                    and isinstance(e.data, dict) and e.data.get('stock_hash')), None)
+                self.latest_stock_hash = latest_hash or self.latest_stock_hash
                 text += "\n\nNew messages or activity (reply only if reply_required is true):\n" + json.dumps(self.checkout_delivery.for_model([e.view() for e in new], strict=False), ensure_ascii=False)[:3000]
             if name == "forge_tool":
                 text += "\n\nYour tools now:\n" + self.toolbox.listing()

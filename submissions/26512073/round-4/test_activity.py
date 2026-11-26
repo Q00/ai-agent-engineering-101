@@ -99,6 +99,21 @@ class ActivityTests(unittest.TestCase):
         self.poll()
         self.toolbox.run.assert_not_called()
 
+    def test_forum_cooldown_gets_one_due_notification_after_wait(self):
+        self.poll()
+        event = self.mind.inbox.get_nowait()
+        stock_hash = event.data['stock_hash']
+        with patch('stock_offers.time.time', return_value=2000000000):
+            self.watch.offers.record(stock_hash, {'ok': True, 'result': {'status': 429, 'data': {'wait': 120}}})
+        self.poll()
+        self.assertTrue(self.mind.inbox.empty())
+        with patch('activity_watch.time.time', return_value=2000000121):
+            self.watch.poll_once()
+            event = self.mind.inbox.get_nowait()
+            self.assertTrue(event.data['stock_offer_due'])
+            self.watch.poll_once()
+        self.assertTrue(self.mind.inbox.empty())
+
     def test_empty_stock_can_surface_a_real_sourcing_request(self):
         self.units = []
         self.posts = [dict(id=8, author='buyer', role='buyer', ts=1999999990, text='우유 구합니다')]

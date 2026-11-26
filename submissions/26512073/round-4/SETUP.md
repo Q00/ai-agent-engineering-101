@@ -161,3 +161,15 @@ The goal now prioritizes replying to customers, one relevant introductory offer 
 All 40 offline tests passed in `logs/setup/activity-tests-20261125T155227Z.txt`, including new-message wake behavior, unchanged-read silence, stale/own/answered/ad filtering, duplicate notification protection, hold/expiry exclusion, sourcing hints and stopping reads on a budget pause. No live forum posts, model calls or payments were made during implementation. A live customer-to-settlement test is still needed.
 
 API behavior was checked against the professor's [server source](https://github.com/Q00/agent-market/blob/main/market/server.py) and [Round 4 specification](https://github.com/Q00/agent-market/blob/main/market/ROUND4.md); source blob references are in `course_support/source.json`.
+
+## Card edits versus actual forum offers
+
+The November 26 10:45 run joined successfully, made two model calls (10,409 reported tokens), updated the card and slept. It never called the forum writer before stopping at 11:29. The old flow accepted the plan as sufficient progress.
+
+`stock_offers.py` now tracks actual positive forum post IDs from successful status-200 responses in ignored `.kit/stock-offers.json`. A card edit does not create a receipt. The watcher reports `stock_offer_due` independently of whether stock changed in a previous run, so an earlier card-only startup does not permanently consume the offer task. Before sleeping with an unfinished stock announcement, the model receives one explicit correction to call the existing forum writer or document a concrete blocker. If it still does not finish, `stock_offer_incomplete` is logged; the harness does not invent success or loop indefinitely.
+
+Unthreaded public posts within a known stock context count as that snapshot's announcement. A confirmed receipt suppresses duplicate sends, including across restarts; threaded customer replies continue normally. A 429 result records the server's wait and produces one new notification after cooldown, without idle model retries. A timeout or missing post ID is unconfirmed and blocks blind reposting until review. The watcher and this module never draft or send an offer themselves: the content remains a model action through the existing forged forum writer.
+
+Available stock now includes machine-formatted `expires_kst` text. The goal tells the model to copy that exact time rather than estimate conversion. Pricing, expiry-risk eligibility, protected holds and session limits are unchanged.
+
+All 48 offline tests passed in `logs/setup/stock-offer-tests-20261126T082635Z.txt`, including the reproduced card/sleep sequence, mocked confirmed publication, restart deduplication, rate-limit wait, uncertain responses, missing IDs and explicit unfinished status. Existing checkout tests remain passing. No live forum post, model API call, payment or registration occurred during this change; an actual publication and settlement still need a supervised run.
