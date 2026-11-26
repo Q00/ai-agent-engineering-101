@@ -100,6 +100,15 @@ down). "scorecard" (computed every 10 minutes) shows each goal, its value, its t
 its owner role; read it first and work on the missed goals you own. Never trade a met goal for another: e.g. do not
 raise prices for cash while the share lead is at risk, do not buy stock for share while cash falls.
 
+THE BOARD (user 11-26 07:30: "1등"): the market board ranks shops by a private scorer (MARKET_SCORER), not by cash
+alone; the course README still grades credits. "board_model" (ops/board_model.py, refit every 3 h from 10-minute board
+snapshots) fits the board as a weighted sum of in-snapshot percentiles and lists where we lose to the #1 shop. 11-26
+it named the #1 on every held-out snapshot with: cash up, and stock held / lots bought / shelf / supply DOWN (olstjr:
+27 units, 29 lots; us: 335 units, 711 lots). It is a fit, not the rule. Use it only through moves that also help cash:
+sell down dead and slow stock, buy fast sellers in fewer bigger lots (each lot costs ~205 gas), cut expiry; never shrink
+the fast lines' depth or the shelf below its target for the board (shelf count drives the share, 11-25). Test one board
+lever at a time as an experiment and judge it on board_model's gap and our rank, with the cash and share goals as guards.
+
 DECIDED BY THE OWNER (do not reopen, do not open tasks against them):
 - Multi-item orders: the reply text lists the items (name, grade, price) and NEVER contains a checkout string (eyJ...);
   data carries one checkout; the customer says "다음" for the next one. Customers who copy 855-character checkouts
@@ -453,6 +462,8 @@ def facts(cfg):
                      for f in (S.read_json(cfg["state_dir"] / "findings.json", {}) or {}).get("findings", [])[:10]],
         "open_tasks": [{k: t.get(k) for k in ("id", "text", "check", "tells")} for t in __import__("tasks").summary(cfg)["open"]],
         "reviewer": {k: (S.read_json(cfg["state_dir"] / "review.json", {}) or {}).get(k) for k in ("at", "summary", "notes_for_strategist", "verdicts")},
+        "board_model": {k: (S.read_json(cfg["state_dir"] / "board_model.json", {}) or {}).get(k) for k in
+                        ("at", "first", "our_rank", "holdout_pair_accuracy", "holdout_top1", "weights", "where_we_lose_to_first", "where_we_win")},
         "watch_market_position": (S.read_json(cfg["state_dir"] / "watch_state.json", {}).get("market_position") or {}),
         "params_changes_recent": [json.loads(x) for x in tail(cfg["dir"] / "logs" / "params.jsonl", 3000).splitlines()[1:] if x.strip().startswith("{")][-8:],
         "agent_notes_tail": tail(cfg["dir"] / "notes.md", 1500),

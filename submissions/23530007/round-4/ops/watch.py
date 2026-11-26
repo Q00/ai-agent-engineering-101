@@ -898,6 +898,15 @@ class Watch:
         except Exception as e:  # noqa: BLE001
             print("rank_track", e, flush=True)
         self.rank_exp_step()
+        bm = self.ws.setdefault("board_model", {})
+        if time.time() - bm.get("at", 0) >= 3 * 3600:      # user 11-26: board analyst, refit every 3 h (ops/board_model.py)
+            bm["at"] = time.time()
+            try:
+                import board_model
+                m = board_model.model(self.cfg)
+                (self.sd / "board_model.json").write_text(json.dumps(m, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+            except Exception as e:  # noqa: BLE001
+                print("board_model", e, flush=True)
         idk = self.ws.setdefault("infodesk", {})
         if time.time() - idk.get("at", 0) >= 1800:          # user 11-26: data products other shops may buy (ops/infodesk.py)
             idk["at"] = time.time()
