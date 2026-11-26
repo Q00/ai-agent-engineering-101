@@ -19,6 +19,7 @@ puts "due" items first in each customer's suggestions. Read-only on the market; 
 
     .venv/bin/python ops/needs.py            build and print the top expected SKUs
 """
+import bisect
 import json
 import sqlite3
 import statistics
@@ -140,6 +141,31 @@ def build(cfg, now=None):
             leaf = (cat.get(s) or {}).get("leaf")
             if leaf:
                 by_leaf[leaf].append((s, n))
+        # 11-27 00:30 (user: "주말 품목도 넣어줘"): some SKUs sell more on the game's weekend (11-24..26: 포기김치 3kg x2.1,
+        # 삼겹살 x1.4, 쌀 5kg x1.3, 고등어 x1.2). A game day is a real hour, so the horizon spans H game days: each SKU's
+        # demand is scaled by its weekend lift for the share of the horizon that falls on Saturday or Sunday.
+        days = ["월요일", "화요일", "수요일", "목요일", "금요일", "토요일", "일요일"]
+        parts = ["이른 아침", "아침", "오전", "점심 무렵", "오후", "저녁", "밤"]
+        wk, wd_ = Counter(), Counter()
+        for r in db.execute("select ts, data from ledger where kind='settle' and round>=4"):
+            d = json.loads(r["data"] or "null") or {}
+            i = bisect.bisect_right(vt, r["ts"]) - 1
+            if i < 0 or not d.get("sku"):
+                continue
+            (wk if vil[i][1].get("weekday") in ("토요일", "일요일") else wd_)[d["sku"]] += 1
+        W, D = max(sum(wk.values()), 1), max(sum(wd_.values()), 1)
+        lift = {k: min(2.0, max(0.7, ((wk[k] + 2) / W) / ((wd_[k] + 2 * D / W) / D))) for k in wk if wk[k] >= 8}
+        try:
+            di = days.index(cur.get("weekday"))
+            left_today = 1 - (parts.index(cur.get("part")) + 0.5) / len(parts) if cur.get("part") in parts else 0.5
+        except ValueError:
+            di, left_today = 0, 0.5
+        span, t, frac = [], 0.0, 0.0
+        while t < H:
+            take = min(left_today if not span else 1.0, H - t)
+            span.append((days[(di + len(span)) % 7], take))
+            t += take
+        weekend_frac = sum(x for dname, x in span if dname in ("토요일", "일요일")) / H
         sku = {}
         top_of_leaf = {}
         for leaf, L in by_leaf.items():
@@ -147,9 +173,12 @@ def build(cfg, now=None):
             L.sort(key=lambda x: -x[1])
             top_of_leaf[leaf] = [s for s, _ in L[:2]]
             for s, n in L:
-                sku[s] = round(leaf_demand.get(leaf, 0) * n / tot, 2)
+                m = 1 + weekend_frac * (lift.get(s, 1.0) - 1)
+                sku[s] = round(leaf_demand.get(leaf, 0) * n / tot * m, 2)
         due = {b: [s for leaf in leaves for s in top_of_leaf.get(leaf, [])[:1]][:4] for b, leaves in due_leaves.items()}
         out = {"built_at": int(now), "horizon_h": H, "weather": weather, "payday": payday, "calib_global": round(g, 3),
+               "weekday": cur.get("weekday"), "weekend_frac": round(weekend_frac, 2),
+               "weekend_lift": {k: round(v, 2) for k, v in sorted(lift.items(), key=lambda x: -x[1])[:15]},
                "come": {v: round(x, 3) for v, x in come.items()}, "sku": sku, "due": due}
     finally:
         db.close()

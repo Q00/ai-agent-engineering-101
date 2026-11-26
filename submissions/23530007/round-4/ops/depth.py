@@ -196,6 +196,14 @@ def update(cfg, ctx=None, dry=False):
     owner_nb = list(dp.get("no_buy_owner") or [])
     nb_new = sorted(set(owner_nb) | set(slow))
     if (dp.get("mode") or "") == "flow":                  # user 11-26 23:10: fresh flow, lean stock (flow_targets)
+        # 11-27 00:35 (user: "주말 품목도 넣어줘"): when the next hours include the game's weekend, the SKUs that sell
+        # 1.2x+ more then (ops/needs.py weekend_lift; food keeping > 24 h) join the targets; flow_targets sizes them
+        nd = S.read_json(cfg["dir"] / "state" / "needs.json", {}) or {}
+        if float(nd.get("weekend_frac") or 0) > 0:
+            for s_, l_ in (nd.get("weekend_lift") or {}).items():
+                hrs_ = (c.cat.get(s_) or (None,) * 5)[4]
+                if l_ >= 1.2 and s_ not in new and s_ not in nb_new and (hrs_ or 0) > 24:
+                    new[s_] = 0
         new = flow_targets(c, new, params)
     moved = set(new) != set(old) or nb_new != sorted(dp.get("no_buy") or []) or any(abs(new[s] - old.get(s, 0)) >= 3 for s in new)
     if moved and not dry:
