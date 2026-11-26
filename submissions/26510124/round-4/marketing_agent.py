@@ -35,8 +35,54 @@ def scan_data(result):
         elif path == '/api/restock':
             data['clock'] = row['data']; data['clock_at'] = row.get('received_at')
         elif path == '/api/forum' and isinstance(row['data'], list):
-            data['posts'] = [p for p in row['data'] if p.get('role') == 'buyer']
+            data.setdefault('forum_posts', []).extend(p for p in row['data'] if isinstance(p, dict))
+            data['posts'] = [p for p in data['forum_posts'] if p.get('role') == 'buyer']
     return data
+
+
+def publication_receipt(result, body):
+    """Only the guarded POST's captured HTTP response can acknowledge publication."""
+    for row in unpack(result).get('result', {}).get('http_evidence', []):
+        if row.get('path') != '/api/forum' or row.get('status') not in (200, 201): continue
+        data = row.get('data')
+        post = data.get('post') if isinstance(data, dict) else None
+        # Official server returns {post: cur.lastrowid}, not a complete post object.
+        if type(post) is int and post > 0: return post
+        if (isinstance(post, dict) and type(post.get('id')) is int and post['id'] > 0
+                and post.get('text') == body['text'] and post.get('thread') == body.get('thread')):
+            return post['id']
+    return None
+
+
+def reconcile_posts(journal, scan, shop, now):
+    """Recover visible uncertain posts without a POST or resetting dedup/cooldowns."""
+    clock_at = scan.get('clock_at'); market_now = scan.get('clock', {}).get('now')
+    if (type(clock_at) not in (int, float) or not 0 <= now-clock_at <= 45
+            or type(market_now) not in (int, float) or not math.isfinite(market_now)):
+        return []
+    used = {p.get('post_id') for p in journal['posts'] if p.get('status') == 'posted'}
+    recovered = []
+    for record in journal['posts']:
+        if record.get('status') != 'uncertain': continue
+        # Legacy records contain host time only. Use measured market skew, not a hardcoded offset.
+        expected = record.get('market_at', record['at'] + market_now-clock_at)
+        if type(expected) not in (int, float) or not math.isfinite(expected): continue
+        matches = {}
+        for post in scan.get('forum_posts', []):
+            pid, stamp, text = post.get('id'), post.get('ts'), post.get('text')
+            if (type(pid) is not int or pid <= 0 or pid in used or post.get('role') != 'shop'
+                    or post.get('author') != shop or post.get('round') != 4
+                    or post.get('thread') != record.get('thread') or not isinstance(text, str)
+                    or type(stamp) not in (int, float) or not math.isfinite(stamp)
+                    or not -120 <= stamp-expected <= 120
+                    or hashlib.sha256(text.encode()).hexdigest() != record.get('text_sha256')):
+                continue
+            matches[pid] = post
+        if len(matches) == 1:
+            pid = next(iter(matches)); used.add(pid)
+            record.update(status='posted', post_id=pid, confirmation='forum_read', confirmed_at=now)
+            recovered.append(pid)
+    return recovered
 
 
 def offers(root, scan, now, observed_at):
@@ -120,7 +166,8 @@ def proposal(root, scan, choice, journal, now, observed_at, shop):
             "가격·보증과 최종 판매 가능 여부는 문의 시 다시 확인해 드립니다. 이 안내는 예약이나 결제서가 아닙니다.")
     body = {'text': text}
     if thread is not None: body['thread'] = thread
-    return body, {'at': now, 'thread': thread, 'author': author, 'sku': unit['sku'],
+    return body, {'at': now, 'market_at': scan['clock']['now'] + now-scan['clock_at'],
+                  'thread': thread, 'author': author, 'sku': unit['sku'],
                   'text_sha256': hashlib.sha256(text.encode()).hexdigest(), 'status': 'uncertain'}
 
 
@@ -197,6 +244,10 @@ class MarketingMind(kit.Mind):
         if not all(k in scan for k in ('inventory','clock','posts')):
             journal['tool_error']={'name':'marketing_scan','result':unpack(scan_result)};save(self.path,journal)
             return {'status':'scan_incomplete'}
+        recovered = reconcile_posts(journal, scan, self.ctx['name'], observed)
+        if recovered:
+            save(self.path, journal)
+            return {'status':'reconciled', 'post_ids':recovered}  # Read-only recovery cycle.
         available = offers(self.root, scan, observed, observed)
         if not available: return {'status':'no_verified_stock'}
         candidates = [p for p in scan.get('posts', []) if 0 <= scan['clock']['now']-p.get('ts',0) <= 3600
@@ -222,9 +273,12 @@ class MarketingMind(kit.Mind):
             body,record=proposal(self.root,fresh,move.get('args',{}),journal,observed,observed,self.ctx['name'])
             journal['posts'].append(record); save(self.path,journal)  # Persist before POST, including uncertain outcomes.
             out=unpack(self.toolbox.call('marketing_publish',{'body':body,'deadline':observed+30}))
-            replies=out.get('result',{}).get('http_evidence',[])
-            posted=next((r['data'].get('post') for r in replies if r.get('path')=='/api/forum'
-                         and r.get('status') in (200,201) and isinstance(r.get('data'),dict)),None)
-            if isinstance(posted,dict) and posted.get('id') and posted.get('text')==body['text']:
-                record.update(status='posted',post_id=posted['id']);save(self.path,journal)
+            posted = publication_receipt(out, body)
+            if posted is not None:
+                record.update(status='posted',post_id=posted,confirmation='post_response',confirmed_at=time.time())
+            else:
+                record['response_statuses'] = [r.get('status') for r in out.get('result',{}).get('http_evidence',[])
+                                               if r.get('path') == '/api/forum']
+                record['runner_ok'] = out.get('ok') is True
+            save(self.path,journal)
             return {'status':record['status'],'thread':record['thread'],'sku':record['sku'],'post_id':record.get('post_id')}

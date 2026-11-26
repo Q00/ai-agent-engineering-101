@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from marketing_agent import MarketingMind, offers, proposal, scan_data
+from marketing_agent import MarketingMind, offers, proposal, scan_data, publication_receipt, reconcile_posts
 from marketing_runner import HTTPGuard, check_source
 from role_runtime import RoleToolbox, SharedToolbox
 from local_support import offline_context
@@ -157,6 +157,84 @@ marketing_runner.main()
         result=subprocess.run([sys.executable,'-I','-c',script,str(ROOT),str(folder)],input=json.dumps(request),capture_output=True,text=True)
         out=json.loads(result.stdout.split('@@forge-result@@ ')[-1])
         self.assertFalse(out['ok']);self.assertEqual(out['result']['http_evidence'],[])
+
+    def test_official_numeric_receipt_and_legacy_object_but_not_fake_success(self):
+        body={'text':'verified','thread':11}
+        def response(post, status=200, path='/api/forum'):
+            return {'result':{'http_evidence':[{'path':path,'status':status,'data':{'post':post}}]}}
+        self.assertEqual(publication_receipt(response(8533),body),8533)
+        self.assertEqual(publication_receipt(response({'id':17,**body},201),body),17)
+        for post in [True,0,-1,'8533',None,{}, {'id':17,'text':'other','thread':11},
+                     {'id':17,'text':'verified','thread':12}]:
+            self.assertIsNone(publication_receipt(response(post),body))
+        for status in [400,401,429,500]:
+            self.assertIsNone(publication_receipt(response(8533,status),body))
+        self.assertIsNone(publication_receipt({'ok':True,'result':{'post':8533}},body))
+        self.assertIsNone(publication_receipt(response(8533,path='/api/forum/vote'),body))
+
+    def test_uncertain_recovery_matches_author_thread_hash_round_and_market_time(self):
+        body, record=proposal(self.root,scan(),choice(),{'posts':[]},2000,2000,'살림채움')
+        record.pop('market_at')  # Actual first deployment wrote only host time.
+        post={'id':8533,'ts':1258,'round':4,'author':'살림채움','role':'shop',**body}
+        s=scan(2400);s['posts'].append(post)
+        captured=scan_data(evidence(s))
+        self.assertEqual(len(captured['posts']),1,'shop advertisements must not become buyer leads')
+        for change in [{'author':'other'},{'role':'buyer'},{'round':3},{'thread':12},
+                       {'text':'different'},{'ts':100},{'id':True}]:
+            j={'posts':[deepcopy(record)]};bad=dict(captured,forum_posts=[dict(post,**change)])
+            self.assertEqual(reconcile_posts(j,bad,'살림채움',2400),[])
+        ambiguous=dict(captured,forum_posts=[post,dict(post,id=8534)])
+        self.assertEqual(reconcile_posts({'posts':[deepcopy(record)]},ambiguous,'살림채움',2400),[])
+        journal={'posts':[record]}
+        self.assertEqual(reconcile_posts(journal,captured,'살림채움',2400),[8533])
+        self.assertEqual(record['at'],2000,'do not reset posting cooldown')
+        self.assertEqual(record['confirmation'],'forum_read')
+        self.assertEqual(reconcile_posts(journal,captured,'살림채움',2400),[])
+
+    def test_missing_or_stale_forum_evidence_does_not_erase_uncertain_history(self):
+        _,record=proposal(self.root,scan(),choice(),{'posts':[]},2000,2000,'shop')
+        for s, now in [(scan_data(evidence(scan())),2000),(scan(),2100),({},2000)]:
+            j={'posts':[deepcopy(record)]}
+            self.assertEqual(reconcile_posts(j,s,'shop',now),[])
+            self.assertEqual(j['posts'][0],record)
+
+    def test_restart_recovers_existing_post_without_model_or_publish(self):
+        body,record=proposal(self.root,scan(),choice(),{'posts':[]},2000,2000,'살림채움')
+        path=self.root/'.local/marketing.json';path.parent.mkdir()
+        path.write_text(json.dumps({'posts':[record],'calls':[]}))
+        calls=[]
+        def call(name,args):
+            calls.append(name);self.assertEqual(name,'marketing_scan')
+            s=scan(2400);s['posts'].append({'id':8533,'ts':1258,'round':4,
+                'author':'살림채움','role':'shop',**body})
+            return evidence(s)
+        box=SimpleNamespace(tools={'marketing_scan':{},'marketing_publish':{}},call=call)
+        owner=SimpleNamespace(root=self.root,agent={},ctx={'name':'살림채움'},minds={},log_lock=threading.Lock(),
+            toolbox=SimpleNamespace(execution_lock=threading.RLock()))
+        with patch('marketing_agent.time.time',return_value=2400):
+            result=MarketingMind(owner,None,box).work()
+        self.assertEqual(result,{'status':'reconciled','post_ids':[8533]})
+        self.assertEqual(calls,['marketing_scan'])
+        self.assertEqual(json.loads(path.read_text())['posts'][0]['status'],'posted')
+
+    def test_numeric_acknowledgement_is_persisted_after_single_publish(self):
+        class Model:
+            def complete(s,messages,**kw):return json.dumps({'action':'write_note','args':choice()})
+        calls=[]
+        def call(name,args):
+            calls.append(name)
+            if name=='marketing_scan':return evidence(scan())
+            return {'ok':True,'result':{'http_evidence':[{'path':'/api/forum','status':200,'data':{'post':8533}}]}}
+        box=SimpleNamespace(tools={'marketing_scan':{},'marketing_publish':{}},call=call)
+        owner=SimpleNamespace(root=self.root,agent={},ctx={'name':'살림채움'},minds={},log_lock=threading.Lock(),
+            toolbox=SimpleNamespace(execution_lock=threading.RLock()))
+        with patch('marketing_agent.time.time',return_value=2000):
+            self.assertEqual(MarketingMind(owner,Model(),box).work()['status'],'posted')
+            self.assertEqual(MarketingMind(owner,Model(),box).work()['status'],'posting_cooldown')
+        self.assertEqual(calls.count('marketing_publish'),1)
+        saved=json.loads((self.root/'.local/marketing.json').read_text())['posts'][0]
+        self.assertEqual(saved['post_id'],8533)
+        self.assertEqual(saved['confirmation'],'post_response')
 
 
 if __name__=='__main__':unittest.main()
