@@ -29,18 +29,14 @@
   const count = (value) => Number.isSafeInteger(value) && value >= 0;
   const stamp = (value) => Number.isSafeInteger(value) && Math.abs(value) <= 8.64e12;
   const string = (value) => typeof value === "string" && value.length > 0;
-  const bool = (value) => typeof value === "boolean";
   const nullable = (check, value) => value === null || check(value);
   const stage = (value) => value === "matched" || value === "unconfirmed";
   const product = (value) => object(value) && string(value.sku) && string(value.name);
   function valid(data) {
     if (!object(data) || data.schema !== 1 || !stamp(data.generated_at) ||
         !count(data.through_seq) || data.inquiries !== null) return false;
-    const { village, coverage, market_sales, demand, pipeline } = data;
-    return object(village) && nullable(stamp, village.observed_at) &&
-      ["part", "weather"].every((key) => nullable(string, village[key])) &&
-      ["market_day", "payday", "restock_open"].every((key) => nullable(bool, village[key])) &&
-      object(coverage) && ["registered", "in_town", "matched"].every((key) => nullable(count, coverage[key])) &&
+    const { market_sales, demand, pipeline } = data;
+    return nullable(stamp, data.market_observed_at) &&
       Array.isArray(market_sales) && market_sales.every((row) => product(row) && count(row.settled) && count(row.households)) &&
       Array.isArray(demand) && demand.every((row) => product(row) && count(row.households) && nullable(count, row.public_stock)) &&
       object(pipeline) && stage(pipeline.inventory) && stage(pipeline.operations) &&
@@ -57,7 +53,6 @@
   }
   const at = (value) => value === null ? unknown : `${clock.format(value * 1000)} KST`;
   const num = (value, unit) => value === null ? unknown : `${ints.format(value)}${unit}`;
-  const yesNo = (value, yes = "예", no = "아니요") => value === null ? unknown : value ? yes : no;
   const matched = (value) => value === "matched" ? "관측 기준 일치" : unknown;
   const translate = (labels, value) => Object.hasOwn(labels, value) ? labels[value] : unknown;
   const by = (key) => (a, b) => b[key] - a[key] || a.sku.localeCompare(b.sku);
@@ -131,16 +126,7 @@
   }
 
   function renderDashboard(data) {
-    const { village, coverage, pipeline } = data;
-    facts(part("village"), [
-      ["마을 관측 시각", at(village.observed_at)], ["시간대", village.part ?? unknown],
-      ["날씨", village.weather ?? unknown], ["장날", yesNo(village.market_day)],
-      ["월급날", yesNo(village.payday)], ["도매창", yesNo(village.restock_open, "열림", "닫힘")]
-    ]);
-    facts(part("coverage"), [
-      ["등록 가구", num(coverage.registered, "곳")], ["장터 체류 가구", num(coverage.in_town, "곳")],
-      ["공개 프로필 대조", num(coverage.matched, "곳")]
-    ]);
+    const { pipeline } = data;
     const decision = pipeline.operations === "matched" ? pipeline.decision : null;
     const decisionRows = [["판단", decision ? translate(statuses, decision.status) : unknown]];
     if (decision?.sku || decision?.name) {

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>시장 레이더 · 온종일마트</title>
   <link rel="stylesheet" href="/market-control/radar.css">
-  <script defer src="/market-control/radar.js"></script>
+  <script defer src="/market-control/radar.js?v=3"></script>
 </head>
 <body class="mc-page">
   <main id="market-control" class="mc-shell">
@@ -17,19 +17,6 @@
     </header>
     <p class="mc-status" data-mc="status" role="status">관측 요약을 불러오는 중입니다.</p>
     <div class="mc-stack" data-mc="data" hidden>
-      <div class="mc-grid">
-        <section class="mc-tile" aria-labelledby="mc-village-heading">
-          <p class="mc-eyebrow">마을 맥락</p>
-          <h2 id="mc-village-heading">오늘의 마을</h2>
-          <dl class="mc-facts" data-mc="village"></dl>
-        </section>
-        <section class="mc-tile" aria-labelledby="mc-coverage-heading">
-          <p class="mc-eyebrow">관측 범위</p>
-          <h2 id="mc-coverage-heading">주민 집계</h2>
-          <dl class="mc-facts" data-mc="coverage"></dl>
-          <p class="mc-note">마을 기준 집계로, 우리 매장 방문자나 현재 손님 수가 아닙니다.</p>
-        </section>
-      </div>
       <div class="mc-filter">
         <label for="mc-sku-filter">두 상품 표에서 검색</label>
         <input id="mc-sku-filter" data-mc="filter" type="search" placeholder="상품명 또는 SKU" autocomplete="off">
@@ -64,7 +51,7 @@
     </div>
     <details class="mc-tile mc-sources">
       <summary>출처와 관측 한계</summary>
-      <p>관측기(OBSERVER)의 마을·원장 집계와 대조된 재고·운영 요약만 표시합니다. 표시 시각은 게시 시각이 아닌 관측기 출력 시각입니다.</p>
+      <p>관측기의 공개 원장 집계와 대조된 재고·운영 요약만 표시합니다. 표시 시각은 게시 시각이 아닌 관측기 출력 시각입니다.</p>
       <p>두 표는 요약에 포함된 상품만 표시합니다. 판매 집계의 가구 수는 상품별 집계입니다. 수요 전망은 운영 조건에 따른 추정이며 실제 주문으로 볼 수 없습니다. 거래·주민·메시지 원본은 공개하지 않습니다.</p>
       <p>30초마다 새 요약을 요청합니다. 관측기 출력이 5분을 넘겼거나 현재보다 10초를 초과해 앞서면 집계를 숨깁니다.</p>
     </details>
