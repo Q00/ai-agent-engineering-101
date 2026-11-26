@@ -79,7 +79,9 @@ def update(cfg, ctx=None, dry=False):
             hrs = (c.cat.get(u.get("sku")) or (None,) * 5)[4]
             ex = u.get("expires_at")
             top = u.get("sku") in TOP_FRESH
-            if (top and u.get("grade") == "C") or (hrs and hrs <= 168 and ex and (ex - time.time()) / 3600 < (0.5 if top else 0.35) * hrs):
+            # C counts as old only for top lines that keep a week or less (audit 11-26 22:00: 둥굴레차 keeps 720 h, its C sells at
+            # half the B rate and long-life C returned +0.33 per credit; counting it gave tea a target of 78 that sorted before eggs)
+            if (top and u.get("grade") == "C" and hrs and hrs <= 168) or (hrs and hrs <= 168 and ex and (ex - time.time()) / 3600 < (0.5 if top else 0.35) * hrs):
                 old_n[u.get("sku")] += 1
         for s, n in old_n.items():
             if s in new:                             # user 11-26 19:00: small and often (was up to +30 at once)

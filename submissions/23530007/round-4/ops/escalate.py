@@ -83,7 +83,11 @@ OVERRIDES = (
     "3) Stop and leave it to the operator only when restock returns errors in two windows in a row. "
     "4) The depth targets are the ones in params (depth.targets, refreshed every 10 min by the operator's code); "
     "older numbers in the playbook are stale. 취나물 G159be1f8 may be bought up to its params target (task #317). "
-    "5) Fresh units of the best sellers (eggs, 취나물, 둥굴레차, 총각김치) come first inside the budget.")
+    "5) Fresh units of the best sellers (eggs, 취나물, 둥굴레차, 총각김치) come first inside the budget. "
+    "6) Call restock with no max_spend (restock {}): stock.fast_budget is the cap, and only that path shrinks a lot to "
+    "fit; with max_spend a lot bigger than what is left is skipped whole (eggs got 0 units in 7 windows that way). "
+    "7) pulse's waste6h, cost_1h, brake and target are known to be wrong (a torn line in state/offers.jsonl, and only "
+    "about 2 h of sales counted): never use them to skip a window or to size buying.")
 
 
 def suffix_for(model, reason=""):

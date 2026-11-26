@@ -904,6 +904,8 @@ class Watch:
         self.check_refunds_due()
         self.check_infodesk_launch()
         self.check_infodesk_repost()
+        self.check_llm_raise()
+        self.refresh_clear_rate()
         try:                                             # user 11-26: customer personas (ops/customers.py)
             import customers
             customers.log_presence(self.cfg)                 # who is in town and where they live, every 10 min
@@ -935,6 +937,60 @@ class Watch:
                 infodesk.write(self.cfg)
             except Exception as e:  # noqa: BLE001
                 print("infodesk", e, flush=True)
+
+    def check_llm_raise(self):
+        """User 11-26 22:20 KST raised the LLM caps for tonight's handler fixes ("한도 올려서 지금 바로 고쳐줘"); at
+        ops/llm.json budget.raise.until (00:00 KST) the daily and client caps go back to the base values."""
+        p = Path(__file__).resolve().parent / "llm.json"
+        try:
+            c = json.loads(p.read_text(encoding="utf-8"))
+            r = (c.get("budget") or {}).get("raise")
+            if not r or time.time() < float(r.get("until") or 0) or self.dry:
+                return
+            c["budget"]["daily_usd"] = r.get("base_daily_usd", 35)
+            for k, v in (r.get("base_clients") or {}).items():
+                if k in c.get("clients", {}):
+                    c["clients"][k]["daily_usd"] = v
+            c["budget"].pop("raise", None)
+            tmp = p.with_name(".llm.json.tmp")
+            tmp.write_text(json.dumps(c, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            tmp.replace(p)
+            self.notify("llm_raise", "info", "LLM 한도 원래대로", f"하루 {c['budget']['daily_usd']} USD (어젯밤 올린 한도 종료)", repeat=3600)
+        except Exception as e:  # noqa: BLE001
+            print("llm_raise", e, flush=True)
+
+    def refresh_clear_rate(self):
+        """The clearance gate (a2a_price pr_clear) reads state/clear_rate.json, last written 11-25 20:13 by the agent's
+        clear_rate tool (which counted only the last 500 ledger rows under one tunnel URL), so fresh A/B units were sold
+        down to cost (audit 11-26 22:00). Every 10 minutes: {sku: {"sold6", "held"}} for every SKU we hold, with
+        sold6 = max(our settles of it in 6 h, our settles of it in 24 h / 4)."""
+        import market_db
+        try:
+            units = ((S.read_json(self.dir / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
+            held = {}
+            for u in units:
+                held[u.get("sku")] = held.get(u.get("sku"), 0) + 1
+            mine = set(S.read_json(self.sd / "status_state.json", {}).get("my_urls") or [])
+            now = time.time()
+            s6, s24 = {}, {}
+            db = market_db.connect(self.cfg)
+            try:
+                for r in db.execute("select ts, data from ledger where kind='settle' and round>=4 and ts>=?", (now - 86400,)):
+                    d = json.loads(r["data"] or "null") or {}
+                    if S.norm_url(d.get("shop")) in mine:
+                        k = d.get("sku")
+                        s24[k] = s24.get(k, 0) + 1
+                        if r["ts"] >= now - 21600:
+                            s6[k] = s6.get(k, 0) + 1
+            finally:
+                db.close()
+            out = {k: {"sold6": max(s6.get(k, 0), round(s24.get(k, 0) / 4)), "held": n} for k, n in held.items() if k}
+            if out and not self.dry:
+                tmp = self.dir / "state" / ".clear_rate.json.tmp"
+                tmp.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
+                tmp.replace(self.dir / "state" / "clear_rate.json")
+        except Exception as e:  # noqa: BLE001
+            print("clear_rate", e, flush=True)
 
     def check_infodesk_repost(self):
         """User 11-26 20:00 KST "포럼에도 계속 올려줘": the info desk notice again every params.infodesk.repost_hours
@@ -1320,13 +1376,25 @@ class Watch:
                                   alert=lambda k, lvl, t: self.alert(k, lvl, t))
         # 11-26 (owner: the light model does not carry out big strategy): tool and code tasks wait for a heavy work slot,
         # 40 minutes at most every 3 hours, oldest first
+        # 11-26 22:20 (audit): the slot named #162/#163/#197 (done, or not tool work) by id only, every time, while the owner's
+        # tool tasks starved. Order: the owner's ('[사장' text) oldest first, then other operator tasks, then the investigator's
+        # (they can contradict the owner, #325); never the director's. Two per slot, sent with their full text. A new owner
+        # tool task (< 15 min) opens a slot at once when none ran in the last 40 min.
         tool = [t for t in tasks.summary(self.cfg)["open"]
-                if re.search(r"도구|tools/|restock|a2a_|forge|logic\.py|코드|handler|shop_a2a", str(t.get("text")))]
-        if tool and time.time() - tk.get("slot_at", 0) >= 3 * 3600 and not self.dry:
-            tk["slot_at"] = time.time()
-            ids = ", ".join(f"#{t['id']}" for t in tool[:3])
-            escalate.up(f"도구 과제 작업 시간 (40분): {ids}. 가장 오래된 것부터, 테스트 후 적용", minutes=40)
-            self.tell_agent(f"[운영 작업시간] 지금부터 40분은 무거운 모델입니다. 도구 과제 {ids}를 오래된 것부터 처리하고, 끝나면 결과를 한 줄로 알려 주세요.")
+                if re.search(r"도구|tools/|restock|a2a_|forge|logic\.py|코드|handler|shop_a2a", str(t.get("text"))) and t.get("by") != "director"]
+        rank = lambda t: (0 if str(t.get("text", "")).startswith("[사장") else 1 if t.get("by") == "operator" else 2, t.get("created") or 0)
+        tool.sort(key=rank)
+        now = time.time()
+        fresh_owner = any(str(t.get("text", "")).startswith("[사장") and now - (t.get("created") or 0) < 900 for t in tool)
+        due = now - tk.get("slot_at", 0) >= 3 * 3600 or (fresh_owner and now - tk.get("slot_at", 0) >= 2400)
+        if tool and due and not self.dry:
+            tk["slot_at"] = now
+            pick = tool[:2]
+            ids = ", ".join(f"#{t['id']}" for t in pick)
+            escalate.up(f"도구 과제 작업 시간 (40분): {ids}. 순서대로, 테스트 후 적용", minutes=40)
+            full = {t["id"]: t for t in tasks.load(self.cfg)}
+            body = "\n\n".join(tasks.task_message(full.get(t["id"], t)) for t in pick)
+            self.tell_agent(f"[운영 작업시간] 지금부터 40분은 무거운 모델입니다. 아래 도구 과제를 순서대로 처리하고, 끝나면 결과를 한 줄로 알려 주세요.\n\n{body}")
 
     def check_card(self):
         """Every 30 minutes rewrite the card description from the ledger and our shelf (ops/card.py): the staples we
