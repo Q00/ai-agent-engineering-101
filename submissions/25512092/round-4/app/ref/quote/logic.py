@@ -25,6 +25,13 @@ def Q(w):
 def hit(w, t):
     return ok(w) and any(x.endswith(q) for x in re.findall('[가-힣A-Za-z]+', t) for q in Q(w) if q[1:])
 
+def pf(u, h, fl, q, M):
+    md = M.get(u['sku']) or [0, 0]
+    p = max(fl, round(q))
+    if h > 24 and u['grade'] in ('A', 'B') and md[1] > 4:
+        p = max(fl, math.ceil((u['cost'] + 210) / .99 + 300), round(md[0] * .97), p * (u['grade'] == 'A'))
+    return p
+
 def run(a, k):
     key = a.get('customer_key')
     s = str(a.get('query') or '')
@@ -52,6 +59,10 @@ def run(a, k):
         V = set(re.findall('[가-힣]{2,}', ' '.join(c['name'] for c in json.loads(rd('analysis/data/live_catalog.json') or '[]') if c['kind'] == 'food') + a.get('_voc', '')))
     except:
         V = set()
+    try:
+        M = a['_med'] if '_med' in a else json.loads(rd('analysis/data/market_median.json') or '{}')
+    except:
+        M = {}
     N = {u['name'] for u in us}
     it = [any(hit(w, t) for t in N) for w in ws if ok(w) and Q(w) & V or any(hit(w, t) for t in N)]
     rk = V and 2 * sum(it) > len(it)
@@ -66,7 +77,7 @@ def run(a, k):
         fl = max(300, math.ceil(c * (.2 if h <= 6 else .4))) if h <= 24 else math.ceil((c * 1.1 + 210) / .99)
         p = 0 if h <= 24 else {'A': .8, 'B': .75}.get(u['grade'], 0) * (u.get('list_price') or 0) if any(w in f"{t} {u.get('category')}" for w in FRESH) else fl * 1.05
         sc = sum(1 if q in GN else 10 for q in {min(Q(w), key=len) for w in ws if hit(w, t)}) + 100 * (u['sku'] in sk) if rk or all(x in s for x in re.sub('[([][^])]*[])]', '', t.split('/')[0]).split() if ok(x)) else 0
-        rs.append((-sc * (sc >= 1 + 19 * bool(sk)), u['grade'] not in G or h <= hm, max(fl, round(p)), h, u))
+        rs.append((-sc * (sc >= 1 + 19 * bool(sk)), u['grade'] not in G or h <= hm, pf(u, h, fl, p, M), h, u))
     rs.sort(key=lambda r: r[:3])
     names = list(dict.fromkeys(r[4]['name'] for r in rs if r[0] == rs[0][0]))
     if not key or not rs or not rs[0][0]:

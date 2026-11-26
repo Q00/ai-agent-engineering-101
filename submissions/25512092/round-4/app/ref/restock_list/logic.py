@@ -14,11 +14,11 @@ class Fake:
 
 
 def run(a, k):
-    t0 = time.time()
+    t0 = a.get('_t0') or time.time()
     cap = int(a.get('max_spend') or 30000)
     url = k.market.rstrip('/')
     head = {'authorization': 'Bearer ' + k.token('shop')}
-    win = {'open': True, 'closes_at': t0 + 180}
+    win = {'open': True, 'closes_at': time.time() + 180}
     if not k.testing:
         win = httpx.get(url + '/api/restock', timeout=15).json()
     if not win.get('open'):
@@ -32,10 +32,15 @@ def run(a, k):
             rv = json.load(open('test_state.json' if k.testing else 'handler_state.json', encoding='utf-8')).get('reserved') or {}
         except Exception:
             rv = {}
-    busy = {u for u, v in rv.items() if v.get('until', 0) > t0}
+    try:
+        sh = {c['sku']: c.get('shelf_hours') or 0 for c in json.load(open('analysis/data/live_catalog.json', encoding='utf-8'))}
+    except Exception:
+        sh = {}
+    sh.update(a.get('_shelf') or {})
+    busy = {u for u, v in rv.items() if v.get('until', 0) > time.time()}
     held = {}
     for u in us:
-        if (u.get('expires_at') or 9e12) > t0 and u['unit'] not in busy:
+        if (u.get('expires_at') or 9e12) > time.time() and u['unit'] not in busy:
             held[u['sku']] = held.get(u['sku'], 0) + 1
     last = [0.0]
 
@@ -47,8 +52,10 @@ def run(a, k):
         if k.testing and 'quote' in body:
             return Fake(200, {'ok': True})
         if k.testing:
+            p = (a.get('_price') or {}).get(body['sku'], 1000) * body['qty']
+            g = (a.get('_grade') or {}).get(body['sku'], 'B')
             pay = {'to': '0x' + '0' * 40, 'wei': '1000', 'data': '0x'}
-            return Fake(402, {'quote': 'q-t', 'total': 1000 * body['qty'], 'pay': pay})
+            return Fake(402, {'quote': 'q-t', 'total': p, 'goods': p, 'pay': pay, 'units': [{'grade': g, 'kind': 'food'}] * body['qty']})
         return httpx.post(url + '/api/supply', json=body, headers=head, timeout=30)
 
     def supply(body):
@@ -65,7 +72,7 @@ def run(a, k):
         return r
 
     out = []
-    spent = 0
+    todo = []
     for it in a.get('items') or []:
         s = it.get('sku')
         h = held.get(s, 0)
@@ -74,22 +81,50 @@ def run(a, k):
         out.append(rec)
         if q < 1:
             rec['result'] = 'enough'
+        else:
+            todo.append((rec, int(it.get('est_cost') or 0)))
+    spent = 0
+    stop = ''
+    for i, (rec, est) in enumerate(todo):
+        rem = cap - spent
+        if not stop and rem < min(e for _, e in todo[i:]):
+            stop = 'skipped_budget'
+        if stop:
+            rec['result'] = stop
             continue
-        if float(win.get('closes_at') or 0) - time.time() < 30 or time.time() - t0 > 140:
-            rec['result'] = 'skipped_time'
+        if rem < est:
+            rec['result'] = 'skipped_budget'
             continue
-        if spent >= cap:
-            rec['result'] = 'skipped_cap'
+        q = min(rec['qty'], rem // est) if est else rec['qty']
+        b = None
+        again = 0
+        while True:
+            if time.time() - t0 + 16 > 140 or float(win.get('closes_at') or 0) - time.time() < 30:
+                stop = rec['result'] = 'skipped_time'
+                break
+            r = supply({'sku': rec['sku'], 'qty': q})
+            if r.status_code != 402:
+                rec['result'] = 'failed_quote'
+                rec['body'] = r.text[:150]
+                break
+            b = r.json()
+            tot = int(b.get('total') or 0)
+            if tot <= rem:
+                break
+            g = int(b.get('goods') or tot)
+            n = int((rem - tot + g) // (g / q))
+            b = None
+            if n < 1 or again:
+                rec['result'] = 'skipped_budget'
+                break
+            q = n
+            again = 1
+        if not b:
             continue
-        r = supply({'sku': s, 'qty': q})
-        if r.status_code != 402:
-            rec['result'] = 'failed_quote'
-            rec['body'] = r.text[:150]
-            continue
-        b = r.json()
-        rec['total'] = int(b.get('total') or 0)
-        if spent + rec['total'] > cap:
-            rec['result'] = 'skipped_cap'
+        rec['qty'] = q
+        rec['total'] = tot
+        if sh.get(rec['sku'], 0) <= 168 and any(x.get('grade') == 'C' and x.get('kind') != 'goods' for x in b.get('units') or []):
+            rec['result'] = 'skipped_grade'
             continue
         pay = b.get('pay') or {}
         rec['tx_hash'] = k.pay(pay['to'], int(pay['wei']), pay.get('data', '0x'), 'shop')
@@ -97,8 +132,8 @@ def run(a, k):
         rec['result'] = 'failed_confirm'
         if c.status_code in (200, 201):
             rec['result'] = 'bought'
-            rec['spent'] = rec['total']
-            spent += rec['total']
+            rec['spent'] = tot
+            spent += tot
     if not k.testing:
         with open('restock_log.jsonl', 'a', encoding='utf-8') as f:
             for rec in out:

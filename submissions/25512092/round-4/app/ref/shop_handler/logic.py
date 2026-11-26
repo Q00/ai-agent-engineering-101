@@ -15,6 +15,12 @@ def Q(w):
     return {w, re.sub('(이나|으로|이랑|[은는이가을를와과나도만의로랑요])$', '', w)}
 def hit(w, t):
     return ok(w) and any(x.endswith(q) for x in re.findall('[가-힣A-Za-z]+', t) for q in Q(w) if q[1:])
+def pf(u, h, fl, q, M):
+    md = M.get(u['sku']) or [0, 0]
+    p = max(fl, round(q))
+    if h > 24 and u['grade'] in ('A', 'B') and md[1] > 4:
+        p = max(fl, math.ceil((u['cost'] + 210) / .99 + 300), round(md[0] * .97), p * (u['grade'] == 'A'))
+    return p
 def run(a, k):
     s = a.get('text') or ''
     ck = a.get('claimed_from') or ''
@@ -37,6 +43,10 @@ def run(a, k):
         assert V
     except:
         return log(result='defer_catalog')
+    try:
+        M = a['_med'] if '_med' in a else json.loads(rd('analysis/data/market_median.json') or '{}')
+    except:
+        M = {}
     ex, ws = [], []
     for c in cl:
         *e, w = re.split('[말빼]고', c)
@@ -59,7 +69,7 @@ def run(a, k):
             continue
         fl = max(300, math.ceil(u['cost'] * (.2 if h <= 6 else .4))) if h <= 24 else math.ceil((u['cost'] * 1.1 + 210) / .99)
         q = 0 if h <= 24 else {'A': .8, 'B': .75}.get(u['grade'], 0) * u['list_price'] if any(w in f"{t} {u.get('category')}" for w in FR) else fl * 1.05
-        rs.append((-sc, u['grade'] not in G or h <= hm, max(fl, round(q)), h, u))
+        rs.append((-sc, u['grade'] not in G or h <= hm, pf(u, h, fl, q, M), h, u))
     if not rs:
         return log(result='defer_nomatch')
     _, bad, pr, h, u = min(rs, key=lambda r: r[:3])

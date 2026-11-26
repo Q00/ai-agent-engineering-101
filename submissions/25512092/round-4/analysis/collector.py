@@ -4,7 +4,7 @@ own logs. It never reads key files or tokens and never writes outside analysis/d
     python analysis/collector.py            every 10 minutes until Ctrl-C
     python analysis/collector.py --once     one pass, then exit
 
-Writes analysis/data/<endpoint>-YYYYMMDD.jsonl (ledger, forum, demand, village, inventory),
+Writes analysis/data/<endpoint>-YYYYMMDD.jsonl (ledger, forum, demand, village, inventory), analysis/data/market_median.json,
 analysis/data/inquiries.jsonl, analysis/data/collector_status.txt (last successful pass) and
 analysis/data/collector_state.json (where each source was read up to).
 """
@@ -13,6 +13,8 @@ import sys
 import time
 import urllib.request
 from pathlib import Path
+
+import market_median                                # analysis/market_median.py: price medians for shop_handler
 
 MARKET = "https://market.ourolabs.ai"
 RPC = "https://rpc-testnet.maroo.io"
@@ -170,6 +172,7 @@ def one_pass():
         ("village", lambda: collect_snapshot("village", "/api/village", now)),
         ("inventory", lambda: collect_inventory(st, new_ledger, now)),
         ("inquiries", lambda: collect_inquiries(st, now)),
+        ("median", lambda: market_median.write()),
     ]
     for name, step in steps:
         try:
