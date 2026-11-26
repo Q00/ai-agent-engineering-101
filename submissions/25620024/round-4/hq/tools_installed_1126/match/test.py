@@ -4,6 +4,9 @@ def test(run, kit):
     assert p == [] and '맞는 재고는' in say and 'C등급으로 주세요' in say
     assert run.__globals__['keep_conditions']('두유 주세요', [(ln, u)]) == ([(ln, u)], '')
     assert run.__globals__['keep_conditions']('C등급으로 주세요', [(ln, u)])[1] == ''
+    c = {'hours': 9, 'price': 2707, 'clear': True}
+    p, say = run.__globals__['keep_conditions']('계란 있나요', [(ln, c)])
+    assert p == [] and '떨이로 주세요' in say and run.__globals__['keep_conditions']('계란 떨이로 주세요', [(ln, c)]) == ([(ln, c)], '')
     g = run.__globals__
     water = [{'id': 'i1', 'sku': 'w', 'name': '몽베스트 생수 2L', 'grade': 'A', 'units': [{'hours': 500, 'price': 3000}]}]
     assert g['match_lines']('취나물 얼마예요?', water) == {} and g['match_lines']('물 있어요?', water)   # 물 in 취나물 is not 생수

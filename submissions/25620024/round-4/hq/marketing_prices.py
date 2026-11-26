@@ -315,8 +315,10 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0):
         empty = sum((stock or {}).values()) - sum(c_units.values()) < int(st.get("empty_shelf_units", 10))   # almost no A/B left: the floor applies
         if st.get("max_spend_6h") == "revenue_6h":
             room = spend_ratio * potential - bought6
-            # a third of the room a window: what the first units sell for is seen before the rest is bought (23:40: 98,715 in one plan)
-            cap_window = int(min(cap_window, max(int(st.get("spend_floor_per_window", 20000)) if empty else 0, room / 3 if room > 30000 else room)))
+            # The whole room in one window. A third a window (11-26 23:45) left eggs, kimchi, mackerel and spinach, all with
+            # no A/B unit on the shelf, "over budget" behind 15,647 of cheaper lines (11-27 04:13). The room is already no more
+            # than six hours of demand, and each line no more than what it should sell in 4-6 hours.
+            cap_window = int(min(cap_window, max(int(st.get("spend_floor_per_window", 20000)) if empty else 0, room)))
     except (OSError, ValueError, KeyError):
         pass
     max_skus = int((st.get("sku_count") or [10, 30])[1])
@@ -363,7 +365,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0):
     ranked = sorted(top, key=lambda t: (t["sku"] not in sold_out and t["sku"] not in selling,          # proven here first,
                                         -roi(t["sku"]), -t["sold"]))   # by profit an hour for each credit tied up   # what sold out here first, then the market's best sellers
     skipped = {}                                         # why a SKU proven here is not in the plan (read by HQ and the diagnosis)
-    why = lambda t, r: (t["sku"] in sold_out or t["sku"] in selling) and skipped.setdefault(t["sku"], f'{str(t["name"])[:18]}: {r}')
+    why = lambda t, r: (t["sku"] in sold_out or t["sku"] in selling) and skipped.setdefault(t["sku"], f'{str(t["name"])[:18]}: {r} [A/B an hour {rate.get(t["sku"], 0):.2f}, roi {roi(t["sku"]):.3f}, A/B on shelf {have.get(t["sku"], 0)}, window {cap_window}]')
     for t in ranked:
         lp = t.get("list_price") or 0
         if t.get("kind") != "food" or not lp or lp > 30000 or t["sku"] in held \

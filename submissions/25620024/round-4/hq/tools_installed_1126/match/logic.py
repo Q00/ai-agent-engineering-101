@@ -51,15 +51,22 @@ NO_C = re.compile(r'C\s*등급[이은만도]?\s*(아니|아닌|말고|제외|빼
 LONG = re.compile(r'기한.{0,8}(넉넉|길|여유|충분)|며칠 두고|오래 두고|두고 먹')
 
 
+CHEAP = re.compile(r'떨이|임박|싼|저렴|싸게|할인|오늘 (먹|드|쓸)|바로 먹|C\s*등급(으로|도|이라도| 괜찮)')
+
+
 def keep_conditions(text, picks):
     """What the customer ruled out stays out of the quote (11-26 18:47: 'not grade C, long shelf life' got a C unit with
     26 hours). Returns the picks that fit and one sentence that names, without a checkout, what we have instead."""
     noc, lng = NO_C.search(text), LONG.search(text)
-    if not (noc or lng): return picks, ''
-    fit = lambda ln, u: not (noc and ln['grade'] == 'C') and not (lng and (u['hours'] or 0) < 48)
+    soon = not CHEAP.search(text)                        # a clearance unit (under 12 h) only for who asked for cheap or today
+    # (forum post 13214, 11-27 04:00: 'they offered grade C eggs with 9 hours left; check grade and date first')
+    fit = lambda ln, u: not (noc and ln['grade'] == 'C') and not (lng and (u['hours'] or 0) < 48) and not (soon and u.get('clear'))
     out = [(ln, u) for ln, u in picks if not fit(ln, u)]
     if not out: return picks, ''
     ln, u = out[0]
+    if not (noc or lng):                                 # nothing ruled out: the clearance unit is named, not handed over
+        return [p for p in picks if fit(*p)], (f"{ln['name']}은(는) 지금 기한 임박 떨이만 있습니다: {ln['grade']}등급 · 남은 {u['hours']}시간 · {u['price']:,}크레딧. "
+            f"오늘 안에 드실 거면 '떨이로 주세요'라고 말씀해 주세요.")
     return [p for p in picks if fit(*p)], (f"말씀하신 조건({'C등급 제외' if noc else ''}{', ' if noc and lng else ''}{'기한 넉넉' if lng else ''})에 맞는 재고는 "
         f"지금 없습니다. 대신 {ln['name']} {ln['grade']}등급 · 남은 {u['hours']}시간 · {u['price']:,}크레딧이 있습니다. 괜찮으시면 '{ln['grade']}등급으로 주세요'라고 말씀해 주세요.")
 
