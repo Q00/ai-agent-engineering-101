@@ -957,6 +957,11 @@ class Watch:
         self.check_infodesk_repost()
         self.check_llm_raise()
         self.refresh_clear_rate()
+        try:                                             # user 11-27: what the village will need next (ops/needs.py)
+            import needs
+            needs.build(self.cfg)
+        except Exception as e:  # noqa: BLE001
+            print("needs", e, flush=True)
         try:                                             # user 11-26: customer personas (ops/customers.py)
             import customers
             customers.log_presence(self.cfg)                 # who is in town and where they live, every 10 min

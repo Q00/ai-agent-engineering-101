@@ -84,11 +84,23 @@ def flow_targets(c, new, params, now=None):
                 ours6[c.sku(d)] += 1
     qmax = int((params.get("plan") or {}).get("qty_max") or 4)
     top = set((params.get("depth") or {}).get("top_fresh") or TOP_FRESH)
+    # 11-27 00:20 (user: run-out cycles, homes, weather, payday): ops/needs.py's forward demand (expected market units in
+    # its horizon), times our 24 h share of the SKU, lifts the rate when the village is about to need more than it bought
+    nd = S.read_json(c.cfg["dir"] / "state" / "needs.json", {}) or {}
+    fwd = nd.get("sku") or {} if now - float(nd.get("built_at") or 0) < 1800 else {}
+    nh = float(nd.get("horizon_h") or 3)
+    ours24, mkt24 = Counter(), Counter()
+    for ts, w, d in c.settles:
+        if c.sku(d):
+            mkt24[c.sku(d)] += 1
+            if w == c.me:
+                ours24[c.sku(d)] += 1
     out = {}
     for s in new:
         hrs = (c.cat.get(s) or (None,) * 5)[4]
         h = 2 if hrs and hrs <= 48 else 3 if hrs and hrs <= 168 else 4
-        rate = max(ours6[s], 0.35 * mkt6[s]) / 6
+        share = ours24[s] / mkt24[s] if mkt24[s] >= 5 else 0.3
+        rate = max(ours6[s] / 6, 0.35 * mkt6[s] / 6, float(fwd.get(s) or 0) / nh * share)
         want = max(2 if s in top else 1, math.ceil(rate * h))
         out[s] = held[s] + min(qmax, max(0, want - fresh[s]))
     return out

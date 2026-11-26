@@ -272,6 +272,7 @@ def export(cfg, db):
                 peer[k][d["sku"]] = peer[k].get(d["sku"], 0) + 1
     except Exception:  # noqa: BLE001
         pass
+    needs_due = (S.read_json(cfg["dir"] / "state" / "needs.json", {}) or {}).get("due") or {}
     out = {}
     for r in db.execute("select * from customer_profile"):
         d = json.loads(r["data"] or "{}")
@@ -295,7 +296,10 @@ def export(cfg, db):
             out[r["name"]]["pack"] = "large" if h == "자녀가족" else ("small" if h in ("1인", "2인") or b == "60대+" else "normal")
             mine_items = set((d.get("items") or {}).keys())
             ranked = sorted((peer.get((h, b)) or {}).items(), key=lambda kv: -kv[1])
-            out[r["name"]]["suggest"] = [sk for sk, _ in ranked if (names.get(sk) or "") not in mine_items and held.get(sk)][:3]
+            due = [sk for sk in (needs_due.get(r["name"]) or []) if held.get(sk)]   # ops/needs.py: about to run out
+            peers = [sk for sk, _ in ranked if (names.get(sk) or "") not in mine_items and held.get(sk) and sk not in due]
+            out[r["name"]]["suggest"] = (due + peers)[:3]
+            out[r["name"]]["due"] = due[:3]
     p = cfg["dir"] / "state" / "personas.json"
     tmp = p.with_suffix(".json.tmp")
     tmp.write_text(json.dumps({"built_at": int(time.time()), "customers": out}, ensure_ascii=False) + "\n", encoding="utf-8")
