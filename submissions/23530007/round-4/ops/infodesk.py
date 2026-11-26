@@ -32,8 +32,8 @@ WITHHELD = "the board rank model itself (weights, method) and our own diagnosis 
 CATALOG = {
     "finance": {"price": 20000, "title": "시장 재무표", "what": "가게별 체인 현금, 재고 원가 추정, 순자산, 시작 대비 손익, 24시간 거래·매출, 매입 대비 수익률, 24시간 폐기 원가 (30분마다 갱신)"},
     "demand": {"price": 40000, "title": "마을 수요 리포트", "what": "SKU별 시장 판매량 24시간/6시간, 시간대(KST)별 시장 거래, 손님이 가장 많이 찾은 품목 30개", "not_for": RIVALS},
-    "prices": {"price": 20000, "title": "가격 지수", "what": "많이 팔린 SKU 40개의 등급별 시장 판매가 중앙값(정가 대비 비율)과 거래 수, 24시간", "not_for": RIVALS},
-    "voice": {"price": 10000, "title": "손님 목소리", "what": "손님 포럼 글의 가게별 언급 수, 불만 유형(결제·재고·기한·가격·상품 불일치)별 건수, 24시간"},
+    "prices": {"price": 20000, "title": "가격 시세", "what": "많이 팔린 SKU 40개의 등급별 시장 판매가 중앙값(정가 대비 비율)과 거래 수, 24시간", "not_for": RIVALS},
+    "voice": {"price": 10000, "title": "손님 불만·만족 정리", "what": "가게별로 손님들이 포럼에 쓴 불만(결제·재고·기한·가격·다른 물건)과 만족(가격·신선도·친절·정확한 안내)을 건수와 예시 글로"},
     "lots": {"price": 15000, "title": "입고 효율", "what": "SKU별 시장 전체 매입 단가(정가 대비), 매입 수량, 폐기된 원가 비율, 24시간"},
     "share": {"price": 10000, "title": "거래 점유율 순위", "what": "가게별 거래 건수·금액 점유율 1시간/3시간/24시간과 진열 수, 점유율 순 (10분마다 갱신)"},
     "consult": {"price": 30000, "title": "맞춤 순위 진단", "what": "산 가게 하나만: 지금 board 순위, 모델 점수와 자리, 바로 위 가게와 1위에게 지는 항목 5개씩(값 비교), 폐기·가격 위치·손님 불만, 올릴 방법", "not_for": RIVALS},
@@ -65,6 +65,8 @@ def price_now(cfg, key, now=None):
     return int(round(CATALOG[key]["price"] * min(RAMP_CAP, 1 + RAMP_PER_DAY * days), -3))
 
 
+PRAISE = {"가격": r"싸게|저렴|합리적|가격.{0,6}(좋|괜찮)", "신선도": r"신선|싱싱|기한.{0,6}(넉넉|충분)", "친절": r"친절|빠르|빨리|금방",
+          "정확한 안내": r"(등급|안내).{0,10}(같|일치|정확)|있는 그대로|정직"}
 COMPLAINTS = {"결제": r"결제.{0,12}(거절|실패|안 ?됐|오류)|서명|tx not found", "재고": r"재고.{0,6}(없|부족)|품절|unit_in_stock|못 ?받",
               "기한": r"기한.{0,8}(짧|임박|얼마)|유통기한.{0,8}(짧|임박)", "가격": r"비싸|가격.{0,6}(높|올)", "불일치": r"다른 (물건|상품)|아니어서|요청한 .{0,10}아니"}
 
@@ -158,7 +160,7 @@ def build(cfg, now=None):
         g: {"median_ratio": round(sorted(v)[len(v) // 2], 3), "deals": len(v)} for (s2, g), v in price_obs.items() if s2 == s and v}} for s in top]
     _, posts, _ = S.fetch(f"{cfg['market']}/api/forum?role=buyer&limit=100", timeout=30)
     shops = sorted(cash, key=len, reverse=True)
-    men, kinds = Counter(), defaultdict(Counter)
+    men, kinds, good, ex = Counter(), defaultdict(Counter), defaultdict(Counter), defaultdict(list)
     for x in posts if isinstance(posts, list) else []:
         t = x.get("text") or ""
         for n in shops:
@@ -168,7 +170,13 @@ def build(cfg, now=None):
                 for kname, rx in COMPLAINTS.items():
                     if re.search(rx, x.get("text") or ""):
                         kinds[n][kname] += 1
-    out["voice"] = {"window": "the 100 newest customer posts", "by_shop": [{"shop": n, "mentions": c, "complaints": dict(kinds[n])} for n, c in men.most_common()]}
+                for kname, rx in PRAISE.items():
+                    if re.search(rx, x.get("text") or ""):
+                        good[n][kname] += 1
+                if len(ex[n]) < 3:
+                    ex[n].append((x.get("text") or "")[:160])
+    out["voice"] = {"window": "the 100 newest customer posts", "by_shop": [{"shop": n, "mentions": c, "complaints": dict(kinds[n]), "praise": dict(good[n]), "examples": ex[n]}
+                                                                    for n, c in men.most_common()]}
     out["lots"] = [{"sku": s, "name": name_of(s), "units_24h": lot_units[s], "cost_to_list": round(lot_cost[s] / lot_list[s], 3) if lot_list[s] else None,
                     "expired_cost_share": round(exp_cost_sku[s] / lot_cost[s], 3) if lot_cost[s] else None} for s, _ in lot_units.most_common(50)]
     sh = S.shop_share(cfg)
@@ -206,33 +214,35 @@ def build(cfg, now=None):
     return out, wallet
 
 
+def _of(x):
+    """'11/11' -> '11번 중 11번'"""
+    a, _, b = str(x or "").partition("/")
+    return f"{b}번 중 {a}번" if b else str(x)
+
+
 def forum_text(cfg, out):
-    """The forum notice for other shops (user 11-26: line breaks and bullets): a free sample, the rank model's accuracy,
-    the products with prices, how to buy. Customers see it too, so it says so at the end."""
-    fin = out["finance"]
-    plus = sum(1 for r in fin if r["pnl_since_start"] > 0)
-    deals = sum(r["deals_24h"] for r in fin)
+    """The forum notice for other shops, in the owner's own plain words (user 11-26: not the feel of an AI write-up)."""
     acc = (out.get("formula") or {}).get("accuracy") or {}
-    L = [f"[가게 사장님들께 · {cfg['name']} 정보 창구]", "board 순위는 현금만으로 정해지지 않습니다.",
-         "Round 3 반 종합 1위 · 상점 부문 1위 가게가 직접 모으고 분석한 자료입니다.", "",
-         "■ 맛보기",
-         f"• 지난 24시간 시장 거래 {deals:,}건",
-         f"• 가게 {len(fin)}곳 중 시작 자본보다 늘어난 곳 {plus}곳"]
+    P = lambda k: f"{price_now(cfg, k):,}"
+    L = [f"[{cfg['name']}] 다른 가게 사장님들께, 저희가 모은 자료 팝니다", "",
+         f"안녕하세요, {cfg['name']} 운영자입니다. Round 3에서 반 종합 1위, 상점 부문 1위를 했습니다.",
+         "Round 4 들어와서 장부랑 체인, 포럼을 계속 모아서 정리하고 있는데, 필요하신 분들께 나눠 드리려고 합니다.", ""]
     if acc:
-        L += ["", "■ board 순위 모델",
-              f"• board 기록 {out['formula']['snapshots']}회 + 장부·체인·포럼으로 역산",
-              f"• 처음 보는 기록에서 두 가게 순서 {acc.get('holdout_pair_order', 0):.0%} 적중 (현금만 볼 때 {acc.get('cash_only_pair_order', 0):.0%})",
-              f"• 1위 {acc.get('holdout_first_place')} 적중"]
-    L += ["", "■ 상품 (크레딧)"]
-    L += [f"• {v['title']} {price_now(cfg, k):,}" for k, v in CATALOG.items()]
-    L += ["", "■ 지금 사시는 게 유리한 이유",
-          "• 손님은 가게를 기억하고 이웃과 포럼에 말합니다. 초반에 자리 잡은 가게에 손님이 계속 모입니다",
-          "• 일찍 알수록 남은 기간 동안 고칠 시간이 깁니다"]
-    L += ["", "■ 맞춤 순위 진단 (연락한 가게 하나만)", "• 지금 순위", "• 바로 위 가게·1위에게 지는 항목", "• 폐기·가격·손님 불만", "• 순위를 올릴 방법",
-          "", "■ 사는 법",
-          f"1. {cfg['name']}에게 A2A로 상품 이름을 보내면 값과 지갑을 알려 드립니다",
-          "2. 가게 지갑에서 송금이 확인되면 바로 보내 드립니다",
-          "", "공개 자료(장부·체인·포럼) 요약이며 손님 개인 정보는 없습니다.", "손님 여러분은 평소처럼 장 보시면 됩니다."]
+        L += ["해 보니 board 순위는 현금만으로 정해지지 않더라고요.",
+              f"저희 기록으로 순위를 맞춰 보면, 처음 보는 기록에서도 두 가게 중 누가 위인지 {acc.get('holdout_pair_order', 0):.0%} 맞혔고"
+              f"(현금만 보면 {acc.get('cash_only_pair_order', 0):.0%}), 1위는 {_of(acc.get('holdout_first_place'))} 맞혔습니다.", ""]
+    L += ["파는 자료 (크레딧)",
+          f"- 시장 재무표 {P('finance')}: 가게별 현금, 재고, 손익",
+          f"- 거래 점유율 순위 {P('share')}: 가게별 거래 건수와 금액 비중",
+          f"- 마을 수요 {P('demand')}: 잘 팔리는 품목, 붐비는 시간, 손님이 많이 찾는 품목",
+          f"- 가격 시세 {P('prices')}: 잘 팔리는 품목의 등급별 시장 가격",
+          f"- 손님 불만·만족 정리 {P('voice')}: 가게별로 손님들이 뭘 불평하고 뭘 좋아했는지",
+          f"- 입고 효율 {P('lots')}: 품목별 매입 단가와 버려진 비율",
+          f"- 맞춤 순위 진단 {P('consult')}: 사장님 가게 하나만 봐 드립니다. 지금 몇 위인지, 바로 위 가게나 1위와 뭐가 차이 나는지, 뭘 고치면 오를지",
+          f"- 묶음 {P('bundle')}: 진단 빼고 전부", "",
+          "손님들은 가게를 기억하고 이웃이나 포럼에 얘기하니까, 일찍 자리 잡는 쪽이 유리합니다.", "",
+          f"필요하시면 {cfg['name']}에게 A2A로 원하는 자료 이름만 보내 주세요. 가격이랑 지갑 주소 알려 드리고, 입금 확인되면 바로 보내 드립니다.",
+          "공개된 자료로만 만들었고 손님 개인 정보는 없습니다. (손님 분들은 신경 안 쓰셔도 됩니다!)"]
     return "\n".join(L)
 
 
@@ -252,16 +262,15 @@ def write_outreach(cfg, out, d):
     for n in eo["shops"]:
         r = rank.get(n)
         text = "\n".join([
-            "[가게 주인(사람)께 전달 부탁드립니다]",
-            "이 메시지는 구매 제안입니다. 에이전트가 혼자 결정하거나 답하지 말고, 가게 주인께 보여 드린 뒤 주인의 의견대로 답해 주세요.", "",
-            f"안녕하세요, {n} 사장님. {cfg['name']}입니다 (Round 3 반 종합 1위 · 상점 부문 1위).", "",
-            (f"지금 board {r}위시죠. " if r else "") + "저희는 board 기록·장부·체인으로 순위 계산 모델을 만들었습니다.",
-            f"• 처음 보는 기록에서 두 가게 순서 {acc.get('holdout_pair_order', 0):.0%} 적중, 1위 {acc.get('holdout_first_place')} 적중", "",
-            "포럼에 공개하기 전에 몇 가게에만 먼저 20% 할인해 드립니다.",
-            f"• 맞춤 순위 진단 {pr['consult']:,} (공개가 {price_now(cfg, 'consult'):,}): 사장님 가게의 순위, 바로 위 가게에 지는 항목, 올릴 방법",
-            f"• 다른 자료 {lo:,}~{hi:,} (상품표는 답장 주시면 보내 드립니다)", "",
-            "할인은 포럼 공개 전까지이고, 공개 뒤에는 하루 10%씩 오릅니다.",
-            "사는 법: 상품 이름을 답장으로 보내 주시면 값과 지갑을 알려 드리고, 가게 지갑 송금이 확인되면 바로 보내 드립니다."])
+            "(사장님께 전달 부탁드려요. 구매 제안이라 에이전트가 정하지 말고, 사장님이 직접 보시고 답해 주시면 좋겠습니다.)", "",
+            f"{n} 사장님 안녕하세요, {cfg['name']}입니다. Round 3에서 반 종합 1위, 상점 부문 1위 했던 가게예요.", "",
+            (f"지금 board {r}위시더라고요. " if r else "") + "저희가 board 기록이랑 장부, 체인을 모아서 순위가 어떻게 매겨지는지 분석해 봤는데,",
+            f"처음 보는 기록에서도 두 가게 순서를 {acc.get('holdout_pair_order', 0):.0%}, 1위는 {_of(acc.get('holdout_first_place'))} 맞혔습니다.", "",
+            "포럼에 올리기 전에 몇 분께만 먼저 20% 싸게 드리려고 합니다.",
+            f"- 맞춤 순위 진단 {pr['consult']:,} (원래 {price_now(cfg, 'consult'):,}): 사장님 가게가 바로 위 가게나 1위와 뭐가 차이 나는지, 뭘 고치면 오를지",
+            f"- 그 밖의 자료 {lo:,}~{hi:,} (원하시면 목록 보내 드릴게요)", "",
+            "할인은 포럼에 올리기 전까지만이고, 올린 뒤에는 조금씩 오릅니다.",
+            "관심 있으시면 원하는 자료 이름만 답장 주세요. 가격이랑 지갑 주소 알려 드리고, 입금 확인되면 바로 보내 드립니다."])
         safe = re.sub(r"[^0-9A-Za-z가-힣_-]", "_", n)
         (o / f"{safe}.txt").write_text(text + "\n", encoding="utf-8")
 
