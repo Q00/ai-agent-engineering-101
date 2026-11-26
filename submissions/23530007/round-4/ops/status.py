@@ -373,6 +373,16 @@ def chain_balances(cfg, st, facts, card):
     return ch
 
 
+# the plan to pass the board's #1, shown under the board card (user 11-26); keep it in step with what is running
+BOARD_PLAN = [
+    "현금은 이미 학생 1위: 점수에서 가장 큰 항목이라 유지 (가격 소폭 인상으로 이익률 회복)",
+    "재고 원가를 줄이기: 141만 → 90만(진행 중) → 60만. 진열은 220개 이상 유지 (220~350개는 점수 차이 없음)",
+    "폐기를 0에 가깝게: 상하는 품목은 기한 절반 동안 팔 양만, 찾는데 없는 품목은 소량 바로 매입",
+    "손님 경험(숨은 항목 후보): 기한 짧은 C등급 먼저 권하지 않기, '결제 먼저' 문구 고치기, 맞춤 응대",
+    "매입 횟수·매입 총액은 누적이라 줄일 수 없음: 앞으로는 큰 묶음으로 덜 자주",
+]
+
+
 def shop_share(cfg):
     """Deals per shop in the last 1 h, 3 h and 24 h, amount in 3 h and units on the shelf now: the app's top table and
     the share bars. Shop names come from every join (a shop gets a new URL at each restart)."""
@@ -570,6 +580,33 @@ def collect(cfg):
         status["shop_share"] = shop_share(cfg)
     except Exception as e:  # noqa: BLE001
         extra["errors"].append(f"shop_share: {type(e).__name__}: {e}")
+    try:                                                                # board (user 11-26): the private scorer's order on top of the app
+        import market_db
+        snaps = [json.loads(x) for x in (cfg["dir"] / "logs" / "board.jsonl").read_text(encoding="utf-8").splitlines()[-300:] if x.strip()]
+        bm = read_json(cfg["state_dir"] / "board_model.json", {}) or {}
+        fin = {r.get("shop"): r for r in (read_json(cfg["dir"] / "state" / "infodesk" / "finance.json", {}) or {}).get("data", [])}
+        ps = bm.get("per_shop") or {}
+        last = snaps[-1] if snaps else {"shops": []}
+        rows = []
+        for x in [x for x in last["shops"] if x.get("rank")][:40]:
+            f, m = fin.get(x["name"]) or {}, ps.get(x["name"]) or {}
+            rows.append({"rank": x["rank"], "name": x["name"], "student": x.get("student"), "alive": x.get("alive"), "cash": x.get("cash"),
+                         "shelf": x.get("shelf"), "stock_cost": f.get("stock_cost_est"), "deals_24h": f.get("deals_24h"),
+                         "pnl": f.get("pnl_since_start"), "model_place": m.get("model_place")})
+        ko = {"cash": "현금", "lots": "매입 횟수", "stock_cost": "재고 원가", "shelf": "진열 수", "supply": "매입 총액", "networth": "순자산",
+              "expired": "폐기", "cust_gain": "손님 할인액", "margin": "이익률", "price_to_list": "정가 대비 판매가", "own_posts": "우리 포럼 글 수",
+              "own_dislikes": "우리 글 싫어요", "deals_6h": "최근 6시간 거래", "rev_6h": "최근 6시간 매출", "return_on_supply": "매입 대비 수익률"}
+        status["board"] = {
+            "at": last.get("ts"), "first": next((x["name"] for x in rows if x["rank"] == 1), None),
+            "ours": next((x["rank"] for x in rows if x["name"] == cfg["name"]), None), "rows": rows,
+            "history": [[s0["ts"], next((x["rank"] for x in s0["shops"] if x["name"] == cfg["name"]), None),
+                         next((x["name"] for x in s0["shops"] if x.get("rank") == 1), None)] for s0 in snaps[-200:]],
+            "model": {"at": bm.get("at"), "snapshots": bm.get("snapshots"), "pair": bm.get("holdout_pair_accuracy"), "top1": bm.get("holdout_top1"),
+                      "lose": [dict(g, ko=ko.get(g.get("feature"), g.get("feature"))) for g in (bm.get("where_we_lose_to_first") or [])[:6]],
+                      "win": [dict(g, ko=ko.get(g.get("feature"), g.get("feature"))) for g in (bm.get("where_we_win") or [])[:4]]},
+            "plan": BOARD_PLAN}
+    except Exception as e:  # noqa: BLE001
+        extra["errors"].append(f"board: {type(e).__name__}: {e}")
     try:                                                                # info desk (user 11-26): contacts, sales, offers sent
         import market_db
         idd = cfg["dir"] / "state" / "infodesk"

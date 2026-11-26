@@ -1189,6 +1189,7 @@ function renderDash() {
   const dir = profit == null ? 'flat' : profit > 0 ? 'up' : profit < 0 ? 'down' : 'flat';
   const pct = profit != null && start ? ` · ${profit >= 0 ? '+' : '−'}${Math.abs(profit / start * 100).toFixed(1)}%` : '';
   h += `<div class="dgrid${fc === 'old' || fc === 'stale' ? ' stale-data' : ''}">`;
+  h += boardBlock(s);
   h += topBlock(s);
   h += `<section class="card span2" aria-label="크레딧"><div class="hero-top"><span class="lbl">크레딧</span>${rank != null
     ? `<span class="rank${rank === 1 ? ' first' : ''}"><b>${int(rank)}위</b>${rankOf != null ? ` / ${int(rankOf)}명` : ''}</span>` : '<span class="rank">순위 정보 없음</span>'}</div>
@@ -1358,6 +1359,38 @@ function renderDash() {
   drawSpark();
 }
 // the top of the dashboard (user 11-25 17:10): credits and net worth (chart + table), market share bars, deals by shop, LLM
+// board (user 11-26): the market's private scorer orders the board; this card puts that order first
+function boardBlock(s) {
+  const b = obj(s.board), rows = Array.isArray(b.rows) ? b.rows : [];
+  if (!rows.length) return '';
+  const me = rows.find(r => obj(r).name === 'yms979') || {};
+  const hist = (Array.isArray(b.history) ? b.history : []).filter(x => Array.isArray(x) && x[1] != null);
+  let chart = '';
+  if (hist.length > 1) {
+    const T = hist.map(x => x[0] * 1000), R = hist.map(x => x[1]);
+    const t0 = T[0], t1 = T[T.length - 1] + 1, top = Math.max(5, ...R);
+    const W = 360, H = 90, X = t => 28 + (W - 34) * (t - t0) / (t1 - t0), Y = r => 8 + (H - 22) * (r - 1) / (top - 1);
+    const d = hist.map((x, i) => (i ? 'L' : 'M') + X(T[i]).toFixed(1) + ' ' + Y(R[i]).toFixed(1)).join('');
+    const ticks = [1, 2, 3, top].filter((v, i, a) => a.indexOf(v) === i);
+    chart = `<svg viewBox="0 0 ${W} ${H}" class="spark" role="img" aria-label="우리 board 순위 변화">${ticks.map(v => `<line x1="28" x2="${W - 6}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" stroke-opacity=".12"/><text x="2" y="${Y(v) + 4}" font-size="10" fill="currentColor" opacity=".6">${v}위</text>`).join('')}
+      <path d="${d}" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      <p class="mut" style="margin:2px 0 8px">우리 board 순위 · ${esc(rel(T[0]))} ~ 지금 (기록 ${hist.length}회, 1위 ${int(hist.filter(x => x[1] === 1).length)}회)</p>`;
+  }
+  const show = rows.filter(r => obj(r).rank <= 10 || obj(r).name === 'yms979');
+  const tr = show.map(r => { const o = obj(r); const ours = o.name === 'yms979';
+    return `<tr${ours ? ' style="font-weight:700"' : ''}><td>${int(num(o.rank))}</td><td>${esc(String(o.name))}${o.alive === false ? ' <small class="mut">꺼짐</small>' : ''}</td>
+      <td>${kr(num(o.cash))}</td><td>${o.stock_cost != null ? kr(num(o.stock_cost)) : '—'}</td><td>${o.shelf != null ? int(num(o.shelf)) : '—'}</td>
+      <td>${o.deals_24h != null ? int(num(o.deals_24h)) : '—'}</td><td>${o.model_place != null ? int(num(o.model_place)) + '위' : '—'}</td></tr>`; }).join('');
+  const md = obj(b.model), lose = Array.isArray(md.lose) ? md.lose : [], plan = Array.isArray(b.plan) ? b.plan : [];
+  const fmt = v => (Math.abs(num(v)) >= 1000 ? kr(num(v)) : (Math.round(num(v) * 100) / 100).toString());
+  return `<section class="card span2"><h3>board 순위 (비공개 점수)<span class="r">우리 ${me.rank != null ? int(num(me.rank)) + '위' : '—'} · 1위 ${esc(String(b.first || '—'))} · ${b.at ? esc(rel(toMs(b.at))) : ''}</span></h3>
+    ${chart}
+    <div class="tbl"><table><thead><tr><th>순위</th><th>가게</th><th>현금</th><th>재고 원가</th><th>진열</th><th>24시간 거래</th><th>모델 자리</th></tr></thead><tbody>${tr}</tbody></table></div>
+    <p class="mut" style="margin-top:8px"><b>1위와 차이 (역산 모델: 처음 보는 기록에서 순서 ${md.pair != null ? Math.round(num(md.pair) * 100) + '%' : '—'} 적중, 1위 ${esc(String(md.top1 || '—'))})</b></p>
+    <ul>${lose.map(g => { const o = obj(g); return `<li>${esc(String(o.ko))}: 우리 ${fmt(o.ours)} · 1위 ${fmt(o.first)}</li>`; }).join('')}</ul>
+    ${plan.length ? `<p class="mut"><b>1위로 가는 방법</b></p><ol>${plan.map(x => `<li>${esc(String(x))}</li>`).join('')}</ol>` : ''}</section>`;
+}
+
 function topBlock(s) {
   let h = '';
   const nwd = obj(obj(s.metrics).networth), ser = Array.isArray(nwd.series) ? nwd.series : [];
