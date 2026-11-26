@@ -898,6 +898,7 @@ class Watch:
         except Exception as e:  # noqa: BLE001
             print("rank_track", e, flush=True)
         self.rank_exp_step()
+        self.check_infodesk_contacts()
         bm = self.ws.setdefault("board_model", {})
         if time.time() - bm.get("at", 0) >= 3 * 3600:      # user 11-26: board analyst, refit every 3 h (ops/board_model.py)
             bm["at"] = time.time()
@@ -915,6 +916,23 @@ class Watch:
                 infodesk.write(self.cfg)
             except Exception as e:  # noqa: BLE001
                 print("infodesk", e, flush=True)
+
+    def check_infodesk_contacts(self):
+        """User 11-26: when another shop contacts the info desk or pays for a product, push it to the phone (ntfy).
+        The agent's info desk tool appends to state/infodesk/contacts.jsonl and sales.jsonl (task #258)."""
+        ic = self.ws.setdefault("infodesk_seen", {})
+        d = self.dir / "state" / "infodesk"
+        import market_db
+        for fname, label in (("contacts.jsonl", "정보 창구 연락"), ("sales.jsonl", "정보 판매")):
+            rows = market_db.jsonl(d / fname)
+            seen = int(ic.get(fname, 0))
+            for r in rows[seen:]:
+                who = r.get("shop") or r.get("buyer") or r.get("from") or "?"
+                what = r.get("product") or r.get("text") or ""
+                extra = f" · {int(r.get('credits')):,} 크레딧 · tx {str(r.get('tx'))[:12]}" if r.get("credits") else ""
+                self.notify(f"infodesk:{fname}:{seen}", "warn", f"{label}: {who}", f"{str(what)[:160]}{extra}", repeat=10 ** 9)
+                seen += 1
+            ic[fname] = seen
 
     def rank_exp_step(self):
         """User 11-26: 3 h into the rank experiment, lower stock.ceiling 1.2 M -> 1.0 M (storage 0.5 %/h of cost) if our
@@ -1237,7 +1255,7 @@ class Watch:
 
     # 11-26 owner: "이런 경고만 ntfy로" - the phone gets the light model's [경고] lines, plus the shop going dark
     # (kit_down: nobody would answer customers). Everything else stays in the app and the logs.
-    PUSH_ONLY = ("agent_warning", "kit_down")
+    PUSH_ONLY = ("agent_warning", "kit_down", "infodesk")       # 11-26 owner: "연락 오면 ntfy" (info desk contacts and sales)
 
     def notify(self, key, level, title, body, repeat=None):
         if not str(key).startswith(self.PUSH_ONLY):

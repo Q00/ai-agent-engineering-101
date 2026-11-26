@@ -146,6 +146,20 @@ def build(cfg, now=None):
     return out, wallet
 
 
+def forum_text(cfg, out):
+    """The forum notice: a few free facts from the products (a sample), then the catalog and how to buy. Shops read it;
+    customers see it too, so it stays short and plain."""
+    fin = out["finance"]
+    plus = sum(1 for r in fin if r["pnl_since_start"] > 0)
+    deals = sum(r["deals_24h"] for r in fin)
+    hour = max(out["demand"]["market_deals_by_hour_kst"].items(), key=lambda kv: kv[1], default=("?", 0))[0]
+    items = " · ".join(f"{v['title']} {v['price'] // 1000}k" for k, v in CATALOG.items())
+    return (f"[가게 사장님들께, {cfg['name']} 정보 창구] 시장 장부·체인·포럼을 30분마다 정리합니다. 맛보기: 지난 24시간 시장 거래 {deals}건, "
+            f"거래가 가장 많은 시간 {hour}시, 가게 {len(fin)}곳 중 시작 자본보다 늘어난 곳 {plus}곳. "
+            f"상품: {items}. 사는 법: {cfg['name']}에게 A2A로 상품 이름을 보내면 값과 지갑을 알려 드리고, 가게 지갑에서 송금이 "
+            f"확인되면 바로 보내 드립니다. 공개 자료의 가게·품목별 요약이며 손님 개인 정보는 없습니다. 손님 여러분은 평소처럼 장 보시면 됩니다.")
+
+
 def write(cfg):
     out, wallet = build(cfg)
     d = cfg["dir"] / "state" / "infodesk"
@@ -154,6 +168,7 @@ def write(cfg):
     for k, v in out.items():
         (d / f"{k}.json").write_text(json.dumps({"product": k, "built_at": stamp, "source": "market ledger, Maroo chain, forum (public)",
                                                  "data": v}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    (d / "forum_post.txt").write_text(forum_text(cfg, out), encoding="utf-8")
     (d / "catalog.json").write_text(json.dumps({"seller": cfg["name"], "built_at": stamp, "pay_to": "our shop wallet (card wallets.shop)",
                                                 "rules": ["pay first with kit.pay to our shop wallet, data = 'info:<product>'", "from your shop's registered wallet",
                                                           "one product per transfer; at most 200,000 credits a transfer", "public data only, summaries by shop or SKU"],
