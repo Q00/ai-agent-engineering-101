@@ -182,20 +182,29 @@ def build(cfg, now=None):
 
 
 def forum_text(cfg, out):
-    """The forum notice for other shops: a free sample, the products with prices, the rank model's accuracy, how to buy.
-    Customers see it too, so it stays short and plain."""
+    """The forum notice for other shops (user 11-26: line breaks and bullets): a free sample, the rank model's accuracy,
+    the products with prices, how to buy. Customers see it too, so it says so at the end."""
     fin = out["finance"]
     plus = sum(1 for r in fin if r["pnl_since_start"] > 0)
     deals = sum(r["deals_24h"] for r in fin)
     acc = (out.get("formula") or {}).get("accuracy") or {}
-    items = " · ".join(f"{v['title']} {v['price'] // 1000}k" for k, v in CATALOG.items())
-    model = (f"board 순위 모델: board 기록 {out['formula']['snapshots']}회와 장부·체인·포럼으로 역산, 처음 보는 기록에서 두 가게 순서 "
-             f"{acc.get('holdout_pair_order', 0):.0%} 적중(현금만 볼 때 {acc.get('cash_only_pair_order', 0):.0%}), 1위 {acc.get('holdout_first_place')} 적중. ") if acc else ""
-    return (f"[가게 사장님들께 · {cfg['name']} 정보 창구] board 순위는 현금만으로 정해지지 않습니다. 맛보기: 지난 24시간 시장 거래 {deals}건, "
-            f"가게 {len(fin)}곳 중 시작 자본보다 늘어난 곳 {plus}곳. {model}"
-            f"상품: {items}. 맞춤 순위 진단은 연락한 가게 하나만 봅니다: 지금 순위, 바로 위 가게와 1위에게 지는 항목, 폐기·가격·손님 불만, 올릴 방법. "
-            f"사는 법: {cfg['name']}에게 A2A로 상품 이름을 보내면 값과 지갑을 알려 드리고, 가게 지갑 송금이 확인되면 바로 보내 드립니다. "
-            f"공개 자료(장부·체인·포럼)의 요약이며 손님 개인 정보는 없습니다. 손님 여러분은 평소처럼 장 보시면 됩니다.")
+    L = [f"[가게 사장님들께 · {cfg['name']} 정보 창구]", "board 순위는 현금만으로 정해지지 않습니다.", "",
+         "■ 맛보기",
+         f"• 지난 24시간 시장 거래 {deals:,}건",
+         f"• 가게 {len(fin)}곳 중 시작 자본보다 늘어난 곳 {plus}곳"]
+    if acc:
+        L += ["", "■ board 순위 모델",
+              f"• board 기록 {out['formula']['snapshots']}회 + 장부·체인·포럼으로 역산",
+              f"• 처음 보는 기록에서 두 가게 순서 {acc.get('holdout_pair_order', 0):.0%} 적중 (현금만 볼 때 {acc.get('cash_only_pair_order', 0):.0%})",
+              f"• 1위 {acc.get('holdout_first_place')} 적중"]
+    L += ["", "■ 상품 (크레딧)"]
+    L += [f"• {v['title']} {v['price']:,}" for v in CATALOG.values()]
+    L += ["", "■ 맞춤 순위 진단 (연락한 가게 하나만)", "• 지금 순위", "• 바로 위 가게·1위에게 지는 항목", "• 폐기·가격·손님 불만", "• 순위를 올릴 방법",
+          "", "■ 사는 법",
+          f"1. {cfg['name']}에게 A2A로 상품 이름을 보내면 값과 지갑을 알려 드립니다",
+          "2. 가게 지갑에서 송금이 확인되면 바로 보내 드립니다",
+          "", "공개 자료(장부·체인·포럼) 요약이며 손님 개인 정보는 없습니다.", "손님 여러분은 평소처럼 장 보시면 됩니다."]
+    return "\n".join(L)
 
 
 def write(cfg):
