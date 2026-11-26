@@ -9,13 +9,14 @@ from pathlib import Path
 from strategy.bootstrap import read_json
 from strategy.economy import natural
 from strategy.reservations import accounting, RESERVATION_ERROR, LOCKED_UNIT, LOCKED_REQUEST, LOCKED_TEMPORARY
+from strategy.checkout_contract import POLICY_PREFIX, POLICY_REASONS
 
 
 PRE_EXECUTION_BLOCK = 'New trade blocked: finish discovery, checkout/purchase/refund fixtures and reconciliation first.'
 
 
 def preparation_rejection(row):
-    """Recognize only the harness's pre-dispatch preparation gate.
+    """Recognize exact harness preparation/checkout-policy rejections.
 
     This is NOT proof by itself: purchased_only also requires that every wallet
     invocation matches a non-rejected purchase log, all signer effects match the
@@ -28,8 +29,10 @@ def preparation_rejection(row):
     if isinstance(value, str):
         try: value = json.loads(value)
         except ValueError: return False
-    return any(value == {'ok': False, 'error': reason}
-               for reason in (PRE_EXECUTION_BLOCK, LOCKED_UNIT, LOCKED_REQUEST, LOCKED_TEMPORARY))
+    reasons = {PRE_EXECUTION_BLOCK, LOCKED_UNIT, LOCKED_REQUEST, LOCKED_TEMPORARY}
+    if row['action'] == 'shop_checkout':
+        reasons.update(POLICY_PREFIX + reason for reason in POLICY_REASONS)
+    return any(value == {'ok': False, 'error': reason} for reason in reasons)
 
 
 def rpc(reply):

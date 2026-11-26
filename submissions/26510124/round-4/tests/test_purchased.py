@@ -7,6 +7,7 @@ import unittest
 
 from strategy.runtime import read_evidence, evidence_diagnostics, role_context
 from strategy.purchased import PRE_EXECUTION_BLOCK
+from strategy.checkout_contract import POLICY_PREFIX, POLICY_REASONS
 from test_launch import startup
 
 
@@ -132,3 +133,33 @@ class PurchasedTests(unittest.TestCase):
         self.append_action('shop_checkout', {'ok': False, 'error': PRE_EXECUTION_BLOCK})
         self.write('state/shop/reservations.json', {'u1': {'state': 'reserving'}})
         self.assertNotIn('purchase_reconciliation', self.result())
+
+    def test_exact_checkout_policy_rejections_are_not_wallet_attempts(self):
+        for reason in POLICY_REASONS:
+            self.append_action('shop_checkout', {'ok':False,'error':POLICY_PREFIX+reason})
+        before=(self.root/'logs/react.jsonl').read_bytes()
+        self.assertIn('purchase_reconciliation',self.result())
+        self.assertEqual(evidence_diagnostics(self.root,'shop',20010),[])
+        self.assertIsNone(self.result()['forum_due_credits'])
+        self.assertEqual((self.root/'logs/react.jsonl').read_bytes(),before)
+
+    def test_policy_rejection_text_cannot_hide_a_dispatched_wallet_tool(self):
+        self.append_action('shop_checkout',{'ok':False,'error':POLICY_PREFIX+'Claim exceeds observed grade'})
+        path=self.root/'.local/wallet-attempts.jsonl'
+        with path.open('a') as stream:
+            stream.write(json.dumps({'id':'rejected','state':'started','tool':'shop_checkout','request_id':None,'at':20000})+'\n')
+        self.assertNotIn('purchase_reconciliation',self.result())
+        with path.open('a') as stream:
+            stream.write(json.dumps({'id':'rejected','state':'no_wallet_effect','tool':'shop_checkout','at':20001})+'\n')
+        self.assertNotIn('purchase_reconciliation',self.result())
+
+    def test_unknown_or_wrapped_policy_error_is_not_a_pre_dispatch_proof(self):
+        baseline=(self.root/'logs/react.jsonl').read_bytes()
+        for action,value in (
+            ('shop_checkout',{'ok':False,'error':POLICY_PREFIX+'timeout'}),
+            ('shop_checkout',{'ok':True,'result':{'ok':False,'error':POLICY_PREFIX+'Claim exceeds observed grade'}}),
+            ('shop_purchase',{'ok':False,'error':POLICY_PREFIX+'Claim exceeds observed grade'}),
+        ):
+            (self.root/'logs/react.jsonl').write_bytes(baseline)
+            self.append_action(action,value)
+            self.assertNotIn('purchase_reconciliation',self.result())

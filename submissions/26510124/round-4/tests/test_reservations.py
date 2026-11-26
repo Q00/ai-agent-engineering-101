@@ -11,6 +11,7 @@ from local_support import load_kit, offline_context
 from role_runtime import SharedToolbox, RoleToolbox
 from strategy.reservations import checkout_lock_problem, RESERVATION_ERROR
 from strategy.runtime import read_evidence, evidence_diagnostics, role_context
+from strategy.checkout_contract import POLICY_PREFIX
 import test_purchased as purchased_fixtures
 
 
@@ -88,6 +89,26 @@ class ReservationTests(unittest.TestCase):
         self.assertGreater(data['sales'][0]['net_profit'],0)
         self.assertEqual(evidence_diagnostics(self.root,'shop',20010),[])
         self.assertIsNotNone(checkout_lock_problem(self.root,{'unit_id':'u1','order_id':'another'}))
+
+    def test_real_pre_dispatch_policy_rejection_keeps_other_unit_saleable(self):
+        shared=SharedToolbox(self.root,offline_context())
+        shared.tools['shop_checkout']={'perm':{'wallet':['sign_jwt']},'description':'synthetic'}
+        self.result()
+        context=role_context(self.root,'shop',20010)
+        args={'unit_id':'u2','sku':'a','order_id':'customer-two','price':500,
+              'claim':'C등급으로 관찰된 실제 재고','warranty_hours':0}
+        with patch.object(shared.safety,'gate',return_value=None), \
+             patch.object(shared.safety,'approval',return_value={'kind':'checkout'}), \
+             patch('role_runtime.role_context',return_value=context), \
+             patch.object(shared,'call') as execute:
+            result=RoleToolbox(shared,'shop').call('shop_checkout',args)
+        execute.assert_not_called()
+        self.assertEqual(result,{'ok':False,'error':POLICY_PREFIX+'Claim exceeds observed grade'})
+        self.append_action('shop_checkout',result)
+        data=self.result()
+        self.assertEqual([u['id'] for u in data['units'] if u['available']],['u2'])
+        self.assertEqual(data['reservations'][0]['status'],'reserved_unpaid')
+        self.assertEqual(evidence_diagnostics(self.root,'shop',20010),[])
 
     def test_incoming_payment_without_settlement_stays_unreconciled(self):
         self.data['money']['balance_wei']+=2850;self.raw['rpc_balance']['result']=hex(self.data['money']['balance_wei'])

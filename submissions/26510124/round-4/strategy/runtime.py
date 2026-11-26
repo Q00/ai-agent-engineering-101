@@ -16,6 +16,7 @@ from strategy.observations import adapt_saved, supply_horizon, supply_timing
 from strategy.bootstrap import unpaid_charges
 from strategy.handoff import execution_context
 from strategy.sales_first import phase
+from strategy.checkout_contract import POLICY_PREFIX
 
 HERE = Path(__file__).resolve().parent
 
@@ -328,7 +329,7 @@ def checkout_policy_problem(args, context):
             raise ValueError('Warranty exceeds current policy')
         return None
     except (KeyError, ValueError, TypeError, AttributeError) as error:
-        return 'Checkout blocked by local policy: ' + str(error)
+        return POLICY_PREFIX + str(error)
 
 
 def purchase_policy_problem(args, context):
