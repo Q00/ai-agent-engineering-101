@@ -47,6 +47,11 @@ def targets(ctx):
         # 11-26 (investigator): two flounder SKUs expired for 70k and 63 stir-fried greens sat over target: food that
         # spoils within 24 h is held only to what we sell before it spoils (our 6-hour sales x shelf_hours / 6)
         hrs = (ctx.cat.get(sku) or (None,) * 5)[4]
+        # 11-26 22:55 (audit): a unit of food that keeps 24 h or less is hidden by the handler on arrival (a2a_state
+        # hides < 24 h left), restock never buys flounder, and these lines lost 103k in 36 h. Not a target until the
+        # owner decides (question: flounder A-only trial after #335).
+        if hrs and hrs <= 24:
+            continue
         # 11-26 07:40 (user: cut spoilage; 24 h expired 342k = 9.5 % of cost sold): lots arrive with part of the life
         # gone, so food that keeps 48 h or less is held to what we sell in HALF its shelf life
         if hrs and hrs <= 48:
@@ -109,6 +114,7 @@ def update(cfg, ctx=None, dry=False):
         for s, n in asks.most_common(12):
             name_, leaf_, lp_, kind_, hrs = (c.cat.get(s) or (None,) * 5)
             if (n >= 3 and len(who.get(s) or ()) >= 2 and kind_ == "food" and (lp_ or 0) <= 15000 and mkt24.get(s, 0) >= 1
+                    and (not hrs or hrs > 24)
                     and not held.get(s) and s not in nb and s not in new):
                 new[s] = 2 if hrs and hrs <= 48 else 3
     except Exception as e:  # noqa: BLE001

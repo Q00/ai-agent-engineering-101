@@ -24,6 +24,7 @@ Checks (CHECKS below), all from data the agent cannot fake:
 """
 import argparse
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -50,8 +51,15 @@ def save(cfg, tasks):
     S.write_json_atomic(path(cfg), tasks[-200:])
 
 
+# tool or code work: reaches the agent with its full text in the heavy work slot (ops/watch.py check_tasks), not in the
+# routine reminders, where ROUTINE_SCOPE makes the agent refuse it (11-26 18:23-21:23: 14 of its 23 replies were refusals)
+TOOL_RE = re.compile(r"도구|tools/|restock|a2a_|forge|logic\.py|코드|handler|shop_a2a")
+
+
 def add(cfg, text, check="manual", args=None, by="operator", tell=None):
     """Open a task (unless the same check with the same args is already open) and tell the agent at once."""
+    if check not in CHECK_KO:                             # 11-26: 'llm_pace' did not exist and was retold every 2 h
+        check = "manual"
     tasks = load(cfg)
     for t in tasks:
         if t["status"] == "open" and t["check"] == check and (t.get("args") or {}) == (args or {}) and check != "manual":
@@ -264,7 +272,7 @@ def follow(cfg, ws, tell, escalate=None, alert=None, now=None):
             if alert:
                 alert(f"task:{t['id']}", "warn", f"과제 #{t['id']} 24시간 안에 확인 안 됨: {t['text'][:80]}")
             continue
-        if t["check"] == "manual" or now - (t.get("told_at") or 0) < RETELL:
+        if t["check"] == "manual" or now - (t.get("told_at") or 0) < RETELL or TOOL_RE.search(str(t.get("text") or "")):
             continue
         if soon is None:
             soon = window_soon(cfg, now)

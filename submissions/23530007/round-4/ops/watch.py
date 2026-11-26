@@ -775,25 +775,38 @@ class Watch:
         if oc.get("done"):                                # the thread finished: report it here, in the main loop
             r = oc.pop("done")
             bad = [x for x in r["rows"] if not x["ok"]]
-            oc["last"] = {"ts": r["ts"], "version": r["version"], "passed": len(r["rows"]) - len(bad), "total": len(r["rows"]),
+            oc["last"] = {"ts": r["ts"], "version": r["version"], "tool": r.get("tool"), "passed": len(r["rows"]) - len(bad), "total": len(r["rows"]),
                           "failed": [f"{x['label']} {x['msg'][:30]!r}: {'; '.join(x['problems'])[:120]}" for x in bad][:10]}
             prev = oc.get("best", 0)
             if len(r["rows"]) - len(bad) < prev:
-                self.alert("orders", "warn", f"여러 품목 주문 시험이 나빠짐: v{r['version']} {len(r['rows']) - len(bad)}/{len(r['rows'])} "
-                           f"(이전 최고 {prev}) → 에이전트에게 알림, 계속 나쁘면 shop_a2a 직전 판으로")
+                self.alert("orders", "warn", f"여러 품목 주문 시험이 나빠짐: {r.get('tool') or 'shop_a2a v%s' % r['version']} {len(r['rows']) - len(bad)}/{len(r['rows'])} "
+                           f"(이전 최고 {prev}) → 에이전트에게 알림, 계속 나쁘면 직전 판으로")
             oc["best"] = max(prev, len(r["rows"]) - len(bad))
             if bad and not self.dry:
                 lines = "\n".join(f"- {x['msg']!r} → {'; '.join(x['problems'])[:160]} (답: {x['said'][:120]!r})" for x in bad[:8])
-                self.tell_agent(text=f"[운영 감시] shop_a2a v{r['version']} 손님 주문 시험 {len(r['rows']) - len(bad)}/{len(r['rows'])} 통과. "
-                                f"실패한 문장:\n{lines}\n판매와 입고 창이 먼저이고, 그다음 a2a_new 시험에 이 문장들을 assert로 넣어 고친 뒤 shop_a2a를 교체하세요.")
+                tl = r.get("tool") or f"shop_a2a v{r['version']}"
+                self.tell_agent(text=f"[운영 감시] {tl} 뒤 손님 주문 시험 {len(r['rows']) - len(bad)}/{len(r['rows'])} 통과. "
+                                f"실패한 문장:\n{lines}\n판매와 입고 창이 먼저입니다. 방금 바꾼 {tl}의 시험에 이 문장들을 넣어 고치고, 못 고치면 직전 판으로 되돌리세요.")
             return
-        f = self.dir / "tools" / "shop_a2a" / "forge.json"
-        try:
-            mt = f.stat().st_mtime
-            ver = (json.loads(f.read_text(encoding="utf-8")).get("version"))
-        except (OSError, ValueError):
+        # 11-26 22:55 (audit): only shop_a2a forges started this test, so a2a_state v2 (18:20, hid every unit under 24 h)
+        # and a2a_one v7-v9 (22:30-22:34) went live untested. Any library of the handler now triggers it, at most once
+        # per 8 minutes (each run holds about 40 units for 4 minutes), named by the tool that changed last.
+        libs = ("shop_a2a", "a2a_new", "a2a_one", "a2a_state", "a2a_match", "a2a_multi", "a2a_price")
+        mt, tool, ver = 0.0, "", None
+        for name in libs:
+            f = self.dir / "tools" / name / "forge.json"
+            try:
+                m = f.stat().st_mtime
+                v = json.loads(f.read_text(encoding="utf-8")).get("version")
+            except (OSError, ValueError):
+                continue
+            if name == "shop_a2a":
+                ver = v
+            if m > mt:
+                mt, tool = m, f"{name} v{v}"
+        if not mt or mt <= oc.get("seen", 0) or time.time() - mt < 60:   # give the kit a minute to load the new version
             return
-        if mt <= oc.get("seen", 0) or time.time() - mt < 60:      # give the kit a minute to load the new version
+        if time.time() - oc.get("started", 0) < 480:
             return
         oc["seen"], oc["running"], oc["started"] = mt, True, time.time()
         import threading
@@ -805,15 +818,53 @@ class Watch:
             except Exception as e:  # noqa: BLE001
                 rows = [{"label": "-", "msg": "", "ok": False, "problems": [f"시험 오류 {type(e).__name__}: {e}"], "said": ""}]
             try:
-                out = self.dir / "logs" / f"multi-order-test-{time.strftime('%m%d-%H%M')}.txt"
+                out = self.dir / "logs" / f"multi-order-test-{time.strftime('%m%d-%H%M', time.gmtime(time.time() + 9 * 3600))}.txt"
                 out.write_text("\n".join(f"[{'PASS' if x['ok'] else 'FAIL'}] {x['label']} {x['msg']!r} {'; '.join(x['problems'])}"
                                          for x in rows) + "\n", encoding="utf-8")
             except OSError:
                 pass
-            oc["done"] = {"ts": int(time.time()), "version": ver, "rows": rows}
+            oc["done"] = {"ts": int(time.time()), "version": ver, "tool": tool, "rows": rows}
             oc["running"] = False
 
         threading.Thread(target=go, daemon=True).start()
+
+    def check_restock_canary(self):
+        """11-26 22:55 (audit): restock v23 (22:26) refused every best-seller quote in its first window (11 'gradeC'
+        refusals; bought rice 2 and spinach 3) and nothing flagged it. For each new tools/restock version: once its first
+        window is over (rows in state/buys.jsonl after the forge, the newest 4+ min old), count the top lines
+        (params depth.top_fresh) bought and refused there. None bought and 3+ refused: crit alert, and the agent is told to
+        roll back before the next window."""
+        import market_db
+        rc = self.ws.setdefault("restock_canary", {})
+        f = self.dir / "tools" / "restock" / "forge.json"
+        try:
+            mt = f.stat().st_mtime
+            ver = json.loads(f.read_text(encoding="utf-8")).get("version")
+        except (OSError, ValueError):
+            return
+        if mt <= rc.get("seen", 0):
+            return
+        rows = [x for x in market_db.jsonl(self.dir / "state" / "buys.jsonl")[-400:] if float(x.get("t") or 0) > mt]
+        if not rows or time.time() - max(float(x.get("t") or 0) for x in rows) < 240:
+            return
+        w0 = int(float(rows[0]["t"])) // 1200
+        first = [x for x in rows if int(float(x.get("t") or 0)) // 1200 == w0]
+        top = set((S.read_json(Path(__file__).resolve().parent / "params.json", {}).get("depth") or {}).get("top_fresh")
+                  or ["Gab7c8b3d", "G159be1f8", "G0746760c", "G02f9f99c"])
+        got = [x for x in first if x.get("took") and x.get("sku") in top]
+        refused = [x for x in first if not x.get("took") and x.get("sku") in top]
+        why = {}
+        for x in refused:
+            why[str(x.get("why"))] = why.get(str(x.get("why")), 0) + 1
+        rc["seen"] = mt
+        rc["last"] = {"version": ver, "window_at": int(float(rows[0]["t"])), "top_bought": sum(int(x.get("qty") or 0) for x in got),
+                      "top_lots": len(got), "top_refused": len(refused), "why": why}
+        if not got and len(refused) >= 3 and not self.dry:
+            w = ", ".join(f"{k} {v}" for k, v in why.items())
+            self.alert("restock_canary", "crit", f"restock v{ver} 첫 입고 창에서 주력 품목 0개 (거절 {len(refused)}건: {w}) → 직전 판으로 되돌리라고 알림")
+            self.tell_agent(f"[운영 감시] restock v{ver} 첫 입고 창에서 주력 품목(계란·취나물·둥굴레차·총각김치)을 하나도 못 샀습니다"
+                            f"(거절 {len(refused)}건: {w}). 다음 창 전에 직전 판 본문으로 되돌리고 한 줄로 알려 주세요.",
+                            escalate_why="restock 회귀")
 
     def check_endgame(self):
         """Every 10 minutes (ops/endgame.py): find the announced close (rules page, hourly) and apply the sell-down
@@ -1409,12 +1460,26 @@ class Watch:
         # (they can contradict the owner, #325); never the director's. Two per slot, sent with their full text. A new owner
         # tool task (< 15 min) opens a slot at once when none ran in the last 40 min.
         tool = [t for t in tasks.summary(self.cfg)["open"]
-                if re.search(r"도구|tools/|restock|a2a_|forge|logic\.py|코드|handler|shop_a2a", str(t.get("text"))) and t.get("by") != "director"]
+                if tasks.TOOL_RE.search(str(t.get("text"))) and t.get("by") != "director"]
         rank = lambda t: (0 if str(t.get("text", "")).startswith("[사장") else 1 if t.get("by") == "operator" else 2, t.get("created") or 0)
         tool.sort(key=rank)
         now = time.time()
         fresh_owner = any(str(t.get("text", "")).startswith("[사장") and now - (t.get("created") or 0) < 900 for t in tool)
-        due = now - tk.get("slot_at", 0) >= 3 * 3600 or (fresh_owner and now - tk.get("slot_at", 0) >= 2400)
+        # 11-26 22:55 (audit): owner tool tasks needed 3-4 slots tonight but a slot reopened early only for a task under
+        # 15 min old. Any open owner tool task now reopens a slot 40 min after the last one, unless the proxy is
+        # downgrading the agent (slots on the downgraded model shipped the 18:20 and 18:36 regressions).
+        owner_open = any(str(t.get("text", "")).startswith("[사장") for t in tool)
+        downgraded = False
+        try:
+            import market_db
+            for x in reversed(market_db.jsonl(self.dir / "logs" / "llm_usage.jsonl")[-40:]):
+                if x.get("client") == "agent" and float(x.get("ts") or 0) >= now - 900:
+                    downgraded = bool(x.get("downgraded"))
+                    break
+        except Exception:  # noqa: BLE001
+            pass
+        tk["slot_wait"] = bool(owner_open and downgraded)
+        due = now - tk.get("slot_at", 0) >= 3 * 3600 or ((fresh_owner or owner_open) and now - tk.get("slot_at", 0) >= 2400 and not downgraded)
         if tool and due and not self.dry:
             tk["slot_at"] = now
             pick = tool[:2]
@@ -1617,7 +1682,7 @@ class Watch:
             for check in (lambda: self.check_kit(extra), lambda: self.check_endpoint(extra),
                           lambda: self.check_proxy(extra), lambda: self.check_market(extra, status),
                           lambda: self.check_credits(extra, status), self.check_logs, self.check_react,
-                          self.check_tools, self.check_probe, self.check_orders, self.check_card, self.check_endgame, self.check_board_log, self.check_forum_tick, self.check_findings, self.check_tasks, self.check_wallet, self.check_events, self.check_prices,
+                          self.check_tools, self.check_probe, self.check_orders, self.check_restock_canary, self.check_card, self.check_endgame, self.check_board_log, self.check_forum_tick, self.check_findings, self.check_tasks, self.check_wallet, self.check_events, self.check_prices,
                           lambda: self.check_market_position(status),
                           lambda: self.check_wallet_disk(status),
                           self.archive_rotated_log,

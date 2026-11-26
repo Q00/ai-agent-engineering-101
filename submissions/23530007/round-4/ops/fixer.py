@@ -99,6 +99,12 @@ def run(cfg, dry=False, force=False):
     last = S.read_json(cfg["state_dir"] / "fixer.json", {}) or {}
     if not items:
         return {"skipped": "no ops items"}
+    dirty = [f for f in changed_files(cfg) if str(f).endswith(".py")]
+    if dirty and not force and not dry:                  # 11-26: run() commits or rolls back only files clean at its start,
+        rec = {"at": int(now), "investigation_at": inv.get("at"), "items": items,  # so an edit to an operator-modified file
+               "state": "skipped: uncommitted ops edits", "files": dirty}         # would mix into the operator's work
+        record(cfg, rec)
+        return rec
     if not dry and not force and (now - (last.get("at") or 0) < FIX_GAP or last.get("investigation_at") == inv.get("at")):
         return {"skipped": "done for this investigation or too soon"}
     prompt = PROMPT.format(items="\n".join(f"- {x['what']} (why: {x.get('why')})" for x in items))

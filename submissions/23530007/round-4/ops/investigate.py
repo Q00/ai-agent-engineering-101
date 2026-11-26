@@ -249,13 +249,16 @@ def run(cfg, why="manual", dry=False):
         out.setdefault("tasks", [])
         for x in agent_items[:2]:
             out["tasks"].append({"text": f"도구 코드 수정(조사관 발견): {x.get('what')} 이유: {x.get('why')} 도구 테스트 후 적용하세요.",
-                                 "check": "depth_ok" if re.search(r"restock|입고|매입", str(x.get("what"))) else "manual"})
+                                 "check": "manual"})      # 11-26: depth_ok closed #319/#325 with no forge
     changed = brain.apply_params(cfg, "investigator", out.get("params"), False) if out.get("params") else []
     opened = []
     for t in (out.get("tasks") or [])[:4]:
         if isinstance(t, dict) and t.get("text"):
+            # 11-26: the investigator's tool tasks wait for the operator's review (#325 told the agent to stop buying
+            # 취나물 and 둥굴레차 against the owner's 21:00 order); its other tasks are told at once
+            review = str(t["text"]).startswith("도구 코드 수정(조사관 발견)")
             got = T.add(cfg, str(t["text"])[:900], str(t.get("check") or "manual"), t.get("args") if isinstance(t.get("args"), dict) else {},
-                        by="investigator", tell=lambda msg: brain.tell(cfg, "조사관", msg, False))
+                        by="investigator", tell=None if review else (lambda msg: brain.tell(cfg, "조사관", msg, False)))
             opened.append(got.get("id"))
     rec = {"at": int(now), "why": why, "retries": (prev.get("retries", 0) + 1) if why.startswith("재시도") else 0, "seconds": round(time.time() - t0), "cost_usd": meta.get("total_cost_usd"),
            "turns": meta.get("num_turns"), "summary": out.get("summary") or text[:600], "raw": text[:12000] if not out else None, "causes": out.get("causes"),

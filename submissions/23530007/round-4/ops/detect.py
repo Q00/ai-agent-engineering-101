@@ -288,12 +288,21 @@ def handler(c):
     pr = (c.ws.get("probe") or {})
     if pr.get("bad_streak", 0) >= 1:
         out.append(F("handler_probe", "crit", "손님 응대 시험 실패", {"last": pr.get("last")}, "응대 도구 오류"))
-    od = {}                                              # the order test is a goal on the scorecard and task #32
-    if od and od.get("passed", 0) < od.get("total", 0):
-        out.append(F("handler_orders", "info", f"여러 품목 주문 시험 v{od.get('version')} {od.get('passed')}/{od.get('total')}",
-                     {"failed": od.get("failed")[:5] if od.get("failed") else []}, "",
-                     {"kind": "task", "task": {"text": "여러 품목 주문 시험 실패 문장: " + " | ".join((od.get("failed") or [])[:4]),
-                                               "check": "orders_pass", "args": {"min": od.get("total")}}}))
+    # 11-26 22:55 (audit): when v26 dropped the order test from 12/18 to 1/18 only a warn and one chat line went out and the
+    # regression lasted ~4 h. A drop of 3+ below the best is now crit, with a task unless an orders_pass task is open.
+    oc = c.ws.get("orders") or {}
+    od = oc.get("last") or {}
+    best = int(oc.get("best") or 0)
+    if od and best and od.get("passed", 0) <= best - 3:
+        import tasks as T
+        busy = any(t.get("status") == "open" and t.get("check") == "orders_pass" for t in T.load(c.cfg))
+        tl = od.get("tool") or f"shop_a2a v{od.get('version')}"
+        act = {"kind": "none"} if busy else {"kind": "task", "task": {
+            "text": f"[운영 감시] {tl} 뒤 여러 품목 주문 시험 {od.get('passed')}/{od.get('total')} (최고 {best}). 실패 문장: "
+                    + " | ".join((od.get("failed") or [])[:3]) + ". 다음 작업 시간에 가장 먼저 고치거나 직전 판으로 되돌리세요.",
+            "check": "orders_pass", "args": {"min": best}}}
+        out.append(F("handler_orders", "crit", f"여러 품목 주문 시험 회귀: {tl} {od.get('passed')}/{od.get('total')} (최고 {best})",
+                     {"failed": (od.get("failed") or [])[:5]}, "새 응대 도구 판이 여러 품목 답을 깨뜨림", act))
     mg = (c.ws.get("multi") or {}).get("last") or {}
     if mg.get("verdict") == "rollback":
         out.append(F("handler_multi", "crit", "여러 품목 판매가 손해", {"why": mg.get("why")}, "", {"kind": "none", "note": "watch가 롤백 지시함"}))
