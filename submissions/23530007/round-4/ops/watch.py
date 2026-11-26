@@ -1005,6 +1005,7 @@ class Watch:
             for g in ("fresh", "long_life", "goods"):
                 if isinstance(old.get(g), dict):
                     P["price"][g] = old[g]
+            P["price"]["match_over"] = 0.0                # option 2 off too: back to just under the cheapest rival
             why = f"우리 1시간 거래가 2시간 연속 1위 경쟁 가게보다 적음 → 이전 가격으로 되돌림 (시간별 뒤짐: {behind})"
         else:
             why = f"6시간 종료: A/B 끔, 가격 수준은 pricer가 정한 값 유지 (시간별 뒤짐: {behind})"

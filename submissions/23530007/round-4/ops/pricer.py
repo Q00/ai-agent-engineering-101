@@ -216,6 +216,15 @@ def run(cfg, dry=False):
         last[g] = now
     if price.get("match_on", True):
         new_match = rival_match(cfg, now)
+        # user 11-26 (option 2): sell a little above the cheapest rival; price.match_over is added to every rival price
+        # we match (the handler caps at match - match_gap, so 0.04 over and 0.01 gap = 3 points above the rival)
+        over = float(price.get("match_over") or 0)
+        if over:
+            for row in new_match.values():
+                for k in ("A", "B", "C", "*"):
+                    if isinstance(row.get(k), (int, float)):
+                        row[k] = round(min(1.0, row[k] + over), 3)
+                row["over"] = over
         old_match = price.get("match") or {}
         moved = [s for s in set(new_match) | set(old_match)
                  if abs(float((new_match.get(s) or {}).get("*") or 0) - float((old_match.get(s) or {}).get("*") or 0)) >= 0.02

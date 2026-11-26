@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 427,
+  "version": 428,
   "price": {
     "long_life": {
       "d14": 1.0,
@@ -48,151 +48,168 @@
     },
     "match": {
       "Gab7c8b3d": {
-        "*": 0.623,
-        "n": 16,
+        "B": 0.663,
+        "*": 0.666,
+        "n": 18,
         "by": "SUNGJINHO",
-        "A": 0.712
+        "A": 0.752,
+        "over": 0.04
       },
       "G02f9f99c": {
-        "B": 0.585,
-        "*": 0.579,
+        "B": 0.625,
+        "*": 0.619,
         "n": 15,
-        "by": "SUNGJINHO"
+        "by": "SUNGJINHO",
+        "over": 0.04
       },
       "G159be1f8": {
-        "C": 0.48,
-        "B": 0.661,
-        "*": 0.759,
+        "C": 0.52,
+        "B": 0.701,
+        "*": 0.799,
         "n": 13,
         "by": "SUNGJINHO",
-        "A": 0.759
+        "A": 0.799,
+        "over": 0.04
       },
       "G0746760c": {
-        "B": 0.574,
-        "*": 0.591,
+        "B": 0.614,
+        "*": 0.631,
         "n": 12,
         "by": "SUNGJINHO",
-        "A": 0.783
-      },
-      "G045659e8": {
-        "B": 0.66,
-        "*": 0.66,
-        "n": 9,
-        "by": "SUNGJINHO"
+        "A": 0.823,
+        "over": 0.04
       },
       "G0d8316fb": {
-        "B": 0.66,
-        "*": 0.66,
+        "*": 0.7,
         "n": 8,
-        "by": "SUNGJINHO"
+        "by": "SUNGJINHO",
+        "B": 0.7,
+        "over": 0.04
       },
-      "G00c60e91": {
-        "B": 0.579,
-        "*": 0.579,
-        "n": 7,
-        "by": "SUNGJINHO"
-      },
-      "G35745411": {
-        "B": 0.653,
-        "*": 0.653,
-        "n": 7,
-        "by": "골목상회"
-      },
-      "G00b8acf0": {
-        "*": 0.795,
-        "n": 6,
-        "by": "골목상회",
-        "A": 0.915,
-        "C": 0.554
+      "G045659e8": {
+        "B": 0.7,
+        "*": 0.7,
+        "n": 8,
+        "by": "SUNGJINHO",
+        "over": 0.04
       },
       "G3c4127d8": {
-        "B": 0.597,
-        "*": 0.597,
+        "B": 0.637,
+        "*": 0.637,
+        "n": 8,
+        "by": "골목상회",
+        "over": 0.04
+      },
+      "G35745411": {
+        "B": 0.598,
+        "*": 0.598,
+        "n": 8,
+        "by": "로얄 서클(Royal Circle)",
+        "over": 0.04
+      },
+      "G00c60e91": {
+        "B": 0.619,
+        "*": 0.619,
+        "n": 7,
+        "by": "SUNGJINHO",
+        "over": 0.04
+      },
+      "G00b8acf0": {
+        "*": 0.835,
         "n": 6,
-        "by": "골목상회"
+        "by": "골목상회",
+        "A": 0.955,
+        "C": 0.594,
+        "over": 0.04
       },
       "G36ca7485": {
-        "B": 0.596,
-        "*": 0.596,
+        "B": 0.636,
+        "*": 0.636,
         "n": 5,
-        "by": "ddolcom 만물상"
+        "by": "ddolcom 만물상",
+        "over": 0.04
       },
       "G6e208aec": {
-        "A": 0.757,
-        "*": 0.745,
+        "A": 0.797,
+        "*": 0.785,
         "n": 3,
-        "by": "SUNGJINHO"
+        "by": "SUNGJINHO",
+        "over": 0.04
       },
-      "Ge30dbaab": {
-        "B": 0.662,
-        "*": 0.662,
-        "n": 2,
-        "by": "cheapest-in-town"
+      "G82c2dc86": {
+        "B": 0.598,
+        "*": 0.598,
+        "n": 3,
+        "by": "로얄 서클(Royal Circle)",
+        "over": 0.04
       },
       "G2b27288a": {
-        "*": 0.873,
+        "*": 0.913,
         "n": 2,
-        "by": "SUNGJINHO"
+        "by": "SUNGJINHO",
+        "over": 0.04
       },
       "G5e1cf31d": {
-        "B": 0.55,
-        "*": 0.55,
+        "B": 0.59,
+        "*": 0.59,
         "n": 2,
-        "by": "ddolcom 만물상"
+        "by": "ddolcom 만물상",
+        "over": 0.04
       }
     },
     "match_gap": 0.02,
     "match_min_margin": 1.1,
     "market_avg": {
-      "G35745411": {
-        "avg": 6360,
-        "n": 17
+      "Gab7c8b3d": {
+        "avg": 7930,
+        "n": 25
       },
-      "G36ca7485": {
-        "avg": 4890,
-        "n": 6
+      "G0746760c": {
+        "avg": 3140,
+        "n": 25
       },
       "G0d8316fb": {
         "avg": 7110,
         "n": 10
       },
-      "Gab7c8b3d": {
-        "avg": 8020,
-        "n": 24
+      "G02f9f99c": {
+        "avg": 8760,
+        "n": 19
       },
       "G045659e8": {
-        "avg": 6950,
-        "n": 11
-      },
-      "G0746760c": {
-        "avg": 3170,
-        "n": 24
-      },
-      "G02f9f99c": {
-        "avg": 8690,
-        "n": 17
+        "avg": 6890,
+        "n": 10
       },
       "G3c4127d8": {
-        "avg": 4990,
-        "n": 13
+        "avg": 4970,
+        "n": 15
       },
       "G00b8acf0": {
         "avg": 3720,
         "n": 10
       },
       "G00c60e91": {
-        "avg": 5970,
-        "n": 7
+        "avg": 5990,
+        "n": 8
       },
       "G159be1f8": {
         "avg": 2500,
-        "n": 31
+        "n": 32
+      },
+      "G35745411": {
+        "avg": 6540,
+        "n": 15
       },
       "G82c2dc86": {
-        "avg": 4060,
+        "avg": 4300,
+        "n": 6
+      },
+      "G36ca7485": {
+        "avg": 5410,
         "n": 5
       }
-    }
+    },
+    "match_over": 0.04
   },
   "hold_seconds": 240,
   "stock": {
@@ -235,8 +252,8 @@
     ]
   },
   "forum_minutes": 5,
-  "updated": "2026-11-26T08:28:53+09:00",
-  "updated_by": "operator",
+  "updated": "2026-11-26T17:36:16+09:00",
+  "updated_by": "pricer",
   "shelf": {
     "min_units": 260,
     "rival_ratio": 0.6,
@@ -316,7 +333,7 @@
     "judge": "logs/rank_track.jsonl every 30 min; ops/rank_track.py; stop if 1h deals fall below the top rival for 2 h"
   },
   "price_test": {
-    "start": 1795678178,
+    "start": 1795682169,
     "by": "user 11-26 07:40",
     "old": {
       "fresh": {
@@ -338,7 +355,12 @@
     },
     "what": "level +0.05 on fresh/long_life/goods; arm 1 (half the customers) keeps the old prices via arm_gap 0.05; pricer moves the level to the arm that earns more per offer",
     "guard": "revert if our 1 h deals are below the top rival's in 2 consecutive full hours",
-    "end": "after 6 h arm_gap 0, the level stays where the pricer left it"
+    "end": "after 6 h arm_gap 0, the level stays where the pricer left it",
+    "phase2": {
+      "start": 1795682169,
+      "what": "match_over 0.04: matched SKUs about 3 points above the cheapest rival (mostly SUNGJINHO)",
+      "by": "user 11-26 option 2"
+    }
   },
   "member": {
     "loyal_discount": 0.03,
