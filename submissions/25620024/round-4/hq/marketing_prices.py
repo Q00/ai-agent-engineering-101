@@ -12,7 +12,7 @@ products); the review team studies people (review_team.py). From the public ledg
   <dir>/data/sellers.json       what other shops advertise on the forum (posts, promotions, prices by product family)
 It sets no price and buys nothing. The same run starts the other HQ jobs (app status, review team, supply bell).
 """
-import argparse
+import math, argparse
 import json
 import statistics
 import time
@@ -109,7 +109,10 @@ def main():
         stock = next((x.get("stock") or {} for x in get(f"{a.market}/api/shops")["shops"] if x["name"] == a.name), {})
     except Exception:
         stock = None
-    plan = buy_plan(root, rows, state.get("ours", {}), now, stock, catalog)
+    oth = [s["ts"] for s in state["sales"] if state["shops"].get(s["shop"]) != a.name]
+    late, early = sum(1 for t in oth if t > now - 2 * 3600) / 2, sum(1 for t in oth if now - 6 * 3600 < t <= now - 2 * 3600) / 4
+    trend = min(1.2, max(0.5, late / early)) if early else 1.0           # the whole market, last 2 h against the 4 h before
+    plan = buy_plan(root, rows, state.get("ours", {}), now, stock, catalog, trend)
     product_db(root, rows, sheet, state.get("ours", {}), stock or {}, catalog, plan, now)
     try:
         sw = seller_watch(root, a.market, a.name, now)
@@ -217,6 +220,7 @@ def cash_ledger(hq, market, name, shops):
     p = hq / "cash_state.json"
     try: st = json.loads(p.read_text(encoding="utf-8"))
     except (OSError, ValueError): st = {"after": 0, "events": [], "units": {}}
+    if "sold" not in st: st = {"after": 0, "events": [], "units": {}, "sold": []}      # rebuilt once, with the sku of every sale
     after = st["after"]
     while True:
         rows = get(f"{market}/api/ledger?after={after}")
@@ -231,6 +235,7 @@ def cash_ledger(hq, market, name, shops):
                 for u in d.get("units") or []: st["units"][u] = (d.get("total") or 0) / max(1, len(d["units"]))
             elif k == "settle" and shops.get(str(d.get("shop", "")).rstrip("/")) == name:
                 st["events"].append([x["ts"], "sale", (d.get("amount") or 0) - (d.get("shop_fee") or 0)])
+                st["sold"].append([x["ts"], d.get("sku"), d.get("grade"), (d.get("amount") or 0) - (d.get("shop_fee") or 0)])
                 st["units"].pop(d.get("unit"), None)
             elif k == "expire" and (d.get("shop") == name or shops.get(str(d.get("shop", "")).rstrip("/")) == name):
                 for u in d.get("units") or []: st["units"].pop(u, None)
@@ -252,7 +257,7 @@ def family(name):
     return next((f.strip() for f in FAMILIES if f in str(name)), None)
 
 
-def buy_plan(root, top, ours, now, stock=None, catalog=None):
+def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0):
     """The rule-based buy plan the shop's supply tool executes (HQ rule, no model). An item qualifies when it is food,
     lists at or under policy.stock.never... and prefer limits, sold at least MIN_SOLD times in the window at other
     shops, and its market median leaves our floor margin even at a pessimistic cost. We hold at most one lot of an
@@ -265,23 +270,39 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None):
     cap_window = int(st.get("max_per_window", 100000))
     # Owner, 11-26 06:00: buy no more in six hours than the shop sold in six hours (the 400,000-a-day cap was never
     # enforced and 1,004,394 went out in 24 hours). A small floor keeps an empty shop from never buying again.
-    rev6 = bought6 = cash_round = 0
-    spend_ratio = 1.0
+    # Owner, 11-26 19:30: how much to buy comes from where the cash is heading, not from a fixed floor. From the ledger:
+    # each SKU's own sales an hour (6 h and 12 h, bent by the market's trend) and what an A/B unit of it brought in. What
+    # that demand would bring in over six hours is the money there is to spend (70% of it while the round's cash is
+    # under zero, owner 08:25); what was already paid in six hours comes off. An SKU gets only the units it should sell in
+    # the next hours, less what is on the shelf. (A sold unit made +2,188 at grade A, +1,314 at B, -134 at C; a quarter
+    # of what supply draws is C; and the 20,000-a-window floor alone could spend 360,000 in six hours.)
+    rev6 = bought6 = cash_round = potential = 0
+    spend_ratio, rate, avg_net, c_units = 1.0, {}, {}, {}
     try:
-        cash_round = sales6 = 0
-        for ts, kind, amt in json.loads((root / "hq" / "cash_state.json").read_text(encoding="utf-8"))["events"]:   # the ledger, not our book
+        cs = json.loads((root / "hq" / "cash_state.json").read_text(encoding="utf-8"))
+        sales6 = 0
+        for ts, kind, amt in cs["events"]:
             cash_round += amt if kind == "sale" else -amt if kind == "supply" else 0
             if ts > now - 6 * 3600:
                 if kind == "sale": rev6 += amt; sales6 += 1
                 elif kind == "supply": bought6 += amt
-        # Owner, 11-26 08:25: while the round's cash is under zero, spend only 70% of six-hour sales (the shelf holds more
-        # at cost than the deficit). Back to 100% when cash is above zero, or when six-hour sales fall under the stop line.
+        s6, s12, nsum, ncnt = {}, {}, {}, {}
+        for ts, sku, grade, net in cs.get("sold", []):
+            if ts > now - 12 * 3600: s12[sku] = s12.get(sku, 0) + 1
+            if ts > now - 6 * 3600: s6[sku] = s6.get(sku, 0) + 1
+            if grade in ("A", "B"): nsum[sku] = nsum.get(sku, 0) + net; ncnt[sku] = ncnt.get(sku, 0) + 1
+        avg_net = {k: nsum[k] / ncnt[k] for k in nsum}
+        rate = {k: (s6.get(k, 0) / 6 + s12[k] / 12) / 2 * trend for k in s12}           # units an hour
+        potential = sum(r * 6 * avg_net.get(k, 0) for k, r in rate.items())
         tight = cash_round < 0 and sales6 >= int(st.get("spend_ratio_stop_sales_6h", 35))
         spend_ratio = float(st.get("spend_ratio", 1.0)) if tight else 1.0
-        rev6 *= spend_ratio
+        names = {(catalog or {}).get(k, {}).get("name"): k for k in (stock or {})}
+        for x in json.loads((root / "app" / "live.json").read_text(encoding="utf-8")).get("stock", []):
+            if x.get("grade") == "C" and names.get(x.get("name")): c_units[names[x["name"]]] = c_units.get(names[x["name"]], 0) + x.get("count", 0)
+        empty = sum((stock or {}).values()) - sum(c_units.values()) < int(st.get("empty_shelf_units", 10))   # almost no A/B left: the floor applies
         if st.get("max_spend_6h") == "revenue_6h":
-            cap_window = int(min(cap_window, max(int(st.get("spend_floor_per_window", 20000)), rev6 - bought6)))
-    except (OSError, ValueError):
+            cap_window = int(min(cap_window, max(int(st.get("spend_floor_per_window", 20000)) if empty else 0, spend_ratio * potential - bought6)))
+    except (OSError, ValueError, KeyError):
         pass
     max_skus = int((st.get("sku_count") or [10, 30])[1])
     try: lev = {k: v["value"] for k, v in json.loads((root / "hq" / "levers.json").read_text(encoding="utf-8")).items()}
@@ -340,6 +361,16 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None):
             continue                                                     # HQ: no new SKUs until sales are normal
         d = depth_of(t["sku"])
         n = min(qty, d - have[t["sku"]]) if t["sku"] in selling else min(d, 4) if t["sku"] in sold_out else qty
+        proven = t["sku"] in sold_out or t["sku"] in selling
+        if proven and rate:
+            r, hours = rate.get(t["sku"], 0), 4 if 0 < shelf.get(t["sku"], 0) <= 24 else 6
+            sellable = have.get(t["sku"], 0) - 0.5 * c_units.get(t["sku"], 0)          # a C unit sells about half as readily
+            need = math.ceil(r * hours - sellable) if r else (1 if sellable <= 0 else 0)   # not sold in 12 h: one unit, to ask the market again
+            if need <= 0:
+                continue                                 # the shelf already covers what should sell
+            if 0.85 * avg_net.get(t["sku"], t["median_price"] * 0.97 * 0.96 - 210) - expect - GAS_SHARE <= 0:
+                continue                                 # with one unit in four drawn at grade C, it does not pay
+            n = min(n, need)
         f = family(t["name"])
         if f:                                            # the family's units on the shelf and already in this plan count
             room = d - fam.get(f, 0)
@@ -359,7 +390,9 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None):
                       else "new: sells often at other shops"})
         if asked and t["sku"] not in ours and t["sku"] not in sold_out and t["sku"] not in selling: trials += 1
     return {"generated_at": int(now), "valid_seconds": 2400, "by": "HQ marketing rule (no model)",
-            "max_total_credits": cap_window, "revenue_6h": int(rev6), "bought_6h": int(bought6), "spend_ratio": spend_ratio, "cash_round": int(cash_round), "max_stock_cost": int(st.get("max_stock_cost", 600000)),
+            "max_total_credits": cap_window, "revenue_6h": int(rev6), "bought_6h": int(bought6), "spend_ratio": spend_ratio, "cash_round": int(cash_round),
+            "projection": {"market_trend": round(trend, 2), "demand_in_6h": int(potential), "may_spend_6h": int(spend_ratio * potential),
+                           "already_spent_6h": int(bought6), "this_plan": int(total), "cash_round_in_6h": int(cash_round + potential - total)}, "max_stock_cost": int(st.get("max_stock_cost", 600000)),
             "gap_seconds": 11, "held_by_ledger": sorted(held), "event_within_2h": bool(event), "depth": depth, "event_extra": extra, "items": items}
 
 

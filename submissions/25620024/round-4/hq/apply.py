@@ -127,7 +127,9 @@ def main():
 
     closed = [s for s in state.values() if s.get("event") in ("kept", "reverted", "failed", "unclear", "not_done")]
     todo = [t for t in jl(root / "hq" / "hq_todo.jsonl") if not t.get("done")]
-    view = {"at": time.strftime("%m-%d %H:%M", time.gmtime(now + 9 * 3600)),
+    try: proj = json.loads((root / "data" / "buy_plan.json").read_text(encoding="utf-8")).get("projection")
+    except (OSError, ValueError): proj = None
+    view = {"at": time.strftime("%m-%d %H:%M", time.gmtime(now + 9 * 3600)), "projection": proj, "cash_round": (h6 or {}).get("cash_net_round"),
             "levers": {k: {x: v[x] for x in ("value", "min", "max", "step", "what")} for k, v in levers.items()},
             "open": [{k: s.get(k) for k in ("id", "at", "event", "kind", "lever", "from", "to", "tool", "what", "check")} for s in state.values()
                      if s.get("event") in ("applied", "open_tool", "executed", "waiting_owner")],

@@ -352,6 +352,11 @@ function panel() {
       <div class="credit" style="margin:0 0 6px">감지 → 이해·진단 → 상품 → 상호작용 → 평판 → 다시 감지</div>`;
     if (lp) {
       const evk = {applied: '적용 중', open_tool: '지점장 대기', executed: '실행됨', waiting_owner: '승인 대기', kept: '유지', reverted: '되돌림', failed: '실패', unclear: '모름', not_done: '미실행', rejected: '거절', todo: '사장님 대기', expired: '만료'};
+      const P = lp.projection;
+      if (P) h += `<div class="h">현금 전망 (앞으로 6시간)</div><div class="kpis"><div class="kpi"><span>지금 누적 현금</span><b>${won(lp.cash_round)}</b><small>판매 − 수수료 − 매입</small></div>
+        <div class="kpi"><span>6시간 뒤 전망</span><b>${won(P.cash_round_in_6h)}</b><small>수요가 이어지면</small></div>
+        <div class="kpi"><span>들어올 돈</span><b>${won(P.demand_in_6h)}</b><small>품목별 판매 속도 · 시장 추세 ${P.market_trend}</small></div>
+        <div class="kpi"><span>쓸 수 있는 돈</span><b>${won(Math.max(0, P.may_spend_6h - P.already_spent_6h))}</b><small>이미 쓴 ${won(P.already_spent_6h)}</small></div></div>`;
       h += `<div class="h">스스로 고치는 중<small style="font-weight:400;color:var(--text-mute)"> · ${esc(lp.at)}</small></div>`
         + rowsHtml(Object.entries(lp.levers || {}).map(([k, v]) => `<div><div class="l">${esc(v.what)}<small>${esc(k)} · 범위 ${v.min}~${v.max}</small></div><div class="r"><b>${v.value}</b></div></div>`), '')
         + rowsHtml((lp.recent || []).map(s => `<div><div class="l"><small>${esc(s.at || '')} · ${esc(s.kind || '')}${s.lever ? ' · ' + esc(s.lever) + ' → ' + s.to : ''}${s.by ? ' · ' + esc(s.by) : ''}${s.why ? ' · ' + esc(s.why) : ''}</small>${esc((s.what || '').slice(0, 110))}</div><div class="r"><span class="tag">${evk[s.event] || esc(s.event)}</span></div></div>`), '아직 실행된 제안이 없습니다')
