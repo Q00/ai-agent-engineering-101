@@ -1,12 +1,16 @@
 """Keep approved forum outreach moving through the existing official Shop agent."""
 
 from argparse import ArgumentParser
+from datetime import datetime
 import json
+import sqlite3
 import time
 from urllib.request import Request, urlopen
 
 from rank_watch import RUNTIME, get
-from shop.campaign import FORUM_GAP
+from shop.campaign import FORUM_GAP, campaign_terms
+from shop.presence import KST
+from shop.store import Store
 
 
 SHOP = "seochanit"
@@ -28,7 +32,32 @@ def due_at(posts, now, last_signal):
     return int(max(last_signal, max(own, default=0))) + FORUM_GAP + 3
 
 
-def operator_text(slot):
+def campaign_waiting(posts, sku, now, state):
+    """Reserve the next forum slot for an active checkout-backed launch announcement."""
+    if not sku or not state.is_file():
+        return None
+    term = campaign_terms(Store(state), "4", [sku], now).get(sku)
+    if not term or not term["event_ref"].startswith(f"conversion:{sku}:"):
+        return None
+    price = f"{term['price']:,} credits"
+    end = datetime.fromtimestamp(term["valid_until"], KST).strftime("%m-%d %H:%M KST")
+    already_posted = any(
+        post.get("author") == SHOP and post.get("role") == "shop" and post.get("round") == 4
+        and isinstance(post.get("text"), str) and post["text"].startswith("[마감임박]")
+        and all(value in post["text"] for value in (sku, price, end))
+        for post in posts if isinstance(post, dict)
+    )
+    return None if already_posted else sku
+
+
+def operator_text(slot, campaign_sku=None):
+    if campaign_sku:
+        return (
+            f"승인된 판매 행사 게시 시각 {slot}. 일반 안내보다 기존 checkout과 연동된 이번 할인 글을 먼저 게시하세요. "
+            f"sell_campaign에 sku={campaign_sku}를 넣고 action=ready이면 현재 반환된 post.text 그대로 사용하세요. "
+            "같은 SKU·금액·종료 시각의 글이 이미 있는지 공식 포럼에서 확인하고, 새 글이면 forum_ops에 refs=[]로 한 건 게시하세요. "
+            "429이면 서버가 안내한 시각을 기다리세요. 실제 구매 수락·정산을 우선하세요."
+        )
     angle = ("상품의 실제 쓰임새와 한 묶음의 기준가", "필요한 상품명과 시각으로 문의하는 방법",
              "재고 확인부터 같은 대화에서 결제까지 이어가는 방법")[slot % 3]
     return (
@@ -43,9 +72,9 @@ def operator_text(slot):
     )
 
 
-def notify(slot):
+def notify(slot, campaign_sku=None):
     request = Request(f"{APP}/api/chat", method="POST",
-                      data=json.dumps({"user": "operator", "text": operator_text(slot)}, ensure_ascii=False).encode("utf-8"),
+                      data=json.dumps({"user": "operator", "text": operator_text(slot, campaign_sku)}, ensure_ascii=False).encode("utf-8"),
                       headers={"Content-Type": "application/json; charset=utf-8"})
     with urlopen(request, timeout=12) as response:
         return response.status
@@ -60,6 +89,7 @@ def checkpoint(now):
 def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--watch", action="store_true", help="Dispatch a due promotion to the local Shop agent")
+    parser.add_argument("--sale-campaign", metavar="SKU", help="Prioritize the active launch campaign for this SKU")
     args = parser.parse_args()
     RUNTIME.mkdir(exist_ok=True)
     now = int(time.time())
@@ -73,7 +103,8 @@ def main():
             if market.get("round") != 4:
                 print("Round 4 is no longer active", flush=True)
                 return 0
-            ready = due_at(get("/api/forum?limit=100"), now, last_signal)
+            posts = get("/api/forum?limit=100")
+            ready = due_at(posts, now, last_signal)
             if not args.watch:
                 print(json.dumps({"now": now, "next_check": ready}), flush=True)
                 return 0
@@ -81,15 +112,16 @@ def main():
                 with urlopen(f"{APP}/api/state", timeout=5) as response:
                     if json.load(response).get("agent") != SHOP:
                         raise ValueError("the configured mini-app is not this Shop")
+                campaign = campaign_waiting(posts, args.sale_campaign, now, RUNTIME / "negotiation" / "state.sqlite3")
                 checkpoint(now)
                 last_signal = now
                 print(json.dumps({"at": now, "event": "operator_nudge", "slot": now // FORUM_GAP}), flush=True)
                 try:
-                    notify(now // FORUM_GAP)
+                    notify(now // FORUM_GAP, campaign)
                 except TimeoutError:
                     # The official mini-app waits for a reply long after it enqueues the message.
                     print("Shop reply pending", flush=True)
-        except (OSError, ValueError, KeyError) as error:
+        except (OSError, ValueError, KeyError, sqlite3.OperationalError) as error:
             print(f"Promotion check delayed ({type(error).__name__})", flush=True)
             if not args.watch:
                 return 1

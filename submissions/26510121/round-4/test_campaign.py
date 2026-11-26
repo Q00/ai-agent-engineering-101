@@ -96,7 +96,12 @@ class CampaignTests(unittest.TestCase):
                 self.assertTrue(text.startswith("[마감임박]"))
                 self.assertIn("5,415 credits", text)
                 self.assertNotIn("3팩", text)
-                self.assertEqual(local_conversion_campaign(packet)["action"], "campaign_active")
+                # A 429 retry reuses the original discount window and forum copy.
+                retry = local_conversion_campaign(dict(packet, now=101, observed_at=101))
+                self.assertEqual(retry["action"], "ready")
+                self.assertEqual(retry["valid_until"], ready["valid_until"])
+                self.assertEqual(retry["post"]["text"], text)
+                self.assertEqual(retry["post"]["fingerprint"], ready["post"]["fingerprint"])
                 sign = Mock(return_value="jwt")
                 response = local_stock_a2a(dict(packet, shop="fixture", shop_url="https://example.invalid",
                                                 args={"task_id": "customer", "history": [], "data": None,

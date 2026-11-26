@@ -287,22 +287,26 @@ def local_conversion_campaign(packet):
     price = (95 * regular + 99) // 100
     store = prepare_store()
     end = now + 20 * 60
+    event = f"conversion:{sku}:{now}"
     active = campaign_terms(store, normalized["epoch"], [sku], now).get(sku)
     if active:
-        return {"action": "campaign_active", "price": active["price"], "valid_until": active["valid_until"]}
+        if not active["event_ref"].startswith(f"conversion:{sku}:") or active["price"] != price:
+            return {"action": "campaign_active", "price": active["price"], "valid_until": active["valid_until"]}
+        event, end = active["event_ref"], active["valid_until"]
     market = replace(Market(**normalized), closes_at=end)
-    event = f"conversion:{sku}:{now}"
     result = register_campaign_batch(store, market, sku=sku, price=price, inventory=inventory,
                                      observed_at=observed, now=now, valid_until=end, event_ref=event)
-    if result["action"] != "ready":
+    if result["action"] not in {"ready", "already_registered"}:
         return result
+    if result["available"] < 2:
+        return {**result, "action": "needs_more_stock"}
     name = next((row["name"] for row in rows if isinstance(row.get("name"), str) and row["name"].strip()), sku)
     item = PublicItem(sku, name, result["available"], observed, observed + 30, event, regular)
     draft = campaign_post("flash", [item], now, card_url=card_url, event_ref=event, sale_active=True,
                            valid_until=end, live_prices={sku: price})
     if draft is None:
         return {"action": "campaign_active", "price": price, "valid_until": end}
-    return {**result, "post": draft}
+    return {**result, "action": "ready", "post": draft}
 
 
 def local_campaign_availability(packet):
