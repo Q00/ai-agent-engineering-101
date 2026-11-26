@@ -24,7 +24,7 @@ CODEX_HOME = os.environ.get("CODEX_HOME", "/root/.codex-market")
 # until 11-26 04:00 the model wrote free-text pass lines about numbers nobody records, and all 34 verdicts were "unclear".
 KEYS = ["visits", "quoted", "sales", "revenue", "conversion", "checkout_refused", "no_answer", "missing", "deferred", "share",
         "rank", "reviews", "regulars", "stock_skus", "stock_units", "forum_mentions", "forum_mention_share",
-        "cash_net_6h", "cash_net_round", "inv_cost", "expired_6h", "bought_6h"]
+        "cash_net_6h", "cash_net_round", "inv_cost", "expired_6h", "bought_6h", "missing_food"]
 LEVERS = ["", "core_depth", "needs_trials_per_window", "needs_people"]
 SCHEMA = {"type": "object", "additionalProperties": False, "required": ["summary", "verdicts", "proposals"], "properties": {
     "summary": {"type": "string"},
@@ -151,6 +151,10 @@ def main():
         "stock on the shelf is cash not yet earned back and 12 units have expired here. So the goal is cash_net_round above "
         "zero while service stays good; a proposal that sells more by buying more is not an improvement unless cash_net_6h "
         "rises. The owner's rule: six-hour buying stays within six-hour sales.\n\n"
+        "missing counts every request we could not serve; missing_other is non-food (fridges, detergent, pet food), which "
+        "this food shop will not stock, so judge the stock by missing_food only. The branch manager did not carry out ten "
+        "tool proposals in a row on 11-26: propose at most ONE tool change a run, the one with the largest effect, and say "
+        "exactly which function to change and how.\n\n"
         "How a customer chooses a shop (fixed facts): the shop list shows each shop's name, its count of units in stock and "
         "its two newest reviews; the forum shows about the 11 newest posts, first 240 characters; the customer's own memory "
         "of each shop; what a neighbour said. Customers do not read the skills on the shop card.\n\n"

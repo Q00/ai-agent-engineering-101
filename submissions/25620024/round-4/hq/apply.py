@@ -108,7 +108,8 @@ def main():
                 emit(pid, "not_done", why="no passed forge_tool in 6 hours")
                 if not a.dry:
                     with (root / "hq" / "hq_todo.jsonl").open("a", encoding="utf-8") as f:
-                        f.write(json.dumps({"ts": int(now), "id": pid, "what": "지점장이 6시간 안에 하지 않은 도구 수정: " + s.get("what", ""), "done": False}, ensure_ascii=False) + "\n")
+                        f.write(json.dumps({"ts": int(now), "id": pid, "what": "지점장이 6시간 안에 하지 않은 도구 수정: " + s.get("what", ""), "done": False,
+                                            "hold": True}, ensure_ascii=False) + "\n")       # kept on file, not on the owner's list (12 piled up on 11-26)
         ev = state[pid].get("event")
         if ev in ("applied", "executed") and age >= JUDGE_AFTER:
             verdict, v = judge(s.get("check"), h6)
@@ -126,7 +127,7 @@ def main():
             emit(pid, "expired", why="no owner answer in 24 hours")
 
     closed = [s for s in state.values() if s.get("event") in ("kept", "reverted", "failed", "unclear", "not_done")]
-    todo = [t for t in jl(root / "hq" / "hq_todo.jsonl") if not t.get("done")]
+    todo = [t for t in jl(root / "hq" / "hq_todo.jsonl") if not t.get("done") and not t.get("hold")]
     try: proj = json.loads((root / "data" / "buy_plan.json").read_text(encoding="utf-8")).get("projection")
     except (OSError, ValueError): proj = None
     view = {"at": time.strftime("%m-%d %H:%M", time.gmtime(now + 9 * 3600)), "projection": proj, "cash_round": (h6 or {}).get("cash_net_round"),

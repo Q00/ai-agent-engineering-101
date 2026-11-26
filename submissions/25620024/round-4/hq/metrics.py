@@ -28,6 +28,8 @@ from pathlib import Path
 NOT_CUSTOMERS = ("test", "운영자-점검", "서명-점검", "사장님", "본사-SCM", "None", "")
 REFUSED = re.compile(r"거절됐|거부됐|유효하지 않|not signed|서명이 맞지|서명과 일치하지|서명 불일치")
 CERT = re.compile(r"null|보증도 0|보증이 0|등급 확인이 (안|조금 헷갈)")
+NONFOOD = re.compile(r"냉장고|세탁|건조기|세제|청소|티슈|크리넥스|화장지|휴지|사료|휴대전화|휴대폰|스마트폰|컴퓨터|노트북|모니터|셔틀콕|가전|TV|텔레비전|"
+                     r"에어컨|전자레인지|밥솥|청소기|샴푸|치약|비누|기저귀|물티슈|가구|소파|침대|의자|책상|운동화|신발|옷|장난감|배터리|충전기|이어폰")
 REFUND = re.compile(r"환불(해|을? ?(요청|부탁|받)|이 필요| 처리)")   # a request, not the word (another shop asked about our refund policy)
 
 
@@ -65,6 +67,9 @@ def window(visits, sales, market, quotes_by, t0, t1):
             "fallback": step.get("fallback", 0), "deferred": sum(1 for x in v if x.get("result") == "defer"),
             "refund_asked": sum(1 for x in v if REFUND.search(x.get("text", ""))),
             "missing": sum(1 for x in v if x.get("result") == "missing"),
+            # we sell food: a fridge we do not carry says nothing about our stock (11-26: 42% of visits were 'missing', mostly non-food)
+            "missing_food": sum(1 for x in v if x.get("result") == "missing" and not NONFOOD.search(x.get("text", ""))),
+            "missing_other": sum(1 for x in v if x.get("result") == "missing" and NONFOOD.search(x.get("text", ""))),
             "market_sales": mk, "share": round(len(s) / (mk + len(s)), 3) if mk + len(s) else None}
 
 
@@ -168,7 +173,7 @@ def main():
     for e in ch: st_by.setdefault(e["id"], {}).update(e)
     closed = [s for s in st_by.values() if s.get("event") in ("kept", "reverted", "failed", "unclear", "not_done")][-10:]
     waiting = [s for s in st_by.values() if s.get("event") == "waiting_owner" and now - s["ts"] > 3 * 3600]
-    todo = [t for t in jl(root / "hq" / "hq_todo.jsonl") if not t.get("done")]
+    todo = [t for t in jl(root / "hq" / "hq_todo.jsonl") if not t.get("done") and not t.get("hold")]
 
     alarms = []
     if len(supply) >= 5 and not any(b.get("status") == "bought" for b in supply) and sum("429" in str(b.get("skipped")) for b in supply) >= 5:
@@ -179,7 +184,7 @@ def main():
         alarms.append(("verdict_unclear", f"최근 판정 {len(closed)}건 중 절반 넘게 모름·미실행"))
     bought_6h = int(sum(a for ts, k, a in ev if k == "supply" and ts > now - 6 * 3600))
     h6["bought_6h"] = bought_6h
-    if bought_6h > h6["revenue"] * 1.1 + int(pol.get("spend_floor_per_window", 20000)):      # owner 11-26: six-hour buying within six-hour sales
+    if bought_6h > h6["revenue"] * 1.1:      # owner 11-26: six-hour buying within six-hour sales
         alarms.append(("spend_over_policy", f"6시간 매입 {bought_6h:,} > 6시간 매출 {h6['revenue']:,}: 매입 계획 확인"))
     if waiting or todo:
         alarms.append(("approval_waiting", f"사장님을 기다리는 일: 승인 {len(waiting)}건, 본사 코드 변경 {len(todo)}건 (미니앱 순환 탭)"))
