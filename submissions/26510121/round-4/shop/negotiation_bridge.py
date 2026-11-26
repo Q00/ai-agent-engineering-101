@@ -269,6 +269,41 @@ def local_campaign_batch(packet):
     return register_campaign_batch(prepare_store(), Market(**terms.pop("market")), **terms)
 
 
+def local_conversion_campaign(packet):
+    """Register one margin-checked launch offer in the same store checkout reads."""
+    normalized = local_direct_market(packet)
+    now, sku, card_url = (packet.get(key) for key in ("now", "sku", "card_url"))
+    if (normalized is None or type(now) is not int or not isinstance(sku, str) or not sku.isalnum()
+            or not isinstance(card_url, str) or not card_url.startswith("https://")):
+        return {"action": "verify_inventory"}
+    inventory, observed = packet["inventory"], packet["observed_at"]
+    units = inventory.get("units")
+    rows = [row for row in units if isinstance(row, dict) and row.get("sku") == sku] if isinstance(units, list) else []
+    prices = {row["list_price"] for row in rows if type(row.get("list_price")) is int and row["list_price"] > 0}
+    if len(prices) != 1:
+        return {"action": "verify_prices"}
+    regular = prices.pop()
+    price = (95 * regular + 99) // 100
+    store = prepare_store()
+    end = now + 20 * 60
+    active = campaign_terms(store, normalized["epoch"], [sku], now).get(sku)
+    if active:
+        return {"action": "campaign_active", "price": active["price"], "valid_until": active["valid_until"]}
+    market = replace(Market(**normalized), closes_at=end)
+    event = f"conversion:{sku}:{now}"
+    result = register_campaign_batch(store, market, sku=sku, price=price, inventory=inventory,
+                                     observed_at=observed, now=now, valid_until=end, event_ref=event)
+    if result["action"] != "ready":
+        return result
+    name = next((row["name"] for row in rows if isinstance(row.get("name"), str) and row["name"].strip()), sku)
+    item = PublicItem(sku, name, result["available"], observed, observed + 30, event, regular)
+    draft = campaign_post("flash", [item], now, card_url=card_url, event_ref=event, sale_active=True,
+                           valid_until=end, live_prices={sku: price})
+    if draft is None:
+        return {"action": "campaign_active", "price": price, "valid_until": end}
+    return {**result, "post": draft}
+
+
 def local_campaign_availability(packet):
     inventory, now = packet["inventory"], packet["now"]
     units = [row for row in inventory.get("units", ()) if isinstance(row, dict) and isinstance(row.get("unit"), str)]

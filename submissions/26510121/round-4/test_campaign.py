@@ -3,10 +3,13 @@ from dataclasses import asdict
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from shop.campaign import campaign_post, clearance_price
-from shop.negotiation_bridge import checkout_payload, local_campaign_accept, local_campaign_availability, local_campaign_batch, local_campaign_post, local_campaign_prices, record_verified_settlement, remember_checkout
+from shop.negotiation_bridge import (
+    checkout_payload, local_campaign_accept, local_campaign_availability, local_campaign_batch, local_campaign_post,
+    local_campaign_prices, local_conversion_campaign, local_stock_a2a, record_verified_settlement, remember_checkout,
+)
 from shop.policy import Market
 from shop.presence import PublicItem
 from shop.store import Conflict, Store
@@ -75,6 +78,32 @@ class CampaignTests(unittest.TestCase):
                 self.assertIn("2개, B등급, 할인가 5415", public["reply"])
                 self.assertIn("1개, B등급, 기준가 5700", public["reply"])
                 self.assertIsNone(local_campaign_post(dict(post, now=119)))
+
+    def test_conversion_campaign_registers_the_advertised_price_in_live_checkout_store(self):
+        with TemporaryDirectory() as folder:
+            store = Store(Path(folder) / "campaign.db")
+            store.initialize()
+            stock = self.stock(3)
+            for row in stock["units"]:
+                row["expires_at"] = 2000
+            stock["units"][2]["cost"] = 5300
+            packet = {"inventory": stock, "chain": {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420},
+                      "observed_at": 100, "now": 100, "sku": self.item.sku, "card_url": "https://example.invalid/card"}
+            with patch("shop.negotiation_bridge.prepare_store", return_value=store):
+                ready = local_conversion_campaign(packet)
+                self.assertEqual((ready["action"], ready["available"], ready["price"]), ("ready", 2, 5415))
+                text = ready["post"]["text"]
+                self.assertTrue(text.startswith("[마감임박]"))
+                self.assertIn("5,415 credits", text)
+                self.assertNotIn("3팩", text)
+                self.assertEqual(local_conversion_campaign(packet)["action"], "campaign_active")
+                sign = Mock(return_value="jwt")
+                response = local_stock_a2a(dict(packet, shop="fixture", shop_url="https://example.invalid",
+                                                args={"task_id": "customer", "history": [], "data": None,
+                                                      "text": "5,415 credits에 스파게티 한 묶음 구매할게요."}), sign)
+                self.assertEqual(response["data"], {"checkout_jwt": "jwt"})
+                self.assertEqual(sign.call_args.args[0]["price"], 5415)
+                self.assertEqual(sign.call_args.args[0]["unit"], "unit-0")
 
     def test_seven_buyers_can_reserve_seven_distinct_packs_at_the_advertised_price(self):
         with TemporaryDirectory() as folder:
