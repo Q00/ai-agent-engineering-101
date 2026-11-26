@@ -243,6 +243,35 @@ def export(cfg, db):
     _, sh, _ = S.fetch(f"{cfg['market']}/api/shops", timeout=20)
     held = next((x.get("stock") or {} for x in (sh or {}).get("shops", []) if x.get("name") == cfg["name"]), {}) if isinstance(sh, dict) else {}
     names = {r["sku"]: r["name"] for r in db.execute("select sku, name from catalog")}
+    # 11-26 23:50 (user: "#280 그 데이터로 진행"): each villager's own persona (ops/nemotron_match.py, table
+    # customer_persona) and what households like it buy. pack: small first for 1-2 person and 60+ households, large
+    # first for families with children (market-wide 11-24..26: 86% of 24-pack milk and 53% of 40-egg trays went to
+    # families with children; 57% of '소포장' items to buyers 60+). suggest: SKUs most bought by the same household
+    # type and age band that this customer has not bought yet.
+    pers = {}
+    try:
+        pers = {r["name"]: dict(r) for r in db.execute("select * from customer_persona")}
+    except Exception:  # noqa: BLE001
+        pass
+
+    def house(pp):
+        f = pp.get("family_type") or ""
+        return ("1인" if f == "혼자 거주" else "2인" if f == "배우자와 거주" else "자녀가족" if "자녀" in f and "배우자" in f
+                else "한부모" if "한부모" in f else "부모와 동거")
+
+    def band(a):
+        return "20-30대" if (a or 0) < 40 else "40-50대" if (a or 0) < 60 else "60대+"
+    peer = {}
+    try:
+        for r in db.execute("select data from ledger where kind='settle' and round>=4"):
+            d = json.loads(r["data"] or "null") or {}
+            pp = pers.get(d.get("buyer"))
+            if pp and d.get("sku"):
+                k = (house(pp), band(pp.get("age")))
+                peer.setdefault(k, {})
+                peer[k][d["sku"]] = peer[k].get(d["sku"], 0) + 1
+    except Exception:  # noqa: BLE001
+        pass
     out = {}
     for r in db.execute("select * from customer_profile"):
         d = json.loads(r["data"] or "{}")
@@ -257,6 +286,16 @@ def export(cfg, db):
                           "asked_unmet": unmet[:4], "unmet_now_in_stock": now_held, "household": d.get("household_hints") or [],
                           "complains_often": "불만 많음" in (r["segment"] or ""), "refunded": d.get("refunds", 0),
                           "last_buy_from_us": d.get("last_from_us"), "looked_no_buy": d.get("looked_no_buy")}
+        pp = pers.get(r["name"])
+        if pp:
+            h, b = house(pp), band(pp.get("age"))
+            cook = (pp.get("culinary") or "").split(".")[0][:90]
+            out[r["name"]]["who"] = {"sex": pp.get("sex"), "age": pp.get("age"), "household": h, "job": pp.get("occupation"),
+                                     "housing": pp.get("housing"), "cooks": cook}
+            out[r["name"]]["pack"] = "large" if h == "자녀가족" else ("small" if h in ("1인", "2인") or b == "60대+" else "normal")
+            mine_items = set((d.get("items") or {}).keys())
+            ranked = sorted((peer.get((h, b)) or {}).items(), key=lambda kv: -kv[1])
+            out[r["name"]]["suggest"] = [sk for sk, _ in ranked if (names.get(sk) or "") not in mine_items and held.get(sk)][:3]
     p = cfg["dir"] / "state" / "personas.json"
     tmp = p.with_suffix(".json.tmp")
     tmp.write_text(json.dumps({"built_at": int(time.time()), "customers": out}, ensure_ascii=False) + "\n", encoding="utf-8")
