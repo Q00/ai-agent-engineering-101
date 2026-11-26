@@ -32,7 +32,7 @@ def test(run, kit):
     r = run({"text": "두부 있어요? 오늘 저녁에 먹을 거예요", "_sim": sim, "_now": now}, kit)
     assert r["data"]["unit"] == "u-1" and r["data"]["price"] == max(round(5000 * 0.60), 2700 + 27 + 210), r
     assert r["data"]["checkout_jwt"].count(".") == 2 and "두부" in r["reply"]
-    assert "오늘만" in r["reply"] and "시금치" in r["reply"], r["reply"]         # the 10 h spinach offered cheap alongside
+    assert "오늘만" not in r["reply"], r["reply"]                               # the 10 h spinach is C grade: not pushed unasked (11-26 23:00)
     # by the weekend (72 h): u-1 is held now and too short anyway, so u-2 (A, 0.78)
     r2 = run({"text": "두부 주말까지 먹을 건데 살게요", "_sim": sim, "_now": now}, kit)
     assert r2["data"]["unit"] == "u-2" and r2["data"]["price"] == 3400, r2

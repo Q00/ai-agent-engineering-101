@@ -265,7 +265,8 @@ def _run(args, kit):
     rest = " 다른 상품: " + " / ".join(lines[1:]) + "." if len(lines) > 1 else ""
     # one near-expiry unit of another product, offered cheap, so it sells before it is thrown away
     soon = [u for u in units if u["sku"] != cos[0]["sku"] and u["unit"] not in others and u.get("expires_at")
-            and 1 < (float(u["expires_at"]) - now) / 3600 < 12 and int(lst.get(u["sku"]) or 0) > 0]
+            and 1 < (float(u["expires_at"]) - now) / 3600 < 12 and int(lst.get(u["sku"]) or 0) > 0
+            and (cheap or str(u.get("grade")).upper() != "C")]   # 11-26 23:00: 3 forum posts warned about C grade pushed unasked
     if soon:
         u = min(soon, key=lambda x: float(x["expires_at"])); ul = (float(u["expires_at"]) - now) / 3600
         nm = " ".join(u.get("name", "").replace("[", " ").replace("]", " ").split()[:3])
