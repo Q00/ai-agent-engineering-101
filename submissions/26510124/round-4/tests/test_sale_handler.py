@@ -6,18 +6,33 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from sale_handler import NAME, answer, candidates, verify, run, fixtures
+from sale_handler import NAME, SaleHandler, answer, candidates, verify, run, fixtures
 from local_support import ROOT, offline_context
 from role_runtime import SharedToolbox, RoleToolbox, MultiRoleMind, kit
 from test_roles import FixtureModel
 
-LOGIC = '''def run(args,kit):
+LEGACY_LOGIC = '''def run(args,kit):
     if not args.get('_sale_ready') or not args.get('_sale_offers') or args.get('history') or args.get('data'): return {'defer':True}
     text=args['text']
     if any(k in text for k in ('결제','환불','구매')): return {'defer':True}
     for offer in args['_sale_offers']:
         if offer['sku'] in text or offer['name'] in text: return {'reply':offer['reply'],'state':'input_required'}
     if '재고' in text: return {'reply':args['_sale_all'],'state':'input_required'}
+    return {'defer':True}
+'''
+# SCRIPTED offline fixture; never used as a deployed market tool implementation.
+LOGIC = '''def run(args,kit):
+    import re
+    if not args.get('_sale_ready') or not args.get('_sale_offers') or args.get('history') or args.get('data') is not None: return {'defer':True}
+    text=args['text']
+    if text == '재고 뭐 있어요?': return {'reply':args['_sale_all'],'state':'input_required'}
+    match=re.fullmatch(r'(.+?)(?:은|는)?(?:\\s+5kg)?\\s*(?:있나요|있어요|얼마예요|가격 알려주세요|재고 있나요)\\??',text)
+    if not match: return {'defer':True}
+    name=match[1].strip()
+    for offer in args['_sale_offers']:
+        if '5kg' in text and '5kg' not in offer['name']: continue
+        if name in (offer['sku'],offer['name']) or (name in ('쌀','햅쌀','계란') and name in offer['name']):
+            return {'reply':offer['reply'],'state':'input_required'}
     return {'defer':True}
 '''
 PERM={'handles':['a2a'],'timeout':3}
@@ -67,6 +82,42 @@ class SaleTests(unittest.TestCase):
     def test_model_cannot_return_fabricated_reply_or_checkout(self):
         (self.tool['dir']/'logic.py').write_text("def run(a,k): return {'reply':'RICE 1 credit','data':{'checkout_jwt':'fake'}}")
         self.assertIsNone(answer(self.root,self.box,self.event,self.context,self.state))
+
+    def test_short_names_contract_repairs_existing_handler_without_installing_it(self):
+        self.assertFalse(verify({'logic':LEGACY_LOGIC,'permission':PERM})['passed'])
+        (self.tool['dir']/'logic.py').write_text(LEGACY_LOGIC)
+        repair=SaleHandler(self.root)
+        model=FixtureModel({'llm':{'model':'fixture'}},self.root)
+        forged=json.dumps({'action':'forge_tool','args':{'name':NAME,'permission':PERM,'logic':LOGIC}})
+        model.outputs=[forged]
+        self.assertEqual(repair.complete(model,[{'role':'system','content':kit.WORLD}],self.box),forged)
+        self.assertIn('installed_contract',model.contexts[0])
+        self.assertEqual((self.tool['dir']/'logic.py').read_text(),LEGACY_LOGIC)
+        self.assertIsNone(repair.complete(model,[{'role':'system','content':kit.WORLD}],self.box))
+        self.assertEqual(len(model.contexts),1)  # No repeated calls inside 60 seconds.
+        (self.tool['dir']/'logic.py').write_text(LOGIC)
+        self.assertIsNone(repair.complete(model,[{'role':'system','content':kit.WORLD}],self.box))
+        self.assertTrue(repair.checked[1]['passed'])  # New source is rechecked.
+
+    def test_old_handler_repair_respects_shared_budget_and_model_backoff(self):
+        (self.tool['dir']/'logic.py').write_text(LEGACY_LOGIC)
+        repair=SaleHandler(self.root)
+        model=FixtureModel({'llm':{'model':'fixture'}},self.root)
+        messages=[{'role':'system','content':kit.WORLD}]
+        with patch.object(self.shared.repair_budget,'available',return_value=False):
+            self.assertIsNone(repair.complete(model,messages,self.box))
+        model.health={'retry_after':1100}
+        self.assertIsNone(repair.complete(model,messages,self.box))
+        self.assertEqual(model.contexts,[])
+
+    def test_short_product_names_route_to_verified_offer_only(self):
+        self.evidence['catalog']['RICE']['name']='햅쌀 씻어나온쌀 5kg'
+        for text in ('쌀 있나요?','쌀은 얼마예요?','쌀 5kg 재고 있나요?'):
+            self.event.text=text
+            self.assertIn('상품코드 RICE',answer(self.root,self.box,self.event,self.context,self.state)['reply'])
+        for text in ('쌀국수 있나요?','찹쌀 있나요?','쌀 10kg 있나요?','세탁세제 재고 있나요?'):
+            self.event.text=text
+            self.assertIsNone(answer(self.root,self.box,self.event,self.context,self.state))
 
     def test_real_dispatch_finishes_before_model_loop_but_retains_demand_capture(self):
         agent=json.loads((ROOT/'agent.json').read_text())

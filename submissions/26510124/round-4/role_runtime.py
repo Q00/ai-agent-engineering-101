@@ -612,7 +612,8 @@ class PolicyModel:
                 if result is not None:
                     return result
             if not self.has_pending():
-                if state.get('new_trades_allowed'):
+                # Reply-only synthetic repair needs no live purchase authority.
+                if state.get('new_trades_allowed') or SALE_HANDLER in self.toolbox.tools:
                     result = self.sale_handler.complete(self.model,messages,self.toolbox,**kwargs)
                     if result is not None: return result
                 if self.notify: self.notify(state)
