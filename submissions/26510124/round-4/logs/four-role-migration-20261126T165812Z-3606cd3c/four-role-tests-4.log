@@ -1,0 +1,78 @@
+/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_miniapp.py:8: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient
+....01:55:57 [forge] shop_purchase v1 passed its test and is ready
+01:55:58 [forge] shop_checkout v1 passed its test and is ready
+..01:55:58 [maroo] shop_purchase sent 1e-18 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x1111111111111111111111111111111111111111111111111111111111111111
+.01:55:58 [forge] shop_refund v1 passed its test and is ready
+..01:55:58 [forge] shop_purchase v1 passed its test and is ready
+....01:55:58 [forge] shop_checkout v1 passed its test and is ready
+01:55:58 [forge] shop_purchase v1 passed its test and is ready
+01:55:59 [forge] shop_refund v1 passed its test and is ready
+....01:55:59 [forge] shop_refund v1 passed its test and is ready
+....01:56:00 [forge] shop_checkout v1 passed its test and is ready
+..................01:56:00 [mind] shop_checkout | offline role fixture
+01:56:00 [mind] reply | [harness] bounded customer response; not a sale confirmation
+01:56:00 [mind] sleeps 30 s: Sales desk ready; inventory has a separate executor
+.........Prepared 5 public source files. Private files, wallets, logs and generated tools excluded.
+..Prepared 1 public source files. Private files, wallets, logs and generated tools excluded.
+...................01:56:04 [forge] shop_fixture v1: test failed: PermissionError: offline fixture file access outside temporary root
+01:56:05 [forge] shop_fixture v1: test failed: PermissionError: offline safety check: real network and process execution are disabled
+.01:56:05 [forge] shop_fixture v1: test failed: AssertionError: unexpected HTTP request; provide a fixture response
+01:56:05 [forge] shop_fixture v1 passed its test and is ready
+.01:56:05 [forge] shop_fixture v1 passed its test and is ready
+...........01:56:05 [forge] shop_launch_fixture v1: test failed: AssertionError: 
+01:56:05 [mind] forge_tool | scripted offline repair, not a live model
+01:56:06 [forge] shop_launch_fixture v1 passed its test and is ready
+01:56:06 [mind] forge_tool | scripted offline repair, not a live model
+01:56:06 [mind] sleeps 30 s: scripted offline repair, not a live model
+...01:56:06 [forge] count_fixture v1 passed its test and is ready
+01:56:06 [forge] count_fixture v2: test failed: AssertionError: 
+...01:56:06 [forge] count_fixture v1: test failed: PermissionError: network: example.com is not in permission.network []
+01:56:06 [forge] count_fixture v1: test failed: PermissionError: starting programs needs permission.exec: true
+01:56:06 [forge] count_fixture v1: test failed: PermissionError: write: /Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/.local/outside.txt is not in permission.write
+..01:56:06 [forge] count_fixture v1 passed its test and is ready
+01:56:06 [forge] count_fixture v2 passed its test and is ready (replaces v1)
+01:56:06 [forge] loaded 1 tools: count_fixture
+01:56:06 [forge] count_fixture: not loaded (no forge record that matches its files; tools come from forge_tool)
+....01:56:06 [maroo] fixture sent 0.5 tOKRW from the buyer wallet: https://explorer-testnet.maroo.io/tx/0x1111111111111111111111111111111111111111111111111111111111111111
+....Model desk available: fixture (health only; authenticated call follows registration)
+..........................................................01:56:08 [forge] shop_policy_fixture v1 passed its test and is ready
+.....OFFLINE OPERATIONS CONSUMPTION: {"before": {"version": 0, "price": 200, "start": 2, "priority": "a"}, "applied": {"version": 1, "price": 198, "start": 1, "priority": "b"}, "expired": {"version": 2, "price": 200, "start": 2, "priority": "a"}}
+01:56:08 [maroo] shop_purchase sent 0.1 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/fake-tx
+.........01:56:09 [forge] shop_purchase v1 passed its test and is ready
+...01:56:09 [forge] shop_purchase v1 passed its test and is ready
+..........................01:56:10 [mind] sleeps 3600 s: Persistent repair cooldown; incoming customers can wake the shop
+01:56:10 [mind] reply | offline role fixture
+01:56:10 [mind] sleeps 3600 s: Persistent repair cooldown; incoming customers can wake the shop
+...01:56:10 [mind] sleeps 30 s: Sales desk ready; inventory has a separate executor
+01:56:10 [mind] sleeps 30 s: offline role fixture
+.......................01:56:10 [mind] reply | offline role fixture
+01:56:10 [mind] sleeps 30 s: offline role fixture
+.01:56:10 [forge] shop_fixture v1 passed its test and is ready
+01:56:10 [forge] loaded 1 tools: shop_fixture
+....01:56:10 [mind] sleeps 30 s: offline role fixture
+...01:56:10 [forge] shop_sale_handler: not loaded (no forge record that matches its files; tools come from forge_tool)
+.01:56:10 [forge] shop_sale_handler: not loaded (no forge record that matches its files; tools come from forge_tool)
+.01:56:11 [forge] shop_sale_handler: not loaded (no forge record that matches its files; tools come from forge_tool)
+.01:56:11 [forge] shop_sale_handler: not loaded (no forge record that matches its files; tools come from forge_tool)
+.01:56:11 [forge] shop_sale_handler: not loaded (no forge record that matches its files; tools come from forge_tool)
+.01:56:11 [forge] shop_sale_handler: not loaded (no forge record that matches its files; tools come from forge_tool)
+.01:56:11 [forge] shop_sale_handler: not loaded (no forge record that matches its files; tools come from forge_tool)
+.01:56:12 [forge] shop_sale_handler: not loaded (no forge record that matches its files; tools come from forge_tool)
+.01:56:12 [forge] shop_sale_handler: not loaded (no forge record that matches its files; tools come from forge_tool)
+........................01:56:13 [forge] shop_reader v1 passed its test and is ready
+01:56:13 [forge] shop_reader v2 passed its test and is ready (replaces v1)
+......01:56:15 [forge] shop_checkout v1 passed its test and is ready
+01:56:15 [forge] shop_purchase v1 passed its test and is ready
+01:56:15 [forge] shop_refund v1 passed its test and is ready
+.....01:56:16 [forge] shop_checkout v1 passed its test and is ready
+01:56:16 [forge] shop_purchase v1 passed its test and is ready
+01:56:17 [forge] shop_refund v1 passed its test and is ready
+...01:56:17 [forge] shop_refund v1 passed its test and is ready
+01:56:17 [forge] loaded 1 tools: shop_refund
+01:56:17 [forge] shop_purchase v1 passed its test and is ready
+..
+----------------------------------------------------------------------
+Ran 281 tests in 20.375s
+
+OK
