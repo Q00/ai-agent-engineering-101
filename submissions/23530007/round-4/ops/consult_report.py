@@ -212,7 +212,7 @@ def to_tex(blocks):
             n = len(x[0])
             L.append(r"\begin{tabularx}{\linewidth}{" + "l" + "X" * (n - 1) + r"}\toprule")
             L.append(" & ".join(r"\textbf{" + tex_escape(c) + "}" for c in x[0]) + r" \\ \midrule")
-            L += [" & ".join(tex_escape(c) for c in r) + r" \\" for r in x[1:]]
+            L += [" & ".join("{}" + tex_escape(c) for c in r) + r" \\" for r in x[1:]]   # {} so a cell starting with [ is not \\[..]
             L.append(r"\bottomrule\end{tabularx}\par")
     L.append(r"\end{document}")
     return "\n".join(L)
