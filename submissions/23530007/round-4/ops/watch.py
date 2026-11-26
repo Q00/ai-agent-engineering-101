@@ -903,6 +903,7 @@ class Watch:
         self.check_stock_plan()
         self.check_refunds_due()
         self.check_infodesk_launch()
+        self.check_infodesk_repost()
         try:                                             # user 11-26: customer personas (ops/customers.py)
             import customers
             customers.log_presence(self.cfg)                 # who is in town and where they live, every 10 min
@@ -934,6 +935,33 @@ class Watch:
                 infodesk.write(self.cfg)
             except Exception as e:  # noqa: BLE001
                 print("infodesk", e, flush=True)
+
+    def check_infodesk_repost(self):
+        """User 11-26 20:00 KST "포럼에도 계속 올려줘": the info desk notice again every params.infodesk.repost_hours
+        (default 4), text from ops/infodesk_repost.py (approved notice + today's prices + one free line that changes).
+        Only when params.infodesk.repost_approved (the user saw the text). The agent posts state/infodesk/forum_next.txt
+        with forum_raw; we check the forum for it and ask again at most every 30 min."""
+        cfgp = S.read_json(Path(__file__).resolve().parent / "params.json", {}).get("infodesk") or {}
+        if not cfgp.get("repost_approved") or not (self.dir / "state" / "infodesk" / "launch.json").exists():
+            return
+        every = float(cfgp.get("repost_hours", 4)) * 3600
+        st = self.ws.setdefault("infodesk_repost", {})
+        _, posts, _ = S.fetch(f"{self.cfg['market']}/api/forum?role=shop&limit=100", timeout=20)
+        mine = [x for x in posts or [] if isinstance(posts, list) and x.get("author") == self.cfg["name"]
+                and ("정보 창구" in (x.get("text") or "") or "자료 팝니다" in (x.get("text") or ""))]
+        last = max([x.get("ts") or 0 for x in mine] + [st.get("posted", 0), (S.read_json(self.dir / "state" / "infodesk" / "launch.json", {}) or {}).get("at", 0)])
+        if mine and (mine[-1].get("ts") or 0) > st.get("posted", 0):
+            st["posted"] = mine[-1].get("ts") or 0
+            if st.get("asked", 0) and st["posted"] >= st["asked"] - 60:
+                self.notify("infodesk:repost", "info", "정보 창구 글 다시 게시됨", f"포럼 글 #{mine[-1].get('id')}", repeat=3600)
+        if time.time() - last < every or time.time() - st.get("asked", 0) < 1800:
+            return
+        import infodesk_repost
+        t = infodesk_repost.text(self.cfg)
+        (self.dir / "state" / "infodesk" / "forum_next.txt").write_text(t, encoding="utf-8")
+        st["asked"] = time.time()
+        self.tell_agent("[사장 승인 게시] forum_raw 도구로 path=state/infodesk/forum_next.txt 를 그대로 한 번만 올리세요 "
+                        "(정보 창구 정기 글, 5분 간격 규칙 안에서; 글은 고치지 마세요). 올렸으면 다시 올리지 마세요.")
 
     def check_infodesk_launch(self):
         """User 11-26 08:30: "도구 시험 통과하면 그 글 올려줘" (the text in state/infodesk/forum_post.txt, approved by the
