@@ -54,9 +54,15 @@ def update(cfg, ctx=None, dry=False):
     new = targets(c)
     params = json.loads(PARAMS.read_text(encoding="utf-8"))
     old = (params.get("depth") or {}).get("targets") or {}
+    # 11-26 owner: small A/B dairy holdings (customers asked for milk, soy milk, yogurt and got C only). The owner's
+    # fixed extras (depth.extra {sku: units}) join the targets; restock buys targets furthest below first.
+    extra = (params.get("depth") or {}).get("extra") or {}
+    for s, q in extra.items():
+        if isinstance(q, int) and q > 0:
+            new[s] = max(new.get(s, 0), q)
     moved = set(new) != set(old) or any(abs(new[s] - old.get(s, 0)) >= 3 for s in new)
     if moved and not dry:
-        params["depth"] = {"targets": new, "at": int(time.time()), "_doc": "ops/depth.py: hold more of the best sellers than any rival"}
+        params["depth"] = {"targets": new, "extra": extra, "at": int(time.time()), "_doc": "ops/depth.py: hold more of the best sellers than any rival; extra = the owner's fixed small holdings"}
         params["version"] = int(params.get("version") or 0) + 1
         tmp = PARAMS.with_name(".params.json.tmp")
         tmp.write_text(json.dumps(params, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
