@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 436,
+  "version": 440,
   "price": {
     "long_life": {
       "d14": 1.0,
@@ -48,57 +48,49 @@
     },
     "match": {
       "Gab7c8b3d": {
-        "B": 0.663,
-        "*": 0.666,
+        "A": 0.752,
+        "*": 0.658,
         "n": 15,
         "by": "SUNGJINHO",
-        "A": 0.752,
-        "over": 0.04
-      },
-      "G0746760c": {
-        "B": 0.614,
-        "*": 0.798,
-        "n": 13,
-        "by": "SUNGJINHO",
-        "A": 0.823,
+        "B": 0.621,
         "over": 0.04
       },
       "G159be1f8": {
         "B": 0.701,
-        "*": 0.799,
-        "n": 13,
-        "by": "SUNGJINHO",
-        "A": 0.799,
-        "C": 0.52,
-        "over": 0.04
-      },
-      "G02f9f99c": {
-        "B": 0.625,
-        "*": 0.625,
+        "*": 0.701,
         "n": 11,
-        "by": "kcwarni-mart",
+        "by": "골목상회",
+        "C": 0.52,
+        "A": 0.799,
         "over": 0.04
       },
       "G35745411": {
-        "B": 0.598,
-        "*": 0.598,
-        "n": 8,
-        "by": "로얄 서클(Royal Circle)",
+        "B": 0.657,
+        "*": 0.657,
+        "n": 11,
+        "by": "inextro",
+        "over": 0.04
+      },
+      "G0746760c": {
+        "B": 0.614,
+        "*": 0.808,
+        "n": 10,
+        "by": "SUNGJINHO",
+        "A": 0.823,
         "over": 0.04
       },
       "G0d8316fb": {
         "B": 0.7,
         "*": 0.7,
-        "n": 7,
+        "n": 8,
         "by": "SUNGJINHO",
         "over": 0.04
       },
-      "G045659e8": {
-        "C": 0.585,
-        "B": 0.7,
-        "*": 0.7,
-        "n": 6,
-        "by": "SUNGJINHO",
+      "G02f9f99c": {
+        "B": 0.693,
+        "*": 0.693,
+        "n": 7,
+        "by": "온종일마트",
         "over": 0.04
       },
       "G00c60e91": {
@@ -108,11 +100,31 @@
         "by": "SUNGJINHO",
         "over": 0.04
       },
+      "G045659e8": {
+        "B": 0.7,
+        "*": 0.7,
+        "n": 6,
+        "by": "SUNGJINHO",
+        "over": 0.04
+      },
       "G3c4127d8": {
         "B": 0.703,
         "*": 0.703,
         "n": 5,
         "by": "SUNGJINHO",
+        "over": 0.04
+      },
+      "G36ca7485": {
+        "*": 0.892,
+        "n": 4,
+        "by": "골목상회",
+        "over": 0.04
+      },
+      "G82c2dc86": {
+        "B": 0.598,
+        "*": 0.598,
+        "n": 4,
+        "by": "로얄 서클(Royal Circle)",
         "over": 0.04
       },
       "G010b96aa": {
@@ -136,13 +148,6 @@
         "by": "SUNGJINHO",
         "over": 0.04
       },
-      "G82c2dc86": {
-        "B": 0.598,
-        "*": 0.598,
-        "n": 3,
-        "by": "로얄 서클(Royal Circle)",
-        "over": 0.04
-      },
       "Gbdf2bd7b": {
         "*": 0.913,
         "n": 2,
@@ -161,48 +166,48 @@
     "match_min_margin": 1.1,
     "market_avg": {
       "G02f9f99c": {
-        "avg": 8810,
-        "n": 15
+        "avg": 8870,
+        "n": 11
       },
       "G0746760c": {
-        "avg": 3150,
-        "n": 25
+        "avg": 3170,
+        "n": 22
       },
       "Gab7c8b3d": {
-        "avg": 7930,
+        "avg": 7690,
         "n": 21
       },
       "G159be1f8": {
-        "avg": 2510,
+        "avg": 2480,
         "n": 27
       },
-      "G35745411": {
-        "avg": 6360,
-        "n": 13
-      },
-      "G045659e8": {
-        "avg": 6660,
-        "n": 9
-      },
       "G82c2dc86": {
-        "avg": 4870,
-        "n": 5
+        "avg": 5180,
+        "n": 6
       },
       "G00b8acf0": {
-        "avg": 3840,
-        "n": 8
+        "avg": 3670,
+        "n": 10
       },
       "G3c4127d8": {
-        "avg": 4920,
-        "n": 12
+        "avg": 4910,
+        "n": 13
+      },
+      "G35745411": {
+        "avg": 6420,
+        "n": 15
       },
       "G00c60e91": {
         "avg": 6030,
         "n": 7
       },
       "G0d8316fb": {
-        "avg": 7030,
-        "n": 9
+        "avg": 7110,
+        "n": 10
+      },
+      "G045659e8": {
+        "avg": 7200,
+        "n": 8
       }
     },
     "match_over": 0.04,
@@ -224,10 +229,10 @@
     "ceiling": 900000,
     "wallet_reserve": 1500000,
     "fast_budget": 80000,
-    "fast_top": 8,
-    "fast_cover_hours": 4,
+    "fast_top": 10,
+    "fast_cover_hours": 2,
     "fast_share": 0.42,
-    "window_budget": 80000
+    "window_budget": 90000
   },
   "plan": {
     "qty_default": 3,
@@ -241,7 +246,7 @@
     "max_list_price": 300000,
     "goods": false,
     "market_depth": 0.7,
-    "qty_max": 12,
+    "qty_max": 4,
     "dead_market_hours": 24,
     "min_lot_units": 3,
     "min_unit_margin": 0.06
@@ -255,8 +260,8 @@
     ]
   },
   "forum_minutes": 5,
-  "updated": "2026-11-26T09:15:13+09:00",
-  "updated_by": "operator",
+  "updated": "2026-11-26T18:31:31+09:00",
+  "updated_by": "pricer",
   "shelf": {
     "min_units": 220,
     "rival_ratio": 0.6,
@@ -297,21 +302,21 @@
   },
   "depth": {
     "targets": {
-      "G159be1f8": 23,
       "G0746760c": 53,
-      "Gab7c8b3d": 43,
-      "G02f9f99c": 29,
-      "G35745411": 7,
+      "G159be1f8": 48,
+      "Gab7c8b3d": 72,
+      "G35745411": 10,
+      "G02f9f99c": 50,
       "G3c4127d8": 5,
-      "G045659e8": 2,
+      "G00b8acf0": 21,
       "G0d8316fb": 2,
-      "G00b8acf0": 23,
+      "G045659e8": 2,
       "G00c60e91": 7,
-      "G5e1cf31d": 3,
-      "G700ccf38": 3,
-      "G0011e806": 2,
+      "G5e1cf31d": 6,
+      "G700ccf38": 6,
+      "G0011e806": 4,
       "G17d416cc": 2,
-      "G53c53244": 2,
+      "G53c53244": 4,
       "G7e3bf262": 2,
       "Ge7c7a1f6": 3
     },
@@ -324,7 +329,7 @@
       "G7e3bf262": 2,
       "Ge7c7a1f6": 3
     },
-    "at": 1795684198,
+    "at": 1795684851,
     "_doc": "ops/depth.py: hold more of the best sellers than any rival; extra = the owner's fixed small holdings"
   },
   "experiments": {},

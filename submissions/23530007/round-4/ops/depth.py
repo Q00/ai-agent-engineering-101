@@ -76,7 +76,7 @@ def update(cfg, ctx=None, dry=False):
                 old_n[u.get("sku")] += 1
         for s, n in old_n.items():
             if s in new:
-                new[s] = int(new[s] + min(30, n))
+                new[s] = int(new[s] + min(8, n))     # user 11-26 19:00: small and often (was up to +30 at once)
     except Exception as e:  # noqa: BLE001
         print("depth old units", e)
     # 11-26 (user: why customers did not buy; 36 % of the 'did not buy here' posts were "none now, about 20 min to the next

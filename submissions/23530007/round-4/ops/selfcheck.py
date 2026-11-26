@@ -32,6 +32,8 @@ PINNED = {
     "forum_minutes": (5, "사용자 11-25: 포럼은 허용되는 만큼 최대로 올림 (시장 제한 5분)"),
     "stale.h24": (-0.3, "사용자 11-26 재고 털기: 24시간 넘은 재고 −30%"),
     "stale.h48": (-0.45, "사용자 11-26 재고 털기: 48시간 넘은 재고 −45%"),
+    "plan.qty_max": (4, "사용자 11-26 19:00: 조금씩 자주, 한 번에 품목당 최대 4개"),
+    "stock.fast_cover_hours": (2, "사용자 11-26 19:00: 잘 팔리는 품목은 2시간 판매분만"),
     "clear.hours": (36, "사용자 11-26 재고 털기: 36시간 안에 상할 재고는 원가 75%까지 정리"),
 }
 # goal -> (settings that move it, True if raising the setting makes the goal worse)
