@@ -1,0 +1,64 @@
+{
+  "schema": "recurring-trade-stage-a-result-v1",
+  "stage": "A",
+  "status": "GUARD_IMPLEMENTED_AND_TESTED_NOT_PROVISIONED_NOT_ACTIVE",
+  "commit_of_guard_and_tests": "0082970",
+  "source_files_changed": {
+    "added": ["recurring_trade_guard.py",
+              "evaluation/recurring-trade-100/test_recurring_trade_guard.py",
+              "evaluation/recurring-trade-100/mutate_a.py",
+              "evaluation/recurring-trade-100/CHECKPOINT-A.json",
+              "evaluation/recurring-trade-100/RESULT-A.json",
+              "evaluation/recurring-trade-100/{red-a,green-a,mutation-a}.txt, old-ledgers-before.sha256"],
+    "modified_existing": []
+  },
+  "raw_sha256": {
+    "recurring_trade_guard.py": "51ed97fb1b3f83e2beb1a1c333fc83a6eaec5e43c7c4dd32024696f3354e931f",
+    "evaluation/recurring-trade-100/test_recurring_trade_guard.py": "3cacfa019b61f6bcec34967dbf1904a8dac4ea95bf919f819ec6655ad2e677c3",
+    "evaluation/recurring-trade-100/mutate_a.py": "2a0e7b1a6602041df5ae0ff82bad762bb8206f34c6602a29f077b43cc879cdf2",
+    "evaluation/recurring-trade-100/OWNER_APPROVAL.json": "079844a33d5de822554e3a0b59344e06d04c198ead445bb5e7cd9b2e6afc4153"
+  },
+  "commands_and_results": [
+    {"cmd": ".venv/Scripts/python.exe evaluation/recurring-trade-100/test_recurring_trade_guard.py", "when": "before module existed",
+     "result": "RED: ModuleNotFoundError recurring_trade_guard (red-a.txt)"},
+    {"cmd": ".venv/Scripts/python.exe evaluation/recurring-trade-100/test_recurring_trade_guard.py", "when": "first run with module",
+     "result": "3 failures, all test-side bugs (kwarg collision; stale A.c2 pending file correctly blocked; tamper edit tripped parse first); tests fixed, guard unchanged"},
+    {"cmd": ".venv/Scripts/python.exe -m py_compile recurring_trade_guard.py && .venv/Scripts/python.exe evaluation/recurring-trade-100/test_recurring_trade_guard.py -v",
+     "result": "GREEN: Ran 27 tests OK, rc=0 (green-a.txt)"},
+    {"cmd": ".venv/Scripts/python.exe evaluation/recurring-trade-100/mutate_a.py",
+     "result": "10/10 mutants KILLED (mutation-a.txt): settlement check, cap, UNKNOWN hold, nonce replay, review window, trusted-test signing, admitted-preintent tamper, SKU eligibility, logic sha, quote TTL"},
+    {"cmd": "sha256sum -c evaluation/recurring-trade-100/old-ledgers-before.sha256",
+     "result": "real .kit demand_led_small_lot_50_v1.sqlite3(+init.json), gas_budget_guard.sqlite3, kimchi_one_unit_20261125.sqlite3 all OK; no real .kit/recurring_* created"}
+  ],
+  "test_coverage": ["real SDK forge_runner.Kit(testing=False) -> official kit.Signer.do -> maroo.pay -> FakeRpc, ephemeral maroo.Wallet keys, fixture roots under evaluation/recurring-trade-100/fixture-runs (removed after each test)",
+                    "exact 100 all-in boundary incl. padded gas; +1 credit over refused; lifetime sum across cycles after confirmed sales",
+                    "same-SKU 3 confirmed cycles; rebuy refused when settlement unproven, when no settlement oracle, when cycle skipped, when an old cycle file is overwritten",
+                    "unique quote + (address,chain,nonce) replay refused; one admission per 30-min review slot",
+                    "broadcast failure / receipt status 0 / sign failure after presign => UNKNOWN, reservation kept, all further admissions held; parent reconcile needs exact signed-hash receipt status 0x1",
+                    "every payload field tampered (chain, to, value, data, gas, gasPrice, nonce, extra key) and every persisted column immutable via trigger",
+                    "deleted DB, re-created DB+marker, missing/garbage/foreign-scope/wrong-init marker, garbage DB bytes, foreign authority row => hold",
+                    "two OS processes on one fixed ledger: exactly one admitted, total <= cap",
+                    "unapproved logic sha / other tool with request JSON naming safe_restock_100 cannot select the 100 route; trusted test caps and testing flag never reach the key",
+                    "stacked over demand_signer(gas_guarded): old 50 route still its own checks; fixture old ledger bytes unchanged",
+                    "CONFIG frozen and equal to OWNER_APPROVAL.json; altered approvals rejected"],
+  "guard_does_not_verify": "supplier honesty, stock, sale price, margin, or that a prior unit sold. Same-SKU rebuy relies on the parent-supplied unit_settled(sku, prior_cycle_id, prior_settlement) callable; StageB must implement it from authenticated order/receipt + checkout journal (sealed public ledger lacks unit/SKU).",
+  "stage_b_preintent_contract": {
+    "path": "restock_records/restock_intent_<cycle_id>.json (executor permission.write=[restock_records]); written ONCE per cycle (open mode 'x'), never rewritten; outcomes go to separate files, never into this one",
+    "schema_exact_keys": {"schema": "restock-preintent-v1", "mandate_id": "recurring-procurement-100-v1",
+      "cycle_id": "<sku>.c<cycle_seq>", "sku": "one of Ge7c7a1f6|Gee21123c|Gfb75cab6", "cycle_seq": "int, = admitted cycles of this SKU + 1",
+      "units": 1, "quote_id": "supplier quote id, str<=200, globally unique", "credits": "int quote total (goods+storage+fees)",
+      "wei": "decimal str = credits*10^15", "to": "supplier 0x address", "data": "0x calldata hex",
+      "quote_requested_at": "int epoch", "quote_expires_at": "int epoch <= requested+120",
+      "prior_settlement": "null for cycle 1; else str reference (e.g. authenticated order id) passed to unit_settled"},
+    "rules": "exactly one non-admitted file may exist at signing; any malformed file, missing/changed admitted file => hold",
+    "wiring": "recurring_signer(base_signer_class, kit.Signer, {accepted safe_restock_100 logic sha}, init_id, unit_settled) where base is the existing demand_pilot.signer(...) result (has gas_budget_guard)"
+  },
+  "remaining_parent_gates": [
+    "independent compile + rerun of A tests and mutation proof",
+    "explicit one-time RecurringLedger(ROOT).initialize() on the real root (NOT done here) and record init_id",
+    "StageB: unit_settled from authenticated order/receipt + checkout journal; market-model-authored tools/safe_restock_100 under the contract above; accept its logic sha",
+    "StageB: wrap demand_pilot.signer output with recurring_signer behind a parent activation record (demand_pilot.py not edited here)",
+    "StageB: post-restock cost/price integration (adaptive_price_bounds per-SKU unit + true all-in cost), price snapshot, card republish",
+    "no live activation, payment, provisioning or restart performed in Stage A"
+  ]
+}
