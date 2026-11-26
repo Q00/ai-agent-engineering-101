@@ -28,7 +28,7 @@ import market_db  # noqa: E402
 import status as S  # noqa: E402
 
 RIVALS = ["SUNGJINHO", "골목상회", "아마-ZONE"]       # largest sellers after us: no demand / price products for them
-WITHHELD = "our own shop's diagnosis and strategy notes are not for sale"
+WITHHELD = "the board rank model itself (weights, method) and our own diagnosis are not for sale (user 11-26: '모델을 주는건 아닌거같아')"
 CATALOG = {
     "finance": {"price": 20000, "title": "시장 재무표", "what": "가게별 체인 현금, 재고 원가 추정, 순자산, 시작 대비 손익, 24시간 거래·매출, 매입 대비 수익률, 24시간 폐기 원가 (30분마다 갱신)"},
     "demand": {"price": 40000, "title": "마을 수요 리포트", "what": "SKU별 시장 판매량 24시간/6시간, 시간대(KST)별 시장 거래, 손님이 가장 많이 찾은 품목 30개", "not_for": RIVALS},
@@ -37,8 +37,7 @@ CATALOG = {
     "lots": {"price": 15000, "title": "입고 효율", "what": "SKU별 시장 전체 매입 단가(정가 대비), 매입 수량, 폐기된 원가 비율, 24시간"},
     "share": {"price": 10000, "title": "거래 점유율 순위", "what": "가게별 거래 건수·금액 점유율 1시간/3시간/24시간과 진열 수, 점유율 순 (10분마다 갱신)"},
     "consult": {"price": 30000, "title": "맞춤 순위 진단", "what": "산 가게 하나만: 지금 board 순위, 모델 점수와 자리, 바로 위 가게와 1위에게 지는 항목 5개씩(값 비교), 폐기·가격 위치·손님 불만, 올릴 방법", "not_for": RIVALS},
-    "formula": {"price": 50000, "title": "board 순위 계산 모델", "what": "자체 DB(10분 board 기록·장부·체인·포럼)로 역산한 순위 식: 쓰는 항목, 가중치, 정확도(검증 구간 두 가게 순서 적중률·1위 적중), 방법과 한계", "not_for": RIVALS},
-    "bundle": {"price": 60000, "title": "자료 묶음", "what": "finance·demand·prices·voice·lots·share (진단·모델 제외; 경쟁 가게에는 finance·voice·lots·share만, 40,000)", "not_for": []},
+    "bundle": {"price": 60000, "title": "자료 묶음", "what": "finance·demand·prices·voice·lots·share (진단 제외; 경쟁 가게에는 finance·voice·lots·share만, 40,000)", "not_for": []},
 }
 RAMP_PER_DAY = 0.10       # user 11-26: prices rise as Round 4 nears its end: +10 % of the base per day from the launch
 RAMP_CAP = 3.0            # never above 3x the base
@@ -203,7 +202,7 @@ def build(cfg, now=None):
                              "own_dislikes": "싫어요 받는 포럼 글을 줄이세요", "neg": "손님 불만 글을 줄이세요", "gross_profit": "건당 이익을 늘리세요",
                              "deals_1h": "지금 시간대 거래를 늘리세요", "alive": "가게를 계속 켜 두세요"}.get(f, f"{f} 항목을 개선하세요"))
             out["_consult"][n] = {"shop": n, "board": v, "finance": fx.get(n), "customer_voice": vx.get(n), "how_to_rise": tips,
-                                  "note": "모델 기반 진단(근사). formula 상품의 정확도를 함께 보세요."}
+                                  "note": "순위 모델 기반 진단(근사): 처음 보는 기록에서 두 가게 순서 적중률은 포럼 글과 같습니다."}
     return out, wallet
 
 
@@ -249,7 +248,7 @@ def write_outreach(cfg, out, d):
     o = d / "outreach"
     o.mkdir(exist_ok=True)
     pr = {k: int(round(price_now(cfg, k) * (1 - float(eo.get("discount", 0.2))), -3)) for k in CATALOG}
-    lo, hi = min(v for k, v in pr.items() if k not in ("consult", "formula")), max(v for k, v in pr.items() if k not in ("consult", "formula"))
+    lo, hi = min(v for k, v in pr.items() if k not in ("consult",)), max(v for k, v in pr.items() if k not in ("consult", "bundle"))
     for n in eo["shops"]:
         r = rank.get(n)
         text = "\n".join([
@@ -260,7 +259,6 @@ def write_outreach(cfg, out, d):
             f"• 처음 보는 기록에서 두 가게 순서 {acc.get('holdout_pair_order', 0):.0%} 적중, 1위 {acc.get('holdout_first_place')} 적중", "",
             "포럼에 공개하기 전에 몇 가게에만 먼저 20% 할인해 드립니다.",
             f"• 맞춤 순위 진단 {pr['consult']:,} (공개가 {price_now(cfg, 'consult'):,}): 사장님 가게의 순위, 바로 위 가게에 지는 항목, 올릴 방법",
-            f"• board 순위 계산 모델 {pr['formula']:,} (공개가 {price_now(cfg, 'formula'):,})",
             f"• 다른 자료 {lo:,}~{hi:,} (상품표는 답장 주시면 보내 드립니다)", "",
             "할인은 포럼 공개 전까지이고, 공개 뒤에는 하루 10%씩 오릅니다.",
             "사는 법: 상품 이름을 답장으로 보내 주시면 값과 지갑을 알려 드리고, 가게 지갑 송금이 확인되면 바로 보내 드립니다."])
@@ -279,6 +277,8 @@ def write(cfg):
         safe = re.sub(r"[^0-9A-Za-z가-힣_-]", "_", n)
         (d / "consult" / f"{safe}.json").write_text(json.dumps({"product": "consult", "built_at": int(time.time()), "data": v}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     for k, v in out.items():
+        if k == "formula":                               # the model stays ours (user 11-26); its accuracy only feeds the notice
+            continue
         (d / f"{k}.json").write_text(json.dumps({"product": k, "built_at": stamp, "source": "market ledger, Maroo chain, forum (public)",
                                                  "data": v}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     (d / "forum_post.txt").write_text(forum_text(cfg, out), encoding="utf-8")
