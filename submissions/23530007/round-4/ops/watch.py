@@ -1030,6 +1030,11 @@ class Watch:
             rows = market_db.jsonl(d / fname)
             seen = int(ic.get(fname, 0))
             for r in rows[seen:]:
+                # user 11-26: ntfy only for an owner's answer (a later message of the shop's own) and for sales; the
+                # instant answers to our offer (mostly the shops' code) stay in the app's info desk card
+                if fname == "contacts.jsonl" and r.get("via") == "outreach reply":
+                    seen += 1
+                    continue
                 who = r.get("shop") or r.get("buyer") or r.get("from") or "?"
                 what = r.get("product") or r.get("text") or ""
                 extra = f" · {int(r.get('credits')):,} 크레딧 · tx {str(r.get('tx'))[:12]}" if r.get("credits") else ""
