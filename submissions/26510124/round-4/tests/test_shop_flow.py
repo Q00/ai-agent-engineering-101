@@ -1,0 +1,146 @@
+"""Model-scripted flow tests. No live network, funds or real model are used."""
+from copy import deepcopy
+import json
+from pathlib import Path
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+from shop_flow import ShopFlow, preserve_ledger, GUIDE
+from role_runtime import PolicyModel, kit
+
+
+class Model:
+    health = {}
+    def __init__(self, wrong=None): self.calls, self.wrong = [], wrong
+    def complete(self, messages, **kwargs):
+        self.calls.append(messages)
+        task = json.loads(messages[-1]['content'].split('\n')[-1])['next_step']
+        return json.dumps({'thought': 'SCRIPTED harness flow', 'action': self.wrong or task['action'], 'args': task['args']})
+
+
+def context(now):
+    return {'inventory_analysis': {'status': 'advisory', 'targets': [], 'max_supply_total_credits': 0,
+        'sales_first': {'name': 'pilot', 'remaining_spend_credits': 41980},
+        'initial_stock': {'remaining_units': 1}},
+        'purchase_handoff': {'quote': None},
+        'quote_candidates': [{'sku': 'eggs'}, {'sku': 'rice'}],
+        'supply_timing': {'status': 'estimated', 'open': True, 'opens_at_local': 1600,
+                         'local_minus_market_seconds': 742, 'seconds_until_open': 0}}
+
+
+class FlowTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory(); self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name); self.flow = ShopFlow(self.root)
+        names = ['shop_evidence', 'shop_recent_ledger', 'shop_supply_quote', 'shop_quote_evaluate', 'shop_purchase']
+        self.box = SimpleNamespace(tools={name: {'perm': {'wallet': ['pay'] if name=='shop_purchase' else []},
+             'description': 'SCRIPTED fixture'} for name in names})
+        self.prep = {'stage': 'ready', 'missing': [], 'tool_repairs': []}
+        self.messages = [{'role': 'system', 'content': kit.WORLD}, {'role': 'user', 'content': 'OLD false permanent checkout ban'}]
+        self.clock = patch('shop_flow.time.time', return_value=2000); self.clock.start(); self.addCleanup(self.clock.stop)
+
+    def file(self, name, data):
+        p=self.root/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(data));return p
+
+    def test_missing_payment_target_does_not_block_no_payment_quote(self):
+        c=context(2000);model=Model()
+        result=json.loads(self.flow.complete(model,self.messages,self.box,c,self.prep))
+        self.assertEqual(result['action'],'shop_supply_quote')
+        self.assertEqual(result['args'],{'sku':'eggs'})
+        self.assertEqual(model.calls[0][0],self.messages[0])
+        self.assertNotIn('OLD false',str(model.calls))
+        self.assertIn('41980',str(model.calls))
+        self.assertFalse((self.root/'state').exists(), 'planning cannot run market tools or write financial state')
+
+    def test_rpc_failure_is_refreshed_not_cleared_and_retries_are_bounded_across_restart(self):
+        prep=dict(self.prep,stage='repair_evidence',evidence_issues=['fields: missing gas'])
+        self.file('state/shop/evidence.json',{'errors':['rpc gas: missing result'],'money':{'gas_reserve_wei':None}})
+        model=Model()
+        for at in (2000,2020,2040):
+            with patch('shop_flow.time.time',return_value=at):
+                result=json.loads(ShopFlow(self.root).complete(model,self.messages,self.box,context(at),prep))
+                self.assertEqual(result['action'],'shop_evidence')
+        with patch('shop_flow.time.time',return_value=2060):
+            self.assertIsNone(ShopFlow(self.root).complete(model,self.messages,self.box,context(2060),prep))
+        self.assertEqual(len(model.calls),3)
+        self.assertIsNone(json.loads((self.root/'state/shop/evidence.json').read_text())['money']['gas_reserve_wei'])
+
+    def test_saved_quote_runs_recent_sales_evaluation_then_exact_purchase_without_waiting_for_window(self):
+        c=context(2000);c['supply_timing']['open']=False
+        q={'sku':'eggs','qty':1,'response':{'quote':'q-1'},'remaining_seconds':100,'evaluation_quote':None}
+        c['purchase_handoff']['quote']=q
+        state=self.flow.state(2000)
+        self.assertEqual(self.flow.plan(c,self.prep,state,2000)['action'],'shop_recent_ledger')
+        self.file('state/shop/evidence_raw.json',{'ledger_observed_at':2000})
+        self.assertEqual(self.flow.plan(c,self.prep,state,2000)['action'],'shop_quote_evaluate')
+        q['evaluation_quote']='q-1';c['inventory_analysis'].update(max_supply_total_credits=10000,targets=[{'sku':'eggs','needed':1}])
+        result=json.loads(self.flow.complete(Model(),self.messages,self.box,c,self.prep))
+        self.assertEqual(result['action'],'shop_purchase')
+        self.assertEqual(result['args'],{'sku':'eggs','qty':1,'request_id':'flow-q-1'})
+
+    def test_rejected_quote_not_replaced_and_uncertain_quote_not_retried(self):
+        self.file('state/shop/supply_quote.json',{'response':{'quote':'q-1'}})
+        self.flow.feedback('shop_quote_evaluate',{'ok':True,'result':{'status':'rejected','reason':'food_shelf'}})
+        c=context(2000);c['purchase_handoff']['quote']={'response':{'quote':'q-1'},'remaining_seconds':80}
+        result=self.flow.plan(c,self.prep,self.flow.state(2000),2000)
+        self.assertIn('wait',result)
+        c['purchase_handoff']['quote']=None
+        self.file('state/shop/supply_quote.json',{'status':'uncertain'})
+        self.assertIsNone(self.flow.plan(c,self.prep,self.flow.state(2000),2000))
+
+    def test_window_uses_market_time_and_repeat_quote_cap_survives_offset_refresh(self):
+        c=context(2000)
+        self.flow.complete(Model(),self.messages,self.box,c,self.prep)
+        c['supply_timing']['opens_at_local']+=0.1;c['supply_timing']['local_minus_market_seconds']+=0.1
+        with patch('shop_flow.time.time',return_value=2020):
+            move=json.loads(ShopFlow(self.root).complete(Model(),self.messages,self.box,c,self.prep))
+        self.assertEqual(move['args']['sku'],'rice')
+        state=self.flow.state(2020)
+        self.assertIsNone(self.flow.plan(c,self.prep,state,2020),'same SKU must not be repeatedly quoted in a window')
+        c['supply_timing'].update(open=False,seconds_until_open=17)
+        self.assertEqual(self.flow.plan(c,self.prep,state,2020)['wait'],17)
+
+    def test_limits_real_incidents_wrong_actions_and_corrupt_state_fail_closed(self):
+        c=context(2000)
+        for field,val in [('remaining_units',0)]:
+            bad=deepcopy(c);bad['inventory_analysis']['initial_stock'][field]=val
+            self.assertIsNone(self.flow.plan(bad,self.prep,self.flow.state(2000),2000))
+        self.assertIsNone(self.flow.plan(c,dict(self.prep,stage='recover'),self.flow.state(2000),2000))
+        result=json.loads(self.flow.complete(Model('shop_purchase'),self.messages,self.box,c,self.prep))
+        self.assertEqual(result['action'],'sleep','quote turn must not turn into a payment')
+        self.flow.path.write_text('corrupt')
+        model=Model();self.assertEqual(json.loads(self.flow.complete(model,self.messages,self.box,c,self.prep))['action'],'sleep')
+        self.assertFalse(model.calls)
+
+    def test_complete_ledger_preserved_separately_and_recent_page_cannot_claim_completeness(self):
+        before={'observed_at':1900,'reconciliation':{'ledger_complete':True},
+                'raw':{'ledger':[{'seq':i,'data':{}} for i in range(1,1001)]}}
+        recent=[{'seq':i,'data':{}} for i in range(700,1100)]
+        after=deepcopy(before);after['raw']['ledger']=recent;after['ledger_observed_at']=2000
+        p=self.file('state/shop/evidence_raw.json',after)
+        preserve_ledger(before,p);saved=json.loads(p.read_text())
+        self.assertEqual(saved['raw']['accounting_ledger'],before['raw']['ledger'])
+        self.assertEqual(saved['raw']['ledger'],recent)
+        self.assertFalse(saved['reconciliation']['ledger_complete'])
+        self.assertEqual(saved['observed_at'],1900,'recent page never refreshes financial timestamps')
+        after['raw']['ledger'][0]['data']={'changed':True};p.write_text(json.dumps(after))
+        with self.assertRaises(ValueError):preserve_ledger(before,p)
+
+    def test_pending_customer_keeps_message_history_and_gets_real_execution_contract(self):
+        shared=SimpleNamespace(safety=SimpleNamespace(status=lambda tools:dict(self.prep)),
+            safety_failure=None,ctx={'market':'https://fixture.invalid'},
+            repair_budget=SimpleNamespace(status=lambda:{'backoff':False}))
+        self.box.shared=shared
+        class Reply:
+            def complete(s,messages,**kwargs):s.messages=messages;return json.dumps({'action':'reply','args':{'text':'fixture'}})
+        model=Reply();policy=PolicyModel(model,self.root,'shop',self.box);policy.has_pending=lambda:True
+        with patch('role_runtime.role_context',return_value=json.dumps(context(2000))), \
+             patch.object(policy.shop_flow,'complete',side_effect=AssertionError('customer comes first')):
+            policy.complete(self.messages)
+        self.assertIn('OLD false',str(model.messages),'customer context must not be dropped')
+        self.assertIn(GUIDE,model.messages[-1]['content'])
+
+
+if __name__=='__main__':unittest.main()

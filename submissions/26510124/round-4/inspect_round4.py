@@ -15,9 +15,10 @@ import io,json,subprocess,sys,tarfile
 from pathlib import Path
 root=Path.home()/'agent-market-week07/repo/submissions/26510124/round-4'
 names=['agent.json','card.json','role_runtime.py','market_model.py','tool_recovery.py','strategy/runtime.py','strategy/observations.py',
-       'repair_budget.py','purchase_repair.py','purchase_fixtures.py','runtime_migrations.py','strategy/bootstrap.py','strategy/demand.py','strategy/handoff.py','tool_safety.py','safety_runner.py','notes.md',
+       'repair_budget.py','purchase_repair.py','purchase_fixtures.py','checkout_repair.py','checkout_fixtures.py','shop_flow.py','runtime_migrations.py','strategy/bootstrap.py','strategy/demand.py','strategy/handoff.py','tool_safety.py','safety_runner.py','notes.md',
        '.local/service-console.log','.local/preparation-status.json','.local/repair-budget.json',
        '.local/purchase-repair.json','.local/purchase-repair-result.json','.local/purchase-repair-resolution.json',
+       '.local/checkout-repair.json','.local/checkout-repair-result.json','.local/shop-flow.json',
        '.local/shop-identity.json','.local/wallet-attempts.jsonl','.local/customer-demand.json',
        'logs/agent-kit.log','logs/forge.jsonl','logs/react.jsonl','logs/tool-safety.jsonl','logs/app.jsonl',
        'logs/model-health.jsonl']

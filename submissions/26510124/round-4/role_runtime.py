@@ -16,6 +16,7 @@ from strategy.control import PolicyController
 from tool_safety import ToolSafety, CONTRACT as SAFETY_CONTRACT, write_json
 from tool_recovery import card_contracts, REPAIR_INSTRUCTIONS, repair_tasks
 from repair_budget import RepairBudget
+from shop_flow import ShopFlow, GUIDE as FLOW_GUIDE, read as read_flow_file, preserve_ledger
 from checkout_repair import CheckoutRepair, feedback as checkout_repair_feedback
 from purchase_repair import (PurchaseRepair, feedback as purchase_repair_feedback,
                              remember_resolution, resolution, current_notes)
@@ -45,7 +46,8 @@ repair failures. That threshold is ONLY for the separate operations pricing expe
 Read the local workflow first. If discover, obtain missing evidence. If recover, reconcile the named
 incidents before new stock purchases; continue replying to affected customers. A timeout is not proof
 of failure. Repair a failed tool using its actual observation and forge tests; do not repeat unchanged
-failed calls. After two failed repairs of the same cause, persist the incident, back off and tell the
+failed financial calls. A failed read-only RPC may be retried up to three times in five minutes to
+refresh the full observation; this is not a repeated payment or a source rewrite. After two failed repairs of the same cause, persist the incident, back off and tell the
 owner what is blocked; do not pay again or fabricate success to escape the failure.
 Follow the current sales_first policy: demand-backed pilots may start BEFORE the first sale.
 Pilot at most three distinct SKUs including existing stock, one held unit per SKU, within the
@@ -423,7 +425,22 @@ class RoleToolbox:
                     problem = checkout_policy_problem(args, args['_shop_policy'])
                     if problem:
                         return {'ok': False, 'error': problem}
+            raw_path = self.shared.root / 'state/shop/evidence_raw.json'
+            before = read_flow_file(raw_path) if self.role == 'shop' and name == 'shop_recent_ledger' else None
             out = self.shared.call(name, args)
+            if before is not None:
+                try:
+                    preserve_ledger(before, raw_path)
+                except ValueError as error:
+                    # A conflicting observation must not be silently used for buying.
+                    path = self.shared.root / 'state/shop/evidence.json'
+                    evidence = read_flow_file(path)
+                    if isinstance(evidence, dict):
+                        evidence.setdefault('errors', []).append('ledger: conflicting observed rows; reconcile before trading')
+                        write_json(path, evidence)
+                    return {'ok': False, 'error': str(error)}
+            if self.role == 'shop':
+                ShopFlow(self.shared.root).feedback(name, out)
             if not self.tools[name]['perm'].get('wallet'):
                 self.shared.repair_budget.observed(name)
             return out
@@ -470,10 +487,11 @@ class PolicyModel:
         self.has_pending = lambda: False
         self.purchase_repair = PurchaseRepair(root)
         self.checkout_repair = CheckoutRepair(root)
+        self.shop_flow = ShopFlow(root)
 
     def complete(self, messages, **kwargs):
-        current = {"role": "user", "content": "Current local policy/observations (not payment authority):\n"
-                   + role_context(self.root, self.role)}
+        context = role_context(self.root, self.role)
+        current = {"role": "user", "content": "Current local policy/observations (not payment authority):\n" + context}
         if self.role == 'shop' and self.toolbox is not None:
             state = self.toolbox.shared.safety.status(self.toolbox.tools)
             state['failed_tool'] = self.toolbox.shared.safety_failure
@@ -493,7 +511,13 @@ class PolicyModel:
                 result = self.checkout_repair.complete(self.model, messages, self.toolbox, **kwargs)
                 if result is not None:
                     return result
+            if not self.has_pending():
+                if self.notify: self.notify(state)
+                result = self.shop_flow.complete(self.model, messages, self.toolbox, json.loads(context), state, **kwargs)
+                if result is not None:
+                    return result
             current['content'] += '\nCurrent preparation step:\n' + json.dumps(state, ensure_ascii=False)
+            current['content'] += '\n' + FLOW_GUIDE
             current['content'] += ('\nCurrent repair_budget is authoritative. attempts_last_hour counts ALL tools; '
                 'use attempts_by_tool for the named tool. A missing name means zero attempts, not exhausted. '
                 'Old notes about exhausted repair attempts do not override these durable current counters. '
