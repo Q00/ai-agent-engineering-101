@@ -105,6 +105,16 @@ def test(run, kit):
     assert ra2["data"]["price"] == max(round(round(12900 * 0.68) * 0.9), 7000 + 70 + 210), ra2   # unsold over a day: 10% off, cost floor kept
     units[2] = old
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    cu = {"unit": "u-14", "sku": "S13", "name": "샘표 토장 찌개양념 450g", "cost": 2400, "grade": "C", "expires_at": now + 300 * 3600}
+    units.append(cu); sim["catalog"]["S13"] = 4000
+    sim["clearance"] = {"start": now - 2.5 * 3600, "grades": ["C"], "step": 0.1, "floor": 0.3}
+    rcl = run({"text": "토장 찌개양념 있어요?", "_sim": sim, "_now": now}, kit)
+    assert rcl["data"]["price"] == round(2400 * 0.8), rcl                         # 2 full hours in: 80% of cost
+    sim["clearance"]["start"] = now - 20 * 3600
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    assert run({"text": "토장 찌개양념 있어요?", "_sim": sim, "_now": now}, kit)["data"]["price"] == round(2400 * 0.3)   # floor 30%
+    sim.pop("clearance"); units.remove(cu)
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     sim["timesale"] = {"until": now + 3600, "prices": {"S2": 5000}}
     rt = run({"text": "계란 있어요?", "_sim": sim, "_now": now}, kit)
     assert rt["data"]["price"] == 5000, rt                                     # time sale goes under the cost floor

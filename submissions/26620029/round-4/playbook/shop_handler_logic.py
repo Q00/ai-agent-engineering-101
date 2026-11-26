@@ -28,6 +28,14 @@ def aged(u, price, now):
         return max(round(price * 0.9), min(price, c + c // 100 + 210))
     return price
 
+def clearance(u, price, now, conf=None):
+    """C grade clearance (11-26 13:35 user): from 100% of cost, 10% of cost lower every hour, stopping at 30% of cost."""
+    try: c = conf if conf is not None else json.loads(pathlib.Path("playbook/clearance.json").read_text(encoding="utf-8"))
+    except Exception: return price
+    if str(u.get("grade")).upper() not in c.get("grades", ["C"]) or now < float(c.get("start", 0)): return price
+    k = max(float(c.get("floor", 0.3)), 1.0 - float(c.get("step", 0.1)) * int((now - float(c["start"])) // 3600))
+    return min(price, max(round(int(u.get("cost") or 0) * k), 300))
+
 def need_hours(t):
     m = re.search(r"(\d+)\s*(일|날)", t)
     if m: return int(m.group(1)) * 24
@@ -196,6 +204,7 @@ def _run(args, kit):
             cost0 = int(u.get("cost") or 0)
             price = max(min(price, int(med[u["sku"]] * 0.98)), min(price, cost0 + cost0 // 100 + 210))
         price = aged(u, price, now)
+        price = clearance(u, price, now, sim.get("clearance") if sim else None)
         if u["sku"] in tsale: price = min(price, int(tsale[u["sku"]]))      # time sale, below cost on purpose
         cost = int(u.get("cost") or 0)
         if disc and not cos: price = max(round(price * (1 - disc)), cost + cost // 100 + 210)
