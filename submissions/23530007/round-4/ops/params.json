@@ -353,5 +353,11 @@
     "what": "단골 덤 3% for half of our 3+ customers (arm 1)",
     "judge": "6 h after the agent wires it: repeat purchases per regular, deals and gain per regular, arm 1 vs arm 0 (ops/multi_guard suggest_arms with field mem_arm)",
     "stop": "if arm 1 gain per regular is lower and repeat is not higher"
+  },
+  "referral": {
+    "on": false,
+    "discount": 0.03,
+    "max_total": 0.05,
+    "_doc": "user 11-26 neighbour referral codes; rules R1-R8 in ops/referral.py; state/referral.json is the handler's source; switch on after the loyal bonus A/B result"
   }
 }

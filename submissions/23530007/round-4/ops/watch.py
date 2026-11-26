@@ -910,6 +910,11 @@ class Watch:
                 cp["n"] = customers.build(self.cfg)
         except Exception as e:  # noqa: BLE001
             print("customers", e, flush=True)
+        try:                                             # user 11-26: neighbour referral credits (ops/referral.py), every 10 min
+            import referral
+            referral.build(self.cfg)
+        except Exception as e:  # noqa: BLE001
+            print("referral", e, flush=True)
         bm = self.ws.setdefault("board_model", {})
         if time.time() - bm.get("at", 0) >= 3 * 3600:      # user 11-26: board analyst, refit every 3 h (ops/board_model.py)
             bm["at"] = time.time()
@@ -1022,7 +1027,15 @@ class Watch:
         # a shop we wrote to may answer later in a message of its own (the owner's view takes time): every message
         # (state/requests.jsonl, who + text) from a shop in early_offer.json "sent" becomes a contact line
         eo = S.read_json(d / "early_offer.json", {}) or {}
-        sent = eo.get("sent") or {}
+        sent = dict(eo.get("sent") or {})
+        db0 = market_db.connect(self.cfg)
+        try:                                             # every shop on the market: a forum reader may write first
+            for r in db0.execute("select data from ledger where kind='join'"):
+                j = json.loads(r["data"] or "null") or {}
+                if j.get("role") == "shop" and j.get("name") and j.get("name") != self.cfg["name"]:
+                    sent.setdefault(j["name"], 0)
+        finally:
+            db0.close()
         if sent:
             last = float(ic.get("req_t", 0)) or time.time() - 600
             newest = last
