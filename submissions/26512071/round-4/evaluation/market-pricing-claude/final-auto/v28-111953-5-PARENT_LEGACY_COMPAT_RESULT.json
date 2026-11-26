@@ -1,0 +1,18 @@
+{
+  "status": "FAIL",
+  "executions": 127,
+  "source_test_files_unchanged": true,
+  "fixture_scope": "explicit snapshot staging only; existing policies untouched; missing dependencies copied",
+  "version_rebinding": {
+    "publisher": "fa49ea11436361137f5cb6a335e48d62524c7558971c9f299e2cb241627bd194",
+    "generic": "3f20f986172550245477499b1b270117efb6103c1b2cacfa86781d6d301d8579"
+  },
+  "failures": [
+    "test_desk_route.DeskRouteTests.test_no_activation_or_bad_journal_or_hash_drift_means_g02_only [not_accepted]",
+    "test_desk_route.DeskRouteTests.test_no_activation_or_bad_journal_or_hash_drift_means_g02_only [corrupt_journal]",
+    "test_desk_route.DeskRouteTests.test_no_activation_or_bad_journal_or_hash_drift_means_g02_only [journal_id]",
+    "test_desk_route.DeskRouteTests.test_no_activation_or_bad_journal_or_hash_drift_means_g02_only [issuer_drift]",
+    "test_desk_route.DeskRouteTests.test_routes_from_accepted_registry_and_g02_unchanged"
+  ],
+  "errors": []
+}

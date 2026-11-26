@@ -1,0 +1,62 @@
+{
+ "schema": "checkpoint-final-auto-v1",
+ "written_at": 1795659806,
+ "owner_message_id": "1575334508662751293",
+ "native_correction": {
+  "tool": "publish_shop_card",
+  "version": 28,
+  "forge_attempts_used": 1,
+  "request": "evaluation/market-pricing-claude/final-auto/forge-publisher28.txt",
+  "response": "evaluation/market-pricing-claude/final-auto/forge-publisher28-a1-response.json",
+  "diff_vs_v27": "+C/CH constants; +nested frozen-card-publisher rawSHA check before frozen26 exec and before any httpx call; permission.yml only version/replaces",
+  "author": "actual market AI via operator_client.py (generation only)"
+ },
+ "test_changes": {
+  "test_display_consumers.py": "publisher pin rebound v27->v28; v27 override that expected the defect (one /api/inventory GET) removed so inherited zero-network assertion runs; added tampered+missing subtests",
+  "parent_legacy_compat.py": "test_desk_route fixture root gets exact pre-temporary 7500 policy bytes; historical test sources unchanged",
+  "originals_preserved": [
+   "evaluation/market-pricing-claude/final-auto/test_display_consumers.pre-v28.py",
+   "evaluation/market-pricing-claude/final-auto/parent_legacy_compat.pre-v28.py",
+   "evaluation/market-pricing-claude/final-auto/PARENT_LEGACY_COMPAT_RESULT.pre-v28.json",
+   "evaluation/market-pricing-claude/PARENT_LEGACY_COMPAT_TESTS.txt"
+  ]
+ },
+ "results": {
+  "py_compile": "rc=0",
+  "snapshot+origin": "21 OK",
+  "consumers+checkout+real_sdk": "22 OK",
+  "runtime+display": "79 OK (first run: 65 pin failures; after rebinding: 1 override failure; final OK)",
+  "legacy_compat": "127 OK (was 126/127)"
+ },
+ "logs": [
+  "evaluation/market-pricing-claude/final-auto/v28-111953-1-py_compile.txt",
+  "evaluation/market-pricing-claude/final-auto/v28-111953-2-snapshot-origin.txt",
+  "evaluation/market-pricing-claude/final-auto/v28-111953-3-consumers-checkout-sdk.txt",
+  "evaluation/market-pricing-claude/final-auto/v28-111953-4-runtime-display.txt",
+  "evaluation/market-pricing-claude/final-auto/v28-111953-4b-runtime-display-rebound.txt",
+  "evaluation/market-pricing-claude/final-auto/v28-111953-4c-runtime-display-final.txt",
+  "evaluation/market-pricing-claude/final-auto/v28-111953-5-PARENT_LEGACY_COMPAT_RESULT.json",
+  "evaluation/market-pricing-claude/final-auto/v28-111953-5-legacy-compat.txt",
+  "evaluation/market-pricing-claude/final-auto/v28-111953-5b-PARENT_LEGACY_COMPAT_RESULT.json",
+  "evaluation/market-pricing-claude/final-auto/v28-111953-5b-legacy-compat-final.txt"
+ ],
+ "sha256": {
+  "tools/publish_shop_card/logic.py": "fa49ea11436361137f5cb6a335e48d62524c7558971c9f299e2cb241627bd194",
+  "tools/publish_shop_card/permission.yml": "593b1a180026dd9fa0d2892919951b17e8ac05a3c1ae263724457339ed2df362",
+  "tools/publish_shop_card/test.py": "4c04bf29ce6102c15aa1db7b3931030ffb755ae710e3b7c3e6abba3a7f753de9",
+  "tools/publish_shop_card/forge.json": "d4d2b204eef97b20341278057bdef597144954a6cf0221c4f24217169070b104",
+  "tools/.deprecated/publish_shop_card@27/logic.py": "e92f915a9f404f86576fd6f51580e1e789614399c2388282b03fe80c610d2596",
+  "evaluation/price-and-demand-claude/frozen-card-publisher.py": "3d37cf4592cecaf2f12ccf5a51f4d6742a96247c62285a38ce27177ad0d9fa9f",
+  "evaluation/market-pricing-claude/frozen-publisher26.py": "89e56d060eb45d5219b93a879b9e6d01bad9e70b02948dda9616d6049abcdd71",
+  "price_reader.py": "80e10f388b6aabf673e162541ba27d478f50195a8965267bc5592343178ee30f",
+  "evaluation/market-pricing-claude/test_display_consumers.py": "fd490df4b2bdfd10f512f1f8a6341b40e4463ca8319821600de579f4c537725f",
+  "evaluation/market-pricing-claude/parent_legacy_compat.py": "27ebef99f04ca90846ec683daec18e3e5a01aa8186ee7cc72f8130c0f468a0e1",
+  "evaluation/market-pricing-claude/temporary-prices-20261126T104451/kimchi_price_policy.json": "15406b56c4e8edd122920e3e87509ded26d2a0a10f6b8ab1343413ee5672e5e9",
+  "kimchi_price_policy.json": "b586ba5e4798b46b166dea715ef1ff2f26a5e75d93eea5acd180714a49ed7771"
+ },
+ "live_untouched": {
+  "kimchi_price_policy.price": 7375,
+  "no_publish_buy_jwt_refresh_restart": true
+ },
+ "status": "native correction forged and tests green; handoff pending"
+}
