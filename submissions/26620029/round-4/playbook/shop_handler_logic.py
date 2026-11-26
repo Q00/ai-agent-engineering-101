@@ -32,6 +32,10 @@ def clearance(u, price, now, conf=None):
     """C grade clearance (11-26 13:35 user): from 100% of cost, 10% of cost lower every hour, stopping at 30% of cost."""
     try: c = conf if conf is not None else json.loads(pathlib.Path("playbook/clearance.json").read_text(encoding="utf-8"))
     except Exception: return price
+    dc = c.get("decay") or {}
+    if u.get("sku") in dc.get("skus", []) and now >= float(dc.get("start", 0)):   # grain clearance: the price itself falls 10% an hour
+        h = int((now - float(dc["start"])) // 3600)
+        price = max(round(price * max(0.0, 1.0 - float(dc.get("step", 0.1)) * h)), round(int(u.get("cost") or 0) * float(dc.get("floor_cost", 0.3))), 300)
     if str(u.get("grade")).upper() not in c.get("grades", ["C"]) or now < float(c.get("start", 0)): return price
     k = max(float(c.get("floor", 0.3)), 1.0 - float(c.get("step", 0.1)) * int((now - float(c["start"])) // 3600))
     return min(price, max(round(int(u.get("cost") or 0) * k), 300))

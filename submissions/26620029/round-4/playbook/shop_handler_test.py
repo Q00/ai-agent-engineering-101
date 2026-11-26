@@ -113,6 +113,10 @@ def test(run, kit):
     sim["clearance"]["start"] = now - 20 * 3600
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     assert run({"text": "토장 찌개양념 있어요?", "_sim": sim, "_now": now}, kit)["data"]["price"] == round(2400 * 0.3)   # floor 30%
+    sim["clearance"] = {"start": now + 99999, "decay": {"start": now - 3.2 * 3600, "step": 0.1, "floor_cost": 0.3, "skus": ["S13"]}}
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    rg = run({"text": "토장 찌개양념 있어요?", "_sim": sim, "_now": now}, kit)
+    assert rg["data"]["price"] == max(round(max(round(4000 * 0.62), 2400 + 24 + 210) * 0.7), 720), rg   # 3 hours: 70% of the price it had
     sim.pop("clearance"); units.remove(cu)
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     sim["timesale"] = {"until": now + 3600, "prices": {"S2": 5000}}
