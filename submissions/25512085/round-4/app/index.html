@@ -58,6 +58,39 @@ a.btn:any-link{display:inline-flex;align-items:center;justify-content:center;col
 .pill.live-rank{border-color:var(--brand);color:var(--brand);font-weight:600}
 .pill.live-event{border-color:var(--warn);color:var(--warn);font-weight:600}
 
+@property --fade-start{syntax:"<length>";inherits:false;initial-value:0px}
+@property --fade-end{syntax:"<length>";inherits:false;initial-value:0px}
+.agent-tabs{display:flex;align-items:stretch;gap:2px;padding:0 12px;border-bottom:1px solid var(--line);background:var(--bg);
+  overflow-x:auto;scrollbar-width:none;scroll-snap-type:inline proximity;scroll-padding-inline:2rem;
+  --fade-size:2rem;--fade-dir:right;--fade-start-pos:0;--fade-end-pos:100%;
+  mask:linear-gradient(black,black) no-clip subtract,
+       linear-gradient(to var(--fade-dir),black,transparent) var(--fade-start-pos) 0/var(--fade-start) 100% no-repeat no-clip,
+       linear-gradient(to var(--fade-dir),transparent,black) var(--fade-end-pos) 0/var(--fade-end) 100% no-repeat no-clip;
+  animation:reveal-fade-start linear both,hide-fade-end linear both;
+  animation-timeline:scroll(self inline);
+  animation-range:0 var(--fade-size),calc(100% - var(--fade-size)) 100%;
+  transition:--fade-start .2s,--fade-end .2s}
+.agent-tabs::-webkit-scrollbar{display:none}
+.agent-tabs.more-start{--fade-start:var(--fade-size)}
+.agent-tabs.more-end{--fade-end:var(--fade-size)}
+@keyframes reveal-fade-start{to{--fade-start:var(--fade-size)}}
+@keyframes hide-fade-end{from{--fade-end:var(--fade-size)}}
+.agent-tabs [role="tab"]{position:relative;flex:none;scroll-snap-align:start;border:0;background:transparent;
+  padding:10px 12px;font-size:13.5px;font-weight:600;color:var(--text-mute);white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.agent-tabs [role="tab"]:hover{color:var(--text)}
+.agent-tabs [role="tab"][aria-selected="true"]{color:var(--brand)}
+.agent-tabs [role="tab"][aria-selected="true"]::after{content:"";position:absolute;inset:auto 4px 0;border-block-end:3px solid var(--brand)}
+.tab-badge{font-family:var(--mono);font-size:11px;padding:1px 6px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--text-soft)}
+
+.panels{display:grid;min-height:0;overflow:hidden}
+.tpanel{grid-area:1/1;min-height:0;display:flex;flex-direction:column}
+.panel-inner{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px}
+.agent-card{background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.agent-card h3{margin:0 0 4px;font-size:15px}
+.agent-card .sub{margin:0 0 10px;font-size:13px;color:var(--text-mute)}
+.agent-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.agent-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+
 #scroll{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px 8px}
 .empty{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 8px;gap:8px}
 .empty .avatar{width:60px;height:60px;border-radius:16px;font-size:24px;box-shadow:var(--shadow-2)}
@@ -150,7 +183,7 @@ textarea::placeholder{color:var(--text-mute)}
 
 @keyframes up{from{transform:translateY(32px);opacity:0}}
 @keyframes fade{from{opacity:0}}
-[hidden]{display:none!important}
+[hidden]:not([hidden="until-found"]){display:none!important}
 </style>
 </head>
 <body>
@@ -169,9 +202,69 @@ textarea::placeholder{color:var(--text-mute)}
       <span class="pill">마켓 관제 불러오는 중...</span>
     </section>
     <div class="badge-bar" id="pbar" aria-live="polite"></div>
+    <div class="agent-tabs" id="agentTabs" focusgroup="tablist nomemory" role="tablist" aria-label="담당 에이전트">
+      <button type="button" role="tab" id="tab-sales" aria-selected="true" tabindex="0" focusgroupstart>판매 에이전트</button>
+      <button type="button" role="tab" id="tab-ops" aria-selected="false" tabindex="-1">운영 에이전트 <span class="tab-badge" id="opsBadge">대기</span></button>
+      <button type="button" role="tab" id="tab-obs" aria-selected="false" tabindex="-1">시장 관찰 <span class="tab-badge" id="obsBadge">조회</span></button>
+      <button type="button" role="tab" id="tab-code" aria-selected="false" tabindex="-1">도구·코드 <span class="tab-badge" id="codeBadge">0</span></button>
+    </div>
   </div>
-  <div id="scroll"><div id="log"></div></div>
-  <footer>
+  <div class="panels">
+    <div class="tpanel" id="panel-sales" role="tabpanel" aria-labelledby="tab-sales">
+      <div id="scroll" style="flex:1;min-height:0"><div id="log"></div></div>
+    </div>
+    <div class="tpanel" id="panel-ops" role="tabpanel" aria-labelledby="tab-ops" hidden="until-found">
+      <div class="panel-inner">
+        <div class="agent-card">
+          <h3>운영 에이전트 (operations_agent)</h3>
+          <p class="sub">거래 대조·재고 점검·개선 제안을 담당합니다. 운영 정책 설정이나 상세 보드를 바로 열 수 있습니다.</p>
+          <div class="kv" id="opsKv"><div><span>상태</span><span>불러오는 중...</span></div></div>
+          <div class="agent-links">
+            <button type="button" class="btn" id="opsPolBtn">운영 정책 설정</button>
+            <a class="btn" href="/dual-role.html">판매·운영 보드</a>
+            <a class="btn" href="/shop-management/index.html">샵 내부관리</a>
+          </div>
+          <div class="agent-chips">
+            <button type="button" class="chip" data-send="app_shop_policy 읽고 sync_policy로 공식 정책을 바로 동기화해줘">정책 즉시 동기화</button>
+            <button type="button" class="chip" data-send="현재 보유 재고의 등급·남은 소비기한·최저가 요약해줘">재고·기한 요약</button>
+            <button type="button" class="chip" data-send="card.json 간판과 포럼 홍보글을 인기 회전 품목 기준으로 최신 갱신해줘">간판·포럼 갱신</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="tpanel" id="panel-obs" role="tabpanel" aria-labelledby="tab-obs" hidden="until-found">
+      <div class="panel-inner">
+        <div class="agent-card">
+          <h3>시장 관찰 에이전트 (market_observer)</h3>
+          <p class="sub">마을 시황·체결 흐름·경쟁 상점 동향을 읽기 전용으로 관찰합니다.</p>
+          <div class="kv" id="obsKv"><div><span>관찰 스냅샷</span><span>불러오는 중...</span></div></div>
+          <div class="agent-links">
+            <a class="btn" href="/mj-observation/index.html">점주 보조조회 전체 화면</a>
+            <button type="button" class="btn" id="obsRefresh">지금 새로고침</button>
+          </div>
+          <div class="agent-chips">
+            <button type="button" class="chip" data-send="최근 시장 체결 베스트셀러와 우리 재고 비교해서 잘 팔릴 품목 알려줘">베스트셀러 비교</button>
+            <button type="button" class="chip" data-send="최근 포럼에서 주민들이 찾는 품목과 반응 요약해줘">포럼 수요 요약</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="tpanel" id="panel-code" role="tabpanel" aria-labelledby="tab-code" hidden="until-found">
+      <div class="panel-inner">
+        <div class="agent-card">
+          <h3>도구·코드 작업 (CodeDesk)</h3>
+          <p class="sub">에이전트가 만든 도구 현황을 확인하고, 신규 도구 제작이나 버그 수정을 요청할 수 있습니다.</p>
+          <div class="agent-links">
+            <button type="button" class="btn" id="openCodeFromTab">코드 작업 창 열기</button>
+            <button type="button" class="btn" id="openActFromTab">최근 움직임 보기</button>
+          </div>
+          <div class="sec">에이전트가 만든 도구</div>
+          <div id="tabForged"><div class="none">불러오는 중...</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer id="chatFooter">
     <form id="f" class="chat-form" aria-label="온종일마트 채팅">
       <textarea id="t" name="message" rows="1" placeholder="온종일마트에게 지시하거나 물어보기" enterkeyhint="send"></textarea>
       <button class="send" id="go" type="submit" aria-label="보내기" disabled>
@@ -548,6 +641,119 @@ miniapp.onState(s => {
   if ($('nm').textContent !== name) { $('nm').textContent = name; $('av').textContent = name[0]; document.title = name; }
   draw(); status(); showConsent();
   if (!$('activity').hidden) fillActivity();
+  renderCodeTab();
+});
+
+const tablist = $('agentTabs');
+const agentTabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+const panelMap = {
+  'tab-sales': $('panel-sales'),
+  'tab-ops': $('panel-ops'),
+  'tab-obs': $('panel-obs'),
+  'tab-code': $('panel-code')
+};
+
+function selectTab(selected, moveFocus = false) {
+  for (const tab of agentTabs) {
+    const active = tab === selected;
+    tab.ariaSelected = String(active);
+    tab.tabIndex = active ? 0 : -1;
+    tab.toggleAttribute('focusgroupstart', active);
+    const panel = panelMap[tab.id];
+    if (panel) {
+      if (active) panel.removeAttribute('hidden');
+      else panel.setAttribute('hidden', 'until-found');
+    }
+  }
+  $('chatFooter').hidden = selected.id !== 'tab-sales';
+  try { selected.scrollIntoView({block: 'nearest', inline: 'nearest', container: 'nearest'}); }
+  catch (e) { selected.scrollIntoView({block: 'nearest', inline: 'nearest'}); }
+  if (moveFocus) selected.focus();
+  if (selected.id === 'tab-ops' || selected.id === 'tab-obs') pollSpecialists();
+  if (selected.id === 'tab-code') renderCodeTab();
+}
+
+for (const tab of agentTabs) {
+  tab.addEventListener('click', () => selectTab(tab));
+  tab.addEventListener('focus', () => selectTab(tab));
+}
+tablist.addEventListener('keydown', e => {
+  const idx = agentTabs.indexOf(document.activeElement);
+  if (idx < 0) return;
+  let next = -1;
+  if (e.key === 'ArrowRight') next = (idx + 1) % agentTabs.length;
+  else if (e.key === 'ArrowLeft') next = (idx - 1 + agentTabs.length) % agentTabs.length;
+  else if (e.key === 'Home') next = 0;
+  else if (e.key === 'End') next = agentTabs.length - 1;
+  if (next >= 0) { e.preventDefault(); selectTab(agentTabs[next], true); }
+});
+for (const [tid, panel] of Object.entries(panelMap)) {
+  panel.addEventListener('beforematch', () => selectTab($(tid)));
+}
+if (!CSS.supports('animation-timeline', 'scroll()') && agentTabs.length) {
+  const [first, last] = [agentTabs[0], agentTabs.at(-1)];
+  const io = new IntersectionObserver(entries => {
+    for (const {target, intersectionRatio} of entries) {
+      tablist.classList.toggle(target === first ? 'more-start' : 'more-end', intersectionRatio < 1);
+    }
+  }, {root: tablist, threshold: 1, rootMargin: '1px'});
+  io.observe(first); io.observe(last);
+}
+
+function renderCodeTab() {
+  const entries = Object.entries(view.forged || {});
+  $('codeBadge').textContent = String(entries.length);
+  list($('tabForged'), entries.map(([k, v]) => [k, v]));
+}
+
+async function pollSpecialists() {
+  try {
+    const r = await fetch('/ops-summary.json', {cache: 'no-store'});
+    if (r.ok) {
+      const o = await r.json();
+      const rev = o.review || {};
+      $('opsBadge').textContent = o.status || '정상';
+      $('opsKv').innerHTML = [
+        ['상태', o.status || '-'],
+        ['검토 SKU', rev.sku || '-'],
+        ['다음 단계', rev.next_step || '-'],
+        ['질문', rev.question || '-'],
+        ['원장 기준', o.through_seq ? '#' + o.through_seq : '-'],
+        ['갱신 시각', o.generated_at ? new Date(o.generated_at).toLocaleTimeString('ko-KR') : '-']
+      ].map(([k, v]) => `<div><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join('');
+    }
+  } catch (e) {}
+  try {
+    const r = await fetch('/mj-observation/snapshot.json', {cache: 'no-store'});
+    if (r.ok) {
+      const m = await r.json();
+      const sh = m.shops || {}, lg = m.ledger || {};
+      $('obsBadge').textContent = lg.market_settles_1h != null ? `${lg.market_settles_1h}건/1h` : '정상';
+      $('obsKv').innerHTML = [
+        ['라운드', m.round_filter ?? '-'],
+        ['상점 수', sh.listed != null ? `${sh.reporting ?? sh.listed} / ${sh.listed}` : '-'],
+        ['최근 1시간 체결', lg.market_settles_1h != null ? `${lg.market_settles_1h}건` : '-'],
+        ['원장 시퀀스', lg.through_seq ? '#' + lg.through_seq : '-'],
+        ['관찰 시각', m.as_of ? new Date(m.as_of * 1000).toLocaleTimeString('ko-KR') : '-']
+      ].map(([k, v]) => `<div><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join('');
+    }
+  } catch (e) {}
+}
+pollSpecialists();
+setInterval(pollSpecialists, 30000);
+
+$('opsPolBtn').onclick = () => $('polBtn').click();
+$('obsRefresh').onclick = () => pollSpecialists();
+$('openActFromTab').onclick = () => $('act').click();
+$('openCodeFromTab').onclick = () => {
+  if ($('codeBtn') && !$('codeBtn').hidden) $('codeBtn').click();
+  else $('codeDesk').hidden = false;
+};
+document.querySelectorAll('[data-send]').forEach(b => {
+  b.addEventListener('click', () => {
+    selectTab($('tab-sales'));
+    send(b.getAttribute('data-send'));
+  });
 });
 
 function fillActivity() {
