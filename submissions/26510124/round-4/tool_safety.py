@@ -10,6 +10,7 @@ import time
 from strategy.runtime import read_evidence, evidence_diagnostics
 from strategy.launch import service_priority
 from tool_recovery import repair_tasks, card_contracts, contract_digest
+from purchase_fixtures import expand_suite
 
 KINDS = {'checkout', 'purchase', 'refund'}
 NEXT = {
@@ -122,6 +123,8 @@ class ToolSafety:
     def verify(self, args):
         name, spec = args.get('name'), args.get('safety')
         try:
+            args = expand_suite(args)
+            spec = args.get('safety')
             if not isinstance(spec, dict) or spec.get('kind') not in KINDS:
                 raise ValueError('wallet tool requires safety.kind checkout, purchase or refund and synthetic cases')
             wallet = set(args['permission']['wallet'])

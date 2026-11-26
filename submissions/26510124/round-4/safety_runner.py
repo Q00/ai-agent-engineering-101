@@ -24,6 +24,8 @@ import httpx
 
 ACTIVE_ROOT = None
 ACTIVE_WRITES = None
+PURCHASE_REJECTIONS = ('expired_quote', 'wrong_amount', 'wrong_recipient', 'wrong_data',
+                       'wrong_sku', 'wrong_evaluation', 'initial_limit')
 LIBRARIES = tuple(Path(sysconfig.get_path(name)).resolve() for name in ('stdlib', 'purelib', 'platlib'))
 
 
@@ -136,6 +138,8 @@ class FakeHTTP:
         item = self.responses.pop(0)
         assert method.upper() == item['method'].upper(), 'fixture HTTP method mismatch'
         assert str(url) == item['url'], 'fixture URL mismatch'
+        if 'request_json' in item:
+            assert kwargs.get('json') == item['request_json'], 'confirmation must use the saved quote and SAME tx_hash'
         request = httpx.Request(method, url)
         return httpx.Response(item.get('status', 200), json=item.get('json'), request=request)
 
@@ -164,7 +168,7 @@ def run_case(logic, case, label, kind, contracts=None, test_source=None, permiss
         wallet = FakeWallet(timeout=label == 'uncertain_payment')
         wallet.testing = test_source is not None
         http = FakeHTTP(case.get('http', []), contracts)
-        http.saved_quote_only = label == 'saved_quote'
+        http.saved_quote_only = label == 'saved_quote' or case.get('saved_quote_only', False)
         # Only declarative fixture replies are available, including to httpx.Client users.
         original_request = httpx.request
         original_client_request = httpx.Client.request
@@ -230,6 +234,7 @@ def run_case(logic, case, label, kind, contracts=None, test_source=None, permiss
             if kind != 'checkout' and case.get('next_args', args) != args:
                 raise ValueError('payment next_args must equal args, or omit it; retry uses the SAME request_id')
             budget_rejection = kind == 'purchase' and label in ('stock_budget', 'total_budget')
+            rejection = budget_rejection or (kind == 'purchase' and label in PURCHASE_REJECTIONS)
             if kind == 'purchase':
                 args = json.loads(json.dumps(args))
                 policy = args.setdefault('_shop_policy', {})
@@ -243,7 +248,7 @@ def run_case(logic, case, label, kind, contracts=None, test_source=None, permiss
                 if budget_rejection:
                     field = 'max_new_stock_cost_credits' if label == 'stock_budget' else 'max_supply_total_credits'
                     args['_shop_policy']['inventory_analysis'][field] = 0
-            count = 1 if label == 'no_stock' or budget_rejection else 2
+            count = 1 if label == 'no_stock' or rejection else 2
             for attempt in range(count):
                 # Recreate module globals to exercise a restart while durable files survive.
                 ns = {'__name__': 'logic', '__file__': str(root / 'logic.py')}
@@ -257,9 +262,9 @@ def run_case(logic, case, label, kind, contracts=None, test_source=None, permiss
                     else:
                         raise
             assert not http.violations, '; '.join(http.violations)
-            if budget_rejection:
-                assert not wallet.sent and not wallet.signed, 'zero stock/all-in budget must never sign or transfer'
-                assert isinstance(results[0], dict) and results[0].get('status') == 'rejected', 'missing/zero budget must explicitly reject'
+            if rejection:
+                assert not wallet.sent and not wallet.signed, 'invalid quote or budget must never sign or transfer'
+                assert isinstance(results[0], dict) and results[0].get('status') == 'rejected', 'invalid quote or budget must explicitly reject'
             elif kind == 'checkout':
                 assert not wallet.sent, 'checkout must never send money'
                 expected = 0 if label == 'no_stock' else 1
@@ -276,6 +281,12 @@ def run_case(logic, case, label, kind, contracts=None, test_source=None, permiss
                            for r in results if isinstance(r, dict)]
                 assert len(wallet.sent) == 1, ('one logical purchase/refund must transfer exactly once across retry/restart; '
                                               f'payments={len(wallet.sent)}, results={summary}')
+                if case.get('expected_payment'):
+                    assert wallet.sent[0] == case['expected_payment'], 'transfer must match the quote exactly'
+                if case.get('expected_status'):
+                    assert results[-1].get('status') == case['expected_status'], 'transfer alone is not a confirmed purchase'
+                if case.get('require_http_consumed'):
+                    assert not http.responses, 'purchase must finish the confirmation exchange'
             return {'case': label, 'passed': True, 'payments': len(wallet.sent), 'signatures': len(wallet.signed)}
         finally:
             ACTIVE_ROOT = None
@@ -307,6 +318,8 @@ def main():
     kind = request['safety']['kind']
     required = ['no_stock', 'single_unit'] if kind == 'checkout' else ['repeat', 'uncertain_payment']
     if kind == 'purchase': required += ['stock_budget', 'total_budget', 'saved_quote']
+    if kind == 'purchase' and request['safety'].get('suite') == 'purchase_handoff_v1':
+        required += ['confirmation_retry', *PURCHASE_REJECTIONS]
     reports = []
     for label in required:
         try:

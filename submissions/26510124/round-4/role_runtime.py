@@ -16,6 +16,7 @@ from strategy.control import PolicyController
 from tool_safety import ToolSafety, CONTRACT as SAFETY_CONTRACT, write_json
 from tool_recovery import card_contracts, REPAIR_INSTRUCTIONS
 from repair_budget import RepairBudget
+from purchase_repair import PurchaseRepair, feedback as purchase_repair_feedback
 from strategy.observations import NORMALIZATION_GUIDE
 from strategy.bootstrap import BOOTSTRAP_GUIDE
 from strategy.demand import record_request, DEMAND_GUIDE
@@ -379,8 +380,10 @@ class RoleToolbox:
                 report = self.shared.safety.verify(args)
                 if not report['passed']:
                     self.shared.safety_failure = name
-                    return {'test': 'failed', 'error': 'Offline trade safety checks failed; no live wallet granted',
-                            'safety': report}
+                    result = {'test': 'failed', 'error': 'Offline trade safety checks failed; no live wallet granted',
+                              'safety': report}
+                    purchase_repair_feedback(self.shared.root, name, result)
+                    return result
             out = self.shared.forge(args)
             if isinstance(out, dict) and out.get('test') == 'passed' and not args.get('permission', {}).get('wallet'):
                 self.shared.repair_budget.installed_reader(name)
@@ -388,6 +391,7 @@ class RoleToolbox:
                 self.shared.safety.approve(name, self.shared.tools[name], report)
                 self.shared.safety_failure = None
                 out = dict(out, safety=report)
+            purchase_repair_feedback(self.shared.root, name, out)
             return out
 
     def call(self, name, args):
@@ -449,6 +453,7 @@ class PolicyModel:
         self.model, self.root, self.role = model, root, role
         self.toolbox, self.notify = toolbox, None
         self.has_pending = lambda: False
+        self.purchase_repair = PurchaseRepair(root)
 
     def complete(self, messages, **kwargs):
         current = {"role": "user", "content": "Current local policy/observations (not payment authority):\n"
@@ -458,6 +463,14 @@ class PolicyModel:
             state['failed_tool'] = self.toolbox.shared.safety_failure
             state['model_health'] = getattr(self.model, 'health', {'state': 'unknown'})
             state['repair_budget'] = self.toolbox.shared.repair_budget.status()
+            # Repair does not depend on a live quote/budget. Give the model one
+            # bounded coding task, before normal trading context/old notes.
+            if (self.purchase_repair.target(state, self.toolbox.tools) and not self.has_pending()
+                    and not state['repair_budget']['backoff']):
+                if self.notify: self.notify(state)
+                result = self.purchase_repair.complete(self.model, messages, self.toolbox, **kwargs)
+                if result is not None:
+                    return result
             current['content'] += '\nCurrent preparation step:\n' + json.dumps(state, ensure_ascii=False)
             if state['stage'] in ('repair_tools', 'repair_evidence', 'verify_tools', 'reconcile', 'recover', 'refresh_evidence'):
                 current['content'] += '\n' + REPAIR_INSTRUCTIONS + '\n' + NORMALIZATION_GUIDE

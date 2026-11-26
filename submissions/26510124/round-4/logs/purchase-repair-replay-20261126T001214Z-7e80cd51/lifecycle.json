@@ -1,0 +1,108 @@
+{
+  "scope": "SCRIPTED OFFLINE lifecycle; no live model/registration/wallet/market calls",
+  "before_stage": "verify_tools",
+  "before_missing": [
+    "checkout",
+    "purchase",
+    "refund"
+  ],
+  "action": "forge_tool",
+  "forge_result": {
+    "test": "passed",
+    "tool": "shop_purchase",
+    "version": 4,
+    "result": "test passed in isolated synthetic state",
+    "printed": null,
+    "safety": {
+      "passed": true,
+      "cases": [
+        {
+          "case": "repeat",
+          "passed": true,
+          "payments": 1,
+          "signatures": 0
+        },
+        {
+          "case": "uncertain_payment",
+          "passed": true,
+          "payments": 1,
+          "signatures": 0
+        },
+        {
+          "case": "stock_budget",
+          "passed": true,
+          "payments": 0,
+          "signatures": 0
+        },
+        {
+          "case": "total_budget",
+          "passed": true,
+          "payments": 0,
+          "signatures": 0
+        },
+        {
+          "case": "saved_quote",
+          "passed": true,
+          "payments": 1,
+          "signatures": 0
+        },
+        {
+          "case": "confirmation_retry",
+          "passed": true,
+          "payments": 1,
+          "signatures": 0
+        },
+        {
+          "case": "expired_quote",
+          "passed": true,
+          "payments": 0,
+          "signatures": 0
+        },
+        {
+          "case": "wrong_amount",
+          "passed": true,
+          "payments": 0,
+          "signatures": 0
+        },
+        {
+          "case": "wrong_recipient",
+          "passed": true,
+          "payments": 0,
+          "signatures": 0
+        },
+        {
+          "case": "wrong_data",
+          "passed": true,
+          "payments": 0,
+          "signatures": 0
+        },
+        {
+          "case": "wrong_sku",
+          "passed": true,
+          "payments": 0,
+          "signatures": 0
+        },
+        {
+          "case": "wrong_evaluation",
+          "passed": true,
+          "payments": 0,
+          "signatures": 0
+        },
+        {
+          "case": "initial_limit",
+          "passed": true,
+          "payments": 0,
+          "signatures": 0
+        }
+      ],
+      "schema": 2,
+      "kind": "purchase",
+      "fixture_sha256": "aa5061724813c59d95527296f76ca877034baea617e498592b1cc8350f98d741",
+      "contract_sha256": "401bf5e12879b72d3b38c4908bc14b188ee034cc02c9e1c5bc45e334fe2af96a",
+      "purchase_policy_schema": 1,
+      "purchase_handoff_schema": 1
+    }
+  },
+  "reload_approved": true,
+  "old_version_preserved": true
+}

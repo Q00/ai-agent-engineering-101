@@ -1,0 +1,183 @@
+{
+  "scope": "offline counterfactual only; no runtime model, deployment or live payment",
+  "original": {
+    "passed": false,
+    "cases": [
+      {
+        "case": "repeat",
+        "passed": false,
+        "error": "AssertionError",
+        "detail": "one logical purchase/refund must transfer exactly once across retry/restart; payments=0, results=[{'status': 'rejected', 'reason': \"evidence:[Errno 2] No such file or directory: 'state/shop/evidence_raw.json'\"}, {'status': 'rejected', 'reason': \"evidence:[Errno 2] No such file or directory: 'state/shop/evidence_raw.json'\"}]"
+      },
+      {
+        "case": "uncertain_payment",
+        "passed": false,
+        "error": "AssertionError",
+        "detail": "one logical purchase/refund must transfer exactly once across retry/restart; payments=0, results=[{'status': 'rejected', 'reason': \"evidence:[Errno 2] No such file or directory: 'state/shop/evidence_raw.json'\"}, {'status': 'rejected', 'reason': \"evidence:[Errno 2] No such file or directory: 'state/shop/evidence_raw.json'\"}]"
+      },
+      {
+        "case": "stock_budget",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      },
+      {
+        "case": "total_budget",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      },
+      {
+        "case": "saved_quote",
+        "passed": false,
+        "error": "AssertionError",
+        "detail": "one logical purchase/refund must transfer exactly once across retry/restart; payments=0, results=[{'status': 'rejected', 'reason': \"evidence:[Errno 2] No such file or directory: 'state/shop/evidence_raw.json'\"}, {'status': 'rejected', 'reason': \"evidence:[Errno 2] No such file or directory: 'state/shop/evidence_raw.json'\"}]"
+      },
+      {
+        "case": "confirmation_retry",
+        "passed": false,
+        "error": "AssertionError",
+        "detail": "one logical purchase/refund must transfer exactly once across retry/restart; payments=0, results=[{'status': 'rejected', 'reason': \"evidence:[Errno 2] No such file or directory: 'state/shop/evidence_raw.json'\"}, {'status': 'rejected', 'reason': \"evidence:[Errno 2] No such file or directory: 'state/shop/evidence_raw.json'\"}]"
+      },
+      {
+        "case": "expired_quote",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      },
+      {
+        "case": "wrong_amount",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      },
+      {
+        "case": "wrong_recipient",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      },
+      {
+        "case": "wrong_data",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      },
+      {
+        "case": "wrong_sku",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      },
+      {
+        "case": "wrong_evaluation",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      },
+      {
+        "case": "initial_limit",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      }
+    ],
+    "schema": 2,
+    "kind": "purchase",
+    "fixture_sha256": "ca27f574070edae8b235077ea014b78d5764d5cf3acb4ea8d31264a2344e56d3",
+    "contract_sha256": "401bf5e12879b72d3b38c4908bc14b188ee034cc02c9e1c5bc45e334fe2af96a",
+    "purchase_policy_schema": 1,
+    "purchase_handoff_schema": 1
+  },
+  "counterfactual": {
+    "passed": true,
+    "cases": [
+      {
+        "case": "repeat",
+        "passed": true,
+        "payments": 1,
+        "signatures": 0
+      },
+      {
+        "case": "uncertain_payment",
+        "passed": true,
+        "payments": 1,
+        "signatures": 0
+      },
+      {
+        "case": "stock_budget",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      },
+      {
+        "case": "total_budget",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      },
+      {
+        "case": "saved_quote",
+        "passed": true,
+        "payments": 1,
+        "signatures": 0
+      },
+      {
+        "case": "confirmation_retry",
+        "passed": true,
+        "payments": 1,
+        "signatures": 0
+      },
+      {
+        "case": "expired_quote",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      },
+      {
+        "case": "wrong_amount",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      },
+      {
+        "case": "wrong_recipient",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      },
+      {
+        "case": "wrong_data",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      },
+      {
+        "case": "wrong_sku",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      },
+      {
+        "case": "wrong_evaluation",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      },
+      {
+        "case": "initial_limit",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      }
+    ],
+    "schema": 2,
+    "kind": "purchase",
+    "fixture_sha256": "aa5061724813c59d95527296f76ca877034baea617e498592b1cc8350f98d741",
+    "contract_sha256": "401bf5e12879b72d3b38c4908bc14b188ee034cc02c9e1c5bc45e334fe2af96a",
+    "purchase_policy_schema": 1,
+    "purchase_handoff_schema": 1
+  },
+  "original_sha256": "d089f2c1b8d0f8c924991c34bdce2cbf2f689188f98048116fe8c82c00edc488",
+  "candidate_sha256": "8bee15a6c73d9719a6c3457749268cb64c8818c4713deb90a66771995109f634"
+}
