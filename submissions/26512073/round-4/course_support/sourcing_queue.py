@@ -1,0 +1,265 @@
+"""Keep per-SKU inquiries across restock windows; this queue never buys stock."""
+import hashlib
+import json
+import math
+from pathlib import Path
+import re
+import threading
+import time
+
+SKU = re.compile(r'\bG[0-9a-f]{8}\b', re.I)
+ACTIVE = {'inquiry', 'needs_source', 'waiting_wholesale', 'quoted', 'needs_confirmation', 'verifying_inventory', 'purchased', 'stock_reserved', 'purchase_uncertain'}
+_LOCKS = {}
+_LOCKS_GUARD = threading.Lock()
+
+
+class SourcingQueue:
+    def __init__(self, root):
+        self.path = Path(root) / '.kit/sourcing-requests.json'
+        with _LOCKS_GUARD:
+            self.lock = _LOCKS.setdefault(str(self.path.resolve()), threading.RLock())
+
+    def read(self):
+        if not self.path.exists():
+            return {'version': 1, 'requests': {}}
+        state = json.loads(self.path.read_text(encoding='utf-8'))
+        if not isinstance(state, dict) or state.get('version') != 1 or not isinstance(state.get('requests'), dict):
+            raise ValueError('Invalid sourcing queue; preserve and inspect it')
+        for key, request in state['requests'].items():
+            if (not isinstance(request, dict) or request.get('id') != key or
+                not isinstance(request.get('sku'), str) or not SKU.fullmatch(request['sku']) or
+                request.get('status') not in ACTIVE | {'closed'} or not isinstance(request.get('messages'), list)):
+                raise ValueError('Invalid sourcing request; preserve and inspect it')
+        return state
+
+    def save(self, state):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = self.path.with_suffix('.tmp')
+        temporary.write_text(json.dumps(state, ensure_ascii=False), encoding='utf-8')
+        temporary.replace(self.path)
+
+    def capture(self, event, identified_sku=None):
+        if event.kind not in ('human', 'a2a'):
+            return []
+        if re.search(r'환불|고장|취소|\b(?:refund|broken|cancel)\b', event.text, re.I):
+            return []  # after-sale problems are not automatic procurement requests
+        if isinstance(event.data, dict) and any(k in event.data for k in ('tx_hash','payment_mandate','checkout_mandate')):
+            return []  # payment evidence is not a new stock request
+        skus = {'G'+s[1:].lower() for s in SKU.findall(event.text)}
+        if identified_sku is not None:
+            if not isinstance(identified_sku, str) or not SKU.fullmatch(identified_sku):
+                raise ValueError('A valid catalog SKU is required')
+            skus.add('G'+identified_sku[1:].lower())
+        if isinstance(event.data, dict):
+            for key in ('sku', 'item'):
+                value = event.data.get(key)
+                if isinstance(value, str) and SKU.fullmatch(value):
+                    skus.add('G'+value[1:].lower())
+        with self.lock:
+            state = self.read()
+            ids = []
+            for sku in sorted(skus):
+                sender = getattr(event, 'claimed_sender', None)
+                scope = event.task or sender or event.frm
+                request_id = 'src-' + hashlib.sha256(f'{scope}:{sku}'.encode()).hexdigest()[:20]
+                if state['requests'].get(request_id, {}).get('status') == 'closed':
+                    request_id = 'src-' + hashlib.sha256(f'{scope}:{sku}:{event.id}'.encode()).hexdigest()[:20]
+                request = state['requests'].setdefault(request_id, {
+                    'id': request_id, 'sku': sku, 'customer': sender, 'customer_label': event.frm,
+                    'task_id': event.task, 'created_at': time.time(), 'status': 'inquiry', 'messages': []})
+                request['last_customer_at'] = time.time()
+                request['last_event_id'] = event.id
+                request['messages'] = (request['messages'] + [{'id': event.id, 'text': event.text[:2000]}])[-6:]
+                ids.append(request_id)
+            if ids:
+                self.save(state)
+            return ids
+
+    def inventory(self, units, blocked, restock=None):
+        available = {u.get('sku') for u in units if u.get('unit') not in blocked and
+                     (u.get('kind') != 'food' or isinstance(u.get('expires_at'), (int, float)) and u['expires_at'] > time.time())}
+        with self.lock:
+            state = self.read()
+            for request in state['requests'].values():
+                if request['status'] in ACTIVE:
+                    request['requested_sku_available'] = request['sku'] in available
+                    quoted_units = {u['unit'] for u in (request.get('quote') or {}).get('units', []) if u.get('unit')}
+                    owned_units = {u.get('unit') for u in units}
+                    if request['status'] == 'verifying_inventory' and quoted_units and quoted_units <= owned_units:
+                        request['status'] = 'purchased'
+                    if request['sku'] not in available and request['status'] == 'inquiry':
+                        request['status'] = 'needs_source'
+                    if request['requested_sku_available'] is False and request['status'] in ('needs_source', 'waiting_wholesale') and isinstance(restock, dict):
+                        request['next_opens_at'] = restock.get('opens_at')
+                        if restock.get('open') is False:
+                            request['status'] = 'waiting_wholesale'
+            self.save(state)
+
+    def observed_tool(self, name, args, output, started_at=None):
+        result = output.get('result') if isinstance(output, dict) and output.get('ok') else None
+        if name == 'contact_customer' and not output.get('ok'):
+            result = {'contacted': False, 'error': output.get('error'), 'outcome_unconfirmed': True}
+        if name == 'wholesale_buy' and output.get('payments_sent'):
+            result = {'error': 'payment evidence exists after tool failure', 'payments_sent': output['payments_sent']}
+        if not isinstance(result, dict):
+            return
+        with self.lock:
+            state = self.read()
+            for request in state['requests'].values():
+                if request['status'] not in ACTIVE:
+                    continue
+                if (name == 'wholesale_quote' and args.get('sku') == request['sku'] and
+                    (not args.get('source_request_id') or args['source_request_id'] == request['id']) and
+                    request['status'] not in ('purchase_uncertain', 'verifying_inventory', 'purchased', 'stock_reserved')):
+                    body = result.get('data') or {}
+                    request['quote_attempted_at'] = time.time()
+                    if result.get('status') == 402 and isinstance(body, dict) and body.get('quote'):
+                        request.update(status='quoted', quote=body, quoted_at=started_at if started_at is not None else time.time())
+                    else:
+                        request['status'] = 'waiting_wholesale'
+                        request['last_quote_status'] = result.get('status')
+                if name == 'contact_customer' and args.get('customer') == request.get('customer'):
+                    request['last_contact_at'] = time.time()
+                    request['last_contact_result'] = result
+                    if result.get('route') == 'no_registered_card':
+                        request['contact_route'] = 'no_registered_card'
+                    # An outgoing inquiry or response is NOT automatic approval to spend.
+                response = args.get('response') if isinstance(args.get('response'), dict) else {}
+                quote_id = args.get('quote') or response.get('quote')
+                if name == 'wholesale_buy' and quote_id and quote_id == (request.get('quote') or {}).get('quote'):
+                    request['last_purchase_result'] = result
+                    if result.get('status') == 200:
+                        request['status'] = 'verifying_inventory'
+                    elif result.get('error') == 'wholesale closed':
+                        request['status'] = 'waiting_wholesale'
+                    else:
+                        request['status'] = 'purchase_uncertain'
+            self.save(state)
+
+    def update(self, args):
+        with self.lock:
+            state = self.read()
+            action = args.get('action', 'list')
+            if action == 'list':
+                return self.summary()
+            request = state['requests'].get(args.get('id'))
+            if request is None:
+                raise ValueError('Unknown sourcing request id')
+            if action == 'get':
+                return {k: request.get(k) for k in ('id','sku','status','customer','task_id','requirements','agreed_terms',
+                                                   'quote','quoted_at','last_contact_result','contact_route','last_event_id','blocker')} | {
+                    'recent_messages': request.get('messages', [])[-2:]}
+            if action != 'update':
+                raise ValueError('Use list, get or update')
+            if args.get('status') is not None:
+                if args['status'] not in ACTIVE | {'purchased', 'closed'}:
+                    raise ValueError('Invalid sourcing status')
+                if request['status'] == 'purchase_uncertain' and args['status'] != 'purchase_uncertain':
+                    raise ValueError('Uncertain payment needs verified reconciliation; do not clear it with a status flag')
+                if args['status'] in ('verifying_inventory', 'purchased', 'stock_reserved') and request['status'] != args['status']:
+                    raise ValueError('Purchase progress must come from actual finalization and inventory observations')
+                if args['status'] == 'closed' and not str(args.get('blocker') or request.get('blocker') or '').strip():
+                    raise ValueError('Closing a sourcing request needs a concrete reason')
+                request['status'] = args['status']
+            for key in ('requirements', 'agreed_terms', 'blocker'):
+                if key in args:
+                    request[key] = str(args[key])[:1200]
+            self.save(state)
+            return request
+
+    def summary(self):
+        with self.lock:
+            return [{k: r.get(k) for k in ('id', 'sku', 'customer', 'task_id', 'last_event_id', 'status',
+                                          'requested_sku_available', 'requirements', 'agreed_terms', 'contact_route', 'blocker')}
+                    | {'last_request': r['messages'][-1]['text'][:500] if r.get('messages') else ''}
+                    for r in self.read()['requests'].values() if r['status'] in ACTIVE][-8:]
+
+    def publication_key(self, request_id):
+        request = self.read()['requests'].get(request_id)
+        if request is None or request['status'] not in ACTIVE:
+            raise ValueError('Public sourcing update needs an actual active request id')
+        window = (request.get('quote') or {}).get('quote') or request.get('next_opens_at') or request['created_at']
+        return f'sourcing:{request_id}:{window}'
+
+    def due_at_window(self, restock):
+        if not isinstance(restock, dict) or restock.get('open') is not True:
+            return []
+        window = str(restock.get('opens_at'))
+        with self.lock:
+            state = self.read()
+            due = []
+            for r in state['requests'].values():
+                if r['status'] not in ('needs_source', 'waiting_wholesale') or r.get('notified_window') == window:
+                    continue
+                if len(due) == 3:
+                    break
+                r['notified_window'] = window
+                due.append({'id': r['id'], 'sku': r['sku'], 'customer': r.get('customer'),
+                            'status': r['status'], 'requires_fresh_customer_confirmation': True})
+            if due:
+                self.save(state)
+            return due[:3]
+
+    def active_for_event(self, event_id):
+        return [r for r in self.read()['requests'].values()
+                if r.get('last_event_id') == event_id and r['status'] in ACTIVE]
+
+    def preflight_buy(self, args):
+        if args.get('tx_hash'):
+            return  # finalization-only retry sends no new payment
+        quote = args.get('response') or {}
+        if not isinstance(quote, dict):
+            raise ValueError('Wholesale response must be an object')
+        records = [r for r in self.read()['requests'].values()
+                   if (r.get('quote') or {}).get('quote') == quote.get('quote') and quote.get('quote')]
+        for request in records:
+            if request['status'] in ('purchase_uncertain', 'verifying_inventory', 'purchased', 'stock_reserved', 'closed'):
+                raise ValueError('This quote already has a purchase outcome; reconcile or finalize without paying again')
+            if not isinstance(request.get('agreed_terms'), str) or not request['agreed_terms'].strip():
+                raise ValueError('Record actual customer-confirmed price and requirements before buying for this inquiry')
+            lifetime = request['quote'].get('expires_in')
+            if type(lifetime) not in (int, float) or not math.isfinite(lifetime) or lifetime <= 0 or time.time() >= request['quoted_at'] + lifetime:
+                raise ValueError('Saved sourcing quote expired; obtain fresh terms before paying')
+
+    def preflight_quote(self, args):
+        records = self.read()['requests']
+        selected = args.get('source_request_id')
+        eligible = [r for r in records.values() if r['sku'] == args.get('sku') and r['status'] in
+                    ('inquiry', 'needs_source', 'waiting_wholesale', 'quoted', 'needs_confirmation')]
+        if selected:
+            if not any(r['id'] == selected for r in eligible):
+                raise ValueError('Quote must match the selected active sourcing request and SKU')
+            return selected
+        if len(eligible) > 1:
+            raise ValueError('Multiple customers requested this SKU; supply source_request_id to keep their terms separate')
+        return eligible[0]['id'] if eligible else None
+
+    def preflight_checkout(self, args):
+        records = self.read()['requests']
+        selected = args.get('source_request_id')
+        if selected:
+            request = records.get(selected)
+            if request is None or request['status'] not in ACTIVE or request['status'] in ('purchase_uncertain','stock_reserved'):
+                raise ValueError('Select an active, unreserved sourcing request for checkout')
+            if args.get('sku') and request['sku'] != args['sku']:
+                raise ValueError('Checkout SKU does not match sourcing request')
+            return selected
+        unit = args.get('unit')
+        if isinstance(unit, dict): unit = unit.get('unit') or unit.get('id')
+        exact = [r for r in records.values() if r['status'] in ACTIVE and r['status'] not in ('purchase_uncertain','stock_reserved') and any(
+                 u.get('unit') == unit for u in (r.get('quote') or {}).get('units', []))]
+        eligible = exact or [r for r in records.values() if args.get('sku') and r['sku'] == args['sku'] and
+                            r['status'] in ACTIVE and r['status'] not in ('purchase_uncertain','stock_reserved')]
+        if len(eligible)>1:
+            raise ValueError('Multiple inquiries match checkout; supply source_request_id')
+        return eligible[0]['id'] if eligible else None
+
+    def checkout_issued(self, request_id, result):
+        if not request_id or not isinstance(result, dict) or not result.get('checkout_ref'):
+            return
+        with self.lock:
+            state = self.read();request = state['requests'][request_id]
+            if result.get('sku') != request['sku']:
+                raise ValueError('Verified checkout differs from sourcing SKU')
+            request.update(status='stock_reserved', checkout_unit=result.get('unit'), checkout_ref=result['checkout_ref'])
+            self.save(state)

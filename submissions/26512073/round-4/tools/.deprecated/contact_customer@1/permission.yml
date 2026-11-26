@@ -1,0 +1,8 @@
+name: contact_customer
+description: Codex-assisted A2A follow-up to an exact registered customer name. Args customer, text, data(optional), remote_task_id(optional; only the task returned by this customer endpoint, never our incoming task). Looks up the registry/card; no buying, payment or token forwarding. Response purchase intention needs model verification.
+permission:
+  network: [market.ourolabs.ai, trycloudflare.com]
+  timeout: 110
+logic: logic.py
+test: test.py
+version: 1

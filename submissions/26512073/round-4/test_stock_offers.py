@@ -78,6 +78,22 @@ class StockOfferTests(unittest.TestCase):
         self.assertFalse(restart.due('H1'))
         self.assertEqual(restart.read()['published'], {})
 
+    def test_sourcing_update_is_separate_from_stock_ad_and_deduplicated(self):
+        self.offers.record('H1', {'ok':True,'result':{'status':200,'data':{'post':42}}})
+        call=Mock(return_value={'ok':True,'result':{'status':200,'data':{'post':43}}})
+        mind=self.mind([],call)
+        event=kit.Event('a2a','buyer','Stock G12345678?',task='t',claimed_sender='buyer')
+        request_id=mind.sourcing.capture(event)[0]
+        mind.sourcing.inventory([],set(),{'open':False,'opens_at':200})
+        action=json.dumps({'action':'shop_forum','args':{'text':'SKU sourcing availability update, subject to confirmation',
+                           'purpose':'sourcing_update','source_request_id':request_id}})
+        responses=iter([action,action,'{"action":"sleep","args":{"seconds":300}}'])
+        mind.model.complete=lambda _:next(responses)
+        with patch.object(kit,'log'):mind.run_once([self.event(False)])
+        call.assert_called_once()
+        key=mind.sourcing.publication_key(request_id)
+        self.assertEqual(self.offers.read()['published'][key]['post'],43)
+
     def test_success_without_post_id_is_not_publication(self):
         self.assertEqual(self.offers.record('H1', {'ok': True, 'result': {'status': 200, 'data': {}}}), 'unconfirmed')
         self.assertFalse(self.offers.due('H1'))

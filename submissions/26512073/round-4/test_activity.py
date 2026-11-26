@@ -122,6 +122,28 @@ class ActivityTests(unittest.TestCase):
         self.assertTrue(lead['sourcing_required'])
         self.assertEqual(lead['possible_skus'], [])
 
+    def test_unrelated_stock_does_not_hide_a_buyers_missing_sku_request(self):
+        self.posts=[dict(id=9,author='buyer',role='buyer',ts=1999999990,text='책상 구합니다')]
+        self.poll()
+        lead=self.mind.inbox.get_nowait().data['new_possible_buying_posts'][0]
+        self.assertTrue(lead['sourcing_required'])
+
+    def test_open_restock_wakes_saved_missing_sku_even_if_stock_unchanged(self):
+        inquiry=kit.Event('a2a','buyer','Stock G12345678?',task='t',claimed_sender='buyer')
+        self.watch.sourcing.capture(inquiry)
+        original=self.read
+        def read(name,mode,args):
+            result=original(name,mode,args)
+            if name=='market_snapshot':result['result']['data']['restock']=dict(open=self.open,opens_at=200)
+            return result
+        self.toolbox.run.side_effect=read;self.open=False
+        self.poll();self.mind.inbox.get_nowait()
+        self.open=True;self.poll()
+        event=self.mind.inbox.get_nowait()
+        self.assertFalse(event.data['stock_changed'])
+        self.assertEqual(event.data['sourcing_requests_due'][0]['sku'],'G12345678')
+        self.poll();self.assertTrue(self.mind.inbox.empty())
+
     def test_expiry_review_is_one_reminder_not_repeated_idle_work(self):
         self.units[0]['expires_at'] = 2000007200
         self.poll()

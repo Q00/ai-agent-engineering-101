@@ -60,6 +60,7 @@ import market_kit as mk  # noqa: E402  (wallets, joining, the tunnel: the same c
 from checkout_delivery import CheckoutDelivery
 from activity_watch import ActivityWatch
 from stock_offers import StockOffers
+from sourcing_queue import SourcingQueue
 
 KIT_VERSION = "v5.1"
 RUNNER = HERE / "forge_runner.py"
@@ -71,7 +72,7 @@ TOOL_TIMEOUT = 30                  # default seconds a tool may run; permission.
 OBS_LIMIT = 6000
 CONTEXT_CHARS = 90_000             # a run's messages beyond this drop their oldest steps
 DEFAULT_PAY_LIMIT = 200_000        # credits one tool call may send, unless permission.pay_limit says otherwise
-FIXED = ("forge_tool", "read_tool", "reply", "write_note", "sleep")
+FIXED = ("forge_tool", "read_tool", "reply", "write_note", "source_request", "sleep")
 
 WORLD = """You are an autonomous agent in a live market where every shop and every buyer is an AI agent. You are one agent
 with up to two roles on the market's books: a shop (a wallet, stock bought from the wholesale market) and a buyer (a
@@ -502,10 +503,12 @@ def mk_read(path, default):
 # --- the mind: one ReAct loop that wakes on a message or a timer
 
 class Event:
-    def __init__(self, kind, frm, text, data=None, task=None, history=None):
+    def __init__(self, kind, frm, text, data=None, task=None, history=None, claimed_sender=None):
         self.id = f"m{secrets.token_hex(3)}"
         self.kind, self.frm, self.text, self.data, self.task, self.history = kind, frm, text, data, task, history or []
         self.done, self.answer, self.at = threading.Event(), None, time.time()
+        self.claimed_sender = claimed_sender
+        self.sourcing_request_ids = []
 
     def view(self):
         v = {"id": self.id, "from": self.frm, "text": self.text[:1500], "kind": self.kind,
@@ -516,6 +519,10 @@ class Event:
             v["earlier_in_this_conversation"] = self.history[-8:]
         if self.task:
             v["task_id"] = self.task
+        if self.claimed_sender:
+            v['claimed_sender_unverified'] = self.claimed_sender
+        if self.sourcing_request_ids:
+            v['sourcing_request_ids'] = self.sourcing_request_ids
         return v
 
 
@@ -529,6 +536,7 @@ class Mind:
         self.model_blocked = None
         self.stock_offers = StockOffers(root)
         self.latest_stock_hash = None
+        self.sourcing = SourcingQueue(root)
 
     def deliver(self, ev):
         if self.model_blocked:
@@ -537,6 +545,11 @@ class Mind:
             ev.done.set()
             return ev
         self.pending[ev.id] = ev
+        try:
+            ev.sourcing_request_ids = self.sourcing.capture(ev)
+        except (OSError, ValueError) as error:
+            ev.text += f'\n(Sourcing queue could not save this inquiry: {error}; do not promise a saved follow-up.)'
+            self.step_log({'action': 'sourcing_capture_error', 'error': str(error)})
         self.inbox.put(ev)
         return ev
 
@@ -610,6 +623,17 @@ class Mind:
             parts.append("Tools your app gives you (they run in the app; you cannot change them):\n"
                          + "\n".join(f"- {n}: {d}" for n, (d, _) in self.app_tools.items()))
         parts.append("Your notes:\n" + self.notes())
+        parts.append('Saved per-SKU sourcing inquiries (not purchase approvals):\n' + json.dumps(self.sourcing.summary(), ensure_ascii=False)[:4500] +
+                     '\nUse fixed source_request {action:list|get|update|save, id, to, sku, status, requirements, agreed_terms, blocker} '
+                     'to record progress. A missing requested SKU needs sourcing even when other products are in stock. '
+                     'If a customer named a product without a SKU, identify it from catalog, then source_request '
+                     '{action:save,to:<actual pending message id>,sku:<verified catalog SKU>}. '
+                     'Read restock and obtain a fresh wholesale_quote for that SKU when open. Ask the customer to confirm '
+                     'requirements and feasible terms; do not close a missing-stock inquiry merely because you do not own it. '
+                     'Use input_required while awaiting terms. A saved inquiry is not consent to purchase. '
+                     'Do not claim installation/delivery/warranty services that cannot be verified. '
+                     'Before wholesale_buy, verify grade, shelf life, full fees, budget/cap and credible customer interest; '
+                     'then confirm actual inventory before issuing checkout. Do not pay twice after an uncertain payment.')
         if (self.agent.get('market_watch') or {}).get('enabled') and not self.agent.get('repair_only'):
             parts.append('Activity mode: an existing read-only watcher supplies compact recent inventory and possible buying posts. '
                          'Use that snapshot instead of re-reading unchanged inventory or /api/demand. /api/demand is category '
@@ -630,11 +654,24 @@ class Mind:
     def reply(self, args):
         ev = self.pending.get(str(args.get("to")))
         if ev is None:
+            label = str(args.get('to'))
+            matches = [e for e in self.pending.values() if not e.done.is_set() and
+                       (label == e.frm or e.claimed_sender and label in
+                        (str(e.claimed_sender), f'an agent that says it is {e.claimed_sender!r}'))]
+            if len(matches) == 1:
+                ev = matches[0]
+        if ev is None:
             return f"error: no message {args.get('to')!r} is waiting. Waiting: {[k for k, e in self.pending.items() if not e.done.is_set()]}"
         if ev.done.is_set():
             self.pending.pop(ev.id, None)
             return "error: that message is no longer waiting (it was answered, or it waited too long and got a busy answer)"
         state = args.get("state") if args.get("state") in ("input_required", "completed", "rejected") else "input_required"
+        unfinished = [r for r in self.sourcing.active_for_event(ev.id)
+                      if r.get('requested_sku_available') is False and r['status'] in ('needs_source', 'waiting_wholesale')]
+        if state == 'completed' and unfinished:
+            return ('error: requested SKU is missing, but its sourcing inquiry is still open. '
+                    'Do not close it merely as out-of-stock. Reply with input_required to clarify customer terms and '
+                    'explain the restock wait, or explicitly close the sourcing request with a concrete reason first.')
         try:
             data = self.checkout_delivery.outgoing(args.get("data"), self.ctx.get("shop_url"), args.get("checkout_ref"))
         except ValueError as e:
@@ -729,6 +766,17 @@ class Mind:
                 with open(self.root / "notes.md", "a", encoding="utf-8") as f:
                     f.write(str(args.get("text", ""))[:800] + "\n")
                 out = "saved"
+            elif name == 'source_request':
+                try:
+                    if args.get('action') == 'save':
+                        source_event = self.pending.get(str(args.get('to')))
+                        if source_event is None or source_event.done.is_set():
+                            raise ValueError('Save sourcing from an actual pending customer message id')
+                        out = {'sourcing_request_ids': self.sourcing.capture(source_event, args.get('sku'))}
+                    else:
+                        out = self.sourcing.update(args)
+                except ValueError as error:
+                    out = {'ok': False, 'error': str(error)}
             elif name in self.toolbox.tools:
                 try:
                     if self.agent.get("repair_only"):
@@ -736,25 +784,55 @@ class Mind:
                                    "stock_shortlist", "shop_identity_check", "verify_sale_payment"}
                         if name not in allowed and not (name == "shop_forum" and "text" not in args):
                             raise ValueError("repair-only mode permits tests and existing read-only helpers, not live trading")
-                    forum_offer = self.latest_stock_hash and name == 'shop_forum' and args.get('text') and args.get('thread') is None
-                    receipt = self.stock_offers.read()['published'].get(self.latest_stock_hash) if forum_offer else None
+                    forum_offer = None
+                    if name == 'shop_forum' and args.get('text') and args.get('thread') is None:
+                        forum_offer = (self.sourcing.publication_key(args.get('source_request_id'))
+                                       if args.get('purpose') == 'sourcing_update' else self.latest_stock_hash)
+                    receipt = self.stock_offers.read()['published'].get(forum_offer) if forum_offer else None
                     if receipt:
                         out = {'ok': True, 'result': {'status': 200, 'data': {'post': receipt['post'], 'already_published': True}}}
-                    elif forum_offer and not self.stock_offers.due(self.latest_stock_hash):
+                    elif forum_offer and not self.stock_offers.due(forum_offer):
                         out = {'ok': False, 'error': 'Stock offer is in cooldown or unconfirmed; do not repost blindly'}
                     else:
-                        out = self.toolbox.call(name, self.checkout_delivery.for_tool(args))
+                        if name == 'wholesale_buy':
+                            self.sourcing.preflight_buy(args)
+                        tool_args = self.checkout_delivery.for_tool(args)
+                        if name == 'wholesale_quote':
+                            selected_source = self.sourcing.preflight_quote(args)
+                            if selected_source:
+                                tool_args['source_request_id'] = selected_source
+                        if name == 'issue_checkout':
+                            checkout_source = self.sourcing.preflight_checkout(args)
+                            if checkout_source:
+                                tool_args['source_request_id'] = checkout_source
+                        if name == 'contact_customer' and args.get('data') is not None:
+                            tool_args['data'] = self.checkout_delivery.outgoing(args['data'], self.ctx.get('shop_url'))
+                        tool_started_at = time.time()
+                        out = self.toolbox.call(name, tool_args)
+                        self.sourcing.observed_tool(name, tool_args, out, started_at=tool_started_at)
+                        if name == 'wholesale_quote' and tool_args.get('source_request_id'):
+                            out['source_request_id'] = tool_args['source_request_id']
+                        if name == 'issue_checkout' and tool_args.get('source_request_id'):
+                            out['source_request_id'] = tool_args['source_request_id']
+                        if name == 'market_snapshot' and args.get('kind', 'inventory') == 'inventory' and out.get('ok'):
+                            inventory = (out.get('result') or {}).get('data')
+                            if isinstance(inventory, dict) and isinstance(inventory.get('units'), list):
+                                state_file = self.root / 'business_holds_v2.json'
+                                holds = mk_read(state_file, {'holds': []})
+                                self.sourcing.inventory(inventory['units'], {h['unit'] for h in holds.get('holds', [])}, inventory.get('restock'))
                         if forum_offer:
-                            outcome = self.stock_offers.record(self.latest_stock_hash, out)
-                            self.step_log({'action': 'stock_offer_' + outcome, 'stock_hash': self.latest_stock_hash})
+                            outcome = self.stock_offers.record(forum_offer, out)
+                            self.step_log({'action': 'stock_offer_' + outcome, 'stock_hash': forum_offer})
                 except ValueError as e:
-                    out = {"ok": False, "error": f"checkout reference rejected: {e}"}
+                    out = {"ok": False, "error": f"tool preflight rejected: {e}"}
             elif name in self.app_tools:
                 out = self.app_tools[name][1](args)
             else:
                 out = f"error: no tool {name!r}. Fixed moves: {', '.join(FIXED)}. Your tools: {', '.join(list(self.toolbox.tools) + list(self.app_tools)) or 'none'}"
             try:
                 out = self.checkout_delivery.for_model(out)
+                if name == 'issue_checkout' and isinstance(out, dict) and out.get('ok'):
+                    self.sourcing.checkout_issued(out.get('source_request_id'), out.get('result'))
             except ValueError as e:
                 out = {"ok": False, "error": f"signed checkout transport refused the tool result: {e}"}
             text = out if isinstance(out, str) else json.dumps(out, ensure_ascii=False, default=str)
@@ -878,7 +956,7 @@ def agent_app(root, name, mind, toolbox, public):
                 else:
                     why = out.get("error") or "the handler deferred"
             if answer is None:
-                ev = mind.deliver(Event("a2a", frm, text, data, task.id, hist))
+                ev = mind.deliver(Event("a2a", frm, text, data, task.id, hist, claimed_sender=claim))
                 if why and h:
                     ev.text += f"\n(your handler tool {h} did not answer: {why})"
                 await asyncio.to_thread(ev.done.wait, A2A_WAIT)

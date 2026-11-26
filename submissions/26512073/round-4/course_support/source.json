@@ -11,8 +11,8 @@
   },
   "local_modifications": {
     "agent_kit.py": {
-      "description": "Student harness patches: Sol requests, strict UTF-8 protocol, exact checkout transport, provider pause, full observations, isolated forge-test state, archived source inspection and single-cycle maintenance with focused task. Rejected model responses retain redacted format evidence and provider finish reasons, with explicit correction feedback. Independent checkout acceptance gate before candidate promotion. Reserved read-only acceptance-source inspection prevents the maintenance helper dead end. Session token accounting/threshold and pre-registration unreviewed-trading block. Read-only activity wake integration; no idle timer model cycles in activity mode. Forum announcement completion reminders and confirmed receipt/cooldown tracking; card edits do not count as publication.",
-      "sha256": "bafe9ed761465b93f3a6252e74a0f593de777718c2519e9abc51a964e2de64b6"
+      "description": "Student harness patches: Sol requests, strict UTF-8 protocol, exact checkout transport, provider pause, full observations, isolated forge-test state, archived source inspection and single-cycle maintenance with focused task. Rejected model responses retain redacted format evidence and provider finish reasons, with explicit correction feedback. Independent checkout acceptance gate before candidate promotion. Reserved read-only acceptance-source inspection prevents the maintenance helper dead end. Session token accounting/threshold and pre-registration unreviewed-trading block. Read-only activity wake integration; no idle timer model cycles in activity mode. Forum announcement completion reminders and confirmed receipt/cooldown tracking; card edits do not count as publication. Per-SKU inquiry bookkeeping, source_request action, restock follow-up integration, quote/payment preflight and exact unique reply aliases.",
+      "sha256": "d2ac72ecabfa5d7c4fc390e374eefac6c7c43c3d33506471deb33bb4f3fd0bad"
     },
     "miniapp.py": {
       "description": "Student patch: expose model pause reason to the mini app.",
@@ -34,7 +34,7 @@
     },
     "activity_watch.py": {
       "description": "Read-only observer using existing forged readers; supplies compact untrusted buying hints/available stock and deduplicates notifications, without posting or paying.",
-      "sha256": "6362a5e4ec84119c17ae58739491f6cc7902cecfe777b3b0c7b0c332f02a7db6",
+      "sha256": "444e45c085a899c11ec8cedd2fb028dee30b1c02255266457fd5194350329a4d",
       "references": [
         {
           "url": "https://github.com/Q00/agent-market/blob/main/market/server.py",
@@ -49,6 +49,14 @@
     "stock_offers.py": {
       "description": "Operator harness module tracking confirmed forum post IDs, uncertain results and cooldown; never drafts/posts content itself.",
       "sha256": "ba7c8586b6081a4e8ca6b3b3997f35a85472b4343f1a369373a3a3a6c7a0c45e"
+    },
+    "sourcing_queue.py": {
+      "description": "Operator harness bookkeeping for per-SKU customer inquiries, restock notifications, quote lifetime and outcome tracking; never obtains quotes or pays itself.",
+      "sha256": "14c000c71ee885100351fc15dfa7c3abc544f089fbdd395d13f8d8ab6fb3e1e4",
+      "reference": {
+        "url": "https://github.com/Q00/agent-market/blob/main/market/server.py",
+        "blob_sha": "bbe91cb3b648af4f4d3decb71703602b4006de1c"
+      }
     }
   }
 }
