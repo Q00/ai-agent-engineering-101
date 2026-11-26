@@ -260,7 +260,7 @@ def _run(args, kit):
             return {"reply": "결제서는 ddolcom 만물상 가게 지갑 0xEE782937E3a030D39f266D2d7014D1E66F91e367 의 키로 서명합니다. "
                              "buy에 가게 이름(ddolcom 만물상)만 넣으시면 장터가 이 서명을 확인하고 결제합니다. 실패하면 상품 이름을 말씀해 주세요. 새 결제서를 드립니다.",
                     "state": "input_required"}
-        held = pick(units, words(text) or words(hist), None, now, set(), cheap, text)
+        held = pick(units, words(text), None, now, set(), cheap, text)   # this message only: the history named crackers when 고등어 was asked (04:40)
         if held and all(x[0][2]["unit"] in others for x in held):   # 11-27 02:20: the fish was on another customer's checkout
             nm = " ".join(held[0][0][2].get("name", "").replace("[", " ").replace("]", " ").split()[:3])
             return {"reply": f"{nm}은(는) 지금 다른 손님이 결제하는 중입니다(최대 5분). 5분 뒤 다시 물어 주시면 남아 있는 것으로 결제서를 드립니다.", "state": "input_required"}
