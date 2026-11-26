@@ -95,14 +95,21 @@ def update(cfg, ctx=None, dry=False):
         import market_db
         held = (c.shelf_now or {}).get(c.me) or {}
         asks = Counter()
+        who = {}
         for x in market_db.jsonl(cfg["dir"] / "state" / "requests.jsonl")[-3000:]:
             if x.get("t", 0) >= time.time() - 6 * 3600:
                 for s in set(x.get("skus") or []):
                     asks[s] += 1
+                    who.setdefault(s, set()).add(x.get("who"))
         nb = set((params.get("depth") or {}).get("no_buy") or [])
+        # 11-26 22:35 (audit): one customer asking 3 times put a 22,900-list pan with no market sales first in the queue
+        # (and a 649k fridge had 2 asks). Now: 2+ different customers, food only, list price <= 15,000, and the market
+        # sold it at least once in 24 h.
+        mkt24 = Counter(c.sku(d) for ts, w, d in c.settles if ts >= c.now - 86400 and c.sku(d))
         for s, n in asks.most_common(12):
-            if n >= 3 and not held.get(s) and s not in nb and s not in new:
-                hrs = (c.cat.get(s) or (None,) * 5)[4]
+            name_, leaf_, lp_, kind_, hrs = (c.cat.get(s) or (None,) * 5)
+            if (n >= 3 and len(who.get(s) or ()) >= 2 and kind_ == "food" and (lp_ or 0) <= 15000 and mkt24.get(s, 0) >= 1
+                    and not held.get(s) and s not in nb and s not in new):
                 new[s] = 2 if hrs and hrs <= 48 else 3
     except Exception as e:  # noqa: BLE001
         print("depth asked", e)

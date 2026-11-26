@@ -102,12 +102,15 @@ raise prices for cash while the share lead is at risk, do not buy stock for shar
 
 THE BOARD (user 11-26 07:30: "1등"): the market board ranks shops by a private scorer (MARKET_SCORER), not by cash
 alone; the course README still grades credits. "board_model" (ops/board_model.py, refit every 3 h from 10-minute board
-snapshots) fits the board as a weighted sum of in-snapshot percentiles and lists where we lose to the #1 shop. 11-26
-it named the #1 on every held-out snapshot with: cash up, and stock held / lots bought / shelf / supply DOWN (olstjr:
-27 units, 29 lots; us: 335 units, 711 lots). It is a fit, not the rule. Use it only through moves that also help cash:
-sell down dead and slow stock, buy fast sellers in fewer bigger lots (each lot costs ~205 gas), cut expiry; never shrink
-the fast lines' depth or the shelf below its target for the board (shelf count drives the share, 11-25). Test one board
-lever at a time as an experiment and judge it on board_model's gap and our rank, with the cash and share goals as guards.
+snapshots) fits the board as a weighted sum of in-snapshot percentiles. It is a fit, not the rule: by 11-26 22:00 its
+held-out #1 hits fell to 14/21 and the board's #1 (quick_shelf, 3 h old, no trades) is its 11th, so part of the board is
+unexplained. The board re-sorts about hourly (hh:2x) and also moves within a minute of a shop's own settles and lots.
+What it says that still holds: cash is the largest weight (.27) and the only large item we can move live; we are 1st in
+cash by a thin margin over a cluster of shops near 5.0M. Lots bought, supply and expiry are running totals where we are
+already last, so more or fewer lots changes nothing for us now; do not trade small-and-often buying (owner pin) for it.
+Never cut fresh buying of the best sellers or the shelf below target for the board: deal share and freshness come first
+(11-26 audit: customers reject grade C at any price; share fell from 32% to 13% on a C-heavy shelf). ops/strategy_sim.py
+answers what-ifs for the composite.
 
 DECIDED BY THE OWNER (do not reopen, do not open tasks against them):
 - Multi-item orders: the reply text lists the items (name, grade, price) and NEVER contains a checkout string (eyJ...);

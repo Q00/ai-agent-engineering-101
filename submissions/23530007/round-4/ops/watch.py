@@ -1016,6 +1016,17 @@ class Watch:
         t = infodesk_repost.text(self.cfg)
         (self.dir / "state" / "infodesk" / "forum_next.txt").write_text(t, encoding="utf-8")
         st["asked"] = time.time()
+        # 11-26 22:35 (audit): the handler's 5-min sign took every per-author slot, so the approved repost got 429 twice.
+        # Hold the sign back for one turn (state/forum_last.json "t" a minute ahead: the sign waits ~6 min) so the agent's
+        # forum_raw post gets the next slot.
+        try:
+            fl = S.read_json(self.dir / "state" / "forum_last.json", {}) or {}
+            fl["t"] = max(float(fl.get("t") or 0), time.time() + 60)
+            tmp = self.dir / "state" / ".forum_last.json.tmp"
+            tmp.write_text(json.dumps(fl, ensure_ascii=False), encoding="utf-8")
+            tmp.replace(self.dir / "state" / "forum_last.json")
+        except Exception as e:  # noqa: BLE001
+            print("forum hold", e, flush=True)
         self.tell_agent("[사장 승인 게시] forum_raw 도구로 path=state/infodesk/forum_next.txt 를 그대로 한 번만 올리세요 "
                         "(정보 창구 정기 글, 5분 간격 규칙 안에서; 글은 고치지 마세요). 올렸으면 다시 올리지 마세요.")
 
@@ -1320,8 +1331,15 @@ class Watch:
             if k not in ids and now - seen[k] > 1800:          # gone for good: a return is new again
                 seen.pop(k)
         opened = 0
+        # 11-26 22:35 (audit): forum findings asked the agent to write its own forum replies or to post every 5 minutes, which
+        # breaks the owner's rule that no forum text goes out unseen (it tried at 21:11; only a 429 stopped it), and woke it
+        # 14 times to refuse. price_gap tasks made the agent cap quotes at the latest single rival sale (a2a_price v10, a
+        # margin leak; price was not the share problem). Both stay alerts and findings, not agent tasks.
+        no_task = ("forum", "price_gap")
         for f in r["findings"]:
             act = f.get("action") or {}
+            if str(f.get("id", "")).startswith(no_task):
+                act = {}
             if f["severity"] in ("crit", "warn") and act.get("kind") == "task" and not self.dry and opened < 2:
                 t = act["task"]
                 before = len(tasks.load(self.cfg))
