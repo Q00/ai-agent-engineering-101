@@ -58,7 +58,7 @@ def purchase_cases():
             h['quote'].update(remaining_seconds=0, expires_at_local=now)
         elif label == 'wrong_amount': h['quote']['response']['pay']['wei'] = '1'
         elif label == 'wrong_recipient': h['quote']['response']['pay']['to'] = '0x' + '4' * 40
-        elif label == 'wrong_data': h['quote']['response']['pay']['data'] = '0x00'
+        elif label == 'wrong_data': h['quote']['response']['pay']['data'] = '0x' + 'f' * 64
         elif label == 'wrong_sku': h['quote']['response']['units'][0]['sku'] = 'other'
         elif label == 'wrong_evaluation': h['quote']['evaluation_quote'] = 'other-quote'
         else: case['args']['_shop_policy']['inventory_analysis']['initial_stock']['remaining_units'] = 0

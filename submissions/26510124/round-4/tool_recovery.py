@@ -11,6 +11,14 @@ from urllib.parse import urlsplit
 KNOWN_FAILURES = {'55c122882f5a25b5d3c2d34b1d993af6eb8cc5dfb571a03a28c9e9ec88a9d48f': {'original_name': 'shop_read_cards', 'reason': 'Card summary dropped skill.http and read a missing top-level url. Re-forge to return method/url/auth/body/returns and supportedInterfaces. Use documentationUrl rather than guessing a docs path.'}, 'c01ffe0b486ec09360623af15405f6fb0a460552104acfaeaefe1eacf2583353': {'original_name': 'shop_discover', 'reason': 'Invented /entities/... skill endpoints return 404. Read the full card skill.http method/url/auth and response shape. /api/chain is network metadata, not a wallet balance. Never default failed observations to zero.'}, '48a5372c76ad4d2ff3943c4e51d47a9f2635790a5feace015183800b29e0c218': {'original_name': 'shop_bank_balance', 'reason': 'Guessed bank/wallet endpoints and missing fields produced false zero balances. Read current inventory balance in credits and chain conversion, or query the advertised RPC eth_getBalance for the shop address. Unknown must remain unknown.'}, '54c436be9e004793815c9586ee82df8444506f823d334f2036548657561b3cea': {'original_name': 'shop_evidence', 'reason': 'Incomplete evidence writer discarded catalog arrays and balance in credits; filled service/launch zeros without reconciliation. Inspect actual response shapes; normalize catalog list by SKU and convert verified inventory balance using credit_wei. Preserve all required fields and durable payment history.'}, '3a30cbe68869576b626a503a32b286128eacc497d9dc2294f57d1eac4c1c0151': {'original_name': 'shop_purchase', 'reason': 'Supply requests omitted shop-token authorization. Both quote and confirmation require the card-declared shop token. Preserve idempotency and validate the injected stock budget before any payment.'}, 'a9c07e3248ae16c1554b629ebe76f3f788e84a3185c29a29eb366ecd874fd84e': {'original_name': 'shop_refund', 'reason': 'Invented /api/refund endpoint is absent from the entity cards. Verify the original buyer/payment/obligation and use the shop wallet transfer, correct credit_wei conversion and durable duplicate protection. Do not create a fake refund API.'}}
 
 
+KNOWN_FAILURES['f64e7014d12509f868077e540a7722454c726e443291179b9cc140933cd17cdd'] = {
+    'original_name': 'shop_purchase',
+    'reason': "Live v4 rejected estimate_quote before using its wallet. The compact handoff.evidence has no catalog. "
+              "Read handoff.quote.evaluation_quote and compare it to handoff.quote.response.quote, as the runtime "
+              "entry gate does. Do not inject fake catalog evidence or waive the comparison. Old agent-provided "
+              "fixtures included a catalog that the real handoff never supplies; re-forge with purchase_handoff_v1."}
+
+
 def repair_tasks(tools):
     tasks = []
     for name, tool in tools.items():

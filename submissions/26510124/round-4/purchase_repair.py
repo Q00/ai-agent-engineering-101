@@ -4,12 +4,13 @@ The model still writes logic/test/permissions through the official forge action.
 Old chat/notes and current trading eligibility cannot stall synthetic preparation.
 """
 import json
+import hashlib
 from pathlib import Path
 import time
 
 from purchase_fixtures import SUITE, purchase_cases
 from strategy.handoff import HANDOFF_GUIDE
-from tool_recovery import card_contracts
+from tool_recovery import card_contracts, repair_tasks
 
 
 def save(path, value):
@@ -22,6 +23,40 @@ def save(path, value):
 def feedback(root, name, result):
     if name == 'shop_purchase':
         save(Path(root) / '.local/purchase-repair-result.json', result)
+
+
+def remember_resolution(root, hashes, replaced):
+    """Record only a tested replacement of a known incident, not market success."""
+    try:
+        lines = (Path(root) / 'notes.md').read_text().splitlines()[-200:]
+    except OSError:
+        lines = []
+    lines = [line for line in lines if 'estimate_quote' in line or
+             ('매입' in line and '수리' in line and ('2회' in line or '두 차례' in line))]
+    save(Path(root) / '.local/purchase-repair-resolution.json', {
+        'tool_sha256': hashes, 'replaced': replaced, 'at': time.time(),
+        'historical_note_lines': [hashlib.sha256(line.encode()).hexdigest() for line in lines]})
+
+
+def resolution(root, toolbox):
+    try:
+        record = json.loads((Path(root) / '.local/purchase-repair-resolution.json').read_text())
+        tool = toolbox.tools.get('shop_purchase')
+        approved = toolbox.shared.safety.approval('shop_purchase', tool) if tool else None
+        if approved and approved['sha256'] == record['tool_sha256']:
+            return record
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return None
+
+
+def current_notes(notes, record):
+    old = set(record['historical_note_lines'])
+    keep = [line for line in notes.splitlines() if hashlib.sha256(line.encode()).hexdigest() not in old]
+    return ('[harness] Historical estimate_quote repair holds listed in the verified replacement record are '
+            'resolved at the code/test level. Original notes remain on disk. This is NOT a claim of a live '
+            'purchase. Use current verified observations and retain all actual payment uncertainties.\n'
+            + '\n'.join(keep))
 
 
 class PurchaseRepair:
@@ -105,6 +140,8 @@ If a test failed, fix its reported cause; no rewriting history, resetting counte
                 + '\nRepresentative SYNTHETIC inputs (not live purchase authority):\n'
                 + json.dumps(sample, ensure_ascii=False)
                 + '\nLast actual forge result:\n' + json.dumps(last, ensure_ascii=False)
+                + '\nVerified defects of this EXACT source:\n'
+                + json.dumps(repair_tasks({'shop_purchase': toolbox.tools['shop_purchase']}), ensure_ascii=False)
                 + '\nLast repair-turn issue:\n' + str(state.get('last_error')))
         state['calls'].append(now)
         save(self.path, state)

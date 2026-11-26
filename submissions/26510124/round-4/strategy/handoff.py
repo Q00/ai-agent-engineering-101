@@ -67,7 +67,10 @@ fields must not override a verified handoff. Do not zero or rewrite that origina
 purchase_handoff.quote is the validated saved quote: {sku,qty,observed_at,expires_at_local,
 remaining_seconds,response,market_address}. response is the untouched actual 402 quote.
 When paying this quote, do NOT POST {sku,qty} again. Check matching requested SKU/qty, the SAME
-quote ID used by catalog.estimate_basis, units, recipient, data hash, wei, both budgets, and all
+quote ID using purchase_handoff.quote.evaluation_quote == purchase_handoff.quote.response.quote.
+The compact purchase_handoff.evidence deliberately has NO catalog. Reading evidence.catalog for
+estimate_basis will always fail in production, even if a model-authored fixture invents that field.
+Also check units, recipient, data hash, wei, both budgets, and all
 initial-stock limits. Subtract elapsed monotonic time since receiving the handoff from its remaining
 seconds; recheck before pay. Persist intent first, then tx_hash, then POST {quote,tx_hash}. On timeout
 retain uncertainty and reconcile the SAME quote/transfer; never blindly repay.

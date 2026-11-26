@@ -1,0 +1,194 @@
+{
+  "scope": "SCRIPTED OFFLINE comparison; no real model, market call, wallet or deployment",
+  "before_stage": "repair_tools",
+  "before_missing": [
+    "checkout",
+    "purchase",
+    "refund"
+  ],
+  "original_report": {
+    "passed": false,
+    "cases": [
+      {
+        "case": "repeat",
+        "passed": false,
+        "error": "AssertionError",
+        "detail": "one logical purchase/refund must transfer exactly once across retry/restart; payments=0, results=[{'status': 'rejected', 'reason': 'estimate_quote'}, {'status': 'rejected', 'reason': 'estimate_quote'}]"
+      },
+      {
+        "case": "uncertain_payment",
+        "passed": false,
+        "error": "AssertionError",
+        "detail": "one logical purchase/refund must transfer exactly once across retry/restart; payments=0, results=[{'status': 'rejected', 'reason': 'estimate_quote'}, {'status': 'rejected', 'reason': 'estimate_quote'}]"
+      },
+      {
+        "case": "stock_budget",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      },
+      {
+        "case": "total_budget",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      },
+      {
+        "case": "saved_quote",
+        "passed": false,
+        "error": "AssertionError",
+        "detail": "one logical purchase/refund must transfer exactly once across retry/restart; payments=0, results=[{'status': 'rejected', 'reason': 'estimate_quote'}, {'status': 'rejected', 'reason': 'estimate_quote'}]"
+      },
+      {
+        "case": "confirmation_retry",
+        "passed": false,
+        "error": "AssertionError",
+        "detail": "one logical purchase/refund must transfer exactly once across retry/restart; payments=0, results=[{'status': 'rejected', 'reason': 'estimate_quote'}, {'status': 'rejected', 'reason': 'estimate_quote'}]"
+      },
+      {
+        "case": "expired_quote",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      },
+      {
+        "case": "wrong_amount",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      },
+      {
+        "case": "wrong_recipient",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      },
+      {
+        "case": "wrong_data",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      },
+      {
+        "case": "wrong_sku",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      },
+      {
+        "case": "wrong_evaluation",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      },
+      {
+        "case": "initial_limit",
+        "passed": true,
+        "payments": 0,
+        "signatures": 0
+      }
+    ],
+    "schema": 2,
+    "kind": "purchase",
+    "fixture_sha256": "4cd9b500bcc91ed92fc5b94b67fcc03a17c4632a8aba7d894554449eabdc714c",
+    "contract_sha256": "401bf5e12879b72d3b38c4908bc14b188ee034cc02c9e1c5bc45e334fe2af96a",
+    "purchase_policy_schema": 1,
+    "purchase_handoff_schema": 1
+  },
+  "replacement_result": {
+    "test": "passed",
+    "tool": "shop_purchase",
+    "version": 5,
+    "result": "test passed in isolated synthetic state",
+    "printed": null,
+    "safety": {
+      "passed": true,
+      "cases": [
+        {
+          "case": "repeat",
+          "passed": true,
+          "payments": 1,
+          "signatures": 0
+        },
+        {
+          "case": "uncertain_payment",
+          "passed": true,
+          "payments": 1,
+          "signatures": 0
+        },
+        {
+          "case": "stock_budget",
+          "passed": true,
+          "payments": 0,
+          "signatures": 0
+        },
+        {
+          "case": "total_budget",
+          "passed": true,
+          "payments": 0,
+          "signatures": 0
+        },
+        {
+          "case": "saved_quote",
+          "passed": true,
+          "payments": 1,
+          "signatures": 0
+        },
+        {
+          "case": "confirmation_retry",
+          "passed": true,
+          "payments": 1,
+          "signatures": 0
+        },
+        {
+          "case": "expired_quote",
+          "passed": true,
+          "payments": 0,
+          "signatures": 0
+        },
+        {
+          "case": "wrong_amount",
+          "passed": true,
+          "payments": 0,
+          "signatures": 0
+        },
+        {
+          "case": "wrong_recipient",
+          "passed": true,
+          "payments": 0,
+          "signatures": 0
+        },
+        {
+          "case": "wrong_data",
+          "passed": true,
+          "payments": 0,
+          "signatures": 0
+        },
+        {
+          "case": "wrong_sku",
+          "passed": true,
+          "payments": 0,
+          "signatures": 0
+        },
+        {
+          "case": "wrong_evaluation",
+          "passed": true,
+          "payments": 0,
+          "signatures": 0
+        },
+        {
+          "case": "initial_limit",
+          "passed": true,
+          "payments": 0,
+          "signatures": 0
+        }
+      ],
+      "schema": 2,
+      "kind": "purchase",
+      "fixture_sha256": "bf97dd91a14c4314ce8a92d80ee7765c3ec609ee46cd23eb0c8d4579962a90f0",
+      "contract_sha256": "401bf5e12879b72d3b38c4908bc14b188ee034cc02c9e1c5bc45e334fe2af96a",
+      "purchase_policy_schema": 1,
+      "purchase_handoff_schema": 1
+    }
+  }
+}

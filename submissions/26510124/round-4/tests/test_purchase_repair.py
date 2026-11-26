@@ -1,5 +1,6 @@
 """Regression: a blocked trader must still forge offline, without spending funds."""
 import json
+import hashlib
 from pathlib import Path
 import tempfile
 import unittest
@@ -7,8 +8,9 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from purchase_fixtures import SUITE, expand_suite
-from purchase_repair import PurchaseRepair, feedback
-from role_runtime import PolicyModel, kit
+from purchase_repair import PurchaseRepair, feedback, remember_resolution, resolution, current_notes
+from role_runtime import PolicyModel, SharedToolbox, RoleToolbox, kit
+from local_support import offline_context
 from tool_safety import ToolSafety
 from test_tool_safety import tool
 
@@ -32,6 +34,7 @@ class PurchaseRepairTests(unittest.TestCase):
         self.root = Path(tmp.name)
         self.session = PurchaseRepair(self.root)
         self.box = SimpleNamespace(shared=SimpleNamespace(ctx={'market': 'https://fixture.invalid'}),
+                                   tools={'shop_purchase': {'dir': self.root/'tools/shop_purchase'}},
                                    read=lambda name: {'logic.py': 'existing-generated-code'})
         self.messages = [{'role': 'system', 'content': kit.WORLD},
                          {'role': 'user', 'content': 'OLD REFUSAL LOOP; window closed, budget zero'}]
@@ -113,6 +116,42 @@ class PurchaseRepairTests(unittest.TestCase):
         self.assertEqual(len(report['cases']), 13)
         repeat = next(c for c in report['cases'] if c['case']=='repeat')
         self.assertFalse(repeat['passed'])
+
+    def test_live_failure_invalidates_old_pass_and_enters_focused_repair(self):
+        shared = SharedToolbox(self.root, offline_context())
+        box = RoleToolbox(shared, 'shop')
+        args = tool('purchase')
+        self.assertEqual(box.forge(args)['test'], 'passed')
+        self.assertIsNotNone(shared.safety.approval('shop_purchase', box.tools['shop_purchase']))
+        digest = hashlib.sha256(args['logic'].encode()).hexdigest()
+        with patch('tool_recovery.KNOWN_FAILURES', {digest: {
+                'original_name': 'shop_purchase', 'reason': 'live estimate_quote regression'}}):
+            state = shared.safety.status(box.tools)
+            self.assertIsNone(shared.safety.approval('shop_purchase', box.tools['shop_purchase']))
+            self.assertIn('purchase', state['missing'])
+            self.assertTrue(PurchaseRepair.target(state, box.tools))
+            policy = PolicyModel(Model(), self.root, 'shop', box)
+            with patch.object(policy.purchase_repair, 'complete', return_value='focused') as focused:
+                self.assertEqual(policy.complete(self.messages), 'focused')
+                focused.assert_called_once()
+
+    def test_resolution_is_bound_to_replacement_and_preserves_original_and_new_incidents(self):
+        shared = SharedToolbox(self.root, offline_context())
+        box = RoleToolbox(shared, 'shop')
+        self.assertEqual(box.forge(tool('purchase'))['test'], 'passed')
+        approval = shared.safety.approval('shop_purchase', box.tools['shop_purchase'])
+        original = 'old estimate_quote failure\ncustomer refund still pending\n'
+        notes = self.root/'notes.md'; notes.write_text(original)
+        remember_resolution(self.root, approval['sha256'], [{'reason': 'verified old bug'}])
+        record = resolution(self.root, box)
+        self.assertIsNotNone(record)
+        view = current_notes(original + 'NEW estimate_quote failure, different observation\n', record)
+        self.assertNotIn('old estimate_quote failure', view)
+        self.assertIn('customer refund still pending', view)
+        self.assertIn('NEW estimate_quote failure', view)
+        self.assertEqual(notes.read_text(), original)
+        (box.tools['shop_purchase']['dir']/'logic.py').write_text('changed after approval')
+        self.assertIsNone(resolution(self.root, box))
 
 
 if __name__ == '__main__': unittest.main()

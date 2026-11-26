@@ -168,6 +168,10 @@ class ToolSafety:
 
     def approval(self, name, tool):
         try:
+            # A live failure tied to this exact implementation supersedes an
+            # earlier synthetic pass. Keep the report/history, but revalidate.
+            if repair_tasks({name: tool}):
+                return None
             record = json.loads((self.records / (name + '.json')).read_text())
             contracts = self.contracts()
             if self.market and not contracts:

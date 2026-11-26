@@ -14,9 +14,10 @@ from local_support import load_kit
 from strategy.runtime import policy, role_context, read_evidence, purchase_policy_problem
 from strategy.control import PolicyController
 from tool_safety import ToolSafety, CONTRACT as SAFETY_CONTRACT, write_json
-from tool_recovery import card_contracts, REPAIR_INSTRUCTIONS
+from tool_recovery import card_contracts, REPAIR_INSTRUCTIONS, repair_tasks
 from repair_budget import RepairBudget
-from purchase_repair import PurchaseRepair, feedback as purchase_repair_feedback
+from purchase_repair import (PurchaseRepair, feedback as purchase_repair_feedback,
+                             remember_resolution, resolution, current_notes)
 from strategy.observations import NORMALIZATION_GUIDE
 from strategy.bootstrap import BOOTSTRAP_GUIDE
 from strategy.demand import record_request, DEMAND_GUIDE
@@ -375,6 +376,7 @@ class RoleToolbox:
             limit = self.shared.repair_budget.admit(name)
             if limit:
                 return {'test': 'deferred', **limit}
+            replaced = repair_tasks({name: self.tools[name]}) if name in self.tools else []
             report = None
             if self.role == 'shop' and args.get('permission', {}).get('wallet'):
                 report = self.shared.safety.verify(args)
@@ -391,6 +393,10 @@ class RoleToolbox:
                 self.shared.safety.approve(name, self.shared.tools[name], report)
                 self.shared.safety_failure = None
                 out = dict(out, safety=report)
+                if name == 'shop_purchase' and replaced:
+                    approved = self.shared.safety.approval(name, self.shared.tools[name])
+                    if approved:
+                        remember_resolution(self.shared.root, approved['sha256'], replaced)
             purchase_repair_feedback(self.shared.root, name, out)
             return out
 
@@ -472,6 +478,13 @@ class PolicyModel:
                 if result is not None:
                     return result
             current['content'] += '\nCurrent preparation step:\n' + json.dumps(state, ensure_ascii=False)
+            resolved = resolution(self.root, self.toolbox)
+            if resolved:
+                current['content'] += ('\nVerified purchase repair: the exact previous estimate_quote implementation '
+                    'was replaced and passed actual execution tests for the real handoff shape. Old notes saying '
+                    'two failed repairs are historical, not a new permanent payment prohibition. This is not '
+                    'live trade success. Current gates, fresh quotes, reconciliation and budgets still apply.\n'
+                    + json.dumps({k: resolved[k] for k in ('at', 'tool_sha256', 'replaced')}, ensure_ascii=False))
             if state['stage'] in ('repair_tools', 'repair_evidence', 'verify_tools', 'reconcile', 'recover', 'refresh_evidence'):
                 current['content'] += '\n' + REPAIR_INSTRUCTIONS + '\n' + NORMALIZATION_GUIDE
                 current['content'] += '\n' + BOOTSTRAP_GUIDE + '\n' + DEMAND_GUIDE
@@ -557,6 +570,14 @@ class RoleMind(BaseMind):
                     self.preparation_announced = key
             except Exception:
                 pass  # An unavailable page must not stop recovery or customer replies.
+
+    def notes(self):
+        notes = super().notes()
+        if self.role == 'shop' and self.toolbox.shared.safety.status(self.toolbox.tools)['stage'] == 'ready':
+            record = resolution(self.root, self.toolbox)
+            if record:
+                return current_notes(notes, record)
+        return notes
 
     def context(self, events):
         self.directory = self.owner.directory
