@@ -126,6 +126,15 @@ def main():
         if ev == "waiting_owner" and age > 24 * 3600:
             emit(pid, "expired", why="no owner answer in 24 hours")
 
+    # The branch manager sees only the last 3,000 characters of notes.md. Its own notes pushed the routine 15,000 characters
+    # back and it stopped posting for nine hours (11-26 19:01 on). So code puts the routine back in view when it slides out.
+    try:
+        notes, rules = root / "notes.md", (root / "hq" / "note_rules.md").read_text(encoding="utf-8")
+        if not a.dry and "운영 규칙 (본사, 최신)" not in notes.read_text(encoding="utf-8")[-2200:]:
+            with notes.open("a", encoding="utf-8") as f: f.write(rules)
+            print("[apply] routine put back at the end of notes.md")
+    except OSError:
+        pass
     closed = [s for s in state.values() if s.get("event") in ("kept", "reverted", "failed", "unclear", "not_done")]
     todo = [t for t in jl(root / "hq" / "hq_todo.jsonl") if not t.get("done") and not t.get("hold")]
     try: proj = json.loads((root / "data" / "buy_plan.json").read_text(encoding="utf-8")).get("projection")

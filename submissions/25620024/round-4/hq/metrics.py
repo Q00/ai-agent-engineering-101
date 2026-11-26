@@ -176,8 +176,11 @@ def main():
     todo = [t for t in jl(root / "hq" / "hq_todo.jsonl") if not t.get("done") and not t.get("hold")]
 
     alarms = []
-    if len(supply) >= 5 and not any(b.get("status") == "bought" for b in supply) and sum("429" in str(b.get("skipped")) for b in supply) >= 5:
-        alarms.append(("supply_failing", f"최근 2시간 매입 0건, 견적 거절(429) {sum('429' in str(b.get('skipped')) for b in supply)}건: 매입 도구 확인"))
+    if len(supply) >= 5 and not any(b.get("status") == "bought" for b in supply):     # whatever the reason: 429, a plan the tool refuses, ...
+        why = sorted({str(b.get("skipped"))[:24] for b in supply})[:3]
+        alarms.append(("supply_failing", f"최근 2시간 매입 시도 {len(supply)}줄, 매입 0건: {', '.join(why)}"))
+    if js(root / "data" / "sellers.json", {}).get("our_posts") == 0:
+        alarms.append(("no_forum_post", "최근 3시간 우리 가게 글 0건: 지점장의 게시 루틴 확인"))
     if cons and now - cons[0]["ts"] > 6 * 3600 and not any(now - e["ts"] < 6 * 3600 for e in ch):
         alarms.append(("loop_stalled", "6시간 동안 실행된 제안이 없습니다(진단은 나갔습니다)"))
     if len(closed) >= 4 and sum(s["event"] in ("unclear", "not_done") for s in closed) * 2 > len(closed):

@@ -113,6 +113,7 @@ def main():
     late, early = sum(1 for t in oth if t > now - 2 * 3600) / 2, sum(1 for t in oth if now - 6 * 3600 < t <= now - 2 * 3600) / 4
     trend = min(1.2, max(0.5, late / early)) if early else 1.0           # the whole market, last 2 h against the 4 h before
     plan = buy_plan(root, rows, state.get("ours", {}), now, stock, catalog, trend)
+    assert all({"sku", "qty", "max_unit_cost", "top_up"} <= set(i) for i in plan.get("items", [])), "a plan line lost a key the supply tool needs"
     product_db(root, rows, sheet, state.get("ours", {}), stock or {}, catalog, plan, now)
     try:
         sw = seller_watch(root, a.market, a.name, now)
@@ -399,7 +400,11 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0):
         if total + expect * n > cap_window:
             continue                                     # over this window's budget: a cheaper line further down may still fit
         total += expect * n
-        items.append({"sku": t["sku"], "name": t["name"], "qty": n, "top_up": t["sku"] in selling or (stock or {}).get(t["sku"], 0) > 0,   # the supply tool skips an SKU it holds unless this is set: C units on the shelf made it skip 74 lines in 3 h (11-26 20:40-23:40) "max_unit_cost": max_unit_cost,
+        items.append({"sku": t["sku"], "name": t["name"], "qty": n, "max_unit_cost": max_unit_cost,
+                      # top_up: the supply tool skips an SKU it holds unless this is set (C units on the shelf made it skip 74 lines in
+                      # 3 h on 11-26). 11-26 23:45-11-27 04:00 this comment sat inside the line above and swallowed max_unit_cost:
+                      # the tool refused every line and nothing was bought for four hours.
+                      "top_up": t["sku"] in selling or (stock or {}).get(t["sku"], 0) > 0,
                       "expected_unit_cost": expect, "market_median": t["median_price"], "sold_6h": t["sold"], "expected_margin": margin,
                       "why": "rebuy: sold out here" if t["sku"] in sold_out else "top up: sells here" if t["sku"] in selling
                       else f"trial: {wanted[asked]} asks for {asked!r} we could not serve" if asked and t["sku"] not in ours
