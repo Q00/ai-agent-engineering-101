@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 429,
+  "version": 436,
   "price": {
     "long_life": {
       "d14": 1.0,
@@ -50,54 +50,33 @@
       "Gab7c8b3d": {
         "B": 0.663,
         "*": 0.666,
-        "n": 18,
+        "n": 15,
         "by": "SUNGJINHO",
         "A": 0.752,
         "over": 0.04
       },
-      "G02f9f99c": {
-        "B": 0.625,
-        "*": 0.619,
-        "n": 15,
+      "G0746760c": {
+        "B": 0.614,
+        "*": 0.798,
+        "n": 13,
         "by": "SUNGJINHO",
+        "A": 0.823,
         "over": 0.04
       },
       "G159be1f8": {
-        "C": 0.52,
         "B": 0.701,
         "*": 0.799,
         "n": 13,
         "by": "SUNGJINHO",
         "A": 0.799,
+        "C": 0.52,
         "over": 0.04
       },
-      "G0746760c": {
-        "B": 0.614,
-        "*": 0.631,
-        "n": 12,
-        "by": "SUNGJINHO",
-        "A": 0.823,
-        "over": 0.04
-      },
-      "G0d8316fb": {
-        "*": 0.7,
-        "n": 8,
-        "by": "SUNGJINHO",
-        "B": 0.7,
-        "over": 0.04
-      },
-      "G045659e8": {
-        "B": 0.7,
-        "*": 0.7,
-        "n": 8,
-        "by": "SUNGJINHO",
-        "over": 0.04
-      },
-      "G3c4127d8": {
-        "B": 0.637,
-        "*": 0.637,
-        "n": 8,
-        "by": "골목상회",
+      "G02f9f99c": {
+        "B": 0.625,
+        "*": 0.625,
+        "n": 11,
+        "by": "kcwarni-mart",
         "over": 0.04
       },
       "G35745411": {
@@ -107,26 +86,47 @@
         "by": "로얄 서클(Royal Circle)",
         "over": 0.04
       },
+      "G0d8316fb": {
+        "B": 0.7,
+        "*": 0.7,
+        "n": 7,
+        "by": "SUNGJINHO",
+        "over": 0.04
+      },
+      "G045659e8": {
+        "C": 0.585,
+        "B": 0.7,
+        "*": 0.7,
+        "n": 6,
+        "by": "SUNGJINHO",
+        "over": 0.04
+      },
       "G00c60e91": {
         "B": 0.619,
         "*": 0.619,
-        "n": 7,
+        "n": 6,
+        "by": "SUNGJINHO",
+        "over": 0.04
+      },
+      "G3c4127d8": {
+        "B": 0.703,
+        "*": 0.703,
+        "n": 5,
+        "by": "SUNGJINHO",
+        "over": 0.04
+      },
+      "G010b96aa": {
+        "*": 0.722,
+        "n": 4,
         "by": "SUNGJINHO",
         "over": 0.04
       },
       "G00b8acf0": {
         "*": 0.835,
-        "n": 6,
+        "n": 4,
         "by": "골목상회",
         "A": 0.955,
         "C": 0.594,
-        "over": 0.04
-      },
-      "G36ca7485": {
-        "B": 0.636,
-        "*": 0.636,
-        "n": 5,
-        "by": "ddolcom 만물상",
         "over": 0.04
       },
       "G6e208aec": {
@@ -143,7 +143,7 @@
         "by": "로얄 서클(Royal Circle)",
         "over": 0.04
       },
-      "G2b27288a": {
+      "Gbdf2bd7b": {
         "*": 0.913,
         "n": 2,
         "by": "SUNGJINHO",
@@ -160,53 +160,49 @@
     "match_gap": 0.02,
     "match_min_margin": 1.1,
     "market_avg": {
-      "Gab7c8b3d": {
-        "avg": 7930,
-        "n": 25
+      "G02f9f99c": {
+        "avg": 8810,
+        "n": 15
       },
       "G0746760c": {
-        "avg": 3140,
+        "avg": 3150,
         "n": 25
       },
-      "G0d8316fb": {
-        "avg": 7110,
-        "n": 10
-      },
-      "G02f9f99c": {
-        "avg": 8760,
-        "n": 19
-      },
-      "G045659e8": {
-        "avg": 6890,
-        "n": 10
-      },
-      "G3c4127d8": {
-        "avg": 4970,
-        "n": 15
-      },
-      "G00b8acf0": {
-        "avg": 3720,
-        "n": 10
-      },
-      "G00c60e91": {
-        "avg": 5990,
-        "n": 8
+      "Gab7c8b3d": {
+        "avg": 7930,
+        "n": 21
       },
       "G159be1f8": {
-        "avg": 2500,
-        "n": 32
+        "avg": 2510,
+        "n": 27
       },
       "G35745411": {
-        "avg": 6540,
-        "n": 15
+        "avg": 6360,
+        "n": 13
+      },
+      "G045659e8": {
+        "avg": 6660,
+        "n": 9
       },
       "G82c2dc86": {
-        "avg": 4300,
-        "n": 6
-      },
-      "G36ca7485": {
-        "avg": 5410,
+        "avg": 4870,
         "n": 5
+      },
+      "G00b8acf0": {
+        "avg": 3840,
+        "n": 8
+      },
+      "G3c4127d8": {
+        "avg": 4920,
+        "n": 12
+      },
+      "G00c60e91": {
+        "avg": 6030,
+        "n": 7
+      },
+      "G0d8316fb": {
+        "avg": 7030,
+        "n": 9
       }
     },
     "match_over": 0.04,
@@ -227,11 +223,11 @@
     "floor": 400000,
     "ceiling": 900000,
     "wallet_reserve": 1500000,
-    "fast_budget": 100000,
+    "fast_budget": 80000,
     "fast_top": 8,
     "fast_cover_hours": 4,
     "fast_share": 0.42,
-    "window_budget": 100000
+    "window_budget": 80000
   },
   "plan": {
     "qty_default": 3,
@@ -251,7 +247,7 @@
     "min_unit_margin": 0.06
   },
   "quote": {
-    "fresh48_min_hours": 14,
+    "fresh48_min_hours": 8,
     "fresh168_min_hours": 20,
     "long_min_days": 5,
     "skip_goods_grade": [
@@ -259,7 +255,7 @@
     ]
   },
   "forum_minutes": 5,
-  "updated": "2026-11-26T08:41:19+09:00",
+  "updated": "2026-11-26T09:15:13+09:00",
   "updated_by": "operator",
   "shelf": {
     "min_units": 220,
@@ -274,8 +270,8 @@
     }
   },
   "stale": {
-    "h24": -0.2,
-    "h48": -0.33,
+    "h24": -0.3,
+    "h48": -0.45,
     "_doc": "markdown for a unit held this long without selling (from supplied_at); never below the floor (cost x floor_margin + fee + gas)"
   },
   "goals": {
@@ -295,20 +291,20 @@
     "_doc": "user 11-25 16:45: cash first by a wide margin, ample stock, share lead. Set by the user; not in brain.BOUNDS, so no role can change them. ops/scorecard.py measures them."
   },
   "clear": {
-    "hours": 22,
+    "hours": 36,
     "cost_ratio": 0.75,
     "_doc": "user 11-25 20:15: a unit that will expire within `hours` and will not sell before it at our current rate is sold down to cost x cost_ratio + fee + gas (below the usual floor): 85% of cost beats 0. Long-life stock is not cleared this way (it keeps the stale markdown)."
   },
   "depth": {
     "targets": {
-      "G159be1f8": 21,
-      "G0746760c": 49,
-      "Gab7c8b3d": 41,
+      "G159be1f8": 23,
+      "G0746760c": 53,
+      "Gab7c8b3d": 43,
+      "G02f9f99c": 29,
       "G35745411": 7,
-      "G02f9f99c": 26,
       "G3c4127d8": 5,
       "G045659e8": 2,
-      "G0d8316fb": 6,
+      "G0d8316fb": 2,
       "G00b8acf0": 23,
       "G00c60e91": 7,
       "G5e1cf31d": 3,
@@ -328,7 +324,7 @@
       "G7e3bf262": 2,
       "Ge7c7a1f6": 3
     },
-    "at": 1795680964,
+    "at": 1795684198,
     "_doc": "ops/depth.py: hold more of the best sellers than any rival; extra = the owner's fixed small holdings"
   },
   "experiments": {},
@@ -389,7 +385,7 @@
     "stop": "if arm 1 gain per regular is lower and repeat is not higher"
   },
   "referral": {
-    "on": false,
+    "on": true,
     "discount": 0.03,
     "max_total": 0.05,
     "_doc": "user 11-26 neighbour referral codes; rules R1-R8 in ops/referral.py; state/referral.json is the handler's source; switch on after the loyal bonus A/B result"

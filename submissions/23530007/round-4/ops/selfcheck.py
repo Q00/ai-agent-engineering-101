@@ -30,6 +30,9 @@ PARAMS = OPS / "params.json"
 # settings the user decided: a role may not move them (value, the user's words, when)
 PINNED = {
     "forum_minutes": (5, "사용자 11-25: 포럼은 허용되는 만큼 최대로 올림 (시장 제한 5분)"),
+    "stale.h24": (-0.3, "사용자 11-26 재고 털기: 24시간 넘은 재고 −30%"),
+    "stale.h48": (-0.45, "사용자 11-26 재고 털기: 48시간 넘은 재고 −45%"),
+    "clear.hours": (36, "사용자 11-26 재고 털기: 36시간 안에 상할 재고는 원가 75%까지 정리"),
 }
 # goal -> (settings that move it, True if raising the setting makes the goal worse)
 HARMS = {
@@ -229,6 +232,13 @@ def run(cfg, ws=None, now=None):
             lead = -(cash_ev.get("gap") or 0) if cash_ev.get("rank") == 1 else 0
             if gap and lead > 60000:
                 per_window += min(gap, (lead - 60000) / 3)
+            # 11-26 KST evening (user: "70%로 낮춰줘", stock plan): while params.stock_plan runs and the stock's cost is over
+            # the ceiling, a window spends at most 70% of the cost sold (no depth-gap or cash-lead extras); depth targets
+            # still come first inside it, so the best sellers keep their depth while slow lines run down
+            sp = params.get("stock_plan") or {}
+            scost_now = sum(int(u.get("cost") or 0) for u in inv)
+            if sp.get("start") and not sp.get("ended") and scost_now > int(stock.get("ceiling") or 0):
+                per_window = min(per_window, 0.7 * sold_cost / 9)
             # one step may cut the budget by 20% at most, always (11-26: the cut applied only while we trailed, so the moment
             # we led for a while it fell 43%, the shelf shrank and the share was lost again); cuts at least 30 min apart
             old_wb = int(stock.get("window_budget") or 0)
