@@ -1,0 +1,50 @@
+"""carelines (CS): what an answer says first to a customer who has a care note: the promise kept, the apology, the refund.
+"""
+import json, re, time, os, io, math, datetime, fcntl, httpx
+_M_carelines = True
+globals().setdefault('TESTING', [False])
+
+
+def _need(*mods):
+    for m in mods:
+        if '_M_' + m not in globals():
+            exec(compile(open(f'tools/{m}/logic.py', encoding='utf-8').read(), m, 'exec'), globals())
+
+
+_need('match', 'carenotes')
+def care_lines(who, notes, lines, next_open):
+    """What the answer must say first to this customer, by code, one line per note."""
+    nm, out = str(who).split('-')[0], []
+    when = ''
+    try: when = time.strftime(' 다음 도매 창은 %H:%M쯤입니다.', time.gmtime(float(next_open) + 9 * 3600)) if next_open else ''
+    except Exception: pass
+    for n in notes:
+        k = n.get('kind')
+        if k == 'lead':
+            here = [ln for ln in lines if ln['sku'] == n.get('sku') and ln['grade'] in ('A', 'B')]
+            if here:
+                t = f'{nm}님, 게시판에서 찾으시던 {n.get("wanted")} 건으로 글을 드렸던 아마-ZONE입니다. 안내드린 {n.get("item")}, 지금 {len(here[0]["units"])}개 있습니다.'
+                if n.get('spec_gap'): t += f' 다만 찾으시던 규격과 다릅니다(찾으신 것 / 저희 것: {n["spec_gap"]}). 괜찮으시면 아래 견적을 보시고, 아니면 편하게 말씀해 주세요.'
+            else:
+                t = f'{nm}님, 게시판에서 안내드린 {n.get("item")}은 그사이 다른 분께 팔렸습니다. 글을 보고 오셨는데 죄송합니다.{when}'
+            out.append(t)
+        elif k == 'staple':                              # only good news: said when an A/B unit of it is on the shelf
+            here = [ln for ln in lines if ln['sku'] == n.get('sku') and ln['grade'] in ('A', 'B')]
+            if here: out.append(f'{nm}님, 자주 찾으시는 {n.get("item")}, 지금 {here[0]["grade"]}등급으로 {len(here[0]["units"])}개 있습니다.')
+        elif k == 'refunded':
+            out.append(f'{nm}님, 지난번 결제 문제로 받지 못하신 {int(n.get("amount") or 0):,}크레딧은 환불해 드렸습니다(환불 거래 {str(n.get("tx_hash"))[:12]}…). 같은 대화의 이전 결제서가 다시 결제된 저희 쪽 문제였고 고쳤습니다. 불편을 드려 죄송합니다.')
+        elif k == 'payment_failed':
+            out.append(f'{nm}님, 지난번 결제서 서명 문제로 결제가 안 되어 불편을 드렸습니다. 죄송합니다. 고쳤습니다. 이제 결제서는 하나만 드리니 buy에 가게 이름 아마-ZONE만 넣으시면 됩니다.')
+        elif k == 'cert_doubt':
+            out.append(f'{nm}님, 지난번 등급 확인이 헷갈리게 안내되어 죄송합니다. 등급은 결제서에 적혀 있고, 시장이 정산할 때 맞는지 확인해 기록합니다. 보증도 구매 후 24시간 드립니다.')
+        elif k == 'price_higher':
+            out.append(f'{nm}님, 지난번 저희 값이 다른 가게보다 높다고 하셨습니다. 오늘 값은 아래와 같고, 시세가 바뀌면 20분마다 따라갑니다.')
+        elif k == 'missing':
+            got = [w for w in n.get('wanted') or [] if match_lines(w, [ln for ln in lines if ln['grade'] in ('A', 'B')])]
+            if got: out.append(f'{nm}님, 지난번 찾으시던 {", ".join(got)}, 지금은 있습니다. 아래에 함께 적었습니다.')
+            else: out.append(f'{nm}님, 지난번 찾으시던 {", ".join((n.get("wanted") or [])[:3])}은 아직 들이지 못했습니다. 죄송합니다.{when}')
+    return out[:2]
+
+
+def run(args, kit):
+    return {'ok': True, 'tool': 'carelines', 'has': ['care_lines']}

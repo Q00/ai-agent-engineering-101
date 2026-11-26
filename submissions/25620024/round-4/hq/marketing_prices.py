@@ -42,6 +42,7 @@ def main():
         state = json.loads(state_p.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         state = {"after": 0, "sales": [], "shops": {}}
+    if "cust" not in state: state = {"after": 0, "sales": [], "shops": {}, "cust": {}, "our_buyers": []}   # rebuilt once, with the baskets
 
     after = state["after"]
     while True:                                           # the ledger gives 500 entries a page
@@ -53,6 +54,11 @@ def main():
             d = x.get("data") or {}
             if x.get("kind") == "join" and d.get("url"):
                 state["shops"][d["url"].rstrip("/")] = d.get("name")
+            if x.get("kind") == "settle" and d.get("sku") and d.get("buyer"):   # every customer's basket, at any shop (the ledger is public)
+                b = state.setdefault("cust", {}).setdefault(d["buyer"], {})
+                b[d["sku"]] = b.get(d["sku"], 0) + 1
+                if state["shops"].get(str(d.get("shop", "")).rstrip("/")) == a.name and d["buyer"] not in state.setdefault("our_buyers", []):
+                    state["our_buyers"].append(d["buyer"])
             if x.get("kind") == "settle" and d.get("sku") and d.get("amount") is not None:
                 state["sales"].append({"ts": x["ts"], "shop": str(d.get("shop", "")).rstrip("/"), "sku": d["sku"],
                                        "name": d.get("name"), "grade": d.get("grade"), "amount": int(d["amount"])})
@@ -112,7 +118,19 @@ def main():
     oth = [s["ts"] for s in state["sales"] if state["shops"].get(s["shop"]) != a.name]
     late, early = sum(1 for t in oth if t > now - 2 * 3600) / 2, sum(1 for t in oth if now - 6 * 3600 < t <= now - 2 * 3600) / 4
     trend = min(1.2, max(0.5, late / early)) if early else 1.0           # the whole market, last 2 h against the 4 h before
-    plan = buy_plan(root, rows, state.get("ours", {}), now, stock, catalog, trend)
+    # Our customers' baskets. 11-27: our 48 repeat buyers bought 128 times here and 492 times elsewhere, and what they
+    # bought elsewhere was eggs, 취나물, kimchi, tea, spinach: what we were out of. Customers use 4.5 shops on average, so
+    # the win is not loyalty by discount but being in stock with what OUR customers buy.
+    cust, mine = state.get("cust", {}), set(state.get("our_buyers", []))
+    basket = {}
+    for b in mine:
+        for sku, n in cust.get(b, {}).items(): basket[sku] = basket.get(sku, 0) + n
+    bucket, staples = int(now // (6 * 3600)) * 6 * 3600, {}             # said at most once in six hours to a customer
+    for b in mine:
+        top2 = sorted(((n, sku) for sku, n in cust.get(b, {}).items() if n >= 2 and catalog.get(sku, {}).get("name")), reverse=True)[:2]
+        if top2: staples[b] = [{"ts": bucket, "kind": "staple", "sku": sku, "item": catalog[sku]["name"], "times": n} for n, sku in top2]
+    (data / "staples.json").write_text(json.dumps(staples, ensure_ascii=False), encoding="utf-8")
+    plan = buy_plan(root, rows, state.get("ours", {}), now, stock, catalog, trend, basket)
     assert all({"sku", "qty", "max_unit_cost", "top_up"} <= set(i) for i in plan.get("items", [])), "a plan line lost a key the supply tool needs"
     product_db(root, rows, sheet, state.get("ours", {}), stock or {}, catalog, plan, now)
     try:
@@ -258,7 +276,7 @@ def family(name):
     return next((f.strip() for f in FAMILIES if f in str(name)), None)
 
 
-def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0):
+def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=None):
     """The rule-based buy plan the shop's supply tool executes (HQ rule, no model). An item qualifies when it is food,
     lists at or under policy.stock.never... and prefer limits, sold at least MIN_SOLD times in the window at other
     shops, and its market median leaves our floor margin even at a pessimistic cost. We hold at most one lot of an
@@ -352,6 +370,8 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0):
     try:
         for w, n, people in json.loads((root / "data" / "needs.json").read_text(encoding="utf-8")).get("asked_us", []):
             if people >= int(lev.get("needs_people", 2)) and len(w) >= 2: wanted[w] = n
+        for fam_, nf, _short, people, *_ in json.loads((root / "data" / "needs.json").read_text(encoding="utf-8")).get("forum", []):
+            if people >= 10: wanted.setdefault(fam_, nf)  # the whole market's customers could not find it (tofu: 83 posts, 53 people)
     except (OSError, ValueError):
         pass
     trial_max, trials = int(lev.get("needs_trials_per_window", st.get("needs_trials_per_window", 2))), 0
@@ -366,6 +386,8 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0):
     # tea 53, spinach 38, kimchi 31 market sales in six hours; ours sold 15-27 each and stood at 0-2 A/B units). Our own
     # rate for them is low only because they were out, so they come first and are kept at two A/B units at least.
     core = {t["sku"] for t in sorted((t for t in top if (ours.get(t["sku"]) or {}).get("sold", 0) >= 5), key=lambda t: -t["sold"])[:6]}
+    if basket:                                           # better: what our own customers buy most, wherever they buy it
+        core = {t["sku"] for t in sorted((t for t in top if basket.get(t["sku"]) and t.get("kind") == "food"), key=lambda t: -basket[t["sku"]])[:8]}
     ranked = sorted(top, key=lambda t: (t["sku"] not in core, t["sku"] not in sold_out and t["sku"] not in selling,          # core, then proven here,
                                         -roi(t["sku"]), -t["sold"]))   # by profit an hour for each credit tied up   # what sold out here first, then the market's best sellers
     skipped = {}                                         # why a SKU proven here is not in the plan (read by HQ and the diagnosis)
@@ -425,6 +447,19 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0):
                       else f"trial: {wanted[asked]} asks for {asked!r} we could not serve" if asked and t["sku"] not in ours
                       else "new: sells often at other shops"})
         if asked and t["sku"] not in ours and t["sku"] not in sold_out and t["sku"] not in selling: trials += 1
+    # First mover (policy.stock.first_mover, owner 11-27): what the whole market's customers ask for and nobody stocks, so no
+    # market price or sales exist to qualify it. Two units, ahead of everything else. Tofu: 83 forum posts by 53 customers
+    # could not find "one block of tofu"; the catalog has a single 300 g pack at 5,000.
+    rr = (policy.get("price") or {}).get("grade_ratio_of_list") or {}
+    for sku in st.get("first_mover") or []:
+        c = (catalog or {}).get(sku) or {}
+        n, lp = 2 - have.get(sku, 0), c.get("list_price") or 0
+        cost = int(lp * 0.55)
+        if n > 0 and lp and total + cost * n <= max(cap_window, cost * n if total == 0 else 0):
+            items.insert(0, {"sku": sku, "name": c.get("name"), "qty": n, "max_unit_cost": int((lp * float(rr.get("B", 0.73)) * 0.99 - 210 - GAS_SHARE) / 1.10),
+                             "top_up": (stock or {}).get(sku, 0) > 0, "expected_unit_cost": cost, "market_median": None, "sold_6h": 0,
+                             "expected_margin": None, "why": "first mover: customers across the market could not find it"})
+            total += cost * n
     return {"generated_at": int(now), "valid_seconds": 2400, "by": "HQ marketing rule (no model)",
             "skipped": {**{k: f'{str((catalog or {}).get(k, {}).get("name"))[:18]}: not in the six-hour market sales sheet' for k in (sold_out | set(selling))
                              if k not in skipped and all(i["sku"] != k for i in items)}, **{k: v for k, v in skipped.items() if all(i["sku"] != k for i in items)}},

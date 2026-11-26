@@ -39,7 +39,7 @@ def care_for(who, now):
     """Open care notes of a customer: this tool's (data/care.json: outreach, missing items) and the review team's
     (data/care_hq.json: what went wrong for them, from their own posts). A note is shown once (data/care_seen.json)."""
     notes = []
-    for f in ('data/care.json', 'data/care_hq.json'):
+    for f in ('data/care.json', 'data/care_hq.json', 'data/staples.json'):   # staples: what this customer buys most, at any shop (HQ, from the ledger)
         try: notes += [dict(n, src=f) for n in json.load(open(f, encoding='utf-8')).get(str(who), [])]
         except Exception: pass
     try: seen = set(json.load(open('data/care_seen.json', encoding='utf-8')))
