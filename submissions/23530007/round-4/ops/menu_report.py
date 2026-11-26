@@ -25,7 +25,7 @@ OPS = Path(__file__).resolve().parent
 sys.path.insert(0, str(OPS))
 import market_db  # noqa: E402
 import status as S  # noqa: E402
-from consult_report import M, won, to_md, to_tex, facts  # noqa: E402
+from consult_report import M, won, to_md, to_tex, facts, narrate, with_narration  # noqa: E402
 
 TITLES = {"demand": "마을 수요 리포트", "prices": "가격 시세", "lots": "입고 효율", "share": "거래 점유율 순위",
           "voice": "손님 불만·만족 정리", "finance": "시장 재무표", "bundle": "자료 묶음"}
@@ -312,4 +312,5 @@ if __name__ == "__main__":
     cfg = S.config()
     D = Data(cfg)
     for m in (list(MENUS) if a.menu == "all" else [a.menu]):
-        print(write(cfg, a.shop, m, MENUS[m](D, a.shop, a.full), a.full))
+        summary, paras = narrate(cfg, MENUS[m](D, a.shop, True))          # Opus writes from the full data
+        print(write(cfg, a.shop, m, with_narration(MENUS[m](D, a.shop, a.full), summary, paras, a.full), a.full))
