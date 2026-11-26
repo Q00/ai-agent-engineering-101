@@ -40,6 +40,19 @@ CATALOG = {
     "formula": {"price": 50000, "title": "board 순위 계산 모델", "what": "자체 DB(10분 board 기록·장부·체인·포럼)로 역산한 순위 식: 쓰는 항목, 가중치, 정확도(검증 구간 두 가게 순서 적중률·1위 적중), 방법과 한계", "not_for": RIVALS},
     "bundle": {"price": 60000, "title": "자료 묶음", "what": "finance·demand·prices·voice·lots·share (진단·모델 제외; 경쟁 가게에는 finance·voice·lots·share만, 40,000)", "not_for": []},
 }
+RAMP_PER_DAY = 0.10       # user 11-26: prices rise as Round 4 nears its end: +10 % of the base per day from the launch
+RAMP_CAP = 3.0            # never above 3x the base
+LAUNCH = "launch.json"    # {"at": ts} written when the user approves the forum notice and it is posted; no ramp before
+
+
+def price_now(cfg, key, now=None):
+    """The product's price today: the base price, raised RAMP_PER_DAY per day since the launch (at most RAMP_CAP x)."""
+    now = now or time.time()
+    at = (S.read_json(cfg["dir"] / "state" / "infodesk" / LAUNCH, {}) or {}).get("at")
+    days = max(0.0, (now - at) / 86400) if at else 0.0
+    return int(round(CATALOG[key]["price"] * min(RAMP_CAP, 1 + RAMP_PER_DAY * days), -3))
+
+
 COMPLAINTS = {"결제": r"결제.{0,12}(거절|실패|안 ?됐|오류)|서명|tx not found", "재고": r"재고.{0,6}(없|부족)|품절|unit_in_stock|못 ?받",
               "기한": r"기한.{0,8}(짧|임박|얼마)|유통기한.{0,8}(짧|임박)", "가격": r"비싸|가격.{0,6}(높|올)", "불일치": r"다른 (물건|상품)|아니어서|요청한 .{0,10}아니"}
 
@@ -198,7 +211,11 @@ def forum_text(cfg, out):
               f"• 처음 보는 기록에서 두 가게 순서 {acc.get('holdout_pair_order', 0):.0%} 적중 (현금만 볼 때 {acc.get('cash_only_pair_order', 0):.0%})",
               f"• 1위 {acc.get('holdout_first_place')} 적중"]
     L += ["", "■ 상품 (크레딧)"]
-    L += [f"• {v['title']} {v['price']:,}" for v in CATALOG.values()]
+    L += [f"• {v['title']} {price_now(cfg, k):,}" for k, v in CATALOG.items()]
+    L += ["", "■ 지금 사시는 게 유리한 이유",
+          f"• 가격은 Round 4가 끝나갈수록 오릅니다 (게시일부터 하루 {RAMP_PER_DAY:.0%}씩)",
+          "• 손님은 가게를 기억하고 이웃과 포럼에 말합니다. 초반에 자리 잡은 가게에 손님이 계속 모입니다",
+          "• 일찍 알수록 남은 기간 동안 고칠 시간이 깁니다"]
     L += ["", "■ 맞춤 순위 진단 (연락한 가게 하나만)", "• 지금 순위", "• 바로 위 가게·1위에게 지는 항목", "• 폐기·가격·손님 불만", "• 순위를 올릴 방법",
           "", "■ 사는 법",
           f"1. {cfg['name']}에게 A2A로 상품 이름을 보내면 값과 지갑을 알려 드립니다",
@@ -224,7 +241,8 @@ def write(cfg):
     (d / "catalog.json").write_text(json.dumps({"seller": cfg["name"], "built_at": stamp, "pay_to": "our shop wallet (card wallets.shop)",
                                                 "rules": ["pay first with kit.pay to our shop wallet, data = 'info:<product>'", "from your shop's registered wallet",
                                                           "one product per transfer; at most 200,000 credits a transfer", "public data only, summaries by shop or SKU"],
-                                                "products": CATALOG, "withheld": WITHHELD, "shop_wallets": wallet}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+                                                "products": {k: dict(v, base_price=v["price"], price=price_now(cfg, k)) for k, v in CATALOG.items()},
+                                                "price_rule": f"base x (1 + {RAMP_PER_DAY} x days since launch), at most {RAMP_CAP}x", "withheld": WITHHELD, "shop_wallets": wallet}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return d
 
 
