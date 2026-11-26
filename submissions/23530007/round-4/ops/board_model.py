@@ -33,6 +33,8 @@ import status as S  # noqa: E402
 NEG = re.compile(r'못 ?받|거절|실패|불만|짧|부족|오류|안 ?돼|안 ?됐|비싸|속았|틀렸|달랐|주의|조심|문제|불친절|tx not found|unit_in_stock|환불')
 POS = re.compile(r'만족|좋았|좋아요|추천|친절|저렴|싸게|잘 ?샀|믿을|빠르|정확|정직|괜찮|감사')
 SKIP = ("snap", "ts", "name", "rank", "student")
+ACTIONABLE = {"cash", "stock_cost", "networth", "shelf", "lots", "supply", "expired", "margin", "return_on_supply", "deals_6h",
+              "rev_6h", "deals_1h", "deals_24h", "gross_profit"}
 
 
 def forum_posts(cfg):
@@ -218,7 +220,9 @@ def model(cfg, rows=None):
         i = rs.index(r)
         def lose(j_other):
             o = rs[j_other]
-            c = [(float(wfull[j] * (P[last][i, j] - P[last][j_other, j])), f) for j, f in enumerate(feats)]
+            # only what a shop can change and where the direction makes sense (11-26: "fewer dislikes loses" and a sealed
+            # shop's 0 price-to-list are fit artefacts, not advice)
+            c = [(float(wfull[j] * (P[last][i, j] - P[last][j_other, j])), f) for j, f in enumerate(feats) if f in ACTIONABLE]
             return [{"feature": f, "contribution": round(v, 3), "yours": round(float(r[f]), 3), "theirs": round(float(o[f]), 3)}
                     for v, f in sorted(c) if v < 0][:5]
         above = rs.index(order[k_ - 1]) if k_ > 0 else None

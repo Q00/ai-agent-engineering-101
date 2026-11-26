@@ -148,8 +148,8 @@ def build(shop, full=False):
         rows = [["지는 항목", "사장님", "상대 가게", "순위에 주는 영향"]]
         for g in (o.get("lose_on") or [])[:5]:
             neg = g["feature"] in ("expired", "grade_c", "neg", "own_dislikes")
-            rows.append([mk(KO.get(g["feature"], g["feature"])), mk(won(abs(g["yours"]) if neg else g["yours"]) if abs(g["yours"]) >= 10 else f"{g['yours']:.2f}"),
-                         mk(won(abs(g["theirs"]) if neg else g["theirs"]) if abs(g["theirs"]) >= 10 else f"{g['theirs']:.2f}"), mk(f"{g['contribution']:+.2f}")])
+            fmt = lambda x: (won(abs(x) if neg else x) if abs(x) >= 10 else (f"{x:.0%}" if g["feature"] in ("margin", "return_on_supply") else f"{abs(x) if neg else x:.2f}"))
+            rows.append([mk(KO.get(g["feature"], g["feature"])), mk(fmt(g["yours"])), mk(fmt(g["theirs"])), mk(f"{g['contribution']:+.2f}")])
         blocks.append(("h2", f"{title}: {mk(o.get('shop') or '')}" if full else title))
         blocks.append(("table", rows))
     blocks.append(("h2", "10. 순위를 올리는 방법 (효과 큰 순서)"))
