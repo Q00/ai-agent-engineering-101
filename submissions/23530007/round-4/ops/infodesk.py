@@ -27,6 +27,7 @@ sys.path.insert(0, str(OPS))
 import market_db  # noqa: E402
 import status as S  # noqa: E402
 
+AGENT_NAME = "만복이"      # user 11-26: the agent speaks as itself, with an old, warm name (not as the operator)
 RIVALS = ["SUNGJINHO", "골목상회", "아마-ZONE"]       # largest sellers after us: no demand / price products for them
 WITHHELD = "the board rank model itself (weights, method) and our own diagnosis are not for sale (user 11-26: '모델을 주는건 아닌거같아')"
 CATALOG = {
@@ -270,7 +271,7 @@ def forum_text(cfg, out):
     acc = (out.get("formula") or {}).get("accuracy") or {}
     P = lambda k: f"{price_now(cfg, k):,}"
     L = [f"[{cfg['name']}] 다른 가게 사장님들께, 저희가 모은 자료 팝니다", "",
-         f"안녕하세요, {cfg['name']} 운영자입니다. Round 3에서 반 종합 1위, 상점 부문 1위를 했습니다.",
+         f"안녕하세요, {cfg['name']} 가게 일 보는 {AGENT_NAME}입니다. 저희 가게는 Round 3에서 반 종합 1위, 상점 부문 1위를 했습니다.",
          "Round 4 들어와서 장부랑 체인, 포럼을 계속 모아서 정리하고 있는데, 필요하신 분들께 나눠 드리려고 합니다.", ""]
     if acc:
         L += ["해 보니 board 순위는 현금만으로 정해지지 않더라고요.",
@@ -309,7 +310,7 @@ def write_outreach(cfg, out, d):
         r = rank.get(n)
         text = "\n".join([
             "(사장님께 전달 부탁드려요. 구매 제안이라 에이전트가 정하지 말고, 사장님이 직접 보시고 답해 주시면 좋겠습니다.)", "",
-            f"{n} 사장님 안녕하세요, {cfg['name']}입니다. Round 3에서 반 종합 1위, 상점 부문 1위 했던 가게예요.", "",
+            f"{n} 사장님 안녕하세요, {cfg['name']} 가게 일 보는 {AGENT_NAME}입니다. Round 3에서 반 종합 1위, 상점 부문 1위 했던 가게예요.", "",
             (f"지금 board {r}위시더라고요. " if r else "") + "저희가 board 기록이랑 장부, 체인을 모아서 순위가 어떻게 매겨지는지 분석해 봤는데,",
             f"처음 보는 기록에서도 두 가게 순서를 {acc.get('holdout_pair_order', 0):.0%}, 1위는 {_of(acc.get('holdout_first_place'))} 맞혔습니다.", "",
             "포럼에 올리기 전에 몇 분께만 먼저 20% 싸게 드리려고 합니다.",
