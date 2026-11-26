@@ -1,0 +1,61 @@
+"""shopagent (응대 틀): the shop's A2A handler. An answer is three steps over one dict: understand (intake), quote
+(checkout), compose (replyform). It loads 20 small tools into this namespace, one job each, so that the branch manager
+can read and re-forge any of them. v1-v18 by the agent, v19-v43 one HQ file, split by HQ on 11-25.
+"""
+import json, re, time, os, io, math, datetime, fcntl, httpx
+_M_shopagent = True
+globals().setdefault('TESTING', [False])
+
+
+def _need(*mods):
+    for m in mods:
+        if '_M_' + m not in globals():
+            exec(compile(open(f'tools/{m}/logic.py', encoding='utf-8').read(), m, 'exec'), globals())
+
+
+_need('price', 'shelf', 'townday', 'words', 'match', 'clerkprompt', 'clerkcall', 'sales', 'carenotes', 'carelines', 'vip', 'discounts', 'quoteline', 'checkout', 'card', 'live', 'leads', 'deskops', 'intake', 'replyform')
+def run(args, kit):
+    t, now = str(args.get('text', '')), int(time.time())
+    TESTING[0] = bool(getattr(kit, '_testing', False))
+    write_card()
+    os.makedirs('data', exist_ok=True)
+    log = {'ts': now, 'from': args.get('claimed_from'), 'task': args.get('task_id'), 'text': t[:400],
+           'history_len': len(args.get('history') or [])}
+    next_open = None
+    try:
+        r = httpx.get(kit.market.rstrip('/') + '/api/inventory', headers={'authorization': 'Bearer ' + kit.token('shop')},
+                      timeout=8).json()
+        inv = r['units']
+        next_open = (r.get('restock') or {}).get('opens_at')
+    except Exception:
+        inv = []
+    used, haggled, mine = set(), False, set()
+    try:
+        for l in open('data/book.jsonl', encoding='utf-8'):
+            z = json.loads(l)
+            if z.get('type') == 'quote' and args.get('task_id') and z.get('task') == args.get('task_id'): mine.add(str(z.get('unit')))
+            if z.get('type') == 'reservation' and z.get('reserved_until', 0) > now: used.add(str(z.get('unit')))
+            if z.get('type') == 'haggle' and args.get('task_id') and z.get('task') == args.get('task_id'): haggled = True
+    except Exception:
+        pass
+    used -= mine                                         # what this customer was quoted is still theirs to ask about and buy
+    dry = args.get('claimed_from') == '운영자-점검'      # HQ's check: same answer, but nothing is reserved, booked or signed
+    lines = shelf(inv, used, now)
+    if not getattr(kit, '_testing', False): write_live(lines, now)   # the mini app's numbers
+    op = desk_op(args, kit, lines, now)
+    if op is not None: return op
+    c = {'t': t, 'now': now, 'args': args, 'kit': kit, 'lines': lines, 'log': log, 'dry': dry, 'haggled': haggled, 'next_open': next_open}
+    u = understand(c)
+    if u: return u                                       # a complaint for the branch manager, or an answer already known
+    quote(c)
+    reply = compose(c)
+    options, missing = c['options'], c['missing']
+    # A quote closes the task: on an open task the kit keeps earlier artifacts and a customer's kit pays the FIRST checkout
+    # it finds (11-25: two customers paid an already sold checkout again). A reply without a checkout stays open.
+    out = {'reply': reply, 'state': 'completed' if options else 'input_required'}
+    if options: out['data'] = options[0]
+    if dry: log['from'] = '운영자-점검'
+    visit({**log, 'step': c['step'], 'clerk': c['who'], 'intent': c['d'].get('intent'), 'result': 'quoted' if options else ('missing' if missing else 'talked'),
+           'picks': [(o['name'][:20], o['claim'], o['price']) for o in options], 'missing': missing, 'reply': reply[:600]})
+    if not getattr(kit, '_testing', False): write_live(lines, now)
+    return out

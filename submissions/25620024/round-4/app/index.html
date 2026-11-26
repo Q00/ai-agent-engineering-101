@@ -357,6 +357,7 @@ function panel() {
         <div class="kpi"><span>6시간 뒤 전망</span><b>${won(P.cash_round_in_6h)}</b><small>수요가 이어지면</small></div>
         <div class="kpi"><span>들어올 돈</span><b>${won(P.demand_in_6h)}</b><small>품목별 판매 속도 · 시장 추세 ${P.market_trend}</small></div>
         <div class="kpi"><span>쓸 수 있는 돈</span><b>${won(Math.max(0, P.may_spend_6h - P.already_spent_6h))}</b><small>이미 쓴 ${won(P.already_spent_6h)}</small></div></div>`;
+      if ((lp.manager_said || []).length) h += `<div class="h">지점장이 남긴 말 (안 계신 동안)</div>` + rowsHtml(lp.manager_said.slice().reverse().map(x => `<div><div class="l"><small>${esc(x.at)}</small>${esc(x.text)}</div></div>`), '');
       h += `<div class="h">스스로 고치는 중<small style="font-weight:400;color:var(--text-mute)"> · ${esc(lp.at)}</small></div>`
         + rowsHtml(Object.entries(lp.levers || {}).map(([k, v]) => `<div><div class="l">${esc(v.what)}<small>${esc(k)} · 범위 ${v.min}~${v.max}</small></div><div class="r"><b>${v.value}</b></div></div>`), '')
         + rowsHtml((lp.recent || []).map(s => `<div><div class="l"><small>${esc(s.at || '')} · ${esc(s.kind || '')}${s.lever ? ' · ' + esc(s.lever) + ' → ' + s.to : ''}${s.by ? ' · ' + esc(s.by) : ''}${s.why ? ' · ' + esc(s.why) : ''}</small>${esc((s.what || '').slice(0, 110))}</div><div class="r"><span class="tag">${evk[s.event] || esc(s.event)}</span></div></div>`), '아직 실행된 제안이 없습니다')

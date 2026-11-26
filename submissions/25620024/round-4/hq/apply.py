@@ -139,7 +139,9 @@ def main():
     todo = [t for t in jl(root / "hq" / "hq_todo.jsonl") if not t.get("done") and not t.get("hold")]
     try: proj = json.loads((root / "data" / "buy_plan.json").read_text(encoding="utf-8")).get("projection")
     except (OSError, ValueError): proj = None
-    view = {"at": time.strftime("%m-%d %H:%M", time.gmtime(now + 9 * 3600)), "projection": proj, "cash_round": (h6 or {}).get("cash_net_round"),
+    said = [{"at": time.strftime("%m-%d %H:%M", time.gmtime(x["ts"] + 9 * 3600)), "text": str(x.get("said_first"))[:220]}
+            for x in jl(root / "logs" / "app.jsonl")[-40:] if x.get("said_first") and not x.get("page_open") and now - x.get("ts", 0) < 12 * 3600][-6:]
+    view = {"at": time.strftime("%m-%d %H:%M", time.gmtime(now + 9 * 3600)), "projection": proj, "manager_said": said,   # what it told an empty room "cash_round": (h6 or {}).get("cash_net_round"),
             "levers": {k: {x: v[x] for x in ("value", "min", "max", "step", "what")} for k, v in levers.items()},
             "open": [{k: s.get(k) for k in ("id", "at", "event", "kind", "lever", "from", "to", "tool", "what", "check")} for s in state.values()
                      if s.get("event") in ("applied", "open_tool", "executed", "waiting_owner")],

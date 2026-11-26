@@ -41,6 +41,10 @@ def understand(c):
             d = {'intent': 'buy', 'pick': pick, 'qty': {}, 'missing': [], 'haggle_pct': 0,
                  'advice': '지금 점장이 다른 손님을 응대하고 있어 재고에서 바로 찾아 드렸습니다. 더 물어보실 것은 다시 말씀해 주세요.'}
     if d.get('intent') == 'complaint':
+        ans = refund_answer(args.get('claimed_from')) if '환불' in t else ''
+        if ans:                                          # already paid back: the note answers, at once and the same every time
+            visit({**log, 'step': step, 'result': 'refund_answered', 'clerk': who, 'reply': ans})
+            return {'reply': ans, 'state': 'completed'}
         visit({**log, 'step': step, 'result': 'defer', 'clerk': who})
         return {'defer': True}
     qty = d.get('qty') if isinstance(d.get('qty'), dict) else {}

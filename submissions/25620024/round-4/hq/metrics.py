@@ -199,6 +199,10 @@ def main():
     h6["ledger_gap"] = led - mine
     if ev and abs(led - mine) > 2:
         alarms.append(("ledger_mismatch", f"24시간 매입: 시장 원장 {led}건, 가게 장부 {mine}건"))
+    asked = [x for x in jl(root / "logs" / "app.jsonl")[-40:] if not x.get("page_open") and now - x.get("ts", 0) < 12 * 3600
+             and re.search(r"승인|살펴봐|검토|보완|요청", str(x.get("said_first")))]
+    if len(asked) >= 3:                                   # the branch manager keeps asking a room nobody is in (max_unit_cost, 14 windows)
+        alarms.append(("manager_asking", f"지점장이 12시간 동안 {len(asked)}번 물었습니다: {str(asked[-1].get('said_first'))[:70]}"))
     if waiting or todo:
         alarms.append(("approval_waiting", f"사장님을 기다리는 일: 승인 {len(waiting)}건, 본사 코드 변경 {len(todo)}건 (미니앱 순환 탭)"))
     if med("visits") >= 6 and h1["visits"] < 0.5 * med("visits"): alarms.append(("visits_down", f"방문 {h1['visits']}번/시간, 앞 5시간의 가운데 값 {med('visits')}"))

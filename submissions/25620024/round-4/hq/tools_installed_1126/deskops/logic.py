@@ -40,4 +40,4 @@ def desk_op(args, kit, lines, now):
                 'settled': settled_count(kit), 'as_of': now, 'event': en, 'event_discount_pct': ep, 'shelf': for_clerk(lines)}
     return None
 def run(args, kit):
-    return {'ok': True, 'tool': 'deskops', 'has': ['desk_op', 'shelf_post']}
+    return {'ok': True, 'tool': 'deskops', 'has': ['desk_op', 'shelf_post'], 'how': '이 도구를 직접 부르지 않는다. shopagent {"op":"shelf"} / {"op":"leads"} / {"op":"status"}로 부른다.'}
