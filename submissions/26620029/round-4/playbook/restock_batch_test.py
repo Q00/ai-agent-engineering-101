@@ -17,13 +17,15 @@ def test(run, kit):
     assert run({"candidates": cands, "_sim": {"inventory": full, "quotes": []}}, kit)["bought"] == []
     closed = run({"candidates": cands[1:2], "_sim": {"inventory": inv, "quotes": [(429, {"wait": 300})]}}, kit)
     assert closed["window_closed"] and closed["wait"] == 300
-    many = {"balance": 4000000, "units": [{"sku": "Z", "unit": f"u{i}"} for i in range(90)]}
+    many = {"balance": 4000000, "units": [{"sku": "Z", "unit": f"u{i}"} for i in range(75)]}
     extra = cands + [{"sku": "E%d" % i, "name": "x", "list_price": 9000} for i in range(25)]
     q2 = [(402, {"quote": "q7", "total": 4000, "units": ["x"], "pay": pay}), (402, {"quote": "q6", "total": 9000, "units": ["y"], "pay": pay})]
     soft = run({"candidates": extra, "_sim": {"inventory": many, "quotes": q2}}, kit)
-    assert [b["sku"] for b in soft["bought"] if b["status"] == "bought"] == ["A"], soft      # 90 units: core sellers only, 1 each
+    assert [b["sku"] for b in soft["bought"] if b["status"] == "bought"] == ["A"], soft      # 75 units (soft cap 70, hard 90): core sellers only, 1 each
     kq = [(402, {"quote": "q5", "total": 9000, "units": ["k1", "k2", "k3"], "pay": pay})]
-    kp = run({"candidates": cands, "keep": {"A": 4}, "_sim": {"inventory": many, "quotes": kq}}, kit)
+    k0 = run({"candidates": cands[:1], "keep": {"A": 4}, "_sim": {"inventory": many, "quotes": list(kq)}}, kit)
+    assert not [b for b in k0["bought"] if b.get("sku") == "A"], k0             # perishable with no sale in 12 h: not refilled (11-27 08:10)
+    kp = run({"candidates": cands, "keep": {"A": 4}, "_sim": {"inventory": many, "quotes": kq, "sold12": {"A": 3}}}, kit)
     assert kp["bought"][0]["sku"] == "A" and kp["bought"][0]["qty"] == 3, kp      # keep 4: inventory has A? no -> buys up to target in one quote
     import time as _t
     old = [(402, {"quote": "q4", "total": 2000, "units": [{"unit": "o1", "expires_at": _t.time() + 5 * 3600}], "pay": pay})]

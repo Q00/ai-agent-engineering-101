@@ -2,7 +2,8 @@
 # a SKU already in stock is skipped (breadth, not depth), total stock stays under MAX_UNITS, 1 unit each above 40 units, unit cost <= 0.65 of list, 10% of balance per lot,
 # cash floor from playbook/safety.json, one quote per 10 s, 150 s budget, 429 (window closed) returns at once.
 import json, pathlib, time, httpx
-MAX_UNITS, SOFT, CORE, MAX_NEW, REC = 150, 80, 20, 8, "state/restock_batch.json"
+# MAX_UNITS 150 until 11-27 08:10: 19 h of selling lost 7.6만 (expiry 6.7만 > gross 4.0만)
+MAX_UNITS, SOFT, CORE, MAX_NEW, REC = 90, 70, 20, 8, "state/restock_batch.json"
 
 def run(args, kit):
     sim = args.get("_sim") if kit.testing else None
@@ -81,7 +82,7 @@ def run(args, kit):
         if sku in keep and (c.get("shelf_hours") or 999) <= 96:
             tgt = min(tgt, have.get(sku, 0) + 2)   # perishables: at most 2 a lot, fresher units
             # no more than we sold in the last 12 h (at least 1): 13 units expired, eggs were kept at 5 while we sold 1 in 12 h
-            tgt = min(tgt, max(1, sold12.get(sku, 0)))
+            tgt = min(tgt, sold12.get(sku, 0))   # no sale in 12 h, no refill (11-27 08:10: the minimum of 1 fed 14 expiries in 19 h)
             if have.get(sku, 0) >= tgt: continue
         qty = min(tgt - have.get(sku, 0) if sku in keep else (1 if (c.get("shelf_hours") or 999) <= 48 or len(units) >= 40 else 2), room)
         if not sim: time.sleep(max(0.0, 10.5 - (time.monotonic() - last)))
