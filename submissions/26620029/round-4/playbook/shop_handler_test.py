@@ -144,6 +144,9 @@ def test(run, kit):
     rq = run({"text": "두부 있나요? 가격·등급·환불 조건까지 알려 주세요", "_sim": sim, "_now": now}, kit)
     assert not rq.get("defer") and "두부" in rq.get("reply", ""), rq              # asking about refund terms is not a refund
     assert run({"text": "환불해 주세요", "_sim": sim, "_now": now}, kit).get("defer")
+    rg = run({"text": "청소기가 고장 나서 새 청소기 재고 있나요?", "_sim": sim, "_now": now}, kit)
+    assert not rg.get("defer") and "없습니다" in rg.get("reply", ""), rg          # their own broken appliance: answered at once
+    assert run({"text": "어제 산 두부가 고장 났어요", "_sim": sim, "_now": now}, kit).get("defer")
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     rs = run({"text": "결제서의 가게 서명을 검증할 방법이 있나요?", "_sim": sim, "_now": now}, kit)
     assert "0xEE78" in rs.get("reply", ""), rs

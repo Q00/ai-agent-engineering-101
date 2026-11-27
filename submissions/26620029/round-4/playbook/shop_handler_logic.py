@@ -206,7 +206,11 @@ def _run(args, kit):
         text = (text + " " + " ".join(skus) + " 살게요").strip()
     hist = " ".join(str(h.get("text", "")) if isinstance(h, dict) else str(h) for h in (args.get("history") or [])[-4:])
     # "환불 조건" is a question before buying, not a refund (11-27 00:25: two deferred asks for tofu got no answer)
-    if not text or any(w in re.sub(r"환불\s*(조건|규정|정책|기준|가능|되나|돼)", "", text) for w in DEFER): return {"defer": True}
+    # "고장" about a customer's own appliance ("청소기가 고장 나서 새로 찾아요") is a product question, not a complaint
+    # (11-27 16:55: four such asks went to the slow model; one customer posted that our answer was late)
+    tq = re.sub(r"환불\s*(조건|규정|정책|기준|가능|되나|돼)", "", text)
+    if not re.search(r"(샀|구매한|받은|산 )", tq): tq = tq.replace("고장", "")
+    if not text or any(w in tq for w in DEFER): return {"defer": True}
     now = float(args.get("_now") or time.time()) if kit.testing else time.time()
     sim = args.get("_sim") if kit.testing else None
     units = sim["units"] if sim else get(kit, "/api/inventory").get("units", [])
