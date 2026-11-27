@@ -421,7 +421,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         t, mine = by_sku.get(sku), ours.get(sku) or {}
         if not t or not t.get("median_price"):
             skipped[sku] = "focus: no market sale in six hours to price it by"; continue
-        target = max(2, math.ceil(float(st.get("focus_share", 0.10)) * t["sold"]))
+        target = min(int(st.get("focus_max_units", 99)), max(2, math.ceil(float(st.get("focus_share", 0.10)) * t["sold"])))   # owner 11-27: at most 2; a unit that waits ages from B to C
         if 0 < shelf.get(sku, 0) <= int(st.get("short_shelf_hours", 24)): target = min(target, 2)   # keeps a day: never deep
         n = min(4, target - max(0, have.get(sku, 0)))
         expect = int(mine["cost_sum"] / mine["cost_qty"]) if mine.get("cost_qty") else int((t.get("list_price") or 0) * 0.55)
