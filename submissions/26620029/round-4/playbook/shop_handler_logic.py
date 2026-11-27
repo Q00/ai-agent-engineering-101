@@ -124,9 +124,12 @@ def bought_before(kit, who, sim=None):
     except Exception: pass
     return int(st["n"].get(who, 0))
 
-def loyalty(k):
-    try: t = json.loads(pathlib.Path("playbook/loyalty.json").read_text(encoding="utf-8"))["tiers"]
+def loyalty(k, now=None, conf=None):
+    try: j = conf if conf is not None else json.loads(pathlib.Path("playbook/loyalty.json").read_text(encoding="utf-8"))
     except Exception: return 0.0
+    t = dict(j.get("tiers", {}))
+    ev = j.get("event") or {}   # a time-limited event tier (11-27 14:10: first visit 3% for 24 h)
+    if ev and (now or time.time()) < float(ev.get("until", 0)): t.update(ev.get("tiers", {}))
     return float(t.get(str(k), t.get("default", 0)))
 
 MKT = "state/market_prices.json"
@@ -230,7 +233,7 @@ def _run(args, kit):
     if not found and hist:   # "issue a new checkout": the product is in the earlier messages (11-27 00:16)
         found = pick(units, words(hist), need, now, others, cheap, text, first=(k == 1))
     haggle = any(w in text for w in ("깎", "할인", "싸게"))
-    disc = loyalty(k)
+    disc = loyalty(k, now, sim.get("loyalty") if sim else None)
     lines, cos = [], []
     for (s, left, u), fits in found:
         listed = int(lst.get(u["sku"]) or 0)
@@ -295,6 +298,6 @@ def _run(args, kit):
         u = min(soon, key=lambda x: float(x["expires_at"])); ul = (float(u["expires_at"]) - now) / 3600
         nm = " ".join(u.get("name", "").replace("[", " ").replace("]", " ").split()[:3])
         rest += f" 오늘만: {nm} {sale_price(int(lst[u['sku']]), int(u.get('cost') or 0), u.get('grade'), ul):,} 크레딧(남은 {ul:.0f}시간, '{nm.split()[-1]} 살게요')."
-    nxt = loyalty(k + 1)
-    tag = (f" {k}번째 구매라 {disc:.0%} 할인한 가격입니다." if disc else "") + (f" 다음 구매 때는 {nxt:.0%} 할인해 드립니다." if nxt else "")
+    nxt = loyalty(k + 1, now, sim.get("loyalty") if sim else None)
+    tag = ((f" 처음 오신 손님 할인 {disc:.0%}를 적용한 가격입니다." if k == 1 else f" {k}번째 구매라 {disc:.0%} 할인한 가격입니다.") if disc else "") + (f" 다음 구매 때는 {nxt:.0%} 할인해 드립니다." if nxt else "")
     return {"reply": lines[0] + f". 이 상품의 결제서를 함께 드립니다(5분간 잡아 둡니다). 등급은 가게 서명이 된 결제서의 claim 값({cos[0].get('grade') or '-'})으로 확인하실 수 있습니다. 보증은 없습니다.{tag}{rest}", "data": cos[0], "state": "input_required"}

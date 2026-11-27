@@ -150,6 +150,14 @@ def test(run, kit):
     rm = run({"text": "27인치 게이밍 모니터 재고 있나요? 가게 서명 결제서로 확인하고 싶어요", "_sim": sim, "_now": now}, kit)
     assert "0xEE78" not in rm.get("reply", "") and "없습니다" in rm.get("reply", ""), rm   # a product question that mentions the signature
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    sim["loyalty"] = {"tiers": {"1": 0, "default": 0.05}, "event": {"until": now + 3600, "tiers": {"1": 0.03}}}
+    re1 = run({"text": "시금치 있어요?", "claimed_from": "새손님", "_sim": sim, "_now": now}, kit)
+    assert "처음 오신 손님 할인 3%" in re1.get("reply", ""), re1
+    sim["loyalty"]["event"]["until"] = now - 1
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    assert "처음 오신" not in run({"text": "시금치 있어요?", "claimed_from": "새손님2", "_sim": sim, "_now": now}, kit).get("reply", "")
+    sim.pop("loyalty")
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     sim["timesale"] = {"until": now + 3600, "prices": {"S2": 5000}}
     rt = run({"text": "계란 있어요?", "_sim": sim, "_now": now}, kit)
     assert rt["data"]["price"] == 5000, rt                                     # time sale goes under the cost floor
