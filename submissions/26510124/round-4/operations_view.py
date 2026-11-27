@@ -133,6 +133,7 @@ def snapshot(root, owner=None, now=None):
         'inventory':units,'sales':sales,'purchases':purchases,'roles':roles,'plan':plan_view,
         'workflow':context.get('workflow'), 'budget':context.get('inventory_analysis'),
         'supply_timing':context.get('supply_timing'), 'reservations':reservation_rows,
+        'observation_refresh':read(root,'.local/observation-refresh.json',{}),
         'reservation_lifecycle':context.get('reservation_lifecycle'), 'alerts':alerts,
         'marketing':{'posts':posts}, 'activity':activity, 'inquiries':inquiries,'replies':replies,
         'guards':guards,'repair_budget':RepairBudget(root).status(now),

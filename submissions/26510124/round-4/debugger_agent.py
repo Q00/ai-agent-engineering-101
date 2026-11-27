@@ -25,13 +25,16 @@ Return exactly one JSON object {"thought":"short public action label","action":"
 LOGS = {'activity':'logs/react.jsonl', 'forge':'logs/forge.jsonl',
         'safety':'logs/tool-safety.jsonl', 'reservations':'logs/reservation-watch.jsonl',
         'model_health':'logs/model-health.jsonl', 'app':'logs/app.jsonl',
-        'debugger':'logs/debugger.jsonl','wallet_attempts':'.local/wallet-attempts.jsonl'}
+        'debugger':'logs/debugger.jsonl','wallet_attempts':'.local/wallet-attempts.jsonl',
+        'observation_refresh':'logs/observation-refresh.jsonl'}
 STATES = {'cards':'state/shop/cards.json','purchase_repair':'.local/purchase-repair.json',
           'checkout_repair':'.local/checkout-repair.json','evidence_repair':'.local/evidence-repair.json',
-          'shop_flow':'.local/shop-flow.json','reservation_watch':'.local/reservation-watch.json'}
+          'shop_flow':'.local/shop-flow.json','reservation_watch':'.local/reservation-watch.json',
+          'observation_refresh':'.local/observation-refresh.json'}
 CONTRACT_FILES = {'roles':'role_runtime.py','purchase':'strategy/buy_plan.py','policy':'strategy/runtime.py',
                   'safety':'tool_safety.py','reservations':'reservation_watch.py','customer_flow':'customer_flow.py',
-                  'observation':'strategy/observations.py','test_runner':'safety_runner.py'}
+                  'observation':'strategy/observations.py','test_runner':'safety_runner.py',
+                  'observation_refresh':'observation_refresh.py'}
 GUIDE = """You are the shop owner's on-demand debugger. Answer in clear Korean.
 The protocol key 'thought' is a brief public action label, e.g. 'Read the latest forge result'.
 It is NOT a request for private reasoning or chain of thought. Report evidence and conclusions only.
@@ -41,12 +44,12 @@ changes or source-file writes are available. Never claim to execute an unavailab
 Distinguish last-observed facts from fresh facts. Explain cause, evidence, changes and what is unverified.
 Actions (one JSON thought/action/args per response):
 inspect_status {}: read current local shop projection (does not refresh the market).
-read_logs {stream}: activity, forge, safety, reservations, model_health, app, debugger, wallet_attempts (bounded tail).
-read_state {name}: cards, purchase_repair, checkout_repair, evidence_repair, shop_flow, reservation_watch.
+read_logs {stream}: activity, forge, safety, reservations, model_health, app, debugger, wallet_attempts, observation_refresh (bounded tail).
+read_state {name}: cards, purchase_repair, checkout_repair, evidence_repair, shop_flow, reservation_watch, observation_refresh.
 These are bounded redacted copies, never a write API or permission to use credentials in them.
 read_tool {name}: an EXISTING generated tool's source, permission, version and sha256.
 read_contract {name,start_line}: read at most 160 lines of the DEPLOYED harness source. name must be
-roles, purchase, policy, safety, reservations, customer_flow, observation or test_runner. Read-only;
+roles, purchase, policy, safety, reservations, customer_flow, observation, observation_refresh or test_runner. Read-only;
 these engine files cannot be changed here. Line numbers are 1-based; inspect additional ranges if needed.
 forge_tool: ONLY in repair mode, repair the previously read existing tool; same permission object,
 args include expected_sha256 from read_tool and official forge fields. Preserve receipts, IDs,

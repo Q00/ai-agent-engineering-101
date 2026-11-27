@@ -34,6 +34,11 @@
     fields('workflow-view', [['운영 단계',describe(wf.phase||wf.status)],['새 매입',wf.restock_allowed===true?'허용 조건 확인 중':wf.restock_allowed===false?'보류':'확인 필요'],['매입 창',typeof timing.open==='boolean'?(timing.open?'열림':'닫힘'):'미확인'],['다음 창 · 시장 시각',date(timing.opens_at_local!==undefined?timing.opens_at_local-(timing.local_minus_market_seconds||0):timing.opens_at)],['다음 창 · 서버 시각',date(timing.opens_at_local)],['관측 신뢰도',d.fresh?'900초 이내 저장 관측 · 거래 전 추가 검사':'오래됐거나 누락됨']]);
     if(d.guards)$('workflow-view').append(el('p',d.guards.text,'muted'));
     if(wf.reason)$('workflow-view').append(el('p',wf.reason,'muted'));
+    const refresh=d.observation_refresh||{};
+    if(refresh.status) {
+      const states={waiting:'다음 조회 대기',running:'시장 관측 조회 중',refreshed:'관측 갱신 확인',deferred:'손님 응대·도구 실행 대기',blocked:'조회 도구 검사 필요',failed:'조회 실패 · 재시도 대기'};
+      $('workflow-view').append(el('p',`자동 관측: ${states[refresh.status]||refresh.status} · 마지막 성공 ${date(refresh.last_success)} (서버 시각)`,'muted'));
+    }
     rows('role-list',d.roles,r=>{const n=record(roles[r.role],r.label,`${r.model} · ${r.connected?'역할 연결됨':'상태 미확인'}`);n.append(el('small',r.role==='debugger'?'관리자 요청 때만 호출':r.wake_at?'다음 확인 '+date(r.wake_at):'이벤트·일정에 따라 동작'));if(r.health && r.health.state!=='ok')n.append(el('small','모델 상태 확인 필요: '+r.health.state));return n;});
     const lifecycle=d.reservation_lifecycle?.units || [];
     rows('reservation-list',d.reservations?.length?d.reservations:lifecycle,r=>record(r.sku||r.unit_id||r.id,describe(r.state||r.status),r.saleable?'판매 가능 · 늦은 입금은 기존 결제 기록과 대조':'예약·입금·정산은 서로 다른 상태입니다.'));
@@ -43,6 +48,13 @@
     rows('plan-list',plan.targets,t=>{const n=record(t.name||t.sku,t.reason,`${t.qty}개 · 전체 비용 상한 ${money(t.max_total_credits)} 크레딧`);n.classList.add('panel','ops-card'); for(const s of t.sources||[])n.append(el('blockquote',s.excerpt),el('small','근거 '+s.id));return n;});
     const b=d.budget||{};
     fields('budget-view',[['계획 내 예산',money(plan.budget)+' 크레딧'],['계획 당시 누적 매입',money(plan.baseline_spent)+' 크레딧'],['현재 신규 재고 상한',money(b.max_new_stock_cost_credits)+' 크레딧'],['현재 총 견적 상한',money(b.max_supply_total_credits)+' 크레딧'],['공통 규칙','등급 A/B/C만 · null 매입 금지 · 누적 5만 크레딧 시험 매입 한도']]);
+    if(b.status==='unavailable') {
+      const reasons={observations_unavailable:'시장 관측이 없거나 오래되어 다시 조회해야 합니다.',stale_grade:'재고 등급 관측이 오래되어 다시 조회해야 합니다.',supply_schedule_unverified:'매입 일정을 아직 확인하지 못했습니다.',supply_schedule_stale:'저장된 매입 일정이 지나 새 일정을 조회해야 합니다.',invalid_observation:'관측 데이터의 누락·형식 오류를 확인해야 합니다.'};
+      $('budget-view').append(el('p','예산 계산 보류: '+(reasons[b.code]||b.reason||'관측 확인 필요'),'notice warning'));
+      if(b.detail)$('budget-view').append(el('small',b.detail));
+    } else if(b.status==='advisory' && b.max_supply_total_credits===0) {
+      $('budget-view').append(el('p','예산 계산 완료 · 현재 매입 조건이나 수요 목표에 따라 추가 매입 예산이 0입니다.','muted'));
+    }
     rows('purchases-list',[...(d.purchases||[])].reverse(),r=>record(r.sku,`${r.qty??'?'}개 · ${describe(r.status)}`,r.id));
     rows('sales-list',[...(d.sales||[])].reverse(),r=>record(r.sku,`${r.units??'?'}개 · 순이익 ${money(r.net_profit)}`,`${date(r.at)} · ${r.receipt_id||''}`));
     rows('inquiry-list',[...(d.inquiries||[])].reverse(),r=>record('손님 재고 문의',r.text,date(r.at)));
