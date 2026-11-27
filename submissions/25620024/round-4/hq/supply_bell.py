@@ -20,6 +20,19 @@ def main():
     a = ap.parse_args()
     root = Path(a.dir)
     plan = json.loads((root / "data" / "buy_plan.json").read_text(encoding="utf-8"))
+    # One line a window, also when nothing is planned (diagnosis 11-27): windows = lines shows the judgment ran every time.
+    try:
+        with urllib.request.urlopen(urllib.request.Request(a.market + "/api/restock", headers={"user-agent": "amazone-hq-scm"}), timeout=20) as r:
+            oa = float(json.load(r).get("opens_at") or 0)
+        lp = root / "hq" / "window_log.jsonl"
+        last = json.loads(lp.read_text(encoding="utf-8").splitlines()[-1]).get("window_opens_at") if lp.exists() and lp.stat().st_size else None
+        if oa and oa != last:
+            why = "; ".join(f"{k}: {v['verdict']} (bought {v['bought_6h']}, sold {v['sold_6h']}, A/B {v.get('ab_on_shelf')})" for k, v in (plan.get("judgment") or {}).items())
+            with lp.open("a", encoding="utf-8") as f:
+                f.write(json.dumps({"ts": int(time.time()), "window_opens_at": oa, "plan_items": len(plan.get("items") or []),
+                                    "lines": [[i["sku"], i["qty"]] for i in plan.get("items") or []], "why": why[:400]}, ensure_ascii=False) + "\n")
+    except Exception:
+        pass
     if not plan.get("items"):
         return
     state_p = root / "hq" / "bell_state.json"

@@ -45,7 +45,10 @@ def run(args,kit):
   if str(to).lower()!=str(market).lower() or credits>qty*lim or spent+credits>plan['max_total_credits'] or spent+credits+sum(u.get('cost',0) for u in inv.get('units',[]))>plan['max_stock_cost']:
    r={'sku':sku,'skipped':'한도 검증 실패','credits':credits};out.append(r);log(r);continue
   tx=kit.pay(to,wei,p.get('data','0x'),role='shop');z=httpx.post(base+'/api/supply',headers=h,json={'quote':qb.get('quote'),'tx_hash':tx},timeout=20)
-  r={'sku':sku,'qty':qty,'status':'bought' if z.status_code<300 else 'paid_unconfirmed','tx_hash':tx,'credits':credits};out.append(r);log(r)
+  r={'sku':sku,'qty':qty,'status':'bought' if z.status_code<300 else 'paid_unconfirmed','tx_hash':tx,'credits':credits}
+  try:r['grades']=[u.get('grade') for u in z.json().get('units',[])]   # the grade at purchase: the shelf's grade later is freshness, not the draw
+  except Exception:pass
+  out.append(r);log(r)
   if z.status_code>=300:return {'ok':False,'spent':spent+credits,'results':out}
   spent+=credits
  return {'ok':True,'spent':spent,'results':out}
