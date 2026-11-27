@@ -76,6 +76,7 @@ def build(cfg, now=None):
     inv = ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
     good = Counter(u.get("sku") for u in inv if str(u.get("grade") or "")[:1] in ("A", "B"))
     price, grade, cprice = {}, {}, {}
+    pmap_clear, pmap_leader, pmap_new, pmap_dispose = {}, {}, {}, {}   # sku -> price written in each sign text
     p = cfg["dir"] / "state" / "offers.jsonl"
     if p.exists():
         with open(p, "rb") as f:
@@ -122,6 +123,7 @@ def build(cfg, now=None):
         end_t = now + left * 3600 + 9 * 3600
         end = ("내일 " if time.gmtime(end_t).tm_yday != time.gmtime(now + 9 * 3600).tm_yday else "") + time.strftime("%H시", time.gmtime(end_t))
         cparts.append(f"{short_name(names.get(s_))} {pr:,}원(~{end})")
+        pmap_clear[s_] = pr
         cand = "[yms979 덕배네 떨이] 오늘 안에 드실 분께: " + " · ".join(cparts) + " — 기한 그대로 안내, 말씀하시면 바로 결제서"
         if len(cand) > LIMIT:
             cparts.pop()
@@ -135,6 +137,7 @@ def build(cfg, now=None):
         if us:
             u = min(us, key=lambda u: cprice[u["unit"]])
             lparts.append(f"{nm} {str(u.get('grade'))[:1]} {cprice[u['unit']]:,}원")
+            pmap_leader[s_] = cprice[u["unit"]]
     ltext = ""
     for i in range(len(lparts), 0, -1):
         cand = "[yms979 덕배네 대표 상품] " + " · ".join(lparts[:i]) + " — 동네에서 많이 찾는 것, 한 상품 한 가격"
@@ -154,6 +157,7 @@ def build(cfg, now=None):
             u = min(us, key=lambda u: cprice[u["unit"]])
             nm_ = short.get(s_) or short_name(names.get(s_))
             nparts.append(f"{nm_} {str(u.get('grade'))[:1]} {cprice[u['unit']]:,}원")
+            pmap_new[s_] = cprice[u["unit"]]
     ntext = ""
     for i in range(len(nparts), 0, -1):
         cand = "[yms979 덕배네 새로 들였어요] " + " · ".join(nparts[:i]) + " — 오늘 새로 들인 것, 한 상품 한 가격, 말씀하시면 바로 결제서"
@@ -183,6 +187,7 @@ def build(cfg, now=None):
             when = (f"{time.strftime('%H시', time.gmtime(end_t))}까지" if dd == 0 else
                     f"내일 {time.strftime('%H시', time.gmtime(end_t))}까지" if dd == 1 else f"기한 {int(left_ // 24)}일")
             dparts.append(f"{short.get(s_) or short_name(names.get(s_))} {price_:,}원({when})")
+            pmap_dispose[s_] = price_
         head_, tail_ = "[yms979 덕배네 대량 처분] 원가보다 싸게 정리합니다: ", " — C등급, 기한 그대로 안내, 말씀하시면 바로 결제서"
         for i in range(len(dparts), 0, -1):
             cand = head_ + " · ".join(dparts[:i]) + tail_
@@ -191,6 +196,11 @@ def build(cfg, now=None):
                 break
     out = {"built_at": int(now), "in_town": len(town), "clear_text": ctext, "leader_text": ltext,
            "dispose_text": dtext if fd.get("live") else "", "dispose_draft": dtext,
+           # 11-27 18:00 (owner: "다시 올리고 나서 가격을 바꾸자"): the sku -> price each text promises; the sign tool saves
+           # the posted one in state/forum_posted.json and the handler never quotes above it for params.forum_price_lock min
+           "price_map": {"clear_text": pmap_clear, "leader_text": pmap_leader, "new_text": pmap_new,
+                         "combo_text": {**pmap_new, **pmap_clear}, "dispose_text": pmap_dispose,
+                         "text": {it["sku"]: it["price"] for it in items}},
            "new_text": ntext, "new_text_draft": draft_new,
            # 11-27 15:20 (owner approved): one post with new items and clearance together, 2 of every 3 slots; the third
            # slot alternates leaders and today's needs
