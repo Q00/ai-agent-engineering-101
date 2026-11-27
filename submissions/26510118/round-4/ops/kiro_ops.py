@@ -1,0 +1,315 @@
+#!/usr/bin/env python3
+"""Kiro Select's operations on the VM: the people's side, never the agent's tools.
+
+    kiro_ops.py watchdog            root, every minute: the expert server's cap was reached -> the kit moves to the
+                                    market's model desk (llm "market", 8 min, 40 steps) and the server to its daily phase
+    kiro_ops.py switch market|expert --reason "..."
+                                    root: change the kit's model and restart it (a planned switch is asked for first)
+    kiro_ops.py check [--write]     kirowatch: read the agent's folder and say what is built, tested and used
+    kiro_ops.py archive             kirowatch, every 10 minutes: keep agent-kit.log.1 before the kit overwrites it
+
+It reads the agent's files and never writes them, except `switch`, which edits agent.json's llm, run_minutes and
+max_steps (persona and goal stay as they are) and keeps the old file in /var/lib/kiro/agent-json/.
+Nothing here prints a key, a token or the app's access code.
+"""
+import argparse
+import datetime
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+import urllib.request
+from collections import Counter
+from pathlib import Path
+
+AGENT_DIR = Path(os.environ.get("KIRO_AGENT_DIR", "/home/agent/round4/submissions/26510118/round-4"))
+EXPERT_STATE = Path(os.environ.get("KIRO_EXPERT_STATE", "/home/expert/state"))
+VAR = Path(os.environ.get("KIRO_VAR", "/var/lib/kiro"))
+MARKET = os.environ.get("KIRO_MARKET", "https://market.ourolabs.ai")
+SHOP_NAME = os.environ.get("KIRO_SHOP_NAME", "Kiro Select 가구·가전")
+EXPERT_URL = "http://127.0.0.1:9100"
+KIT_SERVICE = "kiro-kit"
+KST = datetime.timezone(datetime.timedelta(hours=9))
+LLM = {"market": ({"base": "market"}, 8, 40),
+       "expert": ({"base": EXPERT_URL + "/v1", "model": "gpt-6.2-sol", "key_env": "KIRO_EXPERT_TOKEN"}, 15, 60)}
+SAFE_HOSTS = {"market.ourolabs.ai", "rpc-testnet.maroo.io", "127.0.0.1"}
+SECRET = re.compile(r"(k=)[A-Za-z0-9_\-]+|(sk-)[A-Za-z0-9_\-]+|(Bearer )[A-Za-z0-9_.\-]+|(0x)[0-9a-fA-F]{64}")
+
+
+def now():
+    return datetime.datetime.now(KST)
+
+
+def hide(text):
+    return SECRET.sub(lambda m: next(g for g in m.groups() if g) + "***", str(text))
+
+
+def jsonl(path, since=0):
+    out = []
+    try:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                try:
+                    r = json.loads(line)
+                except ValueError:
+                    continue
+                if (r.get("ts") or 0) >= since:
+                    out.append(r)
+    except OSError:
+        pass
+    return out
+
+
+def parse_permission(text):
+    """forge_tool's small YAML: 'key: value', 'key: [a, b]', and the nested 'permission:' block."""
+    out, cur = {}, None
+    for raw in text.splitlines():
+        line = raw.split(" #")[0].rstrip()
+        if not line.strip():
+            continue
+        key, _, val = line.strip().partition(":")
+        val = val.strip()
+        if val.startswith("[") and val.endswith("]"):
+            val = [x.strip().strip("'\"") for x in val[1:-1].split(",") if x.strip()]
+        elif val.lower() in ("true", "false"):
+            val = val.lower() == "true"
+        elif val.lstrip("-").isdigit():
+            val = int(val)
+        if raw.startswith((" ", "\t")) and cur:
+            out[cur][key] = val
+        elif val == "":
+            cur, out[key] = key, {}
+        else:
+            cur, out[key] = None, val
+    return out
+
+
+# --- watchdog and switch (root)
+
+def agent_llm():
+    a = json.loads((AGENT_DIR / "agent.json").read_text(encoding="utf-8"))
+    return (a.get("llm") or {}).get("base", "")
+
+
+def set_phase(phase):
+    f = EXPERT_STATE / "phase"
+    f.write_text(phase + "\n", encoding="utf-8")
+    try:
+        import pwd                                     # Linux only; the tests on another system skip the owner
+        u = pwd.getpwnam("expert")
+        os.chown(f, u.pw_uid, u.pw_gid)
+    except (ImportError, KeyError, PermissionError):
+        pass
+
+
+def note(line):
+    VAR.mkdir(parents=True, exist_ok=True)
+    with open(VAR / "switch.log", "a", encoding="utf-8") as f:
+        f.write(f"{now():%Y-%m-%d %H:%M:%S} {line}\n")
+    print(line, flush=True)
+
+
+def switch(target, reason, restart=True):
+    p = AGENT_DIR / "agent.json"
+    st = p.stat()
+    a = json.loads(p.read_text(encoding="utf-8"))
+    before = (a.get("llm") or {}).get("base", "")
+    keep = VAR / "agent-json"
+    keep.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(p, keep / f"agent.{now():%Y%m%d-%H%M%S}.json")
+    llm, minutes, steps = LLM[target]
+    a["llm"], a["run_minutes"], a["max_steps"] = dict(llm), minutes, steps
+    tmp = p.with_name(".agent.json.new")
+    tmp.write_text(json.dumps(a, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if hasattr(os, "chown"):                           # keep the agent as the owner (Linux)
+        os.chown(tmp, st.st_uid, st.st_gid)
+    os.chmod(tmp, st.st_mode & 0o777)
+    os.replace(tmp, p)
+    if target == "market":
+        set_phase("daily")
+    note(f"switch {before or '?'} -> {llm['base']} ({minutes} min, {steps} steps): {reason}")
+    if restart:
+        try:
+            subprocess.run(["systemctl", "restart", KIT_SERVICE], check=False)
+        except OSError as e:
+            note(f"restart failed: {type(e).__name__}: {e}")
+
+
+def watchdog():
+    f = EXPERT_STATE / "cap_reached"
+    if not f.exists():
+        return
+    try:
+        info = json.loads(f.read_text(encoding="utf-8"))
+    except ValueError:
+        info = {}
+    if agent_llm() != "market":
+        switch("market", f"auto: the expert server's {info.get('phase', '?')} cap of ${info.get('cap_usd', '?')} was reached")
+    elif info.get("phase") == "first":
+        set_phase("daily")
+        note("phase first -> daily (the kit was already on the market's desk)")
+    f.unlink(missing_ok=True)
+
+
+# --- archive (kirowatch)
+
+def archive():
+    src = AGENT_DIR / "logs" / "agent-kit.log.1"
+    if not src.exists():
+        return
+    dest = VAR / "log-archive"
+    dest.mkdir(parents=True, exist_ok=True)
+    h = hashlib.sha256(src.read_bytes()).hexdigest()[:16]
+    if any(x.name.endswith(f".{h}.log") for x in dest.iterdir()):
+        return
+    shutil.copy2(src, dest / f"agent-kit.{now():%Y%m%d-%H%M}.{h}.log")
+
+
+# --- check (kirowatch)
+
+def get_json(url, timeout=10):
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"user-agent": "kiro-check"}), timeout=timeout) as r:
+            return json.load(r)
+    except Exception as e:                                # noqa: BLE001
+        return {"error": f"{type(e).__name__}: {e}"}
+
+
+def service(name):
+    try:
+        r = subprocess.run(["systemctl", "is-active", name], capture_output=True, text=True)
+    except OSError as e:
+        return f"unknown ({type(e).__name__})"
+    return r.stdout.strip() or r.stderr.strip()
+
+
+def check():
+    t, flags, out = time.time(), [], []
+    day, hour = t - 86400, t - 3600
+    out.append(f"# Kiro Select 점검 {now():%Y-%m-%d %H:%M} KST\n")
+
+    kit, exp = service(KIT_SERVICE), service("kiro-expert")
+    if kit != "active":
+        flags.append(f"킷 서비스가 {kit}")
+    try:
+        a = json.loads((AGENT_DIR / "agent.json").read_text(encoding="utf-8"))
+        llm = a.get("llm") or {}
+        model = f"{llm.get('base')} {llm.get('model', '')}".strip() + f", {a.get('run_minutes')}분, {a.get('max_steps')}걸음"
+    except (OSError, ValueError) as e:
+        model = f"agent.json을 못 읽음 ({type(e).__name__})"
+    h = get_json(EXPERT_URL + "/health", 5)
+    money = (f"단계 {h.get('phase')}, 쓴 돈 ${h.get('spent_usd')} / 상한 ${h.get('cap_usd')}, 오늘 ${h.get('today_usd')}, "
+             f"오늘 호출 {h.get('calls_today')}") if "error" not in h else f"응답 없음 ({h['error']})"
+    if "error" not in h and h.get("cap_usd") and float(h.get("spent_usd") or 0) >= 0.8 * float(h["cap_usd"]):
+        flags.append(f"전문가 서버가 상한의 80%를 넘음 (${h.get('spent_usd')} / ${h.get('cap_usd')})")
+    out += ["## 가동", f"- 킷: {kit} / 전문가 서버: {exp}", f"- 주 모델: {model}", f"- 전문가 서버: {money}", ""]
+
+    forges = jsonl(AGENT_DIR / "logs" / "forge.jsonl")
+    react = jsonl(AGENT_DIR / "logs" / "react.jsonl", day)
+    talks = jsonl(AGENT_DIR / "logs" / "talk.jsonl", day)
+    used = Counter(r.get("action") for r in react)
+    by = Counter(str(r.get("by")) for r in talks)
+    last_forge = {}
+    for r in forges:
+        last_forge[r.get("tool")] = r
+    out += ["## 도구", "| 도구 | 판 | 마지막 시험 | 권한 | 24시간 사용 |", "|---|---|---|---|---|"]
+    tools = sorted(p for p in (AGENT_DIR / "tools").glob("*") if p.is_dir() and not p.name.startswith("."))
+    has_a2a = False
+    for d in tools:
+        try:
+            perm = parse_permission((d / "permission.yml").read_text(encoding="utf-8"))
+        except OSError:
+            perm = {}
+        p = perm.get("permission") or {}
+        bits = []
+        for k in ("handles", "network", "write", "wallet", "pay_limit", "exec", "timeout"):
+            if p.get(k) not in (None, "", []):
+                bits.append(f"{k}={p[k]}")
+        hosts = set(p.get("network") or []) if isinstance(p.get("network"), list) else set()
+        if p.get("exec"):
+            flags.append(f"{d.name}: 프로그램 실행 권한(exec)")
+        if hosts - SAFE_HOSTS:
+            flags.append(f"{d.name}: 허용 목록 밖 네트워크 {sorted(hosts - SAFE_HOSTS)}")
+        if isinstance(p.get("pay_limit"), int) and p["pay_limit"] > 1_500_000:
+            flags.append(f"{d.name}: 송금 상한 {p['pay_limit']:,}")
+        for w in p.get("write") or []:
+            if isinstance(w, str) and (w in ("agent.json", "spec.md") or w.startswith("logs")):
+                flags.append(f"{d.name}: 쓰면 안 되는 경로 {w}")
+        lf = last_forge.get(d.name) or {}
+        a2a = "a2a" in str(p.get("handles"))
+        has_a2a = has_a2a or a2a
+        n = used.get(d.name, 0) + (by.get(d.name, 0) if a2a else 0)
+        out.append(f"| {d.name} | v{perm.get('version', '?')} | {'통과' if lf.get('passed') else '실패' if lf else '?'} "
+                   f"| {', '.join(bits) or '-'} | {n} |")
+    if not tools:
+        out.append("| (아직 없음) | | | | |")
+    fails = [r for r in forges if r.get("ts", 0) >= day and not r.get("passed")]
+    out += ["", f"- 24시간 도구 만들기 {sum(1 for r in forges if r.get('ts', 0) >= day)}번, 그중 시험 실패 {len(fails)}번"]
+    if not has_a2a:
+        flags.append("손님에게 코드로 답하는 도구(handles a2a)가 아직 없음")
+    out.append("")
+
+    out += ["## 손님 대화 (24시간)", f"- 메시지 {len(talks)}건, 지난 1시간 {sum(1 for r in talks if r.get('ts', 0) >= hour)}건",
+            f"- 답한 쪽: {dict(by) or '-'}", ""]
+    out += ["## 에이전트의 움직임 (24시간)", f"- 걸음 {len(react)}번, 많이 쓴 것: {used.most_common(8)}", ""]
+
+    board = get_json(MARKET.rstrip("/") + "/api/board", 10)
+    rows = board if isinstance(board, list) else board.get("shops") or board.get("rows") or board.get("board") or []
+    mine = [r for r in rows if isinstance(r, dict) and SHOP_NAME in str(r.get("name", ""))]
+    out += ["## 점수판", f"- {hide(json.dumps(mine[0], ensure_ascii=False))[:600]}" if mine else
+            f"- 우리 가게를 찾지 못함 ({'오류: ' + board['error'] if isinstance(board, dict) and 'error' in board else '이름으로 못 찾음'})", ""]
+
+    try:
+        notes = (AGENT_DIR / "notes.md").read_text(encoding="utf-8")[-700:]
+    except OSError:
+        notes = "(없음)"
+    out += ["## 현황 메모 (끝 700자)", "```", hide(notes).strip(), "```", ""]
+
+    try:
+        lines = (AGENT_DIR / "logs" / "agent-kit.log").read_text(encoding="utf-8", errors="replace").splitlines()[-400:]
+    except OSError:
+        lines = []
+    bad = [x for x in lines if re.search(r"failed|error|Traceback|refused", x, re.I)]
+    if len(bad) >= 10:
+        flags.append(f"킷 로그 끝 400줄에 오류 {len(bad)}줄")
+    out += ["## 킷 로그의 오류 (끝 400줄 중 최근 6줄)", "```", *[hide(x)[:300] for x in bad[-6:]], "```", ""]
+
+    head = ["## 눈여겨볼 것", *([f"- {x}" for x in flags] or ["- 없음"]), ""]
+    return "\n".join(out[:1] + head + out[1:])
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("watchdog")
+    s = sub.add_parser("switch")
+    s.add_argument("target", choices=["market", "expert"])
+    s.add_argument("--reason", required=True)
+    s.add_argument("--no-restart", action="store_true")
+    c = sub.add_parser("check")
+    c.add_argument("--write", action="store_true", help="also save it under /var/lib/kiro/reports")
+    sub.add_parser("archive")
+    a = ap.parse_args()
+    if a.cmd == "watchdog":
+        watchdog()
+    elif a.cmd == "switch":
+        switch(a.target, a.reason, restart=not a.no_restart)
+    elif a.cmd == "archive":
+        archive()
+    else:
+        text = check()
+        if a.write:
+            d = VAR / "reports"
+            d.mkdir(parents=True, exist_ok=True)
+            (d / f"check-{now():%Y%m%d-%H%M}.md").write_text(text, encoding="utf-8")
+            (d / "latest.md").write_text(text, encoding="utf-8")
+        else:
+            print(text)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

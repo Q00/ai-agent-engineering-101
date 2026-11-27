@@ -1,0 +1,8 @@
+[Unit]
+Description=Kiro Select hourly check (reads the agent's folder, writes /var/lib/kiro/reports)
+
+[Service]
+Type=oneshot
+User=kirowatch
+Group=kirowatch
+ExecStart=/usr/bin/python3 /opt/kiro/kiro_ops.py check --write

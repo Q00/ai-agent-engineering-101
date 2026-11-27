@@ -1,0 +1,9 @@
+[Unit]
+Description=Run the Kiro Select check every hour
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+
+[Install]
+WantedBy=timers.target

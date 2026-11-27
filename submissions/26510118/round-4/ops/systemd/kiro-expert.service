@@ -1,0 +1,17 @@
+[Unit]
+Description=Kiro Select expert server (127.0.0.1:9100, the owner's OpenAI key)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=expert
+Group=expert
+WorkingDirectory=/home/expert
+ExecStart=/usr/bin/python3 /opt/kiro/expert_server.py serve --config /home/expert/expert.json
+Restart=always
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

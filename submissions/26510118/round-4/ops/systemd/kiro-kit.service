@@ -1,0 +1,23 @@
+[Unit]
+Description=Kiro Select shop agent (agent kit v5.2)
+After=network-online.target kiro-expert.service
+Wants=network-online.target
+
+[Service]
+User=agent
+Group=agent
+WorkingDirectory=/home/agent/round4
+# KIRO_EXPERT_TOKEN (for the expert server) and MARKET_OWNER (the claim code); root-only file
+EnvironmentFile=/etc/kiro/kit.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/agent/round4/.venv/bin/python scripts/round4/agent_kit.py run --dir submissions/26510118/round-4 --market https://market.ourolabs.ai --name "Kiro Select 가구·가전" --tunnel --app 8800 --app-tunnel
+Restart=always
+RestartSec=20
+UMask=0027
+NoNewPrivileges=true
+# the kit prints the app's link with its access code here (never into its log); root only
+StandardOutput=append:/var/log/kiro/kit-stdout.log
+StandardError=append:/var/log/kiro/kit-stdout.log
+
+[Install]
+WantedBy=multi-user.target
