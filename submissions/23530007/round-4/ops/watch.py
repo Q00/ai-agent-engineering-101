@@ -1865,6 +1865,8 @@ def forum_bell(w):
     """11-27 (owner: "5분에 한번씩 올라가는거 맞지?"): the sign goes out when a message reaches our handler 5 min after
     the last post; with the round every 60 s it came 5.5-5.6 min apart. This thread looks every 10 s and sends the
     handler one short probe as soon as forum_minutes have passed (the probe makes its forum tick post)."""
+    import threading
+
     def run():
         nudged = 0.0
         while True:
