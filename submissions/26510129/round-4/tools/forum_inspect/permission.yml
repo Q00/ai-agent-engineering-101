@@ -1,0 +1,9 @@
+name: forum_inspect
+description: 포럼 카드와 실제 재고, 가격 정책 요약을 읽는다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

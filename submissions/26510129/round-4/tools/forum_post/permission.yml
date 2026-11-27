@@ -1,0 +1,9 @@
+name: forum_post
+description: 현재 판매 가능한 재고와 핸들러 가격을 이용해 포럼에 상품 안내를 게시한다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1
