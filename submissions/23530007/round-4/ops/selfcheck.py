@@ -35,7 +35,7 @@ PINNED = {
     "plan.qty_max": (4, "사용자 11-26 19:00: 조금씩 자주, 한 번에 품목당 최대 4개"),
     "stock.fast_cover_hours": (2, "사용자 11-26 19:00: 잘 팔리는 품목은 2시간 판매분만"),
     "clear.hours": (36, "사용자 11-26 재고 털기: 36시간 안에 상할 재고는 원가 75%까지 정리 (21:00의 48시간·60%는 22:20 되돌림: 신선한 시금치까지 원가 아래로 팔림)"),
-    "clear.cost_ratio": (0.75, "사용자 11-26 재고 털기: 원가 75%까지"),
+    "clear.cost_ratio": (0.40, "사용자 11-27 C등급 정리: 팔리기 전에 상할 단위는 원가 40%까지 (C 202개 원가 72만, 그대로면 0원)"),
     "shelf.min_units": (120, "사용자 11-26 23:10: 재고는 줄이고 신선한 흐름 유지, '재고가 약간 부족해도 돼'"),
 }
 # goal -> (settings that move it, True if raising the setting makes the goal worse)
