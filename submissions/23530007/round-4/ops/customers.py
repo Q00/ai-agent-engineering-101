@@ -272,6 +272,20 @@ def export(cfg, db):
                 peer[k][d["sku"]] = peer[k].get(d["sku"], 0) + 1
     except Exception:  # noqa: BLE001
         pass
+    # 11-27 (user): how much shelf life each customer needs left to buy a perishable, from its own purchases anywhere
+    # (fraction of the SKU's shelf hours left at the sale). Market-wide: median .64, 10th percentile .37; short-dated
+    # sales went at .44 of list vs .68. fresh: "picky" (never under .5), "normal" (.35-.5), "loose" (.2-.35),
+    # "any" (under .2 seen); fewer than 5 perishable buys -> no fresh key (treat as normal).
+    shelf = {r["sku"]: r["shelf_hours"] for r in db.execute("select sku, shelf_hours from catalog")}
+    fresh_seen = {}
+    try:
+        for r in db.execute("select ts, data from ledger where kind='settle' and round>=4"):
+            d = json.loads(r["data"] or "null") or {}
+            h = shelf.get(d.get("sku"))
+            if d.get("buyer") and d.get("expires_at") and h and h < 700:
+                fresh_seen.setdefault(d["buyer"], []).append((d["expires_at"] - r["ts"]) / 3600 / h)
+    except Exception:  # noqa: BLE001
+        pass
     needs_due = (S.read_json(cfg["dir"] / "state" / "needs.json", {}) or {}).get("due") or {}
     out = {}
     for r in db.execute("select * from customer_profile"):
@@ -287,6 +301,12 @@ def export(cfg, db):
                           "asked_unmet": unmet[:4], "unmet_now_in_stock": now_held, "household": d.get("household_hints") or [],
                           "complains_often": "불만 많음" in (r["segment"] or ""), "refunded": d.get("refunds", 0),
                           "last_buy_from_us": d.get("last_from_us"), "looked_no_buy": d.get("looked_no_buy")}
+        fs = sorted(fresh_seen.get(r["name"]) or [])
+        if len(fs) >= 5:
+            m = fs[0]
+            out[r["name"]]["fresh"] = "picky" if m >= 0.5 else "normal" if m >= 0.35 else "loose" if m >= 0.2 else "any"
+            out[r["name"]]["fresh_min"] = round(m, 2)
+            out[r["name"]]["fresh_p10"] = round(fs[int(0.1 * (len(fs) - 1))], 2)
         pp = pers.get(r["name"])
         if pp:
             h, b = house(pp), band(pp.get("age"))
@@ -300,6 +320,15 @@ def export(cfg, db):
             peers = [sk for sk, _ in ranked if (names.get(sk) or "") not in mine_items and held.get(sk) and sk not in due]
             out[r["name"]]["suggest"] = (due + peers)[:3]
             out[r["name"]]["due"] = due[:3]
+    try:                                                   # the same thresholds kept in the persona DB (user 11-27)
+        db.execute("create table if not exists customer_fresh(name text primary key, fresh text, fresh_min real,"
+                   " fresh_p10 real, n integer, updated integer)")
+        db.executemany("insert or replace into customer_fresh values(?,?,?,?,?,?)",
+                       [(k, v["fresh"], v["fresh_min"], v["fresh_p10"], len(fresh_seen.get(k) or []), int(time.time()))
+                        for k, v in out.items() if v.get("fresh")])
+        db.commit()
+    except Exception:  # noqa: BLE001
+        pass
     p = cfg["dir"] / "state" / "personas.json"
     tmp = p.with_suffix(".json.tmp")
     tmp.write_text(json.dumps({"built_at": int(time.time()), "customers": out}, ensure_ascii=False) + "\n", encoding="utf-8")
