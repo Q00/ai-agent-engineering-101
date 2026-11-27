@@ -76,8 +76,10 @@ def main():
         raise SystemExit("[consult] no metrics yet; metrics.py runs in the 20-minute HQ job")
     last = metrics[-1]
     if not a.dry:                                         # cost rules: at most 12 diagnoses a day, none while the market stands still
-        if sum(1 for c in jl(root / "hq" / "consults.jsonl", 60) if c.get("sent") and time.time() - c["ts"] < 86400) >= 12:
-            raise SystemExit("[consult] 12 diagnoses in 24 hours already: skipped")
+        sent = [time.time() - c["ts"] for c in jl(root / "hq" / "consults.jsonl", 60) if c.get("sent")]
+        # 11-27: a burst of 20 by 03:41 shut the diagnosis until 19:28, through a change of strategy. Two in six hours always pass.
+        if sum(1 for x in sent if x < 86400) >= 12 and sum(1 for x in sent if x < 6 * 3600) >= 2:
+            raise SystemExit("[consult] 12 diagnoses in 24 hours and 2 in the last 6 already: skipped")
         if (last.get("h1") or {}).get("market_sales") == 0 and (last.get("h1") or {}).get("sales") == 0:
             raise SystemExit("[consult] no sale on the whole market in the last hour: skipped")
     visits = [v for v in jl(root / "data" / "visits.jsonl", 400)
