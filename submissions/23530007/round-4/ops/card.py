@@ -88,7 +88,11 @@ def describe(cfg, now=None):
     # 11-28 04:30 owner ("보증 붙이고 다 진행해줘"): while an appliance in card.appliance.skus is on our shelf, the card
     # leads with it (prefix), so customers with a broken appliance can find us; nothing is claimed without the unit
     ap_ = card_p.get("appliance") or {}
-    if fixed and ap_.get("prefix") and any(ours.get(k) for k in ap_.get("skus") or []):
+    if fixed and ap_.get("labels"):                       # 11-28 06:20: every appliance on the shelf, not only the fridge
+        held_ = [ap_["labels"][k] for k in ap_["labels"] if not str(k).startswith("_") and ours.get(k)]
+        if held_:
+            fixed = "가전(새 제품 A등급, 72시간 보증): " + " · ".join(held_) + ". " + fixed
+    elif fixed and ap_.get("prefix") and any(ours.get(k) for k in ap_.get("skus") or []):
         fixed = ap_["prefix"] + fixed
     if fixed:
         return {"description": fixed, "items": items, "tags": tags, "deals_24h": dict(deals.most_common(3)), "units": units}
