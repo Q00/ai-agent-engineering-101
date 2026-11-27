@@ -233,7 +233,47 @@ def build(cfg, now=None):
                 m = 1 + weekend_frac * (lift.get(s, 1.0) - 1)
                 sku[s] = round(leaf_demand.get(leaf, 0) * n / tot * m, 2)
         due = {b: [s for leaf in leaves for s in top_of_leaf.get(leaf, [])[:1]][:4] for b, leaves in due_leaves.items()}
+        # 11-27 (user: "월급날 전에 재고 미리 준비"): when the next payday starts (one game day = one real hour; the
+        # current day's first snapshot + days to go x the median day length), and each SKU's payday lift: market sales
+        # on payday and the day after vs normal days, shrunk toward 1 with 2 normal-day weights, kept in [1, 2] (11-25/26:
+        # eggs x1.43, ssam x1.65, water x1.64, rice 2 kg x1.42, kimchi x1.21). ops/depth.py buys ahead with it.
+        d0 = cur.get("day") or 0
+        d_start = next((t for t, v in vil if v.get("day") == d0), now)
+        dstarts = {}
+        for t, v in vil:
+            dstarts.setdefault(v.get("day"), t)
+        ks = sorted(dstarts)
+        lens = [dstarts[b] - dstarts[a] for a, b in zip(ks, ks[1:]) if b == a + 1]
+        dlen = statistics.median(lens) if lens else 3600.0
+        nxt = d0 + ((PAYDAY_MOD[1] - d0) % PAYDAY_MOD[0])
+        next_payday_ts = d_start + (nxt - d0) * dlen
+        pdays = {d for d in dstarts if d % PAYDAY_MOD[0] == PAYDAY_MOD[1]}
+        pdays |= {d + 1 for d in pdays}
+        sku_day = defaultdict(Counter)
+        for r in db.execute("select ts, data from ledger where kind='settle' and round>=4 and ts>=?", (vt[0] if vt else 0,)):
+            dd = json.loads(r["data"] or "null") or {}
+            i = bisect.bisect_right(vt, r["ts"]) - 1
+            if i >= 0 and dd.get("sku"):
+                sku_day[vil[i][1].get("day")][dd["sku"]] += 1
+        whole = sorted(sku_day)[1:-1]
+        pd_ = [d for d in whole if d in pdays]
+        nd_ = [d for d in whole if d not in pdays]
+        payday_lift = {}
+        if pd_ and nd_:
+            tot_n = Counter()
+            for d in nd_:
+                tot_n.update(sku_day[d])
+            for s_, n_ in tot_n.items():
+                base_ = n_ / len(nd_)
+                if base_ < 0.5:
+                    continue
+                pay_ = sum(sku_day[d][s_] for d in pd_) / len(pd_)
+                m_ = (pay_ / base_ * len(pd_) + 2 * 1.0) / (len(pd_) + 2)
+                m_ = max(1.0, min(2.0, m_))
+                if m_ >= 1.05:
+                    payday_lift[s_] = round(m_, 2)
         out = {"built_at": int(now), "horizon_h": H, "weather": weather, "payday": payday, "calib_global": round(g, 3),
+               "next_payday_ts": int(next_payday_ts), "day_len_s": round(dlen, 1), "payday_lift": payday_lift,
                "weekday": cur.get("weekday"), "weekend_frac": round(weekend_frac, 2),
                "weekend_lift": {k: round(v, 2) for k, v in sorted(lift.items(), key=lambda x: -x[1])[:15]},
                "come": {v: round(x, 3) for v, x in come.items()}, "day_factors": df, "horizon_factor": round(fn, 3),

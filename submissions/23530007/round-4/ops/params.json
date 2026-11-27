@@ -1,6 +1,6 @@
 {
  "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
- "version": 670,
+ "version": 673,
  "price": {
   "long_life": {
    "d14": 0.96,
@@ -25,7 +25,7 @@
   "floor_margin": 1.08,
   "adj": {
    "신선야채": -0.06,
-   "신선과일": -0.06,
+   "신선과일": -0.04,
    "빵": -0.06,
    "곡물": -0.06,
    "우유/두유": -0.06,
@@ -50,16 +50,16 @@
   },
   "match": {
    "Gab7c8b3d": {
-    "B": 0.595,
+    "A": 0.653,
     "*": 0.603,
-    "n": 17,
+    "n": 15,
     "by": "ddolcom 만물상",
-    "A": 0.653
+    "B": 0.595
    },
    "G159be1f8": {
-    "B": 0.698,
-    "*": 0.698,
-    "n": 11,
+    "B": 0.651,
+    "*": 0.651,
+    "n": 12,
     "by": "골목상회"
    },
    "G82c2dc86": {
@@ -69,15 +69,9 @@
     "by": "ddolcom 만물상",
     "B": 0.57
    },
-   "G35745411": {
-    "B": 0.538,
-    "*": 0.538,
-    "n": 8,
-    "by": "골목상회"
-   },
    "G0746760c": {
     "*": 0.683,
-    "n": 7,
+    "n": 9,
     "by": "아마-ZONE",
     "B": 0.683
    },
@@ -87,6 +81,12 @@
     "n": 7,
     "by": "SUNGJINHO"
    },
+   "G35745411": {
+    "B": 0.538,
+    "*": 0.538,
+    "n": 7,
+    "by": "골목상회"
+   },
    "G02f9f99c": {
     "C": 0.49,
     "B": 0.558,
@@ -94,15 +94,15 @@
     "n": 7,
     "by": "로얄 서클(Royal Circle)"
    },
+   "G7debc60c": {
+    "*": 0.66,
+    "n": 5,
+    "by": "SUNGJINHO"
+   },
    "G36ca7485": {
     "*": 0.646,
     "n": 4,
     "by": "ddolcom 만물상"
-   },
-   "G7debc60c": {
-    "*": 0.66,
-    "n": 4,
-    "by": "SUNGJINHO"
    },
    "G42d033fd": {
     "A": 0.638,
@@ -168,61 +168,61 @@
   "match_gap": 0.02,
   "match_min_margin": 1.1,
   "market_avg": {
-   "Gab7c8b3d": {
-    "avg": 7950,
-    "n": 28
-   },
-   "G11a4a7fe": {
-    "avg": 2640,
-    "n": 8
-   },
-   "Ge7c7a1f6": {
-    "avg": 18430,
-    "n": 5
-   },
-   "G35745411": {
-    "avg": 6710,
-    "n": 12
-   },
-   "G3c4127d8": {
-    "avg": 4820,
-    "n": 6
-   },
-   "G159be1f8": {
-    "avg": 2530,
-    "n": 19
-   },
    "G08f8a849": {
     "avg": 17810,
     "n": 7
    },
    "G0746760c": {
     "avg": 2940,
-    "n": 16
+    "n": 18
    },
    "G0d8316fb": {
-    "avg": 8060,
-    "n": 7
+    "avg": 7220,
+    "n": 8
    },
    "Gdd41552f": {
     "avg": 3850,
     "n": 5
    },
+   "G35745411": {
+    "avg": 6760,
+    "n": 11
+   },
+   "G11a4a7fe": {
+    "avg": 2780,
+    "n": 7
+   },
+   "G159be1f8": {
+    "avg": 2520,
+    "n": 20
+   },
    "G82c2dc86": {
     "avg": 6400,
     "n": 10
+   },
+   "Gab7c8b3d": {
+    "avg": 8050,
+    "n": 26
+   },
+   "G3c4127d8": {
+    "avg": 4780,
+    "n": 6
    },
    "G02f9f99c": {
     "avg": 8370,
     "n": 12
    },
    "G36ca7485": {
-    "avg": 5260,
-    "n": 6
+    "avg": 5300,
+    "n": 8
    },
    "G0467ce40": {
     "avg": 20330,
     "n": 6
+   },
+   "G7debc60c": {
+    "avg": 2950,
+    "n": 5
    }
   },
   "match_over": 0.0,
@@ -283,7 +283,7 @@
   "stale_c_mode": "optin"
  },
  "forum_minutes": 5,
- "updated": "2026-11-27T10:57:42+09:00",
+ "updated": "2026-11-27T11:08:36+09:00",
  "updated_by": "pricer",
  "shelf": {
   "min_units": 120,
@@ -299,7 +299,7 @@
  },
  "stale": {
   "h24": -0.2,
-  "h48": -0.33,
+  "h48": -0.35,
   "_doc": "markdown for a unit held this long without selling (from supplied_at); never below the floor (cost x floor_margin + fee + gas)",
   "frac_hi": 0.4,
   "frac_hi_m": -0.15,
@@ -323,7 +323,7 @@
   "_doc": "user 11-25 16:45: cash first by a wide margin, ample stock, share lead. Set by the user; not in brain.BOUNDS, so no role can change them. ops/scorecard.py measures them."
  },
  "clear": {
-  "hours": 22,
+  "hours": 24,
   "cost_ratio": 0.75,
   "_doc": "user 11-25 20:15: a unit that will expire within `hours` and will not sell before it at our current rate is sold down to cost x cost_ratio + fee + gas (below the usual floor): 85% of cost beats 0. Long-life stock is not cleared this way (it keeps the stale markdown)."
  },
@@ -348,15 +348,34 @@
    "G02f9f99c"
   ],
   "mode": "flow",
+  "longlife_cap": {
+   "on": true,
+   "x": 2,
+   "min": 1,
+   "shelf_hours_min": 700,
+   "why": "user 11-27: filler water capped at 2x our 48 h sales"
+  },
+  "flow": {
+   "rate": "blend",
+   "buy_min_frac": {
+    "24": 0.5,
+    "48": 0.55,
+    "96": 0.6,
+    "168": 0.5
+   },
+   "sell_floor_frac": 0.37,
+   "h24_ask_only": true,
+   "why": "user 11-27: buy exactly what sells before customers stop buying (life < 37%); rate back-tested (blend bias +0.11 vs +0.85)"
+  },
   "targets": {
-   "Gab7c8b3d": 13,
-   "G159be1f8": 26,
-   "G0746760c": 37,
-   "G02f9f99c": 30,
+   "Gab7c8b3d": 12,
+   "G159be1f8": 25,
+   "G0746760c": 41,
+   "G02f9f99c": 31,
    "G35745411": 13,
-   "G11a4a7fe": 9,
-   "G3c4127d8": 12,
+   "G36ca7485": 4,
    "G08f8a849": 4,
+   "G11a4a7fe": 9,
    "G00b8acf0": 22,
    "G3314c8d9": 4,
    "Gf79a566a": 2,
@@ -503,10 +522,10 @@
    "G13a3ae3b": "none sold 48h, held 3, asked 0/24h",
    "G527d0404": "none sold 48h, held 2, asked 0/24h",
    "G02595b69": "none sold 48h, held 1, asked 1/24h",
-   "G512d2147": "slow 4/48h, held 2",
+   "G512d2147": "slow 3/48h, held 2",
    "G53c53244": "slow 2/48h, held 3",
    "Gdc598357": "none sold 48h, held 1, asked 0/24h",
-   "Gbdf2bd7b": "slow 1/48h, held 8",
+   "Gbdf2bd7b": "none sold 48h, held 8, asked 0/24h",
    "G006670f7": "none sold 48h, held 1, asked 0/24h",
    "G1dbd0b7a": "none sold 48h, held 1, asked 0/24h",
    "Gdb76a607": "none sold 48h, held 1, asked 0/24h",
@@ -519,26 +538,11 @@
    "G2d62ec8f": "none sold 48h, held 3, asked 0/24h",
    "G6aebf257": "none sold 48h, held 0, asked 1/24h"
   },
-  "at": 1795744003,
+  "at": 1795745317,
   "_doc": "ops/depth.py: hold more of the best sellers than any rival; extra = the owner's fixed small holdings; no_buy = slow lines held back (slow) + the owner's (no_buy_owner); other keys (e.g. extra_paused) are kept",
-  "longlife_cap": {
+  "payday_prep": {
    "on": true,
-   "x": 2,
-   "min": 1,
-   "shelf_hours_min": 700,
-   "why": "user 11-27: filler water capped at 2x our 48 h sales"
-  },
-  "flow": {
-   "rate": "blend",
-   "buy_min_frac": {
-    "24": 0.5,
-    "48": 0.55,
-    "96": 0.6,
-    "168": 0.5
-   },
-   "sell_floor_frac": 0.37,
-   "h24_ask_only": true,
-   "why": "user 11-27: buy exactly what sells before customers stop buying (life < 37%); rate back-tested (blend bias +0.11 vs +0.85)"
+   "why": "user 11-27: stock up ahead of payday by each SKU's payday lift (needs.json)"
   }
  },
  "experiments": {},

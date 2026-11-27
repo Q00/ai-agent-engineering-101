@@ -111,12 +111,23 @@ def flow_targets(c, new, params, now=None):
         hrs = (c.cat.get(s) or (None,) * 5)[4]
         h = 2 if hrs and hrs <= 48 else 3 if hrs and hrs <= 168 else 4
         share = ours24[s] / mkt24[s] if mkt24[s] >= 5 else 0.3
+        # 11-27 (user: "월급날 전에 재고 미리 준비"): ahead of payday (needs.json next_payday_ts; payday and the day after
+        # are each one real hour) the rate of each SKU is raised by its payday lift: goods that keep from 3 h before,
+        # eggs and 168 h food from 1.5 h, food that keeps 48 h or less from 40 min (its last two windows), until the day
+        # after payday ends. The sellable-window cap below still bounds perishables.
+        pm_ = 1.0
+        pts = float(nd.get("next_payday_ts") or 0)
+        pdl = float(nd.get("day_len_s") or 3600)
+        if pts and (params.get("depth") or {}).get("payday_prep", {}).get("on", True):
+            lead = 3 * 3600 if (not hrs or hrs > 168) else 1.5 * 3600 if hrs > 48 else 2400
+            if pts - lead <= now <= pts + 2 * pdl:
+                pm_ = float((nd.get("payday_lift") or {}).get(s) or nd.get("day_factors", {}).get("payday") or 1.0)
         if fl.get("rate", "blend") == "blend":
             # 11-27 (user: "매입을 딱 맞게"): back-test over 48 h, 20 perishable SKUs, 900 hourly points, next 3 h of OUR
             # sales: max(ours 6 h, .35 x market 6 h) over-predicted +0.85 units per SKU (MAE 2.04); half our 6 h rate plus
             # half the market's 6 h rate x our 24 h share: bias +0.11, MAE 1.78 (best). needs.py's household forecast x
             # share, when fresh, is a third voice (its own 3 h back-test calibrates it).
-            rate = 0.5 * ours6[s] / 6 + 0.5 * mkt6[s] / 6 * share
+            rate = (0.5 * ours6[s] / 6 + 0.5 * mkt6[s] / 6 * share) * pm_
             if fwd.get(s) is not None:
                 rate = (2 * rate + float(fwd.get(s) or 0) / nh * share) / 3
         else:
@@ -145,7 +156,7 @@ def flow_targets(c, new, params, now=None):
         # sales (at least `min`); above that buy nothing. The owner's depth.extra still sets a floor after this.
         cap = (params.get("depth") or {}).get("longlife_cap") or {}
         if hrs and hrs >= float(cap.get("shelf_hours_min", 700)) and cap.get("on", True):
-            lim = max(int(cap.get("min", 1)), math.ceil(float(cap.get("x", 2)) * ours48[s]))
+            lim = max(int(cap.get("min", 1)), math.ceil(float(cap.get("x", 2)) * ours48[s] * pm_))
             out[s] = held[s] if held[s] >= lim else min(out[s], lim)
     return out
 
@@ -245,6 +256,14 @@ def update(cfg, ctx=None, dry=False):
         nd = S.read_json(cfg["dir"] / "state" / "needs.json", {}) or {}
         if float(nd.get("weekend_frac") or 0) > 0:
             for s_, l_ in (nd.get("weekend_lift") or {}).items():
+                hrs_ = (c.cat.get(s_) or (None,) * 5)[4]
+                if l_ >= 1.2 and s_ not in new and s_ not in nb_new and (hrs_ or 0) > 24:
+                    new[s_] = 0
+        # 11-27 (user: "월급날 전에 재고 미리 준비"): from 3 h before payday to the end of the day after, SKUs that sell
+        # 1.2x+ more on paydays (needs.json payday_lift) join the targets too; flow_targets sizes them with the lift
+        pts_ = float(nd.get("next_payday_ts") or 0)
+        if pts_ and dp.get("payday_prep", {}).get("on", True) and pts_ - 3 * 3600 <= time.time() <= pts_ + 2 * float(nd.get("day_len_s") or 3600):
+            for s_, l_ in (nd.get("payday_lift") or {}).items():
                 hrs_ = (c.cat.get(s_) or (None,) * 5)[4]
                 if l_ >= 1.2 and s_ not in new and s_ not in nb_new and (hrs_ or 0) > 24:
                     new[s_] = 0
