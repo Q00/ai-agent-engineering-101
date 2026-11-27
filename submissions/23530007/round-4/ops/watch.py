@@ -971,6 +971,12 @@ class Watch:
                 cp["n"] = customers.build(self.cfg)
         except Exception as e:  # noqa: BLE001
             print("customers", e, flush=True)
+        try:                                             # user 11-27: grow the range a little at a time (ops/expand.py)
+            import expand
+            for line in expand.step(self.cfg) or []:
+                self.alert("expand", "info", "품목 확장: " + line, push=False)
+        except Exception as e:  # noqa: BLE001
+            print("expand", e, flush=True)
         try:                                             # user 11-27 12:20: resume the persona A/B once things are normal
             import persona_ab
             msg = persona_ab.resume_check(self.cfg, self.ws)
