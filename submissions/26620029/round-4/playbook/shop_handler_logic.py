@@ -29,6 +29,16 @@ def aged(u, price, now):
     return price
 
 def clearance(u, price, now, conf=None, listed=0, med=None):
+    p = _clearance(u, price, now, conf, listed, med)
+    try: c = conf if conf is not None else json.loads(pathlib.Path("playbook/clearance.json").read_text(encoding="utf-8"))
+    except Exception: return p
+    dd = c.get("dead") or {}
+    if u.get("sku") in dd.get("skus", []) and listed > 0:   # dead stock (11-27 09:45 user): 0.55 of list, never under the cost floor
+        cost = int(u.get("cost") or 0)
+        p = min(p, max(round(listed * float(dd.get("factor", 0.55))), cost + cost // 100 + 210))
+    return p
+
+def _clearance(u, price, now, conf=None, listed=0, med=None):
     """C grade clearance (11-26 13:35 user): from 100% of cost, 10% of cost lower every hour, stopping at 30% of cost."""
     try: c = conf if conf is not None else json.loads(pathlib.Path("playbook/clearance.json").read_text(encoding="utf-8"))
     except Exception: return price

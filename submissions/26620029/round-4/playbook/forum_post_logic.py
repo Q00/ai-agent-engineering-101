@@ -75,10 +75,13 @@ def run(args, kit):
             gp = g["clearance"](gu, gp, now, sim.get("clearance") if sim else None, listed, med.get(sku))
             if sku in tsale: gp = min(gp, int(tsale[sku]))
             parts.append(f"{gk}등급 " + (f"{gl:.0f}시간 남음 " if gl is not None else "") + f"{gp:,}")
-        rows.append((b["left"] if b["left"] is not None else 1e9, f"{name}(SKU {sku}) {b['n']}개 " + " · ".join(parts)))
+        rows.append((b["left"] if b["left"] is not None else 1e9, f"{name}(SKU {sku}) {b['n']}개 " + " · ".join(parts), sku))
     topic = TOPICS[i % len(TOPICS)]
     if i % 2 == 0 and any(r[0] < 12 for r in rows): topic = TOPICS[1]      # every other post leads with what expires soon
-    rows.sort(key=lambda r: r[0])
+    try: kp = set(json.loads(pathlib.Path("playbook/r4_candidates.json").read_text(encoding="utf-8")).get("keep", {}))
+    except Exception: kp = set()
+    # 11-27 09:45: lead with the best sellers we have, then by time left (the "곧 기한" topic keeps time order)
+    rows.sort(key=lambda r: r[0]) if topic.startswith("곧") else rows.sort(key=lambda r: (0 if r[2] in kp else 1, r[0]))
     pick = [r[1] for r in rows if r[0] < 24] if topic.startswith("곧") else [r[1] for r in rows]
     if not pick: pick, topic = [r[1] for r in rows], TOPICS[0]
     # no refs: the forum expands a ref into the whole ledger row, buyer name included. The seq in the text can be checked.
