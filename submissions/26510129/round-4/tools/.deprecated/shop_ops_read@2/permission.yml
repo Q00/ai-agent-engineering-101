@@ -1,0 +1,12 @@
+name: shop_ops_read
+description: 재입고 창을 먼저 표시하고 잔액·재고 요약·수요 상위 10개만 2,000자 이내로 반환한다. args 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [app/status.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_ops_read@1

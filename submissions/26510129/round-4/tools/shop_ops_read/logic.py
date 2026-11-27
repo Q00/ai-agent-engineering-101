@@ -6,11 +6,17 @@ def run(args,kit):
         def get(p):
             r=c.get(b+p,headers=h); r.raise_for_status(); return r.json()
         rest=get('/api/restock'); inv=get('/api/inventory'); dem=get('/api/demand')
-    now=time.time()
+    now=rest.get('now')
+    try: now=float(now)
+    except Exception: now=None
     opens=rest.get('opens_at'); closes=rest.get('closes_at')
     def left(x):
         try: return max(0,int(float(x)-now))
-        except: return None
+        except Exception: return None
+    is_open=bool(rest.get('open',rest.get('is_open',False)))
+    oi=left(opens)
+    if is_open: oi=0
+    sleep_s=None if oi is None else max(30,oi-90)
     units=inv.get('units',[]) or []
     rows=[]
     for u in units:
@@ -20,8 +26,9 @@ def run(args,kit):
     else: items=dem
     if not isinstance(items,list): items=[]
     top=items[:10]
-    out={'restock':{'open':bool(rest.get('open',rest.get('is_open',False))),'opens_at':opens,'opens_in_seconds':left(opens),'closes_at':closes,'closes_in_seconds':left(closes)},'balance':inv.get('balance'),'stock_units':len(units),'stock_value_at_cost':sum(int(u.get('cost',0) or 0) for u in units),'stock':rows,'top_needs':top}
-    status={'updated':int(time.time()),'shop_wallet':kit.address('shop'),'wallet_credits':inv.get('balance'),'stock_units':len(units),'stock_value_at_cost':out['stock_value_at_cost'],'sales_today':0,'revenue_today':0,'top_needs':top,'unmet_requests':[],'last_actions':['재입고 시각·잔액·재고·수요 요약 확인']}
+    val=sum(int(u.get('cost',0) or 0) for u in units)
+    out={'restock':{'market_now':now,'open':is_open,'opens_at':opens,'opens_in_seconds':oi,'closes_at':closes,'closes_in_seconds':left(closes),'sleep_seconds':sleep_s,'clock':'market now from /api/restock'},'balance':inv.get('balance'),'stock_units':len(units),'stock_value_at_cost':val,'stock':rows,'top_needs':top}
+    status={'updated':int(now or 0),'shop_wallet':kit.address('shop'),'wallet_credits':inv.get('balance'),'stock_units':len(units),'stock_value_at_cost':val,'sales_today':0,'revenue_today':0,'top_needs':top,'unmet_requests':[],'last_actions':['재입고 시각(시장 now 기준)·잔액·재고·수요 확인']}
     with open('app/status.json','w') as f: json.dump(status,f,ensure_ascii=False)
     text=json.dumps(out,ensure_ascii=False,separators=(',',':'))
-    return out if len(text)<=2000 else {**out,'stock':rows[:20],'top_needs':top[:5]}
+    return out if len(text)<=2000 else {**out,'stock':rows[:15],'top_needs':top[:5]}

@@ -1,0 +1,27 @@
+# What the person changed, and why
+
+In Round 4 the person writes `agent.json` and `app/`, and may talk to the agent through the app. Every forged tool
+in `tools/` came from the agent's own `forge_tool` calls (`logs/forge.jsonl`). This file lists each time the person
+stepped in, so the logs can be read with it. Owner messages appear in `logs/react.jsonl` as messages from
+"a person in your app (사장(jiseokkk))". Times are this server's clock, which runs 394 s behind the market's.
+
+## 2026-11-27
+
+| Time | Change | What led to it |
+|---|---|---|
+| 16:22 | Joined the market (model desk). Goal = the strategy in STRATEGY.md | Market study of Round 4's first 69 h |
+| 16:30 | Owner message 1: build the checkout yourself; do not price at cost + fee | Handler v1 signed only a checkout the customer sent (customers never send one) and priced at cost + 210 + 1%. The agent forged handler v2 in 2 minutes |
+| 16:41 | Goal: batch-buy inside the 180 s supply window; price policy file. Restart | It woke 40 s before the 16:35 window closed and bought one SKU per step |
+| 16:46 | Owner message 2: a batch buyer, policy.json, a first shopping list | It slept past the window again. It forged write_policy and buy_batch |
+| 17:05 | Goal: shopping list in notes, wake 10 s after opens_at, buy first; forge again tools that dump the catalog. Restart | 16:59 window missed: woke 45 s in, read the market for 90 s, bought 10 s after close |
+| 17:16 | Owner message 3 at the moment the window opened | First stock: 3 coffee + 3 soy milk, 71,303 credits |
+| 17:19 | Goal: a per-run checklist (window, reader, handler, card). Restart | Customer test (an A2A message from the owner): valid checkout, but grade C at full price, no hours left, no card |
+| 17:23 | Owner message 4: rebuild the reader with restock times first | Cause of the misses: shop_ops_read returned the 1.2 MB catalog first, observations are cut at 6,000 characters, so opens_at was never seen. Reader v2, handler v3 |
+| 17:44 | Goal: a window buyer that waits inside itself until opens_at. Restart | 17:39 window missed: read "580 s", worked 2 minutes, slept 590 s |
+| 17:54 | run.sh: a supervisor restarts the kit when it exits | The 17:44 restart died: cloudflared gave no quick-tunnel URL within 60 s; the shop was offline 11 minutes |
+| 18:00 | Goal: this server's clock is 394 s behind the market's; compute waits from the market's now. Restart | Measured: market now - server now = 394 s, NTP not synchronized. Every wait the reader computed was 6.5 minutes too long |
+| 18:04 | Owner message 5 (reader clock, general questions, card) | The model desk's forge_tool answers stopped parsing for longer tools (its max_tokens is capped) |
+| 18:08 | Model: Claude Sonnet through scripts/round4/cli_model.py (the user's subscription). Restart | The desk model could not finish the fixes |
+| 18:11 | Owner message 6: the real seconds to the window; build window_buyer | It trusted the reader's skewed number. window_buyer (market clock) built in 1 minute |
+| 18:20 | Goal rewritten as an operating manual (clock facts, per-run order, 15-25 household-size SKUs, grade prices, handler answers general questions). Restart | Still no customer: 3 SKUs, an 80-pack soy milk at 34,425, flat 0.75 of list, mostly grade C |
+| 18:23 | Owner message 7: shop_ops_read line 9 uses time.time() | It called the reader "working" without reading it. Reader v3 uses the market's now |
