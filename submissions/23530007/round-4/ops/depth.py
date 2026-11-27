@@ -173,6 +173,8 @@ def flow_targets(c, new, params, now=None):
         cap = (params.get("depth") or {}).get("longlife_cap") or {}
         if hrs and hrs >= float(cap.get("shelf_hours_min", 700)) and cap.get("on", True):
             lim = max(int(cap.get("min", 1)), math.ceil(float(cap.get("x", 2)) * ours48[s] * pm_))
+            if s in (fl.get("expand") or []):
+                lim = max(lim, int(fl.get("expand_min", 3)))
             out[s] = held[s] if held[s] >= lim else min(out[s], lim)
     return out
 
@@ -300,6 +302,12 @@ def update(cfg, ctx=None, dry=False):
                         keep_orders.add(s_)
             except Exception as e:  # noqa: BLE001
                 print("depth goods orders", e)
+        # 11-27 (user: 대표 품목 확장 1번): the category leaders that keep a month (sweet-potato sticks 28/day, spaghetti
+        # 22/day, pork belly 44/day market-wide) are always in the targets, sized by flow_targets, at least `expand_min` held
+        for s_ in ((dp.get("flow") or {}).get("expand") or []):
+            if s_ not in nb_new:
+                new.setdefault(s_, 0)
+            keep_orders.add(s_)
         for s_ in ((dp.get("flow") or {}).get("h24_allow") or {}):   # 11-27: fish kept in small numbers (flow_targets)
             if s_ not in new and s_ not in nb_new:
                 new[s_] = 0
