@@ -226,6 +226,16 @@ def run(cfg, ws=None, now=None):
             units = sum(1 for _ in ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or [])
             shelf_low = units and units < 0.9 * float((params.get("shelf") or {}).get("min_units") or 0)
             per_window = sold_cost / 9 * (1.2 if shelf_low else 1.0)
+            # 11-27 12:05 (user, "판 만큼만 사기"): in 24 h we bought 328k more than we sold at cost and spoiled 403k, while
+            # SUNGJINHO bought what it sold (+7k) and gained cash faster. stock.budget: a window spends sold cost x `x` (0.9);
+            # the depth-gap and cash-lead extras and the flow floors are off, EXCEPT while the share guard is on (our 1 h deals
+            # under the top rival's in the last 2 full hours) or around payday (needs.json, 3 h before to the day after).
+            bmode = stock.get("budget") or {}
+            lean = bmode.get("mode") == "sold_x"
+            extras_ok = True
+            if lean:
+                per_window = sold_cost / 9 * float(bmode.get("x", 0.9))
+                extras_ok = share_guard(cfg) or payday_window(cfg)
             # 11-26 00:30 (user: secure the share): the best sellers' gap to depth.targets is bought too, as long as a
             # window spends under 90% of what the wallet took in (3 h average per 20 min): cash still rises every window
             inv = ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
@@ -235,7 +245,7 @@ def run(cfg, ws=None, now=None):
                 have[u.get("sku")] = have.get(u.get("sku"), 0) + 1
                 ucost[u.get("sku")] = int(u.get("cost") or 0)
             gap = sum(max(0, t - have.get(k, 0)) * ucost.get(k, 6000) for k, t in tg.items())
-            if sold_rev:
+            if sold_rev and extras_ok:
                 per_window = min(max(per_window, sold_cost / 9 + gap), sold_rev / 9 * 0.9)
             # 11-26 06:00 (user: share 1st lost again): the cap refused 20-28 fresh lots an hour (state/buys.jsonl why=fbud:
             # eggs, kimchi, rice, tofu, ssam) while 61% of the shelf was grade C, so customers took fresh goods at
@@ -244,7 +254,7 @@ def run(cfg, ws=None, now=None):
             cash_ev = next((x.get("evidence") or {} for x in (S.read_json(cfg["state_dir"] / "findings.json", {}) or {}).get("findings", [])
                             if x.get("id") == "cash_rank"), {})
             lead = -(cash_ev.get("gap") or 0) if cash_ev.get("rank") == 1 else 0
-            if gap and lead > 60000:
+            if gap and lead > 60000 and extras_ok:
                 per_window += min(gap, (lead - 60000) / 3)
             # 11-26 KST evening (user: "70%로 낮춰줘", stock plan): while params.stock_plan runs and the stock's cost is over
             # the ceiling, a window spends at most 70% of the cost sold (no depth-gap or cash-lead extras); depth targets
@@ -276,12 +286,12 @@ def run(cfg, ws=None, now=None):
                 if cash is not None and cash < float(flow.get("cash_floor") or 0):
                     per_window, force_low = float(flow.get("low_window") or 20000), True
                 elif cash is not None and cash >= float(flow.get("cash_ok") or 0):
-                    per_window = max(per_window, float(flow.get("min_window") or 0))
+                    per_window = max(per_window, float(flow.get("min_window") or 0) if extras_ok else float(bmode.get("floor", 30000)))
                 # 11-26: at 20-40k a window the big egg lot (~60k) was refused by fbud, so the shelf could not go fresh and the
                 # share fell. Outside the cash floor the limit never drops under one lot; units stay bounded by depth's fresh
                 # shortfall (flow_targets) and the sell-through of each SKU, so the higher limit does not add stock by itself.
                 if not force_low:
-                    per_window = max(per_window, float(flow.get("lot_floor") or 60000))
+                    per_window = max(per_window, float(flow.get("lot_floor") or 60000) if extras_ok else float(bmode.get("floor", 30000)))
             want = int(max(20000, min(250000, per_window / max(1, calls_per_window))) // 10000 * 10000)
             wb = int(max(20000, min(250000, per_window)) // 10000 * 10000)
             if force_low:
@@ -359,3 +369,34 @@ def run(cfg, ws=None, now=None):
 if __name__ == "__main__":
     r = run(S.config())
     print(json.dumps(r, ensure_ascii=False, indent=1, default=str))
+
+
+def share_guard(cfg, now=None):
+    """True when our deals were under the top rival's in each of the last 2 full hours (ledger)."""
+    import sqlite3 as _sq
+    now = now or time.time()
+    try:
+        db = _sq.connect(f"file:{cfg['state_dir']}/market.db?mode=ro", uri=True)
+        url2 = {u.rstrip("/"): n for n, u in db.execute("select distinct name, url from shops") if u}
+        behind = []
+        top = int(now // 3600) * 3600                   # the last two full clock hours
+        for a in (top - 3600, top - 7200):
+            c = {}
+            for (d,) in db.execute("select data from ledger where kind='settle' and ts>=? and ts<?", (a, a + 3600)):
+                d = json.loads(d)
+                if d.get("buyer"):
+                    n_ = url2.get((d.get("shop") or "").rstrip("/"), "?")
+                    c[n_] = c.get(n_, 0) + 1
+            ours = c.pop(cfg["name"], 0)
+            behind.append(ours < max(c.values() or [0]))
+        db.close()
+        return all(behind)
+    except Exception:  # noqa: BLE001
+        return True                                    # unsure: keep the extras (the old behaviour)
+
+
+def payday_window(cfg, now=None):
+    nd = S.read_json(cfg["dir"] / "state" / "needs.json", {}) or {}
+    pts = float(nd.get("next_payday_ts") or 0)
+    now = now or time.time()
+    return bool(pts) and pts - 3 * 3600 <= now <= pts + 2 * float(nd.get("day_len_s") or 3600)
