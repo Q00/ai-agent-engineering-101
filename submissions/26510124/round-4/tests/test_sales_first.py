@@ -51,8 +51,8 @@ class SalesFirstTests(unittest.TestCase):
         d = self.pilot(); d['launch']['spent_credits'] = 150000
         for _ in range(2): self.assertEqual(self.analysis(d)['max_supply_total_credits'], 0)
 
-    def test_five_distinct_limit_and_no_rebuy_without_profitable_settlement(self):
-        d = self.pilot(); d['launch'].update(purchased_skus=['seed','a','b','old1','old2'], acquired_units=5)
+    def test_eight_distinct_limit_and_no_rebuy_without_profitable_settlement(self):
+        d = self.pilot(); d['launch'].update(purchased_skus=['seed','a','b','old1','old2','old3','old4','old5'], acquired_units=8)
         a = self.analysis(d)
         self.assertEqual([t['sku'] for t in a['targets'] if t['needed']], ['seed'])
         d['sales'][0]['net_profit'] = 0

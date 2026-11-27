@@ -40,16 +40,16 @@ evaluated profitable quote and normal payment checks are still mandatory. On bat
 serve customers and market the stock while waiting for the owner's sales-flow review.
 Repeated direct inquiries now take precedence over fixed food preferences. The demand role provides
 reactive signals only after two distinct inquiry threads in six hours. Such an unseen SKU may fill
-one of FIVE currently held SKU slots even when five SKUs were tried historically; this exception
+one of EIGHT currently held SKU slots even when eight SKUs were tried historically; this exception
 does NOT reset lifetime spending, authorize another unit of unsold stock or permit unprofitable rebuys.
 Unknown acquisition history still blocks purchases. Marketing announces only confirmed receipts
 matched to current available inventory. No forum hype or quote response counts as owned stock.
 Do NOT wait for the sweet-potato snack or any first sale before trying another demanded SKU.
 Continue selling current verified inventory. Refresh the public description/card to match actual
 stock, reply promptly with a valid quote, and promote only truthful stock/terms without forum spam.
-Ordinary non-reactive pilots remain limited to FIVE distinct SKUs lifetime, INCLUDING existing stock.
+Ordinary non-reactive pilots remain limited to EIGHT distinct SKUs lifetime, INCLUDING existing stock.
 One held unit per pilot SKU; reactive demand can replace a freed SKU slot under the same cumulative budget.
-Within the five-SKU cap: prioritize demanded rice and eggs, not
+Within the eight-SKU cap: prioritize demanded rice and eggs, not
 three versions of the same product when both categories have supported, affordable candidates.
 These are ceilings, not compulsory purchases. Prefer fresh direct customer requests, then actual
 recent public settlements. A popular name, category list or another shop's rank is not demand proof.

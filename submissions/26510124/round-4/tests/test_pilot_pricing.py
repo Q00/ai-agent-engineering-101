@@ -24,7 +24,7 @@ class PricingTests(unittest.TestCase):
         self.assertEqual(price_targets([target],inputs,costs)[0]['max_total_credits'],cap)
         with self.assertRaises(ValueError):price_targets([dict(target,pricing=dict(p,expected_sale_price=20001))],inputs,costs)
         self.assertEqual(policy()['shop']['sales_first']['max_total_spend_credits'],150000)
-        self.assertEqual(policy()['shop']['sales_first']['max_distinct_skus'],5)
+        self.assertEqual(policy()['shop']['sales_first']['max_distinct_skus'],8)
 
     def test_quote_deadline_is_checked_after_model_latency(self):
         with tempfile.TemporaryDirectory() as tmp:

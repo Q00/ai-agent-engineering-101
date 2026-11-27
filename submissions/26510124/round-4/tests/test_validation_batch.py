@@ -45,6 +45,24 @@ class ValidationBatchTests(unittest.TestCase):
         self.assertEqual(c['quote_candidates'],[])
         self.assertIn('wait',ShopFlow(self.root).plan(c,{'stage':'ready'}, {'calls':[],'quotes':[]},2000))
 
+    def test_expanded_batch_reopens_at_five_but_stops_at_eight_without_resetting_spend(self):
+        save(self.root/'agent.json',{'runtime':'four-role-shop-v1',
+            'purchase_validation':{'enabled':True,'max_total_acquired_units':8}})
+        self.assertEqual(status(self.root)['remaining_units'],6)
+        for i in range(2,8):
+            self.bought[f'p{i}']={'status':'confirmed','qty':1,'sku':f'new{i}'}
+            save(self.root/'state/shop/purchases.json',self.bought)
+            self.assertEqual(status(self.root)['remaining_units'],7-i)
+            blocked=action_problem(self.root,'shop_purchase',{'sku':'eggs','qty':1},2000)
+            self.assertEqual(blocked is not None,i==7)
+            if i==4:
+                c=context(2000);c['inventory_analysis']['max_supply_total_credits']=150000
+                c=constrain(self.root,c,{'launch':{'spent_credits':149980}},2000)
+                self.assertEqual(c['inventory_analysis']['max_supply_total_credits'],20)
+        self.assertEqual(status(self.root)['status'],'awaiting_sales_review')
+        save(self.root/'agent.json',{'purchase_validation':{'enabled':True,'max_total_acquired_units':9}})
+        self.assertEqual(status(self.root)['status'],'blocked')
+
     def test_unknown_or_pending_history_blocks_and_C_null_grades_cannot_get_budget(self):
         for grade,allowed in [('A',True),('B',True),('C',False),(None,False)]:
             c=context(2000);c['inventory_analysis']['max_supply_total_credits']=100000

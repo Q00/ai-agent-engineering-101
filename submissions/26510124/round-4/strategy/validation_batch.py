@@ -15,7 +15,7 @@ def status(root):
     result={'enabled':True,'status':'blocked','remaining_units':0,'max_total_acquired_units':limit,
             'reason':'매입 기록 확인 필요', 'allowed_grades':['A','B']}
     purchases=read(root/'state/shop/purchases.json',None)
-    if type(limit)!=int or not 1<=limit<=5 or not isinstance(purchases,dict):return result
+    if type(limit)!=int or not 1<=limit<=8 or not isinstance(purchases,dict):return result
     acquired=0;skus=[]
     for row in purchases.values():
         if (not isinstance(row,dict) or row.get('status')!='confirmed'
