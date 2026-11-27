@@ -890,12 +890,22 @@ class Watch:
         short test message: its forum tick runs and posts."""
         ft = self.ws.setdefault("forum_tick", {})
         port = self.run.get("port")
-        if not port or time.time() - ft.get("at", 0) < 120:
+        # 11-27 15:00 (owner: "5분에 한번씩 올라가는거 맞지?"): posts came 5.5-5.6 min apart (checked every 120 s, nudged
+        # 20 s late) and one went out in the old format because forum_focus.json was over 15 min old. Now: the sign text
+        # is rebuilt every 2 min, the check runs every 30 s and nudges as soon as 5 min have passed.
+        if time.time() - ft.get("built", 0) >= 120:
+            ft["built"] = time.time()
+            try:
+                import forum_focus
+                forum_focus.build(self.cfg)
+            except Exception as e:  # noqa: BLE001
+                print("forum_focus", e, flush=True)
+        if not port or time.time() - ft.get("at", 0) < 30:
             return
         ft["at"] = time.time()
         every = float(S.read_json(Path(__file__).resolve().parent / "params.json", {}).get("forum_minutes", 5)) * 60
         last = float((S.read_json(self.dir / "state" / "forum_last.json", {}) or {}).get("t") or 0)
-        if time.time() - last < every + 20:
+        if time.time() - last < every + 2:
             return
         took, said, offer, err = probe_shop(port, "안녕하세요")
         ft["pinged"] = int(time.time())
@@ -1816,6 +1826,29 @@ def window_bell(w):
     threading.Thread(target=run, daemon=True, name="window-bell").start()
 
 
+def forum_bell(w):
+    """11-27 (owner: "5분에 한번씩 올라가는거 맞지?"): the sign goes out when a message reaches our handler 5 min after
+    the last post; with the round every 60 s it came 5.5-5.6 min apart. This thread looks every 10 s and sends the
+    handler one short probe as soon as forum_minutes have passed (the probe makes its forum tick post)."""
+    def run():
+        nudged = 0.0
+        while True:
+            try:
+                time.sleep(10)
+                port = w.run.get("port")
+                if not port or w.dry or (w.sd / "hold").exists():
+                    continue
+                every = float((S.read_json(Path(__file__).resolve().parent / "params.json", {}) or {}).get("forum_minutes", 5)) * 60
+                last = float((S.read_json(w.dir / "state" / "forum_last.json", {}) or {}).get("t") or 0)
+                now = time.time()
+                if now - last >= every + 1 and now - nudged >= 25:
+                    nudged = now
+                    probe_shop(port, "안녕하세요")
+            except Exception:  # noqa: BLE001
+                time.sleep(30)
+    threading.Thread(target=run, daemon=True, name="forum-bell").start()
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("cmd", choices=["loop", "once"])
@@ -1837,6 +1870,7 @@ def main():
     w = Watch(cfg, dry)
     if a.cmd == "loop":
         window_bell(w)
+        forum_bell(w)
     while True:
         t0 = time.time()
         try:
