@@ -60,6 +60,9 @@ CASES = [
     ("저녁 찌개에 넣을 두부 있어요?", ["두부"]),
     ("빵 있어요?", ("any", ["빵", "치아바타"])),
     ("떡볶이 있어요?", ["떡볶이"]),
+    # 11-27 18:40: "C 빼고" was read as "drop the item C from the list"
+    ("총각김치 C 빼고 주세요", ["총각김치"]),
+    ("총각김치 떨이 있어요? C등급도 괜찮아요", "clear:총각김치"),
 ]
 
 
@@ -113,6 +116,12 @@ def run(cfg, port=None):
         if want == "cert":
             if "찾으시는 물건" in said and "없" in said:
                 row["why"].append("인증서 질문에 '물건 없음'으로 답함")
+        elif isinstance(want, str) and want.startswith("clear:"):
+            w = want.split(":", 1)[1]
+            if have(w, ("C",)) and not (data or {}).get("checkouts") and not (data or {}).get("checkout_jwt"):
+                row["why"].append(f"'{w}' C 있는데 떨이 주문서 없음")
+            elif have(w, ("C",)) and not re.search(r"·\s*C등급", said or ""):
+                row["why"].append(f"'{w}' C 있는데 떨이로 C를 안 냄")
         elif isinstance(want, tuple) and want[0] == "any":
             words = want[1]
             ab = [w for w in words if have(w, ("A", "B"))]
@@ -135,7 +144,7 @@ def run(cfg, port=None):
                 if not ab and not anyc and first and len(want) == 1 and w.replace(" ", "") not in first.replace(" ", "") \
                         and "비슷한" not in said.split("\n")[0]:
                     row["why"].append(f"'{w}' 없는데 다른 상품({first[:12]})을 1번 주문서로")
-            if want and first and not any(w.replace(" ", "") in first.replace(" ", "") for w in want) \
+            if want and first and not any(a.replace(" ", "") in first.replace(" ", "") for w in want for a in w.split("|")) \
                     and any(have(w, ("A", "B")) for w in want):
                 row["why"].append(f"1번이 엉뚱한 상품({first[:12]})")
             if re.search(r"C\s*등급?\S*\s*(은|는)?\s*빼", text) and re.search(r"·\s*C등급", said):
