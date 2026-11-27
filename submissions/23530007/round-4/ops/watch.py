@@ -1503,6 +1503,51 @@ class Watch:
             pass
         tk["slot_wait"] = bool(owner_open and downgraded)
         due = now - tk.get("slot_at", 0) >= 3 * 3600 or ((fresh_owner or owner_open) and now - tk.get("slot_at", 0) >= 2400 and not downgraded)
+        # 11-27 (owner: "필요한지 SONNET이 판단하고 필요하면 OPUS를 호출"): in request mode the light model asks for the
+        # heavy one with an app line "[Opus 요청] #<task id> <why>"; a slot opens only on such a request (or the owner's
+        # grant_now, or a task starving 3 h) and only inside the guards: today's spend + reserve under the daily budget,
+        # 60 min since the last slot, not 02-08 KST, the named task open.
+        esc = ((json.loads((self.dir / "ops" / "params.json").read_text(encoding="utf-8")) or {}).get("escalation") or {})
+        if esc.get("mode") == "request":
+            due, why_req = False, ""
+            req = None
+            for x in reversed(market_db.jsonl(self.dir / "logs" / "app.jsonl")[-80:]):
+                said = str(x.get("said_first") or x.get("text") or "")
+                if float(x.get("ts") or 0) > tk.get("req_seen", 0) and said.startswith("[Opus 요청]"):
+                    req = x
+                    break
+            kst_h = time.gmtime(now + 9 * 3600).tm_hour
+            nb = esc.get("night_block") or [2, 8]
+            night = nb[0] <= kst_h < nb[1]
+            spent = 0.0
+            day0 = now - ((now + 9 * 3600) % 86400)
+            for x in market_db.jsonl(self.dir / "logs" / "llm_usage.jsonl")[-4000:]:
+                if float(x.get("ts") or 0) >= day0:
+                    spent += float(x.get("cost_usd") or x.get("usd") or 0)
+            budget_ok = spent + float(esc.get("reserve_usd", 5)) <= float(esc.get("daily_usd", 33.33))
+            gap_ok = now - tk.get("slot_end", 0) >= float(esc.get("min_gap_min", 60)) * 60
+            starving = owner_open and now - tk.get("slot_at", 0) >= float(esc.get("starve_h", 3)) * 3600
+            grant = float(esc.get("grant_now") or 0) > tk.get("grant_seen", 0)
+            open_ids = {t["id"] for t in tool}
+            named = []
+            if req:
+                tk["req_seen"] = float(req.get("ts") or now)
+                import re as _re
+                named = [int(n) for n in _re.findall(r"#(\d+)", str(req.get("said_first") or req.get("text") or "")) if int(n) in open_ids]
+            if grant:
+                tk["grant_seen"] = float(esc["grant_now"])
+                due, why_req = True, "사장 승인"
+            elif not night and budget_ok and gap_ok and (named or starving):
+                due, why_req = True, ("Sonnet 요청 " + ", ".join(f"#{n}" for n in named)) if named else "3시간 대기"
+                if named:
+                    tool = [t for t in tool if t["id"] in named] + [t for t in tool if t["id"] not in named]
+            elif req:
+                self.alert("opus_denied", "info", f"Opus 요청 보류: {'새벽' if night else ''}{'' if budget_ok else f'오늘 ${spent:.1f} 사용'}"
+                           f"{'' if gap_ok else ' 마지막 작업시간 60분 전'}{'' if named else ' 열린 작업 번호 없음'}", push=False)
+            tk["esc_last"] = {"ts": int(now), "spent": round(spent, 2), "night": night, "budget_ok": budget_ok, "gap_ok": gap_ok,
+                              "req": bool(req), "named": named, "due": due, "why": why_req}
+            if due:
+                tk["slot_end"] = now + float(esc.get("slot_min", 40)) * 60
         if tool and due and not self.dry:
             tk["slot_at"] = now
             pick = tool[:2]

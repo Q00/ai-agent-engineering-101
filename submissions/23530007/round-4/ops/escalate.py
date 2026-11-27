@@ -61,7 +61,11 @@ ROUTINE_SCOPE = (
     "answer customers by hand, even when a task or reminder asks you to: those wait for the heavy model's work slot. "
     "When something needs more than the routine (a tool fails, a task needs code, a number looks wrong, a customer "
     "problem reaches you), call app_say ONCE with one line that starts with \"[경고]\": what you saw, with the number, "
-    "and go back to the routine. Never send the same warning twice in an hour.")
+    "and go back to the routine. Never send the same warning twice in an hour. "
+    "You decide when the heavy model is needed (owner 11-27): when an open task needs tool code (forge, reading tool "
+    "source, a fix that must pass a test), call app_say ONCE with a line that starts with \"[Opus 요청] #<task id>\" and "
+    "one short reason; the operator opens a 40-minute heavy slot when budget, time of day (not 02-08 KST) and a 60-minute "
+    "gap allow. Do not ask for settings-only or one-line work: do that yourself or leave it. At most one request an hour.")
 HEAVY_SCOPE = (
     "HEAVY MODE (you were raised to the heavy model for this reason: {reason}). Do that work now, keep selling while "
     "you build, test a tool before it replaces the old one, and report the result in one app_say line. The playbook's "
