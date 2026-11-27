@@ -3,6 +3,13 @@
  "rule": "food sold most so far, median supply cost <= 0.65 of list, rice left out | 11-27 09:45: 시장 전체에서 24시간 판매 0건인 후보 50개를 뺐다(사용자 승인, 회전 높이기).",
  "candidates": [
   {
+   "sku": "G00c60e91",
+   "name": "UCC 하와이 코나 커피 337ml 12개입",
+   "list_price": 9900,
+   "shelf_hours": 720,
+   "category": "식품>음료>커피/차"
+  },
+  {
    "sku": "Ge7c7a1f6",
    "name": "크리넥스 3겹 데코&소프트 와이드 35mX24롤",
    "category": "이미용>개인위생용품>티슈",
@@ -433,13 +440,25 @@
   "G1f5bc355": 2,
   "G82c2dc86": 2,
   "G010b96aa": 2,
-  "Ge7c7a1f6": 1
+  "Ge7c7a1f6": 1,
+  "G42d033fd": 2,
+  "G00c60e91": 2
  },
- "keep_rule": "11-26 00:10 (Claude, autonomous): our share was 17-25% at 09-12 h while we held 3-14 units of each best seller, and 1-4% from 13 h once they ran down to 1; the 13 market best sellers of the last 4 h stay at 2-5 units | 11-26 05:55: fresh (<=48 h) keep levels down to 2, 30-day foods up to 4: 11 units expired by now and expiry cost more than the sales profit over 6 h, while the stock count customers see stays about the same | 11-26 10:25: fillers no longer refilled and soft cap 100: traffic did not follow the stock count (150 units, 2-4 inquiries per 30 min since 07:00), we sell ~2 units an hour so 150 units is 75 hours of stock, and money only counts when it comes back | 11-26 15:45: 쌀 2종(G0467ce40, G3c4127d8) keep에서 뺌(24시간 판매 0, 정리 중). 크리넥스 티슈 Ge7c7a1f6 1개 시험(사용자 결정, 시장 24시간 7건 판매): 1개 들어오면 keep에서 뺀다. | 11-27 09:00 (사용자 지시: 수량은 줄이고 품목은 늘리기) keep 목표를 품목당 최대 2개로 줄였다. | 11-27 13:00 (사용자 결정) 크리넥스 Ge7c7a1f6 1개 유지: 시험 1개가 18,020에 팔렸다(원가 16,519). 팔리면 다시 1개.",
+ "keep_rule": "11-26 00:10 (Claude, autonomous): our share was 17-25% at 09-12 h while we held 3-14 units of each best seller, and 1-4% from 13 h once they ran down to 1; the 13 market best sellers of the last 4 h stay at 2-5 units | 11-26 05:55: fresh (<=48 h) keep levels down to 2, 30-day foods up to 4: 11 units expired by now and expiry cost more than the sales profit over 6 h, while the stock count customers see stays about the same | 11-26 10:25: fillers no longer refilled and soft cap 100: traffic did not follow the stock count (150 units, 2-4 inquiries per 30 min since 07:00), we sell ~2 units an hour so 150 units is 75 hours of stock, and money only counts when it comes back | 11-26 15:45: 쌀 2종(G0467ce40, G3c4127d8) keep에서 뺌(24시간 판매 0, 정리 중). 크리넥스 티슈 Ge7c7a1f6 1개 시험(사용자 결정, 시장 24시간 7건 판매): 1개 들어오면 keep에서 뺀다. | 11-27 09:00 (사용자 지시: 수량은 줄이고 품목은 늘리기) keep 목표를 품목당 최대 2개로 줄였다. | 11-27 13:00 (사용자 결정) 크리넥스 Ge7c7a1f6 1개 유지: 시험 1개가 18,020에 팔렸다(원가 16,519). 팔리면 다시 1개. | 11-27 19:35 (사용자 결정) 24시간 1건당 순이익 순으로: 고등어 513·커피 365·시금치 351·부추 317·그릭 297·취나물 281을 먼저 채우고(first), 이익이 100원 안 되는 총각김치·포기김치는 1개만(low_margin).",
  "soft_cap": 70,
  "breadth_floor": 4000000,
  "fill_rule": "11-26 00:55 (Claude, autonomous): customers pick a shop from a list showing only name, total stock and 2 reviews (house/customer.py agents()); the leader shows 358 units, we showed 91. 18 cheap 30-day foods kept at 3 each to show breadth with no expiry risk; stops when the balance would fall under 400만",
  "first": [
+  "G82c2dc86",
+  "G35745411",
+  "G42d033fd",
+  "G159be1f8",
+  "G5e1cf31d",
+  "G00c60e91",
   "Ge7c7a1f6"
+ ],
+ "low_margin": [
+  "G02f9f99c",
+  "Gee21123c"
  ]
 }

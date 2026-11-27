@@ -28,8 +28,21 @@ def aged(u, price, now):
         return max(round(price * 0.9), min(price, c + c // 100 + 210))
     return price
 
+def margin_floor(u, now, conf=None):
+    """Floor for a unit: cost + 1% + 210, or for the listed low-margin best sellers cost + 5% more (11-27 19:35 user),
+    except near expiry (< 24 h) or C grade, where clearance prices still apply."""
+    cost = int(u.get("cost") or 0); base = cost + cost // 100 + 210
+    try: c = conf if conf is not None else json.loads(pathlib.Path("playbook/clearance.json").read_text(encoding="utf-8"))
+    except Exception: return base
+    mf = c.get("margin_floor") or {}
+    left = (float(u["expires_at"]) - now) / 3600 if u.get("expires_at") else None
+    if u.get("sku") in mf.get("skus", []) and str(u.get("grade")).upper() != "C" and (left is None or left >= 24):
+        return base + round(cost * float(mf.get("rate", 0.05)))
+    return base
+
 def clearance(u, price, now, conf=None, listed=0, med=None):
-    p = _clearance(u, price, now, conf, listed, med)
+    p = max(_clearance(u, price, now, conf, listed, med), 0)
+    p = max(p, margin_floor(u, now, conf)) if margin_floor(u, now, conf) > int(u.get("cost") or 0) + int(u.get("cost") or 0) // 100 + 210 else p
     try: c = conf if conf is not None else json.loads(pathlib.Path("playbook/clearance.json").read_text(encoding="utf-8"))
     except Exception: return p
     dd = c.get("dead") or {}
@@ -252,7 +265,7 @@ def _run(args, kit):
         cost = int(u.get("cost") or 0)
         # the discount never raises a price: a clearance price under cost stays (11-27 15:55: a C milk with 4 h left at
         # 3,627 was pushed up to the cost floor 12,420 by the first-visit 3%, and by the 5% for repeat buyers since 11-25)
-        if disc and not cos: price = max(round(price * (1 - disc)), min(price, cost + cost // 100 + 210))
+        if disc and not cos: price = max(round(price * (1 - disc)), min(price, margin_floor(u, now, sim.get("clearance") if sim else None)))
         if cos:                                # one checkout per reply: customers copy it by hand or take the first one
             lines.append(f"{u.get('name', u['sku'])[:30]}: {u.get('grade')}등급, {price:,} 크레딧 ('{' '.join(u.get('name', '').replace('[', ' ').replace(']', ' ').split()[:2])} 살게요'라고 하시면 결제서를 드립니다)")
             continue

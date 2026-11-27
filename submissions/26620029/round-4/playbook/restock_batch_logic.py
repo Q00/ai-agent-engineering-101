@@ -84,7 +84,10 @@ def run(args, kit):
         # 10:25: eggs (13 a day) sold out again between windows with one unit: a kind sold 4+ in 12 h keeps 2
         # 17:25: tofu (8+ in 12 h) was on someone's checkout whenever the next customer asked: 3 of those
         want = {c["sku"]: (3 if sold12.get(c["sku"], 0) >= 8 else 2 if sold12.get(c["sku"], 0) >= 4 else 1) for c in cands if sold12.get(c["sku"], 0) > 0}
-        cands = [c for c in cands if c["sku"] in want and have.get(c["sku"], 0) < want[c["sku"]]]
+        for s in cj.get("low_margin", []):   # 11-27 19:35 user: kinds that earn little get one unit
+            if s in want: want[s] = 1
+        hi = cj.get("first", [])             # the best earners first
+        cands = sorted([c for c in cands if c["sku"] in want and have.get(c["sku"], 0) < want[c["sku"]]], key=lambda c: 0 if c["sku"] in hi else 1)
         keep = {s: n for s, n in want.items()}
     p = pathlib.Path("state/restock_test.json" if kit.testing else REC)
     rec = json.loads(p.read_text()) if p.exists() else []
@@ -93,7 +96,7 @@ def run(args, kit):
         if len([o for o in out if o["status"] == "bought"]) >= MAX_NEW or room <= 0: break
         if time.monotonic() - t0 > 150: out.append({"status": "budget", "why": "150 s used: rest next window"}); break
         sku = c["sku"]
-        tgt = min(int(keep.get(sku, 1)), PER_SKU)
+        tgt = min(int(keep.get(sku, 1)), PER_SKU, 1 if sku in cj.get("low_margin", []) else PER_SKU)
         if have.get(sku, 0) >= tgt: continue
         if sku in keep and (c.get("shelf_hours") or 999) <= 96:
             tgt = min(tgt, have.get(sku, 0) + 2)   # perishables: at most 2 a lot, fresher units

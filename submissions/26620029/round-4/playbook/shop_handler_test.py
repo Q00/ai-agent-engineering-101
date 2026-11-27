@@ -166,6 +166,12 @@ def test(run, kit):
     rmk = run({"text": "소화가잘되는우유 있어요?", "claimed_from": "새손님3", "_sim": sim, "_now": now}, kit)
     assert rmk["data"]["price"] <= round(12090 * 0.3), rmk                        # a discount never lifts a clearance price to cost
     units.pop()
+    sim["clearance"] = {"margin_floor": {"rate": 0.05, "skus": ["S1"]}}
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    rf = run({"text": "두부 주말까지 먹을 건데 살게요", "claimed_from": "새손님4", "_sim": sim, "_now": now}, kit)
+    c0 = next(u for u in units if u["unit"] == rf["data"]["unit"])["cost"]
+    assert rf["data"]["price"] >= c0 + c0 // 100 + 210 + round(c0 * 0.05), rf     # low-margin seller: 5% over cost even after the 3%
+    sim.pop("clearance")
     sim.pop("loyalty")
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     sim["timesale"] = {"until": now + 3600, "prices": {"S2": 5000}}
