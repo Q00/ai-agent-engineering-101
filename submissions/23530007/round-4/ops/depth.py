@@ -211,7 +211,8 @@ def flow_targets(c, new, params, now=None):
         # depth.flow.focus.min_sold_24h+ times in 24 h, plus staples and the fish list; the rest sell down and are not rebought
         fo = fl.get("focus") or {}
         if fo.get("on") and ours24[s] < int(fo.get("min_sold_24h", 3)) and s not in set(fl.get("staples") or []) \
-                and s not in set((fl.get("h24_allow") or {})) and grow_cap is None:
+                and s not in set((fl.get("h24_allow") or {})) and grow_cap is None \
+                and len(ask6.get(s) or ()) < int((fl.get("ask_keep") or {}).get("min_askers", 3)):
             short = 0
         if rp.get("on"):
             cap_ = max(0, sold_ab[s] - bought[s])
@@ -225,6 +226,11 @@ def flow_targets(c, new, params, now=None):
             if not fresh[s] and s in set(fl.get("staples") or []):
                 cap_ = max(cap_, 1)
             short = min(short, cap_)
+        ak_ = fl.get("ask_keep") or {}
+        asked_ = ak_.get("on") and len(ask6.get(s) or ()) >= int(ak_.get("min_askers", 3))
+        if asked_:
+            keep_ = int(ak_.get("keep_24h", 1)) if hrs and hrs <= 24 else int(ak_.get("keep", 2))
+            short = max(short, keep_ - fresh[s])
         if grow_cap is not None:
             short = max(short, grow_cap)
             if hrs and hrs <= 168:            # still nothing that cannot sell before it stales
@@ -427,6 +433,24 @@ def update(cfg, ctx=None, dry=False):
         for s_ in ((dp.get("flow") or {}).get("h24_allow") or {}):   # 11-27: fish kept in small numbers (flow_targets)
             new.setdefault(s_, 0)
             keep_orders.add(s_)
+        # 11-27 22:55 (owner: hidden composite rank; "재고 없음" was the top customer complaint, 14 in 6 h): SKUs that
+        # flow.ask_keep.min_askers+ different customers asked for in the last 6 h enter the targets; flow_targets keeps
+        # ask_keep.keep fresh units of them whatever our own sales
+        ak = (dp.get("flow") or {}).get("ask_keep") or {}
+        if ak.get("on"):
+            try:
+                import market_db
+                who_ = {}
+                for x in market_db.jsonl(cfg["dir"] / "state" / "requests.jsonl")[-3000:]:
+                    if x.get("t", 0) >= time.time() - 6 * 3600:
+                        for s_ in set(x.get("skus") or []):
+                            who_.setdefault(s_, set()).add(x.get("who"))
+                for s_, w_ in who_.items():
+                    if len(w_) >= int(ak.get("min_askers", 3)) and s_ in c.cat:
+                        new.setdefault(s_, 0)
+                        keep_orders.add(s_)
+            except Exception as e:  # noqa: BLE001
+                print("depth ask_keep", e)
         new = flow_targets(c, new, params)
         nb_new = [x for x in nb_new if x not in keep_orders]        # an ordered item is never held back as slow
     moved = set(new) != set(old) or nb_new != sorted(dp.get("no_buy") or []) or any(abs(new[s] - old.get(s, 0)) >= 3 for s in new)
