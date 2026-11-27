@@ -199,46 +199,58 @@ def flow_targets(c, new, params, now=None):
             short = min(short, max(0, math.ceil(rate * 3) - sellable[s]))
         if s in (fl.get("expand") or []) and not (fl.get("focus") or {}).get("on"):   # 11-27: trial items keep expand_min
             short = max(short, min(qmax, int(fl.get("expand_min", 3)) - fresh[s]))
-        # 11-27 21:35 (owner: "거래량이 줄어들면 안 돼"): our share of the busiest SKUs was 10-13% (취나물 6 of 58 in 6 h,
-        # eggs 7 of 52) at prices equal to or under the rivals', and spinach/flounder had no fresh unit. For SKUs the market
-        # sells grow.mkt6_min+ times in 6 h, hold cover x (market 6 h rate x share_floor x cover hours) fresh units
+        # ---- 11-27 23:40 review (owner: "객관적으로 검토하고 문제 있는 부분은 대폭 수정") ------------------------------------
+        # Ledger P&L per SKU over 48 h, fees and expiry counted: goods that keep a week or more earned +1,094k, food that
+        # keeps 96 h or less lost 620k through expiry (eggs -76k, spinach -50k, fish -108k, tofu -31k). Purchases of the
+        # last 24 h by class: long-life net +316k, 96 h +48k, 48 h +45k, 168 h +36k, 24 h -1k. What the evening's rules did:
+        # the 1-hour replacement cap left a sold-out SKU with no sales and so never rebought it (Kleenex, 11 a day at 3.1k
+        # net each, sat at 0); ask_keep and grow bought perishables that do not pay (yogurt -4.9k and a bun -2.7k within
+        # the hour). So the rules now go by class:
+        #   L = goods and food that keeps 168 h or more: sized by rate x cover hours (no replacement cap), may grow with
+        #       the market, may hold 1 unit of what customers asked for, has the owner's floors (flow.core);
+        #   P = food that keeps 96 h or less: replacement of the last hour's sales only (plus the boost and one unit of a
+        #       staple or flow.perish_keep SKU when none is fresh); no grow, no ask-driven stock.
+        is_L = (not hrs) or hrs >= float(fl.get("long_min_h", 168))
+        lp_ = (c.cat.get(s) or (None,) * 5)[2] or 0
         gr = fl.get("grow") or {}
         grow_cap = None
-        if gr.get("on") and mkt6[s] >= int(gr.get("mkt6_min", 12)):
+        if gr.get("on") and is_L and mkt6[s] >= int(gr.get("mkt6_min", 12)):
             want_g = math.ceil(mkt6[s] / 6 * float(gr.get("share_floor", 0.25)) * h * pm_)
             grow_cap = max(0, math.floor(float(gr.get("cover", 0.9)) * want_g) - fresh[s])
-        # 11-27 20:50 (owner: A/B 주력, buy only what sells): SUNGJINHO sold 26 SKUs, bought 78% of its revenue and gained
-        # +420k in 24 h; we carried 90 SKUs, bought 97% of revenue and gained +90k (spoilage 407k). Restock only SKUs we sold
-        # depth.flow.focus.min_sold_24h+ times in 24 h, plus staples and the fish list; the rest sell down and are not rebought
+        ak_ = fl.get("ask_keep") or {}
+        n_ask = int((asks_.get(s) or {}).get("askers") or 0)
+        ask_ok = bool(ak_.get("on")) and n_ask >= int(ak_.get("min_askers", 3)) and lp_ <= float(ak_.get("max_list", 30000)) \
+            and ((not hrs) or hrs >= float(ak_.get("shelf_min_h", 700)))
+        core = fl.get("core") or {}
+        staples_ = set(fl.get("staples") or [])
+        # restock only what we sell (3+ in 24 h), staples, market growers, asked long-life goods and the owner's core
         fo = fl.get("focus") or {}
-        if fo.get("on") and ours24[s] < int(fo.get("min_sold_24h", 3)) and s not in set(fl.get("staples") or []) \
-                and s not in set((fl.get("h24_allow") or {})) and grow_cap is None \
-                and int((asks_.get(s) or {}).get("askers") or 0) < int((fl.get("ask_keep") or {}).get("min_askers", 2)):
+        # perishables need 10+ sales a day (flow.focus.min_sold_24h_perish): apple, yogurt, buns, ssam and soy milk sold
+        # 2-8 a day and lost 1-24k each in 48 h through expiry
+        need_ = int(fo.get("min_sold_24h", 3)) if is_L else int(fo.get("min_sold_24h_perish", 10))
+        if fo.get("on") and ours24[s] < need_ and s not in staples_ and s not in core \
+                and s not in set(fl.get("perish_keep") or []) \
+                and s not in set((fl.get("h24_allow") or {})) and grow_cap is None and not ask_ok:
             short = 0
-        if rp.get("on"):
+        if rp.get("on") and not is_L:
             cap_ = max(0, sold_ab[s] - bought[s])
-            # 11-27 20:55 (owner: "잘 팔리면 늘리는데, 약간 부족할 정도로"): an SKU that sold boost.min_sold_1h+ A/B units in
-            # the hour may hold up to boost.cover (0.8) of its expected sales over the cover window (want), so a good
-            # seller grows but stays a little short of demand
+            # owner 11-27 20:55: an SKU that sold boost.min_sold_1h+ A/B units in the hour may hold boost.cover (0.8) of
+            # its expected sales over the cover window, so a good seller grows but stays a little short of demand
             bo = rp.get("boost") or {}
             if bo.get("on") and sold_ab[s] >= int(bo.get("min_sold_1h", 2)):
                 cap_ = max(cap_, math.floor(float(bo.get("cover", 0.8)) * want) - fresh[s])
-            # a staple with no fresh unit left keeps one on the shelf, so customers who come for it are not turned away
-            if not fresh[s] and s in set(fl.get("staples") or []):
+            # a staple (or flow.perish_keep SKU) with no fresh unit keeps one, so its customers are not turned away
+            if not fresh[s] and (s in staples_ or s in set(fl.get("perish_keep") or [])):
                 cap_ = max(cap_, 1)
             short = min(short, cap_)
-        ak_ = fl.get("ask_keep") or {}
-        n_ask = int((asks_.get(s) or {}).get("askers") or 0)
-        if ak_.get("on") and n_ask >= int(ak_.get("min_askers", 2)):
-            # owner 23:05 "넓고 얇게, 잘 팔리는 건 두껍게": 1 fresh unit of anything asked, 2 when many asked
-            keep_ = int(ak_.get("keep", 1))
-            if n_ask >= int(ak_.get("thick_askers", 5)) and not (hrs and hrs <= 24):
-                keep_ = int(ak_.get("thick_keep", 2))
-            short = max(short, keep_ - fresh[s])
+        if ask_ok:
+            short = max(short, int(ak_.get("keep", 1)) - fresh[s])
         if grow_cap is not None:
             short = max(short, grow_cap)
             if hrs and hrs <= 168:            # still nothing that cannot sell before it stales
                 short = min(short, max(0, math.ceil(max(rate, mkt6[s] / 6 * float(gr.get("share_floor", 0.25))) * win) - fresh[s]))
+        if s in core:                         # the owner's profit lines: never fewer fresh units than this
+            short = max(short, int(core[s]) - fresh[s])
         out[s] = held[s] + min(qmax, short)
         # 11-27 (user: "채움용 생수 매입 상한"): goods that keep a month (water, snacks) were bought on 0.35 x the MARKET
         # rate: water held 22 while we sold 5 in 48 h (23 bought), 600k+ of slow cost. Hold at most x times our own 48 h
@@ -445,11 +457,18 @@ def update(cfg, ctx=None, dry=False):
             try:
                 # 11-27 23:05: state/asks.json (ops/asks.py) maps our customers' own words to SKUs (12 h)
                 for s_, v_ in ((S.read_json(cfg["dir"] / "state" / "asks.json", {}) or {}).get("sku") or {}).items():
-                    if int(v_.get("askers") or 0) >= int(ak.get("min_askers", 2)) and s_ in c.cat:
+                    hrs_ = (c.cat.get(s_) or (None,) * 5)[4]
+                    lp2_ = (c.cat.get(s_) or (None,) * 5)[2] or 0
+                    if int(v_.get("askers") or 0) >= int(ak.get("min_askers", 3)) and s_ in c.cat \
+                            and ((not hrs_) or hrs_ >= float(ak.get("shelf_min_h", 700))) and lp2_ <= float(ak.get("max_list", 30000)):
                         new.setdefault(s_, 0)
                         keep_orders.add(s_)
             except Exception as e:  # noqa: BLE001
                 print("depth ask_keep", e)
+        for s_ in ((dp.get("flow") or {}).get("core") or {}):       # 11-27 23:40: the owner's profit lines are always targets
+            if s_ in c.cat:
+                new.setdefault(s_, 0)
+                keep_orders.add(s_)
         new = flow_targets(c, new, params)
         nb_new = [x for x in nb_new if x not in keep_orders]        # an ordered item is never held back as slow
     moved = set(new) != set(old) or nb_new != sorted(dp.get("no_buy") or []) or any(abs(new[s] - old.get(s, 0)) >= 3 for s in new)

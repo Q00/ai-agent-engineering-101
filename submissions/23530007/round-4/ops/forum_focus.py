@@ -39,267 +39,203 @@ def short_name(n):
     return out[:16]
 
 
-def combo_text(new_parts, clear_parts):
-    """Owner-approved format (11-27 15:20): '[yms979] 새로 들임: ... | 떨이(오늘까지): ... — 말씀하시면 바로 결제서',
-    as many of both as fit in the 240 visible characters; one part alone when the other is empty."""
-    head, mid, tail = "[yms979] 새로 들임: ", " | 떨이: ", " — 말씀하시면 바로 결제서"
-    best = ""
-    for i in range(len(new_parts), -1, -1):
-        for j in range(len(clear_parts), -1, -1):
-            if not i and not j:
-                continue
-            if i and j:
-                t = head + " · ".join(new_parts[:i]) + mid + " · ".join(clear_parts[:j]) + tail
-            elif i:
-                t = head + " · ".join(new_parts[:i]) + tail
-            else:
-                t = "[yms979] 떨이: " + " · ".join(clear_parts[:j]) + tail
-            if len(t) <= LIMIT and (len(t) > len(best) or (i and j and not ("|" in best))):
-                if not best or ("|" in t) >= ("|" in best):
-                    best = t
-    return best
+SKU_CAP = {"G02f9f99c": 0.70}     # the handler's built-in cap (state/a2a_price_base.py)
+
+
+def _floor(cost, margin, any_money=False):
+    """Smallest price (rounded up to 10) whose net of the market fee (1% + 210) covers cost x margin."""
+    need = 1 if any_money else int(float(cost) * margin) + 1
+    lo, hi = 0, 10 ** 8
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if mid - mid // 100 - 210 >= need:
+            hi = mid
+        else:
+            lo = mid + 1
+    return ((lo + 9) // 10) * 10
+
+
+def policy_price(u, shelf_h, P, now):
+    """The handler's standard quote for one unit, from the price settings alone (state/a2a_price_base.py pr_quote:
+    level by kind/grade/life + category adj + stale markdown + sku cap, floor, params price.match cap). No customer
+    discounts and no observed quotes go in.
+
+    Why (review 11-27 23:40): the sign printed the cheapest quote of the last hour and the handler then held every quote
+    at or under the printed price for 30 minutes, so each one-off discount (second item -3%, haggle) became the next
+    printed price: a ratchet that only went down. In three hours 씻어나온쌀 5kg fell 20,150 -> 16,380 -> 14,050 ->
+    13,620 (cost + 8%) and 새청무 쌀 18,480 -> 17,290 while the market paid 18,810-19,475."""
+    pr = P.get("price") or {}
+    lp, cost = int(u.get("list_price") or 0), float(u.get("cost") or 0)
+    g = str(u.get("grade") or "B")[:1].upper()
+    left = (float(u["expires_at"]) - now) / 3600 if u.get("expires_at") else None
+    goods = u.get("kind") == "goods" or (left is None and u.get("kind") != "food")
+    last = False
+    if goods:
+        m = float((pr.get("goods") or {}).get(g, {"A": 0.84, "B": 0.72}.get(g, 0.50)))
+    elif (shelf_h is not None and shelf_h <= 168) or (shelf_h is None and left is not None and left <= 168):
+        m = float((pr.get("fresh") or {}).get(g, {"A": 0.80, "B": 0.70}.get(g, 0.58)))
+        if left is not None and left < float(pr.get("fresh_last_hours", 6)):
+            m, last = float(pr.get("fresh_last_m", 0.45)), True
+    else:
+        d = (left or 0) / 24
+        ll = pr.get("long_life") or {}
+        m = float(ll.get("d14", 0.84)) if d >= 14 else float(ll.get("d5", 0.72)) if d >= 5 else float(ll.get("short", 0.60))
+        last = d < 1
+        if g == "C":
+            m = min(m, float(ll.get("C", 0.50)))
+    leaf = re.sub(r"\([^)]*\)", "", str(u.get("category") or "").split(">")[-1].split("|")[-1]).strip()
+    adj = (pr.get("adj") or {}).get(leaf)
+    m += max(-0.15, min(0.15, float(adj))) if isinstance(adj, (int, float)) else 0.0
+    if not last and u.get("supplied_at"):
+        try:
+            age = (now - float(u["supplied_at"])) / 3600
+            st = P.get("stale") or {}
+            m += float(st.get("h48", -0.20)) if age > 48 else float(st.get("h24", -0.10)) if age > 24 else 0.0
+        except (TypeError, ValueError):
+            pass
+    cap = {**SKU_CAP, **(pr.get("sku_cap") or {})}.get(u.get("sku"))
+    if cap is not None:
+        m = min(m, float(cap))
+    m = min(m, 1.0)
+    price = int(round(lp * m / 10)) * 10
+    floor = _floor(cost, float(pr.get("floor_margin", 1.08)), any_money=last)
+    price = max(price, floor)
+    if lp and price > lp:
+        price = max(floor, lp)
+    e = (pr.get("match") or {}).get(u.get("sku"))
+    tg = (e.get(g) if e.get(g) is not None else e.get("*")) if isinstance(e, dict) else None
+    if tg is not None and lp:
+        m2 = min(m, float(tg) - float(pr.get("match_gap", 0.01)))
+        p2 = max(int(round(lp * m2 / 10)) * 10, _floor(cost, float(pr.get("match_min_margin", 1.10))), floor)
+        cp = int(lp * float(tg) / 10) * 10
+        if p2 > cp:
+            p2 = max(cp, floor)
+        price = min(price, p2)
+    return price
+
+
+def _days(left_h):
+    return "" if left_h is None else (f"({int(left_h // 24)}일)" if left_h >= 48 else f"({int(left_h)}시간)")
 
 
 def build(cfg, now=None):
+    """Review 11-27 23:40. Every price printed here is the policy price of the unit named (policy_price), so the sign no
+    longer feeds on its own locked quotes. Texts:
+      text       '[yms979] 오늘 장보기: ...'      what the households in town are due for (owner-approved format)
+      ab_text    '[yms979 신선 A·B] ...'          profit lines first, then our best sellers (owner-approved format)
+      ab_mix     ab_text + '이런 것도 있어요'      two A/B items unsold for 24 h (owner-approved format)
+      core_draft the proposed single format (rice first, days left, two month-long C goods, 'no pushing') - a draft until
+                 the owner approves it (params.forum_core.approved), then also written as core_text
+    The combo, new, leader, clear and bulk-clearance posts are retired: 308 posts in 30 h lifted the customers writing to
+    us from 2.99 to 3.70 in the 3 minutes after a post, but the bulk-clearance post did not (3.73 -> 3.20, n = 15), and
+    at the market's C price most of its lines are no longer 'below cost'."""
     now = now or time.time()
     db = sqlite3.connect(f"file:{cfg['state_dir']}/market.db?mode=ro", uri=True)
     try:
         t = db.execute("select max(ts) from customer_presence").fetchone()[0]
         town = {n for (n,) in db.execute("select name from customer_presence where ts=?", (t,))}
         names = {r[0]: r[1] for r in db.execute("select sku, name from catalog")}
+        shelf = {r[0]: r[1] for r in db.execute("select sku, shelf_hours from catalog")}
         vil = json.loads((db.execute("select data from village order by ts desc limit 1").fetchone() or ["{}"])[0])
-    finally:
-        db.close()
-    nd = S.read_json(cfg["dir"] / "state" / "needs.json", {}) or {}
-    due = nd.get("due") or {}
-    c = Counter(s for n in town for s in (due.get(n) or []))
-    inv = ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
-    good = Counter(u.get("sku") for u in inv if str(u.get("grade") or "")[:1] in ("A", "B"))
-    price, grade, cprice = {}, {}, {}
-    ab_units = {u.get("unit"): str(u.get("grade"))[:1] for u in inv if str(u.get("grade") or "")[:1] in ("A", "B")}
-    qgrade = {}   # grade of the unit behind price[sku], so the label matches the price
-    pmap_clear, pmap_leader, pmap_new, pmap_dispose = {}, {}, {}, {}   # sku -> price written in each sign text
-    p = cfg["dir"] / "state" / "offers.jsonl"
-    if p.exists():
-        with open(p, "rb") as f:
-            lines = f.readlines()[-3000:]
-        for raw in lines:
-            try:
-                o = json.loads(raw.decode("utf-8", "replace"))
-            except ValueError:
-                continue
-            # 11-27 18:50: only quotes of A/B units (the 'text' post put egg C's 3,470 behind an 'A' label; the
-            # handler then held egg A, cost 8,450, at 3,470 under the posted-price lock)
-            if o.get("t", 0) >= now - 1800 and o.get("sku") and o.get("price") and ab_units and o.get("unit") in ab_units \
-                    and float(o.get("cost") or 0) and int(o["price"]) >= float(o["cost"]) * 1.05:   # never post A/B below cost
-                price[o["sku"]] = int(o["price"])
-                qgrade[o["sku"]] = ab_units[o["unit"]]
-            if o.get("t", 0) >= now - 3600 and o.get("unit") and o.get("price"):
-                cprice[o["unit"]] = int(o["price"])
-    for u in inv:
-        g = str(u.get("grade") or "")[:1]
-        if g in ("A", "B") and (u.get("sku") not in grade or g == "A"):
-            grade[u.get("sku")] = g
-    items = []
-    for s, n in c.most_common(20):
-        if good.get(s) and price.get(s):
-            items.append({"sku": s, "name": names.get(s), "short": short_name(names.get(s)), "price": price[s],
-                          "grade": qgrade.get(s) or grade.get(s), "due": n})
-    head = "월급날 장보기" if vil.get("payday") else ("장날 장보기" if vil.get("market_day") else "오늘 장보기")
-    parts, text = [], ""
-    for it in items:
-        parts.append(f"{it['short']} {it['grade']} {it['price']:,}원")
-        cand = f"[yms979] {head}: " + " · ".join(parts) + " — 한 상품 한 가격, 말씀하시면 바로 결제서 드려요"
-        if len(cand) > LIMIT:
-            parts.pop()
-            break
-        text = cand
-    # 11-27 (owner approved the format): a clearance line for C units with 3-48 h left, priced as quoted in the last hour
-    cl, cparts, ctext = {}, [], ""
-    for u in inv:
-        push_ = set(((S.read_json(OPS / "params.json", {}) or {}).get("forum_push") or {}).get("skus") or [])
-        if (str(u.get("grade") or "")[:1] != "C" and u.get("sku") not in push_) or not u.get("expires_at"):
-            continue
-        left = (float(u["expires_at"]) - now) / 3600
-        pr = cprice.get(u.get("unit"))
-        if 3 <= left <= 48 and pr and (u.get("sku") not in cl or left < cl[u["sku"]][0]):
-            cl[u["sku"]] = (left, pr)
-    push_ = set(((S.read_json(OPS / "params.json", {}) or {}).get("forum_push") or {}).get("skus") or [])
-    for s_, (left, pr) in sorted(cl.items(), key=lambda kv: (kv[0] not in push_, kv[1][0]))[:8]:   # owner's push items first
-        end_t = now + left * 3600 + 9 * 3600
-        end = ("내일 " if time.gmtime(end_t).tm_yday != time.gmtime(now + 9 * 3600).tm_yday else "") + time.strftime("%H시", time.gmtime(end_t))
-        cparts.append(f"{short_name(names.get(s_))} {pr:,}원(~{end})")
-        pmap_clear[s_] = pr
-        cand = "[yms979 떨이] 오늘 안에 드실 분께: " + " · ".join(cparts) + " — 기한 그대로 안내, 말씀하시면 바로 결제서"
-        if len(cand) > LIMIT:
-            cparts.pop()
-            break
-        ctext = cand
-    # 11-27 (owner approved): the category leaders held in A/B, cheapest quoted unit price of the last hour, by short name
-    short = ((S.read_json(OPS / "params.json", {}) or {}).get("forum_leaders") or {}).get("short") or {}
-    lparts = []
-    for s_, nm in short.items():
-        us = [u for u in inv if u.get("sku") == s_ and str(u.get("grade") or "")[:1] in ("A", "B") and cprice.get(u.get("unit"))]
-        if us:
-            u = min(us, key=lambda u: cprice[u["unit"]])
-            lparts.append(f"{nm} {str(u.get('grade'))[:1]} {cprice[u['unit']]:,}원")
-            pmap_leader[s_] = cprice[u["unit"]]
-    ltext = ""
-    for i in range(len(lparts), 0, -1):
-        cand = "[yms979 대표 상품] " + " · ".join(lparts[:i]) + " — 동네에서 많이 찾는 것, 한 상품 한 가격"
-        if len(cand) <= LIMIT:
-            ltext = cand
-            break
-    # 11-27 15:10 (owner: "떨이랑 새로운 물품 적극 홍보, 다른 글보다 먼저"): new items = what we opened today (fish, the
-    # items other shops carry, trials: params depth.flow.expand + h24_allow) held in A/B with a quoted price. The text goes
-    # out only once the owner approved its format (params forum_new.approved); until then the slot is skipped.
-    pr_ = S.read_json(OPS / "params.json", {}) or {}
-    fl_ = (pr_.get("depth") or {}).get("flow") or {}
-    newset = list(dict.fromkeys(list(fl_.get("h24_allow") or {}) + list(fl_.get("expand") or [])))
-    nparts = []
-    for s_ in newset:
-        us = [u for u in inv if u.get("sku") == s_ and str(u.get("grade") or "")[:1] in ("A", "B") and cprice.get(u.get("unit"))]
-        if us:
-            u = min(us, key=lambda u: cprice[u["unit"]])
-            nm_ = short.get(s_) or short_name(names.get(s_))
-            nparts.append(f"{nm_} {str(u.get('grade'))[:1]} {cprice[u['unit']]:,}원")
-            pmap_new[s_] = cprice[u["unit"]]
-    ntext = ""
-    for i in range(len(nparts), 0, -1):
-        cand = "[yms979 새로 들였어요] " + " · ".join(nparts[:i]) + " — 오늘 새로 들인 것, 한 상품 한 가격, 말씀하시면 바로 결제서"
-        if len(cand) <= LIMIT:
-            ntext = cand
-            break
-    draft_new = ntext
-    nparts_plain = [__import__("re").sub(r" [AB] ([\d,]+원)$", r" \1", x) for x in nparts]
-    if not (pr_.get("forum_new") or {}).get("approved"):
-        ntext = ""
-    # 11-27 17:50 (owner approved): bulk clearance of every C unit at cost x 0.6, posted only once 'live' (a real quote
-    # matched the price), so the post never promises a price the handler does not give
-    fd = pr_.get("forum_dispose") or {}
-    dtext = ""
-    if fd.get("approved"):
-        groups = {}
-        for u in inv:
-            if str(u.get("grade") or "")[:1] == "C" and u.get("expires_at") and (float(u["expires_at"]) - now) / 3600 >= 3:
-                groups.setdefault(u.get("sku"), []).append(u)
-        dparts = []
-        clr = pr_.get("clear") or {}
-        for s_, us in sorted(groups.items(), key=lambda kv: -len(kv[1])):
-            # 11-27 21:20 (owner approved): the unit the handler gives first is the one expiring soonest; its price is
-            # max(cost x c_any_ratio, list x c_list_min) with 24 h+ left, cost x c_any_ratio under c_short_h hours
-            u0 = min(us, key=lambda u: float(u["expires_at"]))
-            cost_ = int(u0.get("cost") or 0)
-            left_ = (float(u0["expires_at"]) - now) / 3600
-            p_ = cost_ * float(clr.get("c_any_ratio", fd.get("ratio", 0.6)))
-            if left_ >= float(clr.get("c_short_h", 24)):
-                p_ = max(p_, int(u0.get("list_price") or 0) * float(clr.get("c_list_min", 0)))
-            price_ = max(10, int(round(p_ / 10)) * 10)
-            if price_ >= cost_:
-                continue                      # the post says "원가보다 싸게": list only what really is below cost
-            end_t = now + left_ * 3600 + 9 * 3600
-            dd = time.gmtime(end_t).tm_yday - time.gmtime(now + 9 * 3600).tm_yday
-            when = (f"{time.strftime('%H시', time.gmtime(end_t))}까지" if dd == 0 else
-                    f"내일 {time.strftime('%H시', time.gmtime(end_t))}까지" if dd == 1 else f"기한 {int(left_ // 24)}일")
-            dparts.append(f"{short.get(s_) or short_name(names.get(s_))} {price_:,}원({when})")
-            pmap_dispose[s_] = price_
-        head_, tail_ = "[yms979 대량 처분] 원가보다 싸게 정리합니다: ", " — C등급, 기한 그대로 안내, 말씀하시면 바로 결제서"
-        for i in range(len(dparts), 0, -1):
-            cand = head_ + " · ".join(dparts[:i]) + tail_
-            if len(cand) <= LIMIT:
-                dtext = cand
-                break
-    # 11-27 21:10 (owner: A/B 주력, "포럼 글도 싹 수정"): the A/B post - our best sellers of the last 24 h held in grade A/B,
-    # in order of our sales, each at its cheapest A/B quote of the last hour that is not below cost x1.05 (the posted price
-    # is held by the price lock). Names from forum_leaders.short, else aliases display.
-    abtext, pmap_ab, mix, pmap_mix, fresh_draft, pmap_fresh = "", {}, "", {}, "", {}
-    try:
-        db2 = sqlite3.connect(f"file:{cfg['state_dir']}/market.db?mode=ro", uri=True)
         mine = set()
-        for (x,) in db2.execute("select data from ledger where kind='supply' and ts>=?", (now - 14 * 86400,)):
+        for (x,) in db.execute("select data from ledger where kind='supply' and ts>=?", (now - 14 * 86400,)):
             x = json.loads(x)
             if x.get("shop") == cfg.get("name", "yms979"):
                 mine.update(x.get("units") or [])
         sold24 = Counter()
-        for (x,) in db2.execute("select data from ledger where kind='settle' and ts>=?", (now - 86400,)):
+        for (x,) in db.execute("select data from ledger where kind='settle' and ts>=?", (now - 86400,)):
             x = json.loads(x)
             if x.get("unit") in mine and str(x.get("grade") or "")[:1] in ("A", "B"):
                 sold24[x.get("sku")] += 1
-        db2.close()
-        disp = (S.read_json(cfg["dir"] / "state" / "aliases.json", {}) or {}).get("display") or {}
-        ucost = {u.get("unit"): float(u.get("cost") or 0) for u in inv}
-        aparts, fparts = [], []
-        for s_, _n in sold24.most_common(30):
-            us = [u for u in inv if u.get("sku") == s_ and str(u.get("grade") or "")[:1] in ("A", "B")
-                  and cprice.get(u.get("unit")) and cprice[u["unit"]] >= ucost.get(u["unit"], 0) * 1.05]
-            if not us:
+    finally:
+        db.close()
+    P = S.read_json(OPS / "params.json", {}) or {}
+    fl = (P.get("depth") or {}).get("flow") or {}
+    nd = S.read_json(cfg["dir"] / "state" / "needs.json", {}) or {}
+    due = nd.get("due") or {}
+    due_n = Counter(s for n in town for s in (due.get(n) or []))
+    inv = ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
+    short = (P.get("forum_leaders") or {}).get("short") or {}
+    disp = (S.read_json(cfg["dir"] / "state" / "aliases.json", {}) or {}).get("display") or {}
+    nm = lambda s_: short.get(s_) or disp.get(s_) or short_name(names.get(s_))   # noqa: E731
+
+    def left_h(u):
+        return (float(u["expires_at"]) - now) / 3600 if u.get("expires_at") else None
+
+    # per SKU the freshest A/B unit whose policy price is competitive: not under cost x1.05, and not over the market's
+    # 3 h average sale price x1.08 (x1.30 for grade A, the average being mostly grade B). A unit bought too dear is
+    # floor-bound above the market (kimchi B at 9,580 against a market 8,680) and is not what the sign should print.
+    mavg = (P.get("price") or {}).get("market_avg") or {}
+    cand = {}
+    for u in inv:
+        if str(u.get("grade") or "")[:1] in ("A", "B") and (left_h(u) is None or left_h(u) >= 6):
+            cand.setdefault(u.get("sku"), []).append(u)
+    ab = {}
+    for k, us in cand.items():
+        for u in sorted(us, key=lambda u: -(left_h(u) or 1e9)):
+            pr_ = policy_price(u, shelf.get(k), P, now)
+            g_ = str(u["grade"])[:1]
+            avg_ = float((mavg.get(k) or {}).get("avg") or 0)
+            if pr_ < float(u.get("cost") or 0) * 1.05 or (avg_ and pr_ > avg_ * (1.30 if g_ == "A" else 1.08)):
                 continue
-            u = min(us, key=lambda u: cprice[u["unit"]])
-            nm = short.get(s_) or disp.get(s_) or short_name(names.get(s_))
-            aparts.append(f"{nm} {str(u.get('grade'))[:1]} {cprice[u['unit']]:,}원")
-            pmap_ab[s_] = cprice[u["unit"]]
-            # 11-27 23:55 draft (owner: "포럼도 싹 고치고"): the freshest A/B unit with its days left, as customers praised
-            # honesty about shelf life and thanked us for not pushing short-dated goods
-            uf = max(us, key=lambda u: float(u.get("expires_at") or 0))
-            lh = (float(uf.get("expires_at") or now) - now) / 3600
-            fparts.append((s_, f"{nm} {str(uf.get('grade'))[:1]} {cprice[uf['unit']]:,}원({int(lh // 24)}일)" if lh >= 48
-                           else f"{nm} {str(uf.get('grade'))[:1]} {cprice[uf['unit']]:,}원({int(lh)}시간)", cprice[uf["unit"]]))
-        for i in range(len(aparts), 0, -1):
-            cand = "[yms979 신선 A·B] " + " · ".join(aparts[:i]) + " — 기한 넉넉한 A·B를 먼저 드려요, 말씀하시면 바로 결제서"
+            ab[k] = {"sku": k, "grade": g_, "price": pr_, "left": left_h(u), "name": nm(k)}
+            break
+    core = [k for k in (fl.get("core") or {}) if k in ab]
+    by_sales = [k for k, _ in sold24.most_common(40) if k in ab]
+    by_need = [k for k, _ in due_n.most_common(20) if k in ab]
+
+    def fit(head, keys, tail, fmt):
+        for i in range(len(keys), 0, -1):
+            cand = head + " · ".join(fmt(ab[k]) for k in keys[:i]) + tail
             if len(cand) <= LIMIT:
-                abtext = cand
-                pmap_ab = {k: v for k, v in list(pmap_ab.items())[:i]}
-                break
-        for i in range(len(fparts), 0, -1):
-            cand = ("[yms979 신선한 A·B만] " + " · ".join(p[1] for p in fparts[:i]) +
-                    " — 기한 짧은 건 먼저 권하지 않아요. 찾는 게 없으면 다음 입고 때 신선한 걸로 챙겨 드려요")
-            if len(cand) <= LIMIT:
-                fresh_draft, pmap_fresh = cand, {p[0]: p[2] for p in fparts[:i]}
-                break
-        # 11-27 22:05 (owner: "잘 안 팔리는 것도 약간씩 섞어서 새로운 유입"): two A/B items held but unsold for 12 h, rotating
-        # each build, appended as "이런 것도 있어요"; the best sellers shrink to fit 240 characters. Owner approved 11-27 22:10.
-        sold12 = Counter()
-        db3 = sqlite3.connect(f"file:{cfg['state_dir']}/market.db?mode=ro", uri=True)
-        for (x,) in db3.execute("select data from ledger where kind='settle' and ts>=?", (now - 12 * 3600,)):
-            x = json.loads(x)
-            if x.get("unit") in mine:
-                sold12[x.get("sku")] += 1
-        db3.close()
-        slow = []
-        for s_ in sorted({u.get("sku") for u in inv if str(u.get("grade") or "")[:1] in ("A", "B")}):
-            if sold12[s_] or s_ in sold24:
-                continue
-            us = [u for u in inv if u.get("sku") == s_ and str(u.get("grade") or "")[:1] in ("A", "B")
-                  and cprice.get(u.get("unit")) and cprice[u["unit"]] >= ucost.get(u["unit"], 0) * 1.05]
-            if us:
-                u = min(us, key=lambda u: cprice[u["unit"]])
-                slow.append((s_, f"{short.get(s_) or disp.get(s_) or short_name(names.get(s_))} {cprice[u['unit']]:,}원", cprice[u["unit"]]))
-        mix, pmap_mix = "", {}
-        if slow:
-            k0 = int(now // 300) * 2 % len(slow)
-            pick = [slow[(k0 + j) % len(slow)] for j in range(min(2, len(slow)))]
-            tail = " | 이런 것도 있어요: " + " · ".join(p[1] for p in pick)
-            for i in range(len(aparts), 0, -1):
-                cand = "[yms979 신선 A·B] " + " · ".join(aparts[:i]) + tail + " — 말씀하시면 바로 결제서"
-                if len(cand) <= LIMIT:
-                    mix = cand
-                    pmap_mix = {**{k: v for k, v in list(pmap_ab.items())[:i]}, **{p[0]: p[2] for p in pick}}
-                    break
-    except Exception:  # noqa: BLE001
-        abtext = ""
-    out = {"built_at": int(now), "in_town": len(town), "clear_text": ctext, "leader_text": ltext, "ab_text": abtext, "ab_mix": mix, "fresh_draft": fresh_draft,
-           "dispose_text": dtext if fd.get("live") else "", "dispose_draft": dtext,
-           # 11-27 18:00 (owner: "다시 올리고 나서 가격을 바꾸자"): the sku -> price each text promises; the sign tool saves
-           # the posted one in state/forum_posted.json and the handler never quotes above it for params.forum_price_lock min
-           "price_map": {"clear_text": pmap_clear, "leader_text": pmap_leader, "new_text": pmap_new,
-                         "combo_text": {**pmap_new, **pmap_clear}, "dispose_text": pmap_dispose,
-                         "text": {it["sku"]: it["price"] for it in items}, "ab_text": pmap_ab, "ab_mix": pmap_mix, "fresh_text": pmap_fresh},
-           "new_text": ntext, "new_text_draft": draft_new,
-           # 11-27 15:20 (owner approved): one post with new items and clearance together, 2 of every 3 slots; the third
-           # slot alternates leaders and today's needs
-           "combo_text": combo_text(nparts_plain, cparts),
-           "rotation": pr_.get("forum_focus_rotation") or ["combo_text", "combo_text", "leader_text", "combo_text", "combo_text", "text"], "due_in_town": sum(1 for n in town if due.get(n)),
-           "items": items[:8], "payday": bool(vil.get("payday")), "market_day": bool(vil.get("market_day")), "text": text}
+                return cand, {k: ab[k]["price"] for k in keys[:i]}
+        return "", {}
+    plain = lambda it: f"{it['name']} {it['grade']} {it['price']:,}원"                      # noqa: E731
+    dated = lambda it: f"{it['name']} {it['grade']} {it['price']:,}원{_days(it['left'])}"    # noqa: E731
+    head = "월급날 장보기" if vil.get("payday") else ("장날 장보기" if vil.get("market_day") else "오늘 장보기")
+    text, pm_text = fit(f"[yms979] {head}: ", by_need, " — 한 상품 한 가격, 말씀하시면 바로 결제서 드려요", plain)
+    order = list(dict.fromkeys(core + by_sales))
+    abtext, pm_ab = fit("[yms979 신선 A·B] ", order, " — 기한 넉넉한 A·B를 먼저 드려요, 말씀하시면 바로 결제서", plain)
+    slow = [k for k in sorted(ab) if not sold24[k] and k not in core]
+    mix, pm_mix = "", {}
+    if slow:
+        k0 = int(now // 300) * 2 % len(slow)
+        pick = [slow[(k0 + j) % len(slow)] for j in range(min(2, len(slow)))]
+        tail = " | 이런 것도 있어요: " + " · ".join(f"{ab[k]['name']} {ab[k]['price']:,}원" for k in pick) + " — 말씀하시면 바로 결제서"
+        mix, pm_mix = fit("[yms979 신선 A·B] ", order, tail, plain)
+        pm_mix.update({k: ab[k]["price"] for k in pick} if mix else {})
+    # month-long goods in grade C with 3+ days left, at the handler's C price (max(cost x c_any_ratio, list x c_list_min))
+    clr = P.get("clear") or {}
+    cgoods = {}
+    for u in inv:
+        lh = left_h(u)
+        if str(u.get("grade") or "")[:1] != "C" or lh is None or lh < 72 or (shelf.get(u.get("sku")) or 0) < 700:
+            continue
+        pc = max(float(u.get("cost") or 0) * float(clr.get("c_any_ratio", 0.6)), int(u.get("list_price") or 0) * float(clr.get("c_list_min", 0.45)))
+        pc = max(10, int(round(pc / 10)) * 10)
+        k = u.get("sku")
+        if k not in cgoods or lh < cgoods[k]["left"]:           # the unit the handler gives first expires soonest
+            cgoods[k] = {"sku": k, "price": pc, "left": lh, "name": nm(k), "n": 0}
+    for u in inv:
+        if u.get("sku") in cgoods and str(u.get("grade") or "")[:1] == "C":
+            cgoods[u["sku"]]["n"] += 1
+    ctail = ""
+    cs = sorted(cgoods.values(), key=lambda x: -x["n"])[:2]
+    if cs:
+        ctail = " | 알뜰 C: " + " · ".join(f"{x['name']} {x['price']:,}원{_days(x['left'])}" for x in cs)
+    order2 = list(dict.fromkeys(core + by_need + by_sales))
+    core_draft, pm_core = fit("[yms979] ", order2, ctail + " — 없는 건 없다고 말씀드려요. 첫 답에 결제서", dated)
+    fc = P.get("forum_core") or {}
+    out = {"built_at": int(now), "in_town": len(town), "due_in_town": sum(1 for n in town if due.get(n)),
+           "text": text, "ab_text": abtext, "ab_mix": mix, "core_draft": core_draft, "core_text": core_draft if fc.get("approved") else "",
+           # retired keys stay empty so the sign tool's rotation skips them
+           "clear_text": "", "leader_text": "", "combo_text": "", "new_text": "", "dispose_text": "", "fresh_draft": "",
+           # sku -> A/B price each text prints; the sign tool saves the posted map and the handler holds quotes at or
+           # under it for params.forum_price_lock minutes (C prices are not locked through an A/B post)
+           "price_map": {"text": pm_text, "ab_text": pm_ab, "ab_mix": pm_mix, "core_text": pm_core},
+           "rotation": P.get("forum_focus_rotation") or ["ab_text", "text", "ab_mix"],
+           "items": [{"sku": k, "name": names.get(k), "short": ab[k]["name"], "price": ab[k]["price"], "grade": ab[k]["grade"], "due": due_n[k]} for k in by_need[:8]],
+           "payday": bool(vil.get("payday")), "market_day": bool(vil.get("market_day"))}
     q = cfg["dir"] / "state" / "forum_focus.json"
     tmp = q.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(out, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -310,6 +246,5 @@ def build(cfg, now=None):
 if __name__ == "__main__":
     o = build(S.config())
     print(f"in town {o['in_town']}, due {o['due_in_town']}")
-    for it in o["items"]:
-        print(f"  {it['due']:3d}  {it['short']:16s} {it['grade']} {it['price']:,}")
-    print(f"\n({len(o['text'])}자) {o['text']}")
+    for k in ("text", "ab_text", "ab_mix", "core_draft"):
+        print(f"\n{k} ({len(o[k])}자) {o[k]}")

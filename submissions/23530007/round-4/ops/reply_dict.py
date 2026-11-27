@@ -131,11 +131,34 @@ def build(cfg, now=None):
         db2.close()
     except Exception:  # noqa: BLE001
         pass
-    out = {"built_at": int(now), "messages": len(reqs), # 11-27 23:40 (owner approved): forum posts about our C offers turned 47-63% negative on 11-27 (5% on 11-26) whatever
-           # the time left, and 15 posts thanked us for NOT pushing short-dated goods: normal answers show no C line
-           # (params.c_line.on false empties the two lists the handler reads; the data stays in *_data)
-           "c_fit": c_fit if c_on else {}, "c_buyers": sorted(c_buyers) if c_on else [], "c_shelf_h": c_shelf_h,
-           "c_fit_data": c_fit, "c_buyers_data": sorted(c_buyers),
+    # Review 11-27 23:40 (what the C line shows now). Two different things had been lumped together as "C":
+    #   - food that keeps a week or less, in grade C: hours left, customers do not want it (2% of offers sold) and it
+    #     drew the "C등급에 기한 3시간" posts -> never in a normal answer (only when the customer asks for clearance);
+    #   - goods that keep a month, in grade C (tea, rice, water, pork with 4-11 days left): 187 sold market-wide in 48 h
+    #     at a median 0.50 of list (ours 44 at 0.58 while we still showed them), forum posts about ours read "싸긴 한데"
+    #     and "괜찮네", not complaints -> one line after the A/B checkouts for the same product, at the market's C price.
+    # The handler's rule (patch_cfit2) shows a C unit when life left / c_shelf_h[sku] >= c_fit[customer]. So with
+    # params.c_line.long_life.on: c_fit = left_min_frac (0.10 = 72 h of 720) for every customer we know, and c_shelf_h
+    # lists only SKUs that keep shelf_min_h or more (a perishable has no entry, so it never gets a line; this also keeps
+    # the handler's old-A/B markdown, which reads the same map, off for perishables). c_line.on = the earlier per-customer
+    # bar for all C (off).
+    cl_ = (S.read_json(OPS / "params.json", {}) or {}).get("c_line") or {}
+    ll_ = cl_.get("long_life") or {}
+    c_fit_out, c_shelf_out, c_buyers_out = (c_fit if c_on else {}), c_shelf_h, (sorted(c_buyers) if c_on else [])
+    if ll_.get("on") and not c_on:
+        try:
+            db3 = sqlite3.connect(f"file:{cfg['state_dir']}/market.db?mode=ro", uri=True)
+            known = {n for (n,) in db3.execute("select distinct name from customer_presence where ts>=?", (now - 48 * 3600,))}
+            db3.close()
+        except Exception:  # noqa: BLE001
+            known = set()
+        fmin = float(ll_.get("left_min_frac", 0.10))
+        c_fit_out = {n: fmin for n in (known | set(c_fit) | set(c_buyers) | {"C줄점검"})}
+        c_shelf_out = {k: h for k, h in c_shelf_h.items() if h >= float(ll_.get("shelf_min_h", 700))}
+        c_buyers_out = []
+    out = {"built_at": int(now), "messages": len(reqs),
+           "c_fit": c_fit_out, "c_buyers": c_buyers_out, "c_shelf_h": c_shelf_out,
+           "c_fit_data": c_fit, "c_buyers_data": sorted(c_buyers), "c_shelf_h_all": c_shelf_h,
            "intents": [{"key": k, "pattern": p, "rule": rule, "n": counts[k]} for k, p, rule in INTENTS],
            "never": NEVER, "not_product_words": NOT_PRODUCT_WORDS, "meal_hint": MEAL_HINT,
            # 11-27 19:55: the handler answered the whole message with not_in_market_reply when any of these words
