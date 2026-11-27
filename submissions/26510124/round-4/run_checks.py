@@ -19,6 +19,7 @@ def main():
                 [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"],
                 ["node", "--test", "tests/test_app.cjs"],
                 ["node", "--check", "app/app.js"],
+                ["node", "--check", "app/operations.js"],
                 [sys.executable, "run_local.py", "demo"]]
     with path.open("x", encoding="utf-8") as out:
         for command in commands:

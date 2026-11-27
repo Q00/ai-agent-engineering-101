@@ -1,0 +1,79 @@
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const roles = {shop:'판매', analyst:'전략가', inventory:'재고', marketing:'마케터', debugger:'디버거'};
+  let tab = 'overview', adminToken = null, lastData = null, busy = false, polling = false, jobsSignature = '';
+  const money = n => typeof n === 'number' ? n.toLocaleString('ko-KR') : '확인 필요';
+  const date = n => typeof n === 'number' && Number.isFinite(n) ? new Date(n*1000).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}) : '미확인';
+  const el = (tag,text,cls) => { const n=document.createElement(tag); if(text!==undefined)n.textContent=String(text); if(cls)n.className=cls; return n; };
+  function empty(id,text='확인된 기록이 없습니다.') { $(id).replaceChildren(el('p',text,'empty')); }
+  function rows(id, items, render) { $(id).replaceChildren(); if(!items?.length)return empty(id); items.forEach(r=>$(id).append(render(r))); }
+  function record(title,body,meta) { const n=el('article',undefined,'record'); n.append(el('strong',title),el('p',body,'record-body')); if(meta)n.append(el('small',meta)); return n; }
+  function fields(id,data) { const dl=el('dl',undefined,'facts'); for(const [k,v] of data)dl.append(el('dt',k),el('dd',v??'미확인')); $(id).replaceChildren(dl); }
+  const labels={open:'매입 창 열림',wait:'대기',recover:'대조·복구 우선',discover:'관측 준비',trade:'거래 운영', ready:'준비됨',complete:'완료',confirmed:'확인됨',settled:'정산됨',posted:'게시 확인',failed:'실패',pending:'대기',blocked:'차단',scheduled:'예약됨',checkout_released_unpaid:'미결제 예약 해제',reserved:'예약 중'};
+  const describe=v=>typeof v==='string'?(labels[v]||v):'확인 필요';
+  function setTab(name) {
+    if(!['overview','strategy','timeline','admin','legacy'].includes(name))return;
+    tab=name; document.querySelectorAll('.ops-tab').forEach(n=>n.hidden=n.id!==name);
+    document.querySelectorAll('[data-tab]').forEach(b=>{if(b.dataset.tab===name)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+    if(name==='admin')loadJobs();
+  }
+  document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
+  document.querySelector('.brand').addEventListener('click',()=>setTab('overview'));
+  async function api(path,options={}) { const r=await fetch(path,{cache:'no-store',...options}); let data; try{data=await r.json();}catch(_){throw Error('응답을 읽지 못했습니다. 새 배포가 적용됐는지 확인해 주세요.');} if(!r.ok)throw Error(data.error||'서버 연결을 확인해 주세요.'); return data; }
+  function draw(d) {
+    lastData=d;
+    $('observed-at').textContent=(d.fresh?'최근 관측':'마지막 저장 기록')+' · '+date(d.observed_at)+' (서버 시각)';
+    rows('ops-alerts',d.alerts,a=>el('p',a,'notice warning'));
+    if(!d.alerts?.length)$('ops-alerts').replaceChildren();
+    const metrics=[['지갑 잔액',money(d.balance_credits),'크레딧 · 관측 시점'],['보유 재고',String(d.inventory?.length||0),'개 · 판매 가능 여부는 아래 확인'],['판매 정산',String(d.sales?.length||0),'건 · 최근 관측 기록'],['매입 후보',String(d.plan?.remaining_targets?.length||0),'품목 · 유효 계획의 미소비 후보']];
+    rows('metrics',metrics,r=>{const n=el('article',undefined,'metric');n.append(el('span',r[0]),el('strong',r[1]),el('small',r[2]));return n;});
+    rows('inventory-list',d.inventory,u=>record(u.name||u.sku,`등급 ${u.grade??'미확인'} · 원가 ${money(u.cost)} · 제시가 ${money(u.pricing?.opening_price)} · 하한 ${money(u.pricing?.price_floor)}`,`${u.available?'관측상 사용 가능':'사용 불가 또는 미확인'} · ${u.id}`));
+    const wf=d.workflow||{}, timing=d.supply_timing||{};
+    fields('workflow-view', [['운영 단계',describe(wf.phase||wf.status)],['새 매입',wf.restock_allowed===true?'허용 조건 확인 중':wf.restock_allowed===false?'보류':'확인 필요'],['매입 창',typeof timing.open==='boolean'?(timing.open?'열림':'닫힘'):'미확인'],['다음 창 · 시장 시각',date(timing.opens_at_local!==undefined?timing.opens_at_local-(timing.local_minus_market_seconds||0):timing.opens_at)],['다음 창 · 서버 시각',date(timing.opens_at_local)],['관측 신뢰도',d.fresh?'900초 이내 저장 관측 · 거래 전 추가 검사':'오래됐거나 누락됨']]);
+    if(d.guards)$('workflow-view').append(el('p',d.guards.text,'muted'));
+    if(wf.reason)$('workflow-view').append(el('p',wf.reason,'muted'));
+    rows('role-list',d.roles,r=>{const n=record(roles[r.role],r.label,`${r.model} · ${r.connected?'역할 연결됨':'상태 미확인'}`);n.append(el('small',r.role==='debugger'?'관리자 요청 때만 호출':r.wake_at?'다음 확인 '+date(r.wake_at):'이벤트·일정에 따라 동작'));if(r.health && r.health.state!=='ok')n.append(el('small','모델 상태 확인 필요: '+r.health.state));return n;});
+    const lifecycle=d.reservation_lifecycle?.units || [];
+    rows('reservation-list',d.reservations?.length?d.reservations:lifecycle,r=>record(r.sku||r.unit_id||r.id,describe(r.state||r.status),r.saleable?'판매 가능 · 늦은 입금은 기존 결제 기록과 대조':'예약·입금·정산은 서로 다른 상태입니다.'));
+    if(!d.reservations?.length&&!lifecycle.length)empty('reservation-list','현재 기록된 활성 예약이 없습니다. 판매 완료를 뜻하지는 않습니다.');
+    const plan=d.plan||{};
+    $('plan-status').textContent=`${plan.valid?'유효한 매입 계획':'유효 계획 없음 · 마지막 계획은 참고용'} · 작성 ${date(plan.at)} · 다음 분석 ${date(plan.next_at)} · 만료 ${date(plan.expires)}`;
+    rows('plan-list',plan.targets,t=>{const n=record(t.name||t.sku,t.reason,`${t.qty}개 · 전체 비용 상한 ${money(t.max_total_credits)} 크레딧`);n.classList.add('panel','ops-card'); for(const s of t.sources||[])n.append(el('blockquote',s.excerpt),el('small','근거 '+s.id));return n;});
+    const b=d.budget||{};
+    fields('budget-view',[['계획 내 예산',money(plan.budget)+' 크레딧'],['계획 당시 누적 매입',money(plan.baseline_spent)+' 크레딧'],['현재 신규 재고 상한',money(b.max_new_stock_cost_credits)+' 크레딧'],['현재 총 견적 상한',money(b.max_supply_total_credits)+' 크레딧'],['공통 규칙','등급 A/B/C만 · null 매입 금지 · 누적 5만 크레딧 시험 매입 한도']]);
+    rows('purchases-list',[...(d.purchases||[])].reverse(),r=>record(r.sku,`${r.qty??'?'}개 · ${describe(r.status)}`,r.id));
+    rows('sales-list',[...(d.sales||[])].reverse(),r=>record(r.sku,`${r.units??'?'}개 · 순이익 ${money(r.net_profit)}`,`${date(r.at)} · ${r.receipt_id||''}`));
+    rows('inquiry-list',[...(d.inquiries||[])].reverse(),r=>record('손님 재고 문의',r.text,date(r.at)));
+    rows('reply-list',[...(d.replies||[])].reverse(),r=>record('Shop 응대',r.text,date(r.at)));
+    rows('marketing-list',[...(d.marketing?.posts||[])].slice(-12).reverse(),r=>record(`${r.thread?'댓글':'홍보글'} · ${r.sku||'재고 안내'}`,`${describe(r.status)}${r.post_id?' · 글 #'+r.post_id:''}${r.text?'\n'+r.text:' · 본문은 최근 포럼 관측에 없을 수 있습니다.'}`,`${date(r.at)} · ${r.thread?'대상 글 #'+r.thread:'재고 기반 게시'}`));
+    rows('activity-list',[...(d.activity||[])].reverse(),r=>record(`${roles[r.role]||r.role||'기존 기록'} · ${r.action}`,r.thought||'',date(r.ts)));
+  }
+  async function refresh() { if(polling)return; polling=true; $('refresh-ops').disabled=true; try{draw(await api('/api/operations'));}catch(e){$('ops-alerts').replaceChildren(el('p',e.message+' 마지막 화면은 자동 갱신되지 않았습니다.','notice warning'));}finally{polling=false;$('refresh-ops').disabled=false;} }
+  $('refresh-ops').addEventListener('click',refresh);
+  const states={queued:'대기',running:'점검 중',completed:'완료',failed:'오류',limited:'단계 한도',interrupted:'재시작으로 중단'};
+  function renderJobs(jobs) {
+    busy=jobs.some(j=>['queued','running'].includes(j.status)); $('debug-send').disabled=busy||!adminToken;
+    $('admin-status').textContent=busy?'Opus 작업 중':'요청 대기';
+    const sig=JSON.stringify(jobs); if(sig===jobsSignature)return; jobsSignature=sig;
+    if(!jobs.length)return empty('debug-history','“지금 가게 점검해줘”로 시작해 보세요.');
+    rows('debug-history',jobs,j=>{const n=el('article',undefined,'debug-job'); n.append(el('p',j.text,'owner-bubble'),el('small',`${date(j.at)} · ${j.mode==='repair'?'도구 수정':'점검만'} · ${states[j.status]||j.status}`));
+      if(j.reply)n.append(el('div',j.reply,'debug-answer'));else n.append(el('p','서버에서 기록을 확인하고 있습니다. 앱을 닫아도 작업은 계속됩니다.','muted'));
+      for(const c of j.changes||[])n.append(el('p',`${c.tool} v${c.version} 적용 · 테스트 통과 · 실제 거래는 운영 기록으로 확인`,'change-note'));
+      if(j.steps?.length){const details=el('details');details.append(el('summary',`실행 내역 ${j.steps.length}단계`));j.steps.forEach(s=>details.append(record(s.action,s.summary,date(s.at))));n.append(details);}return n;});
+  }
+  async function loadJobs() { try{renderJobs((await api('/api/admin/jobs')).jobs||[]);}catch(e){$('admin-status').textContent='연결 확인 필요';$('debug-feedback').textContent=e.message;} }
+  async function session() { try{const s=await api('/api/admin/session');adminToken=s.nonce;$('debug-send').disabled=!s.enabled;if(s.preview)$('admin-status').textContent='로컬 모의 점검';await loadJobs();}catch(e){$('debug-send').disabled=true;$('debug-feedback').textContent=e.message;} }
+  $('debug-mode').addEventListener('change',()=>{const repair=$('debug-mode').value==='repair';$('debug-send').textContent=repair?'수정 요청':'점검 요청';$('debug-feedback').textContent=repair?'요청한 생성 도구 변경은 기존 권한과 테스트를 통과하면 적용됩니다.':'점검 모드에서는 도구를 바꾸지 않습니다.';});
+  document.querySelectorAll('[data-debug]').forEach(b=>b.addEventListener('click',()=>{$('debug-message').value=b.dataset.debug;$('debug-message').focus();}));
+  let retryRequest=null;
+  $('debug-form').addEventListener('submit',async e=>{e.preventDefault();if(busy||!adminToken)return;const text=$('debug-message').value.trim();if(!text)return;const mode=$('debug-mode').value;
+    if(!retryRequest||retryRequest.text!==text||retryRequest.mode!==mode)retryRequest={text,mode,request_id:crypto.randomUUID()};
+    $('debug-send').disabled=true;
+    try{await api('/api/admin/jobs',{method:'POST',headers:{'Content-Type':'application/json','x-admin-token':adminToken},body:JSON.stringify(retryRequest)});retryRequest=null;$('debug-message').value='';$('debug-feedback').textContent='서버에 접수됐습니다. 진행 내역이 자동 갱신됩니다.';await loadJobs();}catch(err){$('debug-feedback').textContent=err.message;$('debug-send').disabled=false;}
+  });
+  if(window.miniapp)window.miniapp.offer('operator_context','Read the owner-selected dashboard panel and visible observation timestamp. No arguments. Read-only UI context, never permission to trade or modify tools.',()=>({panel:tab,observed_at:lastData?.observed_at??null,is_payment_authorization:false,is_repair_authorization:false})).catch(()=>{});
+  if(location.hash)setTab(location.hash.slice(1));
+  window.addEventListener('hashchange',()=>setTab(location.hash.slice(1)));
+  refresh();session();setInterval(()=>{if(!document.hidden){refresh();if(tab==='admin'||busy)loadJobs();}},5000);
+})();

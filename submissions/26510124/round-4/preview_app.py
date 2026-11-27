@@ -13,6 +13,43 @@ import time
 from local_support import ROOT, load_kit, run_id
 
 
+class PreviewDebugger:
+    """Explicit UI fixture. No model, tool repair, trading or private server data."""
+    def __init__(self): self.jobs = {}
+
+    def history(self): return list(self.jobs.values())
+
+    def submit(self, text, mode, request_id):
+        if request_id not in self.jobs:
+            self.jobs[request_id]={'id':request_id,'text':text,'mode':mode,'at':time.time(),
+                'status':'completed','steps':[{'action':'inspect_status','summary':'로컬 화면 테스트용 관측','at':time.time()}],
+                'changes':[],'reply':'[로컬 모의 점검] 예시 재고 2개와 예시 매입 계획을 확인했습니다.\n실제 서버 로그·모델·시장에 접속하지 않았으며 도구를 변경하지 않았습니다. 배포 후에는 서버의 Opus 디버거가 이 위치에 점검 결과를 남깁니다.'}
+        return self.jobs[request_id]
+
+
+def preview_snapshot(root, mind):
+    from operations_view import snapshot
+    now=time.time();data=snapshot(root)
+    data.update(at=now,observed_at=now-15,fresh=True,balance_credits=4988869,alerts=['로컬 예시 데이터입니다. 실제 시장 상태가 아닙니다.'],
+        inventory=[{'id':'fixture-unit-1','sku':'fixture-rice','name':'쌀 2kg · 화면 예시','grade':'C','cost':5882,'available':True,
+                    'pricing':{'opening_price':6362,'price_floor':6362}},
+                   {'id':'fixture-unit-2','sku':'fixture-snack','name':'고구마스틱 · 화면 예시','grade':'B','cost':2138,'available':True,
+                    'pricing':{'opening_price':2580,'price_floor':2580}}],
+        workflow={'phase':'ready','restock_allowed':True},
+        supply_timing={'open':False,'opens_at':now+600,'opens_at_local':now+1342,'local_minus_market_seconds':742},
+        plan={'valid':True,'at':now-500,'next_at':now+3100,'expires':now+6700,'budget':41980,'baseline_spent':8020,
+              'targets':[{'sku':'fixture-eggs','name':'달걀 10구 · 화면 예시','qty':1,'max_total_credits':4500,
+                          'reason':'서로 다른 손님 두 명의 재고 문의. 1개만 시험 매입합니다.',
+                          'sources':[{'id':'fixture-inquiry-1','excerpt':'달걀 10개짜리 있나요?'}]}],
+              'remaining_targets':[{'sku':'fixture-eggs'}]},
+        marketing={'posts':[{'sku':'fixture-snack','status':'posted','post_id':123,'at':now-180}]},
+        activity=[{'role':'analyst','action':'analyst_cycle','thought':'반복 문의 품목을 소량 후보로 선택했습니다. (예시)','ts':now-500}],
+        debugger_enabled=True)
+    for role in data['roles']:
+        role.update(connected=True,model='Claude Opus' if role['role'] in ('analyst','debugger') else '교수님 Terra')
+    return data
+
+
 class PreviewMind:
     def __init__(self, root, model=None):
         self.root, self.model, self.app_tools = root, model, {}
@@ -100,6 +137,9 @@ def create_app(root, *, use_model=False):
         return JSONResponse({"mode": "claude" if use_model else "fixture", "market_connected": False,
                              "wallets_loaded": False, "forging_enabled": False})
     web.routes.insert(0, Route("/api/preparation", preparation))
+    from management_app import attach
+    mind.debugger = PreviewDebugger()
+    attach(web, root, mind, preview=True, snapshot_fn=preview_snapshot)
     web.state.preview_mind = mind
     return web
 
