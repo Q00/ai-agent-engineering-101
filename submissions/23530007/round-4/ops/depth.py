@@ -207,6 +207,12 @@ def flow_targets(c, new, params, now=None):
             short = 0
         if rp.get("on"):
             cap_ = max(0, sold_ab[s] - bought[s])
+            # 11-27 20:55 (owner: "잘 팔리면 늘리는데, 약간 부족할 정도로"): an SKU that sold boost.min_sold_1h+ A/B units in
+            # the hour may hold up to boost.cover (0.8) of its expected sales over the cover window (want), so a good
+            # seller grows but stays a little short of demand
+            bo = rp.get("boost") or {}
+            if bo.get("on") and sold_ab[s] >= int(bo.get("min_sold_1h", 2)):
+                cap_ = max(cap_, math.floor(float(bo.get("cover", 0.8)) * want) - fresh[s])
             # a staple with no fresh unit left keeps one on the shelf, so customers who come for it are not turned away
             if not fresh[s] and s in set(fl.get("staples") or []):
                 cap_ = max(cap_, 1)

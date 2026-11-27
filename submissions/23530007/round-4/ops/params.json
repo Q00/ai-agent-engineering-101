@@ -1,6 +1,6 @@
 {
  "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
- "version": 796,
+ "version": 801,
  "price": {
   "long_life": {
    "d14": 0.96,
@@ -49,7 +49,7 @@
    "티슈/면봉/데오그란트": 0.02,
    "기타 육류": -0.06,
    "기타 가공식품": -0.06,
-   "기타 채소/과일": -0.03
+   "기타 채소/과일": -0.06
   },
   "match": {
    "Gab7c8b3d": {
@@ -60,24 +60,11 @@
     "by": "owner 11-27: egg B at rivals' level (골목상회 6,432, others ~7,727; ours was 8,110)"
    },
    "G159be1f8": {
-    "B": 0.617,
-    "*": 0.617,
+    "B": 0.621,
+    "*": 0.621,
     "n": 20,
     "by": "골목상회",
-    "A": 0.807
-   },
-   "G82c2dc86": {
-    "B": 0.565,
-    "*": 0.582,
-    "n": 11,
-    "by": "ddolcom 만물상"
-   },
-   "G5c96ee78": {
-    "A": 0.68,
-    "B": 0.6,
-    "*": 0.6,
-    "n": 0,
-    "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
+    "A": 0.838
    },
    "G08f8a849": {
     "B": 0.9,
@@ -86,12 +73,12 @@
     "by": "정직한 Daintlab마트",
     "A": 0.932
    },
-   "G02f9f99c": {
-    "A": 0.743,
-    "*": 0.705,
-    "n": 9,
-    "by": "골목상회",
-    "B": 0.705
+   "G5c96ee78": {
+    "A": 0.68,
+    "B": 0.6,
+    "*": 0.6,
+    "n": 0,
+    "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
    },
    "G3c4127d8": {
     "B": 0.65,
@@ -100,11 +87,11 @@
     "by": "골목상회",
     "A": 0.753
    },
-   "G35745411": {
-    "B": 0.579,
-    "*": 0.579,
-    "n": 8,
-    "by": "골목상회"
+   "G82c2dc86": {
+    "B": 0.57,
+    "*": 0.57,
+    "n": 9,
+    "by": "ddolcom 만물상"
    },
    "G0746760c": {
     "A": 0.74,
@@ -113,22 +100,22 @@
     "n": 0,
     "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
    },
-   "G36ca7485": {
-    "B": 0.632,
-    "*": 0.632,
-    "n": 5,
+   "G02f9f99c": {
+    "A": 0.743,
+    "*": 0.686,
+    "n": 8,
     "by": "골목상회"
    },
-   "G00b8acf0": {
-    "B": 0.727,
-    "*": 0.727,
-    "n": 5,
+   "G35745411": {
+    "B": 0.579,
+    "*": 0.579,
+    "n": 7,
     "by": "골목상회"
    },
    "G045659e8": {
-    "B": 0.699,
+    "B": 0.66,
     "*": 0.76,
-    "n": 5,
+    "n": 6,
     "by": "SUNGJINHO",
     "A": 0.76
    },
@@ -139,11 +126,29 @@
     "n": 0,
     "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
    },
+   "G36ca7485": {
+    "B": 0.645,
+    "*": 0.645,
+    "n": 5,
+    "by": "골목상회"
+   },
    "G2b27288a": {
     "A": 0.9,
-    "*": 0.832,
+    "*": 0.796,
+    "n": 5,
+    "by": "SUNGJINHO",
+    "B": 0.796
+   },
+   "G00b8acf0": {
+    "B": 0.727,
+    "*": 0.727,
     "n": 4,
-    "by": "정직한 Daintlab마트"
+    "by": "골목상회"
+   },
+   "G5e1cf31d": {
+    "*": 0.653,
+    "n": 2,
+    "by": "ddolcom 만물상"
    },
    "G07add4b9": {
     "A": 0.74,
@@ -151,6 +156,11 @@
     "*": 0.66,
     "n": 0,
     "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
+   },
+   "G51044bd3": {
+    "*": 0.84,
+    "n": 2,
+    "by": "골목상회"
    },
    "G3314c8d9": {
     "A": 0.76,
@@ -325,60 +335,64 @@
   "match_min_margin": 1.1,
   "market_avg": {
    "G159be1f8": {
-    "avg": 2600,
+    "avg": 2580,
     "n": 27
    },
-   "G82c2dc86": {
-    "avg": 5950,
-    "n": 14
+   "G0746760c": {
+    "avg": 2650,
+    "n": 16
    },
    "Gab7c8b3d": {
-    "avg": 7850,
-    "n": 28
-   },
-   "G35745411": {
-    "avg": 5940,
-    "n": 11
-   },
-   "G02f9f99c": {
-    "avg": 9620,
-    "n": 10
-   },
-   "G5c96ee78": {
-    "avg": 3120,
-    "n": 10
-   },
-   "G08f8a849": {
-    "avg": 18690,
-    "n": 14
-   },
-   "G36ca7485": {
-    "avg": 5280,
-    "n": 5
-   },
-   "G00b8acf0": {
-    "avg": 3920,
-    "n": 6
-   },
-   "G0746760c": {
-    "avg": 2550,
-    "n": 15
+    "avg": 7940,
+    "n": 29
    },
    "G6e208aec": {
-    "avg": 7090,
-    "n": 5
+    "avg": 6910,
+    "n": 7
+   },
+   "G02f9f99c": {
+    "avg": 9220,
+    "n": 9
    },
    "G3c4127d8": {
     "avg": 5240,
     "n": 9
    },
+   "G00b8acf0": {
+    "avg": 4100,
+    "n": 5
+   },
+   "G36ca7485": {
+    "avg": 5370,
+    "n": 5
+   },
+   "G35745411": {
+    "avg": 5930,
+    "n": 10
+   },
+   "G08f8a849": {
+    "avg": 18680,
+    "n": 16
+   },
+   "G82c2dc86": {
+    "avg": 5800,
+    "n": 11
+   },
+   "G5c96ee78": {
+    "avg": 3030,
+    "n": 10
+   },
    "G045659e8": {
-    "avg": 8410,
+    "avg": 8270,
+    "n": 6
+   },
+   "G0467ce40": {
+    "avg": 15120,
     "n": 5
    },
    "G2b27288a": {
-    "avg": 6720,
-    "n": 5
+    "avg": 6780,
+    "n": 6
    }
   },
   "match_over": 0.0,
@@ -605,11 +619,11 @@
   "floor": 400000,
   "ceiling": 1200000,
   "wallet_reserve": 1500000,
-  "fast_budget": 40000,
+  "fast_budget": 30000,
   "fast_top": 10,
   "fast_cover_hours": 2,
   "fast_share": 0.33,
-  "window_budget": 40000,
+  "window_budget": 30000,
   "flow": {
    "min_window": 100000,
    "cash_ok": 5050000,
@@ -661,7 +675,7 @@
   "stale_c_mode": "optin"
  },
  "forum_minutes": 5,
- "updated": "2026-11-27T20:20:27+09:00",
+ "updated": "2026-11-27T20:53:07+09:00",
  "updated_by": "pricer",
  "shelf": {
   "min_units": 120,
@@ -798,7 +812,13 @@
    "replace": {
     "on": true,
     "hours": 1,
-    "why": "owner 11-27 21:00: buy what sold - per SKU, A/B units we sold in the last hour minus units bought of it in that hour; a staple with no fresh unit keeps 1"
+    "why": "owner 11-27 21:00: buy what sold - per SKU, A/B units we sold in the last hour minus units bought of it in that hour; a staple with no fresh unit keeps 1",
+    "boost": {
+     "on": true,
+     "min_sold_1h": 2,
+     "cover": 0.8,
+     "why": "owner 11-27 20:55: a SKU selling 2+ A/B an hour may hold 80% of its expected sales over the cover window - grows with demand, stays a little short"
+    }
    }
   },
   "payday_prep": {
@@ -810,9 +830,9 @@
    "G159be1f8": 24,
    "G0746760c": 37,
    "G08f8a849": 4,
-   "G35745411": 5,
-   "G02f9f99c": 27,
+   "G35745411": 4,
    "G3c4127d8": 10,
+   "G02f9f99c": 27,
    "G00b8acf0": 19,
    "G3314c8d9": 4,
    "G010b96aa": 4,
@@ -867,6 +887,7 @@
    "G1f5bc355",
    "G2320dc52",
    "G28ab4af2",
+   "G2b27288a",
    "G2d62ec8f",
    "G2e6286f9",
    "G31b4a261",
@@ -874,6 +895,7 @@
    "G3d6c1996",
    "G42d033fd",
    "G447e9d8b",
+   "G46040dc6",
    "G51044bd3",
    "G512d2147",
    "G527d0404",
@@ -903,7 +925,6 @@
    "G9fdc4894",
    "Ga6acb15a",
    "Gae4ac358",
-   "Gb09cd76b",
    "Gb5f9005b",
    "Gbdf2bd7b",
    "Gc47bb363",
@@ -928,94 +949,95 @@
    "G51044bd3"
   ],
   "slow": {
-   "G02595b69": "none sold 48h, held 1, asked 1/24h",
-   "G665254bc": "none sold 48h, held 0, asked 1/24h",
-   "G8b1459bb": "slow 1/48h, held 2",
-   "G31b4a261": "none sold 48h, held 4, asked 0/24h",
-   "G53c53244": "slow 1/48h, held 3",
-   "G075ee598": "none sold 48h, held 2, asked 0/24h",
-   "Gca37a3a4": "none sold 48h, held 3, asked 0/24h",
-   "Gd0204ca5": "slow 1/48h, held 3",
-   "G31c40343": "slow 1/48h, held 2",
-   "Gdd48d3dc": "none sold 48h, held 3, asked 0/24h",
-   "G6d1c997b": "none sold 48h, held 3, asked 1/24h",
-   "G0dc76743": "none sold 48h, held 0, asked 1/24h",
-   "G65142db1": "slow 1/48h, held 3",
-   "Gee21123c": "slow 2/48h, held 3",
-   "G040fe989": "none sold 48h, held 0, asked 1/24h",
-   "Ga6acb15a": "none sold 48h, held 1, asked 0/24h",
-   "G527d0404": "none sold 48h, held 2, asked 0/24h",
-   "Gfeba49e6": "none sold 48h, held 4, asked 0/24h",
-   "G2320dc52": "none sold 48h, held 0, asked 1/24h",
    "Gb5f9005b": "none sold 48h, held 1, asked 0/24h",
-   "G088496b0": "none sold 48h, held 0, asked 1/24h",
-   "G81ed2825": "none sold 48h, held 1, asked 0/24h",
-   "G28ab4af2": "none sold 48h, held 0, asked 1/24h",
-   "Gdfbdecc3": "none sold 48h, held 3, asked 0/24h",
-   "G512d2147": "slow 2/48h, held 2",
+   "G0e11c1b4": "none sold 48h, held 0, asked 1/24h",
    "G006670f7": "none sold 48h, held 1, asked 0/24h",
-   "Gf23d2f3d": "none sold 48h, held 3, asked 0/24h",
-   "Gae4ac358": "none sold 48h, held 3, asked 0/24h",
-   "G62e663e3": "slow 4/48h, held 3",
-   "G0689d1a2": "none sold 48h, held 0, asked 1/24h",
-   "Gf8d2e56a": "slow 1/48h, held 2",
-   "G810f2908": "none sold 48h, held 0, asked 1/24h",
-   "Gc0a4ff6a": "slow 2/48h, held 3",
-   "Gd12cff31": "none sold 48h, held 1, asked 0/24h",
+   "G81ed2825": "none sold 48h, held 1, asked 0/24h",
+   "G16541a4a": "none sold 48h, held 0, asked 1/24h",
+   "G15c40a40": "none sold 48h, held 3, asked 0/24h",
    "G07add4b9": "slow 2/48h, held 3",
-   "Ge30dbaab": "none sold 48h, held 3, asked 0/24h",
-   "G08522033": "none sold 48h, held 0, asked 1/24h",
-   "Gb5f1ef48": "slow 2/48h, held 4",
-   "G037beb68": "none sold 48h, held 3, asked 0/24h",
-   "Gdc598357": "none sold 48h, held 1, asked 0/24h",
-   "G02345ec1": "none sold 48h, held 0, asked 1/24h",
-   "G2e6286f9": "none sold 48h, held 0, asked 1/24h",
-   "Gc9eab8ff": "none sold 48h, held 0, asked 1/24h",
-   "G72c7387e": "none sold 48h, held 2, asked 0/24h",
-   "G1c7f9a1d": "none sold 48h, held 0, asked 1/24h",
-   "G00c60e91": "slow 3/48h, held 3",
-   "Gdb76a607": "none sold 48h, held 1, asked 0/24h",
+   "Gdfbdecc3": "none sold 48h, held 3, asked 0/24h",
+   "G0dc76743": "none sold 48h, held 0, asked 1/24h",
+   "G6962c39f": "none sold 48h, held 1, asked 0/24h",
+   "Gc47bb363": "none sold 48h, held 1, asked 0/24h",
+   "Gca37a3a4": "none sold 48h, held 3, asked 0/24h",
+   "G0132317a": "none sold 48h, held 2, asked 0/24h",
+   "Gd52abbb0": "slow 1/48h, held 2",
+   "G651a5242": "none sold 48h, held 0, asked 1/24h",
    "G180066f2": "slow 3/48h, held 3",
    "G7debc60c": "slow 3/48h, held 3",
-   "G767d2314": "none sold 48h, held 1, asked 0/24h",
-   "G13a3ae3b": "none sold 48h, held 3, asked 0/24h",
-   "G572ebf4e": "none sold 48h, held 1, asked 0/24h",
-   "Gfd644e44": "none sold 48h, held 4, asked 4/24h",
-   "Gd52abbb0": "slow 1/48h, held 2",
-   "G82f7c287": "none sold 48h, held 0, asked 1/24h",
-   "Ge27b5835": "none sold 48h, held 0, asked 1/24h",
-   "G3d6c1996": "none sold 48h, held 0, asked 1/24h",
-   "Gb09cd76b": "none sold 48h, held 0, asked 1/24h",
-   "Gc47bb363": "none sold 48h, held 1, asked 0/24h",
-   "G72ced3ee": "none sold 48h, held 0, asked 1/24h",
-   "G16541a4a": "none sold 48h, held 0, asked 1/24h",
-   "G0161459b": "none sold 48h, held 0, asked 1/24h",
-   "G80f0cac4": "slow 1/48h, held 2",
-   "G2d62ec8f": "none sold 48h, held 3, asked 0/24h",
    "G8a7493d8": "none sold 48h, held 3, asked 0/24h",
-   "G76ba0184": "none sold 48h, held 1, asked 0/24h",
-   "G562bdd4b": "none sold 48h, held 2, asked 0/24h",
-   "G85ed4809": "none sold 48h, held 2, asked 0/24h",
-   "G0132317a": "none sold 48h, held 2, asked 0/24h",
-   "G9fdc4894": "none sold 48h, held 1, asked 0/24h",
-   "G15f42b0d": "none sold 48h, held 0, asked 1/24h",
-   "G0e11c1b4": "none sold 48h, held 0, asked 1/24h",
-   "G0a1e986d": "none sold 48h, held 0, asked 1/24h",
-   "G15c40a40": "none sold 48h, held 3, asked 0/24h",
-   "G6962c39f": "none sold 48h, held 1, asked 0/24h",
-   "G7af244b8": "none sold 48h, held 1, asked 0/24h",
-   "G651a5242": "none sold 48h, held 0, asked 1/24h",
-   "G9075063d": "none sold 48h, held 0, asked 1/24h",
-   "Gbdf2bd7b": "none sold 48h, held 8, asked 0/24h",
-   "G1ba9b0de": "none sold 48h, held 3, asked 0/24h",
-   "G17d416cc": "slow 2/48h, held 2",
-   "G447e9d8b": "none sold 48h, held 0, asked 1/24h",
-   "G86138c89": "none sold 48h, held 1, asked 0/24h",
-   "Gcffa9d30": "none sold 48h, held 0, asked 1/24h",
    "G11a4a7fe": "slow 3/48h, held 5",
-   "G7e3bf262": "none sold 48h, held 3, asked 0/24h"
+   "G9075063d": "none sold 48h, held 0, asked 1/24h",
+   "G7af244b8": "none sold 48h, held 1, asked 0/24h",
+   "G46040dc6": "none sold 48h, held 0, asked 1/24h",
+   "G075ee598": "none sold 48h, held 2, asked 0/24h",
+   "G9fdc4894": "none sold 48h, held 1, asked 0/24h",
+   "Ge30dbaab": "none sold 48h, held 3, asked 0/24h",
+   "G13a3ae3b": "none sold 48h, held 3, asked 0/24h",
+   "G62e663e3": "slow 4/48h, held 3",
+   "Gf23d2f3d": "none sold 48h, held 3, asked 0/24h",
+   "G0a1e986d": "none sold 48h, held 0, asked 1/24h",
+   "Ge27b5835": "none sold 48h, held 0, asked 1/24h",
+   "Gdd48d3dc": "none sold 48h, held 3, asked 0/24h",
+   "Gb5f1ef48": "slow 2/48h, held 4",
+   "G80f0cac4": "slow 1/48h, held 2",
+   "Gdc598357": "none sold 48h, held 1, asked 0/24h",
+   "G810f2908": "none sold 48h, held 0, asked 1/24h",
+   "Gcffa9d30": "none sold 48h, held 0, asked 1/24h",
+   "G665254bc": "none sold 48h, held 0, asked 1/24h",
+   "Gd12cff31": "none sold 48h, held 1, asked 0/24h",
+   "G31c40343": "slow 1/48h, held 2",
+   "Gdb76a607": "none sold 48h, held 1, asked 0/24h",
+   "Gf8d2e56a": "slow 1/48h, held 2",
+   "Ga6acb15a": "none sold 48h, held 1, asked 0/24h",
+   "Gfeba49e6": "none sold 48h, held 4, asked 0/24h",
+   "Gae4ac358": "none sold 48h, held 3, asked 0/24h",
+   "G76ba0184": "none sold 48h, held 1, asked 0/24h",
+   "G572ebf4e": "none sold 48h, held 1, asked 0/24h",
+   "G28ab4af2": "none sold 48h, held 0, asked 1/24h",
+   "G82f7c287": "none sold 48h, held 0, asked 1/24h",
+   "G00c60e91": "slow 3/48h, held 3",
+   "G088496b0": "none sold 48h, held 0, asked 1/24h",
+   "Gbdf2bd7b": "none sold 48h, held 8, asked 0/24h",
+   "G2320dc52": "none sold 48h, held 0, asked 1/24h",
+   "G447e9d8b": "none sold 48h, held 0, asked 1/24h",
+   "G65142db1": "slow 1/48h, held 3",
+   "G767d2314": "none sold 48h, held 1, asked 0/24h",
+   "G72c7387e": "none sold 48h, held 2, asked 0/24h",
+   "Gc9eab8ff": "none sold 48h, held 0, asked 1/24h",
+   "G1ba9b0de": "none sold 48h, held 3, asked 0/24h",
+   "G3d6c1996": "none sold 48h, held 0, asked 1/24h",
+   "G72ced3ee": "none sold 48h, held 0, asked 1/24h",
+   "Gc0a4ff6a": "slow 2/48h, held 3",
+   "G17d416cc": "slow 2/48h, held 2",
+   "G0689d1a2": "none sold 48h, held 0, asked 1/24h",
+   "G0161459b": "none sold 48h, held 0, asked 1/24h",
+   "G6d1c997b": "none sold 48h, held 3, asked 1/24h",
+   "G02595b69": "none sold 48h, held 1, asked 1/24h",
+   "G037beb68": "none sold 48h, held 3, asked 0/24h",
+   "G527d0404": "none sold 48h, held 2, asked 0/24h",
+   "G85ed4809": "none sold 48h, held 2, asked 0/24h",
+   "G2e6286f9": "none sold 48h, held 0, asked 1/24h",
+   "G7e3bf262": "none sold 48h, held 3, asked 0/24h",
+   "Gee21123c": "slow 2/48h, held 3",
+   "Gd0204ca5": "slow 1/48h, held 3",
+   "G53c53244": "slow 1/48h, held 3",
+   "G8b1459bb": "slow 1/48h, held 2",
+   "Gfd644e44": "none sold 48h, held 4, asked 4/24h",
+   "G1c7f9a1d": "none sold 48h, held 0, asked 1/24h",
+   "G562bdd4b": "none sold 48h, held 2, asked 0/24h",
+   "G512d2147": "slow 2/48h, held 2",
+   "G31b4a261": "none sold 48h, held 4, asked 0/24h",
+   "G08522033": "none sold 48h, held 0, asked 1/24h",
+   "G2b27288a": "slow 3/48h, held 4",
+   "G2d62ec8f": "none sold 48h, held 3, asked 0/24h",
+   "G040fe989": "none sold 48h, held 0, asked 1/24h",
+   "G15f42b0d": "none sold 48h, held 0, asked 1/24h",
+   "G02345ec1": "none sold 48h, held 0, asked 1/24h",
+   "G86138c89": "none sold 48h, held 1, asked 0/24h"
   },
-  "at": 1795778428,
+  "at": 1795779127,
   "_doc": "ops/depth.py: hold more of the best sellers than any rival; extra = the owner's fixed small holdings; no_buy = slow lines held back (slow) + the owner's (no_buy_owner); other keys (e.g. extra_paused) are kept"
  },
  "experiments": {},
