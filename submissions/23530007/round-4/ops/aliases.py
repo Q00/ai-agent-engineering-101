@@ -74,10 +74,20 @@ def core_words(name):
     return out[:4]
 
 
+# 11-27: customers often ask by kind ("과일 있어요?", "생선", "반찬") - those words point to the SKUs of that leaf we hold
+CATEGORY = {"과일": ["신선과일"], "채소": ["신선야채"], "야채": ["신선야채"], "나물": ["신선야채", "반찬/젓갈"],
+            "반찬": ["반찬/젓갈"], "밑반찬": ["반찬/젓갈"], "생선": ["신선생선", "가공/조리 생선"], "고기": ["기타 육류", "신선육류"],
+            "과자": ["과자"], "간식": ["과자"], "음료": ["주스/코코아/생수"], "차": ["커피/차"], "커피": ["커피/차"], "빵": ["빵"],
+            "면": ["국수/파스타/누들"], "국수": ["국수/파스타/누들"], "라면": ["국수/파스타/누들"], "김치": ["김치"],
+            "요거트": ["요거트"], "요구르트": ["요거트"], "양념": ["소스/양념/조미료", "찌개/탕류/장류"], "장류": ["찌개/탕류/장류"],
+            "생활용품": ["티슈/면봉/데오그란트"]}
+
+
 def build(cfg, now=None):
     now = now or time.time()
     db = sqlite3.connect(f"file:{cfg['state_dir']}/market.db?mode=ro", uri=True)
     names = {r[0]: r[1] for r in db.execute("select sku, name from catalog")}
+    leaf = {r[0]: r[1] for r in db.execute("select sku, leaf from catalog")}
     db.close()
     params = S.read_json(OPS / "params.json", {}) or {}
     dp = params.get("depth") or {}
@@ -94,8 +104,11 @@ def build(cfg, now=None):
         by_sku[s] = words
         for w in words:
             by_word.setdefault(w, []).append(s)
-    out = {"built_at": int(now), "sku": by_sku, "word": by_word, "modifiers": MODIFIERS,
-           "rule": "match the customer's text against these words only, longest first; modifiers are grade wishes (A/B first), never products"}
+    held = {u.get("sku") for u in inv if str(u.get("grade") or "")[:1] in ("A", "B")}
+    cat = {w: sorted(s for s in held if leaf.get(s) in leaves) for w, leaves in CATEGORY.items()}
+    cat = {w: v for w, v in cat.items() if v}
+    out = {"built_at": int(now), "sku": by_sku, "word": by_word, "category": cat, "modifiers": MODIFIERS,
+           "rule": "match the customer's text against these words only, longest first; modifiers are grade wishes (A/B first), never products; when no product word matches, a category word lists the A/B items we hold of that kind"}
     p = cfg["dir"] / "state" / "aliases.json"
     tmp = p.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(out, ensure_ascii=False) + "\n", encoding="utf-8")
