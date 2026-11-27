@@ -442,8 +442,14 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         target = min(int(st.get("focus_max_units", 99)), max(2, math.ceil(float(st.get("focus_share", 0.10)) * t["sold"])))   # owner 11-27: at most 2; a unit that waits ages from B to C
         if 0 < shelf.get(sku, 0) <= int(st.get("short_shelf_hours", 24)): target = min(target, 2)   # keeps a day: never deep
         over = b6.get(sku, 0) - s6all.get(sku, 0)
-        judgment[sku] = {"bought_6h": b6.get(sku, 0), "sold_6h": s6all.get(sku, 0), "target": target, "verdict": "hold" if over >= target else "may buy"}
-        if over >= target:
+        # The judgment must not become the next bottleneck (owner 11-27 11:00): it holds only while there is something to
+        # sell. With no A/B unit left the SKU gets one unit a window, whatever the six hours say: an empty shelf sells nothing
+        # and that is how the six-hour budget starved eggs and kimchi on 11-26.
+        empty = have.get(sku, 0) <= 0
+        judgment[sku] = {"bought_6h": b6.get(sku, 0), "sold_6h": s6all.get(sku, 0), "target": target, "ab_on_shelf": have.get(sku, 0),
+                         "verdict": "one unit: no A/B left" if over >= target and empty else "hold" if over >= target else "may buy"}
+        if over >= target and empty: target = 1
+        elif over >= target:
             skipped[sku] = f'judgment: bought {b6.get(sku, 0)} and sold {s6all.get(sku, 0)} in six hours; it is not short, it is not selling'; continue
         if c_long.get(sku, 0) >= 2:                      # owner 11-27 10:50: rice was bought 4 times in an hour toward 2 A/B units
             # while 5 C units of it with 247 h left stood unsold; part of every draw lands at C and the target never filled
