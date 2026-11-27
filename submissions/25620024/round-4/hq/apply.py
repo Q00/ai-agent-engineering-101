@@ -113,7 +113,10 @@ def main():
         ev = state[pid].get("event")
         if ev in ("applied", "executed") and age >= JUDGE_AFTER:
             verdict, v = judge(s.get("check"), h6)
-            if verdict == "unclear" and age < GIVE_UP: continue
+            # 11-27 (diagnosis 13-4): three hours here is about ten sales, which is chance. A lever is kept or put back only
+            # after six hours and 20 sales in them; its stop line still acts at once, and at twelve hours it is judged anyway.
+            thin = ev == "applied" and verdict != "revert" and (age < 6 * 3600 or ((h6 or {}).get("sales") or 0) < 20)
+            if (thin and age < 12 * 3600) or (verdict == "unclear" and age < GIVE_UP): continue
             cash_now, cash_then = (h6 or {}).get("cash_net_6h"), s.get("cash_then")
             if ev == "applied" and verdict == "keep" and None not in (cash_now, cash_then) and cash_now < cash_then:
                 verdict = "revert"                               # it met its own line by spending: six-hour cash fell
