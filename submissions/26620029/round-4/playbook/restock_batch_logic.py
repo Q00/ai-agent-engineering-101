@@ -19,7 +19,14 @@ def run(args, kit):
     units, bal = inv.get("units", []), int(inv.get("balance") or 0)
     have = {}
     for u in units: have[u["sku"]] = have.get(u["sku"], 0) + 1
-    room = MAX_UNITS - len(units)
+    # a time-boxed push (11-28 08:40 user: sell as much as possible while the repeat-5% event runs): higher cap, +1 a kind
+    try: bst = (sim or {}).get("boost") if sim else json.loads(pathlib.Path("playbook/r4_candidates.json").read_text(encoding="utf-8")).get("boost") or {}
+    except Exception: bst = {}
+    bst = bst or {}
+    on = time.time() < float(bst.get("until", 0)) or bool(bst.get("force"))
+    cap = int(bst.get("max_units", MAX_UNITS)) if on else MAX_UNITS
+    bonus = int(bst.get("bonus", 1)) if on else 0
+    room = cap - len(units)
     # 11-27 09:35: over the cap, dead stock (45 of 56 kinds unsold in 24 h) blocked the refill of the best sellers
     # (eggs, tofu, mackerel, 쌈채소, apples: 9-13 sold a day each, 0 in stock). Over the cap, sold-out best sellers
     # still get one unit each, up to 6 a window, never past CEILING units.
@@ -89,7 +96,7 @@ def run(args, kit):
             if s in want: want[s] = 1
         hi = cj.get("first", [])             # the best earners first
         cands = sorted([c for c in cands if c["sku"] in want and have.get(c["sku"], 0) < want[c["sku"]]], key=lambda c: 0 if c["sku"] in hi else 1)
-        keep = {s: n for s, n in want.items()}
+        keep = {s: n + (bonus if n >= 2 else 0) for s, n in want.items()}
     p = pathlib.Path("state/restock_test.json" if kit.testing else REC)
     rec = json.loads(p.read_text()) if p.exists() else []
     out, t0, last = [], time.monotonic(), 0.0
@@ -97,7 +104,7 @@ def run(args, kit):
         if len([o for o in out if o["status"] == "bought"]) >= MAX_NEW or room <= 0: break
         if time.monotonic() - t0 > 150: out.append({"status": "budget", "why": "150 s used: rest next window"}); break
         sku = c["sku"]
-        tgt = min(int(keep.get(sku, 1)), PER_SKU, 1 if sku in cj.get("low_margin", []) else PER_SKU)
+        tgt = min(int(keep.get(sku, 1)) + (bonus if sku in keep and not over else 0), PER_SKU + bonus, 1 if sku in cj.get("low_margin", []) else PER_SKU + bonus)
         if have.get(sku, 0) >= tgt: continue
         if sku in keep and (c.get("shelf_hours") or 999) <= 96:
             tgt = min(tgt, have.get(sku, 0) + 2)   # perishables: at most 2 a lot, fresher units
