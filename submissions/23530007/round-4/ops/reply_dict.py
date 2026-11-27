@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""The reply dictionary (user 11-27: "여태까지의 기록을 바탕으로 잘 응대할 수 있는 사전").
+
+Built from every customer message we received (state/requests.jsonl: 5,476 messages from 695 customers by 11-27 17:00)
+and what went wrong in our answers that day. It says, for each kind of thing customers say, how to recognise it and how
+to answer, and carries the data the handler needs: words that name products are in state/aliases.json (ops/aliases.py);
+this file adds the intents, the pack-size choices, the things the market does not sell at all, and the answer rules.
+
+Measured intents (share of 5,476 messages): real stock 20%, asks by kind 17%, grade or "no C" 10%, price 10%, shelf
+life 9%, certificate or signature 8%, a quantity 8%, a meal or dish 7%, small pack or "alone" 4%, family or large 3%,
+payment trouble 3%, "I'll take number N" 2%, "if not, something similar" 1%, next arrival 1%.
+
+Writes state/reply_dict.json; watch rebuilds it every 10 minutes (the not-in-market list and the next window move).
+    .venv/bin/python ops/reply_dict.py          build and print the intents with their counts
+"""
+import json
+import re
+import sqlite3
+import sys
+import time
+from collections import Counter
+from pathlib import Path
+
+OPS = Path(__file__).resolve().parent
+sys.path.insert(0, str(OPS))
+import status as S  # noqa: E402
+
+INTENTS = [
+    # key, pattern (Korean customer text), rule for the answer; checked in this order, several may apply
+    ("order_confirm", r"살게요|사겠|구매할게|결제할게|주문할게|\d\s*번(으로|이요|요|만| 살)|그걸로|그거로",
+     "손님이 고른 번호의 주문서만 다시 줍니다. 새 목록을 붙이지 않습니다."),
+    ("payment_trouble", r"결제.{0,8}(안 ?됐|실패|거절|오류)|서명.{0,8}(맞지 않|틀|실패|검증)|tx not found|checkout.{0,10}(다시|새로)",
+     "같은 상품 같은 단위로 새 주문서를 바로 줍니다. 한 줄: '새 결제서입니다. buy에 yms979만 넣으세요.'"),
+    ("cert_question", r"인증서|확인서|grade|null|서명된 (영수증|결제)|검증할 수",
+     "한 줄: '식품 인증서에는 등급 대신 소비기한이 적혀 있고, 등급은 남은 기한으로 정해집니다(A 80%↑, B 45~80%, C 45%↓). "
+     "인증서는 시장이 서명합니다.' 그 뒤에 물은 상품의 주문서."),
+    ("no_c", r"C\s*등급(은|는)?\s*(빼|제외|말고|싫|안 ?돼)|A\s*등급(만|으로만)|B\s*등급 이상|신선한|싱싱한|기한 넉넉|넉넉한",
+     "A·B 단위만 냅니다. 가장 신선한 것부터. C는 내지 않습니다."),
+    ("small_pack", r"작은 ?(포장|용량)|소포장|혼자|1인|조금만|소량|낱개|적당한 양|두 ?식구|둘이|한두 번",
+     "같은 호출어에 걸리는 상품이 여럿이면 가장 작은 포장(정가 가장 낮은 것)을 1번으로."),
+    ("large_pack", r"대용량|가족|넉넉히|많이|큰 ?포장|아이들|애들|여럿",
+     "같은 호출어에 걸리는 상품이 여럿이면 가장 큰 포장(정가 가장 높은 것)을 1번으로."),
+    ("quantity", r"(\d+)\s*(개|팩|봉|병|판|손)|(한|두|세|네)\s*(개|팩|봉|병|판|손)",
+     "그 수만큼 주문서(우리 A·B 보유가 적으면 있는 만큼, 몇 개 있는지 한 줄)."),
+    ("shelf_life", r"소비기한|유통기한|기한|며칠|언제까지|남은 (시간|기한)",
+     "남은 기한을 시간과 끝나는 시각으로: '기한 72시간(내일 15시까지)'."),
+    ("price", r"얼마|가격|값|할인|깎|싸게|저렴",
+     "한 상품 한 가격. 가격은 주문서에 적은 그 값. 흥정은 params.price.haggle 이내."),
+    ("next_arrival", r"언제\s*(들어|입고)|다음 입고|입고되면|새로 입고",
+     "다음 입고 창까지 남은 분(state/reply_dict.json next_window_min)을 한 줄로."),
+    ("meal", r"저녁|점심|아침|한 ?끼|찌개|국거리|반찬거리|요리|먹을",
+     "음식 이름이 있으면 그 상품, 없으면 meal_hint 의 종류에서 A·B 2개까지."),
+    ("kind", r"과일|채소|야채|나물|반찬|생선|고기|간식|과자|음료|빵|면|라면|김치|요거트|양념",
+     "aliases.json category 의 그 종류 A·B 상품 3개까지(싼 것, 신선한 것 먼저)."),
+    ("if_not_similar", r"없으면|대신|비슷한",
+     "찾은 것이 없을 때만 같은 종류의 상품 1개를 '(비슷한 것)'으로 표시해 줍니다."),
+    ("stock_ask", r"실제\s*재고|재고(가|는)?\s*있|있나요|있어요|있습니까|있소|파나요",
+     "있으면 주문서(상품명 · 등급 · 기한 · 값), 없으면 '○○는 지금 없습니다(다음 입고 약 N분 뒤)' 한 줄. 다른 상품 주문서 금지."),
+]
+MEAL_HINT = {"찌개": ["두부", "김치", "된장", "청국장"], "국": ["두부", "콩나물", "시금치"], "반찬": ["나물", "김치", "반찬"],
+             "저녁": ["반찬", "김치", "생선", "고기"], "아침": ["빵", "우유", "요거트", "계란"], "간식": ["과자", "빵", "과일"],
+             "한 끼": ["짜장면", "햇반", "떡볶이", "라면"], "구이": ["삼겹살", "고등어"]}
+NEVER = ["묻지 않은 상품을 주문서로 주지 않는다 (없을 때 '(비슷한 것)' 한 개만 예외)",
+         "꾸밈말(aliases.json modifiers)로 상품을 찾지 않는다",
+         "'수량', '용량', '중량', '상태', '조건' 같은 말을 상품 이름으로 읽지 않는다",
+         "오류 문장('잠시 확인이 늦었습니다')을 손님에게 보내지 않는다: 모르면 '무엇을 찾으시나요?' 한 줄",
+         "답은 200자 이내, 주문서는 3개까지"]
+NOT_PRODUCT_WORDS = ["수량", "용량", "중량", "상태", "조건", "단위", "판매", "가격", "등급", "기한", "재고", "실제", "상품", "품목",
+                     "결제", "주문", "영수증", "인증서", "확인서", "포장량", "구성", "사이즈", "크기"]
+
+
+def build(cfg, now=None):
+    now = now or time.time()
+    db = sqlite3.connect(f"file:{cfg['state_dir']}/market.db?mode=ro", uri=True)
+    names = [r[0] for r in db.execute("select name from catalog")]
+    db.close()
+    catalog_text = " ".join(names)
+    import market_db
+    reqs = [r for r in market_db.jsonl(cfg["dir"] / "state" / "requests.jsonl") if not str(r.get("who", "")).startswith("운영")]
+    counts = Counter()
+    for r in reqs:
+        for key, pat, _ in INTENTS:
+            if re.search(pat, r.get("text") or ""):
+                counts[key] += 1
+    # things customers asked for (2+ customers in 48 h) that no catalog name contains: the market does not sell them
+    recent = [r for r in reqs if (r.get("t") or 0) >= now - 48 * 3600]
+    askers = {}
+    for r in recent:
+        for w in set(re.findall(r"[가-힣]{2,6}", r.get("text") or "")):
+            askers.setdefault(w, set()).add(r.get("who"))
+    stop = set(NOT_PRODUCT_WORDS) | {"안녕하세요", "감사합니다", "있나요", "있어요", "주세요", "부탁드려요", "알려주세요", "있습니까", "오늘",
+                                     "지금", "혹시", "그럼", "필요합니다", "찾습니다", "찾고", "있는", "먹을", "집에서", "아내", "어머니", "가족"}
+    known_missing = ["세탁세제", "세탁용품", "치약", "치킨", "강아지 사료", "주방세제", "샴푸", "섬유유연제"]
+    not_in_market = sorted({w for w, s in askers.items() if len(s) >= 5 and w not in stop and w not in catalog_text
+                            and re.search(r"세제|치약|샴푸|유연제|사료|치킨|비누|칫솔|기저귀|생리대|건전지", w)} | set(known_missing))
+    # next restock window (market API) for "다음 입고"
+    nxt = None
+    try:
+        _, sup, _ = S.fetch(f"{cfg['market']}/api/supply/window", timeout=10)
+        if isinstance(sup, dict) and sup.get("opens_at"):
+            nxt = max(0, int((float(sup["opens_at"]) - now) / 60))
+    except Exception:  # noqa: BLE001
+        pass
+    out = {"built_at": int(now), "messages": len(reqs),
+           "intents": [{"key": k, "pattern": p, "rule": rule, "n": counts[k]} for k, p, rule in INTENTS],
+           "never": NEVER, "not_product_words": NOT_PRODUCT_WORDS, "meal_hint": MEAL_HINT,
+           "not_in_market": not_in_market,
+           "not_in_market_reply": "그 상품은 이 시장에 없습니다(어느 가게도 들여올 수 없습니다). 생활용품은 휴지가 있습니다.",
+           "next_window_min": nxt,
+           "uses": "state/aliases.json for product words, categories and modifiers"}
+    p = cfg["dir"] / "state" / "reply_dict.json"
+    tmp = p.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    tmp.replace(p)
+    return out
+
+
+if __name__ == "__main__":
+    o = build(S.config())
+    print(f"messages {o['messages']}")
+    for it in sorted(o["intents"], key=lambda x: -x["n"]):
+        print(f"  {it['key']:16s} {it['n']:5d}  {it['rule'][:70]}")
+    print("not in market:", o["not_in_market"])

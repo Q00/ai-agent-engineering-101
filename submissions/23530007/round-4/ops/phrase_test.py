@@ -53,6 +53,13 @@ CASES = [
     ("망고 있어요?", []),
     ("청소용 세제 있어요?", []),
     ("결제서 인증서에 grade가 null인데 A등급 맞아요?", "cert"),
+    # 11-27 reply dictionary cases (ops/reply_dict.py intents)
+    ("세탁세제 있어요?", []),
+    ("과일 재고 수량 알려주세요", ("any", ["감귤", "사과", "망고"])),
+    ("혼자 먹을 계란 작은 포장 있나요", ["계란"]),
+    ("저녁 찌개에 넣을 두부 있어요?", ["두부"]),
+    ("빵 있어요?", ("any", ["빵", "치아바타"])),
+    ("떡볶이 있어요?", ["떡볶이"]),
 ]
 
 
@@ -100,6 +107,15 @@ def run(cfg, port=None):
         if want == "cert":
             if "찾으시는 물건" in said and "없" in said:
                 row["why"].append("인증서 질문에 '물건 없음'으로 답함")
+        elif isinstance(want, tuple) and want[0] == "any":
+            words = want[1]
+            ab = [w for w in words if have(w, ("A", "B"))]
+            lines = [ln for ln in (said or "").split("\n") if re.match(r"\s*\d+\)", ln)]
+            got = [w for w in words if any(w in (n or "") for n in row["offers"]) or any(w in ln for ln in lines)]
+            if ab and not got:
+                row["why"].append(f"{'/'.join(words)} 중 A/B 보유({', '.join(ab)})인데 안 냄")
+            if re.search(r"(수량|용량|상태)(는|은)? 지금 없", said or ""):
+                row["why"].append("'수량' 같은 말을 상품으로 읽음")
         else:
             for w in want:
                 ab = have(w, ("A", "B"))

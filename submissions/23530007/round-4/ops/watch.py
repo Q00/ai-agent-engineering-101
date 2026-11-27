@@ -997,6 +997,8 @@ class Watch:
         try:                                             # user 11-27: what each product is called (ops/aliases.py)
             import aliases
             aliases.build(self.cfg)
+            import reply_dict                            # and how to answer each kind of message (ops/reply_dict.py)
+            reply_dict.build(self.cfg)
         except Exception as e:  # noqa: BLE001
             print("aliases", e, flush=True)
         try:                                             # user 11-27 (approved format): forum sign lead items (ops/forum_focus.py)
