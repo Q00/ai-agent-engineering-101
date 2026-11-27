@@ -39,6 +39,27 @@ def short_name(n):
     return out[:16]
 
 
+def combo_text(new_parts, clear_parts):
+    """Owner-approved format (11-27 15:20): '[yms979 덕배네] 새로 들임: ... | 떨이(오늘까지): ... — 말씀하시면 바로 결제서',
+    as many of both as fit in the 240 visible characters; one part alone when the other is empty."""
+    head, mid, tail = "[yms979 덕배네] 새로 들임: ", " | 떨이(오늘까지): ", " — 말씀하시면 바로 결제서"
+    best = ""
+    for i in range(len(new_parts), -1, -1):
+        for j in range(len(clear_parts), -1, -1):
+            if not i and not j:
+                continue
+            if i and j:
+                t = head + " · ".join(new_parts[:i]) + mid + " · ".join(clear_parts[:j]) + tail
+            elif i:
+                t = head + " · ".join(new_parts[:i]) + tail
+            else:
+                t = "[yms979 덕배네] 떨이(오늘까지): " + " · ".join(clear_parts[:j]) + tail
+            if len(t) <= LIMIT and (len(t) > len(best) or (i and j and not ("|" in best))):
+                if not best or ("|" in t) >= ("|" in best):
+                    best = t
+    return best
+
+
 def build(cfg, now=None):
     now = now or time.time()
     db = sqlite3.connect(f"file:{cfg['state_dir']}/market.db?mode=ro", uri=True)
@@ -137,12 +158,15 @@ def build(cfg, now=None):
             ntext = cand
             break
     draft_new = ntext
+    nparts_plain = [__import__("re").sub(r" [AB] ([\d,]+원)$", r" \1", x) for x in nparts]
     if not (pr_.get("forum_new") or {}).get("approved"):
         ntext = ""
     out = {"built_at": int(now), "in_town": len(town), "clear_text": ctext, "leader_text": ltext,
            "new_text": ntext, "new_text_draft": draft_new,
-           # clearance and new items first (every 15 min each), leaders and today's needs every 30 min
-           "rotation": ["clear_text", "new_text", "leader_text", "clear_text", "new_text", "text"], "due_in_town": sum(1 for n in town if due.get(n)),
+           # 11-27 15:20 (owner approved): one post with new items and clearance together, 2 of every 3 slots; the third
+           # slot alternates leaders and today's needs
+           "combo_text": combo_text(nparts_plain, cparts),
+           "rotation": ["combo_text", "combo_text", "leader_text", "combo_text", "combo_text", "text"], "due_in_town": sum(1 for n in town if due.get(n)),
            "items": items[:8], "payday": bool(vil.get("payday")), "market_day": bool(vil.get("market_day")), "text": text}
     q = cfg["dir"] / "state" / "forum_focus.json"
     tmp = q.with_suffix(".json.tmp")
