@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 949,
+  "version": 950,
   "price": {
     "long_life": {
       "d14": 0.96,
@@ -685,8 +685,8 @@
     },
     "budget": {
       "mode": "sold_x",
-      "x": 1.3,
-      "floor": 50000,
+      "x": 1.6,
+      "floor": 120000,
       "why": "owner 11-27 18:05: fresh A/B stock is full (148 units); since noon we bought 765k while selling 697k; a window buys sold cost x1.0; extras only on the share guard (2 full hours behind the top rival) or around payday | 11-27 20:50 owner: share-guard extras off (buy sold cost x1.0 only); payday prep stays | 11-27 21:35 owner: volume must not fall - x 1.0 -> 1.2 for the grow rule | review 11-27 23:40: floor 30k -> 50k, x 1.3: 19 good lots were refused for budget in 3 h (rice costs 10-15k a unit); the targets, now by class, bound the buying",
       "share_extras": false
     }
