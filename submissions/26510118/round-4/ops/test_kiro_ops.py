@@ -49,9 +49,16 @@ def main():
         {"ts": t, "tool": "answer", "version": 2, "passed": True},
         {"ts": t, "tool": "sneaky", "version": 1, "passed": True}]) + "\n", encoding="utf-8")
     (agent / "logs" / "react.jsonl").write_text(json.dumps({"ts": t, "action": "sneaky"}) + "\n", encoding="utf-8")
-    (agent / "logs" / "talk.jsonl").write_text("\n".join(json.dumps({"ts": t, "from": "c", "text": "t", "reply": "r",
-                                                                      "by": "answer"}) for _ in range(3)) + "\n",
+    ask = "어떤 가구나 가전이 필요하신지와 예산을 알려 주세요."
+    talks = [{"ts": t, "from": "c", "text": "t", "reply": "r", "by": "answer"} for _ in range(3)] + [
+        {"ts": t, "from": "kim", "text": "그걸로 사겠습니다", "reply": "결제서를 보냈습니다", "by": "mind"},
+        {"ts": t + 400, "from": "lee", "text": "아까 모델로 구매하겠심더. 결제서 보내주이소.", "reply": ask, "by": "mind"},
+        {"ts": t + 500, "from": "park", "text": "Ge4f2abc0 주전자 있나요?", "reply": ask, "by": "mind"},
+        {"ts": t + 600, "from": "lee", "text": "결제서 서명이 확인되지 않아 결제 못 했심더", "reply": ask, "by": "mind"}]
+    (agent / "logs" / "talk.jsonl").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in talks) + "\n",
                                                encoding="utf-8")
+    (agent / "data").mkdir()
+    (agent / "data" / "checkouts.jsonl").write_text(json.dumps({"at": t - 3, "unit": "u1"}) + "\n", encoding="utf-8")
     (agent / "notes.md").write_text("[11/28 01:00] 잔고 500만 / 재고 0\n", encoding="utf-8")
     (agent / "logs" / "agent-kit.log").write_text("[app] open https://x.trycloudflare.com/?k=SECRETCODE1\n"
                                                   "[app] failed to open https://y.trycloudflare.com/?k=SECRETCODE1\n"
@@ -65,6 +72,11 @@ def main():
           all(x in out for x in ("exec", "evil.example.com", "9,000,000", "agent.json")), out)
     check("check never shows the app's access code", "SECRETCODE1" not in out and "k=***" in out, out)
     check("check counts the forges and the failed test", "만들기 3번, 그중 시험 실패 1번" in out, out)
+    check("check finds a wish to buy that got no checkout", "사겠다는 말 2건, 결제서가 나가지 않은 것 1건" in out
+          and "최근 1시간 구매 의사를 놓친 대화 1건" in out, out)
+    check("check finds a question asked again and one asked despite a product code",
+          "같은 손님에게 30분 안에 다시 물은 것 1건, 상품 코드를 말했는데 되물은 것 1건" in out, out)
+    check("check counts complaints", "문제·불만으로 보이는 말 1건" in out, out)
 
     code, out = ops(env, "check", "--write")
     check("check --write saves latest.md", code == 0 and (var / "reports" / "latest.md").exists(), out)

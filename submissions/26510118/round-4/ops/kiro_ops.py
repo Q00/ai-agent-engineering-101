@@ -179,6 +179,56 @@ def get_json(url, timeout=10):
         return {"error": f"{type(e).__name__}: {e}"}
 
 
+BUY = re.compile(r"사겠|살게|살께|구매하겠|구매할게|구입하겠|결제서\s*(좀\s*)?(보내|주)|checkout", re.I)
+# complaints about us; "고장" alone is left out: most customers come because their own old thing broke
+PROBLEM = re.compile(r"(서명|결제서).{0,20}(확인되지|검증되지|안 맞|틀)|결제\s*(를\s*)?못|환불|불량|돈만|정산이?\s*안")
+GENERIC = "어떤 가구나 가전이 필요하신지"
+SKU_RE = re.compile(r"(?<![A-Za-z0-9])G[0-9a-fA-F]{8}(?![0-9a-fA-F])")   # Korean right after the code ("G…인")
+
+
+def talk_review(talks, hour):
+    """Where the shop's answers failed a customer: a wish to buy with no checkout issued, the same generic question
+    asked again (or asked when the customer had named a product code), and complaints. Reads data/checkouts.jsonl
+    ('at' per checkout) beside logs/talk.jsonl ('ts' when the answer went out)."""
+    issued = []
+    try:
+        with open(AGENT_DIR / "data" / "checkouts.jsonl", encoding="utf-8") as f:
+            for line in f:
+                try:
+                    issued.append(float(json.loads(line).get("at") or 0))
+                except (ValueError, TypeError, AttributeError):
+                    continue
+    except OSError:
+        pass
+    buys = [r for r in talks if BUY.search(str(r.get("text") or ""))]
+    missed = [r for r in buys if not any(r.get("ts", 0) - 120 <= a <= r.get("ts", 0) + 5 for a in issued)]
+    generic = [r for r in talks if GENERIC in str(r.get("reply") or "")]
+    seen, again, with_code = {}, [], []
+    for r in sorted(generic, key=lambda x: x.get("ts", 0)):
+        who = str(r.get("from"))
+        if who in seen and r.get("ts", 0) - seen[who] < 1800:
+            again.append(r)
+        seen[who] = r.get("ts", 0)
+        if SKU_RE.search(str(r.get("text") or "")):
+            with_code.append(r)
+    problems = [r for r in talks if PROBLEM.search(str(r.get("text") or ""))]
+
+    def ex(rows, n=2):
+        return [f"  - {datetime.datetime.fromtimestamp(r.get('ts', 0), KST):%H:%M} 손님: {hide(r.get('text'))[:90]!r} "
+                f"→ 답: {hide(r.get('reply'))[:70]!r}" for r in rows[-n:]]
+    lines = ["", "### 대화 실패 점검", f"- 사겠다는 말 {len(buys)}건, 결제서가 나가지 않은 것 {len(missed)}건", *ex(missed),
+             f"- 일반 질문으로 되물은 답 {len(generic)}건: 같은 손님에게 30분 안에 다시 물은 것 {len(again)}건, "
+             f"상품 코드를 말했는데 되물은 것 {len(with_code)}건", *ex(again + with_code),
+             f"- 문제·불만으로 보이는 말 {len(problems)}건", *ex(problems)]
+    flags = []
+    recent = [r for r in missed if r.get("ts", 0) >= hour]
+    if recent:
+        flags.append(f"최근 1시간 구매 의사를 놓친 대화 {len(recent)}건")
+    if [r for r in again + with_code if r.get("ts", 0) >= hour]:
+        flags.append("최근 1시간 손님에게 불필요하게 되물은 답이 있음")
+    return lines, flags
+
+
 def service(name):
     try:
         r = subprocess.run(["systemctl", "is-active", name], capture_output=True, text=True)
@@ -243,8 +293,8 @@ def check():
         a2a = "a2a" in str(p.get("handles"))
         has_a2a = has_a2a or a2a
         n = used.get(d.name, 0) + (by.get(d.name, 0) if a2a else 0)
-        out.append(f"| {d.name} | v{perm.get('version', '?')} | {'통과' if lf.get('passed') else '실패' if lf else '?'} "
-                   f"| {', '.join(bits) or '-'} | {n} |")
+        last = "통과" if lf.get("passed") else f"v{lf.get('version')} 실패, 이전 판 사용 중" if lf else "?"
+        out.append(f"| {d.name} | v{perm.get('version', '?')} | {last} | {', '.join(bits) or '-'} | {n} |")
     if not tools:
         out.append("| (아직 없음) | | | | |")
     fails = [r for r in forges if r.get("ts", 0) >= day and not r.get("passed")]
@@ -254,7 +304,10 @@ def check():
     out.append("")
 
     out += ["## 손님 대화 (24시간)", f"- 메시지 {len(talks)}건, 지난 1시간 {sum(1 for r in talks if r.get('ts', 0) >= hour)}건",
-            f"- 답한 쪽: {dict(by) or '-'}", ""]
+            f"- 답한 쪽: {dict(by) or '-'}"]
+    lines, talk_flags = talk_review(talks, hour)
+    out += lines + [""]
+    flags += talk_flags
     out += ["## 에이전트의 움직임 (24시간)", f"- 걸음 {len(react)}번, 많이 쓴 것: {used.most_common(8)}", ""]
 
     board = get_json(MARKET.rstrip("/") + "/api/board", 10)
