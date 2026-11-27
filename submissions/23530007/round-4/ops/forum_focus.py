@@ -212,7 +212,7 @@ def build(cfg, now=None):
     # 11-27 21:10 (owner: A/B 주력, "포럼 글도 싹 수정"): the A/B post - our best sellers of the last 24 h held in grade A/B,
     # in order of our sales, each at its cheapest A/B quote of the last hour that is not below cost x1.05 (the posted price
     # is held by the price lock). Names from forum_leaders.short, else aliases display.
-    abtext, pmap_ab = "", {}
+    abtext, pmap_ab, mix, pmap_mix = "", {}, "", {}
     try:
         db2 = sqlite3.connect(f"file:{cfg['state_dir']}/market.db?mode=ro", uri=True)
         mine = set()
@@ -244,15 +244,44 @@ def build(cfg, now=None):
                 abtext = cand
                 pmap_ab = {k: v for k, v in list(pmap_ab.items())[:i]}
                 break
+        # 11-27 22:05 (owner: "잘 안 팔리는 것도 약간씩 섞어서 새로운 유입"): two A/B items held but unsold for 12 h, rotating
+        # each build, appended as "이런 것도 있어요"; the best sellers shrink to fit 240 characters. Draft until approved.
+        sold12 = Counter()
+        db3 = sqlite3.connect(f"file:{cfg['state_dir']}/market.db?mode=ro", uri=True)
+        for (x,) in db3.execute("select data from ledger where kind='settle' and ts>=?", (now - 12 * 3600,)):
+            x = json.loads(x)
+            if x.get("unit") in mine:
+                sold12[x.get("sku")] += 1
+        db3.close()
+        slow = []
+        for s_ in sorted({u.get("sku") for u in inv if str(u.get("grade") or "")[:1] in ("A", "B")}):
+            if sold12[s_] or s_ in sold24:
+                continue
+            us = [u for u in inv if u.get("sku") == s_ and str(u.get("grade") or "")[:1] in ("A", "B")
+                  and cprice.get(u.get("unit")) and cprice[u["unit"]] >= ucost.get(u["unit"], 0) * 1.05]
+            if us:
+                u = min(us, key=lambda u: cprice[u["unit"]])
+                slow.append((s_, f"{short.get(s_) or disp.get(s_) or short_name(names.get(s_))} {cprice[u['unit']]:,}원", cprice[u["unit"]]))
+        mix, pmap_mix = "", {}
+        if slow:
+            k0 = int(now // 300) * 2 % len(slow)
+            pick = [slow[(k0 + j) % len(slow)] for j in range(min(2, len(slow)))]
+            tail = " | 이런 것도 있어요: " + " · ".join(p[1] for p in pick)
+            for i in range(len(aparts), 0, -1):
+                cand = "[yms979 신선 A·B] " + " · ".join(aparts[:i]) + tail + " — 말씀하시면 바로 결제서"
+                if len(cand) <= LIMIT:
+                    mix = cand
+                    pmap_mix = {**{k: v for k, v in list(pmap_ab.items())[:i]}, **{p[0]: p[2] for p in pick}}
+                    break
     except Exception:  # noqa: BLE001
         abtext = ""
-    out = {"built_at": int(now), "in_town": len(town), "clear_text": ctext, "leader_text": ltext, "ab_text": abtext,
+    out = {"built_at": int(now), "in_town": len(town), "clear_text": ctext, "leader_text": ltext, "ab_text": abtext, "ab_mix_draft": mix,
            "dispose_text": dtext if fd.get("live") else "", "dispose_draft": dtext,
            # 11-27 18:00 (owner: "다시 올리고 나서 가격을 바꾸자"): the sku -> price each text promises; the sign tool saves
            # the posted one in state/forum_posted.json and the handler never quotes above it for params.forum_price_lock min
            "price_map": {"clear_text": pmap_clear, "leader_text": pmap_leader, "new_text": pmap_new,
                          "combo_text": {**pmap_new, **pmap_clear}, "dispose_text": pmap_dispose,
-                         "text": {it["sku"]: it["price"] for it in items}, "ab_text": pmap_ab},
+                         "text": {it["sku"]: it["price"] for it in items}, "ab_text": pmap_ab, "ab_mix_draft": pmap_mix},
            "new_text": ntext, "new_text_draft": draft_new,
            # 11-27 15:20 (owner approved): one post with new items and clearance together, 2 of every 3 slots; the third
            # slot alternates leaders and today's needs
