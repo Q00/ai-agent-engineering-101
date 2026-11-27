@@ -49,7 +49,7 @@ CASES = [
     ("사과 2kg 주세요", ["사과"]),
     ("콩나물 1kg 주세요", ["콩나물"]),
     ("칼국수 세트 있어요", ["칼국수"]),
-    ("계란이랑 시금치 주세요", ["계란", "시금치"]),
+    ("계란이랑 시금치 주세요", ["계란|유정란", "시금치"]),
     ("망고 있어요?", []),
     ("청소용 세제 있어요?", []),
     ("결제서 인증서에 grade가 null인데 A등급 맞아요?", "cert"),
@@ -85,7 +85,8 @@ def run(cfg, port=None):
     held_units = set(holds) if isinstance(holds, dict) else set()
 
     def have(word, grades):
-        return [u for u in inv if word.replace(" ", "") in (names.get(u.get("sku")) or "").replace(" ", "")
+        alts = [w.replace(" ", "") for w in word.split("|")]
+        return [u for u in inv if any(a in (names.get(u.get("sku")) or "").replace(" ", "") for a in alts)
                 and str(u.get("grade") or "")[:1] in grades and u.get("unit") not in held_units]
     out = []
     for text, want in CASES:
@@ -123,8 +124,9 @@ def run(cfg, port=None):
                 ab = have(w, ("A", "B"))
                 anyc = have(w, ("C",))
                 lines = [ln for ln in (said or "").split("\n") if re.match(r"\s*\d+\)", ln)]   # numbered offers in the text too
-                offered = [n for n in row["offers"] if n and w.replace(" ", "") in n.replace(" ", "")] + \
-                          [ln for ln in lines if w.replace(" ", "") in ln.replace(" ", "")]
+                alts = [x.replace(" ", "") for x in w.split("|")]
+                offered = [n for n in row["offers"] if n and any(a in n.replace(" ", "") for a in alts)] + \
+                          [ln for ln in lines if any(a in ln.replace(" ", "") for a in alts)]
                 if ab and not offered:
                     row["why"].append(f"'{w}' A/B {len(ab)}개 있는데 안 냄")
                 if not ab and not anyc and first and len(want) == 1 and w.replace(" ", "") not in first.replace(" ", "") \

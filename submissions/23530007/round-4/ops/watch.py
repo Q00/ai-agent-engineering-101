@@ -1583,8 +1583,9 @@ class Watch:
         port = self.run.get("port")
         if not port or self.dry:
             return
-        tools_ = ("a2a_new", "shop_a2a", "a2a_one", "a2a_persona", "a2a_price", "a2a_match", "a2a_state", "a2a_multi")
-        newest = max((p_.stat().st_mtime for t_ in tools_ for p_ in [self.dir / "tools" / t_ / "forge.json"] if p_.exists()), default=0)
+        # any tool except the restock/forum/pulse ones may change answers (11-27: patch_partial changed the handler)
+        skip_ = {"restock", "a2a_forum", "pulse", "forum_post", "forum_raw", "forum_reply", "refund", "chain_check", "fetch"}
+        newest = max((p_.stat().st_mtime for p_ in (self.dir / "tools").glob("*/forge.json") if p_.parent.name not in skip_), default=0)
         forged = newest > ph.get("forge_seen", 0)
         if not forged and now - ph.get("at", 0) < 1800:
             return
