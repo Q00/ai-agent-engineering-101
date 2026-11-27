@@ -103,6 +103,9 @@ def run(cfg, port=None):
         row.update(took=round(took, 1), said=said[:300], offers=[names.get(s, s) for s in skus][:4])
         if ERR.search(said or ""):
             row["why"].append("오류 답")
+        m_ = re.match(r"\s*([가-힣A-Za-z0-9 ]{2,20}?)(는|은)\s*지금 없습니다", said or "")
+        if m_ and any(m_.group(1).replace(" ", "") in (n or "").replace(" ", "") for n in row["offers"]):
+            row["why"].append(f"'{m_.group(1)}' 없다고 하고 같은 상품을 주문서로 냄")
         if re.search(r"G[0-9a-f]{8}", said or ""):
             row["why"].append("상품 코드(SKU)를 손님에게 보임")
         if took > 5:
