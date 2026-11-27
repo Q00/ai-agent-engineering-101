@@ -143,7 +143,13 @@ def flow_targets(c, new, params, now=None):
                 rate = (2 * rate + float(fwd.get(s) or 0) / nh * share) / 3
         else:
             rate = max(ours6[s] / 6, 0.35 * mkt6[s] / 6, float(fwd.get(s) or 0) / nh * share)
-        rate *= float(fl.get("scale") or 1.0)             # 11-27: buy a little more while fresh stock turns over (ramp_scale)
+        # 11-27 14:40 (user, three kinds): staples that bring customers (depth.flow.staples) and goods that keep a month
+        # (>= 700 h, ~100% sold) take the ramped scale; other perishables keep scale_other (1.0): a perishable must sell
+        # 81-86% of what we buy to break even (B margin 0.12 vs cost 0.50 of list), and 2-4 day food sold 74-79% today
+        if s in set(fl.get("staples") or []) or (hrs and hrs >= 700):
+            rate *= float(fl.get("scale") or 1.0)
+        else:
+            rate *= float(fl.get("scale_other") or 1.0)
         want = max(2 if s in top else 1, math.ceil(rate * h))
         short = max(0, want - fresh[s])
         # 11-27 (user): customers rarely buy food with under 37% of its life left (market p10 of life left at sale; eggs
