@@ -18,3 +18,12 @@ def test(run, kit):
     assert g['compose']({'args': {}, 'options': [], 'body': [], 'lines': L, 'missing': [], 'd': {'advice': cond}}) == cond
     assert '지금 드릴 수 있는 것' in g['compose']({'args': {}, 'options': [], 'body': [], 'lines': L, 'missing': [], 'd': {'advice': '손님께 귀리를 권하세요'}})
     assert g['compose']({'args': {}, 'options': [o], 'body': [], 'd': {'advice': cond}}).count('떨이만 있습니다') == 1
+    g['match_lines'] = lambda text, lines: {i: [(1, x)] for i, x in enumerate(lines) if x['name'][:2] in text}
+    r = g['compose']({'args': {}, 'options': [], 'body': [], 'lines': L, 'missing': [], 't': '시금치 있나요', 'd': {'intent': 'buy'}})
+    assert r.startswith('말씀하신 품목의 지금 재고입니다') and '시금치 1kg · 인증 등급 C · 남은 기한 약 5시간 · 1,000크레딧' in r and '햅쌀' not in r
+    r = g['compose']({'args': {}, 'options': [], 'body': [], 'lines': L, 'missing': [], 't': '가족이 먹을 사과 찾아요', 'd': {'intent': 'browse'}})
+    assert r == '찾으시는 품목은 지금 진열에 없습니다.'
+    r = g['compose']({'args': {}, 'options': [], 'body': [], 'lines': L, 'missing': [], 't': '둘이 한 끼 먹을 라면 주세요', 'd': {'intent': 'buy'}})
+    assert r.startswith('찾으시는 품목은 지금 진열에 없습니다.') and '햅쌀 5kg' in r
+    assert '지금 드릴 수 있는 것' in g['compose']({'args': {}, 'options': [], 'body': [], 'lines': L, 'missing': [], 't': '안녕하세요', 'd': {'intent': 'chat'}})
+    del g['match_lines']
