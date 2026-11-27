@@ -245,7 +245,7 @@ def build(cfg, now=None):
                 pmap_ab = {k: v for k, v in list(pmap_ab.items())[:i]}
                 break
         # 11-27 22:05 (owner: "잘 안 팔리는 것도 약간씩 섞어서 새로운 유입"): two A/B items held but unsold for 12 h, rotating
-        # each build, appended as "이런 것도 있어요"; the best sellers shrink to fit 240 characters. Draft until approved.
+        # each build, appended as "이런 것도 있어요"; the best sellers shrink to fit 240 characters. Owner approved 11-27 22:10.
         sold12 = Counter()
         db3 = sqlite3.connect(f"file:{cfg['state_dir']}/market.db?mode=ro", uri=True)
         for (x,) in db3.execute("select data from ledger where kind='settle' and ts>=?", (now - 12 * 3600,)):
@@ -275,13 +275,13 @@ def build(cfg, now=None):
                     break
     except Exception:  # noqa: BLE001
         abtext = ""
-    out = {"built_at": int(now), "in_town": len(town), "clear_text": ctext, "leader_text": ltext, "ab_text": abtext, "ab_mix_draft": mix,
+    out = {"built_at": int(now), "in_town": len(town), "clear_text": ctext, "leader_text": ltext, "ab_text": abtext, "ab_mix": mix,
            "dispose_text": dtext if fd.get("live") else "", "dispose_draft": dtext,
            # 11-27 18:00 (owner: "다시 올리고 나서 가격을 바꾸자"): the sku -> price each text promises; the sign tool saves
            # the posted one in state/forum_posted.json and the handler never quotes above it for params.forum_price_lock min
            "price_map": {"clear_text": pmap_clear, "leader_text": pmap_leader, "new_text": pmap_new,
                          "combo_text": {**pmap_new, **pmap_clear}, "dispose_text": pmap_dispose,
-                         "text": {it["sku"]: it["price"] for it in items}, "ab_text": pmap_ab, "ab_mix_draft": pmap_mix},
+                         "text": {it["sku"]: it["price"] for it in items}, "ab_text": pmap_ab, "ab_mix": pmap_mix},
            "new_text": ntext, "new_text_draft": draft_new,
            # 11-27 15:20 (owner approved): one post with new items and clearance together, 2 of every 3 slots; the third
            # slot alternates leaders and today's needs

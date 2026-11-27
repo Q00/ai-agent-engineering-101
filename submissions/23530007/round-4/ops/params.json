@@ -1091,10 +1091,10 @@
   "_doc": "user 11-26 단골 덤 A/B: customers with 3+ purchases from us are split by name (a2a_member me_arm); arm 1 gets 3% off with '단골 가격' said; arm 0 the usual price. reserve off (no unit holds)."
  },
  "referral": {
-  "on": false,
+  "on": true,
   "discount": 0.03,
   "max_total": 0.05,
-  "_doc": "user 11-26 neighbour referral codes; rules R1-R8 in ops/referral.py; state/referral.json is the handler's source; switch on after the loyal bonus A/B result"
+  "_doc": "user 11-26 neighbour referral codes; rules R1-R8 in ops/referral.py; state/referral.json is the handler's source; switch on after the loyal bonus A/B result | owner 11-27 22:10 '다해': on (codes to our buyers, 3% off one A/B item for the new customer and one for the owner per new buyer)"
  },
  "infodesk": {
   "repost_approved": false,
@@ -1279,7 +1279,7 @@
   "why": "owner 11-27 16:25: 2-day vegetables bought today go into the clearance part of the combined post first"
  },
  "forum_focus_rotation": [
-  "ab_text",
+  "ab_mix",
   "dispose_text",
   "ab_text",
   "text"
@@ -1294,5 +1294,10 @@
  "forum_price_lock": {
   "minutes": 30,
   "why": "owner 11-27 18:00: a posted price holds for 30 min (customers saw a lower price on the forum than in the checkout); price changes show up with the next post"
+ },
+ "reply_review": {
+  "on": true,
+  "line": "만족하셨다면 포럼에 한 줄 남겨 주세요. 이웃분들께 큰 도움이 돼요.",
+  "why": "owner 11-27 22:10: customers choose shops from forum posts; returning buyers get this line once a KST day"
  }
 }
