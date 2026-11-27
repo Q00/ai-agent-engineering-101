@@ -419,6 +419,21 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     # is lifted. Spending follows sales by itself: a line is only target minus the A/B units standing there. The unit cap
     # is where a unit stops paying when one in four is drawn at C (C nets about 0.8 of an A/B unit here), not cost + 10%.
     by_sku = {t["sku"]: t for t in top}
+    # The last word on a line is a judgment, not a count (owner 11-27 10:55). Every rule above looks at one number (A/B
+    # units on the shelf) and rice passed it four times in an hour. The judgment asks what the last six hours say about
+    # this SKU as a whole: what we bought of it against what customers took, any grade. Bought more than sold by the
+    # target or more: the shelf is not short, it is not selling, and another unit is not the answer.
+    b6, s6all, judgment = {}, {}, {}
+    try:
+        for line in (root / "data" / "book.jsonl").read_text(encoding="utf-8").splitlines()[-3000:]:
+            try: r = json.loads(line)
+            except ValueError: continue
+            if r.get("type") == "supply" and r.get("status") == "bought" and r.get("ts", 0) > now - 6 * 3600:
+                b6[r.get("sku")] = b6.get(r.get("sku"), 0) + int(r.get("qty") or 0)
+        for ts, sk, _g, _n in json.loads((root / "hq" / "cash_state.json").read_text(encoding="utf-8")).get("sold", []):
+            if ts > now - 6 * 3600: s6all[sk] = s6all.get(sk, 0) + 1
+    except (OSError, ValueError):
+        pass
     if focus: cap_window = int(st.get("max_per_window", 100000))
     for sku in focus:
         t, mine = by_sku.get(sku), ours.get(sku) or {}
@@ -426,6 +441,10 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
             skipped[sku] = "focus: no market sale in six hours to price it by"; continue
         target = min(int(st.get("focus_max_units", 99)), max(2, math.ceil(float(st.get("focus_share", 0.10)) * t["sold"])))   # owner 11-27: at most 2; a unit that waits ages from B to C
         if 0 < shelf.get(sku, 0) <= int(st.get("short_shelf_hours", 24)): target = min(target, 2)   # keeps a day: never deep
+        over = b6.get(sku, 0) - s6all.get(sku, 0)
+        judgment[sku] = {"bought_6h": b6.get(sku, 0), "sold_6h": s6all.get(sku, 0), "target": target, "verdict": "hold" if over >= target else "may buy"}
+        if over >= target:
+            skipped[sku] = f'judgment: bought {b6.get(sku, 0)} and sold {s6all.get(sku, 0)} in six hours; it is not short, it is not selling'; continue
         if c_long.get(sku, 0) >= 2:                      # owner 11-27 10:50: rice was bought 4 times in an hour toward 2 A/B units
             # while 5 C units of it with 247 h left stood unsold; part of every draw lands at C and the target never filled
             skipped[sku] = f'focus: {c_long[sku]} C units with a day or more left are unsold: sell those first'; continue
@@ -499,7 +518,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
                       else "new: sells often at other shops"})
         if asked and t["sku"] not in ours and t["sku"] not in sold_out and t["sku"] not in selling: trials += 1
     return {"generated_at": int(now), "valid_seconds": 2400, "by": "HQ marketing rule (no model)",
-            "focus": focus, "skipped": {**{k: f'{str((catalog or {}).get(k, {}).get("name"))[:18]}: ' + ("not a focus SKU: the shelf is sold, nothing new is bought" if focus else "not in the six-hour market sales sheet") for k in (sold_out | set(selling))
+            "focus": focus, "judgment": judgment, "skipped": {**{k: f'{str((catalog or {}).get(k, {}).get("name"))[:18]}: ' + ("not a focus SKU: the shelf is sold, nothing new is bought" if focus else "not in the six-hour market sales sheet") for k in (sold_out | set(selling))
                              if k not in skipped and all(i["sku"] != k for i in items)}, **{k: v for k, v in skipped.items() if all(i["sku"] != k for i in items)}},
             "max_total_credits": cap_window, "revenue_6h": int(rev6), "bought_6h": int(bought6), "spend_ratio": spend_ratio, "cash_round": int(cash_round),
             "core": sorted(core), "projection": {"market_trend": round(trend, 2), "demand_in_6h": int(potential), "may_spend_6h": int(spend_ratio * potential),
