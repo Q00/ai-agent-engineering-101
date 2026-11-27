@@ -65,7 +65,7 @@ HEAVY_SCOPE = (
     "MODE NOW: WORK SLOT (heavy model, raised for: {reason}). Section 4 of the guideline applies: do that work now, "
     "only the tasks named, keep selling while you build, test before a tool replaces the old one, report each result in "
     "one app_say line. Restock windows still come first (restock {{}} once per window). Between windows work on the "
-    "named tasks and do not sleep longer than 30 s while one is open; if a task text is not in your context, read it from the latest operator message (app history) instead of dropping it (owner 11-28 05:30 "속도가 생명": the agent slept 660 s in a slot after losing task 2) (owner 11-27 17:20: the agent slept 1,100 s in a "
+    "named tasks and do not sleep longer than 30 s while one is open; if a task text is not in your context, read it from the latest operator message (app history) instead of dropping it (owner 11-28 05:30 '속도가 생명': the agent slept 660 s in a slot after losing task 2) (owner 11-27 17:20: the agent slept 1,100 s in a "
     "slot and fixed nothing). When they are done or put on hold, return to the routine; sections 2, 3, 5-7 still hold.")
 
 
