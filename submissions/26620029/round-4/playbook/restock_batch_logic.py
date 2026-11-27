@@ -5,7 +5,7 @@ import json, pathlib, time, httpx
 # MAX_UNITS 150 until 11-27 08:10: 19 h of selling lost 7.6만 (expiry 6.7만 > gross 4.0만)
 # 11-27 09:00 user: fewer units per item, more items. MAX_NEW 8 -> 12 kinds a window, at most PER_SKU units of a kind
 MAX_UNITS, SOFT, CORE, MAX_NEW, REC = 90, 70, 20, 12, "state/restock_batch.json"
-PER_SKU, CEILING = 3, 130   # 2 until 11-27 17:25 (tofu)
+PER_SKU, CEILING = 5, 130   # 2 until 11-27 17:25 (tofu), 3 until 11-28 04:00 (eggs)
 
 def run(args, kit):
     sim = args.get("_sim") if kit.testing else None
@@ -83,7 +83,8 @@ def run(args, kit):
     if over:   # only sold-out kinds we sold in the last 12 h, one each
         # 10:25: eggs (13 a day) sold out again between windows with one unit: a kind sold 4+ in 12 h keeps 2
         # 17:25: tofu (8+ in 12 h) was on someone's checkout whenever the next customer asked: 3 of those
-        want = {c["sku"]: (3 if sold12.get(c["sku"], 0) >= 8 else 2 if sold12.get(c["sku"], 0) >= 4 else 1) for c in cands if sold12.get(c["sku"], 0) > 0}
+        # 11-28 04:00: eggs and 그릭요거트 sold out between windows at 44 checkouts in 30 min: 12+ in 12 h keeps 5
+        want = {c["sku"]: (5 if sold12.get(c["sku"], 0) >= 12 else 3 if sold12.get(c["sku"], 0) >= 8 else 2 if sold12.get(c["sku"], 0) >= 4 else 1) for c in cands if sold12.get(c["sku"], 0) > 0}
         for s in cj.get("low_margin", []):   # 11-27 19:35 user: kinds that earn little get one unit
             if s in want: want[s] = 1
         hi = cj.get("first", [])             # the best earners first
