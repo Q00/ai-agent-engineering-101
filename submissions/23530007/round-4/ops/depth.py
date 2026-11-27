@@ -91,6 +91,26 @@ def flow_targets(c, new, params, now=None):
             mkt6[c.sku(d)] += 1
             if w == c.me:
                 ours6[c.sku(d)] += 1
+    # 11-27 21:00 (owner: "A가 3개 팔리면 A를 3개 정도 매입"): replacement buying. Per SKU, what we sold in grade A/B in the
+    # last replace.hours minus what we bought of it in the same hours is the most a window may buy, so stock only replaces
+    # sales and unsold units (which age into C) are not topped up
+    rp = ((params.get("depth") or {}).get("flow") or {}).get("replace") or {}
+    sold_ab, bought = Counter(), Counter()
+    if rp.get("on"):
+        rh = float(rp.get("hours", 1)) * 3600
+        for ts, w, d in c.settles:
+            if ts >= now - rh and w == c.me and c.sku(d) and str(d.get("grade") or "")[:1] in ("A", "B"):
+                sold_ab[c.sku(d)] += 1
+        try:
+            import sqlite3
+            db_ = sqlite3.connect(f"file:{c.cfg['state_dir']}/market.db?mode=ro", uri=True)
+            for (x,) in db_.execute("select data from ledger where kind='supply' and ts>=?", (now - rh,)):
+                x = json.loads(x)
+                if x.get("shop") == c.cfg.get("name", "yms979"):
+                    bought[x.get("sku")] += int(x.get("qty") or len(x.get("units") or []))
+            db_.close()
+        except Exception:  # noqa: BLE001
+            pass
     qmax = int((params.get("plan") or {}).get("qty_max") or 4)
     top = set((params.get("depth") or {}).get("top_fresh") or TOP_FRESH)
     # 11-27 00:20 (user: run-out cycles, homes, weather, payday): ops/needs.py's forward demand (expected market units in
@@ -185,6 +205,12 @@ def flow_targets(c, new, params, now=None):
         if fo.get("on") and ours24[s] < int(fo.get("min_sold_24h", 3)) and s not in set(fl.get("staples") or []) \
                 and s not in set((fl.get("h24_allow") or {})):
             short = 0
+        if rp.get("on"):
+            cap_ = max(0, sold_ab[s] - bought[s])
+            # a staple with no fresh unit left keeps one on the shelf, so customers who come for it are not turned away
+            if not fresh[s] and s in set(fl.get("staples") or []):
+                cap_ = max(cap_, 1)
+            short = min(short, cap_)
         out[s] = held[s] + min(qmax, short)
         # 11-27 (user: "채움용 생수 매입 상한"): goods that keep a month (water, snacks) were bought on 0.35 x the MARKET
         # rate: water held 22 while we sold 5 in 48 h (23 bought), 600k+ of slow cost. Hold at most x times our own 48 h
