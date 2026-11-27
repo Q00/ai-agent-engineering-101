@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 897,
+  "version": 900,
   "price": {
     "long_life": {
       "d14": 0.96,
@@ -63,23 +63,16 @@
         "C": 0.445,
         "B": 0.616,
         "*": 0.624,
-        "n": 21,
+        "n": 24,
         "by": "골목상회",
         "A": 0.679
       },
       "G82c2dc86": {
         "B": 0.573,
         "*": 0.6,
-        "n": 15,
+        "n": 16,
         "by": "ddolcom 만물상",
         "A": 0.698
-      },
-      "G08f8a849": {
-        "A": 0.932,
-        "*": 0.932,
-        "n": 12,
-        "by": "정직한 Daintlab마트",
-        "B": 0.932
       },
       "G0746760c": {
         "A": 0.74,
@@ -87,6 +80,13 @@
         "*": 0.64,
         "n": 0,
         "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
+      },
+      "G08f8a849": {
+        "A": 0.932,
+        "*": 0.932,
+        "n": 12,
+        "by": "정직한 Daintlab마트",
+        "B": 0.932
       },
       "G35745411": {
         "B": 0.558,
@@ -132,13 +132,6 @@
         "n": 5,
         "by": "골목상회"
       },
-      "G010b96aa": {
-        "A": 0.71,
-        "B": 0.61,
-        "*": 0.61,
-        "n": 0,
-        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
-      },
       "G5c96ee78": {
         "A": 0.68,
         "B": 0.6,
@@ -152,11 +145,12 @@
         "n": 4,
         "by": "골목상회"
       },
-      "Gbdf2bd7b": {
-        "A": 0.78,
-        "*": 0.78,
-        "n": 3,
-        "by": "SUNGJINHO"
+      "G6e208aec": {
+        "A": 0.68,
+        "B": 0.6,
+        "*": 0.6,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
       },
       "G0467ce40": {
         "A": 0.86,
@@ -165,17 +159,23 @@
         "n": 0,
         "by": "review 11-27 23:40: 씻어나온쌀 5kg sold A 19,467-20,610 and B 14,198-17,630 market-wide in 14 h; the forum-price ratchet had it at 13,620 (cost + 8%). A cap 0.84 = 19,240, B cap 0.72 = 16,490"
       },
+      "G010b96aa": {
+        "A": 0.71,
+        "B": 0.61,
+        "*": 0.61,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
+      },
       "Ge7c7a1f6": {
         "*": 0.582,
         "n": 3,
         "by": "thisjonghoon",
         "B": 0.582
       },
-      "G5e48d6a2": {
-        "B": 0.697,
-        "*": 0.697,
+      "Gbdf2bd7b": {
+        "*": 0.78,
         "n": 2,
-        "by": "골목상회"
+        "by": "SUNGJINHO"
       },
       "Gb6e54bed": {
         "*": 0.762,
@@ -286,13 +286,6 @@
         "n": 0,
         "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
       },
-      "G6e208aec": {
-        "A": 0.68,
-        "B": 0.6,
-        "*": 0.6,
-        "n": 0,
-        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
-      },
       "G0e7161d7": {
         "A": 0.81,
         "B": 0.73,
@@ -355,42 +348,42 @@
         "*": 0.77,
         "n": 0,
         "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
+      },
+      "G4e4eabdb": {
+        "A": 0.95,
+        "B": 0.85
       }
     },
     "match_gap": 0.02,
     "match_min_margin": 1.1,
     "market_avg": {
-      "G010b96aa": {
-        "avg": 4510,
-        "n": 5
-      },
       "G08f8a849": {
-        "avg": 17960,
-        "n": 19
-      },
-      "Gab7c8b3d": {
-        "avg": 7490,
-        "n": 25
+        "avg": 17930,
+        "n": 18
       },
       "G159be1f8": {
-        "avg": 2530,
-        "n": 25
+        "avg": 2560,
+        "n": 28
       },
       "G0746760c": {
-        "avg": 2720,
-        "n": 26
+        "avg": 2730,
+        "n": 27
       },
       "G82c2dc86": {
-        "avg": 5820,
-        "n": 16
+        "avg": 5870,
+        "n": 17
       },
       "G02f9f99c": {
-        "avg": 8480,
-        "n": 9
+        "avg": 7850,
+        "n": 10
       },
       "G35745411": {
         "avg": 6270,
         "n": 12
+      },
+      "Gab7c8b3d": {
+        "avg": 7590,
+        "n": 31
       },
       "G3c4127d8": {
         "avg": 4470,
@@ -421,8 +414,8 @@
         "n": 6
       },
       "Ge7c7a1f6": {
-        "avg": 21340,
-        "n": 8
+        "avg": 20850,
+        "n": 9
       },
       "Gee21123c": {
         "avg": 9130,
@@ -676,11 +669,11 @@
     "floor": 400000,
     "ceiling": 1200000,
     "wallet_reserve": 1500000,
-    "fast_budget": 110000,
+    "fast_budget": 500000,
     "fast_top": 0,
     "fast_cover_hours": 2,
     "fast_share": 0.33,
-    "window_budget": 110000,
+    "window_budget": 300000,
     "flow": {
       "min_window": 100000,
       "cash_ok": 5050000,
@@ -727,7 +720,7 @@
     "stale_c_mode": "optin"
   },
   "forum_minutes": 5,
-  "updated": "2026-11-28T03:39:18+09:00",
+  "updated": "2026-11-28T03:50:15+09:00",
   "updated_by": "pricer",
   "shelf": {
     "min_units": 120,
@@ -2556,8 +2549,14 @@
     "repost_off": "11-27 정리: 정보 창구 공지 1시간마다 재게시 중단 (판매 0건, 포럼 간판 자리를 차지)"
   },
   "card": {
-    "description": "신선한 A·B등급 위주로, 계란 20구·취나물·총각김치·시금치·쌀·둥굴레차를 20분마다 조금씩 새로 들여놓습니다. 등급과 남은 기한은 시간 단위로 있는 그대로 알려 드립니다. 여러 가지를 말씀하시면 목록을 드리고 주문서는 하나씩, '다음'이라고 하시면 이어서 드립니다(buy에는 가게 이름만).",
-    "_doc": "owner-approved card text (11-27 00:50); ops/card.py uses it as is"
+    "description": "쌀(새청무·씻어나온쌀 5kg, 백미·현미 2kg)과 크리넥스, 둥굴레차처럼 오래 두고 쓰는 것을 A·B등급 위주로 20분마다 들여놓습니다. 등급과 남은 기한은 있는 그대로 알려 드립니다. 여러 가지를 말씀하시면 목록을 드리고 주문서는 하나씩, '다음'이라고 하시면 이어서 드립니다(buy에는 가게 이름만).",
+    "_doc": "owner-approved card text (11-27 00:50); ops/card.py uses it as is",
+    "appliance": {
+      "skus": [
+        "G4e4eabdb"
+      ],
+      "prefix": "가전: 삼성 냉장고 RT31CG562 새 제품 A등급(무료설치 상품, 72시간 보증). "
+    }
   },
   "forum": {
     "_doc": "owner-approved featured staples for the forum sign (11-27 00:50); tools/a2a_forum fo_feat reads it; shown only when held A/B and not marked down"
@@ -2807,5 +2806,12 @@
     "list": 649000,
     "price": null,
     "_doc": "owner 11-28 04:10 approved text; price is set by the operator from a real probe once the fridge is on the shelf"
+  },
+  "warranty_sku": {
+    "G4e4eabdb": 72,
+    "_doc": "owner 11-28 04:30: checkouts of these SKUs carry warranty_hours; a valid broken record for our sale inside it is refunded once (owner-approved)"
+  },
+  "goods_note": {
+    "G4e4eabdb": "새 제품 · 삼성 무료설치 상품 · 모델 RT31CG562 · 72시간 보증"
   }
 }

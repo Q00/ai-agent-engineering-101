@@ -83,7 +83,13 @@ def describe(cfg, now=None):
         tags.append(f"진열 {units // 10 * 10}개 이상")
     head = (f"[{' · '.join(tags)}] " if tags else "") + (" · ".join(items) + ". " if items else "")
     # 11-27 00:50 (user approved the exact text: "그 문안대로 둘 다 바꿔줘"): the owner's card text, when set, is used as is
-    fixed = (json.loads((Path(__file__).resolve().parent / "params.json").read_text(encoding="utf-8")).get("card") or {}).get("description")
+    card_p = (json.loads((Path(__file__).resolve().parent / "params.json").read_text(encoding="utf-8")).get("card") or {})
+    fixed = card_p.get("description")
+    # 11-28 04:30 owner ("보증 붙이고 다 진행해줘"): while an appliance in card.appliance.skus is on our shelf, the card
+    # leads with it (prefix), so customers with a broken appliance can find us; nothing is claimed without the unit
+    ap_ = card_p.get("appliance") or {}
+    if fixed and ap_.get("prefix") and any(ours.get(k) for k in ap_.get("skus") or []):
+        fixed = ap_["prefix"] + fixed
     if fixed:
         return {"description": fixed, "items": items, "tags": tags, "deals_24h": dict(deals.most_common(3)), "units": units}
     return {"description": head + BODY, "items": items, "tags": tags, "deals_24h": dict(deals.most_common(3)), "units": units}
