@@ -57,6 +57,9 @@ def test(run, kit):
     sim["catalog"]["S7"] = 9900
     rx = run({"text": "고등어 있어요?", "_sim": sim, "_now": now}, kit)
     assert rx["data"]["price"] == max(round(5000 * 0.3), 300), rx            # 3 h left: salvage price
+    rn = run({"text": "찌개에 쓸 두부나 콩 제품 있나요?", "_sim": sim, "_now": now}, kit)
+    assert "두부" in rn.get("reply", "") and rn.get("data"), rn                  # "두부나" is 두부
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     rk = run({"text": "공부할 때 먹을 과자 있나요?", "_sim": sim, "_now": now}, kit)
     assert rk["data"]["sku"] == "S6", rk                                       # found by its category
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)

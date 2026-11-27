@@ -1,7 +1,7 @@
 import hashlib, json, pathlib, re, time, uuid, httpx
 RES, CAT, HOLD = "state/reserved.json", "state/catalog_cache.json", 300   # 900 until 11-26 02:55: 9 of 10 checkouts went unpaid and held the stock, a customer was told we had no eggs while we held 5
 DEFER = ("환불", "고장", "불량", "상했", "썩", "불만", "항의", "돌려", "취소")
-SYN = {"달걀": "계란", "에그": "계란", "물": "생수", "알타리": "총각김치", "요구르트": "요거트", "쌀": "쌀", "빵": "빵", "떡": "떡", "귤": "감귤", "밥": "밥"}   # one-syllable foods
+SYN = {"달걀": "계란", "에그": "계란", "물": "생수", "알타리": "총각김치", "요구르트": "요거트", "쌀": "쌀", "빵": "빵", "떡": "떡", "귤": "감귤", "밥": "밥", "차": "차", "콩": "콩", "김": "김"}   # one-syllable foods
 STOP = set("있어요 있나요 있어 얼마 얼마예요 가격 재고 살게요 주세요 구매 결제 오늘 내일 저녁 아침 점심 정도 혹시 그리고 하나 필요 필요해요 있으면 사장님 안녕하세요 감사합니다 등급 유통기한 남은 언제까지 먹을 거예요".split())
 
 def sale_price(listed, cost, grade, hours, haggle=False):
@@ -77,7 +77,8 @@ def words(t):
     t = re.sub(r"(\S+)\s*(말고|빼고|말구|제외하고)", " ", t)       # "사과 말고": not apples (11-26 10:28)
     out = []
     for w in re.findall(r"[가-힣A-Za-z0-9]+", t):
-        w = re.sub(r"(이나|이랑|하고|으로|은|는|이|가|을|를|도|만|요|랑|로|좀)$", "", w)
+        w = re.sub(r"(이나|이랑|하고|으로|에서|은|는|이|가|을|를|도|만|요|랑|로|좀|에)$", "", w)   # not 와/과: "사과" lost its 과
+        if len(w) >= 3: w = re.sub(r"나$", "", w)   # "커피나", "두부나" (11-27 11:25: both answered "we have none")
         if re.search(r"\d", w): continue                    # "2kg", "300g", "20구" match too many names
         if w in SYN or (len(w) >= 2 and w not in STOP and w not in GENERIC): out.append(SYN.get(w, w))   # '제품' had matched 계란/유제품
     return out
