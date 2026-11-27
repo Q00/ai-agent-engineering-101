@@ -9,6 +9,14 @@ from strategy.buy_plan import validate, INTERVAL, TTL, MAX_BUDGET
 
 kit=load_kit()
 
+# Keep the kit's action envelope, but do not request private reasoning output.
+# The same public-label format is already used by the on-demand debugger.
+RESPONSE_FORMAT = kit.FORMAT.replace('<your reasoning>', '<brief public action label>') + (
+    '\nFor this analyst, thought is only a short public action label, such as '
+    '"Update purchase candidates". Do not output private reasoning or chain of thought. '
+    'Each target.reason is a concise recommendation summary based on the cited demand evidence, '
+    'not a reasoning transcript. Return only the requested write_note plan; no tool execution.')
+
 
 def gather(root, ctx, now):
     raw=read(Path(root)/'state/shop/evidence_raw.json',{})
@@ -91,7 +99,7 @@ class AnalystMind(kit.Mind):
             +json.dumps({'inputs':inputs,'budget':budget,'current_context':context,
                 'last_flow':read(Path(self.root)/'.local/shop-flow.json',{}).get('last'),
                 'inventory':[{k:u.get(k) for k in ('id','sku','cost','grade','available')} for u in data.get('units',[])]},ensure_ascii=False))
-        move=json.loads(self.model.complete([{'role':'system','content':kit.WORLD+'\n'+kit.FORMAT},
+        move=json.loads(self.model.complete([{'role':'system','content':kit.WORLD+'\n'+RESPONSE_FORMAT},
             {'role':'user','content':prompt}],timeout=180))
         if move.get('action')!='write_note': return {'status':'model_held'}
         targets=move.get('args',{}).get('targets');validate(targets,inputs,budget)

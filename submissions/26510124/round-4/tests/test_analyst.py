@@ -135,6 +135,9 @@ class AnalystTests(unittest.TestCase):
             restarted=AnalystMind(self.owner,analyst.model)
             self.assertEqual(restarted.work()['status'],'scheduled')
         self.assertEqual(len(calls),1)
+        self.assertNotIn('<your reasoning>', calls[0][0]['content'])
+        self.assertIn('<brief public action label>', calls[0][0]['content'])
+        self.assertIn('Do not output private reasoning', calls[0][0]['content'])
         self.assertEqual(read_json(self.root/'.local/analyst-state.json')['next_at'],23600)
         prompt=json.loads(calls[0][1]['content'].split('\n',1)[1])
         self.assertEqual(prompt['budget'],41980)
@@ -150,6 +153,20 @@ class AnalystTests(unittest.TestCase):
              patch('strategy.runtime.role_context',return_value='{}'):
             with self.assertRaises(ValueError):analyst.work()
             self.assertEqual(analyst.work()['status'],'scheduled')
+        self.assertEqual((self.root/'.local/buy-plan.json').read_bytes(),original)
+
+    def test_refusal_cooldown_keeps_previous_plan_and_does_not_wake_inventory(self):
+        analyst=self.owner.minds['analyst'];data=startup(20000)
+        analyst.model.outputs=[json.dumps({'thought':'model cooldown','action':'sleep',
+            'args':{'seconds':300,'why':'model_refusal'}})]
+        original=(self.root/'.local/buy-plan.json').read_bytes()
+        with patch('analyst_agent.time.time',return_value=20000), \
+             patch('strategy.runtime.read_evidence',return_value=data), \
+             patch('strategy.runtime.role_context',return_value='{}'), \
+             patch.object(self.owner,'wake_role') as wake:
+            self.assertEqual(analyst.work()['status'],'model_held')
+            self.assertEqual(analyst.work()['status'],'scheduled')
+            wake.assert_not_called()
         self.assertEqual((self.root/'.local/buy-plan.json').read_bytes(),original)
 
 
