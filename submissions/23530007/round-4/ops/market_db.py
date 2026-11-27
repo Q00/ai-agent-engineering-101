@@ -396,6 +396,8 @@ def metrics(cfg, hours=24):
             b = by_shop[who]
             b["deals_24h"] += 1
             b["amount_24h"] += amt
+            if "amount" not in d:                         # 11-28: sealed sale, amount hidden (the app shows "비공개")
+                b["sealed"] = b.get("sealed", 0) + 1
             if ts >= now - 3 * HOUR:
                 b["deals_3h"] += 1
                 b["amount_3h"] += amt

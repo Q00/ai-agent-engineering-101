@@ -526,7 +526,9 @@ def head_to_head(cfg, first):
             if w not in (cfg["name"], first):
                 continue
             x = m.setdefault(w, {"rev": 0, "net": 0, "cogs": 0, "list": 0, "deals": 0, "exp": 0, "lots": 0})
-            if r["kind"] == "settle":
+            if r["kind"] == "settle" and "amount" not in d:   # 11-28: a sealed sale (amount hidden) is counted, not priced
+                x["deals"] += 1; x["sealed"] = x.get("sealed", 0) + 1
+            elif r["kind"] == "settle":
                 a = int(d.get("amount") or 0)
                 x["rev"] += a; x["net"] += a - a // 100 - 210; x["cogs"] += cost.get(d.get("unit"), 0); x["list"] += lp.get(d.get("sku"), 0); x["deals"] += 1
             elif r["kind"] == "expire":
@@ -542,8 +544,8 @@ def head_to_head(cfg, first):
     def val(w, k):
         x, f = m.get(w) or {}, fin.get(w) or {}
         return {"cash": f.get("cash"), "stock_cost": f.get("stock_cost_est"), "shelf": shelf.get(w),
-                "margin_24h": round((x["net"] - x["cogs"]) / x["net"], 3) if x.get("net") else None,
-                "ptl_24h": round(x["rev"] / x["list"], 3) if x.get("list") else None, "expired_24h": x.get("exp", 0),
+                "margin_24h": round((x["net"] - x["cogs"]) / x["net"], 3) if x.get("net", 0) > 0 and not x.get("sealed") else None,
+                "ptl_24h": round(x["rev"] / x["list"], 3) if x.get("list") and not x.get("sealed") else None, "expired_24h": x.get("exp", 0),
                 "lots_24h": x.get("lots", 0), "deals_24h": x.get("deals", 0)}[k]
     out = []
     for k, label, higher, target, can in H2H:

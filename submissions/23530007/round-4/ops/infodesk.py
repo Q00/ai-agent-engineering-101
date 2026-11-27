@@ -93,7 +93,7 @@ def build(cfg, now=None):
         listp = {r["sku"]: r["list_price"] or 0 for r in db.execute("select sku, list_price from catalog")}
         url2name, wallet = _names(db)
         mine = set(S.read_json(cfg["state_dir"] / "status_state.json", {}).get("my_urls") or [])
-        unit_cost, held = {}, defaultdict(set)
+        unit_cost, held, unit_sku = {}, defaultdict(set), {}
         sup, rev, deals24, rev24, exp24, net_in = Counter(), Counter(), Counter(), Counter(), Counter(), Counter()
         sold24, sold6, hour24, price_obs = Counter(), Counter(), Counter(), defaultdict(list)
         lot_units, lot_cost, lot_list, exp_cost_sku = Counter(), Counter(), Counter(), Counter()
@@ -105,6 +105,7 @@ def build(cfg, now=None):
                 sup[n] += int(d.get("total") or 0)
                 for u in d.get("units") or []:
                     unit_cost[u] = (d.get("total") or 0) / max(len(d["units"]), 1)
+                    unit_sku[u] = d.get("sku")
                     held[n].add(u)
                 if ts >= now - 86400:
                     lot_units[d.get("sku")] += int(d.get("qty") or 0)
@@ -134,6 +135,26 @@ def build(cfg, now=None):
                     exp24[n] += int(d.get("cost") or 0)
                     for s in d.get("skus") or []:
                         exp_cost_sku[s] += int(d.get("cost") or 0) / max(len(d.get("skus") or [1]), 1)
+        # 11-28 04:55 (owner: the app showed Kiro's stock at 5.6M for 9 units): some shops' sales are sealed in the ledger
+        # (no unit, no sku), so their units were never removed and every purchase counted as stock forever. The market's
+        # own shelf count per SKU (latest /api/shops snapshot) now caps the units held: the newest units of each SKU
+        # up to that count.
+        try:
+            last_ts = db.execute("select max(ts) from shops").fetchone()[0]
+            shelf_now = {r["name"]: json.loads(r["stock"] or "{}") for r in db.execute("select name, stock from shops where ts=?", (last_ts,))}
+            for n_, us_ in list(held.items()):
+                st_ = shelf_now.get(n_)
+                if st_ is None:
+                    continue
+                by_ = defaultdict(list)
+                for u in us_:
+                    by_[unit_sku.get(u)].append(u)
+                keep_ = set()
+                for sku_, L in by_.items():
+                    keep_.update(L[-int(st_.get(sku_, 0) or 0):] if st_.get(sku_) else [])
+                held[n_] = keep_
+        except Exception as e:  # noqa: BLE001
+            print("infodesk shelf cap", e)
     finally:
         db.close()
     board = [json.loads(x) for x in (cfg["dir"] / "logs" / "board.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]

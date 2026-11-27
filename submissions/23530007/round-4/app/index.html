@@ -1319,7 +1319,7 @@ function renderDash() {
     h += `<section class="card"><h3>잘 팔리는 품목 (시장)</h3>${sell.length ? '<p class="mut">' + sell.map(x => esc(String(x[0])) + ' ×' + int(x[1])).join(', ') + '</p>' : '<p class="none">없음</p>'}</section>`;
     // competitors
     const comp = Array.isArray(mt.competitors) ? mt.competitors : [];
-    if (comp.length) h += `<section class="card span2"><h3>가게별 (최근 3시간)</h3><div class="tbl"><table><thead><tr><th>가게</th><th>거래</th><th>매출</th><th>재고</th></tr></thead><tbody>${comp.map(c => { const o = obj(c); return `<tr><td>${esc(String(o.shop))}</td><td>${int(num(o.deals_3h) || 0)}</td><td>${kr(num(o.amount_3h) || 0)}</td><td>${int(num(o.stock_units) || 0)}</td></tr>`; }).join('')}</tbody></table></div></section>`;
+    if (comp.length) h += `<section class="card span2"><h3>가게별 (최근 3시간)</h3><div class="tbl"><table><thead><tr><th>가게</th><th>거래</th><th>매출</th><th>재고</th></tr></thead><tbody>${comp.map(c => { const o = obj(c); return `<tr><td>${esc(String(o.shop))}</td><td>${int(num(o.deals_3h) || 0)}</td><td>${o.sealed ? '비공개' : kr(num(o.amount_3h) || 0)}</td><td>${int(num(o.stock_units) || 0)}</td></tr>`; }).join('')}</tbody></table></div></section>`;
     // village
     const vl = obj(mt.village);
     if (Object.keys(vl).length) h += `<section class="card"><h3>마을</h3><p class="mut">${esc([vl.weekday, vl.part, vl.weather].filter(Boolean).join(' · '))}${vl.market_day ? ' · <b>장날</b>' : ''}${vl.payday ? ' · <b>월급날</b>' : ''}<br>시장에 나온 손님 ${int(num(vl.in_town) || 0)} · 오고 싶은 집 ${int(num(vl.wanting_to_come) || 0)}</p></section>`;
