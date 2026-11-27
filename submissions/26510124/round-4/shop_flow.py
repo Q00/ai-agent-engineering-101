@@ -3,7 +3,9 @@
 No network, signer, payment implementation or generated tool installation here.
 The ordinary role-toolbox gates revalidate every returned action at execution time.
 """
+from copy import deepcopy
 import json
+import math
 import time
 from pathlib import Path
 
@@ -70,6 +72,80 @@ def preserve_ledger(before, path):
         return  # Unknown shapes are not silently repaired or treated as empty.
 
 
+# These are observation/expiry failures, not evidence that a SKU is unprofitable.
+RETRYABLE_EVALUATIONS = frozenset(('stale_snapshot', 'quote_expired'))
+
+
+def finish_observation(root, before, started, finished):
+    """Called only after a provenance-checked reader completes under the tool lock.
+
+    The whole-ledger read occurred during this call. Its conservative timestamp
+    is the snapshot START, never the current clock or a recent-page timestamp.
+    Preserve a still-valid quote estimate only while all pricing inputs match.
+    """
+    root = Path(root)
+    raw_path = root/'state/shop/evidence_raw.json'
+    path = root/'state/shop/evidence.json'
+    raw, evidence = read(raw_path), read(path)
+    try:
+        at = raw['observed_at']
+        if (type(at) not in (int, float) or not math.isfinite(at)
+                or not math.floor(started) <= at <= finished
+                or evidence['observed_at'] != at
+                or raw['reconciliation']['ledger_complete'] is not True
+                or not isinstance(raw['raw']['ledger'], list)
+                or evidence.get('errors') != []): return False
+        stamp = raw.get('ledger_observed_at')
+        if stamp is None:
+            raw['ledger_observed_at'] = at
+            raw['ledger_timestamp_basis'] = 'verified_full_reader_snapshot_start'
+            save(raw_path, raw)
+        # Do not overwrite an explicit timestamp with a manufactured newer one.
+        if preserve_quote_estimate(root, before, evidence, raw, finished):
+            save(path, evidence)
+        return True
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return False
+
+
+def preserve_quote_estimate(root, before, evidence, raw, now):
+    """Keep evaluation provenance across a reader refresh, not across changed terms."""
+    try:
+        quote = read(Path(root)/'state/shop/supply_quote.json')
+        response = quote['response']; sku = quote['sku']; qid = response['quote']
+        if (quote['status'] != 'quoted' or quote['http_status'] != 402
+                or not 0 <= now-quote['observed_at'] < response['expires_in'] <= 120): return False
+        evaluated = read(Path(root)/'.local/shop-flow.json', {}).get('evaluation', {})
+        if (evaluated.get('quote') != qid or evaluated.get('result', {}).get('status') != 'evaluated'
+                or not quote['observed_at'] <= evaluated['at'] <= now): return False
+        item = before['catalog'][sku]; basis = item['estimate_basis']
+        if basis['quote'] != qid or basis['quote_observed_at'] != quote['observed_at']: return False
+        for obj, keys in [('fees', ('seller_bps','seller_fixed')),
+                          ('rules', ('storage_per_day_bps',)),
+                          ('money', ('gas_reserve_wei','credit_wei'))]:
+            if any(before[obj][key] != evidence[obj][key] for key in keys): return False
+        units = response['units']
+        if len(units) != 1: return False
+        unit = units[0]
+        if (unit['sku'] != sku or unit['grade'] not in ('A','B','C')
+                or basis['grade'] != unit['grade'] or item['kind'] != unit['kind']
+                or item['unit_cost_credits'] != unit['cost']
+                or basis['all_in_cost'] != response['total']): return False
+        if not any(row.get('sku') == sku and row.get('kind') == unit['kind']
+                   for row in raw['raw']['catalog']): return False
+        sale = next((r for r in raw['raw']['ledger'] if r.get('seq') == basis['sale_seq']), None)
+        data = (sale or {}).get('data', {})
+        if (not sale or sale['kind'] != 'settle' or data.get('sku',data.get('item')) != sku
+                or data.get('grade') != unit['grade'] or data.get('amount') != basis['reference_price']): return False
+        # Copy only the evaluator's fields. Never copy old financial/stock timestamps.
+        target = evidence.setdefault('catalog', {}).setdefault(sku, {})
+        for key in ('kind','unit_cost_credits','expected_net_profit_credits','shelf_seconds','estimate_basis'):
+            target[key] = deepcopy(item[key])
+        return True
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return False
+
+
 class ShopFlow:
     def __init__(self, root):
         self.root = Path(root)
@@ -103,7 +179,13 @@ class ShopFlow:
         if name == 'shop_quote_evaluate':
             quote = read(self.root/'state/shop/supply_quote.json', {})
             state['evaluation'] = dict(state['last'], quote=(quote.get('response') or {}).get('quote'))
-        if name == 'shop_quote_evaluate' and data.get('status') == 'rejected':
+        if name == 'shop_quote_evaluate' and data.get('status') == 'rejected' and data.get('reason') in RETRYABLE_EVALUATIONS:
+            qid = (quote.get('response') or {}).get('quote')
+            retry = state.get('observation_retry', {})
+            state['observation_retry'] = {'quote':qid, 'attempts':
+                retry.get('attempts',0)+1 if retry.get('quote')==qid else 1}
+        if (name == 'shop_quote_evaluate' and data.get('status') == 'rejected'
+                and data.get('reason') not in RETRYABLE_EVALUATIONS):
             sku = quote.get('sku')
             if sku:
                 state.setdefault('rejections',{})[sku] = {'at':time.time(),'reason':data.get('reason','rejected')}
@@ -136,6 +218,15 @@ class ShopFlow:
                 return {'wait': 10, 'reason': 'Quote too close to expiry; never extend it.'}
             evaluated = state.get('evaluation', {})
             if evaluated.get('quote') == qid and evaluated.get('result', {}).get('status') == 'rejected':
+                if evaluated['result'].get('reason') == 'stale_snapshot':
+                    retry = state.get('observation_retry', {})
+                    if retry.get('quote') != qid or retry.get('attempts',0) < 2:
+                        raw = read(self.root/'state/shop/evidence_raw.json', {})
+                        if raw.get('observed_at',0) <= evaluated['at'] or not raw.get('ledger_observed_at'):
+                            return {'step':'recover_quote_observation','action':'shop_evidence','args':{},
+                                    'reason':'Observation failure is not SKU rejection; refresh before re-evaluating the same unexpired quote.'}
+                        return {'step':'evaluate','action':'shop_quote_evaluate','args':{},
+                                'reason':'Re-evaluate the SAME quote after fresh observations; price and payment limits remain.'}
                 return {'wait': quote['remaining_seconds'] + 1, 'reason': 'Actual quote rejected; wait for expiry before another lot.'}
             if quote.get('evaluation_quote') != qid:
                 raw = read(self.root/'state/shop/evidence_raw.json', {})
@@ -170,7 +261,8 @@ class ShopFlow:
         window = str(round(timing['opens_at_local'] - timing['local_minus_market_seconds']))
         used = [q['sku'] for q in state['quotes'] if q['window'] == window]
         if len(used) >= 3: return {'wait': 60, 'reason': 'Three quote attempts in this window; no uncontrolled polling.'}
-        rejected={sku for sku,row in state.get('rejections',{}).items() if 0<=now-row['at']<3600}
+        rejected={sku for sku,row in state.get('rejections',{}).items() if 0<=now-row['at']<3600
+                  and row.get('reason') not in RETRYABLE_EVALUATIONS}
         candidates = [c for c in context.get('quote_candidates', []) if c['sku'] not in used and c['sku'] not in rejected]
         if not candidates: return {'wait':60,'reason':'No untried eligible plan target; respect rejected-SKU cooldown'}
         return {'step': 'quote', 'action': 'shop_supply_quote', 'args': {'sku': candidates[0]['sku']},

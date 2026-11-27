@@ -18,7 +18,7 @@ from strategy.control import PolicyController
 from tool_safety import ToolSafety, CONTRACT as SAFETY_CONTRACT, write_json
 from tool_recovery import card_contracts, REPAIR_INSTRUCTIONS, repair_tasks
 from repair_budget import RepairBudget
-from shop_flow import ShopFlow, GUIDE as FLOW_GUIDE, read as read_flow_file, preserve_ledger
+from shop_flow import ShopFlow, GUIDE as FLOW_GUIDE, read as read_flow_file, preserve_ledger, finish_observation
 from checkout_repair import CheckoutRepair, feedback as checkout_repair_feedback
 from purchase_repair import (PurchaseRepair, feedback as purchase_repair_feedback,
                              remember_resolution, resolution, current_notes)
@@ -561,7 +561,12 @@ class RoleToolbox:
                         return {'ok': False, 'error': problem}
             raw_path = self.shared.root / 'state/shop/evidence_raw.json'
             before = read_flow_file(raw_path) if self.role in ('shop','inventory') and name == 'shop_recent_ledger' else None
+            reader = self.role in ('shop','inventory') and name == 'shop_evidence' and self.reader_ready()
+            previous = read_flow_file(self.shared.root/'state/shop/evidence.json') if reader else None
+            started = time.time()
             out = self.shared.call(name, args)
+            if reader and isinstance(out,dict) and out.get('ok') is True:
+                finish_observation(self.shared.root, previous, started, time.time())
             if before is not None:
                 try:
                     preserve_ledger(before, raw_path)
