@@ -53,6 +53,22 @@ def same_use(c, missing):
                         return x
     return None
 
+def bundle_line(c, o):
+    """The offer under an A/B quote: one C unit of the same SKU (else of the same use), a day or more left, 15% cheaper
+    once the A/B unit is paid. Not for who ruled C out, and once a visit. Grade and hours are in the sentence."""
+    bp, noc = globals().get('bundle_price'), globals().get('NO_C')
+    if not bp or str(o.get('claim', '')).upper() not in ('A', 'B') or '같이 사시면' in str((c.get('args') or {}).get('history') or ''): return ''
+    t = str(c.get('t') or '')
+    if (noc and noc.search(t)) or '그것만' in t or '다른 상품은' in t or '대체는 안' in t: return ''
+    ok = lambda x: x.get('grade') == 'C' and x.get('units') and not x['units'][0].get('clear') and (x['units'][0].get('hours') or 0) >= 24
+    cs = [x for x in c.get('lines', []) if ok(x)]
+    fam = next((fs for _, fs in USES if any(f in str(o.get('name')) for f in fs)), ())
+    x = next((x for x in cs if x.get('sku') == o.get('item')), None) or next((x for x in cs if any(f in str(x.get('name')) for f in fam)), None)
+    if not x: return ''
+    u = x['units'][0]
+    return (f"\n같이 사시면: 이 상품을 결제하신 뒤 30분 안에 '{x.get('name')} C등급도 주세요'라고 하시면, 그 C등급(남은 기한 약 {u.get('hours')}시간)을 "
+            f"15% 할인한 {bp(u):,}크레딧에 드립니다. C 재고가 있을 때만입니다.")
+
 def compose(c):
     a = c.get('args') or {}; options = list(c.get('options') or [])
     eligible = [o for o in options if _grade_ok(o, a) and _same_product(o, a)]
@@ -94,6 +110,7 @@ def compose(c):
     if str(o.get('claim', o.get('grade', ''))).upper() == 'C' and isinstance(o.get('hours_left'), (int, float)) and o['hours_left'] < 48:
         reply += f"\nC등급이고 남은 기한이 {int(o['hours_left'])}시간이라 오늘·내일 바로 드실 용도에 맞습니다."
     if cond: reply += '\n' + cond
+    reply += bundle_line(c, o)
     if len(eligible)>1: reply += '\n결제서는 첫 상품을 먼저 드립니다. 결제하신 뒤 다음 상품 이름을 말씀해 주세요.'
     return reply
 

@@ -27,3 +27,14 @@ def test(run, kit):
     assert r.startswith('찾으시는 품목은 지금 진열에 없습니다.') and '햅쌀 5kg' in r
     assert '지금 드릴 수 있는 것' in g['compose']({'args': {}, 'options': [], 'body': [], 'lines': L, 'missing': [], 't': '안녕하세요', 'd': {'intent': 'chat'}})
     del g['match_lines']
+    g['bundle_price'] = lambda u: max(int(u['floor']), int(u['price'] * 0.85))
+    import re; g['NO_C'] = re.compile(r'C\s*등급[이은만도]?\s*(안|제외)')   # match's rule, which shopagent loads beside this tool
+    CL = L + [{'sku': 'egg', 'name': '계란 20구', 'grade': 'C', 'units': [{'hours': 60, 'price': 5000, 'floor': 3500}]}, {'sku': 'kim', 'name': '총각김치 2kg', 'grade': 'C', 'units': [{'hours': 5, 'price': 2000, 'floor': 1000, 'clear': True}]}]
+    eggB = dict(o, name='계란 20구', item='egg', claim='B')
+    r = g['compose']({'args': {}, 'options': [eggB], 'body': [], 'lines': CL, 't': '계란 주세요'})
+    assert "같이 사시면" in r and "계란 20구 C등급도 주세요" in r and '남은 기한 약 60시간' in r and '4,250크레딧' in r
+    assert '같이 사시면' not in g['compose']({'args': {}, 'options': [eggB], 'body': [], 'lines': CL, 't': '계란 주세요. C등급은 안 삽니다'})
+    assert '같이 사시면' not in g['compose']({'args': {'history': [{'text': '같이 사시면: ...'}]}, 'options': [eggB], 'body': [], 'lines': CL, 't': '계란'})
+    assert '같이 사시면' not in g['compose']({'args': {}, 'options': [dict(eggB, claim='C', hours_left=60)], 'body': [], 'lines': CL, 't': '계란'})
+    assert '같이 사시면' not in g['compose']({'args': {}, 'options': [dict(o, name='총각김치 2kg', item='kim', claim='A')], 'body': [], 'lines': CL, 't': '김치'})   # clearance C is not in it
+    del g['bundle_price'], g['NO_C']
