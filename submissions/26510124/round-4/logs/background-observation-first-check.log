@@ -1,0 +1,70 @@
+test_bad_source_invented_product_extra_units_and_overspending_fail (test_analyst.AnalystTests.test_bad_source_invented_product_extra_units_and_overspending_fail) ... ok
+test_confirmed_plan_arrival_reaches_marketer_without_legacy_demand_agent (test_analyst.AnalystTests.test_confirmed_plan_arrival_reaches_marketer_without_legacy_demand_agent) ... ok
+test_consumed_target_is_not_rebought_after_restart_or_sale (test_analyst.AnalystTests.test_consumed_target_is_not_rebought_after_restart_or_sale) ... ok
+test_gather_keeps_market_clock_and_exact_direct_and_buyer_sources (test_analyst.AnalystTests.test_gather_keeps_market_clock_and_exact_direct_and_buyer_sources) ... ok
+test_hourly_plan_runs_before_any_sale_and_does_not_hold_execution_lock (test_analyst.AnalystTests.test_hourly_plan_runs_before_any_sale_and_does_not_hold_execution_lock) ... ok
+test_invalid_model_plan_preserves_previous_plan_and_retry_is_bounded (test_analyst.AnalystTests.test_invalid_model_plan_preserves_previous_plan_and_retry_is_bounded) ... ok
+test_only_inventory_owns_purchase_and_only_shop_owns_checkout_same_registry (test_analyst.AnalystTests.test_only_inventory_owns_purchase_and_only_shop_owns_checkout_same_registry) ... 17:23:26 [forge] shop_purchase v1 passed its test and is ready
+17:23:26 [forge] shop_checkout v1 passed its test and is ready
+ok
+test_plan_cap_narrows_runtime_target_and_signer_budget_and_never_resets_spend (test_analyst.AnalystTests.test_plan_cap_narrows_runtime_target_and_signer_budget_and_never_resets_spend) ... ok
+test_refusal_cooldown_keeps_previous_plan_and_does_not_wake_inventory (test_analyst.AnalystTests.test_refusal_cooldown_keeps_previous_plan_and_does_not_wake_inventory) ... ok
+test_inventory_pending_is_not_shop_pending (test_background_observation.BackgroundTests.test_inventory_pending_is_not_shop_pending) ... 17:23:26 [forge] loaded 1 tools: shop_evidence
+ok
+test_payment_changes_discard_background_snapshot_without_overwrite (test_background_observation.BackgroundTests.test_payment_changes_discard_background_snapshot_without_overwrite) ... 17:23:26 [forge] loaded 1 tools: shop_evidence
+Exception in thread Thread-2 (<lambda>):
+Traceback (most recent call last):
+  File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/threading.py", line 1075, in _bootstrap_inner
+    self.run()
+  File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/threading.py", line 1012, in run
+    self._target(*self._args, **self._kwargs)
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_background_observation.py", line 37, in <lambda>
+    worker=threading.Thread(target=lambda:result.append(refresh(self.shared)));worker.start()
+                                                        ^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/background_observation.py", line 49, in refresh
+    ctx=dict(shared.ctx,signer=NoSigner(),tokens={'shop':shared.ctx['tokens']['shop']})
+                                                         ~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+KeyError: 'shop'
+FAIL
+test_slow_read_is_concurrent_but_commit_is_atomic_for_consumers (test_background_observation.BackgroundTests.test_slow_read_is_concurrent_but_commit_is_atomic_for_consumers) ... 17:23:29 [forge] loaded 1 tools: shop_evidence
+Exception in thread Thread-3 (<lambda>):
+Traceback (most recent call last):
+  File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/threading.py", line 1075, in _bootstrap_inner
+    self.run()
+  File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/threading.py", line 1012, in run
+    self._target(*self._args, **self._kwargs)
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_background_observation.py", line 37, in <lambda>
+    worker=threading.Thread(target=lambda:result.append(refresh(self.shared)));worker.start()
+                                                        ^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/background_observation.py", line 49, in refresh
+    ctx=dict(shared.ctx,signer=NoSigner(),tokens={'shop':shared.ctx['tokens']['shop']})
+                                                         ~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+KeyError: 'shop'
+FAIL
+
+======================================================================
+FAIL: test_payment_changes_discard_background_snapshot_without_overwrite (test_background_observation.BackgroundTests.test_payment_changes_discard_background_snapshot_without_overwrite)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_background_observation.py", line 53, in test_payment_changes_discard_background_snapshot_without_overwrite
+    self.assertEqual(self.run_case(True)['error'],'observation_conflict_retry')
+                     ^^^^^^^^^^^^^^^^^^^
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_background_observation.py", line 39, in run_case
+    self.assertTrue(self.enter.wait(3))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_slow_read_is_concurrent_but_commit_is_atomic_for_consumers (test_background_observation.BackgroundTests.test_slow_read_is_concurrent_but_commit_is_atomic_for_consumers)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_background_observation.py", line 49, in test_slow_read_is_concurrent_but_commit_is_atomic_for_consumers
+    self.assertTrue(self.run_case()['ok'])
+                    ^^^^^^^^^^^^^^^
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_background_observation.py", line 39, in run_case
+    self.assertTrue(self.enter.wait(3))
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 12 tests in 6.570s
+
+FAILED (failures=2)

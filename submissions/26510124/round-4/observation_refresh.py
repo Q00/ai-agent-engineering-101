@@ -119,8 +119,13 @@ class ObservationRefresh:
                 return self.record('blocked', 'reader_not_verified')
             self.last_attempt = now
             self.record('running', reason)
-            from role_runtime import RoleToolbox
-            result = RoleToolbox(shared, 'inventory').call('shop_evidence', {})
+            # Network reads run in an isolated snapshot, not under the sales/payment lock.
+            shared.execution_lock.release()
+            try:
+                from background_observation import refresh
+                result = refresh(shared)
+            finally:
+                shared.execution_lock.acquire()
             after = read_evidence(self.root, 'shop', self.clock())
             previous = data.get('observed_at', -1) if data else -1
             fresh = (isinstance(result, dict) and result.get('ok') is True

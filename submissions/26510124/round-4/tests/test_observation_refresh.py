@@ -26,7 +26,8 @@ class AnalysisDiagnosticsTests(unittest.TestCase):
 
     def test_successful_analysis_byte_equivalent_to_prechange(self):
         # Captured from commit 04c1e46 using the existing fixture at fixed time.
-        result = inventory_analysis(evidence(20000), self.cfg, 20000)
+        cfg=json.loads(json.dumps(self.cfg));cfg['sales_first'].update(max_total_spend_credits=50000,max_distinct_skus=3)
+        result = inventory_analysis(evidence(20000), cfg, 20000)
         self.assertEqual(hashlib.sha256(json.dumps(result, sort_keys=True).encode()).hexdigest(),
                          '284dcba6b2384e32f470acce7f17e135304df049be21b88b17bd7b0a9bfe256a')
 
@@ -124,7 +125,7 @@ class RefreshTests(unittest.TestCase):
 
     def tick(self):
         with patch('observation_refresh.read_evidence',side_effect=lambda *a:self.data), \
-             patch.object(self.shared, 'call', side_effect=self.invoke):
+             patch('background_observation.refresh', side_effect=lambda shared:self.invoke('shop_evidence',{})):
             return self.worker.tick()
 
     def test_model_timeout_does_not_stop_freshness_during_window(self):

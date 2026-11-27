@@ -242,7 +242,7 @@ These names preserve existing receipts and approval history. identity=['shop'], 
 Do not issue customer checkout JWTs, reserve sale stock, reply to customers, or post to forum.
 Use current market-clock supply timing, SAME saved quote, verified positive margin/fees and
 reconciliation. Confirm receipts/current stock before announcing purchases. Let marketing publish.
-Customer service has priority. Historical operations/demand instructions are superseded."""
+Sales and inventory run independently; shared financial mutations alone are serialized. Historical instructions to wait for shop inquiries are obsolete."""
 
 INVENTORY_TOOLS = frozenset(('shop_evidence','shop_supply_quote','shop_recent_ledger',
                             'shop_quote_evaluate','shop_purchase','shop_discover','shop_cards'))
@@ -546,6 +546,10 @@ class RoleToolbox:
                 if problem:
                     return {'ok': False, 'error': problem}
                 args = dict(args, _shop_policy=json.loads(role_context(self.shared.root, "shop")))
+                if name == 'shop_supply_quote':
+                    timing=args['_shop_policy'].get('supply_timing',{})
+                    if timing.get('open') is not True or timing.get('seconds_until_close',0)<5:
+                        return {'ok':False,'error':'Supply window closed or too close; refresh before requesting quote'}
                 approval = self.shared.safety.approval(name, self.tools[name]) if self.tools[name]['perm'].get('wallet') else None
                 if approval and approval['kind'] not in ({'purchase'} if self.role=='inventory' else {'checkout','refund'}):
                     return {'ok':False,'error':'Financial capability belongs to another role'}
@@ -1007,9 +1011,7 @@ class MultiRoleMind:
                                 if role == 'marketing' else RoleMind(self, role, role_model))
         self.debugger = self.minds.get('debugger')
 
-        if 'inventory' in self.minds:
-            self.minds['inventory'].model.has_pending = lambda: any(
-                not e.done.is_set() for e in self.minds['shop'].pending.values())
+        # Inventory has its own inbox/model. Sales inquiries must not pause its loop.
 
     def deliver(self, event):
         role = "shop" if "shop" in self.minds else "buyer"
