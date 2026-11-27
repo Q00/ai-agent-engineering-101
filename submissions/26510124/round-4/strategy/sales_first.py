@@ -34,31 +34,33 @@ def food_priority(product, cfg):
 GUIDE = """Demand-led small pilot (supersedes the previous wait-for-first-sale rule):
 Repeated direct inquiries now take precedence over fixed food preferences. The demand role provides
 reactive signals only after two distinct inquiry threads in six hours. Such an unseen SKU may fill
-one of THREE currently held SKU slots even when three SKUs were tried historically; this exception
+one of FIVE currently held SKU slots even when five SKUs were tried historically; this exception
 does NOT reset lifetime spending, authorize another unit of unsold stock or permit unprofitable rebuys.
 Unknown acquisition history still blocks purchases. Marketing announces only confirmed receipts
 matched to current available inventory. No forum hype or quote response counts as owned stock.
 Do NOT wait for the sweet-potato snack or any first sale before trying another demanded SKU.
 Continue selling current verified inventory. Refresh the public description/card to match actual
 stock, reply promptly with a valid quote, and promote only truthful stock/terms without forum spam.
-Ordinary non-reactive pilots remain limited to THREE distinct SKUs lifetime, INCLUDING existing stock.
+Ordinary non-reactive pilots remain limited to FIVE distinct SKUs lifetime, INCLUDING existing stock.
 One held unit per pilot SKU; reactive demand can replace a freed SKU slot under the same cumulative budget.
-With the current snack, try at most two additional SKUs: prioritize demanded rice and eggs, not
+Within the five-SKU cap: prioritize demanded rice and eggs, not
 three versions of the same product when both categories have supported, affordable candidates.
 These are ceilings, not compulsory purchases. Prefer fresh direct customer requests, then actual
 recent public settlements. A popular name, category list or another shop's rank is not demand proof.
 Do not wait for the operations model's 20-task threshold. Cumulative all-in supply spending is
-capped at 50,000 credits (and 10%
+capped at 150,000 credits (and 10%
 of actual starting capital if smaller), INCLUDING the original purchase. This ceiling is deliberately
 conservative; sales/restarts do not replenish it. Only replenish a SKU with recent verified positive
 net profit after cost, gas, fees, storage and refunds. No sale or negative profit means no repeat buy.
 Refresh confirmed lifetime purchased_skus and acquired_units/spent_credits from deduplicated receipts.
 Do not guess empty history. Slow stock gets truthful promotion/negotiation within calculated floors,
 not additional units. Lack of payment or settlement proof is not sales success.
-Refresh the evidence reader AND the recent-ledger reader before quote evaluation; the current
-evaluator requires ledger_observed_at. Evaluate the actual quote using plausible recent same-SKU
+Use the verified complete ledger observation from the background reader; avoid a redundant
+recent-ledger pass when the full ledger timestamp is fresh. Evaluate the actual quote using plausible recent same-SKU
 sale prices, grade/expiry, fees, actual/estimated purchase gas, holding cost and risk. Catalog list
-price is a ceiling/reference, not a guaranteed sale price. If the old evaluator hardcodes list_price
+price is a ceiling/reference, not a guaranteed sale price. If same-grade public sales are absent,
+a validated Opus price estimate backed by two distinct recent direct inquiry conversations can
+authorize a one-unit pilot only; preserve grade constraints and at least 5% expected net profit. If the old evaluator hardcodes list_price
 as expected revenue or omits gas, inspect and re-forge it with offline fixtures before relying on it.
 Keep enough shelf life under current initial_stock rules; do not force-buy eggs near expiry.
 Before checkout use calculated_terms: the harness blocks below-floor prices and unsupported grade/

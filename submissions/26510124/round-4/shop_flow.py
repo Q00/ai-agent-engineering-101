@@ -133,10 +133,22 @@ def preserve_quote_estimate(root, before, evidence, raw, now):
                 or basis['all_in_cost'] != response['total']): return False
         if not any(row.get('sku') == sku and row.get('kind') == unit['kind']
                    for row in raw['raw']['catalog']): return False
-        sale = next((r for r in raw['raw']['ledger'] if r.get('seq') == basis['sale_seq']), None)
-        data = (sale or {}).get('data', {})
-        if (not sale or sale['kind'] != 'settle' or data.get('sku',data.get('item')) != sku
-                or data.get('grade') != unit['grade'] or data.get('amount') != basis['reference_price']): return False
+        if basis.get('source')=='repeated_direct_demand':
+            from strategy.buy_plan import valid_plan
+            plan=valid_plan(root,now)
+            if not plan or plan['id']!=basis.get('plan_id'):return False
+            target=next((t for t in plan['targets'] if t['sku']==sku),None)
+            if not target or target.get('pricing',{}).get('expected_sale_price')!=basis['reference_price']:return False
+            ids={s['id'] for s in target['sources']}
+            direct={r['conversation'] for r in plan['inputs'] if r['id'] in ids and r['origin']!='forum' and 0<=now-r['at']<=21600}
+            if len(direct)<2 or response['total']>target['max_total_credits']:return False
+            if any(r.get('kind')=='settle' and r.get('data',{}).get('sku')==sku
+                   and r['data'].get('grade')==unit['grade'] for r in raw['raw']['ledger']):return False
+        else:
+            sale = next((r for r in raw['raw']['ledger'] if r.get('seq') == basis['sale_seq']), None)
+            data = (sale or {}).get('data', {})
+            if (not sale or sale['kind'] != 'settle' or data.get('sku',data.get('item')) != sku
+                    or data.get('grade') != unit['grade'] or data.get('amount') != basis.get('actual_sale_price',basis['reference_price'])): return False
         # Copy only the evaluator's fields. Never copy old financial/stock timestamps.
         target = evidence.setdefault('catalog', {}).setdefault(sku, {})
         for key in ('kind','unit_cost_credits','expected_net_profit_credits','shelf_seconds','estimate_basis'):
@@ -266,7 +278,7 @@ class ShopFlow:
         candidates = [c for c in context.get('quote_candidates', []) if c['sku'] not in used and c['sku'] not in rejected]
         if not candidates: return {'wait':60,'reason':'No untried eligible plan target; respect rejected-SKU cooldown'}
         return {'step': 'quote', 'action': 'shop_supply_quote', 'args': {'sku': candidates[0]['sku']},
-                'window': window, 'reason': 'Unpriced verified demand: get one no-payment quote despite zero pre-evaluation payable budget.'}
+                'window': window, 'deadline':timing.get('closes_at_local', now+timing.get('seconds_until_close',180)), 'reason': 'Unpriced verified demand: get one no-payment quote despite zero pre-evaluation payable budget.'}
 
     def complete(self, model, messages, toolbox, context, preparation, **kwargs):
         now = time.time(); state = self.state(now)
@@ -293,12 +305,19 @@ class ShopFlow:
         state['calls'].append({'at': now, 'step': plan['step']})
         save(self.path, state)
         try:
-            raw = model.complete([messages[0], {'role': 'user', 'content': body}], **kwargs)
+            options=dict(kwargs)
+            options['max_tokens']=min(options.get('max_tokens',1200),1200)
+            remaining=(plan['deadline']-time.time() if plan['step']=='quote'
+                       else (context.get('purchase_handoff',{}).get('quote') or {}).get('remaining_seconds',60))
+            options['timeout']=max(5,min(options.get('timeout',45),45,remaining-8))
+            raw = model.complete([messages[0], {'role': 'user', 'content': body}], **options)
             move = json.loads(raw)
             if move.get('action') == 'sleep':
                 return PurchaseRepair.sleep(30, str(move.get('args', {}).get('why', move.get('thought', 'Model holds this step')))[:500])
             if move.get('action') != plan['action'] or move.get('args') != plan['args']:
                 raise ValueError('Expected the supplied step and exact args, or a justified hold')
+            if plan['step'] == 'quote' and time.time() >= plan['deadline']-5:
+                return PurchaseRepair.sleep(5,'Quote window ended during model decision; refresh schedule before request')
             if plan['step'] == 'quote':
                 state['quotes'].append({'at': now, 'window': plan['window'], 'sku': plan['args']['sku']})
             save(self.path, state)

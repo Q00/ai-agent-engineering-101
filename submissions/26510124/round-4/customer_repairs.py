@@ -17,10 +17,12 @@ def apply(shared, bundle=None):
     path=Path(__file__).parent/'strategy/customer_repairs.json' if bundle is None else Path(bundle)
     if not path.is_file(): return []
     proposals=json.loads(path.read_text())
+    extra=path.with_name('inventory_repairs.json')
+    if bundle is None and extra.is_file():proposals+=json.loads(extra.read_text())
     results=[]
     for proposal in proposals:
         name=proposal['name'];args=proposal['args'];tool=shared.tools.get(name)
-        if name not in ('shop_evidence','shop_sale_handler') or args.get('name')!=name:
+        if name not in ('shop_evidence','shop_sale_handler','shop_quote_evaluate') or args.get('name')!=name:
             raise ValueError('Unexpected repair tool')
         if not tool: continue  # A new shop still forges its own tools normally.
         row={'at':time.time(),'tool':name,'status':'source_changed'}
@@ -33,11 +35,14 @@ def apply(shared, bundle=None):
                 row['status']='already_applied'
             elif files==proposal['expected_sha256'] and tool['perm']==args['permission']:
                 if name=='shop_evidence': report=shared.evidence_guard.verify(args,latency=True)
+                elif name=='shop_quote_evaluate':
+                    from evaluator_contract import verify
+                    report=verify(args)
                 else: report=verify_handler(args)
                 if not report.get('passed'):
                     row['status']='contract_failed'
                 else:
-                    result=RoleToolbox(shared,'inventory' if name=='shop_evidence' else 'shop').forge(args)
+                    result=RoleToolbox(shared,'inventory' if name in ('shop_evidence','shop_quote_evaluate') else 'shop').forge(args)
                     row.update(status=result.get('test','failed'),version=result.get('version'))
         except (OSError,ValueError,TypeError,KeyError) as error:
             row.update(status='failed',error=type(error).__name__)

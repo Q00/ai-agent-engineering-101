@@ -1,0 +1,2 @@
+The actual isolated forge test provides run(args,kit), not a one-argument wrapper. Fix ONLY this test line to pass kit as second argument to run. Return write_note args={old:<exact original line>,new:<replacement line>}. Preserve indentation. Do not change any assertions. Original line:
+  r=U(run({'_shop_policy':{'analyst_plan':{'plan_id':'PLAN-T','targets':[tg]}}}))

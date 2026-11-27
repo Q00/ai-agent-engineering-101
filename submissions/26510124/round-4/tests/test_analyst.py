@@ -39,7 +39,8 @@ class AnalystTests(unittest.TestCase):
             {'id':8,'role':'shop','text':'냉장고 구합니다','ts':19200}]})
         self.inputs=gather(self.root,self.ctx,20000)[0]
         self.target={'sku':'rice','qty':1,'max_total_credits':10000,'reason':'실제 쌀 문의',
-            'sources':[{'id':'q1','excerpt':'쌀 필요해요'},{'id':'q2','excerpt':'쌀 재고'}]}
+            'sources':[{'id':'q1','excerpt':'쌀 필요해요'},{'id':'q2','excerpt':'쌀 재고'}],
+            'min_grade':'B','pricing':{'expected_sale_price':15000,'basis':'반복 쌀 문의와 카탈로그 대비 할인 추정'}}
         self.plan={'schema':1,'id':'p1','at':20000,'expires':27200,'budget':41980,
             'baseline_spent':8020,'targets':[self.target],'inputs':self.inputs}
         save(self.root/'.local/buy-plan.json',self.plan)
@@ -67,7 +68,7 @@ class AnalystTests(unittest.TestCase):
     def test_plan_cap_narrows_runtime_target_and_signer_budget_and_never_resets_spend(self):
         context={'inventory_analysis':{'targets':[{'sku':'rice','needed':3},{'sku':'fridge','needed':1}],
             'max_new_stock_cost_credits':41980,'max_supply_total_credits':41980,'max_units_per_run':8},
-            'purchase_handoff':{'quote':{'sku':'rice'}},
+            'purchase_handoff':{'quote':{'sku':'rice','response':{'units':[{'grade':'B'}]}}},
             'quote_candidates':[{'sku':'fridge'},{'sku':'rice'}]}
         capped=constrain(self.root,deepcopy(context),{'launch':{'spent_credits':8020}},20000)
         self.assertEqual(capped['inventory_analysis']['max_supply_total_credits'],10000)
@@ -140,7 +141,7 @@ class AnalystTests(unittest.TestCase):
         self.assertIn('Do not output private reasoning', calls[0][0]['content'])
         self.assertEqual(read_json(self.root/'.local/analyst-state.json')['next_at'],23600)
         prompt=json.loads(calls[0][1]['content'].split('\n',1)[1])
-        self.assertEqual(prompt['budget'],41980)
+        self.assertEqual(prompt['budget'],141980)
         self.assertEqual(len(prompt['inputs']),3)
 
     def test_invalid_model_plan_preserves_previous_plan_and_retry_is_bounded(self):

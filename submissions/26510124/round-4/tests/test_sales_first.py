@@ -36,23 +36,23 @@ class SalesFirstTests(unittest.TestCase):
             a = self.analysis(d)
             self.assertEqual(a['sales_first']['name'], 'pilot')
             self.assertFalse(a['sales_first']['settlement_verified'])
-            self.assertEqual(a['max_supply_total_credits'], 47862)
-            self.assertEqual([t['sku'] for t in a['targets'] if t['needed']], ['a', 'b'])
+            self.assertEqual(a['max_supply_total_credits'], 147862)
+            self.assertEqual([t['sku'] for t in a['targets'] if t['needed']], ['a', 'b', 'c'])
             self.assertFalse(any(t['needed'] for t in a['targets'] if t['basis'] == 'profitable_settlements'))
 
     def test_verified_sale_unlocks_small_cumulative_budget_and_one_unit_per_sku(self):
         a = self.analysis(self.pilot())
         self.assertEqual(a['sales_first']['name'], 'pilot')
-        self.assertEqual(a['max_supply_total_credits'], 47862)
+        self.assertEqual(a['max_supply_total_credits'], 147862)
         self.assertTrue(all(t['needed'] <= 1 for t in a['targets']))
         ctx = {'inventory_analysis': a, 'workflow': {'restock_allowed': True}}
         self.assertIsNone(purchase_policy_problem({'sku': 'a', 'qty': 1, 'request_id': 'r'}, ctx))
         self.assertIsNotNone(purchase_policy_problem({'sku': 'a', 'qty': 2, 'request_id': 'r'}, ctx))
-        d = self.pilot(); d['launch']['spent_credits'] = 50000
+        d = self.pilot(); d['launch']['spent_credits'] = 150000
         for _ in range(2): self.assertEqual(self.analysis(d)['max_supply_total_credits'], 0)
 
-    def test_three_distinct_limit_and_no_rebuy_without_profitable_settlement(self):
-        d = self.pilot(); d['launch'].update(purchased_skus=['seed','a','b'], acquired_units=3)
+    def test_five_distinct_limit_and_no_rebuy_without_profitable_settlement(self):
+        d = self.pilot(); d['launch'].update(purchased_skus=['seed','a','b','old1','old2'], acquired_units=5)
         a = self.analysis(d)
         self.assertEqual([t['sku'] for t in a['targets'] if t['needed']], ['seed'])
         d['sales'][0]['net_profit'] = 0
@@ -87,9 +87,9 @@ class SalesFirstTests(unittest.TestCase):
     def test_snack_unsold_does_not_block_one_rice_and_one_egg_unit(self):
         d = self.food_pilot(); a = self.analysis(d)
         trials = [t for t in a['targets'] if t['needed']]
-        self.assertEqual({t['sku'] for t in trials}, {'rice', 'eggs'})
+        self.assertEqual({t['sku'] for t in trials}, {'rice', 'eggs', 'other'})
         self.assertTrue(all(t['needed'] == 1 for t in trials))
-        self.assertEqual(a['max_supply_total_credits'], 47862)
+        self.assertEqual(a['max_supply_total_credits'], 147862)
         self.assertEqual({t['sku'] for t in quote_candidates(d, 20000, policy()['shop'])[:2]}, {'rice', 'eggs'})
         for sku in ('rice', 'eggs'):
             self.assertIsNone(purchase_policy_problem({'sku': sku, 'qty': 1, 'request_id': sku},

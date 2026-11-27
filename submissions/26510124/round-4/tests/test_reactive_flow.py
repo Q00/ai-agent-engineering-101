@@ -97,7 +97,7 @@ class ReactiveFlowTests(unittest.TestCase):
             change=json.loads(json.dumps(d))
             if mode=='loss':change['catalog']['a']['expected_net_profit_credits']=-1
             elif mode=='unknown_history':change['launch']['purchased_skus']=[]
-            else:change['launch']['spent_credits']=50000
+            else:change['launch']['spent_credits']=150000
             a=inventory_analysis(change,policy()['shop'],self.now)
             self.assertFalse(any(t['sku']=='a' and t['needed'] for t in a.get('targets',[])),mode)
 

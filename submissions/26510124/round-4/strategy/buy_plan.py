@@ -4,9 +4,46 @@ from strategy.reactive import read
 
 INTERVAL = 3600
 TTL = 7200
-MAX_BUDGET = 50000
+MAX_BUDGET = 150000
+REVISION = 2
 PLAN_UNAVAILABLE = 'Inventory blocked: no current validated Opus plan'
 PLAN_TARGET_DENIED = 'Inventory blocked: SKU/quantity outside Opus plan'
+
+
+def pricing_context(data):
+    c={'seller_bps':data['fees']['seller_bps'],'seller_fixed':data['fees']['seller_fixed'],
+       'storage_bps':data['rules']['storage_per_day_bps'],
+       'gas_credits':(data['money']['gas_reserve_wei']+data['money']['credit_wei']-1)//data['money']['credit_wei']}
+    if any(type(v)!=int or v<0 for v in c.values()) or c['seller_bps']>=10000:
+        raise ValueError('Verified planning costs required')
+    return c
+
+
+def pricing_cap(pricing, costs):
+    price=pricing['expected_sale_price']
+    if type(price)!=int or price<=0 or not isinstance(pricing.get('basis'),str) or not pricing['basis'].strip():
+        raise ValueError('Expected resale price and basis required')
+    # 5% target profit + 5% uncertainty reserve, one day storage, observed gas/fees.
+    fee=(price*costs['seller_bps']+9999)//10000+costs['seller_fixed']
+    margin=(price*5+99)//100
+    net=price-fee-2*margin-costs['gas_credits']
+    return max(0, net*10000//(10000+costs['storage_bps']))
+
+
+def price_targets(targets, inputs, costs):
+    result=[]
+    if not isinstance(targets,list): raise ValueError('Expected target list')
+    for target in targets:
+        target=dict(target);pricing=target.get('pricing')
+        if not isinstance(pricing,dict): raise ValueError('Pricing rationale required')
+        if target.get('min_grade') not in ('A','B','C'): raise ValueError('Explicit minimum grade required')
+        products=[c for r in inputs for c in r['candidates'] if c['sku']==target['sku']]
+        ceilings=[c['list_price'] for c in products if type(c.get('list_price'))==int and c['list_price']>0]
+        if not ceilings or pricing['expected_sale_price']>min(ceilings):
+            raise ValueError('Resale estimate cannot exceed verified catalog reference')
+        target['max_total_credits']=pricing_cap(pricing,costs)
+        result.append(target)
+    return result
 
 
 def enabled(root):
@@ -16,13 +53,16 @@ def enabled(root):
 def valid_plan(root, now):
     plan = read(Path(root)/'.local/buy-plan.json', {})
     try:
-        if (plan['schema'] != 1 or not 0 <= now-plan['at'] < TTL
+        if (plan['schema'] not in (1, 2) or not 0 <= now-plan['at'] < TTL
                 or plan['expires'] != plan['at']+TTL or not isinstance(plan['id'], str)
                 or type(plan['baseline_spent']) is not int or plan['baseline_spent']<0):
             return None
         if (not isinstance(plan.get('baseline_purchases',[]),list)
                 or any(not isinstance(k,str) for k in plan.get('baseline_purchases',[]))): return None
         validate(plan['targets'], plan['inputs'], plan['budget'])
+        if plan['schema']==2:
+            priced=price_targets(plan['targets'],plan['inputs'],plan['pricing_context'])
+            if any(a['max_total_credits']!=b['max_total_credits'] for a,b in zip(priced,plan['targets'])):return None
         return plan
     except (KeyError, TypeError, ValueError, AttributeError):
         return None
@@ -31,8 +71,8 @@ def valid_plan(root, now):
 def validate(targets, inputs, budget):
     if type(budget) is not int or not 0 <= budget <= MAX_BUDGET:
         raise ValueError('Invalid bounded planning budget')
-    if not isinstance(targets, list) or len(targets)>3:
-        raise ValueError('At most three small-lot targets')
+    if not isinstance(targets, list) or len(targets)>5:
+        raise ValueError('At most five small-lot targets')
     seen=set(); total=0
     for target in targets:
         sku=target.get('sku'); cap=target.get('max_total_credits')
@@ -87,6 +127,13 @@ def constrain(root, context, data, now):
     plan=valid_plan(root,now)
     context['analyst_plan'] = ({k:plan[k] for k in ('id','at','expires','budget','targets')} if plan
                                else {'status':'waiting_for_valid_opus_plan'})
+    if plan:
+        import copy
+        context['analyst_plan']['targets']=copy.deepcopy(plan['targets'])
+        for target in context['analyst_plan']['targets']:
+            source_ids={s['id'] for s in target['sources']}
+            target['direct_request_count']=len({r['conversation'] for r in plan['inputs']
+                if r['id'] in source_ids and r['origin']!='forum' and 0<=now-r['at']<=21600})
     analysis=context.get('inventory_analysis',{})
     targets=remaining_targets(root,plan) if plan else []
     chosen={t['sku']:t for t in targets}
@@ -104,6 +151,10 @@ def constrain(root, context, data, now):
     if quote:
         target=chosen.get(quote.get('sku'))
         cap=min(cap,target['max_total_credits']) if target else 0
+        if target and target.get('min_grade'):
+            units=quote.get('response',{}).get('units',[])
+            if not units or any(u.get('grade') not in ('A','B','C') or
+                    'ABC'.index(u['grade'])>'ABC'.index(target['min_grade']) for u in units): cap=0
     for key in ('max_new_stock_cost_credits','max_supply_total_credits'):
         if key in analysis: analysis[key]=min(analysis[key],cap)
     analysis['max_units_per_run']=min(analysis.get('max_units_per_run',0),1)

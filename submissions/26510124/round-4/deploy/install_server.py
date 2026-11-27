@@ -19,7 +19,8 @@ UNIT = 'round4-market.service'
 OLD_UNIT = 'week07-market.service'
 CONFIGS = {'agent.json', 'card.json', 'README.md', '.gitignore', 'requirements-lock.txt', 'requirements.txt'}
 STRATEGY_JSON = {'policy.json', 'SOURCE.json', 'round3-shop-policy.json', 'round3-buyer-policy.json',
-                 'round3-shop-ops-config.json', 'round3-model-profile.json','customer_repairs.json'}
+                 'round3-shop-ops-config.json', 'round3-model-profile.json','customer_repairs.json',
+                 'inventory_repairs.json'}
 
 
 def allowed_source(name):

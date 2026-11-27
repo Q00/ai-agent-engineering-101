@@ -1,0 +1,8 @@
+{
+  "thought": "Pass kit as the second argument to run; keep indentation and the U() wrapper unchanged.",
+  "action": "write_note",
+  "args": {
+    "old": "  r=U(run({'_shop_policy':{'analyst_plan':{'plan_id':'PLAN-T','targets':[tg]}}}))",
+    "new": "  r=U(run({'_shop_policy':{'analyst_plan':{'plan_id':'PLAN-T','targets':[tg]}}},kit))"
+  }
+}

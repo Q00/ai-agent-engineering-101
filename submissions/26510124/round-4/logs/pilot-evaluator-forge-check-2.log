@@ -1,0 +1,19 @@
+test_actual_model_proposal_passes_contract_and_normal_forge (test_inventory_repairs.InventoryRepairTests.test_actual_model_proposal_passes_contract_and_normal_forge) ... 17:26:06 [forge] loaded 1 tools: shop_quote_evaluate
+17:26:07 [forge] shop_quote_evaluate v2: test failed: PermissionError: offline safety check: file access outside fixture root
+FAIL
+
+======================================================================
+FAIL: test_actual_model_proposal_passes_contract_and_normal_forge (test_inventory_repairs.InventoryRepairTests.test_actual_model_proposal_passes_contract_and_normal_forge)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_inventory_repairs.py", line 26, in test_actual_model_proposal_passes_contract_and_normal_forge
+    self.assertEqual(out[0]['status'],'passed',out)
+AssertionError: 'failed' != 'passed'
+- failed
++ passed
+ : [{'at': 1795767966.989751, 'tool': 'shop_quote_evaluate', 'status': 'failed', 'version': None}]
+
+----------------------------------------------------------------------
+Ran 1 test in 0.291s
+
+FAILED (failures=1)

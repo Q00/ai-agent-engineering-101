@@ -120,6 +120,24 @@ class ObservationHandoffTests(unittest.TestCase):
         state['rejections']['eggs']['reason']='nonpositive_profit'
         self.assertIn('wait',self.flow.plan(context(2000),self.prep,state,2000))
 
+    def test_direct_demand_estimate_survives_refresh_only_while_original_plan_is_valid(self):
+        before=self.evaluated();basis=before['catalog']['eggs']['estimate_basis']
+        basis.update(source='repeated_direct_demand',plan_id='plan',sale_seq=None)
+        inputs=[{'id':str(i),'conversation':str(i),'origin':'received_a2a','at':1950,
+                 'text':'eggs please','source':'https://fixture.invalid','candidates':[{'sku':'eggs','list_price':20000}]} for i in (1,2)]
+        target={'sku':'eggs','qty':1,'max_total_credits':12000,'reason':'repeat requests',
+                'pricing':{'expected_sale_price':15000,'basis':'repeat demand'},
+                'sources':[{'id':r['id'],'excerpt':'eggs'} for r in inputs]}
+        plan={'schema':1,'id':'plan','at':1970,'expires':9170,'baseline_spent':0,'budget':150000,
+              'targets':[target],'inputs':inputs}
+        self.write('.local/buy-plan.json',plan)
+        raw=deepcopy(self.raw);raw['raw']['ledger']=[];self.snapshots(raw=raw)
+        finish_observation(self.root,before,1999.8,2040)
+        self.assertEqual(self.load('state/shop/evidence.json')['catalog']['eggs'],before['catalog']['eggs'])
+        plan['inputs'][1]['origin']='forum';self.write('.local/buy-plan.json',plan);self.snapshots(raw=raw)
+        finish_observation(self.root,before,1999.8,2040)
+        self.assertEqual(self.load('state/shop/evidence.json')['catalog'],{})
+
     def test_actual_role_reader_path_normalizes_only_verified_successful_reads(self):
         shared=SimpleNamespace(root=self.root,execution_lock=threading.RLock(),
             tools={'shop_evidence':{'perm':{'identity':['shop'],'wallet':[],'write':[]}}},
