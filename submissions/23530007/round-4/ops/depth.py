@@ -119,6 +119,8 @@ def flow_targets(c, new, params, now=None):
         hrs = (c.cat.get(s) or (None,) * 5)[4]
         h = 2 if hrs and hrs <= 48 else 3 if hrs and hrs <= 168 else 4
         share = ours24[s] / mkt24[s] if mkt24[s] >= 5 else 0.3
+        if s in (fl.get("expand") or []) and not ours24[s]:
+            share = 0.2                                   # 11-27: a trial item has no sales of ours yet
         # 11-27 (user: "월급날 전에 재고 미리 준비"): ahead of payday (needs.json next_payday_ts; payday and the day after
         # are each one real hour) the rate of each SKU is raised by its payday lift: goods that keep from 3 h before,
         # eggs and 168 h food from 1.5 h, food that keeps 48 h or less from 40 min (its last two windows), until the day
@@ -166,6 +168,8 @@ def flow_targets(c, new, params, now=None):
             # town were due for eggs, and this cap counted those 12 and bought no fresh ones. Units under the customers'
             # floor (life left < sell_floor_frac) do not sell; they are clearance, not cover
             short = min(short, max(0, math.ceil(rate * 3) - sellable[s]))
+        if s in (fl.get("expand") or []):                 # 11-27: trial and leader items keep expand_min fresh units
+            short = max(short, min(qmax, int(fl.get("expand_min", 3)) - fresh[s]))
         out[s] = held[s] + min(qmax, short)
         # 11-27 (user: "채움용 생수 매입 상한"): goods that keep a month (water, snacks) were bought on 0.35 x the MARKET
         # rate: water held 22 while we sold 5 in 48 h (23 bought), 600k+ of slow cost. Hold at most x times our own 48 h
