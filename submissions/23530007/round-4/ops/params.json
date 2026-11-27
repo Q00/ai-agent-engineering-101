@@ -1,6 +1,6 @@
 {
  "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
- "version": 835,
+ "version": 836,
  "price": {
   "long_life": {
    "d14": 0.96,
@@ -74,11 +74,18 @@
     "A": 0.814
    },
    "G82c2dc86": {
-    "B": 0.68,
+    "A": 0.653,
     "*": 0.652,
-    "n": 13,
+    "n": 12,
     "by": "ddolcom 만물상",
-    "A": 0.653
+    "B": 0.68
+   },
+   "G08f8a849": {
+    "A": 0.932,
+    "*": 0.9,
+    "n": 12,
+    "by": "정직한 Daintlab마트",
+    "B": 0.9
    },
    "G0746760c": {
     "A": 0.74,
@@ -87,19 +94,6 @@
     "n": 0,
     "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
    },
-   "G08f8a849": {
-    "A": 0.932,
-    "*": 0.9,
-    "n": 11,
-    "by": "정직한 Daintlab마트",
-    "B": 0.9
-   },
-   "G1f5bc355": {
-    "B": 0.601,
-    "*": 0.601,
-    "n": 7,
-    "by": "ddolcom 만물상"
-   },
    "G35745411": {
     "B": 0.558,
     "*": 0.558,
@@ -107,18 +101,24 @@
     "by": "로얄 서클(Royal Circle)",
     "C": 0.41
    },
+   "G3c4127d8": {
+    "A": 0.705,
+    "*": 0.705,
+    "n": 7,
+    "by": "골목상회",
+    "B": 0.557
+   },
+   "G1f5bc355": {
+    "B": 0.574,
+    "*": 0.574,
+    "n": 6,
+    "by": "ddolcom 만물상"
+   },
    "G00b8acf0": {
     "B": 0.631,
     "*": 0.631,
     "n": 6,
     "by": "골목상회"
-   },
-   "G3c4127d8": {
-    "A": 0.705,
-    "*": 0.705,
-    "n": 6,
-    "by": "골목상회",
-    "B": 0.706
    },
    "G5c96ee78": {
     "A": 0.68,
@@ -133,18 +133,18 @@
     "n": 4,
     "by": "SUNGJINHO"
    },
+   "G42d033fd": {
+    "B": 0.559,
+    "*": 0.559,
+    "n": 4,
+    "by": "ddolcom 만물상"
+   },
    "G010b96aa": {
     "A": 0.71,
     "B": 0.61,
     "*": 0.61,
     "n": 0,
     "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
-   },
-   "G51044bd3": {
-    "B": 0.531,
-    "*": 0.531,
-    "n": 3,
-    "by": "골목상회"
    },
    "G6e208aec": {
     "A": 0.68,
@@ -153,17 +153,24 @@
     "n": 0,
     "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
    },
-   "G42d033fd": {
-    "B": 0.559,
-    "*": 0.559,
-    "n": 3,
-    "by": "ddolcom 만물상"
-   },
    "G00c60e91": {
     "A": 0.77,
     "*": 0.77,
     "n": 3,
     "by": "SUNGJINHO"
+   },
+   "G0467ce40": {
+    "A": 0.86,
+    "B": 0.74,
+    "*": 0.74,
+    "n": 0,
+    "by": "review 11-27 23:40: 씻어나온쌀 5kg sold A 19,467-20,610 and B 14,198-17,630 market-wide in 14 h; the forum-price ratchet had it at 13,620 (cost + 8%). A cap 0.84 = 19,240, B cap 0.72 = 16,490"
+   },
+   "Ge0830546": {
+    "A": 0.873,
+    "*": 0.873,
+    "n": 3,
+    "by": "골목상회"
    },
    "Gdd41552f": {
     "A": 0.7,
@@ -343,41 +350,26 @@
     "*": 0.77,
     "n": 0,
     "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
-   },
-   "G0467ce40": {
-    "A": 0.86,
-    "B": 0.74,
-    "*": 0.74,
-    "n": 0,
-    "by": "review 11-27 23:40: 씻어나온쌀 5kg sold A 19,467-20,610 and B 14,198-17,630 market-wide in 14 h; the forum-price ratchet had it at 13,620 (cost + 8%). A cap 0.84 = 19,240, B cap 0.72 = 16,490"
    }
   },
   "match_gap": 0.02,
   "match_min_margin": 1.1,
   "market_avg": {
-   "G08f8a849": {
-    "avg": 18840,
-    "n": 14
-   },
-   "G0746760c": {
-    "avg": 2820,
-    "n": 21
-   },
-   "G1f5bc355": {
-    "avg": 5800,
-    "n": 8
-   },
-   "G82c2dc86": {
-    "avg": 6410,
-    "n": 14
-   },
    "Gab7c8b3d": {
-    "avg": 7690,
+    "avg": 7680,
     "n": 33
    },
    "Gee21123c": {
     "avg": 7790,
     "n": 7
+   },
+   "G0467ce40": {
+    "avg": 15840,
+    "n": 5
+   },
+   "G82c2dc86": {
+    "avg": 6390,
+    "n": 13
    },
    "G02f9f99c": {
     "avg": 8660,
@@ -391,21 +383,37 @@
     "avg": 7430,
     "n": 5
    },
+   "G1f5bc355": {
+    "avg": 5780,
+    "n": 7
+   },
    "G5c96ee78": {
     "avg": 3020,
     "n": 5
+   },
+   "G0746760c": {
+    "avg": 2810,
+    "n": 20
    },
    "G35745411": {
     "avg": 5340,
     "n": 10
    },
+   "G08f8a849": {
+    "avg": 18860,
+    "n": 14
+   },
    "G3c4127d8": {
-    "avg": 4990,
-    "n": 8
+    "avg": 4910,
+    "n": 9
    },
    "G00b8acf0": {
     "avg": 3670,
     "n": 6
+   },
+   "Gdd41552f": {
+    "avg": 4000,
+    "n": 5
    }
   },
   "match_over": 0.0,
@@ -702,7 +710,7 @@
   "stale_c_mode": "optin"
  },
  "forum_minutes": 5,
- "updated": "2026-11-27T23:44:50+09:00",
+ "updated": "2026-11-27T23:54:58+09:00",
  "updated_by": "pricer",
  "shelf": {
   "min_units": 120,
@@ -1333,5 +1341,9 @@
  "forum_core": {
   "approved": true,
   "why": "owner 11-27 23:55 approved the single sign format: profit lines first, days left, two month-long C goods, 'no pushing'"
+ },
+ "forum_thread_reply": {
+  "on": false,
+  "why": "owner 11-28 00:10: the automatic forum reply to a customer's post ('확인된 재고는 … (SKU G…) …', every third slot) is off; that slot carries the approved sign instead"
  }
 }
