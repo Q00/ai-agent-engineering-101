@@ -75,7 +75,9 @@ def _clearance(u, price, now, conf=None, listed=0, med=None):
         d = int((now - float(gc["start"])) // 86400)
         return max(round(b * (1 - float(gc.get("per_day", 0.03)) * d)), round(cost0 * float(gc.get("floor_cost", 1.1))))
     if str(u.get("grade")).upper() not in c.get("grades", ["C"]) or now < float(c.get("start", 0)): return price
-    k = max(float(c.get("floor", 0.3)), 1.0 - float(c.get("step", 0.1)) * int((now - float(c["start"])) // 3600))
+    fl = float(c.get("floor", 0.3))
+    if left is not None and left >= float(c.get("floor_long_hours", 24)): fl = max(fl, float(c.get("floor_long", fl)))   # 11-28 01:00 user: 70% while a day or more is left
+    k = max(fl, 1.0 - float(c.get("step", 0.1)) * int((now - float(c["start"])) // 3600))
     return min(price, max(round(int(u.get("cost") or 0) * k), 300))
 
 def need_hours(t):
