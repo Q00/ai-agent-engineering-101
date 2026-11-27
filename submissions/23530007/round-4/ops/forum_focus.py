@@ -117,8 +117,32 @@ def build(cfg, now=None):
         if len(cand) <= LIMIT:
             ltext = cand
             break
+    # 11-27 15:10 (owner: "떨이랑 새로운 물품 적극 홍보, 다른 글보다 먼저"): new items = what we opened today (fish, the
+    # items other shops carry, trials: params depth.flow.expand + h24_allow) held in A/B with a quoted price. The text goes
+    # out only once the owner approved its format (params forum_new.approved); until then the slot is skipped.
+    pr_ = S.read_json(OPS / "params.json", {}) or {}
+    fl_ = (pr_.get("depth") or {}).get("flow") or {}
+    newset = list(dict.fromkeys(list(fl_.get("h24_allow") or {}) + list(fl_.get("expand") or [])))
+    nparts = []
+    for s_ in newset:
+        us = [u for u in inv if u.get("sku") == s_ and str(u.get("grade") or "")[:1] in ("A", "B") and cprice.get(u.get("unit"))]
+        if us:
+            u = min(us, key=lambda u: cprice[u["unit"]])
+            nm_ = short.get(s_) or short_name(names.get(s_))
+            nparts.append(f"{nm_} {str(u.get('grade'))[:1]} {cprice[u['unit']]:,}원")
+    ntext = ""
+    for i in range(len(nparts), 0, -1):
+        cand = "[yms979 덕배네 새로 들였어요] " + " · ".join(nparts[:i]) + " — 오늘 새로 들인 것, 한 상품 한 가격, 말씀하시면 바로 결제서"
+        if len(cand) <= LIMIT:
+            ntext = cand
+            break
+    draft_new = ntext
+    if not (pr_.get("forum_new") or {}).get("approved"):
+        ntext = ""
     out = {"built_at": int(now), "in_town": len(town), "clear_text": ctext, "leader_text": ltext,
-           "rotation": ["leader_text", "text", "clear_text"], "due_in_town": sum(1 for n in town if due.get(n)),
+           "new_text": ntext, "new_text_draft": draft_new,
+           # clearance and new items first (every 15 min each), leaders and today's needs every 30 min
+           "rotation": ["clear_text", "new_text", "leader_text", "clear_text", "new_text", "text"], "due_in_town": sum(1 for n in town if due.get(n)),
            "items": items[:8], "payday": bool(vil.get("payday")), "market_day": bool(vil.get("market_day")), "text": text}
     q = cfg["dir"] / "state" / "forum_focus.json"
     tmp = q.with_suffix(".json.tmp")
