@@ -200,13 +200,50 @@ def build(cfg, now=None):
             if len(cand) <= LIMIT:
                 dtext = cand
                 break
-    out = {"built_at": int(now), "in_town": len(town), "clear_text": ctext, "leader_text": ltext,
+    # 11-27 21:10 (owner: A/B 주력, "포럼 글도 싹 수정"): the A/B post - our best sellers of the last 24 h held in grade A/B,
+    # in order of our sales, each at its cheapest A/B quote of the last hour that is not below cost x1.05 (the posted price
+    # is held by the price lock). Names from forum_leaders.short, else aliases display.
+    abtext, pmap_ab = "", {}
+    try:
+        db2 = sqlite3.connect(f"file:{cfg['state_dir']}/market.db?mode=ro", uri=True)
+        mine = set()
+        for (x,) in db2.execute("select data from ledger where kind='supply' and ts>=?", (now - 14 * 86400,)):
+            x = json.loads(x)
+            if x.get("shop") == cfg.get("name", "yms979"):
+                mine.update(x.get("units") or [])
+        sold24 = Counter()
+        for (x,) in db2.execute("select data from ledger where kind='settle' and ts>=?", (now - 86400,)):
+            x = json.loads(x)
+            if x.get("unit") in mine and str(x.get("grade") or "")[:1] in ("A", "B"):
+                sold24[x.get("sku")] += 1
+        db2.close()
+        disp = (S.read_json(cfg["dir"] / "state" / "aliases.json", {}) or {}).get("display") or {}
+        ucost = {u.get("unit"): float(u.get("cost") or 0) for u in inv}
+        aparts = []
+        for s_, _n in sold24.most_common(30):
+            us = [u for u in inv if u.get("sku") == s_ and str(u.get("grade") or "")[:1] in ("A", "B")
+                  and cprice.get(u.get("unit")) and cprice[u["unit"]] >= ucost.get(u["unit"], 0) * 1.05]
+            if not us:
+                continue
+            u = min(us, key=lambda u: cprice[u["unit"]])
+            nm = short.get(s_) or disp.get(s_) or short_name(names.get(s_))
+            aparts.append(f"{nm} {str(u.get('grade'))[:1]} {cprice[u['unit']]:,}원")
+            pmap_ab[s_] = cprice[u["unit"]]
+        for i in range(len(aparts), 0, -1):
+            cand = "[yms979 신선 A·B] " + " · ".join(aparts[:i]) + " — 기한 넉넉한 A·B를 먼저 드려요, 말씀하시면 바로 결제서"
+            if len(cand) <= LIMIT:
+                abtext = cand
+                pmap_ab = {k: v for k, v in list(pmap_ab.items())[:i]}
+                break
+    except Exception:  # noqa: BLE001
+        abtext = ""
+    out = {"built_at": int(now), "in_town": len(town), "clear_text": ctext, "leader_text": ltext, "ab_text": abtext,
            "dispose_text": dtext if fd.get("live") else "", "dispose_draft": dtext,
            # 11-27 18:00 (owner: "다시 올리고 나서 가격을 바꾸자"): the sku -> price each text promises; the sign tool saves
            # the posted one in state/forum_posted.json and the handler never quotes above it for params.forum_price_lock min
            "price_map": {"clear_text": pmap_clear, "leader_text": pmap_leader, "new_text": pmap_new,
                          "combo_text": {**pmap_new, **pmap_clear}, "dispose_text": pmap_dispose,
-                         "text": {it["sku"]: it["price"] for it in items}},
+                         "text": {it["sku"]: it["price"] for it in items}, "ab_text": pmap_ab},
            "new_text": ntext, "new_text_draft": draft_new,
            # 11-27 15:20 (owner approved): one post with new items and clearance together, 2 of every 3 slots; the third
            # slot alternates leaders and today's needs
