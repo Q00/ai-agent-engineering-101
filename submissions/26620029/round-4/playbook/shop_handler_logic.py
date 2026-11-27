@@ -143,6 +143,8 @@ def loyalty(k, now=None, conf=None):
     t = dict(j.get("tiers", {}))
     ev = j.get("event") or {}   # a time-limited event tier (11-27 14:10: first visit 3% for 24 h)
     if ev and (now or time.time()) < float(ev.get("until", 0)): t.update(ev.get("tiers", {}))
+    for ch in j.get("changes", []):   # scheduled tier changes (11-27 20:35: repeat 5% -> 3% from 11-28 22:24)
+        if (now or time.time()) >= float(ch.get("from", 9e12)): t.update(ch.get("tiers", {}))
     return float(t.get(str(k), t.get("default", 0)))
 
 MKT = "state/market_prices.json"
@@ -319,4 +321,9 @@ def _run(args, kit):
         rest += f" 오늘만: {nm} {sale_price(int(lst[u['sku']]), int(u.get('cost') or 0), u.get('grade'), ul):,} 크레딧(남은 {ul:.0f}시간, '{nm.split()[-1]} 살게요')."
     nxt = loyalty(k + 1, now, sim.get("loyalty") if sim else None)
     tag = ((f" 처음 오신 손님 할인 {disc:.0%}를 적용한 가격입니다." if k == 1 else f" {k}번째 구매라 {disc:.0%} 할인한 가격입니다.") if disc else "") + (f" 다음 구매 때는 {nxt:.0%} 할인해 드립니다." if nxt else "")
+    try:   # a notice printed on every checkout during a set window (11-27 20:35: the repeat 5% ends 11-28 22:24)
+        lj = sim.get("loyalty") if sim and sim.get("loyalty") is not None else json.loads(pathlib.Path("playbook/loyalty.json").read_text(encoding="utf-8"))
+        nt = lj.get("notice") or {}
+        if float(nt.get("from", 9e12)) <= now < float(nt.get("until", 0)): tag += " " + nt["text"]
+    except Exception: pass
     return {"reply": lines[0] + f". 이 상품의 결제서를 함께 드립니다(5분간 잡아 둡니다). 등급은 가게 서명이 된 결제서의 claim 값({cos[0].get('grade') or '-'})으로 확인하실 수 있습니다. 보증은 없습니다.{tag}{rest}", "data": cos[0], "state": "input_required"}

@@ -156,6 +156,12 @@ def test(run, kit):
     sim["loyalty"] = {"tiers": {"1": 0, "default": 0.05}, "event": {"until": now + 3600, "tiers": {"1": 0.03}}}
     re1 = run({"text": "시금치 있어요?", "claimed_from": "새손님", "_sim": sim, "_now": now}, kit)
     assert "처음 오신 손님 할인 3%" in re1.get("reply", ""), re1
+    sim["loyalty"]["notice"] = {"from": now - 10, "until": now + 10, "text": "재방문 5% 할인 행사는 곧 끝납니다."}
+    sim["loyalty"]["changes"] = [{"from": now - 5, "tiers": {"default": 0.03}}]
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    rn2 = run({"text": "시금치 있어요?", "claimed_from": "새손님9", "_sim": sim, "_now": now}, kit)
+    assert "행사는 곧 끝납니다" in rn2["reply"] and "다음 구매 때는 3%" in rn2["reply"], rn2
+    sim["loyalty"].pop("notice"); sim["loyalty"].pop("changes")
     sim["loyalty"]["event"]["until"] = now - 1
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     assert "처음 오신" not in run({"text": "시금치 있어요?", "claimed_from": "새손님2", "_sim": sim, "_now": now}, kit).get("reply", "")
