@@ -16,7 +16,7 @@
   },
   "lanes": {
     "main":      {"model": "gpt-6.2-sol", "fallback_model": "gpt-6.1-sol", "effort": "high",
-                  "max_output_tokens": 12000, "timeout": 165, "playbook": true, "max_chars": 300000},
+                  "max_output_tokens": 8000, "timeout": 165, "playbook": true, "max_chars": 300000},
     "parse":     {"model": "gpt-6-luna", "effort": "none", "max_output_tokens": 500, "timeout": 12,
                   "per_day": 2000, "max_chars": 8000},
     "radar":     {"model": "gpt-6-luna", "effort": "low", "max_output_tokens": 3000, "timeout": 55,
