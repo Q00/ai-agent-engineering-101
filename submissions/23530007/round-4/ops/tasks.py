@@ -84,7 +84,7 @@ def task_message(t, again=False):
 
 CHECK_KO = {"fast_restock": "빨리 팔리는 상품이 모자라지 않거나 그 로트를 산 기록", "price_gap_clear": "30분 동안 경쟁가보다 비싼 제안 없음",
             "complaints_drop": "2시간 동안 결제 거절 불만 없음", "orders_pass": "새 판의 여러 품목 주문 시험 통과",
-            "probe_holds_zero": "시험 손님에게 묶인 단위 없음", "forum_recent": "포럼에 30분간 우리 글 3개 이상", "forged": "도구 새 판", "phrases_ok": "작업 뒤 손님 말투 시험(ops/phrase_test.py) 전부 통과", "restock_lots_ok": "작업 뒤 매입 창 2번에서 창당 견적 12번 이상, 주력 품목을 3~4개 묶음으로 시도",
+            "probe_holds_zero": "시험 손님에게 묶인 단위 없음", "forum_recent": "포럼에 30분간 우리 글 3개 이상", "forged": "도구 새 판", "phrases_ok": "작업 뒤 손님 말투 시험(ops/phrase_test.py) 전부 통과", "forum_format_ok": "작업 30분 뒤부터 우리 간판 글 6개가 모두 승인 형식('[yms979 덕배네')", "restock_lots_ok": "작업 뒤 매입 창 2번에서 창당 견적 12번 이상, 주력 품목을 3~4개 묶음으로 시도",
             "offer_field": "새 제안 기록에 필드가 생김", "manual": "진단 역할이 확인",
             "window_budget_ok": "최근 3개 창 매입이 창당 한도 이내", "market_avg_line": "손님처럼 물으면 우리가 쌀 때 시장 평균 한 줄이 붙음", "forum_reply_ok": "새 답글이 우리 언급 글이나 질문 글에만, 판에 박힌 문구 없이", "forum_replied": "그 글들에 우리 답글이 달림", "forum_issue_gone": "2시간 동안 같은 불만이 3건 미만", "depth_ok": "잘 팔리는 품목 재고가 목표의 80% 이상", "offer_match_ok": "2시간 동안 손님 단어와 다른 1번 제안 15% 미만", "forum_winback": "손님 글 답글과 계란 가격 글이 포럼에 있음", "forum_no_rank": "새 포럼 글에 1위 문구 없음", "clear_applied": "12시간 안에 상할 단위를 원가 이하로 제안한 기록", "pay_retry": "손님처럼 제안을 받고 '결제 거절'을 말하면 같은 상품 주문서를 다시 받음"}
 
@@ -103,6 +103,15 @@ def check(cfg, t, ws, now):
         return None
     if c == "forged":
         return _forge_mtime(cfg, a.get("tool", "shop_a2a")) > t0
+    if c == "forum_format_ok":                    # 11-27: the last 6 top-level posts of ours, all in an owner-approved format
+        _, posts, _ = S.fetch(f"{cfg['market']}/api/forum?limit=150", timeout=20)
+        if not isinstance(posts, list):
+            return None
+        ours = sorted([p for p in posts if p.get("author") == cfg["name"] and not p.get("thread") and (p.get("ts") or 0) > t0 + 1800],
+                      key=lambda p: p["ts"])[-6:]
+        if len(ours) < 6:
+            return None
+        return all(str(p.get("text") or "").startswith("[yms979 덕배네") for p in ours)
     if c == "phrases_ok":                         # 11-27: the customer-phrase test after the task, every case passed
         rows = [r for r in market_db.jsonl(cfg["dir"] / "logs" / "phrase_test.jsonl") if (r.get("ts") or 0) > t0]
         if not rows:
