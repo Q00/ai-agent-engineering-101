@@ -641,7 +641,10 @@ def loop(cfg, dry):
                     print(f"[brain] {S.now_kst():%H:%M} investigator ({iwhy})", flush=True)
                     iv = investigate.run(cfg, iwhy)
                     print("[brain]", (iv.get("summary") or "")[:400], flush=True)
-                    if iv.get("ops"):                         # code changes: the fixer applies, tests, commits, verifies (ops/fixer.py)
+                    fixer_on = ((S.read_json(cfg["dir"] / "ops" / "params.json", {}) or {}).get("roles") or {}).get("fixer", True)
+                    if iv.get("ops") and not fixer_on:        # 11-27 owner: no unattended code changes; the findings stay as alerts
+                        print("[brain] fixer off (roles.fixer): ops items left for the operator:", len(iv["ops"]), flush=True)
+                    elif iv.get("ops"):                       # code changes: the fixer applies, tests, commits, verifies (ops/fixer.py)
                         import fixer
                         fixer.start_detached(cfg)
                         print("[brain] fixer started for", len(iv["ops"]), "ops item(s)", flush=True)
