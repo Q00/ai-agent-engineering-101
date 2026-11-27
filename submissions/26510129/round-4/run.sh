@@ -44,6 +44,8 @@ setup_llm() {
     # The upstream is pinned: a shell-wide OPENAI_BASE_URL (this server's ~/.bashrc points it at OpenRouter) must
     # not send the OpenAI key elsewhere. OPENAI_UPSTREAM in .kit/llm.env may change it on purpose.
     OPENAI_BASE_URL="${OPENAI_UPSTREAM:-https://api.openai.com/v1}" \
+    OPENAI_FALLBACK_MODEL="${OPENAI_FALLBACK_MODEL:-}" OPENAI_BUDGET_USD="${OPENAI_BUDGET_USD:-}" \
+    OPENAI_BUDGET_UNTIL="${OPENAI_BUDGET_UNTIL:-}" OPENAI_SPEND_FILE="$STATE/round4-openai-spend.json" \
     OPENAI_API_KEY="$OPENAI_API_KEY" SHIM_TOKEN="$token" OPENAI_REASONING_EFFORT="${OPENAI_REASONING_EFFORT:-}" \
       OPENAI_MAX_COMPLETION_TOKENS="${OPENAI_MAX_COMPLETION_TOKENS:-16000}" \
       setsid nohup "$PY" "$HERE/openai_shim.py" --port "$port" >> "$SHIMLOG" 2>&1 < /dev/null &
@@ -96,6 +98,9 @@ case "${1:-status}" in
   status)
     if running "$PIDF"; then echo "running (supervisor pid $(cat "$PIDF"))"; else echo "not running"; fi
     if running "$SHIMPIDF"; then echo "OpenAI relay running; last call: $(grep -F '[openai]' "$SHIMLOG" | tail -n 1)"; fi
+    if [ -f "$STATE/round4-openai-spend.json" ]; then
+      "$PY" -c 'import json,sys,datetime; s=json.load(open(sys.argv[1])); d=datetime.date.today().isoformat(); print(f"OpenAI spend: total ${s[\"total\"]:.3f}, today ${s[\"days\"].get(d,0):.3f}, calls {s[\"calls\"]}")' "$STATE/round4-openai-spend.json"
+    fi
     tail -n 15 "$HERE/logs/agent-kit.log" 2>/dev/null || true
     ;;
   check-llm)
