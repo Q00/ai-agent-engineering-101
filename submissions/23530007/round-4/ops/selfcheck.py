@@ -303,8 +303,8 @@ def run(cfg, ws=None, now=None):
                               "why": f"selfcheck 현금·순자산·점유율: 3시간 판 원가 {sold_cost:,}, 들어온 돈 {sold_rev:,}, 주력 부족분 {gap:,} → 창당 {wb:,} (호출당 {want:,})"})
             if int(stock.get("window_budget") or 0) != wb:
                 fixes.append({"path": "stock.window_budget", "value": wb, "why": f"selfcheck 창당 전체 매입 한도 = 3시간 평균 20분 판 원가 ({sold_cost:,}/9)"})
-    except Exception:
-        pass
+    except Exception as e:  # noqa: BLE001
+        print("selfcheck budget", type(e).__name__, e, flush=True)
 
     # 11-26 10:10 (user: net worth flat, stock expiring): restock's fast list wants market sales x fast_share x cover
     # hours; at 1.0 it bought the whole market's demand while we sell a third of it (flounder 58 bought, 17 sold, 13
