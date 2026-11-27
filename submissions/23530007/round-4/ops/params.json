@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 871,
+  "version": 872,
   "price": {
     "long_life": {
       "d14": 0.96,
@@ -741,7 +741,15 @@
     "c_list_min": 0.45,
     "c_short_h": 24,
     "c_list_why": "owner 11-27 21:20: C with 24 h+ left at max(cost x c_any_ratio, list x 0.30); under 24 h cost x c_any_ratio. Offers met by the customer's freshness bar sold 10% at 0.30-0.45 of list (best credits per offer)",
-    "c_list_why2": "review 11-27 23:40: grade C goods that keep a month sold 187 units in 48 h market-wide at a median 0.50 of list (tea 0.46, rice 5 kg 0.77, water 0.55, pork 0.45); ours went out at 0.19-0.30 (tea 700, rice 2 kg 1,460) and customers still hesitated over the grade, not the price"
+    "c_list_why2": "review 11-27 23:40: grade C goods that keep a month sold 187 units in 48 h market-wide at a median 0.50 of list (tea 0.46, rice 5 kg 0.77, water 0.55, pork 0.45); ours went out at 0.19-0.30 (tea 700, rice 2 kg 1,460) and customers still hesitated over the grade, not the price",
+    "c_sell_sku": {
+      "G08f8a849": 0.75,
+      "G0467ce40": 0.75,
+      "G3c4127d8": 0.75,
+      "G2b27288a": 0.75,
+      "min_left_h": 120,
+      "_doc": "rice: grade C units with >= min_left_h hours left are sold as normal offers at list x ratio (never under cost x 1.1 + fee), shown with their grade and days left; read by tools/a2a_price _cprice and the answer path"
+    }
   },
   "depth": {
     "top_fresh": [
@@ -1135,12 +1143,12 @@
       "G159be1f8": 0.7,
       "G02f9f99c": 0.7,
       "G35745411": 0.7,
-      "G08f8a849": 0.47,
-      "G3c4127d8": 0.47,
+      "G08f8a849": 0.25,
+      "G3c4127d8": 0.25,
       "G0746760c": 0.6,
       "_why": "owner 11-27 22:00: for the best sellers accept a lot only when every unit has at least this fraction of its shelf life left (customers paid more elsewhere for fresher units)",
-      "G0467ce40": 0.47,
-      "G2b27288a": 0.47
+      "G0467ce40": 0.25,
+      "G2b27288a": 0.25
     },
     "fresh_min_default": {
       "24": 0.6,
