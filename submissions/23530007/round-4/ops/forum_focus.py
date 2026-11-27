@@ -169,7 +169,7 @@ def build(cfg, now=None):
            # 11-27 15:20 (owner approved): one post with new items and clearance together, 2 of every 3 slots; the third
            # slot alternates leaders and today's needs
            "combo_text": combo_text(nparts_plain, cparts),
-           "rotation": ["combo_text", "combo_text", "leader_text", "combo_text", "combo_text", "text"], "due_in_town": sum(1 for n in town if due.get(n)),
+           "rotation": pr_.get("forum_focus_rotation") or ["combo_text", "combo_text", "leader_text", "combo_text", "combo_text", "text"], "due_in_town": sum(1 for n in town if due.get(n)),
            "items": items[:8], "payday": bool(vil.get("payday")), "market_day": bool(vil.get("market_day")), "text": text}
     q = cfg["dir"] / "state" / "forum_focus.json"
     tmp = q.with_suffix(".json.tmp")

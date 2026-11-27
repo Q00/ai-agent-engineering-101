@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 745,
+  "version": 747,
   "price": {
     "long_life": {
       "d14": 0.96,
@@ -58,10 +58,17 @@
         "by": "골목상회",
         "A": 0.68
       },
+      "Gab7c8b3d": {
+        "A": 0.78,
+        "B": 0.61,
+        "*": 0.61,
+        "n": 0,
+        "by": "owner 11-27: egg B at rivals' level (골목상회 6,432, others ~7,727; ours was 8,110)"
+      },
       "G02f9f99c": {
         "B": 0.585,
         "*": 0.585,
-        "n": 16,
+        "n": 17,
         "by": "SUNGJINHO",
         "A": 0.772
       },
@@ -81,11 +88,10 @@
         "B": 0.932
       },
       "G6e208aec": {
-        "A": 0.832,
+        "B": 0.626,
         "*": 0.636,
-        "n": 8,
-        "by": "골목상회",
-        "B": 0.626
+        "n": 7,
+        "by": "골목상회"
       },
       "G5c96ee78": {
         "B": 0.593,
@@ -94,28 +100,30 @@
         "by": "ddolcom 만물상"
       },
       "G0746760c": {
-        "B": 0.558,
-        "*": 0.558,
-        "n": 6,
-        "by": "로얄 서클(Royal Circle)"
+        "A": 0.74,
+        "B": 0.64,
+        "*": 0.64,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
       },
       "G35745411": {
         "A": 0.709,
         "*": 0.558,
-        "n": 6,
+        "n": 7,
         "by": "로얄 서클(Royal Circle)",
         "B": 0.558
+      },
+      "G82c2dc86": {
+        "*": 0.582,
+        "n": 6,
+        "by": "ddolcom 만물상",
+        "B": 0.582
       },
       "G7debc60c": {
         "B": 0.558,
         "*": 0.558,
-        "n": 5,
+        "n": 4,
         "by": "로얄 서클(Royal Circle)"
-      },
-      "G82c2dc86": {
-        "*": 0.618,
-        "n": 5,
-        "by": "ddolcom 만물상"
       },
       "G3c4127d8": {
         "*": 0.813,
@@ -127,12 +135,6 @@
         "*": 0.646,
         "n": 3,
         "by": "ddolcom 만물상"
-      },
-      "Ge30dbaab": {
-        "B": 0.633,
-        "*": 0.633,
-        "n": 2,
-        "by": "cheapest-in-town"
       },
       "G0467ce40": {
         "*": 0.851,
@@ -151,32 +153,80 @@
         "n": 2,
         "by": "ddolcom 만물상"
       },
-      "Gab7c8b3d": {
-        "A": 0.78,
+      "G3314c8d9": {
+        "A": 0.76,
+        "B": 0.66,
+        "*": 0.66,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
+      },
+      "G010b96aa": {
+        "A": 0.71,
         "B": 0.61,
         "*": 0.61,
         "n": 0,
-        "by": "owner 11-27: egg B at rivals' level (골목상회 6,432, others ~7,727; ours was 8,110)"
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
+      },
+      "Gee21123c": {
+        "A": 0.73,
+        "B": 0.63,
+        "*": 0.63,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
+      },
+      "Gd0204ca5": {
+        "A": 0.68,
+        "B": 0.58,
+        "*": 0.58,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
+      },
+      "G62e663e3": {
+        "A": 0.73,
+        "B": 0.63,
+        "*": 0.63,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
+      },
+      "G31c40343": {
+        "A": 0.86,
+        "B": 0.76,
+        "*": 0.76,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
+      },
+      "Gf11a31cc": {
+        "A": 0.78,
+        "B": 0.68,
+        "*": 0.68,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
+      },
+      "Gdd48d3dc": {
+        "A": 0.78,
+        "B": 0.68,
+        "*": 0.68,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
+      },
+      "Ge6ac564b": {
+        "A": 0.73,
+        "B": 0.63,
+        "*": 0.63,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
       }
     },
     "match_gap": 0.02,
     "match_min_margin": 1.1,
     "market_avg": {
-      "G6e208aec": {
-        "avg": 9510,
-        "n": 9
-      },
-      "G3c4127d8": {
-        "avg": 4590,
-        "n": 8
-      },
-      "G7debc60c": {
-        "avg": 3010,
-        "n": 7
-      },
       "G159be1f8": {
         "avg": 2690,
         "n": 37
+      },
+      "G6e208aec": {
+        "avg": 9300,
+        "n": 8
       },
       "G0467ce40": {
         "avg": 15390,
@@ -187,36 +237,44 @@
         "n": 7
       },
       "Gab7c8b3d": {
-        "avg": 7870,
-        "n": 22
+        "avg": 7860,
+        "n": 23
       },
       "G08f8a849": {
-        "avg": 18130,
-        "n": 14
+        "avg": 18020,
+        "n": 15
       },
       "G36ca7485": {
         "avg": 5390,
         "n": 12
       },
       "G02f9f99c": {
-        "avg": 8450,
-        "n": 19
+        "avg": 8480,
+        "n": 20
       },
       "G0746760c": {
         "avg": 2880,
         "n": 12
       },
       "G82c2dc86": {
-        "avg": 6810,
+        "avg": 6660,
+        "n": 7
+      },
+      "G7debc60c": {
+        "avg": 3050,
         "n": 6
       },
       "G35745411": {
-        "avg": 6310,
-        "n": 9
+        "avg": 6240,
+        "n": 10
       },
       "G00b8acf0": {
         "avg": 3620,
         "n": 5
+      },
+      "G3c4127d8": {
+        "avg": 4740,
+        "n": 7
       }
     },
     "match_over": 0.0,
@@ -234,6 +292,76 @@
         "*": 0.61,
         "n": 0,
         "by": "owner 11-27: egg B at rivals' level (골목상회 6,432, others ~7,727; ours was 8,110)"
+      },
+      "G3314c8d9": {
+        "A": 0.76,
+        "B": 0.66,
+        "*": 0.66,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
+      },
+      "G010b96aa": {
+        "A": 0.71,
+        "B": 0.61,
+        "*": 0.61,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
+      },
+      "Gee21123c": {
+        "A": 0.73,
+        "B": 0.63,
+        "*": 0.63,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
+      },
+      "Gd0204ca5": {
+        "A": 0.68,
+        "B": 0.58,
+        "*": 0.58,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
+      },
+      "G0746760c": {
+        "A": 0.74,
+        "B": 0.64,
+        "*": 0.64,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
+      },
+      "G62e663e3": {
+        "A": 0.73,
+        "B": 0.63,
+        "*": 0.63,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
+      },
+      "G31c40343": {
+        "A": 0.86,
+        "B": 0.76,
+        "*": 0.76,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
+      },
+      "Gf11a31cc": {
+        "A": 0.78,
+        "B": 0.68,
+        "*": 0.68,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
+      },
+      "Gdd48d3dc": {
+        "A": 0.78,
+        "B": 0.68,
+        "*": 0.68,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
+      },
+      "Ge6ac564b": {
+        "A": 0.73,
+        "B": 0.63,
+        "*": 0.63,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
       }
     }
   },
@@ -295,7 +423,7 @@
     "stale_c_mode": "optin"
   },
   "forum_minutes": 5,
-  "updated": "2026-11-27T16:09:16+09:00",
+  "updated": "2026-11-27T16:20:27+09:00",
   "updated_by": "pricer",
   "shelf": {
     "min_units": 120,
@@ -799,5 +927,15 @@
       "G51044bd3"
     ],
     "why": "owner 11-27 16:25: 2-day vegetables bought today go into the clearance part of the combined post first"
-  }
+  },
+  "forum_focus_rotation": [
+    "combo_text",
+    "combo_text",
+    "combo_text",
+    "leader_text",
+    "combo_text",
+    "combo_text",
+    "combo_text",
+    "text"
+  ]
 }
