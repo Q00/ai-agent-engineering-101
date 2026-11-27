@@ -796,6 +796,20 @@ def collect(cfg):
             "offer": {"shops": len(eo.get("shops") or []), "sent": len(eo.get("sent") or {}), "approved": bool(eo.get("approved"))},
             "launch": read_json(idd / "launch.json", None),
             "threads": infodesk_threads(cfg)}
+        # user 11-27: the app shows only the last 24 h of the info desk (messages, sales, offers, link opens)
+        day_ago = time.time() - 86400
+        idk = status["infodesk"]
+        for k in ("contacts", "sales", "outreach"):
+            idk[k] = [r for r in idk.get(k) or [] if (r.get("t") or 0) >= day_ago]
+        th = []
+        for x in idk.get("threads") or []:
+            ms = [m for m in x.get("msgs") or [] if (m.get("t") or 0) >= day_ago]
+            if ms:
+                th.append(dict(x, msgs=ms, owner=any(m["who"] == "owner" for m in ms), opens=sum(m["who"] == "open" for m in ms),
+                               hot=sum(1 for m in ms if m.get("tag") in ("구매 의사", "문의", "관심")),
+                               status=next((m["tag"] + " (사장님)" for m in reversed(ms) if m.get("tag") and m["who"] == "owner"),
+                                           next((m["tag"] for m in reversed(ms) if m.get("tag")), ""))))
+        idk["threads"] = th
     except Exception as e:  # noqa: BLE001
         extra["errors"].append(f"infodesk: {type(e).__name__}: {e}")
     sc = read_json(cfg["state_dir"] / "scorecard.json", None)           # the goals in numbers (ops/scorecard.py)
