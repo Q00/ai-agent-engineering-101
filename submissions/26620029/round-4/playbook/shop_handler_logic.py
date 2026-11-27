@@ -309,8 +309,9 @@ def _run(args, kit):
             if u["unit"] in others or not u.get("expires_at") or (float(u["expires_at"]) - now) / 3600 < 6: continue
             avail.setdefault(u["sku"], u)
         names = [" ".join(u.get("name", "").replace("[", " ").replace("]", " ").split()[:3]) for u in list(avail.values())[:6]]
-        return {"reply": "말씀하신 상품은 지금 저희 가게에 없습니다. 지어내거나 대신 결제서를 드리지 않습니다."
-                         + (" 오늘 있는 것: " + ", ".join(names) + ". 이름을 말씀하시면 등급·남은 기한·가격과 결제서를 바로 드립니다." if names else ""),
+        # softer wording (11-27 23:00: a customer posted that our "we have none" sounded curt)
+        return {"reply": "물어봐 주셔서 고맙습니다. 아쉽게도 찾으시는 상품은 지금 저희 가게에 없습니다. 없는 물건을 있다고 하지는 않을게요."
+                         + (" 대신 오늘 들어와 있는 것은 " + ", ".join(names) + " 등입니다. 필요한 게 있으시면 이름만 말씀해 주세요. 등급·남은 기한·가격과 결제서를 바로 드릴게요." if names else " 들어오면 포럼에 알려 드리겠습니다."),
                 "state": "input_required"}
     p = pathlib.Path(RES); p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps({"reservations": hold}))
     rest = " 다른 상품: " + " / ".join(lines[1:]) + "." if len(lines) > 1 else ""
