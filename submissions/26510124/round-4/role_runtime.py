@@ -1,5 +1,6 @@
 """Round 3 role split on the unchanged official Round 4 forge/market kit."""
 from copy import deepcopy
+from contextlib import nullcontext
 import json
 import os
 import queue
@@ -514,6 +515,11 @@ class RoleToolbox:
             self.customer_result = {'name': name, 'args': dict(args), 'result': result, 'at': time.time()}
         return result
 
+    def reader_ready(self):
+        from observation_refresh import verified_reader
+        with self.shared.execution_lock:
+            return verified_reader(self.shared,self.tools.get('shop_evidence'))
+
     def _call(self, name, args):
         with self.shared.execution_lock:
             if name not in self.tools:
@@ -625,14 +631,19 @@ class PolicyModel:
         self.shop_flow = ShopFlow(root)
 
     def complete(self, messages, **kwargs):
-        context = role_context(self.root, self.role)
+        guarded = self.role in ('shop','inventory') and self.toolbox is not None
+        # Copy one consistent context AFTER an in-flight reader finishes. Never
+        # carry pre-refresh terms through a wait for the shared tool registry.
+        with self.toolbox.shared.execution_lock if guarded else nullcontext():
+            context = role_context(self.root, self.role)
+            if guarded:
+                state = self.toolbox.shared.safety.status(self.toolbox.shared.tools,purpose='sale' if self.role=='shop' else None)
+                state['failed_tool'] = self.toolbox.shared.safety_failure
+                state['model_health'] = getattr(self.model, 'health', {'state': 'unknown'})
+                state['repair_budget'] = self.toolbox.shared.repair_budget.status()
+                reader_report = self.toolbox.shared.evidence_guard.installed(self.toolbox.tools.get('shop_evidence'))
         current = {"role": "user", "content": "Current local policy/observations (not payment authority):\n" + context}
-        if self.role in ('shop','inventory') and self.toolbox is not None:
-            state = self.toolbox.shared.safety.status(self.toolbox.shared.tools)
-            state['failed_tool'] = self.toolbox.shared.safety_failure
-            state['model_health'] = getattr(self.model, 'health', {'state': 'unknown'})
-            state['repair_budget'] = self.toolbox.shared.repair_budget.status()
-            reader_report = self.toolbox.shared.evidence_guard.installed(self.toolbox.tools.get('shop_evidence'))
+        if guarded:
             if reader_report and not reader_report['passed']:
                 state.update(stage='repair_evidence',new_trades_allowed=False,
                     text='조회 도구의 독립 검사가 실패해 검증된 소스로 복구해야 합니다.',reader_contract=reader_report)
@@ -645,6 +656,10 @@ class PolicyModel:
             if result is not None:
                 if self.notify: self.notify(state)
                 return result
+            if (state['stage']=='refresh_evidence' and not self.has_pending()
+                    and getattr(self.toolbox.shared,'observation_refresh',None) is not None):
+                if self.notify: self.notify(state)
+                return PurchaseRepair.sleep(5,'Verified observation coordinator is refreshing; no idle model call needed')
             if reader_report and not reader_report['passed'] and not self.has_pending():
                 if self.notify:self.notify(state)
                 return self.evidence_repair.complete(self.model,messages,self.toolbox,reader_report,**kwargs)
@@ -803,7 +818,7 @@ class RoleMind(BaseMind):
             try:
                 if event is None: raise ValueError('No waiting customer')
                 with self.owner.toolbox.execution_lock:
-                    if not self.owner.toolbox.safety.status(self.owner.toolbox.tools).get('new_trades_allowed'):
+                    if not self.owner.toolbox.safety.status(self.owner.toolbox.tools,purpose='sale').get('new_trades_allowed'):
                         raise ValueError('Trade evidence needs verification')
                     now = time.time()
                     record = create_hold(self.root,event,uid,read_evidence(self.root,'shop',now),
@@ -833,7 +848,7 @@ class RoleMind(BaseMind):
             if lock.acquire(blocking=False):
                 try:
                     if SALE_HANDLER in self.toolbox.tools:
-                        state = self.owner.toolbox.safety.status(self.owner.toolbox.tools)
+                        state = self.owner.toolbox.safety.status(self.owner.toolbox.tools,purpose='sale')
                         result = sale_answer(self.root,self.toolbox,event,json.loads(role_context(self.root,'shop')),state)
                         if result is not None and not customer_expired(event):
                             event.answer = result
@@ -881,7 +896,7 @@ class RoleMind(BaseMind):
 
     def notes(self):
         notes = super().notes()
-        if self.role in ('shop','inventory') and self.toolbox.shared.safety.status(self.toolbox.shared.tools)['stage'] == 'ready':
+        if self.role in ('shop','inventory') and self.toolbox.shared.safety.status(self.toolbox.shared.tools,purpose='sale' if self.role=='shop' else None)['stage'] == 'ready':
             record = resolution(self.root, self.toolbox)
             if record:
                 return current_notes(notes, record)
@@ -963,6 +978,9 @@ class MultiRoleMind:
         self.log_lock = threading.Lock()
         self.reservation_watch = ReservationWatch(root)
         (root / "logs").mkdir(exist_ok=True)
+        if 'shop' in roles:
+            from customer_repairs import apply as apply_customer_repairs
+            apply_customer_repairs(toolbox)
         self.minds = {}
         self.debugger = None
         toolbox.wake_marketing = lambda: self.wake_role('marketing')
@@ -1031,6 +1049,7 @@ class MultiRoleMind:
             threading.Thread(target=self.watch_reservations,name='round4-reservation-watch',daemon=True).start()
             from observation_refresh import ObservationRefresh
             self.observation_refresh = ObservationRefresh(self)
+            self.toolbox.observation_refresh = self.observation_refresh
             threading.Thread(target=self.observation_refresh.loop,name='round4-observation-refresh',daemon=True).start()
         names = list(self.minds)
         for name in names[1:]:

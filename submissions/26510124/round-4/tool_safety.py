@@ -193,7 +193,7 @@ class ToolSafety:
             pass
         return None
 
-    def status(self, tools, now=None):
+    def status(self, tools, now=None, *, purpose=None):
         now = time.time() if now is None else now
         approved = {}
         for name, tool in tools.items():
@@ -202,7 +202,7 @@ class ToolSafety:
                 if record: approved[name] = record['kind']
         missing = sorted(KINDS - set(approved.values()))
         data = read_evidence(self.root, 'shop', now)
-        issues = evidence_diagnostics(self.root, 'shop', now)
+        issues = evidence_diagnostics(self.root, 'shop', now, purpose=purpose)
         service = service_priority(data or {}, now)
         repairs = repair_tasks(tools)
         if repairs:
@@ -245,6 +245,7 @@ class ToolSafety:
         record = self.approval(name, tool)
         if not record:
             return 'Wallet tool blocked: re-forge with passing safety fixtures for this exact version.'
-        if record['kind'] != 'refund' and not self.status(tools)['new_trades_allowed']:
+        purpose='sale' if record['kind']=='checkout' else None
+        if record['kind'] != 'refund' and not self.status(tools,purpose=purpose)['new_trades_allowed']:
             return PRE_EXECUTION_BLOCK
         return None

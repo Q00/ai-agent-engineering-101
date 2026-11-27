@@ -74,7 +74,7 @@ def snapshot(root, owner=None, now=None):
     raw = read(root,'state/shop/evidence_raw.json',{},limit=6000000) or {}
     catalog_names = {r.get('sku'):r.get('name') for r in raw.get('raw',{}).get('catalog',[]) if isinstance(r,dict)}
     for unit in data.get('units', [])[:64]:
-        row = pick(unit, 'id','sku','kind','grade','cost','storage_cost','available','supplied_at','expires_at')
+        row = pick(unit, 'id','sku','kind','grade','cost','storage_cost','available','supplied_at','expires_at','grade_observed_at')
         row['name'] = (catalog.get(unit.get('sku'), {}) or {}).get('name') or catalog_names.get(unit.get('sku')) or unit.get('sku')
         row['pricing'] = pick(terms.get(unit.get('id'), {}), 'opening_price','price_floor','observed_grade','warranty_hours','clearance')
         units.append(row)
@@ -134,6 +134,7 @@ def snapshot(root, owner=None, now=None):
         'workflow':context.get('workflow'), 'budget':context.get('inventory_analysis'),
         'supply_timing':context.get('supply_timing'), 'reservations':reservation_rows,
         'observation_refresh':read(root,'.local/observation-refresh.json',{}),
+        'customer_repairs':read(root,'.local/customer-repairs.json',[]),
         'reservation_lifecycle':context.get('reservation_lifecycle'), 'alerts':alerts,
         'marketing':{'posts':posts}, 'activity':activity, 'inquiries':inquiries,'replies':replies,
         'guards':guards,'repair_budget':RepairBudget(root).status(now),

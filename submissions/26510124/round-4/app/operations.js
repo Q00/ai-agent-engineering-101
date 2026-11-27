@@ -51,6 +51,13 @@
     if(b.status==='unavailable') {
       const reasons={observations_unavailable:'시장 관측이 없거나 오래되어 다시 조회해야 합니다.',stale_grade:'재고 등급 관측이 오래되어 다시 조회해야 합니다.',supply_schedule_unverified:'매입 일정을 아직 확인하지 못했습니다.',supply_schedule_stale:'저장된 매입 일정이 지나 새 일정을 조회해야 합니다.',invalid_observation:'관측 데이터의 누락·형식 오류를 확인해야 합니다.'};
       $('budget-view').append(el('p','예산 계산 보류: '+(reasons[b.code]||b.reason||'관측 확인 필요'),'notice warning'));
+      if(b.code==='stale_grade') {
+        const active=refresh.at && Math.abs((d.at||0)-refresh.at)<60;
+        const note=active && refresh.status==='running'?'최신 재고를 조회 중입니다. 완료 후 매입 조건을 다시 계산합니다.':
+          active && refresh.reason==='tool_busy'?'다른 도구가 실행 중이라 조회가 지연되고 있습니다. 현재 매입은 차단됩니다.':
+          '관측 갱신 대기 또는 실패 상태입니다. 단순히 매입 창만 기다리는 상태와 다릅니다.';
+        $('budget-view').append(el('p',note,'muted'));
+      }
       if(b.detail)$('budget-view').append(el('small',b.detail));
     } else if(b.status==='advisory' && b.max_supply_total_credits===0) {
       $('budget-view').append(el('p','예산 계산 완료 · 현재 매입 조건이나 수요 목표에 따라 추가 매입 예산이 0입니다.','muted'));

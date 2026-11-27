@@ -31,7 +31,7 @@ LOGIC = '''def run(args,kit):
     name=match[1].strip()
     for offer in args['_sale_offers']:
         if '5kg' in text and '5kg' not in offer['name']: continue
-        if name in (offer['sku'],offer['name']) or (name in ('쌀','햅쌀','계란') and name in offer['name']):
+        if name in (offer['sku'],offer['name']) or (name in ('쌀','햅쌀','계란','고구마스틱') and name in offer['name']):
             return {'reply':offer['reply'],'state':'input_required'}
     return {'defer':True}
 '''
@@ -118,6 +118,13 @@ class SaleTests(unittest.TestCase):
         for text in ('쌀국수 있나요?','찹쌀 있나요?','쌀 10kg 있나요?','세탁세제 재고 있나요?'):
             self.event.text=text
             self.assertIsNone(answer(self.root,self.box,self.event,self.context,self.state))
+
+    def test_old_broad_handler_cannot_answer_specific_household_request(self):
+        bad=LOGIC.replace("if text == '재고 뭐 있어요?':", "if text == '재고 뭐 있어요?' or '상품명' in text:")
+        (self.tool['dir']/'logic.py').write_text(bad)
+        self.event.text='세탁세제하고 가족용 치약·칫솔 세트 찾습니다. 실제 살 수 있는 상품이 있으면 상품명, 용량, 가격 알려주세요.'
+        self.assertFalse(verify({'logic':bad,'permission':PERM})['passed'])
+        self.assertIsNone(answer(self.root,self.box,self.event,self.context,self.state))
 
     def test_real_dispatch_finishes_before_model_loop_but_retains_demand_capture(self):
         agent=json.loads((ROOT/'agent.json').read_text())

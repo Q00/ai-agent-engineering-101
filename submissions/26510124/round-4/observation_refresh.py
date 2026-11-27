@@ -18,24 +18,54 @@ from strategy.runtime import read_evidence
 
 def observation_age(data, now):
     if not isinstance(data, dict): return float('inf')
-    stamps = [data.get('observed_at')]
+    stamps = []
     units = data.get('units')
     if not isinstance(units, list): return float('inf')
     for unit in units:
         if not isinstance(unit, dict): return float('inf')
         if unit.get('available') is True: stamps.append(unit.get('grade_observed_at'))
+    if not stamps: stamps = [data.get('observed_at')]
     if any(type(t) not in (int, float) or not math.isfinite(t) or t > now for t in stamps):
         return float('inf')
     return max(now-t for t in stamps)
 
 
 def cadence(data, now):
+    # Stock is sold all day, independently of the wholesale opening hours.
+    # A slow accounting pass must finish with a real, recent inventory GET.
+    if (isinstance(data,dict) and isinstance(data.get('units'),list)
+            and any(isinstance(u,dict) and u.get('available') is True for u in data['units'])):
+        return 15, 'saleable_stock'
     try: timing = supply_timing(data, now)
     except (KeyError, ValueError, TypeError): timing = {}
     if timing.get('status') != 'estimated': return 60, 'schedule_refresh'
     if timing['opens_at_local']-60 <= now < timing['closes_at_local']:
         return 25, 'supply_window'
     return 300, 'background'
+
+
+def verified_reader(shared, tool):
+    """Require intact forge provenance and independent read-only admission."""
+    if not tool: return False
+    try:
+        folder = Path(tool['dir'])
+        if folder.is_symlink() or not folder.resolve().is_relative_to((Path(shared.root)/'tools').resolve()):
+            return False
+        permission = tool['perm']
+        if (permission.get('wallet') or permission.get('exec') or permission.get('handles')
+                or permission.get('identity') != ['shop']
+                or not set(permission.get('write', [])) <= OUTPUTS): return False
+        record = json.loads((folder/'forge.json').read_text())
+        for name in ('logic.py', 'test.py', 'permission.yml'):
+            file = folder/name
+            if file.is_symlink() or hashlib.sha256(file.read_bytes()).hexdigest() != record['sha256'].get(name):
+                return False
+        from local_support import load_kit
+        parsed = load_kit().forge_runner.parse_permission((folder/'permission.yml').read_text())
+        if parsed.get('permission', {}) != permission: return False
+        report = shared.evidence_guard.installed(tool)
+        return bool(report and report.get('passed') is True)
+    except (OSError, KeyError, ValueError, TypeError): return False
 
 
 class ObservationRefresh:
@@ -66,39 +96,21 @@ class ObservationRefresh:
         return bool(shop and any(not event.done.is_set() for event in list(shop.pending.values())))
 
     def admitted(self, tool):
-        """Require intact forge provenance and independent read-only admission."""
-        if not tool: return False
-        try:
-            folder = Path(tool['dir'])
-            if folder.is_symlink() or not folder.resolve().is_relative_to((self.root/'tools').resolve()):
-                return False
-            permission = tool['perm']
-            if (permission.get('wallet') or permission.get('exec') or permission.get('handles')
-                    or permission.get('identity') != ['shop']
-                    or not set(permission.get('write', [])) <= OUTPUTS): return False
-            record = json.loads((folder/'forge.json').read_text())
-            for name in ('logic.py', 'test.py', 'permission.yml'):
-                file = folder/name
-                if file.is_symlink() or hashlib.sha256(file.read_bytes()).hexdigest() != record['sha256'].get(name):
-                    return False
-            from local_support import load_kit
-            parsed = load_kit().forge_runner.parse_permission((folder/'permission.yml').read_text())
-            if parsed.get('permission', {}) != permission: return False
-            report = self.owner.toolbox.evidence_guard.installed(tool)
-            return bool(report and report.get('passed') is True)
-        except (OSError, KeyError, ValueError, TypeError): return False
+        return verified_reader(self.owner.toolbox, tool)
 
     def tick(self):
         mono, now = self.monotonic(), self.clock()
         if mono < self.next_attempt: return None
-        if self.pending_customer(): return self.record('deferred', 'customer_pending')
         shared = self.owner.toolbox
         if not shared.execution_lock.acquire(blocking=False):
             return self.record('deferred', 'tool_busy')
         try:
             # Recheck under the same lock used for model calls/forges.
-            if self.pending_customer(): return self.record('deferred', 'customer_pending')
             data = read_evidence(self.root, 'shop', now)
+            # Do not starve a stale-stock customer of the very observation they
+            # need. Fresh customer work still wins over background polling.
+            if self.pending_customer() and observation_age(data,now) <= 40:
+                return self.record('deferred', 'customer_pending')
             interval, reason = cadence(data, now)
             if observation_age(data, now) < interval:
                 return self.record('waiting', reason, refresh_after_seconds=interval-observation_age(data, now))
@@ -118,7 +130,7 @@ class ObservationRefresh:
             if not fresh: return self.failed('reader_did_not_confirm_fresh_observations')
             self.failures = 0
             self.last_success = self.clock()
-            self.next_attempt = self.monotonic()+20
+            self.next_attempt = self.monotonic()+5
             row = self.record('refreshed', reason, observed_at=after['observed_at'])
             try: opened = supply_timing(after, self.clock()).get('open') is True
             except (KeyError, ValueError, TypeError): opened = False

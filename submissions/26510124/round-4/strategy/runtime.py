@@ -115,7 +115,7 @@ starts. One offer cannot prove improvement, but inventory age can justify closin
             "previous_best_offer": None}
 
 
-def evidence_diagnostics(root, role, now):
+def evidence_diagnostics(root, role, now, *, purpose=None):
     """Explain rejection without passing raw catalogs or inventing missing financial facts."""
     path = Path(root) / 'state' / role / 'evidence.json'
     issues = []
@@ -166,11 +166,12 @@ def evidence_diagnostics(root, role, now):
                     continue  # The all-in quote must carry the actual fee; not a zero debt claim.
                 if type(data.get(field)) is not int or data[field] < 0:
                     issues.append(f'fields: {field} is missing/invalid; reconcile actual unpaid charges')
-            supply = supply_horizon(data, now)
-            if type(supply) not in (int, float) or not math.isfinite(supply):
-                issues.append('fields: next_supply_at needs a verified supply schedule timestamp')
-            elif supply < now:
-                issues.append('freshness: refresh the supply schedule; next_supply_at is in the past')
+            if purpose != 'sale':
+                supply = supply_horizon(data, now)
+                if type(supply) not in (int, float) or not math.isfinite(supply):
+                    issues.append('fields: next_supply_at needs a verified supply schedule timestamp')
+                elif supply < now:
+                    issues.append('freshness: refresh the supply schedule; next_supply_at is in the past')
             if data.get('errors'):
                 issues.append('fields: observation errors remain; repair failed requests before declaring readiness')
             for unit in data.get('units', []):
@@ -179,7 +180,14 @@ def evidence_diagnostics(root, role, now):
                 if type(grade_at) in (int, float) and math.isfinite(grade_at) and now - grade_at > 60:
                     issues.append('freshness: refresh inventory grade before quoting; grade observation exceeds 60s')
                     break
-            if not issues:
+            if not issues and purpose == 'sale':
+                try:
+                    for unit in data['units']:
+                        if unit.get('available') is True:
+                            inventory_seller_terms(unit,data,policy()['shop'],now)
+                except (KeyError,ValueError,TypeError,AttributeError,OverflowError):
+                    issues.append('fields: current sale inventory, grade, cost or fee terms are invalid')
+            if not issues and purpose != 'sale':
                 analysis = inventory_analysis(data, policy()['shop'], now)
                 if analysis['status'] == 'unavailable':
                     refresh = analysis.get('code') in ('observations_unavailable','stale_grade',

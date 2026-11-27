@@ -1,3 +1,4 @@
+import threading
 """Model-scripted flow tests. No live network, funds or real model are used."""
 from copy import deepcopy
 import json
@@ -131,7 +132,7 @@ class FlowTests(unittest.TestCase):
         with self.assertRaises(ValueError):preserve_ledger(before,p)
 
     def test_pending_customer_keeps_message_history_and_gets_real_execution_contract(self):
-        shared=SimpleNamespace(safety=SimpleNamespace(status=lambda tools:dict(self.prep)),
+        shared=SimpleNamespace(execution_lock=threading.RLock(),safety=SimpleNamespace(status=lambda tools,**kwargs:dict(self.prep)),
             evidence_guard=SimpleNamespace(installed=lambda tool:None), safety_failure=None,ctx={'market':'https://fixture.invalid'},
             repair_budget=SimpleNamespace(status=lambda:{'backoff':False}))
         self.box.shared=shared

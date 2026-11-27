@@ -11,6 +11,7 @@ import re
 import subprocess
 import sys
 import time
+from functools import lru_cache
 
 from purchase_repair import PurchaseRepair, save
 from strategy.runtime import read_evidence
@@ -59,6 +60,17 @@ def fixtures():
                  '쌀 말고 계란 있나요?', '쌀과 혼합잡곡 재고와 가격 알려주세요',
                  '쌀 결제서 주세요', '쌀 예약해 주세요', '쌀 할인해 주세요'):
         cases.append(dict(base,text=text)); expected.append({'defer':True})
+    for text in ('세탁세제하고 가족용 치약·칫솔 세트 찾습니다. 실제 살 수 있는 상품이 있으면 상품명, 용량, 가격 알려주세요.',
+                 '주전자 상품명과 가격 알려주세요', '냉장고 목록 보여주세요',
+                 '세제 없으면 과자 말고 청소용품만 알려주세요'):
+        cases.append(dict(base,text=text)); expected.append({'defer':True})
+    snack = dict(offer,sku='TEST-SNACK',name='합성 고구마스틱 500g 대용량과자',reply='합성 고구마스틱 | TEST-SNACK | C등급 | 2580 크레딧')
+    for text in ('고구마스틱 있나요?', '고구마스틱 가격 알려주세요'):
+        cases.append(dict(base,text=text,_sale_offers=[snack],_sale_all=snack['reply']))
+        expected.append(dict(reply=snack['reply'],state='input_required'))
+    for text in ('고구마스틱 B등급 있나요?', '고구마스틱 1kg 있나요?', '고구마스틱 결제서 주세요'):
+        cases.append(dict(base,text=text,_sale_offers=[snack],_sale_all=snack['reply']))
+        expected.append({'defer':True})
     cases.append(dict(base,text='쌀 있나요?',history=[{'them':'earlier'}]));expected.append({'defer':True})
     return cases, expected
 
@@ -71,6 +83,11 @@ def verify(args):
     return {'passed':actual == expected, 'cases':len(cases),
             'failed_cases':[i for i in range(len(cases)) if i>=len(actual) or actual[i]!=expected[i]],
             'error':None if actual == expected else 'Use exact approved replies for inquiries; defer purchases, unknowns and failed observations'}
+
+
+@lru_cache(maxsize=32)
+def admitted_handler(logic, permission):
+    return verify({'logic':logic,'permission':json.loads(permission)})
 
 
 def candidates(root, context, preparation, now):
@@ -107,6 +124,7 @@ def answer(root, toolbox, event, context, preparation):
             'context_id':None,'history':[], '_sale_ready':True,'_sale_offers':offers,'_sale_all':all_text}
     try: logic = (Path(tool['dir'])/'logic.py').read_text()
     except (OSError,KeyError): return None
+    if not admitted_handler(logic,json.dumps(tool['perm'],sort_keys=True))['passed']: return None
     results = run(logic,[args])
     expected = [{'reply':s,'state':'input_required'} for s in [all_text]+[o['reply'] for o in offers]]
     if len(results)==1 and results[0] in expected: return results[0]
@@ -125,7 +143,7 @@ class SaleHandler(PurchaseRepair):
             logic = (Path(tool['dir'])/'logic.py').read_text()
             fingerprint = hashlib.sha256((logic+json.dumps(tool['perm'],sort_keys=True)).encode()).hexdigest()
             if self.checked is None or self.checked[0] != fingerprint:
-                self.checked = (fingerprint,verify({'logic':logic,'permission':tool['perm']}))
+                self.checked = (fingerprint,admitted_handler(logic,json.dumps(tool['perm'],sort_keys=True)))
             return logic, self.checked[1]
         except (OSError,KeyError,TypeError):
             return None, {'passed':False,'error':'Installed handler could not be inspected'}
@@ -144,6 +162,9 @@ The harness supplies trusted _sale_ready, _sale_offers [{unit_id,sku,name,reply}
 For a simple SKU/name inquiry return EXACTLY {reply: matching offer.reply,state:'input_required'}.
 Recognize short everyday Korean product names and particles, e.g. "쌀 있나요?", "쌀은 얼마예요?"
 for a verified product named "햅쌀 씻어나온쌀 5kg", and "계란 있어요?" for a verified egg offer.
+Recognize 고구마스틱 for the corresponding supplied snack offer too. Do not hardcode only rice/eggs.
+"상품명/가격 알려주세요" does NOT mean list all stock when a different product was requested.
+Only an unqualified broad inventory question may return all offers. Defer explicit grade constraints.
 Match only the supplied product names. Do not require the full marketing name or SKU.
 Do not use unrestricted substring matching: 쌀국수/찹쌀 are not ordinary rice, and 10kg is not 5kg.
 Defer exclusions, mixed/ambiguous requests, unsupported brand/size constraints and unavailable products.

@@ -74,6 +74,19 @@ class AnalysisDiagnosticsTests(unittest.TestCase):
         del self.data['units']
         self.assertIn('KeyError', self.blocked(self.data, 'invalid_observation')['detail'])
 
+    def test_wholesale_schedule_cannot_block_sale_but_grade_and_fees_still_do(self):
+        self.data['next_supply_at']=self.now-1
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);write_evidence(root,self.data)
+            self.assertEqual(evidence_diagnostics(root,'shop',self.now,purpose='sale'),[])
+            self.assertTrue(evidence_diagnostics(root,'shop',self.now))
+            self.data['units'][0]['grade_observed_at']-=61
+            write_evidence(root,self.data)
+            self.assertTrue(any(x.startswith('freshness:') for x in evidence_diagnostics(root,'shop',self.now,purpose='sale')))
+            self.data['units'][0]['grade_observed_at']=self.now
+            del self.data['fees']['seller_fixed'];write_evidence(root,self.data)
+            self.assertTrue(any(x.startswith('fields:') for x in evidence_diagnostics(root,'shop',self.now,purpose='sale')))
+
 
 class RefreshTests(unittest.TestCase):
     def setUp(self):
@@ -121,17 +134,19 @@ class RefreshTests(unittest.TestCase):
             self.now=20000+elapsed; self.mono=100+elapsed
             self.tick()
             self.assertLessEqual(observation_age(self.data,self.now),25)
-        self.assertEqual(self.calls,['shop_evidence']*8)
+        self.assertEqual(self.calls,['shop_evidence']*12)
         self.assertEqual(self.owner.wake_role.call_args.args,('inventory',))
         self.assertFalse((self.root/'logs/react.jsonl').exists())
         self.assertFalse((self.root/'.local/wallet-attempts.jsonl').exists())
 
     def test_lead_time_far_future_and_expired_schedule(self):
-        self.assertEqual(cadence(self.snapshot(19600),19600),(300,'background'))
-        self.assertEqual(cadence(self.snapshot(19940),19940),(25,'supply_window'))
-        self.assertEqual(cadence(self.snapshot(20180),20180),(60,'schedule_refresh'))
+        self.assertEqual(cadence(self.snapshot(19600),19600),(15,'saleable_stock'))
+        self.assertEqual(cadence(dict(self.snapshot(19600),units=[]),19600),(300,'background'))
+        self.assertEqual(cadence(dict(self.snapshot(19940),units=[]),19940),(25,'supply_window'))
+        self.assertEqual(cadence(dict(self.snapshot(20180),units=[]),20180),(60,'schedule_refresh'))
 
     def test_pending_customer_and_busy_lock_defer_without_invocation(self):
+        self.data=self.snapshot(self.now)
         self.owner.minds['shop'].pending['customer']=SimpleNamespace(done=threading.Event())
         self.assertEqual(self.tick()['reason'],'customer_pending')
         self.owner.minds['shop'].pending.clear()
@@ -139,6 +154,14 @@ class RefreshTests(unittest.TestCase):
         self.shared.execution_lock=threading.Lock()
         with self.shared.execution_lock:self.assertEqual(self.tick()['reason'],'tool_busy')
         self.assertEqual(self.calls,[])
+
+    def test_stale_customer_is_not_starved_and_slow_accounting_keeps_real_grade_time(self):
+        self.owner.minds['shop'].pending['customer']=SimpleNamespace(done=threading.Event())
+        self.assertEqual(self.tick()['status'],'refreshed')
+        # Snapshot starts 40 seconds ago; actual final inventory GET just completed.
+        self.data['observed_at']=self.now-40
+        self.assertEqual(observation_age(self.data,self.now),0)
+        self.assertEqual(self.owner.wake_role.call_args.args,('inventory',))
 
     def test_failed_reader_backoff_and_no_false_success(self):
         self.invoke=lambda *a:{'ok':True}  # no refreshed file despite wrapper success

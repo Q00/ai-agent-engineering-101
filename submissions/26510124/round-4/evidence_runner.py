@@ -56,6 +56,7 @@ def fixture(reserved=False):
 
 def run_case(logic, permission, label):
     f=fixture(label=='reserved'); calls=[]; original_cwd=Path.cwd()
+    clock=[NOW];inventory_times=[]
     original_time=time.time; old_request=httpx.request; old_client=httpx.Client.request
     old_methods={name:getattr(httpx,name) for name in ('get','post','put','patch','delete','head','options')}
     with tempfile.TemporaryDirectory() as tmp:
@@ -79,11 +80,14 @@ def run_case(logic, permission, label):
             else:
                 assert method=='GET' and u.hostname=='fixture.invalid', 'read-only market requests required'
                 if u.path=='/api/inventory':
+                    inventory_times.append(clock[0])
+                    if label=='inventory_error': raise httpx.ReadTimeout('synthetic inventory failure')
                     headers={k.lower():v for k,v in kwargs.get('headers',{}).items()}
                     assert headers.get('authorization')=='Bearer fixture-token', 'inventory requires shop identity'
                 paths={'/api/chain':f['chain'],'/api/inventory':f['inventory'],'/api/catalog':f['catalog'],
                        '/api/demand':{},'/api/restock':f['restock'],'/api/forum':[]}
                 if u.path=='/api/ledger':
+                    if label=='slow_ledger': clock[0]+=15
                     params=kwargs.get('params') or parse_qs(u.query);after=params.get('after',0)
                     if isinstance(after,list):after=after[0]
                     value=[r for r in f['ledger'] if r['seq']>int(after)][:500]
@@ -91,7 +95,7 @@ def run_case(logic, permission, label):
                     assert u.path in paths, 'unknown synthetic endpoint'; value=paths[u.path]
             return httpx.Response(200,json=copy.deepcopy(value),request=httpx.Request(method,url))
         try:
-            os.chdir(root);time.time=lambda:NOW
+            os.chdir(root);time.time=lambda:clock[0]
             httpx.request=request;httpx.Client.request=lambda self,method,url,**kw:request(method,url,**kw)
             for name in old_methods:setattr(httpx,name,lambda url,_m=name,**kw:request(_m,url,**kw))
             sandbox.ACTIVE_ROOT=root
@@ -106,6 +110,7 @@ def run_case(logic, permission, label):
             assert e.get('observed_at')==NOW and raw.get('observed_at')==NOW,'fresh matching snapshot timestamp required'
             assert e.get('round')==4 and e.get('source')==kit.market,'wrong source/round'
             for name in ('inventory','chain','restock','catalog'):
+                if name=='inventory' and label=='inventory_error': continue
                 assert raw.get('raw',{}).get(name)==f[name], 'missing fresh raw '+name
             assert raw.get('restock_received_at')==NOW,'refresh per-response restock receipt time'
             assert raw['raw'].get('ledger')==f['ledger'],'fetch all ledger pages until empty, not only the last 500'
@@ -122,14 +127,19 @@ def run_case(logic, permission, label):
                 assert e.get('errors'),'RPC failure must remain explicit'
                 assert e.get('money',{}).get('balance_wei') is None,'failed balance must not reuse stale value or zero'
                 assert not raw.get('rpc_balance',{}).get('result') if isinstance(raw.get('rpc_balance'),dict) else True
+            elif label=='inventory_error':
+                assert e.get('errors') and not e.get('units'), 'failed inventory must stay unknown, not refresh old stock'
             else:
                 assert e.get('money',{}).get('balance_wei')==int(f['rpc']['eth_getBalance'],16),'incorrect exact balance'
                 assert raw.get('rpc_balance',{}).get('result')==f['rpc']['eth_getBalance'],'missing original balance RPC'
                 allowed=['reconciliation: financial history requires order reconciliation: reservations.json'] if f['reservation'] else []
                 assert all(x in allowed for x in e.get('errors',[])),'unexpected or hardcoded reconciliation error'
                 assert not any(i.get('kind') in ('paid_unsettled','uncertain_payment') for i in e.get('service',{}).get('unresolved',[])), 'reservation alone is not a payment incident'
-            assert len(e.get('units',[]))==1 and e['units'][0]['id']=='fixture-unit','owned inventory disappeared'
-            assert e['units'][0].get('grade_observed_at')==NOW,'grade must come from this observation'
+            if label!='inventory_error':
+                assert len(e.get('units',[]))==1 and e['units'][0]['id']=='fixture-unit','owned inventory disappeared'
+                assert e['units'][0].get('grade_observed_at')==inventory_times[-1], 'grade timestamp must match actual inventory request'
+            if label=='slow_ledger':
+                assert clock[0]-inventory_times[-1]<=10, 'slow ledger must be followed by a fresh inventory read, not timestamp relabeling'
             for name,value in originals.items():assert json.loads((state/name).read_text())==value,'reader modified financial history'
             return {'case':label,'passed':True,'normalized_bytes':p.stat().st_size,'http_calls':len(calls)}
         finally:
@@ -145,7 +155,8 @@ def main():
     subprocess.Popen=subprocess.run=os.system=os.popen=urllib.request.urlopen=sandbox.deny
     sys.addaudithook(sandbox.audit)
     cases=[]
-    for label in ('fresh','reserved','rpc_error'):
+    labels=['fresh','reserved','rpc_error']+(['slow_ledger','inventory_error'] if payload.get('latency_contract') else [])
+    for label in labels:
         try:
             with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
                 result=run_case(payload['logic'],payload['permission'],label)

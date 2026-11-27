@@ -70,12 +70,14 @@ class CustomerFlow:
             return reply(event, '결제서 발급을 완료하지 못했습니다. 현재 예약·재고 상태를 확인해야 하므로 '
                          '결제가 가능하다고 안내드릴 수 없습니다.')
         remaining = 75 - (now - event.at)  # The official A2A endpoint waits 80 seconds.
+        # A fast verified inquiry reply needs no model turn, even late in intake.
+        from sale_handler import answer
+        if remaining >= 3:
+            fast = answer(self.root, toolbox, event, context, preparation)
+            if fast is not None: return reply(event, fast['reply'])
         if remaining < 12 or turn['calls'] >= 3:
             return reply(event, '요청을 받았습니다. 현재 재고·결제 조건 확인이 끝나지 않아 '
                          '이번 응답에서 결제서를 제공하지 못했습니다. 잠시 후 다시 문의해 주세요.')
-        from sale_handler import answer
-        fast = answer(self.root, toolbox, event, context, preparation)
-        if fast is not None: return reply(event, fast['reply'])
         allowed = {'reply'}
         issues = preparation.get('evidence_issues', [])
         data = read_evidence(self.root, 'shop', now)
@@ -92,6 +94,12 @@ class CustomerFlow:
         if (not turn['read'] and remaining >= 50 and 'shop_evidence' in toolbox.tools
                 and not toolbox.tools['shop_evidence']['perm'].get('wallet')
                 and (unknown or near_stale or preparation['stage'] in ('refresh_evidence', 'repair_evidence'))):
+            # Refreshing verified observations is deterministic coordination,
+            # not a model decision. Keep the normal RoleToolbox execution gates.
+            if getattr(toolbox,'reader_ready',lambda:False)():
+                turn['read'] = True
+                return json.dumps({'thought':'[harness] refresh verified observations for waiting customer',
+                                   'action':'shop_evidence','args':{}})
             allowed.add('shop_evidence')
         if (not unknown and not turn['checkout'] and not near_stale and remaining >= 25 and preparation.get('new_trades_allowed')
                 and 'shop_checkout' in toolbox.tools):
@@ -120,6 +128,10 @@ You may omit claim: the harness supplies calculated_terms.observed_grade for the
 Product names such as "상등급" do not override the actual observed grade. Do not offer C stock to
 a customer who requires A quality. Describe the mismatch and ask before offering an alternative.
 Do not substitute another product without agreement. Replies must use args.to=customer.id.
+If the requested item/category is not in observed stock, say clearly that this requested item is
+not currently stocked. Do not list unrelated food for detergent, kettles, refrigerators or furniture,
+and do not ask permission to substitute unrelated goods. Do not say checkout verification failed
+when the actual reason is that the requested item is absent. Do not promise future arrival.
 For a broad category/purpose with no clear match, name the candidate and ask for agreement first;
 raw rice is not a ready-to-eat meal. A conditional checkout request is not consent to a different product.
 Use the exact units/terms here. If stock_state is unknown, do NOT claim sold out or no stock.

@@ -2,13 +2,14 @@
 import json
 from pathlib import Path
 import tempfile
+import threading
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
 from customer_flow import CustomerFlow
 from local_support import ROOT, offline_context
-from role_runtime import MultiRoleMind, SharedToolbox, kit
+from role_runtime import MultiRoleMind, SharedToolbox, RoleToolbox, PolicyModel, kit
 from test_roles import FixtureModel, decision
 
 
@@ -20,7 +21,7 @@ class CustomerTests(unittest.TestCase):
         self.event.at = 1000
         self.tools = {'shop_evidence': {'perm': {}, 'description': 'fixture reader'},
                       'shop_checkout': {'perm': {'wallet': ['sign_jwt']}, 'description': 'fixture checkout'}}
-        self.box = SimpleNamespace(tools=self.tools)
+        self.box = SimpleNamespace(tools=self.tools,reader_ready=lambda:True)
         self.flow = CustomerFlow(self.root)
         self.state = {'stage': 'ready', 'new_trades_allowed': True, 'evidence_issues': []}
         self.context = {'policy': {}, 'calculated_terms': [{'unit_id': 'u', 'sku':'a', 'price_floor':100,
@@ -50,8 +51,9 @@ class CustomerTests(unittest.TestCase):
 
     def test_refresh_once_then_checkout_without_discovery(self):
         self.state.update(stage='refresh_evidence',new_trades_allowed=False)
-        self.model.outputs=[decision('shop_evidence'),decision('shop_checkout',unit_id='u',order_id=self.event.id)]
+        self.model.outputs=[decision('shop_checkout',unit_id='u',order_id=self.event.id)]
         self.assertEqual(self.call()['action'],'shop_evidence')
+        self.assertEqual(self.model.contexts,[])
         self.state.update(stage='ready',new_trades_allowed=True)
         self.assertEqual(self.call()['action'],'shop_checkout')
 
@@ -59,12 +61,42 @@ class CustomerTests(unittest.TestCase):
         self.evidence.return_value={'units':[{'id':'u','sku':'a','available':True,'grade_observed_at':950}]}
         self.model.outputs=[decision('shop_evidence')]
         self.assertEqual(self.call()['action'],'shop_evidence')
-        self.assertIn('"allowed_actions": ["reply", "shop_evidence"]',self.model.contexts[0])
+        self.assertEqual(self.model.contexts,[])
 
     def test_late_customer_gets_reply_without_a_model_or_trade(self):
         self.event.at=930
         self.assertEqual(self.call()['action'],'reply')
         self.assertEqual(self.model.contexts,[])
+
+    def test_verified_fast_reply_still_works_near_deadline(self):
+        self.event.at=935
+        with patch('sale_handler.answer',return_value={'reply':'합성 쌀 | RICE | C등급 | 100 크레딧'}):
+            move=self.call()
+        self.assertIn('RICE',move['args']['text']);self.assertEqual(self.model.contexts,[])
+
+    def test_policy_reads_context_after_inflight_reader_and_releases_lock_for_customer(self):
+        shared=SharedToolbox(self.root,offline_context())
+        policy=PolicyModel(self.model,self.root,'shop',RoleToolbox(shared,'shop'))
+        value={'version':'old'};observed=[];started=threading.Event();context_read=threading.Event();errors=[]
+        def context(*args):
+            context_read.set();observed.append(value['version']);return json.dumps(value)
+        def customer(model,messages,box,events,ctx,state,**kwargs):
+            self.assertFalse(shared.execution_lock._is_owned())
+            self.assertEqual(ctx['version'],'fresh')
+            return decision('reply',to=self.event.id,text='latest observation')
+        def worker():
+            started.set()
+            try:policy.complete(self.messages)
+            except BaseException as error:errors.append(error)
+        with patch('role_runtime.role_context',side_effect=context), \
+             patch.object(shared.safety,'status',return_value=dict(self.state)), \
+             patch.object(policy.customer_flow,'complete',side_effect=customer):
+            with shared.execution_lock:
+                thread=threading.Thread(target=worker);thread.start();self.assertTrue(started.wait(1))
+                self.assertFalse(context_read.wait(.05))
+                value['version']='fresh'
+            thread.join(2)
+        self.assertFalse(thread.is_alive());self.assertEqual(errors,[]);self.assertEqual(observed,['fresh'])
 
     def test_customer_model_has_30_seconds_but_reserves_time_for_tools(self):
         result=decision('reply',to=self.event.id,text='확인 중입니다.')
@@ -96,6 +128,7 @@ class CustomerTests(unittest.TestCase):
     def test_invalid_grade_timestamp_still_allows_an_honest_customer_reply(self):
         self.evidence.return_value={'units':[{'id':'u','available':True,'grade_observed_at':None}]}
         self.model.outputs=[decision('reply',to=self.event.id,text='현재 등급을 확인해야 합니다.')]
+        self.assertEqual(self.call()['action'],'shop_evidence')
         self.assertEqual(self.call()['action'],'reply')
 
     def test_no_wholesale_or_repair_in_customer_turn_and_no_invented_jwt(self):

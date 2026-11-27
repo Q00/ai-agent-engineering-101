@@ -17,7 +17,7 @@ OUTPUTS={'state/shop/evidence.json','state/shop/evidence_raw.json','state/shop/o
 class EvidenceGuard:
     def __init__(self,root):self.root=Path(root)
 
-    def verify(self,args):
+    def verify(self,args, *, latency=False):
         permission=args.get('permission',{})
         try:
             if (permission.get('wallet') or permission.get('exec') or permission.get('handles')
@@ -25,7 +25,7 @@ class EvidenceGuard:
                     or not set(permission.get('write',[]))<=OUTPUTS):
                 raise ValueError('reader may only write observation files; shop identity and no wallet required')
             runner=Path(__file__).with_name('evidence_runner.py')
-            payload={'logic':args['logic'],'permission':permission}
+            payload={'logic':args['logic'],'permission':permission,'latency_contract':latency}
             raw=json.dumps(payload)
             if len(raw)>200000:raise ValueError('reader source too large')
             digest=hashlib.sha256((raw+runner.read_text()+Path(__file__).with_name('safety_runner.py').read_text()).encode()).hexdigest()

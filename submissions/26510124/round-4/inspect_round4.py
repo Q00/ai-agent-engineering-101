@@ -28,7 +28,8 @@ names=['debugger_agent.py','management_app.py','operations_view.py','logs/debugg
        '.local/shop-identity.json','.local/wallet-attempts.jsonl','.local/customer-demand.json',
        'logs/agent-kit.log','logs/forge.jsonl','logs/react.jsonl','logs/tool-safety.jsonl','logs/app.jsonl',
        'logs/model-health.jsonl','observation_refresh.py',
-       '.local/observation-refresh.json','logs/observation-refresh.jsonl']
+       '.local/observation-refresh.json','logs/observation-refresh.jsonl',
+       'customer_repairs.py','.local/customer-repairs.json','logs/customer-repairs.jsonl']
 for folder in ('.local/debugger','tools','state/shop','.local/tool-safety','.local/safety-cases'):
  for p in (root/folder).rglob('*'):
   if p.is_file() and p.suffix in ('.py','.json','.yml','.jsonl'):

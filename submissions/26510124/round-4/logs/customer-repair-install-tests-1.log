@@ -1,0 +1,45 @@
+test_contract_failure_leaves_tools_and_budget_untouched (test_customer_repairs.CustomerRepairTests.test_contract_failure_leaves_tools_and_budget_untouched) ... ERROR
+test_latency_contract_rejects_old_timestamps_and_final_inventory_failure_stays_unknown (test_customer_repairs.CustomerRepairTests.test_latency_contract_rejects_old_timestamps_and_final_inventory_failure_stays_unknown) ... ERROR
+test_newer_source_and_different_permissions_are_preserved (test_customer_repairs.CustomerRepairTests.test_newer_source_and_different_permissions_are_preserved) ... ERROR
+test_normal_forge_archives_old_source_and_restart_is_idempotent (test_customer_repairs.CustomerRepairTests.test_normal_forge_archives_old_source_and_restart_is_idempotent) ... ERROR
+
+======================================================================
+ERROR: test_contract_failure_leaves_tools_and_budget_untouched (test_customer_repairs.CustomerRepairTests.test_contract_failure_leaves_tools_and_budget_untouched)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_customer_repairs.py", line 25, in setUp
+    'permission.yml':load_kit().write_permission(p['name'],'synthetic prior version',p['args']['permission'],1)}
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: write_permission() missing 1 required positional argument: 'replaces'
+
+======================================================================
+ERROR: test_latency_contract_rejects_old_timestamps_and_final_inventory_failure_stays_unknown (test_customer_repairs.CustomerRepairTests.test_latency_contract_rejects_old_timestamps_and_final_inventory_failure_stays_unknown)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_customer_repairs.py", line 25, in setUp
+    'permission.yml':load_kit().write_permission(p['name'],'synthetic prior version',p['args']['permission'],1)}
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: write_permission() missing 1 required positional argument: 'replaces'
+
+======================================================================
+ERROR: test_newer_source_and_different_permissions_are_preserved (test_customer_repairs.CustomerRepairTests.test_newer_source_and_different_permissions_are_preserved)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_customer_repairs.py", line 25, in setUp
+    'permission.yml':load_kit().write_permission(p['name'],'synthetic prior version',p['args']['permission'],1)}
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: write_permission() missing 1 required positional argument: 'replaces'
+
+======================================================================
+ERROR: test_normal_forge_archives_old_source_and_restart_is_idempotent (test_customer_repairs.CustomerRepairTests.test_normal_forge_archives_old_source_and_restart_is_idempotent)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_customer_repairs.py", line 25, in setUp
+    'permission.yml':load_kit().write_permission(p['name'],'synthetic prior version',p['args']['permission'],1)}
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: write_permission() missing 1 required positional argument: 'replaces'
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.008s
+
+FAILED (errors=4)
