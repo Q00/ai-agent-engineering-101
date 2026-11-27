@@ -41,6 +41,9 @@ setup_llm() {
   if [ -n "${OPENAI_API_KEY:-}" ]; then
     : "${AGENT_LLM_MODEL:?set AGENT_LLM_MODEL in .kit/llm.env}"
     token="$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+    # The upstream is pinned: a shell-wide OPENAI_BASE_URL (this server's ~/.bashrc points it at OpenRouter) must
+    # not send the OpenAI key elsewhere. OPENAI_UPSTREAM in .kit/llm.env may change it on purpose.
+    OPENAI_BASE_URL="${OPENAI_UPSTREAM:-https://api.openai.com/v1}" \
     OPENAI_API_KEY="$OPENAI_API_KEY" SHIM_TOKEN="$token" OPENAI_REASONING_EFFORT="${OPENAI_REASONING_EFFORT:-}" \
       OPENAI_MAX_COMPLETION_TOKENS="${OPENAI_MAX_COMPLETION_TOKENS:-16000}" \
       setsid nohup "$PY" "$HERE/openai_shim.py" --port "$port" >> "$SHIMLOG" 2>&1 < /dev/null &
