@@ -81,8 +81,10 @@ def run(args, kit):
     first = [s for s in (cj.get("first") or []) if s in keep]   # the person's one-off tests go before the market list (11-26 16:55)
     if first: cands = [c for c in cands if c["sku"] in first] + [c for c in cands if c["sku"] not in first]
     if over:   # only sold-out kinds we sold in the last 12 h, one each
-        cands = [c for c in cands if not have.get(c["sku"]) and sold12.get(c["sku"], 0) > 0]
-        keep = {s: 1 for s in keep}
+        # 10:25: eggs (13 a day) sold out again between windows with one unit: a kind sold 4+ in 12 h keeps 2
+        want = {c["sku"]: (2 if sold12.get(c["sku"], 0) >= 4 else 1) for c in cands if sold12.get(c["sku"], 0) > 0}
+        cands = [c for c in cands if c["sku"] in want and have.get(c["sku"], 0) < want[c["sku"]]]
+        keep = {s: n for s, n in want.items()}
     p = pathlib.Path("state/restock_test.json" if kit.testing else REC)
     rec = json.loads(p.read_text()) if p.exists() else []
     out, t0, last = [], time.monotonic(), 0.0
