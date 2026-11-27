@@ -1,5 +1,5 @@
 name: shop_handler
-description: A2A 고객 핸들러 v4. 조사가 붙은 품목명(우유를, 커피는)도 찾고, 일반 질문·불일치 시 현재 재고 목록(이름·등급·남은 시간·가격)을 보여 준다. 시장 now 기준 남은 시간, 품목마다 checkout_jwt 하나, 10분 예약, B -5%·C -15%. 표준 A2A args.
+description: A2A 고객 핸들러. 조사 제거 후 상품명(name)만으로 품목을 매칭한다. 일반 질문이나 불일치에는 현재 재고를 상품별 한 줄로 표시하고, 일치 시 품목별 checkout_jwt 하나와 10분 예약을 반환한다.
 permission:
   network: [market.ourolabs.ai]
   write: [unmet_requests.jsonl, reservations.json]
@@ -10,5 +10,5 @@ permission:
   handles: [a2a]
 logic: logic.py
 test: test.py
-version: 4
-replaces: shop_handler@3
+version: 5
+replaces: shop_handler@4
