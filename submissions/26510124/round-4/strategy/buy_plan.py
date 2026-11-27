@@ -46,6 +46,26 @@ def price_targets(targets, inputs, costs):
     return result
 
 
+def normalize_sources(targets, inputs):
+    """Validate every excerpt first; two valid excerpts from one source count once."""
+    from copy import deepcopy
+    result=deepcopy(targets)
+    if not isinstance(result,list):raise ValueError('Expected target list')
+    for target in result:
+        sources=target.get('sources')
+        if not isinstance(sources,list) or not 1<=len(sources)<=8:raise ValueError('Invalid sources')
+        unique={}
+        for source in sources:
+            row=next((r for r in inputs if r['id']==source.get('id')),None)
+            excerpt=source.get('excerpt')
+            if (not row or not isinstance(excerpt,str) or len(excerpt)<2 or excerpt not in row['text']
+                    or target['sku'] not in {c['sku'] for c in row['candidates']}):
+                raise ValueError('Unknown source, SKU or invented excerpt')
+            unique.setdefault(row['id'],source)
+        target['sources']=list(unique.values())
+    return result
+
+
 def enabled(root):
     return read(Path(root)/'agent.json', {}).get('runtime') == 'four-role-shop-v1'
 
@@ -118,12 +138,16 @@ def remaining_targets(root, plan):
     baseline=set(plan.get('baseline_purchases',[]))
     if not baseline.issubset(purchases): return []  # Never reset consumption after lost history.
     consumed={r.get('sku') for key,r in purchases.items() if key not in baseline and isinstance(r,dict)}
-    return [t for t in plan['targets'] if t['sku'] not in consumed]
+    from strategy.validation_batch import problem
+    return [t for t in plan['targets'] if t['sku'] not in consumed and not problem(root,t['sku'])]
 
 
 def constrain(root, context, data, now):
     """Apply to both model context and the execution-time signer budget."""
     if not enabled(root): return context
+    from strategy.validation_batch import status
+    batch=status(root)
+    context['validation_batch']=batch
     plan=valid_plan(root,now)
     context['analyst_plan'] = ({k:plan[k] for k in ('id','at','expires','budget','targets')} if plan
                                else {'status':'waiting_for_valid_opus_plan'})
@@ -148,21 +172,29 @@ def constrain(root, context, data, now):
         row['needed']=min(row.get('needed',0),1) if row['sku'] in chosen else 0
     quote=context.get('purchase_handoff',{}).get('quote')
     cap=remaining
+    if batch['enabled'] and batch['status']!='acquiring':cap=0
     if quote:
         target=chosen.get(quote.get('sku'))
         cap=min(cap,target['max_total_credits']) if target else 0
-        if target and target.get('min_grade'):
+        if target and (target.get('min_grade') or batch['enabled']):
             units=quote.get('response',{}).get('units',[])
+            minimum=target.get('min_grade','C')
+            if batch['enabled'] and minimum=='C':minimum='B'
             if not units or any(u.get('grade') not in ('A','B','C') or
-                    'ABC'.index(u['grade'])>'ABC'.index(target['min_grade']) for u in units): cap=0
+                    'ABC'.index(u['grade'])>'ABC'.index(minimum) for u in units): cap=0
     for key in ('max_new_stock_cost_credits','max_supply_total_credits'):
         if key in analysis: analysis[key]=min(analysis[key],cap)
     analysis['max_units_per_run']=min(analysis.get('max_units_per_run',0),1)
+    if batch['enabled']:
+        analysis['max_units_per_run']=min(analysis['max_units_per_run'],batch['remaining_units'])
     return context
 
 
 def action_problem(root, name, args, now):
     if not enabled(root) or name not in ('shop_supply_quote','shop_purchase'): return None
+    from strategy.validation_batch import problem
+    blocked=problem(root,args.get('sku'))
+    if blocked:return blocked
     plan=valid_plan(root,now)
     if not plan: return PLAN_UNAVAILABLE
     target=next((t for t in remaining_targets(root,plan) if t['sku']==args.get('sku')),None)

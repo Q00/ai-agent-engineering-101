@@ -32,6 +32,12 @@ def food_priority(product, cfg):
 
 
 GUIDE = """Demand-led small pilot (supersedes the previous wait-for-first-sale rule):
+When validation_batch.enabled is true, its finite sales-flow trial overrides ALL replenishment
+exceptions below: acquire only its remaining distinct A/B units, one per SKU, then stop buying
+even after sales or a new analyst plan. Prioritize completing this bounded acquisition from
+repeated direct demand now; do not wait for any first sale or public sales history. A current
+evaluated profitable quote and normal payment checks are still mandatory. On batch completion,
+serve customers and market the stock while waiting for the owner's sales-flow review.
 Repeated direct inquiries now take precedence over fixed food preferences. The demand role provides
 reactive signals only after two distinct inquiry threads in six hours. Such an unseen SKU may fill
 one of FIVE currently held SKU slots even when five SKUs were tried historically; this exception

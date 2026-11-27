@@ -132,6 +132,7 @@ def snapshot(root, owner=None, now=None):
     return clean({'at':now,'observed_at':observed,'fresh':bool(fresh),'balance_credits':balance,
         'inventory':units,'sales':sales,'purchases':purchases,'roles':roles,'plan':plan_view,
         'workflow':context.get('workflow'), 'budget':context.get('inventory_analysis'),
+        'validation_batch':context.get('validation_batch'),
         'supply_timing':context.get('supply_timing'), 'reservations':reservation_rows,
         'observation_refresh':read(root,'.local/observation-refresh.json',{}),
         'customer_repairs':read(root,'.local/customer-repairs.json',[]),

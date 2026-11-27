@@ -174,6 +174,14 @@ class ShopFlow:
         except (TypeError, KeyError, ValueError, AttributeError):
             return None
 
+    @staticmethod
+    def revised_plan(row, analyst):
+        return (row.get('reason',row.get('result',{}).get('reason')) in
+                ('no_same_grade_public_sale','over_max_total','invalid_plan_price','nonpositive_profit','insufficient_profit')
+                and isinstance(analyst,dict) and bool(analyst.get('targets'))
+                and analyst.get('at',0)>row.get('at',float('inf'))
+                and analyst.get('id')!=row.get('plan_id'))
+
     def feedback(self, name, result):
         if name not in ('shop_evidence', 'shop_supply_quote', 'shop_recent_ledger', 'shop_quote_evaluate', 'shop_purchase'):
             return
@@ -189,6 +197,9 @@ class ShopFlow:
         fields = ('status', 'reason', 'error', 'errors', 'quote', 'sku', 'estimated_net_profit_credits')
         state['last'] = {'tool': name, 'at': time.time(), 'result': {k: data[k] for k in fields if k in data}}
         if name == 'shop_quote_evaluate':
+            from strategy.buy_plan import valid_plan
+            current=valid_plan(self.root,time.time())
+            state['last']['plan_id']=current.get('id') if current else None
             quote = read(self.root/'state/shop/supply_quote.json', {})
             state['evaluation'] = dict(state['last'], quote=(quote.get('response') or {}).get('quote'))
         if name == 'shop_quote_evaluate' and data.get('status') == 'rejected' and data.get('reason') in RETRYABLE_EVALUATIONS:
@@ -200,10 +211,15 @@ class ShopFlow:
                 and data.get('reason') not in RETRYABLE_EVALUATIONS):
             sku = quote.get('sku')
             if sku:
-                state.setdefault('rejections',{})[sku] = {'at':time.time(),'reason':data.get('reason','rejected')}
+                attempt=next((q for q in reversed(state.get('quotes',[])) if q['sku']==sku),{})
+                state.setdefault('rejections',{})[sku] = {'at':time.time(),'reason':data.get('reason','rejected'),
+                    'plan_id':state['last'].get('plan_id'),'window':attempt.get('window')}
         save(self.path, state)
 
     def plan(self, context, preparation, state, now):
+        batch=context.get('validation_batch',{})
+        if batch.get('enabled') and batch.get('status')!='acquiring':
+            return {'wait':60,'reason':batch.get('reason','Validation batch paused')}
         stage = preparation['stage']
         issues = preparation.get('evidence_issues', [])
         # Actual tool/source defects still go through the existing repair workflow.
@@ -230,6 +246,9 @@ class ShopFlow:
                 return {'wait': 10, 'reason': 'Quote too close to expiry; never extend it.'}
             evaluated = state.get('evaluation', {})
             if evaluated.get('quote') == qid and evaluated.get('result', {}).get('status') == 'rejected':
+                if self.revised_plan(evaluated,analyst):
+                    return {'step':'evaluate','action':'shop_quote_evaluate','args':{},
+                            'reason':'New validated pricing plan: re-evaluate the same unexpired quote; never bypass evaluation.'}
                 if evaluated['result'].get('reason') == 'stale_snapshot':
                     retry = state.get('observation_retry', {})
                     if retry.get('quote') != qid or retry.get('attempts',0) < 2:
@@ -274,7 +293,9 @@ class ShopFlow:
         used = [q['sku'] for q in state['quotes'] if q['window'] == window]
         if len(used) >= 3: return {'wait': 60, 'reason': 'Three quote attempts in this window; no uncontrolled polling.'}
         rejected={sku for sku,row in state.get('rejections',{}).items() if 0<=now-row['at']<3600
-                  and row.get('reason') not in RETRYABLE_EVALUATIONS}
+                  and row.get('reason') not in RETRYABLE_EVALUATIONS
+                  and not self.revised_plan(row,analyst)
+                  and not (batch.get('enabled') and row.get('window')!=window)}
         candidates = [c for c in context.get('quote_candidates', []) if c['sku'] not in used and c['sku'] not in rejected]
         if not candidates: return {'wait':60,'reason':'No untried eligible plan target; respect rejected-SKU cooldown'}
         return {'step': 'quote', 'action': 'shop_supply_quote', 'args': {'sku': candidates[0]['sku']},

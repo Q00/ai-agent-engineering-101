@@ -47,7 +47,9 @@
     $('plan-status').textContent=`${plan.valid?'유효한 매입 계획':'유효 계획 없음 · 마지막 계획은 참고용'} · 작성 ${date(plan.at)} · 다음 분석 ${date(plan.next_at)} · 만료 ${date(plan.expires)}`;
     rows('plan-list',plan.targets,t=>{const n=record(t.name||t.sku,t.reason,`${t.qty}개 · 전체 비용 상한 ${money(t.max_total_credits)} 크레딧`);n.classList.add('panel','ops-card'); for(const s of t.sources||[])n.append(el('blockquote',s.excerpt),el('small','근거 '+s.id));return n;});
     const b=d.budget||{};
-    fields('budget-view',[['계획 내 예산',money(plan.budget)+' 크레딧'],['계획 당시 누적 매입',money(plan.baseline_spent)+' 크레딧'],['현재 신규 재고 상한',money(b.max_new_stock_cost_credits)+' 크레딧'],['현재 총 견적 상한',money(b.max_supply_total_credits)+' 크레딧'],['공통 규칙','등급 A/B/C만 · null 매입 금지 · 누적 5만 크레딧 시험 매입 한도']]);
+    const batch=d.validation_batch||{};
+    fields('budget-view',[['계획 내 예산',money(plan.budget)+' 크레딧'],['계획 당시 누적 매입',money(plan.baseline_spent)+' 크레딧'],['현재 신규 재고 상한',money(b.max_new_stock_cost_credits)+' 크레딧'],['현재 총 견적 상한',money(b.max_supply_total_credits)+' 크레딧'],['공통 규칙',batch.enabled?'새 매입 A/B등급 · null 금지 · 누적 15만 크레딧 한도':'등급 A/B/C만 · null 매입 금지 · 누적 15만 크레딧 한도']]);
+    if(batch.enabled)$('budget-view').append(el('p',`${batch.reason} · 누적 ${batch.acquired_units??'미확인'}/${batch.max_total_acquired_units}개 · 추가 ${batch.remaining_units}개까지. 판매 후에도 자동 보충하지 않습니다.`, 'notice'));
     if(b.status==='unavailable') {
       const reasons={observations_unavailable:'시장 관측이 없거나 오래되어 다시 조회해야 합니다.',stale_grade:'재고 등급 관측이 오래되어 다시 조회해야 합니다.',supply_schedule_unverified:'매입 일정을 아직 확인하지 못했습니다.',supply_schedule_stale:'저장된 매입 일정이 지나 새 일정을 조회해야 합니다.',invalid_observation:'관측 데이터의 누락·형식 오류를 확인해야 합니다.'};
       $('budget-view').append(el('p','예산 계산 보류: '+(reasons[b.code]||b.reason||'관측 확인 필요'),'notice warning'));
@@ -60,7 +62,7 @@
       }
       if(b.detail)$('budget-view').append(el('small',b.detail));
     } else if(b.status==='advisory' && b.max_supply_total_credits===0) {
-      $('budget-view').append(el('p','예산 계산 완료 · 현재 매입 조건이나 수요 목표에 따라 추가 매입 예산이 0입니다.','muted'));
+      if(batch.status!=='awaiting_sales_review')$('budget-view').append(el('p','예산 계산 완료 · 현재 매입 조건이나 수요 목표에 따라 추가 매입 예산이 0입니다.','muted'));
     }
     rows('purchases-list',[...(d.purchases||[])].reverse(),r=>record(r.sku,`${r.qty??'?'}개 · ${describe(r.status)}`,r.id));
     rows('sales-list',[...(d.sales||[])].reverse(),r=>record(r.sku,`${r.units??'?'}개 · 순이익 ${money(r.net_profit)}`,`${date(r.at)} · ${r.receipt_id||''}`));

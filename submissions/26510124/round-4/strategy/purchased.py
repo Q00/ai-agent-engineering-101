@@ -35,6 +35,8 @@ def preparation_rejection(row):
         reasons.update(POLICY_PREFIX + reason for reason in POLICY_REASONS)
     if row['action'] == 'shop_purchase':
         reasons.update((PLAN_UNAVAILABLE, PLAN_TARGET_DENIED))
+        from strategy.validation_batch import BATCH_BLOCKS
+        reasons.update(BATCH_BLOCKS)
     return any(value == {'ok': False, 'error': reason} for reason in reasons)
 
 

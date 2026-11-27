@@ -1,0 +1,7 @@
+Captured batch state: acquiring remaining= 3
+Captured budget status: advisory
+Simulated next-window action: {'step': 'quote', 'action': 'shop_supply_quote', 'args': {'sku': 'Gb09cd76b'}, 'window': '1795769423', 'deadline': 1795770345, 'reason': 'Unpriced verified demand: get one no-payment quote despite zero pre-evaluation payable budget.'}
+Synthetic lifetime, captured B-grade price evaluation: {'status': 'evaluated', 'estimated_net_profit_credits': 2019}
+Post-evaluation proposed action: {'step': 'purchase', 'action': 'shop_purchase', 'args': {'sku': 'Gb09cd76b', 'qty': 1, 'request_id': 'flow-q-9d77770136eb4e9b'}, 'reason': 'Model may complete this evaluated quote through unchanged policy/wallet gates, or hold for a concrete current risk.'}
+Execution budget: 9718
+PASS: simulated quote lifetime only; no quote, payment or market request executed.

@@ -5,7 +5,7 @@ import uuid
 from pathlib import Path
 from local_support import load_kit
 from strategy.reactive import read, save, requests, catalog_candidates
-from strategy.buy_plan import REVISION, pricing_context, price_targets, validate, INTERVAL, TTL, MAX_BUDGET
+from strategy.buy_plan import REVISION, pricing_context, price_targets, normalize_sources, validate, INTERVAL, TTL, MAX_BUDGET
 
 kit=load_kit()
 
@@ -63,6 +63,9 @@ class AnalystMind(kit.Mind):
     def work(self):
         from strategy.runtime import role_context, read_evidence
         now=time.time()
+        from strategy.validation_batch import status as batch_status
+        batch=batch_status(self.root)
+        if batch.get('status')=='awaiting_sales_review':return {'status':'awaiting_sales_review','batch':batch}
         state=read(self.path,{}) if not self.path.exists() else read(self.path)
         if not isinstance(state,dict): raise ValueError('Analyst state unreadable; preserve it')
         if now<state.get('next_at',0) and state.get('revision')==REVISION: return {'status':'scheduled','next_at':state['next_at']}
@@ -96,6 +99,7 @@ class AnalystMind(kit.Mind):
             'No sales-history minimum to analyze. '
             'Return ONE write_note args={targets:[{sku,qty:1,pricing:{expected_sale_price:integer,basis:string},min_grade:"A"|"B"|"C",reason:string,sources:[{id,excerpt}]}]}. '
             'Each excerpt must be exact input text and SKU must be among that source candidates. '
+            'Use each source id at most once per target. During validation_batch, prioritize acquiring the remaining distinct low-cost A/B items now, then stop replenishment for sales review. '
             'Estimate a realistic resale price from current sales or explicit repeated demand; explain the basis, never treat catalog list price as guaranteed. '
             'Do not divide the budget arbitrarily. The harness derives max_total_credits from expected_sale_price minus observed selling fees, gas, one day storage, 5% target profit and 5% risk. '
             'Keep expected_sale_price at or below the verified catalog reference; sum of calculated caps <= budget. Choose fewer targets if needed. No tools.\n'
@@ -105,7 +109,7 @@ class AnalystMind(kit.Mind):
         move=json.loads(self.model.complete([{'role':'system','content':kit.WORLD+'\n'+RESPONSE_FORMAT},
             {'role':'user','content':prompt}],timeout=180))
         if move.get('action')!='write_note': return {'status':'model_held'}
-        targets=price_targets(move.get('args',{}).get('targets'),inputs,costs);validate(targets,inputs,budget)
+        targets=price_targets(normalize_sources(move.get('args',{}).get('targets'),inputs),inputs,costs);validate(targets,inputs,budget)
         at=time.time()
         plan={'schema':2,'pricing_context':costs,'id':uuid.uuid4().hex,'at':at,'expires':at+TTL,'budget':budget,
               'baseline_spent':spent,'baseline_purchases':list(purchases),'targets':targets,'inputs':inputs}

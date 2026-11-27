@@ -20,7 +20,7 @@ from test_tool_safety import tool
 class AnalystTests(unittest.TestCase):
     def setUp(self):
         tmp=tempfile.TemporaryDirectory();self.addCleanup(tmp.cleanup);self.root=Path(tmp.name)
-        self.agent=json.loads((ROOT/'agent.json').read_text());save(self.root/'agent.json',self.agent)
+        self.agent=json.loads((ROOT/'agent.json').read_text());self.agent.pop('purchase_validation',None);save(self.root/'agent.json',self.agent)
         self.now=20000
         self.ctx=offline_context();self.ctx.update(market='https://market.fixture.invalid',
             shop_url='https://shop.fixture.invalid',addresses={'shop':'fixture'})
