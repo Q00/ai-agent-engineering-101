@@ -63,6 +63,9 @@ CASES = [
     # 11-27 18:40: "C 빼고" was read as "drop the item C from the list"
     ("총각김치 C 빼고 주세요", ["총각김치"]),
     ("총각김치 떨이 있어요? C등급도 괜찮아요", "clear:총각김치"),
+    # 11-27 20:05: C offered first lost customers (11% went elsewhere vs 5%)
+    ("집에서 마실 차가 떨어져서 동서 둥굴레차 50T 찾고 있어요", ["둥굴레"]),
+    ("고구마스틱은 C라 안 살게요. A나 B 있으면 주세요", ["고구마스틱"]),
 ]
 
 
@@ -146,6 +149,9 @@ def run(cfg, port=None):
                 if not ab and not anyc and first and len(want) == 1 and w.replace(" ", "") not in first.replace(" ", "") \
                         and "비슷한" not in said.split("\n")[0]:
                     row["why"].append(f"'{w}' 없는데 다른 상품({first[:12]})을 1번 주문서로")
+            g1 = str((cos[0] or {}).get("grade") or "")[:1] if cos else ""
+            if g1 == "C" and any(have(w, ("A", "B")) for w in want) and not re.search(r"떨이|처분|싸게|싼\s*거|마감", text):
+                row["why"].append("A/B 있는데 C가 1번")
             if want and first and not any(a.replace(" ", "") in first.replace(" ", "") for w in want for a in w.split("|")) \
                     and any(have(w, ("A", "B")) for w in want):
                 row["why"].append(f"1번이 엉뚱한 상품({first[:12]})")
