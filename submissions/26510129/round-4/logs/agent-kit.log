@@ -128,3 +128,15 @@
 17:56:01 [app] the mini app is up on port 8800, behind its access code
 17:56:01 [app] waiting up to 20 s for the page to offer its tools
 17:56:21 [kit] the agent is awake; it has no market tools yet. Ctrl-C to stop.
+17:56:45 [mind] shop_ops_read | 먼저 운영 요약을 읽어 현재 재입고 창과 재고·수요를 확인하겠습니다.
+17:57:09 [mind] read_tool | 재입고 창은 현재 닫혀 있고 371초 후 개방 예정이라 즉시 구매할 수 없습니다. 운영 요약상 재고는 두유·커피 6개이며 잔액 4,928,286 credits입니다. 다음 창 직전까지 정책과 고객 응답 도구 상태를 점검하겠습니다.
+17:57:34 [mind] write_policy | shop_handler는 policy.json을 사용하고 등급 할인·보증·예약·미충족 로그를 처리하는 버전 3으로 정상 구성되어 있습니다. 다음 필수 항목인 정책 파일을 최신 카탈로그 가격으로 갱신하겠습니다.
+17:58:06 [mind] shop_ops_read | 정책 파일을 갱신했습니다. 현재 재고를 고객에게 노출할 card.json과 판매 응답이 최신인지 확인하기 위해 운영 요약을 다시 읽겠습니다.
+17:58:25 [maroo] buy_batch sent 7.091 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xdabef29b7baf90674d49a29ae51a1aed91993f5c69fbfcb6d49870c3ac0a47c2
+17:58:38 [maroo] buy_batch sent 4.428 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x21dc4c1f598767c0b8f6c1580caeb9c3ed286821e31b09b99bd858f330197b8f
+17:58:52 [maroo] buy_batch sent 15.044 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x00209b3574b0081e44355b7652437278f22ecaabe3352ac41531c17d2eb2bba2
+17:58:52 [mind] buy_batch | 공급 상태가 open으로 표시되므로 다음 목록(우유·커피·두유 각 1개)을 우선 소량 구매하겠습니다. 총액 제한 내에서 수요가 확인된 품목만 주문합니다.
+17:59:11 [mind] shop_ops_read | 공급창에서 우유·커피·두유를 각 1개 성공적으로 입고했습니다(총 원가 26,563 credits). 우유 C, 커피 B, 두유 C 등급이며 유통기한 정보가 확보됐습니다. 최신 재고와 잔액을 다시 확인해 판매 상태를 맞추겠습니다.
+17:59:26 [mind] write_policy | 재고 9개, 원가 97,866 credits로 갱신됐고 잔액은 4,901,107 credits로 최소 보유액을 충분히 웃돕니다. 공급창은 아직 열려 있지만 이번 창의 우선 구매는 완료했으므로 추가 매입은 하지 않고, 정책 가격을 최신 상태로 유지하겠습니다.
+17:59:42 [mind] write_note | 정책 가격을 최신 카탈로그 기준으로 재작성했습니다. 이번 실행의 변경 사항을 기록하고, 다음 전략 실행을 위해 잠시 대기하겠습니다.
+17:59:55 [mind] sleeps 600 s: 입고 후 판매·수요·다음 공급창을 재확인
