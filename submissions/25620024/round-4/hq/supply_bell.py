@@ -30,17 +30,24 @@ def main():
         with urllib.request.urlopen(urllib.request.Request(a.market + "/api/restock", headers={"user-agent": "amazone-hq-scm"}), timeout=20) as r:
             w = json.load(r)
         opens = float(w.get("opens_at") or 0)
-        if w.get("open") and opens > rung:
+        # Owner 11-27: the manager's judgment comes before the window, not in it. The ring goes out 90 seconds early with
+        # the six-hour facts of every line; the supply tool waits for the opening and buys by the rules, less what was held.
+        if opens > rung and (w.get("open") or 0 < opens - time.time() <= 90):
             break
         wait = opens - time.time() if opens > time.time() else 20
         if wait > deadline - time.time():
             return                                        # the next run will ring
-        time.sleep(max(2, min(wait + 3, 60)))
+        time.sleep(max(2, min(wait - 85, 60)))
     else:
         return
     state_p.write_text(json.dumps({"rung": opens, "at": int(time.time())}), encoding="utf-8")
-    names = ", ".join(f"{i['name'][:10]} {i['qty']}개" for i in plan["items"][:6])
-    text = f"[본사 알림] 도매 창이 열렸습니다(3분). 다른 일보다 먼저 지금 supply를 실행하세요. 계획: {names}."
+    j = plan.get("judgment") or {}
+    names = " / ".join(f"{i['name'][:10]} {i['qty']}개(SKU {i['sku']}" + (f", 6시간 매입 {j[i['sku']]['bought_6h']}·판매 {j[i['sku']]['sold_6h']}·A·B 진열 {j[i['sku']]['ab_on_shelf']}" if i["sku"] in j else "") + ")"
+                       for i in plan["items"][:6])
+    left = int(opens - time.time())
+    text = (f"[본사 알림] 도매 창이 {'열렸습니다(3분)' if left <= 0 else f'{left}초 뒤 열립니다'}. 계획: {names}. "
+            "판단해 주세요: 지금 사면 안 될 품목(안 팔리는데 또 사는 것, 손님 반응이 나쁜 것)이 있으면 supply {\"hold\":[\"SKU\"],\"why\":\"한 줄\"}, "
+            "없으면 supply {} 를 지금 바로 부르세요. 도구가 창이 열릴 때까지 기다렸다가 규칙대로 삽니다. 품목 추가나 증량은 할 수 없습니다.")
     key = (root / ".kit" / "app.key").read_text(encoding="utf-8").strip()
     req = urllib.request.Request(a.app + "/api/chat", data=json.dumps({"user": "본사-SCM", "text": text}).encode(),
                                  headers={"content-type": "application/json", "cookie": f"miniapp_access={key}"})
