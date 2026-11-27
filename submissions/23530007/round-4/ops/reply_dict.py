@@ -111,7 +111,18 @@ def build(cfg, now=None):
             nxt = max(0, int((float(sup["opens_at"]) - now) / 60))
     except Exception:  # noqa: BLE001
         pass
-    out = {"built_at": int(now), "messages": len(reqs),
+    # 11-27 21:20 (owner approved, C clearance by the customer's own freshness bar): of 2,816 C offers in 48 h, 8% sold when
+    # the unit's life left (fraction of shelf life) met the customer's fresh_min (market customer_fresh), 2% when it did
+    # not, 0% for customers with no known bar. The handler reads c_fit {customer: fresh_min} and shows a C unit only when
+    # its fraction left is >= that value
+    c_fit = {}
+    try:
+        db2 = sqlite3.connect(f"file:{cfg['state_dir']}/market.db?mode=ro", uri=True)
+        c_fit = {n: round(float(m), 3) for n, m in db2.execute("select name, fresh_min from customer_fresh where fresh_min is not null")}
+        db2.close()
+    except Exception:  # noqa: BLE001
+        pass
+    out = {"built_at": int(now), "messages": len(reqs), "c_fit": c_fit,
            "intents": [{"key": k, "pattern": p, "rule": rule, "n": counts[k]} for k, p, rule in INTENTS],
            "never": NEVER, "not_product_words": NOT_PRODUCT_WORDS, "meal_hint": MEAL_HINT,
            # 11-27 19:55: the handler answered the whole message with not_in_market_reply when any of these words

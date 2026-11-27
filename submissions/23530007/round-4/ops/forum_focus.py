@@ -184,10 +184,19 @@ def build(cfg, now=None):
             if str(u.get("grade") or "")[:1] == "C" and u.get("expires_at") and (float(u["expires_at"]) - now) / 3600 >= 3:
                 groups.setdefault(u.get("sku"), []).append(u)
         dparts = []
+        clr = pr_.get("clear") or {}
         for s_, us in sorted(groups.items(), key=lambda kv: -len(kv[1])):
-            cost_ = min(int(u.get("cost") or 0) for u in us)
-            price_ = max(10, int(round(cost_ * float(fd.get("ratio", 0.6)) / 10)) * 10)
-            left_ = max((float(u["expires_at"]) - now) / 3600 for u in us)
+            # 11-27 21:20 (owner approved): the unit the handler gives first is the one expiring soonest; its price is
+            # max(cost x c_any_ratio, list x c_list_min) with 24 h+ left, cost x c_any_ratio under c_short_h hours
+            u0 = min(us, key=lambda u: float(u["expires_at"]))
+            cost_ = int(u0.get("cost") or 0)
+            left_ = (float(u0["expires_at"]) - now) / 3600
+            p_ = cost_ * float(clr.get("c_any_ratio", fd.get("ratio", 0.6)))
+            if left_ >= float(clr.get("c_short_h", 24)):
+                p_ = max(p_, int(u0.get("list_price") or 0) * float(clr.get("c_list_min", 0)))
+            price_ = max(10, int(round(p_ / 10)) * 10)
+            if price_ >= cost_:
+                continue                      # the post says "원가보다 싸게": list only what really is below cost
             end_t = now + left_ * 3600 + 9 * 3600
             dd = time.gmtime(end_t).tm_yday - time.gmtime(now + 9 * 3600).tm_yday
             when = (f"{time.strftime('%H시', time.gmtime(end_t))}까지" if dd == 0 else

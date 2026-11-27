@@ -1,6 +1,6 @@
 {
  "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
- "version": 801,
+ "version": 803,
  "price": {
   "long_life": {
    "d14": 0.96,
@@ -18,7 +18,7 @@
    "B": 0.74,
    "C": 0.4
   },
-  "fresh_last_hours": 18,
+  "fresh_last_hours": 24,
   "fresh_last_m": 0.5,
   "arm_gap": 0.0,
   "haggle": 0.05,
@@ -62,9 +62,15 @@
    "G159be1f8": {
     "B": 0.621,
     "*": 0.621,
-    "n": 20,
+    "n": 19,
     "by": "골목상회",
     "A": 0.838
+   },
+   "G82c2dc86": {
+    "B": 0.57,
+    "*": 0.57,
+    "n": 11,
+    "by": "ddolcom 만물상"
    },
    "G08f8a849": {
     "B": 0.9,
@@ -80,19 +86,6 @@
     "n": 0,
     "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
    },
-   "G3c4127d8": {
-    "B": 0.65,
-    "*": 0.677,
-    "n": 9,
-    "by": "골목상회",
-    "A": 0.753
-   },
-   "G82c2dc86": {
-    "B": 0.57,
-    "*": 0.57,
-    "n": 9,
-    "by": "ddolcom 만물상"
-   },
    "G0746760c": {
     "A": 0.74,
     "B": 0.64,
@@ -100,11 +93,18 @@
     "n": 0,
     "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
    },
-   "G02f9f99c": {
-    "A": 0.743,
-    "*": 0.686,
+   "G3c4127d8": {
+    "A": 0.753,
+    "*": 0.677,
     "n": 8,
-    "by": "골목상회"
+    "by": "골목상회",
+    "B": 0.65
+   },
+   "G02f9f99c": {
+    "B": 0.558,
+    "*": 0.558,
+    "n": 8,
+    "by": "로얄 서클(Royal Circle)"
    },
    "G35745411": {
     "B": 0.579,
@@ -114,10 +114,16 @@
    },
    "G045659e8": {
     "B": 0.66,
-    "*": 0.76,
-    "n": 6,
+    "*": 0.699,
+    "n": 7,
     "by": "SUNGJINHO",
     "A": 0.76
+   },
+   "G36ca7485": {
+    "B": 0.645,
+    "*": 0.645,
+    "n": 5,
+    "by": "골목상회"
    },
    "G6e208aec": {
     "A": 0.68,
@@ -126,12 +132,6 @@
     "n": 0,
     "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
    },
-   "G36ca7485": {
-    "B": 0.645,
-    "*": 0.645,
-    "n": 5,
-    "by": "골목상회"
-   },
    "G2b27288a": {
     "A": 0.9,
     "*": 0.796,
@@ -139,11 +139,22 @@
     "by": "SUNGJINHO",
     "B": 0.796
    },
+   "G1f5bc355": {
+    "*": 0.601,
+    "n": 5,
+    "by": "ddolcom 만물상",
+    "B": 0.601
+   },
    "G00b8acf0": {
     "B": 0.727,
     "*": 0.727,
     "n": 4,
     "by": "골목상회"
+   },
+   "G11a4a7fe": {
+    "*": 0.782,
+    "n": 4,
+    "by": "SUNGJINHO"
    },
    "G5e1cf31d": {
     "*": 0.653,
@@ -334,65 +345,73 @@
   "match_gap": 0.02,
   "match_min_margin": 1.1,
   "market_avg": {
-   "G159be1f8": {
-    "avg": 2580,
-    "n": 27
-   },
-   "G0746760c": {
-    "avg": 2650,
-    "n": 16
-   },
-   "Gab7c8b3d": {
-    "avg": 7940,
-    "n": 29
-   },
-   "G6e208aec": {
-    "avg": 6910,
-    "n": 7
-   },
-   "G02f9f99c": {
-    "avg": 9220,
-    "n": 9
-   },
-   "G3c4127d8": {
-    "avg": 5240,
-    "n": 9
-   },
    "G00b8acf0": {
     "avg": 4100,
+    "n": 5
+   },
+   "G159be1f8": {
+    "avg": 2560,
+    "n": 25
+   },
+   "Gab7c8b3d": {
+    "avg": 7990,
+    "n": 29
+   },
+   "G11a4a7fe": {
+    "avg": 2590,
     "n": 5
    },
    "G36ca7485": {
     "avg": 5370,
     "n": 5
    },
+   "G02f9f99c": {
+    "avg": 8930,
+    "n": 9
+   },
    "G35745411": {
     "avg": 5930,
     "n": 10
+   },
+   "G6e208aec": {
+    "avg": 7830,
+    "n": 6
    },
    "G08f8a849": {
     "avg": 18680,
     "n": 16
    },
    "G82c2dc86": {
-    "avg": 5800,
-    "n": 11
+    "avg": 5990,
+    "n": 13
+   },
+   "G0746760c": {
+    "avg": 2690,
+    "n": 15
    },
    "G5c96ee78": {
     "avg": 3030,
     "n": 10
    },
+   "G3c4127d8": {
+    "avg": 5340,
+    "n": 8
+   },
    "G045659e8": {
-    "avg": 8270,
-    "n": 6
+    "avg": 8170,
+    "n": 7
    },
    "G0467ce40": {
-    "avg": 15120,
-    "n": 5
+    "avg": 14950,
+    "n": 6
    },
    "G2b27288a": {
     "avg": 6780,
     "n": 6
+   },
+   "G1f5bc355": {
+    "avg": 6240,
+    "n": 5
    }
   },
   "match_over": 0.0,
@@ -675,7 +694,7 @@
   "stale_c_mode": "optin"
  },
  "forum_minutes": 5,
- "updated": "2026-11-27T20:53:07+09:00",
+ "updated": "2026-11-27T21:04:04+09:00",
  "updated_by": "pricer",
  "shelf": {
   "min_units": 120,
@@ -721,7 +740,10 @@
   "cost_ratio": 0.4,
   "_doc": "user 11-25 20:15: a unit that will expire within `hours` and will not sell before it at our current rate is sold down to cost x cost_ratio + fee + gas (below the usual floor): 85% of cost beats 0. Long-life stock is not cleared this way (it keeps the stale markdown).",
   "c_any_ratio": 0.6,
-  "c_any_why": "owner 11-27 17:50: every C unit, whatever its time left, is offered at cost x 0.6 (below cost is fine) to clear them all"
+  "c_any_why": "owner 11-27 17:50: every C unit, whatever its time left, is offered at cost x 0.6 (below cost is fine) to clear them all",
+  "c_list_min": 0.3,
+  "c_short_h": 24,
+  "c_list_why": "owner 11-27 21:20: C with 24 h+ left at max(cost x c_any_ratio, list x 0.30); under 24 h cost x c_any_ratio. Offers met by the customer's freshness bar sold 10% at 0.30-0.45 of list (best credits per offer)"
  },
  "depth": {
   "top_fresh": [
