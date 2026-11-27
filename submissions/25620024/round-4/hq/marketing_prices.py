@@ -296,7 +296,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     # the next hours, less what is on the shelf. (A sold unit made +2,188 at grade A, +1,314 at B, -134 at C; a quarter
     # of what supply draws is C; and the 20,000-a-window floor alone could spend 360,000 in six hours.)
     rev6 = bought6 = cash_round = potential = servable = 0
-    spend_ratio, rate, avg_net, c_units = 1.0, {}, {}, {}
+    spend_ratio, rate, avg_net, c_units, c_long = 1.0, {}, {}, {}, {}
     try:
         cs = json.loads((root / "hq" / "cash_state.json").read_text(encoding="utf-8"))
         sales6 = 0
@@ -309,7 +309,10 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         # and soy milk "covered" by five C units each while A/B sales fell from 21 to 7 in six hours; C sold 7 either way.
         names = {(catalog or {}).get(k, {}).get("name"): k for k in (stock or {})}
         for x in json.loads((root / "app" / "live.json").read_text(encoding="utf-8")).get("stock", []):
-            if x.get("grade") == "C" and names.get(x.get("name")): c_units[names[x["name"]]] = c_units.get(names[x["name"]], 0) + x.get("count", 0)
+            if x.get("grade") == "C" and names.get(x.get("name")):
+                c_units[names[x["name"]]] = c_units.get(names[x["name"]], 0) + x.get("count", 0)
+                # shortcut: the line's hours are its cheapest unit's, so a line with one clearance unit counts as 0 long-dated
+                if not x.get("clear") and (x.get("hours") or 0) >= 24: c_long[names[x["name"]]] = x.get("count", 0)
         s6, s12, nsum, ncnt, c6, cnet, s24 = {}, {}, {}, {}, {}, {}, {}
         for ts, sku, grade, net in cs.get("sold", []):
             if grade == "C":
@@ -423,6 +426,9 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
             skipped[sku] = "focus: no market sale in six hours to price it by"; continue
         target = min(int(st.get("focus_max_units", 99)), max(2, math.ceil(float(st.get("focus_share", 0.10)) * t["sold"])))   # owner 11-27: at most 2; a unit that waits ages from B to C
         if 0 < shelf.get(sku, 0) <= int(st.get("short_shelf_hours", 24)): target = min(target, 2)   # keeps a day: never deep
+        if c_long.get(sku, 0) >= 2:                      # owner 11-27 10:50: rice was bought 4 times in an hour toward 2 A/B units
+            # while 5 C units of it with 247 h left stood unsold; part of every draw lands at C and the target never filled
+            skipped[sku] = f'focus: {c_long[sku]} C units with a day or more left are unsold: sell those first'; continue
         n = min(4, target - max(0, have.get(sku, 0)))
         expect = int(mine["cost_sum"] / mine["cost_qty"]) if mine.get("cost_qty") else int((t.get("list_price") or 0) * 0.55)
         if n <= 0:
