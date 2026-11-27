@@ -1,0 +1,14 @@
+name: shop_handler
+description: 손님 메시지에서 재고 상품을 찾아 10분 예약하고, 원가보다 충분히 높은 일관된 가격과 상품별 checkout_jwt를 한국어로 반환하는 A2A 고객 핸들러. 표준 A2A args를 받는다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [unmet_requests.jsonl, reservations.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 25
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_handler@1
