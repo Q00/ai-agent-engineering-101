@@ -111,6 +111,7 @@ def flow_targets(c, new, params, now=None):
             db_.close()
         except Exception:  # noqa: BLE001
             pass
+    asks_ = (S.read_json(c.cfg["dir"] / "state" / "asks.json", {}) or {}).get("sku") or {}
     qmax = int((params.get("plan") or {}).get("qty_max") or 4)
     top = set((params.get("depth") or {}).get("top_fresh") or TOP_FRESH)
     # 11-27 00:20 (user: run-out cycles, homes, weather, payday): ops/needs.py's forward demand (expected market units in
@@ -212,7 +213,7 @@ def flow_targets(c, new, params, now=None):
         fo = fl.get("focus") or {}
         if fo.get("on") and ours24[s] < int(fo.get("min_sold_24h", 3)) and s not in set(fl.get("staples") or []) \
                 and s not in set((fl.get("h24_allow") or {})) and grow_cap is None \
-                and len(ask6.get(s) or ()) < int((fl.get("ask_keep") or {}).get("min_askers", 3)):
+                and int((asks_.get(s) or {}).get("askers") or 0) < int((fl.get("ask_keep") or {}).get("min_askers", 2)):
             short = 0
         if rp.get("on"):
             cap_ = max(0, sold_ab[s] - bought[s])
@@ -227,9 +228,12 @@ def flow_targets(c, new, params, now=None):
                 cap_ = max(cap_, 1)
             short = min(short, cap_)
         ak_ = fl.get("ask_keep") or {}
-        asked_ = ak_.get("on") and len(ask6.get(s) or ()) >= int(ak_.get("min_askers", 3))
-        if asked_:
-            keep_ = int(ak_.get("keep_24h", 1)) if hrs and hrs <= 24 else int(ak_.get("keep", 2))
+        n_ask = int((asks_.get(s) or {}).get("askers") or 0)
+        if ak_.get("on") and n_ask >= int(ak_.get("min_askers", 2)):
+            # owner 23:05 "넓고 얇게, 잘 팔리는 건 두껍게": 1 fresh unit of anything asked, 2 when many asked
+            keep_ = int(ak_.get("keep", 1))
+            if n_ask >= int(ak_.get("thick_askers", 5)) and not (hrs and hrs <= 24):
+                keep_ = int(ak_.get("thick_keep", 2))
             short = max(short, keep_ - fresh[s])
         if grow_cap is not None:
             short = max(short, grow_cap)
@@ -439,14 +443,9 @@ def update(cfg, ctx=None, dry=False):
         ak = (dp.get("flow") or {}).get("ask_keep") or {}
         if ak.get("on"):
             try:
-                import market_db
-                who_ = {}
-                for x in market_db.jsonl(cfg["dir"] / "state" / "requests.jsonl")[-3000:]:
-                    if x.get("t", 0) >= time.time() - 6 * 3600:
-                        for s_ in set(x.get("skus") or []):
-                            who_.setdefault(s_, set()).add(x.get("who"))
-                for s_, w_ in who_.items():
-                    if len(w_) >= int(ak.get("min_askers", 3)) and s_ in c.cat:
+                # 11-27 23:05: state/asks.json (ops/asks.py) maps our customers' own words to SKUs (12 h)
+                for s_, v_ in ((S.read_json(cfg["dir"] / "state" / "asks.json", {}) or {}).get("sku") or {}).items():
+                    if int(v_.get("askers") or 0) >= int(ak.get("min_askers", 2)) and s_ in c.cat:
                         new.setdefault(s_, 0)
                         keep_orders.add(s_)
             except Exception as e:  # noqa: BLE001

@@ -851,16 +851,17 @@
    "grow": {
     "on": true,
     "mkt6_min": 12,
-    "share_floor": 0.25,
+    "share_floor": 0.3,
     "cover": 0.9,
-    "why": "owner 11-27 21:35 '거래량 줄면 안 돼': SKUs the market sells 12+ times in 6 h hold 90% of a 25% share of market demand over the cover window (our share was 10-13% at equal or lower prices)"
+    "why": "owner 11-27 21:35 '거래량 줄면 안 돼': SKUs the market sells 12+ times in 6 h hold 90% of a 25% share of market demand over the cover window (our share was 10-13% at equal or lower prices) | 23:05 owner: best sellers thicker, share_floor 0.25 -> 0.30"
    },
    "ask_keep": {
     "on": true,
-    "min_askers": 3,
-    "keep": 2,
-    "keep_24h": 1,
-    "why": "owner 11-27 22:55: '재고 없음' was the top customer complaint (14 in 6 h); SKUs 3+ customers asked for in 6 h keep 2 fresh units (1 for 24 h food)"
+    "min_askers": 2,
+    "keep": 1,
+    "thick_askers": 5,
+    "thick_keep": 2,
+    "why": "owner 11-27 23:05 '최근 문의 기반, 신선하게 넓고 얇게, 잘 팔리는 건 두껍게': any SKU 2+ customers asked us for in 12 h (state/asks.json) keeps 1 fresh unit, 5+ askers keep 2 (24 h food 1); best sellers grow via flow.grow"
    }
   },
   "payday_prep": {
