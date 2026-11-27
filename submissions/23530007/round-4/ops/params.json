@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 918,
+  "version": 919,
   "price": {
     "long_life": {
       "d14": 0.96,
@@ -908,7 +908,7 @@
         "G59e3e5ff": 150000,
         "G82f7c287": 40000,
         "G7f82f04e": 250000,
-        "G84e88e11": 450000
+        "G84e88e11": 550000
       }
     },
     "payday_prep": {

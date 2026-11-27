@@ -308,7 +308,7 @@ def run(cfg, ws=None, now=None):
                     core_ = (((params.get("depth") or {}).get("flow") or {}).get("core") or {})
                     need_ = max([float(c_) for k, c_ in big_.items() if sum(1 for u in inv_ if u.get("sku") == k) < int(core_.get(k, 0))] or [0])
                     if need_:
-                        want = int(min(500000, want + need_) // 10000 * 10000)
+                        want = int(min(600000, want + need_) // 10000 * 10000)   # 11-28: the dryer (up to 550k) must fit
                         wb = max(wb, want)
             except Exception as e:  # noqa: BLE001
                 print("selfcheck big", e, flush=True)
