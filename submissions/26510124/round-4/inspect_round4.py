@@ -34,6 +34,15 @@ for folder in ('tools','state/shop','.local/tool-safety','.local/safety-cases'):
    names.append(p.relative_to(root).as_posix())
 model_logs = [p for p in (root/'logs/model').glob('*') if p.is_file() and p.suffix in ('.log','.json')]
 names += [p.relative_to(root).as_posix() for p in sorted(model_logs, key=lambda p:p.stat().st_mtime)[-12:]]
+# Preflight runs in the staged release, before the running source is replaced.
+# Collect its diagnostic output too; never collect CLI login/configuration files.
+deploys = sorted((root/'logs').glob('deploy-round4-*'), key=lambda p:p.name)[-3:]
+for folder in deploys:
+ for filename in ('opus-preflight.log','offline-checks.log','owner-environment-check.log'):
+  names.append((folder/filename).relative_to(root).as_posix())
+ staged = root/'.local/incoming'/folder.name/'round-4/logs/model'
+ staged_logs = sorted(staged.glob('claude-*.log'), key=lambda p:p.name)[-2:]
+ names += [p.relative_to(root).as_posix() for p in staged_logs if p.is_file()]
 status=subprocess.run(['systemctl','--user','show','round4-market.service',
                       '-p','ActiveState','-p','SubState','-p','MainPID','-p','NRestarts',
                       '-p','ExecMainStatus','-p','ActiveEnterTimestamp'],capture_output=True,text=True)
