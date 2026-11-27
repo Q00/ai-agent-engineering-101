@@ -266,6 +266,7 @@ def update(cfg, ctx=None, dry=False):
     dp = params.get("depth") or {}
     owner_nb = list(dp.get("no_buy_owner") or [])
     nb_new = sorted(set(owner_nb) | set(slow))
+    keep_orders = set()
     if (dp.get("mode") or "") == "flow":                  # user 11-26 23:10: fresh flow, lean stock (flow_targets)
         # 11-27 00:35 (user: "주말 품목도 넣어줘"): when the next hours include the game's weekend, the SKUs that sell
         # 1.2x+ more then (ops/needs.py weekend_lift; food keeping > 24 h) join the targets; flow_targets sizes them
@@ -283,10 +284,27 @@ def update(cfg, ctx=None, dry=False):
                 hrs_ = (c.cat.get(s_) or (None,) * 5)[4]
                 if l_ >= 1.2 and s_ not in new and s_ not in nb_new and (hrs_ or 0) > 24:
                     new[s_] = 0
+        # 11-27 (user: "주문 들어오면 1개씩 들여오는 방식"): goods a customer ordered (state/goods_orders.jsonl, written by
+        # the handler when someone asks for an appliance or household item we do not hold and agrees to wait for the next
+        # window) get one unit, list price <= goods_order.max_list, orders from the last 2 h not yet supplied
+        go = params.get("goods_order") or {}
+        if go.get("on"):
+            try:
+                import market_db
+                held_ = Counter(u.get("sku") for u in (((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []))
+                for o in market_db.jsonl(cfg["dir"] / "state" / "goods_orders.jsonl")[-200:]:
+                    s_ = o.get("sku")
+                    lp_ = (c.cat.get(s_) or (None,) * 5)[2] or 0
+                    if s_ and o.get("t", 0) >= time.time() - 7200 and lp_ <= float(go.get("max_list", 300000)) and not held_.get(s_):
+                        new[s_] = max(new.get(s_, 0), 1)
+                        keep_orders.add(s_)
+            except Exception as e:  # noqa: BLE001
+                print("depth goods orders", e)
         for s_ in ((dp.get("flow") or {}).get("h24_allow") or {}):   # 11-27: fish kept in small numbers (flow_targets)
             if s_ not in new and s_ not in nb_new:
                 new[s_] = 0
         new = flow_targets(c, new, params)
+        nb_new = [x for x in nb_new if x not in keep_orders]        # an ordered item is never held back as slow
     moved = set(new) != set(old) or nb_new != sorted(dp.get("no_buy") or []) or any(abs(new[s] - old.get(s, 0)) >= 3 for s in new)
     if moved and not dry:
         keep = {k: v for k, v in dp.items() if k not in ("targets", "extra", "no_buy", "no_buy_owner", "slow", "at", "_doc")}
