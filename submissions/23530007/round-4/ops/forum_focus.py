@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""What our forum sign should lead with right now (user 11-27: "패턴과 페르소나로 사람들이 더 오게").
+
+Why the sign matters: a customer's visit starts with the newest forum posts (house/customer.py forum(): limit 25, each
+cut to 240 characters, the whole list cut to 2,500 characters, so about the newest 7-8 posts). Over 4,636 visits with a
+purchase (11-24..27), visits that saw our sign among those posts bought from us 40.6% of the time, others 32.0%. Posts
+arrive 6.6 a minute, a shop may post once in 5 minutes, so only the first 240 characters of one post in five minutes
+count. Visit starts are spread evenly over time (no batch to aim at); time of day and neighbours' co-presence showed
+no clear effect; market days no lift; paydays +9% (shrunk; urge +0.2 in house/persona_world.py).
+
+So the sign leads with what the households IN TOWN NOW are due for (ops/needs.py due x customer_presence), held by us
+in grade A/B, one price each (the latest quote within 30 minutes), by name (no SKU codes: they cost characters).
+
+Writes state/forum_focus.json {"built_at", "in_town", "due_in_town", "items": [{sku, name, short, price, grade, due}],
+"payday", "market_day", "text"}; the agent's sign tool reads it (task after the owner approves the text).
+
+    .venv/bin/python ops/forum_focus.py          build and print the sign text
+"""
+import json
+import re
+import sqlite3
+import sys
+import time
+from collections import Counter
+from pathlib import Path
+
+OPS = Path(__file__).resolve().parent
+sys.path.insert(0, str(OPS))
+import status as S  # noqa: E402
+
+LIMIT = 240
+
+
+def short_name(n):
+    n = re.sub(r"\[[^\]]*\]\s*", "", n or "")
+    n = re.sub(r"\s*\(.*?\)|/.*$", "", n)
+    words = n.split()
+    out = " ".join(words[:3])
+    return out[:16]
+
+
+def build(cfg, now=None):
+    now = now or time.time()
+    db = sqlite3.connect(f"file:{cfg['state_dir']}/market.db?mode=ro", uri=True)
+    try:
+        t = db.execute("select max(ts) from customer_presence").fetchone()[0]
+        town = {n for (n,) in db.execute("select name from customer_presence where ts=?", (t,))}
+        names = {r[0]: r[1] for r in db.execute("select sku, name from catalog")}
+        vil = json.loads((db.execute("select data from village order by ts desc limit 1").fetchone() or ["{}"])[0])
+    finally:
+        db.close()
+    nd = S.read_json(cfg["dir"] / "state" / "needs.json", {}) or {}
+    due = nd.get("due") or {}
+    c = Counter(s for n in town for s in (due.get(n) or []))
+    inv = ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
+    good = Counter(u.get("sku") for u in inv if str(u.get("grade") or "")[:1] in ("A", "B"))
+    price, grade = {}, {}
+    p = cfg["dir"] / "state" / "offers.jsonl"
+    if p.exists():
+        with open(p, "rb") as f:
+            lines = f.readlines()[-3000:]
+        for raw in lines:
+            try:
+                o = json.loads(raw.decode("utf-8", "replace"))
+            except ValueError:
+                continue
+            if o.get("t", 0) >= now - 1800 and o.get("sku") and o.get("price"):
+                price[o["sku"]] = int(o["price"])
+    for u in inv:
+        g = str(u.get("grade") or "")[:1]
+        if g in ("A", "B") and (u.get("sku") not in grade or g == "A"):
+            grade[u.get("sku")] = g
+    items = []
+    for s, n in c.most_common(20):
+        if good.get(s) and price.get(s):
+            items.append({"sku": s, "name": names.get(s), "short": short_name(names.get(s)), "price": price[s],
+                          "grade": grade.get(s), "due": n})
+    head = "월급날 장보기" if vil.get("payday") else ("장날 장보기" if vil.get("market_day") else "오늘 장보기")
+    parts, text = [], ""
+    for it in items:
+        parts.append(f"{it['short']} {it['grade']} {it['price']:,}원")
+        cand = f"[yms979 덕배네] {head}: " + " · ".join(parts) + " — 한 상품 한 가격, 말씀하시면 바로 결제서 드려요"
+        if len(cand) > LIMIT:
+            parts.pop()
+            break
+        text = cand
+    out = {"built_at": int(now), "in_town": len(town), "due_in_town": sum(1 for n in town if due.get(n)),
+           "items": items[:8], "payday": bool(vil.get("payday")), "market_day": bool(vil.get("market_day")), "text": text}
+    q = cfg["dir"] / "state" / "forum_focus.json"
+    tmp = q.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(out, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp.replace(q)
+    return out
+
+
+if __name__ == "__main__":
+    o = build(S.config())
+    print(f"in town {o['in_town']}, due {o['due_in_town']}")
+    for it in o["items"]:
+        print(f"  {it['due']:3d}  {it['short']:16s} {it['grade']} {it['price']:,}")
+    print(f"\n({len(o['text'])}자) {o['text']}")

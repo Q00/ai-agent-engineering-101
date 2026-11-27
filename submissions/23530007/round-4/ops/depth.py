@@ -71,9 +71,17 @@ def flow_targets(c, new, params, now=None):
     units gets target = held, so nothing is bought."""
     now = now or time.time()
     inv = ((S.read_json(c.cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
-    held, fresh = Counter(), Counter()
+    held, fresh, sellable = Counter(), Counter(), Counter()
+    floor_ = float((((params.get("depth") or {}).get("flow") or {}).get("sell_floor_frac")) or 0.37)
     for u in inv:
         held[u.get("sku")] += 1
+        h_ = (c.cat.get(u.get("sku")) or (None,) * 5)[4]
+        try:
+            left_ = (float(u.get("expires_at")) - now) / 3600
+        except (TypeError, ValueError):
+            left_ = None
+        if not h_ or h_ > 168 or left_ is None or left_ / h_ >= floor_:
+            sellable[u.get("sku")] += 1
         if str(u.get("grade") or "")[:1] in ("A", "B"):
             fresh[u.get("sku")] += 1
     ours6, mkt6 = Counter(), Counter()
@@ -149,7 +157,10 @@ def flow_targets(c, new, params, now=None):
         # 16 eggs were bought in 3 h; the shelf was 68% C so fresh buys did not even add fresh exposure. Held units of every
         # grade count against 3 h of expected sales (rate already carries our share), so a fresh buy stops at that cover
         if hrs and 48 < hrs <= 96:
-            short = min(short, max(0, math.ceil(rate * 3) - held[s]))
+            # 11-27 11:55 KST (user: more customers): all 12 eggs were grade C with 2-15 h of 96 left, 38 households in
+            # town were due for eggs, and this cap counted those 12 and bought no fresh ones. Units under the customers'
+            # floor (life left < sell_floor_frac) do not sell; they are clearance, not cover
+            short = min(short, max(0, math.ceil(rate * 3) - sellable[s]))
         out[s] = held[s] + min(qmax, short)
         # 11-27 (user: "채움용 생수 매입 상한"): goods that keep a month (water, snacks) were bought on 0.35 x the MARKET
         # rate: water held 22 while we sold 5 in 48 h (23 bought), 600k+ of slow cost. Hold at most x times our own 48 h
