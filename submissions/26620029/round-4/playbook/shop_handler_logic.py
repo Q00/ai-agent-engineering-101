@@ -246,7 +246,9 @@ def _run(args, kit):
         price = clearance(u, price, now, sim.get("clearance") if sim else None, listed, med.get(u["sku"]))
         if u["sku"] in tsale: price = min(price, int(tsale[u["sku"]]))      # time sale, below cost on purpose
         cost = int(u.get("cost") or 0)
-        if disc and not cos: price = max(round(price * (1 - disc)), cost + cost // 100 + 210)
+        # the discount never raises a price: a clearance price under cost stays (11-27 15:55: a C milk with 4 h left at
+        # 3,627 was pushed up to the cost floor 12,420 by the first-visit 3%, and by the 5% for repeat buyers since 11-25)
+        if disc and not cos: price = max(round(price * (1 - disc)), min(price, cost + cost // 100 + 210))
         if cos:                                # one checkout per reply: customers copy it by hand or take the first one
             lines.append(f"{u.get('name', u['sku'])[:30]}: {u.get('grade')}등급, {price:,} 크레딧 ('{' '.join(u.get('name', '').replace('[', ' ').replace(']', ' ').split()[:2])} 살게요'라고 하시면 결제서를 드립니다)")
             continue

@@ -156,6 +156,13 @@ def test(run, kit):
     sim["loyalty"]["event"]["until"] = now - 1
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     assert "처음 오신" not in run({"text": "시금치 있어요?", "claimed_from": "새손님2", "_sim": sim, "_now": now}, kit).get("reply", "")
+    sim["loyalty"]["event"]["until"] = now + 3600
+    units.append({"unit": "u-mk", "sku": "S14", "name": "소화가잘되는우유 24팩", "cost": 12090, "grade": "C", "expires_at": now + 4 * 3600})
+    sim["catalog"]["S14"] = 23230
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    rmk = run({"text": "소화가잘되는우유 있어요?", "claimed_from": "새손님3", "_sim": sim, "_now": now}, kit)
+    assert rmk["data"]["price"] <= round(12090 * 0.3), rmk                        # a discount never lifts a clearance price to cost
+    units.pop()
     sim.pop("loyalty")
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     sim["timesale"] = {"until": now + 3600, "prices": {"S2": 5000}}
