@@ -1,0 +1,13 @@
+name: shop_a2a
+description: A2A handler v33 (#385) = v32 plus text normalization: freshness words (신선한/싱싱한/기한 넉넉한) are removed from the customer text before matching so they neither hide B units nor match product names. Rollback: v32 same without fresh_strip.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 33
+replaces: shop_a2a@32

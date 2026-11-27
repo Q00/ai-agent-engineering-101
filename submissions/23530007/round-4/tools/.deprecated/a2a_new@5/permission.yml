@@ -1,0 +1,13 @@
+name: a2a_new
+description: Trial of shop_a2a v19 (no handles): v18 flow (a2a_multi v5 lists, quantities, session picks) plus: senders whose name starts with 운영점검/점검손님/주문시험/시뮬손님 (also after 'an agent ') get the same answers but no unit hold (hold 0 s); offers still logged. args {text, data, claimed_from}; test-only {_units, _shelf, _sess, _past}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 5
+replaces: a2a_new@4

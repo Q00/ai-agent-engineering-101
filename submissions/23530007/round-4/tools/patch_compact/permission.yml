@@ -1,0 +1,9 @@
+name: patch_compact
+description: Patches state/shop_a2a_v30.py compact(): rows[:2] and cs[:2] -> [:4] so 3-4 item lists are not cut. Checks the patched compact on a 3-item sample (all 3 lines, <=200 chars) before writing; backs up to state/shop_a2a_v30_bak2.py. args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

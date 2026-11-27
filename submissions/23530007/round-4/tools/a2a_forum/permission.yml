@@ -1,5 +1,5 @@
 name: a2a_forum
-description: Library (exec into the same namespace after a2a_state, a2a_price, a2a_match). fo_tick(kit, units=None, force=False, tmo=1.0): if params.forum_minutes (default 6, min 5) passed since the last SUCCESSFUL post (failed tries retried after 45 s; 429 retried after 60 s), replies once in the thread of a buyer post asking for stock we have, else posts '[yms979 동네 식품가게]' + rotating view (new / requested SKUs / meal / category) with A/B well-dated items at real a2a_price prices. State state/forum_last.json {t (last success), try, k, r}. Under kit.testing it posts nothing unless forced. run args {op: che
+description: Library (exec after a2a_state, a2a_price, a2a_match). v11 (#405): as v10, plus after each non-thread post it appends {t,key,prices} (prices = state/forum_focus.json price_map[key]) to state/forum_posted.json (last 20). fo_tick(kit, units=None, force=False, tmo=1.0).
 permission:
   network: [market.ourolabs.ai]
   write: [state/]
@@ -8,5 +8,5 @@ permission:
   timeout: 30
 logic: logic.py
 test: test.py
-version: 3
-replaces: a2a_forum@2
+version: 11
+replaces: a2a_forum@10

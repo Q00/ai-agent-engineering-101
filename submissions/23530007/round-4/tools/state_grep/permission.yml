@@ -1,0 +1,8 @@
+name: state_grep
+description: Read-only search of files under state/. args {file (relative path under state/, e.g. state/offers.jsonl), q (list of substrings; a line/entry matches if it contains any), n (max matches, default 20), tail (only search last N lines, default 5000)}. For .json files (not jsonl) searches top-level keys and values as text. Returns matched lines truncated to 400 chars each.
+permission:
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

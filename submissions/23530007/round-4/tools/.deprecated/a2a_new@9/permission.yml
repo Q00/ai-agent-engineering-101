@@ -1,0 +1,12 @@
+name: a2a_new
+description: Trial/flow of shop_a2a (no handles). v9 = v8 (state/a2a_new_v7.py: reoffer, persona; missing-food lines; 감자/양파 match only 야채/채소 units unless 전분/가루/칩; '전부' with no list asks which items) plus m339a3d: when nothing matches and the text names foods we lack (고등어, 가자미, 망고 ...), the reply starts 'X·Y는 지금 없습니다(다음 입고 약 20분 뒤).' instead of the generic line. args {text, data, claimed_from}; test-only _units, _shelf, _last, _pe, _sess.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 9
+replaces: a2a_new@8

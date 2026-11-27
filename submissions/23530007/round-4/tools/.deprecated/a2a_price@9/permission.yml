@@ -1,0 +1,13 @@
+name: a2a_price
+description: Library for shop_a2a (exec after a2a_state). pr_quote(unit, shelf_map, arm, params, now) -> {price, floor, m, adj, stale, cat, fresh, left_h, cheap, goods, grade, match, clear}. v9 (owner #39): params.clear {hours 12, cost_ratio 0.85}: fresh/short-life unit (shelf<=168h) with left<=hours whose SKU recent 6h sales (state/clear_rate.json {sku:{sold6,held}}, missing=0) cannot sell the held units in time left -> price = cost x cost_ratio + fee + 210 (replaces floor). 720h food excluded. run {op:refresh} downloads catalog categories.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 9
+replaces: a2a_price@8

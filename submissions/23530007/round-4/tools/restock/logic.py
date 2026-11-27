@@ -1,153 +1,173 @@
-import httpx, time, json, os
-from datetime import datetime
-PEND = 'state/pending_supply.json'
-MG = {'A': 0.8, 'B': 0.7, 'C': 0.58}
-def P(path, d):
-    try:
-        v = json.load(open('ops/params.json', encoding='utf-8'))
-        for k in path.split('.'): v = v[k]
-        return v if isinstance(v, type(d)) or (isinstance(d, float) and isinstance(v, int)) else d
-    except Exception: return d
-def ts(v):
-    if isinstance(v, (int, float)): return float(v)
-    try: return datetime.fromisoformat(str(v).replace('Z', '+00:00')).timestamp()
-    except Exception: return None
-def log(kit, row):
-    if kit.testing: return
-    try:
-        with open('state/buys.jsonl', 'a', encoding='utf-8') as f: f.write(json.dumps(row, ensure_ascii=False) + '\n')
-    except Exception: pass
-def lpend():
-    try: return [x for x in json.load(open(PEND)) if isinstance(x, dict) and x.get('quote') and x.get('tx')]
-    except Exception: return []
-def spend(kit, v):
-    if kit.testing: return
-    json.dump(v[-50:], open(PEND + '.tmp', 'w')); os.replace(PEND + '.tmp', PEND)
-def gate(units, starget, scost, cap, ceil):
-    if units < starget: return 'ceiling' if scost >= ceil else 'go'
-    return 'target' if scost >= cap else 'go'
-def fillers(cat, have, n, sold=()):
-    c = [x for x in cat if x.get('kind') == 'food' and (x.get('shelf_hours') or 0) >= 720 and 2500 <= int(x.get('list_price') or 0) <= 4000 and not have.get(x.get('sku'))]
-    c.sort(key=lambda x: (x.get('sku') not in sold, -int(x.get('list_price') or 0)))
-    out, cs = [], set()
-    for x in c:
-        k = str(x.get('category', ''))
-        if k in cs: continue
-        cs.add(k); out.append(x['sku'])
-        if len(out) >= n: break
+import json, os, time
+AUG = '''
+_GK = {}
+_RQ = {}
+_DONT = {'G045659e8', 'G0d8316fb', 'G11a4a7fe'}
+_MAIN = ()
+_HS = []
+_C0 = {}
+def _pp():
+    try: return json.load(open('ops/params.json', encoding='utf-8'))
+    except Exception: return {}
+def _mr(s):
+    return 9
+def _qm():
+    try: return max(1, int((_pp().get('plan', {}) or {}).get('qty_max', 4)))
+    except Exception: return 4
+def _nb():
+    p = _pp(); out = set(_DONT)
+    for a, b in (('depth', 'no_buy'), ('depth', 'extra_paused'), ('stock', 'extra_paused')):
+        try: l = (p.get(a, {}) or {}).get(b, []) or []
+        except Exception: l = []
+        if isinstance(l, dict): l = list(l)
+        out |= set(x for x in l if isinstance(x, str))
     return out
-def verdict(units, kind, shh, now):
-    m48 = float(P('quote.fresh48_min_hours', 12)); m168 = float(P('quote.fresh168_min_hours', 30))
-    ml = float(P('quote.long_min_days', 5)) * 24; skipg = P('quote.skip_goods_grade', ['C'])
-    b = 0
-    for u in units:
-        if kind == 'food':
-            e = ts(u.get('expires_at'))
-            if e is None: continue
-            left = (e - now) / 3600
-            if (shh and shh <= 48 and left < m48) or (48 < shh <= 168 and left < m168) or (shh > 168 and left < ml): b += 1
-        elif u.get('grade') in skipg: return 'grade'
-    return 'ok' if b * 4 <= max(1, len(units)) else 'expiry'
-def run(args, kit):
-    if kit.testing and '_gate' in args:
-        g = args['_gate']; return {'gate': gate(g['units'], g['shelf_target'], g['scost'], g['cap'], g['ceil'])}
-    if kit.testing and '_v' in args:
-        v = args['_v']; return {'v': verdict(v['units'], v['kind'], v['shh'], time.time())}
-    if kit.testing and '_f' in args:
-        f = args['_f']; return {'f': fillers(f['cat'], f['have'], f['n'])}
-    t0 = time.time(); dl = t0 + 155
-    c = httpx.Client(base_url=kit.market, headers={'authorization': 'Bearer ' + kit.token('shop')}, timeout=12)
-    w = c.get('/api/restock').json()
-    if kit.testing: return {'test': True, 'open': w.get('open'), 'pend': len(lpend())}
-    pend = lpend(); fixed = []
-    for x in list(pend):
-        if time.time() - x.get('t', 0) > 3600: pend.remove(x); continue
+def _tg():
+    try: t = _pp().get('depth', {}).get('targets', {})
+    except Exception: t = {}
+    tt = {}
+    for s, q in (t or {}).items():
         try:
-            r = c.post('/api/supply', json={'quote': x['quote'], 'tx_hash': x['tx']}); fixed.append([x.get('sku'), r.status_code])
-            if r.status_code < 500:
-                pend.remove(x)
-                if r.status_code == 200: log(kit, {'t': int(time.time()), 'sku': x.get('sku'), 'total': x.get('total'), 'took': True, 'late': True})
+            if int(q) > 0: tt[s] = int(q)
         except Exception: pass
-    spend(kit, pend)
-    if not w.get('open'):
-        d = (w.get('opens_at') or 0) - time.time()
-        if 0 <= d <= 65:
-            time.sleep(d + 1)
-            for _ in range(8):
-                w = c.get('/api/restock').json()
-                if w.get('open'): break
-                time.sleep(1.5)
-        if not w.get('open'): return {'open': False, 'opens_at': w.get('opens_at'), 'fixed': fixed}
-    stop = min((w.get('closes_at') or time.time() + 170) - 15, dl - 20)
-    maxs = int(args.get('max_spend', 3000000))
-    reserve = int(P('stock.wallet_reserve', 1500000)); ceil = int(P('stock.ceiling', 1500000)); mgain = int(P('plan.min_lot_gain', 800))
-    try: pj = json.load(open('state/plan.json'))
-    except Exception: pj = []
-    norm = lambda pl: [(p['sku'], int(p.get('qty', 1))) for p in pl if isinstance(p, dict) and p.get('sku')]
-    plan = norm(args.get('plan') or []); extra = norm(pj) if plan else []
-    if not plan: plan = norm(pj)
-    try: cj = json.load(open('state/cap.json'))
-    except Exception: cj = {}
-    cap = max(200000, min(int(cj.get('target') or 200000), ceil)); starget = max(int(cj.get('shelf_target') or 0), int(P('shelf.min_units', 0)))
-    inv = c.get('/api/inventory').json(); us = inv.get('units', [])
-    have = {}; scost = sum(int(u.get('cost') or 0) for u in us)
-    for u in us: have[u['sku']] = have.get(u['sku'], 0) + 1
-    bal = inv.get('balance') or 0; nunits = len(us)
-    if gate(nunits, starget, scost, cap, ceil) != 'go':
-        return {'bought': [], 'spent': 0, 'stock_cost': scost, 'units': nunits, 'shelf_target': starget, 'fixed': fixed}
-    todo = [[s, n - have.get(s, 0), 0] for s, n in plan if n - have.get(s, 0) > 0]
-    if nunits < starget: todo.sort(key=lambda x: -x[1])
-    seen = {t[0] for t in todo}
-    todo += [[s, n - have.get(s, 0), 0] for s, n in extra if s not in seen and n - have.get(s, 0) > 0]
-    cl = c.get('/api/catalog').json(); cm = {x['sku']: x for x in cl}
-    fc = P('shelf.filler', {}); lotu = max(1, min(20, int(fc.get('lot_units', 15)))); fmax = int(fc.get('max_cost', 250000))
-    miss = starget - nunits; nfl = min(int(fc.get('max_lots', 5)), -(-miss // lotu)) if miss > 0 else 0
-    try: sold = set(json.load(open('state/market.json')).keys())
-    except Exception: sold = set()
-    fl = fillers(cl, have, nfl, sold) if nfl > 0 else []
-    nmain = len(todo); todo += [[s, lotu, 2] for s in fl]; fspent = 0
-    spent = 0; got = 0; bought = []; skipped = []; last = 0; nq = 0; i = 0
-    while i < len(todo) and nq < 15:
-        if i < nmain and nq >= 15 - len(fl): i = nmain
-        if i >= len(todo): break
-        s, n, rt = todo[i]; i += 1
-        if time.time() + max(0, 10.5 - (time.time() - last)) > stop or spent >= maxs: skipped.append(['rest', 'time']); break
-        if rt == 2 and nunits + got >= starget: break
-        g = gate(nunits + got, starget, scost + spent, cap, ceil)
-        if g != 'go': skipped.append([s, g]); break
-        x = cm.get(s)
-        if not x: skipped.append([s, 'nocat']); continue
-        if bal - spent < reserve: skipped.append([s, 'reserve']); break
-        wt = 10.5 - (time.time() - last)
-        if wt > 0: time.sleep(wt)
-        last = time.time(); nq += 1
-        r = c.post('/api/supply', json={'sku': s, 'qty': n})
-        if r.status_code != 402: skipped.append([s, r.status_code]); continue
-        q = r.json(); qu = q.get('units', []); lp = int(x.get('list_price') or 0)
-        gain = sum(int(lp * MG.get(u.get('grade'), 0.6)) * 99 // 100 - 210 - int(u.get('cost') or 0) for u in qu)
-        bad = verdict(qu, x.get('kind'), x.get('shelf_hours') or 0, time.time())
-        bad = None if bad == 'ok' else bad
-        tot = int(q.get('total') or 0)
-        if not bad and gain < mgain: bad = 'gain%d' % gain
-        if not bad and rt == 2 and fspent + tot > fmax: bad = 'fmax'
-        if not bad and (scost + spent + tot > ceil or bal - spent - tot < reserve): bad = 'money'
-        if bad:
-            skipped.append([s, n, bad]); log(kit, {'t': int(time.time()), 'sku': s, 'qty': n, 'took': False, 'why': bad})
-            if bad == 'expiry' and n > 2 and not rt:
-                todo.insert(i, [s, 2, 1])
-                if i <= nmain: nmain += 1
-            continue
-        pay = q.get('pay') or {}
-        try: tx = kit.pay(pay['to'], int(pay['wei']), pay.get('data') or '0x', 'shop')
-        except Exception as ex: skipped.append([s, 'pay:' + str(ex)[:40]]); continue
-        pend.append({'t': time.time(), 'sku': s, 'quote': q.get('quote'), 'tx': tx, 'total': tot}); spend(kit, pend)
-        try:
-            r2 = c.post('/api/supply', json={'quote': q.get('quote'), 'tx_hash': tx})
-            if r2.status_code < 500: pend = [p for p in pend if p.get('tx') != tx]; spend(kit, pend)
-            ok = r2.status_code == 200
-        except Exception: ok = False
-        spent += tot; got += len(qu) or n; bought.append([s, n, tot, ok])
-        if rt == 2: fspent += tot
-        log(kit, {'t': int(time.time()), 'sku': s, 'qty': n, 'total': tot, 'took': ok, 'gain': gain, 'filler': rt == 2})
-    return {'bought': bought[:20], 'n_lots': len(bought), 'quotes': nq, 'units_added': got, 'spent': spent, 'filler_spent': fspent, 'filler_skus': fl,
-            'stock_cost': scost + spent, 'units': nunits + got, 'shelf_target': starget, 'skipped': skipped[:15], 'fixed': fixed}
+    return tt
+def _half():
+    if _HS: return _HS[0]
+    out = {'G35745411'}
+    for f in ('state/plan.json', 'state/a2a_inv.json'):
+        try: d = json.load(open(f, encoding='utf-8'))
+        except Exception: continue
+        st = [d]; k = 0
+        while st and k < 20000:
+            x = st.pop(); k += 1
+            if isinstance(x, dict):
+                if '콩나물' in str(x.get('name', '')) and isinstance(x.get('sku'), str): out.add(x['sku'])
+                st.extend(v for v in x.values() if isinstance(v, (dict, list)))
+            elif isinstance(x, list): st.extend(v for v in x if isinstance(v, (dict, list)))
+    _HS.append(out)
+    return out
+def _hf(s, have, tt=None):
+    tt = _tg() if tt is None else tt
+    return s in _half() and s in tt and _hv(have, s) * 2 >= tt[s]
+def _ts(v):
+    if isinstance(v, (int, float)): return float(v)
+    try: return float(v)
+    except Exception: pass
+    try:
+        import datetime
+        return datetime.datetime.fromisoformat(str(v).replace('Z', '+00:00')).timestamp()
+    except Exception: return None
+def _cg(qu, x=None, s=None):
+    x = x if isinstance(x, dict) else {}
+    try: sh = float(x.get('shelf_hours'))
+    except Exception: sh = 0.0
+    now = time.time(); nc = 0
+    for u in qu or []:
+        if not isinstance(u, dict): continue
+        e = _ts(u.get('expires_at'))
+        if str(u.get('grade', '')).upper() == 'C' or (e is not None and sh > 0 and (e - now) / (sh * 3600.0) < 0.45): nc += 1
+    return 'gradeC' if nc > 0 else None
+def _gv(m, g):
+    if isinstance(m, dict): m = m.get(g, m.get('*'))
+    try: return float(m) if m is not None else None
+    except Exception: return None
+def _mu(P, s):
+    pl = P.get('plan', {}) if isinstance(P.get('plan'), dict) else {}
+    ms = pl.get('min_unit_margin_sku'); ms = ms if isinstance(ms, dict) else {}
+    try:
+        if s in ms: return float(ms[s])
+        return float(pl.get('min_unit_margin', 0.06))
+    except Exception: return 0.06
+def _mg(qu, lp, s, P=None):
+    P = _pp() if P is None else (P or {})
+    try: lp = float(lp)
+    except Exception: return None
+    if lp <= 0 or not qu: return None
+    pr = P.get('price', {}) if isinstance(P.get('price'), dict) else {}
+    mu = _mu(P, s)
+    ma = pr.get('match'); av = pr.get('market_avg')
+    thin = 0; n = 0
+    for u in qu:
+        if not isinstance(u, dict): continue
+        g = str(u.get('grade', '')).upper(); n += 1
+        r = MG.get(g, 0.6)
+        v = _gv(ma.get(s) if isinstance(ma, dict) else ma, g)
+        if v and v > 0: r = min(r, v)
+        a = _gv(av.get(s) if isinstance(av, dict) else None, g)
+        if a and a > 0: r = min(r, a / lp)
+        e = int(lp * r)
+        try: c = float(u.get('cost') or 0)
+        except Exception: c = 0.0
+        if e - e // 100 - 210 - c < e * mu: thin += 1
+    return 'margin' if n and thin * 2 >= n else None
+def _hv(have, s):
+    try:
+        v = have.get(s, 0) if isinstance(have, dict) else 0
+        if isinstance(v, (list, tuple)): return len(v)
+        if isinstance(v, dict): return int(v.get('n', v.get('qty', 0)) or 0)
+        return int(v or 0)
+    except Exception:
+        return 0
+def _aug(plan, have):
+    tt = _tg(); nb = _nb(); dl = []
+    for s, q in tt.items():
+        if s in nb or _hf(s, have, tt): continue
+        h = _hv(have, s)
+        if q - h > 0: dl.append((_mr(s), h / float(q), s, q))
+    dl.sort()
+    out = [{'sku': s, 'qty': q, 'fast': True} for m, r, s, q in dl]
+    for p in plan or []:
+        if isinstance(p, dict) and (p.get('sku') in tt or p.get('sku') in nb or p.get('sku') == 'G159be1f8'): continue
+        out.append(p)
+    return out
+def _ord(fq, have):
+    tt = _tg(); nb = _nb(); keep = []
+    for x in fq:
+        s = x[0]; h = _hv(have, s)
+        if s in nb or _hf(s, have, tt): continue
+        if s == 'G159be1f8' and s not in tt: continue
+        if s in tt and h >= tt[s]: continue
+        r = h / float(tt[s]) if s in tt else 1.0
+        b = 0 if r < 0.25 else 1
+        keep.append((b, r, len(keep), x))
+    keep.sort(key=lambda k: k[:3])
+    return [k[3] for k in keep]
+def _cap(s, n, have, rt=3):
+    if s in _nb(): return 0
+    tt = _tg()
+    if _hf(s, have, tt): return 0
+    if s not in tt: m = 0 if s == 'G159be1f8' else int(n)
+    else: m = min(int(n), tt[s] - _hv(have, s) - _GK.get(s, 0))
+    if s in tt or rt in (3, 4): m = min(m, _qm())
+    return m
+def _rq(s, n):
+    return (0, 0)
+def _fit(left, tot, n):
+    if n <= 1 or tot <= 0 or left <= 0: return 0
+    k = int(left * 0.95 // (tot / float(n)))
+    return min(k, n - 1) if k >= 1 else 0
+'''
+REP = [
+ ("fq = ownfast(args.get('plan') or [], have)", "fq = ownfast(_aug(args.get('plan') or [], have), have)"),
+ ("    if fbud <= 0: fq = []\n", "    fq = _ord(fq, have)\n    if fbud <= 0: fq = []\n"),
+ ("        s, n, rt = todo[i]; i += 1\n", "        s, n, rt = todo[i]; i += 1\n        n = _cap(s, n, have, rt)\n        if n <= 0: skipped.append([s, 'tgt']); continue\n"),
+ ("        bad = None if bad == 'ok' else bad\n", "        bad = None if bad == 'ok' else bad\n        if bad == 'grade' or bad == 'gradeC': bad = None\n        bad = _cg(qu, x, s) or bad\n        if not bad: bad = _mg(qu, lp, s)\n"),
+ ("        if not bad and rt in (3, 4) and qspent + tot > fbud: bad = 'fbud'\n", "        if not bad and rt in (3, 4) and qspent + tot > fbud:\n            bad = 'fbud'; k = _fit(fbud - qspent, tot, n)\n            if k > 0:\n                todo.insert(i, [s, k, 4])\n                if i <= nmain: nmain += 1\n"),
+ ("            if bad in ('expiry', 'fbud') and n > 3", "            if bad == 'expiry' and n > 3"),
+ ("log(kit, {'t': int(time.time()), 'sku': s, 'qty': n, 'total': tot, 'took': ok", "_GK.__setitem__(s, _GK.get(s, 0) + (n if ok else 0)) or log(kit, {'t': int(time.time()), 'sku': s, 'qty': n, 'total': tot, 'took': ok"),
+]
+RESTOCK_BASE = 1
+def run(args, kit):
+    src = open('state/restock_base.py', encoding='utf-8').read()
+    for a, b in REP:
+        if a not in src:
+            return {'error': 'patch point missing', 'at': a[:60]}
+        src = src.replace(a, b)
+    src += AUG
+    ns = {'__name__': 'rb'}
+    exec(src, ns)
+    if kit.testing and '_t' in args:
+        a = args['_t']; f = ns[a['f']]
+        if a['f'] == '_cap': ns['_GK'].update(a.get('gk', {}))
+        return {'r': f(*a['a'])}
+    return ns['run'](args, kit)

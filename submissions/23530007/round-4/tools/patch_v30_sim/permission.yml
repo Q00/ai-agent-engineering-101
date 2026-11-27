@@ -1,0 +1,8 @@
+name: patch_v30_sim
+description: Owner m321979: patches compact() in state/shop_a2a_v30.py: no '(비슷한 것)' head line, one order line prefixed '(비슷한 것) ', no 'buy에' end line without an order, not_in_market_words reply. Backup state/shop_a2a_v30_bak_sim.py. args {apply bool}
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,13 @@
+name: a2a_match
+description: Library for shop_a2a (load with exec). m_find(text, data, units) -> {units, keys, skus, list_mode, budget, want_cheap, similar}; one-syllable food words (쌀콩김빵떡귤배감무파꿀잼햄차죽면밥) standing alone match stock names containing that syllable; 쌀 without a size ranks 5kg first; words not in stock map through TABLE to a category (similar=True); list_mode caps at 5 SKUs. v6 (owner #94): modifier words (칼집, 구이용, 소량, 제철, 무항생제...) never make a match; core words = TABLE keys + solo syllables + customer words found in a stock NAME (not only its category), also when a named SKU is out of stock; units whose name ho
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 6
+replaces: a2a_match@5

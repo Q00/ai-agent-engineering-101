@@ -1,0 +1,13 @@
+name: restock
+description: Buy in open window. Wrapper: runs state/restock_base.py (v18 logic) patched. #159 depth targets first; #162 fast lines by held/target ratio; depth SKU at/above target never quoted; no-buy SKUs never quoted; #163 fbud lot re-quoted shrunk to fit. v25 (#341): any quote with a C unit refused why='gradeC', re-quoted with 2 units (max 2 per SKU per window). v26 (#219): per unit expected price e = list x min(MG[grade], params.price.match[sku][grade or '*'] (or a number), params.price.market_avg[sku]/list); a unit is thin if e - e//100 - 210 - cost < e x params.plan.min_unit_margin (0.06); a lot with
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 300000
+  timeout: 175
+logic: logic.py
+test: test.py
+version: 26
+replaces: restock@25

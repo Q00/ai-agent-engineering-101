@@ -1,0 +1,11 @@
+name: a2a_dum
+description: Library for shop_a2a (#373 덤, exec). du_after(args, kit, r, units=None): when r carries a checkout (or a payment was settled) and params.dum.on, appends '덤으로 ○○(C등급, 오늘 HH:MM까지, N시간 남음) 100원에 드려요. 원하시면 "덤"이라고 해 주세요.' for one food unit with <= max_hours_left (6) left (> 20 min), cost <= max_cost (6000), not a SKU the customer chose, not offered to another customer in 240 s, the customer not given a 덤 today (KST); stores state/dum_offer.json, logs state/dum_log.jsonl {t,who,sku,unit,accepted}. du_take(args, kit, units=None): text '덤'/'덤 주세요' with a live offer (240 s) -> checkout at params.dum.pr
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,10 @@
+name: patch_partial
+description: #398 v2: p389 wrapper keeps rows when any 2-char piece of a text token is in the row. args {apply bool}. Backup state/a2a_new_v11_bak398b.py
+permission:
+  write: [state/]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 2
+replaces: patch_partial@1

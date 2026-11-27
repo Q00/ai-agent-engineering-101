@@ -1,0 +1,10 @@
+name: forum_raw
+description: POSTs the unchanged content of a file under state/infodesk/ to /api/forum. args {path}. Refuses other paths and content over 2000 chars. Returns the post id.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

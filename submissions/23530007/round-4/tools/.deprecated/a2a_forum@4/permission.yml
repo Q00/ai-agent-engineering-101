@@ -1,0 +1,12 @@
+name: a2a_forum
+description: Library (exec into the same namespace after a2a_state, a2a_price, a2a_match). fo_tick(kit, units=None, force=False, tmo=1.0): every 5 min (owner order, fixed) since the last SUCCESSFUL post (failed tries retried after 45 s), replies once in the thread of a buyer post asking for stock we have, else posts '[최근 24시간 거래 1위] yms979 동네 식품가게: ' + owner's featured SKUs (params.forum.feature [[sku,label]], default 계란 20구 Gab7c8b3d, 총각김치 G02f9f99c, 실큰두부 G5c96ee78, 콩나물 Gdd41552f) with SKU, grade, real a2a_price price, order rotated each post, then cheap A/B fillers (list <= 20,000). State state/forum_las
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 4
+replaces: a2a_forum@3

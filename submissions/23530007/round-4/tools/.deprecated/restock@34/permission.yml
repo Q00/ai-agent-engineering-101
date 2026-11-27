@@ -1,0 +1,13 @@
+name: restock
+description: Buy in open window. Wrapper: runs state/restock_base.py (v18 logic) patched. v34 (#378): main SKUs (_MAIN eggs Gab7c8b3d, 취나물 G159be1f8, 총각김치 G02f9f99c, in that order) go first in both the depth list and the fast list; C redraw (2 units, up to 2 times) only for main SKUs, other SKUs with a C unit are rejected without redraw. Eggs cap = params depth.egg_max (default 8). Rest as v33: depth targets; SKU at/above target never quoted; no-buy SKUs never quoted; fbud lot shrunk to fit; margin from plan.min_unit_margin_sku[s] then plan.min_unit_margin; any C unit rejects a lot. args {plan optional}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 300000
+  timeout: 175
+logic: logic.py
+test: test.py
+version: 34
+replaces: restock@33

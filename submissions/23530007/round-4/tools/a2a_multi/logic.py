@@ -7,6 +7,7 @@ MU_END = '모두 사시려면 각 번호의 checkout_jwt로 buy를 한 번씩 �
 MU_EN = {'soy milk': '두유', 'rice': '쌀', 'eggs': '계란', 'egg': '계란', 'milk': '우유', 'kimchi': '김치', 'tofu': '두부', 'potatoes': '감자', 'potato': '감자', 'onions': '양파', 'onion': '양파', 'water': '생수', 'ramen': '라면', 'noodles': '국수', 'apples': '사과', 'apple': '사과', 'fish': '생선', 'meat': '고기', 'bread': '빵', 'coffee': '커피', 'fruit': '과일', 'vegetables': '채소', 'snacks': '과자', 'tea': '차'}
 MU_ALL = ('전부', '다 살게', '다 주세요', '다 사', '모두 살', '모두 주', '몽땅', '전체 다', '다 할게')
 MU_EXC = r'([가-힣A-Za-z0-9]+?)(?:은|는|을|를|만)?\s*빼고'
+MU_GRADEW = ('c', 'a', 'b', 'c등급', 'a등급', 'b등급', '씨', '등급')
 MU_QTY = r'(\d+)\s*(?:개|팩|봉지|봉|병|판|통|묶음|포대)'
 _MU_BLOB = [None]
 
@@ -23,7 +24,8 @@ def mu_parts(text):
     out = []
     for p in re.split(MU_SPLIT, mu_norm(text)):
         p = re.sub(MU_GREET, ' ', p or '').strip(' ,.!?~\t\n')
-        if p:
+        p = re.sub(r'^[-*•]+\s*', '', p).strip()
+        if p and not p.endswith(':'):
             out.append(p)
     return out
 
@@ -52,6 +54,8 @@ def mu_blob():
 
 def mu_known(nm):
     if not nm or len(nm) > 12 or not re.fullmatch(r'[가-힣A-Za-z0-9 ]+', nm):
+        return False
+    if re.search(r'\d', nm) or len(nm) < 2:
         return False
     if re.fullmatch(r'[가-힣]{1,6}', nm):
         return True
@@ -124,12 +128,16 @@ def mu_session(text, c):
     nums = [int(x) for x in re.findall(r'(\d+)\s*번', text)]
     allw = any(w in text for w in MU_ALL)
     mx = re.search(MU_EXC, text)
+    if mx and mx.group(1).strip().lower() in MU_GRADEW:
+        mx = None
     if not lst:
         if mx:
             return {'reply': '먼저 필요한 물건들을 말씀해 주시면 번호를 붙여 주문서를 드리고, 그중에서 빼 드리겠습니다.', 'state': 'input_required'}
         return None
     if len(nums) > 1:
         es = [lst[i - 1] for i in nums if 1 <= i <= len(lst)]
+    elif len(nums) == 1 and 1 <= nums[0] <= len(lst) and re.search('살게|주세요|할게|사겠|구매', text) and not mx and not allw:
+        es = [lst[nums[0] - 1]]
     elif allw or mx:
         es = list(lst)
     else:
@@ -153,5 +161,5 @@ def mu_session(text, c):
 
 def run(args, kit):
     return {'parts': mu_parts('쌀이랑 계란, 김치 필요해요'), 'one': mu_parts('쌀 있나요?'),
-            'hi': mu_parts('안녕하세요, 쌀이랑 계란이랑 두부, 그리고 망고 있어요?'), 'en': mu_parts('rice and eggs please'),
+            'bul': mu_parts('장보기 목록:\n- 우유\n- 계란\n- 사과'), 'en': mu_parts('rice and eggs please'),
             'nl': mu_parts('계란\n우유\n김치')}

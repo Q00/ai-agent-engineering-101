@@ -1,0 +1,11 @@
+name: a2a_dumtry
+description: Trial of shop_a2a v32 (#373, no handles): same as shop_a2a v31 front (a2a_info for shop agents, then state/shop_a2a_v30.py flow) plus a2a_dum: du_take first ('덤' with a live offer -> 100-credit checkout), du_after on the flow's reply (덤 line after a checkout or settle). Any a2a_dum error -> the plain flow reply. args as shop_a2a.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 1

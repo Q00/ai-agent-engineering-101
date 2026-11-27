@@ -1,0 +1,9 @@
+name: patch_partial
+description: #398: in state/a2a_new_v11.py the p389 wrapper drops in-stock items when text has particles (계란이랑). Makes token match use row words inside token. args {apply bool}. Backup state/a2a_new_v11_bak398.py.
+permission:
+  write: [state/]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

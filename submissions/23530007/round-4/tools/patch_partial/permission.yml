@@ -1,0 +1,9 @@
+name: patch_partial
+description: #398 v3: in state/a2a_new_v11.py p389 wrapper, miss words = only FOOD words named in the miss line (not every FOOD word in text), so '계란이랑 가자미' keeps the egg checkout. args {apply bool}. Backup state/a2a_new_v11_bak398c.py. Under testing writes nothing.
+permission:
+  write: [state/]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 3
+replaces: patch_partial@2

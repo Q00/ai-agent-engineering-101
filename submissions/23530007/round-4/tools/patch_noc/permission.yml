@@ -1,0 +1,8 @@
+name: patch_noc
+description: Owner 20:05: extends NOC regex in state/a2a_new_v11.py so 'C라 안 살게요', 'A나 B', 'A·B', 'B등급 이상' mean no-C. Backup state/a2a_new_v11_bak_noc.py, compiles before write. args {apply bool}.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,8 @@
+name: patch_veg
+description: #owner 20:20: in state/a2a_new_v11.py _veg_ok, a text word with a trailing particle (고구마스틱은) matches the unit name after stripping the particle. args {apply bool}. Backup state/a2a_new_v11_bak_veg.py.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

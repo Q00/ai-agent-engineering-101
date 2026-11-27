@@ -1,0 +1,13 @@
+name: a2a_price
+description: Library for shop_a2a (load with exec after a2a_state). pr_quote(unit, shelf_map, arm, params, now) -> {price, floor, m, adj, stale, cat, fresh, left_h, cheap, goods, grade, match}. Base price: params.price.adj by leaf category (+-0.15), stale h24/h48, sku_cap. Fresh last-hours rule, list cap, floor. Competitor match: params.price.match[sku][grade], else '*'. m = min(m, target - match_gap), not under cost x match_min_margin + fee; v8 (#19): if that is still above the competitor price, price = competitor price (lp x target) down to the hard floor (floor_margin). run args {op: refresh} downloads 
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 8
+replaces: a2a_price@7

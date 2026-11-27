@@ -1,0 +1,13 @@
+name: shop_a2a
+description: A2A handler v37 (#399) = v36 plus: if the customer text says C 빼고/C등급은 빼고/C 제외/C 말고, os.environ A2A_NO_C=1 is set for that call so a2a_state drops all grade C units (reset after). Rollback v36.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 37
+replaces: shop_a2a@36

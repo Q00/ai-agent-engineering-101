@@ -1,0 +1,10 @@
+name: patch_complaint
+description: Patches is_complaint in state/a2a_new_base.py (v2): the NOGET+MONEY rule ignores '안내/답변/답장/연락/설명/주소/확인 받지 못했 / 못 받았' (info not received, not goods), so checkout/address questions are offered, not deferred. Checks 6 sample sentences on the patched source before writing, backs up to state/a2a_new_base_bak2.py, atomic write. args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: patch_complaint@1

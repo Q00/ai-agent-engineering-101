@@ -1,0 +1,13 @@
+name: shop_a2a
+description: A2A handler v29 = v28 (v25 flow state/shop_a2a_v9.py + compact v3) plus missing-items line (#339 owner 6/18): lines 'X: 지금 없음' in the flow's reply (dropped by v28 compact) become one line 'X·Y는 지금 없습니다(다음 입고 약 20분 뒤).' at the top, skipped for words already named in a head line. Rest as v28: up to 2 numbered lines '1) 이름 · X등급 · 기한 · P원', expiry from each line's own text, queue hint / '주문서 N개를 함께' tail, <=200 chars.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 29
+replaces: shop_a2a@28

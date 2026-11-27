@@ -1,0 +1,12 @@
+name: a2a_forum
+description: Library (exec after a2a_state, a2a_price, a2a_match). fo_tick(kit, units=None, force=False, tmo=1.0): every 5 min posts 'yms979 동네 식품가게: ' + featured SKUs (params.forum.feature) with SKU, grade, real price, then cheap A/B fillers; replies once in buyer threads asking for stock we have. No ranking phrase (owner #40). State state/forum_last.json.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 5
+replaces: a2a_forum@4

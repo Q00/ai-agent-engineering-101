@@ -1,9 +1,8 @@
 name: a2a_match
-description: Library for shop_a2a (load with exec). m_find(text, data, units) -> {units, keys, skus, list_mode, budget, want_cheap, similar}; one-syllable food words (쌀콩김빵떡귤배감무파꿀잼햄차죽면밥) standing alone in the text directly match stock names containing that syllable, except inside other words (배추, 김치, 감자, 무농약...); 쌀 without a size ranks 5kg first in m_rank; words not in stock map through TABLE to a category (similar=True); list_mode caps at 5 SKUs. m_budget(text, data); m_rank(opts, budget, want_cheap) where opts items are {u: unit, q: quote} (old {unit, q} also accepted). run args {} self-tests.
+description: Library for shop_a2a (exec). v14 = v13 with helper _g renamed _mg so it no longer overwrites a2a_price's _g (caused TypeError, every answer failed). Freshest A/B first per SKU; C last.
 permission:
-  pay_limit: 0
-  timeout: 20
+  timeout: 30
 logic: logic.py
 test: test.py
-version: 4
-replaces: a2a_match@3
+version: 14
+replaces: a2a_match@13

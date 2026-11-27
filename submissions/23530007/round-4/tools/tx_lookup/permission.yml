@@ -1,0 +1,9 @@
+name: tx_lookup
+description: Read-only: reads a Maroo tx by hash via JSON-RPC (eth_getTransactionByHash + receipt) and returns from, to, value_wei, value_credits (credit_wei 1e15), input (first 200 chars), status. args {tx}
+permission:
+  network: [rpc-testnet.maroo.io]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

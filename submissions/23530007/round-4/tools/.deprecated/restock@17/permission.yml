@@ -1,0 +1,13 @@
+name: restock
+description: Buy in open window. args {plan optional [{sku, qty, fast optional bool}], max_spend default 3000000}; test-only {_gate}, {_v}, {_f}, {_fast: {pj, have}}, {_own: {plan, have}}. v17: args.plan lines with fast:true are owner fast lines: hold target qty, bought first (lot = missing, 3..12) under params.stock.fast_budget, ignoring the cost gate, wallet reserve kept. Plus FAST LINES from state/plan.json why 'mkt3h:N' (top fast_top, need max(2, ceil(N x fast_share/3 x fast_cover_hours))). Slow lines and fillers follow the gate. Waits if window opens within 65 s; ends by 155 s; pending payments retrie
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 300000
+  timeout: 175
+logic: logic.py
+test: test.py
+version: 17
+replaces: restock@16

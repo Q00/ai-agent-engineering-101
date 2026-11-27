@@ -1,0 +1,8 @@
+name: patch_tone
+description: Owner 20:30 tone patch of state/shop_a2a_v30.py: friendlier end line, greeting for first-time customers, friendlier missing line, reply limit 250. Backup state/shop_a2a_v30_bak_tone.py. args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,131 @@
+import re, json, base64, time
+END = '사시려면 번호만 말씀하세요. buy에 yms979만 넣으세요'
+END2 = '사시려면 번호만 말씀하세요'
+LN = re.compile(r'(\d+)번\s*(.+?)\s*\(SKU\s*(G[0-9a-fA-F]{8})\)\s*([ABC])등급[^\n]*?([\d,]+)원')
+LE = re.compile(r'기한\s*([\d.]+)\s*(일|시간)')
+HEAD = ('비슷한', '맡겨', '찾으시는 건 지금 없지만', '지금 없습니다')
+QH = re.compile(r'"다음"이라고\s*(만\s*)?하시면')
+MS = re.compile(r'(?m)^\s*([^\n:,.]{1,14}?)\s*:\s*지금 없음')
+QL = '"다음"이라고 하시면 다음 주문서를 드려요.'
+
+def _exp(jwt):
+    try:
+        p = jwt.split('.')[1]
+        p += '=' * (-len(p) % 4)
+        o = json.loads(base64.urlsafe_b64decode(p))
+        c = o.get('cert') or {}
+        e = c['cert'].get('expires_at') if isinstance(c.get('cert'), dict) else None
+        if e is None:
+            e = c.get('expires_at')
+        if isinstance(e, str) and not re.fullmatch(r'\d+(\.\d+)?', e.strip()):
+            from datetime import datetime
+            e = datetime.fromisoformat(e.strip().replace('Z', '+00:00')).timestamp()
+        h = (float(e) - time.time()) / 3600
+        if h <= 0:
+            return ''
+        return '%d시간' % int(h) if h < 48 else '%.1f일' % (h / 24)
+    except Exception:
+        return ''
+
+def _lexp(l):
+    m = LE.search(l)
+    return m.group(1) + m.group(2) if m else ''
+
+def _nm(n, cap=0):
+    s = str(n or '').strip()
+    pre = ''
+    if s.startswith('(비슷한 것)'):
+        pre, s = '(비슷한 것) ', s[len('(비슷한 것)'):]
+    s = re.sub(r'^\s*(\[[^\]]*\]\s*)+', '', s).strip()
+    if cap and len(s) > cap:
+        s = s[:cap].rstrip() + '…'
+    return pre + s
+
+def _fmt(name, g, e, price, goods, cap=0):
+    p = [_nm(name, cap), '%s등급' % g]
+    if e:
+        p.append('기한 ' + e)
+    if price:
+        p.append('%s원' % price)
+    if goods:
+        p.append('보증없음')
+    return ' · '.join(p)
+
+def _miss(txt, head):
+    hs = ' '.join(head)
+    ws = []
+    for w in MS.findall(txt):
+        w = w.strip()
+        if w and w not in ws and (w + '는') not in hs and (w + '은') not in hs:
+            ws.append(w)
+    return ('%s는 지금 없습니다(다음 입고 약 20분 뒤).' % '·'.join(ws[:4])) if ws else ''
+
+def compact(r):
+    if not isinstance(r, dict) or not isinstance(r.get('reply'), str):
+        return r
+    txt = r['reply']
+    d = r.get('data') or {}
+    cs = d.get('checkouts') if isinstance(d.get('checkouts'), list) else []
+    cs = [c for c in cs if isinstance(c, dict)]
+    if not cs and d.get('checkout_jwt'):
+        cs = [d]
+    goods = '보증' in txt and '없' in txt
+    rows = [(m.groups(), m.group(0)) for m in LN.finditer(txt)]
+    head = []
+    for l in txt.split('\n'):
+        l = l.strip()
+        if l and not LN.search(l) and not QH.search(l) and not MS.search(l) and (any(h in l for h in HEAD) or re.search(r'[ABC]등급은|등급 안내', l)):
+            head.append(l[:90])
+    head = head[:2]
+    ml = _miss(txt, head)
+    if ml:
+        head = [ml] + head[:1]
+    def mk(cap):
+        ls = []
+        if rows:
+            for i, ((n, name, sku, g, price), whole) in enumerate(rows[:2]):
+                ls.append('%d) %s' % (i + 1, _fmt(name, g, _lexp(whole), price, goods, cap)))
+            if QH.search(txt):
+                ls.append(QL)
+            elif len(rows) >= 2 and len(cs) >= len(rows):
+                ls.append('주문서 %d개를 함께 드렸습니다.' % len(cs))
+        elif cs:
+            for i, c in enumerate(cs[:2]):
+                try:
+                    pr = format(int(c.get('price')), ',')
+                except Exception:
+                    pr = ''
+                j = c.get('checkout_jwt') or c.get('jwt') or ''
+                ls.append('%d) %s' % (i + 1, _fmt(c.get('name'), c.get('grade', ''), _exp(j), pr, goods, cap)))
+        return ls
+    lines = mk(0)
+    if not lines:
+        out = txt
+        if len(out) > 200:
+            out = out[:199].rsplit(' ', 1)[0] + '…'
+        r['reply'] = out[:200]
+        return r
+    out = None
+    for cap, end, hd in ((0, END, head), (0, END2, head), (0, END2, head[:1]), (22, END2, head[:1]), (14, END2, head[:1]), (14, END2, [])):
+        o = '\n'.join(hd + mk(cap) + [end])
+        if len(o) <= 200:
+            out = o
+            break
+    if out is None:
+        body = '\n'.join(mk(14))[:200 - 18].rstrip()
+        out = body + '\n' + END2
+    r['reply'] = out[:200]
+    return r
+
+def run(args, kit):
+    if isinstance(args, dict) and isinstance(args.get('_compact_test'), dict):
+        return compact(args['_compact_test'])
+    ns = {}
+    exec(open('state/shop_a2a_v9.py', encoding='utf-8').read(), ns)
+    r = ns['run'](args, kit)
+    try:
+        if isinstance(r, dict) and not r.get('defer'):
+            r = compact(r)
+    except Exception:
+        pass
+    return r

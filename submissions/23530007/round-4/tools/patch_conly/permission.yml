@@ -1,0 +1,8 @@
+name: patch_conly
+description: Owner 23:40: in state/a2a_new_v11.py _flow, without a clearance word grade C units are dropped so C-only items get the 'no fresh one' line. args {apply bool}. Backup state/a2a_new_v11_bak_conly.py
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,11 @@
+name: a2a_state
+description: Library for shop_a2a (exec). Loads v1 body from state/a2a_state_base.py, then overrides st_inventory (#288): units with under 24 h left or under 25% of their shelf life (expires-supplied) are dropped from offers unless os.environ A2A_STALE_OK=1. run {} self-test.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 2
+replaces: a2a_state@1

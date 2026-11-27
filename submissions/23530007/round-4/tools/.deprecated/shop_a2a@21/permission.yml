@@ -1,0 +1,14 @@
+name: shop_a2a
+description: A2A handler v21 (owner #21): runs tools/a2a_all/logic.py (every checkout in one reply, each signed JWT unchanged on its own line and verified with the shop wallet, tail 'buy에는 가게 이름 yms979만 넣고 주문서 내용을 옮겨 적지 마세요.', payment-failure reissue) over the a2a_new flow; if a2a_all fails, runs tools/a2a_new/logic.py directly. Complaints defer. Do NOT forge a2a_new, a2a_one or a2a_all for trials; use another trial name. Test-only args {_units, _shelf, _sess, _past, _last}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 21
+replaces: shop_a2a@20

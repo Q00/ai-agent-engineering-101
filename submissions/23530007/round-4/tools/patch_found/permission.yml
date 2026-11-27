@@ -1,0 +1,8 @@
+name: patch_found
+description: #400: in state/a2a_new_v11.py, a word from upstream 'X: 지금 없음' counts as missing only if no unit name contains it. args {apply bool}. Backup state/a2a_new_v11_bak400.py.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

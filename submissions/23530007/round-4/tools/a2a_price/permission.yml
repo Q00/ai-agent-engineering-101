@@ -1,13 +1,8 @@
 name: a2a_price
-description: Library for shop_a2a (load with exec). pr_quote(unit, shelf_map, arm, params, now) -> {price, floor, m, adj, cat, fresh, left_h, cheap}; m += params.price.adj[last category step without (..)] clamped to +-0.15 (category from unit.category, else state/a2a_cat.json catalog copy); then list-price cap and floor. pr_floor; pr_discount(price, floor, pct); pr_cat(unit). run args {op: check (default) | refresh (downloads catalog -> state/a2a_cat.json, at most daily)}.
+description: Library for shop_a2a (exec after a2a_state). v16: v15 plus old_ab: A/B fresh food whose life ratio (left / c_shelf_h[sku] from state/reply_dict.json) is under params.price.old_ab.ratio (0.55) is priced max(cost x cost_ratio 0.6, list x list_min 0.3), never above the normal price, and q carries old_ab=True.
 permission:
-  network: [market.ourolabs.ai]
-  write: [state/]
-  identity: [shop]
-  wallet: [sign_jwt]
-  pay_limit: 0
-  timeout: 60
+  timeout: 20
 logic: logic.py
 test: test.py
-version: 2
-replaces: a2a_price@1
+version: 16
+replaces: a2a_price@15

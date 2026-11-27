@@ -1,0 +1,8 @@
+name: patch_complaint
+description: Patches is_complaint in state/a2a_new_base.py: a message with 고장/망가져서/깨져서 that asks for a replacement item (알아보/찾/사려/있나요/새로/교체...) and does not refer to something bought here (여기서, 지난번, 에서 산/샀, 주문한...) and has no 환불/불량/상했/결제 거부 is no longer a complaint, so the flow offers instead of deferring. It checks 6 sample sentences on the patched source before writing, backs up the old file to state/a2a_new_base_bak1.py and writes atomically. args {apply bool}. Under testing it writes nothing.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

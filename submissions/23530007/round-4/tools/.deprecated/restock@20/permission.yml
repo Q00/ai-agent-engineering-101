@@ -1,0 +1,13 @@
+name: restock
+description: Buy in open window. Wrapper (RESTOCK_BASE): runs state/restock_base.py (v18 logic) patched (#159): params.depth.targets SKUs go first in the fast lines, sorted by shortfall (target - held) largest first, qty = target; a depth SKU already at/above target is dropped (0), also from the plan. args {plan optional, max_spend}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 300000
+  timeout: 175
+logic: logic.py
+test: test.py
+version: 20
+replaces: restock@19

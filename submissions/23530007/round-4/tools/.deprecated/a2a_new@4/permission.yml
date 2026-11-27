@@ -1,0 +1,13 @@
+name: a2a_new
+description: Trial of shop_a2a v18 (no handles): v17 flow plus a2a_multi v5: English/newline lists, quantities ('계란 3개' -> 3 checkouts), and session picks via mu_session ('1번이랑 3번', '전부 살게요', '우유 빼고') before the single-number branch. args {text, data, claimed_from}; test-only {_units, _shelf, _sess, _past}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 4
+replaces: a2a_new@3

@@ -1,0 +1,9 @@
+name: a2a_dict
+description: Library for shop_a2a (#397, exec). dc_front(text, kit) -> (clean_text, reply_or_None). Reads state/reply_dict.json (tolerant, defaults built in): removes not_product_words (수량, 용량, 상태 ...) from the text so they are never read as product names; if the text names a not_in_market item returns the not_in_market_reply. run {_t: text} self-test.
+permission:
+  write: [state/]
+  identity: [shop]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 1

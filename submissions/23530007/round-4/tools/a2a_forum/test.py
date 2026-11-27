@@ -1,16 +1,12 @@
-import time
-from datetime import datetime, timezone, timedelta
-
-
 def test(run, kit):
-    r = run({'op': 'check'}, kit)
-    assert r.get('ok'), r
-    now = datetime.now(timezone.utc)
-    u = {'unit': 'u1', 'sku': 'G0467ce40', 'name': '2026년 햅쌀 5kg', 'category': '식품>쌀·잡곡>쌀',
-         'list_price': 20000, 'kind': 'food', 'cost': 9000, 'grade': 'A', 'cert': {'unit': 'u1', 'grade': 'A'},
-         'supplied_at': now.isoformat(), 'expires_at': (now + timedelta(days=25)).isoformat()}
-    ns = {}
-    exec(open('tools/shop_a2a/logic.py', encoding='utf-8').read(), ns)
-    out = ns['run']({'text': '쌀 있나요?', 'data': {}, 'claimed_from': 'tester1', '_units': [u],
-                     '_shelf': {'G0467ce40': 720}, '_sess': {}}, kit)
-    assert (out.get('data') or {}).get('checkout_jwt'), out
+    r = run({}, kit)
+    o = r['r']
+    assert list(o[0]) == [1, 'leader_text', 'L'], o
+    assert list(o[1]) == [2, 'text', 'T'], o
+    assert list(o[2]) == [0, 'clear_text', 'C'], o
+    assert list(o[3]) == [0, 'clear_text', 'C'], o
+    assert o[4] is None, o
+    assert list(o[5]) == [1, 'leader_text', 'L'], o
+    assert r['tick'] and r['v8'] and r['nb'], r
+    fp = r['fp']
+    assert len(fp) == 20 and fp[-1]['prices'] == {'Gx': 100, 'Gy': 200} and fp[-1]['t'] == 1795753393, fp[-1]

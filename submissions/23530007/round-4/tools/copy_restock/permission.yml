@@ -1,0 +1,8 @@
+name: copy_restock
+description: Copies tools/restock/logic.py to state/restock_base.py (only if not already a wrapper). No args.
+permission:
+  write: [state/]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

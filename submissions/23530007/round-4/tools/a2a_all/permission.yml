@@ -1,0 +1,11 @@
+name: a2a_all
+description: shop_a2a v21 front (owner #21): runs the a2a_new flow (via a2a_one helpers: payment-failure reissue, last-SKU memory) and puts EVERY checkout of the reply in one answer: short text, then each signed checkout JWT unchanged on its own line, then one line 'buy에는 가게 이름 yms979만 넣고 주문서 내용을 옮겨 적지 마세요.' Each JWT is checked before sending (payload shop == kit.name; re-signing the decoded payload with the shop wallet gives the same header.payload); unverified ones are dropped. No '다음' splitting. Complaints defer. args as shop_a2a; test-only _units, _shelf, _sess, _past, _last.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 1

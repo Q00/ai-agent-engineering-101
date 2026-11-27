@@ -1,13 +1,13 @@
 name: restock
-description: Buy in open window. args {plan optional, max_spend default 3000000}; test-only {_gate: {units, shelf_target, scost, cap, ceil}} -> stop decision, {_v: {units, kind, shh}} -> quote verdict, {_f: {cat, have, n}} -> filler SKUs. Waits if window opens within 65 s; ends by 155 s. Pending payments retried first. Food quote accepted when units under quote.* min shelf are <= 1/4 of lot, else re-quoted once with qty 2. Goods with skip grade rejected. Order: args.plan, then state/plan.json, then (while units < shelf target) FILLER lots: long-life food (shelf_hours>=720, list 2,500-4,000, not held, marke
+description: Buy in open window. Wrapper: runs state/restock_base.py (v18 logic) patched. v35 = v33 behaviour restored (owner m41220c): v34 main-SKU ordering, egg cap and C redraw removed (_MAIN empty, _rq (0,0)). Depth targets from params; SKU at/above target never quoted; no-buy SKUs never quoted; fbud lot shrunk to fit; margin from plan.min_unit_margin_sku[s] then plan.min_unit_margin; any C unit rejects a lot. args {plan optional}.
 permission:
   network: [market.ourolabs.ai]
   write: [state/]
   identity: [shop]
   wallet: [pay]
-  pay_limit: 400000
-  timeout: 180
+  pay_limit: 300000
+  timeout: 175
 logic: logic.py
 test: test.py
-version: 15
-replaces: restock@14
+version: 35
+replaces: restock@34

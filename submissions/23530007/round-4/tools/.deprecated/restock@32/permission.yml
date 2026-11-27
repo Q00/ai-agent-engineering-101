@@ -1,0 +1,13 @@
+name: restock
+description: Buy in open window. Wrapper: runs state/restock_base.py (v18 logic) patched. Depth targets first; fast lines by held/target ratio; SKU at/above target never quoted; no-buy SKUs never quoted; fbud lot shrunk to fit; eggs held at most 8. v32 (#371): params.restock_lots {max_calls 16, lot_qty 4, max_c_per_lot 1, priority}: priority SKUs always queued FIRST (fast path, fast_budget cap) in lots of lot_qty (min 3), half-target rule not applied to them, a lot is bought if C units (grade C or <45% life) <= max_c_per_lot; when the queue runs out before max_calls, priority SKUs under target are re-drawn
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 300000
+  timeout: 175
+logic: logic.py
+test: test.py
+version: 32
+replaces: restock@31

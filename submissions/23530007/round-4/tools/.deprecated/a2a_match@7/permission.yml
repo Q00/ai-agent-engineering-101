@@ -1,0 +1,13 @@
+name: a2a_match
+description: Library for shop_a2a (load with exec). m_find(text, data, units) -> {units, keys, skus, list_mode, budget, want_cheap, similar}; m_rank(opts, budget, want_cheap). v7 (owner #103): stock words followed by '용' (찌개용, 반찬용) never match; generic words (이상, 이하, 분량, 일반, 가족, 현재, 유통기한...) never match; when a named SKU is missing, category-only hits become similar; customer words found in a stock NAME rank first. run args {} self-test.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 7
+replaces: a2a_match@6

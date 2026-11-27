@@ -1,0 +1,8 @@
+name: restore_hours
+description: #394 rollback: copies state/a2a_new_base_bak394.py back to state/a2a_new_base.py after compiling it. args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

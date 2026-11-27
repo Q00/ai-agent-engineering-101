@@ -1,0 +1,11 @@
+name: a2a_state
+description: Library for shop_a2a (exec). Loads v1 body from state/a2a_state_base.py, then overrides st_inventory. v4 (owner mc92781 test): any food (A/B/C) is hidden only when under 3 h left; goods never hidden. Hidden C units with >10 min left go to inv['stale_c'] (for 마감/떨이). C units stay offerable (m_rank puts A/B first; reply states grade and hours). os.environ A2A_STALE_OK=1 disables hiding. run {} self-test. Rollback: v3 hid C food under 24 h / 25% life.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 4
+replaces: a2a_state@3

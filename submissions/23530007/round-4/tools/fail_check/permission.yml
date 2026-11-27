@@ -1,0 +1,9 @@
+name: fail_check
+description: Sandbox check for owner #36: in its test runs tools/shop_a2a/logic.py over a fake inventory (real-format SKUs): offer to a customer, then the real payment-refusal sentences; asserts each gets a fresh checkout of the same SKU. run args {} returns is_fail() of each sentence (no state writes).
+permission:
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

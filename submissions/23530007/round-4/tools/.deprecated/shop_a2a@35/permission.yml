@@ -1,0 +1,13 @@
+name: shop_a2a
+description: A2A handler v35 (#397) = v34 plus a2a_dict front: not_product_words removed from text, not_in_market items get the dictionary reply. Any a2a_dict error -> v34 behaviour. Rollback: v34.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 35
+replaces: shop_a2a@34

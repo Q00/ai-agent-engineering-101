@@ -1,0 +1,13 @@
+name: shop_a2a
+description: A2A handler v25: v24 flow (a2a_one then a2a_new, q/grade post-fix) plus owner #88: text split into clauses (. ! ? 는데 지만 ~고); clauses with 받았/샀/구매하지 않/필요 없/아니어서/안 사 are dropped and the words of stock items they name are removed from the rest, so received or refused items are not offered again; complaint/payment texts untouched. Food offers get '(식품 등급은 인증서의 남은 기한 기준입니다: 기한 N일)'. Test-only args {_units, _focus_only}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 25
+replaces: shop_a2a@24

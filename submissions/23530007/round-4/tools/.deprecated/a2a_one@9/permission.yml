@@ -1,0 +1,12 @@
+name: a2a_one
+description: shop_a2a v20 front. v9 (owner #338 split fix): text normalized before the flow: / · + 및 newline and '- ' bullets become commas, list headers ('장보기 목록:') dropped, G+8hex codes kept as SKUs (joined by commas), receipt/payment sentences (영수증/서명된/결제) and '각각 하나씩' dropped when other words remain. Missing line ('망고는 지금 없습니다') only for words in a built-in food vocabulary, never for greetings/verbs/time words, nor for words before 빼고/말고/제외/없이. v7 rest kept: up to 4 checkouts in data.checkouts, '다음', is_fail re-offer. args as shop_a2a; test-only _nx, _last, _miss_test {text, reply}, _norm_test text.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 9
+replaces: a2a_one@8

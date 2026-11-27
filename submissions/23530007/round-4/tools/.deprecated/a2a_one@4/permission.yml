@@ -1,0 +1,12 @@
+name: a2a_one
+description: shop_a2a v20 front: one checkout per reply, rest on '다음'; tail added. v4 (owner #16): a payment-failure sentence (거절/불일치/검증 실패/오류/RuntimeError/failed... + checkout/결제/주문서/서명/buy) skips product search and re-offers the customer's last offered SKU (state/a2a_last.json, 1 h; else SKU code in text/data) with a freshly signed checkout and '같은 물건 주문서를 새로 드립니다'. Not when money was already sent (환불/보냈/송금/tx hash/못 받았...): those go on to the complaint defer. args as shop_a2a; test-only _nx, _last.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 4
+replaces: a2a_one@3

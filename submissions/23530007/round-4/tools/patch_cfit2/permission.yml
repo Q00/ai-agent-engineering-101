@@ -1,0 +1,8 @@
+name: patch_cfit2
+description: Owner mf1c6cb: fixes the patch_cfit wrapper in state/a2a_new_v11.py: ratio=(e-now)/3600/c_shelf_h[sku] from state/reply_dict.json (no value -> skip), and the line has no SKU code, price with comma, days when >=48h. Backup state/a2a_new_v11_bak_cfit2.py. args {apply bool}
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

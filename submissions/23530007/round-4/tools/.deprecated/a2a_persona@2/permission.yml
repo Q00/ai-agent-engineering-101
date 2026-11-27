@@ -1,0 +1,12 @@
+name: a2a_persona
+description: Library for a2a_new (#280, exec into its own dict). v2 (#359): pe_arm(name, P) md5(name)%2==0 -> 'on' else 'off'; params.persona_ab.on false -> always 'on'. 'off' returns bflow(a,kit,ns) unchanged (no pack order, head, suggest). Every answer appends {t, who, arm, head, sug, pack} to state/persona_log.jsonl (try/except, nothing under testing; PE_LAST keeps the last row). pe_get, pe_size, pe_rank, pe_head, pe_vague, pe_sug as v1; prices unchanged.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 2
+replaces: a2a_persona@1
