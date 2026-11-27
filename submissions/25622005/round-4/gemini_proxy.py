@@ -29,6 +29,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 LOG = Path(os.environ.get("PROXY_LOG") or HERE / "logs" / "proxy.jsonl")
 REASONING = os.environ.get("PROXY_REASONING", "low")
+MAX_TOKENS = os.environ.get("PROXY_MAX_TOKENS", "4096")
 DEADLINE = float(os.environ.get("PROXY_DEADLINE", "50"))
 UPSTREAM = "https://generativelanguage.googleapis.com/v1beta/openai"
 
@@ -65,6 +66,7 @@ def complete(body, auth, upstream):
     """Returns (status, response dict, attempts)."""
     body = dict(body)
     body.setdefault("reasoning_effort", REASONING)
+    body.setdefault("max_tokens", int(MAX_TOKENS))
     url = upstream.rstrip("/") + "/chat/completions"
     start, attempts, last = time.time(), [], None
     while True:
