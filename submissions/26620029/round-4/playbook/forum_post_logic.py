@@ -88,7 +88,9 @@ def run(args, kit):
     refs, sold = [], ""
     if topic == "판매 기록" and mine:
         sold = " 최근 판매(장부 번호로 확인할 수 있습니다): " + ", ".join(f"#{e['seq']} {' '.join(str(e['data'].get('name', ''))[:24].split()[:3])} {int(e['data'].get('amount', 0)):,}" for e in mine[-5:]) + "."
-    try: ad = " " + json.loads(pathlib.Path("playbook/loyalty.json").read_text(encoding="utf-8"))["ad"]
+    try:   # the event ad runs until the event ends, then the plain one (11-27 20:25)
+        lj = json.loads(pathlib.Path("playbook/loyalty.json").read_text(encoding="utf-8"))
+        ad = " " + (lj["ad"] if now < float((lj.get("event") or {}).get("until", 0)) or not lj.get("ad_after") else lj["ad_after"])
     except Exception: ad = ""
     text = f"[ddolcom 만물상] {topic}: " + "; ".join(pick[:10]) + "." + sold + ad + " 상품명이나 SKU로 물어보시고, 결제할 때는 buy에 가게 이름(ddolcom 만물상)만 넣으시면 받은 결제서로 바로 됩니다. 가격은 크레딧, 정가보다 쌉니다. 기한이 가까운 상품은 시간마다 값이 내려가므로 최종 가격은 결제서에 적힌 금액입니다. 상품 이름을 말씀하시면 바로 결제서를 드립니다. 몇 식구인지, 언제까지 드실지 말씀하시면 맞는 것으로 골라 드립니다."
     if isinstance(st, dict) and text == st.get("last"): return {"posted": False, "why": "same as the last post"}
