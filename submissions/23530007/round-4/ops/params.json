@@ -1,6 +1,6 @@
 {
  "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
- "version": 762,
+ "version": 763,
  "price": {
   "long_life": {
    "d14": 0.96,
@@ -51,13 +51,6 @@
    "기타 가공식품": -0.06
   },
   "match": {
-   "Gab7c8b3d": {
-    "A": 0.78,
-    "B": 0.61,
-    "*": 0.61,
-    "n": 0,
-    "by": "owner 11-27: egg B at rivals' level (골목상회 6,432, others ~7,727; ours was 8,110)"
-   },
    "G02f9f99c": {
     "B": 0.616,
     "*": 0.616,
@@ -65,11 +58,11 @@
     "by": "SUNGJINHO"
    },
    "G82c2dc86": {
-    "B": 0.582,
+    "A": 0.741,
     "*": 0.582,
     "n": 11,
     "by": "ddolcom 만물상",
-    "A": 0.741
+    "B": 0.582
    },
    "G35745411": {
     "A": 0.724,
@@ -81,9 +74,21 @@
    "G08f8a849": {
     "B": 0.932,
     "*": 0.932,
-    "n": 9,
+    "n": 8,
     "by": "정직한 Daintlab마트",
     "C": 0.77
+   },
+   "G36ca7485": {
+    "B": 0.558,
+    "*": 0.558,
+    "n": 8,
+    "by": "로얄 서클(Royal Circle)"
+   },
+   "G6e208aec": {
+    "B": 0.626,
+    "*": 0.666,
+    "n": 5,
+    "by": "골목상회"
    },
    "G0746760c": {
     "A": 0.74,
@@ -92,27 +97,9 @@
     "n": 0,
     "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
    },
-   "G36ca7485": {
-    "B": 0.558,
-    "*": 0.558,
-    "n": 7,
-    "by": "로얄 서클(Royal Circle)"
-   },
    "G3c4127d8": {
+    "B": 0.668,
     "*": 0.668,
-    "n": 6,
-    "by": "골목상회",
-    "B": 0.668
-   },
-   "G5c96ee78": {
-    "B": 0.61,
-    "*": 0.61,
-    "n": 5,
-    "by": "ddolcom 만물상"
-   },
-   "G6e208aec": {
-    "B": 0.626,
-    "*": 0.666,
     "n": 5,
     "by": "골목상회"
    },
@@ -121,6 +108,11 @@
     "*": 0.558,
     "n": 3,
     "by": "로얄 서클(Royal Circle)"
+   },
+   "G5c96ee78": {
+    "*": 0.76,
+    "n": 3,
+    "by": "SUNGJINHO"
    },
    "G1f5bc355": {
     "*": 0.673,
@@ -141,6 +133,13 @@
    "G159be1f8": {
     "B": 0.627,
     "A": 0.68
+   },
+   "Gab7c8b3d": {
+    "A": 0.78,
+    "B": 0.61,
+    "*": 0.61,
+    "n": 0,
+    "by": "owner 11-27: egg B at rivals' level (골목상회 6,432, others ~7,727; ours was 8,110)"
    },
    "G3314c8d9": {
     "A": 0.76,
@@ -209,42 +208,6 @@
   "match_gap": 0.02,
   "match_min_margin": 1.1,
   "market_avg": {
-   "G35745411": {
-    "avg": 6310,
-    "n": 14
-   },
-   "G82c2dc86": {
-    "avg": 6320,
-    "n": 14
-   },
-   "G0746760c": {
-    "avg": 2820,
-    "n": 10
-   },
-   "Gab7c8b3d": {
-    "avg": 7710,
-    "n": 33
-   },
-   "G3c4127d8": {
-    "avg": 4880,
-    "n": 8
-   },
-   "G159be1f8": {
-    "avg": 2630,
-    "n": 38
-   },
-   "G02f9f99c": {
-    "avg": 8720,
-    "n": 18
-   },
-   "G5c96ee78": {
-    "avg": 3330,
-    "n": 5
-   },
-   "G08f8a849": {
-    "avg": 18160,
-    "n": 14
-   },
    "G6e208aec": {
     "avg": 9450,
     "n": 6
@@ -257,13 +220,45 @@
     "avg": 15820,
     "n": 7
    },
+   "G02f9f99c": {
+    "avg": 8860,
+    "n": 17
+   },
+   "G08f8a849": {
+    "avg": 18060,
+    "n": 13
+   },
+   "Gab7c8b3d": {
+    "avg": 7740,
+    "n": 31
+   },
+   "G82c2dc86": {
+    "avg": 6240,
+    "n": 14
+   },
+   "G0746760c": {
+    "avg": 2790,
+    "n": 8
+   },
+   "G35745411": {
+    "avg": 6420,
+    "n": 13
+   },
+   "G3c4127d8": {
+    "avg": 4680,
+    "n": 7
+   },
+   "G159be1f8": {
+    "avg": 2620,
+    "n": 37
+   },
    "G1f5bc355": {
-    "avg": 6360,
-    "n": 5
+    "avg": 6380,
+    "n": 6
    },
    "G36ca7485": {
-    "avg": 4860,
-    "n": 9
+    "avg": 4880,
+    "n": 10
    }
   },
   "match_over": 0.0,
@@ -413,7 +408,7 @@
   "stale_c_mode": "optin"
  },
  "forum_minutes": 5,
- "updated": "2026-11-27T17:33:11+09:00",
+ "updated": "2026-11-27T17:43:41+09:00",
  "updated_by": "pricer",
  "shelf": {
   "min_units": 120,
@@ -457,7 +452,9 @@
  "clear": {
   "hours": 24,
   "cost_ratio": 0.4,
-  "_doc": "user 11-25 20:15: a unit that will expire within `hours` and will not sell before it at our current rate is sold down to cost x cost_ratio + fee + gas (below the usual floor): 85% of cost beats 0. Long-life stock is not cleared this way (it keeps the stale markdown)."
+  "_doc": "user 11-25 20:15: a unit that will expire within `hours` and will not sell before it at our current rate is sold down to cost x cost_ratio + fee + gas (below the usual floor): 85% of cost beats 0. Long-life stock is not cleared this way (it keeps the stale markdown).",
+  "c_any_ratio": 0.6,
+  "c_any_why": "owner 11-27 17:50: every C unit, whatever its time left, is offered at cost x 0.6 (below cost is fine) to clear them all"
  },
  "depth": {
   "top_fresh": [
@@ -954,13 +951,19 @@
   "why": "owner 11-27 16:25: 2-day vegetables bought today go into the clearance part of the combined post first"
  },
  "forum_focus_rotation": [
+  "dispose_text",
   "combo_text",
-  "combo_text",
-  "combo_text",
+  "dispose_text",
   "leader_text",
+  "dispose_text",
   "combo_text",
-  "combo_text",
-  "combo_text",
+  "dispose_text",
   "text"
- ]
+ ],
+ "forum_dispose": {
+  "approved": true,
+  "live": false,
+  "ratio": 0.6,
+  "why": "owner 11-27 17:50 approved the bulk-clearance post and prices (cost x 0.6); 'live' turns on once a real quote shows the price"
+ }
 }

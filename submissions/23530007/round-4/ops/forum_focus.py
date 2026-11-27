@@ -164,7 +164,33 @@ def build(cfg, now=None):
     nparts_plain = [__import__("re").sub(r" [AB] ([\d,]+원)$", r" \1", x) for x in nparts]
     if not (pr_.get("forum_new") or {}).get("approved"):
         ntext = ""
+    # 11-27 17:50 (owner approved): bulk clearance of every C unit at cost x 0.6, posted only once 'live' (a real quote
+    # matched the price), so the post never promises a price the handler does not give
+    fd = pr_.get("forum_dispose") or {}
+    dtext = ""
+    if fd.get("approved"):
+        groups = {}
+        for u in inv:
+            if str(u.get("grade") or "")[:1] == "C" and u.get("expires_at") and (float(u["expires_at"]) - now) / 3600 >= 3:
+                groups.setdefault(u.get("sku"), []).append(u)
+        dparts = []
+        for s_, us in sorted(groups.items(), key=lambda kv: -len(kv[1])):
+            cost_ = min(int(u.get("cost") or 0) for u in us)
+            price_ = max(10, int(round(cost_ * float(fd.get("ratio", 0.6)) / 10)) * 10)
+            left_ = max((float(u["expires_at"]) - now) / 3600 for u in us)
+            end_t = now + left_ * 3600 + 9 * 3600
+            dd = time.gmtime(end_t).tm_yday - time.gmtime(now + 9 * 3600).tm_yday
+            when = (f"{time.strftime('%H시', time.gmtime(end_t))}까지" if dd == 0 else
+                    f"내일 {time.strftime('%H시', time.gmtime(end_t))}까지" if dd == 1 else f"기한 {int(left_ // 24)}일")
+            dparts.append(f"{short.get(s_) or short_name(names.get(s_))} {price_:,}원({when})")
+        head_, tail_ = "[yms979 덕배네 대량 처분] 원가보다 싸게 정리합니다: ", " — C등급, 기한 그대로 안내, 말씀하시면 바로 결제서"
+        for i in range(len(dparts), 0, -1):
+            cand = head_ + " · ".join(dparts[:i]) + tail_
+            if len(cand) <= LIMIT:
+                dtext = cand
+                break
     out = {"built_at": int(now), "in_town": len(town), "clear_text": ctext, "leader_text": ltext,
+           "dispose_text": dtext if fd.get("live") else "", "dispose_draft": dtext,
            "new_text": ntext, "new_text_draft": draft_new,
            # 11-27 15:20 (owner approved): one post with new items and clearance together, 2 of every 3 slots; the third
            # slot alternates leaders and today's needs
