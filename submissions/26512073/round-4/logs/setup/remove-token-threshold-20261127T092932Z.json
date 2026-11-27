@@ -1,0 +1,11 @@
+{
+  "changed_at": "2026-11-27T09:29:32.143492+00:00",
+  "user_request": "Remove the 100k token limit",
+  "previous_max_total_tokens": 100000,
+  "max_total_tokens": 0,
+  "meaning": "No session token threshold; usage still logged",
+  "max_calls": 20,
+  "verification": "Valid JSON, token threshold disabled, 20-call limit retained. Model.complete checks a nonzero threshold before pausing.",
+  "restart_required": true,
+  "live_model_calls": 0
+}

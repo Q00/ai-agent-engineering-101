@@ -199,3 +199,7 @@ A verified checkout reference marks its sourcing request stock_reserved. Held st
 `test_sourcing.py` exercises closed wholesale, an input_required reply, explicit customer confirmation, one-unit quote and simulated purchase, authenticated inventory observation, actual checkout signing and exact-token delivery. Tool source is real; HTTP responses, customer/model actions and payment are fixtures. All 70 regressions passed in `logs/setup/customer-flow-regression-20261126T143754Z.txt`. This does not prove a live model will choose these actions or that the market has settled a sale. Two test-fixture selection mistakes and their failed outputs are preserved.
 
 The 23:34:18 shutdown logged `[kit] stopping`, emitted by the KeyboardInterrupt handler. It was below both session limits. The logs cannot establish who or what generated the interrupt.
+
+## Token threshold removed by request
+
+The active agent.json now sets llm.max_total_tokens to 0, which disables the session token threshold. Token usage is still recorded. The 20-attempt session limit remains. Earlier descriptions of the 100,000-token threshold document previous runs. Restart to load the new configuration; no live run was started for this edit.
