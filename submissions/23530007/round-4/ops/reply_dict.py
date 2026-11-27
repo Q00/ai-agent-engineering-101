@@ -106,7 +106,10 @@ def build(cfg, now=None):
     out = {"built_at": int(now), "messages": len(reqs),
            "intents": [{"key": k, "pattern": p, "rule": rule, "n": counts[k]} for k, p, rule in INTENTS],
            "never": NEVER, "not_product_words": NOT_PRODUCT_WORDS, "meal_hint": MEAL_HINT,
-           "not_in_market": not_in_market,
+           # 11-27 19:55: the handler answered the whole message with not_in_market_reply when any of these words
+           # appeared, so "계란 20구 … 세탁세제 중" got no egg checkout. Empty until the handler strips the word and
+           # answers the rest (task); the words stay in not_in_market_words.
+           "not_in_market": [], "not_in_market_words": not_in_market,
            "not_in_market_reply": "그 상품은 이 시장에 없습니다(어느 가게도 들여올 수 없습니다). 생활용품은 휴지가 있습니다.",
            "next_window_min": nxt,
            "uses": "state/aliases.json for product words, categories and modifiers"}
