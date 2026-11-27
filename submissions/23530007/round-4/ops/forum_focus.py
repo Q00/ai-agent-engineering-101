@@ -76,6 +76,8 @@ def build(cfg, now=None):
     inv = ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
     good = Counter(u.get("sku") for u in inv if str(u.get("grade") or "")[:1] in ("A", "B"))
     price, grade, cprice = {}, {}, {}
+    ab_units = {u.get("unit"): str(u.get("grade"))[:1] for u in inv if str(u.get("grade") or "")[:1] in ("A", "B")}
+    qgrade = {}   # grade of the unit behind price[sku], so the label matches the price
     pmap_clear, pmap_leader, pmap_new, pmap_dispose = {}, {}, {}, {}   # sku -> price written in each sign text
     p = cfg["dir"] / "state" / "offers.jsonl"
     if p.exists():
@@ -86,8 +88,12 @@ def build(cfg, now=None):
                 o = json.loads(raw.decode("utf-8", "replace"))
             except ValueError:
                 continue
-            if o.get("t", 0) >= now - 1800 and o.get("sku") and o.get("price"):
+            # 11-27 18:50: only quotes of A/B units (the 'text' post put egg C's 3,470 behind an 'A' label; the
+            # handler then held egg A, cost 8,450, at 3,470 under the posted-price lock)
+            if o.get("t", 0) >= now - 1800 and o.get("sku") and o.get("price") and ab_units and o.get("unit") in ab_units \
+                    and float(o.get("cost") or 0) and int(o["price"]) >= float(o["cost"]) * 1.05:   # never post A/B below cost
                 price[o["sku"]] = int(o["price"])
+                qgrade[o["sku"]] = ab_units[o["unit"]]
             if o.get("t", 0) >= now - 3600 and o.get("unit") and o.get("price"):
                 cprice[o["unit"]] = int(o["price"])
     for u in inv:
@@ -98,7 +104,7 @@ def build(cfg, now=None):
     for s, n in c.most_common(20):
         if good.get(s) and price.get(s):
             items.append({"sku": s, "name": names.get(s), "short": short_name(names.get(s)), "price": price[s],
-                          "grade": grade.get(s), "due": n})
+                          "grade": qgrade.get(s) or grade.get(s), "due": n})
     head = "월급날 장보기" if vil.get("payday") else ("장날 장보기" if vil.get("market_day") else "오늘 장보기")
     parts, text = [], ""
     for it in items:
