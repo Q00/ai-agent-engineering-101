@@ -1,6 +1,6 @@
 {
  "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
- "version": 665,
+ "version": 669,
  "price": {
   "long_life": {
    "d14": 0.96,
@@ -10,7 +10,7 @@
   "fresh": {
    "A": 0.86,
    "B": 0.76,
-   "C": 0.58
+   "C": 0.64
   },
   "goods": {
    "A": 0.86,
@@ -50,53 +50,48 @@
   },
   "match": {
    "Gab7c8b3d": {
-    "B": 0.595,
+    "A": 0.653,
     "*": 0.603,
     "n": 17,
     "by": "ddolcom 만물상",
-    "A": 0.653
-   },
-   "G82c2dc86": {
-    "B": 0.57,
-    "*": 0.57,
-    "n": 11,
-    "by": "ddolcom 만물상",
-    "A": 0.728
+    "B": 0.595
    },
    "G159be1f8": {
     "B": 0.62,
     "*": 0.62,
-    "n": 11,
+    "n": 12,
     "by": "ddolcom 만물상"
    },
-   "G35745411": {
-    "B": 0.623,
-    "*": 0.623,
-    "n": 8,
-    "by": "ddolcom 만물상"
+   "G82c2dc86": {
+    "A": 0.728,
+    "*": 0.57,
+    "n": 10,
+    "by": "ddolcom 만물상",
+    "B": 0.57
    },
    "G02f9f99c": {
-    "B": 0.579,
+    "B": 0.558,
     "*": 0.579,
-    "n": 8,
+    "n": 9,
     "by": "SUNGJINHO",
     "C": 0.49
+   },
+   "G35745411": {
+    "B": 0.538,
+    "*": 0.538,
+    "n": 8,
+    "by": "골목상회"
+   },
+   "G0746760c": {
+    "*": 0.683,
+    "n": 7,
+    "by": "아마-ZONE",
+    "B": 0.683
    },
    "G0d8316fb": {
     "B": 0.66,
     "*": 0.66,
     "n": 7,
-    "by": "SUNGJINHO"
-   },
-   "G0746760c": {
-    "*": 0.683,
-    "n": 5,
-    "by": "아마-ZONE",
-    "B": 0.683
-   },
-   "G7debc60c": {
-    "*": 0.66,
-    "n": 4,
     "by": "SUNGJINHO"
    },
    "G42d033fd": {
@@ -105,9 +100,19 @@
     "by": "ddolcom 만물상",
     "A": 0.638
    },
+   "G7debc60c": {
+    "*": 0.66,
+    "n": 4,
+    "by": "SUNGJINHO"
+   },
+   "Gdd41552f": {
+    "B": 0.816,
+    "*": 0.816,
+    "n": 3,
+    "by": "골목상회"
+   },
    "G00b8acf0": {
-    "B": 0.8,
-    "*": 0.8,
+    "*": 0.866,
     "n": 3,
     "by": "골목상회"
    },
@@ -121,12 +126,6 @@
     "*": 0.679,
     "n": 3,
     "by": "SUNGJINHO"
-   },
-   "G1f5bc355": {
-    "B": 0.646,
-    "*": 0.646,
-    "n": 2,
-    "by": "ddolcom 만물상"
    },
    "G00c60e91": {
     "B": 0.547,
@@ -171,43 +170,35 @@
   "market_avg": {
    "Gab7c8b3d": {
     "avg": 8010,
-    "n": 30
-   },
-   "G35745411": {
-    "avg": 6970,
-    "n": 14
+    "n": 29
    },
    "G02f9f99c": {
     "avg": 8370,
     "n": 14
    },
+   "G0746760c": {
+    "avg": 2920,
+    "n": 19
+   },
    "G159be1f8": {
-    "avg": 2540,
+    "avg": 2530,
     "n": 20
    },
-   "Gdd41552f": {
-    "avg": 3930,
-    "n": 5
-   },
-   "G82c2dc86": {
-    "avg": 6330,
-    "n": 11
-   },
    "G3c4127d8": {
-    "avg": 5110,
-    "n": 8
-   },
-   "G0467ce40": {
-    "avg": 20370,
+    "avg": 4980,
     "n": 7
-   },
-   "G0746760c": {
-    "avg": 2950,
-    "n": 16
    },
    "G11a4a7fe": {
     "avg": 2640,
-    "n": 7
+    "n": 8
+   },
+   "Ge7c7a1f6": {
+    "avg": 18430,
+    "n": 5
+   },
+   "G35745411": {
+    "avg": 6710,
+    "n": 12
    },
    "G08f8a849": {
     "avg": 17810,
@@ -217,9 +208,21 @@
     "avg": 8060,
     "n": 7
    },
+   "Gdd41552f": {
+    "avg": 3850,
+    "n": 5
+   },
+   "G82c2dc86": {
+    "avg": 6400,
+    "n": 10
+   },
    "G36ca7485": {
     "avg": 5210,
     "n": 5
+   },
+   "G0467ce40": {
+    "avg": 20330,
+    "n": 6
    }
   },
   "match_over": 0.0,
@@ -244,7 +247,7 @@
   "fast_top": 10,
   "fast_cover_hours": 2,
   "fast_share": 0.33,
-  "window_budget": 130000,
+  "window_budget": 120000,
   "flow": {
    "min_window": 40000,
    "cash_ok": 5050000,
@@ -280,7 +283,7 @@
   "stale_c_mode": "optin"
  },
  "forum_minutes": 5,
- "updated": "2026-11-27T10:35:43+09:00",
+ "updated": "2026-11-27T10:46:43+09:00",
  "updated_by": "pricer",
  "shelf": {
   "min_units": 120,
@@ -289,7 +292,7 @@
   "_doc": "units on the shelf (what customers see before choosing a shop): at least max(min_units, rival_ratio x the largest rival shelf), at most max_units; fill with cheap fast-selling food 3-4 per SKU",
   "filler": {
    "max_cost": 250000,
-   "lot_units": 15,
+   "lot_units": 3,
    "list_max": 4000,
    "shelf_hours_min": 720
   }
@@ -344,16 +347,16 @@
   "targets": {
    "Gab7c8b3d": 13,
    "G159be1f8": 26,
-   "G0746760c": 38,
-   "G35745411": 13,
+   "G0746760c": 37,
    "G02f9f99c": 30,
-   "G3c4127d8": 12,
-   "G0467ce40": 6,
+   "G35745411": 13,
    "G11a4a7fe": 9,
+   "G3c4127d8": 12,
    "G08f8a849": 4,
    "G00b8acf0": 22,
    "G3314c8d9": 4,
-   "Gf79a566a": 2
+   "Gf79a566a": 2,
+   "G0467ce40": 6
   },
   "extra": {
    "G00b8acf0": 3,
@@ -389,6 +392,7 @@
    "G3d6c1996",
    "G440646f0",
    "G447e9d8b",
+   "G512d2147",
    "G527d0404",
    "G53c53244",
    "G562bdd4b",
@@ -495,6 +499,7 @@
    "G13a3ae3b": "none sold 48h, held 3, asked 0/24h",
    "G527d0404": "none sold 48h, held 2, asked 0/24h",
    "G02595b69": "none sold 48h, held 1, asked 1/24h",
+   "G512d2147": "slow 4/48h, held 2",
    "G53c53244": "slow 2/48h, held 3",
    "Gdc598357": "none sold 48h, held 1, asked 0/24h",
    "Gbdf2bd7b": "slow 1/48h, held 8",
@@ -510,8 +515,15 @@
    "G2d62ec8f": "none sold 48h, held 3, asked 0/24h",
    "G6aebf257": "none sold 48h, held 0, asked 1/24h"
   },
-  "at": 1795743344,
-  "_doc": "ops/depth.py: hold more of the best sellers than any rival; extra = the owner's fixed small holdings; no_buy = slow lines held back (slow) + the owner's (no_buy_owner); other keys (e.g. extra_paused) are kept"
+  "at": 1795744003,
+  "_doc": "ops/depth.py: hold more of the best sellers than any rival; extra = the owner's fixed small holdings; no_buy = slow lines held back (slow) + the owner's (no_buy_owner); other keys (e.g. extra_paused) are kept",
+  "longlife_cap": {
+   "on": true,
+   "x": 2,
+   "min": 1,
+   "shelf_hours_min": 700,
+   "why": "user 11-27: filler water capped at 2x our 48 h sales"
+  }
  },
  "experiments": {},
  "rank_exp": {

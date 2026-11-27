@@ -95,6 +95,7 @@ def flow_targets(c, new, params, now=None):
             mkt24[c.sku(d)] += 1
             if w == c.me:
                 ours24[c.sku(d)] += 1
+    ours48 = Counter(c.sku(d) for ts, w, d in c.settles if ts >= now - 48 * 3600 and w == c.me and c.sku(d))
     out = {}
     for s in new:
         hrs = (c.cat.get(s) or (None,) * 5)[4]
@@ -109,6 +110,13 @@ def flow_targets(c, new, params, now=None):
         if hrs and 48 < hrs <= 96:
             short = min(short, max(0, math.ceil(rate * 3) - held[s]))
         out[s] = held[s] + min(qmax, short)
+        # 11-27 (user: "채움용 생수 매입 상한"): goods that keep a month (water, snacks) were bought on 0.35 x the MARKET
+        # rate: water held 22 while we sold 5 in 48 h (23 bought), 600k+ of slow cost. Hold at most x times our own 48 h
+        # sales (at least `min`); above that buy nothing. The owner's depth.extra still sets a floor after this.
+        cap = (params.get("depth") or {}).get("longlife_cap") or {}
+        if hrs and hrs >= float(cap.get("shelf_hours_min", 700)) and cap.get("on", True):
+            lim = max(int(cap.get("min", 1)), math.ceil(float(cap.get("x", 2)) * ours48[s]))
+            out[s] = held[s] if held[s] >= lim else min(out[s], lim)
     return out
 
 
