@@ -42,7 +42,7 @@ def short_name(n):
 def combo_text(new_parts, clear_parts):
     """Owner-approved format (11-27 15:20): '[yms979 덕배네] 새로 들임: ... | 떨이(오늘까지): ... — 말씀하시면 바로 결제서',
     as many of both as fit in the 240 visible characters; one part alone when the other is empty."""
-    head, mid, tail = "[yms979 덕배네] 새로 들임: ", " | 떨이(오늘까지): ", " — 말씀하시면 바로 결제서"
+    head, mid, tail = "[yms979 덕배네] 새로 들임: ", " | 떨이: ", " — 말씀하시면 바로 결제서"
     best = ""
     for i in range(len(new_parts), -1, -1):
         for j in range(len(clear_parts), -1, -1):
@@ -53,7 +53,7 @@ def combo_text(new_parts, clear_parts):
             elif i:
                 t = head + " · ".join(new_parts[:i]) + tail
             else:
-                t = "[yms979 덕배네] 떨이(오늘까지): " + " · ".join(clear_parts[:j]) + tail
+                t = "[yms979 덕배네] 떨이: " + " · ".join(clear_parts[:j]) + tail
             if len(t) <= LIMIT and (len(t) > len(best) or (i and j and not ("|" in best))):
                 if not best or ("|" in t) >= ("|" in best):
                     best = t
@@ -119,7 +119,8 @@ def build(cfg, now=None):
             cl[u["sku"]] = (left, pr)
     push_ = set(((S.read_json(OPS / "params.json", {}) or {}).get("forum_push") or {}).get("skus") or [])
     for s_, (left, pr) in sorted(cl.items(), key=lambda kv: (kv[0] not in push_, kv[1][0]))[:8]:   # owner's push items first
-        end = time.strftime("%H시", time.gmtime(now + left * 3600 + 9 * 3600))
+        end_t = now + left * 3600 + 9 * 3600
+        end = ("내일 " if time.gmtime(end_t).tm_yday != time.gmtime(now + 9 * 3600).tm_yday else "") + time.strftime("%H시", time.gmtime(end_t))
         cparts.append(f"{short_name(names.get(s_))} {pr:,}원(~{end})")
         cand = "[yms979 덕배네 떨이] 오늘 안에 드실 분께: " + " · ".join(cparts) + " — 기한 그대로 안내, 말씀하시면 바로 결제서"
         if len(cand) > LIMIT:
