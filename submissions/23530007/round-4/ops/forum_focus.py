@@ -212,7 +212,7 @@ def build(cfg, now=None):
     # 11-27 21:10 (owner: A/B 주력, "포럼 글도 싹 수정"): the A/B post - our best sellers of the last 24 h held in grade A/B,
     # in order of our sales, each at its cheapest A/B quote of the last hour that is not below cost x1.05 (the posted price
     # is held by the price lock). Names from forum_leaders.short, else aliases display.
-    abtext, pmap_ab, mix, pmap_mix = "", {}, "", {}
+    abtext, pmap_ab, mix, pmap_mix, fresh_draft, pmap_fresh = "", {}, "", {}, "", {}
     try:
         db2 = sqlite3.connect(f"file:{cfg['state_dir']}/market.db?mode=ro", uri=True)
         mine = set()
@@ -228,7 +228,7 @@ def build(cfg, now=None):
         db2.close()
         disp = (S.read_json(cfg["dir"] / "state" / "aliases.json", {}) or {}).get("display") or {}
         ucost = {u.get("unit"): float(u.get("cost") or 0) for u in inv}
-        aparts = []
+        aparts, fparts = [], []
         for s_, _n in sold24.most_common(30):
             us = [u for u in inv if u.get("sku") == s_ and str(u.get("grade") or "")[:1] in ("A", "B")
                   and cprice.get(u.get("unit")) and cprice[u["unit"]] >= ucost.get(u["unit"], 0) * 1.05]
@@ -238,11 +238,23 @@ def build(cfg, now=None):
             nm = short.get(s_) or disp.get(s_) or short_name(names.get(s_))
             aparts.append(f"{nm} {str(u.get('grade'))[:1]} {cprice[u['unit']]:,}원")
             pmap_ab[s_] = cprice[u["unit"]]
+            # 11-27 23:55 draft (owner: "포럼도 싹 고치고"): the freshest A/B unit with its days left, as customers praised
+            # honesty about shelf life and thanked us for not pushing short-dated goods
+            uf = max(us, key=lambda u: float(u.get("expires_at") or 0))
+            lh = (float(uf.get("expires_at") or now) - now) / 3600
+            fparts.append((s_, f"{nm} {str(uf.get('grade'))[:1]} {cprice[uf['unit']]:,}원({int(lh // 24)}일)" if lh >= 48
+                           else f"{nm} {str(uf.get('grade'))[:1]} {cprice[uf['unit']]:,}원({int(lh)}시간)", cprice[uf["unit"]]))
         for i in range(len(aparts), 0, -1):
             cand = "[yms979 신선 A·B] " + " · ".join(aparts[:i]) + " — 기한 넉넉한 A·B를 먼저 드려요, 말씀하시면 바로 결제서"
             if len(cand) <= LIMIT:
                 abtext = cand
                 pmap_ab = {k: v for k, v in list(pmap_ab.items())[:i]}
+                break
+        for i in range(len(fparts), 0, -1):
+            cand = ("[yms979 신선한 A·B만] " + " · ".join(p[1] for p in fparts[:i]) +
+                    " — 기한 짧은 건 먼저 권하지 않아요. 찾는 게 없으면 다음 입고 때 신선한 걸로 챙겨 드려요")
+            if len(cand) <= LIMIT:
+                fresh_draft, pmap_fresh = cand, {p[0]: p[2] for p in fparts[:i]}
                 break
         # 11-27 22:05 (owner: "잘 안 팔리는 것도 약간씩 섞어서 새로운 유입"): two A/B items held but unsold for 12 h, rotating
         # each build, appended as "이런 것도 있어요"; the best sellers shrink to fit 240 characters. Owner approved 11-27 22:10.
@@ -275,13 +287,13 @@ def build(cfg, now=None):
                     break
     except Exception:  # noqa: BLE001
         abtext = ""
-    out = {"built_at": int(now), "in_town": len(town), "clear_text": ctext, "leader_text": ltext, "ab_text": abtext, "ab_mix": mix,
+    out = {"built_at": int(now), "in_town": len(town), "clear_text": ctext, "leader_text": ltext, "ab_text": abtext, "ab_mix": mix, "fresh_draft": fresh_draft,
            "dispose_text": dtext if fd.get("live") else "", "dispose_draft": dtext,
            # 11-27 18:00 (owner: "다시 올리고 나서 가격을 바꾸자"): the sku -> price each text promises; the sign tool saves
            # the posted one in state/forum_posted.json and the handler never quotes above it for params.forum_price_lock min
            "price_map": {"clear_text": pmap_clear, "leader_text": pmap_leader, "new_text": pmap_new,
                          "combo_text": {**pmap_new, **pmap_clear}, "dispose_text": pmap_dispose,
-                         "text": {it["sku"]: it["price"] for it in items}, "ab_text": pmap_ab, "ab_mix": pmap_mix},
+                         "text": {it["sku"]: it["price"] for it in items}, "ab_text": pmap_ab, "ab_mix": pmap_mix, "fresh_text": pmap_fresh},
            "new_text": ntext, "new_text_draft": draft_new,
            # 11-27 15:20 (owner approved): one post with new items and clearance together, 2 of every 3 slots; the third
            # slot alternates leaders and today's needs
