@@ -971,6 +971,13 @@ class Watch:
                 cp["n"] = customers.build(self.cfg)
         except Exception as e:  # noqa: BLE001
             print("customers", e, flush=True)
+        try:                                             # user 11-27 12:20: resume the persona A/B once things are normal
+            import persona_ab
+            msg = persona_ab.resume_check(self.cfg, self.ws)
+            if msg:
+                self.alert("persona_ab_resumed", "info", msg, push=False)
+        except Exception as e:  # noqa: BLE001
+            print("persona_ab", e, flush=True)
         try:                                             # user 11-27 (approved format): forum sign lead items (ops/forum_focus.py)
             import forum_focus
             forum_focus.build(self.cfg)
