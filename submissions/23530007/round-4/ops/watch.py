@@ -1567,6 +1567,41 @@ class Watch:
             body = "\n\n".join(tasks.task_message(full.get(t["id"], t)) for t in pick)
             self.tell_agent(f"[운영 작업시간] 지금부터 40분은 무거운 모델입니다. 아래 도구 과제를 순서대로 처리하고, 끝나면 결과를 한 줄로 알려 주세요.\n\n{body}")
 
+    def check_phrases(self):
+        """11-27 (owner: "이런 문제가 없도록"): ask our handler the way customers do (ops/phrase_test.py) every 30 minutes
+        and right after a handler tool is forged. Failures become one owner-level task with the failing phrases (check
+        phrases_ok); a drop of 2+ passes right after a forge is critical: the agent is told to roll that tool back now."""
+        ph = self.ws.setdefault("phrases", {})
+        now = time.time()
+        port = self.run.get("port")
+        if not port or self.dry:
+            return
+        tools_ = ("a2a_new", "shop_a2a", "a2a_one", "a2a_persona", "a2a_price", "a2a_match", "a2a_state", "a2a_multi")
+        newest = max((p_.stat().st_mtime for t_ in tools_ for p_ in [self.dir / "tools" / t_ / "forge.json"] if p_.exists()), default=0)
+        forged = newest > ph.get("forge_seen", 0)
+        if not forged and now - ph.get("at", 0) < 1800:
+            return
+        if forged and now - newest < 60:                # let the new version settle a minute
+            return
+        ph["at"], ph["forge_seen"] = now, newest
+        import phrase_test
+        import tasks
+        r = phrase_test.run(self.cfg, port)
+        prev = ph.get("passed")
+        ph.update(passed=r["passed"], total=r["total"])
+        bad = [c for c in r["cases"] if not c["ok"]]
+        if forged and prev is not None and r["passed"] <= prev - 2:
+            self.alert("phrases_regress", "crit", f"응대 도구를 고친 뒤 손님 말투 시험이 {prev} → {r['passed']}/{r['total']}로 떨어짐 → 직전 판으로 되돌리라고 지시", push=True)
+            self.tell_agent("[운영 감시 · 긴급] 방금 반영한 응대 도구 뒤 손님 말투 시험이 "
+                            f"{prev} → {r['passed']}/{r['total']}로 떨어졌습니다. 그 도구를 지금 직전 판으로 되돌리세요(tools/.deprecated). "
+                            "실패: " + " / ".join(f"'{c['q']}': {', '.join(c['why'])}" for c in bad[:5]))
+        if bad:
+            text = ("[사장 지시 · 손님 말투 시험 실패, 자동] ops/phrase_test.py 가 손님처럼 물었을 때 틀린 답: "
+                    + " / ".join(f"'{c['q']}' → {', '.join(c['why'])} (답: {c.get('said', '')[:80]})" for c in bad[:6])
+                    + ". 각 문장을 응대 도구 시험에 넣고 고치세요. 확인: 다음 손님 말투 시험 전부 통과.")
+            tasks.add(self.cfg, text, "phrases_ok", {}, by="operator", tell=lambda m: self.tell_agent(m))
+            self.alert("phrases_fail", "warn", f"손님 말투 시험 {r['passed']}/{r['total']}: " + "; ".join(c["q"] for c in bad[:4]), push=False)
+
     def check_card(self):
         """Every 30 minutes rewrite the card description from the ledger and our shelf (ops/card.py): the staples we
         hold that sell most, and a rank claim only while it is true."""
@@ -1760,7 +1795,7 @@ class Watch:
             for check in (lambda: self.check_kit(extra), lambda: self.check_endpoint(extra),
                           lambda: self.check_proxy(extra), lambda: self.check_market(extra, status),
                           lambda: self.check_credits(extra, status), self.check_logs, self.check_react,
-                          self.check_tools, self.check_probe, self.check_orders, self.check_restock_canary, self.check_card, self.check_endgame, self.check_board_log, self.check_forum_tick, self.check_findings, self.check_tasks, self.check_wallet, self.check_events, self.check_prices,
+                          self.check_tools, self.check_probe, self.check_orders, self.check_restock_canary, self.check_card, self.check_phrases, self.check_endgame, self.check_board_log, self.check_forum_tick, self.check_findings, self.check_tasks, self.check_wallet, self.check_events, self.check_prices,
                           lambda: self.check_market_position(status),
                           lambda: self.check_wallet_disk(status),
                           self.archive_rotated_log,

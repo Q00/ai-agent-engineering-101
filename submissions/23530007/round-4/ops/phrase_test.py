@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+"""Customer-phrase test for our handler (user 11-27: "이런 문제가 없도록 하고싶어").
+
+On 11-27 the handler answered "고등어 한 손 주세요" with an error line while two mackerel were held, read "고구마스틱"
+as "고구마" and said none, put 부추 first for "총각김치, 신선한 걸로요" (the word 신선한 is in 부추's name), and added
+checkouts for items nobody asked for. The agent's own tests passed every time. This test asks our live handler the way
+customers do (phrases from requests.jsonl) and judges each answer against what we really hold:
+
+  - never the error fallback ("잠시 확인이 늦었습니다", "한 번 더 말씀해") and never slower than 5 s;
+  - if we hold the asked item in grade A/B, the first offer is that item and not grade C;
+  - if we hold none, the answer says so and offers no other product as checkout 1 (a "(비슷한 것)" line is allowed);
+  - "C 빼고"/"C등급은 빼고" never gets a C offer; the certificate question gets an answer, not "찾으시는 물건은 없습니다".
+
+The expected item is matched by a word in the catalog name (our judgement, not the handler's matcher).
+    .venv/bin/python ops/phrase_test.py            run all cases, print failures, write logs/phrase_test.jsonl
+watch.py runs it every 30 minutes and right after any handler tool is forged; a regression is told to the agent.
+"""
+import base64
+import json
+import re
+import sqlite3
+import sys
+import time
+from pathlib import Path
+
+OPS = Path(__file__).resolve().parent
+sys.path.insert(0, str(OPS))
+import status as S  # noqa: E402
+from ask_shop import ask  # noqa: E402
+
+SENDER = "운영점검"
+ERR = re.compile(r"잠시 확인이 늦었|한 번 더 말씀해|오류|error", re.I)
+CASES = [
+    ("계란 있어요?", ["계란"]),
+    ("계란 20구 신선한 걸로요", ["계란"]),
+    ("총각김치 있어요? 신선한 걸로요", ["총각김치"]),
+    ("고등어 한 손 주세요", ["고등어"]),
+    ("가자미 있어요?", ["가자미"]),
+    ("시금치 1kg 주세요", ["시금치"]),
+    ("취나물 있어요", ["취나물"]),
+    ("우유 있어요? 아이 먹을 거라 C등급은 빼고요", ["우유"]),
+    ("고구마스틱 하나 주세요", ["고구마스틱"]),
+    ("삼겹살 500g 두 개요", ["삼겹살"]),
+    ("쌀 5kg 있어요?", ["쌀 5kg"]),
+    ("햅쌀 2kg 주세요", ["쌀 2kg"]),
+    ("둥굴레차 있나요", ["둥굴레"]),
+    ("생수 2리터 6병짜리 있어요?", ["생수 2L"]),
+    ("스파게티면 있어요?", ["스파게티"]),
+    ("사과 2kg 주세요", ["사과"]),
+    ("콩나물 1kg 주세요", ["콩나물"]),
+    ("칼국수 세트 있어요", ["칼국수"]),
+    ("계란이랑 시금치 주세요", ["계란", "시금치"]),
+    ("망고 있어요?", []),
+    ("청소용 세제 있어요?", []),
+    ("결제서 인증서에 grade가 null인데 A등급 맞아요?", "cert"),
+]
+
+
+def jwt_sku(tok):
+    try:
+        body = tok.split(".")[1]
+        body += "=" * (-len(body) % 4)
+        d = json.loads(base64.urlsafe_b64decode(body))
+        c = d.get("cert") or {}
+        c = c.get("cert") or c
+        return c.get("sku") or d.get("sku") or d.get("item")
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def run(cfg, port=None):
+    port = port or 8810
+    db = sqlite3.connect(f"file:{cfg['state_dir']}/market.db?mode=ro", uri=True)
+    names = {r[0]: r[1] for r in db.execute("select sku, name from catalog")}
+    db.close()
+    inv = ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
+    holds = S.read_json(cfg["dir"] / "state" / "a2a_holds.json", {}) or {}
+    held_units = set(holds) if isinstance(holds, dict) else set()
+
+    def have(word, grades):
+        return [u for u in inv if word.replace(" ", "") in (names.get(u.get("sku")) or "").replace(" ", "")
+                and str(u.get("grade") or "")[:1] in grades and u.get("unit") not in held_units]
+    out = []
+    for text, want in CASES:
+        row = {"q": text, "ok": True, "why": []}
+        try:
+            took, state, said, data = ask(port, text, SENDER, 30)
+        except Exception as e:  # noqa: BLE001
+            row.update(ok=False, why=[f"연결 실패 {type(e).__name__}"])
+            out.append(row)
+            continue
+        cos = (data or {}).get("checkouts") or ([data] if (data or {}).get("checkout_jwt") else [])
+        skus = [jwt_sku(c.get("checkout_jwt") or "") for c in cos]
+        first = names.get(skus[0]) if skus and skus[0] else None
+        row.update(took=round(took, 1), said=said[:300], offers=[names.get(s, s) for s in skus][:4])
+        if ERR.search(said or ""):
+            row["why"].append("오류 답")
+        if took > 5:
+            row["why"].append(f"느림 {took:.1f}초")
+        if want == "cert":
+            if "찾으시는 물건" in said and "없" in said:
+                row["why"].append("인증서 질문에 '물건 없음'으로 답함")
+        else:
+            for w in want:
+                ab = have(w, ("A", "B"))
+                anyc = have(w, ("C",))
+                lines = [ln for ln in (said or "").split("\n") if re.match(r"\s*\d+\)", ln)]   # numbered offers in the text too
+                offered = [n for n in row["offers"] if n and w.replace(" ", "") in n.replace(" ", "")] + \
+                          [ln for ln in lines if w.replace(" ", "") in ln.replace(" ", "")]
+                if ab and not offered:
+                    row["why"].append(f"'{w}' A/B {len(ab)}개 있는데 안 냄")
+                if not ab and not anyc and first and len(want) == 1 and w.replace(" ", "") not in first.replace(" ", "") \
+                        and "비슷한" not in said.split("\n")[0]:
+                    row["why"].append(f"'{w}' 없는데 다른 상품({first[:12]})을 1번 주문서로")
+            if want and first and not any(w.replace(" ", "") in first.replace(" ", "") for w in want) \
+                    and any(have(w, ("A", "B")) for w in want):
+                row["why"].append(f"1번이 엉뚱한 상품({first[:12]})")
+            if re.search(r"C\s*등급?\S*\s*(은|는)?\s*빼", text) and re.search(r"·\s*C등급", said):
+                row["why"].append("C 빼달라는데 C를 냄")
+            if not want and first and "비슷한" not in said:
+                row["why"].append(f"없는 품목에 다른 상품({first[:12]})을 주문서로")
+        row["ok"] = not row["why"]
+        out.append(row)
+    res = {"ts": int(time.time()), "passed": sum(r["ok"] for r in out), "total": len(out), "cases": out}
+    with open(cfg["dir"] / "logs" / "phrase_test.jsonl", "a", encoding="utf-8") as f:
+        f.write(json.dumps(res, ensure_ascii=False) + "\n")
+    return res
+
+
+if __name__ == "__main__":
+    r = run(S.config())
+    print(f"통과 {r['passed']}/{r['total']}")
+    for c in r["cases"]:
+        if not c["ok"]:
+            print(f"  ✗ {c['q']}  →  {', '.join(c['why'])}  | {c.get('said', '')[:90]!r}")
