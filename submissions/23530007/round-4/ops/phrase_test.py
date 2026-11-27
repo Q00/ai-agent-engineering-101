@@ -66,6 +66,8 @@ CASES = [
     # 11-27 20:05: C offered first lost customers (11% went elsewhere vs 5%)
     ("집에서 마실 차가 떨어져서 동서 둥굴레차 50T 찾고 있어요", ["둥굴레"]),
     ("고구마스틱은 C라 안 살게요. A나 B 있으면 주세요", ["고구마스틱"]),
+    # 11-27 20:45: a quantity was filled with C while A/B were held (계란 3개 -> A 1 + C 2 with 5 A/B in stock)
+    ("쌀 1개랑 계란 3개요", "qty:계란:3"),
 ]
 
 
@@ -121,6 +123,13 @@ def run(cfg, port=None):
         if want == "cert":
             if "찾으시는 물건" in said and "없" in said:
                 row["why"].append("인증서 질문에 '물건 없음'으로 답함")
+        elif isinstance(want, str) and want.startswith("qty:"):
+            _, w, n = want.split(":")
+            lines = [ln for ln in (said or "").split("\n") if re.match(r"\s*\d+\)", ln) and w in ln]
+            ab_lines = [ln for ln in lines if re.search(r"·\s*[AB]등급", ln)]
+            need = min(int(n), len(have(w, ("A", "B"))))
+            if len(ab_lines) < need:
+                row["why"].append(f"'{w}' {n}개 중 A/B {len(ab_lines)}줄 (A/B {need}개 줄 수 있음, C로 채움)")
         elif isinstance(want, str) and want.startswith("clear:"):
             w = want.split(":", 1)[1]
             if have(w, ("C",)) and not (data or {}).get("checkouts") and not (data or {}).get("checkout_jwt"):
