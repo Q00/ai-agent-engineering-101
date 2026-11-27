@@ -66,7 +66,10 @@ def complete(body, auth, upstream):
     """Returns (status, response dict, attempts)."""
     body = dict(body)
     body.setdefault("reasoning_effort", REASONING)
-    body.setdefault("max_tokens", int(MAX_TOKENS))
+    if os.environ.get("PROXY_MAX_TOKENS"):          # set: overrides the kit's fixed max_tokens (thinking counts too)
+        body["max_tokens"] = int(MAX_TOKENS)
+    else:
+        body.setdefault("max_tokens", int(MAX_TOKENS))
     url = upstream.rstrip("/") + "/chat/completions"
     start, attempts, last = time.time(), [], None
     while True:
