@@ -971,6 +971,11 @@ class Watch:
                 cp["n"] = customers.build(self.cfg)
         except Exception as e:  # noqa: BLE001
             print("customers", e, flush=True)
+        try:                                             # user 11-27 (approved format): forum sign lead items (ops/forum_focus.py)
+            import forum_focus
+            forum_focus.build(self.cfg)
+        except Exception as e:  # noqa: BLE001
+            print("forum_focus", e, flush=True)
         try:                                             # user 11-26: neighbour referral credits (ops/referral.py), every 10 min
             import referral
             referral.build(self.cfg)
