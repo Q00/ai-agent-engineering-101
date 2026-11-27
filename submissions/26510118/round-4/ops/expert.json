@@ -15,7 +15,7 @@
     "gpt-6-luna": [0.10, 0.01, 0.50]
   },
   "lanes": {
-    "main":      {"model": "gpt-6.2-sol", "fallback_model": "gpt-6.1-sol", "effort": "high",
+    "main":      {"model": "gpt-6.2-sol", "fallback_model": "gpt-6.1-sol", "effort": "medium",
                   "max_output_tokens": 8000, "timeout": 165, "playbook": true, "max_chars": 300000},
     "parse":     {"model": "gpt-6-luna", "effort": "none", "max_output_tokens": 500, "timeout": 12,
                   "per_day": 2000, "max_chars": 8000},
