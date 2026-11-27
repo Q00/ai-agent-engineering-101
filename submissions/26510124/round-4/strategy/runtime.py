@@ -179,8 +179,14 @@ def evidence_diagnostics(root, role, now):
                 if type(grade_at) in (int, float) and math.isfinite(grade_at) and now - grade_at > 60:
                     issues.append('freshness: refresh inventory grade before quoting; grade observation exceeds 60s')
                     break
-            if not issues and inventory_analysis(data, policy()['shop'], now)['status'] == 'unavailable':
-                issues.append('fields: inventory analysis rejected nested stock/demand/cost observations; repair the writer instead of waiting for sales')
+            if not issues:
+                analysis = inventory_analysis(data, policy()['shop'], now)
+                if analysis['status'] == 'unavailable':
+                    refresh = analysis.get('code') in ('observations_unavailable','stale_grade',
+                                                      'supply_schedule_unverified','supply_schedule_stale')
+                    prefix = 'freshness: refresh observations; ' if refresh else 'fields: check normalized observations; '
+                    issues.append(prefix + analysis.get('code','invalid_observation') + ': ' +
+                                  analysis.get('detail', analysis['reason']))
         return issues
     except (OSError, ValueError, TypeError):
         return issues + ['parse: evidence.json must be valid readable JSON']
@@ -202,6 +208,13 @@ def read_evidence(root, role, now):
         return None
 
 
+def unavailable_analysis(code, reason, **details):
+    """No new status or buying authority; diagnostic fields contain no raw values."""
+    return {'status':'unavailable','code':code,'reason':reason,
+            'max_new_stock_cost_credits':0,'max_supply_total_credits':0,
+            'max_units_per_run':0,'targets':[],**details}
+
+
 def inventory_analysis(data, cfg, now):
     """R3 inventory role: code calculates coverage; the strategist only advises.
 
@@ -209,25 +222,34 @@ Normalized input is deliberately distinct from old inventory/receipt schemas.
 No guessed demand, Round 3 records, or market writes are used here.
 """
     if data is None:
-        return {"status": "unavailable", "reason": "No fresh Round 4 evidence; forge a reader first"}
+        return unavailable_analysis('observations_unavailable','No fresh Round 4 evidence; refresh verified observations')
+    field = 'money'
     try:
         wallet_available = wallet_cash(data)
+        field = 'unpaid_charges'
         due = unpaid_charges(data)
         cash = max(0, wallet_available - due)
+        field = 'units/sales'
         units, sales = data["units"], data["sales"]
         if not isinstance(units, list) or not isinstance(sales, list):
             raise ValueError("Incomplete inventory")
         held = Counter()
         owned = Counter()
         kinds = {}
+        field = 'units.kind/sku/grade/cost'
         for unit in units:
             if unit["kind"] not in ("food", "goods") or not isinstance(unit["sku"], str):
                 raise ValueError("Unknown inventory kind/SKU")
             kinds[unit["sku"]] = unit["kind"]
             owned[unit["sku"]] += 1
             if unit["available"] is True:
+                at = unit.get('grade_observed_at')
+                if type(at) in (int,float) and math.isfinite(at) and not 0 <= now-at <= 60:
+                    return unavailable_analysis('stale_grade','Refresh the current inventory grade before quoting',
+                                                field='units.grade_observed_at')
                 current_product(unit, data["rules"], now)
                 held[unit["sku"]] += 1
+        field = 'sales'
         recent, profitable = Counter(), Counter()
         receipts = set()
         for sale in sales:
@@ -238,15 +260,21 @@ No guessed demand, Round 3 records, or market writes are used here.
                 recent[sale["sku"]] += integer(sale.get("units", 1), 1)
                 if type(sale.get("net_profit")) is int and sale["net_profit"] > 0:
                     profitable[sale["sku"]] += integer(sale.get("units", 1), 1)
+        field = 'supply_schedule'
         opens = supply_horizon(data, now)
-        if type(opens) not in (int, float) or not math.isfinite(opens) or opens < now:
-            raise ValueError("No current supply schedule")
+        if type(opens) not in (int, float) or not math.isfinite(opens):
+            return unavailable_analysis('supply_schedule_unverified','No verified supply schedule; refresh observations')
+        if opens < now:
+            # An old timestamp proves a stale schedule, not that the live market is closed.
+            return unavailable_analysis('supply_schedule_stale','Saved supply schedule is past; refresh the market window')
         cover = opens - now + 1200  # R3 stock_analysis coverage rule
+        field = 'rules/restock/launch'
         restock = cfg["restock"]
         stage = phase(data, cfg, now)
         forecast = storage_forecast(units, data["rules"], cover)
         reserve = (cash * restock["cash_reserve_percent"] + 99) // 100
         targets = []
+        field = 'restock/targets'
         for sku in sorted(set(held) | set(recent))[:64]:
             kind = kinds.get(sku, data.get("catalog", {}).get(sku, {}).get("kind"))
             if kind not in ("food", "goods"):
@@ -263,6 +291,7 @@ No guessed demand, Round 3 records, or market writes are used here.
         if stage:
             total_budget = min(total_budget, stage['remaining_spend_credits'])
             stock_budget = min(stock_budget, max(0, total_budget - due))
+        field = 'launch/demand/catalog'
         launch = launch_plan(data, cfg, now, stock_budget, total_budget, owned)
         targets.extend(t for t in launch['targets'] if t['sku'] not in profitable)
         if not any(t['needed'] > 0 and t['basis'] == 'profitable_settlements' for t in targets):
@@ -270,6 +299,7 @@ No guessed demand, Round 3 records, or market writes are used here.
             total_budget = min(total_budget, launch['max_supply_total_credits'])
             if not any(t['needed'] > 0 for t in targets):
                 stock_budget = total_budget = 0
+        field = 'service/restock'
         workflow = service_priority(data, now)
         if not workflow['restock_allowed']:
             for row in targets:
@@ -290,8 +320,10 @@ No guessed demand, Round 3 records, or market writes are used here.
                 "max_units_per_run": min(restock["max_units_per_run"], max(0, restock["max_stock_units"] - len(units)),
                                          sum(row['needed'] for row in targets)),
                 "qualification": "Forecast only. Profitability, refunds, demand diversity, depth, budget and supply gates still apply."}
-    except (KeyError, ValueError, TypeError, AttributeError, OverflowError):
-        return {"status": "unavailable", "reason": "Incomplete/invalid normalized inventory observations"}
+    except (KeyError, ValueError, TypeError, AttributeError, OverflowError) as error:
+        # Do not echo exception values: malformed source data can contain credentials.
+        return unavailable_analysis('invalid_observation','Incomplete/invalid normalized inventory observations',
+                                    field=field, detail=type(error).__name__+': invalid or missing '+field)
 
 
 def role_context(root, role, now=None):

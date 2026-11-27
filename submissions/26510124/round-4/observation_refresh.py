@@ -1,0 +1,145 @@
+"""Refresh a verified model-forged reader without waiting for an LLM turn.
+
+This coordinator cannot forge tools, quote, sign or pay. The existing role
+toolbox still supplies permissions and execution guards. Market clock samples,
+not a fixed host-clock correction, determine the refresh cadence.
+"""
+import hashlib
+import json
+import math
+from pathlib import Path
+import time
+
+from evidence_guard import OUTPUTS
+from purchase_repair import save
+from strategy.observations import supply_timing
+from strategy.runtime import read_evidence
+
+
+def observation_age(data, now):
+    if not isinstance(data, dict): return float('inf')
+    stamps = [data.get('observed_at')]
+    units = data.get('units')
+    if not isinstance(units, list): return float('inf')
+    for unit in units:
+        if not isinstance(unit, dict): return float('inf')
+        if unit.get('available') is True: stamps.append(unit.get('grade_observed_at'))
+    if any(type(t) not in (int, float) or not math.isfinite(t) or t > now for t in stamps):
+        return float('inf')
+    return max(now-t for t in stamps)
+
+
+def cadence(data, now):
+    try: timing = supply_timing(data, now)
+    except (KeyError, ValueError, TypeError): timing = {}
+    if timing.get('status') != 'estimated': return 60, 'schedule_refresh'
+    if timing['opens_at_local']-60 <= now < timing['closes_at_local']:
+        return 25, 'supply_window'
+    return 300, 'background'
+
+
+class ObservationRefresh:
+    def __init__(self, owner, clock=time.time, monotonic=time.monotonic):
+        self.owner, self.root = owner, Path(owner.root)
+        self.clock, self.monotonic = clock, monotonic
+        self.next_attempt = 0
+        self.failures = 0
+        self.last_success = None
+        self.last_attempt = None
+        self.last_state = None
+
+    def record(self, status, reason, **extra):
+        row = dict(at=self.clock(), status=status, reason=reason,
+                   last_attempt=self.last_attempt, last_success=self.last_success, **extra)
+        save(self.root/'.local/observation-refresh.json', row)
+        # Repeated busy/missing-tool polls do not flood logs. Attempts always log.
+        state = (status, reason)
+        if state != self.last_state or status in ('refreshed', 'failed'):
+            path = self.root/'logs/observation-refresh.jsonl'
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with path.open('a') as stream: stream.write(json.dumps(row)+'\n')
+        self.last_state = state
+        return row
+
+    def pending_customer(self):
+        shop = self.owner.minds.get('shop')
+        return bool(shop and any(not event.done.is_set() for event in list(shop.pending.values())))
+
+    def admitted(self, tool):
+        """Require intact forge provenance and independent read-only admission."""
+        if not tool: return False
+        try:
+            folder = Path(tool['dir'])
+            if folder.is_symlink() or not folder.resolve().is_relative_to((self.root/'tools').resolve()):
+                return False
+            permission = tool['perm']
+            if (permission.get('wallet') or permission.get('exec') or permission.get('handles')
+                    or permission.get('identity') != ['shop']
+                    or not set(permission.get('write', [])) <= OUTPUTS): return False
+            record = json.loads((folder/'forge.json').read_text())
+            for name in ('logic.py', 'test.py', 'permission.yml'):
+                file = folder/name
+                if file.is_symlink() or hashlib.sha256(file.read_bytes()).hexdigest() != record['sha256'].get(name):
+                    return False
+            from local_support import load_kit
+            parsed = load_kit().forge_runner.parse_permission((folder/'permission.yml').read_text())
+            if parsed.get('permission', {}) != permission: return False
+            report = self.owner.toolbox.evidence_guard.installed(tool)
+            return bool(report and report.get('passed') is True)
+        except (OSError, KeyError, ValueError, TypeError): return False
+
+    def tick(self):
+        mono, now = self.monotonic(), self.clock()
+        if mono < self.next_attempt: return None
+        if self.pending_customer(): return self.record('deferred', 'customer_pending')
+        shared = self.owner.toolbox
+        if not shared.execution_lock.acquire(blocking=False):
+            return self.record('deferred', 'tool_busy')
+        try:
+            # Recheck under the same lock used for model calls/forges.
+            if self.pending_customer(): return self.record('deferred', 'customer_pending')
+            data = read_evidence(self.root, 'shop', now)
+            interval, reason = cadence(data, now)
+            if observation_age(data, now) < interval:
+                return self.record('waiting', reason, refresh_after_seconds=interval-observation_age(data, now))
+            self.next_attempt = mono+60  # Missing/invalid tools also retry at a bounded rate.
+            if not self.admitted(shared.tools.get('shop_evidence')):
+                return self.record('blocked', 'reader_not_verified')
+            self.last_attempt = now
+            self.record('running', reason)
+            from role_runtime import RoleToolbox
+            result = RoleToolbox(shared, 'inventory').call('shop_evidence', {})
+            after = read_evidence(self.root, 'shop', self.clock())
+            previous = data.get('observed_at', -1) if data else -1
+            fresh = (isinstance(result, dict) and result.get('ok') is True
+                     and after and after.get('observed_at', -1) > previous
+                     and observation_age(after, self.clock()) <= 60
+                     and after.get('errors') == [])
+            if not fresh: return self.failed('reader_did_not_confirm_fresh_observations')
+            self.failures = 0
+            self.last_success = self.clock()
+            self.next_attempt = self.monotonic()+20
+            row = self.record('refreshed', reason, observed_at=after['observed_at'])
+            try: opened = supply_timing(after, self.clock()).get('open') is True
+            except (KeyError, ValueError, TypeError): opened = False
+            if opened: self.owner.wake_role('inventory')
+            return row
+        except Exception as error:
+            # No raw exceptions/tool output in operator logs (may contain tokens).
+            return self.failed(type(error).__name__)
+        finally:
+            shared.execution_lock.release()
+
+    def failed(self, reason):
+        self.failures = min(self.failures+1, 3)
+        delay = min(120, 30 * 2**(self.failures-1))
+        self.next_attempt = self.monotonic()+delay
+        return self.record('failed', reason, retry_after_seconds=delay)
+
+    def loop(self):
+        while True:
+            try: self.tick()
+            except Exception:
+                # Even a disk/logging error must not create a busy retry loop.
+                self.next_attempt = self.monotonic()+60
+            time.sleep(5)

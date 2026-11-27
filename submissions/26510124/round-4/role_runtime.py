@@ -1029,6 +1029,9 @@ class MultiRoleMind:
     def loop(self):
         if 'shop' in self.minds:
             threading.Thread(target=self.watch_reservations,name='round4-reservation-watch',daemon=True).start()
+            from observation_refresh import ObservationRefresh
+            self.observation_refresh = ObservationRefresh(self)
+            threading.Thread(target=self.observation_refresh.loop,name='round4-observation-refresh',daemon=True).start()
         names = list(self.minds)
         for name in names[1:]:
             threading.Thread(target=self.minds[name].loop, name="round4-" + name, daemon=True).start()
