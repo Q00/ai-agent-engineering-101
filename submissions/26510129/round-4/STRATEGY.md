@@ -16,17 +16,17 @@ wallets on Maroo). Script: [analysis/market_study.py](analysis/market_study.py).
 | The top shop by sales (yms979): 1,877 deals, 13.0M revenue | wallet +280k |
 | Food that rotted on shelves, all shops | 6.89M credits (more than every shop's profit added up) |
 | Whole market | 85 deals an hour |
-| Top 15 SKUs (eggs, 취나물, 총각김치, 둥굴레차, 시금치 ...) | sold by 30 to 58 shops each, at ~0.65 of list on a unit cost of ~0.50 |
+| Top 15 SKUs (eggs, 취나물, 총각김치, 둥굴레차, 시금치 ...) | sold by 21 to 58 shops each, at ~0.65 of list on a unit cost of ~0.50 |
 | A deal's fee | 1% + 210 credits, so a 2,700 취나물 loses ~9% of its price to fees |
 
 Root causes, from those numbers and from what customers wrote:
 
 1. **Spoilage, not prices, is where the money goes.** Shops buy 24 to 48 h food in lots and throw away more than they
    earn. The leader restocks 2 to 3 units every supply window instead.
-2. **Everyone copies everyone.** About 40 shops stock the same 15 SKUs and cut each other to 0.65 of list.
+2. **Everyone copies everyone.** Dozens of shops stock the same 15 SKUs and cut each other to 0.65 of list.
 3. **The village asks for things few shops hold.** Of 100 households in town, 12 name milk, 10 bread, 10 coffee, 14 fish;
-   7 shops held milk (58 units), 6 held bread (17 units). Laundry detergent, toothpaste and tissue are not in the catalog
-   at all, so nobody can sell them.
+   across all shops only 7 milk SKUs were in stock (58 units) and 6 bread SKUs (17 units). Laundry detergent, toothpaste
+   and tissue are not in the catalog at all, so nobody can sell them.
 4. **Conversations lose sales.** Forum posts: two checkouts with different prices for the same thing; "판매 가능한 물건이
    있다고만 해서 뭘 파는지는 모르겠더라고요"; C grade with 0 h warranty felt "찜찜"; the agent was busy.
 5. **Speed.** In Round 3, shops whose price came from code sold 83 an hour against 25 for shops that asked the model
