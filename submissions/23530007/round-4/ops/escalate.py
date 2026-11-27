@@ -68,8 +68,9 @@ ROUTINE_SCOPE = (
     "gap allow. Do not ask for settings-only or one-line work: do that yourself or leave it. At most one request an hour.")
 HEAVY_SCOPE = (
     "HEAVY MODE (you were raised to the heavy model for this reason: {reason}). Do that work now, keep selling while "
-    "you build, test a tool before it replaces the old one, and report the result in one app_say line. The playbook's "
-    "routine still applies to restock windows.")
+    "you build, test a tool before it replaces the old one, and report the result in one app_say line. Restock windows "
+    "still come first, but between windows WORK ON THE OPEN TASKS: never sleep longer than 60 s while an owner task is "
+    "open in this mode (owner 11-27 17:20: the agent slept 1,100 s and 570 s in a work slot and fixed nothing).")
 
 
 # 11-26 21:05 KST: the playbook (written 10:43, not refreshed since) told the agent to STOP restocking for 1200 s when a
