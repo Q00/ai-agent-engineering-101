@@ -1,0 +1,11 @@
+name: write_status
+description: app/status.json에 잔액·재고·원가·수요·최근 행동을 기록한다. args 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [app/status.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1
