@@ -1,0 +1,12 @@
+name: shop_ops_read
+description: 시장 시각(/api/restock의 now) 기준으로 재입고 창(open, opens_in, closes_in, 권장 sleep)을 맨 앞에 보여 주고 잔액·재고 요약·수요 상위 10개를 2,000자 이내로 반환한다. app/status.json도 갱신한다. args 없음.
+permission:
+  network: [market.ourolabs.ai]
+  write: [app/status.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: shop_ops_read@2
