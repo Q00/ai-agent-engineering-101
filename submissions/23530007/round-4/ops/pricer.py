@@ -225,6 +225,10 @@ def run(cfg, dry=False):
                     if isinstance(row.get(k), (int, float)):
                         row[k] = round(min(1.0, row[k] + over), 3)
                 row["over"] = over
+        # 11-27 (user: "계란 가격 맞추기"): the owner's match targets (price.match_owner) override the rival-derived ones
+        for s_, row_ in (price.get("match_owner") or {}).items():
+            if isinstance(row_, dict):
+                new_match[s_] = dict(row_)
         old_match = price.get("match") or {}
         moved = [s for s in set(new_match) | set(old_match)
                  if abs(float((new_match.get(s) or {}).get("*") or 0) - float((old_match.get(s) or {}).get("*") or 0)) >= 0.02
