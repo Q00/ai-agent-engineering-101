@@ -115,16 +115,22 @@ def build(cfg, now=None):
     # the unit's life left (fraction of shelf life) met the customer's fresh_min (market customer_fresh), 2% when it did
     # not, 0% for customers with no known bar. The handler reads c_fit {customer: fresh_min} and shows a C unit only when
     # its fraction left is >= that value
-    c_fit, c_shelf_h = {}, {}
+    c_fit, c_shelf_h, c_buyers = {}, {}, set()
     try:
         db2 = sqlite3.connect(f"file:{cfg['state_dir']}/market.db?mode=ro", uri=True)
         c_fit = {n: round(float(m), 3) for n, m in db2.execute("select name, fresh_min from customer_fresh where fresh_min is not null")}
         # fresh_min is life left / the catalog shelf hours (ops/customers.py), not / time since our supply
         c_shelf_h = {k: h for k, h in db2.execute("select sku, shelf_hours from catalog") if h}
+        # 11-27 23:20 (owner approved): every customer who bought grade C at any shop in 48 h (C buyers shown a C line
+        # bought from us 29% vs 14% without); the handler shows them the C line even under their freshness bar
+        for (x,) in db2.execute("select data from ledger where kind='settle' and ts>=?", (now - 48 * 3600,)):
+            x = json.loads(x)
+            if x.get("grade") == "C" and x.get("buyer"):
+                c_buyers.add(x["buyer"])
         db2.close()
     except Exception:  # noqa: BLE001
         pass
-    out = {"built_at": int(now), "messages": len(reqs), "c_fit": c_fit, "c_shelf_h": c_shelf_h,
+    out = {"built_at": int(now), "messages": len(reqs), "c_fit": c_fit, "c_shelf_h": c_shelf_h, "c_buyers": sorted(c_buyers),
            "intents": [{"key": k, "pattern": p, "rule": rule, "n": counts[k]} for k, p, rule in INTENTS],
            "never": NEVER, "not_product_words": NOT_PRODUCT_WORDS, "meal_hint": MEAL_HINT,
            # 11-27 19:55: the handler answered the whole message with not_in_market_reply when any of these words
