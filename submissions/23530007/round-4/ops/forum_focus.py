@@ -226,8 +226,13 @@ def build(cfg, now=None):
     order2 = list(dict.fromkeys(core + by_need + by_sales))
     core_draft, pm_core = fit("[yms979] ", order2, ctail + " — 없는 건 없다고 말씀드려요. 첫 답에 결제서", dated)
     fc = P.get("forum_core") or {}
+    core_text = core_draft if fc.get("approved") else ""
+    if core_text and not pm_core:
+        # 11-28 (unattended): no A/B unit passed the price checks, so the sign would name no item. Fall back to the
+        # approved A/B signs; with nothing to name, post nothing rather than an empty sign.
+        core_text, pm_core = (mix, pm_mix) if pm_mix else (abtext, pm_ab) if pm_ab else ("", {})
     out = {"built_at": int(now), "in_town": len(town), "due_in_town": sum(1 for n in town if due.get(n)),
-           "text": text, "ab_text": abtext, "ab_mix": mix, "core_draft": core_draft, "core_text": core_draft if fc.get("approved") else "",
+           "text": text, "ab_text": abtext, "ab_mix": mix, "core_draft": core_draft, "core_text": core_text,
            # retired keys stay empty so the sign tool's rotation skips them
            "clear_text": "", "leader_text": "", "combo_text": "", "new_text": "", "dispose_text": "", "fresh_draft": "",
            # sku -> A/B price each text prints; the sign tool saves the posted map and the handler holds quotes at or
