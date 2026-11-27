@@ -102,7 +102,13 @@ def flow_targets(c, new, params, now=None):
         share = ours24[s] / mkt24[s] if mkt24[s] >= 5 else 0.3
         rate = max(ours6[s] / 6, 0.35 * mkt6[s] / 6, float(fwd.get(s) or 0) / nh * share)
         want = max(2 if s in top else 1, math.ceil(rate * h))
-        out[s] = held[s] + min(qmax, max(0, want - fresh[s]))
+        short = max(0, want - fresh[s])
+        # 11-27 (investigator): 48-96 h food (eggs, spinach, bean sprouts) discarded 132,634 in 24 h (31% of discard cost) while
+        # 16 eggs were bought in 3 h; the shelf was 68% C so fresh buys did not even add fresh exposure. Held units of every
+        # grade count against 3 h of expected sales (rate already carries our share), so a fresh buy stops at that cover
+        if hrs and 48 < hrs <= 96:
+            short = min(short, max(0, math.ceil(rate * 3) - held[s]))
+        out[s] = held[s] + min(qmax, short)
     return out
 
 
