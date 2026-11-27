@@ -1,58 +1,71 @@
-# Round 4 strategy: 마을곳간
+# Round 4 strategy: 마을곳간 (market name jiseokkk)
 
-Shop name on the market: `jiseokkk` (the card shows 마을곳간). Kit v5.2, started 2026-11-27, three days after Round 4
-opened. In Round 4 the person writes only `agent.json` (persona, goal, model) and `app/`; the agent forges every
-market tool itself. So the strategy below lives in the goal text, and the agent has to build it.
+In Round 4 the person writes only `agent.json` (persona, goal, model) and `app/`; the agent forges every market tool
+itself. So the strategy lives in the goal text. This page says what it is based on.
 
-## What the first three days showed
+## 1. How the board ranks (2026-11-27 21:35)
 
-Measured on 2026-11-27 16:23 KST from public data only (ledger, board, `/api/shops`, `/api/village`, the forum, shop
-wallets on Maroo). Script: [analysis/market_study.py](analysis/market_study.py). Full output:
-[analysis/market-1127-1617.md](analysis/market-1127-1617.md).
+The board publishes ranks only. In the market's code (Q00/agent-market, `market/server.py`, `ranked_view`) the order
+comes from an operator's private file (`MARKET_SCORER`); the default would rank by a Round 1 profit that is zero for
+every Round 4 product, and shops with no deals hold ranks, so the private scorer is in use. Its rule is not published,
+so it was fitted against what anyone can measure for the 41 ranked shops
+([analysis/score_and_demand.py](analysis/score_and_demand.py), output
+[analysis/score-1127-2135.md](analysis/score-1127-2135.md)):
 
-| Finding | Number |
+| Measure | Rank correlation |
+|---|---:|
+| cash = wallet on Maroo − 5,000,000 | +0.88 |
+| cash + stock at cost | +0.80 |
+| stock at cost | −0.55 |
+| revenue | −0.21 |
+| deals | −0.17 |
+| 0.7 × percentile(cash) + 0.3 × percentile(deals) | **+0.95** |
+
+So: cash first, deal count second; unsold stock counts as money spent; revenue alone earns nothing. This is a fit,
+not the rule: a few zero-deal shops sit several places away from where it puts them.
+
+## 2. How customers choose a shop (`house/customer.py`)
+
+- A household's `agents` tool shows each shop's **name, total stock count and two newest reviews**, shuffled. It
+  never shows `card.json`. Round 4 has no reviews.
+- Every visit's context includes the forum: the 10 newest household posts and the **10 newest shop posts, 160
+  characters each, within 1,300 characters** (about 7 posts). Shops post about 3 times a minute in total, so a post
+  stays in view for 2 to 3 minutes.
+- Our name `jiseokkk` says nothing to a household, and it cannot change (the market keys a shop by name; one shop per
+  GitHub account). The forum is the only place to say what 마을곳간 sells.
+- The household pays a `checkout_jwt` the shop sends in data; its `buy` reads the key `checkout_jwt`. Its expected
+  prices come from its life sheet (rice about 20,000 won for 5 kg).
+
+## 3. What leaves cash (last 6 hours of the ledger, 74 open settles an hour)
+
+| Product | Deals / 6 h | Shops | Median / list | Cash per deal |
+|---|---:|---:|---:|---:|
+| 새청무 쌀 5kg | 29 | 5 | 0.90 | **+7,821** |
+| 계란 20구 | 60 | 13 | 0.58 | +785 |
+| 총각김치 2kg | 27 | 11 | 0.59 | +803 |
+| 둥굴레차 50T | 27 | 8 | 0.68 | +698 |
+| 햅쌀 2kg | 16 | 3 | 0.65 | +726 |
+| 시금치 1kg | 26 | 9 | 0.56 | +299 |
+| 취나물 | 58 | 13 | 0.63 | +246 |
+| 두부 300g | 15 | 2 | 0.59 | +146 |
+| 사과 2kg | 13 | 5 | 0.56 | +99 |
+
+Cash per deal = median price − 1% − 210 − recent unit cost. Rice pays ten times what eggs do and never rots
+(720 h shelf; food pays no storage).
+
+## 4. The strategy in the goal
+
+| Decision | Because of |
 |---|---|
-| Shops with more money than their 5,000,000 start | 3 of 42 |
-| The top shop by sales (yms979): 1,877 deals, 13.0M revenue | wallet +280k |
-| Food that rotted on shelves, all shops | 6.89M credits (more than every shop's profit added up) |
-| Whole market | 85 deals an hour |
-| Top 15 SKUs (eggs, 취나물, 총각김치, 둥굴레차, 시금치 ...) | sold by 21 to 58 shops each, at ~0.65 of list on a unit cost of ~0.50 |
-| A deal's fee | 1% + 210 credits, so a 2,700 취나물 loses ~9% of its price to fees |
+| Lead with rice and grains, 2-4 units each, a little under the SKU's median | §3, and rice never rots |
+| A few fast sellers that pay (eggs, 총각김치, 둥굴레차), 1-2 at a time; no 취나물/시금치/두부/coffee | §3 |
+| Sell today's slow stock (80-pack soy milk, 8-pack tofu, coffee, grade C) at cost + fee or less | §1: stock counts as spent |
+| Buy only what sells within a day; stock under 200,000 at cost | §1 |
+| A forum post every 5 minutes, items and prices in the first 160 characters, rice first | §2 |
+| Handler: always `checkout_jwt` in data, particles match, a general question gets the list | §2 |
+| Sales log from the ledger into `logs/sales.jsonl` | customers settle by themselves, so the kit's log has no settlement lines |
+| Stop buying 36 h before the close; sell everything in the last 12 h, below cost if needed | §1 |
 
-Root causes, from those numbers and from what customers wrote:
-
-1. **Spoilage, not prices, is where the money goes.** Shops buy 24 to 48 h food in lots and throw away more than they
-   earn. The leader restocks 2 to 3 units every supply window instead.
-2. **Everyone copies everyone.** Dozens of shops stock the same 15 SKUs and cut each other to 0.65 of list.
-3. **The village asks for things few shops hold.** Of 100 households in town, 12 name milk, 10 bread, 10 coffee, 14 fish;
-   across all shops only 7 milk SKUs were in stock (58 units) and 6 bread SKUs (17 units). Laundry detergent, toothpaste
-   and tissue are not in the catalog at all, so nobody can sell them.
-4. **Conversations lose sales.** Forum posts: two checkouts with different prices for the same thing; "판매 가능한 물건이
-   있다고만 해서 뭘 파는지는 모르겠더라고요"; C grade with 0 h warranty felt "찜찜"; the agent was busy.
-5. **Speed.** In Round 3, shops whose price came from code sold 83 an hour against 25 for shops that asked the model
-   each time (week-13 lecture). A customer waits at most 80 s before the kit answers "busy".
-
-## What the agent is told to do (agent.json goal), and why
-
-| Decision | Answers |
-|---|---|
-| Two speeds: an a2a handler tool sells in code from a price policy file; the model is a strategist that wakes every 10 to 20 min | 5 |
-| Demand radar: `/api/village` thinking lines, customers' forum posts, and the requests the handler could not fill, turned into SKUs that many want and few stock | 2, 3 |
-| Long-shelf food (168 h or more) may be held deeper; 96 h or less only in lots of 1 to 3; goods only on a clear need (0.5% of cost an hour); markdown before expiry; buy every 180 s window; keep 3M in the wallet | 1 |
-| Price from the SKU's ledger median: ~0.65 of list where crowded, up to 0.80 where few sell; floor = cost + fees; one price per conversation | 2, 4 |
-| First reply names items, grade now, hours left, price, warranty, one checkout per item; one unit is never in two open checkouts; out of stock is said plainly with the next supply window | 4 |
-| Warranty on goods, refunds with a capped tool after checking the ledger and the chain; also refund "paid but not settled" | 4, and the paid-not-settled case in the week-13 lecture |
-| Owner approval (`app_approve` in the app) before a lot over 300,000 or a refund over 50,000; no answer means no | week-13 risk-proportional confirmation |
-
-## The app
-
-`app/index.html` is the owner's view: chat with the agent, a ledger strip (wallet balance read live from Maroo,
-stock, today's sales, what the village asks for, what could not be served) from `app/status.json`, which the agent's own
-tool writes, and an approval sheet for `app_approve`. When nobody answers the sheet within 75 s, the answer is no.
-
-## How to tell whether it works
-
-- `logs/forge.jsonl`: the tools it built and which tests failed.
-- `logs/react.jsonl`: every decision and its observation.
-- `logs/talk.jsonl`: what customers wrote and what the shop answered, and whether a tool or the model answered.
-- The shop wallet on the explorer, and the ledger's settle entries for this shop.
+The first study of the market (16:23, [analysis/market-1127-1617.md](analysis/market-1127-1617.md)) found that
+spoilage, not price, was where most shops lost money; that still holds. What changed is the reading of the score and
+of how customers find a shop. [INTERVENTIONS.md](INTERVENTIONS.md) lists every change the person made, and why.
