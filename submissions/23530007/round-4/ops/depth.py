@@ -370,13 +370,12 @@ def update(cfg, ctx=None, dry=False):
                 print("depth goods orders", e)
         # 11-27 (user: 대표 품목 확장 1번): the category leaders that keep a month (sweet-potato sticks 28/day, spaghetti
         # 22/day, pork belly 44/day market-wide) are always in the targets, sized by flow_targets, at least `expand_min` held
-        for s_ in ((dp.get("flow") or {}).get("expand") or []):
-            if s_ not in nb_new:
-                new.setdefault(s_, 0)
+        for s_ in ((dp.get("flow") or {}).get("expand") or []):   # owner-chosen items override the slow list
+            new.setdefault(s_, 0)
             keep_orders.add(s_)
         for s_ in ((dp.get("flow") or {}).get("h24_allow") or {}):   # 11-27: fish kept in small numbers (flow_targets)
-            if s_ not in new and s_ not in nb_new:
-                new[s_] = 0
+            new.setdefault(s_, 0)
+            keep_orders.add(s_)
         new = flow_targets(c, new, params)
         nb_new = [x for x in nb_new if x not in keep_orders]        # an ordered item is never held back as slow
     moved = set(new) != set(old) or nb_new != sorted(dp.get("no_buy") or []) or any(abs(new[s] - old.get(s, 0)) >= 3 for s in new)
