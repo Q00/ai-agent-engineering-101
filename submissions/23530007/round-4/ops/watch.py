@@ -675,7 +675,10 @@ class Watch:
             if key in self.found and self.found[key][0] in ("crit", "warn"):
                 why.append(label)
         if why:
-            escalate.up(" / ".join(dict.fromkeys(why)))
+            # 11-28: the guard in escalate.up decides (ops/escalate.py allowed): the owner always, a broken handler or
+            # tool inside the budget pace, everything else (stalled sales, kit down, complaints) stays an alert
+            owner = "사장이 앱에서 말을 걸음" in why
+            escalate.up(" / ".join(dict.fromkeys(why)), source="owner" if owner else "auto")
         escalate.check()
 
     def check_market_position(self, status):
@@ -707,13 +710,11 @@ class Watch:
                 mp["shelf_text"] = (f"진열 {mine}개 < 목표 {target}개 (가장 많은 경쟁 가게 {rivals[0][1]} {rivals[0][0]}개) → 손님은 가게를 "
                                     "고를 때 재고 개수를 봄. 에이전트에게 채우라고 알림")
                 self.alert("shelf", "warn", mp["shelf_text"])
-                if time.time() - mp.get("shelf_esc", 0) > 3 * 3600:   # 11-25: a standing alarm held Opus for 16 h ($5/h)
-                    mp["shelf_esc"] = time.time()
-                    escalate.up(f"진열 부족: {mine}/{target}개")
+                # 11-28: no heavy model for a low shelf (restock is routine work; the alarm held Opus for 16 h on 11-25)
                 self.wake_auditor(f"진열 부족 {mine}/{target}개")
                 if time.time() - mp.get("shelf_told", 0) > 3600:
                     mp["shelf_told"] = time.time()
-                    self.tell_agent(escalate_why="진열 부족", text=(
+                    self.tell_agent(text=(
                         f"[운영 감시] 진열이 {mine}개로 목표 {target}개보다 적습니다(가장 많은 경쟁 가게 {rivals[0][1]}: {rivals[0][0]}개). "
                         "다음 창에서 원가 4,000원 미만의 빨리 팔리는 식재료를 SKU당 3~4개씩 사서 목표 개수까지 채우세요. "
                         "pulse가 /api/shops로 경쟁 가게 개수를 읽어 params.shelf 기준으로 목표 개수를 계산하게 되어 있는지도 확인하세요."))
@@ -722,13 +723,11 @@ class Watch:
         share1 = m.get("share_1h")                       # the last 60 minutes (not the clock hour)
         last = {"market": m.get("market_deals_1h") or 0}
         mp["share_text"] = None
-        if share3 is not None and (m.get("market_deals_3h") or 0) >= 30 and (share3 < 0.40 or (share1 is not None and last.get("market", 0) >= 15 and share1 < share3 / 2)):
+        if share3 is not None and (m.get("market_deals_3h") or 0) >= 30 and (share3 < float((params.get("alarms") or {}).get("share_3h", 0.12)) or (share1 is not None and last.get("market", 0) >= 15 and share1 < share3 / 2)):
             mp["share_text"] = (f"판매 점유율 하락: 3시간 {share3:.0%}" + (f", 이번 시간 {share1:.0%}" if share1 is not None else "")
-                                + " → 전략가를 지금 깨우고 무거운 모델로 대응 (경쟁 가게 진열·가격 확인)")
+                                + " → 경보만 (모델을 올리지 않음). ops/brief.py 로 진열·가격을 확인")
             self.alert("share", "warn", mp["share_text"])
-            if time.time() - mp.get("share_esc", 0) > 3 * 3600:     # the roles (auditor, strategist) work on share; the agent needs Opus once
-                mp["share_esc"] = time.time()
-                escalate.up(mp["share_text"][:80])
+            # 11-28: no heavy model for share (4 switches in 72 h, nothing the agent could fix); the alert stays
             self.wake_auditor(mp["share_text"][:80])
             if time.time() - mp.get("share_woke", 0) > 3 * 3600:
                 mp["share_woke"] = time.time()
@@ -1438,7 +1437,10 @@ class Watch:
         # breaks the owner's rule that no forum text goes out unseen (it tried at 21:11; only a 429 stopped it), and woke it
         # 14 times to refuse. price_gap tasks made the agent cap quotes at the latest single rival sale (a2a_price v10, a
         # margin leak; price was not the share problem). Both stay alerts and findings, not agent tasks.
-        no_task = ("forum", "price_gap")
+        # 11-28 (owner away): restock_blocked told the agent to buy "outside the budget" for a line it could not name
+        # ("? 0/8개"); complaints asked it to find why payments were refused - every checkout we issue verifies against
+        # our wallet (operator check 11-28), so there is nothing in our tools to fix. Alerts only.
+        no_task = ("forum", "price_gap", "restock_blocked", "complaints")
         for f in r["findings"]:
             act = f.get("action") or {}
             if str(f.get("id", "")).startswith(no_task):
@@ -1543,7 +1545,8 @@ class Watch:
             for x in market_db.jsonl(self.dir / "logs" / "llm_usage.jsonl")[-4000:]:
                 if float(x.get("ts") or 0) >= day0:
                     spent += float(x.get("cost_usd") or x.get("usd") or 0)
-            budget_ok = spent + float(esc.get("reserve_usd", 5)) <= float(esc.get("daily_usd", 33.33))
+            import llm_pace                                  # 11-28: the pace to the close, not a fixed daily figure
+            budget_ok = llm_pace.heavy_ok(now) and spent + float(esc.get("reserve_usd", 5)) <= float(esc.get("daily_usd", 33.33))
             gap_ok = now - tk.get("slot_end", 0) >= float(esc.get("min_gap_min", 60)) * 60
             starving = owner_open and now - tk.get("slot_at", 0) >= float(esc.get("starve_h", 3)) * 3600
             grant = float(esc.get("grant_now") or 0) > tk.get("grant_seen", 0)
@@ -1571,7 +1574,8 @@ class Watch:
             tk["slot_at"] = now
             pick = tool[:2]
             ids = ", ".join(f"#{t['id']}" for t in pick)
-            escalate.up(f"도구 과제 작업 시간 (40분): {ids}. 순서대로, 테스트 후 적용", minutes=40)
+            if escalate.up(f"도구 과제 작업 시간 (40분): {ids}. 순서대로, 테스트 후 적용", minutes=40, source="slot").get("denied"):
+                return                                       # no heavy model (budget pace): the tasks wait, nothing is sent
             full = {t["id"]: t for t in tasks.load(self.cfg)}
             body = "\n\n".join(tasks.task_message(full.get(t["id"], t)) for t in pick)
             self.tell_agent(f"[운영 작업시간] 지금부터 40분은 무거운 모델입니다. 아래 도구 과제를 순서대로 처리하고, 끝나면 결과를 한 줄로 알려 주세요.\n\n{body}")
@@ -1605,11 +1609,15 @@ class Watch:
             self.tell_agent("[운영 감시 · 긴급] 방금 반영한 응대 도구 뒤 손님 말투 시험이 "
                             f"{prev} → {r['passed']}/{r['total']}로 떨어졌습니다. 그 도구를 지금 직전 판으로 되돌리세요(tools/.deprecated). "
                             "실패: " + " / ".join(f"'{c['q']}': {', '.join(c['why'])}" for c in bad[:5]))
-        if bad:
-            text = ("[사장 지시 · 손님 말투 시험 실패, 자동] ops/phrase_test.py 가 손님처럼 물었을 때 틀린 답: "
-                    + " / ".join(f"'{c['q']}' → {', '.join(c['why'])} (답: {c.get('said', '')[:80]})" for c in bad[:6])
+        # 11-28: a slow answer alone (one 6 s reply) is not a tool bug, and the automatic task no longer carries the
+        # owner's mark ("[사장"): it must not outrank the owner's own tasks or open a heavy slot as a starving owner task
+        wrong = [c for c in bad if any(not str(y).startswith("느림") for y in c["why"])]
+        if wrong:
+            text = ("[운영 감시 · 손님 말투 시험 실패, 자동] ops/phrase_test.py 가 손님처럼 물었을 때 틀린 답: "
+                    + " / ".join(f"'{c['q']}' → {', '.join(c['why'])} (답: {c.get('said', '')[:80]})" for c in wrong[:6])
                     + ". 각 문장을 응대 도구 시험에 넣고 고치세요. 확인: 다음 손님 말투 시험 전부 통과.")
             tasks.add(self.cfg, text, "phrases_ok", {}, by="operator", tell=lambda m: self.tell_agent(m))
+        if bad:
             self.alert("phrases_fail", "warn", f"손님 말투 시험 {r['passed']}/{r['total']}: " + "; ".join(c["q"] for c in bad[:4]), push=False)
 
     def check_card(self):

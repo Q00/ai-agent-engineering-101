@@ -619,7 +619,11 @@ def loop(cfg, dry):
                 st = S.read_json(cfg["state_dir"] / "brain_state.json", {})
             st = S.read_json(cfg["state_dir"] / "brain_state.json", {})
             awhy = st.pop("auditor_wake", None)               # watch.py wakes the auditor on a share or shelf alarm
-            if now - st.get("auditor_at", 0) >= AUDITOR_EVERY or (awhy and now - st.get("auditor_at", 0) >= 3600):
+            # 11-28 (owner away, a big batch of changes just went in): roles.auditor false = no model changes numbers,
+            # opens tasks or starts A/B tests by itself; the code loops (depth, pricer, selfcheck, guard) keep running
+            if roles.get("auditor") is False:
+                pass
+            elif now - st.get("auditor_at", 0) >= AUDITOR_EVERY or (awhy and now - st.get("auditor_at", 0) >= 3600):
                 st["auditor_at"] = now
                 S.write_json_atomic(cfg["state_dir"] / "brain_state.json", st)
                 print(f"[brain] {S.now_kst():%H:%M} auditor ({awhy or 'schedule'})", flush=True)
@@ -637,6 +641,8 @@ def loop(cfg, dry):
             try:                                              # the investigator: headless Claude Code on the raw data (ops/investigate.py)
                 import investigate
                 iwhy = investigate.due(cfg)
+                if roles.get("investigator") is False:       # 11-28: no headless investigation while the owner is away
+                    iwhy = None
                 if iwhy and not dry:
                     print(f"[brain] {S.now_kst():%H:%M} investigator ({iwhy})", flush=True)
                     iv = investigate.run(cfg, iwhy)

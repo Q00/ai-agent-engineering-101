@@ -147,10 +147,69 @@ def set_model(model, reason):
     return True
 
 
-def up(reason, minutes=HOLD, path=None):
-    """An event that needs the heavy model: switch now (or keep it) and hold it for `minutes` from now."""
+# 11-28 (owner away: "내가 없어도 잘 돌아갈지"): only events the heavy model can actually fix may call it by themselves,
+# and only while the budget lasts to the close (ops/llm_pace.py). In 72 h the automatic switches were: probe failed 10,
+# wallet/ledger mismatch 5, share fell 4, shelf low, strategist 2 - the agent can fix none of the last four by
+# thinking harder, and each held Opus for 30 min ($3-6). Those stay alerts. source: "owner" (ops/tell.py, the owner
+# in the app) always passes; "slot" (the tool-task work slot, guarded in watch.check_tasks) needs the budget pace;
+# "auto" needs AUTO_ALLOW, the pace, at most params.escalation.auto.max_per_day a day and min_gap_min apart.
+AUTO_ALLOW = re.compile(r"응대 도구 장애|시험 문의에 응대가 실패|도구 실행 실패|도구 테스트 3번 연속 실패")
+
+
+def allowed(reason, source, st, now):
+    """(ok, why not) for one call of the heavy model."""
+    if source == "owner":
+        return True, ""
+    try:
+        import llm_pace
+        pace_ok = llm_pace.heavy_ok(now)
+    except Exception:  # noqa: BLE001
+        pace_ok = False
+    if not pace_ok:
+        return False, "budget pace (ops/llm_pace.py)"
+    if source == "slot":
+        return True, ""
+    try:
+        au = ((json.loads((OPS / "params.json").read_text(encoding="utf-8")) or {}).get("escalation") or {}).get("auto") or {}
+    except (OSError, ValueError):
+        au = {}
+    if au.get("on") is False:
+        return False, "params.escalation.auto.on is false"
+    if not AUTO_ALLOW.search(reason or ""):
+        return False, "not an event the heavy model can fix (alert only)"
+    day0 = now - ((now + 9 * 3600) % 86400)
+    autos = [t for t in (st.get("auto_ups") or []) if t >= day0]
+    if len(autos) >= int(au.get("max_per_day", 2)):
+        return False, f"{len(autos)} automatic slots today already"
+    if autos and now - max(autos) < float(au.get("min_gap_min", 180)) * 60:
+        return False, "the last automatic slot was under min_gap_min ago"
+    return True, ""
+
+
+def up(reason, minutes=HOLD, path=None, source="auto"):
+    """An event that needs the heavy model: switch now (or keep it) and hold it for `minutes` from now.
+    Returns the state; st["denied"] says why when the guard (allowed) kept the routine model."""
     st = read(path)
     now = time.time()
+    ok, why_not = allowed(reason, source, st, now)
+    if not ok:
+        seen = st.setdefault("denied_seen", {})
+        key = re.sub(r"[\d#:%/ ]+", "", reason or "")[:40]
+        if now - seen.get(key, 0) >= 3600:              # one log line an hour per kind of event
+            seen[key] = now
+            for k in [k for k, t in seen.items() if now - t > 86400]:
+                seen.pop(k)
+            write(st, path)
+            try:
+                with open(R4 / "logs" / "model_denied.jsonl", "a", encoding="utf-8") as f:
+                    f.write(json.dumps({"ts": int(now), "denied": reason[:200], "why": why_not, "source": source},
+                                       ensure_ascii=False) + "\n")
+            except OSError:
+                pass
+        st["denied"] = why_not
+        return st
+    if source == "auto":
+        st["auto_ups"] = ([t for t in (st.get("auto_ups") or []) if t >= now - 2 * 86400] + [now])[-20:]
     st["until"] = max(st.get("until", 0), now + minutes * 60)
     st["reasons"] = ([{"ts": int(now), "why": reason[:200]}] + list(st.get("reasons") or []))[:12]
     if st.get("level") != "heavy":
@@ -186,7 +245,7 @@ def main():
     ap.add_argument("--minutes", type=float, default=HOLD)
     a = ap.parse_args()
     if a.cmd == "up":
-        st = up(a.reason, a.minutes)
+        st = up(a.reason, a.minutes, source="owner")       # by hand = the owner's call
     elif a.cmd == "down":
         st = down(a.reason)
     else:

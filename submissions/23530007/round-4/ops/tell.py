@@ -40,7 +40,7 @@ def main():
         try:
             sys.path.insert(0, str(Path(__file__).resolve().parent))
             import escalate
-            escalate.up("사장 지시: " + text[:120])
+            escalate.up("사장 지시: " + text[:120], source="owner")
         except Exception as e:
             print(f"[tell] 모델 올리기 실패 ({type(e).__name__}), 지시는 그대로 보냄")
     key_file = Path(a.dir) / ".kit" / "app.key"
