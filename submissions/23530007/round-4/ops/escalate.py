@@ -142,6 +142,7 @@ def set_model(model, reason):
 # thinking harder, and each held Opus for 30 min ($3-6). Those stay alerts. source: "owner" (ops/tell.py, the owner
 # in the app) always passes; "slot" (the tool-task work slot, guarded in watch.check_tasks) needs the budget pace;
 # "auto" needs AUTO_ALLOW, the pace, at most params.escalation.auto.max_per_day a day and min_gap_min apart.
+EMERGENCY = re.compile(r"응대 도구 장애|시험 문의에 응대가 실패")
 AUTO_ALLOW = re.compile(r"응대 도구 장애|시험 문의에 응대가 실패|도구 실행 실패|도구 테스트 3번 연속 실패")
 
 
@@ -154,7 +155,10 @@ def allowed(reason, source, st, now):
         pace_ok = llm_pace.heavy_ok(now)
     except Exception:  # noqa: BLE001
         pace_ok = False
-    if not pace_ok:
+    # a handler that does not answer customers stops every sale: it may call the heavy model even over the budget
+    # pace (still at most max_per_day a day and min_gap_min apart; the proxy's daily cap downgrades beyond that)
+    emergency = source == "auto" and bool(EMERGENCY.search(reason or ""))
+    if not pace_ok and not emergency:
         return False, "budget pace (ops/llm_pace.py)"
     if source == "slot":
         return True, ""
