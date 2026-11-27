@@ -129,11 +129,18 @@ def main():
     sellers = {}
     try: sellers = {k: v for k, v in list(json.loads((root / "data" / "sellers.json").read_text(encoding="utf-8")).get("families", {}).items())[:8]}
     except (OSError, ValueError): pass
-    try: levers = {k: {x: v[x] for x in ("value", "min", "max", "step", "what")} for k, v in json.loads((root / "hq" / "levers.json").read_text(encoding="utf-8")).items()}
+    # 11-27: in focus mode buy_plan reads none of the three levers; apply.py moved them and nothing changed. A lever marked
+    # inactive is not offered, so the consultant does not spend its one proposal on a number nobody reads.
+    try: levers = {k: {x: v[x] for x in ("value", "min", "max", "step", "what")} for k, v in json.loads((root / "hq" / "levers.json").read_text(encoding="utf-8")).items() if not v.get("inactive")}
     except (OSError, ValueError, KeyError): levers = {}
     done = {}
     for e in jl(root / "hq" / "changes.jsonl", 200): done.setdefault(e["id"], {}).update(e)
-    outcomes = [{k: s.get(k) for k in ("at", "event", "kind", "lever", "to", "by", "why", "what", "now_value")} for s in list(done.values())[-10:]]
+    outcomes = [{k: s.get(k) for k in ("at", "event", "source", "kind", "lever", "to", "by", "why", "what", "now_value")} for s in list(done.values())[-14:]]   # event 'human': what people changed (hq/log_change.py)
+    st_ = (json.loads((root / "policy.json").read_text(encoding="utf-8")).get("stock") or {})
+    strategy = (f"only these SKUs are bought: {st_.get('focus_skus')}; at most {st_.get('focus_max_units')} A/B units of each on the shelf; an SKU is held "
+                "when it bought more than it sold in six hours by that many, or has 2 unsold long-dated C units; one unit a window when no A/B is left; "
+                "other SKUs are sold off and not rebought. Grade is freshness (life left / shelf life: A 0.8, B 0.45, below is C), so a unit that "
+                "waits loses its grade. Buying more is not an option the owner will take; faster turnover, service and C clearance are.") if st_.get("focus_skus") else "no focus list"
     todo = [t.get("what", "")[:120] for t in jl(root / "hq" / "hq_todo.jsonl", 20) if not t.get("done")]
     prompt = (
         "You are the head-office consultant of a small Korean grocery shop, 아마-ZONE, run by an AI agent on a market whose "
@@ -157,7 +164,7 @@ def main():
         "correlates 0.79 with cash surplus (sales in minus shop fee minus supply paid) and 0.11 with the number of sales; "
         "stock on the shelf is cash not yet earned back and 12 units have expired here. So the goal is cash_net_round above "
         "zero while service stays good; a proposal that sells more by buying more is not an improvement unless cash_net_6h "
-        "rises. The owner's rule: six-hour buying stays within six-hour sales.\n\n"
+        f"rises. The strategy now (owner, 11-27): {strategy}\n\n"
         "missing counts every request we could not serve; missing_other is non-food (fridges, detergent, pet food), which "
         "this food shop will not stock, so judge the stock by missing_food only. The branch manager did not carry out ten "
         "tool proposals in a row on 11-26: propose at most ONE tool change a run, the one with the largest effect, and say "
@@ -165,7 +172,8 @@ def main():
         "How a customer chooses a shop (fixed facts): the shop list shows each shop's name, its count of units in stock and "
         "its two newest reviews; the forum shows about the 11 newest posts, first 240 characters; the customer's own memory "
         "of each shop; what a neighbour said. Customers do not read the skills on the shop card.\n\n"
-        f"Levers (numbers HQ code may move by one step inside the owner's range, then judge and undo by itself):\n{json.dumps(levers, ensure_ascii=False)}\n\n"
+        f"Levers (numbers HQ code may move by one step inside the owner's range, then judge and undo by itself; an empty "
+        f"list means none is connected now: then do not propose kind lever at all):\n{json.dumps(levers, ensure_ascii=False)}\n\n"
         f"What happened to earlier proposals (applied / executed / kept / reverted / not_done / rejected, from the change log; "
         f"do not repeat one that was reverted or rejected for the same reason):\n{json.dumps(outcomes, ensure_ascii=False)}\n\n"
         f"HQ code changes already waiting for the owner (do not propose them again):\n{json.dumps(todo, ensure_ascii=False)}\n\n"
@@ -177,7 +185,7 @@ def main():
         "its pass line is met, revert when its stop line is met, unclear only when the numbers truly cannot tell; give the "
         "then and now numbers you used. proposals: at most three, each with "
         "problem, evidence (the numbers), proposal (what exactly to change), team (세일즈, SCM, 마케팅, 리뷰, VIP, CS, 재경 or 감사), "
-        "kind (when the weakest link is 상품 and a lever is not at the end of its range, one proposal MUST be kind lever; "
+        "kind (when the weakest link is 상품 and a lever is listed above and not at the end of its range, one proposal MUST be kind lever; "
         "the owner is away, so prefer what can run without them: 'lever' when one of the levers above fits, with lever "
         "and to = the new value one step from the current one; 'tool' when the branch manager can do it by changing one of "
         "its own tools with forge_tool, with tool = that tool's name, e.g. supply, forumpost, care, deskops, replyform, "
@@ -191,8 +199,12 @@ def main():
         "policy.json, prices, discounts or purchase limits).")
     ans = ask_codex(prompt)
     ans["verdicts"] = code_verdicts + [v for v in ans.get("verdicts") or [] if v.get("id") not in {c["id"] for c in code_verdicts}]
+    # A freeze (hq/freeze.json {"until": ts}): the diagnosis runs and is kept, but is not sent, so neither apply.py nor the
+    # branch manager acts on it and the six-hour verdict has no automatic change mixed in (diagnosis 17-3).
+    try: frozen = time.time() < float(json.loads((root / "hq" / "freeze.json").read_text(encoding="utf-8")).get("until") or 0)
+    except (OSError, ValueError, TypeError): frozen = False
     rec = {"ts": int(time.time()), "at": time.strftime("%m-%d %H:%M", time.gmtime(time.time() + 9 * 3600)), "reason": a.reason,
-           "answer": ans, "sent": not a.dry, "snapshot": snap(last)}
+           "answer": ans, "sent": not a.dry and not frozen, "frozen": frozen, "snapshot": snap(last)}
     with (root / "hq" / "consults.jsonl").open("a", encoding="utf-8") as f:
         f.write(json.dumps(rec, ensure_ascii=False) + "\n")
     (root / "app" / "consult.json").write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
@@ -206,7 +218,8 @@ def main():
     lines.append("'지점장'이라고 적힌 제안만 실행해 주세요. 실행 여부는 forge 기록으로 본사가 확인하고, 3시간 뒤 숫자로 판정합니다.")
     text = "\n".join(lines)[:1450]
     print(text)
-    if a.dry:
+    if a.dry or frozen:
+        print("[consult] kept, not sent" + (" (freeze)" if frozen else ""))
         return
     key = (root / ".kit" / "app.key").read_text(encoding="utf-8").strip()
     req = urllib.request.Request(a.app + "/api/chat", data=json.dumps({"user": "본사-컨설팅", "text": text}).encode(),

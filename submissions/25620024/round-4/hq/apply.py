@@ -77,6 +77,7 @@ def main():
                 to = pr.get("to")
                 why = None
                 if not L: why = "no such lever"
+                elif L.get("inactive"): why = "inactive: nothing reads this lever in focus mode"
                 elif not isinstance(to, (int, float)) or to == L["value"]: why = "no new value"
                 elif not L["min"] <= to <= L["max"]: why = f"outside the owner's range {L['min']}..{L['max']}"
                 elif abs(to - L["value"]) > L["step"]: why = f"more than one step ({L['step']}) from {L['value']}"
