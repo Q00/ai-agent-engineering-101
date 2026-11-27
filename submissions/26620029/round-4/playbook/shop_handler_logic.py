@@ -255,7 +255,7 @@ def _run(args, kit):
         found = pick(units, words(hist), need, now, others, cheap, text, first=(k == 1))
     haggle = any(w in text for w in ("깎", "할인", "싸게"))
     disc = loyalty(k, now, sim.get("loyalty") if sim else None)
-    lines, cos = [], []
+    lines, cos, side = [], [], []
     for (s, left, u), fits in found:
         listed = int(lst.get(u["sku"]) or 0)
         if listed <= 0: continue
@@ -272,6 +272,7 @@ def _run(args, kit):
         if disc and not cos: price = max(round(price * (1 - disc)), min(price, margin_floor(u, now, sim.get("clearance") if sim else None)))
         if cos:                                # one checkout per reply: customers copy it by hand or take the first one
             lines.append(f"{u.get('name', u['sku'])[:30]}: {u.get('grade')}등급, {price:,} 크레딧 ('{' '.join(u.get('name', '').replace('[', ' ').replace(']', ' ').split()[:2])} 살게요'라고 하시면 결제서를 드립니다)")
+            side.append(u["sku"])
             continue
         pl = {"id": uuid.uuid4().hex[:10], "shop": kit.name, "shop_url": kit.shop_url, "item": u["sku"], "price": price,
               "task": hashlib.sha256(f"{u['unit']}:{now}".encode()).hexdigest()[:10], "currency": "credits",
@@ -316,15 +317,29 @@ def _run(args, kit):
                          + (" 대신 오늘 들어와 있는 것은 " + ", ".join(names) + " 등입니다. 필요한 게 있으시면 이름만 말씀해 주세요. 등급·남은 기한·가격과 결제서를 바로 드릴게요." if names else " 들어오면 포럼에 알려 드리겠습니다."),
                 "state": "input_required"}
     p = pathlib.Path(RES); p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps({"reservations": hold}))
-    rest = " 다른 상품: " + " / ".join(lines[1:]) + "." if len(lines) > 1 else ""
+    # 11-28 04:25: two customers posted that the same side offers (포기김치, 곤약면) came again and again and read like ads.
+    # A side offer goes to the same customer once in 2 hours.
+    op = pathlib.Path("state/offered_test.json" if kit.testing else "state/offered.json")
+    try: offered = json.loads(op.read_text())
+    except Exception: offered = {}
+    mine_off = {s: ts for s, ts in (offered.get(who) or {}).items() if now - ts < 7200} if who else {}
+    keep_lines = [ln for ln, s in zip(lines[1:], side) if s not in mine_off]
+    rest = " 다른 상품: " + " / ".join(keep_lines) + "." if keep_lines else ""
+    shown = [s for s in side if s not in mine_off]
     # one near-expiry unit of another product, offered cheap, so it sells before it is thrown away
     soon = [u for u in units if u["sku"] != cos[0]["sku"] and u["unit"] not in others and u.get("expires_at")
             and 1 < (float(u["expires_at"]) - now) / 3600 < 12 and int(lst.get(u["sku"]) or 0) > 0
-            and (cheap or str(u.get("grade")).upper() != "C")]   # 11-26 23:00: 3 forum posts warned about C grade pushed unasked
+            and (cheap or str(u.get("grade")).upper() != "C")   # 11-26 23:00: 3 forum posts warned about C grade pushed unasked
+            and u["sku"] not in mine_off]
     if soon:
         u = min(soon, key=lambda x: float(x["expires_at"])); ul = (float(u["expires_at"]) - now) / 3600
         nm = " ".join(u.get("name", "").replace("[", " ").replace("]", " ").split()[:3])
         rest += f" 오늘만: {nm} {sale_price(int(lst[u['sku']]), int(u.get('cost') or 0), u.get('grade'), ul):,} 크레딧(남은 {ul:.0f}시간, '{nm.split()[-1]} 살게요')."
+        shown.append(u["sku"])
+    if who and shown:
+        mine_off.update({s: now for s in shown}); offered[who] = mine_off
+        try: op.write_text(json.dumps({w: v for w, v in offered.items() if v and max(v.values()) > now - 7200}))
+        except Exception: pass
     nxt = loyalty(k + 1, now, sim.get("loyalty") if sim else None)
     tag = ((f" 처음 오신 손님 할인 {disc:.0%}를 적용한 가격입니다." if k == 1 else f" {k}번째 구매라 {disc:.0%} 할인한 가격입니다.") if disc else "") + (f" 다음 구매 때는 {nxt:.0%} 할인해 드립니다." if nxt else "")
     try:   # a notice printed on every checkout during a set window (11-27 20:35: the repeat 5% ends 11-28 22:24)

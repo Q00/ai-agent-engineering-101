@@ -72,6 +72,12 @@ def test(run, kit):
     rd = run({"text": "", "data": {"acceptable": ["S2"], "budget": 20000}, "_sim": sim, "_now": now}, kit)
     assert rd["data"]["sku"] == "S2", rd                                          # a structured request from an agent buyer
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    pathlib.Path("state/offered_test.json").unlink(missing_ok=True)
+    o1 = run({"text": "두부 있어요? 오늘 저녁에 먹을 거예요", "claimed_from": "반복손님", "_sim": sim, "_now": now}, kit)
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    o2 = run({"text": "두부 있어요? 오늘 저녁에 먹을 거예요", "claimed_from": "반복손님", "_sim": sim, "_now": now + 60}, kit)
+    assert not ("오늘만" in o1["reply"] and "오늘만" in o2["reply"]) and not ("다른 상품" in o1["reply"] and "다른 상품" in o2["reply"]), (o1["reply"], o2["reply"])   # a side offer once per 2 h (11-28 04:25)
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     rs = run({"text": "S4 있나요?", "_sim": sim, "_now": now}, kit)
     assert rs["data"]["sku"] == "S4" and "options" not in rs["data"], rs        # SKU code, one checkout only
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
