@@ -235,7 +235,8 @@ def run(cfg, ws=None, now=None):
             extras_ok = True
             if lean:
                 per_window = sold_cost / 9 * float(bmode.get("x", 0.9))
-                extras_ok = share_guard(cfg) or payday_window(cfg)
+                # 11-27 20:50 (owner): the share-guard extras are off (budget.share_extras false); payday prep stays
+                extras_ok = (bmode.get("share_extras", True) and share_guard(cfg)) or payday_window(cfg)
             # 11-26 00:30 (user: secure the share): the best sellers' gap to depth.targets is bought too, as long as a
             # window spends under 90% of what the wallet took in (3 h average per 20 min): cash still rises every window
             inv = ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
