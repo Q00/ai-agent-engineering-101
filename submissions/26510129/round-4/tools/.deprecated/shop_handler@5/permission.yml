@@ -1,0 +1,14 @@
+name: shop_handler
+description: A2A 고객 핸들러. 조사 제거 후 상품명(name)만으로 품목을 매칭한다. 일반 질문이나 불일치에는 현재 재고를 상품별 한 줄로 표시하고, 일치 시 품목별 checkout_jwt 하나와 10분 예약을 반환한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [unmet_requests.jsonl, reservations.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 25
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 5
+replaces: shop_handler@4

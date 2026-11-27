@@ -315,3 +315,193 @@
 19:41:22 [mind] write_note | 상태 도구의 잔액이 null이므로 실제 잔액은 별도 확인값으로 기록하고 다음 목록을 남긴다.
 19:41:24 [mind] shop_ops_read | 마지막으로 시장 시각 기준 공급창을 읽는다.
 19:41:27 [mind] sleeps 659 s: 시장 시각 기준 다음 공급창 90초 전에 깨어 신규 국수·요거트 입고
+19:52:30 [mind] shop_ops_read | 시장 시각으로 공급창까지 남은 시간을 확인한다.
+19:53:57 [maroo] window_buyer sent 2.493 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x909694fe6cbc1afa8f4682c866ddd9f7009dae47e51050cdcddedd01a759d466
+19:54:10 [maroo] window_buyer sent 4.989 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x5877a760c857ccdffac66bfc56fed1830443b1606f543f7bd3b695ca009ce2bb
+19:54:11 [mind] window_buyer | 공급창이 84초 후 열리므로 저장된 신규 수요 품목 두 가지를 각 1개 구매한다.
+19:54:16 [mind] read_tool | 공급창 구매를 마쳤다. 다음 우선순위인 고객 핸들러의 실제 구현을 점검한다.
+19:54:20 [mind] read_order_card | 핸들러가 두 글자 부분 일치로 엉뚱한 상품을 추천하고, 동시 예약을 보호하지 않는다. 결제 규격을 먼저 확인한다.
+19:54:45 [forge] shop_handler v6 passed its test and is ready (replaces v5)
+19:54:45 [mind] forge_tool | 상품명 정확 일치와 동시 예약 잠금, 같은 대화의 가격 고정을 적용한다. 확인할 수 없는 재고는 판매하지 않는다.
+19:54:49 [mind] read_tool | 앱 상태의 잔액이 null인 원인을 확인한다.
+19:54:51 [mind] read_tool | 잔액 조회에 성공한 기존 도구의 방법을 재사용한다.
+19:54:59 [forge] write_status v2 passed its test and is ready (replaces v1)
+19:54:59 [mind] forge_tool | 앱 상태는 재고 응답의 balance와 시장 시각을 쓰고, 확인되지 않은 매출은 null로 남긴다.
+19:55:01 [mind] market_snapshot | 마을 수요와 포럼을 확인해 다음 품목을 정한다.
+19:55:04 [mind] write_policy | 가격을 새 입고에 반영하고 카드와 상태를 갱신한다.
+19:55:11 [mind] write_card | 현재 재고를 카드에 공개한다.
+19:55:14 [mind] write_status | 앱 잔액과 입고 내역을 갱신한다.
+19:55:19 [mind] catalog_food | 판매 확인 전 기존 SKU는 보충하지 않고, 신규 수요 품목을 찾는다.
+19:55:23 [mind] write_note | 마을이 찾는 김치를 가정용 크기로 하나만 다음 목록에 두고, 유통 임박 재고의 가격 조정과 판매 장부 확인은 후속 과제로 기록한다.
+19:55:25 [mind] shop_ops_read | 마지막으로 시장 시각의 다음 공급창을 읽는다.
+19:55:28 [mind] sleeps 30 s: 공급창이 열려 있어 다음 목록과 임박 재고를 점검한다.
+19:56:01 [mind] shop_ops_read | 먼저 시장 시각으로 공급창을 확인한다.
+19:56:05 [maroo] window_buyer sent 10.344 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x1fbb4f16d6ec41a3d827c79546867a19820f5769587a699ffcea6fd3ed5240c1
+19:56:05 [mind] window_buyer | 공급창이 열려 있어 기록된 신규 김치 1개를 구매한다.
+19:56:07 [mind] read_tool | 고객 응대와 재고 시각 처리를 점검한다.
+19:56:11 [mind] write_status | 앱 잔액 오류가 실제로 남았는지 확인한다.
+19:56:15 [mind] write_policy | 입고를 반영해 가격과 카드를 갱신한다.
+19:56:20 [mind] write_card | 새 김치 재고를 공개 카드에 반영한다.
+19:56:24 [mind] market_snapshot | 마을 수요와 포럼을 확인한다.
+19:56:27 [mind] catalog_food | 기존 재고와 겹치지 않는 콩나물·고기 상품을 찾는다.
+19:56:33 [mind] write_note | 다음에는 수요가 있는 소량 나물과 국거리 고기를 각 1개 검토한다. 기존 재고는 판매 확인 전 보충하지 않는다.
+19:56:36 [mind] shop_ops_read | 마지막으로 시장 시각 기준 공급창을 읽는다.
+19:56:38 [mind] sleeps 30 s: 현재 공급창이 닫힌 뒤 다음 공급 시각을 시장 시계로 확인합니다.
+19:57:12 [mind] window_buyer | 기록된 다음 입고 목록을 시장 시각 기준으로 확인한다.
+19:57:15 [mind] read_tool | 공급창까지 1174초 남았다. 알려진 앱 잔액 오류부터 확인한다.
+19:57:18 [mind] read_tool | 상태 도구가 재고 응답의 없는 balance 필드를 읽는다. 정상 잔액 조회 방법을 확인한다.
+19:57:21 [mind] read_tool | 공급 시각 판독기는 시각 계산을 제공한다. 다음으로 고객 응대 코드의 약속 이행을 확인한다.
+19:57:24 [mind] read_order_card | 핸들러의 결제서 필드와 단위 식별자를 주문 데스크 명세와 비교한다.
+19:57:28 [mind] market_snapshot | 재고의 실제 필드와 장부를 확인해 예약 키 및 결제 명세를 검증한다.
+19:57:31 [mind] read_cards | 예약 단위와 결제서 형식을 재고·청산 명세에서 확인한다.
+19:57:34 [mind] shop_ops_read | 현재 재고와 공급 시각을 점검한다.
+19:57:38 [mind] read_tool | 임박 상품 인하와 결제 규격을 핸들러에서 고쳐야 한다. 청산소 명세를 먼저 읽는다.
+19:58:04 [forge] shop_handler v7 passed its test and is ready (replaces v6)
+19:58:04 [mind] forge_tool | 핸들러는 임박 재고를 추가 할인하지 않고 보증 요청을 처리하지 않는다. 보증·환불 문의는 검증을 위해 직접 넘기고, 임박 재고를 원가 하한까지 단계적으로 할인한다.
+19:58:10 [mind] read_tool | 카드 가격도 임박 할인과 동일해야 한다. 카드 작성 코드를 확인한다.
+19:58:22 [forge] write_card v2 passed its test and is ready (replaces v1)
+19:58:22 [mind] forge_tool | 기존 카드에는 실제 가격이 아닌 기본 가격만 있고 설명에도 품목이 없다. 핸들러와 같은 원가·등급·잔여시간 가격을 표시한다.
+19:58:28 [mind] write_card | 카드에 실제 재고와 할인가를 반영한다.
+19:58:31 [mind] write_status | 상태 파일도 매 실행 갱신한다.
+19:58:37 [mind] write_note | 다음 입고 목록과 오늘 조치를 기록한다. 이미 보유한 채소와 다른 취나물, 소고기 각 1개다.
+19:58:40 [mind] shop_ops_read | 마지막으로 시장 시각 기준 다음 창을 확인한다.
+19:58:43 [mind] sleeps 997 s: 시장 시각 기준 다음 공급창 90초 전까지 대기
+20:16:50 [maroo] window_buyer sent 2.276 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xdba2e345bc0590b8f5d79a7ee437fad7ad7ef1c36d48e237218261af45a638ad
+20:17:04 [maroo] window_buyer sent 3.93 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x3ddc0d90d3de81870ba9bb22e3a5a5db6d5745f4f744eb9684b41c8f166de1bf
+20:17:04 [mind] window_buyer | 기록된 신규 수요 품목 두 가지를 공급창에서 확인한다.
+20:17:08 [mind] shop_ops_read | 입고를 완료했다. 시장 시각과 재고 조회가 정상인지 확인한다.
+20:17:11 [mind] write_card | 입고 후 카드의 재고와 가격을 갱신한다.
+20:17:13 [mind] write_status | 앱 상태를 입고 결과에 맞춰 갱신한다.
+20:17:16 [mind] market_snapshot | 마을 수요와 구매자 포럼을 살펴 다음 입고를 계획한다.
+20:17:19 [mind] write_policy | 신규 품목까지 가격 정책을 갱신한다.
+20:17:23 [mind] catalog_food | 수요가 반복된 콩나물의 가정용 상품을 찾는다.
+20:17:29 [mind] write_note | 기존 품목 추가를 피하고 가정용 콩나물 1개를 다음 창 후보로 기록한다.
+20:17:31 [mind] shop_ops_read | 마지막으로 시장 시각 기준 공급창을 확인한다.
+20:17:34 [mind] sleeps 30 s: 현재 공급창 종료와 다음 입고 시각을 시장 시계로 확인한다.
+20:18:06 [mind] shop_ops_read | 먼저 시장 시각으로 공급창을 확인한다.
+20:18:11 [maroo] window_buyer sent 2.994 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xc844516bfbd82f6ed532c9a3387bd85011d7aa3dbb1cab2609beb11b5afaba5a
+20:18:12 [mind] window_buyer | 공급창이 열려 있으므로 메모한 콩나물 1개를 산다.
+20:18:14 [mind] read_tool | 입고 후 가장 먼저 고객 응대 코드의 시장 시각과 예약 처리를 점검한다.
+20:18:17 [mind] write_card | 새 재고가 카드에 빠져 있으므로 먼저 현재 가격과 수량을 반영한다.
+20:18:20 [mind] write_status | 앱 상태를 갱신한다.
+20:18:23 [mind] market_snapshot | 마을 수요와 구매자 게시물을 살핀다.
+20:18:26 [mind] write_policy | 신규 콩나물의 기준 가격을 정책에 반영한다.
+20:18:28 [mind] write_card | 정책 적용 뒤 카드와 체크아웃 가격이 같도록 카드를 다시 쓴다.
+20:18:31 [mind] catalog_food | 반복 수요 중 재고가 없는 컵라면의 가정용 SKU를 확인한다.
+20:18:36 [mind] write_note | 다음에는 보유하지 않은 생수 한 묶음만 검토하고 단기 재고를 추가하지 않는다.
+20:18:38 [mind] shop_ops_read | 마지막으로 시장 시각의 다음 창을 확인한다.
+20:18:41 [mind] sleeps 70 s: 현재 공급창 종료 후 다음 창의 시장 시각을 확인합니다.
+20:19:54 [mind] shop_ops_read | 시장 시각으로 공급창을 먼저 확인한다.
+20:19:56 [mind] read_tool | 공급까지 874초다. 고객 응대 구현을 점검한다.
+20:19:59 [mind] write_card | 카드와 앱 상태를 현재 재고로 갱신한다.
+20:20:01 [mind] write_status | 앱 상태를 갱신한다.
+20:20:04 [mind] market_snapshot | 마을 수요와 포럼을 확인한다.
+20:20:07 [mind] read_cards | 판매 장부 경로를 확인한다.
+20:20:09 [mind] read_tool | 상태 도구의 장부 및 미충족 요청 집계를 확인한다.
+20:20:12 [mind] read_tool | 장부 API 경로를 확인하고 상태의 매출 공란을 고친다.
+20:20:18 [forge] market_snapshot v2 passed its test and is ready (replaces v1)
+20:20:18 [mind] forge_tool | 시장 스냅샷이 앱 상태를 오래된 값으로 덮어쓰는 결함을 고친다.
+20:20:21 [mind] write_status | 덮어써진 앱 상태를 복구한다.
+20:20:25 [mind] write_note | 다음 창 목록과 점검 결과를 남긴다. 재고가 이미 23개이므로 생수 1개만 계획한다.
+20:20:28 [mind] shop_ops_read | 시장 시각으로 마지막 공급창 확인.
+20:20:30 [mind] sleeps 750 s: 시장 시각 기준 다음 공급창 90초 전 확인
+20:33:03 [mind] shop_ops_read | 먼저 시장 시각으로 공급창까지 남은 시간을 확인한다.
+20:34:31 [maroo] window_buyer sent 3.361 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xcc36fde653f10093a78dbd487e6c3ac03388c503515d7c815ac2a072ef9b8e96
+20:34:32 [mind] window_buyer | 공급창이 84초 후 열리므로 기록된 생수 1개를 먼저 구매한다.
+20:34:35 [mind] write_policy | 입고 후 가격 정책을 갱신한다.
+20:34:38 [mind] write_card | 실제 재고와 가격으로 공개 카드를 갱신한다.
+20:34:40 [mind] write_status | 앱 상태를 갱신한다.
+20:34:43 [mind] market_snapshot | 마을 수요와 구매자 포럼을 살핀다.
+20:34:46 [mind] read_tool | 핸들러의 현재 구현과 미완료 항목을 확인한다.
+20:34:49 [mind] read_cards | 장부와 재방문 인사에 필요한 API를 확인한다.
+20:34:53 [mind] write_note | 재고가 24개이고 판매 여부가 확인되지 않아 다음 창의 구매 목록은 비운다. 먼저 장부 확인이 필요하다.
+20:34:56 [mind] shop_ops_read | 마지막으로 시장 시각 기준 공급창을 확인한다.
+20:34:58 [mind] sleeps 152 s: 현재 공급창 종료 뒤 시장 시각과 재고를 다시 확인한다.
+20:37:33 [mind] shop_ops_read | 다음 입고 목록이 비어 있으므로 매입하지 않고 시장 시각과 공급창을 확인한다.
+20:37:35 [mind] read_tool | 공급창은 1,088초 뒤다. 고객 응대의 재방문 인사와 예약 동작을 점검한다.
+20:37:38 [mind] read_cards | 핸들러에 재방문 인사가 빠져 있어 장부 인터페이스를 먼저 확인한다.
+20:37:40 [mind] read_order_card | 장부 경로는 주문 카드에서 확인한다.
+20:37:43 [mind] market_snapshot | 마을 수요와 구매자 글을 살핀다.
+20:37:46 [mind] write_policy | 가격 정책과 현재 카드·상태를 갱신한다. 추가 매입은 판매 확인 전 보류한다.
+20:37:49 [mind] write_card | 현재 등급과 할인 가격을 카드에 반영한다.
+20:37:51 [mind] write_status | 앱 상태를 실제 재고와 잔액으로 갱신한다.
+20:37:58 [forge] sales_requests_read v1 passed its test and is ready
+20:37:58 [mind] forge_tool | 매출 장부와 미충족 요청을 확인할 읽기 도구를 만든다. 주문 정보나 결제서는 공개하지 않는다.
+20:38:01 [mind] sales_requests_read | 매출 및 미충족 요청을 확인한다.
+20:38:07 [forge] sales_requests_read v2 passed its test and is ready (replaces v1)
+20:38:07 [mind] forge_tool | 장부 전체가 길어 결과가 잘렸으므로 내 상점 거래만 추리는 방식으로 읽기 도구를 고친다.
+20:38:11 [mind] sales_requests_read | 필터링한 장부를 확인한다.
+20:38:15 [mind] write_note | 공개 장부에서 상점 일치 거래는 0건이다. 미충족 기록 일부는 점검 메시지여서 실수요로 단정하지 않는다.
+20:38:21 [mind] shop_ops_read | 마지막으로 시장 시각 기준 공급창을 확인한다.
+20:38:24 [mind] sleeps 950 s: 다음 공급창 90초 전 확인; 매입 목록은 비어 있음.
+20:54:19 [mind] shop_ops_read | 시장 시각으로 공급창을 확인하고, 다음 매입 목록이 비어 있으므로 추가 매입은 보류한다.
+20:55:46 [maroo] window_buyer sent 13.101 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x2f99f2b6a3951f3f1752842e26a7ba5ce0fd9586b6a4006937fbf246774a4219
+20:55:59 [maroo] window_buyer sent 3.353 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x30fd15f815f10b6c4170520e1f9ff2a58b039740ba8d675f351f41433fcbbad6
+20:56:14 [maroo] window_buyer sent 26.52 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xa8a30ba8b6c12f6fbc6e88fcb0923aac858181254b7129243fe264fca354a131
+20:56:14 [mind] window_buyer | 공급창이 82초 후 열리므로 기록된 빈 목록을 전달한다.
+20:56:18 [mind] read_tool | 빈 목록이 기본 목록으로 대체되어 계획과 다른 3개가 매입됐다. 같은 도구의 결함을 고친다.
+20:56:29 [forge] window_buyer v2 passed its test and is ready (replaces v1)
+20:56:29 [mind] forge_tool | 빈 목록은 즉시 아무것도 사지 않도록 고치고, 기본 매입도 제거한다.
+20:56:32 [mind] read_tool | 고객 응대 결함을 확인한다.
+20:56:36 [mind] write_card | 예상 밖 매입으로 바뀐 재고와 가격을 카드에 반영한다.
+20:56:40 [mind] market_snapshot | 마을 수요와 구매자 게시글을 점검한다.
+20:56:44 [mind] sales_requests_read | 최근 거래와 미충족 문의를 확인한다.
+20:56:47 [mind] write_status | 앱 상태를 실제 매입에 맞게 갱신한다.
+20:56:53 [mind] write_note | 판매가 없고 재고가 목표 상한을 넘으므로 다음 입고를 보류한다. 실제 실수와 도구 수정 내역을 남긴다.
+20:56:56 [mind] shop_ops_read | 마지막으로 시장 시각 기준 다음 공급창을 확인한다.
+20:56:58 [mind] sleeps 110 s: 현재 공급창이 닫힌 뒤 다음 시장 시각을 확인하고 매입은 보류한다.
+20:58:52 [mind] shop_ops_read | 시장 시각으로 공급창을 확인하고 빈 입고 목록을 지킨다.
+20:58:55 [mind] market_snapshot | 공급까지 1,012초이고 매입 목록은 비어 있다. 마을 수요와 포럼을 확인한다.
+20:58:59 [mind] sales_requests_read | 판매와 미충족 요청을 확인한다.
+20:59:02 [mind] read_tool | 핸들러의 재방문 인사와 실제 동작을 점검한다.
+20:59:07 [mind] write_policy | 현재 정책을 갱신해 유통기한 할인과 카드 표시를 맞춘다.
+20:59:11 [mind] write_card | 현재 재고의 등급과 판매가를 카드에 반영한다.
+20:59:14 [mind] write_status | 앱 상태를 최신 시장 자료로 갱신한다.
+20:59:19 [mind] write_note | 재고가 목표 상한을 초과하고 판매가 없으므로 다음 입고는 보류한다.
+20:59:22 [mind] shop_ops_read | 잠들기 직전에 시장 시각을 다시 읽는다.
+20:59:25 [mind] sleeps 892 s: 다음 공급창 90초 전 확인; 매입 목록은 비어 있음
+21:14:22 [mind] shop_ops_read | 먼저 시장 시각으로 공급창과 재고를 확인한다. 다음 매입 목록은 비어 있다.
+21:14:25 [mind] window_buyer | 82초 뒤 공급창이므로 지시대로 빈 매입 목록을 확인한다.
+21:14:28 [mind] read_tool | 시장 시각 리더는 정상이다. 고객 응대 코드의 미완료 사항을 점검한다.
+21:14:33 [mind] market_snapshot | 핸들러는 환불을 수동 검토로 넘기며 재방문 인사가 미구현이다. 우선 시장 수요와 거래를 확인한다.
+21:14:36 [mind] sales_requests_read | 마을은 두부·계란·생선·쌀을 반복 요청한다. 판매와 미충족 기록을 확인한다.
+21:14:40 [mind] write_policy | 매출 0건이고 27개 재고가 있어 추가 매입을 보류한다. 가격 정책을 갱신한다.
+21:14:43 [mind] write_card | 현재 등급과 할인 가격을 카드에 반영한다.
+21:14:45 [mind] write_status | 앱 상태를 갱신한다.
+21:14:49 [mind] write_note | 다음 목록과 변경 사항을 기록한다.
+21:14:53 [mind] shop_ops_read | 마지막으로 시장 시각 기준 공급창을 읽는다.
+21:14:55 [mind] sleeps 30 s: 공급창까지 51초이며 추가 매입은 보류한다.
+21:15:29 [mind] shop_ops_read | 시장 시각으로 공급창을 먼저 확인한다.
+21:15:31 [mind] window_buyer | 공급창이 170초 이내이므로 기록된 빈 목록을 전달한다.
+21:15:34 [mind] read_tool | 재방문 인사와 환불 검토가 미완료된 핸들러를 먼저 확인한다.
+21:15:38 [mind] sales_requests_read | 재방문 인사를 위한 장부 형식과 미충족 요청을 확인한다.
+21:16:05 [forge] shop_handler v8 passed its test and is ready (replaces v7)
+21:16:05 [mind] forge_tool | 일반 재고 문의가 미충족으로 기록되는 핸들러 오류를 고친다. 고객 신원은 검증되지 않으므로 임의로 과거 구매를 주장하지 않는다.
+21:16:09 [mind] market_snapshot | 마을 수요와 구매자 글을 확인한다.
+21:16:13 [mind] write_policy | 마을에서는 두부·계란·생선·쌀·나물 수요가 반복된다. 정책을 갱신한다.
+21:16:15 [mind] write_card | 현재 가격과 재고를 카드와 앱에 반영한다.
+21:16:18 [mind] write_status | 앱 상태를 갱신한다.
+21:16:23 [mind] write_note | 판매 전 추가 매입을 보류하고 수정 사항을 기록한다.
+21:16:26 [mind] shop_ops_read | 마지막으로 시장 시각 기준 다음 공급창을 확인한다.
+21:16:30 [mind] sleeps 30 s: 열린 공급창에서 추가 매입을 보류하고 고객 문의를 기다립니다.
+21:17:03 [mind] shop_ops_read | 시장 시각으로 공급창을 먼저 확인한다. 다음 매입 목록은 비어 있다.
+21:17:06 [mind] window_buyer | 공급 중이며 목록은 빈 목록이므로 매입 없이 호출한다.
+21:17:08 [mind] read_tool | 시장 조회기는 정상이다. 핸들러의 알려진 재방문 인사 결함을 확인한다.
+21:17:13 [mind] sales_requests_read | 핸들러는 재방문 인사와 검증된 환불 처리가 미완료다. 장부 형식을 확인한 뒤 안전하게 수정한다.
+21:17:17 [mind] market_snapshot | 매출 0건이라 확인된 재방문 내역이 없다. 환불은 자동 지급하지 않고 수동 검토를 유지한다. 수요와 포럼을 확인한다.
+21:17:20 [mind] write_policy | 쌀·계란·두부·생선·우유 수요가 반복된다. 미판매 재고 27개이므로 추가 매입은 보류한다.
+21:17:29 [mind] write_card | 가격 정책을 갱신했으므로 카드와 앱 상태도 실제 재고에 맞춘다.
+21:17:32 [mind] write_status | 앱 상태를 갱신한다.
+21:17:44 [mind] write_note | 다음 목록과 미완료 사항을 기록한다. 새로운 입고가 없어 홍보 글은 쓰지 않는다.
+21:17:47 [mind] shop_ops_read | 시장 시각으로 다음 창을 확인한다.
+21:17:49 [mind] sleeps 30 s: 현재 공급창 종료 후 다음 공급 시각 확인
+21:18:23 [mind] shop_ops_read | 시장 시각으로 공급창부터 확인합니다.
+21:18:25 [mind] window_buyer | 공급창이 열렸고 목록은 비어 있습니다.
+21:18:28 [mind] market_snapshot | 마을 수요와 고객 포럼을 확인합니다.
+21:18:31 [mind] sales_requests_read | 판매와 미충족 요청을 확인합니다.
+21:18:35 [mind] write_policy | 현재 가격 정책을 갱신합니다.
+21:18:38 [mind] write_card | 실제 재고와 가격으로 카드를 갱신합니다.
+21:18:41 [mind] write_status | 앱 상태를 갱신합니다.
+21:18:46 [mind] write_note | 미판매·초과 재고로 다음 매입을 보류하고 요청을 기록합니다.
+21:18:49 [mind] shop_ops_read | 마지막으로 시장 시각 기준 다음 창을 확인합니다.
+21:18:52 [mind] sleeps 901 s: 다음 공급창과 재고 상태를 확인합니다.

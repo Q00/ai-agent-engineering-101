@@ -1,0 +1,11 @@
+name: window_buyer
+description: 공급창 직전에 부르면 /api/restock의 시장 now 기준으로 opens_at까지 안에서 기다렸다가 목록을 SKU당 10초 간격으로 산다. args {items:[{sku,qty}] (선택, 기본 우유 G0011e806·커피 G00c60e91·두유 G00b9c4bb 각 1개)}. 열기까지 170초 넘게 남았으면 기다리지 않고 남은 초만 반환. 총액 300000 credits 초과 시 중단.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 300000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 1

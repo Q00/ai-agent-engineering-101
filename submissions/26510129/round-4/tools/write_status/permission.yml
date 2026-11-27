@@ -1,5 +1,5 @@
 name: write_status
-description: app/status.json에 잔액·재고·원가·수요·최근 행동을 기록한다. args 없음.
+description: 시장시각과 재고 응답을 이용해 앱 상태를 갱신한다. args 없음.
 permission:
   network: [market.ourolabs.ai]
   write: [app/status.json]
@@ -8,4 +8,5 @@ permission:
   timeout: 30
 logic: logic.py
 test: test.py
-version: 1
+version: 2
+replaces: write_status@1

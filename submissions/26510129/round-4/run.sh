@@ -99,7 +99,12 @@ case "${1:-status}" in
     if running "$PIDF"; then echo "running (supervisor pid $(cat "$PIDF"))"; else echo "not running"; fi
     if running "$SHIMPIDF"; then echo "OpenAI relay running; last call: $(grep -F '[openai]' "$SHIMLOG" | tail -n 1)"; fi
     if [ -f "$STATE/round4-openai-spend.json" ]; then
-      "$PY" -c 'import json,sys,datetime; s=json.load(open(sys.argv[1])); d=datetime.date.today().isoformat(); print(f"OpenAI spend: total ${s[\"total\"]:.3f}, today ${s[\"days\"].get(d,0):.3f}, calls {s[\"calls\"]}")' "$STATE/round4-openai-spend.json"
+      "$PY" - "$STATE/round4-openai-spend.json" <<'PYSPEND'
+import datetime, json, sys
+s = json.load(open(sys.argv[1]))
+d = datetime.date.today().isoformat()
+print(f"OpenAI spend: total ${s['total']:.3f}, today ${s['days'].get(d, 0):.3f}, calls {s['calls']}")
+PYSPEND
     fi
     tail -n 15 "$HERE/logs/agent-kit.log" 2>/dev/null || true
     ;;

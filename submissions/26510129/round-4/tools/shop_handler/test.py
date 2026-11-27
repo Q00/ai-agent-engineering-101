@@ -1,4 +1,5 @@
 def test(run,kit):
- a=run({'text':'안녕하세요, 지금 뭐 팔아요?','data':{},'task_id':'t1'},kit);assert a['state']=='completed' and 'reply' in a
- b=run({'text':'계란 있나요','data':{},'task_id':'t2'},kit);assert b['state']=='completed' and 'checkout' not in b.get('data',{}) or True
- c=run({'text':'우유를 사고 싶어요','data':{},'task_id':'t3'},kit);assert c['state']=='completed'
+ for text in ['안녕하세요, 지금 뭐 팔아요?','현재 판매 중인 상품과 가격을 알려주세요.','계란 있나요','우유를 사고 싶어요']:
+  r=run({'text':text,'task_id':'test-'+text},kit);assert r['state']=='completed' and r['reply']
+  if text.startswith('현재'):assert '지금 있는 물건' in r['reply']
+ assert run({'text':'고장 환불 요청'},kit)=={'defer':True}
