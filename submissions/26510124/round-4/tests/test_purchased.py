@@ -111,6 +111,38 @@ class PurchasedTests(unittest.TestCase):
         with (self.root/'logs/react.jsonl').open('a') as stream:
             stream.write(json.dumps({'action': action, 'observation': json.dumps(observation)})+'\n')
 
+    def test_new_analyst_cycle_is_nonfinancial_but_does_not_hide_wallet_effects(self):
+        with (self.root/'logs/react.jsonl').open('a') as stream:
+            stream.write(json.dumps({'role':'analyst','action':'analyst_cycle',
+                'result':{'status':'planned','skus':['a']}})+'\n')
+        original=(self.root/'logs/react.jsonl').read_bytes()
+        self.assertIn('purchase_reconciliation',self.result())
+        self.assertEqual(evidence_diagnostics(self.root,'shop',20010),[])
+        self.assertEqual((self.root/'logs/react.jsonl').read_bytes(),original)
+        with (self.root/'.local/wallet-attempts.jsonl').open('a') as stream:
+            stream.write(json.dumps({'id':'unmatched','state':'started','tool':'shop_purchase',
+                                    'request_id':'unknown','at':20000})+'\n')
+        self.assertNotIn('purchase_reconciliation',self.result())
+
+    def test_wrong_role_and_unknown_cycle_still_require_reconciliation(self):
+        baseline=(self.root/'logs/react.jsonl').read_bytes()
+        for row in ({'role':'shop','action':'analyst_cycle'},
+                    {'role':'analyst','action':'unknown_financial_cycle'}):
+            (self.root/'logs/react.jsonl').write_bytes(baseline)
+            with (self.root/'logs/react.jsonl').open('a') as stream:
+                stream.write(json.dumps(row)+'\n')
+            self.assertNotIn('purchase_reconciliation',self.result())
+
+    def test_plan_gate_denial_is_not_a_wallet_effect_and_tool_cannot_spoof_it(self):
+        message='Inventory blocked: SKU/quantity outside Opus plan'
+        self.append_action('shop_purchase',{'ok':False,'error':message})
+        self.assertIn('purchase_reconciliation',self.result())
+        with (self.root/'.local/wallet-attempts.jsonl').open('a') as stream:
+            for state in ('started','no_wallet_effect'):
+                stream.write(json.dumps({'id':'spoof','state':state,'tool':'shop_purchase',
+                                        'request_id':'unknown','at':20000})+'\n')
+        self.assertNotIn('purchase_reconciliation',self.result())
+
     def test_pre_dispatch_denial_does_not_create_a_financial_incident(self):
         for action in ('shop_checkout', 'shop_purchase'):
             self.append_action(action, {'ok': False, 'error': PRE_EXECUTION_BLOCK})
