@@ -24,6 +24,7 @@ import argparse
 import fcntl
 import hashlib
 import json
+import sqlite3
 import os
 import re
 import sys
@@ -392,6 +393,57 @@ H2H = [("cash", "현금", True, None, True), ("stock_cost", "재고에 묶인 �
        ("shelf", "진열 개수", False, None, False), ("deals_24h", "거래 수 (24시간)", True, None, True)]
 
 
+def summary_tiles(cfg, status):
+    """User 11-27 ("첫 화면 한눈 요약"): the few numbers the owner looks at first. Cash and its change over 1 h / 6 h
+    (logs/board.jsonl, every 10 min), board rank and cash rank, 3 h share and 1 h deals vs the top rival (scorecard),
+    and the last 24 h from the ledger: sales, cost of what sold, spoilage and the profit left after fees and spoilage."""
+    import market_db
+    me = cfg["name"]
+    rows = market_db.jsonl(cfg["dir"] / "logs" / "board.jsonl")[-60:]
+    cash_at = [(r.get("ts"), next((x.get("cash") for x in r.get("shops") or [] if x.get("name") == me), None)) for r in rows]
+    cash_at = [(t, c) for t, c in cash_at if t and c is not None]
+    now = time.time()
+
+    def ago(h):
+        old = [c for t, c in cash_at if t <= now - h * 3600]
+        return cash_at[-1][1] - old[-1] if old and cash_at else None
+    last = rows[-1] if rows else {}
+    brank = next((x.get("rank") for x in last.get("shops") or [] if x.get("name") == me), None)
+    studs = sorted([x for x in last.get("shops") or [] if x.get("student") and isinstance(x.get("cash"), (int, float))], key=lambda x: -x["cash"])
+    crank = next((i + 1 for i, x in enumerate(studs) if x.get("name") == me), None)
+    lead = (studs[0]["cash"] - studs[1]["cash"]) if crank == 1 and len(studs) > 1 else ((studs[0]["cash"] - next(x["cash"] for x in studs if x.get("name") == me)) * -1 if crank else None)
+    items = {str(i.get("label")): i for i in ((status.get("scorecard") or {}).get("items") or [])}
+    share3 = (items.get("3시간 점유율") or {}).get("value")
+    deals1 = (items.get("1시간 거래 (우리 vs 1위 경쟁)") or {}).get("value")
+    # last 24 h from the ledger
+    db = sqlite3.connect(f"file:{cfg['state_dir']}/market.db?mode=ro", uri=True)
+    try:
+        ours = {u.rstrip("/") for (u,) in db.execute("select distinct url from shops where name=?", (me,)) if u}
+        ucost = {}
+        for (d,) in db.execute("select data from ledger where kind='supply' and data like ?", (f'%"{me}"%',)):
+            d = json.loads(d)
+            if d.get("shop") == me:
+                for u in d.get("units") or []:
+                    ucost[u] = d["total"] / max(1, d["qty"])
+        rev = cogs = fees = waste = n = 0
+        for k, d in db.execute("select kind, data from ledger where ts>=? and kind in ('settle','expire')", (now - 86400,)):
+            d = json.loads(d)
+            if k == "settle" and (d.get("shop") or "").rstrip("/") in ours and d.get("amount") is not None:
+                rev += d["amount"]
+                cogs += ucost.get(d.get("unit"), 0)
+                fees += d.get("shop_fee") or 0
+                n += 1
+            elif k == "expire" and d.get("shop") == me:
+                waste += d.get("cost") or 0
+    finally:
+        db.close()
+    return {"cash": cash_at[-1][1] if cash_at else None, "cash_1h": ago(1), "cash_6h": ago(6), "board_rank": brank,
+            "board_of": len([x for x in last.get("shops") or [] if x.get("rank")]), "cash_rank": crank, "cash_lead": lead,
+            "share_3h": share3, "deals_1h": deals1, "sales_24h": rev, "deals_24h": n, "waste_24h": round(waste),
+            "waste_ratio": round(waste / cogs, 3) if cogs else None, "profit_24h": round(rev - cogs - fees - waste),
+            "stock_cost": (status.get("stock") or {}).get("value_cost"), "at": int(now)}
+
+
 def infodesk_threads(cfg):
     """Info desk conversations per shop (user 11-26: show what was said in the app): what we sent (logs/outreach.jsonl
     text), the shop's answer in the same call (its agent, usually automatic), messages it wrote to us later
@@ -749,6 +801,10 @@ def collect(cfg):
     sc = read_json(cfg["state_dir"] / "scorecard.json", None)           # the goals in numbers (ops/scorecard.py)
     if sc:
         status["scorecard"] = sc
+    try:                                                                # user 11-27: one-glance tiles at the top of the app
+        status["summary"] = summary_tiles(cfg, status)
+    except Exception as e:  # noqa: BLE001
+        extra["errors"].append(f"summary: {type(e).__name__}: {e}")
     for key, fname, keys in (("investigation", "investigation.json", ("at", "why", "summary", "cost_usd", "ops")),
                              ("fixer", "fixer.json", ("at", "state", "summary", "files", "commit", "cost_usd"))):
         x = read_json(cfg["state_dir"] / fname, None)                   # investigator and fixer (ops/investigate.py, ops/fixer.py)

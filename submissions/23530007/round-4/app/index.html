@@ -215,6 +215,16 @@ button:disabled{cursor:default}
 .fresh.none::before{background:var(--line-strong)}
 .ghost{margin-left:auto;min-height:34px;padding:0 12px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface);font-size:13px;font-weight:600}
 .dgrid{display:grid;gap:12px}
+/* one-glance tiles (user 11-27) */
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 14px}
+@media (min-width:640px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-1);padding:12px 14px;min-width:0}
+.tile .k{font-size:12.5px;color:var(--text-mute);margin-bottom:4px}
+.tile .v{font-size:24px;font-weight:800;letter-spacing:-.02em;color:var(--text);font-variant-numeric:tabular-nums;line-height:1.15}
+.tile .d{font-size:12.5px;color:var(--text-soft);margin-top:4px;font-variant-numeric:tabular-nums}
+.tile.good{border-color:var(--ok);background:linear-gradient(0deg,var(--ok-bg),var(--surface) 70%)}
+.tile.bad{border-color:var(--fail);background:linear-gradient(0deg,var(--fail-bg),var(--surface) 70%)}
+.tile .up{color:var(--ok);font-weight:700}.tile .dn{color:var(--fail);font-weight:700}
 @media (min-width:640px){.dgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.span2{grid-column:1/-1}}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-1);padding:16px;min-width:0}
 .card h3{margin:0 0 10px;font-size:13.5px;font-weight:700;color:var(--text-soft);display:flex;align-items:center;gap:8px;white-space:nowrap}
@@ -1167,6 +1177,23 @@ function meter(label, spent, cap) {
     <span class="mword ${c}">${Math.round(p * 100)}% 사용 · ${w}</span></div>`;
 }
 let sparkPts = [];
+// one-glance tiles (user 11-27 "첫 화면 한눈 요약"): ops/status.py summary_tiles
+function summaryTiles(s) {
+  const m = obj(s.summary);
+  if (!s.summary) return '';
+  const won = v => v == null ? '—' : Math.round(v).toLocaleString('ko-KR');
+  const sg = v => v == null ? '' : `<span class="${v >= 0 ? 'up' : 'dn'}">${v >= 0 ? '+' : '−'}${won(Math.abs(v))}</span>`;
+  const pc = v => v == null ? '—' : `${(v * 100).toFixed(1)}%`;
+  const t = (k, v, d, cls) => `<div class="tile${cls ? ' ' + cls : ''}"><div class="k">${esc(k)}</div><div class="v">${v}</div>${d ? `<div class="d">${d}</div>` : ''}</div>`;
+  const [d1u, d1r] = String(m.deals_1h || '').split(' vs ').map(x => num(x));
+  return `<div class="tiles">`
+    + t('현금', won(m.cash), `1시간 ${sg(m.cash_1h)} · 6시간 ${sg(m.cash_6h)}`, m.cash_6h != null ? (m.cash_6h >= 0 ? 'good' : 'bad') : '')
+    + t('순위', `board ${m.board_rank ?? '—'}위`, `현금 ${m.cash_rank ?? '—'}위 · 2위와 ${m.cash_lead != null ? (m.cash_lead >= 0 ? '+' : '−') + won(Math.abs(m.cash_lead)) : '—'}`, m.board_rank === 1 && m.cash_rank === 1 ? 'good' : (m.board_rank > 3 ? 'bad' : ''))
+    + t('점유율 (3시간)', pc(num(m.share_3h)), m.deals_1h ? `1시간 거래 우리 ${d1u ?? '—'} · 1위 경쟁 ${d1r ?? '—'}` : '', d1u != null && d1r != null ? (d1u >= d1r ? 'good' : 'bad') : '')
+    + t('24시간 이익', won(m.profit_24h), `매출 ${won(m.sales_24h)} · 폐기 ${won(m.waste_24h)} (${pc(num(m.waste_ratio))})`, num(m.waste_ratio) != null ? (num(m.waste_ratio) <= 0.08 ? 'good' : num(m.waste_ratio) >= 0.15 ? 'bad' : '') : '')
+    + `</div>`;
+}
+
 function renderDash() {
   const el = $('dash');
   if (shownTab() !== 'dash') return;
@@ -1188,6 +1215,7 @@ function renderDash() {
   sparkPts = thin(hist, 240);
   const dir = profit == null ? 'flat' : profit > 0 ? 'up' : profit < 0 ? 'down' : 'flat';
   const pct = profit != null && start ? ` · ${profit >= 0 ? '+' : '−'}${Math.abs(profit / start * 100).toFixed(1)}%` : '';
+  h += summaryTiles(s);
   h += `<div class="dgrid${fc === 'old' || fc === 'stale' ? ' stale-data' : ''}">`;
   h += boardBlock(s);
   h += topBlock(s);
