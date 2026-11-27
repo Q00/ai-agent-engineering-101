@@ -62,7 +62,8 @@ def bundle_line(c, o):
     if (noc and noc.search(t)) or '그것만' in t or '다른 상품은' in t or '대체는 안' in t: return ''
     ok = lambda x: x.get('grade') == 'C' and x.get('units') and not x['units'][0].get('clear') and (x['units'][0].get('hours') or 0) >= 24
     cs = [x for x in c.get('lines', []) if ok(x)]
-    fam = next((fs for _, fs in USES if any(f in str(o.get('name')) for f in fs)), ())
+    # the same kind of thing only (rice C under an egg quote reads as pushing: customers buy what is on their list)
+    fam = next((fs for fs in (('나물',), ('차',), ('생수',), ('김치',), ('계란',), ('쌀',), ('요거트',), ('두유', '우유'), ('커피',)) if any(f in str(o.get('name')) for f in fs)), ())
     x = next((x for x in cs if x.get('sku') == o.get('item')), None) or next((x for x in cs if any(f in str(x.get('name')) for f in fam)), None)
     if not x: return ''
     u = x['units'][0]

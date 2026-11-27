@@ -37,4 +37,7 @@ def test(run, kit):
     assert '같이 사시면' not in g['compose']({'args': {'history': [{'text': '같이 사시면: ...'}]}, 'options': [eggB], 'body': [], 'lines': CL, 't': '계란'})
     assert '같이 사시면' not in g['compose']({'args': {}, 'options': [dict(eggB, claim='C', hours_left=60)], 'body': [], 'lines': CL, 't': '계란'})
     assert '같이 사시면' not in g['compose']({'args': {}, 'options': [dict(o, name='총각김치 2kg', item='kim', claim='A')], 'body': [], 'lines': CL, 't': '김치'})   # clearance C is not in it
+    RL = L + [{'sku': 'rice', 'name': '햅쌀 5kg', 'grade': 'C', 'units': [{'hours': 240, 'price': 12000, 'floor': 8000}]}, {'sku': 'kong', 'name': '콩나물 1kg', 'grade': 'C', 'units': [{'hours': 30, 'price': 2000, 'floor': 1400}]}]
+    assert '같이 사시면' not in g['compose']({'args': {}, 'options': [eggB], 'body': [], 'lines': RL, 't': '계란 주세요'})          # rice is not eggs
+    assert "콩나물 1kg C등급도 주세요" in g['compose']({'args': {}, 'options': [dict(o, name='취나물 200g', item='chwi', claim='B')], 'body': [], 'lines': RL, 't': '취나물'})
     del g['bundle_price'], g['NO_C']
