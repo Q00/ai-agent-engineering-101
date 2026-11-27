@@ -231,6 +231,17 @@ def build(cfg, now=None):
         # 11-28 (unattended): no A/B unit passed the price checks, so the sign would name no item. Fall back to the
         # approved A/B signs; with nothing to name, post nothing rather than an empty sign.
         core_text, pm_core = (mix, pm_mix) if pm_mix else (abtext, pm_ab) if pm_ab else ("", {})
+    # 11-28 04:10 owner approved the appliance sign ("응 그 문안으로 올려줘"): while we hold an A unit of the fridge, the
+    # sign leads with it at the price the handler really quotes (params.forum_fridge.price, set from a probe), then the
+    # core lines that fit. Exact approved wording; nothing is claimed while the fridge is not on the shelf.
+    ff = P.get("forum_fridge") or {}
+    if ff.get("approved") and ff.get("price") and any(u.get("sku") == ff.get("sku") and str(u.get("grade") or "")[:1] == "A" for u in inv):
+        fhead = f"[yms979] 가전 들어왔어요: {ff.get('label', '삼성 냉장고 RT31CG562')} A등급 {int(ff['price']):,}원(정가 {int(ff.get('list', 649000)):,}원) · "
+        ftail = " — 고장 난 냉장고 바꾸실 분, 첫 답에 결제서 드려요."
+        ft, fpm = fit(fhead, [k for k in core if k != ff.get("sku")], ftail, plain)
+        if not ft:
+            ft, fpm = fhead.rstrip(" · ") + ftail, {}
+        core_text, pm_core = ft, dict(fpm, **{ff["sku"]: int(ff["price"])})
     out = {"built_at": int(now), "in_town": len(town), "due_in_town": sum(1 for n in town if due.get(n)),
            "text": text, "ab_text": abtext, "ab_mix": mix, "core_draft": core_draft, "core_text": core_text,
            # retired keys stay empty so the sign tool's rotation skips them

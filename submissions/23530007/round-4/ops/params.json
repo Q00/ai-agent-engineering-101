@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 896,
+  "version": 897,
   "price": {
     "long_life": {
       "d14": 0.96,
@@ -2799,5 +2799,13 @@
   "alarms": {
     "share_3h": 0.12,
     "_doc": "ops/watch.py share alert threshold (3 h share); the owner's goal stays goals.share_3h_min"
+  },
+  "forum_fridge": {
+    "approved": true,
+    "sku": "G4e4eabdb",
+    "label": "삼성 냉장고 RT31CG562",
+    "list": 649000,
+    "price": null,
+    "_doc": "owner 11-28 04:10 approved text; price is set by the operator from a real probe once the fridge is on the shelf"
   }
 }
