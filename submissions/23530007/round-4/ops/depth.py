@@ -249,6 +249,11 @@ def flow_targets(c, new, params, now=None):
             short = max(short, grow_cap)
             if hrs and hrs <= 168:            # still nothing that cannot sell before it stales
                 short = min(short, max(0, math.ceil(max(rate, mkt6[s] / 6 * float(gr.get("share_floor", 0.25))) * win) - fresh[s]))
+        # 11-28 03:10 owner ("Daintlab 이기려면" -> 응): food that keeps under perish_off.below_h is not bought at all; the
+        # shelf we hold is sold down. 24 h true P&L: Daintlab +495k selling only month-long goods, we +8k with 492k expired
+        po_ = fl.get("perish_off") or {}
+        if po_.get("on") and hrs and hrs < float(po_.get("below_h", 168)) and s not in core:
+            short = 0
         if s in core:                         # the owner's profit lines: never fewer fresh units than this
             short = max(short, int(core[s]) - fresh[s])
         out[s] = held[s] + min(qmax, short, int((fl.get("lot_max") or {}).get(s, qmax)))   # 11-28 owner: small lots per window for SKUs in flow.lot_max
@@ -407,6 +412,9 @@ def update(cfg, ctx=None, dry=False):
     dp = params.get("depth") or {}
     owner_nb = list(dp.get("no_buy_owner") or [])
     nb_new = sorted(set(owner_nb) | set(slow))
+    po_ = ((dp.get("flow") or {}).get("perish_off") or {})
+    if po_.get("on"):                                   # 11-28: no other restock path (pulse plan, fillers) buys them either
+        nb_new = sorted(set(nb_new) | {k for k, v in c.cat.items() if (v or (None,) * 5)[4] and float((v or (None,) * 5)[4]) < float(po_.get("below_h", 168))})
     keep_orders = set()
     if (dp.get("mode") or "") == "flow":                  # user 11-26 23:10: fresh flow, lean stock (flow_targets)
         # 11-27 00:35 (user: "주말 품목도 넣어줘"): when the next hours include the game's weekend, the SKUs that sell
