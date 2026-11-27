@@ -299,6 +299,19 @@ def run(cfg, ws=None, now=None):
                 want = wb
             if wb_recent and old_wb and wb < old_wb and not force_low:
                 want, wb = cur or want, old_wb
+            # 11-28 04:00 owner (냉장고 시험): a big-ticket line in depth.flow.big {sku: max unit cost} needs one unit's cost
+            # on top of the usual budget while we hold fewer than its core count; otherwise restock refuses it ('fbud')
+            try:
+                big_ = {k: v for k, v in ((((params.get("depth") or {}).get("flow") or {}).get("big") or {}).items()) if not str(k).startswith("_")}
+                if big_:
+                    inv_ = ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
+                    core_ = (((params.get("depth") or {}).get("flow") or {}).get("core") or {})
+                    need_ = max([float(c_) for k, c_ in big_.items() if sum(1 for u in inv_ if u.get("sku") == k) < int(core_.get(k, 0))] or [0])
+                    if need_:
+                        want = int(min(500000, want + need_) // 10000 * 10000)
+                        wb = max(wb, want)
+            except Exception as e:  # noqa: BLE001
+                print("selfcheck big", e, flush=True)
             if cur != want and (not cur or abs(want - cur) >= 0.15 * cur):
                 fixes.append({"path": "stock.fast_budget", "value": want,
                               "why": f"selfcheck 현금·순자산·점유율: 3시간 판 원가 {sold_cost:,}, 들어온 돈 {sold_rev:,}, 주력 부족분 {gap:,} → 창당 {wb:,} (호출당 {want:,})"})
