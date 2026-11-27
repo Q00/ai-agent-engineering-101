@@ -603,7 +603,10 @@ def loop(cfg, dry):
             why = event(cfg, st)
             S.write_json_atomic(cfg["state_dir"] / "brain_state.json", st)
             why = why or st.pop("wake_reason", None)      # watch.py may set strategist_at 0 with a reason
-            if now - st.get("strategist_at", 0) >= STRATEGIST_EVERY or (why and now - st.get("strategist_at", 0) >= 2 * 3600):
+            roles = (S.read_json(cfg["dir"] / "ops" / "params.json", {}) or {}).get("roles") or {}
+            if roles.get("director") is False:              # 11-27 owner cleanup: the director's playbooks and tasks went stale
+                why = None
+            elif now - st.get("strategist_at", 0) >= STRATEGIST_EVERY or (why and now - st.get("strategist_at", 0) >= 2 * 3600):
                 print(f"[brain] {S.now_kst():%H:%M} strategist ({why or 'schedule'})", flush=True)
                 try:
                     s = run_strategist(cfg, dry, why or "schedule")
