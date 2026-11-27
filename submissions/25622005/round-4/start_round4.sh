@@ -2,7 +2,7 @@
 # Start the Round 4 agent once the market is open. launchd runs this on 2026-11-24 at 19:01 KST
 # (~/Library/LaunchAgents/com.psyoung82.round4-start.plist); by hand: bash start_round4.sh [--check]
 #
-# - Secrets and the nickname come from the repository's .env (not in git): OPENROUTER_API_KEY, MARKET_OWNER, MARKET_NAME.
+# - Secrets and the nickname come from the repository's .env (not in git): the key agent.json llm.key_env names, MARKET_OWNER, MARKET_NAME.
 # - The first run serves the agent through the Quick Tunnel opened in advance (PUBLIC_URL -> 127.0.0.1:PORT). The kit
 #   does not replace a tunnel it did not open, so when that tunnel is not alive this falls back to --tunnel, where the
 #   kit opens its own and joins again by itself when it dies.
@@ -25,7 +25,9 @@ say() { echo "$(date '+%Y-%m-%dT%H:%M:%S%z') [start] $*"; }
 cd "$REPO" || exit 1
 set -a; source "$REPO/.env"; set +a
 missing=""
-for v in OPENROUTER_API_KEY MARKET_OWNER MARKET_NAME; do [ -n "${!v:-}" ] || missing="$missing $v"; done
+# the model key is whichever env var agent.json's llm.key_env names (none when llm.base is "market")
+KEY_ENV="$(python3 -c 'import json,sys; l=json.load(open(sys.argv[1])).get("llm") or {}; print("" if l.get("base")=="market" else l.get("key_env") or "")' "$HERE/agent.json")"
+for v in $KEY_ENV MARKET_OWNER MARKET_NAME; do [ -n "${!v:-}" ] || missing="$missing $v"; done
 if [ -n "$missing" ]; then say "missing in .env:$missing"; [ "${1:-}" = "--check" ] || exit 1; fi
 
 code() { curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$1"; }
