@@ -381,7 +381,8 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     # could not find "one block of tofu"; the catalog has a single 300 g pack at 5,000.
     rr = (policy.get("price") or {}).get("grade_ratio_of_list") or {}
     med_of = {t["sku"]: t.get("median_price") for t in top}
-    for sku in st.get("first_mover") or []:
+    focus = st.get("focus_skus") or []
+    for sku in ([] if focus else st.get("first_mover") or []):
         c, o = (catalog or {}).get(sku) or {}, ours.get(sku) or {}
         if sku in (st.get("no_buy") or []) or (o.get("bought", 0) >= 2 and not o.get("sold") and now - o.get("last_buy", 0) > 6 * 3600):
             continue                                     # a trial that sold nothing in six hours is over
@@ -408,7 +409,33 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
                                         -roi(t["sku"]), -t["sold"]))   # by profit an hour for each credit tied up   # what sold out here first, then the market's best sellers
     skipped = {}                                         # why a SKU proven here is not in the plan (read by HQ and the diagnosis)
     why = lambda t, r: (t["sku"] in sold_out or t["sku"] in selling) and skipped.setdefault(t["sku"], f'{str(t["name"])[:18]}: {r} [A/B an hour {rate.get(t["sku"], 0):.2f}, roi {roi(t["sku"]):.3f}, A/B on shelf {have.get(t["sku"], 0)}, window {cap_window}]')
-    for t in ranked:
+    # Focus (owner 11-27 09:45). By the ledger four SKUs made money (kimchi +10,812, rice +10,177, eggs +9,136, 취나물
+    # +4,210; 76-96% of what was bought sold) and the other 24 lost 227,918. And the six-hour budget above is our own A/B
+    # sales rate: an empty shelf lowers it, which empties the shelf. So with policy.stock.focus_skus set, only those are
+    # bought, up to focus_share of the market's six-hour sales in A/B units on the shelf, and nothing else until the list
+    # is lifted. Spending follows sales by itself: a line is only target minus the A/B units standing there. The unit cap
+    # is where a unit stops paying when one in four is drawn at C (C nets about 0.8 of an A/B unit here), not cost + 10%.
+    by_sku = {t["sku"]: t for t in top}
+    if focus: cap_window = int(st.get("max_per_window", 100000))
+    for sku in focus:
+        t, mine = by_sku.get(sku), ours.get(sku) or {}
+        if not t or not t.get("median_price"):
+            skipped[sku] = "focus: no market sale in six hours to price it by"; continue
+        target = max(2, math.ceil(float(st.get("focus_share", 0.10)) * t["sold"]))
+        if 0 < shelf.get(sku, 0) <= int(st.get("short_shelf_hours", 24)): target = min(target, 2)   # keeps a day: never deep
+        n = min(4, target - max(0, have.get(sku, 0)))
+        expect = int(mine["cost_sum"] / mine["cost_qty"]) if mine.get("cost_qty") else int((t.get("list_price") or 0) * 0.55)
+        if n <= 0:
+            skipped[sku] = f'focus: {have.get(sku, 0)} A/B on the shelf covers the target {target}'; continue
+        if total + expect * n > cap_window:
+            skipped[sku] = "focus: over this window's limit"; continue
+        total += expect * n
+        net = t["median_price"] * 0.97 * 0.99 - 210      # what an A/B unit brings at our price, after the shop fee
+        items.append({"sku": sku, "name": t["name"], "qty": n, "max_unit_cost": int(0.95 * net - GAS_SHARE),
+                      "top_up": (stock or {}).get(sku, 0) > 0, "expected_unit_cost": expect, "market_median": t["median_price"],
+                      "sold_6h": t["sold"], "expected_margin": int(net - expect - GAS_SHARE),
+                      "why": f'focus: {target} A/B units on the shelf = {float(st.get("focus_share", 0.10)):.0%} of the market\'s {t["sold"]} sales in six hours'})
+    for t in ([] if focus else ranked):
         lp = t.get("list_price") or 0
         if t["sku"] in (st.get("no_buy") or []):         # policy.stock.no_buy: sold at or under cost on this market (owner's rule: cash first)
             why(t, 'no_buy (policy): the market sells it at or under what it costs'); continue
@@ -466,7 +493,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
                       else "new: sells often at other shops"})
         if asked and t["sku"] not in ours and t["sku"] not in sold_out and t["sku"] not in selling: trials += 1
     return {"generated_at": int(now), "valid_seconds": 2400, "by": "HQ marketing rule (no model)",
-            "skipped": {**{k: f'{str((catalog or {}).get(k, {}).get("name"))[:18]}: not in the six-hour market sales sheet' for k in (sold_out | set(selling))
+            "focus": focus, "skipped": {**{k: f'{str((catalog or {}).get(k, {}).get("name"))[:18]}: ' + ("not a focus SKU: the shelf is sold, nothing new is bought" if focus else "not in the six-hour market sales sheet") for k in (sold_out | set(selling))
                              if k not in skipped and all(i["sku"] != k for i in items)}, **{k: v for k, v in skipped.items() if all(i["sku"] != k for i in items)}},
             "max_total_credits": cap_window, "revenue_6h": int(rev6), "bought_6h": int(bought6), "spend_ratio": spend_ratio, "cash_round": int(cash_round),
             "core": sorted(core), "projection": {"market_trend": round(trend, 2), "demand_in_6h": int(potential), "may_spend_6h": int(spend_ratio * potential),
