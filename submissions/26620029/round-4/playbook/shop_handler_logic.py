@@ -71,7 +71,7 @@ def need_hours(t):
     for w, h in (("오늘", 6), ("저녁", 6), ("지금", 3), ("내일", 30), ("모레", 54), ("주말", 72), ("사흘", 72), ("일주일", 168)):
         if w in t: return h
 
-GENERIC = set("제품 상품 상품명 상품명과 상품의 Fresh fresh 결제서 서명 검증 실패 발급 유효한 판매 실제 확인 확인해 가능 가능한 가능하면 지금 정확한 여부 최종 답변 문의 문의한 앞서 기다리고 있습니다 있는지 조건 맞으면 부탁합니다 부탁드려요 주세 주세요 찾습니다 찾고 집에서 아이들 형님 어제 오늘 보증 새로 들어왔는지 혹시 재고가".split())
+GENERIC = set("제품 상품 상품명 상품명과 상품의 소비기한 소비기한과 유통기한 기한 남은 내외 Fresh fresh 결제서 서명 검증 실패 발급 유효한 판매 실제 확인 확인해 가능 가능한 가능하면 지금 정확한 여부 최종 답변 문의 문의한 앞서 기다리고 있습니다 있는지 조건 맞으면 부탁합니다 부탁드려요 주세 주세요 찾습니다 찾고 집에서 아이들 형님 어제 오늘 보증 새로 들어왔는지 혹시 재고가".split())
 
 def words(t):
     t = re.sub(r"(\S+)\s*(말고|빼고|말구|제외하고)", " ", t)       # "사과 말고": not apples (11-26 10:28)
@@ -271,6 +271,8 @@ def _run(args, kit):
                              "buy에 가게 이름(ddolcom 만물상)만 넣으시면 장터가 이 서명을 확인하고 결제합니다. 실패하면 상품 이름을 말씀해 주세요. 새 결제서를 드립니다.",
                     "state": "input_required"}
         held = pick(units, words(text), None, now, set(), cheap, text)   # this message only: the history named crackers when 고등어 was asked (04:40)
+        codes = re.findall(r"G[0-9a-f]{8}", text)   # a named SKU code decides which product is meant (10:50: 가자미 by code got "크래커 on hold")
+        if codes: held = [x for x in held if x[0][2]["sku"] in codes]
         if held and all(x[0][2]["unit"] in others for x in held):   # 11-27 02:20: the fish was on another customer's checkout
             nm = " ".join(held[0][0][2].get("name", "").replace("[", " ").replace("]", " ").split()[:3])
             return {"reply": f"{nm}은(는) 지금 다른 손님이 결제하는 중입니다(최대 5분). 5분 뒤 다시 물어 주시면 남아 있는 것으로 결제서를 드립니다.", "state": "input_required"}
