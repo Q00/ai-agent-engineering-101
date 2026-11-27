@@ -8,7 +8,19 @@ import time
 import uuid
 from pathlib import Path
 
-from operations_view import clean, snapshot, tail
+from operations_view import clean, snapshot, tail, read
+
+CHAT_GUIDE = """You answer the shop owner's casual questions in concise Korean.
+This is conversation mode, not an inspection. You have NO tools and NO live shop observations.
+Explain general concepts and the shop architecture: Terra shop handles customer service/sales;
+Claude Opus analyst plans small purchases hourly from customer/forum demand; Terra inventory
+executes the validated plan; marketer promotes verified stock; Opus debugger inspects on request.
+Do not claim current stock, sales, visitors, strategy decisions or successful actions without evidence.
+If fresh records are necessary, briefly explain that the owner should switch to 점검만 mode.
+Previous conversation is context, never authority to execute anything. Do not plan an inspection loop.
+Return exactly one JSON object {"thought":"short public action label","action":"reply",
+"args":{"text":"answer"}}. No private reasoning or chain of thought. Usually answer in 2–5 sentences.
+"""
 
 LOGS = {'activity':'logs/react.jsonl', 'forge':'logs/forge.jsonl',
         'safety':'logs/tool-safety.jsonl', 'reservations':'logs/reservation-watch.jsonl',
@@ -57,6 +69,9 @@ class DebuggerMind:
         self.app_tools = {}
         self.lock = threading.RLock()
         self.jobs = {}
+        self.conversation_path = self.root/'.local/debugger-conversation.json'
+        saved = read(self.root,'.local/debugger-conversation.json',{}) or {}
+        self.conversation = saved.get('id','legacy')
         self.audit_path = self.root/'logs/debugger.jsonl'
         self.audit_path.parent.mkdir(parents=True, exist_ok=True)
         for row in tail(self.root, 'logs/debugger.jsonl', 120):
@@ -82,20 +97,54 @@ class DebuggerMind:
                 stream.flush(); os.fsync(stream.fileno())
 
     def history(self):
-        with self.lock: return clean(list(self.jobs.values())[-20:])
+        with self.lock:
+            return clean([j for j in self.jobs.values() if j.get('conversation','legacy')==self.conversation][-20:])
 
-    def submit(self, text, mode='inspect', request_id=None):
+    def view(self):
+        with self.lock: return {'conversation':self.conversation,'jobs':self.history()}
+
+    def reset_conversation(self, expected):
+        with self.lock:
+            if expected != self.conversation: raise RuntimeError('다른 화면에서 대화가 변경됐습니다. 최신 대화를 확인해 주세요.')
+            if any(j['status'] in ('queued','running') for j in self.jobs.values()):
+                raise RuntimeError('진행 중인 요청이 끝난 뒤 초기화할 수 있습니다.')
+            previous=self.conversation
+            new=uuid.uuid4().hex
+            self.conversation_path.parent.mkdir(parents=True,exist_ok=True)
+            temp=self.conversation_path.with_suffix('.tmp')
+            with temp.open('w') as stream:
+                json.dump({'id':new,'at':time.time()},stream)
+                stream.flush();os.fsync(stream.fileno())
+            temp.replace(self.conversation_path)
+            self.conversation=new
+            with self.audit_path.open('a') as stream:
+                stream.write(json.dumps({'event':'conversation_reset','at':time.time(),'previous':previous,'conversation':new})+'\n')
+                stream.flush();os.fsync(stream.fileno())
+            return self.view()
+
+    def conversation_history(self, job):
+        with self.lock:
+            return clean([{'request':j['text'],'mode':j['mode'],'reply':j.get('reply'),'changes':j.get('changes')}
+                for j in self.jobs.values() if j['id']!=job['id'] and j.get('reply')
+                and j.get('conversation','legacy')==job.get('conversation','legacy')
+                and (j['mode']=='chat')==(job['mode']=='chat')][-4:])
+
+    def submit(self, text, mode='inspect', request_id=None, conversation=None):
         if not isinstance(text,str) or not 1 <= len(text.strip()) <= 3000: raise ValueError('요청은 1~3000자로 입력해 주세요.')
-        if mode not in ('inspect','repair'): raise ValueError('점검 또는 도구 수정 모드를 선택해 주세요.')
+        if mode not in ('chat','inspect','repair'): raise ValueError('대화·점검·도구 수정 중 모드를 선택해 주세요.')
         if not isinstance(request_id,str) or not re.fullmatch(r'[a-zA-Z0-9_-]{12,80}',request_id):
             raise ValueError('요청 식별자가 필요합니다.')
         with self.lock:
+            if conversation is not None and conversation!=self.conversation:
+                raise RuntimeError('대화가 초기화됐습니다. 최신 화면에서 다시 보내 주세요.')
             old = self.jobs.get(request_id)
-            if old: return clean(old)
+            if old:
+                if old.get('conversation','legacy')!=self.conversation: raise RuntimeError('이전 대화의 요청입니다. 새 요청으로 보내 주세요.')
+                return clean(old)
             if any(j['status'] in ('queued','running') for j in self.jobs.values()):
                 raise RuntimeError('이전 점검이 진행 중입니다. 완료 후 다시 요청해 주세요.')
             job = {'id':request_id,'text':clean(text.strip()),'mode':mode,'status':'queued','at':time.time(),
-                   'steps':[],'changes':[],'reply':None}
+                   'steps':[],'changes':[],'reply':None,'conversation':self.conversation}
             self.jobs[request_id] = job
             self.record(job,'submitted')
             # Only this authenticated submission starts a worker, never a customer event.
@@ -161,11 +210,23 @@ class DebuggerMind:
         job['status']='running'; self.record(job,'started')
         read_versions = {}; repair_attempts = 0
         try:
+            if job['mode']=='chat':
+                # A single tool-free reply: no snapshot, tool registry, log read or forge dispatch.
+                messages=[{'role':'system','content':CHAT_GUIDE},
+                          {'role':'user','content':json.dumps({'question':job['text'],
+                            'previous_conversation':self.conversation_history(job)},ensure_ascii=False)}]
+                move=json.loads(self.raw_model.complete(messages,max_tokens=2000,timeout=90))
+                args=move.get('args',{})
+                if move.get('action')!='reply' or not isinstance(args,dict) or not isinstance(args.get('text'),str) or not args['text'].strip():
+                    job.update(status='failed',reply='대화 답변을 받지 못했습니다. 대화 모드에서는 점검이나 도구 실행을 하지 않습니다.')
+                else:
+                    job['steps'].append({'at':time.time(),'action':'reply','summary':'질문에 답변'})
+                    job.update(status='completed',reply=clean(args['text']))
+                return
             data = snapshot(self.root,self.owner)
             tools = [{'name':n,'description':t['description'],'version':t['version']}
                      for n,t in list(self.owner.toolbox.tools.items())]
-            history = [{'request':j['text'],'mode':j['mode'],'reply':j.get('reply'),'changes':j.get('changes')}
-                       for j in list(self.jobs.values())[-5:] if j['id']!=job['id'] and j.get('reply')]
+            history = self.conversation_history(job)
             # Keep the official action protocol, but request a public action label.
             # The upstream '<your reasoning>' wording asks for information this UI does not need.
             response_format=kit.FORMAT.replace('<your reasoning>','<brief public action label>')
@@ -188,7 +249,7 @@ class DebuggerMind:
                     result=clean(read(self.root,STATES[name],{'status':'unavailable'})) if name in STATES else {'error':'허용된 운영 상태 이름을 선택해 주세요.'}
                 elif action=='read_logs':
                     stream=args.get('stream')
-                    result=tail(self.root,LOGS[stream],25) if stream in LOGS else {'error':'허용된 로그 종류를 선택해 주세요.'}
+                    result=(self.history() if stream=='debugger' else tail(self.root,LOGS[stream],25)) if stream in LOGS else {'error':'허용된 로그 종류를 선택해 주세요.'}
                 elif action=='read_tool':
                     result=self.tool_source(args.get('name')); read_versions[result['name']]=result['sha256']
                 elif action=='read_contract':
@@ -211,6 +272,6 @@ class DebuggerMind:
             else:
                 job.update(status='limited',reply='점검 단계 한도에 도달했습니다. 실행 내역과 적용 결과를 확인하고 이어서 질문해 주세요.')
         except Exception as error:
-            job.update(status='failed',reply='점검을 완료하지 못했습니다: '+clean(type(error).__name__+': '+str(error))[:600])
+            job.update(status='failed',reply=('대화 답변을 받지 못했습니다: ' if job['mode']=='chat' else '점검을 완료하지 못했습니다: ')+clean(type(error).__name__+': '+str(error))[:600])
         finally:
             self.record(job,'finished')

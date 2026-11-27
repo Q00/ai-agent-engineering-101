@@ -1,0 +1,31 @@
+/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_debugger.py:9: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient
+test_chat_context_is_separate_from_inspection (test_debugger.DebuggerTests.test_chat_context_is_separate_from_inspection) ... ok
+test_chat_does_not_dispatch_even_if_model_requests_forge (test_debugger.DebuggerTests.test_chat_does_not_dispatch_even_if_model_requests_forge) ... ok
+test_chat_is_one_reply_without_snapshot_logs_or_tools (test_debugger.DebuggerTests.test_chat_is_one_reply_without_snapshot_logs_or_tools) ... ok
+test_debugger_reads_only_allowlisted_contracts_and_state (test_debugger.DebuggerTests.test_debugger_reads_only_allowlisted_contracts_and_state) ... ok
+test_failed_regression_keeps_original (test_debugger.DebuggerTests.test_failed_regression_keeps_original) ... 12:09:58 [forge] shop_fixture v1 passed its test and is ready
+12:09:58 [forge] shop_fixture v2: test failed: AssertionError: regression
+ok
+test_financial_repair_cannot_bypass_independent_idempotency_checks (test_debugger.DebuggerTests.test_financial_repair_cannot_bypass_independent_idempotency_checks) ... 12:09:58 [forge] shop_refund v1 passed its test and is ready
+ok
+test_gate_nonce_origin_and_duplicate_request (test_debugger.DebuggerTests.test_gate_nonce_origin_and_duplicate_request) ... ok
+test_inspect_denies_forge_even_if_model_requests_it (test_debugger.DebuggerTests.test_inspect_denies_forge_even_if_model_requests_it) ... 12:09:59 [forge] shop_fixture v1 passed its test and is ready
+ok
+test_on_demand_only_and_no_a2a_escalation (test_debugger.DebuggerTests.test_on_demand_only_and_no_a2a_escalation) ... ok
+test_permissions_stale_sources_customer_priority_and_paths (test_debugger.DebuggerTests.test_permissions_stale_sources_customer_priority_and_paths) ... 12:09:59 [forge] shop_fixture v1 passed its test and is ready
+ok
+test_read_only_model_loop_and_redaction (test_debugger.DebuggerTests.test_read_only_model_loop_and_redaction) ... ok
+test_repair_uses_official_forge_tests_and_preserves_version (test_debugger.DebuggerTests.test_repair_uses_official_forge_tests_and_preserves_version) ... 12:09:59 [forge] shop_fixture v1 passed its test and is ready
+12:09:59 [forge] shop_fixture v2 passed its test and is ready (replaces v1)
+ok
+test_reset_blocks_running_jobs_and_stale_tabs (test_debugger.DebuggerTests.test_reset_blocks_running_jobs_and_stale_tabs) ... ok
+test_reset_endpoint_needs_auth_nonce_and_current_conversation (test_debugger.DebuggerTests.test_reset_endpoint_needs_auth_nonce_and_current_conversation) ... ok
+test_reset_persists_and_preserves_audit_and_limits (test_debugger.DebuggerTests.test_reset_persists_and_preserves_audit_and_limits) ... ok
+test_restart_marks_unfinished_without_reexecuting (test_debugger.DebuggerTests.test_restart_marks_unfinished_without_reexecuting) ... ok
+test_snapshot_missing_evidence_does_not_invent_zero_balance (test_debugger.DebuggerTests.test_snapshot_missing_evidence_does_not_invent_zero_balance) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 1.554s
+
+OK

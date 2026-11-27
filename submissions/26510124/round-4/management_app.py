@@ -36,7 +36,7 @@ def attach(web, root, mind, *, preview=False, snapshot_fn=None):
     async def jobs(request):
         debugger = getattr(mind,'debugger',None)
         if not debugger: return response({'error':'디버거가 활성화되지 않았습니다.'},503)
-        if request.method=='GET': return response({'jobs':debugger.history()})
+        if request.method=='GET': return response(debugger.view())
         # Access code remains the authentication boundary. This extra, same-origin nonce
         # prevents a cross-site form from turning the owner's cookie into repair authority.
         origin=request.headers.get('origin')
@@ -52,13 +52,17 @@ def attach(web, root, mind, *, preview=False, snapshot_fn=None):
                 if len(body)>16000: return response({'error':'요청이 너무 큽니다.'},413)
             data=json.loads(body)
             if not isinstance(data,dict): raise ValueError('잘못된 요청 형식')
-            result=debugger.submit(data.get('text'),data.get('mode'),data.get('request_id'))
+            if not isinstance(data.get('conversation'),str): raise ValueError('대화 정보를 새로 불러와 주세요.')
+            if request.url.path.endswith('/reset'):
+                return response(debugger.reset_conversation(data['conversation']))
+            result=debugger.submit(data.get('text'),data.get('mode'),data.get('request_id'),data['conversation'])
             return response(result,202)
         except (ValueError,TypeError) as error: return response({'error':str(error)},400)
         except RuntimeError as error: return response({'error':str(error)},409)
 
     inner.routes[0:0]=[Route('/api/operations',dashboard),Route('/api/admin/session',session),
-                      Route('/api/admin/jobs',jobs,methods=['GET','POST'])]
+                      Route('/api/admin/jobs',jobs,methods=['GET','POST']),
+                      Route('/api/admin/conversation/reset',jobs,methods=['POST'])]
     return web
 
 

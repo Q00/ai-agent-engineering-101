@@ -54,11 +54,11 @@
         <section class="panel ops-card"><h2>최근 역할별 행동</h2><div id="activity-list"></div></section>
       </section>
       <section id="admin" class="ops-tab" hidden>
-        <div class="ops-heading"><div><span class="eyebrow">ADMIN · CLAUDE OPUS</span><h1>가게 디버거</h1><p>서버에 있는 운영 기록과 생성 도구를 직접 점검합니다.</p></div><span class="tag" id="admin-status">연결 확인 중</span></div>
-        <div class="admin-layout"><section class="panel ops-card admin-chat"><div id="debug-history" role="log" aria-label="디버거 대화 기록" aria-live="polite"><p class="empty">“지금 가게 점검해줘”로 시작해 보세요.</p></div>
-          <form id="debug-form"><label for="debug-message">디버거에게 요청</label><textarea id="debug-message" maxlength="3000" rows="3" placeholder="판매가 막힌 이유와 예약 상태를 점검해줘." required></textarea>
-          <div class="debug-controls"><label for="debug-mode">실행 모드<select id="debug-mode"><option value="inspect">점검만</option><option value="repair">생성 도구 수정·적용</option></select></label><button class="primary" id="debug-send" type="submit">점검 요청</button></div>
-          <p id="debug-feedback" role="status" class="muted">점검 모드에서는 도구를 바꾸지 않습니다.</p></form></section>
+        <div class="ops-heading"><div><span class="eyebrow">ADMIN · CLAUDE OPUS</span><h1>가게 디버거</h1><p>궁금한 점은 대화로, 운영 기록 확인은 점검 모드로 물어보세요.</p></div><div class="admin-heading-actions"><span class="tag" id="admin-status">연결 확인 중</span><button id="debug-reset" class="secondary" type="button" disabled>대화 초기화</button></div></div>
+        <div class="admin-layout"><section class="panel ops-card admin-chat"><div id="debug-history" role="log" aria-label="디버거 대화 기록" aria-live="polite"><p class="empty">궁금한 점을 자유롭게 물어보세요. 기록 확인은 점검 모드를 선택하세요.</p></div>
+          <form id="debug-form"><label for="debug-message">디버거에게 요청</label><textarea id="debug-message" maxlength="3000" rows="3" placeholder="예: 예약과 판매 완료는 어떻게 달라?" required></textarea>
+          <div class="debug-controls"><label for="debug-mode">실행 모드<select id="debug-mode"><option value="chat">대화 · 궁금한 것 질문</option><option value="inspect">점검만</option><option value="repair">생성 도구 수정·적용</option></select></label><button class="primary" id="debug-send" type="submit" disabled>질문 보내기</button></div>
+          <p id="debug-feedback" role="status" class="muted">대화 모드는 기록을 조회하지 않고 질문에 답합니다. 점검 대화와 분리됩니다.</p><p class="muted">대화 초기화는 다음 질문의 이전 맥락만 비웁니다. 적용한 수정·운영 기록·수정 한도는 유지됩니다.</p></form></section>
           <aside class="panel ops-card"><h2>이렇게 요청해 보세요</h2><div class="debug-prompts"><button data-debug="지금 가게가 잘 돌아가는지 점검해줘. 매입, 판매, 예약, 포럼 홍보와 매입 전략을 근거와 함께 요약해줘.">전체 운영 점검</button><button data-debug="최근 손님 응대에서 판매가 막힌 이유를 로그와 도구 코드로 확인해줘.">판매가 안 되는 이유</button><button data-debug="전략가가 만든 매입 계획이 재고 담당에게 반영되고 있는지 확인해줘.">전략 반영 확인</button><button data-debug="장기 예약과 미판매 재고, 마케터의 홍보 상태를 점검해줘.">예약·홍보 확인</button></div><hr><h3>도구 수정은 어떻게?</h3><p class="muted">수정 모드로 요청하면 Opus가 기존 도구를 읽고 고칩니다. 역할별 검사와 테스트를 통과한 변경만 적용하며 이전 버전은 보관합니다.</p><p class="muted">송금·포럼 게시·예약 강제 해제는 디버거가 실행하지 않습니다. 엔진 코드 변경이 필요한 문제는 별도 배포 대상으로 알려줍니다.</p><p class="muted">작업 중 앱을 닫아도 서버에서 계속 진행합니다. 이 앱의 접속 코드를 가진 사람은 관리자 기능을 사용할 수 있습니다.</p></aside></div>
       </section>
     </main>

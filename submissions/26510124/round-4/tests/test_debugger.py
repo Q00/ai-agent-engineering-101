@@ -114,7 +114,7 @@ class DebuggerTests(unittest.TestCase):
             self.assertEqual(client.get(path).status_code,401)
         client.get('/?k=fixture-access')
         token=client.get('/api/admin/session').json()['nonce']
-        body={'text':'점검해줘','mode':'inspect','request_id':'fixture-request-1234'}
+        body={'text':'점검해줘','mode':'inspect','request_id':'fixture-request-1234','conversation':self.debug.conversation}
         self.assertEqual(client.post('/api/admin/jobs',json=body).status_code,403)
         headers={'x-admin-token':token,'Origin':'https://evil.example'}
         self.assertEqual(client.post('/api/admin/jobs',json=body,headers=headers).status_code,403)
@@ -125,6 +125,77 @@ class DebuggerTests(unittest.TestCase):
             self.assertEqual(first.status_code,202);self.assertEqual(first.json()['id'],second.json()['id'])
             self.assertEqual(client.post('/api/admin/jobs',json=dict(body,request_id='different-request-111'),headers=headers).status_code,409)
         self.assertEqual(client.get('/api/operations').headers['cache-control'],'no-store')
+
+    def test_chat_is_one_reply_without_snapshot_logs_or_tools(self):
+        from unittest.mock import Mock
+        job=self.job('chat');self.debug.jobs[job['id']]=job
+        self.debug.raw_model.complete=Mock(return_value=decision('reply',text='예약과 판매 완료는 달라요.'))
+        with patch('debugger_agent.snapshot',side_effect=AssertionError('no inspection')), \
+             patch.object(self.debug,'tool_source',side_effect=AssertionError('no source read')):
+            self.debug.run_job(job)
+        self.debug.raw_model.complete.assert_called_once()
+        self.assertEqual(job['status'],'completed');self.assertEqual(job['changes'],[])
+
+    def test_chat_does_not_dispatch_even_if_model_requests_forge(self):
+        from unittest.mock import Mock
+        job=self.job('chat');self.debug.jobs[job['id']]=job
+        self.debug.raw_model.complete=Mock(return_value=decision('forge_tool',**self.args))
+        with patch.object(self.debug,'repair',side_effect=AssertionError('must not dispatch')):
+            self.debug.run_job(job)
+        self.debug.raw_model.complete.assert_called_once()
+        self.assertEqual(job['status'],'failed')
+        self.assertFalse((self.root/'tools/shop_fixture').exists())
+
+    def test_reset_persists_and_preserves_audit_and_limits(self):
+        from unittest.mock import Mock
+        old=self.job('inspect');old.update(status='completed',reply='OLD_INSPECTION_CONTEXT')
+        self.debug.jobs[old['id']]=old;self.debug.record(old,'finished')
+        audit=self.debug.audit_path.read_bytes()
+        self.shared.repair_budget.admit('shop_fixture')
+        budget=self.shared.repair_budget.path.read_bytes()
+        reset=self.debug.reset_conversation('legacy')
+        self.assertEqual(reset['jobs'],[]);self.assertNotEqual(reset['conversation'],'legacy')
+        self.assertTrue(self.debug.audit_path.read_bytes().startswith(audit))
+        self.assertEqual(self.shared.repair_budget.path.read_bytes(),budget)
+        restored=DebuggerMind(self.owner,self.debug.raw_model)
+        self.assertEqual(restored.conversation,reset['conversation']);self.assertEqual(restored.history(),[])
+        job=self.job('inspect');job.update(id='fixture-new-0002',conversation=restored.conversation)
+        restored.jobs[job['id']]=job
+        restored.raw_model.complete=Mock(return_value=decision('reply',text='새 점검'))
+        restored.run_job(job)
+        prompt=restored.raw_model.complete.call_args.args[0]
+        self.assertNotIn('OLD_INSPECTION_CONTEXT',json.dumps(prompt))
+
+    def test_chat_context_is_separate_from_inspection(self):
+        for i,mode in enumerate(('chat','inspect','repair')):
+            job=self.job(mode);job.update(id='old-'+str(i),reply=mode+' reply',status='completed')
+            self.debug.jobs[job['id']]=job
+        self.assertEqual([r['mode'] for r in self.debug.conversation_history(self.job('chat'))],['chat'])
+        self.assertEqual([r['mode'] for r in self.debug.conversation_history(self.job('inspect'))],['inspect','repair'])
+
+    def test_reset_blocks_running_jobs_and_stale_tabs(self):
+        job=self.job();self.debug.jobs[job['id']]=job
+        with self.assertRaises(RuntimeError):self.debug.reset_conversation('legacy')
+        self.assertFalse(self.debug.conversation_path.exists())
+        job['status']='completed';self.debug.reset_conversation('legacy')
+        with self.assertRaises(RuntimeError):self.debug.reset_conversation('legacy')
+        with self.assertRaises(RuntimeError):self.debug.submit('hello','chat','stale-request-111','legacy')
+        with self.assertRaises(RuntimeError):self.debug.submit('hello','chat',job['id'],self.debug.conversation)
+
+    def test_reset_endpoint_needs_auth_nonce_and_current_conversation(self):
+        import miniapp
+        web=miniapp.app(self.root,self.owner,self.shared,load_kit().Event,key='fixture-access')
+        if not any(r.path=='/api/admin/jobs' for r in web.inner.routes):attach(web,self.root,self.owner)
+        client=TestClient(web);path='/api/admin/conversation/reset'
+        body={'conversation':'legacy'}
+        self.assertEqual(client.post(path,json=body).status_code,401)
+        client.get('/?k=fixture-access')
+        token=client.get('/api/admin/session').json()['nonce']
+        self.assertEqual(client.post(path,json=body).status_code,403)
+        headers={'x-admin-token':token}
+        response=client.post(path,json=body,headers=headers)
+        self.assertEqual(response.status_code,200);self.assertEqual(response.json()['jobs'],[])
+        self.assertEqual(client.post(path,json=body,headers=headers).status_code,409)
 
     def test_restart_marks_unfinished_without_reexecuting(self):
         job=self.job();self.debug.record(job,'started')

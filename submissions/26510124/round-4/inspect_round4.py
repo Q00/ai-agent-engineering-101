@@ -14,7 +14,7 @@ REMOTE_CODE = r'''
 import io,json,subprocess,sys,tarfile
 from pathlib import Path
 root=Path.home()/'agent-market-week07/repo/submissions/26510124/round-4'
-names=['debugger_agent.py','management_app.py','operations_view.py','logs/debugger.jsonl','agent.json','card.json','role_runtime.py','market_model.py','tool_recovery.py','strategy/runtime.py','strategy/observations.py',
+names=['debugger_agent.py','management_app.py','operations_view.py','logs/debugger.jsonl','.local/debugger-conversation.json','agent.json','card.json','role_runtime.py','market_model.py','tool_recovery.py','strategy/runtime.py','strategy/observations.py',
        'evidence_guard.py','evidence_runner.py','evidence_repair.py','customer_flow.py','sale_handler.py','sale_runner.py',
        'strategy/purchased.py','strategy/reservations.py','.local/evidence-repair.json','.local/sale-handler.json',
        'reservation_watch.py','.local/soft-holds.json','.local/reservation-watch.json','.local/reservation-events.jsonl',
