@@ -54,7 +54,7 @@ def build(cfg, now=None):
     c = Counter(s for n in town for s in (due.get(n) or []))
     inv = ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
     good = Counter(u.get("sku") for u in inv if str(u.get("grade") or "")[:1] in ("A", "B"))
-    price, grade = {}, {}
+    price, grade, cprice = {}, {}, {}
     p = cfg["dir"] / "state" / "offers.jsonl"
     if p.exists():
         with open(p, "rb") as f:
@@ -66,6 +66,8 @@ def build(cfg, now=None):
                 continue
             if o.get("t", 0) >= now - 1800 and o.get("sku") and o.get("price"):
                 price[o["sku"]] = int(o["price"])
+            if o.get("t", 0) >= now - 3600 and o.get("unit") and o.get("price"):
+                cprice[o["unit"]] = int(o["price"])
     for u in inv:
         g = str(u.get("grade") or "")[:1]
         if g in ("A", "B") and (u.get("sku") not in grade or g == "A"):
@@ -84,7 +86,24 @@ def build(cfg, now=None):
             parts.pop()
             break
         text = cand
-    out = {"built_at": int(now), "in_town": len(town), "due_in_town": sum(1 for n in town if due.get(n)),
+    # 11-27 (owner approved the format): a clearance line for C units with 3-48 h left, priced as quoted in the last hour
+    cl, cparts, ctext = {}, [], ""
+    for u in inv:
+        if str(u.get("grade") or "")[:1] != "C" or not u.get("expires_at"):
+            continue
+        left = (float(u["expires_at"]) - now) / 3600
+        pr = cprice.get(u.get("unit"))
+        if 3 <= left <= 48 and pr and (u.get("sku") not in cl or left < cl[u["sku"]][0]):
+            cl[u["sku"]] = (left, pr)
+    for s_, (left, pr) in sorted(cl.items(), key=lambda kv: kv[1][0])[:8]:
+        end = time.strftime("%H시", time.gmtime(now + left * 3600 + 9 * 3600))
+        cparts.append(f"{short_name(names.get(s_))} {pr:,}원(~{end})")
+        cand = "[yms979 덕배네 떨이] 오늘 안에 드실 분께: " + " · ".join(cparts) + " — 기한 그대로 안내, 말씀하시면 바로 결제서"
+        if len(cand) > LIMIT:
+            cparts.pop()
+            break
+        ctext = cand
+    out = {"built_at": int(now), "in_town": len(town), "clear_text": ctext, "due_in_town": sum(1 for n in town if due.get(n)),
            "items": items[:8], "payday": bool(vil.get("payday")), "market_day": bool(vil.get("market_day")), "text": text}
     q = cfg["dir"] / "state" / "forum_focus.json"
     tmp = q.with_suffix(".json.tmp")
