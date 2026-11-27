@@ -994,6 +994,11 @@ class Watch:
                 self.alert("persona_ab_resumed", "info", msg, push=False)
         except Exception as e:  # noqa: BLE001
             print("persona_ab", e, flush=True)
+        try:                                             # user 11-27: what each product is called (ops/aliases.py)
+            import aliases
+            aliases.build(self.cfg)
+        except Exception as e:  # noqa: BLE001
+            print("aliases", e, flush=True)
         try:                                             # user 11-27 (approved format): forum sign lead items (ops/forum_focus.py)
             import forum_focus
             forum_focus.build(self.cfg)
