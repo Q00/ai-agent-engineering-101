@@ -198,12 +198,20 @@ def flow_targets(c, new, params, now=None):
             short = min(short, max(0, math.ceil(rate * 3) - sellable[s]))
         if s in (fl.get("expand") or []) and not (fl.get("focus") or {}).get("on"):   # 11-27: trial items keep expand_min
             short = max(short, min(qmax, int(fl.get("expand_min", 3)) - fresh[s]))
+        # 11-27 21:35 (owner: "거래량이 줄어들면 안 돼"): our share of the busiest SKUs was 10-13% (취나물 6 of 58 in 6 h,
+        # eggs 7 of 52) at prices equal to or under the rivals', and spinach/flounder had no fresh unit. For SKUs the market
+        # sells grow.mkt6_min+ times in 6 h, hold cover x (market 6 h rate x share_floor x cover hours) fresh units
+        gr = fl.get("grow") or {}
+        grow_cap = None
+        if gr.get("on") and mkt6[s] >= int(gr.get("mkt6_min", 12)):
+            want_g = math.ceil(mkt6[s] / 6 * float(gr.get("share_floor", 0.25)) * h * pm_)
+            grow_cap = max(0, math.floor(float(gr.get("cover", 0.9)) * want_g) - fresh[s])
         # 11-27 20:50 (owner: A/B 주력, buy only what sells): SUNGJINHO sold 26 SKUs, bought 78% of its revenue and gained
         # +420k in 24 h; we carried 90 SKUs, bought 97% of revenue and gained +90k (spoilage 407k). Restock only SKUs we sold
         # depth.flow.focus.min_sold_24h+ times in 24 h, plus staples and the fish list; the rest sell down and are not rebought
         fo = fl.get("focus") or {}
         if fo.get("on") and ours24[s] < int(fo.get("min_sold_24h", 3)) and s not in set(fl.get("staples") or []) \
-                and s not in set((fl.get("h24_allow") or {})):
+                and s not in set((fl.get("h24_allow") or {})) and grow_cap is None:
             short = 0
         if rp.get("on"):
             cap_ = max(0, sold_ab[s] - bought[s])
@@ -217,6 +225,10 @@ def flow_targets(c, new, params, now=None):
             if not fresh[s] and s in set(fl.get("staples") or []):
                 cap_ = max(cap_, 1)
             short = min(short, cap_)
+        if grow_cap is not None:
+            short = max(short, grow_cap)
+            if hrs and hrs <= 168:            # still nothing that cannot sell before it stales
+                short = min(short, max(0, math.ceil(max(rate, mkt6[s] / 6 * float(gr.get("share_floor", 0.25))) * win) - fresh[s]))
         out[s] = held[s] + min(qmax, short)
         # 11-27 (user: "채움용 생수 매입 상한"): goods that keep a month (water, snacks) were bought on 0.35 x the MARKET
         # rate: water held 22 while we sold 5 in 48 h (23 bought), 600k+ of slow cost. Hold at most x times our own 48 h
