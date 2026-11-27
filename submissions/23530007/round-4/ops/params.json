@@ -568,7 +568,24 @@
    "by": "user 11-26 option 2"
   },
   "ended": 1795696812,
-  "result": "우리 1시간 거래가 2시간 연속 1위 경쟁 가게보다 적음 → 이전 가격으로 되돌림 (시간별 뒤짐: [True, False, True, True])"
+  "result": "우리 1시간 거래가 2시간 연속 1위 경쟁 가게보다 적음 → 이전 가격으로 되돌림 (시간별 뒤짐: [True, False, True, True])",
+  "verdict": {
+   "at": "11-27 11:10 KST",
+   "winner": "arm 1 (old prices)",
+   "arm0_raised": {
+    "offers": 370,
+    "sold": 26,
+    "conv": 0.07,
+    "profit_per_offer": 72
+   },
+   "arm1_old": {
+    "offers": 411,
+    "sold": 41,
+    "conv": 0.1,
+    "profit_per_offer": 103
+   },
+   "action": "none needed: guard already reverted to old prices 11-26 22:20 KST, arm_gap 0 (same unit quoted to both arms within 10 min: 68% equal, mean gap -0.1%, the rest time/stale changes)"
+  }
  },
  "member": {
   "loyal_discount": 0.03,
