@@ -21,6 +21,7 @@ puts "due" items first in each customer's suggestions. Read-only on the market; 
 """
 import bisect
 import json
+import math
 import sqlite3
 import statistics
 import sys
@@ -39,6 +40,46 @@ PAYDAY_LIFT = 1.23
 def household(f):
     f = f or ""
     return "1인" if f == "혼자 거주" else "2인" if f == "배우자와 거주" else "자녀가족" if "자녀" in f and "배우자" in f else "기타"
+
+
+PAYDAY_MOD = (30, 25)    # game day number % 30 == 25: paydays seen on days 498775 and 498805 (village snapshots)
+
+
+def day_factors(db, vil):
+    """11-27 (user: "1시간이 하루, 월급날에는 구매양이 많아진다"): market deals per game day by what that day was, as
+    lifts over a normal day, each shrunk toward 1 with K normal-day weights because there are few such days:
+    payday (2 seen: 136 and 73 deals vs 87 normal), the day after payday (116, 95), and the weather (5-minute bins:
+    snow 5.7 deals vs 7.2 clear). Market days (every 5th day) showed 0.94 and are not used. Time of day was checked and
+    is flat (thirds of the game day 35/33/32 %, no category differs, customers come at random times), so no profile."""
+    import bisect
+    vt = [t for t, _ in vil]
+    if len(vil) < 50:
+        return {"payday": 1.0, "after_payday": 1.0, "weather": {}}
+    deals = sorted(r[0] for r in db.execute("select ts from ledger where kind='settle' and round>=4 and ts>=?", (vt[0],)))
+    per_day, flags, wbin = Counter(), {}, defaultdict(list)
+    for t in deals:
+        i = bisect.bisect_right(vt, t) - 1
+        if i >= 0:
+            per_day[vil[i][1].get("day")] += 1
+    for (t, v), (t2, _) in zip(vil, vil[1:]):
+        flags[v.get("day")] = v
+        if t2 - t <= 420:
+            n = bisect.bisect_left(deals, t2) - bisect.bisect_left(deals, t)
+            wbin[v.get("weather")].append(n / ((t2 - t) / 300))
+    days = sorted(per_day)[1:-1]                       # whole days only
+    pay = {d for d in days if (flags.get(d) or {}).get("payday")}
+    after = {d + 1 for d in pay if d + 1 in per_day}
+    normal = [per_day[d] for d in days if d not in pay and d not in after]
+    base = statistics.mean(normal) if normal else 1.0
+    K = 3.0
+
+    def lift(xs):
+        return (sum(x / base for x in xs) + K) / (len(xs) + K) if base else 1.0
+    allw = [x for v in wbin.values() for x in v]
+    wbase = statistics.mean(allw) if allw else 1.0
+    weather = {w: round((sum(v) / wbase + 36 * 1.0) / (len(v) + 36), 3) for w, v in wbin.items() if w}   # 36 bins = 3 days
+    return {"payday": round(lift([per_day[d] for d in pay]), 3), "after_payday": round(lift([per_day[d] for d in after]), 3),
+            "weather": weather}
 
 
 def build(cfg, now=None):
@@ -99,7 +140,7 @@ def build(cfg, now=None):
         for v, n in homes.items():
             base = seen_all[v] / max(n_all, 1) / n if n_all else 0.2
             wr = seen_w[v] / max(n_w, 1) / n if n_w else base
-            come[v] = (n_w * wr + k * base) / (n_w + k) * (PAYDAY_LIFT if payday else 1.0)
+            come[v] = (n_w * wr + k * base) / (n_w + k)       # payday/weather: day factors below (11-27)
         # demand per leaf, and each customer's due SKUs, as of time t (only purchases before t count)
         def forecast(t):
             ld, dl = Counter(), defaultdict(list)
@@ -121,6 +162,20 @@ def build(cfg, now=None):
                     dl[b].append(leaf)
             return ld, dl
         leaf_demand, due_leaves = forecast(now)
+        df = day_factors(db, vil)
+
+        def horizon_factor(t_from):
+            """Mean day factor over the H game days after t_from (one game day = one real hour)."""
+            i = bisect.bisect_right(vt, t_from) - 1
+            v = vil[i][1] if i >= 0 else cur
+            d0 = v.get("day") or 0
+            wf = (df["weather"] or {}).get(v.get("weather"), 1.0)
+            f = 0.0
+            for j in range(int(math.ceil(H))):
+                d = d0 + j
+                x = df["payday"] if d % PAYDAY_MOD[0] == PAYDAY_MOD[1] else df["after_payday"] if (d - 1) % PAYDAY_MOD[0] == PAYDAY_MOD[1] else 1.0
+                f += x * min(1.0, H - j)
+            return f / H * wf
         # calibration: the same forecast made H hours ago against what the market really sold since (per leaf,
         # shrunk toward the overall ratio), so "expected units" means units
         back, _ = forecast(now - H * 3600)
@@ -130,12 +185,14 @@ def build(cfg, now=None):
             leaf = (cat.get(d.get("sku")) or {}).get("leaf")
             if leaf:
                 actual[leaf] += 1
+        fb, fn = horizon_factor(now - H * 3600), horizon_factor(now)
+        back = Counter({k: v * fb for k, v in back.items()})   # what that window's days did, so calibration keeps the rest
         g = sum(actual.values()) / max(sum(back.values()), 1e-9)
         calib = {}
         for leaf, v in leaf_demand.items():
             pr = back.get(leaf, 0)
             calib[leaf] = (actual.get(leaf, 0) + 5 * g) / (pr + 5) if pr else g
-            leaf_demand[leaf] = v * calib[leaf]
+            leaf_demand[leaf] = v * calib[leaf] * fn
         by_leaf = defaultdict(list)
         for s, n in mkt24.items():
             leaf = (cat.get(s) or {}).get("leaf")
@@ -179,7 +236,9 @@ def build(cfg, now=None):
         out = {"built_at": int(now), "horizon_h": H, "weather": weather, "payday": payday, "calib_global": round(g, 3),
                "weekday": cur.get("weekday"), "weekend_frac": round(weekend_frac, 2),
                "weekend_lift": {k: round(v, 2) for k, v in sorted(lift.items(), key=lambda x: -x[1])[:15]},
-               "come": {v: round(x, 3) for v, x in come.items()}, "sku": sku, "due": due}
+               "come": {v: round(x, 3) for v, x in come.items()}, "day_factors": df, "horizon_factor": round(fn, 3),
+               "back_factor": round(fb, 3), "next_payday_day": (cur.get("day") or 0) + ((PAYDAY_MOD[1] - (cur.get("day") or 0)) % PAYDAY_MOD[0]),
+               "sku": sku, "due": due}
     finally:
         db.close()
     p = cfg["dir"] / "state" / "needs.json"

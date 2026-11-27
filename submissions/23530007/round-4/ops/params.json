@@ -1,6 +1,6 @@
 {
  "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
- "version": 669,
+ "version": 670,
  "price": {
   "long_life": {
    "d14": 0.96,
@@ -50,17 +50,17 @@
   },
   "match": {
    "Gab7c8b3d": {
-    "A": 0.653,
+    "B": 0.595,
     "*": 0.603,
     "n": 17,
     "by": "ddolcom 만물상",
-    "B": 0.595
+    "A": 0.653
    },
    "G159be1f8": {
-    "B": 0.62,
-    "*": 0.62,
-    "n": 12,
-    "by": "ddolcom 만물상"
+    "B": 0.698,
+    "*": 0.698,
+    "n": 11,
+    "by": "골목상회"
    },
    "G82c2dc86": {
     "A": 0.728,
@@ -68,13 +68,6 @@
     "n": 10,
     "by": "ddolcom 만물상",
     "B": 0.57
-   },
-   "G02f9f99c": {
-    "B": 0.558,
-    "*": 0.579,
-    "n": 9,
-    "by": "SUNGJINHO",
-    "C": 0.49
    },
    "G35745411": {
     "B": 0.538,
@@ -94,16 +87,28 @@
     "n": 7,
     "by": "SUNGJINHO"
    },
-   "G42d033fd": {
-    "*": 0.63,
+   "G02f9f99c": {
+    "C": 0.49,
+    "B": 0.558,
+    "*": 0.558,
+    "n": 7,
+    "by": "로얄 서클(Royal Circle)"
+   },
+   "G36ca7485": {
+    "*": 0.646,
     "n": 4,
-    "by": "ddolcom 만물상",
-    "A": 0.638
+    "by": "ddolcom 만물상"
    },
    "G7debc60c": {
     "*": 0.66,
     "n": 4,
     "by": "SUNGJINHO"
+   },
+   "G42d033fd": {
+    "A": 0.638,
+    "*": 0.638,
+    "n": 3,
+    "by": "ddolcom 만물상"
    },
    "Gdd41552f": {
     "B": 0.816,
@@ -115,11 +120,6 @@
     "*": 0.866,
     "n": 3,
     "by": "골목상회"
-   },
-   "G36ca7485": {
-    "*": 0.646,
-    "n": 3,
-    "by": "ddolcom 만물상"
    },
    "G512d2147": {
     "B": 0.679,
@@ -169,24 +169,8 @@
   "match_min_margin": 1.1,
   "market_avg": {
    "Gab7c8b3d": {
-    "avg": 8010,
-    "n": 29
-   },
-   "G02f9f99c": {
-    "avg": 8370,
-    "n": 14
-   },
-   "G0746760c": {
-    "avg": 2920,
-    "n": 19
-   },
-   "G159be1f8": {
-    "avg": 2530,
-    "n": 20
-   },
-   "G3c4127d8": {
-    "avg": 4980,
-    "n": 7
+    "avg": 7950,
+    "n": 28
    },
    "G11a4a7fe": {
     "avg": 2640,
@@ -200,9 +184,21 @@
     "avg": 6710,
     "n": 12
    },
+   "G3c4127d8": {
+    "avg": 4820,
+    "n": 6
+   },
+   "G159be1f8": {
+    "avg": 2530,
+    "n": 19
+   },
    "G08f8a849": {
     "avg": 17810,
     "n": 7
+   },
+   "G0746760c": {
+    "avg": 2940,
+    "n": 16
    },
    "G0d8316fb": {
     "avg": 8060,
@@ -216,9 +212,13 @@
     "avg": 6400,
     "n": 10
    },
+   "G02f9f99c": {
+    "avg": 8370,
+    "n": 12
+   },
    "G36ca7485": {
-    "avg": 5210,
-    "n": 5
+    "avg": 5260,
+    "n": 6
    },
    "G0467ce40": {
     "avg": 20330,
@@ -283,7 +283,7 @@
   "stale_c_mode": "optin"
  },
  "forum_minutes": 5,
- "updated": "2026-11-27T10:46:43+09:00",
+ "updated": "2026-11-27T10:57:42+09:00",
  "updated_by": "pricer",
  "shelf": {
   "min_units": 120,
@@ -300,7 +300,11 @@
  "stale": {
   "h24": -0.2,
   "h48": -0.33,
-  "_doc": "markdown for a unit held this long without selling (from supplied_at); never below the floor (cost x floor_margin + fee + gas)"
+  "_doc": "markdown for a unit held this long without selling (from supplied_at); never below the floor (cost x floor_margin + fee + gas)",
+  "frac_hi": 0.4,
+  "frac_hi_m": -0.15,
+  "frac_lo": 0.25,
+  "frac_lo_m": -0.3
  },
  "goals": {
   "cash_rank": 1,
@@ -523,6 +527,18 @@
    "min": 1,
    "shelf_hours_min": 700,
    "why": "user 11-27: filler water capped at 2x our 48 h sales"
+  },
+  "flow": {
+   "rate": "blend",
+   "buy_min_frac": {
+    "24": 0.5,
+    "48": 0.55,
+    "96": 0.6,
+    "168": 0.5
+   },
+   "sell_floor_frac": 0.37,
+   "h24_ask_only": true,
+   "why": "user 11-27: buy exactly what sells before customers stop buying (life < 37%); rate back-tested (blend bias +0.11 vs +0.85)"
   }
  },
  "experiments": {},

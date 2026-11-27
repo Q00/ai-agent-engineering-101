@@ -96,14 +96,44 @@ def flow_targets(c, new, params, now=None):
             if w == c.me:
                 ours24[c.sku(d)] += 1
     ours48 = Counter(c.sku(d) for ts, w, d in c.settles if ts >= now - 48 * 3600 and w == c.me and c.sku(d))
+    fl = (params.get("depth") or {}).get("flow") or {}
+    ask6 = {}
+    try:
+        import market_db
+        for x in market_db.jsonl(c.cfg["dir"] / "state" / "requests.jsonl")[-3000:]:
+            if x.get("t", 0) >= now - 6 * 3600:
+                for s_ in set(x.get("skus") or []):
+                    ask6.setdefault(s_, set()).add(x.get("who"))
+    except Exception:  # noqa: BLE001
+        pass
     out = {}
     for s in new:
         hrs = (c.cat.get(s) or (None,) * 5)[4]
         h = 2 if hrs and hrs <= 48 else 3 if hrs and hrs <= 168 else 4
         share = ours24[s] / mkt24[s] if mkt24[s] >= 5 else 0.3
-        rate = max(ours6[s] / 6, 0.35 * mkt6[s] / 6, float(fwd.get(s) or 0) / nh * share)
+        if fl.get("rate", "blend") == "blend":
+            # 11-27 (user: "매입을 딱 맞게"): back-test over 48 h, 20 perishable SKUs, 900 hourly points, next 3 h of OUR
+            # sales: max(ours 6 h, .35 x market 6 h) over-predicted +0.85 units per SKU (MAE 2.04); half our 6 h rate plus
+            # half the market's 6 h rate x our 24 h share: bias +0.11, MAE 1.78 (best). needs.py's household forecast x
+            # share, when fresh, is a third voice (its own 3 h back-test calibrates it).
+            rate = 0.5 * ours6[s] / 6 + 0.5 * mkt6[s] / 6 * share
+            if fwd.get(s) is not None:
+                rate = (2 * rate + float(fwd.get(s) or 0) / nh * share) / 3
+        else:
+            rate = max(ours6[s] / 6, 0.35 * mkt6[s] / 6, float(fwd.get(s) or 0) / nh * share)
         want = max(2 if s in top else 1, math.ceil(rate * h))
         short = max(0, want - fresh[s])
+        # 11-27 (user): customers rarely buy food with under 37% of its life left (market p10 of life left at sale; eggs
+        # 44 h of 96). A unit bought with frac f of its life sells only for (f - .37) x shelf hours. Fresh units held plus
+        # the buy stay within the sales of that sellable window, so nothing is bought that cannot sell before it stales.
+        if hrs and hrs <= 168:
+            bf = float((fl.get("buy_min_frac") or {}).get(str(int(hrs)), 0.55))
+            win = max(1.0, hrs * (bf - float(fl.get("sell_floor_frac", 0.37))))
+            short = min(short, max(0, math.ceil(rate * win) - fresh[s]))
+        # 11-27 (user): 24 h food lost money before spoilage (-15 % margin, 42 % spoiled): buy only when 2+ customers
+        # asked for it in the last 6 h
+        if hrs and hrs <= 24 and fl.get("h24_ask_only", True) and len(ask6.get(s) or ()) < 2:
+            short = 0
         # 11-27 (investigator): 48-96 h food (eggs, spinach, bean sprouts) discarded 132,634 in 24 h (31% of discard cost) while
         # 16 eggs were bought in 3 h; the shelf was 68% C so fresh buys did not even add fresh exposure. Held units of every
         # grade count against 3 h of expected sales (rate already carries our share), so a fresh buy stops at that cover
