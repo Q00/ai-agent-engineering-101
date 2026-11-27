@@ -1341,7 +1341,7 @@ function renderDash() {
   }
   // info desk (user 11-26): other shops' contacts and payments, the offers we sent and their answers; ntfy gets the same
   const idk = obj(s.infodesk);
-  if (s.infodesk) {
+  if (false && s.infodesk) {   // 11-27 15:05 owner: the info desk card (forum posts, data sales, shop talks) is too long; hidden
     const ln = (t, who, txt) => `<li><b>${esc(String(who || '?'))}</b> <small class="mut">${t ? esc(rel(toMs(t))) : ''}</small><br>${esc(String(txt || '').slice(0, 220))}</li>`;
     const ct = (Array.isArray(idk.contacts) ? idk.contacts : []).map(c => ln(obj(c).t, obj(c).shop, obj(c).text)).join('');
     const sl = (Array.isArray(idk.sales) ? idk.sales : []).map(c => ln(obj(c).t, obj(c).buyer, `${obj(c).product || ''} · ${kr(num(obj(c).credits))} 크레딧`)).join('');
