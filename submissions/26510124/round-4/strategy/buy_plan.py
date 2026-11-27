@@ -5,6 +5,8 @@ from strategy.reactive import read
 INTERVAL = 3600
 TTL = 7200
 MAX_BUDGET = 50000
+PLAN_UNAVAILABLE = 'Inventory blocked: no current validated Opus plan'
+PLAN_TARGET_DENIED = 'Inventory blocked: SKU/quantity outside Opus plan'
 
 
 def enabled(root):
@@ -111,8 +113,8 @@ def constrain(root, context, data, now):
 def action_problem(root, name, args, now):
     if not enabled(root) or name not in ('shop_supply_quote','shop_purchase'): return None
     plan=valid_plan(root,now)
-    if not plan: return 'Inventory blocked: no current validated Opus plan'
+    if not plan: return PLAN_UNAVAILABLE
     target=next((t for t in remaining_targets(root,plan) if t['sku']==args.get('sku')),None)
     if not target or args.get('qty',1)!=1:
-        return 'Inventory blocked: SKU/quantity outside Opus plan'
+        return PLAN_TARGET_DENIED
     return None

@@ -27,6 +27,10 @@ class ReleaseTests(unittest.TestCase):
         return read_evidence(self.root,'shop',at+10)
 
     def test_unpaid_timeout_releases_real_unit_and_wakes_marketing_without_erasing_signature(self):
+        # The deployed four-role loop records analyst decisions before the watcher runs.
+        with (self.root/'logs/react.jsonl').open('a') as stream:
+            stream.write(json.dumps({'role':'analyst','action':'analyst_cycle',
+                                    'result':{'status':'planned','skus':['a']}})+'\n')
         old=deepcopy(self.reservation);original_log=(self.root/'logs/react.jsonl').read_bytes()
         data=self.observed();state,changed,_=ReservationWatch(self.root).tick(data,20910)
         self.assertTrue(changed);self.assertEqual(locks(self.root),{})

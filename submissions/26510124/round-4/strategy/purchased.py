@@ -10,6 +10,7 @@ from strategy.bootstrap import read_json
 from strategy.economy import natural
 from strategy.reservations import accounting, RESERVATION_ERROR, LOCKED_UNIT, LOCKED_REQUEST, LOCKED_TEMPORARY
 from strategy.checkout_contract import POLICY_PREFIX, POLICY_REASONS
+from strategy.buy_plan import PLAN_UNAVAILABLE, PLAN_TARGET_DENIED
 
 
 PRE_EXECUTION_BLOCK = 'New trade blocked: finish discovery, checkout/purchase/refund fixtures and reconciliation first.'
@@ -32,6 +33,8 @@ def preparation_rejection(row):
     reasons = {PRE_EXECUTION_BLOCK, LOCKED_UNIT, LOCKED_REQUEST, LOCKED_TEMPORARY}
     if row['action'] == 'shop_checkout':
         reasons.update(POLICY_PREFIX + reason for reason in POLICY_REASONS)
+    if row['action'] == 'shop_purchase':
+        reasons.update((PLAN_UNAVAILABLE, PLAN_TARGET_DENIED))
     return any(value == {'ok': False, 'error': reason} for reason in reasons)
 
 
@@ -134,6 +137,9 @@ def purchased_only(root, saved, data):
         actions, checkout_actions = [], []
         for line in (root / 'logs/react.jsonl').read_text().splitlines():
             row = json.loads(line)
+            # The tool-free analyst emits this harness event, not a market action.
+            # Keep the role binding and all independent wallet/receipt counts below.
+            if row.get('role') == 'analyst' and row.get('action') == 'analyst_cycle': continue
             if row.get('action') in allowed: continue
             if preparation_rejection(row): continue
             if row.get('action') == 'shop_checkout':
