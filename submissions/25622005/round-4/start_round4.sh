@@ -59,7 +59,18 @@ until [ "$(code "$MARKET/.well-known/agent-card.json")" = "200" ]; do
   sleep 30
 done
 
+# When agent.json's llm.base is the local Gemini proxy (gemini_proxy.py), keep it running next to the kit.
+PROXY_PORT="$(python3 -c 'import json,sys,re; b=(json.load(open(sys.argv[1])).get("llm") or {}).get("base") or ""; m=re.match(r"http://127\.0\.0\.1:(\d+)", b); print(m.group(1) if m else "")' "$HERE/agent.json")"
+ensure_proxy() {
+  [ -n "$PROXY_PORT" ] || return 0
+  lsof -nP -iTCP:$PROXY_PORT -sTCP:LISTEN >/dev/null 2>&1 && return 0
+  say "starting gemini_proxy on port $PROXY_PORT"
+  PYTHONUNBUFFERED=1 "$REPO/.venv/bin/python" "$HERE/gemini_proxy.py" --port "$PROXY_PORT" &
+  sleep 2
+}
+
 for i in $(seq 1 $RETRIES); do
+  ensure_proxy
   ep="$(endpoint_args)"
   say "run $i: agent_kit run --name $MARKET_NAME $ep --app $APP_PORT --app-tunnel"
   # shellcheck disable=SC2086
