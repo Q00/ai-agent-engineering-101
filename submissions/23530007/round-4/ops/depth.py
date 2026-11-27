@@ -153,6 +153,11 @@ def flow_targets(c, new, params, now=None):
         # asked for it in the last 6 h
         if hrs and hrs <= 24 and fl.get("h24_ask_only", True) and len(ask6.get(s) or ()) < 2:
             short = 0
+        # 11-27 12:45 (user: "생선 1~2개씩 들여줘"): 60+ households bought 27 fish in 12 h, we sold 0 (the ask-only rule above):
+        # the listed 24 h SKUs keep a small fresh holding, at most n units held fresh, bought in lots of 1-2
+        allow = (fl.get("h24_allow") or {}).get(s)
+        if hrs and hrs <= 24 and allow:
+            short = max(0, min(int(allow), int(allow) - fresh[s]))
         # 11-27 (investigator): 48-96 h food (eggs, spinach, bean sprouts) discarded 132,634 in 24 h (31% of discard cost) while
         # 16 eggs were bought in 3 h; the shelf was 68% C so fresh buys did not even add fresh exposure. Held units of every
         # grade count against 3 h of expected sales (rate already carries our share), so a fresh buy stops at that cover
@@ -247,7 +252,7 @@ def update(cfg, ctx=None, dry=False):
             if x.get("t", 0) >= time.time() - 86400:
                 for s_ in set(x.get("skus") or []):
                     asked24[s_] += 1
-        keep = set(new) | set(extra)
+        keep = set(new) | set(extra) | set((((params.get("depth") or {}).get("flow") or {}).get("h24_allow") or {}))   # owner's fish
         for s_ in set(held) | set(sold48) | set(asked24):
             if s_ in keep:
                 continue
@@ -278,6 +283,9 @@ def update(cfg, ctx=None, dry=False):
                 hrs_ = (c.cat.get(s_) or (None,) * 5)[4]
                 if l_ >= 1.2 and s_ not in new and s_ not in nb_new and (hrs_ or 0) > 24:
                     new[s_] = 0
+        for s_ in ((dp.get("flow") or {}).get("h24_allow") or {}):   # 11-27: fish kept in small numbers (flow_targets)
+            if s_ not in new and s_ not in nb_new:
+                new[s_] = 0
         new = flow_targets(c, new, params)
     moved = set(new) != set(old) or nb_new != sorted(dp.get("no_buy") or []) or any(abs(new[s] - old.get(s, 0)) >= 3 for s in new)
     if moved and not dry:
