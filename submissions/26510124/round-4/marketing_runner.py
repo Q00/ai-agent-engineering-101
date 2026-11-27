@@ -45,7 +45,9 @@ class HTTPGuard:
         if self.mode == 'scan' and method == 'GET' and u.path in ('/api/forum', '/api/inventory', '/api/restock'):
             return
         if (self.mode == 'publish' and method == 'POST' and u.path == '/api/forum'
-                and not u.query and body == self.expected and self.posts == 0 and time.time() <= self.deadline):
+                and not u.query and body == self.expected and isinstance(body, dict)
+                and isinstance(body.get('text'), str) and 0 < len(body['text']) <= 160
+                and self.posts == 0 and time.time() <= self.deadline):
             self.posts += 1  # Count before I/O; no automatic retry after an uncertain response.
             return
         raise PermissionError('Marketing may only read inventory/forum/time or publish one approved forum body')

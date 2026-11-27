@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from marketing_agent import MarketingMind, offers, proposal, scan_data, publication_receipt, reconcile_posts
+from marketing_agent import MarketingMind, offers, proposal, scan_data, publication_receipt, reconcile_posts, HOURLY
 from marketing_runner import HTTPGuard, check_source
 from role_runtime import RoleToolbox, SharedToolbox
 from local_support import offline_context
@@ -58,7 +58,8 @@ class MarketingTests(unittest.TestCase):
     def test_unmet_thread_body_is_owned_stock_only_and_does_not_invent_prices(self):
         body,record=proposal(self.root,scan(),choice(),{'posts':[]},2000,2000,'살림채움')
         self.assertEqual(body['thread'],11);self.assertIn('고구마스틱',body['text'])
-        self.assertIn('현재 조회 등급은 C',body['text']);self.assertIn('가격·보증',body['text'])
+        self.assertIn('C등급',body['text']);self.assertIn('가격·보증',body['text'])
+        self.assertLessEqual(len(body['text']),160);self.assertTrue(body['text'].startswith('고구마스틱'))
         self.assertNotIn('무료',body['text']);self.assertEqual(record['status'],'uncertain')
         self.assertFalse((self.root/'state').exists(),'promotion must not create purchase evidence')
 
@@ -77,7 +78,7 @@ class MarketingTests(unittest.TestCase):
         with self.assertRaises(ValueError):proposal(self.root,scan(),choice(),{'posts':[rec]},2000,2000,'shop')
         journal={'posts':[{'at':1900,'thread':None,'author':None,'sku':'snack'}]}
         with self.assertRaises(ValueError):proposal(self.root,scan(),{'unit_id':'u1','thread':None},journal,2000,2000,'shop')
-        journal={'posts':[{'at':i*100,'thread':i,'author':str(i),'sku':'different'} for i in range(6)]}
+        journal={'posts':[{'at':i*100,'thread':i,'author':str(i),'sku':'different'} for i in range(HOURLY)]}
         with self.assertRaises(ValueError):proposal(self.root,scan(),choice(),journal,2000,2000,'shop')
 
     def test_http_gate_cannot_vote_buy_pay_redirect_or_publish_other_text(self):
@@ -120,7 +121,8 @@ class MarketingTests(unittest.TestCase):
         calls=[]
         def call(name,args):
             calls.append(name)
-            if name=='marketing_scan': return evidence(scan())
+            if name=='marketing_scan':
+                s=scan();s['posts']=[];return evidence(s)
             self.assertTrue((self.root/'.local/marketing.json').exists(),'intent must persist before POST')
             return {'ok':False,'error':'timeout'}
         box=SimpleNamespace(tools={'marketing_scan':{},'marketing_publish':{}},call=call)
@@ -130,7 +132,7 @@ class MarketingTests(unittest.TestCase):
             agent=MarketingMind(owner,Model(),box);result=agent.work()
             self.assertEqual(result['status'],'uncertain')
             self.assertEqual(calls,['marketing_scan','marketing_scan','marketing_publish'])
-            self.assertEqual(MarketingMind(owner,Model(),box).work()['status'],'posting_cooldown')
+            self.assertEqual(MarketingMind(owner,Model(),box).work()['status'],'no_posting_opportunity')
         self.assertEqual(len(calls),4)  # Cooldown still scans forum, never repeats POST.
 
     def test_real_runner_observes_transport_not_fabricated_tool_success(self):
@@ -226,25 +228,30 @@ marketing_runner.main()
         calls=[]
         def call(name,args):
             calls.append(name)
-            if name=='marketing_scan':return evidence(scan())
+            if name=='marketing_scan':
+                s=scan();s['posts']=[];return evidence(s)
             return {'ok':True,'result':{'http_evidence':[{'path':'/api/forum','status':200,'data':{'post':8533}}]}}
         box=SimpleNamespace(tools={'marketing_scan':{},'marketing_publish':{}},call=call)
         owner=SimpleNamespace(root=self.root,agent={},ctx={'name':'살림채움'},minds={},log_lock=threading.Lock(),
             toolbox=SimpleNamespace(execution_lock=threading.RLock()))
         with patch('marketing_agent.time.time',return_value=2000):
             self.assertEqual(MarketingMind(owner,Model(),box).work()['status'],'posted')
-            self.assertEqual(MarketingMind(owner,Model(),box).work()['status'],'posting_cooldown')
+            self.assertEqual(MarketingMind(owner,Model(),box).work()['status'],'no_posting_opportunity')
         self.assertEqual(calls.count('marketing_publish'),1)
         saved=json.loads((self.root/'.local/marketing.json').read_text())['posts'][0]
         self.assertEqual(saved['post_id'],8533)
         self.assertEqual(saved['confirmation'],'post_response')
 
-    def agent_fixture(self, model, call):
+    def agent_fixture(self, model, call, recent_notice=False):
         (self.root/'logs').mkdir(exist_ok=True)
         box=SimpleNamespace(tools={'marketing_scan':{},'marketing_publish':{}},call=call)
         owner=SimpleNamespace(root=self.root,agent={},ctx={'name':'살림채움'},minds={},log_lock=threading.Lock(),
             toolbox=SimpleNamespace(execution_lock=threading.RLock()))
-        return MarketingMind(owner,model,box)
+        agent=MarketingMind(owner,model,box)
+        if recent_notice and not agent.path.exists():
+            agent.path.parent.mkdir(exist_ok=True)
+            agent.path.write_text(json.dumps({'posts':[{'at':1990,'thread':None,'status':'posted'}],'calls':[]}))
+        return agent
 
     def test_buyer_only_installed_scan_requests_model_repair_before_posting(self):
         def old_scan(name,args):
@@ -278,7 +285,7 @@ marketing_runner.main()
             s=scan();s['posts']=[];return evidence(s)
         agent=self.agent_fixture(None,call)
         agent.path.parent.mkdir();agent.path.write_text(json.dumps({'posts':[
-            {'at':1400,'thread':None,'sku':'snack','status':'posted'}],'calls':[]}))
+            {'at':1900,'thread':None,'sku':'snack','status':'posted'}],'calls':[]}))
         with patch('marketing_agent.time.time',return_value=2000):
             self.assertEqual(agent.work()['status'],'no_posting_opportunity')
         self.assertEqual(agent.journal()['calls'],[])
@@ -290,11 +297,14 @@ marketing_runner.main()
                 count.append(1);return json.dumps({'action':'sleep','args':{}})
         def call(name,args):return evidence(scan(clock[0]))
         with patch('marketing_agent.time.time',side_effect=lambda:clock[0]):
-            self.assertEqual(self.agent_fixture(Model(),call).work()['status'],'model_skipped')
+            self.assertEqual(self.agent_fixture(Model(),call,recent_notice=True).work()['status'],'model_skipped')
             clock[0]=2120
-            self.assertEqual(self.agent_fixture(Model(),call).work()['status'],'no_posting_opportunity')
+            self.assertEqual(self.agent_fixture(Model(),call,recent_notice=True).work()['status'],'no_posting_opportunity')
+            journal=json.loads((self.root/'.local/marketing.json').read_text())
+            journal['posts'].append({'at':2890,'thread':None,'status':'posted'})
+            (self.root/'.local/marketing.json').write_text(json.dumps(journal))
             clock[0]=2900
-            self.assertEqual(self.agent_fixture(Model(),call).work()['status'],'model_skipped')
+            self.assertEqual(self.agent_fixture(Model(),call,recent_notice=True).work()['status'],'model_skipped')
         self.assertEqual(len(count),2)
 
     def test_model_cannot_break_original_passage_with_ellipsis(self):
@@ -308,7 +318,7 @@ marketing_runner.main()
             if name=='marketing_scan':return evidence(scan())
             return {'ok':True,'result':{'http_evidence':[{'path':'/api/forum','status':200,'data':{'post':91}}]}}
         with patch('marketing_agent.time.time',return_value=2000):
-            self.assertEqual(self.agent_fixture(Model(),call).work()['status'],'posted')
+            self.assertEqual(self.agent_fixture(Model(),call,recent_notice=True).work()['status'],'posted')
         self.assertEqual(calls.count('marketing_publish'),1)
 
     def test_changed_post_after_model_decision_cannot_be_published(self):
@@ -320,7 +330,7 @@ marketing_runner.main()
             if len(calls)>1:s['posts'][0]['text']='고구마스틱은 이미 샀어요.'
             return evidence(s)
         with patch('marketing_agent.time.time',return_value=2000):
-            self.assertEqual(self.agent_fixture(Model(),call).work()['status'],'customer_post_changed')
+            self.assertEqual(self.agent_fixture(Model(),call,recent_notice=True).work()['status'],'customer_post_changed')
 
     def test_uncertain_history_uses_bounded_shop_pages_without_reposting(self):
         body,record=proposal(self.root,scan(1000),choice(),{'posts':[]},1000,1000,'살림채움')
@@ -334,11 +344,90 @@ marketing_runner.main()
             if cursor==9:s['posts']=[{'id':17,'role':'shop','author':'살림채움','round':4,'ts':258,**body}]
             return evidence(s,cursor)
         agent=self.agent_fixture(None,call);agent.path.parent.mkdir()
-        agent.path.write_text(json.dumps({'posts':[record],'calls':[1999]*16}))
+        agent.path.write_text(json.dumps({'posts':[record,{'at':1999,'thread':None,'status':'posted'}],'calls':[1999]*16}))
         with patch('marketing_agent.time.time',side_effect=lambda:clock[0]):
             agent.work();clock[0]=2120;agent.work();clock[0]=2240
             self.assertEqual(agent.work(),{'status':'reconciled','post_ids':[17]})
         self.assertEqual(cursors,[0,1,9]);self.assertEqual(agent.journal()['posts'][0]['at'],1000)
+
+    def test_regular_notices_repeat_every_five_minutes_across_restart_without_model(self):
+        clock=[2000];published=[]
+        class Model:
+            health={'retry_after':99999}
+            def complete(self,*a,**kw):raise AssertionError('Regular notice must not call model')
+        def call(name,args):
+            if name=='marketing_scan':
+                current=scan(clock[0]);current['posts']=[]
+                return evidence(current)
+            published.append((clock[0],args['body']))
+            return {'result':{'http_evidence':[{'path':'/api/forum','status':200,
+                                               'data':{'post':len(published)}}]}}
+        agent=self.agent_fixture(Model(),call)
+        agent.path.parent.mkdir(exist_ok=True)
+        agent.path.write_text(json.dumps({'posts':[],'calls':[2000]*16}))
+        with patch('marketing_agent.time.time',side_effect=lambda:clock[0]):
+            for turn in range(13):
+                clock[0]=2000+300*turn
+                # Restart every cycle: persisted cooldown survives, no catch-up burst.
+                self.assertEqual(self.agent_fixture(Model(),call).work()['status'],'posted')
+                clock[0]+=299
+                self.assertEqual(self.agent_fixture(Model(),call).work()['status'],'no_posting_opportunity')
+        self.assertEqual(len(published),13)
+        self.assertTrue(all(len(body['text'])<=160 and 'thread' not in body for _,body in published))
+
+    def test_targeted_reply_does_not_delay_next_regular_notice(self):
+        clock=[2000];published=[]
+        class Model:
+            def complete(self,*a,**kw):return json.dumps({'action':'write_note','args':choice()})
+        def call(name,args):
+            if name=='marketing_scan':return evidence(scan(clock[0]))
+            published.append(args['body'])
+            return {'result':{'http_evidence':[{'path':'/api/forum','status':200,
+                                               'data':{'post':len(published)}}]}}
+        with patch('marketing_agent.time.time',side_effect=lambda:clock[0]):
+            agent=self.agent_fixture(Model(),call)
+            self.assertEqual(agent.work()['status'],'posted')
+            clock[0]=2060;self.assertEqual(agent.work()['status'],'posted')
+            clock[0]=2300;self.assertEqual(agent.work()['status'],'posted')
+        self.assertEqual([b.get('thread') for b in published],[None,11,None])
+
+    def test_oldest_stock_leads_short_notice_and_reserved_stock_is_omitted(self):
+        current=scan();current['inventory']['units'][0]['supplied_at']=100
+        rice={'unit':'u2','sku':'rice','name':'쌀 5kg','grade':'C','kind':'food',
+              'supplied_at':200,'expires_at':10000}
+        current['inventory']['units'].insert(0,rice)
+        body,record=proposal(self.root,current,{'unit_id':'u2'}, {'posts':[]},2000,2000,'살림채움')
+        self.assertTrue(body['text'].startswith('고구마스틱'))
+        self.assertLess(body['text'].index('고구마'),body['text'].index('쌀'))
+        self.assertEqual(record['unit_id'],'u1');self.assertLessEqual(len(body['text']),160)
+        path=self.root/'state/shop/reservations.json';path.parent.mkdir(parents=True)
+        path.write_text(json.dumps({'u1':{'state':'reserved'}}))
+        body,_=proposal(self.root,current,{'unit_id':'u2'}, {'posts':[]},2000,2000,'살림채움')
+        self.assertTrue(body['text'].startswith('쌀'));self.assertNotIn('고구마',body['text'])
+
+    def test_schedule_uses_actual_notice_time_and_no_stock_does_not_busy_poll(self):
+        agent=self.agent_fixture(None,lambda *a:None)
+        agent.path.parent.mkdir(exist_ok=True)
+        agent.path.write_text(json.dumps({'posts':[{'at':2000,'thread':None}],'calls':[]}))
+        agent.step_log=lambda entry:None
+        agent.work=lambda:{'status':'no_posting_opportunity'}
+        with patch('marketing_agent.time.time',return_value=2299):
+            agent.run_once([]);self.assertEqual(agent.wake_at,2300)
+        agent.work=lambda:{'status':'no_verified_stock'}
+        with patch('marketing_agent.time.time',return_value=2301):
+            agent.run_once([]);self.assertEqual(agent.wake_at,2361)
+
+    def test_long_names_keep_essential_fields_and_http_guard_rejects_161_chars(self):
+        current=scan();current['inventory']['units'][0]['name']='아주 긴 상품명 '*30
+        body,_=proposal(self.root,current,{'unit_id':'u1'}, {'posts':[]},2000,2000,'살림채움')
+        self.assertLessEqual(len(body['text']),160)
+        for value in ('snack','C등급','가격·보증','예약 아님'):self.assertIn(value,body['text'])
+        for size in (160,161):
+            payload={'text':'가'*size};guard=HTTPGuard('https://fixture.invalid','publish',payload,3000)
+            with patch('marketing_runner.time.time',return_value=2000):
+                if size==160:guard.validate('POST','https://fixture.invalid/api/forum',payload)
+                else:
+                    with self.assertRaises(PermissionError):guard.validate('POST','https://fixture.invalid/api/forum',payload)
 
     def test_explicit_no_payment_phrase_is_preserved_without_invented_excerpt(self):
         s=scan();s['posts'][0]['text']='고구마스틱 500g을 안내받았어요. 실제로 결제하거나 물건 상태를 확인하진 않았습니다.'
