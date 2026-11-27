@@ -251,7 +251,7 @@ def flow_targets(c, new, params, now=None):
                 short = min(short, max(0, math.ceil(max(rate, mkt6[s] / 6 * float(gr.get("share_floor", 0.25))) * win) - fresh[s]))
         if s in core:                         # the owner's profit lines: never fewer fresh units than this
             short = max(short, int(core[s]) - fresh[s])
-        out[s] = held[s] + min(qmax, short)
+        out[s] = held[s] + min(qmax, short, int((fl.get("lot_max") or {}).get(s, qmax)))   # 11-28 owner: small lots per window for SKUs in flow.lot_max
         # 11-27 (user: "채움용 생수 매입 상한"): goods that keep a month (water, snacks) were bought on 0.35 x the MARKET
         # rate: water held 22 while we sold 5 in 48 h (23 bought), 600k+ of slow cost. Hold at most x times our own 48 h
         # sales (at least `min`); above that buy nothing. The owner's depth.extra still sets a floor after this.
