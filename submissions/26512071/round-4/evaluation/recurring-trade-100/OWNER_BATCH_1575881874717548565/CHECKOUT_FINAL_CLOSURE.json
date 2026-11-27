@@ -1,0 +1,88 @@
+{
+ "author": "claude-opus-5-5 (single run, no subagents)",
+ "date": "2026-11-28",
+ "status": "FIXTURE_CLOSED__LIVE_ACTIVATION_NOT_DONE__PARENT_APPROVAL_PENDING",
+ "source_sha256": {
+  "checkout_closure.py": "baa3d069f9feb5c4aa116db614acf955790bfc3a44f242718e4bbf3b22f0e391",
+  "checkout_bridge.py": "e700af5e358dbf56d404744dcb133decde0809c47a2edd3ce1eb531f4ead09fe",
+  "test_checkout_closure.py": "a923ca94836fc8e12459fb7d004c4648c028b15f7e6ce286f8113447678998ac"
+ },
+ "pre_edit_backups_sha256": {
+  "checkout_closure.py.pre-final.bak": "7e47ee15b44500d4beb03bd2298805c8a946a763417727850179cf5e675b8fe5",
+  "checkout_bridge.py.pre-final.bak": "383f71c7bd0e28d9ac64ec006ffc3502b9ff372a8d08318d8b17a87c5d5e071c",
+  "test_checkout_closure.py.pre-final.bak": "831d7a03028d05cdd1cc3dca3894f254f1ea350daff242d7b96cc4f60819c00b"
+ },
+ "untouched_sha256": {
+  "parent_checkout_closure_probe.py": "3c22340f23bf1ec9ead26176fca7f75e9cc2ded71bf5f1fa750cc8408b176cda",
+  "owner_batch.py": "29e37f28c0b9bf110275779559033a8dd7eea66e382a643c5c22e3347db73890",
+  "native_transport.py": "602813c3f01ed6343b0171eccdd4d8ef3f15146f627831deb96249969ae51c05",
+  "batch_cli.py": "229d36a51949482caf0ce46ee3cd557fc172f8c6e16b58120e2134e1a6dff6f3",
+  "decision_transport_launch.py": "adaf5924e3644b4b3d46c4d34656b0e0d17a0893fc52ace76961dc65534d4d83",
+  "CHECKOUT_CLOSED_RECEIPT.json": "2f22d3302cb4318077d2d43163e182899bc744190d6b89c76b24a0262579fc82",
+  "CHECKOUT_TRANSPORT_HANDOFF.ko.md": "899c5f5364abf809cc51fadabc0aa05a372ed6a998add02757e0714f0ab02652",
+  "CHECKOUT_PARENT_ADVERSARIAL_RESULT.json": "04b5ce44c45e592842a31fd847c763ca837be3741b04b6bee8e3b053914bf22b"
+ },
+ "defects": {
+  "1_exact_unit_identity": {
+   "fixed": true,
+   "where": [
+    "checkout_bridge.inspect_ready: snapshot unit must equal confirmed facts.unit even with ONE unit (was units[-1]); facts sku/grade/expires_at/cost must match",
+    "checkout_closure._confirmed_receipt/_bind_snapshot_to_receipt: exact receipt unit set of the approved decision (tx==signed_hash, qid), tx/quote/decision identical, grade/expiry/cost per receipt unit"
+   ],
+   "cert_verification": "unchanged (verify_cert canonical eth signature); forged-sig test rejects",
+   "tests": [
+    "test_valid_different_unit_same_sku_rejected_zero_writes",
+    "test_cost_or_grade_changed_on_confirmed_unit_rejected_zero_writes",
+    "test_multi_unit_snapshot_binds_exact_receipt_unit_or_fails_closed",
+    "test_forged_cert_signature_still_rejected"
+   ]
+  },
+  "2_caller_without_sku": {
+   "fixed": true,
+   "where": "run_owner_oneoff derives SKU via approved_new_sku (DB confirmed+approved decision), injects it only into internal native args; conflicting caller sku / path/permission keys / non-receipt inventory unit rejected",
+   "tests": [
+    "test_oneoff_without_sku_completes_with_db_derived_sku",
+    "test_oneoff_rejects_conflicting_sku_path_and_unconfirmed_unit",
+    "test_wrong_sku_not_in_db_denied_by_sandbox (kept + real sandbox denial via run_toolbox)"
+   ]
+  },
+  "3_multifile_crash_safety": {
+   "fixed_for_owned_writer": true,
+   "design": "whole closure computed in a staged generation (scratch copy, unchanged native v4 runs there) -> .checkout_closure_txn/{gen/*,manifest.json(pre-image+new SHAs)} fsynced -> pre-image CAS -> durable PUBLISH pointer -> per-file durable replace -> SHA commit validation -> txn dropped. recover(): prepared=discard (root untouched), committed=roll forward. Real OS lock (msvcrt/flock) auto-released on process death. reader_gate(): owned pause hook, fail closed while txn incomplete or lock held; run_owner_oneoff calls it.",
+   "refusal_before_pointer": "ZERO root writes (no rollback-by-rewrite anymore)",
+   "tests": [
+    "test_crash_between_file_writes_rolls_forward (real subprocess os._exit after 1 of 3 replaces)",
+    "test_crash_before_publish_pointer_discards",
+    "test_two_os_processes_cannot_both_publish (real 2nd/3rd OS processes)"
+   ]
+  },
+  "suite_10_belowcost": {
+   "fixed": true,
+   "assertion": "exact 'quote_gate:non_positive_net_or_below_cost', Kit.pays==0, no outcome rows, no post apply, tree unchanged (not weakened)"
+  }
+ },
+ "evidence_fixture": {
+  "closure_suite": "CHECKOUT_FINAL_CLOSURE_TESTS.txt: Ran 20 tests OK (11 original incl. real captured cert verify + known-four/kimchi exclusion, 9 new)",
+  "bridge_owner_suite": "CHECKOUT_FINAL_BRIDGE_OWNER_TESTS.txt: Ran 56 tests OK",
+  "parent_probe_unmodified": "CHECKOUT_FINAL_PARENT_PROBE.txt / CHECKOUT_FINAL_PARENT_PROBE_RESULT.json: wrong_actual_unit acceptance_pass=true (unit_not_confirmed_purchase), caller_without_sku acceptance_pass=true (completed). Probe rewrites CHECKOUT_PARENT_ADVERSARIAL_RESULT.json; parent's original file was restored byte-identical.",
+  "parent_root_per_copy_proof": "tests run on temp copies; live ROOT: no .checkout_closure_txn/.checkout_closure.lock; CHECKOUT_PARENT_PROTECTED_BEFORE hashes match except adaptive_price_proposal.json whose live mtime 00:35:58 predates this run (00:41+) -> changed by another actor, not this author"
+ },
+ "evidence_live": "NONE. No live root write, quote, pay, JWT, network, actor, cron, forge.",
+ "parent_commands": {
+  "cwd": "submissions/26512071/round-4/evaluation/recurring-trade-100/OWNER_BATCH_1575881874717548565",
+  "dry_run": [
+   "..\\..\\..\\.venv\\Scripts\\python.exe -m unittest -v test_checkout_closure",
+   "..\\..\\..\\.venv\\Scripts\\python.exe -m unittest test_checkout_bridge test_owner_batch",
+   "..\\..\\..\\.venv\\Scripts\\python.exe parent_checkout_closure_probe.py   (overwrites CHECKOUT_PARENT_ADVERSARIAL_RESULT.json)"
+  ],
+  "approved_apply": null,
+  "approved_apply_note": "No live apply command exists: confirmed_apply/run_owner_oneoff unconditionally refuse the live ROOT (accepted choice). Parent approval pending; enabling live requires a separate parent-authored change.",
+  "hook_install": "none installed; reader_gate is an in-module function (checkout_closure.reader_gate), sha = checkout_closure.py sha"
+ },
+ "remaining_blockers": [
+  "Original business price writers/readers (price_snapshot refresh, ACTIVE reader, JWT issuer) are immutable and do NOT take the closure OS lock or call reader_gate; owned path only has pre-image CAS (small TOCTOU window between CAS and replace). Not claimed atomic against them; needs parent-owned source activation pause/lock.",
+  "Multi-unit same-SKU snapshot: unchanged native v4 prices one unit per SKU and may pick a non-receipt unit -> fails closed (native_unit_mismatch, zero writes). Multi-qty publish needs native producer support.",
+  "Live activation: root refused; parent approval + decisionRPC activation (parent, concurrent) pending.",
+  "Windows: directory fsync is a no-op (NTFS); durability relies on file fsync + os.replace."
+ ]
+}

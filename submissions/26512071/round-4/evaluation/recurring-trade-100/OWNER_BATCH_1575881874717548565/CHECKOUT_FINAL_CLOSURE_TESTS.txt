@@ -1,0 +1,29 @@
+test_cost_or_grade_changed_on_confirmed_unit_rejected_zero_writes (test_checkout_closure.FinalDefects.test_cost_or_grade_changed_on_confirmed_unit_rejected_zero_writes) ... ok
+test_crash_before_publish_pointer_discards (test_checkout_closure.FinalDefects.test_crash_before_publish_pointer_discards) ... ok
+test_crash_between_file_writes_rolls_forward (test_checkout_closure.FinalDefects.test_crash_between_file_writes_rolls_forward) ... ok
+test_forged_cert_signature_still_rejected (test_checkout_closure.FinalDefects.test_forged_cert_signature_still_rejected) ... ok
+test_multi_unit_snapshot_binds_exact_receipt_unit_or_fails_closed (test_checkout_closure.FinalDefects.test_multi_unit_snapshot_binds_exact_receipt_unit_or_fails_closed) ... ok
+test_oneoff_rejects_conflicting_sku_path_and_unconfirmed_unit (test_checkout_closure.FinalDefects.test_oneoff_rejects_conflicting_sku_path_and_unconfirmed_unit) ... ok
+test_oneoff_without_sku_completes_with_db_derived_sku (test_checkout_closure.FinalDefects.test_oneoff_without_sku_completes_with_db_derived_sku) ... ok
+test_two_os_processes_cannot_both_publish (test_checkout_closure.FinalDefects.test_two_os_processes_cannot_both_publish) ... ok
+test_valid_different_unit_same_sku_rejected_zero_writes (test_checkout_closure.FinalDefects.test_valid_different_unit_same_sku_rejected_zero_writes) ... ok
+test_known_four_pre_purchase_on_live_root_read_only (test_checkout_closure.KnownAndCert.test_known_four_pre_purchase_on_live_root_read_only) ... 
+KNOWN4 {"G02f9f99c": [false, "kimchi_route_separate:generic@6 hard-excludes G02f9f99c (line 38); kimchi uses its own kimchi-checkout-v1 journal/tool, not this generic closure", "kimchi_dedicated"], "Ge7c7a1f6": [true, null, "generic_sku_checkout_official_permission"], "Gee21123c": [true, null, "generic_sku_checkout_official_permission"], "Gfb75cab6": [true, null, "generic_sku_checkout_official_permission"]}
+ok
+test_real_cert_verified_with_actual_market_address (test_checkout_closure.KnownAndCert.test_real_cert_verified_with_actual_market_address) ... ok
+test_activation_tamper_blocks_signing (test_checkout_closure.Negative.test_activation_tamper_blocks_signing) ... ok
+test_below_cost_halts_before_pay_in_real_quote_gate (test_checkout_closure.Negative.test_below_cost_halts_before_pay_in_real_quote_gate) ... ok
+test_below_cost_refused (test_checkout_closure.Negative.test_below_cost_refused) ... ok
+test_pre_purchase_without_decision_and_live_root_refused (test_checkout_closure.Negative.test_pre_purchase_without_decision_and_live_root_refused) ... ok
+test_price_mismatch_12000_refused_and_restored (test_checkout_closure.Negative.test_price_mismatch_12000_refused_and_restored) ... ok
+test_toolbox_refused_without_confirmed_purchase (test_checkout_closure.Negative.test_toolbox_refused_without_confirmed_purchase) ... ok
+test_wrong_journal_permission_denied_by_sandbox (test_checkout_closure.Negative.test_wrong_journal_permission_denied_by_sandbox) ... ok
+test_wrong_sku_not_in_db_denied_by_sandbox (test_checkout_closure.Negative.test_wrong_sku_not_in_db_denied_by_sandbox) ... ok
+test_native_price_issuance_generic_checkout_sdk_sandbox (test_checkout_closure.Positive.test_native_price_issuance_generic_checkout_sdk_sandbox) ... 
+CLOSED-LOOP native 7649 fallback jwt.price 7649
+ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 18.533s
+
+OK
