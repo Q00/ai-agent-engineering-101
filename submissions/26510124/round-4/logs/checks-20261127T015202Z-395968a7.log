@@ -1,0 +1,86 @@
+COMMAND: ['/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/.venv/bin/python', 'run_local.py', 'check']
+Official source files verified: 7
+a2a-sdk: 1.3.0
+uvicorn: 0.54.0
+httpx: 0.28.1
+eth-account: 0.14.0
+coincurve: 21.0.0
+Kit: v5.1
+Fixed actions: forge_tool, read_tool, reply, write_note, sleep
+Role: shop backend: market model: market
+Role: buyer backend: market model: market
+Role: marketing backend: market model: market
+Role: inventory backend: market model: market
+Role: analyst backend: claude-cli model: claude-opus-5-5
+Role: debugger backend: claude-cli model: claude-opus-5-5
+Claude installed: True
+Model/market execution: not performed. Server deploy verifies Opus before switching service.
+EXIT: 0
+COMMAND: ['/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/.venv/bin/python', '-m', 'unittest', 'discover', '-s', 'tests', '-v']
+/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_debugger.py:9: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient
+test_bad_source_invented_product_extra_units_and_overspending_fail (test_analyst.AnalystTests.test_bad_source_invented_product_extra_units_and_overspending_fail) ... ok
+test_confirmed_plan_arrival_reaches_marketer_without_legacy_demand_agent (test_analyst.AnalystTests.test_confirmed_plan_arrival_reaches_marketer_without_legacy_demand_agent) ... ok
+test_consumed_target_is_not_rebought_after_restart_or_sale (test_analyst.AnalystTests.test_consumed_target_is_not_rebought_after_restart_or_sale) ... ok
+test_gather_keeps_market_clock_and_exact_direct_and_buyer_sources (test_analyst.AnalystTests.test_gather_keeps_market_clock_and_exact_direct_and_buyer_sources) ... ok
+test_hourly_plan_runs_before_any_sale_and_does_not_hold_execution_lock (test_analyst.AnalystTests.test_hourly_plan_runs_before_any_sale_and_does_not_hold_execution_lock) ... ok
+test_invalid_model_plan_preserves_previous_plan_and_retry_is_bounded (test_analyst.AnalystTests.test_invalid_model_plan_preserves_previous_plan_and_retry_is_bounded) ... ok
+test_only_inventory_owns_purchase_and_only_shop_owns_checkout_same_registry (test_analyst.AnalystTests.test_only_inventory_owns_purchase_and_only_shop_owns_checkout_same_registry) ... 10:52:04 [forge] shop_purchase v1 passed its test and is ready
+10:52:04 [forge] shop_checkout v1 passed its test and is ready
+ok
+test_plan_cap_narrows_runtime_target_and_signer_budget_and_never_resets_spend (test_analyst.AnalystTests.test_plan_cap_narrows_runtime_target_and_signer_budget_and_never_resets_spend) ... ok
+test_audited_revocation_waits_for_inflight_signer_operation (test_bootstrap.BootstrapTests.test_audited_revocation_waits_for_inflight_signer_operation) ... 10:52:04 [maroo] shop_purchase sent 1e-18 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x1111111111111111111111111111111111111111111111111111111111111111
+ok
+test_closed_window_without_signer_use_can_retry_but_payment_timeout_cannot (test_bootstrap.BootstrapTests.test_closed_window_without_signer_use_can_retry_but_payment_timeout_cannot) ... 10:52:04 [forge] shop_refund v1 passed its test and is ready
+ok
+test_empty_inventory_request_then_quote_estimate_becomes_bounded_target (test_bootstrap.BootstrapTests.test_empty_inventory_request_then_quote_estimate_becomes_bounded_target) ... ok
+test_legacy_purchase_revalidation_precedes_reader_repairs (test_bootstrap.BootstrapTests.test_legacy_purchase_revalidation_precedes_reader_repairs) ... 10:52:04 [forge] shop_purchase v1 passed its test and is ready
+ok
+test_local_obligation_historical_wallet_call_and_started_attempt_disable_bootstrap (test_bootstrap.BootstrapTests.test_local_obligation_historical_wallet_call_and_started_attempt_disable_bootstrap) ... ok
+test_nonzero_unknown_wrong_wallet_or_inconsistent_balance_never_becomes_zero (test_bootstrap.BootstrapTests.test_nonzero_unknown_wrong_wallet_or_inconsistent_balance_never_becomes_zero) ... ok
+test_one_request_can_quote_an_alternative_without_buying_both (test_bootstrap.BootstrapTests.test_one_request_can_quote_an_alternative_without_buying_both) ... ok
+test_real_forge_admission_can_reach_ready_with_verified_bootstrap (test_bootstrap.BootstrapTests.test_real_forge_admission_can_reach_ready_with_verified_bootstrap) ... 10:52:05 [forge] shop_checkout v1 passed its test and is ready
+10:52:05 [forge] shop_purchase v1 passed its test and is ready
+10:52:05 [forge] shop_refund v1 passed its test and is ready
+ok
+test_real_incident_is_not_cleared_and_stale_proof_cannot_enable_trade (test_bootstrap.BootstrapTests.test_real_incident_is_not_cleared_and_stale_proof_cannot_enable_trade) ... ok
+test_recent_real_settlement_is_demand_but_category_metadata_and_sealed_rows_are_not (test_bootstrap.BootstrapTests.test_recent_real_settlement_is_demand_but_category_metadata_and_sealed_rows_are_not) ... ok
+test_unused_wallet_proof_supplies_counters_but_never_invents_forum_debt (test_bootstrap.BootstrapTests.test_unused_wallet_proof_supplies_counters_but_never_invents_forum_debt) ... ok
+test_wallet_attempt_is_recorded_before_execution_even_if_process_crashes (test_bootstrap.BootstrapTests.test_wallet_attempt_is_recorded_before_execution_even_if_process_crashes) ... 10:52:05 [forge] shop_refund v1 passed its test and is ready
+ok
+test_actual_forge_budget_prevents_wasted_model_call (test_checkout_repair.CheckoutRepairTests.test_actual_forge_budget_prevents_wasted_model_call) ... ok
+test_checkout_suite_accepts_real_execution_and_detects_each_incident (test_checkout_repair.CheckoutRepairTests.test_checkout_suite_accepts_real_execution_and_detects_each_incident) ... ok
+test_failed_forge_feedback_reaches_next_focused_attempt (test_checkout_repair.CheckoutRepairTests.test_failed_forge_feedback_reaches_next_focused_attempt) ... ok
+test_forge_reports_feedback_and_approval_only_after_both_actual_tests (test_checkout_repair.CheckoutRepairTests.test_forge_reports_feedback_and_approval_only_after_both_actual_tests) ... 10:52:06 [forge] shop_checkout v1 passed its test and is ready
+ok
+test_missing_safety_or_live_action_not_executed_and_budget_survives_restart (test_checkout_repair.CheckoutRepairTests.test_missing_safety_or_live_action_not_executed_and_budget_survives_restart) ... ok
+test_total_three_does_not_exhaust_checkout_and_prompt_keeps_world (test_checkout_repair.CheckoutRepairTests.test_total_three_does_not_exhaust_checkout_and_prompt_keeps_world) ... ok
+test_waiting_customer_bypasses_repair_and_failed_tool_retains_safety_instructions (test_checkout_repair.CheckoutRepairTests.test_waiting_customer_bypasses_repair_and_failed_tool_retains_safety_instructions) ... ok
+test_new_or_recently_sold_product_keeps_normal_policy_and_grade_checks (test_clearance.ClearanceTests.test_new_or_recently_sold_product_keeps_normal_policy_and_grade_checks) ... ok
+test_old_unsold_stock_opens_at_purchase_and_fees_without_accumulating_storage (test_clearance.ClearanceTests.test_old_unsold_stock_opens_at_purchase_and_fees_without_accumulating_storage) ... ok
+test_broken_reader_reports_unknown_not_sold_out_and_keeps_reserved_stock_locked (test_customer_flow.CustomerTests.test_broken_reader_reports_unknown_not_sold_out_and_keeps_reserved_stock_locked) ... ok
+test_checkout_then_full_jwt_reply_without_another_model_call (test_customer_flow.CustomerTests.test_checkout_then_full_jwt_reply_without_another_model_call) ... ok
+test_conflicting_grade_sku_or_unobserved_unit_cannot_dispatch (test_customer_flow.CustomerTests.test_conflicting_grade_sku_or_unobserved_unit_cannot_dispatch) ... ok
+test_customer_model_has_30_seconds_but_reserves_time_for_tools (test_customer_flow.CustomerTests.test_customer_model_has_30_seconds_but_reserves_time_for_tools) ... ok
+test_failed_checkout_is_not_a_sale_or_a_retry (test_customer_flow.CustomerTests.test_failed_checkout_is_not_a_sale_or_a_retry) ... ok
+test_invalid_grade_timestamp_still_allows_an_honest_customer_reply (test_customer_flow.CustomerTests.test_invalid_grade_timestamp_still_allows_an_honest_customer_reply) ... ok
+test_late_customer_gets_reply_without_a_model_or_trade (test_customer_flow.CustomerTests.test_late_customer_gets_reply_without_a_model_or_trade) ... ok
+test_missing_claim_is_bound_to_verified_grade_without_extra_model_call (test_customer_flow.CustomerTests.test_missing_claim_is_bound_to_verified_grade_without_extra_model_call) ... ok
+test_model_overrunning_customer_deadline_cannot_dispatch_checkout (test_customer_flow.CustomerTests.test_model_overrunning_customer_deadline_cannot_dispatch_checkout) ... ok
+test_near_stale_stock_refreshes_before_model_latency_expires_grade (test_customer_flow.CustomerTests.test_near_stale_stock_refreshes_before_model_latency_expires_grade) ... ok
+test_no_wholesale_or_repair_in_customer_turn_and_no_invented_jwt (test_customer_flow.CustomerTests.test_no_wholesale_or_repair_in_customer_turn_and_no_invented_jwt) ... ok
+test_observed_grade_replaces_description_before_checkout_dispatch (test_customer_flow.CustomerTests.test_observed_grade_replaces_description_before_checkout_dispatch) ... ok
+test_real_kit_loop_runs_gated_checkout_and_replies_to_exact_customer (test_customer_flow.CustomerTests.test_real_kit_loop_runs_gated_checkout_and_replies_to_exact_customer) ... 10:52:06 [mind] shop_checkout | offline role fixture
+10:52:06 [mind] reply | [harness] bounded customer response; not a sale confirmation
+10:52:06 [mind] sleeps 30 s: Sales desk ready; inventory has a separate executor
+ok
+test_refresh_once_then_checkout_without_discovery (test_customer_flow.CustomerTests.test_refresh_once_then_checkout_without_discovery) ... ok
+test_reserved_units_are_separate_from_saleable_stock_in_customer_prompt (test_customer_flow.CustomerTests.test_reserved_units_are_separate_from_saleable_stock_in_customer_prompt) ... ok
+test_slow_but_in_budget_customer_reply_is_not_discarded_at_ten_seconds (test_customer_flow.CustomerTests.test_slow_but_in_budget_customer_reply_is_not_discarded_at_ten_seconds) ... ok
+test_busy_market_tool_does_not_block_http_loop_or_customer_queue (test_customer_inbox.IntakeTests.test_busy_market_tool_does_not_block_http_loop_or_customer_queue) ... ok
+test_concurrent_intake_keeps_all_inquiries_once_without_losing_atomic_writes (test_customer_inbox.IntakeTests.test_concurrent_intake_keeps_all_inquiries_once_without_losing_atomic_writes) ... ok
+test_handler_exception_preserves_request_and_worker_serves_next (test_customer_inbox.IntakeTests.test_handler_exception_preserves_request_and_worker_serves_next) ... ok
+test_queue_full_returns_clear_busy_reply_without_starting_unbounded_workers (test_customer_inbox.IntakeTests.test_queue_full_returns_clear_busy_reply_without_starting_unbounded_workers) ... ok
+test_slow_auto_reply_is_off_http_thread_and_expired_request_not_forwarded (test_customer_inbox.IntakeTests.test_slow_auto_reply_is_off_http_thread_and_expired_request_not_forwarded) ... ok
+test_failed_regression_keeps_original (test_debugger.DebuggerTests.test_failed_regression_keeps_original) ... 10:52:07 [forge] shop_fixture v1 passed its test and is ready
+FAIL

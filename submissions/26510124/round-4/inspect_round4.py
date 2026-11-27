@@ -14,7 +14,7 @@ REMOTE_CODE = r'''
 import io,json,subprocess,sys,tarfile
 from pathlib import Path
 root=Path.home()/'agent-market-week07/repo/submissions/26510124/round-4'
-names=['agent.json','card.json','role_runtime.py','market_model.py','tool_recovery.py','strategy/runtime.py','strategy/observations.py',
+names=['debugger_agent.py','management_app.py','operations_view.py','logs/debugger.jsonl','agent.json','card.json','role_runtime.py','market_model.py','tool_recovery.py','strategy/runtime.py','strategy/observations.py',
        'evidence_guard.py','evidence_runner.py','evidence_repair.py','customer_flow.py','sale_handler.py','sale_runner.py',
        'strategy/purchased.py','strategy/reservations.py','.local/evidence-repair.json','.local/sale-handler.json',
        'reservation_watch.py','.local/soft-holds.json','.local/reservation-watch.json','.local/reservation-events.jsonl',
@@ -28,7 +28,7 @@ names=['agent.json','card.json','role_runtime.py','market_model.py','tool_recove
        '.local/shop-identity.json','.local/wallet-attempts.jsonl','.local/customer-demand.json',
        'logs/agent-kit.log','logs/forge.jsonl','logs/react.jsonl','logs/tool-safety.jsonl','logs/app.jsonl',
        'logs/model-health.jsonl']
-for folder in ('tools','state/shop','.local/tool-safety','.local/safety-cases'):
+for folder in ('.local/debugger','tools','state/shop','.local/tool-safety','.local/safety-cases'):
  for p in (root/folder).rglob('*'):
   if p.is_file() and p.suffix in ('.py','.json','.yml','.jsonl'):
    names.append(p.relative_to(root).as_posix())

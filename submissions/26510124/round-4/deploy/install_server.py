@@ -185,6 +185,10 @@ def check_model_desk(stage):
     analyst = agent.get('role_models', {}).get('analyst', {})
     if analyst.get('backend') != 'claude-cli' or analyst.get('model') != 'claude-opus-5-5':
         raise ValueError('Analyst requires the existing Claude CLI Opus profile')
+    if agent.get('debugger', {}).get('enabled'):
+        debugger = agent.get('role_models', {}).get('debugger', {})
+        if debugger != analyst:
+            raise ValueError('Debugger requires the same verified Claude CLI Opus profile as analyst')
     with urllib.request.urlopen('https://market.ourolabs.ai/llm/health', timeout=15) as response:
         status = json.load(response)
     if status.get('ok') is not True or not isinstance(status.get('model'), str) or not status['model']:

@@ -1,0 +1,122 @@
+"""Bounded, read-only operator projections. Never expose raw wallet/checkouts."""
+import json
+import re
+import time
+from pathlib import Path
+
+PRIVATE = re.compile(r'(token|secret|password|authorization|private.?key|cookie|jwt|data_hex|signature|checkout_url|app_url)', re.I)
+
+
+def clean(value):
+    if isinstance(value, dict):
+        return {str(k): '[비공개]' if PRIVATE.search(str(k)) else clean(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [clean(v) for v in value[:200]]
+    if isinstance(value, str):
+        value = re.sub(r'eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+', '[서명 정보 숨김]', value)
+        value = re.sub(r'(?i)([?&](?:k|key|token|access_token)=)[^\s&"<>]+', r'\1[비공개]', value)
+        value = re.sub(r'(?i)Bearer\s+[A-Za-z0-9._-]+', 'Bearer [비공개]', value)
+        value = re.sub(r'(?i)((?:token|secret|password|private_key|authorization)["\s]*[:=]["\s]*)[^\s,"}]+', r'\1[비공개]', value)
+        return value[:14000]
+    return value if value is None or isinstance(value, (int, float, bool)) else str(value)[:500]
+
+
+def read(root, relative, default=None, limit=500000):
+    path = Path(root) / relative
+    try:
+        if path.is_symlink() or not path.resolve().is_relative_to(Path(root).resolve()) or path.stat().st_size > limit:
+            return default
+        return json.loads(path.read_text())
+    except (OSError, ValueError):
+        return default
+
+
+def tail(root, relative, count=30):
+    path = Path(root) / relative
+    try:
+        if path.is_symlink() or not path.resolve().is_relative_to(Path(root).resolve()): return []
+        with path.open('rb') as stream:
+            stream.seek(0, 2)
+            start = max(0, stream.tell()-180000)
+            stream.seek(start)
+            lines = stream.read().decode('utf-8', 'replace').splitlines()[bool(start):]
+    except OSError:
+        return []
+    rows = []
+    for line in lines:
+        try: rows.append(json.loads(line))
+        except ValueError: continue
+    return clean(rows[-count:])
+
+
+def pick(row, *keys):
+    return {k: row[k] for k in keys if k in row} if isinstance(row, dict) else {}
+
+
+def snapshot(root, owner=None, now=None):
+    from strategy.runtime import role_context, read_evidence
+    from strategy.buy_plan import valid_plan, remaining_targets
+    now = time.time() if now is None else now
+    saved = read(root, 'state/shop/evidence.json', {}) or {}
+    fresh = read_evidence(root, 'shop', now)
+    data = fresh or saved
+    alerts = []
+    try: context = json.loads(role_context(root, 'shop', now))
+    except (ValueError, TypeError, KeyError, AttributeError) as error:
+        context = {}
+        alerts.append('운영 정책 계산 확인 필요: '+type(error).__name__)
+    observed = data.get('observed_at')
+    if not fresh: alerts.append('관측이 없거나 오래됐습니다. 아래 재고·잔액은 마지막 저장 기록입니다.')
+    units = []
+    terms = context.get('calculated_terms', [])
+    terms = {r['unit_id']: r for r in terms if isinstance(r, dict) and 'unit_id' in r} if isinstance(terms, list) else {}
+    catalog = data.get('catalog', {})
+    for unit in data.get('units', [])[:64]:
+        row = pick(unit, 'id','sku','kind','grade','cost','storage_cost','available','supplied_at','expires_at')
+        row['name'] = (catalog.get(unit.get('sku'), {}) or {}).get('name', unit.get('sku'))
+        row['pricing'] = pick(terms.get(unit.get('id'), {}), 'opening_price','price_floor','observed_grade','warranty_hours','clearance')
+        units.append(row)
+    money = data.get('money', {}) or {}
+    scale = money.get('credit_wei')
+    balance = money.get('balance_wei')
+    balance = balance // scale if type(balance) is int and type(scale) is int and scale > 0 else None
+    plan = valid_plan(root, now)
+    last_plan = read(root, '.local/buy-plan.json', {}) or {}
+    analyst = read(root, '.local/analyst-state.json', {}) or {}
+    plan_view = pick(plan or last_plan, 'id','at','expires','budget','baseline_spent','targets')
+    plan_view.update(valid=bool(plan), next_at=analyst.get('next_at'))
+    plan_view['remaining_targets'] = remaining_targets(root, plan) if plan else []
+    names = {}
+    for entry in last_plan.get('inputs', []):
+        for candidate in entry.get('candidates', []): names[candidate.get('sku')] = candidate.get('name')
+    for target in plan_view.get('targets', []): target['name'] = names.get(target.get('sku'), target.get('sku'))
+    watcher = read(root, '.local/reservation-watch.json', {}) or {}
+    alerts.extend(str(a)[:300] for a in watcher.get('alerts', [])[:10])
+    reservations = read(root, 'state/shop/reservations.json', {}) or {}
+    reservation_rows = [dict(pick(v,'sku','unit_id','state','status','created_at','expires_at','price'), id=k)
+                        for k, v in reservations.items() if isinstance(v, dict)] if isinstance(reservations,dict) else []
+    roles = []
+    labels = {'shop':'손님 응대 · 판매','analyst':'수요 분석 · 매입 전략','inventory':'계획에 따른 소량 매입',
+              'marketing':'포럼 탐색 · 재고 홍보','debugger':'관리자 요청 점검 · 도구 수정'}
+    config = read(root, 'agent.json', {}) or {}
+    for name, label in labels.items():
+        mind = getattr(owner, 'minds', {}).get(name)
+        model = config.get('role_models', {}).get(name, {})
+        roles.append({'role':name,'label':label,'connected':mind is not None,
+                      'model':'Claude Opus' if model.get('backend')=='claude-cli' else '교수님 Terra',
+                      'wake_at':getattr(mind,'wake_at',None),
+                      'pending':len(getattr(mind,'pending',{})),
+                      'health':getattr(getattr(mind,'raw_model',None),'health',None)})
+    activity = [pick(r,'ts','role','action','thought') for r in tail(root,'logs/react.jsonl',35)]
+    sales = [pick(r,'receipt_id','sku','status','at','units','net_profit') for r in data.get('sales', [])[-30:]]
+    purchases = read(root,'state/shop/purchases.json',{}) or {}
+    purchases = [dict(pick(v,'sku','qty','cost','total','total_credits','at','status','tx_hash'),id=k)
+                 for k,v in list(purchases.items())[-30:] if isinstance(v,dict)] if isinstance(purchases,dict) else []
+    return clean({'at':now,'observed_at':observed,'fresh':bool(fresh),'balance_credits':balance,
+        'inventory':units,'sales':sales,'purchases':purchases,'roles':roles,'plan':plan_view,
+        'workflow':context.get('workflow'), 'budget':context.get('inventory_analysis'),
+        'supply_timing':context.get('supply_timing'), 'reservations':reservation_rows,
+        'reservation_lifecycle':context.get('reservation_lifecycle'), 'alerts':alerts,
+        'marketing':read(root,'.local/marketing.json',{}), 'activity':activity,
+        'flow':pick(read(root,'.local/shop-flow.json',{}),'last'),
+        'policy':context.get('policy'), 'debugger_enabled':bool(config.get('debugger',{}).get('enabled'))})

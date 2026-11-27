@@ -31,6 +31,7 @@ from marketing_runner import check_source as check_marketing_source
 from marketing_agent import MarketingMind, NAMES as MARKETING_TOOLS
 from demand_agent import DemandMind
 from analyst_agent import AnalystMind
+from debugger_agent import DebuggerMind
 from claude_model import ClaudeModel
 from strategy.buy_plan import action_problem as plan_action_problem
 from reservation_watch import ReservationWatch, lifecycle, create_hold, customer_key, blocked as hold_blocked
@@ -963,11 +964,13 @@ class MultiRoleMind:
         self.reservation_watch = ReservationWatch(root)
         (root / "logs").mkdir(exist_ok=True)
         self.minds = {}
+        self.debugger = None
         toolbox.wake_marketing = lambda: self.wake_role('marketing')
         active = [r for r in ("shop", "buyer") if r in roles]
         if "shop" in active:
             active.extend(("inventory", "analyst"))
             if agent.get('marketing', {}).get('enabled', False): active.append('marketing')
+            if agent.get('debugger', {}).get('enabled', False): active.append('debugger')
         for role in active:
             cfg = dict(agent, llm=agent["role_models"][role])
             backend = ClaudeModel if cfg["llm"].get("backend") == "claude-cli" else MarketModel
@@ -975,9 +978,11 @@ class MultiRoleMind:
                           else model_factory(cfg, root=root))
             if role == "operations":
                 role_model = OperationsModel(role_model, root)
-            self.minds[role] = (AnalystMind(self, role_model) if role == 'analyst' else
+            self.minds[role] = (DebuggerMind(self, role_model) if role == 'debugger' else
+                               AnalystMind(self, role_model) if role == 'analyst' else
                                MarketingMind(self, role_model, RoleToolbox(toolbox, 'marketing'))
                                 if role == 'marketing' else RoleMind(self, role, role_model))
+        self.debugger = self.minds.get('debugger')
 
         if 'inventory' in self.minds:
             self.minds['inventory'].model.has_pending = lambda: any(
@@ -1036,3 +1041,5 @@ def install(target):
     target.Signer = AuditedSigner
     target.Toolbox = SharedToolbox
     target.Mind = MultiRoleMind
+    from management_app import install as install_management
+    install_management()

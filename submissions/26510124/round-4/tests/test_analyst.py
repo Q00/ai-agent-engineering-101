@@ -100,7 +100,7 @@ class AnalystTests(unittest.TestCase):
     def test_only_inventory_owns_purchase_and_only_shop_owns_checkout_same_registry(self):
         shop=self.owner.minds['shop'].toolbox;inventory=self.owner.minds['inventory'].toolbox
         self.assertIs(shop.shared,inventory.shared)
-        self.assertEqual(set(self.owner.minds),{'shop','inventory','analyst','marketing'})
+        self.assertEqual(set(self.owner.minds),{'shop','inventory','analyst','marketing','debugger'})
         self.assertIn('error',shop.forge(tool('purchase')))
         self.assertIn('error',inventory.forge(tool('checkout')))
         self.assertEqual(inventory.forge(tool('purchase'))['test'],'passed')
