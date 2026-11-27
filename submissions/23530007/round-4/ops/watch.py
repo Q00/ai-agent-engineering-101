@@ -657,8 +657,10 @@ class Watch:
             obs = str(r.get("observation") or "")
             if first_look:
                 continue
-            if "a person in your app" in obs and not re.search(r"\[운영 (감시|분석기|전략가|진단)\]|재입고 창이|\[사장·일상\]|\[사장 과제", obs):
-                why.append("사장이 앱에서 말을 걸음")       # the owner wrote from the phone (tell.py and brain.py raise it themselves)
+            if "a person in your app" in obs and not re.search(r"\[운영[^\]]*\]|재입고 창이|\[사장·일상\]|\[사장 과제|\[사장 승인 게시\]|자동\]", obs):
+                # the owner wrote from the phone (tell.py raises it itself). 11-28: every operator message ("[운영 ...]",
+                # automatic tasks) is excluded - at 00:24 an automatic phrase-test task read as the owner and called Opus
+                why.append("사장이 앱에서 말을 걸음")
             if r.get("action") == "app_say" and "[경고]" in str((r.get("args") or {}).get("text")):
                 w = str((r.get("args") or {}).get("text"))[:300]           # the light model's warning: to the owner
                 self.alert("agent_warning", "warn", "에이전트 경고: " + w, repeat=3600)
@@ -848,10 +850,16 @@ class Watch:
             return
         w0 = int(float(rows[0]["t"])) // 1200
         first = [x for x in rows if int(float(x.get("t") or 0)) // 1200 == w0]
-        top = set((S.read_json(Path(__file__).resolve().parent / "params.json", {}).get("depth") or {}).get("top_fresh")
-                  or ["Gab7c8b3d", "G159be1f8", "G0746760c", "G02f9f99c"])
+        # 11-28: the lines that matter are the ones the stocking code asks for now (depth.targets, the owner's core
+        # lines), not the 11-26 list (eggs, 취나물, 둥굴레차, 총각김치). And a lot the tool declined BY RULE (grade C by life,
+        # thin margin, the window budget, low gain) is the tool working: 422 of 540 refusals in 24 h were "gradeC". At
+        # 00:26 this check read three such refusals as a broken restock v37, told the agent to roll it back and called
+        # the heavy model; the rollback would have undone the freshness rule of the 11-27 review.
+        dp_ = S.read_json(Path(__file__).resolve().parent / "params.json", {}).get("depth") or {}
+        top = set(dp_.get("targets") or {}) | set((dp_.get("flow") or {}).get("core") or {})
+        by_rule = lambda y: bool(re.match(r"gradeC|margin|fbud|gain|fresh|no_buy|budget|reserve|target|ceiling|time", str(y.get("why"))))
         got = [x for x in first if x.get("took") and x.get("sku") in top]
-        refused = [x for x in first if not x.get("took") and x.get("sku") in top]
+        refused = [x for x in first if not x.get("took") and x.get("sku") in top and not by_rule(x)]
         why = {}
         for x in refused:
             why[str(x.get("why"))] = why.get(str(x.get("why")), 0) + 1
@@ -861,7 +869,7 @@ class Watch:
         if not got and len(refused) >= 3 and not self.dry:
             w = ", ".join(f"{k} {v}" for k, v in why.items())
             self.alert("restock_canary", "crit", f"restock v{ver} 첫 입고 창에서 주력 품목 0개 (거절 {len(refused)}건: {w}) → 직전 판으로 되돌리라고 알림")
-            self.tell_agent(f"[운영 감시] restock v{ver} 첫 입고 창에서 주력 품목(계란·취나물·둥굴레차·총각김치)을 하나도 못 샀습니다"
+            self.tell_agent(f"[운영 감시] restock v{ver} 첫 입고 창에서 목표 품목(params depth.targets)을 하나도 못 샀고 규칙 밖의 거절이 있습니다"
                             f"(거절 {len(refused)}건: {w}). 다음 창 전에 직전 판 본문으로 되돌리고 한 줄로 알려 주세요.",
                             escalate_why="restock 회귀")
 

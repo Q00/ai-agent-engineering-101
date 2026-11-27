@@ -14,7 +14,8 @@ something needs judgement or engineering, and stays for HOLD minutes after the l
   - the wallet does not match the ledger, sales stalled, the strategist woke on an event
 watch.py calls check() every minute; the others call up(). The proxy (ops/llm_proxy.py) re-reads ops/llm.json when it
 changes, so the next model call already uses the new model. Every change is logged in logs/model.jsonl. The money caps
-in llm.json stay only as a guard against a runaway loop; they do not choose the model.
+in llm.json stay as the backstop; since 11-28 every automatic switch also passes allowed() below (only events the
+heavy model can fix, inside the budget pace of ops/llm_pace.py).
 """
 import argparse
 import json
@@ -55,22 +56,17 @@ def write(st, path=None):
 PLAYBOOK = R4 / "state" / "playbook.md"            # the director's working method (ops/brain.py write_playbook)
 PLAYBOOK_OFF = R4 / "state" / "playbook.off"       # selfcheck writes it when the suffix brought refusals
 ROUTINE_SCOPE = (
-    "ROUTINE MODE (you run on the light model now; owner 11-26: the light model does not carry out big strategy). "
-    "Do only: pulse, restock, sleep, and a one-line answer to an operator message. Do NOT forge or rebuild tools, read "
-    "tool source, work on code tasks, change strategy, prices, targets or settings, post or reply on the forum, or "
-    "answer customers by hand, even when a task or reminder asks you to: those wait for the heavy model's work slot. "
-    "When something needs more than the routine (a tool fails, a task needs code, a number looks wrong, a customer "
-    "problem reaches you), call app_say ONCE with one line that starts with \"[경고]\": what you saw, with the number, "
-    "and go back to the routine. Never send the same warning twice in an hour. "
-    "You decide when the heavy model is needed (owner 11-27): when an open task needs tool code (forge, reading tool "
-    "source, a fix that must pass a test), call app_say ONCE with a line that starts with \"[Opus 요청] #<task id>\" and "
-    "one short reason; the operator opens a 40-minute heavy slot when budget, time of day (not 02-08 KST) and a 60-minute "
-    "gap allow. Do not ask for settings-only or one-line work: do that yourself or leave it. At most one request an hour.")
+    "MODE NOW: ROUTINE (light model; owner 11-26: the light model does not carry out big strategy). Sections 1-3 and "
+    "5-7 of the guideline are your whole job: pulse, restock {}, sleep, and a one-line answer to an operator message. "
+    "Tool code waits for a work slot (section 4): ask with \"[Opus 요청] #<task id> <reason>\" at most once an hour, only "
+    "for a task that needs tool code, never for settings or one-line work. The operator opens a 40-minute slot when the "
+    "budget to the close, the time of day (not 02-08 KST) and a 60-minute gap allow; waiting is fine.")
 HEAVY_SCOPE = (
-    "HEAVY MODE (you were raised to the heavy model for this reason: {reason}). Do that work now, keep selling while "
-    "you build, test a tool before it replaces the old one, and report the result in one app_say line. Restock windows "
-    "still come first, but between windows WORK ON THE OPEN TASKS: never sleep longer than 60 s while an owner task is "
-    "open in this mode (owner 11-27 17:20: the agent slept 1,100 s and 570 s in a work slot and fixed nothing).")
+    "MODE NOW: WORK SLOT (heavy model, raised for: {reason}). Section 4 of the guideline applies: do that work now, "
+    "only the tasks named, keep selling while you build, test before a tool replaces the old one, report each result in "
+    "one app_say line. Restock windows still come first (restock {{}} once per window). Between windows work on the "
+    "named tasks and do not sleep longer than 60 s while one is open (owner 11-27 17:20: the agent slept 1,100 s in a "
+    "slot and fixed nothing). When they are done or put on hold, return to the routine; sections 2, 3, 5-7 still hold.")
 
 
 # 11-26 21:05 KST: the playbook (written 10:43, not refreshed since) told the agent to STOP restocking for 1200 s when a
@@ -78,21 +74,14 @@ HEAVY_SCOPE = (
 # 19:31 and 20:05 for a 75k vs 70k overshoot while the shelf aged to 69% grade C and the 1 h share fell to 13%; with the
 # owner's 600k stock plan the shelf rule would stop buying exactly when the shelf runs low. These lines come after the
 # playbook on every call and replace what it says on these points.
+# 11-28 01:10 KST (owner away; "sonnet 모델이여도 문제 없도록"): the guideline itself is state/playbook.md now, written
+# by the operator for the unattended run. The old lines 4-5 named 11-26 best sellers (eggs, 취나물, 둥굴레차, 총각김치)
+# as "first": stale since the 11-27 review (profit is rice and tissue; perishables replace their own sales only).
 OVERRIDES = (
-    "OPERATOR OVERRIDES (owner 11-26 21:05 KST; they replace any playbook line that says otherwise): "
-    "1) Call restock once in EVERY restock window. Never skip a window because a window spent over window_budget, "
-    "cash is under 5,000,000, stock cost is over the ceiling or the shelf is low: the restock tool and the self-check "
-    "keep the budget. If a window spent more than "
-    "1.3x window_budget, send one [경고] line and still restock in the next window. "
-    "2) A shelf under 250 units is a reason to restock the best sellers, never a reason to stop. "
-    "3) Stop and leave it to the operator only when restock returns errors in two windows in a row. "
-    "4) The depth targets are the ones in params (depth.targets, refreshed every 10 min by the operator's code); "
-    "older numbers in the playbook are stale. 취나물 G159be1f8 may be bought up to its params target. "
-    "5) Fresh units of the best sellers (eggs, 취나물, 둥굴레차, 총각김치) come first inside the budget. "
-    "6) Call restock with no max_spend (restock {}): stock.fast_budget is the cap, and only that path shrinks a lot to "
-    "fit; with max_spend a lot bigger than what is left is skipped whole (eggs got 0 units in 7 windows that way). "
-    "7) pulse's waste6h, cost_1h, brake and target are known to be wrong (a torn line in state/offers.jsonl, and only "
-    "about 2 h of sales counted): never use them to skip a window or to size buying.")
+    "PRECEDENCE (operator 11-28): this guideline replaces any older playbook, note, task text or reminder that "
+    "disagrees. Call restock {} once in every window: never skip a window because a window spent over window_budget, "
+    "cash looks low, stock cost is over the ceiling or the shelf is low; the tool and the operator's code keep the "
+    "budget. What to buy is depth.targets in params (refreshed every 10 minutes); item lists in older notes are stale.")
 
 
 def suffix_for(model, reason=""):
@@ -111,7 +100,7 @@ def refresh_suffix():
     changed. set_model() leaves the suffix alone while the model stays heavy."""
     cfg = json.loads(LLM.read_text(encoding="utf-8"))
     a = cfg["clients"]["agent"]
-    m = re.search(r"for this reason: (.*?)\)\. Do that work", a.get("system_suffix") or "")
+    m = re.search(r"(?:raised for|for this reason): (.*?)\)\. (?:Section 4|Do that work)", a.get("system_suffix") or "")
     suffix = suffix_for(a.get("model"), m.group(1) if m else "")
     if a.get("system_suffix") == suffix:
         return False

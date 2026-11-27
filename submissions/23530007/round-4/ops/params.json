@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 846,
+  "version": 847,
   "price": {
     "long_life": {
       "d14": 0.96,
@@ -651,7 +651,7 @@
     "ceiling": 1200000,
     "wallet_reserve": 1500000,
     "fast_budget": 40000,
-    "fast_top": 10,
+    "fast_top": 0,
     "fast_cover_hours": 2,
     "fast_share": 0.33,
     "window_budget": 50000,
