@@ -83,21 +83,29 @@ def jwt_sku(tok):
         return None
 
 
-def run(cfg, port=None):
+def run(cfg, port=None, only=None):
+    """only: a list of case sentences to ask again (a confirmation run; not written to logs/phrase_test.jsonl)."""
     port = port or 8810
     db = sqlite3.connect(f"file:{cfg['state_dir']}/market.db?mode=ro", uri=True)
     names = {r[0]: r[1] for r in db.execute("select sku, name from catalog")}
     db.close()
     inv = ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
-    holds = S.read_json(cfg["dir"] / "state" / "a2a_holds.json", {}) or {}
-    held_units = set(holds) if isinstance(holds, dict) else set()
 
     def have(word, grades):
+        # 11-28: the holds are read at the moment of the check, not once at the start of the run. A customer (or the
+        # agent's own chain_check) who takes the last fresh unit during the run makes "있는데 안 냄" true by chance:
+        # at 00:41 both 둥굴레차 cases failed that way (one B unit, on hold) and the agent was told to roll a tool back.
+        holds = S.read_json(cfg["dir"] / "state" / "a2a_holds.json", {}) or {}
+        t = time.time()
+        held_units = {u for u, h in holds.items() if not isinstance(h, dict) or (float(h.get("until") or t + 1) > t
+                      and not str(h.get("who") or "").startswith(SENDER))} if isinstance(holds, dict) else set()
         alts = [w.replace(" ", "") for w in word.split("|")]
         return [u for u in inv if any(a in (names.get(u.get("sku")) or "").replace(" ", "") for a in alts)
                 and str(u.get("grade") or "")[:1] in grades and u.get("unit") not in held_units]
     out = []
     for text, want in CASES:
+        if only is not None and text not in only:
+            continue
         row = {"q": text, "ok": True, "why": []}
         try:
             # the clearance case asks under its own name: "C 빼고" earlier hides C from that sender for 30 min
@@ -171,8 +179,9 @@ def run(cfg, port=None):
         row["ok"] = not row["why"]
         out.append(row)
     res = {"ts": int(time.time()), "passed": sum(r["ok"] for r in out), "total": len(out), "cases": out}
-    with open(cfg["dir"] / "logs" / "phrase_test.jsonl", "a", encoding="utf-8") as f:
-        f.write(json.dumps(res, ensure_ascii=False) + "\n")
+    if only is None:
+        with open(cfg["dir"] / "logs" / "phrase_test.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps(res, ensure_ascii=False) + "\n")
     return res
 
 

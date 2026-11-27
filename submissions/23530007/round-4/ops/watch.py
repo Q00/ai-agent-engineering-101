@@ -1612,7 +1612,18 @@ class Watch:
         prev = ph.get("passed")
         ph.update(passed=r["passed"], total=r["total"])
         bad = [c for c in r["cases"] if not c["ok"]]
-        if forged and prev is not None and r["passed"] <= prev - 2:
+        regress = forged and prev is not None and r["passed"] <= prev - 2
+        if regress:
+            # 11-28: ask the failing sentences once more before ordering a rollback (a unit on hold or one slow answer
+            # fails a case by chance; a rollback order on the light model cannot even be carried out)
+            again = phrase_test.run(self.cfg, port, only=[c["q"] for c in bad])
+            still = {c["q"] for c in again["cases"] if not c["ok"]}
+            ph["confirm"] = {"at": int(now), "first": len(bad), "still": len(still)}
+            if len(still) < 2:
+                regress = False
+                bad = [c for c in bad if c["q"] in still]
+                ph["passed"] = r["total"] - len(bad)
+        if regress:
             self.alert("phrases_regress", "crit", f"응대 도구를 고친 뒤 손님 말투 시험이 {prev} → {r['passed']}/{r['total']}로 떨어짐 → 직전 판으로 되돌리라고 지시", push=True)
             self.tell_agent("[운영 감시 · 긴급] 방금 반영한 응대 도구 뒤 손님 말투 시험이 "
                             f"{prev} → {r['passed']}/{r['total']}로 떨어졌습니다. 그 도구를 지금 직전 판으로 되돌리세요(tools/.deprecated). "
