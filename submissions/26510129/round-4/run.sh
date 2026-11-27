@@ -3,48 +3,60 @@
 #
 #   ./run.sh start        start in the background under a supervisor that restarts the kit whenever it exits
 #                         (a quick tunnel that does not come up in 60 s ends the kit; see logs/agent-kit.log)
-#   ./run.sh stop         stop the supervisor, the agent, its tunnels and the local model server, if any
+#   ./run.sh stop         stop the supervisor, the agent, its tunnels and the OpenAI relay
 #   ./run.sh status       is it running, and the last lines of logs/agent-kit.log
 #   ./run.sh check-llm    one test call to the model in .kit/llm.env, with the kit's own prompt and parser
-#
-# Model: .kit/llm.env (AGENT_LLM_BASE, AGENT_LLM_MODEL, AGENT_LLM_KEY) when its key is filled in; otherwise the
-# market's model desk that agent.json names. .kit/ is gitignored and the agent's forged tools cannot read it.
 #
 # The claim code comes from MARKET_OWNER in the environment or from $STATE/round4.env, never from this repo.
 # The kit prints the app's links with their access code (?k=...) on stdout only; stdout goes to
 # $STATE/round4-stdout.log, outside the repo, and the logs/ folder here never holds the code.
 #
-# Model: agent.json says "llm": {"base": "market"} (the market's model desk). LLM=claude-<alias> ./run.sh start runs
-# scripts/round4/cli_model.py with that Claude model instead (your own subscription), e.g. LLM=claude-sonnet.
+# Model, from .kit/llm.env (gitignored; the agent's forged tools cannot read .kit/):
+#   OPENAI_API_KEY set      -> openai_shim.py relays to OpenAI on 127.0.0.1:9010; the kit gets only a random token
+#   AGENT_LLM_KEY/BASE set  -> that OpenAI-compatible endpoint, directly
+#   neither                 -> the market's model desk that agent.json names
+# (Claude through cli_model.py is not offered: on 11-27 Sonnet 5.5 refused this kit's answer format on every call.)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../../.." && pwd)"
 STATE="${STATE:-$HOME/Desktop/han/agent-market}"
 PY="${PY:-$STATE/.venv/bin/python}"
 PIDF="$STATE/round4.pid"
-CLIPIDF="$STATE/round4-cli.pid"
+SHIMPIDF="$STATE/round4-shim.pid"
 OUT="$STATE/round4-stdout.log"
-export PATH="$HOME/.local/bin:$PATH"                     # cloudflared, claude
-export CLAUDE_CONFIG_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude-jiseok}"
+SHIMLOG="$STATE/round4-openai.log"
+export PATH="$HOME/.local/bin:$PATH"                     # cloudflared
 
 running() { [ -f "$1" ] && kill -0 "$(cat "$1")" 2>/dev/null; }
 
-load_llm() {                                            # .kit/llm.env, used only when its key is filled in
-  if [ -f "$HERE/.kit/llm.env" ]; then . "$HERE/.kit/llm.env"; fi
-  if [ -n "${AGENT_LLM_KEY:-}" ] && [ -n "${AGENT_LLM_BASE:-}" ] && [ -n "${AGENT_LLM_MODEL:-}" ]; then
+kill_group() {
+  if running "$1"; then kill -- "-$(cat "$1")" 2>/dev/null || kill "$(cat "$1")"; echo "stopped $(basename "$1" .pid)"; fi
+  rm -f "$1"
+}
+
+# setup_llm PORT PIDFILE: read .kit/llm.env and point the kit (AGENT_LLM_*) at the model it names.
+setup_llm() {
+  local port="$1" pidfile="$2" token
+  if [ -f "$HERE/.kit/llm.env" ]; then . "$HERE/.kit/llm.env"; fi    # plain shell variables, not exported
+  if [ -n "${OPENAI_API_KEY:-}" ]; then
+    : "${AGENT_LLM_MODEL:?set AGENT_LLM_MODEL in .kit/llm.env}"
+    token="$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+    OPENAI_API_KEY="$OPENAI_API_KEY" SHIM_TOKEN="$token" OPENAI_REASONING_EFFORT="${OPENAI_REASONING_EFFORT:-}" \
+      OPENAI_MAX_COMPLETION_TOKENS="${OPENAI_MAX_COMPLETION_TOKENS:-16000}" \
+      setsid nohup "$PY" "$HERE/openai_shim.py" --port "$port" >> "$SHIMLOG" 2>&1 < /dev/null &
+    echo $! > "$pidfile"
+    chmod 600 "$SHIMLOG" 2>/dev/null || true
+    unset OPENAI_API_KEY
+    for _ in $(seq 1 40); do (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null && break; sleep 0.25; done
+    export AGENT_LLM_BASE="http://127.0.0.1:$port/v1" AGENT_LLM_KEY="$token" AGENT_LLM_MODEL
+    echo "model: $AGENT_LLM_MODEL on OpenAI through openai_shim.py (port $port, reasoning effort ${OPENAI_REASONING_EFFORT:-default})"
+  elif [ -n "${AGENT_LLM_KEY:-}" ] && [ -n "${AGENT_LLM_BASE:-}" ] && [ -n "${AGENT_LLM_MODEL:-}" ]; then
     export AGENT_LLM_BASE AGENT_LLM_MODEL AGENT_LLM_KEY
-    echo "model: $AGENT_LLM_MODEL at $AGENT_LLM_BASE (.kit/llm.env)"
+    echo "model: $AGENT_LLM_MODEL at $AGENT_LLM_BASE"
   else
     unset AGENT_LLM_BASE AGENT_LLM_MODEL AGENT_LLM_KEY
     echo "model: the market's model desk (no key in .kit/llm.env)"
   fi
-}
-
-stop() {
-  for f in "$PIDF" "$CLIPIDF"; do
-    if running "$f"; then kill -- "-$(cat "$f")" 2>/dev/null || kill "$(cat "$f")"; echo "stopped $(basename "$f" .pid)"; fi
-    rm -f "$f"
-  done
 }
 
 case "${1:-status}" in
@@ -53,14 +65,8 @@ case "${1:-status}" in
     [ -f "$STATE/round4.env" ] && . "$STATE/round4.env"
     : "${MARKET_OWNER:?set MARKET_OWNER or put it in $STATE/round4.env}"
     export MARKET_OWNER
-    [ -z "${LLM:-}" ] && load_llm
-    if [[ "${LLM:-}" == claude-* ]]; then
-      setsid nohup "$PY" "$REPO/scripts/round4/cli_model.py" --cli claude --model "${LLM#claude-}" \
-        > "$STATE/round4-cli.log" 2>&1 < /dev/null &
-      echo $! > "$CLIPIDF"
-      export AGENT_LLM_BASE=http://127.0.0.1:9000/v1 AGENT_LLM_MODEL=cli AGENT_LLM_KEY=local
-      echo "model: $LLM through cli_model.py (pid $(cat "$CLIPIDF"))"
-    fi
+    kill_group "$SHIMPIDF" > /dev/null
+    setup_llm 9010 "$SHIMPIDF"
     # The supervisor: run the kit; when it exits, wait (30 s, 60 s, ... up to 5 min) and run it again. A run that
     # lasted over 10 minutes resets the wait. Everything stays in one process group, so stop ends it all.
     setsid nohup bash -c '
@@ -79,13 +85,24 @@ case "${1:-status}" in
     chmod 600 "$OUT" 2>/dev/null || true
     echo "started under a supervisor (pid $(cat "$PIDF")); app links with the access code: grep 'app] open' $OUT | tail -2"
     ;;
-  stop) stop ;;
+  stop)
+    kill_group "$PIDF"
+    kill_group "$SHIMPIDF"
+    kill_group "$STATE/round4-cli.pid" > /dev/null          # left over from the cli_model trial on 11-27, if any
+    ;;
+  status)
+    if running "$PIDF"; then echo "running (supervisor pid $(cat "$PIDF"))"; else echo "not running"; fi
+    if running "$SHIMPIDF"; then echo "OpenAI relay running; last call: $(grep -F '[openai]' "$SHIMLOG" | tail -n 1)"; fi
+    tail -n 15 "$HERE/logs/agent-kit.log" 2>/dev/null || true
+    ;;
   check-llm)
-    load_llm
-    [ -n "${AGENT_LLM_KEY:-}" ] || { echo "put your key in $HERE/.kit/llm.env first"; exit 1; }
-    # The kit's own system prompt, max_tokens and parser, and a forge-sized answer: a reasoning model that spends
-    # the 4,000-token budget on thinking shows up here as finish_reason "length" or "no move parsed".
-    "$PY" - "$REPO/scripts/round4" <<'PYCHECK'
+    CHECKPID="$STATE/round4-shim-check.pid"
+    setup_llm 9011 "$CHECKPID"
+    if [ -z "${AGENT_LLM_KEY:-}" ]; then echo "put your key in $HERE/.kit/llm.env first"; exit 1; fi
+    # The kit's own system prompt, max_tokens and parser, and a forge-sized answer: a model that spends the budget
+    # on thinking shows up here as finish_reason "length" or "no move parsed".
+    rc=0
+    "$PY" - "$REPO/scripts/round4" <<'PYCHECK' || rc=$?
 import json, sys, time, urllib.error, urllib.request, os
 sys.path.insert(0, sys.argv[1])
 import agent_kit as k
@@ -110,11 +127,10 @@ print(f"{'OK' if ok else 'FAIL'}: {time.time() - t0:.1f} s, finish_reason {choic
       f"usage {out.get('usage')}, {'move ' + str(move.get('action')) if move else 'no move parsed'}")
 if not ok:
     print("answer began:", text[:300])
+    sys.exit(1)
 PYCHECK
-    ;;
-  status)
-    if running "$PIDF"; then echo "running (supervisor pid $(cat "$PIDF"))"; else echo "not running"; fi
-    tail -n 15 "$HERE/logs/agent-kit.log" 2>/dev/null || true
+    kill_group "$CHECKPID" > /dev/null
+    exit $rc
     ;;
   *) echo "usage: $0 start|stop|status|check-llm"; exit 2 ;;
 esac
