@@ -15,6 +15,7 @@ self-check gives the fast-line budget what it takes to fill the gap (ops/selfche
 stock is over the ceiling, so the stock's cost moves into the best sellers instead of growing.
 """
 import json
+import sqlite3
 import math
 import sys
 import time
@@ -142,6 +143,7 @@ def flow_targets(c, new, params, now=None):
                 rate = (2 * rate + float(fwd.get(s) or 0) / nh * share) / 3
         else:
             rate = max(ours6[s] / 6, 0.35 * mkt6[s] / 6, float(fwd.get(s) or 0) / nh * share)
+        rate *= float(fl.get("scale") or 1.0)             # 11-27: buy a little more while fresh stock turns over (ramp_scale)
         want = max(2 if s in top else 1, math.ceil(rate * h))
         short = max(0, want - fresh[s])
         # 11-27 (user): customers rarely buy food with under 37% of its life left (market p10 of life left at sale; eggs
@@ -183,11 +185,59 @@ def flow_targets(c, new, params, now=None):
     return out
 
 
+def ramp_scale(cfg, params, now=None):
+    """User 11-27 13:45: "사람들이 많이 오잖아. 조금씩 매입하는 양을 늘리고 A,B 비율을 최대로". Once an hour the flow
+    rate multiplier (depth.flow.scale, 0.8-1.6) moves one step of 0.1:
+      up   when fresh stock is turning over (under 25% of our perishable A/B units are close to C, life < 55%) and
+           customers still leave without buying (1 h conversion of those who wrote to us under 30%);
+      down when over 40% of the perishable A/B units are close to C (we hold more than sells).
+    Only A/B units count; C stock (old, being cleared) does not hold the ramp back. Returns a note when it moved."""
+    now = now or time.time()
+    dp = params.setdefault("depth", {})
+    fl = dp.setdefault("flow", {})
+    rp = fl.setdefault("ramp", {"on": True})
+    if not rp.get("on", True) or now - float(rp.get("at") or 0) < 3600:
+        return None
+    inv = ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
+    db = sqlite3.connect(f"file:{cfg['state_dir']}/market.db?mode=ro", uri=True)
+    try:
+        shelf = {r[0]: r[1] for r in db.execute("select sku, shelf_hours from catalog")}
+        ours = {u.rstrip("/") for (u,) in db.execute("select distinct url from shops where name=?", (cfg["name"],)) if u}
+        bought = {json.loads(d).get("buyer") for (d,) in db.execute("select data from ledger where kind='settle' and ts>=?", (now - 3600,))
+                  if (json.loads(d).get("shop") or "").rstrip("/") in ours}
+    finally:
+        db.close()
+    fr = []
+    for u in inv:
+        h = shelf.get(u.get("sku"))
+        if str(u.get("grade") or "")[:1] in ("A", "B") and u.get("expires_at") and h and h <= 168:
+            fr.append((float(u["expires_at"]) - now) / 3600 / h)
+    near_c = sum(1 for x in fr if x < 0.55) / len(fr) if fr else 0.0
+    import market_db
+    ask = {r.get("who") for r in market_db.jsonl(cfg["dir"] / "state" / "requests.jsonl")[-4000:] if (r.get("t") or 0) >= now - 3600}
+    conv = len(ask & bought) / len(ask) if ask else None
+    old = float(fl.get("scale") or 1.0)
+    new = old
+    if near_c > 0.40:
+        new = max(0.8, round(old - 0.1, 2))
+    elif near_c < 0.25 and conv is not None and conv < 0.30 and len(ask) >= 20:
+        new = min(1.6, round(old + 0.1, 2))
+    rp.update(at=int(now), near_c=round(near_c, 2), conv=None if conv is None else round(conv, 2), fresh_ab=len(fr))
+    fl["scale"] = new
+    return None if new == old else f"매입량 배수 {old} → {new} (C 직전 A/B {near_c:.0%}, 1시간 전환율 {conv if conv is None else format(conv, '.0%')})"
+
+
 def update(cfg, ctx=None, dry=False):
     import detect
     c = ctx or detect.Ctx(cfg)
     new = targets(c)
     params = json.loads(PARAMS.read_text(encoding="utf-8"))
+    try:
+        note = None if dry else ramp_scale(cfg, params)
+        if note:
+            print("depth ramp:", note, flush=True)
+    except Exception as e:  # noqa: BLE001
+        print("depth ramp", e)
     old = (params.get("depth") or {}).get("targets") or {}
     # 11-26 owner: small A/B dairy holdings (customers asked for milk, soy milk, yogurt and got C only). The owner's
     # fixed extras (depth.extra {sku: units}) join the targets; restock buys targets furthest below first.
