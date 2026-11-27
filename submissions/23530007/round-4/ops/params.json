@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 943,
+  "version": 944,
   "price": {
     "long_life": {
       "d14": 0.96,
@@ -2618,16 +2618,18 @@
     "min_lot_for_c": 3,
     "why3": "user 11-27 13:38: 'C가 아예 안 들어오는 건 안 돼, 어느 정도는 허용' -> a lot of 3+ is bought with C up to a third (3-5 units: 1 C, 6+: 2); lots of 1-2 need all A/B (re-draw with another qty, then ask for 3)",
     "fresh_min": {
-      "Gab7c8b3d": 0.75,
+      "Gab7c8b3d": 0.6,
       "G159be1f8": 0.7,
       "G02f9f99c": 0.7,
-      "G35745411": 0.7,
+      "G35745411": 0.5,
       "G08f8a849": 0.25,
       "G3c4127d8": 0.25,
       "G0746760c": 0.6,
       "_why": "owner 11-27 22:00: for the best sellers accept a lot only when every unit has at least this fraction of its shelf life left (customers paid more elsewhere for fresher units)",
       "G0467ce40": 0.25,
-      "G2b27288a": 0.25
+      "G2b27288a": 0.25,
+      "Gdd41552f": 0.5,
+      "G7debc60c": 0.5
     },
     "fresh_min_default": {
       "24": 0.6,
