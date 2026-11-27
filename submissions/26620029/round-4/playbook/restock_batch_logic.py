@@ -3,7 +3,9 @@
 # cash floor from playbook/safety.json, one quote per 10 s, 150 s budget, 429 (window closed) returns at once.
 import json, pathlib, time, httpx
 # MAX_UNITS 150 until 11-27 08:10: 19 h of selling lost 7.6만 (expiry 6.7만 > gross 4.0만)
-MAX_UNITS, SOFT, CORE, MAX_NEW, REC = 90, 70, 20, 8, "state/restock_batch.json"
+# 11-27 09:00 user: fewer units per item, more items. MAX_NEW 8 -> 12 kinds a window, at most PER_SKU units of a kind
+MAX_UNITS, SOFT, CORE, MAX_NEW, REC = 90, 70, 20, 12, "state/restock_batch.json"
+PER_SKU = 2
 
 def run(args, kit):
     sim = args.get("_sim") if kit.testing else None
@@ -33,7 +35,9 @@ def run(args, kit):
     cands = first + [c for c in cands if c["sku"] not in keep]
     core = {c["sku"] for c in base[:CORE]} | {c["sku"] for c in prem} | set(keep)
     if len(units) >= int(cj.get("soft_cap", SOFT)):                    # money in stock is not score: above 80 units only refill the 20 best sellers
-        cands = [c for c in cands if c["sku"] in core]
+        # 11-27 09:00 user: more kinds, fewer units. Above the soft cap a kind we do not stock yet may still come in,
+        # one unit, if it keeps a week or more (no expiry risk)
+        cands = [c for c in cands if c["sku"] in core or (not have.get(c["sku"]) and (c.get("shelf_hours") or 999) >= 168)]
     import re
     big = lambda c: bool(re.search(r"(\d{2,}\s*(개입|개|봉|입|알|구|팩|병|T))|박스|[3-9]\s*kg|\d{2,}\s*kg|대용량|업소용", c.get("name", "")))
     cands = sorted(cands, key=lambda c: (big(c), cands.index(c)))           # small packs first: customers refuse 6-32 piece packs
@@ -64,7 +68,7 @@ def run(args, kit):
             known = {c["sku"] for c in cands}
             newc = [{"sku": s, "name": catl[s]["name"], "list_price": catl[s]["list_price"], "shelf_hours": catl[s].get("shelf_hours")}
                     for s in topm if s not in known]
-            for s in topm: keep.setdefault(s, 2); core.add(s)
+            for s in topm: keep.setdefault(s, 1); core.add(s)
             byk = {c["sku"]: c for c in cands + newc}
             cands = [byk[s] for s in topm] + [c for c in cands if c["sku"] not in topm]
         except Exception: pass
@@ -77,14 +81,14 @@ def run(args, kit):
         if len([o for o in out if o["status"] == "bought"]) >= MAX_NEW or room <= 0: break
         if time.monotonic() - t0 > 150: out.append({"status": "budget", "why": "150 s used: rest next window"}); break
         sku = c["sku"]
-        tgt = int(keep.get(sku, 1))
+        tgt = min(int(keep.get(sku, 1)), PER_SKU)
         if have.get(sku, 0) >= tgt: continue
         if sku in keep and (c.get("shelf_hours") or 999) <= 96:
             tgt = min(tgt, have.get(sku, 0) + 2)   # perishables: at most 2 a lot, fresher units
             # no more than we sold in the last 12 h (at least 1): 13 units expired, eggs were kept at 5 while we sold 1 in 12 h
             tgt = min(tgt, sold12.get(sku, 0))   # no sale in 12 h, no refill (11-27 08:10: the minimum of 1 fed 14 expiries in 19 h)
             if have.get(sku, 0) >= tgt: continue
-        qty = min(tgt - have.get(sku, 0) if sku in keep else (1 if (c.get("shelf_hours") or 999) <= 48 or len(units) >= 40 else 2), room)
+        qty = min(tgt - have.get(sku, 0) if sku in keep else 1, room)   # one of each new kind (11-27 09:00)
         if not sim: time.sleep(max(0.0, 10.5 - (time.monotonic() - last)))
         last = time.monotonic()
         st, q = post({"sku": sku, "qty": qty})
