@@ -75,7 +75,11 @@ def test(run, kit):
     rs = run({"text": "S4 있나요?", "_sim": sim, "_now": now}, kit)
     assert rs["data"]["sku"] == "S4" and "options" not in rs["data"], rs        # SKU code, one checkout only
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    rbr = run({"text": "생선 반찬 고등어 있어요?", "_sim": sim, "_now": now}, kit)
+    assert "결제하는 중" not in rbr.get("reply", ""), rbr                          # "반찬" in a [반찬천국] tag is not a product
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     sim["bought"] = {"단골": 3}
+    sim["loyalty"] = {"tiers": {"1": 0, "default": 0.05}}                       # the test clock is in 2027, past the 3% change
     rl = run({"text": "생수 아닌 계란 있어요?", "claimed_from": "단골", "_sim": sim, "_now": now}, kit)
     assert rl["data"]["price"] == round(round(12900 * 0.68) * 0.95) and "4번째 구매" in rl["reply"], rl    # 4th purchase: 5%
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)

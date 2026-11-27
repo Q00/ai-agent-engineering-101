@@ -298,6 +298,9 @@ def _run(args, kit):
         held = pick(units, words(text), None, now, set(), cheap, text)   # this message only: the history named crackers when 고등어 was asked (04:40)
         codes = re.findall(r"G[0-9a-f]{8}", text)   # a named SKU code decides which product is meant (10:50: 가자미 by code got "크래커 on hold")
         if codes: held = [x for x in held if x[0][2]["sku"] in codes]
+        # only a product the customer named: a word in its name outside brand tags (21:20: "생선 반찬" asked for sold-out 고등어
+        # and got "반찬천국 취나물 is on hold")
+        held = [x for x in held if any(len(w) >= 2 and w in re.sub(r"\[[^\]]*\]", " ", x[0][2].get("name", "")) for w in words(text))]   # brand tags like [반찬천국] do not count
         if held and all(x[0][2]["unit"] in others for x in held):   # 11-27 02:20: the fish was on another customer's checkout
             nm = " ".join(held[0][0][2].get("name", "").replace("[", " ").replace("]", " ").split()[:3])
             return {"reply": f"{nm}은(는) 지금 다른 손님이 결제하는 중입니다(최대 5분). 5분 뒤 다시 물어 주시면 남아 있는 것으로 결제서를 드립니다.", "state": "input_required"}
