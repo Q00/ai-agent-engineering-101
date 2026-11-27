@@ -387,7 +387,7 @@ class FinalDefects(Base):
         before = tree_hashes(self.root)
         r = self.apply(self.unit(uid='u-wrong0002bb'), u)
         self.assertIs(r['applied'], False, r)
-        self.assertIn('native_unit_mismatch', r['reason'])
+        self.assertIn('selected_unit_set_mismatch', r['reason'])   # exact SET check now fails closed earlier
         self.assertEqual(tree_hashes(self.root), before)
         r = self.apply(u)
         self.assertIs(r['applied'], True, r)

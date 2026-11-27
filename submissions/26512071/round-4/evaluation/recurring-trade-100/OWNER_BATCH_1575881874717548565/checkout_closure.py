@@ -262,9 +262,28 @@ def txn_state(root):
     return 'prepared' if d.exists() else 'clean'
 
 
-def reader_gate(root):
-    """Owned pause hook for readers/issuers: fail closed while a closure transaction is incomplete or the closure
-    lock is held. None when clean, else the refusal reason."""
+def _live_root(root):
+    return Path(root).resolve() == ROOT.resolve()
+
+
+def _require_barrier(root, barrier):
+    """Actual Root: only a sealed parent maintenance barrier (checkout_barrier.Barrier) bound to this root."""
+    if barrier is None and not _live_root(root):
+        return None                                    # fixture roots without a barrier: original behaviour
+    import checkout_barrier as cbar
+    if not isinstance(barrier, cbar.Barrier) or not barrier.sealed_for(root):
+        raise Refuse('live_root_requires_parent_maintenance_barrier')
+    return barrier.recheck
+
+
+def reader_gate(root, *, barrier=None):
+    """State verification for readers/issuers: fail closed while a closure transaction is incomplete or the closure
+    lock is held. None when clean, else the refusal reason. On the actual Root it only runs under the parent
+    maintenance barrier (state verification, NOT a check-release concurrency fix)."""
+    try:
+        _require_barrier(root, barrier)
+    except Refuse as e:
+        return str(e)
     st = txn_state(root)
     if st != 'clean':
         return 'closure_txn_incomplete:' + st
@@ -275,9 +294,45 @@ def reader_gate(root):
     return None
 
 
-def _recover_locked(root):
-    """Caller holds the OS lock. prepared -> discard staged generation (root never touched); committed -> roll
-    forward every file from the staged generation, validate every SHA, then drop the transaction."""
+def _safe_rel(root, rel):
+    p = Path(rel)
+    root = Path(root).resolve()
+    if not rel or p.is_absolute() or '..' in p.parts or root not in (root / p).resolve().parents:
+        raise Refuse('closure_txn_bad_path:' + str(rel))
+    return p
+
+
+def _verify_staged(root, d):
+    """Verify pointer->manifest and EVERY staged file hash/path before any root write. Returns (manifest, raws)."""
+    m = json.loads((d / 'manifest.json').read_text(encoding='utf-8'))
+    ptr = json.loads((d / TXN_POINTER).read_text(encoding='utf-8'))
+    if ptr.get('manifest_sha256') != _sha_file(d / 'manifest.json'):
+        raise Refuse('closure_txn_pointer_manifest_mismatch')
+    raws = {}
+    for rel, e in sorted(m['files'].items()):
+        _safe_rel(root, rel)
+        g = d / 'gen' / rel
+        if not g.is_file():
+            raise Refuse('closure_txn_staged_missing:' + rel)
+        raw = g.read_bytes()
+        if cb.sha(raw) != e['new_sha256']:
+            raise Refuse('closure_txn_staged_corrupt:' + rel)
+        if rel.startswith(cb.JOURNAL_DIR + '/') and e.get('old_sha256') is not None:
+            raise Refuse('closure_txn_would_overwrite_signed_journal:' + rel)
+        raws[rel] = raw
+    return m, raws
+
+
+def generation_of(root, files):
+    """Generation id = sha of canonical {rel: sha256} of the published files (reader generation verification)."""
+    cur = {rel: (_sha_file(Path(root) / rel) if (Path(root) / rel).exists() else None) for rel in sorted(files)}
+    return {'files': cur, 'generation_id': cb.sha(json.dumps(cur, sort_keys=True).encode())}
+
+
+def _recover_locked(root, _barrier_check=None):
+    """Caller holds the OS lock. prepared -> discard staged generation (root never touched); committed -> verify
+    ALL staged hashes/paths first (a bad later file => ZERO writes), re-check the barrier, roll forward every
+    file, validate every SHA, then drop the transaction."""
     import shutil
     root = Path(root)
     d = root / TXN_DIR
@@ -287,34 +342,38 @@ def _recover_locked(root):
     if st == 'prepared':
         shutil.rmtree(d)
         return {'recovered': 'discarded_prepared'}
-    m = json.loads((d / 'manifest.json').read_text(encoding='utf-8'))
-    ptr = json.loads((d / TXN_POINTER).read_text(encoding='utf-8'))
-    if ptr.get('manifest_sha256') != _sha_file(d / 'manifest.json'):
-        raise Refuse('closure_txn_pointer_manifest_mismatch')
-    for rel, e in m['files'].items():
-        raw = (d / 'gen' / rel).read_bytes()
-        if cb.sha(raw) != e['new_sha256']:
-            raise Refuse('closure_txn_staged_corrupt:' + rel)
+    m, raws = _verify_staged(root, d)
+    if _barrier_check is not None:
+        _barrier_check('recover')
+    for rel, e in sorted(m['files'].items()):
         if not ((root / rel).exists() and _sha_file(root / rel) == e['new_sha256']):
-            _write_durable(root / rel, raw)
+            _write_durable(root / rel, raws[rel])
     bad = [rel for rel, e in m['files'].items() if _sha_file(root / rel) != e['new_sha256']]
     if bad:
         raise Refuse('closure_txn_commit_validation:' + ','.join(bad))
     shutil.rmtree(d)
-    return {'recovered': 'rolled_forward', 'files': sorted(m['files'])}
+    gen = generation_of(root, m['files'])
+    return {'recovered': 'rolled_forward', 'files': sorted(m['files']), 'generation_id': gen['generation_id'],
+            'generation': gen['files']}
 
 
-def recover(root):
+def recover(root, *, barrier=None):
+    try:
+        chk = _require_barrier(root, barrier)
+    except Refuse as e:
+        return {'recovered': None, 'reason': str(e)}
     lk = _OsLock(root)
     if not lk.acquire():
         return {'recovered': None, 'reason': 'closure_lock_held'}
     try:
-        return _recover_locked(root)
+        return _recover_locked(root, chk)
+    except Refuse as e:
+        return {'recovered': None, 'reason': str(e), 'state': txn_state(root)}
     finally:
         lk.release()
 
 
-def _publish_locked(root, new_files, *, _crash_after=None):
+def _publish_locked(root, new_files, *, _crash_after=None, _barrier_check=None):
     """Caller holds the OS lock. new_files {rel: bytes}. Stages generation + manifest (pre-image SHAs) durably,
     re-checks pre-images (CAS against writers that ignore the lock), writes the durable publish pointer, then
     replaces each file and validates. `_crash_after` is fault injection for the crash tests only."""
@@ -334,13 +393,20 @@ def _publish_locked(root, new_files, *, _crash_after=None):
         if cur != e['old_sha256']:
             shutil.rmtree(d)
             raise Refuse('closure_preimage_changed:' + rel)
+    if _barrier_check is not None:
+        try:
+            _barrier_check('commit')                   # census re-checked inside the barrier before the pointer
+        except Refuse:
+            shutil.rmtree(d)
+            raise
     if _crash_after == -1:
         os._exit(17)                                   # crash while only 'prepared'
     _write_durable(d / TXN_POINTER, json.dumps({'manifest_sha256': _sha_file(d / 'manifest.json')}).encode())
+    _, raws = _verify_staged(root, d)                  # every staged file verified BEFORE the first replace
     for i, rel in enumerate(sorted(files)):
         if _crash_after is not None and i == _crash_after:
             os._exit(17)                               # crash between file replaces
-        _write_durable(root / rel, (d / 'gen' / rel).read_bytes())
+        _write_durable(root / rel, raws[rel])
     return _recover_locked(root)
 
 
@@ -368,6 +434,35 @@ def _confirmed_receipt(db_path, sku, decision_id):
     return out
 
 
+def expected_unit_ids(db_path, sku):
+    """DB-derived expected unit set for the approved decision of `sku` (never caller-selected)."""
+    con = _db_ro(db_path)
+    try:
+        did, _ = _batch_authority(con, sku)
+    finally:
+        con.close()
+    return did, sorted(_confirmed_receipt(db_path, sku, did))
+
+
+def project_selected_inventory(full_inventory, sku, expected_ids):
+    """Server helper: FULL current inventory -> selected inventory. Same-SKU units are projected onto the
+    DB-derived `expected_ids` only (other-owner / pre-existing same-SKU units dropped HERE and only here);
+    other-SKU stock is preserved as-is. Every expected id must be present exactly once."""
+    expected = list(expected_ids)
+    if not expected or len(expected) != len(set(expected)):
+        raise Refuse('expected_unit_set_invalid')
+    units = [u for u in cb._units(full_inventory) if isinstance(u, dict)]
+    same = [u for u in units if u.get('sku') == sku and u.get('unit') in set(expected)]
+    ids = [u['unit'] for u in same]
+    if len(ids) != len(set(ids)):
+        raise Refuse('inventory_duplicate_unit')
+    if set(ids) != set(expected):
+        raise Refuse('inventory_missing_expected:' + ','.join(sorted(set(expected) - set(ids))))
+    out = dict(full_inventory) if isinstance(full_inventory, dict) else {}
+    out['units'] = [u for u in units if u.get('sku') != sku] + same
+    return out
+
+
 def _bind_snapshot_to_receipt(sku, snapshot, plan, receipt):
     """Fresh snapshot EXACT unit == a confirmed receipt unit; its signed tx/quote identical; grade/expiry/cost
     identical for every receipt unit present in the snapshot."""
@@ -377,6 +472,14 @@ def _bind_snapshot_to_receipt(sku, snapshot, plan, receipt):
         raise Refuse('snapshot_unit_not_in_confirmed_receipt')
     if (r['tx_hash'], r['quote_id']) != (obs['tx_hash'], obs['quote_id']):
         raise Refuse('receipt_tx_or_quote_mismatch')
+    # SELECTED inventory for this SKU must equal the DB receipt unit set exactly (no extra, no missing, no dups);
+    # other-SKU stock is untouched. Callers holding FULL inventory use project_selected_inventory() first.
+    ids = [u.get('unit') for u in cb._units(snapshot) if isinstance(u, dict) and u.get('sku') == sku]
+    if len(ids) != len(set(ids)):
+        raise Refuse('selected_unit_duplicate')
+    if set(ids) != set(receipt):
+        raise Refuse('selected_unit_set_mismatch:extra=%s,missing=%s' % (
+            sorted(set(ids) - set(receipt)), sorted(set(receipt) - set(ids))))
     snap = {u.get('unit'): u for u in cb._units(snapshot) if isinstance(u, dict) and u.get('sku') == sku}
     for unit, f in receipt.items():
         u = snap.get(unit)
@@ -388,7 +491,7 @@ def _bind_snapshot_to_receipt(sku, snapshot, plan, receipt):
 
 
 def confirmed_apply(sku, snapshot, *, root, db_path, now, market_address, shop=SHOP, ledger_rows=(),
-                    _crash_after=None):
+                    _crash_after=None, barrier=None):
     """AFTER confirm. Computes the whole closure in a STAGED GENERATION (scratch copy; the unchanged native v4
     producer runs there), then publishes bounds/activation/snapshot-activation/proposal/journal through one durable
     transaction manifest + publish pointer under a real OS lock. Any refusal before the pointer => ZERO root
@@ -396,8 +499,12 @@ def confirmed_apply(sku, snapshot, *, root, db_path, now, market_address, shop=S
     import shutil
     import tempfile
     root = Path(root).resolve()
-    if root == ROOT.resolve():
+    if root == ROOT.resolve() and barrier is None:
         return {'applied': False, 'reason': 'live_root_refused_owner_run'}
+    try:
+        chk = _require_barrier(root, barrier)
+    except Refuse as e:
+        return {'applied': False, 'reason': str(e)}
     lk = _OsLock(root)
     if not lk.acquire():
         return {'applied': False, 'reason': 'closure_lock_held'}
@@ -464,7 +571,9 @@ def confirmed_apply(sku, snapshot, *, root, db_path, now, market_address, shop=S
             new_files[jrel] = (gen / jrel).read_bytes()
         if {r: (root / r).read_bytes() for r in rels} != before:
             raise Refuse('closure_preimage_changed_during_generation')
-        _publish_locked(root, new_files, _crash_after=_crash_after)
+        if chk is not None:
+            chk('pre_stage')
+        pub = _publish_locked(root, new_files, _crash_after=_crash_after, _barrier_check=chk)
     except Refuse as e:
         return {'applied': False, 'reason': str(e), 'restored': txn_state(root) == 'clean'}
     finally:
@@ -477,7 +586,8 @@ def confirmed_apply(sku, snapshot, *, root, db_path, now, market_address, shop=S
             'bounds_sha256_after': _sha_file(root / cb.BOUNDS_REL),
             'snapshot_activation_sha256_after': _sha_file(root / cb.SNAPSHOT_ACTIVATION_REL),
             'checkout_activation_sha256_after': _sha_file(root / cb.CHECKOUT_ACTIVATION_REL),
-            'parent_next': 'parent reviews and flips SNAPSHOT_ACTIVATION accepted:true (not done here)'}
+            'generation_id': pub.get('generation_id'), 'generation': pub.get('generation'),
+            'parent_next': 'parent restarts readers outside code, verifies SAME generation_id, then reviews and flips SNAPSHOT_ACTIVATION accepted:true (not done here)'}
 
 
 def approved_new_sku(root, db_path):
