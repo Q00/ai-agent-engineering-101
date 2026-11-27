@@ -82,6 +82,28 @@ class DebuggerTests(unittest.TestCase):
         (self.root/'tools/shop_fixture/logic.py').write_text('def run(args, kit): return 3')
         self.assertIn('error',self.debug.repair(args,versions,self.job()))
 
+    def test_financial_repair_cannot_bypass_independent_idempotency_checks(self):
+        from test_tool_safety import tool
+        args=tool('refund')
+        self.assertEqual(RoleToolbox(self.shared,'shop').forge(args)['test'],'passed')
+        before=self.debug.tool_source(args['name'])
+        # The tool's own trivial test passes, but repeated payments MUST fail the
+        # harness contract through the debugger's real owning-role forge path.
+        args.update(expected_sha256=before['sha256'],
+            logic="def run(args, kit): return {'tx':kit.pay('0x'+'3'*40,100,role='shop')}" )
+        result=self.debug.repair(args,{args['name']:before['sha256']},self.job())
+        self.assertEqual(result['test'],'failed')
+        self.assertEqual(self.debug.tool_source(args['name'])['sha256'],before['sha256'])
+        self.assertFalse((self.root/'.local/wallet-attempts.jsonl').exists())
+
+    def test_debugger_reads_only_allowlisted_contracts_and_state(self):
+        job=self.job('inspect');self.debug.jobs[job['id']]=job
+        self.debug.raw_model.outputs=[decision('read_state',name='../.kit/app.key'),
+            decision('read_contract',name='purchase',start_line=1),decision('reply',text='계약 확인 완료')]
+        self.debug.run_job(job)
+        self.assertEqual(job['status'],'completed')
+        self.assertEqual([s['action'] for s in job['steps']],['read_state','read_contract','reply'])
+
     def test_gate_nonce_origin_and_duplicate_request(self):
         import miniapp
         web=miniapp.app(self.root,self.owner,self.shared,load_kit().Event,key='fixture-access')

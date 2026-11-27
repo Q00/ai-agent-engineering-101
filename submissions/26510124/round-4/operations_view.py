@@ -71,9 +71,11 @@ def snapshot(root, owner=None, now=None):
     terms = context.get('calculated_terms', [])
     terms = {r['unit_id']: r for r in terms if isinstance(r, dict) and 'unit_id' in r} if isinstance(terms, list) else {}
     catalog = data.get('catalog', {})
+    raw = read(root,'state/shop/evidence_raw.json',{},limit=6000000) or {}
+    catalog_names = {r.get('sku'):r.get('name') for r in raw.get('raw',{}).get('catalog',[]) if isinstance(r,dict)}
     for unit in data.get('units', [])[:64]:
         row = pick(unit, 'id','sku','kind','grade','cost','storage_cost','available','supplied_at','expires_at')
-        row['name'] = (catalog.get(unit.get('sku'), {}) or {}).get('name', unit.get('sku'))
+        row['name'] = (catalog.get(unit.get('sku'), {}) or {}).get('name') or catalog_names.get(unit.get('sku')) or unit.get('sku')
         row['pricing'] = pick(terms.get(unit.get('id'), {}), 'opening_price','price_floor','observed_grade','warranty_hours','clearance')
         units.append(row)
     money = data.get('money', {}) or {}
@@ -112,11 +114,27 @@ def snapshot(root, owner=None, now=None):
     purchases = read(root,'state/shop/purchases.json',{}) or {}
     purchases = [dict(pick(v,'sku','qty','cost','total','total_credits','at','status','tx_hash'),id=k)
                  for k,v in list(purchases.items())[-30:] if isinstance(v,dict)] if isinstance(purchases,dict) else []
+    marketing=read(root,'.local/marketing.json',{}) or {}
+    forum=read(root,'.local/strategy-forum.json',{}) or {}
+    forum_posts={p.get('id'):p.get('text') for p in forum.get('posts',[]) if isinstance(p,dict)}
+    posts=[dict(pick(p,'at','market_at','thread','sku','status','post_id','confirmation'),
+                text=forum_posts.get(p.get('post_id'))) for p in marketing.get('posts',[])[-30:] if isinstance(p,dict)]
+    inquiries=read(root,'.local/demand-inbox.json',[]) or []
+    inquiries=[pick(r,'id','at','text','conversation','origin') for r in inquiries[-20:]] if isinstance(inquiries,list) else []
+    replies=[{'at':r.get('ts'),'text':r.get('args',{}).get('text'),'state':r.get('args',{}).get('state')}
+             for r in tail(root,'logs/react.jsonl',100) if r.get('role')=='shop' and r.get('action')=='reply']
+    guards=None
+    shared=getattr(owner,'toolbox',None)
+    if shared is not None:
+        try: guards=shared.safety.status(dict(shared.tools),now)
+        except (OSError,ValueError,KeyError,TypeError,AttributeError): alerts.append('도구 안전 검사 상태를 읽지 못했습니다.')
+    from repair_budget import RepairBudget
     return clean({'at':now,'observed_at':observed,'fresh':bool(fresh),'balance_credits':balance,
         'inventory':units,'sales':sales,'purchases':purchases,'roles':roles,'plan':plan_view,
         'workflow':context.get('workflow'), 'budget':context.get('inventory_analysis'),
         'supply_timing':context.get('supply_timing'), 'reservations':reservation_rows,
         'reservation_lifecycle':context.get('reservation_lifecycle'), 'alerts':alerts,
-        'marketing':read(root,'.local/marketing.json',{}), 'activity':activity,
+        'marketing':{'posts':posts}, 'activity':activity, 'inquiries':inquiries,'replies':replies,
+        'guards':guards,'repair_budget':RepairBudget(root).status(now),
         'flow':pick(read(root,'.local/shop-flow.json',{}),'last'),
         'policy':context.get('policy'), 'debugger_enabled':bool(config.get('debugger',{}).get('enabled'))})

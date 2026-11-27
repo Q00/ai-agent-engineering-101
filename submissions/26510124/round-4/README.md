@@ -31,6 +31,11 @@
 쓰기 요청은 추가 페이지 nonce와 same-origin 검사를 거치며 외부 손님 A2A 메시지는 디버거로 전달되지 않는다.
 브라우저/모델에 전달할 운영 기록에서 토큰·JWT·접속 링크 키를 가린다.
 페이지 도구 `app_operator_context`는 보고 있는 탭/관측 시각만 전달하며 결제나 수정 권한이 아니다.
+디버거의 `thought` 필드는 내부 추론이 아니라 사용자에게 보일 짧은 작업 설명만 요구한다.
+기본 키트의 추론 출력 문구로 실제 Opus 호출이 거부된 시도는 `logs/admin-opus-smoke.log`에 보존했다.
+형식을 바로잡은 실제 응답은 `logs/admin-opus-smoke-public-summary.log`, 실제 Opus의
+모의 도구 수정→공식 forge 통과→v2 적용 기록은 `logs/admin-opus-repair-smoke-2.log`와
+`logs/admin-opus-repair-evidence/`에 있다. 이 증거는 시장 미접속 합성 테스트이며 실거래 증거가 아니다.
 
 검증: `tests/test_debugger.py`는 인증/CSRF, 중복 요청, 점검의 수정 차단, 실제 역할별 forge,
 실패 시 원본 보존, 재시작, 독립 금융 검사와 경로 제한을 검증한다. `preview_app.py`는

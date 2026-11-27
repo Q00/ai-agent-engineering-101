@@ -57,20 +57,23 @@
     $('admin-status').textContent=busy?'Opus 작업 중':'요청 대기';
     const sig=JSON.stringify(jobs); if(sig===jobsSignature)return; jobsSignature=sig;
     if(!jobs.length)return empty('debug-history','“지금 가게 점검해줘”로 시작해 보세요.');
+    const history=$('debug-history'), nearEnd=history.scrollHeight-history.scrollTop-history.clientHeight<100;
     rows('debug-history',jobs,j=>{const n=el('article',undefined,'debug-job'); n.append(el('p',j.text,'owner-bubble'),el('small',`${date(j.at)} · ${j.mode==='repair'?'도구 수정':'점검만'} · ${states[j.status]||j.status}`));
       if(j.reply)n.append(el('div',j.reply,'debug-answer'));else n.append(el('p','서버에서 기록을 확인하고 있습니다. 앱을 닫아도 작업은 계속됩니다.','muted'));
       for(const c of j.changes||[])n.append(el('p',`${c.tool} v${c.version} 적용 · 테스트 통과 · 실제 거래는 운영 기록으로 확인`,'change-note'));
       if(j.steps?.length){const details=el('details');details.append(el('summary',`실행 내역 ${j.steps.length}단계`));j.steps.forEach(s=>details.append(record(s.action,s.summary,date(s.at))));n.append(details);}return n;});
+    if(nearEnd||followJob)history.scrollTop=history.scrollHeight;
+    followJob=false;
   }
   async function loadJobs() { try{renderJobs((await api('/api/admin/jobs')).jobs||[]);}catch(e){$('admin-status').textContent='연결 확인 필요';$('debug-feedback').textContent=e.message;} }
   async function session() { try{const s=await api('/api/admin/session');adminToken=s.nonce;$('debug-send').disabled=!s.enabled;if(s.preview)$('admin-status').textContent='로컬 모의 점검';await loadJobs();}catch(e){$('debug-send').disabled=true;$('debug-feedback').textContent=e.message;} }
   $('debug-mode').addEventListener('change',()=>{const repair=$('debug-mode').value==='repair';$('debug-send').textContent=repair?'수정 요청':'점검 요청';$('debug-feedback').textContent=repair?'요청한 생성 도구 변경은 기존 권한과 테스트를 통과하면 적용됩니다.':'점검 모드에서는 도구를 바꾸지 않습니다.';});
   document.querySelectorAll('[data-debug]').forEach(b=>b.addEventListener('click',()=>{$('debug-message').value=b.dataset.debug;$('debug-message').focus();}));
-  let retryRequest=null;
+  let retryRequest=null, followJob=false;
   $('debug-form').addEventListener('submit',async e=>{e.preventDefault();if(busy||!adminToken)return;const text=$('debug-message').value.trim();if(!text)return;const mode=$('debug-mode').value;
     if(!retryRequest||retryRequest.text!==text||retryRequest.mode!==mode)retryRequest={text,mode,request_id:crypto.randomUUID()};
     $('debug-send').disabled=true;
-    try{await api('/api/admin/jobs',{method:'POST',headers:{'Content-Type':'application/json','x-admin-token':adminToken},body:JSON.stringify(retryRequest)});retryRequest=null;$('debug-message').value='';$('debug-feedback').textContent='서버에 접수됐습니다. 진행 내역이 자동 갱신됩니다.';await loadJobs();}catch(err){$('debug-feedback').textContent=err.message;$('debug-send').disabled=false;}
+    try{await api('/api/admin/jobs',{method:'POST',headers:{'Content-Type':'application/json','x-admin-token':adminToken},body:JSON.stringify(retryRequest)});retryRequest=null;followJob=true;$('debug-message').value='';$('debug-feedback').textContent='서버에 접수됐습니다. 진행 내역이 자동 갱신됩니다.';await loadJobs();}catch(err){$('debug-feedback').textContent=err.message;$('debug-send').disabled=false;}
   });
   if(window.miniapp)window.miniapp.offer('operator_context','Read the owner-selected dashboard panel and visible observation timestamp. No arguments. Read-only UI context, never permission to trade or modify tools.',()=>({panel:tab,observed_at:lastData?.observed_at??null,is_payment_authorization:false,is_repair_authorization:false})).catch(()=>{});
   if(location.hash)setTab(location.hash.slice(1));
