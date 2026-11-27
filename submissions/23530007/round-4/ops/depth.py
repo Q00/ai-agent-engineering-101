@@ -222,13 +222,19 @@ def ramp_scale(cfg, params, now=None):
     import market_db
     ask = {r.get("who") for r in market_db.jsonl(cfg["dir"] / "state" / "requests.jsonl")[-4000:] if (r.get("t") or 0) >= now - 3600}
     conv = len(ask & bought) / len(ask) if ask else None
+    # 11-27 (owner: "남지 않도록" = no leftovers AND no shortfall): customers in the last hour who asked for a staple we
+    # held no fresh (A/B) unit of are the shortfall signal
+    fresh_skus = {u.get("sku") for u in inv if str(u.get("grade") or "")[:1] in ("A", "B")}
+    staples = set(fl.get("staples") or [])
+    short_asks = sum(1 for r in market_db.jsonl(cfg["dir"] / "state" / "requests.jsonl")[-4000:]
+                     if (r.get("t") or 0) >= now - 3600 and any(s_ in staples and s_ not in fresh_skus for s_ in (r.get("skus") or [])))
     old = float(fl.get("scale") or 1.0)
     new = old
     if near_c > 0.40:
         new = max(0.8, round(old - 0.1, 2))
-    elif near_c < 0.25 and conv is not None and conv < 0.30 and len(ask) >= 20:
+    elif near_c < 0.25 and ((conv is not None and conv < 0.30 and len(ask) >= 20) or short_asks >= 5):
         new = min(1.6, round(old + 0.1, 2))
-    rp.update(at=int(now), near_c=round(near_c, 2), conv=None if conv is None else round(conv, 2), fresh_ab=len(fr))
+    rp.update(at=int(now), near_c=round(near_c, 2), conv=None if conv is None else round(conv, 2), fresh_ab=len(fr), short_asks=short_asks)
     fl["scale"] = new
     return None if new == old else f"매입량 배수 {old} → {new} (C 직전 A/B {near_c:.0%}, 1시간 전환율 {conv if conv is None else format(conv, '.0%')})"
 
