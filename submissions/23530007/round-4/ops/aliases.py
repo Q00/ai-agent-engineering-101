@@ -112,10 +112,19 @@ def build(cfg, now=None):
         by_sku[s] = words
         for w in words:
             by_word.setdefault(w, []).append(s)
+    # 11-27 (owner: "코드 말고 이름으로 대답해야지"): the name to show customers for every SKU we may mention
+    short = ((params.get("forum_leaders") or {}).get("short") or {})
+    display = {}
+    for s in by_sku:
+        n = short.get(s) or (OWNER.get(s) or [None])[0]
+        if not n:
+            n = re.sub(r"\[[^\]]*\]\s*", "", names[s]).split("/")[0].strip()
+            n = n[:24]
+        display[s] = n
     held = {u.get("sku") for u in inv if str(u.get("grade") or "")[:1] in ("A", "B")}
     cat = {w: sorted(s for s in held if leaf.get(s) in leaves) for w, leaves in CATEGORY.items()}
     cat = {w: v for w, v in cat.items() if v}
-    out = {"built_at": int(now), "sku": by_sku, "word": by_word, "category": cat, "modifiers": MODIFIERS,
+    out = {"built_at": int(now), "sku": by_sku, "word": by_word, "category": cat, "display": display, "modifiers": MODIFIERS,
            "rule": "match the customer's text against these words only, longest first; modifiers are grade wishes (A/B first), never products; when no product word matches, a category word lists the A/B items we hold of that kind"}
     p = cfg["dir"] / "state" / "aliases.json"
     tmp = p.with_suffix(".json.tmp")

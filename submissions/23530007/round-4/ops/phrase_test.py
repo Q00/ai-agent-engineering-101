@@ -102,6 +102,8 @@ def run(cfg, port=None):
         row.update(took=round(took, 1), said=said[:300], offers=[names.get(s, s) for s in skus][:4])
         if ERR.search(said or ""):
             row["why"].append("오류 답")
+        if re.search(r"G[0-9a-f]{8}", said or ""):
+            row["why"].append("상품 코드(SKU)를 손님에게 보임")
         if took > 5:
             row["why"].append(f"느림 {took:.1f}초")
         if want == "cert":
