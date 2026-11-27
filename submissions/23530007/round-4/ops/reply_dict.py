@@ -67,6 +67,14 @@ NEVER = ["묻지 않은 상품을 주문서로 주지 않는다 (없을 때 '(�
          "답은 200자 이내, 주문서는 3개까지",
          "상품 코드(G로 시작하는 SKU)를 손님에게 보이지 않는다: 이름은 aliases.json display",
          "여러 품목 중 일부가 없으면, 있는 것은 주문서로 주고 없는 것만 이름으로 한 줄('시금치는 지금 없습니다')"]
+# 11-27 20:30 (owner: "친절하게, 너무 길지 않게"): customer forum posts praised a warm greeting, remembering the last
+# purchase and honesty about short shelf life; two posts called "사시려면 번호만 말씀하세요" curt and both left without buying
+TONE = {"open": "첫 줄은 짧은 인사 한 마디('안녕하세요, 찾아 주셔서 감사해요!'), 단골이면 지난 구매 한 마디('지난번 취나물 잘 드셨어요?')",
+        "close": "끝 줄: '마음에 드는 번호를 말씀해 주시면 바로 결제서 드릴게요. (buy에 yms979만 넣어 주세요)'",
+        "none": "없을 때: '아쉽게도 ○○는 지금 없어요. 약 N분 뒤 입고되면 신선한 걸로 챙겨 드릴게요.'",
+        "short_life": "기한 짧은 것만 있으면 그대로 말하고 다음 입고를 권함('기한이 짧아서요, 다음 입고 때 신선한 걸로 드릴게요')",
+        "limit": "인사와 끝 줄을 넣어도 답 전체 250자 이내, 주문서 줄 형식(번호) 상품명 · 등급 · 기한 · 값)은 그대로",
+        "never": ["명령조('번호만 말씀하세요')", "같은 인사 두 번", "과한 수식어나 이모지 여러 개"]}
 NOT_PRODUCT_WORDS = ["수량", "용량", "중량", "상태", "조건", "단위", "판매", "가격", "등급", "기한", "재고", "실제", "상품", "품목",
                      "결제", "주문", "영수증", "인증서", "확인서", "포장량", "구성", "사이즈", "크기"]
 
@@ -112,6 +120,7 @@ def build(cfg, now=None):
            "not_in_market": [], "not_in_market_words": not_in_market,
            "not_in_market_reply": "그 상품은 이 시장에 없습니다(어느 가게도 들여올 수 없습니다). 생활용품은 휴지가 있습니다.",
            "next_window_min": nxt,
+           "tone": TONE,
            "uses": "state/aliases.json for product words, categories and modifiers"}
     p = cfg["dir"] / "state" / "reply_dict.json"
     tmp = p.with_suffix(".json.tmp")
