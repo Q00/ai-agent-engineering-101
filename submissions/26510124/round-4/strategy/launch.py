@@ -34,6 +34,8 @@ Counters are lifetime confirmed wholesale acquisitions and all-in spending, from
 durable receipts; never infer them from current stock or reset when stock is sold.
 """
     limits = cfg['initial_stock']
+    from strategy.validation_batch import eligible
+    batch=data.get('validation_batch',{})
     history = data['launch']
     acquired = natural(history['acquired_units'])
     spent = natural(history['spent_credits'])
@@ -58,6 +60,9 @@ durable receipts; never infer them from current stock or reset when stock is sol
             purchased = set(skus or [])
             reactive_enabled = skus is not None
             remaining_units = (max(0, stage['max_distinct_skus'] - len(purchased)) if skus is not None else 0)
+    if batch.get('enabled'):
+        remaining_units=batch['remaining_units'] if batch.get('status')=='acquiring' else 0
+        reactive_enabled=False
     total_cap = min(total_budget, remaining_budget)
     # Old storage/forum dues are part of the supply quote, even for the first lot.
     unpaid = unpaid_charges(data)
@@ -77,8 +82,11 @@ durable receipts; never infer them from current stock or reset when stock is sol
         reactive = signal.get('reactive') is True and signal.get('request_count',0) >= 2
         if (not 0 <= now - timestamp(signal['at']) <= (21600 if reactive else limits['demand_max_age_seconds'])
                 or signal['kind'] not in ('customer_request', 'public_sale')
-                or not str(signal['source']).startswith('https://') or held.get(sku, 0) or sku in purchased):
+                or not str(signal['source']).startswith('https://')):
             continue
+        if batch.get('enabled'):
+            if not eligible(batch,sku) or held.get(sku,0)>=batch['max_units_per_sku']:continue
+        elif held.get(sku,0) or sku in purchased:continue
         product = data['catalog'].get(sku, {})
         # A real request without a wholesale cost is a QUOTE candidate, not an
         # invalid accounting snapshot or permission to buy at catalog list_price.
@@ -120,7 +128,8 @@ durable receipts; never infer them from current stock or reset when stock is sol
             continue
         if item['kind'] == 'food' and food_spent + cost > food_cap:
             continue
-        targets.append(dict(item, available=0, confirmed_sales_last_hour=0, target=1, needed=1,
+        available=held.get(item['sku'],0) if batch.get('enabled') else 0
+        targets.append(dict(item, available=available, confirmed_sales_last_hour=0, target=available+1, needed=1,
                             basis='pilot_observed_demand' if stage and stage['name'] == 'pilot'
                                   else 'initial_observed_demand'))
         budget_left -= cost
@@ -128,4 +137,5 @@ durable receipts; never infer them from current stock or reset when stock is sol
             food_spent += cost
     return {'targets': targets, 'remaining_units': remaining_units, 'sales_first': stage,
             'max_new_stock_cost_credits': stock_cap, 'max_supply_total_credits': total_cap,
-            'qualification': 'One unit per SKU. Estimates require a fresh profitable supply quote; no payment authority.'}
+            'qualification': ('One unit per transaction within per-SKU lifetime batch limits. Estimates require a fresh profitable supply quote; no payment authority.'
+                              if batch.get('enabled') else 'One unit per SKU. Estimates require a fresh profitable supply quote; no payment authority.')}

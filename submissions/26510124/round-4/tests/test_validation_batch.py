@@ -63,6 +63,66 @@ class ValidationBatchTests(unittest.TestCase):
         save(self.root/'agent.json',{'purchase_validation':{'enabled':True,'max_total_acquired_units':9}})
         self.assertEqual(status(self.root)['status'],'blocked')
 
+    def test_two_per_sku_eight_distinct_and_sixteen_lifetime_survive_sale_and_new_plan(self):
+        save(self.root/'agent.json',{'runtime':'four-role-shop-v1','purchase_validation':{
+            'enabled':True,'max_total_acquired_units':16,'max_distinct_skus':8,'max_units_per_sku':2}})
+        self.assertEqual(status(self.root)['remaining_units'],14)
+        self.bought['egg1']={'status':'confirmed','sku':'eggs','qty':1}
+        save(self.root/'state/shop/purchases.json',self.bought)
+        self.assertIsNone(action_problem(self.root,'shop_purchase',{'sku':'eggs','qty':1},2000))
+        self.assertIsNotNone(action_problem(self.root,'shop_purchase',{'sku':'eggs','qty':2},2000))
+        self.bought['egg2']={'status':'confirmed','sku':'eggs','qty':1}
+        save(self.root/'state/shop/purchases.json',self.bought)
+        # Neither a fresh analyst baseline nor selling the two units grants a third.
+        self.plan['baseline_purchases']=list(self.bought);save(self.root/'.local/buy-plan.json',self.plan)
+        save(self.root/'state/shop/evidence.json',{'units':[],'sales':[{'status':'settled'}]})
+        self.assertIn('quantity limit',action_problem(self.root,'shop_purchase',{'sku':'eggs','qty':1},2000))
+        for i in range(5):self.bought[f'other{i}']={'status':'confirmed','sku':f'other{i}','qty':1}
+        save(self.root/'state/shop/purchases.json',self.bought)
+        self.assertEqual(len(status(self.root)['acquired_skus']),8)
+        self.assertIn('distinct SKU',problem(self.root,'ninth'))
+        self.assertIsNone(problem(self.root,'old0'))
+        for sku,count in status(self.root)['acquired_by_sku'].items():
+            if count==1:self.bought['second-'+sku]={'status':'confirmed','sku':sku,'qty':1}
+        save(self.root/'state/shop/purchases.json',self.bought)
+        self.assertEqual(status(self.root)['acquired_units'],16)
+        self.assertEqual(status(self.root)['status'],'awaiting_sales_review')
+
+    def test_second_held_unit_reaches_quote_evaluation_and_purchase_gate(self):
+        from strategy.runtime import inventory_analysis,policy,purchase_policy_problem
+        from strategy.demand import quote_candidates
+        from test_launch import startup
+        save(self.root/'agent.json',{'runtime':'four-role-shop-v1','purchase_validation':{
+            'enabled':True,'max_total_acquired_units':16,'max_distinct_skus':8,'max_units_per_sku':2}})
+        self.bought['egg1']={'status':'confirmed','sku':'eggs','qty':1}
+        save(self.root/'state/shop/purchases.json',self.bought)
+        d=startup(2000);d['launch'].update(acquired_units=3,purchased_skus=['old0','old1','eggs'],
+            spent_credits=8020,capital_credits=5000000)
+        d['money']['balance_wei']=5000000*d['money']['credit_wei']
+        d['validation_batch']=status(self.root)
+        d['units']=[{'id':'egg-unit','sku':'eggs','kind':'goods','grade':'B','grade_observed_at':2000,
+            'cost':100,'storage_cost':0,'available':True,'supplied_at':1900,'supply_grade':'B','expires_at':None}]
+        d['catalog']['eggs']={'kind':'goods','name':'eggs fixture','unit_cost_credits':100,
+            'expected_net_profit_credits':10,'shelf_seconds':None}
+        d['demand_signals']=[{'event_id':'e1','sku':'eggs','kind':'customer_request','at':1999,
+            'source':'https://fixture.invalid','reactive':True,'request_count':2}]
+        self.assertEqual([c['sku'] for c in quote_candidates(d,2000,policy()['shop'])],['eggs'])
+        a=inventory_analysis(d,policy()['shop'],2000)
+        self.assertEqual(a['status'],'advisory',a)
+        self.assertEqual(a['targets'][0]['needed'],1)
+        self.assertEqual(a['targets'][0]['available'],1)
+        c=constrain(self.root,{'inventory_analysis':a,'quote_candidates':quote_candidates(d,2000),
+            'workflow':a['workflow']},d,2000)
+        self.assertGreater(c['inventory_analysis']['max_supply_total_credits'],0)
+        self.assertIsNone(purchase_policy_problem({'sku':'eggs','qty':1,'request_id':'second'},c))
+        self.bought['egg2']={'status':'confirmed','sku':'eggs','qty':1}
+        save(self.root/'state/shop/purchases.json',self.bought);d['validation_batch']=status(self.root)
+        self.assertEqual(quote_candidates(d,2000),[])
+        a=inventory_analysis(d,policy()['shop'],2000)
+        self.assertFalse(any(t['needed'] for t in a['targets']))
+        self.assertIsNotNone(purchase_policy_problem({'sku':'eggs','qty':1,'request_id':'third'},
+            {'inventory_analysis':a,'workflow':a['workflow']}))
+
     def test_unknown_or_pending_history_blocks_and_C_null_grades_cannot_get_budget(self):
         for grade,allowed in [('A',True),('B',True),('C',False),(None,False)]:
             c=context(2000);c['inventory_analysis']['max_supply_total_credits']=100000

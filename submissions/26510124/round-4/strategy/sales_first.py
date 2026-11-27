@@ -19,7 +19,7 @@ def phase(data, cfg, now):
             'settlement_verified': settled, 'max_total_spend_credits': budget,
             'remaining_spend_credits': max(0, budget - spent),
             'max_distinct_skus': limits['max_distinct_skus'],
-            'max_units_per_sku': 1,
+            'max_units_per_sku': data.get('validation_batch',{}).get('max_units_per_sku',1),
             'qualification': 'Cumulative all-in supply spending, including the first purchase; never reset on sale/restart.'}
 
 
@@ -33,10 +33,11 @@ def food_priority(product, cfg):
 
 GUIDE = """Demand-led small pilot (supersedes the previous wait-for-first-sale rule):
 When validation_batch.enabled is true, its finite sales-flow trial overrides ALL replenishment
-exceptions below: acquire only its remaining distinct A/B units, one per SKU, then stop buying
+exceptions below: acquire only its remaining A/B units, up to its per-SKU lifetime limit, then stop buying
 even after sales or a new analyst plan. Prioritize completing this bounded acquisition from
 repeated direct demand now; do not wait for any first sale or public sales history. A current
-evaluated profitable quote and normal payment checks are still mandatory. On batch completion,
+evaluated profitable quote and normal payment checks are still mandatory. Each transaction remains ONE unit;
+a second unit of a previously bought SKU requires another fresh quote and evaluation. On batch completion,
 serve customers and market the stock while waiting for the owner's sales-flow review.
 Repeated direct inquiries now take precedence over fixed food preferences. The demand role provides
 reactive signals only after two distinct inquiry threads in six hours. Such an unseen SKU may fill

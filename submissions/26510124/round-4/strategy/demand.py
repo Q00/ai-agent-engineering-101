@@ -68,6 +68,8 @@ def observed_demand(root, saved, data):
 
 def quote_candidates(data, now, cfg=None):
     if not isinstance(data, dict): return []
+    from strategy.validation_batch import eligible
+    batch=data.get('validation_batch',{})
     candidates = {}
     for row in sorted(data.get('demand_signals', []), key=lambda r: (
             -r.get('request_count',0) if r.get('reactive') else 0,
@@ -78,7 +80,10 @@ def quote_candidates(data, now, cfg=None):
             if not 0 <= now - row['at'] <= (21600 if row.get('reactive') else 3600): continue
             sku = row['sku']; item = data['catalog'][sku]
             if item.get('kind') not in ('goods', 'food'): continue
-            if any(u.get('sku') == sku for u in data.get('units', [])): continue
+            held=sum(u.get('sku')==sku for u in data.get('units',[]))
+            if batch.get('enabled'):
+                if not eligible(batch,sku) or held>=batch['max_units_per_sku']:continue
+            elif held:continue
             candidates.setdefault(sku, {'sku': sku, 'kind': item['kind'], 'name': item.get('name'),
                 'list_price_reference': item.get('list_price'), 'max_quote_qty': 1,
                 'demand_event': row['event_id'], 'payment_authorized': False,

@@ -138,8 +138,10 @@ def remaining_targets(root, plan):
     baseline=set(plan.get('baseline_purchases',[]))
     if not baseline.issubset(purchases): return []  # Never reset consumption after lost history.
     consumed={r.get('sku') for key,r in purchases.items() if key not in baseline and isinstance(r,dict)}
-    from strategy.validation_batch import problem
-    return [t for t in plan['targets'] if t['sku'] not in consumed and not problem(root,t['sku'])]
+    from strategy.validation_batch import problem,status
+    batch=status(root)
+    repeat=batch.get('enabled') and batch.get('max_units_per_sku',1)>1
+    return [t for t in plan['targets'] if (repeat or t['sku'] not in consumed) and not problem(root,t['sku'])]
 
 
 def constrain(root, context, data, now):

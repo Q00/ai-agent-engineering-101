@@ -132,6 +132,8 @@ def evidence_diagnostics(root, role, now, *, purpose=None):
             return issues + ['shape: evidence.json must be a flat object']
         if role == 'shop':
             data = adapt_saved(root, data)
+            from strategy.validation_batch import status
+            data['validation_batch']=status(root)
         if 'normalized' in data or 'raw' in data:
             issues.append('shape: do not wrap evidence in normalized/raw; round, observed_at, source, money, fees and service belong at the root')
         if data.get('round') != 4:
@@ -211,7 +213,11 @@ def read_evidence(root, role, now):
                 or not math.isfinite(at) or not 0 <= now - at <= 900
                 or not isinstance(data.get("source"), str) or not data["source"].startswith("https://")):
             raise ValueError("Need fresh Round 4 observations with a source URL")
-        return adapt_saved(root, data) if role == 'shop' else data
+        if role == 'shop':
+            from strategy.validation_batch import status
+            data=adapt_saved(root,data)
+            data['validation_batch']=status(root)
+        return data
     except (OSError, ValueError, TypeError, AttributeError):
         return None
 
@@ -301,7 +307,10 @@ No guessed demand, Round 3 records, or market writes are used here.
             stock_budget = min(stock_budget, max(0, total_budget - due))
         field = 'launch/demand/catalog'
         launch = launch_plan(data, cfg, now, stock_budget, total_budget, owned)
-        targets.extend(t for t in launch['targets'] if t['sku'] not in profitable)
+        if data.get('validation_batch',{}).get('enabled'):
+            targets=launch['targets']  # Finite acquisition replaces automatic replenishment.
+        else:
+            targets.extend(t for t in launch['targets'] if t['sku'] not in profitable)
         if not any(t['needed'] > 0 and t['basis'] == 'profitable_settlements' for t in targets):
             stock_budget = min(stock_budget, launch['max_new_stock_cost_credits'])
             total_budget = min(total_budget, launch['max_supply_total_credits'])
