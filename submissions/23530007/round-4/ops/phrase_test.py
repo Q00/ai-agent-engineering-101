@@ -95,7 +95,9 @@ def run(cfg, port=None):
     for text, want in CASES:
         row = {"q": text, "ok": True, "why": []}
         try:
-            took, state, said, data = ask(port, text, SENDER, 30)
+            # the clearance case asks under its own name: "C 빼고" earlier hides C from that sender for 30 min
+            who = SENDER + "-떨이" if isinstance(want, str) and want.startswith("clear:") else SENDER
+            took, state, said, data = ask(port, text, who, 30)
         except Exception as e:  # noqa: BLE001
             row.update(ok=False, why=[f"연결 실패 {type(e).__name__}"])
             out.append(row)
