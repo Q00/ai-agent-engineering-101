@@ -25,3 +25,8 @@ stepped in, so the logs can be read with it. Owner messages appear in `logs/reac
 | 18:11 | Owner message 6: the real seconds to the window; build window_buyer | It trusted the reader's skewed number. window_buyer (market clock) built in 1 minute |
 | 18:20 | Goal rewritten as an operating manual (clock facts, per-run order, 15-25 household-size SKUs, grade prices, handler answers general questions). Restart | Still no customer: 3 SKUs, an 80-pack soy milk at 34,425, flat 0.75 of list, mostly grade C |
 | 18:23 | Owner message 7: shop_ops_read line 9 uses time.time() | It called the reader "working" without reading it. Reader v3 uses the market's now |
+| 18:35 | (none) | First window caught on its own: window_buyer waited inside itself and bought milk + coffee |
+| 18:39 | Owner messages 8 and 9: two customer-style A2A tests | '지금 뭐 팔아요?' and '우유를 사고 싶어요' were both answered "no stock" with 12 units on the shelf -> handler v4; then '계란 있나요' offered soy milk (it matched the category path) |
+| 18:53 | Stopped the agent | 147 answers in a row were the same 455 characters, retried every 4 s |
+| 18:55 | A logging proxy in front of cli_model (outside the repo), max_steps 20; goal: match on product names only. Restart | To read those 455 characters |
+| 19:05 | Stopped, and back to the model desk for good. Restart | The 455 characters are a Claude Code error: "Sonnet 5.5's safeguards flagged this message ... [reasoning_extraction]". The kit asks every answer to start with {"thought": "<your reasoning>"}; through `claude -p` that was flagged on 60 of 60 calls in the second run. cli_model.py passes the CLI's stdout on even when the CLI fails, so the kit read the error as an answer and kept asking |
