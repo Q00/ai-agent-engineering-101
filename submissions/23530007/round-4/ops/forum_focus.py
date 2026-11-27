@@ -103,7 +103,22 @@ def build(cfg, now=None):
             cparts.pop()
             break
         ctext = cand
-    out = {"built_at": int(now), "in_town": len(town), "clear_text": ctext, "due_in_town": sum(1 for n in town if due.get(n)),
+    # 11-27 (owner approved): the category leaders held in A/B, cheapest quoted unit price of the last hour, by short name
+    short = ((S.read_json(OPS / "params.json", {}) or {}).get("forum_leaders") or {}).get("short") or {}
+    lparts = []
+    for s_, nm in short.items():
+        us = [u for u in inv if u.get("sku") == s_ and str(u.get("grade") or "")[:1] in ("A", "B") and cprice.get(u.get("unit"))]
+        if us:
+            u = min(us, key=lambda u: cprice[u["unit"]])
+            lparts.append(f"{nm} {str(u.get('grade'))[:1]} {cprice[u['unit']]:,}원")
+    ltext = ""
+    for i in range(len(lparts), 0, -1):
+        cand = "[yms979 덕배네 대표 상품] " + " · ".join(lparts[:i]) + " — 동네에서 많이 찾는 것, 한 상품 한 가격"
+        if len(cand) <= LIMIT:
+            ltext = cand
+            break
+    out = {"built_at": int(now), "in_town": len(town), "clear_text": ctext, "leader_text": ltext,
+           "rotation": ["leader_text", "text", "clear_text"], "due_in_town": sum(1 for n in town if due.get(n)),
            "items": items[:8], "payday": bool(vil.get("payday")), "market_day": bool(vil.get("market_day")), "text": text}
     q = cfg["dir"] / "state" / "forum_focus.json"
     tmp = q.with_suffix(".json.tmp")

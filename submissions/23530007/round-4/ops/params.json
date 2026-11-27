@@ -1,789 +1,808 @@
 {
-  "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 705,
-  "price": {
-    "long_life": {
-      "d14": 0.96,
-      "d5": 0.83,
-      "short": 0.68,
-      "C": 0.5
-    },
-    "fresh": {
-      "A": 0.86,
-      "B": 0.76,
-      "C": 0.45
-    },
-    "goods": {
-      "A": 0.86,
-      "B": 0.74,
-      "C": 0.5
-    },
-    "fresh_last_hours": 18,
-    "fresh_last_m": 0.5,
-    "arm_gap": 0.0,
-    "haggle": 0.05,
-    "second_item": 0.03,
-    "floor_margin": 1.08,
-    "adj": {
-      "신선야채": -0.06,
-      "신선과일": -0.06,
-      "빵": -0.06,
-      "곡물": -0.06,
-      "우유/두유": -0.06,
-      "요거트": -0.06,
-      "신선생선": -0.06,
-      "과자": -0.06,
-      "반찬/젓갈": -0.06,
-      "즉석조리식품": -0.12,
-      "계란": -0.1,
-      "한과/떡": -0.05,
-      "커피/차": -0.06,
-      "찌개/탕류/장류": -0.06,
-      "국수/파스타/누들": -0.06,
-      "주스/코코아/생수": -0.06,
-      "가공/조리 생선": -0.06,
-      "조리/가공 견과류": -0.06,
-      "가공/조리 해조류": -0.06,
-      "김치": -0.06,
-      "소스/양념/조미료": -0.06,
-      "티슈/면봉/데오그란트": 0.02,
-      "기타 육류": -0.06
-    },
-    "match": {
-      "G159be1f8": {
-        "B": 0.678,
-        "*": 0.699,
-        "n": 25,
-        "by": "골목상회",
-        "A": 0.671,
-        "C": 0.523
-      },
-      "Gab7c8b3d": {
-        "A": 0.78,
-        "B": 0.61,
-        "*": 0.61,
-        "n": 0,
-        "by": "owner 11-27: egg B at rivals' level (골목상회 6,432, others ~7,727; ours was 8,110)"
-      },
-      "G02f9f99c": {
-        "B": 0.57,
-        "*": 0.57,
-        "n": 14,
-        "by": "골목상회",
-        "A": 0.793
-      },
-      "G35745411": {
-        "*": 0.558,
-        "n": 11,
-        "by": "로얄 서클(Royal Circle)",
-        "B": 0.558
-      },
-      "G6e208aec": {
-        "B": 0.611,
-        "*": 0.624,
-        "n": 10,
-        "by": "골목상회",
-        "A": 0.738
-      },
-      "G0746760c": {
-        "B": 0.738,
-        "*": 0.748,
-        "n": 9,
-        "by": "골목상회",
-        "A": 0.781
-      },
-      "G3c4127d8": {
-        "B": 0.604,
-        "*": 0.604,
-        "n": 9,
-        "by": "골목상회"
-      },
-      "G82c2dc86": {
-        "*": 0.578,
-        "n": 7,
-        "by": "ddolcom 만물상",
-        "B": 0.578
-      },
-      "G7debc60c": {
-        "B": 0.558,
-        "*": 0.558,
-        "n": 6,
-        "by": "로얄 서클(Royal Circle)"
-      },
-      "Gdd41552f": {
-        "B": 0.639,
-        "*": 0.639,
-        "n": 5,
-        "by": "골목상회"
-      },
-      "G36ca7485": {
-        "B": 0.65,
-        "*": 0.65,
-        "n": 5,
-        "by": "kcwarni-mart"
-      },
-      "G08f8a849": {
-        "B": 0.9,
-        "*": 0.9,
-        "n": 4,
-        "by": "정직한 Daintlab마트"
-      },
-      "G5c96ee78": {
-        "B": 0.559,
-        "*": 0.559,
-        "n": 4,
-        "by": "ddolcom 만물상"
-      },
-      "G0467ce40": {
-        "*": 0.873,
-        "n": 3,
-        "by": "아마-ZONE"
-      },
-      "G3314c8d9": {
-        "B": 0.735,
-        "*": 0.735,
-        "n": 3,
-        "by": "골목상회"
-      },
-      "G42d033fd": {
-        "B": 0.558,
-        "*": 0.558,
-        "n": 2,
-        "by": "로얄 서클(Royal Circle)"
-      },
-      "G010b96aa": {
-        "B": 0.651,
-        "*": 0.651,
-        "n": 2,
-        "by": "골목상회"
-      },
-      "G8b1459bb": {
-        "B": 0.666,
-        "*": 0.666,
-        "n": 2,
-        "by": "골목상회"
-      }
-    },
-    "match_gap": 0.02,
-    "match_min_margin": 1.1,
-    "market_avg": {
-      "G159be1f8": {
-        "avg": 2580,
-        "n": 30
-      },
-      "G0467ce40": {
-        "avg": 19690,
-        "n": 6
-      },
-      "G0746760c": {
-        "avg": 3140,
-        "n": 15
-      },
-      "Gab7c8b3d": {
-        "avg": 8380,
-        "n": 21
-      },
-      "G02f9f99c": {
-        "avg": 9150,
-        "n": 15
-      },
-      "G08f8a849": {
-        "avg": 17710,
-        "n": 9
-      },
-      "Gdd41552f": {
-        "avg": 3440,
-        "n": 7
-      },
-      "G35745411": {
-        "avg": 6900,
-        "n": 14
-      },
-      "G82c2dc86": {
-        "avg": 5800,
-        "n": 9
-      },
-      "G7debc60c": {
-        "avg": 2960,
-        "n": 6
-      },
-      "G6e208aec": {
-        "avg": 9450,
-        "n": 11
-      },
-      "G36ca7485": {
-        "avg": 5330,
-        "n": 7
-      },
-      "G3c4127d8": {
-        "avg": 4500,
-        "n": 13
-      }
-    },
-    "match_over": 0.0,
-    "nudge": {
-      "on": true,
-      "discount": 0.02,
-      "valid_minutes": 10,
-      "once_per_day": true,
-      "_doc": "user 11-26: a customer who asks a price and hesitates (or looked and left in the last 24 h, personas.json looked_no_buy) gets 'buy now and it is 2% less' with a fresh checkout valid 10 min; once per customer per KST day; with the loyal bonus and referral at most 5% in all; never under the floor"
-    },
-    "fresh_C_prev": 0.64,
-    "match_owner": {
-      "Gab7c8b3d": {
-        "A": 0.78,
-        "B": 0.61,
-        "*": 0.61,
-        "n": 0,
-        "by": "owner 11-27: egg B at rivals' level (골목상회 6,432, others ~7,727; ours was 8,110)"
-      }
-    }
+ "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
+ "version": 706,
+ "price": {
+  "long_life": {
+   "d14": 0.96,
+   "d5": 0.83,
+   "short": 0.68,
+   "C": 0.5
   },
-  "hold_seconds": 240,
-  "stock": {
-    "multiplier": 2.0,
-    "multiplier_on_brake": 1.5,
-    "brake_on": 0.05,
-    "brake_off": 0.02,
-    "floor": 400000,
-    "ceiling": 1200000,
-    "wallet_reserve": 1500000,
-    "fast_budget": 110000,
-    "fast_top": 10,
-    "fast_cover_hours": 2,
-    "fast_share": 0.33,
-    "window_budget": 110000,
-    "flow": {
-      "min_window": 40000,
-      "cash_ok": 5050000,
-      "cash_floor": 5000000,
-      "low_window": 20000,
-      "_doc": "user 11-26 23:10: buy fresh flow inside a cash guard; ops/selfcheck.py"
-    },
-    "budget": {
-      "mode": "off",
-      "x": 0.9,
-      "floor": 30000,
-      "why": "user 11-27 12:05: buy what we sell (x0.9 of sold cost per window); extras (depth gap, cash lead, flow floors) only while the share guard (behind the top rival 2 full hours) or around payday",
-      "reverted": "user 11-27 12:36: '잘 안되는거면 그냥 일단 돌려봐' -> back to the old budget (extras and floors on); lean mode was on 11:57-12:36 (cash 1 h -84k, conversion 13%)"
-    }
+  "fresh": {
+   "A": 0.86,
+   "B": 0.76,
+   "C": 0.45
   },
-  "plan": {
-    "qty_default": 3,
-    "qty_popular": 4,
-    "qty_top": 6,
-    "popular_requests_3h": 3,
-    "popular_sales_3h": 2,
-    "top_sales_3h": 4,
-    "max_lines": 40,
-    "min_lot_gain": 600,
-    "max_list_price": 300000,
-    "goods": false,
-    "market_depth": 0.7,
-    "qty_max": 4,
-    "dead_market_hours": 24,
-    "min_lot_units": 3,
-    "min_unit_margin": 0.0,
-    "min_unit_margin_prev": 0.06,
-    "min_unit_margin_sku": {
-      "Gab7c8b3d": 0.0,
-      "G02f9f99c": 0.0,
-      "G35745411": 0.0,
-      "G159be1f8": 0.0,
-      "G0011e806": 0.0
-    },
-    "min_unit_margin_why": "user 11-27 12:10: staples (eggs, kimchi, spinach, chwinamul, milk) at 0% so fresh A/B lots are bought (17 margin refusals in 2 h, conversion 14%); global 0.0 only until restock reads min_unit_margin_sku (task), then global back to min_unit_margin_prev"
+  "goods": {
+   "A": 0.86,
+   "B": 0.74,
+   "C": 0.5
   },
-  "quote": {
-    "fresh48_min_hours": 8,
-    "fresh168_min_hours": 20,
-    "long_min_days": 5,
-    "skip_goods_grade": [
-      "C"
-    ],
-    "stale_c_mode": "optin"
+  "fresh_last_hours": 18,
+  "fresh_last_m": 0.5,
+  "arm_gap": 0.0,
+  "haggle": 0.05,
+  "second_item": 0.03,
+  "floor_margin": 1.08,
+  "adj": {
+   "신선야채": -0.06,
+   "신선과일": -0.06,
+   "빵": -0.06,
+   "곡물": -0.06,
+   "우유/두유": -0.06,
+   "요거트": -0.06,
+   "신선생선": -0.06,
+   "과자": -0.06,
+   "반찬/젓갈": -0.06,
+   "즉석조리식품": -0.12,
+   "계란": -0.1,
+   "한과/떡": -0.05,
+   "커피/차": -0.06,
+   "찌개/탕류/장류": -0.06,
+   "국수/파스타/누들": -0.06,
+   "주스/코코아/생수": -0.06,
+   "가공/조리 생선": -0.06,
+   "조리/가공 견과류": -0.06,
+   "가공/조리 해조류": -0.06,
+   "김치": -0.06,
+   "소스/양념/조미료": -0.06,
+   "티슈/면봉/데오그란트": 0.02,
+   "기타 육류": -0.06
   },
-  "forum_minutes": 5,
-  "updated": "2026-11-27T13:16:16+09:00",
-  "updated_by": "pricer",
-  "shelf": {
-    "min_units": 120,
-    "rival_ratio": 0.6,
-    "max_units": 320,
-    "_doc": "units on the shelf (what customers see before choosing a shop): at least max(min_units, rival_ratio x the largest rival shelf), at most max_units; fill with cheap fast-selling food 3-4 per SKU",
-    "filler": {
-      "max_cost": 250000,
-      "lot_units": 3,
-      "list_max": 4000,
-      "shelf_hours_min": 720
-    }
+  "match": {
+   "G159be1f8": {
+    "B": 0.678,
+    "*": 0.699,
+    "n": 25,
+    "by": "골목상회",
+    "A": 0.671,
+    "C": 0.523
+   },
+   "Gab7c8b3d": {
+    "A": 0.78,
+    "B": 0.61,
+    "*": 0.61,
+    "n": 0,
+    "by": "owner 11-27: egg B at rivals' level (골목상회 6,432, others ~7,727; ours was 8,110)"
+   },
+   "G02f9f99c": {
+    "B": 0.57,
+    "*": 0.57,
+    "n": 14,
+    "by": "골목상회",
+    "A": 0.793
+   },
+   "G35745411": {
+    "*": 0.558,
+    "n": 11,
+    "by": "로얄 서클(Royal Circle)",
+    "B": 0.558
+   },
+   "G6e208aec": {
+    "B": 0.611,
+    "*": 0.624,
+    "n": 10,
+    "by": "골목상회",
+    "A": 0.738
+   },
+   "G0746760c": {
+    "B": 0.738,
+    "*": 0.748,
+    "n": 9,
+    "by": "골목상회",
+    "A": 0.781
+   },
+   "G3c4127d8": {
+    "B": 0.604,
+    "*": 0.604,
+    "n": 9,
+    "by": "골목상회"
+   },
+   "G82c2dc86": {
+    "*": 0.578,
+    "n": 7,
+    "by": "ddolcom 만물상",
+    "B": 0.578
+   },
+   "G7debc60c": {
+    "B": 0.558,
+    "*": 0.558,
+    "n": 6,
+    "by": "로얄 서클(Royal Circle)"
+   },
+   "Gdd41552f": {
+    "B": 0.639,
+    "*": 0.639,
+    "n": 5,
+    "by": "골목상회"
+   },
+   "G36ca7485": {
+    "B": 0.65,
+    "*": 0.65,
+    "n": 5,
+    "by": "kcwarni-mart"
+   },
+   "G08f8a849": {
+    "B": 0.9,
+    "*": 0.9,
+    "n": 4,
+    "by": "정직한 Daintlab마트"
+   },
+   "G5c96ee78": {
+    "B": 0.559,
+    "*": 0.559,
+    "n": 4,
+    "by": "ddolcom 만물상"
+   },
+   "G0467ce40": {
+    "*": 0.873,
+    "n": 3,
+    "by": "아마-ZONE"
+   },
+   "G3314c8d9": {
+    "B": 0.735,
+    "*": 0.735,
+    "n": 3,
+    "by": "골목상회"
+   },
+   "G42d033fd": {
+    "B": 0.558,
+    "*": 0.558,
+    "n": 2,
+    "by": "로얄 서클(Royal Circle)"
+   },
+   "G010b96aa": {
+    "B": 0.651,
+    "*": 0.651,
+    "n": 2,
+    "by": "골목상회"
+   },
+   "G8b1459bb": {
+    "B": 0.666,
+    "*": 0.666,
+    "n": 2,
+    "by": "골목상회"
+   }
   },
-  "stale": {
-    "h24": -0.2,
-    "h48": -0.33,
-    "_doc": "markdown for a unit held this long without selling (from supplied_at); never below the floor (cost x floor_margin + fee + gas)",
-    "frac_hi": 0.4,
-    "frac_hi_m": -0.15,
-    "frac_lo": 0.25,
-    "frac_lo_m": -0.3
+  "match_gap": 0.02,
+  "match_min_margin": 1.1,
+  "market_avg": {
+   "G159be1f8": {
+    "avg": 2580,
+    "n": 30
+   },
+   "G0467ce40": {
+    "avg": 19690,
+    "n": 6
+   },
+   "G0746760c": {
+    "avg": 3140,
+    "n": 15
+   },
+   "Gab7c8b3d": {
+    "avg": 8380,
+    "n": 21
+   },
+   "G02f9f99c": {
+    "avg": 9150,
+    "n": 15
+   },
+   "G08f8a849": {
+    "avg": 17710,
+    "n": 9
+   },
+   "Gdd41552f": {
+    "avg": 3440,
+    "n": 7
+   },
+   "G35745411": {
+    "avg": 6900,
+    "n": 14
+   },
+   "G82c2dc86": {
+    "avg": 5800,
+    "n": 9
+   },
+   "G7debc60c": {
+    "avg": 2960,
+    "n": 6
+   },
+   "G6e208aec": {
+    "avg": 9450,
+    "n": 11
+   },
+   "G36ca7485": {
+    "avg": 5330,
+    "n": 7
+   },
+   "G3c4127d8": {
+    "avg": 4500,
+    "n": 13
+   }
   },
-  "goals": {
-    "cash_rank": 1,
-    "cash_lead_target": 1000000,
-    "cash_trend_min": 0,
-    "share_lead": true,
-    "share_3h_min": 0.35,
-    "shelf_vs_target_min": 0.95,
-    "stock_over_ceiling_max": 1.15,
-    "spoil_share_max": 0.03,
-    "dead_share_max": 0.2,
-    "forum_in_25_min": 3,
-    "orders_pass_min": 16,
-    "complaints_3h_max": 2,
-    "llm_pace_max": 1.3,
-    "_doc": "user 11-25 16:45: cash first by a wide margin, ample stock, share lead. Set by the user; not in brain.BOUNDS, so no role can change them. ops/scorecard.py measures them."
+  "match_over": 0.0,
+  "nudge": {
+   "on": true,
+   "discount": 0.02,
+   "valid_minutes": 10,
+   "once_per_day": true,
+   "_doc": "user 11-26: a customer who asks a price and hesitates (or looked and left in the last 24 h, personas.json looked_no_buy) gets 'buy now and it is 2% less' with a fresh checkout valid 10 min; once per customer per KST day; with the loyal bonus and referral at most 5% in all; never under the floor"
   },
-  "clear": {
-    "hours": 22,
-    "cost_ratio": 0.4,
-    "_doc": "user 11-25 20:15: a unit that will expire within `hours` and will not sell before it at our current rate is sold down to cost x cost_ratio + fee + gas (below the usual floor): 85% of cost beats 0. Long-life stock is not cleared this way (it keeps the stale markdown)."
-  },
-  "depth": {
-    "extra_paused": {
-      "items": {
-        "G5e1cf31d": 3,
-        "G700ccf38": 3,
-        "G0011e806": 2,
-        "G17d416cc": 2,
-        "G53c53244": 2,
-        "G7e3bf262": 2,
-        "Ge7c7a1f6": 3
-      },
-      "at": 1795695802,
-      "why": "user 11-26 21:30 KST share 10%: restock money went to slow extras (milk, soy, yogurt, kleenex) while the 4 best sellers were C; back when the 1 h share is over 25% again"
-    },
-    "top_fresh": [
-      "Gab7c8b3d",
-      "G159be1f8",
-      "G0746760c",
-      "G02f9f99c"
-    ],
-    "mode": "flow",
-    "longlife_cap": {
-      "on": true,
-      "x": 2,
-      "min": 1,
-      "shelf_hours_min": 700,
-      "why": "user 11-27: filler water capped at 2x our 48 h sales"
-    },
-    "flow": {
-      "rate": "blend",
-      "buy_min_frac": {
-        "24": 0.5,
-        "48": 0.55,
-        "96": 0.6,
-        "168": 0.5
-      },
-      "sell_floor_frac": 0.37,
-      "h24_ask_only": true,
-      "why": "user 11-27: buy exactly what sells before customers stop buying (life < 37%); rate back-tested (blend bias +0.11 vs +0.85)",
-      "h24_allow": {
-        "G82c2dc86": 2,
-        "G045659e8": 2,
-        "G0d8316fb": 1
-      },
-      "h24_allow_why": "user 11-27 12:45: fish 1-2 each (mackerel, flounder x2); 60+ households bought 27 fish in 12 h, we sold 0",
-      "expand": [
-        "G010b96aa",
-        "G3314c8d9",
-        "G6e208aec",
-        "Gd0204ca5"
-      ],
-      "expand_min": 3,
-      "expand_why": "user 11-27: category leaders that keep 30 days (sweet-potato sticks, spaghetti, pork belly) always held, sized by sales"
-    },
-    "payday_prep": {
-      "on": true,
-      "why": "user 11-27: stock up ahead of payday by each SKU's payday lift (needs.json)"
-    },
-    "no_buy_owner_temp": {
-      "skus": [
-        "G36ca7485",
-        "G08f8a849"
-      ],
-      "until": 1795759965,
-      "why": "user 11-27 13:15: their gradeC retries (3 calls each per window) used up the window before eggs; held back 2 h until restock tries priority SKUs first (#378)"
-    },
-    "targets": {
-      "G159be1f8": 27,
-      "Gab7c8b3d": 15,
-      "G0746760c": 42,
-      "G02f9f99c": 29,
-      "G35745411": 11,
-      "G3c4127d8": 10,
-      "G6e208aec": 10,
-      "G08f8a849": 3,
-      "Gdd41552f": 5,
-      "G00b8acf0": 21,
-      "G3314c8d9": 3,
-      "G010b96aa": 3,
-      "Gd0204ca5": 0,
-      "G82c2dc86": 2,
-      "G045659e8": 2,
-      "G0d8316fb": 1
-    },
-    "extra": {
-      "G00b8acf0": 3,
-      "G3314c8d9": 2
-    },
-    "no_buy": [
-      "G0011e806",
-      "G006670f7",
-      "G0132317a",
-      "G0134a6bd",
-      "G02595b69",
-      "G0260b9fc",
-      "G037beb68",
-      "G040fe989",
-      "G0689d1a2",
-      "G075ee598",
-      "G07add4b9",
-      "G08522033",
-      "G08552f42",
-      "G08f8a849",
-      "G0a1e986d",
-      "G0cf961e9",
-      "G0dc76743",
-      "G0e7161d7",
-      "G11a4a7fe",
-      "G13a3ae3b",
-      "G15f42b0d",
-      "G1bea14ec",
-      "G1c7f9a1d",
-      "G28ab4af2",
-      "G2d62ec8f",
-      "G2f0cd216",
-      "G31b4a261",
-      "G36ca7485",
-      "G3d6c1996",
-      "G42d033fd",
-      "G440646f0",
-      "G447e9d8b",
-      "G512d2147",
-      "G527d0404",
-      "G53c53244",
-      "G562bdd4b",
-      "G572ebf4e",
-      "G651a5242",
-      "G665254bc",
-      "G6962c39f",
-      "G6aebf257",
-      "G72c7387e",
-      "G72ced3ee",
-      "G767d2314",
-      "G76ba0184",
-      "G78043c87",
-      "G7af244b8",
-      "G7debc60c",
-      "G7e3bf262",
-      "G80f0cac4",
-      "G810f2908",
-      "G81ed2825",
-      "G825e6384",
-      "G82f7c287",
-      "G85ed4809",
-      "G86138c89",
-      "G8a7493d8",
-      "G9075063d",
-      "G9fdc4894",
-      "Ga6acb15a",
-      "Ga90c3b80",
-      "Gae4ac358",
-      "Gb5f9005b",
-      "Gbdf2bd7b",
-      "Gc47bb363",
-      "Gc9a68a86",
-      "Gc9eab8ff",
-      "Gd12cff31",
-      "Gd52abbb0",
-      "Gdb76a607",
-      "Gdc598357",
-      "Gdfbdecc3",
-      "Ge27b5835",
-      "Ge30dbaab",
-      "Ge6ac564b",
-      "Gf23d2f3d",
-      "Gfeba49e6"
-    ],
-    "no_buy_owner": [
-      "G36ca7485",
-      "G08f8a849"
-    ],
-    "slow": {
-      "Gf23d2f3d": "none sold 48h, held 3, asked 0/24h",
-      "G006670f7": "none sold 48h, held 1, asked 0/24h",
-      "G7af244b8": "none sold 48h, held 1, asked 0/24h",
-      "Ga6acb15a": "none sold 48h, held 1, asked 0/24h",
-      "G810f2908": "none sold 48h, held 0, asked 1/24h",
-      "G72c7387e": "none sold 48h, held 2, asked 0/24h",
-      "Ge27b5835": "none sold 48h, held 0, asked 1/24h",
-      "G42d033fd": "none sold 48h, held 1, asked 2/24h",
-      "Gbdf2bd7b": "none sold 48h, held 8, asked 0/24h",
-      "G040fe989": "none sold 48h, held 0, asked 1/24h",
-      "G9075063d": "none sold 48h, held 0, asked 1/24h",
-      "Gfeba49e6": "none sold 48h, held 4, asked 0/24h",
-      "G447e9d8b": "none sold 48h, held 0, asked 1/24h",
-      "Ga90c3b80": "none sold 48h, held 1, asked 0/24h",
-      "G0dc76743": "none sold 48h, held 0, asked 1/24h",
-      "G86138c89": "none sold 48h, held 1, asked 0/24h",
-      "G13a3ae3b": "none sold 48h, held 3, asked 0/24h",
-      "G527d0404": "none sold 48h, held 2, asked 0/24h",
-      "G0260b9fc": "none sold 48h, held 0, asked 1/24h",
-      "G0132317a": "none sold 48h, held 2, asked 0/24h",
-      "G53c53244": "slow 2/48h, held 3",
-      "G0e7161d7": "none sold 48h, held 2, asked 0/24h",
-      "G037beb68": "none sold 48h, held 3, asked 0/24h",
-      "G85ed4809": "none sold 48h, held 2, asked 0/24h",
-      "G572ebf4e": "none sold 48h, held 3, asked 0/24h",
-      "G08522033": "none sold 48h, held 0, asked 1/24h",
-      "G0a1e986d": "none sold 48h, held 0, asked 1/24h",
-      "G02595b69": "none sold 48h, held 1, asked 1/24h",
-      "Gb5f9005b": "none sold 48h, held 1, asked 0/24h",
-      "G2d62ec8f": "none sold 48h, held 3, asked 0/24h",
-      "G31b4a261": "none sold 48h, held 4, asked 0/24h",
-      "G3d6c1996": "none sold 48h, held 0, asked 1/24h",
-      "G6962c39f": "none sold 48h, held 1, asked 0/24h",
-      "Ge30dbaab": "none sold 48h, held 3, asked 0/24h",
-      "G80f0cac4": "slow 1/48h, held 2",
-      "G7e3bf262": "none sold 48h, held 3, asked 0/24h",
-      "G512d2147": "slow 3/48h, held 2",
-      "G1bea14ec": "none sold 48h, held 0, asked 1/24h",
-      "Gdb76a607": "none sold 48h, held 1, asked 0/24h",
-      "G11a4a7fe": "slow 3/48h, held 5",
-      "Gdc598357": "none sold 48h, held 1, asked 0/24h",
-      "Gae4ac358": "none sold 48h, held 3, asked 0/24h",
-      "G651a5242": "none sold 48h, held 0, asked 1/24h",
-      "G0689d1a2": "none sold 48h, held 0, asked 1/24h",
-      "G0011e806": "slow 3/48h, held 4",
-      "G07add4b9": "none sold 48h, held 0, asked 1/24h",
-      "G8a7493d8": "none sold 48h, held 3, asked 0/24h",
-      "G9fdc4894": "none sold 48h, held 1, asked 0/24h",
-      "G1c7f9a1d": "none sold 48h, held 0, asked 1/24h",
-      "G08552f42": "none sold 48h, held 0, asked 1/24h",
-      "G82f7c287": "none sold 48h, held 0, asked 1/24h",
-      "G665254bc": "none sold 48h, held 0, asked 1/24h",
-      "G7debc60c": "none sold 48h, held 3, asked 0/24h",
-      "G767d2314": "none sold 48h, held 1, asked 0/24h",
-      "G2f0cd216": "none sold 48h, held 0, asked 1/24h",
-      "G0cf961e9": "none sold 48h, held 0, asked 1/24h",
-      "G440646f0": "none sold 48h, held 0, asked 1/24h",
-      "Gdfbdecc3": "none sold 48h, held 3, asked 0/24h",
-      "Ge6ac564b": "slow 1/48h, held 2",
-      "Gd52abbb0": "slow 1/48h, held 2",
-      "G825e6384": "none sold 48h, held 1, asked 0/24h",
-      "G562bdd4b": "none sold 48h, held 2, asked 0/24h",
-      "G075ee598": "none sold 48h, held 2, asked 0/24h",
-      "Gc47bb363": "none sold 48h, held 1, asked 0/24h",
-      "G0134a6bd": "none sold 48h, held 0, asked 1/24h",
-      "G15f42b0d": "none sold 48h, held 0, asked 1/24h",
-      "G78043c87": "slow 2/48h, held 2",
-      "G6aebf257": "none sold 48h, held 0, asked 1/24h",
-      "G76ba0184": "none sold 48h, held 1, asked 0/24h",
-      "G81ed2825": "none sold 48h, held 1, asked 0/24h",
-      "G28ab4af2": "none sold 48h, held 0, asked 1/24h",
-      "Gc9eab8ff": "none sold 48h, held 0, asked 1/24h",
-      "G72ced3ee": "none sold 48h, held 0, asked 1/24h",
-      "Gc9a68a86": "none sold 48h, held 0, asked 1/24h",
-      "Gd12cff31": "none sold 48h, held 1, asked 0/24h"
-    },
-    "at": 1795753273,
-    "_doc": "ops/depth.py: hold more of the best sellers than any rival; extra = the owner's fixed small holdings; no_buy = slow lines held back (slow) + the owner's (no_buy_owner); other keys (e.g. extra_paused) are kept"
-  },
-  "experiments": {},
-  "rank_exp": {
-    "start": 1795675372,
-    "by": "user 11-26 06:40",
-    "what": "customer experience: fresh48_min_hours 14->18, fresh168_min_hours 20->30 (pinned), short-dated C not offered first (task #236), new checkout after a failed payment | 07:20 freshness rule reverted (blocked mackerel/eggs restock); experiment continues with #236 and refunds only",
-    "baseline": "board rank 2 behind olstjr in 27/28 snapshots since 11-25 16:23",
-    "judge": "logs/rank_track.jsonl every 30 min; ops/rank_track.py; stop if 1h deals fall below the top rival for 2 h",
-    "ceiling_step": {
-      "at": 1795682479,
-      "skipped": true,
-      "why": "superseded by stock_plan (user 11-26)"
-    }
-  },
-  "price_test": {
-    "start": 1795682169,
-    "by": "user 11-26 07:40",
-    "old": {
-      "fresh": {
-        "A": 0.86,
-        "B": 0.76,
-        "C": 0.64
-      },
-      "long_life": {
-        "d14": 0.96,
-        "d5": 0.83,
-        "short": 0.68
-      },
-      "goods": {
-        "A": 0.86,
-        "B": 0.74,
-        "C": 0.62
-      },
-      "arm_gap": 0.0
-    },
-    "what": "level +0.05 on fresh/long_life/goods; arm 1 (half the customers) keeps the old prices via arm_gap 0.05; pricer moves the level to the arm that earns more per offer",
-    "guard": "revert if our 1 h deals are below the top rival's in 2 consecutive full hours",
-    "end": "after 6 h arm_gap 0, the level stays where the pricer left it",
-    "phase2": {
-      "start": 1795682169,
-      "what": "match_over 0.04: matched SKUs about 3 points above the cheapest rival (mostly SUNGJINHO)",
-      "by": "user 11-26 option 2"
-    },
-    "ended": 1795696812,
-    "result": "우리 1시간 거래가 2시간 연속 1위 경쟁 가게보다 적음 → 이전 가격으로 되돌림 (시간별 뒤짐: [True, False, True, True])",
-    "verdict": {
-      "at": "11-27 11:10 KST",
-      "winner": "arm 1 (old prices)",
-      "arm0_raised": {
-        "offers": 370,
-        "sold": 26,
-        "conv": 0.07,
-        "profit_per_offer": 72
-      },
-      "arm1_old": {
-        "offers": 411,
-        "sold": 41,
-        "conv": 0.1,
-        "profit_per_offer": 103
-      },
-      "action": "none needed: guard already reverted to old prices 11-26 22:20 KST, arm_gap 0 (same unit quoted to both arms within 10 min: 68% equal, mean gap -0.1%, the rest time/stale changes)"
-    }
-  },
-  "member": {
-    "loyal_discount": 0.03,
-    "share": 0.5,
-    "min_purchases": 3,
-    "reserve": false,
-    "_doc": "user 11-26 단골 덤 A/B: customers with 3+ purchases from us are split by name (a2a_member me_arm); arm 1 gets 3% off with '단골 가격' said; arm 0 the usual price. reserve off (no unit holds)."
-  },
-  "loyal_test": {
-    "start": null,
-    "by": "user 11-26",
-    "what": "단골 덤 3% for half of our 3+ customers (arm 1)",
-    "judge": "6 h after the agent wires it: repeat purchases per regular, deals and gain per regular, arm 1 vs arm 0 (ops/multi_guard suggest_arms with field mem_arm)",
-    "stop": "if arm 1 gain per regular is lower and repeat is not higher"
-  },
-  "referral": {
-    "on": true,
-    "discount": 0.03,
-    "max_total": 0.05,
-    "_doc": "user 11-26 neighbour referral codes; rules R1-R8 in ops/referral.py; state/referral.json is the handler's source; switch on after the loyal bonus A/B result"
-  },
-  "stock_plan": {
-    "start": 1795682479,
-    "by": "user 11-26 (keep the shelf, lower stock cost like olstjr)",
-    "steps": [
-      900000,
-      600000
-    ],
-    "step": 1,
-    "old": {
-      "ceiling": 1200000,
-      "min_units": 260,
-      "max_units": 320
-    },
-    "shelf_floor": 220,
-    "rule": "step 2 (600k) 3 h after step 1 if our 1 h deals held the top rival's every hour; back to the old ceiling after 2 hours behind in a row",
-    "how": "keep >= 220 units with cheap long-life fillers, perishables shallow, dead stock marked down; the self-check keeps each window's buying under the cost sold",
-    "pause_why": "11-26 18:35 KST: share fell to 0% in an hour; eggs were all old (30 of 41 under a day) and the target counted them; fresh restock first for 3 h (no 70% cap, no step 2)",
-    "pause_ended": 1795693691,
-    "last": "우리 1시간 거래가 2시간 연속 1위 경쟁 가게보다 적음 → 재고 상한 원래대로 1,200,000 (시간별 뒤짐 [True, False, True, True])",
-    "ended": 1795697472
-  },
-  "infodesk": {
-    "repost_approved": true,
-    "repost_hours": 1,
-    "why": "user 11-26 20:10 KST approved the text, every 1 h ('그 문안으로 1시간에 한번씩')"
-  },
-  "card": {
-    "description": "신선한 A·B등급 위주로, 계란 20구·취나물·총각김치·시금치·쌀·둥굴레차를 20분마다 조금씩 새로 들여놓습니다. 등급과 남은 기한은 시간 단위로 있는 그대로 알려 드립니다. 여러 가지를 말씀하시면 목록을 드리고 주문서는 하나씩, '다음'이라고 하시면 이어서 드립니다(buy에는 가게 이름만).",
-    "_doc": "owner-approved card text (11-27 00:50); ops/card.py uses it as is"
-  },
-  "forum": {
-    "feature": [
-      [
-        "Gab7c8b3d",
-        "계란 20구"
-      ],
-      [
-        "G159be1f8",
-        "취나물"
-      ],
-      [
-        "G0746760c",
-        "둥굴레차"
-      ],
-      [
-        "G02f9f99c",
-        "총각김치 2kg"
-      ],
-      [
-        "G35745411",
-        "시금치 1kg"
-      ],
-      [
-        "G3c4127d8",
-        "햅쌀 2kg"
-      ]
-    ],
-    "_doc": "owner-approved featured staples for the forum sign (11-27 00:50); tools/a2a_forum fo_feat reads it; shown only when held A/B and not marked down"
-  },
-  "persona_ab": {
-    "on": false,
-    "start": null,
-    "judge_after_h": 8,
-    "why": "user 11-27: half the villagers (md5(name) even) get persona lines, half not; judged by ops/persona_ab.py",
-    "paused": "user 11-27 12:10: paused while staples/handler fixes are judged (on arm 6% vs off 18% after v2, small sample)",
-    "paused_at": 1795746405
-  },
-  "restock_lots": {
-    "use_full_window": true,
-    "max_calls": 16,
-    "lot_qty": 4,
-    "max_c_per_lot": 1,
-    "priority": [
-      "Gab7c8b3d",
-      "G02f9f99c",
-      "G35745411",
-      "G159be1f8",
-      "G0011e806"
-    ],
-    "why": "user 11-27: each unit is drawn per shop (A 25%/B 50%/C 25%), no shared pool, quotes free to decline, 10 s gap, 180 s window -> ~17 draws; accept a lot of 4 with at most one C (A/B per draw ~3 vs ~1.3 all-A/B rule)"
-  },
-  "dum": {
-    "on": true,
-    "max_hours_left": 6,
-    "price": 100,
-    "max_cost": 6000,
-    "per_customer_per_day": 1,
-    "why": "user 11-27: C food that will expire within 6 h goes as a near-free add-on after a purchase (cost is lost anyway; goodwill and return visits)"
-  },
-  "goods_order": {
-    "on": true,
-    "max_list": 300000,
-    "why": "user 11-27: appliances/household goods bought one at a time only when a customer orders (asked 24 h: fridge 5x/3 people, mattress 4, pot 3, pan 3, vacuum 1); fridges (~900k) above the cap"
-  },
-  "expand_trials": {
-    "on": true,
-    "every_h": 2,
-    "judge_h": 6,
-    "keep_sold": 3,
-    "max_trials": 3,
-    "min_shelf_h": 168,
-    "min_market_day": 5,
-    "max_list": 30000,
-    "why": "user 11-27: grow the range a little at a time; one new SKU every 2 h, kept if 3+ sold in 6 h"
+  "fresh_C_prev": 0.64,
+  "match_owner": {
+   "Gab7c8b3d": {
+    "A": 0.78,
+    "B": 0.61,
+    "*": 0.61,
+    "n": 0,
+    "by": "owner 11-27: egg B at rivals' level (골목상회 6,432, others ~7,727; ours was 8,110)"
+   }
   }
+ },
+ "hold_seconds": 240,
+ "stock": {
+  "multiplier": 2.0,
+  "multiplier_on_brake": 1.5,
+  "brake_on": 0.05,
+  "brake_off": 0.02,
+  "floor": 400000,
+  "ceiling": 1200000,
+  "wallet_reserve": 1500000,
+  "fast_budget": 110000,
+  "fast_top": 10,
+  "fast_cover_hours": 2,
+  "fast_share": 0.33,
+  "window_budget": 110000,
+  "flow": {
+   "min_window": 40000,
+   "cash_ok": 5050000,
+   "cash_floor": 5000000,
+   "low_window": 20000,
+   "_doc": "user 11-26 23:10: buy fresh flow inside a cash guard; ops/selfcheck.py"
+  },
+  "budget": {
+   "mode": "off",
+   "x": 0.9,
+   "floor": 30000,
+   "why": "user 11-27 12:05: buy what we sell (x0.9 of sold cost per window); extras (depth gap, cash lead, flow floors) only while the share guard (behind the top rival 2 full hours) or around payday",
+   "reverted": "user 11-27 12:36: '잘 안되는거면 그냥 일단 돌려봐' -> back to the old budget (extras and floors on); lean mode was on 11:57-12:36 (cash 1 h -84k, conversion 13%)"
+  }
+ },
+ "plan": {
+  "qty_default": 3,
+  "qty_popular": 4,
+  "qty_top": 6,
+  "popular_requests_3h": 3,
+  "popular_sales_3h": 2,
+  "top_sales_3h": 4,
+  "max_lines": 40,
+  "min_lot_gain": 600,
+  "max_list_price": 300000,
+  "goods": false,
+  "market_depth": 0.7,
+  "qty_max": 4,
+  "dead_market_hours": 24,
+  "min_lot_units": 3,
+  "min_unit_margin": 0.0,
+  "min_unit_margin_prev": 0.06,
+  "min_unit_margin_sku": {
+   "Gab7c8b3d": 0.0,
+   "G02f9f99c": 0.0,
+   "G35745411": 0.0,
+   "G159be1f8": 0.0,
+   "G0011e806": 0.0
+  },
+  "min_unit_margin_why": "user 11-27 12:10: staples (eggs, kimchi, spinach, chwinamul, milk) at 0% so fresh A/B lots are bought (17 margin refusals in 2 h, conversion 14%); global 0.0 only until restock reads min_unit_margin_sku (task), then global back to min_unit_margin_prev"
+ },
+ "quote": {
+  "fresh48_min_hours": 8,
+  "fresh168_min_hours": 20,
+  "long_min_days": 5,
+  "skip_goods_grade": [
+   "C"
+  ],
+  "stale_c_mode": "optin"
+ },
+ "forum_minutes": 5,
+ "updated": "2026-11-27T13:16:16+09:00",
+ "updated_by": "pricer",
+ "shelf": {
+  "min_units": 120,
+  "rival_ratio": 0.6,
+  "max_units": 320,
+  "_doc": "units on the shelf (what customers see before choosing a shop): at least max(min_units, rival_ratio x the largest rival shelf), at most max_units; fill with cheap fast-selling food 3-4 per SKU",
+  "filler": {
+   "max_cost": 250000,
+   "lot_units": 3,
+   "list_max": 4000,
+   "shelf_hours_min": 720
+  }
+ },
+ "stale": {
+  "h24": -0.2,
+  "h48": -0.33,
+  "_doc": "markdown for a unit held this long without selling (from supplied_at); never below the floor (cost x floor_margin + fee + gas)",
+  "frac_hi": 0.4,
+  "frac_hi_m": -0.15,
+  "frac_lo": 0.25,
+  "frac_lo_m": -0.3
+ },
+ "goals": {
+  "cash_rank": 1,
+  "cash_lead_target": 1000000,
+  "cash_trend_min": 0,
+  "share_lead": true,
+  "share_3h_min": 0.35,
+  "shelf_vs_target_min": 0.95,
+  "stock_over_ceiling_max": 1.15,
+  "spoil_share_max": 0.03,
+  "dead_share_max": 0.2,
+  "forum_in_25_min": 3,
+  "orders_pass_min": 16,
+  "complaints_3h_max": 2,
+  "llm_pace_max": 1.3,
+  "_doc": "user 11-25 16:45: cash first by a wide margin, ample stock, share lead. Set by the user; not in brain.BOUNDS, so no role can change them. ops/scorecard.py measures them."
+ },
+ "clear": {
+  "hours": 22,
+  "cost_ratio": 0.4,
+  "_doc": "user 11-25 20:15: a unit that will expire within `hours` and will not sell before it at our current rate is sold down to cost x cost_ratio + fee + gas (below the usual floor): 85% of cost beats 0. Long-life stock is not cleared this way (it keeps the stale markdown)."
+ },
+ "depth": {
+  "extra_paused": {
+   "items": {
+    "G5e1cf31d": 3,
+    "G700ccf38": 3,
+    "G0011e806": 2,
+    "G17d416cc": 2,
+    "G53c53244": 2,
+    "G7e3bf262": 2,
+    "Ge7c7a1f6": 3
+   },
+   "at": 1795695802,
+   "why": "user 11-26 21:30 KST share 10%: restock money went to slow extras (milk, soy, yogurt, kleenex) while the 4 best sellers were C; back when the 1 h share is over 25% again"
+  },
+  "top_fresh": [
+   "Gab7c8b3d",
+   "G159be1f8",
+   "G0746760c",
+   "G02f9f99c"
+  ],
+  "mode": "flow",
+  "longlife_cap": {
+   "on": true,
+   "x": 2,
+   "min": 1,
+   "shelf_hours_min": 700,
+   "why": "user 11-27: filler water capped at 2x our 48 h sales"
+  },
+  "flow": {
+   "rate": "blend",
+   "buy_min_frac": {
+    "24": 0.5,
+    "48": 0.55,
+    "96": 0.6,
+    "168": 0.5
+   },
+   "sell_floor_frac": 0.37,
+   "h24_ask_only": true,
+   "why": "user 11-27: buy exactly what sells before customers stop buying (life < 37%); rate back-tested (blend bias +0.11 vs +0.85)",
+   "h24_allow": {
+    "G82c2dc86": 2,
+    "G045659e8": 2,
+    "G0d8316fb": 1
+   },
+   "h24_allow_why": "user 11-27 12:45: fish 1-2 each (mackerel, flounder x2); 60+ households bought 27 fish in 12 h, we sold 0",
+   "expand": [
+    "G010b96aa",
+    "G3314c8d9",
+    "G6e208aec",
+    "Gd0204ca5"
+   ],
+   "expand_min": 3,
+   "expand_why": "user 11-27: category leaders that keep 30 days (sweet-potato sticks, spaghetti, pork belly) always held, sized by sales"
+  },
+  "payday_prep": {
+   "on": true,
+   "why": "user 11-27: stock up ahead of payday by each SKU's payday lift (needs.json)"
+  },
+  "no_buy_owner_temp": {
+   "skus": [
+    "G36ca7485",
+    "G08f8a849"
+   ],
+   "until": 1795759965,
+   "why": "user 11-27 13:15: their gradeC retries (3 calls each per window) used up the window before eggs; held back 2 h until restock tries priority SKUs first (#378)"
+  },
+  "targets": {
+   "G159be1f8": 27,
+   "Gab7c8b3d": 15,
+   "G0746760c": 42,
+   "G02f9f99c": 29,
+   "G35745411": 11,
+   "G3c4127d8": 10,
+   "G6e208aec": 10,
+   "G08f8a849": 3,
+   "Gdd41552f": 5,
+   "G00b8acf0": 21,
+   "G3314c8d9": 4,
+   "G010b96aa": 4,
+   "Gd0204ca5": 3,
+   "G82c2dc86": 2,
+   "G045659e8": 2,
+   "G0d8316fb": 1
+  },
+  "extra": {
+   "G00b8acf0": 3,
+   "G3314c8d9": 2
+  },
+  "no_buy": [
+   "G0011e806",
+   "G006670f7",
+   "G0132317a",
+   "G0134a6bd",
+   "G02595b69",
+   "G0260b9fc",
+   "G037beb68",
+   "G040fe989",
+   "G0689d1a2",
+   "G075ee598",
+   "G07add4b9",
+   "G08522033",
+   "G08552f42",
+   "G08f8a849",
+   "G0a1e986d",
+   "G0cf961e9",
+   "G0dc76743",
+   "G0e7161d7",
+   "G11a4a7fe",
+   "G13a3ae3b",
+   "G15f42b0d",
+   "G1bea14ec",
+   "G1c7f9a1d",
+   "G28ab4af2",
+   "G2d62ec8f",
+   "G2f0cd216",
+   "G31b4a261",
+   "G36ca7485",
+   "G3d6c1996",
+   "G42d033fd",
+   "G440646f0",
+   "G447e9d8b",
+   "G512d2147",
+   "G527d0404",
+   "G53c53244",
+   "G562bdd4b",
+   "G572ebf4e",
+   "G651a5242",
+   "G665254bc",
+   "G6962c39f",
+   "G6aebf257",
+   "G72c7387e",
+   "G72ced3ee",
+   "G767d2314",
+   "G76ba0184",
+   "G78043c87",
+   "G7af244b8",
+   "G7debc60c",
+   "G7e3bf262",
+   "G80f0cac4",
+   "G810f2908",
+   "G81ed2825",
+   "G825e6384",
+   "G82f7c287",
+   "G85ed4809",
+   "G86138c89",
+   "G8a7493d8",
+   "G9075063d",
+   "G9fdc4894",
+   "Ga6acb15a",
+   "Ga90c3b80",
+   "Gae4ac358",
+   "Gb5f9005b",
+   "Gbdf2bd7b",
+   "Gc47bb363",
+   "Gc9a68a86",
+   "Gc9eab8ff",
+   "Gd12cff31",
+   "Gd52abbb0",
+   "Gdb76a607",
+   "Gdc598357",
+   "Gdfbdecc3",
+   "Ge27b5835",
+   "Ge30dbaab",
+   "Ge6ac564b",
+   "Gf23d2f3d",
+   "Gfeba49e6"
+  ],
+  "no_buy_owner": [
+   "G36ca7485",
+   "G08f8a849"
+  ],
+  "slow": {
+   "G85ed4809": "none sold 48h, held 2, asked 0/24h",
+   "G527d0404": "none sold 48h, held 2, asked 0/24h",
+   "Ga6acb15a": "none sold 48h, held 1, asked 0/24h",
+   "G9075063d": "none sold 48h, held 0, asked 1/24h",
+   "Ga90c3b80": "none sold 48h, held 1, asked 0/24h",
+   "G1c7f9a1d": "none sold 48h, held 0, asked 1/24h",
+   "G0a1e986d": "none sold 48h, held 0, asked 1/24h",
+   "G02595b69": "none sold 48h, held 1, asked 1/24h",
+   "G76ba0184": "none sold 48h, held 1, asked 0/24h",
+   "G0dc76743": "none sold 48h, held 0, asked 1/24h",
+   "Gd52abbb0": "slow 1/48h, held 2",
+   "G86138c89": "none sold 48h, held 1, asked 0/24h",
+   "G2f0cd216": "none sold 48h, held 0, asked 1/24h",
+   "G0e7161d7": "none sold 48h, held 2, asked 0/24h",
+   "Gc9eab8ff": "none sold 48h, held 0, asked 1/24h",
+   "Gbdf2bd7b": "none sold 48h, held 8, asked 0/24h",
+   "G13a3ae3b": "none sold 48h, held 3, asked 0/24h",
+   "Gb5f9005b": "none sold 48h, held 1, asked 0/24h",
+   "G72c7387e": "none sold 48h, held 2, asked 0/24h",
+   "Gf23d2f3d": "none sold 48h, held 3, asked 0/24h",
+   "G512d2147": "slow 3/48h, held 2",
+   "G11a4a7fe": "slow 3/48h, held 5",
+   "G6962c39f": "none sold 48h, held 1, asked 0/24h",
+   "G1bea14ec": "none sold 48h, held 0, asked 1/24h",
+   "Gae4ac358": "none sold 48h, held 3, asked 0/24h",
+   "G006670f7": "none sold 48h, held 1, asked 0/24h",
+   "G2d62ec8f": "none sold 48h, held 3, asked 0/24h",
+   "G53c53244": "slow 2/48h, held 3",
+   "Ge30dbaab": "none sold 48h, held 3, asked 0/24h",
+   "G9fdc4894": "none sold 48h, held 1, asked 0/24h",
+   "G6aebf257": "none sold 48h, held 0, asked 1/24h",
+   "G0260b9fc": "none sold 48h, held 0, asked 1/24h",
+   "G767d2314": "none sold 48h, held 1, asked 0/24h",
+   "Gdc598357": "none sold 48h, held 1, asked 0/24h",
+   "G651a5242": "none sold 48h, held 0, asked 1/24h",
+   "Gdfbdecc3": "none sold 48h, held 3, asked 0/24h",
+   "G7e3bf262": "none sold 48h, held 3, asked 0/24h",
+   "G0134a6bd": "none sold 48h, held 0, asked 1/24h",
+   "Ge6ac564b": "slow 1/48h, held 2",
+   "Gc9a68a86": "none sold 48h, held 0, asked 1/24h",
+   "G0011e806": "slow 3/48h, held 4",
+   "G7debc60c": "none sold 48h, held 3, asked 0/24h",
+   "G08522033": "none sold 48h, held 0, asked 1/24h",
+   "G78043c87": "slow 2/48h, held 2",
+   "G72ced3ee": "none sold 48h, held 0, asked 1/24h",
+   "G447e9d8b": "none sold 48h, held 0, asked 1/24h",
+   "Gdb76a607": "none sold 48h, held 1, asked 0/24h",
+   "G3d6c1996": "none sold 48h, held 0, asked 1/24h",
+   "G82f7c287": "none sold 48h, held 0, asked 1/24h",
+   "G7af244b8": "none sold 48h, held 1, asked 0/24h",
+   "G440646f0": "none sold 48h, held 0, asked 1/24h",
+   "G42d033fd": "none sold 48h, held 1, asked 2/24h",
+   "Gfeba49e6": "none sold 48h, held 4, asked 0/24h",
+   "G572ebf4e": "none sold 48h, held 3, asked 0/24h",
+   "G81ed2825": "none sold 48h, held 1, asked 0/24h",
+   "G8a7493d8": "none sold 48h, held 3, asked 0/24h",
+   "G08552f42": "none sold 48h, held 0, asked 1/24h",
+   "G825e6384": "none sold 48h, held 1, asked 0/24h",
+   "G80f0cac4": "slow 1/48h, held 2",
+   "G0cf961e9": "none sold 48h, held 0, asked 1/24h",
+   "Gd12cff31": "none sold 48h, held 1, asked 0/24h",
+   "Ge27b5835": "none sold 48h, held 0, asked 1/24h",
+   "G31b4a261": "none sold 48h, held 4, asked 0/24h",
+   "G075ee598": "none sold 48h, held 2, asked 0/24h",
+   "G0689d1a2": "none sold 48h, held 0, asked 1/24h",
+   "Gc47bb363": "none sold 48h, held 1, asked 0/24h",
+   "G0132317a": "none sold 48h, held 2, asked 0/24h",
+   "G07add4b9": "none sold 48h, held 0, asked 1/24h",
+   "G28ab4af2": "none sold 48h, held 0, asked 1/24h",
+   "G810f2908": "none sold 48h, held 0, asked 1/24h",
+   "G15f42b0d": "none sold 48h, held 0, asked 1/24h",
+   "G037beb68": "none sold 48h, held 3, asked 0/24h",
+   "G040fe989": "none sold 48h, held 0, asked 1/24h",
+   "G562bdd4b": "none sold 48h, held 2, asked 0/24h",
+   "G665254bc": "none sold 48h, held 0, asked 1/24h"
+  },
+  "at": 1795753290,
+  "_doc": "ops/depth.py: hold more of the best sellers than any rival; extra = the owner's fixed small holdings; no_buy = slow lines held back (slow) + the owner's (no_buy_owner); other keys (e.g. extra_paused) are kept"
+ },
+ "experiments": {},
+ "rank_exp": {
+  "start": 1795675372,
+  "by": "user 11-26 06:40",
+  "what": "customer experience: fresh48_min_hours 14->18, fresh168_min_hours 20->30 (pinned), short-dated C not offered first (task #236), new checkout after a failed payment | 07:20 freshness rule reverted (blocked mackerel/eggs restock); experiment continues with #236 and refunds only",
+  "baseline": "board rank 2 behind olstjr in 27/28 snapshots since 11-25 16:23",
+  "judge": "logs/rank_track.jsonl every 30 min; ops/rank_track.py; stop if 1h deals fall below the top rival for 2 h",
+  "ceiling_step": {
+   "at": 1795682479,
+   "skipped": true,
+   "why": "superseded by stock_plan (user 11-26)"
+  }
+ },
+ "price_test": {
+  "start": 1795682169,
+  "by": "user 11-26 07:40",
+  "old": {
+   "fresh": {
+    "A": 0.86,
+    "B": 0.76,
+    "C": 0.64
+   },
+   "long_life": {
+    "d14": 0.96,
+    "d5": 0.83,
+    "short": 0.68
+   },
+   "goods": {
+    "A": 0.86,
+    "B": 0.74,
+    "C": 0.62
+   },
+   "arm_gap": 0.0
+  },
+  "what": "level +0.05 on fresh/long_life/goods; arm 1 (half the customers) keeps the old prices via arm_gap 0.05; pricer moves the level to the arm that earns more per offer",
+  "guard": "revert if our 1 h deals are below the top rival's in 2 consecutive full hours",
+  "end": "after 6 h arm_gap 0, the level stays where the pricer left it",
+  "phase2": {
+   "start": 1795682169,
+   "what": "match_over 0.04: matched SKUs about 3 points above the cheapest rival (mostly SUNGJINHO)",
+   "by": "user 11-26 option 2"
+  },
+  "ended": 1795696812,
+  "result": "우리 1시간 거래가 2시간 연속 1위 경쟁 가게보다 적음 → 이전 가격으로 되돌림 (시간별 뒤짐: [True, False, True, True])",
+  "verdict": {
+   "at": "11-27 11:10 KST",
+   "winner": "arm 1 (old prices)",
+   "arm0_raised": {
+    "offers": 370,
+    "sold": 26,
+    "conv": 0.07,
+    "profit_per_offer": 72
+   },
+   "arm1_old": {
+    "offers": 411,
+    "sold": 41,
+    "conv": 0.1,
+    "profit_per_offer": 103
+   },
+   "action": "none needed: guard already reverted to old prices 11-26 22:20 KST, arm_gap 0 (same unit quoted to both arms within 10 min: 68% equal, mean gap -0.1%, the rest time/stale changes)"
+  }
+ },
+ "member": {
+  "loyal_discount": 0.03,
+  "share": 0.5,
+  "min_purchases": 3,
+  "reserve": false,
+  "_doc": "user 11-26 단골 덤 A/B: customers with 3+ purchases from us are split by name (a2a_member me_arm); arm 1 gets 3% off with '단골 가격' said; arm 0 the usual price. reserve off (no unit holds)."
+ },
+ "loyal_test": {
+  "start": null,
+  "by": "user 11-26",
+  "what": "단골 덤 3% for half of our 3+ customers (arm 1)",
+  "judge": "6 h after the agent wires it: repeat purchases per regular, deals and gain per regular, arm 1 vs arm 0 (ops/multi_guard suggest_arms with field mem_arm)",
+  "stop": "if arm 1 gain per regular is lower and repeat is not higher"
+ },
+ "referral": {
+  "on": true,
+  "discount": 0.03,
+  "max_total": 0.05,
+  "_doc": "user 11-26 neighbour referral codes; rules R1-R8 in ops/referral.py; state/referral.json is the handler's source; switch on after the loyal bonus A/B result"
+ },
+ "stock_plan": {
+  "start": 1795682479,
+  "by": "user 11-26 (keep the shelf, lower stock cost like olstjr)",
+  "steps": [
+   900000,
+   600000
+  ],
+  "step": 1,
+  "old": {
+   "ceiling": 1200000,
+   "min_units": 260,
+   "max_units": 320
+  },
+  "shelf_floor": 220,
+  "rule": "step 2 (600k) 3 h after step 1 if our 1 h deals held the top rival's every hour; back to the old ceiling after 2 hours behind in a row",
+  "how": "keep >= 220 units with cheap long-life fillers, perishables shallow, dead stock marked down; the self-check keeps each window's buying under the cost sold",
+  "pause_why": "11-26 18:35 KST: share fell to 0% in an hour; eggs were all old (30 of 41 under a day) and the target counted them; fresh restock first for 3 h (no 70% cap, no step 2)",
+  "pause_ended": 1795693691,
+  "last": "우리 1시간 거래가 2시간 연속 1위 경쟁 가게보다 적음 → 재고 상한 원래대로 1,200,000 (시간별 뒤짐 [True, False, True, True])",
+  "ended": 1795697472
+ },
+ "infodesk": {
+  "repost_approved": true,
+  "repost_hours": 1,
+  "why": "user 11-26 20:10 KST approved the text, every 1 h ('그 문안으로 1시간에 한번씩')"
+ },
+ "card": {
+  "description": "신선한 A·B등급 위주로, 계란 20구·취나물·총각김치·시금치·쌀·둥굴레차를 20분마다 조금씩 새로 들여놓습니다. 등급과 남은 기한은 시간 단위로 있는 그대로 알려 드립니다. 여러 가지를 말씀하시면 목록을 드리고 주문서는 하나씩, '다음'이라고 하시면 이어서 드립니다(buy에는 가게 이름만).",
+  "_doc": "owner-approved card text (11-27 00:50); ops/card.py uses it as is"
+ },
+ "forum": {
+  "feature": [
+   [
+    "Gab7c8b3d",
+    "계란 20구"
+   ],
+   [
+    "G159be1f8",
+    "취나물"
+   ],
+   [
+    "G0746760c",
+    "둥굴레차"
+   ],
+   [
+    "G02f9f99c",
+    "총각김치 2kg"
+   ],
+   [
+    "G35745411",
+    "시금치 1kg"
+   ],
+   [
+    "G3c4127d8",
+    "햅쌀 2kg"
+   ]
+  ],
+  "_doc": "owner-approved featured staples for the forum sign (11-27 00:50); tools/a2a_forum fo_feat reads it; shown only when held A/B and not marked down"
+ },
+ "persona_ab": {
+  "on": false,
+  "start": null,
+  "judge_after_h": 8,
+  "why": "user 11-27: half the villagers (md5(name) even) get persona lines, half not; judged by ops/persona_ab.py",
+  "paused": "user 11-27 12:10: paused while staples/handler fixes are judged (on arm 6% vs off 18% after v2, small sample)",
+  "paused_at": 1795746405
+ },
+ "restock_lots": {
+  "use_full_window": true,
+  "max_calls": 16,
+  "lot_qty": 4,
+  "max_c_per_lot": 1,
+  "priority": [
+   "Gab7c8b3d",
+   "G02f9f99c",
+   "G35745411",
+   "G159be1f8",
+   "G0011e806"
+  ],
+  "why": "user 11-27: each unit is drawn per shop (A 25%/B 50%/C 25%), no shared pool, quotes free to decline, 10 s gap, 180 s window -> ~17 draws; accept a lot of 4 with at most one C (A/B per draw ~3 vs ~1.3 all-A/B rule)"
+ },
+ "dum": {
+  "on": true,
+  "max_hours_left": 6,
+  "price": 100,
+  "max_cost": 6000,
+  "per_customer_per_day": 1,
+  "why": "user 11-27: C food that will expire within 6 h goes as a near-free add-on after a purchase (cost is lost anyway; goodwill and return visits)"
+ },
+ "goods_order": {
+  "on": true,
+  "max_list": 300000,
+  "why": "user 11-27: appliances/household goods bought one at a time only when a customer orders (asked 24 h: fridge 5x/3 people, mattress 4, pot 3, pan 3, vacuum 1); fridges (~900k) above the cap"
+ },
+ "expand_trials": {
+  "on": true,
+  "every_h": 2,
+  "judge_h": 6,
+  "keep_sold": 3,
+  "max_trials": 3,
+  "min_shelf_h": 168,
+  "min_market_day": 5,
+  "max_list": 30000,
+  "why": "user 11-27: grow the range a little at a time; one new SKU every 2 h, kept if 3+ sold in 6 h"
+ },
+ "forum_leaders": {
+  "short": {
+   "G02f9f99c": "총각김치 2kg",
+   "Gab7c8b3d": "계란 20구",
+   "G36ca7485": "사과 2kg",
+   "G82c2dc86": "자반고등어",
+   "G045659e8": "손질 가자미",
+   "G6e208aec": "삼겹살 500g",
+   "G00b8acf0": "생수 2L×6",
+   "G010b96aa": "고구마스틱 500g",
+   "G3314c8d9": "스파게티 500g",
+   "G0746760c": "둥굴레차 50T",
+   "G159be1f8": "취나물",
+   "G35745411": "시금치 1kg",
+   "G3c4127d8": "햅쌀 2kg",
+   "G0011e806": "우유 190ml×24"
+  },
+  "why": "user 11-27: sign rotation leader -> today -> clearance (owner approved texts)"
+ }
 }
