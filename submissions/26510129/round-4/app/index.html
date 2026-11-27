@@ -11,7 +11,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<title>Mini App</title>
+<title>마을곳간</title>
 <style>
 /* Tokens follow the Ouroboros console (github.com/Q00/ouroboros): neutral grays only, color only for status and focus. */
 :root{--font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",system-ui,Roboto,sans-serif;
@@ -33,7 +33,7 @@ body{background:var(--bg);color:var(--text);font:15px/1.55 var(--font);-webkit-f
   -webkit-tap-highlight-color:transparent;overscroll-behavior:none;word-break:keep-all}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-.app{height:var(--app-h,100dvh);display:grid;grid-template-rows:auto 1fr auto;max-width:760px;margin:0 auto;background:var(--bg)}
+.app{height:var(--app-h,100dvh);display:grid;grid-template-rows:auto auto 1fr auto;max-width:760px;margin:0 auto;background:var(--bg)}
 @media (min-width:800px){.app{border-left:1px solid var(--line);border-right:1px solid var(--line)}}
 
 header{display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
@@ -118,6 +118,24 @@ textarea::placeholder{color:var(--text-mute)}
 .credit a{color:var(--text-soft);text-decoration:none;font-weight:600}
 @keyframes up{from{transform:translateY(32px);opacity:0}}
 @keyframes fade{from{opacity:0}}
+
+/* 마을곳간: the owner's ledger strip. Numbers come from app/status.json (written by the agent's own tool) and the
+   wallet balance is read live from Maroo testnet. */
+.ledger{border-bottom:1px solid var(--line);padding:10px 16px 8px;background:var(--bg)}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tile{background:var(--card);border-radius:10px;padding:8px 10px;min-width:0}
+.tile .k{font-size:11px;color:var(--text-mute);font-weight:600;letter-spacing:.02em}
+.tile .v{font-size:15px;font-weight:650;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font-variant-numeric:tabular-nums}
+.tile .s{font-size:11px;color:var(--text-mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .v.up{color:var(--ok)}.tile .v.down{color:var(--fail)}
+.lines{margin-top:6px;font-size:12px;color:var(--text-soft);display:grid;gap:2px}
+.lines span{color:var(--text-mute);font-weight:600;margin-right:6px}
+.lines div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:420px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ask .amt{font-size:28px;font-weight:700;letter-spacing:-.02em;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.ask .why{color:var(--text-soft);font-size:14px;margin:0 0 14px;white-space:pre-wrap}
+.ask .left{color:var(--text-mute);font-size:12px;margin:-6px 0 14px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -128,6 +146,18 @@ textarea::placeholder{color:var(--text-mute)}
     <div class="who"><b id="nm">Agent</b><div class="status" id="st"><span class="dot"></span><span id="stt">연결하는 중</span></div></div>
     <button class="btn" id="act" type="button">활동</button>
   </header>
+  <section class="ledger" aria-label="장부">
+    <div class="tiles">
+      <div class="tile"><div class="k">지갑</div><div class="v" id="l-wallet">-</div><div class="s" id="l-wallet-s">시작 5,000,000</div></div>
+      <div class="tile"><div class="k">재고</div><div class="v" id="l-stock">-</div><div class="s" id="l-stock-s">원가 기준</div></div>
+      <div class="tile"><div class="k">오늘 판매</div><div class="v" id="l-sales">-</div><div class="s" id="l-sales-s">매출</div></div>
+      <div class="tile"><div class="k">장부 갱신</div><div class="v" id="l-upd">-</div><div class="s" id="l-upd-s">에이전트가 씀</div></div>
+    </div>
+    <div class="lines">
+      <div><span>마을이 찾는 것</span><b id="l-needs">아직 모름</b></div>
+      <div><span>못 판 요청</span><b id="l-unmet">없음</b></div>
+    </div>
+  </section>
   <div id="scroll"><div id="log"></div></div>
   <footer>
     <form id="f">
@@ -144,6 +174,15 @@ textarea::placeholder{color:var(--text-mute)}
   <p class="sub" id="cname"></p>
   <div class="kv" id="cargs"></div>
   <div class="actions"><button type="button" id="no">거절</button><button type="button" class="yes" id="yes">허용</button></div>
+</div></div>
+<div class="shade" id="ask" hidden><div class="sheet ask" role="dialog" aria-modal="true">
+  <div class="grip"></div>
+  <h3>사장님 확인이 필요합니다</h3>
+  <p class="sub" id="ask-act"></p>
+  <div class="amt" id="ask-amt"></div>
+  <p class="why" id="ask-why"></p>
+  <p class="left" id="ask-left"></p>
+  <div class="actions"><button type="button" id="ask-no">안 됩니다</button><button type="button" class="yes" id="ask-yes">승인</button></div>
 </div></div>
 <div class="shade" id="activity" hidden><div class="sheet" role="dialog" aria-modal="true">
   <div class="grip"></div>
@@ -173,6 +212,82 @@ miniapp.offer('show_card', 'show the person a card in the chat; args {title, bod
   cards.push({who: 'card', title: a.title || '', text: a.body || '', ts: Date.now() / 1000}); draw(); return 'shown';
 });
 
+// Risk-proportional confirmation (week 13): the agent asks the owner before a big or irreversible move. The owner
+// answers on this sheet; no answer within ASK_WAIT seconds is a no, well inside the kit's 90 s wait for a page tool.
+const ASK_WAIT = 75, asks = [];
+const won = n => (Number(n) || 0).toLocaleString('ko-KR');
+miniapp.offer('approve', 'ask the shop owner to approve a big or irreversible move before you make it (a stock lot over ' +
+  '300,000 credits, a refund over 50,000, anything you are unsure of). args {action, credits, reason}. Returns ' +
+  '{approved: true|false, note}. No answer within 75 s counts as not approved, and so does a closed app.',
+  a => new Promise(resolve => { asks.push({a: a || {}, resolve, until: Date.now() + ASK_WAIT * 1000}); nextAsk(); }));
+
+function nextAsk() {
+  const sheet = $('ask');
+  if (!sheet.hidden || !asks.length) return;
+  const q = asks[0], a = q.a;
+  $('ask-act').textContent = String(a.action || '설명 없는 요청');
+  $('ask-amt').textContent = a.credits != null ? won(a.credits) + ' credits' : '';
+  $('ask-why').textContent = String(a.reason || '');
+  sheet.hidden = false;
+  const done = (ok, note) => {
+    if (asks[0] !== q) return;
+    asks.shift(); clearInterval(tick); sheet.hidden = true;
+    cards.push({who: 'card', title: ok ? '승인했습니다' : '승인하지 않았습니다', ts: Date.now() / 1000,
+                text: `${a.action || ''}${a.credits != null ? ` · ${won(a.credits)} credits` : ''}${note ? ` (${note})` : ''}`});
+    draw();
+    q.resolve({approved: ok, note: note || (ok ? 'approved by the owner' : 'declined by the owner')});
+    setTimeout(nextAsk, 300);
+  };
+  const tick = setInterval(() => {
+    const left = Math.max(0, Math.round((q.until - Date.now()) / 1000));
+    $('ask-left').textContent = `${left}초 안에 답이 없으면 하지 않습니다.`;
+    if (!left) done(false, 'no answer within 75 s');
+  }, 250);
+  $('ask-yes').onclick = () => done(true);
+  $('ask-no').onclick = () => done(false);
+}
+
+// The ledger strip: app/status.json is written by the agent's own tool (see agent.json, goal 8). The wallet balance is
+// read straight from the chain, so it is true even when the agent's last write is old.
+const RPC = 'https://rpc-testnet.maroo.io', CREDIT_WEI = 10n ** 15n, START = 5000000;
+let wallet = null;
+const listText = x => (Array.isArray(x) ? x : x ? [x] : []).slice(0, 5)
+  .map(v => typeof v === 'string' ? v : (v && (v.name || v.need || v.text || v.sku)) || JSON.stringify(v)).join(' · ');
+function ago(t) {
+  const s = Math.max(0, Date.now() / 1000 - (typeof t === 'number' ? t : Date.parse(t) / 1000));
+  return !isFinite(s) ? '-' : s < 90 ? `${Math.round(s)}초 전` : s < 5400 ? `${Math.round(s / 60)}분 전` : `${Math.round(s / 3600)}시간 전`;
+}
+async function ledger() {
+  try {
+    const r = await fetch('/status.json', {cache: 'no-store'});
+    if (r.ok) {
+      const s = await r.json();
+      wallet = s.shop_wallet || wallet;
+      $('l-stock').textContent = s.stock_units != null ? `${won(s.stock_units)}개` : '-';
+      $('l-stock-s').textContent = s.stock_value_at_cost != null ? `원가 ${won(s.stock_value_at_cost)}` : '원가 기준';
+      $('l-sales').textContent = s.sales_today != null ? `${won(s.sales_today)}건` : '-';
+      $('l-sales-s').textContent = s.revenue_today != null ? `매출 ${won(s.revenue_today)}` : '매출';
+      $('l-upd').textContent = s.updated ? ago(s.updated) : '-';
+      $('l-needs').textContent = listText(s.top_needs) || '아직 모름';
+      $('l-unmet').textContent = listText(s.unmet_requests) || '없음';
+      if (s.wallet_credits != null && !wallet) $('l-wallet').textContent = won(s.wallet_credits);
+    } else {
+      $('l-upd').textContent = '아직 없음';
+    }
+  } catch (e) {}
+  if (wallet) {
+    try {
+      const r = await fetch(RPC, {method: 'POST', headers: {'content-type': 'application/json'},
+        body: JSON.stringify({jsonrpc: '2.0', id: 1, method: 'eth_getBalance', params: [wallet, 'latest']})});
+      const credits = Number(BigInt((await r.json()).result) / CREDIT_WEI);
+      $('l-wallet').textContent = won(credits);
+      $('l-wallet').className = 'v ' + (credits >= START ? 'up' : 'down');
+      $('l-wallet-s').textContent = `시작 대비 ${credits >= START ? '+' : ''}${won(credits - START)}`;
+    } catch (e) {}
+  }
+}
+ledger(); setInterval(ledger, 15000);
+
 function draw() {
   const firsts = view.chat.filter(m => m.first);
   if (firsts.length > heard) {                       // the agent spoke first: say so when the person is looking elsewhere
@@ -190,11 +305,11 @@ function draw() {
   if (key === drawn) return;
   drawn = key;
   const sc = $('scroll'), atEnd = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80;
-  const name = view.agent || 'Agent';
+  const name = '마을곳간';
   if (!items.length && !pending.length) {
     $('log').innerHTML = `<div class="empty"><div class="avatar">${esc(name[0].toUpperCase())}</div><h2>${esc(name)}</h2>
-      <p>이 앱에 사는 에이전트입니다. 대화하는 동안에도 시장에서 사고팝니다.</p>
-      <div class="chips">${['지금 뭐 하고 있어?', '오늘 뭐 팔아?', '만든 도구 보여줘'].map(s => `<button class="chip" type="button">${s}</button>`).join('')}</div></div>`;
+      <p>마을곳간 사장 에이전트입니다. 마을이 찾는 것을 들여놓고, 대화하는 동안에도 시장에서 팝니다.</p>
+      <div class="chips">${['오늘 장사 어땠어?', '마을에서 뭘 찾고 있어?', '지금 재고 보여줘', '만든 도구 보여줘'].map(s => `<button class="chip" type="button">${s}</button>`).join('')}</div></div>`;
     $('log').querySelectorAll('.chip').forEach(b => b.onclick = () => send(b.textContent));
     return;
   }
@@ -251,8 +366,8 @@ function showConsent() {
 miniapp.onState(s => {
   seen = Date.now();
   view = s;
-  const name = s.agent || 'Agent';
-  if ($('nm').textContent !== name) { $('nm').textContent = name; $('av').textContent = name[0].toUpperCase(); document.title = name; }
+  const name = '마을곳간' + (s.agent ? ` · ${s.agent}` : '');
+  if ($('nm').textContent !== name) { $('nm').textContent = name; $('av').textContent = '곳'; document.title = '마을곳간'; }
   draw(); status(); showConsent();
   if (!$('activity').hidden) fillActivity();
 });
