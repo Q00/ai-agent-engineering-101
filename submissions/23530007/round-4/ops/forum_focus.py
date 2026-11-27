@@ -110,13 +110,15 @@ def build(cfg, now=None):
     # 11-27 (owner approved the format): a clearance line for C units with 3-48 h left, priced as quoted in the last hour
     cl, cparts, ctext = {}, [], ""
     for u in inv:
-        if str(u.get("grade") or "")[:1] != "C" or not u.get("expires_at"):
+        push_ = set(((S.read_json(OPS / "params.json", {}) or {}).get("forum_push") or {}).get("skus") or [])
+        if (str(u.get("grade") or "")[:1] != "C" and u.get("sku") not in push_) or not u.get("expires_at"):
             continue
         left = (float(u["expires_at"]) - now) / 3600
         pr = cprice.get(u.get("unit"))
         if 3 <= left <= 48 and pr and (u.get("sku") not in cl or left < cl[u["sku"]][0]):
             cl[u["sku"]] = (left, pr)
-    for s_, (left, pr) in sorted(cl.items(), key=lambda kv: kv[1][0])[:8]:
+    push_ = set(((S.read_json(OPS / "params.json", {}) or {}).get("forum_push") or {}).get("skus") or [])
+    for s_, (left, pr) in sorted(cl.items(), key=lambda kv: (kv[0] not in push_, kv[1][0]))[:8]:   # owner's push items first
         end = time.strftime("%H시", time.gmtime(now + left * 3600 + 9 * 3600))
         cparts.append(f"{short_name(names.get(s_))} {pr:,}원(~{end})")
         cand = "[yms979 덕배네 떨이] 오늘 안에 드실 분께: " + " · ".join(cparts) + " — 기한 그대로 안내, 말씀하시면 바로 결제서"
