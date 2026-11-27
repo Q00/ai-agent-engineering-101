@@ -91,7 +91,7 @@ def describe(cfg, now=None):
     if fixed and ap_.get("labels"):                       # 11-28 06:20: every appliance on the shelf, not only the fridge
         held_ = [ap_["labels"][k] for k in ap_["labels"] if not str(k).startswith("_") and ours.get(k)]
         if held_:
-            fixed = "가전(새 제품 A등급, 72시간 보증): " + " · ".join(held_) + ". " + fixed
+            fixed = "가전(72시간 보증, 등급은 답변에 그대로): " + " · ".join(held_) + ". " + fixed
     elif fixed and ap_.get("prefix") and any(ours.get(k) for k in ap_.get("skus") or []):
         fixed = ap_["prefix"] + fixed
     if fixed:

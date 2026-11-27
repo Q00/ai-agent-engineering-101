@@ -234,14 +234,26 @@ def build(cfg, now=None):
     # 11-28 04:10 owner approved the appliance sign ("응 그 문안으로 올려줘"): while we hold an A unit of the fridge, the
     # sign leads with it at the price the handler really quotes (params.forum_fridge.price, set from a probe), then the
     # core lines that fit. Exact approved wording; nothing is claimed while the fridge is not on the shelf.
-    ff = P.get("forum_fridge") or {}
-    if ff.get("approved") and ff.get("price") and any(u.get("sku") == ff.get("sku") and str(u.get("grade") or "")[:1] == "A" for u in inv):
-        fhead = f"[yms979] 가전 들어왔어요: {ff.get('label', '삼성 냉장고 RT31CG562')} A등급 {int(ff['price']):,}원(정가 {int(ff.get('list', 649000)):,}원) · "
-        ftail = " — 고장 난 냉장고 바꾸실 분, 첫 답에 결제서 드려요."
-        ft, fpm = fit(fhead, [k for k in core if k != ff.get("sku")], ftail, plain)
-        if not ft:
-            ft, fpm = fhead.rstrip(" · ") + ftail, {}
-        core_text, pm_core = ft, dict(fpm, **{ff["sku"]: int(ff["price"])})
+    # 11-28 06:25 owner approved the appliance sign ("응 그 문안으로 바꿔줘"): every appliance on the shelf (A units),
+    # each at the handler's own price (policy_price: goods A 0.86 of list = the probed 558,140 for the fridge), then the
+    # core lines that fit. Nothing is named that is not on the shelf.
+    fa = P.get("forum_appliances") or {}
+    labels = {k: v for k, v in (fa.get("labels") or {}).items() if not str(k).startswith("_")}
+    if fa.get("approved") and labels:
+        heads = []
+        for k, lab in labels.items():
+            us_ = sorted([u for u in inv if u.get("sku") == k and str(u.get("grade") or "")[:1] in ("A", "B")],
+                         key=lambda u: str(u.get("grade") or "B"))           # the best grade we hold, with its own price
+            if us_:
+                pr_ = policy_price(us_[0], shelf.get(k), P, now)
+                heads.append((k, f"{lab} {str(us_[0]['grade'])[:1]} {pr_:,}원", pr_))
+        if heads:
+            fhead = "[yms979] 가전 들어왔어요(72시간 보증): " + " · ".join(h[1] for h in heads) + " · "
+            ftail = " — 고장 난 가전 바꾸실 분, 첫 답에 결제서 드려요."
+            ft, fpm = fit(fhead, [k for k in core if k not in labels], ftail, plain)
+            if not ft:
+                ft, fpm = fhead.rstrip(" · ") + ftail, {}
+            core_text, pm_core = ft, dict(fpm, **{h[0]: h[2] for h in heads})
     out = {"built_at": int(now), "in_town": len(town), "due_in_town": sum(1 for n in town if due.get(n)),
            "text": text, "ab_text": abtext, "ab_mix": mix, "core_draft": core_draft, "core_text": core_text,
            # retired keys stay empty so the sign tool's rotation skips them

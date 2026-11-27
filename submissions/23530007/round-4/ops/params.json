@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 941,
+  "version": 943,
   "price": {
     "long_life": {
       "d14": 0.96,
@@ -2578,7 +2578,7 @@
       "skus": [
         "G4e4eabdb"
       ],
-      "prefix": "가전: 삼성 냉장고 RT31CG562 새 제품 A등급(무료설치 상품, 72시간 보증). ",
+      "prefix": "",
       "labels": {
         "G4e4eabdb": "삼성 냉장고 RT31CG562(무료설치)",
         "G84e88e11": "삼성 건조기 9kg",
@@ -2830,7 +2830,7 @@
     "_doc": "ops/watch.py share alert threshold (3 h share); the owner's goal stays goals.share_3h_min"
   },
   "forum_fridge": {
-    "approved": true,
+    "approved": false,
     "sku": "G4e4eabdb",
     "label": "삼성 냉장고 RT31CG562",
     "list": 649000,
@@ -2846,6 +2846,17 @@
     "G84e88e11": 72
   },
   "goods_note": {
-    "G4e4eabdb": "새 제품 · 삼성 무료설치 상품 · 모델 RT31CG562 · 72시간 보증"
+    "G4e4eabdb": "삼성 무료설치 상품 · 모델 RT31CG562 · 72시간 보증"
+  },
+  "forum_appliances": {
+    "approved": true,
+    "labels": {
+      "G4e4eabdb": "삼성 냉장고",
+      "G84e88e11": "삼성 건조기",
+      "G7f82f04e": "메가TV 40인치",
+      "G59e3e5ff": "LG 청소기",
+      "G82f7c287": "전기밥솥"
+    },
+    "_doc": "owner 11-28 06:25 approved: '[yms979] 가전 들어왔어요(새 제품 A등급·72시간 보증): <appliances with prices> · <core lines> — 고장 난 가전 바꾸실 분, 첫 답에 결제서 드려요.'"
   }
 }
