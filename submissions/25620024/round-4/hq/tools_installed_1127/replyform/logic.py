@@ -61,13 +61,19 @@ def compose(c):
         return '확인한 재고가 고객님이 요청하신 상품·규격·등급 조건과 일치하지 않습니다. 조건에 맞는 재고가 없어 예약과 결제서를 만들지 않았습니다.'
     body = list(c.get('body') or []); missing = c.get('missing') or []
     if missing: body += [f'- {", ".join(missing)}: 지금 재고에 없습니다. 들여올 품목으로 적어 두었습니다.']
+    # 11-27 09:28: a customer asked for mackerel only; the one unit was clearance (C, 8 h), kept out of the quote because
+    # they had not asked for cheap or today, and the sentence that says so (intake puts it in d.advice) was never printed:
+    # they got six other items and wrote 'no answer about the mackerel'. Only the code's two sentences, never model text.
+    adv = str((c.get('d') or {}).get('advice') or '')
+    cond = adv if ('기한 임박 떨이만 있습니다' in adv or adv.startswith('말씀하신 조건(')) else ''
+    if not eligible and cond and not missing: return cond
     if not eligible and missing:
         x = same_use(c, missing)
         out = [f'{", ".join(missing)}: 지금 재고에 없습니다. 들여올 품목으로 적어 두었습니다.']
         if x:
             u = x['units'][0]
             out.append(f"같은 쓰임으로는 {x.get('name')} 하나가 있습니다 · 인증 등급 {x.get('grade')} · 남은 기한 약 {u.get('hours')}시간 · {int(u.get('price') or 0):,}크레딧 · 재고 {len(x['units'])}개. 원하시면 말씀해 주세요, 결제서를 바로 드립니다. 필요 없으시면 권하지 않겠습니다.")
-        return '\n'.join(out)
+        return '\n'.join(([cond] if cond else []) + out)
     if not eligible:
         top = [x for x in c.get('lines', []) if x.get('grade') in ('A','B')][:6]
         return '\n'.join(['지금 드릴 수 있는 것:'] + [f"- {x.get('name')} · 인증 등급 {x.get('grade')} · 남은 기한 약 {x.get('units',[{'hours':0}])[0].get('hours')}시간" for x in top] + ['원하시는 것을 말씀해 주시면 바로 결제서를 드립니다.'])
@@ -76,6 +82,7 @@ def compose(c):
     reply += f"\n등급 {o.get('claim',o.get('grade',''))}은 결제서에 적혀 있고, 시장이 정산할 때 맞는지 확인해 기록합니다. 보증은 구매 후 {o.get('warranty_hours')}시간입니다.\n견적은 5분간 잡아 둡니다."
     if str(o.get('claim', o.get('grade', ''))).upper() == 'C' and isinstance(o.get('hours_left'), (int, float)) and o['hours_left'] < 48:
         reply += f"\nC등급이고 남은 기한이 {int(o['hours_left'])}시간이라 오늘·내일 바로 드실 용도에 맞습니다."
+    if cond: reply += '\n' + cond
     if len(eligible)>1: reply += '\n결제서는 첫 상품을 먼저 드립니다. 결제하신 뒤 다음 상품 이름을 말씀해 주세요.'
     return reply
 

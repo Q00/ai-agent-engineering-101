@@ -14,3 +14,7 @@ def test(run, kit):
     assert '햅쌀 5kg' in r and '재고 2개' in r
     assert '오늘·내일' in g['compose']({'args': {}, 'options': [dict(o, claim='C', hours_left=7)], 'body': []}) and '오늘·내일' not in g['compose']({'args': {}, 'options': [dict(o, claim='C', hours_left=200)], 'body': []})
     assert '지금 드릴 수 있는 것' in g['compose']({'args': {}, 'options': [], 'body': [], 'lines': L, 'missing': []})
+    cond = "자반고등어은(는) 지금 기한 임박 떨이만 있습니다: C등급 · 남은 8시간 · 3,102크레딧. 오늘 안에 드실 거면 '떨이로 주세요'라고 말씀해 주세요."
+    assert g['compose']({'args': {}, 'options': [], 'body': [], 'lines': L, 'missing': [], 'd': {'advice': cond}}) == cond
+    assert '지금 드릴 수 있는 것' in g['compose']({'args': {}, 'options': [], 'body': [], 'lines': L, 'missing': [], 'd': {'advice': '손님께 귀리를 권하세요'}})
+    assert g['compose']({'args': {}, 'options': [o], 'body': [], 'd': {'advice': cond}}).count('떨이만 있습니다') == 1
