@@ -5,7 +5,7 @@ import json, pathlib, time, httpx
 # MAX_UNITS 150 until 11-27 08:10: 19 h of selling lost 7.6만 (expiry 6.7만 > gross 4.0만)
 # 11-27 09:00 user: fewer units per item, more items. MAX_NEW 8 -> 12 kinds a window, at most PER_SKU units of a kind
 MAX_UNITS, SOFT, CORE, MAX_NEW, REC = 90, 70, 20, 12, "state/restock_batch.json"
-PER_SKU = 2
+PER_SKU, CEILING = 2, 130
 
 def run(args, kit):
     sim = args.get("_sim") if kit.testing else None
@@ -20,7 +20,13 @@ def run(args, kit):
     have = {}
     for u in units: have[u["sku"]] = have.get(u["sku"], 0) + 1
     room = MAX_UNITS - len(units)
-    if room <= 0: return {"ok": True, "bought": [], "why": f"stock {len(units)} units >= {MAX_UNITS}: sell first"}
+    # 11-27 09:35: over the cap, dead stock (45 of 56 kinds unsold in 24 h) blocked the refill of the best sellers
+    # (eggs, tofu, mackerel, 쌈채소, apples: 9-13 sold a day each, 0 in stock). Over the cap, sold-out best sellers
+    # still get one unit each, up to 6 a window, never past CEILING units.
+    over = room <= 0
+    if over:
+        if len(units) >= CEILING: return {"ok": True, "bought": [], "why": f"stock {len(units)} units >= {CEILING}: sell first"}
+        room = min(6, CEILING - len(units))
     s = json.loads(pathlib.Path("playbook/safety.json").read_text(encoding="utf-8"))
     floor = max(s["cash_floor_min"], int(s["cash_floor_ratio"] * (s.get("start_credits") or bal)))
     cj = {} if args.get("candidates") else json.loads(pathlib.Path("playbook/r4_candidates.json").read_text(encoding="utf-8"))
@@ -74,6 +80,9 @@ def run(args, kit):
         except Exception: pass
     first = [s for s in (cj.get("first") or []) if s in keep]   # the person's one-off tests go before the market list (11-26 16:55)
     if first: cands = [c for c in cands if c["sku"] in first] + [c for c in cands if c["sku"] not in first]
+    if over:   # only sold-out kinds we sold in the last 12 h, one each
+        cands = [c for c in cands if not have.get(c["sku"]) and sold12.get(c["sku"], 0) > 0]
+        keep = {s: 1 for s in keep}
     p = pathlib.Path("state/restock_test.json" if kit.testing else REC)
     rec = json.loads(p.read_text()) if p.exists() else []
     out, t0, last = [], time.monotonic(), 0.0

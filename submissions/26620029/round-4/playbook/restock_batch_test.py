@@ -15,6 +15,9 @@ def test(run, kit):
     assert got == {"B": "bought", "C": "too_dear"}, r        # A skipped (in stock); D (rice) not reached: no quotes left
     full = {"balance": 4000000, "units": [{"sku": "Z", "unit": f"u{i}"} for i in range(150)]}
     assert run({"candidates": cands, "_sim": {"inventory": full, "quotes": []}}, kit)["bought"] == []
+    over = {"balance": 4000000, "units": [{"sku": "Z", "unit": f"u{i}"} for i in range(100)]}
+    ro = run({"candidates": cands, "_sim": {"inventory": over, "quotes": [(402, {"quote": "qo", "total": 3000, "units": ["o"], "pay": pay})], "sold12": {"C": 4}}}, kit)
+    assert [b["sku"] for b in ro["bought"] if b["status"] == "bought"] == ["C"], ro   # over the cap: only the sold-out seller
     closed = run({"candidates": cands[1:2], "_sim": {"inventory": inv, "quotes": [(429, {"wait": 300})]}}, kit)
     assert closed["window_closed"] and closed["wait"] == 300
     many = {"balance": 4000000, "units": [{"sku": "Z", "unit": f"u{i}"} for i in range(75)]}
