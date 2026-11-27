@@ -40,9 +40,9 @@ def short_name(n):
 
 
 def combo_text(new_parts, clear_parts):
-    """Owner-approved format (11-27 15:20): '[yms979 덕배네] 새로 들임: ... | 떨이(오늘까지): ... — 말씀하시면 바로 결제서',
+    """Owner-approved format (11-27 15:20): '[yms979] 새로 들임: ... | 떨이(오늘까지): ... — 말씀하시면 바로 결제서',
     as many of both as fit in the 240 visible characters; one part alone when the other is empty."""
-    head, mid, tail = "[yms979 덕배네] 새로 들임: ", " | 떨이: ", " — 말씀하시면 바로 결제서"
+    head, mid, tail = "[yms979] 새로 들임: ", " | 떨이: ", " — 말씀하시면 바로 결제서"
     best = ""
     for i in range(len(new_parts), -1, -1):
         for j in range(len(clear_parts), -1, -1):
@@ -53,7 +53,7 @@ def combo_text(new_parts, clear_parts):
             elif i:
                 t = head + " · ".join(new_parts[:i]) + tail
             else:
-                t = "[yms979 덕배네] 떨이: " + " · ".join(clear_parts[:j]) + tail
+                t = "[yms979] 떨이: " + " · ".join(clear_parts[:j]) + tail
             if len(t) <= LIMIT and (len(t) > len(best) or (i and j and not ("|" in best))):
                 if not best or ("|" in t) >= ("|" in best):
                     best = t
@@ -103,7 +103,7 @@ def build(cfg, now=None):
     parts, text = [], ""
     for it in items:
         parts.append(f"{it['short']} {it['grade']} {it['price']:,}원")
-        cand = f"[yms979 덕배네] {head}: " + " · ".join(parts) + " — 한 상품 한 가격, 말씀하시면 바로 결제서 드려요"
+        cand = f"[yms979] {head}: " + " · ".join(parts) + " — 한 상품 한 가격, 말씀하시면 바로 결제서 드려요"
         if len(cand) > LIMIT:
             parts.pop()
             break
@@ -124,7 +124,7 @@ def build(cfg, now=None):
         end = ("내일 " if time.gmtime(end_t).tm_yday != time.gmtime(now + 9 * 3600).tm_yday else "") + time.strftime("%H시", time.gmtime(end_t))
         cparts.append(f"{short_name(names.get(s_))} {pr:,}원(~{end})")
         pmap_clear[s_] = pr
-        cand = "[yms979 덕배네 떨이] 오늘 안에 드실 분께: " + " · ".join(cparts) + " — 기한 그대로 안내, 말씀하시면 바로 결제서"
+        cand = "[yms979 떨이] 오늘 안에 드실 분께: " + " · ".join(cparts) + " — 기한 그대로 안내, 말씀하시면 바로 결제서"
         if len(cand) > LIMIT:
             cparts.pop()
             break
@@ -140,7 +140,7 @@ def build(cfg, now=None):
             pmap_leader[s_] = cprice[u["unit"]]
     ltext = ""
     for i in range(len(lparts), 0, -1):
-        cand = "[yms979 덕배네 대표 상품] " + " · ".join(lparts[:i]) + " — 동네에서 많이 찾는 것, 한 상품 한 가격"
+        cand = "[yms979 대표 상품] " + " · ".join(lparts[:i]) + " — 동네에서 많이 찾는 것, 한 상품 한 가격"
         if len(cand) <= LIMIT:
             ltext = cand
             break
@@ -160,7 +160,7 @@ def build(cfg, now=None):
             pmap_new[s_] = cprice[u["unit"]]
     ntext = ""
     for i in range(len(nparts), 0, -1):
-        cand = "[yms979 덕배네 새로 들였어요] " + " · ".join(nparts[:i]) + " — 오늘 새로 들인 것, 한 상품 한 가격, 말씀하시면 바로 결제서"
+        cand = "[yms979 새로 들였어요] " + " · ".join(nparts[:i]) + " — 오늘 새로 들인 것, 한 상품 한 가격, 말씀하시면 바로 결제서"
         if len(cand) <= LIMIT:
             ntext = cand
             break
@@ -188,7 +188,7 @@ def build(cfg, now=None):
                     f"내일 {time.strftime('%H시', time.gmtime(end_t))}까지" if dd == 1 else f"기한 {int(left_ // 24)}일")
             dparts.append(f"{short.get(s_) or short_name(names.get(s_))} {price_:,}원({when})")
             pmap_dispose[s_] = price_
-        head_, tail_ = "[yms979 덕배네 대량 처분] 원가보다 싸게 정리합니다: ", " — C등급, 기한 그대로 안내, 말씀하시면 바로 결제서"
+        head_, tail_ = "[yms979 대량 처분] 원가보다 싸게 정리합니다: ", " — C등급, 기한 그대로 안내, 말씀하시면 바로 결제서"
         for i in range(len(dparts), 0, -1):
             cand = head_ + " · ".join(dparts[:i]) + tail_
             if len(cand) <= LIMIT:
