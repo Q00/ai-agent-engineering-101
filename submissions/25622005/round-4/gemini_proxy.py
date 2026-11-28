@@ -22,7 +22,9 @@ What it does to each POST /chat/completions:
     15 s until the answer is written (json.load skips leading whitespace; the kit's comment expects this). Past the
     deadline it returns the last answer and the kit retries as before,
   - appends one line per call to logs/proxy.jsonl (attempt outcomes and seconds; no prompt text, no key).
-The kit's Authorization header is passed through: the proxy holds no key for the kit's calls.
+The kit's Authorization header is passed through. When it carries no key (the kit inherits start_round4.sh's
+environment, read once at its start, so a key added to .env later never reaches it), the proxy adds the key from its
+own environment, chosen as below.
 
 POST /handler/chat/completions is a second route, for forged tools (the A2A handler) that want a model call of their own
 outside the Mind's single queue. The kit starts tools with an empty environment, so a tool has no key; this route adds
@@ -188,7 +190,9 @@ def upstream_call(url, body, auth, timeout):
 def complete(body, auth, override):
     """Returns (status, response dict, attempts)."""
     body = dict(body)
-    upstream, _, is_gemini = pick(body.get("model"), override)
+    upstream, key_env, is_gemini = pick(body.get("model"), override)
+    if auth.strip() in ("", "Bearer") and os.environ.get(key_env):
+        auth = "Bearer " + os.environ[key_env]
     body.setdefault("reasoning_effort", REASONING)
     if is_gemini and DECLARE_TOOLS and "tools" not in body:
         body["tools"] = declarations(body.get("messages") or [])
