@@ -76,3 +76,51 @@ G9718023b as a stock trial with expected_price 1,949,700 so the buy cap is about
 `reviewed`). The two cheap desks the user also wanted to try cannot be bought by `shop_supply` as it is (list price
 under the 10만 display floor, and the 3만 margin leaves a cap under the 55-70% wholesale cost), so they wait for an
 owner rule for small items.
+
+## v18.1 and shop_supply scope: prepared 11/29 08:30 (the user's go: "이제 진행해줘")
+
+Why: the 11/27 21:00 - 11/29 05:00 funnel (499 conversations, 18 paid) and the morning's talks showed answers left
+open (old-item pickup, size, new or used, maker warranty, returns), a returning customer's own price said back being
+discounted a second time (330,457 → 313,934), the greeting twice, warranty claims from returning customers answered
+with the greeting and a new quote, items shown that the customer said they did not want ("건조기나 스타일러는 필요
+없습니다"), and the PC trial skipped every window as `out_of_scope`: the catalog has no category starting with '컴퓨터>';
+computers, monitors and the Samsung business TVs are under '컴퓨터/비디오게임>컴퓨터/비디오게임>...'.
+
+`make_v181.py` checks that `shop_core_a` (0eb031e2) and `shop_core_b2` (04fd1102) are the registered files, writes
+`shop_core_b3.*` (b2 plus the changes below; it also redefines `wanted_words`, which works because the loader execs b3
+after a), keeps the v18 loader as `shop_response_v18loader.logic.py` with `shop_response_v18.test.py` (rollback) and
+writes the v18.1 loader (`shop_core_a` + `shop_core_b3`) and its test:
+
+1. 5% for a returning customer applies to our own ladder once (`pr`); a stated price is taken as it is.
+2. Greeting once per visit of a name (a `greet:` entry in talk_memory, 30 minutes after the last message).
+3. A returning customer's claim (an order number, or a fault or refund request together with a purchase sign such as
+   산 지, 구매 후, 영수증) is deferred to the main model with no greeting or quote. A first rule without the purchase
+   sign also deferred "고장 난 냉장고 수거" questions and dropped 4 checkouts in replay; it was narrowed.
+4. Five FAQ answers in code (`FAQ2`, merged with the talk rules' FAQ), and the FAQ is always part of a quote (v17 left it
+   out when the customer asked for model or warranty details).
+5. Negation with words between: a phrase before "은/는/도 + 필요 없다 / 찾는 게 아니다 / 권하지 않다" back to a clause
+   boundary, and "X로 대신하진 않다".
+6. Categories '컴퓨터>' → '컴퓨터/비디오게임>' (in code, `rules181`), and PC, 피씨, 조립 PC, 데스크탑 read as 컴퓨터.
+7. A named SKU with no unit in our stock gets "지금 없음 + 다음 입고" and an inquiry row, not "상품 코드 하나를 알려 주세요".
+
+`make_supply_scope.py` changes one line of the live `shop_supply` (copied as `shop_supply.*`, sha 2de24648) into
+`shop_supply.v7.*`: the scope tuple's '컴퓨터>' becomes '컴퓨터/비디오게임>', and the test checks it. Floors, the 3만
+margin, the 50만 review rule, the cash floor, the stock cap and the pay limit are unchanged, so cheap accessories in that
+category still cannot be bought.
+
+Checks on the VM in a copy (`/tmp/k181`, the agent's folder untouched): the kit-style tests of shop_core_b3, the v18.1
+loader and shop_supply v7 pass. Replay (`replay.py` with the PC added to the stock snapshot, `REPLAY_CUSTOMERS=1`) of
+808 real messages, v18 against v18.1: checkouts 115 and 115, errors 0 and 0, 62 decision changes, all intended: the
+double discount (1, now 330,457), returning customers' warranty claims deferred (5), the PC shown for computer requests
+(41), items excluded by the new negation (11), unknown or unstocked codes answered with the next window (4). Of the 202
+reply-only changes, the new answers were added 157 times (new 52, size 43, pickup 32, returns 25, maker 5) and the
+remaining ones are the FAQ now kept in quotes.
+
+| File | sha256 |
+|---|---|
+| `shop_core_b3.logic.py` / `.test.py` | fd17bcc8… / 4e7320f1… |
+| `shop_response.logic.py` (v18.1 loader) / `.test.py` | 2f39e2f3… / 5f26e66b… |
+| `shop_supply.v7.logic.py` / `.test.py` (delivered as `shop_supply.*`) | 5f3dc561… / c6b58860… |
+
+`msg_v34.txt` is the owner message for spec v3.4: forge b3, then the loader (not while a checkout lock is open), then
+shop_supply.
