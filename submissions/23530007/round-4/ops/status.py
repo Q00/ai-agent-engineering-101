@@ -201,6 +201,29 @@ def new_day():
             "bankruptcies": 0, "market_deals": 0, "cogs": 0, "gain": 0}
 
 
+_PRIV = {"mtime": None, "rows": {}}
+
+
+def private_sales(cfg):
+    """Our sealed sales as the shop agent recorded them at settle (state/sales_private.jsonl): {order: row}."""
+    path = cfg["dir"] / "state" / "sales_private.jsonl"
+    try:
+        m = path.stat().st_mtime
+    except OSError:
+        return {}
+    if _PRIV["mtime"] != m:
+        rows = {}
+        for line in path.read_text(encoding="utf-8", errors="ignore").splitlines():
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(r, dict) and r.get("order"):
+                rows[r["order"]] = r
+        _PRIV.update(mtime=m, rows=rows)
+    return _PRIV["rows"]
+
+
 def scan_ledger(cfg, st, my_urls):
     """Reads ledger entries after the saved cursor and adds ours to the day counters. Returns an error or None."""
     led = st.setdefault("ledger", {})
@@ -237,6 +260,9 @@ def scan_ledger(cfg, st, my_urls):
             elif kind == "settle":
                 c["market_deals"] += 1
                 if norm_url(data.get("shop")) in my_urls:
+                    if "sealed" in data and "amount" not in data:    # 11-28: our sale sealed; the agent's own record fills it
+                        data = dict(data, **{k: v for k, v in private_sales(cfg).get(data.get("order"), {}).items()
+                                             if k not in ("ts", "shop", "order")})
                     buyer = str(data.get("buyer") or "")
                     amount = int(data.get("amount") or 0)
                     c["deals"] += 1

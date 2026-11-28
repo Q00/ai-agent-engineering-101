@@ -81,6 +81,39 @@ def first_round_seq(cfg):
     return (r4[0]["seq"] - 1) if r4 else rows[-1]["seq"]
 
 
+def unseal_ours(cfg, db, now):
+    """11-28 owner: our sales are sealed ("private": true in the checkout), so the public ledger row holds only order,
+    shop and a hash. The shop agent writes every sale it settles to state/sales_private.jsonl; fill our sealed rows
+    from it so every reader of market.db (pnl, status, depth, customers, selfcheck) still sees our own sales.
+    Rows stay marked "sealed" (the hash) and get "unsealed_from": "sales_private"."""
+    path = cfg["dir"] / "state" / "sales_private.jsonl"
+    if not path.exists():
+        return 0
+    mine = {}
+    for line in path.read_text(encoding="utf-8", errors="ignore").splitlines():
+        try:
+            r = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(r, dict) and r.get("order") and r.get("amount") is not None:
+            mine[r["order"]] = r
+    n = 0
+    for seq, data in db.execute("select seq, data from ledger where kind='settle' and ts>? and data like '%\"sealed\"%'"
+                                " and data not like '%\"amount\"%'", (now - 3 * 86400,)).fetchall():
+        d = json.loads(data)
+        r = mine.get(d.get("order"))
+        if not r:
+            continue
+        d.update({k: v for k, v in r.items() if k not in ("ts", "shop", "order", "sealed")})
+        d["item"] = d.get("item") or r.get("sku")
+        d["unsealed_from"] = "sales_private"
+        db.execute("update ledger set data=? where seq=?", (json.dumps(d, ensure_ascii=False), seq))
+        n += 1
+    if n:
+        db.commit()
+    return n
+
+
 def update(cfg, pages=40):
     """Read the ledger forward from the saved cursor, and take the 5-minute snapshots. Returns rows added."""
     db = connect(cfg)
@@ -104,6 +137,10 @@ def update(cfg, pages=40):
             if len(rows) < 500:
                 break
         now = time.time()
+        try:
+            unseal_ours(cfg, db, now)
+        except Exception as e:  # noqa: BLE001
+            print("market_db unseal", e, flush=True)
         if now - float(meta(db, "snap") or 0) >= SNAP_EVERY:
             _, shops, _ = S.fetch(f"{cfg['market']}/api/shops", timeout=30)
             if isinstance(shops, dict):
