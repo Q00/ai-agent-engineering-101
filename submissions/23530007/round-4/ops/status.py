@@ -866,6 +866,12 @@ def collect(cfg):
         status["scorecard"] = sc
     try:                                                                # user 11-27: one-glance tiles at the top of the app
         status["summary"] = summary_tiles(cfg, status)
+        # 11-28 15:30 owner ("어플과 실제 현금의 금액이 다른거같아"): the cash tile came from the last board snapshot (up to
+        # 10 min old) while the headline credits are the wallet read now; show the wallet in both, keep the board figure
+        a_ = status.get("agent") or {}
+        if a_.get("credits_basis") == "wallet" and isinstance(a_.get("credits"), (int, float)):
+            status["summary"]["cash_board"] = status["summary"].get("cash")
+            status["summary"]["cash"] = a_["credits"]
     except Exception as e:  # noqa: BLE001
         extra["errors"].append(f"summary: {type(e).__name__}: {e}")
     for key, fname, keys in (("investigation", "investigation.json", ("at", "why", "summary", "cost_usd", "ops")),
