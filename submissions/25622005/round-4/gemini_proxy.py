@@ -77,8 +77,14 @@ def pick(model, override=None):
 
 
 def token_param(body, is_gemini):
-    if not is_gemini and "max_tokens" in body:
-        body["max_completion_tokens"] = body.pop("max_tokens")
+    """OpenAI's reasoning models (gpt-6-luna) refuse max_tokens and any temperature/top_p but the default: the handler
+    sent temperature 0.1 and got 400 on all 11 calls 22:26-23:25 (2026-11-28), so every customer got the keyword
+    fallback."""
+    if not is_gemini:
+        if "max_tokens" in body:
+            body["max_completion_tokens"] = body.pop("max_tokens")
+        for k in ("temperature", "top_p"):
+            body.pop(k, None)
 HANDLER_MAX_TOKENS = int(os.environ.get("PROXY_HANDLER_MAX_TOKENS", "2048"))
 HANDLER_DEADLINE = float(os.environ.get("PROXY_HANDLER_DEADLINE", "20"))
 
