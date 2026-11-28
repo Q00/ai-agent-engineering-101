@@ -624,10 +624,15 @@ class Mind:
                          + "\n".join(f"- {n}: {d}" for n, (d, _) in self.app_tools.items()))
         parts.append("Your notes:\n" + self.notes())
         parts.append('Saved per-SKU sourcing inquiries (not purchase approvals):\n' + json.dumps(self.sourcing.summary(), ensure_ascii=False)[:4500] +
-                     '\nUse fixed source_request {action:list|get|update|save, id, to, sku, status, requirements, agreed_terms, blocker} '
-                     'to record progress. A missing requested SKU needs sourcing even when other products are in stock. '
-                     'If a customer named a product without a SKU, identify it from catalog, then source_request '
-                     '{action:save,to:<actual pending message id>,sku:<verified catalog SKU>}. '
+                     '\nUse fixed source_request {action:list|get|update|save|identify, id, to, sku, status, requirements, agreed_terms, blocker} '
+                     'to record progress. Named requests without SKUs are retained as needs_identification. '
+                     'For those, call market_snapshot {kind:catalog,match:<short product term>,source_request_id:<id>}, '
+                     'inspect candidates, then source_request {action:identify,id:<id>,sku:<matching SKU>}. '
+                     'A catalog candidate is not customer acceptance: check exact product type, quantity and quality, '
+                     'and never substitute a dryer for a washing machine or yogurt-coated nuts for yogurt. '
+                     'Empty search means no match for that query, not proof the whole category is unavailable. '
+                     'A missing requested SKU needs sourcing even when other products are in stock. '
+                     'For a request already saved without a SKU, use action identify after catalog lookup, rather than creating a second request. '
                      'Read restock and obtain a fresh wholesale_quote for that SKU when open. Ask the customer to confirm '
                      'requirements and feasible terms; do not close a missing-stock inquiry merely because you do not own it. '
                      'Use input_required while awaiting terms. A saved inquiry is not consent to purchase. '
@@ -693,6 +698,7 @@ class Mind:
                               and isinstance(e.data, dict) and e.data.get('stock_hash')), None)
         self.latest_stock_hash = snapshot_hash or self.latest_stock_hash
         offer_nudged = False
+        identification_nudged = False
         for n in range(steps):
             if time.time() > deadline:
                 break
@@ -738,6 +744,18 @@ class Mind:
             name = str(move.get("action"))
             args = move.get("args") if isinstance(move.get("args"), dict) else {}
             if name == "sleep":
+                unidentified = [r for r in self.sourcing.read()['requests'].values()
+                                if r['status'] == 'needs_identification' and not r.get('catalog_checked_at')]
+                if unidentified and not identification_nudged and n < steps-2 and deadline-time.time() > 30:
+                    identification_nudged = True
+                    messages.append({'role':'user','content':'Observation: named customer requests remain unidentified. '
+                        'Before waiting, use market_snapshot {kind:catalog,match:<short product term>,source_request_id:<id>} '
+                        'for one actual request, then inspect the returned candidates and source_request action identify. '
+                        'Do not invent a SKU or treat a category neighbor as the requested product. If this is spam, '
+                        'not a purchase inquiry or impossible, close it with a concrete reason. Requests: ' +
+                        json.dumps([{'id':r['id'],'text':r['messages'][-1]['text'][:400]} for r in unidentified[:2]],ensure_ascii=False)})
+                    self.step_log({'action':'named_request_identification_reminder','request_ids':[r['id'] for r in unidentified[:2]]})
+                    continue
                 if pending_offer and self.stock_offers.due(pending_offer):
                     if not offer_nudged and n < steps-2 and deadline-time.time() > 60:
                         offer_nudged = True
@@ -797,6 +815,8 @@ class Mind:
                         if name == 'wholesale_buy':
                             self.sourcing.preflight_buy(args)
                         tool_args = self.checkout_delivery.for_tool(args)
+                        if name == 'market_snapshot' and args.get('kind') == 'catalog' and args.get('source_request_id'):
+                            self.sourcing.update({'action':'get','id':args['source_request_id']})
                         if name == 'wholesale_quote':
                             selected_source = self.sourcing.preflight_quote(args)
                             if selected_source:
@@ -819,7 +839,13 @@ class Mind:
                             if isinstance(inventory, dict) and isinstance(inventory.get('units'), list):
                                 state_file = self.root / 'business_holds_v2.json'
                                 holds = mk_read(state_file, {'holds': []})
-                                self.sourcing.inventory(inventory['units'], {h['unit'] for h in holds.get('holds', [])}, inventory.get('restock'))
+                                blocked = {h['unit'] for h in holds.get('holds', [])}
+                                self.sourcing.inventory(inventory['units'], blocked, inventory.get('restock'))
+                                available = [u for u in inventory['units'] if u.get('unit') not in blocked and
+                                    (u.get('kind') != 'food' or isinstance(u.get('expires_at'),(int,float)) and u['expires_at'] > time.time())]
+                                out = dict(out, result=dict(out['result'],data=dict(inventory,units=available,
+                                    inventory_view='available units only; protected holds and expired food excluded',
+                                    excluded_unit_count=len(inventory['units'])-len(available))))
                         if forum_offer:
                             outcome = self.stock_offers.record(forum_offer, out)
                             self.step_log({'action': 'stock_offer_' + outcome, 'stock_hash': forum_offer})

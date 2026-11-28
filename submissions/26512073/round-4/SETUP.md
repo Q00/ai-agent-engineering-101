@@ -207,3 +207,11 @@ The active agent.json now sets llm.max_total_tokens to 0, which disables the ses
 ## Session call limit removed by request
 
 llm.max_calls and llm.max_total_tokens are now both 0, disabling both session limits while retaining usage logging. The launcher already defaults MaxModelCalls to 0. For normal runs use start_round4.ps1 -ModelDesk without -MaxModelCalls 20. An explicit positive override still imposes a limit. Previous limited-run instructions describe earlier tests. This configuration change does not restart the agent or improve the sourcing behavior by itself.
+
+## Named customer requests retained
+
+Previously only explicit SKU requests were saved. Incoming customer messages now retain their exact text as needs_identification even without a SKU. Non-purchase messages should be closed with a concrete reason. Catalog lookup with source_request_id records actual candidates; source_request action identify binds the chosen SKU. A missing/failed result cannot invent a product. Follow-ups in the same task stay attached after binding, and unresolved named requests can wake at a restock window. One bounded reminder asks for lookup before sleep; it does not autonomously choose, quote or buy.
+
+Public catalog inspection found 34 milk name matches and 19 yogurt name matches, but zero washing-machine name matches. The washing-machine/dryer category contains a dryer and clothing-care appliance; these are not automatically valid substitutes. Model selection and customer acceptance are still required. Catalog names alone do not prove suitable quality or stock.
+
+Authenticated inventory is still read for ownership/queue checks, but the model receives available units only, excluding protected holds and expired food. The goal also explains that a sent reply consumes its message ID. The full scripted test now starts with a product name, identifies it from mocked catalog, sources one simulated unit and delivers the signed checkout. All 73 offline tests pass; no live model, quote, purchase or settlement was attempted. The earlier missing-market-key test-fixture failure is preserved.

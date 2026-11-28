@@ -8,7 +8,7 @@ import threading
 import time
 
 SKU = re.compile(r'\bG[0-9a-f]{8}\b', re.I)
-ACTIVE = {'inquiry', 'needs_source', 'waiting_wholesale', 'quoted', 'needs_confirmation', 'verifying_inventory', 'purchased', 'stock_reserved', 'purchase_uncertain'}
+ACTIVE = {'needs_identification', 'inquiry', 'needs_source', 'waiting_wholesale', 'quoted', 'needs_confirmation', 'verifying_inventory', 'purchased', 'stock_reserved', 'purchase_uncertain'}
 _LOCKS = {}
 _LOCKS_GUARD = threading.Lock()
 
@@ -27,7 +27,7 @@ class SourcingQueue:
             raise ValueError('Invalid sourcing queue; preserve and inspect it')
         for key, request in state['requests'].items():
             if (not isinstance(request, dict) or request.get('id') != key or
-                not isinstance(request.get('sku'), str) or not SKU.fullmatch(request['sku']) or
+                (request.get('sku') is not None and (not isinstance(request['sku'], str) or not SKU.fullmatch(request['sku']))) or
                 request.get('status') not in ACTIVE | {'closed'} or not isinstance(request.get('messages'), list)):
                 raise ValueError('Invalid sourcing request; preserve and inspect it')
         return state
@@ -58,15 +58,25 @@ class SourcingQueue:
         with self.lock:
             state = self.read()
             ids = []
-            for sku in sorted(skus):
-                sender = getattr(event, 'claimed_sender', None)
+            sender = getattr(event, 'claimed_sender', None)
+            same_conversation = [r for r in state['requests'].values() if r['status'] in ACTIVE and
+                ((event.task and r.get('task_id') == event.task) or (not event.task and
+                 (r.get('customer') == sender if sender else r.get('customer_label') == event.frm)))]
+            if not skus and len(same_conversation) == 1:
+                skus = {same_conversation[0]['sku']}
+            # A customer's product words must survive even before a catalog SKU is known.
+            for sku in sorted(skus, key=str) if skus else [None]:
                 scope = event.task or sender or event.frm
                 request_id = 'src-' + hashlib.sha256(f'{scope}:{sku}'.encode()).hexdigest()[:20]
+                matching = [r for r in same_conversation if r['sku'] == sku]
+                if len(matching) == 1:
+                    request_id = matching[0]['id']
                 if state['requests'].get(request_id, {}).get('status') == 'closed':
                     request_id = 'src-' + hashlib.sha256(f'{scope}:{sku}:{event.id}'.encode()).hexdigest()[:20]
                 request = state['requests'].setdefault(request_id, {
                     'id': request_id, 'sku': sku, 'customer': sender, 'customer_label': event.frm,
-                    'task_id': event.task, 'created_at': time.time(), 'status': 'inquiry', 'messages': []})
+                    'task_id': event.task, 'created_at': time.time(),
+                    'status': 'inquiry' if sku else 'needs_identification', 'messages': []})
                 request['last_customer_at'] = time.time()
                 request['last_event_id'] = event.id
                 request['messages'] = (request['messages'] + [{'id': event.id, 'text': event.text[:2000]}])[-6:]
@@ -108,6 +118,13 @@ class SourcingQueue:
             for request in state['requests'].values():
                 if request['status'] not in ACTIVE:
                     continue
+                if name == 'market_snapshot' and args.get('kind') == 'catalog' and args.get('source_request_id') == request['id']:
+                    rows = result.get('data')
+                    if result.get('status') == 200 and isinstance(rows, list):
+                        request['catalog_checked_at'] = time.time()
+                        request['catalog_query'] = args.get('match')
+                        request['catalog_candidates'] = [{k:r.get(k) for k in ('sku','name','category','kind','list_price')}
+                            for r in rows if isinstance(r, dict) and isinstance(r.get('sku'),str) and SKU.fullmatch(r['sku'])][:20]
                 if (name == 'wholesale_quote' and args.get('sku') == request['sku'] and
                     (not args.get('source_request_id') or args['source_request_id'] == request['id']) and
                     request['status'] not in ('purchase_uncertain', 'verifying_inventory', 'purchased', 'stock_reserved')):
@@ -147,13 +164,26 @@ class SourcingQueue:
                 raise ValueError('Unknown sourcing request id')
             if action == 'get':
                 return {k: request.get(k) for k in ('id','sku','status','customer','task_id','requirements','agreed_terms',
-                                                   'quote','quoted_at','last_contact_result','contact_route','last_event_id','blocker')} | {
+                                                   'quote','quoted_at','last_contact_result','contact_route','last_event_id','blocker',
+                                                   'catalog_query','catalog_candidates','catalog_checked_at')} | {
                     'recent_messages': request.get('messages', [])[-2:]}
+            if action == 'identify':
+                sku = args.get('sku')
+                if request['status'] != 'needs_identification':
+                    raise ValueError('Only an unidentified request can be bound to a catalog SKU')
+                candidate = next((r for r in request.get('catalog_candidates',[]) if r['sku'] == sku), None)
+                if candidate is None:
+                    raise ValueError('Choose a SKU returned by market_snapshot catalog with this source_request_id')
+                request.update(sku=sku,status='inquiry',identified_product=candidate)
+                self.save(state)
+                return request
             if action != 'update':
                 raise ValueError('Use list, get or update')
             if args.get('status') is not None:
                 if args['status'] not in ACTIVE | {'purchased', 'closed'}:
                     raise ValueError('Invalid sourcing status')
+                if request['sku'] is None and args['status'] not in ('needs_identification','closed'):
+                    raise ValueError('Identify the product from catalog before advancing this request')
                 if request['status'] == 'purchase_uncertain' and args['status'] != 'purchase_uncertain':
                     raise ValueError('Uncertain payment needs verified reconciliation; do not clear it with a status flag')
                 if args['status'] in ('verifying_inventory', 'purchased', 'stock_reserved') and request['status'] != args['status']:
@@ -171,7 +201,8 @@ class SourcingQueue:
         with self.lock:
             return [{k: r.get(k) for k in ('id', 'sku', 'customer', 'task_id', 'last_event_id', 'status',
                                           'requested_sku_available', 'requirements', 'agreed_terms', 'contact_route', 'blocker')}
-                    | {'last_request': r['messages'][-1]['text'][:500] if r.get('messages') else ''}
+                    | {'last_request': r['messages'][-1]['text'][:500] if r.get('messages') else '',
+                       'catalog_candidates': r.get('catalog_candidates',[])[:5]}
                     for r in self.read()['requests'].values() if r['status'] in ACTIVE][-8:]
 
     def publication_key(self, request_id):
@@ -189,7 +220,7 @@ class SourcingQueue:
             state = self.read()
             due = []
             for r in state['requests'].values():
-                if r['status'] not in ('needs_source', 'waiting_wholesale') or r.get('notified_window') == window:
+                if r['status'] not in ('needs_identification', 'needs_source', 'waiting_wholesale') or r.get('notified_window') == window:
                     continue
                 if len(due) == 3:
                     break

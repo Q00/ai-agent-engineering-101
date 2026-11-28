@@ -85,9 +85,62 @@ class SourcingTests(unittest.TestCase):
 
     def test_named_product_can_be_bound_to_a_catalog_sku_after_lookup(self):
         event=kit.Event('a2a','buyer','Please quote that refrigerator',task='another-task',claimed_sender='buyer')
-        self.assertEqual(self.queue.capture(event),[])
-        ids=self.queue.capture(event,identified_sku='G87654321')
-        self.assertEqual(self.queue.read()['requests'][ids[0]]['messages'][0]['text'],event.text)
+        request_id=self.queue.capture(event)[0]
+        self.assertEqual(self.queue.read()['requests'][request_id]['status'],'needs_identification')
+        self.queue.observed_tool('market_snapshot',{'kind':'catalog','match':'refrigerator','source_request_id':request_id},
+            {'ok':True,'result':{'status':200,'data':[{'sku':'G87654321','name':'refrigerator'}]}})
+        self.queue.update({'action':'identify','id':request_id,'sku':'G87654321'})
+        self.assertEqual(self.queue.read()['requests'][request_id]['messages'][0]['text'],event.text)
+        followup=kit.Event('a2a','buyer','Yes, one unit at that price',task='another-task',claimed_sender='buyer')
+        self.assertEqual(self.queue.capture(followup),[request_id])
+
+    def test_named_request_survives_reply_restart_and_restock_without_a_sku(self):
+        event=kit.Event('a2a','buyer','Need milk with at least 48 hours shelf life',task='named-milk')
+        request_id=self.queue.capture(event)[0]
+        restart=type(self.queue)(self.root)
+        self.assertEqual(restart.update({'action':'get','id':request_id})['status'],'needs_identification')
+        self.assertIn(request_id,[r['id'] for r in restart.due_at_window({'open':True,'opens_at':300})])
+        with self.assertRaisesRegex(ValueError,'returned by'):
+            restart.update({'action':'identify','id':request_id,'sku':'G00000000'})
+        with self.assertRaisesRegex(ValueError,'Identify'):
+            restart.update({'action':'update','id':request_id,'status':'needs_source'})
+
+    def test_failed_or_empty_catalog_does_not_invent_a_product(self):
+        event=kit.Event('a2a','buyer','Need a washing machine',task='washer')
+        request_id=self.queue.capture(event)[0]
+        self.queue.observed_tool('market_snapshot',{'kind':'catalog','match':'washer','source_request_id':request_id},
+            {'ok':True,'result':{'status':200,'data':[]}})
+        self.assertEqual(self.queue.update({'action':'get','id':request_id})['catalog_candidates'],[])
+        with self.assertRaisesRegex(ValueError,'returned by'):
+            self.queue.update({'action':'identify','id':request_id,'sku':'G00000000'})
+
+    def test_sleep_gets_one_catalog_reminder_and_inventory_hides_held_stock(self):
+        wallet=kit.maroo.Wallet.generate()
+        captured=[]
+        def call(name,args):
+            if args['kind']=='catalog':return {'ok':True,'result':{'status':200,'data':[]}}
+            return {'ok':True,'result':{'status':200,'data':{'units':[
+                {'unit':'held','sku':'G12345678','kind':'goods'},
+                {'unit':'expired','sku':'G12345678','kind':'food','expires_at':1},
+                {'unit':'available','sku':'G87654321','kind':'goods'}]}}}
+        toolbox=types.SimpleNamespace(tools={'market_snapshot':{}},listing=lambda:'snapshot',call=call)
+        mind=kit.Mind(self.root,{'max_steps':10},None,toolbox,{'name':'offline','market':'https://offline.invalid','addresses':{'shop':wallet.address}},['shop'])
+        (self.root/'business_holds_v2.json').write_text(json.dumps({'version':2,'holds':[{'unit':'held','status':'unresolved'}]}),encoding='utf-8')
+        event=mind.deliver(kit.Event('a2a','buyer','Need milk, 48 hours shelf life',task='milk'))
+        source_id=event.sourcing_request_ids[0]
+        moves=iter([{'action':'sleep','args':{}},
+                    {'action':'market_snapshot','args':{'kind':'catalog','match':'milk','source_request_id':source_id}},
+                    {'action':'market_snapshot','args':{'kind':'inventory'}},
+                    {'action':'sleep','args':{}}])
+        def complete(messages):
+            captured.append(messages[-1]['content'])
+            return json.dumps(next(moves))
+        mind.model=types.SimpleNamespace(complete=complete)
+        with patch.object(kit,'log'):mind.run_once([event])
+        self.assertIn('named customer requests remain unidentified',captured[1])
+        inventory=json.loads(captured[3].removeprefix('Observation: '))['result']['data']
+        self.assertEqual([u['unit'] for u in inventory['units']],['available'])
+        self.assertEqual(inventory['excluded_unit_count'],2)
 
     def test_quote_age_includes_network_time(self):
         response={'quote':'slow','total':1000,'expires_in':120,'units':[]}
@@ -190,6 +243,7 @@ class SourcingTests(unittest.TestCase):
         def request(method,url,**kwargs):
             path=str(url).removeprefix(market)
             if method=='GET' and path=='/api/inventory':data={'units':list(units),'restock':dict(window),'balance':5000000};status=200
+            elif method=='GET' and path=='/api/catalog':data=[{'sku':'G12345678','name':'Example refrigerator','kind':'goods'}];status=200
             elif method=='GET' and path=='/api/restock':data=dict(window);status=200
             elif method=='GET' and path=='/api/chain':data={'credit_wei':1,'market_address':'0x'+'1'*40};status=200
             elif method=='POST' and path=='/api/supply':
@@ -218,9 +272,11 @@ class SourcingTests(unittest.TestCase):
             mind.run_once(events)
         def action(name,**args):return {'action':name,'args':args}
         with contextlib.chdir(self.root),patch('httpx.get',side_effect=lambda url,**kw:request('GET',url,**kw)),patch('httpx.post',side_effect=lambda url,**kw:request('POST',url,**kw)),patch.object(kit,'log'):
-            inquiry=mind.deliver(kit.Event('a2a','buyer','Need one B-grade G12345678. Can you source it?',task='flow-task'))
+            inquiry=mind.deliver(kit.Event('a2a','buyer','Need one B-grade Example refrigerator. Can you source it?',task='flow-task'))
             source_id=inquiry.sourcing_request_ids[0]
-            cycle([action('market_snapshot',kind='inventory'),
+            cycle([action('market_snapshot',kind='catalog',match='refrigerator',source_request_id=source_id),
+                   action('source_request',action='identify',id=source_id,sku='G12345678'),
+                   action('market_snapshot',kind='inventory'),
                    action('reply',to=inquiry.id,text='Wholesale is closed. Can you wait and accept B grade, price 1500, no installation or warranty?',state='input_required'),
                    action('sleep',seconds=60)],[inquiry])
             self.assertEqual(inquiry.answer['state'],'input_required')
@@ -241,7 +297,7 @@ class SourcingTests(unittest.TestCase):
                    action('issue_checkout',source_request_id=source_id,unit='sourced-unit',sku='G12345678',price=1500,extra_cost=0,warranty_hours=0),
                    send_checkout,action('sleep',seconds=60)],[confirm])
             self.assertEqual(len(payments),1)
-            self.assertEqual(calls,['market_snapshot','wholesale_quote','wholesale_buy','market_snapshot','issue_checkout'])
+            self.assertEqual(calls,['market_snapshot','market_snapshot','wholesale_quote','wholesale_buy','market_snapshot','issue_checkout'])
             token=confirm.answer['data']['checkout_jwt']
             payload=kit.mk.jwt_payload(token,wallet.address)
             self.assertEqual((payload['item'],payload['unit'],payload['price'],payload['shop_url']),('G12345678','sourced-unit',1500,shop_url))

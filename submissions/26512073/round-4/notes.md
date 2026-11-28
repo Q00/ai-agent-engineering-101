@@ -70,3 +70,5 @@ Operator/Codex 2026-11-26 sourcing correction: other stock must not prevent sour
 Operator/Codex maintenance: final per-SKU sourcing regressions passed 69/69, including reserved-checkout and payment-callback protection. No live purchases or model calls made for this change. Restart and supervised settlement remain pending.
 
 Operator/Codex review: 23:34:18 shutdown entered KeyboardInterrupt handler, not usage-limit pause; origin unknown. Scripted customer flow passed with real tool code, mocked HTTP/payment and an ephemeral signing wallet. All 70 offline regressions passed; two fixture-selection assertion failures preserved. No live purchase or settlement established.
+
+Codex-assisted maintenance: retained named requests before SKU lookup, one identification reminder before waiting, catalog-evidence binding and conversation continuity. Filtered protected/expired units from model inventory view. 73 offline regressions passed, including a named-product simulated sourcing-to-checkout flow. No live payments or model calls. Needs restart and supervised live validation.

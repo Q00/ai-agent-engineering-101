@@ -1,0 +1,22 @@
+{
+  "checked_at": "20261128T042939Z",
+  "tests_passed": 73,
+  "test_log": "named-sourcing-tests-20261128T042939Z.txt",
+  "root_cause": "Only explicit SKU requests were persisted; product-name inquiries could disappear after replies.",
+  "changes": [
+    "needs_identification persistence",
+    "catalog result binding by source_request_id",
+    "one bounded pre-sleep lookup reminder",
+    "same-task follow-up continuity",
+    "available-only model inventory"
+  ],
+  "live_public_catalog_gets": 1,
+  "live_quotes": 0,
+  "live_purchases": 0,
+  "live_model_calls": 0,
+  "limits": {
+    "max_calls": 0,
+    "max_total_tokens": 0
+  },
+  "remaining": "Restart and supervise actual customer choice, sourcing and market settlement; model behavior not established by scripted tests."
+}
