@@ -13,4 +13,14 @@ def test(run,kit):
  r2=run({'order':'o-s2','simulate':dict(ss,settle=dict(st,order='o-s2',buyer='손님2')),'reason':'satisfaction','policy':pol,'_now':2000},kit); assert not r2['ok'], r2
  assert not run({'order':'o-s3','simulate':dict(ss,settle=dict(st,order='o-s3',sku='X')),'reason':'satisfaction','policy':dict(pol,max_count=9),'_now':2000},kit)['ok']
  assert not run({'order':'o-s4','simulate':dict(ss,settle=dict(st,order='o-s4',buyer='손님4')),'reason':'satisfaction','policy':dict(pol,max_count=9),'_now':1000+25*3600},kit)['ok']
+ h='0x'+'aa'*32; od={'order':'o-u1','buyer':'손님9','ts':5000}; utx={'hash':h,'to':me,'from':payer,'value':hex(4781*10**15),'blockNumber':'0x1'}
+ us={'order':od,'settle':None,'used':None,'tx':utx,'receipt':{'status':'0x1'},'balance':5000000,'block_ts':5010,'credit_wei':10**15}
+ u1=run({'order':'o-u1','reason':'unsettled','tx_hash':h,'simulate':us},kit); assert u1['ok'] and u1['sent'] and u1['refund']==4781 and u1['to']==payer, u1
+ assert not run({'order':'o-u2','reason':'unsettled','tx_hash':h,'simulate':dict(us,order=dict(od,order='o-u2'))},kit)['ok']           # same tx: never twice
+ h2='0x'+'bb'*32
+ assert not run({'order':'o-u3','reason':'unsettled','tx_hash':h2,'simulate':dict(us,order=dict(od,order='o-u3'),tx=dict(utx,hash=h2),settle={'order':'o-u3'})},kit)['ok']   # settled: not this path
+ assert not run({'order':'o-u4','reason':'unsettled','tx_hash':h2,'simulate':dict(us,order=dict(od,order='o-u4'),tx=dict(utx,hash=h2),used={'order':'o-x'})},kit)['ok']   # tx paid another sale
+ assert not run({'order':'o-u5','reason':'unsettled','tx_hash':h2,'simulate':dict(us,order=dict(od,order='o-u5'),tx=dict(utx,hash=h2,to='0x'+'ef'*20))},kit)['ok']     # not to us
+ assert not run({'order':'o-u6','reason':'unsettled','tx_hash':h2,'simulate':dict(us,order=dict(od,order='o-u6'),tx=dict(utx,hash=h2),block_ts=5000+7200)},kit)['ok']  # far from the order
+ assert not run({'order':'o-u7','reason':'unsettled','tx_hash':h2,'simulate':dict(us,order=None,tx=dict(utx,hash=h2))},kit)['ok']                 # no order row
  s5=dict(sim,settle=dict(settle,amount=1500000,shop_fee=15210)); big=run({'order':'o-t5','simulate':s5},kit); assert not big['ok'] and big['ask_person']; assert run({'order':'o-t5','simulate':s5,'person_approved':True},kit)['ok']; pathlib.Path('state/refunds.test.json').unlink(missing_ok=True); return 'ok'

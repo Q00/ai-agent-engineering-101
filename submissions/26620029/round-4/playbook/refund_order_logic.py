@@ -47,11 +47,55 @@ def decide(order,settle,broken,tx,receipt,me,balance,args):
  ask=amount>AUTO_MAX or (balance is not None and amount>0.2*balance)
  if ask and not args.get('person_approved'):why.append("needs the person's approval in the mini app first (then call again with person_approved: true)")
  return amount,payer,why,ask
+UNSET_MAX=20000
+def scan_unsettled(order,txh,max_pages):
+ # the order row, any settle of that order, and any settle paid by this tx (then it is not unsettled)
+ last=httpx.get(f'{M}/api/ledger',params={'after':-1},timeout=30).json(); top=last[-1]['seq'] if last else 0; od=st=used=None
+ for k in range(1,max_pages+1):
+  for e in httpx.get(f'{M}/api/ledger',params={'after':max(top-500*k,0)},timeout=60).json()[:500]:
+   d=e.get('data') or {}
+   if e.get('round')!=4: continue
+   if e['kind']=='settle' and (d.get('tx_hash') or '').lower()==txh: used=dict(d,seq=e['seq'])
+   if d.get('order')!=order: continue
+   if e['kind']=='order': od=dict(d,ts=e['ts'])
+   elif e['kind']=='settle': st=d
+  if od or top-500*k<=0: break
+ return od,st,used
+def unsettled(order,args,kit,p,done):
+ # 11-29 05:00: a customer paid on chain but the market refused the checkout (unit_in_stock), so no sale was settled.
+ # Return exactly what that tx sent, to the wallet that sent it, once, after checking the tx paid this shop and no settle used it.
+ txh=str(args.get('tx_hash','')).strip().lower(); me=kit.address('shop'); why=[]
+ if not (txh.startswith('0x') and len(txh)==66): return {'ok':False,'why':['give the payment tx hash (0x..., 66 characters) the customer sent']}
+ if any((v.get('src_tx') or '').lower()==txh for v in done.values()): return {'ok':False,'why':['this payment was already refunded: never send twice']}
+ sim=args.get('simulate') if kit.testing else None
+ if sim: od,st,used,tx,rc,cw,balance,bts=sim.get('order'),sim.get('settle'),sim.get('used'),sim.get('tx'),sim.get('receipt'),sim.get('credit_wei',10**15),sim.get('balance'),sim.get('block_ts')
+ else:
+  od,st,used=scan_unsettled(order,txh,int(args.get('max_pages',8))); tx=rpc('eth_getTransactionByHash',[txh]); rc=rpc('eth_getTransactionReceipt',[txh]) if tx else None
+  cw=int(httpx.get(f'{M}/api/chain',timeout=15).json()['credit_wei']); balance=int(rpc('eth_getBalance',[me,'latest']),16)//10**15
+  b=rpc('eth_getBlockByNumber',[tx['blockNumber'],False]) if tx and tx.get('blockNumber') else None; bts=int(b['timestamp'],16) if b else None
+ if not od: why.append('no such order on the Round 4 ledger')
+ if st: why.append('this order was settled (a sale): use the normal refund path')
+ if used: why.append('that tx paid a settled sale %s'%used.get('order'))
+ if not tx: why.append('the tx was not found on chain')
+ else:
+  if (tx.get('to') or '').lower()!=me.lower(): why.append("that tx did not go to this shop's wallet")
+  if (rc or {}).get('status')!='0x1': why.append('that tx did not succeed')
+  if od and bts and abs(bts-float(od['ts']))>3600: why.append('that tx is not within an hour of the order')
+ amount=int(int((tx or {}).get('value','0x0'),16)//cw); to=(tx or {}).get('from')
+ if amount<=0: why.append('nothing to refund')
+ ask=amount>UNSET_MAX or (balance is not None and amount>0.2*balance)
+ if ask and not args.get('person_approved'): why.append("needs the person's approval in the mini app first")
+ out={'order':order,'refund':amount,'to':to,'balance':balance,'ask_person':ask,'kind':'unsettled'}
+ if why or args.get('dry_run'): return dict(out,ok=not why,why=why,sent=False)
+ done[order]={'status':'sending','refund':amount,'to':to,'ts':time.time(),'kind':'unsettled','buyer':(od or {}).get('buyer'),'src_tx':txh}; p.parent.mkdir(parents=True,exist_ok=True); p.write_text(json.dumps(done,ensure_ascii=False,indent=1))
+ tx_hash=kit.pay(to,amount*cw,hashlib.sha256(f'refund:{order}:{txh}'.encode()).hexdigest(),role='shop'); done[order]=dict(done[order],status='sent',tx_hash=tx_hash); p.write_text(json.dumps(done,ensure_ascii=False,indent=1))
+ return dict(out,ok=True,sent=True,tx_hash=tx_hash,reply=f'결제가 거절된 주문 {order}에 보내신 {amount:,} 크레딧을 보내신 지갑으로 돌려드렸습니다. tx {tx_hash}')
 def run(args,kit):
  order=str(args.get('order','')).strip()
  if not order.startswith('o-'):return {'ok':False,'why':['give the order id (o-...) from the customer receipt']}
  p=pathlib.Path('state/refunds.test.json' if kit.testing else REC); done=json.loads(p.read_text()) if p.exists() else {}
  if order in done:return {'ok':False,'already':done[order],'why':['this order was already refunded (or a refund was started): never send twice']}
+ if args.get('reason')=='unsettled': return unsettled(order,args,kit,p,done)
  me=kit.address('shop'); sim=args.get('simulate') if kit.testing else None
  if sim:settle,broken,tx,receipt,balance=sim['settle'],sim.get('broken'),sim.get('tx'),sim.get('receipt'),sim.get('balance')
  else:
