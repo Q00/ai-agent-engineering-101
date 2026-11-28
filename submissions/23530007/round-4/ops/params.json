@@ -1462,7 +1462,14 @@
       "Ga1c3b24e": 1,
       "G4426cc8a": 1
     },
-    "extra": {},
+    "extra": {
+      "G5c96ee78": 1,
+      "Gd0204ca5": 1,
+      "Ge0830546": 1,
+      "G5e1cf31d": 1,
+      "G36ca7485": 1,
+      "G78043c87": 1
+    },
     "no_buy": [
       "G006670f7",
       "G0132317a",
@@ -1623,7 +1630,8 @@
       "G1c7f9a1d": "none sold 48h, held 0, asked 1/24h"
     },
     "at": 1795883162,
-    "_doc": "ops/depth.py: hold more of the best sellers than any rival; extra = the owner's fixed small holdings; no_buy = slow lines held back (slow) + the owner's (no_buy_owner); other keys (e.g. extra_paused) are kept"
+    "_doc": "ops/depth.py: hold more of the best sellers than any rival; extra = the owner's fixed small holdings; no_buy = slow lines held back (slow) + the owner's (no_buy_owner); other keys (e.g. extra_paused) are kept",
+    "extra_why_1129": "owner 11-29 01:55 (1번): asked often, held 0 (12 h askers: tofu 41, milk 39, apple 22, bread 15; yogurt market 36/24 h): one unit each - 사토노유키 두부, 연두부, 맛있는우유 GT 200ml, 그릭요거트, 사과 2kg, 단팥빵"
   },
   "experiments": {},
   "member": {
@@ -1949,5 +1957,36 @@
     "one_checkout": true,
     "_one_checkout_why": "owner 11-28 14:20: replies with 3+ checkouts converted 2.9% per checkout vs 21% with one (12 h, 2,009 checkouts); customers then say the signature does not match. true = data carries one checkout (item 1 or the number the customer chose), other items as numbered text; false = old behaviour"
   },
-  "_forum_rotation_why": "owner 11-28 14:45 '응 그 문안으로 번갈아 올려줘': the latest 25 forum posts turn over in 2.7 min, so each post reaches few customers; alternate the appliance sign (core_text) with the food sign (text, '[yms979] 장날 장보기: …') so different households see us | 17:00 owner '가전좀 더 잘 팔리게 해봐': appliance askers fell 25 -> 13 and fridge checkouts 14 -> 1 in 2 h after alternating; now appliance sign twice for each food sign"
+  "_forum_rotation_why": "owner 11-28 14:45 '응 그 문안으로 번갈아 올려줘': the latest 25 forum posts turn over in 2.7 min, so each post reaches few customers; alternate the appliance sign (core_text) with the food sign (text, '[yms979] 장날 장보기: …') so different households see us | 17:00 owner '가전좀 더 잘 팔리게 해봐': appliance askers fell 25 -> 13 and fridge checkouts 14 -> 1 in 2 h after alternating; now appliance sign twice for each food sign",
+  "forum_focus_rotation_by_hour": [
+    {
+      "from": 5,
+      "to": 14,
+      "rotation": [
+        "core_text",
+        "core_text",
+        "text"
+      ]
+    },
+    {
+      "from": 14,
+      "to": 22,
+      "rotation": [
+        "core_text",
+        "text"
+      ]
+    },
+    {
+      "from": 22,
+      "to": 5,
+      "rotation": [
+        "text",
+        "text",
+        "core_text"
+      ]
+    }
+  ],
+  "_forum_by_hour_why": "owner 11-29 01:55: appliance sales by KST hour (72 h): 05-14 most, 22-04 almost none -> appliance sign 2:1 in the morning, 1:1 afternoon/evening, food 2:1 at night",
+  "price_hold_seconds": 1800,
+  "_price_hold_why": "owner 11-29 01:55 (2번): forum complaint '김치 9,090 -> 9,380'; a quoted price holds 30 min for the same SKU/grade (price tool lock), separate from hold_seconds (unit reservation, stays 240)"
 }

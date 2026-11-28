@@ -511,6 +511,17 @@ def update(cfg, ctx=None, dry=False):
                 new.setdefault(s_, 0)
                 keep_orders.add(s_)
         new = flow_targets(c, new, params)
+        # 11-29 02:00: flow_targets re-sizes every SKU from sales, which dropped the owner's fixed extras (asked-for
+        # tofu, milk, apple, bread held 0); depth.extra keeps that many FRESH (A/B) units after it
+        try:
+            inv_ = ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
+            h_, f_ = Counter(u.get("sku") for u in inv_), Counter(u.get("sku") for u in inv_ if str(u.get("grade") or "")[:1] in ("A", "B"))
+            for s_, q_ in extra.items():
+                if isinstance(q_, int) and q_ > 0:
+                    new[s_] = max(new.get(s_, 0), h_[s_] + max(0, q_ - f_[s_]))
+                    keep_orders.add(s_)
+        except Exception as e:  # noqa: BLE001
+            print("depth extra", e)
         nb_new = [x for x in nb_new if x not in keep_orders]        # an ordered item is never held back as slow
     # 11-28 14:00: a big-ticket line moves on any change (the owner cut the fridge to 3 at 12:50, the stored target stayed
     # 5 because the change was under 3 units, and restock kept buying 400k fridges)

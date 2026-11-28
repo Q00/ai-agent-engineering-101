@@ -118,6 +118,19 @@ def _days(left_h):
     return "" if left_h is None else (f"({int(left_h // 24)}일)" if left_h >= 48 else f"({int(left_h)}시간)")
 
 
+def rotation_now(P, now):
+    """11-29 01:55 (owner '응 1 2 3 다 진행해줘', 3번): appliances sold 05-14 KST and almost never 22-04, so the sign
+    rotation follows the hour: params forum_focus_rotation_by_hour = [{"from": h0, "to": h1, "rotation": [...]}, ...]
+    (KST, to exclusive, may wrap past midnight); no match or no table -> forum_focus_rotation."""
+    h = time.gmtime(now + 9 * 3600).tm_hour
+    for r in P.get("forum_focus_rotation_by_hour") or []:
+        a, b = int(r.get("from", 0)), int(r.get("to", 24))
+        if (a <= h < b) if a < b else (h >= a or h < b):
+            if r.get("rotation"):
+                return r["rotation"]
+    return P.get("forum_focus_rotation") or ["ab_text", "text", "ab_mix"]
+
+
 def build(cfg, now=None):
     """Review 11-27 23:40. Every price printed here is the policy price of the unit named (policy_price), so the sign no
     longer feeds on its own locked quotes. Texts:
@@ -261,7 +274,7 @@ def build(cfg, now=None):
            # sku -> A/B price each text prints; the sign tool saves the posted map and the handler holds quotes at or
            # under it for params.forum_price_lock minutes (C prices are not locked through an A/B post)
            "price_map": {"text": pm_text, "ab_text": pm_ab, "ab_mix": pm_mix, "core_text": pm_core},
-           "rotation": P.get("forum_focus_rotation") or ["ab_text", "text", "ab_mix"],
+           "rotation": rotation_now(P, now),
            "items": [{"sku": k, "name": names.get(k), "short": ab[k]["name"], "price": ab[k]["price"], "grade": ab[k]["grade"], "due": due_n[k]} for k in by_need[:8]],
            "payday": bool(vil.get("payday")), "market_day": bool(vil.get("market_day"))}
     q = cfg["dir"] / "state" / "forum_focus.json"
