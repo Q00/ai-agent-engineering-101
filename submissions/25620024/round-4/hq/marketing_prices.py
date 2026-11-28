@@ -571,7 +571,8 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
                 or (r.get("last_3h") or 0) < 0.5 * (r.get("prev_3h") or 0): continue
         for c in (r.get("candidates") or [])[:1]:         # the SKU the market buys most; with that one barred the next is not what they ask for (tofu: a five-pack)
             sk, lpz = c.get("sku"), c.get("list_price") or 0
-            if not (c.get("sales_24h") and c.get("median_price_24h") and 0 < lpz <= 30000) or sk in taken or int((stock or {}).get(sk, 0)) > 0: continue
+            # three market sales in a day, not one: a single sale at list price (a bun at 10,900) is not a market price
+            if not ((c.get("sales_24h") or 0) >= int(pb.get("min_market_sales", 3)) and c.get("median_price_24h") and 0 < lpz <= 30000) or sk in taken or int((stock or {}).get(sk, 0)) > 0: continue
             if sk in last_b and now - last_b[sk] < 6 * 3600 and not any(k == sk and ts_ > last_b[sk] for ts_, k, _g, _n in sold_): continue
             hi = int(min(lpz * 0.70, 0.95 * (c["median_price_24h"] * 0.97 * 0.99 - 210) - GAS_SHARE))
             if hi > int(lpz * C_UNDER):
