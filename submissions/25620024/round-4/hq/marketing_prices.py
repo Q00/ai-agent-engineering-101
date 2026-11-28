@@ -542,6 +542,56 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
                           "no_hold": True,                 # 11-28 09:44 the branch manager held this line as 'not a focus SKU': the owner's approval is not its to undo
                           "expected_unit_cost": int(lpz * 0.5), "market_median": med_of.get(sku), "sold_6h": 0, "expected_margin": None,
                           "why": f'trial (owner): one unit at {bands[0]}, never a C-priced quote; sold {tsold} of {tb} since it began'})
+    # Forum-first buying (policy.stock.prebuy, owner 11-29): not what a customer missed at our counter an hour ago, but what
+    # the market's customers ask the forum for now, on the shelf before they come. From hq/demand_radar.json: a food family we
+    # hold none of, 5+ customers in six hours, not cooling (last 3 h at least half of the 3 h before), a SKU the market sells
+    # (so there is a price), list <= 30,000, not on no_buy. Most asked first, then the longer shelf life. Two SKUs a window,
+    # one unit each, under its own window and day limits. A unit that did not sell is not bought again for six hours.
+    # The list is always written to the plan (prebuy_candidates); lines are added only when prebuy.on is true.
+    pb, prebuy = st.get("prebuy") or {}, []
+    try:
+        rad = json.loads((root / "hq" / "demand_radar.json").read_text(encoding="utf-8"))
+        rows_ = rad.get("families", []) if rad.get("updated", 0) > now - 3600 else []
+    except (OSError, ValueError): rows_ = []
+    try: pbs = set(json.loads((root / "hq" / "prebuy_state.json").read_text(encoding="utf-8")).get("skus", []))
+    except (OSError, ValueError): pbs = set()
+    last_b, day_spent = {}, 0
+    try:
+        for line in (root / "data" / "book.jsonl").read_text(encoding="utf-8").splitlines()[-4000:]:
+            if '"bought"' in line:
+                r = json.loads(line)
+                if r.get("type") == "supply" and r.get("status") == "bought" and r.get("sku") in pbs:
+                    last_b[r["sku"]] = max(last_b.get(r["sku"], 0), r.get("ts", 0))
+                    if r.get("ts", 0) > now - 86400: day_spent += int(float(r.get("credits") or 0))
+        sold_ = json.loads((root / "hq" / "cash_state.json").read_text(encoding="utf-8")).get("sold", [])
+    except (OSError, ValueError): sold_ = []
+    taken = set(st.get("no_buy") or []) | set(pb.get("exclude") or []) | set(focus) | set(st.get("trial_skus") or {}) | {i["sku"] for i in items}
+    for r in rows_:
+        if r.get("kind") != "food" or r.get("our_units") or r.get("mismatch") or (r.get("people_6h") or 0) < int(pb.get("people_6h", 5)) \
+                or (r.get("last_3h") or 0) < 0.5 * (r.get("prev_3h") or 0): continue
+        for c in (r.get("candidates") or [])[:1]:         # the SKU the market buys most; with that one barred the next is not what they ask for (tofu: a five-pack)
+            sk, lpz = c.get("sku"), c.get("list_price") or 0
+            if not (c.get("sales_24h") and c.get("median_price_24h") and 0 < lpz <= 30000) or sk in taken or int((stock or {}).get(sk, 0)) > 0: continue
+            if sk in last_b and now - last_b[sk] < 6 * 3600 and not any(k == sk and ts_ > last_b[sk] for ts_, k, _g, _n in sold_): continue
+            hi = int(min(lpz * 0.70, 0.95 * (c["median_price_24h"] * 0.97 * 0.99 - 210) - GAS_SHARE))
+            if hi > int(lpz * C_UNDER):
+                prebuy.append({"sku": sk, "name": str(c.get("name"))[:40], "family": r["family"], "people_6h": r["people_6h"], "people_now": r.get("people_now"),
+                               "shelf_hours": c.get("shelf_hours"), "list_price": lpz, "market_median": c["median_price_24h"], "market_sales_24h": c["sales_24h"],
+                               "band": [int(lpz * C_UNDER), hi]})
+                taken.add(sk)
+            break
+    prebuy.sort(key=lambda x: (-x["people_6h"], -(x["shelf_hours"] or 0)))
+    spent_pb = 0
+    for x in (prebuy if pb.get("on") else []):
+        hi = x["band"][1]
+        if sum(1 for i in items if str(i.get("why", "")).startswith("prebuy")) >= int(pb.get("skus_per_window", 2)): break
+        if spent_pb + hi > int(pb.get("max_per_window", 25000)) or day_spent + spent_pb + hi > int(pb.get("max_per_day", 150000)) or total + hi > cap_window:
+            skipped[x["sku"]] = f'prebuy: over the window or day limit (day {day_spent + spent_pb:,} of {int(pb.get("max_per_day", 150000)):,})'; continue
+        spent_pb += hi; total += hi; pbs.add(x["sku"])
+        items.append({"sku": x["sku"], "name": x["name"], "qty": 1, "want": 1, "bands": [x["band"]], "caps": {"A": hi, "B": hi}, "max_unit_cost": hi, "top_up": True, "no_hold": True,
+                      "expected_unit_cost": int(x["list_price"] * 0.5), "market_median": x["market_median"], "sold_6h": 0, "expected_margin": None,
+                      "why": f'prebuy (forum): {x["people_6h"]} customers asked for {x["family"]} in six hours and we hold none; one unit at {x["band"]}, never a C-priced quote'})
+    if pb.get("on"): (root / "hq" / "prebuy_state.json").write_text(json.dumps({"skus": sorted(pbs)}), encoding="utf-8")
     for t in ([] if focus else ranked):
         lp = t.get("list_price") or 0
         if t["sku"] in (st.get("no_buy") or []):         # policy.stock.no_buy: sold at or under cost on this market (owner's rule: cash first)
@@ -607,7 +657,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
                            "already_spent_6h": int(bought6), "this_plan": int(total), "shelf_can_bring_6h": int(servable), "cash_round_in_6h": int(cash_round + servable - total)}, "max_stock_cost": int(st.get("max_stock_cost", 600000)),
             "gap_seconds": 11, "held_by_ledger": sorted(held), "event_within_2h": bool(event), "depth": depth, "event_extra": extra,
             # safe mode (hq/lifeline.py): serving is broken and could not be put back; nothing is bought until it answers again
-            "safe_mode": (root / "hq" / "safe_mode.json").exists(), "items": [] if (root / "hq" / "safe_mode.json").exists() else items}
+            "safe_mode": (root / "hq" / "safe_mode.json").exists(), "prebuy_on": bool(pb.get("on")), "prebuy_candidates": prebuy, "prebuy_day_spent": day_spent, "items": [] if (root / "hq" / "safe_mode.json").exists() else items}
 
 
 if __name__ == "__main__":
