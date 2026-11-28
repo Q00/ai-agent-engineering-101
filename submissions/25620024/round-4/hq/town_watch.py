@@ -95,6 +95,14 @@ def post_timer(root, market, name, now):
     with urllib.request.urlopen(urllib.request.Request(f"{market}/api/shops", headers={"user-agent": "amazone-hq-town"}), timeout=20) as r: shops = json.load(r)
     me = [s for s in (shops if isinstance(shops, list) else shops.get("shops", [])) if s.get("name") == name]
     if not me: return "not on the shop list"
+    # cron fires on the minute and the forum allows a post every 300 s: every third round came a fraction of a second early
+    # and got a 429 (07:15). Wait out what is left of the five minutes when it is under a minute.
+    try:
+        last = max((float(json.loads(l).get("ts") or 0) for l in (root / "data" / "book.jsonl").read_text(encoding="utf-8").splitlines()[-200:] if '"forum_post"' in l), default=0)
+        left = last + 303 - time.time()
+        if 0 < left < 60: time.sleep(left)
+    except (OSError, ValueError): pass
+    now = time.time()
     nonce = secrets.token_hex(8)
     (root / "hq" / "post_ticket.json").write_text(json.dumps({"nonce": nonce, "ts": int(now)}), encoding="utf-8")
     body = {"jsonrpc": "2.0", "id": 1, "method": "SendMessage", "params": {"message": {"messageId": uuid.uuid4().hex, "role": "ROLE_USER",
