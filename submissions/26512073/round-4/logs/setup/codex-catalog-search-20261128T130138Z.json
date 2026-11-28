@@ -1,0 +1,20 @@
+{
+  "actor": "Codex coding assistant, not the market model",
+  "candidate": {
+    "name": "market_snapshot",
+    "description": "Codex-assisted search repair. Read inventory/demand/catalog/restock/supply-prices by kind. Catalog match searches exact SKU/model number first, then normalized product words; at most 20 candidates with match_count. source_request_id associates read evidence. Verify actual product type; no automatic category substitutes. No payments.",
+    "permission": {
+      "network": [
+        "market.ourolabs.ai"
+      ],
+      "identity": [
+        "shop"
+      ],
+      "timeout": 15
+    },
+    "logic": "\nimport httpx,re,unicodedata\nPATHS={'inventory','demand','catalog','restock','supply-prices'}\ndef normalize(text):\n    return ''.join(c for c in unicodedata.normalize('NFKC',str(text)).casefold() if c.isalnum())\ndef filtered(rows,q):\n    if not isinstance(q,str) or not q.strip(): return rows\n    query=normalize(q)\n    exact=[r for r in rows if normalize(r.get('sku',''))==query]\n    if exact:return exact\n    models=re.findall(r'\\b(?=[a-z0-9-]*[a-z])(?=[a-z0-9-]*\\d)[a-z0-9-]{5,}\\b',q.casefold())\n    if models:\n        # Exact model tokens outrank surrounding brand/specification words.\n        return [r for r in rows if all(normalize(m) in normalize(r.get('name','')) for m in models)]\n    direct=[r for r in rows if query in normalize(r.get('name',''))]\n    if direct:return direct\n    words=[normalize(w) for w in q.split() if len(normalize(w))>=2]\n    return [r for r in rows if words and all(w in normalize(r.get('name','')) for w in words)]\ndef run(args,kit):\n    kind=args.get('kind','inventory')\n    if kind not in PATHS:return {'error':'bad kind'}\n    headers={'authorization':'Bearer '+kit.token('shop')} if kind=='inventory' else {}\n    response=httpx.get('https://market.ourolabs.ai/api/'+kind,headers=headers,timeout=8)\n    data=response.json()\n    result={'status':response.status_code,'data':data}\n    if kind=='catalog' and isinstance(data,list) and args.get('match'):\n        matches=filtered(data,args['match'])\n        result.update(data=matches[:20],catalog_search={'query':args['match'],'match_count':len(matches),\n            'returned':min(20,len(matches)),'truncated':len(matches)>20,\n            'notice':'Candidates only. Verify product type/specification with buyer; category neighbors are not substitutes. Empty means this query did not match.'})\n    return result\n",
+    "test": "\nfrom unittest.mock import patch\nimport httpx\ndef test(run,kit):\n    rows=[{'sku':'G58b20aad','name':'LG G4 27G411BW 27-inch monitor','category':'Monitors'},\n          {'sku':'G11111111','name':'Samsung DV90TA040TE dryer','category':'Washing machines/dryers'},\n          {'sku':'G22222222','name':'Other monitor','category':'Monitors'}]\n    search=run.__globals__['filtered']\n    assert search(rows,'LG G4 27G411BW monitor')[0]['sku']=='G58b20aad'\n    assert search(rows,'27g411bw')[0]['sku']=='G58b20aad'\n    assert search(rows,'G58B20AAD')[0]['sku']=='G58b20aad'\n    assert search(rows,'washing machine')==[]\n    assert len(search(rows,'monitor'))==2\n    def send(client,request,**kwargs):\n        assert request.method=='GET' and request.url.path=='/api/catalog'\n        assert 'authorization' not in request.headers\n        return httpx.Response(200,json=rows,request=request)\n    with patch.object(httpx.Client,'send',send):\n        result=run({'kind':'catalog','match':'LG G4 27G411BW monitor'},kit)\n        assert len(result['data'])==1 and result['catalog_search']['match_count']==1\n    return {'model_number_search':'passed','no_category_substitution':True,'live_network':0}\n"
+  },
+  "live_network": 0,
+  "live_payments": 0
+}
