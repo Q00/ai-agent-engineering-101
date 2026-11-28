@@ -90,8 +90,9 @@ def load(logic, root):
     root = Path(root)
     shutil.rmtree(root, ignore_errors=True)
     (root / "data").mkdir(parents=True)
+    extra = ("customers.jsonl",) if os.environ.get("REPLAY_CUSTOMERS") else ()
     for f in ("talk_rules.json", "policy.json", "response_v10_logic.py", "response_v12_logic.py",
-              "response_v13_logic.py"):
+              "response_v13_logic.py", *extra):
         if Path(AG, "data", f).exists():
             shutil.copy(Path(AG, "data", f), root / "data" / f)
     for lib in os.environ.get("REPLAY_TOOLS", "").split(","):

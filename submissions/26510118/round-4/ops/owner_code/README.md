@@ -45,3 +45,12 @@ in a temporary copy on the VM.
   v17: 0 differences on 711 messages. The deployed files, copied back from the server, replay the same.
 - Tests carry their own word list and read no operating file (the agent's spec forbids tests touching them).
 - Rollback: `shop_response_v16.*` (the live v16 files, sha256 45aed7df…) are in the agent's `data/owner_code/`.
+
+## Prepared, not deployed: v17.1 returning customers (11/29 04:30)
+
+`make_v171.py` builds `shop_response.v171.py` from v17: a customer whose claimed name is in `data/customers.jsonl` is
+greeted once per conversation ("다시 찾아주셔서 감사합니다. 지난번에 구매해 주신 분께는 5% 할인해 드려요.") and new quotes
+are 5% lower, never below the floor of `bounds`. Replay (`REPLAY_CUSTOMERS=1` copies the ledger): without the ledger
+v17.1 equals v17 on 721 messages; with it, only the 17 ledger customers' conversations change (Samsung 298L
+649,000 → 616,550, dryer 767,250 → 728,887). The user will decide in the daytime with more data; deploying it means
+re-forging shop_core_b (and the loader's hash).
