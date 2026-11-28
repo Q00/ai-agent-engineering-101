@@ -65,6 +65,10 @@ def apply(root, cand):
     shutil.rmtree(stage, ignore_errors=True); shutil.copytree(root / "tools" / n, stage, ignore=shutil.ignore_patterns("forge.json", "__pycache__"))
     shutil.copy(src, stage / "logic.py")
     subprocess.run([sys.executable, str(root / "hq" / "install_tool.py"), str(root), n, f"owner approved candidate {cand} (golden passed {c['at']})"], check=True, timeout=60)
+    # 11-29 01:22: a candidate folder HQ had made (logic.py only) was still there after it was installed; the manager's
+    # forge of the same name failed on it and the whole wake, a supply window with it, was lost. An installed candidate goes.
+    keep = root / "tools" / ".deprecated" / f"{cand}@applied-{int(time.time())}"
+    keep.parent.mkdir(exist_ok=True); shutil.move(str(root / "tools" / cand), str(keep))
     c["result"], c["applied"] = "applied", int(time.time()); st_p.write_text(json.dumps(st, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
