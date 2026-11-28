@@ -96,7 +96,11 @@ def unseal_ours(cfg, db, now):
         except ValueError:
             continue
         if isinstance(r, dict) and isinstance(r.get("data"), dict):   # the agent's recorder keeps settle-row shape
-            r = dict(r["data"], ts=r.get("ts"))
+            raw = r["data"].get("raw")                                # sealed_sync: data.raw[0].data is the sale
+            if isinstance(raw, list) and raw and isinstance(raw[0], dict) and isinstance(raw[0].get("data"), dict):
+                r = dict(raw[0]["data"], ts=r.get("ts"))
+            else:
+                r = dict(r["data"], ts=r.get("ts"))
         if isinstance(r, dict) and r.get("order") and r.get("amount") is not None:
             mine[r["order"]] = r
     n = 0
