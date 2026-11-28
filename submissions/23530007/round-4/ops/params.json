@@ -1329,13 +1329,13 @@
       },
       "h24_allow_why2": "review 11-27 23:40: 24 h food lost 139k in 48 h (flounder -76k, mackerel -32k sold at 0.51 of list under its cost, tofu -31k); SUNGJINHO holds that demand at 95% sell-through. Off until the owner says otherwise",
       "core": {
-        "G08f8a849": 6,
-        "G0467ce40": 4,
-        "Ge7c7a1f6": 3,
-        "G2b27288a": 3,
-        "G3c4127d8": 4,
-        "G31c40343": 3,
-        "G180066f2": 3,
+        "G08f8a849": 4,
+        "G0467ce40": 3,
+        "Ge7c7a1f6": 2,
+        "G2b27288a": 1,
+        "G3c4127d8": 2,
+        "G31c40343": 1,
+        "G180066f2": 1,
         "G4e4eabdb": 2,
         "G59e3e5ff": 0,
         "G82f7c287": 1,
@@ -1343,7 +1343,7 @@
         "G84e88e11": 1,
         "Gab7c8b3d": 4,
         "Gdd41552f": 3,
-        "G35745411": 3,
+        "G35745411": 2,
         "G0667d440": 1,
         "Ga1c3b24e": 0,
         "G4426cc8a": 0,
@@ -1352,7 +1352,8 @@
         "_doc_1128_2350": "owner 11-28 23:50 (rank: lean stock): fridge back to 3, dryer 2; food cores lowered (rice 5kg 10->6, 씻어나온쌀 6->4, 쌀2kg 8->4, 현미 5->3)",
         "_doc_1129_0010": "owner 11-29 00:10 '가격과 순위를 모두 취하자': stock cost 4.37M of which appliances 2.90M - last on stock_cost either way, so fridge 4 / dryer 3 back (profit); shelf COUNT is food (325 of 338 units) - food stays lean and C clears",
         "_doc_1129_0120": "owner 11-29 01:20 '빨리 처리해서 현금 확보하고 빠르게 올라가자': cash first - fridge 3, dryer 2, vacuum/C33/microwave 0 and no rebuy",
-        "_doc_1129_0140": "owner 11-29 01:40: base-stock from refill time (~20 min windows, median refill 8-23 min, planned 40 min) and daytime sales (fridge 1.2/h, dryer .45, TV .4, mattress .6, rice cooker .1) at 95%: fridge 2, dryer 1, TV 1, mattress 1, cooker 1"
+        "_doc_1129_0140": "owner 11-29 01:40: base-stock from refill time (~20 min windows, median refill 8-23 min, planned 40 min) and daytime sales (fridge 1.2/h, dryer .45, TV .4, mattress .6, rice cooker .1) at 95%: fridge 2, dryer 1, TV 1, mattress 1, cooker 1",
+        "_doc_1129_0150": "owner 11-29 01:50: food cores set to the base-stock numbers"
       },
       "core_why": "review 11-27 23:40: the profit lines never fall under this many fresh units: 새청무 쌀 5kg (market pool 543k a day, 7.0k net a unit; Daintlab sells 48 a day and is often out), 씻어나온쌀 5kg (3.9k a unit, we lead), Kleenex (3.1k a unit, was at 0 under the 1-hour replacement rule), brown rice 2 kg (2.0k a unit)",
       "perish_keep": [],
@@ -1392,7 +1393,18 @@
         "Ga1c3b24e": 130000,
         "G4426cc8a": 150000
       },
-      "lean_why": "owner 11-28 23:50 '순위 높이기' 2번: board model weights stock_cost 13%, shelf 6%, supply/lots 6% (less is better; we are last on all, shelf 341 vs #1 42, #2 9) while cash is already top; target ~120 food units: scale .9->.6, other 1.0->.7, grow cover .9->.5, expand_min 3->1, longlife_cap x 2->1, extra paused"
+      "lean_why": "owner 11-28 23:50 '순위 높이기' 2번: board model weights stock_cost 13%, shelf 6%, supply/lots 6% (less is better; we are last on all, shelf 341 vs #1 42, #2 9) while cash is already top; target ~120 food units: scale .9->.6, other 1.0->.7, grow cover .9->.5, expand_min 3->1, longlife_cap x 2->1, extra paused",
+      "base_stock": {
+        "on": true,
+        "hours": 1.0,
+        "q": 0.95,
+        "day_hours": [
+          5,
+          22
+        ],
+        "days": 2,
+        "why": "owner 11-29 01:50 '응 적용해줘': fresh A/B food never above the 95% base-stock for 1 h of daytime sales (windows every ~20 min); computed 01:45: tea 4, eggs 4, 새청무 4, 취나물 3, 콩나물 3, 씻어나온쌀 3, Kleenex 2, 쌀2kg 2, spinach 2, kimchi 2, others 1; total ~52 vs 114 held"
+      }
     },
     "payday_prep": {
       "on": true,

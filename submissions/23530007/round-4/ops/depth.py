@@ -85,6 +85,28 @@ def flow_targets(c, new, params, now=None):
             sellable[u.get("sku")] += 1
         if str(u.get("grade") or "")[:1] in ("A", "B"):
             fresh[u.get("sku")] += 1
+    # base-stock inputs (see the ceiling at the end)
+    bs_ = ((params.get("depth") or {}).get("flow") or {}).get("base_stock") or {}
+    bs_rate = Counter()
+    if bs_.get("on"):
+        d0, d1 = (bs_.get("day_hours") or [5, 22])
+        days = float(bs_.get("days", 2))
+        for ts, w, d in c.settles:
+            if ts >= now - days * 86400 and w == c.me and c.sku(d) and d0 <= time.gmtime(ts + 9 * 3600).tm_hour < d1:
+                bs_rate[c.sku(d)] += 1
+        for k in list(bs_rate):
+            bs_rate[k] = bs_rate[k] / (days * (d1 - d0))
+
+    def bs_cap(rate):
+        lam, q = rate * float(bs_.get("hours", 1.0)), float(bs_.get("q", 0.95))
+        k, p = 0, math.exp(-lam)
+        cum = p
+        while cum < q and k < 50:
+            k += 1
+            p *= lam / k
+            cum += p
+        return max(1, k)
+
     ours6, mkt6 = Counter(), Counter()
     for ts, w, d in c.settles:
         if ts >= now - 6 * 3600 and c.sku(d):
@@ -271,6 +293,12 @@ def flow_targets(c, new, params, now=None):
         # (3.8M bought vs 1.9M sold in 90 min) and the board rank fell from 2 to 33
         if s in set(k for k in (fl.get("big") or {}) if not str(k).startswith("_")):
             out[s] = min(out[s], max(held[s], int(core.get(s, 0))))
+        # 11-29 01:50 (owner: "시간과 매입 주기를 계산해서 가장 이상적인 재고 수" -> "적용해줘"): food base-stock ceiling.
+        # Supply windows open every ~20 min, so a sold unit is replaced within base_stock.hours (1 h with one missed
+        # window). Fresh (A/B) units never exceed the smallest S with P(Poisson(rate x hours) <= S) >= q, rate = our
+        # daytime (05-22 KST) sales per hour over the last 2 days; at least 1 for a SKU we sold. C units do not count.
+        elif bs_.get("on") and s in bs_rate:
+            out[s] = min(out[s], held[s] + max(0, bs_cap(bs_rate[s]) - fresh[s]))
     return out
 
 
