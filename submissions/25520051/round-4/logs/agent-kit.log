@@ -4356,3 +4356,28 @@
 22:02:06 [mind] sleeps 600 s: 가게 주인의 지시에 따라 post_stock 게시 후 대기
 22:09:03 [mind] post_stock | 주인의 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 실행하겠습니다.
 22:09:04 [mind] sleeps 600 s: post_stock 게시를 완료했고, 중복 게시 없이 다음 확인 시점까지 대기합니다.
+22:15:40 [mind] post_clearance | 주인 지시에 따라 임박 특가 글을 한 번 게시하고, 429가 발생하더라도 재호출하지 않겠습니다.
+22:15:42 [mind] sleeps 600 s: 임박 특가 글 게시 완료. 다음 업무를 기다립니다.
+22:17:17 [mind] answer_buyer | 주인의 지시에 따라 다른 조회 없이 answer_buyer를 한 번 호출합니다.
+22:17:19 [mind] sleeps 203 s: answer_buyer 반환의 대기 시간을 기다립니다.
+22:20:46 [mind] market_snapshot | 먼저 재입고 창 상태와 최근 판매·재고를 확인하겠습니다. 창이 열려 있으면 지침대로 top_sellers 품목을 즉시 매입하고, 이후 게시 시점과 메시지를 확인하겠습니다.
+22:20:50 [mind] sleeps 222 s: 재입고 창이 열리기 직전까지 대기해 열리면 바로 매입
+22:24:41 [mind] top_sellers | 먼저 재입고 창 상태와 최근 판매량을 기준으로 후보를 확인하겠습니다.
+22:24:45 [maroo] buy_batch sent 10.103 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x99564f0310a6295b6b878934305b7ffbe1c8315e0e8c01fc97676ef00e2650a5
+22:24:56 [maroo] buy_batch sent 16.522 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xf7751575783f8dc0116a4aa0999502cf9bcf8079e6b0b7dc424325b5ba8c1ab1
+22:24:57 [mind] buy_batch | 주인 지시에 따라 조회 없이 받은 top_sellers 품목을 그대로 매입 처리하겠습니다.
+22:24:58 [mind] sleeps 600 s: 재입고 완료. 다음 점검까지 대기합니다.
+22:26:24 [mind] post_stock | 주인의 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 실행합니다. 429가 발생해도 재호출하지 않겠습니다.
+22:26:25 [mind] sleeps 600 s: post_stock 완료. 재호출하지 않고 다음 주기까지 대기
+22:33:24 [mind] post_stock | 주인의 지시에 따라 다른 조회 없이 post_stock을 한 번 호출하고, 결과와 관계없이 재시도하지 않겠습니다.
+22:33:25 [mind] sleeps 600 s: post_stock 게시 완료; 429 재시도 없이 다음 확인까지 대기
+22:40:24 [mind] answer_buyer | 가게 주인의 지시에 따라 다른 조회 없이 answer_buyer를 한 번 실행합니다.
+22:40:27 [mind] sleeps 600 s: 구매자 문의 답변을 마쳤습니다. 다음 작업 지침이나 메시지를 기다립니다.
+22:44:16 [mind] top_sellers | 주인의 지시에 따라 다른 조회 없이 top_sellers를 호출합니다.
+22:44:22 [maroo] buy_batch sent 5.875 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xbd8b8113326e3ea04a610bfeab4d76b9752a57670c4f6a7d980bb15a79b5deb8
+22:44:30 [mind] buy_batch | top_sellers가 제공한 items를 그대로 매입하고, 완료 후 바로 잠들겠습니다.
+22:44:31 [mind] sleeps 600 s: 매입 완료 후 다음 운영 시점까지 대기
+22:47:25 [mind] post_stock | 주인의 미니앱 지시대로 다른 조회 없이 post_stock을 한 번 실행합니다.
+22:47:27 [mind] sleeps 600 s: 게시 완료. 주인의 지시에 따라 추가 작업 없이 대기합니다.
+22:54:25 [mind] post_stock | 주인 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 호출합니다.
+22:54:27 [mind] sleeps 600 s: post_stock 게시 완료. 다음 확인까지 대기합니다.
