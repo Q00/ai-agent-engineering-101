@@ -84,11 +84,17 @@ def classify(cfg, st, now=None):
     db = market_db.connect(cfg)
     try:
         settled = set()
+        # 11-28 owner: our sales go sealed; a sealed row has no tx_hash until market_db fills it from the agent's record.
+        # While any of OUR sealed rows is still unknown, an unmatched payment may be one of them: never refund it then.
+        ours_ = {r["url"] for r in db.execute("select distinct url from shops where name=?", (cfg.get("name") or "yms979",))}
+        sealed_unknown = 0
         for r in db.execute("select data from ledger where kind='settle' and round>=4"):
             d = json.loads(r["data"] or "null") or {}
             for k in ("tx_hash", "fee_tx_hash"):
                 if d.get(k):
                     settled.add(d[k].lower())
+            if "sealed" in d and not d.get("tx_hash") and S.norm_url(d.get("shop")) in ours_:
+                sealed_unknown += 1
         skip = set()
         for r in db.execute("select data from ledger where kind='join'"):
             d = json.loads(r["data"] or "null") or {}
@@ -119,6 +125,8 @@ def classify(cfg, st, now=None):
             v["status"] = "waiting"
         elif v["status"] == "asked":
             continue
+        elif sealed_unknown:
+            v["status"] = "sealed_wait"                   # re-checked every scan; becomes "sale" once the row is filled
         elif v["credits"] > PER_TX_MAX or spent + v["credits"] > DAY_MAX:
             v["status"] = "held"
         else:

@@ -95,6 +95,8 @@ def unseal_ours(cfg, db, now):
             r = json.loads(line)
         except ValueError:
             continue
+        if isinstance(r, dict) and isinstance(r.get("data"), dict):   # the agent's recorder keeps settle-row shape
+            r = dict(r["data"], ts=r.get("ts"))
         if isinstance(r, dict) and r.get("order") and r.get("amount") is not None:
             mine[r["order"]] = r
     n = 0

@@ -218,6 +218,8 @@ def private_sales(cfg):
                 r = json.loads(line)
             except ValueError:
                 continue
+            if isinstance(r, dict) and isinstance(r.get("data"), dict):   # settle-row shape
+                r = dict(r["data"], ts=r.get("ts"))
             if isinstance(r, dict) and r.get("order"):
                 rows[r["order"]] = r
         _PRIV.update(mtime=m, rows=rows)
