@@ -10,7 +10,7 @@ data/visits.jsonl) against a fixed shelf, with the manager model and the wallet 
 Exit 0 when every case passes. shortcut: the signature is a stub, so a real signed checkout is still checked with
 probe_shop.py by hand; wire the kit's signer in if a signing fault ever gets past this.
 """
-import argparse, json, shutil, subprocess, sys, tempfile
+import argparse, json, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 
 RUNNER = "/home/market/r4kit/market-kit/forge_runner.py"
@@ -59,8 +59,10 @@ def test(run, kit):
             t0, why, d, reply, e = time.time(), [], {}, '', c['expect']
             try:
                 if c.get('op'):                           # the forum post: its first 160 characters are all a customer reads
-                    post = run({'op': c['op']}, kit).get('post') or ''
-                    reply = post
+                    res = run({'op': c['op']}, kit)
+                    post = res.get('post') or ''
+                    reply = post or json.dumps(res.get('leads'), ensure_ascii=False)
+                    if 'leads_max' in e and len(res.get('leads') or []) > e['leads_max']: why.append(f"{len(res.get('leads') or [])} customers were offered a line that holds {e['leads_max']} more")
                     if e.get('card'):                     # the card the kit serves: written by every run
                         card = json.loads(open('card.json', encoding='utf-8').read()); reply = json.dumps(card, ensure_ascii=False)
                         if len(card.get('skills') or []) < e['card'].get('skills', 0): why.append(f"the card lists {len(card.get('skills') or [])} skills")
@@ -114,6 +116,10 @@ def run(root, tools=None):
                 if f.stat().st_size < 2_000_000: shutil.copy(f, tmp / d / f.name)
         for f in ("policy.json", "card.json"):
             if (root / f).exists(): shutil.copy(root / f, tmp / f)
+        seed, now = json.loads((root / "hq" / "golden.json").read_text(encoding="utf-8")).get("seed") or {}, time.time()
+        (tmp / "data" / "leads.json").write_text(json.dumps({"leads": [dict(l, ts=now - 60) for l in seed.get("leads", [])]}, ensure_ascii=False), encoding="utf-8")
+        (tmp / "data" / "book.jsonl").write_text("".join(json.dumps({"type": "forum_post", "ts": now - 600, "key": f"seed{i}", "text": t}, ensure_ascii=False) + "\n"
+                                                         for i, t in enumerate(seed.get("lead_posts", []))), encoding="utf-8")
         (tmp / "tools" / "shopagent").mkdir(exist_ok=True)
         (tmp / "tools" / "shopagent" / "test.py").write_text(
             HARNESS.replace("@@GOLDEN@@", repr((root / "hq" / "golden.json").read_text(encoding="utf-8"))), encoding="utf-8")

@@ -84,9 +84,19 @@
      "아마-ZONE",
      "계란",
      "김치",
-     "buy에 아마-ZONE"
+     "buy에 아마-ZONE",
+     "떨이"
     ]
-   }
+   },
+   "known": "until cand_deskops (diagnosis 29) is installed: the first line holds A and B lots only"
+  },
+  {
+   "id": "one-unit-not-promised-twice",
+   "op": "leads",
+   "expect": {
+    "leads_max": 0
+   },
+   "known": "until cand_leads (diagnosis 29) is installed: the one 취나물 B unit was already offered in a reply ten minutes ago and is offered again"
   },
   {
    "id": "eggs",
@@ -602,5 +612,24 @@
     ]
    }
   }
- ]
+ ],
+ "seed": {
+  "leads": [
+   {
+    "id": 90001,
+    "who": "가손님-0001",
+    "family": "취나물",
+    "said": "취나물 찾았는데 없어서 못 샀어요."
+   },
+   {
+    "id": 90002,
+    "who": "나손님-0002",
+    "family": "취나물",
+    "said": "취나물이 없다고 하네요."
+   }
+  ],
+  "lead_posts": [
+   "다손님님, 찾으시던 취나물 아마-ZONE에 있습니다: [반찬천국] 취나물 B등급 2,736크레딧 · 남은 기한 80시간 · 재고 1개 · buy에 아마-ZONE"
+  ]
+ }
 }
