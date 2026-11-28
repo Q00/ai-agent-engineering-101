@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 1040,
+  "version": 1044,
   "price": {
     "long_life": {
       "d14": 0.96,
@@ -54,12 +54,25 @@
     },
     "match": {
       "G159be1f8": {
-        "B": 0.624,
-        "*": 0.727,
-        "n": 15,
+        "*": 0.8,
+        "n": 14,
         "by": "골목상회",
-        "C": 0.464,
-        "A": 0.85
+        "A": 0.85,
+        "C": 0.464
+      },
+      "G0746760c": {
+        "A": 0.74,
+        "B": 0.64,
+        "*": 0.64,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
+      },
+      "G42d033fd": {
+        "B": 0.576,
+        "*": 0.588,
+        "n": 11,
+        "by": "ddolcom 만물상",
+        "A": 0.739
       },
       "G82c2dc86": {
         "B": 0.576,
@@ -77,21 +90,17 @@
       },
       "G02f9f99c": {
         "A": 0.727,
-        "*": 0.684,
-        "n": 9,
-        "by": "아마-ZONE"
+        "*": 0.653,
+        "n": 10,
+        "by": "골목상회",
+        "B": 0.653
       },
-      "G42d033fd": {
-        "B": 0.576,
-        "*": 0.576,
-        "n": 9,
-        "by": "ddolcom 만물상"
-      },
-      "G08f8a849": {
-        "B": 0.558,
-        "*": 0.558,
-        "n": 8,
-        "by": "로얄 서클(Royal Circle)"
+      "Ge7c7a1f6": {
+        "A": 0.88,
+        "*": 0.774,
+        "n": 7,
+        "by": "정직한 Daintlab마트",
+        "B": 0.548
       },
       "G1f5bc355": {
         "B": 0.569,
@@ -100,16 +109,16 @@
         "by": "ddolcom 만물상",
         "A": 0.809
       },
+      "G08f8a849": {
+        "B": 0.558,
+        "*": 0.558,
+        "n": 7,
+        "by": "로얄 서클(Royal Circle)"
+      },
       "G00c60e91": {
         "B": 0.524,
         "*": 0.552,
         "n": 7,
-        "by": "ddolcom 만물상"
-      },
-      "G35745411": {
-        "B": 0.561,
-        "*": 0.577,
-        "n": 6,
         "by": "ddolcom 만물상"
       },
       "G5e1cf31d": {
@@ -125,11 +134,11 @@
         "n": 0,
         "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
       },
-      "Ge7c7a1f6": {
-        "A": 0.88,
-        "*": 0.88,
+      "G35745411": {
+        "B": 0.561,
+        "*": 0.577,
         "n": 5,
-        "by": "정직한 Daintlab마트"
+        "by": "ddolcom 만물상"
       },
       "G180066f2": {
         "B": 0.771,
@@ -174,13 +183,6 @@
         "A": 0.68,
         "B": 0.58,
         "*": 0.58,
-        "n": 0,
-        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
-      },
-      "G0746760c": {
-        "A": 0.74,
-        "B": 0.64,
-        "*": 0.64,
         "n": 0,
         "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
       },
@@ -503,33 +505,17 @@
     "match_gap": 0.02,
     "match_min_margin": 1.02,
     "market_avg": {
-      "G08f8a849": {
-        "avg": 14750,
+      "G02f9f99c": {
+        "avg": 9090,
+        "n": 13
+      },
+      "G42d033fd": {
+        "avg": 5470,
         "n": 11
       },
       "G159be1f8": {
         "avg": 2530,
-        "n": 23
-      },
-      "G35745411": {
-        "avg": 6140,
-        "n": 8
-      },
-      "G00b8acf0": {
-        "avg": 3040,
-        "n": 5
-      },
-      "G0746760c": {
-        "avg": 2950,
-        "n": 20
-      },
-      "G02f9f99c": {
-        "avg": 9210,
-        "n": 12
-      },
-      "G42d033fd": {
-        "avg": 5290,
-        "n": 9
+        "n": 21
       },
       "Gee21123c": {
         "avg": 8560,
@@ -540,16 +526,24 @@
         "n": 5
       },
       "Gab7c8b3d": {
-        "avg": 7960,
-        "n": 32
+        "avg": 7990,
+        "n": 33
+      },
+      "G4e4eabdb": {
+        "avg": 546770,
+        "n": 5
       },
       "G82c2dc86": {
         "avg": 6090,
         "n": 11
       },
+      "G0746760c": {
+        "avg": 2880,
+        "n": 21
+      },
       "Ge7c7a1f6": {
-        "avg": 19870,
-        "n": 5
+        "avg": 18340,
+        "n": 7
       },
       "G00c60e91": {
         "avg": 5700,
@@ -567,9 +561,17 @@
         "avg": 3150,
         "n": 11
       },
+      "G35745411": {
+        "avg": 6170,
+        "n": 7
+      },
       "G0467ce40": {
         "avg": 14100,
         "n": 5
+      },
+      "G08f8a849": {
+        "avg": 15180,
+        "n": 11
       }
     },
     "match_over": 0.0,
@@ -970,11 +972,11 @@
     "floor": 400000,
     "ceiling": 1200000,
     "wallet_reserve": 1500000,
-    "fast_budget": 250000,
+    "fast_budget": 710000,
     "fast_top": 0,
     "fast_cover_hours": 2,
     "fast_share": 0.33,
-    "window_budget": 250000,
+    "window_budget": 300000,
     "flow": {
       "min_window": 100000,
       "cash_ok": 5050000,
@@ -1032,8 +1034,8 @@
     "stale_c_mode": "optin"
   },
   "forum_minutes": 5,
-  "updated": "2026-11-28T14:11:34+09:00",
-  "updated_by": "pricer",
+  "updated": "2026-11-28T14:27:44+09:00",
+  "updated_by": "operator",
   "shelf": {
     "min_units": 120,
     "rival_ratio": 0.6,
@@ -1144,13 +1146,13 @@
       "expand_why": "user 11-27: category leaders that keep 30 days (sweet-potato sticks, spaghetti, pork belly) always held, sized by sales",
       "ramp": {
         "on": true,
-        "at": 1795839405,
-        "near_c": 0.46,
-        "conv": 0.07,
-        "fresh_ab": 26,
+        "at": 1795843298,
+        "near_c": 0.42,
+        "conv": 0.2,
+        "fresh_ab": 33,
         "short_asks": 0
       },
-      "scale": 1.1,
+      "scale": 1.0,
       "staples": [
         "Gab7c8b3d",
         "Gdd41552f",
@@ -1269,19 +1271,18 @@
       "why": "user 11-27: stock up ahead of payday by each SKU's payday lift (needs.json)"
     },
     "targets": {
-      "Gab7c8b3d": 13,
+      "Gab7c8b3d": 14,
       "G159be1f8": 24,
       "G0746760c": 45,
       "G02f9f99c": 21,
+      "G42d033fd": 2,
       "G08f8a849": 17,
       "G00c60e91": 6,
-      "G42d033fd": 1,
-      "G35745411": 5,
+      "G1f5bc355": 0,
       "G00b8acf0": 15,
       "G3314c8d9": 4,
       "Gf79a566a": 2,
       "G78043c87": 0,
-      "G0467ce40": 13,
       "G010b96aa": 2,
       "G6e208aec": 8,
       "Gd0204ca5": 3,
@@ -1297,6 +1298,7 @@
       "Gfd644e44": 1,
       "G1ba9b0de": 3,
       "Gca37a3a4": 3,
+      "G0467ce40": 13,
       "Ge7c7a1f6": 5,
       "G3c4127d8": 12,
       "Gf0632107": 1,
@@ -1304,17 +1306,18 @@
       "Gdd48d3dc": 3,
       "G562bdd4b": 2,
       "G62e663e3": 2,
-      "G711ab88a": 1,
       "Gae4ac358": 3,
       "G512d2147": 3,
+      "G711ab88a": 1,
       "Gc456b95d": 1,
       "G31c40343": 3,
-      "G4e4eabdb": 4,
+      "G4e4eabdb": 3,
       "G59e3e5ff": 2,
       "G82f7c287": 1,
       "G7f82f04e": 2,
       "G84e88e11": 2,
       "Gdd41552f": 5,
+      "G35745411": 5,
       "G0667d440": 1,
       "Ga1c3b24e": 1,
       "G4426cc8a": 1
@@ -1345,6 +1348,7 @@
       "G527d0404",
       "G665254bc",
       "G6962c39f",
+      "G700ccf38",
       "G72c7387e",
       "G767d2314",
       "G7af244b8",
@@ -1434,12 +1438,12 @@
       "G72c7387e": "none sold 48h, held 2, asked 0/24h",
       "G767d2314": "none sold 48h, held 1, asked 0/24h",
       "Gdb76a607": "none sold 48h, held 1, asked 0/24h",
+      "G700ccf38": "none sold 48h, held 0, asked 1/24h",
       "G7af244b8": "none sold 48h, held 1, asked 0/24h",
       "Gdfbdecc3": "none sold 48h, held 3, asked 0/24h",
       "G0d8316fb": "none sold 48h, held 0, asked 1/24h",
       "G85ed4809": "none sold 48h, held 2, asked 0/24h",
       "G81ed2825": "none sold 48h, held 1, asked 0/24h",
-      "Gdd41552f": "slow 4/48h, held 5",
       "G07add4b9": "slow 2/48h, held 3",
       "Gfeba49e6": "slow 2/48h, held 2",
       "G46040dc6": "none sold 48h, held 0, asked 1/24h",
@@ -1469,7 +1473,7 @@
       "G04875129": "none sold 48h, held 0, asked 1/24h",
       "Gca37a3a4": "none sold 48h, held 3, asked 0/24h"
     },
-    "at": 1795842695,
+    "at": 1795843298,
     "_doc": "ops/depth.py: hold more of the best sellers than any rival; extra = the owner's fixed small holdings; no_buy = slow lines held back (slow) + the owner's (no_buy_owner); other keys (e.g. extra_paused) are kept"
   },
   "experiments": {},
@@ -1708,7 +1712,8 @@
     "why": "owner 11-27 16:25: 2-day vegetables bought today go into the clearance part of the combined post first"
   },
   "forum_focus_rotation": [
-    "core_text"
+    "core_text",
+    "text"
   ],
   "forum_dispose": {
     "approved": true,
@@ -1793,5 +1798,6 @@
   "reply": {
     "one_checkout": true,
     "_one_checkout_why": "owner 11-28 14:20: replies with 3+ checkouts converted 2.9% per checkout vs 21% with one (12 h, 2,009 checkouts); customers then say the signature does not match. true = data carries one checkout (item 1 or the number the customer chose), other items as numbered text; false = old behaviour"
-  }
+  },
+  "_forum_rotation_why": "owner 11-28 14:45 '응 그 문안으로 번갈아 올려줘': the latest 25 forum posts turn over in 2.7 min, so each post reaches few customers; alternate the appliance sign (core_text) with the food sign (text, '[yms979] 장날 장보기: …') so different households see us"
 }
