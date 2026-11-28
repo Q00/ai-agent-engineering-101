@@ -12,7 +12,15 @@ What it does to each POST /chat/completions:
   - calls again when the answer has no move, while the whole call stays under PROXY_DEADLINE seconds (default 50, below
     the kit's 60 s read timeout); past that it returns the last answer and the kit retries as before,
   - appends one line per call to logs/proxy.jsonl (attempt outcomes and seconds; no prompt text, no key).
-The kit's Authorization header is passed through: the proxy holds no key.
+The kit's Authorization header is passed through: the proxy holds no key for the kit's calls.
+
+POST /handler/chat/completions is a second route, for forged tools (the A2A handler) that want a model call of their own
+outside the Mind's single queue. The kit starts tools with an empty environment, so a tool has no key; this route adds
+the key from the proxy's own environment (PROXY_KEY_ENV, default GEMINI_API_KEY; start_round4.sh loads .env), so the key
+stays in the environment and never in a file. It answers only callers on 127.0.0.1. The body is a plain OpenAI chat
+request; "model" defaults to agent.json's llm.model, "max_tokens" to PROXY_HANDLER_MAX_TOKENS (2048), reasoning_effort to
+"low". An empty answer is retried while the call stays under PROXY_HANDLER_DEADLINE seconds (default 20, below the
+handler's 30 s timeout). Logged like the kit's calls with "route": "handler", without prompt text.
 
 Run: python gemini_proxy.py [--port 8790] [--upstream https://generativelanguage.googleapis.com/v1beta/openai]
 agent.json: "llm": {"base": "http://127.0.0.1:8790", "model": "models/gemini-4-neon", "key_env": "GEMINI_API_KEY"}
@@ -32,6 +40,16 @@ REASONING = os.environ.get("PROXY_REASONING", "low")
 MAX_TOKENS = os.environ.get("PROXY_MAX_TOKENS", "4096")
 DEADLINE = float(os.environ.get("PROXY_DEADLINE", "50"))
 UPSTREAM = "https://generativelanguage.googleapis.com/v1beta/openai"
+KEY_ENV = os.environ.get("PROXY_KEY_ENV", "GEMINI_API_KEY")
+HANDLER_MAX_TOKENS = int(os.environ.get("PROXY_HANDLER_MAX_TOKENS", "2048"))
+HANDLER_DEADLINE = float(os.environ.get("PROXY_HANDLER_DEADLINE", "20"))
+
+
+def default_model():
+    try:
+        return (json.loads((HERE / "agent.json").read_text(encoding="utf-8")).get("llm") or {}).get("model") or ""
+    except (OSError, ValueError):
+        return ""
 
 
 def has_move(text):
@@ -109,6 +127,46 @@ def complete(body, auth, upstream):
     return 200, last, attempts
 
 
+def complete_for_handler(body, upstream):
+    """A forged tool's own model call: the proxy's key, a short deadline, retries on an empty answer."""
+    key = os.environ.get(KEY_ENV, "")
+    if not key:
+        return 503, {"error": {"message": f"proxy: {KEY_ENV} is not set in the proxy's environment"}}, []
+    body = dict(body)
+    body.setdefault("model", default_model())
+    body.setdefault("max_tokens", HANDLER_MAX_TOKENS)
+    body.setdefault("reasoning_effort", REASONING)
+    url = upstream.rstrip("/") + "/chat/completions"
+    start, attempts, last = time.time(), [], None
+    while True:
+        left = HANDLER_DEADLINE - (time.time() - start)
+        if left < 2:
+            break
+        t = time.time()
+        try:
+            d = upstream_call(url, body, "Bearer " + key, timeout=left)
+        except urllib.error.HTTPError as e:
+            attempts.append({"outcome": f"http {e.code}", "s": round(time.time() - t, 1)})
+            if e.code in (429, 500, 502, 503, 504) and HANDLER_DEADLINE - (time.time() - start) > 5:
+                time.sleep(1)
+                continue
+            return e.code, {"error": {"code": e.code, "message": e.read(600).decode("utf-8", "replace")}}, attempts
+        except Exception as e:
+            attempts.append({"outcome": type(e).__name__, "s": round(time.time() - t, 1)})
+            break
+        last = d
+        choice = (d.get("choices") or [{}])[0]
+        outcome = {"s": round(time.time() - t, 1), "finish": choice.get("finish_reason"),
+                   "out": (d.get("usage") or {}).get("completion_tokens")}
+        if ((choice.get("message") or {}).get("content") or "").strip():
+            attempts.append(dict(outcome, outcome="ok"))
+            return 200, d, attempts
+        attempts.append(dict(outcome, outcome="empty"))
+    if last is None:
+        return 504, {"error": {"message": f"proxy: no answer within {HANDLER_DEADLINE:g} s"}}, attempts
+    return 200, last, attempts
+
+
 def log(row):
     try:
         LOG.parent.mkdir(exist_ok=True)
@@ -121,16 +179,27 @@ def log(row):
 def make_handler(upstream):
     class H(BaseHTTPRequestHandler):
         def do_POST(self):
-            if not self.path.rstrip("/").endswith("/chat/completions"):
+            path = self.path.rstrip("/")
+            if not path.endswith("/chat/completions"):
                 self.send_error(404)
+                return
+            handler_route = path.startswith("/handler/")
+            if handler_route and self.client_address[0] not in ("127.0.0.1", "::1"):
+                self.send_error(403)
                 return
             t = time.time()
             try:
                 body = json.loads(self.rfile.read(int(self.headers.get("content-length", "0"))))
-                status, out, attempts = complete(body, self.headers.get("authorization", ""), upstream)
+                if handler_route:
+                    status, out, attempts = complete_for_handler(body, upstream)
+                else:
+                    status, out, attempts = complete(body, self.headers.get("authorization", ""), upstream)
             except Exception as e:
                 status, out, attempts = 500, {"error": {"message": f"proxy: {type(e).__name__}: {e}"}}, []
-            log({"ts": round(t, 1), "s": round(time.time() - t, 1), "status": status, "attempts": attempts})
+            row = {"ts": round(t, 1), "s": round(time.time() - t, 1), "status": status, "attempts": attempts}
+            if handler_route:
+                row["route"] = "handler"
+            log(row)
             data = json.dumps(out, ensure_ascii=False).encode()
             self.send_response(status)
             self.send_header("content-type", "application/json")
@@ -148,6 +217,7 @@ if __name__ == "__main__":
     p.add_argument("--port", type=int, default=8790)
     p.add_argument("--upstream", default=UPSTREAM)
     a = p.parse_args()
-    print(f"gemini_proxy on 127.0.0.1:{a.port} -> {a.upstream} (reasoning_effort={REASONING}, deadline {DEADLINE} s)",
-          flush=True)
+    print(f"gemini_proxy on 127.0.0.1:{a.port} -> {a.upstream} (reasoning_effort={REASONING}, deadline {DEADLINE} s; "
+          f"/handler route: key from {KEY_ENV} {'set' if os.environ.get(KEY_ENV) else 'NOT set'}, "
+          f"deadline {HANDLER_DEADLINE:g} s)", flush=True)
     ThreadingHTTPServer(("127.0.0.1", a.port), make_handler(a.upstream)).serve_forever()
