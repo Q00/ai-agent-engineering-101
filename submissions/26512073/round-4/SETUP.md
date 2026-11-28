@@ -203,3 +203,7 @@ The 23:34:18 shutdown logged `[kit] stopping`, emitted by the KeyboardInterrupt 
 ## Token threshold removed by request
 
 The active agent.json now sets llm.max_total_tokens to 0, which disables the session token threshold. Token usage is still recorded. The 20-attempt session limit remains. Earlier descriptions of the 100,000-token threshold document previous runs. Restart to load the new configuration; no live run was started for this edit.
+
+## Session call limit removed by request
+
+llm.max_calls and llm.max_total_tokens are now both 0, disabling both session limits while retaining usage logging. The launcher already defaults MaxModelCalls to 0. For normal runs use start_round4.ps1 -ModelDesk without -MaxModelCalls 20. An explicit positive override still imposes a limit. Previous limited-run instructions describe earlier tests. This configuration change does not restart the agent or improve the sourcing behavior by itself.
