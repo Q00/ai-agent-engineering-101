@@ -93,6 +93,14 @@ def main():
         catalog = {c["sku"]: c for c in get(f"{a.market}/api/catalog")}
     except Exception:
         catalog = {}
+    try:                                                  # what the wholesale market carries, by name, for the answers about missing items
+        if catalog: (data / "catalog_names.json").write_text(json.dumps({"updated_at": int(now), "n": len(catalog),
+            "food": " | ".join(str(c.get("name")) for c in catalog.values() if c.get("kind") == "food"),
+            "goods": " | ".join(str(c.get("name")) for c in catalog.values() if c.get("kind") != "food"),
+            # what the owner decided not to buy: the answer makes no promise to bring it in
+            "no_promise": " | ".join(str(catalog[k].get("name")) for k in (json.loads((root / "policy.json").read_text(encoding="utf-8")).get("stock", {}).get("no_buy") or []) if k in catalog)},
+            ensure_ascii=False), encoding="utf-8")
+    except OSError: pass
     top = {}
     for s in others:
         t = top.setdefault(s["sku"], {"sku": s["sku"], "name": s["name"], "n": 0, "amounts": [], "shops": set()})

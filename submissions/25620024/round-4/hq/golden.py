@@ -125,6 +125,7 @@ def run(root, tools=None):
         (tmp / "data" / "leads.json").write_text(json.dumps({"leads": [dict(l, ts=now - 60) for l in seed.get("leads", [])]}, ensure_ascii=False), encoding="utf-8")
         (tmp / "data" / "book.jsonl").write_text("".join(json.dumps({"type": "forum_post", "ts": now - 600, "key": f"seed{i}", "text": t}, ensure_ascii=False) + "\n"
                                                          for i, t in enumerate(seed.get("lead_posts", []))), encoding="utf-8")
+        (tmp / "data" / "catalog_names.json").write_text(json.dumps(seed.get("catalog") or {}, ensure_ascii=False), encoding="utf-8")
         (tmp / "tools" / "shopagent").mkdir(exist_ok=True)
         (tmp / "tools" / "shopagent" / "test.py").write_text(
             HARNESS.replace("@@GOLDEN@@", repr((root / "hq" / "golden.json").read_text(encoding="utf-8"))), encoding="utf-8")

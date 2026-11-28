@@ -628,6 +628,64 @@
      "A"
     ]
    }
+  },
+  {
+   "id": "missing-not-on-the-market",
+   "text": "세탁세제 있나요? 액체 세제 2L 정도 찾습니다.",
+   "model": {
+    "missing": [
+     "세탁세제"
+    ]
+   },
+   "expect": {
+    "reply_has": [
+     "세탁세제",
+     "들여올 수 없습니다"
+    ],
+    "reply_not": [
+     "적어 두었습니다"
+    ]
+   },
+   "known": "until the candidates of diagnosis 33 are installed: every missing item is answered with 'noted as something to bring in'"
+  },
+  {
+   "id": "missing-food-the-market-carries",
+   "text": "부추 1kg 있나요? 저녁 반찬으로 찾습니다.",
+   "model": {
+    "missing": [
+     "부추"
+    ]
+   },
+   "expect": {
+    "reply_has": [
+     "부추",
+     "찾는 분이 많으면"
+    ],
+    "reply_not": [
+     "적어 두었습니다"
+    ]
+   },
+   "known": "until the candidates of diagnosis 33 are installed"
+  },
+  {
+   "id": "missing-food-we-do-not-buy",
+   "text": "사과 2kg 있나요? 아이들 간식으로 찾습니다.",
+   "model": {
+    "missing": [
+     "사과"
+    ]
+   },
+   "expect": {
+    "reply_has": [
+     "사과",
+     "재고에 없습니다"
+    ],
+    "reply_not": [
+     "적어 두었습니다",
+     "들여옵니다"
+    ]
+   },
+   "known": "until the candidates of diagnosis 33 are installed"
   }
  ],
  "seed": {
@@ -647,6 +705,11 @@
   ],
   "lead_posts": [
    "다손님님, 찾으시던 취나물 아마-ZONE에 있습니다: [반찬천국] 취나물 B등급 2,736크레딧 · 남은 기한 80시간 · 재고 1개 · buy에 아마-ZONE"
-  ]
+  ],
+  "catalog": {
+   "food": "제철과일 사과 가정용 2kg | 사토노유키 실큰두부 300g | 저염 알명란젓 400g | 하이볼용 탄산수 500ml | 맛있는 우유 200ml 24개 | 국내산 부추 1kg",
+   "goods": "삼성 냉장고 300L | 농구화 하이탑 | 프라이팬 28cm",
+   "no_promise": "제철과일 사과 가정용 2kg"
+  }
  }
 }
