@@ -47,17 +47,21 @@ def test(run, kit):
         m['calls'] = m.get('calls', 0) + 1
         if m.get('down'): raise RuntimeError('no manager')
         rows = __import__('json').loads(json['messages'][1]['content'].split('[재고]\n')[1].split('\n\n')[0])
-        return Said({'intent': m.get('intent', 'buy'), 'pick': [r['id'] for r in rows if any(w in r['name'] for w in m.get('want', []))],
+        return Said({'intent': m.get('intent', 'buy'), 'pick': [r['id'] for r in rows if any(w in r['name'] for w in m.get('want', [])) and (not m.get('grade') or r.get('grade') == m['grade'])],
                      'missing': m.get('missing', []), 'advice': ''})
     httpx.post = post
     unit = {u['id']: u for u in G['stock']}
     out = []
     try:
         for c in G['cases']:
-            m.clear(); m.update(c.get('model') or {}); RUN[0] = str(time.time_ns())
+            m.clear(); m.update(c.get('model') or {})
+            if not c.get('same_world'): RUN[0] = str(time.time_ns())   # same_world: the shelf and the reservations of the case before
             t0, why, d, reply, e = time.time(), [], {}, '', c['expect']
             try:
-                r = run({'text': c['text'], 'claimed_from': c.get('from', 'golden'), 'task_id': f"g-{c['id']}-{RUN[0]}", 'history': c.get('history') or []}, kit)
+                hist = []
+                for text in c.get('turns') or [c['text']]:   # turns: one conversation, the same task; the last answer is judged
+                    r = run({'text': text, 'claimed_from': c.get('from', 'golden-' + c['id']), 'task_id': f"g-{c['id']}-{time.time_ns()}" if not c.get('turns') else f"g-{c['id']}-{RUN[0]}", 'history': list(hist)}, kit)
+                    hist.append({'them': text, 'you': r.get('reply') or ''})
                 d, reply = r.get('data') or {}, r.get('reply') or ''
                 if e.get('defer'):
                     if not r.get('defer'): why.append('a complaint was not handed to the branch manager')

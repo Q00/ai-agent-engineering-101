@@ -46,11 +46,14 @@ def version(tools, n):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--dir", required=True); ap.add_argument("--market", default="https://market.ourolabs.ai")
-    ap.add_argument("--name", default="아마-ZONE")
+    ap.add_argument("--name", default="아마-ZONE"); ap.add_argument("--shop-url", help="for a mock run: the address to probe instead of the one on /api/shops")
     a = ap.parse_args()
     root, now = Path(a.dir), time.time()
     tools, hq = root / "tools", root / "hq"
-    lkg_p, safe_p, store = hq / "lkg.json", hq / "safe_mode.json", hq / "lkg"
+    lkg_p, safe_p, store, prev = hq / "lkg.json", hq / "safe_mode.json", hq / "lkg", hq / "lkg_prev"
+    st_p = hq / "lifeline_state.json"
+    try: st = json.loads(st_p.read_text(encoding="utf-8"))
+    except (OSError, ValueError): st = {}
 
     def incident(kind, what, action, result):
         row = {"ts": int(now), "at": time.strftime("%m-%d %H:%M", time.gmtime(now + 9 * 3600)), "kind": kind, "what": what, "action": action, "result": result}
@@ -61,6 +64,12 @@ def main():
         return [f'{r["id"]}: {r.get("why")}' for r in golden.run(root) if not r["ok"]]
 
     def save_lkg(ns):
+        # A bundle that only passed golden is provisional; six hours without a bad incident make it official (below). The
+        # last official one is kept beside it (hq/lkg_prev): golden sees 15 cases, six hours of customers see more.
+        try: was = json.loads(lkg_p.read_text(encoding="utf-8"))
+        except (OSError, ValueError): was = {}
+        if was.get("status") == "official" and store.exists():
+            shutil.rmtree(prev, ignore_errors=True); shutil.move(str(store), str(prev)); shutil.copy(lkg_p, hq / "lkg_prev.json")
         shutil.rmtree(store, ignore_errors=True)
         for n in ns:
             (store / n).mkdir(parents=True)
@@ -68,13 +77,14 @@ def main():
                 if (tools / n / f).exists(): shutil.copy(tools / n / f, store / n / f)
         h = sha(tools, ns)
         lkg_p.write_text(json.dumps({"ts": int(now), "at": time.strftime("%m-%d %H:%M", time.gmtime(now + 9 * 3600)),
-                                     "by": "hq/lifeline.py: every golden case passed with these files (copies in hq/lkg/)",
+                                     "by": "hq/lifeline.py: every golden case passed with these files (copies in hq/lkg/)", "status": "provisional",
                                      "tools": {n: {"version": version(tools, n), "sha": h[n]} for n in ns}}, ensure_ascii=False, indent=1), encoding="utf-8")
 
-    def restore(ns, why):
+    def restore(ns, why, src=None):
+        src = src or store
         for n in ns:                                      # the way HQ did it by hand on 11-29 00:26: stage the good files, install as a new version
             shutil.rmtree(tools / f".hq-{n}", ignore_errors=True)
-            shutil.copytree(store / n, tools / f".hq-{n}")
+            shutil.copytree(src / n, tools / f".hq-{n}")
             if not (tools / n / "forge.json").exists():   # the tool was deleted: the installer needs a version to count from
                 (tools / n).mkdir(exist_ok=True); (tools / n / "forge.json").write_text(json.dumps({"version": 0}), encoding="utf-8")
             subprocess.run([sys.executable, str(hq / "install_tool.py"), str(root), n, "lifeline: " + why], check=True, capture_output=True, timeout=60)
@@ -85,9 +95,12 @@ def main():
             bp = root / "data" / "buy_plan.json"; plan = json.loads(bp.read_text(encoding="utf-8")); plan["items"] = []
             bp.write_text(json.dumps(plan, ensure_ascii=False), encoding="utf-8")
         except (OSError, ValueError): pass
-        try:                                              # the owner's one line, in the mini app (metrics.py repeats it every 20 min)
+        call_owner("serving_down", "응대 고장: 자동 복구 실패, 매입 정지. " + why[:120])
+
+    def call_owner(kind, why):                            # the owner's one line, in the mini app (metrics.py rewrites the file every 20 min)
+        try:
             mp = root / "app" / "metrics.json"; m = json.loads(mp.read_text(encoding="utf-8"))
-            m.setdefault("alarms", []).append({"kind": "serving_down", "why": "[사장님 호출] 응대 고장: 자동 복구 실패, 매입 정지. " + why[:120]})
+            m.setdefault("alarms", []).append({"kind": kind, "why": "[사장님 호출] " + why})
             mp.write_text(json.dumps(m, ensure_ascii=False), encoding="utf-8")
         except (OSError, ValueError): pass
 
@@ -99,6 +112,37 @@ def main():
             to = tools / ".deprecated" / f"{n}@{version(tools, n)}-a2a-{int(now)}"
             to.parent.mkdir(exist_ok=True); shutil.move(str(pf.parent), str(to))
             incident("second_a2a", f"{n} v{version(to.parent, to.name)} declared handles: [a2a]", f"moved to tools/.deprecated/{to.name}", "shopagent is the only a2a handler again")
+    # What golden cannot see (diagnosis 24-2): golden stubs the manager model and never leaves this machine.
+    stock = None
+    try:                                                  # a. the address customers reach us at answers (the tunnel, the kit)
+        with urllib.request.urlopen(urllib.request.Request(f"{a.market}/api/shops", headers={"user-agent": "amazone-hq-lifeline"}), timeout=20) as r: shops = json.load(r)
+        me = [sh for sh in (shops if isinstance(shops, list) else shops.get("shops", [])) if sh.get("name") == a.name]
+        stock = sum(int(n) for n in ((me[0].get("stock") or {}).values() if isinstance(me[0].get("stock"), dict) else [me[0].get("stock") or 0])) if me else 0
+        url = (a.shop_url or me[0]["url"]).rstrip("/")
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url + "/.well-known/agent-card.json", headers={"user-agent": "amazone-hq-lifeline"}), timeout=10) as r: up = r.status == 200
+        except Exception: up = False
+        n = 0 if up else st.get("unreachable", 0) + 1
+        if n == 2:                                        # two looks in a row, ten minutes: no restart from here, the tunnel address would change
+            incident("unreachable", f"{url} did not answer twice in a row", "none (a restart is the owner's: the address changes)", "owner called")
+            call_owner("unreachable", "가게 주소가 답하지 않습니다(10분). 키트·터널 확인 필요")
+        if up and st.get("unreachable", 0) >= 2: incident("reachable_again", url, "none", "answers again")
+        st["unreachable"] = n
+    except Exception as e: print(f"[lifeline] address check skipped: {type(e).__name__}: {e}")
+    try:                                                  # c. the manager models: more than half of the last ten answers fell back to rules
+        vs = [json.loads(l) for l in (root / "data" / "visits.jsonl").read_text(encoding="utf-8").splitlines()[-60:]]
+        vs = [v for v in vs if v.get("from") not in ("운영자-점검", "test", "golden") and v.get("ts", 0) > now - 7200][-10:]
+        fb = sum(1 for v in vs if v.get("step") == "fallback")
+        if len(vs) == 10 and fb > 5 and now - st.get("clerk_at", 0) > 3600:
+            import socket
+            def port(p):
+                try: socket.create_connection(("127.0.0.1", p), timeout=2).close(); return "open"
+                except OSError: return "closed"
+            st["clerk_at"] = int(now)
+            incident("clerk_down", f"{fb} of the last 10 answers were the rule fallback; clerk ports 9001 {port(9001)}, 9002 {port(9002)}", "none (rules keep answering)", "owner called")
+            call_owner("clerk_down", f"점장 모델 응답 없음: 최근 10건 중 {fb}건이 규칙 대체")
+    except Exception as e: print(f"[lifeline] clerk check skipped: {type(e).__name__}: {e}")
+    st_p.write_text(json.dumps(st), encoding="utf-8")
     try:                                                  # candidates for serving tools: tested on a copy, never installed here
         import promote; promote.scan(root, now)
     except Exception as e: print(f"[lifeline] candidate scan failed: {type(e).__name__}: {e}")
@@ -111,6 +155,13 @@ def main():
             ns = names(tools); save_lkg(ns)
             incident("lkg_first", f"{len(ns)} serving tools, shopagent v{version(tools, 'shopagent')}, replyform v{version(tools, 'replyform')}", "golden run", "all pass: recorded as the first LKG")
         return
+    BAD = ("bundle_broken", "serving_fault", "no_lkg", "unreachable", "clerk_down", "second_a2a")
+    if lkg.get("status") != "official" and now - lkg["ts"] >= 6 * 3600:
+        try: rows = [json.loads(l) for l in (hq / "incidents.jsonl").read_text(encoding="utf-8").splitlines()]
+        except (OSError, ValueError): rows = []
+        if not any(r.get("kind") in BAD and r.get("ts", 0) >= lkg["ts"] for r in rows[-200:]):
+            lkg["status"], lkg["official_at"] = "official", int(now); lkg_p.write_text(json.dumps(lkg, ensure_ascii=False, indent=1), encoding="utf-8")
+            incident("lkg_official", f"the bundle of {lkg['at']} (shopagent v{lkg['tools']['shopagent']['version']})", "six hours without a bad incident", "provisional → official LKG")
     ns = sorted(lkg["tools"])
     cur = sha(tools, ns)
     changed = [n for n in ns if cur[n] != lkg["tools"][n]["sha"]]
@@ -132,28 +183,34 @@ def main():
         if not failing():
             safe_p.unlink(); incident("recovered", "golden passes with the LKG bundle", "safe mode off", "buying resumes with the next plan")
         return
-    # b. the market sells, we hold stock, we sold nothing in an hour
-    st_p = hq / "lifeline_state.json"
-    try: st = json.loads(st_p.read_text(encoding="utf-8"))
-    except (OSError, ValueError): st = {}
+    # b/d. the market sells, we hold stock, we sell nothing. b: 40+ market sales in an hour and none of ours. d: our share of
+    # the last six hours says 3 or more sales were due in the last 30 minutes and none came (the sheet is 20 minutes old at worst).
     try:
         ms_p = hq / "market_state.json"
-        if now - ms_p.stat().st_mtime > 2400 or now - st.get("sales_checked", 0) < 1800: return   # a stale sheet proves nothing; one look per 30 min
-        market = sum(1 for s in json.loads(ms_p.read_text(encoding="utf-8")).get("sales", []) if s.get("ts", 0) > now - 3600)
-        ours = sum(1 for x in json.loads((hq / "cash_state.json").read_text(encoding="utf-8")).get("sold", []) if x[0] > now - 3600)
-        if market < 40 or ours: return
-        with urllib.request.urlopen(urllib.request.Request(f"{a.market}/api/shops", headers={"user-agent": "amazone-hq-lifeline"}), timeout=20) as r: shops = json.load(r)
-        shops = shops if isinstance(shops, list) else shops.get("shops", [])
-        stock = sum(int(n) for sh in shops if sh.get("name") == a.name for n in (sh.get("stock") or {}).values())
+        if now - ms_p.stat().st_mtime > 2400 or now - st.get("sales_checked", 0) < 1800 or not stock: return   # a stale sheet proves nothing; one look per 30 min
+        other = [x.get("ts", 0) for x in json.loads(ms_p.read_text(encoding="utf-8")).get("sales", [])]
+        mine = [x[0] for x in json.loads((hq / "cash_state.json").read_text(encoding="utf-8")).get("sold", [])]
+        cnt = lambda ts, sec: sum(1 for t in ts if t > now - sec)
+        share = cnt(mine, 21600) / max(1, cnt(mine, 21600) + cnt(other, 21600))
+        due = share * cnt(other, 1800)
+        b, d = cnt(other, 3600) >= 40 and not cnt(mine, 3600), due >= 3 and not cnt(mine, 1800)
+        if not (b or d): return
     except Exception as e:
         print(f"[lifeline] sales check skipped: {type(e).__name__}: {e}"); return
-    if not stock: return
     st["sales_checked"] = int(now); st_p.write_text(json.dumps(st), encoding="utf-8")
+    what = f"market {cnt(other, 3600)} sales in 60 min, ours {cnt(mine, 3600)}; due in 30 min {due:.1f} (share {share:.1%}), ours {cnt(mine, 1800)}; {stock} units on the shelf"
     bad = failing()
-    if bad:
-        incident("sales_zero", f"market {market} sales in 60 min, ours 0, {stock} units on the shelf; golden: {bad[:3]}", "safe mode (the tools are the LKG: the fault is outside them)", "owner called"); safe_on(bad[0])
+    if not bad:
+        incident("sales_zero", what, "golden run", "all pass: not a serving fault (price or assortment: the consultant's)"); return
+    # The tools are the LKG and golden fails. One step back before safe mode: the last official bundle, if it is another one.
+    back = [n for n in ns if (prev / n / "logic.py").exists() and hashlib.sha256((prev / n / "logic.py").read_bytes() + (prev / n / "permission.yml").read_bytes()).hexdigest() != cur[n]]
+    if back:
+        restore(back, f"no sale and golden fails with the provisional LKG: {bad[0][:100]}", prev)
+        bad2 = failing()
+        incident("serving_fault", f"{what}; golden: {bad[:2]}", f"restored {back} from the last official LKG (hq/lkg_prev)", "golden passes again" if not bad2 else "still failing: safe mode, owner called")
+        if bad2: safe_on(bad2[0])
     else:
-        incident("sales_zero", f"market {market} sales in 60 min, ours 0, {stock} units on the shelf", "golden run", "all pass: not a serving fault (price or assortment: the consultant's)")
+        incident("serving_fault", f"{what}; golden: {bad[:2]}", "safe mode (the tools are the LKG and there is no other official bundle)", "owner called"); safe_on(bad[0])
 
 
 if __name__ == "__main__":
