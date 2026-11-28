@@ -485,7 +485,9 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         # the bands stay as the fallback if a quote comes without grades. caps: the dearest unit price that still pays at
         # that grade's market price. No spare try: the market answers the same sku and qty with the same quote for 120 s,
         # and going around that would be a trick; a C quote means this window is skipped for the SKU.
-        caps = {"B": int(0.95 * bnet - GAS_SHARE), "A": int(0.95 * anet - GAS_SHARE)}
+        cm = st.get("cap_share_of_net") or {}            # owner 11-28: A 0.98. The 5% off was for the C draws nobody buys now; an A unit
+        # has the longest life left, a B unit can still age to C on the shelf, so B keeps 0.95
+        caps = {"B": int(float(cm.get("B", 0.95)) * bnet - GAS_SHARE), "A": int(float(cm.get("A", 0.95)) * anet - GAS_SHARE)}
         for i in range(n):
             items.append({"sku": sku, "name": t["name"], "qty": 1, "want": n, "bands": bands, "caps": caps, "max_unit_cost": max(caps.values()),
                           "top_up": True, "expected_unit_cost": expect, "market_median": t["median_price"],
