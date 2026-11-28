@@ -90,6 +90,8 @@ def main():
                     L["value"] = int(to) if float(to).is_integer() else to
             elif kind == "tool":
                 emit(pid, "open_tool", **base, tool=pr.get("tool") or "")
+            elif kind == "candidate":                     # a serving tool: the manager forges cand_<tool>, hq/promote.py tests it
+                emit(pid, "open_tool", **base, tool="cand_" + (pr.get("tool") or ""))
             elif kind == "policy":
                 emit(pid, "waiting_owner", **base)
             else:

@@ -215,7 +215,7 @@ def main():
     serving = {"shopagent", "replyform"} | {m for f in (root / "tools").glob("*/logic.py") if ".deprecated" not in f.parts
                                            for call in __import__("re").findall(r"_need\(([^)]*)\)", f.read_text(encoding="utf-8")) for m in __import__("re").findall(r"'(\w+)'", call)}
     for p in ans["proposals"]:
-        if p["kind"] == "tool" and (p.get("tool") or "") in serving: p["kind"] = "hq_code"
+        if p["kind"] == "tool" and (p.get("tool") or "") in serving: p["kind"] = "candidate"   # owner 11-29: forged as cand_<tool>, tested by hq/promote.py, installed only on the owner's yes
     rec = {"ts": int(time.time()), "at": time.strftime("%m-%d %H:%M", time.gmtime(time.time() + 9 * 3600)), "reason": a.reason,
            "answer": ans, "sent": not a.dry and not frozen, "frozen": frozen, "snapshot": snap(last)}
     with (root / "hq" / "consults.jsonl").open("a", encoding="utf-8") as f:
@@ -226,7 +226,8 @@ def main():
         lines.append(f"지난 제안 판정: {v['verdict']} · {v['why'][:80]}")
     for i, p in enumerate(ans["proposals"]):
         who = {"lever": "본사 코드가 적용합니다. 할 일 없음", "tool": f"지점장: {p.get('tool') or '도구'}를 forge_tool로 수정",
-               "policy": "사장님 승인 필요: [승인 요청]으로 올려 주세요", "hq_code": "본사 코드 변경: 사장님 대기. 할 일 없음"}[p["kind"]]
+               "policy": "사장님 승인 필요: [승인 요청]으로 올려 주세요", "hq_code": "본사 코드 변경: 사장님 대기. 할 일 없음",
+               "candidate": f"지점장: cand_{p.get('tool')} 이름으로 forge_tool (원래 {p.get('tool')}은 건드리지 않는다. handles는 넣지 않는다. 본사가 시험하고 반영은 사장님이 정한다)"}[p["kind"]]
         lines.append(f"제안 {i + 1} [{who}] {p['proposal'][:210]} / 통과선: {p['pass_line'][:80]}")
     lines.append("'지점장'이라고 적힌 제안만 실행해 주세요. 실행 여부는 forge 기록으로 본사가 확인하고, 3시간 뒤 숫자로 판정합니다.")
     text = "\n".join(lines)[:1450]

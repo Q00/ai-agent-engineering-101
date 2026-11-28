@@ -99,6 +99,9 @@ def main():
             to = tools / ".deprecated" / f"{n}@{version(tools, n)}-a2a-{int(now)}"
             to.parent.mkdir(exist_ok=True); shutil.move(str(pf.parent), str(to))
             incident("second_a2a", f"{n} v{version(to.parent, to.name)} declared handles: [a2a]", f"moved to tools/.deprecated/{to.name}", "shopagent is the only a2a handler again")
+    try:                                                  # candidates for serving tools: tested on a copy, never installed here
+        import promote; promote.scan(root, now)
+    except Exception as e: print(f"[lifeline] candidate scan failed: {type(e).__name__}: {e}")
     try: lkg = json.loads(lkg_p.read_text(encoding="utf-8"))
     except (OSError, ValueError): lkg = None
     if not lkg:
