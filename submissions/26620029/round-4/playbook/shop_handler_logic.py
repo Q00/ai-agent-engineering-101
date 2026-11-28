@@ -281,6 +281,9 @@ def _run(args, kit):
         pl = {"id": uuid.uuid4().hex[:10], "shop": kit.name, "shop_url": kit.shop_url, "item": u["sku"], "price": price,
               "task": hashlib.sha256(f"{u['unit']}:{now}".encode()).hexdigest()[:10], "currency": "credits",
               "iat": int(now), "unit": u["unit"], "claim": u.get("grade")}
+        try: wc = (sim.get("clearance") if sim and sim.get("clearance") is not None else json.loads(pathlib.Path("playbook/clearance.json").read_text(encoding="utf-8"))).get("warranty") or {}
+        except Exception: wc = {}
+        if u["sku"] in wc.get("skus", []): pl["warranty_hours"] = int(wc.get("hours", 72))   # goods warranty (11-28 23:50 user)
         # no cert: customers copy the JWT by hand, and the certificate made it long enough to break (11-25 07:30)
         hold[u["unit"]] = [now, who]
         hrs = f"{left:.0f}시간" if left is not None else "기한 없음"
@@ -292,7 +295,8 @@ def _run(args, kit):
             ap = sale_price(listed, int(a.get('cost') or 0), a.get('grade'), al)
             if al > 0.5 and ap < price:      # only a unit that really is cheaper (a customer saw a 'cheaper' one at a higher price, 11-25 19:15)
                 lines[-1] += f" (더 싼 것: {a.get('grade')}등급·남은 {al:.0f}시간 {ap:,}, 'C등급 살게요'라고 하시면 드립니다)"
-        cos.append({"checkout_jwt": kit.sign_jwt(pl, "shop"), "sku": u["sku"], "unit": u["unit"], "price": price, "grade": u.get("grade")})
+        cos.append({"checkout_jwt": kit.sign_jwt(pl, "shop"), "sku": u["sku"], "unit": u["unit"], "price": price, "grade": u.get("grade"),
+                    **({"warranty_hours": pl["warranty_hours"]} if pl.get("warranty_hours") else {})})
     if not cos:
         # a product question we cannot match: say so at once instead of leaving it to the slow model (a customer posted
         # that we never answered about 하루견과, 11-25 20:14). Greetings, advice and complaints still go to the model.
@@ -354,4 +358,4 @@ def _run(args, kit):
     # 11-28 23:30: the kit adds each checkout as a new artifact on the same task, so a customer's tool can pick an
     # earlier one ("결제서 데이터는 부추인데 시금치를 물었다", "같은 서명"). Name this one so the latest can be told apart.
     tag += f" 이 결제서 번호는 {cos[0]['unit'][-6:]}입니다. 같은 대화에서 앞서 받은 결제서가 있으면 가장 마지막 결제서(이 번호)로 결제해 주세요."
-    return {"reply": lines[0] + f". 이 상품의 결제서를 함께 드립니다(5분간 잡아 둡니다). 등급은 가게 서명이 된 결제서의 claim 값({cos[0].get('grade') or '-'})으로 확인하실 수 있습니다. 보증은 없습니다.{tag}{rest}", "data": cos[0], "state": "input_required"}
+    return {"reply": lines[0] + f". 이 상품의 결제서를 함께 드립니다(5분간 잡아 둡니다). 등급은 가게 서명이 된 결제서의 claim 값({cos[0].get('grade') or '-'})으로 확인하실 수 있습니다. {('구매 후 ' + str(cos[0]['warranty_hours']) + '시간 보증: 그 안에 고장 나면 전액 환불해 드립니다.') if cos[0].get('warranty_hours') else '보증은 없습니다.'}{tag}{rest}", "data": cos[0], "state": "input_required"}

@@ -88,8 +88,8 @@ def run(args, kit):
     try: feat = json.loads(pathlib.Path("playbook/r4_candidates.json").read_text(encoding="utf-8")).get("featured", [])
     except Exception: feat = []
     if sim and sim.get("featured") is not None: feat = sim["featured"]
-    fl = ["[추천] " + r[1] for r in rows if r[2] in feat]
-    pick = fl + [x for x in pick if not any(x == f[5:] for f in fl)]
+    fl = ["[추천·72시간 보증] " + r[1] for r in rows if r[2] in feat]
+    pick = fl + [x for x in pick if not any(f.endswith(x) for f in fl)]
     # no refs: the forum expands a ref into the whole ledger row, buyer name included. The seq in the text can be checked.
     refs, sold = [], ""
     if topic == "판매 기록" and mine:

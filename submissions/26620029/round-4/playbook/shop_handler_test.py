@@ -150,6 +150,11 @@ def test(run, kit):
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     rv = run({"text": "토장 찌개양념 있어요?", "_sim": sim, "_now": now}, kit)
     assert rv["data"]["price"] == round(4000 * 0.85), rv                        # high-ticket test item at 0.85 of list
+    sim["clearance"] = {"warranty": {"hours": 72, "skus": ["S13"]}}
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    rw = run({"text": "토장 찌개양념 있어요?", "_sim": sim, "_now": now}, kit)
+    assert rw["data"].get("warranty_hours") == 72 and "72시간 보증" in rw["reply"], rw   # goods warranty on the checkout
+    assert '"warranty_hours"' in kit.unb64url(rw["data"]["checkout_jwt"].split(".")[1]).decode() if hasattr(kit, "unb64url") else True
     sim["clearance"] = {"dead": {"factor": 0.55, "skus": ["S13"]}}
     cu["grade"] = "B"; cu["expires_at"] = now + 300 * 3600
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
