@@ -86,8 +86,32 @@ def build(cfg, now=None):
         tot = w["our_big"] + w["kiro"] + w["other_big"]
         return w["our_big"] / tot if tot else 0.0
 
+    # 11-28 14:30 owner: "판매 점유율은 괜찮아 우리 상점에 자주오게 만드는거야" - visits are the goal: distinct people who
+    # wrote to us in each window, and how many of them had written before (returning)
+    def visits(t0, t1):
+        who, seen_before = set(), set()
+        try:
+            for line in (cfg["dir"] / "state" / "replies.jsonl").read_text(encoding="utf-8", errors="ignore").splitlines()[-30000:]:
+                try:
+                    r = json.loads(line)
+                except ValueError:
+                    continue
+                w, t = r.get("who"), float(r.get("t") or 0)
+                if not w or str(w).startswith(("probe", "test")):
+                    continue
+                if t < t0:
+                    seen_before.add(w)
+                elif t < t1:
+                    who.add(w)
+        except OSError:
+            pass
+        return len(who), len(who & seen_before)
+
+    v_cur, r_cur = visits(now - WIN_H * 3600, now)
+    v_prev, _ = visits(now - 2 * WIN_H * 3600, now - WIN_H * 3600)
     hhmm = time.strftime("%H:%M", time.gmtime(now + KST))
     lines = [f"[판매 보고 {hhmm}, 최근 {WIN_H}시간 / 그 전 {WIN_H}시간]",
+             f"찾아온 손님: {v_cur}명 (전 {v_prev}명) · 그중 다시 온 손님 {r_cur}명",
              f"식품: {cur['our_food']}건 {cur['our_food_rev']:,}원 (전 {prev['our_food']}건) · 시장 점유 {share(cur):.0%} (전 {share(prev):.0%}) · 진열 {food_units}개",
              f"가전·가구: {cur['our_big']}대 {cur['our_big_rev']:,}원 (전 {prev['our_big']}대) · Kiro {cur['kiro']}건 · 점유 {bigshare(cur):.0%}"
              + (f" · 팔린 것 " + ", ".join(f"{k} {v}" for k, v in items.most_common(5)) if items else ""),
