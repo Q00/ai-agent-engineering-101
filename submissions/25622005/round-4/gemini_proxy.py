@@ -9,10 +9,13 @@ were usable.
 What it does to each POST /chat/completions:
   - adds reasoning_effort (PROXY_REASONING, default "low") unless the request sets one,
   - turns a tool_call answer into the JSON move the kit expects: {"thought": "", "action": <name>, "args": {...}},
-  - asks for JSON mode (response_format json_object; PROXY_JSON_MODE=0 turns it off): the kit's FORMAT wants one JSON
-    object anyway, and in JSON mode Gemini stops reaching for a function call. Replayed forge_tool step (rewrite a
-    tool from its read_tool output), 10 calls each on 2026-11-28: plain 3/10 valid, 7 MALFORMED_FUNCTION_CALL; JSON mode
-    9/10 valid, 1 MALFORMED,
+  - declares the kit's moves as real functions (PROXY_DECLARE_TOOLS=0 turns it off): the five fixed moves with their
+    args typed, and every tool named in the request ("Your tools:" / "Your tools now:" rows, "Tools your app gives you"
+    rows) with {thought, args_json}. Gemini reaches for a function call whatever the prompt says; with the functions
+    declared its call is well formed and the proxy turns it into the kit's move. Replay of the agent's own 20:03-20:10
+    run on 2026-11-28 (the step after read_tool, 6 calls each): JSON mode 0/6 usable (5 MALFORMED_FUNCTION_CALL),
+    tool_choice "none" with a dummy function 0/6, declared and typed 6/6 (0 MALFORMED, median 19 s),
+  - otherwise asks for JSON mode (response_format json_object; PROXY_JSON_MODE=0 turns it off),
   - calls again when the answer has no move, while the whole call stays under PROXY_DEADLINE seconds (default 170,
     below the kit's 180 s cap on a model call). The kit's socket gives up after 60 s without a byte, so when no answer
     is ready after PROXY_KEEPALIVE_AFTER seconds (default 40) the proxy sends the 200 headers and then one space every
@@ -35,6 +38,7 @@ agent.json: "llm": {"base": "http://127.0.0.1:8790", "model": "models/gemini-4-n
 import argparse
 import json
 import os
+import re
 import threading
 import time
 import urllib.error
@@ -49,6 +53,7 @@ MAX_TOKENS = os.environ.get("PROXY_MAX_TOKENS", "4096")
 DEADLINE = float(os.environ.get("PROXY_DEADLINE", "170"))
 KEEPALIVE_AFTER = float(os.environ.get("PROXY_KEEPALIVE_AFTER", "40"))
 JSON_MODE = os.environ.get("PROXY_JSON_MODE", "1") != "0"
+DECLARE_TOOLS = os.environ.get("PROXY_DECLARE_TOOLS", "1") != "0"
 UPSTREAM = "https://generativelanguage.googleapis.com/v1beta/openai"
 KEY_ENV = os.environ.get("PROXY_KEY_ENV", "GEMINI_API_KEY")
 HANDLER_MAX_TOKENS = int(os.environ.get("PROXY_HANDLER_MAX_TOKENS", "2048"))
@@ -66,6 +71,63 @@ def has_move(text):
     return '"action"' in (text or "")
 
 
+STR = {"type": "string"}
+LIST = {"type": "array", "items": STR}
+THOUGHT = {"type": "string", "description": "your reasoning for this move, in Korean"}
+
+
+def obj(props, required):
+    return {"type": "object", "properties": dict(props, thought=THOUGHT), "required": required}
+
+
+FIXED_DECLS = {                                     # the kit's FORMAT, as function schemas
+    "forge_tool": ("Build or replace a tool (see the Fixed moves text for logic.py and test.py).", obj({
+        "name": STR, "description": STR, "logic": STR, "test": STR,
+        "permission": {"type": "object", "properties": {
+            "network": LIST, "write": LIST, "identity": LIST, "wallet": LIST, "handles": LIST,
+            "pay_limit": {"type": "integer"}, "timeout": {"type": "integer"}}}}, ["name", "description", "logic", "test"])),
+    "read_tool": ("The files of one of your tools.", obj({"name": STR}, ["name"])),
+    "reply": ("Answer a message waiting for you.", obj({
+        "to": STR, "text": STR, "state": {"type": "string", "enum": ["input_required", "completed", "rejected"]},
+        "data_json": {"type": "string", "description": "optional data part as one JSON object"}}, ["to", "text"])),
+    "write_note": ("Remember something for later runs.", obj({"text": STR}, ["text"])),
+    "sleep": ("End this run and wake up after some seconds (30 to 3600), or earlier when a message comes.",
+              obj({"seconds": {"type": "integer"}, "why": STR}, ["seconds"])),
+}
+TOOL_ROW = re.compile(r"^- ([a-z0-9_]+) \(v\d+, used \d+, failed \d+\): (.*)$", re.M)
+APP_ROW = re.compile(r"^- ([a-z0-9_]+): (.*)$", re.M)
+
+
+def kit_tools(messages):
+    """[(name, description)] of the forged and app tools the request names."""
+    found = {}
+    for m in messages:
+        if m.get("role") != "user" or not isinstance(m.get("content"), str):
+            continue
+        text = m["content"]
+        for part in ("Your tools:\n", "Your tools now:\n"):
+            i = text.find(part)
+            if i >= 0:
+                for n, d in TOOL_ROW.findall(text[i:]):
+                    found[n] = d
+        i = text.find("Tools your app gives you")
+        if i >= 0:
+            block = text[i:].split("\n\n", 1)[0]
+            for n, d in APP_ROW.findall(block):
+                found.setdefault(n, d)
+    return [(n, d) for n, d in found.items() if n not in FIXED_DECLS]
+
+
+def declarations(messages):
+    out = [{"type": "function", "function": {"name": n, "description": d, "parameters": p}}
+           for n, (d, p) in FIXED_DECLS.items()]
+    for n, d in kit_tools(messages):
+        out.append({"type": "function", "function": {"name": n, "description": d[:500], "parameters": obj({
+            "args_json": {"type": "string", "description": "this tool's args as one JSON object; {} when it takes none"}},
+            ["args_json"])}})
+    return out
+
+
 def to_move(message):
     """The kit's JSON move from a native tool_call, or None."""
     calls = message.get("tool_calls") or []
@@ -78,8 +140,20 @@ def to_move(message):
         args = {}
     if not fn.get("name"):
         return None
-    return json.dumps({"thought": "", "action": fn["name"], "args": args if isinstance(args, dict) else {}},
-                      ensure_ascii=False)
+    args = args if isinstance(args, dict) else {}
+    thought = str(args.pop("thought", "") or "")
+    for key, into in (("args_json", None), ("data_json", "data")):
+        if key in args:
+            raw = args.pop(key)
+            try:
+                val = json.loads(raw) if isinstance(raw, str) and raw.strip() else (raw or {})
+            except ValueError:
+                val = {}
+            if into is None:
+                args = dict(args, **val) if isinstance(val, dict) else args
+            elif val:
+                args[into] = val
+    return json.dumps({"thought": thought, "action": fn["name"], "args": args}, ensure_ascii=False)
 
 
 def upstream_call(url, body, auth, timeout):
@@ -94,7 +168,10 @@ def complete(body, auth, upstream):
     """Returns (status, response dict, attempts)."""
     body = dict(body)
     body.setdefault("reasoning_effort", REASONING)
-    if JSON_MODE:
+    if DECLARE_TOOLS and "tools" not in body:
+        body["tools"] = declarations(body.get("messages") or [])
+        body.setdefault("tool_choice", "auto")
+    elif JSON_MODE:
         body.setdefault("response_format", {"type": "json_object"})
     if os.environ.get("PROXY_MAX_TOKENS"):          # set: overrides the kit's fixed max_tokens (thinking counts too)
         body["max_tokens"] = int(MAX_TOKENS)
