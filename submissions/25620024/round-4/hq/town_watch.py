@@ -34,7 +34,7 @@ def now_in_town(root, market, now):
     return out
 
 
-def post_stats(root, now):
+def post_stats(root, now, market="https://market.ourolabs.ai"):
     """One line per forum post of ours, 15 minutes after it: the customers who came and asked for what its first line named."""
     sp = root / "hq" / "post_stats.jsonl"
     try: done = {json.loads(l)["ts"] for l in sp.read_text(encoding="utf-8").splitlines()}
@@ -49,9 +49,18 @@ def post_stats(root, now):
             t, head = float(p["ts"]), str(p.get("text") or "").split("\n")[0]
             fams = sorted({fm for w, fm in review_team.WORDS if w in head[:160]})
             after = [v for v in visits if t < v.get("ts", 0) < t + 900]
+            # A customer's screen holds about the seven newest shop posts (diagnosis 30: 1,300 characters in all). Was ours
+            # still among them two minutes on? = fewer than seven shop posts after it in those two minutes.
+            newer = None
+            try:
+                pid = (p.get("post") or {}).get("post")
+                with urllib.request.urlopen(urllib.request.Request(f"{market}/api/forum?since={int(pid)}&limit=100", headers={"user-agent": "amazone-hq-town"}), timeout=20) as r: rows2 = json.load(r)
+                newer = sum(1 for x in rows2 if x.get("role") != "buyer" and not x.get("thread") and x.get("id") != pid and x.get("ts", 0) <= t + 120)
+            except Exception: pass
             f.write(json.dumps({"ts": int(t), "at": time.strftime("%m-%d %H:%M", time.gmtime(t + 9 * 3600)), "head_chars": len(head), "named_post": "님," in head[:12],
                                 "families": fams, "visits_15m": len(after), "asked_15m": sum(1 for v in after if any(fm in str(v.get("text", "")) for fm in fams)),
-                                "quoted_15m": sum(1 for v in after if v.get("result") == "quoted"), "head": head[:160]}, ensure_ascii=False) + "\n")
+                                "quoted_15m": sum(1 for v in after if v.get("result") == "quoted"),
+                                "shop_posts_after_2m": newer, "in_newest7_at_2m": None if newer is None else newer < 7, "by": p.get("by") or "manager", "head": head[:160]}, ensure_ascii=False) + "\n")
 
 
 def post_bell(root, now, app="http://127.0.0.1:8800"):
@@ -103,7 +112,7 @@ def post_timer(root, market, name, now):
 def run(root, market, now=None):
     now = now or time.time()
     out = now_in_town(Path(root), market, now)
-    post_stats(Path(root), now)
+    post_stats(Path(root), now, market)
     return out
 
 
