@@ -307,12 +307,16 @@ def run(cfg, ws=None, now=None):
                     inv_ = ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
                     core_ = (((params.get("depth") or {}).get("flow") or {}).get("core") or {})
                     # 11-28 10:40 owner "매입한도 풀어줘": a fridge sold 2 min after it came in, one a window (600k cap); room for
-                    # every short big-ticket line up to its lot_max this window, capped at 1.1M
+                    # every short big-ticket line up to its lot_max this window, no fixed cap (owner 10:50), 1M cash kept
                     lm_ = (((params.get("depth") or {}).get("flow") or {}).get("lot_max") or {})
                     need_ = sum(float(c_) * min(int(lm_.get(k, 1)), int(core_.get(k, 0)) - sum(1 for u in inv_ if u.get("sku") == k))
                                 for k, c_ in big_.items() if sum(1 for u in inv_ if u.get("sku") == k) < int(core_.get(k, 0)))
                     if need_:
-                        want = int(min(1100000, want + need_) // 10000 * 10000)
+                        # 11-28 10:50 owner "110만 이런거를 그냥 없애": no fixed cap; only keep 1M cash after the window
+                        # (bankruptcy line is far below; a fridge sells in minutes and the money comes back)
+                        cash_ = float(((S.read_json(cfg.get("out") or (cfg["dir"] / "app" / "status.json"), {}) or {}).get("agent") or {}).get("credits") or 0)
+                        room_ = max(0.0, cash_ - 1000000) if cash_ else want + need_
+                        want = int(min(room_, want + need_) // 10000 * 10000)
                         wb = max(wb, want)
             except Exception as e:  # noqa: BLE001
                 print("selfcheck big", e, flush=True)
