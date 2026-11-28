@@ -537,6 +537,9 @@ class Mind:
         self.stock_offers = StockOffers(root)
         self.latest_stock_hash = None
         self.sourcing = SourcingQueue(root)
+        recovered = self.sourcing.restore_reply_waits()
+        if recovered:
+            self.step_log({'action':'customer_waits_restored','count':recovered,'basis':'Actual prior sent input_required replies'})
 
     def deliver(self, ev):
         if self.model_blocked:
@@ -666,10 +669,10 @@ class Mind:
             if len(matches) == 1:
                 ev = matches[0]
         if ev is None:
-            return f"error: no message {args.get('to')!r} is waiting. Waiting: {[k for k, e in self.pending.items() if not e.done.is_set()]}"
+            return f"error: no message {args.get('to')!r} is waiting. Waiting: {[k for k, e in self.pending.items() if not e.done.is_set()]}. Do not retry that answered id; await a new customer event or use a verified callback. No callback means wait or one factual public update."
         if ev.done.is_set():
             self.pending.pop(ev.id, None)
-            return "error: that message is no longer waiting (it was answered, or it waited too long and got a busy answer)"
+            return "error: that message is no longer waiting (it was answered, or it waited too long and got a busy answer). Do not retry it; await a new customer event or use a verified callback."
         state = args.get("state") if args.get("state") in ("input_required", "completed", "rejected") else "input_required"
         unfinished = [r for r in self.sourcing.active_for_event(ev.id)
                       if r.get('requested_sku_available') is False and r['status'] in ('needs_source', 'waiting_wholesale')]
@@ -682,6 +685,7 @@ class Mind:
         except ValueError as e:
             return f"error: {e}"
         ev.answer = {"reply": str(args.get("text") or "")[:4000], "data": data, "state": state}
+        self.sourcing.customer_replied(ev.id,ev.answer['reply'],state)
         ev.done.set()
         self.pending.pop(ev.id, None)
         return "sent"
@@ -818,15 +822,21 @@ class Mind:
                         if name == 'market_snapshot' and args.get('kind') == 'catalog' and args.get('source_request_id'):
                             self.sourcing.update({'action':'get','id':args['source_request_id']})
                         if name == 'wholesale_quote':
+                            prior_request = self.sourcing.update({'action':'get','id':args['source_request_id']}) if args.get('source_request_id') else None
                             selected_source = self.sourcing.preflight_quote(args)
                             if selected_source:
                                 tool_args['source_request_id'] = selected_source
+                                if prior_request and prior_request['sku'] is None:
+                                    self.step_log({'action':'catalog_selection_bound','request_id':selected_source,'sku':args.get('sku'),
+                                                   'basis':'Explicit model-selected request/SKU matched observed catalog; no payment'})
                         if name == 'issue_checkout':
                             checkout_source = self.sourcing.preflight_checkout(args)
                             if checkout_source:
                                 tool_args['source_request_id'] = checkout_source
-                        if name == 'contact_customer' and args.get('data') is not None:
-                            tool_args['data'] = self.checkout_delivery.outgoing(args['data'], self.ctx.get('shop_url'))
+                        if name == 'contact_customer':
+                            self.sourcing.preflight_contact(args)
+                            if args.get('data') is not None:
+                                tool_args['data'] = self.checkout_delivery.outgoing(args['data'], self.ctx.get('shop_url'))
                         tool_started_at = time.time()
                         out = self.toolbox.call(name, tool_args)
                         self.sourcing.observed_tool(name, tool_args, out, started_at=tool_started_at)

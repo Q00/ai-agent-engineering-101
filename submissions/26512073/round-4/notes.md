@@ -72,3 +72,6 @@ Operator/Codex maintenance: final per-SKU sourcing regressions passed 69/69, inc
 Operator/Codex review: 23:34:18 shutdown entered KeyboardInterrupt handler, not usage-limit pause; origin unknown. Scripted customer flow passed with real tool code, mocked HTTP/payment and an ephemeral signing wallet. All 70 offline regressions passed; two fixture-selection assertion failures preserved. No live purchase or settlement established.
 
 Codex-assisted maintenance: retained named requests before SKU lookup, one identification reminder before waiting, catalog-evidence binding and conversation continuity. Filtered protected/expired units from model inventory view. 73 offline regressions passed, including a named-product simulated sourcing-to-checkout flow. No live payments or model calls. Needs restart and supervised live validation.
+전웅수-a438의 LG G4 27G411BW 27인치 모니터 문의(src-3020f3d3f83d108f6a92)는 'LG G4 27G411BW 27인치 모니터' 및 'LG 27인치 모니터' 카탈로그 검색 결과가 모두 없어 SKU 식별 불가. 재고/가격/등급/보증 확인 및 구매 진행 보류.
+
+Codex-assisted repair: catalog/model-number search v3; explicit request+SKU quote selection now binds observed catalog evidence. Customer waits stop repeated restock wakes, known missing callbacks block repeated private pings, and next_action makes blockers visible. 78 offline regressions passed; no live trading or model calls performed. Old process needs restart.

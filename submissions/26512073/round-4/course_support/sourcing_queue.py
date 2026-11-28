@@ -8,7 +8,7 @@ import threading
 import time
 
 SKU = re.compile(r'\bG[0-9a-f]{8}\b', re.I)
-ACTIVE = {'needs_identification', 'inquiry', 'needs_source', 'waiting_wholesale', 'quoted', 'needs_confirmation', 'verifying_inventory', 'purchased', 'stock_reserved', 'purchase_uncertain'}
+ACTIVE = {'awaiting_customer', 'needs_identification', 'inquiry', 'needs_source', 'waiting_wholesale', 'quoted', 'needs_confirmation', 'verifying_inventory', 'purchased', 'stock_reserved', 'purchase_uncertain'}
 _LOCKS = {}
 _LOCKS_GUARD = threading.Lock()
 
@@ -78,6 +78,9 @@ class SourcingQueue:
                     'task_id': event.task, 'created_at': time.time(),
                     'status': 'inquiry' if sku else 'needs_identification', 'messages': []})
                 request['last_customer_at'] = time.time()
+                if request['status'] == 'awaiting_customer':
+                    request['status'] = 'inquiry' if request['sku'] else 'needs_identification'
+                    request.pop('notified_window', None)
                 request['last_event_id'] = event.id
                 request['messages'] = (request['messages'] + [{'id': event.id, 'text': event.text[:2000]}])[-6:]
                 ids.append(request_id)
@@ -115,6 +118,12 @@ class SourcingQueue:
             return
         with self.lock:
             state = self.read()
+            if name == 'market_snapshot' and args.get('kind') == 'catalog' and result.get('status') == 200 and isinstance(result.get('data'),list):
+                # Preserve read evidence even if the model omitted source_request_id.
+                rows = [{k:r.get(k) for k in ('sku','name','category','kind','list_price')}
+                        for r in result['data'] if isinstance(r,dict) and isinstance(r.get('sku'),str) and SKU.fullmatch(r['sku'])][:40]
+                state['catalog_observations'] = (state.get('catalog_observations',[]) +
+                    [{'at':time.time(),'query':args.get('match'),'source_request_id':args.get('source_request_id'),'rows':rows}])[-4:]
             for request in state['requests'].values():
                 if request['status'] not in ACTIVE:
                     continue
@@ -140,6 +149,9 @@ class SourcingQueue:
                     request['last_contact_result'] = result
                     if result.get('route') == 'no_registered_card':
                         request['contact_route'] = 'no_registered_card'
+                        if request['status'] not in ('stock_reserved','purchased','verifying_inventory','purchase_uncertain'):
+                            request['status'] = 'awaiting_customer'
+                            request['blocker'] = 'No registered callback card. Await a new customer message or make one factual public update; do not retry private contact.'
                     # An outgoing inquiry or response is NOT automatic approval to spend.
                 response = args.get('response') if isinstance(args.get('response'), dict) else {}
                 quote_id = args.get('quote') or response.get('quote')
@@ -165,16 +177,21 @@ class SourcingQueue:
             if action == 'get':
                 return {k: request.get(k) for k in ('id','sku','status','customer','task_id','requirements','agreed_terms',
                                                    'quote','quoted_at','last_contact_result','contact_route','last_event_id','blocker',
-                                                   'catalog_query','catalog_candidates','catalog_checked_at')} | {
+                                                   'catalog_query','catalog_candidates','catalog_checked_at','last_shop_reply')} | {
+                    'next_action': self.next_action(request),
                     'recent_messages': request.get('messages', [])[-2:]}
             if action == 'identify':
                 sku = args.get('sku')
-                if request['status'] != 'needs_identification':
+                if request['sku'] is not None or request['status'] not in ('needs_identification','awaiting_customer'):
                     raise ValueError('Only an unidentified request can be bound to a catalog SKU')
                 candidate = next((r for r in request.get('catalog_candidates',[]) if r['sku'] == sku), None)
                 if candidate is None:
+                    candidate = next((r for ob in reversed(state.get('catalog_observations',[]))
+                        if ob.get('source_request_id') in (None,request['id'])
+                        for r in ob['rows'] if r['sku'] == sku),None)
+                if candidate is None:
                     raise ValueError('Choose a SKU returned by market_snapshot catalog with this source_request_id')
-                request.update(sku=sku,status='inquiry',identified_product=candidate)
+                request.update(sku=sku,status='awaiting_customer' if request['status']=='awaiting_customer' else 'inquiry',identified_product=candidate)
                 self.save(state)
                 return request
             if action != 'update':
@@ -182,7 +199,7 @@ class SourcingQueue:
             if args.get('status') is not None:
                 if args['status'] not in ACTIVE | {'purchased', 'closed'}:
                     raise ValueError('Invalid sourcing status')
-                if request['sku'] is None and args['status'] not in ('needs_identification','closed'):
+                if request['sku'] is None and args['status'] not in ('needs_identification','awaiting_customer','closed'):
                     raise ValueError('Identify the product from catalog before advancing this request')
                 if request['status'] == 'purchase_uncertain' and args['status'] != 'purchase_uncertain':
                     raise ValueError('Uncertain payment needs verified reconciliation; do not clear it with a status flag')
@@ -197,12 +214,66 @@ class SourcingQueue:
             self.save(state)
             return request
 
+    @staticmethod
+    def next_action(request):
+        status=request['status']
+        if status=='awaiting_customer':
+            return 'Wait for a new customer event; no restock wake or repeated private ping. A factual public update is optional.'
+        if request.get('sku') is None:
+            return 'Search catalog by model number or short product term, then select a returned SKU for this inquiry; no buying.'
+        if status in ('needs_source','waiting_wholesale','inquiry'):
+            return 'Obtain an exact-SKU quote when wholesale opens, then confirm feasible terms before buying.'
+        if status=='quoted':return 'Inspect quote costs/quality; confirm customer terms before payment.'
+        if status=='purchase_uncertain':return 'Reconcile existing payment; do not send a second payment.'
+        if status=='stock_reserved':return 'Await verified payment/settlement; do not buy replacement stock.'
+        return 'Review saved evidence and requirements; do not claim a sale without settlement.'
+
+    def customer_replied(self, event_id, text, state):
+        if state != 'input_required':return
+        with self.lock:
+            saved=self.read()
+            for request in saved['requests'].values():
+                if request.get('last_event_id')==event_id and request['status'] in ACTIVE:
+                    request['last_shop_reply']={'at':time.time(),'text':text[:1500]}
+                    if request['status'] not in ('stock_reserved','purchased','verifying_inventory','purchase_uncertain'):
+                        request['status']='awaiting_customer'
+            self.save(saved)
+
+    def preflight_contact(self,args):
+        records=[r for r in self.read()['requests'].values() if r['status'] in ACTIVE and r.get('customer')==args.get('customer')]
+        if records and all(r.get('contact_route')=='no_registered_card' for r in records):
+            raise ValueError('Customer has no callback card; await a new message or use one factual public update. No repeated private ping.')
+
+    def restore_reply_waits(self):
+        """Recover waits in older queue files from actual sent-reply receipts, not plans."""
+        path=self.path.parent.parent/'logs/react.jsonl'
+        if not path.exists():return 0
+        receipts={}
+        for line in path.read_text(encoding='utf-8').splitlines():
+            try:entry=json.loads(line)
+            except ValueError:continue
+            args=entry.get('args') or {}
+            if entry.get('action')=='reply' and entry.get('observation')=='sent' and args.get('state')=='input_required':
+                receipts[args.get('to')]=entry
+        changed=0
+        with self.lock:
+            saved=self.read()
+            for request in saved['requests'].values():
+                entry=receipts.get(request.get('last_event_id'))
+                if (entry and entry.get('ts',0)>=int(request.get('last_customer_at',request['created_at'])) and
+                    request['status'] in ('needs_identification','inquiry','needs_source','waiting_wholesale','quoted','needs_confirmation')):
+                    request['status']='awaiting_customer'
+                    request['last_shop_reply']={'at':entry['ts'],'text':str(entry['args'].get('text',''))[:1500]}
+                    changed+=1
+            if changed:self.save(saved)
+        return changed
+
     def summary(self):
         with self.lock:
             return [{k: r.get(k) for k in ('id', 'sku', 'customer', 'task_id', 'last_event_id', 'status',
                                           'requested_sku_available', 'requirements', 'agreed_terms', 'contact_route', 'blocker')}
                     | {'last_request': r['messages'][-1]['text'][:500] if r.get('messages') else '',
-                       'catalog_candidates': r.get('catalog_candidates',[])[:5]}
+                       'catalog_candidates': r.get('catalog_candidates',[])[:5], 'next_action':self.next_action(r)}
                     for r in self.read()['requests'].values() if r['status'] in ACTIVE][-8:]
 
     def publication_key(self, request_id):
@@ -255,8 +326,13 @@ class SourcingQueue:
     def preflight_quote(self, args):
         records = self.read()['requests']
         selected = args.get('source_request_id')
+        if selected in records and records[selected]['sku'] is None and records[selected]['status'] in ('needs_identification','awaiting_customer'):
+            # The model explicitly chose both request and SKU. Bind that selection to
+            # observed catalog evidence before the read-only quote; never auto-buy.
+            self.update({'action':'identify','id':selected,'sku':args.get('sku')})
+            records = self.read()['requests']
         eligible = [r for r in records.values() if r['sku'] == args.get('sku') and r['status'] in
-                    ('inquiry', 'needs_source', 'waiting_wholesale', 'quoted', 'needs_confirmation')]
+                    ('inquiry', 'needs_source', 'waiting_wholesale', 'quoted', 'needs_confirmation','awaiting_customer')]
         if selected:
             if not any(r['id'] == selected for r in eligible):
                 raise ValueError('Quote must match the selected active sourcing request and SKU')

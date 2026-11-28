@@ -219,6 +219,61 @@ class SourcingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'concrete reason'):
             self.queue.update({'action':'update','id':self.id,'status':'closed'})
 
+    def test_monitor_quote_binds_explicit_selection_from_real_catalog_observation(self):
+        event=kit.Event('a2a','buyer','Need LG G4 27G411BW monitor',task='monitor-task')
+        rid=self.queue.capture(event)[0]
+        # Reproduce the live model omitting source_request_id on its catalog read.
+        self.queue.observed_tool('market_snapshot',{'kind':'catalog','match':'27G411BW'},
+            {'ok':True,'result':{'status':200,'data':[{'sku':'G58b20aad','name':'LG G4 27G411BW monitor'}]}})
+        self.assertEqual(self.queue.preflight_quote({'source_request_id':rid,'sku':'G58b20aad'}),rid)
+        request=self.queue.update({'action':'get','id':rid})
+        self.assertEqual(request['sku'],'G58b20aad')
+        self.assertIsNone(request['agreed_terms'])
+        self.queue.observed_tool('wholesale_quote',{'sku':'G58b20aad','source_request_id':rid},
+            {'ok':True,'result':{'status':402,'data':{'quote':'monitor-q','expires_in':120,'total':1000}}})
+        with self.assertRaisesRegex(ValueError,'customer-confirmed'):
+            self.queue.preflight_buy({'response':{'quote':'monitor-q'}})
+
+    def test_catalog_selection_never_borrows_another_customers_scoped_results(self):
+        event=kit.Event('a2a','buyer','Need a monitor',task='monitor-task')
+        rid=self.queue.capture(event)[0]
+        self.queue.observed_tool('market_snapshot',{'kind':'catalog','match':'monitor','source_request_id':self.id},
+            {'ok':True,'result':{'status':200,'data':[{'sku':'G58b20aad','name':'monitor'}]}})
+        with self.assertRaisesRegex(ValueError,'returned by'):
+            self.queue.preflight_quote({'source_request_id':rid,'sku':'G58b20aad'})
+
+    def test_no_callback_waits_for_customer_without_restock_or_private_retry(self):
+        self.queue.observed_tool('contact_customer',{'customer':'buyer'},
+            {'ok':True,'result':{'contacted':False,'route':'no_registered_card'}})
+        self.assertEqual(self.queue.update({'action':'get','id':self.id})['status'],'awaiting_customer')
+        for window in (100,200,300):
+            self.assertEqual(self.queue.due_at_window({'open':True,'opens_at':window}),[])
+        with self.assertRaisesRegex(ValueError,'no callback'):
+            self.queue.preflight_contact({'customer':'buyer'})
+        new=kit.Event('a2a','unverified customer','Yes one unit at 2000',task='task-1',claimed_sender='buyer')
+        self.assertEqual(self.queue.capture(new),[self.id])
+        self.assertEqual(self.queue.update({'action':'get','id':self.id})['status'],'inquiry')
+        self.assertIsNone(self.queue.update({'action':'get','id':self.id})['agreed_terms'])
+
+    def test_actual_reply_marks_waiting_and_duplicate_message_does_not_send(self):
+        mind=self.mind();event=mind.deliver(kit.Event('a2a','buyer','Need milk',task='milk'))
+        rid=event.sourcing_request_ids[0]
+        self.assertEqual(mind.reply({'to':event.id,'text':'Which pack and shelf life? Please return here with your answer.','state':'input_required'}),'sent')
+        self.assertEqual(mind.sourcing.update({'action':'get','id':rid})['status'],'awaiting_customer')
+        self.assertIn('Wait for a new customer event',mind.sourcing.update({'action':'get','id':rid})['next_action'])
+        self.assertIn('error:',mind.reply({'to':event.id,'text':'second reply'}))
+        self.assertEqual(event.answer['reply'],'Which pack and shelf life? Please return here with your answer.')
+
+    def test_restart_restores_only_confirmed_sent_reply_waits(self):
+        import time
+        receipt={'ts':int(time.time()),'action':'reply','args':{'to':self.event.id,'text':'Please confirm','state':'input_required'},'observation':'error: no message'}
+        p=self.root/'logs/react.jsonl';p.write_text(json.dumps(receipt)+'\n',encoding='utf-8')
+        self.assertEqual(self.queue.restore_reply_waits(),0)
+        receipt['observation']='sent';p.write_text(json.dumps(receipt)+'\n',encoding='utf-8')
+        self.assertEqual(self.queue.restore_reply_waits(),1)
+        self.assertEqual(self.queue.update({'action':'get','id':self.id})['status'],'awaiting_customer')
+        self.assertEqual(self.queue.restore_reply_waits(),0)
+
     def test_scripted_customer_flow_uses_real_tools_and_exact_signed_checkout(self):
         # Operator-authored protocol simulation, NOT a live model/customer or settlement.
         wallet=kit.maroo.Wallet.generate()
@@ -275,16 +330,16 @@ class SourcingTests(unittest.TestCase):
             inquiry=mind.deliver(kit.Event('a2a','buyer','Need one B-grade Example refrigerator. Can you source it?',task='flow-task'))
             source_id=inquiry.sourcing_request_ids[0]
             cycle([action('market_snapshot',kind='catalog',match='refrigerator',source_request_id=source_id),
-                   action('source_request',action='identify',id=source_id,sku='G12345678'),
                    action('market_snapshot',kind='inventory'),
                    action('reply',to=inquiry.id,text='Wholesale is closed. Can you wait and accept B grade, price 1500, no installation or warranty?',state='input_required'),
                    action('sleep',seconds=60)],[inquiry])
             self.assertEqual(inquiry.answer['state'],'input_required')
-            self.assertEqual(mind.sourcing.summary()[0]['status'],'waiting_wholesale')
+            self.assertEqual(mind.sourcing.read()['requests'][source_id]['status'],'awaiting_customer')
             self.assertFalse(payments)
             window['open']=True
-            self.assertIn(source_id,[r['id'] for r in mind.sourcing.due_at_window(window)])
-            confirm=mind.deliver(kit.Event('a2a','buyer','Yes. One B-grade G12345678 at 1500, no installation or warranty; I can wait.',task='flow-task'))
+            self.assertNotIn(source_id,[r['id'] for r in mind.sourcing.due_at_window(window)])
+            confirm=mind.deliver(kit.Event('a2a','buyer','Yes. One B-grade Example refrigerator at 1500, no installation or warranty; I can wait.',task='flow-task'))
+            self.assertEqual(confirm.sourcing_request_ids,[source_id])
             def send_checkout(messages):
                 observation=json.loads(messages[-1]['content'].removeprefix('Observation: '))
                 self.assertTrue(observation['ok'],observation)
@@ -303,6 +358,7 @@ class SourcingTests(unittest.TestCase):
             self.assertEqual((payload['item'],payload['unit'],payload['price'],payload['shop_url']),('G12345678','sourced-unit',1500,shop_url))
             self.assertEqual(mind.sourcing.read()['requests'][source_id]['status'],'stock_reserved')
             self.assertEqual(mind.sourcing.due_at_window(window),[])
+            self.assertIn('catalog_selection_bound',(self.root/'logs/react.jsonl').read_text(encoding='utf-8'))
 
     def mind(self):
         return kit.Mind(self.root,{},None,types.SimpleNamespace(tools={},listing=lambda:'none'),
