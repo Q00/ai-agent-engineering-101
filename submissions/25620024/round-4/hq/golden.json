@@ -479,8 +479,29 @@
    }
   },
   {
-   "id": "known-quote-drops-missing",
-   "known": "11-28 21:41: with a quote in the reply the items we do not have are not mentioned; the customer asked again. replyform v10 tried to fix this and broke compose.",
+   "id": "quote-also-says-missing",
+   "text": "김치는 집에 늘 두는 거라 총각김치 2kg, A등급·기한 약 6일·11,186원 결제서 확인했어요. 이 제품으로 살게요. 그리고 방금 답변이 잘린 것 같은데 명란젓과 하이볼용 탄산수는 실제 재고가 없나요?",
+   "model": {
+    "want": [
+     "김치"
+    ],
+    "missing": [
+     "명란젓",
+     "하이볼용 탄산수"
+    ]
+   },
+   "expect": {
+    "item": [
+     "G02f9f99c"
+    ],
+    "reply_has": [
+     "명란젓"
+    ]
+   }
+  },
+  {
+   "id": "known-rule-path-skips-unmatched",
+   "known": "11-29: a short message is answered by the rule path, which quotes what it matched and says nothing about the words it could not match (명란젓). The manager model is not asked.",
    "text": "총각김치 2kg 이 제품으로 살게요. 그리고 명란젓과 하이볼용 탄산수는 실제 재고가 없나요?",
    "model": {
     "want": [

@@ -49,6 +49,37 @@ def js(p, default):
     except (OSError, ValueError): return default
 
 
+PRICE = re.compile(r"비싸|가격이|예산|깎|더 싼|부담")
+GRADE = re.compile(r"C\s*등급|등급이|기한이|임박|짧")
+
+
+def lost(visits, sales, t0, now):
+    """Customers we quoted in the window who did not buy, by what they said next (diagnosis 26-D, rules only): an item we
+    did not have beside the quote, the price, the grade or shelf life, nothing at all, other. A quote under ten minutes
+    old is still open. shortcut: one regex per reason over the customer's later messages; read the examples before acting."""
+    bought, by = {}, {}
+    for s in sales: bought.setdefault(str(s.get("buyer")), []).append(float(s.get("ts") or 0))
+    for x in visits: by.setdefault(str(x.get("from")), []).append(x)
+    out = {"quoted_customers": 0, "bought": 0, "open": 0, "없는 품목": 0, "가격": 0, "등급·기한": 0, "응답 없음": 0, "기타": 0}
+    missing, ex = {}, {}
+    for who, vs in by.items():
+        q = [x for x in vs if x.get("result") == "quoted" and t0 <= x["ts"] < now]
+        if not q: continue
+        out["quoted_customers"] += 1
+        if any(t >= q[0]["ts"] for t in bought.get(who, [])): out["bought"] += 1; continue
+        if now - q[-1]["ts"] < 600: out["open"] += 1; continue
+        said = " ".join(str(x.get("text", "")) for x in vs if x["ts"] > q[-1]["ts"])
+        miss = [m for x in q for m in x.get("missing") or []]
+        r = "가격" if PRICE.search(said) else "등급·기한" if GRADE.search(said) else "없는 품목" if miss else "기타" if said else "응답 없음"
+        out[r] += 1
+        if r == "없는 품목":
+            for m in miss: missing[str(m)[:20]] = missing.get(str(m)[:20], 0) + 1
+        ex.setdefault(r, (said or str(q[-1].get("text", "")))[:100])
+    out["missing_items"] = sorted(missing.items(), key=lambda kv: -kv[1])[:6]
+    out["example"] = ex
+    return out
+
+
 def window(visits, sales, market, quotes_by, t0, t1):
     v = [x for x in visits if t0 <= x["ts"] < t1]
     s = [x for x in sales if t0 <= float(x.get("ts") or 0) < t1]
@@ -87,6 +118,7 @@ def main():
     market = [m for m in js(root / "hq" / "market_state.json", {}).get("sales", [])]
     h1 = window(visits, sales, market, None, now - 3600, now)
     h6 = window(visits, sales, market, None, now - 6 * 3600, now)
+    h6["lost"] = lost(visits, sales, now - 6 * 3600, now)
     prev5 = window(visits, sales, market, None, now - 6 * 3600, now - 3600)
     hours = [window(visits, sales, market, None, now - (k + 1) * 3600, now - k * 3600) for k in range(1, 6)]
     med = lambda key: sorted(h[key] for h in hours)[2]    # the middle hour of the five before: one market-day hour does not move it
