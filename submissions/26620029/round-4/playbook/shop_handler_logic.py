@@ -355,6 +355,12 @@ def _run(args, kit):
         nt = lj.get("notice") or {}
         if float(nt.get("from", 9e12)) <= now < float(nt.get("until", 0)): tag += " " + nt["text"]
     except Exception: pass
+    try:   # one-time satisfaction refund offer on set low-price kinds (11-28 user, weekly task), shown until one refund is sent
+        rp = json.loads(pathlib.Path("playbook/refund_policy.json").read_text(encoding="utf-8"))
+        rd = json.loads(pathlib.Path("state/refunds.json").read_text()) if pathlib.Path("state/refunds.json").exists() else {}
+        if rp.get("active") and cos[0]["sku"] in rp.get("skus", []) and sum(1 for v in rd.values() if v.get("kind") == "satisfaction") < int(rp.get("max_count", 1)):
+            tag += f" 만족 환불 보장(한시): 이 상품은 구매 후 {rp.get('within_hours', 24)}시간 안에 불만이 있으면 영수증의 주문 번호(o-...)와 함께 '환불해 주세요'라고 말씀해 주시면 결제하신 지갑으로 환불해 드립니다."
+    except Exception: pass
     # 11-28 23:30: the kit adds each checkout as a new artifact on the same task, so a customer's tool can pick an
     # earlier one ("결제서 데이터는 부추인데 시금치를 물었다", "같은 서명"). Name this one so the latest can be told apart.
     tag += f" 이 결제서 번호는 {cos[0]['unit'][-6:]}입니다. 같은 대화에서 앞서 받은 결제서가 있으면 가장 마지막 결제서(이 번호)로 결제해 주세요."
