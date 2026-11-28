@@ -16,11 +16,11 @@ rec = {"tool": name, "version": old_v + 1, "forged_at": int(time.time()), "kit":
        "sha256": {f: sha(cur / f) for f in ("permission.yml", "logic.py", "test.py")}}
 (cur / "forge.json").write_text(json.dumps(rec, indent=1, ensure_ascii=False), encoding="utf-8")
 with open(D / "logs" / "forge.jsonl", "a", encoding="utf-8") as f:
-    f.write(json.dumps({"ts": int(time.time()), "tool": name, "version": old_v + 1, "passed": True, "error": None, "by": "HQ install: " + why}, ensure_ascii=False) + "\n")
+    f.write(json.dumps({"ts": int(time.time()), "tool": name, "version": old_v + 1, "passed": True, "error": None, "by": ("" if why.startswith("lifeline") else "HQ install: ") + why}, ensure_ascii=False) + "\n")
 print("installed", name, "v", old_v + 1)
 
 # 11-27: a person's change goes into the change log too (hq/changes.jsonl, event human), so the consultant sees it
 _now = int(time.time())
 with open(D / "hq" / "changes.jsonl", "a", encoding="utf-8") as f:
     f.write(json.dumps({"ts": _now, "at": time.strftime("%m-%d %H:%M", time.gmtime(_now + 9 * 3600)), "id": f"human-{_now}-{name}", "event": "human",
-                        "source": "diagnosis" if "diagnosis" in why else "owner", "kind": "tool", "what": f"{name} v{old_v + 1}: {why}"[:240], "ref": "logs/forge.jsonl"}, ensure_ascii=False) + "\n")
+                        "source": "lifeline" if why.startswith("lifeline") else "diagnosis" if "diagnosis" in why else "owner", "kind": "tool", "what": f"{name} v{old_v + 1}: {why}"[:240], "ref": "logs/forge.jsonl"}, ensure_ascii=False) + "\n")

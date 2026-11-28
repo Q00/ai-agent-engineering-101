@@ -176,6 +176,8 @@ def main():
     todo = [t for t in jl(root / "hq" / "hq_todo.jsonl") if not t.get("done") and not t.get("hold")]
 
     alarms = []
+    if (root / "hq" / "safe_mode.json").exists():        # hq/lifeline.py could not put serving back: the one call to the owner
+        alarms.append(("serving_down", "[사장님 호출] 응대 고장: 자동 복구 실패, 매입 정지 중 (hq/incidents.jsonl)"))
     if len(supply) >= 5 and not any(b.get("status") == "bought" for b in supply):     # whatever the reason: 429, a plan the tool refuses, ...
         why = sorted({str(b.get("skipped"))[:24] for b in supply})[:3]
         alarms.append(("supply_failing", f"최근 2시간 매입 시도 {len(supply)}줄, 매입 0건: {', '.join(why)}"))
