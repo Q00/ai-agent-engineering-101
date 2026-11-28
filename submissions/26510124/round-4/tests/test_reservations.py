@@ -16,6 +16,19 @@ import test_purchased as purchased_fixtures
 
 
 class ReservationTests(unittest.TestCase):
+    def test_verified_reservation_placeholder_does_not_lose_full_ledger_timestamp(self):
+        from shop_flow import finish_observation
+        self.result()
+        self.assertTrue(finish_observation(self.root,None,19999.8,20010))
+        raw=json.loads((self.root/'state/shop/evidence_raw.json').read_text())
+        self.assertEqual(raw['ledger_observed_at'],20000)
+        self.assertEqual(json.loads((self.root/'state/shop/evidence.json').read_text())['errors'],[RESERVATION_ERROR])
+        # A mismatched balance cannot exploit the same placeholder to pass.
+        self.raw['rpc_balance']['result']=hex(97981)
+        self.result()
+        self.assertFalse(finish_observation(self.root,None,19999.8,20010))
+        self.assertNotIn('ledger_observed_at',json.loads((self.root/'state/shop/evidence_raw.json').read_text()))
+
     write = purchased_fixtures.PurchasedTests.write
     result = purchased_fixtures.PurchasedTests.result
     append_action = purchased_fixtures.PurchasedTests.append_action

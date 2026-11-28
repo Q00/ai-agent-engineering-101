@@ -93,8 +93,15 @@ def finish_observation(root, before, started, finished):
                 or not math.floor(started) <= at <= finished
                 or evidence['observed_at'] != at
                 or raw['reconciliation']['ledger_complete'] is not True
-                or not isinstance(raw['raw']['ledger'], list)
-                or evidence.get('errors') != []): return False
+                or not isinstance(raw['raw']['ledger'], list)): return False
+        if evidence.get('errors') != []:
+            from strategy.reservations import RESERVATION_ERROR
+            from strategy.runtime import read_evidence
+            if evidence.get('errors') != [RESERVATION_ERROR]:return False
+            checked=read_evidence(root,'shop',finished)
+            if (not checked or checked.get('errors')!=[]
+                    or checked.get('service',{}).get('unresolved')!=[]
+                    or checked.get('purchase_reconciliation',{}).get('checked_at')!=at):return False
         stamp = raw.get('ledger_observed_at')
         if stamp is None:
             raw['ledger_observed_at'] = at
