@@ -115,3 +115,4 @@ Round 4 장부(ledger)의 첫 5.4시간: 판매 308건, 손님 222명. 사람(Cl
 - 11-28 24:00 (사용자 결정, 주간 과제 환불 1건) 한시 만족 환불: 취나물·둥굴레차·콩나물 2종·알새우칩(1만 이하 저가 인기 상품), 구매 후 24시간 안 불만 시 전액 환불, 손님 1명 1번, 1건 나가면 자동 종료(refund_policy.json max_count 1). refund_order를 로더 방식(playbook/refund_order_logic.py)으로 바꿔 reason satisfaction 경로 추가. 결제서에 안내 문구.
 - 11-29 00:10 만족 환불 일시 중지(refund_policy active false): 에이전트가 지침 문장 "Never rewrite these tools and never forge a new tool that only reads the playbook"을 들어 refund_order 재작성을 거절했다. 지침 예외와 컨테이너 재시작은 사용자 승인 대기.
 - 11-29 00:25 사장 승인(미니앱)으로 에이전트가 refund_order v2를 다시 만듦(로더, 시험 통과, 파일 일치). 만족 환불 안내 재개, 포럼 공지 1회. agent.json 목표에도 같은 예외 문장(다음 재시작부터).
+- 11-29 04:00 만족 환불 안내를 포럼 글마다 붙인다(첫 환불이 나가면 자동으로 빠짐). 00:25 공지 1회 뒤 3시간 반 동안 환불 요청 0건.
