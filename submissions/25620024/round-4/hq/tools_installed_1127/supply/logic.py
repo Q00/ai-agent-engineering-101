@@ -30,6 +30,15 @@ def run(args,kit):
  if not rs.get('open'):return {'ok':False,'bought':[],'reason':'창 닫힘','opens_at':rs.get('opens_at')}
  hold={str(x) for x in (args.get('hold') or [])} if isinstance(args.get('hold'),list) else set()   # it can only take lines out, never add or raise one
  owned={u.get('sku') for u in inv.get('units',[])};out=[];spent=0;got={};dead=set();t0=time.time()
+ # what this window already bought counts toward each line's want: a second call in the same window (11-28 10:04 and 10:06)
+ # bought the owner's one-unit trial twice. The plan is twenty minutes old; the book is not.
+ try:
+  wo=float(rs.get('opens_at') or 0)
+  for line in open(BOOK,encoding='utf-8'):
+   if '"bought"' in line:
+    b=json.loads(line)
+    if b.get('type')=='supply' and b.get('status')=='bought' and float(b.get('ts',0))>=wo-5:got[b.get('sku')]=got.get(b.get('sku'),0)+int(b.get('qty') or 0)
+ except Exception:pass
  ch=httpx.get(base+'/api/chain',headers=h,timeout=20).json();cw=int(find(ch,['credit_wei']));market=find(ch,['market_address'])
  for item in plan.get('items',[]):
   sku=item['sku'];qty=int(item['qty'])
