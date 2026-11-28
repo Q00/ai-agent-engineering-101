@@ -56,11 +56,14 @@ def write(st, path=None):
 PLAYBOOK = R4 / "state" / "playbook.md"            # the director's working method (ops/brain.py write_playbook)
 PLAYBOOK_OFF = R4 / "state" / "playbook.off"       # selfcheck writes it when the suffix brought refusals
 ROUTINE_SCOPE = (
-    "MODE NOW: ROUTINE (light model; owner 11-26: the light model does not carry out big strategy). Sections 1-3 and "
-    "5-7 of the guideline are your whole job: pulse, restock {}, sleep, and a one-line answer to an operator message. "
-    "Tool code waits for a work slot (section 4): ask with \"[Opus 요청] #<task id> <reason>\" at most once an hour, only "
-    "for a task that needs tool code, never for settings or one-line work. The operator opens a 40-minute slot when the "
-    "budget to the close, the time of day (not 02-08 KST) and a 60-minute gap allow; waiting is fine.")
+    "MODE NOW: ROUTINE + FIXER (light model; owner 11-28 11:10: the heavy model is off, you handle problems yourself and "
+    "report how in the app). Every cycle: pulse, restock {} once per window, sleep. When something is broken (a tool "
+    "errors, a customer got a wrong or empty answer, a test task is open, restock errors twice, an owner order), fix it "
+    "yourself under section 4: smallest change, one tool per change, the new version replaces the old one only after "
+    "its test passes, then check one real question; if it fails, put the previous version back unchanged. Restock "
+    "windows come first. Then report once in app_say, Korean, plain words: \"[조치 보고] 문제: <what, with the number> / "
+    "원인: <cause> / 조치: <what you changed, tool and version> / 확인: <test result>\". If you could not fix it, the "
+    "same line with \"조치: 못 함 - <why>\" and keep the routine. Section 3 (never-do list) still holds.")
 HEAVY_SCOPE = (
     "MODE NOW: WORK SLOT (heavy model, raised for: {reason}). Section 4 of the guideline applies: do that work now, "
     "only the tasks named, keep selling while you build, test before a tool replaces the old one, report each result in "
@@ -148,6 +151,11 @@ AUTO_ALLOW = re.compile(r"응대 도구 장애|시험 문의에 응대가 실패
 
 def allowed(reason, source, st, now):
     """(ok, why not) for one call of the heavy model."""
+    try:   # 11-28 11:10 owner "opus 끄고 문제가 발생하면 sonnet이 대응하고 … 어플리케이션으로 보고": no heavy model at all
+        if (((json.loads((OPS / "params.json").read_text(encoding="utf-8")) or {}).get("escalation") or {}).get("heavy_off")):
+            return False, "params.escalation.heavy_off (owner: Sonnet handles problems itself)"
+    except (OSError, ValueError):
+        pass
     if source == "owner":
         return True, ""
     try:
