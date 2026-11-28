@@ -457,9 +457,9 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         if over >= target and empty: target = 1
         elif over >= target:
             skipped[sku] = f'judgment: bought {b6.get(sku, 0)} and sold {s6all.get(sku, 0)} in six hours; it is not short, it is not selling'; continue
-        if c_long.get(sku, 0) >= 2:                      # owner 11-27 10:50: rice was bought 4 times in an hour toward 2 A/B units
-            # while 5 C units of it with 247 h left stood unsold; part of every draw lands at C and the target never filled
-            skipped[sku] = f'focus: {c_long[sku]} C units with a day or more left are unsold: sell those first'; continue
+        # 11-28 14:50 (owner): the rule 'an SKU with 2 unsold long-dated C units is not bought' (11-27) is lifted. It was there
+        # because part of every draw landed at C; since supply reads the quote's grade no C unit is bought (0 of 14), and it
+        # kept rice at no A/B unit for a day beside 6 C units nobody took while the market sold rice B five times in six hours.
         n = min(4, target - max(0, have.get(sku, 0)))
         expect = int(mine["cost_sum"] / mine["cost_qty"]) if mine.get("cost_qty") else int((t.get("list_price") or 0) * 0.55)
         if n <= 0:
