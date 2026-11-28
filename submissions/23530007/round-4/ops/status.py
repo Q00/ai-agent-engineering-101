@@ -230,6 +230,21 @@ def private_sales(cfg):
     return _PRIV["rows"]
 
 
+def settle_money(c, data, units):
+    """The money of one of our settles into a day's counters: sales, fees, cost of the unit and the gain."""
+    amount = int(data.get("amount") or 0)
+    c["sales"] += amount
+    # every Round 4 deal is paid on chain (customers too) and costs the shop
+    # maroo.fees(price)["shop"] = price * 1% + 420 // 2; the settle row carries it as shop_fee
+    fee = int(data.get("shop_fee") or 0) if "shop_fee" in data else \
+        (amount * MARKET_FEE_BPS // 10000 + NETWORK_FEE_CREDITS // 2 if data.get("tx_hash") else 0)
+    c["fees"] += fee
+    sold = units.pop(str(data.get("unit")), None)
+    if sold:                              # what this sale left in the wallet beyond the unit's cost
+        c["cogs"] = c.get("cogs", 0) + int(sold[1])
+        c["gain"] = c.get("gain", 0) + amount - fee - int(sold[1])
+
+
 def scan_ledger(cfg, st, my_urls):
     """Reads ledger entries after the saved cursor and adds ours to the day counters. Returns an error or None."""
     led = st.setdefault("ledger", {})
@@ -237,6 +252,14 @@ def scan_ledger(cfg, st, my_urls):
     cust = st.setdefault("customers", {})
     inj = st.setdefault("injected", {})
     units = st.setdefault("units", {})                   # unit id -> [sku, cost (its lot's total / qty), bought at]
+    # 11-28: our sealed sales counted before the agent's record had them get their money now (sales, fees, unit cost)
+    pend = st.setdefault("sealed_pending", {})
+    if pend:
+        rec = private_sales(cfg)
+        for order in [o for o in pend if o in rec and rec[o].get("amount") is not None]:
+            settle_money(days.setdefault(pend.pop(order), new_day()), rec[order], units)
+        for order in [o for o, d in pend.items() if d < kst_day(time.time() - 3 * 86400)]:
+            pend.pop(order)
     name = cfg["name"]
     after = led.get("seq")
     if after is None:
@@ -269,19 +292,11 @@ def scan_ledger(cfg, st, my_urls):
                     if "sealed" in data and "amount" not in data:    # 11-28: our sale sealed; the agent's own record fills it
                         data = dict(data, **{k: v for k, v in private_sales(cfg).get(data.get("order"), {}).items()
                                              if k not in ("ts", "shop", "order")})
+                        if "amount" not in data and data.get("order"):   # not recorded yet: add its money when it is
+                            st.setdefault("sealed_pending", {})[data["order"]] = kst_day(ts)
                     buyer = str(data.get("buyer") or "")
-                    amount = int(data.get("amount") or 0)
                     c["deals"] += 1
-                    c["sales"] += amount
-                    # every Round 4 deal is paid on chain (customers too) and costs the shop
-                    # maroo.fees(price)["shop"] = price * 1% + 420 // 2; the settle row carries it as shop_fee
-                    fee = int(data.get("shop_fee") or 0) if "shop_fee" in data else \
-                        (amount * MARKET_FEE_BPS // 10000 + NETWORK_FEE_CREDITS // 2 if data.get("tx_hash") else 0)
-                    c["fees"] += fee
-                    sold = units.pop(str(data.get("unit")), None)
-                    if sold:                              # what this sale left in the wallet beyond the unit's cost
-                        c["cogs"] = c.get("cogs", 0) + int(sold[1])
-                        c["gain"] = c.get("gain", 0) + amount - fee - int(sold[1])
+                    settle_money(c, data, units)
                     if buyer in cust or PERSONA_NAME.match(buyer):
                         c["customer_deals"] += 1
                         if buyer not in c["customers"] and len(c["customers"]) < 3000:

@@ -266,6 +266,11 @@ def flow_targets(c, new, params, now=None):
             if s in (fl.get("expand") or []):
                 lim = max(lim, int(fl.get("expand_min", 3)))
             out[s] = held[s] if held[s] >= lim else min(out[s], lim)
+        # 11-28 14:00 (owner set fridge 3 at 12:50, yet the sales rate made the fridge target 5 with 4 held): for the
+        # big-ticket lines (flow.big) the owner's core count is the ceiling as well as the floor; cash went into stock
+        # (3.8M bought vs 1.9M sold in 90 min) and the board rank fell from 2 to 33
+        if s in set(k for k in (fl.get("big") or {}) if not str(k).startswith("_")):
+            out[s] = min(out[s], max(held[s], int(core.get(s, 0))))
     return out
 
 
@@ -479,7 +484,11 @@ def update(cfg, ctx=None, dry=False):
                 keep_orders.add(s_)
         new = flow_targets(c, new, params)
         nb_new = [x for x in nb_new if x not in keep_orders]        # an ordered item is never held back as slow
-    moved = set(new) != set(old) or nb_new != sorted(dp.get("no_buy") or []) or any(abs(new[s] - old.get(s, 0)) >= 3 for s in new)
+    # 11-28 14:00: a big-ticket line moves on any change (the owner cut the fridge to 3 at 12:50, the stored target stayed
+    # 5 because the change was under 3 units, and restock kept buying 400k fridges)
+    big_ = {k for k in (((dp.get("flow") or {}).get("big")) or {}) if not str(k).startswith("_")}
+    moved = set(new) != set(old) or nb_new != sorted(dp.get("no_buy") or []) or any(abs(new[s] - old.get(s, 0)) >= 3 for s in new) \
+        or any(new.get(s, 0) != old.get(s, 0) for s in big_ if s in new or s in old)
     if moved and not dry:
         keep = {k: v for k, v in dp.items() if k not in ("targets", "extra", "no_buy", "no_buy_owner", "slow", "at", "_doc")}
         params["depth"] = {**keep, "targets": new, "extra": extra, "no_buy": nb_new, "no_buy_owner": owner_nb, "slow": slow, "at": int(time.time()),

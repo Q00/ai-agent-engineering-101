@@ -299,6 +299,13 @@ def run(cfg, ws=None, now=None):
                 want = wb
             if wb_recent and old_wb and wb < old_wb and not force_low:
                 want, wb = cur or want, old_wb
+            # 11-28 14:00 owner ("식품 매입 예산 바닥 15만 … 돈을 마구마구 써도 되니까 잘 돌아가게"): the cash brake set 20k a
+            # window at 12:49-13:44 while appliances had taken the cash; food lots were refused (fbud 2-5 a window), our food
+            # sales halved (30 -> 14 in 2 h) and the shelf went 60% grade C. Food never gets less than stock.food_floor a
+            # window, cash brake or not; depth.targets (fresh shortfall) still bound what is bought, so this is a ceiling.
+            ff_ = float(stock.get("food_floor") or 0)
+            if ff_:
+                want, wb = max(want, int(ff_)), max(wb, int(ff_))
             # 11-28 04:00 owner (냉장고 시험): a big-ticket line in depth.flow.big {sku: max unit cost} needs one unit's cost
             # on top of the usual budget while we hold fewer than its core count; otherwise restock refuses it ('fbud')
             try:

@@ -1018,6 +1018,23 @@ class Watch:
         try:                                             # owner 11-28 11:10: food + appliance/furniture report text for the app
             import sales_report                          # (ops/sales_report.py; the agent posts it verbatim every 2 h)
             sales_report.write(self.cfg)
+            # 11-28 14:00: the agent skipped the 13:10 report; at every even KST hour (from :05) ring it once unless a
+            # "[판매 보고" line is already in the app within 100 minutes
+            now_ = time.time()
+            kst_ = time.gmtime(now_ + 9 * 3600)
+            sb = self.ws.setdefault("sales_bell", {})
+            if kst_.tm_hour % 2 == 0 and kst_.tm_min >= 5 and now_ - sb.get("at", 0) > 100 * 60:
+                posted = False
+                try:
+                    for line in (self.dir / "logs" / "app.jsonl").read_text(encoding="utf-8").splitlines()[-60:]:
+                        r_ = json.loads(line)
+                        if r_.get("ts", 0) >= now_ - 100 * 60 and "[판매 보고" in str(r_.get("said_first") or ""):
+                            posted = True
+                except (OSError, ValueError):
+                    pass
+                sb["at"] = now_
+                if not posted:
+                    self.tell_agent("[운영 알림] 판매 보고 시간입니다. state/sales_report.txt 내용을 한 글자도 바꾸지 말고 그대로 app_say 로 올려 주세요.")
         except Exception as e:  # noqa: BLE001
             print("sales_report", e, flush=True)
         try:                                             # user 11-26: neighbour referral credits (ops/referral.py), every 10 min
