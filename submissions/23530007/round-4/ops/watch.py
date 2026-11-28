@@ -1015,6 +1015,11 @@ class Watch:
             forum_focus.build(self.cfg)
         except Exception as e:  # noqa: BLE001
             print("forum_focus", e, flush=True)
+        try:                                             # owner 11-28 11:10: food + appliance/furniture report text for the app
+            import sales_report                          # (ops/sales_report.py; the agent posts it verbatim every 2 h)
+            sales_report.write(self.cfg)
+        except Exception as e:  # noqa: BLE001
+            print("sales_report", e, flush=True)
         try:                                             # user 11-26: neighbour referral credits (ops/referral.py), every 10 min
             import referral
             referral.build(self.cfg)

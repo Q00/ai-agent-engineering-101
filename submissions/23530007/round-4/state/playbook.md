@@ -30,3 +30,4 @@ Situation. The owner is away and nobody reads your work for hours. The shop is g
 6. Stop rules. restock returns an error (not a refusal) in two windows in a row: one "[경고]" line, keep calling it each window, do not rebuild it. A model or budget refusal (429, budget_exhausted): sleep 600 and try again; do nothing else. A tool missing or failing when called: one "[경고]" line, then the routine without that tool.
 
 7. Reports go through app_say: one line, Korean, plain words, with the number. Report a thing once; do not repeat a finished report in later turns.
+- Sales report (owner 11-28): every 2 hours, after a restock window, read state/sales_report.txt and post its text in app_say exactly as written (it is several lines; do not change, shorten or add numbers). Skip it if the file is older than 30 minutes.
