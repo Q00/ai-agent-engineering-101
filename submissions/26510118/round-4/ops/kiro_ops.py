@@ -7,6 +7,9 @@
                                     root: change the kit's model and restart it (a planned switch is asked for first)
     kiro_ops.py check [--write]     kirowatch: read the agent's folder and say what is built, tested and used
     kiro_ops.py archive             kirowatch, every 10 minutes: keep agent-kit.log.1 before the kit overwrites it
+    kiro_ops.py board               kirowatch, every 10 minutes: the ranking, who is first and when that changed, and each
+                                    top shop's wallet, stock and sales, in /var/lib/kiro/board/ (to find what the private
+                                    scorer follows; stop kiro-board.timer once that is known)
 
 It reads the agent's files and never writes them, except `switch`, which edits agent.json's llm, run_minutes and
 max_steps (persona and goal stay as they are) and keeps the old file in /var/lib/kiro/agent-json/.
@@ -169,6 +172,162 @@ def archive():
     shutil.copy2(src, dest / f"agent-kit.{now():%Y%m%d-%H%M}.{h}.log")
 
 
+# --- board (kirowatch, every 10 minutes): who is first, and the numbers that might move the ranks
+# The ranking is the operator's private scorer (market MARKET_SCORER). On 11/28 a shop with less cash and less stock than
+# ours ranked above us, so it is not cash alone. These records are for finding out what it follows; stop the timer
+# (kiro-board.timer) once that is known.
+
+BOARD = VAR / "board"
+RPC = "https://rpc-testnet.maroo.io"
+LEDGER_PAGES = 40                                     # 500 rows a page: the round's ledger (~26k rows on 11/28) in two runs
+TRACK = 5                                             # the top shops whose numbers are kept, besides ours
+
+
+def wallet_credits(addr):
+    """A shop wallet's balance in credits from the chain (curl: the RPC refuses urllib's user agent)."""
+    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "eth_getBalance", "params": [addr, "latest"]})
+    try:
+        out = subprocess.run(["curl", "-s", "-m", "15", "-A", "kiro-board", "-H", "content-type: application/json",
+                              "-d", body, RPC], capture_output=True, text=True, timeout=20).stdout
+        return int(json.loads(out)["result"], 16) // 10 ** 15
+    except Exception:                                    # noqa: BLE001
+        return None
+
+
+def fold_ledger(state, rows, rnd):
+    """Fold ledger rows into state: shop url -> name (from joins; a shop gets a new url when its tunnel changes) and each
+    url's sales this round [count, amount of the sales that were not sealed]."""
+    for r in rows:
+        d = r.get("data") if isinstance(r.get("data"), dict) else {}
+        if r.get("kind") == "join" and d.get("role") == "shop" and d.get("url") and d.get("name"):
+            state["names"][d["url"]] = d["name"]
+        elif r.get("kind") == "settle" and r.get("round") == rnd and d.get("shop"):
+            s = state["sales"].setdefault(d["shop"], [0, 0])
+            s[0] += 1
+            if isinstance(d.get("amount"), (int, float)):
+                s[1] += int(d["amount"])
+        state["cursor"] = max(state["cursor"], int(r.get("seq") or 0))
+    return state
+
+
+def sales_by_name(state):
+    out = {}
+    for url, (n, amount) in state["sales"].items():
+        a = out.setdefault(state["names"].get(url, url), [0, 0])
+        a[0] += n
+        a[1] += amount
+    return out
+
+
+def first_change(prev, cur):
+    """An event when first place changes hands, else None."""
+    if not prev or not cur.get("first") or prev.get("first") == cur["first"]:
+        return None
+    kind = "took_first" if cur["first"] == SHOP_NAME else "lost_first" if prev.get("first") == SHOP_NAME else "first_changed"
+    return {"ts": cur["ts"], "kst": cur["kst"], "event": kind, "from": prev.get("first"), "to": cur["first"],
+            "our_rank": cur.get("our_rank")}
+
+
+def catalog_prices():
+    """SKU -> list price, cached for six hours."""
+    path = BOARD / "catalog.json"
+    try:
+        if time.time() - path.stat().st_mtime < 6 * 3600:
+            return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        pass
+    cat = get_json(MARKET + "/api/catalog", 60)
+    if not isinstance(cat, list):
+        return {}
+    prices = {c["sku"]: c.get("list_price") or 0 for c in cat if isinstance(c, dict) and c.get("sku")}
+    path.write_text(json.dumps(prices), encoding="utf-8")
+    return prices
+
+
+def last_jsonl(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            lines = f.read().splitlines()
+        return json.loads(lines[-1]) if lines else None
+    except (OSError, ValueError):
+        return None
+
+
+def board_snapshot():
+    BOARD.mkdir(parents=True, exist_ok=True)
+    t = time.time()
+    st_path = BOARD / "ledger_state.json"
+    try:
+        state = json.loads(st_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        state = {"cursor": 0, "names": {}, "sales": {}}
+    board = get_json(MARKET + "/api/board", 20)
+    if not isinstance(board, dict) or not isinstance(board.get("shops"), list):
+        return f"board unreadable: {str(board)[:200]}"
+    rnd = board.get("current")
+    caught_up = False
+    for _ in range(LEDGER_PAGES):
+        rows = get_json(f"{MARKET}/api/ledger?after={state['cursor']}", 30)
+        if not isinstance(rows, list):
+            break
+        fold_ledger(state, rows, rnd)
+        if len(rows) < 500:
+            caught_up = True
+            break
+    tmp = st_path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(st_path)
+
+    ranked = [r for r in board["shops"] if isinstance(r, dict) and r.get("rank")]
+    ranked.sort(key=lambda r: r["rank"])
+    ours = next((r for r in ranked if r.get("name") == SHOP_NAME), None)
+    shops = get_json(MARKET + "/api/shops", 20)
+    shops = {s.get("name"): s for s in (shops.get("shops") or [])} if isinstance(shops, dict) else {}
+    prices = catalog_prices()
+    sales = sales_by_name(state)
+    keep = [r["name"] for r in ranked[:TRACK]] + ([SHOP_NAME] if ours and ours["rank"] > TRACK else [])
+    numbers = {}
+    for name in keep:
+        s = shops.get(name) or {}
+        stock = s.get("stock") or {}
+        n, amount = sales.get(name, (None, None))
+        numbers[name] = {"rank": next((r["rank"] for r in ranked if r["name"] == name), None),
+                         "wallet": wallet_credits(s["pubkey"]) if s.get("pubkey") else None,
+                         "stock_units": sum(stock.values()), "stock_list": sum(prices.get(k, 0) * v for k, v in stock.items()),
+                         "sales": n, "sales_open_amount": amount}
+    cur = {"ts": round(t), "kst": now().strftime("%m-%d %H:%M"), "round": rnd, "first": ranked[0]["name"] if ranked else None,
+           "our_rank": ours["rank"] if ours else None, "order": [r["name"] for r in ranked[:10]], "shops": numbers,
+           "ledger_caught_up": caught_up}
+    event = first_change(last_jsonl(BOARD / "board.jsonl"), cur)
+    with open(BOARD / "board.jsonl", "a", encoding="utf-8") as f:
+        f.write(json.dumps(cur, ensure_ascii=False) + "\n")
+    if event:
+        with open(BOARD / "first.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps(event, ensure_ascii=False) + "\n")
+    return f"{cur['kst']} first={cur['first']} ours={cur['our_rank']}" + (f" event={event['event']}" if event else "")
+
+
+def board_section(t):
+    """The check report's lines on the ranking, from the board records."""
+    snaps = [r for r in jsonl(BOARD / "board.jsonl") if r.get("ts", 0) >= t - 86400]
+    events = [r for r in jsonl(BOARD / "first.jsonl") if r.get("ts", 0) >= t - 86400]
+    if not snaps:
+        return ["## 점수판", "- 순위 기록이 아직 없음 (kiro-board.timer)", ""]
+    last = snaps[-1]
+    firsts = sum(1 for r in snaps if r.get("first") == SHOP_NAME)
+    out = ["## 점수판", f"- 지금({last['kst']}) 우리 {last.get('our_rank')}위, 1위 {last.get('first')}",
+           f"- 24시간 기록 {len(snaps)}번 중 우리가 1위 {firsts}번 ({firsts * 100 // len(snaps)}%)",
+           "- 1위가 바뀐 때(최근 5번): " + ("; ".join(f"{e['kst']} {e['from']} → {e['to']}" for e in events[-5:]) or "없음"),
+           "", "| 순위 | 가게 | 지갑 | 재고(개) | 재고 정가 합 | 이번 라운드 판매(건) | 봉인 안 한 판매액 |", "|---|---|---|---|---|---|---|"]
+    for name, x in sorted(last.get("shops", {}).items(), key=lambda kv: kv[1].get("rank") or 99):
+        fmt = lambda v: f"{v:,}" if isinstance(v, int) else "?"
+        out.append(f"| {x.get('rank')} | {name} | {fmt(x.get('wallet'))} | {fmt(x.get('stock_units'))} | {fmt(x.get('stock_list'))} "
+                   f"| {fmt(x.get('sales'))} | {fmt(x.get('sales_open_amount'))} |")
+    if not last.get("ledger_caught_up"):
+        out.append("- 장부를 아직 다 읽지 못해 판매 건수가 덜 셌을 수 있음")
+    return out + [""]
+
+
 # --- check (kirowatch)
 
 def get_json(url, timeout=10):
@@ -310,11 +469,7 @@ def check():
     flags += talk_flags
     out += ["## 에이전트의 움직임 (24시간)", f"- 걸음 {len(react)}번, 많이 쓴 것: {used.most_common(8)}", ""]
 
-    board = get_json(MARKET.rstrip("/") + "/api/board", 10)
-    rows = board if isinstance(board, list) else board.get("shops") or board.get("rows") or board.get("board") or []
-    mine = [r for r in rows if isinstance(r, dict) and SHOP_NAME in str(r.get("name", ""))]
-    out += ["## 점수판", f"- {hide(json.dumps(mine[0], ensure_ascii=False))[:600]}" if mine else
-            f"- 우리 가게를 찾지 못함 ({'오류: ' + board['error'] if isinstance(board, dict) and 'error' in board else '이름으로 못 찾음'})", ""]
+    out += board_section(t)
 
     try:
         notes = (AGENT_DIR / "notes.md").read_text(encoding="utf-8")[-700:]
@@ -346,9 +501,12 @@ def main():
     c = sub.add_parser("check")
     c.add_argument("--write", action="store_true", help="also save it under /var/lib/kiro/reports")
     sub.add_parser("archive")
+    sub.add_parser("board")
     a = ap.parse_args()
     if a.cmd == "watchdog":
         watchdog()
+    elif a.cmd == "board":
+        print(board_snapshot())
     elif a.cmd == "switch":
         switch(a.target, a.reason, restart=not a.no_restart)
     elif a.cmd == "archive":

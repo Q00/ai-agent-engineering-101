@@ -41,7 +41,7 @@ fi
 
 # --- places for reports, rotated logs, old agent.json files, and the kit's printed output (root only: the app link)
 install -d -o root -g kirowatch -m 755 /var/lib/kiro
-install -d -o kirowatch -g kirowatch -m 755 /var/lib/kiro/reports /var/lib/kiro/log-archive
+install -d -o kirowatch -g kirowatch -m 755 /var/lib/kiro/reports /var/lib/kiro/log-archive /var/lib/kiro/board
 install -d -o root -g root -m 700 /var/lib/kiro/agent-json
 install -d -o root -g root -m 700 /var/log/kiro
 [ -f /var/log/kiro/kit-stdout.log ] || install -o root -g root -m 600 /dev/null /var/log/kiro/kit-stdout.log
@@ -49,11 +49,11 @@ install -d -o root -g root -m 700 /var/log/kiro
 # --- services
 install -m 644 "$SRC"/systemd/*.service "$SRC"/systemd/*.timer /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable --now kiro-expert.service kiro-watchdog.timer kiro-check.timer kiro-archive.timer
+systemctl enable --now kiro-expert.service kiro-watchdog.timer kiro-check.timer kiro-archive.timer kiro-board.timer
 # kiro-kit.service is installed but not enabled or started: opening the shop is its own step.
 
 echo "== check"
-systemctl is-active kiro-expert.service kiro-watchdog.timer kiro-check.timer kiro-archive.timer
+systemctl is-active kiro-expert.service kiro-watchdog.timer kiro-check.timer kiro-archive.timer kiro-board.timer
 systemctl is-enabled kiro-kit.service || true
 sleep 1
 curl -s http://127.0.0.1:9100/health | python3 -c 'import json,sys; h=json.load(sys.stdin); print({k: h[k] for k in ("phase", "cap_usd", "spent_usd", "key_present")})'

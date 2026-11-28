@@ -106,6 +106,32 @@ def main():
     ops(env, "archive")
     ops(env, "archive")
     check("archive keeps a rotated log once", len(list((var / "log-archive").glob("agent-kit.*.log"))) == 1)
+
+    # board: the pure parts (the network parts read public APIs only)
+    os.environ.update(env)
+    sys.path.insert(0, str(HERE))
+    import kiro_ops as k
+    st = {"cursor": 0, "names": {}, "sales": {}}
+    rows = [{"seq": 1, "kind": "join", "round": 4, "data": {"name": "A", "role": "shop", "url": "https://a1"}},
+            {"seq": 2, "kind": "settle", "round": 4, "data": {"shop": "https://a1", "amount": 1000}},
+            {"seq": 3, "kind": "settle", "round": 4, "data": {"order": "o-1", "shop": "https://a1"}},          # sealed
+            {"seq": 4, "kind": "join", "round": 4, "data": {"name": "A", "role": "shop", "url": "https://a2"}},   # new tunnel
+            {"seq": 5, "kind": "settle", "round": 4, "data": {"shop": "https://a2", "amount": 500}},
+            {"seq": 6, "kind": "settle", "round": 3, "data": {"shop": "https://a2", "amount": 9999}},           # last round
+            {"seq": 7, "kind": "join", "round": 4, "data": {"name": "B", "role": "buyer", "url": "https://b"}}]
+    k.fold_ledger(st, rows, 4)
+    check("the ledger fold counts this round's sales, sealed ones without an amount, and moves the cursor",
+          st["sales"] == {"https://a1": [2, 1000], "https://a2": [1, 500]} and st["cursor"] == 7, st)
+    check("a shop's sales under two tunnel urls add up under its name",
+          k.sales_by_name(st) == {"A": [3, 1500]}, k.sales_by_name(st))
+    ours = k.SHOP_NAME
+    snap = lambda first, rank: {"ts": 1, "kst": "x", "first": first, "our_rank": rank}
+    check("taking first place is an event", (k.first_change(snap("X", 2), snap(ours, 1)) or {}).get("event") == "took_first")
+    check("losing first place is an event", (k.first_change(snap(ours, 1), snap("X", 2)) or {}).get("event") == "lost_first")
+    check("first place moving between others is recorded too",
+          (k.first_change(snap("X", 3), snap("Y", 3)) or {}).get("event") == "first_changed")
+    check("no change, no event; the first snapshot has nothing to compare with",
+          k.first_change(snap(ours, 1), snap(ours, 1)) is None and k.first_change(None, snap(ours, 1)) is None)
     print(f"\n{len(FAILS)} failed" if FAILS else "\nall passed")
     return 1 if FAILS else 0
 

@@ -1,0 +1,8 @@
+[Unit]
+Description=Kiro Select ranking record (who is first and when it changes, and the top shops' numbers; read-only)
+
+[Service]
+Type=oneshot
+User=kirowatch
+Group=kirowatch
+ExecStart=/usr/bin/python3 /opt/kiro/kiro_ops.py board
