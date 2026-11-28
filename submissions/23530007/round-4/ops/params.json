@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 1003,
+  "version": 1005,
   "price": {
     "long_life": {
       "d14": 0.96,
@@ -23,7 +23,7 @@
     "arm_gap": 0.0,
     "haggle": 0.05,
     "second_item": 0.03,
-    "floor_margin": 1.08,
+    "floor_margin": 1.0,
     "adj": {
       "신선야채": -0.06,
       "신선과일": -0.06,
@@ -61,18 +61,18 @@
         "by": "owner 11-27: egg B at rivals' level (골목상회 6,432, others ~7,727; ours was 8,110)"
       },
       "G159be1f8": {
-        "B": 0.693,
+        "A": 0.675,
         "*": 0.638,
-        "n": 22,
+        "n": 19,
         "by": "ddolcom 만물상",
-        "A": 0.675
+        "B": 0.693
       },
-      "G0746760c": {
-        "A": 0.74,
-        "B": 0.64,
-        "*": 0.64,
-        "n": 0,
-        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
+      "G82c2dc86": {
+        "A": 0.62,
+        "*": 0.581,
+        "n": 14,
+        "by": "ddolcom 만물상",
+        "B": 0.579
       },
       "G3c4127d8": {
         "B": 0.603,
@@ -81,22 +81,28 @@
         "by": "골목상회",
         "A": 0.873
       },
-      "G82c2dc86": {
-        "A": 0.649,
-        "*": 0.615,
-        "n": 12,
-        "by": "ddolcom 만물상",
-        "B": 0.579
+      "G0746760c": {
+        "A": 0.74,
+        "B": 0.64,
+        "*": 0.64,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
       },
       "G35745411": {
-        "B": 0.589,
+        "B": 0.554,
         "*": 0.599,
         "n": 9,
         "by": "ddolcom 만물상"
       },
       "G02f9f99c": {
-        "B": 0.565,
-        "*": 0.565,
+        "B": 0.563,
+        "*": 0.563,
+        "n": 7,
+        "by": "ddolcom 만물상"
+      },
+      "G00c60e91": {
+        "B": 0.55,
+        "*": 0.55,
         "n": 7,
         "by": "ddolcom 만물상"
       },
@@ -107,24 +113,35 @@
         "n": 0,
         "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
       },
-      "G00c60e91": {
-        "B": 0.55,
-        "*": 0.55,
-        "n": 7,
-        "by": "ddolcom 만물상"
-      },
       "G045659e8": {
-        "A": 0.76,
+        "B": 0.66,
         "*": 0.66,
-        "n": 6,
-        "by": "SUNGJINHO",
-        "B": 0.66
+        "n": 5,
+        "by": "SUNGJINHO"
+      },
+      "G51044bd3": {
+        "B": 0.534,
+        "*": 0.534,
+        "n": 3,
+        "by": "골목상회"
+      },
+      "G08f8a849": {
+        "B": 0.932,
+        "*": 0.932,
+        "n": 3,
+        "by": "정직한 Daintlab마트"
+      },
+      "G180066f2": {
+        "B": 0.771,
+        "*": 0.771,
+        "n": 3,
+        "by": "정직한 Daintlab마트"
       },
       "G5e1cf31d": {
-        "*": 0.589,
-        "n": 4,
-        "by": "ddolcom 만물상",
-        "B": 0.576
+        "B": 0.576,
+        "*": 0.576,
+        "n": 3,
+        "by": "ddolcom 만물상"
       },
       "G6e208aec": {
         "A": 0.68,
@@ -133,30 +150,12 @@
         "n": 0,
         "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
       },
-      "G08f8a849": {
-        "B": 0.9,
-        "*": 0.9,
-        "n": 3,
-        "by": "정직한 Daintlab마트"
-      },
-      "G51044bd3": {
-        "B": 0.534,
-        "*": 0.534,
-        "n": 3,
-        "by": "골목상회"
-      },
       "G0467ce40": {
         "A": 0.86,
         "B": 0.74,
         "*": 0.74,
         "n": 0,
         "by": "review 11-27 23:40: 씻어나온쌀 5kg sold A 19,467-20,610 and B 14,198-17,630 market-wide in 14 h; the forum-price ratchet had it at 13,620 (cost + 8%). A cap 0.84 = 19,240, B cap 0.72 = 16,490"
-      },
-      "G180066f2": {
-        "B": 0.771,
-        "*": 0.771,
-        "n": 2,
-        "by": "정직한 Daintlab마트"
       },
       "G0176d541": {
         "B": 0.664,
@@ -495,59 +494,59 @@
       }
     },
     "match_gap": 0.02,
-    "match_min_margin": 1.1,
+    "match_min_margin": 1.02,
     "market_avg": {
-      "G35745411": {
-        "avg": 6620,
-        "n": 11
-      },
-      "G0746760c": {
-        "avg": 2880,
-        "n": 24
-      },
-      "G159be1f8": {
-        "avg": 2530,
-        "n": 31
-      },
-      "G08f8a849": {
-        "avg": 17650,
-        "n": 13
-      },
-      "Gab7c8b3d": {
-        "avg": 7990,
-        "n": 24
-      },
-      "G02f9f99c": {
-        "avg": 8800,
-        "n": 8
-      },
-      "G045659e8": {
-        "avg": 7970,
-        "n": 6
-      },
-      "Ge7c7a1f6": {
-        "avg": 21700,
-        "n": 7
-      },
-      "Gee21123c": {
-        "avg": 7990,
-        "n": 10
-      },
       "G82c2dc86": {
-        "avg": 6090,
-        "n": 12
+        "avg": 6120,
+        "n": 14
       },
       "G4e4eabdb": {
         "avg": 547010,
         "n": 7
       },
+      "Ge7c7a1f6": {
+        "avg": 21340,
+        "n": 6
+      },
+      "G159be1f8": {
+        "avg": 2520,
+        "n": 28
+      },
+      "G0746760c": {
+        "avg": 2910,
+        "n": 24
+      },
+      "G02f9f99c": {
+        "avg": 8790,
+        "n": 8
+      },
+      "Gab7c8b3d": {
+        "avg": 7960,
+        "n": 23
+      },
       "G3c4127d8": {
         "avg": 5040,
         "n": 15
       },
+      "G35745411": {
+        "avg": 6590,
+        "n": 11
+      },
+      "G08f8a849": {
+        "avg": 16760,
+        "n": 11
+      },
+      "G045659e8": {
+        "avg": 7820,
+        "n": 5
+      },
       "G00c60e91": {
         "avg": 5900,
         "n": 8
+      },
+      "Gee21123c": {
+        "avg": 8040,
+        "n": 9
       }
     },
     "match_over": 0.0,
@@ -560,11 +559,11 @@
     },
     "match_owner": {
       "Gab7c8b3d": {
-        "A": 0.78,
-        "B": 0.61,
-        "*": 0.61,
+        "A": 0.7,
+        "B": 0.58,
+        "*": 0.58,
         "n": 0,
-        "by": "owner 11-27: egg B at rivals' level (골목상회 6,432, others ~7,727; ours was 8,110)"
+        "by": "owner 11-28 11:30 '계란 가격은 낮춰줘': ours sold at 0.69 vs market 0.62 (골목상회 ~0.55); B 0.56, A 0.68 after the gap, floor = break-even"
       },
       "G3314c8d9": {
         "A": 0.76,
@@ -936,7 +935,8 @@
     "rival_live": {
       "on": false,
       "why": "review 11-27 23:40: the price tool caps every quote 2% of list under the LAST sale any other shop made of that SKU and grade (state/a2a_price_v14.py pr_match/_rival); customers bought dearer, fresher rice elsewhere 23 times of 30 while we were cheaper, so following the last trade down only gives margin away. Off = only price.match (main rival over 3 h) caps. The tool must read this flag (agent task)"
-    }
+    },
+    "_floor_why_1128": "owner 11-28 11:30: food is not the profit source; it only has to cover waste, a tiny loss is fine. Floors were 1.08/1.10 (egg stuck at 0.69 of list vs market 0.62); now break-even after fee / +2% for rival matching"
   },
   "hold_seconds": 240,
   "stock": {
@@ -947,7 +947,7 @@
     "floor": 400000,
     "ceiling": 1200000,
     "wallet_reserve": 1500000,
-    "fast_budget": 920000,
+    "fast_budget": 1930000,
     "fast_top": 0,
     "fast_cover_hours": 2,
     "fast_share": 0.33,
@@ -984,9 +984,18 @@
     "qty_max": 8,
     "dead_market_hours": 24,
     "min_lot_units": 3,
-    "min_unit_margin": 0.06,
-    "min_unit_margin_sku": {},
-    "min_unit_margin_why": "review 11-27 23:40: staples were exempt (0.0) and lots came in at 0.59-0.71 of list (kimchi B 8,583, egg B 7,493, egg A 9,192); their cost floors put them above the market's B price and they sit until grade C. All SKUs use min_unit_margin 0.06 again"
+    "min_unit_margin": 0.02,
+    "min_unit_margin_sku": {
+      "G4e4eabdb": 0.08,
+      "G59e3e5ff": 0.08,
+      "G82f7c287": 0.08,
+      "G7f82f04e": 0.08,
+      "G84e88e11": 0.08,
+      "G0667d440": 0.08,
+      "Ga1c3b24e": 0.08,
+      "G4426cc8a": 0.08
+    },
+    "min_unit_margin_why": "review 11-27 23:40: staples were exempt (0.0) and lots came in at 0.59-0.71 of list (kimchi B 8,583, egg B 7,493, egg A 9,192); their cost floors put them above the market's B price and they sit until grade C. All SKUs use min_unit_margin 0.06 again | owner 11-28 11:30: food lots may come in at 2% (prices now near break-even); appliances keep 8%"
   },
   "quote": {
     "fresh48_min_hours": 8,
@@ -998,7 +1007,7 @@
     "stale_c_mode": "optin"
   },
   "forum_minutes": 5,
-  "updated": "2026-11-28T11:07:17+09:00",
+  "updated": "2026-11-28T11:17:55+09:00",
   "updated_by": "pricer",
   "shelf": {
     "min_units": 120,

@@ -43,7 +43,7 @@ BOUNDS = {
     "price.fresh.A": (0.50, 1.0), "price.fresh.B": (0.45, 0.95), "price.fresh.C": (0.40, 0.85),
     "price.goods.A": (0.60, 1.0), "price.goods.B": (0.50, 0.95), "price.goods.C": (0.40, 0.85),
     "price.fresh_last_hours": (3, 24), "price.fresh_last_m": (0.30, 0.70), "price.arm_gap": (0.0, 0.15),
-    "price.haggle": (0.0, 0.10), "price.second_item": (0.0, 0.08), "price.floor_margin": (1.03, 1.25),
+    "price.haggle": (0.0, 0.10), "price.second_item": (0.0, 0.08), "price.floor_margin": (1.0, 1.25),
     "hold_seconds": (120, 300),
     "stock.multiplier": (1.0, 4.0), "stock.multiplier_on_brake": (1.0, 3.0), "stock.floor": (100000, 500000),
     "stock.ceiling": (300000, 2500000),
@@ -53,7 +53,7 @@ BOUNDS = {
     "forum_minutes": (5, 60),
     "shelf.min_units": (80, 300), "shelf.rival_ratio": (0.5, 1.2), "shelf.max_units": (150, 500),
     "stale.h24": (-0.20, 0.0), "stale.h48": (-0.35, 0.0), "plan.dead_market_hours": (6, 72), "plan.min_lot_units": (1, 6),
-    "price.match_gap": (0.0, 0.05), "price.match_min_margin": (1.05, 1.30),
+    "price.match_gap": (0.0, 0.05), "price.match_min_margin": (1.0, 1.30),
     "stock.fast_budget": (0, 100000000), "stock.window_budget": (0, 300000), "clear.hours": (6, 24), "clear.cost_ratio": (0.5, 1.0), "plan.min_unit_margin": (0.0, 0.2), "stock.fast_top": (0, 15), "stock.fast_cover_hours": (1, 8), "stock.fast_share": (0.2, 1.0),
 }
 MAX_CHANGES = {"strategist": 4, "operator": 8, "auditor": 3, "reviewer": 3, "investigator": 3, "guard": 12}     # numbers one run may change (operator: a person or Claude Code by hand)
