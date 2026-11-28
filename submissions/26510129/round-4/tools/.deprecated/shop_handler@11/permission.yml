@@ -1,0 +1,12 @@
+name: shop_handler
+description: 안전한 재고 안내와 문의 접수; 결제서는 발급하지 않으며 환불·결제 문제는 직접 검토한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [unmet_requests.jsonl]
+  identity: [shop]
+  timeout: 25
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 11
+replaces: shop_handler@10

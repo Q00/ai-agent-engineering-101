@@ -1,0 +1,8 @@
+name: write_plan
+description: 기본 상품 계획과 계산된 매입 한도를 plan.json에 기록한다.
+permission:
+  write: [plan.json]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

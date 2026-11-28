@@ -1,0 +1,12 @@
+name: window_buyer
+description: 시장 시각으로 공급창을 기다려 명시된 품목만 최대 3종 구매한다. args {items:[{sku,qty}]}; 빈 목록 또는 생략은 매입 없음. 총액 300000 한도.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 300000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 2
+replaces: window_buyer@1

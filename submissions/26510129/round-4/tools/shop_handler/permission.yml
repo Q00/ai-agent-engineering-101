@@ -1,5 +1,5 @@
 name: shop_handler
-description: 상품명과 조사로 재고를 찾아 품목별 10분 잠금 결제서를 발급하고 보증·환불 문의는 직접 검토로 넘긴다.
+description: 요청한 재고만 안내하고 단위별 5분 예약과 결제서를 발급한다. 환불·결제 사고는 직접 검토한다.
 permission:
   network: [market.ourolabs.ai]
   write: [unmet_requests.jsonl, reservations.json, reservations.lock]
@@ -9,5 +9,5 @@ permission:
   handles: [a2a]
 logic: logic.py
 test: test.py
-version: 10
-replaces: shop_handler@9
+version: 12
+replaces: shop_handler@11

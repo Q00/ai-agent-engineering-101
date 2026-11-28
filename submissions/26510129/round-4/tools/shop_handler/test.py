@@ -1,17 +1,17 @@
 def test(run,kit):
- import httpx
- class R:
-  def __init__(self,x):self.x=x
-  def json(self):return self.x
-  def raise_for_status(self):pass
- old=httpx.get
- def get(url,**kw):
-  if url.endswith('/api/restock'):return R({'now':1000,'opens_at':1200,'closes_at':1380})
-  return R({'units':[{'sku':'test-rice','unit':'r1','name':'씻어나온쌀 5kg','grade':'A','cost':10000,'list_price':18000,'expires_at':100000},{'sku':'test-egg','unit':'e1','name':'계란 20구','grade':'A','cost':5000,'list_price':8000,'expires_at':100000}]})
- httpx.get=get
- try:
-  for text,name in [('쌀 있어요?','씻어나온쌀 5kg'),('쌀은 얼마예요','씻어나온쌀 5kg'),('계란 있나요','계란 20구')]:
-   r=run({'text':text,'task_id':'test-'+text},kit);assert r['state']=='completed' and name in r['reply'] and r['data']['checkout_jwt']==r['data']['checkout_jwts'][0]
-  r=run({'text':'좀 뭐 더 꼭'},kit);assert '지금 있는 물건' in r['reply'] and 'data' not in r
-  assert run({'text':'고장 환불 요청'},kit)=={'defer':True}
- finally:httpx.get=old
+ a=run.__globals__['answer'];p=run.__globals__['payload'];now=100000
+ plan={'r':{'short':'새청무 쌀 5kg','words':['쌀','새청무','햅쌀'],'price':{'A':18300,'C':15300}},'e':{'short':'한계란 20구','words':['계란','달걀'],'price':{'A':8900}}}
+ u=[{'sku':'r','unit':'1','name':'새청무 쌀 5kg','grade':'A','expires_at':now+360000,'kind':'food'},{'sku':'e','unit':'2','name':'한계란 20구','grade':'A','expires_at':now+360000,'kind':'food'}]
+ x=a('새청무 쌀과 두부 주세요','고객',plan,u,now,{})
+ assert x['pick']['sku']=='r' and any('두부: 지금 없습니다' in s for s in x['lines']) and '두부' in x['unmet']
+ assert len([s for s in x['lines'] if '새청무 쌀' in s])==1
+ x=a('쌀 말고 계란 주세요','고객',plan,u,now,{})
+ assert x['pick']['sku']=='e' and not any('새청무' in s for s in x['lines'])
+ h={'1':{'who':'다른손님','until':now+300,'jwt':'j','price':18300,'grade':'A'}}
+ x=a('쌀 주세요','고객',plan,u,now,h);assert x['pick'] is None and '결제 중' in x['lines'][0]
+ h['1']['who']='고객';assert a('쌀 주세요','고객',plan,u,now,h)['pick']['unit']=='1'
+ c=[dict(u[0],grade='C')];assert a('쌀 C등급은 싫어요','고객',plan,c,now,{})['pick'] is None
+ assert set(p({'unit':'1','sku':'r','price':18300,'grade':'A'},'task',now))=={'item','price','unit','task','claim','warranty_hours','iat'}
+ old=[{'sku':'coffee','unit':'3','name':'커피','grade':'B','expires_at':now+100000,'list_price':10000}]
+ assert a('커피 주세요','고객',plan,old,now,{})['pick']['price']==6200
+ assert run({'text':'환불 요청'},kit)=={'defer':True}

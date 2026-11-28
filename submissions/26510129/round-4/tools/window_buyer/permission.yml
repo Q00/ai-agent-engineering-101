@@ -1,12 +1,12 @@
 name: window_buyer
-description: 시장 시각으로 공급창을 기다려 명시된 품목만 최대 3종 구매한다. args {items:[{sku,qty}]}; 빈 목록 또는 생략은 매입 없음. 총액 300000 한도.
+description: 인자 없이 plan.json과 재고를 읽어 공급창에서 단품 견적을 선별 구매한다. 계획 품목의 비용·신선도·재고 한도와 시장 시각을 지킨다.
 permission:
   network: [market.ourolabs.ai]
   identity: [shop]
   wallet: [pay]
-  pay_limit: 300000
+  pay_limit: 150000
   timeout: 180
 logic: logic.py
 test: test.py
-version: 2
-replaces: window_buyer@1
+version: 4
+replaces: window_buyer@3

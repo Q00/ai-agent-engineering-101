@@ -1,61 +1,103 @@
-import httpx,json,re,fcntl,math,uuid,contextlib,io
-P=['에서는','으로는','이랑','하고','에서','으로','에는','이나','까지','부터','를','을','은','는','이','가','도','만','에','로','과','와','랑','의']
-STOP={'안녕하세요','안녕','사고','싶어요','싶은데','주세요','있나요','있어요','있으면','지금','혹시','그리고','가격','얼마','얼마예요','하나','한개','마을곳간','파나요','팔아요','뭐','뭘','무엇','어떤','재고','목록','메뉴','추천','전부','다','좀','더','꼭','살','수','있을까요','문의','현재','판매','중인','상품과','상품','알려주세요'}
-def ld(p,d):
- try:
-  with open(p,encoding='utf-8') as f:return json.load(f)
- except (OSError,ValueError):return d
-def stem(w):
- for p in P:
-  if w.endswith(p) and len(w)-len(p)>=1:return w[:-len(p)]
- return w
+import httpx,json,re,datetime,fcntl,os
+WORDS=['세탁세제','돼지고기','소고기','즉석식품','요거트','달걀','계란','두유','우유','두부','치약','세제','라면','빵','과일','채소','고기','생선','김치','반찬','커피','과자','생수','휴지','쌀','현미','칼국수','멸치','시금치','취나물']
+def ts(x):
+ try:return float(x)
+ except (ValueError,TypeError):
+  try:return datetime.datetime.fromisoformat(x.replace('Z','+00:00')).timestamp()
+  except Exception:return None
+def answer(text,who,plan,units,now,holds):
+ text=re.sub(r'([가-힣A-Za-z0-9]+)\s*(?:말고|아니고|아니라|빼고)',lambda m:' '*len(m.group()),text)
+ general=bool(re.search(r'뭐\s*(팔|있)|무엇.*(팔|있)|어떤.*(팔|있)|재고\s*목록',text))
+ holds={str(k):v for k,v in holds.items() if v.get('until',0)>now}
+ matches={}
+ for sku,p in plan.items():
+  hits=[text.find(w) for w in [sku]+p.get('words',[]) if w and w in text]
+  if hits or general:matches[sku]=(min(hits) if hits else 0,p)
+ # Old inventory names only match their actual category words, never generic question terms.
+ for u in units:
+  sku=u.get('sku');name=u.get('name','')
+  if sku in plan or not sku:continue
+  hits=[text.find(w) for w in WORDS if w in name and w in text]
+  if sku in text:hits.append(text.find(sku))
+  if hits or general:matches[sku]=(min(hits) if hits else 0,{'short':name,'price':{},'old':True})
+ lines=[];pick=None;unmet=[];seen_words=set()
+ reject_c=bool(re.search(r'(?:C등급|C급|C\s*등급|씨등급).{0,25}(?:싫|제외|말고|안|않|없|빼)|(?:싫|제외|말고|안|않).{0,15}C등급',text,re.I))
+ reject_short=bool(re.search(r'(?:짧|임박|촉박|얼마 안 남|기한이 얼마).{0,25}(?:싫|제외|말고|안|않|없|빼)|(?:유통기한|기한).{0,15}(?:넉넉|긴|충분)',text))
+ reject_bulk=bool(re.search(r'(?:대용량|큰\s*팩|묶음|30개|40구|80팩).{0,20}(?:싫|제외|말고|안|않|빼)',text))
+ for sku,(pos,p) in sorted(matches.items(),key=lambda x:x[1][0]):
+  arr=[];all_live=[]
+  for u in units:
+   if u.get('sku')!=sku:continue
+   ex=ts(u.get('expires_at'));g=str(u.get('grade','')).upper()
+   if ex is not None and ex<=now:continue
+   pr=p.get('price',{}).get(g)
+   if p.get('old'):
+    lp=u.get('list_price');pr=int(lp*({'A':.75,'B':.62,'C':.30 if ex is not None and ex-now<86400 else .45}.get(g,0))) if lp else None
+   if pr is None or g not in 'ABC':continue
+   all_live.append((u,ex,g,pr))
+   hours=(ex-now)/3600 if ex is not None else None
+   if reject_c and g=='C':continue
+   if reject_short and hours is not None and (hours < max(24,float(p.get('min_hours',0)))):continue
+   if reject_bulk and re.search(r'(?:40\s*구|80\s*팩|80\s*입)',u.get('name','')):continue
+   arr.append((u,ex,g,pr))
+  arr.sort(key=lambda x:({'A':0,'B':1,'C':2}[x[2]],str(x[0].get('unit'))))
+  name=p.get('short',sku)
+  if not arr:
+   if all_live and not general:lines.append(name+': 요청하신 등급이나 기한에 맞는 상품이 없습니다.')
+   elif not general:lines.append(name+': 지금 없습니다.');unmet.append(name)
+   continue
+  avail=[x for x in arr if str(x[0].get('unit')) not in holds or holds[str(x[0].get('unit'))].get('who')==who]
+  if not avail:
+   lines.append(name+': 다른 손님이 결제 중입니다. 5분 뒤 다시 물어봐 주세요');continue
+  # A repeat customer must receive their existing reserved unit, even if another grade is better.
+  mine=[x for x in avail if str(x[0].get('unit')) in holds and holds[str(x[0].get('unit'))].get('who')==who]
+  u,ex,g,pr=(mine or avail)[0];hold=holds.get(str(u.get('unit')),{});pr=hold.get('price',pr);g=hold.get('grade',g)
+  hours=round((ex-now)/3600,1) if ex is not None else '미상'
+  lines.append('%s / %s등급 / 남은 %s시간 / %s크레딧 / %d개'%(name,g,hours,pr,len(avail)))
+  if not general and pick is None:pick={'unit':u.get('unit'),'sku':sku,'price':pr,'grade':g,'kind':u.get('kind')}
+ for w in sorted(WORDS,key=len,reverse=True):
+  if w not in text or any(w in x for x in seen_words):continue
+  seen_words.add(w)
+  if not any(w in p.get('words',[]) or w in p.get('short','') for _,p in matches.values()):
+   lines.append(w+': 지금 없습니다.');unmet.append(w)
+ if not lines:lines=['말씀하신 품목을 확인하지 못했습니다. 지금 쌀과 살림 기본 물건을 둡니다.']
+ if pick and len(matches)>1:lines.append('다른 품목은 결제 후 다시 말씀해 주세요.')
+ return {'lines':lines,'pick':pick,'unmet':unmet}
+def payload(pick,task,now):
+ return {'item':pick['sku'],'price':pick['price'],'unit':pick['unit'],'task':task,'claim':pick['grade'],'warranty_hours':72 if pick.get('kind')=='goods' else 0,'iat':int(now)}
 def run(a,kit):
- t=str(a.get('text','')).strip();task=str(a.get('task_id') or '');h={'authorization':'Bearer '+kit.token('shop')}
- if any(s in t for s in ['환불','고장','파손','깨졌','결제 실패','결제했','결제 했','미정산','보증 청구']):return {'defer':True}
+ text=str(a.get('text') or '')
+ if re.search(r'환불|고장|파손|미정산|돈만|결제했는데',text):return {'defer':True}
  try:
-  z=httpx.get(kit.market+'/api/restock',timeout=8).json();now=int(z['now']);o=int(z['opens_at']);c=int(z['closes_at']);nxt=('입고 창이 지금 열려 있습니다.' if o<=now<c else '다음 입고 창은 %d분 %d초 뒤입니다.'%(max(0,o-now)//60,max(0,o-now)%60))
-  r=httpx.get(kit.market+'/api/inventory',headers=h,timeout=10);r.raise_for_status();u=r.json()['units']
- except Exception:return {'reply':'죄송합니다. 지금 재고와 입고 시각을 확인할 수 없습니다. 잠시 뒤 다시 문의해 주세요.','state':'completed'}
- pol=ld('policy.json',{});ws=[]
- for w in re.findall(r'[0-9a-zA-Z가-힣]+',t.lower()):
-  if w not in STOP:
-   w=stem(w)
-   if w and w not in STOP:ws.append(w)
- def info(x):
-  cost=int(x.get('cost',0) or 0);g=str(x.get('grade','A')).upper();p=pol.get(str(x.get('sku','')),x.get('list_price',0))
-  try:p=int(p)
-  except (ValueError,TypeError):p=0
-  try:l=round(max(0,(float(x['expires_at'])-now)/3600),1)
-  except (TypeError,ValueError,KeyError):l=None
-  factor=.90 if l is not None and l<=24 else .95 if l is not None and l<=48 else 1
-  p=max(math.ceil((cost+210)*1.1/.99),int(p*{'B':.95,'C':.85}.get(g,1)*factor))
-  return p,g,l
- with (contextlib.nullcontext(io.StringIO()) if kit.testing else open('reservations.lock','a')) as lock:
-  if not kit.testing:fcntl.flock(lock,fcntl.LOCK_EX)
-  rr={} if kit.testing else ld('reservations.json',{});rr={k:v for k,v in rr.items() if int(v.get('until',0))>now}
-  avail=[x for x in u if (not x.get('expires_at') or float(x['expires_at'])>now) and (str(x.get('unit')) not in rr or (task and rr[str(x.get('unit'))].get('task')==task))]
-  m=[];seen=set()
-  for x in avail:
-   sku=str(x.get('sku',''));name=str(x.get('name','')).lower()
-   if ws and any(w in name for w in ws) and sku not in seen:seen.add(sku);m.append(x)
-  if not m:
-   if ws:
-    if not kit.testing:
-     with open('unmet_requests.jsonl','a',encoding='utf-8') as f:f.write(json.dumps({'at':now,'text':t,'from':a.get('claimed_from')},ensure_ascii=False)+'\n')
-    return {'reply':'마을곳간입니다. 말씀하신 품목은 지금 없습니다. '+nxt,'state':'completed'}
-   d={}
-   for x in avail:
-    p,g,l=info(x);k=(x.get('name',x.get('sku')),g,p);d[k]=d.get(k,0)+1
-   lines=['%s / %s등급 / %d크레딧 / %d개'%(*k,n) for k,n in d.items()]
-   return {'reply':'마을곳간입니다. 지금 있는 물건입니다.\n'+('\n'.join(lines) if lines else '지금 파는 재고가 없습니다.')+'\n'+nxt,'state':'completed'}
-  lines=['마을곳간입니다. 요청하신 상품입니다.'];j=[]
-  for x in m:
-   sku=str(x.get('sku',''));unit=str(x.get('unit'));p,g,l=info(x);old=rr.get(unit)
-   if old and task and old.get('task')==task and old.get('jwt'):
-    jwt=old['jwt'];p=old['price'];g=old['grade']
-   else:
-    payload={'id':(task or str(uuid.uuid4()))+'-'+unit,'shop':kit.name,'shop_url':kit.shop_url,'item':sku,'price':p,'task':task,'currency':'credits','iat':now,'exp':now+600,'unit':unit,'claim':g,'warranty_hours':48};jwt=kit.sign_jwt(payload,'shop');rr[unit]={'until':now+600,'task':task,'price':p,'grade':g,'jwt':jwt}
-   j.append(jwt);lines.append('%s / %s등급 / 남은 %s시간 / %d크레딧 / 보증 48시간'%(x.get('name',sku),g,l if l is not None else '미상',p))
-  if not kit.testing:
-   with open('reservations.json','w',encoding='utf-8') as f:json.dump(rr,f,ensure_ascii=False)
-  return {'reply':'\n'.join(lines)+'\n10분간 잡아 둡니다.','data':{'checkout_jwt':j[0],'checkout_jwts':j},'state':'completed'}
+  now=ts(httpx.get(kit.market+'/api/restock',timeout=8).json()['now']);r=httpx.get(kit.market+'/api/inventory',headers={'authorization':'Bearer '+kit.token('shop')},timeout=8);r.raise_for_status();units=r.json()['units']
+  catalog=httpx.get(kit.market+'/api/catalog',timeout=8).json();catalog=catalog.get('items',catalog.get('catalog',[])) if isinstance(catalog,dict) else catalog
+  bysku={x['sku']:x for x in catalog}
+  for u in units:
+   c=bysku.get(u.get('sku'),{});u['list_price']=c.get('list_price');u['kind']=u.get('kind') or c.get('kind')
+  with open('plan.json',encoding='utf8') as f:plan=json.load(f)
+  if now is None:raise ValueError('market time')
+  who=str(a.get('claimed_from') or a.get('context_id') or a.get('task_id') or 'unknown')
+  def work():
+   try:
+    with open('reservations.json',encoding='utf8') as f:holds=json.load(f)
+   except FileNotFoundError:holds={}
+   holds={k:v for k,v in holds.items() if v.get('until',0)>now and any(str(u.get('unit'))==k for u in units)}
+   result=answer(text,who,plan,units,now,holds);pick=result['pick'];out={'reply':'\n'.join(result['lines']),'state':'completed'}
+   if pick:
+    key=str(pick['unit']);prior=holds.get(key)
+    if prior and prior.get('who')==who:jwt=prior['jwt']
+    else:
+     jwt=kit.sign_jwt(payload(pick,str(a.get('task_id') or key),now),'shop')
+     holds[key]={'who':who,'until':now+300,'jwt':jwt,'price':pick['price'],'grade':pick['grade']}
+    out['data']={'checkout_jwt':jwt}
+   if not kit.testing:
+    with open('reservations.json','w',encoding='utf8') as f:json.dump(holds,f,ensure_ascii=False)
+    if result['unmet']:
+     with open('unmet_requests.jsonl','a',encoding='utf8') as f:
+      for word in result['unmet']:f.write(json.dumps({'at':now,'word':word,'from':who},ensure_ascii=False)+'\n')
+   return out
+  if kit.testing:return work()
+  with open('reservations.lock','a') as lock:
+   fcntl.flock(lock,fcntl.LOCK_EX)
+   return work()
+ except Exception:return {'reply':'죄송합니다. 지금 재고와 결제서를 확인할 수 없습니다. 잠시 뒤 다시 문의해 주세요.','state':'completed'}
