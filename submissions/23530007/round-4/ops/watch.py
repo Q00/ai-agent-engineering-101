@@ -1002,12 +1002,13 @@ class Watch:
         except Exception as e:  # noqa: BLE001
             print("persona_ab", e, flush=True)
         try:                                             # user 11-27: what each product is called (ops/aliases.py)
-            import aliases
-            aliases.build(self.cfg)
+            import importlib                             # 11-28 23:40: reload, or a long-running watch keeps the
+            import aliases                               # module it first imported (the 14:20 dictionary never applied)
+            importlib.reload(aliases).build(self.cfg)
             import reply_dict                            # and how to answer each kind of message (ops/reply_dict.py)
-            reply_dict.build(self.cfg)
+            importlib.reload(reply_dict).build(self.cfg)
             import asks                                  # 11-27 23:05: what customers asked us for, by SKU (ops/asks.py)
-            asks.build(self.cfg)
+            importlib.reload(asks).build(self.cfg)
         except Exception as e:  # noqa: BLE001
             print("aliases", e, flush=True)
         try:                                             # user 11-27 (approved format): forum sign lead items (ops/forum_focus.py)
