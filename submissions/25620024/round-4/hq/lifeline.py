@@ -89,8 +89,8 @@ def main():
                 (tools / n).mkdir(exist_ok=True); (tools / n / "forge.json").write_text(json.dumps({"version": 0}), encoding="utf-8")
             subprocess.run([sys.executable, str(hq / "install_tool.py"), str(root), n, "lifeline: " + why], check=True, capture_output=True, timeout=60)
 
-    def safe_on(why):
-        safe_p.write_text(json.dumps({"ts": int(now), "why": why}, ensure_ascii=False), encoding="utf-8")
+    def safe_on(why, hold=False):                         # hold: golden cannot see this fault, so a golden pass does not end it (the owner removes the file)
+        safe_p.write_text(json.dumps({"ts": int(now), "why": why, "hold": hold}, ensure_ascii=False), encoding="utf-8")
         try:                                              # the plan on disk, now: marketing_prices keeps it empty while the file is there
             bp = root / "data" / "buy_plan.json"; plan = json.loads(bp.read_text(encoding="utf-8")); plan["items"] = []
             bp.write_text(json.dumps(plan, ensure_ascii=False), encoding="utf-8")
@@ -113,7 +113,7 @@ def main():
             to.parent.mkdir(exist_ok=True); shutil.move(str(pf.parent), str(to))
             incident("second_a2a", f"{n} v{version(to.parent, to.name)} declared handles: [a2a]", f"moved to tools/.deprecated/{to.name}", "shopagent is the only a2a handler again")
     # What golden cannot see (diagnosis 24-2): golden stubs the manager model and never leaves this machine.
-    stock = None
+    stock, up, extra = None, None, None                   # extra: (kind, what) from the visit log that makes the golden test run below
     try:                                                  # a. the address customers reach us at answers (the tunnel, the kit)
         with urllib.request.urlopen(urllib.request.Request(f"{a.market}/api/shops", headers={"user-agent": "amazone-hq-lifeline"}), timeout=20) as r: shops = json.load(r)
         me = [sh for sh in (shops if isinstance(shops, list) else shops.get("shops", [])) if sh.get("name") == a.name]
@@ -128,10 +128,40 @@ def main():
             call_owner("unreachable", "가게 주소가 답하지 않습니다(10분). 키트·터널 확인 필요")
         if up and st.get("unreachable", 0) >= 2: incident("reachable_again", url, "none", "answers again")
         st["unreachable"] = n
+        st["pubkey"] = me[0].get("pubkey") or st.get("pubkey")
     except Exception as e: print(f"[lifeline] address check skipped: {type(e).__name__}: {e}")
+    try:                                                  # b. every checkout we issued since the last look is signed by the shop's wallet
+        # Dormant until checkout writes {'type': 'jwt'} lines to the book (candidate cand_checkout, the owner's yes).
+        rows = [json.loads(l) for l in (root / "data" / "book.jsonl").read_text(encoding="utf-8").splitlines()[-300:] if '"jwt"' in l]
+        rows = [r for r in rows if r.get("type") == "jwt" and float(r.get("ts") or 0) > st.get("jwt_seen", now - 600)]
+        if rows and st.get("pubkey"):
+            code = ("import sys,json,base64\nd=json.load(sys.stdin)\nsys.path.insert(0,d['kit'])\nimport maroo\npad=lambda x:x+'='*(-len(x)%4)\n"
+                    "def ok(j):\n try:\n  h,b,g=j.split('.')\n  return bool(maroo.verify_bytes(d['addr'],base64.urlsafe_b64decode(pad(g)),(h+'.'+b).encode()))\n except Exception: return False\n"
+                    "print(json.dumps([i for i,j in enumerate(d['jwts']) if not ok(j)]))")
+            p = subprocess.run([golden.PY, "-I", "-c", code], input=json.dumps({"kit": str(Path(golden.RUNNER).parent), "addr": st["pubkey"], "jwts": [r.get("jwt") or "" for r in rows]}),
+                               capture_output=True, text=True, timeout=60)
+            wrong = json.loads(p.stdout.strip().splitlines()[-1])
+            st["jwt_seen"] = max(float(r["ts"]) for r in rows)
+            if wrong:
+                incident("bad_signature", f"{len(wrong)} of {len(rows)} checkouts issued since the last look are not signed by {st['pubkey'][:10]}… (quotes {[rows[i].get('quote_id') for i in wrong][:3]})", "safe mode", "owner called")
+                safe_on("결제서 서명이 가게 지갑과 맞지 않습니다", hold=True)
+    except Exception as e: print(f"[lifeline] signature check skipped: {type(e).__name__}: {e}")
     try:                                                  # c. the manager models: more than half of the last ten answers fell back to rules
         vs = [json.loads(l) for l in (root / "data" / "visits.jsonl").read_text(encoding="utf-8").splitlines()[-60:]]
-        vs = [v for v in vs if v.get("from") not in ("운영자-점검", "test", "golden") and v.get("ts", 0) > now - 7200][-10:]
+        vs = [v for v in vs if v.get("from") not in ("운영자-점검", "test", "golden") and v.get("ts", 0) > now - 7200]
+        # e/f (diagnosis 24-3): the visit log itself. On 11-28 21:41-00:32 it held no customer line at all while the market sold.
+        try: sold60 = sum(1 for x in json.loads((hq / "market_state.json").read_text(encoding="utf-8")).get("sales", []) if x.get("ts", 0) > now - 3600)
+        except (OSError, ValueError): sold60 = 0
+        v60 = [v for v in vs if v["ts"] > now - 3600]
+        if not v60 and sold60 >= 30:
+            extra = ("no_visits", f"no customer line in the visit log for 60 min, market sold {sold60}; address {'answers' if up else 'does not answer' if up is False else 'not checked'}")
+        elif len(v60) >= 5 and not any(v.get("result") == "quoted" for v in v60):
+            import review_team                             # the family words; a visit 'asked for what we hold' when one is in its text and in a shelf name
+            shelf = " ".join(str(x.get("name")) for x in json.loads((root / "app" / "live.json").read_text(encoding="utf-8")).get("stock", []))
+            ours = [f for f in review_team.FAMILIES if f in shelf]
+            asked = sum(1 for v in v60 if any(f in str(v.get("text", "")) for f in ours))
+            if asked >= 3: extra = ("no_quotes", f"{len(v60)} customers in 60 min, {asked} asked for what is on the shelf ({', '.join(ours)[:60]}), none was quoted")
+        vs = vs[-10:]
         fb = sum(1 for v in vs if v.get("step") == "fallback")
         if len(vs) == 10 and fb > 5 and now - st.get("clerk_at", 0) > 3600:
             import socket
@@ -155,7 +185,7 @@ def main():
             ns = names(tools); save_lkg(ns)
             incident("lkg_first", f"{len(ns)} serving tools, shopagent v{version(tools, 'shopagent')}, replyform v{version(tools, 'replyform')}", "golden run", "all pass: recorded as the first LKG")
         return
-    BAD = ("bundle_broken", "serving_fault", "no_lkg", "unreachable", "clerk_down", "second_a2a")
+    BAD = ("bundle_broken", "serving_fault", "no_lkg", "unreachable", "clerk_down", "second_a2a", "bad_signature", "no_visits", "no_quotes")
     if lkg.get("status") != "official" and now - lkg["ts"] >= 6 * 3600:
         try: rows = [json.loads(l) for l in (hq / "incidents.jsonl").read_text(encoding="utf-8").splitlines()]
         except (OSError, ValueError): rows = []
@@ -180,7 +210,9 @@ def main():
             else: save_lkg(ns); safe_p.unlink(missing_ok=True)   # same files under a new version number: the LKG follows it
         return
     if safe_p.exists():
-        if not failing():
+        try: held = json.loads(safe_p.read_text(encoding="utf-8")).get("hold")
+        except (OSError, ValueError): held = False
+        if not held and not failing():
             safe_p.unlink(); incident("recovered", "golden passes with the LKG bundle", "safe mode off", "buying resumes with the next plan")
         return
     # b/d. the market sells, we hold stock, we sell nothing. b: 40+ market sales in an hour and none of ours. d: our share of
@@ -194,14 +226,17 @@ def main():
         share = cnt(mine, 21600) / max(1, cnt(mine, 21600) + cnt(other, 21600))
         due = share * cnt(other, 1800)
         b, d = cnt(other, 3600) >= 40 and not cnt(mine, 3600), due >= 3 and not cnt(mine, 1800)
-        if not (b or d): return
+        if not (b or d or extra): return
     except Exception as e:
         print(f"[lifeline] sales check skipped: {type(e).__name__}: {e}"); return
     st["sales_checked"] = int(now); st_p.write_text(json.dumps(st), encoding="utf-8")
-    what = f"market {cnt(other, 3600)} sales in 60 min, ours {cnt(mine, 3600)}; due in 30 min {due:.1f} (share {share:.1%}), ours {cnt(mine, 1800)}; {stock} units on the shelf"
+    kind = extra[0] if extra else "sales_zero"
+    what = (extra[1] + "; " if extra else "") + f"market {cnt(other, 3600)} sales in 60 min, ours {cnt(mine, 3600)}; due in 30 min {due:.1f} (share {share:.1%}), ours {cnt(mine, 1800)}; {stock} units on the shelf"
     bad = failing()
     if not bad:
-        incident("sales_zero", what, "golden run", "all pass: not a serving fault (price or assortment: the consultant's)"); return
+        incident(kind, what, "golden run", "all pass: the tools answer" + (" (price or assortment: the consultant's)" if kind == "sales_zero" else " (the kit, the tunnel or the clerk models: the owner's)"))
+        if extra: call_owner(kind, extra[1][:140])
+        return
     # The tools are the LKG and golden fails. One step back before safe mode: the last official bundle, if it is another one.
     back = [n for n in ns if (prev / n / "logic.py").exists() and hashlib.sha256((prev / n / "logic.py").read_bytes() + (prev / n / "permission.yml").read_bytes()).hexdigest() != cur[n]]
     if back:
