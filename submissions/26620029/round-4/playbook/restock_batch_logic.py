@@ -131,7 +131,8 @@ def run(args, kit):
         lefts = [(float(u["expires_at"]) - time.time()) / 3600 for u in (q.get("units") or []) if isinstance(u, dict) and u.get("expires_at")]
         if sh and lefts and min(lefts) < (0.5 if sh < 720 else 0.3) * sh:
             out.append({"sku": sku, "status": "too_old", "hours_left": round(min(lefts), 1), "shelf_hours": sh}); continue   # not paid: the quote lapses
-        if total / n > 0.65 * c["list_price"]: out.append({"sku": sku, "status": "too_dear", "unit_cost": total // n}); continue
+        mcr = float((args.get("max_cost_ratio") or cj.get("max_cost_ratio") or {}).get(sku, 0.65))   # per-kind limit (11-28 14:30: the vacuum sells at 0.85 of list)
+        if total / n > mcr * c["list_price"]: out.append({"sku": sku, "status": "too_dear", "unit_cost": total // n}); continue
         if total > 0.10 * bal or bal - total < max(floor, int(cj.get("breadth_floor", 0)) if sku not in core else floor): out.append({"sku": sku, "status": "cash_guard", "total": total}); continue
         if any(r["quote"] == q["quote"] for r in rec): continue
         rec.append({"quote": q["quote"], "sku": sku, "total": total, "status": "sending", "ts": time.time()})

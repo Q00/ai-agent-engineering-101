@@ -23,6 +23,9 @@ def test(run, kit):
     qa = [(402, {"quote": "qa", "total": 119000, "units": [{"unit": "h1", "grade": "B", "expires_at": None}], "pay": pay})]
     ra = run({"candidates": [{"sku": "H", "name": "청소기", "list_price": 195010, "shelf_hours": None}], "keep": {"H": 1}, "a_only": ["H"], "_sim": {"inventory": inv, "quotes": qa}}, kit)
     assert ra["bought"] and ra["bought"][0]["status"] == "not_a", ra   # A grade only (11-28 14:20)
+    qm = [(402, {"quote": "qm2", "total": 134677, "units": [{"unit": "h2", "grade": "A", "expires_at": None}], "pay": pay})]
+    rm2 = run({"candidates": [{"sku": "H", "name": "청소기", "list_price": 195010, "shelf_hours": None}], "keep": {"H": 1}, "max_cost_ratio": {"H": 0.75}, "_sim": {"inventory": inv, "quotes": qm}}, kit)
+    assert rm2["bought"][0]["status"] == "bought", rm2                              # 0.69 of list allowed for this kind
     closed = run({"candidates": cands[1:2], "_sim": {"inventory": inv, "quotes": [(429, {"wait": 300})]}}, kit)
     assert closed["window_closed"] and closed["wait"] == 300
     many = {"balance": 4000000, "units": [{"sku": "Z", "unit": f"u{i}"} for i in range(75)]}
