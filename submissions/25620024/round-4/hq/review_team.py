@@ -41,7 +41,7 @@ def about_us(text, name):
 
 
 FAMILIES = ("계란", "달걀", "김치", "시금치", "쌈채소", "상추", "콩나물", "부추", "가자미", "고등어", "생선", "사과", "두부", "취나물", "나물",
-            "귀리", "쌀", "두유", "우유", "요거트", "치즈", "생수", "빵", "채소", "과일", "반찬", "된장")
+            "귀리", "쌀", "두유", "우유", "요거트", "치즈", "생수", "빵", "채소", "과일", "된장")   # 반찬 is a category, not a product: it tied 취나물 to every side dish (11-28, diagnosis 22-3)
 # Kitchen tools (owner 11-28: the shop's brand is home cooking, so only what cooks rice and side dishes, and only when the
 # forum asks for it). word in a post -> family. Until now none of these words was counted: rice-cooker demand read 0.
 KITCHEN = {"밥솥": "밥솥", "전기포트": "전기포트", "커피포트": "전기포트", "주전자": "전기포트", "에어프라이어": "에어프라이어", "오븐": "오븐",
@@ -73,6 +73,7 @@ def wants(text):
     return out
 
 
+NOT_MOD = re.compile(r"(에서|에선|에|랑|나|던|은|는|을|를|도|한|의|등급|고)$|^(오늘|어제|다시|완전|그냥|혹시|요즘|[0-9]+번?)$")   # a place, a particle, a filler: not a kind of the product
 SPEC = ("소량", "소포장", "낱개", "1L", "1리터", "한 팩", "한팩", "작은", "미니", "1인")
 
 
@@ -82,9 +83,13 @@ def radar(root, market, name, events, now):
     customers in 24 h and 6 h who wrote they looked for it or could not get it, the last three hours against the three
     before, one sentence; then the catalog SKUs of that family, the units every shop holds, ours, and the market's
     public sales in 24 h. 'trial' is filled when a family passes the owner's line for a trial; nothing is bought here."""
-    fam = {}
+    fam, words = {}, {}
+    for w, f in WORDS: words.setdefault(f, []).append(w)
     for e in events:
-        f = fam.setdefault(e["family"], {"who24": set(), "who6": set(), "nostock": set(), "last3": 0, "prev3": 0, "said": e["said"], "ts": 0, "spec": {}})
+        if e["family"] not in words: continue             # a family dropped from the list since the post was read
+        f = fam.setdefault(e["family"], {"who24": set(), "who6": set(), "nostock": set(), "last3": 0, "prev3": 0, "said": e["said"], "ts": 0, "spec": {}, "mods": {}})
+        for m in re.finditer(r"([가-힣A-Za-z0-9]{2,})\s?(?:" + "|".join(words[e["family"]]) + ")", e["said"]):
+            if not NOT_MOD.search(m.group(1)): f["mods"].setdefault(m.group(1), set()).add(e["who"])   # 냉장 두부, 총각김치: the word before the family
         for w in SPEC:                                    # the size the customer asked for: milk is on 41 shelves, as 24-packs
             if w in e["said"]: f["spec"][w] = f["spec"].get(w, 0) + 1
         age = now - e["ts"]
@@ -119,8 +124,6 @@ def radar(root, market, name, events, now):
         pass
     try: pol = json.loads((root / "policy.json").read_text(encoding="utf-8")).get("stock", {})
     except (OSError, ValueError): pol = {}
-    words = {}
-    for w, f in WORDS: words.setdefault(f, []).append(w)
     out = []
     for f, v in fam.items():
         kitchen = f in KITCHEN.values()
@@ -128,16 +131,21 @@ def radar(root, market, name, events, now):
                         and (c.get("kind") != "food") == kitchen), key=lambda c: (-sold.get(c["sku"], 0), c.get("list_price") or 0))
         # what the market already sells first: by price alone the word 두부 picked a tofu snack and 우유 a milk-cream bun (11-28)
         units = sum(held.get(c["sku"], 0) for c in cands)
-        n24, n6 = len(v["who24"]), len(v["who6"])
+        # catalog_gap (diagnosis 22-3): a kind 10 customers or more ask for by name and no catalog SKU of the family carries
+        # (냉장 두부: every tofu here is shelf-stable). Their share is not demand a trial could serve.
+        # shortcut: the word itself is looked up, no synonyms; add a synonym table if a gap turns out to be a naming difference.
+        gap = sorted(([m, len(w)] for m, w in v["mods"].items() if len(w) >= 10 and not any(m in str(c.get("name")) for c in cands)), key=lambda x: -x[1])
+        n24, n6 = len(v["who24"] - set().union(*(v["mods"][m] for m, _ in gap))), len(v["who6"])
         sales = sum(sold.get(c["sku"], 0) for c in cands)
         # 11-28 (diagnosis 22-2): '3 customers met an empty shelf' passed every family. Short supply: fewer units in the market
         # than customers asking, and half of them sold in a day. Mismatch: many ask, the shelves are full, hardly anybody buys:
         # the catalog does not hold what they ask for (milk: 62 customers, 41 units, 4 sold; the smallest pack is 24 x 200 ml).
         short = units < n24 and sales >= 0.5 * units
         mismatch = n24 >= 8 and units >= 10 and sales <= 0.1 * n24
-        row = {"family": f, "kind": "kitchen" if kitchen else "food", "people_24h": n24, "people_6h": n6, "no_stock_people": len(v["nostock"]),
+        row = {"family": f, "kind": "kitchen" if kitchen else "food", "people_24h": len(v["who24"]), "people_24h_fit": n24, "catalog_gap": gap, "people_6h": n6, "no_stock_people": len(v["nostock"]),
                "last_3h": v["last3"], "prev_3h": v["prev3"], "said": v["said"], "mismatch": mismatch, "spec_words": v["spec"],
-               "skus": {c["sku"]: s3.get(c["sku"], [0, 0]) for c in cands},   # market sales, last 3 h and the 3 h before (the buy plan's demand_drop)
+               "skus": {c["sku"]: s3.get(c["sku"], [0, 0]) for c in cands   # only the SKUs whose longest family word is this one: 취나물, not 나물
+                        if next((fw for w, fw in WORDS if w in str(c.get("name"))), None) == f},   # market sales, last 3 h and the 3 h before (the buy plan's demand_drop)
                "market_units": units, "our_units": sum(ours.get(c["sku"], 0) for c in cands), "market_sales_24h": sales,
                "candidates": [{"sku": c["sku"], "name": str(c.get("name"))[:40], "list_price": c.get("list_price"), "kind": c.get("kind"),
                                "shelf_hours": c.get("shelf_hours"), "market_units": held.get(c["sku"], 0), "sales_24h": sold.get(c["sku"], 0),
