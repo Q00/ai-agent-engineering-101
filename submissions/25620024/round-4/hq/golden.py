@@ -48,7 +48,7 @@ def test(run, kit):
         if m.get('down'): raise RuntimeError('no manager')
         rows = __import__('json').loads(json['messages'][1]['content'].split('[재고]\n')[1].split('\n\n')[0])
         return Said({'intent': m.get('intent', 'buy'), 'pick': [r['id'] for r in rows if any(w in r['name'] for w in m.get('want', [])) and (not m.get('grade') or r.get('grade') == m['grade'])],
-                     'missing': m.get('missing', []), 'advice': ''})
+                     'missing': m.get('missing', []), 'haggle_pct': m.get('haggle_pct', 0), 'advice': ''})
     httpx.post = post
     unit = {u['id']: u for u in G['stock']}
     out = []
@@ -61,6 +61,10 @@ def test(run, kit):
                 if c.get('op'):                           # the forum post: its first 160 characters are all a customer reads
                     post = run({'op': c['op']}, kit).get('post') or ''
                     reply = post
+                    if e.get('card'):                     # the card the kit serves: written by every run
+                        card = json.loads(open('card.json', encoding='utf-8').read()); reply = json.dumps(card, ensure_ascii=False)
+                        if len(card.get('skills') or []) < e['card'].get('skills', 0): why.append(f"the card lists {len(card.get('skills') or [])} skills")
+                        why += [f'the card says "{w}"' for w in e['card'].get('not', []) if w in card.get('description', '')]
                     why += [f'the first 160 characters lack "{w}"' for w in e.get('head_has', []) if w not in post[:160]]
                     raise StopIteration
                 hist = []
@@ -75,7 +79,9 @@ def test(run, kit):
                     if not d.get('checkout_jwt'): why.append('no checkout_jwt')
                     elif d.get('item') not in e['item'] or not u: why.append(f"checkout for {d.get('item')}, wanted {e['item']}")
                     else:
-                        if type(d.get('price')) is not int or d['price'] < G['floor_of_cost'] * u['cost']: why.append(f"price {d.get('price')} under the floor")
+                        low = 300 if u['hours'] < 24 else G['floor_of_cost'] * u['cost']   # under cost only in a unit's last day, never under what nets a credit
+                        if type(d.get('price')) is not int or d['price'] < low: why.append(f"price {d.get('price')} under the floor {int(low)}")
+                        if e.get('under_cost') and d['price'] >= u['cost']: why.append(f"price {d['price']} is not under cost {u['cost']}")
                         if d.get('claim') != u['grade']: why.append(f"grade said {d.get('claim')}, the market certified {u['grade']}")
                         if e.get('grade') and u['grade'] not in e['grade']: why.append(f"quoted the {u['grade']} unit, wanted {e['grade']}")
                         if e.get('jwt') and d['checkout_jwt'] != e['jwt']: why.append('HQ dry run was signed')

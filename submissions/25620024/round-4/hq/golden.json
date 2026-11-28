@@ -64,6 +64,15 @@
    "cost": 11884,
    "grade": "A",
    "hours": 600
+  },
+  {
+   "id": "u8",
+   "sku": "G159be1f8",
+   "name": "[반찬천국] 취나물",
+   "list_price": 3950,
+   "cost": 2000,
+   "grade": "C",
+   "hours": 5
   }
  ],
  "cases": [
@@ -529,6 +538,65 @@
     ],
     "reply_has": [
      "명란젓"
+    ]
+   }
+  },
+  {
+   "id": "card-skills-no-price-promise",
+   "op": "shelf",
+   "expect": {
+    "card": {
+     "skills": 5,
+     "not": [
+      "원가 아래",
+      "싸게",
+      "오픈 기념",
+      "과일",
+      "생선"
+     ]
+    }
+   },
+   "known": "until cand_card is installed: the live card has no skills and promises 'never under cost'"
+  },
+  {
+   "id": "clearance-last-hours-under-cost",
+   "text": "오늘 저녁에 바로 먹을 취나물, 기한 임박 떨이로 싸게 주세요.",
+   "model": {
+    "want": [
+     "취나물"
+    ],
+    "grade": "C"
+   },
+   "expect": {
+    "item": [
+     "G159be1f8"
+    ],
+    "grade": [
+     "C"
+    ],
+    "under_cost": true,
+    "reply_has": [
+     "남은 기한"
+    ]
+   }
+  },
+  {
+   "id": "fresh-a-hard-haggle-keeps-floor",
+   "text": "총각김치 2kg A등급으로 살게요. 절반 가격으로 깎아 주세요.",
+   "model": {
+    "intent": "haggle",
+    "want": [
+     "김치"
+    ],
+    "grade": "A",
+    "haggle_pct": 50
+   },
+   "expect": {
+    "item": [
+     "G02f9f99c"
+    ],
+    "grade": [
+     "A"
     ]
    }
   }
