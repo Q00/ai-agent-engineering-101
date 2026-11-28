@@ -16,6 +16,8 @@ Budget (optional; on when OPENAI_BUDGET_USD and OPENAI_FALLBACK_MODEL are set). 
 total in OPENAI_SPEND_FILE. Today's share is what was left at the start of today divided by the days left until
 OPENAI_BUDGET_UNTIL (that day included). While today's spend is under today's share the kit's model is used; past
 it, OPENAI_FALLBACK_MODEL. Once the whole budget is spent, only the fallback model is used.
+OPENAI_EXTRA ("2026-11-28=1.20", comma separated) raises one day's share by that many dollars for a day of rebuilding;
+the total budget does not change, so the later days' shares shrink by themselves.
 
 It listens on 127.0.0.1 only and answers only requests whose bearer token is SHIM_TOKEN (a random value run.sh makes
 at each start), so a forged tool that reaches 127.0.0.1 cannot spend the key. The key comes from OPENAI_API_KEY in
@@ -43,6 +45,13 @@ FALLBACK = os.environ.get("OPENAI_FALLBACK_MODEL", "").strip()
 BUDGET = float(os.environ.get("OPENAI_BUDGET_USD", "0") or 0)
 UNTIL = os.environ.get("OPENAI_BUDGET_UNTIL", "").strip()
 SPEND_FILE = os.environ.get("OPENAI_SPEND_FILE", "").strip()
+EXTRA = {}                                              # date -> dollars added to that day's share
+for part in os.environ.get("OPENAI_EXTRA", "").split(","):
+    day, _, usd = part.strip().partition("=")
+    try:
+        EXTRA[datetime.date.fromisoformat(day).isoformat()] = float(usd)
+    except ValueError:
+        pass
 
 # USD per 1M tokens: input, cached input, output. OpenAI's prices as OpenRouter listed them on 2026-11-27.
 PRICES = {
@@ -89,7 +98,7 @@ def choose(requested):
     days_left = 1
     if UNTIL:
         days_left = max(1, (datetime.date.fromisoformat(UNTIL) - datetime.date.today()).days + 1)
-    share = (BUDGET - (s["total"] - spent_today)) / days_left
+    share = (BUDGET - (s["total"] - spent_today)) / days_left + EXTRA.get(today(), 0.0)
     note = f"today ${spent_today:.3f} of ${share:.3f}, total ${s['total']:.3f} of ${BUDGET:.2f}"
     return (requested if spent_today < share else FALLBACK), note
 
