@@ -1197,7 +1197,7 @@
     "_doc": "user 11-25 20:15: a unit that will expire within `hours` and will not sell before it at our current rate is sold down to cost x cost_ratio + fee + gas (below the usual floor): 85% of cost beats 0. Long-life stock is not cleared this way (it keeps the stale markdown).",
     "c_any_ratio": 0.6,
     "c_any_why": "owner 11-27 17:50: every C unit, whatever its time left, is offered at cost x 0.6 (below cost is fine) to clear them all",
-    "c_list_min": 0.45,
+    "c_list_min": 0.3,
     "c_short_h": 24,
     "c_list_why": "owner 11-27 21:20: C with 24 h+ left at max(cost x c_any_ratio, list x 0.30); under 24 h cost x c_any_ratio. Offers met by the customer's freshness bar sold 10% at 0.30-0.45 of list (best credits per offer)",
     "c_list_why2": "review 11-27 23:40: grade C goods that keep a month sold 187 units in 48 h market-wide at a median 0.50 of list (tea 0.46, rice 5 kg 0.77, water 0.55, pork 0.45); ours went out at 0.19-0.30 (tea 700, rice 2 kg 1,460) and customers still hesitated over the grade, not the price",
@@ -1208,7 +1208,8 @@
       "G2b27288a": 0.65,
       "min_left_h": 120,
       "_doc": "rice: grade C units with >= min_left_h hours left are sold as normal offers at list x ratio (never under cost x 1.1 + fee), shown with their grade and days left; read by tools/a2a_price _cprice and the answer path"
-    }
+    },
+    "c_list_why3": "owner 11-28 23:58 '응 C등급 0.30으로 정리해줘' (rank: stock cost/shelf; 195 C units, 680k cost, ~8 sold/24 h at 0.45): long-life C at max(cost x 0.6, list x 0.30); rice c_sell_sku unchanged (it sells)"
   },
   "depth": {
     "top_fresh": [
