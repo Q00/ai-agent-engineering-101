@@ -5,7 +5,7 @@ from strategy.reactive import read
 INTERVAL = 3600
 TTL = 7200
 MAX_BUDGET = 150000
-REVISION = 3
+REVISION = 4
 PLAN_UNAVAILABLE = 'Inventory blocked: no current validated Opus plan'
 PLAN_TARGET_DENIED = 'Inventory blocked: SKU/quantity outside Opus plan'
 
@@ -18,6 +18,7 @@ def pricing_context(data):
         raise ValueError('Verified planning costs required')
     if data.get('validation_batch',{}).get('enabled'):
         c['profile']='turnover-v1'
+        c['sale_reference']='recent-v1'
         # Cash reserve remains untouched. Only independently reconciled one-unit
         # receipts may lower the forecast expense, at the CURRENT gas price.
         proof=data.get('purchase_reconciliation',{})
@@ -39,6 +40,7 @@ def pricing_cap(pricing, costs):
     if type(price)!=int or price<=0 or not isinstance(pricing.get('basis'),str) or not pricing['basis'].strip():
         raise ValueError('Expected resale price and basis required')
     if (costs.get('profile') not in (None,'turnover-v1') or
+            costs.get('sale_reference') not in (None,'recent-v1') or
             any(type(costs[k])!=int or costs[k]<0 for k in ('seller_bps','seller_fixed','storage_bps','gas_credits'))
             or costs['seller_bps']>=10000):raise ValueError('Invalid planning costs')
     # Finite sales-validation batch: 1% profit, no additional risk haircut.

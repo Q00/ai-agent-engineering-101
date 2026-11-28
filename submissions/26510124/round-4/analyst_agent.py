@@ -104,6 +104,7 @@ class AnalystMind(kit.Mind):
             'Estimate a realistic resale price from current sales or explicit repeated demand; explain the basis, never treat catalog list price as guaranteed. '
             'Do not divide the budget arbitrarily. The harness derives max_total_credits from expected_sale_price minus observed selling fees, estimated gas and one day storage. '
             'For execution profile turnover-v1 require 1% positive expected profit and no separate risk haircut; otherwise preserve 5% profit plus 5% risk. Cash reserve stays intact. '
+            'With sale_reference recent-v1 the evaluator uses the latest five same-grade settlements within six market hours: lower median with at least three sales across two shops, otherwise the minimum recent price. Older clearance prices are not the current reference. '
             'Keep expected_sale_price at or below the verified catalog reference; sum of calculated caps <= budget. Choose fewer targets if needed. No tools.\n'
             +json.dumps({'inputs':inputs,'budget':budget,'pricing_context':costs,'current_context':context,
                 'last_flow':read(Path(self.root)/'.local/shop-flow.json',{}).get('last'),

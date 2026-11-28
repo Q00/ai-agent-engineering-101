@@ -147,6 +147,20 @@ def preserve_quote_estimate(root, before, evidence, raw, now):
             normalized=read_evidence(root,'shop',now)
             costs=pricing_context(normalized)
             if costs.get('profile')!='turnover-v1' or costs['gas_credits']!=basis['gas_reserve_credits']:return False
+        recent=None
+        if basis.get('sale_reference')=='recent-v1':
+            from strategy.sale_reference import recent_reference
+            from strategy.buy_plan import valid_plan
+            recent=recent_reference(raw,sku,unit['grade'],now)
+            if recent['sale_seqs']!=basis.get('sale_seqs'):return False
+            plan=valid_plan(root,now)
+            if not plan or plan['id']!=basis.get('plan_id'):return False
+            planned=next((t for t in plan['targets'] if t['sku']==sku),None)
+            if not planned:return False
+            if basis.get('source')=='recent_public_sales':
+                if recent['sale_seq']!=basis['sale_seq'] or recent['actual_sale_price']!=basis['actual_sale_price']:return False
+                listing=next(r['list_price'] for r in raw['raw']['catalog'] if r.get('sku')==sku)
+                if basis['reference_price']!=min(recent['actual_sale_price'],planned['pricing']['expected_sale_price'],listing):return False
         if basis.get('source')=='repeated_direct_demand':
             from strategy.buy_plan import valid_plan,effective_targets
             plan=valid_plan(root,now)
@@ -156,8 +170,10 @@ def preserve_quote_estimate(root, before, evidence, raw, now):
             ids={s['id'] for s in target['sources']}
             direct={r['conversation'] for r in plan['inputs'] if r['id'] in ids and r['origin']!='forum' and 0<=now-r['at']<=21600}
             if len(direct)<2 or response['total']>target['max_total_credits']:return False
-            if any(r.get('kind')=='settle' and r.get('data',{}).get('sku')==sku
-                   and r['data'].get('grade')==unit['grade'] for r in raw['raw']['ledger']):return False
+            if recent is not None:
+                if recent['sale_seqs']:return False
+            elif any(r.get('kind')=='settle' and r.get('data',{}).get('sku')==sku
+                     and r['data'].get('grade')==unit['grade'] for r in raw['raw']['ledger']):return False
         else:
             sale = next((r for r in raw['raw']['ledger'] if r.get('seq') == basis['sale_seq']), None)
             data = (sale or {}).get('data', {})
@@ -168,7 +184,7 @@ def preserve_quote_estimate(root, before, evidence, raw, now):
         for key in ('kind','unit_cost_credits','expected_net_profit_credits','shelf_seconds','estimate_basis'):
             target[key] = deepcopy(item[key])
         return True
-    except (KeyError, TypeError, ValueError, AttributeError):
+    except (KeyError, TypeError, ValueError, AttributeError, StopIteration):
         return False
 
 

@@ -58,6 +58,61 @@ def cases(logic):
                 else:assert saved==a,'Rejected candidate cannot create an evaluation'
                 checks.append({'case':case,'passed':True})
             finally:os.chdir(prev)
+    return checks+recent_cases(logic)
+
+
+def recent_cases(logic):
+    """Contract written independently of the model's proposed test code."""
+    now=time.time();checks=[]
+    for case in ('median','even','sparse','one_shop','latest_five','duplicate','conflict',
+                 'fallback','no_demand','clock_missing','wrong_clock','future','ceiling','analyst_ceiling','unknown_reference','loss'):
+        def sale(seq,price,age,shop='s1',grade='B'):
+            return {'kind':'settle','seq':seq,'ts':100000-age,
+                    'data':{'sku':'x','grade':grade,'amount':price,'shop':shop}}
+        ledger=[sale(1,1000,180000),sale(2,14000,50),sale(3,15000,40,'s2'),sale(4,16000,30)]
+        expected=15000;seqs=[4,3,2];source='recent_public_sales'
+        if case=='even':ledger.append(sale(5,17000,20,'s2'));seqs=[5,4,3,2]
+        if case=='sparse':ledger=ledger[:3];expected=14000;seqs=[3,2]
+        if case=='one_shop':ledger[2]['data']['shop']='s1';expected=14000
+        if case=='latest_five':
+            ledger.extend([sale(5,17000,20),sale(6,18000,10),sale(7,19000,5,'s2')]);expected=17000;seqs=[7,6,5,4,3]
+        if case=='duplicate':ledger.extend([deepcopy(ledger[-1])]*6)
+        if case=='conflict':ledger.append(sale(4,19999,30))
+        if case=='future':ledger.extend([sale(8,1000,-1),sale(9,1000,1,grade='C')])
+        if case in ('fallback','no_demand'):ledger=ledger[:1];expected=20000;seqs=[];source='repeated_direct_demand'
+        if case in ('ceiling','analyst_ceiling'):expected=14500
+        if case=='loss':ledger=[sale(2,9999,10)];expected=9999
+        e={'observed_at':now,'catalog':{},'fees':{'seller_bps':100,'seller_fixed':10},
+           'rules':{'storage_per_day_bps':100},'money':{'gas_reserve_wei':100,'credit_wei':1}}
+        raw={'observed_at':now,'ledger_observed_at':now,'restock_received_at':now,
+             'raw':{'restock':{'round':4,'now':100000},'ledger':ledger,
+                    'catalog':[{'sku':'x','kind':'goods','list_price':14500 if case=='ceiling' else 25000}]}}
+        if case=='clock_missing':raw.pop('restock_received_at')
+        if case=='wrong_clock':raw['restock_received_at']=now+500
+        quote={'status':'quoted','sku':'x','qty':1,'observed_at':now,'response':{'quote':'q1','expires_in':120,
+               'total':10000,'goods':10000,'storage':0,'forum_fees':0,'units':[{'sku':'x','cost':10000,'kind':'goods','grade':'B'}]}}
+        target={'sku':'x','qty':1,'min_grade':'B','max_total_credits':21000,'direct_request_count':1 if case=='no_demand' else 2,
+                'pricing':{'expected_sale_price':14500 if case=='analyst_ceiling' else 20000,'basis':'synthetic repeated requests'}}
+        profile={'profile':'turnover-v1','gas_credits':20,'seller_bps':100,'seller_fixed':10,'storage_bps':100,'sale_reference':'recent-v1'}
+        if case=='unknown_reference':profile['sale_reference']='unknown'
+        with tempfile.TemporaryDirectory() as tmp:
+            previous=os.getcwd();os.chdir(tmp)
+            try:
+                d=Path('state/shop');d.mkdir(parents=True)
+                for n,v in [('evidence.json',e),('evidence_raw.json',raw),('supply_quote.json',quote)]: (d/n).write_text(json.dumps(v))
+                ns={};exec(compile(logic,'model_evaluator.py','exec'),ns)
+                out=ns['run']({'_shop_policy':{'execution_pricing':profile,'analyst_plan':{'id':'p','targets':[target]}}},None)
+                good=case not in ('conflict','no_demand','clock_missing','wrong_clock','unknown_reference','loss')
+                assert out.get('status')==('evaluated' if good else 'rejected'),(case,out)
+                saved=json.loads((d/'evidence.json').read_text())
+                if good:
+                    b=saved['catalog']['x']['estimate_basis']
+                    assert b['reference_price']==expected and b['source']==source,(case,b)
+                    assert b['sale_reference']=='recent-v1' and b['sale_seqs']==seqs,(case,b)
+                    assert saved['money']==e['money']
+                else:assert saved==e
+                checks.append({'case':'recent_'+case,'passed':True})
+            finally:os.chdir(previous)
     return checks
 
 
