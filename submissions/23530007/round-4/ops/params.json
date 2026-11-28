@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 995,
+  "version": 996,
   "price": {
     "long_life": {
       "d14": 0.96,
@@ -60,30 +60,18 @@
         "by": "owner 11-27: egg B at rivals' level (골목상회 6,432, others ~7,727; ours was 8,110)"
       },
       "G159be1f8": {
-        "B": 0.61,
+        "B": 0.693,
         "*": 0.638,
-        "n": 27,
+        "n": 25,
         "by": "ddolcom 만물상",
         "A": 0.675
       },
       "G82c2dc86": {
-        "B": 0.567,
-        "*": 0.588,
-        "n": 14,
+        "A": 0.62,
+        "*": 0.579,
+        "n": 13,
         "by": "ddolcom 만물상",
-        "A": 0.62
-      },
-      "G3c4127d8": {
-        "B": 0.683,
-        "*": 0.683,
-        "n": 11,
-        "by": "inextro"
-      },
-      "G35745411": {
-        "B": 0.591,
-        "*": 0.591,
-        "n": 11,
-        "by": "ddolcom 만물상"
+        "B": 0.567
       },
       "G0746760c": {
         "A": 0.74,
@@ -92,10 +80,22 @@
         "n": 0,
         "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
       },
+      "G3c4127d8": {
+        "B": 0.572,
+        "*": 0.572,
+        "n": 11,
+        "by": "골목상회"
+      },
+      "G35745411": {
+        "B": 0.591,
+        "*": 0.591,
+        "n": 10,
+        "by": "ddolcom 만물상"
+      },
       "G045659e8": {
         "B": 0.66,
         "*": 0.66,
-        "n": 8,
+        "n": 9,
         "by": "SUNGJINHO",
         "A": 0.76
       },
@@ -105,37 +105,6 @@
         "n": 7,
         "by": "ddolcom 만물상"
       },
-      "G0467ce40": {
-        "A": 0.86,
-        "B": 0.74,
-        "*": 0.74,
-        "n": 0,
-        "by": "review 11-27 23:40: 씻어나온쌀 5kg sold A 19,467-20,610 and B 14,198-17,630 market-wide in 14 h; the forum-price ratchet had it at 13,620 (cost + 8%). A cap 0.84 = 19,240, B cap 0.72 = 16,490"
-      },
-      "G00c60e91": {
-        "B": 0.569,
-        "*": 0.614,
-        "n": 5,
-        "by": "SUNGJINHO"
-      },
-      "G5e1cf31d": {
-        "B": 0.589,
-        "*": 0.589,
-        "n": 5,
-        "by": "ddolcom 만물상"
-      },
-      "G08f8a849": {
-        "B": 0.9,
-        "*": 0.9,
-        "n": 4,
-        "by": "정직한 Daintlab마트"
-      },
-      "G42d033fd": {
-        "B": 0.617,
-        "*": 0.617,
-        "n": 4,
-        "by": "ddolcom 만물상"
-      },
       "Gee21123c": {
         "A": 0.73,
         "B": 0.63,
@@ -143,17 +112,43 @@
         "n": 0,
         "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
       },
-      "G51044bd3": {
-        "B": 0.534,
-        "*": 0.534,
-        "n": 3,
-        "by": "골목상회"
-      },
-      "G36ca7485": {
-        "A": 0.769,
-        "*": 0.769,
-        "n": 3,
+      "G5e1cf31d": {
+        "B": 0.589,
+        "*": 0.589,
+        "n": 5,
         "by": "ddolcom 만물상"
+      },
+      "G00c60e91": {
+        "B": 0.55,
+        "*": 0.55,
+        "n": 5,
+        "by": "ddolcom 만물상"
+      },
+      "G42d033fd": {
+        "B": 0.617,
+        "*": 0.617,
+        "n": 4,
+        "by": "ddolcom 만물상"
+      },
+      "G0467ce40": {
+        "A": 0.86,
+        "B": 0.74,
+        "*": 0.74,
+        "n": 0,
+        "by": "review 11-27 23:40: 씻어나온쌀 5kg sold A 19,467-20,610 and B 14,198-17,630 market-wide in 14 h; the forum-price ratchet had it at 13,620 (cost + 8%). A cap 0.84 = 19,240, B cap 0.72 = 16,490"
+      },
+      "G010b96aa": {
+        "A": 0.71,
+        "B": 0.61,
+        "*": 0.61,
+        "n": 0,
+        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
+      },
+      "G08f8a849": {
+        "B": 0.9,
+        "*": 0.9,
+        "n": 3,
+        "by": "정직한 Daintlab마트"
       },
       "G180066f2": {
         "*": 0.771,
@@ -168,6 +163,12 @@
         "n": 0,
         "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
       },
+      "G51044bd3": {
+        "B": 0.534,
+        "*": 0.534,
+        "n": 2,
+        "by": "골목상회"
+      },
       "G0176d541": {
         "B": 0.664,
         "*": 0.664,
@@ -178,13 +179,6 @@
         "A": 0.76,
         "B": 0.66,
         "*": 0.66,
-        "n": 0,
-        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
-      },
-      "G010b96aa": {
-        "A": 0.71,
-        "B": 0.61,
-        "*": 0.61,
         "n": 0,
         "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
       },
@@ -358,36 +352,24 @@
     "match_min_margin": 1.1,
     "market_avg": {
       "G159be1f8": {
-        "avg": 2570,
-        "n": 32
-      },
-      "Gab7c8b3d": {
-        "avg": 7990,
-        "n": 28
-      },
-      "G35745411": {
-        "avg": 6600,
-        "n": 14
-      },
-      "G00c60e91": {
-        "avg": 5800,
-        "n": 6
+        "avg": 2550,
+        "n": 33
       },
       "Gee21123c": {
-        "avg": 8270,
-        "n": 10
-      },
-      "G08f8a849": {
-        "avg": 17710,
-        "n": 12
+        "avg": 8300,
+        "n": 9
       },
       "G3c4127d8": {
-        "avg": 5000,
-        "n": 11
+        "avg": 4850,
+        "n": 13
       },
       "G0467ce40": {
         "avg": 17670,
         "n": 7
+      },
+      "Gab7c8b3d": {
+        "avg": 7970,
+        "n": 27
       },
       "G82c2dc86": {
         "avg": 5940,
@@ -398,16 +380,28 @@
         "n": 9
       },
       "G0746760c": {
-        "avg": 2990,
-        "n": 18
+        "avg": 3000,
+        "n": 19
       },
       "G5e1cf31d": {
         "avg": 7570,
         "n": 5
       },
+      "G35745411": {
+        "avg": 6620,
+        "n": 13
+      },
+      "G00b8acf0": {
+        "avg": 4040,
+        "n": 5
+      },
       "Ge7c7a1f6": {
         "avg": 21180,
         "n": 7
+      },
+      "G08f8a849": {
+        "avg": 17660,
+        "n": 11
       },
       "G02f9f99c": {
         "avg": 8800,
@@ -416,6 +410,10 @@
       "G4e4eabdb": {
         "avg": 547010,
         "n": 7
+      },
+      "G00c60e91": {
+        "avg": 5820,
+        "n": 6
       }
     },
     "match_over": 0.0,
@@ -716,7 +714,7 @@
     "stale_c_mode": "optin"
   },
   "forum_minutes": 5,
-  "updated": "2026-11-28T10:26:31+09:00",
+  "updated": "2026-11-28T10:36:32+09:00",
   "updated_by": "pricer",
   "shelf": {
     "min_units": 120,
@@ -896,10 +894,10 @@
         "G3c4127d8": 8,
         "G31c40343": 3,
         "G180066f2": 3,
-        "G4e4eabdb": 4,
+        "G4e4eabdb": 6,
         "G59e3e5ff": 2,
         "G82f7c287": 1,
-        "G7f82f04e": 1,
+        "G7f82f04e": 2,
         "G84e88e11": 2,
         "Gab7c8b3d": 4,
         "Gdd41552f": 4,
@@ -907,7 +905,7 @@
         "G0667d440": 1,
         "Ga1c3b24e": 1,
         "G4426cc8a": 1,
-        "_doc_1128_1045": "owner 11-28 10:40: sell appliances/furniture harder while food stays; carry what Kiro sold (queen mattress, LG C33 vacuum, LG microwave); fridge 4, dryer 2, vacuum 2"
+        "_doc_1128_1045": "owner 11-28 10:40: sell appliances/furniture harder while food stays; carry what Kiro sold (queen mattress, LG C33 vacuum, LG microwave); fridge 4, dryer 2, vacuum 2; 10:45 owner '더 적극적으로': fridge 6, TV 2"
       },
       "core_why": "review 11-27 23:40: the profit lines never fall under this many fresh units: 새청무 쌀 5kg (market pool 543k a day, 7.0k net a unit; Daintlab sells 48 a day and is often out), 씻어나온쌀 5kg (3.9k a unit, we lead), Kleenex (3.1k a unit, was at 0 under the 1-hour replacement rule), brown rice 2 kg (2.0k a unit)",
       "perish_keep": [],

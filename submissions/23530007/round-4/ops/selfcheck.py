@@ -306,9 +306,13 @@ def run(cfg, ws=None, now=None):
                 if big_:
                     inv_ = ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
                     core_ = (((params.get("depth") or {}).get("flow") or {}).get("core") or {})
-                    need_ = max([float(c_) for k, c_ in big_.items() if sum(1 for u in inv_ if u.get("sku") == k) < int(core_.get(k, 0))] or [0])
+                    # 11-28 10:40 owner "매입한도 풀어줘": a fridge sold 2 min after it came in, one a window (600k cap); room for
+                    # every short big-ticket line up to its lot_max this window, capped at 1.1M
+                    lm_ = (((params.get("depth") or {}).get("flow") or {}).get("lot_max") or {})
+                    need_ = sum(float(c_) * min(int(lm_.get(k, 1)), int(core_.get(k, 0)) - sum(1 for u in inv_ if u.get("sku") == k))
+                                for k, c_ in big_.items() if sum(1 for u in inv_ if u.get("sku") == k) < int(core_.get(k, 0)))
                     if need_:
-                        want = int(min(600000, want + need_) // 10000 * 10000)   # 11-28: the dryer (up to 550k) must fit
+                        want = int(min(1100000, want + need_) // 10000 * 10000)
                         wb = max(wb, want)
             except Exception as e:  # noqa: BLE001
                 print("selfcheck big", e, flush=True)
