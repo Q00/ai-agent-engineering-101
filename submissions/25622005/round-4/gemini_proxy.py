@@ -18,7 +18,7 @@ POST /handler/chat/completions is a second route, for forged tools (the A2A hand
 outside the Mind's single queue. The kit starts tools with an empty environment, so a tool has no key; this route adds
 the key from the proxy's own environment (PROXY_KEY_ENV, default GEMINI_API_KEY; start_round4.sh loads .env), so the key
 stays in the environment and never in a file. It answers only callers on 127.0.0.1. The body is a plain OpenAI chat
-request; "model" defaults to agent.json's llm.model, "max_tokens" to PROXY_HANDLER_MAX_TOKENS (2048), reasoning_effort to
+request; "model" is always agent.json's llm.model (whatever the tool sends), "max_tokens" to PROXY_HANDLER_MAX_TOKENS (2048), reasoning_effort to
 "low". An empty answer is retried while the call stays under PROXY_HANDLER_DEADLINE seconds (default 20, below the
 handler's 30 s timeout). Logged like the kit's calls with "route": "handler", without prompt text.
 
@@ -133,7 +133,7 @@ def complete_for_handler(body, upstream):
     if not key:
         return 503, {"error": {"message": f"proxy: {KEY_ENV} is not set in the proxy's environment"}}, []
     body = dict(body)
-    body.setdefault("model", default_model())
+    body["model"] = default_model() or body.get("model") or ""   # the tool's own value ("default") is a 404 at Gemini
     body.setdefault("max_tokens", HANDLER_MAX_TOKENS)
     body.setdefault("reasoning_effort", REASONING)
     url = upstream.rstrip("/") + "/chat/completions"
