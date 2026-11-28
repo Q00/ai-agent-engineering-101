@@ -24,3 +24,11 @@ def test(f,k):
     r=F('배추김치 2kg 등급')
     assert not r['ok'] and '없습니다' in r['say']
     assert '총각' not in F('김치, 총각김치 말고',_inventory=[w,u])['say']
+    t=time.time()
+    I=[dict(unit='r1',sku='R5',name='햅쌀 5kg',grade='C',cost=12000,list_price=22900,expires_at=t+129600),dict(unit='n1',sku='NM',name='[반찬천국] 취나물',grade='B',cost=2000,list_price=3950),dict(unit='w1',sku='WT',name='풀무원 생수 500mL',grade='B',cost=4000,list_price=9000),dict(unit='c1',sku='CF',name='드립백커피',grade='B',cost=9000,list_price=26900)]
+    def E(q,**z):
+        return F(q,**dict(dict(_inventory=I,_voc='시금치',_cn=['몽베스트 생수 2L']),**z))
+    assert E('쌀 있어요?')['price']==14223 and E('쌀 있어요?',_med={'C:R5':[13960,9]})['price']==13541
+    assert E('시금치나 나물 있나요?')['sku']=='NM' and E('쌀은 필요하지 않아요. 나물 있어요?')['sku']=='NM'
+    assert not E('몽베스트 생수 있어요?')['ok'] and E('생수 있어요?')['sku']=='WT'
+    assert not E('커피 5천 원 안팎으로 있어요?')['ok'] and E('커피 있어요?')['sku']=='CF'

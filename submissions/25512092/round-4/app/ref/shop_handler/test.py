@@ -12,5 +12,15 @@ def test(f,k):
     assert '임박 특가' not in F('사과 있어요?',claimed_from='Q',history=[{'them':'임박한 건 안 사요'}])['reply']
     assert '300크레딧' in F('사과 떨이 있어요?',claimed_from='P')['reply']
     assert '5,000크레딧' in F('A등급 시금치',claimed_from='N',_med={'S':[5000,9]})['reply']
+    t=time.time()
+    G=dict(claimed_from='R',_voc='시금치',_cn=['몽베스트 생수 2L'],_inventory=[dict(unit='r1',sku='R5',name='햅쌀 5kg',grade='C',cost=12000,list_price=22900,expires_at=t+129600),dict(unit='n1',sku='NM',name='[반찬천국] 취나물',grade='B',cost=2000,list_price=3950),dict(unit='w1',sku='WT',name='풀무원 생수 500mL',grade='B',cost=4000,list_price=9000),dict(unit='c1',sku='CF',name='드립백커피',grade='B',cost=9000,list_price=26900)])
+    def H(x,c,**z):
+        r=F(x,**dict(G,claimed_from=c,**z))
+        F('안 살게요',**dict(G,claimed_from=c))
+        return r
+    assert '14,223크레딧' in H('쌀 있어요?','R1')['reply'] and '13,541크레딧' in H('쌀 있어요?','R2',_med={'C:R5':[13960,9]})['reply']
+    assert H('시금치나 나물 있나요?','R3')['reply'].startswith('[반찬') and H('쌀은 필요하지 않아요. 나물 있어요?','R4')['reply'].startswith('[반찬')
+    assert H('몽베스트 생수 있어요?','R5').get('defer') and H('생수 있어요?','R6')['reply'].startswith('풀무원')
+    assert H('커피 5천 원 안팎으로 있어요?','R7').get('defer') and H('커피 있어요?','R8')['reply'].startswith('드립')
     for c in 'QPN':
         F('안 살게요',claimed_from=c)

@@ -1,5 +1,6 @@
 """Market price medians for choo-chu. Reads the public ledger copies the collector saves (analysis/data/ledger-*.jsonl),
-takes every settle of the last 48 hours and writes analysis/data/market_median.json as {sku: [median amount, count]}.
+takes every settle of the last 48 hours and writes analysis/data/market_median.json as {sku: [median amount, count]}, plus {"C:"+sku: [median, count]} over C-grade settles only
+(shop_handler/quote use it for the C pre-discount; every other reader looks up plain sku keys and is unaffected).
 shop_handler and quote read that file (no file or a SKU with fewer than 5 sales: they keep the old price rule).
 
     python analysis/market_median.py        # one pass (the collector also calls write() after each pass)
@@ -26,6 +27,8 @@ def medians(now=None):
                 continue
             seen.add(e.get("seq"))
             prices.setdefault(d.get("sku") or d.get("item"), []).append(d["amount"])
+            if d.get("grade") == "C":
+                prices.setdefault("C:" + str(d.get("sku") or d.get("item")), []).append(d["amount"])
     out = {}
     for sku, p in prices.items():
         p.sort()

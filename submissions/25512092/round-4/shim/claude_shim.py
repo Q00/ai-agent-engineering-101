@@ -18,7 +18,8 @@ Claude Code still adds the signed-in account's email and this machine's paths to
 addresses and of the user-profile path before it goes back to the kit.
 
 Environment: SHIM_MODEL (sonnet), SHIM_POOL (2; 0 = no prewarm), SHIM_PORT (8900), SHIM_EFFORT (unset = CLI default),
-SHIM_TIMEOUT (170 s per claude call). Log: shim/logs/shim.log, one line per request.
+SHIM_TIMEOUT (170 s per claude call), ANTHROPIC_API_KEY (set: --bare, billed to that key; the key is never logged),
+SHIM_REQUIRE_KEY=1 (refuse to start without the key). Each request logs cost_usd and the running cost_total_usd. Log: shim/logs/shim.log, one line per request.
 """
 import hashlib
 import json
@@ -44,6 +45,9 @@ KEEPALIVE = 15                     # seconds between the whitespace bytes that k
 WARM_MAX_AGE = 600                 # a waiting process older than this is replaced (its session start is stale)
 ARG_LIMIT = 24_000                 # Windows caps a command line near 32k characters; a longer system prompt goes on stdin
 CLAUDE = shutil.which("claude") or "claude"
+API_KEY = bool(os.environ.get("ANTHROPIC_API_KEY"))   # never logged; only whether it is set
+REQUIRE_KEY = os.environ.get("SHIM_REQUIRE_KEY") == "1"   # refuse to start (and so never bill the subscription) without a key
+_cost = {"usd": 0.0, "calls": 0}
 
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
 # C:\Users\<name> written with \, \\ (inside JSON) or /
@@ -72,6 +76,8 @@ def command(model, system):
     cmd = [CLAUDE, "-p", "--model", model, "--input-format", "stream-json", "--output-format", "stream-json",
            "--verbose", "--tools", "", "--strict-mcp-config", "--setting-sources", "", "--disable-slash-commands",
            "--no-session-persistence"]
+    if API_KEY:
+        cmd.append("--bare")                         # auth strictly ANTHROPIC_API_KEY; no OAuth/subscription, no CLAUDE.md
     if EFFORT:
         cmd += ["--effort", EFFORT]
     if system and len(system) <= ARG_LIMIT:
@@ -155,12 +161,14 @@ def ask(messages):
     except subprocess.TimeoutExpired:
         proc.kill()
         raise TimeoutError(f"claude -p did not answer within {TIMEOUT:.0f} s")
-    res, limit = None, None
+    res, limit, auth = None, None, None
     for raw in out.decode("utf-8", "replace").splitlines():
         try:
             ev = json.loads(raw)
         except ValueError:
             continue
+        if ev.get("type") == "system" and ev.get("subtype") == "init":
+            auth = ev.get("apiKeySource")
         if ev.get("type") == "result":
             res = ev
         elif ev.get("type") == "rate_limit_event":
@@ -175,7 +183,12 @@ def ask(messages):
     info = {"warm": warm, "warm_age_s": round(waited, 1), "total_s": round(time.time() - t0, 2),
             "api_ms": res.get("duration_api_ms"), "in_chars": len(system) + len(body),
             "out_chars": len(text), "in_tok": (usage.get("input_tokens") or 0) + (usage.get("cache_read_input_tokens") or 0)
-            + (usage.get("cache_creation_input_tokens") or 0), "out_tok": usage.get("output_tokens") or 0}
+            + (usage.get("cache_creation_input_tokens") or 0), "out_tok": usage.get("output_tokens") or 0,
+            "cache_read": usage.get("cache_read_input_tokens") or 0, "cache_write": usage.get("cache_creation_input_tokens") or 0,
+            "cost_usd": round(float(res.get("total_cost_usd") or 0), 5), "auth": auth}
+    _cost["usd"] += info["cost_usd"]
+    _cost["calls"] += 1
+    info["cost_total_usd"] = round(_cost["usd"], 4)
     if limit:
         info["rate_limit"] = json.dumps(limit, ensure_ascii=False, separators=(",", ":"))
     return scrub(text), info
@@ -254,8 +267,11 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
+    if REQUIRE_KEY and not API_KEY:
+        raise SystemExit("[shim] SHIM_REQUIRE_KEY=1 but ANTHROPIC_API_KEY is not set in this process; not starting")
     srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
-    log(event="start", model=MODEL, pool=POOL, effort=EFFORT or "default", port=PORT, claude=json.dumps(CLAUDE))
+    log(event="start", model=MODEL, pool=POOL, effort=EFFORT or "default", port=PORT, claude=json.dumps(CLAUDE),
+        auth="api_key(--bare)" if API_KEY else "subscription")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
