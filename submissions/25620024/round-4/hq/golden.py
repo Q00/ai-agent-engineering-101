@@ -58,6 +58,11 @@ def test(run, kit):
             if not c.get('same_world'): RUN[0] = str(time.time_ns())   # same_world: the shelf and the reservations of the case before
             t0, why, d, reply, e = time.time(), [], {}, '', c['expect']
             try:
+                if c.get('op'):                           # the forum post: its first 160 characters are all a customer reads
+                    post = run({'op': c['op']}, kit).get('post') or ''
+                    reply = post
+                    why += [f'the first 160 characters lack "{w}"' for w in e.get('head_has', []) if w not in post[:160]]
+                    raise StopIteration
                 hist = []
                 for text in c.get('turns') or [c['text']]:   # turns: one conversation, the same task; the last answer is judged
                     r = run({'text': text, 'claimed_from': c.get('from', 'golden-' + c['id']), 'task_id': f"g-{c['id']}-{time.time_ns()}" if not c.get('turns') else f"g-{c['id']}-{RUN[0]}", 'history': list(hist)}, kit)
@@ -77,11 +82,12 @@ def test(run, kit):
                 elif 'data' in r: why.append(f"a checkout ({d.get('item')}) for what we do not have")
                 why += [f'reply lacks "{w}"' for w in e.get('reply_has', []) if w not in reply]
                 why += [f'reply says "{w}"' for w in e.get('reply_not', []) if w in reply]
+            except StopIteration: pass
             except Exception as x:
                 why.append(f'{type(x).__name__}: {str(x)[:160]}')
             secs = time.time() - t0
             if secs > 60: why.append(f'{int(secs)} s')
-            out.append({'id': c['id'], 'ok': not why or bool(c.get('known')), 'known': bool(why and c.get('known')), 'why': '; '.join(why), 'secs': round(secs, 1), 'item': d.get('item'), 'price': d.get('price'), 'reply': reply[:200], 'step': m.get('calls')})
+            out.append({'id': c['id'], 'ok': not why or bool(c.get('known')), 'known': bool(why and c.get('known')), 'why': '; '.join(why), 'secs': round(secs, 1), 'item': d.get('item'), 'price': d.get('price'), 'reply': reply[:900] if c.get('op') else reply[:200], 'step': m.get('calls')})
     finally:
         httpx.get, httpx.post = old_get, old_post
     return out
