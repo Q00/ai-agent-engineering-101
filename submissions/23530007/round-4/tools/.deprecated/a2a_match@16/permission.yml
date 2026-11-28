@@ -1,0 +1,9 @@
+name: a2a_match
+description: Library for shop_a2a (exec). v16 (#423): v15 plus size normalisation: 2리터/2ℓ/2L, 6병, 12구 etc. in the text are matched against unit names normalised the same way (no spaces, 리터->l, ×->x); units matching all sizes (else any) are kept, size words do not count for specificity, and a size-narrowed request gets one offer (no list unless 뭐/종류). Freshest A/B first per SKU; C last.
+permission:
+  pay_limit: 0
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 16
+replaces: a2a_match@15

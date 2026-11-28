@@ -177,7 +177,7 @@ def fo_tick(kit, units=None, force=False, tmo=1.0):
     k = int(_fnum(st.get('k'), 0))
     n = int(_fnum(st.get('n'), 0))
     body = None
-    if len(rt) < 2 and n % 3 == 2:
+    if len(rt) < 2 and n % 3 == 2 and bool(((P.get('forum_thread_reply') if isinstance(P, dict) else None) or {}).get('on', False)):
         try:
             sh = httpx.get(kit.market + '/api/shops', timeout=tmo).json().get('shops', [])
             others = [s.get('name') for s in sh if s.get('name') != kit.name]

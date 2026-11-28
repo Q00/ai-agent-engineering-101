@@ -1,0 +1,8 @@
+name: patch_ganote
+description: Owner m48cc37 task 3: appends a run() wrapper to state/shop_a2a_v30.py. When the customer text names an appliance (냉장고/건조기/TV/티비/청소기/밥솥/전자레인지/매트리스) or a SKU in ops/params.json warranty_sku appears in the text or in the reply data, the owner's fixed [가전 안내] text is appended once at the end of the reply. It is never added to a defer, to a food-only question, or twice. Compiles and checks _ga_hit on samples before writing; backup state/shop_a2a_v30_bak_ga.py; atomic. args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

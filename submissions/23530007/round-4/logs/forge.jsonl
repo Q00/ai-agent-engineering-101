@@ -281,3 +281,54 @@
 {"ts": 1795787445, "tool": "patch_cfit3", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "timeout": 30}}
 {"ts": 1795787799, "tool": "patch_conly", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "timeout": 30}}
 {"ts": 1795790381, "tool": "patch_rival", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "timeout": 30}}
+{"ts": 1795790882, "tool": "restock", "version": 36, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "identity": ["shop"], "wallet": ["pay"], "pay_limit": 300000, "timeout": 175}}
+{"ts": 1795790901, "tool": "patch_ddeol", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "timeout": 30}}
+{"ts": 1795791814, "tool": "chain_check", "version": 2, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "timeout": 60}}
+{"ts": 1795791898, "tool": "cfit_trace", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["sign_jwt"], "timeout": 60}}
+{"ts": 1795791920, "tool": "patch_t", "version": 1, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 30}}
+{"ts": 1795791960, "tool": "restock", "version": 37, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "identity": ["shop"], "wallet": ["pay"], "pay_limit": 300000, "timeout": 175}}
+{"ts": 1795792012, "tool": "patch_shelf", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "timeout": 20}}
+{"ts": 1795792040, "tool": "patch_fthread", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "timeout": 20}}
+{"ts": 1795792146, "tool": "time_check", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "identity": ["shop"], "wallet": ["sign_jwt"], "timeout": 60}}
+{"ts": 1795792231, "tool": "shop_a2a", "version": 40, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "identity": ["shop"], "wallet": ["sign_jwt"], "timeout": 15, "handles": ["a2a"]}}
+{"ts": 1795792292, "tool": "a2a_dict", "version": 4, "passed": true, "error": null, "permission": {"write": ["state/"], "identity": ["shop"], "timeout": 15}}
+{"ts": 1795792528, "tool": "patch_invtmo", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "identity": [], "wallet": [], "pay_limit": 0, "timeout": 30, "handles": []}}
+{"ts": 1795792964, "tool": "patch_invcache", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "identity": [], "wallet": [], "timeout": 30}}
+{"ts": 1795793133, "tool": "a2a_match", "version": 15, "passed": true, "error": null, "permission": {"timeout": 30}}
+{"ts": 1795793158, "tool": "patch_gnote", "version": 1, "passed": true, "error": null, "permission": {"write": ["state/"], "timeout": 30}}
+{"ts": 1795793283, "tool": "restock", "version": 38, "passed": false, "error": "KeyError: '_ts'", "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "identity": ["shop"], "wallet": ["pay"], "pay_limit": 300000, "timeout": 175}}
+{"ts": 1795793304, "tool": "restock", "version": 38, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "identity": ["shop"], "wallet": ["pay"], "pay_limit": 300000, "timeout": 175}}
+{"ts": 1795793384, "tool": "patch_miss2", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "identity": [], "wallet": [], "timeout": 30}}
+{"ts": 1795793478, "tool": "patch_sims", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "identity": [], "wallet": [], "pay_limit": 0, "timeout": 30, "handles": []}}
+{"ts": 1795793682, "tool": "inv_find", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": [], "identity": ["shop"], "wallet": [], "pay_limit": 0, "timeout": 30, "handles": []}}
+{"ts": 1795793781, "tool": "a2a_match", "version": 16, "passed": true, "error": null, "permission": {"network": [], "write": [], "identity": [], "wallet": [], "pay_limit": 0, "timeout": 15, "handles": []}}
+{"ts": 1795793976, "tool": "a2a_multi", "version": 8, "passed": true, "error": null, "permission": {"timeout": 20}}
+{"ts": 1795800218, "tool": "params_find", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": [], "identity": [], "wallet": [], "pay_limit": 0, "timeout": 15, "handles": []}}
+{"ts": 1795800241, "tool": "params_find", "version": 2, "passed": true, "error": null, "permission": {"network": [], "write": [], "identity": [], "wallet": [], "pay_limit": 0, "timeout": 15, "handles": []}}
+{"ts": 1795800283, "tool": "a2a_price", "version": 17, "passed": false, "error": "AssertionError: {'other_c': 1370, 'rice_c': 2310, 'rice_short': 2310, 'rice_dear': 3600}", "permission": {"network": [], "write": [], "identity": [], "wallet": [], "pay_limit": 0, "timeout": 15, "handles": []}}
+{"ts": 1795800314, "tool": "a2a_price", "version": 17, "passed": true, "error": null, "permission": {"network": [], "write": [], "identity": [], "wallet": [], "pay_limit": 0, "timeout": 15, "handles": []}}
+{"ts": 1795800433, "tool": "patch_ricec", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "identity": [], "wallet": [], "timeout": 30}}
+{"ts": 1795805629, "tool": "patch_warranty", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "identity": [], "wallet": [], "timeout": 30}}
+{"ts": 1795805787, "tool": "patch_wfmt", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "identity": [], "wallet": [], "pay_limit": 0, "timeout": 30, "handles": []}}
+{"ts": 1795805852, "tool": "a2a_match", "version": 17, "passed": true, "error": null, "permission": {"network": [], "write": [], "identity": [], "wallet": [], "pay_limit": 0, "timeout": 15, "handles": []}}
+{"ts": 1795806030, "tool": "deprecated_src", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": [], "identity": [], "wallet": [], "pay_limit": 0, "timeout": 20, "handles": []}}
+{"ts": 1795806064, "tool": "a2a_match", "version": 18, "passed": true, "error": null, "permission": {"network": [], "write": [], "identity": [], "wallet": [], "pay_limit": 0, "timeout": 15, "handles": []}}
+{"ts": 1795808180, "tool": "restock", "version": 39, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "identity": ["shop"], "wallet": ["pay"], "pay_limit": 450000, "timeout": 175}}
+{"ts": 1795808751, "tool": "patch_repl", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "identity": [], "wallet": [], "timeout": 30}}
+{"ts": 1795809085, "tool": "restock", "version": 40, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "identity": ["shop"], "wallet": ["pay"], "pay_limit": 550000, "timeout": 175}}
+{"ts": 1795809253, "tool": "patch_gnotes", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "identity": [], "wallet": [], "pay_limit": 0, "timeout": 30, "handles": []}}
+{"ts": 1795829562, "tool": "patch_npw", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "identity": [], "wallet": [], "timeout": 30}}
+{"ts": 1795829628, "tool": "patch_ganote", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "identity": [], "wallet": [], "timeout": 30}}
+{"ts": 1795829849, "tool": "restock", "version": 41, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "identity": ["shop"], "wallet": ["pay"], "pay_limit": 1100000, "timeout": 175}}
+{"ts": 1795830517, "tool": "sealed_sync", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "identity": ["shop"], "wallet": [], "pay_limit": 0, "timeout": 60, "handles": []}}
+{"ts": 1795830545, "tool": "clear_rate", "version": 2, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "identity": ["shop"], "wallet": [], "pay_limit": 0, "timeout": 60, "handles": []}}
+{"ts": 1795830599, "tool": "pulse", "version": 15, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "identity": ["shop"], "wallet": [], "pay_limit": 0, "timeout": 60, "handles": []}}
+{"ts": 1795830633, "tool": "a2a_loyal", "version": 2, "passed": false, "error": "KeyError: '_lib'", "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 20, "handles": []}}
+{"ts": 1795830655, "tool": "a2a_loyal", "version": 2, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "identity": ["shop"], "wallet": ["sign_jwt"], "pay_limit": 0, "timeout": 20, "handles": []}}
+{"ts": 1795830908, "tool": "patch_namehit", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "identity": [], "wallet": [], "pay_limit": 0, "timeout": 30, "handles": []}}
+{"ts": 1795831405, "tool": "patch_private", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "identity": [], "wallet": [], "pay_limit": 0, "timeout": 30, "handles": []}}
+{"ts": 1795841163, "tool": "pulse", "version": 16, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["state/"], "identity": ["shop"], "pay_limit": 0, "timeout": 60}}
+{"ts": 1795842953, "tool": "patch_onecheck", "version": 1, "passed": false, "error": "TypeError: run() missing 1 required positional argument: 'kit'", "permission": {"network": [], "write": ["state/"], "identity": ["shop"], "timeout": 30}}
+{"ts": 1795842961, "tool": "patch_onecheck", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "identity": ["shop"], "timeout": 30}}
+{"ts": 1795875963, "tool": "patch_miss3", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "identity": [], "wallet": [], "timeout": 30}}
+{"ts": 1795876083, "tool": "restore_miss3", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": ["state/"], "identity": [], "wallet": [], "timeout": 30}}

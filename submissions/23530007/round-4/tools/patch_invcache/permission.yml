@@ -1,0 +1,8 @@
+name: patch_invcache
+description: #421 follow-up: replaces st_inventory in state/a2a_state_base.py: returns the saved inventory if under 10 s old; else GET in a thread with a hard 2.5 s deadline (httpx.Timeout 2, connect 1); on timeout/error falls back to the cache under 60 s, else raises. Backup state/a2a_state_base_bak421b.py; compiles before writing. args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

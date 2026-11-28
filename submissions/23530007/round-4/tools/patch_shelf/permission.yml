@@ -1,0 +1,8 @@
+name: patch_shelf
+description: Owner mb21bbf follow-up: in state/a2a_new_v11.py the cfit wrapper reads reply_dict c_shelf_h only (720h items); patch to c_shelf_h, else c_shelf_h_all. Backup state/a2a_new_v11_bak_shelf.py; compiles before writing. args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

@@ -1,6 +1,6 @@
 import re, time, json, os
 
-FRESH = re.compile(r'(신선한|싱싱한|신선하게|싱싱하게|기한[ \t]*넉넉한|유통기한[ \t]*넉넉한|제일[ \t]*신선한|가장[ \t]*신선한)[ \t]*(걸로요?|것으로|거로요?|것|걸|거)?')
+FRESH = re.compile(r'(신선한|싱싱한|신선하게|싱싱하게|기한\s*넉넉한|유통기한\s*넉넉한|제일\s*신선한|가장\s*신선한)\s*(걸로요?|것으로|거로요?|것|걸|거)?')
 CODE = re.compile(r'\(?\s*(?:SKU\s*)?(?<![0-9A-Za-z])(G[0-9a-f]{8})(?![0-9A-Za-z])\s*\)?')
 NOC = re.compile(r'(?<![A-Za-z])[Cc]\s*(등급)?\s*(은|는|만)?\s*(좀\s*)?(빼|제외|말고|싫|안\s*(돼|되|사))')
 HASH = re.compile(r'0x[0-9a-fA-F]{64}')
@@ -16,7 +16,7 @@ def no_c(t):
 
 def fresh_strip(t):
     s = FRESH.sub(' ', str(t or ''))
-    s = re.sub(r'[ \t]+', ' ', s).strip()
+    s = re.sub(r'\s+', ' ', s).strip()
     return s if len(s) >= 2 else str(t or '')
 
 def san(text, disp=None):

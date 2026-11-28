@@ -1,0 +1,8 @@
+name: patch_gnote
+description: Owner mbcd2a7: in state/shop_a2a_v9.py replaces the line that appends ' (식품 등급은 인증서의 남은 기한 기준입니다: 기한 %.1f일)' to the reply with 'pass', so the tail is gone. Backup state/shop_a2a_v9_bak_gnote.py; compiles before writing; atomic. args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

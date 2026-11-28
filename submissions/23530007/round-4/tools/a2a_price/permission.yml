@@ -1,8 +1,9 @@
 name: a2a_price
-description: Library for shop_a2a (exec after a2a_state). v16: v15 plus old_ab: A/B fresh food whose life ratio (left / c_shelf_h[sku] from state/reply_dict.json) is under params.price.old_ab.ratio (0.55) is priced max(cost x cost_ratio 0.6, list x list_min 0.3), never above the normal price, and q carries old_ab=True.
+description: Library for shop_a2a (exec after a2a_state). v17: v16 plus owner 02:25 rice rule: a grade C unit whose sku is in params.clear.c_sell_sku with >= c_sell_sku.min_left_h (120) hours left (deadline min(expires_at, endgame.close_ts)) is a normal offer at list x ratio (0.75), never under the price where P - P//100 - 210 >= cost x 1.1, never above list; q gets rice_c=True, clear/cheap False. Other C units unchanged.
 permission:
-  timeout: 20
+  pay_limit: 0
+  timeout: 15
 logic: logic.py
 test: test.py
-version: 16
-replaces: a2a_price@15
+version: 17
+replaces: a2a_price@16

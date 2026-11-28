@@ -1,0 +1,8 @@
+name: params_find
+description: Read-only: searches ops/params.json for keys (at any depth) whose path or key contains any of args.q (list of substrings, case-insensitive) and returns {path: value} with each value cut at 600 chars, up to args.n (default 30) matches. args {q, n optional}
+permission:
+  pay_limit: 0
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 1

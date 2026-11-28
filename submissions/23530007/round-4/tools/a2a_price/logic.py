@@ -3,12 +3,63 @@ exec(open('state/a2a_price_v14.py', encoding='utf-8').read(), globals())
 _CP_OLD = _cprice
 
 
+def _pg(P, path, d=None):
+    o = P
+    for k in path:
+        if not isinstance(o, dict) or k not in o:
+            return d
+        o = o[k]
+    return o
+
+
+def _ricec(unit, q, P):
+    cs = _pg(P, ['clear', 'c_sell_sku'], None)
+    if not isinstance(cs, dict):
+        return None
+    sku = str(unit.get('sku') or '')
+    try:
+        ratio = float(cs.get(sku))
+    except Exception:
+        return None
+    if not (0 < ratio <= 1):
+        return None
+    exp = float(unit.get('expires_at') or 0)
+    try:
+        ct = float(_pg(P, ['endgame', 'close_ts'], 0) or 0)
+        if ct > 1e9:
+            exp = min(exp, ct) if exp > 1e9 else ct
+    except Exception:
+        pass
+    left = (exp - time.time()) / 3600.0 if exp > 1e9 else 0
+    try:
+        mh = float(cs.get('min_left_h', 120))
+    except Exception:
+        mh = 120.0
+    if left < mh:
+        return None
+    lp = int(unit.get('list_price') or 0)
+    c = float(unit.get('cost') or 0)
+    if lp <= 0:
+        return None
+    fl = int(-(-((c * 1.1 + 210) / 0.99) // 10) * 10)
+    p = max(int(round(lp * ratio / 10.0)) * 10, fl)
+    p = min(p, lp)
+    base = q if isinstance(q, dict) else {}
+    return dict(base, price=p, floor=fl, clear=False, cheap=False, rice_c=True, m=round(p / float(lp), 3))
+
+
 def _cprice(unit, q, params):
     try:
         if _gr(unit) != 'C':
             return q
-        q = _CP_OLD(unit, q, params)
         P = params if isinstance(params, dict) else {}
+        try:
+            rq = _ricec(unit, q, P)
+            if rq is not None:
+                return rq
+        except Exception:
+            pass
+        q = _CP_OLD(unit, q, params)
         c = float(unit.get('cost') or 0)
         lp = int(unit.get('list_price') or 0)
         exp = float(unit.get('expires_at') or 0)
@@ -62,8 +113,11 @@ def _quote(unit, shelf_map, arm, params, now):
 def run(args, kit):
     globals()['_TESTING'] = bool(getattr(kit, 'testing', False))
     now = time.time()
+    P = {'clear': {'c_sell_sku': {'G3c4127d8': 0.75, 'min_left_h': 120}}}
     u = {'sku': 'GT', 'list_price': 4580, 'cost': 1000, 'grade': 'C', 'kind': 'food', 'expires_at': now + 72 * 3600}
-    a = _cprice(u, {'price': 5000}, {}).get('price')
-    u2 = dict(u, expires_at=now + 10 * 3600)
-    b = _cprice(u2, {'price': 5000}, {}).get('price')
-    return {'long': a, 'short': b}
+    a = _cprice(u, {'price': 5000}, P).get('price')
+    r = dict(u, sku='G3c4127d8', list_price=7700, cost=2927, expires_at=now + 228 * 3600)
+    b = _cprice(r, {'price': 3460}, P).get('price')
+    c = _cprice(dict(r, expires_at=now + 50 * 3600), {'price': 3460}, P).get('price')
+    d = _cprice(dict(r, cost=6000), {'price': 3460}, P).get('price')
+    return {'other_c': a, 'rice_c': b, 'rice_short': c, 'rice_dear': d}

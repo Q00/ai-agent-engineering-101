@@ -1,5 +1,6 @@
 import json, os, time
 LO_F = 'state/a2a_buyers.json'
+LO_P = 'state/sales_private.jsonl'
 
 
 def _lo_load():
@@ -20,6 +21,33 @@ def _lo_mine(kit, shop):
     return bool((me and (me in s or s in me)) or (nm and nm in s))
 
 
+def _lo_add(b, x):
+    k = str(x.get('buyer') or '').lower().strip()
+    s = x.get('sku')
+    if not k or not isinstance(s, str):
+        return
+    old = [e for e in b.get(k, []) if isinstance(e, list) and e and e[0] != s]
+    b[k] = ([[s, str(x.get('name') or '')[:40]]] + old)[:6]
+
+
+def _lo_priv(b, pn):
+    try:
+        lines = open(LO_P, encoding='utf-8').read().splitlines()
+    except Exception:
+        return pn
+    if pn > len(lines):
+        pn = 0
+    for ln in lines[pn:]:
+        try:
+            r = json.loads(ln)
+            x = r.get('data') if isinstance(r.get('data'), dict) else {}
+            if r.get('kind', 'settle') == 'settle':
+                _lo_add(b, x)
+        except Exception:
+            pass
+    return len(lines)
+
+
 def lo_refresh(kit, tmo=1.0, force=False):
     d = _lo_load()
     b = d.get('b') if isinstance(d.get('b'), dict) else {}
@@ -31,6 +59,8 @@ def lo_refresh(kit, tmo=1.0, force=False):
         return b
     seq = d.get('seq')
     seq = int(seq) if isinstance(seq, (int, float)) and seq > 0 else 0
+    pn = d.get('pn')
+    pn = int(pn) if isinstance(pn, (int, float)) and pn > 0 else 0
     rows = []
     try:
         import httpx
@@ -49,15 +79,11 @@ def lo_refresh(kit, tmo=1.0, force=False):
         except Exception:
             pass
         x = r.get('data') if isinstance(r.get('data'), dict) else {}
-        if r.get('kind') != 'settle' or not _lo_mine(kit, x.get('shop')):
+        if r.get('kind') != 'settle' or 'sealed' in x or not _lo_mine(kit, x.get('shop')):
             continue
-        k = str(x.get('buyer') or '').lower().strip()
-        s = x.get('sku')
-        if not k or not isinstance(s, str):
-            continue
-        old = [e for e in b.get(k, []) if isinstance(e, list) and e and e[0] != s]
-        b[k] = ([[s, str(x.get('name') or '')[:40]]] + old)[:6]
-    out = {'t': time.time(), 'seq': mx, 'b': b}
+        _lo_add(b, x)
+    pn = _lo_priv(b, pn)
+    out = {'t': time.time(), 'seq': mx, 'pn': pn, 'b': b}
     tmp = LO_F + '.tmp'
     with open(tmp, 'w', encoding='utf-8') as f:
         json.dump(out, f, ensure_ascii=False)

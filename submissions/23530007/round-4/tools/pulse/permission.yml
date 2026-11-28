@@ -1,11 +1,12 @@
 name: pulse
-description: No args (test-only _top: rival count override; _p: {cat, msold, s3, cnt, stock, sold24} -> returns {plan} only). Returns balance, stock, cost target, shelf {units, target, top, top_shop, missing}, 1h/3h sales, unserved top5, mkt_top10, dead-market info, plan; writes state/plan.json [{sku,qty,why,name}], state/cap.json, state/mkt24.json (last market sale ts per SKU, read forward from saved ledger seq). Plan: 0) every SKU sold at any shop in 3h (qty min(qty_max, max(qty_default, ceil(market_depth x sold)))); 1) our 3h sellers; 2) asked SKUs. v14: SKUs with no market sale in plan.dead_market_hour
+description: No args (test-only _top, _p). v16 (owner ma4cc80): v15 plus after pulse finishes it runs tools/sealed_sync (our sealed rows -> state/sales_private.jsonl); any exception is ignored, pulse result unchanged (adds key sealed_added). v15: runs state/pulse_base.py with sales_private rows added.
 permission:
   network: [market.ourolabs.ai]
   write: [state/]
   identity: [shop]
+  pay_limit: 0
   timeout: 60
 logic: logic.py
 test: test.py
-version: 14
-replaces: pulse@13
+version: 16
+replaces: pulse@15

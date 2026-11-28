@@ -1,0 +1,8 @@
+name: patch_npw
+description: Owner ma81815: patches state/a2a_new_v11.py so words that are not products (설치, 배송, 보증, 보증기간, 반품, 모델명, 용량, 연식, 에너지효율, 알겠습니다, 제가, 아까, verb endings and the like) never make a '지금 없어요/입고' line. Adds _npw(w). _mline splits 배송·보증기간 into parts and drops non-product words. The wd fallback skips them. An empty miss line leaves no leading newline. Product matching is unchanged. Checks samples before writing; backup state/a2a_new_v11_bak_npw.py; compiles; atomic. args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

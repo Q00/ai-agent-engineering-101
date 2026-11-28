@@ -1,0 +1,9 @@
+name: patch_private
+description: Owner m6392e6 (3): in state/a2a_new_base.py sign() pay (line ~109) and state/a2a_new_v7.py pay (line ~81) appends 'private': True to the checkout payload (replaces "'warranty_hours': _wh(u)}" on the line that starts with 'currency'). Backups state/<file>_bak_priv.py; compiles before writing; atomic. args {apply bool, revert bool (restore the backups)}. Under testing writes nothing.
+permission:
+  write: [state/]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

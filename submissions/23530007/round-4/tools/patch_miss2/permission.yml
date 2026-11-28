@@ -1,0 +1,8 @@
+name: patch_miss2
+description: Owner m06d4be/#418: patches state/a2a_new_v11.py: _miss(units,text,rep,ds=None): with ds given, a FOOD word counts as found only if it is in rep or in the name of a unit whose sku is in ds (the offered data); line 125 passes ds='' and line 150 passes json of r['data'], so 계란 out of stock is named even when another unit name holds 계란. '1번이랑 3번' without a list gets the no-list line. _mline uses 은/는 by final consonant. Backup state/a2a_new_v11_bak_miss2.py, compiles first. args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

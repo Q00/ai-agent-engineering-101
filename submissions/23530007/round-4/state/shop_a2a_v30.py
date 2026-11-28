@@ -41,13 +41,19 @@ def _nm(n, cap=0):
         s = s[:cap].rstrip() + '…'
     return pre + s
 
-def _fmt(name, g, e, price, goods, cap=0):
+def _fmt(name, g, e, price, goods, cap=0, sku=''):
     p = [_nm(name, cap), '%s등급' % g]
     if e:
         p.append('기한 ' + e)
     if price:
         p.append('%s원' % price)
-    if goods:
+    gn = _gns(sku)
+    wh = _whs(sku)
+    if gn:
+        p.append(gn)
+    elif wh:
+        p.append('%d시간 보증' % wh)
+    elif goods:
         p.append('보증없음')
     return ' · '.join(p)
 
@@ -87,7 +93,7 @@ def compact(r):
         ls = []
         if rows:
             for i, ((n, name, sku, g, price), whole) in enumerate(rows[:4]):
-                ls.append('%d) %s' % (i + 1, _fmt(name, g, _lexp(whole), price, goods, cap)))
+                ls.append('%d) %s' % (i + 1, _fmt(name, g, _lexp(whole), price, goods, cap, sku)))
             if QH.search(txt):
                 ls.append(QL)
             elif len(rows) >= 2 and len(cs) >= len(rows):
@@ -99,7 +105,7 @@ def compact(r):
                 except Exception:
                     pr = ''
                 j = c.get('checkout_jwt') or c.get('jwt') or ''
-                ls.append('%d) %s' % (i + 1, _fmt(('(비슷한 것) ' if sim else '') + str(c.get('name') or ''), c.get('grade', ''), _exp(j), pr, goods, cap)))
+                ls.append('%d) %s' % (i + 1, _fmt(('(비슷한 것) ' if sim else '') + str(c.get('name') or ''), c.get('grade', ''), _exp(j), pr, goods, cap, str(c.get('item') or c.get('sku') or ''))))
         return ls
     lines = mk(0)
     if not lines:
@@ -137,6 +143,123 @@ def run(args, kit):
     try:
         if isinstance(r, dict) and not r.get('defer'):
             r = compact(r)
+    except Exception:
+        pass
+    return r
+
+_compact0 = compact
+def compact(r):
+    try:
+        txt = r.get('reply') if isinstance(r, dict) else None
+        dl = ''
+        if isinstance(txt, str):
+            for l in txt.split('\n'):
+                if l.strip().startswith('(떨이)'):
+                    dl = l.strip()[:90]
+    except Exception:
+        dl = ''
+    r = _compact0(r)
+    try:
+        if dl and isinstance(r, dict) and isinstance(r.get('reply'), str) and '(떨이)' not in r['reply']:
+            ls = r['reply'].split('\n')
+            ls = ls[:-1] + [dl] + ls[-1:] if len(ls) > 1 else ls + [dl]
+            while len('\n'.join(ls)) > 250:
+                k = [i for i, l in enumerate(ls) if not re.match(r'\d\)', l) and l != dl and i < len(ls) - 1]
+                if not k: break
+                ls.pop(k[0])
+            o = '\n'.join(ls)
+            r['reply'] = o[:250]
+    except Exception:
+        pass
+    return r
+
+
+def _whs(sku):
+    try:
+        import json as _j
+        w = _j.load(open('ops/params.json', encoding='utf-8')).get('warranty_sku') or {}
+        v = w.get(str(sku)) if isinstance(w, dict) else None
+        if isinstance(v, dict):
+            v = v.get('hours')
+        return int(v or 0)
+    except Exception:
+        return 0
+
+
+def _gns(sku):
+    try:
+        import json as _j
+        w = _j.load(open('ops/params.json', encoding='utf-8')).get('goods_note') or {}
+        v = w.get(str(sku)) if isinstance(w, dict) else None
+        return v.strip() if isinstance(v, str) else ''
+    except Exception:
+        return ''
+
+
+GA_NOTE = '[가전 안내] 결제서에 적힌 금액이 전부이고, 배송·설치비 같은 추가 비용은 없습니다. 보증: 결제 후 72시간 안에 시장에 고장 기록이 올라오면 1회 환불해 드립니다. 단순 변심 반품은 받지 않습니다. 등급(A/B)은 위에 적힌 그대로입니다. 설치는 상품명에 적힌 대로입니다(냉장고: 삼성 무료설치 상품, TV: 기사방문설치).'
+GA_W = ('냉장고', '건조기', '티비', '청소기', '밥솥', '전자레인지', '매트리스')
+def _ga_skus():
+    try:
+        w = json.load(open('ops/params.json', encoding='utf-8')).get('warranty_sku')
+        return [str(k) for k in (w.keys() if isinstance(w, dict) else (w or []))]
+    except Exception:
+        return []
+def _ga_hit(text, data, skus):
+    t = str(text or '')
+    if any(w in t for w in GA_W) or 'tv' in t.lower():
+        return True
+    ds = json.dumps(data, ensure_ascii=False) if data else ''
+    return any(s and (s in t or s in ds) for s in skus)
+_RUN_PRE_GA = run
+def run(args, kit):
+    r = _RUN_PRE_GA(args, kit)
+    try:
+        if isinstance(r, dict) and not r.get('defer') and r.get('reply') and '[가전 안내]' not in str(r['reply']):
+            a = args if isinstance(args, dict) else {}
+            if _ga_hit(a.get('text'), r.get('data'), _ga_skus()):
+                r = dict(r, reply=str(r['reply']).rstrip() + chr(10) + GA_NOTE)
+    except Exception:
+        pass
+    return r
+
+
+def _oc_on():
+    try:
+        v = json.load(open('ops/params.json', encoding='utf-8')).get('reply') or {}
+        return v.get('one_checkout') is True
+    except Exception:
+        return False
+
+def _oc_apply(args, r, on=None):
+    if on is None:
+        on = _oc_on()
+    if not on or not isinstance(r, dict) or r.get('defer'):
+        return r
+    d = r.get('data')
+    cs = d.get('checkouts') if isinstance(d, dict) else None
+    if not isinstance(cs, list):
+        return r
+    cs = [c for c in cs if isinstance(c, dict)]
+    if len(cs) < 2:
+        return r
+    t = str((args or {}).get('text') or '')
+    m = re.search(r'(\d)\s*번', t)
+    i = int(m.group(1)) - 1 if m else 0
+    if i < 0 or i >= len(cs):
+        i = 0
+    c = cs[i]
+    d2 = dict(d)
+    d2.update(c)
+    d2['checkouts'] = [c]
+    ls = [l for l in str(r.get('reply') or '').split(chr(10)) if not re.search(r'주문서 \d+개를 함께', l)]
+    ls.append('%d번 결제서입니다. 다른 번호를 말씀하시면 그 상품 결제서를 드릴게요.' % (i + 1))
+    return dict(r, data=d2, reply=chr(10).join(ls))
+
+_RUN_PRE_OC = run
+def run(args, kit):
+    r = _RUN_PRE_OC(args, kit)
+    try:
+        r = _oc_apply(args, r)
     except Exception:
         pass
     return r

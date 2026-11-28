@@ -1,0 +1,13 @@
+name: restock
+description: v39 (owner m8df526) = v38 body unchanged, only pay_limit 300000 -> 450000 (fridge G4e4eabdb lot ~381,705-401,227). v38: runs state/restock_v35.py with its _cg text patched before exec. A fresh-food lot is rejected only if a unit's life ratio (left/shelf_hours) < params.restock_lots.fresh_min[sku] (else fresh_min_default, default .45). Grade C counts only when there is no expiry or shelf info. Errors if the patch point is missing. args {plan optional}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 450000
+  timeout: 175
+logic: logic.py
+test: test.py
+version: 39
+replaces: restock@38

@@ -16,7 +16,7 @@ def is_tester(who):
 
 
 import re as _re
-REPL = _re.compile(r'(고장\s*(이\s*)?(나서|났는데|났어서)|망가져서|깨져서|부서져서)[\s\S]{0,80}(알아보|찾|사려|살\s*수|있나요|있을까요|있으신가요|필요|바꾸|교체|새로|구매하)')
+REPL = _re.compile(r'(고장\s*(이\s*)?(나서|났는데|났어서|났어요|났어|났습니다|났고|났네요|났음|났거든요)|망가져서|깨져서|부서져서)[\s\S]{0,80}(알아보|찾|사려|살\s*수|있나요|있을까요|있으신가요|필요|바꾸|교체|새로|구매하)')
 OURS = _re.compile(r'(여기서|여기\s*산|이\s*가게|yms979|저번|지난번|에서\s*(산|샀|구매|구입|주문)|샀는데|샀던|구입한|주문한|받은\s*(물건|거|게)|받았는데)')
 HARD = ('환불', '불량', '상했', '결제가 거부', '결제 거부', '돈만 나가')
 def is_complaint(text):
@@ -45,8 +45,18 @@ def _left(q):
     return '기한 %d일 남음' % int(h // 24) if h >= 48 else '기한 %d시간 남음' % int(h)
 
 
+
+def _wh(u):
+    try:
+        import json as _j
+        w = (_j.load(open('ops/params.json', encoding='utf-8')).get('warranty_sku') or {}).get(str((u or {}).get('sku')))
+        return max(0, int(w))
+    except Exception:
+        return 0
+
+
 def _line(u, q, p):
-    return '%s (SKU %s) %s등급, %s, %s원(정가 %s원)' % (u.get('name'), u.get('sku'), q['grade'], _left(q), format(p, ','), format(int(u.get('list_price') or 0), ','))
+    return '%s (SKU %s) %s등급, %s, %s원(정가 %s원)' % (u.get('name'), u.get('sku'), q['grade'], (('%d시간 보증' % _wh(u)) if q.get('goods') and _wh(u) else _left(q)), format(p, ','), format(int(u.get('list_price') or 0), ','))
 
 
 def run(args, kit):
@@ -97,7 +107,7 @@ def _flow(a, kit, ns):
 
     def sign(u, q, price):
         pay = {'id': uuid.uuid4().hex, 'shop': kit.name, 'shop_url': kit.shop_url, 'item': u['sku'], 'price': int(price), 'task': uuid.uuid4().hex,
-               'currency': 'credits', 'iat': int(now), 'unit': u['unit'], 'cert': u.get('cert'), 'claim': q['grade'], 'warranty_hours': 0}
+               'currency': 'credits', 'iat': int(now), 'unit': u['unit'], 'cert': u.get('cert'), 'claim': q['grade'], 'warranty_hours': _wh(u), 'private': True}
         jwt = kit.sign_jwt(pay, 'shop')
         if not tester:
             S('st_hold')(kit, holds, u['unit'], who, float(P.get('hold_seconds') or 240), now)

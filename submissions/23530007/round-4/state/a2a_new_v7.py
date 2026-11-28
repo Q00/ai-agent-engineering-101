@@ -79,7 +79,7 @@ def _fix(a, kit, ns, r):
             q = Q(u)
             price = max(int(lo.get('price') or q['price']), int(q['floor']))
             pay = {'id': uuid.uuid4().hex, 'shop': kit.name, 'shop_url': kit.shop_url, 'item': u['sku'], 'price': price, 'task': uuid.uuid4().hex,
-                   'currency': 'credits', 'iat': int(now), 'unit': u['unit'], 'cert': u.get('cert'), 'claim': q['grade'], 'warranty_hours': 0}
+                   'currency': 'credits', 'iat': int(now), 'unit': u['unit'], 'cert': u.get('cert'), 'claim': q['grade'], 'warranty_hours': _wh(u), 'private': True}
             jwt = kit.sign_jwt(pay, 'shop')
             if not is_tester(who):
                 ns['st_hold'](kit, holds, u['unit'], who, float(P.get('hold_seconds') or 240), now)

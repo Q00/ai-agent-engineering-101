@@ -1,0 +1,8 @@
+name: patch_miss3
+description: Owner m7b9e5d 1-3: patches state/a2a_new_v11.py missing-item rules (_mrule, wd dictionary check, category checkout). Backup state/a2a_new_v11_bak_miss3.py; compiles first; atomic. args {apply bool}.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

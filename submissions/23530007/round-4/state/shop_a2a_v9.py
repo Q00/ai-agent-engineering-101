@@ -88,7 +88,7 @@ def _note(r, kit, a):
         if not u or u.get('kind') == 'goods' or not u.get('expires_at'):
             return
         days = max(0.0, (_ts(u['expires_at']) - time.time()) / 86400)
-        r['reply'] = str(r.get('reply') or '') + ' (식품 등급은 인증서의 남은 기한 기준입니다: 기한 %.1f일)' % days
+        pass  # mbcd2a7: grade note tail removed
     except Exception:
         pass
 

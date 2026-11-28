@@ -48,21 +48,33 @@ def st_auth(kit):
 
 
 def st_inventory(kit):
-    import httpx
+    import httpx, threading
+    c = st_load(P_INV, {})
     try:
-        r = httpx.get(kit.market + '/api/inventory', headers=st_auth(kit), timeout=6)
-        r.raise_for_status()
-        inv = r.json()
-        st_save(kit, P_INV, {'t': time.time(), 'inv': inv})
-        return inv
+        age = time.time() - float(c.get('t', 0))
     except Exception:
-        c = st_load(P_INV, {})
+        age = 1e9
+    if age < 10 and isinstance(c.get('inv'), dict):
+        return c['inv']
+    box = {}
+    def _get():
         try:
-            if time.time() - float(c.get('t', 0)) < 60 and isinstance(c.get('inv'), dict):
-                return c['inv']
-        except Exception:
-            pass
-        raise
+            r = httpx.get(kit.market + '/api/inventory', headers=st_auth(kit), timeout=httpx.Timeout(2.0, connect=1.0))
+            r.raise_for_status()
+            box['inv'] = r.json()
+        except Exception as e:
+            box['err'] = e
+    th = threading.Thread(target=_get, daemon=True)
+    th.start()
+    th.join(2.5)
+    if isinstance(box.get('inv'), dict):
+        st_save(kit, P_INV, {'t': time.time(), 'inv': box['inv']})
+        return box['inv']
+    if age < 60 and isinstance(c.get('inv'), dict):
+        return c['inv']
+    if 'err' in box:
+        raise box['err']
+    raise TimeoutError('inventory slow')
 
 
 def st_shelf(kit, force=False):

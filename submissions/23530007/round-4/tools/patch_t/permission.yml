@@ -1,0 +1,8 @@
+name: patch_t
+description: Owner mb21bbf: appends a fallback _t(x) (epoch number or ISO string -> unix seconds, else None) to state/a2a_new_v11.py if no top-level _t exists there, so the cfit (떨이) wrapper and _left_h stop failing silently. Backup state/a2a_new_v11_bak_t.py; compiles before writing. args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

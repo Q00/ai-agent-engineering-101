@@ -1,7 +1,8 @@
 def test(run, kit):
-    r = run({'_fs': '장보기 목록:\n- 우유\n- 계란'}, kit)
-    assert '\n' in r['text']
-    r = run({'_fs': '신선한 걸로 우유'}, kit)
-    assert '우유' in r['text']
-    assert run({'_nc': '우유 C등급 빼고'}, kit)['nc']
-    assert run({'_pe': '0x' + 'a' * 64}, kit)['pe']
+    assert run({'_fs': '신선한 계란 주세요'}, kit)['text'] == '계란 주세요'
+    assert run({'_fs': '사과 2kg\n주세요'}, kit)['text'] == '사과 2kg 주세요'
+    assert run({'_nc': 'C등급은 빼고요'}, kit)['nc'] is True
+    assert run({'_nc': '사과 2kg 주세요'}, kit)['nc'] is False
+    assert run({'_pe': '0x' + 'a' * 64}, kit)['pe'] is True
+    r = run({'text': '사과 2kg 주세요', 'claimed_from': '시험손님', 'data': None}, kit)
+    assert isinstance(r, dict) and (r.get('reply') or r.get('defer') is not None)

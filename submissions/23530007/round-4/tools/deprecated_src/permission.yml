@@ -1,0 +1,8 @@
+name: deprecated_src
+description: Read-only: lists entries of tools/.deprecated whose name contains args.q (default ''), and if args.file is given (relative path under tools/.deprecated) returns that file's text from char args.start (default 0), up to args.n chars (default 5500). args {q optional, file optional, start optional, n optional}
+permission:
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,8 @@
+name: patch_warranty
+description: Owner mab97c9 task 1: in state/a2a_new_base.py adds _wh(u) (int hours from ops/params.json warranty_sku[sku], else 0), checkout 'warranty_hours': 0 -> _wh(u) in a2a_new_base.py and a2a_new_v7.py, and _line shows '<N>시간 보증' instead of '보증은 없습니다' for such goods. Compiles and checks _wh/_line on sample units before writing; backups *_bakwh.py; atomic. args {apply bool}. Under testing writes nothing.
+permission:
+  write: [state/]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

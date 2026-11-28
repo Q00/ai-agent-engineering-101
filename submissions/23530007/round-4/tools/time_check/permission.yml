@@ -1,0 +1,11 @@
+name: time_check
+description: Diagnostic: runs tools/<args.name default shop_a2a>/logic.py run() once for args.text as sender args.who (default 말투점검), timing every httpx request (Client.send patched: method, path, seconds, status) and the total. Returns {total_s, calls:[...], reply head}. args {text, who optional, name optional}
+permission:
+  network: [market.ourolabs.ai]
+  write: [state/]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1
