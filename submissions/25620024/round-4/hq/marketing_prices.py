@@ -162,6 +162,7 @@ def main():
 
 MIN_SOLD = 5                                              # sold at other shops in the window (3 from 13:40 to 14:45 on 11-25)
 MIN_MARGIN = 400                                          # credits a unit must leave at the market median after fee, gas and 5%
+C_UNDER, A_FROM = 0.445, 0.535                              # unit cost / list price: under 0.445 is a C draw (max seen 0.439), from 0.535 an A draw (max B seen 0.53)
 GAS_SHARE = 103                                           # a supply transfer costs about 205 credits of gas; 2 units a transfer
 
 
@@ -419,6 +420,8 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     # is lifted. Spending follows sales by itself: a line is only target minus the A/B units standing there. The unit cap
     # is where a unit stops paying when one in four is drawn at C (C nets about 0.8 of an A/B unit here), not cost + 10%.
     by_sku = {t["sku"]: t for t in top}
+    try: price_sheet = json.loads((root / "data" / "prices.json").read_text(encoding="utf-8")).get("skus") or {}   # other shops' medians by grade
+    except (OSError, ValueError): price_sheet = {}
     # The last word on a line is a judgment, not a count (owner 11-27 10:55). Every rule above looks at one number (A/B
     # units on the shelf) and rice passed it four times in an hour. The judgment asks what the last six hours say about
     # this SKU as a whole: what we bought of it against what customers took, any grade. Bought more than sold by the
@@ -460,12 +463,26 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
             skipped[sku] = f'focus: {have.get(sku, 0)} A/B on the shelf covers the target {target}'; continue
         if total + expect * n > cap_window:
             skipped[sku] = "focus: over this window's limit"; continue
+        # The quote's price tells the grade before we pay (11-28, 48 units bought with their grade logged): against the list
+        # price C cost 0.26-0.44, B 0.43-0.53, and the quotes our cap refused stood at 0.52-0.60. A cap alone kept the cheap
+        # draws: 46% of what we bought was C (the market draws 25%), and the dear ones we refused were the A units, the
+        # best earners (eggs: A +2,586 a unit, B +1,509, C -730). So a line names the unit prices it takes: the B band up to
+        # where a B unit still pays, and the A band up to where an A unit pays. One unit a quote, or two grades hide in one sum.
+        lpz = t.get("list_price") or 0
+        gm = (price_sheet.get(sku) or {})
+        bnet = ((gm.get("B") or {}).get("median") or t["median_price"]) * 0.97 * 0.99 - 210
+        anet = ((gm.get("A") or {}).get("median") or lpz * 0.85) * 0.97 * 0.99 - 210
+        bands = [[int(lpz * C_UNDER), int(min(lpz * A_FROM, 0.95 * bnet - GAS_SHARE))], [int(lpz * A_FROM), int(min(lpz * 0.70, 0.95 * anet - GAS_SHARE))]]
+        bands = [x for x in bands if lpz and x[1] > x[0]]
+        if not bands:
+            skipped[sku] = "focus: no unit price at which a B or an A unit of it pays at the market's price now"; continue
+        expect = int(lpz * 0.50)
         total += expect * n
-        net = t["median_price"] * 0.97 * 0.99 - 210      # what an A/B unit brings at our price, after the shop fee
-        items.append({"sku": sku, "name": t["name"], "qty": n, "max_unit_cost": int(0.95 * net - GAS_SHARE),
-                      "top_up": (stock or {}).get(sku, 0) > 0, "expected_unit_cost": expect, "market_median": t["median_price"],
-                      "sold_6h": t["sold"], "expected_margin": int(net - expect - GAS_SHARE),
-                      "why": f'focus: {target} A/B units on the shelf = {float(st.get("focus_share", 0.10)):.0%} of the market\'s {t["sold"]} sales in six hours'})
+        for i in range(n + (1 if n < 4 else 0)):          # one try more than needed: a quote in the C band is passed over
+            items.append({"sku": sku, "name": t["name"], "qty": 1, "want": n, "bands": bands, "max_unit_cost": bands[-1][1],
+                          "top_up": True, "expected_unit_cost": expect, "market_median": t["median_price"],
+                          "sold_6h": t["sold"], "expected_margin": int(bnet - expect - GAS_SHARE),
+                          "why": f'focus: {n} of {target} A/B units wanted; takes a unit at {bands} (B band, A band), passes over a C-priced quote'})
     for t in ([] if focus else ranked):
         lp = t.get("list_price") or 0
         if t["sku"] in (st.get("no_buy") or []):         # policy.stock.no_buy: sold at or under cost on this market (owner's rule: cash first)
