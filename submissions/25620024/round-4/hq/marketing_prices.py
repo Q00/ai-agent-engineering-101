@@ -457,6 +457,10 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         t, mine = by_sku.get(sku), ours.get(sku) or {}
         if not t or not t.get("median_price"):
             skipped[sku] = "focus: no market sale in six hours to price it by"; continue
+        # owner 11-29: an SKU is not bought while more than N units of it (any grade) stand on the shelf (policy.stock.pause_above_stock).
+        # Washed rice: 6 C units, and the market bought it twice in six hours; one more A unit is one more unit that waits.
+        if stock is not None and int(stock.get(sku, 0)) > int((st.get("pause_above_stock") or {}).get(sku, 10 ** 6)):
+            skipped[sku] = f'paused: {int(stock.get(sku, 0))} units on the shelf, more than {st["pause_above_stock"][sku]}'; continue
         target = min(int((st.get("focus_max_units_by_sku") or {}).get(sku, st.get("focus_max_units", 99))), max(2, math.ceil(float(st.get("focus_share", 0.10)) * t["sold"])))   # owner 11-27: at most 2; a unit that waits ages from B to C
         if 0 < shelf.get(sku, 0) <= int(st.get("short_shelf_hours", 24)): target = min(target, 2)   # keeps a day: never deep
         over = b6.get(sku, 0) - s6all.get(sku, 0)
