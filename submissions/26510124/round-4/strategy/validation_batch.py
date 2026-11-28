@@ -1,18 +1,21 @@
-"""A finite stock batch for checking the real sales flow, never automatic replenishment."""
+"""Acquisition limits: legacy finite batches or current owned SKU slots with no repeats."""
 from pathlib import Path
+import time
 from strategy.reactive import read
 
 BATCH_BLOCKS=('Validation batch: 매입 기록 확인 필요',
               'Validation batch: 시험 재고 확보 완료 · 자동 보충 중지 · 판매 결과 점검 대기',
               'Validation batch: no repeat SKU, even after a sale',
               'Validation batch: SKU lifetime quantity limit reached',
-              'Validation batch: distinct SKU limit reached')
+              'Validation batch: distinct SKU limit reached',
+              'Validation batch: 보유 품목 상한 도달 · 판매 후 새 품목 매입 대기')
 
 
-def status(root):
+def status(root, data=None, now=None):
     root=Path(root)
     cfg=read(root/'agent.json',{}).get('purchase_validation',{})
     if not cfg.get('enabled'):return {'enabled':False}
+    if cfg.get('mode')=='held-skus':return held_status(root,cfg,data,time.time() if now is None else now)
     limit=cfg.get('max_total_acquired_units')
     distinct=cfg.get('max_distinct_skus',min(limit,8) if type(limit)==int else 0)
     depth=cfg.get('max_units_per_sku',1)
@@ -34,13 +37,50 @@ def status(root):
         reason='소량 확보 후 판매 흐름 확인' if remaining else '시험 재고 확보 완료 · 자동 보충 중지 · 판매 결과 점검 대기')
 
 
-def problem(root,sku=None):
-    batch=status(root)
+def held_status(root,cfg,data,now):
+    """Current owned SKU slots; lifetime purchase counts never reset on a sale."""
+    limit=cfg.get('max_held_skus');depth=cfg.get('max_units_per_sku')
+    result={'enabled':True,'mode':'held-skus','status':'blocked','remaining_units':0,
+            'max_distinct_skus':limit,'max_held_skus':limit,'max_units_per_sku':depth,
+            'max_total_acquired_units':None,'reason':'매입 기록 확인 필요','allowed_grades':['A','B']}
+    try:
+        if type(limit)!=int or not 1<=limit<=5 or type(depth)!=int or depth!=1:return result
+        purchases=read(root/'state/shop/purchases.json')
+        if not isinstance(purchases,dict):return result
+        counts={}
+        for row in purchases.values():
+            if (row['status']!='confirmed' or type(row['qty'])!=int or row['qty']<1
+                    or not isinstance(row['sku'],str) or not row['sku']):return result
+            counts[row['sku']]=counts.get(row['sku'],0)+row['qty']
+        acquired=sum(counts.values())
+        if data is None:
+            from strategy.observations import adapt_saved
+            data=adapt_saved(root,read(root/'state/shop/evidence.json'))
+        proof=data.get('purchase_reconciliation',{}) if acquired else data.get('bootstrap',{})
+        if (not 0<=now-data['observed_at']<=300 or proof.get('checked_at')!=data['observed_at']
+                or (acquired and proof.get('acquired_units')!=acquired)
+                or data.get('errors')!=[] or data['service']['unresolved']!=[]
+                or data['money']['pending_outgoing_wei']!=0):return result
+        units=data['units'];held={u['sku'] for u in units}
+        if (not isinstance(units,list) or any(not isinstance(s,str) or not s for s in held)
+                or any(s not in counts for s in held)
+                or len({u['id'] for u in units})!=len(units)):return result
+        slots=max(0,limit-len(held))
+        return dict(result,status='acquiring' if slots else 'waiting_for_sales',
+            remaining_units=slots,held_skus=sorted(held),held_sku_count=len(held),held_units=len(units),
+            acquired_units=acquired,acquired_skus=sorted(counts),acquired_by_sku=counts,
+            reason='빈 품목 자리만 신규 품목 1개씩 매입' if slots else BATCH_BLOCKS[5].split(': ',1)[1])
+    except (KeyError,TypeError,ValueError,AttributeError,OSError):return result
+
+
+def problem(root,sku=None,*,batch=None,now=None):
+    batch=status(root,now=now) if batch is None else batch
     if not batch['enabled']:return None
     if batch['status']!='acquiring':return 'Validation batch: '+batch['reason']
     if sku is not None:
         count=batch['acquired_by_sku'].get(sku,0)
         if count>=batch['max_units_per_sku']:return BATCH_BLOCKS[3]
+        if batch.get('mode')=='held-skus':return None
         if not count and len(batch['acquired_skus'])>=batch['max_distinct_skus']:return BATCH_BLOCKS[4]
     return None
 
@@ -50,4 +90,5 @@ def eligible(batch,sku):
     if not batch.get('enabled'):return True
     if batch.get('status')!='acquiring':return False
     count=batch['acquired_by_sku'].get(sku,0)
+    if batch.get('mode')=='held-skus':return count<batch['max_units_per_sku'] and batch['remaining_units']>0
     return count<batch['max_units_per_sku'] and (count>0 or len(batch['acquired_skus'])<batch['max_distinct_skus'])

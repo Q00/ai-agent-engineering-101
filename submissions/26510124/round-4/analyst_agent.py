@@ -64,8 +64,9 @@ class AnalystMind(kit.Mind):
         from strategy.runtime import role_context, read_evidence
         now=time.time()
         from strategy.validation_batch import status as batch_status
-        batch=batch_status(self.root)
-        if batch.get('status')=='awaiting_sales_review':return {'status':'awaiting_sales_review','batch':batch}
+        batch=batch_status(self.root,now=now)
+        if batch.get('status') in ('awaiting_sales_review','waiting_for_sales'):
+            return {'status':batch['status'],'batch':batch}
         state=read(self.path,{}) if not self.path.exists() else read(self.path)
         if not isinstance(state,dict): raise ValueError('Analyst state unreadable; preserve it')
         if now<state.get('next_at',0) and state.get('revision')==REVISION: return {'status':'scheduled','next_at':state['next_at']}
@@ -99,7 +100,8 @@ class AnalystMind(kit.Mind):
             'No sales-history minimum to analyze. '
             'Return ONE write_note args={targets:[{sku,qty:1,pricing:{expected_sale_price:integer,basis:string},min_grade:"A"|"B"|"C",reason:string,sources:[{id,excerpt}]}]}. '
             'Each excerpt must be exact input text and SKU must be among that source candidates. '
-            'Use each source id at most once per target. During validation_batch, prioritize acquiring remaining low-cost A/B items now, then stop replenishment for sales review. '
+            'Use each source id at most once per target. In legacy validation_batch modes only (not held-skus), prioritize acquiring remaining low-cost A/B items now, then stop replenishment for sales review. '
+            'When validation_batch.mode is held-skus this overrides the finite batch: at most five CURRENT owned SKU types. Only use free slots, one lifetime unit per SKU. Old duplicate stock stays for sale; previously purchased SKUs never become eligible again. Wait for sales when full; do not target filling sixteen units. '
             'qty=1 is per transaction; validation_batch may authorize a second independently quoted unit of the same SKU up to its lifetime max_units_per_sku. '
             'Estimate a realistic resale price from current sales or explicit repeated demand; explain the basis, never treat catalog list price as guaranteed. '
             'Do not divide the budget arbitrarily. The harness derives max_total_credits from expected_sale_price minus observed selling fees, estimated gas and one day storage. '

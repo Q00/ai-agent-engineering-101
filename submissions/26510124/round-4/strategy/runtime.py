@@ -133,7 +133,7 @@ def evidence_diagnostics(root, role, now, *, purpose=None):
         if role == 'shop':
             data = adapt_saved(root, data)
             from strategy.validation_batch import status
-            data['validation_batch']=status(root)
+            data['validation_batch']=status(root,data,now)
         if 'normalized' in data or 'raw' in data:
             issues.append('shape: do not wrap evidence in normalized/raw; round, observed_at, source, money, fees and service belong at the root')
         if data.get('round') != 4:
@@ -216,7 +216,7 @@ def read_evidence(root, role, now):
         if role == 'shop':
             from strategy.validation_batch import status
             data=adapt_saved(root,data)
-            data['validation_batch']=status(root)
+            data['validation_batch']=status(root,data,now)
         return data
     except (OSError, ValueError, TypeError, AttributeError):
         return None

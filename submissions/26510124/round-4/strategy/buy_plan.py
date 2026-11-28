@@ -5,7 +5,7 @@ from strategy.reactive import read
 INTERVAL = 3600
 TTL = 7200
 MAX_BUDGET = 150000
-REVISION = 4
+REVISION = 5
 PLAN_UNAVAILABLE = 'Inventory blocked: no current validated Opus plan'
 PLAN_TARGET_DENIED = 'Inventory blocked: SKU/quantity outside Opus plan'
 
@@ -152,17 +152,17 @@ def signals(root, now):
     return result
 
 
-def remaining_targets(root, plan):
+def remaining_targets(root, plan, data=None, batch=None):
     path=Path(root)/'state/shop/purchases.json'
     purchases=read(path,{}) if not path.exists() else read(path)
     if not isinstance(purchases,dict): return []
     baseline=set(plan.get('baseline_purchases',[]))
     if not baseline.issubset(purchases): return []  # Never reset consumption after lost history.
     consumed={r.get('sku') for key,r in purchases.items() if key not in baseline and isinstance(r,dict)}
-    from strategy.validation_batch import problem,status
-    batch=status(root)
+    from strategy.validation_batch import eligible,status
+    batch=status(root,data) if batch is None else batch
     repeat=batch.get('enabled') and batch.get('max_units_per_sku',1)>1
-    return [t for t in plan['targets'] if (repeat or t['sku'] not in consumed) and not problem(root,t['sku'])]
+    return [t for t in plan['targets'] if (repeat or t['sku'] not in consumed) and eligible(batch,t['sku'])]
 
 
 def effective_targets(plan,data):
@@ -176,7 +176,7 @@ def constrain(root, context, data, now):
     """Apply to both model context and the execution-time signer budget."""
     if not enabled(root): return context
     from strategy.validation_batch import status
-    batch=status(root)
+    batch=status(root,data,now)
     context['validation_batch']=batch
     plan=valid_plan(root,now)
     context['analyst_plan'] = ({k:plan[k] for k in ('id','at','expires','budget','targets')} if plan
@@ -194,7 +194,7 @@ def constrain(root, context, data, now):
             target['direct_request_count']=len({r['conversation'] for r in plan['inputs']
                 if r['id'] in source_ids and r['origin']!='forum' and 0<=now-r['at']<=21600})
     analysis=context.get('inventory_analysis',{})
-    targets=remaining_targets(root,dict(plan,targets=live_targets)) if plan else []
+    targets=remaining_targets(root,dict(plan,targets=live_targets),data,batch) if plan else []
     chosen={t['sku']:t for t in targets}
     try:
         spent=(data or {})['launch']['spent_credits']
@@ -227,12 +227,13 @@ def constrain(root, context, data, now):
 
 def action_problem(root, name, args, now):
     if not enabled(root) or name not in ('shop_supply_quote','shop_purchase'): return None
-    from strategy.validation_batch import problem
-    blocked=problem(root,args.get('sku'))
+    from strategy.validation_batch import problem,status
+    batch=status(root,now=now)
+    blocked=problem(root,args.get('sku'),batch=batch)
     if blocked:return blocked
     plan=valid_plan(root,now)
     if not plan: return PLAN_UNAVAILABLE
-    target=next((t for t in remaining_targets(root,plan) if t['sku']==args.get('sku')),None)
+    target=next((t for t in remaining_targets(root,plan,batch=batch) if t['sku']==args.get('sku')),None)
     if not target or args.get('qty',1)!=1:
         return PLAN_TARGET_DENIED
     return None

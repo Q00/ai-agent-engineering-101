@@ -41,9 +41,9 @@
   "runtime": "four-role-shop-v1",
   "purchase_validation": {
     "enabled": true,
-    "max_total_acquired_units": 16,
-    "max_distinct_skus": 8,
-    "max_units_per_sku": 2
+    "mode": "held-skus",
+    "max_held_skus": 5,
+    "max_units_per_sku": 1
   },
   "analyst": {
     "enabled": true,

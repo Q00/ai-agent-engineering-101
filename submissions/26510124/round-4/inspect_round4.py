@@ -30,7 +30,7 @@ names=['debugger_agent.py','management_app.py','operations_view.py','logs/debugg
        'logs/model-health.jsonl','observation_refresh.py',
        '.local/observation-refresh.json','logs/observation-refresh.jsonl',
        'customer_repairs.py','.local/customer-repairs.json','logs/customer-repairs.jsonl',
-       'quote_rotation.py','strategy/sale_reference.py','.local/quote-rotation.jsonl']
+       'quote_rotation.py','strategy/sale_reference.py','strategy/validation_batch.py','.local/quote-rotation.jsonl']
 for folder in ('.local/debugger','tools','state/shop','.local/tool-safety','.local/safety-cases','.local/rejected-quotes'):
  for p in (root/folder).rglob('*'):
   if p.is_file() and p.suffix in ('.py','.json','.yml','.jsonl'):
