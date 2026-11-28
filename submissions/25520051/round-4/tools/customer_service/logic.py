@@ -30,7 +30,7 @@ def ag(args,kit,g,r):
 def fa(args,kit,g,r):
  import base64
  who=args.get('claimed_from');t=str(args.get('text',''));j=(r.get('data') or {}).get('checkout_jwt');now=time.time()
- if not who or not j or 'A등급' in t:return r
+ if not who or not j or 'A등급' in t or 'B등급' in t:return r
  p=j.split('.')[1];c=json.loads(base64.urlsafe_b64decode(p+'='*(-len(p)%4)))
  m=[k for k,v in json.load(open('offers.json',encoding='utf-8')).items() if v[1]==who and 30<now-v[0]<900 and k!=c.get('unit')]
  if c.get('claim')=='A' or not m:return r
