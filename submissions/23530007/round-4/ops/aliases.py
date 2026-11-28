@@ -64,7 +64,18 @@ OWNER = {
     "Gc0a4ff6a": ["망고", "냉동 망고", "망고다이스"],
     "G6d1c997b": ["된장", "재래식 된장"],
     "G65142db1": ["청국장", "강된장"],
+    # 11-29 01:25: appliance names customers use (the catalog words were 하이브리드/스프링, 중소기업/벽걸이)
+    "G0667d440": ["매트리스", "침대 매트리스", "지누스"],
+    "G7f82f04e": ["TV", "티비", "텔레비전", "메가TV"],
+    "G82f7c287": ["밥솥", "전기밥솥"],
+    "G84e88e11": ["건조기", "빨래건조기"],
 }
+
+
+# 11-29 01:20 (owner '2번': unrelated suggestions): words of a catalog name that name something else in a customer's
+# mouth - "건조기" hit 월계수 잎 (건조), "에어컨" hit the mattress (에어) - never become alias words
+NOT_ALIAS = {"건조", "에어", "인기", "명품", "모음", "가벼운", "실버", "일반형", "무료배송", "듬뿍", "든든한", "용량업", "냉동",
+             "원룸", "고시원", "기간"}
 
 
 def core_words(name):
@@ -74,7 +85,7 @@ def core_words(name):
     out = []
     for w in n.split():
         w = w.strip(".-_'\"")
-        if len(w) < 2 or w in MODIFIERS or re.search(r"[0-9]", w) or re.fullmatch(r"[0-9A-Za-z.]+", w):
+        if len(w) < 2 or w in MODIFIERS or w in NOT_ALIAS or re.search(r"[0-9]", w) or re.fullmatch(r"[0-9A-Za-z.]+", w):
             continue
         if any(w.startswith(m) and len(w) - len(m) < 2 for m in MODIFIERS):
             continue
