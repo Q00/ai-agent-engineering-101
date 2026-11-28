@@ -29,11 +29,12 @@ def run(args,kit):
   time.sleep(early+2);inv=httpx.get(base+'/api/inventory',headers=h,timeout=20).json();rs=inv.get('restock',{})
  if not rs.get('open'):return {'ok':False,'bought':[],'reason':'창 닫힘','opens_at':rs.get('opens_at')}
  hold={str(x) for x in (args.get('hold') or [])} if isinstance(args.get('hold'),list) else set()   # it can only take lines out, never add or raise one
- owned={u.get('sku') for u in inv.get('units',[])};out=[];spent=0;got={};t0=time.time()
+ owned={u.get('sku') for u in inv.get('units',[])};out=[];spent=0;got={};dead=set();t0=time.time()
  ch=httpx.get(base+'/api/chain',headers=h,timeout=20).json();cw=int(find(ch,['credit_wei']));market=find(ch,['market_address'])
  for item in plan.get('items',[]):
   sku=item['sku'];qty=int(item['qty'])
   if sku in hold:r={'sku':sku,'skipped':'지점장 판단 보류','why':str(args.get('why',''))[:120]};out.append(r);log(r);continue
+  if sku in dead:continue   # the market answers the same sku and qty with the same quote for 120 s: one refusal settles the SKU for this window
   if item.get('want') is not None and got.get(sku,0)>=int(item['want']):continue   # the SKU has what the plan wanted: the spare try is not used
   if time.time()-t0>120:r={'sku':sku,'skipped':'시간 부족: 다음 창'};out.append(r);log(r);continue   # the kit stops a tool at 180 s; never be cut off between paying and confirming
   if sku in owned and not item.get('top_up'):r={'sku':sku,'skipped':'이미 보유'};out.append(r);log(r);continue
@@ -44,14 +45,20 @@ def run(args,kit):
    time.sleep(min(12,max(0,float(q.json().get('wait',0)))+.5));q=httpx.post(base+'/api/supply',headers=h,json={'sku':sku,'qty':qty},timeout=20)
   if q.status_code!=402:r={'sku':sku,'skipped':'견적 실패 %s'%q.status_code};out.append(r);log(r);continue
   qb=q.json();p=qb['pay'];wei=int(p['wei']);credits=wei/cw;to=p.get('to')
-  bands=item.get('bands')
+  bands=item.get('bands');caps=item.get('caps') or {}
+  try:qg=[str(u.get('grade')) for u in qb.get('units') or [] if u.get('grade')]
+  except Exception:qg=[]
+  if qg and caps:   # 11-28: the quote says each unit's grade. A C unit is never paid for; an A or B unit only under what that grade still pays
+   bad='C 견적' if 'C' in qg else '단가 상한 초과' if any(credits/qty>caps.get(g,0) for g in qg) else None
+   if bad:r={'sku':sku,'skipped':bad,'credits':credits,'quote_grades':qg};out.append(r);log(r);dead.add(sku);continue
+   bands=None
   # 11-28: the quote's price is the grade. A unit price outside the plan's bands is a C draw (under the B band) or does not pay.
   if bands and not any(lo<=credits/qty<=hi for lo,hi in bands):
-   r={'sku':sku,'skipped':'C 가격대 견적' if credits/qty<bands[0][0] else '가격대 밖 견적','credits':credits};out.append(r);log(r);continue
+   r={'sku':sku,'skipped':'C 가격대 견적' if credits/qty<bands[0][0] else '가격대 밖 견적','credits':credits,'quote_grades':qg};out.append(r);log(r);dead.add(sku);continue
   if str(to).lower()!=str(market).lower() or credits>qty*lim or spent+credits>plan['max_total_credits'] or spent+credits+sum(u.get('cost',0) for u in inv.get('units',[]))>plan['max_stock_cost']:
    r={'sku':sku,'skipped':'한도 검증 실패','credits':credits};out.append(r);log(r);continue
   tx=kit.pay(to,wei,p.get('data','0x'),role='shop');z=httpx.post(base+'/api/supply',headers=h,json={'quote':qb.get('quote'),'tx_hash':tx},timeout=20)
-  r={'sku':sku,'qty':qty,'status':'bought' if z.status_code<300 else 'paid_unconfirmed','tx_hash':tx,'credits':credits}
+  r={'sku':sku,'qty':qty,'status':'bought' if z.status_code<300 else 'paid_unconfirmed','tx_hash':tx,'credits':credits,'quote_grades':qg}
   try:r['grades']=[u.get('grade') for u in z.json().get('units',[])]   # the grade at purchase: the shelf's grade later is freshness, not the draw
   except Exception:pass
   out.append(r);log(r);got[sku]=got.get(sku,0)+qty
