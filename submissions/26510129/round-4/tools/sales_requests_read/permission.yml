@@ -1,10 +1,11 @@
 name: sales_requests_read
-description: 공개 장부에서 내 상점 거래와 최근 미충족 요청만 조회한다.
+description: 공개 원장을 페이지별로 읽고 내 정산과 미충족 요청을 조회하며 매출 장부에 중복 없이 기록한다.
 permission:
   network: [market.ourolabs.ai]
-  pay_limit: 0
-  timeout: 25
+  write: [logs/sales.jsonl]
+  identity: [shop]
+  timeout: 180
 logic: logic.py
 test: test.py
-version: 2
-replaces: sales_requests_read@1
+version: 3
+replaces: sales_requests_read@2

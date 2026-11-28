@@ -1,0 +1,10 @@
+name: sales_requests_read
+description: 공개 장부에서 내 상점 거래와 최근 미충족 요청만 조회한다.
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 25
+logic: logic.py
+test: test.py
+version: 2
+replaces: sales_requests_read@1
