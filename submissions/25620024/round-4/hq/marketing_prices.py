@@ -666,6 +666,8 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
                            "already_spent_6h": int(bought6), "this_plan": int(total), "shelf_can_bring_6h": int(servable), "cash_round_in_6h": int(cash_round + servable - total)}, "max_stock_cost": int(st.get("max_stock_cost", 600000)),
             "gap_seconds": 11, "held_by_ledger": sorted(held), "event_within_2h": bool(event), "depth": depth, "event_extra": extra,
             # safe mode (hq/lifeline.py): serving is broken and could not be put back; nothing is bought until it answers again
+            "shelf_hours": {i["sku"]: (catalog or {}).get(i["sku"], {}).get("shelf_hours") for i in items},   # supply: a B unit close to turning C is not bought
+            "min_b_frac": float(st.get("min_b_frac", 0.55)),
             "safe_mode": (root / "hq" / "safe_mode.json").exists(), "prebuy_on": bool(pb.get("on")), "prebuy_candidates": prebuy, "prebuy_day_spent": day_spent, "items": [] if (root / "hq" / "safe_mode.json").exists() else items}
 
 
