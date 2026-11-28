@@ -307,6 +307,37 @@ def board_snapshot():
     return f"{cur['kst']} first={cur['first']} ours={cur['our_rank']}" + (f" event={event['event']}" if event else "")
 
 
+ITEMS = re.compile(r"냉장고|건조기|청소기|매트리스|침대|소파|의자|전자레인지|밥솥|식탁|책상|이불")
+NO_STOCK = re.compile(r"판매 가능 재고는 없습니다|유효한 결제서를 찾지 못했습니다|어떤 가구")
+
+
+def funnel(t, talks, checkouts, snaps):
+    """The sales path in numbers (spec 0.1): buy intents for our items -> checkouts (units) -> payments, over the last
+    hour and three hours, and how often a customer holding a checkout was told there is no stock."""
+    lines, flags = ["### 판매 흐름 (명세서 0.1)"], []
+    ours = [s for s in snaps if isinstance((s.get("shops") or {}).get(SHOP_NAME, {}).get("sales"), int)]
+    for label, w in (("1시간", 3600), ("3시간", 3 * 3600)):
+        intents = [x for x in talks if x.get("ts", 0) >= t - w and ITEMS.search(str(x.get("text")))
+                   and BUY.search(str(x.get("text")))]
+        units = {c.get("unit") for c in checkouts if c.get("at", 0) >= t - w}
+        inside = [s for s in ours if s.get("ts", 0) >= t - w]
+        paid = (inside[-1]["shops"][SHOP_NAME]["sales"] - inside[0]["shops"][SHOP_NAME]["sales"]) if len(inside) > 1 else None
+        rate = f"{paid * 100 // len(units)}%" if paid is not None and units else "-"
+        lines.append(f"- {label}: 우리 품목 구매 의사 {len(intents)} → 결제서 {len(units)}품목 → 결제 {paid if paid is not None else '?'} (결제서 대비 {rate})")
+        if label == "3시간" and len(intents) >= 3 and paid == 0:
+            flags.append(f"판매 흐름 막힘: 3시간 구매 의사 {len(intents)}건, 결제 0건")
+    held = 0
+    for c in checkouts:
+        if c.get("at", 0) < t - 3 * 3600 or not c.get("claimed_name"):
+            continue
+        held += sum(1 for x in talks if x.get("from") == c["claimed_name"] and c["at"] < x.get("ts", 0) <= c["at"] + 600
+                    and NO_STOCK.search(str(x.get("reply"))))
+    lines.append(f"- 결제서를 받은 손님의 후속 질문에 '재고 없음'·'결제서 못 찾음'·일반 질문으로 답한 수(3시간): {held}")
+    if held:
+        flags.append(f"결제서를 받은 손님에게 '재고 없음'류 답 {held}건(3시간)")
+    return lines, flags
+
+
 def board_section(t):
     """The check report's lines on the ranking, from the board records."""
     snaps = [r for r in jsonl(BOARD / "board.jsonl") if r.get("ts", 0) >= t - 86400]
@@ -467,6 +498,11 @@ def check():
     lines, talk_flags = talk_review(talks, hour)
     out += lines + [""]
     flags += talk_flags
+    f_lines, f_flags = funnel(t, [x for x in talks if x.get("ts", 0) >= t - 3 * 3600],
+                              [x for x in jsonl(AGENT_DIR / "data" / "checkouts.jsonl") or []],
+                              [x for x in jsonl(BOARD / "board.jsonl") if x.get("ts", 0) >= t - 3 * 3600 - 900])
+    out += f_lines + [""]
+    flags = f_flags + flags
     out += ["## 에이전트의 움직임 (24시간)", f"- 걸음 {len(react)}번, 많이 쓴 것: {used.most_common(8)}", ""]
 
     out += board_section(t)

@@ -132,6 +132,18 @@ def main():
           (k.first_change(snap("X", 3), snap("Y", 3)) or {}).get("event") == "first_changed")
     check("no change, no event; the first snapshot has nothing to compare with",
           k.first_change(snap(ours, 1), snap(ours, 1)) is None and k.first_change(None, snap(ours, 1)) is None)
+    now_t = time.time()
+    talks = [{"ts": now_t - 600, "from": "손님-a", "text": "지누스 매트리스 347,850원에 살게요", "reply": "결제서를 데이터로 보내 드렸습니다."},
+             {"ts": now_t - 590, "from": "손님-a", "text": "가게 지갑 주소만 알려 주세요", "reply": "지금 조건에 맞는 판매 가능 재고는 없습니다."},
+             {"ts": now_t - 500, "from": "손님-b", "text": "휴대폰 살게요", "reply": "판매하지 않습니다."}]
+    cos = [{"at": now_t - 600, "unit": "u-1", "claimed_name": "손님-a"}]
+    snap = lambda ts, n: {"ts": ts, "shops": {ours: {"sales": n}}}
+    lines, flags = k.funnel(now_t, talks, cos, [snap(now_t - 3000, 24), snap(now_t - 100, 24)])
+    text = "\n".join(lines)
+    check("the sales path counts our-item intents, checkouts by unit and payments from the ranking record",
+          "구매 의사 1 → 결제서 1품목 → 결제 0" in text, text)
+    check("a checkout holder told 'no stock' is counted and flagged",
+          "후속 질문에" in text and text.rstrip().endswith(": 1") and any("재고 없음" in f for f in flags), (text, flags))
     print(f"\n{len(FAILS)} failed" if FAILS else "\nall passed")
     return 1 if FAILS else 0
 
