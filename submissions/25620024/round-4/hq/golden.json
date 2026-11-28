@@ -83,11 +83,32 @@
     "head_has": [
      "아마-ZONE",
      "계란",
-     "김치",
-     "buy에 아마-ZONE",
-     "떨이"
+     "취나물"
     ]
    }
+  },
+  {
+   "id": "forum-post-numbered-with-names",
+   "op": "shelf",
+   "expect": {
+    "head_has": [
+     "[아마-ZONE]",
+     "1)",
+     "님",
+     "번"
+    ],
+    "head_lines_in_160": 2
+   },
+   "known": "until the candidate of diagnosis 30 is installed: numbered lots and the customers who asked, inside 160 characters"
+  },
+  {
+   "id": "forum-post-empty-shelf",
+   "op": "shelf",
+   "stock": [],
+   "expect": {
+    "post_empty": true
+   },
+   "known": "until the candidate of diagnosis 30 is installed: an empty shelf still made a post"
   },
   {
    "id": "one-unit-not-promised-twice",

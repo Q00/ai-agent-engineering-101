@@ -77,6 +77,29 @@ def post_bell(root, now, app="http://127.0.0.1:8800"):
     return True
 
 
+def post_timer(root, market, name, now):
+    """The shelf post every five minutes, by code (owner 11-29). The kit holds the shop's token, so HQ does not post: it
+    writes a ticket (hq/post_ticket.json) and sends the shop its own A2A message carrying it; shopagent checks the ticket
+    and publishes (deskops.publish_shelf). No model is called. A 429 is that round skipped. Off until hq/post_timer.on exists."""
+    if not (root / "hq" / "post_timer.on").exists(): return None
+    import secrets, uuid
+    with urllib.request.urlopen(urllib.request.Request(f"{market}/api/shops", headers={"user-agent": "amazone-hq-town"}), timeout=20) as r: shops = json.load(r)
+    me = [s for s in (shops if isinstance(shops, list) else shops.get("shops", [])) if s.get("name") == name]
+    if not me: return "not on the shop list"
+    nonce = secrets.token_hex(8)
+    (root / "hq" / "post_ticket.json").write_text(json.dumps({"nonce": nonce, "ts": int(now)}), encoding="utf-8")
+    body = {"jsonrpc": "2.0", "id": 1, "method": "SendMessage", "params": {"message": {"messageId": uuid.uuid4().hex, "role": "ROLE_USER",
+            "parts": [{"text": f"[본사 재고 글] {nonce}"}], "metadata": {"from": "본사-게시"}}}}
+    req = urllib.request.Request(me[0]["url"].rstrip("/") + "/", data=json.dumps(body).encode(), headers={"content-type": "application/json", "A2A-Version": "1.0", "user-agent": "amazone-hq-town"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r: out = json.load(r)
+        task = out.get("result", {}).get("task") or out.get("result", {})
+        said = " ".join(p.get("text", "") for p in ((task.get("status") or {}).get("message") or {}).get("parts", []))
+    except Exception as e: said = f"{type(e).__name__}: {e}"
+    with open(root / "hq" / "post_timer.log", "a", encoding="utf-8") as f: f.write(json.dumps({"ts": int(now), "at": time.strftime("%m-%d %H:%M", time.gmtime(now + 9 * 3600)), "result": said[:120]}, ensure_ascii=False) + "\n")
+    return said
+
+
 def run(root, market, now=None):
     now = now or time.time()
     out = now_in_town(Path(root), market, now)
@@ -89,6 +112,10 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("--dir", required=True); ap.add_argument("--market", default="https://market.ourolabs.ai")
     ap.add_argument("--bell", action="store_true", help="only ring the manager for a shelf post, if one is due")
     a = ap.parse_args()
-    if a.bell: raise SystemExit(0 if post_bell(Path(a.dir), time.time()) else 0)
+    ap2 = None
+    if a.bell:                                            # the five-minute timer when it is on; else the 15-minute call to the manager
+        if (Path(a.dir) / "hq" / "post_timer.on").exists(): print(post_timer(Path(a.dir), a.market, "아마-ZONE", time.time()))
+        else: post_bell(Path(a.dir), time.time())
+        raise SystemExit(0)
     o = run(a.dir, a.market)
     print(o["at"], o["in_town"], [(f["family"], f["people_now"], f["in_stock_here"], f["our_past_buyers"]) for f in o["families"][:12]])

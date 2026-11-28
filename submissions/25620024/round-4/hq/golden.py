@@ -17,6 +17,7 @@ RUNNER = "/home/market/r4kit/market-kit/forge_runner.py"
 PY = "/home/market/ai-agent-engineering-101/.venv/bin/python"
 HARNESS = r'''import time, json
 G = json.loads(@@GOLDEN@@)
+CUR = [None]                                            # a case's own shelf (stock: []), else the fixed one
 RUN = [str(time.time_ns())]                             # fresh unit ids for every case: one case's reservation must not hide the unit from the next
 
 
@@ -26,7 +27,7 @@ class Resp:
     def json(self):
         now = time.time()
         return {'units': [{'unit': f"{u['id']}-{RUN[0]}", 'sku': u['sku'], 'name': u['name'], 'list_price': u['list_price'], 'cost': u['cost'],
-                           'grade': u['grade'], 'expires_at': now + u['hours'] * 3600, 'cert': 'c'} for u in G['stock']],
+                           'grade': u['grade'], 'expires_at': now + u['hours'] * 3600, 'cert': 'c'} for u in (CUR[0] if CUR[0] is not None else G['stock'])],
                 'restock': {'opens_at': now + 600}}
 
 
@@ -54,7 +55,7 @@ def test(run, kit):
     out = []
     try:
         for c in G['cases']:
-            m.clear(); m.update(c.get('model') or {})
+            m.clear(); m.update(c.get('model') or {}); CUR[0] = c.get('stock')
             if not c.get('same_world'): RUN[0] = str(time.time_ns())   # same_world: the shelf and the reservations of the case before
             t0, why, d, reply, e = time.time(), [], {}, '', c['expect']
             try:
@@ -70,6 +71,8 @@ def test(run, kit):
                         why += [f'skill name over {e["card"]["name_chars"]} characters: {k.get("name")}' for k in card.get('skills') or [] if e['card'].get('name_chars') and len(str(k.get('name'))) > e['card']['name_chars']]
                         why += [f'skill description repeats its name: {k.get("name")}' for k in card.get('skills') or [] if str(k.get('name')) in str(k.get('description'))]
                     why += [f'the first 160 characters lack "{w}"' for w in e.get('head_has', []) if w not in post[:160]]
+                    if e.get('post_empty') and post: why.append('a post for an empty shelf')
+                    if e.get('head_lines_in_160') and len('\n'.join(post.split('\n')[:e['head_lines_in_160']])) > 160: why.append(f"the first {e['head_lines_in_160']} lines are over 160 characters")
                     raise StopIteration
                 hist = []
                 for text in c.get('turns') or [c['text']]:   # turns: one conversation, the same task; the last answer is judged
@@ -113,7 +116,9 @@ def run(root, tools=None):
         for d in ("data", "hq"):                          # what the tools read (prices, policy, care notes); no key, no log, no book
             (tmp / d).mkdir()
             for f in (root / d).glob("*.json"):
-                if f.stat().st_size < 2_000_000: shutil.copy(f, tmp / d / f.name)
+                # 11-29 06:50: the forum-post case read the live demand radar, kimchi moved out of the first line, golden
+                # failed and lifeline called a serving fault (safe mode for five minutes). The test brings its own world.
+                if f.stat().st_size < 2_000_000 and f.name not in ("demand_radar.json", "town_now.json", "post_ticket.json", "leads.json"): shutil.copy(f, tmp / d / f.name)
         for f in ("policy.json", "card.json"):
             if (root / f).exists(): shutil.copy(root / f, tmp / f)
         seed, now = json.loads((root / "hq" / "golden.json").read_text(encoding="utf-8")).get("seed") or {}, time.time()
