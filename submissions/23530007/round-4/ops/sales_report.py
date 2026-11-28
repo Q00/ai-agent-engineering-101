@@ -86,12 +86,13 @@ def build(cfg, now=None):
         tot = w["our_big"] + w["kiro"] + w["other_big"]
         return w["our_big"] / tot if tot else 0.0
 
-    # 11-28 14:30 owner: "판매 점유율은 괜찮아 우리 상점에 자주오게 만드는거야" - visits are the goal: distinct people who
-    # wrote to us in each window, and how many of them had written before (returning)
+    # 11-28 14:30 owner: "최근 3시간 동안 우리 상점을 들른 사람의 수와 자주 들르는 사람의 수 … 다양하게 와야 가전을
+    # 팔지": per 3 hours, distinct people who wrote to us, how many were new to us in 24 h, how many came once and how
+    # many 3+ times (a visit = a 15-minute slot), next to the distinct customers who ordered anywhere in the market
     def visits(t0, t1):
-        who, seen_before = set(), set()
+        ses, before = {}, set()
         try:
-            for line in (cfg["dir"] / "state" / "replies.jsonl").read_text(encoding="utf-8", errors="ignore").splitlines()[-30000:]:
+            for line in (cfg["dir"] / "state" / "replies.jsonl").read_text(encoding="utf-8", errors="ignore").splitlines()[-40000:]:
                 try:
                     r = json.loads(line)
                 except ValueError:
@@ -99,19 +100,29 @@ def build(cfg, now=None):
                 w, t = r.get("who"), float(r.get("t") or 0)
                 if not w or str(w).startswith(("probe", "test")):
                     continue
-                if t < t0:
-                    seen_before.add(w)
-                elif t < t1:
-                    who.add(w)
+                if t0 - 86400 <= t < t0:
+                    before.add(w)
+                elif t0 <= t < t1:
+                    ses.setdefault(w, set()).add(int(t // 900))
         except OSError:
             pass
-        return len(who), len(who & seen_before)
+        return {"people": len(ses), "new": sum(1 for w in ses if w not in before),
+                "once": sum(1 for v in ses.values() if len(v) == 1), "often": sum(1 for v in ses.values() if len(v) >= 3)}
 
-    v_cur, r_cur = visits(now - WIN_H * 3600, now)
-    v_prev, _ = visits(now - 2 * WIN_H * 3600, now - WIN_H * 3600)
+    def market_people(t0, t1):
+        db2 = sqlite3.connect(f"file:{cfg['state_dir']}/market.db?mode=ro", uri=True)
+        try:
+            return len({json.loads(x).get("buyer") for (x,) in db2.execute(
+                "select data from ledger where kind='order' and ts>=? and ts<?", (t0, t1))} - {None})
+        finally:
+            db2.close()
+
+    vc, vp = visits(now - 3 * 3600, now), visits(now - 6 * 3600, now - 3 * 3600)
+    mc = market_people(now - 3 * 3600, now)
     hhmm = time.strftime("%H:%M", time.gmtime(now + KST))
     lines = [f"[판매 보고 {hhmm}, 최근 {WIN_H}시간 / 그 전 {WIN_H}시간]",
-             f"찾아온 손님: {v_cur}명 (전 {v_prev}명) · 그중 다시 온 손님 {r_cur}명",
+             f"최근 3시간 들른 손님: {vc['people']}명 (그 전 3시간 {vp['people']}명) · 시장에서 주문한 손님 {mc}명 · "
+             f"24시간 안 처음 온 손님 {vc['new']}명 · 1번만 {vc['once']}명 · 3번 이상 {vc['often']}명",
              f"식품: {cur['our_food']}건 {cur['our_food_rev']:,}원 (전 {prev['our_food']}건) · 시장 점유 {share(cur):.0%} (전 {share(prev):.0%}) · 진열 {food_units}개",
              f"가전·가구: {cur['our_big']}대 {cur['our_big_rev']:,}원 (전 {prev['our_big']}대) · Kiro {cur['kiro']}건 · 점유 {bigshare(cur):.0%}"
              + (f" · 팔린 것 " + ", ".join(f"{k} {v}" for k, v in items.most_common(5)) if items else ""),
