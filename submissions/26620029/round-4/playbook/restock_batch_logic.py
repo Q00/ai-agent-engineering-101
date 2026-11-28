@@ -123,6 +123,8 @@ def run(args, kit):
         if st != 402 or not q.get("quote"): out.append({"sku": sku, "status": "no_quote", "http": st}); continue
         total, n = int(q["total"]), len(q.get("units") or []) or qty
         grades = [str(u.get("grade")).upper() for u in (q.get("units") or []) if isinstance(u, dict) and u.get("grade")]
+        if sku in (args.get("a_only") or cj.get("a_only", [])) and any(g != "A" for g in grades):   # 11-28 14:20 user: the vacuum test only in A grade
+            out.append({"sku": sku, "status": "not_a", "grades": grades}); continue
         if "C" in grades:   # customers pass over C grade (11-26 13:00): the quote shows each unit's grade before we pay
             out.append({"sku": sku, "status": "grade_c", "grades": grades}); continue   # not paid: the quote lapses
         sh = c.get("shelf_hours") or 0

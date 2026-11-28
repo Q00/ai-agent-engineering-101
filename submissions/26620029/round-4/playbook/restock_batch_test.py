@@ -20,6 +20,9 @@ def test(run, kit):
     assert [b["sku"] for b in ro["bought"] if b["status"] == "bought"] == ["C"], ro   # over the cap: only the sold-out seller
     rb = run({"candidates": cands, "_sim": {"inventory": over, "quotes": [(402, {"quote": "qb", "total": 3000, "units": ["b"], "pay": pay})], "sold12": {"C": 4}, "boost": {"force": True, "max_units": 120, "bonus": 1}}}, kit)
     assert rb["bought"] and rb["bought"][0]["sku"] == "A", rb   # boost: 100 units < 120, normal mode (A first), not only sold-out sellers
+    qa = [(402, {"quote": "qa", "total": 119000, "units": [{"unit": "h1", "grade": "B", "expires_at": None}], "pay": pay})]
+    ra = run({"candidates": [{"sku": "H", "name": "청소기", "list_price": 195010, "shelf_hours": None}], "keep": {"H": 1}, "a_only": ["H"], "_sim": {"inventory": inv, "quotes": qa}}, kit)
+    assert ra["bought"] and ra["bought"][0]["status"] == "not_a", ra   # A grade only (11-28 14:20)
     closed = run({"candidates": cands[1:2], "_sim": {"inventory": inv, "quotes": [(429, {"wait": 300})]}}, kit)
     assert closed["window_closed"] and closed["wait"] == 300
     many = {"balance": 4000000, "units": [{"sku": "Z", "unit": f"u{i}"} for i in range(75)]}
