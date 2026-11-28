@@ -142,7 +142,7 @@ def main():
                 "other SKUs are sold off and not rebought. Grade is freshness (life left / shelf life: A 0.8, B 0.45, below is C), so a unit that "
                 "waits loses its grade. Buying more is not an option the owner will take; faster turnover, service and C clearance are.") if st_.get("focus_skus") else "no focus list"
     todo = [t.get("what", "")[:120] for t in jl(root / "hq" / "hq_todo.jsonl", 20) if not t.get("done")]
-    try: radar = [{k: r.get(k) for k in ("family", "kind", "people_24h", "people_6h", "last_3h", "prev_3h", "market_units", "our_units", "market_sales_24h", "trial", "said")}
+    try: radar = [{k: r.get(k) for k in ("family", "kind", "people_24h", "people_6h", "last_3h", "prev_3h", "market_units", "our_units", "market_sales_24h", "mismatch", "trial", "said")}
                   for r in json.loads((root / "hq" / "demand_radar.json").read_text(encoding="utf-8")).get("families", [])[:8]]
     except (OSError, ValueError): radar = []
     prompt = (

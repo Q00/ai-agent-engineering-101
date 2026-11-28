@@ -73,6 +73,9 @@ def wants(text):
     return out
 
 
+SPEC = ("소량", "소포장", "낱개", "1L", "1리터", "한 팩", "한팩", "작은", "미니", "1인")
+
+
 def radar(root, market, name, events, now):
     """hq/demand_radar.json: what the customers' forum asks for, by family, beside what the market holds (rules only).
     Owner 11-28: the forum is where the assortment changes first; following other shops is late. Per family: different
@@ -81,7 +84,9 @@ def radar(root, market, name, events, now):
     public sales in 24 h. 'trial' is filled when a family passes the owner's line for a trial; nothing is bought here."""
     fam = {}
     for e in events:
-        f = fam.setdefault(e["family"], {"who24": set(), "who6": set(), "nostock": set(), "last3": 0, "prev3": 0, "said": e["said"], "ts": 0})
+        f = fam.setdefault(e["family"], {"who24": set(), "who6": set(), "nostock": set(), "last3": 0, "prev3": 0, "said": e["said"], "ts": 0, "spec": {}})
+        for w in SPEC:                                    # the size the customer asked for: milk is on 41 shelves, as 24-packs
+            if w in e["said"]: f["spec"][w] = f["spec"].get(w, 0) + 1
         age = now - e["ts"]
         f["who24"].add(e["who"])
         if age < 6 * 3600: f["who6"].add(e["who"])
@@ -97,7 +102,7 @@ def radar(root, market, name, events, now):
         for sku, n in (sh.get("stock") or {}).items():
             held[sku] = held.get(sku, 0) + int(n)
             if sh.get("name") == name: ours[sku] = int(n)
-    sold, price = {}, {}
+    sold, price, s3 = {}, {}, {}
     try:                                                  # the market's public sales, 24 hours (sealed settlements carry no SKU)
         after = max(0, int(json.loads((root / "hq" / "market_state.json").read_text(encoding="utf-8")).get("after", 0)) - 4000)
         for _ in range(10):
@@ -107,6 +112,7 @@ def radar(root, market, name, events, now):
                 d = x.get("data") or {}
                 if x.get("kind") == "settle" and d.get("sku") and x.get("ts", 0) > now - 24 * 3600:
                     sold[d["sku"]] = sold.get(d["sku"], 0) + 1; price.setdefault(d["sku"], []).append(d.get("amount") or 0)
+                    if x["ts"] > now - 6 * 3600: s3.setdefault(d["sku"], [0, 0])[0 if x["ts"] > now - 3 * 3600 else 1] += 1
             if len(rows) < 500: break
             after = rows[-1]["seq"]
     except Exception:
@@ -123,10 +129,16 @@ def radar(root, market, name, events, now):
         # what the market already sells first: by price alone the word 두부 picked a tofu snack and 우유 a milk-cream bun (11-28)
         units = sum(held.get(c["sku"], 0) for c in cands)
         n24, n6 = len(v["who24"]), len(v["who6"])
-        short = units < n24 or len(v["nostock"]) >= 3
+        sales = sum(sold.get(c["sku"], 0) for c in cands)
+        # 11-28 (diagnosis 22-2): '3 customers met an empty shelf' passed every family. Short supply: fewer units in the market
+        # than customers asking, and half of them sold in a day. Mismatch: many ask, the shelves are full, hardly anybody buys:
+        # the catalog does not hold what they ask for (milk: 62 customers, 41 units, 4 sold; the smallest pack is 24 x 200 ml).
+        short = units < n24 and sales >= 0.5 * units
+        mismatch = n24 >= 8 and units >= 10 and sales <= 0.1 * n24
         row = {"family": f, "kind": "kitchen" if kitchen else "food", "people_24h": n24, "people_6h": n6, "no_stock_people": len(v["nostock"]),
-               "last_3h": v["last3"], "prev_3h": v["prev3"], "said": v["said"],
-               "market_units": units, "our_units": sum(ours.get(c["sku"], 0) for c in cands), "market_sales_24h": sum(sold.get(c["sku"], 0) for c in cands),
+               "last_3h": v["last3"], "prev_3h": v["prev3"], "said": v["said"], "mismatch": mismatch, "spec_words": v["spec"],
+               "skus": {c["sku"]: s3.get(c["sku"], [0, 0]) for c in cands},   # market sales, last 3 h and the 3 h before (the buy plan's demand_drop)
+               "market_units": units, "our_units": sum(ours.get(c["sku"], 0) for c in cands), "market_sales_24h": sales,
                "candidates": [{"sku": c["sku"], "name": str(c.get("name"))[:40], "list_price": c.get("list_price"), "kind": c.get("kind"),
                                "shelf_hours": c.get("shelf_hours"), "market_units": held.get(c["sku"], 0), "sales_24h": sold.get(c["sku"], 0),
                                "median_price_24h": sorted(price[c["sku"]])[len(price[c["sku"]]) // 2] if price.get(c["sku"]) else None} for c in cands[:4]]}
@@ -143,12 +155,13 @@ def radar(root, market, name, events, now):
             c = ok[0]; row["margin_est"] = int(c["median_price_24h"] * 0.97 * 0.99 - 210 - (c["list_price"] or 0) * 0.48 - 103)
             row["passes"]["margin"] = row["margin_est"] >= 400
         row["passes"]["price"] = bool(ok)
-        row["trial"] = ok[0]["sku"] if all(row["passes"].values()) and not row["our_units"] else None
+        row["trial"] = ("held" if f in (pol.get("radar_held") or []) else None if mismatch else
+                        ok[0]["sku"] if all(row["passes"].values()) and not row["our_units"] else None)
         out.append(row)
     out.sort(key=lambda r: (-r["people_24h"], -r["people_6h"]))
     (root / "hq" / "demand_radar.json").write_text(json.dumps({"updated": int(now), "at": time.strftime("%m-%d %H:%M", time.gmtime(now + 9 * 3600)),
         "by": "HQ 리뷰팀 (rules): customers' forum posts in 24 h beside the market's stock and public sales", "families": out}, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"[review team] radar: {len(out)} families; trial candidates {[(r['family'], r['trial']) for r in out if r['trial']]}")
+    print(f"[review team] radar: {len(out)} families; trial candidates {[(r['family'], r['trial']) for r in out if r['trial'] and r['trial'] != 'held']}")
 
 
 def main():

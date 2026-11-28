@@ -440,6 +440,18 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
             if ts > now - 6 * 3600 and _g != "C": s6all[sk] = s6all.get(sk, 0) + 1
     except (OSError, ValueError):
         pass
+    # demand_drop (11-28, diagnosis 22-2): kimchi was 'may buy' while the forum asked for it 4 times in three hours against 13.
+    # A focus SKU whose family's forum asks AND whose market sales both fell under 40% of the three hours before is not
+    # bought this window. Like the judgment it holds only while an A/B unit is on the shelf (the owner: no new bottleneck).
+    drop = {}
+    try:
+        rad = json.loads((root / "hq" / "demand_radar.json").read_text(encoding="utf-8"))
+        for r in rad["families"] if rad.get("updated", 0) > now - 3600 else []:
+            for sk, (l3, p3) in (r.get("skus") or {}).items():
+                if r["prev_3h"] >= 5 and r["last_3h"] < 0.4 * r["prev_3h"] and p3 and l3 < 0.4 * p3:
+                    drop[sk] = f'forum {r["last_3h"]} against {r["prev_3h"]}, market sales {l3} against {p3} (three hours, the three before)'
+    except (OSError, ValueError, KeyError):
+        pass
     if focus: cap_window = int(st.get("max_per_window", 100000))
     for sku in focus:
         t, mine = by_sku.get(sku), ours.get(sku) or {}
@@ -454,6 +466,9 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         empty = have.get(sku, 0) <= 0
         judgment[sku] = {"bought_6h": b6.get(sku, 0), "sold_6h": s6all.get(sku, 0), "target": target, "ab_on_shelf": have.get(sku, 0),
                          "verdict": "one unit: no A/B left" if over >= target and empty else "hold" if over >= target else "may buy"}
+        if sku in drop and not empty:
+            judgment[sku]["verdict"] = "hold: demand_drop"
+            skipped[sku] = f"demand_drop: {drop[sku]}"; continue
         if over >= target and empty: target = 1
         elif over >= target:
             skipped[sku] = f'judgment: bought {b6.get(sku, 0)} and sold {s6all.get(sku, 0)} in six hours; it is not short, it is not selling'; continue
