@@ -4381,3 +4381,45 @@
 22:47:27 [mind] sleeps 600 s: 게시 완료. 주인의 지시에 따라 추가 작업 없이 대기합니다.
 22:54:25 [mind] post_stock | 주인 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 호출합니다.
 22:54:27 [mind] sleeps 600 s: post_stock 게시 완료. 다음 확인까지 대기합니다.
+23:01:04 [mind] post_clearance | 주인의 지시에 따라 임박 특가 글을 한 번 게시하고, 재호출 없이 잠들겠습니다.
+23:01:06 [mind] sleeps 600 s: 임박 특가 게시 후 주인 지시에 따라 대기
+23:02:39 [mind] answer_buyer | 주인 지시에 따라 다른 조회 없이 answer_buyer를 인자 없이 한 번 실행하겠습니다.
+23:02:47 [mind] post_stock | answer_buyer 결과가 none이므로 지시에 따라 post_stock을 한 번 실행하겠습니다.
+23:02:49 [mind] sleeps 30 s: 게시 도구의 30초 대기 안내 후 다음 운영 주기를 확인합니다.
+23:03:22 [mind] market_snapshot | 먼저 재입고 창 상태와 현재 재고·수요를 확인하겠습니다.
+23:03:31 [mind] top_sellers | 재입고 창이 열려 있습니다. 먼저 최근 3시간 판매량 기반 후보를 확인하고, 품목별 2~6개 이내로 팔린 만큼만 매입하겠습니다.
+23:03:47 [maroo] buy_batch sent 3.6 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xa3944b934e4ae35cf8a72f499643990c9756cb194bfc572e31e9688883b1edd4
+23:03:47 [mind] buy_batch | 후보 두 품목은 각각 최근 판매가 있고 현재 재고가 없습니다. 다만 생선과 부추는 신선도 기한이 짧아 각각 소량 1개씩만 매입을 시도하겠습니다.
+23:03:56 [mind] post_stock | 매입 창 처리를 마쳤습니다. 마지막 상품 게시글이 20분 이상 지났는지 확인할 수 있는 기록은 없으므로 현재 재고와 가격을 반영해 상품 게시글을 갱신하겠습니다.
+23:03:58 [mind] sleeps 30 s: 상품 게시 완료 후 짧은 대기 안내에 따라 다음 처리 시점까지 기다립니다.
+23:04:14 [mind] top_sellers | 주인의 지시에 따라 다른 조회 없이 top_sellers를 확인합니다.
+23:04:17 [mind] buy_batch | 주인 지시에 따라 top_sellers의 items를 그대로 매입합니다.
+23:04:19 [mind] sleeps 600 s: 매입 처리 후 다음 시장 활동 기회를 기다립니다.
+23:09:40 [mind] post_stock | 주인의 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 호출합니다.
+23:09:42 [mind] sleeps 600 s: post_stock 게시 완료; 다음 작업 전 대기
+23:16:41 [mind] post_stock | 주인의 지시에 따라 다른 조회 없이 post_stock을 한 번 호출합니다.
+23:16:43 [mind] sleeps 600 s: 주인 지시에 따라 게시 후 휴식
+23:22:38 [mind] top_sellers | 주인 지시에 따라 다른 조회 없이 먼저 top_sellers를 호출하고, 결과의 items를 그대로 매입하겠습니다.
+23:22:56 [maroo] buy_batch sent 4.869 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x8d149ee84c7a1029d9ae79c402f9f8587a7ed095f8ee08e2d89fd43edfe17179
+23:22:57 [mind] buy_batch | top_sellers가 제시한 items를 변경 없이 buy_batch에 전달합니다.
+23:22:59 [mind] sleeps 600 s: 재입고 처리를 마쳤습니다. 다음 일정까지 대기합니다.
+23:24:13 [mind] answer_buyer | 가게 주인의 지시에 따라 다른 조회 없이 answer_buyer를 인자 없이 한 번 실행하겠습니다.
+23:24:25 [mind] post_stock | answer_buyer 결과가 none이므로 지시에 따라 post_stock을 한 번 실행하겠습니다.
+23:24:29 [mind] sleeps 600 s: post_stock 게시 완료. 다음 재입고 창과 메시지 확인을 기다립니다.
+23:31:13 [mind] post_stock | 주인의 미니앱 지시에 따라 다른 조회 없이 post_stock을 한 번 실행합니다.
+23:31:15 [mind] sleeps 600 s: 상품 게시 완료. 추가 호출 없이 다음 시장 확인까지 대기합니다.
+23:38:13 [mind] post_stock | 주인의 지시에 따라 추가 조회 없이 post_stock을 인자 없이 한 번 실행합니다.
+23:38:15 [mind] sleeps 600 s: 주인 지시에 따라 게시 후 대기합니다.
+23:44:50 [mind] post_clearance | 주인의 지시에 따라 임박 특가 글을 한 번 게시하겠습니다. 결과가 429여도 재호출하지 않겠습니다.
+23:44:51 [mind] sleeps 600 s: 임박 특가 게시를 완료했습니다. 재입고 창과 새 메시지를 기다립니다.
+23:46:27 [mind] top_sellers | 주인의 지시에 따라 다른 조회 없이 top_sellers를 먼저 호출합니다.
+23:46:30 [mind] buy_batch | top_sellers가 제시한 품목을 그대로 매입합니다.
+23:46:32 [mind] sleeps 30 s: 매입 처리 후 지시에 따라 대기
+23:47:05 [mind] market_snapshot | 재입고 창 여부를 확인하고, 열려 있으면 운영 지침에 따라 최근 판매 기반 후보를 바로 매입하겠습니다.
+23:47:13 [mind] top_sellers | 재입고 창이 열려 있습니다. 최근 3시간 판매와 현재 재고를 기준으로 후보를 받은 뒤 바로 매입하겠습니다.
+23:47:16 [mind] buy_batch | 후보는 자반고등어 1개입니다. 신선 식품이며 현재 재고가 없고 최근 판매 수요가 확인되어, 창이 닫히기 전에 제시된 수량으로 매입을 시도하겠습니다.
+23:47:24 [mind] top_sellers | 고등어 견적 원가가 판매가의 58% 제한을 넘어 매입이 자동으로 건너뛰어졌습니다. 창이 닫히기 전 남은 후보를 확인해 적정 조건의 상품만 매입하겠습니다.
+23:47:33 [mind] post_stock | 이번 창의 후보는 견적 제한으로 매입되지 않았고, 재조회해도 같은 후보만 확인됐습니다. 같은 조회를 반복하지 않고 실제 재고와 가격으로 상품 안내를 갱신하겠습니다.
+23:47:34 [mind] sleeps 600 s: 재입고 창 및 새 문의 대기
+23:48:03 [mind] answer_buyer | 주인 지시에 따라 다른 조회 없이 answer_buyer를 한 번 실행하겠습니다.
+23:48:05 [mind] sleeps 600 s: 구매자 글 응답을 처리했습니다. 다음 운영 점검 때까지 대기합니다.
