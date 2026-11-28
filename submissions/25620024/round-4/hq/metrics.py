@@ -119,6 +119,13 @@ def main():
     h1 = window(visits, sales, market, None, now - 3600, now)
     h6 = window(visits, sales, market, None, now - 6 * 3600, now)
     h6["lost"] = lost(visits, sales, now - 6 * 3600, now)
+    # Sales under cost in six hours (owner 11-29: only where not selling loses more). checkout writes cost and below_cost on
+    # the quote line; a sale is matched to that buyer's quote of the same price in the ten minutes before it. loss = cost -
+    # price; recovered = the price, which an expired unit would not have brought at all.
+    bc = [q for q in jl(root / "data" / "book.jsonl") if q.get("type") == "quote" and q.get("below_cost") and float(q.get("ts") or 0) > now - 6 * 3600 - 600]
+    hit = [q for q in bc if any(str(s.get("buyer")) == str(q.get("from")) and int(float(s.get("amount") or -1)) == int(float(q.get("price") or -2))
+                                and 0 <= float(s.get("ts") or 0) - float(q["ts"]) <= 600 and float(s.get("ts") or 0) > now - 6 * 3600 for s in sales)]
+    h6["below_cost_sales"], h6["below_cost_loss"], h6["below_cost_recovered"] = len(hit), sum(int(float(q["cost"])) - int(float(q["price"])) for q in hit), sum(int(float(q["price"])) for q in hit)
     prev5 = window(visits, sales, market, None, now - 6 * 3600, now - 3600)
     hours = [window(visits, sales, market, None, now - (k + 1) * 3600, now - k * 3600) for k in range(1, 6)]
     med = lambda key: sorted(h[key] for h in hours)[2]    # the middle hour of the five before: one market-day hour does not move it

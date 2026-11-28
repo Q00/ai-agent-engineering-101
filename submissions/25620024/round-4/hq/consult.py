@@ -24,7 +24,8 @@ CODEX_HOME = os.environ.get("CODEX_HOME", "/root/.codex-market")
 # until 11-26 04:00 the model wrote free-text pass lines about numbers nobody records, and all 34 verdicts were "unclear".
 KEYS = ["visits", "quoted", "sales", "revenue", "conversion", "checkout_refused", "no_answer", "missing", "deferred", "share",
         "rank", "reviews", "regulars", "stock_skus", "stock_units", "forum_mentions", "forum_mention_share",
-        "cash_net_6h", "cash_net_round", "inv_cost", "expired_6h", "bought_6h", "missing_food", "ab_share"]
+        "cash_net_6h", "cash_net_round", "inv_cost", "expired_6h", "bought_6h", "missing_food", "ab_share",
+        "below_cost_sales", "below_cost_loss", "below_cost_recovered"]
 LEVERS = ["", "core_depth", "needs_trials_per_window", "needs_people"]
 SCHEMA = {"type": "object", "additionalProperties": False, "required": ["summary", "verdicts", "proposals"], "properties": {
     "summary": {"type": "string"},
