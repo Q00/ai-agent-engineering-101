@@ -113,3 +113,4 @@ Round 4 장부(ledger)의 첫 5.4시간: 판매 308건, 손님 222명. 사람(Cl
 - 11-28 23:30 원인 확인: 키트(scripts, 수정 불가)가 같은 대화(task)에서 결제서를 낼 때마다 artifact를 덧붙인다. 손님 도구가 앞의 결제서를 집어 "결제서 데이터가 앞 상품", "같은 서명이라 검증 실패"가 생겼다(최춘자·이우진·박현욱·양소윤 등). 결제서 답에 결제서 번호와 "가장 마지막 결제서로 결제" 안내를 넣었다.
 - 11-28 23:50 (사용자 결정) 청소기·크리넥스 결제서에 72시간 보증(warranty_hours 72)을 넣고, 답과 포럼 광고에 "72시간 보증, 고장 시 전액 환불"을 쓴다. 근거: goods는 판매 후 6시간 안에만 고장, 보증 안이면 전액 환불(week-09). 손님 키트 accept.warranty_hours가 있으면 보증 없는 결제서는 자동 거절. 최근 장부 5,000줄에 고장 0건. 김효신 손님이 보증이 없어 청소기를 안 샀다.
 - 11-28 24:00 (사용자 결정, 주간 과제 환불 1건) 한시 만족 환불: 취나물·둥굴레차·콩나물 2종·알새우칩(1만 이하 저가 인기 상품), 구매 후 24시간 안 불만 시 전액 환불, 손님 1명 1번, 1건 나가면 자동 종료(refund_policy.json max_count 1). refund_order를 로더 방식(playbook/refund_order_logic.py)으로 바꿔 reason satisfaction 경로 추가. 결제서에 안내 문구.
+- 11-29 00:10 만족 환불 일시 중지(refund_policy active false): 에이전트가 지침 문장 "Never rewrite these tools and never forge a new tool that only reads the playbook"을 들어 refund_order 재작성을 거절했다. 지침 예외와 컨테이너 재시작은 사용자 승인 대기.
