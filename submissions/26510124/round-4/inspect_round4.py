@@ -29,8 +29,9 @@ names=['debugger_agent.py','management_app.py','operations_view.py','logs/debugg
        'logs/agent-kit.log','logs/forge.jsonl','logs/react.jsonl','logs/tool-safety.jsonl','logs/app.jsonl',
        'logs/model-health.jsonl','observation_refresh.py',
        '.local/observation-refresh.json','logs/observation-refresh.jsonl',
-       'customer_repairs.py','.local/customer-repairs.json','logs/customer-repairs.jsonl']
-for folder in ('.local/debugger','tools','state/shop','.local/tool-safety','.local/safety-cases'):
+       'customer_repairs.py','.local/customer-repairs.json','logs/customer-repairs.jsonl',
+       'quote_rotation.py','strategy/sale_reference.py','.local/quote-rotation.jsonl']
+for folder in ('.local/debugger','tools','state/shop','.local/tool-safety','.local/safety-cases','.local/rejected-quotes'):
  for p in (root/folder).rglob('*'):
   if p.is_file() and p.suffix in ('.py','.json','.yml','.jsonl'):
    names.append(p.relative_to(root).as_posix())

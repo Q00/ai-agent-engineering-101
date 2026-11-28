@@ -272,7 +272,11 @@ class ShopFlow:
                                     'reason':'Observation failure is not SKU rejection; refresh before re-evaluating the same unexpired quote.'}
                         return {'step':'evaluate','action':'shop_quote_evaluate','args':{},
                                 'reason':'Re-evaluate the SAME quote after fresh observations; price and payment limits remain.'}
-                return {'wait': quote['remaining_seconds'] + 1, 'reason': 'Actual quote rejected; wait for expiry before another lot.'}
+                from quote_rotation import replaceable
+                if replaceable(self.root,context,now):
+                    next_step=self.next_quote(context,state,now,exclude={quote['sku']})
+                    if next_step:return next_step
+                return {'wait': quote['remaining_seconds'] + 1, 'reason': 'Actual quote rejected; preserve it until safe replacement or expiry.'}
             if quote.get('evaluation_quote') != qid:
                 raw = read(self.root/'state/shop/evidence_raw.json', {})
                 at = raw.get('ledger_observed_at', 0)
@@ -293,6 +297,12 @@ class ShopFlow:
         if not isinstance(saved, dict): return None
         if saved.get('status') in ('requesting', 'uncertain'):
             return None  # Preserve and reconcile the existing intent, never replace it.
+        return self.next_quote(context,state,now)
+
+    def next_quote(self,context,state,now,exclude=()):
+        analysis=context.get('inventory_analysis',{})
+        analyst=context.get('analyst_plan')
+        batch=context.get('validation_batch',{})
         pilot = analysis.get('sales_first') or {}
         initial = analysis.get('initial_stock') or {}
         if (pilot.get('name') != 'pilot' or pilot.get('remaining_spend_credits', 0) <= 0
@@ -310,7 +320,8 @@ class ShopFlow:
                   and row.get('reason') not in RETRYABLE_EVALUATIONS
                   and not self.revised_plan(row,analyst)
                   and not (batch.get('enabled') and row.get('window')!=window)}
-        candidates = [c for c in context.get('quote_candidates', []) if c['sku'] not in used and c['sku'] not in rejected]
+        candidates = [c for c in context.get('quote_candidates', [])
+                      if c['sku'] not in used and c['sku'] not in rejected and c['sku'] not in exclude]
         if not candidates: return {'wait':60,'reason':'No untried eligible plan target; respect rejected-SKU cooldown'}
         return {'step': 'quote', 'action': 'shop_supply_quote', 'args': {'sku': candidates[0]['sku']},
                 'window': window, 'deadline':timing.get('closes_at_local', now+timing.get('seconds_until_close',180)), 'reason': 'Unpriced verified demand: get one no-payment quote despite zero pre-evaluation payable budget.'}
