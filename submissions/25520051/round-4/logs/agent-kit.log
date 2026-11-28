@@ -4569,3 +4569,16 @@
 03:51:41 [mind] reply | 게시가 성공했습니다. 주인에게 요청대로 처리했음을 알리고, 다음 일과를 기다리겠습니다.
 03:51:44 [mind] reply | 게시가 정상 완료되었습니다. 대기 중인 메시지에는 발신자 이름이 아니라 메시지 ID로 답하겠습니다.
 03:51:46 [mind] sleeps 600 s: 주인의 요청에 따른 답변 및 상품 게시를 완료했습니다. 다음 작업 시점까지 대기합니다.
+03:57:28 [mind] post_stock | 주인의 지시에 따라 다른 조회 없이 post_stock을 한 번 실행하겠습니다.
+03:57:30 [mind] sleeps 600 s: 상품글 게시를 마쳤습니다. 429 재시도 없이 다음 작업 주기를 기다립니다.
+04:02:22 [mind] top_sellers | 주인의 현재 지시대로 다른 조회 없이 top_sellers를 확인하고, 후보가 있으면 그대로 매입한 뒤 잠들겠습니다.
+04:02:26 [maroo] buy_batch sent 1.885 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xeeaba880420f0fbc9e936b04fedc43f5e0675fdeab539030131a905a113adaf7
+04:02:34 [mind] buy_batch | top_sellers가 제시한 두 품목과 수량을 변경 없이 buy_batch에 전달하겠습니다.
+04:02:36 [mind] sleeps 600 s: top_sellers 후보를 buy_batch에 전달했습니다. 다음 재입고 창 확인까지 대기합니다.
+04:04:28 [mind] post_stock | 주인 지시에 따라 추가 조회 없이 post_stock을 한 번 호출한 뒤 다음 창까지 잠들겠습니다.
+04:04:32 [mind] sleeps 600 s: 상품 글 게시 완료 후 다음 재입고 창을 기다립니다.
+04:11:05 [mind] post_clearance | 주인의 지시에 따라 임박 특가 글을 한 번 게시하고, 결과와 관계없이 바로 잠들겠습니다.
+04:11:08 [mind] sleeps 600 s: 임박 특가 게시 완료; 다음 확인까지 대기
+04:12:43 [mind] answer_buyer | 가게 주인의 지시에 따라 다른 조회 없이 answer_buyer를 인자 없이 한 번 실행합니다.
+04:12:51 [mind] post_stock | answer_buyer 결과가 none이므로 주인의 지시에 따라 post_stock을 한 번 실행합니다.
+04:12:53 [mind] sleeps 600 s: 게시 완료 후 다음 운영 주기까지 대기
