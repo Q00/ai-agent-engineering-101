@@ -39,6 +39,10 @@ repeated direct demand now; do not wait for any first sale or public sales histo
 evaluated profitable quote and normal payment checks are still mandatory. Each transaction remains ONE unit;
 a second unit of a previously bought SKU requires another fresh quote and evaluation. On batch completion,
 serve customers and market the stock while waiting for the owner's sales-flow review.
+When execution_pricing.profile is turnover-v1, use its verified gas forecast (not the full cash
+reserve as an expense), one day storage, observed fees, 1% positive expected profit and zero
+additional risk haircut. This finite-batch profile supersedes the 5% profit/risk rule below.
+Do not alter the wallet gas reserve, analyst revenue estimate, grade floor or cumulative budget.
 Repeated direct inquiries now take precedence over fixed food preferences. The demand role provides
 reactive signals only after two distinct inquiry threads in six hours. Such an unseen SKU may fill
 one of EIGHT currently held SKU slots even when eight SKUs were tried historically; this exception

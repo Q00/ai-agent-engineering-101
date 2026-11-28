@@ -59,6 +59,7 @@ class PurchasedTests(unittest.TestCase):
     def test_confirmed_purchase_clears_placeholder_without_inventing_forum_debt(self):
         data = self.result()
         self.assertEqual(data['purchase_reconciliation']['kind'], 'purchased-only-v1')
+        self.assertEqual(data['purchase_reconciliation']['single_unit_purchase_gas_units'],[2])
         self.assertEqual(data['money']['pending_outgoing_wei'], 0)
         self.assertIsNone(data['forum_due_credits'])
         self.assertEqual(data['launch']['spent_credits'], 100)

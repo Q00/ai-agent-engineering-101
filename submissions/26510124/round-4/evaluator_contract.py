@@ -19,8 +19,16 @@ def cases(logic):
     target={'sku':'x','qty':1,'min_grade':'B','max_total_credits':15000,'direct_request_count':2,
             'pricing':{'expected_sale_price':20000,'basis':'synthetic repeat demand'}}
     checks=[]
-    for case in ('pilot','single_request','over_cap','null_grade','below_grade','expired','cheap_sale','public_sale'):
+    for case in ('pilot','single_request','over_cap','null_grade','below_grade','expired','cheap_sale','public_sale',
+                 'turnover','turnover_loss','turnover_bad_gas','turnover_bad_fee','legacy_slim'):
         a,b,c,t=deepcopy(e),deepcopy(raw),deepcopy(q),deepcopy(target)
+        profile=None
+        if case.startswith('turnover') or case=='legacy_slim':
+            t['pricing']['expected_sale_price']=11200
+            if case!='legacy_slim':profile={'profile':'turnover-v1','gas_credits':20,'seller_bps':100,'seller_fixed':10,'storage_bps':100}
+        if case=='turnover_loss':t['pricing']['expected_sale_price']=10000
+        if case=='turnover_bad_gas':profile['gas_credits']=101
+        if case=='turnover_bad_fee':profile['seller_fixed']=0
         if case=='single_request':t['direct_request_count']=1
         if case=='over_cap':t['max_total_credits']=9999
         if case=='null_grade':c['response']['units'][0]['grade']=None
@@ -33,15 +41,20 @@ def cases(logic):
                 d=Path('state/shop');d.mkdir(parents=True)
                 for n,v in [('evidence.json',a),('evidence_raw.json',b),('supply_quote.json',c)]: (d/n).write_text(json.dumps(v))
                 ns={};exec(compile(logic,'model_evaluator.py','exec'),ns)
-                out=ns['run']({'_shop_policy':{'analyst_plan':{'id':'p1','targets':[t]}}},None)
-                good=case in ('pilot','public_sale')
+                policy={'analyst_plan':{'id':'p1','targets':[t]}}
+                if profile:policy['execution_pricing']=profile
+                out=ns['run']({'_shop_policy':policy},None)
+                good=case in ('pilot','public_sale','turnover')
                 assert out.get('status')==('evaluated' if good else 'rejected'),(case,out)
                 saved=json.loads((d/'evidence.json').read_text())
                 if good:
                     basis=saved['catalog']['x']['estimate_basis']
-                    assert basis['source']==('repeated_direct_demand' if case=='pilot' else 'public_sale')
-                    assert basis['reference_price']==(20000 if case=='pilot' else 15000)
+                    assert basis['source']==('public_sale' if case=='public_sale' else 'repeated_direct_demand')
+                    assert basis['reference_price']==(11200 if case=='turnover' else 20000 if case=='pilot' else 15000)
                     if case=='pilot':assert basis['sale_seq'] is None and basis['confirmed_sale'] is False
+                    if case=='turnover':
+                        assert basis['pricing_profile']=='turnover-v1' and basis['risk_5_percent']==0
+                        assert basis['gas_reserve_credits']==20 and saved['money']==a['money']
                 else:assert saved==a,'Rejected candidate cannot create an evaluation'
                 checks.append({'case':case,'passed':True})
             finally:os.chdir(prev)

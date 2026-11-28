@@ -4,13 +4,81 @@ from copy import deepcopy
 from pathlib import Path
 from unittest.mock import patch
 import unittest
-from strategy.buy_plan import pricing_cap,price_targets,valid_plan,constrain
+from strategy.buy_plan import pricing_cap,pricing_context,price_targets,valid_plan,constrain,effective_targets
 from strategy.runtime import policy
 from shop_flow import ShopFlow
 from test_shop_flow import context,Model
 
 
 class PricingTests(unittest.TestCase):
+    def turnover_data(self):
+        return {'observed_at':2000,'validation_batch':{'enabled':True},
+                'fees':{'seller_bps':100,'seller_fixed':210},'rules':{'storage_per_day_bps':1200},
+                'money':{'credit_wei':10**15,'gas_reserve_wei':2700*10**15},
+                'gas_calculation':{'gas_price_wei':9*10**12,'gas_limit_bound':300000},
+                'purchase_reconciliation':{'checked_at':2000,'single_unit_purchase_gas_units':[22806,22794]}}
+
+    def test_verified_gas_forecast_does_not_reduce_wallet_reserve(self):
+        data=self.turnover_data();original=deepcopy(data)
+        costs=pricing_context(data)
+        self.assertEqual(costs['gas_credits'],247)
+        self.assertEqual(costs['profile'],'turnover-v1')
+        self.assertEqual(data,original)
+        for change in ('missing','stale','gas_price','sample'):
+            d=deepcopy(data)
+            if change=='missing':d.pop('purchase_reconciliation')
+            if change=='stale':d['purchase_reconciliation']['checked_at']=1999
+            if change=='gas_price':d['gas_calculation']['gas_price_wei']=1
+            if change=='sample':d['purchase_reconciliation']['single_unit_purchase_gas_units']=[-1]
+            self.assertEqual(pricing_context(d)['gas_credits'],2700,change)
+        data['validation_batch']['enabled']=False
+        self.assertNotIn('profile',pricing_context(data))
+        self.assertEqual(pricing_context(data)['gas_credits'],2700)
+
+    def test_turnover_caps_reprice_existing_advice_without_inventing_revenue(self):
+        data=self.turnover_data();costs=pricing_context(data)
+        pricing={'expected_sale_price':13182,'basis':'observed same-grade sale'}
+        expected=(13182-342-132-247)*10000//11200
+        self.assertEqual(pricing_cap(pricing,costs),expected)
+        old=dict(costs,gas_credits=2700);old.pop('profile')
+        inputs=[{'candidates':[{'sku':'x','list_price':20000}]}]
+        original=price_targets([{'sku':'x','min_grade':'B','pricing':pricing}],inputs,old)
+        plan={'schema':2,'targets':original,'inputs':inputs}
+        updated=effective_targets(plan,data)
+        self.assertGreater(updated[0]['max_total_credits'],original[0]['max_total_credits'])
+        self.assertEqual(updated[0]['pricing'],pricing)
+        self.assertEqual(updated[0]['min_grade'],'B')
+        self.assertEqual(plan['targets'],original)
+        with self.assertRaises(ValueError):pricing_cap(pricing,dict(costs,profile='anything'))
+
+    def test_old_valid_plan_gets_live_caps_but_cannot_enlarge_remaining_budget(self):
+        data=self.turnover_data();data['launch']={'spent_credits':0}
+        costs=pricing_context(data);old=dict(costs,gas_credits=2700);old.pop('profile')
+        inputs=[{'id':str(i),'text':'want rice','origin':'inbox','conversation':str(i),'at':2000,
+                 'candidates':[{'sku':'rice','list_price':22900}]} for i in (1,2)]
+        targets=price_targets([{'sku':'rice','qty':1,'min_grade':'B','reason':'trial demand',
+            'pricing':{'expected_sale_price':16000,'basis':'repeat demand'},
+            'sources':[{'id':r['id'],'excerpt':'rice'} for r in inputs]}],inputs,old)
+        plan={'schema':2,'id':'p','at':2000,'expires':9200,'baseline_spent':0,'baseline_purchases':[],
+              'budget':150000,'targets':targets,'inputs':inputs,'pricing_context':old}
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/'.local').mkdir();(root/'state/shop').mkdir(parents=True)
+            (root/'agent.json').write_text(json.dumps({'runtime':'four-role-shop-v1','purchase_validation':{
+                'enabled':True,'max_total_acquired_units':16,'max_distinct_skus':8,'max_units_per_sku':2}}))
+            (root/'state/shop/purchases.json').write_text('{}')
+            path=root/'.local/buy-plan.json';path.write_text(json.dumps(plan));saved=path.read_bytes()
+            self.assertIsNotNone(valid_plan(root,2001))
+            for spent,grade in ((0,'B'),(149000,'B'),(0,'C'),(0,None)):
+                data['launch']['spent_credits']=spent
+                ctx={'inventory_analysis':{'max_supply_total_credits':150000,'max_new_stock_cost_credits':150000,'max_units_per_run':1},
+                     'purchase_handoff':{'quote':{'sku':'rice','response':{'units':[{'grade':grade}]}}}}
+                out=constrain(root,ctx,data,2001)
+                expected=13591 if spent==0 else 1000
+                self.assertEqual(out['inventory_analysis']['max_supply_total_credits'],expected if grade=='B' else 0)
+                self.assertEqual(out['analyst_plan']['targets'][0]['direct_request_count'],2)
+                self.assertEqual(out['execution_pricing']['gas_credits'],247)
+            self.assertEqual(path.read_bytes(),saved)
+
     def test_resale_cap_accounts_for_fees_profit_risk_storage_and_gas(self):
         costs={'seller_bps':100,'seller_fixed':10,'storage_bps':100,'gas_credits':100}
         p={'expected_sale_price':20000,'basis':'discounted catalog estimate backed by repeated requests'}

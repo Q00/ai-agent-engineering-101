@@ -140,11 +140,18 @@ def preserve_quote_estimate(root, before, evidence, raw, now):
                 or basis['all_in_cost'] != response['total']): return False
         if not any(row.get('sku') == sku and row.get('kind') == unit['kind']
                    for row in raw['raw']['catalog']): return False
+        normalized=None
+        if basis.get('pricing_profile')=='turnover-v1':
+            from strategy.runtime import read_evidence
+            from strategy.buy_plan import pricing_context
+            normalized=read_evidence(root,'shop',now)
+            costs=pricing_context(normalized)
+            if costs.get('profile')!='turnover-v1' or costs['gas_credits']!=basis['gas_reserve_credits']:return False
         if basis.get('source')=='repeated_direct_demand':
-            from strategy.buy_plan import valid_plan
+            from strategy.buy_plan import valid_plan,effective_targets
             plan=valid_plan(root,now)
             if not plan or plan['id']!=basis.get('plan_id'):return False
-            target=next((t for t in plan['targets'] if t['sku']==sku),None)
+            target=next((t for t in effective_targets(plan,normalized) if t['sku']==sku),None)
             if not target or target.get('pricing',{}).get('expected_sale_price')!=basis['reference_price']:return False
             ids={s['id'] for s in target['sources']}
             direct={r['conversation'] for r in plan['inputs'] if r['id'] in ids and r['origin']!='forum' and 0<=now-r['at']<=21600}

@@ -102,7 +102,8 @@ class AnalystMind(kit.Mind):
             'Use each source id at most once per target. During validation_batch, prioritize acquiring remaining low-cost A/B items now, then stop replenishment for sales review. '
             'qty=1 is per transaction; validation_batch may authorize a second independently quoted unit of the same SKU up to its lifetime max_units_per_sku. '
             'Estimate a realistic resale price from current sales or explicit repeated demand; explain the basis, never treat catalog list price as guaranteed. '
-            'Do not divide the budget arbitrarily. The harness derives max_total_credits from expected_sale_price minus observed selling fees, gas, one day storage, 5% target profit and 5% risk. '
+            'Do not divide the budget arbitrarily. The harness derives max_total_credits from expected_sale_price minus observed selling fees, estimated gas and one day storage. '
+            'For execution profile turnover-v1 require 1% positive expected profit and no separate risk haircut; otherwise preserve 5% profit plus 5% risk. Cash reserve stays intact. '
             'Keep expected_sale_price at or below the verified catalog reference; sum of calculated caps <= budget. Choose fewer targets if needed. No tools.\n'
             +json.dumps({'inputs':inputs,'budget':budget,'pricing_context':costs,'current_context':context,
                 'last_flow':read(Path(self.root)/'.local/shop-flow.json',{}).get('last'),

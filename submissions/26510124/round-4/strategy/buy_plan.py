@@ -5,7 +5,7 @@ from strategy.reactive import read
 INTERVAL = 3600
 TTL = 7200
 MAX_BUDGET = 150000
-REVISION = 2
+REVISION = 3
 PLAN_UNAVAILABLE = 'Inventory blocked: no current validated Opus plan'
 PLAN_TARGET_DENIED = 'Inventory blocked: SKU/quantity outside Opus plan'
 
@@ -16,6 +16,21 @@ def pricing_context(data):
        'gas_credits':(data['money']['gas_reserve_wei']+data['money']['credit_wei']-1)//data['money']['credit_wei']}
     if any(type(v)!=int or v<0 for v in c.values()) or c['seller_bps']>=10000:
         raise ValueError('Verified planning costs required')
+    if data.get('validation_batch',{}).get('enabled'):
+        c['profile']='turnover-v1'
+        # Cash reserve remains untouched. Only independently reconciled one-unit
+        # receipts may lower the forecast expense, at the CURRENT gas price.
+        proof=data.get('purchase_reconciliation',{})
+        samples=proof.get('single_unit_purchase_gas_units',[])
+        gas=data.get('gas_calculation',{})
+        price,bound=gas.get('gas_price_wei'),gas.get('gas_limit_bound')
+        if (proof.get('checked_at')==data.get('observed_at') and samples
+                and type(price)==int and price>0 and type(bound)==int and bound>=21000
+                and price*bound==data['money']['gas_reserve_wei']
+                and all(type(v)==int and 21000<=v<=bound for v in samples)):
+            units=(max(samples)*12+9)//10
+            scale=data['money']['credit_wei']
+            c['gas_credits']=min(c['gas_credits'],(units*price+scale-1)//scale)
     return c
 
 
@@ -23,10 +38,14 @@ def pricing_cap(pricing, costs):
     price=pricing['expected_sale_price']
     if type(price)!=int or price<=0 or not isinstance(pricing.get('basis'),str) or not pricing['basis'].strip():
         raise ValueError('Expected resale price and basis required')
-    # 5% target profit + 5% uncertainty reserve, one day storage, observed gas/fees.
+    if (costs.get('profile') not in (None,'turnover-v1') or
+            any(type(costs[k])!=int or costs[k]<0 for k in ('seller_bps','seller_fixed','storage_bps','gas_credits'))
+            or costs['seller_bps']>=10000):raise ValueError('Invalid planning costs')
+    # Finite sales-validation batch: 1% profit, no additional risk haircut.
+    # Historic plans keep their original 5% profit + 5% risk calculation.
     fee=(price*costs['seller_bps']+9999)//10000+costs['seller_fixed']
-    margin=(price*5+99)//100
-    net=price-fee-2*margin-costs['gas_credits']
+    margin=(price+99)//100 if costs.get('profile')=='turnover-v1' else 2*((price*5+99)//100)
+    net=price-fee-margin-costs['gas_credits']
     return max(0, net*10000//(10000+costs['storage_bps']))
 
 
@@ -144,6 +163,13 @@ def remaining_targets(root, plan):
     return [t for t in plan['targets'] if (repeat or t['sku'] not in consumed) and not problem(root,t['sku'])]
 
 
+def effective_targets(plan,data):
+    """Reprice existing advice, never change the analyst's revenue/demand/grade."""
+    if data and data.get('validation_batch',{}).get('enabled') and plan.get('schema')==2:
+        return price_targets(plan['targets'],plan['inputs'],pricing_context(data))
+    return plan['targets']
+
+
 def constrain(root, context, data, now):
     """Apply to both model context and the execution-time signer budget."""
     if not enabled(root): return context
@@ -155,13 +181,18 @@ def constrain(root, context, data, now):
                                else {'status':'waiting_for_valid_opus_plan'})
     if plan:
         import copy
-        context['analyst_plan']['targets']=copy.deepcopy(plan['targets'])
+        try:
+            live_targets=effective_targets(plan,data)
+            if batch['enabled']:context['execution_pricing']=pricing_context(data)
+        except (KeyError,TypeError,ValueError,AttributeError,ZeroDivisionError):
+            live_targets=plan['targets']  # Missing cost proof cannot enlarge caps.
+        context['analyst_plan']['targets']=copy.deepcopy(live_targets)
         for target in context['analyst_plan']['targets']:
             source_ids={s['id'] for s in target['sources']}
             target['direct_request_count']=len({r['conversation'] for r in plan['inputs']
                 if r['id'] in source_ids and r['origin']!='forum' and 0<=now-r['at']<=21600})
     analysis=context.get('inventory_analysis',{})
-    targets=remaining_targets(root,plan) if plan else []
+    targets=remaining_targets(root,dict(plan,targets=live_targets)) if plan else []
     chosen={t['sku']:t for t in targets}
     try:
         spent=(data or {})['launch']['spent_credits']

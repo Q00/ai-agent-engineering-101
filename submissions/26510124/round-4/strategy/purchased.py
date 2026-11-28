@@ -70,6 +70,7 @@ def purchased_only(root, saved, data):
         if nonce != len(purchases) or nonce != int(rpc(saved['rpc_nonce_pending']), 16): return None
         scale = natural(chain['credit_wei'], 1)
         spent = gas = acquired = 0
+        purchase_gas_units = []
         txs, nonces, units, request_ids = set(), set(), {}, set()
         for key, record in purchases.items():
             if record['status'] != 'confirmed' or key != record['request_id']: return None
@@ -95,6 +96,8 @@ def purchased_only(root, saved, data):
             if len(result['units']) != count: return None
             fee = int(receipt['gasUsed'], 16) * int(receipt['effectiveGasPrice'], 16)
             if fee < 0: return None
+            if count == 1:
+                purchase_gas_units.append(int(receipt['gasUsed'], 16))
             gas += fee; spent += quote['total']; acquired += count
             # Allocate shared charges conservatively, rounding UP per unit.
             overhead = (fee + (quote['storage'] + quote['forum_fees']) * scale + scale * count - 1) // (scale * count)
@@ -164,6 +167,7 @@ def purchased_only(root, saved, data):
         return {'kind': 'reserved-stock-v1' if checkouts['records'] else 'purchased-only-v1',
                 'checked_at': saved['observed_at'], 'reservation_states': checkouts['states'],
                 'verified_sales': checkouts['sales'],
+                'single_unit_purchase_gas_units': purchase_gas_units,
                 'pending_outgoing_wei': 0, 'acquired_units': acquired, 'spent_credits': spent,
                 'purchased_skus': sorted({r['raw']['sku'] for r in units.values()}),
                 'units': units, 'forum_charges': 'check_actual_quote'}

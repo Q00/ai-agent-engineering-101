@@ -96,6 +96,21 @@ class ObservationHandoffTests(unittest.TestCase):
                 finish_observation(self.root,before,1999.8,2040)
                 self.assertEqual(self.load('state/shop/evidence.json')['catalog'],{})
 
+    def test_turnover_estimate_survives_only_while_verified_cost_profile_matches(self):
+        before=self.evaluated()
+        before['catalog']['eggs']['estimate_basis'].update(pricing_profile='turnover-v1',gas_reserve_credits=1)
+        normalized=dict(self.e,validation_batch={'enabled':True})
+        self.snapshots()
+        with patch('strategy.runtime.read_evidence',return_value=normalized):
+            finish_observation(self.root,before,1999.8,2040)
+        self.assertEqual(self.load('state/shop/evidence.json')['catalog']['eggs'],before['catalog']['eggs'])
+        for invalid in (None,dict(self.e,validation_batch={'enabled':False}),
+                        dict(normalized,money={'gas_reserve_wei':2000,'credit_wei':1000})):
+            self.snapshots()
+            with patch('strategy.runtime.read_evidence',return_value=invalid):
+                finish_observation(self.root,before,1999.8,2040)
+            self.assertEqual(self.load('state/shop/evidence.json')['catalog'],{})
+
     def test_transient_rejection_refreshes_and_retries_same_quote_without_sku_cooldown(self):
         with patch('shop_flow.time.time',return_value=2000):
             self.flow.feedback('shop_quote_evaluate',{'ok':True,'result':{'status':'rejected','reason':'stale_snapshot'}})
