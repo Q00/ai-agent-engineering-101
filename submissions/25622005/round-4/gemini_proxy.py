@@ -9,8 +9,15 @@ were usable.
 What it does to each POST /chat/completions:
   - adds reasoning_effort (PROXY_REASONING, default "low") unless the request sets one,
   - turns a tool_call answer into the JSON move the kit expects: {"thought": "", "action": <name>, "args": {...}},
-  - calls again when the answer has no move, while the whole call stays under PROXY_DEADLINE seconds (default 50, below
-    the kit's 60 s read timeout); past that it returns the last answer and the kit retries as before,
+  - asks for JSON mode (response_format json_object; PROXY_JSON_MODE=0 turns it off): the kit's FORMAT wants one JSON
+    object anyway, and in JSON mode Gemini stops reaching for a function call. Replayed forge_tool step (rewrite a
+    tool from its read_tool output), 10 calls each on 2026-11-28: plain 3/10 valid, 7 MALFORMED_FUNCTION_CALL; JSON mode
+    9/10 valid, 1 MALFORMED,
+  - calls again when the answer has no move, while the whole call stays under PROXY_DEADLINE seconds (default 170,
+    below the kit's 180 s cap on a model call). The kit's socket gives up after 60 s without a byte, so when no answer
+    is ready after PROXY_KEEPALIVE_AFTER seconds (default 40) the proxy sends the 200 headers and then one space every
+    15 s until the answer is written (json.load skips leading whitespace; the kit's comment expects this). Past the
+    deadline it returns the last answer and the kit retries as before,
   - appends one line per call to logs/proxy.jsonl (attempt outcomes and seconds; no prompt text, no key).
 The kit's Authorization header is passed through: the proxy holds no key for the kit's calls.
 
@@ -28,6 +35,7 @@ agent.json: "llm": {"base": "http://127.0.0.1:8790", "model": "models/gemini-4-n
 import argparse
 import json
 import os
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -38,7 +46,9 @@ HERE = Path(__file__).resolve().parent
 LOG = Path(os.environ.get("PROXY_LOG") or HERE / "logs" / "proxy.jsonl")
 REASONING = os.environ.get("PROXY_REASONING", "low")
 MAX_TOKENS = os.environ.get("PROXY_MAX_TOKENS", "4096")
-DEADLINE = float(os.environ.get("PROXY_DEADLINE", "50"))
+DEADLINE = float(os.environ.get("PROXY_DEADLINE", "170"))
+KEEPALIVE_AFTER = float(os.environ.get("PROXY_KEEPALIVE_AFTER", "40"))
+JSON_MODE = os.environ.get("PROXY_JSON_MODE", "1") != "0"
 UPSTREAM = "https://generativelanguage.googleapis.com/v1beta/openai"
 KEY_ENV = os.environ.get("PROXY_KEY_ENV", "GEMINI_API_KEY")
 HANDLER_MAX_TOKENS = int(os.environ.get("PROXY_HANDLER_MAX_TOKENS", "2048"))
@@ -84,6 +94,8 @@ def complete(body, auth, upstream):
     """Returns (status, response dict, attempts)."""
     body = dict(body)
     body.setdefault("reasoning_effort", REASONING)
+    if JSON_MODE:
+        body.setdefault("response_format", {"type": "json_object"})
     if os.environ.get("PROXY_MAX_TOKENS"):          # set: overrides the kit's fixed max_tokens (thinking counts too)
         body["max_tokens"] = int(MAX_TOKENS)
     else:
@@ -188,24 +200,52 @@ def make_handler(upstream):
                 self.send_error(403)
                 return
             t = time.time()
+            box = {}
+
+            def work():
+                try:
+                    body = json.loads(self.rfile.read(int(self.headers.get("content-length", "0"))))
+                    if handler_route:
+                        box["r"] = complete_for_handler(body, upstream)
+                    else:
+                        box["r"] = complete(body, self.headers.get("authorization", ""), upstream)
+                except Exception as e:
+                    box["r"] = 500, {"error": {"message": f"proxy: {type(e).__name__}: {e}"}}, []
+            th = threading.Thread(target=work, daemon=True)
+            th.start()
+            th.join(None if handler_route else KEEPALIVE_AFTER)
+            kept = th.is_alive()
             try:
-                body = json.loads(self.rfile.read(int(self.headers.get("content-length", "0"))))
-                if handler_route:
-                    status, out, attempts = complete_for_handler(body, upstream)
-                else:
-                    status, out, attempts = complete(body, self.headers.get("authorization", ""), upstream)
-            except Exception as e:
-                status, out, attempts = 500, {"error": {"message": f"proxy: {type(e).__name__}: {e}"}}, []
+                if kept:                                # headers now, then a space every 15 s: the kit's socket stays open
+                    self.send_response(200)
+                    self.send_header("content-type", "application/json")
+                    self.send_header("connection", "close")
+                    self.end_headers()
+                    while th.is_alive():
+                        self.wfile.write(b" ")
+                        self.wfile.flush()
+                        th.join(15)
+                status, out, attempts = box["r"]
+                data = json.dumps(out, ensure_ascii=False).encode()
+                if not kept:
+                    self.send_response(status)
+                    self.send_header("content-type", "application/json")
+                    self.send_header("content-length", str(len(data)))
+                    self.end_headers()
+                self.wfile.write(data)
+                gone = None
+            except OSError as e:                        # the kit gave up (its 180 s cap) or went away
+                th.join()
+                status, out, attempts = box.get("r") or (0, None, [])
+                gone = type(e).__name__
             row = {"ts": round(t, 1), "s": round(time.time() - t, 1), "status": status, "attempts": attempts}
             if handler_route:
                 row["route"] = "handler"
+            if kept:
+                row["keepalive"] = True
+            if gone:
+                row["client_gone"] = gone
             log(row)
-            data = json.dumps(out, ensure_ascii=False).encode()
-            self.send_response(status)
-            self.send_header("content-type", "application/json")
-            self.send_header("content-length", str(len(data)))
-            self.end_headers()
-            self.wfile.write(data)
 
         def log_message(self, *a):
             pass
@@ -220,4 +260,5 @@ if __name__ == "__main__":
     print(f"gemini_proxy on 127.0.0.1:{a.port} -> {a.upstream} (reasoning_effort={REASONING}, deadline {DEADLINE} s; "
           f"/handler route: key from {KEY_ENV} {'set' if os.environ.get(KEY_ENV) else 'NOT set'}, "
           f"deadline {HANDLER_DEADLINE:g} s)", flush=True)
+    ThreadingHTTPServer.request_queue_size = 64     # default 5: a burst of 8 connections got resets
     ThreadingHTTPServer(("127.0.0.1", a.port), make_handler(a.upstream)).serve_forever()
