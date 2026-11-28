@@ -79,6 +79,39 @@ NOT_PRODUCT_WORDS = ["수량", "용량", "중량", "상태", "조건", "단위",
                      "결제", "주문", "영수증", "인증서", "확인서", "포장량", "구성", "사이즈", "크기"]
 
 
+# 11-28 14:20 (owner: "여태 기록을 보고 사전을 만들면 안돼?"): words our answers called out of stock ("아쉽게도 X는 지금
+# 없어요") that are not products. Mined from 9,000 answers: greetings, family words, verbs and request words, and words that
+# sit inside catalog names without naming a product (무료배송, 산지직송, 가족용, 소비기한). Real goods the market does not
+# sell (세탁세제, 대파, 면봉, 섬유유연제) are NOT here: for those "없어요" is the right answer.
+LEARNED_NOT_PRODUCT = [
+    "안녕하세요", "감사합니다", "괜찮습니다", "알겠습니다", "사겠습니다", "살랍니다", "싶어", "싶습니다", "그럼", "이번에", "전에",
+    "아까", "집에서", "혼자", "아내", "남편", "어머니", "아버지", "할머니", "애들", "자녀", "가족", "친구들",
+    "물건", "종류", "규격", "정확한", "최종", "확인", "확인해", "확인할게", "확정", "결정", "결정할게", "일치", "유효하면",
+    "안내", "안내하신", "실물", "작동", "신선도", "생산연도", "제조연식", "제조연식과", "연식", "모델명", "보증기간", "보증",
+    "배송", "배송비", "설치", "설치비", "반품", "소비", "소비기한", "보관", "포장", "시장", "이랑", "인증", "산지", "나흘", "쓰던"]
+VERBISH = re.compile(r"(습니다|겠어요|할게요?|할게|하신|하면|해요|했어요|어요|아요|던|겠|니다|까요|죠|네요)$")
+
+
+def learned_not_product(cfg, names_blob):
+    """LEARNED_NOT_PRODUCT plus, from state/replies.jsonl, every word our answers said was out of stock that ends like
+    a verb or request (VERBISH) and is not part of any catalog name."""
+    out = set(LEARNED_NOT_PRODUCT)
+    try:
+        for line in (cfg["dir"] / "state" / "replies.jsonl").read_text(encoding="utf-8", errors="ignore").splitlines()[-20000:]:
+            try:
+                a = str(json.loads(line).get("a") or "")
+            except ValueError:
+                continue
+            for seg in re.findall(r"아쉽게도 (.{1,40}?) 지금 없어요", a):
+                for w in re.split(r"[·/, ]+", seg.strip()):
+                    w = re.sub(r"(은|는|이|가)$", "", w)
+                    if len(w) >= 2 and VERBISH.search(w) and w not in names_blob:
+                        out.add(w)
+    except OSError:
+        pass
+    return sorted(out)
+
+
 def build(cfg, now=None):
     now = now or time.time()
     db = sqlite3.connect(f"file:{cfg['state_dir']}/market.db?mode=ro", uri=True)
@@ -160,7 +193,7 @@ def build(cfg, now=None):
            "c_fit": c_fit_out, "c_buyers": c_buyers_out, "c_shelf_h": c_shelf_out,
            "c_fit_data": c_fit, "c_buyers_data": sorted(c_buyers), "c_shelf_h_all": c_shelf_h,
            "intents": [{"key": k, "pattern": p, "rule": rule, "n": counts[k]} for k, p, rule in INTENTS],
-           "never": NEVER, "not_product_words": NOT_PRODUCT_WORDS, "meal_hint": MEAL_HINT,
+           "never": NEVER, "not_product_words": sorted(set(NOT_PRODUCT_WORDS) | set(learned_not_product(cfg, " ".join(names)))), "meal_hint": MEAL_HINT,
            # 11-27 19:55: the handler answered the whole message with not_in_market_reply when any of these words
            # appeared, so "계란 20구 … 세탁세제 중" got no egg checkout. Empty until the handler strips the word and
            # answers the rest (task); the words stay in not_in_market_words.
