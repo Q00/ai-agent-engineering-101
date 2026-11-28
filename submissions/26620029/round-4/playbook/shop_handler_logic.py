@@ -351,4 +351,7 @@ def _run(args, kit):
         nt = lj.get("notice") or {}
         if float(nt.get("from", 9e12)) <= now < float(nt.get("until", 0)): tag += " " + nt["text"]
     except Exception: pass
+    # 11-28 23:30: the kit adds each checkout as a new artifact on the same task, so a customer's tool can pick an
+    # earlier one ("결제서 데이터는 부추인데 시금치를 물었다", "같은 서명"). Name this one so the latest can be told apart.
+    tag += f" 이 결제서 번호는 {cos[0]['unit'][-6:]}입니다. 같은 대화에서 앞서 받은 결제서가 있으면 가장 마지막 결제서(이 번호)로 결제해 주세요."
     return {"reply": lines[0] + f". 이 상품의 결제서를 함께 드립니다(5분간 잡아 둡니다). 등급은 가게 서명이 된 결제서의 claim 값({cos[0].get('grade') or '-'})으로 확인하실 수 있습니다. 보증은 없습니다.{tag}{rest}", "data": cos[0], "state": "input_required"}
