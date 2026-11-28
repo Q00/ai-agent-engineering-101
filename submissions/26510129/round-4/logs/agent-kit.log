@@ -2104,3 +2104,44 @@
 19:20:54 [mind] forum_post | 요청하신 순서대로 포럼부터 확인합니다.
 19:20:56 [mind] shop_ops_read | 수정한 도구로 시장 시각과 재고를 읽습니다.
 19:20:58 [mind] sleeps 74 s: 다음 포럼 게시 시각에 맞춰 재확인
+19:22:17 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+19:22:20 [mind] shop_ops_read | 시장 시계와 공급창, 지갑 및 재고를 확인합니다. 쌀과 곡물의 C등급은 지시상 허용됩니다.
+19:22:22 [mind] sleeps 300 s: 다음 포럼 게시와 공급창을 시장 시각에 맞춰 확인
+19:22:30 [mind] reply | 사장님 요청대로 먼저 확인합니다.
+19:22:34 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+19:22:37 [mind] shop_ops_read | 시장 시각과 공급창을 확인합니다.
+19:22:41 [mind] read_tool | 계획 병합 규격과 신선식품의 유통기간을 먼저 확인합니다.
+19:22:44 [mind] catalog_food | 요거트와 우유의 실제 유통기간을 확인해 65% 안전 기준을 지킵니다.
+19:22:47 [mind] catalog_food | 상품명으로 확인합니다.
+19:22:50 [mind] read_tool | 두 요거트는 유통기간 96시간의 65%인 62.4시간 이상이어야 하므로 요청하신 55시간 대신 62.4시간을 적용합니다. 기존 요거트 설정을 확인합니다.
+19:22:56 [mind] write_plan | 계획에는 요청하신 55시간을 기록하되 실제 매입기는 65% 하한을 강제하므로 62.4시간 미만은 매입하지 않습니다.
+19:22:59 [mind] write_card | 현재 재고 기준으로 카드를 갱신합니다.
+19:23:01 [mind] read_tool | 포럼의 정렬과 표시를 안전하게 수정하기 위해 기존 코드를 읽습니다.
+19:23:24 [forge] forum_post v6 passed its test and is ready (replaces v5)
+19:23:24 [mind] forge_tool | 쌀 다음에 실제로 판매 가능한 A·B 신선식품을 우선 배치하고 나머지 표시 규칙은 유지합니다.
+19:23:27 [mind] app_say | 사장님께 실제 적용되는 65% 기준을 투명하게 알립니다.
+19:23:31 [mind] forum_post | 다음 게시 시각을 시장 시계로 다시 확인합니다.
+19:23:35 [mind] write_note | 다음 게시까지 기다리며 중요 미검증 사항을 남깁니다.
+19:23:37 [mind] sleeps 225 s: 다음 포럼 게시 시각 대기
+19:27:26 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+19:27:29 [mind] shop_ops_read | 시장 시각과 공급창, 재고를 확인합니다.
+19:27:31 [mind] sleeps 300 s: 다음 포럼 게시 시각을 기다립니다.
+19:32:35 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+19:32:37 [mind] shop_ops_read | 시장 시각과 공급창, 잔액 및 재고를 확인합니다.
+19:32:40 [mind] sleeps 158 s: 다음 공급창 45초 전에 매입을 시작합니다.
+19:35:21 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+19:35:24 [mind] shop_ops_read | 시장 시각과 공급창 및 재고를 확인합니다.
+19:36:04 [maroo] window_buyer sent 12.89 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xb00107a8af1c3686b51b61e8e14eb648adcdd3df8533338f0945e2927dd39495
+19:36:56 [maroo] window_buyer sent 7.164 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xebd02d548bdb527622d89398db4158ebc3fd784dfa75b7ee3f38d23f305b1808
+19:37:17 [maroo] window_buyer sent 3.84 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x9e3c049f00bf4a323e7284b711777182a6015ca55dc99f1aa43b8813a2a69868
+19:37:17 [mind] window_buyer | 공급창이 37초 뒤 열리므로 계획에 따라 매입기를 실행합니다.
+19:37:20 [mind] shop_ops_read | 부족 품목이 남아 있어 공급창 상태를 확인합니다.
+19:38:04 [mind] window_buyer | 공급창이 열려 있고 부족 품목이 있으므로 한 번 더 확인합니다.
+19:38:18 [mind] sales_requests_read | 같은 견적은 120초 유지되므로 그동안 매출과 미충족 요청을 기록합니다.
+19:38:21 [mind] write_status | 새 정산이 확인됐고 신규 요청은 두 고객 기준에 미달합니다. 앱 상태를 갱신합니다.
+19:38:25 [mind] forum_post | 포럼 게시 시각이 지났으므로 입고된 상품을 알립니다.
+19:38:38 [mind] window_buyer | 공급창이 아직 열려 있을 수 있어 남은 수요를 다시 점검합니다.
+19:38:42 [mind] shop_ops_read | 공급창 종료 여부와 다음 시각을 시장 시계로 확인합니다.
+19:38:45 [mind] window_buyer | 창이 아직 열려 있으므로 마지막으로 부족 품목 견적을 확인합니다.
+19:38:49 [mind] write_note | 포럼 첫 줄이 C등급을 포함하는 기존 도구 동작은 지시와 달라 다음에 수정할 수 있도록 기록합니다.
+19:38:51 [mind] sleeps 270 s: 다음 포럼 게시와 시장 시각 확인

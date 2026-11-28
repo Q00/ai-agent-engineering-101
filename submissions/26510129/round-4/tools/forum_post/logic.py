@@ -25,8 +25,11 @@ def build(now,plan,units,holds,catalog,requests):
    sh=p.get('shelf_hours',c.get('shelf_hours'));fresh=sh is not None and sh<=168
    if fresh and hours is not None and hours<2:continue
    requested=any(any(w and w in text for w in p.get('words',[])) for text in recent)
-   priority=(0 if '쌀' in p.get('short','') else 1 if requested else 2,sku)
-   entry=candidates.setdefault(sku,{'priority':priority,'name':p.get('short',sku),'grades':{}})
+   name=p.get('short',sku)
+   special=any(w in name for w in ('요거트','우유','계란','달걀')) and g in ('A','B')
+   priority=(0 if '쌀' in name else 1 if special else 2 if requested else 3,sku)
+   entry=candidates.setdefault(sku,{'priority':priority,'name':name,'grades':{}})
+   entry['priority']=min(entry['priority'],priority)
    suffix=('('+str(math.floor(hours))+'h)') if fresh and hours is not None else ''
    entry['grades'][g]=g+' '+format(price,',')+suffix
   elif hours is not None and hours>=12:
