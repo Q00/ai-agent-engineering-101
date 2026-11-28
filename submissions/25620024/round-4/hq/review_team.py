@@ -41,10 +41,16 @@ def about_us(text, name):
 
 
 FAMILIES = ("계란", "달걀", "김치", "시금치", "쌈채소", "상추", "콩나물", "부추", "가자미", "고등어", "생선", "사과", "두부", "취나물", "나물",
-            "귀리", "쌀", "두유", "우유", "요거트", "생수", "빵", "채소", "과일", "반찬")
-WANT = re.compile(r"없다고|없어서|없었|못 샀|못 구|못 찾|찾았는데|찾고 있|찾는데|구하고|구합니다|필요한데|필요했|품절|재고가 없|다 떨어")
+            "귀리", "쌀", "두유", "우유", "요거트", "치즈", "생수", "빵", "채소", "과일", "반찬", "된장")
+# Kitchen tools (owner 11-28: the shop's brand is home cooking, so only what cooks rice and side dishes, and only when the
+# forum asks for it). word in a post -> family. Until now none of these words was counted: rice-cooker demand read 0.
+KITCHEN = {"밥솥": "밥솥", "전기포트": "전기포트", "커피포트": "전기포트", "주전자": "전기포트", "에어프라이어": "에어프라이어", "오븐": "오븐",
+           "토스터": "토스터", "전자레인지": "전자레인지", "믹서": "믹서", "블렌더": "믹서", "프라이팬": "프라이팬", "후라이팬": "프라이팬", "냄비": "냄비"}
+WORDS = sorted({**{f: f for f in FAMILIES}, **KITCHEN}.items(), key=lambda kv: -len(kv[0]))   # longest first: 콩나물 before 나물
+NOT_IT = re.compile(r"사과(드|의 말|합니다|했| 말씀)|쌀밥|햇반|쌀국수|쌀과자|빵집|김치찌개용 돼지|차례")   # the word is there, the product is not
+WANT = re.compile(r"없다고|없어서|없었|못 샀|못 구|못 찾|찾았는데|찾고 있|찾는데|구하고|구합니다|필요한데|필요했|품절|재고가 없|다 떨어|허탕")
 SHORT = re.compile(r"기한이? ?(짧|얼마 안|임박)|C등급|시간 남|오늘 안에")
-GOT = re.compile(r"샀어요|샀습니다|샀고|구매했|결제했|결제는 했|결제 완료")
+GOT = re.compile(r"(?<!못 )(?<!못)(?<!안 )(샀어요|샀습니다|샀고)|구매했|결제했|결제는 했|결제 완료")   # 11-28: "못 샀어요" read as bought and the sentence was dropped
 
 
 def wants(text):
@@ -54,11 +60,95 @@ def wants(text):
     for sent in re.split(r"(?<=[.!?요다])\s+", text):
         m = WANT.search(sent)
         if m and not GOT.search(sent):
-            before = sent[:m.end()]                       # the thing that was missing is named before "없다고 / 못 샀"
-            found = sorted(((before.rfind(f), f) for f in FAMILIES if f in before), reverse=True)
-            if re.search(r"쌀밥|햇반|쌀국수|쌀과자", before): found = [x for x in found if x[1] != "쌀"]
-            out += [(f, sent.strip()[:160]) for _, f in found[:2]]
+            before = NOT_IT.sub(lambda x: "＿" * len(x.group(0)), sent[:m.end()])   # the missing thing is named before "없다고 / 못 샀"
+            found, taken = [], [False] * len(before)
+            for w, f in WORDS:                            # longest word first, and a place counts once: 콩나물 was also counted as 나물,
+                i = before.find(w)                        # 쌈채소 as 채소, and an apology (사과드립니다) as apples (11-28)
+                while i >= 0:
+                    if not any(taken[i:i + len(w)]):
+                        taken[i:i + len(w)] = [True] * len(w)
+                        if all(x[1] != f for x in found): found.append((i, f))
+                    i = before.find(w, i + 1)
+            out += [(f, sent.strip()[:160]) for _, f in sorted(found, reverse=True)[:2]]
     return out
+
+
+def radar(root, market, name, events, now):
+    """hq/demand_radar.json: what the customers' forum asks for, by family, beside what the market holds (rules only).
+    Owner 11-28: the forum is where the assortment changes first; following other shops is late. Per family: different
+    customers in 24 h and 6 h who wrote they looked for it or could not get it, the last three hours against the three
+    before, one sentence; then the catalog SKUs of that family, the units every shop holds, ours, and the market's
+    public sales in 24 h. 'trial' is filled when a family passes the owner's line for a trial; nothing is bought here."""
+    fam = {}
+    for e in events:
+        f = fam.setdefault(e["family"], {"who24": set(), "who6": set(), "nostock": set(), "last3": 0, "prev3": 0, "said": e["said"], "ts": 0})
+        age = now - e["ts"]
+        f["who24"].add(e["who"])
+        if age < 6 * 3600: f["who6"].add(e["who"])
+        if e.get("why") == "no_stock": f["nostock"].add(e["who"])
+        if age < 3 * 3600: f["last3"] += 1
+        elif age < 6 * 3600: f["prev3"] += 1
+        if e["ts"] > f["ts"]: f["ts"], f["said"] = e["ts"], e["said"]
+    catalog = get(f"{market}/api/catalog") or []
+    shops = get(f"{market}/api/shops") or []
+    shops = shops if isinstance(shops, list) else shops.get("shops", [])
+    held, ours = {}, {}
+    for sh in shops:
+        for sku, n in (sh.get("stock") or {}).items():
+            held[sku] = held.get(sku, 0) + int(n)
+            if sh.get("name") == name: ours[sku] = int(n)
+    sold, price = {}, {}
+    try:                                                  # the market's public sales, 24 hours (sealed settlements carry no SKU)
+        after = max(0, int(json.loads((root / "hq" / "market_state.json").read_text(encoding="utf-8")).get("after", 0)) - 4000)
+        for _ in range(10):
+            rows = get(f"{market}/api/ledger?after={after}")
+            rows = rows if isinstance(rows, list) else rows.get("entries", [])
+            for x in rows:
+                d = x.get("data") or {}
+                if x.get("kind") == "settle" and d.get("sku") and x.get("ts", 0) > now - 24 * 3600:
+                    sold[d["sku"]] = sold.get(d["sku"], 0) + 1; price.setdefault(d["sku"], []).append(d.get("amount") or 0)
+            if len(rows) < 500: break
+            after = rows[-1]["seq"]
+    except Exception:
+        pass
+    try: pol = json.loads((root / "policy.json").read_text(encoding="utf-8")).get("stock", {})
+    except (OSError, ValueError): pol = {}
+    words = {}
+    for w, f in WORDS: words.setdefault(f, []).append(w)
+    out = []
+    for f, v in fam.items():
+        kitchen = f in KITCHEN.values()
+        cands = sorted((c for c in catalog if any(w in str(c.get("name")) for w in words.get(f, [f]))
+                        and (c.get("kind") != "food") == kitchen), key=lambda c: (-sold.get(c["sku"], 0), c.get("list_price") or 0))
+        # what the market already sells first: by price alone the word 두부 picked a tofu snack and 우유 a milk-cream bun (11-28)
+        units = sum(held.get(c["sku"], 0) for c in cands)
+        n24, n6 = len(v["who24"]), len(v["who6"])
+        short = units < n24 or len(v["nostock"]) >= 3
+        row = {"family": f, "kind": "kitchen" if kitchen else "food", "people_24h": n24, "people_6h": n6, "no_stock_people": len(v["nostock"]),
+               "last_3h": v["last3"], "prev_3h": v["prev3"], "said": v["said"],
+               "market_units": units, "our_units": sum(ours.get(c["sku"], 0) for c in cands), "market_sales_24h": sum(sold.get(c["sku"], 0) for c in cands),
+               "candidates": [{"sku": c["sku"], "name": str(c.get("name"))[:40], "list_price": c.get("list_price"), "kind": c.get("kind"),
+                               "shelf_hours": c.get("shelf_hours"), "market_units": held.get(c["sku"], 0), "sales_24h": sold.get(c["sku"], 0),
+                               "median_price_24h": sorted(price[c["sku"]])[len(price[c["sku"]]) // 2] if price.get(c["sku"]) else None} for c in cands[:4]]}
+        # the owner's lines (11-28). Food: 8 customers in 24 h, 3 of them in 6 h, short supply, list <= 30,000, not on no_buy.
+        # Kitchen: 5 and 2, short supply, list <= 45,000, never a microwave. The margin line needs a quote; it is checked at the window.
+        lim = 45000 if kitchen else 30000
+        ok = [c for c in row["candidates"] if (c["list_price"] or 0) <= lim and c["sku"] not in (pol.get("no_buy") or [])
+              and f not in ("전자레인지", "사과", "과일")]       # the owner: no microwave (67,900 at the cheapest), no fruit (apples: 7 of 18 expired)
+        ok.sort(key=lambda c: (-c["sales_24h"], c["list_price"] or 0))   # the SKU the market already buys, then the cheaper one
+        need = (5, 2) if kitchen else (8, 3)
+        row["passes"] = {"demand": n24 >= need[0] and n6 >= need[1], "short_supply": short, "price": bool(ok)}
+        ok = [c for c in ok if c["median_price_24h"] or kitchen]   # food: a price somebody paid, or the margin cannot be told and the product not known
+        if ok and not kitchen:                            # the margin line: 3% under the market's median, a B-priced unit (0.48 of list), fee and gas
+            c = ok[0]; row["margin_est"] = int(c["median_price_24h"] * 0.97 * 0.99 - 210 - (c["list_price"] or 0) * 0.48 - 103)
+            row["passes"]["margin"] = row["margin_est"] >= 400
+        row["passes"]["price"] = bool(ok)
+        row["trial"] = ok[0]["sku"] if all(row["passes"].values()) and not row["our_units"] else None
+        out.append(row)
+    out.sort(key=lambda r: (-r["people_24h"], -r["people_6h"]))
+    (root / "hq" / "demand_radar.json").write_text(json.dumps({"updated": int(now), "at": time.strftime("%m-%d %H:%M", time.gmtime(now + 9 * 3600)),
+        "by": "HQ 리뷰팀 (rules): customers' forum posts in 24 h beside the market's stock and public sales", "families": out}, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"[review team] radar: {len(out)} families; trial candidates {[(r['family'], r['trial']) for r in out if r['trial']]}")
 
 
 def main():
@@ -147,8 +237,11 @@ def main():
                                    "leads": keep}, ensure_ascii=False, indent=1), encoding="utf-8")
     # the needs ledger (data/needs.json): what customers looked for and did not get, six hours, three sources
     now = time.time()
-    events = [e for e in events if e["ts"] > now - 6 * 3600]
+    events = [e for e in events if e["ts"] > now - 24 * 3600]   # a day is kept for the demand radar; the needs ledger below stays six hours
     ev_p.write_text(json.dumps(events, ensure_ascii=False), encoding="utf-8")
+    try: radar(root, a.market, a.name, events, now)
+    except Exception as e: print(f"[review team] radar failed: {type(e).__name__}: {e}")
+    events = [e for e in events if e["ts"] > now - 6 * 3600]
     asked = {}
     try:
         for line in (root / "data" / "asks.jsonl").read_text(encoding="utf-8").splitlines():

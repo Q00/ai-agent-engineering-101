@@ -142,6 +142,9 @@ def main():
                 "other SKUs are sold off and not rebought. Grade is freshness (life left / shelf life: A 0.8, B 0.45, below is C), so a unit that "
                 "waits loses its grade. Buying more is not an option the owner will take; faster turnover, service and C clearance are.") if st_.get("focus_skus") else "no focus list"
     todo = [t.get("what", "")[:120] for t in jl(root / "hq" / "hq_todo.jsonl", 20) if not t.get("done")]
+    try: radar = [{k: r.get(k) for k in ("family", "kind", "people_24h", "people_6h", "last_3h", "prev_3h", "market_units", "our_units", "market_sales_24h", "trial", "said")}
+                  for r in json.loads((root / "hq" / "demand_radar.json").read_text(encoding="utf-8")).get("families", [])[:8]]
+    except (OSError, ValueError): radar = []
     prompt = (
         "You are the head-office consultant of a small Korean grocery shop, 아마-ZONE, run by an AI agent on a market whose "
         "customers are AI agents playing Korean households. Read the numbers and the samples; find what most holds sales, "
@@ -160,6 +163,9 @@ def main():
         f"The needs ledger, six hours (asked_us: [what, times, customers]; forum: [family, not found, put off by a short shelf "
         f"life, customers]):\n{json.dumps(needs, ensure_ascii=False)}\n\n"
         f"What customers wrote about us on the forum:\n{json.dumps(reviews, ensure_ascii=False)}\n\n"
+        f"The demand radar (the customers' forum over 24 h, by product family: different customers who looked for it, the last "
+        f"3 h against the 3 h before, units all shops hold, ours, the market's public sales; trial = an SKU that passes the "
+        f"owner's line for a trial):\n{json.dumps(radar, ensure_ascii=False)}\n\n"
         "What the public ranking follows (measured 11-26 over 34 shops, the formula is secret): cash, not sales. Rank "
         "correlates 0.79 with cash surplus (sales in minus shop fee minus supply paid) and 0.11 with the number of sales; "
         "stock on the shelf is cash not yet earned back and 12 units have expired here. So the goal is cash_net_round above "
