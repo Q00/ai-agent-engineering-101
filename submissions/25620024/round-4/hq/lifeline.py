@@ -7,6 +7,7 @@
     hq/lkg/): run the golden test (hq/golden.py). Pass: this is the new LKG. Fail: install the LKG files again, test again.
  b. the market settled 40+ sales in an hour, we hold stock and sold nothing: run the golden test (at most every 30 min).
     Fail: safe mode (the tools are already the LKG, so the fault is outside them). Pass: an incident line only.
+ Before all of it: a tool other than shopagent that declares handles: [a2a] is moved to tools/.deprecated.
  c. still failing after a restore: safe mode = hq/safe_mode.json (the buy plan goes empty) and an alarm in the mini app.
     It clears itself when the golden test passes again.
 Every event is one line in hq/incidents.jsonl (append only). Nothing is printed when nothing happened.
@@ -90,6 +91,14 @@ def main():
             mp.write_text(json.dumps(m, ensure_ascii=False), encoding="utf-8")
         except (OSError, ValueError): pass
 
+    # Only shopagent answers customers (handles: [a2a]). Another tool that claims a2a would take the customers' messages
+    # from it; it is moved out, whatever it is (diagnosis 24, 11-29). The kit is not restarted: the tunnel address would change.
+    for pf in tools.glob("*/permission.yml"):
+        n = pf.parent.name
+        if n != "shopagent" and not n.startswith(".") and re.search(r"(?m)^\s*handles:.*\ba2a\b", pf.read_text(encoding="utf-8")):
+            to = tools / ".deprecated" / f"{n}@{version(tools, n)}-a2a-{int(now)}"
+            to.parent.mkdir(exist_ok=True); shutil.move(str(pf.parent), str(to))
+            incident("second_a2a", f"{n} v{version(to.parent, to.name)} declared handles: [a2a]", f"moved to tools/.deprecated/{to.name}", "shopagent is the only a2a handler again")
     try: lkg = json.loads(lkg_p.read_text(encoding="utf-8"))
     except (OSError, ValueError): lkg = None
     if not lkg:
