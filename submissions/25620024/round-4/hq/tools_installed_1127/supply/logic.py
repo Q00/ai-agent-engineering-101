@@ -33,7 +33,7 @@ def run(args,kit):
  ch=httpx.get(base+'/api/chain',headers=h,timeout=20).json();cw=int(find(ch,['credit_wei']));market=find(ch,['market_address'])
  for item in plan.get('items',[]):
   sku=item['sku'];qty=int(item['qty'])
-  if sku in hold:r={'sku':sku,'skipped':'지점장 판단 보류','why':str(args.get('why',''))[:120]};out.append(r);log(r);continue
+  if sku in hold and not item.get('no_hold'):r={'sku':sku,'skipped':'지점장 판단 보류','why':str(args.get('why',''))[:120]};out.append(r);log(r);continue
   if sku in dead:continue   # the market answers the same sku and qty with the same quote for 120 s: one refusal settles the SKU for this window
   if item.get('want') is not None and got.get(sku,0)>=int(item['want']):continue   # the SKU has what the plan wanted: the spare try is not used
   if time.time()-t0>120:r={'sku':sku,'skipped':'시간 부족: 다음 창'};out.append(r);log(r);continue   # the kit stops a tool at 180 s; never be cut off between paying and confirming

@@ -504,6 +504,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         total += hi
         for i in range(1):
             items.append({"sku": sku, "name": c.get("name"), "qty": 1, "want": 1, "bands": bands, "caps": {"A": hi, "B": hi}, "max_unit_cost": hi, "top_up": True,
+                          "no_hold": True,                 # 11-28 09:44 the branch manager held this line as 'not a focus SKU': the owner's approval is not its to undo
                           "expected_unit_cost": int(lpz * 0.5), "market_median": med_of.get(sku), "sold_6h": 0, "expected_margin": None,
                           "why": f'trial (owner): one unit at {bands[0]}, never a C-priced quote; sold {o.get("sold", 0)} of {o.get("bought", 0)} so far'})
     for t in ([] if focus else ranked):
