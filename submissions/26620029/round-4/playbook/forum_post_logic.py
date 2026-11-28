@@ -84,6 +84,12 @@ def run(args, kit):
     rows.sort(key=lambda r: r[0]) if topic.startswith("곧") else rows.sort(key=lambda r: (0 if r[2] in kp else 1, r[0]))
     pick = [r[1] for r in rows if r[0] < 24] if topic.startswith("곧") else [r[1] for r in rows]
     if not pick: pick, topic = [r[1] for r in rows], TOPICS[0]
+    # featured items go into every post (11-28 22:40 user: the vacuum in every ad)
+    try: feat = json.loads(pathlib.Path("playbook/r4_candidates.json").read_text(encoding="utf-8")).get("featured", [])
+    except Exception: feat = []
+    if sim and sim.get("featured") is not None: feat = sim["featured"]
+    fl = ["[추천] " + r[1] for r in rows if r[2] in feat]
+    pick = fl + [x for x in pick if not any(x == f[5:] for f in fl)]
     # no refs: the forum expands a ref into the whole ledger row, buyer name included. The seq in the text can be checked.
     refs, sold = [], ""
     if topic == "판매 기록" and mine:
