@@ -209,6 +209,13 @@ def main():
     # branch manager acts on it and the six-hour verdict has no automatic change mixed in (diagnosis 17-3).
     try: frozen = time.time() < float(json.loads((root / "hq" / "freeze.json").read_text(encoding="utf-8")).get("until") or 0)
     except (OSError, ValueError, TypeError): frozen = False
+    # 11-28 21:43 (diagnosis 23): a proposal like this had the branch manager re-forge replyform without its compose function,
+    # then replace shopagent with a 33-line tool: no customer got a checkout for 2.5 hours. The serving tool and the small
+    # tools it loads (_need('...')) are HQ's to change, with the owner: such a proposal waits, the manager is not asked.
+    serving = {"shopagent", "replyform"} | {m for f in (root / "tools").glob("*/logic.py") if ".deprecated" not in f.parts
+                                           for call in __import__("re").findall(r"_need\(([^)]*)\)", f.read_text(encoding="utf-8")) for m in __import__("re").findall(r"'(\w+)'", call)}
+    for p in ans["proposals"]:
+        if p["kind"] == "tool" and (p.get("tool") or "") in serving: p["kind"] = "hq_code"
     rec = {"ts": int(time.time()), "at": time.strftime("%m-%d %H:%M", time.gmtime(time.time() + 9 * 3600)), "reason": a.reason,
            "answer": ans, "sent": not a.dry and not frozen, "frozen": frozen, "snapshot": snap(last)}
     with (root / "hq" / "consults.jsonl").open("a", encoding="utf-8") as f:
