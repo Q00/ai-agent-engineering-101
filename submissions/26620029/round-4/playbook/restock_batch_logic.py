@@ -104,7 +104,11 @@ def run(args, kit):
         if len([o for o in out if o["status"] == "bought"]) >= MAX_NEW or room <= 0: break
         if time.monotonic() - t0 > 150: out.append({"status": "budget", "why": "150 s used: rest next window"}); break
         sku = c["sku"]
-        tgt = min(int(keep.get(sku, 1)) + (bonus if sku in keep and not over else 0), PER_SKU + bonus, 1 if sku in cj.get("low_margin", []) else PER_SKU + bonus)
+        # 11-28 10:55: under the cap the keep target (2) ignored demand; eggs (12+ in 12 h) were out and two customers posted
+        # that no 20-egg unit could be paid. The 12 h sales tier applies here too.
+        s12 = sold12.get(sku, 0); tier = 5 if s12 >= 12 else 3 if s12 >= 8 else 2 if s12 >= 4 else 1
+        base_t = max(int(keep.get(sku, 1)), tier if sku in keep else 0)
+        tgt = min(base_t + (bonus if sku in keep and not over else 0), PER_SKU + bonus, 1 if sku in cj.get("low_margin", []) else PER_SKU + bonus)
         if have.get(sku, 0) >= tgt: continue
         if sku in keep and (c.get("shelf_hours") or 999) <= 96:
             tgt = min(tgt, have.get(sku, 0) + 2)   # perishables: at most 2 a lot, fresher units
