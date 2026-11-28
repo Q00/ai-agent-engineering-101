@@ -74,5 +74,11 @@ def run(args,kit):
     f.write(json.dumps({'type':'refund_failed','source_tx':source,'why':str(e)[:250],'ts':int(time.time())},ensure_ascii=False)+'\n'); f.flush(); os.fsync(f.fileno())
     return {'ok':False,'decision':'failed','why':str(e)[:250],'source_tx':source}
    f.write(json.dumps({'type':'refund','order':'unsettled','source_tx':source,'buyer':customer,'amount':result['amount'],'to':dest,'tx_hash':sent,'ts':int(time.time())},ensure_ascii=False)+'\n'); f.flush(); os.fsync(f.fileno())
+   try:   # the note the answering tool reads (carenotes.refund_answer) when this customer asks whether the refund arrived
+    try: care=json.load(open('data/care.json',encoding='utf-8'))
+    except Exception: care={}
+    care[customer]=care.get(customer,[])+[{'ts':int(time.time()),'kind':'refunded','amount':result['amount'],'tx_hash':sent}]
+    json.dump(care,open('data/care.json','w',encoding='utf-8'),ensure_ascii=False)
+   except Exception: pass
    return {'ok':True,**result,'refund_tx':sent}
  except Exception as e: return {'ok':False,'decision':'undetermined','why':str(e)[:250],'dry':not approved}
