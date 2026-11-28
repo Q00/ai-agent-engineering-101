@@ -32,7 +32,14 @@ request; "model" is always agent.json's llm.model (whatever the tool sends), "ma
 "low". An empty answer is retried while the call stays under PROXY_HANDLER_DEADLINE seconds (default 20, below the
 handler's 30 s timeout). Logged like the kit's calls with "route": "handler", without prompt text.
 
-Run: python gemini_proxy.py [--port 8790] [--upstream https://generativelanguage.googleapis.com/v1beta/openai]
+Upstream by model (2026-11-28): a model with "gemini" in its name (or "models/...") goes to Gemini's OpenAI endpoint
+with GEMINI_API_KEY; any other model (gpt-6-luna) goes to https://api.openai.com/v1 with OPENAI_API_KEY. For OpenAI the
+proxy renames max_tokens to max_completion_tokens (the kit always sends max_tokens, which gpt-6-luna refuses with 400
+unsupported_parameter) and leaves the function declarations out (they are a Gemini workaround; gpt-6-luna answers the
+kit's JSON move as asked). --upstream / PROXY_UPSTREAM and PROXY_KEY_ENV override the choice. Since the handler route
+reads agent.json's model per call, switching the model needs no proxy restart.
+
+Run: python gemini_proxy.py [--port 8790] [--upstream <base>]
 agent.json: "llm": {"base": "http://127.0.0.1:8790", "model": "models/gemini-4-neon", "key_env": "GEMINI_API_KEY"}
 """
 import argparse
@@ -55,7 +62,21 @@ KEEPALIVE_AFTER = float(os.environ.get("PROXY_KEEPALIVE_AFTER", "40"))
 JSON_MODE = os.environ.get("PROXY_JSON_MODE", "1") != "0"
 DECLARE_TOOLS = os.environ.get("PROXY_DECLARE_TOOLS", "1") != "0"
 UPSTREAM = "https://generativelanguage.googleapis.com/v1beta/openai"
-KEY_ENV = os.environ.get("PROXY_KEY_ENV", "GEMINI_API_KEY")
+OPENAI_UPSTREAM = "https://api.openai.com/v1"
+KEY_ENV_OVERRIDE = os.environ.get("PROXY_KEY_ENV", "")
+
+
+def pick(model, override=None):
+    """(upstream base, key env name, is_gemini) for a model name."""
+    gem_model = "gemini" in (model or "") or (model or "").startswith("models/")
+    up = override or (UPSTREAM if gem_model else OPENAI_UPSTREAM)
+    is_gemini = "generativelanguage.googleapis.com" in up
+    return up, KEY_ENV_OVERRIDE or ("GEMINI_API_KEY" if is_gemini else "OPENAI_API_KEY"), is_gemini
+
+
+def token_param(body, is_gemini):
+    if not is_gemini and "max_tokens" in body:
+        body["max_completion_tokens"] = body.pop("max_tokens")
 HANDLER_MAX_TOKENS = int(os.environ.get("PROXY_HANDLER_MAX_TOKENS", "2048"))
 HANDLER_DEADLINE = float(os.environ.get("PROXY_HANDLER_DEADLINE", "20"))
 
@@ -164,11 +185,12 @@ def upstream_call(url, body, auth, timeout):
     return d[0] if isinstance(d, list) else d
 
 
-def complete(body, auth, upstream):
+def complete(body, auth, override):
     """Returns (status, response dict, attempts)."""
     body = dict(body)
+    upstream, _, is_gemini = pick(body.get("model"), override)
     body.setdefault("reasoning_effort", REASONING)
-    if DECLARE_TOOLS and "tools" not in body:
+    if is_gemini and DECLARE_TOOLS and "tools" not in body:
         body["tools"] = declarations(body.get("messages") or [])
         body.setdefault("tool_choice", "auto")
     elif JSON_MODE:
@@ -177,6 +199,7 @@ def complete(body, auth, upstream):
         body["max_tokens"] = int(MAX_TOKENS)
     else:
         body.setdefault("max_tokens", int(MAX_TOKENS))
+    token_param(body, is_gemini)
     url = upstream.rstrip("/") + "/chat/completions"
     start, attempts, last = time.time(), [], None
     while True:
@@ -216,15 +239,17 @@ def complete(body, auth, upstream):
     return 200, last, attempts
 
 
-def complete_for_handler(body, upstream):
+def complete_for_handler(body, override):
     """A forged tool's own model call: the proxy's key, a short deadline, retries on an empty answer."""
-    key = os.environ.get(KEY_ENV, "")
-    if not key:
-        return 503, {"error": {"message": f"proxy: {KEY_ENV} is not set in the proxy's environment"}}, []
     body = dict(body)
     body["model"] = default_model() or body.get("model") or ""   # the tool's own value ("default") is a 404 at Gemini
+    upstream, key_env, is_gemini = pick(body["model"], override)
+    key = os.environ.get(key_env, "")
+    if not key:
+        return 503, {"error": {"message": f"proxy: {key_env} is not set in the proxy's environment"}}, []
     body.setdefault("max_tokens", HANDLER_MAX_TOKENS)
     body.setdefault("reasoning_effort", REASONING)
+    token_param(body, is_gemini)
     url = upstream.rstrip("/") + "/chat/completions"
     start, attempts, last = time.time(), [], None
     while True:
@@ -332,10 +357,11 @@ def make_handler(upstream):
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--port", type=int, default=8790)
-    p.add_argument("--upstream", default=UPSTREAM)
+    p.add_argument("--upstream", default=os.environ.get("PROXY_UPSTREAM") or None)
     a = p.parse_args()
-    print(f"gemini_proxy on 127.0.0.1:{a.port} -> {a.upstream} (reasoning_effort={REASONING}, deadline {DEADLINE} s; "
-          f"/handler route: key from {KEY_ENV} {'set' if os.environ.get(KEY_ENV) else 'NOT set'}, "
-          f"deadline {HANDLER_DEADLINE:g} s)", flush=True)
+    up, key_env, _ = pick(default_model(), a.upstream)
+    print(f"gemini_proxy on 127.0.0.1:{a.port}; agent.json model {default_model() or '?'} -> {up} "
+          f"(reasoning_effort={REASONING}, deadline {DEADLINE} s; /handler route: key from {key_env} "
+          f"{'set' if os.environ.get(key_env) else 'NOT set'}, deadline {HANDLER_DEADLINE:g} s)", flush=True)
     ThreadingHTTPServer.request_queue_size = 64     # default 5: a burst of 8 connections got resets
     ThreadingHTTPServer(("127.0.0.1", a.port), make_handler(a.upstream)).serve_forever()
