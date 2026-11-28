@@ -124,3 +124,8 @@ remaining ones are the FAQ now kept in quotes.
 
 `msg_v34.txt` is the owner message for spec v3.4: forge b3, then the loader (not while a checkout lock is open), then
 shop_supply.
+
+Deployed 11/29: spec v3.4 (34defbe8) and the eleven owner_code files went to the VM with matching hashes; the owner
+message was sent at 08:15:46. The agent forged `shop_core_b3` at 08:15 (fd17bcc8), the v18.1 loader at 08:16:18 after
+checking that no checkout lock was open (2f39e2f3, test 5f26e66b), and `shop_supply` v7 at 08:17:29 (5f3dc561, test
+c6b58860), all byte-identical to these files.
