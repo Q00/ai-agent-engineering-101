@@ -173,6 +173,9 @@ def main():
             call_owner("clerk_down", f"점장 모델 응답 없음: 최근 10건 중 {fb}건이 규칙 대체")
     except Exception as e: print(f"[lifeline] clerk check skipped: {type(e).__name__}: {e}")
     st_p.write_text(json.dumps(st), encoding="utf-8")
+    try:                                                  # who is in town now and what our forum posts brought (counts only)
+        import town_watch; town_watch.run(root, a.market, now)
+    except Exception as e: print(f"[lifeline] town watch skipped: {type(e).__name__}: {e}")
     try:                                                  # candidates for serving tools: tested on a copy, never installed here
         import promote; promote.scan(root, now)
     except Exception as e: print(f"[lifeline] candidate scan failed: {type(e).__name__}: {e}")

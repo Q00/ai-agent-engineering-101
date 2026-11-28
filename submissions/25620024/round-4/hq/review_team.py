@@ -124,6 +124,10 @@ def radar(root, market, name, events, now):
         pass
     try: pol = json.loads((root / "policy.json").read_text(encoding="utf-8")).get("stock", {})
     except (OSError, ValueError): pol = {}
+    try:                                                  # the customers in town right now (hq/town_watch.py, every 5 minutes): faster than the forum
+        tn = json.loads((root / "hq" / "town_now.json").read_text(encoding="utf-8"))
+        town = {x["family"]: x["people_now"] for x in tn.get("families", [])} if tn.get("updated", 0) > now - 1800 else {}
+    except (OSError, ValueError): town = {}
     out = []
     for f, v in fam.items():
         kitchen = f in KITCHEN.values()
@@ -163,6 +167,15 @@ def radar(root, market, name, events, now):
             c = ok[0]; row["margin_est"] = int(c["median_price_24h"] * 0.97 * 0.99 - 210 - (c["list_price"] or 0) * 0.48 - 103)
             row["passes"]["margin"] = row["margin_est"] >= 400
         row["passes"]["price"] = bool(ok)
+        # sku_mismatch (diagnosis 27): the family sells, but not the SKU we hold. Six hours of market sales by SKU against the
+        # SKUs on our shelf: under a fifth of them ours while one SKU sold ten or more. Nothing is bought from this.
+        six = {c["sku"]: sum(s3.get(c["sku"], [0, 0])) for c in cands}
+        top = max(cands, key=lambda c: six[c["sku"]], default=None)
+        mine6 = sum(n for s, n in six.items() if ours.get(s))
+        row["people_now"] = town.get(f, 0)
+        row["sku_mismatch"] = ({"top_sku": top["sku"], "name": str(top.get("name"))[:40], "list_price": top.get("list_price"), "sales_6h": six[top["sku"]],
+                                "our_skus_sales_6h": mine6, "our_share": round(mine6 / sum(six.values()), 2)}
+                               if top and six[top["sku"]] >= 10 and row["our_units"] and mine6 < 0.2 * sum(six.values()) else None)
         row["trial"] = ("held" if f in (pol.get("radar_held") or []) else None if mismatch else
                         ok[0]["sku"] if all(row["passes"].values()) and not row["our_units"] else None)
         out.append(row)
