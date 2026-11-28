@@ -45,6 +45,9 @@ def clearance(u, price, now, conf=None, listed=0, med=None):
     p = max(p, margin_floor(u, now, conf)) if margin_floor(u, now, conf) > int(u.get("cost") or 0) + int(u.get("cost") or 0) // 100 + 210 else p
     try: c = conf if conf is not None else json.loads(pathlib.Path("playbook/clearance.json").read_text(encoding="utf-8"))
     except Exception: return p
+    lf = (c.get("list_factor") or {}).get("skus", {})
+    if u.get("sku") in lf and listed > 0 and str(u.get("grade")).upper() != "C":   # set price for a high-ticket test item (11-28 14:00)
+        p = max(p, round(listed * float(lf[u["sku"]])))
     dd = c.get("dead") or {}
     if u.get("sku") in dd.get("skus", []) and listed > 0:   # dead stock (11-27 09:45 user): 0.55 of list, never under the cost floor
         cost = int(u.get("cost") or 0)
