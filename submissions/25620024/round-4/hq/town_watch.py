@@ -54,6 +54,29 @@ def post_stats(root, now):
                                 "quoted_15m": sum(1 for v in after if v.get("result") == "quoted"), "head": head[:160]}, ensure_ascii=False) + "\n")
 
 
+def post_bell(root, now, app="http://127.0.0.1:8800"):
+    """The shelf post is how customers find us (they read the first 160 characters of the newest shop posts) and the branch
+    manager answered single customers instead: one shelf post in 12 hours (11-28). When the last shelf post is 15 minutes
+    old the manager is told so, in the channel the supply bell uses. At most one call in 15 minutes; code, no model here."""
+    sp = root / "hq" / "post_bell.json"
+    try: st = json.loads(sp.read_text(encoding="utf-8"))
+    except (OSError, ValueError): st = {}
+    rows = [json.loads(l) for l in (root / "data" / "book.jsonl").read_text(encoding="utf-8").splitlines()[-400:] if '"forum_post"' in l]
+    shelf = [float(r["ts"]) for r in rows if "아마-ZONE 재고" in str(r.get("text"))[:40]]
+    last = max(shelf, default=0)
+    if now - last < 900 or now - st.get("rung", 0) < 900: return False
+    sp.write_text(json.dumps({"rung": int(now), "last_shelf_post": int(last)}), encoding="utf-8")
+    text = (f"[본사 알림] 재고 글을 올릴 시간입니다(마지막 재고 글 {'없음' if not last else str(int((now - last) / 60)) + '분 전'}). "
+            '지금 forumpost {"op":"shelf"} 하나만 부르세요. 도구가 실제 재고로 글을 만들어 올립니다(text를 옮겨 적지 않습니다). '
+            "결과가 status 429이면 body.wait 초만큼 sleep한 뒤 같은 호출을 한 번 더 하세요. 손님 답글(lead)은 그다음입니다.")
+    key = (root / ".kit" / "app.key").read_text(encoding="utf-8").strip()
+    req = urllib.request.Request(app + "/api/chat", data=json.dumps({"user": "본사-홍보", "text": text}).encode(),
+                                 headers={"content-type": "application/json", "cookie": f"miniapp_access={key}"})
+    try: urllib.request.urlopen(req, timeout=100).read()
+    except Exception: pass
+    return True
+
+
 def run(root, market, now=None):
     now = now or time.time()
     out = now_in_town(Path(root), market, now)
@@ -64,6 +87,8 @@ def run(root, market, now=None):
 if __name__ == "__main__":
     import argparse
     ap = argparse.ArgumentParser(); ap.add_argument("--dir", required=True); ap.add_argument("--market", default="https://market.ourolabs.ai")
+    ap.add_argument("--bell", action="store_true", help="only ring the manager for a shelf post, if one is due")
     a = ap.parse_args()
+    if a.bell: raise SystemExit(0 if post_bell(Path(a.dir), time.time()) else 0)
     o = run(a.dir, a.market)
     print(o["at"], o["in_town"], [(f["family"], f["people_now"], f["in_stock_here"], f["our_past_buyers"]) for f in o["families"][:12]])

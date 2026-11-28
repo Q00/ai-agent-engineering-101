@@ -175,6 +175,8 @@ def main():
     st_p.write_text(json.dumps(st), encoding="utf-8")
     try:                                                  # who is in town now and what our forum posts brought (counts only)
         import town_watch; town_watch.run(root, a.market, now)
+        subprocess.Popen([sys.executable, str(hq / "town_watch.py"), "--dir", str(root), "--bell"],   # its own process: the chat call waits for the manager
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     except Exception as e: print(f"[lifeline] town watch skipped: {type(e).__name__}: {e}")
     try:                                                  # candidates for serving tools: tested on a copy, never installed here
         import promote; promote.scan(root, now)
