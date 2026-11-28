@@ -35,15 +35,15 @@ def build(now,plan,units,holds,catalog,requests):
    price=int(lp*({'A':.75,'B':.62,'C':.30 if hours<24 else .45}[g]))
    name=u.get('name',c.get('name',sku))[:20]
    clearance.append((hours,name+' '+g+' '+format(price,',')+'('+str(math.floor(hours))+'h)'))
- ordered=sorted(candidates.values(),key=lambda v:v['priority']);chosen=[];suffix=' · 품목명 주시면 첫 답에 결제서'
+ ordered=sorted(candidates.values(),key=lambda v:v['priority']);chosen=[];suffix=' · 품목명 주시면 첫 답에 결제서';prefix='마을곳간(jiseokkk): '
  for entry in ordered:
   grades=entry['grades'];best=next((g for g in ('A','B') if g in grades),None)
   labels=([grades[best]] if best else [])+([grades['C']] if 'C' in grades else [])
   item=entry['name']+' '+'·'.join(labels)
   if len(chosen)>=5:break
-  if len('마을곳간: '+' · '.join(chosen+[item])+suffix)<=160:chosen.append(item)
+  if len(prefix+' · '.join(chosen+[item])+suffix)<=160:chosen.append(item)
  if not chosen:return None
- front='마을곳간: '+' · '.join(chosen)+suffix;text=front
+ front=prefix+' · '.join(chosen)+suffix;text=front
  if clearance:
   clearance.sort(key=lambda x:-x[0]);text=front+' '*(160-len(front))+'\n알뜰: '+clearance[0][1]
  return {'text':text,'front_length':len(front)}

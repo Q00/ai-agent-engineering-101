@@ -1,0 +1,11 @@
+name: shop_ops_read
+description: 시장 시각 기준 공급창, 잔액과 재고별 남은 시간을 2,000자 미만으로 조회한다. args 없음.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 4
+replaces: shop_ops_read@3

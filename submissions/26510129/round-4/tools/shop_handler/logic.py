@@ -11,10 +11,8 @@ def answer(text,who,plan,units,now,holds):
  general=bool(re.search(r'뭐\s*(팔|있)|무엇.*(팔|있)|어떤.*(팔|있)|재고\s*목록',text))
  excluded=[]
  for w in EXCLUDED:
-  if w in text:
-   excluded.append(w);text=text.replace(w,' '*len(w))
- holds={str(k):v for k,v in holds.items() if v.get('until',0)>now}
- hits=[]
+  if w in text:excluded.append(w);text=text.replace(w,' '*len(w))
+ holds={str(k):v for k,v in holds.items() if v.get('until',0)>now};hits=[]
  for sku,p in plan.items():
   for w in [sku]+p.get('words',[]):
    if w and w in text:hits.append((text.find(w),-len(w),sku,w))
@@ -33,9 +31,7 @@ def answer(text,who,plan,units,now,holds):
  reject_short=bool(re.search(r'(?:짧|임박|촉박|얼마 안 남|기한이 얼마).{0,25}(?:싫|제외|말고|안|않|없|빼)|(?:유통기한|기한).{0,15}(?:넉넉|긴|충분)',text))
  reject_bulk=bool(re.search(r'(?:대용량|큰\s*팩|묶음|30개|40구|80팩).{0,20}(?:싫|제외|말고|안|않|빼)',text))
  for pos,sku in selected:
-  sample=next((u for u in units if u.get('sku')==sku),{})
-  p=plan.get(sku,{'short':sample.get('name',sku),'price':{},'old':True});name=p.get('short',sku)
-  arr=[];all_live=[]
+  sample=next((u for u in units if u.get('sku')==sku),{});p=plan.get(sku,{'short':sample.get('name',sku),'price':{},'old':True});name=p.get('short',sku);arr=[];all_live=[]
   for u in units:
    if u.get('sku')!=sku:continue
    ex=ts(u.get('expires_at'));g=str(u.get('grade','')).upper();kind=u.get('kind')
@@ -61,8 +57,7 @@ def answer(text,who,plan,units,now,holds):
    continue
   mine=[x for x in avail if str(x[0].get('unit')) in holds and holds[str(x[0].get('unit'))].get('who')==who]
   u,ex,g,pr,clearance=(mine or avail)[0];hold=holds.get(str(u.get('unit')),{});pr=hold.get('price',pr);g=hold.get('grade',g)
-  hours=round((ex-now)/3600,1) if ex is not None else '미상'
-  count=sum(1 for x in avail if x[2]==g and x[3]==pr)
+  hours=round((ex-now)/3600,1) if ex is not None else '미상';count=sum(1 for x in avail if x[2]==g and x[3]==pr)
   lines.append('%s%s / %s등급 / 남은 %s시간 / %s크레딧 / %d개'%('알뜰: ' if clearance or g=='C' else '',name,g,hours,pr,count))
   if not general and pick is None:pick={'unit':u.get('unit'),'sku':sku,'price':pr,'grade':g,'kind':u.get('kind')}
  if not general:
@@ -74,7 +69,7 @@ def answer(text,who,plan,units,now,holds):
    if any(pos<end and pos+len(w)>start for start,end in covered):continue
    lines.append(w+': 지금 없습니다.');unmet.append(w)
  if not lines:
-  lines=['말씀하신 품목은 지금 없습니다. 마을곳간은 쌀·현미·칼국수·멸치·휴지와 요거트·계란을 둡니다.']
+  lines=['말씀하신 품목은 지금 없습니다. 마을곳간(jiseokkk)은 쌀·현미·칼국수·멸치·휴지와 요거트·계란을 둡니다.']
   if not general:unmet.append(None)
  if pick and len(selected)>1:lines.append('다른 품목은 결제 후 다시 말씀해 주세요.')
  if pick:lines.append('결제서를 이 답에 첨부했습니다. 옮겨 적지 말고 그대로 결제하시면 됩니다.')
@@ -94,7 +89,7 @@ def run(a,kit):
     with open('reservations.json',encoding='utf8') as f:holds=json.load(f)
    except FileNotFoundError:holds={}
    holds={k:v for k,v in holds.items() if v.get('until',0)>now and any(str(u.get('unit'))==k for u in units)}
-   result=answer(text,who,plan,units,now,holds);pick=result['pick'];out={'reply':'\n'.join(result['lines']),'state':'completed'}
+   result=answer(text,who,plan,units,now,holds);pick=result['pick'];out={'reply':'마을곳간(jiseokkk)입니다.\n'+'\n'.join(result['lines']),'state':'completed'}
    if pick:
     key=str(pick['unit']);prior=holds.get(key)
     if prior and prior.get('who')==who:jwt=prior['jwt']
@@ -113,4 +108,4 @@ def run(a,kit):
   if kit.testing:return work()
   with open('reservations.lock','a') as lock:
    fcntl.flock(lock,fcntl.LOCK_EX);return work()
- except Exception:return {'reply':'죄송합니다. 지금 재고와 결제서를 확인할 수 없습니다. 잠시 뒤 다시 문의해 주세요.','state':'completed'}
+ except Exception:return {'reply':'마을곳간(jiseokkk)입니다.\n죄송합니다. 지금 재고와 결제서를 확인할 수 없습니다. 잠시 뒤 다시 문의해 주세요.','state':'completed'}
