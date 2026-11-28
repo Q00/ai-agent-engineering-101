@@ -92,6 +92,8 @@ def run(args, kit):
         # 17:25: tofu (8+ in 12 h) was on someone's checkout whenever the next customer asked: 3 of those
         # 11-28 04:00: eggs and 그릭요거트 sold out between windows at 44 checkouts in 30 min: 12+ in 12 h keeps 5
         want = {c["sku"]: (5 if sold12.get(c["sku"], 0) >= 12 else 3 if sold12.get(c["sku"], 0) >= 8 else 2 if sold12.get(c["sku"], 0) >= 4 else 1) for c in cands if sold12.get(c["sku"], 0) > 0}
+        for s in cj.get("a_only", []):   # 11-28 14:45: the one-off vacuum test is bought even over the cap (it had no sales yet, so it never qualified)
+            if s in keep and not have.get(s): want[s] = 1
         for s in cj.get("low_margin", []):   # 11-27 19:35 user: kinds that earn little get one unit
             if s in want: want[s] = 1
         hi = cj.get("first", [])             # the best earners first
