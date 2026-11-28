@@ -46,7 +46,7 @@ in a temporary copy on the VM.
 - Tests carry their own word list and read no operating file (the agent's spec forbids tests touching them).
 - Rollback: `shop_response_v16.*` (the live v16 files, sha256 45aed7df…) are in the agent's `data/owner_code/`.
 
-## Prepared, not deployed: v17.1 returning customers (11/29 04:30)
+## v17.1 returning customers: prepared 11/29 04:30, deployed as v18 at 04:45
 
 `make_v171.py` builds `shop_response.v171.py` from v17: a customer whose claimed name is in `data/customers.jsonl` is
 greeted once per conversation ("다시 찾아주셔서 감사합니다. 지난번에 구매해 주신 분께는 5% 할인해 드려요.") and new quotes
@@ -54,3 +54,25 @@ are 5% lower, never below the floor of `bounds`. Replay (`REPLAY_CUSTOMERS=1` co
 v17.1 equals v17 on 721 messages; with it, only the 17 ledger customers' conversations change (Samsung 298L
 649,000 → 616,550, dryer 767,250 → 728,887). The user will decide in the daytime with more data; deploying it means
 re-forging shop_core_b (and the loader's hash).
+
+The user decided at 04:40 to apply it now (lock-in matters as more furniture shops open). Re-forging shop_core_b would
+have broken every customer reply until a new loader was forged, because the live loader checks both hashes on each
+call. `make_v171_parts.py` instead registers the changed second half under a new name: it checks that the registered
+`shop_core_a` is still the first half of v17, prepends the returning-customer helpers to the second half and writes
+`shop_core_b2.*`, keeps the v17 loader as `shop_response_v17loader.logic.py` (rollback) and writes the v18 loader
+(`shop_core_a` + `shop_core_b2`). Replay of v18 against v17 without the ledger: 0 differences.
+
+| File | sha256 | forged by the agent |
+|---|---|---|
+| `shop_core_b2.logic.py` / `.test.py` | 04fd1102… / bdb00039… | 04:44, byte-identical |
+| `shop_response.logic.py` (v18 loader) / `.test.py` | 5b83d5ad… / 33f851ad… | 04:45:40, byte-identical, 0 locks open |
+| `shop_response_v17loader.logic.py` | 88d7a0ab… | rollback to v17 (`shop_core_b` stays registered) |
+
+The agent noted that a customer can claim a ledger name to get 5%; the owner accepted that risk, and the agent
+reports repeat discount buyers.
+
+`msg_v33.txt`: the 04:51 owner message for spec v3.3 (stock cap 650만, forum every 5 minutes, one assembled PC
+G9718023b as a stock trial with expected_price 1,949,700 so the buy cap is about 190만, auto called with the PC in
+`reviewed`). The two cheap desks the user also wanted to try cannot be bought by `shop_supply` as it is (list price
+under the 10만 display floor, and the 3만 margin leaves a cap under the 55-70% wholesale cost), so they wait for an
+owner rule for small items.
