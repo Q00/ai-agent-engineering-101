@@ -483,6 +483,24 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
                           "top_up": True, "expected_unit_cost": expect, "market_median": t["median_price"],
                           "sold_6h": t["sold"], "expected_margin": int(bnet - expect - GAS_SHARE),
                           "why": f'focus: {n} of {target} A/B units wanted; takes a unit at {bands} (B band, A band), passes over a C-priced quote'})
+    # A trial outside the focus list (policy.stock.trial_skus, owner 11-28): one unit, at a B or A price only, under its own
+    # cap. Sold: one more at the next window. Unsold 48 hours after it was bought (or gone without a sale): the trial is over.
+    for sku, cfg in (st.get("trial_skus") or {}).items():
+        c, o = (catalog or {}).get(sku) or {}, ours.get(sku) or {}
+        lpz, on_shelf = c.get("list_price") or 0, int((stock or {}).get(sku, 0))
+        unsold = o.get("bought", 0) - o.get("sold", 0)
+        if not lpz or on_shelf > 0 or unsold > 0:
+            if unsold > 0 and now - o.get("last_buy", 0) > float(cfg.get("stop_hours", 48)) * 3600:
+                skipped[sku] = f'trial over: unsold {int((now - o.get("last_buy", 0)) / 3600)} h after it was bought'
+            continue
+        hi = int(min(float(cfg.get("max_unit_cost", 0)), lpz * 0.70))
+        bands = [[int(lpz * C_UNDER), hi]]
+        if hi <= bands[0][0] or total + hi > cap_window: continue
+        total += hi
+        for i in range(2):
+            items.append({"sku": sku, "name": c.get("name"), "qty": 1, "want": 1, "bands": bands, "max_unit_cost": hi, "top_up": True,
+                          "expected_unit_cost": int(lpz * 0.5), "market_median": med_of.get(sku), "sold_6h": 0, "expected_margin": None,
+                          "why": f'trial (owner): one unit at {bands[0]}, never a C-priced quote; sold {o.get("sold", 0)} of {o.get("bought", 0)} so far'})
     for t in ([] if focus else ranked):
         lp = t.get("list_price") or 0
         if t["sku"] in (st.get("no_buy") or []):         # policy.stock.no_buy: sold at or under cost on this market (owner's rule: cash first)
