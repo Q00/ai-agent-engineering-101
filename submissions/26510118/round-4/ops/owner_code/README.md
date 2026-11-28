@@ -17,3 +17,31 @@ in a temporary copy on the VM.
 | owner_code | v1 | a read-only channel for owner code | 11/29 03:25 | logic 129caf0f, test 89bddd35 |
 | shop_refund | v4 | see sales made under every address our shop has had (each kit restart gets a new tunnel URL; v3 saw only the current one and would miss a warranty breakage of an older sale); drop the finished one-off recovery path | 11/29 03:26 | logic bd9b9a02, test 06fb20ca |
 | shop_customer_ledger | v2 | the same address fix; backfilled the two 01:04 and 01:20 sales it had skipped | 11/29 03:28 | logic 2adf9647, test 2736a718 |
+| shop_core_a | v1 | first half of the response code v17 (a library; not called directly) | 11/29 03:56 | logic 0eb031e2, test f6a92d36 |
+| shop_core_b | v1 | second half of v17 (a library) | 11/29 03:58 | logic 2d88d920, test 4009c919 |
+| shop_response | v17 | a 424-character loader: checks both libraries' sha256, then runs them | 11/29 04:00 | logic 88d7a0ab, test 33f851ad |
+
+## Response tool v17: how it was built and checked
+
+- `shop_response.flat.py`: the live v16 chain (v16 runs v13, which rewrites and runs v12, which rewrites and runs v10;
+  v16 then rewrites that text twice more) captured as the code that actually executes, put in one file with the eight
+  constants and `customer_tag` it needed from the outer layers.
+- `replay.py`: runs every customer message in the agent's `logs/talk.jsonl` through two versions in temporary roots
+  (a fixed stock snapshot, the market catalog, no parse model, fake signatures; locks and memory reset per
+  conversation) and compares state, checkout and reply. Live chain vs flat: 0 differences on 706 messages.
+- `make_v17.py`: builds `shop_response.v17.py` from the flat file; every change asserts its anchor occurs once.
+  Changes: two sizes in one question ("298L이나 122L"); a buyer asking for the wallet address gets the checkout and the
+  address (address only when they say so); a negated item ("매트리스가 아니라", "의자는 찾는 물건이 아니에요") is not
+  what they want; an item word matches the product's own item (the last item word in its name: "컴퓨터 … 의자" is a chair);
+  two distinct series words of one product pick it ("그린티", "하이브리드"); "결제서 최종가격도 알려주세요" is a question;
+  "결제서 다시" with a product in hand issues a new checkout; a signature complaint that only says "not paid yet" gets a new
+  checkout instead of going to the agent; 가스레인지 is not ours; a budget under our floor still shows our price.
+- v16 vs v17 on 709 real messages: checkouts 102 → 106. Dropped or changed: 4, all wrong ones (two chair checkouts
+  for computer customers, a sofa for "소파 말고 의자", a bed frame for a mattress question). New: 8 (four
+  signature-complaint reissues, four clear buying intents). Every conversation that ended in a payment gets the same
+  checkout.
+- The agent would not copy 22,000 characters into one forge_tool call, so v17 was split at `def decide(` into two
+  libraries (each about 11,000 characters, with a stub `run` in the first) and a short loader. Loader vs single-file
+  v17: 0 differences on 711 messages. The deployed files, copied back from the server, replay the same.
+- Tests carry their own word list and read no operating file (the agent's spec forbids tests touching them).
+- Rollback: `shop_response_v16.*` (the live v16 files, sha256 45aed7df…) are in the agent's `data/owner_code/`.
