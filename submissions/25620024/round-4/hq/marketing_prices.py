@@ -498,10 +498,21 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     for sku, cfg in (st.get("trial_skus") or {}).items():
         c, o = (catalog or {}).get(sku) or {}, ours.get(sku) or {}
         lpz, on_shelf = c.get("list_price") or 0, int((stock or {}).get(sku, 0))
-        unsold = o.get("bought", 0) - o.get("sold", 0)
-        if not lpz or on_shelf > 0 or unsold > 0:
-            if unsold > 0 and now - o.get("last_buy", 0) > float(cfg.get("stop_hours", 48)) * 3600:
-                skipped[sku] = f'trial over: unsold {int((now - o.get("last_buy", 0)) / 3600)} h after it was bought'
+        # Counted from the trial's own start (cfg.since): the round's totals carry what expired long ago (yogurt: 12 bought,
+        # 8 sold on 11-26 would have read as 4 unsold and the trial as over before it began).
+        since, tb, tsold, last = float(cfg.get("since", 0)), 0, 0, 0
+        try:
+            for line in (root / "data" / "book.jsonl").read_text(encoding="utf-8").splitlines()[-4000:]:
+                if sku in line and '"bought"' in line:
+                    r = json.loads(line)
+                    if r.get("type") == "supply" and r.get("status") == "bought" and r.get("ts", 0) >= since: tb += int(r.get("qty") or 0); last = max(last, r["ts"])
+            tsold = sum(1 for ts_, sk, _g, _n in json.loads((root / "hq" / "cash_state.json").read_text(encoding="utf-8")).get("sold", []) if sk == sku and ts_ >= since)
+        except (OSError, ValueError):
+            pass
+        stale = last and now - last > float(cfg.get("stop_hours", 48)) * 3600
+        if not lpz or on_shelf > 0 or tb > tsold:
+            if (on_shelf > 0 and stale) or (on_shelf == 0 and tb > tsold):
+                skipped[sku] = f'trial over: bought {tb}, sold {tsold} since it began; ' + (f'unsold {int((now - last) / 3600)} h' if on_shelf else 'the rest expired')
             continue
         hi = int(min(float(cfg.get("max_unit_cost", 0)), lpz * 0.70))
         bands = [[int(lpz * C_UNDER), hi]]
@@ -511,7 +522,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
             items.append({"sku": sku, "name": c.get("name"), "qty": 1, "want": 1, "bands": bands, "caps": {"A": hi, "B": hi}, "max_unit_cost": hi, "top_up": True,
                           "no_hold": True,                 # 11-28 09:44 the branch manager held this line as 'not a focus SKU': the owner's approval is not its to undo
                           "expected_unit_cost": int(lpz * 0.5), "market_median": med_of.get(sku), "sold_6h": 0, "expected_margin": None,
-                          "why": f'trial (owner): one unit at {bands[0]}, never a C-priced quote; sold {o.get("sold", 0)} of {o.get("bought", 0)} so far'})
+                          "why": f'trial (owner): one unit at {bands[0]}, never a C-priced quote; sold {tsold} of {tb} since it began'})
     for t in ([] if focus else ranked):
         lp = t.get("list_price") or 0
         if t["sku"] in (st.get("no_buy") or []):         # policy.stock.no_buy: sold at or under cost on this market (owner's rule: cash first)
