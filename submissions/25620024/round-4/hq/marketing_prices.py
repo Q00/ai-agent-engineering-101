@@ -432,9 +432,12 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
             try: r = json.loads(line)
             except ValueError: continue
             if r.get("type") == "supply" and r.get("status") == "bought" and r.get("ts", 0) > now - 6 * 3600:
-                b6[r.get("sku")] = b6.get(r.get("sku"), 0) + int(r.get("qty") or 0)
+                # 11-28: A and B units only, on both sides. The C units bought before the quote's grade was read (eggs: 3 of 6)
+                # counted as "bought, not sold" and held the best seller at one A/B unit on the shelf.
+                gr = r.get("grades")
+                b6[r.get("sku")] = b6.get(r.get("sku"), 0) + (sum(1 for g in gr if g in ("A", "B")) if gr else int(r.get("qty") or 0))
         for ts, sk, _g, _n in json.loads((root / "hq" / "cash_state.json").read_text(encoding="utf-8")).get("sold", []):
-            if ts > now - 6 * 3600: s6all[sk] = s6all.get(sk, 0) + 1
+            if ts > now - 6 * 3600 and _g != "C": s6all[sk] = s6all.get(sk, 0) + 1
     except (OSError, ValueError):
         pass
     if focus: cap_window = int(st.get("max_per_window", 100000))
