@@ -15,7 +15,7 @@ def test(run, kit):
     assert got == {"B": "bought", "C": "too_dear"}, r        # A skipped (in stock); D (rice) not reached: no quotes left
     full = {"balance": 4000000, "units": [{"sku": "Z", "unit": f"u{i}"} for i in range(150)]}
     assert run({"candidates": cands, "_sim": {"inventory": full, "quotes": []}}, kit)["bought"] == []
-    over = {"balance": 4000000, "units": [{"sku": "Z", "unit": f"u{i}"} for i in range(95)]}
+    over = {"balance": 4000000, "units": [{"sku": "Z", "unit": f"u{i}"} for i in range(105)]}
     ro = run({"candidates": cands, "_sim": {"inventory": over, "quotes": [(402, {"quote": "qo", "total": 3000, "units": ["o"], "pay": pay})], "sold12": {"C": 4}}}, kit)
     assert [b["sku"] for b in ro["bought"] if b["status"] == "bought"] == ["C"], ro   # over the cap: only the sold-out seller
     rb = run({"candidates": cands, "_sim": {"inventory": over, "quotes": [(402, {"quote": "qb", "total": 3000, "units": ["b"], "pay": pay})], "sold12": {"C": 4}, "boost": {"force": True, "max_units": 120, "bonus": 1}}}, kit)
