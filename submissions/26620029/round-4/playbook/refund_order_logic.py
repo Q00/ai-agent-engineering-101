@@ -1,5 +1,9 @@
 import hashlib, json, pathlib, time, httpx
 M='https://market.ourolabs.ai'; RPC='https://rpc-testnet.maroo.io'; AUTO_MAX=200000; REC='state/refunds.json'
+def cs(a):
+ # 11-29 09:10: chain rpc gives lowercase addresses; signing a transfer needs the checksummed form ("Transaction had invalid fields")
+ from eth_utils import to_checksum_address
+ return to_checksum_address(a)
 def rpc(method,params):
  r=httpx.post(RPC,json={'jsonrpc':'2.0','id':1,'method':method,'params':params},timeout=15).json(); return r.get('result')
 def find_sale(order,max_pages):
@@ -88,7 +92,7 @@ def unsettled(order,args,kit,p,done):
  out={'order':order,'refund':amount,'to':to,'balance':balance,'ask_person':ask,'kind':'unsettled'}
  if why or args.get('dry_run'): return dict(out,ok=not why,why=why,sent=False)
  done[order]={'status':'sending','refund':amount,'to':to,'ts':time.time(),'kind':'unsettled','buyer':(od or {}).get('buyer'),'src_tx':txh}; p.parent.mkdir(parents=True,exist_ok=True); p.write_text(json.dumps(done,ensure_ascii=False,indent=1))
- tx_hash=kit.pay(to,amount*cw,hashlib.sha256(f'refund:{order}:{txh}'.encode()).hexdigest(),role='shop'); done[order]=dict(done[order],status='sent',tx_hash=tx_hash); p.write_text(json.dumps(done,ensure_ascii=False,indent=1))
+ tx_hash=kit.pay(cs(to),amount*cw,hashlib.sha256(f'refund:{order}:{txh}'.encode()).hexdigest(),role='shop'); done[order]=dict(done[order],status='sent',tx_hash=tx_hash); p.write_text(json.dumps(done,ensure_ascii=False,indent=1))
  return dict(out,ok=True,sent=True,tx_hash=tx_hash,reply=f'결제가 거절된 주문 {order}에 보내신 {amount:,} 크레딧을 보내신 지갑으로 돌려드렸습니다. tx {tx_hash}')
 def run(args,kit):
  order=str(args.get('order','')).strip()
@@ -103,4 +107,4 @@ def run(args,kit):
  if args.get('reason')=='satisfaction' and settle: args=dict(args,_sat_why=satisfaction_ok(settle,args,done,float(args.get('_now') or time.time()) if kit.testing else time.time()))
  amount,to,why,ask=decide(order,settle,broken,tx,receipt,me,balance,args); out={'order':order,'refund':amount,'to':to,'balance':balance,'ask_person':ask,'warranty_hours':(settle or {}).get('warranty_hours'),'broken':bool(broken)}
  if why or args.get('dry_run'):return dict(out,ok=False if why else True,why=why,sent=False)
- credit_wei=int(httpx.get(f'{M}/api/chain',timeout=15).json()['credit_wei']); done[order]={'status':'sending','refund':amount,'to':to,'ts':time.time(),'kind':'satisfaction' if args.get('reason')=='satisfaction' else 'warranty','buyer':(settle or {}).get('buyer')}; p.parent.mkdir(parents=True,exist_ok=True); p.write_text(json.dumps(done,ensure_ascii=False,indent=1)); tx_hash=kit.pay(to,amount*credit_wei,hashlib.sha256(f'refund:{order}'.encode()).hexdigest(),role='shop'); done[order]=dict(done[order],status='sent',tx_hash=tx_hash); p.write_text(json.dumps(done,ensure_ascii=False,indent=1)); return dict(out,ok=True,sent=True,tx_hash=tx_hash,reply=f'주문 {order} 환불 {amount:,} 크레딧을 결제하신 지갑으로 보냈습니다. tx {tx_hash}')
+ credit_wei=int(httpx.get(f'{M}/api/chain',timeout=15).json()['credit_wei']); done[order]={'status':'sending','refund':amount,'to':to,'ts':time.time(),'kind':'satisfaction' if args.get('reason')=='satisfaction' else 'warranty','buyer':(settle or {}).get('buyer')}; p.parent.mkdir(parents=True,exist_ok=True); p.write_text(json.dumps(done,ensure_ascii=False,indent=1)); tx_hash=kit.pay(cs(to),amount*credit_wei,hashlib.sha256(f'refund:{order}'.encode()).hexdigest(),role='shop'); done[order]=dict(done[order],status='sent',tx_hash=tx_hash); p.write_text(json.dumps(done,ensure_ascii=False,indent=1)); return dict(out,ok=True,sent=True,tx_hash=tx_hash,reply=f'주문 {order} 환불 {amount:,} 크레딧을 결제하신 지갑으로 보냈습니다. tx {tx_hash}')
