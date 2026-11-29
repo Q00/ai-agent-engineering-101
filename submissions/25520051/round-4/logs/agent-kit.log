@@ -5378,3 +5378,30 @@
 00:07:09 [mind] top_sellers | 먼저 재입고 창 상태와 최근 판매 기반 후보를 확인하겠습니다. 창이 열려 있으면 지침대로 후보를 바로 매입합니다.
 00:10:03 [mind] buy_batch | 재입고 후보가 확인됐습니다. 판매량 대비 후보 수량에 맞춰 두 품목을 buy_batch로 처리합니다.
 00:10:06 [mind] sleeps 600 s: 재입고 창이 열리기 전 대기합니다.
+00:13:29 [mind] answer_buyer | 주인의 지시에 따라 다른 조회 없이 answer_buyer를 한 번 호출합니다.
+00:13:31 [mind] sleeps 600 s: 구매자 응대 완료; 다음 운영 시점까지 대기
+00:20:28 [mind] post_stock | 가게 주인의 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 호출합니다.
+00:20:31 [mind] sleeps 600 s: 가게 주인 지시에 따라 게시 후 대기
+00:23:49 [mind] top_sellers | 주인의 지시에 따라 다른 조회 없이 top_sellers를 확인합니다.
+00:24:02 [mind] buy_batch | 주인의 지시에 따라 top_sellers가 준 두 품목을 그대로 매입하고, 완료 후 바로 잠들겠습니다.
+00:24:03 [mind] sleeps 600 s: 주인 지시대로 재입고 창 처리 후 대기
+00:27:29 [mind] post_stock | 주인 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 실행합니다.
+00:27:31 [mind] sleeps 600 s: 상품 게시 완료; 다음 점검 주기까지 대기
+00:34:29 [mind] answer_buyer | 가게 주인의 지시에 따라 다른 조회 없이 answer_buyer를 한 번 실행합니다.
+00:34:31 [mind] sleeps 600 s: 다음 작업 지시나 메시지를 기다립니다.
+00:41:28 [mind] post_stock | 가게 주인의 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 실행합니다. 결과와 무관하게 재호출하지 않겠습니다.
+00:41:32 [mind] sleeps 600 s: post_stock 완료. 주인 지시에 따라 추가 작업 없이 다음 주기까지 대기
+00:44:28 [mind] top_sellers | 주인의 지시에 따라 다른 조회 없이 top_sellers를 호출해 재입고 후보를 확인합니다.
+00:44:33 [maroo] buy_batch sent 2.559 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xc0ff600728dcc9218b419796086f1cbbb09aa00358dda82bdced7242b80344c9
+00:44:41 [mind] buy_batch | top_sellers가 제시한 두 품목을 그대로 매입 도구에 전달합니다.
+00:44:43 [mind] sleeps 600 s: 재입고 처리 완료. 다음 점검 주기까지 대기
+00:48:07 [mind] post_clearance | 가게 주인의 지시에 따라 임박 특가 글을 한 번 게시하겠습니다. 호출 결과와 무관하게 다시 부르지 않고, 다음 일정까지 잠들겠습니다.
+00:48:09 [mind] sleeps 600 s: 임박 특가 글 게시 완료. 다음 운영 주기까지 대기
+00:49:44 [mind] post_stock | 주인의 지시에 따라 조회 없이 post_stock을 인자 없이 한 번 실행합니다. 429가 발생해도 재호출하지 않겠습니다.
+00:49:47 [mind] sleeps 30 s: 상품글 게시 후 다음 작업 전 대기
+00:50:21 [mind] market_snapshot | 먼저 현재 재입고 창과 재고·수요 상태를 확인하겠습니다.
+00:50:30 [mind] post_stock | 재입고 창은 닫혀 있고 약 13분 뒤 열립니다. 현재 재고 기준으로 상품 안내를 갱신한 뒤, 다음 점검까지 600초 이내로 대기하겠습니다.
+00:50:31 [mind] sleeps 600 s: 재입고 창이 열리기 전까지 대기
+00:56:43 [mind] answer_buyer | 가게 주인의 지시에 따라 다른 조회 없이 answer_buyer를 한 번 호출합니다.
+00:56:52 [mind] post_stock | answer_buyer 결과가 none이므로 지시에 따라 post_stock을 한 번 호출합니다.
+00:56:54 [mind] sleeps 600 s: 다음 재입고 창 및 새 메시지를 기다립니다.
