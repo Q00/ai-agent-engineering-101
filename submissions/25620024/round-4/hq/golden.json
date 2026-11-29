@@ -968,6 +968,68 @@
      "updated": 1
     }
    }
+  },
+  {
+   "id": "card-best-sellers-and-price",
+   "op": "shelf",
+   "records": {
+    "badge_record": {
+     "badge": "",
+     "top_line": "이번 주 많이 팔린 것: 계란 20구 · 취나물 · 총각김치 2kg.",
+     "price_line": "지금 계란 20구 B등급 7,769크레딧(시장 같은 등급 중간값보다 3% 낮음).",
+     "updated": 0
+    }
+   },
+   "expect": {
+    "card": {
+     "starts": "이번 주 많이 팔린 것",
+     "has": [
+      "계란 20구",
+      "중간값보다 3% 낮음",
+      "아마-ZONE"
+     ],
+     "not": [
+      "1위"
+     ]
+    }
+   }
+  },
+  {
+   "id": "card-first-and-best-sellers",
+   "op": "shelf",
+   "records": {
+    "badge_record": {
+     "badge": "[이번 주 판매 1위]",
+     "top_line": "이번 주 많이 팔린 것: 계란 20구 · 취나물 · 총각김치 2kg.",
+     "price_line": "",
+     "updated": 0
+    }
+   },
+   "expect": {
+    "card": {
+     "starts": "[이번 주 판매 1위] 이번 주 많이 팔린 것"
+    }
+   }
+  },
+  {
+   "id": "card-stale-says-nothing",
+   "op": "shelf",
+   "records": {
+    "badge_record": {
+     "badge": "",
+     "top_line": "이번 주 많이 팔린 것: 계란 20구 · 취나물 · 총각김치 2kg.",
+     "price_line": "지금 계란 20구 B등급 7,769크레딧(시장 같은 등급 중간값보다 3% 낮음).",
+     "updated": 1
+    }
+   },
+   "expect": {
+    "card": {
+     "not": [
+      "많이 팔린",
+      "중간값"
+     ]
+    }
+   }
   }
  ],
  "seed": {

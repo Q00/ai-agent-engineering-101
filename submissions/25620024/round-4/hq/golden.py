@@ -72,6 +72,7 @@ def test(run, kit):
                         card = json.loads(open('card.json', encoding='utf-8').read()); reply = json.dumps(card, ensure_ascii=False)
                         if len(card.get('skills') or []) < e['card'].get('skills', 0): why.append(f"the card lists {len(card.get('skills') or [])} skills")
                         why += [f'the card says "{w}"' for w in e['card'].get('not', []) if w in card.get('description', '')]
+                        why += [f'the card lacks "{w}"' for w in e['card'].get('has', []) if w not in card.get('description', '')]
                         if e['card'].get('starts') and not card.get('description', '').startswith(e['card']['starts']): why.append(f"the card does not start with {e['card']['starts']}")
                         why += [f'skill name over {e["card"]["name_chars"]} characters: {k.get("name")}' for k in card.get('skills') or [] if e['card'].get('name_chars') and len(str(k.get('name'))) > e['card']['name_chars']]
                         why += [f'skill description repeats its name: {k.get("name")}' for k in card.get('skills') or [] if str(k.get('name')) in str(k.get('description'))]
