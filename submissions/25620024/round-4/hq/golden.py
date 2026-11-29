@@ -77,6 +77,7 @@ def test(run, kit):
                         if e['card'].get('starts') and not card.get('description', '').startswith(e['card']['starts']): why.append(f"the card does not start with {e['card']['starts']}")
                         why += [f'skill name over {e["card"]["name_chars"]} characters: {k.get("name")}' for k in card.get('skills') or [] if e['card'].get('name_chars') and len(str(k.get('name'))) > e['card']['name_chars']]
                         why += [f'skill description repeats its name: {k.get("name")}' for k in card.get('skills') or [] if str(k.get('name')) in str(k.get('description'))]
+                        why += [f'tool skill {k.get("id")} says "{w}"' for k in card.get('skills') or [] if '도구' in (k.get('tags') or []) for w in e['card'].get('tool_skills_not', []) if w in str(k.get('description'))]
                     why += [f'the first 160 characters lack "{w}"' for w in e.get('head_has', []) if w not in post[:160]]
                     if e.get('post_empty') and post: why.append('a post for an empty shelf')
                     if e.get('head_lines_in_160') and len('\n'.join(post.split('\n')[:e['head_lines_in_160']])) > 160: why.append(f"the first {e['head_lines_in_160']} lines are over 160 characters")
