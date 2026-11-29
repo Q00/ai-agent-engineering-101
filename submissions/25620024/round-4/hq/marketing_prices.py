@@ -516,6 +516,11 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         cm = st.get("cap_share_of_net") or {}            # owner 11-28: A 0.98. The 5% off was for the C draws nobody buys now; an A unit
         # has the longest life left, a B unit can still age to C on the shelf, so B keeps 0.95
         caps = {"B": int(float(cm.get("B", 0.95)) * bnet - GAS_SHARE), "A": int(float(cm.get("A", 0.95)) * anet - GAS_SHARE)}
+        # owner 11-29 10:25: a focus SKU with no A/B unit on the shelf may be bought at break-even (the B cap goes to 1.00 of what a
+        # B unit nets at the market's price). 17 of 21 quotes were refused in 70 minutes, mostly 3-9% over the cap, and kimchi and
+        # 취나물 stood at zero: an empty shelf sells nothing and sends the customer to another shop. With a unit on the shelf the cap is the usual one.
+        if have.get(sku, 0) <= 0 and st.get("stockout_cap_share_b"):
+            caps = dict(caps, B=int(float(st["stockout_cap_share_b"]) * bnet - GAS_SHARE))
         for i in range(n):
             items.append({"sku": sku, "name": t["name"], "qty": 1, "want": n, "bands": bands, "caps": caps, "max_unit_cost": max(caps.values()),
                           "top_up": True, "expected_unit_cost": expect, "market_median": t["median_price"],
