@@ -152,6 +152,9 @@
     ctx.fillStyle = mute;
     ctx.font = `14px ${font}`;
     ctx.fillText('thisjonghoon', 24, 33);
+    ctx.textAlign = 'right';
+    ctx.fillText('금액 단위 credits', 476, 33);
+    ctx.textAlign = 'left';
     ctx.font = `bold 25px ${font}`;
     ctx.fillStyle = text;
     ctx.fillText(title, 24, 68);
@@ -233,9 +236,11 @@
       const refreshDay = view === 'ledger' && renderedDay !== date.format(Date.now());
       if (incoming.at !== data?.at || refreshDay) {
         const focused = document.activeElement.dataset?.export;
+        const historyActive = document.activeElement.matches('#more-buy-history>summary');
         data = incoming;
         draw();
         if (focused) main.querySelector(`[data-export="${CSS.escape(focused)}"]`)?.focus({preventScroll:true});
+        if (historyActive) main.querySelector('#more-buy-history>summary')?.focus({preventScroll:true});
       }
       const stale = now() - incoming.at > 90;
       status.textContent = stale ? '갱신 지연' : '기준';

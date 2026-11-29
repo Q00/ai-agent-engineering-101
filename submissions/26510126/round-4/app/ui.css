@@ -163,7 +163,7 @@ details.move .fulltext{margin:4px 0 0;font-size:13px;color:var(--text-soft);whit
 html,body,*{scrollbar-width:none}
 ::-webkit-scrollbar{display:none;width:0;height:0}
 /* the header never moves: only #pane scrolls, so pulling past the top or bottom bounces the content, not the header (11/24) */
-body.screen{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+body.screen{height:100dvh;display:flex;flex-direction:column;overflow:clip}
 body.screen>header{flex:none;z-index:10}
 #pane{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
 /* 전체 보기: a full-screen sheet with the panel's whole list (11/24, owner) */
