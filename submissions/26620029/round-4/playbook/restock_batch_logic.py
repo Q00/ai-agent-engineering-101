@@ -103,7 +103,7 @@ def run(args, kit):
         keep = {s: n + (bonus if n >= 2 else 0) for s, n in want.items()}
     p = pathlib.Path("state/restock_test.json" if kit.testing else REC)
     rec = json.loads(p.read_text()) if p.exists() else []
-    out, t0, last = [], time.monotonic(), 0.0
+    out, t0, last, waited = [], time.monotonic(), 0.0, False
     for c in cands:
         if len([o for o in out if o["status"] == "bought"]) >= MAX_NEW or room <= 0: break
         if time.monotonic() - t0 > 150: out.append({"status": "budget", "why": "150 s used: rest next window"}); break
@@ -123,12 +123,25 @@ def run(args, kit):
         if not sim: time.sleep(max(0.0, 10.5 - (time.monotonic() - last)))
         last = time.monotonic()
         st, q = post({"sku": sku, "qty": qty})
+        # 11-29 13:20: the window opened in 15 s but the agent slept 300 s and missed it; a short wait is waited here, once
+        if st == 429 and not out and not waited and float(q.get("wait") or 999) <= 45:
+            waited = True
+            if not sim: time.sleep(float(q.get("wait")) + 1)
+            last = time.monotonic(); st, q = post({"sku": sku, "qty": qty})
         if st == 429: return {"ok": True, "window_closed": True, "wait": q.get("wait"), "bought": out}
         if st != 402 or not q.get("quote"): out.append({"sku": sku, "status": "no_quote", "http": st}); continue
         total, n = int(q["total"]), len(q.get("units") or []) or qty
         grades = [str(u.get("grade")).upper() for u in (q.get("units") or []) if isinstance(u, dict) and u.get("grade")]
         if sku in (args.get("a_only") or cj.get("a_only", [])) and any(g != "A" for g in grades):   # 11-28 14:20 user: the vacuum test only in A grade
             out.append({"sku": sku, "status": "not_a", "grades": grades}); continue
+        if "C" in grades and qty > 1 and len(grades) > 1:
+            # 11-29 13:20: one C unit in a lot of 5 sent the whole 취나물 lot back four windows in a row; ask for one unit instead
+            if not sim: time.sleep(max(0.0, 10.5 - (time.monotonic() - last)))
+            last = time.monotonic(); st, q = post({"sku": sku, "qty": 1})
+            if st == 429: return {"ok": True, "window_closed": True, "wait": q.get("wait"), "bought": out}
+            if st != 402 or not q.get("quote"): out.append({"sku": sku, "status": "no_quote", "http": st}); continue
+            qty, total, n = 1, int(q["total"]), len(q.get("units") or []) or 1
+            grades = [str(u.get("grade")).upper() for u in (q.get("units") or []) if isinstance(u, dict) and u.get("grade")]
         if "C" in grades:   # customers pass over C grade (11-26 13:00): the quote shows each unit's grade before we pay
             out.append({"sku": sku, "status": "grade_c", "grades": grades}); continue   # not paid: the quote lapses
         sh = c.get("shelf_hours") or 0

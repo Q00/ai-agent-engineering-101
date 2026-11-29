@@ -57,5 +57,12 @@ def test(run, kit):
                  "_sim": {"inventory": inv, "quotes": [(402, {"quote": "q9", "total": 1500, "units": ["p"], "pay": pay}),
                                                        (402, {"quote": "q8", "total": 6000, "units": ["q"], "pay": pay})]}}, kit)
     assert [b["sku"] for b in order["bought"]][:1] == ["P"], order                  # the single bun before the 18-pack
+    lotc = [(402, {"quote": "qL", "total": 10000, "units": [{"unit": "l1", "grade": "B", "expires_at": _t.time() + 150 * 3600}, {"unit": "l2", "grade": "C", "expires_at": _t.time() + 150 * 3600}], "pay": pay}),
+            (402, {"quote": "qL1", "total": 2500, "units": [{"unit": "l3", "grade": "B", "expires_at": _t.time() + 150 * 3600}], "pay": pay})]
+    rl = run({"candidates": [{"sku": "L", "name": "취나물", "list_price": 3950, "shelf_hours": 168}], "keep": {"L": 3},
+              "_sim": {"inventory": inv, "quotes": lotc, "sold12": {"L": 9}}}, kit)
+    assert rl["bought"][0]["status"] == "bought" and rl["bought"][0]["qty"] == 1, rl   # 11-29: a C unit in the lot: one unit asked instead
+    ww = run({"candidates": cands[1:2], "_sim": {"inventory": inv, "quotes": [(429, {"wait": 20}), (402, {"quote": "qW", "total": 4000, "units": ["w"], "pay": pay})]}}, kit)
+    assert ww["bought"] and ww["bought"][0]["status"] == "bought", ww                 # 11-29: a 20 s wait is waited, not slept through
     pathlib.Path("state/restock_test.json").unlink(missing_ok=True)
     return r
