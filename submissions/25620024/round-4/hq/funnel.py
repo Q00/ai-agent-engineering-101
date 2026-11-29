@@ -210,6 +210,7 @@ def main():
     except (OSError, ValueError): cache = {}
     try:
         led, posts, names, cache = fetch(a.market, t0 - ATTRIB, cache)
+        ours |= {u for u, n in names.items() if n == "아마-ZONE"}   # the address we have now: after a kit restart settle_state may not have it yet
     except Exception as e:                                # 429, timeout, market away: skip this hour, keep the last app/funnel.json
         return print(f"[funnel] {time.strftime('%m-%d %H:%M', time.gmtime(now + 9 * 3600))} skipped: {type(e).__name__}: {str(e)[:120]}")
     out = dict(analyse(visits, led, posts, names, ours, t0, t1), ts=int(now),

@@ -26,6 +26,8 @@ KEYS = ["visits", "quoted", "sales", "revenue", "conversion", "checkout_refused"
         "rank", "reviews", "regulars", "stock_skus", "stock_units", "forum_mentions", "forum_mention_share",
         "cash_net_6h", "cash_net_round", "inv_cost", "expired_6h", "bought_6h", "missing_food", "ab_share",
         "below_cost_sales", "below_cost_loss", "below_cost_recovered"]
+F_KEYS = ["f_buy_rate", "f_rival_rate", "f_none_rate", "f_missing_rate", "f_stockout_loss", "f_quote_drop", "f_cheaper_loss", "f_pay_fail", "f_no_quote"]   # hq/funnel.py (where visitors went), judged on its own latest line
+KEYS = KEYS + F_KEYS
 LEVERS = ["", "core_depth", "needs_trials_per_window", "needs_people"]
 SCHEMA = {"type": "object", "additionalProperties": False, "required": ["summary", "verdicts", "proposals"], "properties": {
     "summary": {"type": "string"},
@@ -70,6 +72,7 @@ def main():
     ap.add_argument("--app", default="http://127.0.0.1:8800")
     ap.add_argument("--reason", default="every 3 hours")
     ap.add_argument("--dry", action="store_true")
+    ap.add_argument("--prompt-only", action="store_true", help="print the prompt and stop (no model call)")
     a = ap.parse_args()
     root = Path(a.dir)
     metrics = jl(root / "hq" / "metrics.jsonl", 9)
@@ -95,7 +98,9 @@ def main():
     # Earlier proposals, each with the numbers of the hour it was made in, so that a verdict compares before and after.
     # One is judged only when it is at least 3 hours old (its pass line reads a window of hours) and has no verdict yet;
     # until 11-25 22:00 every run was asked to judge every proposal at once and all 25 verdicts were "unclear".
-    snap = lambda m: {k: (m.get("h6") or {}).get(k) for k in KEYS}
+    fun = jl(root / "hq" / "funnel.jsonl", 1)
+    fun = fun[0] if fun and time.time() - fun[0].get("ts", 0) < 2 * 3600 and not fun[0].get("warning") else None   # a short or old count is not evidence
+    snap = lambda m: {**{k: (m.get("h6") or {}).get(k) for k in KEYS}, **({k: (fun.get("metrics") or {}).get(k) for k in F_KEYS} if fun else {})}
     allc = jl(root / "hq" / "consults.jsonl", 40)
     judged = {v["id"] for c in allc for v in (c.get("answer") or {}).get("verdicts") or [] if v.get("verdict") in ("keep", "revert")}
     now_ts = time.time()
@@ -146,6 +151,12 @@ def main():
     try: radar = [{k: r.get(k) for k in ("family", "kind", "people_24h", "people_6h", "last_3h", "prev_3h", "market_units", "our_units", "market_sales_24h", "mismatch", "people_now", "sku_mismatch", "trial", "said")}
                   for r in json.loads((root / "hq" / "demand_radar.json").read_text(encoding="utf-8")).get("families", [])[:8]]
     except (OSError, ValueError): radar = []
+    reverted = {(p.get("check") or {}).get("metric") for c in allc if time.time() - c.get("ts", 0) < 24 * 3600
+                for i, p in enumerate((c.get("answer") or {}).get("proposals") or [])
+                if any(v.get("id") == f"{c['ts']}-{i}" and v.get("verdict") == "revert" for cc in allc for v in (cc.get("answer") or {}).get("verdicts") or [])}
+    funnel_block = ("funnel 없음 (no fresh count of where visitors went)" if not fun else json.dumps(
+        {"at": fun.get("at"), "metrics": fun.get("metrics"), "leaks": (fun.get("leaks") or [])[:4], "lessons": (fun.get("lessons") or [])[-6:],
+         "missing_asked": (fun.get("detail") or {}).get("missing_asked"), "rival_shops": (fun.get("detail") or {}).get("rival_shops")}, ensure_ascii=False))
     prompt = (
         "You are the head-office consultant of a small Korean grocery shop, 아마-ZONE, run by an AI agent on a market whose "
         "customers are AI agents playing Korean households. Read the numbers and the samples; find what most holds sales, "
@@ -206,7 +217,15 @@ def main():
         + ", ".join(KEYS) + "; op >= when the number should rise and <= when it should fall; pass_value and stop_value are "
         "thresholds for that six-hour number three hours from now, set from the newest h6 above; do not propose a change "
         "none of these numbers can show), needs_approval (true when it touches "
-        "policy.json, prices, discounts or purchase limits).")
+        "policy.json, prices, discounts or purchase limits).\n\n"
+        "Where visitors went (hq/funnel.py, code: each visit followed for an hour to our sale, another shop's sale or none, with a reason): "
+        + funnel_block + "\n"
+        "Use it this way: one proposal, at most, aims at the first leak in 'leaks' and names that leak in its proposal text, with a check "
+        "metric of the f_ kind that leak moves. The reasons that read '글: …' are what a customer's post mentioned, not why they bought: "
+        "never use them alone as evidence; the leak names (품목 없음, 우리 품목 품절, 견적 후 이탈, 남이 더 쌈, 견적 못 줌, 결제 실패) are the facts. "
+        f"Do not propose again what was reverted in the last 24 hours (metrics reverted: {sorted(x for x in reverted if x)}); if the first leak's "
+        "fix was reverted twice, aim at the second. Money rules stay as they are.")
+    if getattr(a, "prompt_only", False): return print(prompt)   # to check what goes in, without a model call
     ans = ask_codex(prompt)
     ans["verdicts"] = code_verdicts + [v for v in ans.get("verdicts") or [] if v.get("id") not in {c["id"] for c in code_verdicts}]
     # A freeze (hq/freeze.json {"until": ts}): the diagnosis runs and is kept, but is not sent, so neither apply.py nor the

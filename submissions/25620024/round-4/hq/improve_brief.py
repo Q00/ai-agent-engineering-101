@@ -41,6 +41,8 @@ def measure(root, t0, t1):
         q = [r for r in sup if r.get("sku") == sku]
         m[f"refused_{nm}"] = sum(1 for r in q if r.get("skipped")); m[f"bought_{nm}"] = sum(1 for r in q if r.get("status") == "bought")
         m[f"sold_{nm}"] = sum(1 for s in sales if nm in str(s.get("name")))
+    fun = jl(root / "hq" / "funnel.jsonl", 1)            # hq/funnel.py: the latest count of where visitors went (its own window)
+    if fun and not fun[0].get("warning"): m.update({k: v for k, v in (fun[0].get("metrics") or {}).items() if k.startswith("f_")})
     m["refused_by_reason"] = dict(collections.Counter(str(r.get("skipped")) for r in sup if r.get("skipped")))
     m["missing_top"] = collections.Counter(str(x)[:16] for v in vis for x in v.get("missing") or []).most_common(5)
     return m
@@ -58,6 +60,12 @@ def board(root, now=None):
     if cur["wrong_product"]: problems.append((80, "wrong_product", f'손님이 말한 것과 다른 상품의 견적 {cur["wrong_product"]}건'))
     for nm in empty: problems.append((70, f"refused_{nm}", f'{nm} A·B 품절, 1시간 매입 거절 {cur[f"refused_{nm}"]}번'))
     if cur["quote_rate"] is not None and prev["quote_rate"] and cur["quote_rate"] < 0.8 * prev["quote_rate"]: problems.append((60, "quote_rate", f'견적 비율 {prev["quote_rate"]} → {cur["quote_rate"]}'))
+    fun = jl(root / "hq" / "funnel.jsonl", 1)
+    if fun and fun[0].get("leaks") and not fun[0].get("warning") and now - fun[0].get("ts", 0) < 2 * 3600:
+        lk = fun[0]["leaks"][0]
+        problems.append((65, {"품목 없음": "f_missing_rate", "우리 품목 품절": "f_stockout_loss", "견적 후 이탈": "f_quote_drop", "남이 더 쌈": "f_cheaper_loss",
+                              "견적 못 줌": "f_no_quote", "결제 실패": "f_pay_fail"}.get(lk["leak"], "f_buy_rate"),
+                         f'손님 흐름 1위 누수: {lk["leak"]} {lk["people"]}명({round(100 * lk["share"])}%), 다른 가게로 {lk["to_rivals"]}명 · 고칠 곳 {lk["fix"]}'))
     if cur["dict_differs"]: problems.append((50, "dict_differs", f'사전과 응대가 다르게 본 건 {cur["dict_differs"]}'))
     if cur["cheaper_rivals"]: problems.append((40, "cheaper_rivals", f'같은 등급에서 우리보다 싼 경쟁 광고 {cur["cheaper_rivals"]}건'))
     if cur["post_429"] > 1: problems.append((30, "post_429", f'게시 거절 {cur["post_429"]}번'))
@@ -69,7 +77,7 @@ def board(root, now=None):
         if now - r["ts"] < 3600: continue
         k, before = r.get("metric"), r.get("baseline")
         after = measure(root, r["ts"], min(now, r["ts"] + 3600)).get(k)
-        good_up = k in ("sales", "revenue", "quoted", "quote_rate", "bought", "posts") or k.startswith(("bought_", "sold_"))
+        good_up = k in ("sales", "revenue", "quoted", "quote_rate", "bought", "posts", "f_buy_rate", "f_post_coverage") or k.startswith(("bought_", "sold_"))
         v = "no number" if before is None or after is None else ("kept: moved the right way" if (after > before if good_up else after < before) else "no effect" if after == before else "worse")
         verdicts.append({"ref": r["ts"], "problem": r.get("problem"), "metric": k, "before": before, "after": after, "verdict": v})
     working = {r.get("metric") for r in open_ if now - r["ts"] < 3600}
