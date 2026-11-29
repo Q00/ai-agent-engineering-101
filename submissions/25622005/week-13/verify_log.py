@@ -1,0 +1,100 @@
+# Replays logs/trade.jsonl and checks the trade against the rules, using nothing but the log
+# and the public hashing/routing code in mock_payment.py.
+#   python verify_log.py [path]        exit code 0 = every check passed
+import hmac, json, sys
+from mock_payment import FEE_RATE, auth_tag, digest, route_payment
+
+ACCOUNTS = ("user", "seller", "platform")
+results = []
+
+
+def check(name: str, ok: bool, detail=""):
+    results.append(ok)
+    print(("PASS  " if ok else "FAIL  ") + name + (f": {detail}" if detail else ""))
+
+
+def tag_ok(event: dict) -> bool:
+    body = {k: v for k, v in event.items() if k != "platform_auth_tag"}
+    return hmac.compare_digest(event.get("platform_auth_tag", ""), auth_tag(body))
+
+
+def main(path: str):
+    log = [json.loads(l) for l in open(path, encoding="utf-8") if l.strip()]
+
+    # the record chain: nothing removed, reordered or edited
+    chain = True
+    for i, rec in enumerate(log):
+        body = {k: v for k, v in rec.items() if k != "record_hash"}
+        chain &= rec["seq"] == i + 1 and digest(body) == rec["record_hash"]
+        chain &= rec["prev"] == (log[i - 1]["record_hash"] if i else None)
+    check("log chain (seq, prev, record_hash)", chain, f"{len(log)} records")
+
+    steps = [r["step"] for r in log]
+    check("five steps in order", steps[:5] == ["negotiation", "contract", "routing", "settlement", "event"], str(steps))
+    neg, con, rou, stl, evt = (r["data"] for r in log[:5])
+    body, cid = con["body"], con["body"]["contract_id"]
+
+    # 1-2 negotiation and contract
+    check("contract schema", body["schema"] == "meshkit.transaction-contract/v1")
+    check("contract hash = sha256(body)", digest(body) == con["hash"], con["hash"][:16])
+    check("contract auth_tags", all(hmac.compare_digest(
+        con["auth_tags"][p], auth_tag({"party": p, "contract_hash": con["hash"]})) for p in ("user", "seller")))
+    check("contract binds the negotiation", body["negotiation_hash"] == digest({"turns": neg["turns"]}))
+    a = neg["agreement"]
+    check("contract terms = agreement", body["offer"]["total"] == a["total"]
+          and body["parties"] == {"user": a["user"], "seller": a["seller"]}, f"total {a['total']}")
+
+    # 3 routing: recompute the decision from the logged mandate
+    again = route_payment(con, rou["mandate"])
+    check("routing decision reproduces", again == rou["decision"] and rou["contract_hash"] == con["hash"], again)
+    human_yes = bool(rou.get("human")) and rou["human"].get("answer") == "y"
+    check("payment was allowed to execute", again == "auto" or (again == "confirm" and human_yes))
+
+    # 4 settlement
+    amount = body["offer"]["total"]
+    fee = round(amount * FEE_RATE)
+    moves = {e["acct"]: e["delta"] for e in stl["entries"]}
+    check("settlement entries", moves == {"user": -amount, "seller": amount - fee, "platform": fee}
+          and all(e["txn"] == cid for e in stl["entries"]), str(moves))
+    ledger = list(stl["entries"])
+    bal = lambda acct: stl["balances_before"][acct] + sum(e["delta"] for e in ledger if e["acct"] == acct)
+    check("balances after settlement, sum 0", {x: bal(x) for x in ACCOUNTS} == stl["balances"]
+          and sum(e["delta"] for e in ledger) == 0 and stl["state"] == "settled", str(stl["balances"]))
+
+    # 5 event
+    e = evt["event"]
+    check("event schema and contract reference", e["schema"] == "meshkit.transaction-event/v1"
+          and e["event"] == "settled" and e["contract_id"] == cid and e["contract_hash"] == con["hash"])
+    check("event amounts", e["amount"] == amount and e["fee"] == fee)
+    check("event platform_auth_tag", tag_ok(e), e["platform_auth_tag"][:16])
+
+    # refund, if the log has one
+    refunds = [r for r in log if r["step"] == "refund" and r["data"]["contract_id"] == cid]
+    if not refunds:
+        print("      (no refund in this log)")
+    else:
+        check("exactly one refund", len(refunds) == 1)
+        rf = refunds[0]
+        d = rf["data"]
+        back = {x["acct"]: x["delta"] for x in d["entries"]}
+        check("refund entries are the opposite, same txn", back == {k: -v for k, v in moves.items()}
+              and all(x["txn"] == cid for x in d["entries"]), str(back))
+        check("original payment still in the log", rf["seq"] > log[3]["seq"] and log[3]["data"]["entries"] == stl["entries"]
+              and d["refunds_record_seq"] == log[3]["seq"], f"record {log[3]['seq']} kept, refund is record {rf['seq']}")
+        check("state settled -> refunded", d["from_state"] == "settled" and d["state"] == "refunded")
+        ledger += d["entries"]
+        now = {x: bal(x) for x in ACCOUNTS}
+        check("sum of all entries still 0", sum(x["delta"] for x in ledger) == 0 and now == d["balances"], str(now))
+        b = stl["balances_before"]
+        check("seller and user back to before the trade", now["seller"] == b["seller"] and now["user"] == b["user"],
+              f"seller {now['seller']} == {b['seller']}, user {now['user']} == {b['user']}")
+        ev = [r["data"]["event"] for r in log if r["step"] == "event" and r["data"]["event"]["event"] == "refunded"]
+        check("refund event", len(ev) == 1 and tag_ok(ev[0]) and ev[0]["contract_id"] == cid
+              and ev[0]["contract_hash"] == con["hash"] and ev[0]["amount"] == amount)
+
+    print(f"{sum(results)}/{len(results)} passed -> {'PASS' if all(results) else 'FAIL'}")
+    sys.exit(0 if all(results) else 1)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) > 1 else "logs/trade.jsonl")
