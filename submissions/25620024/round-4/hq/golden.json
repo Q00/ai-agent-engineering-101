@@ -566,7 +566,6 @@
   },
   {
    "id": "known-rule-path-skips-unmatched",
-   "known": "11-29: a short message is answered by the rule path, which quotes what it matched and says nothing about the words it could not match (명란젓). The manager model is not asked.",
    "text": "총각김치 2kg 이 제품으로 살게요. 그리고 명란젓과 하이볼용 탄산수는 실제 재고가 없나요?",
    "model": {
     "want": [
@@ -584,7 +583,8 @@
     "reply_has": [
      "명란젓"
     ]
-   }
+   },
+   "note": "11-29: a short message is answered by the rule path, which quotes what it matched and says nothing about the words it could not match (명란젓). The manager model is not asked. | 11-29 16:30 고친 도구(intake v11·replyform v17)가 서비스에 들어간 뒤 필수로 바꿈."
   },
   {
    "id": "card-skills-no-price-promise",
@@ -1111,7 +1111,6 @@
   },
   {
    "id": "known-asked-item-dropped",
-   "known": "11-29 09:20 조제숙: 두부·찌개 채소·쌀을 물었는데 모델이 쌀을 want에도 missing에도 넣지 않아, 답에 쌀이 견적도 없음도 없이 빠졌다(손님은 lee-sungsoo에서 쌀 2kg 구매). 점검 세션 제안. 물은 품목은 모두 견적이나 없음 중 하나로 답해야 한다. 16:30: intake v10은 진열의 쌀 5kg을 견적하고 두부는 없음으로 답한다(쌀이 진열에 있으므로 견적이 맞는 답).",
    "text": "안녕하세요. 된장찌개에 넣을 일반 찌개용 두부와 찌개 채소, 그리고 쌀을 찾습니다. 오늘 실제 재고가 있으면 각 상품명과 등급, 남은 소비기한, 가격을 알려 주세요. 멸균두부나 연두부는 원하지 않습니다.",
    "model": {
     "want": [
@@ -1129,11 +1128,11 @@
      "쌀",
      "두부"
     ]
-   }
+   },
+   "note": "11-29 09:20 조제숙: 두부·찌개 채소·쌀을 물었는데 모델이 쌀을 want에도 missing에도 넣지 않아, 답에 쌀이 견적도 없음도 없이 빠졌다(손님은 lee-sungsoo에서 쌀 2kg 구매). 점검 세션 제안. 물은 품목은 모두 견적이나 없음 중 하나로 답해야 한다. 16:30: intake v10은 진열의 쌀 5kg을 견적하고 두부는 없음으로 답한다(쌀이 진열에 있으므로 견적이 맞는 답). | 11-29 16:30 고친 도구(intake v11·replyform v17)가 서비스에 들어간 뒤 필수로 바꿈."
   },
   {
    "id": "known-ruled-out-tofu",
-   "known": "11-29 09:20 (점검 A3): 손님이 멸균두부·연두부는 원하지 않는다고 했는데 상품명에 '멸균두부 연두부'가 든 실큰두부를 견적했다. 제외한 낱말이 이름에 든 상품은 견적하지 않는다.",
    "text": "연두부 말고 찌개용 두부 있나요? 멸균두부도 빼고요.",
    "stock": [
     {
@@ -1249,11 +1248,11 @@
     "reply_has": [
      "두부"
     ]
-   }
+   },
+   "note": "11-29 09:20 (점검 A3): 손님이 멸균두부·연두부는 원하지 않는다고 했는데 상품명에 '멸균두부 연두부'가 든 실큰두부를 견적했다. 제외한 낱말이 이름에 든 상품은 견적하지 않는다. | 11-29 16:30 고친 도구(intake v11·replyform v17)가 서비스에 들어간 뒤 필수로 바꿈."
   },
   {
    "id": "known-ruled-out-kimchi",
-   "known": "11-29 (점검 A3): '김치 말고 계란'에서 김치는 견적하지 않고 계란만 견적한다.",
    "text": "김치 말고 계란 있나요? 20구로요.",
    "model": {
     "want": [
@@ -1268,7 +1267,8 @@
     "reply_not": [
      "총각김치"
     ]
-   }
+   },
+   "note": "11-29 (점검 A3): '김치 말고 계란'에서 김치는 견적하지 않고 계란만 견적한다. | 11-29 16:30 고친 도구(intake v11·replyform v17)가 서비스에 들어간 뒤 필수로 바꿈."
   }
  ],
  "seed": {
