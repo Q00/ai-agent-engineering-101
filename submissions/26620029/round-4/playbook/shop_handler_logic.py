@@ -277,9 +277,9 @@ def _run(args, kit):
     haggle = any(w in text for w in ("깎", "할인", "싸게"))
     disc = loyalty(k, now, sim.get("loyalty") if sim else None)
     lines, cos, side = [], [], []
-    for (s, left, u), fits in found:
-        listed = int(lst.get(u["sku"]) or 0)
-        if listed <= 0: continue
+    def full_price(u, left, listed, with_disc):
+        # 11-30 07:00: the whole price chain in one place; the "cheaper one" hint used sale_price alone (3,070) while the
+        # checkout after the chain said 3,421, and a buyer asked twice for the 3,070 one and got 3,421 twice (#45948)
         price = sale_price(listed, int(u.get("cost") or 0), u.get("grade"), left, haggle)
         if med.get(u["sku"]):   # never above what this SKU sells for in the market right now, never under the cost floor
             cost0 = int(u.get("cost") or 0)
@@ -287,10 +287,20 @@ def _run(args, kit):
         price = aged(u, price, now)
         price = clearance(u, price, now, sim.get("clearance") if sim else None, listed, med.get(u["sku"]))
         if u["sku"] in tsale: price = min(price, int(tsale[u["sku"]]))      # time sale, below cost on purpose
-        cost = int(u.get("cost") or 0)
         # the discount never raises a price: a clearance price under cost stays (11-27 15:55: a C milk with 4 h left at
         # 3,627 was pushed up to the cost floor 12,420 by the first-visit 3%, and by the 5% for repeat buyers since 11-25)
-        if disc and not cos: price = max(round(price * (1 - disc)), min(price, margin_floor(u, now, sim.get("clearance") if sim else None)))
+        if disc and with_disc: price = max(round(price * (1 - disc)), min(price, margin_floor(u, now, sim.get("clearance") if sim else None)))
+        return price
+    def lft(x): return (float(x["expires_at"]) - now) / 3600 if x.get("expires_at") else None
+    for (s, left, u), fits in found:
+        listed = int(lst.get(u["sku"]) or 0)
+        if listed <= 0: continue
+        if cheap and not cos:   # "더 싼 것으로": the unit of this kind with the lowest final price
+            same = [x for x in units if x["sku"] == u["sku"] and x["unit"] not in others and (lft(x) is None or lft(x) > 0.5)]
+            if same:
+                u = min(same, key=lambda x: full_price(x, lft(x), listed, True)); left = lft(u)
+        price = full_price(u, left, listed, not cos)
+        cost = int(u.get("cost") or 0)
         if cos:                                # one checkout per reply: customers copy it by hand or take the first one
             lines.append(f"{u.get('name', u['sku'])[:30]}: {u.get('grade')}등급, {price:,} 크레딧 ('{' '.join(u.get('name', '').replace('[', ' ').replace(']', ' ').split()[:2])} 살게요'라고 하시면 결제서를 드립니다)")
             side.append(u["sku"])
@@ -311,7 +321,7 @@ def _run(args, kit):
                and (str(x.get("grade")).upper() == "C" or (float(x["expires_at"]) - now) / 3600 < 24)]
         if alt and not cheap:
             a = min(alt, key=lambda x: float(x["expires_at"])); al = (float(a["expires_at"]) - now) / 3600
-            ap = sale_price(listed, int(a.get('cost') or 0), a.get('grade'), al)
+            ap = full_price(a, al, listed, True)
             if al > 0.5 and ap < price:      # only a unit that really is cheaper (a customer saw a 'cheaper' one at a higher price, 11-25 19:15)
                 lines[-1] += f" (더 싼 것: {a.get('grade')}등급·남은 {al:.0f}시간 {ap:,}, '더 싼 것으로 살게요'라고 하시면 드립니다)"
         cos.append({"checkout_jwt": kit.sign_jwt(pl, "shop"), "sku": u["sku"], "unit": u["unit"], "price": price, "grade": u.get("grade"),

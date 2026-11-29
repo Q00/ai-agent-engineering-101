@@ -1,4 +1,4 @@
-import json, pathlib
+import json, pathlib, re
 
 
 def test(run, kit):
@@ -272,4 +272,13 @@ def test(run, kit):
     rt2 = run({"text": "두부는 찾는 품목이 아니라서 구매하지 않겠습니다. 김 있나요?", "_sim": st, "_now": now}, kit)
     assert not rt2.get("data"), rt2                                              # the customer declined tofu three times and got it three times
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    s2t = {"units": [{"unit": "x1", "sku": "T", "name": "정식수입 사토노유키 실큰두부 300g", "cost": 2900, "grade": "B", "expires_at": now + 14 * 3600},
+                     {"unit": "x2", "sku": "T", "name": "정식수입 사토노유키 실큰두부 300g", "cost": 2500, "grade": "B", "expires_at": now + 13.5 * 3600}],
+           "catalog": {"T": 5000}, "market": {"T": 3500}}
+    r1 = run({"text": "두부 있어요?", "claimed_from": "손님P", "_sim": s2t, "_now": now}, kit)
+    m = re.search(r"더 싼 것: B등급·남은 \d+시간 ([\d,]+)", r1["reply"])
+    r2 = run({"text": "더 싼 것으로 살게요", "claimed_from": "손님P", "_sim": s2t, "_now": now + 30}, kit)
+    assert r2["data"]["price"] <= r1["data"]["price"], (r1, r2)                    # 11-30 07:00: asked for the cheaper one, got the dearer one twice
+    if m: assert r2["data"]["price"] == int(m.group(1).replace(",", "")), (m.group(1), r2)   # the hinted price is the price
+    pathlib.Path("state/last_offer_test.json").unlink(missing_ok=True); pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     return {"tonight": r["reply"][:80], "weekend_price": r2["data"]["price"]}
