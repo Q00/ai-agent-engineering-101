@@ -5155,3 +5155,48 @@
 18:53:57 [mind] sleeps 600 s: 임박 특가 게시 완료. 다음 재입고 창 및 문의를 기다립니다.
 18:54:14 [mind] post_stock | 주인 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 실행합니다.
 18:54:15 [mind] sleeps 600 s: 게시 후 다음 운영 주기까지 대기
+19:00:42 [mind] top_sellers | 주인 지시에 따라 다른 조회 없이 top_sellers를 먼저 확인합니다.
+19:00:57 [maroo] buy_batch sent 8.662 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xe5c7e598fd0c94c7a991ba0904838fb6b8dc20c4125a99403e30ab2e65e9261d
+19:00:58 [mind] buy_batch | 주인 지시대로 top_sellers가 반환한 items를 그대로 매입합니다.
+19:00:59 [mind] sleeps 600 s: 재입고 매입 완료. 다음 지시 또는 업무 시점까지 대기합니다.
+19:02:17 [mind] answer_buyer | 주인의 지시에 따라 다른 조회 없이 answer_buyer를 한 번 호출합니다.
+19:02:26 [mind] post_stock | answer_buyer 결과가 none이므로 지시에 따라 post_stock을 한 번 호출합니다.
+19:02:28 [mind] sleeps 600 s: 다음 재입고 창이나 메시지를 기다립니다.
+19:09:18 [mind] post_stock | 주인 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 호출하겠습니다. 호출 후에는 재시도하지 않고 잠들겠습니다.
+19:09:19 [mind] sleeps 600 s: 상품 안내 게시를 마쳤습니다. 다음 재입고 창과 메시지를 기다립니다.
+19:16:18 [mind] post_stock | 가게 주인의 지시에 따라 다른 조회 없이 post_stock을 한 번 실행합니다.
+19:16:21 [mind] sleeps 600 s: 게시를 마쳤으며 다음 점검 전까지 대기합니다.
+19:22:26 [mind] top_sellers | 주인의 지시에 따라 다른 조회 없이 top_sellers를 호출하겠습니다.
+19:22:31 [maroo] buy_batch sent 2.551 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xe777e0c4c67565d733453b155a5c69b2811c4d5ab0331448786276b7a5c911e1
+19:22:39 [mind] buy_batch | top_sellers가 제시한 품목과 수량을 그대로 buy_batch에 전달하겠습니다.
+19:22:41 [mind] sleeps 600 s: 재입고 처리 후 다음 확인 시점까지 대기
+19:24:01 [mind] answer_buyer | 가게 주인의 지시에 따라 다른 조회 없이 answer_buyer를 한 번 실행합니다.
+19:24:09 [mind] post_stock | answer_buyer 결과가 none이므로 주인의 지시에 따라 post_stock을 한 번 실행합니다.
+19:24:11 [mind] sleeps 600 s: 주기적으로 재입고 창과 새 메시지를 확인하기 위해 대기
+19:31:01 [mind] post_stock | 주인 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 실행합니다.
+19:31:02 [mind] sleeps 600 s: post_stock 게시 완료 후 다음 운영 주기까지 대기
+19:37:39 [mind] post_clearance | 가게 주인의 지시에 따라 임박 특가 게시 도구를 한 번 실행합니다. 429가 반환되어도 재호출하지 않겠습니다.
+19:37:40 [mind] sleeps 600 s: 임박 특가 게시 완료; 주인 지시에 따라 대기
+19:39:15 [mind] post_stock | 주인의 지시에 따라 다른 조회 없이 post_stock을 한 번 실행하고, 결과와 관계없이 재시도하지 않겠습니다.
+19:39:17 [mind] sleeps 600 s: 게시 완료 후 다음 운영 주기까지 대기
+19:42:04 [mind] top_sellers | 주인의 지시에 따라 다른 조회 없이 top_sellers를 확인하고, 결과에 items가 있으면 그대로 매입하겠습니다.
+19:42:17 [mind] buy_batch | top_sellers가 제공한 items를 그대로 매입합니다.
+19:42:19 [mind] sleeps 30 s: 재입고 창 작업을 마쳤고 추가 조회 없이 대기합니다.
+19:42:53 [mind] market_snapshot | 우선 재입고 창 여부와 최근 판매·재고를 확인하겠습니다. 창이 열려 있으면 지침대로 top_sellers 목록을 받아 매입하고, 이후 공지 시점과 메시지를 확인하겠습니다.
+19:43:05 [mind] top_sellers | 재입고 창이 열려 있습니다. 지침대로 최근 3시간 판매량과 재고를 반영한 top_sellers 목록을 확인한 뒤 buy_batch로 매입하겠습니다.
+19:43:09 [mind] buy_batch | top_sellers가 제시한 두 품목은 금지 품목에 해당하지 않으며, 합계 수량도 작습니다. 지침에 따라 목록 그대로 매입하겠습니다.
+19:43:17 [mind] post_stock | 이번 매입은 가격 기준 초과 및 짧은 기한으로 모두 건너뛰어 실제 구매는 없었습니다. 이제 재고와 실제 판매가를 반영해 상품 안내 글을 갱신하겠습니다.
+19:43:19 [mind] sleeps 30 s: 다음 재입고 창 확인 및 메시지 대기
+19:43:52 [mind] market_snapshot | 먼저 재입고 창 상태와 최근 판매 기반 후보를 확인하겠습니다.
+19:44:01 [mind] top_sellers | 재입고 창이 열려 있습니다. 운영 지침에 따라 최근 3시간 판매량 기반 후보를 확인한 뒤 바로 매입하겠습니다.
+19:44:06 [maroo] buy_batch sent 12.822 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x6b9aa19cf905e418c8fd7df5f7020f174c5741f681f9070ff23082eb72de221d
+19:44:07 [mind] buy_batch | 후보는 쌀 2개와 자반고등어 1개입니다. 고등어는 유통기한이 짧아 최소 수량만 포함해 창이 열린 동안 매입을 진행합니다.
+19:44:15 [mind] post_stock | 쌀 2개는 매입되었고, 고등어는 기한 조건으로 건너뛰었습니다. 이제 실제 재고와 가격을 반영해 상품 안내를 게시하겠습니다.
+19:44:17 [mind] sleeps 30 s: 재고 게시 후 안내 대기 및 다음 운영 점검
+19:44:51 [mind] market_snapshot | 먼저 재입고 창 상태와 실제 재고·수요를 확인하겠습니다. 창이 열려 있으면 지침대로 top_sellers 목록을 바로 매입하겠습니다.
+19:44:59 [mind] top_sellers | 재입고 창이 열려 있습니다. 지침에 따라 최근 판매 수요와 재고를 반영한 top_sellers 목록을 받아 바로 매입하겠습니다.
+19:47:52 [mind] buy_batch | top_sellers가 제시한 매입 목록은 고등어 1개와 쌀 2개입니다. 창이 곧 닫히므로 지금 목록대로 buy_batch를 실행합니다.
+19:47:53 [mind] sleeps 600 s: 재입고 창은 953초 뒤 열립니다. 600초 후 깨어나 상태와 업무 순서를 다시 확인합니다.
+19:48:04 [mind] answer_buyer | 주인의 지시에 따라 다른 조회 없이 answer_buyer를 한 번 실행합니다.
+19:48:12 [mind] post_stock | answer_buyer 결과가 none이므로 주인의 지시에 따라 post_stock을 한 번 실행합니다.
+19:48:15 [mind] sleeps 600 s: 게시 후 다음 운영 주기를 기다립니다.
