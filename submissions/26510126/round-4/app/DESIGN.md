@@ -1,6 +1,6 @@
 # The shop's screens: one look
 
-Every screen of the shop (the chat, 현황, 보드, and any screen added later) uses `app/ui.css`. Since 11/27 every screen is a
+Every screen of the shop (채팅, 선반, 매입, 장부, 현황, and 보드) uses `app/ui.css`. Since 11/27 every screen is a
 static page in `app/` that reads its data as JSON: 현황 is `app/status.html` over `app/status.json` (dashboard_r4.py writes
 it every 30 s; `/dashboard.html` forwards there), 보드 is `app/board.html` over `app/board.json`.
 The look is webtoon-review-board's design system with Hermes orange as its one accent; the frame is the mini app's.
@@ -28,14 +28,14 @@ The look is webtoon-review-board's design system with Hermes orange as its one a
   idle), labels and system lines 12/400 at 1.45, chat 15/400 at 1.6, quotes 12/400 at 1.5, rank line 15/700 + 13/500. Every number (money, counts, times, ids) is D2Coding: `.num`, `.value`, `.big`,
   `.time`, `.mono`. D2Coding is a 12 KB subset served from `app/` (digits, Latin, punctuation; `font-display:swap`;
   licence `app/D2Coding-OFL.txt`); Hangul in a number cell falls back to Pretendard.
-- **Frame** (11/27, owner). Three screens, 현황 · 채팅 · 보드, in every page's `header.app-head`: `.ident` (avatar, name,
+- **Frame** (11/27, owner). Five tabs, 채팅 · 선반 · 매입 · 장부 · 현황, in every page's `header.app-head`: `.ident` (avatar, name,
   `.status` dot), `nav.tabs`, and one `⋯` button (`.morebtn`). On a phone the name row keeps ⋯ at its right and the tabs
   fill a second row; the current tab's 3 px orange underline is the header's one decoration (it replaced the full-width
   line). From 900 px it is one row with the tabs in the centre. While the chat's message box has focus on a phone the
   tabs fold away (`body.typing`) so the talk keeps its room. The 보드 tab carries a `.badge` with what waits for the owner.
   ⋯ opens `#menu`: a bottom sheet on a phone, a 340 px panel under the button from 900 px, with the rows of
   `app/menu.json` (model, Claude 조언팀, 감시; written by dashboard_r4.py), 앱 주소 복사 and the kit's credit.
-  `app/shell.js` fills all of it; each page carries the same header markup.
+  `app/shell.js` fills the menu and the ticket count in 현황. Each page carries the same header markup.
 - **보드** (11/27). Cards from `app/board.json` (board_r4.py) and the agent's MeshKit consents. 내 차례 cards are
   always open with their actions (`.bcard.mine`, orange edge): a consent has 거절/허용, an order shows its draft in the
   owner's bubble colour (`.draft`, `--accent-soft`) with 복사/보내기; 보내기 waits 5 s with 되돌리기, then posts the
@@ -57,21 +57,24 @@ The look is webtoon-review-board's design system with Hermes orange as its one a
   (11/25, the owner's iPad: the offset alone had pushed the header off and left a gap).
 - **Wide screens** (iPad landscape, PC; 11/24 after the owner's iPad photos). Every header is `header.wide`, so it sits at
   the same place on chat and 현황 and switching does not jump. The chat's talk (`#log`, 728 px) and input share one
-  centred column with no side rules. 현황 below the top row (the owner's layout, 11/24): 감시 경보 | 만든 도구, then 최근 행동
-  tall on the left (6 moves; 3 on a phone, `.wide-only`/`.narrow-only`, one 더보기 pinned to the panel's bottom) beside
-  스스로 보낸 메시지 over Claude의 질문 (`.lower` grid areas); below 900 px one column in DOM order.
+  centred column with no side rules. 현황 shows the ticket-board disclosure and shop structure after the shop summary,
+  followed by supervision. From 900 px the alerts and tools sit beside one another, with recent activity below.
+- **Shop tabs.** `dashboard_r4.py` refreshes `shelf.json`, `buy.json` and `ledger.json` every 30 s.
+  선반 uses existing danger and warning colors for expiry, with time shown explicitly. 장부 uses numeric daily totals and
+  individual receipt cards with PNG export. Dates use Seoul time. These pages use two columns from 760 px, one below.
+- **Chat context.** `chat-context.js` reads `status.json` for the two disclosures above the message list.
 - **전체 보기** (11/24, owner). A long list shows its first rows and `전체 보기 · N` (N = all). The script opens
   `dialog#full`: the whole screen on phones and tablets (landscape keeps the chat's 760 px column), a centred 760 px
   sheet over `--scrim` on the web (≥1280 px with a mouse); its head sits exactly where the page header is (same edges, padding, 65 px, ✕ where the switch is, with the switch's edge); ✕ 44 px, Esc, or a click outside the web sheet closes it
   and focus returns to the summary; every row shows unfolded there; it is rebuilt on each 30 s refresh.
-- **Rows unfold on a tap** (11/24, owner): 감시 경보, 최근 행동, 스스로 보낸 메시지 and Claude의 질문 rows are all
+- **Rows unfold on a tap** (11/24, owner): 감시 경보, and 최근 행동 rows are all
   `details.move`: a two-line muted preview (`aria-hidden`, the whole text follows), a tap shows the whole text in the
   brighter `--text-soft` (a question in `--text` over its answer, an alert's English original as a small `.orig` line).
   A chevron marks only rows with more to show (`.can`, set by the script); the row's top padding is part of the
   tap area (≥ 52 px). Without the script the
   `<details>` unfold. 만든 도구 shows three rows of chips (90 px) and its 전체 보기 only when they overflow.
 - **Fixed header** (11/24, owner). On 현황 the body is a 100dvh column and only `#pane` scrolls (overscroll contained),
-  so a pull past either end bounces the content, never the header. Targets: `.btn` 40 px, `.seg a` 36 px, send 40 px.
+  so a pull past either end bounces the content, never the header. Targets: tabs and buttons at least 44 px.
 - **Reviewed 11/24** with impeccable (critique and audit), hallmark (audit) and dataviz; findings kept as false
   positives: the avatar initial read as an eyebrow, the typing dots (a real state), no Hallmark stamp (not a
   Hallmark build).
@@ -85,7 +88,7 @@ Report what was fixed and which findings were left as false positives, with the 
 
 ## A new screen
 1. Write it as `app/<name>.html` (or a page the dashboard writes there), link `/ui.css`, and use the parts above.
-2. Add its link to the `.seg` of every screen.
+2. If it is a top-level screen, update `nav.tabs` across all pages and mark its active link with `aria-current`.
 3. Check it at 390 px in light and dark with the stub `miniapp.js` before it goes live (the kit serves `app/` straight
    from disk, so a change is live at once).
 4. Keep `<script src="/miniapp.js"></script>` in `index.html` (ROUND4.md: the one line the kit needs).

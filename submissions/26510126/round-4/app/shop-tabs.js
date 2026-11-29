@@ -20,6 +20,10 @@
     const hours = Math.floor(mins / 60);
     return hours ? `${hours}시간 ${mins % 60}분` : `${mins}분`;
   }
+  function countdown(sec) {
+    const seconds = Math.max(0, Math.ceil(sec));
+    return seconds >= 3600 ? remaining(seconds) : `${Math.floor(seconds / 60)}분 ${seconds % 60}초`;
+  }
   function tick() {
     const current = now();
     let count = 0;
@@ -36,8 +40,8 @@
     if (timer) {
       const window = data.window;
       timer.textContent = !window || window.closes_at <= current ? '알 수 없음'
-        : current < window.opens_at ? `열리기까지 ${remaining(window.opens_at - current)}`
-        : `열림 · 닫히기까지 ${remaining(window.closes_at - current)}`;
+        : current < window.opens_at ? `열리기까지 ${countdown(window.opens_at - current)}`
+        : `열림 · 닫히기까지 ${countdown(window.closes_at - current)}`;
       const times = document.getElementById('window-times');
       if (times) times.hidden = window.closes_at <= current;
     }
@@ -61,14 +65,18 @@
 
   function buy(d) {
     const window = d.window;
+    const history = d.date === date.format(Date.now()) ? d.history : [];
+    const historyList = rows => `<ul class="shop-list">${rows.map(r => `<li>
+            <div class="split"><span class="tag">${results[r.result]}</span><time class="time">${stamp(r.ts)}</time></div>
+            <strong>${esc(r.name || r.sku || '품목 미확인')}</strong><p class="shop-meta"><span class="num">${esc(r.sku)}</span>
+            ${r.amount == null ? '' : `<span class="num">${money(r.amount)}</span>`}</p></li>`).join('')}</ul>`;
     return `<section class="panel"><h3>다음 도매 창</h3><p class="shop-countdown" id="window-countdown">
       알 수 없음</p>${window ? `<div id="window-times">${kv([['열림',stamp(window.opens_at)],['닫힘',stamp(window.closes_at)]])}</div>` : ''}</section>
       <div class="shop-grid buy-columns">
         <section class="panel"><h3>오늘 견적·결제 이력</h3>
-          ${d.history.length ? `<ul class="shop-list">${d.history.map(r => `<li>
-            <div class="split"><span class="tag">${results[r.result]}</span><time class="time">${stamp(r.ts)}</time></div>
-            <strong>${esc(r.name || r.sku || '품목 미확인')}</strong><p class="shop-meta"><span class="num">${esc(r.sku)}</span>
-            ${r.amount == null ? '' : `<span class="num">${money(r.amount)}</span>`}</p></li>`).join('')}</ul>` : empty('오늘 매입 이력이 없습니다.')}</section>
+          ${history.length ? historyList(history.slice(0, 3)) : empty('오늘 매입 이력이 없습니다.')}
+          ${history.length > 3 ? `<details id="more-buy-history" class="more"><summary>전체 이력 ${history.length}건</summary>
+            ${historyList(history.slice(3))}</details>` : ''}</section>
         <section class="panel"><h3>매입 후보 <span class="num">${d.candidates.length}개</span></h3>
           ${d.candidates.length ? `<ul class="shop-list">${d.candidates.map(r => `<li><strong>${esc(r.name)}</strong>
             <p class="shop-meta"><span class="num">${esc(r.sku)}</span><span>정가 <b class="num">${money(r.list_price)}</b></span></p></li>`).join('')}</ul>` : empty('매입 후보가 없습니다.')}</section>
@@ -196,7 +204,10 @@
 
   function draw() {
     if (!data) return;
+    const historyOpen = document.getElementById('more-buy-history')?.open;
     main.innerHTML = {shelf, buy, ledger}[view](data);
+    const history = document.getElementById('more-buy-history');
+    if (history) history.open = Boolean(historyOpen);
     main.dataset.ready = 'true';
     tick();
   }

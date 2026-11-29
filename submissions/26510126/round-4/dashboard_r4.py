@@ -5,6 +5,7 @@ nudges and the time left in the early 72 hours. It reads only logs/ and the mark
 on the page, and every value is escaped.
 
     python dashboard_r4.py               # port 8810 (DASH_PORT), from this folder
+    python dashboard_r4.py --src SHOP     # one-shot shelf, buy and ledger JSON in this script's app/
 
 The same page is also written to app/dashboard.html every 30 s for the mini app's 현황 button (git-ignored).
 It listens on 127.0.0.1 and on this computer's Tailscale address (100.64.0.0/10, found at start), never on the LAN
@@ -967,7 +968,7 @@ def buy_data(src, now, names, ledger):
         if r["kind"] == "restock" and r["date"] == today:
             history.append({k: r[k] for k in ("ts", "sku", "name", "amount")} | {"result": "restock", "seq": r["seq"]})
     candidates = read_json(src / "restock_candidates.json").get("candidates", [])
-    return {"at": now, "window": window, "history": sorted(history, key=lambda r: r["ts"], reverse=True),
+    return {"at": now, "date": today, "window": window, "history": sorted(history, key=lambda r: r["ts"], reverse=True),
             "candidates": [{"sku": x["sku"], "name": x.get("name") or names.get(x["sku"]) or x["sku"],
                             "list_price": x.get("list_price")} for x in candidates]}
 
@@ -982,7 +983,7 @@ def write_shop_tabs(src=HERE):
     for name, data in (("shelf", shelf_data(src, now, names, inventory, costs, medians)),
                        ("buy", buy_data(src, now, names, ledger)), ("ledger", ledger)):
         target = HERE / "app" / f"{name}.json"
-        tmp = target.with_suffix(".tmp")
+        tmp = target.with_suffix(".tmp.json")
         tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
         tmp.replace(target)
 

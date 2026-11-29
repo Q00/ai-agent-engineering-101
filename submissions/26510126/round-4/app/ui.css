@@ -177,7 +177,7 @@ dialog.full::backdrop{background:var(--bg)}
 .full-head h2{flex:1;margin:0;font-size:16px;font-weight:700}
 .full-x{flex:none;width:44px;height:42px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--text);font:inherit;font-size:16px;cursor:pointer}
 .full-x{position:relative}.full-x::after{content:"";position:absolute;inset:-1px 0}  /* a 44 px tap area at the switch's 42 px look */
-.full-x:focus-visible,details.more>summary:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.full-x:focus-visible,details.more>summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .full-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;padding:16px max(16px,calc((100% - 760px) / 2)) calc(24px + env(safe-area-inset-bottom))}
 /* the web (a mouse and a wide window): a centred sheet over a dimmed page instead of the whole screen; phones and
    tablets keep the full screen, landscape with the chat's side margins (11/24, owner) */
@@ -191,7 +191,7 @@ dialog.full::backdrop{background:var(--bg)}
 /* every list row unfolds like a move: the preview's answer line and the whole text's question/answer (11/24, owner) */
 details.move .a{display:block}
 details.move .orig{display:block;margin-top:4px;font-size:12px;color:var(--text-mute)}
-details.move>summary:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:6px}
+details.move>summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:6px}
 /* the row's top padding is part of the tap area (≥44 px even for one line) */
 .list>div>details.move>summary{margin:-10px -14px 0;padding:10px 14px 0}
 details.move.can>summary{position:relative;padding-right:36px}
@@ -384,3 +384,5 @@ header.app-head{flex-wrap:wrap;row-gap:0;padding-bottom:0;border-bottom:1px soli
 #export-status:not(.sr-only){position:fixed;z-index:10;bottom:16px;left:50%;transform:translateX(-50%);
   width:max-content;max-width:calc(100% - 32px);margin:0;padding:12px 16px;
   background:var(--raised);color:var(--danger);box-shadow:var(--shadow-2);border:1px solid var(--line);border-radius:8px}
+
+#more-buy-history>summary{min-height:44px;align-content:center}
