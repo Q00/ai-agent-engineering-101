@@ -1,0 +1,9 @@
+name: prepare_price_condition
+description: 고정된 현행 구현에 명시 가격 상하한을 적용한 격리 후보를 생성한다.
+permission:
+  write: [test_handler_choice_logic.py, test_handler_choice_test.py]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 3
+replaces: prepare_price_condition@2

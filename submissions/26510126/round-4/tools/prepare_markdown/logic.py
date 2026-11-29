@@ -1,34 +1,29 @@
 from pathlib import Path
-
-
-def run(args, kit):
-    folder = Path('tools/customer_handler')
-    logic = (folder / 'logic.py').read_text(encoding='utf-8')
-    test = (folder / 'test.py').read_text(encoding='utf-8')
-    old_price = '  discounts=prices.get(\'_urgent_units\',{});d=discounts.get(u.get(\'unit\')) if isinstance(discounts,dict) else None\n  if isinstance(d,int) and d>math.ceil(210/.99) and isinstance(u.get(\'expires_at\'),(int,float)) and 0<u[\'expires_at\']-now<5400:return max(d,floor)'
-    new_price = '  discount=urgent_price(u)\n  if discount is not None:return discount'
-    helper = ''' def urgent_price(u):
-  discounts=prices.get('_urgent_units',{})
-  discount=discounts.get(u.get('unit')) if isinstance(discounts,dict) else None
-  expiry=u.get('expires_at')
-  if type(discount) is int and discount*99>21000 and isinstance(expiry,(int,float)) and 0<expiry-now<5400:
-   return discount
-  return None
-'''
-    logic_edits = [(' def price(u):\n', helper+' def price(u):\n'), (old_price,new_price), ("if p<math.ceil((u['cost']+210)/.99):continue", "if p<math.ceil((u['cost']+210)/.99) and p!=urgent_price(u):continue")]
-    test_edits = [("      if j==1 and p['price']<fl:below+=1", "      expiry=u.get('expires_at');discounts=json.loads(Path('test_prices.json').read_text(encoding='utf-8')).get('_urgent_units',{})\n      markdown=type(p['price']) is int and p['price']*99>21000 and isinstance(expiry,(int,float)) and 0<expiry-time.time()<5400 and isinstance(discounts,dict) and discounts.get(u['unit'])==p['price']\n      if j==1 and p['price']<fl and not markdown:below+=1"), ("and p['price']>=fl and", "and (p['price']>=fl or markdown) and")]
-    for old, new in logic_edits:
-        if logic.count(old) != 1:
-            raise ValueError('현행 핸들러 가격 구문 불일치: '+old.splitlines()[0])
-        logic = logic.replace(old,new,1)
-    for old, new in test_edits:
-        if test.count(old) != 1:
-            raise ValueError('현행 재현 시험 가격 구문 불일치: '+old.splitlines()[0])
-        test = test.replace(old,new,1)
-    compile(logic,'candidate_logic','exec')
-    compile(test,'candidate_test','exec')
-    files = {'test_handler_choice_logic.py':logic, 'test_handler_choice_test.py':test}
-    if not kit.testing:
-        for name, source in files.items():
-            Path(name).write_text(source,encoding='utf-8')
-    return {'ok':True,'files':list(files),'written':not kit.testing}
+def run(args,kit):
+ logic=Path('tools/customer_handler/logic.py').read_text(encoding='utf-8');test=Path('tools/customer_handler/test.py').read_text(encoding='utf-8')
+ assert logic.count('0<expiry-now<5400')==1
+ logic=logic.replace('0<expiry-now<5400','0<expiry-now<43200')
+ marker=" msg=' / '.join(info(u) for u in named[:8]) if named else '정확한 상품명이나 상품번호를 알려주시면 재고와 가격을 확인하겠습니다.'"
+ assert marker in logic
+ insert=""" named.sort(key=lambda u: (urgent_price(u) is None, u.get('expires_at') or float('inf')))
+ alternatives=[]
+ if not named and not re.search(r'대체.{0,8}(?:싫|거절|불가|않|말|없)|대안.{0,8}(?:싫|거절|불가|않|말|없)',text):
+  try:
+   catalog=json.loads(open('catalog.json',encoding='utf-8').read())
+   if isinstance(catalog,dict):catalog=list(catalog.values())
+   codes=set(re.findall(r'(?<![A-Za-z0-9])G[0-9a-fA-F]{8}(?![A-Za-z0-9])',text))
+   def names(c):
+    n=norm(c.get('name','')); words=re.findall(r'[가-힣]{2,}',c.get('name','')); significant=[w for w in words if w not in {'국내산','손질','냉장','냉동','특대','상품','내외','국산'}]
+    return (len(n)>=8 and n in compact) or (len(significant)>=1 and any(w in text for w in significant) and len([w for w in words if w in text])>=2)
+   targets=[c for c in catalog if isinstance(c,dict) and (c.get('sku') in codes or (not codes and names(c)))]
+   categories={c.get('category') for c in targets if c.get('category')}
+   alternatives=[u for u in units if u.get('category') in categories and not any(x in str(u.get('name','')) for x in excluded) and (u.get('expires_at') is None or u.get('expires_at')>now)]
+   alternatives.sort(key=lambda u:(urgent_price(u) is None,u.get('expires_at') or float('inf')))
+  except Exception:pass
+"""
+ logic=logic.replace(marker,insert+marker+"\n if alternatives:msg='요청 상품은 재고가 없습니다. 같은 종류 대안: '+' / '.join(info(u) for u in alternatives[:5])+'. 대안은 결제서를 보내지 않습니다.'")
+ test=test.replace('0<remaining<5400','0<remaining<43200')
+ compile(logic,'candidate','exec');compile(test,'test','exec')
+ if not kit.testing:
+  Path('test_handler_choice_logic.py').write_text(logic,encoding='utf-8');Path('test_handler_choice_test.py').write_text(test,encoding='utf-8')
+ return {'ok':True,'written':not kit.testing}

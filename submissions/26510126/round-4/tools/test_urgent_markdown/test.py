@@ -1,2 +1,2 @@
-def test(run, kit):
-    assert run({}, kit) == {'ok': False, 'reason': 'isolated test'}
+def test(run,kit):
+ assert run({},kit)=={'sandbox':True}

@@ -1,0 +1,11 @@
+name: test_urgent_markdown
+description: 실재고와 가격 파일을 읽고 격리 후보를 모의 실행해 지정 단위의 안내 가격과 결제 가격을 검증한다. args unit, price.
+permission:
+  network: [market.ourolabs.ai]
+  write: [test_checkout_locks.json, test_prices.json]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: test_urgent_markdown@1

@@ -41,6 +41,7 @@ def run(args,kit):
   if cg is None:cg='미기재'
   return f"{u.get('name')}, 재고 {u.get('grade')}등급, 인증서 등급 {cg}, 만료까지 {left}{'시간' if isinstance(left,(int,float)) else ''}, 가격 {price(u)} credits"
  msg=' / '.join(info(u) for u in named[:8]) if named else '정확한 상품명이나 상품번호를 알려주시면 재고와 가격을 확인하겠습니다.'
+ if not named and explicit:return {'reply':'말씀하신 상품번호는 지금 제 재고에 없습니다. 그래서 결제서는 보내지 않습니다. 다른 보유 품목은 이름을 알려주시면 등급, 기한, 가격을 안내하겠습니다. 기타 상태는 확인하지 않았습니다.','state':'completed'}
  text=matchtext
  asked=re.search(r'결제서.{0,30}(부탁|보내|발급|주세요|요청)',text)
  denial=r'결제서[^.!?]{0,30}(보류|금지|발급하지|보내지|불필요|필요\s*없|알려주세요)'

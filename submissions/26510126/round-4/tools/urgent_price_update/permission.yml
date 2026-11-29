@@ -1,5 +1,5 @@
 name: urgent_price_update
-description: 만료 임박 재고의 지정 단위 할인 가격을 확인하고 반영한다. args unit, price.
+description: 지정 재고의 임박 판매 할인 가격을 반영한다. unit, price를 받는다.
 permission:
   network: [market.ourolabs.ai]
   write: [prices.json, test_urgent_prices.json]
@@ -7,5 +7,5 @@ permission:
   timeout: 20
 logic: logic.py
 test: test.py
-version: 2
-replaces: urgent_price_update@1
+version: 3
+replaces: urgent_price_update@2
