@@ -45,7 +45,8 @@ def decide(order,settle,broken,tx,receipt,me,balance,args):
   why+=args.get('_sat_why',[])
  elif not broken:why.append('the ledger has no broken record for this order (not a warranty case: ask the person)')
  elif w<=0 or (broken.get('hours_after_sale') or 0)>w:why.append(f"broke {broken.get('hours_after_sale')} h after sale, warranty {w} h (outside warranty: ask the person)")
- amount=int(settle.get('amount') or 0)-int(settle.get('shop_fee') or 0)
+ # 11-29 23:30: the receipt promises 전액 환불 within the goods warranty; the shop fee is ours to bear, not the customer's
+ amount=int(settle.get('amount') or 0) if (w>0 and args.get('reason')!='satisfaction') else int(settle.get('amount') or 0)-int(settle.get('shop_fee') or 0)
  if amount<=0:why.append('nothing to refund')
  if balance is not None and amount>balance-1000:why.append(f'balance {balance} is too small for {amount}')
  ask=amount>AUTO_MAX or (balance is not None and amount>0.2*balance)
