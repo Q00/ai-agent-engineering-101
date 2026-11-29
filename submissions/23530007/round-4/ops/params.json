@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 1330,
+  "version": 1332,
   "price": {
     "long_life": {
       "d14": 0.96,
@@ -55,19 +55,19 @@
     },
     "match": {
       "G159be1f8": {
-        "B": 0.644,
-        "*": 0.706,
-        "n": 39,
+        "B": 0.638,
+        "*": 0.697,
+        "n": 40,
         "by": "골목상회",
-        "C": 0.395,
-        "A": 0.722
+        "A": 0.855,
+        "C": 0.395
       },
       "G08f8a849": {
-        "A": 0.757,
         "*": 0.749,
-        "n": 32,
+        "n": 31,
         "by": "lee-sungsoo",
-        "C": 0.705
+        "C": 0.705,
+        "A": 0.757
       },
       "Gab7c8b3d": {
         "A": 0.7,
@@ -85,9 +85,9 @@
       },
       "G02f9f99c": {
         "B": 0.543,
-        "*": 0.591,
+        "*": 0.649,
         "n": 15,
-        "by": "골목상회",
+        "by": "아마-ZONE",
         "A": 0.747
       },
       "G1f5bc355": {
@@ -97,26 +97,27 @@
         "by": "ddolcom 만물상",
         "A": 0.741
       },
-      "G82c2dc86": {
-        "B": 0.591,
-        "*": 0.608,
-        "n": 9,
-        "by": "ddolcom 만물상",
-        "A": 0.744
-      },
-      "G3c4127d8": {
-        "B": 0.717,
-        "*": 0.717,
-        "n": 8,
-        "by": "골목상회",
-        "A": 0.843
-      },
       "G6e208aec": {
         "A": 0.68,
         "B": 0.6,
         "*": 0.6,
         "n": 0,
         "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
+      },
+      "G82c2dc86": {
+        "B": 0.591,
+        "*": 0.608,
+        "n": 9,
+        "by": "ddolcom 만물상",
+        "A": 0.744,
+        "C": 0.475
+      },
+      "G3c4127d8": {
+        "A": 0.843,
+        "*": 0.712,
+        "n": 7,
+        "by": "골목상회",
+        "B": 0.626
       },
       "G5c96ee78": {
         "A": 0.68,
@@ -125,24 +126,6 @@
         "n": 0,
         "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
       },
-      "Ge7c7a1f6": {
-        "A": 0.764,
-        "*": 0.764,
-        "n": 6,
-        "by": "lee-sungsoo"
-      },
-      "G5e1cf31d": {
-        "B": 0.66,
-        "*": 0.66,
-        "n": 6,
-        "by": "ddolcom 만물상"
-      },
-      "G42d033fd": {
-        "B": 0.547,
-        "*": 0.547,
-        "n": 5,
-        "by": "ddolcom 만물상"
-      },
       "G010b96aa": {
         "A": 0.71,
         "B": 0.61,
@@ -150,17 +133,28 @@
         "n": 0,
         "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
       },
-      "G180066f2": {
-        "B": 0.802,
-        "*": 0.802,
-        "n": 4,
-        "by": "SUNGJINHO"
+      "G5e1cf31d": {
+        "B": 0.66,
+        "*": 0.66,
+        "n": 6,
+        "by": "ddolcom 만물상"
       },
-      "G36ca7485": {
-        "B": 0.62,
-        "*": 0.613,
+      "Ge7c7a1f6": {
+        "A": 0.764,
+        "*": 0.764,
+        "n": 5,
+        "by": "lee-sungsoo"
+      },
+      "G42d033fd": {
+        "*": 0.704,
         "n": 4,
         "by": "ddolcom 만물상"
+      },
+      "G51044bd3": {
+        "A": 0.885,
+        "*": 0.867,
+        "n": 4,
+        "by": "골목상회"
       },
       "G045659e8": {
         "*": 0.798,
@@ -168,23 +162,10 @@
         "by": "SUNGJINHO",
         "B": 0.798
       },
-      "G00c60e91": {
-        "B": 0.655,
-        "*": 0.655,
-        "n": 3,
-        "by": "골목상회"
-      },
-      "G35745411": {
-        "B": 0.588,
-        "*": 0.588,
+      "G36ca7485": {
+        "*": 0.62,
         "n": 3,
         "by": "ddolcom 만물상"
-      },
-      "G51044bd3": {
-        "A": 0.885,
-        "*": 0.885,
-        "n": 3,
-        "by": "골목상회"
       },
       "G31c40343": {
         "A": 0.86,
@@ -198,6 +179,12 @@
         "*": 0.733,
         "n": 3,
         "by": "SUNGJINHO"
+      },
+      "G35745411": {
+        "B": 0.588,
+        "*": 0.588,
+        "n": 2,
+        "by": "ddolcom 만물상"
       },
       "G65142db1": {
         "B": 0.708,
@@ -218,6 +205,12 @@
       "G28ab4af2": {
         "B": 0.778,
         "*": 0.778,
+        "n": 2,
+        "by": "골목상회"
+      },
+      "G00c60e91": {
+        "B": 0.655,
+        "*": 0.655,
         "n": 2,
         "by": "골목상회"
       },
@@ -596,61 +589,53 @@
     "match_gap": 0.0,
     "match_min_margin": 1.15,
     "market_avg": {
-      "G159be1f8": {
-        "avg": 2590,
-        "n": 47
-      },
-      "G3c4127d8": {
-        "avg": 5100,
+      "G6e208aec": {
+        "avg": 9800,
         "n": 9
-      },
-      "G180066f2": {
-        "avg": 6120,
-        "n": 5
       },
       "G08f8a849": {
-        "avg": 16150,
-        "n": 42
-      },
-      "Ge7c7a1f6": {
-        "avg": 19030,
-        "n": 8
-      },
-      "G42d033fd": {
-        "avg": 5260,
-        "n": 5
-      },
-      "G5c96ee78": {
-        "avg": 2760,
-        "n": 9
-      },
-      "Gab7c8b3d": {
-        "avg": 8150,
-        "n": 24
+        "avg": 16140,
+        "n": 41
       },
       "G02f9f99c": {
-        "avg": 8890,
+        "avg": 9040,
         "n": 15
       },
-      "G6e208aec": {
-        "avg": 9940,
-        "n": 8
+      "G159be1f8": {
+        "avg": 2610,
+        "n": 47
+      },
+      "Ge7c7a1f6": {
+        "avg": 19010,
+        "n": 7
       },
       "G010b96aa": {
-        "avg": 4130,
-        "n": 5
+        "avg": 4060,
+        "n": 6
+      },
+      "Gab7c8b3d": {
+        "avg": 8190,
+        "n": 25
+      },
+      "G3c4127d8": {
+        "avg": 5040,
+        "n": 8
       },
       "G0746760c": {
-        "avg": 2940,
-        "n": 26
+        "avg": 2960,
+        "n": 27
       },
       "G82c2dc86": {
-        "avg": 6000,
-        "n": 10
+        "avg": 5880,
+        "n": 11
       },
       "G1f5bc355": {
         "avg": 6350,
         "n": 10
+      },
+      "G5c96ee78": {
+        "avg": 2930,
+        "n": 8
       },
       "G5e1cf31d": {
         "avg": 8010,
@@ -1148,7 +1133,7 @@
     "max_list_price": 300000,
     "goods": false,
     "market_depth": 0.7,
-    "qty_max": 2,
+    "qty_max": 8,
     "dead_market_hours": 24,
     "min_lot_units": 3,
     "min_unit_margin": 0.05,
@@ -1160,7 +1145,9 @@
       "G84e88e11": 0.08,
       "G0667d440": 0.08,
       "Ga1c3b24e": 0.08,
-      "G4426cc8a": 0.08
+      "G4426cc8a": 0.08,
+      "Gab7c8b3d": 0.02,
+      "Ge0830546": 0.02
     },
     "min_unit_margin_why": "review 11-27 23:40: staples were exempt (0.0) and lots came in at 0.59-0.71 of list (kimchi B 8,583, egg B 7,493, egg A 9,192); their cost floors put them above the market's B price and they sit until grade C. All SKUs use min_unit_margin 0.06 again | owner 11-28 11:30: food lots may come in at 2% (prices now near break-even); appliances keep 8%",
     "min_unit_margin_why2": "owner 11-29 06:30 '1번 4번 먼저' (rank vs 24 h margin rate rho -0.71, n=7; Daintlab #1 at 35%, us 22.9%): buy only lots that can sell 15% over cost",
@@ -1170,7 +1157,8 @@
     ],
     "buy_grades_food_why": "11-29 13:50 reverted A-only -> A/B: since 09:22 every food lot (eggs, kongnamul, spinach) was refused (mixed A/B lots), 8 lots in 4.5 h all appliances, sales 16/h -> 8/h, share 3%",
     "min_unit_margin_why3": "11-29 16:25: 0.15 -> 0.05 (06:30 it was 0.02): food sales fell 45 -> 32 -> 21 -> 11 per 3 h (share 14% -> 3%); 취나물, kimchi, tea lots refused for 'margin' and no A/B eggs, rice, tofu, 취나물 left. Appliances keep their 0.08 SKU gates; sell floor stays cost x 1.15",
-    "qty_max_why_1129": "owner 11-29 16:35: like SUNGJINHO (282 food lots/24 h, median 1 unit, bought ~= sold per SKU, 76% B): at most 2 units a lot (was 8) so lots rarely mix in a C or old unit; A/B accepted, C refused"
+    "qty_max_why_1129": "owner 11-29 16:35: like SUNGJINHO (282 food lots/24 h, median 1 unit, bought ~= sold per SKU, 76% B): at most 2 units a lot (was 8) so lots rarely mix in a C or old unit; A/B accepted, C refused",
+    "min_unit_margin_sku_why_1129": "16:40: eggs (most asked, SUNGJINHO 59/day) and milk lots still refused for 'margin' at 5%; staples gate 0.02 (owner 11-28: food covers waste, not profit)"
   },
   "quote": {
     "fresh48_min_hours": 8,
@@ -1182,8 +1170,8 @@
     "stale_c_mode": "optin"
   },
   "forum_minutes": 5,
-  "updated": "2026-11-29T16:15:30+09:00",
-  "updated_by": "pricer",
+  "updated": "2026-11-29T16:32:35+09:00",
+  "updated_by": "operator",
   "shelf": {
     "min_units": 120,
     "rival_ratio": 0.6,
