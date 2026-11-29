@@ -1,8 +1,8 @@
 name: customer_handler
-description: 카드 stock이 SKU별 정수 또는 상세 객체인 경우에도 inventory API의 상품명과 결합해 고객이 명시한 실제 재고 품목만 안내·checkout한다. 대체 품목 checkout을 금지한다.
+description: 요청 품목의 재고 등급, 인증서 등급, 남은 시간과 가격을 안내하며 결제서는 발행하지 않는다.
 permission:
-  network: [market.ourolabs.ai, acre-returning-textbook-journals.trycloudflare.com]
-  write: [checkout_locks.json, test_checkout_locks.json, inventory_debug.json, notes.md]
+  network: [market.ourolabs.ai]
+  write: [checkout_locks.json, test_checkout_locks.json, inventory_debug.json, notes.md, test_handler_inventory.json, test_handler_prices.json]
   identity: [shop]
   wallet: [sign_jwt]
   pay_limit: 0
@@ -10,5 +10,5 @@ permission:
   handles: [a2a]
 logic: logic.py
 test: test.py
-version: 74
-replaces: customer_handler@73
+version: 81
+replaces: customer_handler@80

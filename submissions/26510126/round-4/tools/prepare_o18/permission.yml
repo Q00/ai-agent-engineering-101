@@ -1,0 +1,10 @@
+name: prepare_o18
+description: O-18 비교용 고객 원문과 재고 스냅샷을 test_ 파일로 준비하고 원문별 품목 판정을 입력받아 보존한다. args labels는 행 번호별 명명 품목 목록이다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [test_o18_inventory.json, test_o18_labels.json]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

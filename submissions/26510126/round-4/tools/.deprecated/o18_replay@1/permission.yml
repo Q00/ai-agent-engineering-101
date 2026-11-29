@@ -1,0 +1,8 @@
+name: o18_replay
+description: 보존 v74를 모든 고객 원문에 대해 각기 초기화된 test 예약 파일과 모의 네트워크·서명으로 재현하여 결제 payload를 test_o18_replay.json에 기록한다.
+permission:
+  write: [test_checkout_locks.json, test_o18_replay.json, inventory_debug.json]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

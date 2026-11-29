@@ -1,0 +1,9 @@
+name: inspect_history
+description: 지정 시장 카드와 보존된 서명판을 조회한다.
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: inspect_history@2

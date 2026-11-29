@@ -1,6 +1,9 @@
 def test(run,kit):
- import json
+ import httpx
  class R:
-  def json(self): return {'records':[{'sku':'s','unit_price':100,'grade':'A'}]}
- import logic; logic.httpx.get=lambda *a,**k:R()
- assert run({},kit)['prices']['s']['price']==100
+  def raise_for_status(self): pass
+  def json(self): return {'records':[{'sku':'x','grade':'A','price':100},{'sku':'x','grade':'B','price':200},{'sku':'x','grade':'A','price':300}]}
+ old=httpx.get; httpx.get=lambda *a,**k:R()
+ try:
+  x=run({},kit); assert x['prices']['x']['A']['price']==200 and x['prices']['x']['B']['price']==200 and x['file']=='test_prices.json'
+ finally: httpx.get=old

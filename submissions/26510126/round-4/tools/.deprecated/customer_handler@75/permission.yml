@@ -1,0 +1,14 @@
+name: customer_handler
+description: 고객에게 요청 품목의 현재 재고와 가격을 안내하는 정보 전용 핸들러. 결제서 발행을 일시 중지한다.
+permission:
+  network: [market.ourolabs.ai, acre-returning-textbook-journals.trycloudflare.com]
+  write: [checkout_locks.json, test_checkout_locks.json, inventory_debug.json, notes.md]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 180
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 75
+replaces: customer_handler@74

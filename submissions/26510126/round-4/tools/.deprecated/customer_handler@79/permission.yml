@@ -1,0 +1,14 @@
+name: customer_handler
+description: 요청 품목의 재고 등급, 인증서 등급, 남은 시간과 가격을 안내하며 결제서는 발행하지 않는다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [checkout_locks.json, test_checkout_locks.json, inventory_debug.json, notes.md, test_handler_inventory.json, test_handler_prices.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 180
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 79
+replaces: customer_handler@78

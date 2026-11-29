@@ -1,4 +1,4 @@
-import json,os
+import json
 
 def run(args,kit):
  out={}
@@ -11,4 +11,8 @@ def run(args,kit):
  try:
   lines=[json.loads(x) for x in open('logs/talk.jsonl') if x.strip()]; out['lines']=[x for x in lines if x.get('ts') in args.get('timestamps',[])]
  except Exception as e: out['log_error']=str(e)
+ try: out['locks']=json.load(open('checkout_locks.json'))
+ except Exception as e: out['locks_error']=str(e)
+ try: out['held']=json.load(open('archive/gen1-20261128/cutover.json'))
+ except Exception as e: out['held_error']=str(e)
  return out
