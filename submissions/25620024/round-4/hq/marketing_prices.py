@@ -744,6 +744,18 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     # 11-30 00:25: windows with 17 quote lines (18:40, 00:00) got 429 on the last 5-7 (the supply tool's one retry does not
     # help: the market answers about 10-12 quotes a window). At most max_quotes_per_window lines, the empty-shelf ones first;
     # the rest wait for the next window instead of failing.
+    # 11-30 (diagnosis, owner's '꾸준히 관리'): our purchases against the ledger and against every payment a killed tool reported,
+    # before each plan; a mismatch (or one already on file) holds buying until someone looks (hq/supply_recon.py).
+    try:
+        import supply_recon
+        rec = supply_recon.run(root, now)
+    except Exception as e:
+        rec = {"ok": None, "why": f"{type(e).__name__}"}
+    hold_p = root / "hq" / "buy_hold.json"
+    if hold_p.exists():
+        why = json.loads(hold_p.read_text(encoding="utf-8")).get("why", "buy_hold")
+        for i in items: skipped.setdefault(i["sku"], f"buy hold: {why}")
+        items = []
     qmax = int(st.get("max_quotes_per_window", 11))
     items = sorted(items, key=lambda i: i.get("min_b_hours", 4) != 2)   # stable: min_b_hours 2 = no A/B unit on the shelf
     for i in items[qmax:]: skipped.setdefault(i["sku"], f"quote limit: {qmax} quotes a window (the market answers 429 after about 11)")
