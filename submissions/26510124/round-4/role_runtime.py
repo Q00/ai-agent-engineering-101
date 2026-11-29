@@ -209,7 +209,7 @@ reservation_lifecycle is an administrative queue, NOT a paid-unsettled incident 
 A stalled unpaid checkout locks only its own unit; do not block other verified stock or delete signatures.
 Only an explicit customer hold request may use reply args.hold_unit_id for a 180-second soft hold.
 Never sign merely to reserve stock. No local timer revokes a signed checkout.
-The harness may archive and release an unpaid exclusive hold after 15 minutes of verified evidence;
+The harness may archive and release an unpaid exclusive hold after 3 minutes of verified evidence;
 released_unpaid stock may be sold again. Never erase archived JWTs or claim they were revoked.
 NEVER BUY a wholesale lot with null/missing/unknown units[*].grade. Every actual unit must be A/B/C.
 Never infer a missing current grade from catalog titles, certificates or earlier observations.

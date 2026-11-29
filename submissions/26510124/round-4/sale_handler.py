@@ -105,10 +105,10 @@ def candidates(root, context, preparation, now):
         if type(price) is not int or type(floor) is not int or price < floor or floor < 1: continue
         sku = unit.get('sku'); grade = unit.get('grade'); name = data.get('catalog',{}).get(sku,{}).get('name',sku)
         if not isinstance(sku,str) or grade not in ('A','B','C'): continue
-        text = f'{name} | 상품코드 {sku} | 1개 | 판매가 {price:,} 크레딧 | 현재 등급 {grade}.'
+        from customer_facts import offers as fact_offers, render
+        facts = fact_offers([dict(unit,product={'name':name})],[term],data,now,True)
+        text = render(facts)
         offers.append({'unit_id':unit['id'],'sku':sku,'name':name,'reply':text})
-    suffix = ' 구매 시 재고와 조건을 다시 확인합니다. 구매자 수수료는 별도입니다.'
-    for offer in offers: offer['reply'] += suffix
     return offers
 
 

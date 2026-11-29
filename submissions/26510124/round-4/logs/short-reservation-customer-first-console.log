@@ -1,0 +1,19 @@
+F.............17:50:54 [mind] shop_checkout | offline role fixture
+17:50:54 [mind] reply | [harness] bounded customer response; not a sale confirmation
+17:50:54 [mind] sleeps 30 s: Sales desk ready; inventory has a separate executor
+......
+======================================================================
+FAIL: test_background_refresh_does_not_block_customer_or_allow_stale_checkout (test_customer_flow.CustomerTests.test_background_refresh_does_not_block_customer_or_allow_stale_checkout)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ideog-yong/Library/Mobile Documents/com~apple~CloudDocs/Documents/석사 수업/AX이해와활용/ai-agent-engineering-101/submissions/26510124/round-4/tests/test_customer_flow.py", line 60, in test_background_refresh_does_not_block_customer_or_allow_stale_checkout
+    self.assertEqual(self.call()['action'],'shop_checkout')
+AssertionError: 'reply' != 'shop_checkout'
+- reply
++ shop_checkout
+
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.083s
+
+FAILED (failures=1)

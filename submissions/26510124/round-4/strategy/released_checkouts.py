@@ -5,7 +5,7 @@ import math
 import os
 from pathlib import Path
 
-RELEASE_SECONDS = 900
+RELEASE_SECONDS = 180
 
 
 def durable_save(path, value):
@@ -52,7 +52,7 @@ def release_unpaid(root,data,now):
     """Caller holds the shop execution lock. Archive before removing local hold.
 
     Requires the complete existing accounting proof, fresh stock, zero unknown
-    outgoing obligations and an observation AFTER the 15-minute hold deadline.
+    outgoing obligations and an observation AFTER the 3-minute hold deadline.
     This releases exclusivity, NOT the signature; late payments still reconcile.
     """
     from strategy.reservations import locks

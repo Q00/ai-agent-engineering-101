@@ -14,10 +14,10 @@ import time
 
 from purchase_repair import save
 from strategy.reservations import locks
-from strategy.released_checkouts import archive, release_unpaid
+from strategy.released_checkouts import archive, release_unpaid, RELEASE_SECONDS
 
 HOLD_SECONDS = 180
-STALLED_SECONDS = 900
+STALLED_SECONDS = RELEASE_SECONDS
 
 
 def customer_key(event):

@@ -69,6 +69,15 @@ class SaleTests(unittest.TestCase):
         self.assertIn('등급 B',out['reply']);self.assertNotIn('data',out)
         self.assertFalse((self.root/'.local/wallet-attempts.jsonl').exists())
 
+    def test_fast_handler_sends_expiry_and_warranty_without_model_or_reservation(self):
+        self.evidence['units'][0].update(kind='food',expires_at=1001+540*3600)
+        self.evidence['market_clock']={'local_minus_market_seconds':738}
+        self.context['calculated_terms'][0]['warranty_hours']=0
+        out=answer(self.root,self.box,self.event,self.context,self.state)
+        for value in ('RICE','1,234 크레딧','등급 B','540시간','보증 없음','KST'):
+            self.assertIn(value,out['reply'])
+        self.assertFalse((self.root/'state/shop/reservations.json').exists())
+
     def test_stale_reserved_unknown_or_real_purchase_defers(self):
         for event in [kit.Event('a2a','customer','RICE 결제서 주세요'),kit.Event('human','app','RICE 얼마예요?')]:
             self.assertIsNone(answer(self.root,self.box,event,self.context,self.state))

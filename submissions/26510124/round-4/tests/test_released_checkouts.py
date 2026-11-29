@@ -60,6 +60,17 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(release_unpaid(self.root,data,20910),[],'a stale in-memory proof cannot override changed raw funds')
         self.assertIn('u1',locks(self.root));self.assertEqual(archive(self.root),{})
 
+    def test_three_minute_boundary_requires_observation_after_deadline(self):
+        self.assertEqual(release_unpaid(self.root,self.observed(20169),20170),[])
+        self.assertIn('u1',locks(self.root))
+        self.assertEqual(release_unpaid(self.root,self.observed(20170),20171),['u1'])
+        self.assertEqual(len(archive(self.root)),1)
+
+    def test_settled_payment_is_not_released_as_unpaid_after_three_minutes(self):
+        self.settle()
+        self.assertEqual(release_unpaid(self.root,self.observed(20170),20171),[])
+        self.assertEqual(archive(self.root),{})
+
     def test_archive_first_crash_is_recoverable_and_never_loses_original_jwt(self):
         data=self.observed()
         from strategy.released_checkouts import durable_save

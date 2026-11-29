@@ -49,19 +49,23 @@ class CustomerTests(unittest.TestCase):
         self.assertEqual(len(self.model.contexts),1)
         self.assertNotIn('old giant catalog',self.model.contexts[0])
 
-    def test_refresh_once_then_checkout_without_discovery(self):
+    def test_background_refresh_does_not_block_customer_or_allow_stale_checkout(self):
         self.state.update(stage='refresh_evidence',new_trades_allowed=False)
-        self.model.outputs=[decision('shop_checkout',unit_id='u',order_id=self.event.id)]
-        self.assertEqual(self.call()['action'],'shop_evidence')
-        self.assertEqual(self.model.contexts,[])
+        self.model.outputs=[decision('reply',to=self.event.id,text='현재 조건 갱신 중입니다.')]
+        self.assertEqual(self.call()['action'],'reply')
+        body=json.loads('{'+self.model.contexts[0].split('\n{',1)[1])
+        self.assertEqual(body['allowed_actions'],['reply'])
         self.state.update(stage='ready',new_trades_allowed=True)
+        self.model.outputs=[decision('shop_checkout',unit_id='u',price=150,order_id=self.event.id)]
         self.assertEqual(self.call()['action'],'shop_checkout')
 
-    def test_near_stale_stock_refreshes_before_model_latency_expires_grade(self):
+    def test_near_stale_stock_never_starts_a_full_ledger_scan_in_customer_turn(self):
         self.evidence.return_value={'units':[{'id':'u','sku':'a','available':True,'grade_observed_at':950}]}
         self.model.outputs=[decision('shop_evidence')]
-        self.assertEqual(self.call()['action'],'shop_evidence')
-        self.assertEqual(self.model.contexts,[])
+        self.assertEqual(self.call()['action'],'reply')
+        body=json.loads('{'+self.model.contexts[0].split('\n{',1)[1])
+        self.assertEqual(body['allowed_actions'],['reply'])
+        self.assertFalse(body['customer_facts'][0]['current_terms'])
 
     def test_late_customer_gets_reply_without_a_model_or_trade(self):
         self.event.at=930
@@ -128,7 +132,6 @@ class CustomerTests(unittest.TestCase):
     def test_invalid_grade_timestamp_still_allows_an_honest_customer_reply(self):
         self.evidence.return_value={'units':[{'id':'u','available':True,'grade_observed_at':None}]}
         self.model.outputs=[decision('reply',to=self.event.id,text='현재 등급을 확인해야 합니다.')]
-        self.assertEqual(self.call()['action'],'shop_evidence')
         self.assertEqual(self.call()['action'],'reply')
 
     def test_no_wholesale_or_repair_in_customer_turn_and_no_invented_jwt(self):
@@ -198,6 +201,34 @@ class CustomerTests(unittest.TestCase):
         self.assertIn('고구마 (snack): 이미 예약됨',move['args']['text'])
         self.assertIn('현재 판매 가능 여부는 확인이 필요',move['args']['text'])
         self.assertEqual(self.model.contexts,[]);self.assertIsNone(move['args']['data'])
+
+    def test_released_rice_is_available_and_known_expiry_reaches_customer_in_one_reply(self):
+        self.evidence.return_value={'units':[{'id':'u','sku':'a','available':True,'grade':'C',
+            'grade_observed_at':1000,'kind':'food','expires_at':1001+540*3600}],
+            'catalog':{'a':{'name':'고구마스틱 500g'}},
+            'market_clock':{'local_minus_market_seconds':738},
+            'reservations':[{'unit_id':'u','status':'released_unpaid'},
+                            {'unit_id':'old','status':'settled'},
+                            {'unit_id':'locked','status':'reserved_unpaid'}]}
+        self.model.outputs=[decision('reply',to=self.event.id,text='실제 등급과 용량을 확인해 주세요.',offer_unit_ids=['u'])]
+        move=self.call();text=move['args']['text']
+        for value in ('상품코드 a','현재 등급 C','판매가 100 크레딧','540시간','보증 없음'):
+            self.assertIn(value,text)
+        self.assertNotIn('offer_unit_ids',move['args'])
+        self.assertEqual(len(self.model.contexts),1)
+        body=json.loads('{'+self.model.contexts[0].split('\n{',1)[1])
+        self.assertEqual([r['unit_id'] for r in body['reserved_unavailable']],['locked'])
+        self.assertEqual(body['customer_facts'][0]['remaining_seconds'],540*3600)
+        self.assertIsNone(move['args'].get('data'))
+        self.assertFalse((self.root/'state/shop/reservations.json').exists())
+
+    def test_reply_cannot_offer_unknown_unit_or_unverified_price(self):
+        self.model.outputs=[decision('reply',to=self.event.id,text='',offer_unit_ids=['invented'])]
+        self.assertIsNone(self.call()['args']['data'])
+        self.evidence.return_value['units'][0]['grade_observed_at']=900
+        self.model.outputs=[decision('reply',to=self.event.id,text='',offer_unit_ids=['u'])]
+        text=self.call()['args']['text']
+        self.assertIn('가격 재확인 중',text);self.assertNotIn('100 크레딧',text)
 
     def test_real_kit_loop_runs_gated_checkout_and_replies_to_exact_customer(self):
         agent=json.loads((ROOT/'agent.json').read_text());agent['max_steps']=3
