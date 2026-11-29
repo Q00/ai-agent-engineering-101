@@ -129,7 +129,7 @@ def run(root, tools=None):
             for f in (root / d).glob("*.json"):
                 # 11-29 06:50: the forum-post case read the live demand radar, kimchi moved out of the first line, golden
                 # failed and lifeline called a serving fault (safe mode for five minutes). The test brings its own world.
-                if f.stat().st_size < 2_000_000 and f.name not in ("demand_radar.json", "town_now.json", "post_ticket.json", "leads.json", "card_badge.json"): shutil.copy(f, tmp / d / f.name)
+                if f.stat().st_size < 2_000_000 and f.name not in ("demand_radar.json", "town_now.json", "post_ticket.json", "leads.json", "card_badge.json", "restock.json"): shutil.copy(f, tmp / d / f.name)
         for f in ("policy.json", "card.json"):
             if (root / f).exists(): shutil.copy(root / f, tmp / f)
         seed, now = json.loads((root / "hq" / "golden.json").read_text(encoding="utf-8")).get("seed") or {}, time.time()

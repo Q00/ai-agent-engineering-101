@@ -192,3 +192,6 @@ def pd_fits(text, sku):
     """'yes' / 'no' / 'unsure' by the dictionary; 'unsure' when there is no dictionary."""
     d = pdict()
     return fits(d, text, sku) if d else 'unsure'
+# v11 candidate: restock notice line (needs deskops v12)
+# v13: re-applied after the 19:38 restore
+# retest after deskops v14 is live
