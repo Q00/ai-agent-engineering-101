@@ -366,6 +366,8 @@ class SourcingQueue:
         request = self.read()['requests'].get(request_id)
         if request is None or request['status'] not in ACTIVE:
             raise ValueError('Public sourcing update needs an actual active request id')
+        if request.get('identified_product'):
+            validate_product_match(request,request['identified_product'])
         window = (request.get('quote') or {}).get('quote') or request.get('next_opens_at') or request['created_at']
         return f'sourcing:{request_id}:{window}'
 

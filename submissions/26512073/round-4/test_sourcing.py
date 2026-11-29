@@ -63,6 +63,8 @@ class SourcingTests(unittest.TestCase):
             self.queue.preflight_buy({'response':{'quote':'bad-old-quote'}})
         with self.assertRaisesRegex(ValueError,'Product mismatch'):
             self.queue.preflight_checkout({'source_request_id':rid,'sku':'G9718023b'})
+        with self.assertRaisesRegex(ValueError,'Product mismatch'):
+            self.queue.publication_key(rid)
 
     def test_unknown_product_is_not_silently_treated_as_a_match(self):
         with self.assertRaisesRegex(ValueError,'uncertain'):

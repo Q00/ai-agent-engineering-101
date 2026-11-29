@@ -9,6 +9,30 @@ class StockOffers:
     def __init__(self, root):
         self.path = Path(root) / '.kit/stock-offers.json'
 
+    @staticmethod
+    def publication_key(args, stock_hash, sourcing):
+        """Route by explicit metadata, never guess a post's purpose from its text."""
+        thread=args.get('thread')
+        if thread is not None and (type(thread) is not int or thread<=0):
+            raise ValueError('thread must be a positive numeric FORUM POST id; a source_request_id is not a thread. Omit thread for a new post.')
+        purpose=args.get('purpose')
+        request_id=args.get('source_request_id')
+        if request_id or purpose=='sourcing_update':
+            if purpose not in (None,'sourcing_update'):
+                raise ValueError('A sourcing request cannot use a general stock-offer receipt')
+            if not request_id:
+                raise ValueError('sourcing_update requires source_request_id')
+            return sourcing.publication_key(request_id)
+        if purpose=='stock_offer':
+            if thread is not None:
+                raise ValueError('A general stock_offer must be a new post, not a customer thread reply')
+            if not stock_hash:
+                raise ValueError('A stock_offer needs the current verified stock snapshot')
+            return stock_hash
+        if thread is not None and purpose in (None,'customer_reply'):
+            return None
+        raise ValueError('Unthreaded post needs explicit purpose: use {purpose:sourcing_update,source_request_id:<id>,text:...} for an inquiry offer, or {purpose:stock_offer,text:...} for general available stock. No old advertisement receipt was reused.')
+
     def read(self):
         if not self.path.exists():
             return {'version': 1, 'published': {}, 'uncertain': {}, 'retry_after': 0}

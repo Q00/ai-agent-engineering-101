@@ -80,3 +80,5 @@ Codex-assisted correction: the previous blanket customer-wait state could suppre
 2026-11-29 새 요청 src-1facc151ea8cf48b558f: 적합 후보 G9718023b(Ryzen5 7500F/RTX5060Ti/16GB/1TB/Windows 조립PC) 식별. wholesale_quote 시도 결과 supply closed, 다음 창구까지 약 493.8초(관찰 시각 기준). 실제 원가·등급·보증 확인 전 조건부 오퍼 및 구매 보류.
 
 Codex-assisted step 1: original-request product matching now guards binding, quote, purchase and sourced checkout. 86 offline checks passed; actual saved PC/shoe mix-up rejected by read-only replay. Legacy record retained, no trading. Forum receipt collision remains step 2; no restart yet.
+
+Codex-assisted step 2: explicit sourcing/general/forum-reply routing prevents old-ad receipt fallback; invalid thread types fail before HTTP. 90 offline tests passed. Known historical PC/shoe mismatch closed with evidence retained and ignored backup, only after checking local kit was stopped and no purchase outcome recorded. Correct monitor request retained. Restart and live customer acceptance/settlement remain unverified.

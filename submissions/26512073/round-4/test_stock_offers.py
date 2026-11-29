@@ -40,7 +40,7 @@ class StockOfferTests(unittest.TestCase):
     def test_card_update_cannot_complete_forum_offer_before_sleep(self):
         responses = ['{"action":"publish_card","args":{"notice":"stock S1"}}',
                      '{"action":"sleep","args":{"seconds":300}}',
-                     '{"action":"shop_forum","args":{"text":"S1 stock; verify terms before checkout"}}',
+                     '{"action":"shop_forum","args":{"text":"S1 stock; verify terms before checkout","purpose":"stock_offer"}}',
                      '{"action":"sleep","args":{"seconds":300}}']
         call = Mock(side_effect=[{'ok': True, 'result': {'name': 'test'}},
                                  {'ok': True, 'result': {'status': 200, 'data': {'post': 42}}}])
@@ -56,7 +56,7 @@ class StockOfferTests(unittest.TestCase):
     def test_confirmed_announcement_is_not_posted_again_after_restart(self):
         self.offers.record('H1', {'ok': True, 'result': {'status': 200, 'data': {'post': 42}}})
         call = Mock()
-        mind = self.mind(['{"action":"shop_forum","args":{"text":"same stock offer"}}',
+        mind = self.mind(['{"action":"shop_forum","args":{"text":"same stock offer","purpose":"stock_offer"}}',
                           '{"action":"sleep","args":{"seconds":300}}'], call)
         with patch.object(kit, 'log'):
             mind.run_once([self.event(False)])
@@ -97,6 +97,65 @@ class StockOfferTests(unittest.TestCase):
     def test_success_without_post_id_is_not_publication(self):
         self.assertEqual(self.offers.record('H1', {'ok': True, 'result': {'status': 200, 'data': {}}}), 'unconfirmed')
         self.assertFalse(self.offers.due('H1'))
+
+    def test_monitor_update_without_purpose_never_reuses_general_ad(self):
+        self.offers.record('H1',{'ok':True,'result':{'status':200,'data':{'post':11456}}})
+        call=Mock(return_value={'ok':True,'result':{'status':200,'data':{'post':40380}}})
+        mind=self.mind([],call)
+        rid=mind.sourcing.capture(kit.Event('a2a','buyer','Need G58b20aad',task='monitor'))[0]
+        untyped={'action':'shop_forum','args':{'text':'Conditional monitor offer; stock not yet owned'}}
+        sourced={'action':'shop_forum','args':{'text':'Conditional monitor offer; stock not yet owned','source_request_id':rid}}
+        values=iter([json.dumps(untyped),json.dumps(sourced),json.dumps(sourced),'{"action":"sleep","args":{}}'])
+        mind.model.complete=lambda _:next(values)
+        with patch.object(kit,'log'):mind.run_once([self.event(False)])
+        call.assert_called_once()
+        entries=[json.loads(l) for l in (self.root/'logs/react.jsonl').read_text(encoding='utf-8').splitlines()]
+        posts=[e for e in entries if e['action']=='shop_forum']
+        first=json.loads(posts[0]['observation'])
+        self.assertFalse(first['ok']);self.assertNotIn('already_published',posts[0]['observation'])
+        key=mind.sourcing.publication_key(rid)
+        self.assertEqual(self.offers.read()['published'][key]['post'],40380)
+        self.assertEqual(self.offers.read()['published']['H1']['post'],11456)
+        self.assertTrue(json.loads(posts[2]['observation'])['result']['data']['already_published'])
+
+    def test_request_id_in_thread_is_rejected_before_network_or_receipt_lookup(self):
+        call=Mock();mind=self.mind([],call)
+        rid=mind.sourcing.capture(kit.Event('a2a','buyer','Need G58b20aad',task='monitor'))[0]
+        bad={'action':'shop_forum','args':{'text':'Offer','thread':rid,'source_request_id':rid}}
+        values=iter([json.dumps(bad),'{"action":"sleep","args":{}}']);mind.model.complete=lambda _:next(values)
+        with patch.object(kit,'log'):mind.run_once([self.event(False)])
+        call.assert_not_called()
+        self.assertEqual(self.offers.read()['uncertain'],{})
+        self.assertIn('positive numeric FORUM POST id',(self.root/'logs/react.jsonl').read_text(encoding='utf-8'))
+
+    def test_two_quote_updates_have_separate_receipts(self):
+        call=Mock(side_effect=[{'ok':True,'result':{'status':200,'data':{'post':51}}},
+                               {'ok':True,'result':{'status':200,'data':{'post':52}}}])
+        mind=self.mind([],call)
+        rid=mind.sourcing.capture(kit.Event('a2a','buyer','Need G58b20aad',task='monitor'))[0]
+        for quote in ('q1','q2'):
+            mind.sourcing.observed_tool('wholesale_quote',{'sku':'G58b20aad','source_request_id':rid},
+                {'ok':True,'result':{'status':402,'data':{'quote':quote,'expires_in':120}}})
+            post={'action':'shop_forum','args':{'text':'Conditional offer','purpose':'sourcing_update','source_request_id':rid}}
+            values=iter([json.dumps(post),'{"action":"sleep","args":{}}']);mind.model.complete=lambda _:next(values)
+            with patch.object(kit,'log'):mind.run_once([self.event(False)])
+        self.assertEqual(call.call_count,2)
+        receipts=self.offers.read()['published']
+        self.assertEqual(receipts['sourcing:'+rid+':q1']['post'],51)
+        self.assertEqual(receipts['sourcing:'+rid+':q2']['post'],52)
+
+    def test_numeric_customer_thread_reply_does_not_use_stock_ad_receipt(self):
+        self.offers.record('H1',{'ok':True,'result':{'status':200,'data':{'post':42}}})
+        call=Mock(return_value={'ok':True,'result':{'status':200,'data':{'post':44}}})
+        mind=self.mind(['{"action":"shop_forum","args":{"text":"Reply to the customer","thread":123}}',
+                        '{"action":"sleep","args":{}}'],call)
+        with patch.object(kit,'log'):mind.run_once([self.event(False)])
+        call.assert_called_once()
+        self.assertEqual(call.call_args.args[1]['thread'],123)
+        self.assertEqual(self.offers.read()['published'],{'H1':self.offers.read()['published']['H1']})
+        for thread in (True,1.5,-1,0,'123'):
+            with self.assertRaisesRegex(ValueError,'numeric FORUM POST'):
+                self.offers.publication_key({'text':'x','thread':thread},'H1',mind.sourcing)
 
     def test_explicit_blocker_leaves_an_incomplete_record_not_fake_success(self):
         mind = self.mind(['{"action":"sleep","args":{"seconds":300}}',

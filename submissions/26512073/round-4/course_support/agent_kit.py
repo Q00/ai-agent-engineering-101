@@ -782,7 +782,7 @@ class Mind:
                         offer_nudged = True
                         messages.append({'role': 'user', 'content': 'Observation: stock announcement is still unfinished. '
                                          'publish_card only changes your Agent Card; it does NOT post to the forum. '
-                                         'Use existing shop_forum with {text: <one factual Korean stock offer>} to publish. '
+                                         'Use existing shop_forum with {purpose:stock_offer,text:<one factual Korean stock offer>} to publish. '
                                          'Mention verified SKU/stock and terms; do not invent prices or expiry. A forum POST '
                                          'must return status 200 and a positive post id. If it cannot be done, record the '
                                          'specific blocker with write_note, then sleep. Do not call a card update a forum post.'})
@@ -824,9 +824,8 @@ class Mind:
                         if name not in allowed and not (name == "shop_forum" and "text" not in args):
                             raise ValueError("repair-only mode permits tests and existing read-only helpers, not live trading")
                     forum_offer = None
-                    if name == 'shop_forum' and args.get('text') and args.get('thread') is None:
-                        forum_offer = (self.sourcing.publication_key(args.get('source_request_id'))
-                                       if args.get('purpose') == 'sourcing_update' else self.latest_stock_hash)
+                    if name == 'shop_forum' and args.get('text'):
+                        forum_offer = self.stock_offers.publication_key(args,self.latest_stock_hash,self.sourcing)
                     receipt = self.stock_offers.read()['published'].get(forum_offer) if forum_offer else None
                     if receipt:
                         out = {'ok': True, 'result': {'status': 200, 'data': {'post': receipt['post'], 'already_published': True}}}
@@ -836,6 +835,8 @@ class Mind:
                         if name == 'wholesale_buy':
                             self.sourcing.preflight_buy(args)
                         tool_args = self.checkout_delivery.for_tool(args)
+                        if name=='shop_forum' and tool_args.get('thread') is None:
+                            tool_args.pop('thread',None)
                         if name == 'market_snapshot' and args.get('kind') == 'catalog' and args.get('source_request_id'):
                             self.sourcing.update({'action':'get','id':args['source_request_id']})
                         if name == 'wholesale_quote':
@@ -875,7 +876,8 @@ class Mind:
                                     excluded_unit_count=len(inventory['units'])-len(available))))
                         if forum_offer:
                             outcome = self.stock_offers.record(forum_offer, out)
-                            self.step_log({'action': 'stock_offer_' + outcome, 'stock_hash': forum_offer})
+                            self.step_log({'action': ('sourcing_update_' if forum_offer.startswith('sourcing:') else 'stock_offer_') + outcome,
+                                           'stock_hash': forum_offer})
                 except ValueError as e:
                     out = {"ok": False, "error": f"tool preflight rejected: {e}"}
             elif name in self.app_tools:
