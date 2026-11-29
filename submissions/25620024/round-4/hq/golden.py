@@ -56,6 +56,7 @@ def test(run, kit):
     try:
         for c in G['cases']:
             m.clear(); m.update(c.get('model') or {}); CUR[0] = c.get('stock')
+            unit = {u['id']: u for u in (CUR[0] if CUR[0] is not None else G['stock'])}   # a case's own shelf is the one its checkout is judged by
             gl, saved = run.__globals__, {}
             for fn, rec in (c.get('records') or {}).items():   # what a record file would hold, for this case only ('updated': 0 = now);
                 rec = dict(rec, updated=time.time()) if rec.get('updated') == 0 else rec   # the tool may not write files in a test
