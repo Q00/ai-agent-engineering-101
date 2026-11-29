@@ -417,6 +417,16 @@ marketing_runner.main()
         with patch('marketing_agent.time.time',return_value=2301):
             agent.run_once([]);self.assertEqual(agent.wake_at,2361)
 
+    def test_general_notice_deduplicates_owned_skus_without_losing_other_products(self):
+        from marketing_agent import short_notice
+        units=[{'unit_id':'u1','sku':'pan','name':'프라이팬','grade':'B','remaining_hours':None},
+               {'unit_id':'u2','sku':'pan','name':'프라이팬','grade':'B','remaining_hours':None},
+               {'unit_id':'u3','sku':'rice','name':'쌀','grade':'A','remaining_hours':None}]
+        text=short_notice(units,'살림채움')
+        self.assertEqual(text.count('프라이팬'),1)
+        self.assertIn('쌀',text);self.assertLessEqual(len(text),160)
+        self.assertLess(text.index('프라이팬'),text.index('쌀'))
+
     def test_long_names_keep_essential_fields_and_http_guard_rejects_161_chars(self):
         current=scan();current['inventory']['units'][0]['name']='아주 긴 상품명 '*30
         body,_=proposal(self.root,current,{'unit_id':'u1'}, {'posts':[]},2000,2000,'살림채움')

@@ -29,7 +29,10 @@ def short_notice(available, shop):
     """Put oldest saleable stock first; retain grade/SKU rather than cutting the final body."""
     tail = f" [{str(shop)[:24]}] 상품명/SKU로 문의. 가격·보증 확인 후 결제서 안내. 예약 아님."
     parts = []
+    seen_skus = set()
     for unit in available:
+        if unit['sku'] in seen_skus: continue
+        seen_skus.add(unit['sku'])
         life = f", 소비기한 약 {unit['remaining_hours']}시간" if unit['remaining_hours'] is not None else ''
         fixed = f"({unit['grade']}등급·1개·{unit['sku']}{life})"
         room = MAX_TEXT-len(tail)-len(' / '.join(parts))-len(fixed)-(3 if parts else 0)
