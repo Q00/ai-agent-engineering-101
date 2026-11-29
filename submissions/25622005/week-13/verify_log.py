@@ -1,4 +1,4 @@
-# Replays logs/trade.jsonl and checks the trade against the rules, using nothing but the log
+# Replays logs/trade-2.jsonl and checks the trade against the rules, using nothing but the log
 # and the public hashing/routing code in mock_payment.py.
 #   python verify_log.py [path]        exit code 0 = every check passed
 import hmac, json, sys
@@ -31,6 +31,9 @@ def main(path: str):
 
     steps = [r["step"] for r in log]
     check("five steps in order", steps[:5] == ["negotiation", "contract", "routing", "settlement", "event"], str(steps))
+    if not all(results):
+        print("the log is not intact; the remaining checks were not run -> FAIL")
+        sys.exit(1)
     neg, con, rou, stl, evt = (r["data"] for r in log[:5])
     body, cid = con["body"], con["body"]["contract_id"]
 
@@ -97,4 +100,4 @@ def main(path: str):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "logs/trade.jsonl")
+    main(sys.argv[1] if len(sys.argv) > 1 else "logs/trade-2.jsonl")
