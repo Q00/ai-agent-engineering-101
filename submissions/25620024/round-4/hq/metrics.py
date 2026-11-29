@@ -273,7 +273,9 @@ def main():
            "alarms": [{"kind": k, "why": why} for k, why in alarms], "new_alarms": [k for k, _ in fresh]}
     with (root / "hq" / "metrics.jsonl").open("a", encoding="utf-8") as f:
         f.write(json.dumps(rec, ensure_ascii=False) + "\n")
-    (root / "app" / "metrics.json").write_text(json.dumps({k: rec[k] for k in ("at", "h1", "h6", "managers_6h", "alarms")}, ensure_ascii=False), encoding="utf-8")
+    shown = {k: rec[k] for k in ("at", "h1", "h6", "managers_6h", "alarms")}
+    shown["alarms"] = list(shown["alarms"]) + [{"kind": "applied", "why": x.get("line")} for x in jl(root / "hq" / "apply_log.jsonl") if x.get("ts", 0) > now - 3600 and x.get("line")]
+    (root / "app" / "metrics.json").write_text(json.dumps(shown, ensure_ascii=False), encoding="utf-8")
     print(f"[metrics] {rec['at']} 1h: visits {h1['visits']} quoted {h1['quoted']} sales {h1['sales']} conv {h1['conversion']} "
           f"refused {h1['checkout_refused']} share {h1['share']}; alarms {[k for k, _ in alarms]} new {[k for k, _ in fresh]}")
     last_call = flags.get("_consult_at", 0)               # alarms of different kinds an hour apart called Codex four times in two hours (11-25)

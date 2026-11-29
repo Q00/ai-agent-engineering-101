@@ -55,9 +55,59 @@ def scan(root, now=None):
             with open(root / "notes.md", "a", encoding="utf-8") as f: f.write(f"[본사 후보 시험 {at}] {d.name} 반려: {bad[0][:70]}\n")
         print("[promote]", json.dumps(row, ensure_ascii=False))
     st_p.write_text(json.dumps(st, ensure_ascii=False, indent=1), encoding="utf-8")
+    try: check_applied(root, now)
+    except Exception as e: print(f"[promote] check failed: {type(e).__name__}: {e}")
 
 
-def apply(root, cand):
+def tell_owner(root, line):
+    """One line for the owner in the mini app, now (metrics.py shows the last hour of hq/apply_log.jsonl again every 20 min)."""
+    try:
+        mp = root / "app" / "metrics.json"; m = json.loads(mp.read_text(encoding="utf-8"))
+        m.setdefault("alarms", []).append({"kind": "applied", "why": line}); mp.write_text(json.dumps(m, ensure_ascii=False), encoding="utf-8")
+    except (OSError, ValueError): pass
+
+
+def log_apply(root, row):
+    row = dict(row, ts=int(time.time()), at=time.strftime("%m-%d %H:%M", time.gmtime(time.time() + 9 * 3600)))
+    with open(root / "hq" / "apply_log.jsonl", "a", encoding="utf-8") as f: f.write(json.dumps(row, ensure_ascii=False) + "\n")
+    tell_owner(root, row["line"])
+    return row
+
+
+def check_applied(root, now):
+    """Thirty minutes after a tool went live (owner 11-29: golden passes -> install -> look -> fix): what the customers got.
+    A checkout for a product that shares no word with the request, the share of visits that got a quote against the six
+    hours before, signature incidents, sales. One line to the owner; 'look' when something is off."""
+    lp = root / "hq" / "apply_log.jsonl"
+    try: rows = [json.loads(l) for l in lp.read_text(encoding="utf-8").splitlines()]
+    except (OSError, ValueError): return
+    done = {r.get("ref") for r in rows if r.get("event") == "check"}
+    due = [r for r in rows if r.get("event") == "applied" and r["ts"] not in done and now - r["ts"] >= 1800]
+    if not due: return
+    vs = [json.loads(l) for l in (root / "data" / "visits.jsonl").read_text(encoding="utf-8").splitlines()[-1500:]]
+    vs = [v for v in vs if v.get("from") not in ("운영자-점검", "test", "golden", "본사-게시")]
+    try: inc = [json.loads(l) for l in (root / "hq" / "incidents.jsonl").read_text(encoding="utf-8").splitlines()[-200:]]
+    except (OSError, ValueError): inc = []
+    try: sold = json.loads((root / "hq" / "cash_state.json").read_text(encoding="utf-8")).get("sold", [])
+    except (OSError, ValueError): sold = []
+    import re
+    for r in due:
+        t = r["ts"]
+        aft, bef = [v for v in vs if t < v.get("ts", 0) <= t + 1800], [v for v in vs if t - 6 * 3600 < v.get("ts", 0) <= t]
+        share = lambda x: (sum(1 for v in x if v.get("result") == "quoted") / len(x)) if x else None
+        wrong = [v for v in aft if v.get("result") == "quoted" and v.get("picks") and not v.get("history_len")
+                 and not any(w in str(v.get("text")) for p in v["picks"] for w in re.findall(r"[가-힣]{2,}", str(p[0])) if w not in ("냉장", "국내산", "양념"))]
+        sig = sum(1 for i in inc if i.get("kind") == "bad_signature" and i.get("ts", 0) > t)
+        n_sold = sum(1 for x in sold if t < x[0] <= t + 1800)
+        off = bool(wrong or sig or (len(aft) >= 5 and share(bef) and share(aft) < 0.5 * share(bef)))
+        line = (f'[점검] {r["tool"]}@{r["version"]} 30분: 방문 {len(aft)}, 견적 비율 {share(aft) if share(aft) is None else round(share(aft), 2)}'
+                f'(이전 6시간 {share(bef) if share(bef) is None else round(share(bef), 2)}), 요청과 단어가 안 겹치는 결제서 {len(wrong)}, 서명 오류 {sig}, 판매 {n_sold}'
+                + (' · 이상 있음: 확인 필요' if off else ' · 이상 없음'))
+        log_apply(root, {"event": "check", "ref": t, "tool": r["tool"], "version": r["version"], "off": off, "line": line})
+        print("[promote]", line)
+
+
+def apply(root, cand, what=""):
     st_p = root / "hq" / "candidates.json"; st = json.loads(st_p.read_text(encoding="utf-8")); c = st.get(cand) or {}
     src = root / "tools" / cand / "logic.py"
     assert c.get("result") == "passed" and hashlib.sha256(src.read_bytes()).hexdigest() == c["sha"], f"{cand} is not a candidate that passed as it is now"
@@ -69,10 +119,15 @@ def apply(root, cand):
     # forge of the same name failed on it and the whole wake, a supply window with it, was lost. An installed candidate goes.
     keep = root / "tools" / ".deprecated" / f"{cand}@applied-{int(time.time())}"
     keep.parent.mkdir(exist_ok=True); shutil.move(str(root / "tools" / cand), str(keep))
+    try: ver = json.loads((root / "tools" / n / "forge.json").read_text(encoding="utf-8")).get("version")
+    except (OSError, ValueError): ver = None
+    res = golden.run(root)
+    log_apply(root, {"event": "applied", "tool": n, "version": ver, "what": what, "golden": f'{sum(x["ok"] for x in res)}/{len(res)}',
+                     "line": f'[반영] {n}@{ver} · {what or cand} · golden {sum(x["ok"] for x in res)}/{len(res)} · 30분 뒤 점검 결과를 한 줄 더 올립니다'})
     c["result"], c["applied"] = "applied", int(time.time()); st_p.write_text(json.dumps(st, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("--dir", required=True); ap.add_argument("--apply")
+    ap = argparse.ArgumentParser(); ap.add_argument("--dir", required=True); ap.add_argument("--apply"); ap.add_argument("--what", default="")
     a = ap.parse_args()
-    apply(Path(a.dir), a.apply) if a.apply else scan(Path(a.dir))
+    apply(Path(a.dir), a.apply, a.what) if a.apply else scan(Path(a.dir))
