@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""improve_brief.py: the problem board of the self-improvement loop (owner 11-29). Code only, no model.
+
+Every hour the loop (this session's hourly check) runs this, takes the worst problem that is not already being worked on,
+fixes it (a rule, HQ code, or a new tool through cand_ -> golden -> apply), and writes what it changed to hq/improve_log.jsonl
+with the number that should move. An hour later this board measures that number again and says kept / no effect / worse.
+
+  python3 improve_brief.py --dir <round-4>            print the board (JSON)
+  python3 improve_brief.py --dir <round-4> --log '{"problem": "...", "change": "...", "metric": "<key>", "commit": "..."}'
+"""
+import argparse, collections, json, time
+from pathlib import Path
+
+FOCUS = {"Gab7c8b3d": "계란", "G02f9f99c": "김치", "G159be1f8": "취나물", "G0467ce40": "쌀"}
+
+
+def jl(p, n=None):
+    try: rows = [json.loads(l) for l in Path(p).read_text(encoding="utf-8").splitlines() if l.strip()]
+    except (OSError, ValueError): return []
+    return rows[-n:] if n else rows
+
+
+def measure(root, t0, t1):
+    """The numbers the loop can move, over [t0, t1)."""
+    b = [r for r in jl(root / "data" / "book.jsonl", 3000) if t0 <= float(r.get("ts") or 0) < t1]
+    sup = [r for r in b if r.get("type") == "supply"]
+    sales = [s for s in json.loads((root / "data" / "settle_state.json").read_text(encoding="utf-8")).get("sales", []) if t0 <= float(s.get("ts") or 0) < t1]
+    vis = [v for v in jl(root / "data" / "visits.jsonl", 2000) if t0 <= v.get("ts", 0) < t1 and v.get("from") not in ("운영자-점검", "test", "golden", "본사-게시")]
+    sh = [r for r in jl(root / "hq" / "dict_shadow.jsonl", 2000) if t0 <= r.get("ts", 0) < t1]
+    fw = [r for r in jl(root / "hq" / "forum_watch.jsonl", 500) if t0 <= r.get("ts", 0) < t1]
+    inc = [r for r in jl(root / "hq" / "incidents.jsonl", 300) if t0 <= r.get("ts", 0) < t1 and r.get("kind") not in ("bundle_changed", "lkg_official", "lkg_first")]
+    pt = [r for r in jl(root / "hq" / "post_timer.log", 300) if t0 <= r.get("ts", 0) < t1]
+    m = {"sales": len(sales), "revenue": sum(int(s.get("amount") or 0) for s in sales), "visits": len(vis),
+         "quoted": sum(1 for v in vis if v.get("result") == "quoted"), "missing_visits": sum(1 for v in vis if v.get("result") == "missing"),
+         "bought": sum(1 for r in sup if r.get("status") == "bought"), "spent": int(sum(float(r.get("credits") or 0) for r in sup if r.get("status") == "bought")),
+         "wrong_product": sum(1 for r in sh if r.get("dict") == "no"), "dict_differs": sum(1 for r in sh if r.get("differs")),
+         "complaints": sum(1 for r in fw if r.get("kind") == "complaint"), "cheaper_rivals": sum(1 for r in fw if r.get("kind") == "cheaper"),
+         "incidents": len(inc), "posts": sum(1 for r in pt if r.get("result") == "posted"), "post_429": sum(1 for r in pt if "429" in str(r.get("result")))}
+    m["quote_rate"] = round(m["quoted"] / m["visits"], 2) if m["visits"] else None
+    for sku, nm in FOCUS.items():
+        q = [r for r in sup if r.get("sku") == sku]
+        m[f"refused_{nm}"] = sum(1 for r in q if r.get("skipped")); m[f"bought_{nm}"] = sum(1 for r in q if r.get("status") == "bought")
+        m[f"sold_{nm}"] = sum(1 for s in sales if nm in str(s.get("name")))
+    m["refused_by_reason"] = dict(collections.Counter(str(r.get("skipped")) for r in sup if r.get("skipped")))
+    m["missing_top"] = collections.Counter(str(x)[:16] for v in vis for x in v.get("missing") or []).most_common(5)
+    return m
+
+
+def board(root, now=None):
+    root, now = Path(root), now or time.time()
+    cur, prev = measure(root, now - 3600, now), measure(root, now - 7200, now - 3600)
+    try: stock = json.loads((root / "app" / "live.json").read_text(encoding="utf-8")).get("stock", [])
+    except (OSError, ValueError): stock = []
+    empty = [nm for nm in FOCUS.values() if not any(nm in str(x.get("name")) and x.get("grade") in ("A", "B") for x in stock)]
+    problems = []                                          # (weight, key, text): money and customers first
+    if cur["incidents"]: problems.append((100, "incidents", f'사건 {cur["incidents"]}건'))
+    if cur["complaints"]: problems.append((90, "complaints", f'우리 가게 불만 글 {cur["complaints"]}건'))
+    if cur["wrong_product"]: problems.append((80, "wrong_product", f'손님이 말한 것과 다른 상품의 견적 {cur["wrong_product"]}건'))
+    for nm in empty: problems.append((70, f"refused_{nm}", f'{nm} A·B 품절, 1시간 매입 거절 {cur[f"refused_{nm}"]}번'))
+    if cur["quote_rate"] is not None and prev["quote_rate"] and cur["quote_rate"] < 0.8 * prev["quote_rate"]: problems.append((60, "quote_rate", f'견적 비율 {prev["quote_rate"]} → {cur["quote_rate"]}'))
+    if cur["dict_differs"]: problems.append((50, "dict_differs", f'사전과 응대가 다르게 본 건 {cur["dict_differs"]}'))
+    if cur["cheaper_rivals"]: problems.append((40, "cheaper_rivals", f'같은 등급에서 우리보다 싼 경쟁 광고 {cur["cheaper_rivals"]}건'))
+    if cur["post_429"] > 1: problems.append((30, "post_429", f'게시 거절 {cur["post_429"]}번'))
+    if cur["missing_top"]: problems.append((20, "missing_visits", "손님이 찾은 없는 품목 상위: " + ", ".join(f"{k} {n}" for k, n in cur["missing_top"][:3])))
+    log = jl(root / "hq" / "improve_log.jsonl")
+    open_ = [r for r in log if r.get("event") == "change" and not any(x.get("event") == "verdict" and x.get("ref") == r["ts"] for x in log)]
+    verdicts = []
+    for r in open_:                                        # an hour on: did the number it meant to move move?
+        if now - r["ts"] < 3600: continue
+        k, before = r.get("metric"), r.get("baseline")
+        after = measure(root, r["ts"], min(now, r["ts"] + 3600)).get(k)
+        good_up = k in ("sales", "revenue", "quoted", "quote_rate", "bought", "posts") or k.startswith(("bought_", "sold_"))
+        v = "no number" if before is None or after is None else ("kept: moved the right way" if (after > before if good_up else after < before) else "no effect" if after == before else "worse")
+        verdicts.append({"ref": r["ts"], "problem": r.get("problem"), "metric": k, "before": before, "after": after, "verdict": v})
+    working = {r.get("metric") for r in open_ if now - r["ts"] < 3600}
+    todo = [p for p in sorted(problems, reverse=True) if p[1] not in working]
+    return {"at": time.strftime("%m-%d %H:%M", time.gmtime(now + 9 * 3600)), "now": cur, "hour_before": prev, "focus_out_of_stock": empty,
+            "problems": [{"weight": w, "metric": k, "what": t} for w, k, t in sorted(problems, reverse=True)],
+            "next": todo[0][1] if todo else None, "being_worked": sorted(working), "verdicts_due": verdicts}
+
+
+def log_change(root, row):
+    root, now = Path(root), time.time()
+    row = dict(row, event="change", ts=int(now), at=time.strftime("%m-%d %H:%M", time.gmtime(now + 9 * 3600)),
+               baseline=measure(root, now - 3600, now).get(row.get("metric")))
+    with open(root / "hq" / "improve_log.jsonl", "a", encoding="utf-8") as f: f.write(json.dumps(row, ensure_ascii=False) + "\n")
+    return row
+
+
+def log_verdicts(root, verdicts):
+    now = time.time()
+    with open(Path(root) / "hq" / "improve_log.jsonl", "a", encoding="utf-8") as f:
+        for v in verdicts: f.write(json.dumps(dict(v, event="verdict", ts=int(now)), ensure_ascii=False) + "\n")
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(); ap.add_argument("--dir", required=True); ap.add_argument("--log"); ap.add_argument("--close", action="store_true", help="write the due verdicts")
+    a = ap.parse_args()
+    if a.log: print(json.dumps(log_change(a.dir, json.loads(a.log)), ensure_ascii=False))
+    else:
+        b = board(a.dir)
+        if a.close and b["verdicts_due"]: log_verdicts(a.dir, b["verdicts_due"])
+        print(json.dumps(b, ensure_ascii=False, indent=1))

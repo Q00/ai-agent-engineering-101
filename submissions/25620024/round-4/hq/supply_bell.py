@@ -55,7 +55,7 @@ def main():
         return
     state_p.write_text(json.dumps({"rung": opens, "at": int(time.time())}), encoding="utf-8")
     j = plan.get("judgment") or {}
-    names = " / ".join(f"{i['name'][:10]} {i['qty']}개(SKU {i['sku']}" + (", 사장님이 승인한 시험 매입: 주력이 아니어도 보류하지 않습니다" if str(i.get("why", "")).startswith("trial") else "") + (f", 6시간 매입 {j[i['sku']]['bought_6h']}·판매 {j[i['sku']]['sold_6h']}·A·B 진열 {j[i['sku']]['ab_on_shelf']}" if i["sku"] in j else "") + ")"
+    names = " / ".join(f"{i['name'][:10]} {i['qty']}개(SKU {i['sku']}" + (", 사장님이 승인한 시험 매입: 주력이 아니어도 보류하지 않습니다" if str(i.get("why", "")).startswith("trial") else ", 잘 팔려서 진열이 비었음: 보류할 수 없습니다" if i.get("no_hold") else "") + (f", 6시간 매입 {j[i['sku']]['bought_6h']}·판매 {j[i['sku']]['sold_6h']}·A·B 진열 {j[i['sku']]['ab_on_shelf']}" if i["sku"] in j else "") + ")"
                        for i in plan["items"][:6])
     left = int(opens - time.time())
     text = (f"[본사 알림] 도매 창이 {'열렸습니다(3분)' if left <= 0 else f'{left}초 뒤 열립니다'}. 계획: {names}. "

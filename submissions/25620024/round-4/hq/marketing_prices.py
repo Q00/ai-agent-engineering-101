@@ -530,6 +530,9 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
                           # 11-29: with none on the shelf a B unit with 2 hours of B life is taken (eggs sold 7 in 3 hours: one goes in about
                           # 25 minutes); with some on the shelf it must have 4. Eggs stood at zero after two B quotes with 3 hours were passed over.
                           "min_b_hours": 2 if out_of_stock else 4,
+                          # 11-29 11:02: the branch manager held eggs 'A/B 0 and not selling' three times; they were at 0 because 13 sold
+                          # in seven hours. A focus SKU that is empty and sold 2+ in six hours is not the manager's to hold.
+                          "no_hold": bool(out_of_stock and s6all.get(sku, 0) >= 2),
                           "top_up": True, "expected_unit_cost": expect, "market_median": t["median_price"],
                           "sold_6h": t["sold"], "expected_margin": int(bnet - expect - GAS_SHARE),
                           "why": f'focus: {n} of {target} A/B units wanted; takes a unit at {bands} (B band, A band), passes over a C-priced quote'})
