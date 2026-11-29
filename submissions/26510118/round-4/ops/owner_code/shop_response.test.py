@@ -27,5 +27,10 @@ def test(run,kit):
  assert g['rules181']({'categories':['컴퓨터>'],'faq':{}})['categories']==['컴퓨터/비디오게임>']
  assert '건조기' not in ww(r,'건조기나 스타일러 말고 세탁기만 찾습니다') and g['norm182'](r,'본체 사양은 좋은데 가격 조정 되나요').startswith('컴퓨터 본체')
  assert 'G4e4eabdb' in g['MAIN'] and 'G9718023b' not in g['MAIN'] and g['TRIAL_PCT']==90
- assert callable(g['_core']) and callable(g['decide'])
+ rr=dict(r,patterns={'scope':'주전자|계란|김치|쌀'})
+ U=g['clean']({'intent':'buy','sku':'G0667D440','item':'매트리스','exclude':['건조기'],'specs':['퀸'],'topics':['pickup','x'],'checkout':'now','resend':False,'budget':300000,'previous':True},[['G0667d440','지누스 그린티 에어 하이브리드 스프링 매트리스 20cm Q 퀸',347850]],rr)
+ assert U['sku']=='g0667d440' and U['topics']==['pickup'] and U['checkout'] and U['budget']==300000
+ assert g['canon'](U,'세탁기 말고 매트리스',rr)=='g0667d440 퀸 수거 예산 300,000원 결제서 보내 주세요. 세탁기'
+ assert g['clean']({'intent':'x'},[],rr) is None and g['name_key']('a').startswith('name:')
+ assert callable(g['_core']) and callable(g['decide']) and callable(g['understand'])
  return True

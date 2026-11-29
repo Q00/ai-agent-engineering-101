@@ -168,3 +168,30 @@ registered `shop_core_b4` and `shop_trial_price`. Same replay result (916 messag
 main-SKU change, 44 trial checkouts at 90%). `shop_core_b5.*` stays here as the attempt that did not fit.
 Deployed 11/29 13:34: `shop_trial_price` (c44c6d58, test a39dfb39) and the v18.3 loader (21577c47, test 9571fa67)
 forged byte-identical with no checkout lock open; restock_targets now has nine SKUs; spec v3.8 on the VM is 40f29c39.
+
+## v19: the model understands, the code decides (11/29 14:20, the user's call)
+
+Why: the morning's fixes were all the same kind (words between a negation, '본체', condition questions worded
+differently, refund questions, "확인 전에는 결제하지 않겠습니다" read as a refusal) and the customer's next message
+often lost the item, because the buyer sends every message as a new context (two messages of one customer had two
+memory entries). The parse model (gpt-6-luna) was already called for every message but only filled four fields and the
+word rules came first; its cost was $0.019 for 501 calls in 24 hours (p50 1.3 s), while the main model cost $42.7.
+
+`shop_understand` (6,997 chars, loaded after shop_core_a, shop_core_b4 and shop_trial_price) replaces `_core`: the model
+reads the message, the stock list (sku, name, current first price) and the customer's last two turns and fills fixed
+fields; `clean` keeps only valid values (an sku from the stock list, an item word, known topics, an int budget);
+`canon` writes a short message in the words the v18.3 rules handle exactly, and `decide` makes every decision as
+before. Complaints, refund-status questions and "already paid" are deferred. Memory also lives under the customer's
+name for 30 minutes, and a customer's own checkout lock is theirs in any context. If the model fails, the v18.3 rules
+take the raw message. `shop_publicity` v4: the forum's first price follows the trial rule and its categories read
+'컴퓨터/비디오게임>' (the talk rules' '컴퓨터>' had kept the PC, TV and monitors off the forum).
+
+Checks: kit-style tests for shop_understand, the loader and shop_publicity v4 pass. 19 hard cases from the day's
+failures, run on the real model with a new context per message: all as intended (checkout for "347,850원 상품 … 결제서
+발급, 확인 전에는 결제하지 않겠습니다", the PC haggle step 2,189,400, refund questions deferred, resend of the dryer
+checkout seen in the previous message, the topper for "이불이나 매트리스 12만 원", no checkout for "확인 전에는 결제서
+발급하지 마세요"). Replay of the latest 450 messages on the real model, v18.3 against v19: first run checkouts 59 and 68
+with five missed indirect requests ("서명된 결제서를 알려주세요") and '침구' read instead of the stocked mattress; after two
+prompt lines, checkouts 59 and 84, errors 0, no checkout for another item, 3 checkouts dropped (a customer who already
+had one, one who said not to issue, one conditional), 15 refund messages deferred, 2 model fallbacks in 450. The replay
+cost about $0.08 of parse calls.
