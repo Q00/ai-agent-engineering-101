@@ -89,7 +89,7 @@ def need_hours(t):
     for w, h in (("오늘", 6), ("저녁", 6), ("지금", 3), ("내일", 30), ("모레", 54), ("주말", 72), ("사흘", 72), ("일주일", 168)):
         if w in t: return h
 
-GENERIC = set("제품 상품 상품명 상품명과 상품의 대한 대해 대해서 관한 위한 가게 지갑 물건 물건과 임박 삽니다 생각 생각인데 확정되면 검증되 보내주세 알려주세 등급과 청소 청소용 청소용품 반찬 반찬으로 반찬용 소비기한 소비기한과 유통기한 기한 남은 내외 Fresh fresh 결제서 서명 검증 실패 발급 유효한 판매 실제 확인 확인해 가능 가능한 가능하면 지금 정확한 여부 최종 답변 문의 문의한 앞서 기다리고 있습니다 있는지 조건 맞으면 부탁합니다 부탁드려요 주세 주세요 찾습니다 찾고 집에서 아이들 형님 어제 오늘 보증 새로 들어왔는지 혹시 재고가".split())
+GENERIC = set("한끼 한끼용 식사 식사대용 대용 든든한 듬뿍 골라담기 제품 상품 상품명 상품명과 상품의 대한 대해 대해서 관한 위한 가게 지갑 물건 물건과 임박 삽니다 생각 생각인데 확정되면 검증되 보내주세 알려주세 등급과 청소 청소용 청소용품 반찬 반찬으로 반찬용 소비기한 소비기한과 유통기한 기한 남은 내외 Fresh fresh 결제서 서명 검증 실패 발급 유효한 판매 실제 확인 확인해 가능 가능한 가능하면 지금 정확한 여부 최종 답변 문의 문의한 앞서 기다리고 있습니다 있는지 조건 맞으면 부탁합니다 부탁드려요 주세 주세요 찾습니다 찾고 집에서 아이들 형님 어제 오늘 보증 새로 들어왔는지 혹시 재고가".split())
 
 def words(t):
     t = re.sub(r"(\S+)\s*(말고|빼고|말구|제외하고)", " ", t)       # "사과 말고": not apples (11-26 10:28)
@@ -297,6 +297,8 @@ def _run(args, kit):
         hold[u["unit"]] = [now, who]
         hrs = f"{left:.0f}시간" if left is not None else "기한 없음"
         lines.append(f"{u.get('name', u['sku'])[:30]}: {u.get('grade')}등급, 남은 {hrs}{'' if fits or need is None else '(말씀하신 기간보다 짧음)'}, {price:,} 크레딧(정가 {listed:,})")
+        if re.search(r"\d\+*\s*등급", u.get("name", "")):   # 11-29 11:20: "1+등급란" in the name read as our grade; a buyer saw C and distrusted it
+            lines[-1] += f" (상품명의 '{re.search(chr(92) + 'd' + chr(92) + '+*' + chr(92) + 's*등급', u['name']).group(0)}'은 생산자 품질 표시이고, 장터 등급(보관 상태)은 {u.get('grade')}입니다)"
         alt = [x for x in units if x["sku"] == u["sku"] and x["unit"] != u["unit"] and x["unit"] not in others and x.get("expires_at")
                and (str(x.get("grade")).upper() == "C" or (float(x["expires_at"]) - now) / 3600 < 24)]
         if alt and not cheap:

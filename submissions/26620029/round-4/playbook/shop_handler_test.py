@@ -233,4 +233,11 @@ def test(run, kit):
     rd2 = run({"text": "부추는 양이 많아 사지 않겠습니다. 막걸리 있나요?", "_sim": sd, "_now": now, "history": ["부추 있어요?"]}, kit)
     assert not rd2.get("data") or rd2["data"]["sku"] != "N", rd2
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    se = {"units": [{"unit": "e1", "sku": "E", "name": "Fresh 한끼해줘 1+등급란 40구 특란", "cost": 10000, "grade": "B", "expires_at": now + 30 * 3600}], "catalog": {"E": 20900}}
+    re1 = run({"text": "듬뿍 든든한 한끼 식사대용 치아바타 6종 2개 골라담기 재고 있나요?", "_sim": se, "_now": now}, kit)
+    re2 = run({"text": "특란 40구 있나요?", "_sim": se, "_now": now}, kit)
+    assert "생산자 품질 표시" in re2["reply"] and "1+등급" in re2["reply"], re2
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    assert not re1.get("data"), re1                                             # 11-29 11:20: 치아바타 got the 한끼해줘 eggs
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     return {"tonight": r["reply"][:80], "weekend_price": r2["data"]["price"]}
