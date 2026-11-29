@@ -1,0 +1,10 @@
+name: prepare_handler_choice
+description: 격리 후보에서 결제서 표시 정보 문의의 오발급을 막고 원문별 시험 판정을 보완한다.
+permission:
+  write: [test_handler_choice_logic.py, test_handler_choice_test.py]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 3
+replaces: prepare_handler_choice@2

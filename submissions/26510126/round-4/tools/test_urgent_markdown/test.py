@@ -1,2 +1,2 @@
-def test(run,kit):
- r=run({},kit);assert 'ok' in r
+def test(run, kit):
+    assert run({}, kit) == {'ok': False, 'reason': 'isolated test'}

@@ -1,0 +1,10 @@
+name: prune_expired_prices
+description: 실재고에 존재하지 않는 임박 할인 단위 항목만 prices.json에서 제거한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [prices.json, test_prune_prices.json]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

@@ -1,2 +1,3 @@
 def test(run,kit):
- r=run({},kit);assert r['ok']
+    result=run({},kit)
+    assert result['ok'] and len(result['files'])==2 and result['written'] is False

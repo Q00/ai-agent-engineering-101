@@ -21,43 +21,52 @@ def run(args,kit):
    if (len(hits)>=2 and sum(map(len,hits))>=6) or (len(hits)>=1 and same):requested.add(u.get('sku'))
  named=[u for u in units if u.get('sku') in requested and not any(x in str(u.get('name','')) for x in excluded)]
  requested={u.get('sku') for u in named}
+ def urgent_price(u):
+  discounts=prices.get('_urgent_units',{})
+  discount=discounts.get(u.get('unit')) if isinstance(discounts,dict) else None
+  expiry=u.get('expires_at')
+  if type(discount) is int and discount*99>21000 and isinstance(expiry,(int,float)) and 0<expiry-now<5400:
+   return discount
+  return None
  def price(u):
   cost=u.get('cost');grade=u.get('grade');entry=prices.get(u.get('sku'),{})
   if not isinstance(cost,(int,float)):return None
   floor=math.ceil((cost+210)/.99)
-  discounts=prices.get('_urgent_units',{});d=discounts.get(u.get('unit')) if isinstance(discounts,dict) else None
-  if isinstance(d,int) and d>math.ceil(210/.99) and isinstance(u.get('expires_at'),(int,float)) and 0<u['expires_at']-now<5400:return max(d,floor)
+  discount=urgent_price(u)
+  if discount is not None:return discount
   p=entry.get('price') if isinstance(entry,dict) and entry.get('grade')==grade else None
   return max(floor,math.ceil(p) if isinstance(p,(int,float)) else math.ceil(cost*1.2))
  def info(u):
   cert=u.get('cert') or {};cg=(cert.get('cert') or {}).get('grade','미확인') if isinstance(cert,dict) else '미확인';exp=u.get('expires_at');left=round(max(0,exp-now)/3600,1) if isinstance(exp,(int,float)) else ('기한 없음' if u.get('kind')=='goods' and exp is None else '미확인')
-  return f"{u.get('name')}: 재고 {u.get('grade')}등급, 인증서 등급 {cg}, 만료까지 {left}{'시간' if isinstance(left,(int,float)) else ''}, 가격 {price(u)} credits"
- msg='; '.join(info(u) for u in named[:8]) if named else '정확한 상품명이나 상품번호를 알려주시면 재고와 가격을 확인하겠습니다.'
+  if cg is None:cg='미기재'
+  return f"{u.get('name')}, 재고 {u.get('grade')}등급, 인증서 등급 {cg}, 만료까지 {left}{'시간' if isinstance(left,(int,float)) else ''}, 가격 {price(u)} credits"
+ msg=' / '.join(info(u) for u in named[:8]) if named else '정확한 상품명이나 상품번호를 알려주시면 재고와 가격을 확인하겠습니다.'
  text=matchtext
  asked=re.search(r'결제서.{0,30}(부탁|보내|발급|주세요|요청)',text)
- deny=re.search(r'결제서[^.!?]{0,30}(보류|금지|발급하지|보내지|불필요|필요\s*없|알려주세요)|말고|제외|거부|대체|작은|작게|소량|이상|이하|미만|초과|일치|확인\s*필수|\d+\s*[~～-]\s*\d+|신선|냉장|냉동|보관\s*상태',text,re.I)
+ denial=r'결제서[^.!?]{0,30}(보류|금지|발급하지|보내지|불필요|필요\s*없|알려주세요)'
+ conditions=r'|말고|제외|거부|대체|작은|작게|이상|이하|미만|초과|일치|확인\s*필수|\d+\s*[~～-]\s*\d+|신선|냉장|냉동|보관\s*상태'
  approx=re.search(r'(\d+(?:\.\d+)?\s*(?:kg|g|구|입|미))\s*안팎',text,re.I)
- if approx:
-  deny=re.search(r'결제서[^.!?]{0,30}(보류|금지|발급하지|보내지|불필요|필요\s*없|알려주세요)|말고|제외|거부|대체|작은|작게|이상|이하|미만|초과|일치|확인\s*필수|\d+\s*[~～-]\s*\d+|신선|냉장|냉동|보관\s*상태',text,re.I)
+ deny=re.search(denial+conditions+('' if approx else '|소량'),text,re.I)
  if re.search(r'안\s*(?:사|살|삽|원)|아니|않|못\s*(?:사|살)',text) and not re.search(r'C\s*등급|서명\s*확인',text,re.I):deny=True
  price_limits=re.findall(r'(?:가격\s*)?([0-9,]+)\s*(?:원|크레딧|credits)\s*(이하|이상|미만|초과)',text,re.I)
  limitless=re.sub(r'(?:가격\s*)?[0-9,]+\s*(?:원|크레딧|credits)\s*(?:이하|이상|미만|초과)','',text,flags=re.I)
- if price_limits:
-  deny=re.search(r'결제서[^.!?]{0,30}(보류|금지|발급하지|보내지|불필요|필요\s*없|알려주세요)|말고|제외|거부|대체|작은|작게|소량|이상|이하|미만|초과|일치|확인\s*필수|\d+\s*[~～-]\s*\d+|신선|냉장|냉동|보관\s*상태|안|않|아니|못|없|제외|빼|거절|싫',limitless,re.I)
+ if price_limits:deny=re.search(denial+conditions+r'|소량|안|않|아니|못|없|제외|빼|거절|싫',limitless,re.I)
  if re.search(r'[AB]\s*등급\s*(?:만|이상|이어야|아니면)|(?:가격|원|개|수량|무게|크기|사이즈).{0,12}(?:이하|이상|미만|초과|까지|만|맞춰)',limitless,re.I):deny=True
  if '다른' in text and not explicit and not re.search(r'(?:이나|또는|혹은)\s*다른',text):deny=True
  codes=list(re.finditer(r'(?<![A-Za-z0-9])G[0-9a-fA-F]{8}(?![A-Za-z0-9])',text))
  choice=len(requested)==2 and len(codes)==2 and set(m.group() for m in codes)==requested and bool(re.search(r'^(?:\)|\s)*(?:이나|나|또는|혹은)\s*[^,;.!?]{0,100}$',text[codes[0].end():codes[1].start()]))
  if not asked or deny or (len(requested)!=1 and not choice):return {'reply':msg+' 예약 가능 여부와 기타 상태는 확인하지 않았습니다.','state':'completed'}
  try:
-  held=json.load(open('archive/gen1-20261128/cutover.json',encoding='utf-8')).get('held',[]);path='test_checkout_locks.json' if kit.testing else 'checkout_locks.json'
+  with open('archive/gen1-20261128/cutover.json',encoding='utf-8') as f:held=json.load(f).get('held',[])
+  path='test_checkout_locks.json' if kit.testing else 'checkout_locks.json'
   with open(path,'r+',encoding='utf-8') as f:
    fcntl.flock(f,fcntl.LOCK_EX);locks=json.load(f)
    if not isinstance(locks,dict):raise ValueError('locks')
    for u in named:
     uid=u.get('unit');exp=u.get('expires_at');grade=u.get('grade');p=price(u)
-    if not uid or uid in held or uid in locks or ((not isinstance(exp,(int,float)) or exp<=now) if u.get('kind')!='goods' else (exp is not None and (not isinstance(exp,(int,float)) or exp<=now))) or grade not in ('A','B','C') or p is None:continue
-    if p<math.ceil((u['cost']+210)/.99):continue
+    valid_expiry=(u.get('kind')=='goods' and exp is None) or (isinstance(exp,(int,float)) and exp>now)
+    if not uid or uid in held or uid in locks or not valid_expiry or grade not in ('A','B','C') or p is None:continue
+    if p<math.ceil((u['cost']+210)/.99) and p!=urgent_price(u):continue
     if approx and norm(approx.group(1)) not in norm(u.get('name','')):continue
     if any((op=='이하' and p>int(n.replace(',',''))) or (op=='미만' and p>=int(n.replace(',',''))) or (op=='이상' and p<int(n.replace(',',''))) or (op=='초과' and p<=int(n.replace(',',''))) for n,op in price_limits):continue
     if re.search(r'C\s*등급',text,re.I) and re.search(r'안\s*(사|살|삽)|않|아니',text) and grade=='C':continue

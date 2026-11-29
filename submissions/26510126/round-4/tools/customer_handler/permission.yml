@@ -1,5 +1,5 @@
 name: customer_handler
-description: 고객 메시지에 답한다. 고객이 명시했거나 분명히 받아들인 단일 상품에 대해 실재고에서 예약 가능한 단위를 찾아 가격을 정하고 결제서(JWT)를 서명해 보낸다. 단위 할인가도 (원가+210)/0.99 하한 미만이면 하한으로 올린다. 등급, 인증서 등급, 만료까지 시간과 확인하지 않은 사항을 함께 안내한다. 공산품은 기한 없음으로 표시한다. 조건이 모호하거나 조건부 요청이면 결제서 없이 재고와 가격만 안내한다. args: text, task_id.
+description: 실재고의 품목, 현재 등급, 인증서 등급, 만료 시각과 가격을 안내한다. 명확한 구매 요청에는 조건에 맞는 가용 단위를 잠그고 결제서에 서명한다. 지정된 임박 재고의 단위별 할인을 적용한다. args: text, task_id.
 permission:
   network: [market.ourolabs.ai]
   write: [checkout_locks.json, test_checkout_locks.json, test_handler_inventory.json, test_prices.json]
@@ -9,5 +9,5 @@ permission:
   handles: [a2a]
 logic: logic.py
 test: test.py
-version: 97
-replaces: customer_handler@96
+version: 98
+replaces: customer_handler@97
