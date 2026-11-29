@@ -146,7 +146,9 @@ def run(args, kit):
             out.append({"sku": sku, "status": "grade_c", "grades": grades}); continue   # not paid: the quote lapses
         sh = c.get("shelf_hours") or 0
         lefts = [(float(u["expires_at"]) - time.time()) / 3600 for u in (q.get("units") or []) if isinstance(u, dict) and u.get("expires_at")]
-        if sh and lefts and min(lefts) < (0.5 if sh < 720 else 0.3) * sh:
+        # 11-29 13:55: spinach (11 sold in the market in 2 h, ours out, customers asking) came back too_old at 22 h of 48 h
+        # every window. A kind we sold 4+ of in 12 h sells within hours: 0.4 of shelf is enough for it.
+        if sh and lefts and min(lefts) < (0.5 if sh < 720 else 0.3) * sh * (0.8 if sold12.get(sku, 0) >= 4 and sh < 720 else 1):
             out.append({"sku": sku, "status": "too_old", "hours_left": round(min(lefts), 1), "shelf_hours": sh}); continue   # not paid: the quote lapses
         mcr = float((args.get("max_cost_ratio") or cj.get("max_cost_ratio") or {}).get(sku, 0.65))   # per-kind limit (11-28 14:30: the vacuum sells at 0.85 of list)
         if total / n > mcr * c["list_price"]: out.append({"sku": sku, "status": "too_dear", "unit_cost": total // n}); continue

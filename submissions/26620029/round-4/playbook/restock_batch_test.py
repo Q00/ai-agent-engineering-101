@@ -64,5 +64,10 @@ def test(run, kit):
     assert rl["bought"][0]["status"] == "bought" and rl["bought"][0]["qty"] == 1, rl   # 11-29: a C unit in the lot: one unit asked instead
     ww = run({"candidates": cands[1:2], "_sim": {"inventory": inv, "quotes": [(429, {"wait": 20}), (402, {"quote": "qW", "total": 4000, "units": ["w"], "pay": pay})]}}, kit)
     assert ww["bought"] and ww["bought"][0]["status"] == "bought", ww                 # 11-29: a 20 s wait is waited, not slept through
+    sp = [(402, {"quote": "qS", "total": 6000, "units": [{"unit": "s1", "grade": "B", "expires_at": _t.time() + 22 * 3600}], "pay": pay})]
+    rs = run({"candidates": [{"sku": "S", "name": "시금치", "list_price": 10900, "shelf_hours": 48}], "keep": {"S": 2}, "_sim": {"inventory": inv, "quotes": list(sp), "sold12": {"S": 5}}}, kit)
+    assert rs["bought"][0]["status"] == "bought", rs                                 # 11-29: a fast seller at 22 h of 48 h is bought
+    rs2 = run({"candidates": [{"sku": "S", "name": "시금치", "list_price": 10900, "shelf_hours": 48}], "keep": {"S": 2}, "_sim": {"inventory": inv, "quotes": [(402, dict(sp[0][1], quote="qS2"))], "sold12": {"S": 2}}}, kit)
+    assert rs2["bought"][0]["status"] == "too_old", rs2                              # a slow one is not
     pathlib.Path("state/restock_test.json").unlink(missing_ok=True)
     return r
