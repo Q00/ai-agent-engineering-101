@@ -40,6 +40,9 @@ def get(url):
 
 def build(root, market="https://market.ourolabs.ai", catalog=None):
     catalog = catalog or get(f"{market}/api/catalog")
+    alias = dict(ALIAS)
+    try: alias.update(json.loads((Path(root) / "hq" / "dict_overlay.json").read_text(encoding="utf-8")).get("alias") or {})   # words the hourly operator added (hq/hourly_reader.py)
+    except (OSError, ValueError): pass
     fams = sorted(set(review_team.FAMILIES) | set(review_team.KITCHEN.values()) | set(EXTRA) | {x for v in ALIAS.values() for x in (v if isinstance(v, list) else [v])}, key=lambda w: -len(w))
     try: sold = {}
     except Exception: sold = {}
@@ -65,7 +68,7 @@ def build(root, market="https://market.ourolabs.ai", catalog=None):
     for f in by_fam: by_fam[f].sort(key=lambda s: (-skus[s]["sold_6h"], skus[s]["list_price"] or 0))
     out = {"updated_at": int(time.time()), "n": len(skus), "by": "hq/product_dict.py from /api/catalog (code); family words and aliases are HQ's lists",
            "families": {f: {"kind": skus[v[0]]["kind"], "n": len(v), "skus": v[:12]} for f, v in by_fam.items()},
-           "groups": {g: len(v) for g, v in groups.items()}, "alias": ALIAS, "known": sorted(set(fams) | set(ALIAS)), "skus": skus}
+           "groups": {g: len(v) for g, v in groups.items()}, "alias": alias, "known": sorted(set(fams) | set(alias)), "skus": skus}
     (Path(root) / "data" / "product_dict.json").write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
     return out
 

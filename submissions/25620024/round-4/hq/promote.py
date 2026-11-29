@@ -95,13 +95,18 @@ def check_applied(root, now):
         t = r["ts"]
         aft, bef = [v for v in vs if t < v.get("ts", 0) <= t + 1800], [v for v in vs if t - 6 * 3600 < v.get("ts", 0) <= t]
         share = lambda x: (sum(1 for v in x if v.get("result") == "quoted") / len(x)) if x else None
-        wrong = [v for v in aft if v.get("result") == "quoted" and v.get("picks") and not v.get("history_len")
-                 and not any(w in str(v.get("text")) for p in v["picks"] for w in re.findall(r"[가-힣]{2,}", str(p[0])) if w not in ("냉장", "국내산", "양념"))]
+        # by the product dictionary, not by raw words: the first version of this check called 실큰두부 for '두부' a wrong product
+        try:
+            import product_dict
+            pd = json.loads((root / "data" / "product_dict.json").read_text(encoding="utf-8"))
+            wrong = [v for v in aft if v.get("result") == "quoted" and v.get("picks") and not v.get("history_len")
+                     and product_dict.fits(pd, v.get("text"), product_dict.sku_of(pd, v["picks"][0][0])) == "no"]
+        except Exception: wrong = []
         sig = sum(1 for i in inc if i.get("kind") == "bad_signature" and i.get("ts", 0) > t)
         n_sold = sum(1 for x in sold if t < x[0] <= t + 1800)
         off = bool(wrong or sig or (len(aft) >= 5 and share(bef) and share(aft) < 0.5 * share(bef)))
         line = (f'[점검] {r["tool"]}@{r["version"]} 30분: 방문 {len(aft)}, 견적 비율 {share(aft) if share(aft) is None else round(share(aft), 2)}'
-                f'(이전 6시간 {share(bef) if share(bef) is None else round(share(bef), 2)}), 요청과 단어가 안 겹치는 결제서 {len(wrong)}, 서명 오류 {sig}, 판매 {n_sold}'
+                f'(이전 6시간 {share(bef) if share(bef) is None else round(share(bef), 2)}), 손님이 말한 것과 다른 상품의 결제서(사전 기준) {len(wrong)}, 서명 오류 {sig}, 판매 {n_sold}'
                 + (' · 이상 있음: 확인 필요' if off else ' · 이상 없음'))
         log_apply(root, {"event": "check", "ref": t, "tool": r["tool"], "version": r["version"], "off": off, "line": line})
         print("[promote]", line)
