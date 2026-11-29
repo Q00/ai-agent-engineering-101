@@ -346,3 +346,35 @@ header.app-head{flex-wrap:wrap;row-gap:0;padding-bottom:0;border-bottom:1px soli
 #chat-context article p{white-space:pre-wrap;margin:4px 0}
 .board-link{min-height:44px;margin-top:6px}
 @media (max-width:899px){body.typing #chat-context{display:none}}
+
+/* Inventory, wholesale and receipts */
+.chat-body>#scroll{grid-row:2}
+.shop-page h2,.shop-page h3,.shop-page h4{margin:0;line-height:1.35;overflow-wrap:anywhere}
+.shop-page h2{font-size:22px}
+.shop-page h3{font-size:16px;color:var(--text)}
+.shop-page h4{font-size:15px}
+.shop-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.shop-heading .periods{flex-wrap:wrap}
+.shop-page button,.screen .colchips button,.btn{min-height:44px}
+.shop-heading [aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+#main[data-view],.shop-grid,.ledger-day{display:grid;gap:12px;min-width:0}
+.shop-grid{grid-template-columns:minmax(0,1fr);align-items:start}
+.expiry-strip{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--accent-soft)}
+.expiry-strip strong,.shop-countdown{font-size:20px;font-weight:700}
+.shop-countdown{margin:.5em 0 0}
+.shelf-unit .split{align-items:center;margin-bottom:8px}
+.soon{color:var(--warn);font-weight:700}
+.shop-meta{display:flex;flex-wrap:wrap;gap:8px 14px;margin:6px 0 0;color:var(--text-mute);font-size:12px;overflow-wrap:anywhere}
+.shop-kv{margin:10px 0 0}
+.shop-kv>div{display:grid;grid-template-columns:minmax(80px,auto) minmax(0,1fr);gap:12px;padding:6px 0;border-top:1px solid var(--line)}
+.shop-kv dt{font-size:13px;color:var(--text-soft)}
+.shop-kv dd{margin:0;text-align:right;overflow-wrap:anywhere;font:inherit;font-family:var(--mono);font-size:13px}
+.receipt .shop-kv>div:first-child{border-top-style:dashed}
+.receipt button{margin-top:8px}
+.receipt,.day-total{break-inside:avoid}
+.day-total .split{align-items:center}
+.shop-list{list-style:none;margin:8px 0 0;padding:0}
+.shop-list li{padding:10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.shop-list li .split{margin-bottom:6px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (min-width:760px){.shop-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

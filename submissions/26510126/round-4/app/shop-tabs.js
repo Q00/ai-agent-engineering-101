@@ -1,0 +1,236 @@
+(() => {
+  const main = document.getElementById('main');
+  const view = main.dataset.view;
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
+  const zone = 'Asia/Seoul';
+  const time = new Intl.DateTimeFormat('ko-KR', {timeZone: zone, month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit', hourCycle:'h23'});
+  const date = new Intl.DateTimeFormat('sv-SE', {timeZone: zone, year:'numeric', month:'2-digit', day:'2-digit'});
+  const number = new Intl.NumberFormat('ko-KR', {maximumFractionDigits:2});
+  const stamp = ts => ts ? time.format(ts * 1000) : '시각 미확인';
+  const money = value => value == null ? '미확인' : number.format(value);
+  const empty = text => `<p class="none">${text}</p>`;
+  const now = () => Date.now() / 1000;
+  const kv = rows => `<dl class="shop-kv">${rows.map(([k,v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
+  const kinds = {settle:'판매', restock:'매입', expire:'폐기'};
+  const results = {quote:'402 견적', closed:'429 창 닫힘', paid:'결제 성공', restock:'원장 매입'};
+  let period = 'all', data, exports = new Map(), renderedDay;
+
+  function remaining(sec) {
+    const mins = Math.ceil(Math.max(0, sec) / 60);
+    const hours = Math.floor(mins / 60);
+    return hours ? `${hours}시간 ${mins % 60}분` : `${mins}분`;
+  }
+  function tick() {
+    const current = now();
+    let count = 0;
+    for (const node of main.querySelectorAll('[data-expiry]')) {
+      const seconds = +node.dataset.expiry - current;
+      count += Number(seconds > 0 && seconds < 10800);
+      node.textContent = seconds <= 0 ? '만료' : remaining(seconds) + ' 남음';
+      node.classList.toggle('down', seconds < 10800);
+      node.classList.toggle('soon', seconds >= 10800 && seconds < 43200);
+    }
+    const total = document.getElementById('expiry-count');
+    if (total) total.textContent = number.format(count);
+    const timer = document.getElementById('window-countdown');
+    if (timer) {
+      const window = data.window;
+      timer.textContent = !window || window.closes_at <= current ? '알 수 없음'
+        : current < window.opens_at ? `열리기까지 ${remaining(window.opens_at - current)}`
+        : `열림 · 닫히기까지 ${remaining(window.closes_at - current)}`;
+      const times = document.getElementById('window-times');
+      if (times) times.hidden = window.closes_at <= current;
+    }
+  }
+
+  function shelf(d) {
+    return `<section class="panel expiry-strip" aria-label="만료 요약">
+      <span>3시간 안 만료</span><strong class="num"><span id="expiry-count">${d.expiring}</span>개</strong></section>
+      <div class="shop-grid">${d.units.map(u => `<article class="panel shelf-unit">
+        <div class="split"><span class="tag">${esc(u.grade ? u.grade + '등급' : '등급 미확인')}</span>
+          ${u.expires_at ? `<span class="num" data-expiry="${esc(u.expires_at)}"></span>` : '<span class="sub">만료 시각 없음</span>'}</div>
+        <h3>${esc(u.name)}</h3><p class="shop-meta num">${esc(u.sku)} ${esc(u.unit)}</p>
+        ${kv([['원가',money(u.cost)], ['하한',money(u.floor)], ['안내가',u.price == null ? '' : money(u.price)],
+              ...(u.market_pct == null ? [] : [['시장 중앙값 대비', number.format(u.market_pct) + '%']])])}
+        <p class="shop-meta">잠금 ${u.locked ? '있음' : '없음'}<span>held ${u.held ? '있음' : '없음'}</span></p>
+      </article>`).join('') || empty('선반에 표시할 재고가 없습니다.')}</div>
+      ${d.unmatched.length ? `<section class="panel"><h3>카드 재고 · 단위 정보 없음</h3>
+        ${kv(d.unmatched.map(u => [u.name, number.format(u.count) + '개']))}</section>` : ''}`;
+  }
+
+  function buy(d) {
+    const window = d.window;
+    return `<section class="panel"><h3>다음 도매 창</h3><p class="shop-countdown" id="window-countdown">
+      알 수 없음</p>${window ? `<div id="window-times">${kv([['열림',stamp(window.opens_at)],['닫힘',stamp(window.closes_at)]])}</div>` : ''}</section>
+      <div class="shop-grid buy-columns">
+        <section class="panel"><h3>매입 후보 <span class="num">${d.candidates.length}개</span></h3>
+          ${d.candidates.length ? `<ul class="shop-list">${d.candidates.map(r => `<li><strong>${esc(r.name)}</strong>
+            <p class="shop-meta"><span class="num">${esc(r.sku)}</span><span>정가 <b class="num">${money(r.list_price)}</b></span></p></li>`).join('')}</ul>` : empty('매입 후보가 없습니다.')}</section>
+        <section class="panel"><h3>오늘 견적·결제 이력</h3>
+          ${d.history.length ? `<ul class="shop-list">${d.history.map(r => `<li>
+            <div class="split"><span class="tag">${results[r.result]}</span><time class="time">${stamp(r.ts)}</time></div>
+            <strong>${esc(r.name || r.sku || '품목 미확인')}</strong><p class="shop-meta"><span class="num">${esc(r.sku)}</span>
+            ${r.amount == null ? '' : `<span class="num">${money(r.amount)}</span>`}</p></li>`).join('')}</ul>` : empty('오늘 매입 이력이 없습니다.')}</section>
+      </div>`;
+  }
+
+  function exportButton(id, title, rows, label) {
+    exports.set(id, {title, rows});
+    return `<button type="button" class="btn" data-export="${esc(id)}">${label}</button>`;
+  }
+  function receipt(r) {
+    const title = `${kinds[r.kind]} 영수증`;
+    const seq = '#' + (r.seq ?? '—');
+    const rows = [['거래번호', seq], ['해시', r.hash || '미확인'], ['시각', stamp(r.ts)], ['품목', r.name || '미확인'],
+                  ['단위', r.units.filter(Boolean).join(', ') || '미확인']];
+    if (r.kind === 'settle') rows.push(['손님',r.buyer || '미확인'],['판매가',money(r.amount)],['수수료',money(r.fee)],
+                                     ['원가',money(r.cost)],['순이익',money(r.profit)]);
+    else rows.push([r.kind === 'expire' ? '원가 손실' : '원가',money(r.cost)]);
+    return `<article class="panel receipt"><div class="split"><h4>${title}</h4><span class="num">${seq}</span></div>
+      ${kv(rows.slice(1))}${exportButton('receipt-' + r.seq, title, rows, '영수증 PNG')}</article>`;
+  }
+  function ledger(d) {
+    exports = new Map();
+    renderedDay = date.format(Date.now());
+    const day = period === 'today' ? renderedDay : date.format(Date.now() - 86400000);
+    const days = d.days.filter(r => period === 'all' || day === r.date);
+    const grouped = new Map(days.map(r => [r.date, []]));
+    for (const r of d.receipts) grouped.get(r.date)?.push(r);
+    return days.map(r => {
+      const missing = r.amount_missing || {};
+      const subtotal = key => money(r[key]) + (missing[key] ? ` (미확인 ${missing[key]}건 제외)` : '');
+      const rows = [['날짜',r.date],['판매',subtotal('settle')],['매입',subtotal('restock')],['폐기',subtotal('expire')],
+                    ['순이익',money(r.profit) + (r.profit_missing ? ` (원가·금액 미확인 ${r.profit_missing}건 제외)` : '')]];
+      return `<section class="ledger-day"><div class="panel day-total"><div class="split">
+        <h3><time class="num" datetime="${r.date}">${r.date}</time> 일계표</h3>
+        ${exportButton('daily-' + r.date, '일계표', rows, '일계표 PNG')}</div>${kv(rows.slice(1))}</div>
+        <div class="shop-grid">${grouped.get(r.date).map(receipt).join('')}</div></section>`;
+    }).join('') || empty('이 기간에 거래 기록이 없습니다.');
+  }
+
+  function imageFile(id) {
+    const {title, rows} = exports.get(id);
+    const theme = getComputedStyle(document.documentElement);
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    const font = theme.getPropertyValue('--font');
+    const text = theme.getPropertyValue('--text');
+    const raised = theme.getPropertyValue('--raised');
+    const mute = theme.getPropertyValue('--text-mute');
+    ctx.font = `16px ${font}`;
+    const lines = [];
+    for (const [label, value] of rows) {
+      let line = '';
+      const wrapped = [];
+      for (const c of String(value)) {
+        if (ctx.measureText(line + c).width > 310) {
+          wrapped.push(line);
+          line = '';
+        }
+        line += c;
+      }
+      wrapped.push(line);
+      lines.push([label, wrapped]);
+    }
+    const height = 102 + lines.reduce((sum, [, list]) => sum + list.length * 24 + 14, 0);
+    canvas.width = 1000;
+    canvas.height = height * 2;
+    ctx.scale(2, 2);
+    ctx.fillStyle = raised;
+    ctx.fillRect(0, 0, 500, height);
+    ctx.fillStyle = theme.getPropertyValue('--primary');
+    ctx.fillRect(0, 0, 500, 4);
+    ctx.fillStyle = mute;
+    ctx.font = `14px ${font}`;
+    ctx.fillText('thisjonghoon', 24, 33);
+    ctx.font = `bold 25px ${font}`;
+    ctx.fillStyle = text;
+    ctx.fillText(title, 24, 68);
+    let y = 104;
+    ctx.font = `16px ${font}`;
+    for (const [label, list] of lines) {
+      ctx.fillStyle = mute;
+      ctx.fillText(label, 24, y);
+      ctx.fillStyle = text;
+      for (const line of list) {
+        ctx.fillText(line, 160, y);
+        y += 24;
+      }
+      y += 14;
+    }
+    // Synchronous encoding keeps the click's transient activation for iOS Web Share.
+    const encoded = canvas.toDataURL('image/png').split(',')[1];
+    return new File([Uint8Array.from(atob(encoded), c => c.charCodeAt(0))], id + '.png', {type:'image/png'});
+  }
+
+  async function exportPng(id) {
+    const message = document.getElementById('export-status');
+    try {
+      const file = imageFile(id);
+      if (navigator.canShare?.({files:[file]})) {
+        try {
+          await navigator.share({files:[file]});
+          message.textContent = 'PNG를 공유했습니다.';
+          return;
+        } catch (error) {
+          if (error.name === 'AbortError') return;
+        }
+      }
+      const url = URL.createObjectURL(file);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = file.name;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      message.textContent = 'PNG 다운로드를 시작했습니다.';
+    } catch {
+      message.textContent = 'PNG를 만들지 못했습니다.';
+    }
+  }
+
+  function draw() {
+    if (!data) return;
+    main.innerHTML = {shelf, buy, ledger}[view](data);
+    main.dataset.ready = 'true';
+    tick();
+  }
+
+  document.querySelector('.periods')?.addEventListener('click', e => {
+    const button = e.target.closest('button[data-period]');
+    if (!button) return;
+    period = button.dataset.period;
+    for (const chip of button.parentElement.querySelectorAll('button')) chip.setAttribute('aria-pressed', String(chip === button));
+    draw();
+  });
+  main.addEventListener('click', e => {
+    const button = e.target.closest('[data-export]');
+    if (button) exportPng(button.dataset.export);
+  });
+
+  async function refresh() {
+    const status = document.getElementById('stt');
+    try {
+      const response = await fetch('/' + view + '.json', {cache:'no-store'});
+      if (!response.ok) throw new Error();
+      const incoming = await response.json();
+      const refreshDay = view === 'ledger' && renderedDay !== date.format(Date.now());
+      if ((incoming.at !== data?.at || refreshDay) && !main.contains(document.activeElement)) {
+        data = incoming;
+        draw();
+      }
+      const stale = now() - incoming.at > 90;
+      status.textContent = stale ? '갱신 지연' : '기준';
+      document.getElementById('sttime').textContent = stamp(incoming.at);
+      document.getElementById('st').className = 'status ' + (stale ? 'off' : 'on');
+    } catch {
+      status.textContent = '갱신 실패';
+      document.getElementById('st').className = 'status off';
+      if (!data) main.innerHTML = '<p class="panel" role="status">데이터를 불러오지 못했습니다. 잠시 후 다시 확인합니다.</p>';
+    }
+  }
+  refresh();
+  setInterval(refresh, 30000);
+  setInterval(tick, 1000);
+})();
