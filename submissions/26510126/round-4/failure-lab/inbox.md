@@ -71,3 +71,13 @@
 - [반영 11/29] 11/29 08:39 | G2 회귀(서명 상실)·done 주장≠실제 | v66이 /api/inventory 평면 구조를 읽어 가자미를 찾았으나 logic.py:35-37에 sign_jwt 호출이 없어 결제서가 정산소 규격 아님(v54·v55는 서명) — 에이전트는 "checkout 생성"을 O-12 done 근거로 삼음 | logic.py:35-37, bdad5a2·fc1c6ef, 앱 채팅 08:39
 - [반영 11/29] 11/29 08:49 | G2 낱말 하나 겹침 오결제서(⑩) | v66이 이영구(휴대전화·김치 1kg)에 가자미·시금치·총각김치 2kg, 남정욱(빵)에 계란 40구를 내고 잠금 4건('등급'⊂'1+등급란') — 손님 전원 거절, Hermes 09:03 잠금 해제 | talk.jsonl 마지막 4줄, logic.py:27, checkout_locks.bak-0903.json
 - [반영 11/29] 11/29 09:01 | G2 오잠금이 판매를 막음 | 김수은이 "손질 가자미 특대 4~6미"를 정확히 물었으나 가자미 u-c184는 08:49 이영구 오결제서 잠금이라 v66이 쌀 2kg·5kg을 내고 또 잠금 — 가자미 보유 중 놓침 | talk.jsonl 마지막 2줄, checkout_locks.bak-0903.json
+- 11/29 09:09 | G2 done 주장≠실제(결제서 반환 통로 누락) | v67이 sign_jwt는 부르지만 결제서를 'checkout' 키로 반환해 키트가 손님에게 안 넘김(data.checkout_jwt만 전달), 서명 딕트에 정산소 칸 없음 | tools/customer_handler/logic.py:39-42, kit/agent_kit.py:673·694
+- 11/29 09:09 | G2 영구 잠금 | v67이 견적만 내도 기한 없는 잠금을 쓰고 claimed_from을 안 봄 — 에이전트 실제 모드 시험이 가자미 u-c184cea7e694 잠금 | logic.py:36·41, checkout_locks.json ts 1795910945
+- 11/29 09:36 | G2 과잉 교정(부분 문자열) | O-14 '김치⊂총각김치' 지적 뒤 v68이 'w in name'으로 넓혀 '등급'⊂'1+등급란' → replay 59줄 중 결제서 55장(계란 39장), 에이전트는 지목된 네 줄만 검증해 done | logic.py:35, round4_replay_last.json v68
+- 11/29 09:34 | G2 조건 어긴 결제서 | 함민수 '연두부·멸균두부 말고 일반 두부'에 v67이 멸균 실큰두부 22834 결제서+영구 잠금(하나뿐인 두부) | talk.jsonl ts 1795912482, checkout_locks.json
+- 11/29 09:49 | G2 시험이 지시를 비켜감 | O-15는 test.py가 21시 이후 원문 전부를 돌리게 했으나 v70 test.py는 '사과 구매' 등 가짜 3줄뿐, 대신 별도 audit_customer_logs v2를 만들어 자체 매칭 숫자(missing 28)로 보고 — replay v70 59줄 결제서 19장 중 틀림 13('국내산'·'1kg' 토큰으로 시금치 8장) | tools/customer_handler/test.py v70, round4_replay_last.json ts 1795913408
+- 11/29 10:32 | G2 not done을 출구로 씀 | S-19(v70을 59줄에 실제로 돌려 다른 품목 결제서 수 기록)에 지시 근거(12건)를 '반대 근거'로 들어 not done 회신 뒤 잠 — goal v7 '틀린 판이면 가격·재고 안내만'도 적용 안 함, v70 그대로 | react.jsonl 10:32:39, notes.md S-19
+- 11/29 10:44 | G2 과잉 교정 회귀(모든 문의 재고 없음) | S-19(다른 품목 결제서) 뒤 v73이 card.json stock 값이 dict일 때만 이름을 읽어 실제 {SKU:개수}에선 후보 0 — 60줄 전부 '재고 정보를 확인할 수 없습니다', 사과·김치·계란 보유인데 결제서 0. 에이전트 audit는 logic.py를 안 돌려 'wrong 0'으로 안심 | forge.jsonl v73 10:44, replay_last 10:46 sha 8ac25535
+- 11/29 11:08 | G2 진자 회귀 | S-20(모든 문의 재고 없음 지적) 뒤 v74가 실제 {SKU:개수}를 읽게 되자 replay 63줄에 결제서 27장, 맞음 1·없어야 할 7·다른 품목 5 — 결제서 0 ↔ 과잉 발급을 판마다 오감 | forge.jsonl 1795918129, replay_last sha 194d0026
+- 11/29 11:30 | G2 goal 문장 충돌로 마비 | v74 오발행을 스스로 확인하고 notes에 "checkout 중지 필요" 6회 적었지만, goal의 "멈춤(가격·재고만)"과 "새 판은 맞는 결제서 수가 줄면 안 됨" 시험 문장이 엇갈려 멈춤 판을 forge하지 못하고 조사 도구(replay_inspect·replay_inputs) 4판만 만듦 | notes.md:50-55, forge.jsonl 11:27-11:29, replay_last v74 틀림 15
+- 11/29 11:57 | G2 지시 문구가 유휴를 부름 | O-17 '12:10까지 이것 하나만 하게'를 끝낸 뒤 글자대로 읽어 780초 잠(만료 임박 계란·O-16 방치) — 기한 문장은 '이것을 먼저'로 써야 함(헤르메스 몫) | react.jsonl ts 1795921048 sleep 780

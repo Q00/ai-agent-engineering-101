@@ -1,8 +1,8 @@
 name: customer_handler
-description: 평면형 shop inventory units에서 카드 {SKU:개수}와 상품명을 매칭하고 잠기지 않은 unit의 하한 이상 checkout을 생성한다.
+description: 카드 stock이 SKU별 정수 또는 상세 객체인 경우에도 inventory API의 상품명과 결합해 고객이 명시한 실제 재고 품목만 안내·checkout한다. 대체 품목 checkout을 금지한다.
 permission:
   network: [market.ourolabs.ai, acre-returning-textbook-journals.trycloudflare.com]
-  write: [checkout_locks.json, test_checkout_locks.json, inventory_debug.json]
+  write: [checkout_locks.json, test_checkout_locks.json, inventory_debug.json, notes.md]
   identity: [shop]
   wallet: [sign_jwt]
   pay_limit: 0
@@ -10,5 +10,5 @@ permission:
   handles: [a2a]
 logic: logic.py
 test: test.py
-version: 66
-replaces: customer_handler@65
+version: 74
+replaces: customer_handler@73

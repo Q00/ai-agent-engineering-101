@@ -1,0 +1,8 @@
+name: replay_inputs
+description: 고객 로그와 재현·가격·예약·진단 파일의 구조를 읽기 전용으로 확인한다.
+permission:
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: replay_inputs@1

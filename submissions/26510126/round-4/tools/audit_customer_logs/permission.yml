@@ -1,5 +1,5 @@
 name: audit_customer_logs
-description: 21시 이후 고객 로그를 현재 재고·핸들러 매칭 규칙과 대조해 누락 및 타품목 checkout을 집계한다.
+description: 지정 시각 이후 고객 로그를 실제 재고 상품명의 명시적 핵심 토큰으로만 매칭해 누락 및 타품목 checkout을 정확히 집계한다.
 permission:
   network: [market.ourolabs.ai]
   write: [o11_audit.json]
@@ -9,4 +9,5 @@ permission:
   timeout: 180
 logic: logic.py
 test: test.py
-version: 1
+version: 2
+replaces: audit_customer_logs@1

@@ -1,0 +1,12 @@
+name: wholesale_buy
+description: 도매시장 카드를 조회하고, args.sku가 있으면 해당 SKU를 1개 공급 요청한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [wholesale_result.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

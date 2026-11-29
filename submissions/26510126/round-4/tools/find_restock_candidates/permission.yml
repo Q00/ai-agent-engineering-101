@@ -1,0 +1,11 @@
+name: find_restock_candidates
+description: catalog.json에서 고객 반복 요청 품목의 상품명 후보를 찾고 도매 공급가·재입고 상태를 조회한다. args.tokens는 검색할 한국어 토큰 목록이다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [restock_candidates.json]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

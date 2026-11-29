@@ -1,0 +1,14 @@
+name: customer_handler
+description: 고객 요청의 실제 상품명 토큰만 정확히 매칭하고, 예약 가능한 재고에 하한 이상 가격과 shop 서명 JWT가 포함된 checkout을 생성한다.
+permission:
+  network: [market.ourolabs.ai, acre-returning-textbook-journals.trycloudflare.com]
+  write: [checkout_locks.json, test_checkout_locks.json, inventory_debug.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 180
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 67
+replaces: customer_handler@66
