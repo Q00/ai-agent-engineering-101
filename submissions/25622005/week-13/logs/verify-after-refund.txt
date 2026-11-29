@@ -1,0 +1,22 @@
+PASS  log chain (seq, prev, record_hash): 7 records
+PASS  five steps in order: ['negotiation', 'contract', 'routing', 'settlement', 'event', 'refund', 'event']
+PASS  contract schema
+PASS  contract hash = sha256(body): ad49d936ab840375
+PASS  contract auth_tags
+PASS  contract binds the negotiation
+PASS  contract terms = agreement: total 11925
+PASS  routing decision reproduces: auto
+PASS  payment was allowed to execute
+PASS  settlement entries: {'user': -11925, 'seller': 11567, 'platform': 358}
+PASS  balances after settlement, sum 0: {'user': -11925, 'seller': 11567, 'platform': 358}
+PASS  event schema and contract reference
+PASS  event amounts
+PASS  event platform_auth_tag: ab0dec6852b5e1ec
+PASS  exactly one refund
+PASS  refund entries are the opposite, same txn: {'user': 11925, 'seller': -11567, 'platform': -358}
+PASS  original payment still in the log: record 4 kept, refund is record 6
+PASS  state settled -> refunded
+PASS  sum of all entries still 0: {'user': 0, 'seller': 0, 'platform': 0}
+PASS  seller and user back to before the trade: seller 0 == 0, user 0 == 0
+FAIL  refund event
+20/21 passed -> FAIL
