@@ -846,6 +846,61 @@
      "말씀하신 품목의 지금 재고입니다"
     ]
    }
+  },
+  {
+   "id": "ruled-out-kind-not-quoted",
+   "stock": [
+    {
+     "id": "t1",
+     "sku": "G5c96ee78",
+     "name": "정식수입 사토노유키 실큰두부 300g 1팩 상온보관 멸균두부 연두부 순두부",
+     "list_price": 5000,
+     "cost": 2085,
+     "grade": "B",
+     "hours": 17,
+     "category": "식품>두부>두부"
+    }
+   ],
+   "text": "안녕하세요. 집에서 먹을 신선 두부 300g 찾습니다. 실제 재고의 등급·소비기한·가격 알려주세요. 상온 두부는 안 삽니다.",
+   "model": {
+    "want": [
+     "두부"
+    ]
+   },
+   "expect": {
+    "reply_has": [
+     "조건"
+    ]
+   }
+  },
+  {
+   "id": "ruled-out-rice-keeps-eggs",
+   "text": "쌀은 필요 없고 계란 20구만 살게요. 등급과 가격 알려주시고 결제서 부탁드립니다.",
+   "model": {
+    "want": [
+     "쌀",
+     "계란"
+    ]
+   },
+   "expect": {
+    "item": [
+     "Gab7c8b3d"
+    ]
+   }
+  },
+  {
+   "id": "no-other-product-is-not-a-kind",
+   "text": "집에서 먹을 총각김치 2kg 살게요. 등급과 남은 기한, 가격 알려주세요. 다른 상품은 필요 없습니다.",
+   "model": {
+    "want": [
+     "김치"
+    ]
+   },
+   "expect": {
+    "item": [
+     "G02f9f99c"
+    ]
+   }
   }
  ],
  "seed": {
