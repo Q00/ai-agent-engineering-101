@@ -266,6 +266,14 @@ def _run(args, kit):
     found = pick(units, words(text) or words(hist), need, now, others, cheap, text, first=(k == 1))
     if not found and hist:   # "issue a new checkout": the product is in the earlier messages (11-27 00:16)
         found = pick(units, words(hist), need, now, others, cheap, text, first=(k == 1))
+    # 11-29 11:50: "더 싼 B등급 6,675원짜리로 살게요" and "서명 확인 안 됨, 결제서를 다시 보내 주세요" name no product, the
+    # history did not carry it, and both got "we do not have it". The product last offered to this customer (20 min) is meant.
+    lop = pathlib.Path("state/last_offer_test.json" if kit.testing else "state/last_offer.json")
+    try: last = json.loads(lop.read_text(encoding="utf-8"))
+    except Exception: last = {}
+    if not found and who and last.get(who) and now - float(last[who]["ts"]) < 1200 and re.search(r"(다시|살게|사겠|살래|결제서|그걸로|그것으로|이걸로|싼 ?것|싼 ?걸)", text):
+        if re.search(r"싼", text): cheap = True
+        found = pick(units, words(last[who]["name"]), need, now, others, cheap, text, first=(k == 1))
     haggle = any(w in text for w in ("깎", "할인", "싸게"))
     disc = loyalty(k, now, sim.get("loyalty") if sim else None)
     lines, cos, side = [], [], []
@@ -305,7 +313,7 @@ def _run(args, kit):
             a = min(alt, key=lambda x: float(x["expires_at"])); al = (float(a["expires_at"]) - now) / 3600
             ap = sale_price(listed, int(a.get('cost') or 0), a.get('grade'), al)
             if al > 0.5 and ap < price:      # only a unit that really is cheaper (a customer saw a 'cheaper' one at a higher price, 11-25 19:15)
-                lines[-1] += f" (더 싼 것: {a.get('grade')}등급·남은 {al:.0f}시간 {ap:,}, 'C등급 살게요'라고 하시면 드립니다)"
+                lines[-1] += f" (더 싼 것: {a.get('grade')}등급·남은 {al:.0f}시간 {ap:,}, '더 싼 것으로 살게요'라고 하시면 드립니다)"
         cos.append({"checkout_jwt": kit.sign_jwt(pl, "shop"), "sku": u["sku"], "unit": u["unit"], "price": price, "grade": u.get("grade"),
                     **({"warranty_hours": pl["warranty_hours"]} if pl.get("warranty_hours") else {})})
     if not cos:
@@ -336,6 +344,11 @@ def _run(args, kit):
                          + (" 대신 오늘 들어와 있는 것은 " + ", ".join(names) + " 등입니다. 필요한 게 있으시면 이름만 말씀해 주세요. 등급·남은 기한·가격과 결제서를 바로 드릴게요." if names else " 들어오면 포럼에 알려 드리겠습니다."),
                 "state": "input_required"}
     p = pathlib.Path(RES); p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps({"reservations": hold}))
+    if who:
+        nm0 = next((x.get("name", "") for x in units if x["unit"] == cos[0]["unit"]), "")
+        last = {w: v for w, v in last.items() if now - float(v["ts"]) < 1200}; last[who] = {"name": nm0, "ts": now}
+        try: lop.write_text(json.dumps(last, ensure_ascii=False), encoding="utf-8")
+        except Exception: pass
     # 11-28 04:25: two customers posted that the same side offers (포기김치, 곤약면) came again and again and read like ads.
     # A side offer goes to the same customer once in 2 hours.
     op = pathlib.Path("state/offered_test.json" if kit.testing else "state/offered.json")

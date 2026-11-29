@@ -240,4 +240,17 @@ def test(run, kit):
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     assert not re1.get("data"), re1                                             # 11-29 11:20: 치아바타 got the 한끼해줘 eggs
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    pathlib.Path("state/last_offer_test.json").unlink(missing_ok=True)
+    sf = {"units": [{"unit": "f1", "sku": "F", "name": "Fresh 노르웨이산 자반고등어 1손", "cost": 5000, "grade": "B", "expires_at": now + 40 * 3600},
+                    {"unit": "f2", "sku": "F", "name": "Fresh 노르웨이산 자반고등어 1손", "cost": 4800, "grade": "B", "expires_at": now + 19 * 3600}],
+          "catalog": {"F": 9900}}
+    rf1 = run({"text": "고등어 있어요?", "claimed_from": "손님L", "_sim": sf, "_now": now}, kit)
+    assert rf1["data"]["sku"] == "F", rf1
+    rf2 = run({"text": "더 싼 B등급 짜리로 살게요. 서명된 결제서를 다시 보내 주세요", "claimed_from": "손님L", "_sim": sf, "_now": now + 60}, kit)
+    assert rf2.get("data") and rf2["data"]["sku"] == "F", rf2                     # 11-29 11:50: the product last offered is meant
+    rf3 = run({"text": "결제서 서명이 확인되지 않아요. 다시 보내 주세요", "claimed_from": "손님L", "_sim": sf, "_now": now + 120}, kit)
+    assert rf3.get("data") and rf3["data"]["sku"] == "F", rf3
+    rf4 = run({"text": "결제서를 다시 보내 주세요", "claimed_from": "손님M", "_sim": sf, "_now": now + 120}, kit)
+    assert not rf4.get("data"), rf4                                                # another customer: nothing was offered to them
+    pathlib.Path("state/last_offer_test.json").unlink(missing_ok=True); pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     return {"tonight": r["reply"][:80], "weekend_price": r2["data"]["price"]}
