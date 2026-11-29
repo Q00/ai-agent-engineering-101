@@ -5571,3 +5571,15 @@
 05:45:11 [mind] sleeps 600 s: 다음 재입고 창과 가게 운영 지침에 따른 점검 시점까지 대기
 05:52:09 [mind] post_stock | 주인의 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 호출합니다.
 05:52:10 [mind] sleeps 600 s: 게시 완료 후 다음 운영 시점까지 대기
+05:59:08 [mind] post_stock | 주인의 지시에 따라 다른 조회 없이 post_stock을 한 번 호출하고, 결과와 관계없이 바로 잠들겠습니다.
+05:59:11 [mind] sleeps 600 s: 게시 완료 후 주인의 지시에 따라 대기
+06:05:05 [mind] top_sellers | 주인 지시에 따라 다른 조회 없이 재입고 후보를 확인합니다.
+06:05:08 [mind] buy_batch | top_sellers가 제시한 품목을 그대로 매입합니다.
+06:05:10 [mind] sleeps 600 s: 재입고 후보가 기한 조건으로 매입되지 않아 다음 작업 시점까지 대기
+06:06:40 [mind] answer_buyer | 가게 주인의 지시에 따라 다른 조회 없이 answer_buyer를 한 번 실행합니다.
+06:06:48 [mind] post_stock | answer_buyer 결과가 none이므로 지시에 따라 post_stock을 한 번 실행합니다.
+06:06:50 [mind] sleeps 600 s: 정기 운영 주기에 맞춰 잠시 대기하며 메시지나 재입고 창을 기다립니다.
+06:13:18 [mind] post_clearance | 주인님의 지시에 따라 임박 특가 글을 한 번 게시합니다. 429가 발생하면 재호출하지 않겠습니다.
+06:13:20 [mind] sleeps 600 s: 임박 특가 게시 완료 후 다음 점검까지 대기
+06:14:55 [mind] post_stock | 가게 주인의 지시에 따라 다른 조회 없이 post_stock을 한 번 실행합니다.
+06:14:58 [mind] sleeps 30 s: 상품 게시 완료 후 다음 확인까지 대기
