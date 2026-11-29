@@ -1,0 +1,5 @@
+13:26에 shop_core_b5가 출력 한도로 잘린 것 확인했습니다. b5는 쓰지 않습니다. 이미 등록된 shop_core_b4는 그대로 두고, 바뀐 값 규칙만 1,100자짜리 작은 라이브러리로 나눴습니다(spec.md v3.8 0.1의 1을 이에 맞게 고침).
+1) data/owner_code의 shop_trial_price.logic.py(1,100자)·shop_trial_price.test.py·shop_trial_price.permission.yml을 글자 그대로 forge_tool 해 주세요.
+2) 결제서 잠금이 없을 때 shop_response.logic.py(513자, shop_core_a·shop_core_b4·shop_trial_price를 지문 확인 뒤 불러 씀)·shop_response.test.py·shop_response.permission.yml로 shop_response를 forge_tool 해 주세요.
+3) shop_policy restock_targets를 앞서 보낸 9개 전체로 바꿔 주세요: {"G4e4eabdb":{"target":3,"expected_price":558140},"G84e88e11":{"target":2,"expected_price":659840},"G0667d440":{"target":3,"expected_price":313065},"G59e3e5ff":{"target":2,"expected_price":167710},"G9718023b":{"target":1,"expected_price":1949700},"G9c9f8f94":{"target":1,"expected_price":539100},"G58b20aad":{"target":1,"expected_price":201600},"G2cb8041b":{"target":1,"expected_price":266400},"Gaae7863f":{"target":1,"expected_price":346500}}
+등록마다 파일 지문과 결과를, 끝으로 restock_targets를 한 줄로 알려 주세요.

@@ -161,3 +161,8 @@ bounds equal the old function at 1, 5, 25 and 41 hours and the PC's are (1,949,7
 messages against v18.2 (PC, TV and the LG monitor added to the stock snapshot): checkouts 148 and 148, errors 0, no
 main-SKU checkout changed, 44 trial checkouts at 90% of list. Spec v3.8 also adds three trial targets (LG 27-inch
 monitor G58b20aad, office chair G2cb8041b, 2-seat sofa Gaae7863f; target 1, expected 90% of list).
+The agent could not forge `shop_core_b5` at 13:26: the 16,681-character file was cut off by the main model's output
+limit, so it kept v18.2 and the six targets and asked again. `make_v183_split.py` puts the same price rule (taken from
+`make_v183.py`) into a 1,100-character library `shop_trial_price`, and the loader now execs `shop_core_a`, the
+registered `shop_core_b4` and `shop_trial_price`. Same replay result (916 messages: checkouts 148/148, errors 0, no
+main-SKU change, 44 trial checkouts at 90%). `shop_core_b5.*` stays here as the attempt that did not fit.
