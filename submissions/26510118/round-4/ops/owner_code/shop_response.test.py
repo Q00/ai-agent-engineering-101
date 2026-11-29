@@ -26,5 +26,6 @@ def test(run,kit):
  assert re.search(g['FAQ2']['pickup'][0],'기존 냉장고 수거 가능한가요') and g['claim']('주문번호 o-a55d4a1d30f0 환불')
  assert g['rules181']({'categories':['컴퓨터>'],'faq':{}})['categories']==['컴퓨터/비디오게임>']
  assert '건조기' not in ww(r,'건조기나 스타일러 말고 세탁기만 찾습니다') and g['norm182'](r,'본체 사양은 좋은데 가격 조정 되나요').startswith('컴퓨터 본체')
+ assert 'G4e4eabdb' in g['MAIN'] and 'G9718023b' not in g['MAIN'] and g['TRIAL_PCT']==90
  assert callable(g['_core']) and callable(g['decide'])
  return True

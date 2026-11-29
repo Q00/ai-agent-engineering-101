@@ -148,3 +148,16 @@ for o-a55d4a1d30f0, sent 13:04 by the agent (0x1213aeb6…, chain status success
 
 Deployed 11/29 13:15: the agent forged `shop_core_b4` (c57b4588, test 9c2deed5) and the v18.2 loader (949f6f05, test
 c0037882) after checking that none of the 13 units had a checkout lock; spec v3.7 on the VM is f96d6f0f.
+
+## v18.3: price rule for trial items, 11/29 13:40 (the user's call: "the expensive stock we buy must all sell")
+
+Holding costs 0.5% of cost an hour (12% a day, added to the next wholesale price) and the grade drops every 48 hours.
+The old floor counted the holding so far, so a slow item's floor rose while it waited (the PC: about 196만 after a
+day), and its first offer stayed at list (2,699,000 against budgets of 120~250만; two PC checkouts went unpaid).
+`make_v183.py` adds to b4 a `bounds` that keeps the exact old formula for the four main SKUs and, for every other SKU,
+caps the first offer at 90% of list, lowers the haggle floor to the policy expected_price when that is under the 80%
+floor, and leaves the holding cost out of the floor (cost + fee + 3%). The kit-style test checks that the main SKUs'
+bounds equal the old function at 1, 5, 25 and 41 hours and the PC's are (1,949,700, 2,429,100). Replay of 913
+messages against v18.2 (PC, TV and the LG monitor added to the stock snapshot): checkouts 148 and 148, errors 0, no
+main-SKU checkout changed, 44 trial checkouts at 90% of list. Spec v3.8 also adds three trial targets (LG 27-inch
+monitor G58b20aad, office chair G2cb8041b, 2-seat sofa Gaae7863f; target 1, expected 90% of list).
