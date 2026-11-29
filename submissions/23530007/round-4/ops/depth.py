@@ -295,6 +295,12 @@ def flow_targets(c, new, params, now=None):
         # (3.8M bought vs 1.9M sold in 90 min) and the board rank fell from 2 to 33
         if s in set(k for k in (fl.get("big") or {}) if not str(k).startswith("_")):
             out[s] = min(out[s], held[s] + max(0, int(core.get(s, 0)) - fresh[s]))   # 11-29 19:40: C not counted
+            # 11-30 04:00 owner trial ("가전 재매입 1~2시간 늦춰서 해봐"): 01:23 a fridge sold (+539k), the board put us 2nd
+            # at 01:27 for 50 min and we fell to 4th at 02:32, 11 min after the 02:21 rebuy (-399k); a 03:14 dryer sale did not
+            # move us. A big-ticket SKU sold within big_rebuy_delay_h is not rebought; compare rank_track before/after.
+            dly = float(fl.get("big_rebuy_delay_h", 0) or 0)
+            if dly > 0 and any(ts >= now - dly * 3600 and w == c.me and c.sku(d) == s for ts, w, d in c.settles):
+                out[s] = min(out[s], held[s])
         # 11-29 01:50 (owner: "시간과 매입 주기를 계산해서 가장 이상적인 재고 수" -> "적용해줘"): food base-stock ceiling.
         # Supply windows open every ~20 min, so a sold unit is replaced within base_stock.hours (1 h with one missed
         # window). Fresh (A/B) units never exceed the smallest S with P(Poisson(rate x hours) <= S) >= q, rate = our
