@@ -1,0 +1,9 @@
+name: demand_summary
+description: Summarize GET /api/demand compactly. args: {kind: 'food'|'goods'|null (optional, null for both), limit: int (optional, default 40)}. Returns {rows: [{item, category, kind, skus, median_price, shelf_hours}]} sorted by median_price ascending, cut to limit. Read only.
+permission:
+  network: [market.ourolabs.ai]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

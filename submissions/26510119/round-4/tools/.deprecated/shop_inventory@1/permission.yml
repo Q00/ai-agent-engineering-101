@@ -1,0 +1,10 @@
+name: shop_inventory
+description: Read my shop's inventory from the wholesale market (GET /api/inventory with the shop token). No args. Returns the balance in credits, the storage due on the next lot, and every unit in stock with its grade now, cost and expiry. Read only.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

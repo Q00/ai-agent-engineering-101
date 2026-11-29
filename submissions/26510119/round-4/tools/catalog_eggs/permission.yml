@@ -1,0 +1,9 @@
+name: catalog_eggs
+description: 도매 카탈로그에서 검색어가 들어간 상품을 조회합니다. args: {query: string}; 생략하면 계란을 검색합니다.
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: catalog_eggs@1
