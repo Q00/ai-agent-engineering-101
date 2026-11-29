@@ -574,6 +574,8 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
                     if r.get("ts", 0) > now - 86400: day_spent += int(float(r.get("credits") or 0))
         sold_ = json.loads((root / "hq" / "cash_state.json").read_text(encoding="utf-8")).get("sold", [])
     except (OSError, ValueError): sold_ = []
+    try: pdict = json.loads((root / "data" / "product_dict.json").read_text(encoding="utf-8")).get("skus", {})   # hq/product_dict.py
+    except (OSError, ValueError): pdict = {}
     taken = set(st.get("no_buy") or []) | set(pb.get("exclude") or []) | set(focus) | set(st.get("trial_skus") or {}) | {i["sku"] for i in items}
     for r in rows_:
         if r.get("family") in (st.get("radar_held") or []): continue   # the owner held this family (milk, 11-28): prebuy bought two 24-packs on 11-29 before this line
@@ -583,6 +585,12 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
             sk, lpz = c.get("sku"), c.get("list_price") or 0
             # three market sales in a day, not one: a single sale at list price (a bun at 10,900) is not a market price
             if not ((c.get("sales_24h") or 0) >= int(pb.get("min_market_sales", 3)) and c.get("median_price_24h") and 0 < lpz <= 30000) or sk in taken or int((stock or {}).get(sk, 0)) > 0: continue
+            # the dictionary's check before money goes out (owner 11-29): the product must be of the family the forum asked for,
+            # and not a multi-pack when the customers ask for a small one (11-29: a five-pack of tofu, two 24-packs of milk)
+            e = pdict.get(sk) or {}
+            small = sum(n for w, n in (r.get("spec_words") or {}).items() if w in ("소량", "소포장", "낱개", "작은", "미니", "1인", "한 팩", "한팩"))
+            if pdict and (r["family"] not in (e.get("families") or []) + (e.get("group") or []) or (e.get("bulk") and small >= 3)):
+                skipped[sk] = f'prebuy: the dictionary does not pass it ({"a pack of %s while %s customers asked for a small one" % (e.get("units"), small) if e.get("bulk") and small >= 3 else "not of the family " + r["family"]})'; continue
             if sk in last_b and now - last_b[sk] < 6 * 3600 and not any(k == sk and ts_ > last_b[sk] for ts_, k, _g, _n in sold_): continue
             hi = int(min(lpz * 0.70, 0.95 * (c["median_price_24h"] * 0.97 * 0.99 - 210) - GAS_SHARE))
             if hi > int(lpz * C_UNDER):

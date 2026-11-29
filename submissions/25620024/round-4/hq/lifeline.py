@@ -178,6 +178,9 @@ def main():
         subprocess.Popen([sys.executable, str(hq / "town_watch.py"), "--dir", str(root), "--bell"],   # its own process: the chat call waits for the manager
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     except Exception as e: print(f"[lifeline] town watch skipped: {type(e).__name__}: {e}")
+    try:                                                  # the product dictionary, beside the counter: it writes down what it would have said
+        import product_dict; product_dict.shadow(root, now, a.market)
+    except Exception as e: print(f"[lifeline] dictionary shadow skipped: {type(e).__name__}: {e}")
     try:                                                  # candidates for serving tools: tested on a copy, never installed here
         import promote; promote.scan(root, now)
     except Exception as e: print(f"[lifeline] candidate scan failed: {type(e).__name__}: {e}")
