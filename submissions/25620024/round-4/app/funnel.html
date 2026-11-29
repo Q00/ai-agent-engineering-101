@@ -28,24 +28,27 @@ fetch("funnel.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{
   document.getElementById("tiles").innerHTML=[["방문",m.f_visits],["우리 구매",pct(m.f_buy_rate)],["다른 가게로",pct(m.f_rival_rate)],["구매 없음",pct(m.f_none_rate)],["품목 없음·품절",pct(m.f_missing_rate)],["견적 후 이탈",pct(m.f_quote_drop)]]
     .map(([k,v])=>`<div class="tile">${k}<b>${v}</b></div>`).join("");
   // columns: s1 응대, s2 결과, s3 이유, s4 가게, s5 가게 이유 -- a node's column is its depth from the s1 nodes
-  const L=d.links, col={};
+  // 구매 쪽 "글:" 노드는 손님 글의 낱말 분류일 뿐 동기가 아님: 따로 이름 붙여 칸 맨 아래 회색으로
+  const buyPost=b=>b.startsWith("구매 ")?b:b.startsWith("글: ")?"구매 글: "+b.slice(3):"구매 "+b,   // funnel.py names them 구매 글 since 177f5e5
+   isBuy=n=>n.startsWith("구매 ");
+  const L=d.links.map(([a,b,n])=>[a,a==="우리 구매"?buyPost(b):b,n]), col={};
   L.forEach(([a])=>{if(STAGE(a)===0)col[a]=0});
   for(let k=0;k<5;k++)L.forEach(([a,b])=>{if(col[a]!==undefined&&col[b]===undefined)col[b]=col[a]+1});
   const nodes={};L.forEach(([a,b,n])=>{[a,b].forEach(x=>nodes[x]=nodes[x]||{name:x,c:col[x],in:0,out:0});nodes[a].out+=n;nodes[b].in+=n});
-  const W=1060,nw=120,gap=8,sc=2.2,cols=[...Array(5)].map((_,c)=>Object.values(nodes).filter(z=>z.c===c).sort((x,y)=>Math.max(y.in,y.out)-Math.max(x.in,x.out)));
+  const W=1060,nw=140,gap=8,sc=2.2,cols=[...Array(5)].map((_,c)=>Object.values(nodes).filter(z=>z.c===c).sort((x,y)=>(isBuy(x.name)-isBuy(y.name))||Math.max(y.in,y.out)-Math.max(x.in,x.out)));
   let H=0;cols.forEach((g,c)=>{let y=10;g.forEach(z=>{z.v=Math.max(z.in,z.out);z.h=Math.max(z.v*sc,22);z.x=10+c*(W-nw-20)/4;z.y=y;z.oy=y;z.iy=y;y+=z.h+gap});H=Math.max(H,y)});
   const sk=document.getElementById("sk");sk.setAttribute("height",H+10);
-  const hue=c=>["#2f7d6d","#6a5cad","#c08a3e","#b85c5a","#5f8a95"][c];
+  const hue=c=>["#2f7d6d","#6a5cad","#c08a3e","#b85c5a","#5f8a95"][c], GREY="#b9b5a6", nh=z=>isBuy(z.name)?GREY:hue(z.c);
   let pick=null;
   function draw(){
     let s="";
     L.forEach(([a,b,n])=>{const A=nodes[a],B=nodes[b];if(A.c==null||B.c==null)return;
       const h=n*sc,x0=A.x+nw,x1=B.x,m=(x0+x1)/2,y0=A.oy,y1=B.iy;A.oy+=h;B.iy+=h;
       const on=!pick||pick===a||pick===b;
-      s+=`<path d="M${x0},${y0} C${m},${y0} ${m},${y1} ${x1},${y1} v${h} C${m},${y1+h} ${m},${y0+h} ${x0},${y0+h}Z" fill="${hue(A.c)}" opacity="${on?.45:.08}"><title>${esc(a)} → ${esc(b)} · ${n}명</title></path>`});
+      s+=`<path d="M${x0},${y0} C${m},${y0} ${m},${y1} ${x1},${y1} v${h} C${m},${y1+h} ${m},${y0+h} ${x0},${y0+h}Z" fill="${isBuy(b)?GREY:hue(A.c)}" opacity="${on?.45:.08}"><title>${esc(a)} → ${esc(b)} · ${n}명</title></path>`});
     Object.values(nodes).forEach(z=>{if(z.c==null)return;z.oy=z.y;z.iy=z.y;
       s+=`<g style="cursor:pointer" data-n="${esc(z.name)}"><rect x="${z.x}" y="${z.y}" width="${nw}" height="${z.h}" rx="4" fill="var(--card)" stroke="${pick===z.name?"var(--ink)":"var(--line)"}"/>`+
-         `<rect x="${z.x}" y="${z.y+2}" width="3" height="${z.h-4}" fill="${hue(z.c)}"/><text x="${z.x+7}" y="${z.y+Math.min(z.h/2+4,16)}">${esc(z.name)} ${z.v}</text></g>`});
+         `<rect x="${z.x}" y="${z.y+2}" width="3" height="${z.h-4}" fill="${nh(z)}"/><text x="${z.x+7}" y="${z.y+Math.min(z.h/2+4,16)}">${esc(z.name)} ${z.v}</text></g>`});
     sk.innerHTML=s;Object.values(nodes).forEach(z=>{z.oy=z.y;z.iy=z.y});
     sk.querySelectorAll("g[data-n]").forEach(g=>g.onclick=()=>{pick=pick===g.dataset.n?null:g.dataset.n;draw()});
   }
