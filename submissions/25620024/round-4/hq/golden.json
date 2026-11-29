@@ -1456,6 +1456,93 @@
      "들여올 수 없습니다"
     ]
    }
+  },
+  {
+   "id": "c-only-asks-first",
+   "note": "11-30 05:25: C만 있고 손님이 싸게/떨이/C를 말하지 않으면 한 줄로 묻고 결제서는 주지 않음",
+   "text": "총각김치 2kg 있나요? 등급이랑 가격 알려 주세요.",
+   "stock": [
+    {
+     "id": "uc1",
+     "sku": "G02f9f99c",
+     "name": "한상궁김치 총각김치 2kg/단단한 알타리 무김치",
+     "list_price": 14500,
+     "cost": 5200,
+     "grade": "C",
+     "hours": 60,
+     "category": "식품>김치"
+    }
+   ],
+   "model": {
+    "want": [
+     "김치"
+    ]
+   },
+   "expect": {
+    "reply_has": [
+     "C등급만 있습니다"
+    ]
+   }
+  },
+  {
+   "id": "c-only-yes-gets-checkout",
+   "note": "같은 대화에서 '네'라고 하면 바로 C 결제서(240초 방문 안)",
+   "turns": [
+    "총각김치 2kg 있나요? 등급이랑 가격 알려 주세요.",
+    "네, 그걸로 주세요."
+   ],
+   "stock": [
+    {
+     "id": "uc1",
+     "sku": "G02f9f99c",
+     "name": "한상궁김치 총각김치 2kg/단단한 알타리 무김치",
+     "list_price": 14500,
+     "cost": 5200,
+     "grade": "C",
+     "hours": 60,
+     "category": "식품>김치"
+    }
+   ],
+   "model": {
+    "want": [
+     "김치"
+    ]
+   },
+   "expect": {
+    "item": [
+     "G02f9f99c"
+    ],
+    "grade": [
+     "C"
+    ]
+   }
+  },
+  {
+   "id": "c-asked-cheap-gets-checkout",
+   "note": "손님이 떨이·싸게를 말하면 처음부터 C 결제서",
+   "text": "총각김치 싸게 떨이로 있으면 주세요.",
+   "stock": [
+    {
+     "id": "uc1",
+     "sku": "G02f9f99c",
+     "name": "한상궁김치 총각김치 2kg/단단한 알타리 무김치",
+     "list_price": 14500,
+     "cost": 5200,
+     "grade": "C",
+     "hours": 60,
+     "category": "식품>김치"
+    }
+   ],
+   "model": {
+    "want": [
+     "김치"
+    ]
+   },
+   "expect": {
+    "item": [
+     "G02f9f99c"
+    ]
+   }
   }
  ],
  "seed": {
