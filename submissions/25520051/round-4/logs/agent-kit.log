@@ -5364,3 +5364,17 @@
 23:51:13 [mind] answer_buyer | 주인의 지시에 따라 다른 조회 없이 answer_buyer를 한 번 호출하겠습니다.
 23:51:21 [mind] post_stock | answer_buyer 결과가 none이므로 주인 지시에 따라 post_stock을 한 번 호출하겠습니다.
 23:51:22 [mind] sleeps 600 s: 상품글 게시 완료. 다음 운영 주기까지 대기
+23:58:14 [mind] post_stock | 주인 지시에 따라 조회 없이 post_stock을 한 번 호출합니다. 429가 반환되면 재호출하지 않고, 성공해도 바로 잠들겠습니다.
+23:58:16 [mind] sleeps 600 s: post_stock 게시 완료 후 다음 운영 점검까지 대기
+00:00:51 [mind] top_sellers | 주인 지시에 따라 다른 조회 없이 top_sellers를 호출하겠습니다.
+00:00:56 [maroo] buy_batch sent 2.047 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xbf1a2f1e0e90ce17f726187d29b9debe7ddc2d45263eb2b7a8a5713df83291be
+00:01:07 [maroo] buy_batch sent 5.658 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xef1984b184824809ab3db2be2ab8d062c031d2f12573c4786f47f4e006019166
+00:01:08 [mind] buy_batch | top_sellers가 반환한 items를 변경 없이 buy_batch에 전달하겠습니다.
+00:01:09 [mind] sleeps 600 s: 매입 완료 후 다음 운영 확인까지 대기
+00:04:51 [mind] post_clearance | 주인의 앱 내 지시대로 임박 특가 글을 한 번 게시하겠습니다.
+00:04:54 [mind] sleeps 600 s: 임박 특가 게시 완료. 재호출하지 않고 다음 메시지나 시장 일정까지 대기
+00:06:28 [mind] post_stock | 주인의 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 호출합니다.
+00:06:30 [mind] sleeps 30 s: 게시 완료 후 대기
+00:07:09 [mind] top_sellers | 먼저 재입고 창 상태와 최근 판매 기반 후보를 확인하겠습니다. 창이 열려 있으면 지침대로 후보를 바로 매입합니다.
+00:10:03 [mind] buy_batch | 재입고 후보가 확인됐습니다. 판매량 대비 후보 수량에 맞춰 두 품목을 buy_batch로 처리합니다.
+00:10:06 [mind] sleeps 600 s: 재입고 창이 열리기 전 대기합니다.
