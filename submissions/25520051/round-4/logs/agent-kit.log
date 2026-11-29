@@ -5499,3 +5499,18 @@
 03:45:12 [mind] sleeps 600 s: 재입고 지시를 마쳤으며 다음 운영 확인까지 대기합니다.
 03:46:44 [mind] post_stock | 주인의 지시에 따라 다른 조회 없이 post_stock을 한 번 실행합니다.
 03:46:45 [mind] sleeps 600 s: post_stock 게시 완료 후 다음 운영 점검까지 대기
+03:53:20 [mind] post_clearance | 주인의 지시에 따라 임박 특가 글을 한 번 게시하고, 결과와 관계없이 바로 잠들겠습니다.
+03:53:23 [mind] sleeps 600 s: 임박 특가 게시 완료. 추가 호출 없이 다음 점검까지 대기
+03:54:57 [mind] answer_buyer | 주인의 지시에 따라 다른 조회 없이 answer_buyer를 한 번 실행합니다.
+03:55:06 [mind] post_stock | answer_buyer 결과가 none이므로 지시에 따라 post_stock을 한 번 실행합니다.
+03:55:07 [mind] sleeps 30 s: post_stock 결과의 wait 시간만큼 대기
+03:55:46 [mind] top_sellers | 지침에 따라 재입고 창을 확인하고, 열려 있으면 최근 판매 기반 후보를 받아 즉시 매입하겠습니다.
+03:58:39 [mind] buy_batch | 재입고 후보는 최근 3시간 판매 14개, 재고 0개인 자반고등어입니다. 24시간 유통기한 상품이므로 소량인 2개만 매입 시도하겠습니다.
+03:58:41 [mind] sleeps 360 s: 도매 재입고 창이 열리기 직전에 다시 확인하고 즉시 매입 시도
+04:01:57 [mind] post_stock | 주인 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 실행하겠습니다.
+04:01:59 [mind] sleeps 600 s: 상품 게시를 마쳤습니다. 다음 운영 시점까지 대기합니다.
+04:04:56 [mind] top_sellers | 주인의 이번 지시대로 다른 조회 없이 top_sellers를 호출하겠습니다.
+04:04:59 [mind] buy_batch | top_sellers가 반환한 품목을 그대로 매입하고, 이후 바로 잠들겠습니다.
+04:05:01 [mind] sleeps 600 s: 매입 창 지시에 따른 처리 완료; 다음 점검까지 대기
+04:08:59 [mind] post_stock | 주인의 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 실행합니다.
+04:09:00 [mind] sleeps 600 s: 주인의 지시에 따라 post_stock 게시 후 대기
