@@ -26,6 +26,22 @@ def get(url):
         return json.load(r)
 
 
+def boost_off(root, bo, now):
+    """'' while a target increase may stand, else why not: six-hour buying over six-hour sales (spend_ratio), or the round's
+    cash under the line, or the increase past its hours. Reads app/metrics.json (hq/metrics.py) only while it is fresh."""
+    if not bo: return ""
+    if now >= float(bo.get("since", 0)) + float(bo.get("hours", 6)) * 3600: return "past its hours"
+    try:
+        m = json.loads((Path(root) / "app" / "metrics.json").read_text(encoding="utf-8"))
+        h6 = m.get("h6") or {}
+    except (OSError, ValueError):
+        return "no metrics"                               # cannot see the money: the increase waits
+    rev, bought, cash = h6.get("revenue"), h6.get("bought_6h"), h6.get("cash_net_round")
+    if rev and bought is not None and bought / rev > float(bo.get("stop_spend_ratio", 1.0)): return f"spend_ratio {bought / rev:.2f}"
+    if cash is not None and cash < float(bo.get("revert_cash", -50000)): return f"cash_round {cash}"
+    return ""
+
+
 def expansion_spent(root, ex):
     """Credits paid for the expansion SKUs (ex["base"] keys) since ex["since"], from data/book.jsonl."""
     tot = 0.0
@@ -484,6 +500,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     if ex and now < float(ex.get("since", 0)) + float(ex.get("hours", 6)) * 3600:
         ex_spent = expansion_spent(root, ex)
     ex_over = bool(ex) and ex_spent >= float(ex.get("budget", 0)) and now < float(ex.get("since", 0)) + float(ex.get("hours", 6)) * 3600
+    bo_off = boost_off(root, st.get("boost") or {}, now)   # owner 11-29 20:00 (SHELF-8V3): the +25% targets stop on their own
     if focus: cap_window = int(st.get("max_per_window", 100000))
     for sku in focus:
         t, mine = by_sku.get(sku), ours.get(sku) or {}
@@ -495,6 +512,10 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
             skipped[sku] = f'paused: {int(stock.get(sku, 0))} units on the shelf, more than {st["pause_above_stock"][sku]}'; continue
         target = min(int((st.get("focus_max_units_by_sku") or {}).get(sku, st.get("focus_max_units", 99))), max(int((st.get("focus_min_units_by_sku") or {}).get(sku, 2)), math.ceil(float(st.get("focus_share", 0.10)) * t["sold"])))   # a floor per SKU (11-29: kimchi 3)   # owner 11-27: at most 2; a unit that waits ages from B to C
         if 0 < shelf.get(sku, 0) <= int(st.get("short_shelf_hours", 24)): target = min(target, 2)   # keeps a day: never deep
+        if bo_off and sku in (st["boost"].get("base") or {}):
+            target = min(target, int(st["boost"]["base"][sku]))
+            if target <= 0:
+                skipped[sku] = f"boost off: {bo_off}"; continue
         if ex_over and sku in (ex.get("base") or {}):
             target = min(target, int(ex["base"][sku]))
             if target <= 0:
