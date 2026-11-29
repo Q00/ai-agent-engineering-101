@@ -71,8 +71,6 @@ def _core(a,k):
    if not m and hm.get('m'):m.update(hm['m'])
    m['at']=t;gk=greet_key(name)
    if gk and mem.get(gk,{}).get('greeted'):m['greeted']=True
-   for l in L.values():
-    if name and l.get('name')==name:l['key']=key
    if U and U['intent'] in ('complaint','refund_status','paid'):log(r,'log_problem',conversation=key);y={'defer':True}
    else:
     with httpx.Client(timeout=4,trust_env=False) as c:y=decide(c,k,r,p,m,L,t,x,codes,name,key,s,code in codes and d.get('action')=='buy')

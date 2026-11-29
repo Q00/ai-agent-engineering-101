@@ -195,3 +195,7 @@ with five missed indirect requests ("서명된 결제서를 알려주세요") an
 prompt lines, checkouts 59 and 84, errors 0, no checkout for another item, 3 checkouts dropped (a customer who already
 had one, one who said not to issue, one conditional), 15 refund messages deferred, 2 model fallbacks in 450. The replay
 cost about $0.08 of parse calls.
+At 14:44 the agent forged the first shop_understand but held the loader: the claimed name is not verified, so moving
+a checkout lock to another context under the same name could hand one customer's checkout to someone else using that
+name. The owner side agreed and removed the two lines that re-keyed the locks (shop_understand 43acc393, loader
+a2669737); name memory is kept for understanding only. Kit tests and the 19 hard cases give the same results.

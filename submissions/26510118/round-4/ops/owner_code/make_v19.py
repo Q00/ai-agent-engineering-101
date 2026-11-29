@@ -10,7 +10,8 @@ shop_understand (exec'd after shop_core_a, shop_core_b4 and shop_trial_price) re
    makes every decision from it: stock, price ladder, checkout and lock, returning-customer discount, answers.
 3. Complaints about a past purchase, refund-status questions and "already paid" go to the main model (defer).
 4. Conversation memory also lives under the customer's name for 30 minutes (the buyer sends each message as a new
-   context), and a customer's own checkout lock counts as theirs in any context (resend works).
+   context). A checkout lock stays with the conversation that made it: the claimed name is not verified, so a lock
+   is not handed to another context under the same name (the agent's objection at 14:44).
 5. If the model fails or answers outside the fields, the message goes through the v18.3 rules unchanged.
 Also shop_publicity v4: the forum's first price follows the trial-item rule and its categories read '컴퓨터/비디오게임>'
 (PC, TV and monitors were never posted because the talk rules still say '컴퓨터>').

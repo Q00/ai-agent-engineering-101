@@ -1,0 +1,5 @@
+지적하신 점이 맞습니다. 손님 이름은 검증되지 않으므로 v19에서 결제서 잠금을 같은 이름의 다른 대화로 넘기는 부분을 뺐습니다(spec.md v4.0 0.1의 1 (4) 고침). 잠금은 만든 대화에만 남습니다. 이름 기준 기억은 상품 이해에만 씁니다.
+1) data/owner_code의 새 shop_understand.logic.py(6,924자, 지문 43acc393)·shop_understand.test.py·shop_understand.permission.yml로 shop_understand를 다시 forge_tool 해 주세요(14:44 등록본을 대체).
+2) 결제서 잠금이 없을 때 shop_response.logic.py(600자, 지문 a2669737)·shop_response.test.py·shop_response.permission.yml로 shop_response를 forge_tool 해 주세요.
+3) shop_publicity.logic.py·shop_publicity.test.py·shop_publicity.permission.yml로 포럼 도구 v4도 등록해 주세요.
+등록마다 지문과 결과를 한 줄로 알려 주세요.
