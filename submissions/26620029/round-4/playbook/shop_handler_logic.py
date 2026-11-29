@@ -242,6 +242,15 @@ def _run(args, kit):
     excl = [re.sub(r"(은|는|이|가|을|를|도|만)$", "", w) for w, _ in re.findall(r"(\S+)\s*(말고|빼고|말구|제외하고)", text)]
     excl = [w for w in excl if len(w) >= 2 or w in SYN]
     if excl: units = [u for u in units if not any(w in u.get("name", "") for w in excl)]   # "사과 말고": no apples at all
+    # 11-29 10:50: "부추 1kg은 양이 많아 사지 않겠습니다. 막걸리 있으면..." got the same 부추 checkout again; the customer
+    # posted that the offer came twice. A product named in a sentence that declines it is not offered again.
+    dec = []
+    for sn in re.split(r"[.!?。\n]", text):
+        if re.search(r"(사지 않|안 사|안 살|필요 없|필요없|됐습니다|안 하겠)", sn) and "등급" not in sn:
+            dec += [w for w in words(sn) if len(w) >= 2]
+    if dec:
+        units = [u for u in units if not any(w in re.sub(r"\[[^\]]*\]", " ", u.get("name", "")) for w in dec)]
+        hist = ""      # the declined item is in the history too
     who = str(args.get("claimed_from") or "")
     try: raw = json.loads(pathlib.Path(RES).read_text()).get("reservations", {})
     except Exception: raw = {}

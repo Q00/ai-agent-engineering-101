@@ -224,4 +224,13 @@ def test(run, kit):
     rf = run({"text": "가족 4명이 먹을 계란 있나요?", "_sim": sim, "_now": now}, kit)
     assert rf["data"]["sku"] == "S2", rf                          # a family word no longer hides an item
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    sd = {"units": [{"unit": "d1", "sku": "N", "name": "국내산 부추 1kg", "cost": 4000, "grade": "B", "expires_at": now + 30 * 3600},
+                    {"unit": "d2", "sku": "T", "name": "정식수입 실큰두부 300g", "cost": 2700, "grade": "B", "expires_at": now + 30 * 3600}],
+          "catalog": {"N": 9000, "T": 5000}}
+    rd = run({"text": "부추 1kg은 혼자 먹기엔 양이 많아 사지 않겠습니다. 두부 있으면 알려주세요", "_sim": sd, "_now": now, "history": ["부추 있어요?"]}, kit)
+    assert rd["data"]["sku"] == "T", rd                                         # 11-29 10:50: the declined 부추 is not offered again
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    rd2 = run({"text": "부추는 양이 많아 사지 않겠습니다. 막걸리 있나요?", "_sim": sd, "_now": now, "history": ["부추 있어요?"]}, kit)
+    assert not rd2.get("data") or rd2["data"]["sku"] != "N", rd2
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     return {"tonight": r["reply"][:80], "weekend_price": r2["data"]["price"]}
