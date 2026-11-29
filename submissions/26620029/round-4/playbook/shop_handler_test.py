@@ -261,5 +261,8 @@ def test(run, kit):
     assert "LG 싸이킹 청소기(A등급" not in rv2["reply"], rv2
     rv3 = run({"text": "치약 있나요?", "_sim": sv, "_now": now}, kit)
     assert "싸이킹" not in rv3["reply"].split("대신")[0], rv3
+    sv["units"].append({"unit": "g1", "sku": "G", "name": "고구마스틱 500g 대용량과자", "cost": 3000, "grade": "B", "expires_at": now + 500 * 3600}); sv["catalog"]["G"] = 6900
+    rv4 = run({"text": "사장님, 세탁세제 재고 있나요? 있으면 상품명, 용량, 가격과 실제 등급 알려주세요", "_sim": sv, "_now": now}, kit)
+    assert not rv4.get("data") and "싸이킹" in rv4["reply"], rv4                  # 11-29 16:20: '용량' matched 대용량과자, three detergent asks got 고구마스틱
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     return {"tonight": r["reply"][:80], "weekend_price": r2["data"]["price"]}
