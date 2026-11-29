@@ -101,6 +101,7 @@ def post_timer(root, market, name, now):
         last = max((float(json.loads(l).get("ts") or 0) for l in (root / "data" / "book.jsonl").read_text(encoding="utf-8").splitlines()[-200:] if '"forum_post"' in l), default=0)
         left = last + 303 - time.time()
         if 0 < left < 60: time.sleep(left)
+        elif left >= 60: return None                      # too soon after the last post (an extra run of lifeline): the forum would answer 429
     except (OSError, ValueError): pass
     now = time.time()
     nonce = secrets.token_hex(8)

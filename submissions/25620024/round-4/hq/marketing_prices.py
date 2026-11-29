@@ -522,10 +522,14 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         # owner 11-29 10:25: a focus SKU with no A/B unit on the shelf may be bought at break-even (the B cap goes to 1.00 of what a
         # B unit nets at the market's price). 17 of 21 quotes were refused in 70 minutes, mostly 3-9% over the cap, and kimchi and
         # 취나물 stood at zero: an empty shelf sells nothing and sends the customer to another shop. With a unit on the shelf the cap is the usual one.
-        if have.get(sku, 0) <= 0 and st.get("stockout_cap_share_b"):
+        out_of_stock = have.get(sku, 0) <= 0
+        if out_of_stock and st.get("stockout_cap_share_b"):
             caps = dict(caps, B=int(float(st["stockout_cap_share_b"]) * bnet - GAS_SHARE))
         for i in range(n):
             items.append({"sku": sku, "name": t["name"], "qty": 1, "want": n, "bands": bands, "caps": caps, "max_unit_cost": max(caps.values()),
+                          # 11-29: with none on the shelf a B unit with 2 hours of B life is taken (eggs sold 7 in 3 hours: one goes in about
+                          # 25 minutes); with some on the shelf it must have 4. Eggs stood at zero after two B quotes with 3 hours were passed over.
+                          "min_b_hours": 2 if out_of_stock else 4,
                           "top_up": True, "expected_unit_cost": expect, "market_median": t["median_price"],
                           "sold_6h": t["sold"], "expected_margin": int(bnet - expect - GAS_SHARE),
                           "why": f'focus: {n} of {target} A/B units wanted; takes a unit at {bands} (B band, A band), passes over a C-priced quote'})
