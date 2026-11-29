@@ -32,7 +32,8 @@ FIX = {"품목 없음": "매입: 찾는 품목 시험 매입·선매입 (needs_t
        "견적 후 이탈": "제안: 등급 구성·가격·답장 문구 (policy.price, replyform)",
        "남이 더 쌈": "가격: 같은 등급 경쟁가 대응 (policy.price)",
        "견적 못 줌": "응대: 해석·견적 경로 (shopagent, replyform, product_dict)",
-       "결제 실패": "결제: checkout 도구 (checkout)"}
+       "결제 실패": "결제: checkout 도구 (checkout)",
+       "다른 품목 따로 삼": "교차판매: 묻지 않은 품목 같이 제안 (replyform, card, 진열)"}
 
 
 def jl(p, n=None):
@@ -93,6 +94,16 @@ def tok(s):
     return set(re.findall(r"[가-힣]{2,}", s or "")) - STOP
 
 
+def asked_for(v, name):
+    """True if the item bought elsewhere is something this visit asked us about (request text, picks or missing).
+    A sealed purchase (name unknown) counts as asked: we cannot say it was a different item."""
+    if name == "(봉인)": return True
+    text = v.get("text") or ""
+    mine = [str(x[0]) for x in v.get("picks") or []] + [str(x) for x in v.get("missing") or []]
+    rt = tok(name)
+    return any(t in text for t in rt) or any(t in m or a in t for t in rt for m in mine for a in tok(m))
+
+
 def analyse(visits, led, posts, names, ours, t0, t1):
     """visits in [t0, t1), each followed for ATTRIB seconds. Pure: the selftest calls it."""
     buyer_of = {r["data"].get("order"): r["data"].get("buyer") for r in led if r["kind"] == "order"}
@@ -122,12 +133,15 @@ def analyse(visits, led, posts, names, ours, t0, t1):
         row = {"who": v["from"], "s1": s1, "posts": [p["id"] for p in pp]}
         if mine:
             row.update(s2="우리 구매", s3="글: " + first_why(about_us) if about_us else "글 없음")
+            split = [p[2][:24] for p in other if p[2] != "(봉인)"]
+            if split: row["split"] = split                           # bought here and, in the same hour, something else elsewhere
         else:
             failed = [o for o in ordered.get(v["from"], []) if v["ts"] <= o[0] <= v["ts"] + ATTRIB and o[1] not in settled]
             pk = {t for p in picks for t in tok(p[0])}
             same = [p for p in other if tok(p[2]) & pk] if pk else []
             had_it = [p for p in other if any(tok(p[2]) & tok(m) for m in miss)]
             if failed and not other: s3 = "결제 실패"
+            elif other and not any(asked_for(v, p[2]) for p in other): s3 = "다른 품목 따로 삼"   # not a leak of what we were asked
             elif res == "missing" or (miss and had_it and not same):
                 s3 = "우리 품목 품절" if any(tok(p[2]) & ours_items for p in other) else "품목 없음"
             elif s1 == "대화만": s3 = "견적 못 줌"
@@ -150,18 +164,21 @@ def analyse(visits, led, posts, names, ours, t0, t1):
          "f_none_rate": round(c2["구매 없음"] / n, 3), "f_missing_rate": round((c3["품목 없음"] + c3["우리 품목 품절"]) / n, 3),
          "f_stockout_loss": c3["우리 품목 품절"], "f_quote_drop": round(c3["견적 후 이탈"] / quoted, 3) if quoted else None,
          "f_cheaper_loss": c3["남이 더 쌈"], "f_pay_fail": c3["결제 실패"], "f_no_quote": c3["견적 못 줌"],
+         "f_other_item": c3["다른 품목 따로 삼"], "f_split_loss": sum(1 for r in rows if r.get("split")),
          "f_post_coverage": round(sum(1 for r in rows if r["posts"]) / n, 3)}
     leaks = [{"leak": k, "people": c, "share": round(c / n, 3), "to_rivals": sum(1 for r in rows if r["s3"] == k and r["s2"] == "다른 가게"),
               "fix": FIX.get(k, "")} for k, c in c3.most_common()]
     detail = {"missing_asked": collections.Counter(str(x)[:16] for v in visits if t0 <= v["ts"] < t1 for x in v.get("missing") or []).most_common(8),
               "bought_elsewhere": collections.Counter(b for r in rows for b in r.get("bought", [])).most_common(8),
+              "split_items": collections.Counter(b for r in rows for b in r.get("split", [])).most_common(8),
               "rival_shops": collections.Counter(r["s4"] for r in rows if r.get("s4")).most_common(6),
               "post_ids": {k: [p for r in rows if r["s3"] == k for p in r["posts"]][:5] for k in c3}}
     return {"metrics": m, "leaks": leaks, "detail": detail, "links": [[a, b, k] for (a, b), k in links.most_common()]}
 
 
 METRIC_LEAK = {"f_missing_rate": "품목 없음", "f_stockout_loss": "우리 품목 품절", "f_quote_drop": "견적 후 이탈", "f_cheaper_loss": "남이 더 쌈",
-               "f_no_quote": "견적 못 줌", "f_pay_fail": "결제 실패", "f_buy_rate": "전체", "f_rival_rate": "전체", "f_none_rate": "전체"}
+               "f_no_quote": "견적 못 줌", "f_pay_fail": "결제 실패",
+               "f_other_item": "다른 품목 따로 삼", "f_split_loss": "우리도 사고 남도 삼", "f_buy_rate": "전체", "f_rival_rate": "전체", "f_none_rate": "전체"}
 
 
 def lessons(root):
@@ -236,12 +253,15 @@ def selftest():
          {"ts": 100, "from": "c", "result": "quoted", "picks": [["한계란 계란 20구", "B", 8000]], "missing": []},      # same egg cheaper there
          {"ts": 100, "from": "d", "result": "quoted", "picks": [["총각김치", "B", 9000]], "missing": []},              # nothing bought
          {"ts": 100, "from": "e", "result": "missing", "picks": [], "missing": ["계란"]},                              # our egg sold out, sealed rival
-         {"ts": 100, "from": "f", "result": "talked", "picks": [], "missing": []}]
+         {"ts": 100, "from": "f", "result": "talked", "picks": [], "missing": []},
+         {"ts": 100, "from": "g", "text": "계란 있나요?", "result": "quoted", "picks": [["한계란 계란 20구", "B", 8000]], "missing": []}]
     L = [{"kind": "settle", "ts": 200, "data": {"order": "1", "buyer": "a", "shop": O, "name": "한계란 계란 20구", "amount": 8000}},
          {"kind": "settle", "ts": 300, "data": {"order": "2", "buyer": "b", "shop": R, "name": "실큰두부", "amount": 3000}},
          {"kind": "settle", "ts": 300, "data": {"order": "3", "buyer": "c", "shop": R, "name": "계란 20구 특란", "amount": 7000}},
          {"kind": "order", "ts": 250, "data": {"order": "4", "buyer": "e"}},
          {"kind": "settle", "ts": 300, "data": {"order": "4", "shop": R, "sealed": "x"}},
+         {"kind": "settle", "ts": 300, "data": {"order": "6", "buyer": "g", "shop": R, "name": "배추김치 1kg", "amount": 9000}},
+         {"kind": "settle", "ts": 300, "data": {"order": "7", "buyer": "a", "shop": R, "name": "실큰두부", "amount": 3000}},
          {"kind": "order", "ts": 9999, "data": {"order": "5", "buyer": "d"}}]
     P = [{"id": 1, "ts": 500, "author": "b", "text": "아마-ZONE에 두부가 없어서 다른 데서 샀어요"},
          {"id": 2, "ts": 500, "author": "c", "text": "라이벌가게 계란이 더 저렴해서 샀네요"}]
@@ -251,7 +271,9 @@ def selftest():
     assert s["다른 가게>남이 더 쌈"] == 1 and s["남이 더 쌈>라이벌"] == 1 and s["라이벌>글: 가격"] == 1, s
     assert s["다른 가게>품목 없음"] == 2, s                          # tofu at a rival; e's sealed purchase (item unknown)
     assert s.get("구매 없음>견적 못 줌") == 1 and s.get("구매 없음>견적 후 이탈") == 1, s
-    assert r["metrics"]["f_visits"] == 6 and r["metrics"]["f_buy_rate"] == round(1 / 6, 3), r["metrics"]
+    assert s["다른 가게>다른 품목 따로 삼"] == 1 and r["metrics"]["f_other_item"] == 1, s     # g: asked eggs, bought kimchi
+    assert r["metrics"]["f_split_loss"] == 1 and r["detail"]["split_items"] == [("실큰두부", 1)], r   # a: eggs here, tofu there
+    assert r["metrics"]["f_visits"] == 7 and r["metrics"]["f_buy_rate"] == round(1 / 7, 3), r["metrics"]
     e = [x for x in r["links"] if x[0] == "없음" and x[1] == "다른 가게"]
     assert e and r["metrics"]["f_stockout_loss"] == 0, r["metrics"]     # sealed rival: item unknown, so not counted as our stockout
     print("selftest ok", json.dumps(r["metrics"], ensure_ascii=False))

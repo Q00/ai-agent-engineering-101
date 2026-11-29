@@ -64,7 +64,7 @@ def board(root, now=None):
     if fun and fun[0].get("leaks") and not fun[0].get("warning") and now - fun[0].get("ts", 0) < 2 * 3600:
         lk = fun[0]["leaks"][0]
         problems.append((65, {"품목 없음": "f_missing_rate", "우리 품목 품절": "f_stockout_loss", "견적 후 이탈": "f_quote_drop", "남이 더 쌈": "f_cheaper_loss",
-                              "견적 못 줌": "f_no_quote", "결제 실패": "f_pay_fail"}.get(lk["leak"], "f_buy_rate"),
+                              "견적 못 줌": "f_no_quote", "결제 실패": "f_pay_fail", "다른 품목 따로 삼": "f_other_item"}.get(lk["leak"], "f_buy_rate"),
                          f'손님 흐름 1위 누수: {lk["leak"]} {lk["people"]}명({round(100 * lk["share"])}%), 다른 가게로 {lk["to_rivals"]}명 · 고칠 곳 {lk["fix"]}'))
     if cur["dict_differs"]: problems.append((50, "dict_differs", f'사전과 응대가 다르게 본 건 {cur["dict_differs"]}'))
     if cur["cheaper_rivals"]: problems.append((40, "cheaper_rivals", f'같은 등급에서 우리보다 싼 경쟁 광고 {cur["cheaper_rivals"]}건'))

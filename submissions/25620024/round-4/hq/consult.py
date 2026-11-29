@@ -26,7 +26,7 @@ KEYS = ["visits", "quoted", "sales", "revenue", "conversion", "checkout_refused"
         "rank", "reviews", "regulars", "stock_skus", "stock_units", "forum_mentions", "forum_mention_share",
         "cash_net_6h", "cash_net_round", "inv_cost", "expired_6h", "bought_6h", "missing_food", "ab_share",
         "below_cost_sales", "below_cost_loss", "below_cost_recovered"]
-F_KEYS = ["f_buy_rate", "f_rival_rate", "f_none_rate", "f_missing_rate", "f_stockout_loss", "f_quote_drop", "f_cheaper_loss", "f_pay_fail", "f_no_quote"]   # hq/funnel.py (where visitors went), judged on its own latest line
+F_KEYS = ["f_buy_rate", "f_rival_rate", "f_none_rate", "f_missing_rate", "f_stockout_loss", "f_quote_drop", "f_cheaper_loss", "f_pay_fail", "f_no_quote", "f_other_item", "f_split_loss"]   # hq/funnel.py (where visitors went), judged on its own latest line
 KEYS = KEYS + F_KEYS
 LEVERS = ["", "core_depth", "needs_trials_per_window", "needs_people"]
 SCHEMA = {"type": "object", "additionalProperties": False, "required": ["summary", "verdicts", "proposals"], "properties": {
