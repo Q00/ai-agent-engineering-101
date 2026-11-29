@@ -172,6 +172,14 @@ def main():
             incident("clerk_down", f"{fb} of the last 10 answers were the rule fallback; clerk ports 9001 {port(9001)}, 9002 {port(9002)}", "none (rules keep answering)", "owner called")
             call_owner("clerk_down", f"점장 모델 응답 없음: 최근 10건 중 {fb}건이 규칙 대체")
     except Exception as e: print(f"[lifeline] clerk check skipped: {type(e).__name__}: {e}")
+    try:                                                  # 11-30: a buy hold (hq/supply_recon.py) must not stop buying unseen: the owner hears it every 30 min
+        bh = hq / "buy_hold.json"
+        if bh.exists():
+            h = json.loads(bh.read_text(encoding="utf-8")); mins = int((now - float(h.get("ts") or now)) / 60)
+            if mins // 30 != int(st.get("buy_hold_told", -1)):
+                call_owner("buy_hold", f"매입 멈춤: {h.get('why')}, {mins}분째 (hq/buy_hold.json, 확인 후 지우면 다시 삼)"); st["buy_hold_told"] = mins // 30
+        else: st.pop("buy_hold_told", None)
+    except Exception as e: print(f"[lifeline] buy hold check skipped: {type(e).__name__}: {e}")
     st_p.write_text(json.dumps(st), encoding="utf-8")
     try:                                                  # GOLMOK-3T8 A2: what came back on the shelf and who waited for it, before this round's post
         import restock_watch; restock_watch.run(root, now)

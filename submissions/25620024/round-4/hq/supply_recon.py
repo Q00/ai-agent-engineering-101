@@ -58,6 +58,8 @@ def run(root, now=None, market="https://market.ourolabs.ai"):
             if len(d) < 500: break
         st = json.loads((root / "data" / "settle_state.json").read_text(encoding="utf-8"))
         ours = set(st.get("urls") or []) | {"아마-ZONE"}
+        # shortcut: the book's last 6,000 lines (about 113 h on 11-30) against a ledger stretch of about 12 h; if the book grows
+        # much faster, 'market only' could show up falsely: read by time then
         book = [json.loads(l) for l in (root / "data" / "book.jsonl").read_text(encoding="utf-8").splitlines()[-6000:] if '"supply"' in l]
     except Exception as e:                                  # cannot read: say so, hold nothing (the plan has its own guards)
         return {"ok": None, "why": f"{type(e).__name__}: {str(e)[:100]}"}

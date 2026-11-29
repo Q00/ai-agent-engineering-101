@@ -55,6 +55,11 @@ def board(root, now=None):
     except (OSError, ValueError): stock = []
     empty = [nm for nm in FOCUS.values() if not any(nm in str(x.get("name")) and x.get("grade") in ("A", "B") for x in stock)]
     problems = []                                          # (weight, key, text): money and customers first
+    try:                                                   # 11-30: a buy hold leads the board (and so the hourly report)
+        h = json.loads((root / "hq" / "buy_hold.json").read_text(encoding="utf-8"))
+        problems.append((110, "buy_hold", f'매입 멈춤: {h.get("why")}, {int((now - float(h.get("ts") or now)) / 60)}분째'))
+    except (OSError, ValueError):
+        pass
     if cur["incidents"]: problems.append((100, "incidents", f'사건 {cur["incidents"]}건'))
     if cur["complaints"]: problems.append((90, "complaints", f'우리 가게 불만 글 {cur["complaints"]}건'))
     # 11-29 15:40 (diagnosis): the market's sales rose 101 -> 131 an hour while our visits fell 35 -> 27 -> 21; a customer picks a
