@@ -1,0 +1,9 @@
+name: freeze_handler_impl
+description: 승인된 격리 후보 구현을 별도 고정 파일에 보존한다.
+permission:
+  write: [customer_handler_v93_impl.py]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 2
+replaces: freeze_handler_impl@1

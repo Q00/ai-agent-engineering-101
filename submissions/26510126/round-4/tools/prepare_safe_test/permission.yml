@@ -1,0 +1,9 @@
+name: prepare_safe_test
+description: 격리 핸들러 시험의 직접 라벨과 공산품 기한 판정을 보완한다.
+permission:
+  write: [test_handler_choice_test.py]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 2
+replaces: prepare_safe_test@1

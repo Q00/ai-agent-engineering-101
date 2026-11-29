@@ -1,0 +1,9 @@
+name: prepare_exclusion_fix
+description: 보존 v93 구현에 만료 없는 공산품 처리를 더한 격리 결제 후보를 준비한다.
+permission:
+  write: [test_handler_choice_logic.py]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 2
+replaces: prepare_exclusion_fix@1

@@ -1,11 +1,9 @@
 name: refresh_card
-description: 실시간 재고에서 만료·보류·예약 단위를 제외하여 카드에 현재 판매 현황을 기록한다.
+description: 현재 카드의 결제서 안내를 정보전용 현행 핸들러에 맞춰 수정한다.
 permission:
-  network: [market.ourolabs.ai]
-  write: [card.json, test_card.json]
-  identity: [shop]
-  timeout: 20
+  write: [card.json]
+  timeout: 10
 logic: logic.py
 test: test.py
-version: 5
-replaces: refresh_card@4
+version: 8
+replaces: refresh_card@7

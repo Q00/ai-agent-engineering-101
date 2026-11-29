@@ -1,5 +1,5 @@
 name: urgent_card
-description: 만료 임박 취나물 한 단위의 실측 상태와 할인 안내를 카드에 기록한다.
+description: 만료 임박 취나물의 실측 상태와 적용 중인 단위별 할인 가격을 카드에 기록한다.
 permission:
   network: [market.ourolabs.ai]
   write: [card.json, test_urgent_card.json]
@@ -7,4 +7,5 @@ permission:
   timeout: 20
 logic: logic.py
 test: test.py
-version: 1
+version: 2
+replaces: urgent_card@1

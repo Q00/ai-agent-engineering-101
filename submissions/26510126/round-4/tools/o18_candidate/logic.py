@@ -13,15 +13,16 @@ def run(args,kit):
  if not skus:
   words=re.findall(r'[가-힣A-Za-z0-9]+',text);matches=set();stop={'국내산','냉장','손질','상품','재고','가격','등급','가족','상품명','실제','먹을','기한','판매','확인','제품','포장','가정용','신선','국산'}
   for u in units:
-   tokens=re.findall(r'[가-힣]{2,}',u.get('name',''));hit=[t for t in tokens if t not in stop and any(w==t or (w.startswith(t) and w[len(t):] in ('이','가','을','를','은','는','도','이나','나','과','와','로','으로','하고','를','랑')) for w in words)]
+   tokens=re.findall(r'[가-힣]{2,}',u.get('name',''));hit=[t for t in tokens if t not in stop and any(w==t or (w.startswith(t) and w[len(t):] in ('이','가','을','를','은','는','도','이나','나','과','와','로','으로','하고','랑')) for w in words)]
    quantities=re.findall(r'\d+(?:\.\d+)?\s*(?:kg|g|구|입|미)',text,re.I);name=re.sub(r'\s+','',u.get('name','')).lower();same=any(re.sub(r'\s+','',q).lower() in name for q in quantities)
    if (len(hit)>=2 and sum(map(len,hit))>=6) or (len(hit)>=1 and same):matches.add(u.get('sku'))
   skus=matches
- if len(skus)!=1:return {'checkout':None}
+ if len(skus)!=1:
+  codes=list(re.finditer(r'(?<![A-Za-z0-9])G[0-9a-fA-F]{8}(?![A-Za-z0-9])',text))
+  if len(skus)!=2 or len(codes)!=2 or not re.search(r'^(?:\)|\s)*(?:이나|나|또는|혹은)',text[codes[0].end():codes[1].start()]):return {'checkout':None}
  if re.search(r'말고|제외|거부|대체|작은|작게|살지\s*(?:정|결정)|찌개용',text):return {'checkout':None}
  if '소량' in text and not around:return {'checkout':None}
- if '다른' in text and not explicit:
-  if not re.search(r'(?:이나|또는|혹은)\s*다른',text):return {'checkout':None}
+ if '다른' in text and not explicit and not re.search(r'(?:이나|또는|혹은)\s*다른',text):return {'checkout':None}
  if re.search(r'안\s*(?:사|살|삽|원)|아니|않|못\s*(?:사|살)',text) and not re.search(r'C\s*등급|서명\s*확인',text,re.I):return {'checkout':None}
  prices=json.load(open('prices.json'))
  with open('test_o18_candidate_locks.json','r+',encoding='utf-8') as f:

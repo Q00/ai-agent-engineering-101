@@ -1,0 +1,9 @@
+name: compact_notes
+description: notes.md 길이와 필수 최신 지시를 확인한다. 명시적 text가 있으면 그 내용으로 2500자 이내 압축 저장한다.
+permission:
+  write: [notes.md, test_notes.md]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 2
+replaces: compact_notes@1

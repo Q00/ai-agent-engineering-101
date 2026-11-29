@@ -1,0 +1,9 @@
+name: prepare_exclusion_fix
+description: 보존 구현의 공산품 유효기간과 안내를 보완하고 직접 라벨 시험을 격리 준비한다.
+permission:
+  write: [test_handler_choice_logic.py, test_handler_choice_test.py]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 3
+replaces: prepare_exclusion_fix@2

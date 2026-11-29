@@ -1,0 +1,13 @@
+name: customer_handler
+description: 실시간 재고에서 명시 상품과 조건 및 가격 상하한을 확인하고 안전하게 예약·서명한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [checkout_locks.json, test_checkout_locks.json, test_handler_inventory.json, test_prices.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 20
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 94
+replaces: customer_handler@93

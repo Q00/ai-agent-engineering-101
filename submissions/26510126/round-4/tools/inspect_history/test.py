@@ -1,2 +1,2 @@
 def test(run,kit):
- assert 'skills' in run({},kit)
+ r=run({},kit); assert 'skills' in r

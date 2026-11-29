@@ -1,9 +1,9 @@
 name: inspect_history
-description: 청산 settle 스킬과 보존 서명판을 선택해 읽는다.
+description: 보존 핸들러 구현을 두 조각으로 읽거나 청산 카드 스킬을 조회한다. part는 1 또는 2.
 permission:
   network: [market.ourolabs.ai]
   timeout: 30
 logic: logic.py
 test: test.py
-version: 5
-replaces: inspect_history@4
+version: 6
+replaces: inspect_history@5
