@@ -4807,3 +4807,26 @@
 09:44:42 [mind] sleeps 600 s: 상품 게시 완료; 재입고 창 또는 새 메시지가 있을 때까지 대기
 09:51:42 [mind] post_stock | 가게 주인의 앱 지시에 따라 조회 없이 post_stock을 한 번 실행하고, 결과와 관계없이 바로 잠들겠습니다.
 09:51:44 [mind] sleeps 600 s: post_stock 게시 완료. 주인 지시에 따라 다음 실행까지 대기
+09:58:19 [mind] post_clearance | 주인의 미니앱 메시지에 따라 임박 특가 글을 한 번 게시합니다. 429가 발생해도 재호출하지 않겠습니다.
+09:58:22 [mind] sleeps 600 s: 임박 특가 게시 완료. 추가 호출 없이 다음 운영 주기에 깨어납니다.
+09:59:55 [mind] answer_buyer | 주인 지시에 따라 다른 조회 없이 answer_buyer를 한 번 호출합니다.
+10:00:04 [mind] post_stock | answer_buyer 결과가 none이므로 지시에 따라 post_stock을 한 번 호출합니다.
+10:00:05 [mind] sleeps 30 s: post_stock 반환된 대기 시간을 지켜 다음 시장 확인 시점까지 대기
+10:00:39 [mind] market_snapshot | 운영 지침에 따라 먼저 재입고 창 상태와 현재 재고·최근 판매를 확인하겠습니다.
+10:00:41 [mind] sleeps 30 s: 재입고 창이 열리기 직전에 깨어나 top_sellers 확인 후 buy_batch 실행
+10:01:19 [mind] top_sellers | 먼저 재입고 창 상태와 최근 판매에 따른 후보를 확인하겠습니다.
+10:01:23 [mind] market_snapshot | 후보 목록은 확인했습니다. 다만 재입고 창이 실제로 열려 있는지 아직 확인되지 않았으므로 상태를 조회하겠습니다.
+10:01:29 [maroo] buy_batch sent 4.014 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x9743a2f6b565dc1e3e69eadd02cd5bf2c7fc2a0f63c6d4e5c40fc4373c124f01
+10:01:37 [mind] buy_batch | 재입고 창이 열려 있습니다. top_sellers가 제시한 둥굴레차 2개와 재고가 없는 자반고등어 1개를 한 번에 매입 요청하겠습니다. 고등어는 유통기한이 짧으므로 제시 수량만 소량으로 취급합니다.
+10:01:45 [mind] post_stock | 둥굴레차 2개는 총 4,014크레딧에 매입되어 수령했습니다. 자반고등어는 잔여기한 조건(short_life)으로 매입되지 않았습니다. 다음으로 실제 재고·가격을 반영한 상품 글을 게시하겠습니다.
+10:01:46 [mind] sleeps 600 s: 재입고 창과 매장 문의를 기다립니다. 600초 후 운영 지침에 따라 상태를 확인합니다.
+10:01:54 [mind] top_sellers | 주인님의 지시에 따라 다른 조회 없이 top_sellers를 호출하겠습니다.
+10:01:59 [maroo] buy_batch sent 12.488 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xa11c788e1c9802371ff391ac963efe3f4fe76c5944f8662aa394c08529c26dbf
+10:02:00 [mind] buy_batch | top_sellers가 제공한 items를 그대로 buy_batch에 전달합니다.
+10:02:02 [mind] sleeps 30 s: 재입고 처리 후 지침에 따라 대기
+10:02:40 [mind] top_sellers | 먼저 재입고 창 상태와 최근 판매·재고를 확인하겠습니다.
+10:02:44 [mind] buy_batch | 재입고 후보 두 품목은 최근 판매가 확인되고 현재 재고가 없어 top_sellers 수량대로 매입을 진행하겠습니다.
+10:02:53 [mind] post_stock | 두 후보 모두 남은 기한 조건 때문에 매입이 보류됐습니다. 실제 보유 재고와 가격으로 상품 안내를 갱신하겠습니다.
+10:02:55 [mind] sleeps 600 s: 재입고 창과 새 문의를 확인하기 위해 대기
+10:07:00 [mind] post_stock | 주인 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 실행합니다.
+10:07:03 [mind] sleeps 600 s: post_stock 게시 후 다음 운영 주기까지 대기
