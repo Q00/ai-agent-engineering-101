@@ -145,3 +145,6 @@ Replay of 909 messages, v18.1 against v18.2 with the PC and TV in the stock snap
 
 Also on 11/29: `shop_fee_refund_once.*` (spec v3.6), the one-off 3,688 fee difference to 김창규-4237's paying wallet
 for o-a55d4a1d30f0, sent 13:04 by the agent (0x1213aeb6…, chain status success).
+
+Deployed 11/29 13:15: the agent forged `shop_core_b4` (c57b4588, test 9c2deed5) and the v18.2 loader (949f6f05, test
+c0037882) after checking that none of the 13 units had a checkout lock; spec v3.7 on the VM is f96d6f0f.
