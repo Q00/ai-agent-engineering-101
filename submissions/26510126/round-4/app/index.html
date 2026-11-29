@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="/ui.css?v=5">
+<link rel="stylesheet" href="/ui.css?v=6">
 <style>
 /* chat-only parts; the shared look is in /ui.css (see app/DESIGN.md) */
 .app{height:var(--app-h,100dvh);display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:minmax(0,1fr);background:var(--bg)}
@@ -124,10 +124,16 @@ body{overscroll-behavior:none}
   <header class="wide app-head">
     <div class="ident"><div class="avatar" id="av"><img src="/icon.svg?v=2" alt=""></div>
       <div class="who"><h1 id="nm">Agent</h1><div class="status" id="st"><span class="dot"></span><span id="stt">연결하는 중</span></div></div></div>
-    <nav class="tabs" aria-label="화면"><a href="/status.html">현황</a><a href="/" aria-current="page">채팅</a><a href="/board.html">보드<span class="badge" id="boardbadge" hidden></span></a></nav>
+    <nav class="tabs" aria-label="화면"><a href="/" aria-current="page">채팅</a><a href="/shelf.html">선반</a><a href="/buy.html">매입</a><a href="/ledger.html">장부</a><a href="/status.html">현황</a></nav>
     <button type="button" class="morebtn" id="morebtn" aria-label="더보기" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span class="pip" hidden></span></button>
   </header>
-  <div id="scroll" role="main"><div class="daytip" id="daytip" aria-hidden="true"><span></span></div><div id="log"></div></div>
+  <div class="chat-body">
+    <aside id="chat-context" aria-label="채팅 참고" hidden>
+      <details><summary>Claude의 질문</summary><div id="chat-nudges"></div></details>
+      <details><summary>스스로 보낸 메시지</summary><div id="chat-said"></div></details>
+    </aside>
+    <div id="scroll" role="main"><div class="daytip" id="daytip" aria-hidden="true"><span></span></div><div id="log"></div></div>
+  </div>
   <footer>
     <div class="replybar" id="replybar" hidden><span id="replytext"></span>
       <button type="button" id="replyx" aria-label="답장 취소">✕</button></div>
@@ -350,7 +356,8 @@ if (vv) {
 }
 draw();
 </script>
-<script src="/shell.js?v=4"></script>
+<script src="/shell.js?v=5"></script>
+<script src="/chat-context.js" defer></script>
 <div class="msgmenu" id="msgmenu" role="menu" hidden>
   <button type="button" role="menuitem" data-act="reply">답장</button>
   <button type="button" role="menuitem" data-act="copy">복사</button>

@@ -112,9 +112,8 @@ header.wide{padding-left:max(16px,calc((100% - 1120px) / 2 + 16px));padding-righ
 @media (min-width:900px){
   .top{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:stretch}
   .top .stats{align-content:stretch}
-  /* landscape (owner's layout, 11/24): alerts | tools, then moves tall on the left beside the app messages over Claude's questions */
-  .lower{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-areas:"al tl" "mv sd" "mv qs";grid-template-rows:auto auto 1fr}
-  .g-al{grid-area:al}.g-tl{grid-area:tl}.g-mv{grid-area:mv}.g-sd{grid-area:sd}.g-qs{grid-area:qs}
+  .lower{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-areas:"al tl" "mv mv"}
+  .g-al{grid-area:al}.g-tl{grid-area:tl}.g-mv{grid-area:mv}
   .wide-only{display:block}span.wide-only{display:inline}.narrow-only{display:none}
   .g-mv{display:flex;flex-direction:column}.g-mv>details.more{margin-top:auto}
 }
@@ -226,20 +225,20 @@ html.js section.over details.chipsmore{display:block}
 /* the shop's logo in the avatar (11/26): app/icon.svg, orange with its own rounded square */
 .avatar img{width:100%;height:100%;display:block;border-radius:inherit}
 
-/* the app's frame (11/27, owner): three screens 현황 · 채팅 · 보드. A phone keeps the name row and puts the screens in a
+/* the app's frame (11/27, owner): five screens 채팅 · 선반 · 매입 · 장부 · 현황. A phone keeps the name row and puts the screens in a
    row of tabs under it; the orange 3 px line is now the current tab's underline. From 900 px the tabs sit in the
    centre of one row. The rarely needed things (model, advice team, links) go behind ⋯ instead of a third switch. */
 header.app-head{flex-wrap:wrap;row-gap:0;padding-bottom:0;border-bottom:1px solid var(--line)}
 .ident{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding-bottom:8px}
-.morebtn{flex:none;position:relative;width:44px;height:40px;margin-bottom:8px;border:1px solid var(--line);border-radius:9px;background:var(--card);
+.morebtn{flex:none;position:relative;width:44px;height:44px;margin-bottom:8px;border:1px solid var(--line);border-radius:9px;background:var(--card);
   display:grid;place-items:center;color:var(--text-soft)}
 .morebtn svg{display:block}
 .morebtn .pip{position:absolute;top:6px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--primary);box-shadow:0 0 0 2px var(--card)}
 .tabs{flex:0 0 100%;display:flex;order:2}
 .morebtn{order:1}
-.tabs a{flex:1;position:relative;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:600;
+.tabs a{flex:1;position:relative;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:700;
   color:var(--text-mute);text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-1px}
-.tabs a[aria-current="page"]{color:var(--text);font-weight:700;border-bottom-color:var(--primary)}
+.tabs a[aria-current]{color:var(--text);font-weight:700;border-bottom-color:var(--primary)}
 .tabs a:focus-visible{outline-offset:-4px;border-radius:6px}
 .badge{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--primary);color:var(--primary-ink);font-family:var(--mono);
   font-size:11px;font-weight:700;line-height:18px;text-align:center}
@@ -335,3 +334,15 @@ header.app-head{flex-wrap:wrap;row-gap:0;padding-bottom:0;border-bottom:1px soli
 .col>*,.cards>*{min-width:0}
 .cards .t,.cards .preview,.cards .fulltext,.bcard .bh b,.bcard .what,.draft{overflow-wrap:anywhere}
 .cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr)}
+
+/* Chat context stays above the message scroller and folds away with the tabs while typing. */
+.chat-body{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}
+#chat-context{width:100%;max-width:760px;margin:0 auto;padding:0 16px}
+#chat-context>details{border-bottom:1px solid var(--line);min-width:0}
+#chat-context summary,.struct>summary{min-height:44px;align-content:center;cursor:pointer}
+#chat-context summary{font-weight:700;font-size:14px}
+#chat-context>details>div{max-height:24dvh;overflow:auto;padding:0 6px 8px}
+#chat-context article{padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+#chat-context article p{white-space:pre-wrap;margin:4px 0}
+.board-link{min-height:44px;margin-top:6px}
+@media (max-width:899px){body.typing #chat-context{display:none}}

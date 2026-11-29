@@ -14,13 +14,13 @@
 <meta name="description" content="thisjonghoon 가게의 지갑, 순위, 감시 경보와 에이전트 활동">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="/ui.css?v=5">
+<link rel="stylesheet" href="/ui.css?v=6">
 </head>
 <body class="screen">
 <header class="wide app-head">
   <div class="ident"><div class="avatar"><img src="/icon.svg?v=2" alt=""></div>
     <div class="who"><h1 id="nm">thisjonghoon</h1><div class="status" id="st"><span class="dot"></span><span><span class="st-text" id="stt">현황을 읽는 중</span> <span class="num" id="sttime"></span></span></div></div></div>
-  <nav class="tabs" aria-label="화면"><a href="/status.html" aria-current="page">현황</a><a href="/">채팅</a><a href="/board.html">보드<span class="badge" id="boardbadge" hidden></span></a></nav>
+  <nav class="tabs" aria-label="화면"><a href="/">채팅</a><a href="/shelf.html">선반</a><a href="/buy.html">매입</a><a href="/ledger.html">장부</a><a href="/status.html" aria-current="page">현황</a></nav>
   <button type="button" class="morebtn" id="morebtn" aria-label="더보기" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span class="pip" hidden></span></button>
 </header>
 <div id="pane"><main class="page wide" id="main"><div class="board-empty">현황을 읽는 중입니다.</div></main></div>
@@ -116,15 +116,6 @@ function tools(d) {
     + `<div class="sub" style="margin:12px 0 6px">이 앱이 준 도구</div><div class="tchips">${d.app_tools.map(t => `<span class="tchip neutral" title="${esc(t.desc)}">${esc(t.name)}</span>`).join('')}</div></section>`;
 }
 
-const said = d => '<section class="panel g-sd"><h2>스스로 보낸 메시지</h2><div class="sub" style="margin:-6px 0 10px">직접 답장 외에 에이전트가 채팅에 따로 올린 후속 답과 알림</div>'
-  + more('said', d.said.map((e, i) => item(`sd-${Math.floor(e.ts)}-${i}`, `<span class="time">${hm(e.ts)}</span>`, esc(e.text.replace(/\s+/g, ' ')), esc(e.text))), 2) + '</section>';
-
-const WHY = {early: '조언팀', alert: '경보', offhours: '부재'};
-const asked = d => '<section class="panel g-qs"><h2>Claude의 질문</h2>' + more('nudges', d.nudges.map((e, i) => item(`qs-${Math.floor(e.ts)}-${i}`,
-  `<span class="time">${hm(e.ts)}</span> <span class="tag">${esc(WHY[e.why] || e.why)}</span>`,
-  esc(e.text.replace(/\s+/g, ' ')) + (e.reply ? `<span class="a">→ ${esc(e.reply.replace(/\s+/g, ' '))}</span>` : ''),
-  `<span class="q">${esc(e.text)}</span>` + (e.reply ? `<span class="a">→ ${esc(e.reply)}</span>` : ''))), 3) + '</section>';
-
 // 가게 구조 (11/26): who writes in, what answers in code, what the model decides, the tools by role and their rights
 function structure(d) {
   const s = d.structure;
@@ -144,15 +135,14 @@ function structure(d) {
     + `${flow}${groups}<div class="note">회색 칩은 최근 24시간 안 쓴 도구 · "응대"는 손님 메시지를 직접 받는 도구 · "지갑"은 서명·송금 권한</div>${team}</details></section>`;
 }
 
-// phone: one column in this order; landscape (owner's layout, 11/24): alerts | tools, then moves tall on the left
-// beside the app messages over Claude's questions
 let data = null, lastAt = 0;
 function draw(d) {
   const main = $('main');
   if (main.contains(document.activeElement) && document.activeElement !== main && lastAt) return;   // not under a finger
   const open = [...main.querySelectorAll('details[open]')].map(x => x.id);
-  main.innerHTML = `<div class="top">${hero(d)}${stats(d)}</div><div class="lower">${alerts(d)}${moves(d)}${tools(d)}${said(d)}${asked(d)}</div>${structure(d)}`;
+  main.innerHTML = `<div class="top">${hero(d)}${stats(d)}</div><section class="panel"><details class="struct" id="ticket-board"><summary><strong>티켓 보드</strong><span class="badge" id="boardbadge" hidden></span></summary><a class="btn board-link" href="/board.html">보드 열기</a></details></section>${structure(d)}<div class="lower">${alerts(d)}${tools(d)}${moves(d)}</div>`;
   open.forEach(id => { const e = document.getElementById(id); if (e) e.open = true; });
+  window.appShell?.updateBadge();
   main.dataset.ts = d.at;
   lastAt = d.at;
   chart(); caps(); cans(); if (full.open) fill(full.dataset.key);
@@ -234,6 +224,6 @@ document.fonts?.ready.then(() => { caps(); cans(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 load(); setInterval(load, 15000); setInterval(status, 5000);
 </script>
-<script src="/shell.js?v=4"></script>
+<script src="/shell.js?v=5"></script>
 </body>
 </html>
