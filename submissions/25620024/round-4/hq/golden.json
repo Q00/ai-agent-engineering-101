@@ -1335,6 +1335,43 @@
      "김철수·이영희님"
     ]
    }
+  },
+  {
+   "id": "own-reservation-first",
+   "note": "11-29 19:28 김민수: 같은 손님이 새 대화에서 방금 견적받은 상품을 사러 옴(1/2)",
+   "from": "golden-same-buyer",
+   "text": "계란이랑 요거트 있나요? 가격 알려 주세요.",
+   "model": {
+    "want": [
+     "계란",
+     "요거트"
+    ]
+   },
+   "expect": {
+    "item": [
+     "Gab7c8b3d"
+    ]
+   }
+  },
+  {
+   "id": "own-reservation-second",
+   "note": "(2/2) 자기 예약은 자기에게 보여야 함: 요거트 결제서",
+   "from": "golden-same-buyer",
+   "same_world": true,
+   "text": "요거트도 살게요. 그 상품 결제서를 보내 주세요.",
+   "model": {
+    "want": [
+     "요거트"
+    ]
+   },
+   "expect": {
+    "item": [
+     "G5e1cf31d"
+    ],
+    "reply_not": [
+     "재고에 없습니다"
+    ]
+   }
   }
  ],
  "seed": {
