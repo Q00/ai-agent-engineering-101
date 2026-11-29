@@ -221,7 +221,7 @@ def main():
         "Where visitors went (hq/funnel.py, code: each visit followed for an hour to our sale, another shop's sale or none, with a reason): "
         + funnel_block + "\n"
         "Use it this way: one proposal, at most, aims at the first leak in 'leaks' and names that leak in its proposal text, with a check "
-        "metric of the f_ kind that leak moves. The reasons that read '글: …' are what a customer's post mentioned, not why they bought: "
+        "metric of the f_ kind that leak moves. The reasons that read '구매 글: …' or '그 가게 글: …' are what a customer's post mentioned, not why they bought: "
         "never use them alone as evidence; the leak names (품목 없음, 우리 품목 품절, 견적 후 이탈, 남이 더 쌈, 견적 못 줌, 결제 실패) are the facts. "
         f"Do not propose again what was reverted in the last 24 hours (metrics reverted: {sorted(x for x in reverted if x)}); if the first leak's "
         "fix was reverted twice, aim at the second. Money rules stay as they are.")

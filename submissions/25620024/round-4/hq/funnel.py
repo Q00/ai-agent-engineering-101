@@ -132,7 +132,7 @@ def analyse(visits, led, posts, names, ours, t0, t1):
         about_us = [p for p in pp if p["us"]]
         row = {"who": v["from"], "s1": s1, "posts": [p["id"] for p in pp]}
         if mine:
-            row.update(s2="우리 구매", s3="글: " + first_why(about_us) if about_us else "글 없음")
+            row.update(s2="우리 구매", s3="구매 글: " + first_why(about_us) if about_us else "구매 글 없음")
             split = [p[2][:24] for p in other if p[2] != "(봉인)"]
             if split: row["split"] = split                           # bought here and, in the same hour, something else elsewhere
         else:
@@ -152,7 +152,7 @@ def analyse(visits, led, posts, names, ours, t0, t1):
             row.update(s2="다른 가게" if other else "구매 없음", s3=s3)
             if other:
                 op = [p for p in pp if p not in about_us]
-                row.update(s4=shop_name(other[0][1]), s5="글: " + first_why(op) if op else "글 없음",
+                row.update(s4=shop_name(other[0][1]), s5="그 가게 글: " + first_why(op) if op else "그 가게 글 없음",   # distinct from s3: one name = one Sankey node
                            bought=[p[2][:24] for p in other])
         rows.append(row)
         links[(row["s1"], row["s2"])] += 1; links[(row["s2"], row["s3"])] += 1
@@ -268,9 +268,10 @@ def selftest():
     r = analyse(V, L, [slim_post(p) for p in P], {R: "라이벌"}, {O}, 0, 1000)
     s = {x[0] + ">" + x[1]: x[2] for x in r["links"]}
     assert s["전부 견적>우리 구매"] == 1 and s["없음>다른 가게"] == 2, s
-    assert s["다른 가게>남이 더 쌈"] == 1 and s["남이 더 쌈>라이벌"] == 1 and s["라이벌>글: 가격"] == 1, s
+    assert s["다른 가게>남이 더 쌈"] == 1 and s["남이 더 쌈>라이벌"] == 1 and s["라이벌>그 가게 글: 가격"] == 1, s
     assert s["다른 가게>품목 없음"] == 2, s                          # tofu at a rival; e's sealed purchase (item unknown)
     assert s.get("구매 없음>견적 못 줌") == 1 and s.get("구매 없음>견적 후 이탈") == 1, s
+    assert all(b.startswith("구매 글") for a, b, _ in r["links"] if a == "우리 구매"), r["links"]   # s3 of a purchase never shares a name with an s5
     assert s["다른 가게>다른 품목 따로 삼"] == 1 and r["metrics"]["f_other_item"] == 1, s     # g: asked eggs, bought kimchi
     assert r["metrics"]["f_split_loss"] == 1 and r["detail"]["split_items"] == [("실큰두부", 1)], r   # a: eggs here, tofu there
     assert r["metrics"]["f_visits"] == 7 and r["metrics"]["f_buy_rate"] == round(1 / 7, 3), r["metrics"]
