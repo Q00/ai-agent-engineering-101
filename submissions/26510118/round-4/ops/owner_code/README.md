@@ -129,3 +129,19 @@ Deployed 11/29: spec v3.4 (34defbe8) and the eleven owner_code files went to the
 message was sent at 08:15:46. The agent forged `shop_core_b3` at 08:15 (fd17bcc8), the v18.1 loader at 08:16:18 after
 checking that no checkout lock was open (2f39e2f3, test 5f26e66b), and `shop_supply` v7 at 08:17:29 (5f3dc561, test
 c6b58860), all byte-identical to these files.
+
+## v18.2: five small fixes, 11/29 13:20 (the user's go after the morning report)
+
+`make_v182.py` checks `shop_core_a` (0eb031e2) and `shop_core_b3` (fd17bcc8) and writes `shop_core_b4` (b3 with the
+changes made in place) and the loader; the v18.1 loader and test are kept as `shop_response_v181loader.logic.py` /
+`shop_response_v181.test.py`. Changes: a returning customer's refund-status question (12:09 "347,850원 환불이
+처리됐는지") is deferred, and payment or transaction hashes count as a purchase sign; "X나 Y 말고" excludes X ("말고도"
+does not); '본체' with computer words reads as 컴퓨터 (12:42 and 13:09 a PC customer heard "no stock" and "which item?");
+phones and laptops get "the catalog has only accessories, no shop can sell the body" (the catalog has no phone body at
+10만 or more and no laptop body); 텔레비전 and 티비 read as tv. Two first drafts were narrowed after replay: '본체' alone
+sold the PC to a tablet seeker, and '기존 매트리스' (the customer's old mattress) counted as a purchase sign.
+Replay of 909 messages, v18.1 against v18.2 with the PC and TV in the stock snapshot: checkouts 134 and 134, errors 0,
+6 decision changes (3 refund-status deferrals, 3 negations), 146 reply-only (144 phone or laptop answers, 2 PC follow-ups).
+
+Also on 11/29: `shop_fee_refund_once.*` (spec v3.6), the one-off 3,688 fee difference to 김창규-4237's paying wallet
+for o-a55d4a1d30f0, sent 13:04 by the agent (0x1213aeb6…, chain status success).
