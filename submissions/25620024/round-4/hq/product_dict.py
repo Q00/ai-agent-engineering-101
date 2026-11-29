@@ -117,7 +117,11 @@ def carried(d, word):
     have = [f for f in a["families"] if f in d["families"]]
     if have: return d["families"][have[0]]["kind"]
     if a["groups"] or any(f in d["groups"] for f in a["families"]): return "kind"   # 티슈: no product by that name, a category with one
-    return "kind" if a["groups"] else None
+    if a["families"]: return None                           # a word we know that no product of the market carries
+    # nothing known: refuse only when the customer named a thing. '10~15구 정도 제품' names a size, not a product (11-29 10:00:
+    # it was answered 'the market does not carry it' while eggs were the subject of the message).
+    filler = {"정도", "제품", "짜리", "소량", "포장", "소포장", "개입", "안팎", "내외", "상품", "이상", "이하", "미만", "묶음", "낱개", "작은", "용량"}
+    return None if [t for t in re.findall(r"[가-힣]{2,}", str(word)) if t not in PLAIN and t not in filler] else "kind"
 
 
 def sku_of(d, shelf_name):
