@@ -1044,6 +1044,21 @@
      "들여올 수 없습니다"
     ]
    }
+  },
+  {
+   "id": "missing-catalog-name-not-refused",
+   "text": "즉석밥 찾습니다. 햇반 윤기가득 쌀밥 210g x12개나 드립백 커피 있나요?",
+   "model": {
+    "missing": [
+     "햇반 윤기가득 쌀밥 210g x12개",
+     "드립백"
+    ]
+   },
+   "expect": {
+    "reply_not": [
+     "들여올 수 없습니다"
+    ]
+   }
   }
  ],
  "seed": {
@@ -1190,6 +1205,22 @@
     "category": "식품>수산>가공/조리 생선",
     "list_price": 9900,
     "shelf_hours": 24
+   },
+   {
+    "sku": "G072b8d5d",
+    "name": "햇반 윤기가득 쌀밥 210g x12개",
+    "kind": "food",
+    "category": "식품>즉석>즉석밥",
+    "list_price": 15900,
+    "shelf_hours": 720
+   },
+   {
+    "sku": "Gaaaa0006",
+    "name": "[쟈뎅] 로스티크 클래스 드립백 에티오피아 7P x 2개",
+    "kind": "food",
+    "category": "식품>커피/차>커피",
+    "list_price": 9900,
+    "shelf_hours": 720
    }
   ]
  }

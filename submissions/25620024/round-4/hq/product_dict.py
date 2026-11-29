@@ -68,7 +68,9 @@ def build(root, market="https://market.ourolabs.ai", catalog=None):
     for f in by_fam: by_fam[f].sort(key=lambda s: (-skus[s]["sold_6h"], skus[s]["list_price"] or 0))
     out = {"updated_at": int(time.time()), "n": len(skus), "by": "hq/product_dict.py from /api/catalog (code); family words and aliases are HQ's lists",
            "families": {f: {"kind": skus[v[0]]["kind"], "n": len(v), "skus": v[:12]} for f, v in by_fam.items()},
-           "groups": {g: len(v) for g, v in groups.items()}, "alias": alias, "known": sorted(set(fams) | set(alias)), "skus": skus}
+           "groups": {g: len(v) for g, v in groups.items()},
+           # every word of every product name with its kind, for a word that is in no family list (햇반, 원두, 드립백, 종합비타민)
+           "name_words": {w: v["kind"] for v in skus.values() for w in re.findall(r"[가-힣A-Za-z]{2,}", v["name"])}, "alias": alias, "known": sorted(set(fams) | set(alias)), "skus": skus}
     (Path(root) / "data" / "product_dict.json").write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
     return out
 
@@ -121,6 +123,14 @@ def carried(d, word):
     # nothing known: refuse only when the customer named a thing. '10~15구 정도 제품' names a size, not a product (11-29 10:00:
     # it was answered 'the market does not carry it' while eggs were the subject of the message).
     filler = {"정도", "제품", "짜리", "소량", "포장", "소포장", "개입", "안팎", "내외", "상품", "이상", "이하", "미만", "묶음", "낱개", "작은", "용량"}
+    # 11-29 10:46-11:24: 햇반, 원두, 드립백, 종합비타민 were answered 'the market does not carry it' though the catalog has them.
+    # The head noun (the last word, Korean puts it last) is looked up among all product-name words, exactly or as a word's end.
+    toks = [t for t in re.findall(r"[가-힣A-Za-z]{2,}", str(word)) if t not in PLAIN and t not in filler]
+    nw = d.get("name_words") or {}
+    if toks:
+        head = toks[-1]
+        k = nw.get(head) or next((kd for w, kd in nw.items() if len(head) >= 2 and w.endswith(head)), None)
+        if k: return k
     return None if [t for t in re.findall(r"[가-힣]{2,}", str(word)) if t not in PLAIN and t not in filler] else "kind"
 
 
@@ -154,7 +164,10 @@ def shadow(root, now=None, market="https://market.ourolabs.ai"):
         ms = [(str(m), carried(d, m)) for m in v.get("missing") or []]
         if ms:
             r["missing"] = ms
-            if ("들여올 수 없습니다" in said and any(k for _, k in ms)) or ("찾는 분이 많으면" in said and not any(k == "food" for _, k in ms)): r["differs"] = True
+            for ln in said.split("\n"):                       # line by line: 'a, b: <what we said about a and b>'
+                names = ln.split(":")[0]
+                for m, k in ms:
+                    if m in names and (("들여올 수 없습니다" in ln and k) or ("찾는 분이 많으면" in ln and k != "food")): r["differs"] = True
         if "dict" in r or ms: rows.append(r)
     if rows:
         with open(root / "hq" / "dict_shadow.jsonl", "a", encoding="utf-8") as f: f.write("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
