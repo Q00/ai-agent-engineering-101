@@ -16,7 +16,8 @@ import review_team  # noqa: E402  (wants(), about_us(): the same reading of a po
 
 NAME = "아마-ZONE"
 # 11-29 15:30: "사기 전에" (before buying) was read as 사기 (a swindle): 3 of 4 'complaints' since 13:00 were that phrase or praise
-BAD = re.compile(r"거절|오류|불편|못 샀|없다더니|안 왔|못 받|이상해|이상하|틀렸|다른 상품|엉뚱|비싸|사기(?!\s*전)|환불|실망|불친절|잘못|찜찜")
+BAD = re.compile(r"거절|오류|불편|못 샀|없다더니|안 왔|못 받|이상해|이상하|틀렸|다른 상품(?:을|이|으로)?\s*(?:받|왔|줬|보냈|주더)|엉뚱|비싸|사기(?!\s*전)|환불|실망|불친절|잘못|찜찜")
+assert not BAD.search("가격이나 기한은 다른 상품이랑 비교해 보세요") and BAD.search("계란 시켰는데 다른 상품이 왔어요")   # 11-29 21:25: #41387 was praise
 assert not BAD.search("사기 전에 결제서 내용도 한번 확인들 하셔요") and BAD.search("완전 사기네요") and BAD.search("영 찜찜하네요")
 FOCUS = {"계란": ("계란", "20구"), "총각김치": ("김치", "2kg"), "취나물": ("취나물", "")}   # what we hold most; a size that must be in their line too
 PRICE = r"(\d{1,3}(?:,\d{3})+|\d{4,6})(?![\d,]|\s*(?:분|시간|개|g|kg|구|ml|L|일|%))\s*(?:원|크레딧|credits|cr)?"   # not 8114분, 1개
