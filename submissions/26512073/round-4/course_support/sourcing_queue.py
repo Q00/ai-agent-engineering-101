@@ -6,11 +6,53 @@ from pathlib import Path
 import re
 import threading
 import time
+import unicodedata
 
 SKU = re.compile(r'\bG[0-9a-f]{8}\b', re.I)
 ACTIVE = {'awaiting_customer', 'needs_identification', 'inquiry', 'needs_source', 'waiting_wholesale', 'quoted', 'needs_confirmation', 'verifying_inventory', 'purchased', 'stock_reserved', 'purchase_uncertain'}
 _LOCKS = {}
 _LOCKS_GUARD = threading.Lock()
+
+# Conservative checks for the product types seen in our inquiries. Unknown or
+# ambiguous types need an exact SKU/model/name, not a guessed semantic match.
+PRODUCT_TYPES = {
+    'shoes': ('농구화','운동화','신발','basketball shoe','sneaker','shoes'),
+    'monitor': ('모니터','monitor'),
+    'computer': ('컴퓨터','데스크톱','데스크탑','조립pc','본체','desktop','computer','gaming pc'),
+    'refrigerator': ('냉장고','refrigerator','fridge'),
+    'rice_cooker': ('밥솥','rice cooker'),
+    'washing_machine': ('세탁기','washing machine','washer'),
+    'dryer': ('건조기','dryer'),
+    'phone': ('휴대전화','휴대폰','스마트폰','smartphone','mobile phone'),
+}
+
+def compact(text):
+    return ''.join(c for c in unicodedata.normalize('NFKC',str(text)).casefold() if c.isalnum())
+
+def validate_product_match(request, candidate):
+    original=request.get('original_request') or (request.get('messages') or [{}])[0].get('text','')
+    sku=candidate.get('sku')
+    explicit={'G'+s[1:].lower() for s in SKU.findall(original)}
+    if explicit:
+        if sku not in explicit:raise ValueError('Product mismatch: selected SKU differs from original customer SKU')
+        return 'exact customer SKU'
+    name=str(candidate.get('name') or '')
+    requested={kind for kind,terms in PRODUCT_TYPES.items() if any(compact(t) in compact(original) for t in terms)}
+    offered={kind for kind,terms in PRODUCT_TYPES.items() if any(compact(t) in compact(name) for t in terms)}
+    # Computer-related wording must not turn a monitor request into a desktop.
+    if 'monitor' in requested:requested.discard('computer')
+    if 'monitor' in offered:offered.discard('computer')
+    if requested and (len(requested)!=1 or offered!=requested):
+        raise ValueError('Product mismatch or ambiguity: candidate type does not match the original customer request; ask the customer, do not bind or buy')
+    models=[m for m in re.findall(r'\b(?=[a-z0-9-]*[a-z])(?=[a-z0-9-]*\d)[a-z0-9-]{5,}\b',original.casefold())
+            if not re.fullmatch(r'\d+(?:ml|kg|gb|tb|hz|inch)',m)]
+    name_tokens={compact(t) for t in re.findall(r'[a-z0-9-]+',name.casefold())}
+    if models and not all(compact(m) in name_tokens for m in models):
+        raise ValueError('Product mismatch: exact customer model number is absent from candidate')
+    if requested:return 'customer product type and any explicit model matched'
+    if models:return 'exact customer model matched'
+    if len(compact(name))>=6 and compact(name) in compact(original):return 'exact catalog name in customer request'
+    raise ValueError('Product match is uncertain; obtain an exact customer SKU/model/name instead of guessing')
 
 
 class SourcingQueue:
@@ -77,6 +119,7 @@ class SourcingQueue:
                     'id': request_id, 'sku': sku, 'customer': sender, 'customer_label': event.frm,
                     'task_id': event.task, 'created_at': time.time(),
                     'status': 'inquiry' if sku else 'needs_identification', 'messages': []})
+                request.setdefault('original_request',request['messages'][0]['text'] if request['messages'] else event.text[:2000])
                 request['last_customer_at'] = time.time()
                 request.pop('preparation_reminded_for',None)
                 request.pop('preparation_notified_for',None)
@@ -200,7 +243,9 @@ class SourcingQueue:
                         for r in ob['rows'] if r['sku'] == sku),None)
                 if candidate is None:
                     raise ValueError('Choose a SKU returned by market_snapshot catalog with this source_request_id')
-                request.update(sku=sku,status='awaiting_customer' if request['status']=='awaiting_customer' else 'inquiry',identified_product=candidate)
+                evidence=validate_product_match(request,candidate)
+                request.update(sku=sku,status='awaiting_customer' if request['status']=='awaiting_customer' else 'inquiry',identified_product=candidate,
+                               product_match_evidence=evidence)
                 self.save(state)
                 return request
             if action != 'update':
@@ -360,6 +405,13 @@ class SourcingQueue:
         records = [r for r in self.read()['requests'].values()
                    if (r.get('quote') or {}).get('quote') == quote.get('quote') and quote.get('quote')]
         for request in records:
+            candidate=request.get('identified_product') or {'sku':request['sku']}
+            validate_product_match(request,candidate)
+            for unit in request.get('quote',{}).get('units',[]):
+                if unit.get('sku')!=request['sku']:
+                    raise ValueError('Product mismatch: quoted unit SKU differs from the saved inquiry')
+                if unit.get('name'):
+                    validate_product_match(request,unit)
             if request['status'] in ('purchase_uncertain', 'verifying_inventory', 'purchased', 'stock_reserved', 'closed'):
                 raise ValueError('This quote already has a purchase outcome; reconcile or finalize without paying again')
             if not isinstance(request.get('agreed_terms'), str) or not request['agreed_terms'].strip():
@@ -381,9 +433,13 @@ class SourcingQueue:
         if selected:
             if not any(r['id'] == selected for r in eligible):
                 raise ValueError('Quote must match the selected active sourcing request and SKU')
+            request=records[selected]
+            validate_product_match(request,request.get('identified_product') or {'sku':request['sku']})
             return selected
         if len(eligible) > 1:
             raise ValueError('Multiple customers requested this SKU; supply source_request_id to keep their terms separate')
+        if eligible:
+            validate_product_match(eligible[0],eligible[0].get('identified_product') or {'sku':eligible[0]['sku']})
         return eligible[0]['id'] if eligible else None
 
     def preflight_checkout(self, args):
@@ -395,6 +451,7 @@ class SourcingQueue:
                 raise ValueError('Select an active, unreserved sourcing request for checkout')
             if args.get('sku') and request['sku'] != args['sku']:
                 raise ValueError('Checkout SKU does not match sourcing request')
+            validate_product_match(request,request.get('identified_product') or {'sku':request['sku']})
             return selected
         unit = args.get('unit')
         if isinstance(unit, dict): unit = unit.get('unit') or unit.get('id')
@@ -404,6 +461,8 @@ class SourcingQueue:
                             r['status'] in ACTIVE and r['status'] not in ('purchase_uncertain','stock_reserved')]
         if len(eligible)>1:
             raise ValueError('Multiple inquiries match checkout; supply source_request_id')
+        if eligible:
+            validate_product_match(eligible[0],eligible[0].get('identified_product') or {'sku':eligible[0]['sku']})
         return eligible[0]['id'] if eligible else None
 
     def checkout_issued(self, request_id, result):

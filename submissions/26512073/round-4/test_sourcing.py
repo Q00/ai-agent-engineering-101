@@ -12,7 +12,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT/'course_support'))
 import agent_kit as kit
-from sourcing_queue import SourcingQueue
+from sourcing_queue import SourcingQueue, validate_product_match
 
 
 class SourcingTests(unittest.TestCase):
@@ -29,6 +29,45 @@ class SourcingTests(unittest.TestCase):
         response={'quote':'q1','total':1000,'expires_in':120,'units':[{'unit':'new-unit','sku':'G12345678'}]}
         self.queue.observed_tool('wholesale_quote',{'sku':'G12345678'}, {'ok':True,'result':{'status':402,'data':response}})
         return response
+
+    def test_shoe_customer_cannot_be_bound_to_a_desktop_pc(self):
+        original='야외 농구할 때 신을 쿠션 좋은 농구화를 찾고 있어요.'
+        event=kit.Event('a2a','buyer',original,task='shoe-customer')
+        rid=self.queue.capture(event)[0]
+        pc={'sku':'G9718023b','name':'라이젠5 7500F RTX5060Ti 조립PC 게이밍 컴퓨터 데스크톱 P609'}
+        self.queue.observed_tool('market_snapshot',{'kind':'catalog','source_request_id':rid,'match':'컴퓨터'},
+            {'ok':True,'result':{'status':200,'data':[pc]}})
+        with self.assertRaisesRegex(ValueError,'Product mismatch'):
+            self.queue.preflight_quote({'sku':pc['sku'],'source_request_id':rid})
+        self.assertIsNone(self.queue.read()['requests'][rid]['sku'])
+        self.assertEqual(self.queue.read()['requests'][rid]['original_request'],original)
+
+    def test_monitor_requires_the_customers_exact_model(self):
+        request={'original_request':'LG G4 27G411BW 27인치 모니터를 찾고 있습니다.'}
+        self.assertIn('matched',validate_product_match(request,{'sku':'G58b20aad','name':'LG G4 27G411BW 모니터'}))
+        with self.assertRaisesRegex(ValueError,'model number'):
+            validate_product_match(request,{'sku':'G11111111','name':'LG 27GR75Q 모니터'})
+        with self.assertRaisesRegex(ValueError,'model number'):
+            validate_product_match(request,{'sku':'G11111111','name':'LG 27G411BWX 모니터'})
+
+    def test_already_saved_wrong_binding_is_blocked_before_quote_and_purchase(self):
+        event=kit.Event('a2a','buyer','Need basketball shoes',task='old-bug')
+        rid=self.queue.capture(event)[0]
+        state=self.queue.read();request=state['requests'][rid]
+        request.update(sku='G9718023b',status='quoted',identified_product={'sku':'G9718023b','name':'Desktop computer'},
+            quote={'quote':'bad-old-quote','expires_in':120},quoted_at=9999999999,agreed_terms='Legacy text')
+        self.queue.save(state)
+        with self.assertRaisesRegex(ValueError,'Product mismatch'):
+            self.queue.preflight_quote({'sku':'G9718023b','source_request_id':rid})
+        with self.assertRaisesRegex(ValueError,'Product mismatch'):
+            self.queue.preflight_buy({'response':{'quote':'bad-old-quote'}})
+        with self.assertRaisesRegex(ValueError,'Product mismatch'):
+            self.queue.preflight_checkout({'source_request_id':rid,'sku':'G9718023b'})
+
+    def test_unknown_product_is_not_silently_treated_as_a_match(self):
+        with self.assertRaisesRegex(ValueError,'uncertain'):
+            validate_product_match({'original_request':'Please find something suitable'},
+                                   {'sku':'G9718023b','name':'Desktop computer'})
 
     def test_missing_sku_is_queued_while_unrelated_food_is_in_stock(self):
         self.queue.inventory([{'unit':'food','sku':'G99999999','kind':'food','expires_at':9999999999}],set(),
