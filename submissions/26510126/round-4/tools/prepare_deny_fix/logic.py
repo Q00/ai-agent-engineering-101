@@ -1,3 +1,13 @@
 from pathlib import Path
-def run(args,kit):
- p=Path('tools/customer_handler/logic.py').read_text();p=p.replace('|소량|안팎|이상','|소량|이상');needle=" if re.search(r'안\\s*(?:사|살|삽|원)|아니|않|못\\s*(?:사|살)',text)";assert needle in p;p=p.replace(needle," if re.search(r'\\d+(?:\\.\\d+)?\\s*(?:kg|g|구|입|미)\\s*안팎',text,re.I):\n  deny=re.search(r'결제서[^.!?]{0,30}(보류|금지|발급하지|보내지|불필요|필요\\s*없|알려주세요)|말고|제외|거부|대체|작은|작게|이상|이하|미만|초과|일치|확인\\s*필수|\\d+\\s*[~～-]\\s*\\d+|신선|냉장|냉동|보관\\s*상태',text,re.I)\n"+needle);Path('test_handler_choice_logic.py').write_text(p);Path('test_handler_choice_test.py').write_text(Path('tools/customer_handler/test.py').read_text());return {'ok':True}
+
+def run(args, kit):
+    source = Path('tools/customer_handler/logic.py').read_text(encoding='utf-8')
+    anchor = ' text=matchtext\n asked='
+    assert source.count(anchor) == 1
+    source = source.replace(anchor, " text=re.sub(r'(?:전에|지난번에)\\s+[^.!?]{0,100}?(?:없다고|없다)\\s*(?:하셨는데|하셨지요|하셨죠)[,.]?\\s*', '', matchtext)\n asked=")
+    source = source.replace('|작은|작게|소량|', '|작은|작게|').replace('|작은|작게|이상|', '|작은|작게|이상|')
+    # Preserve the ambiguity gate when the current request asks for a different item.
+    Path('test_handler_choice_logic.py').write_text(source, encoding='utf-8')
+    test_source = Path('tools/customer_handler/test.py').read_text(encoding='utf-8')
+    Path('test_handler_choice_test.py').write_text(test_source, encoding='utf-8')
+    return {'prepared': True}

@@ -1,9 +1,9 @@
 name: refresh_card
-description: 현재 카드의 결제서 안내를 정보전용 현행 핸들러에 맞춰 수정한다.
+description: 카드 설명을 현행 서명판 customer_handler에 맞게 고쳐 card.json에 쓴다. 인자 없음.
 permission:
   write: [card.json]
   timeout: 10
 logic: logic.py
 test: test.py
-version: 8
-replaces: refresh_card@7
+version: 9
+replaces: refresh_card@8

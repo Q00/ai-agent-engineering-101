@@ -1,2 +1,2 @@
-def test(run,kit):
- assert run({},kit)['ok']
+def test(run, kit):
+    assert run({}, kit)['prepared']
