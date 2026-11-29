@@ -265,4 +265,11 @@ def test(run, kit):
     rv4 = run({"text": "사장님, 세탁세제 재고 있나요? 있으면 상품명, 용량, 가격과 실제 등급 알려주세요", "_sim": sv, "_now": now}, kit)
     assert not rv4.get("data") and "LG 싸이킹 청소기(A등급" not in rv4["reply"], rv4                  # 11-29 16:20: '용량' matched 대용량과자, three detergent asks got 고구마스틱
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    st = {"units": [{"unit": "t1", "sku": "T", "name": "정식수입 사토노유키 실큰두부 300g 1팩 상온보관", "cost": 2700, "grade": "C", "expires_at": now + 11 * 3600,
+                     "_cat": "식품>김치/반찬/즉석요리>즉석조리식품"}], "catalog": {"T": 5000}, "cats": {"T": "식품>김치/반찬/즉석요리>즉석조리식품"}}
+    rt = run({"text": "아버지와 둘이 먹을 즉석 청국장이나 된장찌개, 떡볶이와 꼬마김밥, 그리고 김을 찾습니다", "_sim": st, "_now": now}, kit)
+    assert not rt.get("data"), rt                                                # 11-29 20:25: '즉석' matched the tofu's catalog category
+    rt2 = run({"text": "두부는 찾는 품목이 아니라서 구매하지 않겠습니다. 김 있나요?", "_sim": st, "_now": now}, kit)
+    assert not rt2.get("data"), rt2                                              # the customer declined tofu three times and got it three times
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     return {"tonight": r["reply"][:80], "weekend_price": r2["data"]["price"]}
