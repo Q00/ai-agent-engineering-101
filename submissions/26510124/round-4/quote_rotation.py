@@ -20,13 +20,21 @@ def replaceable(root,context,now):
     try:
         saved=read(root/'state/shop/supply_quote.json')
         quote=context['purchase_handoff']['quote']
-        evaluated=read(root/'.local/shop-flow.json')['evaluation']
+        from strategy.purchase_quality import check
+        quality = check(context['purchase_handoff'], now)
+        if quality['status'] == 'rejected':
+            evaluated = {'quote':quote['response']['quote'],'at':quote['observed_at'],
+                         'source':'harness_purchase_quality',
+                         'result':{'status':quality['status'],'reason':quality['reason']}}
+        else:
+            evaluated=read(root/'.local/shop-flow.json')['evaluation']
         qid=saved['response']['quote']
         if (saved['status']!='quoted' or saved['http_status']!=402
                 or saved['response']!=quote['response'] or saved['sku']!=quote['sku']
                 or saved['observed_at']!=quote['observed_at']
                 or evaluated['quote']!=qid or evaluated['result']['status']!='rejected'
-                or evaluated['result']['reason'] not in BUSINESS_REJECTIONS
+                or (quality['status']!='rejected'
+                    and evaluated['result']['reason'] not in BUSINESS_REJECTIONS)
                 or not saved['observed_at']<=evaluated['at']<=now):return None
         e=context['purchase_handoff']['evidence']
         if (context['workflow']['restock_allowed'] is not True

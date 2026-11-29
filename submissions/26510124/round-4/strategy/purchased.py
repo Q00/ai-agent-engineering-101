@@ -37,6 +37,8 @@ def preparation_rejection(row):
         reasons.update((PLAN_UNAVAILABLE, PLAN_TARGET_DENIED))
         from strategy.validation_batch import BATCH_BLOCKS
         reasons.update(BATCH_BLOCKS)
+        from strategy.purchase_quality import QUALITY_CODES
+        reasons.update('Purchase blocked by local policy: '+code for code in QUALITY_CODES)
     return any(value == {'ok': False, 'error': reason} for reason in reasons)
 
 

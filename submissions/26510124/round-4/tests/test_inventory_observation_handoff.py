@@ -115,7 +115,7 @@ class ObservationHandoffTests(unittest.TestCase):
         with patch('shop_flow.time.time',return_value=2000):
             self.flow.feedback('shop_quote_evaluate',{'ok':True,'result':{'status':'rejected','reason':'stale_snapshot'}})
         c=context(2000);c['purchase_handoff']['quote']={'sku':'eggs','qty':1,
-            'response':{'quote':'q1'},'remaining_seconds':100,'evaluation_quote':None}
+            'response':{'quote':'q1','units':[{'grade':'B','kind':'goods'}]},'remaining_seconds':100,'evaluation_quote':None}
         state=self.flow.state(2000)
         self.assertNotIn('eggs',state.get('rejections',{}))
         self.assertEqual(self.flow.plan(c,self.prep,state,2001)['action'],'shop_evidence')

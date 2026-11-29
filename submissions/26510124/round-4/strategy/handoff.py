@@ -23,7 +23,9 @@ def saved_quote(root, data, chain):
         qty = record['qty']; sku = record['sku']; units = q['units']
         if type(qty) is not int or qty < 1 or not isinstance(sku, str): return None
         if not isinstance(units, list) or len(units) != qty: return None
-        if any(u.get('sku') != sku or u.get('grade') not in ('A', 'B', 'C')
+        # Preserve an otherwise valid quote even when its quality must be rejected.
+        # Payment admission independently checks every actual unit.
+        if any(not isinstance(u,dict) or u.get('sku') != sku
                or type(u.get('cost')) is not int or u['cost'] <= 0 for u in units): return None
         if any(type(q.get(k)) is not int or q[k] < 0 for k in ('goods', 'storage', 'forum_fees', 'total')):
             return None
@@ -53,7 +55,7 @@ def current_quote(data, now):
 
 def execution_context(data, now):
     if not isinstance(data, dict): return {'schema': 1, 'evidence': None, 'quote': None}
-    fields = ('round', 'source', 'observed_at', 'money', 'service', 'launch', 'fees', 'rules', 'bootstrap')
+    fields = ('round', 'source', 'observed_at', 'money', 'service', 'launch', 'fees', 'rules', 'bootstrap', 'market_clock')
     return {'schema': 1, 'checked_at': now,
             'evidence': {k: deepcopy(data[k]) for k in fields if k in data},
             'quote': current_quote(data, now)}
@@ -70,7 +72,11 @@ When paying this quote, do NOT POST {sku,qty} again. Check matching requested SK
 quote ID using purchase_handoff.quote.evaluation_quote == purchase_handoff.quote.response.quote.
 The compact purchase_handoff.evidence deliberately has NO catalog. Reading evidence.catalog for
 estimate_basis will always fail in production, even if a model-authored fixture invents that field.
-NEVER BUY any unit whose actual quote units[*].grade is null, missing, empty or not A/B/C.
+NEVER BUY any unit whose actual quote units[*].grade is not A or B (including C/null/missing).
+For food require a known actual units[*].expires_at more than 24 hours after current MARKET time.
+Use evidence.market_clock (market_at + elapsed host seconds since local_at), never compare raw
+market expires_at to host time. The harness rechecks quality and this SAME payment at the signer.
+A rejected lot is not a tool defect; skip without transfer and consider another eligible SKU.
 Do not guess from product title, certificate, list price or past grade. Food certificate.grade may
 be null by schema; it cannot replace the mandatory current quote unit.grade. One unknown unit
 rejects the entire lot BEFORE payment. Also check units, recipient, data hash, wei, both budgets, and all

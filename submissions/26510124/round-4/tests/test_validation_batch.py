@@ -155,7 +155,7 @@ class ValidationBatchTests(unittest.TestCase):
     def test_new_plan_reopens_valuation_but_not_physical_failures_or_expired_quote(self):
         flow=ShopFlow(self.root);c=context(2000)
         c['analyst_plan']={'id':'new','at':1999,'targets':[self.target]}
-        c['purchase_handoff']['quote']={'sku':'eggs','response':{'quote':'q1'},'remaining_seconds':70}
+        c['purchase_handoff']['quote']={'sku':'eggs','qty':1,'response':{'quote':'q1','units':[{'grade':'B','kind':'goods'}]},'remaining_seconds':70}
         state={'calls':[],'quotes':[],'evaluation':{'at':1900,'quote':'q1','plan_id':'old',
             'result':{'status':'rejected','reason':'no_same_grade_public_sale'}}}
         self.assertEqual(flow.plan(c,{'stage':'ready'},state,2000)['action'],'shop_quote_evaluate')

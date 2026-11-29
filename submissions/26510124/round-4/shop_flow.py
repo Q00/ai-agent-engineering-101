@@ -274,6 +274,17 @@ class ShopFlow:
                 return {'wait':max(1,quote.get('remaining_seconds',0)+1),'reason':'Old quote outside current analyst plan; never pay'}
             if quote.get('remaining_seconds', 0) < 10:
                 return {'wait': 10, 'reason': 'Quote too close to expiry; never extend it.'}
+            from strategy.purchase_quality import check
+            quality = check(context['purchase_handoff'], now)
+            if quality['status'] == 'rejected':
+                from quote_rotation import replaceable
+                if replaceable(self.root,context,now):
+                    next_step=self.next_quote(context,state,now,exclude={quote['sku']})
+                    if next_step:return dict(next_step,reason=quality['reason']+'; skip unpaid lot and try next eligible SKU')
+                return {'wait':quote['remaining_seconds']+1,'reason':quality['reason']+'; never pay this lot'}
+            if quality['status'] == 'blocked':
+                return {'step':'recover_quote_observation','action':'shop_evidence','args':{},
+                        'reason':quality['reason']+'; refresh before any payment'}
             evaluated = state.get('evaluation', {})
             if evaluated.get('quote') == qid and evaluated.get('result', {}).get('status') == 'rejected':
                 if self.revised_plan(evaluated,analyst):

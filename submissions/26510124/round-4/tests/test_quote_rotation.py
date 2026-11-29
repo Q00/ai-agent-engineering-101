@@ -16,9 +16,9 @@ class RotationTests(unittest.TestCase):
         tmp=tempfile.TemporaryDirectory();self.addCleanup(tmp.cleanup);self.root=Path(tmp.name)
         self.c=context(2000);self.c['workflow']={'restock_allowed':True}
         self.q={'status':'quoted','http_status':402,'sku':'eggs','qty':1,'observed_at':1980,'expires_at':2100,
-                'response':{'quote':'q1','expires_in':120,'total':10000,'units':[{'sku':'eggs','grade':'B','cost':10000}]}}
+                'response':{'quote':'q1','expires_in':120,'total':10000,'units':[{'sku':'eggs','grade':'B','kind':'food','expires_at':200000,'cost':10000}]}}
         self.c['purchase_handoff']={'quote':dict(self.q,remaining_seconds=100,evaluation_quote=None),
-            'evidence':{'observed_at':1990,'service':{'checked_at':1990,'unresolved':[]},'money':{'pending_outgoing_wei':0}}}
+            'evidence':{'market_clock':{'local_at':1990,'market_at':1248},'observed_at':1990,'service':{'checked_at':1990,'unresolved':[]},'money':{'pending_outgoing_wei':0}}}
         self.state={'calls':[],'quotes':[{'at':1980,'sku':'eggs','window':'858'}],
                     'evaluation':{'quote':'q1','at':1995,'result':{'status':'rejected','reason':'nonpositive_profit'}},
                     'rejections':{'eggs':{'at':1995,'reason':'nonpositive_profit','window':'858'}}}
@@ -45,9 +45,27 @@ class RotationTests(unittest.TestCase):
         self.assertEqual(json.loads((self.root/'state/shop/purchases.json').read_text()),{})
         # A generated quote tool can now replace status=rejected; no forged payment or timeout clearance.
 
+    def test_hard_quality_filter_skips_without_evaluator_and_never_abandons_payment(self):
+        for change in ({'grade':'C'},{'grade':None},{'expires_at':1258+86400},{'expires_at':None}):
+            self.q['response']['units'][0].update(grade='B',expires_at=200000,**{})
+            self.q['response']['units'][0].update(change)
+            self.c['purchase_handoff']['quote']['response']=deepcopy(self.q['response'])
+            self.write('state/shop/supply_quote.json',self.q)
+            self.write('.local/shop-flow.json',{'calls':[],'quotes':[]})
+            move=ShopFlow(self.root).plan(self.c,self.prep,{'calls':[],'quotes':[]},2000)
+            self.assertEqual(move['action'],'shop_supply_quote');self.assertEqual(move['args']['sku'],'rice')
+            self.assertIsNone(prepare_replacement(self.root,self.c,'rice',2000))
+            archive=list((self.root/'.local/rejected-quotes').glob('*.json'))
+            self.assertEqual(len(archive),1)
+            self.assertEqual(json.loads(archive[0].read_text())['evaluation']['source'],'harness_purchase_quality')
+            archive[0].unlink()  # Synthetic fixture reset only.
+        self.write('state/shop/supply_quote.json',self.q)
+        self.write('state/shop/purchases.json',{'r':{'status':'paying','quote':'q1'}})
+        self.assertIsNone(replaceable(self.root,self.c,2000))
+
     def test_paid_uncertain_missing_or_mismatched_evidence_cannot_rotate(self):
         for case in ('pending','incident','stale','purchase','paid_quote','attempt','bad_journal','missing_journal',
-                     'wrong_quote','not_rejected','unknown_reason','requesting','uncertain'):
+                     'wrong_quote','not_rejected','unknown_reason','forged_quality_marker','requesting','uncertain'):
             with self.subTest(case=case):
                 c=deepcopy(self.c);q=deepcopy(self.q);state=deepcopy(self.state);purchases={}
                 journal=self.root/'.local/wallet-attempts.jsonl';journal.write_text('')
@@ -61,7 +79,8 @@ class RotationTests(unittest.TestCase):
                 if case=='missing_journal':journal.unlink()
                 if case=='wrong_quote':state['evaluation']['quote']='other'
                 if case=='not_rejected':state['evaluation']['result']['status']='evaluated'
-                if case=='unknown_reason':state['evaluation']['result']['reason']='stale_snapshot'
+                if case in ('unknown_reason','forged_quality_marker'):state['evaluation']['result']['reason']='stale_snapshot'
+                if case=='forged_quality_marker':state['evaluation']['source']='harness_purchase_quality'
                 if case in ('requesting','uncertain'):q['status']=case
                 self.write('state/shop/supply_quote.json',q);self.write('state/shop/purchases.json',purchases)
                 self.write('.local/shop-flow.json',state)

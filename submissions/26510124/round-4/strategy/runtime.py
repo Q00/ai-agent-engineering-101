@@ -424,6 +424,10 @@ def purchase_policy_problem(args, context):
         handoff = context.get('purchase_handoff')
         quote = handoff.get('quote') if isinstance(handoff, dict) else None
         if quote:
+            from strategy.purchase_quality import check
+            report = check(handoff, handoff.get('checked_at', time.time()))
+            if report['status'] != 'accepted':
+                raise ValueError(report['reason'])
             units=(quote.get('response') or {}).get('units')
             if (not isinstance(units,list) or not units or len(units)!=quote.get('qty')
                     or any(not isinstance(u,dict) or u.get('grade') not in ('A','B','C') for u in units)):

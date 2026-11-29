@@ -211,7 +211,9 @@ Only an explicit customer hold request may use reply args.hold_unit_id for a 180
 Never sign merely to reserve stock. No local timer revokes a signed checkout.
 The harness may archive and release an unpaid exclusive hold after 3 minutes of verified evidence;
 released_unpaid stock may be sold again. Never erase archived JWTs or claim they were revoked.
-NEVER BUY a wholesale lot with null/missing/unknown units[*].grade. Every actual unit must be A/B/C.
+NEVER BUY a wholesale lot with C/null/missing/unknown units[*].grade. Every actual unit must be A/B.
+For food, actual quote expiry must be known and MORE THAN 24 hours away in market time.
+A quality rejection is an unpaid skipped lot, not a broken tool; do not forge away this restriction.
 Never infer a missing current grade from catalog titles, certificates or earlier observations.
 Slow stock clearance terms are authoritative: retain normal margins before 24h; at 24–48h
 use the supplied holding-cost-recovery floor; after 48h (or food expiring within 2h) use the
@@ -315,11 +317,13 @@ statistics writes cannot lose another role's update.
                         stream.flush(); os.fsync(stream.fileno())
                 journal('started')
                 original_ctx = self.ctx
-                observer = (BudgetedSigner(original_ctx['signer'], limit) if limit is not None
+                observer = (BudgetedSigner(original_ctx['signer'], limit, args['_shop_policy']['purchase_handoff']) if limit is not None
                             else ObservedSigner(original_ctx['signer']))
                 self.ctx = dict(original_ctx, signer=observer)
                 try:
                     return super().run(name, mode, args=args, d=d)
+                except PermissionError as error:
+                    return {'ok':False,'error':str(error)}
                 finally:
                     self.ctx = original_ctx
                     # Only a revoked, audited capability proves no wallet use.
@@ -363,9 +367,22 @@ class AuditedSigner(BaseSigner):
             if cap: self.caps[cap]['operation_count'] = 0
             return cap
 
+    def grant_purchase(self, name, permission, seconds, handoff):
+        from strategy.purchase_quality import check
+        with self.audit_lock:
+            report = check(handoff, time.time())
+            if report['status'] != 'accepted': raise PermissionError(report['reason'])
+            cap = self.grant(name, permission, seconds)
+            self.caps[cap]['purchase_handoff'] = deepcopy(handoff)
+            return cap
+
     def do(self, request):
         with self.audit_lock:
             cap = self.caps.get(request.get('cap'))
+            if cap is not None and 'purchase_handoff' in cap and request.get('op') == 'pay':
+                from strategy.purchase_quality import payment_problem
+                problem = payment_problem(cap['purchase_handoff'], request, time.time())
+                if problem: raise PermissionError(problem)
             if cap is not None:
                 cap['operation_count'] += 1
             return super().do(request)
@@ -400,16 +417,26 @@ class BudgetedSigner(ObservedSigner):
     No keys, custom transfers, or replacement signer protocol. This bounds EACH
     transfer; idempotency and quote validation remain the generated tool's duty.
     """
-    def __init__(self, signer, limit):
+    def __init__(self, signer, limit, handoff=None):
         super().__init__(signer)
-        self.limit = limit
+        self.limit, self.handoff = limit, handoff
 
     def grant(self, name, permission, seconds):
         if type(self.limit) is not int or self.limit < 1:
             raise ValueError('positive purchase budget required')
         original = int(permission.get('pay_limit') or kit.DEFAULT_PAY_LIMIT)
         if original < 1: raise ValueError('positive declared pay_limit required')
-        return self.signer.grant(name, dict(permission, pay_limit=min(original, self.limit)), seconds)
+        narrowed = dict(permission, pay_limit=min(original, self.limit))
+        if self.handoff is not None:
+            if not isinstance(self.signer, AuditedSigner):
+                raise PermissionError('Purchase requires the audited quality gate')
+            try:
+                return self.signer.grant_purchase(name, narrowed, seconds, self.handoff)
+            except PermissionError:
+                # Admission rejected before a capability existed: no wallet use.
+                self.operation_count = 0
+                raise
+        return self.signer.grant(name, narrowed, seconds)
 
 class RoleToolbox:
     def __init__(self, shared, role):

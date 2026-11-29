@@ -70,7 +70,7 @@ class FlowTests(unittest.TestCase):
 
     def test_saved_quote_runs_recent_sales_evaluation_then_exact_purchase_without_waiting_for_window(self):
         c=context(2000);c['supply_timing']['open']=False
-        q={'sku':'eggs','qty':1,'response':{'quote':'q-1'},'remaining_seconds':100,'evaluation_quote':None}
+        q={'sku':'eggs','qty':1,'response':{'quote':'q-1','units':[{'grade':'B','kind':'goods'}]},'remaining_seconds':100,'evaluation_quote':None}
         c['purchase_handoff']['quote']=q
         state=self.flow.state(2000)
         self.assertEqual(self.flow.plan(c,self.prep,state,2000)['action'],'shop_recent_ledger')
@@ -82,9 +82,9 @@ class FlowTests(unittest.TestCase):
         self.assertEqual(result['args'],{'sku':'eggs','qty':1,'request_id':'flow-q-1'})
 
     def test_rejected_quote_not_replaced_and_uncertain_quote_not_retried(self):
-        self.file('state/shop/supply_quote.json',{'response':{'quote':'q-1'}})
+        self.file('state/shop/supply_quote.json',{'qty':1,'response':{'quote':'q-1','units':[{'grade':'B','kind':'goods'}]}})
         self.flow.feedback('shop_quote_evaluate',{'ok':True,'result':{'status':'rejected','reason':'food_shelf'}})
-        c=context(2000);c['purchase_handoff']['quote']={'response':{'quote':'q-1'},'remaining_seconds':80}
+        c=context(2000);c['purchase_handoff']['quote']={'qty':1,'response':{'quote':'q-1','units':[{'grade':'B','kind':'goods'}]},'remaining_seconds':80}
         result=self.flow.plan(c,self.prep,self.flow.state(2000),2000)
         self.assertIn('wait',result)
         c['purchase_handoff']['quote']=None

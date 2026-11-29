@@ -23,7 +23,7 @@ class HandoffTests(unittest.TestCase):
             'expected_net_profit_credits':10,'estimate_basis':{'quote':'fixture-q'}}
         record = {'status':'quoted','http_status':402,'sku':'a','qty':1,'observed_at':20010,
             'response':{'quote':'fixture-q','goods':300,'storage':0,'forum_fees':2,'total':302,
-                'expires_in':120,'units':[{'sku':'a','grade':'A','cost':300}],
+                'expires_in':120,'units':[{'sku':'a','grade':'A','kind':'goods','cost':300}],
                 'pay':{'to':'0x'+'3'*40,'wei':str(302*10**15),
                        'data':'0x'+hashlib.sha256(b'fixture-q').hexdigest()}}}
         self.write()
@@ -75,12 +75,13 @@ class HandoffTests(unittest.TestCase):
         for grade in (None,'','null','D'):
             changed=deepcopy(record);changed['response']['units'][0]['grade']=grade
             (self.state/'supply_quote.json').write_text(json.dumps(changed))
-            self.assertIsNone(json.loads(role_context(self.root,'shop',20020))['purchase_handoff']['quote'])
+            self.assertIsNotNone(json.loads(role_context(self.root,'shop',20020))['purchase_handoff']['quote'])
             malformed=deepcopy(good);malformed['purchase_handoff']['quote']['response']['units'][0]['grade']=grade
-            self.assertIn('Never buy null',purchase_policy_problem({'request_id':'r','sku':'a','qty':1},malformed))
+            self.assertIn('quality_grade',purchase_policy_problem({'request_id':'r','sku':'a','qty':1},malformed))
         changed=deepcopy(record);del changed['response']['units'][0]['grade']
         (self.state/'supply_quote.json').write_text(json.dumps(changed))
-        self.assertIsNone(json.loads(role_context(self.root,'shop',20020))['purchase_handoff']['quote'])
+        missing=json.loads(role_context(self.root,'shop',20020))
+        self.assertIn('quality_grade',purchase_policy_problem({'request_id':'r','sku':'a','qty':1},missing))
         valid=deepcopy(good);valid['purchase_handoff']['quote']['response']['units'][0]['cert']={'cert':{'grade':None}}
         self.assertIsNone(purchase_policy_problem({'request_id':'r','sku':'a','qty':1},valid))
 
