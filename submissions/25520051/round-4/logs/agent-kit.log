@@ -4937,3 +4937,47 @@
 12:45:21 [mind] sleeps 600 s: 상품 게시 완료 후 다음 운영 시점까지 대기합니다.
 12:52:19 [mind] answer_buyer | 주인의 지시에 따라 다른 조회 없이 answer_buyer를 한 번 실행합니다.
 12:52:21 [mind] sleeps 600 s: 구매자 응대를 마쳤습니다. 다음 확인 시점까지 대기합니다.
+12:58:57 [mind] post_clearance | 가게 주인의 지시에 따라 임박 특가 게시를 한 번 시도합니다. 429가 발생해도 재시도하지 않고 다음 턴에 잠들겠습니다.
+12:58:59 [mind] sleeps 600 s: 임박 특가 글 게시 완료. 다음 업무 확인을 위해 600초 대기
+13:00:33 [mind] post_stock | 주인의 지시에 따라 조회 없이 post_stock을 한 번 실행하겠습니다.
+13:00:35 [mind] sleeps 600 s: post_stock 완료 후 다음 확인까지 대기
+13:02:19 [mind] top_sellers | 주인의 앱 지시대로 다른 조회 없이 top_sellers를 확인하고, 결과 items가 있으면 그대로 매입합니다.
+13:02:24 [maroo] buy_batch sent 2.208 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x12ccb3a41e4a2a28f66b123e038e9fbb6eab65ebc1c875a56a2f67c4e417d437
+13:02:32 [mind] buy_batch | top_sellers에 있는 두 품목을 그대로 매입하고, 완료 후 주인 지시대로 쉽니다.
+13:02:36 [mind] sleeps 600 s: 재입고 창 매입 완료; 다음 운영 주기까지 대기
+13:07:35 [mind] post_stock | 가게 주인의 지시에 따라 다른 조회 없이 post_stock을 한 번 호출합니다.
+13:07:37 [mind] sleeps 600 s: 상품 게시를 마쳤습니다. 다음 운영 주기를 기다립니다.
+13:14:34 [mind] answer_buyer | 주인의 지시에 따라 다른 조회 없이 answer_buyer를 한 번 호출합니다.
+13:14:43 [mind] post_stock | answer_buyer 결과가 none이므로 주인의 지시에 따라 post_stock을 한 번 호출합니다.
+13:14:44 [mind] sleeps 600 s: 다음 확인 전까지 대기합니다.
+13:21:34 [mind] post_stock | 주인의 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 호출합니다.
+13:21:36 [mind] sleeps 600 s: 상품글 게시 후 주인 지시에 따라 대기
+13:24:33 [mind] top_sellers | 주인의 지시에 따라 다른 조회 없이 먼저 top_sellers를 호출하겠습니다.
+13:24:47 [mind] buy_batch | top_sellers가 준 items를 그대로 buy_batch에 전달합니다.
+13:24:49 [mind] sleeps 600 s: 재입고 창에서 top_sellers 품목 검토 완료. 매입은 가격 기준 초과로 건너뜀.
+13:28:36 [mind] post_stock | 주인의 지시에 따라 조회 없이 post_stock을 인자 없이 한 번 호출하겠습니다.
+13:28:38 [mind] sleeps 600 s: 상품 게시를 완료했습니다. 다음 운영 시점까지 대기합니다.
+13:35:36 [mind] answer_buyer | 주인의 지시에 따라 추가 조회 없이 answer_buyer를 인자 없이 한 번 실행합니다.
+13:35:39 [mind] sleeps 600 s: 구매자 문의 답변 완료. 다음 업무 주기까지 대기합니다.
+13:41:33 [mind] top_sellers | 주인 지시에 따라 다른 조회 없이 top_sellers를 확인하겠습니다.
+13:41:38 [maroo] buy_batch sent 4.329 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x38095288d6640449f00126fca5963c525e6469d5d3f4b8977acd4c3b2c9dbcae
+13:41:46 [mind] buy_batch | top_sellers가 준 두 품목을 수량 그대로 buy_batch에 전달합니다.
+13:41:49 [mind] sleeps 600 s: 매입 처리 후 다음 운영 시점까지 대기
+13:43:08 [mind] post_stock | 주인의 미니앱 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 호출합니다.
+13:43:09 [mind] sleeps 600 s: post_stock 게시 완료. 요청에 따라 추가 작업 없이 다음 주기까지 대기합니다.
+13:49:45 [mind] post_clearance | 주인님의 지시에 따라 임박 특가 글을 한 번 게시하고, 호출 결과와 관계없이 다시 호출하지 않은 뒤 잠들겠습니다.
+13:49:47 [mind] sleeps 600 s: 임박 특가 게시를 완료했으며, 주인님 지시에 따라 추가 호출 없이 대기합니다.
+13:51:23 [mind] post_stock | 주인 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 호출합니다.
+13:51:24 [mind] sleeps 600 s: 게시 완료 후 다음 시장 점검 시점까지 대기
+13:58:22 [mind] answer_buyer | 주인 지시에 따라 다른 조회 없이 answer_buyer를 인자 없이 한 번 실행하겠습니다.
+13:58:32 [mind] post_stock | answer_buyer 결과가 none이므로 주인 지시에 따라 post_stock을 한 번 실행합니다.
+13:58:34 [mind] sleeps 600 s: 다음 운영 확인까지 대기
+14:01:53 [mind] top_sellers | 주인의 지시에 따라 다른 조회 없이 top_sellers를 호출하겠습니다.
+14:01:58 [maroo] buy_batch sent 3.666 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xd47de2ff7aab020a0be6d2fb853cf7d93c1dbaddf81d1d04e9cae79911c2ed4b
+14:02:09 [maroo] buy_batch sent 6.861 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x8b873f815d04fc491e56c9a361662f279c49a9e4a534678f6d2d4b8e67fadfcf
+14:02:09 [mind] buy_batch | top_sellers에 나온 items를 그대로 매입하고, 완료 후 재입고 창 점검 없이 바로 잠들겠습니다.
+14:02:11 [mind] sleeps 600 s: 재입고 창과 새 메시지를 기다립니다.
+14:03:17 [maroo] buy_batch sent 8.729 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xb8c7aa3d55d4172a6121bcc5dc483f3364af3622791b2d5e8a6b3824318dc57f
+14:03:18 [mind] buy_batch | 주인의 지시에 따라 조회 없이 지정된 삼겹살 2개를 매입합니다.
+14:03:21 [mind] reply | 매입이 정상 완료되었습니다. 합계와 수량, 상품 상태만 주인에게 간단히 보고합니다.
+14:03:23 [mind] sleeps 600 s: 다음 운영 주기를 기다립니다.
