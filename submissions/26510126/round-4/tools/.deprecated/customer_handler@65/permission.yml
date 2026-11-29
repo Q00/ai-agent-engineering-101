@@ -1,0 +1,14 @@
+name: customer_handler
+description: 실제 카드의 {SKU:개수} 재고와 shop inventory의 단위·상품명을 연결해 고객 요청에 맞는 예약 가능한 unit의 하한 이상 checkout을 만들고, 품목이 없으면 결제서 없이 안내한다.
+permission:
+  network: [market.ourolabs.ai, acre-returning-textbook-journals.trycloudflare.com, occurring-ice-cosmetic-adopt.trycloudflare.com]
+  write: [checkout_locks.json, test_checkout_locks.json, inventory_debug.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 180
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 65
+replaces: customer_handler@64

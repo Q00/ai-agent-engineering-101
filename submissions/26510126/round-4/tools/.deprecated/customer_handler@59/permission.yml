@@ -1,0 +1,14 @@
+name: customer_handler
+description: 고객 요청을 처리하고 audit=true이면 지정 시각 이후 logs/talk.jsonl 전체를 test 사본으로 대조해 다른 품목 결제서 줄과 재고 있는데 결제서가 없는 줄을 집계한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [checkout_locks.json, test_checkout_locks.json, catalog.json, test_catalog.json, test_card.json, notes.md]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 20
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 59
+replaces: customer_handler@58

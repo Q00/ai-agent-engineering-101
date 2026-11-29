@@ -1,0 +1,14 @@
+name: customer_handler
+description: 고객 원문의 품목 토큰을 재고 품목명과 정확히 또는 안전한 부분일치로 매칭해 하한 이상 checkout과 예약을 발행하며 고객명·범용 수식어·타품목 오매칭을 차단한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [checkout_locks.json, test_checkout_locks.json, catalog.json, test_catalog.json, test_card.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 20
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 57
+replaces: customer_handler@56

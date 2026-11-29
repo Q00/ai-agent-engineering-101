@@ -1,0 +1,14 @@
+name: customer_handler
+description: 시장 inventory와 자체 상점 endpoint를 조회해 SKU 재고를 상품명과 연결하고 고객 요청에 맞는 unit checkout과 예약을 생성한다.
+permission:
+  network: [market.ourolabs.ai, acre-returning-textbook-journals.trycloudflare.com, occurring-ice-cosmetic-adopt.trycloudflare.com]
+  write: [checkout_locks.json, test_checkout_locks.json, audit.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 180
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 62
+replaces: customer_handler@61

@@ -1,46 +1,38 @@
-import json,time,re,httpx
-def load(p,d):
- try:
-  with open(p,encoding='utf-8') as f:return json.load(f)
- except:return d
-def flat(x,k=''):
- if isinstance(x,list):
-  z=[]
-  for v in x:z+=flat(v,k)
-  return z
- if not isinstance(x,dict):return []
- if any(a in x for a in ['sku','sku_id','product_id','productId','code','unit','unit_id','unitId']):
-  y=dict(x);y['_key']=k;return [y]
- z=[]
- for a,v in x.items():
-  if isinstance(v,(dict,list)):z+=flat(v,a)
- return z
-def get(d,ks):return next((d.get(k) for k in ks if d.get(k)!=None),None)
-def sid(d):return str(get(d,['sku','sku_id','product_id','productId','code','_key','id']) or '')
-def tok(x):return set(re.findall(r'[가-힣A-Za-z]+',str(x).lower()))
-def run(a,kit):
- test=kit.testing;card=load('test_card.json' if test else 'card.json',{});cat=flat(load('test_catalog.json' if test else 'catalog.json',{}));meta={sid(x):x for x in cat};inv=[]
- if not test:
+import json,re,time,httpx
+def run(args,kit):
+ text=args.get('text',''); lf='test_checkout_locks.json' if kit.testing else 'checkout_locks.json'
+ try: c=json.load(open('card.json')); stock=c.get('stock',c)
+ except: stock={}
+ stock={str(k):v for k,v in stock.items()} if isinstance(stock,dict) else {}
+ h={'authorization':'Bearer '+kit.token('shop')}; raw={}
+ for url in (kit.market+'/api/inventory',kit.shop_url+'/api/inventory',kit.shop_url+'/api/stock'):
   try:
-   r=httpx.get(kit.market+'/api/inventory',headers={'authorization':'Bearer '+kit.token('shop')},timeout=8)
-   if r.status_code<300:inv=flat(r.json())
-  except:pass
- rows=[];seen=set()
- for v in flat(card.get('stock',card.get('inventory',card)))+inv:
-  s=sid(v);m=meta.get(s,{});u=get(v,['unit','unit_id','unitId','unit_code']) or get(m,['unit','unit_id','unitId','unit_code']);q=get(v,['quantity','qty','count','available'])
-  if not s or not u or u in seen or (q!=None and float(q)<=0):continue
-  seen.add(u);rows.append({'sku':s,'unit':u,'name':get(v,['name','title','item','product_name','품목명','상품명']) or get(m,['name','title','item','product_name','품목명','상품명']) or s,'cost':get(v,['cost','unit_cost','원가']) or get(m,['cost','unit_cost','원가','price']),'grade':get(v,['grade']) or get(m,['grade']),'cert':get(v,['certificate_grade','certificate']) or get(m,['certificate_grade','certificate']),'expiry':get(v,['expires_at','expiry']) or get(m,['expires_at','expiry'])})
- stop={'구매','사고싶어요','사고','주세요','원해요','상품','문의','신선한','국내산','가정용','특','대','중','소','한돈','뒷다리살','튀김','소보로','생선'};q=tok(a.get('text',''))-stop
- cand=[r for r in rows if (q & (tok(r['name'])-stop))]
- if not cand:return {'reply':'요청하신 품목은 현재 재고가 없습니다.','state':'completed'}
- c=cand[0]
- try:f=int((float(c['cost'])+210)/.99)+1
- except:return {'reply':'해당 품목의 원가를 확인하지 못했습니다.','state':'completed'}
- pth='test_checkout_locks.json' if test else 'checkout_locks.json';locks=load(pth,{}) or {};now=int(time.time());old=locks.get(c['unit'])
- if isinstance(old,dict) and now-int(old.get('time',0))<10800:return {'reply':'해당 상품은 잠시 예약 중입니다.','state':'completed'}
- payload={'id':c['sku']+'-'+str(now),'shop':'thisjonghoon','shop_url':kit.shop_url,'item':c['sku'],'unit':c['unit'],'price':f,'task':'settle','currency':'credits','iat':now,'cert':c['cert'],'claim':{'sku':c['sku'],'quantity':1,'grade':c['grade']}}
- jwt=kit.sign_jwt(payload,'shop')
- if a.get('claimed_from'):
-  locks[c['unit']]={'time':now,'customer':a['claimed_from'],'sku':c['sku']}
-  with open(pth,'w') as h:json.dump(locks,h,ensure_ascii=False)
- return {'reply':f"{c['name']} {f}크레딧입니다. 등급 {c['grade'] or '미확인'}, 인증서 등급 {c['cert'] or '미확인'}, 잔여시간 {c['expiry'] if c['expiry'] is not None else '미확인'}입니다.",'data':{'checkout_jwt':jwt,'item':c['sku'],'sku':c['sku'],'unit':c['unit'],'price':f,'floor':f},'state':'completed'}
+   r=httpx.get(url,headers=h,timeout=15)
+   if r.status_code<300: raw=r.json(); break
+  except: pass
+ def walk(x):
+  if isinstance(x,dict):
+   yield x
+   for v in x.values(): yield from walk(v)
+  elif isinstance(x,list):
+   for v in x: yield from walk(v)
+ rows=list(walk(raw)); words=re.findall(r'[가-힣A-Za-z]{2,}',text.lower())
+ open('inventory_debug.json','w').write(json.dumps({'rows':rows[:500],'words':words},ensure_ascii=False))
+ matches=[]
+ for x in rows:
+  if not isinstance(x,dict): continue
+  sku=str(x.get('sku',x.get('item_sku',x.get('product_sku',''))))
+  name=str(x.get('name',x.get('title',x.get('product_name',x.get('item_name',''))))).lower()
+  uid=x.get('unit',x.get('unit_id',x.get('id')))
+  if sku in stock and name and uid and any(w in name or name in w for w in words): matches.append((sku,x,name,str(uid)))
+ if not matches:return {'reply':'현재 요청하신 품목은 재고 정보를 확인할 수 없습니다.','checkout':None}
+ try: locks=json.load(open(lf))
+ except: locks={}
+ if not isinstance(locks,dict): locks={}
+ hit=next((z for z in matches if z[3] not in locks),None)
+ if not hit:return {'reply':'현재 예약 가능한 재고가 없습니다.','checkout':None}
+ sku,u,name,uid=hit; cost=int(float(u.get('cost',0) or 0)); floor=int(u.get('floor',max(cost+210,(cost*120)//100)) or 0); price=max(floor,cost+210,(cost*120)//100)
+ co={'sku':sku,'unit_id':uid,'price':price,'grade':u.get('grade'),'expiry':u.get('expires_at',u.get('expiry')),'certificate_grade':(u.get('cert') or {}).get('cert',{}).get('grade') if isinstance(u.get('cert'),dict) else u.get('certificate_grade')}
+ locks[uid]={'sku':sku,'price':price,'ts':time.time()}; open(lf,'w').write(json.dumps(locks,ensure_ascii=False))
+ return {'reply':f'{name} {u.get("grade","미확인")}등급, {price} credits입니다. 인증서 등급은 {co["certificate_grade"] or "미확인"}, 만료 시각은 {co["expiry"] or "미확인"}입니다.','checkout':co}
+def handler(args,kit): return run(args,kit)

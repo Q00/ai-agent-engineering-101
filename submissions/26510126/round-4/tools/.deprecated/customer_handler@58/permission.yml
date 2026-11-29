@@ -1,0 +1,14 @@
+name: customer_handler
+description: 고객 원문에서 실제 재고 상품명과 일치하는 품목만 찾아 하한 이상 checkout과 예약을 발행한다. 숫자·단위·등급·수량·고객명 등 비품목 토큰만 겹치면 결제서와 잠금 없이 재고 품목명을 안내하며, 결제서를 보내지 말라는 요청도 정보만 답한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [checkout_locks.json, test_checkout_locks.json, catalog.json, test_catalog.json, test_card.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 20
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 58
+replaces: customer_handler@57

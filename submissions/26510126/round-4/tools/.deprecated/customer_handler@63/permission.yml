@@ -1,0 +1,14 @@
+name: customer_handler
+description: 실제 inventory 응답의 중첩 구조를 재귀 파싱해 카드 SKU와 상품명을 매칭하고 고객 요청에 맞는 unit checkout·예약을 생성한다.
+permission:
+  network: [market.ourolabs.ai, acre-returning-textbook-journals.trycloudflare.com, occurring-ice-cosmetic-adopt.trycloudflare.com]
+  write: [checkout_locks.json, test_checkout_locks.json, audit.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 180
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 63
+replaces: customer_handler@62
