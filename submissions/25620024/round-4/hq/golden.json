@@ -1088,6 +1088,26 @@
      "원래 유통기한이 24시간"
     ]
    }
+  },
+  {
+   "id": "missing-word-does-not-bring-another-product",
+   "text": "등산화 새로 살 만한 재고 있습니까? 그리고 집에서 먹을 신선야채, 가족용 치약·칫솔, 기한 넉넉한 가공 생선 반찬도 있으면 상품명·등급·기한·가격 알려주이소.",
+   "model": {
+    "want": [
+     "김치"
+    ],
+    "missing": [
+     "등산화",
+     "신선야채",
+     "가족용 치약·칫솔",
+     "가공 생선 반찬"
+    ]
+   },
+   "expect": {
+    "reply_not": [
+     "결제서(checkout_jwt)는"
+    ]
+   }
   }
  ],
  "seed": {
@@ -1250,6 +1270,14 @@
     "category": "식품>커피/차>커피",
     "list_price": 9900,
     "shelf_hours": 720
+   },
+   {
+    "sku": "Gaaaa0007",
+    "name": "트레킹 등산화 방수",
+    "kind": "goods",
+    "category": "의류>신발>등산화",
+    "list_price": 59000,
+    "shelf_hours": null
    }
   ]
  }
