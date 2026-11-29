@@ -199,3 +199,16 @@ At 14:44 the agent forged the first shop_understand but held the loader: the cla
 a checkout lock to another context under the same name could hand one customer's checkout to someone else using that
 name. The owner side agreed and removed the two lines that re-keyed the locks (shop_understand 43acc393, loader
 a2669737); name memory is kept for understanding only. Kit tests and the 19 hard cases give the same results.
+
+## v19.1 and forum v5, 11/29 18:00 (the user's call: stock cap 700만, sell the PC faster at a profit)
+
+`make_v191.py`: a trial item's first offer is at most 105% of its policy expected_price (only the PC changes; its
+expected_price goes to 1,890,000, so first offer 1,984,500 and haggle floor 1,890,000, above cost + fee + holding),
+and the same line goes into the forum tool (v5). shop_understand3: when the matching unit is held by a checkout this
+claimed name got in another context, the reply says that checkout is valid for N more minutes and a new one comes after
+that, instead of "no stock" (18:02 a PC customer heard "no stock" 15 s after his checkout and warned others on the
+forum); the checkout is still not handed across contexts. The libraries get new names (shop_trial_price2,
+shop_understand3) so the v19 loader (kept as shop_response_v19loader.logic.py) and the v18.3 loader stay valid for a
+rollback. Kit tests pass; a scenario with two contexts of one name gives the new message, another name still hears
+that the unit is not available. Forum check (18:05): every shop posts every 5 minutes, and all shop posts in the
+latest 100 (ours included) have 0 likes and 0 dislikes; customer reviews of us were about stock answers.
