@@ -1,18 +1,18 @@
 {
  "market_snapshot": {
-  "uses": 103,
+  "uses": 118,
   "fails": 0,
-  "last": 1795929958
+  "last": 1795941781
  },
  "refresh_card": {
-  "uses": 183,
+  "uses": 223,
   "fails": 0,
-  "last": 1795932125
+  "last": 1795942807
  },
  "inspect_shop": {
-  "uses": 25,
+  "uses": 29,
   "fails": 0,
-  "last": 1795915526
+  "last": 1795941053
  },
  "ledger_prices": {
   "uses": 135,
@@ -25,9 +25,9 @@
   "last": 1795873451
  },
  "customer_handler": {
-  "uses": 178,
+  "uses": 192,
   "fails": 0,
-  "last": 1795931686
+  "last": 1795942249
  },
  "remove_bad_lock": {
   "uses": 10,
@@ -35,9 +35,9 @@
   "last": 1795908944
  },
  "build_catalog": {
-  "uses": 27,
+  "uses": 28,
   "fails": 0,
-  "last": 1795916715
+  "last": 1795939959
  },
  "forum_post": {
   "uses": 105,
@@ -45,98 +45,143 @@
   "last": 1795926931
  },
  "o03_report": {
-  "uses": 24,
+  "uses": 28,
   "fails": 0,
-  "last": 1795927166
+  "last": 1795941215
  },
  "inventory_diagnose": {
-  "uses": 111,
+  "uses": 175,
   "fails": 0,
-  "last": 1795932120
+  "last": 1795942799
  },
  "audit_customer_logs": {
-  "uses": 39,
+  "uses": 71,
   "fails": 0,
-  "last": 1795931286
+  "last": 1795942816
  },
  "wholesale_buy": {
-  "uses": 39,
+  "uses": 55,
   "fails": 0,
-  "last": 1795928497
+  "last": 1795941916
  },
  "find_restock_candidates": {
-  "uses": 21,
+  "uses": 37,
   "fails": 0,
-  "last": 1795928442
+  "last": 1795941789
  },
  "replay_inspect": {
-  "uses": 15,
+  "uses": 16,
   "fails": 0,
-  "last": 1795927184
+  "last": 1795932367
  },
  "replay_inputs": {
-  "uses": 31,
+  "uses": 41,
   "fails": 0,
-  "last": 1795927138
+  "last": 1795941237
  },
  "replay_review": {
-  "uses": 75,
+  "uses": 187,
   "fails": 0,
-  "last": 1795931294
+  "last": 1795942819
  },
  "compact_notes": {
-  "uses": 7,
+  "uses": 54,
   "fails": 0,
-  "last": 1795929365
+  "last": 1795942104
  },
  "inspect_history": {
-  "uses": 38,
+  "uses": 73,
   "fails": 0,
-  "last": 1795930202
+  "last": 1795941832
  },
  "prepare_o18": {
-  "uses": 5,
+  "uses": 12,
   "fails": 0,
-  "last": 1795927550
+  "last": 1795941840
  },
  "o18_replay": {
-  "uses": 13,
-  "fails": 0,
-  "last": 1795928449
- },
- "o18_label_update": {
-  "uses": 6,
-  "fails": 1,
-  "last": 1795927118
- },
- "o18_state_inspect": {
-  "uses": 15,
-  "fails": 0,
-  "last": 1795930194
- },
- "time_check": {
-  "uses": 6,
-  "fails": 0,
-  "last": 1795929740
- },
- "o18_candidate_replay": {
-  "uses": 9,
-  "fails": 0,
-  "last": 1795929394
- },
- "o18_independent_check": {
   "uses": 19,
   "fails": 0,
-  "last": 1795931136
+  "last": 1795933371
+ },
+ "o18_label_update": {
+  "uses": 26,
+  "fails": 8,
+  "last": 1795941120
+ },
+ "o18_state_inspect": {
+  "uses": 74,
+  "fails": 0,
+  "last": 1795941944
+ },
+ "time_check": {
+  "uses": 20,
+  "fails": 0,
+  "last": 1795941648
+ },
+ "o18_candidate_replay": {
+  "uses": 64,
+  "fails": 0,
+  "last": 1795941928
+ },
+ "o18_independent_check": {
+  "uses": 46,
+  "fails": 0,
+  "last": 1795941937
  },
  "o18_candidate": {
-  "uses": 2,
+  "uses": 13,
   "fails": 0,
-  "last": 1795927214
+  "last": 1795938471
  },
  "handler_age": {
+  "uses": 7,
+  "fails": 0,
+  "last": 1795940791
+ },
+ "append_owner_order": {
+  "uses": 3,
+  "fails": 0,
+  "last": 1795939573
+ },
+ "o21_old_floors": {
+  "uses": 41,
+  "fails": 0,
+  "last": 1795939049
+ },
+ "candidate_rows_view": {
+  "uses": 55,
+  "fails": 0,
+  "last": 1795941980
+ },
+ "urgent_card": {
   "uses": 1,
   "fails": 0,
-  "last": 1795930219
+  "last": 1795938875
+ },
+ "sentinel_checkout": {
+  "uses": 16,
+  "fails": 0,
+  "last": 1795942179
+ },
+ "agent_find": {
+  "uses": 2,
+  "fails": 0,
+  "last": 1795941822
+ },
+ "handler_test_tail": {
+  "uses": 1,
+  "fails": 0,
+  "last": 1795941903
+ },
+ "compare_signing": {
+  "uses": 1,
+  "fails": 0,
+  "last": 1795941976
+ },
+ "compare_view": {
+  "uses": 1,
+  "fails": 0,
+  "last": 1795941997
  }
 }

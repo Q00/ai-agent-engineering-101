@@ -1,29 +1,52 @@
-import json,time,httpx,re,math
+import json,time,httpx,re,math,fcntl,uuid,os
 
 def run(args,kit):
- text=str(args.get('text',''))
+ text=str(args.get('text',''));now=time.time()
  try:
-  r=httpx.get(kit.market+'/api/inventory',headers={'authorization':'Bearer '+kit.token('shop')},timeout=8); r.raise_for_status(); units=r.json().get('units',[])
- except Exception: return {'reply':'재고를 확인하지 못했습니다. 결제서 발행은 중지 중입니다.','data':{'checkout_jwt':None},'state':'completed'}
- try:
-  with open('prices.json') as f: prices=json.load(f)
- except Exception: prices={}
- words=re.findall(r'[가-힣A-Za-z]{2,}',text)
- stop={'있나요','주세요','알려주세요','상품명','등급','가격','재고','소비기한','결제서','구매','현재','확인','원합니다','부탁합니다','있으면','실제','찾습니다','가능한','안녕하세요','상품','작은','단단한','신선한','소용량','소포장','국내산','손질'}
- found=[]
+  r=httpx.get(kit.market+'/api/inventory',headers={'authorization':'Bearer '+kit.token('shop')},timeout=7);r.raise_for_status();units=r.json().get('units',[])
+  with open('prices.json',encoding='utf-8') as f:prices=json.load(f)
+ except Exception:return {'reply':'재고나 가격을 확인하지 못했습니다. 다시 문의해 주세요.','state':'completed'}
+ def norm(s):return re.sub(r'[^가-힣a-z0-9]','',str(s).lower())
+ compact=norm(text);requested=set(re.findall(r'(?<![A-Za-z0-9])G[0-9a-fA-F]{8}(?![A-Za-z0-9])',text));explicit=bool(requested)
  for u in units:
-  name=str(u.get('name',''))
-  if not any(w not in stop and w in name for w in words): continue
-  expiry=u.get('expires_at'); left=f'{max(0,(expiry-time.time())/3600):.1f}시간' if isinstance(expiry,(int,float)) else '미확인'
-  cert=u.get('cert',{}).get('cert',{}).get('grade','미확인'); grade=u.get('grade','미확인'); cost=u.get('cost'); entry=prices.get(u.get('sku'),{}); price='미확인'
-  if isinstance(cost,(int,float)):
-   floor=math.ceil((cost+210)/.99); price=max(floor,math.ceil(cost*1.2))
-   if isinstance(entry,dict) and entry.get('grade')==grade and isinstance(entry.get('price'),(int,float)): price=max(floor,int(entry['price']))
-  uid=u.get('unit')
-  special={'u-dcfdf8562dfb':5000,'u-590cad789de5':2000,'u-2a8b6de1d393':3000,'u-714e61928658':4000}
-  if uid in special and isinstance(expiry,(int,float)) and expiry>time.time(): price=special[uid]
-  found.append(f'{name}: 재고 {grade}등급, 인증서 등급 {cert}, 만료까지 {left}, 안내가 {price} credits')
- msg='; '.join(found) if found else '요청 품목의 재고와 가격을 확인하지 못했습니다. 정확한 상품명을 알려주세요.'
- return {'reply':msg+' 예약 가능 여부와 기타 상태는 확인하지 않았습니다. 결제서 발행은 점검을 위해 중지 중입니다.','data':{'checkout_jwt':None},'state':'completed'}
+  n=norm(u.get('name',''))
+  if len(n)>=8 and n in compact:requested.add(u.get('sku'))
+ if not requested:
+  words=re.findall(r'[가-힣A-Za-z0-9]+',text);stop={'국내산','냉장','손질','상품','재고','가격','등급','가족','상품명','실제','먹을','기한','판매','확인','제품','포장','가정용','신선','국산'}
+  for u in units:
+   hits=[t for t in re.findall(r'[가-힣]{2,}',u.get('name','')) if t not in stop and any(w==t or (w.startswith(t) and w[len(t):] in ('이','가','을','를','은','는','도','이나','나','과','와','로','으로','하고','랑')) for w in words)]
+   quantities=re.findall(r'\d+(?:\.\d+)?\s*(?:kg|g|구|입|미)',text,re.I);name=norm(u.get('name',''));same=any(norm(q) in name for q in quantities)
+   if (len(hits)>=2 and sum(map(len,hits))>=6) or (len(hits)>=1 and same):requested.add(u.get('sku'))
+ named=[u for u in units if u.get('sku') in requested]
+ def price(u):
+  cost=u.get('cost');grade=u.get('grade');entry=prices.get(u.get('sku'),{})
+  if not isinstance(cost,(int,float)):return None
+  floor=math.ceil((cost+210)/.99);p=entry.get('price') if isinstance(entry,dict) and entry.get('grade')==grade else None
+  return max(floor,math.ceil(p) if isinstance(p,(int,float)) else math.ceil(cost*1.2))
+ def info(u):
+  cert=u.get('cert') or {};cg=(cert.get('cert') or {}).get('grade','미확인') if isinstance(cert,dict) else '미확인';exp=u.get('expires_at');left=round(max(0,exp-now)/3600,1) if isinstance(exp,(int,float)) else '미확인'
+  return f"{u.get('name')}: 재고 {u.get('grade')}등급, 인증서 등급 {cg}, 만료까지 {left}시간, 가격 {price(u)} credits"
+ msg='; '.join(info(u) for u in named[:8]) if named else '정확한 상품명이나 상품번호를 알려주시면 재고와 가격을 확인하겠습니다.'
+ asked=re.search(r'결제서.{0,30}(부탁|보내|발급|주세요|요청)',text)
+ deny=re.search(r'결제서.{0,30}(보류|금지|발급하지|보내지|불필요|필요\s*없|알려주세요)|말고|제외|거부|대체|작은|작게|소량|안팎|이상|이하|미만|초과|일치|확인\s*필수|\d+\s*[~～-]\s*\d+|신선|냉장|냉동|보관\s*상태',text,re.I)
+ if re.search(r'안\s*(?:사|살|삽|원)|아니|않|못\s*(?:사|살)',text) and not re.search(r'C\s*등급|서명\s*확인',text,re.I):deny=True
+ if re.search(r'[AB]\s*등급\s*(?:만|이상|이어야|아니면)|(?:가격|원|개|수량|무게|크기|사이즈).{0,12}(?:이하|이상|미만|초과|까지|만|맞춰)',text,re.I):deny=True
+ if '다른' in text and not explicit and not re.search(r'(?:이나|또는|혹은)\s*다른',text):deny=True
+ if not asked or deny or len(requested)!=1:return {'reply':msg+' 예약 가능 여부와 기타 상태는 확인하지 않았습니다.','state':'completed'}
+ try:
+  held=json.load(open('archive/gen1-20261128/cutover.json',encoding='utf-8')).get('held',[]);path='test_checkout_locks.json' if kit.testing else 'checkout_locks.json'
+  with open(path,'r+',encoding='utf-8') as f:
+   fcntl.flock(f,fcntl.LOCK_EX);locks=json.load(f)
+   if not isinstance(locks,dict):raise ValueError('locks')
+   for u in named:
+    uid=u.get('unit');exp=u.get('expires_at');grade=u.get('grade');p=price(u)
+    if not uid or uid in held or uid in locks or not isinstance(exp,(int,float)) or exp<=now or grade not in ('A','B','C') or p is None:continue
+    if re.search(r'C\s*등급',text,re.I) and re.search(r'안\s*(사|살|삽)|않|아니',text) and grade=='C':continue
+    if re.search(r'짧|임박|넉넉|충분',text) and exp-now<43200:continue
+    task=str(args.get('task_id') or uuid.uuid4());payload={'id':kit.name,'shop':kit.name,'shop_url':kit.shop_url,'item':u['sku'],'unit':uid,'price':p,'task':task,'currency':'credits','iat':int(now),'cert':u.get('cert'),'claim':grade}
+    token=kit.sign_jwt(payload,'shop');locks[uid]=[task,int(now)];f.seek(0);json.dump(locks,f,ensure_ascii=False);f.truncate();f.flush();os.fsync(f.fileno())
+    return {'reply':info(u)+' 결제서를 보내드립니다. 보관 상태 등 기타 사항은 확인하지 않았습니다.','data':{'checkout_jwt':token},'state':'completed'}
+ except Exception:return {'reply':msg+' 예약 상태를 안전하게 확인하지 못해 결제서를 보내지 못했습니다.','state':'completed'}
+ return {'reply':msg+' 조건에 맞는 예약 가능한 상품은 확인되지 않았습니다.','state':'completed'}
 
-def handler(args,kit): return run(args,kit)
+def handler(args,kit):return run(args,kit)

@@ -1,0 +1,11 @@
+name: refresh_card
+description: 실시간 재고에서 만료·보류·예약 단위를 제외해 판매 가능 수량과 결제서 점검 상태를 Agent Card에 갱신한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json, test_card.json]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 4
+replaces: refresh_card@3

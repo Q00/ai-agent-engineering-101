@@ -1,13 +1,12 @@
 name: inspect_shop
 description: 상점 공개 카드와 재고 엔드포인트를 조회해 shop_inspect.json에 저장한다.
 permission:
-  network: [arab-solely-suspected-constant.trycloudflare.com, occurring-ice-cosmetic-adopt.trycloudflare.com, market.ourolabs.ai]
-  write: [shop_inspect.json]
+  network: [chairs-consultant-principles-cambridge.trycloudflare.com, market.ourolabs.ai]
+  write: [shop_inspect.json, test_shop_inspect.json]
   identity: [shop]
   wallet: [sign_jwt]
-  pay_limit: 0
-  timeout: 20
+  timeout: 30
 logic: logic.py
 test: test.py
-version: 2
-replaces: inspect_shop@1
+version: 3
+replaces: inspect_shop@2

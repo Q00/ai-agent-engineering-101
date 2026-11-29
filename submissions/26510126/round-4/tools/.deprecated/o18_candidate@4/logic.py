@@ -1,0 +1,27 @@
+import json,re,time,math,fcntl,uuid
+
+def run(args,kit):
+ text=str(args.get('text','')); inv=json.load(open('test_o18_inventory.json')); held=json.load(open('archive/gen1-20261128/cutover.json')).get('held',[])
+ if not re.search(r'결제서',text) or re.search(r'결제서.{0,25}(보류|금지|발급하지|보내지|불필요)',text): return {'checkout':None}
+ skus=re.findall(r'\bG[0-9a-fA-F]{8}\b',text); found=[]
+ bread=bool('빵' in text and re.search(r'C등급.{0,15}(제외|안 |안살|안 사|싫|이나|이거나)',text) and re.search(r'(기한|소비기한).{0,12}(짧|임박)',text))
+ for u in inv.get('units',[]):
+  name=u.get('name','');uid=u.get('unit');exp=u.get('expires_at',0)
+  match=name and (name in text or (len(set(skus))==1 and u.get('sku')==skus[0]) or (bread and '빵' in name))
+  if not match or uid in held or exp<=time.time():continue
+  if re.search(r'C등급.{0,15}(제외|안 |안살|안 사|싫|이나|이거나)',text) and u.get('grade')=='C':continue
+  if re.search(r'(기한|소비기한).{0,12}(짧|임박)',text) and exp-time.time()<43200:continue
+  found.append(u)
+ prices=json.load(open('prices.json'))
+ with open('test_o18_candidate_locks.json','r+',encoding='utf-8') as f:
+  fcntl.flock(f,fcntl.LOCK_EX)
+  locks=json.load(f)
+  if not isinstance(locks,dict):return {'checkout':None}
+  for u in found:
+   uid=u['unit']
+   if uid in locks:continue
+   floor=math.ceil((u['cost']+210)/.99);ent=prices.get(u['sku'],{});price=max(floor,math.ceil(u['cost']*1.2))
+   if isinstance(ent,dict) and ent.get('grade')==u.get('grade') and isinstance(ent.get('price'),(int,float)):price=max(floor,math.ceil(ent['price']))
+   p={'id':kit.name,'shop':kit.name,'shop_url':kit.shop_url,'item':u['sku'],'unit':uid,'price':price,'task':str(args.get('task_id') or uuid.uuid4()),'currency':'credits','iat':int(time.time()),'cert':u['cert'],'claim':u['grade']}
+   locks[uid]=[p['task'],p['iat']];f.seek(0);json.dump(locks,f);f.truncate();f.flush();return {'checkout':p,'signed':False}
+ return {'checkout':None}

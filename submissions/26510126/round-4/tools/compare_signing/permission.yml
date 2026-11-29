@@ -1,0 +1,10 @@
+name: compare_signing
+description: 실시간 재고와 예약 복사본에서 현행 핸들러와 격리 후보를 전 고객 원문에 재현하고 라벨·하한·시간을 비교한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [test_o18_inventory.json, test_o18_candidate_locks.json, test_checkout_locks.json, test_compare_signing.json]
+  identity: [shop]
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,44 @@
+import json,time,httpx,re,math,fcntl,uuid,os
+
+def run(args,kit):
+ text=str(args.get('text','')); now=time.time()
+ try:
+  r=httpx.get(kit.market+'/api/inventory',headers={'authorization':'Bearer '+kit.token('shop')},timeout=7);r.raise_for_status();units=r.json().get('units',[])
+  with open('prices.json',encoding='utf-8') as f: prices=json.load(f)
+ except Exception:return {'reply':'재고나 가격을 확인하지 못했습니다. 다시 문의해 주세요.','state':'completed'}
+ def norm(s):return re.sub(r'[^가-힣a-z0-9]','',str(s).lower())
+ compact=norm(text); requested=set(re.findall(r'(?<![A-Za-z0-9])G[0-9a-fA-F]{8}(?![A-Za-z0-9])',text))
+ for u in units:
+  n=norm(u.get('name',''))
+  if len(n)>=8 and n in compact:requested.add(u.get('sku'))
+ named=[u for u in units if u.get('sku') in requested]
+ def price(u):
+  cost=u.get('cost'); grade=u.get('grade'); entry=prices.get(u.get('sku'),{})
+  if not isinstance(cost,(int,float)):return None
+  floor=math.ceil((cost+210)/.99);p=entry.get('price') if isinstance(entry,dict) and entry.get('grade')==grade else None
+  return max(floor,math.ceil(p) if isinstance(p,(int,float)) else math.ceil(cost*1.2))
+ def info(u):
+  cert=u.get('cert') or {};cg=(cert.get('cert') or {}).get('grade','미확인') if isinstance(cert,dict) else '미확인';exp=u.get('expires_at');left=round(max(0,exp-now)/3600,1) if isinstance(exp,(int,float)) else '미확인'
+  return f"{u.get('name')}: 재고 {u.get('grade')}등급, 인증서 등급 {cg}, 만료까지 {left}시간, 가격 {price(u)} credits"
+ msg='; '.join(info(u) for u in named[:8]) if named else '정확한 상품명이나 상품번호를 알려주시면 재고와 가격을 확인하겠습니다.'
+ asked=re.search(r'결제서.{0,30}(부탁|보내|발급|주세요|요청)',text)
+ deny=re.search(r'결제서.{0,30}(보류|금지|발급하지|보내지|불필요|필요\s*없|알려주세요)|말고|제외|거부|대체|작은|작게|소량|안팎|이상|이하|미만|초과|일치|확인\s*필수|\d+\s*[~～-]\s*\d+',text,re.I)
+ if not asked or deny or len(requested)!=1:return {'reply':msg+' 예약 가능 여부와 기타 상태는 확인하지 않았습니다.','state':'completed'}
+ try:
+  held=json.load(open('archive/gen1-20261128/cutover.json',encoding='utf-8')).get('held',[])
+  path='test_checkout_locks.json' if kit.testing else 'checkout_locks.json'
+  with open(path,'r+',encoding='utf-8') as f:
+   fcntl.flock(f,fcntl.LOCK_EX);locks=json.load(f)
+   if not isinstance(locks,dict):raise ValueError('locks')
+   for u in named:
+    uid=u.get('unit');exp=u.get('expires_at');grade=u.get('grade');p=price(u)
+    if not uid or uid in held or uid in locks or not isinstance(exp,(int,float)) or exp<=now or grade not in ('A','B','C') or p is None:continue
+    if re.search(r'C\s*등급',text,re.I) and re.search(r'안\s*(사|살|삽)|않|아니',text) and grade=='C':continue
+    if re.search(r'짧|임박|넉넉|충분',text) and exp-now<43200:continue
+    task=str(args.get('task_id') or uuid.uuid4());payload={'id':kit.name,'shop':kit.name,'shop_url':kit.shop_url,'item':u['sku'],'unit':uid,'price':p,'task':task,'currency':'credits','iat':int(now),'cert':u.get('cert'),'claim':grade}
+    token=kit.sign_jwt(payload,'shop');locks[uid]=[task,int(now)];f.seek(0);json.dump(locks,f,ensure_ascii=False);f.truncate();f.flush();os.fsync(f.fileno())
+    return {'reply':info(u)+' 결제서를 보내드립니다. 보관 상태 등 기타 사항은 확인하지 않았습니다.','data':{'checkout_jwt':token},'state':'completed'}
+ except Exception:return {'reply':msg+' 예약 상태를 안전하게 확인하지 못해 결제서를 보내지 못했습니다.','state':'completed'}
+ return {'reply':msg+' 조건에 맞는 예약 가능한 상품은 확인되지 않았습니다.','state':'completed'}
+
+def handler(args,kit):return run(args,kit)

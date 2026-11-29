@@ -1,0 +1,11 @@
+name: sentinel_checkout
+description: 실제 핸들러를 고객 원문으로 격리 재실행해 실제 JWT 서명과 결제서 내용을 검사한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [test_checkout_locks.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

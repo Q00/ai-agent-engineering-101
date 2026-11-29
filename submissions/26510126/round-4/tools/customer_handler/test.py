@@ -1,23 +1,33 @@
-import json,httpx
+import json,httpx,time,importlib.util,base64,math
+from pathlib import Path
 
 def test(run,kit):
- response=httpx.get(kit.market+'/api/inventory',headers={'authorization':'Bearer '+kit.token('shop')},timeout=8); response.raise_for_status(); inventory=response.json()
- with open('test_handler_inventory.json','w') as f: json.dump(inventory,f,ensure_ascii=False)
- with open('test_checkout_locks.json','w') as f: json.dump({},f)
+ r=httpx.get(kit.market+'/api/inventory',headers={'authorization':'Bearer '+kit.token('shop')},timeout=8);r.raise_for_status();inv=r.json();Path('test_handler_inventory.json').write_text(json.dumps(inv,ensure_ascii=False));locks=json.load(open('checkout_locks.json'))
+ orig=httpx.get
+ class Resp:
+  def raise_for_status(self):pass
+  def json(self):return inv
  class Stub:
-  def raise_for_status(self): pass
-  def json(self):
-   with open('test_handler_inventory.json') as f: return json.load(f)
- original=httpx.get; httpx.get=lambda *a,**k: Stub()
- count=0
+  market=kit.market;name=kit.name;shop_url=kit.shop_url;testing=True
+  def token(self,role):return 'stub'
+  def sign_jwt(self,payload,role):return 'stub.'+base64.urlsafe_b64encode(json.dumps(payload,ensure_ascii=False).encode()).decode().rstrip('=')+'.stub'
+ httpx.get=lambda *a,**k:Resp();spec=importlib.util.spec_from_file_location('live','tools/customer_handler/logic.py');live=importlib.util.module_from_spec(spec);spec.loader.exec_module(live)
+ # 원문 직접 검토: 지정 품목과 요청 조건. 여기에 없는 결제는 불확실하므로 오답.
+ labels={11:'G36ca7485',21:'G05c7db55',22:'G05c7db55',37:'G040fe989',39:'G040fe989',48:'G36ca7485',50:'G0d8316fb',57:'G040fe989',74:'G040fe989'};counts=[[0,0],[0,0]];rows=[]
  try:
-  with open('logs/talk.jsonl') as f:
-   for line in f:
-    try: row=json.loads(line)
-    except ValueError: continue
-    if float(row.get('ts',0))<1795867200: continue
-    result=run({'text':str(row.get('text',''))},kit)
-    assert not result.get('data',{}).get('checkout_jwt')
-    count+=1
-  print('information-only replay lines=%d checkouts=0'%count)
- finally: httpx.get=original
+  for line in open('logs/talk.jsonl',encoding='utf-8'):
+   try:row=json.loads(line)
+   except ValueError:continue
+   if float(row.get('ts',0))>=1795867200:rows.append(row)
+  for i,row in enumerate(rows):
+   for j,fn in enumerate((live.run,run)):
+    Path('test_checkout_locks.json').write_text(json.dumps(locks));start=time.monotonic();result=fn({'text':str(row.get('text','')),'task_id':'test'},Stub());elapsed=time.monotonic()-start;token=(result.get('data') or {}).get('checkout_jwt')
+    if token:
+     try:
+      part=token.split('.')[1];p=json.loads(base64.urlsafe_b64decode(part+'='*(-len(part)%4)));u=next(x for x in inv['units'] if x.get('unit')==p['unit']);ok=i in labels and p['item']==labels[i] and p['item']==u['sku'] and p['unit'] not in locks and p['price']>=math.ceil((u['cost']+210)/.99) and u['expires_at']>time.time() and elapsed<20
+      if i in (37,39,74):ok=ok and u['grade']!='C' and u['expires_at']-time.time()>=43200
+      if i==50:ok=False
+     except Exception:ok=False
+     counts[j][0 if ok else 1]+=1
+  print('live right/wrong',counts[0],'new right/wrong',counts[1]);assert counts[1][1]==0 and counts[1][0]>=1 and counts[1][0]>=counts[0][0]
+ finally:httpx.get=orig
