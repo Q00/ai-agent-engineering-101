@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 1296,
+  "version": 1297,
   "price": {
     "long_life": {
       "d14": 0.96,
@@ -1085,7 +1085,13 @@
       "why": "review 11-27 23:40: the price tool caps every quote 2% of list under the LAST sale any other shop made of that SKU and grade (state/a2a_price_v14.py pr_match/_rival); customers bought dearer, fresher rice elsewhere 23 times of 30 while we were cheaper, so following the last trade down only gives margin away. Off = only price.match (main rival over 3 h) caps. The tool must read this flag (agent task)"
     },
     "_floor_why_1128": "owner 11-28 11:30: food is not the profit source; it only has to cover waste, a tiny loss is fine. Floors were 1.08/1.10 (egg stuck at 0.69 of list vs market 0.62); now break-even after fee / +2% for rival matching",
-    "_floor_why_1129": "owner 11-29 06:30 '1번 4번 먼저' (rank vs 24 h margin rate rho -0.71, n=7; Daintlab #1 at 35%, us 22.9%): every A/B sale at least cost x1.15 (was 1.0/1.02); C clearance and the three appliance clear-outs keep their own rules"
+    "_floor_why_1129": "owner 11-29 06:30 '1번 4번 먼저' (rank vs 24 h margin rate rho -0.71, n=7; Daintlab #1 at 35%, us 22.9%): every A/B sale at least cost x1.15 (was 1.0/1.02); C clearance and the three appliance clear-outs keep their own rules",
+    "floor_margin_sku": {
+      "G59e3e5ff": 1.02,
+      "G4426cc8a": 1.02,
+      "Ga1c3b24e": 1.02
+    },
+    "floor_margin_sku_why": "owner 11-29 13:55: clearance vacuum/microwave/C33 sell at cost (x1.02 covers the 1% fee + 210), global floor_margin 1.15 kept for the rest; unsold 7 h at x1.15"
   },
   "hold_seconds": 240,
   "stock": {
@@ -1096,11 +1102,11 @@
     "floor": 400000,
     "ceiling": 1200000,
     "wallet_reserve": 1500000,
-    "fast_budget": 250000,
+    "fast_budget": 930000,
     "fast_top": 0,
     "fast_cover_hours": 2,
     "fast_share": 0.33,
-    "window_budget": 250000,
+    "window_budget": 300000,
     "flow": {
       "min_window": 100000,
       "cash_ok": 5050000,
@@ -1164,8 +1170,8 @@
     "stale_c_mode": "optin"
   },
   "forum_minutes": 5,
-  "updated": "2026-11-29T13:24:41+09:00",
-  "updated_by": "pricer",
+  "updated": "2026-11-29T13:32:45+09:00",
+  "updated_by": "operator",
   "shelf": {
     "min_units": 120,
     "rival_ratio": 0.6,
