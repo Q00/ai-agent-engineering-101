@@ -15,7 +15,7 @@ empty folder, and answers in a fixed JSON form.
 It buys nothing, posts nothing, sets no price. It writes hq/consults.jsonl and sends one chat message to the branch
 manager through the mini app, the owner's door: '[본사 진단] ...'.
 """
-import argparse, json, os, subprocess, tempfile, time, urllib.request
+import argparse, json, os, statistics, subprocess, tempfile, time, urllib.request
 from pathlib import Path
 
 CODEX = os.environ.get("CODEX_BIN", "/root/.local/bin/codex")
@@ -52,6 +52,20 @@ def jl(p, n):
         try: out.append(json.loads(line))
         except ValueError: pass
     return out
+
+
+CASH_KEYS = ("cash_net_round", "cash_net_6h")
+def cash_median(rows, t):
+    """{key: median} of the round and six-hour cash over the snapshots of the 70 minutes up to t (owner 11-29 23:10, DIAG-6K8):
+    a wholesale window pays at once and its sales settle over 20-40 minutes, so one 20-minute snapshot swings by up to
+    50,000 (22:21 -48,403, 22:41 +5,898). A key with no snapshot that recent is left out (the caller keeps its own value)."""
+    near = [r.get("h6") or {} for r in rows if t - 70 * 60 <= float(r.get("ts") or 0) <= t]
+    return {k: int(statistics.median(v)) for k in CASH_KEYS if (v := [h[k] for h in near if h.get(k) is not None])}
+
+
+assert cash_median([{"ts": 0, "h6": {"cash_net_round": -30097}}, {"ts": 1200, "h6": {"cash_net_round": -48403}},
+                    {"ts": 2400, "h6": {"cash_net_round": 5898, "cash_net_6h": 73099}}], 2400) == {"cash_net_round": -30097, "cash_net_6h": 73099}
+assert cash_median([{"ts": 0, "h6": {"cash_net_round": 1}}], 10000) == {}          # too old: nothing
 
 
 def ask_codex(text):
@@ -100,7 +114,9 @@ def main():
     # until 11-25 22:00 every run was asked to judge every proposal at once and all 25 verdicts were "unclear".
     fun = jl(root / "hq" / "funnel.jsonl", 1)
     fun = fun[0] if fun and time.time() - fun[0].get("ts", 0) < 2 * 3600 and not fun[0].get("warning") else None   # a short or old count is not evidence
-    snap = lambda m: {**{k: (m.get("h6") or {}).get(k) for k in KEYS}, **({k: (fun.get("metrics") or {}).get(k) for k in F_KEYS} if fun else {})}
+    cmed = cash_median(metrics, float(last.get("ts") or time.time()))   # the proposal's numbers and the code's verdicts read the same median
+    snap = lambda m: {**{k: (m.get("h6") or {}).get(k) for k in KEYS}, **({k: (fun.get("metrics") or {}).get(k) for k in F_KEYS} if fun else {}),
+                      **(cmed if m is last else {})}
     allc = jl(root / "hq" / "consults.jsonl", 40)
     judged = {v["id"] for c in allc for v in (c.get("answer") or {}).get("verdicts") or [] if v.get("verdict") in ("keep", "revert")}
     now_ts = time.time()
@@ -185,7 +201,11 @@ def main():
         "correlates 0.79 with cash surplus (sales in minus shop fee minus supply paid) and 0.11 with the number of sales; "
         "stock on the shelf is cash not yet earned back and 12 units have expired here. So the goal is cash_net_round above "
         "zero while service stays good; a proposal that sells more by buying more is not an improvement unless cash_net_6h "
-        f"rises. The strategy now (owner, 11-27): {strategy}\n\n"
+        "rises. cash_net_round and cash_net_6h are the median of the last hour's three snapshots: the cash swings by up to "
+        "about 50,000 at every wholesale window (the window pays at once, its sales settle over 20-40 minutes), so one snapshot "
+        f"says little: read the median, now {cmed or 'not available'}, not the single rows below. "
+        "They are sales settled minus supply paid; the sales fee, gas, refunds and storage fees are not in them. "
+        f"The strategy now (owner, 11-27): {strategy}\n\n"
         "missing counts every request we could not serve; missing_other is non-food (fridges, detergent, pet food), which "
         "this food shop will not stock, so judge the stock by missing_food only. The branch manager did not carry out ten "
         "tool proposals in a row on 11-26: propose at most ONE tool change a run, the one with the largest effect, and say "
