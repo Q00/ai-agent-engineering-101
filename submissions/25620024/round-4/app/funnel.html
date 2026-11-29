@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>손님 흐름</title>
+<style>
+:root{--bg:#f7f8f6;--card:#fff;--ink:#1f2b27;--mute:#66736e;--line:#dfe5e1}
+@media (prefers-color-scheme:dark){:root{--bg:#141816;--card:#1d2320;--ink:#e6ece9;--mute:#9aa7a1;--line:#2e3632}}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,"Apple SD Gothic Neo",sans-serif}
+main{max-width:1100px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:0 0 4px}.sub{color:var(--mute);margin:0 0 12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px}.tile b{display:block;font-size:20px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:12px;overflow-x:auto}
+svg text{fill:var(--ink);font-size:12px}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--line);padding:6px;text-align:left}
+</style></head><body><main>
+<h1>손님 흐름: 방문 → 응대 → 결과 → 이유 → 다른 가게</h1><p class="sub" id="sub">불러오는 중</p>
+<div class="tiles" id="tiles"></div>
+<div class="box"><svg id="sk" width="1060" height="10"></svg><p class="sub">노드를 누르면 그 흐름만 진하게 보입니다. 선 굵기 = 손님 수.</p></div>
+<div class="box"><h3>새는 곳 (큰 순서)</h3><table id="leaks"></table></div>
+<div class="box"><h3>시도와 결과 (기억)</h3><table id="lessons"></table></div>
+</main><script>
+const STAGE=n=>({"전부 견적":0,"일부만 있음":0,"없음":0,"대화만":0,"우리 구매":1,"다른 가게":1,"구매 없음":1})[n];
+const pct=x=>x==null?"-":(x*100).toFixed(1)+"%";
+fetch("funnel.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{
+  const m=d.metrics;
+  document.getElementById("sub").textContent=`${d.at} 기준 · 최근 ${d.window_h}시간 방문(방문 뒤 1시간 추적)${d.warning?" · "+d.warning:""}`;
+  document.getElementById("tiles").innerHTML=[["방문",m.f_visits],["우리 구매",pct(m.f_buy_rate)],["다른 가게로",pct(m.f_rival_rate)],["구매 없음",pct(m.f_none_rate)],["품목 없음·품절",pct(m.f_missing_rate)],["견적 후 이탈",pct(m.f_quote_drop)]]
+    .map(([k,v])=>`<div class="tile">${k}<b>${v}</b></div>`).join("");
+  // columns: s1 응대, s2 결과, s3 이유, s4 가게, s5 가게 이유 -- a node's column is its depth from the s1 nodes
+  const L=d.links, col={};
+  L.forEach(([a])=>{if(STAGE(a)===0)col[a]=0});
+  for(let k=0;k<5;k++)L.forEach(([a,b])=>{if(col[a]!==undefined&&col[b]===undefined)col[b]=col[a]+1});
+  const nodes={};L.forEach(([a,b,n])=>{[a,b].forEach(x=>nodes[x]=nodes[x]||{name:x,c:col[x],in:0,out:0});nodes[a].out+=n;nodes[b].in+=n});
+  const W=1060,nw=120,gap=8,sc=2.2,cols=[...Array(5)].map((_,c)=>Object.values(nodes).filter(z=>z.c===c).sort((x,y)=>Math.max(y.in,y.out)-Math.max(x.in,x.out)));
+  let H=0;cols.forEach((g,c)=>{let y=10;g.forEach(z=>{z.v=Math.max(z.in,z.out);z.h=Math.max(z.v*sc,22);z.x=10+c*(W-nw-20)/4;z.y=y;z.oy=y;z.iy=y;y+=z.h+gap});H=Math.max(H,y)});
+  const sk=document.getElementById("sk");sk.setAttribute("height",H+10);
+  const hue=c=>["#2f7d6d","#6a5cad","#c08a3e","#b85c5a","#5f8a95"][c];
+  let pick=null;
+  function draw(){
+    let s="";
+    L.forEach(([a,b,n])=>{const A=nodes[a],B=nodes[b];if(A.c==null||B.c==null)return;
+      const h=n*sc,x0=A.x+nw,x1=B.x,m=(x0+x1)/2,y0=A.oy,y1=B.iy;A.oy+=h;B.iy+=h;
+      const on=!pick||pick===a||pick===b;
+      s+=`<path d="M${x0},${y0} C${m},${y0} ${m},${y1} ${x1},${y1} v${h} C${m},${y1+h} ${m},${y0+h} ${x0},${y0+h}Z" fill="${hue(A.c)}" opacity="${on?.45:.08}"><title>${a} → ${b} · ${n}명</title></path>`});
+    Object.values(nodes).forEach(z=>{if(z.c==null)return;z.oy=z.y;z.iy=z.y;
+      s+=`<g style="cursor:pointer" data-n="${z.name}"><rect x="${z.x}" y="${z.y}" width="${nw}" height="${z.h}" rx="4" fill="var(--card)" stroke="${pick===z.name?"var(--ink)":"var(--line)"}"/>`+
+         `<rect x="${z.x}" y="${z.y+2}" width="3" height="${z.h-4}" fill="${hue(z.c)}"/><text x="${z.x+7}" y="${z.y+Math.min(z.h/2+4,16)}">${z.name} ${z.v}</text></g>`});
+    sk.innerHTML=s;Object.values(nodes).forEach(z=>{z.oy=z.y;z.iy=z.y});
+    sk.querySelectorAll("g[data-n]").forEach(g=>g.onclick=()=>{pick=pick===g.dataset.n?null:g.dataset.n;draw()});
+  }
+  draw();
+  document.getElementById("leaks").innerHTML="<tr><th>새는 곳</th><th>손님</th><th>다른 가게로</th><th>고칠 곳</th></tr>"+d.leaks.map(l=>`<tr><td>${l.leak}</td><td>${l.people} (${pct(l.share)})</td><td>${l.to_rivals}</td><td>${l.fix}</td></tr>`).join("");
+  const ls=d.lessons||[];
+  document.getElementById("lessons").innerHTML=ls.length?"<tr><th>언제</th><th>새는 곳</th><th>바꾼 것</th><th>결과</th></tr>"+ls.slice().reverse().map(x=>`<tr><td>${x.at||""}</td><td>${x.leak}</td><td>${x.change}</td><td>${x.verdict}</td></tr>`).join(""):"<tr><td>아직 판정된 시도가 없습니다.</td></tr>";
+}).catch(e=>{document.getElementById("sub").textContent="funnel.json을 읽지 못했습니다: "+e});
+</script></body></html>
