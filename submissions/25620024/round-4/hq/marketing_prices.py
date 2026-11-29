@@ -741,6 +741,13 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
                       else f"trial: {wanted[asked]} asks for {asked!r} we could not serve" if asked and t["sku"] not in ours
                       else "new: sells often at other shops"})
         if asked and t["sku"] not in ours and t["sku"] not in sold_out and t["sku"] not in selling: trials += 1
+    # 11-30 00:25: windows with 17 quote lines (18:40, 00:00) got 429 on the last 5-7 (the supply tool's one retry does not
+    # help: the market answers about 10-12 quotes a window). At most max_quotes_per_window lines, the empty-shelf ones first;
+    # the rest wait for the next window instead of failing.
+    qmax = int(st.get("max_quotes_per_window", 11))
+    items = sorted(items, key=lambda i: i.get("min_b_hours", 4) != 2)   # stable: min_b_hours 2 = no A/B unit on the shelf
+    for i in items[qmax:]: skipped.setdefault(i["sku"], f"quote limit: {qmax} quotes a window (the market answers 429 after about 11)")
+    items = items[:qmax]
     return {"generated_at": int(now), "valid_seconds": 2400, "by": "HQ marketing rule (no model)",
             "focus": focus, "judgment": judgment, "skipped": {**{k: f'{str((catalog or {}).get(k, {}).get("name"))[:18]}: ' + ("not a focus SKU: the shelf is sold, nothing new is bought" if focus else "not in the six-hour market sales sheet") for k in (sold_out | set(selling))
                              if k not in skipped and all(i["sku"] != k for i in items)}, **{k: v for k, v in skipped.items() if all(i["sku"] != k for i in items)}},
