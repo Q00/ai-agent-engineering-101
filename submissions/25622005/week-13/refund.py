@@ -41,7 +41,7 @@ def refund(contract_id: str, reason: str):
                       "balances": balances, "sum_of_entries": total, "check": check})
 
     event = {"schema": "meshkit.transaction-event/v1", "event": "refunded", "contract_id": contract_id,
-             "contract_hash": contract["data"]["hash"], "amount": -moves["user"], "fee": -moves["platform"],
+             "contract_hash": contract["data"]["hash"], "amount": moves["user"], "fee": -moves["platform"],   # moves are the refund: user +amount, platform -fee
              "refunded_at": time.time()}
     event["platform_auth_tag"] = auth_tag(event)
     append("event", {"event": event, "platform_auth_tag_ok": True})

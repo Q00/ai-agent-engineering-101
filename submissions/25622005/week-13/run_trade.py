@@ -1,12 +1,13 @@
 # One trade end to end: negotiation -> contract -> routing -> settlement -> event.
-# Every step is appended as one line to logs/trade.jsonl; nothing in that file is ever rewritten.
+# Every step is appended as one line to logs/trade-2.jsonl; nothing in that file is ever rewritten.
 #   python run_trade.py            (from this folder)
 import hmac, json, os, sys, time
 import contract as C
 from mock_payment import Ledger, route_payment, settle_and_receipt, auth_tag, digest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-LOG = os.path.join(HERE, "logs", "trade.jsonl")
+# logs/trade.jsonl is the first attempt (its refund event has a wrong sign); it is kept and not written to again.
+LOG = os.path.join(HERE, "logs", "trade-2.jsonl")
 ACCOUNTS = ("user", "seller", "platform")
 CONTRACT_ID = "soonyshop-o-ea3fa8af0ffb"       # the Round 4 order id of this deal
 
