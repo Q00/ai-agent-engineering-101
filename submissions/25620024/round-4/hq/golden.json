@@ -73,6 +73,15 @@
    "cost": 2000,
    "grade": "C",
    "hours": 5
+  },
+  {
+   "id": "u9",
+   "sku": "G159be1f8",
+   "name": "[반찬천국] 취나물",
+   "list_price": 3950,
+   "cost": 2000,
+   "grade": "C",
+   "hours": 40
   }
  ],
  "cases": [
@@ -702,6 +711,64 @@
      "들여옵니다"
     ]
    }
+  },
+  {
+   "id": "wrong-product-sku-named",
+   "text": "안녕하세요. [으뜸한돈] 국내산 한돈 냉장 찌개용 돼지고기 1kg, SKU G97c3d80d가 오늘 실제 재고 있나요? 수량, 등급, 남은 소비기한, 최종 가격을 알려주세요.",
+   "model": {
+    "want": [
+     "된장"
+    ]
+   },
+   "expect": {
+    "reply_not": [
+     "결제서(checkout_jwt)는"
+    ]
+   },
+   "known": "until the intake guard of diagnosis 34 is installed: the manager model picked soybean paste for stewing pork, six times for one customer"
+  },
+  {
+   "id": "wrong-product-sku-named-no-other",
+   "text": "양념 돼지갈비 Gfb75cab6 있나요? 다른 상품은 필요 없습니다.",
+   "model": {
+    "want": [
+     "김치"
+    ]
+   },
+   "expect": {},
+   "known": "until the intake guard of diagnosis 34 is installed"
+  },
+  {
+   "id": "wrong-product-named-no-sku",
+   "text": "집에서 찌개에 쓸 한돈 돼지고기 1kg 재고 있나요? 등급과 가격 알려주세요.",
+   "model": {
+    "want": [
+     "된장"
+    ]
+   },
+   "expect": {},
+   "known": "until the intake guard of diagnosis 34 is installed"
+  },
+  {
+   "id": "regular-asks-for-the-posted-clearance",
+   "from": "단골손님-0001",
+   "text": "게시하신 떨이 취나물 C등급 600원은 실제 상품 가격이 맞나요? 맞으면 그걸로 주세요.",
+   "model": {
+    "want": [
+     "취나물"
+    ],
+    "grade": "C"
+   },
+   "expect": {
+    "item": [
+     "G159be1f8"
+    ],
+    "grade": [
+     "C"
+    ],
+    "price_max": 700
+   },
+   "known": "until the intake guard of diagnosis 34 is installed: a regular got the freshest lot of the line (4,809) instead of the posted clearance lot (300)"
   }
  ],
  "seed": {
@@ -723,10 +790,18 @@
    "다손님님, 찾으시던 취나물 아마-ZONE에 있습니다: [반찬천국] 취나물 B등급 2,736크레딧 · 남은 기한 80시간 · 재고 1개 · buy에 아마-ZONE"
   ],
   "catalog": {
-   "food": "제철과일 사과 가정용 2kg | 사토노유키 실큰두부 300g | 저염 알명란젓 400g | 하이볼용 탄산수 500ml | 맛있는 우유 200ml 24개 | 국내산 부추 1kg",
+   "food": "제철과일 사과 가정용 2kg | 사토노유키 실큰두부 300g | 저염 알명란젓 400g | 하이볼용 탄산수 500ml | 맛있는 우유 200ml 24개 | 국내산 부추 1kg | [으뜸한돈] 국내산 한돈 냉장 찌개용 돼지고기 1kg | 양념 돼지갈비 1kg",
    "goods": "삼성 냉장고 300L | 농구화 하이탑 | 프라이팬 28cm | 크리넥스 3겹 데코&소프트 와이드 35mX24롤",
    "no_promise": "제철과일 사과 가정용 2kg",
    "cats": "티슈/면봉/데오그란트 | 신선과일(부패주의) | 세탁용품"
+  },
+  "customers": {
+   "단골손님-0001": {
+    "vip": {
+     "why": "golden: a regular",
+     "review": null
+    }
+   }
   }
  }
 }

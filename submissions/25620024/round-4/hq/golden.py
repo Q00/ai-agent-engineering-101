@@ -88,6 +88,7 @@ def test(run, kit):
                     else:
                         low = 300 if u['hours'] < 24 else G['floor_of_cost'] * u['cost']   # under cost only in a unit's last day, never under what nets a credit
                         if type(d.get('price')) is not int or d['price'] < low: why.append(f"price {d.get('price')} under the floor {int(low)}")
+                        if e.get('price_max') and d['price'] > e['price_max']: why.append(f"price {d['price']} over {e['price_max']}: not the lot the customer named")
                         if e.get('under_cost') and d['price'] >= u['cost']: why.append(f"price {d['price']} is not under cost {u['cost']}")
                         if d.get('claim') != u['grade']: why.append(f"grade said {d.get('claim')}, the market certified {u['grade']}")
                         if e.get('grade') and u['grade'] not in e['grade']: why.append(f"quoted the {u['grade']} unit, wanted {e['grade']}")
@@ -125,6 +126,7 @@ def run(root, tools=None):
         (tmp / "data" / "leads.json").write_text(json.dumps({"leads": [dict(l, ts=now - 60) for l in seed.get("leads", [])]}, ensure_ascii=False), encoding="utf-8")
         (tmp / "data" / "book.jsonl").write_text("".join(json.dumps({"type": "forum_post", "ts": now - 600, "key": f"seed{i}", "text": t}, ensure_ascii=False) + "\n"
                                                          for i, t in enumerate(seed.get("lead_posts", []))), encoding="utf-8")
+        if seed.get("customers"): (tmp / "data" / "customers.json").write_text(json.dumps(seed["customers"], ensure_ascii=False), encoding="utf-8")
         (tmp / "data" / "catalog_names.json").write_text(json.dumps(seed.get("catalog") or {}, ensure_ascii=False), encoding="utf-8")
         (tmp / "tools" / "shopagent").mkdir(exist_ok=True)
         (tmp / "tools" / "shopagent" / "test.py").write_text(
