@@ -473,7 +473,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         # Washed rice: 6 C units, and the market bought it twice in six hours; one more A unit is one more unit that waits.
         if stock is not None and int(stock.get(sku, 0)) > int((st.get("pause_above_stock") or {}).get(sku, 10 ** 6)):
             skipped[sku] = f'paused: {int(stock.get(sku, 0))} units on the shelf, more than {st["pause_above_stock"][sku]}'; continue
-        target = min(int((st.get("focus_max_units_by_sku") or {}).get(sku, st.get("focus_max_units", 99))), max(2, math.ceil(float(st.get("focus_share", 0.10)) * t["sold"])))   # owner 11-27: at most 2; a unit that waits ages from B to C
+        target = min(int((st.get("focus_max_units_by_sku") or {}).get(sku, st.get("focus_max_units", 99))), max(int((st.get("focus_min_units_by_sku") or {}).get(sku, 2)), math.ceil(float(st.get("focus_share", 0.10)) * t["sold"])))   # a floor per SKU (11-29: kimchi 3)   # owner 11-27: at most 2; a unit that waits ages from B to C
         if 0 < shelf.get(sku, 0) <= int(st.get("short_shelf_hours", 24)): target = min(target, 2)   # keeps a day: never deep
         over = b6.get(sku, 0) - s6all.get(sku, 0)
         # The judgment must not become the next bottleneck (owner 11-27 11:00): it holds only while there is something to
