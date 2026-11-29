@@ -66,6 +66,13 @@ def build(c, findings, prev=None):
             f"재고 유지 시 1위까지 {cr.get('hours_to_first_if_stock_held')}시간" if lead < 0 else "")
         series = (market_db.metrics(c.cfg).get("networth") or {}).get("series") or []
         scost = series[-1][2] if series else 0
+        # 11-29 19:40 owner "C는 없는걸로 다뤄줘": the stock ceiling counts A/B units only (C stays on sale and runs off)
+        try:
+            _u = ((S.read_json(c.cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
+            if _u:
+                scost = sum(int(x.get("cost") or 0) for x in _u if str(x.get("grade") or "")[:1] in ("A", "B"))
+        except Exception:  # noqa: BLE001
+            pass
         ceil = float((params.get("stock") or {}).get("ceiling") or 1)
         cph = cr.get("cash_per_hour_3h")
         if cph is not None:
