@@ -576,6 +576,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     except (OSError, ValueError): sold_ = []
     taken = set(st.get("no_buy") or []) | set(pb.get("exclude") or []) | set(focus) | set(st.get("trial_skus") or {}) | {i["sku"] for i in items}
     for r in rows_:
+        if r.get("family") in (st.get("radar_held") or []): continue   # the owner held this family (milk, 11-28): prebuy bought two 24-packs on 11-29 before this line
         if r.get("kind") != "food" or r.get("our_units") or r.get("mismatch") or (r.get("people_6h") or 0) < int(pb.get("people_6h", 5)) \
                 or (r.get("last_3h") or 0) < 0.5 * (r.get("prev_3h") or 0): continue
         for c in (r.get("candidates") or [])[:1]:         # the SKU the market buys most; with that one barred the next is not what they ask for (tofu: a five-pack)
