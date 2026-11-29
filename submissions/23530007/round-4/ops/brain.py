@@ -101,7 +101,7 @@ its owner role; read it first and work on the missed goals you own. Never trade 
 raise prices for cash while the share lead is at risk, do not buy stock for share while cash falls.
 
 THE BOARD (user 11-26 07:30: "1등"): the market board ranks shops by a private scorer (MARKET_SCORER), not by cash
-alone; the course README still grades credits. "board_model" (ops/board_model.py, refit every 3 h from 10-minute board
+alone; the course README still grades credits. RETIRED 11-29 16:10 by the owner (it placed us 4th while the board said 3rd and missed the real #2): do not plan from it; its fact is empty. "board_model" (ops/board_model.py, refit every 3 h from 10-minute board
 snapshots) fits the board as a weighted sum of in-snapshot percentiles. It is a fit, not the rule: by 11-26 22:00 its
 held-out #1 hits fell to 14/21 and the board's #1 (quick_shelf, 3 h old, no trades) is its 11th, so part of the board is
 unexplained. The board re-sorts about hourly (hh:2x) and also moves within a minute of a shop's own settles and lots.

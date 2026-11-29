@@ -1044,7 +1044,7 @@ class Watch:
         except Exception as e:  # noqa: BLE001
             print("referral", e, flush=True)
         bm = self.ws.setdefault("board_model", {})
-        if time.time() - bm.get("at", 0) >= 3 * 3600:      # user 11-26: board analyst, refit every 3 h (ops/board_model.py)
+        if not (self.sd / "board_model.off").exists() and time.time() - bm.get("at", 0) >= 3 * 3600:  # user 11-26: board analyst, refit every 3 h; owner 11-29 16:10 retired it (marker file)
             bm["at"] = time.time()
             try:
                 import board_model
