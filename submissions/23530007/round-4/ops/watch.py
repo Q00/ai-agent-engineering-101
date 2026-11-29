@@ -1052,6 +1052,15 @@ class Watch:
                 (self.sd / "board_model.json").write_text(json.dumps(m, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
             except Exception as e:  # noqa: BLE001
                 print("board_model", e, flush=True)
+        ef = self.ws.setdefault("efficiency", {})
+        if time.time() - ef.get("at", 0) >= 3600:           # owner 11-29 16:55: food efficiency vs SUNGJINHO, hourly row
+            ef["at"] = time.time()
+            try:
+                import subprocess
+                subprocess.run([sys.executable, "-I", str(Path(__file__).resolve().parent / "efficiency.py"), "--mark"],
+                               cwd=str(self.cfg["dir"]), timeout=300, capture_output=True)
+            except Exception as e:  # noqa: BLE001
+                print("efficiency", e, flush=True)
         idk = self.ws.setdefault("infodesk", {})
         if time.time() - idk.get("at", 0) >= 1800:          # user 11-26: data products other shops may buy (ops/infodesk.py)
             idk["at"] = time.time()
