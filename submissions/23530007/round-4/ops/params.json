@@ -1148,7 +1148,7 @@
     "max_list_price": 300000,
     "goods": false,
     "market_depth": 0.7,
-    "qty_max": 8,
+    "qty_max": 2,
     "dead_market_hours": 24,
     "min_lot_units": 3,
     "min_unit_margin": 0.05,
@@ -1169,7 +1169,8 @@
       "B"
     ],
     "buy_grades_food_why": "11-29 13:50 reverted A-only -> A/B: since 09:22 every food lot (eggs, kongnamul, spinach) was refused (mixed A/B lots), 8 lots in 4.5 h all appliances, sales 16/h -> 8/h, share 3%",
-    "min_unit_margin_why3": "11-29 16:25: 0.15 -> 0.05 (06:30 it was 0.02): food sales fell 45 -> 32 -> 21 -> 11 per 3 h (share 14% -> 3%); 취나물, kimchi, tea lots refused for 'margin' and no A/B eggs, rice, tofu, 취나물 left. Appliances keep their 0.08 SKU gates; sell floor stays cost x 1.15"
+    "min_unit_margin_why3": "11-29 16:25: 0.15 -> 0.05 (06:30 it was 0.02): food sales fell 45 -> 32 -> 21 -> 11 per 3 h (share 14% -> 3%); 취나물, kimchi, tea lots refused for 'margin' and no A/B eggs, rice, tofu, 취나물 left. Appliances keep their 0.08 SKU gates; sell floor stays cost x 1.15",
+    "qty_max_why_1129": "owner 11-29 16:35: like SUNGJINHO (282 food lots/24 h, median 1 unit, bought ~= sold per SKU, 76% B): at most 2 units a lot (was 8) so lots rarely mix in a C or old unit; A/B accepted, C refused"
   },
   "quote": {
     "fresh48_min_hours": 8,
