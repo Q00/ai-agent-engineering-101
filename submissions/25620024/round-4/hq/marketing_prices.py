@@ -28,17 +28,22 @@ def get(url):
 
 def boost_off(root, bo, now):
     """'' while a target increase may stand, else why not: six-hour buying over six-hour sales (spend_ratio), or the round's
-    cash under the line, or the increase past its hours. Reads app/metrics.json (hq/metrics.py) only while it is fresh."""
+    cash under the line, or the increase past its hours. 11-29 23:00 (owner, CASH-3W6): the cash swings by up to 50,000 every
+    20 minutes (a window pays for its units at once, their sales settle over the next 20-40 minutes), so one snapshot taken
+    just after a window read -48,403 and +5,898 twenty minutes later. Both numbers are the median of the snapshots of the last
+    70 minutes in hq/metrics.jsonl (three, every 20 minutes); none that recent: the increase waits."""
     if not bo: return ""
     if now >= float(bo.get("since", 0)) + float(bo.get("hours", 6)) * 3600: return "past its hours"
     try:
-        m = json.loads((Path(root) / "app" / "metrics.json").read_text(encoding="utf-8"))
-        h6 = m.get("h6") or {}
+        lines = (Path(root) / "hq" / "metrics.jsonl").read_text(encoding="utf-8").splitlines()[-6:]
+        snaps = [r.get("h6") or {} for r in map(json.loads, lines) if now - float(r.get("ts") or 0) <= 70 * 60]
     except (OSError, ValueError):
-        return "no metrics"                               # cannot see the money: the increase waits
-    rev, bought, cash = h6.get("revenue"), h6.get("bought_6h"), h6.get("cash_net_round")
-    if rev and bought is not None and bought / rev > float(bo.get("stop_spend_ratio", 1.0)): return f"spend_ratio {bought / rev:.2f}"
-    if cash is not None and cash < float(bo.get("revert_cash", -50000)): return f"cash_round {cash}"
+        snaps = []
+    if not snaps: return "no metrics"                     # cannot see the money: the increase waits
+    ratios = [h["bought_6h"] / h["revenue"] for h in snaps if h.get("revenue") and h.get("bought_6h") is not None]
+    cashes = [h["cash_net_round"] for h in snaps if h.get("cash_net_round") is not None]
+    if ratios and statistics.median(ratios) > float(bo.get("stop_spend_ratio", 1.0)): return f"spend_ratio {statistics.median(ratios):.2f} (median of {len(ratios)})"
+    if cashes and statistics.median(cashes) < float(bo.get("revert_cash", -50000)): return f"cash_round {int(statistics.median(cashes))} (median of {len(cashes)})"
     return ""
 
 
