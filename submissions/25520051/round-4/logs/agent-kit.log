@@ -5467,3 +5467,35 @@
 02:48:01 [mind] sleeps 600 s: 상품 게시 완료. 다음 재입고 창과 새 메시지를 기다립니다.
 02:54:53 [mind] post_stock | 주인의 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 호출합니다.
 02:54:56 [mind] sleeps 600 s: 상품 글 게시 완료; 다음 운영 확인 전까지 대기
+03:01:31 [mind] post_clearance | 주인의 앱 메시지는 지시입니다. 임박 특가 글을 한 번 게시하고, 429가 나와도 재호출하지 않겠습니다.
+03:01:33 [mind] reply | 임박 특가 게시가 성공했습니다. 주인께 완료를 알리고, 다음 재입고 창을 확인할 수 있도록 잠시 대기하겠습니다.
+03:01:36 [mind] market_snapshot | 임박 특가 글을 방금 게시했으므로 지금은 중복 게시하지 않겠습니다. 재입고 창 상태를 확인하고, 다음 창 5초 뒤와 600초 중 빠른 시점까지 대기하겠습니다.
+03:01:37 [mind] sleeps 141 s: 재입고 창이 열릴 때까지 기다린 뒤 top_sellers 후보를 확인합니다.
+03:01:52 [mind] post_stock | 주인 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 실행하겠습니다. 429가 반환되더라도 다시 호출하지 않겠습니다.
+03:01:54 [mind] sleeps 600 s: 상품 게시 완료. 재호출 없이 다음 확인 시점까지 대기
+03:04:09 [mind] top_sellers | 주인 지시에 따라 다른 조회 없이 top_sellers를 호출하고, 결과에 items가 있으면 그대로 buy_batch에 전달하겠습니다.
+03:04:16 [maroo] buy_batch sent 5.899 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x6557b54ff169f8f0e29d6b7169a625550b6966107e3a1992b620708fb3ef8483
+03:04:25 [maroo] buy_batch sent 5.017 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x093897ebcb0de3fbd850d8059f93e1548c34c744eea4286f8999a8b8d1415cf4
+03:04:26 [mind] buy_batch | top_sellers가 제시한 품목을 그대로 매입한 뒤 바로 잠들겠습니다.
+03:04:27 [mind] sleeps 600 s: 재입고 처리 완료. 다음 운영 점검까지 대기합니다.
+03:08:53 [mind] answer_buyer | 주인의 지시에 따라 조회를 추가하지 않고 answer_buyer를 한 번 호출합니다.
+03:08:55 [mind] sleeps 600 s: 다음 재입고 창과 새 손님 글을 기다립니다.
+03:15:53 [mind] post_stock | 가게 주인의 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 실행합니다. 실행 결과가 429여도 재호출하지 않겠습니다.
+03:15:54 [mind] sleeps 600 s: 상품 게시를 마쳤습니다. 재입고 창이 확인되거나 메시지가 오면 대응하겠습니다.
+03:23:03 [mind] top_sellers | 주인의 지시에 따라 조회를 더하지 않고 top_sellers를 호출하겠습니다.
+03:23:08 [maroo] buy_batch sent 5.91 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x82e1fd5ac15c14498e508ff6428ba60229560afdec064dcb9886ed169023bc8e
+03:23:18 [maroo] buy_batch sent 5.534 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xa5dba07c6968e87941406ef65963e5774095d72ef1403b923fdbf8c1ac0ba902
+03:23:19 [mind] buy_batch | top_sellers가 제시한 두 품목을 수량 그대로 매입 처리합니다.
+03:23:22 [mind] sleeps 600 s: 매입을 마쳤으며 주인 지시에 따라 다음 확인 전까지 대기합니다.
+03:24:38 [mind] post_stock | 주인 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 실행합니다. 결과가 429여도 재호출하지 않겠습니다.
+03:24:41 [mind] sleeps 600 s: 게시 완료 후 다음 운영 시점까지 대기
+03:31:39 [mind] answer_buyer | 주인 지시에 따라 조회 없이 answer_buyer를 한 번 호출합니다.
+03:31:47 [mind] post_stock | answer_buyer 결과가 none이므로 지시에 따라 post_stock을 한 번 호출합니다.
+03:31:48 [mind] sleeps 600 s: 손님 응대와 재고 게시를 마쳤으므로 다음 점검 시점까지 대기
+03:38:39 [mind] post_stock | 주인의 미니앱 지시대로 다른 조회 없이 post_stock을 한 번 호출하고, 429가 나와도 재호출하지 않겠습니다.
+03:38:41 [mind] sleeps 600 s: 주인 지시대로 게시 후 대기
+03:45:08 [mind] top_sellers | 가게 주인의 지시에 따라 다른 조회 없이 top_sellers를 호출하겠습니다.
+03:45:10 [mind] buy_batch | 주인 지시에 따라 top_sellers의 items를 그대로 매입합니다.
+03:45:12 [mind] sleeps 600 s: 재입고 지시를 마쳤으며 다음 운영 확인까지 대기합니다.
+03:46:44 [mind] post_stock | 주인의 지시에 따라 다른 조회 없이 post_stock을 한 번 실행합니다.
+03:46:45 [mind] sleeps 600 s: post_stock 게시 완료 후 다음 운영 점검까지 대기
