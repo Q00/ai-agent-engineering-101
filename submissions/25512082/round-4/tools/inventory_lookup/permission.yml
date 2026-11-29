@@ -1,0 +1,9 @@
+name: inventory_lookup
+description: 실재고 조회. {unit?, sku?, page?}. unit·sku는 전체 재고에서 정확히 검색한다. {}는 전체 조회. matched는 일치 수, units는 만료순 최대 5개(미정은 마지막). next_page가 있으면 같은 필터로 page에 넣는다. expires_at은 Unix 초. 판매 전 예약 상태를 별도 확인한다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1
