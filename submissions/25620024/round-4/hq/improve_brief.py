@@ -55,6 +55,19 @@ def board(root, now=None):
     except (OSError, ValueError): stock = []
     empty = [nm for nm in FOCUS.values() if not any(nm in str(x.get("name")) and x.get("grade") in ("A", "B") for x in stock)]
     problems = []                                          # (weight, key, text): money and customers first
+    # 11-30 (diagnosis instruction 5): why each focus SKU could not be stocked over six hours, from the supply rows of the book:
+    # over_cap (the quote was dearer than the cap), poor_quote (C or a B at its edge), quote_limit (429). The top three lead the report.
+    bn = collections.defaultdict(collections.Counter)
+    for r in jl(root / "data" / "book.jsonl", 3000):
+        if r.get("type") != "supply" or float(r.get("ts") or 0) < now - 6 * 3600: continue
+        w = str(r.get("skipped") or r.get("status") or "")
+        bn[str(r.get("sku"))]["bought" if w == "bought" else "over_cap" if "상한" in w else "poor_quote" if ("C 견적" in w or "경계" in w) else "quote_limit" if "429" in w else "other"] += 1
+    try: names = {i["sku"]: (i.get("name") or "")[:10] for i in json.loads((root / "data" / "buy_plan.json").read_text(encoding="utf-8")).get("items", [])}
+    except (OSError, ValueError): names = {}
+    miss = sorted(((sum(v for k, v in c.items() if k != "bought"), sku, c) for sku, c in bn.items()), reverse=True)[:3]
+    cur["bottleneck"] = [{"sku": sku, "name": names.get(sku, sku), **c} for n, sku, c in miss if n]
+    if cur["bottleneck"]:
+        problems.append((72, "bottleneck", "병목 상위(6시간): " + "; ".join(f'{b["name"]} 산 것 {b.get("bought", 0)}, ' + ", ".join(f"{k} {v}" for k, v in b.items() if k not in ("sku", "name", "bought")) for b in cur["bottleneck"])))
     try:                                                   # 11-30: a buy hold leads the board (and so the hourly report)
         h = json.loads((root / "hq" / "buy_hold.json").read_text(encoding="utf-8"))
         problems.append((110, "buy_hold", f'매입 멈춤: {h.get("why")}, {int((now - float(h.get("ts") or now)) / 60)}분째'))
