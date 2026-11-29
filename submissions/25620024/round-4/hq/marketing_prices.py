@@ -97,6 +97,7 @@ def main():
         if catalog: (data / "catalog_names.json").write_text(json.dumps({"updated_at": int(now), "n": len(catalog),
             "food": " | ".join(str(c.get("name")) for c in catalog.values() if c.get("kind") == "food"),
             "goods": " | ".join(str(c.get("name")) for c in catalog.values() if c.get("kind") != "food"),
+            "cats": " | ".join(sorted({str(c.get("category") or "").split(">")[-1] for c in catalog.values()})),   # 티슈 is in no product name, but a category
             # what the owner decided not to buy: the answer makes no promise to bring it in
             "no_promise": " | ".join(str(catalog[k].get("name")) for k in (json.loads((root / "policy.json").read_text(encoding="utf-8")).get("stock", {}).get("no_buy") or []) if k in catalog)},
             ensure_ascii=False), encoding="utf-8")
