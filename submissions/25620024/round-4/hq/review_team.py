@@ -210,6 +210,7 @@ def main():
         for p in rows:
             if p.get("role") == "buyer":                  # leads: what customers could not find, anywhere on the market
                 for fam, sent in wants(p.get("text", "")):
+                    if any(l.get("id") == p["id"] and l.get("family") == fam for l in leads): continue   # hq/forum_watch.py wrote it already (5 min)
                     leads.append({"id": p["id"], "ts": p["ts"], "who": p["author"], "family": fam, "said": sent})
                     events.append({"ts": p["ts"], "who": p["author"], "family": fam, "said": sent[:120],
                                    "why": "short_shelf" if SHORT.search(sent) else "no_stock"})
