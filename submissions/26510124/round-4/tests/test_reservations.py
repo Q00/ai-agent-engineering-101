@@ -110,6 +110,17 @@ class ReservationTests(unittest.TestCase):
         self.assertEqual(data['sales'][0]['receipt_id'],'2')
         self.assertEqual(data['sales'][0]['net_received'],285)
         self.assertGreater(data['sales'][0]['net_profit'],0)
+        sale=data['sales'][0]
+        self.assertEqual(sale['profit_basis'],'estimated_holding_cost')
+        self.assertEqual(sale['price']-sale['seller_fee'],sale['net_received'])
+        self.assertEqual(sale['net_received']-sale['purchase_cost']-sale['acquisition_overhead_credits'],
+                         sale['profit_before_storage_estimate'])
+        self.assertEqual(sale['profit_before_storage_estimate']-sale['estimated_storage_cost'],sale['net_profit'])
+        from operations_view import snapshot
+        exposed=snapshot(self.root,now=20010)['sales'][0]
+        for field in ('profit_basis','price','seller_fee','purchase_cost','acquisition_overhead_credits',
+                      'profit_before_storage_estimate','estimated_storage_cost'):
+            self.assertEqual(exposed[field],sale[field])
         self.assertEqual(evidence_diagnostics(self.root,'shop',20010),[])
         self.assertIsNotNone(checkout_lock_problem(self.root,{'unit_id':'u1','order_id':'another'}))
 

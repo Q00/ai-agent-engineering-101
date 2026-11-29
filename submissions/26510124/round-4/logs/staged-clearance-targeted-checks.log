@@ -1,0 +1,21 @@
+test_goods_follow_same_stages_with_verified_grade (test_clearance.ClearanceTests.test_goods_follow_same_stages_with_verified_grade) ... ok
+test_recent_sales_delay_clearance_but_imminent_expiry_overrides (test_clearance.ClearanceTests.test_recent_sales_delay_clearance_but_imminent_expiry_overrides) ... ok
+test_six_hours_and_before_twenty_four_keep_normal_margin (test_clearance.ClearanceTests.test_six_hours_and_before_twenty_four_keep_normal_margin) ... ok
+test_twenty_four_to_forty_eight_recovers_storage_then_liquidates (test_clearance.ClearanceTests.test_twenty_four_to_forty_eight_recovers_storage_then_liquidates) ... ok
+test_completed_sale_needs_matching_ledger_wallet_and_inventory (test_reservations.ReservationTests.test_completed_sale_needs_matching_ledger_wallet_and_inventory) ... ok
+test_duplicate_settlement_and_mismatched_fees_fail (test_reservations.ReservationTests.test_duplicate_settlement_and_mismatched_fees_fail) ... ok
+test_harness_blocks_duplicate_before_tool_or_signer_even_if_reader_says_available (test_reservations.ReservationTests.test_harness_blocks_duplicate_before_tool_or_signer_even_if_reader_says_available) ... ok
+test_incoming_payment_without_settlement_stays_unreconciled (test_reservations.ReservationTests.test_incoming_payment_without_settlement_stays_unreconciled) ... ok
+test_malformed_pending_and_bad_signature_never_unlock (test_reservations.ReservationTests.test_malformed_pending_and_bad_signature_never_unlock) ... ok
+test_missing_ledger_rpc_error_and_partial_payments_remain_blocked (test_reservations.ReservationTests.test_missing_ledger_rpc_error_and_partial_payments_remain_blocked) ... ok
+test_readonly_checkout_replacement_cannot_reclassify_historical_signatures (test_reservations.ReservationTests.test_readonly_checkout_replacement_cannot_reclassify_historical_signatures) ... ok
+test_real_pre_dispatch_policy_rejection_keeps_other_unit_saleable (test_reservations.ReservationTests.test_real_pre_dispatch_policy_rejection_keeps_other_unit_saleable) ... ok
+test_reserved_unit_is_unavailable_but_other_stock_can_trade_after_restart (test_reservations.ReservationTests.test_reserved_unit_is_unavailable_but_other_stock_can_trade_after_restart) ... ok
+test_simultaneous_customers_only_execute_one_checkout_for_free_unit (test_reservations.ReservationTests.test_simultaneous_customers_only_execute_one_checkout_for_free_unit) ... ok
+test_time_passage_never_releases_a_signed_reservation (test_reservations.ReservationTests.test_time_passage_never_releases_a_signed_reservation) ... ok
+test_verified_reservation_placeholder_does_not_lose_full_ledger_timestamp (test_reservations.ReservationTests.test_verified_reservation_placeholder_does_not_lose_full_ledger_timestamp) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.166s
+
+OK

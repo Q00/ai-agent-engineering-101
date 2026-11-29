@@ -110,7 +110,10 @@ def snapshot(root, owner=None, now=None):
                       'pending':len(getattr(mind,'pending',{})),
                       'health':getattr(getattr(mind,'raw_model',None),'health',None)})
     activity = [pick(r,'ts','role','action','thought') for r in tail(root,'logs/react.jsonl',35)]
-    sales = [pick(r,'receipt_id','sku','status','at','units','net_profit') for r in data.get('sales', [])[-30:]]
+    sales = [pick(r,'receipt_id','sku','name','status','at','units','net_profit','price','net_received',
+                  'purchase_cost','seller_fee','acquisition_overhead_credits',
+                  'profit_before_storage_estimate','estimated_storage_cost','profit_basis')
+             for r in data.get('sales', [])[-30:]]
     purchases = read(root,'state/shop/purchases.json',{}) or {}
     purchases = [dict(pick(v,'sku','qty','cost','total','total_credits','at','status','tx_hash'),id=k)
                  for k,v in list(purchases.items())[-30:] if isinstance(v,dict)] if isinstance(purchases,dict) else []

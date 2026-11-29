@@ -1,31 +1,56 @@
+"""Staged sale floors retain holding costs before late/urgent liquidation."""
 import unittest
 from strategy.runtime import inventory_seller_terms, policy
+from strategy.economy import current_product
 
 
 class ClearanceTests(unittest.TestCase):
-    def sample(self):
-        now=30000
+    def sample(self, hours=6):
+        now=300000
         unit={'id':'u','sku':'rice','kind':'food','cost':5882,'storage_cost':800,
-              'acquisition_overhead_credits':1,'grade':'C','grade_observed_at':now,
-              'supplied_at':1000,'expires_at':60000}
+              'storage_cost_basis':'lifetime_upper_bound','acquisition_overhead_credits':206,
+              'grade':'B','grade_observed_at':now,'supplied_at':now-hours*3600,'expires_at':now+864000}
         data={'fees':{'seller_bps':100,'seller_fixed':210},'rules':{'storage_per_day_bps':1200},'sales':[]}
         return unit,data,now
 
-    def test_old_unsold_stock_opens_at_purchase_and_fees_without_accumulating_storage(self):
-        u,d,now=self.sample();cfg=policy()['shop']
-        terms=inventory_seller_terms(u,d,cfg,now)
-        self.assertEqual(terms['price_floor'],6155)
-        self.assertEqual(terms['opening_price'],terms['price_floor'])
-        self.assertEqual(terms['margin_percent'],0)
-        u['storage_cost']=2000
-        self.assertEqual(inventory_seller_terms(u,d,cfg,now)['price_floor'],6155)
-        self.assertGreaterEqual(6155-62-210,5883)
+    def test_six_hours_and_before_twenty_four_keep_normal_margin(self):
+        for hours in (6,23.999):
+            u,d,now=self.sample(hours);terms=inventory_seller_terms(u,d,policy()['shop'],now)
+            self.assertNotIn('clearance',terms)
+            self.assertEqual(terms['margin_percent'],5)
+            p=terms['price_floor']
+            self.assertGreater(p-p//100-210,current_product(u,d['rules'],now)['cost'])
 
-    def test_new_or_recently_sold_product_keeps_normal_policy_and_grade_checks(self):
-        u,d,now=self.sample();cfg=policy()['shop']
+    def test_twenty_four_to_forty_eight_recovers_storage_then_liquidates(self):
+        cfg=policy()['shop']
+        for hours in (24,47.999):
+            u,d,now=self.sample(hours);terms=inventory_seller_terms(u,d,cfg,now)
+            self.assertEqual(terms['clearance']['stage'],'holding_cost_recovery')
+            p=terms['price_floor'];cost=current_product(u,d['rules'],now)['cost']
+            self.assertGreaterEqual(p-p//100-210,cost)
+            self.assertEqual(terms['margin_percent'],0)
+            self.assertEqual(terms['opening_price'],p)
+        u,d,now=self.sample(48);terms=inventory_seller_terms(u,d,cfg,now)
+        self.assertEqual(terms['clearance']['stage'],'liquidation')
+        p=terms['price_floor'];self.assertGreaterEqual(p-p//100-210,u['cost']+206)
+        self.assertLess(p-p//100-210,current_product(u,d['rules'],now)['cost'])
+        u['storage_cost']=20000
+        self.assertEqual(inventory_seller_terms(u,d,cfg,now)['price_floor'],p)
+
+    def test_recent_sales_delay_clearance_but_imminent_expiry_overrides(self):
+        u,d,now=self.sample(49);cfg=policy()['shop']
         d['sales']=[{'sku':'rice','status':'settled','at':now-20}]
         self.assertNotIn('clearance',inventory_seller_terms(u,d,cfg,now))
-        d['sales']=[];u['supplied_at']=now-100
-        self.assertNotIn('clearance',inventory_seller_terms(u,d,cfg,now))
-        u['grade_observed_at']=now-61
-        with self.assertRaises(ValueError):inventory_seller_terms(u,d,cfg,now)
+        u['supplied_at']=now-100;u['expires_at']=now+7200
+        self.assertEqual(inventory_seller_terms(u,d,cfg,now)['clearance']['reason'],'expiring_food')
+        for changes in ({'expires_at':now},{'grade_observed_at':now-61}):
+            with self.assertRaises(ValueError):inventory_seller_terms(dict(u,**changes),d,cfg,now)
+
+    def test_goods_follow_same_stages_with_verified_grade(self):
+        for hours,grade,stage in ((6,'A',None),(24,'A','holding_cost_recovery'),(48,'B','liquidation')):
+            u,d,now=self.sample(hours);u.update(kind='goods',supply_grade='A',grade=grade,expires_at=None)
+            d['rules']['goods_hold_seconds']=172800
+            self.assertEqual(inventory_seller_terms(u,d,policy()['shop'],now).get('clearance',{}).get('stage'),stage)
+
+
+if __name__=='__main__':unittest.main()

@@ -213,7 +213,9 @@ The harness may archive and release an unpaid exclusive hold after 15 minutes of
 released_unpaid stock may be sold again. Never erase archived JWTs or claim they were revoked.
 NEVER BUY a wholesale lot with null/missing/unknown units[*].grade. Every actual unit must be A/B/C.
 Never infer a missing current grade from catalog titles, certificates or earlier observations.
-Slow stock clearance terms are authoritative: use their purchase-plus-transaction-fee floor without markup.
+Slow stock clearance terms are authoritative: retain normal margins before 24h; at 24–48h
+use the supplied holding-cost-recovery floor; after 48h (or food expiring within 2h) use the
+supplied purchase-plus-transaction-fee floor. Never invent a discount or ignore the injected stage.
 Every shop tool call receives reserved args._shop_policy from the harness (ignore model-supplied values).
 It contains the effective policy version, calculated_terms per unit and ordered inventory targets.
 Forged quote tools MUST consume these opening prices/closing rules and record the policy version.

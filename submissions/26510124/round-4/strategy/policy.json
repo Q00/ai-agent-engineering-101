@@ -5,9 +5,10 @@
   "shop": {
     "clearance": {
       "enabled": true,
-      "after_hours": 6,
-      "basis": "purchase_and_transaction_fees",
-      "recover_past_storage": false
+      "after_hours": 24,
+      "liquidate_after_hours": 48,
+      "food_remaining_hours": 2,
+      "basis": "staged_cost_recovery"
     },
     "grade_margin_percent": {
       "A": 10,

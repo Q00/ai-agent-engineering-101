@@ -178,8 +178,13 @@ def _adapt_saved(root, data):
                 for sale in bought['verified_sales']:
                     verified = bought['units'][sale['unit_id']]; unit = verified['raw']
                     storage = storage_forecast([unit], result['rules'], max(0,sale['at']-unit['supplied_at']))
+                    overhead=verified['acquisition_overhead_credits']
+                    before_storage=sale['net_received']-unit['cost']-overhead
                     result['sales'].append(dict(sale, at=sale['at']+offset,
-                        net_profit=sale['net_received']-unit['cost']-verified['acquisition_overhead_credits']-storage))
+                        name=unit.get('name',sale['sku']), purchase_cost=unit['cost'],
+                        seller_fee=sale['price']-sale['net_received'], acquisition_overhead_credits=overhead,
+                        profit_before_storage_estimate=before_storage, estimated_storage_cost=storage,
+                        profit_basis='estimated_holding_cost', net_profit=before_storage-storage))
             for unit in result['units']:
                 verified = bought['units'].get(unit['id'])
                 if not verified: continue

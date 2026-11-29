@@ -54,20 +54,29 @@ def seller_terms(product, fees, config=None):
 def inventory_seller_terms(unit, data, config, now):
     product=current_product(unit,data['rules'],now)
     rule=config.get('clearance',{})
+    after=integer(rule.get('after_hours',24),1)
+    liquidate=integer(rule.get('liquidate_after_hours',48),after)
+    urgent=(rule.get('enabled') is True and unit.get('kind')=='food'
+            and 0<unit['expires_at']-now<=integer(rule.get('food_remaining_hours',2),1)*3600)
     slow=(rule.get('enabled') is True and type(unit.get('supplied_at')) in (int,float)
-          and now-unit['supplied_at']>=rule.get('after_hours',6)*3600
+          and now-unit['supplied_at']>=after*3600
           and not any(s.get('sku')==unit['sku'] and s.get('status')=='settled'
-                      and 0<=now-s.get('at',0)<=rule.get('after_hours',6)*3600 for s in data.get('sales',[])))
+                      and 0<=now-s.get('at',0)<=after*3600 for s in data.get('sales',[])))
     terms=seller_terms(product,data['fees'],config)
-    if slow:
-        # User-requested liquidation: purchase + acquisition fees + sale fees.
-        # Accrued holding cost is sunk; it must not raise the liquidation offer.
-        cost=integer(unit['cost'],1)+integer(unit.get('acquisition_overhead_credits',0))
+    if slow or urgent:
+        # First remove profit margin, retaining holding costs. Only aged/urgent
+        # clearance stops recovering past storage to limit further holding loss.
+        recover_storage=not urgent and now-unit['supplied_at']<liquidate*3600
+        cost=(integer(product['cost'],1) if recover_storage else
+              integer(unit['cost'],1)+integer(unit.get('acquisition_overhead_credits',0)))
         bps=integer(data['fees']['seller_bps']); fixed=integer(data['fees']['seller_fixed'])
         floor=((cost+fixed)*10000+9999-bps)//(10000-bps)
         terms.update(price_floor=floor,closing_price_floor=floor,opening_price=floor,margin_percent=0,
-                     clearance={'reason':'slow_stock','after_hours':rule.get('after_hours',6),
-                                'basis':'purchase_and_transaction_fees','past_storage_recovery':False})
+                     clearance={'reason':'expiring_food' if urgent else 'slow_stock',
+                                'stage':'holding_cost_recovery' if recover_storage else 'liquidation',
+                                'after_hours':after,'liquidate_after_hours':liquidate,
+                                'basis':'purchase_fees_and_storage' if recover_storage else 'purchase_and_transaction_fees',
+                                'past_storage_recovery':recover_storage})
     return terms
 
 

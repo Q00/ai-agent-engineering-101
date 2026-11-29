@@ -67,7 +67,15 @@
       if(batch.status!=='awaiting_sales_review')$('budget-view').append(el('p','예산 계산 완료 · 현재 매입 조건이나 수요 목표에 따라 추가 매입 예산이 0입니다.','muted'));
     }
     rows('purchases-list',[...(d.purchases||[])].reverse(),r=>record(r.sku,`${r.qty??'?'}개 · ${describe(r.status)}`,r.id));
-    rows('sales-list',[...(d.sales||[])].reverse(),r=>record(r.sku,`${r.units??'?'}개 · 순이익 ${money(r.net_profit)}`,`${date(r.at)} · ${r.receipt_id||''}`));
+    rows('sales-list',[...(d.sales||[])].reverse(),r=>{
+      const n=record(r.name||r.sku,`${r.units??'?'}개 · 추정 손익 ${money(r.net_profit)}`,`${date(r.at)} · ${r.receipt_id||''} · ${r.sku}`);
+      if(r.profit_basis==='estimated_holding_cost') {
+        n.append(el('small',`판매가 ${money(r.price)} − 매입가 ${money(r.purchase_cost)} − 판매 수수료 ${money(r.seller_fee)} − 매입 부대비용 ${money(r.acquisition_overhead_credits)}`));
+        n.append(el('small',`추정 보관료 차감 전 ${money(r.profit_before_storage_estimate)} · 추정 보관료 ${money(r.estimated_storage_cost)}`));
+      }
+      return n;
+    });
+    if(d.sales?.length)$('sales-list').append(el('p','추정 손익은 확정 순이익이 아닙니다. 매입 부대비용은 가스비와 입고 시 청구액을 포함하며, 보관료는 실제 청구 배분액이 아닌 보유 기간 추정치입니다.','muted'));
     rows('inquiry-list',[...(d.inquiries||[])].reverse(),r=>record('손님 재고 문의',r.text,date(r.at)));
     rows('reply-list',[...(d.replies||[])].reverse(),r=>record('Shop 응대',r.text,date(r.at)));
     rows('marketing-list',[...(d.marketing?.posts||[])].slice(-12).reverse(),r=>record(`${r.thread?'댓글':'홍보글'} · ${r.sku||'재고 안내'}`,`${describe(r.status)}${r.post_id?' · 글 #'+r.post_id:''}${r.text?'\n'+r.text:' · 본문은 최근 포럼 관측에 없을 수 있습니다.'}`,`${date(r.at)} · ${r.thread?'대상 글 #'+r.thread:'재고 기반 게시'}`));
