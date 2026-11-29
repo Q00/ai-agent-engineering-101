@@ -64,6 +64,9 @@ def main():
     ap.add_argument("--hours", type=float, default=6)
     a = ap.parse_args()
     root = Path(a.dir)
+    global REF
+    try: REF = float((json.loads((root / "policy.json").read_text(encoding="utf-8")).get("price") or {}).get("ref_share", 0.97))
+    except (OSError, ValueError): pass
     hq, data = root / "hq", root / "data"
     hq.mkdir(exist_ok=True)
     data.mkdir(exist_ok=True)
@@ -205,6 +208,7 @@ def main():
 MIN_SOLD = 5                                              # sold at other shops in the window (3 from 13:40 to 14:45 on 11-25)
 MIN_MARGIN = 400                                          # credits a unit must leave at the market median after fee, gas and 5%
 C_UNDER, A_FROM = 0.445, 0.535                              # unit cost / list price: under 0.445 is a C draw (max seen 0.439), from 0.535 an A draw (max B seen 0.53)
+REF = 0.97                                                   # our price / the market median of the same grade: policy.price.ref_share, set in main()
 GAS_SHARE = 103                                           # a supply transfer costs about 205 credits of gas; 2 units a transfer
 
 
@@ -264,7 +268,7 @@ def product_db(root, top, sheet, ours, stock, catalog, plan, now):
         t, c, o = rows.get(sku, {}), catalog.get(sku, {}), ours.get(sku, {})
         paid = int(o["cost_sum"] / o["cost_qty"]) if o.get("cost_qty") else None
         med = t.get("median_price")
-        target = int(med * 0.97) if med else None
+        target = int(med * REF) if med else None
         out[sku] = {"name": c.get("name") or t.get("name"), "category": (c.get("category") or "").split(">")[-1], "family": family(c.get("name") or t.get("name")),
                     "list_price": c.get("list_price"), "shelf_hours": c.get("shelf_hours"),
                     "market": {"sold_6h": t.get("sold", 0), "median": med, "min": t.get("min_price"), "shops": t.get("shops_selling"), "by_grade": sheet.get(sku)},
@@ -327,6 +331,8 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     max_unit_cost is the dearest unit cost at which the market median still covers cost + fee (1% + 210) + 5%:
     the tool must refuse a quote above it. The tool also checks the real inventory, the window and the limits."""
     policy = json.loads((root / "policy.json").read_text(encoding="utf-8"))
+    global REF
+    REF = float((policy.get("price") or {}).get("ref_share", 0.97))   # owner 11-29 20:05 (PRICE-1Z9): 1.00, the market median itself
     st = policy.get("stock", {})
     qty = int(st.get("buy_units_per_sku", 2))
     cap_window = int(st.get("max_per_window", 100000))
@@ -435,7 +441,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         n, lp = 2 - have.get(sku, 0), c.get("list_price") or 0
         cost = int(lp * 0.55)
         if n > 0 and lp and cost * n <= cap_window:   # first in the plan: it takes its two units before the ranked lines
-            items.append({"sku": sku, "name": c.get("name"), "qty": n, "max_unit_cost": int(((med_of.get(sku) * 0.97 if med_of.get(sku) else lp * float(rr.get("B", 0.73))) * 0.99 - 210 - GAS_SHARE) / 1.10),
+            items.append({"sku": sku, "name": c.get("name"), "qty": n, "max_unit_cost": int(((med_of.get(sku) * REF if med_of.get(sku) else lp * float(rr.get("B", 0.73))) * 0.99 - 210 - GAS_SHARE) / 1.10),
                              "top_up": (stock or {}).get(sku, 0) > 0, "expected_unit_cost": cost, "market_median": None, "sold_6h": 0,
                              "expected_margin": None, "why": "first mover: customers across the market could not find it"})
             total += cost * n
@@ -549,8 +555,8 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         # where a B unit still pays, and the A band up to where an A unit pays. One unit a quote, or two grades hide in one sum.
         lpz = t.get("list_price") or 0
         gm = (price_sheet.get(sku) or {})
-        bnet = ((gm.get("B") or {}).get("median") or t["median_price"]) * 0.97 * 0.99 - 210
-        anet = ((gm.get("A") or {}).get("median") or lpz * 0.85) * 0.97 * 0.99 - 210
+        bnet = ((gm.get("B") or {}).get("median") or t["median_price"]) * REF * 0.99 - 210
+        anet = ((gm.get("A") or {}).get("median") or lpz * 0.85) * REF * 0.99 - 210
         bands = [[int(lpz * C_UNDER), int(min(lpz * A_FROM, 0.95 * bnet - GAS_SHARE))], [int(lpz * A_FROM), int(min(lpz * 0.70, 0.95 * anet - GAS_SHARE))]]
         bands = [x for x in bands if lpz and x[1] > x[0]]
         if not bands:
@@ -654,7 +660,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
             if pdict and (r["family"] not in (e.get("families") or []) + (e.get("group") or []) or (e.get("bulk") and small >= 3)):
                 skipped[sk] = f'prebuy: the dictionary does not pass it ({"a pack of %s while %s customers asked for a small one" % (e.get("units"), small) if e.get("bulk") and small >= 3 else "not of the family " + r["family"]})'; continue
             if sk in last_b and now - last_b[sk] < 6 * 3600 and not any(k == sk and ts_ > last_b[sk] for ts_, k, _g, _n in sold_): continue
-            hi = int(min(lpz * 0.70, 0.95 * (c["median_price_24h"] * 0.97 * 0.99 - 210) - GAS_SHARE))
+            hi = int(min(lpz * 0.70, 0.95 * (c["median_price_24h"] * REF * 0.99 - 210) - GAS_SHARE))
             if hi > int(lpz * C_UNDER):
                 prebuy.append({"sku": sk, "name": str(c.get("name"))[:40], "family": r["family"], "people_6h": r["people_6h"], "people_now": r.get("people_now"),
                                "shelf_hours": c.get("shelf_hours"), "list_price": lpz, "market_median": c["median_price_24h"], "market_sales_24h": c["sales_24h"],
@@ -680,14 +686,14 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         if t.get("kind") != "food" or not lp or lp > 30000 or t["sku"] in held \
                 or (t["sold"] < MIN_SOLD and t["sku"] not in sold_out and t["sku"] not in selling):   # proven here: the market count does not gate it (11-26: Kona coffee, sold out here, fell out at 4 market sales)
             why(t, 'held (A/B on the shelf at depth) or not food / over 30,000 / too few market sales'); continue
-        max_unit_cost = int((t["median_price"] * 0.97 * 0.99 - 210 - GAS_SHARE) / 1.10)   # our floor <= our target price
+        max_unit_cost = int((t["median_price"] * REF * 0.99 - 210 - GAS_SHARE) / 1.10)   # our floor <= our target price
         mine = ours.get(t["sku"]) or {}
         expect = int(mine["cost_sum"] / mine["cost_qty"]) if mine.get("cost_qty") else int(lp * 0.55)   # what we paid; else 55% of list
         if expect * 0.92 > max_unit_cost:
             why(t, 'no margin even at a good draw (cost against the market median)'); continue                                                     # no margin even at a good draw; the supply tool
         # refuses any quote above max_unit_cost, so a plan line never costs more than a look. (11-25 19:20-19:30: the
         # test was "60% of list > max" and it dropped eggs and kimchi, our two best sellers, while eggs were at 0.)
-        margin = int(t["median_price"] * 0.97 * 0.99 - 210 - expect - GAS_SHARE)   # at our price: 3% under the median
+        margin = int(t["median_price"] * REF * 0.99 - 210 - expect - GAS_SHARE)   # at our price: 3% under the median
         if margin < (MIN_MARGIN // 2 if t["sku"] in sold_out or t["sku"] in selling else MIN_MARGIN):   # proven here: half the bar
             why(t, 'margin under the bar'); continue                                                     # sells, but leaves too little (cheap items)
         asked = next((w for w in wanted if w in str(t.get("name")) or w in str(t.get("category"))), None)
@@ -705,7 +711,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
             if t["sku"] in core: need = max(need, 2 - sellable)
             if need <= 0:
                 why(t, 'the A/B shelf already covers the next hours of demand'); continue                                 # the shelf already covers what should sell
-            if 0.85 * avg_net.get(t["sku"], t["median_price"] * 0.97 * 0.96 - 210) - expect - GAS_SHARE <= 0:
+            if 0.85 * avg_net.get(t["sku"], t["median_price"] * REF * 0.96 - 210) - expect - GAS_SHARE <= 0:
                 why(t, 'does not pay with one unit in four drawn at C'); continue                                 # with one unit in four drawn at grade C, it does not pay
             n = min(n, need)
         f = family(t["name"])
