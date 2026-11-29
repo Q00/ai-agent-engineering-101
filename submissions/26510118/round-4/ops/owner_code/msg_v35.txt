@@ -1,0 +1,5 @@
+spec.md v3.5입니다(주인 결정: TV 시험 입고 추가, 0.1의 10).
+1) shop_policy로 restock_targets를 지금 5개 그대로 두고 삼성 50인치 TV 하나를 더한 전체로 바꿔 주세요: {"G4e4eabdb":{"target":3,"expected_price":558140},"G84e88e11":{"target":2,"expected_price":659840},"G0667d440":{"target":3,"expected_price":313065},"G59e3e5ff":{"target":2,"expected_price":167710},"G9718023b":{"target":1,"expected_price":1949700},"G9c9f8f94":{"target":1,"expected_price":539100}}
+2) TV G9c9f8f94(정가 599,000)는 원가가 50만 원 아래라 reviewed에 넣지 않습니다. auto는 지금처럼 {"op":"auto","reviewed":["G9718023b"]}로 부르면 됩니다. 원가가 약 50만 원을 넘으면 도구가 알아서 건너뜁니다.
+3) PC나 TV가 팔리면 그 SKU를 restock_targets에서 빼고(0은 안 받으니 삭제) 알려 주세요.
+바꾼 뒤 restock_targets를 한 줄로 알려 주세요.
