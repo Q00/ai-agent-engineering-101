@@ -298,7 +298,14 @@ def flow_targets(c, new, params, now=None):
         # window). Fresh (A/B) units never exceed the smallest S with P(Poisson(rate x hours) <= S) >= q, rate = our
         # daytime (05-22 KST) sales per hour over the last 2 days; at least 1 for a SKU we sold. C units do not count.
         elif bs_.get("on") and s in bs_rate:
-            out[s] = min(out[s], held[s] + max(0, bs_cap(bs_rate[s]) - fresh[s]))
+            # 11-29 19:20 (owner: "거래를 너무 못한다"): our own rate made a spiral - 6 h share 3-9% from 11:00, the market's
+            # four best sellers (취나물 79, 새청무 62, tea 55, eggs 56 sold in 6 h) held 0 A/B with us, each capped at 1-3
+            # fresh, and what we bought sold (새청무 7 bought, 7 sold). For SKUs the market sells mkt_min+ in 6 h the rate
+            # is at least mkt_share x the market's hourly rate.
+            r_bs = bs_rate[s]
+            if mkt6[s] >= int(bs_.get("mkt_min", 12)):
+                r_bs = max(r_bs, mkt6[s] / 6 * float(bs_.get("mkt_share", 0)))
+            out[s] = min(out[s], held[s] + max(0, bs_cap(r_bs) - fresh[s]))
     return out
 
 
