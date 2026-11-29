@@ -26,6 +26,20 @@ def get(url):
         return json.load(r)
 
 
+def expansion_spent(root, ex):
+    """Credits paid for the expansion SKUs (ex["base"] keys) since ex["since"], from data/book.jsonl."""
+    tot = 0.0
+    try:
+        for line in (Path(root) / "data" / "book.jsonl").read_text(encoding="utf-8").splitlines()[-4000:]:
+            if '"bought"' not in line: continue
+            r = json.loads(line)
+            if r.get("type") == "supply" and r.get("status") == "bought" and r.get("sku") in (ex.get("base") or {}) and r.get("ts", 0) >= float(ex.get("since", 0)):
+                tot += float(r.get("credits") or 0)
+    except (OSError, ValueError):
+        pass
+    return tot
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", required=True)
@@ -464,6 +478,12 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
                     drop[sk] = f'forum {r["last_3h"]} against {r["prev_3h"]}, market sales {l3} against {p3} (three hours, the three before)'
     except (OSError, ValueError, KeyError):
         pass
+    # owner 11-29 15:55 (shelf expansion) and 16:00 ('8만으로 걸어'): the expansion SKUs may spend at most budget credits in its
+    # hours from since; past that each goes back to its earlier target (base, 0 = not bought) and the windows refill only that.
+    ex, ex_spent = st.get("expansion") or {}, 0
+    if ex and now < float(ex.get("since", 0)) + float(ex.get("hours", 6)) * 3600:
+        ex_spent = expansion_spent(root, ex)
+    ex_over = bool(ex) and ex_spent >= float(ex.get("budget", 0)) and now < float(ex.get("since", 0)) + float(ex.get("hours", 6)) * 3600
     if focus: cap_window = int(st.get("max_per_window", 100000))
     for sku in focus:
         t, mine = by_sku.get(sku), ours.get(sku) or {}
@@ -475,6 +495,10 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
             skipped[sku] = f'paused: {int(stock.get(sku, 0))} units on the shelf, more than {st["pause_above_stock"][sku]}'; continue
         target = min(int((st.get("focus_max_units_by_sku") or {}).get(sku, st.get("focus_max_units", 99))), max(int((st.get("focus_min_units_by_sku") or {}).get(sku, 2)), math.ceil(float(st.get("focus_share", 0.10)) * t["sold"])))   # a floor per SKU (11-29: kimchi 3)   # owner 11-27: at most 2; a unit that waits ages from B to C
         if 0 < shelf.get(sku, 0) <= int(st.get("short_shelf_hours", 24)): target = min(target, 2)   # keeps a day: never deep
+        if ex_over and sku in (ex.get("base") or {}):
+            target = min(target, int(ex["base"][sku]))
+            if target <= 0:
+                skipped[sku] = f'expansion budget spent: {int(ex_spent)} of {ex["budget"]} since it began'; continue
         over = b6.get(sku, 0) - s6all.get(sku, 0)
         # The judgment must not become the next bottleneck (owner 11-27 11:00): it holds only while there is something to
         # sell. With no A/B unit left the SKU gets one unit a window, whatever the six hours say: an empty shelf sells nothing
