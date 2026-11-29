@@ -8,7 +8,7 @@ with the number that should move. An hour later this board measures that number 
   python3 improve_brief.py --dir <round-4>            print the board (JSON)
   python3 improve_brief.py --dir <round-4> --log '{"problem": "...", "change": "...", "metric": "<key>", "commit": "..."}'
 """
-import argparse, collections, json, time
+import argparse, collections, json, statistics, time, urllib.request
 from pathlib import Path
 
 FOCUS = {"Gab7c8b3d": "계란", "G02f9f99c": "김치", "G159be1f8": "취나물", "G0467ce40": "쌀"}
@@ -57,6 +57,20 @@ def board(root, now=None):
     problems = []                                          # (weight, key, text): money and customers first
     if cur["incidents"]: problems.append((100, "incidents", f'사건 {cur["incidents"]}건'))
     if cur["complaints"]: problems.append((90, "complaints", f'우리 가게 불만 글 {cur["complaints"]}건'))
+    # 11-29 15:40 (diagnosis): the market's sales rose 101 -> 131 an hour while our visits fell 35 -> 27 -> 21; a customer picks a
+    # shop by its name, its stock count and two reviews, and our shelf was 34 units against hundreds at the top shops.
+    try:
+        with urllib.request.urlopen(urllib.request.Request("https://market.ourolabs.ai/api/shops", headers={"user-agent": "amazone-hq-improve"}), timeout=20) as r:
+            d = json.load(r)
+        shops = sorted(((sum((x.get("stock") or {}).values()), len(x.get("stock") or {}), x.get("name")) for x in (d.get("shops", d) if isinstance(d, dict) else d)), reverse=True)
+        us = next((x for x in shops if x[2] == "아마-ZONE"), None)
+        if us:
+            top = int(statistics.median(x[0] for x in shops[:10]))
+            cur.update(stock_units=us[0], stock_kinds=us[1], stock_rank=1 + shops.index(us), stock_top10_median=top, shops=len(shops))
+            if us[0] < 0.5 * top and cur["visits"] < 0.8 * prev["visits"]:
+                problems.append((75, "visits", f'방문 {prev["visits"]} → {cur["visits"]}, 진열 {us[0]}개 {us[1]}종으로 {len(shops)}곳 중 {1 + shops.index(us)}위 (상위 10곳 중앙 {top}개)'))
+    except Exception:
+        pass                                               # market away: the board goes on without this line
     if cur["wrong_product"]: problems.append((80, "wrong_product", f'손님이 말한 것과 다른 상품의 견적 {cur["wrong_product"]}건'))
     for nm in empty: problems.append((70, f"refused_{nm}", f'{nm} A·B 품절, 1시간 매입 거절 {cur[f"refused_{nm}"]}번'))
     if cur["quote_rate"] is not None and prev["quote_rate"] and cur["quote_rate"] < 0.8 * prev["quote_rate"]: problems.append((60, "quote_rate", f'견적 비율 {prev["quote_rate"]} → {cur["quote_rate"]}'))
@@ -77,7 +91,7 @@ def board(root, now=None):
         if now - r["ts"] < 3600: continue
         k, before = r.get("metric"), r.get("baseline")
         after = measure(root, r["ts"], min(now, r["ts"] + 3600)).get(k)
-        good_up = k in ("sales", "revenue", "quoted", "quote_rate", "bought", "posts", "f_buy_rate", "f_post_coverage") or k.startswith(("bought_", "sold_"))
+        good_up = k in ("sales", "revenue", "visits", "stock_units", "quoted", "quote_rate", "bought", "posts", "f_buy_rate", "f_post_coverage") or k.startswith(("bought_", "sold_"))
         v = "no number" if before is None or after is None else ("kept: moved the right way" if (after > before if good_up else after < before) else "no effect" if after == before else "worse")
         verdicts.append({"ref": r["ts"], "problem": r.get("problem"), "metric": k, "before": before, "after": after, "verdict": v})
     working = {r.get("metric") for r in open_ if now - r["ts"] < 3600}
