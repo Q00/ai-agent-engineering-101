@@ -125,13 +125,15 @@ def carried(d, word):
     filler = {"정도", "제품", "짜리", "소량", "포장", "소포장", "개입", "안팎", "내외", "상품", "이상", "이하", "미만", "묶음", "낱개", "작은", "용량"}
     # 11-29 10:46-11:24: 햇반, 원두, 드립백, 종합비타민 were answered 'the market does not carry it' though the catalog has them.
     # The head noun (the last word, Korean puts it last) is looked up among all product-name words, exactly or as a word's end.
-    toks = [t for t in re.findall(r"[가-힣A-Za-z]{2,}", str(word)) if t not in PLAIN and t not in filler]
+    # 11-30 03:07: '80g 정도 낱개 포장이나 소포장 제품' was refused: '포장이나' kept its particle and was read as a product name
+    bare = lambda t: re.sub(r"(이나|이랑|으로|나|랑|은|는|을|를|이|가|도|과|와|만)$", "", t) if len(t) > 2 else t
+    toks = [t for t in (bare(x) for x in re.findall(r"[가-힣A-Za-z]{2,}", str(word))) if t not in PLAIN and t not in filler]
     nw = d.get("name_words") or {}
     if toks:
         head = toks[-1]
         k = nw.get(head) or next((kd for w, kd in nw.items() if len(head) >= 2 and w.endswith(head)), None)
         if k: return k
-    return None if [t for t in re.findall(r"[가-힣]{2,}", str(word)) if t not in PLAIN and t not in filler] else "kind"
+    return None if [t for t in (bare(x) for x in re.findall(r"[가-힣]{2,}", str(word))) if t not in PLAIN and t not in filler] else "kind"
 
 
 def sku_of(d, shelf_name):
