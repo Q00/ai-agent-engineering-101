@@ -76,7 +76,7 @@ def snapshot(root, owner=None, now=None):
     for unit in data.get('units', [])[:64]:
         row = pick(unit, 'id','sku','kind','grade','cost','storage_cost','available','supplied_at','expires_at','grade_observed_at')
         row['name'] = (catalog.get(unit.get('sku'), {}) or {}).get('name') or catalog_names.get(unit.get('sku')) or unit.get('sku')
-        row['pricing'] = pick(terms.get(unit.get('id'), {}), 'opening_price','price_floor','observed_grade','warranty_hours','clearance')
+        row['pricing'] = pick(terms.get(unit.get('id'), {}), 'opening_price','price_floor','observed_grade','warranty_hours','clearance','price_review')
         units.append(row)
     money = data.get('money', {}) or {}
     scale = money.get('credit_wei')

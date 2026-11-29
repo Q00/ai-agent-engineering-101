@@ -144,6 +144,9 @@ class ObservationRefresh:
                 state, changed, _ = watcher.tick(after, self.clock())
                 if changed and state['released']:
                     self.owner.wake_role('marketing')
+            from strategy.sale_pricing import price_review
+            from strategy.runtime import policy
+            price_review(self.root, after, self.clock(), policy()['shop'])
             try: opened = supply_timing(after, self.clock()).get('open') is True
             except (KeyError, ValueError, TypeError): opened = False
             if opened: self.owner.wake_role('inventory')

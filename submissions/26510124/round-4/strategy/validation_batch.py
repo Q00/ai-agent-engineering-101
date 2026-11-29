@@ -1,4 +1,5 @@
-"""Acquisition limits: legacy finite batches or current owned SKU slots with no repeats."""
+"""Acquisition limits: legacy batches or owned SKU slots with profitable replenishment."""
+import math
 from pathlib import Path
 import time
 from strategy.reactive import read
@@ -8,7 +9,8 @@ BATCH_BLOCKS=('Validation batch: 매입 기록 확인 필요',
               'Validation batch: no repeat SKU, even after a sale',
               'Validation batch: SKU lifetime quantity limit reached',
               'Validation batch: distinct SKU limit reached',
-              'Validation batch: 보유 품목 상한 도달 · 판매 후 새 품목 매입 대기')
+              'Validation batch: 보유 품목 상한 도달 · 판매 후 새 품목 매입 대기',
+              'Validation batch: SKU already held or latest profitable sale unverified')
 
 
 def status(root, data=None, now=None):
@@ -38,7 +40,7 @@ def status(root, data=None, now=None):
 
 
 def held_status(root,cfg,data,now):
-    """Current owned SKU slots; lifetime purchase counts never reset on a sale."""
+    """Current owned SKU slots; retain purchase history and verify profitable rebuys."""
     limit=cfg.get('max_held_skus');depth=cfg.get('max_units_per_sku')
     result={'enabled':True,'mode':'held-skus','status':'blocked','remaining_units':0,
             'max_distinct_skus':limit,'max_held_skus':limit,'max_units_per_sku':depth,
@@ -66,10 +68,23 @@ def held_status(root,cfg,data,now):
                 or any(s not in counts for s in held)
                 or len({u['id'] for u in units})!=len(units)):return result
         slots=max(0,limit-len(held))
+        latest={}
+        for sale in data.get('sales',[]):
+            sku=sale.get('sku');stamp=sale.get('at')
+            if (sku not in counts or sale.get('status')!='settled'
+                    or proof.get('reservation_states',{}).get(sale.get('unit_id'))!='settled'
+                    or type(stamp) not in (int,float) or not math.isfinite(stamp)
+                    or not 0<=stamp<=now):continue
+            # A newer loss/unknown cost must not inherit an older profitable sale.
+            if sku not in latest or stamp>=latest[sku]['at']:latest[sku]=sale
+        profitable=sorted(sku for sku,sale in latest.items()
+            if sku not in held and sale.get('profit_basis')=='estimated_holding_cost'
+            and type(sale.get('net_profit')) is int and sale['net_profit']>0)
         return dict(result,status='acquiring' if slots else 'waiting_for_sales',
             remaining_units=slots,held_skus=sorted(held),held_sku_count=len(held),held_units=len(units),
             acquired_units=acquired,acquired_skus=sorted(counts),acquired_by_sku=counts,
-            reason='빈 품목 자리만 신규 품목 1개씩 매입' if slots else BATCH_BLOCKS[5].split(': ',1)[1])
+            profitable_rebuy_skus=profitable,
+            reason='빈 자리에서 신규 또는 최근 흑자 판매 품목 1개씩 매입' if slots else BATCH_BLOCKS[5].split(': ',1)[1])
     except (KeyError,TypeError,ValueError,AttributeError,OSError):return result
 
 
@@ -78,9 +93,10 @@ def problem(root,sku=None,*,batch=None,now=None):
     if not batch['enabled']:return None
     if batch['status']!='acquiring':return 'Validation batch: '+batch['reason']
     if sku is not None:
+        if batch.get('mode')=='held-skus':
+            return None if eligible(batch,sku) else BATCH_BLOCKS[6]
         count=batch['acquired_by_sku'].get(sku,0)
         if count>=batch['max_units_per_sku']:return BATCH_BLOCKS[3]
-        if batch.get('mode')=='held-skus':return None
         if not count and len(batch['acquired_skus'])>=batch['max_distinct_skus']:return BATCH_BLOCKS[4]
     return None
 
@@ -90,5 +106,7 @@ def eligible(batch,sku):
     if not batch.get('enabled'):return True
     if batch.get('status')!='acquiring':return False
     count=batch['acquired_by_sku'].get(sku,0)
-    if batch.get('mode')=='held-skus':return count<batch['max_units_per_sku'] and batch['remaining_units']>0
+    if batch.get('mode')=='held-skus':
+        return (sku not in batch.get('held_skus',[]) and batch['remaining_units']>0
+                and (count==0 or sku in batch.get('profitable_rebuy_skus',[])))
     return count<batch['max_units_per_sku'] and (count>0 or len(batch['acquired_skus'])<batch['max_distinct_skus'])

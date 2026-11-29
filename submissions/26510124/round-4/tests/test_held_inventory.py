@@ -1,4 +1,4 @@
-"""Owned SKU slots, lifetime no-repeat rule and execution-time checks; no market calls."""
+"""Owned SKU slots, verified profitable replenishment and execution-time checks; no market calls."""
 from copy import deepcopy
 import tempfile,unittest
 from pathlib import Path
@@ -41,9 +41,9 @@ class HeldInventoryTests(unittest.TestCase):
         batch=status(self.root,self.data,2001)
         self.assertEqual(batch['remaining_units'],1);self.assertEqual(batch['held_units'],8)
         self.assertEqual(batch['acquired_units'],12)
-        self.assertTrue(eligible(batch,'new'));self.assertFalse(eligible(batch,'s5'),'sold-out SKU stays consumed')
+        self.assertTrue(eligible(batch,'new'));self.assertFalse(eligible(batch,'s5'),'unverified sold-out SKU stays blocked')
         self.assertIsNone(problem(self.root,'new',batch=batch))
-        self.assertIn('quantity limit',problem(self.root,'s5',batch=batch))
+        self.assertIn('sale unverified',problem(self.root,'s5',batch=batch))
         self.assertEqual(original['units'][0]['available'],False,'reservations count as owned')
 
     def test_stale_unknown_pending_or_mismatched_observations_block(self):
@@ -60,6 +60,42 @@ class HeldInventoryTests(unittest.TestCase):
         save(self.root/'state/shop/purchases.json',self.buys)
         self.data['units']=[{'id':'x','sku':'unknown'}]
         self.assertEqual(status(self.root,self.data,2001)['remaining_units'],0)
+
+    def test_only_latest_verified_profit_can_replenish_a_sold_out_sku(self):
+        self.data['units'] = self.data['units'][4:10]  # Three held SKU types.
+        sale = {'sku':'s0', 'unit_id':'0', 'status':'settled', 'at':1990,
+                'net_profit':316, 'profit_basis':'estimated_holding_cost'}
+        self.data['sales'] = [sale]
+        self.data['purchase_reconciliation']['reservation_states'] = {'0':'settled', '1':'settled'}
+        batch=status(self.root,self.data,2001)
+        self.assertTrue(eligible(batch,'s0'))
+        self.assertFalse(eligible(batch,'s1'))
+        with patch('strategy.observations.adapt_saved',side_effect=lambda root,data:self.data):
+            self.assertIsNone(action_problem(self.root,'shop_purchase',{'sku':'s0','qty':1},2001))
+            self.assertIsNotNone(action_problem(self.root,'shop_purchase',{'sku':'s0','qty':2},2001))
+        for change in ({'net_profit':0}, {'net_profit':-1}, {'net_profit':None},
+                       {'profit_basis':'model_guess'}, {'unit_id':'unverified'}, {'at':2002}):
+            d=deepcopy(self.data);d['sales']=[dict(sale,**change)]
+            self.assertFalse(eligible(status(self.root,d,2001),'s0'),change)
+        self.data['sales'].append(dict(sale,unit_id='1',at=1999,net_profit=-10))
+        self.assertFalse(eligible(status(self.root,self.data,2001),'s0'),'newer loss overrides old profit')
+        self.data['sales'].pop()
+        self.data['units'].append({'id':'1','sku':'s0','available':False})
+        self.assertFalse(eligible(status(self.root,self.data,2001),'s0'),'remaining reserved unit counts as held')
+
+    def test_sale_after_same_plan_purchase_reopens_one_slot_without_resetting_history(self):
+        from strategy.buy_plan import remaining_targets
+        self.data['units']=self.data['units'][4:10]
+        self.data['sales']=[{'sku':'s0','unit_id':'new-cycle','status':'settled','at':1999,
+                            'net_profit':12,'profit_basis':'estimated_holding_cost'}]
+        self.data['purchase_reconciliation']['reservation_states']={'new-cycle':'settled'}
+        self.buys['later']={'status':'confirmed','sku':'s0','qty':1}
+        save(self.root/'state/shop/purchases.json',self.buys)
+        self.data['purchase_reconciliation']['acquired_units']=13
+        batch=status(self.root,self.data,2001)
+        plan={'baseline_purchases':[k for k in self.buys if k!='later'],'targets':[{'sku':'s0'}]}
+        self.assertEqual(remaining_targets(self.root,plan,self.data,batch),[{'sku':'s0'}])
+        self.assertEqual(batch['acquired_by_sku']['s0'],3)
 
     def test_quote_and_purchase_recheck_slots_old_plan_and_remaining_cash(self):
         with patch('strategy.observations.adapt_saved',side_effect=lambda root,data:self.data):

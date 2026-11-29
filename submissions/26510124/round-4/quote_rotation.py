@@ -22,10 +22,19 @@ def replaceable(root,context,now):
         quote=context['purchase_handoff']['quote']
         from strategy.purchase_quality import check
         quality = check(context['purchase_handoff'], now)
+        from strategy.buy_plan import PROFIT_REJECTION
+        profit=context.get('purchase_profit_check',{})
+        profit_rejected=(profit.get('quote')==quote['response']['quote']
+            and profit.get('status')=='rejected' and profit.get('reason')==PROFIT_REJECTION
+            and type(profit.get('max_total_credits'))==int
+            and quote['response']['total']>profit['max_total_credits'])
         if quality['status'] == 'rejected':
             evaluated = {'quote':quote['response']['quote'],'at':quote['observed_at'],
                          'source':'harness_purchase_quality',
                          'result':{'status':quality['status'],'reason':quality['reason']}}
+        elif profit_rejected:
+            evaluated={'quote':quote['response']['quote'],'at':quote['observed_at'],'source':'harness_profit_cap',
+                       'result':{'status':'rejected','reason':PROFIT_REJECTION}}
         else:
             evaluated=read(root/'.local/shop-flow.json')['evaluation']
         qid=saved['response']['quote']
@@ -33,7 +42,7 @@ def replaceable(root,context,now):
                 or saved['response']!=quote['response'] or saved['sku']!=quote['sku']
                 or saved['observed_at']!=quote['observed_at']
                 or evaluated['quote']!=qid or evaluated['result']['status']!='rejected'
-                or (quality['status']!='rejected'
+                or (quality['status']!='rejected' and not profit_rejected
                     and evaluated['result']['reason'] not in BUSINESS_REJECTIONS)
                 or not saved['observed_at']<=evaluated['at']<=now):return None
         e=context['purchase_handoff']['evidence']

@@ -38,7 +38,7 @@ class PricingTests(unittest.TestCase):
     def test_turnover_caps_reprice_existing_advice_without_inventing_revenue(self):
         data=self.turnover_data();costs=pricing_context(data)
         pricing={'expected_sale_price':13182,'basis':'observed same-grade sale'}
-        expected=(13182-342-132-247)*10000//11200
+        expected=(13182-342-660-247)*10000//11200
         self.assertEqual(pricing_cap(pricing,costs),expected)
         old=dict(costs,gas_credits=2700);old.pop('profile')
         inputs=[{'candidates':[{'sku':'x','list_price':20000}]}]
@@ -73,11 +73,24 @@ class PricingTests(unittest.TestCase):
                 ctx={'inventory_analysis':{'max_supply_total_credits':150000,'max_new_stock_cost_credits':150000,'max_units_per_run':1},
                      'purchase_handoff':{'quote':{'sku':'rice','response':{'units':[{'grade':grade}]}}}}
                 out=constrain(root,ctx,data,2001)
-                expected=13591 if spent==0 else 1000
+                expected=13020 if spent==0 else 1000
                 self.assertEqual(out['inventory_analysis']['max_supply_total_credits'],expected if grade=='B' else 0)
                 self.assertEqual(out['analyst_plan']['targets'][0]['direct_request_count'],2)
                 self.assertEqual(out['execution_pricing']['gas_credits'],247)
             self.assertEqual(path.read_bytes(),saved)
+
+            # An optimistic analyst estimate must not admit a 1%-only quote
+            # after the generated evaluator finds a lower actual sale reference.
+            data['launch']['spent_credits']=0
+            data['catalog']={'rice':{'estimate_basis':{'quote':'actual','reference_price':12000}}}
+            ctx={'inventory_analysis':{'max_supply_total_credits':150000,'max_units_per_run':1},
+                 'purchase_handoff':{'quote':{'sku':'rice','response':{'quote':'actual','total':10000,
+                                                                   'units':[{'grade':'B'}]}}}}
+            out=constrain(root,ctx,data,2001)
+            actual={'expected_sale_price':12000,'basis':'same-grade market sale'}
+            self.assertLess(out['inventory_analysis']['max_supply_total_credits'],10000)
+            self.assertGreaterEqual(pricing_cap(actual,dict(costs,min_profit_percent=1)),10000)
+            self.assertEqual(out['inventory_analysis']['max_supply_total_credits'],pricing_cap(actual,costs))
 
     def test_resale_cap_accounts_for_fees_profit_risk_storage_and_gas(self):
         costs={'seller_bps':100,'seller_fixed':10,'storage_bps':100,'gas_credits':100}

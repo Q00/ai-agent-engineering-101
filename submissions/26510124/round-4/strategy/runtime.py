@@ -77,7 +77,8 @@ def inventory_seller_terms(unit, data, config, now):
                                 'after_hours':after,'liquidate_after_hours':liquidate,
                                 'basis':'purchase_fees_and_storage' if recover_storage else 'purchase_and_transaction_fees',
                                 'past_storage_recovery':recover_storage})
-    return terms
+    from strategy.sale_pricing import reviewed_terms
+    return reviewed_terms(unit,data,terms,config,now)
 
 
 def buyer_terms(budget, product, order, fees, config=None):
@@ -226,6 +227,9 @@ def read_evidence(root, role, now):
             from strategy.validation_batch import status
             data=adapt_saved(root,data)
             data['validation_batch']=status(root,data,now)
+            from strategy.reactive import read
+            reviews=read(Path(root)/'.local/sale-price-reviews.json',{})
+            data['sale_price_reviews']=reviews if isinstance(reviews,dict) else {}
         return data
     except (OSError, ValueError, TypeError, AttributeError):
         return None
@@ -441,6 +445,10 @@ def purchase_policy_problem(args, context):
                 raise ValueError('Requested lot differs from saved quote')
             if quote.get('evaluation_quote') != quote['response']['quote']:
                 raise ValueError('Evaluate this exact saved quote before purchase')
+        profit=context.get('purchase_profit_check',{})
+        if quote and profit.get('quote')==quote['response']['quote'] and profit.get('status')=='rejected':
+            from strategy.buy_plan import PROFIT_REJECTION
+            raise ValueError(PROFIT_REJECTION)
         analysis = context['inventory_analysis']
         if analysis['status'] != 'advisory' or context['workflow']['restock_allowed'] is not True:
             raise ValueError('No reconciled inventory analysis')

@@ -287,6 +287,13 @@ class ShopFlow:
             if quality['status'] == 'blocked':
                 return {'step':'recover_quote_observation','action':'shop_evidence','args':{},
                         'reason':quality['reason']+'; refresh before any payment'}
+            profit=context.get('purchase_profit_check',{})
+            if profit.get('quote')==qid and profit.get('status')=='rejected':
+                from quote_rotation import replaceable
+                if replaceable(self.root,context,now):
+                    next_step=self.next_quote(context,state,now,exclude={quote['sku']})
+                    if next_step:return dict(next_step,reason=profit['reason']+'; try next eligible SKU')
+                return {'wait':quote['remaining_seconds']+1,'reason':profit['reason']+'; never pay this lot'}
             evaluated = state.get('evaluation', {})
             if evaluated.get('quote') == qid and evaluated.get('result', {}).get('status') == 'rejected':
                 if self.revised_plan(evaluated,analyst):
@@ -316,6 +323,7 @@ class ShopFlow:
                         'reason': 'Evaluate the SAME quote using actual costs, grade, expiry, fees and sale evidence.'}
             targets = analysis.get('targets', [])
             if (analysis.get('max_supply_total_credits', 0) > 0
+                    and quote['response'].get('total',0)<=analysis['max_supply_total_credits']
                     and any(t.get('sku') == quote['sku'] and t.get('needed', 0) > 0 for t in targets)):
                 return {'step': 'purchase', 'action': 'shop_purchase',
                         'args': {'sku': quote['sku'], 'qty': quote['qty'], 'request_id': 'flow-' + qid},

@@ -5,9 +5,10 @@ from strategy.reactive import read
 INTERVAL = 3600
 TTL = 7200
 MAX_BUDGET = 150000
-REVISION = 5
+REVISION = 6
 PLAN_UNAVAILABLE = 'Inventory blocked: no current validated Opus plan'
 PLAN_TARGET_DENIED = 'Inventory blocked: SKU/quantity outside Opus plan'
+PROFIT_REJECTION = 'Expected profit below 5 percent after fees and one-day storage'
 
 
 def pricing_context(data):
@@ -18,6 +19,7 @@ def pricing_context(data):
         raise ValueError('Verified planning costs required')
     if data.get('validation_batch',{}).get('enabled'):
         c['profile']='turnover-v1'
+        c['min_profit_percent']=5
         c['sale_reference']='recent-v1'
         # Cash reserve remains untouched. Only independently reconciled one-unit
         # receipts may lower the forecast expense, at the CURRENT gas price.
@@ -43,10 +45,12 @@ def pricing_cap(pricing, costs):
             costs.get('sale_reference') not in (None,'recent-v1') or
             any(type(costs[k])!=int or costs[k]<0 for k in ('seller_bps','seller_fixed','storage_bps','gas_credits'))
             or costs['seller_bps']>=10000):raise ValueError('Invalid planning costs')
-    # Finite sales-validation batch: 1% profit, no additional risk haircut.
-    # Historic plans keep their original 5% profit + 5% risk calculation.
+    # Old advice remains readable with its original 1% assumption; effective_targets
+    # always reprices live execution at 5%. No generated evaluator change required.
+    percent=costs.get('min_profit_percent',1)
+    if type(percent)!=int or not 1<=percent<=100:raise ValueError('Invalid profit percent')
     fee=(price*costs['seller_bps']+9999)//10000+costs['seller_fixed']
-    margin=(price+99)//100 if costs.get('profile')=='turnover-v1' else 2*((price*5+99)//100)
+    margin=(price*percent+99)//100 if costs.get('profile')=='turnover-v1' else 2*((price*5+99)//100)
     net=price-fee-margin-costs['gas_credits']
     return max(0, net*10000//(10000+costs['storage_bps']))
 
@@ -161,7 +165,7 @@ def remaining_targets(root, plan, data=None, batch=None):
     consumed={r.get('sku') for key,r in purchases.items() if key not in baseline and isinstance(r,dict)}
     from strategy.validation_batch import eligible,status
     batch=status(root,data) if batch is None else batch
-    repeat=batch.get('enabled') and batch.get('max_units_per_sku',1)>1
+    repeat=batch.get('enabled') and (batch.get('mode')=='held-skus' or batch.get('max_units_per_sku',1)>1)
     return [t for t in plan['targets'] if (repeat or t['sku'] not in consumed) and eligible(batch,t['sku'])]
 
 
@@ -211,6 +215,24 @@ def constrain(root, context, data, now):
     if quote:
         target=chosen.get(quote.get('sku'))
         cap=min(cap,target['max_total_credits']) if target else 0
+        if target and batch['enabled']:
+            # The model-forged evaluator may accept a 1% margin. Independently
+            # cap payment at 5% using its SAME-QUOTE resale reference, so a lower
+            # actual market reference cannot slip through an optimistic plan cap.
+            basis=data.get('catalog',{}).get(quote.get('sku'),{}).get('estimate_basis',{})
+            if basis.get('quote') and basis['quote']==quote.get('response',{}).get('quote'):
+                try:
+                    reference=basis['reference_price']
+                    if type(reference)!=int or reference<=0:raise ValueError('Invalid reference')
+                    price=min(reference,target['pricing']['expected_sale_price'])
+                    profit_cap=pricing_cap({'expected_sale_price':price,'basis':'same-quote evaluation'},pricing_context(data))
+                    cap=min(cap,profit_cap)
+                    total=quote.get('response',{}).get('total')
+                    context['purchase_profit_check']={'quote':basis['quote'],'max_total_credits':profit_cap,
+                        'reference_price':price,'min_profit_percent':5,
+                        'status':'rejected' if type(total)==int and total>profit_cap else 'within_cap',
+                        'reason':PROFIT_REJECTION}
+                except (KeyError,TypeError,ValueError,ZeroDivisionError):cap=0
         if target and (target.get('min_grade') or batch['enabled']):
             units=quote.get('response',{}).get('units',[])
             minimum=target.get('min_grade','C')

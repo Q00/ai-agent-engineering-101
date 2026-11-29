@@ -33,8 +33,9 @@ def food_priority(product, cfg):
 
 GUIDE = """Demand-led small pilot (supersedes the previous wait-for-first-sale rule):
 When validation_batch.mode is held-skus, CURRENT owned types are capped at five. At five or above,
-wait for sales, including reserved stock in the count. Below five, buy only previously unpurchased
-SKUs, one lifetime unit each, within existing cumulative spending and economic guards. Preserve
+wait for sales, including reserved stock in the count. Below five, buy one CURRENT unit per SKU: new items or sold-out SKUs explicitly listed in
+validation_batch.profitable_rebuy_skus, based on their latest verified positive net sale.
+Keep existing cumulative spending and economic guards; losses/unknown costs do not grant rebuys. Preserve
 legacy duplicates for sale. This mode replaces the finite sixteen-unit target described below.
 For legacy modes only (mode is not held-skus), when validation_batch.enabled is true its finite sales-flow trial overrides ALL replenishment
 exceptions below: acquire only its remaining A/B units, up to its per-SKU lifetime limit, then stop buying
@@ -44,8 +45,8 @@ evaluated profitable quote and normal payment checks are still mandatory. Each t
 a second unit of a previously bought SKU requires another fresh quote and evaluation. On batch completion,
 serve customers and market the stock while waiting for the owner's sales-flow review.
 When execution_pricing.profile is turnover-v1, use its verified gas forecast (not the full cash
-reserve as an expense), one day storage, observed fees, 1% positive expected profit and zero
-additional risk haircut. This finite-batch profile supersedes the 5% profit/risk rule below.
+reserve as an expense), one day storage, observed fees, 5% positive expected profit and zero
+additional risk haircut. The harness independently enforces 5% even with an older 1% generated evaluator. This profile supersedes the 5% profit/risk rule below.
 Do not alter the wallet gas reserve, analyst revenue estimate, grade floor or cumulative budget.
 Repeated direct inquiries now take precedence over fixed food preferences. The demand role provides
 reactive signals only after two distinct inquiry threads in six hours. Such an unseen SKU may fill

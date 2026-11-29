@@ -28,10 +28,12 @@ LOGS = {'activity':'logs/react.jsonl', 'forge':'logs/forge.jsonl',
         'debugger':'logs/debugger.jsonl','wallet_attempts':'.local/wallet-attempts.jsonl',
         'observation_refresh':'logs/observation-refresh.jsonl','customer_repairs':'logs/customer-repairs.jsonl'}
 STATES = {'cards':'state/shop/cards.json','purchase_repair':'.local/purchase-repair.json',
+          'accounting_scan':'.local/completed-accounting-scan.json','sale_prices':'.local/sale-price-reviews.json',
           'checkout_repair':'.local/checkout-repair.json','evidence_repair':'.local/evidence-repair.json',
           'shop_flow':'.local/shop-flow.json','reservation_watch':'.local/reservation-watch.json',
           'observation_refresh':'.local/observation-refresh.json','customer_repairs':'.local/customer-repairs.json'}
 CONTRACT_FILES = {'roles':'role_runtime.py','purchase':'strategy/buy_plan.py','policy':'strategy/runtime.py',
+                  'sale_prices':'strategy/sale_pricing.py','release':'strategy/released_checkouts.py',
                   'safety':'tool_safety.py','reservations':'reservation_watch.py','customer_flow':'customer_flow.py',
                   'observation':'strategy/observations.py','test_runner':'safety_runner.py',
                   'observation_refresh':'observation_refresh.py'}
@@ -45,11 +47,11 @@ Distinguish last-observed facts from fresh facts. Explain cause, evidence, chang
 Actions (one JSON thought/action/args per response):
 inspect_status {}: read current local shop projection (does not refresh the market).
 read_logs {stream}: activity, forge, safety, reservations, model_health, app, debugger, wallet_attempts, observation_refresh, customer_repairs (bounded tail).
-read_state {name}: cards, purchase_repair, checkout_repair, evidence_repair, shop_flow, reservation_watch, observation_refresh, customer_repairs.
+read_state {name}: cards, purchase_repair, checkout_repair, evidence_repair, shop_flow, reservation_watch, observation_refresh, customer_repairs, accounting_scan, sale_prices.
 These are bounded redacted copies, never a write API or permission to use credentials in them.
 read_tool {name}: an EXISTING generated tool's source, permission, version and sha256.
 read_contract {name,start_line}: read at most 160 lines of the DEPLOYED harness source. name must be
-roles, purchase, policy, safety, reservations, customer_flow, observation, observation_refresh or test_runner. Read-only;
+roles, purchase, policy, safety, reservations, customer_flow, observation, observation_refresh, sale_prices, release or test_runner. Read-only;
 these engine files cannot be changed here. Line numbers are 1-based; inspect additional ranges if needed.
 forge_tool: ONLY in repair mode, repair the previously read existing tool; same permission object,
 args include expected_sha256 from read_tool and official forge fields. Preserve receipts, IDs,

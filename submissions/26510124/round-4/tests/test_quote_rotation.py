@@ -45,6 +45,30 @@ class RotationTests(unittest.TestCase):
         self.assertEqual(json.loads((self.root/'state/shop/purchases.json').read_text()),{})
         # A generated quote tool can now replace status=rejected; no forged payment or timeout clearance.
 
+    def test_generated_evaluator_acceptance_cannot_bypass_five_percent_or_stall_next_candidate(self):
+        from strategy.buy_plan import PROFIT_REJECTION
+        from strategy.purchased import preparation_rejection
+        self.state['evaluation']['result']={'status':'evaluated'}
+        self.write('.local/shop-flow.json',self.state)
+        self.c['purchase_handoff']['quote']['evaluation_quote']='q1'
+        self.c['purchase_profit_check']={'quote':'q1','status':'rejected','reason':PROFIT_REJECTION,
+                                         'max_total_credits':9500}
+        move=ShopFlow(self.root).plan(self.c,self.prep,self.state,2000)
+        self.assertEqual(move['action'],'shop_supply_quote')
+        self.assertEqual(move['args']['sku'],'rice')
+        self.assertEqual(replaceable(self.root,self.c,2000)['evaluation']['source'],'harness_profit_cap')
+        self.assertEqual(replaceable(self.root,self.c,2000),replaceable(self.root,self.c,2001),
+                         'archive-first retries must have a stable rejection record')
+        # Known no-effect policy refusal must not poison reconciliation history.
+        self.assertTrue(preparation_rejection({'action':'shop_purchase',
+            'observation':{'ok':False,'error':'Purchase blocked by local policy: '+PROFIT_REJECTION}}))
+        c=deepcopy(self.c);c['purchase_profit_check']['max_total_credits']=20000
+        self.assertIsNone(replaceable(self.root,c,2000),'rejected label alone is not enough')
+        (self.root/'.local/wallet-attempts.jsonl').write_text(json.dumps(
+            {'id':'p','tool':'shop_purchase','state':'started','at':1999})+'\n')
+        self.assertIsNone(replaceable(self.root,self.c,2000),'uncertain payment cannot be rotated away')
+        self.assertIn('wait',ShopFlow(self.root).plan(self.c,self.prep,self.state,2000))
+
     def test_hard_quality_filter_skips_without_evaluator_and_never_abandons_payment(self):
         for change in ({'grade':'C'},{'grade':None},{'expires_at':1258+86400},{'expires_at':None}):
             self.q['response']['units'][0].update(grade='B',expires_at=200000,**{})

@@ -137,5 +137,5 @@ durable receipts; never infer them from current stock or reset when stock is sol
             food_spent += cost
     return {'targets': targets, 'remaining_units': remaining_units, 'sales_first': stage,
             'max_new_stock_cost_credits': stock_cap, 'max_supply_total_credits': total_cap,
-            'qualification': ('One unit per transaction within per-SKU lifetime batch limits. Estimates require a fresh profitable supply quote; no payment authority.'
+            'qualification': ('One unit per transaction within current held-SKU or legacy batch limits. Estimates require a fresh profitable supply quote; no payment authority.'
                               if batch.get('enabled') else 'One unit per SKU. Estimates require a fresh profitable supply quote; no payment authority.')}
