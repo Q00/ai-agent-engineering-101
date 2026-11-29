@@ -52,7 +52,8 @@
         <h3>${esc(u.name)}</h3><p class="shop-meta num">${esc(u.sku)} ${esc(u.unit)}</p>
         ${kv([['원가',money(u.cost)], ['하한',money(u.floor)], ['안내가',u.price == null ? '' : money(u.price)],
               ...(u.market_pct == null ? [] : [['시장 중앙값 대비', number.format(u.market_pct) + '%']])])}
-        <p class="shop-meta">잠금 ${u.locked ? '있음' : '없음'}<span>held ${u.held ? '있음' : '없음'}</span></p>
+        <p class="shop-meta"><span class="${u.locked ? 'soon' : ''}">잠금 ${u.locked ? '있음' : '없음'}</span>
+          <span class="${u.held ? 'soon' : ''}">보류(held) ${u.held ? '있음' : '없음'}</span></p>
       </article>`).join('') || empty('선반에 표시할 재고가 없습니다.')}</div>
       ${d.unmatched.length ? `<section class="panel"><h3>카드 재고 · 단위 정보 없음</h3>
         ${kv(d.unmatched.map(u => [u.name, number.format(u.count) + '개']))}</section>` : ''}`;
@@ -63,20 +64,20 @@
     return `<section class="panel"><h3>다음 도매 창</h3><p class="shop-countdown" id="window-countdown">
       알 수 없음</p>${window ? `<div id="window-times">${kv([['열림',stamp(window.opens_at)],['닫힘',stamp(window.closes_at)]])}</div>` : ''}</section>
       <div class="shop-grid buy-columns">
-        <section class="panel"><h3>매입 후보 <span class="num">${d.candidates.length}개</span></h3>
-          ${d.candidates.length ? `<ul class="shop-list">${d.candidates.map(r => `<li><strong>${esc(r.name)}</strong>
-            <p class="shop-meta"><span class="num">${esc(r.sku)}</span><span>정가 <b class="num">${money(r.list_price)}</b></span></p></li>`).join('')}</ul>` : empty('매입 후보가 없습니다.')}</section>
         <section class="panel"><h3>오늘 견적·결제 이력</h3>
           ${d.history.length ? `<ul class="shop-list">${d.history.map(r => `<li>
             <div class="split"><span class="tag">${results[r.result]}</span><time class="time">${stamp(r.ts)}</time></div>
             <strong>${esc(r.name || r.sku || '품목 미확인')}</strong><p class="shop-meta"><span class="num">${esc(r.sku)}</span>
             ${r.amount == null ? '' : `<span class="num">${money(r.amount)}</span>`}</p></li>`).join('')}</ul>` : empty('오늘 매입 이력이 없습니다.')}</section>
+        <section class="panel"><h3>매입 후보 <span class="num">${d.candidates.length}개</span></h3>
+          ${d.candidates.length ? `<ul class="shop-list">${d.candidates.map(r => `<li><strong>${esc(r.name)}</strong>
+            <p class="shop-meta"><span class="num">${esc(r.sku)}</span><span>정가 <b class="num">${money(r.list_price)}</b></span></p></li>`).join('')}</ul>` : empty('매입 후보가 없습니다.')}</section>
       </div>`;
   }
 
-  function exportButton(id, title, rows, label) {
+  function exportButton(id, title, rows, label, detail) {
     exports.set(id, {title, rows});
-    return `<button type="button" class="btn" data-export="${esc(id)}">${label}</button>`;
+    return `<button type="button" class="btn" data-export="${esc(id)}" aria-label="${esc(label + ' ' + detail)}">${label}</button>`;
   }
   function receipt(r) {
     const title = `${kinds[r.kind]} 영수증`;
@@ -87,7 +88,7 @@
                                      ['원가',money(r.cost)],['순이익',money(r.profit)]);
     else rows.push([r.kind === 'expire' ? '원가 손실' : '원가',money(r.cost)]);
     return `<article class="panel receipt"><div class="split"><h4>${title}</h4><span class="num">${seq}</span></div>
-      ${kv(rows.slice(1))}${exportButton('receipt-' + r.seq, title, rows, '영수증 PNG')}</article>`;
+      ${kv(rows.slice(1))}${exportButton('receipt-' + r.seq, title, rows, '영수증 PNG', seq)}</article>`;
   }
   function ledger(d) {
     exports = new Map();
@@ -103,7 +104,7 @@
                     ['순이익',money(r.profit) + (r.profit_missing ? ` (원가·금액 미확인 ${r.profit_missing}건 제외)` : '')]];
       return `<section class="ledger-day"><div class="panel day-total"><div class="split">
         <h3><time class="num" datetime="${r.date}">${r.date}</time> 일계표</h3>
-        ${exportButton('daily-' + r.date, '일계표', rows, '일계표 PNG')}</div>${kv(rows.slice(1))}</div>
+        ${exportButton('daily-' + r.date, '일계표', rows, '일계표 PNG', r.date)}</div>${kv(rows.slice(1))}</div>
         <div class="shop-grid">${grouped.get(r.date).map(receipt).join('')}</div></section>`;
     }).join('') || empty('이 기간에 거래 기록이 없습니다.');
   }
@@ -165,6 +166,8 @@
 
   async function exportPng(id) {
     const message = document.getElementById('export-status');
+    message.classList.add('sr-only');
+    message.textContent = '';
     try {
       const file = imageFile(id);
       if (navigator.canShare?.({files:[file]})) {
@@ -186,7 +189,8 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       message.textContent = 'PNG 다운로드를 시작했습니다.';
     } catch {
-      message.textContent = 'PNG를 만들지 못했습니다.';
+      message.classList.remove('sr-only');
+      message.textContent = 'PNG를 만들지 못했습니다. 다시 시도해 주세요.';
     }
   }
 
@@ -216,9 +220,11 @@
       if (!response.ok) throw new Error();
       const incoming = await response.json();
       const refreshDay = view === 'ledger' && renderedDay !== date.format(Date.now());
-      if ((incoming.at !== data?.at || refreshDay) && !main.contains(document.activeElement)) {
+      if (incoming.at !== data?.at || refreshDay) {
+        const focused = document.activeElement.dataset?.export;
         data = incoming;
         draw();
+        if (focused) main.querySelector(`[data-export="${CSS.escape(focused)}"]`)?.focus({preventScroll:true});
       }
       const stale = now() - incoming.at > 90;
       status.textContent = stale ? '갱신 지연' : '기준';
