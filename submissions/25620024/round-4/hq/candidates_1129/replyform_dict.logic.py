@@ -97,8 +97,11 @@ def compose(c):
         # have, with price; or that we do not have it and one item of the same use; the list only for small talk.
         ml, t = globals().get('match_lines'), str(c.get('t') or '')
         hits = ml(t, c.get('lines', [])) if ml and t else {}
-        if hits:
-            named = [sorted([l for _, l in v], key=lambda l: l['grade'])[0] for v in sorted(hits.values(), key=lambda v: -max(n for n, _ in v))[:3]]
+        # the dictionary (owner 11-29): what is listed as 'the item you named' must be what they named (asked for fish, shown kimchi)
+        named = [] if not hits else [sorted([l for _, l in v], key=lambda l: l['grade'])[0] for v in sorted(hits.values(), key=lambda v: -max(n for n, _ in v))[:3]]
+        fit = globals().get('pd_fits')
+        if fit: named = [x for x in named if fit(t, x['sku']) != 'no']
+        if named:
             return '\n'.join(['말씀하신 품목의 지금 재고입니다:'] + [f"- {x['name']} · 인증 등급 {x['grade']} · 남은 기한 약 {x['units'][0]['hours']}시간 · {int(x['units'][0]['price']):,}크레딧 · 재고 {len(x['units'])}개" for x in named if x.get('units')] + ['사실 품목을 말씀해 주시면 결제서를 바로 드립니다.'])
         if (c.get('d') or {}).get('intent') in ('buy', 'browse') and t:
             x = same_use(c, [])
