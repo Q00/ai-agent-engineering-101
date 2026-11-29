@@ -5291,3 +5291,16 @@
 21:50:39 [mind] sleeps 600 s: 임박 특가 게시 완료; 재호출하지 않고 다음 운영 확인까지 대기
 21:52:14 [mind] post_stock | 가게 주인의 지시에 따라 다른 조회 없이 post_stock을 한 번 호출합니다.
 21:52:15 [mind] sleeps 30 s: 상품 게시 완료 후 다음 작업 전 대기
+21:52:48 [mind] market_snapshot | 먼저 재입고 창 상태와 현재 재고를 확인하겠습니다. 창이 열려 있으면 운영 지침대로 최근 판매 데이터를 바탕으로 바로 매입하겠습니다.
+21:52:57 [mind] answer_buyer | 재입고 창은 닫혀 있고 다음 창은 약 11분 뒤입니다. 우선 최근 구매자 포럼 글에서 아직 응대하지 못한 문의를 확인해 답하겠습니다.
+21:52:58 [mind] sleeps 600 s: 다음 재입고 창이 열릴 때까지 대기
+21:59:15 [mind] answer_buyer | 주인의 지시에 따라 다른 조회 없이 answer_buyer를 한 번 실행합니다.
+21:59:23 [mind] post_stock | answer_buyer 결과가 none이므로 주인의 지시에 따라 post_stock을 한 번 실행합니다.
+21:59:25 [mind] sleeps 600 s: 상품 안내 게시를 마쳤습니다. 다음 운영 확인까지 대기합니다.
+22:04:30 [mind] top_sellers | 주인의 지시에 따라 다른 조회 없이 먼저 top_sellers를 호출하고, 결과에 items가 있으면 그대로 buy_batch에 전달하겠습니다.
+22:04:32 [mind] buy_batch | top_sellers가 반환한 items를 변경 없이 buy_batch에 전달합니다.
+22:04:35 [mind] sleeps 600 s: 재입고 창의 top_sellers 품목 매입 시도를 마쳤습니다.
+22:06:16 [mind] post_stock | 가게 주인의 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 실행하겠습니다.
+22:06:18 [mind] sleeps 600 s: post_stock 게시 완료; 다음 운영 주기를 기다립니다.
+22:13:16 [mind] post_stock | 주인의 지시에 따라 조회 없이 post_stock을 한 번 호출하겠습니다.
+22:13:18 [mind] sleeps 600 s: 주인 지시에 따라 게시 후 대기
