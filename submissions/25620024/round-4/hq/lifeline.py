@@ -173,6 +173,9 @@ def main():
             call_owner("clerk_down", f"점장 모델 응답 없음: 최근 10건 중 {fb}건이 규칙 대체")
     except Exception as e: print(f"[lifeline] clerk check skipped: {type(e).__name__}: {e}")
     st_p.write_text(json.dumps(st), encoding="utf-8")
+    try:                                                  # GOLMOK-3T8 A2: what came back on the shelf and who waited for it, before this round's post
+        import restock_watch; restock_watch.run(root, now)
+    except Exception as e: print(f"[lifeline] restock watch skipped: {type(e).__name__}: {e}")
     try:                                                  # who is in town now and what our forum posts brought (counts only)
         import town_watch; town_watch.run(root, a.market, now)
         subprocess.Popen([sys.executable, str(hq / "town_watch.py"), "--dir", str(root), "--bell"],   # its own process: the chat call waits for the manager

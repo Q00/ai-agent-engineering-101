@@ -1308,6 +1308,33 @@
     "계란 20구 있나요? 등급과 가격 알려 주세요.",
     "네, 그걸로 주세요."
    ]
+  },
+  {
+   "id": "forum-post-restock-first",
+   "note": "GOLMOK-3T8 A2: 다시 들어온 품목과 기다린 손님이 게시 첫 160자에",
+   "op": "shelf",
+   "records": {
+    "restock_record": {
+     "updated": 0,
+     "items": [
+      {
+       "sku": "Gab7c8b3d",
+       "name": "계란",
+       "names": [
+        "김철수-1a2b",
+        "이영희-3c4d"
+       ]
+      }
+     ]
+    }
+   },
+   "expect": {
+    "head_has": [
+     "[아마-ZONE] 입고",
+     "계란",
+     "김철수·이영희님"
+    ]
+   }
   }
  ],
  "seed": {
