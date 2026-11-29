@@ -253,4 +253,13 @@ def test(run, kit):
     rf4 = run({"text": "결제서를 다시 보내 주세요", "claimed_from": "손님M", "_sim": sf, "_now": now + 120}, kit)
     assert not rf4.get("data"), rf4                                                # another customer: nothing was offered to them
     pathlib.Path("state/last_offer_test.json").unlink(missing_ok=True); pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    sv = {"units": [{"unit": "v1", "sku": "V", "name": "[LG전자 직영] LG 싸이킹 POWER 청소기", "cost": 137000, "grade": "A", "expires_at": None},
+                    {"unit": "v2", "sku": "T", "name": "정식수입 실큰두부 300g", "cost": 2700, "grade": "B", "expires_at": now + 30 * 3600}], "catalog": {"V": 195010, "T": 5000}}
+    rv = run({"text": "주방세제랑 청소포 재고 있나요?", "_sim": sv, "_now": now}, kit)
+    assert "LG 싸이킹 청소기" in rv["reply"] and not rv.get("data"), rv           # 11-29 16:00 user: cleaning asks hear about the vacuum
+    rv2 = run({"text": "청소기 말고 세제 있나요?", "_sim": sv, "_now": now}, kit)
+    assert "LG 싸이킹 청소기(A등급" not in rv2["reply"], rv2
+    rv3 = run({"text": "치약 있나요?", "_sim": sv, "_now": now}, kit)
+    assert "싸이킹" not in rv3["reply"].split("대신")[0], rv3
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     return {"tonight": r["reply"][:80], "weekend_price": r2["data"]["price"]}
