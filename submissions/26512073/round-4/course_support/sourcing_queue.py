@@ -78,6 +78,8 @@ class SourcingQueue:
                     'task_id': event.task, 'created_at': time.time(),
                     'status': 'inquiry' if sku else 'needs_identification', 'messages': []})
                 request['last_customer_at'] = time.time()
+                request.pop('preparation_reminded_for',None)
+                request.pop('preparation_notified_for',None)
                 if request['status'] == 'awaiting_customer':
                     request['status'] = 'inquiry' if request['sku'] else 'needs_identification'
                     request.pop('notified_window', None)
@@ -95,7 +97,11 @@ class SourcingQueue:
             state = self.read()
             for request in state['requests'].values():
                 if request['status'] in ACTIVE:
+                    if isinstance(restock,dict):
+                        request['restock_observed'] = dict(restock,observed_at=time.time())
                     request['requested_sku_available'] = request['sku'] in available
+                    if request['requested_sku_available']:
+                        request['quote_preparation_pending'] = False
                     quoted_units = {u['unit'] for u in (request.get('quote') or {}).get('units', []) if u.get('unit')}
                     owned_units = {u.get('unit') for u in units}
                     if request['status'] == 'verifying_inventory' and quoted_units and quoted_units <= owned_units:
@@ -141,6 +147,7 @@ class SourcingQueue:
                     request['quote_attempted_at'] = time.time()
                     if result.get('status') == 402 and isinstance(body, dict) and body.get('quote'):
                         request.update(status='quoted', quote=body, quoted_at=started_at if started_at is not None else time.time())
+                        request['quote_preparation_pending'] = False
                     else:
                         request['status'] = 'waiting_wholesale'
                         request['last_quote_status'] = result.get('status')
@@ -149,6 +156,7 @@ class SourcingQueue:
                     request['last_contact_result'] = result
                     if result.get('route') == 'no_registered_card':
                         request['contact_route'] = 'no_registered_card'
+                        request['quote_preparation_pending'] = False
                         if request['status'] not in ('stock_reserved','purchased','verifying_inventory','purchase_uncertain'):
                             request['status'] = 'awaiting_customer'
                             request['blocker'] = 'No registered callback card. Await a new customer message or make one factual public update; do not retry private contact.'
@@ -177,7 +185,8 @@ class SourcingQueue:
             if action == 'get':
                 return {k: request.get(k) for k in ('id','sku','status','customer','task_id','requirements','agreed_terms',
                                                    'quote','quoted_at','last_contact_result','contact_route','last_event_id','blocker',
-                                                   'catalog_query','catalog_candidates','catalog_checked_at','last_shop_reply')} | {
+                                                   'catalog_query','catalog_candidates','catalog_checked_at','last_shop_reply',
+                                                   'quote_preparation_pending','restock_observed')} | {
                     'next_action': self.next_action(request),
                     'recent_messages': request.get('messages', [])[-2:]}
             if action == 'identify':
@@ -217,6 +226,8 @@ class SourcingQueue:
     @staticmethod
     def next_action(request):
         status=request['status']
+        if request.get('quote_preparation_pending') and not request.get('blocker'):
+            return 'Prepare a READ-ONLY wholesale quote before asking for purchase approval. Identify a suitable SKU; when wholesale opens inspect price/grade and present a conditional offer. Do not buy yet.'
         if status=='awaiting_customer':
             return 'Wait for a new customer event; no restock wake or repeated private ping. A factual public update is optional.'
         if request.get('sku') is None:
@@ -237,7 +248,35 @@ class SourcingQueue:
                     request['last_shop_reply']={'at':time.time(),'text':text[:1500]}
                     if request['status'] not in ('stock_reserved','purchased','verifying_inventory','purchase_uncertain'):
                         request['status']='awaiting_customer'
+                        request['quote_preparation_pending'] = not request.get('quote') and not request.get('blocker') and request.get('requested_sku_available') is not True and request.get('contact_route')!='no_registered_card'
             self.save(saved)
+
+    def quote_before_reply(self,event_id):
+        """A fresh open window can prepare an offer without consent to spend."""
+        for request in self.active_for_event(event_id):
+            restock=request.get('restock_observed') or {}
+            if (request['status'] in ('needs_identification','inquiry','needs_source','waiting_wholesale','awaiting_customer') and
+                not request.get('blocker') and not request.get('quote') and
+                request.get('requested_sku_available') is not True and
+                (request.get('sku') or request.get('catalog_candidates')) and restock.get('open') is True and
+                time.time()-restock.get('observed_at',0)<120 and
+                (not restock.get('closes_at') or time.time()<restock['closes_at']) and
+                request.get('quote_attempted_at',0)<request.get('last_customer_at',0)):
+                return request['id']
+        return None
+
+    def preparation_reminders(self):
+        with self.lock:
+            saved=self.read();due=[]
+            for request in saved['requests'].values():
+                if (request['status']=='awaiting_customer' and request.get('quote_preparation_pending') and
+                    not request.get('blocker') and request.get('preparation_reminded_for')!=request.get('last_event_id')):
+                    request['preparation_reminded_for']=request.get('last_event_id')
+                    due.append({'id':request['id'],'sku':request.get('sku'),'restock':request.get('restock_observed'),
+                                'next_action':self.next_action(request)})
+                    if len(due)==2:break
+            if due:self.save(saved)
+            return due
 
     def preflight_contact(self,args):
         records=[r for r in self.read()['requests'].values() if r['status'] in ACTIVE and r.get('customer')==args.get('customer')]
@@ -261,9 +300,11 @@ class SourcingQueue:
             for request in saved['requests'].values():
                 entry=receipts.get(request.get('last_event_id'))
                 if (entry and entry.get('ts',0)>=int(request.get('last_customer_at',request['created_at'])) and
-                    request['status'] in ('needs_identification','inquiry','needs_source','waiting_wholesale','quoted','needs_confirmation')):
+                    (request['status'] in ('needs_identification','inquiry','needs_source','waiting_wholesale','quoted','needs_confirmation') or
+                     request['status']=='awaiting_customer' and 'quote_preparation_pending' not in request)):
                     request['status']='awaiting_customer'
                     request['last_shop_reply']={'at':entry['ts'],'text':str(entry['args'].get('text',''))[:1500]}
+                    request['quote_preparation_pending']=not request.get('quote') and not request.get('blocker') and request.get('requested_sku_available') is not True and request.get('contact_route')!='no_registered_card'
                     changed+=1
             if changed:self.save(saved)
         return changed
@@ -291,13 +332,17 @@ class SourcingQueue:
             state = self.read()
             due = []
             for r in state['requests'].values():
-                if r['status'] not in ('needs_identification', 'needs_source', 'waiting_wholesale') or r.get('notified_window') == window:
+                prepare = (r['status']=='awaiting_customer' and r.get('quote_preparation_pending') and
+                           not r.get('blocker') and r.get('preparation_notified_for')!=r.get('last_event_id'))
+                if (r['status'] not in ('needs_identification', 'needs_source', 'waiting_wholesale') and not prepare) or r.get('notified_window') == window:
                     continue
                 if len(due) == 3:
                     break
                 r['notified_window'] = window
+                if prepare:r['preparation_notified_for']=r.get('last_event_id')
                 due.append({'id': r['id'], 'sku': r['sku'], 'customer': r.get('customer'),
-                            'status': r['status'], 'requires_fresh_customer_confirmation': True})
+                            'status': r['status'], 'requires_fresh_customer_confirmation': True,
+                            'read_only_quote_before_confirmation':True,'next_action':self.next_action(r)})
             if due:
                 self.save(state)
             return due[:3]

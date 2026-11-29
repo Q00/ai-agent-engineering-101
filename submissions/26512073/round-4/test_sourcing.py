@@ -260,7 +260,7 @@ class SourcingTests(unittest.TestCase):
         rid=event.sourcing_request_ids[0]
         self.assertEqual(mind.reply({'to':event.id,'text':'Which pack and shelf life? Please return here with your answer.','state':'input_required'}),'sent')
         self.assertEqual(mind.sourcing.update({'action':'get','id':rid})['status'],'awaiting_customer')
-        self.assertIn('Wait for a new customer event',mind.sourcing.update({'action':'get','id':rid})['next_action'])
+        self.assertIn('READ-ONLY wholesale quote',mind.sourcing.update({'action':'get','id':rid})['next_action'])
         self.assertIn('error:',mind.reply({'to':event.id,'text':'second reply'}))
         self.assertEqual(event.answer['reply'],'Which pack and shelf life? Please return here with your answer.')
 
@@ -269,10 +269,52 @@ class SourcingTests(unittest.TestCase):
         receipt={'ts':int(time.time()),'action':'reply','args':{'to':self.event.id,'text':'Please confirm','state':'input_required'},'observation':'error: no message'}
         p=self.root/'logs/react.jsonl';p.write_text(json.dumps(receipt)+'\n',encoding='utf-8')
         self.assertEqual(self.queue.restore_reply_waits(),0)
+
         receipt['observation']='sent';p.write_text(json.dumps(receipt)+'\n',encoding='utf-8')
         self.assertEqual(self.queue.restore_reply_waits(),1)
         self.assertEqual(self.queue.update({'action':'get','id':self.id})['status'],'awaiting_customer')
         self.assertEqual(self.queue.restore_reply_waits(),0)
+
+    def test_open_window_requires_read_only_offer_preparation_not_purchase_approval(self):
+        import time
+        mind=self.mind();event=mind.deliver(kit.Event('a2a','buyer','Quote G87654321 grade, warranty and price before I decide',task='quote-first'))
+        mind.sourcing.inventory([],set(),{'open':True,'closes_at':time.time()+180})
+        result=mind.reply({'to':event.id,'text':'Please give budget before I check price','state':'input_required'})
+        self.assertIn('READ-ONLY',result)
+        self.assertFalse(event.done.is_set())
+        rid=event.sourcing_request_ids[0]
+        mind.sourcing.observed_tool('wholesale_quote',{'sku':'G87654321','source_request_id':rid},
+            {'ok':True,'result':{'status':402,'data':{'quote':'offer-q','expires_in':120,'total':1000}}})
+        with self.assertRaisesRegex(ValueError,'customer-confirmed'):
+            mind.sourcing.preflight_buy({'response':{'quote':'offer-q'}})
+        self.assertEqual(mind.reply({'to':event.id,'text':'Conditional offer: 1500, B grade, no installation; accept only if these terms suit you. Stock not yet acquired.','state':'input_required'}),'sent')
+        self.assertFalse(mind.sourcing.read()['requests'][rid]['quote_preparation_pending'])
+
+    def test_closed_window_preparation_wakes_once_without_spending_consent(self):
+        self.queue.inventory([],set(),{'open':False,'opens_at':200})
+        self.queue.customer_replied(self.event.id,'Window closed; I will prepare an offer when it opens.','input_required')
+        self.assertEqual(len(self.queue.preparation_reminders()),1)
+        self.assertEqual(self.queue.preparation_reminders(),[])
+        self.assertEqual(len(self.queue.due_at_window({'open':True,'opens_at':200})),1)
+        self.assertEqual(self.queue.due_at_window({'open':True,'opens_at':400}),[])
+        self.assertIsNone(self.queue.update({'action':'get','id':self.id})['agreed_terms'])
+
+    def test_essential_specification_blocker_does_not_force_an_unsuitable_quote(self):
+        import time
+        mind=self.mind();event=mind.deliver(kit.Event('a2a','buyer','Need G87654321 shoes size 270',task='size'))
+        rid=event.sourcing_request_ids[0]
+        mind.sourcing.inventory([],set(),{'open':True,'closes_at':time.time()+180})
+        mind.sourcing.update({'action':'update','id':rid,'blocker':'Catalog does not expose size 270; cannot establish a suitable unit.'})
+        self.assertEqual(mind.reply({'to':event.id,'text':'I cannot verify size 270 for this product.','state':'input_required'}),'sent')
+        self.assertEqual(mind.sourcing.preparation_reminders(),[])
+
+    def test_already_owned_available_stock_does_not_require_a_wholesale_quote(self):
+        import time
+        mind=self.mind();event=mind.deliver(kit.Event('a2a','buyer','Price for G87654321?',task='owned'))
+        mind.sourcing.inventory([{'unit':'owned','sku':'G87654321','kind':'goods'}],set(),
+                               {'open':True,'closes_at':time.time()+180})
+        self.assertEqual(mind.reply({'to':event.id,'text':'Available unit, offer 1500; please confirm.','state':'input_required'}),'sent')
+        self.assertEqual(mind.sourcing.preparation_reminders(),[])
 
     def test_scripted_customer_flow_uses_real_tools_and_exact_signed_checkout(self):
         # Operator-authored protocol simulation, NOT a live model/customer or settlement.
@@ -332,12 +374,19 @@ class SourcingTests(unittest.TestCase):
             cycle([action('market_snapshot',kind='catalog',match='refrigerator',source_request_id=source_id),
                    action('market_snapshot',kind='inventory'),
                    action('reply',to=inquiry.id,text='Wholesale is closed. Can you wait and accept B grade, price 1500, no installation or warranty?',state='input_required'),
-                   action('sleep',seconds=60)],[inquiry])
+                   action('sleep',seconds=60),action('sleep',seconds=60)],[inquiry])
             self.assertEqual(inquiry.answer['state'],'input_required')
             self.assertEqual(mind.sourcing.read()['requests'][source_id]['status'],'awaiting_customer')
             self.assertFalse(payments)
             window['open']=True
-            self.assertNotIn(source_id,[r['id'] for r in mind.sourcing.due_at_window(window)])
+            self.assertIn(source_id,[r['id'] for r in mind.sourcing.due_at_window(window)])
+            # The customer asks for price BEFORE accepting a purchase. Quote first,
+            # show actual conditional terms, and prove no simulated payment occurred.
+            offer_request=mind.deliver(kit.Event('a2a','buyer','What grade and final price can you offer? I have not decided to buy.',task='flow-task'))
+            cycle([action('wholesale_quote',sku='G12345678',qty=1,source_request_id=source_id),
+                   action('reply',to=offer_request.id,text='Conditional offer: B-grade Example refrigerator for 1500, no installation or warranty, subject to fresh supply. Not yet in stock. Do you accept?',state='input_required'),
+                   action('sleep',seconds=60)],[offer_request])
+            self.assertFalse(payments)
             confirm=mind.deliver(kit.Event('a2a','buyer','Yes. One B-grade Example refrigerator at 1500, no installation or warranty; I can wait.',task='flow-task'))
             self.assertEqual(confirm.sourcing_request_ids,[source_id])
             def send_checkout(messages):
@@ -346,7 +395,6 @@ class SourcingTests(unittest.TestCase):
                 self.assertEqual(mind.sourcing.read()['requests'][source_id]['status'],'stock_reserved')
                 return action('reply',to=confirm.id,checkout_ref=observation['result']['checkout_ref'],text='Your verified checkout is ready.',state='input_required')
             cycle([action('source_request',action='update',id=source_id,agreed_terms=confirm.text),
-                   action('wholesale_quote',sku='G12345678',qty=1,source_request_id=source_id),
                    action('wholesale_buy',response=quote,max_total=1000),
                    action('market_snapshot',kind='inventory'),
                    action('issue_checkout',source_request_id=source_id,unit='sourced-unit',sku='G12345678',price=1500,extra_cost=0,warranty_hours=0),

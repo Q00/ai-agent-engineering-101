@@ -1,0 +1,22 @@
+{
+  "checked_at": "20261129T090254Z",
+  "regressions_passed": 82,
+  "credential_scan_files": 13,
+  "root_cause": "Blanket customer-wait transition prevented offer preparation before buyer acceptance; earlier scripted test accepted too early.",
+  "changes": [
+    "Separate no-payment quote preparation from purchase approval",
+    "One bounded reminder and one next-window notification per customer event",
+    "Fresh open-window guard against skipping read-only quote when a product candidate exists",
+    "Concrete specification blockers and owned-stock bypass",
+    "Legacy wait recovery preserves preparation tasks"
+  ],
+  "live_quotes": 0,
+  "live_messages": 0,
+  "live_purchases": 0,
+  "model_calls": 0,
+  "remaining": [
+    "Restart to load changes",
+    "Observe real model prepare an offer before asking purchase approval",
+    "Verify actual accepted purchase and market settlement"
+  ]
+}

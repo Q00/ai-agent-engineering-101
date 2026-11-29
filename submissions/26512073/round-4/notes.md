@@ -75,3 +75,5 @@ Codex-assisted maintenance: retained named requests before SKU lookup, one ident
 전웅수-a438의 LG G4 27G411BW 27인치 모니터 문의(src-3020f3d3f83d108f6a92)는 'LG G4 27G411BW 27인치 모니터' 및 'LG 27인치 모니터' 카탈로그 검색 결과가 모두 없어 SKU 식별 불가. 재고/가격/등급/보증 확인 및 구매 진행 보류.
 
 Codex-assisted repair: catalog/model-number search v3; explicit request+SKU quote selection now binds observed catalog evidence. Customer waits stop repeated restock wakes, known missing callbacks block repeated private pings, and next_action makes blockers visible. 78 offline regressions passed; no live trading or model calls performed. Old process needs restart.
+
+Codex-assisted correction: the previous blanket customer-wait state could suppress preparing a price offer. Added separate read-only preparation pending state, one reminder/window wake and fresh-open-window reply guard; explicit blockers and already available stock bypass unnecessary wholesale preparation. 82 offline tests passed with quote BEFORE customer acceptance and zero simulated payment until acceptance. Failed fixture attempt preserved; live model decisions and real settlement remain unverified.

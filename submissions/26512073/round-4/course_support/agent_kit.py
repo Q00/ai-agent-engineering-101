@@ -674,6 +674,12 @@ class Mind:
             self.pending.pop(ev.id, None)
             return "error: that message is no longer waiting (it was answered, or it waited too long and got a busy answer). Do not retry it; await a new customer event or use a verified callback."
         state = args.get("state") if args.get("state") in ("input_required", "completed", "rejected") else "input_required"
+        prepare = self.sourcing.quote_before_reply(ev.id) if state=='input_required' and not args.get('checkout_ref') else None
+        if prepare:
+            return ('error: customer requested offer terms and wholesale was observed open. Prepare a READ-ONLY '
+                    f'wholesale_quote for sourcing request {prepare} before asking for purchase confirmation. '
+                    'This quote does not buy stock. If exact product or essential specification cannot be established, '
+                    'record the concrete blocker through source_request update, then reply honestly. Do not invent a price.')
         unfinished = [r for r in self.sourcing.active_for_event(ev.id)
                       if r.get('requested_sku_available') is False and r['status'] in ('needs_source', 'waiting_wholesale')]
         if state == 'completed' and unfinished:
@@ -748,6 +754,17 @@ class Mind:
             name = str(move.get("action"))
             args = move.get("args") if isinstance(move.get("args"), dict) else {}
             if name == "sleep":
+                preparations = self.sourcing.preparation_reminders()
+                if preparations and n < steps-2 and deadline-time.time()>30:
+                    messages.append({'role':'user','content':'Observation: waiting for purchase approval must not block '
+                        'preparing a READ-ONLY quote. These inquiries still need an actual offer. Identify a suitable SKU '
+                        'and obtain wholesale_quote when open; when closed keep the saved preparation task for the next window. '
+                        'Inspect real costs/grade/warranty, choose a profitable conditional retail offer, then seek buyer acceptance. '
+                        'No purchasing without confirmed terms. Do not retry answered reply IDs; use an actual new event, '
+                        'verified callback or one factual public update. Record a concrete blocker if preparation is impossible. '
+                        +json.dumps(preparations,ensure_ascii=False)})
+                    self.step_log({'action':'read_only_quote_preparation_reminder','requests':preparations})
+                    continue
                 unidentified = [r for r in self.sourcing.read()['requests'].values()
                                 if r['status'] == 'needs_identification' and not r.get('catalog_checked_at')]
                 if unidentified and not identification_nudged and n < steps-2 and deadline-time.time() > 30:
