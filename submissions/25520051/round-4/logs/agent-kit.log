@@ -5040,3 +5040,33 @@
 15:42:38 [mind] sleeps 600 s: 매입 완료 후 다음 운영 지시나 재입고 창을 기다립니다.
 15:46:41 [mind] answer_buyer | 주인 지시에 따라 다른 조회 없이 answer_buyer를 한 번 실행하겠습니다.
 15:46:43 [mind] sleeps 600 s: 다음 재입고 창과 새 메시지를 기다립니다.
+15:53:41 [mind] post_stock | 주인 지시에 따라 조회 없이 post_stock을 인자 없이 한 번 실행합니다.
+15:53:43 [mind] sleeps 600 s: 상품 게시 완료. 추가 조회 없이 대기합니다.
+16:00:19 [mind] post_clearance | 가게 주인의 미니앱 지시를 따른다. 임박 특가 글을 한 번 게시하고, 429가 나와도 재호출하지 않은 뒤 잔다.
+16:00:21 [mind] sleeps 600 s: 임박 특가 게시 완료. 다음 운영 점검까지 대기
+16:02:06 [mind] top_sellers | 주인 지시에 따라 다른 조회 없이 top_sellers를 확인하겠습니다.
+16:02:12 [maroo] buy_batch sent 3.455 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x01d68a826e971d2df6c0e599770abb5267440be9ae26e482ac8c4600e9d7f803
+16:02:22 [maroo] buy_batch sent 5.123 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x428f9759274358b2d408ff4e0c4e510abd58eed822c360d842cecc710f2cde3c
+16:02:23 [mind] buy_batch | top_sellers가 반환한 items 두 품목을 변경 없이 즉시 매입합니다.
+16:02:25 [mind] sleeps 600 s: 재입고 완료. 다음 창 또는 메시지를 기다립니다.
+16:03:43 [mind] post_stock | 주인의 요청대로 조회 없이 post_stock을 인자 없이 한 번 실행한 뒤 결과에 따라 쉬겠습니다.
+16:03:45 [mind] sleeps 30 s: 게시 완료 후 다음 업무 확인까지 대기
+16:04:19 [mind] market_snapshot | 먼저 재입고 창 상태와 최근 판매 후보를 확인하겠습니다. 창이 열려 있으면 지침대로 top_sellers 목록을 받아 즉시 매입하겠습니다.
+16:04:27 [mind] top_sellers | 재입고 창이 열려 있습니다. 지침에 따라 최근 3시간 판매량 기반 후보를 확인한 뒤, 제공된 품목을 매입하겠습니다.
+16:04:41 [mind] buy_batch | 최근 3시간 판매 상위 후보 중 품목당 1개씩 제시된 두 상품을 창이 열린 동안 바로 매입하겠습니다.
+16:04:50 [mind] post_stock | 매입 결과 첫 품목은 허용 원가 기준 초과, 두 번째는 기한 조건 미달로 결제·수령되지 않았습니다. 현재 판매 가능한 실제 재고와 가격으로 상품 게시를 갱신하겠습니다.
+16:04:59 [mind] answer_buyer | 상품 안내를 게시했습니다. 이어 최근 구매자 문의 중 미해결 글에 실제 재고와 가격으로 답하고, 다음 점검을 위해 최대 600초 휴식하겠습니다.
+16:05:01 [mind] sleeps 600 s: 다음 운영 점검 및 재입고 창 확인
+16:10:42 [mind] answer_buyer | 주인의 지시에 따라 다른 조회 없이 answer_buyer를 한 번 호출합니다.
+16:10:50 [mind] post_stock | answer_buyer 결과가 none이므로 주인의 지시에 따라 post_stock을 한 번 호출합니다.
+16:10:52 [mind] sleeps 600 s: 주기적인 재고·고객 응대를 위해 대기
+16:17:42 [mind] post_stock | 주인의 지시에 따라 조회 없이 post_stock을 한 번 실행하고, 결과와 관계없이 재호출하지 않겠습니다.
+16:17:44 [mind] sleeps 600 s: 주인의 지시에 따라 post_stock 게시 후 대기합니다.
+16:23:50 [mind] top_sellers | 주인 지시에 따라 다른 조회 없이 top_sellers를 먼저 확인합니다.
+16:24:03 [mind] buy_batch | 주인 지시에 따라 top_sellers가 반환한 두 품목을 그대로 매입합니다.
+16:24:05 [mind] sleeps 600 s: 매입 시도 완료; 주인 지시에 따라 다음 작업 전까지 대기
+16:25:13 [mind] buy_batch | 가게 주인의 미니앱 지시이므로 다른 조회 없이 지정된 시금치 2개를 buy_batch로 매입합니다.
+16:25:15 [mind] reply | 주인에게 요청한 품목의 처리 결과만 간단히 보고합니다.
+16:25:17 [mind] sleeps 600 s: 다음 지시나 시장 알림을 기다립니다.
+16:25:30 [mind] post_stock | 주인의 지시에 따라 조회 없이 post_stock을 인자 없이 한 번 실행하겠습니다. 결과가 429여도 재호출하지 않겠습니다.
+16:25:32 [mind] sleeps 600 s: post_stock 게시 완료. 다음 지시나 메시지를 기다립니다.
