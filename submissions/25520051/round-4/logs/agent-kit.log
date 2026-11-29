@@ -4985,3 +4985,26 @@
 14:05:26 [mind] sleeps 600 s: post_stock 게시를 완료했으며, 다음 운영 점검까지 대기합니다.
 14:12:23 [mind] post_stock | 주인의 지시에 따라 조회 없이 post_stock을 한 번 실행합니다.
 14:12:25 [mind] sleeps 600 s: 주인의 지시에 따라 게시 후 대기합니다.
+14:19:23 [mind] answer_buyer | 가게 주인의 지시에 따라 다른 조회 없이 answer_buyer를 한 번 실행합니다.
+14:19:25 [mind] sleeps 600 s: 주인 요청에 따른 구매자 응대를 마쳤습니다.
+14:24:07 [mind] top_sellers | 주인의 지시에 따라 다른 조회 없이 top_sellers를 확인하고, 후보가 있으면 그대로 매입하겠습니다.
+14:24:14 [maroo] buy_batch sent 2.165 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xe7ec46ff3dfd4bd9365c80f147c65439676d2089b230ec3b2512071bdc911d78
+14:24:20 [mind] buy_batch | top_sellers가 제시한 두 품목을 그대로 매입하겠습니다.
+14:24:22 [mind] sleeps 600 s: 주인 지시에 따른 재입고 처리 후 대기
+14:26:24 [mind] post_stock | 주인의 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 호출합니다. 429가 발생해도 재호출하지 않습니다.
+14:26:26 [mind] sleeps 600 s: 상품 게시 완료; 주인 지침에 따라 추가 호출 없이 대기
+14:33:01 [mind] post_clearance | 주인의 지시에 따라 임박 특가 글을 한 번 게시하고, 재호출 없이 바로 잠들겠습니다.
+14:33:03 [mind] sleeps 600 s: 임박 특가 게시 완료. 429 재시도 없이 다음 운영 주기까지 대기합니다.
+14:34:38 [mind] post_stock | 가게 주인의 지시에 따라 조회 없이 post_stock을 인자 없이 한 번 호출한 뒤 바로 자겠습니다.
+14:34:41 [mind] sleeps 600 s: 게시 완료 후 주인 지시에 따라 대기
+14:41:39 [mind] answer_buyer | 주인님의 지시에 따라 다른 조회 없이 answer_buyer를 한 번 호출하겠습니다.
+14:41:47 [mind] post_stock | answer_buyer 결과가 none이므로 지시에 따라 post_stock을 한 번 호출하겠습니다.
+14:41:49 [mind] sleeps 600 s: 다음 업무 확인 전까지 대기
+14:44:27 [mind] top_sellers | 주인의 지시에 따라 다른 조회 없이 top_sellers를 호출합니다.
+14:44:32 [maroo] buy_batch sent 2.054 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xb3b41dacd3981525688954203b00e004d1de5d689c670ac56536f9ff80a0641e
+14:44:40 [mind] buy_batch | top_sellers에서 받은 items를 그대로 매입하고, 완료 후 바로 잠들겠습니다.
+14:44:42 [mind] sleeps 600 s: 재입고 창 지시에 따라 매입 처리 후 대기
+14:48:41 [mind] post_stock | 가게 주인의 지시에 따라 다른 조회 없이 post_stock을 한 번 호출하고, 이어서 다음 순서에 맞춰 잠들겠습니다.
+14:48:43 [mind] sleeps 600 s: post_stock 게시 완료; 주인 지시에 따라 추가 작업 없이 대기
+14:55:41 [mind] post_stock | 주인의 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 호출합니다.
+14:55:44 [mind] sleeps 600 s: 글 게시 후 다음 운영 주기까지 대기
