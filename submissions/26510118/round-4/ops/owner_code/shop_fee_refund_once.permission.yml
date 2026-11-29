@@ -1,0 +1,11 @@
+name: shop_fee_refund_once
+description: 1회용 송금. 주인 결정(11/29)으로 김창규-4237 주문 o-a55d4a1d30f0의 시장 수수료 차액 3,688원을 원래 결제 지갑으로 한 번만 보낸다. {op:"pay",order:"o-a55d4a1d30f0",amount:3688} 외의 인자는 거절. 원래 환불(0xd3388d12…)이 기록에 있어야 하고, 이미 보냈으면 다시 보내지 않는다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/refunds.jsonl]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 3688
+  timeout: 60
+logic: logic.py
+test: test.py
