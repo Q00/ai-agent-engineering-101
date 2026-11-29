@@ -127,6 +127,10 @@ def run(root, tools=None):
         (tmp / "data" / "book.jsonl").write_text("".join(json.dumps({"type": "forum_post", "ts": now - 600, "key": f"seed{i}", "text": t}, ensure_ascii=False) + "\n"
                                                          for i, t in enumerate(seed.get("lead_posts", []))), encoding="utf-8")
         if seed.get("customers"): (tmp / "data" / "customers.json").write_text(json.dumps(seed["customers"], ensure_ascii=False), encoding="utf-8")
+        if seed.get("products"):                          # the product dictionary of the test's own little market
+            sys.path.insert(0, str(Path(__file__).parent)); import product_dict
+            product_dict.build(tmp, catalog=seed["products"] + [{"sku": u["sku"], "name": u["name"], "kind": "food", "category": u.get("category", "식품"), "list_price": u["list_price"], "shelf_hours": 96}
+                                                               for u in json.loads((root / "hq" / "golden.json").read_text(encoding="utf-8"))["stock"]])
         (tmp / "data" / "catalog_names.json").write_text(json.dumps(seed.get("catalog") or {}, ensure_ascii=False), encoding="utf-8")
         (tmp / "tools" / "shopagent").mkdir(exist_ok=True)
         (tmp / "tools" / "shopagent" / "test.py").write_text(

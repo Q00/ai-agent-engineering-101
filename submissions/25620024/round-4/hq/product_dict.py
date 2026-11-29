@@ -100,10 +100,12 @@ def fits(d, text, sku):
     a, s = ask(d, text), d["skus"].get(sku) or {}
     if a["skus"]: return "yes" if sku in a["skus"] else "no"
     if not (a["families"] or a["groups"]): return "unsure"
-    mine = set(s.get("families") or []) | set(s.get("group") or [])
-    if mine & (a["families"] | a["groups"]): return "yes"
-    if any(x in f or f in x for x in a["families"] for f in (s.get("families") or []) if len(x) >= 2 and len(f) >= 2): return "yes"   # 김치 names 총각김치 too
-    return "no" if a["families"] else "unsure"              # they named a product we know and this is another; a bare category word proves nothing
+    mine = set(s.get("families") or [])
+    if a["families"]:                                       # they named products: the pick must be one of them. A category word beside
+        if mine & a["families"] or set(s.get("group") or []) & a["families"]: return "yes"   # them (찌개 in 찌개에 쓸 한돈) proves nothing
+        if any(x in f or f in x for x in a["families"] for f in mine if len(x) >= 2 and len(f) >= 2): return "yes"   # 김치 names 총각김치 too
+        return "no"
+    return "yes" if (mine | set(s.get("group") or [])) & a["groups"] else "unsure"   # only a category was named
 
 
 def carried(d, word):

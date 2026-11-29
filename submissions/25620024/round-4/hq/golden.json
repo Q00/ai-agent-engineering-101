@@ -9,7 +9,8 @@
    "list_price": 12900,
    "cost": 6200,
    "grade": "B",
-   "hours": 60
+   "hours": 60,
+   "category": "식품>축산>계란"
   },
   {
    "id": "u2",
@@ -18,7 +19,8 @@
    "list_price": 14500,
    "cost": 7900,
    "grade": "A",
-   "hours": 140
+   "hours": 140,
+   "category": "식품>김치>김치"
   },
   {
    "id": "u3",
@@ -27,7 +29,8 @@
    "list_price": 14500,
    "cost": 5000,
    "grade": "C",
-   "hours": 8
+   "hours": 8,
+   "category": "식품>김치>김치"
   },
   {
    "id": "u4",
@@ -36,7 +39,8 @@
    "list_price": 3950,
    "cost": 2000,
    "grade": "B",
-   "hours": 80
+   "hours": 80,
+   "category": "식품>반찬>반찬/젓갈"
   },
   {
    "id": "u5",
@@ -45,7 +49,8 @@
    "list_price": 22900,
    "cost": 12500,
    "grade": "A",
-   "hours": 600
+   "hours": 600,
+   "category": "식품>곡물>곡물"
   },
   {
    "id": "u6",
@@ -54,7 +59,8 @@
    "list_price": 12800,
    "cost": 5536,
    "grade": "B",
-   "hours": 60
+   "hours": 60,
+   "category": "식품>유제품>요거트"
   },
   {
    "id": "u7",
@@ -63,7 +69,8 @@
    "list_price": 21500,
    "cost": 11884,
    "grade": "A",
-   "hours": 600
+   "hours": 600,
+   "category": "식품>장류>찌개/탕류/장류"
   },
   {
    "id": "u8",
@@ -72,7 +79,8 @@
    "list_price": 3950,
    "cost": 2000,
    "grade": "C",
-   "hours": 5
+   "hours": 5,
+   "category": "식품>반찬>반찬/젓갈"
   },
   {
    "id": "u9",
@@ -81,7 +89,8 @@
    "list_price": 3950,
    "cost": 2000,
    "grade": "C",
-   "hours": 40
+   "hours": 40,
+   "category": "식품>반찬>반찬/젓갈"
   }
  ],
  "cases": [
@@ -822,6 +831,23 @@
      "G0467ce40"
     ]
    }
+  },
+  {
+   "id": "listing-shows-only-what-was-named",
+   "text": "생선 반찬 찾습니다. 고등어나 가자미 있나요?",
+   "model": {
+    "missing": [
+     "고등어",
+     "가자미"
+    ]
+   },
+   "expect": {
+    "reply_not": [
+     "총각김치",
+     "계란",
+     "취나물"
+    ]
+   }
   }
  ],
  "seed": {
@@ -855,6 +881,120 @@
      "review": null
     }
    }
-  }
+  },
+  "products": [
+   {
+    "sku": "G97c3d80d",
+    "name": "[으뜸한돈] 국내산 한돈 냉장 찌개용 돼지고기 1kg (500gX2팩)",
+    "kind": "food",
+    "category": "식품>축산>신선육류",
+    "list_price": 9900,
+    "shelf_hours": 96
+   },
+   {
+    "sku": "Gfb75cab6",
+    "name": "양념 돼지갈비 1kg",
+    "kind": "food",
+    "category": "식품>축산>가공/조리 육류",
+    "list_price": 9900,
+    "shelf_hours": 96
+   },
+   {
+    "sku": "G36ca7485",
+    "name": "제철과일 사과 가정용 2kg",
+    "kind": "food",
+    "category": "식품>과일>신선과일(부패주의)",
+    "list_price": 9900,
+    "shelf_hours": 96
+   },
+   {
+    "sku": "G42d033fd",
+    "name": "국내산 부추 1kg",
+    "kind": "food",
+    "category": "식품>채소>신선야채(부패주의)",
+    "list_price": 9900,
+    "shelf_hours": 96
+   },
+   {
+    "sku": "G5c96ee78",
+    "name": "정식수입 사토노유키 실큰두부 300g 1팩",
+    "kind": "food",
+    "category": "식품>두부>두부",
+    "list_price": 9900,
+    "shelf_hours": 96
+   },
+   {
+    "sku": "G2f0cd216",
+    "name": "[농가살리기] 저염 알명란젓 400g",
+    "kind": "food",
+    "category": "식품>반찬>반찬/젓갈",
+    "list_price": 9900,
+    "shelf_hours": 96
+   },
+   {
+    "sku": "Gaaaa0001",
+    "name": "하이볼용 탄산수 500ml",
+    "kind": "food",
+    "category": "식품>음료>주스/코코아/생수",
+    "list_price": 9900,
+    "shelf_hours": 96
+   },
+   {
+    "sku": "Ge0830546",
+    "name": "1.맛있는 우유 GT 흰우유 200mL x 24개",
+    "kind": "food",
+    "category": "식품>유제품>우유/두유",
+    "list_price": 9900,
+    "shelf_hours": 96
+   },
+   {
+    "sku": "Ge7c7a1f6",
+    "name": "크리넥스 3겹 데코&소프트 와이드 35mX24롤",
+    "kind": "goods",
+    "category": "이미용>개인위생용품>티슈/면봉/데오그란트",
+    "list_price": 26500,
+    "shelf_hours": 96
+   },
+   {
+    "sku": "Gaaaa0002",
+    "name": "삼성 냉장고 300L",
+    "kind": "goods",
+    "category": "생활가전>대형>냉장고",
+    "list_price": 900000,
+    "shelf_hours": 96
+   },
+   {
+    "sku": "Gaaaa0003",
+    "name": "신발 하이탑운동화 농구화",
+    "kind": "goods",
+    "category": "의류>신발>운동화",
+    "list_price": 39000,
+    "shelf_hours": 96
+   },
+   {
+    "sku": "Gaaaa0004",
+    "name": "프라이팬 28cm",
+    "kind": "goods",
+    "category": "주방용품>조리기구>프라이팬",
+    "list_price": 25000,
+    "shelf_hours": 96
+   },
+   {
+    "sku": "Gaaaa0005",
+    "name": "즉석조리식품 한 끼 덮밥",
+    "kind": "food",
+    "category": "식품>가공>즉석조리식품",
+    "list_price": 9900,
+    "shelf_hours": 96
+   },
+   {
+    "sku": "G82c2dc86",
+    "name": "Fresh 노르웨이산 자반고등어 1손",
+    "kind": "food",
+    "category": "식품>수산>가공/조리 생선",
+    "list_price": 9900,
+    "shelf_hours": 24
+   }
+  ]
  }
 }
