@@ -134,11 +134,14 @@ def purchased_only(root, saved, data):
         allowed = {'forge_tool', 'read_tool', 'reply', 'write_note', 'sleep', 'preparation_status',
                    'operations_skip', 'operations_decision', 'operations_reservation_attention',
                    'sale_handler_reply', 'customer_intake_error', 'marketing_cycle', 'demand_cycle', 'app_say', 'app_shopping_brief'}
+        financial_names = {'shop_checkout', 'shop_purchase', 'shop_refund'} | {r['tool'] for r in started.values()}
         for folder in (root / 'tools').iterdir():
             if folder.name.startswith('.') or not folder.is_dir(): continue
             text = (folder / 'permission.yml').read_text()
             wallet = [s.partition(':')[2].strip() for s in text.splitlines() if s.strip().startswith('wallet:')]
-            if not wallet or wallet == ['[]']: allowed.add(folder.name)
+            # A later read-only replacement must not erase financial history.
+            # Journaled tool identities remain financial even after rename/removal.
+            if folder.name not in financial_names and (not wallet or wallet == ['[]']): allowed.add(folder.name)
         actions, checkout_actions = [], []
         for line in (root / 'logs/react.jsonl').read_text().splitlines():
             row = json.loads(line)

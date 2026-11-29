@@ -87,3 +87,12 @@ class RepairBudget:
             self.save(state)
         # Never reset attempt counts on test success, a new source hash, changed
         # timestamps, or even an apparently successful live call.
+
+    def reclassify_financial(self, name):
+        """After verified restoration, remove a mistaken reader wait, not attempts."""
+        if name not in ('shop_checkout', 'shop_purchase', 'shop_refund'):
+            raise ValueError('Only canonical financial tools can be reclassified')
+        state = self.read(time.time())
+        if name in state['awaiting_observation']:
+            state['awaiting_observation'].remove(name)
+            self.save(state)

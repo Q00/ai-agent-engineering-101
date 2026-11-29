@@ -94,6 +94,16 @@ class ReservationTests(unittest.TestCase):
             self.assertIsNone(data['forum_due_credits'])
         self.assertEqual((self.root/'state/shop/reservations.json').read_bytes(),before)
 
+    def test_readonly_checkout_replacement_cannot_reclassify_historical_signatures(self):
+        folder=self.root/'tools/shop_checkout';folder.mkdir(parents=True,exist_ok=True)
+        (folder/'permission.yml').write_text('name: shop_checkout\npermission:\n  identity: [shop]\n')
+        self.settle()
+        self.assertEqual(self.result()['purchase_reconciliation']['reservation_states']['u1'],'settled')
+        # Permission removal is not permission to ignore an unmatched signer call.
+        with (self.root/'.local/wallet-attempts.jsonl').open('a') as stream:
+            stream.write(json.dumps({'id':'extra','tool':'shop_checkout','state':'started','at':19991})+'\n')
+        self.assertNotIn('purchase_reconciliation',self.result())
+
     def test_completed_sale_needs_matching_ledger_wallet_and_inventory(self):
         self.settle();data=self.result()
         self.assertEqual(data['reservations'][0]['status'],'settled')

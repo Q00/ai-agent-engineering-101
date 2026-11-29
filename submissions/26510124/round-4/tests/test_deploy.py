@@ -26,7 +26,7 @@ class DeployTests(unittest.TestCase):
     def test_archive_excludes_wallets_credentials_generated_tools_and_live_state(self):
         public = {'agent.json': '{}', 'card.json': '{"name":"살림채움"}',
                   'run_agent.py': '# fixture', 'vendor/SOURCE.json': '{}', 'app/app.js': '// fixture',
-                  'strategy/inventory_repairs.json': '[]'}
+                  'strategy/inventory_repairs.json': '[]', 'strategy/checkout_restore.json': '{}'}
         private = ['shop_wallet.key', '.env', '.local/operations-policy.json', '.kit/app.key',
                    'logs/actual.jsonl', 'tools/shop_pay/logic.py', 'state/shop/evidence.json', 'private.json']
         for name, raw in {**public, **{p: 'PRIVATE-FIXTURE-MUST-NOT-UPLOAD' for p in private}}.items():

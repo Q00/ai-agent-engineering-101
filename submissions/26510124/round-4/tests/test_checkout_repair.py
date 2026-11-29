@@ -143,6 +143,17 @@ class CheckoutRepairTests(unittest.TestCase):
         self.assertIsNotNone(shared.safety.approval('shop_checkout', box.tools['shop_checkout']))
         self.assertIsNone(shared.safety_failure)
 
+    def test_rejecting_replacement_cannot_drop_wallet_or_pass_with_signature_permission(self):
+        shared=SharedToolbox(self.root,offline_context());box=RoleToolbox(shared,'shop')
+        self.assertEqual(box.forge(fixture_tool())['test'],'passed')
+        original=(box.tools['shop_checkout']['dir']/'logic.py').read_bytes()
+        for wallet in (None,['sign_jwt']):
+            args=fixture_tool();args['logic']="def run(args,kit): return {'status':'rejected'}"
+            if wallet is None:args['permission'].pop('wallet');args.pop('safety')
+            self.assertEqual(box.forge(args)['test'],'failed')
+            self.assertEqual((box.tools['shop_checkout']['dir']/'logic.py').read_bytes(),original)
+        self.assertNotIn('shop_checkout',shared.repair_budget.status()['awaiting_observation'])
+
     def test_waiting_customer_bypasses_repair_and_failed_tool_retains_safety_instructions(self):
         state = {'missing': ['checkout'], 'stage': 'verify_tools'}
         self.box.shared.tools = self.box.tools

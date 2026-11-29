@@ -29,6 +29,10 @@ RUNNER = Path(__file__).with_name('safety_runner.py')
 SCHEMA = 2
 
 CONTRACT = """Shop preparation and wallet-tool admission (harness rules, not market APIs):
+Never replace a working financial tool with a no-op or always-reject recovery stub.
+Missing/stale observations require observation refresh, not deletion of checkout capability.
+Canonical shop_checkout/purchase/refund tools always require financial admission even if
+their proposed permission omits wallet. Preserve the existing tool on validation failure.
 1. Read current entity cards; forge read-only shop_* tools first and collect fresh normalized evidence.
 2. Forge separate checkout, wholesale purchase and refund tools. Keep original official test(run,kit).
    Any shop tool with permission.wallet MUST also include forge_tool args.safety:

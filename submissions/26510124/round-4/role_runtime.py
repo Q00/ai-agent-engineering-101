@@ -482,7 +482,10 @@ class RoleToolbox:
                 if not reader_report['passed']:
                     return {'test':'failed','error':'Independent observation contract failed; old tool preserved',
                             'evidence_contract':reader_report}
-            if self.role in ('shop','inventory') and args.get('permission', {}).get('wallet'):
+            # Canonical trade tools cannot evade admission by dropping wallet
+            # permission and replacing working code with an always-reject stub.
+            if self.role in ('shop','inventory') and (args.get('permission', {}).get('wallet')
+                    or name in ('shop_checkout','shop_purchase','shop_refund')):
                 report = self.shared.safety.verify(args)
                 expected = {'purchase'} if self.role == 'inventory' else {'checkout','refund'}
                 if args.get('safety',{}).get('kind') not in expected:
@@ -992,6 +995,8 @@ class MultiRoleMind:
         self.reservation_watch = ReservationWatch(root)
         (root / "logs").mkdir(exist_ok=True)
         if 'shop' in roles:
+            from checkout_restore import apply as restore_checkout
+            restore_checkout(toolbox)
             from customer_repairs import apply as apply_customer_repairs
             apply_customer_repairs(toolbox)
         self.minds = {}
