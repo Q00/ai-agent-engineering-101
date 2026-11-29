@@ -166,3 +166,5 @@ limit, so it kept v18.2 and the six targets and asked again. `make_v183_split.py
 `make_v183.py`) into a 1,100-character library `shop_trial_price`, and the loader now execs `shop_core_a`, the
 registered `shop_core_b4` and `shop_trial_price`. Same replay result (916 messages: checkouts 148/148, errors 0, no
 main-SKU change, 44 trial checkouts at 90%). `shop_core_b5.*` stays here as the attempt that did not fit.
+Deployed 11/29 13:34: `shop_trial_price` (c44c6d58, test a39dfb39) and the v18.3 loader (21577c47, test 9571fa67)
+forged byte-identical with no checkout lock open; restock_targets now has nine SKUs; spec v3.8 on the VM is 40f29c39.
