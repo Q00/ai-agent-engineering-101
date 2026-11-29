@@ -95,7 +95,8 @@ comes back as "refused" with the reason: do not retry it, choose a smaller step 
 THE GOALS (user, 11-25 16:45; params.goals, which no role may change): be FIRST IN CASH among students by a wide
 margin (cash_lead_target ahead of the next student) while the shelf stays ample (units at the shelf target) and the
 1-hour deals stay at least the top rival's. Cash grows only from profit that is NOT put back into stock: while stock
-cost is at or over stock.ceiling, cash must rise (the fast-line budget follows the cost we sell; dead stock is marked
+cost is at or over stock.ceiling (11-29 19:40 owner "C는 없는걸로 다뤄줘": stock cost, shelf units and cover count A/B
+units only - a C unit is stock that does not exist; it stays on sale at its price and runs off), cash must rise (the fast-line budget follows the cost we sell; dead stock is marked
 down). "scorecard" (computed every 10 minutes) shows each goal, its value, its target, how long it has been missed and
 its owner role; read it first and work on the missed goals you own. Never trade a met goal for another: e.g. do not
 raise prices for cash while the share lead is at risk, do not buy stock for share while cash falls.
