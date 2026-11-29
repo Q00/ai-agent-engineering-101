@@ -1,8 +1,7 @@
 def test(run,kit):
- a=run({'text':'안녕하세요, 계란 있나요?','task_id':'t1'},kit)
- assert a['state']=='completed' and a['data']['unit']=='E1'
- b=run({'text':'안녕하세요, 생수 있나요?','task_id':'t2'},kit)
- c=run({'text':'생수 있나요?','task_id':'t3'},kit)
- assert b['data']['unit']!=c['data']['unit']
- d=run({'text':'무엇이 있나요?','task_id':'t4'},kit)
- assert d['state']=='input_required' and '현재 재고' in d['reply']
+ r=run({'text':'계란 20구 B등급 결제서 주세요','task_id':'egg-test-task'},kit)
+ assert r['data']['sku']=='Gab7c8b3d' and r['data']['grade']=='B' and r['data']['price']==8193,r
+ assert '8,193원' in r['reply'] and '실제 결제서 등급은 B등급' in r['reply'] and '소비기한은 확인된 정보가 없습니다.' in r['reply'],r
+ assert r['data']['checkout_jwt'],r
+ r2=run({'text':'방금 결제가 안 됐습니다. 새 결제서 주세요','task_id':'egg-test-task'},kit)
+ assert r2['data']['grade']=='B' and r2['data']['price']==8193,r2
