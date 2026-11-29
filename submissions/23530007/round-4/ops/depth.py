@@ -81,7 +81,8 @@ def flow_targets(c, new, params, now=None):
             left_ = (float(u.get("expires_at")) - now) / 3600
         except (TypeError, ValueError):
             left_ = None
-        if not h_ or h_ > 168 or left_ is None or left_ / h_ >= floor_:
+        # 11-29 19:40 owner "C는 없는걸로 다뤄줘": a C unit is never stock to sell or cover (it stays on sale as is)
+        if str(u.get("grade") or "")[:1] in ("A", "B") and (not h_ or h_ > 168 or left_ is None or left_ / h_ >= floor_):
             sellable[u.get("sku")] += 1
         if str(u.get("grade") or "")[:1] in ("A", "B"):
             fresh[u.get("sku")] += 1
@@ -287,12 +288,13 @@ def flow_targets(c, new, params, now=None):
             lim = max(int(cap.get("min", 1)), math.ceil(float(cap.get("x", 2)) * ours48[s] * pm_))
             if s in (fl.get("expand") or []):
                 lim = max(lim, int(fl.get("expand_min", 3)))
-            out[s] = held[s] if held[s] >= lim else min(out[s], lim)
+            # 11-29 19:40 owner "C는 없는걸로": the cap counts A/B only (41 C teas held it at 0 buys)
+            out[s] = held[s] if fresh[s] >= lim else min(out[s], held[s] + lim - fresh[s])
         # 11-28 14:00 (owner set fridge 3 at 12:50, yet the sales rate made the fridge target 5 with 4 held): for the
         # big-ticket lines (flow.big) the owner's core count is the ceiling as well as the floor; cash went into stock
         # (3.8M bought vs 1.9M sold in 90 min) and the board rank fell from 2 to 33
         if s in set(k for k in (fl.get("big") or {}) if not str(k).startswith("_")):
-            out[s] = min(out[s], max(held[s], int(core.get(s, 0))))
+            out[s] = min(out[s], held[s] + max(0, int(core.get(s, 0)) - fresh[s]))   # 11-29 19:40: C not counted
         # 11-29 01:50 (owner: "시간과 매입 주기를 계산해서 가장 이상적인 재고 수" -> "적용해줘"): food base-stock ceiling.
         # Supply windows open every ~20 min, so a sold unit is replaced within base_stock.hours (1 h with one missed
         # window). Fresh (A/B) units never exceed the smallest S with P(Poisson(rate x hours) <= S) >= q, rate = our
