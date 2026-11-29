@@ -39,6 +39,9 @@ def compute(root, market="https://market.ourolabs.ai", now=None):
     root, now = Path(root), now or time.time()
     get = lambda u: json.load(urllib.request.urlopen(urllib.request.Request(u, headers={"user-agent": "amazone-hq-badge"}), timeout=30))
     ours = {str(u).rstrip("/") for u in json.loads((root / "data" / "settle_state.json").read_text(encoding="utf-8")).get("urls") or []}
+    try:                                                  # the address we are listed at now: after a kit restart it is new and not yet in settle_state
+        sh = get(f"{market}/api/shops"); ours |= {str(x.get("url")).rstrip("/") for x in (sh if isinstance(sh, list) else sh.get("shops", [])) if x.get("name") == "아마-ZONE"}
+    except Exception: pass
     try: fam_of = {k: v.get("family") for k, v in json.loads((root / "data" / "product_dict.json").read_text(encoding="utf-8"))["skus"].items()}
     except (OSError, ValueError, KeyError): fam_of = {}
     last = int(json.loads((root / "hq" / "market_state.json").read_text(encoding="utf-8")).get("after", 0))
