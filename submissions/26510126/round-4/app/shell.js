@@ -1,4 +1,4 @@
-// The app's frame on every screen (11/27, owner): the ⋯ menu, the 보드 tab's badge, and the tabs folding away while
+// The app's frame on every screen (11/27, owner): the ⋯ menu, the 티켓 보드 badge, and the tabs folding away while
 // the chat's keyboard is up on a phone. Each page carries the same header markup (see app/DESIGN.md); this only fills it.
 //   /menu.json   written every 30 s by dashboard_r4.py (model, advice team, watch); missing is fine
 //   /board.json  written by board_r4.py; the badge counts the cards in 내 차례 that are not sent yet,
@@ -39,7 +39,7 @@
     if (shade && !shade.hidden) drawMenu();
   }
 
-  // the 보드 badge: what waits for the owner
+  // the 티켓 보드 badge: what waits for the owner
   let board = null, consents = 0;
   window.appShell = {board: () => board, me};
   function badge() {
@@ -51,6 +51,7 @@
     el.textContent = waiting;
     el.setAttribute('aria-label', `내 차례 ${waiting}건`);
   }
+  window.appShell.updateBadge = badge;
   async function refreshBoard() {
     board = await get('/board.json');
     if (!window.miniapp) {                       // 현황 has no miniapp.js: ask the state ourselves for the consents

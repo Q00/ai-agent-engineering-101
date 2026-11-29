@@ -5,13 +5,16 @@ nudges and the time left in the early 72 hours. It reads only logs/ and the mark
 on the page, and every value is escaped.
 
     python dashboard_r4.py               # port 8810 (DASH_PORT), from this folder
+    python dashboard_r4.py --src SHOP     # one-shot shelf, buy and ledger JSON in this script's app/
 
 The same page is also written to app/dashboard.html every 30 s for the mini app's 현황 button (git-ignored).
 It listens on 127.0.0.1 and on this computer's Tailscale address (100.64.0.0/10, found at start), never on the LAN
 or a tunnel. The page asks for an access code kept in .kit/dashboard.key (git-ignored); the link with the code is
 written to .kit/dashboard.url. Open it once on the phone (it sets a cookie), then Safari, Share, Add to Home Screen.
 """
+import ast
 import hmac
+import math
 import html
 import ipaddress
 import json
@@ -23,6 +26,8 @@ import subprocess
 import threading
 import time
 import urllib.request
+from collections import Counter, defaultdict
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -762,12 +767,237 @@ def board_sync():
         board_r4.main(["sync"])
 
 
+SEOUL = timezone(timedelta(hours=9))
+INVENTORY_URL = "https://market.ourolabs.ai/api/inventory"
+
+
+def read_json(path, default=None):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {} if default is None else default
+
+
+def reverse_jsonl(path):
+    """Stream newest first, keeping at most one block plus a partial line."""
+    try:
+        stream = path.open("rb")
+    except FileNotFoundError:
+        return
+    with stream:
+        offset = stream.seek(0, os.SEEK_END)
+        tail = b""
+        while offset:
+            size = min(offset, 65536)
+            offset -= size
+            stream.seek(offset)
+            lines = (stream.read(size) + tail).split(b"\n")
+            tail = lines.pop(0) if offset else b""
+            for line in reversed(lines):
+                try:
+                    row = json.loads(line)
+                except (ValueError, UnicodeError):
+                    continue
+                if isinstance(row, dict):
+                    yield row
+
+
+def day_key(ts):
+    return datetime.fromtimestamp(ts, SEOUL).date().isoformat()
+
+
+def sale_floor(cost):
+    return math.ceil((cost + 210) / 0.99)
+
+
+def sale_fee(amount):
+    return round(amount * 0.01 + 210, 2)
+
+
+def catalog_names(src):
+    return {x["sku"]: x.get("name") for x in read_json(src / "catalog.json", [])}
+
+
+def ledger_data(src, now, names, inventory):
+    costs = {x["unit"]: x["cost"] for x in inventory if x.get("unit") and x.get("cost") is not None}
+    owned, market, pending = set(), defaultdict(list), []
+    for row in reverse_jsonl(src / "logs" / "ledger.jsonl"):
+        kind = row.get("kind")
+        d = row.get("data") or row
+        mine = d.get("shop") == NAME
+        sku = d.get("sku") or d.get("item")
+        if kind == "settle" and sku and d.get("amount") is not None:
+            market[sku].append(d["amount"])
+        elif mine and kind in ("supply", "restock"):
+            units = d.get("units") or ([d["unit"]] if d.get("unit") else [])
+            total = d.get("total", d.get("cost"))
+            for unit in units:
+                uid = unit["unit"] if isinstance(unit, dict) else unit
+                owned.add(uid)
+                cost = unit.get("cost") if isinstance(unit, dict) else None
+                if cost is None and total is not None:
+                    cost = total / (d.get("qty") or len(units))
+                if cost is not None:
+                    costs.setdefault(uid, cost)
+        if kind == "settle" or (mine and kind in ("supply", "restock", "expire")):
+            pending.append((row, d, mine, sku))
+
+    receipts, days = [], {}
+    for row, d, mine, sku in pending:
+        kind = row["kind"]
+        unit = d.get("unit")
+        # Gen 1 settlements identify the shop by its rotating URL. The supplied unit identifies its owner.
+        if not mine and unit not in owned:
+            continue
+        kind = "restock" if kind == "supply" else kind
+        units = d.get("units") or ([unit] if unit else [])
+        sku = sku or ", ".join(dict.fromkeys(d.get("skus") or []))
+        amount = d.get("amount") if kind == "settle" else d.get("total", d.get("cost"))
+        fee = sale_fee(amount) if kind == "settle" and amount is not None else None
+        cost = d.get("cost", costs.get(unit)) if kind == "settle" else amount
+        profit = (round(amount - fee - cost, 2) if fee is not None and cost is not None else
+                  -cost if kind == "expire" and cost is not None else None)
+        date = day_key(row["ts"])
+        receipt = {"kind": kind, "seq": row.get("seq"), "hash": str(row.get("hash", ""))[:8],
+                   "ts": row["ts"], "date": date, "sku": sku, "name": d.get("name") or names.get(sku) or sku,
+                   "units": [u.get("unit") if isinstance(u, dict) else u for u in units],
+                   "buyer": d.get("buyer"), "amount": amount, "fee": fee, "cost": cost, "profit": profit}
+        receipts.append(receipt)
+        daily = days.setdefault(date, {"date": date, "settle": 0, "restock": 0, "expire": 0, "profit": 0,
+                                       "profit_missing": 0, "amount_missing": {}})
+        if amount is None:
+            missing = daily["amount_missing"]
+            missing[kind] = missing.get(kind, 0) + 1
+        else:
+            daily[kind] = round(daily[kind] + amount, 2)
+        if profit is not None:
+            daily["profit"] = round(daily["profit"] + profit, 2)
+        elif kind != "restock":
+            daily["profit_missing"] += 1
+    receipts.sort(key=lambda r: (r["ts"], r["seq"] or 0), reverse=True)
+    return ({"at": now, "receipts": receipts, "days": sorted(days.values(), key=lambda d: d["date"], reverse=True)},
+            costs, {sku: statistics.median(values) for sku, values in market.items()})
+
+
+def handler_specials(src):
+    """Read the handler's published unit overrides as literals, without importing the tool."""
+    try:
+        tree = ast.parse((src / "tools/customer_handler/logic.py").read_text(encoding="utf-8"))
+    except (OSError, SyntaxError):
+        return {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "special" for t in node.targets):
+            try:
+                value = ast.literal_eval(node.value)
+            except (ValueError, TypeError):
+                continue
+            if isinstance(value, dict):
+                return value
+    return {}
+
+
+def shelf_data(src, now, names, inventory, costs, medians):
+    prices = read_json(src / "prices.json")
+    locks = read_json(src / "checkout_locks.json")
+    cutover = read_json(src / "cutover.json") or read_json(src / "archive/gen1-20261128/cutover.json")
+    held = cutover.get("held", [])
+    specials = handler_specials(src)
+    stock = read_json(src / "card.json").get("stock", {})
+    rows = []
+    seen = Counter()
+    for x in inventory:
+        sku, unit, expires = x.get("sku"), x.get("unit"), x.get("expires_at")
+        if not sku:
+            continue
+        seen[sku] += 1
+        if expires is not None and expires <= now:
+            continue
+        cost = costs.get(unit)
+        grade = x.get("grade")
+        entry = prices.get(sku, {})
+        price = entry.get("price") if isinstance(entry, dict) and entry.get("grade", grade) == grade else None
+        if isinstance(entry, (int, float)):
+            price = entry
+        floor = sale_floor(cost) if cost is not None else None
+        if price is not None and floor is not None:
+            price = max(price, floor)
+        price = specials.get(unit, price) if expires is not None else price
+        median = medians.get(sku)
+        rows.append({"sku": sku, "unit": unit, "name": x.get("name") or names.get(sku) or sku, "grade": grade,
+                     "expires_at": expires, "cost": cost, "floor": floor, "price": price,
+                     "locked": unit in locks, "held": unit in held,
+                     "market_pct": round(100 * price / median, 1) if price is not None and median else None})
+    unmatched = [{"sku": sku, "name": names.get(sku) or sku, "count": count - seen[sku]}
+                 for sku, count in sorted(stock.items()) if count > seen[sku]]
+    rows.sort(key=lambda x: (x["expires_at"] is None, x["expires_at"] or 0, x["sku"], x["unit"] or ""))
+    return {"at": now, "units": rows, "unmatched": unmatched,
+            "expiring": sum(now < (x["expires_at"] or 0) < now + 10800 for x in rows)}
+
+
+def buy_data(src, now, names, ledger):
+    today = day_key(now)
+    window, history = None, []
+    for row in reverse_jsonl(src / "logs" / "react.jsonl"):
+        if row.get("action") != "wholesale_buy" or not row.get("ts"):
+            continue
+        raw = row.get("observation")
+        try:
+            observation = json.loads(raw) if isinstance(raw, str) else raw
+        except ValueError:
+            continue
+        if not isinstance(observation, dict):
+            continue
+        result = observation.get("result") or observation
+        status = result.get("status")
+        quote = result.get("quote_response") or result
+        if window is None and status == 429 and quote.get("opens_at") and quote.get("closes_at"):
+            window = {k: quote[k] for k in ("opens_at", "closes_at")}
+        confirmation = result.get("confirmation") or {}
+        if day_key(row["ts"]) != today or (status not in (402, 429) and not confirmation):
+            continue
+        details = confirmation or quote
+        units = details.get("units") or []
+        sku = (row.get("args") or {}).get("sku") or next(
+            (u.get("sku") for u in units if isinstance(u, dict) and u.get("sku")), None)
+        history.append({"ts": row["ts"], "sku": sku, "name": names.get(sku) or sku,
+                        "result": {402: "quote", 429: "closed"}.get(status, "paid"),
+                        "amount": details.get("total")})
+    if window and window["closes_at"] <= now:
+        window = None
+    for r in ledger["receipts"]:
+        if r["kind"] == "restock" and r["date"] == today:
+            history.append({k: r[k] for k in ("ts", "sku", "name", "amount")} | {"result": "restock", "seq": r["seq"]})
+    candidates = read_json(src / "restock_candidates.json").get("candidates", [])
+    return {"at": now, "date": today, "window": window, "history": sorted(history, key=lambda r: r["ts"], reverse=True),
+            "candidates": [{"sku": x["sku"], "name": x.get("name") or names.get(x["sku"]) or x["sku"],
+                            "list_price": x.get("list_price")} for x in candidates]}
+
+
+def write_shop_tabs(src=HERE):
+    now = int(time.time())
+    names = catalog_names(src)
+    snapshot = read_json(src / "inventory_diag.json").get(INVENTORY_URL) or {}
+    inventory = (snapshot.get("json") or {}).get("units") or []
+    ledger, costs, medians = ledger_data(src, now, names, inventory)
+    # Write a sibling temporary file so the kit always reads a whole JSON document.
+    for name, data in (("shelf", shelf_data(src, now, names, inventory, costs, medians)),
+                       ("buy", buy_data(src, now, names, ledger)), ("ledger", ledger)):
+        target = HERE / "app" / f"{name}.json"
+        tmp = target.with_suffix(".tmp.json")
+        tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        tmp.replace(target)
+
+
 def write_app_copy():
     """Every 30 s, 현황's data into app/status.json for the mini app's app/status.html (git-ignored; no secret in it).
     Until 11/27 this wrote the whole page (app/dashboard.html); that address now forwards to the new page."""
     APP_COPY.write_text('<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/status.html">'
                         '<a href="/status.html">현황</a>', encoding="utf-8")
     while True:
+        try:
+            write_shop_tabs()
+        except Exception as e:
+            print(f"[dash] shop tabs not written: {type(e).__name__}: {e}", flush=True)
         try:
             data = status_data()
             tmp = STATUS_COPY.with_suffix(".tmp")
@@ -789,7 +1019,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-serve", action="store_true",
                     help="only write app/status.json for the mini app's 현황 (11/24: the separate Tailscale page is off)")
+    ap.add_argument("--src", type=Path, help="read shop data from this directory and write preview JSON once")
     a = ap.parse_args()
+    if a.src is not None:
+        write_shop_tabs(a.src)
+        return
     if a.no_serve:
         print("[dash] writing app/status.json every 30 s for the mini app (no server of its own)", flush=True)
         write_app_copy()                                 # runs forever
