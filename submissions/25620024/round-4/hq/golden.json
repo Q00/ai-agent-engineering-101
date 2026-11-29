@@ -901,6 +901,73 @@
      "G02f9f99c"
     ]
    }
+  },
+  {
+   "id": "card-badge-when-first",
+   "op": "shelf",
+   "expect": {
+    "card": {
+     "starts": "[이번 주 판매 1위]"
+    }
+   },
+   "records": {
+    "badge_record": {
+     "badge": "[이번 주 판매 1위]",
+     "updated": 0
+    }
+   }
+  },
+  {
+   "id": "card-badge-family-first",
+   "op": "shelf",
+   "expect": {
+    "card": {
+     "starts": "[이번 주 계란 판매 1위]"
+    }
+   },
+   "records": {
+    "badge_record": {
+     "badge": "[이번 주 계란 판매 1위]",
+     "updated": 0
+    }
+   }
+  },
+  {
+   "id": "card-no-badge-when-not-first",
+   "op": "shelf",
+   "expect": {
+    "card": {
+     "not": [
+      "1위",
+      "위]",
+      "판매 순위"
+     ]
+    }
+   },
+   "records": {
+    "badge_record": {
+     "badge": "",
+     "rank": 6,
+     "updated": 0
+    }
+   }
+  },
+  {
+   "id": "card-no-badge-when-stale",
+   "op": "shelf",
+   "expect": {
+    "card": {
+     "not": [
+      "1위"
+     ]
+    }
+   },
+   "records": {
+    "badge_record": {
+     "badge": "[이번 주 판매 1위]",
+     "updated": 1
+    }
+   }
   }
  ],
  "seed": {

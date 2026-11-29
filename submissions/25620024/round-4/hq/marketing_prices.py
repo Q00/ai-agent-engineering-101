@@ -165,6 +165,9 @@ def main():
                          start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)   # SCM: ring at the next wholesale window
     except Exception:
         pass
+    try:                                                  # the card's rank line, only when first (hq/card_badge.py)
+        import card_badge; card_badge.compute(root, a.market, now)
+    except Exception as e: print(f"[marketing] card badge skipped: {type(e).__name__}: {e}")
     print(f"[marketing] ledger at {after}; {len(others)} sales of other shops in {a.hours:g} h, {len(sheet)} SKUs priced, "
           f"our sales {len(ours)}; buy plan {len(plan['items'])} items")
 

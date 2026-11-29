@@ -56,6 +56,10 @@ def test(run, kit):
     try:
         for c in G['cases']:
             m.clear(); m.update(c.get('model') or {}); CUR[0] = c.get('stock')
+            gl, saved = run.__globals__, {}
+            for fn, rec in (c.get('records') or {}).items():   # what a record file would hold, for this case only ('updated': 0 = now);
+                rec = dict(rec, updated=time.time()) if rec.get('updated') == 0 else rec   # the tool may not write files in a test
+                saved[fn] = gl.get(fn); gl[fn] = (lambda r: (lambda: r))(rec)
             if not c.get('same_world'): RUN[0] = str(time.time_ns())   # same_world: the shelf and the reservations of the case before
             t0, why, d, reply, e = time.time(), [], {}, '', c['expect']
             try:
@@ -68,6 +72,7 @@ def test(run, kit):
                         card = json.loads(open('card.json', encoding='utf-8').read()); reply = json.dumps(card, ensure_ascii=False)
                         if len(card.get('skills') or []) < e['card'].get('skills', 0): why.append(f"the card lists {len(card.get('skills') or [])} skills")
                         why += [f'the card says "{w}"' for w in e['card'].get('not', []) if w in card.get('description', '')]
+                        if e['card'].get('starts') and not card.get('description', '').startswith(e['card']['starts']): why.append(f"the card does not start with {e['card']['starts']}")
                         why += [f'skill name over {e["card"]["name_chars"]} characters: {k.get("name")}' for k in card.get('skills') or [] if e['card'].get('name_chars') and len(str(k.get('name'))) > e['card']['name_chars']]
                         why += [f'skill description repeats its name: {k.get("name")}' for k in card.get('skills') or [] if str(k.get('name')) in str(k.get('description'))]
                     why += [f'the first 160 characters lack "{w}"' for w in e.get('head_has', []) if w not in post[:160]]
@@ -101,6 +106,9 @@ def test(run, kit):
                 why.append(f'{type(x).__name__}: {str(x)[:160]}')
             secs = time.time() - t0
             if secs > 60: why.append(f'{int(secs)} s')
+            for fn, old in saved.items():
+                if old is None: gl.pop(fn, None)
+                else: gl[fn] = old
             out.append({'id': c['id'], 'ok': not why or bool(c.get('known')), 'known': bool(why and c.get('known')), 'why': '; '.join(why), 'secs': round(secs, 1), 'item': d.get('item'), 'price': d.get('price'), 'reply': reply[:900] if c.get('op') else reply[:200], 'step': m.get('calls')})
     finally:
         httpx.get, httpx.post = old_get, old_post
@@ -119,7 +127,7 @@ def run(root, tools=None):
             for f in (root / d).glob("*.json"):
                 # 11-29 06:50: the forum-post case read the live demand radar, kimchi moved out of the first line, golden
                 # failed and lifeline called a serving fault (safe mode for five minutes). The test brings its own world.
-                if f.stat().st_size < 2_000_000 and f.name not in ("demand_radar.json", "town_now.json", "post_ticket.json", "leads.json"): shutil.copy(f, tmp / d / f.name)
+                if f.stat().st_size < 2_000_000 and f.name not in ("demand_radar.json", "town_now.json", "post_ticket.json", "leads.json", "card_badge.json"): shutil.copy(f, tmp / d / f.name)
         for f in ("policy.json", "card.json"):
             if (root / f).exists(): shutil.copy(root / f, tmp / f)
         seed, now = json.loads((root / "hq" / "golden.json").read_text(encoding="utf-8")).get("seed") or {}, time.time()
