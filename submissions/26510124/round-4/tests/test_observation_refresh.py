@@ -172,6 +172,16 @@ class RefreshTests(unittest.TestCase):
         self.assertIsNone(self.worker.last_success)
         self.owner.wake_role.assert_not_called()
 
+    def test_completed_scan_runs_reservation_watcher_under_lock_and_wakes_marketing(self):
+        watcher = self.owner.reservation_watch = Mock()
+        def checked(data, now):
+            self.assertTrue(self.shared.execution_lock._is_owned())
+            return {'released': [{'unit_id': 'fixture'}]}, True, False
+        watcher.tick.side_effect = checked
+        self.assertEqual(self.tick()['status'], 'refreshed')
+        watcher.tick.assert_called_once()
+        self.assertIn((('marketing',),), self.owner.wake_role.call_args_list)
+
     def test_missing_modified_or_privileged_reader_cannot_run(self):
         tool=self.shared.tools['shop_evidence']
         self.assertTrue(self.worker.admitted(tool))

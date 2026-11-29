@@ -110,6 +110,8 @@ def finish_observation(root, before, started, finished):
         # Do not overwrite an explicit timestamp with a manufactured newer one.
         if preserve_quote_estimate(root, before, evidence, raw, finished):
             save(path, evidence)
+        from strategy.released_checkouts import record_completed_scan
+        record_completed_scan(root, started, finished, at)
         return True
     except (KeyError, TypeError, ValueError, AttributeError):
         return False

@@ -66,6 +66,46 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(release_unpaid(self.root,self.observed(20170),20171),['u1'])
         self.assertEqual(len(archive(self.root)),1)
 
+    def slow_scan(self):
+        from shop_flow import finish_observation
+        self.observed(20900)
+        # The whole scan takes 85 seconds; stock really was read near its end.
+        self.raw['inventory_observed_at'] = 20980
+        for unit in self.data['units']: unit['grade_observed_at'] = 20980
+        self.write('state/shop/evidence.json', self.data)
+        self.write('state/shop/evidence_raw.json', self.raw)
+        self.assertTrue(finish_observation(self.root, {}, 20900, 20985))
+        return read_evidence(self.root, 'shop', 20986)
+
+    def test_completed_slow_scan_releases_without_retimestamping_financial_evidence(self):
+        data = self.slow_scan()
+        self.assertEqual(data['observed_at'], 20900)
+        self.assertEqual(data['purchase_reconciliation']['checked_at'], 20900)
+        self.assertEqual(release_unpaid(self.root, data, 20986), ['u1'])
+        self.assertEqual(json.loads((self.root/'state/shop/evidence_raw.json').read_text())['observed_at'], 20900)
+
+    def test_completed_scan_receipt_expires_and_cannot_override_changed_raw_funds(self):
+        data = self.slow_scan()
+        self.assertEqual(release_unpaid(self.root, data, 21046), [])
+        raw = json.loads((self.root/'state/shop/evidence_raw.json').read_text())
+        raw['rpc_balance']['result'] = hex(self.data['money']['balance_wei']+1)
+        self.write('state/shop/evidence_raw.json', raw)
+        self.assertEqual(release_unpaid(self.root, data, 20986), [])
+
+    def test_completed_scan_still_needs_fresh_stock_and_complete_accounting(self):
+        from strategy.released_checkouts import record_completed_scan
+        data = self.slow_scan()
+        for unit in data['units']: unit['grade_observed_at'] = 20900
+        self.assertEqual(release_unpaid(self.root, data, 20986), [])
+        data = self.slow_scan()
+        raw = json.loads((self.root/'state/shop/evidence_raw.json').read_text())
+        raw['rpc_balance']['result'] = hex(self.data['money']['balance_wei']+1)
+        self.write('state/shop/evidence_raw.json', raw)
+        record_completed_scan(self.root, 20900, 20985, 20900)
+        self.assertEqual(release_unpaid(self.root, data, 20986), [], 'receipt is not payment proof')
+        record_completed_scan(self.root, 20900, 21200, 20900)
+        self.assertEqual(release_unpaid(self.root, data, 21201), [], 'oldest observation has a hard age bound')
+
     def test_settled_payment_is_not_released_as_unpaid_after_three_minutes(self):
         self.settle()
         self.assertEqual(release_unpaid(self.root,self.observed(20170),20171),[])

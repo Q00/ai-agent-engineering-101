@@ -137,6 +137,13 @@ class ObservationRefresh:
             self.last_success = self.clock()
             self.next_attempt = self.monotonic()+5
             row = self.record('refreshed', reason, observed_at=after['observed_at'])
+            # Use the just-completed accounting/stock scan before a periodic
+            # watcher misses its freshness window. We still hold execution_lock.
+            watcher = getattr(self.owner, 'reservation_watch', None)
+            if watcher is not None:
+                state, changed, _ = watcher.tick(after, self.clock())
+                if changed and state['released']:
+                    self.owner.wake_role('marketing')
             try: opened = supply_timing(after, self.clock()).get('open') is True
             except (KeyError, ValueError, TypeError): opened = False
             if opened: self.owner.wake_role('inventory')

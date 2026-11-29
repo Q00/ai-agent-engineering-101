@@ -6,6 +6,40 @@ import os
 from pathlib import Path
 
 RELEASE_SECONDS = 180
+SCAN_MAX_AGE = 300
+
+
+def observation_hashes(root):
+    return {name: hashlib.sha256((Path(root)/'state/shop'/name).read_bytes()).hexdigest()
+            for name in ('evidence_raw.json', 'evidence.json')}
+
+
+def record_completed_scan(root, started, finished, observed_at):
+    """Harness-only receipt of a completed reader; never retimestamp observations."""
+    durable_save(Path(root)/'.local/completed-accounting-scan.json',
+                 {'started': started, 'finished': finished, 'observed_at': observed_at,
+                  'sha256': observation_hashes(root)})
+
+
+def release_evidence_fresh(root, at, now):
+    if type(at) not in (int, float) or not math.isfinite(at) or not 0 <= now-at <= SCAN_MAX_AGE:
+        return False
+    if now-at <= 60:
+        return True
+    try:
+        scan = json.loads((Path(root)/'.local/completed-accounting-scan.json').read_text())
+        # A long scan is usable for 60 seconds after completion, with a hard
+        # five-minute age limit on its OLDEST observation. This does not claim
+        # the balance/ledger were reread at completion. Fresh stock and complete
+        # independent accounting are still required by release_unpaid below.
+        return (all(type(scan[k]) in (int, float) and math.isfinite(scan[k])
+                    for k in ('started', 'finished', 'observed_at'))
+                and scan['observed_at'] == at
+                and math.floor(scan['started']) <= at <= scan['finished'] <= now
+                and 0 <= now-scan['finished'] <= 60
+                and scan['sha256'] == observation_hashes(root))
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
 
 
 def durable_save(path, value):
@@ -58,7 +92,7 @@ def release_unpaid(root,data,now):
     from strategy.reservations import locks
     if not isinstance(data,dict): return []
     at=data.get('observed_at'); proof=data.get('purchase_reconciliation') or {}
-    if (type(at) not in (int,float) or not 0<=now-at<=60
+    if (not release_evidence_fresh(root,at,now)
             or proof.get('checked_at')!=at or proof.get('pending_outgoing_wei')!=0
             or data.get('errors') or data.get('service',{}).get('unresolved')): return []
     # Recompute from original files while serialized with tool execution. A
