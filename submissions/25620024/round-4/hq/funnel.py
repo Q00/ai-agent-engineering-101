@@ -46,30 +46,47 @@ def get(url):
         return json.load(r)
 
 
-def fetch(market, t0):
-    """Ledger rows and buyer posts since t0 (paged forward)."""
-    led, after = [], -4000
+def slim_post(p):
+    """What is kept of a buyer post: id, time, author, whether it names us, its first reason. Never the sentence."""
+    t = p.get("text") or ""
+    return {"id": p["id"], "ts": p.get("ts", 0), "author": p.get("author"), "us": "아마" in t or "ZONE" in t.upper(), "why": why([t])}
+
+
+def slim_row(r):
+    d = r.get("data") or {}
+    return {"seq": r["seq"], "kind": r["kind"], "ts": r["ts"], "data": {k: d.get(k) for k in ("order", "buyer", "shop", "name", "amount", "grade")}}
+
+
+def fetch(market, t0, cache):
+    """Ledger rows and buyer posts since t0. Incremental: hq/funnel_cache.json keeps the last seq / post id, so after the
+    first run an hour costs about 5 calls (ledger ~300 rows/h, buyer posts ~250/h), not 50."""
+    led, after = [r for r in cache.get("led", []) if r["ts"] >= t0], cache.get("seq") or -4000
     for _ in range(20):
         d = get(f"{market}/api/ledger?after={after}")
         if not d: break
-        led += d; after = d[-1]["seq"]
+        led += [slim_row(r) for r in d if r["kind"] in ("order", "settle")]; after = d[-1]["seq"]
         if len(d) < 500: break
-    posts, since = [], None
-    head = get(f"{market}/api/forum?role=buyer&limit=1")
-    since = (head[0]["id"] if head else 0) - 4000
+    posts, since = [p for p in cache.get("posts", []) if p["ts"] >= t0], cache.get("post_id")
+    if not since:
+        head = get(f"{market}/api/forum?role=buyer&limit=1")
+        since = (head[0]["id"] if head else 0) - 4000
     for _ in range(60):
         d = sorted(get(f"{market}/api/forum?role=buyer&limit=100&since={since}"), key=lambda r: r["id"])
         if not d: break
-        posts += [p for p in d if p.get("ts", 0) >= t0]; since = d[-1]["id"]
+        posts += [slim_post(p) for p in d if p.get("ts", 0) >= t0]; since = d[-1]["id"]
         if len(d) < 100: break
     names = {a["card"].split("/.well-known")[0]: a["name"] for a in get(f"{market}/api/agents").get("agents", []) if a.get("card")}
-    return led, posts, names
+    return led, posts, names, {"seq": after, "post_id": since, "led": led, "posts": posts}
 
 
 def why(texts):
     """The first reason in REASONS order that the posts mention: one node per customer, not every combination."""
     t = " ".join(texts)
     return next((k for k, p in REASONS if re.search(p, t)), "기타")
+
+
+def first_why(posts):
+    return next((p["why"] for p in posts if p["why"] != "기타"), "기타")
 
 
 def tok(s):
@@ -101,10 +118,10 @@ def analyse(visits, led, posts, names, ours, t0, t1):
         later = [p for p in paid.get(v["from"], []) if v["ts"] <= p[0] <= v["ts"] + ATTRIB]
         mine = [p for p in later if p[1] in ours]; other = [p for p in later if p[1] not in ours]
         pp = [p for p in wrote.get(v["from"], []) if v["ts"] <= p["ts"] <= v["ts"] + POST_WINDOW]
-        about_us = [p for p in pp if "아마" in p["text"] or "ZONE" in p["text"].upper()]
+        about_us = [p for p in pp if p["us"]]
         row = {"who": v["from"], "s1": s1, "posts": [p["id"] for p in pp]}
         if mine:
-            row.update(s2="우리 구매", s3="글: " + why([p["text"] for p in about_us]) if about_us else "글 없음")
+            row.update(s2="우리 구매", s3="글: " + first_why(about_us) if about_us else "글 없음")
         else:
             failed = [o for o in ordered.get(v["from"], []) if v["ts"] <= o[0] <= v["ts"] + ATTRIB and o[1] not in settled]
             pk = {t for p in picks for t in tok(p[0])}
@@ -121,7 +138,7 @@ def analyse(visits, led, posts, names, ours, t0, t1):
             row.update(s2="다른 가게" if other else "구매 없음", s3=s3)
             if other:
                 op = [p for p in pp if p not in about_us]
-                row.update(s4=shop_name(other[0][1]), s5="글: " + why([p["text"] for p in op]) if op else "글 없음",
+                row.update(s4=shop_name(other[0][1]), s5="글: " + first_why(op) if op else "글 없음",
                            bought=[p[2][:24] for p in other])
         rows.append(row)
         links[(row["s1"], row["s2"])] += 1; links[(row["s2"], row["s3"])] += 1
@@ -188,7 +205,13 @@ def main():
     ours_items = {t for s in st.get("sales", [])[-500:] for t in tok(s.get("name"))}
     visits = [v for v in jl(root / "data" / "visits.jsonl", 3000)
               if str(v.get("from")) not in NOT_CUSTOMERS and not str(v.get("from")).startswith("guest-")]
-    led, posts, names = fetch(a.market, t0)
+    cache_path = root / "hq" / "funnel_cache.json"
+    try: cache = json.loads(cache_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError): cache = {}
+    try:
+        led, posts, names, cache = fetch(a.market, t0 - ATTRIB, cache)
+    except Exception as e:                                # 429, timeout, market away: skip this hour, keep the last app/funnel.json
+        return print(f"[funnel] {time.strftime('%m-%d %H:%M', time.gmtime(now + 9 * 3600))} skipped: {type(e).__name__}: {str(e)[:120]}")
     out = dict(analyse(visits, led, posts, names, ours, t0, t1), ts=int(now),
                at=time.strftime("%m-%d %H:%M", time.gmtime(now + 9 * 3600)), window_h=a.hours,
                ledger_from=round((now - led[0]["ts"]) / 3600, 1) if led else None)
@@ -196,6 +219,7 @@ def main():
         out["warning"] = f"ledger covers only {out['ledger_from']} h"       # the count is short, not the market
     if a.dry: return print(json.dumps(out, ensure_ascii=False, indent=1))
     out["lessons"] = lessons(root)                                       # what was tried on which leak, and how it ended
+    cache_path.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
     with open(root / "hq" / "funnel.jsonl", "a", encoding="utf-8") as f: f.write(json.dumps(out, ensure_ascii=False) + "\n")
     (root / "app" / "funnel.json").write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
     print(f"[funnel] {out['at']} visits {out['metrics']['f_visits']} buy {out['metrics']['f_buy_rate']} rival {out['metrics']['f_rival_rate']}"
@@ -220,7 +244,7 @@ def selftest():
          {"kind": "order", "ts": 9999, "data": {"order": "5", "buyer": "d"}}]
     P = [{"id": 1, "ts": 500, "author": "b", "text": "아마-ZONE에 두부가 없어서 다른 데서 샀어요"},
          {"id": 2, "ts": 500, "author": "c", "text": "라이벌가게 계란이 더 저렴해서 샀네요"}]
-    r = analyse(V, L, P, {R: "라이벌"}, {O}, 0, 1000)
+    r = analyse(V, L, [slim_post(p) for p in P], {R: "라이벌"}, {O}, 0, 1000)
     s = {x[0] + ">" + x[1]: x[2] for x in r["links"]}
     assert s["전부 견적>우리 구매"] == 1 and s["없음>다른 가게"] == 2, s
     assert s["다른 가게>남이 더 쌈"] == 1 and s["남이 더 쌈>라이벌"] == 1 and s["라이벌>글: 가격"] == 1, s
