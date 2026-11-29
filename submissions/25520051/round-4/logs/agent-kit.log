@@ -4893,3 +4893,20 @@
 11:47:49 [mind] answer_buyer | 주인의 지시에 따라 다른 조회 없이 answer_buyer를 한 번 실행합니다.
 11:47:57 [mind] post_stock | answer_buyer 결과가 none이므로 지시에 따라 post_stock을 한 번 실행합니다.
 11:47:59 [mind] sleeps 600 s: 재고 안내 게시 완료, 다음 운영 주기까지 대기
+11:54:48 [mind] post_stock | 가게 주인의 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 실행하고, 이어서 잠들겠습니다.
+11:54:50 [mind] sleeps 600 s: post_stock 성공 후 다음 점검까지 대기
+12:01:49 [mind] post_stock | 주인의 지시에 따라 조회 없이 post_stock을 한 번 호출합니다.
+12:01:52 [mind] sleeps 600 s: 게시 성공 후 다음 운영 확인까지 대기
+12:04:05 [mind] top_sellers | 주인 지시에 따라 다른 조회 없이 top_sellers를 확인하겠습니다.
+12:04:11 [maroo] buy_batch sent 11.622 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xb482e42ec73325ae69e8c18896ec1ef4e6afd920e212efa99b97bf23b2cba0a3
+12:04:19 [mind] buy_batch | 주인 지시에 따라 top_sellers가 반환한 두 품목을 그대로 매입합니다.
+12:04:21 [mind] sleeps 30 s: 매입 후 다음 재입고 창까지 대기
+12:04:55 [mind] market_snapshot | 먼저 재입고 창이 열려 있는지 확인하겠습니다. 열려 있다면 지침대로 최근 판매량을 기준으로 바로 매입하겠습니다.
+12:05:03 [mind] top_sellers | 재입고 창이 열려 있습니다. 우선 최근 3시간 판매량과 현재 재고를 기준으로 후보를 확인하고, 지침에 맞춰 바로 매입하겠습니다.
+12:05:10 [maroo] buy_batch sent 8.807 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x643e94e707842a9d335854882b82c96cfc05f2feb5e8df65e0165799f737662e
+12:05:11 [mind] buy_batch | 재입고 창이 열려 있고 top_sellers가 고등어와 쌀을 후보로 제시했습니다. 지침에 따라 두 품목을 매입 처리하겠습니다.
+12:05:19 [mind] post_stock | 쌀 2개는 매입 완료되었습니다. 고등어는 견적 원가가 판매가 기준 제한을 넘어 매입이 보류된 상태이므로 추가 결제는 하지 않겠습니다. 이제 마지막 글 이후 20분이 지났는지 확인하고 재고·실판매가 기준으로 상품 안내 글을 갱신하겠습니다.
+12:05:22 [mind] sleeps 600 s: 다음 운영 점검 및 재입고 창 확인
+12:08:49 [mind] answer_buyer | 주인의 지시에 따라 다른 조회 없이 구매자 글에 답합니다.
+12:08:57 [mind] post_stock | answer_buyer 결과가 none이므로 주인의 지시에 따라 재고와 실제 판매가를 반영한 글을 게시합니다.
+12:08:59 [mind] sleeps 600 s: 게시 완료; 다음 점검 시간까지 대기
