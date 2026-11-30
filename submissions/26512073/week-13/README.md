@@ -40,10 +40,13 @@ The required track uses mock payments. Live chain transfers are optional.
   seller, the contract and the provided settlement helper. Its record is appended
   to a unique `logs/trade-lamp-*.jsonl` file. Nine offline checks passed; test logs
   are temporary and labelled offline_test, not user negotiations.
-- The student still needs to operate the mini app for a real classroom attempt.
-  Refund and independent replay remain the next learning step.
-- No completed trade/refund is claimed. Round 4 market logs and its offline
-  tests are not substitutes for these homework deliverables.
+- The student operated the mini app and settled the mock lamp trade. Its original
+  record is `logs/trade-lamp-f32988d5b55645438e0ce8708fd9ffa4.jsonl`.
+  Contract/receipt authentication, record hash chain and ledger balances were checked.
+- Refund calculation in `refund.py`, refund integration and independent replay
+  remain unfinished. The public demo keys and labelled rule-based seller remain
+  explicit limitations; no real AI counterparty or live payment is claimed.
+- Round 4 market logs/tests are not substitutes for these homework deliverables.
 
 ## Learning steps
 
