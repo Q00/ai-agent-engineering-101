@@ -1,9 +1,10 @@
 name: stock_summary
-description: 인증 재고의 품목별 수량, 원가, 기한과 시장 포럼을 요약합니다.
+description: 인증 재고와 원장 페이지 요약을 조회합니다. args: optional probe
 permission:
   network: [market.ourolabs.ai]
   identity: [shop]
-  timeout: 30
+  timeout: 60
 logic: logic.py
 test: test.py
-version: 1
+version: 3
+replaces: stock_summary@2
