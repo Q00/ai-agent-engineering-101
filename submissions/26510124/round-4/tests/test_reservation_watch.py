@@ -63,7 +63,7 @@ class WatchTests(unittest.TestCase):
         released=release_candidates(self.root,journal,1181);self.assertEqual(released[0]['release_id'],hold['id'])
         choice={'unit_id':'u','thread':None,'release_id':hold['id']}
         body,record=proposal(self.root,self.scan,choice,journal,1181,1181,'fixture-shop')
-        self.assertTrue(body['text'].startswith('쌀(B등급·1개·RICE'));self.assertLessEqual(len(body['text']),160)
+        self.assertTrue(body['text'].startswith('쌀 B'),body['text']);self.assertLessEqual(len(body['text']),160)
         self.assertEqual(record['release_id'],hold['id'])
         journal['posts'].append(record)
         self.assertEqual(release_candidates(self.root,journal,1182),[])

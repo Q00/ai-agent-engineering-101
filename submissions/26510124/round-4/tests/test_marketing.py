@@ -58,7 +58,8 @@ class MarketingTests(unittest.TestCase):
     def test_unmet_thread_body_is_owned_stock_only_and_does_not_invent_prices(self):
         body,record=proposal(self.root,scan(),choice(),{'posts':[]},2000,2000,'살림채움')
         self.assertEqual(body['thread'],11);self.assertIn('고구마스틱',body['text'])
-        self.assertIn('C등급',body['text']);self.assertIn('가격·보증',body['text'])
+        self.assertEqual(body['text'],'고구마스틱 500g C(1시간) | 가격은 문의 시 안내, 결제서 발급',
+                         'no verified sales-desk price in this fixture, so none is shown')
         self.assertLessEqual(len(body['text']),160);self.assertTrue(body['text'].startswith('고구마스틱'))
         self.assertNotIn('무료',body['text']);self.assertEqual(record['status'],'uncertain')
         self.assertFalse((self.root/'state').exists(),'promotion must not create purchase evidence')
@@ -474,11 +475,35 @@ marketing_runner.main()
         self.assertIn('쌀',text);self.assertLessEqual(len(text),160)
         self.assertLess(text.index('프라이팬'),text.index('쌀'))
 
+    def test_notice_shows_our_price_real_count_and_only_near_expiry(self):
+        from marketing_agent import short_notice, short_name, with_prices
+        units=[{'unit_id':'a','sku':'s','name':'고구마스틱 500g 대용량과자','grade':'B','remaining_hours':524,'price':4414},
+               {'unit_id':'r','sku':'r','name':'독도사랑 새청무 쌀 5kg / 26년산 햅쌀 / 상등급 단일품종','grade':'B','remaining_hours':528,'price':11680},
+               {'unit_id':'b','sku':'s','name':'고구마스틱 500g 대용량과자','grade':'B','remaining_hours':520,'price':4380},
+               {'unit_id':'t','sku':'t','name':'[반찬천국] 취나물','grade':'A','remaining_hours':23,'price':2810}]
+        self.assertEqual(short_notice(units,'살림채움'),
+            '고구마스틱 500g 대용량과자 B 4,414(2개) / 독도사랑 새청무 쌀 5kg B 11,680 / 취나물 A 2,810(23시간) | 문의 주시면 바로 결제서')
+        # Two units of one product advertise the higher of our two prices; a second grade is its own entry.
+        other=dict(units[2],unit_id='c',grade='C',price=3000)
+        self.assertIn('고구마스틱 500g 대용량과자 C 3,000',short_notice(units+[other],'살림채움'))
+        # One unpriced unit: no price for that product and no promise of an immediate checkout.
+        missing=[dict(units[0]),dict(units[2],price=None),units[1]]
+        text=short_notice(missing,'살림채움')
+        self.assertTrue(text.startswith('고구마스틱 500g 대용량과자 B(2개) / 독도사랑 새청무 쌀 5kg B 11,680'))
+        self.assertTrue(text.endswith('| 가격은 문의 시 안내, 결제서 발급'))
+        many=[dict(units[1],unit_id=str(i),sku='k'+str(i),price=10000+i) for i in range(20)]
+        text=short_notice(many,'살림채움');self.assertLessEqual(len(text),160);self.assertEqual(text.count(' / '),4,'five products fit in 160 characters')
+        self.assertEqual(short_name('[모던하우스] ON 비스트로 프라이팬 28cm'),'ON 비스트로 프라이팬 28cm')
+        self.assertEqual(short_name('[브랜드]'),'[브랜드]')
+        # No verified observation here: prices stay unknown and nothing is written.
+        self.assertEqual([u['price'] for u in with_prices(self.root,units,2000)],[None]*4)
+        self.assertEqual(list(self.root.iterdir()),[])
+
     def test_long_names_keep_essential_fields_and_http_guard_rejects_161_chars(self):
         current=scan();current['inventory']['units'][0]['name']='아주 긴 상품명 '*30
         body,_=proposal(self.root,current,{'unit_id':'u1'}, {'posts':[]},2000,2000,'살림채움')
         self.assertLessEqual(len(body['text']),160)
-        for value in ('snack','C등급','가격·보증','예약 아님'):self.assertIn(value,body['text'])
+        self.assertEqual(body['text'],'아주 긴 상품명 아주 긴 상품명… C(1시간) | 가격은 문의 시 안내, 결제서 발급')
         for size in (160,161):
             payload={'text':'가'*size};guard=HTTPGuard('https://fixture.invalid','publish',payload,3000)
             with patch('marketing_runner.time.time',return_value=2000):

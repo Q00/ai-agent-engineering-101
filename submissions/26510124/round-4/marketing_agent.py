@@ -36,25 +36,66 @@ def channel_due(journal, now, general=None):
     return not any(now-p['at'] < (RATE_RETRY if refused(p) else GAP) for p in journal['posts'])
 
 
+def short_name(name, limit=18):
+    """A buyer scans many notices: brand tags and descriptions after a slash only cost room."""
+    text = re.sub(r'\[[^\]]*\]', ' ', str(name))
+    text = re.sub(r'\s+', ' ', text.split('/')[0]).strip() or re.sub(r'\s+', ' ', str(name)).strip()
+    return text if len(text) <= limit else text[:limit-1]+'…'
+
+
+def with_prices(root, available, now):
+    """Attach the price the sales desk itself would quote now; unknown stays None, never guessed."""
+    prices = {}
+    try:
+        # Read-only: the same verified observation and seller terms the sales desk prices from.
+        from strategy.runtime import read_evidence, inventory_seller_terms, policy
+        data = read_evidence(root, 'shop', now); cfg = policy()['shop']
+        for unit in (data or {}).get('units', [])[:64]:
+            try:
+                if unit.get('available') is not True: continue
+                terms = inventory_seller_terms(unit, data, cfg, now)
+                price = terms.get('opening_price', terms.get('price_floor'))
+                if type(price) is int and price > 0: prices[unit['id']] = price
+            except (KeyError, ValueError, TypeError, AttributeError): continue
+    except Exception:
+        prices = {}
+    return [dict(unit, price=prices.get(unit['unit_id'])) for unit in available]
+
+
 def short_notice(available, shop):
-    """Put oldest saleable stock first; retain grade/SKU rather than cutting the final body."""
-    tail = f" [{str(shop)[:24]}] 상품명/SKU로 문의. 가격·보증 확인 후 결제서 안내. 예약 아님."
-    parts = []
-    seen_skus = set()
+    """Oldest saleable stock first: short name, grade, our own price, real count; expiry only when near.
+
+    Format follows what the best-selling shops post (2026-11-30 forum): every item priced,
+    no SKU codes, quantity only when above one.
+    """
+    groups = {}
     for unit in available:
-        if unit['sku'] in seen_skus: continue
-        seen_skus.add(unit['sku'])
-        life = f", 소비기한 약 {unit['remaining_hours']}시간" if unit['remaining_hours'] is not None else ''
-        fixed = f"({unit['grade']}등급·1개·{unit['sku']}{life})"
+        row = groups.setdefault((unit['sku'], unit['grade']), {'name': unit['name'], 'grade': unit['grade'],
+                                                               'count': 0, 'prices': [], 'hours': []})
+        row['count'] += 1; row['prices'].append(unit.get('price'))
+        if unit['remaining_hours'] is not None: row['hours'].append(unit['remaining_hours'])
+    rows = []
+    for row in groups.values():
+        # Several units of one product: advertise the highest of our prices so no buyer is quoted above it.
+        known = [p for p in row['prices'] if type(p) is int and p > 0]
+        price = max(known) if known and len(known) == row['count'] else None
+        notes = ([f"{min(row['hours'])}시간"] if row['hours'] and min(row['hours']) <= 48 else []) + (
+            [f"{row['count']}개"] if row['count'] > 1 else [])
+        rows.append((row, price, f"({'·'.join(notes)})" if notes else ''))
+    parts = []
+    for row, price, note in rows:
+        tail = (' | 문의 주시면 바로 결제서' if all(p is not None for _, p, _ in rows[:len(parts)+1])
+                else ' | 가격은 문의 시 안내, 결제서 발급')
+        fixed = f" {row['grade']}"+(f" {price:,}" if price is not None else '')+note
         room = MAX_TEXT-len(tail)-len(' / '.join(parts))-len(fixed)-(3 if parts else 0)
-        if room < 8:
+        if room < 6:
             if parts: break
             raise ValueError('Stock identifiers exceed short notice limit')
-        name = re.sub(r'\s+', ' ', unit['name']).strip()
-        limit = min(36, room)
-        name = name if len(name) <= limit else name[:limit-1]+'…'
-        parts.append(name+fixed)
+        parts.append(short_name(row['name'], min(18, room))+fixed)
     if not parts: raise ValueError('No saleable inventory for notice')
+    shown = rows[:len(parts)]
+    tail = (' | 문의 주시면 바로 결제서' if all(p is not None for _, p, _ in shown)
+            else ' | 가격은 문의 시 안내, 결제서 발급')
     return ' / '.join(parts)+tail
 
 
@@ -251,7 +292,7 @@ def proposal(root, scan, choice, journal, now, observed_at, shop):
         raise ValueError('Temporary release is no longer eligible')
     if thread is None:
         unit = available[0]  # Re-evaluate oldest-first ordering from the final fresh scan.
-    text = short_notice(available if thread is None else [unit], shop)
+    text = short_notice(with_prices(root, available if thread is None else [unit], now), shop)
     body = {'text': text}
     if thread is not None: body['thread'] = thread
     return body, {'at': now, 'market_at': scan['clock']['now'] + now-scan['clock_at'],
