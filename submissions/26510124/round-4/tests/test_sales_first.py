@@ -51,6 +51,30 @@ class SalesFirstTests(unittest.TestCase):
         d = self.pilot(); d['launch']['spent_credits'] = 150000
         for _ in range(2): self.assertEqual(self.analysis(d)['max_supply_total_credits'], 0)
 
+    def test_held_skus_mode_caps_owned_stock_cost_instead_of_lifetime_spend(self):
+        from strategy.sales_first import phase, exposure
+        cfg = policy()['shop']; limits = cfg['sales_first']
+        self.assertEqual(limits['max_held_cost_credits'], 300000)
+        d = self.pilot(); d['launch']['spent_credits'] = 900000
+        d['units'] = [{'id': 'u1', 'sku': 'seed', 'cost': 20000}, {'id': 'u2', 'sku': 'a', 'cost': 5000}]
+        # Legacy mode: lifetime spending still exhausts the budget for good.
+        self.assertEqual(phase(d, cfg, 20000)['remaining_spend_credits'], 0)
+        self.assertNotIn('spend_basis', phase(d, cfg, 20000))
+        d['validation_batch'] = {'enabled': True, 'mode': 'held-skus'}
+        stage = phase(d, cfg, 20000)
+        self.assertEqual(stage['spend_basis'], 'held_cost')
+        self.assertEqual(stage['remaining_spend_credits'], 300000 - 25000)
+        d['units'] = []   # A verified sale leaves inventory and frees its share.
+        self.assertEqual(phase(d, cfg, 20000)['remaining_spend_credits'], 300000)
+        d['units'] = [{'id': 'u', 'sku': 'seed', 'cost': 400000}]
+        self.assertEqual(phase(d, cfg, 20000)['remaining_spend_credits'], 0)
+        d['launch']['capital_credits'] = 1_000_000   # 10% of real capital stays an upper bound.
+        d['units'] = []
+        self.assertEqual(phase(d, cfg, 20000)['remaining_spend_credits'], 100000)
+        for bad in ([{'id': 'u', 'sku': 'seed'}], [{'id': 'u', 'sku': 'seed', 'cost': 0}], None):
+            d['units'] = bad
+            with self.assertRaises((KeyError, ValueError, TypeError)): exposure(d, limits)
+
     def test_eight_distinct_limit_and_no_rebuy_without_profitable_settlement(self):
         d = self.pilot(); d['launch'].update(purchased_skus=['seed','a','b','old1','old2','old3','old4','old5'], acquired_units=8)
         a = self.analysis(d)

@@ -46,7 +46,9 @@ durable receipts; never infer them from current stock or reset when stock is sol
     purchased = set()
     reactive_enabled = False
     if stage:
-        remaining_budget = min(remaining_budget, stage['remaining_spend_credits'])
+        # held_cost: only stock still owned counts, so lifetime spending is not a second cap.
+        remaining_budget = (stage['remaining_spend_credits'] if stage.get('spend_basis') == 'held_cost'
+                            else min(remaining_budget, stage['remaining_spend_credits']))
         if stage['name'] == 'sell_first':
             remaining_units = 0
         elif stage['name'] == 'seed':

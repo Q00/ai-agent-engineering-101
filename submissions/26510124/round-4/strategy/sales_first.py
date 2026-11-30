@@ -1,5 +1,23 @@
-"""Small, cumulative pilot budget, enforced independently of model proposals."""
+"""Pilot budget, enforced independently of model proposals.
+
+Legacy modes cap lifetime all-in spending. In held-skus mode the cap applies to the
+purchase cost of stock CURRENTLY owned (reserved units included), so capital returns
+to the budget only when a unit has actually left inventory through a verified sale.
+"""
 from strategy.economy import natural, timestamp
+
+
+def exposure(data, limits):
+    """(credits counted against the cap, cap, basis). Fails closed on bad data."""
+    history = data['launch']
+    spent = natural(history['spent_credits'])
+    share = natural(history['capital_credits']) * limits['max_capital_percent'] // 100
+    cap = limits.get('max_held_cost_credits')
+    if data.get('validation_batch', {}).get('mode') == 'held-skus' and cap is not None:
+        units = data['units']
+        if not isinstance(units, list): raise ValueError('Verified inventory required')
+        return sum(natural(u['cost'], 1) for u in units), min(natural(cap), share), 'held_cost'
+    return spent, min(natural(limits['max_total_spend_credits']), share), 'lifetime_spend'
 
 
 def phase(data, cfg, now):
@@ -7,20 +25,20 @@ def phase(data, cfg, now):
     if not limits.get('enabled'): return None
     history = data['launch']
     acquired = natural(history['acquired_units'])
-    spent = natural(history['spent_credits'])
+    used, budget, basis = exposure(data, limits)
     # A priced/paid order is NOT a settlement. Reader supplies reconciled receipts.
     settled = any(s.get('status') == 'settled' and isinstance(s.get('receipt_id'), str)
                   and s['receipt_id'] and 0 <= timestamp(s['at']) <= now
                   for s in data['sales'])
-    budget = min(natural(limits['max_total_spend_credits']),
-                 natural(history['capital_credits']) * limits['max_capital_percent'] // 100)
     needs_sale = limits.get('require_first_settlement', True)
     return {'name': 'pilot' if settled or not needs_sale else 'sell_first' if acquired else 'seed',
             'settlement_verified': settled, 'max_total_spend_credits': budget,
-            'remaining_spend_credits': max(0, budget - spent),
+            'remaining_spend_credits': max(0, budget - used),
+            **({'spend_basis': basis} if basis == 'held_cost' else {}),
             'max_distinct_skus': limits['max_distinct_skus'],
             'max_units_per_sku': data.get('validation_batch',{}).get('max_units_per_sku',1),
-            'qualification': 'Cumulative all-in supply spending, including the first purchase; never reset on sale/restart.'}
+            'qualification': ('Purchase cost of currently owned stock; a verified sale frees its share.' if basis == 'held_cost'
+                              else 'Cumulative all-in supply spending, including the first purchase; never reset on sale/restart.')}
 
 
 def food_priority(product, cfg):
@@ -35,7 +53,9 @@ GUIDE = """Demand-led small pilot (supersedes the previous wait-for-first-sale r
 When validation_batch.mode is held-skus, CURRENT owned types are capped at five. At five or above,
 wait for sales, including reserved stock in the count. Below five, buy one CURRENT unit per SKU: new items or sold-out SKUs explicitly listed in
 validation_batch.profitable_rebuy_skus, based on their latest verified positive net sale.
-Keep existing cumulative spending and economic guards; losses/unknown costs do not grant rebuys. Preserve
+The spending cap in this mode is sales_first.remaining_spend_credits with spend_basis held_cost: the purchase
+cost of CURRENT owned stock (reserved included) may not exceed the cap; verified sales free capital, restarts do not.
+Keep all economic guards; losses/unknown costs do not grant rebuys. Preserve
 legacy duplicates for sale. This mode replaces the finite sixteen-unit target described below.
 For legacy modes only (mode is not held-skus), when validation_batch.enabled is true its finite sales-flow trial overrides ALL replenishment
 exceptions below: acquire only its remaining A/B units, up to its per-SKU lifetime limit, then stop buying

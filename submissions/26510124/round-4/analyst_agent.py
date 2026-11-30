@@ -84,7 +84,14 @@ class AnalystMind(kit.Mind):
             self.owner.wake_role('marketing')
             return {'status':'waiting_for_forum_scan'}
         spent=data['launch']['spent_credits']
+        # Legacy modes keep the lifetime cap. In held-skus mode one plan may commit at most
+        # MAX_BUDGET and never more than the room left under the owned-stock cost cap.
         budget=min(MAX_BUDGET,max(0,MAX_BUDGET-spent))
+        if batch.get('mode')=='held-skus':
+            from strategy.sales_first import exposure
+            from strategy.runtime import policy
+            used,cap,basis=exposure(dict(data,validation_batch=batch),policy()['shop']['sales_first'])
+            if basis=='held_cost':budget=min(MAX_BUDGET,max(0,cap-used))
         state['calls']=[t for t in state.get('calls',[]) if 0<=now-t<3600]
         if len(state['calls'])>=3: return {'status':'retry_limit'}
         state['calls'].append(now);state['next_at']=now+300;state['revision']=REVISION;save(self.path,state)
@@ -94,7 +101,7 @@ class AnalystMind(kit.Mind):
             'honor brand/size/grade constraints and reject already satisfied requests, generic chatter and unrelated substitutions. '
             'Prefer repeated direct requests, low-cost everyday food and positive expected turnover. '
             'Do not keep recommending an unaffordable rejected refrigerator. Examine previous quote rejection and costs. '
-            'Produce at most five distinct SKU targets, qty=1 each, within the supplied cumulative budget. '
+            'Produce at most five distinct SKU targets, qty=1 each, within the supplied budget (room left under the owned-stock cost cap). '
             'When there are free slots, actively select eligible unowned SKUs with evidence up to the budget and slot limit. An empty plan is valid when none qualify. Never buy null/missing/unknown unit.grade; actual quote must show A/B; food needs over 48 hours remaining. '
             'Advice only: current market-window, reconciliation, margins, fees, reserve and same-quote gates still apply. '
             'No sales-history minimum to analyze. '
