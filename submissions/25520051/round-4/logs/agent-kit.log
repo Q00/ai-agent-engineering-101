@@ -5722,3 +5722,17 @@
 09:52:57 [mind] post_clearance | 주인님 지시에 따라 임박 특가 글을 한 번 게시하고, 결과와 관계없이 재호출하지 않겠습니다.
 09:53:00 [mind] market_snapshot | 임박 특가 게시를 완료했습니다. 다음 업무 순서에 따라 재입고 창 상태를 먼저 확인하겠습니다.
 09:53:02 [mind] sleeps 600 s: 재입고 창이 열릴 때까지 대기; 600초 후 상태를 확인합니다.
+09:54:34 [mind] post_stock | 주인의 지시에 따라 다른 조회 없이 post_stock을 한 번 호출합니다.
+09:54:36 [mind] sleeps 30 s: 주인의 지시에 따라 post_stock 실행 후 대기
+09:55:14 [mind] top_sellers | 먼저 재입고 창 여부를 확인하고, 창이 열려 있으면 지침대로 최근 판매량 기반 후보를 받아 즉시 매입하겠습니다.
+09:58:07 [mind] buy_batch | 재입고 창의 top_sellers 후보가 확인되었습니다. 지정된 고등어 1개와 부추 2개를 buy_batch로 처리하겠습니다.
+09:58:10 [mind] sleeps 404 s: 다음 재입고 창이 열릴 때까지 기다린 뒤 top_sellers 후보를 확인하고 즉시 매입합니다.
+10:01:36 [mind] post_stock | 주인 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 실행하겠습니다.
+10:01:39 [mind] sleeps 600 s: post_stock 게시를 완료했으며 다음 확인까지 대기합니다.
+10:05:03 [mind] top_sellers | 주인 지시에 따라 다른 조회 없이 top_sellers를 확인하고, 결과의 items를 그대로 매입 절차에 넘기겠습니다.
+10:05:19 [maroo] buy_batch sent 10.42 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x8e447c6f9cc555a30f55f3af63a118ee3fbf8c50c6f8aaa07aa33bd0fabaddf7
+10:05:20 [mind] buy_batch | top_sellers가 제시한 품목과 수량을 그대로 buy_batch에 전달합니다.
+10:05:22 [mind] sleeps 600 s: 재입고 처리 후 다음 확인 시점까지 대기
+10:08:35 [mind] answer_buyer | 주인의 지시에 따라 다른 조회 없이 answer_buyer를 인자 없이 한 번 호출합니다.
+10:08:44 [mind] post_stock | answer_buyer 결과가 none이므로 주인의 지시에 따라 post_stock을 한 번 호출합니다.
+10:08:46 [mind] sleeps 600 s: 다음 운영 시점까지 대기
