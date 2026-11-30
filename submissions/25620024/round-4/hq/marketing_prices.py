@@ -12,7 +12,7 @@ products); the review team studies people (review_team.py). From the public ledg
   <dir>/data/sellers.json       what other shops advertise on the forum (posts, promotions, prices by product family)
 It sets no price and buys nothing. The same run starts the other HQ jobs (app status, review team, supply bell).
 """
-import math, argparse
+import math, argparse, subprocess, sys
 import json
 import statistics
 import time
@@ -66,7 +66,9 @@ def expansion_spent(root, ex):
 def _sub(cmd, **kw):
     """subprocess.run for the HQ teams of the 20-minute job; a failure leaves its last error line in hq/marketing.log (11-30: metrics.py
     died on every run for 1.5 h with its output captured and thrown away, and nobody saw the KeyError)."""
-    r = subprocess.run(cmd, **kw)
+    try: r = subprocess.run(cmd, **kw)
+    except subprocess.TimeoutExpired:                     # one slow team must not stop the ones after it (app_status takes ~108 s of 120)
+        print(f"[hq] {Path(cmd[1]).name} failed (timeout {kw.get('timeout')} s)"); return None
     if r.returncode:
         err = [l for l in (r.stderr or b"").decode("utf-8", "replace").splitlines() if l.strip()]
         print(f"[hq] {Path(cmd[1]).name} failed ({r.returncode}): {err[-1][:200] if err else ''}")
@@ -199,7 +201,10 @@ def main():
         print(f"[marketing] seller watch failed: {type(e).__name__}: {e}")
     (data / "buy_plan.json").write_text(json.dumps(plan, ensure_ascii=False, indent=1), encoding="utf-8")
     try:                                                  # the mini app's top bar (app/status.json), same run, no model
-        import subprocess, sys
+        # 11-30: metrics (it feeds the boost guard and the alarms) and the wholesale bell run first; the slow ones after them
+        _sub([sys.executable, str(Path(__file__).with_name("metrics.py")), "--dir", str(root)], timeout=120, capture_output=True)
+        subprocess.Popen([sys.executable, str(Path(__file__).with_name("supply_bell.py")), "--dir", str(root), "--market", a.market],
+                         start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         _sub([sys.executable, str(Path(__file__).with_name("app_status.py")), "--dir", str(root), "--market", a.market,
                         "--name", a.name], timeout=120, capture_output=True)
         # The other HQ teams share this 20-minute run (one scheduler, separate scripts and outputs):
@@ -209,12 +214,8 @@ def main():
                        timeout=60, capture_output=True)                        # 실행기: carry out and judge the consultant's proposals (no model)
         _sub([sys.executable, str(Path(__file__).with_name("org_map.py")), "--dir", str(root)],
                        timeout=60, capture_output=True)                        # 감사팀: the wiring map with file ages (app/org.json)
-        _sub([sys.executable, str(Path(__file__).with_name("metrics.py")), "--dir", str(root)],
-                       timeout=120, capture_output=True)                       # 감사팀 관측소: numbers and alarms (an alarm starts consult.py)
-        subprocess.Popen([sys.executable, str(Path(__file__).with_name("supply_bell.py")), "--dir", str(root), "--market", a.market],
-                         start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)   # SCM: ring at the next wholesale window
-    except Exception:
-        pass
+    except Exception as e:
+        print(f"[hq] HQ teams block failed: {type(e).__name__}: {e}")   # 11-30: this was 'pass' and hid a NameError for 2 hours
     try:                                                  # the card's rank line, only when first (hq/card_badge.py)
         import card_badge; card_badge.compute(root, a.market, now)
     except Exception as e: print(f"[marketing] card badge skipped: {type(e).__name__}: {e}")
