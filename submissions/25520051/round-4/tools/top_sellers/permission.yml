@@ -1,5 +1,5 @@
 name: top_sellers
-description: 최근 3시간 settle 판매와 재고를 집계해 재입고 후보를 반환합니다. 총 재고 기준에 따라 후보 수를 제한합니다.
+description: 최근 3시간 settle 판매와 재고를 집계하고 지정된 6개 품목 중 재고가 0인 상품만 SKU당 1개, 최대 3개 재입고 후보로 반환합니다.
 permission:
   network: [market.ourolabs.ai]
   identity: [shop]
@@ -7,5 +7,5 @@ permission:
   timeout: 60
 logic: logic.py
 test: test.py
-version: 13
-replaces: top_sellers@12
+version: 14
+replaces: top_sellers@13
