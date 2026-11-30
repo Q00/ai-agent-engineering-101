@@ -6,7 +6,7 @@
   python3 run.py --note "asked the LLM to ..."     one line in logs/recorder.jsonl, nothing else runs
 
 The steps, each one line in logs/transaction-<order>.jsonl, in this order:
-  negotiated -> contracted -> mandate_checked -> routed -> settled -> refund_requested -> refunded -> refund_check
+  negotiated -> contracted -> routed (mandate checks inside) -> settled -> refund_requested -> refunded -> refund_check
 plus two routing-only demos on copies of the contract (over the auto limit -> confirm with a typed y/n; a blocked
 seller -> reject), so the gate's three branches all show. mock_payment.py is the lecture's file, unchanged: the extra
 mandate rules (period, per-payment cap, revoked) are checked here, before route_payment().
@@ -36,16 +36,16 @@ def negotiation(deal):
     """The agreement the contract seals: who named which price, in time order, for the item that was settled."""
     settle = next(l for l in deal["ledger"] if l["kind"] == "settle")
     sku = settle["sku"]
-    offers = []
-    for t in deal["talk"]:
-        if kst(t["at"]) > kst(settle["at"]): break
-        for p in t.get("customer_named_prices") or []:
-            offers.append({"at": t["at"], "by": "buyer", "price": int(p)})
-        for c in deal["price_changes"]:
-            if c["sku"] == sku and c["at"] == t["at"]:
-                offers.append({"at": c["at"], "by": "seller", "price": int(c["offered"]), "haggle_pct": c["haggle_pct"]})
-    # shortcut: a buyer price in a multi-item message is kept whatever item it was for; the item is in the summary
-    sellers = [o for o in offers if o["by"] == "seller"]
+    talk = [t for t in deal["talk"] if kst(t["at"]) <= kst(settle["at"])]
+    sellers = [{"at": c["at"], "by": "seller", "price": int(c["offered"]), "haggle_pct": c["haggle_pct"]}
+               for c in deal["price_changes"] if c["sku"] == sku and kst(c["at"]) <= kst(settle["at"])]
+    lo, hi = min(s["price"] for s in sellers) / 2, max(s["price"] for s in sellers) * 2
+    # shortcut: one message may name prices for several items with no label; a buyer price counts for this item only
+    # when it is within half to double of what the seller offered for it (12,860 for rice is dropped). Upgrade if the
+    # source ever tags each named price with its item.
+    buyers = [{"at": t["at"], "by": "buyer", "price": int(p)} for t in talk
+              for p in t.get("customer_named_prices") or [] if lo <= p <= hi]
+    offers = sorted(buyers + sellers, key=lambda o: (kst(o["at"]), o["by"] == "seller"))
     pay = next(p for p in deal["checkout_payloads"] if p["item"] == sku and p["price"] == settle["amount"])
     return {"step": "negotiated", "order": deal["order"], "buyer": deal["buyer"], "seller": pay["shop"], "sku": sku,
             "item": settle["name"], "grade": settle["grade"], "qty": int(deal.get("qty", 1)), "offers": offers,
@@ -85,7 +85,8 @@ def route(mandate, contract, at, answer):
            "decision": decision, "mandate_failures": why}
     if decision == "confirm":                                # risk-proportional: a person types y/n
         a = answer if answer is not None else input(f"confirm {row['total']} credits to {row['seller']}? [y/n] ").strip().lower()
-        row["human"] = {"asked": f"pay {row['total']} credits to {row['seller']}?", "answer": a, "at": time.time()}
+        row["human"] = {"asked": f"pay {row['total']} credits to {row['seller']}?", "answer": a, "at": time.time(),
+                        "typed_at": "--answer flag" if answer is not None else "prompt"}
         row["execute"] = a == "y"
     else:
         row["execute"] = decision == "auto"
