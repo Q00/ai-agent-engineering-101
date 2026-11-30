@@ -66,7 +66,10 @@ A2A_WAIT = 80                      # seconds a buyer's message waits for the age
                                    # Cloudflare tunnel gives up on an origin after 100 s)
 TOOL_TIMEOUT = 30                  # default seconds a tool may run; permission.timeout raises it up to 180
 OBS_LIMIT = 6000
-CONTEXT_CHARS = 90_000             # a run's messages beyond this drop their oldest steps
+CONTEXT_CHARS = 50_000             # a run's messages beyond this drop their oldest steps (11/30: was 90,000)
+KEEP_FULL = 3                      # the last 3 steps (move + observation) are sent whole
+OLD_OBS, OLD_MOVE = 500, 400       # earlier observations and moves keep only this many characters
+CLIPPED = " …(clipped; read again if you need it)"
 DEFAULT_PAY_LIMIT = 200_000        # credits one tool call may send, unless permission.pay_limit says otherwise
 FIXED = ("forge_tool", "read_tool", "reply", "write_note", "sleep")
 
@@ -524,6 +527,14 @@ class Mind:
                 nudged = True
                 messages.append({"role": "user", "content": "This run is almost over: reply to what is waiting, note "
                                                             "what you learned, and sleep."})
+            # 11/30: every step re-sent the whole run (median 44k, up to 90k chars a call). Older steps now shrink:
+            # the last KEEP_FULL steps stay whole; earlier moves and observations keep only their head.
+            # The full trajectory stays in logs/react.jsonl.
+            for i in range(2, max(2, len(messages) - 2 * KEEP_FULL)):
+                c = messages[i]["content"]
+                lim = OLD_MOVE if messages[i]["role"] == "assistant" else OLD_OBS
+                if len(c) > lim + 40 and not c.endswith(CLIPPED):
+                    messages[i] = {**messages[i], "content": c[:lim] + CLIPPED}
             while sum(len(m["content"]) for m in messages) > CONTEXT_CHARS and len(messages) > 7:
                 if messages[2]["content"].startswith("(Earlier steps"):
                     del messages[3:5]                   # the oldest step goes; the trajectory stays in logs/react.jsonl
