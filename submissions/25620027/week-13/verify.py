@@ -163,6 +163,8 @@ def verify_logs(log_dir):
         mp.refund(led, e); again = "accepted"
     except mp.RefundRejected:
         again = "rejected"
+    except ValueError as exc:  # 변조된 이벤트 등: 중단하지 않고 FAIL로 집계한다
+        again = f"오류({exc})"
     check("독립 재현: 두 번째 환불 거절·원장 무변화", again == "rejected"
           and snap == (len(led.entries), {a: led.balance(a) for a in ("user", "seller", "platform")}), f"{again}, {snap[0]}행")
 
