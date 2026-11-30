@@ -26,7 +26,8 @@ import urllib.request, argparse, json, re, subprocess, sys, time
 from pathlib import Path
 
 NOT_CUSTOMERS = ("test", "운영자-점검", "서명-점검", "사장님", "본사-SCM", "None", "")
-REFUSED = re.compile(r"거절됐|거부됐|유효하지 않|not signed|서명이 맞지|서명과 일치하지|서명 불일치")
+REFUSED = re.compile(r"거절됐|거부됐|유효하지 않|not signed|서명이 맞지|서명과 맞지|서명과 일치하지|서명 불일치|서명이 확인되지|서명이 아니")
+assert all(REFUSED.search(t) for t in ("결제서가 가게 지갑 서명과 맞지 않아 결제가", "결제 시 가게 지갑 서명이 확인되지 않아", "취나물 결제서가 가게 지갑 서명이 맞지 않아"))   # 12-01 real messages
 CERT = re.compile(r"null|보증도 0|보증이 0|등급 확인이 (안|조금 헷갈)")
 NONFOOD = re.compile(r"냉장고|세탁|건조기|세제|청소|티슈|크리넥스|화장지|휴지|사료|휴대전화|휴대폰|스마트폰|컴퓨터|노트북|모니터|셔틀콕|가전|TV|텔레비전|"
                      r"에어컨|전자레인지|밥솥|청소기|샴푸|치약|비누|기저귀|물티슈|가구|소파|침대|의자|책상|운동화|신발|옷|장난감|배터리|충전기|이어폰")

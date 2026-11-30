@@ -221,7 +221,7 @@ def main():
         subprocess.Popen([sys.executable, str(Path(__file__).with_name("supply_bell.py")), "--dir", str(root), "--market", a.market],
                          start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         _sub([sys.executable, str(Path(__file__).with_name("app_status.py")), "--dir", str(root), "--market", a.market,
-                        "--name", a.name], timeout=120, capture_output=True)
+                        "--name", a.name], timeout=240, capture_output=True)   # 12-01: it passed 120 s; it runs after metrics and the bell
         # The other HQ teams share this 20-minute run (one scheduler, separate scripts and outputs):
         _sub([sys.executable, str(Path(__file__).with_name("review_team.py")), "--dir", str(root), "--market", a.market,
                         "--name", a.name], timeout=120, capture_output=True)   # 리뷰팀: forum and reviews -> the member DB
