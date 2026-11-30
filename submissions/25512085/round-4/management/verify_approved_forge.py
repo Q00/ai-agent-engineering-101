@@ -2,6 +2,7 @@
 import argparse
 import asyncio
 import copy
+from collections import deque
 from contextlib import ExitStack
 import importlib
 import io
@@ -447,7 +448,8 @@ class Checks(unittest.TestCase):
         old = runpy.run_path(str(Path(__file__).with_name("agent_kit.before.py")))
         before = SimpleNamespace(agent_app=old["agent_app"])
 
-        def sample(app, deferred, *, current=None, fixture=None, text="합성 요청", on_handler=None):
+        def sample(app, deferred, *, current=None, fixture=None, text="합성 요청", on_handler=None,
+                   toolbox=None):
             trace = []
             holder = {}
 
@@ -512,9 +514,12 @@ class Checks(unittest.TestCase):
                 mind = kit.Mind(root, {}, None, None, {}, ["shop"])
                 mind.deliver = deliver
                 mind.finish_customer_wait = lambda _: {"reply": "합성 안내", "state": "input_required"}
-                tb = SimpleNamespace(ctx={}, call=call)
-                ctx.enter_context(patch.dict(app_globals, {"talk_seen": observation,
-                                                           "_auto_sales_handler": lambda *_: "sales_handler"}))
+                tb = toolbox if toolbox is not None else SimpleNamespace(ctx={})
+                ctx.enter_context(patch.object(tb, "call", new=call, create=True))
+                hooks = {"talk_seen": observation}
+                if toolbox is None:
+                    hooks["_auto_sales_handler"] = lambda *_: "sales_handler"
+                ctx.enter_context(patch.dict(app_globals, hooks))
                 ctx.enter_context(patch.object(kit.versions, "checkout_summary", return_value=None))
                 ctx.enter_context(patch.object(helpers, "get_message_text", return_value=text))
                 ctx.enter_context(patch.object(helpers, "get_data_parts", return_value=[]))
@@ -574,6 +579,54 @@ class Checks(unittest.TestCase):
                     issued += sum(len(row[1]) for row in result if row[0] == "signed")
                 self.assertGreater(issued, 0)
 
+                if self.real_talk:
+                    self.assertEqual((snap.version, snap.sha), (78,
+                        "7935f5f9a24e29d712397d806ee01f764875863fda55509119324f0ad55a0d86"))
+                    utterances = deque(maxlen=300)
+                    with self.real_talk.open("rb") as stream:
+                        for line in stream:
+                            try:
+                                row = json.loads(line)
+                            except ValueError:
+                                continue
+                            if (isinstance(row, dict) and row.get("handler_tool") == "sales_handler"
+                                    and isinstance(row.get("text"), str) and row["text"].strip()):
+                                utterances.append(row["text"])
+                    self.assertEqual(len(utterances), 300)
+                    boxes = []
+                    for with_pilot in (False, True):
+                        root = Path(d) / f"replay-{int(with_pilot)}"
+                        (root / "logs").mkdir(parents=True)
+                        for name, ver, files in [("sales_handler", snap.version, snap.as_bytes())] + (
+                                [(f.PILOT, 1, self.files)] if with_pilot else []):
+                            target = root / "tools" / name
+                            target.mkdir(parents=True)
+                            for fname, raw in files.items():
+                                (target / fname).write_bytes(raw)
+                            (target / "forge.json").write_bytes(f.canonical(
+                                {"tool": name, "version": ver,
+                                 "sha256": {k: f.digest(v) for k, v in files.items()}}))
+                        tb = kit.Toolbox(root, {}, rescan_interval=0)
+                        tb.load()
+                        self.assertEqual(tb.handler("a2a"), "sales_handler")
+                        self.assertEqual(f.PILOT in tb.names(), with_pilot)
+                        if with_pilot:
+                            self.assertEqual(tb.activation[f.PILOT]["bundle_sha"], self.pack.bundle_sha)
+                        boxes.append(tb)
+                    signed = 0
+                    for turn, text in enumerate(utterances, 1):
+                        kwargs = dict(current=current, fixture=fixture, text=text)
+                        a = sample(kit.agent_app, False, toolbox=boxes[0], **kwargs)
+                        b = sample(kit.agent_app, False, toolbox=boxes[1], **kwargs)
+                        self.assertTrue(a == b, f"live utterance differential failed at turn {turn}")
+                        self.assertTrue(b and b[0][0] == "handler", f"missing handler at turn {turn}")
+                        signed += sum(len(row[1]) for row in b if row[0] == "signed")
+                    print(json.dumps({"real_utterances": True, "replay_turns": 300,
+                                      "matched_turns": 300, "fixture_signed": signed,
+                                      "supply_batch_calls": 0, "actual_paid": 0,
+                                      "wrong_issuances": None, "sales_sha": snap.sha,
+                                      "bundle_sha": self.pack.bundle_sha}), flush=True)
+
                 # Interleave at the exact pointer commit: a new A2A has entered
                 # the real executor and publish completes before its first reply.
                 root = (Path(d) / "race").resolve()
@@ -624,10 +677,14 @@ def main():
     parser.add_argument("--kit-dir", type=Path)
     parser.add_argument("--sales-project", type=Path)
     parser.add_argument("--sales-fixtures", type=Path)
+    parser.add_argument("--real-talk", type=Path)
     args = parser.parse_args()
     Checks.supply, Checks.supply_stock = args.supply.resolve(), args.supply_stock.resolve()
     Checks.kit_dir = args.kit_dir
     Checks.sales_project, Checks.sales_fixtures = args.sales_project, args.sales_fixtures
+    Checks.real_talk = args.real_talk
+    if args.real_talk and not args.sales_project:
+        parser.error("--real-talk requires --sales-project")
     if bool(args.sales_project) != bool(args.sales_fixtures):
         parser.error("supply both --sales-project and --sales-fixtures")
     with tempfile.TemporaryDirectory() as tmp:
