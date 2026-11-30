@@ -4,8 +4,8 @@
 import json, pathlib, time, httpx
 # MAX_UNITS 150 until 11-27 08:10: 19 h of selling lost 7.6만 (expiry 6.7만 > gross 4.0만)
 # 11-27 09:00 user: fewer units per item, more items. MAX_NEW 8 -> 12 kinds a window, at most PER_SKU units of a kind
-MAX_UNITS, SOFT, CORE, MAX_NEW, REC = 100, 70, 20, 12, "state/restock_batch.json"   # 90 until 11-28 21:50 (user: balance best sellers and one of each other kind; above 90 allowed)
-PER_SKU, CEILING = 6, 110   # 2 until 11-27 17:25 (tofu), 3 until 11-28 04:00 (eggs)
+MAX_UNITS, SOFT, CORE, MAX_NEW, REC = 90, 70, 20, 12, "state/restock_batch.json"   # 11-30 23:00 user: at most 90 units;   # 90 until 11-28 21:50 (user: balance best sellers and one of each other kind; above 90 allowed)
+PER_SKU, CEILING = 6, 90   # 110 until 11-30 23:00 (user: hard cap 90, no over-cap refills);   # 2 until 11-27 17:25 (tofu), 3 until 11-28 04:00 (eggs)
 
 def run(args, kit):
     sim = args.get("_sim") if kit.testing else None

@@ -17,7 +17,7 @@ def test(run, kit):
     assert run({"candidates": cands, "_sim": {"inventory": full, "quotes": []}}, kit)["bought"] == []
     over = {"balance": 4000000, "units": [{"sku": "Z", "unit": f"u{i}"} for i in range(105)]}
     ro = run({"candidates": cands, "_sim": {"inventory": over, "quotes": [(402, {"quote": "qo", "total": 3000, "units": ["o"], "pay": pay})], "sold12": {"C": 4}}}, kit)
-    assert [b["sku"] for b in ro["bought"] if b["status"] == "bought"] == ["C"], ro   # over the cap: only the sold-out seller
+    assert [b["sku"] for b in ro["bought"] if b["status"] == "bought"] == [], ro   # 11-30 user: hard cap 90, nothing over it
     rb = run({"candidates": cands, "_sim": {"inventory": over, "quotes": [(402, {"quote": "qb", "total": 3000, "units": ["b"], "pay": pay})], "sold12": {"C": 4}, "boost": {"force": True, "max_units": 120, "bonus": 1}}}, kit)
     assert rb["bought"] and rb["bought"][0]["sku"] == "A", rb   # boost: 100 units < 120, normal mode (A first), not only sold-out sellers
     qa = [(402, {"quote": "qa", "total": 119000, "units": [{"unit": "h1", "grade": "B", "expires_at": None}], "pay": pay})]
