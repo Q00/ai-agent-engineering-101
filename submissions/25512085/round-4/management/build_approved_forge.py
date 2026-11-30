@@ -1,0 +1,56 @@
+"""Build a candidate from the specifically reviewed Aquarium kit baseline."""
+import hashlib
+from pathlib import Path
+import shutil
+import sys
+
+BASE = "95cf7adef0631d2b855e1a429ac529be4509477a2d4fa8311da2d2adf0646d91"
+GUIDANCE = (
+    "간판·포럼 홍보·정산 조회는 하지 않는다. 손님 예외 응대와 사입 판단에 집중한다.\n"
+    "도구 제작은 키트가 제시한 승인 ID·해시 그대로만 forge_tool로 호출한다. 임의 forge는 금지한다.\n"
+    "손님 응대를 먼저 하고 최근 문의 90초 이상·활성 예약 0건·입고창 닫힘일 때만 제작한다.\n"
+    "입고창이 열리면 supply_batch를 한 번 호출한다. 개별 supply_stock 호출은 사장님이 특정 상품을 지시했을 때만 한다."
+)
+
+
+def build(source):
+    if hashlib.sha256(source).hexdigest() != BASE:
+        raise ValueError("live kit baseline changed")
+    nl = b"\r\n" if b"\r\n" in source else b"\n"
+
+    def edit(old, new):
+        nonlocal source
+        old, new = (s.replace("\n", nl.decode()).encode() for s in (old, new))
+        if source.count(old) != 1:
+            raise ValueError("unexpected kit anchor")
+        source = source.replace(old, new, 1)
+
+    edit("import sealed_cycle\n", "import sealed_cycle\nimport approved_forge\n")
+    edit('    def forge(self, args):\n        return "error: direct forge is disabled; use the operation review queue"',
+         '    def forge(self, args, approved):\n        if {"approved_request_id", "approval_digest"} & args.keys():\n'
+         '            return approved.execute(args)\n        return self.request_forge(args)')
+    edit('        self.wake_at, self.directory = 0.0, None\n',
+         '        self.wake_at, self.directory = 0.0, None\n'
+         '        self.approved_forge = approved_forge.ApprovedForge()\n')
+    edit('        ordinary_messages = messages\n',
+         '        offer = self.approved_forge.offer()\n'
+         '        if offer:\n'
+         '            messages.append({"role": "user", "content": "Approved forge reference for an idle turn: " '
+         '+ json.dumps(offer)})\n'
+         '        ordinary_messages = messages\n')
+    edit('                out = self.toolbox.request_forge(args)\n',
+         '                out = self.toolbox.forge(args, self.approved_forge)\n')
+    compile(source, "agent_kit.py", "exec")
+    return source
+
+
+if __name__ == "__main__":
+    base, target = map(Path, sys.argv[1:])
+    candidate = build(base.read_bytes())
+    target.mkdir()
+    for name, data in (("agent_kit.py", candidate), ("agent_kit.before.py", base.read_bytes()),
+                       ("agent.goal.append.txt", GUIDANCE.encode())):
+        with (target / name).open("xb") as f:
+            f.write(data)
+    for name in ("approved_forge.py", "verify_approved_forge.py", "approved-forge-cutover.ps1"):
+        shutil.copyfile(Path(__file__).with_name(name), target / ("cutover.ps1" if name.endswith(".ps1") else name))
