@@ -5,7 +5,7 @@
 ## 실행과 검증
 
 ```bash
-python3 run.py --answer n          # 로그를 새로 만든다 (logs/transaction-o-e33a0fcaf8d0.jsonl)
+python3 run.py --answer n          # 로그를 새로 만든다 (제출 로그는 아래 미니앱 경로로 만든 것)
 python3 verify.py                  # 로그만으로 검증, 네트워크 없음
 python3 verify.py --online         # 실제 원장과 체인까지
 python3 tamper_test.py             # 로그를 고친 사본 세 개가 모두 걸리는지
@@ -46,7 +46,7 @@ python3 tamper_test.py             # 로그를 고친 사본 세 개가 모두 �
 | 4 | 정산 `settled` | user −2,180 / seller +2,115 / platform +65 (수수료 3%), 합 0. 이벤트 `meshkit.transaction-event/v1`에 contract_id, contract_hash, platform_auth_tag |
 | 5~7 | 환불 | 아래 |
 
-라우팅의 나머지 두 갈래도 같은 계약을 복사해 한 번씩 돌렸다(8~11줄, `demo: true`, 정산하지 않음). 수량 5개 10,900원은 자동 한도를 넘어서 `confirm`으로 가고, 사람이 n을 입력해 집행하지 않았다. 판매자를 `unverified-shop`으로 바꾼 계약은 `reject`.
+라우팅의 나머지 두 갈래도 같은 계약을 복사해 한 번씩 돌렸다(8~11줄, `demo: true`, 정산하지 않음). 수량 5개 10,900원은 자동 한도를 넘어서 `confirm`으로 갔다. 12-01 08:44에 내가 미니앱 현황판의 "결제 확인 요청" 카드에서 Y를 눌렀고(카드를 띄우고 답을 받기까지 63.7초), 로그에 `answer: y`, `typed_at: miniapp button`, `miniapp_id: w13-4576bd5f`가 남았다. 이 줄은 게이트가 사람 승인을 받는지 보여 주는 데모라서 정산하지는 않았다. 판매자를 `unverified-shop`으로 바꾼 계약은 `reject`.
 
 ## 환불
 
