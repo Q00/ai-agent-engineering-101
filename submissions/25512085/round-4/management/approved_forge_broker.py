@@ -10,7 +10,7 @@ import shutil
 import tempfile
 import time
 
-from approved_forge import FILES, PILOT, RID, canonical, digest, validate
+from approved_forge import FILES, PILOT, RID, SHA, canonical, digest, switch_enabled, validate
 
 
 def under(root, *names):
@@ -61,9 +61,16 @@ class Broker:
         self.tools = under(self.root, "tools")
         self.log = under(self.root, "logs", "forge.jsonl")
         self.pointer = under(self.tools, ".active", f"{PILOT}.json")
+        self.switch = under(self.root, "switch.json")
+        self.publish_lock = under(self.results, ".publisher.lock")
+
+    def enabled(self):
+        return switch_enabled(self.switch)
 
     def approve(self, request_id, meta, evidence, *, reviewed_bundle):
         """Operator entry point; no IPC verb exposes it to the Shop."""
+        if not self.enabled():
+            raise ValueError("approved forge disabled")
         if not RID.fullmatch(request_id) or meta.get("request_id") != request_id:
             raise ValueError("invalid request")
         if (not isinstance(evidence, dict) or type(evidence.get("replay_turns")) is not int
@@ -83,6 +90,8 @@ class Broker:
                 create(temp / f, raw)
             create(temp / "approval.json", canonical(meta))
             create(temp / "review.json", canonical(evidence))
+            if not self.enabled():
+                raise ValueError("approved forge disabled")
             temp.rename(target)  # Directory publication; populated existing targets are never replaced.
         finally:
             if temp.exists():
@@ -102,6 +111,8 @@ class Broker:
         return validate(meta, {f: read(under(path, f)) for f in FILES}, self.clock())
 
     def offer(self):
+        if not self.enabled():
+            return None
         for row in sorted(self.approvals.iterdir()):
             if not RID.fullmatch(row.name) or under(self.requests, f"{row.name}.json").exists():
                 continue
@@ -112,6 +123,8 @@ class Broker:
         return None
 
     def submit(self, pack):
+        if not self.enabled():
+            return {"ok": False, "status": "approved_forge_disabled"}
         if not self.gate():
             return {"ok": False, "status": "deferred_customer_or_restock"}
         if pack != self._load(pack.request_id):
@@ -127,6 +140,8 @@ class Broker:
         """Dedicated operations loop calls tick; the model never waits for sandbox work."""
         if not isinstance(request_id, str) or not RID.fullmatch(request_id):
             raise ValueError("invalid request")
+        if not self.enabled():
+            return "disabled"
         request = json.loads(read(under(self.requests, f"{request_id}.json"), 4096))
         result = under(self.results, f"{request_id}.json")
         if result.exists() or under(self.results, f"{request_id}.publishing").exists():
@@ -152,7 +167,7 @@ class Broker:
                 create(result, canonical(failure))
                 append(self.log, failure)
                 return "sandbox_rejected"
-            if not self.gate():
+            if not self.enabled() or not self.gate():
                 return "deferred"
             if pack != self._load(request_id):
                 raise ValueError("approval changed during test")
@@ -177,14 +192,26 @@ class Broker:
                 if stage.exists():
                     shutil.rmtree(stage)
             # This clone does not claim the production idle handoff is atomic.
-            if not self.gate() or self.pointer.exists() or under(self.tools, PILOT).exists():
-                return "deferred"
-            create(under(self.results, f"{request_id}.publishing"), canonical(
-                {"request_id": request_id, "bundle_sha": pack.bundle_sha}))
-            temp = self.pointer.with_name(f".{request_id}.tmp")
-            create(temp, canonical({"schema": 1, "name": PILOT, "version": 1, "bundle_sha": pack.bundle_sha}))
-            os.link(temp, self.pointer)  # Atomic no-overwrite; never replace an external pointer.
-            temp.unlink()
+            try:
+                create(self.publish_lock, b"")
+            except FileExistsError:
+                return "busy_or_reconcile"
+            try:
+                if (not self.enabled() or not self.gate() or self.pointer.exists()
+                        or under(self.tools, PILOT).exists()):
+                    return "deferred"
+                create(under(self.results, f"{request_id}.publishing"), canonical(
+                    {"request_id": request_id, "bundle_sha": pack.bundle_sha}))
+                temp = self.pointer.with_name(f".{request_id}.tmp")
+                create(temp, canonical({"schema": 1, "name": PILOT, "version": 1, "bundle_sha": pack.bundle_sha}))
+                if not self.enabled() or not self.gate():
+                    temp.unlink()
+                    under(self.results, f"{request_id}.publishing").unlink()
+                    return "deferred"
+                os.link(temp, self.pointer)  # Atomic no-overwrite; never replace an external pointer.
+                temp.unlink()
+            finally:
+                self.publish_lock.unlink()
             row = {"request_id": request_id, "tool": PILOT, "version": 1, "ts": int(self.clock()),
                    "bundle_sha": pack.bundle_sha, "passed": True, "status": "fixture_published"}
             append(self.log, row)
@@ -195,6 +222,8 @@ class Broker:
 
     def work_once(self):
         """Operations worker drains validated Shop requests, then runs its queue."""
+        if not self.enabled():
+            return {}
         drop = under(self.root, "shop-inbox")
         for entry in sorted(drop.glob("*.json")):
             ident = entry.stem
@@ -212,6 +241,29 @@ class Broker:
         return {p.stem: self.tick(p.stem) for p in sorted(self.requests.glob("*.json"))
                 if RID.fullmatch(p.stem)}
 
+    def rollback_new_pilot(self, request_id, expected_bundle):
+        """Restore the approved prior absence; never delete versions or logs."""
+        if not RID.fullmatch(request_id) or not SHA.fullmatch(expected_bundle):
+            raise ValueError("invalid rollback selector")
+        create(self.publish_lock, b"")
+        try:
+            # Unlike enabled(), this rejects a broken/missing switch.
+            if json.loads(read(self.switch, 256), object_pairs_hook=list) != [("enabled", False)]:
+                raise ValueError("explicit disabled switch required")
+            result = json.loads(read(under(self.results, f"{request_id}.json"), 4096))
+            target = {"schema": 1, "name": PILOT, "version": 1, "bundle_sha": expected_bundle}
+            if (result.get("request_id") != request_id or result.get("passed") is not True
+                    or result.get("bundle_sha") != expected_bundle or under(self.tools, PILOT).exists()
+                    or json.loads(read(self.pointer, 4096)) != target):
+                raise ValueError("rollback baseline changed")
+            # Same-volume no-overwrite archival is provided by the publish lock
+            # and an exclusive evidence marker.
+            out = under(self.results, f"{request_id}.rolled-back.json")
+            create(out, canonical(target))
+            self.pointer.unlink()
+        finally:
+            self.publish_lock.unlink()
+
 
 class ShopClient:
     """Shop side: read approved bytes, write small references to a dropbox."""
@@ -220,8 +272,11 @@ class ShopClient:
         self.clock = clock
         self.approvals = under(self.root, "approvals")
         self.drop = under(self.root, "shop-inbox")
+        self.switch = under(self.root, "switch.json")
 
     def offer(self):
+        if not switch_enabled(self.switch):
+            return None
         for path in sorted(self.approvals.iterdir()):
             ident = path.name
             if not RID.fullmatch(ident) or under(self.drop, f"{ident}.json").exists():
@@ -237,6 +292,8 @@ class ShopClient:
         return None
 
     def submit(self, pack):
+        if not switch_enabled(self.switch):
+            return {"ok": False, "status": "approved_forge_disabled"}
         target = under(self.drop, f"{pack.request_id}.json")
         try:
             create(target, canonical({"request_id": pack.request_id, "approval_digest": pack.approval_digest}))

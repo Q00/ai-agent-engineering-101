@@ -18,6 +18,7 @@ from unittest.mock import patch
 
 import approved_forge as f
 import approved_forge_broker as broker
+from approved_forge_control import set_switch
 
 APPROVED = {
     "logic.py": "025a5c5f013696ebddbd3c26b38394e7a6a533b5f5b1ca5f5e0e63c5cf0cc394",
@@ -57,6 +58,23 @@ class Checks(unittest.TestCase):
         self.assertEqual(gate.execute({"approved_request_id": "a"*32, "approval_digest": "b"*64})["status"],
                          "approved_forge_disabled")
 
+    def test_switch_fail_closed_and_reload(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "switch.json"
+            for raw in (None, b'{"enabled":false}', b'{"enabled":1}',
+                        b'{"enabled":true,"enabled":true}', b'[["enabled",true]]', b'{'):
+                if raw is not None:
+                    p.write_bytes(raw)
+                self.assertFalse(f.switch_enabled(p))
+            gate = f.ApprovedForge(SimpleNamespace(offer=lambda: self.pack),
+                                   lambda: True, lambda: NOW, enabled=lambda: f.switch_enabled(p))
+            p.write_bytes(b'{"enabled":true}')
+            ref = gate.offer()
+            self.assertIsNotNone(ref)
+            p.write_bytes(b'{"enabled":false}')
+            self.assertIsNone(gate.offer())
+            self.assertEqual(gate.execute(ref)["status"], "approved_forge_disabled")
+
     def test_fixture_dispatch_recheck_duplicate_and_logs(self):
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td)
@@ -78,7 +96,7 @@ class Checks(unittest.TestCase):
                 return {"ok": True, "status": "fixture_published"}
 
             gate = f.ApprovedForge(SimpleNamespace(offer=lambda: self.pack, submit=submit),
-                                   lambda: idle[0], lambda: NOW)
+                                   lambda: idle[0], lambda: NOW, enabled=lambda: True)
             ref = gate.offer()
             self.assertEqual(gate.execute({**ref, "approval_digest": "1"*64})["status"], "approval_mismatch")
             self.assertEqual(gate.execute(ref)["status"], "deferred_customer")
@@ -121,6 +139,8 @@ class Checks(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td).resolve()
             (root / ".approved-forge-clone").touch()
+            switch = root / "switch.json"
+            switch.write_bytes(b'{"enabled":false}')
             for path in ("inbox", "shop-inbox", "approvals", "requests", "results",
                          "logs", "tools/.active", "tools/.versions"):
                 (root / path).mkdir(parents=True, exist_ok=True)
@@ -189,6 +209,9 @@ class Checks(unittest.TestCase):
                     return report
 
             service = broker.Broker(root, lambda: idle[0], sandbox, clock=lambda: NOW)
+            with self.assertRaisesRegex(ValueError, "disabled"):
+                service.approve(request, meta, review, reviewed_bundle=self.pack.bundle_sha)
+            set_switch(service, True)
             with self.assertRaisesRegex(ValueError, "evidence incomplete"):
                 service.approve(request, meta, {**review, "replay_turns": 299},
                                 reviewed_bundle=self.pack.bundle_sha)
@@ -207,7 +230,8 @@ class Checks(unittest.TestCase):
             mind = kit.Mind(root, {"run_minutes": 1, "max_steps": 1}, model, toolbox, {}, ["shop"])
             mind.context = lambda _: "fixture"
             client = broker.ShopClient(root, clock=lambda: NOW)
-            mind.approved_forge = f.ApprovedForge(client, lambda: idle[0], lambda: NOW)
+            mind.approved_forge = f.ApprovedForge(client, lambda: idle[0], lambda: NOW,
+                                                 enabled=lambda: f.switch_enabled(switch))
             self.assertEqual(mind.approved_forge.offer(), options)
             mind.run_once([])
             react = json.loads((root / "logs/react.jsonl").read_bytes())
@@ -220,6 +244,10 @@ class Checks(unittest.TestCase):
             else:
                 self.assertFalse(service.log.exists())
             idle[0] = True
+            set_switch(service, False)
+            self.assertEqual(service.work_once(), {})
+            self.assertFalse(service.pointer.exists())
+            set_switch(service, True)
             self.assertEqual(service.work_once()[request], "published")
             toolbox.load()
             registry = json.loads((root / "logs/tool_registry.json").read_bytes())
@@ -229,6 +257,13 @@ class Checks(unittest.TestCase):
             logged = service.log.read_bytes().splitlines()
             self.assertEqual(len(logged), 2 if kernel_stage else 1)
             self.assertEqual(json.loads(logged[-1])["bundle_sha"], pack.bundle_sha)
+            with self.assertRaisesRegex(ValueError, "disabled"):
+                service.rollback_new_pilot(request, pack.bundle_sha)
+            set_switch(service, False)
+            service.rollback_new_pilot(request, pack.bundle_sha)
+            self.assertFalse(service.pointer.exists())
+            self.assertTrue((root / "tools/.versions" / f.PILOT / pack.bundle_sha / "logic.py").exists())
+            self.assertEqual(service.log.read_bytes().splitlines(), logged)
 
     def test_cmd_run_mock_tunnel(self):
         if self.kit_dir is None:
@@ -410,7 +445,7 @@ def main():
     Checks.supply, Checks.supply_stock = args.supply.resolve(), args.supply_stock.resolve()
     Checks.kit_dir = args.kit_dir
     with tempfile.TemporaryDirectory() as tmp:
-        for src in ("agent_kit.py", "approved_forge.py", "approved_forge_broker.py",
+        for src in ("agent_kit.py", "approved_forge.py", "approved_forge_broker.py", "approved_forge_control.py",
                     "approved_forge_fixture_runner.py", "approved_forge_kernel_clone.py", "verify_approved_forge.py"):
             py_compile.compile(str(Path(__file__).with_name(src)), str(Path(tmp) / f"{src}c"), doraise=True)
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(Checks)

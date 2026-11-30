@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 import hashlib
 import json
+from pathlib import Path
 import re
 import time
 
@@ -18,6 +19,24 @@ def digest(raw):
 def canonical(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
                       allow_nan=False).encode("utf-8")
+
+
+def switch_enabled(path):
+    """Read on every decision. Missing, malformed or redirected means off."""
+    try:
+        path = Path(path)
+        if path.resolve(strict=True) != path.absolute() or path.is_symlink():
+            return False
+        with path.open("rb") as stream:
+            raw = stream.read(257)
+        if len(raw) > 256:
+            return False
+        # No ambiguity about which value wins with repeated JSON keys.
+        fields = json.loads(raw, object_pairs_hook=list)
+        return (isinstance(fields, list) and len(fields) == 1 and isinstance(fields[0], tuple)
+                and fields[0][0] == "enabled" and fields[0][1] is True)
+    except (OSError, RuntimeError, ValueError):
+        return False
 
 
 @dataclass(frozen=True)
@@ -79,21 +98,21 @@ class ApprovedForge:
     The broker owns durable per-request idempotence and truthful forge logging.
     Without that broker, the default instance exposes no approved action.
     """
-    def __init__(self, broker=None, gate=lambda: False, clock=time.time):
-        self.broker, self.gate, self.clock = broker, gate, clock
+    def __init__(self, broker=None, gate=lambda: False, clock=time.time, *, enabled=lambda: False):
+        self.broker, self.gate, self.clock, self.enabled = broker, gate, clock, enabled
 
     def offer(self):
-        if self.broker is None or not self.gate():
+        if self.broker is None or not self.enabled() or not self.gate():
             return None
         pack = self.broker.offer()
-        if not isinstance(pack, Package) or pack.expires_at <= self.clock():
+        if not isinstance(pack, Package) or pack.expires_at <= self.clock() or not self.enabled():
             return None
         return {"approved_request_id": pack.request_id, "approval_digest": pack.approval_digest}
 
     def execute(self, args):
         if set(args) != {"approved_request_id", "approval_digest"}:
             return {"ok": False, "status": "invalid_approval_reference"}
-        if self.broker is None:
+        if self.broker is None or not self.enabled():
             return {"ok": False, "status": "approved_forge_disabled"}
         if not self.gate():
             return {"ok": False, "status": "deferred_customer_or_restock"}
@@ -102,4 +121,8 @@ class ApprovedForge:
                 or (pack.request_id, pack.approval_digest) !=
                    (args["approved_request_id"], args["approval_digest"])):
             return {"ok": False, "status": "approval_mismatch"}
+        if not self.enabled():
+            return {"ok": False, "status": "approved_forge_disabled"}
+        if not self.gate():
+            return {"ok": False, "status": "deferred_customer_or_restock"}
         return self.broker.submit(pack)

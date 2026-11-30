@@ -53,9 +53,9 @@ if __name__ == "__main__":
                        ("agent.goal.append.txt", GUIDANCE.encode())):
         with (target / name).open("xb") as f:
             f.write(data)
-    for name in ("approved_forge.py", "approved_forge_broker.py", "approved_forge_fixture_runner.py",
+    for name in ("approved_forge.py", "approved_forge_broker.py", "approved_forge_control.py", "approved_forge_fixture_runner.py",
                  "approved_forge_kernel_clone.py", "check-approved-forge-kernel.ps1", "verify_approved_forge.py",
-                 "approved-forge-cutover.ps1"):
+                 "approved-forge-switch.default.json", "approved-forge-cutover.ps1"):
         shutil.copyfile(Path(__file__).with_name(name),
                         target / ("cutover.ps1" if name == "approved-forge-cutover.ps1" else name))
     manifest = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in target.iterdir() if p.is_file()}

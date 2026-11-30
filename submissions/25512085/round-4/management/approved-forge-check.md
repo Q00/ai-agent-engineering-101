@@ -28,3 +28,10 @@ Aquarium 임시 경로 `C:\Users\Aquarium\AppData\Local\Temp\approved-forge-foll
 - 승인된 동등 조건의 차이: `LOCAL SERVICE`, Unrestricted, AppContainer capability 0, 입력 읽기 전용·작업 폴더만 쓰기는 같다. **작업 SID, 임시 ACL의 객체 경로, AppContainer 프로필**은 별도다. 고객 유입과 입고창 타이밍은 합성이다. 기존 운영 작업과 권한을 수정하지 않았다.
 - `approved-cutover-stage-c29b189dcfcd45278a604eaaaada0bbb`의 `Apply/Rollback`은 복제 파일에서 백업·SHA/ACL 확인·`.pyc` 격리·이전 파일 복원을 통과했다. `Apply -StageDisabledOnly -ExpectedAgentSha <검토 SHA>`로 비활성 키트·지침만 교체할 수 있다. 되돌리기는 `Rollback`. 두 명령 모두 운영에서는 Shop 중지 후에만 동작하며 시작 명령은 실행하지 않는다. 라이브 브로커 배선과 실제 운영 승인 패키지 소비는 열지 않았다.
 - 적용 전 `Check`, 별도 승인, 90초 무문의·예약 0·공식 입고창 닫힘, 해시가 유지된 날에만 Shop Stop/Start 1회를 묶는다. 적용 직후 보고 첫 줄에 새 8800 `/quicktunnel` 주소, 외부 무인증 401, 19+ 도구(`sales_handler` 포함)·`not loaded` 0·장터 재참가, 첫 자연 발생 문의의 선응답을 확인한다. 비활성 설치에서 `forge.jsonl` 새 행은 없어야 한다. 라이브 브로커·실승인 경로가 별도로 열리면 첫 실제 승인 호출의 시험·발행 시각과 `forge.jsonl`·레지스트리 일치 여부를 기록한다.
+
+## 활성화 준비: 스위치 및 포인터 복원
+
+- `approved-forge-switch.default.json` 기본값은 false다. `ApprovedForge`, Shop 참조 드롭, 운영 측 승인·큐 소비·포인터 게시가 파일을 다시 읽는다. 없거나 잘못된 파일은 꺼진 것으로 취급한다. `approved_forge_control.py`는 같은 게시 잠금을 사용해 원자 교체한다. 거부 시 운영자가 잠금을 임의 삭제하지 않고 결과·저널을 대조한다. 이 스위치는 기존 일반 제안 접수나 기존 3단계 자동 발행을 제어하지 않는다.
+- 합성 복제본 명령만 제공한다: `python approved_forge_control.py --clone <복제본> enable`, `... disable`, `... rollback-pointer <request_id> <expected_bundle>`. 복원은 명시적으로 꺼진 상태에서 성공 기록과 현재 포인터가 일치하고 그 이전 상태가 부재였을 때만 허용한다. 버전 바이트와 원본 로그를 보존한다.
+- Aquarium 임시 검증 `approved-forge-switch-check-8607b286155140a390f6ef71963aa6f7` **10/10**. AppContainer `supply_batch` **9/9**, 실제 송금 **0**. 스위치 끈 상태의 승인·소비 거절, 유휴가 복구돼도 끈 동안 포인터 미게시, 다시 켠 복제본에서 1회 발행, 꺼야 복원 가능한지 확인했다. 운영 파일에는 적용하지 않았다.
+- 운영 ② **미준비**: 새 운영 SHA에서 시작하는 설치본, 상설 브로커와 Shop의 최종 유휴 인계·교차 ACL 검증, 실제 `sales_handler` v77 동등 300턴 재생이 남았다. 이 버전의 A2A 모의 검증은 기존 v74 합성 응답을 사용했다. 이전 Apply/Rollback은 최초 비활성 설치용이며 현재 설치본에 재사용하지 않는다. 활성화용 운영 명령은 발급하지 않는다.
