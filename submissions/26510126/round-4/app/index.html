@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="/ui.css?v=28">
+<link rel="stylesheet" href="/ui.css?v=30">
 <style>
 /* chat-only parts; the shared look is in /ui.css (see app/DESIGN.md) */
 .app{height:var(--app-h,100dvh);display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:minmax(0,1fr);background:var(--bg)}
@@ -226,18 +226,20 @@ function draw() {
     if (d !== lastDay) { lastDay = d; html += `<div class="day" role="heading" aria-level="2" data-day="${esc(d)}"><span>${esc(d)}</span></div>`; last = ''; }
     const gap = m.ts ? '<span class="gap" aria-hidden="true"></span>' : '';
     const st = m.ts ? ` <time class="stamp time" datetime="${new Date(m.ts * 1000).toISOString()}" aria-label="${esc(d + ' ' + hm(m.ts))}">${hm(m.ts)}</time>` : '';
+    // the relay's protocol prefix ("[OWNER] ", "[HERMES-SUPERVISOR] ") is for the agent, not the owner (review 11/30)
+    const bare = t => String(t || '').replace(/^\[(OWNER|HERMES-SUPERVISOR)\]\s*/, '');
     if (m.who === 'card') {
       html += `<div class="card"><div class="k">${esc(name)}</div><b>${esc(m.title)}</b><div>${esc(m.text)}</div></div>`;
     } else if (m.who === 'kit' || (m.who === 'agent' && KIT_LINES[m.text])) {
       // the kit's own notices are shown as Korean system lines, not as the agent's words (11/24); the record is unchanged
       html += `<div class="sys">${esc(m.who === 'kit' ? '키트 알림: ' + m.text : KIT_LINES[m.text])}</div>`;
     } else if (m.who === me) {
-      html += `<div class="row me${last && last !== m.who ? ' turn' : ''}"><div class="bubble">${body(m.text, true)}${gap}${st}</div></div>`;
+      html += `<div class="row me${last && last !== m.who ? ' turn' : ''}"><div class="bubble">${body(bare(m.text), true)}${gap}${st}</div></div>`;
     } else {
       const cls = m.who === 'agent' ? 'agent' : 'other';
       // no name labels (11/24): the side and colour say who; only someone other than the agent signs inside the bubble
       const by = cls === 'other' ? `<span class="by"><span class="who">by ${esc(m.who === 'claude' ? 'Claude' : m.who)}</span>${st}</span>` : gap + st;
-      html += `<div class="row ${cls}${last && last !== m.who ? ' turn' : ''}"><div class="bubble">${body(m.text, true)}${by}</div></div>`;
+      html += `<div class="row ${cls}${last && last !== m.who ? ' turn' : ''}"><div class="bubble">${body(bare(m.text), true)}${by}</div></div>`;
     }
     last = m.who;
   });

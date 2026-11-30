@@ -10,14 +10,14 @@
   --bg:#fff;--paper:#f4f5f6;--card:#f4f5f6;--raised:#fff;--hover:#eef0f2;--line:#e3e5e8;--line-strong:#cfd3d8;
   --text:#111214;--text-soft:#3d4147;--text-mute:#62686f;--primary:#f37021;--primary-ink:#0a0a0a;
   --accent-ink:#b4490c;--accent-soft:#fdeee4;--danger:#c9221d;--danger-soft:#fdecec;--on-danger:#fff;--chart:#d9601a;--bubble-strong:#b4490c;--bubble-strong-ink:#fff;
-  --ok:#208a39;--warn:#b4490c;--fail:#c9221d;--focus:#b4490c;--scrim:rgb(0 0 0/.32);
+  --ok:#208a39;--warn:#b4490c;--fail:#c9221d;--focus:#b4490c;
   --shadow-2:0 8px 24px -6px rgb(0 0 0/.12),0 2px 6px rgb(0 0 0/.05);
   --shadow-3:0 24px 64px -12px rgb(0 0 0/.24),0 4px 12px rgb(0 0 0/.06);--scrim:rgb(0 0 0/.4);
   --code-wash:rgb(127 127 127 / .18);--ease:cubic-bezier(.22,1,.36,1);color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--bg:#0e0f10;--paper:#0e0f10;--card:#18191b;--raised:#18191b;--hover:#24262a;
   --line:#2a2c30;--line-strong:#3a3d42;--text:#f1f2f3;--text-soft:#c9ccd1;--text-mute:#9a9fa6;--primary:#f37021;
   --primary-ink:#0a0a0a;--accent-ink:#ff9a57;--accent-soft:#3a2112;--danger:#ff5a52;--danger-soft:#3a1a19;--on-danger:#0a0a0a;--chart:#e8682a;--bubble-strong:#b4490c;--bubble-strong-ink:#fff;
-  --ok:#36b953;--warn:#ff9a57;--fail:#ff5a52;--focus:#ff9a57;--scrim:rgb(0 0 0/.64);
+  --ok:#36b953;--warn:#ff9a57;--fail:#ff5a52;--focus:#ff9a57;
   --shadow-2:0 10px 28px -6px rgb(0 0 0/.7),0 2px 6px rgb(0 0 0/.4);
   --shadow-3:0 28px 72px -12px rgb(0 0 0/.85),0 4px 12px rgb(0 0 0/.5);--scrim:rgb(0 0 0/.6);color-scheme:dark}}
 
@@ -101,8 +101,8 @@ html{scroll-behavior:smooth}
 .axis{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--text-mute);margin-top:4px}
 
 /* the 현황 layout: phone one column; from 900 px the top row and the lists go side by side (11/24 layout review) */
-.page.wide{max-width:1120px}
-header.wide{padding-left:max(16px,calc((100% - 1120px) / 2 + 16px));padding-right:max(16px,calc((100% - 1120px) / 2 + 16px))}
+.page.wide{max-width:var(--frame)}
+header.wide{padding-left:max(16px,calc((100% - var(--frame)) / 2 + 16px));padding-right:max(16px,calc((100% - var(--frame)) / 2 + 16px))}
 .top,.lower{display:grid;gap:12px;min-width:0}
 .lower>*{min-width:0}
 .wide-only{display:none}
@@ -140,7 +140,8 @@ dialog.full .list small{display:block;-webkit-line-clamp:unset;overflow:visible}
 .chartbox .area{fill:var(--chart);opacity:.1}
 .chartbox .dot{fill:var(--chart)}
 .chartbox .hair{stroke:var(--text-mute);stroke-width:1}
-.yl{position:absolute;left:0;font-family:var(--mono);font-size:11px;color:var(--text-mute);background:var(--raised);padding:0 4px 0 0}
+.yl{position:absolute;left:0;font-family:var(--mono);font-size:11px;color:var(--text-mute);padding:0 4px 0 0;
+  text-shadow:0 0 3px var(--raised),0 0 3px var(--raised),0 0 6px var(--raised)}
 .tip{position:absolute;top:-6px;transform:translateX(-50%);background:var(--text);color:var(--bg);font-family:var(--mono);font-size:12px;
   padding:2px 8px;border-radius:6px;white-space:nowrap;pointer-events:none}
 .note{font-size:12px;color:var(--text-mute)}
@@ -171,8 +172,8 @@ dialog.full{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-hei
   background:var(--bg);color:var(--text);display:none;flex-direction:column}
 dialog.full[open]{display:flex}
 dialog.full::backdrop{background:var(--bg)}
-/* the sheet's head sits exactly where the page header is: same edges (the 1120 px line), padding and 65 px height */
-.full-head{flex:none;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) max(16px,calc((100% - 1120px) / 2 + 16px)) 10px;
+/* the sheet's head sits exactly where the page header is: same edges (the --frame line), padding and 65 px height */
+.full-head{flex:none;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) max(16px,calc((100% - var(--frame)) / 2 + 16px)) 10px;
   border-bottom:3px solid var(--primary)}
 .full-head h2{flex:1;margin:0;font-size:16px;font-weight:700}
 .full-x{flex:none;width:44px;height:42px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--text);font:inherit;font-size:16px;cursor:pointer}
@@ -272,7 +273,7 @@ header.app-head{flex-wrap:wrap;row-gap:0;padding-bottom:0;border-bottom:1px soli
 .menu-sheet .credit{margin-top:14px}
 @media (min-width:900px){
   #menu.shade{background:transparent;align-items:flex-start;justify-content:flex-end;
-    padding:64px max(16px,calc((100% - 1120px) / 2 + 16px)) 0}
+    padding:64px max(16px,calc((100% - var(--frame)) / 2 + 16px)) 0}
   #menu .sheet{max-width:340px;border-radius:12px;padding:16px;border:1px solid var(--line);animation:fade .15s var(--ease)}
   #menu .grip{display:none}
 }
@@ -514,5 +515,24 @@ dialog.ctx-dialog[open] .sheet{animation:up .32s var(--ease)}
 @media (min-width:760px) and (max-width:999px){.shop-grid.stock-columns{grid-template-columns:minmax(0,1fr)}
   .compact .row-top{align-items:flex-start}
   .compact .one-line{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}}
-/* 티켓 on a wide screen (review 11/30): the board gets more width than the reading pages, so five columns breathe */
-@media (min-width:1200px){main.page.wide:has(.cols){max-width:1400px}}
+/* remaining review items (11/30) */
+/* 내 차례 is one colour: amber edge and title, as on hoon-ticket */
+.col.mine{box-shadow:inset 0 0 0 1px var(--st-approval)}
+/* grades read at a glance without a new colour: A ink, B soft, C muted */
+.tag.grade-A{color:var(--text);background:var(--line-strong)}
+.tag.grade-B{color:var(--text-soft)}
+.tag.grade-C{color:var(--text-mute);background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.unit-id{color:var(--text-mute);opacity:.8}
+/* phone: the 재고 summaries shrink to their headline, so the shelf starts on the first screen */
+@media (max-width:759px){
+  .stock-top{gap:8px}
+  .stock-top>.panel{padding:10px 14px}
+  .stock-top .shop-kv,.stock-top #window-times,.stock-top .sub{display:none}
+  .stock-top h3{font-size:12px;color:var(--text-mute);margin:0}
+  .stock-top .shop-countdown{font-size:17px;margin:2px 0 0}
+  .stock-top{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* phone header: a slimmer name row (it took ~25% of an 844 px screen) */
+@media (max-width:899px){.ident{padding-bottom:4px}.avatar{width:32px;height:32px}.morebtn{width:40px;height:40px;margin-bottom:4px}}
+/* one frame for every page (11/30, owner): the header and the pages share --frame, 1280 px; a page's content is not
+   stretched to it (the chat keeps its 760 px column, single lists keep their own measure), only the side margins move */
+:root{--frame:1280px}

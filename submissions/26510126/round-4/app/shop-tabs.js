@@ -276,10 +276,10 @@
     + (rows.length > show ? `<details id="${id}" class="more"><summary>${label}</summary>${render(rows.slice(show))}</details>` : '');
   function shelfList(rows) {
     return `<ul class="shop-list">${rows.map(u => row(
-      `<span class="tag">${esc(u.grade ? u.grade + '등급' : '등급 미확인')}</span>${u.locked ? ' <span class="tag">잠금</span>' : ''}${u.held ? ' <span class="tag">보류</span>' : ''}`,
+      `<span class="tag grade grade-${esc(u.grade || 'x')}">${esc(u.grade ? u.grade + '등급' : '등급 미확인')}</span>${u.locked ? ' <span class="tag">잠금</span>' : ''}${u.held ? ' <span class="tag">보류</span>' : ''}`,
       u.expires_at ? `<span class="num time" data-expiry="${esc(u.expires_at)}"></span>` : '<span class="time">기한 없음</span>',
       u.name || u.sku,
-      `<span>원가 <b class="num">${money(u.cost)}</b></span><span>하한 <b class="num">${money(u.floor)}</b></span>`
+      `<span>원가 <b class="num">${money(u.cost)}</b></span><span>하한 <b class="num">${money(u.floor)}</b></span><span class="num unit-id">${esc(u.unit || '')}</span>`
         + (u.price == null ? '' : `<span>안내가 <b class="num">${money(u.price)}</b></span>`)
         + (u.market_pct == null ? '' : `<span>시세 대비 <b class="num">${number.format(u.market_pct)}%</b></span>`))).join('')}</ul>`;
   }
