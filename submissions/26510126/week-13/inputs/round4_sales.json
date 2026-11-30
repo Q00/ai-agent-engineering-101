@@ -71,5 +71,80 @@
    "buyer_fee": 318,
    "market_fee": 216
   }
+ },
+ {
+  "trade": "T3-kimchi",
+  "source": "round-4/logs/react.jsonl (11/25, before talk.jsonl existed) + Maroo testnet RPC",
+  "seller": "thisjonghoon",
+  "buyer": "김수은 (customer agent, wallet 0x3070ae6dc9b1ef5fa7aa46dcf30bc1fce38f42a9)",
+  "item": {
+   "sku": "G02f9f99c",
+   "name": "총각김치 2kg",
+   "grade": "B",
+   "unit": "u-ccc33c3d4305"
+  },
+  "price": 7484,
+  "turns": [
+   {
+    "ts": 1795540795,
+    "from": "thisjonghoon",
+    "text": "안녕하세요. 현재 실제 재고를 확인해 보니 오징어·문어 반찬은 없고, 신선/냉동 재고도 없습니다. 젓갈도 없습니다. 대신 총각김치 B등급 1개(원가 7,199크레딧, 소비기한 2026-11-30 08:40)가 있습니다. 판매가는 원가와 수수료를 반영해 7,481크레딧입니다. 두 분이 드실 양의 오징어·문어 재고가 없어 해당 품목의 checkout은 발급할 수 없습니다. 총각김치를 원하시면 구매 의사를 확인한 뒤 유효한 checkout을 발급하겠습니다."
+   },
+   {
+    "ts": 1795540820,
+    "from": "thisjonghoon(agent thought)",
+    "text": "김수은님의 총각김치 B등급 구매 의사를 확인했습니다. 기록된 재고와 가격이 일치하므로 유효한 checkout을 발급합니다.",
+    "note": "손님의 구매 의사 메시지 원문은 이 시기 kit가 남기지 않았다. 에이전트가 확인한 사실로 대신한다."
+   },
+   {
+    "ts": 1795540841,
+    "from": "thisjonghoon(make_checkout)",
+    "text": "수수료가 판매가 기준으로 계산되어 7,481크레딧은 원가 미달로 거절되었습니다. 원가를 보전하는 최소 안전 가격 7,484크레딧으로 다시 발급합니다.",
+    "checkout_id": "co-a26e56754532",
+    "price": 7484
+   },
+   {
+    "ts": 1795540867,
+    "from": "thisjonghoon",
+    "text": "총각김치 B등급 1개 checkout을 발급했습니다. 가격은 7,484크레딧이며, 소비기한은 2026-11-30 08:40입니다. 아래 서명 checkout을 사용해 주세요."
+   }
+  ],
+  "checkout": {
+   "id": "co-a26e56754532",
+   "sha256": "b72e7cbd25ad01fc28180f88087ac5872746b67238b3a0483c1a86bf98784b77",
+   "jwt": "eyJhbGciOiJFSVAxOTEiLCJ0eXAiOiJKV1QifQ.eyJjZXJ0IjoiQiIsImNsYWltIjoiQiIsImN1cnJlbmN5IjoiY3JlZGl0cyIsImlhdCI6MTc5NTU0MDg0MSwiaWQiOiJjby1hMjZlNTY3NTQ1MzIiLCJpdGVtIjoiRzAyZjlmOTljIiwicHJpY2UiOjc0ODQsInNob3AiOiJ0aGlzam9uZ2hvb24iLCJzaG9wX3VybCI6Imh0dHBzOi8vc29tZWJvZHktZmF2b3VyaXRlcy1hbmNob3ItYnJvY2h1cmVzLnRyeWNsb3VkZmxhcmUuY29tIiwidGFzayI6Im1mOTYyNDMtcmFkaXNoLWtpbWNoaS0yMDI2MTEyNS12MiIsInVuaXQiOiJ1LWNjYzMzYzNkNDMwNSIsIndhcnJhbnR5X2hvdXJzIjowfQ.QRGhjap5-82fazJmKNIT1B9g9CYLy7ueWmYp0-CGMZZfEv49P9bPnu62h5vaMfIejOdTjNNHrxpvnnGp_fGToxs"
+  },
+  "chain_payment": {
+   "settled": false,
+   "to_shop": {
+    "tx": "0xcc77c281c35a8c3176a980924ebffb196922f009a28d9aab5bcdb84c215f9f0c",
+    "block": 24158781,
+    "credits": 7200,
+    "from": "0x3070ae6dc9b1ef5fa7aa46dcf30bc1fce38f42a9",
+    "to": "0x1bd3db2c6d412b88fab1ad3e08c32ae417e00166",
+    "data": "0xb72e7cbd25ad01fc28180f88087ac5872746b67238b3a0483c1a86bf98784b77",
+    "status": "0x1"
+   },
+   "to_market": {
+    "tx": "0x8c9cc225b52a37bb026d1a73e4636fa81f7fb99daf5100dd62c1b8ea48a2759e",
+    "block": 24158784,
+    "credits": 148,
+    "from": "0x3070ae6dc9b1ef5fa7aa46dcf30bc1fce38f42a9",
+    "to": "0x1230f5e026d62ca6435d586b10e276d65a937270",
+    "data": "0xb72e7cbd25ad01fc28180f88087ac5872746b67238b3a0483c1a86bf98784b77"
+   },
+   "market_ledger": "no settle line for order/unit u-ccc33c3d4305 in round-4/logs/ledger.jsonl (supply only)",
+   "why_not_settled": "시장이 정산을 거절했다. 시장 ledger에는 거절 사유가 남지 않는다. 당시 운영 기록(HANDOFF-r4.md)은 같은 밤 세 건을 '이미 팔린 unit이나 cert가 안 맞는 결제서'로 적었다."
+  },
+  "chain_refund": {
+   "tx": "0xaef00900cf80aab0b725d8e75681c98b7d60210544dd7aed9267480e0c1f3311",
+   "block": 24190700,
+   "credits": 7200,
+   "from": "0x1bd3db2c6d412b88fab1ad3e08c32ae417e00166",
+   "to": "0x3070ae6dc9b1ef5fa7aa46dcf30bc1fce38f42a9",
+   "status": "0x1",
+   "tool": "refund_verified v2 (forged by the agent 11/25 11:27)",
+   "ts": 1795573674
+  }
  }
 ]

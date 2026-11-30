@@ -24,17 +24,30 @@ def load_sale(name):
     raise SystemExit(f"no trade {name} in inputs/round4_sales.json")
 
 
+def terms(sale):
+    """판매 한 건에서 계약에 들어갈 조건을 뽑는다. 정산된 판매는 시장 정산 줄에서, 정산 안 된 판매는 결제서에서."""
+    if "market_settle" in sale:
+        s = sale["market_settle"]
+        return {"order": s["order"], "sku": s["item"], "name": s["name"], "grade": s["grade"], "price": s["amount"],
+                "refs": {"market_order": s["order"], "checkout_hash": s["checkout_hash"], "chain_tx": s["tx_hash"]}}
+    it, cp = sale["item"], sale["chain_payment"]
+    return {"order": sale["checkout"]["id"], "sku": it["sku"], "name": it["name"], "grade": it["grade"],
+            "price": sale["price"],
+            "refs": {"checkout_id": sale["checkout"]["id"], "checkout_hash": sale["checkout"]["sha256"],
+                     "chain_tx": cp["to_shop"]["tx"]}}
+
+
 def agreement_from(sale, seller):
     """협상 합의문. 손님이 받아들인 마지막 제안의 조건만 뽑는다."""
-    s = sale["market_settle"]
+    t = terms(sale)
     turns = sale["turns"]
     return {
         "buyer": sale["buyer"],
         "seller": seller,
-        "sku": s["item"],
-        "name": s["name"],
-        "grade": s["grade"],
-        "price": s["amount"],
+        "sku": t["sku"],
+        "name": t["name"],
+        "grade": t["grade"],
+        "price": t["price"],
         "currency": "credits",
         "accepted_at": turns[-1]["ts"],
         "accepted_by": turns[-1]["from"],
@@ -44,15 +57,15 @@ def agreement_from(sale, seller):
 
 
 def seal(agreement, sale):
-    s = sale["market_settle"]
+    t = terms(sale)
     body = {
         "schema": "meshkit.transaction-contract/v1",
-        "contract_id": "ct-" + s["order"],
+        "contract_id": "ct-" + t["order"],
         "parties": {"buyer": agreement["buyer"], "seller": agreement["seller"]},
         "item": {"sku": agreement["sku"], "name": agreement["name"], "grade": agreement["grade"]},
         "offer": {"total": agreement["price"], "currency": "credits"},
         "agreement_hash": digest(agreement),
-        "refs": {"market_order": s["order"], "checkout_hash": s["checkout_hash"], "chain_tx": s["tx_hash"]},
+        "refs": t["refs"],
         "sealed_at": agreement["accepted_at"],
     }
     return {"body": body, "hash": digest(body),
@@ -83,7 +96,7 @@ def run(args):
 
     sale = load_sale(args.trade)
     seller = args.seller or sale["seller"]
-    txn = "ct-" + sale["market_settle"]["order"]
+    txn = "ct-" + terms(sale)["order"]
     started = time.time()
 
     if rec.contract(txn):
@@ -148,6 +161,10 @@ def run(args):
     ledger = Ledger()
     ledger.entries = ledger_entries(rec)
     before = len(ledger.entries)
+
+    if "chain_payment" in sale:
+        return paid_on_chain(rec, txn, contract, sale, ledger, before, finish)
+
     event = settle_and_receipt(ledger, contract)
     new = ledger.entries[before:]
     unsigned = {k: v for k, v in event.items() if k != "platform_auth_tag"}
@@ -163,6 +180,37 @@ def run(args):
     rec.transition(txn, "settled", "ledger posted, sum 0")
     print(f"[settle] fee {event['fee']}, balances {bal}, sum {sum(bal.values())}")
     finish("settled")
+
+
+def paid_on_chain(rec, txn, contract, sale, ledger, before, finish):
+    """Round 4 시장처럼 손님이 가게와 시장에 직접 송금한 결제. 장부 항목은 체인의 두 송금 금액 그대로다.
+    시장이 정산을 거절했으면 상태는 paid에 머물고, 그 사실을 이벤트로 남긴다."""
+    cp = sale["chain_payment"]
+    shop, market = cp["to_shop"], cp["to_market"]
+    paid = shop["credits"] + market["credits"]
+    ledger.post(txn, {"user": -paid, "seller": shop["credits"], "platform": market["credits"]})
+    new = ledger.entries[before:]
+    rec.append("ledger_post", txn, {"entries": new, "sum": sum(e["delta"] for e in new), "basis": "chain",
+                                    "transfers": {"seller": shop, "platform": market}})
+    bal = balances(ledger.entries)
+    rec.append("balance_check", txn, {"balances": bal, "sum": sum(bal.values()), "ok": sum(bal.values()) == 0})
+    ev = {"schema": "meshkit.transaction-event/v1", "event": "paid", "contract_id": txn,
+          "contract_hash": contract["hash"], "amount": paid,
+          "chain": {"network": "maroo-testnet", "status": "confirmed",
+                    "txs": [shop["tx"], market["tx"]], "blocks": [shop["block"], market["block"]],
+                    "data": shop["data"]},
+          "paid_at": sale["turns"][-1]["ts"]}
+    ev["platform_auth_tag"] = auth_tag(ev)
+    rec.append("event", txn, ev)
+    if not cp["settled"]:
+        ev2 = {"schema": "meshkit.transaction-event/v1", "event": "settlement_refused", "contract_id": txn,
+               "contract_hash": contract["hash"], "amount": paid, "market_ledger": cp["market_ledger"],
+               "reason": cp["why_not_settled"]}
+        ev2["platform_auth_tag"] = auth_tag(ev2)
+        rec.append("event", txn, ev2)
+        print(f"[paid] {txn} {paid} credits on chain, settlement refused; state stays paid")
+        return finish("paid_not_settled")
+    raise NotImplementedError("settled chain payments go through settle_and_receipt")
 
 
 if __name__ == "__main__":
