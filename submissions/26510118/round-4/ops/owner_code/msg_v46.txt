@@ -1,0 +1,8 @@
+spec.md v4.6입니다(주인 결정 14:40: PC 1대를 160만 원에 정리, 0.1의 1·3·10·14, 3.1).
+아래 순서대로 해 주세요. 4)는 1)~3)이 끝난 뒤에 해야 PC 값이 잠깐이라도 올라가지 않습니다.
+1) data/owner_code의 shop_clearance.logic.py·shop_clearance.test.py·shop_clearance.permission.yml로 shop_clearance를 forge_tool 해 주세요. 응답 도구가 불러 쓰는 작은 라이브러리입니다(PC G9718023b 원가 1,681,498원 1대만 1,600,000원, 다른 상품은 그대로).
+2) 이어서 data/owner_code의 shop_response.logic.py·shop_response.test.py·shop_response.permission.yml로 shop_response를 등록해 주세요(응답 v19.2, 0.1의 4대로 결제서 잠금이 없을 때). 되돌리기용 v19.1 로더는 shop_response_v191loader.logic.py입니다.
+3) data/owner_code의 shop_publicity.logic.py·shop_publicity.test.py·shop_publicity.permission.yml로 포럼 도구 v6를 등록해 주세요. 포럼도 PC를 1,600,000원으로 안내합니다.
+4) 그다음 shop_policy로 restock_targets를 PC만 뺀 아래 전체로 바꿔 주세요(다시 사지 않도록): {"G4e4eabdb":{"target":3,"expected_price":558140},"G84e88e11":{"target":2,"expected_price":659840},"G0667d440":{"target":3,"expected_price":313065},"G59e3e5ff":{"target":1,"expected_price":167710},"Gaae7863f":{"target":2,"expected_price":346500},"G9c9f8f94":{"target":1,"expected_price":539100},"G2cb8041b":{"target":1,"expected_price":266400},"G58b20aad":{"target":1,"expected_price":201600}}
+5) 이제 auto는 reviewed 없이 {"op":"auto"}로 부르면 됩니다. PC를 찾던 손님(전현민 등)이 다시 오면 응답 도구가 1,600,000원 결제서를 냅니다. 팔리면 알려 주세요.
+끝나면 tools/shop_clearance·shop_response·shop_publicity의 logic.py 지문 앞 8자리와 restock_targets를 한 줄로 알려 주세요.

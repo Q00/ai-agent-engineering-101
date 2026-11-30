@@ -224,3 +224,16 @@ paying wallet, the hash). A dry run on the three disputed orders: all refunded i
 03:05, "register v20 / shop_understand4" at 05:23) did not come from the owner or this session; nothing was bought or
 registered. Spec 0.1 item 15 now says owner instructions always come with a new spec.md version, and a costly or
 shop-changing instruction without one is reported, not done.
+
+## v19.2 and forum v6, 11/30 14:40 (the user's call: clear the PC at 1,600,000)
+
+The PC (cost 1,681,498) got 7 checkouts at 1,800,000 and none were paid; at 11:25 a customer said the wallet held
+about 1.6M. At 1,600,000 the shop receives 1,583,790 after the fee, about 97,700 under cost; holding it another day at
+1,800,000 costs about 201,800 in holding, so a sale tomorrow at 1,800,000 would come out about the same, and at 48 hours
+(12/1 08:25) the grade drops to B. `make_v192.py`: a small library `shop_clearance` wraps `bounds` so this one unit
+(SKU and cost both match) has first offer = haggle floor = 1,600,000; any other unit gets the old bounds (the test
+compares the four main lines, the TV and a PC at another cost at 1 to 49 hours). The regular-customer discount stays at
+the floor. The forum tool v6 gets the same table. The loader adds shop_clearance after shop_understand3; the v19.1
+loader is kept as shop_response_v191loader.logic.py. The PC leaves restock_targets now, after the new tools are
+registered, so it is not bought again (with an expected_price of 1,714,286 the buy cap would still allow an A unit at
+55% of list).
