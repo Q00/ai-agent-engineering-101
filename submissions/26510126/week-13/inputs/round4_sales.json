@@ -1,0 +1,75 @@
+[
+ {
+  "trade": "T2-tissue",
+  "source": "round-4/logs/react.jsonl (talk.jsonl starts after this sale) + round-4/logs/ledger.jsonl",
+  "seller": "thisjonghoon",
+  "buyer": "유혁-a825",
+  "turns": [
+   {
+    "ts": 1795663833,
+    "from": "thisjonghoon(agent note)",
+    "text": "11/26 12:29 유혁-a825(미검증) 크리넥스 35m 24롤 A u-a34d927011b9 상품가 20000, 시장 인증 A·시장 만료 없음·실물 포장 기한 미확인, 수수료 별도 안내. checkout co-eccaec94f0b1 전송 성공·단위 잠금. 세탁세제 재고 확인 안 됨. 콩나물 u-9b5a29860225 기존 checkout 발급·전송, "
+   }
+  ],
+  "market_settle": {
+   "ledger_seq": 12611,
+   "ts": 1795663908.825,
+   "hash": "bb10ee3588c2deb5745f770075f8d0b98160e0dbb8d286f7924803fe7d3fa66b",
+   "prev": "e2314931ff5b1c46b9c9ce5c0f05366e2fe6ce371b1bb2055d0d8f15480208ef",
+   "order": "o-fdd416b0d56a",
+   "buyer": "유혁-a825",
+   "item": "Ge7c7a1f6",
+   "name": "크리넥스 3겹 데코&소프트 와이드 35mX24롤",
+   "grade": "A",
+   "amount": 20000,
+   "checkout_hash": "t3pxogYsKgD4m0FjFkLMNwpKWwe26YbgKInKmzCf0QU",
+   "tx_hash": "0x48ca4b06c9c782d517f336030a1a302893600b2ffb65bfb575a9cf3faa4f29e6",
+   "tx_url": "https://explorer-testnet.maroo.io/tx/0x48ca4b06c9c782d517f336030a1a302893600b2ffb65bfb575a9cf3faa4f29e6",
+   "fee_tx_hash": "0x825b376c42bf30b4c97157b3da9c429e0ce58bf37e4332fe5e6bb427205aa641",
+   "shop_fee": 410,
+   "buyer_fee": 410,
+   "market_fee": 400
+  }
+ },
+ {
+  "trade": "T1-pork",
+  "source": "round-4/logs/talk.jsonl + round-4/logs/ledger.jsonl",
+  "seller": "thisjonghoon",
+  "buyer": "남정욱-3bad",
+  "turns": [
+   {
+    "ts": 1795959753.2,
+    "from": "남정욱-3bad",
+    "text": "안녕하세요. 국내산 냉장 찌개용 돼지고기 1kg 재고 있습니까? 있으면 실제 등급, 소비기한 남은 시간, 최종 가격을 알려주시고 조건 맞으면 서명된 결제서 부탁합니다. 없으면 없다고 해주세요.",
+    "reply": "[으뜸한돈] 한돈 냉장 안심살 500g+500g (돼지고기) 총1kg, 재고 B등급, 인증서 등급 미기재, 만료까지 11.3시간, 가격 13450 credits / [으뜸한돈] 국내산 한돈 냉장 찌개용 돼지고기 1kg (500gX2팩), 재고 A등급, 인증서 등급 미기재, 만료까지 19.8시간, 가격 10814 credits 예약 가능 여부와 기타 상태는 확인하지 않았습니다.",
+    "reply_by": "tool"
+   },
+   {
+    "ts": 1795959761.1,
+    "from": "남정욱-3bad",
+    "text": "찌개용 1kg A등급, 10,814원짜리 오늘 바로 살게요. 기한 19.8시간 남은 것 맞죠? 시장 인증 등급이 결제서에 표시되는지 확인해서 그 상품의 서명된 결제서 부탁합니다.",
+    "reply": "[으뜸한돈] 국내산 한돈 냉장 찌개용 돼지고기 1kg (500gX2팩), 재고 A등급, 인증서 등급 미기재, 만료까지 19.8시간, 가격 10814 credits 결제서를 보내드립니다. 보관 상태 등 기타 사항은 확인하지 않았습니다.",
+    "reply_by": "tool"
+   }
+  ],
+  "market_settle": {
+   "ledger_seq": 36936,
+   "ts": 1795959773.474,
+   "hash": "d007d56501835c1a1b101d70cfcedb32ab0bb89c47e8d4cfa5cafba9e7556851",
+   "prev": "0d4f545ee396815f62c10245f6d639564dc1600b9f088124664f7068af75ca68",
+   "order": "o-b938d0e1af9b",
+   "buyer": "남정욱-3bad",
+   "item": "G97c3d80d",
+   "name": "[으뜸한돈] 국내산 한돈 냉장 찌개용 돼지고기 1kg (500gX2팩)",
+   "grade": "A",
+   "amount": 10814,
+   "checkout_hash": "4Qpze5POodIFNReHvYJHs3u7EIe_z3H6QlkFqYN0eZw",
+   "tx_hash": "0x3f299e4b817aaf03aea4e62e37e2dd4d9e25560f784c1e60ae20271b332b7bd3",
+   "tx_url": "https://explorer-testnet.maroo.io/tx/0x3f299e4b817aaf03aea4e62e37e2dd4d9e25560f784c1e60ae20271b332b7bd3",
+   "fee_tx_hash": "0x6f11c8112e294631c6a8e5c62ab5e81414e96927c8c81265f3da5eb79f8832ae",
+   "shop_fee": 318,
+   "buyer_fee": 318,
+   "market_fee": 216
+  }
+ }
+]

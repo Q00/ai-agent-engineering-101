@@ -1,0 +1,12 @@
+{
+  "mandate_id": "mandate-w13-user-01",
+  "owner": "user (손님 쪽 유저 에이전트에 결제를 맡긴 사람)",
+  "auto_limit": 15000,
+  "trusted": ["thisjonghoon"],
+  "blocked": ["thisjonghoon-official"],
+  "currency": "credits",
+  "valid_from": "2026-11-24T19:00:00+09:00",
+  "valid_until": "2026-12-15T23:59:59+09:00",
+  "revocable": true,
+  "note": "auto_limit 이하이고 trusted 판매자면 auto, blocked 판매자면 reject, 그 밖은 confirm(사람 확인). blocked의 thisjonghoon-official은 우리 가게 이름을 흉내 낸 사칭 계정을 가정한 값이다. 라우팅 판정은 강의 코드의 route_payment가 내리고, valid_from/valid_until은 trade.py가 그 전에 따로 확인한다."
+}
