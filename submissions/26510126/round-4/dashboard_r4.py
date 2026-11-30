@@ -941,6 +941,26 @@ def shelf_data(src, now, names, inventory, costs, medians):
             "expiring": sum(now < (x["expires_at"] or 0) < now + 10800 for x in rows)}
 
 
+_restock_cache = {"at": 0, "window": None}
+
+
+def restock_window(now):
+    """The next (or current) wholesale window from GET /api/restock, which needs no token; asked at most once a minute."""
+    cached = _restock_cache["window"]
+    stale = not cached or cached["closes_at"] <= now      # a window just closed: ask for the next one sooner
+    if now - _restock_cache["at"] >= (10 if stale else 60):
+        _restock_cache["at"] = now
+        try:
+            with urllib.request.urlopen(MARKET + "/api/restock", timeout=5) as response:
+                data = json.loads(response.read().decode("utf-8"))
+            if data.get("opens_at") and data.get("closes_at"):
+                _restock_cache["window"] = {"opens_at": data["opens_at"], "closes_at": data["closes_at"]}
+        except (OSError, ValueError):
+            pass
+    window = _restock_cache["window"]
+    return window if window and window["closes_at"] > now else None
+
+
 def buy_data(src, now, names, ledger):
     today = day_key(now)
     window, history = None, []
@@ -971,6 +991,8 @@ def buy_data(src, now, names, ledger):
                         "amount": details.get("total")})
     if window and window["closes_at"] <= now:
         window = None
+    if window is None:                       # the market's public schedule (11/30): the agent only learns a window from
+        window = restock_window(now)         # a 429, so the page said "알 수 없음" most of the time
     for r in ledger["receipts"]:
         if r["kind"] == "restock" and r["date"] == today:
             history.append({k: r[k] for k in ("ts", "sku", "name", "amount")} | {"result": "restock", "seq": r["seq"]})
