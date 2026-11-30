@@ -29,7 +29,13 @@ The required track uses mock payments. Live chain transfers are optional.
   the choice. `mandate.json` trusts Afford Shop with an automatic limit of 15,000.
 - `check_routing.py` checks auto/confirmation/rejection using the provided gate;
   it is only a routing fixture, not a full negotiated or authenticated trade.
-- The required canonical contract wrapper is not yet present in this submission.
+- `contract.py` and `contract.schema.json` now describe our student wrapper using
+  the fields consumed by the official mock. No complete earlier official schema
+  was found in the searched course sources; this is not labelled an official
+  full schema. A team-provided earlier schema must be preserved if supplied.
+- `agreement_draft.json` contains the proposed lamp terms, explicitly unaccepted.
+- Four contract tests passed with simulated acceptance. They do not count as the
+  required mini-app negotiation or settlement.
 - The mini-app trade integration, append-only recorder, refund function and
   independent replay still need to be completed and run.
 - No completed trade/refund is claimed. Round 4 market logs and its offline
@@ -66,3 +72,18 @@ confirmation; a blocked seller is rejected. No settlement occurs in this check.
 At the supplied 3% platform fee, the planned settlement entries will be user
 -10,000, seller +9,700 and platform +300, summing to 0. We still need to execute
 the full trade and append the actual refund before claiming either deliverable.
+
+## Contract, in simple English
+
+- `body` is the agreement: buyer, seller, one lamp and total 10,000 mock credits.
+- `contract_id` lets later events refer to this particular agreement.
+- `hash` is a SHA-256 fingerprint of the canonical body. Changing the price
+  changes the fingerprint, so verification rejects an altered agreement.
+- `auth_tags` contains buyer/seller HMAC tags using public lab-only fixture keys.
+  This checks consistency within the demo, not real identity or non-repudiation.
+- `seal(..., accepted=True)` is allowed only after the application records the
+  buyer's acceptance. The boolean alone is not independent evidence of consent;
+  the mini-app conversation must be logged alongside the contract.
+
+The payment code must consume this wrapper without changing `body`. Settlement
+and refund are separate events. The draft is not yet an accepted or paid trade.
