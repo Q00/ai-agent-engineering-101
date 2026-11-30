@@ -1,0 +1,50 @@
+$ python run_trade.py
+[1] negotiation
+[2] contract
+[3] routing
+[4] settlement
+[5] event
+balances {'user': -11925, 'seller': 11567, 'platform': 358} sum 0
+$ python refund.py execute   (before any request)
+soonyshop-o-ea3fa8af0ffb is settled, not refund_requested; nothing appended
+$ python verify_log.py
+      (no refund in this log)
+14/14 passed -> PASS
+$ python refund.py request
+[6] refund_request
+$ python run_trade.py   (again)
+soonyshop-o-ea3fa8af0ffb is already settled in /Users/psyoung82/workspaces/ai-agent-engineering-101/.claude/worktrees/week-13/submissions/25622005/week-13/logs/trade-3.jsonl; nothing appended
+$ python refund.py execute
+[7] refund
+[8] event
+balances {'user': 0, 'seller': 0, 'platform': 0} sum 0
+check: seller 0 == 0 before the trade, user 0 == 0 before the trade -> OK
+$ python refund.py request   (again)
+soonyshop-o-ea3fa8af0ffb is refunded, not settled; nothing appended
+$ python refund.py execute   (again)
+soonyshop-o-ea3fa8af0ffb is refunded, not refund_requested; nothing appended
+$ python verify_log.py
+PASS  log chain (seq, prev, record_hash): 8 records
+PASS  five steps in order: ['negotiation', 'contract', 'routing', 'settlement', 'event', 'refund_request', 'refund', 'event']
+PASS  contract schema
+PASS  contract hash = sha256(body): ad49d936ab840375
+PASS  contract auth_tags
+PASS  contract binds the negotiation
+PASS  contract terms = agreement: total 11925
+PASS  routing decision reproduces: auto
+PASS  payment was allowed to execute
+PASS  settlement entries: {'user': -11925, 'seller': 11567, 'platform': 358}
+PASS  balances after settlement, sum 0: {'user': -11925, 'seller': 11567, 'platform': 358}
+PASS  event schema and contract reference
+PASS  event amounts
+PASS  event platform_auth_tag: 62fd7cbf2c14ac08
+PASS  exactly one refund
+PASS  refund entries are the opposite, same txn: {'user': 11925, 'seller': -11567, 'platform': -358}
+PASS  original payment still in the log: record 4 kept, refund is record 7
+PASS  refund request cites the payment receipt: record 6 cites receipt record 5
+PASS  state settled -> refund_requested -> refunded
+PASS  sum of all entries still 0: {'user': 0, 'seller': 0, 'platform': 0}
+PASS  seller and user back to before the trade: seller 0 == 0, user 0 == 0
+PASS  refund receipt (second event)
+PASS  payment receipt still valid and in place
+23/23 passed -> PASS

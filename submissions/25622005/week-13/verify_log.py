@@ -1,4 +1,4 @@
-# Replays logs/trade-2.jsonl and checks the trade against the rules, using nothing but the log
+# Replays logs/trade-3.jsonl and checks the trade against the rules, using nothing but the log
 # and the public hashing/routing code in mock_payment.py.
 #   python verify_log.py [path]        exit code 0 = every check passed
 import hmac, json, sys
@@ -84,7 +84,18 @@ def main(path: str):
               and all(x["txn"] == cid for x in d["entries"]), str(back))
         check("original payment still in the log", rf["seq"] > log[3]["seq"] and log[3]["data"]["entries"] == stl["entries"]
               and d["refunds_record_seq"] == log[3]["seq"], f"record {log[3]['seq']} kept, refund is record {rf['seq']}")
-        check("state settled -> refunded", d["from_state"] == "settled" and d["state"] == "refunded")
+        asks = [r for r in log if r["step"] == "refund_request" and r["data"]["contract_id"] == cid]
+        if asks:        # logs written before the request step existed go straight from settled to refunded
+            q = asks[0]["data"]
+            check("refund request cites the payment receipt", len(asks) == 1 and log[4]["seq"] < asks[0]["seq"] < rf["seq"]
+                  and q["receipt_record_seq"] == log[4]["seq"] and q["receipt_auth_tag"] == e["platform_auth_tag"]
+                  and q["amount"] == amount and q["requested_by"] == body["parties"]["user"],
+                  f"record {asks[0]['seq']} cites receipt record {log[4]['seq']}")
+            check("state settled -> refund_requested -> refunded", q["from_state"] == "settled"
+                  and q["state"] == "refund_requested" and d["from_state"] == "refund_requested"
+                  and d["state"] == "refunded" and d["request_record_seq"] == asks[0]["seq"])
+        else:
+            check("state settled -> refunded", d["from_state"] == "settled" and d["state"] == "refunded")
         ledger += d["entries"]
         now = {x: bal(x) for x in ACCOUNTS}
         check("sum of all entries still 0", sum(x["delta"] for x in ledger) == 0 and now == d["balances"], str(now))
@@ -92,12 +103,14 @@ def main(path: str):
         check("seller and user back to before the trade", now["seller"] == b["seller"] and now["user"] == b["user"],
               f"seller {now['seller']} == {b['seller']}, user {now['user']} == {b['user']}")
         ev = [r["data"]["event"] for r in log if r["step"] == "event" and r["data"]["event"]["event"] == "refunded"]
-        check("refund event", len(ev) == 1 and tag_ok(ev[0]) and ev[0]["contract_id"] == cid
-              and ev[0]["contract_hash"] == con["hash"] and ev[0]["amount"] == amount)
+        check("refund receipt (second event)", len(ev) == 1 and tag_ok(ev[0]) and ev[0]["contract_id"] == cid
+              and ev[0]["contract_hash"] == con["hash"] and ev[0]["amount"] == amount and ev[0]["fee"] == fee
+              and (not asks or ev[0]["refunds_receipt_auth_tag"] == e["platform_auth_tag"]))
+        check("payment receipt still valid and in place", log[4]["data"]["event"]["event"] == "settled" and tag_ok(e))
 
     print(f"{sum(results)}/{len(results)} passed -> {'PASS' if all(results) else 'FAIL'}")
     sys.exit(0 if all(results) else 1)
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "logs/trade-2.jsonl")
+    main(sys.argv[1] if len(sys.argv) > 1 else "logs/trade-3.jsonl")
