@@ -64,7 +64,9 @@ def run(root, now=None, market="https://market.ourolabs.ai"):
     except Exception as e:                                  # cannot read: say so, hold nothing (the plan has its own guards)
         return {"ok": None, "why": f"{type(e).__name__}: {str(e)[:100]}"}
     if not rows: return {"ok": None, "why": "no ledger rows"}
-    t0, t1 = min(float(r.get("ts") or now) for r in rows), now - LAG
+    # 11-30 09:55 false hold: the first ledger row read (01:42:25.9) was in, our book's line for it (01:42:25.1) was just out.
+    # Both edges of the stretch are trimmed: the first 2 minutes like the last 5.
+    t0, t1 = min(float(r.get("ts") or now) for r in rows) + 120, now - LAG
     res = dict(compare(rows, book, ours, t0, t1), t0=int(t0), t1=int(t1))
     # A payment the kit sent before a tool was killed (forge_runner's 180 s limit; 11-30 00:05, 8 payments) may be written
     # nowhere else: its 'payments_sent' list in logs/react.jsonl must each be in our book or in the ledger.
@@ -93,6 +95,9 @@ def selftest():
     assert r["book_only"] == ["0xc"] and r["duplicates"] == ["0xb"], r          # paid twice for one hash; a payment the market never saw
     assert compare(L, [], {"아마-ZONE"}, 0, 15)["market_only"] == ["0xa"]       # the market took money our book does not know
     assert compare(L, B, {"아마-ZONE"}, 0, 5) == {"market": 0, "book": 0, "book_only": [], "market_only": [], "duplicates": [], "no_hash": 0}
+    edge = [{"kind": "supply", "ts": 100.9, "data": {"shop": "아마-ZONE", "tx_hash": "0xE"}}]
+    assert compare(edge, [{"type": "supply", "status": "bought", "ts": 100.1, "tx_hash": "0xE"}], {"아마-ZONE"}, 100.9, 999)["market_only"] == ["0xe"]   # the 09:55 case
+    assert compare(edge, [{"type": "supply", "status": "bought", "ts": 100.1, "tx_hash": "0xE"}], {"아마-ZONE"}, 100.9 + 120, 999)["market_only"] == []   # trimmed
     print("selftest ok")
 
 

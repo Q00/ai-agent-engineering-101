@@ -33,7 +33,9 @@ def boost_off(root, bo, now):
     just after a window read -48,403 and +5,898 twenty minutes later. Both numbers are the median of the snapshots of the last
     70 minutes in hq/metrics.jsonl (three, every 20 minutes); none that recent: the increase waits."""
     if not bo: return ""
-    if now >= float(bo.get("since", 0)) + float(bo.get("hours", 6)) * 3600: return "past its hours"
+    # owner 11-30 09:50 ('다시 켜기', '네, 복원해'): the boost is not ended by a clock (at 02:00 it ran out unjudged and the market's
+    # best seller had no line for seven hours); a recorded verdict ends it, and the money guards below hold it.
+    if bo.get("verdict"): return f"verdict: {str(bo['verdict'])[:60]}"
     try:
         lines = (Path(root) / "hq" / "metrics.jsonl").read_text(encoding="utf-8").splitlines()[-6:]
         snaps = [r.get("h6") or {} for r in map(json.loads, lines) if now - float(r.get("ts") or 0) <= 70 * 60]
@@ -513,7 +515,10 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     ex_over = bool(ex) and ex_spent >= float(ex.get("budget", 0)) and now < float(ex.get("since", 0)) + float(ex.get("hours", 6)) * 3600
     bo_off = boost_off(root, st.get("boost") or {}, now)   # owner 11-29 20:00 (SHELF-8V3): the +25% targets stop on their own
     if focus: cap_window = int(st.get("max_per_window", 100000))
-    for sku in focus:
+    # 11-30 09:54: 새청무 5kg (the market's best seller) got no line, 'over this window's limit': the window's money went down the
+    # policy's list order and ran out before it, and three earlier lines were cut by the quote limit anyway. The money goes to the
+    # focus SKUs the market buys most first.
+    for sku in sorted(focus, key=lambda k: -int((by_sku.get(k) or {}).get("sold") or 0)):
         t, mine = by_sku.get(sku), ours.get(sku) or {}
         if not t or not t.get("median_price"):
             skipped[sku] = "focus: no market sale in six hours to price it by"; continue
