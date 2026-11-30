@@ -310,10 +310,12 @@ class Checks(unittest.TestCase):
             toolbox = kit.Toolbox(root, {}, rescan_interval=0)
             options = {"approved_request_id": request, "approval_digest": pack.approval_digest}
             model_inputs = []
+            by_id = getattr(self, "request_id_cutover", False)
             def complete(messages):
                 model_inputs.extend(m["content"] for m in messages
-                                    if m["content"].startswith("Approved forge reference"))
-                return json.dumps({"action": "forge_tool", "args": options})
+                                    if m["content"].startswith(("Approved forge reference", "Submit the approved supply_batch")))
+                args = {"approved_request": request} if by_id else options
+                return json.dumps({"action": "forge_tool", "args": args})
             model = SimpleNamespace(complete=complete)
             mind = kit.Mind(root, {"run_minutes": 1, "max_steps": 1}, model, toolbox, {}, ["shop"])
             mind.context = lambda _: "fixture"
@@ -324,6 +326,12 @@ class Checks(unittest.TestCase):
             mind.approved_forge = f.ApprovedForge(client, lambda: idle[0], lambda: NOW,
                                                   enabled=lambda: f.switch_enabled(switch), trace=trace)
             self.assertEqual(mind.approved_forge.offer(), options)
+            if by_id:
+                self.assertEqual(mind.approved_forge.execute({"approved_request": "e" * 32})["status"],
+                                 "approval_mismatch")
+                self.assertEqual(toolbox.forge({"approved_request": request, "logic": "unapproved"},
+                                               mind.approved_forge)["status"], "invalid_approval_reference")
+                self.assertFalse((root / "shop-inbox" / f"{request}.json").exists())
             mind.run_once([])
             react = json.loads((root / "logs/react.jsonl").read_bytes())
             self.assertEqual(react["action"], "forge_tool")
@@ -336,6 +344,13 @@ class Checks(unittest.TestCase):
                                "result": "queued_for_isolated_test"}, diagnostic)
                 self.assertTrue(any(row["event"] == "poll" and row["result"] == "offered" for row in diagnostic))
                 self.assertNotIn(pack.approval_digest, json.dumps(diagnostic))
+            if by_id:
+                self.assertIn(json.dumps({"action": "forge_tool", "args": {"approved_request": request}},
+                                         sort_keys=True), model_inputs[0])
+                self.assertNotIn(pack.approval_digest, model_inputs[0])
+                self.assertIsNone(mind.approved_forge.prompt(options))
+                self.assertEqual(json.loads((root / "shop-inbox" / f"{request}.json").read_bytes()),
+                                 {"request_id": request, "approval_digest": pack.approval_digest})
             self.assertEqual(service.work_once()[request], "deferred")
             self.assertFalse(service.pointer.exists())
             if kernel_stage:
@@ -696,12 +711,14 @@ def main():
     parser.add_argument("--sales-version", type=int)
     parser.add_argument("--sales-sha")
     parser.add_argument("--diagnostic-cutover", action="store_true")
+    parser.add_argument("--request-id-cutover", action="store_true")
     args = parser.parse_args()
     Checks.supply, Checks.supply_stock = args.supply.resolve(), args.supply_stock.resolve()
     Checks.kit_dir = args.kit_dir
     Checks.sales_project, Checks.sales_fixtures = args.sales_project, args.sales_fixtures
     Checks.real_talk = args.real_talk
     Checks.diagnostic_cutover = args.diagnostic_cutover
+    Checks.request_id_cutover = args.request_id_cutover
     Checks.sales_pin = (args.sales_version, args.sales_sha)
     if args.real_talk and (not args.sales_project or not args.sales_version or not args.sales_sha
                            or not f.SHA.fullmatch(args.sales_sha)):

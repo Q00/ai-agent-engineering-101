@@ -199,15 +199,26 @@ class ApprovedForge:
                  trace=lambda *_args, **_fields: None):
         self.broker, self.gate, self.clock, self.enabled = broker, gate, clock, enabled
         self.trace = trace
+        self.delivered_requests = set()
 
-    def delivery(self, text):
+    def prompt(self, offer):
+        if not offer or offer["approved_request_id"] in self.delivered_requests:
+            return None
+        args = {"approved_request": offer["approved_request_id"]}
+        return ("Submit the approved supply_batch package now with exactly this JSON move: "
+                + json.dumps({"action": "forge_tool", "args": args}, sort_keys=True)
+                + ". Do not send any source, files, digest, or other tool proposal.")
+
+    def delivery(self, text, offer=None):
+        if offer:
+            self.delivered_requests.add(offer["approved_request_id"])
         self.trace("delivery", delivered=True, text_sha256=digest(text.encode("utf-8")))
 
     def delivery_skip(self, reason):
         self.trace("delivery_skip", delivered=False, reason=reason)
 
     def call_result(self, args, result):
-        approved = bool({"approved_request_id", "approval_digest"} & args.keys())
+        approved = bool({"approved_request", "approved_request_id", "approval_digest"} & args.keys())
         known = {"invalid_approval_reference", "approved_forge_disabled", "deferred_customer_or_restock",
                  "approval_mismatch", "approved_forge_unavailable", "duplicate", "queued_for_isolated_test",
                  "customer_priority"}
@@ -224,16 +235,19 @@ class ApprovedForge:
         return {"approved_request_id": pack.request_id, "approval_digest": pack.approval_digest}
 
     def execute(self, args):
-        if set(args) != {"approved_request_id", "approval_digest"}:
+        short = set(args) == {"approved_request"} and isinstance(args["approved_request"], str) and RID.fullmatch(args["approved_request"])
+        legacy = set(args) == {"approved_request_id", "approval_digest"}
+        if not (short or legacy):
             return {"ok": False, "status": "invalid_approval_reference"}
         if self.broker is None or not self.enabled():
             return {"ok": False, "status": "approved_forge_disabled"}
         if not self.gate():
             return {"ok": False, "status": "deferred_customer_or_restock"}
         pack = self.broker.offer()
-        if (not isinstance(pack, Package) or pack.expires_at <= self.clock()
-                or (pack.request_id, pack.approval_digest) !=
-                   (args["approved_request_id"], args["approval_digest"])):
+        if not isinstance(pack, Package) or pack.expires_at <= self.clock():
+            return {"ok": False, "status": "approval_mismatch"}
+        if (short and pack.request_id != args["approved_request"]) or (legacy and
+                (pack.request_id, pack.approval_digest) != (args["approved_request_id"], args["approval_digest"])):
             return {"ok": False, "status": "approval_mismatch"}
         if not self.enabled():
             return {"ok": False, "status": "approved_forge_disabled"}
