@@ -6,6 +6,9 @@ LLM 흥정을 붙이지 않은 이유는 RECORDER.md에 적었다.
 """
 
 SCENARIOS = {
+    # 먼저 정산해 두는 거래. 환불 검산이 0 -> 0이 되지 않게 거래 전 잔고를 만든다.
+    "eggs": {"seller": "shop.inextro", "item": "계란 30구", "qty": 1,
+             "list_price": 9800, "floor": 8000, "budget": 9500},
     # 한도 안, 신뢰 판매자 -> auto
     "rice": {"seller": "shop.inextro", "item": "햅쌀 10kg", "qty": 1,
              "list_price": 42000, "floor": 35000, "budget": 40000},

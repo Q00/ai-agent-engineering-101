@@ -220,6 +220,8 @@ def cmd_demo(out_dir: str) -> int:
     with open(os.path.join(out_dir, "run.txt"), "w", encoding="utf-8") as log, \
             contextlib.redirect_stdout(Tee(sys.stdout, log)):
         rec = Record(path)
+        cmd_trade(rec, "eggs", None)
+        say()
         cid = cmd_trade(rec, "rice", None)
         say()
         cmd_trade(rec, "cooker", "n")
