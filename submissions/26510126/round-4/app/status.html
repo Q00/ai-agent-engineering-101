@@ -14,7 +14,7 @@
 <meta name="description" content="thisjonghoon 가게의 지갑, 순위, 감시 경보와 에이전트 활동">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="/ui.css?v=33">
+<link rel="stylesheet" href="/ui.css?v=34">
 </head>
 <body class="screen">
 <header class="wide app-head" data-page="status"></header>
@@ -120,7 +120,7 @@ function tools(d) {
   const view = (key, label) => `<button type="button" data-toolview="${key}" aria-pressed="${toolView === key}">${label}</button>`;
   return `<section class="panel g-tl" id="tools-panel"><div class="split panel-head"><h2>도구 <span class="num">${s.count}개</span><small class="tcount"> · 만든 기록 <span class="num">${d.forge.length}</span>회</small></h2>`
     + `<div class="colchips" role="group" aria-label="도구 보기">${view('role', '역할별')}${view('made', '만든 순')}</div></div>`
-    + (toolView === 'role' ? role : made) + '</section>';
+    + (toolView === 'role' ? `<div class="role-cap">${role}</div><details class="more chipsmore" id="more-role"><summary>전체 보기 · ${s.count}</summary><div class="role-all">${role}</div></details>` : made) + '</section>';
 }
 
 // 가게 구조 (11/26): who writes in, what answers in code, what the model decides, the tools by role and their rights
@@ -198,7 +198,7 @@ function fill(key) {
   full.dataset.key = key;
   $('full-h').textContent = panel.querySelector('h2').textContent;
   const body = full.querySelector('.full-body'); body.replaceChildren();
-  const chipsAll = panel.querySelector('details.chipsmore .tchips');
+  const chipsAll = panel.querySelector('details.chipsmore .role-all, details.chipsmore .tchips');
   if (chipsAll) { body.append(chipsAll.cloneNode(true)); return; }
   const list = document.createElement('div'); list.className = 'list';
   panel.querySelectorAll('.list>div:not(.wide-only)').forEach(x => { const c = x.cloneNode(true); c.classList.remove('narrow-only'); list.append(c); });
@@ -221,7 +221,7 @@ full.addEventListener('click', e => { if (e.target === full) full.close(); });
 // when the chips overflow their three rows
 function cans() { document.querySelectorAll('main details.move').forEach(d => { const p = d.querySelector('.preview'), f = d.querySelector('.fulltext');
   if (!d.open && p) d.classList.toggle('can', p.scrollHeight > p.clientHeight + 1 || (f && f.textContent.trim().length > p.textContent.trim().length + 2)); }); }
-function caps() { document.querySelectorAll('.tchips.cap').forEach(c => c.closest('section').classList.toggle('over', c.scrollHeight > c.clientHeight + 2)); }
+function caps() { document.querySelectorAll('.tchips.cap, .role-cap').forEach(c => c.closest('section').classList.toggle('over', c.scrollHeight > c.clientHeight + 2)); }
 document.documentElement.classList.add('js');
 addEventListener('resize', () => { caps(); cans(); });
 document.fonts?.ready.then(() => { caps(); cans(); });
