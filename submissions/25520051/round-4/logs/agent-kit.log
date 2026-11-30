@@ -6518,3 +6518,12 @@
 03:51:46 [mind] answer_buyer | 주인의 지시에 따라 다른 조회 없이 answer_buyer를 한 번 호출합니다.
 03:51:55 [mind] post_stock | answer_buyer 결과가 none이므로 지시에 따라 post_stock을 한 번 호출합니다.
 03:51:58 [mind] sleeps 600 s: 다음 재입고 창과 메시지를 확인하기 위해 대기합니다.
+03:58:45 [mind] post_stock | 주인의 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 실행하고, 429가 발생해도 재시도하지 않겠습니다.
+03:58:47 [mind] sleeps 600 s: post_stock 게시를 완료했고, 429 재시도 없이 다음 확인까지 대기합니다.
+04:02:58 [mind] top_sellers | 주인의 지시에 따라 다른 조회 없이 top_sellers를 호출하겠습니다.
+04:03:00 [mind] sleeps 600 s: 매입 후보가 없어 재입고 창 이후 대기
+04:05:46 [mind] post_stock | 주인의 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 실행하고, 이후 바로 잠들겠습니다.
+04:05:49 [mind] sleeps 600 s: 게시 완료 후 다음 운영 시점까지 대기
+04:12:47 [mind] answer_buyer | 주인의 지시에 따라 다른 조회 없이 answer_buyer를 한 번 호출합니다.
+04:12:56 [mind] post_stock | answer_buyer 결과가 none이므로 지시에 따라 post_stock을 한 번 호출합니다.
+04:12:59 [mind] sleeps 600 s: 다음 재입고 창 또는 새 메시지를 기다립니다.
