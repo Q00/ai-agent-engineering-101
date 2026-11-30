@@ -132,7 +132,7 @@ class MarketingTests(unittest.TestCase):
             agent=MarketingMind(owner,Model(),box);result=agent.work()
             self.assertEqual(result['status'],'uncertain')
             self.assertEqual(calls,['marketing_scan','marketing_scan','marketing_publish'])
-            self.assertEqual(MarketingMind(owner,Model(),box).work()['status'],'no_posting_opportunity')
+            self.assertEqual(MarketingMind(owner,Model(),box).work()['status'],'posting_cooldown')
         self.assertEqual(len(calls),4)  # Cooldown still scans forum, never repeats POST.
 
     def test_real_runner_observes_transport_not_fabricated_tool_success(self):
@@ -236,7 +236,7 @@ marketing_runner.main()
             toolbox=SimpleNamespace(execution_lock=threading.RLock()))
         with patch('marketing_agent.time.time',return_value=2000):
             self.assertEqual(MarketingMind(owner,Model(),box).work()['status'],'posted')
-            self.assertEqual(MarketingMind(owner,Model(),box).work()['status'],'no_posting_opportunity')
+            self.assertEqual(MarketingMind(owner,Model(),box).work()['status'],'posting_cooldown')
         self.assertEqual(calls.count('marketing_publish'),1)
         saved=json.loads((self.root/'.local/marketing.json').read_text())['posts'][0]
         self.assertEqual(saved['post_id'],8533)
@@ -250,7 +250,7 @@ marketing_runner.main()
         agent=MarketingMind(owner,model,box)
         if recent_notice and not agent.path.exists():
             agent.path.parent.mkdir(exist_ok=True)
-            agent.path.write_text(json.dumps({'posts':[{'at':1990,'thread':None,'status':'posted'}],'calls':[]}))
+            agent.path.write_text(json.dumps({'posts':[{'at':1600,'thread':None,'status':'posted'}],'calls':[]}))
         return agent
 
     def test_buyer_only_installed_scan_requests_model_repair_before_posting(self):
@@ -287,25 +287,30 @@ marketing_runner.main()
         agent.path.parent.mkdir();agent.path.write_text(json.dumps({'posts':[
             {'at':1900,'thread':None,'sku':'snack','status':'posted'}],'calls':[]}))
         with patch('marketing_agent.time.time',return_value=2000):
-            self.assertEqual(agent.work()['status'],'no_posting_opportunity')
+            self.assertEqual(agent.work()['status'],'posting_cooldown')
         self.assertEqual(agent.journal()['calls'],[])
 
     def test_same_skipped_candidates_wait_fifteen_minutes_including_restart(self):
-        count=[]; clock=[2000]
+        count=[]; clock=[2000]; published=[]
         class Model:
             def complete(s,messages,**kw):
                 count.append(1);return json.dumps({'action':'sleep','args':{}})
-        def call(name,args):return evidence(scan(clock[0]))
+        def call(name,args):
+            if name=='marketing_scan':return evidence(scan(clock[0]))
+            published.append(args['body'])
+            return {'result':{'http_evidence':[{'path':'/api/forum','status':200,'data':{'post':len(published)}}]}}
         with patch('marketing_agent.time.time',side_effect=lambda:clock[0]):
-            self.assertEqual(self.agent_fixture(Model(),call,recent_notice=True).work()['status'],'model_skipped')
+            # A skipped lead hands the same slot to the regular notice.
+            self.assertEqual(self.agent_fixture(Model(),call,recent_notice=True).work()['status'],'posted')
             clock[0]=2120
-            self.assertEqual(self.agent_fixture(Model(),call,recent_notice=True).work()['status'],'no_posting_opportunity')
-            journal=json.loads((self.root/'.local/marketing.json').read_text())
-            journal['posts'].append({'at':2890,'thread':None,'status':'posted'})
-            (self.root/'.local/marketing.json').write_text(json.dumps(journal))
-            clock[0]=2900
-            self.assertEqual(self.agent_fixture(Model(),call,recent_notice=True).work()['status'],'model_skipped')
+            self.assertEqual(self.agent_fixture(Model(),call,recent_notice=True).work()['status'],'posting_cooldown')
+            clock[0]=2400  # Slot is free, but the same skipped lead is not asked again within 15 minutes.
+            self.assertEqual(self.agent_fixture(Model(),call,recent_notice=True).work()['status'],'posted')
+            self.assertEqual(len(count),1)
+            clock[0]=2950
+            self.assertEqual(self.agent_fixture(Model(),call,recent_notice=True).work()['status'],'posted')
         self.assertEqual(len(count),2)
+        self.assertTrue(all('thread' not in body for body in published));self.assertEqual(len(published),3)
 
     def test_model_cannot_break_original_passage_with_ellipsis(self):
         calls=[]
@@ -371,11 +376,11 @@ marketing_runner.main()
                 # Restart every cycle: persisted cooldown survives, no catch-up burst.
                 self.assertEqual(self.agent_fixture(Model(),call).work()['status'],'posted')
                 clock[0]+=299
-                self.assertEqual(self.agent_fixture(Model(),call).work()['status'],'no_posting_opportunity')
+                self.assertEqual(self.agent_fixture(Model(),call).work()['status'],'posting_cooldown')
         self.assertEqual(len(published),13)
         self.assertTrue(all(len(body['text'])<=160 and 'thread' not in body for _,body in published))
 
-    def test_targeted_reply_does_not_delay_next_regular_notice(self):
+    def test_unmet_buyer_reply_takes_the_shared_slot_before_the_regular_notice(self):
         clock=[2000];published=[]
         class Model:
             def complete(self,*a,**kw):return json.dumps({'action':'write_note','args':choice()})
@@ -387,9 +392,51 @@ marketing_runner.main()
         with patch('marketing_agent.time.time',side_effect=lambda:clock[0]):
             agent=self.agent_fixture(Model(),call)
             self.assertEqual(agent.work()['status'],'posted')
-            clock[0]=2060;self.assertEqual(agent.work()['status'],'posted')
+            # The market accepts one post per shop per window, notices and replies together.
+            clock[0]=2060;self.assertEqual(agent.work()['status'],'posting_cooldown')
+            clock[0]=2299;self.assertEqual(agent.work()['status'],'posting_cooldown')
             clock[0]=2300;self.assertEqual(agent.work()['status'],'posted')
-        self.assertEqual([b.get('thread') for b in published],[None,11,None])
+        self.assertEqual([b.get('thread') for b in published],[11,None])
+
+    def test_rate_limited_reply_is_not_a_contact_and_is_retried_after_a_minute(self):
+        clock=[2000];published=[];statuses=[429,200]
+        class Model:
+            def complete(self,*a,**kw):return json.dumps({'action':'write_note','args':choice()})
+        def call(name,args):
+            if name=='marketing_scan':return evidence(scan(clock[0]))
+            published.append(args['body']);status=statuses.pop(0)
+            return {'ok':True,'result':{'http_evidence':[{'path':'/api/forum','status':status,
+                'data':{'post':77} if status==200 else {'error':'slow down'}}]}}
+        with patch('marketing_agent.time.time',side_effect=lambda:clock[0]):
+            agent=self.agent_fixture(Model(),call)
+            self.assertEqual(agent.work()['status'],'rate_limited')
+            record=agent.journal()['posts'][-1]
+            self.assertEqual((record['thread'],record['response_statuses']),(11,[429]))
+            clock[0]=2059;self.assertEqual(agent.work()['status'],'posting_cooldown')
+            # Same buyer and product: the refusal neither burned the thread nor the 24h customer limit.
+            clock[0]=2960;result=agent.work()
+        self.assertEqual((result['status'],result['thread'],result['post_id']),('posted',11,77))
+        self.assertEqual([b.get('thread') for b in published],[11,11])
+
+    def test_legacy_uncertain_429_records_are_reclassified_and_stop_blocking(self):
+        from marketing_agent import refused, lead_candidates
+        legacy={'at':1500,'thread':11,'author':'customer','sku':'snack','status':'uncertain',
+                'response_statuses':[429],'runner_ok':True}
+        timeout={'at':1500,'thread':12,'author':'other','sku':'snack','status':'uncertain','response_statuses':[]}
+        self.assertTrue(refused(legacy));self.assertFalse(refused(timeout))
+        self.assertFalse(refused({'status':'uncertain','response_statuses':[429,200]}))
+        available=offers(self.root,scan(),2000,2000)
+        self.assertEqual(len(lead_candidates(available,scan(),{'posts':[legacy]},2000)),1)
+        self.assertEqual(lead_candidates(available,scan(),{'posts':[dict(legacy,response_statuses=[])]},2000),[])
+        def call(name,args):
+            self.assertEqual(name,'marketing_scan');s=scan();s['posts']=[];return evidence(s)
+        agent=self.agent_fixture(None,call);agent.path.parent.mkdir(exist_ok=True)
+        agent.path.write_text(json.dumps({'posts':[legacy,timeout,{'at':1990,'thread':None,'status':'posted'}],'calls':[]}))
+        with patch('marketing_agent.time.time',return_value=2000):
+            self.assertEqual(agent.work()['status'],'posting_cooldown')
+        saved=agent.journal()['posts']
+        self.assertEqual((saved[0]['status'],saved[0]['reclassified_from']),('rate_limited','uncertain'))
+        self.assertEqual(saved[1]['status'],'uncertain')
 
     def test_oldest_stock_leads_short_notice_and_reserved_stock_is_omitted(self):
         current=scan();current['inventory']['units'][0]['supplied_at']=100
