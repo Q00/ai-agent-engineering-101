@@ -82,7 +82,7 @@ def post_bell(root, now, app="http://127.0.0.1:8800"):
     req = urllib.request.Request(app + "/api/chat", data=json.dumps({"user": "본사-홍보", "text": text}).encode(),
                                  headers={"content-type": "application/json", "cookie": f"miniapp_access={key}"})
     try: urllib.request.urlopen(req, timeout=100).read()
-    except Exception: pass
+    except Exception as e: print(f"[town_watch] post bell chat failed: {type(e).__name__}: {str(e)[:120]}")
     return True
 
 

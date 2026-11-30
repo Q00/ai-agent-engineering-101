@@ -120,8 +120,8 @@ def radar(root, market, name, events, now):
                     if x["ts"] > now - 6 * 3600: s3.setdefault(d["sku"], [0, 0])[0 if x["ts"] > now - 3 * 3600 else 1] += 1
             if len(rows) < 500: break
             after = rows[-1]["seq"]
-    except Exception:
-        pass
+    except Exception as e:
+        print(f"[review_team] ledger read stopped: {type(e).__name__}: {e}")   # the sales counts below are partial then
     try: pol = json.loads((root / "policy.json").read_text(encoding="utf-8")).get("stock", {})
     except (OSError, ValueError): pol = {}
     try:                                                  # the customers in town right now (hq/town_watch.py, every 5 minutes): faster than the forum

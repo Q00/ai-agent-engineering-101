@@ -31,8 +31,8 @@ def main():
             with lp.open("a", encoding="utf-8") as f:
                 f.write(json.dumps({"ts": int(time.time()), "window_opens_at": oa, "plan_items": len(plan.get("items") or []),
                                     "lines": [[i["sku"], i["qty"]] for i in plan.get("items") or []], "why": why[:400]}, ensure_ascii=False) + "\n")
-    except Exception:
-        pass
+    except Exception as e:
+        print(f"[supply_bell] plan log skipped: {type(e).__name__}: {e}")
     if not plan.get("items"):
         return
     state_p = root / "hq" / "bell_state.json"
@@ -65,7 +65,7 @@ def main():
     req = urllib.request.Request(a.app + "/api/chat", data=json.dumps({"user": "본사-SCM", "text": text}).encode(),
                                  headers={"content-type": "application/json", "cookie": f"miniapp_access={key}"})
     try: urllib.request.urlopen(req, timeout=100).read()
-    except Exception: pass
+    except Exception as e: print(f"[supply_bell] chat to the branch manager failed: {type(e).__name__}: {str(e)[:120]}")   # 11-30: never silent
 
 
 if __name__ == "__main__":
