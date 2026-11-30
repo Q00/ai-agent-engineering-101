@@ -286,7 +286,7 @@
           <div class="colchips" role="tablist" aria-label="선반 보기">${shelfChip('ok', '정상', shelfData.units.length)}${shelfChip('odd', '비정상', odd.length)}</div></div>
           ${shelfTab === 'ok'
             ? (shelfData.units.length ? fold('more-shelf', `전체 재고 ${shelfData.units.length}개`, shelfData.units, SHOW_SHELF, shelfList) : empty('선반에 재고가 없습니다.'))
-            : (odd.length ? `<p class="sub odd-note">가게 카드에 적힌 수량과 마켓 실제 재고가 다른 품목입니다.</p>`
+            : (odd.length ? `<p class="sub odd-note">가게 카드에 적힌 수량과 팔 수 있는 실제 재고(만료·잠금·보류 제외)가 다른 품목입니다.</p>`
                 + fold('more-odd', `전체 ${odd.length}종`, odd, SHOW_SHELF, oddRows) : empty('카드와 실제 재고가 모두 맞습니다.'))}</section>
         <section class="panel"><div class="split panel-head"><h3>매입</h3>
           <div class="colchips" role="tablist" aria-label="매입 보기">${tab('history', '이력', history.length)}${tab('candidates', '후보', buyData.candidates.length)}</div></div>

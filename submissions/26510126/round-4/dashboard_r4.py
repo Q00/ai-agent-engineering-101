@@ -929,9 +929,10 @@ def shelf_data(src, now, names, inventory, costs, medians):
                      "market_pct": round(100 * price / median, 1) if price is not None and median else None})
     unmatched = [{"sku": sku, "name": names.get(sku) or sku, "count": count - seen[sku]}
                  for sku, count in sorted(stock.items()) if count > seen[sku]]
-    # 재고 비정상 (11/30, owner): every SKU whose count on the shop's card differs from the market inventory, both ways —
+    # 재고 비정상 (11/30, owner): every SKU whose count on the shop's card differs from the sellable inventory (not expired,
+    # locked by a checkout or held — what refresh_card counts since O-31), both ways —
     # "over" = the card offers units the shop no longer has, "under" = units the shop has but the card does not offer
-    live = Counter(r["sku"] for r in rows)
+    live = Counter(r["sku"] for r in rows if not r["locked"] and not r["held"])   # sellable: the card's own rule (O-31)
     mismatch = [{"sku": sku, "name": names.get(sku) or sku, "card": stock.get(sku, 0), "actual": live[sku],
                  "kind": "over" if stock.get(sku, 0) > live[sku] else "under"}
                 for sku in sorted(set(stock) | set(live)) if stock.get(sku, 0) != live[sku]]
