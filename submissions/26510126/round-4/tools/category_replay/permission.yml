@@ -1,0 +1,11 @@
+name: category_replay
+description: 격리 후보를 고객 로그의 지정 시각 행에 실행하여 응답과 서명 여부를 확인한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [test_checkout_locks.json, test_handler_inventory.json, test_prices.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

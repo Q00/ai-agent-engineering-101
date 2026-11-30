@@ -1,0 +1,8 @@
+name: prepare_size_fix
+description: 사이즈 확인이 필요한 문의의 결제서를 보류하도록 격리 후보만 수정한다. 인자 없음.
+permission:
+  write: [test_handler_choice_logic.py]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

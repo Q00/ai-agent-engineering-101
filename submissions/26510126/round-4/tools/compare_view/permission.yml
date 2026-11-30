@@ -1,8 +1,8 @@
 name: compare_view
-description: 저장된 비교 결과에서 지정 행과 오답을 조회한다. missing=true이면 현행의 정답 결제서가 후보에서 빠진 행만 조회한다.
+description: 저장된 비교 결과에서 지정 행과 오답을 조회한다. missing=true이면 현행 정답 중 후보 누락을 조회한다.
 permission:
   timeout: 10
 logic: logic.py
 test: test.py
-version: 2
-replaces: compare_view@1
+version: 3
+replaces: compare_view@2

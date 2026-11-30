@@ -1,0 +1,9 @@
+name: refresh_card
+description: 카드 설명을 현행 서명판 customer_handler에 맞게 고쳐 card.json에 쓴다. 인자 없음.
+permission:
+  write: [card.json]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 9
+replaces: refresh_card@8

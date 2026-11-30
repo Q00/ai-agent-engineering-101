@@ -1,0 +1,11 @@
+name: test_category_selection
+description: 격리 후보를 선택 문구로 검증한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [test_checkout_locks.json, test_handler_inventory.json, test_prices.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

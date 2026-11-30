@@ -1,2 +1,3 @@
-def test(run,kit):
- assert run({},kit)['ok']
+def test(run, kit):
+    result = run({}, kit)
+    assert result['ok'] and not result['written']

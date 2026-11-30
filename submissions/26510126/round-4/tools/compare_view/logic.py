@@ -1,10 +1,8 @@
 import json
 
-
-def run(args, kit):
-    with open('test_compare_signing.json', encoding='utf-8') as source:
-        rows = json.load(source)
-    if args.get('missing'):
-        return [row for row in rows if row['live'].get('ok') is True and not row['candidate'].get('payload')]
-    indices = set(args.get('indices', []))
-    return [row for row in rows if row['index'] in indices or row['live'].get('ok') is False or row['candidate'].get('ok') is False]
+def run(args,kit):
+ with open('test_compare_signing.json',encoding='utf-8') as f: data=json.load(f)
+ rows=data.get('rows',[]) if isinstance(data,dict) else data
+ if args.get('missing'): return [r for r in rows if r.get('live',{}).get('ok') is True and not r.get('candidate',{}).get('payload')]
+ indices=set(args.get('indices',[]))
+ return [r for r in rows if r['index'] in indices or r.get('live',{}).get('ok') is False or r.get('candidate',{}).get('ok') is False]

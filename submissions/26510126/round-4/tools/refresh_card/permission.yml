@@ -1,9 +1,9 @@
 name: refresh_card
-description: 카드 설명을 현행 서명판 customer_handler에 맞게 고쳐 card.json에 쓴다. 인자 없음.
+description: 현재 결제 일시중지와 재고 안내를 카드에 정확히 표시한다.
 permission:
-  write: [card.json]
+  write: [card.json, test_card.json]
   timeout: 10
 logic: logic.py
 test: test.py
-version: 9
-replaces: refresh_card@8
+version: 10
+replaces: refresh_card@9

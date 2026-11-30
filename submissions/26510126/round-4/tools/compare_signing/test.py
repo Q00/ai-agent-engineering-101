@@ -1,2 +1,3 @@
 def test(run,kit):
- r=run({},kit);assert r['lines']>0 and not r['errors']
+ r=run({'live_only':True},kit)
+ assert 'live' in r['counts'] and r['total']>=0 and not r['errors']

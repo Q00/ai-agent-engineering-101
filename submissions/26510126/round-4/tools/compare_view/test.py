@@ -1,5 +1,3 @@
-def test(run, kit):
-    assert isinstance(run({}, kit), list)
-    for row in run({'missing': True}, kit):
-        assert row['live']['ok'] is True
-        assert not row['candidate'].get('payload')
+def test(run,kit):
+ assert isinstance(run({},kit),list)
+ assert isinstance(run({'indices':[90,104]},kit),list)

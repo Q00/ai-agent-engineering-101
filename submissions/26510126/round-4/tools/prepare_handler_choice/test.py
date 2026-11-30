@@ -1,2 +1,3 @@
 def test(run, kit):
-    assert callable(run)
+    result = run({}, kit)
+    assert result['ready'] and not result['changed'], result

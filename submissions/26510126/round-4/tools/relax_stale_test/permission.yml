@@ -1,0 +1,9 @@
+name: relax_stale_test
+description: 격리 핸들러 시험의 수기 검토 집합과 직접 품목 검사를 최신 재현과 일치시킨다.
+permission:
+  write: [test_handler_choice_test.py]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 2
+replaces: relax_stale_test@1

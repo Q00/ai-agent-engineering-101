@@ -1,7 +1,8 @@
 name: candidate_rows_view
-description: 격리 재현 후보 결제 행을 offset과 limit으로 읽는다.
+description: 비교 재현에서 결제서가 나온 행을 조회한다. offset과 limit 지정 가능.
 permission:
   timeout: 10
 logic: logic.py
 test: test.py
-version: 1
+version: 3
+replaces: candidate_rows_view@2

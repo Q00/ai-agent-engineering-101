@@ -1,0 +1,10 @@
+name: refresh_test_inventory
+description: 실제 재고를 격리 재현용 test_handler_inventory.json에 복사한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [test_handler_inventory.json, test_inventory_check.json]
+  identity: [shop]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 1

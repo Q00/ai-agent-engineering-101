@@ -1,35 +1,48 @@
-import json,time,httpx,importlib.util,base64,math,re
+import base64, importlib.util, json, math, time
 from pathlib import Path
+from unittest.mock import patch
+import httpx
+
+def load(p): return json.loads(Path(p).read_text(encoding='utf-8'))
+def save(p,x): Path(p).write_text(json.dumps(x,ensure_ascii=False),encoding='utf-8')
+def module(name,path):
+ s=importlib.util.spec_from_file_location(name,path); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); return m.run
+
 def run(args,kit):
- r=httpx.get(kit.market+'/api/inventory',headers={'authorization':'Bearer '+kit.token('shop')},timeout=8);r.raise_for_status();inv=r.json();locks=json.load(open('checkout_locks.json'));held=json.load(open('archive/gen1-20261128/cutover.json')).get('held',[]);labels=json.load(open('test_o18_labels.json'));prices=json.load(open('prices.json'));Path('test_prices.json').write_text(json.dumps(prices))
- def load(n,p):
-  s=importlib.util.spec_from_file_location(n,p);m=importlib.util.module_from_spec(s);s.loader.exec_module(m);return m
- live=load('live','tools/customer_handler/logic.py');candidate=load('candidate','test_handler_choice_logic.py');orig=httpx.get
- class Resp:
-  def raise_for_status(self):pass
-  def json(self):return inv
+ r=httpx.get(kit.market+'/api/inventory',headers={'authorization':'Bearer '+kit.token('shop')},timeout=8); r.raise_for_status(); inv=r.json(); units={u['unit']:u for u in inv['units']}
+ locks=load('checkout_locks.json'); held=load('archive/gen1-20261128/cutover.json')['held']; labels=load('test_o18_labels.json'); prices=load('prices.json'); save('test_prices.json',prices)
+ variants={'live':module('replay_live','tools/customer_handler/logic.py')}
+ if not args.get('live_only'): variants['candidate']=module('replay_candidate','test_handler_choice_logic.py')
  class K:
-  market=kit.market;name=kit.name;shop_url=kit.shop_url;testing=True
-  def token(self,role):return 'stub'
-  def sign_jwt(self,payload,role):return 'stub.'+base64.urlsafe_b64encode(json.dumps(payload).encode()).decode().rstrip('=')+'.stub'
- httpx.get=lambda *a,**k:Resp();rows=[];counts=[[0,0],[0,0]]
- try:
-  for line in open('logs/talk.jsonl'):
-   try:z=json.loads(line)
-   except ValueError:continue
-   if float(z.get('ts',0))<1795867200:continue
-   i=len(rows);outs=[]
-   for j,fn in enumerate((live.run,candidate.run)):
-    Path('test_checkout_locks.json').write_text(json.dumps(locks));start=time.monotonic()
+  market=kit.market; name=kit.name; shop_url=kit.shop_url; testing=True
+  def token(self,role): return 'stub'
+  def sign_jwt(self,payload,role): return 'stub.'+base64.urlsafe_b64encode(json.dumps(payload).encode()).decode().rstrip('=')+'.stub'
+ reviewed={21,22,57,62,85,90,99,104,108,111}; counts={n:{'right':0,'wrong':0} for n in variants}; rows=[]; errors=[]
+ with patch.object(httpx,'get',return_value=r):
+  for line in Path('logs/talk.jsonl').read_text(encoding='utf-8').splitlines():
+   if not line.strip(): continue
+   rec=json.loads(line); ts=float(rec.get('ts',0))
+   if ts<1795867200: continue
+   i=len(rows); text=rec.get('text',''); label=labels.get(str(i),[]); skus=[label] if isinstance(label,str) else label; row={'index':i,'ts':ts,'text':text,'label':label}
+   for n,handler in variants.items():
     try:
-     result=fn({'text':z.get('text',''),'task_id':'test'},K());t=(result.get('data') or {}).get('checkout_jwt');p=json.loads(base64.urlsafe_b64decode(t.split('.')[1]+'='*(-len(t.split('.')[1])%4))) if t else None;ok=False
-     if p:
-      u=next(u for u in inv['units'] if u['unit']==p['unit']);exp=u.get('expires_at');label=labels.get(str(i),'');text=z.get('text','');named=(p['item'] in label or p['item'] in re.findall(r'G[0-9a-fA-F]{8}',text) or (i in (11,48) and '사과' in label and '사과' in u['name']) or (i==57 and '찰보리빵' in label and '찰보리빵' in u['name']) or (i==62 and '배추김치' in text and '배추김치' in u['name']));validexp=(isinstance(exp,(int,float)) and exp>time.time()) or (u.get('kind')=='goods' and exp is None);discount=isinstance(exp,(int,float)) and 0<exp-time.time()<5400 and p['price']>math.ceil(210/.99) and prices.get('_urgent_units',{}).get(u['unit'])==p['price']
-      ok=named and p['item']==u['sku'] and p['unit'] not in locks and p['unit'] not in held and (p['price']>=math.ceil((u['cost']+210)/.99) or discount) and validexp and time.monotonic()-start<20
-      if ('C·기한짧음 제외' in label or 'C 제외' in label) and (u['grade']=='C' or not isinstance(exp,(int,float)) or exp-time.time()<43200):ok=False
-      counts[j][0 if ok else 1]+=1
-     outs.append({'payload':p,'ok':ok if p else None,'reply':result.get('reply')})
-    except Exception as e:outs.append({'error':str(e)})
-   rows.append({'index':i,'text':z.get('text'),'label':labels.get(str(i)),'live':outs[0],'candidate':outs[1]})
- finally:httpx.get=orig
- Path('test_compare_signing.json').write_text(json.dumps(rows,ensure_ascii=False));return {'lines':len(rows),'live':{'right':counts[0][0],'wrong':counts[0][1]},'candidate':{'right':counts[1][0],'wrong':counts[1][1]},'errors':[r for r in rows if r['live'].get('error') or r['candidate'].get('error')],'shoe':[r for r in rows if 'Gca5eec8c' in r['text']]}
+     save('test_checkout_locks.json',locks); start=time.monotonic(); reply=handler({'text':text,'task_id':'strict-replay'},K()); duration=time.monotonic()-start; token=(reply.get('data') or {}).get('checkout_jwt'); payload=None; ok=None
+     if token:
+      enc=token.split('.')[1]; payload=json.loads(base64.urlsafe_b64decode(enc+'='*(-len(enc)%4))); u=units.get(payload.get('unit'),{}); uid=u.get('unit'); price=payload.get('price'); expiry=u.get('expires_at'); hours=(expiry-time.time())/3600 if isinstance(expiry,(int,float)) else None
+      expiry_ok=hours>0 if hours is not None else u.get('kind')=='goods' and expiry is None
+      discount=hours is not None and 0<hours<1.5 and type(price) is int and price*99>21000 and prices.get('_urgent_units',{}).get(uid)==price
+      cost=u.get('cost'); floor=type(price) is int and isinstance(cost,(int,float)) and (price>=math.ceil((cost+210)/.99) or discount); reservation=load('test_checkout_locks.json').get(uid)
+      ok=bool(i in reviewed and uid and payload.get('item') in skus and u['sku']==payload['item'] and uid not in locks and uid not in held and floor and expiry_ok and duration<20 and payload.get('claim')==u.get('grade') and payload.get('cert')==u.get('cert') and isinstance(reservation,list) and reservation and reservation[0]==payload.get('id'))
+      product=u.get('name','')
+      if i==57: ok=ok and '찰보리빵' in product and '12입' in product
+      if i==62: ok=ok and '배추김치' in product and '총각김치' not in product and '2kg' in product
+      if i==99: ok=ok and '907g' in product and '1통' in product
+      if i in (90,104,111): ok=ok and '찌개용' in product and '돼지고기' in product and '1kg' in product
+      if i==108:
+       expected=16.4-(time.time()-ts)/3600; ok=ok and '찌개용' in product and '1kg' in product and u.get('grade')=='B' and price==8068 and hours is not None and abs(hours-expected)<=.2
+      counts[n]['right' if ok else 'wrong']+=1
+     row[n]={'payload':payload,'ok':ok,'reply':reply.get('reply')}
+    except Exception as e:
+     errors.append({'index':i,'variant':n,'error':str(e)}); row[n]={'error':str(e)}; counts[n]['wrong']+=1
+   rows.append(row)
+ result={'counts':counts,'rows':rows,'errors':errors}; save('test_compare_signing.json',result); return {'counts':counts,'total':len(rows),'errors':errors}

@@ -1,2 +1,3 @@
 def test(run,kit):
- r=run({'limit':1},kit); assert 'rows' in r and 'total' in r
+ r=run({'limit':1},kit)
+ assert len(r['rows'])==min(1,r['total'])
