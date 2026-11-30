@@ -307,4 +307,6 @@ def test(run, kit):
     rb2 = run({"text": "사과식초 있나요?", "_sim": sa, "_now": now}, kit)
     assert rb2.get("data") and rb2["data"]["sku"] == "V", rb2
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    rn2 = run({"text": "업무용 컴퓨터 본체 재고 있나요?", "_sim": sim, "_now": now}, kit)
+    assert "대신 오늘 들어와" not in rn2["reply"] and "다루지 않습니다" in rn2["reply"], rn2   # 12-01: no food list for a computer ask
     return {"tonight": r["reply"][:80], "weekend_price": r2["data"]["price"]}
