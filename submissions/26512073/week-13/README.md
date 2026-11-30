@@ -69,6 +69,23 @@ Source: [official Week 13 lecture and homework](https://github.com/Q00/ai-agent-
 
 ## First check
 
+For another computer, use Python 3.10 or newer. This homework uses only the
+Python standard library; no package installation or API key is needed. From the
+repository folder:
+
+```powershell
+cd submissions/26512073/week-13
+python -m unittest test_contract test_lab -v
+python check_routing.py
+python replay.py logs/trade-lamp-f32988d5b55645438e0ce8708fd9ffa4.jsonl
+python mini_app.py
+```
+
+The last command starts a new session. Stop with Ctrl+C. To display the saved
+refunded session instead, run `python mini_app.py --resume logs/trade-lamp-f32988d5b55645438e0ce8708fd9ffa4.jsonl`.
+Its existing payment and refund cannot be repeated.
+
+The following commands use this student's existing local Python installation.
 From the repository folder:
 
 ```powershell
