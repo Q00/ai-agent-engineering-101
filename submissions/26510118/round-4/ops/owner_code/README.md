@@ -246,3 +246,10 @@ so the price is above what they can order. `make_v193.py`: shop_clearance2 holds
 (1,200,000, 1,600,000) for the one PC unit, so the ladder is 1.6M -> 1.4M -> 1.2M and a customer's own figure in
 between is taken; every other unit keeps its bounds. The forum shows the first offer and does not change. The v19.2
 loader is kept as shop_response_v192loader.logic.py.
+
+## shop_price_refund_once, 11/30 23:40 (the user's call: return the 64,900 difference)
+
+At 20:56:29 a fridge customer got a 649,000 checkout, at 20:56:45 our haggle answer quoted 584,100, and at 20:56:56
+the customer paid the first checkout. The 642,300 they saw arriving at the shop is 649,000 minus the 1% + 210 sale fee,
+not an error. The one-off tool sends 64,900 once, only if the payment the customer named is a successful 642,300
+transfer to the shop at the payment time, to the wallet that sent it; it writes the row so refund_receipt can read it.
