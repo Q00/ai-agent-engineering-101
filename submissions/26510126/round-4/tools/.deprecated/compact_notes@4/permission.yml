@@ -1,0 +1,9 @@
+name: compact_notes
+description: 중복된 이전 메모를 현재 열려 있는 과제 중심으로 압축한다.
+permission:
+  write: [notes.md]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 4
+replaces: compact_notes@3

@@ -1,0 +1,8 @@
+name: s42_conditions_replay
+description: 격리 후보를 합성 재고와 다양한 구매 조건으로 재현한다.
+permission:
+  write: [test_handler_inventory.json, test_prices.json, test_checkout_locks.json]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

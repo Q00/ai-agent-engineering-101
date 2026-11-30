@@ -1,0 +1,8 @@
+name: release_verified_lock
+description: 확인한 예약의 일치값과 경과 시간을 파일 잠금 아래 재검증하여 제거한다. unit, checkout, issued, evidence를 받는다.
+permission:
+  write: [checkout_locks.json, test_release_locks.json]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

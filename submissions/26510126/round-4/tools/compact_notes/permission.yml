@@ -1,9 +1,9 @@
 name: compact_notes
-description: 중복된 이전 메모를 현재 열려 있는 과제 중심으로 압축한다.
+description: 현재 열린 지시와 기한 중심으로 notes.md를 압축한다.
 permission:
-  write: [notes.md]
+  write: [notes.md, test_notes.md]
   timeout: 10
 logic: logic.py
 test: test.py
-version: 4
-replaces: compact_notes@3
+version: 6
+replaces: compact_notes@5

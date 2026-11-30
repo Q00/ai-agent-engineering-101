@@ -1,0 +1,8 @@
+name: lock_settle_audit
+description: 공개 원장 전체와 잠금·지갑 기록을 대조하여 잠금별 정산과 발급 이후 잔액 상승을 확인한다.
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 1

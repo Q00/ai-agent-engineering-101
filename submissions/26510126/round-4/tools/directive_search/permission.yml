@@ -1,0 +1,8 @@
+name: directive_search
+description: 지정 식별자가 들어간 공개 대화·앱 로그 행을 찾는다.
+permission:
+  write: [test_directive_search.jsonl]
+  timeout: 15
+logic: logic.py
+test: test.py
+version: 1
