@@ -69,5 +69,8 @@ def test(run, kit):
     assert rs["bought"][0]["status"] == "bought", rs                                 # 11-29: a fast seller at 22 h of 48 h is bought
     rs2 = run({"candidates": [{"sku": "S", "name": "시금치", "list_price": 10900, "shelf_hours": 48}], "keep": {"S": 2}, "_sim": {"inventory": inv, "quotes": [(402, dict(sp[0][1], quote="qS2"))], "sold12": {"S": 2}}}, kit)
     assert rs2["bought"][0]["status"] == "too_old", rs2                              # a slow one is not
+    at = {"balance": 4000000, "units": [{"sku": "Z", "unit": f"u{i}"} for i in range(91)] + [{"sku": "A", "unit": "a1"}]}
+    rk = run({"candidates": cands[:1], "keep": {"A": 3}, "_sim": {"inventory": at, "quotes": [(402, {"quote": "qK", "total": 6000, "units": ["k1", "k2"], "pay": pay})], "sold12": {"A": 3}}}, kit)
+    assert rk["bought"] and rk["bought"][0]["sku"] == "A", rk                       # 11-30 user: a kept kind is topped up even at the cap
     pathlib.Path("state/restock_test.json").unlink(missing_ok=True)
     return r

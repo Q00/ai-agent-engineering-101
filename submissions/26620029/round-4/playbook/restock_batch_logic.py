@@ -5,7 +5,7 @@ import json, pathlib, time, httpx
 # MAX_UNITS 150 until 11-27 08:10: 19 h of selling lost 7.6만 (expiry 6.7만 > gross 4.0만)
 # 11-27 09:00 user: fewer units per item, more items. MAX_NEW 8 -> 12 kinds a window, at most PER_SKU units of a kind
 MAX_UNITS, SOFT, CORE, MAX_NEW, REC = 90, 70, 20, 12, "state/restock_batch.json"   # 11-30 23:00 user: at most 90 units;   # 90 until 11-28 21:50 (user: balance best sellers and one of each other kind; above 90 allowed)
-PER_SKU, CEILING = 6, 90   # 110 until 11-30 23:00 (user: hard cap 90, no over-cap refills);   # 2 until 11-27 17:25 (tofu), 3 until 11-28 04:00 (eggs)
+PER_SKU, CEILING = 6, 95   # 11-30 23:35 user: the kept best sellers are refilled even at the 90 cap, up to 95; 110 until 11-30 23:00 (user: hard cap 90, no over-cap refills);   # 2 until 11-27 17:25 (tofu), 3 until 11-28 04:00 (eggs)
 
 def run(args, kit):
     sim = args.get("_sim") if kit.testing else None
@@ -91,7 +91,7 @@ def run(args, kit):
         # 10:25: eggs (13 a day) sold out again between windows with one unit: a kind sold 4+ in 12 h keeps 2
         # 17:25: tofu (8+ in 12 h) was on someone's checkout whenever the next customer asked: 3 of those
         # 11-28 04:00: eggs and 그릭요거트 sold out between windows at 44 checkouts in 30 min: 12+ in 12 h keeps 5
-        want = {c["sku"]: (5 if sold12.get(c["sku"], 0) >= 12 else 3 if sold12.get(c["sku"], 0) >= 8 else 2 if sold12.get(c["sku"], 0) >= 4 else 1) for c in cands if sold12.get(c["sku"], 0) > 0}
+        want = {c["sku"]: (3 if sold12.get(c["sku"], 0) >= 8 else 2 if sold12.get(c["sku"], 0) >= 4 else 1) for c in cands if sold12.get(c["sku"], 0) > 0}
         for s in cj.get("a_only", []):   # 11-28 14:45: the one-off vacuum test is bought even over the cap (it had no sales yet, so it never qualified)
             if s in keep and not have.get(s): want[s] = 1
         for s in cj.get("low_margin", []):   # 11-27 19:35 user: kinds that earn little get one unit
@@ -99,7 +99,11 @@ def run(args, kit):
         hi = cj.get("first", [])             # the best earners first
         # 11-28 16:00 user wants stock at 90: over the cap only sold-out kinds, at most 2 each (stock went 112 -> 121 in 30 min)
         want = {s: min(n, 2) for s, n in want.items()}
-        cands = sorted([c for c in cands if c["sku"] in want and not have.get(c["sku"], 0)], key=lambda c: 0 if c["sku"] in hi else 1)
+        # 11-30 23:35 user: the kinds kept at 2+ (keep list) are remembered and topped back to their count as soon as one
+        # sells, even over the cap (up to CEILING); other kinds only when sold out
+        for s, n in keep.items():
+            if int(n) >= 2 and have.get(s, 0) < min(int(n), 3): want[s] = min(int(n), 3)
+        cands = sorted([c for c in cands if c["sku"] in want and have.get(c["sku"], 0) < want[c["sku"]]], key=lambda c: 0 if c["sku"] in hi else 1)
         keep = {s: n + (bonus if n >= 2 else 0) for s, n in want.items()}
     p = pathlib.Path("state/restock_test.json" if kit.testing else REC)
     rec = json.loads(p.read_text()) if p.exists() else []
@@ -110,7 +114,7 @@ def run(args, kit):
         sku = c["sku"]
         # 11-28 10:55: under the cap the keep target (2) ignored demand; eggs (12+ in 12 h) were out and two customers posted
         # that no 20-egg unit could be paid. The 12 h sales tier applies here too.
-        s12 = sold12.get(sku, 0); tier = 5 if s12 >= 12 else 3 if s12 >= 8 else 2 if s12 >= 4 else 1
+        s12 = sold12.get(sku, 0); tier = 3 if s12 >= 8 else 2 if s12 >= 4 else 1   # 11-30 23:35 user: at most 3 of a kind (5 before)
         base_t = max(int(keep.get(sku, 1)), tier if sku in keep else 0)
         tgt = min(base_t + (bonus if sku in keep and not over else 0), PER_SKU + bonus, 1 if sku in cj.get("low_margin", []) else PER_SKU + bonus)
         if have.get(sku, 0) >= tgt: continue
