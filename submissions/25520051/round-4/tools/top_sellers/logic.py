@@ -61,7 +61,7 @@ def run(args, kit):
     tab.sort(key=lambda x: x['count'], reverse=True)
     tab = [x for x in tab if (x.get('shelf_hours') or 999) > 24]
     table = tab[:8]
-    tab = [x for x in tab if x['sku'] in ('G35745411','Gab7c8b3d','G02f9f99c','G42d033fd','G6e208aec','G08f8a849','G159be1f8','G0746760c','G51044bd3','G7debc60c','G180066f2','Ge0830546','G31c40343') and x['stock'] == 0]
+    tab = [x for x in tab if x['sku'] in ('G35745411','Gab7c8b3d','G02f9f99c','G42d033fd','G6e208aec','G08f8a849','G159be1f8','G0746760c','G51044bd3','G7debc60c','G180066f2','Ge0830546','G31c40343') and x['fresh'] == 0]
     if total_units > 60:
         items = [{'sku': x['sku'], 'qty': 1 if x['fresh'] or (x.get('shelf_hours') is not None and x['shelf_hours'] <= 24) else 2} for x in tab if (x['fresh'] == 0 and x['count'] >= 4) or (x['fresh'] < 2 and x['count'] >= 10)][:(6 if total_units <= 50 else 2 if total_units <= 70 else 0)] or [{'sku': x['sku'], 'qty': 1} for x in tab if x['fresh'] == 0 and x['count'] >= 10][:(2 if total_units <= 100 else 0)]
     else:
