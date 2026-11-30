@@ -45,8 +45,11 @@ evaluated profitable quote and normal payment checks are still mandatory. Each t
 a second unit of a previously bought SKU requires another fresh quote and evaluation. On batch completion,
 serve customers and market the stock while waiting for the owner's sales-flow review.
 When execution_pricing.profile is turnover-v1, use its verified gas forecast (not the full cash
-reserve as an expense), one day storage, observed fees, 5% positive expected profit and zero
-additional risk haircut. The harness independently enforces 5% even with an older 1% generated evaluator. This profile supersedes the 5% profit/risk rule below.
+reserve as an expense), execution_pricing.holding_seconds storage, observed fees, 5% positive expected profit and zero
+additional risk haircut. Holding is normally 86400 seconds. Only verified zero owned units allow a
+single 21600-second-storage trial unit; any received or reserved unit restores 86400. This is a cost
+forecast, not a promise to sell within six hours. Food must have strictly more than 172800 seconds
+remaining on the market clock. The harness independently enforces 5%. This profile supersedes the 5% profit/risk rule below.
 Do not alter the wallet gas reserve, analyst revenue estimate, grade floor or cumulative budget.
 Repeated direct inquiries now take precedence over fixed food preferences. The demand role provides
 reactive signals only after two distinct inquiry threads in six hours. Such an unseen SKU may fill

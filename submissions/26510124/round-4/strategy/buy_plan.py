@@ -5,10 +5,11 @@ from strategy.reactive import read
 INTERVAL = 3600
 TTL = 7200
 MAX_BUDGET = 150000
-REVISION = 6
+REVISION = 7
 PLAN_UNAVAILABLE = 'Inventory blocked: no current validated Opus plan'
 PLAN_TARGET_DENIED = 'Inventory blocked: SKU/quantity outside Opus plan'
-PROFIT_REJECTION = 'Expected profit below 5 percent after fees and one-day storage'
+PROFIT_REJECTION = 'Expected profit below 5 percent after fees and planned storage'
+LEGACY_PROFIT_REJECTION = 'Expected profit below 5 percent after fees and one-day storage'
 
 
 def pricing_context(data):
@@ -20,6 +21,15 @@ def pricing_context(data):
     if data.get('validation_batch',{}).get('enabled'):
         c['profile']='turnover-v1'
         c['min_profit_percent']=5
+        batch=data['validation_batch'];proof=data.get('purchase_reconciliation') or data.get('bootstrap') or {}
+        empty=(batch.get('enabled') is True and batch.get('mode')=='held-skus' and batch.get('status')=='acquiring'
+               and type(data.get('observed_at')) in (int,float)
+               and type(batch.get('held_units')) is int and batch['held_units']==0
+               and type(batch.get('held_sku_count')) is int and batch['held_sku_count']==0
+               and data.get('units')==[] and proof.get('checked_at')==data.get('observed_at')
+               and data['money'].get('pending_outgoing_wei')==0 and data.get('errors')==[]
+               and data.get('service',{}).get('unresolved')==[])
+        c['holding_seconds']=21600 if empty else 86400
         c['sale_reference']='recent-v1'
         # Cash reserve remains untouched. Only independently reconciled one-unit
         # receipts may lower the forecast expense, at the CURRENT gas price.
@@ -46,13 +56,16 @@ def pricing_cap(pricing, costs):
             any(type(costs[k])!=int or costs[k]<0 for k in ('seller_bps','seller_fixed','storage_bps','gas_credits'))
             or costs['seller_bps']>=10000):raise ValueError('Invalid planning costs')
     # Old advice remains readable with its original 1% assumption; effective_targets
-    # always reprices live execution at 5%. No generated evaluator change required.
+    # always reprices live execution at 5% with the currently verified holding horizon.
     percent=costs.get('min_profit_percent',1)
     if type(percent)!=int or not 1<=percent<=100:raise ValueError('Invalid profit percent')
+    horizon=costs.get('holding_seconds',86400)
+    if type(horizon)!=int or horizon not in (21600,86400):raise ValueError('Invalid holding horizon')
+    if costs.get('profile')!='turnover-v1' and horizon!=86400:raise ValueError('Legacy holding horizon')
     fee=(price*costs['seller_bps']+9999)//10000+costs['seller_fixed']
     margin=(price*percent+99)//100 if costs.get('profile')=='turnover-v1' else 2*((price*5+99)//100)
     net=price-fee-margin-costs['gas_credits']
-    return max(0, net*10000//(10000+costs['storage_bps']))
+    return max(0, net*864000000//(864000000+costs['storage_bps']*horizon))
 
 
 def price_targets(targets, inputs, costs):

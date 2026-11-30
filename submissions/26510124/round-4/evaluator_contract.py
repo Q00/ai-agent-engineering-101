@@ -58,7 +58,7 @@ def cases(logic):
                 else:assert saved==a,'Rejected candidate cannot create an evaluation'
                 checks.append({'case':case,'passed':True})
             finally:os.chdir(prev)
-    return checks+recent_cases(logic)+food_clock_cases(logic)
+    return checks+recent_cases(logic)+food_clock_cases(logic)+empty_stock_cases(logic)
 
 
 def recent_cases(logic):
@@ -120,7 +120,7 @@ def food_clock_cases(logic):
     """Current market remaining life, not original shelf life or host wall time."""
     from types import SimpleNamespace
     now=100742;checks=[]
-    for case in ('61h','24h','short','24h_plus','missing_clock','future_clock','old_clock',
+    for case in ('61h','48h','short','48h_plus','missing_clock','future_clock','old_clock',
                  'wrong_round','bool_clock','missing_expiry','nan_expiry','elapsed'):
         e={'observed_at':now-10,'catalog':{},'fees':{'seller_bps':100,'seller_fixed':210},
            'rules':{'storage_per_day_bps':1200},'money':{'gas_reserve_wei':2700,'credit_wei':1}}
@@ -133,9 +133,9 @@ def food_clock_cases(logic):
         target={'sku':'x','qty':1,'min_grade':'B','max_total_credits':2000,'direct_request_count':2,
                 'pricing':{'expected_sale_price':3000,'basis':'two independent fixture inquiries'}}
         profile={'profile':'turnover-v1','gas_credits':247,'seller_bps':100,'seller_fixed':210,'storage_bps':1200}
-        if case=='24h':unit['expires_at']=100000+86400
-        if case=='short':unit['expires_at']=100000+86399
-        if case=='24h_plus':unit['expires_at']=100000+86401
+        if case=='48h':unit['expires_at']=100000+172800
+        if case=='short':unit['expires_at']=100000+172799
+        if case=='48h_plus':unit['expires_at']=100000+172801
         if case=='missing_clock':raw.pop('restock_received_at')
         if case=='future_clock':raw['restock_received_at']=now+1
         if case=='old_clock':raw['restock_received_at']=now-901
@@ -143,7 +143,7 @@ def food_clock_cases(logic):
         if case=='bool_clock':raw['raw']['restock']['now']=True
         if case=='missing_expiry':unit.pop('expires_at')
         if case=='nan_expiry':unit['expires_at']=float('nan')
-        if case=='elapsed':raw['restock_received_at']=now-10;unit['expires_at']=100000+86405
+        if case=='elapsed':raw['restock_received_at']=now-10;unit['expires_at']=100000+172805
         with tempfile.TemporaryDirectory() as tmp:
             previous=os.getcwd();os.chdir(tmp)
             try:
@@ -154,18 +154,101 @@ def food_clock_cases(logic):
                 ns['time']=SimpleNamespace(time=lambda:now)
                 before={p.name:p.read_bytes() for p in d.iterdir()}
                 out=ns['run']({'_shop_policy':{'execution_pricing':profile,'analyst_plan':{'id':'p','targets':[target]}}},None)
-                good=case in ('61h','24h_plus')
+                good=case in ('61h','48h_plus')
                 assert out.get('status')==('evaluated' if good else 'rejected'),(case,out)
                 saved=json.loads((d/'evidence.json').read_text())
                 assert saved['money']==e['money'],case
                 if good:
                     item=saved['catalog']['x']
-                    assert item['shelf_seconds']==(61*3600 if case=='61h' else 86401),(case,item)
+                    assert item['shelf_seconds']==(61*3600 if case=='61h' else 172801),(case,item)
                     assert item['estimate_basis']['holding_one_day']==195
                 else:assert before=={p.name:p.read_bytes() for p in d.iterdir()},case
                 checks.append({'case':'food_clock_'+case,'passed':True})
             finally:os.chdir(previous)
     return checks
+
+
+def empty_stock_cases(logic):
+    """Independent market-clock and empty-stock cost cases; no wallet/network."""
+    from types import SimpleNamespace
+    now=100742;checks=[]
+    names=('empty','ordinary','default_day','thin_day','food_61h','food_48h','food_short',
+           'food_48h_plus','clock_missing','clock_future','clock_stale','clock_round','clock_bool',
+           'expiry_missing','food_c','food_null','owned','reserved','count','count_bool','batch_missing',
+           'period_bool','period_float','period_invalid','percent_bool','percent_invalid','over_cap')
+    for case in names:
+        e={'observed_at':now-10,'units':[],'catalog':{},'fees':{'seller_bps':100,'seller_fixed':210},
+           'rules':{'storage_per_day_bps':1200},'money':{'gas_reserve_wei':2700,'credit_wei':1}}
+        raw={'observed_at':now-10,'ledger_observed_at':now,'restock_received_at':now,
+             'raw':{'restock':{'round':4,'now':100000},'ledger':[],
+                    'catalog':[{'sku':'x','kind':'goods','list_price':5000}]}}
+        unit={'sku':'x','kind':'goods','grade':'B','cost':1620}
+        q={'status':'quoted','sku':'x','qty':1,'observed_at':now,'response':{
+            'quote':'empty-trial','expires_in':120,'total':1620,'goods':1620,'storage':0,'forum_fees':0,'units':[unit]}}
+        target={'sku':'x','qty':1,'min_grade':'B','max_total_credits':1655,'direct_request_count':2,
+                'pricing':{'expected_sale_price':2300,'basis':'two independent fixture inquiries'}}
+        costs={'profile':'turnover-v1','gas_credits':247,'seller_bps':100,'seller_fixed':210,
+               'storage_bps':1200,'holding_seconds':21600,'min_profit_percent':5}
+        batch={'enabled':True,'mode':'held-skus','status':'acquiring','held_units':0,'held_sku_count':0}
+        pol={'execution_pricing':costs,'analyst_plan':{'id':'fixture','targets':[target]},'validation_batch':batch}
+        if case in ('ordinary','default_day'):
+            costs['holding_seconds']=86400;target['pricing']['expected_sale_price']=3000
+            e['units']=[{'id':'other'}];batch.update(held_units=1,held_sku_count=1)
+        if case=='default_day':costs.pop('holding_seconds')
+        if case=='thin_day':costs['holding_seconds']=86400
+        if case.startswith(('food','clock','expiry')):
+            unit.update(kind='food',supplied_at=100000,expires_at=100000+61*3600)
+            raw['raw']['catalog'][0]['kind']='food'
+        if case=='food_48h':unit['expires_at']=100000+172800
+        if case=='food_short':unit['expires_at']=100000+172799
+        if case=='food_48h_plus':unit['expires_at']=100000+172801
+        if case=='clock_missing':raw.pop('restock_received_at')
+        if case=='clock_future':raw['restock_received_at']=now+1
+        if case=='clock_stale':raw['restock_received_at']=now-901
+        if case=='clock_round':raw['raw']['restock']['round']=3
+        if case=='clock_bool':raw['raw']['restock']['now']=True
+        if case=='expiry_missing':unit.pop('expires_at')
+        if case=='food_c':unit['grade']='C'
+        if case=='food_null':unit['grade']=None
+        if case in ('owned','reserved'):e['units']=[{'id':'x','available':case=='owned'}]
+        if case=='count':batch['held_units']=1
+        if case=='count_bool':batch['held_units']=False
+        if case=='batch_missing':pol.pop('validation_batch')
+        if case=='period_bool':costs['holding_seconds']=True
+        if case=='period_float':costs['holding_seconds']=21600.0
+        if case=='period_invalid':costs['holding_seconds']=3600
+        if case=='percent_bool':costs['min_profit_percent']=True
+        if case=='percent_invalid':costs['min_profit_percent']=1
+        if case=='over_cap':target['max_total_credits']=1619
+        with tempfile.TemporaryDirectory() as tmp:
+            previous=os.getcwd();os.chdir(tmp)
+            try:
+                d=Path('state/shop');d.mkdir(parents=True)
+                for name,value in [('evidence.json',e),('evidence_raw.json',raw),('supply_quote.json',q)]:
+                    (d/name).write_text(json.dumps(value))
+                ns={};exec(compile(logic,'model_evaluator.py','exec'),ns)
+                ns['time']=SimpleNamespace(time=lambda:now)
+                before={p.name:p.read_bytes() for p in d.iterdir()}
+                out=ns['run']({'_shop_policy':pol},None)
+                good=case in ('empty','ordinary','default_day','food_61h','food_48h_plus')
+                assert out.get('status')==('evaluated' if good else 'rejected'),(case,out)
+                saved=json.loads((d/'evidence.json').read_text())
+                assert saved['money']==e['money'],case
+                if good:
+                    item=saved['catalog']['x'];basis=item['estimate_basis']
+                    hours=86400 if case in ('ordinary','default_day') else 21600
+                    assert basis['holding_seconds']==hours,(case,basis)
+                    assert basis['holding_one_day']==195,(case,basis)
+                    assert basis['holding_cost_credits']==(195 if hours==86400 else 49),(case,basis)
+                    assert item['expected_net_profit_credits']==(698 if hours==86400 else 151),(case,item)
+                    if case=='food_61h':assert item['shelf_seconds']==61*3600
+                    if case=='food_48h_plus':assert item['shelf_seconds']==172801
+                else:
+                    assert before=={p.name:p.read_bytes() for p in d.iterdir()},case
+                checks.append({'case':'empty_stock_'+case,'passed':True})
+            finally:os.chdir(previous)
+    return checks
+
 
 
 def verify(args):

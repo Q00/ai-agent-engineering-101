@@ -35,6 +35,74 @@ class PricingTests(unittest.TestCase):
         self.assertNotIn('profile',pricing_context(data))
         self.assertEqual(pricing_context(data)['gas_credits'],2700)
 
+    def test_only_verified_empty_inventory_gets_one_six_hour_trial(self):
+        data=self.turnover_data()
+        data.update(units=[],errors=[],service={'unresolved':[]})
+        data['money']['pending_outgoing_wei']=0
+        data['validation_batch'].update(mode='held-skus',status='acquiring',held_units=0,held_sku_count=0)
+        costs=pricing_context(data)
+        self.assertEqual(costs['holding_seconds'],21600)
+        p={'expected_sale_price':2300,'basis':'synthetic demand and catalog bound'}
+        self.assertEqual(pricing_cap(p,costs),1655)
+        self.assertEqual(pricing_cap(p,dict(costs,holding_seconds=86400)),1522)
+        for change in ('owned','reserved','pending','incident','missing_proof','count','blocked'):
+            d=deepcopy(data)
+            if change in ('owned','reserved'):d['units']=[{'available':change=='owned'}]
+            if change=='pending':d['money']['pending_outgoing_wei']=1
+            if change=='incident':d['errors']=['unresolved']
+            if change=='missing_proof':d.pop('purchase_reconciliation')
+            if change=='count':d['validation_batch']['held_units']=1
+            if change=='blocked':d['validation_batch']['status']='blocked'
+            self.assertEqual(pricing_context(d)['holding_seconds'],86400,change)
+        for invalid in (True,21600.0,0,3600,172800):
+            with self.assertRaises(ValueError):pricing_cap(p,dict(costs,holding_seconds=invalid))
+
+    def test_first_purchase_blocks_another_trial_until_accounted_and_restores_daily_cap(self):
+        from strategy.validation_batch import status
+        from strategy.reactive import save
+        data=self.turnover_data()
+        data.update(units=[],errors=[],service={'unresolved':[]},bootstrap={'checked_at':2000},
+                    launch={'spent_credits':0},sales=[])
+        data['money']['pending_outgoing_wei']=0
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            save(root/'agent.json',{'runtime':'four-role-shop-v1','purchase_validation':{
+                'enabled':True,'mode':'held-skus','max_held_skus':5,'max_units_per_sku':1}})
+            save(root/'state/shop/purchases.json',{})
+            data['validation_batch']=status(root,data,2001)
+            inputs=[{'id':str(i),'text':'want products x y','origin':'inbox','conversation':str(i),'at':2000,
+                     'candidates':[{'sku':s,'list_price':5000} for s in ('x','y')]} for i in (1,2)]
+            targets=price_targets([{'sku':s,'qty':1,'min_grade':'B','reason':'two inquiries',
+                'pricing':{'expected_sale_price':2300,'basis':'bounded fixture'},
+                'sources':[{'id':r['id'],'excerpt':'products'} for r in inputs]} for s in ('x','y')],
+                inputs,pricing_context(data))
+            save(root/'.local/buy-plan.json',{'schema':2,'id':'p','at':2000,'expires':9200,
+                'baseline_spent':0,'baseline_purchases':[],'budget':150000,'targets':targets,
+                'inputs':inputs,'pricing_context':pricing_context(data)})
+            def evaluated(sku):
+                data['validation_batch']=status(root,data,2001)
+                data['catalog']={sku:{'estimate_basis':{'quote':'q','reference_price':2300}}}
+                return constrain(root,{'inventory_analysis':{'max_supply_total_credits':150000,
+                    'max_new_stock_cost_credits':150000,'max_units_per_run':5},
+                    'purchase_handoff':{'quote':{'sku':sku,'response':{'quote':'q','total':1620,
+                        'units':[{'sku':sku,'grade':'B'}]}}}},data,2001)
+            first=evaluated('x')
+            self.assertEqual(first['inventory_analysis']['max_units_per_run'],1)
+            self.assertEqual(first['inventory_analysis']['max_supply_total_credits'],1655)
+            self.assertEqual(first['purchase_profit_check']['status'],'within_cap')
+            save(root/'state/shop/purchases.json',{'q':{'status':'paying','sku':'x','qty':1}})
+            self.assertEqual(evaluated('y')['inventory_analysis']['max_supply_total_credits'],0)
+            save(root/'state/shop/purchases.json',{'q':{'status':'confirmed','sku':'x','qty':1}})
+            self.assertEqual(evaluated('y')['inventory_analysis']['max_supply_total_credits'],0,
+                             'old empty inventory cannot authorize a second six-hour unit')
+            data['purchase_reconciliation']['acquired_units']=1
+            data['units']=[{'id':'received','sku':'x','available':False}]
+            data['launch']['spent_credits']=1620
+            second=evaluated('y')
+            self.assertEqual(second['execution_pricing']['holding_seconds'],86400)
+            self.assertEqual(second['inventory_analysis']['max_supply_total_credits'],1522)
+            self.assertEqual(second['purchase_profit_check']['status'],'rejected')
+
     def test_turnover_caps_reprice_existing_advice_without_inventing_revenue(self):
         data=self.turnover_data();costs=pricing_context(data)
         pricing={'expected_sale_price':13182,'basis':'observed same-grade sale'}

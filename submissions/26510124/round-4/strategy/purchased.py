@@ -35,8 +35,9 @@ def preparation_rejection(row):
         reasons.update(POLICY_PREFIX + reason for reason in POLICY_REASONS)
     if row['action'] == 'shop_purchase':
         reasons.update((PLAN_UNAVAILABLE, PLAN_TARGET_DENIED))
-        from strategy.buy_plan import PROFIT_REJECTION
+        from strategy.buy_plan import PROFIT_REJECTION, LEGACY_PROFIT_REJECTION
         reasons.add('Purchase blocked by local policy: '+PROFIT_REJECTION)
+        reasons.add('Purchase blocked by local policy: '+LEGACY_PROFIT_REJECTION)
         from strategy.validation_batch import BATCH_BLOCKS
         reasons.update(BATCH_BLOCKS)
         from strategy.purchase_quality import QUALITY_CODES

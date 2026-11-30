@@ -149,6 +149,7 @@ def preserve_quote_estimate(root, before, evidence, raw, now):
             normalized=read_evidence(root,'shop',now)
             costs=pricing_context(normalized)
             if costs.get('profile')!='turnover-v1' or costs['gas_credits']!=basis['gas_reserve_credits']:return False
+            if costs.get('holding_seconds',86400)!=basis.get('holding_seconds',86400):return False
         recent=None
         if basis.get('sale_reference')=='recent-v1':
             from strategy.sale_reference import recent_reference

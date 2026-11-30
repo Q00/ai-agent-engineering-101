@@ -11,7 +11,7 @@ def handoff():
     return {'checked_at':10752,'evidence':{'market_clock':{'market_at':10000,'local_at':10742}},
             'quote':{'qty':1,'observed_at':10750,'expires_at_local':10870,
                      'response':{'quote':'synthetic','units':[{'sku':'TEST','grade':'B','kind':'food',
-                         'expires_at':10010+86400+20}],
+                         'expires_at':10010+172800+20}],
                          'pay':{'to':'0x'+'3'*40,'wei':str(100*kit.maroo.CREDIT_WEI),'data':'0xab'}}}}
 
 
@@ -26,11 +26,13 @@ class QualityTests(unittest.TestCase):
             h=handoff();h['quote']['response']['units'][0].update(grade=grade,cert={'grade':None})
             self.assertEqual(check(h,10752)['status'],'accepted')
 
-    def test_clock_offset_exact_24h_boundary_unknown_and_mixed_lot(self):
+    def test_clock_offset_exact_48h_boundary_unknown_and_mixed_lot(self):
         h=handoff()
         self.assertEqual(check(h,10752)['status'],'accepted','host clock is 742 seconds ahead')
-        self.assertEqual(check(h,10772)['reason'],'quality_food_24h')
-        self.assertEqual(check(h,10773)['reason'],'quality_food_24h')
+        self.assertEqual(check(h,10772)['reason'],'quality_food_48h')
+        self.assertEqual(check(h,10773)['reason'],'quality_food_48h')
+        bad=deepcopy(h);bad['quote']['response']['units'][0]['expires_at']=10010+36*3600
+        self.assertEqual(check(bad,10752)['reason'],'quality_food_48h')
         for expiry in (None,True,'999999',float('nan'),float('inf'),0):
             bad=deepcopy(h);bad['quote']['response']['units'][0]['expires_at']=expiry
             self.assertEqual(check(bad,10752)['reason'],'quality_expiry_unknown')
@@ -68,7 +70,7 @@ class QualityTests(unittest.TestCase):
         pay=dict(h['quote']['response']['pay']);pay['data']='0xab'
         req=dict(pay,role='shop',op='pay',cap=cap)
         with patch('role_runtime.time.time',return_value=10772),patch.object(kit.maroo,'pay') as transfer:
-            with self.assertRaisesRegex(PermissionError,'quality_food_24h'):s.do(req)
+            with self.assertRaisesRegex(PermissionError,'quality_food_48h'):s.do(req)
             transfer.assert_not_called()
         self.assertEqual(s.revoke_audited(cap),([],0))
 

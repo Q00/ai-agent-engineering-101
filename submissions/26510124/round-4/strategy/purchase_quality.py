@@ -1,9 +1,9 @@
 """Owner's hard lot admission rules, independent of model evaluation. No market I/O."""
 import math
 
-MIN_FOOD_SECONDS = 24 * 60 * 60
+MIN_FOOD_SECONDS = 48 * 60 * 60
 QUALITY_CODES = ('quality_invalid_units','quality_grade','quality_kind_unknown',
-                 'quality_expiry_unknown','quality_clock_unverified','quality_food_24h',
+                 'quality_expiry_unknown','quality_clock_unverified','quality_food_24h','quality_food_48h',
                  'quality_quote_unverified')
 
 
@@ -34,8 +34,8 @@ def check(handoff, now):
                     return {'status':'blocked','reason':'quality_clock_unverified'}
                 remaining = expires - (market + now-local)
                 if remaining <= MIN_FOOD_SECONDS:
-                    return {'status':'rejected','reason':'quality_food_24h','remaining_seconds':remaining}
-        return {'status':'accepted','reason':'quality_ab_food_over_24h'}
+                    return {'status':'rejected','reason':'quality_food_48h','remaining_seconds':remaining}
+        return {'status':'accepted','reason':'quality_ab_food_over_48h'}
     except (KeyError, TypeError, AttributeError):
         return {'status':'blocked','reason':'quality_quote_unverified'}
 

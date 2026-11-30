@@ -48,7 +48,8 @@
     rows('plan-list',plan.targets,t=>{const n=record(t.name||t.sku,t.reason,`${t.qty}개 · 전체 비용 상한 ${money(t.max_total_credits)} 크레딧`);n.classList.add('panel','ops-card'); for(const s of t.sources||[])n.append(el('blockquote',s.excerpt),el('small','근거 '+s.id));return n;});
     const b=d.budget||{};
     const batch=d.validation_batch||{};
-    fields('budget-view',[['계획 내 예산',money(plan.budget)+' 크레딧'],['계획 당시 누적 매입',money(plan.baseline_spent)+' 크레딧'],['현재 신규 재고 상한',money(b.max_new_stock_cost_credits)+' 크레딧'],['현재 총 견적 상한',money(b.max_supply_total_credits)+' 크레딧'],['공통 규칙',batch.enabled?'새 매입 A/B등급 · 식품 잔여 24시간 초과 · 비용·하루 보관료 차감 후 예상 이익 5% · 누적 15만 크레딧 한도':'등급 A/B/C만 · null 매입 금지 · 누적 15만 크레딧 한도']]);
+    const holding=d.execution_pricing?.holding_seconds;
+    fields('budget-view',[['계획 내 예산',money(plan.budget)+' 크레딧'],['계획 당시 누적 매입',money(plan.baseline_spent)+' 크레딧'],['현재 신규 재고 상한',money(b.max_new_stock_cost_credits)+' 크레딧'],['현재 총 견적 상한',money(b.max_supply_total_credits)+' 크레딧'],['보관료 예상 기간',holding===21600?'빈 재고: 6시간 기준 1개 시험 · 입고 후 24시간 복귀':holding===86400?'일반: 24시간 기준':'현재 기준 확인 필요'],['공통 규칙',batch.enabled?'새 매입 A/B등급 · 식품 잔여 48시간 초과 · 비용·예상 보관료 차감 후 예상 이익 5% · 누적 15만 크레딧 한도':'등급 A/B/C만 · null 매입 금지 · 누적 15만 크레딧 한도']]);
     if(batch.enabled)$('budget-view').append(el('p',batch.mode==='held-skus'
       ? `${batch.reason} · 보유 ${batch.held_sku_count??'미확인'}/${batch.max_held_skus}종 (${batch.held_units??'미확인'}개) · 빈 자리 ${batch.remaining_units}종. 품목당 현재 보유 1개이며, 품절 후 최근 판매가 흑자인 품목은 다시 1개 매입할 수 있습니다. 기존 중복 재고는 판매를 계속합니다.`
       : `${batch.reason} · 최대 ${batch.max_distinct_skus}종 × 품목당 ${batch.max_units_per_sku}개 · 누적 ${batch.acquired_units??'미확인'}/${batch.max_total_acquired_units}개 · 추가 ${batch.remaining_units}개까지. 판매 후에도 한도가 초기화되지 않습니다.`, 'notice'));
