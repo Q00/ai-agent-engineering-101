@@ -131,8 +131,8 @@
   const openDays = new Set();
   const foldToggle = (id, total) => {
     const open = openDays.has(id);
-    return `<button type="button" class="fold-toggle" data-fold="${esc(id)}" aria-expanded="${open}">
-      <span>${open ? '접기' : `전체 ${number.format(total)}건`}</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>`;
+    // the panel title already says how many (영수증 34건), so the toggle is the chevron alone; the name is for screen readers
+    return `<button type="button" class="fold-toggle" data-fold="${esc(id)}" aria-expanded="${open}" aria-label="${open ? '접기' : `전체 ${number.format(total)}건 펼치기`}" title="${open ? '접기' : '전체 펼치기'}"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>`;
   };
   function receiptRows(r) {
     const seq = '#' + (r.seq ?? '—');
