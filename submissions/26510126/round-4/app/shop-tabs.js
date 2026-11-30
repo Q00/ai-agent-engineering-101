@@ -26,16 +26,22 @@
   }
   function tick() {
     const current = now();
-    let count = 0;
     for (const node of main.querySelectorAll('[data-expiry]')) {
       const seconds = +node.dataset.expiry - current;
-      count += Number(seconds > 0 && seconds < 10800);
       node.textContent = seconds <= 0 ? '만료' : remaining(seconds) + ' 남음';
       node.classList.toggle('down', seconds < 10800);
       node.classList.toggle('soon', seconds >= 10800 && seconds < 43200);
     }
-    const total = document.getElementById('expiry-count');
-    if (total) total.textContent = number.format(count);
+    // 만료 summary from the data, not the rows on screen (the 비정상 chip or a fold hides rows)
+    const units = (data.shelf || data).units;
+    if (units && document.getElementById('expiry-count')) {
+      const live = units.filter(u => u.expires_at && u.expires_at > current).sort((a, b) => a.expires_at - b.expires_at);
+      const within = h => live.filter(u => u.expires_at - current < h * 3600).length;
+      document.getElementById('expiry-count').textContent = number.format(within(3));
+      document.getElementById('expiry-12h').textContent = number.format(within(12)) + '개';
+      document.getElementById('expiry-next').textContent = live.length
+        ? `${remaining(live[0].expires_at - current)} 뒤 · ${live[0].name || live[0].sku}` : '없음';
+    }
     const timer = document.getElementById('window-countdown');
     if (timer) {
       const window = (data.buy || data).window;
@@ -47,8 +53,10 @@
     }
   }
 
-  const expiryPanel = d => `<section class="panel expiry-strip" aria-label="만료 요약">
-      <span>3시간 안 만료</span><strong class="num"><span id="expiry-count">${d.expiring}</span>개</strong></section>`;
+  // 만료 임박 (11/30, owner): the same volume as 다음 도매 창 — a headline count, then two lines under it
+  const expiryPanel = d => `<section class="panel expiry-panel" aria-label="만료 요약"><h3>만료 임박</h3>
+      <p class="shop-countdown">3시간 안 <span class="num" id="expiry-count">${d.expiring}</span>개</p>
+      <dl class="shop-kv"><div><dt>12시간 안</dt><dd id="expiry-12h"></dd></div><div><dt>가장 빠른 만료</dt><dd id="expiry-next" class="one-line"></dd></div></dl></section>`;
   function shelf(d) {
     return expiryPanel(d) + shelfUnits(d);
   }

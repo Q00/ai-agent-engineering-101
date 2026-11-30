@@ -387,6 +387,10 @@ header.app-head{flex-wrap:wrap;row-gap:0;padding-bottom:0;border-bottom:1px soli
 /* 재고 (11/30): 선반 + 매입 on one screen. The two summaries share the top row; each part gets a small heading */
 .stock-top{align-items:stretch}
 .stock-top .expiry-strip{align-items:center}
+.expiry-panel{background:var(--accent-soft)}
+.expiry-panel .shop-countdown{color:var(--accent-ink)}
+.expiry-panel .shop-kv>div{border-top-color:color-mix(in srgb,var(--accent-ink) 20%,transparent)}
+.expiry-panel dd.one-line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--font)}
 .stock-sec{margin:12px 2px 0;font-size:15px;font-weight:700;display:flex;align-items:baseline;gap:6px}
 .stock-sec .num{font-size:13px;font-weight:400;color:var(--text-mute)}
 .stock-top>.panel{padding-top:14px;padding-bottom:14px}
