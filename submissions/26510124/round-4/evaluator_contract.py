@@ -58,7 +58,7 @@ def cases(logic):
                 else:assert saved==a,'Rejected candidate cannot create an evaluation'
                 checks.append({'case':case,'passed':True})
             finally:os.chdir(prev)
-    return checks+recent_cases(logic)
+    return checks+recent_cases(logic)+food_clock_cases(logic)
 
 
 def recent_cases(logic):
@@ -112,6 +112,58 @@ def recent_cases(logic):
                     assert saved['money']==e['money']
                 else:assert saved==e
                 checks.append({'case':'recent_'+case,'passed':True})
+            finally:os.chdir(previous)
+    return checks
+
+
+def food_clock_cases(logic):
+    """Current market remaining life, not original shelf life or host wall time."""
+    from types import SimpleNamespace
+    now=100742;checks=[]
+    for case in ('61h','24h','short','24h_plus','missing_clock','future_clock','old_clock',
+                 'wrong_round','bool_clock','missing_expiry','nan_expiry','elapsed'):
+        e={'observed_at':now-10,'catalog':{},'fees':{'seller_bps':100,'seller_fixed':210},
+           'rules':{'storage_per_day_bps':1200},'money':{'gas_reserve_wei':2700,'credit_wei':1}}
+        raw={'observed_at':now-10,'ledger_observed_at':now,'restock_received_at':now,
+             'raw':{'restock':{'round':4,'now':100000},'ledger':[],
+                    'catalog':[{'sku':'x','kind':'food','list_price':5000}]}}
+        unit={'sku':'x','kind':'food','grade':'B','cost':1620,'supplied_at':100000,'expires_at':100000+61*3600}
+        q={'status':'quoted','sku':'x','qty':1,'observed_at':now,'response':{
+            'quote':'clock-test','expires_in':120,'total':1620,'goods':1620,'storage':0,'forum_fees':0,'units':[unit]}}
+        target={'sku':'x','qty':1,'min_grade':'B','max_total_credits':2000,'direct_request_count':2,
+                'pricing':{'expected_sale_price':3000,'basis':'two independent fixture inquiries'}}
+        profile={'profile':'turnover-v1','gas_credits':247,'seller_bps':100,'seller_fixed':210,'storage_bps':1200}
+        if case=='24h':unit['expires_at']=100000+86400
+        if case=='short':unit['expires_at']=100000+86399
+        if case=='24h_plus':unit['expires_at']=100000+86401
+        if case=='missing_clock':raw.pop('restock_received_at')
+        if case=='future_clock':raw['restock_received_at']=now+1
+        if case=='old_clock':raw['restock_received_at']=now-901
+        if case=='wrong_round':raw['raw']['restock']['round']=3
+        if case=='bool_clock':raw['raw']['restock']['now']=True
+        if case=='missing_expiry':unit.pop('expires_at')
+        if case=='nan_expiry':unit['expires_at']=float('nan')
+        if case=='elapsed':raw['restock_received_at']=now-10;unit['expires_at']=100000+86405
+        with tempfile.TemporaryDirectory() as tmp:
+            previous=os.getcwd();os.chdir(tmp)
+            try:
+                d=Path('state/shop');d.mkdir(parents=True)
+                for name,value in [('evidence.json',e),('evidence_raw.json',raw),('supply_quote.json',q)]:
+                    (d/name).write_text(json.dumps(value))
+                ns={};exec(compile(logic,'model_evaluator.py','exec'),ns)
+                ns['time']=SimpleNamespace(time=lambda:now)
+                before={p.name:p.read_bytes() for p in d.iterdir()}
+                out=ns['run']({'_shop_policy':{'execution_pricing':profile,'analyst_plan':{'id':'p','targets':[target]}}},None)
+                good=case in ('61h','24h_plus')
+                assert out.get('status')==('evaluated' if good else 'rejected'),(case,out)
+                saved=json.loads((d/'evidence.json').read_text())
+                assert saved['money']==e['money'],case
+                if good:
+                    item=saved['catalog']['x']
+                    assert item['shelf_seconds']==(61*3600 if case=='61h' else 86401),(case,item)
+                    assert item['estimate_basis']['holding_one_day']==195
+                else:assert before=={p.name:p.read_bytes() for p in d.iterdir()},case
+                checks.append({'case':'food_clock_'+case,'passed':True})
             finally:os.chdir(previous)
     return checks
 
