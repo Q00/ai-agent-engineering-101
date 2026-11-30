@@ -41,6 +41,49 @@ function Hash($p){ (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash }
 function RequireHash($p,$expected){
     if((Hash $p) -ne $expected){throw "File fingerprint changed: $p"}
 }
+function GetAclPlan($directory,$files){
+    $parent=Get-Acl -LiteralPath $directory
+    $raw=[Security.AccessControl.RawSecurityDescriptor]::new($parent.Sddl)
+    if($null -eq $raw.DiscretionaryAcl){throw 'Missing kit parent DACL'}
+    $expected=@()
+    foreach($ace in $raw.DiscretionaryAcl){
+        if((([int]$ace.AceFlags) -band ([int][Security.AccessControl.AceFlags]::ObjectInherit)) -eq 0){continue}
+        if($ace -isnot [Security.AccessControl.CommonAce] -or $ace.IsCallback -or
+           $ace.SecurityIdentifier.Value -in 'S-1-3-0','S-1-3-1'){
+            throw 'Unsupported file inheritance rule; review before cutover'
+        }
+        $expected+= "$($ace.AceQualifier)|$($ace.SecurityIdentifier.Value)|$($ace.AccessMask)|Inherited"
+    }
+    $shopSid=(TaskSid $Shop).Value
+    if("AccessAllowed|$shopSid|1179817|Inherited" -notin $expected -or
+       'AccessAllowed|S-1-5-32-544|2032127|Inherited' -notin $expected -or
+       'AccessAllowed|S-1-5-18|2032127|Inherited' -notin $expected -or $expected.Count -ne 4 -or
+       'AccessAllowed|S-1-3-4|1179648|Inherited' -notin $expected){
+        throw 'Kit parent does not project the reviewed Shop/Admin/SYSTEM/OWNER RIGHTS access'
+    }
+    foreach($file in $files){
+        $acl=Get-Acl -LiteralPath $file
+        $roundTrip=[Security.AccessControl.FileSecurity]::new()
+        $roundTrip.SetSecurityDescriptorBinaryForm($acl.GetSecurityDescriptorBinaryForm())
+        if($roundTrip.Sddl -cne $acl.Sddl){throw "Cannot preserve existing descriptor: $file"}
+        Write-Host "ACL dry run: $file -> preserve original owner/group/DACL and inheritance"
+    }
+    Write-Host "ACL dry run: $directory\approved_forge_broker.py -> inherit verified parent file ACEs, never copy sibling ACL"
+    return ($expected -join ';')
+}
+function AssertInheritedFileAcl($file,$plan){
+    $acl=Get-Acl -LiteralPath $file
+    $raw=[Security.AccessControl.RawSecurityDescriptor]::new($acl.Sddl)
+    if($acl.AreAccessRulesProtected -or $null -eq $raw.DiscretionaryAcl){throw "New file is not inheriting: $file"}
+    $actual=@(foreach($ace in $raw.DiscretionaryAcl){
+        if($ace -isnot [Security.AccessControl.CommonAce] -or $ace.IsCallback -or
+           $ace.AceFlags -ne [Security.AccessControl.AceFlags]::Inherited){throw "Unexpected new file ACE: $file"}
+        "$($ace.AceQualifier)|$($ace.SecurityIdentifier.Value)|$($ace.AccessMask)|Inherited"
+    })
+    if((($actual|Sort-Object) -join ';') -cne ((($plan -split ';')|Sort-Object) -join ';')){
+        throw "New file inherited ACL mismatch: $file"
+    }
+}
 foreach($p in $manifest.PSObject.Properties){
     if($p.Name -notmatch '^[A-Za-z0-9_.-]+$'){throw 'Bad manifest filename'}
     RequireHash "$stage\$($p.Name)" $p.Value
@@ -94,6 +137,7 @@ if($phase2){
         $item=Get-Item -LiteralPath $file
         if($item.Attributes -band [IO.FileAttributes]::ReparsePoint){throw "Redirected input: $file"}
     }
+    if($Mode -ne 'Rollback'){$aclPlan=GetAclPlan $kit @($kitFile,$module)}
 }
 
 if($Mode -eq 'Check'){
@@ -141,23 +185,36 @@ function ReplaceVerified($src,$dst,$old,$new,$vault){
     RequireHash $dst $old
     $acl=Get-Acl -LiteralPath $dst
     if($phase2){
-        # Same-directory rename keeps the already verified descriptor; ReplaceFile
-        # instead merges destination metadata and can normalize inherited ACEs.
-        $pending=Join-Path (Split-Path -Parent $dst) ('.aq-cutover-'+[guid]::NewGuid().ToString('N'))
+        # Preserve the original NTFS file object and descriptor. Neither a rename
+        # nor a Set-Acl call can normalize the ACL in this data-only replacement.
+        $newBytes=[IO.File]::ReadAllBytes($src)
+        $oldBytes=[IO.File]::ReadAllBytes($dst)
+        RequireStopped
+        RequireHash $dst $old
+        if((Get-Acl -LiteralPath $dst).Sddl -cne $acl.Sddl){throw "ACL changed before write: $dst"}
+        $file=[IO.File]::Open($dst,'Open','ReadWrite','None')
         try{
-            [IO.File]::Copy($src,$pending,$false)
-            SetExactFileAcl $pending $acl
-            RequireHash $pending $new
-            RequireHash $dst $old
-            RequireStopped
-            if(-not [AqCutoverFileSecurity]::MoveFileEx($pending,$dst,9)){
-                throw [ComponentModel.Win32Exception]::new([Runtime.InteropServices.Marshal]::GetLastWin32Error())
-            }
-            RequireHash $dst $new
-            if((Get-Acl -LiteralPath $dst).Sddl -cne $acl.Sddl){throw "Exact destination ACL mismatch: $dst"}
-        }finally{
-            if(Test-Path -LiteralPath $pending){[IO.File]::Delete($pending)}
-        }
+            $sha=[Security.Cryptography.SHA256]::Create()
+            try{
+                $current=[BitConverter]::ToString($sha.ComputeHash($file)).Replace('-','')
+                if($current -ne $old -or [BitConverter]::ToString($sha.ComputeHash($oldBytes)).Replace('-','') -ne $old -or
+                   [BitConverter]::ToString($sha.ComputeHash($newBytes)).Replace('-','') -ne $new){throw 'Locked file hash changed'}
+                try{
+                    $file.Position=0
+                    $file.Write($newBytes,0,$newBytes.Length)
+                    $file.SetLength($newBytes.Length)
+                    $file.Flush($true)
+                }catch{
+                    $file.Position=0
+                    $file.Write($oldBytes,0,$oldBytes.Length)
+                    $file.SetLength($oldBytes.Length)
+                    $file.Flush($true)
+                    throw
+                }
+            }finally{$sha.Dispose()}
+        }finally{$file.Dispose()}
+        RequireHash $dst $new
+        if((Get-Acl -LiteralPath $dst).Sddl -cne $acl.Sddl){throw "Exact destination ACL mismatch: $dst"}
         return
     }
     $tmp="$vault\pending-$([guid]::NewGuid().ToString('N'))"
@@ -178,13 +235,13 @@ using System.Runtime.InteropServices;
 public static class AqCutoverFileSecurity {
     [DllImport("advapi32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
     public static extern bool SetFileSecurity(string path, uint info, byte[] acl);
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    public static extern bool MoveFileEx(string source, string destination, uint flags);
 }
 '@
     }
     if((Get-Acl -LiteralPath $path).Sddl -ceq $acl.Sddl){return}
-    if(-not [AqCutoverFileSecurity]::SetFileSecurity($path,7,$acl.GetSecurityDescriptorBinaryForm())){
+    $info=[uint32]7
+    if($acl.AreAccessRulesProtected){$info=[uint32]2147483655}
+    if(-not [AqCutoverFileSecurity]::SetFileSecurity($path,$info,$acl.GetSecurityDescriptorBinaryForm())){
         throw [ComponentModel.Win32Exception]::new([Runtime.InteropServices.Marshal]::GetLastWin32Error())
     }
     if((Get-Acl -LiteralPath $path).Sddl -cne $acl.Sddl){throw "Exact file ACL mismatch: $path"}
@@ -194,7 +251,7 @@ function ApplyLog($message){
 }
 RequireStopped
 if($phase2){
-    $vault="$a\tool-forge\approved-forge-phase2-backup-r2"
+    $vault="$a\tool-forge\approved-forge-phase2-backup-r3"
     $brokerModule="$kit\approved_forge_broker.py"
     $aclTargets=@("$project\tools\.active","$project\tools\.versions","$project\tools","$project\logs",
         "$project\logs\talk.jsonl","$project\reserved_units.json","$project\policy.json","$project\logs\forge.jsonl")
@@ -230,8 +287,16 @@ if($phase2){
         $step='bytecode quarantine'
         ApplyLog $step
         Quarantine $vault
-        [IO.File]::Copy("$stage\approved_forge_broker.py",$brokerModule,$false)
-        SetExactFileAcl $brokerModule (Get-Acl -LiteralPath $module)
+        $step='create broker module with parent ACL'
+        ApplyLog $step
+        $aclPlan=GetAclPlan $kit @($kitFile,$module)
+        $stream=[IO.File]::Open($brokerModule,'CreateNew','Write','None')
+        try{
+            $raw=[IO.File]::ReadAllBytes("$stage\approved_forge_broker.py")
+            $stream.Write($raw,0,$raw.Length)
+            $stream.Flush($true)
+        }finally{$stream.Dispose()}
+        AssertInheritedFileAcl $brokerModule $aclPlan
         RequireHash $brokerModule $manifest.'approved_forge_broker.py'
         $step='replace approved_forge.py'
         ApplyLog $step
@@ -284,7 +349,7 @@ if($phase2){
         foreach($name in 'agent_kit.py','approved_forge.py'){
             $exact=[Security.AccessControl.FileSecurity]::new()
             $exact.SetSecurityDescriptorBinaryForm([IO.File]::ReadAllBytes("$vault\$name.acl"))
-            SetExactFileAcl "$kit\$name" $exact
+            if((Get-Acl -LiteralPath "$kit\$name").Sddl -cne $exact.Sddl){throw "Rollback ACL drift: $name"}
         }
         if(Test-Path -LiteralPath $brokerModule){[IO.File]::Move($brokerModule,"$vault\retired-broker.py")}
         foreach($path in $aclTargets){
