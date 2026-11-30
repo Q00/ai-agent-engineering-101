@@ -54,8 +54,8 @@ def fetch(path):
         return json.load(response)
 
 
-def eligible(baseline, stamp, catalog, stock, now):
-    if type(catalog.get("generated_at")) is not int or not 0 <= now - catalog["generated_at"] <= 180:
+def eligible(baseline, stamp, catalog, stock, now, *, max_catalog_age=180):
+    if type(catalog.get("generated_at")) is not int or not 0 <= now - catalog["generated_at"] <= max_catalog_age:
         raise ValueError("stale catalog")
     totals = Counter()
     rows = {}
@@ -101,7 +101,8 @@ def body(rows, now, refresh):
 
 def confirmed(slot, text):
     digest = hashlib.sha256(" ".join(unicodedata.normalize("NFKC", text).casefold().split()).encode()).hexdigest()
-    with sqlite3.connect((slot / "attempts.sqlite3").as_uri() + "?mode=ro", uri=True, timeout=2) as db:
+    from contextlib import closing
+    with closing(sqlite3.connect((slot / "attempts.sqlite3").as_uri() + "?mode=ro", uri=True, timeout=2)) as db:
         row = db.execute("SELECT attempted,post_id FROM promo_forum WHERE digest=?", (digest,)).fetchone()
     if not row or row[1] is None:
         return None
