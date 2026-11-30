@@ -74,6 +74,14 @@ def preserve_ledger(before, path):
 
 # These are observation/expiry failures, not evidence that a SKU is unprofitable.
 RETRYABLE_EVALUATIONS = frozenset(('stale_snapshot', 'quote_expired', 'invalid_market_clock'))
+# The wholesale card: "the units drawn for you", one quote per 10 s. Each quote is a different
+# lot (grade, expiry, price), so these rejections describe that lot, not the SKU.
+LOT_REJECTIONS = frozenset(('over_max_total', 'nonpositive_profit', 'insufficient_profit',
+                            'grade_below_minimum', 'food_shelf', 'no_same_grade_public_sale'))
+# Legacy modes: 3 quotes / 6 attempts per window. held-skus draws more lots inside the same
+# market limits (180 s window, 10 s spacing): the 2026-11-30 ledger shows same-grade rice lots
+# from 8,165 to 13,570 while this shop saw one rice quote in 30 hours.
+WINDOW_QUOTES = {'legacy': (3, 6, 1), 'held-skus': (8, 12, 3)}   # valid quotes, attempts, per SKU
 
 
 def finish_observation(root, before, started, finished):
@@ -380,15 +388,21 @@ class ShopFlow:
         # Window identity is in market time, so small clock-offset refreshes cannot reset the cap.
         window = str(round(timing['opens_at_local'] - timing['local_minus_market_seconds']))
         attempts=[q for q in state['quotes'] if q['window']==window]
-        if len(attempts)>=6:return {'wait':60,'reason':'Six total attempts in this window including rate limits'}
+        held=batch.get('mode')=='held-skus'
+        valid_cap,attempt_cap,sku_cap=WINDOW_QUOTES['held-skus' if held else 'legacy']
+        if len(attempts)>=attempt_cap:
+            return {'wait':60,'reason':('Six' if attempt_cap==6 else str(attempt_cap))+' total attempts in this window including rate limits'}
         used = [q['sku'] for q in attempts if q.get('status')!='rate_limited']
-        if len(used) >= 3: return {'wait': 60, 'reason': 'Three quote attempts in this window; no uncontrolled polling.'}
+        if len(used) >= valid_cap:
+            return {'wait': 60, 'reason': ('Three' if valid_cap==3 else str(valid_cap))+' quote attempts in this window; no uncontrolled polling.'}
         rejected={sku for sku,row in state.get('rejections',{}).items() if 0<=now-row['at']<3600
                   and row.get('reason') not in RETRYABLE_EVALUATIONS
                   and not self.revised_plan(row,analyst)
-                  and not (batch.get('enabled') and row.get('window')!=window)}
+                  and not (batch.get('enabled') and row.get('window')!=window)
+                  # Another lot of the same SKU may still qualify within this window.
+                  and not (held and row.get('reason') in LOT_REJECTIONS)}
         candidates = [c for c in context.get('quote_candidates', [])
-                      if c['sku'] not in used and c['sku'] not in rejected and c['sku'] not in exclude]
+                      if used.count(c['sku'])<sku_cap and c['sku'] not in rejected and c['sku'] not in exclude]
         if not candidates: return {'wait':60,'reason':'No untried eligible plan target; respect rejected-SKU cooldown'}
         if batch.get('mode')=='held-skus':
             # A window allows three quotes. Give unexamined plan SKUs their turn
@@ -398,7 +412,9 @@ class ShopFlow:
                 if attempt['window']!=window and attempt.get('status')!='rate_limited':
                     sku=attempt['sku']
                     latest_attempt[sku]=max(attempt['at'],latest_attempt.get(sku,0))
-            candidates.sort(key=lambda item: latest_attempt.get(item['sku'],0))
+            # Within the window, SKUs drawn less often go first; a SKU is never re-quoted
+            # back to back because the caller excludes the lot it has just rejected.
+            candidates.sort(key=lambda item: (used.count(item['sku']),latest_attempt.get(item['sku'],0)))
         return {'step': 'quote', 'action': 'shop_supply_quote', 'args': {'sku': candidates[0]['sku']},
                 'window': window, 'deadline':timing.get('closes_at_local', now+timing.get('seconds_until_close',180)), 'reason': 'Unpriced verified demand: get one no-payment quote despite zero pre-evaluation payable budget.'}
 
@@ -410,8 +426,8 @@ class ShopFlow:
         if 'wait' in plan: return PurchaseRepair.sleep(plan['wait'], plan['reason'])
         tool = toolbox.tools.get(plan['action'])
         if not tool or (plan['action'] != 'shop_purchase' and tool['perm'].get('wallet')): return None
-        if len(state['calls']) >= 12:
-            return PurchaseRepair.sleep(60, 'Flow model budget: at most twelve turns per five minutes')
+        if len(state['calls']) >= 24:
+            return PurchaseRepair.sleep(60, 'Flow model budget: at most twenty-four turns per five minutes')
         health = getattr(model, 'health', {})
         if health.get('retry_after', 0) > now:
             return PurchaseRepair.sleep(health['retry_after'] - now + 1, 'Model cooldown; flow call not consumed')

@@ -142,6 +142,37 @@ class FlowTests(unittest.TestCase):
         self.assertIn('Six total',restarted.plan(c,self.prep,state,2018)['reason'])
         self.assertFalse((self.root/'state').exists(),'Pacing cannot mutate financial state')
 
+    def test_held_skus_mode_draws_more_lots_per_window_within_market_pacing(self):
+        c=context(2000);c['validation_batch']={'enabled':True,'mode':'held-skus','status':'acquiring'}
+        window=str(1600-742)
+        def state(quotes,rejections=None):
+            return {'calls':[],'quotes':[{'at':1990+i,'window':window,'sku':sku,'status':status}
+                                         for i,(sku,status) in enumerate(quotes)],'rejections':rejections or {}}
+        plan=lambda st,**kw:self.flow.next_quote(c,st,2000,**kw)
+        # A SKU whose lot was rejected in this window may be drawn again, least-drawn SKU first.
+        rejected={'eggs':{'at':1995,'reason':'over_max_total','plan_id':None,'window':window}}
+        self.assertEqual(plan(state([('eggs','quoted')],rejected))['args']['sku'],'rice')
+        self.assertEqual(plan(state([('eggs','quoted'),('rice','quoted')],rejected))['args']['sku'],'eggs')
+        # Never the lot just rejected, back to back.
+        self.assertEqual(plan(state([('eggs','quoted'),('rice','quoted')],rejected),exclude={'eggs'})['args']['sku'],'rice')
+        # A rejection that is about the SKU itself still waits out the window.
+        other={'eggs':{'at':1995,'reason':'invalid_plan_price','plan_id':None,'window':window}}
+        self.assertEqual(plan(state([('eggs','quoted'),('rice','quoted')],other))['args']['sku'],'rice')
+        # Three lots per SKU, eight valid quotes and twelve attempts per window.
+        self.assertEqual(plan(state([('eggs','quoted')]*3+[('rice','quoted')]*2))['args']['sku'],'rice')
+        self.assertIn('No untried',plan(state([('eggs','quoted')]*3+[('rice','quoted')]*3))['reason'])
+        c['quote_candidates']=[{'sku':k} for k in 'abcd']
+        self.assertEqual(plan(state([(k,'quoted') for k in 'abcdabc']))['args']['sku'],'d')
+        self.assertIn('8 quote attempts',plan(state([(k,'quoted') for k in 'abcdabcd']))['reason'])
+        self.assertIn('12 total',plan(state([('a','rate_limited')]*12))['reason'])
+        # Market pacing is untouched: the 11-second spacing still applies between draws.
+        st=state([('a','quoted')]);st['quote_not_before']=2007
+        self.assertEqual(plan(st)['wait'],7)
+        # Legacy modes keep three quotes and one lot per SKU.
+        c['validation_batch']={'enabled':True,'status':'acquiring'}
+        self.assertIn('Three quote',plan(state([(k,'quoted') for k in 'abc']))['reason'])
+        self.assertEqual(plan(state([('a','quoted')]))['args']['sku'],'b')
+
     def test_complete_ledger_preserved_separately_and_recent_page_cannot_claim_completeness(self):
         before={'observed_at':1900,'reconciliation':{'ledger_complete':True},
                 'raw':{'ledger':[{'seq':i,'data':{}} for i in range(1,1001)]}}
