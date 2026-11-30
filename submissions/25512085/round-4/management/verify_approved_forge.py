@@ -98,6 +98,62 @@ class Checks(unittest.TestCase):
         self.assertEqual(gate.execute({"approved_request_id": "a"*32, "approval_digest": "b"*64})["status"],
                          "approved_forge_disabled")
 
+    def test_non_a2a_replacement_and_restore(self):
+        if self.kit_dir is None:
+            self.skipTest("Aquarium runtime dependencies not supplied")
+        sys.path.insert(1, str(self.kit_dir))
+        from tool_versions import read_version
+        for pinned in (False, True):
+            with self.subTest(pinned=pinned), tempfile.TemporaryDirectory() as td:
+                root = Path(td).resolve()
+                (root / ".approved-forge-clone").touch()
+                (root / "switch.json").write_bytes(b'{"enabled":true}')
+                for sub in ("inbox", "approvals", "requests", "results", "logs", "tools/.active",
+                            "tools/.versions"):
+                    (root / sub).mkdir(parents=True, exist_ok=True)
+                srv = broker.Broker(root, lambda: True, lambda p: {
+                    "passed": True, "paid": 0, "bundle_sha": p.bundle_sha}, clock=lambda: NOW)
+                tool = "example_stock"
+                def bundle(ver):
+                    return {"permission.yml": f"name: {tool}\npermission:\n  handles: []\nversion: {ver}\n".encode(),
+                            "logic.py": b"def run(args, kit): return None\n",
+                            "test.py": b"def test(run, kit): return {'passed': True}\n"}
+                oldfiles = bundle(1)
+                hashes = {k: f.digest(v) for k, v in oldfiles.items()}
+                base = f.digest(f.canonical({"name": tool, "version": 1, "sha256": hashes}))
+                old = root / f"tools/.versions/{tool}/{base}" if pinned else root / "tools" / tool
+                old.mkdir(parents=True)
+                for k, v in oldfiles.items():
+                    (old / k).write_bytes(v)
+                (old / "forge.json").write_bytes(f.canonical({"tool": tool, "version": 1, "sha256": hashes}))
+                pointer = root / "tools/.active" / f"{tool}.json"
+                previous = f.canonical({"schema": 1, "name": tool, "version": 1, "bundle_sha": base})
+                if pinned:
+                    pointer.write_bytes(previous)
+                req = "1" * 32
+                inbox = root / "inbox" / req
+                inbox.mkdir()
+                files = bundle(2)
+                for k, v in files.items():
+                    (inbox / k).write_bytes(v)
+                evidence = {"replay_turns": 300, "real_utterances": True, "wrong_issuances": 0, "fixture": True}
+                meta = dict(self.meta, request_id=req, tool=tool, version=2, base_bundle_sha=base,
+                            sha256={k: f.digest(v) for k, v in files.items()},
+                            review_sha=f.digest(f.canonical(evidence)))
+                pack = f.validate(meta, files, NOW)
+                self.assertFalse(srv._base(f.validate({**meta, "base_bundle_sha": "0" * 64}, files, NOW))[0])
+                same = f.validate({**meta, "version": 1, "base_bundle_sha": None}, files, NOW)
+                self.assertFalse(srv._base(same)[0])
+                self.assertEqual(srv.approve(req, meta, evidence, reviewed_bundle=pack.bundle_sha), pack)
+                self.assertTrue(srv.submit(pack)["ok"])
+                self.assertEqual(srv.tick(req), "published")
+                self.assertEqual(read_version(srv.tools, tool).bundle_sha, pack.bundle_sha)
+                self.assertEqual(srv.tick(req), "duplicate_or_reconcile")
+                (root / "switch.json").write_bytes(b'{"enabled":false}')
+                srv.rollback_new_pilot(req, pack.bundle_sha)
+                self.assertEqual(read_version(srv.tools, tool).bundle_sha, base)
+                self.assertEqual(pointer.read_bytes() if pointer.exists() else None, previous if pinned else None)
+
     def test_shop_adapter_idle_inputs(self):
         if self.kit_dir is None:
             self.skipTest("Aquarium runtime dependencies not supplied")
@@ -313,7 +369,7 @@ class Checks(unittest.TestCase):
             by_id = getattr(self, "request_id_cutover", False)
             def complete(messages):
                 model_inputs.extend(m["content"] for m in messages
-                                    if m["content"].startswith(("Approved forge reference", "Submit the approved supply_batch")))
+                                    if m["content"].startswith(("Approved forge reference", "Submit the approved ")))
                 args = {"approved_request": request} if by_id else options
                 return json.dumps({"action": "forge_tool", "args": args})
             model = SimpleNamespace(complete=complete)
@@ -620,15 +676,25 @@ class Checks(unittest.TestCase):
                             except ValueError:
                                 continue
                             if (isinstance(row, dict) and row.get("handler_tool") == "sales_handler"
+                                    and (self.talk_cutoff is None or row.get("ts", 0) <= self.talk_cutoff)
                                     and isinstance(row.get("text"), str) and row["text"].strip()):
                                 utterances.append(row["text"])
                     self.assertEqual(len(utterances), 300)
                     boxes = []
+                    replacements = getattr(self, "replacement_pack", None)
+                    pilot_tools = [(f.PILOT, 1, self.files)]
+                    if replacements:
+                        fixture_hashes = json.loads((replacements / "verification.json").read_bytes())["sha256"]
+                        pilot_tools = []
+                        for name, ver in (("supply_stock", 8), ("supply_batch", 2)):
+                            files = {leaf: (replacements / name / leaf).read_bytes() for leaf in f.FILES}
+                            self.assertEqual({k: f.digest(v) for k, v in files.items()}, fixture_hashes[name])
+                            pilot_tools.append((name, ver, files))
                     for with_pilot in (False, True):
                         root = Path(d) / f"replay-{int(with_pilot)}"
                         (root / "logs").mkdir(parents=True)
                         for name, ver, files in [("sales_handler", snap.version, snap.as_bytes())] + (
-                                [(f.PILOT, 1, self.files)] if with_pilot else []):
+                                pilot_tools if with_pilot else []):
                             target = root / "tools" / name
                             target.mkdir(parents=True)
                             for fname, raw in files.items():
@@ -639,11 +705,15 @@ class Checks(unittest.TestCase):
                         tb = kit.Toolbox(root, {}, rescan_interval=0)
                         tb.load()
                         self.assertEqual(tb.handler("a2a"), "sales_handler")
-                        self.assertEqual(f.PILOT in tb.names(), with_pilot)
-                        if with_pilot:
-                            self.assertEqual(tb.activation[f.PILOT]["bundle_sha"], self.pack.bundle_sha)
+                        for name, ver, files in pilot_tools:
+                            self.assertEqual(name in tb.names(), with_pilot)
+                            if with_pilot:
+                                expected = f.digest(f.canonical({"name": name, "version": ver,
+                                    "sha256": {k: f.digest(v) for k, v in files.items()}}))
+                                self.assertEqual(tb.activation[name]["bundle_sha"], expected)
                         boxes.append(tb)
                     signed = 0
+                    issued_units = []
                     for turn, text in enumerate(utterances, 1):
                         kwargs = dict(current=current, fixture=fixture, text=text)
                         a = sample(before.agent_app, False, toolbox=boxes[0], **kwargs)
@@ -651,11 +721,16 @@ class Checks(unittest.TestCase):
                         self.assertTrue(a == b, f"live utterance differential failed at turn {turn}")
                         self.assertTrue(b and b[0][0] == "handler", f"missing handler at turn {turn}")
                         signed += sum(len(row[1]) for row in b if row[0] == "signed")
+                        if replacements:
+                            issued_units.extend((turn, p.get("unit"), p.get("claim"), p.get("price"))
+                                                for row in b if row[0] == "signed" for p in row[1])
                     print(json.dumps({"real_utterances": True, "replay_turns": 300,
                                       "matched_turns": 300, "fixture_signed": signed,
                                       "supply_batch_calls": 0, "actual_paid": 0,
                                       "wrong_issuances": None, "sales_sha": snap.sha,
-                                      "bundle_sha": self.pack.bundle_sha}), flush=True)
+                                      "bundle_sha": self.pack.bundle_sha if not replacements else None,
+                                      "other_tool_calls": 0,
+                                      "fixture_issuances": issued_units if replacements else None}), flush=True)
 
                 # Interleave at the exact pointer commit: a new A2A has entered
                 # the real executor and publish completes before its first reply.
@@ -712,6 +787,8 @@ def main():
     parser.add_argument("--sales-sha")
     parser.add_argument("--diagnostic-cutover", action="store_true")
     parser.add_argument("--request-id-cutover", action="store_true")
+    parser.add_argument("--replacement-pack", type=Path)
+    parser.add_argument("--talk-cutoff", type=int)
     args = parser.parse_args()
     Checks.supply, Checks.supply_stock = args.supply.resolve(), args.supply_stock.resolve()
     Checks.kit_dir = args.kit_dir
@@ -719,6 +796,7 @@ def main():
     Checks.real_talk = args.real_talk
     Checks.diagnostic_cutover = args.diagnostic_cutover
     Checks.request_id_cutover = args.request_id_cutover
+    Checks.replacement_pack, Checks.talk_cutoff = args.replacement_pack, args.talk_cutoff
     Checks.sales_pin = (args.sales_version, args.sales_sha)
     if args.real_talk and (not args.sales_project or not args.sales_version or not args.sales_sha
                            or not f.SHA.fullmatch(args.sales_sha)):

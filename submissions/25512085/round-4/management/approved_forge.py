@@ -11,6 +11,8 @@ PILOT = "supply_batch"
 FILES = ("permission.yml", "logic.py", "test.py")
 SHA = re.compile(r"[0-9a-f]{64}")
 RID = re.compile(r"[0-9a-f]{32}")
+TOOL = re.compile(r"[a-z][a-z0-9_]{1,40}")
+RESERVED = {"sales_handler", "forge_tool", "read_tool", "reply", "write_note", "sleep"}
 
 
 def digest(raw):
@@ -142,20 +144,25 @@ class Package:
     expires_at: int
     bundle_sha: str
     files: tuple
+    tool: str
+    version: int
+    base_bundle_sha: str | None
 
 
-def validate(meta, files, now, *, allowed_tool=PILOT):
+def validate(meta, files, now, *, allowed_tool=None):
     """The caller must read from an operations-only, authenticated source."""
     expected = {"schema", "request_id", "tool", "expires_at", "base_bundle_sha",
                 "version", "sha256", "review_sha"}
     if not isinstance(meta, dict) or set(meta) != expected:
         raise ValueError("approval schema")
     request = meta["request_id"]
+    tool, ver, base = meta["tool"], meta["version"], meta["base_bundle_sha"]
     if (type(meta["schema"]) is not int or meta["schema"] != 1 or not isinstance(request, str)
-            or not RID.fullmatch(request) or meta["tool"] != allowed_tool
-            or not isinstance(allowed_tool, str) or not re.fullmatch(r"[a-z][a-z0-9_]{1,40}", allowed_tool)
-            or meta["base_bundle_sha"] is not None
-            or type(meta["version"]) is not int or meta["version"] != 1
+            or not RID.fullmatch(request) or not isinstance(tool, str) or not TOOL.fullmatch(tool)
+            or tool in RESERVED or (allowed_tool is not None and tool != allowed_tool)
+            or type(ver) is not int or not 1 <= ver <= 2**31 - 1
+            or (base is None and ver != 1)
+            or (base is not None and (not isinstance(base, str) or not SHA.fullmatch(base) or ver < 2))
             or type(meta["expires_at"]) is not int or not now < meta["expires_at"]
             or not isinstance(meta["review_sha"], str) or not SHA.fullmatch(meta["review_sha"])):
         raise ValueError("approval scope")
@@ -167,9 +174,26 @@ def validate(meta, files, now, *, allowed_tool=PILOT):
     hashes = {f: digest(files[f]) for f in FILES}
     if hashes != meta["sha256"]:
         raise ValueError("approval hash mismatch")
-    bundle = {"name": allowed_tool, "version": 1, "sha256": hashes}
+    bundle = {"name": tool, "version": ver, "sha256": hashes}
     return Package(request, digest(canonical(meta)), meta["expires_at"],
-                   digest(canonical(bundle)), tuple(files[f] for f in FILES))
+                   digest(canonical(bundle)), tuple(files[f] for f in FILES), tool, ver, base)
+
+
+def non_a2a(pack, parser):
+    parsed = parser(pack.files[0].decode("utf-8"))
+    if (not isinstance(parsed, dict) or parsed.get("name") != pack.tool
+            or type(parsed.get("version")) is not int or parsed["version"] != pack.version
+            or not isinstance(parsed.get("permission"), dict)):
+        raise ValueError("invalid tool permission metadata")
+    perm = parsed["permission"]
+    handles = perm.get("handles", [])
+    if not isinstance(handles, list) or any(not isinstance(kind, str) for kind in handles):
+        raise ValueError("invalid handles")
+    if any(kind.strip().casefold() == "a2a" for kind in handles):
+        raise ValueError("A2A tools must use the existing deployment path")
+    if perm.get("exec"):
+        raise ValueError("forbidden exec permission")
+    return pack
 
 
 def quiet(busy, last_quiet, reservations, restock, now):
@@ -205,7 +229,7 @@ class ApprovedForge:
         if not offer or offer["approved_request_id"] in self.delivered_requests:
             return None
         args = {"approved_request": offer["approved_request_id"]}
-        return ("Submit the approved supply_batch package now with exactly this JSON move: "
+        return ("Submit the approved tool package now with exactly this JSON move: "
                 + json.dumps({"action": "forge_tool", "args": args}, sort_keys=True)
                 + ". Do not send any source, files, digest, or other tool proposal.")
 

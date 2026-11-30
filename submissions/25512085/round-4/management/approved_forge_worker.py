@@ -2,10 +2,11 @@
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
-import tempfile
 import time
+from uuid import uuid4
 
 from approved_forge import FILES, PILOT, RID, bounded_json, canonical, digest, quiet, validate
 from approved_forge_broker import Broker, create, read, under
@@ -46,12 +47,26 @@ def kernel():
 def checked(source, clock=time.time):
     meta = json.loads(read(under(source, "approval.json"), 8192))
     evidence = json.loads(read(under(source, "review.json"), 8192))
-    if meta.get("sha256") != PILOT_SHA or digest(canonical(evidence)) != meta.get("review_sha"):
-        raise ValueError("review or pilot fingerprint mismatch")
+    if digest(canonical(evidence)) != meta.get("review_sha"):
+        raise ValueError("review fingerprint mismatch")
     pack = validate(meta, {name: read(under(source, name)) for name in FILES}, clock())
     if source.name != pack.request_id:
         raise ValueError("review request path mismatch")
     return meta, evidence, pack
+
+
+def dependencies(evidence):
+    from tool_versions import read_version
+    pinned = evidence.get("sandbox_dependencies", {})
+    if not isinstance(pinned, dict) or set(pinned) - {"supply_stock"}:
+        raise ValueError("unsupported sandbox dependency")
+    files = {}
+    for name, expected in pinned.items():
+        snap = read_version(PROJECT / "tools", name)
+        if snap.bundle_sha != expected:
+            raise ValueError("sandbox dependency not active")
+        files[name] = snap.as_bytes()["logic.py"]
+    return files
 
 
 def local_inputs():
@@ -76,33 +91,40 @@ def gate():
 
 
 def sandbox(pack):
-    meta, _, pinned = checked(under(ROOT, "approvals", pack.request_id))
+    meta, evidence, pinned = checked(under(ROOT, "approvals", pack.request_id))
     if pinned != pack:
         return {}
     # Input and writable work dirs are fixed ACL templates and isolated from the
     # pointer store. Runs are serialized by the single supervised task.
     job = under(ROOT, "job")
-    inp, work = under(job, "input"), under(job, "work")
-    if (work / "report.json").exists():
-        with tempfile.TemporaryDirectory(dir=ROOT / "diagnostics") as tmp:
-            (work / "report.json").rename(Path(tmp) / "report.json")
-    for name, raw in zip(FILES, pack.files):
-        path = under(inp, name)
-        if not path.exists():
-            create(path, raw)
-        elif read(path) != raw:
-            raise ValueError("sandbox input changed")
-    dispatch = under(inp, "dispatch.json")
-    if dispatch.exists():
-        dispatch.unlink()
-    create(dispatch, canonical({"approval": meta, "bundle_sha": pack.bundle_sha,
-                                "validated_at": time.time()}))
-    with open("NUL", "rb") as no_input, tempfile.TemporaryFile(dir=ROOT / "diagnostics") as output:
-        status = kernel().run(RUNTIME, work, RUNTIME / "approved_forge_fixture_runner.py",
-                              [str(job)], "S-1-5-19", (no_input, output))
-    if status != {"exit": 0, "appcontainer": True, "capabilities": 0, "job_active_process_limit": 1}:
-        return {}
-    return bounded_json(work / "report.json", 8192)
+    run_id = uuid4().hex
+    inp, work = under(job, "input", run_id), under(job, "work", run_id)
+    supplied = dependencies(evidence)
+    if pack.tool == PILOT and pack.version == 1:
+        supplied["supply_stock"] = read(under(job, "work", "tools", "supply_stock", "logic.py"))
+    inp.mkdir()
+    work.mkdir()
+    try:
+        create(under(work, "policy.json"), b'{"allow_restock":false}')
+        for name, data in supplied.items():
+            path = under(work, "tools", name, "logic.py")
+            path.parent.mkdir(parents=True)
+            create(path, data)
+        for name, raw in zip(FILES, pack.files):
+            create(under(inp, name), raw)
+        create(under(inp, "dispatch.json"), canonical({"approval": meta, "bundle_sha": pack.bundle_sha,
+                                                      "validated_at": time.time()}))
+        log = under(ROOT, "diagnostics", f"test-{pack.request_id}-{run_id}.log")
+        with open("NUL", "rb") as no_input, log.open("xb") as output:
+            status = kernel().run(RUNTIME, work, RUNTIME / "approved_forge_fixture_runner.py",
+                                  [str(job), run_id], "S-1-5-19", (no_input, output))
+        if status != {"exit": 0, "appcontainer": True, "capabilities": 0, "job_active_process_limit": 1}:
+            return {}
+        report = bounded_json(under(work, "report.json"), 8192)
+        return report if dependencies(evidence) == {k: supplied[k] for k in evidence.get("sandbox_dependencies", {})} else {}
+    finally:
+        shutil.rmtree(inp)
+        shutil.rmtree(work)
 
 
 def step(service):
@@ -114,6 +136,7 @@ def step(service):
             continue
         try:
             meta, evidence, pack = checked(under(service.inbox, src.name))
+            dependencies(evidence)
             service.approve(pack.request_id, meta, evidence, reviewed_bundle=pack.bundle_sha)
         except (OSError, ValueError, TypeError, KeyError):
             continue

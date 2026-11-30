@@ -9,6 +9,7 @@ BASE = "95cf7adef0631d2b855e1a429ac529be4509477a2d4fa8311da2d2adf0646d91"
 DISABLED_BASE = "96c43d6b009a59de4284528bcd00bf255164261523906f6a1f15a5e817301581"
 ACTIVE_BASE = "98e75e81daa34e7a8c836db8a1ab3d0959f0e76af6805dcb9e710936a1bd14be"
 DIAGNOSTIC_BASE = "f8e1498e11db4338c68f469f699fede348c7c9e63cd4c3c724b108a6b5e8f8ca"
+REQUEST_ID_BASE = "b690454a17236008ce6284f1f628fb48acfa7b41fc101f0cad319744138f8cbf"
 GUIDANCE = (
     "간판·포럼 홍보·정산 조회는 하지 않는다. 손님 예외 응대와 사입 판단에 집중한다.\n"
     "도구 제작은 키트가 제시한 승인 ID·해시 그대로만 forge_tool로 호출한다. 임의 forge는 금지한다.\n"
@@ -19,7 +20,7 @@ GUIDANCE = (
 
 def build(source):
     fingerprint = hashlib.sha256(source).hexdigest()
-    if fingerprint not in (BASE, DISABLED_BASE, ACTIVE_BASE, DIAGNOSTIC_BASE):
+    if fingerprint not in (BASE, DISABLED_BASE, ACTIVE_BASE, DIAGNOSTIC_BASE, REQUEST_ID_BASE):
         raise ValueError("live kit baseline changed")
     nl = b"\r\n" if b"\r\n" in source else b"\n"
 
@@ -29,6 +30,10 @@ def build(source):
         if source.count(old) != 1:
             raise ValueError("unexpected kit anchor")
         source = source.replace(old, new, 1)
+
+    if fingerprint == REQUEST_ID_BASE:
+        compile(source, "agent_kit.py", "exec")
+        return source
 
     if fingerprint == DIAGNOSTIC_BASE:
         edit('        if {"approved_request_id", "approval_digest"} & args.keys():\n',
@@ -105,6 +110,8 @@ if __name__ == "__main__":
     fingerprint = hashlib.sha256(baseline).hexdigest()
     cutover = ("approved-forge-diagnostics-cutover.ps1" if fingerprint in (ACTIVE_BASE, DIAGNOSTIC_BASE)
                else "approved-forge-cutover.ps1")
+    if fingerprint == REQUEST_ID_BASE:
+        cutover = "approved-forge-multitool-cutover.ps1"
     target.mkdir()
     for name, data in (("agent_kit.py", candidate), ("agent_kit.before.py", base.read_bytes()),
                        ("agent.goal.append.txt", GUIDANCE.encode())):
@@ -115,6 +122,7 @@ if __name__ == "__main__":
                  "check-approved-forge-acl.ps1", "approved_forge_worker_clone.py",
                  "approved_forge_worker.py", "approved-forge-install.ps1", "approved-forge-ops.ps1",
                  "dryrun.ps1", "restore-pointer.ps1", "switch-on.ps1", "switch-off.ps1",
+                 "stage_approved_replacements.py",
                  "approved-forge-switch.default.json", cutover):
         shutil.copyfile(Path(__file__).with_name(name),
                         target / ("cutover.ps1" if name == cutover else name))

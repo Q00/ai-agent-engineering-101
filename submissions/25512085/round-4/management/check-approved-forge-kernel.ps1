@@ -1,5 +1,8 @@
 # Isolated experiment only: unique clone task, never use the Shop task or files for execution.
-param([Parameter(Mandatory=$true)][string]$Stage,[switch]$WorkerRoundTrip)
+param([Parameter(Mandatory=$true)][string]$Stage,[switch]$WorkerRoundTrip,
+      [ValidateSet('supply_stock','supply_batch')][string]$ReplacementTool)
+$replacement=[bool]$ReplacementTool
+if($replacement -and $WorkerRoundTrip){throw 'Select only one fixture mode'}
 $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
 $a='C:\ProgramData\AquariumMarketApproval'
@@ -47,10 +50,12 @@ if($WorkerRoundTrip){
         throw 'permission parser changed; review before reuse'
     }
 }
+$candidate=if($replacement){"$Stage\replacement\$ReplacementTool"}else{"$Stage\supply_batch"}
 foreach($n in 'logic.py','test.py','permission.yml'){
-    Copy-Item -LiteralPath "$Stage\supply_batch\$n" -Destination "$job\input"
+    Copy-Item -LiteralPath "$candidate\$n" -Destination "$job\input"
 }
-Copy-Item -LiteralPath "$a\project\tools\supply_stock\logic.py" -Destination "$job\work\tools\supply_stock"
+$baseStock=if($replacement){"$Stage\replacement\supply_stock\logic.py"}else{"$a\project\tools\supply_stock\logic.py"}
+Copy-Item -LiteralPath $baseStock -Destination "$job\work\tools\supply_stock"
 [IO.File]::WriteAllText("$job\work\policy.json",'{"allow_restock":false}',[Text.Encoding]::ASCII)
 [IO.File]::WriteAllText("$job\private-control",'fixture, not a secret',[Text.Encoding]::ASCII)
 $listener=[Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,0)
@@ -72,9 +77,15 @@ from approved_forge import canonical,validate
 sys.path.insert(0,r'$Stage')
 from verify_approved_forge import APPROVED
 p=Path(r'$job')/'input'; now=int(time.time())
+name='$ReplacementTool' or 'supply_batch'
+version,base=1,None
+if '$ReplacementTool':
+    APPROVED=json.loads((Path(r'$Stage')/'replacement'/'verification.json').read_bytes())['sha256'][name]
+    version,base={'supply_stock':(8,'46a79f968271b4c84d0f741f836d9ad741e1a60125e42e02ed290c24cf6d3dbb'),
+                  'supply_batch':(2,'3e58d61762e260e17f40c9b678dd623dc61d37d98948ff8284a0bedbbc625c45')}[name]
 files={f:(p/f).read_bytes() for f in APPROVED}
-meta=dict(schema=1,request_id='$id',tool='supply_batch',expires_at=now+600,base_bundle_sha=None,
-          version=1,sha256=APPROVED,review_sha='0'*64)
+meta=dict(schema=1,request_id='$id',tool=name,expires_at=now+600,base_bundle_sha=base,
+          version=version,sha256=APPROVED,review_sha='0'*64)
 pack=validate(meta,files,now)
 with (p/'dispatch.json').open('xb') as f:
     f.write(canonical(dict(approval=meta,bundle_sha=pack.bundle_sha,validated_at=now,kernel_probes=True,
@@ -193,7 +204,8 @@ if($LASTEXITCODE -ne 0 -or $app -notmatch '^S-1-15-2-(\d+-){6}\d+$'){throw 'clon
     }
     $fixture=Get-Content "$job\work\report.json" -Raw|ConvertFrom-Json
     $dispatch=Get-Content "$job\input\dispatch.json" -Raw|ConvertFrom-Json
-    if($listener.Pending() -or -not $fixture.passed -or $fixture.paid -ne 0 -or $fixture.bundle_sha -ne $dispatch.bundle_sha -or @($fixture.cases).Count -ne 9){
+    $expectedCases=if($ReplacementTool -eq 'supply_stock'){0}else{9}
+    if($listener.Pending() -or -not $fixture.passed -or $fixture.paid -ne 0 -or $fixture.bundle_sha -ne $dispatch.bundle_sha -or @($fixture.cases).Count -ne $expectedCases){
         throw 'Test digest or result mismatch'
     }
     $fixture|ConvertTo-Json -Compress

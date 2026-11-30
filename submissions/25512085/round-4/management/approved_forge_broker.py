@@ -10,7 +10,7 @@ import shutil
 import time
 from uuid import uuid4
 
-from approved_forge import FILES, PILOT, RID, SHA, canonical, digest, switch_enabled, validate
+from approved_forge import FILES, PILOT, RID, SHA, TOOL, canonical, digest, non_a2a, switch_enabled, validate
 
 
 def under(root, *names):
@@ -123,20 +123,34 @@ class Broker:
             # Use the same parser as Toolbox._refresh; do not maintain a second YAML dialect.
             from forge_runner import parse_permission
             parser = parse_permission
-        parsed = parser(files["permission.yml"].decode("utf-8"))
-        if (not isinstance(parsed, dict) or parsed.get("name") != PILOT
-                or type(parsed.get("version")) is not int or parsed["version"] != 1
-                or not isinstance(parsed.get("permission"), dict)):
-            raise ValueError("invalid pilot permission metadata")
-        perm = parsed["permission"]
+        return non_a2a(pack, parser)
+
+    def _pointer(self, tool):
+        return under(self.tools, ".active", f"{tool}.json")
+
+    def _pointer_bytes(self, tool):
+        try:
+            return read(self._pointer(tool), 4096)
+        except FileNotFoundError:
+            return None
+
+    def _base(self, pack):
+        from tool_versions import read_version
+        raw = self._pointer_bytes(pack.tool)
+        if raw is None and not under(self.tools, pack.tool).exists():
+            return pack.base_bundle_sha is None, raw, None
+        snap = read_version(self.tools, pack.tool)
+        parser = self.parse_permission
+        if parser is None:
+            from forge_runner import parse_permission as parser
+        current = parser(snap.files[0].decode("utf-8"))
+        perm = current.get("permission", {})
         handles = perm.get("handles", [])
-        if not isinstance(handles, list) or any(not isinstance(kind, str) for kind in handles):
-            raise ValueError("invalid handles")
-        if "a2a" in handles:
-            raise ValueError("A2A tools must use the existing deployment path")
-        if perm.get("exec"):
-            raise ValueError("forbidden exec permission")
-        return pack
+        if not isinstance(handles, list) or any(not isinstance(h, str) or h.strip().casefold() == "a2a"
+                                                 for h in handles):
+            return False, raw, snap.version
+        return (pack.base_bundle_sha == snap.bundle_sha and pack.version > snap.version,
+                raw, snap.version)
 
     def approve(self, request_id, meta, evidence, *, reviewed_bundle):
         """Operator entry point; no IPC verb exposes it to the Shop."""
@@ -228,12 +242,13 @@ class Broker:
             pack = self._load(request_id)
             if request != {"request_id": pack.request_id, "approval_digest": pack.approval_digest}:
                 raise ValueError("tampered request")
-            if self.pointer.exists() or under(self.tools, PILOT).exists():
+            valid_base, previous, previous_version = self._base(pack)
+            if not valid_base:
                 return "base_conflict"
             report = self.sandbox(pack)
             if not (report.get("passed") is True and report.get("paid") == 0 and
                     report.get("bundle_sha") == pack.bundle_sha):
-                failure = {"request_id": request_id, "tool": PILOT, "version": 1,
+                failure = {"request_id": request_id, "tool": pack.tool, "version": pack.version,
                            "passed": False, "status": "sandbox_rejected", "ts": int(self.clock())}
                 create(result, canonical(failure))
                 self.append_log(self.log, failure)
@@ -242,14 +257,14 @@ class Broker:
                 return "deferred"
             if pack != self._load(request_id):
                 raise ValueError("approval changed during test")
-            versions = under(self.tools, ".versions", PILOT)
+            versions = under(self.tools, ".versions", pack.tool)
             versions.mkdir(exist_ok=True)
             version = under(versions, pack.bundle_sha)
             stage = stage_directory(versions, ".publish-")
             try:
                 for name, data in zip(FILES, pack.files):
                     create(stage / name, data)
-                forge = {"tool": PILOT, "version": 1,
+                forge = {"tool": pack.tool, "version": pack.version,
                          "sha256": {f: digest(b) for f, b in zip(FILES, pack.files)}}
                 create(stage / "forge.json", canonical(forge))
                 try:
@@ -268,22 +283,31 @@ class Broker:
             except FileExistsError:
                 return "busy_or_reconcile"
             try:
-                if (not self.enabled() or not self.gate() or self.pointer.exists()
-                        or under(self.tools, PILOT).exists()):
-                    return "deferred"
-                create(under(self.results, f"{request_id}.publishing"), canonical(
-                    {"request_id": request_id, "bundle_sha": pack.bundle_sha}))
-                temp = self.pointer.with_name(f".{request_id}.tmp")
-                create(temp, canonical({"schema": 1, "name": PILOT, "version": 1, "bundle_sha": pack.bundle_sha}))
                 if not self.enabled() or not self.gate():
-                    temp.unlink()
-                    under(self.results, f"{request_id}.publishing").unlink()
                     return "deferred"
-                os.link(temp, self.pointer)  # Atomic no-overwrite; never replace an external pointer.
-                temp.unlink()
+                if self._base(pack) != (True, previous, previous_version):
+                    return "base_conflict"
+                marker = under(self.results, f"{request_id}.publishing")
+                create(marker, canonical({"request_id": request_id, "tool": pack.tool, "version": pack.version,
+                       "bundle_sha": pack.bundle_sha, "base_bundle_sha": pack.base_bundle_sha,
+                       "base_version": previous_version,
+                       "previous_pointer_hex": previous.hex() if previous is not None else None}))
+                pointer = self._pointer(pack.tool)
+                temp = under(self.tools, ".active", f".{request_id}.tmp")
+                create(temp, canonical({"schema": 1, "name": pack.tool, "version": pack.version,
+                                        "bundle_sha": pack.bundle_sha}))
+                if not self.enabled() or not self.gate() or self._base(pack) != (True, previous, previous_version):
+                    temp.unlink()
+                    marker.unlink()
+                    return "deferred"
+                if previous is None:
+                    os.link(temp, pointer)  # Never overwrite a concurrently created pointer.
+                    temp.unlink()
+                else:
+                    os.replace(temp, pointer)  # Dedicated publisher, guarded by expected baseline.
             finally:
                 self.publish_lock.unlink()
-            row = {"request_id": request_id, "tool": PILOT, "version": 1, "ts": int(self.clock()),
+            row = {"request_id": request_id, "tool": pack.tool, "version": pack.version, "ts": int(self.clock()),
                    "bundle_sha": pack.bundle_sha, "passed": True,
                    "status": "published" if (self.root / ".installed").is_file() else "fixture_published"}
             self.append_log(self.log, row)
@@ -310,11 +334,18 @@ class Broker:
                     self.submit(pack)
             except (OSError, ValueError, KeyError, TypeError):
                 continue
-        return {p.stem: self.tick(p.stem) for p in sorted(self.requests.glob("*.json"))
-                if RID.fullmatch(p.stem)}
+        statuses = {}
+        for path in sorted(self.requests.glob("*.json")):
+            if RID.fullmatch(path.stem):
+                try:
+                    statuses[path.stem] = self.tick(path.stem)
+                except (OSError, ValueError, KeyError, TypeError) as exc:
+                    print(f"approved-forge request={path.stem} error={type(exc).__name__}: {exc}", flush=True)
+                    statuses[path.stem] = "rejected_or_reconcile"
+        return statuses
 
     def rollback_new_pilot(self, request_id, expected_bundle):
-        """Restore the approved prior absence; never delete versions or logs."""
+        """Restore the saved pointer or legacy fallback; preserve versions and logs."""
         if not RID.fullmatch(request_id) or not SHA.fullmatch(expected_bundle):
             raise ValueError("invalid rollback selector")
         create(self.publish_lock, b"")
@@ -323,16 +354,43 @@ class Broker:
             if json.loads(read(self.switch, 256), object_pairs_hook=list) != [("enabled", False)]:
                 raise ValueError("explicit disabled switch required")
             result = json.loads(read(under(self.results, f"{request_id}.json"), 4096))
-            target = {"schema": 1, "name": PILOT, "version": 1, "bundle_sha": expected_bundle}
+            tool, version = result.get("tool"), result.get("version")
+            if not isinstance(tool, str) or not TOOL.fullmatch(tool) or type(version) is not int:
+                raise ValueError("invalid saved target")
+            target = {"schema": 1, "name": tool, "version": version, "bundle_sha": expected_bundle}
+            pointer = self._pointer(tool)
             if (result.get("request_id") != request_id or result.get("passed") is not True
-                    or result.get("bundle_sha") != expected_bundle or under(self.tools, PILOT).exists()
-                    or json.loads(read(self.pointer, 4096)) != target):
+                    or result.get("bundle_sha") != expected_bundle or json.loads(read(pointer, 4096)) != target):
                 raise ValueError("rollback baseline changed")
+            marker = json.loads(read(under(self.results, f"{request_id}.publishing"), 12288))
+            if any(marker.get(k) != v for k, v in dict(request_id=request_id, tool=tool, version=version,
+                                                      bundle_sha=expected_bundle).items()):
+                raise ValueError("missing replacement evidence")
+            old = marker.get("previous_pointer_hex")
+            base, base_ver = marker.get("base_bundle_sha"), marker.get("base_version")
+            if base is not None:
+                prior = bytes.fromhex(old) if old is not None else None
+                if prior is not None and json.loads(prior) != {
+                        "schema": 1, "name": tool, "version": base_ver, "bundle_sha": base}:
+                    raise ValueError("previous pointer integrity mismatch")
+                folder = under(self.tools, ".versions", tool, base) if prior is not None else under(self.tools, tool)
+                hashes = {f: digest(read(under(folder, f))) for f in FILES}
+                if (digest(canonical({"name": tool, "version": base_ver, "sha256": hashes})) != base
+                        or json.loads(read(under(folder, "forge.json"), 16384))
+                        .get("sha256") != hashes):
+                    raise ValueError("previous version changed")
+            elif old is not None or under(self.tools, tool).exists():
+                raise ValueError("previous absence changed")
             # Same-volume no-overwrite archival is provided by the publish lock
             # and an exclusive evidence marker.
             out = under(self.results, f"{request_id}.rolled-back.json")
             create(out, canonical(target))
-            self.pointer.unlink()
+            if old is None:
+                pointer.unlink()
+            else:
+                tmp = under(self.tools, ".active", f".{request_id}.restore")
+                create(tmp, bytes.fromhex(old))
+                os.replace(tmp, pointer)
         finally:
             self.publish_lock.unlink()
 
@@ -369,6 +427,8 @@ class ShopClient:
                     counts["expired"] += 1
                     continue
                 result = validate(meta, {f: read(under(root, f)) for f in FILES}, now)
+                from forge_runner import parse_permission
+                non_a2a(result, parse_permission)
                 self.report("poll", result="offered", **counts)
                 return result
             except (OSError, ValueError, TypeError, KeyError, AttributeError):

@@ -12,7 +12,7 @@ import sys
 from unittest.mock import patch
 
 from approved_forge_broker import under, read, create
-from approved_forge import FILES, PILOT, canonical, validate
+from approved_forge import FILES, RID, canonical, non_a2a, validate
 
 
 class NoWallet:
@@ -28,14 +28,19 @@ class NoWallet:
     token = address = sign = sign_jwt = pay = _deny
 
 
-def main(job, allowed_tool=PILOT):
+def main(job, run_id=None):
     job = Path(job).resolve(strict=True)
     inp, work = under(job, "input"), under(job, "work")
+    if run_id is not None:
+        if not RID.fullmatch(run_id):
+            raise ValueError("invalid run directory")
+        inp, work = under(inp, run_id), under(work, run_id)
     dispatch = json.loads(read(under(inp, "dispatch.json"), 8192))
     files = {f: read(under(inp, f)) for f in FILES}
-    # Target comes only from the trusted launcher, not from the candidate,
-    # work directory, or the model. The clone launcher defaults to the pilot.
-    pack = validate(dispatch["approval"], files, dispatch["validated_at"], allowed_tool=allowed_tool)
+    pack = validate(dispatch["approval"], files, dispatch["validated_at"])
+    if run_id is not None:
+        from forge_runner import parse_permission
+        non_a2a(pack, parse_permission)
     if pack.bundle_sha != dispatch.get("bundle_sha"):
         raise ValueError("input bundle changed")
     wallet = NoWallet()
@@ -68,14 +73,22 @@ def main(job, allowed_tool=PILOT):
         result = test(run, wallet)
     if wallet.attempts or not isinstance(result, dict):
         raise RuntimeError("invalid sandbox result")
+    cases = result.get("cases", [])
     passed = result.get("passed") is True or (
         result.get("mock_only") is True and isinstance(result.get("cases"), list)
         and len(result["cases"]) > 0)
+    if pack.tool in {"supply_stock", "supply_batch"} and result.get("real_payments") == 0:
+        flow = result.get("payment_flow", {})
+        passed = (result.get("pack_cases") == 15 and result.get("quote_cases") == 5
+                  and isinstance(flow, dict) and
+                  (flow.get("mock_only") is True if pack.tool == "supply_batch"
+                   else flow.get("mock_confirmed") == 3))
+        cases = flow.get("cases", []) if isinstance(flow, dict) else []
     if not passed:
         raise RuntimeError("test did not pass")
     create(under(work, "report.json"), canonical({"passed": True, "paid": 0, "bundle_sha": pack.bundle_sha,
-                                                   "cases": result.get("cases", [])}))
+                                                   "cases": cases}))
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(*sys.argv[1:])
