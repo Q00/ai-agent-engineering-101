@@ -5,4 +5,5 @@ $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [En
 $repo = Resolve-Path "$PSScriptRoot\..\..\.."
 Set-Location $repo
 & C:\AgenticAI\.venv\Scripts\python.exe scripts/round4/agent_kit.py run --dir submissions/26510130/round-4 `
-    --market https://market.ourolabs.ai --name kingsssik --tunnel --app 8800 --app-tunnel
+    --market https://market.ourolabs.ai --name kingsssik --tunnel --app 8800
+# --app-tunnel dropped on 11-30: the second quick tunnel kept timing out and took the whole kit down.
