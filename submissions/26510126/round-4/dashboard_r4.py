@@ -970,7 +970,8 @@ def buy_data(src, now, names, ledger):
     candidates = read_json(src / "restock_candidates.json").get("candidates", [])
     return {"at": now, "date": today, "window": window, "history": sorted(history, key=lambda r: r["ts"], reverse=True),
             "candidates": [{"sku": x["sku"], "name": x.get("name") or names.get(x["sku"]) or x["sku"],
-                            "list_price": x.get("list_price")} for x in candidates]}
+                            "list_price": x.get("list_price"), "category": x.get("category"),
+                            "shelf_hours": x.get("shelf_hours")} for x in candidates]}
 
 
 def write_shop_tabs(src=HERE):

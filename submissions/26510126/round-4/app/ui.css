@@ -394,6 +394,15 @@ header.app-head{flex-wrap:wrap;row-gap:0;padding-bottom:0;border-bottom:1px soli
 .shop-list li .split{margin-bottom:8px}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media (min-width:760px){.shop-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* 매입 rows (11/30): one shape for quotes and candidates; the result capsule takes a status color so steps compare at a glance —
+   견적 amber (asked, not paid), 결제 성공 green, 원장 매입 blue (on the ledger), 창 닫힘 red */
+.buy-row .split{align-items:center;flex-wrap:nowrap}
+.buy-row .one-line{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.buy-row .time b{font-weight:400}
+.tag.res-quote{background:color-mix(in srgb,var(--st-approval) 16%,transparent);color:var(--st-approval)}
+.tag.res-paid{background:color-mix(in srgb,var(--st-done) 16%,transparent);color:var(--st-done)}
+.tag.res-restock{background:color-mix(in srgb,var(--st-review) 16%,transparent);color:var(--st-review)}
+.tag.res-closed{background:var(--danger-soft);color:var(--danger)}
 /* 매입 두 칸 (11/30): 같은 높이로 늘리고, 접힌 '전체' 목록은 칸 맨 아래에 붙인다 */
 @media (min-width:760px){.shop-grid.buy-columns{align-items:stretch}
   .buy-columns>.panel{display:flex;flex-direction:column}.buy-columns>.panel>details.more{margin-top:auto}}

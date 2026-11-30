@@ -63,17 +63,24 @@
         ${kv(d.unmatched.map(u => [u.name, number.format(u.count) + '개']))}</section>` : ''}`;
   }
 
-  // 매입 (11/30, owner): 견적 8건과 후보 10개를 펼쳐 두 칸 높이를 맞추고, 나머지는 각 칸 맨 아래 접힌 목록으로 둔다
-  const SHOW_HISTORY = 8, SHOW_CANDIDATES = 10;
+  // 매입 (11/30, owner): 견적과 후보를 7개씩 펼쳐 두 칸 높이를 맞추고, 나머지는 각 칸 맨 아래 접힌 목록으로 둔다
+  const SHOW_HISTORY = 7, SHOW_CANDIDATES = 7;
+  const keeps = h => h < 48 ? `${number.format(h)}시간` : `${number.format(Math.round(h / 24))}일`;
   function buy(d) {
     const window = d.window;
     const history = d.date === date.format(Date.now()) ? d.history : [];
-    const candidateList = rows => `<ul class="shop-list">${rows.map(r => `<li><strong>${esc(r.name)}</strong>
-            <p class="shop-meta"><span class="num">${esc(r.sku)}</span><span>정가 <b class="num">${money(r.list_price)}</b></span></p></li>`).join('')}</ul>`;
-    const historyList = rows => `<ul class="shop-list">${rows.map(r => `<li>
-            <div class="split"><span class="tag">${results[r.result]}</span><time class="time">${stamp(r.ts)}</time></div>
-            <strong>${esc(r.name || r.sku || '품목 미확인')}</strong><p class="shop-meta"><span class="num">${esc(r.sku)}</span>
-            ${r.amount == null ? '' : `<span class="num">${money(r.amount)}</span>`}</p></li>`).join('')}</ul>`;
+    // one row shape for both columns (11/30, owner): capsule + right meta / name on one line / SKU and amount,
+    // so a quote row and a candidate row are the same height
+    const item = (tag, right, name, meta) => `<li class="buy-row"><div class="split"><span>${tag}</span>${right}</div>
+            <strong class="one-line" title="${esc(name)}">${esc(name)}</strong><p class="shop-meta">${meta}</p></li>`;
+    const candidateList = rows => `<ul class="shop-list">${rows.map(r => item(
+            `<span class="tag">${esc(r.category ? r.category.split('>').at(-1) : '후보')}</span>`,
+            r.shelf_hours == null ? '' : `<span class="time">보관 <b class="num">${keeps(r.shelf_hours)}</b></span>`,
+            r.name || r.sku, `<span class="num">${esc(r.sku)}</span><span>정가 <b class="num">${money(r.list_price)}</b></span>`)).join('')}</ul>`;
+    const historyList = rows => `<ul class="shop-list">${rows.map(r => item(
+            `<span class="tag res-${esc(r.result)}">${results[r.result]}</span>`, `<time class="time">${stamp(r.ts)}</time>`,
+            r.name || r.sku || '품목 미확인',
+            `<span class="num">${esc(r.sku)}</span>${r.amount == null ? '' : `<span>금액 <b class="num">${money(r.amount)}</b></span>`}`)).join('')}</ul>`;
     return `<section class="panel"><h3>다음 도매 창</h3><p class="shop-countdown" id="window-countdown">
       알 수 없음</p>${window ? `<div id="window-times">${kv([['열림',stamp(window.opens_at)],['닫힘',stamp(window.closes_at)]])}</div>` : ''}</section>
       <div class="shop-grid buy-columns">
