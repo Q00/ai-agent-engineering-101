@@ -45,11 +45,12 @@ def handler_for(lab, port):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port',type=int,default=8813)
+    parser.add_argument('--resume',help='Existing verified settled/refunded log, relative to this homework folder')
     args=parser.parse_args()
     # Bind before creating a session so a duplicate launch does not create a fake
     # abandoned negotiation record.
     server=HTTPServer(('127.0.0.1',args.port),BaseHTTPRequestHandler)
-    lab=LampLab(ROOT)
+    lab=LampLab.resume(ROOT,args.resume) if args.resume else LampLab(ROOT)
     server.RequestHandlerClass=handler_for(lab,args.port)
     print(f'Homework mini app: http://127.0.0.1:{args.port}/',flush=True)
     print(f'Append-only record: {lab.path.relative_to(ROOT)}',flush=True)

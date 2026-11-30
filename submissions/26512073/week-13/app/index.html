@@ -20,10 +20,13 @@ body{font:17px/1.5 system-ui,sans-serif;background:#f1f5f8;color:#172f40;margin:
 <p>State: <strong id="state">Loading...</strong></p><div class="balances" id="balances"></div>
 <p id="result" aria-live="polite"></p><p id="error" role="alert"></p>
 <p><small>These numbers are changes from the starting balances. Their sum must be zero.</small></p></section>
+<section><h2>4. Request a full mock refund</h2><p>Return the 10,000 mock credits. The original payment stays in the record; three opposite entries are added.</p>
+<button id="refund" onclick="act('refund')" disabled>Request mock refund</button>
+<details><summary>View refund receipt</summary><pre id="refundReceipt">No refund yet.</pre></details></section>
 <section><h2>Your evidence</h2><p>Every action is appended to <code id="log"></code>.</p>
 <details><summary>View the sealed contract</summary><pre id="contract">Not agreed yet.</pre></details>
 <details><summary>View the settlement receipt</summary><pre id="receipt">Not paid yet.</pre></details>
-<p><small>The HMAC keys are public classroom fixtures, not real digital signatures. Refund and independent replay are the next step; this page does not claim those deliverables are finished.</small></p></section>
+<p><small>The HMAC keys are public classroom fixtures, not real digital signatures. Use replay.py to independently check the saved record.</small></p></section>
 </main><script>
 let busy=false;
 function render(s){
@@ -31,15 +34,16 @@ function render(s){
  document.querySelector('#offer').textContent=`One ${s.scenario.item} costs ${s.scenario.total.toLocaleString()} mock credits.`;
  const box=document.querySelector('#messages');box.replaceChildren();
  for(const m of s.messages){const row=document.createElement('div');row.className='message';const who=document.createElement('strong');who.textContent=m.role==='buyer'?'You (buyer)':'Afford Shop (rule-based mock)';row.append(who,document.createTextNode(m.text));box.append(row);}
- for(const [id,state] of [['ask','new'],['accept','offered'],['pay','agreed']])document.getElementById(id).disabled=busy||s.state!==state;
+ for(const [id,state] of [['ask','new'],['accept','offered'],['pay','agreed'],['refund','settled']])document.getElementById(id).disabled=busy||s.state!==state;
  document.querySelector('#approval').hidden=s.state!=='awaiting_confirmation';
  document.querySelectorAll('#approval button').forEach(b=>b.disabled=busy);
  const balances=document.querySelector('#balances');balances.replaceChildren();
  for(const [role,value] of Object.entries(s.balances)){const el=document.createElement('span');el.textContent=`${role}: ${value.toLocaleString()}`;balances.append(el);}
- document.querySelector('#result').textContent=s.state==='settled'?`Mock payment settled. Combined balance: ${s.balance_sum}. Keep this page open for the refund step.`:'';
+ document.querySelector('#result').textContent=s.state==='refunded'?'Refund completed. All three balance changes are back to 0; the original payment is preserved.':s.state==='settled'?`Mock payment settled. Combined balance: ${s.balance_sum}. You can now request the refund.`:'';
  document.querySelector('#log').textContent=s.log_file;
  document.querySelector('#contract').textContent=s.contract?JSON.stringify(s.contract,null,2):'Not agreed yet.';
  document.querySelector('#receipt').textContent=s.receipt?JSON.stringify(s.receipt,null,2):'Not paid yet.';
+ document.querySelector('#refundReceipt').textContent=s.refund_receipt?JSON.stringify(s.refund_receipt,null,2):'No refund yet.';
 }
 async function refresh(){const r=await fetch('/api/state');render(await r.json());}
 async function act(action){if(busy)return;busy=true;document.querySelector('#error').textContent='';document.querySelectorAll('button').forEach(b=>b.disabled=true);try{const r=await fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,text:document.querySelector('#request').value})});const data=await r.json();if(!r.ok)throw new Error(data.error);busy=false;render(data);}catch(e){busy=false;document.querySelector('#error').textContent=e.message;await refresh();}}

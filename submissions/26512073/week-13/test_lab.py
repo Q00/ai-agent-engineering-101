@@ -7,6 +7,8 @@ import tempfile
 import unittest
 
 from lab import LampLab
+from replay import verify_log, fingerprint
+from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parent
 
@@ -81,6 +83,54 @@ class LabTests(unittest.TestCase):
         lab.contract['body']['offer'].update(total=9000,unit_price=9000)
         with self.assertRaisesRegex(ValueError,'hash mismatch'):lab.action('pay')
         self.assertEqual(lab.ledger.entries,[])
+
+    def test_refund_appends_inverse_entries_and_restores_all_balances(self):
+        lab=self.make();self.accept(lab);lab.action('pay')
+        original=copy.deepcopy(lab.ledger.entries);prefix=lab.path.read_bytes()
+        result=lab.action('refund')
+        self.assertEqual(result['state'],'refunded')
+        self.assertEqual(result['balances'],{'user':0,'seller':0,'platform':0})
+        self.assertEqual(lab.ledger.entries[:3],original)
+        self.assertTrue(lab.path.read_bytes().startswith(prefix))
+        self.assertEqual([e['delta'] for e in lab.ledger.entries[3:]],[10000,-9700,-300])
+        replay=verify_log(lab.path)
+        self.assertEqual(replay['state'],'refunded')
+        self.assertEqual(replay['balances'],replay['baseline'])
+        before=lab.path.read_bytes()
+        with self.assertRaises(ValueError):lab.action('refund')
+        self.assertEqual(before,lab.path.read_bytes())
+
+    def test_refund_is_not_available_before_settlement_or_with_wrong_movements(self):
+        lab=self.make()
+        with self.assertRaises(ValueError):lab.action('refund')
+        self.accept(lab);lab.action('pay')
+        with patch('lab.refund_moves',return_value={'user':10000,'seller':-10000,'platform':0}):
+            with self.assertRaisesRegex(ValueError,'reverse exactly'):lab.action('refund')
+        self.assertEqual(len(lab.ledger.entries),3)
+
+    def test_resume_uses_the_original_trade_and_never_repays(self):
+        lab=self.make();self.accept(lab);lab.action('pay');prefix=lab.path.read_bytes()
+        resumed=LampLab.resume(self.root,lab.path)
+        self.assertEqual(resumed.id,lab.id)
+        self.assertEqual(resumed.contract,lab.contract)
+        self.assertTrue(lab.path.read_bytes().startswith(prefix))
+        self.assertEqual(resumed.action('refund')['state'],'refunded')
+        self.assertEqual(verify_log(lab.path)['state'],'refunded')
+        with self.assertRaises(ValueError):resumed.action('pay')
+
+    def test_replay_rejects_financial_tampering_even_after_hash_chain_is_rebuilt(self):
+        lab=self.make();self.accept(lab);lab.action('pay');lab.action('refund')
+        records=[json.loads(l) for l in lab.path.read_text(encoding='utf-8').splitlines()]
+        refund=next(e for e in records if e['event']=='refund_ledger')
+        refund['data']['entries']=refund['data']['entries'][3:]  # illegal deletion of original payment
+        previous=None
+        for e in records:
+            e['previous_hash']=previous;e.pop('entry_hash')
+            e['entry_hash']=fingerprint(e);previous=e['entry_hash']
+        altered=self.root/'logs/altered-test.jsonl'
+        altered.write_text(''.join(json.dumps(e)+'\n' for e in records),encoding='utf-8')
+        with self.assertRaisesRegex(ValueError,'Original ledger entries'):
+            verify_log(altered)
 
 
 if __name__=='__main__':unittest.main(verbosity=2)

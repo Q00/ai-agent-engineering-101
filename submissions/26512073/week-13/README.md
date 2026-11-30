@@ -43,8 +43,9 @@ The required track uses mock payments. Live chain transfers are optional.
 - The student operated the mini app and settled the mock lamp trade. Its original
   record is `logs/trade-lamp-f32988d5b55645438e0ce8708fd9ffa4.jsonl`.
   Contract/receipt authentication, record hash chain and ledger balances were checked.
-- Refund calculation in `refund.py`, refund integration and independent replay
-  remain unfinished. The public demo keys and labelled rule-based seller remain
+- The student completed `refund.py`. Refund integration and independent replay
+  pass offline checks; the student still needs to run the refund on the saved trade.
+  The public demo keys and labelled rule-based seller remain
   explicit limitations; no real AI counterparty or live payment is claimed.
 - Round 4 market logs/tests are not substitutes for these homework deliverables.
 
@@ -77,8 +78,8 @@ The lamp's 10,000 is under the 15,000 limit and its seller is trusted, so the
 routing decision is `auto`. Above-limit and untrusted examples require
 confirmation; a blocked seller is rejected. No settlement occurs in this check.
 At the supplied 3% platform fee, the planned settlement entries will be user
--10,000, seller +9,700 and platform +300, summing to 0. We still need to execute
-the full trade and append the actual refund before claiming either deliverable.
+-10,000, seller +9,700 and platform +300, summing to 0. The student has executed
+the full trade; the actual refund remains to be appended.
 
 ## Contract, in simple English
 
@@ -122,7 +123,25 @@ chain provide reproducible lab integrity checks, not unforgeable identity proof.
 The seller is rule-based and this is a newly built practice app; it is not
 claimed to be an existing team's prior AI negotiation system.
 
-Each server launch starts a new isolated session and preserves previous files.
-It does not recover an old in-memory session yet. Refund and independent replay
-will be added to the selected saved trade next; do not claim the whole homework
-is complete just because the payment page settles.
+By default, each server launch starts a new session and preserves previous files.
+To resume the selected settled trade, run from the repository folder:
+
+```powershell
+& submissions/26512073/round-4/.runtime/python312/python.exe submissions/26512073/week-13/mini_app.py --resume logs/trade-lamp-f32988d5b55645438e0ce8708fd9ffa4.jsonl
+```
+
+Refresh the page and click **Request a full mock refund**. The original payment
+stays in the log; three reversing entries restore all balances to zero. A second
+refund is refused. The refund receipt refers to the same contract and original
+settlement receipt.
+
+Independently check the saved record without making another payment or refund:
+
+```powershell
+& submissions/26512073/round-4/.runtime/python312/python.exe submissions/26512073/week-13/replay.py submissions/26512073/week-13/logs/trade-lamp-f32988d5b55645438e0ce8708fd9ffa4.jsonl
+```
+
+The checker verifies the hash chain, contract and receipt tags, routing, ledger
+arithmetic, original-entry preservation and balance restoration after a refund.
+Thirteen offline checks pass, including refund, resume and tamper rejection.
+Offline tests are separate from the student's actual recorded actions.
