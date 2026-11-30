@@ -1,4 +1,4 @@
-import json,time,uuid,math,httpx
+import json,time,uuid,math,re,httpx
 
 def run(args,kit):
  if args.get('setup'):
@@ -15,11 +15,16 @@ def run(args,kit):
   units=[x for x in r.json().get('units',[]) if x.get('expires_at',0)>now]
   if not units: return {'reply':'죄송합니다. 현재 판매할 재고가 없습니다.','state':'completed'}
   matches=[x for x in units if (sku and (sku==x['sku'] or str(sku) in x['name'])) or (isinstance(acceptable,list) and x['sku'] in acceptable) or any(w in text and w in x['name'] for w in words) or x['sku'] in text or x['name'] in text]
+  specs=re.findall(r'\d+\s*(?:구|kg|팩|개|ml|mL)',text,re.I)
+  if specs and matches:
+   exact=[x for x in matches if all(re.sub(r'\s+','',s).lower() in re.sub(r'\s+','',x['name']).lower() for s in specs)]
+   if exact: matches=exact
+   else: matches=[]
   u=(matches or units)[0]; hours=max(0,(u['expires_at']-now)/3600); storage=u['cost']*0.005*max(0,(now-u['supplied_at'])/3600)
   floor=math.ceil((u['cost']+storage+210)/0.99); price=max(math.ceil(u['cost']*(1.15 if hours<24 else 1.35)),floor)
   msg=('요청하신 상품이 없다면 대안으로 ' if not matches else '')+'%s, 현재 %s등급, 남은 기한 %.1f시간, 상품값 %s크레딧입니다. 시장 수수료는 별도입니다.'%(u['name'],u['grade'],math.floor(hours*10)/10,format(price,','))
   task=str(uuid.uuid4()); base={'shop':kit.shop_url,'item':u['sku'],'price':price,'task':task}
-  payload={'id':str(uuid.uuid4()),'shop':kit.name,'shop_url':kit.shop_url,'seller_wallet':kit.address('shop'),'item':u['sku'],'price':price,'task':task,'currency':'credits','iat':int(now),'unit':u['unit'],'cert':u['cert'],'warranty_hours':0}
+  payload={'id':str(uuid.uuid4()),'shop':kit.name,'shop_url':kit.shop_url,'seller_wallet':kit.address('shop'),'item':u['sku'],'price':price,'task':task,'currency':'credits','iat':int(now),'unit':u['unit'],'cert':u['cert'],'grade':u['grade'],'grade_checked_at':int(now),'expires_at':u['expires_at'],'warranty_hours':0}
   if isinstance(data.get('budget'),(int,float)) and data['budget']<price: msg+=' 말씀하신 예산보다 상품값이 높습니다.'
-  return {'reply':msg+' 서명 결제서에 가게 지갑 주소를 넣었습니다. 재고는 변동될 수 있습니다.','data':{'checkout_jwt':kit.sign_jwt(payload,'shop'),'receipt':dict(base,sig_seller=kit.sign(base,'shop')),'seller_wallet':kit.address('shop'),'sku':u['sku'],'price':price,'grade':u['grade'],'hours_left':math.floor(hours*10)/10,'expires_at':u['expires_at']},'state':'completed'}
+  return {'reply':msg+' 서명 결제서의 grade는 재고 조회 당시 등급이며 도매 원본 cert는 그대로입니다. 재고는 변동될 수 있습니다.','data':{'checkout_jwt':kit.sign_jwt(payload,'shop'),'receipt':dict(base,sig_seller=kit.sign(base,'shop')),'seller_wallet':kit.address('shop'),'sku':u['sku'],'price':price,'grade':u['grade'],'hours_left':math.floor(hours*10)/10,'expires_at':u['expires_at']},'state':'completed'}
  except Exception: return {'reply':'지금 재고를 확인하지 못했습니다. 잠시 후 다시 문의해 주세요.','state':'completed'}
