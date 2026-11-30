@@ -70,6 +70,7 @@ CONTEXT_CHARS = 50_000             # a run's messages beyond this drop their old
 KEEP_FULL = 3                      # the last 3 steps (move + observation) are sent whole
 OLD_OBS, OLD_MOVE = 500, 400       # earlier observations and moves keep only this many characters
 CLIPPED = " …(clipped; read again if you need it)"
+MSG_MARK = "\n\nNew messages waiting for you (answer with reply):\n"
 DEFAULT_PAY_LIMIT = 200_000        # credits one tool call may send, unless permission.pay_limit says otherwise
 FIXED = ("forge_tool", "read_tool", "reply", "write_note", "sleep")
 
@@ -171,7 +172,7 @@ class Model:
 
 def parse(text):
     """The first JSON object in the answer that names an action (prose and code fences around it allowed), or None."""
-    dec, i = json.JSONDecoder(), text.find("{")
+    dec, i = json.JSONDecoder(strict=False), text.find("{")   # 11/30: a raw newline inside a string no longer drops the move
     while i >= 0:
         try:
             obj, end = dec.raw_decode(text, i)
@@ -533,8 +534,11 @@ class Mind:
             for i in range(2, max(2, len(messages) - 2 * KEEP_FULL)):
                 c = messages[i]["content"]
                 lim = OLD_MOVE if messages[i]["role"] == "assistant" else OLD_OBS
-                if len(c) > lim + 40 and not c.endswith(CLIPPED):
-                    messages[i] = {**messages[i], "content": c[:lim] + CLIPPED}
+                if len(c) > lim + 40 and CLIPPED not in c:
+                    cut = c.find(MSG_MARK)              # messages that arrived mid-run (owner/supervisor IDs) are kept whole
+                    head = c[:lim] if cut < 0 else c[:min(lim, cut)]
+                    keep = c[cut:] if cut >= 0 else ""
+                    messages[i] = {**messages[i], "content": head + CLIPPED + keep}
             while sum(len(m["content"]) for m in messages) > CONTEXT_CHARS and len(messages) > 7:
                 if messages[2]["content"].startswith("(Earlier steps"):
                     del messages[3:5]                   # the oldest step goes; the trajectory stays in logs/react.jsonl
@@ -582,12 +586,13 @@ class Mind:
                            "args": {k: (v[:300] + "...") if isinstance(v, str) and len(v) > 300 else v for k, v in args.items()},
                            "observation": text[:2000]})
             log(f"[mind] {name} | {str(move.get('thought'))[:240]}")
+            extra = ""
+            if name == "forge_tool":                    # 11/30: names only; descriptions are in this run's first message
+                extra += "\n\nYour tools now: " + ", ".join(self.toolbox.tools)
             new = self.fresh()
-            if new:
-                text += "\n\nNew messages waiting for you (answer with reply):\n" + json.dumps([e.view() for e in new], ensure_ascii=False)[:3000]
-            if name == "forge_tool":
-                text += "\n\nYour tools now:\n" + self.toolbox.listing()
-            messages.append({"role": "user", "content": "Observation: " + text[:OBS_LIMIT]})
+            if new:                                     # 11/30: appended after the cut, so a long observation cannot hide them
+                extra += MSG_MARK + json.dumps([e.view() for e in new], ensure_ascii=False)[:3000]
+            messages.append({"role": "user", "content": "Observation: " + text[:max(1500, OBS_LIMIT - len(extra))] + extra})
         self.wake_at = time.time() + 120
 
     def loop(self):
