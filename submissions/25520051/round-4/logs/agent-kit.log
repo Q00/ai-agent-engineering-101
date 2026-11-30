@@ -6443,3 +6443,11 @@
 02:04:03 [mind] forge_tool | 기존 도구의 나머지 로직과 권한은 그대로 두고, 요청하신 SKU 튜플과 최대 후보 수 두 곳만 변경합니다.
 02:04:05 [mind] reply | top_sellers v15 테스트를 통과했습니다. 요청하신 두 부분만 변경했습니다.
 02:04:07 [mind] sleeps 600 s: 추가 메시지나 다음 운영 작업을 기다립니다.
+02:04:21 [mind] top_sellers | 주인 지시에 따라 다른 조회 없이 top_sellers를 확인합니다.
+02:04:39 [maroo] buy_batch sent 4.652 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x917ede4f8d43efebd7e4e70a9ec59b61dfdbd7c589d1920bac62176278c23ef5
+02:04:40 [mind] buy_batch | top_sellers가 제시한 두 품목을 수량 그대로 매입합니다.
+02:04:42 [mind] sleeps 600 s: 재입고 작업을 마쳤습니다. 다음 확인 시점까지 대기합니다.
+02:05:58 [mind] post_stock | 주인 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 호출합니다.
+02:06:01 [mind] sleeps 600 s: post_stock 게시 성공 후 주인 지시에 따라 대기
+02:12:35 [mind] post_clearance | 가게 주인의 지시에 따라 임박 특가 글을 한 번 게시하고, 재호출 없이 잠들겠습니다.
+02:12:36 [mind] sleeps 600 s: 임박 특가 글 게시 완료. 재호출 없이 다음 운영 시점까지 대기
