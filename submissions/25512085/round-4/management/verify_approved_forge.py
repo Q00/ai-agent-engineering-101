@@ -1,6 +1,7 @@
 """Offline acceptance harness. Fixture publisher and signer are not production services."""
 import argparse
 import asyncio
+import copy
 from contextlib import ExitStack
 import importlib
 import json
@@ -355,7 +356,7 @@ class Checks(unittest.TestCase):
             self.assertEqual(loaded(), "old")
             self.assertEqual(len(list(quarantine.glob("*.pyc"))), 2)
 
-    def test_a2a_v74_route_and_artifact_match(self):
+    def test_a2a_route_and_artifact_match(self):
         if self.kit_dir is None:
             self.skipTest("Aquarium runtime dependencies not supplied")
         sys.path.insert(1, str(self.kit_dir))
@@ -365,7 +366,7 @@ class Checks(unittest.TestCase):
         old = runpy.run_path(str(Path(__file__).with_name("agent_kit.before.py")))
         before = SimpleNamespace(agent_app=old["agent_app"])
 
-        def sample(app, deferred):
+        def sample(app, deferred, *, current=None, fixture=None, text="합성 요청"):
             trace = []
             holder = {}
 
@@ -385,6 +386,9 @@ class Checks(unittest.TestCase):
                 async def requires_input(self, msg):
                     trace.append(("input_required", msg))
 
+                async def reject(self, msg):
+                    trace.append(("rejected", msg))
+
             def setup(**kw):
                 holder["agent"] = kw["agent_executor"]
                 return object()
@@ -395,7 +399,21 @@ class Checks(unittest.TestCase):
                 value = {"defer": True} if deferred else {
                     "reply": "합성 결제서", "data": {"checkout_jwt": "fixture-only", "price": 123},
                     "state": "completed"}
-                return {"ok": True, "result": value, "_handler": {"version": 74, "tool": name}}
+                version = 74
+                if current:
+                    code, path, version = current
+                    kit_stub = fixture.FakeKit()
+                    ns = {"__file__": str(path)}
+                    with patch("socket.socket.connect", side_effect=AssertionError("network forbidden")), \
+                            patch("socket.getaddrinfo", side_effect=AssertionError("DNS forbidden")):
+                        exec(code, ns)
+                        ns.update(_fetch_inventory=lambda _kit: copy.deepcopy(list(fixture.STOCK)),
+                                  _load_rules=lambda: {**copy.deepcopy(fixture.RULES), "private_all_sales": True},
+                                  _now=lambda: 1_800_000_000)
+                        value = ns["run"](args, kit_stub)
+                    self.assertEqual(kit_stub.calls["pay"], 0)
+                    trace.append(("signed", kit_stub.signed))
+                return {"ok": True, "result": value, "_handler": {"version": version, "tool": name}}
 
             def deliver(event):
                 trace.append(("mind_fallback", event.task))
@@ -403,7 +421,7 @@ class Checks(unittest.TestCase):
 
             app_globals = app.__globals__
             observation = lambda *a, **kw: trace.append(("talk", a[5], kw["handler"]["version"]))
-            with tempfile.TemporaryDirectory() as d, ExitStack() as ctx:
+            with tempfile.TemporaryDirectory() as d:
                 root = Path(d)
                 mind = kit.Mind(root, {}, None, None, {}, ["shop"])
                 mind.deliver = deliver
@@ -412,7 +430,7 @@ class Checks(unittest.TestCase):
                 ctx.enter_context(patch.dict(app_globals, {"talk_seen": observation,
                                                            "_auto_sales_handler": lambda *_: "sales_handler"}))
                 ctx.enter_context(patch.object(kit.versions, "checkout_summary", return_value=None))
-                ctx.enter_context(patch.object(helpers, "get_message_text", return_value="합성 요청"))
+                ctx.enter_context(patch.object(helpers, "get_message_text", return_value=text))
                 ctx.enter_context(patch.object(helpers, "get_data_parts", return_value=[]))
                 ctx.enter_context(patch.object(helpers, "new_data_part", side_effect=lambda d: d))
                 ctx.enter_context(patch.object(helpers, "new_text_part", side_effect=lambda s: s))
@@ -422,7 +440,12 @@ class Checks(unittest.TestCase):
                 app(root, "fixture", mind, tb, [None])
                 request = SimpleNamespace(current_task=SimpleNamespace(id="fixture-task", context_id="fixture-context"),
                                           message=SimpleNamespace(parts=[], HasField=lambda _: False))
-                asyncio.run(holder["agent"].execute(request, None))
+                previous = Path.cwd()
+                try:
+                    os.chdir(root)
+                    asyncio.run(holder["agent"].execute(request, None))
+                finally:
+                    os.chdir(previous)
                 self.assertEqual(mind.a2a_active, 0)
             return trace
 
@@ -435,15 +458,55 @@ class Checks(unittest.TestCase):
                 self.assertEqual(any(k[0] == "mind_fallback" for k in result), deferred)
                 self.assertEqual(any(k[0] == "data" for k in result), not deferred)
 
+        if self.sales_project:
+            sys.path.insert(2, str(self.sales_fixtures))
+            fixture = importlib.import_module("regression_auto")
+            tools = self.sales_project / "tools"
+            snap = kit.versions.read_version(tools, "sales_handler")
+            registry = self.sales_project / "logs/tool_registry.json"
+
+            def pinned():
+                return json.loads(registry.read_bytes())["active"]["sales_handler"]["bundle_sha"]
+
+            self.assertEqual(pinned(), snap.bundle_sha)
+            with tempfile.TemporaryDirectory() as d, ExitStack() as ctx:
+                path = Path(d) / "logic.py"
+                source = snap.as_bytes()["logic.py"]
+                self.assertEqual(f.digest(source), snap.sha)
+                path.write_bytes(source)
+                current = compile(path.read_bytes(), str(path), "exec"), path, snap.version
+                texts = [x[1] for x in (*fixture.REGRESSIONS, *fixture.FOCUS.values())]
+                texts += ["총각김치 있나요", "간편식 있나요", "청소기 무보증 주세요"]
+                issued = 0
+                for i in range(300):
+                    text = texts[i % len(texts)]
+                    kwargs = dict(current=current, fixture=fixture, text=text)
+                    baseline = sample(before.agent_app, False, **kwargs)
+                    result = sample(kit.agent_app, False, **kwargs)
+                    self.assertEqual(result, baseline, f"routing mismatch at turn {i + 1}")
+                    self.assertEqual(result[0][0], "handler")
+                    issued += sum(len(row[1]) for row in result if row[0] == "signed")
+                self.assertGreater(issued, 0)
+            self.assertEqual(kit.versions.read_version(tools, "sales_handler"), snap,
+                             "sales handler changed; re-run at cutover")
+            self.assertEqual(pinned(), snap.bundle_sha, "registry changed; re-run at cutover")
+            print(json.dumps({"sales_version": snap.version, "sales_sha": snap.sha,
+                              "matched_turns": 300, "fixture_signed": issued, "actual_paid": 0}))
+
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--supply", type=Path, required=True)
     parser.add_argument("--supply-stock", type=Path, required=True)
     parser.add_argument("--kit-dir", type=Path)
+    parser.add_argument("--sales-project", type=Path)
+    parser.add_argument("--sales-fixtures", type=Path)
     args = parser.parse_args()
     Checks.supply, Checks.supply_stock = args.supply.resolve(), args.supply_stock.resolve()
     Checks.kit_dir = args.kit_dir
+    Checks.sales_project, Checks.sales_fixtures = args.sales_project, args.sales_fixtures
+    if bool(args.sales_project) != bool(args.sales_fixtures):
+        parser.error("supply both --sales-project and --sales-fixtures")
     with tempfile.TemporaryDirectory() as tmp:
         for src in ("agent_kit.py", "approved_forge.py", "approved_forge_broker.py", "approved_forge_control.py",
                     "approved_forge_fixture_runner.py", "approved_forge_kernel_clone.py", "verify_approved_forge.py"):
