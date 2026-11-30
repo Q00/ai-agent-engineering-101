@@ -155,7 +155,7 @@ class Model:
 
         def call():
             try:
-                with urllib.request.urlopen(req, timeout=60) as r:
+                with urllib.request.urlopen(req, timeout=170) as r:  # 60→170 (11/30): 8k자 forge 출력이 60초에서 끊김; 전체 상한은 join 180
                     box["out"] = json.load(r)
             except urllib.error.HTTPError as e:         # say why: the body names the reason (key, class list, ...)
                 box["err"] = OSError(f"HTTP {e.code}: {e.read(600).decode('utf-8', 'replace').strip()}")
