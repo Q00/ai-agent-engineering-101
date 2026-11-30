@@ -279,12 +279,14 @@
         : `<span class="time">카드 <b class="num">${number.format(u.card)}</b> · 실제 <b class="num">${number.format(u.actual)}</b></span>`,
       u.name || u.sku,
       `<span class="num">${esc(u.sku)}</span><span>${u.kind === 'over' ? '카드가 없는 재고를 내놓고 있음' : '있는 재고가 카드에 안 보임'}</span>`)).join('')}</ul>`;
+    if (!odd.length) shelfTab = 'ok';               // the chips show only while something is off (11/30, owner)
     const shelfChip = (key, label, n) => `<button type="button" role="tab" data-shelftab="${key}" aria-selected="${shelfTab === key}">${label} <span class="num">${n}</span></button>`;
     return `<div class="shop-grid stock-top">${expiryPanel(shelfData)}${windowPanel(buyData)}</div>
       <div class="shop-grid buy-columns stock-columns">
         <section class="panel"><div class="split panel-head"><h3>선반</h3>
-          <div class="colchips" role="tablist" aria-label="선반 보기">${shelfChip('ok', '정상', shelfData.units.length)}${shelfChip('odd', '비정상', odd.length)}</div></div>
-          ${shelfTab === 'ok'
+          ${odd.length ? `<div class="colchips" role="tablist" aria-label="선반 보기">${shelfChip('ok', '정상', shelfData.units.length)}${shelfChip('odd', '비정상', odd.length)}</div>`
+            : `<span class="sub num">${shelfData.units.length}개</span>`}</div>
+          ${shelfTab === 'ok' || !odd.length
             ? (shelfData.units.length ? fold('more-shelf', `전체 재고 ${shelfData.units.length}개`, shelfData.units, SHOW_SHELF, shelfList) : empty('선반에 재고가 없습니다.'))
             : (odd.length ? `<p class="sub odd-note">가게 카드에 적힌 수량과 팔 수 있는 실제 재고(만료·잠금·보류 제외)가 다른 품목입니다.</p>`
                 + fold('more-odd', `전체 ${odd.length}종`, odd, SHOW_SHELF, oddRows) : empty('카드와 실제 재고가 모두 맞습니다.'))}</section>
