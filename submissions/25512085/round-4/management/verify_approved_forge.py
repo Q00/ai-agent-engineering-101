@@ -279,6 +279,21 @@ class Checks(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "disabled"):
                 service.approve(request, meta, review, reviewed_bundle=self.pack.bundle_sha)
             set_switch(service, True)
+            a2a_id = "c" * 32
+            a2a_files = {**self.files, "permission.yml": self.files["permission.yml"].replace(
+                b"permission:", b"permission:\n  handles: ['a2a']", 1)}
+            self.assertNotEqual(a2a_files["permission.yml"], self.files["permission.yml"])
+            a2a_source = root / "inbox" / a2a_id
+            a2a_source.mkdir()
+            for name, raw in a2a_files.items():
+                (a2a_source / name).write_bytes(raw)
+            a2a_meta = {**meta, "request_id": a2a_id,
+                        "sha256": {name: f.digest(raw) for name, raw in a2a_files.items()}}
+            a2a_pack = f.validate(a2a_meta, a2a_files, NOW)
+            with self.assertRaisesRegex(ValueError, "A2A tools"):
+                service.approve(a2a_id, a2a_meta, review, reviewed_bundle=a2a_pack.bundle_sha)
+            self.assertFalse((root / "approvals" / a2a_id).exists())
+            self.assertFalse(service.pointer.exists())
             with self.assertRaisesRegex(ValueError, "evidence incomplete"):
                 service.approve(request, meta, {**review, "replay_turns": 299},
                                 reviewed_bundle=self.pack.bundle_sha)
@@ -432,7 +447,7 @@ class Checks(unittest.TestCase):
         old = runpy.run_path(str(Path(__file__).with_name("agent_kit.before.py")))
         before = SimpleNamespace(agent_app=old["agent_app"])
 
-        def sample(app, deferred, *, current=None, fixture=None, text="합성 요청"):
+        def sample(app, deferred, *, current=None, fixture=None, text="합성 요청", on_handler=None):
             trace = []
             holder = {}
 
@@ -462,6 +477,9 @@ class Checks(unittest.TestCase):
             def call(name, args, **kw):
                 self.assertEqual((name, kw["handler_kind"]), ("sales_handler", "a2a"))
                 trace.append(("handler", args["text"], args["task_id"]))
+                if on_handler:
+                    self.assertEqual(mind.a2a_active, 1)
+                    on_handler()
                 value = {"defer": True} if deferred else {
                     "reply": "합성 결제서", "data": {"checkout_jwt": "fixture-only", "price": 123},
                     "state": "completed"}
@@ -555,6 +573,43 @@ class Checks(unittest.TestCase):
                     self.assertEqual(result[0][0], "handler")
                     issued += sum(len(row[1]) for row in result if row[0] == "signed")
                 self.assertGreater(issued, 0)
+
+                # Interleave at the exact pointer commit: a new A2A has entered
+                # the real executor and publish completes before its first reply.
+                root = (Path(d) / "race").resolve()
+                root.mkdir()
+                (root / ".approved-forge-clone").touch()
+                (root / "switch.json").write_bytes(b'{"enabled":true}')
+                for folder in ("inbox", "approvals", "requests", "results", "logs",
+                               "tools/.active", "tools/.versions"):
+                    (root / folder).mkdir(parents=True, exist_ok=True)
+                request = self.pack.request_id
+                proposal = root / "inbox" / request
+                proposal.mkdir()
+                for name, raw in self.files.items():
+                    (proposal / name).write_bytes(raw)
+                review = {"replay_turns": 300, "real_utterances": True, "wrong_issuances": 0, "fixture": True}
+                meta = {**self.meta, "review_sha": f.digest(f.canonical(review))}
+                service = broker.Broker(root, lambda: True, lambda p: {
+                    "passed": True, "paid": 0, "bundle_sha": p.bundle_sha}, clock=lambda: NOW)
+                pack = service.approve(request, meta, review, reviewed_bundle=self.pack.bundle_sha)
+                self.assertTrue(service.submit(pack)["ok"])
+                kwargs = dict(current=current, fixture=fixture, text=texts[0])
+                expected = sample(before.agent_app, False, **kwargs)
+                self.assertTrue(any(row[0] == "data" for row in expected))
+                real_link = os.link
+
+                def interleave(src, dst):
+                    def publish_during_a2a():
+                        self.assertFalse(service.pointer.exists())
+                        real_link(src, dst)
+                        self.assertTrue(service.pointer.exists())
+                    self.assertEqual(sample(kit.agent_app, False, on_handler=publish_during_a2a,
+                                            **kwargs), expected)
+
+                with patch.object(broker.os, "link", side_effect=interleave) as link:
+                    self.assertEqual(service.tick(request), "published")
+                    link.assert_called_once()
             self.assertEqual(kit.versions.read_version(tools, "sales_handler"), snap,
                              "sales handler changed; re-run at cutover")
             self.assertEqual(pinned(), snap.bundle_sha, "registry changed; re-run at cutover")

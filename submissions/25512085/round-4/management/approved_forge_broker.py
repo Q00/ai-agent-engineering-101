@@ -48,12 +48,13 @@ def append(path, row):
 
 
 class Broker:
-    def __init__(self, root, gate, sandbox, clock=time.time):
+    def __init__(self, root, gate, sandbox, clock=time.time, *, parse_permission=None):
         self.root = Path(root).resolve(strict=True)
         # Keep this build fail-closed for deployment into a live project.
         if not under(self.root, ".approved-forge-clone").is_file():
             raise ValueError("clone marker required")
         self.gate, self.sandbox, self.clock = gate, sandbox, clock
+        self.parse_permission = parse_permission
         self.inbox = under(self.root, "inbox")
         self.approvals = under(self.root, "approvals")
         self.requests = under(self.root, "requests")
@@ -66,6 +67,28 @@ class Broker:
 
     def enabled(self):
         return switch_enabled(self.switch)
+
+    def _validate_publishable(self, meta, files):
+        pack = validate(meta, files, self.clock())
+        parser = self.parse_permission
+        if parser is None:
+            # Use the same parser as Toolbox._refresh; do not maintain a second YAML dialect.
+            from forge_runner import parse_permission
+            parser = parse_permission
+        parsed = parser(files["permission.yml"].decode("utf-8"))
+        if (not isinstance(parsed, dict) or parsed.get("name") != PILOT
+                or type(parsed.get("version")) is not int or parsed["version"] != 1
+                or not isinstance(parsed.get("permission"), dict)):
+            raise ValueError("invalid pilot permission metadata")
+        perm = parsed["permission"]
+        handles = perm.get("handles", [])
+        if not isinstance(handles, list) or any(not isinstance(kind, str) for kind in handles):
+            raise ValueError("invalid handles")
+        if "a2a" in handles:
+            raise ValueError("A2A tools must use the existing deployment path")
+        if perm.get("exec"):
+            raise ValueError("forbidden exec permission")
+        return pack
 
     def approve(self, request_id, meta, evidence, *, reviewed_bundle):
         """Operator entry point; no IPC verb exposes it to the Shop."""
@@ -80,7 +103,7 @@ class Broker:
             raise ValueError("review evidence incomplete")
         source = under(self.inbox, request_id)
         files = {f: read(under(source, f)) for f in FILES}
-        pack = validate(meta, files, self.clock())
+        pack = self._validate_publishable(meta, files)
         if pack.bundle_sha != reviewed_bundle:
             raise ValueError("reviewed bundle changed")
         target = under(self.approvals, request_id)
@@ -108,7 +131,7 @@ class Broker:
         evidence = json.loads(read(under(path, "review.json"), 8192))
         if digest(canonical(evidence)) != meta["review_sha"]:
             raise ValueError("review changed")
-        return validate(meta, {f: read(under(path, f)) for f in FILES}, self.clock())
+        return self._validate_publishable(meta, {f: read(under(path, f)) for f in FILES})
 
     def offer(self):
         if not self.enabled():
