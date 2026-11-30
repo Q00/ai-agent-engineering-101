@@ -1,0 +1,245 @@
+"""Operations-side approval and one-shot publication in a provisioned clone.
+
+Only an operator may call approve(). No model process gets write access to
+approvals, work items, journal, versions, pointers or evidence logs.
+"""
+import json
+import os
+from pathlib import Path
+import shutil
+import tempfile
+import time
+
+from approved_forge import FILES, PILOT, RID, canonical, digest, validate
+
+
+def under(root, *names):
+    p = root.joinpath(*names)
+    if not p.is_relative_to(root) or p.resolve() != p:
+        raise ValueError("redirected path")
+    for item in (p, *p.parents):
+        if item == root.parent:
+            break
+        if item.is_symlink() or getattr(item, "is_junction", lambda: False)():
+            raise ValueError("redirected path")
+    return p
+
+
+def read(path, max_bytes=200_000):
+    with path.open("rb") as f:
+        raw = f.read(max_bytes + 1)
+    if len(raw) > max_bytes:
+        raise ValueError("input limit")
+    return raw
+
+
+def create(path, raw):
+    with path.open("xb") as f:
+        f.write(raw)
+        f.flush()
+        os.fsync(f.fileno())
+
+
+def append(path, row):
+    with path.open("ab") as f:
+        f.write(canonical(row) + b"\n")
+        f.flush()
+        os.fsync(f.fileno())
+
+
+class Broker:
+    def __init__(self, root, gate, sandbox, clock=time.time):
+        self.root = Path(root).resolve(strict=True)
+        # Keep this build fail-closed for deployment into a live project.
+        if not under(self.root, ".approved-forge-clone").is_file():
+            raise ValueError("clone marker required")
+        self.gate, self.sandbox, self.clock = gate, sandbox, clock
+        self.inbox = under(self.root, "inbox")
+        self.approvals = under(self.root, "approvals")
+        self.requests = under(self.root, "requests")
+        self.results = under(self.root, "results")
+        self.tools = under(self.root, "tools")
+        self.log = under(self.root, "logs", "forge.jsonl")
+        self.pointer = under(self.tools, ".active", f"{PILOT}.json")
+
+    def approve(self, request_id, meta, evidence, *, reviewed_bundle):
+        """Operator entry point; no IPC verb exposes it to the Shop."""
+        if not RID.fullmatch(request_id) or meta.get("request_id") != request_id:
+            raise ValueError("invalid request")
+        if (not isinstance(evidence, dict) or type(evidence.get("replay_turns")) is not int
+                or evidence["replay_turns"] < 300 or evidence.get("real_utterances") is not True
+                or type(evidence.get("wrong_issuances")) is not int or evidence["wrong_issuances"] != 0
+                or digest(canonical(evidence)) != meta.get("review_sha")):
+            raise ValueError("review evidence incomplete")
+        source = under(self.inbox, request_id)
+        files = {f: read(under(source, f)) for f in FILES}
+        pack = validate(meta, files, self.clock())
+        if pack.bundle_sha != reviewed_bundle:
+            raise ValueError("reviewed bundle changed")
+        target = under(self.approvals, request_id)
+        temp = Path(tempfile.mkdtemp(prefix=".approve-", dir=self.approvals))
+        try:
+            for f, raw in files.items():
+                create(temp / f, raw)
+            create(temp / "approval.json", canonical(meta))
+            create(temp / "review.json", canonical(evidence))
+            temp.rename(target)  # Directory publication; populated existing targets are never replaced.
+        finally:
+            if temp.exists():
+                shutil.rmtree(temp)
+        return pack
+
+    def _load(self, request_id):
+        if not isinstance(request_id, str) or not RID.fullmatch(request_id):
+            raise ValueError("invalid request")
+        path = under(self.approvals, request_id)
+        meta = json.loads(read(under(path, "approval.json"), 8192))
+        if meta.get("request_id") != request_id:
+            raise ValueError("request path mismatch")
+        evidence = json.loads(read(under(path, "review.json"), 8192))
+        if digest(canonical(evidence)) != meta["review_sha"]:
+            raise ValueError("review changed")
+        return validate(meta, {f: read(under(path, f)) for f in FILES}, self.clock())
+
+    def offer(self):
+        for row in sorted(self.approvals.iterdir()):
+            if not RID.fullmatch(row.name) or under(self.requests, f"{row.name}.json").exists():
+                continue
+            try:
+                return self._load(row.name)
+            except (OSError, ValueError, KeyError, TypeError):
+                continue
+        return None
+
+    def submit(self, pack):
+        if not self.gate():
+            return {"ok": False, "status": "deferred_customer_or_restock"}
+        if pack != self._load(pack.request_id):
+            return {"ok": False, "status": "approval_mismatch"}
+        path = under(self.requests, f"{pack.request_id}.json")
+        try:
+            create(path, canonical({"request_id": pack.request_id, "approval_digest": pack.approval_digest}))
+        except FileExistsError:
+            return {"ok": False, "status": "duplicate"}
+        return {"ok": True, "status": "queued_for_isolated_test"}
+
+    def tick(self, request_id):
+        """Dedicated operations loop calls tick; the model never waits for sandbox work."""
+        if not isinstance(request_id, str) or not RID.fullmatch(request_id):
+            raise ValueError("invalid request")
+        request = json.loads(read(under(self.requests, f"{request_id}.json"), 4096))
+        result = under(self.results, f"{request_id}.json")
+        if result.exists() or under(self.results, f"{request_id}.publishing").exists():
+            return "duplicate_or_reconcile"
+        if not self.gate():
+            return "deferred"
+        lock = under(self.results, f"{request_id}.testing")
+        try:
+            create(lock, b"")
+        except FileExistsError:
+            return "busy_or_reconcile"
+        try:
+            pack = self._load(request_id)
+            if request != {"request_id": pack.request_id, "approval_digest": pack.approval_digest}:
+                raise ValueError("tampered request")
+            if self.pointer.exists() or under(self.tools, PILOT).exists():
+                return "base_conflict"
+            report = self.sandbox(pack)
+            if not (report.get("passed") is True and report.get("paid") == 0 and
+                    report.get("bundle_sha") == pack.bundle_sha):
+                failure = {"request_id": request_id, "tool": PILOT, "version": 1,
+                           "passed": False, "status": "sandbox_rejected", "ts": int(self.clock())}
+                create(result, canonical(failure))
+                append(self.log, failure)
+                return "sandbox_rejected"
+            if not self.gate():
+                return "deferred"
+            if pack != self._load(request_id):
+                raise ValueError("approval changed during test")
+            versions = under(self.tools, ".versions", PILOT)
+            versions.mkdir(exist_ok=True)
+            version = under(versions, pack.bundle_sha)
+            stage = Path(tempfile.mkdtemp(prefix=".publish-", dir=versions))
+            try:
+                for name, data in zip(FILES, pack.files):
+                    create(stage / name, data)
+                forge = {"tool": PILOT, "version": 1,
+                         "sha256": {f: digest(b) for f, b in zip(FILES, pack.files)}}
+                create(stage / "forge.json", canonical(forge))
+                try:
+                    stage.rename(version)
+                except FileExistsError:
+                    if any(read(under(version, f)) != b for f, b in zip(FILES, pack.files)):
+                        raise ValueError("staged bytes changed")
+                    if json.loads(read(under(version, "forge.json"), 4096)) != forge:
+                        raise ValueError("staged manifest changed")
+            finally:
+                if stage.exists():
+                    shutil.rmtree(stage)
+            # This clone does not claim the production idle handoff is atomic.
+            if not self.gate() or self.pointer.exists() or under(self.tools, PILOT).exists():
+                return "deferred"
+            create(under(self.results, f"{request_id}.publishing"), canonical(
+                {"request_id": request_id, "bundle_sha": pack.bundle_sha}))
+            temp = self.pointer.with_name(f".{request_id}.tmp")
+            create(temp, canonical({"schema": 1, "name": PILOT, "version": 1, "bundle_sha": pack.bundle_sha}))
+            os.link(temp, self.pointer)  # Atomic no-overwrite; never replace an external pointer.
+            temp.unlink()
+            row = {"request_id": request_id, "tool": PILOT, "version": 1, "ts": int(self.clock()),
+                   "bundle_sha": pack.bundle_sha, "passed": True, "status": "fixture_published"}
+            append(self.log, row)
+            create(result, canonical(row))
+            return "published"
+        finally:
+            lock.unlink()
+
+    def work_once(self):
+        """Operations worker drains validated Shop requests, then runs its queue."""
+        drop = under(self.root, "shop-inbox")
+        for entry in sorted(drop.glob("*.json")):
+            ident = entry.stem
+            if not RID.fullmatch(ident):
+                continue
+            if under(self.requests, entry.name).exists():
+                continue
+            try:
+                data = json.loads(read(under(drop, entry.name), 4096))
+                pack = self._load(ident)
+                if data == {"request_id": ident, "approval_digest": pack.approval_digest}:
+                    self.submit(pack)
+            except (OSError, ValueError, KeyError, TypeError):
+                continue
+        return {p.stem: self.tick(p.stem) for p in sorted(self.requests.glob("*.json"))
+                if RID.fullmatch(p.stem)}
+
+
+class ShopClient:
+    """Shop side: read approved bytes, write small references to a dropbox."""
+    def __init__(self, root, clock=time.time):
+        self.root = Path(root).resolve(strict=True)
+        self.clock = clock
+        self.approvals = under(self.root, "approvals")
+        self.drop = under(self.root, "shop-inbox")
+
+    def offer(self):
+        for path in sorted(self.approvals.iterdir()):
+            ident = path.name
+            if not RID.fullmatch(ident) or under(self.drop, f"{ident}.json").exists():
+                continue
+            try:
+                root = under(self.approvals, ident)
+                meta = json.loads(read(under(root, "approval.json"), 8192))
+                if meta.get("request_id") != ident:
+                    continue
+                return validate(meta, {f: read(under(root, f)) for f in FILES}, self.clock())
+            except (OSError, ValueError, TypeError, KeyError):
+                continue
+        return None
+
+    def submit(self, pack):
+        target = under(self.drop, f"{pack.request_id}.json")
+        try:
+            create(target, canonical({"request_id": pack.request_id, "approval_digest": pack.approval_digest}))
+        except FileExistsError:
+            return {"ok": False, "status": "duplicate"}
+        return {"ok": True, "status": "queued_for_isolated_test"}

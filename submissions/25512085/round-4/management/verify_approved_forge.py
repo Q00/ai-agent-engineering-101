@@ -17,6 +17,7 @@ import unittest
 from unittest.mock import patch
 
 import approved_forge as f
+import approved_forge_broker as broker
 
 APPROVED = {
     "logic.py": "025a5c5f013696ebddbd3c26b38394e7a6a533b5f5b1ca5f5e0e63c5cf0cc394",
@@ -112,6 +113,85 @@ class Checks(unittest.TestCase):
                     self.assertIs(result["mock_only"], True)
             finally:
                 os.chdir(prev)
+
+    def test_operations_clone_roundtrip(self):
+        if self.kit_dir is None:
+            self.skipTest("Aquarium runtime dependencies not supplied")
+        kit = importlib.import_module("agent_kit")
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td).resolve()
+            (root / ".approved-forge-clone").touch()
+            for path in ("inbox", "shop-inbox", "approvals", "requests", "results",
+                         "logs", "tools/.active", "tools/.versions"):
+                (root / path).mkdir(parents=True, exist_ok=True)
+            request = self.pack.request_id
+            proposal = root / "inbox" / request
+            proposal.mkdir()
+            for name, data in self.files.items():
+                (proposal / name).write_bytes(data)
+            # This is synthetic evidence of the schema, not a real 300-turn report.
+            review = {"replay_turns": 300, "real_utterances": True, "wrong_issuances": 0, "fixture": True}
+            meta = {**self.meta, "review_sha": f.digest(f.canonical(review))}
+            runner = Path(__file__).with_name("approved_forge_fixture_runner.py")
+            idle = [True]
+            reports = []
+
+            def sandbox(pack):
+                with tempfile.TemporaryDirectory(dir=root) as workdir:
+                    job = Path(workdir)
+                    inp, work = job / "input", job / "work"
+                    inp.mkdir()
+                    baseline = work / "tools/supply_stock"
+                    baseline.mkdir(parents=True)
+                    shutil.copyfile(self.supply_stock, baseline / "logic.py")
+                    (work / "policy.json").write_text('{"allow_restock":false}', encoding="utf-8")
+                    for name, data in zip(f.FILES, pack.files):
+                        (inp / name).write_bytes(data)
+                    (inp / "dispatch.json").write_bytes(f.canonical(
+                        {"approval": meta, "validated_at": NOW, "bundle_sha": pack.bundle_sha}))
+                    # Process isolation only: does not claim AppContainer/Shop SID.
+                    cmd = [sys.executable, "-I", "-B", "-c",
+                           "import runpy,sys; p=sys.argv.pop(1); sys.path.insert(0,p); "
+                           "src=sys.argv.pop(1); runpy.run_path(src,run_name='__main__')",
+                           str(runner.parent), str(runner), str(job)]
+                    subprocess.run(cmd, check=True, timeout=25, cwd=work, capture_output=True)
+                    report = json.loads((work / "report.json").read_bytes())
+                    self.assertEqual((len(report["cases"]), report["paid"]), (9, 0))
+                    reports.append(report)
+                    if len(reports) == 1:
+                        idle[0] = False
+                    return report
+
+            service = broker.Broker(root, lambda: idle[0], sandbox, clock=lambda: NOW)
+            with self.assertRaisesRegex(ValueError, "evidence incomplete"):
+                service.approve(request, meta, {**review, "replay_turns": 299},
+                                reviewed_bundle=self.pack.bundle_sha)
+            pack = service.approve(request, meta, review, reviewed_bundle=self.pack.bundle_sha)
+            toolbox = kit.Toolbox(root, {}, rescan_interval=0)
+            options = {"approved_request_id": request, "approval_digest": pack.approval_digest}
+            model = SimpleNamespace(complete=lambda _: json.dumps({"action": "forge_tool", "args": options}))
+            mind = kit.Mind(root, {"run_minutes": 1, "max_steps": 1}, model, toolbox, {}, ["shop"])
+            mind.context = lambda _: "fixture"
+            client = broker.ShopClient(root, clock=lambda: NOW)
+            mind.approved_forge = f.ApprovedForge(client, lambda: idle[0], lambda: NOW)
+            self.assertEqual(mind.approved_forge.offer(), options)
+            mind.run_once([])
+            react = json.loads((root / "logs/react.jsonl").read_bytes())
+            self.assertEqual(react["action"], "forge_tool")
+            self.assertEqual(json.loads(react["observation"])["status"], "queued_for_isolated_test")
+            self.assertEqual(service.work_once()[request], "deferred")
+            self.assertFalse(service.pointer.exists())
+            self.assertFalse(service.log.exists())
+            idle[0] = True
+            self.assertEqual(service.work_once()[request], "published")
+            toolbox.load()
+            registry = json.loads((root / "logs/tool_registry.json").read_bytes())
+            self.assertEqual(registry["active"][f.PILOT]["bundle_sha"], pack.bundle_sha)
+            self.assertEqual(service.tick(request), "duplicate_or_reconcile")
+            self.assertEqual(client.submit(pack)["status"], "duplicate")
+            logged = service.log.read_bytes().splitlines()
+            self.assertEqual(len(logged), 1)
+            self.assertEqual(json.loads(logged[0])["bundle_sha"], pack.bundle_sha)
 
     def test_cmd_run_mock_tunnel(self):
         if self.kit_dir is None:
@@ -293,7 +373,8 @@ def main():
     Checks.supply, Checks.supply_stock = args.supply.resolve(), args.supply_stock.resolve()
     Checks.kit_dir = args.kit_dir
     with tempfile.TemporaryDirectory() as tmp:
-        for src in ("agent_kit.py", "approved_forge.py", "verify_approved_forge.py"):
+        for src in ("agent_kit.py", "approved_forge.py", "approved_forge_broker.py",
+                    "approved_forge_fixture_runner.py", "approved_forge_kernel_clone.py", "verify_approved_forge.py"):
             py_compile.compile(str(Path(__file__).with_name(src)), str(Path(tmp) / f"{src}c"), doraise=True)
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(Checks)
     sys.exit(not unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful())

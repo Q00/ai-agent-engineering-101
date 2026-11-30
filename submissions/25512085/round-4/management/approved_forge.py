@@ -29,7 +29,7 @@ class Package:
     files: tuple
 
 
-def validate(meta, files, now):
+def validate(meta, files, now, *, allowed_tool=PILOT):
     """The caller must read from an operations-only, authenticated source."""
     expected = {"schema", "request_id", "tool", "expires_at", "base_bundle_sha",
                 "version", "sha256", "review_sha"}
@@ -37,7 +37,9 @@ def validate(meta, files, now):
         raise ValueError("approval schema")
     request = meta["request_id"]
     if (type(meta["schema"]) is not int or meta["schema"] != 1 or not isinstance(request, str)
-            or not RID.fullmatch(request) or meta["tool"] != PILOT or meta["base_bundle_sha"] is not None
+            or not RID.fullmatch(request) or meta["tool"] != allowed_tool
+            or not isinstance(allowed_tool, str) or not re.fullmatch(r"[a-z][a-z0-9_]{1,40}", allowed_tool)
+            or meta["base_bundle_sha"] is not None
             or type(meta["version"]) is not int or meta["version"] != 1
             or type(meta["expires_at"]) is not int or not now < meta["expires_at"]
             or not isinstance(meta["review_sha"], str) or not SHA.fullmatch(meta["review_sha"])):
@@ -50,7 +52,7 @@ def validate(meta, files, now):
     hashes = {f: digest(files[f]) for f in FILES}
     if hashes != meta["sha256"]:
         raise ValueError("approval hash mismatch")
-    bundle = {"name": PILOT, "version": 1, "sha256": hashes}
+    bundle = {"name": allowed_tool, "version": 1, "sha256": hashes}
     return Package(request, digest(canonical(meta)), meta["expires_at"],
                    digest(canonical(bundle)), tuple(files[f] for f in FILES))
 

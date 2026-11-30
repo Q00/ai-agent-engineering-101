@@ -11,3 +11,13 @@ Aquarium의 임시 경로 `C:\Users\Aquarium\AppData\Local\Temp\approved-forge-c
 Aquarium 임시 경로 `C:\Users\Aquarium\AppData\Local\Temp\approved-forge-followup-e09c84db36e14a1b90a6c549a5bb59c6`에서 8/8 통과했다. 동일 시각·동일 크기의 이전 `.pyc`가 잘못 로드되는 것을 재현하고, 임시 복제본에서 `.pyc`를 격리하면 신규 소스 및 복구 소스를 정확히 로드하는 것을 검증했다. A2A 모의에서는 v74 응답을 가짜 도구 결과로 고정하여 이전 키트와 후보 키트의 선응답·결제서 아티팩트 및 defer 시 판매매니저 대체 경로가 같은 순서와 결과를 내는 것을 확인했다. 실제 v74 도구로 300턴을 재생한 결과는 아니다.
 
 잠금 유지 사유: 운영 측에 승인 ID를 소비하는 브로커가 아직 없다. 기존 `logon_broker.py`는 격리 실행기이며 승인 발행 브로커가 아니다. 현재 격리 실행기는 고정 판매 회귀를 사용하고, `auto_forge.read_source` 및 3단계 대상은 `sales_handler`로 제한돼 있다. 따라서 실제 브로커를 복제한 왕복 검증과 Shop `LOCAL SERVICE` 작업 SID/ACL 동등 조건의 `supply_batch` OS 격리 재시험은 완료하지 않았다. 기존 예약작업·ACL·파이프라인을 변경하거나 운영에 적용하지 않았다.
+
+## 복제 승인 브로커와 커널 재시험
+
+최종 임시 준비본: `C:\Users\Aquarium\AppData\Local\Temp\approved-forge-fullcheck-a766f4a9cb444b7489be5a45fcc07269`.
+
+- `cutover.ps1 -Mode Check`: **9/9**. 복제 대기열에 들어간 정확한 3개 파일을 운영 측의 `approve()` 경로로 발행했다. 후보 키트의 실제 `Mind.run_once`가 모델의 승인 참조를 `forge_tool`로 호출해 별도 `shop-inbox`에 적재했다. 복제 운영 작업자의 `work_once()`가 시험 중 고객 유입 시 보류하고, 유휴 복구 후 격리용 별도 프로세스의 결과·지문을 확인해 1회 포인터를 게시했다. 복제 `react.jsonl`, `forge.jsonl`, 로드된 번들 지문, 중복 거절을 확인했다. 운영 브로커 기본 설정은 이 포인터나 승인서를 읽지 않는다.
+- `check-approved-forge-kernel.ps1 -Stage <준비본>`: 전용 복제 예약작업을 Shop과 동일한 `LOCAL SERVICE` 및 `ProcessTokenSidType=Unrestricted`로 실행하되 작업 SID는 별도로 발급했다. AppContainer capability 0, 프로세스 1개 제한, 로컬 양성 연결 대비 AppContainer 루프백 차단, 독립 ACL 파일의 읽기 거부를 확인했다. 동일 패키지 `supply_batch` **9/9**, 수금 지갑 호출 **0**, 번들 `3e58d617…` 일치. 예약작업은 제거했으며 증거는 `C:\ProgramData\AquariumForgeClone-7570a6383bcf4451ba594c1f646d9161\job\receipt`에 남겼다. 실 Shop 작업 SID로 실행한 것은 아니다.
+- 적용안 ACL: `tool-forge/approved-forge` 아래에서 `inbox`, `requests`, `results`, 로그, 발행 폴더는 관리자/SYSTEM 또는 전용 운영 작업자만 쓴다. `approvals`는 운영자 쓰기, Shop SID 읽기. `shop-inbox`에는 승인 참조만 드롭하도록 Shop SID에 해당 폴더의 생성 권한만 부여한다. 격리 자식은 승인서 원본·포인터·저널·운영 지갑에 접근하지 못하며, 입력 복제본 읽기와 작업 폴더 쓰기만 가능해야 한다.
+
+**잠금 유지:** 위 시험은 두 스택을 각각 검증했다. 운영용 권한으로 `work_once()`를 상설 작업자에 연결해 한 흐름에서 실제 커널 영수증을 발행 게이트까지 검증한 것은 아니다. Shop에서 승인 제시부터 게시 직전까지 A2A 신규 접수와 경쟁하지 않을 유휴 인계와 운영 ACL 교차 테스트도 미완료다. 검토 근거는 시험 스키마 합성값이고 실 300턴 승인 증거는 아니다. `Apply/Rollback`은 이 조건을 통과한 단일 컷오버본에서만 열어야 한다.

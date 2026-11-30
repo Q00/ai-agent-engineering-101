@@ -52,5 +52,8 @@ if __name__ == "__main__":
                        ("agent.goal.append.txt", GUIDANCE.encode())):
         with (target / name).open("xb") as f:
             f.write(data)
-    for name in ("approved_forge.py", "verify_approved_forge.py", "approved-forge-cutover.ps1"):
-        shutil.copyfile(Path(__file__).with_name(name), target / ("cutover.ps1" if name.endswith(".ps1") else name))
+    for name in ("approved_forge.py", "approved_forge_broker.py", "approved_forge_fixture_runner.py",
+                 "approved_forge_kernel_clone.py", "check-approved-forge-kernel.ps1", "verify_approved_forge.py",
+                 "approved-forge-cutover.ps1"):
+        shutil.copyfile(Path(__file__).with_name(name),
+                        target / ("cutover.ps1" if name == "approved-forge-cutover.ps1" else name))
