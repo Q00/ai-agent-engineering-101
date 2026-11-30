@@ -63,9 +63,13 @@
         ${kv(d.unmatched.map(u => [u.name, number.format(u.count) + '개']))}</section>` : ''}`;
   }
 
+  // 매입 (11/30, owner): 견적 8건과 후보 10개를 펼쳐 두 칸 높이를 맞추고, 나머지는 각 칸 맨 아래 접힌 목록으로 둔다
+  const SHOW_HISTORY = 8, SHOW_CANDIDATES = 10;
   function buy(d) {
     const window = d.window;
     const history = d.date === date.format(Date.now()) ? d.history : [];
+    const candidateList = rows => `<ul class="shop-list">${rows.map(r => `<li><strong>${esc(r.name)}</strong>
+            <p class="shop-meta"><span class="num">${esc(r.sku)}</span><span>정가 <b class="num">${money(r.list_price)}</b></span></p></li>`).join('')}</ul>`;
     const historyList = rows => `<ul class="shop-list">${rows.map(r => `<li>
             <div class="split"><span class="tag">${results[r.result]}</span><time class="time">${stamp(r.ts)}</time></div>
             <strong>${esc(r.name || r.sku || '품목 미확인')}</strong><p class="shop-meta"><span class="num">${esc(r.sku)}</span>
@@ -74,12 +78,13 @@
       알 수 없음</p>${window ? `<div id="window-times">${kv([['열림',stamp(window.opens_at)],['닫힘',stamp(window.closes_at)]])}</div>` : ''}</section>
       <div class="shop-grid buy-columns">
         <section class="panel"><h3>오늘 견적·결제 이력</h3>
-          ${history.length ? historyList(history.slice(0, 3)) : empty('오늘 매입 이력이 없습니다.')}
-          ${history.length > 3 ? `<details id="more-buy-history" class="more"><summary>전체 이력 ${history.length}건</summary>
-            ${historyList(history.slice(3))}</details>` : ''}</section>
+          ${history.length ? historyList(history.slice(0, SHOW_HISTORY)) : empty('오늘 매입 이력이 없습니다.')}
+          ${history.length > SHOW_HISTORY ? `<details id="more-buy-history" class="more"><summary>전체 이력 ${history.length}건</summary>
+            ${historyList(history.slice(SHOW_HISTORY))}</details>` : ''}</section>
         <section class="panel"><h3>매입 후보 <span class="num">${d.candidates.length}개</span></h3>
-          ${d.candidates.length ? `<ul class="shop-list">${d.candidates.map(r => `<li><strong>${esc(r.name)}</strong>
-            <p class="shop-meta"><span class="num">${esc(r.sku)}</span><span>정가 <b class="num">${money(r.list_price)}</b></span></p></li>`).join('')}</ul>` : empty('매입 후보가 없습니다.')}</section>
+          ${d.candidates.length ? candidateList(d.candidates.slice(0, SHOW_CANDIDATES)) : empty('매입 후보가 없습니다.')}
+          ${d.candidates.length > SHOW_CANDIDATES ? `<details id="more-buy-candidates" class="more"><summary>전체 후보 ${d.candidates.length}개</summary>
+            ${candidateList(d.candidates.slice(SHOW_CANDIDATES))}</details>` : ''}</section>
       </div>`;
   }
 
@@ -207,10 +212,10 @@
 
   function draw() {
     if (!data) return;
-    const historyOpen = document.getElementById('more-buy-history')?.open;
+    const folds = ['more-buy-history', 'more-buy-candidates'];
+    const opened = folds.filter(id => document.getElementById(id)?.open);
     main.innerHTML = {shelf, buy, ledger}[view](data);
-    const history = document.getElementById('more-buy-history');
-    if (history) history.open = Boolean(historyOpen);
+    for (const id of opened) { const fold = document.getElementById(id); if (fold) fold.open = true; }
     main.dataset.ready = 'true';
     tick();
   }
@@ -236,11 +241,11 @@
       const refreshDay = view === 'ledger' && renderedDay !== date.format(Date.now());
       if (incoming.at !== data?.at || refreshDay) {
         const focused = document.activeElement.dataset?.export;
-        const historyActive = document.activeElement.matches('#more-buy-history>summary');
+        const foldActive = document.activeElement.closest?.('details.more>summary') && document.activeElement.parentElement.id;
         data = incoming;
         draw();
         if (focused) main.querySelector(`[data-export="${CSS.escape(focused)}"]`)?.focus({preventScroll:true});
-        if (historyActive) main.querySelector('#more-buy-history>summary')?.focus({preventScroll:true});
+        if (foldActive) main.querySelector(`#${foldActive}>summary`)?.focus({preventScroll:true});
       }
       const stale = now() - incoming.at > 90;
       status.textContent = stale ? '갱신 지연' : '기준';
