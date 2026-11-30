@@ -1,6 +1,6 @@
 # The shop's screens: one look
 
-Every screen of the shop (채팅, 선반, 매입, 장부, 현황, and 보드) uses `app/ui.css`. Since 11/27 every screen is a
+Every screen of the shop (현황, 티켓, 채팅, 재고, 장부) uses `app/ui.css`. Since 11/27 every screen is a
 static page in `app/` that reads its data as JSON: 현황 is `app/status.html` over `app/status.json` (dashboard_r4.py writes
 it every 30 s; `/dashboard.html` forwards there), 보드 is `app/board.html` over `app/board.json`.
 The look is webtoon-review-board's design system with Hermes orange as its one accent; the frame is the mini app's.
@@ -27,15 +27,18 @@ The look is webtoon-review-board's design system with Hermes orange as its one a
   1.24 MB and SUIT 626 KB without swap were out). Sizes: name 15/700, panel titles 16/700, switch 13/700 (600
   idle), labels and system lines 12/400 at 1.45, chat 15/400 at 1.6, quotes 12/400 at 1.5, rank line 15/700 + 13/500. Every number (money, counts, times, ids) is D2Coding: `.num`, `.value`, `.big`,
   `.time`, `.mono`. D2Coding is a 12 KB subset served from `app/` (digits, Latin, punctuation; `font-display:swap`;
-  licence `app/D2Coding-OFL.txt`); Hangul in a number cell falls back to Pretendard.
-- **Frame** (11/27, owner). Five tabs, 채팅 · 선반 · 매입 · 장부 · 현황, in every page's `header.app-head`: `.ident` (avatar, name,
+  licence `app/D2Coding-OFL.txt`) limited by `unicode-range` to digits and their punctuation, so Hangul and spaces in a
+  number cell fall back to Pretendard (11/30); key-value values are Pretendard unless they are numbers (`.num`).
+- **Frame** (11/27, owner; reordered 11/30). Five tabs, 현황 · 티켓 · 채팅 · 재고 · 장부, in every page's `header.app-head`: `.ident` (avatar, name,
   `.status` dot), `nav.tabs`, and one `⋯` button (`.morebtn`). On a phone the name row keeps ⋯ at its right and the tabs
   fill a second row; the current tab's 3 px orange underline is the header's one decoration (it replaced the full-width
   line). From 900 px it is one row with the tabs in the centre. While the chat's message box has focus on a phone the
-  tabs fold away (`body.typing`) so the talk keeps its room. The 보드 tab carries a `.badge` with what waits for the owner.
+  tabs fold away (`body.typing`) so the talk keeps its room. The 티켓 tab (`board.html`, was 보드 inside 현황 until 11/30) carries the `.badge` with what waits for the owner. `/shelf.html` and `/buy.html` forward to 재고.
   ⋯ opens `#menu`: a bottom sheet on a phone, a 340 px panel under the button from 900 px, with the rows of
   `app/menu.json` (model, Claude 조언팀, 감시; written by dashboard_r4.py), 앱 주소 복사 and the kit's credit.
-  `app/shell.js` fills the menu and the ticket count in 현황. Each page carries the same header markup.
+  `app/shell.js` fills the menu and the 티켓 tab's count. The chat header also has a clock button that opens the
+  지시와 보낸 메시지 sheet: a modal `<dialog>` bottom sheet rising to just under the header, ✕ in its head, Esc and the
+  backdrop close it, focus returns to the button. Each page carries the same header markup.
 - **보드** (11/27). Cards from `app/board.json` (board_r4.py) and the agent's MeshKit consents. 내 차례 cards are
   always open with their actions (`.bcard.mine`, orange edge): a consent has 거절/허용, an order shows its draft in the
   owner's bubble colour (`.draft`, `--accent-soft`) with 복사/보내기; 보내기 waits 5 s with 되돌리기, then posts the
@@ -59,10 +62,19 @@ The look is webtoon-review-board's design system with Hermes orange as its one a
   the same place on chat and 현황 and switching does not jump. The chat's talk (`#log`, 728 px) and input share one
   centred column with no side rules. 현황 shows the ticket-board disclosure and shop structure after the shop summary,
   followed by supervision. From 900 px the alerts and tools sit beside one another, with recent activity below.
-- **Shop tabs.** `dashboard_r4.py` refreshes `shelf.json`, `buy.json` and `ledger.json` every 30 s.
-  선반 uses existing danger and warning colors for expiry, with time shown explicitly. 장부 uses numeric daily totals and
-  individual receipt cards with PNG export. Dates use Seoul time. These pages use two columns from 760 px, one below.
-- **Chat context.** `chat-context.js` reads `status.json` for the two disclosures above the message list.
+- **Shop tabs** (11/30). `dashboard_r4.py` refreshes `shelf.json`, `buy.json` and `ledger.json` every 30 s, and reads the
+  next wholesale window from the market's public `/api/restock`.
+  - **재고** = 선반 + 매입, one glance: 만료 임박 | 다음 도매 창 on top, then 선반 | 매입 (two columns from 760 px).
+    Every list is the same compact row (capsule · name · right meta / numbers line; the name may take two lines on a
+    phone), 10 shown, the rest folded under a 44 px "전체 …" row. 선반 chips: 전체 · 잠금, plus 비정상 only while the
+    shop card's stock differs from the sellable stock. 매입 chips: 이력 (one row per purchase, step trail 견적 → 결제 →
+    원장) · 후보.
+  - **장부**: a day divider (날짜 ── 거래 N건), the 일계표 as four tiles (판매 · 매입 · 폐기 · 순이익, a loss in red, a
+    one-line formula note), then the receipts as compact rows with a small PNG icon; the PNG keeps every field.
+  - One time format: today `17:24`, other days `11/29 17:24`; seconds only on the window's open and close.
+- **Status colours** (11/30, owner: hoon-ticket's board). Orange stays the one brand accent. A second, limited set marks
+  workflow state only: `--st-*` amber (내 차례 / 견적), blue (반영·검증 / 원장 매입), green (완료 / 결제 성공), on 티켓
+  column heads and 매입 result capsules. Light-mode capsule text is darkened to ≥4.5:1 on its tint.
 - **전체 보기** (11/24, owner). A long list shows its first rows and `전체 보기 · N` (N = all). The script opens
   `dialog#full`: the whole screen on phones and tablets (landscape keeps the chat's 760 px column), a centred 760 px
   sheet over `--scrim` on the web (≥1280 px with a mouse); its head sits exactly where the page header is (same edges, padding, 65 px, ✕ where the switch is, with the switch's edge); ✕ 44 px, Esc, or a click outside the web sheet closes it
