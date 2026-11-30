@@ -63,6 +63,21 @@ def expansion_spent(root, ex):
     return tot
 
 
+def round_robin(items):
+    """The plan's lines in rounds: each SKU's first line (in the given order), then each SKU's second, and so on."""
+    groups, order = {}, []
+    for i in items:
+        if i["sku"] not in groups: groups[i["sku"]] = []; order.append(i["sku"])
+        groups[i["sku"]].append(i)
+    out, k = [], 0
+    while len(out) < len(items):
+        out += [groups[s][k] for s in order if k < len(groups[s])]; k += 1
+    return out
+
+
+assert [i["sku"] for i in round_robin([{"sku": "e"}, {"sku": "e"}, {"sku": "e"}, {"sku": "k"}, {"sku": "m"}, {"sku": "m"}])] == ["e", "k", "m", "e", "m", "e"]
+
+
 def _sub(cmd, **kw):
     """subprocess.run for the HQ teams of the 20-minute job; a failure leaves its last error line in hq/marketing.log (11-30: metrics.py
     died on every run for 1.5 h with its output captured and thrown away, and nobody saw the KeyError)."""
@@ -774,6 +789,8 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         items = []
     qmax = int(st.get("max_quotes_per_window", 11))
     items = sorted(items, key=lambda i: i.get("min_b_hours", 4) != 2)   # stable: min_b_hours 2 = no A/B unit on the shelf
+    items = round_robin(items)                            # 11-30 14:25: one quote for every SKU before a second for any (kimchi and
+                                                          # mackerel, market top sellers, got none while eggs and 취나물 took 4 each)
     for i in items[qmax:]: skipped.setdefault(i["sku"], f"quote limit: {qmax} quotes a window (the market answers 429 after about 11)")
     items = items[:qmax]
     return {"generated_at": int(now), "valid_seconds": 2400, "by": "HQ marketing rule (no model)",
