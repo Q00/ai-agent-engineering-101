@@ -926,6 +926,8 @@ def shelf_data(src, now, names, inventory, costs, medians):
         rows.append({"sku": sku, "unit": unit, "name": x.get("name") or names.get(sku) or sku, "grade": grade,
                      "expires_at": expires, "cost": cost, "floor": floor, "price": price,
                      "locked": unit in locks, "held": unit in held,
+                     "locked_at": (locks.get(unit) or [None, None])[1] if isinstance(locks.get(unit), list) else None,
+                     "checkout": (locks.get(unit) or [None])[0] if isinstance(locks.get(unit), list) else None,
                      "market_pct": round(100 * price / median, 1) if price is not None and median else None})
     unmatched = [{"sku": sku, "name": names.get(sku) or sku, "count": count - seen[sku]}
                  for sku, count in sorted(stock.items()) if count > seen[sku]]

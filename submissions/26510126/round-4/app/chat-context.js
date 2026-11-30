@@ -1,19 +1,21 @@
 (() => {
   // Claude's questions and the agent's own messages (11/30, owner): no longer toggles over the chat but a sheet behind
   // the header's clock button, one list at a time
-  const button = document.getElementById('ctxbtn'), shade = document.getElementById('ctxsheet');
+  // a native modal <dialog> (review 11/30): the page behind is inert, Esc closes, focus returns to the button; ✕ closes too
+  const button = document.getElementById('ctxbtn'), sheet = document.getElementById('ctxsheet');
   const open = () => {
     const header = document.querySelector('header.app-head');
-    shade.style.setProperty('--sheet-top', Math.round((header ? header.getBoundingClientRect().bottom : 88) + 8) + 'px');
-    shade.hidden = false; button.setAttribute('aria-expanded', 'true'); shade.querySelector('.sheet').focus(); };
-  const close = () => { shade.hidden = true; button.setAttribute('aria-expanded', 'false'); button.focus({preventScroll: true}); };
-  button.addEventListener('click', () => (shade.hidden ? open() : close()));
-  shade.addEventListener('click', e => { if (e.target === shade) close(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !shade.hidden) close(); });
-  for (const tab of shade.querySelectorAll('[role=tab]')) tab.addEventListener('click', () => {
-    for (const other of shade.querySelectorAll('[role=tab]')) {
-      other.setAttribute('aria-selected', String(other === tab));
-      document.getElementById(other.getAttribute('aria-controls')).hidden = other !== tab;
+    sheet.style.setProperty('--sheet-top', Math.round((header ? header.getBoundingClientRect().bottom : 88) + 8) + 'px');
+    sheet.showModal(); button.setAttribute('aria-expanded', 'true');
+  };
+  button.addEventListener('click', () => (sheet.open ? sheet.close() : open()));
+  document.getElementById('ctxclose').addEventListener('click', () => sheet.close());
+  sheet.addEventListener('click', e => { if (e.target === sheet) sheet.close(); });      // the backdrop
+  sheet.addEventListener('close', () => { button.setAttribute('aria-expanded', 'false'); button.focus({preventScroll: true}); });
+  for (const chip of sheet.querySelectorAll('[data-ctx]')) chip.addEventListener('click', () => {
+    for (const other of sheet.querySelectorAll('[data-ctx]')) {
+      other.setAttribute('aria-pressed', String(other === chip));
+      document.getElementById(other.dataset.ctx).hidden = other !== chip;
     }
   });
   const time = new Intl.DateTimeFormat('ko-KR', {timeZone:'Asia/Seoul', month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit', hourCycle:'h23'});

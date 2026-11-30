@@ -3,10 +3,10 @@
    Pretendard for every text role and D2Coding for every number (11/24 type review). The frame is the mini app's: a thin header with the shop's
    avatar, name and status, a segmented switch between screens, then panels, lists and key-value tables.
    See app/DESIGN.md for how a new screen uses these parts. */
-@font-face{font-family:"D2 coding";src:url(/d2coding-num.woff2) format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:"D2 coding";src:url(/d2coding-num-bold.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"D2 coding";src:url(/d2coding-num.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0023,U+0025,U+002B-002F,U+0030-003A,U+2212}
+@font-face{font-family:"D2 coding";src:url(/d2coding-num-bold.woff2) format("woff2");font-weight:700;font-display:swap;unicode-range:U+0023,U+0025,U+002B-002F,U+0030-003A,U+2212}
 :root{--font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
-  --mono:"D2 coding","D2Coding","Pretendard Variable","Apple SD Gothic Neo",ui-monospace,Menlo,monospace;
+  --mono:"D2 coding","Pretendard Variable","Apple SD Gothic Neo",ui-monospace,Menlo,monospace;
   --bg:#fff;--paper:#f4f5f6;--card:#f4f5f6;--raised:#fff;--hover:#eef0f2;--line:#e3e5e8;--line-strong:#cfd3d8;
   --text:#111214;--text-soft:#3d4147;--text-mute:#62686f;--primary:#f37021;--primary-ink:#0a0a0a;
   --accent-ink:#b4490c;--accent-soft:#fdeee4;--danger:#c9221d;--danger-soft:#fdecec;--on-danger:#fff;--chart:#d9601a;--bubble-strong:#b4490c;--bubble-strong-ink:#fff;
@@ -422,7 +422,8 @@ header.app-head{flex-wrap:wrap;row-gap:0;padding-bottom:0;border-bottom:1px soli
 .shop-kv{margin:8px 0 0}
 .shop-kv>div{display:grid;grid-template-columns:minmax(80px,auto) minmax(0,1fr);gap:12px;padding:8px 0;border-top:1px solid var(--line)}
 .shop-kv dt{font-size:13px;color:var(--text-soft)}
-.shop-kv dd{margin:0;text-align:right;overflow-wrap:anywhere;font:inherit;font-family:var(--mono);font-size:13px}
+.shop-kv dd{margin:0;text-align:right;overflow-wrap:anywhere;font:inherit;font-size:13px}
+.shop-kv dd.num{font-family:var(--mono)}
 .receipt .shop-kv>div:first-child{border-top-style:dashed}
 /* receipts line up (11/30, owner): the two receipts in a row take the taller one's height; names stay whole */
 .ledger-day>.shop-grid{align-items:stretch}
@@ -461,3 +462,50 @@ header.app-head{flex-wrap:wrap;row-gap:0;padding-bottom:0;border-bottom:1px soli
 
 /* every fold link on the shop screens is one 44 px tap row (11/30: only 이력 had it, so the two 재고 columns' links sat 12 px apart) */
 .shop-page details.more>summary{min-height:44px;align-content:center}
+
+/* ---- design trio review, 11/30 (Claude + Codex: impeccable critique, hallmark audit, finish review) ---- */
+/* small controls keep their look but get a 44 px tap area */
+.shop-page .export-icon,.panel-head .colchips button{position:relative}
+.shop-page .export-icon::after,.panel-head .colchips button::after{content:"";position:absolute;inset:-6px}
+/* 재고 rows on a phone: the name may take two lines, so size and pack count stay readable */
+@media (max-width:759px){.compact .row-top{align-items:flex-start}
+  .compact .one-line{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}}
+.buy-trail{color:var(--text-mute)}
+.buy-trail b{font-weight:400}
+.amount-diff{color:var(--warn)}
+/* 장부: the day total as four tiles, loss in red; receipts as compact rows */
+.day-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+@media (min-width:760px){.day-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.day-tiles>div{background:var(--card);border-radius:10px;padding:10px 12px;display:grid;gap:2px}
+.day-tiles dt{font-size:12px;color:var(--text-mute)}
+.day-tiles dd{margin:0;font-family:var(--mono);font-size:18px;font-weight:700}
+.day-tiles dd.down{color:var(--danger)}
+.day-tiles small{display:block;font-family:var(--font);font-size:11px;font-weight:400;color:var(--text-mute)}
+.day-note{margin:8px 0 0;font-size:12px;color:var(--text-mute)}
+.receipt-list .row-top>.amt{flex:none;font-family:var(--mono);font-weight:700;font-size:14px}
+.receipt-list .amt.down{color:var(--danger)}
+.receipt-list .shop-meta{align-items:center}
+.receipt-list .export-icon{margin-left:auto;width:28px;height:28px;min-height:28px}
+.panel-head .colchips button[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+/* light mode: capsule text dark enough on its 16 % tint (≥4.5:1, critique 11/30) */
+@media (prefers-color-scheme:light){
+  .tag.res-quote{color:#7a5200}.tag.res-paid{color:#176b2c}.tag.res-restock{color:#145c9e}}
+.ledger-day .day-total .split{align-items:center}
+.ledger-day>.panel>h3{margin:0 0 4px}
+/* 티켓 (review 11/30): an empty 내 차례 gives its width back; titles clamp to 3 lines until the card opens;
+   the phone chip row fades at its edge so the last chip reads as scrollable */
+.cols:has(.col.mine.empty){grid-template-columns:repeat(5,minmax(0,1fr))}
+.cards details.move:not([open]) .t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.narrow-only .colchips{mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);padding-right:24px}
+.done-more>summary{padding-left:4px}
+/* chat sheet as a modal <dialog> (review 11/30): ✕ in the head, no drag grip */
+dialog.ctx-dialog{position:fixed;inset:auto 0 0 0;margin:0 auto;padding:0;border:0;background:transparent;width:100%;max-width:760px;
+  max-height:none;overflow:visible;color:inherit}
+dialog.ctx-dialog::backdrop{background:var(--scrim)}
+dialog.ctx-dialog[open] .sheet{animation:up .32s var(--ease)}
+#ctxsheet .sheet{padding-top:14px}
+.ctx-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ctx-head h2{margin:0}
+.ctx-close{flex:none;width:44px;height:44px;margin-right:-10px;border:0;border-radius:10px;background:transparent;color:var(--text-soft);display:grid;place-items:center}
+.ctx-close:hover{background:var(--hover)}
+.ctx-sheet .colchips button[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}

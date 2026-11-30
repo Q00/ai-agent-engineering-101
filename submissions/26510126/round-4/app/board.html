@@ -14,7 +14,7 @@
 <meta name="description" content="thisjonghoon 가게의 승인과 진행 중인 티켓">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="/ui.css?v=22">
+<link rel="stylesheet" href="/ui.css?v=23">
 </head>
 <body class="screen">
 <header class="wide app-head">
@@ -115,7 +115,6 @@ function draw(force) {
   const cards = (board && board.cards) || [];
   const live = consents.filter(c => !handled.has(c.id)).map(c => ({consent: c.id, title: `${c.name} 실행 요청`, args: c.args}));
   const by = Object.fromEntries(COLS.map(k => [k, cards.filter(c => c.status === k).sort((a, b) => b.updated - a.updated)]));
-  by.done = by.done.slice(0, 12);
   const turn = live.concat(by.owner);
   const key = JSON.stringify([cards.map(c => [c.id, c.updated, sentAt(c)]), live.map(c => c.consent), col, Object.entries(sending).map(([k, v]) => [k, Math.ceil((v.until - Date.now()) / 1000)])]);
   if (key === drawn && !force) return;
@@ -132,9 +131,11 @@ function draw(force) {
         `<button type="button" role="tab" data-col="${k}" aria-selected="${k === col}">${icon(k)}${NAMES[k]} <span class="num">${by[k].length}</span></button>`).join('')}</div>`
     + `<div class="cards" role="tabpanel" style="margin-top:10px">${by[col].map(row).join('') || none}</div></div>`;
   const wide = `<div class="wide-only"><div class="cols">${COLS.map(k => {
-      const list = k === 'owner' ? turn.map(mine).join('') : by[k].map(row).join('');
+      const list = k === 'owner' ? turn.map(mine).join('')
+        : k === 'done' && by.done.length > 12 ? by.done.slice(0, 12).map(row).join('') + `<details class="more done-more"><summary>이전 ${by.done.length - 12}건</summary><div class="cards">${by.done.slice(12).map(row).join('')}</div></details>`
+        : by[k].map(row).join('');
       const n = k === 'owner' ? turn.length : by[k].length;
-      return `<section class="col${k === 'owner' ? ' mine' : ''}"><h2 class="colhead ${k}">${icon(k)}<span class="name">${NAMES[k]}</span><span class="count num">${n}</span></h2><div class="cards">${list || none}</div></section>`;
+      return `<section class="col${k === 'owner' ? ' mine' + (turn.length ? '' : ' empty') : ''}"><h2 class="colhead ${k}">${icon(k)}<span class="name">${NAMES[k]}</span><span class="count num">${n}</span></h2><div class="cards">${list || none}</div></section>`;
     }).join('')}</div></div>`;
   $('main').innerHTML = narrow + wide;
 }

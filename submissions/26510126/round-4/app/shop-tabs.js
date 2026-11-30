@@ -6,19 +6,25 @@
   const time = new Intl.DateTimeFormat('ko-KR', {timeZone: zone, month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit', hourCycle:'h23'});
   const date = new Intl.DateTimeFormat('sv-SE', {timeZone: zone, year:'numeric', month:'2-digit', day:'2-digit'});
   const number = new Intl.NumberFormat('ko-KR', {maximumFractionDigits:2});
-  const stamp = ts => ts ? time.format(ts * 1000) : '시각 미확인';
+  const hm = new Intl.DateTimeFormat('ko-KR', {timeZone: zone, hour:'2-digit', minute:'2-digit', hourCycle:'h23'});
+  const md = new Intl.DateTimeFormat('en-US', {timeZone: zone, month:'numeric', day:'numeric'});
+  const stamp = ts => !ts ? '시각 미확인'
+    : (date.format(ts * 1000) === date.format(Date.now()) ? '' : md.format(ts * 1000) + ' ') + hm.format(ts * 1000);
+  const stampSec = ts => ts ? time.format(ts * 1000) : '시각 미확인';
   const money = value => value == null ? '미확인' : number.format(value);
   const empty = text => `<p class="none">${text}</p>`;
   const now = () => Date.now() / 1000;
-  const kv = rows => `<dl class="shop-kv">${rows.map(([k,v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
+  const numeric = v => /^[-−#\d,.:/\s]+$/.test(String(v)) || /^(u-|co-)?[0-9a-f]{6,}$/.test(String(v));
+  const kv = rows => `<dl class="shop-kv">${rows.map(([k,v]) => `<div><dt>${esc(k)}</dt><dd${numeric(v) ? ' class="num"' : ''}>${esc(v)}</dd></div>`).join('')}</dl>`;
   const kinds = {settle:'판매', restock:'매입', expire:'폐기'};
-  const results = {quote:'402 견적', closed:'429 창 닫힘', paid:'결제 성공', restock:'원장 매입'};
+  const results = {quote:'견적', closed:'창 닫힘', paid:'결제 성공', restock:'원장 매입'};
+  const stepOrder = {closed:0, quote:1, paid:2, restock:3};
   let period = 'all', data, exports = new Map(), renderedDay;
 
   function remaining(sec) {
     const mins = Math.ceil(Math.max(0, sec) / 60);
     const hours = Math.floor(mins / 60);
-    return hours ? `${hours}시간 ${mins % 60}분` : `${mins}분`;
+    return hours ? `${hours}시간` + (mins % 60 ? ` ${mins % 60}분` : '') : `${mins}분`;
   }
   function countdown(sec) {
     const seconds = Math.max(0, Math.ceil(sec));
@@ -45,7 +51,7 @@
     const timer = document.getElementById('window-countdown');
     if (timer) {
       const window = (data.buy || data).window;
-      timer.textContent = !window || window.closes_at <= current ? '알 수 없음'
+      timer.textContent = !window || window.closes_at <= current ? '다음 창 확인 중'
         : current < window.opens_at ? `열리기까지 ${countdown(window.opens_at - current)}`
         : `열림 · 닫히기까지 ${countdown(window.closes_at - current)}`;
       const times = document.getElementById('window-times');
@@ -78,7 +84,8 @@
   const SHOW_HISTORY = 10, SHOW_CANDIDATES = 10;
   const keeps = h => h < 48 ? `${number.format(h)}시간` : `${number.format(Math.round(h / 24))}일`;
   const windowPanel = ({window}) => `<section class="panel"><h3>다음 도매 창</h3><p class="shop-countdown" id="window-countdown">
-      알 수 없음</p>${window ? `<div id="window-times">${kv([['열림',stamp(window.opens_at)],['닫힘',stamp(window.closes_at)]])}</div>` : ''}</section>`;
+      다음 창 확인 중</p>${window ? `<div id="window-times">${kv([['열림',stampSec(window.opens_at)],['닫힘',stampSec(window.closes_at)]])}</div>`
+      : '<p class="sub">마켓이 다음 창을 알려 주면 1분 안에 여기에 나옵니다.</p>'}</section>`;
   function buy(d) {
     const history = d.date === date.format(Date.now()) ? d.history : [];
     // one row shape for both columns (11/30, owner): capsule + right meta / name on one line / SKU and amount,
@@ -117,16 +124,28 @@
     return `<button type="button" class="export-icon" data-export="${esc(id)}" aria-label="${esc(name)}" title="${esc(label)}">
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[icon]}</svg></button>`;
   }
-  function receipt(r) {
-    const title = `${kinds[r.kind]} 영수증`;
+  // 장부 receipts as compact rows (11/30 review): kind capsule · item · amount / time · #seq · hash; the PNG keeps every field
+  const KIND_TAG = {settle:'res-paid', restock:'res-restock', expire:'res-closed'};
+  const SHOW_RECEIPTS = 10;
+  function receiptRows(r) {
     const seq = '#' + (r.seq ?? '—');
-    const rows = [['거래번호', seq], ['해시', r.hash || '미확인'], ['시각', stamp(r.ts)], ['품목', r.name || '미확인'],
+    const rows = [['거래번호', seq], ['해시', r.hash || '미확인'], ['시각', stampSec(r.ts)], ['품목', r.name || '미확인'],
                   ['단위', r.units.filter(Boolean).join(', ') || '미확인']];
     if (r.kind === 'settle') rows.push(['손님',r.buyer || '미확인'],['판매가',money(r.amount)],['수수료',money(r.fee)],
                                      ['원가',money(r.cost)],['순이익',money(r.profit)]);
     else rows.push([r.kind === 'expire' ? '원가 손실' : '원가',money(r.cost)]);
-    return `<article class="panel receipt"><div class="split"><h4>${title}</h4><span class="receipt-no"><span class="num">${seq}</span>${exportButton('receipt-' + r.seq, title, rows, '영수증 PNG', seq, 'receipt')}</span></div>
-      ${kv(rows.slice(1))}</article>`;
+    return rows;
+  }
+  function receipt(r) {
+    const title = `${kinds[r.kind]} 영수증`, seq = '#' + (r.seq ?? '—');
+    const amount = r.kind === 'settle' ? r.amount : r.cost;
+    const sign = r.kind === 'expire' ? '−' : r.kind === 'settle' ? '+' : '';
+    return `<li class="buy-row compact"><div class="row-top"><span class="row-tags"><span class="tag ${KIND_TAG[r.kind]}">${kinds[r.kind]}</span></span>
+        <strong class="one-line" title="${esc(r.name)}">${esc(r.name || '품목 미확인')}</strong>
+        <span class="amt${r.kind === 'expire' ? ' down' : ''}">${amount == null ? '미확인' : sign + money(amount)}</span></div>
+      <p class="shop-meta"><time class="time">${stamp(r.ts)}</time><span class="num">${esc(seq)}</span><span class="num">${esc(r.hash || '')}</span>
+        ${r.kind === 'settle' ? `<span>${esc(r.buyer || '손님 미확인')}</span><span>순이익 <b class="num">${money(r.profit)}</b></span>` : ''}
+        ${exportButton('receipt-' + r.seq, title, receiptRows(r), '영수증 PNG 저장', seq, 'receipt')}</p></li>`;
   }
   function ledger(d) {
     exports = new Map();
@@ -144,12 +163,18 @@
       const [y, m, dd] = r.date.split('-').map(Number);
       const weekday = '일월화수목금토'[new Date(Date.UTC(y, m - 1, dd)).getUTCDay()];
       const count = grouped.get(r.date).length;
+      const tile = (label, value, note, down) => `<div><dt>${label}</dt><dd${down ? ' class="down"' : ''}>${value}${note ? `<small>${note}</small>` : ''}</dd></div>`;
+      const list = grouped.get(r.date);
+      const rowsHtml = items => `<ul class="shop-list receipt-list">${items.map(receipt).join('')}</ul>`;
       return `<section class="ledger-day" aria-labelledby="day-${r.date}"><h3 class="day-divider" id="day-${r.date}">
-        <time class="num" datetime="${r.date}">${m}월 ${dd}일 (${weekday})</time><span class="num">거래 ${count}건</span></h3>
-        <div class="panel day-total"><div class="split">
-        <h3><time class="num" datetime="${r.date}">${r.date}</time> 일계표</h3>
-        ${exportButton('daily-' + r.date, '일계표', rows, '일계표 PNG', r.date, 'sheet')}</div>${kv(rows.slice(1))}</div>
-        <div class="shop-grid">${grouped.get(r.date).map(receipt).join('')}</div></section>`;
+        <time datetime="${r.date}">${m}월 ${dd}일 (${weekday})</time><span>거래 ${count}건</span></h3>
+        <div class="panel day-total"><div class="split"><h3>일계표</h3>
+        ${exportButton('daily-' + r.date, '일계표', rows, '일계표 PNG 저장', r.date, 'sheet')}</div>
+        <dl class="day-tiles">${tile('판매', money(r.settle), missing.settle && `미확인 ${missing.settle}건 제외`)}${tile('매입', money(r.restock), missing.restock && `미확인 ${missing.restock}건 제외`)}${tile('폐기', money(r.expire), missing.expire && `미확인 ${missing.expire}건 제외`)}${tile('순이익', money(r.profit), r.profit_missing && `미확인 ${r.profit_missing}건 제외`, (r.profit || 0) < 0)}</dl>
+        <p class="day-note">순이익 = 판매 이익 − 폐기 원가. 매입은 재고로 잡혀 순이익에 들어가지 않습니다.</p></div>
+        <section class="panel"><h3>영수증 <span class="num">${count}건</span></h3>
+          ${list.length ? rowsHtml(list.slice(0, SHOW_RECEIPTS)) : empty('이날 영수증이 없습니다.')}
+          ${list.length > SHOW_RECEIPTS ? `<details id="more-day-${r.date}" class="more"><summary>나머지 ${list.length - SHOW_RECEIPTS}건</summary>${rowsHtml(list.slice(SHOW_RECEIPTS))}</details>` : ''}</section></section>`;
     }).join('') || empty('이 기간에 거래 기록이 없습니다.');
   }
 
@@ -244,14 +269,14 @@
   // 재고 (11/30, owner): one glance — 만료 | 도매 창 on top, then 선반 | 매입 side by side. Every list uses the same row
   // (capsule + right meta / one-line name / numbers) and shows 10, the rest folded; 매입 switches 이력 and 후보 by chips
   const SHOW_SHELF = 10;
-  let buyTab = 'history', shelfTab = 'ok';
+  let buyTab = 'history', shelfTab = 'all';
   const row = (tag, right, name, meta) => `<li class="buy-row compact"><div class="row-top"><span class="row-tags">${tag}</span>
           <strong class="one-line" title="${esc(name)}">${esc(name)}</strong>${right}</div><p class="shop-meta">${meta}</p></li>`;
   const fold = (id, label, rows, show, render) => (rows.length ? render(rows.slice(0, show)) : '')
     + (rows.length > show ? `<details id="${id}" class="more"><summary>${label}</summary>${render(rows.slice(show))}</details>` : '');
   function shelfList(rows) {
     return `<ul class="shop-list">${rows.map(u => row(
-      `<span class="tag">${esc(u.grade ? u.grade + '등급' : '등급 미확인')}</span>${u.locked ? ' <span class="tag res-quote">잠금</span>' : ''}${u.held ? ' <span class="tag res-quote">보류</span>' : ''}`,
+      `<span class="tag">${esc(u.grade ? u.grade + '등급' : '등급 미확인')}</span>${u.locked ? ' <span class="tag">잠금</span>' : ''}${u.held ? ' <span class="tag">보류</span>' : ''}`,
       u.expires_at ? `<span class="num time" data-expiry="${esc(u.expires_at)}"></span>` : '<span class="time">기한 없음</span>',
       u.name || u.sku,
       `<span>원가 <b class="num">${money(u.cost)}</b></span><span>하한 <b class="num">${money(u.floor)}</b></span>`
@@ -265,43 +290,67 @@
       `<span class="tag">${esc(r.category ? r.category.split('>').at(-1) : '후보')}</span>`,
       r.shelf_hours == null ? '' : `<span class="time">보관 <b class="num">${keeps(r.shelf_hours)}</b></span>`,
       r.name || r.sku, `<span class="num">${esc(r.sku)}</span><span>정가 <b class="num">${money(r.list_price)}</b></span>`)).join('')}</ul>`;
-    const historyRows = rows => `<ul class="shop-list">${rows.map(r => row(
-      `<span class="tag res-${esc(r.result)}">${results[r.result]}</span>`, `<time class="time">${stamp(r.ts)}</time>`,
-      r.name || r.sku || '품목 미확인',
-      `<span class="num">${esc(r.sku)}</span>${r.amount == null ? '' : `<span>금액 <b class="num">${money(r.amount)}</b></span>`}`)).join('')}</ul>`;
-    const tab = (key, label, n) => `<button type="button" role="tab" data-buytab="${key}" aria-selected="${buyTab === key}">${label} <span class="num">${n}</span></button>`;
+    const purchases = [];
+    for (const r of [...history].sort((a, b) => a.ts - b.ts)) {
+      const last = purchases.at(-1);
+      if (last && last.sku === r.sku && r.ts - last.steps.at(-1).ts <= 120 && r.result !== 'closed' && !last.steps.some(x => x.result === r.result)) last.steps.push(r);
+      else purchases.push({sku: r.sku, name: r.name, steps: [r]});
+    }
+    purchases.reverse();
+    const historyRows = rows => `<ul class="shop-list">${rows.map(g => {
+      const top = g.steps.reduce((a, b) => stepOrder[b.result] > stepOrder[a.result] ? b : a);
+      const quote = g.steps.find(x => x.result === 'quote'), booked = g.steps.find(x => x.result === 'restock') || g.steps.find(x => x.result === 'paid');
+      const amount = (booked || top).amount;
+      const diff = quote && booked && quote.amount != null && booked.amount != null && quote.amount !== booked.amount;
+      const trail = [...g.steps].sort((a, b) => stepOrder[a.result] - stepOrder[b.result]).map(x => `${results[x.result]} <b class="num">${hm.format(x.ts * 1000)}</b>`).join(' → ');
+      return row(`<span class="tag res-${esc(top.result)}">${results[top.result]}</span>`, `<time class="time">${stamp(top.ts)}</time>`,
+        g.name || g.sku || '품목 미확인',
+        `<span class="num">${esc(g.sku)}</span>${amount == null ? '' : `<span>금액 <b class="num">${money(amount)}</b></span>`}`
+          + (diff ? `<span class="amount-diff">견적 <b class="num">${money(quote.amount)}</b></span>` : '')
+          + (g.steps.length > 1 ? `<span class="buy-trail">${trail}</span>` : ''));
+    }).join('')}</ul>`;
+    const tab = (key, label, n) => `<button type="button" data-buytab="${key}" aria-pressed="${buyTab === key}">${label} <span class="num">${n}</span></button>`;
     // 선반 비정상: SKUs whose count on the shop's card differs from the market inventory. An older shelf.json has only
     // the one-way "unmatched" list (card above inventory, the gap only)
     const odd = shelfData.mismatch || shelfData.unmatched.map(u => ({...u, kind: 'over', gap: u.count}));
     const oddRows = rows => `<ul class="shop-list">${rows.map(u => row(
-      u.kind === 'over' ? '<span class="tag res-closed">카드에만</span>' : '<span class="tag res-quote">카드 누락</span>',
+      u.kind === 'over' ? '<span class="tag res-closed">카드 수량 초과</span>' : '<span class="tag res-quote">카드 수량 부족</span>',
       u.card == null ? `<span class="time">차이 <b class="num">${number.format(u.gap)}</b></span>`
         : `<span class="time">카드 <b class="num">${number.format(u.card)}</b> · 실제 <b class="num">${number.format(u.actual)}</b></span>`,
       u.name || u.sku,
       `<span class="num">${esc(u.sku)}</span><span>${u.kind === 'over' ? '카드가 없는 재고를 내놓고 있음' : '있는 재고가 카드에 안 보임'}</span>`)).join('')}</ul>`;
-    if (!odd.length) shelfTab = 'ok';               // the chips show only while something is off (11/30, owner)
-    const shelfChip = (key, label, n) => `<button type="button" role="tab" data-shelftab="${key}" aria-selected="${shelfTab === key}">${label} <span class="num">${n}</span></button>`;
+    // 선반 views (11/30, owner): 전체 · 잠금 always; 비정상 only while the card and the stock disagree
+    const locked = shelfData.units.filter(u => u.locked);
+    if (!odd.length && shelfTab === 'odd') shelfTab = 'all';
+    const lockedRows = rows => `<ul class="shop-list">${rows.map(u => row(
+      `<span class="tag">${esc(u.grade ? u.grade + '등급' : '등급 미확인')}</span>`,
+      u.locked_at ? `<span class="time">${esc(remaining(now() - u.locked_at))} 전 발급</span>` : '<span class="time">발급 시각 미확인</span>',
+      u.name || u.sku,
+      `<span class="num">${esc(u.checkout || '결제서 미확인')}</span><span>원가 <b class="num">${money(u.cost)}</b></span>`
+        + (u.expires_at ? `<span>만료 <b class="num time" data-expiry="${esc(u.expires_at)}"></b></span>` : ''))).join('')}</ul>`;
+    const shelfChip = (key, label, n) => `<button type="button" data-shelftab="${key}" aria-pressed="${shelfTab === key}">${label} <span class="num">${n}</span></button>`;
     return `<div class="shop-grid stock-top">${expiryPanel(shelfData)}${windowPanel(buyData)}</div>
       <div class="shop-grid buy-columns stock-columns">
         <section class="panel"><div class="split panel-head"><h3>선반</h3>
-          ${odd.length ? `<div class="colchips" role="tablist" aria-label="선반 보기">${shelfChip('ok', '정상', shelfData.units.length)}${shelfChip('odd', '비정상', odd.length)}</div>`
-            : `<span class="sub num">${shelfData.units.length}개</span>`}</div>
-          ${shelfTab === 'ok' || !odd.length
+          <div class="colchips" role="group" aria-label="선반 보기">${shelfChip('all', '전체', shelfData.units.length)}${shelfChip('locked', '잠금', locked.length)}${odd.length ? shelfChip('odd', '비정상', odd.length) : ''}</div></div>
+          ${shelfTab === 'locked'
+            ? `<p class="sub odd-note">손님에게 결제서를 내면 그 단위를 다른 손님에게 겹쳐 팔지 않도록 잠급니다. 결제되면 판매로 빠지고, 결제가 안 되면 잠금이 풀릴 때까지 팔 수 없습니다. 지금은 잠금에 만료가 없어 미결제 결제서가 오래 남을 수 있습니다(티켓 #37).</p>`
+              + (locked.length ? fold('more-locked', `전체 ${locked.length}개`, locked, SHOW_SHELF, lockedRows) : empty('잠긴 재고가 없습니다.'))
+          : shelfTab === 'all'
             ? (shelfData.units.length ? fold('more-shelf', `전체 재고 ${shelfData.units.length}개`, shelfData.units, SHOW_SHELF, shelfList) : empty('선반에 재고가 없습니다.'))
-            : (odd.length ? `<p class="sub odd-note">가게 카드에 적힌 수량과 팔 수 있는 실제 재고(만료·잠금·보류 제외)가 다른 품목입니다.</p>`
+            : (odd.length ? `<p class="sub odd-note">가게 카드에 적힌 수량과 팔 수 있는 실제 재고(만료·잠금·보류 제외)가 다른 품목입니다. 카드는 마켓에 보이는 판매 목록이 됩니다.</p>`
                 + fold('more-odd', `전체 ${odd.length}종`, odd, SHOW_SHELF, oddRows) : empty('카드와 실제 재고가 모두 맞습니다.'))}</section>
         <section class="panel"><div class="split panel-head"><h3>매입</h3>
-          <div class="colchips" role="tablist" aria-label="매입 보기">${tab('history', '이력', history.length)}${tab('candidates', '후보', buyData.candidates.length)}</div></div>
+          <div class="colchips" role="group" aria-label="매입 보기">${tab('history', '이력', purchases.length)}${tab('candidates', '후보', buyData.candidates.length)}</div></div>
           ${buyTab === 'candidates'
             ? (buyData.candidates.length ? fold('more-buy-candidates', `전체 후보 ${buyData.candidates.length}개`, buyData.candidates, SHOW_CANDIDATES, candidates) : empty('매입 후보가 없습니다.'))
-            : (history.length ? fold('more-buy-history', `전체 이력 ${history.length}건`, history, SHOW_HISTORY, historyRows) : empty('오늘 매입 이력이 없습니다.'))}</section>
+            : (purchases.length ? fold('more-buy-history', `전체 이력 ${purchases.length}건`, purchases, SHOW_HISTORY, historyRows) : empty('오늘 매입 이력이 없습니다.'))}</section>
       </div>`;
   }
 
   function draw() {
     if (!data) return;
-    const folds = ['more-buy-history', 'more-buy-candidates', 'more-shelf', 'more-odd'];
-    const opened = folds.filter(id => document.getElementById(id)?.open);
+    const opened = [...main.querySelectorAll('details.more[open]')].map(d => d.id).filter(Boolean);
     main.innerHTML = {shelf, buy, ledger, stock}[view](data);
     for (const id of opened) { const fold = document.getElementById(id); if (fold) fold.open = true; }
     main.dataset.ready = 'true';

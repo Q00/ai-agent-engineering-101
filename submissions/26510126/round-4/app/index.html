@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="/ui.css?v=22">
+<link rel="stylesheet" href="/ui.css?v=23">
 <style>
 /* chat-only parts; the shared look is in /ui.css (see app/DESIGN.md) */
 .app{height:var(--app-h,100dvh);display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:minmax(0,1fr);background:var(--bg)}
@@ -125,7 +125,7 @@ body{overscroll-behavior:none}
     <div class="ident"><div class="avatar" id="av"><img src="/icon.svg?v=2" alt=""></div>
       <div class="who"><h1 id="nm">Agent</h1><div class="status" id="st"><span class="dot"></span><span id="stt">연결하는 중</span></div></div></div>
     <nav class="tabs" aria-label="화면"><a href="/status.html">현황</a><a href="/board.html">티켓 <span class="badge" id="boardbadge" hidden></span></a><a href="/" aria-current="page">채팅</a><a href="/stock.html">재고</a><a href="/ledger.html">장부</a></nav>
-    <div class="head-actions"><button type="button" class="morebtn" id="ctxbtn" aria-label="질문과 보낸 메시지" title="질문과 보낸 메시지" aria-haspopup="dialog" aria-expanded="false" aria-controls="ctxsheet"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></button>
+    <div class="head-actions"><button type="button" class="morebtn" id="ctxbtn" aria-label="지시와 보낸 메시지" title="지시와 보낸 메시지" aria-haspopup="dialog" aria-expanded="false" aria-controls="ctxsheet"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></button>
     <button type="button" class="morebtn" id="morebtn" aria-label="더보기" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span class="pip" hidden></span></button></div>
   </header>
   <div class="chat-body">
@@ -142,11 +142,11 @@ body{overscroll-behavior:none}
     </form>
   </footer>
 </div>
-<div class="shade" id="ctxsheet" hidden><div class="sheet ctx-sheet" role="dialog" aria-modal="true" aria-labelledby="ctx-h" tabindex="-1">
-  <div class="grip"></div><h2 id="ctx-h">질문과 보낸 메시지</h2>
-  <div class="colchips" role="tablist" aria-label="기록 종류"><button type="button" role="tab" id="ctx-tab-nudges" aria-selected="true" aria-controls="chat-nudges">Claude의 질문</button><button type="button" role="tab" id="ctx-tab-said" aria-selected="false" aria-controls="chat-said">스스로 보낸 메시지</button></div>
-  <div id="chat-context"><div id="chat-nudges" role="tabpanel" aria-labelledby="ctx-tab-nudges"><p class="sub">읽는 중입니다.</p></div><div id="chat-said" role="tabpanel" aria-labelledby="ctx-tab-said" hidden><p class="sub">읽는 중입니다.</p></div></div>
-</div></div>
+<dialog id="ctxsheet" class="ctx-dialog" aria-labelledby="ctx-h"><div class="sheet ctx-sheet">
+  <div class="ctx-head"><h2 id="ctx-h">지시와 보낸 메시지</h2><button type="button" class="ctx-close" id="ctxclose" aria-label="닫기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="colchips" role="group" aria-label="기록 종류"><button type="button" data-ctx="chat-nudges" aria-pressed="true">Claude의 지시</button><button type="button" data-ctx="chat-said" aria-pressed="false">스스로 보낸 메시지</button></div>
+  <div id="chat-context"><div id="chat-nudges"><p class="sub">읽는 중입니다.</p></div><div id="chat-said" hidden><p class="sub">읽는 중입니다.</p></div></div>
+</div></dialog>
 <div class="shade" id="consent" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="consent-h">
   <div class="grip"></div>
   <h2 id="consent-h">에이전트가 허락을 구합니다</h2>
@@ -359,7 +359,7 @@ if (vv) {
 draw();
 </script>
 <script src="/shell.js?v=6"></script>
-<script src="/chat-context.js?v=3" defer></script>
+<script src="/chat-context.js?v=4" defer></script>
 <div class="msgmenu" id="msgmenu" role="menu" hidden>
   <button type="button" role="menuitem" data-act="reply">답장</button>
   <button type="button" role="menuitem" data-act="copy">복사</button>
