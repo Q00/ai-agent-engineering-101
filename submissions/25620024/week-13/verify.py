@@ -60,6 +60,7 @@ def offline(rows, mandate):
         why = mandate_check(mandate, cc, neg["at"])
         want = "reject" if why else mp.route_payment(cc, mandate)
         check(f"route {r['contract_id']} = {want}", r["decision"] == want and r["contract_hash"] == mp.digest(c["body"]))
+        check(f"contract {r['contract_id']} auth_tags.platform", (c.get("auth_tags") or {}).get("platform") == mp.auth_tag(c["body"]))
         if want == "confirm": check(f"confirm {r['contract_id']} has the person's answer", r.get("human", {}).get("answer") in ("y", "n"))
     ev = st.get("event", {})
     fee = round(body["offer"]["total"] * mp.FEE_RATE)

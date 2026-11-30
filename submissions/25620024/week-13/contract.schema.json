@@ -3,9 +3,14 @@
   "$id": "meshkit.transaction-contract/v1",
   "title": "Signed contract wrapper: the body is sealed by its sha256 (mock_payment.digest), the hash is never recomputed into the body",
   "type": "object",
-  "required": ["body", "hash"],
+  "required": ["body", "hash", "auth_tags"],
   "additionalProperties": false,
   "properties": {
+    "auth_tags": {
+      "type": "object",
+      "required": ["platform"],
+      "properties": {"platform": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "mock_payment.auth_tag(body): HMAC-SHA256 with the lecture's public demo key"}}
+    },
     "hash": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "sha256 of canonical(body): sorted keys, no spaces, UTF-8"},
     "body": {
       "type": "object",

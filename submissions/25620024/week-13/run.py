@@ -63,7 +63,12 @@ def contract_of(neg, settle):
             "agreement": {"first_price": neg["first_price"], "agreed_price": neg["agreed_price"], "turns": neg["turns"]},
             "source": {"market": MARKET, "order": neg["order"], "checkout_hash": settle["checkout_hash"],
                        "settle_tx_hash": settle["tx_hash"] or ""}}
-    return {"body": body, "hash": mp.digest(body)}
+    return seal(body)
+
+
+def seal(body):
+    """The week-11 wrapper: body, its hash, and auth_tags (the platform's demo-key HMAC of the body)."""
+    return {"body": body, "hash": mp.digest(body), "auth_tags": {"platform": mp.auth_tag(body)}}
 
 
 def mandate_check(mandate, contract, at):
@@ -146,10 +151,10 @@ def main():
         # the gate's other two branches, on copies of the contract: routed only, never settled
         over = json.loads(json.dumps(c["body"])); over["contract_id"] += "-demo-over-limit"
         over["item"]["qty"] = 5; over["offer"]["total"] = over["offer"]["unit_price"] * 5
-        oc = {"body": over, "hash": mp.digest(over)}
+        oc = seal(over)
         rows.append({"step": "demo_contracted", **oc}); rows.append({**route(mandate, oc, neg["at"], a.answer), "demo": True})
         blk = json.loads(json.dumps(c["body"])); blk["contract_id"] += "-demo-blocked"; blk["parties"]["seller"] = mandate["blocked"][0]
-        bc = {"body": blk, "hash": mp.digest(blk)}
+        bc = seal(blk)
         rows.append({"step": "demo_contracted", **bc}); rows.append({**route(mandate, bc, neg["at"], a.answer), "demo": True})
         result = "ok"
     except Exception as e:                                   # a failed attempt is kept, never hidden
