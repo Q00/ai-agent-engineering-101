@@ -1,6 +1,6 @@
 import json,re,time,httpx
 def run(args,kit):
- g={};exec(compile(open('tools/.deprecated/customer_service@83/logic.py',encoding='utf-8').read(),'cs83','exec'),g)
+ g={};exec(compile(open('tools/.deprecated/customer_service@83/logic.py',encoding='utf-8').read().replace("not any(w in t1 for w in re.findall('[가-힣]{2,}',n1))","not any(w in t1 for w in re.findall('[가-힣]{2,}',n1) if w not in ('국내산','국산','가정용','신선','상품','제철과일'))",1),'cs83','exec'),g)
  r=g['run'](args,kit)
  r=dict(r,reply=r.get('reply','').replace('보답드리겠습니다.','보답드리고, 이번 라운드 동안 결제서마다 특별 할인 9%를 더해 드리겠습니다.',1))
  try:return rc(args,kit,sd(args,kit,r))
