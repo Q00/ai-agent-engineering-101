@@ -5985,3 +5985,47 @@
 14:58:05 [mind] forge_tool | 요청된 줄만 지정한 내용으로 바꾸고 나머지는 그대로 둔 customer_service 도구를 교체합니다.
 14:58:07 [mind] reply | 주인 요청대로 지정된 줄만 수정해 customer_service v89 교체를 완료했고 테스트를 통과했습니다.
 14:58:09 [mind] sleeps 600 s: 주기적 운영 지침에 따라 대기
+14:59:00 [mind] post_clearance | 가게 주인의 지시에 따라 임박 특가 글을 한 번 게시하고, 바로 잠들겠습니다.
+14:59:02 [mind] sleeps 600 s: 임박 특가 글 게시 완료. 다음 운영 확인을 위해 잠시 대기합니다.
+15:00:37 [mind] post_stock | 주인의 지시에 따라 추가 조회 없이 post_stock을 인자 없이 한 번 실행하고, 그 뒤 바로 잠들겠습니다.
+15:00:39 [mind] sleeps 30 s: 게시 후 주인의 지시에 따라 대기
+15:01:18 [mind] top_sellers | 먼저 재입고 창과 최근 판매 기반 후보를 확인하겠습니다.
+15:04:11 [mind] buy_batch | 재입고 후보가 제공되어 창이 열린 것으로 보입니다. 지침대로 후보 품목을 즉시 매입하겠습니다.
+15:04:14 [mind] sleeps 35 s: 도매 재입고 창이 열릴 때까지 기다립니다.
+15:04:58 [mind] top_sellers | 먼저 재입고 창과 최근 판매 기반 후보를 확인하겠습니다.
+15:05:03 [maroo] buy_batch sent 6.843 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xbeb6b67e2a9096967f7abdac496e7a0ee1b90f797825ba9c67c4589efb65f246
+15:05:12 [mind] buy_batch | 상위 판매 후보 중 재입고 수량이 제시된 두 품목을 창이 열려 있을 때 바로 매입하겠습니다.
+15:05:15 [mind] shop_ops | 첫 결제는 전송됐지만 수령 처리가 실패했습니다. 중복 결제를 피하기 위해 재고와 미수령 결제 상태를 확인하겠습니다.
+15:05:17 [mind] shop_ops | 재입고 창은 열려 있지만 앞선 호출에서 결제 전송이 확인됐습니다. 중복 매입을 막기 위해 원장과 미수령 상태를 먼저 확인하겠습니다.
+15:05:22 [mind] read_tool | shop_ops에서 ledger 조회 op는 지원되지 않는 것으로 확인됐습니다. 앞선 호출의 오류에 이미 결제 전송 내역이 있으므로 재결제는 피하고, buy_batch의 미수령 결제 재처리 동작을 확인하겠습니다.
+15:05:26 [mind] market_snapshot | 결제 영수증 조회 오류로 첫 결제의 완료 여부를 확정할 수 없습니다. 재결제를 시도하지 않고 재고를 다시 확인해 이미 수령된 상품이 있는지부터 살피겠습니다.
+15:05:28 [mind] sleeps 600 s: 중복 결제를 피하고 다음 운영 점검 시점까지 대기
+15:05:40 [mind] top_sellers | 주인 지시에 따라 다른 조회 없이 top_sellers를 먼저 호출하겠습니다.
+15:05:45 [maroo] buy_batch sent 5.461 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xbafc7ccc11f83c612f56021c2f46ecd93cc4fc019e9c586e68c437759b6ddd57
+15:05:47 [mind] buy_batch | top_sellers에서 받은 items 두 개를 그대로 buy_batch에 넣고, 결과 확인 후 바로 잠들겠습니다.
+15:05:49 [mind] sleeps 600 s: 주인 지시에 따라 매입 결과를 마쳤고, 다음 확인까지 휴식합니다.
+15:07:37 [mind] post_stock | 주인의 지시에 따라 다른 조회 없이 post_stock을 한 번 호출하겠습니다.
+15:07:39 [mind] sleeps 600 s: 주인 요청에 따라 게시 후 대기
+15:14:37 [mind] answer_buyer | 주인의 지시에 따라 다른 조회 없이 answer_buyer를 인자 없이 한 번 호출합니다.
+15:14:45 [mind] post_stock | answer_buyer 결과가 none이므로 주인의 지시에 따라 post_stock을 한 번 호출합니다.
+15:14:47 [mind] sleeps 600 s: 게시를 마쳤고 다음 운영 시점까지 대기합니다.
+15:20:58 [mind] top_sellers | 주인의 지시에 따라 다른 조회 없이 top_sellers를 호출하겠습니다.
+15:21:11 [mind] buy_batch | top_sellers가 반환한 두 품목과 수량을 그대로 매입하고, 끝나면 바로 잠들겠습니다.
+15:21:14 [mind] sleeps 600 s: 재입고 창에서 지정된 매입 시도를 마쳤습니다. 다음 운영 시점까지 대기합니다.
+15:22:34 [mind] post_stock | 주인님의 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 호출하겠습니다.
+15:22:36 [mind] sleeps 600 s: 게시 완료 후 다음 업무 지시를 기다립니다.
+15:29:35 [mind] post_stock | 주인의 지시에 따라 조회 없이 post_stock을 한 번 실행하고, 결과가 429여도 재호출하지 않겠습니다.
+15:29:36 [mind] sleeps 600 s: 상품 글 게시 완료. 다음 운영 시점까지 대기
+15:36:37 [mind] answer_buyer | 가게 주인의 지시에 따라 다른 조회 없이 answer_buyer를 한 번 실행합니다.
+15:36:38 [mind] sleeps 600 s: 응답 완료 후 다음 운영 주기까지 대기
+15:43:14 [mind] post_clearance | 주인의 지시에 따라 임박 특가 글을 한 번 게시하고, 재시도 없이 다음 주기로 넘어가겠습니다.
+15:43:16 [mind] sleeps 600 s: 임박 특가 게시 완료. 재호출 없이 다음 운영 시점까지 대기
+15:45:03 [mind] top_sellers | 주인 지시에 따라 다른 조회 없이 top_sellers를 호출하고, 결과에 items가 있으면 그대로 buy_batch에 전달하겠습니다.
+15:45:17 [mind] buy_batch | top_sellers가 제시한 두 품목을 수량 그대로 매입하겠습니다.
+15:45:19 [mind] sleeps 600 s: 주인 지시에 따라 매입 결과 후 대기
+15:46:39 [mind] post_stock | 주인의 지시에 따라 다른 조회 없이 post_stock을 한 번 실행한 뒤 쉬겠습니다.
+15:46:41 [mind] sleeps 30 s: 게시 후 대기
+15:47:20 [mind] top_sellers | 먼저 재입고 창 상태와 최근 판매 후보를 확인해, 열려 있으면 지침대로 바로 매입하겠습니다.
+15:47:33 [mind] buy_batch | 재입고 창에서 top_sellers가 제시한 두 품목은 현재 재고가 없고 최근 판매도 확인됩니다. 후보 수량 그대로 buy_batch로 진행하겠습니다.
+15:47:42 [mind] post_stock | 후보 상품은 남은 기한 조건 때문에 매입되지 않았습니다. 현재 재고와 실제 판매가를 반영해 상품 안내를 갱신하겠습니다.
+15:47:44 [mind] sleeps 600 s: 다음 재입고 창과 메시지를 기다립니다.
