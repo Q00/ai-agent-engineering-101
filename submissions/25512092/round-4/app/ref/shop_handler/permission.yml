@@ -1,5 +1,5 @@
 name: shop_handler
-description: A2A 핸들러, 첫 답에 결제서. 손님 말↔상품명 매칭. 등급·기한 조건 불일치면 defer_cond. '쌀'만 말해도 햅쌀 5kg(찹쌀·떡·누룽지 등과 거절 문장은 제외). 같은 상품은 72시간 넘은 단위 먼저(할인·떨이 요청 땐 임박), 다음 싼 것, 임박 단위가 있으면 '임박 특가' 한 줄. 판매가(청산): 중앙값×0.85(햅쌀 0.8, C는 C 중앙값), 중앙값 없으면 정가×A .75·B .7·C .6, 24시간 이하는 그 절반, 최소 300. 10분 예약, 서명 checkout_jwt, 거절은 해제 후 defer. ledger.jsonl.
+description: A2A 핸들러, 첫 답에 결제서. 손님 말↔상품명 매칭. 등급·기한 조건 불일치면 defer_cond. 같은 상품은 24시간 넘은 단위 먼저(할인·떨이 요청 땐 임박), 다음 싼 것, 임박 단위가 있으면 '임박 특가' 한 줄. 판매가(청산): 중앙값×0.85(햅쌀 0.8, C는 C 중앙값), 중앙값 없으면 정가×A .75·B .7·C .6, 24시간 이하는 그 절반, 최소 300. 10분 예약, 서명 checkout_jwt, 거절은 해제 후 defer. ledger.jsonl.
 permission:
   network: [market.ourolabs.ai]
   write: [handler_state.json, ledger.jsonl, test_state.json, test_ledger.jsonl]
