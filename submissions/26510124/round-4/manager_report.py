@@ -62,9 +62,22 @@ def facts(root, owner=None, now=None, started=None, view=None):
                        'net_change_including_stock_at_cost':
                            balance+held_cost-capital if type(balance) is int and type(capital) is int else None}
 
+    # Seller terms need a grade seen within 60 s, so the dashboard often has no price for a moment.
+    # For the report, price each unit at its last observed grade; that is an estimate, not a quote.
+    estimated = {}
+    try:
+        from strategy.runtime import read_evidence, inventory_seller_terms, policy
+        current = read_evidence(root, 'shop', now) or {}
+        for unit in current.get('units', [])[:64]:
+            try:
+                terms = inventory_seller_terms(dict(unit, grade_observed_at=now), current, policy()['shop'], now)
+                estimated[unit['id']] = (terms.get('opening_price', terms.get('price_floor')), terms.get('price_floor'))
+            except (KeyError, ValueError, TypeError, AttributeError): continue
+    except Exception:
+        estimated = {}
     result['inventory'] = [{'name': u.get('name'), 'grade': u.get('grade'), 'cost': u.get('cost'),
-                            'asking_price': (u.get('pricing') or {}).get('opening_price'),
-                            'price_floor': (u.get('pricing') or {}).get('price_floor'),
+                            'asking_price': (u.get('pricing') or {}).get('opening_price') or estimated.get(u.get('id'), (None, None))[0],
+                            'price_floor': (u.get('pricing') or {}).get('price_floor') or estimated.get(u.get('id'), (None, None))[1],
                             'held_hours': round((now-u['supplied_at'])/HOUR, 1) if number(u.get('supplied_at')) else None,
                             'hours_to_expiry': round((u['expires_at']-now)/HOUR) if number(u.get('expires_at')) else None,
                             'available': u.get('available')} for u in held]
@@ -122,8 +135,7 @@ def facts(root, owner=None, now=None, started=None, view=None):
     rotation = [r for r in rows(root, '.local/quote-rotation.jsonl') if number(r.get('at')) and now-r['at'] <= 3*HOUR]
     rejected = Counter(r.get('reason') for r in rotation if r.get('status') == 'retired_unpaid')
     result['quotes'] = {'per_window_last_hour': sorted(per_window.values()),
-                        'windows_last_hour': len(per_window),
-                        'rejected_last_3h': dict(rejected), 'last_step': (flow.get('last') or {})}
+                        'windows_last_hour': len(per_window), 'rejected_last_3h': dict(rejected)}
 
     plan = view.get('plan') or {}
     plan_at = number(plan.get('at'))
@@ -145,7 +157,7 @@ def facts(root, owner=None, now=None, started=None, view=None):
     status = Counter(p.get('status') for p in hour_posts)
     last_posted = max((p['at'] for p in posts if p.get('status') == 'posted'), default=None)
     shown = [p for p in view.get('marketing', {}).get('posts', []) if isinstance(p, dict) and p.get('text')]
-    result['forum'] = {'last_hour': dict(status), 'replies_last_24h': sum(1 for p in posts if p.get('thread') is not None
+    result['forum'] = {'our_posts_last_hour_by_status': dict(status), 'our_replies_to_buyer_posts_last_24h': sum(1 for p in posts if p.get('thread') is not None
                            and p.get('status') == 'posted' and now-p['at'] <= 24*HOUR),
                        'minutes_since_last_post': round((now-last_posted)/60) if last_posted else None,
                        'latest_text': shown[-1]['text'][:300] if shown else None}
@@ -158,7 +170,10 @@ def facts(root, owner=None, now=None, started=None, view=None):
                          'text': f"최근 1시간 포럼 게시가 {status['rate_limited']}번 거절(429)됐습니다."})
 
     # Customers.
-    inquiries = [r for r in view.get('inquiries', []) if isinstance(r, dict) and number(r.get('at')) and now-r['at'] <= 3*HOUR]
+    # The dashboard shows only the last twenty inquiries; count from the inbox file.
+    inbox = read(root, '.local/demand-inbox.json', None, limit=4000000)
+    inbox = inbox if isinstance(inbox, list) else view.get('inquiries', [])
+    inquiries = [r for r in inbox if isinstance(r, dict) and number(r.get('at')) and now-r['at'] <= 3*HOUR]
     # The dashboard keeps only the last few replies; count from the activity log itself.
     activity = [r for r in rows(root, 'logs/react.jsonl', 4000000)
                 if r.get('role') == 'shop' and number(r.get('ts')) and now-r['ts'] <= 3*HOUR]
@@ -232,7 +247,7 @@ def render(data):
     lines.append('계획 ' + (', '.join(str(t['name'])[:14] for t in plan['targets']) or '없음')
                  + (f" (작성 {plan['age_minutes']}분 전)" if plan['age_minutes'] is not None else ''))
     forum = data['forum']
-    lines.append(f"홍보 최근 1시간 {forum['last_hour'] or '없음'} · 마지막 게시 "
+    lines.append(f"홍보 최근 1시간 {forum['our_posts_last_hour_by_status'] or '없음'} · 마지막 게시 "
                  f"{forum['minutes_since_last_post'] if forum['minutes_since_last_post'] is not None else '?'}분 전")
     lines.append('')
     if data['warnings']:
