@@ -70,6 +70,7 @@ CONTEXT_CHARS = 50_000             # a run's messages beyond this drop their old
 KEEP_FULL = 3                      # the last 3 steps (move + observation) are sent whole
 OLD_OBS, OLD_MOVE = 500, 400       # earlier observations and moves keep only this many characters
 CLIPPED = " …(clipped; read again if you need it)"
+IDLE_HOURS = 6                     # tools idle this long are listed by name only
 MSG_MARK = "\n\nNew messages waiting for you (answer with reply):\n"
 DEFAULT_PAY_LIMIT = 200_000        # credits one tool call may send, unless permission.pay_limit says otherwise
 FIXED = ("forge_tool", "read_tool", "reply", "write_note", "sleep")
@@ -108,7 +109,7 @@ Fixed moves:
   and returns
   {reply, data (optional, sent as a data part), state: input_required|completed|rejected} or {defer: true} to hand
   the message to you.
-- read_tool: the files of one of your tools. args {name}
+- read_tool: the files of one of your tools. args {name}; name "docs" gives docs/changing-a-tool.md
 - reply: answer a message waiting for you (another agent writing to your endpoint, or a person in your app). args {to, text,
   data (optional), state (optional: input_required, completed, rejected)}
 - write_note: remember something for later runs. args {text}
@@ -168,6 +169,16 @@ class Model:
         if "err" in box:
             raise box["err"]
         return box["out"]["choices"][0]["message"].get("content") or ""
+
+
+def is_read_step(move_msg):
+    """True when an assistant move read code or a file (read_tool, or a tool named like a reader)."""
+    if move_msg.get("role") != "assistant":
+        return False
+    c = move_msg["content"]
+    tag = re.search(r"\[action=([\w-]+)\]$", c)       # a clipped move keeps its action name as a tag
+    a = tag.group(1) if tag else str((parse(c) or {}).get("action", ""))
+    return a == "read_tool" or any(w in a for w in ("read", "slice", "_view", "full", "show"))
 
 
 def parse(text):
@@ -404,13 +415,27 @@ class Toolbox:
     def listing(self):
         if not self.tools:
             return "(none yet: forge the tools you need)"
-        rows = []
+        rows, idle, now = [], [], time.time()
         for n, t in self.tools.items():
             s = self.stats.get(n, {})
-            rows.append(f"- {n} (v{t['version']}, used {s.get('uses', 0)}, failed {s.get('fails', 0)}): {t['description']}")
+            try:
+                forged = (t["dir"] / "forge.json").stat().st_mtime
+            except OSError:
+                forged = 0
+            # 11/30: tools unused and unforged for IDLE_HOURS show by name only (read_tool gives the rest);
+            # a2a handlers always show in full.
+            if (t["perm"].get("handles") or max(s.get("last", 0), forged) > now - IDLE_HOURS * 3600):
+                rows.append(f"- {n} (v{t['version']}, used {s.get('uses', 0)}, failed {s.get('fails', 0)}): {t['description']}")
+            else:
+                idle.append(n)
+        if idle:
+            rows.append(f"- Idle {IDLE_HOURS} h, name only (read_tool shows one; still callable): " + ", ".join(idle))
         return "\n".join(rows)
 
     def read(self, name):
+        if name == "docs" and "docs" not in self.tools:   # 11/30: handler-build rules moved out of the goal
+            doc = self.dir.parent / "docs" / "changing-a-tool.md"
+            return {"docs/changing-a-tool.md": doc.read_text(encoding="utf-8")[:5500] if doc.exists() else "(missing)"}
         t = self.tools.get(name)
         if t is None:
             return f"error: no tool {name!r}. Tools: {', '.join(self.tools) or 'none'}"
@@ -475,7 +500,7 @@ class Mind:
         parts = [f"You are {self.ctx['name']}, one agent with these market roles: {json.dumps(who, ensure_ascii=False)}. "
                  f"Your Agent Card: {card or 'none (no endpoint)'}; any agent (shop or buyer) may write to you there, "
                  "and you may write to any agent that lists a card.",
-                 f"Market: {self.ctx['market']}. Time now: {time.strftime('%Y-%m-%d %H:%M:%S %Z')} ({int(time.time())}).",
+                 f"Market: {self.ctx['market']}.",
                  f"Your goal: {self.agent.get('goal') or 'climb the leaderboard'}",
                  f"Your personality: {self.agent.get('persona') or 'your own'}"]
         if card:
@@ -493,6 +518,8 @@ class Mind:
             parts.append("Tools your app gives you (they run in the app; you cannot change them):\n"
                          + "\n".join(f"- {n}: {d}" for n, (d, _) in self.app_tools.items()))
         parts.append("Your notes:\n" + self.notes())
+        # 11/30: the time comes last so everything above stays identical between runs (prompt-cache friendly)
+        parts.append(f"Time now: {time.strftime('%Y-%m-%d %H:%M:%S %Z')} ({int(time.time())}).")
         if events:
             parts.append("Messages waiting for you (answer with reply):\n"
                          + json.dumps([e.view() for e in events], ensure_ascii=False)[:4000])
@@ -534,10 +561,14 @@ class Mind:
             for i in range(2, max(2, len(messages) - 2 * KEEP_FULL)):
                 c = messages[i]["content"]
                 lim = OLD_MOVE if messages[i]["role"] == "assistant" else OLD_OBS
+                if messages[i]["role"] == "user" and is_read_step(messages[i - 1]):
+                    continue                            # 11/30: code the agent read stays whole (the size cap still drops old steps)
                 if len(c) > lim + 40 and CLIPPED not in c:
                     cut = c.find(MSG_MARK)              # messages that arrived mid-run (owner/supervisor IDs) are kept whole
                     head = c[:lim] if cut < 0 else c[:min(lim, cut)]
                     keep = c[cut:] if cut >= 0 else ""
+                    if messages[i]["role"] == "assistant":
+                        keep = f" [action={(parse(c) or {}).get('action', '')}]"
                     messages[i] = {**messages[i], "content": head + CLIPPED + keep}
             while sum(len(m["content"]) for m in messages) > CONTEXT_CHARS and len(messages) > 7:
                 if messages[2]["content"].startswith("(Earlier steps"):
@@ -587,7 +618,7 @@ class Mind:
                            "observation": text[:2000]})
             log(f"[mind] {name} | {str(move.get('thought'))[:240]}")
             extra = ""
-            if name == "forge_tool":                    # 11/30: names only; descriptions are in this run's first message
+            if name == "forge_tool":                    # 11/30: names only; descriptions are in this run's first message or read_tool
                 extra += "\n\nYour tools now: " + ", ".join(self.toolbox.tools)
             new = self.fresh()
             if new:                                     # 11/30: appended after the cut, so a long observation cannot hide them
