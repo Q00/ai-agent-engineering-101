@@ -142,10 +142,10 @@
     const sign = r.kind === 'expire' ? '−' : r.kind === 'settle' ? '+' : '';
     return `<li class="buy-row compact"><div class="row-top"><span class="row-tags"><span class="tag ${KIND_TAG[r.kind]}">${kinds[r.kind]}</span></span>
         <strong class="one-line" title="${esc(r.name)}">${esc(r.name || '품목 미확인')}</strong>
-        <span class="amt${r.kind === 'expire' ? ' down' : ''}">${amount == null ? '미확인' : sign + money(amount)}</span></div>
+        <span class="amt${r.kind === 'expire' ? ' down' : ''}">${amount == null ? '미확인' : sign + money(amount)}</span>
+        ${exportButton('receipt-' + r.seq, title, receiptRows(r), '영수증 PNG 저장', seq, 'receipt')}</div>
       <p class="shop-meta"><time class="time">${stamp(r.ts)}</time><span class="num">${esc(seq)}</span><span class="num">${esc(r.hash || '')}</span>
-        ${r.kind === 'settle' ? `<span>${esc(r.buyer || '손님 미확인')}</span><span>순이익 <b class="num">${money(r.profit)}</b></span>` : ''}
-        ${exportButton('receipt-' + r.seq, title, receiptRows(r), '영수증 PNG 저장', seq, 'receipt')}</p></li>`;
+        ${r.kind === 'settle' ? `<span>${esc(r.buyer || '손님 미확인')}</span><span>순이익 <b class="num">${money(r.profit)}</b></span>` : ''}</p></li>`;
   }
   function ledger(d) {
     exports = new Map();

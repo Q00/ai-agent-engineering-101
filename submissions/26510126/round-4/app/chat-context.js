@@ -18,7 +18,10 @@
       document.getElementById(other.dataset.ctx).hidden = other !== chip;
     }
   });
-  const time = new Intl.DateTimeFormat('ko-KR', {timeZone:'Asia/Seoul', month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit', hourCycle:'h23'});
+  // the app's one time format (review 11/30): today "17:24", other days "11/29 17:24"
+  const hm = new Intl.DateTimeFormat('ko-KR', {timeZone:'Asia/Seoul', hour:'2-digit', minute:'2-digit', hourCycle:'h23'});
+  const md = new Intl.DateTimeFormat('en-US', {timeZone:'Asia/Seoul', month:'numeric', day:'numeric'});
+  const time = {format: ms => (md.format(ms) === md.format(Date.now()) ? '' : md.format(ms) + ' ') + hm.format(ms)};
   const why = {early:'조언팀', alert:'경보', offhours:'부재'};
   let at;
   function display(id, rows, question) {
