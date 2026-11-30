@@ -5,12 +5,11 @@ GN='나물 채소 야채 과일 생선 고기 돼지고기 간식'.split()
 NO='않겠|않을|안 ?살|아니|필요 ?없|취소|환불|보류'
 FO='임박[^ ]*( 상품| 품목)?[은는이을과]? ?(제외|[말빼]고|안 ?사|사지)|임박한 [건것]|임박품|신선한 ?([거것]|상품)|넉넉|충분|짧'
 DC='할인|임박|싼 ?[거것]|저렴|떨이|특가|땡처리|싸게'
-X='떡|국수|과자|누룽|현미|찹쌀|잡곡|보리|햇반|쌀밥'
 RJ=FO+'|C ?등급[^.?!]{0,12}(제외|[말빼]고|않|안 ?사)|임박[^.?!]{0,12}(않|안 ?사|싫)'
 def pick(rs,s,hs):
     w=R(DC,s) and not R(RJ,s)
     k=min(rs,key=lambda r:r[:3])[4]['sku']
-    rs.sort(key=lambda r:(r[4]['sku']!=k,r[0],r[1],-min(r[3],72)*(not w),r[2]))
+    rs.sort(key=lambda r:(r[4]['sku']!=k,r[0],r[1],r[3]<=24 and not w,r[2]))
     b=rs[0]
     im=[r for r in rs if r[4]['sku']==b[4]['sku'] and r[3]<=24 and not r[1]]
     return b,f" 임박 특가 {im[0][2]:,}원도 있어요(남은 {round(im[0][3]) or 1}시간)." if b[3]>24 and im and not R(RJ,s+' '+hs) else ''
@@ -45,12 +44,9 @@ def run(a,k):
     rv={x:v for x,v in st.get('reserved',{}).items() if v['until']>n}
     st['reserved']={x:v for x,v in rv.items() if v.get('ck')!=ck}
     cl=re.split('[?,!]|[.] |[.]$',re.sub('[^가-힣A-Za-z0-9 ?,!.]',' ',re.sub('(SKU ?)?G[0-9a-f]{8}',' ',s)))
-    if not ck or any(R(NO,c) and not R('전에|없는|않은|안 되|않으면|없으면|면 |엉뚱|다른|임박|낮은|어도|[은는] 필요 ?없',c) for c in cl):
+    if not ck or any(R(NO,c) and not R('전에|없는|않은|안 되|않으면|없으면|면 |엉뚱|다른|임박|낮은|어도',c) for c in cl):
         json.dump(st,open(fs[0],'w'))
         return log(result='defer_stop')
-    if any('쌀' in re.split('[말빼]고',c)[-1] and not R(X+'|'+NO+'|샀|됐',c) for c in cl):
-        cl+=['햅쌀 씻어나온쌀']
-        s+=cl[-1]
     us=a.get('_inventory') or httpx.get(k.market+'/api/inventory',headers={'authorization':'Bearer '+k.token('shop')},timeout=15).json()['units']
     try:
         V=set(re.findall('[가-힣]{2,}',' '.join(c['name'] for c in json.loads(rd('analysis/data/live_catalog.json') or '[]') if c['kind']=='food')+a.get('_voc','')))
