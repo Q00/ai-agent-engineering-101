@@ -11,12 +11,14 @@ from uuid import uuid4
 from approved_forge import FILES, PILOT, RID, bounded_json, canonical, digest, quiet, validate
 from approved_forge_broker import Broker, create, read, under
 from approved_forge_market import refresh_restock
+from approved_forge_reservation_summary import zero_reservations
 
 
 BASE = Path(r"C:\ProgramData\AquariumMarketApproval")
 PROJECT = BASE / "project"
 ROOT = BASE / "tool-forge" / "approved-forge"
 STATUS = ROOT / "state" / "restock-status.json"
+RESERVATIONS = ROOT / "shop-state" / "reservations.json"
 RUNTIME = ROOT / "runtime"
 PILOT_SHA = {
     "logic.py": "025a5c5f013696ebddbd3c26b38394e7a6a533b5f5b1ca5f5e0e63c5cf0cc394",
@@ -83,9 +85,10 @@ def gate():
         cmd = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
         result = subprocess.run([str(cmd), "-NoProfile", "-NonInteractive", "-Command", TRAFFIC],
                                 capture_output=True, timeout=5, check=False)
-        age, reservations = local_inputs()
+        age = time.time() - (PROJECT / "logs" / "talk.jsonl").stat().st_mtime
         return (result.returncode == 0 and result.stdout.strip() == b"QUIET"
-                and quiet(False, age, reservations, bounded_json(STATUS, 4096), time.time()))
+                and quiet(False, age, {}, bounded_json(STATUS, 4096), time.time())
+                and zero_reservations(RESERVATIONS, time.time()))
     except (OSError, ValueError, AttributeError, subprocess.SubprocessError):
         return False
 

@@ -59,3 +59,21 @@ def zero_reservations(target, now, max_age=10):
                 and type(summary["active"]) is int and summary["active"] == 0)
     except (OSError, ValueError, RuntimeError):
         return False
+
+
+def loop(project, stop, log):
+    """Independent of model latency; failure leaves the worker fail-closed."""
+    project = Path(project)
+    source = project / "reserved_units.json"
+    dest = project.parent / "tool-forge" / "approved-forge" / "shop-state" / "reservations.json"
+    last = None
+    while not stop.is_set():
+        try:
+            publish(source, dest)
+            status = "updated"
+        except (OSError, ValueError, RuntimeError) as exc:
+            status = f"unavailable ({getattr(exc, 'winerror', None) or type(exc).__name__})"
+        if status != last:
+            log(f"[approved-forge] reservation summary {status}")
+            last = status
+        stop.wait(3)

@@ -18,7 +18,7 @@ GUIDANCE = (
 )
 
 
-def build(source):
+def build(source, *, reservation=False):
     fingerprint = hashlib.sha256(source).hexdigest()
     if fingerprint not in (BASE, DISABLED_BASE, ACTIVE_BASE, DIAGNOSTIC_BASE, REQUEST_ID_BASE):
         raise ValueError("live kit baseline changed")
@@ -32,6 +32,13 @@ def build(source):
         source = source.replace(old, new, 1)
 
     if fingerprint == REQUEST_ID_BASE:
+        if reservation:
+            edit("        threading.Thread(target=mind.loop, daemon=True).start()\n",
+                 "        threading.Thread(target=mind.loop, daemon=True).start()\n"
+                 "        if 'shop' in roles:\n"
+                 "            from approved_forge_reservation_summary import loop as reservation_summary_loop\n"
+                 "            threading.Thread(target=reservation_summary_loop, args=(d, toolbox.stop_rescan, log),\n"
+                 "                             daemon=True, name='forge-reservations').start()\n")
         compile(source, "agent_kit.py", "exec")
         return source
 
@@ -104,14 +111,17 @@ def build(source):
 
 
 if __name__ == "__main__":
-    base, target = map(Path, sys.argv[1:])
+    argv = sys.argv[1:]
+    reservation = "--reservation-summary" in argv
+    base, target = map(Path, (arg for arg in argv if arg != "--reservation-summary"))
     baseline = base.read_bytes()
-    candidate = build(baseline)
+    candidate = build(baseline, reservation=reservation)
     fingerprint = hashlib.sha256(baseline).hexdigest()
     cutover = ("approved-forge-diagnostics-cutover.ps1" if fingerprint in (ACTIVE_BASE, DIAGNOSTIC_BASE)
                else "approved-forge-cutover.ps1")
     if fingerprint == REQUEST_ID_BASE:
-        cutover = "approved-forge-multitool-cutover.ps1"
+        cutover = ("approved-forge-reservation-cutover.ps1" if reservation
+                   else "approved-forge-multitool-cutover.ps1")
     target.mkdir()
     for name, data in (("agent_kit.py", candidate), ("agent_kit.before.py", base.read_bytes()),
                        ("agent.goal.append.txt", GUIDANCE.encode())):
@@ -123,6 +133,7 @@ if __name__ == "__main__":
                  "approved_forge_worker.py", "approved-forge-install.ps1", "approved-forge-ops.ps1",
                  "dryrun.ps1", "restore-pointer.ps1", "switch-on.ps1", "switch-off.ps1",
                  "stage_approved_replacements.py",
+                 "approved_forge_reservation_summary.py",
                  "approved-forge-switch.default.json", cutover):
         shutil.copyfile(Path(__file__).with_name(name),
                         target / ("cutover.ps1" if name == cutover else name))

@@ -98,6 +98,46 @@ class Checks(unittest.TestCase):
         self.assertEqual(gate.execute({"approved_request_id": "a"*32, "approval_digest": "b"*64})["status"],
                          "approved_forge_disabled")
 
+    def test_reservation_summary_handoff(self):
+        from approved_forge_reservation_summary import loop, publish, zero_reservations
+        import approved_forge_worker as worker
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td).resolve()
+            project = root / "project"
+            (project / "logs").mkdir(parents=True)
+            (project / "policy.json").write_bytes(b'{"allow_restock":false}')
+            talk = project / "logs/talk.jsonl"
+            talk.touch()
+            summary = root / "tool-forge/approved-forge/shop-state/reservations.json"
+            summary.parent.mkdir(parents=True)
+            status = root / "restock.json"
+            source = project / "reserved_units.json"
+            source.write_bytes(b"{}")
+            traces = []
+            stop = SimpleNamespace(is_set=lambda: bool(traces), wait=lambda _: None)
+            loop(project, stop, traces.append)
+            self.assertTrue(zero_reservations(summary, time.time()))
+            self.assertEqual(traces, ["[approved-forge] reservation summary updated"])
+            os.utime(talk, (NOW-100, NOW-100))
+            status.write_bytes(f.canonical({"open": False, "now": NOW, "opens_at": NOW+30}))
+            with patch.object(worker, "PROJECT", project), patch.object(worker, "STATUS", status), \
+                    patch.object(worker, "RESERVATIONS", summary), \
+                    patch.object(worker, "refresh_restock", return_value=True), \
+                    patch.object(worker.subprocess, "run", return_value=SimpleNamespace(returncode=0, stdout=b"QUIET")), \
+                    patch.object(worker.time, "time", return_value=NOW):
+                publish(source, summary, lambda: NOW-11)
+                self.assertFalse(worker.gate())
+                source.write_bytes(b'{"fixture-unit":{"until":9000}}')
+                publish(source, summary, lambda: NOW)
+                self.assertFalse(worker.gate())
+                self.assertNotIn(b"fixture-unit", summary.read_bytes())
+                source.write_bytes(b"{}")
+                publish(source, summary, lambda: NOW)
+                source.unlink()  # The worker must not need the source file.
+                self.assertTrue(worker.gate())
+                publish(source, summary, lambda: NOW)
+                self.assertFalse(worker.gate())
+
     def test_non_a2a_replacement_and_restore(self):
         if self.kit_dir is None:
             self.skipTest("Aquarium runtime dependencies not supplied")
@@ -442,6 +482,9 @@ class Checks(unittest.TestCase):
         kit = importlib.import_module("agent_kit")
         self.assertEqual(Path(kit.__file__).resolve().parent, Path(__file__).resolve().parent)
         events = []
+        def fake_thread(*_args, **kw):
+            return SimpleNamespace(start=lambda: events.append("reservation-loop")
+                                   if kw.get("name") == "forge-reservations" else None)
 
         class StopSmoke(BaseException):
             pass
@@ -474,7 +517,7 @@ class Checks(unittest.TestCase):
                 (kit, "Model", lambda *_: object()),
                 (kit, "serve", lambda *_: events.append("serve")),
                 (kit.sealed_cycle, "record_join", lambda *_: None),
-                (kit.threading, "Thread", lambda *a, **kw: SimpleNamespace(start=lambda: None)),
+                (kit.threading, "Thread", fake_thread),
                 (kit.time, "sleep", lambda _: (_ for _ in ()).throw(StopSmoke())),
             ):
                 s.enter_context(patch.object(owner, name, fake))
@@ -485,7 +528,10 @@ class Checks(unittest.TestCase):
                                    app=0, app_tunnel=False)
             with self.assertRaises(StopSmoke):
                 kit.cmd_run(args)
-            self.assertEqual(events, ["serve", "tunnel", "join"])
+            expected = ["serve", "tunnel", "join"]
+            if getattr(self, "reservation_cutover", False):
+                expected.append("reservation-loop")
+            self.assertEqual(events, expected)
             registry = json.loads((root / "logs/tool_registry.json").read_bytes())
             self.assertEqual(registry["active"][f.PILOT]["bundle_sha"], self.pack.bundle_sha)
             self.assertEqual(registry["active"][f.PILOT]["sha"], APPROVED["logic.py"])
@@ -787,6 +833,7 @@ def main():
     parser.add_argument("--sales-sha")
     parser.add_argument("--diagnostic-cutover", action="store_true")
     parser.add_argument("--request-id-cutover", action="store_true")
+    parser.add_argument("--reservation-cutover", action="store_true")
     parser.add_argument("--replacement-pack", type=Path)
     parser.add_argument("--talk-cutoff", type=int)
     args = parser.parse_args()
@@ -796,6 +843,7 @@ def main():
     Checks.real_talk = args.real_talk
     Checks.diagnostic_cutover = args.diagnostic_cutover
     Checks.request_id_cutover = args.request_id_cutover
+    Checks.reservation_cutover = args.reservation_cutover
     Checks.replacement_pack, Checks.talk_cutoff = args.replacement_pack, args.talk_cutoff
     Checks.sales_pin = (args.sales_version, args.sales_sha)
     if args.real_talk and (not args.sales_project or not args.sales_version or not args.sales_sha
@@ -806,6 +854,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         for src in ("agent_kit.py", "approved_forge.py", "approved_forge_broker.py", "approved_forge_control.py",
                     "approved_forge_market.py", "approved_forge_worker.py",
+                    "approved_forge_reservation_summary.py",
                     "approved_forge_fixture_runner.py", "approved_forge_kernel_clone.py", "verify_approved_forge.py"):
             py_compile.compile(str(Path(__file__).with_name(src)), str(Path(tmp) / f"{src}c"), doraise=True)
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(Checks)
