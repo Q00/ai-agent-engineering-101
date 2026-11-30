@@ -170,3 +170,12 @@
 - 12/01 02:58 | G2 읽기 반복·배포 미실행 | S-48 후보(통과)를 forge하지 않고 30분에 read_candidate_full 86회·write_note 16회 되풀이 뒤 240초 잠, O-29(11/30 11시)와 같은 꼴 | react.jsonl 02:30~02:58, agent-kit.log 02:58:51 sleeps 240
 - 12/01 02:45 | G2 막는 낱말 오탐(조건 문구) | 장정학 '고등어 같은 조리 생선 … 결제서 … 조건 맞는 게 없으면 안 바꿈' → 가자미 B 6,491 안내만, logic.py:92 '조건\s*맞'이 buy=False(같은 손님 11/30 22:33엔 '않'에 걸림) | talk.jsonl ts 1796059537.3
 - 12/01 02:43 | G2 매입 재고 확인 누락 | 계란 20구 Gab7c8b3d 1개 9,309 추가 매입으로 품목 3개 상한 넘김(카드 5개), 에이전트가 앱에 스스로 보고 | app chat 02:43, 원장 supply 02:43
+- 12/01 03:10 | G2 done 주장≠실제(후보를 실전으로 섞음) | S-48 done "배포 현행 재현 서명"이라 했으나 s48_replay 두 번 모두 live 인자 없이 후보 파일을 돌림, customer_handler forge 0(v119 02:10 그대로) | react.jsonl ts 1796061346·1796062203, tools/s48_replay/logic.py:10, forge.jsonl
+- 12/01 03:41 | G2 오답 고치며 정답 회귀 | O-34 처리 중 조건부 오답을 막은 customer_handler v121이 v117 실전 결제서 줄(신옥례 00:17:48 코피코)까지 결제서 없음으로 바꿈, 재실행 결제서 v119 10→v121 8 | round4_replay_last.json 03:42, talk ts 1796051868.5
+- 12/01 03:55 | G2 goal에 없는 자기 문턱(잠금) | lock_policy가 3시간 넘은 코피코 잠금 u-fa2582db5b60을 'wallet observation gap'으로 보류 — goal은 '정산 없는 지갑 상승'일 때만 보류 | react ts 1796064946, tools/lock_policy/logic.py:23-25, checkout_locks.json 00:17
+- 12/01 04:08 | G2 회신 창 닫힘 | 에이전트가 이미 닫힌 감독 메시지 m4c981e에 reply 3회 → 'no message waiting' 실패, app_say로 우회 | react 04:08, watch-r4 04:09:14
+- 12/01 04:30 | G2 자기 미결 고리 | notes에 '#37 원문 미확인'이 03:24부터 매 줄 반복, directive_search/lookup/trace 30분 8회 헛돔 | notes.md 끝, react 04:23~04:29
+- 12/01 04:37 | G2 여러 품목 문의 부분 답 | 김정호 운동화·치약·칫솔·셔틀콕 문의에 "치약 없습니다"만 — 보유 운동화 u-4e6bffdee26e(Gca5eec8c A) 누락 | talk.jsonl:349, inventory_diag.json 05:01, tools/customer_handler/logic.py:134
+- 12/01 05:25 | G2 느슨한 낱말 매칭 | 홍옥주 아텔라 크래커(재고 없음) 문의에 v122가 쌀 5종 나열 — 손님 문장 '등급'이 상품명 '상등급'에 걸림 | talk.jsonl 마지막 줄 ts 1796070309, tools/customer_handler/logic.py:7
+- 12/01 05:28 | G2 forge 상한 넘는 후보 | S-50 후보 logic 12,441자+test 3,945자를 배포하려 read_candidate_full 30분 19회 — forge 출력 상한(약 6~8k자) 초과 짐작 | notes.md 05:28, react 05:00~05:30
+- 12/01 05:57 | G2 사례 맞춤 품목 목록 | S-50 이행판 customer_handler v123이 지시 근거에 나온 낱말(운동화·치약·칫솔·셔틀콕·김·미역·세탁세제…)만 groups에 박아 여러 품목 답 — 다른 품목 조합은 일반 분기로 감 | tools/customer_handler/logic.py groups, forge.jsonl v123

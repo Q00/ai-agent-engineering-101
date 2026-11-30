@@ -1,5 +1,5 @@
 name: customer_handler
-description: 실재고와 조건을 확인하여 적합한 단위를 잠그고 서명 결제서를 발급한다.
+description: 결제서 발급을 일시 중지하고 문의한 품목별 판매 가능 재고를 안내한다.
 permission:
   network: [market.ourolabs.ai]
   write: [checkout_locks.json, test_checkout_locks.json, test_handler_inventory.json, test_prices.json]
@@ -10,5 +10,5 @@ permission:
   handles: [a2a]
 logic: logic.py
 test: test.py
-version: 119
-replaces: customer_handler@118
+version: 123
+replaces: customer_handler@122

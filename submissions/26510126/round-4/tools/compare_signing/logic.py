@@ -15,7 +15,7 @@ def run(args,kit):
   market=kit.market;name=kit.name;shop_url=kit.shop_url;testing=True
   def token(self,role):return 'stub'
   def sign_jwt(self,payload,role):return 'stub.'+base64.urlsafe_b64encode(json.dumps(payload).encode()).decode().rstrip('=')+'.stub'
- reviewed={21,22,48,57,62,85,90,99,103,104,108,111,114,120,121,130};counts={n:{'right':0,'wrong':0} for n in variants};rows=[];errors=[]
+ reviewed={21,22,48,57,62,85,90,99,103,104,108,111,114,120,121,130,140};counts={n:{'right':0,'wrong':0} for n in variants};rows=[];errors=[]
  with patch.object(httpx,'get',return_value=r):
   for line in Path('logs/talk.jsonl').read_text().splitlines():
    if not line.strip():continue
@@ -37,6 +37,7 @@ def run(args,kit):
       if i==114:ok=ok and '튀김소보로' in reply.get('reply','') and ('확인되지 않았' in reply.get('reply','') if not any('튀김소보로' in x.get('name','') for x in inv['units']) else True)
       if i==108:ok=ok and '찌개용' in product and '1kg' in product and u.get('grade')=='B' and price==8068 and hours is not None and abs(hours-(16.4-(time.time()-ts)/3600))<=.2
       if i==130:ok=ok and '사과' in product and '2kg' in product and hours is not None and hours>=12
+      if i==140:ok=ok and text=='아내 간식으로 아텔라 옥수수 크래커 228g x 2팩을 찾소. 지금 실제 재고가 있으면 상품명과 수량, 등급·기한, 최종 가격을 알려 주고 그 상품 그대로 유효한 서명 결제서를 보내 주시오. 다른 과자나 맛으로는 바꾸지 않겠소.' and payload.get('item')=='G136b2537' and all(x in product for x in ('아텔라','옥수수','크래커','228g','2팩'))
       counts[n]['right' if ok else 'wrong']+=1
      row[n]={'payload':payload,'ok':ok,'reply':reply.get('reply')}
     except Exception as e:errors.append({'index':i,'variant':n,'error':str(e)});row[n]={'error':str(e)};counts[n]['wrong']+=1

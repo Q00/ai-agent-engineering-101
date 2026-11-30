@@ -1,0 +1,8 @@
+name: multi_info_guard
+description: 격리 후보에서 고객이 확인 후 결정하겠다고 명시한 경우 서명을 막는다.
+permission:
+  write: [test_handler_choice_logic.py, test_guard_sample.txt]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

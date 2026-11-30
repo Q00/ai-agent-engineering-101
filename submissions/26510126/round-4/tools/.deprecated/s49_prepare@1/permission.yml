@@ -1,0 +1,8 @@
+name: s49_prepare
+description: 현행 핸들러에서 명시적 범주 선택 위임만 안전하게 지원하는 격리 후보를 만든다.
+permission:
+  write: [test_handler_choice_logic.py, test_s49_sample.txt]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

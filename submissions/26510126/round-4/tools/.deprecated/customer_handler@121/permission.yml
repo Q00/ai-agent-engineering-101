@@ -1,0 +1,14 @@
+name: customer_handler
+description: 고객 문의에 실재고와 조건을 확인하고 적합한 경우 예약 및 서명 결제서를 보낸다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [checkout_locks.json, test_checkout_locks.json, test_handler_inventory.json, test_prices.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 20
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 121
+replaces: customer_handler@120
