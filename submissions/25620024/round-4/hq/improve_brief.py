@@ -48,6 +48,21 @@ def measure(root, t0, t1):
     return m
 
 
+def top_unplanned(skus, plan, top=10):
+    """The market's best sellers over six hours (product dictionary sold_6h) that have no line in our buy plan: name, count, the
+    plan's own reason. A SKU on no_buy is the owner's choice and is left out (it says so in skipped anyway)."""
+    lines = {i.get("sku") for i in plan.get("items") or []}
+    best = sorted(((int(v.get("sold_6h") or 0), k) for k, v in skus.items() if v.get("kind") == "food"), reverse=True)[:top]
+    sk = plan.get("skipped") or {}
+    return [{"sku": k, "name": str(skus[k].get("name") or k)[:14], "sold_6h": n, "why": str(sk.get(k) or "계획에 없음")[:60]}
+            for n, k in best if n and k not in lines and "no_buy" not in str(sk.get(k))]
+
+
+assert top_unplanned({"G1": {"kind": "food", "sold_6h": 106, "name": "새청무 쌀 5kg"}, "G2": {"kind": "food", "sold_6h": 50, "name": "계란"}},
+                     {"items": [{"sku": "G2"}], "skipped": {"G1": "boost off: past its hours"}}) == [
+    {"sku": "G1", "name": "새청무 쌀 5kg", "sold_6h": 106, "why": "boost off: past its hours"}]
+
+
 def board(root, now=None):
     root, now = Path(root), now or time.time()
     cur, prev = measure(root, now - 3600, now), measure(root, now - 7200, now - 3600)
@@ -68,6 +83,22 @@ def board(root, now=None):
     cur["bottleneck"] = [{"sku": sku, "name": names.get(sku, sku), **c} for n, sku, c in miss if n]
     if cur["bottleneck"]:
         problems.append((72, "bottleneck", "병목 상위(6시간): " + "; ".join(f'{b["name"]} 산 것 {b.get("bought", 0)}, ' + ", ".join(f"{k} {v}" for k, v in b.items() if k not in ("sku", "name", "bought")) for b in cur["bottleneck"])))
+    # 11-30 09:40 (diagnosis): 새청무 5kg, the market's best seller, had no plan line for 7 hours (its boost ran out, base 0) and
+    # the bottleneck count never saw it: it only counts wholesale attempts. The market's top ten with no line of ours, and why.
+    try:
+        plan = json.loads((root / "data" / "buy_plan.json").read_text(encoding="utf-8"))
+        pd_ = json.loads((root / "data" / "product_dict.json").read_text(encoding="utf-8")).get("skus") or {}
+        cur["top_unplanned"] = top_unplanned(pd_, plan)
+        if cur["top_unplanned"]:
+            problems.append((96, "top_unplanned", "시장 상위인데 계획 줄 0: " + "; ".join(f'{x["name"]}(시장 6시간 {x["sold_6h"]}건): {x["why"]}' for x in cur["top_unplanned"][:3])))
+        pol = json.loads((root / "policy.json").read_text(encoding="utf-8")).get("stock") or {}
+        for lever in ("boost", "expansion"):
+            lv = pol.get(lever) or {}
+            end = float(lv.get("since") or 0) + float(lv.get("hours") or 0) * 3600
+            if lv and not lv.get("verdict") and end - 1800 <= now <= end + 24 * 3600:   # a recorded verdict ends the warning
+                problems.append((95, f"lever_{lever}", f'시간 레버 {lever}: {time.strftime("%H:%M", time.gmtime(end + 9 * 3600))} 만료{"됨" if now > end else " 예정"}, 판정 필요(만료가 판정을 대신하지 않게)'))
+    except (OSError, ValueError):
+        pass
     try:                                                   # 11-30: a buy hold leads the board (and so the hourly report)
         h = json.loads((root / "hq" / "buy_hold.json").read_text(encoding="utf-8"))
         problems.append((110, "buy_hold", f'매입 멈춤: {h.get("why")}, {int((now - float(h.get("ts") or now)) / 60)}분째'))
