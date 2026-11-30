@@ -19,7 +19,7 @@
   const kinds = {settle:'판매', restock:'매입', expire:'폐기'};
   const results = {quote:'견적', closed:'창 닫힘', paid:'결제 성공', restock:'원장 매입'};
   const stepOrder = {closed:0, quote:1, paid:2, restock:3};
-  let period = 'all', data, exports = new Map(), renderedDay;
+  let period = 'today', data, exports = new Map(), renderedDay;
 
   function remaining(sec) {
     const mins = Math.ceil(Math.max(0, sec) / 60);

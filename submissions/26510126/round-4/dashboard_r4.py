@@ -176,6 +176,17 @@ ALERT_KO = [   # (what, a phrase in the text) -> (Korean, what to do); the watch
 
 def alert_ko(a):
     what, text = a.get("what", ""), a.get("text", "")
+    # 11/30 review: the two most frequent watch kinds were shown in English; the original stays as the .orig line
+    if what == "notes" and "characters" in text and "owner instruction" not in text:
+        n = (re.findall(r"\d[\d,]*", text) or ["?"])[0]
+        return f"메모(notes.md)가 {n}자라 다음 실행은 끝 3,000자만 읽습니다", "에이전트가 compact_notes로 메모를 줄여야 합니다", [n]
+    if what == "notes" and "owner instruction" in text:
+        return "다음 실행이 읽는 메모 끝 3,000자에 주인 지시가 없습니다", "주인 지시를 메모 끝에 다시 남기게 해야 합니다", []
+    if what == "repeat":
+        m = re.match(r"(\S+) failed the same way (\d+) times in the last hour", text)
+        if m:
+            return (f"{m.group(1)} 도구가 지난 1시간 같은 오류로 {m.group(2)}번 실패했습니다",
+                    "에이전트가 원인과 대처를 메모에 남겼는지 확인", [m.group(2)])
     for w, phrase, ko, act in ALERT_KO:
         if what == w and phrase in text:
             nums = re.findall(r"\d[\d,.]*", text)
