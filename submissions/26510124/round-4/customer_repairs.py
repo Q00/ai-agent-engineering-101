@@ -33,7 +33,7 @@ def apply(shared, bundle=None):
                    for f in ('logic.py','test.py','permission.yml')}
             if files['logic.py']==hashlib.sha256(args['logic'].encode()).hexdigest() and tool['perm']==args['permission']:
                 row['status']='already_applied'
-            elif files==proposal['expected_sha256'] and tool['perm']==args['permission']:
+            elif files in [proposal['expected_sha256'], *proposal.get('also_replaces_sha256',[])] and tool['perm']==args['permission']:
                 if name=='shop_evidence': report=shared.evidence_guard.verify(args,latency=True)
                 elif name=='shop_quote_evaluate':
                     from evaluator_contract import verify

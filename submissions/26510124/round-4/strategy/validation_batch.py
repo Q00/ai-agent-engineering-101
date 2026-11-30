@@ -67,7 +67,7 @@ def held_status(root,cfg,data,now):
         if (not isinstance(units,list) or any(not isinstance(s,str) or not s for s in held)
                 or any(s not in counts for s in held)
                 or len({u['id'] for u in units})!=len(units)):return result
-        slots=max(0,limit-len(held))
+        slots=max(0,limit-len(units))  # Reserved and legacy duplicate units occupy physical slots.
         latest={}
         for sale in data.get('sales',[]):
             sku=sale.get('sku');stamp=sale.get('at')

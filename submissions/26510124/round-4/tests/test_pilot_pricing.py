@@ -35,7 +35,7 @@ class PricingTests(unittest.TestCase):
         self.assertNotIn('profile',pricing_context(data))
         self.assertEqual(pricing_context(data)['gas_credits'],2700)
 
-    def test_only_verified_empty_inventory_gets_one_six_hour_trial(self):
+    def test_only_consistent_inventory_gets_six_hour_forecast(self):
         data=self.turnover_data()
         data.update(units=[],errors=[],service={'unresolved':[]})
         data['money']['pending_outgoing_wei']=0
@@ -57,7 +57,7 @@ class PricingTests(unittest.TestCase):
         for invalid in (True,21600.0,0,3600,172800):
             with self.assertRaises(ValueError):pricing_cap(p,dict(costs,holding_seconds=invalid))
 
-    def test_first_purchase_blocks_another_trial_until_accounted_and_restores_daily_cap(self):
+    def test_pending_purchase_blocks_refill_then_another_sku_can_fill_the_next_slot(self):
         from strategy.validation_batch import status
         from strategy.reactive import save
         data=self.turnover_data()
@@ -99,9 +99,10 @@ class PricingTests(unittest.TestCase):
             data['units']=[{'id':'received','sku':'x','available':False}]
             data['launch']['spent_credits']=1620
             second=evaluated('y')
-            self.assertEqual(second['execution_pricing']['holding_seconds'],86400)
-            self.assertEqual(second['inventory_analysis']['max_supply_total_credits'],1522)
-            self.assertEqual(second['purchase_profit_check']['status'],'rejected')
+            self.assertEqual(second['execution_pricing']['holding_seconds'],21600)
+            self.assertEqual(second['inventory_analysis']['max_supply_total_credits'],1655)
+            self.assertEqual(second['purchase_profit_check']['status'],'within_cap')
+            self.assertEqual(evaluated('x')['inventory_analysis']['max_supply_total_credits'],0)
 
     def test_turnover_caps_reprice_existing_advice_without_inventing_revenue(self):
         data=self.turnover_data();costs=pricing_context(data)

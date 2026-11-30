@@ -172,7 +172,7 @@ def empty_stock_cases(logic):
     """Independent market-clock and empty-stock cost cases; no wallet/network."""
     from types import SimpleNamespace
     now=100742;checks=[]
-    names=('empty','ordinary','default_day','thin_day','food_61h','food_48h','food_short',
+    names=('empty','one_held','four_held','five_held','same_sku','duplicate_held','ordinary','default_day','thin_day','food_61h','food_48h','food_short',
            'food_48h_plus','clock_missing','clock_future','clock_stale','clock_round','clock_bool',
            'expiry_missing','food_c','food_null','owned','reserved','count','count_bool','batch_missing',
            'period_bool','period_float','period_invalid','percent_bool','percent_invalid','over_cap')
@@ -211,6 +211,13 @@ def empty_stock_cases(logic):
         if case=='food_c':unit['grade']='C'
         if case=='food_null':unit['grade']=None
         if case in ('owned','reserved'):e['units']=[{'id':'x','available':case=='owned'}]
+        stock_counts={'one_held':1,'four_held':4,'five_held':5,'same_sku':1,'duplicate_held':2}
+        if case in stock_counts:
+            n=stock_counts[case]
+            e['units']=[{'sku':'other-'+str(i),'available':False} for i in range(n)]
+            batch.update(held_units=n,held_sku_count=n)
+            if case=='same_sku':e['units'][0]['sku']='x'
+            if case=='duplicate_held':e['units'][1]['sku']=e['units'][0]['sku']
         if case=='count':batch['held_units']=1
         if case=='count_bool':batch['held_units']=False
         if case=='batch_missing':pol.pop('validation_batch')
@@ -230,7 +237,7 @@ def empty_stock_cases(logic):
                 ns['time']=SimpleNamespace(time=lambda:now)
                 before={p.name:p.read_bytes() for p in d.iterdir()}
                 out=ns['run']({'_shop_policy':pol},None)
-                good=case in ('empty','ordinary','default_day','food_61h','food_48h_plus')
+                good=case in ('empty','one_held','four_held','ordinary','default_day','food_61h','food_48h_plus')
                 assert out.get('status')==('evaluated' if good else 'rejected'),(case,out)
                 saved=json.loads((d/'evidence.json').read_text())
                 assert saved['money']==e['money'],case

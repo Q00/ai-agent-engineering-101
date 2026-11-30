@@ -38,8 +38,10 @@ class HeldInventoryTests(unittest.TestCase):
         self.data['units']=self.data['units'][:9]
         self.assertEqual(status(self.root,self.data,2001)['remaining_units'],0)
         self.data['units']=self.data['units'][:8]
+        self.assertEqual(status(self.root,self.data,2001)['remaining_units'],0)
+        self.data['units']=self.data['units'][::2]  # Four distinct owned units.
         batch=status(self.root,self.data,2001)
-        self.assertEqual(batch['remaining_units'],1);self.assertEqual(batch['held_units'],8)
+        self.assertEqual(batch['remaining_units'],1);self.assertEqual(batch['held_units'],4)
         self.assertEqual(batch['acquired_units'],12)
         self.assertTrue(eligible(batch,'new'));self.assertFalse(eligible(batch,'s5'),'unverified sold-out SKU stays blocked')
         self.assertIsNone(problem(self.root,'new',batch=batch))
@@ -62,7 +64,7 @@ class HeldInventoryTests(unittest.TestCase):
         self.assertEqual(status(self.root,self.data,2001)['remaining_units'],0)
 
     def test_only_latest_verified_profit_can_replenish_a_sold_out_sku(self):
-        self.data['units'] = self.data['units'][4:10]  # Three held SKU types.
+        self.data['units'] = self.data['units'][4:10:2]  # Three held SKU types.
         sale = {'sku':'s0', 'unit_id':'0', 'status':'settled', 'at':1990,
                 'net_profit':316, 'profit_basis':'estimated_holding_cost'}
         self.data['sales'] = [sale]
@@ -85,7 +87,7 @@ class HeldInventoryTests(unittest.TestCase):
 
     def test_sale_after_same_plan_purchase_reopens_one_slot_without_resetting_history(self):
         from strategy.buy_plan import remaining_targets
-        self.data['units']=self.data['units'][4:10]
+        self.data['units']=self.data['units'][4:10:2]
         self.data['sales']=[{'sku':'s0','unit_id':'new-cycle','status':'settled','at':1999,
                             'net_profit':12,'profit_basis':'estimated_holding_cost'}]
         self.data['purchase_reconciliation']['reservation_states']={'new-cycle':'settled'}
@@ -101,7 +103,7 @@ class HeldInventoryTests(unittest.TestCase):
         with patch('strategy.observations.adapt_saved',side_effect=lambda root,data:self.data):
             for name in ('shop_supply_quote','shop_purchase'):
                 self.assertIn('상한',action_problem(self.root,name,{'sku':'new','qty':1},2001))
-            self.data['units']=self.data['units'][:8]
+            self.data['units']=self.data['units'][:8:2]
             for name in ('shop_supply_quote','shop_purchase'):
                 self.assertIsNone(action_problem(self.root,name,{'sku':'new','qty':1},2001))
                 self.assertIsNotNone(action_problem(self.root,name,{'sku':'s0','qty':1},2001))

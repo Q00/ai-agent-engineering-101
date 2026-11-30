@@ -5,7 +5,7 @@ from strategy.reactive import read
 INTERVAL = 3600
 TTL = 7200
 MAX_BUDGET = 150000
-REVISION = 7
+REVISION = 8
 PLAN_UNAVAILABLE = 'Inventory blocked: no current validated Opus plan'
 PLAN_TARGET_DENIED = 'Inventory blocked: SKU/quantity outside Opus plan'
 PROFIT_REJECTION = 'Expected profit below 5 percent after fees and planned storage'
@@ -22,14 +22,18 @@ def pricing_context(data):
         c['profile']='turnover-v1'
         c['min_profit_percent']=5
         batch=data['validation_batch'];proof=data.get('purchase_reconciliation') or data.get('bootstrap') or {}
-        empty=(batch.get('enabled') is True and batch.get('mode')=='held-skus' and batch.get('status')=='acquiring'
+        units=data.get('units')
+        valid_units=isinstance(units,list) and all(
+            isinstance(u,dict) and isinstance(u.get('sku'),str) and u['sku'].strip() for u in units)
+        filling=(valid_units and len(units)<5 and len({u['sku'] for u in units})==len(units)
+               and batch.get('enabled') is True and batch.get('mode')=='held-skus' and batch.get('status')=='acquiring'
                and type(data.get('observed_at')) in (int,float)
-               and type(batch.get('held_units')) is int and batch['held_units']==0
-               and type(batch.get('held_sku_count')) is int and batch['held_sku_count']==0
-               and data.get('units')==[] and proof.get('checked_at')==data.get('observed_at')
+               and type(batch.get('held_units')) is int and batch['held_units']==len(units)
+               and type(batch.get('held_sku_count')) is int and batch['held_sku_count']==len(units)
+               and proof.get('checked_at')==data.get('observed_at')
                and data['money'].get('pending_outgoing_wei')==0 and data.get('errors')==[]
                and data.get('service',{}).get('unresolved')==[])
-        c['holding_seconds']=21600 if empty else 86400
+        c['holding_seconds']=21600 if filling else 86400
         c['sale_reference']='recent-v1'
         # Cash reserve remains untouched. Only independently reconciled one-unit
         # receipts may lower the forecast expense, at the CURRENT gas price.
