@@ -1,5 +1,5 @@
 # Isolated experiment only: unique clone task, never use the Shop task or files for execution.
-param([Parameter(Mandatory=$true)][string]$Stage)
+param([Parameter(Mandatory=$true)][string]$Stage,[switch]$WorkerRoundTrip)
 $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
 $a='C:\ProgramData\AquariumMarketApproval'
@@ -38,6 +38,15 @@ foreach($n in 'DLLs','Lib','python.exe','python3.dll','python312.dll','vcruntime
 foreach($n in 'approved_forge.py','approved_forge_broker.py','approved_forge_fixture_runner.py','approved_forge_kernel_clone.py'){
     Copy-Item -LiteralPath "$Stage\$n" -Destination $runtime
 }
+if($WorkerRoundTrip){
+    foreach($n in 'approved_forge_worker_clone.py','approved_forge_control.py'){
+        Copy-Item -LiteralPath "$Stage\$n" -Destination $runtime
+    }
+    Copy-Item -LiteralPath "$a\client-app\round4\forge_runner.py" -Destination $runtime
+    if((Get-FileHash "$runtime\forge_runner.py").Hash -ne '0302B77C85EFA223302B4C0CEB6192C9BF1CDDC50F1A3F332E07D814BA4A6002'){
+        throw 'permission parser changed; review before reuse'
+    }
+}
 foreach($n in 'logic.py','test.py','permission.yml'){
     Copy-Item -LiteralPath "$Stage\supply_batch\$n" -Destination "$job\input"
 }
@@ -73,11 +82,35 @@ with (p/'dispatch.json').open('xb') as f:
 "@
 $code|& "$runtime\python.exe" -I -B -X utf8 -
 if($LASTEXITCODE -ne 0){throw 'fixture preparation failed'}
+if($WorkerRoundTrip){
+    $setup=@"
+import json,shutil,sys
+from pathlib import Path
+sys.path.insert(0,r'$runtime')
+from approved_forge import canonical,digest
+p=Path(r'$root'); b=p/'broker'
+for name in ('approvals','requests','results','shop-inbox','logs','tools/.active','tools/.versions'):
+    (b/name).mkdir(parents=True,exist_ok=True)
+(b/'.approved-forge-clone').touch()
+(b/'switch.json').write_bytes(b'{"enabled":false}')
+(b/'idle.fixture').write_bytes(b'closed-and-idle')
+src=p/'job'/'input'
+meta=json.loads((src/'dispatch.json').read_bytes())['approval']
+review=dict(replay_turns=300,real_utterances=True,wrong_issuances=0,fixture=True)
+meta['review_sha']=digest(canonical(review))
+(b/'reviewed.json').write_bytes(canonical(meta))
+(b/'review.json').write_bytes(canonical(review))
+shutil.copytree(src,b/'inbox'/meta['request_id'],ignore=shutil.ignore_patterns('dispatch.json'))
+"@
+    $setup|& "$runtime\python.exe" -I -B -X utf8 -
+    if($LASTEXITCODE -ne 0){throw 'worker fixture preparation failed'}
+}
 $app=& "$runtime\python.exe" -I -B -X utf8 "$runtime\approved_forge_kernel_clone.py" --sid
 if($LASTEXITCODE -ne 0 -or $app -notmatch '^S-1-15-2-(\d+-){6}\d+$'){throw 'clone package SID failed'}
     $principal=New-ScheduledTaskPrincipal -UserId 'LOCAL SERVICE' -LogonType ServiceAccount -ProcessTokenSidType Unrestricted
+    $entry=if($WorkerRoundTrip){'approved_forge_worker_clone.py'}else{'approved_forge_kernel_clone.py'}
     $action=New-ScheduledTaskAction -Execute "$runtime\python.exe" -WorkingDirectory $runtime `
-        -Argument "-I -B -X utf8 `"$runtime\approved_forge_kernel_clone.py`""
+        -Argument "-I -B -X utf8 `"$runtime\$entry`""
     $settings=New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 1)
     Register-ScheduledTask -TaskName $task -Action $action -Principal $principal -Settings $settings|Out-Null
     $registered=$true
@@ -97,6 +130,51 @@ if($LASTEXITCODE -ne 0 -or $app -notmatch '^S-1-15-2-(\d+-){6}\d+$'){throw 'clon
     Grant "$job\receipt" $sid '(OI)(CI)(M)'
     Grant "$job\private-control" $sid '(R)'
     "clone=$root"
+    if($WorkerRoundTrip){
+        Grant "$root\broker" $sid '(RX)'
+        foreach($n in 'reviewed.json','review.json','idle.fixture','switch.json','.approved-forge-clone'){
+            Grant "$root\broker\$n" $sid '(R)'
+        }
+        Grant "$root\broker\inbox" $sid '(OI)(CI)(RX)'
+        foreach($n in 'approvals','requests','results','shop-inbox','logs','tools'){
+            Grant "$root\broker\$n" $sid '(OI)(CI)(M)'
+        }
+        function InvokeWorker($records){
+            Start-ScheduledTask -TaskName $task
+            $until=(Get-Date).AddSeconds(35)
+            do{
+                Start-Sleep -Milliseconds 400
+                $rows=@(Get-Content -LiteralPath "$job\receipt\worker.jsonl" -ErrorAction SilentlyContinue)
+                if($rows.Count -ge $records -and (Get-ScheduledTask -TaskName $task).State -eq 'Ready'){
+                    return $rows
+                }
+            }while((Get-Date) -lt $until)
+            if(Test-Path "$job\receipt\child.log"){Get-Content "$job\receipt\child.log" -Tail 8 | Out-Host}
+            throw "worker probe incomplete: $((Get-ScheduledTaskInfo -TaskName $task).LastTaskResult)"
+        }
+        $disabled=@(InvokeWorker 1)
+        if(($disabled[0]|ConvertFrom-Json).status -ne 'disabled'){throw 'default off not observed'}
+        $control="import runpy,sys; p=sys.argv.pop(1); sys.path.insert(0,p); runpy.run_path(p+'/approved_forge_control.py',run_name='__main__')"
+        & "$runtime\python.exe" -I -B -X utf8 -c $control $runtime --clone "$root\broker" enable
+        if($LASTEXITCODE -ne 0){throw 'clone enable failed'}
+        Grant "$root\broker\switch.json" $sid '(R)'
+        $rows=@(InvokeWorker 3)
+        $done=$rows[2]|ConvertFrom-Json
+        $pointer="$root\broker\tools\.active\supply_batch.json"
+        if($done.status -ne 'published_once' -or -not (Test-Path $pointer) -or $listener.Pending()){
+            throw 'worker publish failed'
+        }
+        $out=Get-Content "$job\work\report.json" -Raw|ConvertFrom-Json
+        if($out.bundle_sha -ne $done.bundle_sha -or @($out.cases).Count -ne 9 -or $out.paid -ne 0){
+            throw 'worker sandbox result mismatch'
+        }
+        & "$runtime\python.exe" -I -B -X utf8 -c $control $runtime --clone "$root\broker" disable
+        if($LASTEXITCODE -ne 0){throw 'clone disable failed'}
+        & "$runtime\python.exe" -I -B -X utf8 -c $control $runtime --clone "$root\broker" rollback-pointer $id $done.bundle_sha
+        if($LASTEXITCODE -ne 0 -or (Test-Path $pointer)){throw 'clone pointer rollback failed'}
+        "worker_roundtrip=passed cases=9 paid=0 bundle=$($done.bundle_sha)"
+        return
+    }
     Start-ScheduledTask -TaskName $task
     $until=(Get-Date).AddSeconds(35)
     do{
@@ -124,5 +202,8 @@ if($LASTEXITCODE -ne 0 -or $app -notmatch '^S-1-15-2-(\d+-){6}\d+$'){throw 'clon
     if($registered){
         if((Get-ScheduledTask -TaskName $task).State -eq 'Running'){Stop-ScheduledTask -TaskName $task}
         Unregister-ScheduledTask -TaskName $task -Confirm:$false
+        if($WorkerRoundTrip -and (Get-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue)){
+            throw 'clone worker was not unregistered'
+        }
     }
 }

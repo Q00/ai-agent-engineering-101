@@ -63,7 +63,7 @@ if __name__ == "__main__":
             f.write(data)
     for name in ("approved_forge.py", "approved_forge_broker.py", "approved_forge_control.py", "approved_forge_fixture_runner.py",
                  "approved_forge_kernel_clone.py", "approved_forge_market.py", "check-approved-forge-kernel.ps1", "verify_approved_forge.py",
-                 "check-approved-forge-acl.ps1",
+                 "check-approved-forge-acl.ps1", "approved_forge_worker_clone.py",
                  "approved-forge-switch.default.json", "approved-forge-cutover.ps1"):
         shutil.copyfile(Path(__file__).with_name(name),
                         target / ("cutover.ps1" if name == "approved-forge-cutover.ps1" else name))

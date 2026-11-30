@@ -53,3 +53,8 @@ Aquarium 임시 경로 `C:\Users\Aquarium\AppData\Local\Temp\approved-forge-foll
 - Aquarium 임시 준비본 `phase2-e36c3ec4d6e7481ab86cf866e1b5b395`에서 `Check` **12/12**: SHA가 올바르지만 A2A 권한이 있는 후보 1건 거부. 신규 A2A 실행 중 `supply_batch` 포인터를 게시한 합성 1건에서 `sales_handler` v78 선응답과 발급 결과가 기준과 일치했다. v78 300턴 재생도 일치했다.
 - `check-approved-forge-acl.ps1` 별도 시험 통과: 두 복제 `LOCAL SERVICE` 작업 SID로 Shop의 승인·스위치·포인터 읽기, 드롭 생성 및 보호 파일 쓰기 거부, 작업자의 드롭 읽기·스위치 쓰기 거부·게시 쓰기를 확인했다. 이 시험은 상설 작업자 설치나 운영 ACL 변경이 아니다.
 - ② `Apply/Rollback`과 운영 스위치는 여전히 미제공이다. 복제 ACL을 실제 브로커 작업자 설치·제거 스크립트와 기존 샌드박스 연결에 반영한 뒤 설치 왕복을 검증해야 한다.
+
+## 예약 작업자와 기존 샌드박스 연결 시험
+
+- `check-approved-forge-kernel.ps1 -Stage <임시 준비본> -WorkerRoundTrip`: Aquarium의 새 `LOCAL SERVICE` 예약 작업 `AquariumForgeClone-f44299b5bf8740c2a6a2ac25fb3b1e00`을 등록하고 기본 꺼짐을 확인했다. 복제 스위치를 켠 뒤 그 프로세스가 합성 운영 승인을 소비하여 기존 `isolated_run.run`으로 정확한 `supply_batch`를 시험했다. 9/9, 실제 송금 0건, SHA `3e58d617…`, 1회 발행 및 재소비 차단. 복제 스위치를 다시 끈 후 포인터 복원 및 예약 작업 제거를 확인했다.
+- 증거가 입증하는 것은 복제 예약 작업과 AppContainer 왕복이다. 정시/재부팅 감독, 운영 유휴 공급과 공식 승인 소비, 스위치 원자 교체 시 운영 읽기 ACL 보존은 검증하지 않았다. 복제 경로의 합성 유휴·승인 값을 운영으로 승격하지 않는다. ② 운영 `Apply/Rollback`은 잠금 상태다.
