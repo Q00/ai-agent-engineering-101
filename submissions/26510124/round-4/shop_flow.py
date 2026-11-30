@@ -261,6 +261,11 @@ class ShopFlow:
             attempt=next((q for q in reversed(state.get('quotes',[]))
                           if q['sku']==data.get('sku') and 0<=time.time()-q['at']<=180),None)
             if attempt is not None:attempt['status']=status
+        if name == 'shop_purchase':
+            try:
+                from quote_compare import purchase_result
+                purchase_result(self.root, data)
+            except (OSError, ValueError, TypeError, KeyError, AttributeError): pass
         if name == 'shop_quote_evaluate':
             from strategy.buy_plan import valid_plan
             current=valid_plan(self.root,time.time())
@@ -303,6 +308,12 @@ class ShopFlow:
             return {'wait':60,'reason':'Await a current nonempty validated Opus purchase plan'}
         analysis = context.get('inventory_analysis', {})
         quote = context.get('purchase_handoff', {}).get('quote')
+        try:
+            from quote_compare import review
+            compared = review(self.root, context, now)
+        except (OSError, ValueError, TypeError, KeyError, AttributeError):
+            compared = None                         # Unreadable comparison state never blocks ordinary buying.
+        if compared: return compared
         if quote:
             qid = quote['response']['quote']
             if analyst is not None and quote['sku'] not in {t['sku'] for t in analyst['targets']}:
@@ -358,6 +369,8 @@ class ShopFlow:
             if (analysis.get('max_supply_total_credits', 0) > 0
                     and quote['response'].get('total',0)<=analysis['max_supply_total_credits']
                     and any(t.get('sku') == quote['sku'] and t.get('needed', 0) > 0 for t in targets)):
+                second = self.second_lot(context, state, quote, now)
+                if second: return second
                 return {'step': 'purchase', 'action': 'shop_purchase',
                         'args': {'sku': quote['sku'], 'qty': quote['qty'], 'request_id': 'flow-' + qid},
                         'reason': 'Model may complete this evaluated quote through unchanged policy/wallet gates, or hold for a concrete current risk.'}
@@ -368,6 +381,28 @@ class ShopFlow:
         if saved.get('status') in ('requesting', 'uncertain'):
             return None  # Preserve and reconcile the existing intent, never replace it.
         return self.next_quote(context,state,now)
+
+    def second_lot(self, context, state, quote, now):
+        """Before paying an evaluated lot, draw one more lot of the same SKU to compare."""
+        try:
+            batch=context.get('validation_batch',{});timing=context.get('supply_timing',{})
+            if batch.get('mode')!='held-skus' or timing.get('status')!='estimated':return None
+            until=state.get('quote_not_before',0)
+            if type(until) not in (int,float) or not math.isfinite(until):return None
+            pacing=max(0,math.ceil(until-now))
+            window=str(round(timing['opens_at_local']-timing['local_minus_market_seconds']))
+            attempts=[q for q in state['quotes'] if q['window']==window]
+            valid_cap,attempt_cap,sku_cap=WINDOW_QUOTES['held-skus']
+            used=[q['sku'] for q in attempts if q.get('status')!='rate_limited']
+            if len(attempts)>=attempt_cap or len(used)>=valid_cap or used.count(quote['sku'])>=sku_cap:return None
+            from quote_compare import want_second
+            if not want_second(self.root,quote,timing,pacing,now):return None
+            if pacing:return {'wait':pacing,'reason':'Comparison: wait for the quote interval before drawing a second lot'}
+            return {'step':'quote','action':'shop_supply_quote','args':{'sku':quote['sku']},'window':window,
+                    'deadline':timing.get('closes_at_local',now+timing.get('seconds_until_close',180)),
+                    'reason':'Comparison: hold this evaluated lot and draw one more lot of the same SKU; the better one is paid.'}
+        except (OSError,ValueError,TypeError,KeyError,AttributeError):
+            return None
 
     def next_quote(self,context,state,now,exclude=()):
         analysis=context.get('inventory_analysis',{})

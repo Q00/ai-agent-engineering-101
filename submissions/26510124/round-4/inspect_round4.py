@@ -31,7 +31,7 @@ names=['debugger_agent.py','management_app.py','operations_view.py','logs/debugg
        'logs/model-health.jsonl','observation_refresh.py',
        '.local/observation-refresh.json','logs/observation-refresh.jsonl',
        'customer_repairs.py','.local/customer-repairs.json','logs/customer-repairs.jsonl',
-       'quote_rotation.py','strategy/sale_reference.py','strategy/validation_batch.py','.local/quote-rotation.jsonl',
+       'quote_rotation.py','quote_compare.py','.local/quote-compare.json','strategy/sale_reference.py','strategy/validation_batch.py','.local/quote-rotation.jsonl',
        'checkout_restore.py','.local/checkout-restore.json','logs/checkout-restore.jsonl']
 for folder in ('.local/debugger','tools','state/shop','.local/tool-safety','.local/safety-cases','.local/rejected-quotes'):
  for p in (root/folder).rglob('*'):
