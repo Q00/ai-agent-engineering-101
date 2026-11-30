@@ -71,7 +71,7 @@ python verify_log.py /tmp/replay.jsonl
 
 `logs/`에는 한도 초과 경로도 있다. `mandate_low.json`으로 돌리면 사람 확인을 묻고, `n`이면 라우팅에서 멈추며
 (`confirm-no.jsonl`, 기록 3개) `y`이면 정산까지 간다(`confirm-yes.jsonl`). 이 두 번의 답은 사람이 입력한 것이 아니라 파이프로
-넣은 것이다.
+넣은 것이다. `confirm-hand.jsonl`은 사람이 직접 `y`를 입력한 실행이다(11-30 23:00, 검사 14/14).
 
 ## 한계
 
