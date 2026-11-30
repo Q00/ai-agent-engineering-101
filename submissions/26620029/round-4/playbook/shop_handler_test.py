@@ -292,4 +292,9 @@ def test(run, kit):
     rg = run({"text": "집에서 구워 먹을 생선, 노르웨이산 자반고등어 있나요?", "claimed_from": "손님B", "_sim": sg, "_now": now + 10}, kit)
     assert not rg.get("data") and "결제하는 중" in rg["reply"], rg                    # 11-30 17:55: not the 귀리깨강정 by '구워'
     pathlib.Path("state/reserved.json").unlink(missing_ok=True); pathlib.Path("state/last_offer_test.json").unlink(missing_ok=True)
+    sx = {"units": [{"unit": "kx", "sku": "X", "name": "크리넥스 3겹 데코&소프트 와이드 35mX24롤", "cost": 15000, "grade": "A", "expires_at": None}], "catalog": {"X": 26900}}
+    for q in ("티슈 있나요?", "두루마리 휴지 재고 있어요?", "화장지 있습니까?"):
+        rx = run({"text": q, "_sim": sx, "_now": now}, kit)
+        assert rx.get("data") and rx["data"]["sku"] == "X", (q, rx)               # 11-30: tissue words reach the Kleenex rolls
+        pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     return {"tonight": r["reply"][:80], "weekend_price": r2["data"]["price"]}
