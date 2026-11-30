@@ -8,9 +8,9 @@
 | # | 사람이 시킨 것 | LLM이 한 것 | 커밋 |
 |---|---|---|---|
 | 1 | 과제 요건 중 이미 된 것이 있는지 확인 | 저장소를 찾아보고 "하나도 없다"고 답함 | 없음 |
-| 2 | 무엇부터 할 수 있는지 | 강의 노트의 `mock_payment.py`를 그대로 옮기고 `mandate.json`을 만듦 | `c862b26` |
-| 3 | 실제 흥정에서 합의문을 가져오고 soonyshop 미니앱으로 낼 것 | 거래를 골라 `negotiation.json`, `contract.py`, `run_trade.py`를 쓰고 실행 | `f626b93` `b03e9af` `00afd90` |
-| 4 | 환불 초안과 `verify_log.py` | `refund.py`, `verify_log.py`를 쓰고 실행. 첫 실행은 실패 | `07700c9` `4fb3cbb` |
+| 2 | 무엇부터 할 수 있는지 | 강의 노트의 `mock_payment.py`를 그대로 옮기고 `mandate.json`을 만듦 | `7d9b5f8` |
+| 3 | 실제 흥정에서 합의문을 가져오고 soonyshop 미니앱으로 낼 것 | 거래를 골라 `negotiation.json`, `contract.py`, `run_trade.py`를 쓰고 실행 | `4493459` `f08ab67` `c9fc835` |
+| 4 | 환불 초안과 `verify_log.py` | `refund.py`, `verify_log.py`를 쓰고 실행. 첫 실행은 실패 | `a119422` `335267e` |
 | 5 | `RECORDER.md` 초안과 README | 이 문서와 README. 재실행용 환경변수와 한도 초과 경로 실행을 함께 추가 | 이 커밋과 그 앞 커밋 |
 
 ## 버린 것
