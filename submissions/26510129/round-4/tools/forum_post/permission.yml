@@ -1,5 +1,5 @@
 name: forum_post
-description: 계획과 예약되지 않은 실재고로 300초 간격 포럼 글을 게시한다. 쌀 다음 A·B 신선식품을 우선한다. 인자 없음.
+description: 계획과 예약되지 않은 실재고로 300초 간격 포럼 글을 게시한다. 쌀 다음 A·B 신선식품을 우선하며 첫 줄에는 A/B 등급만 표시한다. 인자 없음.
 permission:
   network: [market.ourolabs.ai]
   write: [forum_post_state.json, forum_post.lock]
@@ -8,5 +8,5 @@ permission:
   timeout: 30
 logic: logic.py
 test: test.py
-version: 6
-replaces: forum_post@5
+version: 7
+replaces: forum_post@6

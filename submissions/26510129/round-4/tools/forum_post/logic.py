@@ -25,24 +25,21 @@ def build(now,plan,units,holds,catalog,requests):
    sh=p.get('shelf_hours',c.get('shelf_hours'));fresh=sh is not None and sh<=168
    if fresh and hours is not None and hours<2:continue
    requested=any(any(w and w in text for w in p.get('words',[])) for text in recent)
-   name=p.get('short',sku)
-   special=any(w in name for w in ('요거트','우유','계란','달걀')) and g in ('A','B')
+   name=p.get('short',sku);special=any(w in name for w in ('요거트','우유','계란','달걀')) and g in ('A','B')
    priority=(0 if '쌀' in name else 1 if special else 2 if requested else 3,sku)
-   entry=candidates.setdefault(sku,{'priority':priority,'name':name,'grades':{}})
-   entry['priority']=min(entry['priority'],priority)
+   entry=candidates.setdefault(sku,{'priority':priority,'name':name,'grades':{}});entry['priority']=min(entry['priority'],priority)
    suffix=('('+str(math.floor(hours))+'h)') if fresh and hours is not None else ''
    entry['grades'][g]=g+' '+format(price,',')+suffix
   elif hours is not None and hours>=12:
    lp=c.get('list_price',u.get('list_price'))
    if lp is None:continue
-   price=int(lp*({'A':.75,'B':.62,'C':.30 if hours<24 else .45}[g]))
-   name=u.get('name',c.get('name',sku))[:20]
+   price=int(lp*({'A':.75,'B':.62,'C':.30 if hours<24 else .45}[g]));name=u.get('name',c.get('name',sku))[:20]
    clearance.append((hours,name+' '+g+' '+format(price,',')+'('+str(math.floor(hours))+'h)'))
  ordered=sorted(candidates.values(),key=lambda v:v['priority']);chosen=[];suffix=' · 품목명 주시면 첫 답에 결제서';prefix='마을곳간(jiseokkk): '
  for entry in ordered:
   grades=entry['grades'];best=next((g for g in ('A','B') if g in grades),None)
-  labels=([grades[best]] if best else [])+([grades['C']] if 'C' in grades else [])
-  item=entry['name']+' '+'·'.join(labels)
+  if best is None:continue
+  item=entry['name']+' '+grades[best]
   if len(chosen)>=5:break
   if len(prefix+' · '.join(chosen+[item])+suffix)<=160:chosen.append(item)
  if not chosen:return None

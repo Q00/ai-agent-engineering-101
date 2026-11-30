@@ -1,0 +1,11 @@
+name: warranty_check
+description: 주문 ID에 대한 공개·봉인 원장과 은행 안내를 조회한다. args {order}.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 90
+logic: logic.py
+test: test.py
+version: 2
+replaces: warranty_check@1
