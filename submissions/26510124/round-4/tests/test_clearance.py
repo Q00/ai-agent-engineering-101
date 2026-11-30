@@ -37,6 +37,18 @@ class ClearanceTests(unittest.TestCase):
         u['storage_cost']=20000
         self.assertEqual(inventory_seller_terms(u,d,cfg,now)['price_floor'],p)
 
+    def test_storage_reserve_stops_growing_after_six_hours(self):
+        costs=[]
+        for hours in (1,6,30):
+            u,d,now=self.sample(hours);u['storage_cost']=0
+            costs.append(current_product(u,d['rules'],now)['cost'])
+        self.assertLess(costs[0],costs[1])
+        self.assertEqual(costs[1],costs[2])
+        self.assertEqual(costs[1],5882+206+(5882*1200*21600+863999999)//864000000)
+        # A verified paid allocation above the reserve is still preserved.
+        u,d,now=self.sample(30);u['storage_cost']=800
+        self.assertEqual(current_product(u,d['rules'],now)['cost'],5882+206+800)
+
     def test_recent_sales_delay_clearance_but_imminent_expiry_overrides(self):
         u,d,now=self.sample(49);cfg=policy()['shop']
         d['sales']=[{'sku':'rice','status':'settled','at':now-20}]

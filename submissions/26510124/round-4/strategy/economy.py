@@ -5,6 +5,11 @@ these names are our internal contract, not HTTP request/response fields.
 """
 import math
 
+# Storage is billed with the next lot. On the 2026-11-30 ledger the billed amount
+# was 2-31% of the full 12%/day accrual across shops, so a price reserve beyond
+# six hours only pushes asking prices above the market without covering a real bill.
+HOLDING_RESERVE_SECONDS = 21600
+
 
 def natural(value, minimum=0):
     if type(value) is not int or value < minimum:
@@ -51,7 +56,7 @@ def current_product(unit, rules, now):
     # Reader allocates paid + accrued storage once per unit. Preserve raw cost.
     storage = natural(unit['storage_cost'])
     if unit.get('storage_cost_basis') == 'lifetime_upper_bound':
-        age = max(0, now - timestamp(unit['supplied_at']))
+        age = min(HOLDING_RESERVE_SECONDS, max(0, now - timestamp(unit['supplied_at'])))
         storage = max(storage, storage_forecast([unit], rules, age))
     overhead = natural(unit.get('acquisition_overhead_credits', 0))
     return dict(unit, cost=natural(unit["cost"], 1) + storage + overhead)
