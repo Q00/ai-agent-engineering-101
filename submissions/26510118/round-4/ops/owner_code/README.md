@@ -237,3 +237,12 @@ the floor. The forum tool v6 gets the same table. The loader adds shop_clearance
 loader is kept as shop_response_v191loader.logic.py. The PC leaves restock_targets now, after the new tools are
 registered, so it is not bought again (with an expected_price of 1,714,286 the buy cap would still allow an A unit at
 55% of list).
+
+## v19.3, 11/30 16:00 (the user's call: open the PC's haggle floor to 1,200,000)
+
+A 1,600,000 checkout was not paid either. The public market ledger shows that every one of our 63 paid sales had its
+order created about 10 s after our checkout, while none of the 8 PC customers created an order after a PC checkout,
+so the price is above what they can order. `make_v193.py`: shop_clearance2 holds (floor, first offer) =
+(1,200,000, 1,600,000) for the one PC unit, so the ladder is 1.6M -> 1.4M -> 1.2M and a customer's own figure in
+between is taken; every other unit keeps its bounds. The forum shows the first offer and does not change. The v19.2
+loader is kept as shop_response_v192loader.logic.py.

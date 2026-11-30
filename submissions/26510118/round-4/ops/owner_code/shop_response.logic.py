@@ -1,6 +1,6 @@
 from pathlib import Path
 from hashlib import sha256
-for n,h in (('shop_core_a','0eb031e212d6d49ea3d6cb7038eb116e77de47f94f7917d2b2c5785bc2714576'),('shop_core_b4','c57b458869a160250f74acb6ba7cf864ba7ae53093b530be95ea7a20e8bc56ec'),('shop_trial_price2','5dab5434f13bf4581fa69336b60761f4f32e7767f59c0beb133fe7ebef524a09'),('shop_understand3','d4f3ca16af07bee0f35964378815b0b496a512c866c7557ee825a6186ccb0d50'),('shop_clearance','d1ffc137b7cf37c010252980a6a6d006173f1e9d3702163f9589d34ab3e25d6f')):
+for n,h in (('shop_core_a','0eb031e212d6d49ea3d6cb7038eb116e77de47f94f7917d2b2c5785bc2714576'),('shop_core_b4','c57b458869a160250f74acb6ba7cf864ba7ae53093b530be95ea7a20e8bc56ec'),('shop_trial_price2','5dab5434f13bf4581fa69336b60761f4f32e7767f59c0beb133fe7ebef524a09'),('shop_understand3','d4f3ca16af07bee0f35964378815b0b496a512c866c7557ee825a6186ccb0d50'),('shop_clearance2','80d71368c0163fdd2e162da7fb001e2c88f8c9e10b37058a8519051b4ecc09b9')):
  b=Path('tools/'+n+'/logic.py').read_bytes()
  if sha256(b).hexdigest()!=h:raise ValueError(n+' mismatch')
  exec(compile(b,'<'+n+'>','exec'),globals())
