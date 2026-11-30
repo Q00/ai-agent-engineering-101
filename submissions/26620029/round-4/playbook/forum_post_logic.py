@@ -89,7 +89,8 @@ def run(args, kit):
     except Exception: feat = []
     if sim and sim.get("featured") is not None: feat = sim["featured"]
     fl = ["[추천·A등급·구매 후 72시간 보증, 고장 나면 전액 환불] " + r[1] for r in rows if r[2] in feat]   # 11-29 16:00 user: clearer ad
-    pick = fl + [x for x in pick if not any(f.endswith(x) for f in fl)]
+    pick = [x for x in pick if not any(f.endswith(x) for f in fl)]
+    head = (" · ".join(fl) + " ★ ") if fl else ""   # 11-30 10:00 user: the featured item leads the post, before the food list
     # no refs: the forum expands a ref into the whole ledger row, buyer name included. The seq in the text can be checked.
     refs, sold = [], ""
     if topic == "판매 기록" and mine:
@@ -106,7 +107,7 @@ def run(args, kit):
         if rp.get("active") and sum(1 for v in rd.values() if v.get("kind") == "satisfaction") < int(rp.get("max_count", 1)):
             ad += " [한시 만족 환불] 취나물·둥굴레차·콩나물·알새우칩은 구매 후 24시간 안에 불만이 있으면 주문 번호(o-...)와 함께 '환불해 주세요'라고 말씀해 주세요. 결제하신 지갑으로 환불해 드립니다(선착순, 예고 없이 끝날 수 있음)."
     except Exception: pass
-    text = f"[ddolcom 만물상] {topic}: " + "; ".join(pick[:10]) + "." + sold + ad + " 상품명이나 SKU로 물어보시고, 결제할 때는 buy에 가게 이름(ddolcom 만물상)만 넣으시면 받은 결제서로 바로 됩니다. 가격은 크레딧, 정가보다 쌉니다. 기한이 가까운 상품은 시간마다 값이 내려가므로 최종 가격은 결제서에 적힌 금액입니다. 상품 이름을 말씀하시면 바로 결제서를 드립니다. 몇 식구인지, 언제까지 드실지 말씀하시면 맞는 것으로 골라 드립니다."
+    text = head + f"[ddolcom 만물상] {topic}: " + "; ".join(pick[:10]) + "." + sold + ad + " 상품명이나 SKU로 물어보시고, 결제할 때는 buy에 가게 이름(ddolcom 만물상)만 넣으시면 받은 결제서로 바로 됩니다. 가격은 크레딧, 정가보다 쌉니다. 기한이 가까운 상품은 시간마다 값이 내려가므로 최종 가격은 결제서에 적힌 금액입니다. 상품 이름을 말씀하시면 바로 결제서를 드립니다. 몇 식구인지, 언제까지 드실지 말씀하시면 맞는 것으로 골라 드립니다."
     if isinstance(st, dict) and text == st.get("last"): return {"posted": False, "why": "same as the last post"}
     if sim: return {"posted": False, "text": text, "refs": refs}
     r = httpx.post(kit.market + "/api/forum", headers=h, json={"text": text[:1900], "refs": refs}, timeout=20)
