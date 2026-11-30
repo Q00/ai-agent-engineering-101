@@ -69,14 +69,14 @@
     }
     rows('purchases-list',[...(d.purchases||[])].reverse(),r=>record(r.sku,`${r.qty??'?'}개 · ${describe(r.status)}`,r.id));
     rows('sales-list',[...(d.sales||[])].reverse(),r=>{
-      const n=record(r.name||r.sku,`${r.units??'?'}개 · 추정 손익 ${money(r.net_profit)}`,`${date(r.at)} · ${r.receipt_id||''} · ${r.sku}`);
-      if(r.profit_basis==='estimated_holding_cost') {
+      const n=record(r.name||r.sku,`${r.units??'?'}개 · 손익 ${money(r.net_profit)}`,`${date(r.at)} · ${r.receipt_id||''} · ${r.sku}`);
+      if(r.profit_basis==='charged_storage') {
         n.append(el('small',`판매가 ${money(r.price)} − 매입가 ${money(r.purchase_cost)} − 판매 수수료 ${money(r.seller_fee)} − 매입 부대비용 ${money(r.acquisition_overhead_credits)}`));
-        n.append(el('small',`추정 보관료 차감 전 ${money(r.profit_before_storage_estimate)} · 추정 보관료 ${money(r.estimated_storage_cost)}`));
+        n.append(el('small',`참고: 보유 기간 전체에 12%/일을 적용한 보관료 상한 추정 ${money(r.estimated_storage_cost)} (손익에 미반영)`));
       }
       return n;
     });
-    if(d.sales?.length)$('sales-list').append(el('p','추정 손익은 확정 순이익이 아닙니다. 매입 부대비용은 가스비와 입고 시 청구액을 포함하며, 보관료는 실제 청구 배분액이 아닌 보유 기간 추정치입니다.','muted'));
+    if(d.sales?.length)$('sales-list').append(el('p','손익은 판매 대금에서 매입가·판매 수수료·매입 부대비용(가스비와 입고 시 실제 청구된 보관료·포럼비)을 뺀 값입니다. 아직 청구되지 않은 보관료는 포함하지 않습니다.','muted'));
     rows('inquiry-list',[...(d.inquiries||[])].reverse(),r=>record('손님 재고 문의',r.text,date(r.at)));
     rows('reply-list',[...(d.replies||[])].reverse(),r=>record('Shop 응대',r.text,date(r.at)));
     rows('marketing-list',[...(d.marketing?.posts||[])].slice(-12).reverse(),r=>record(`${r.thread?'댓글':'홍보글'} · ${r.sku||'재고 안내'}`,`${describe(r.status)}${r.post_id?' · 글 #'+r.post_id:''}${r.text?'\n'+r.text:' · 본문은 최근 포럼 관측에 없을 수 있습니다.'}`,`${date(r.at)} · ${r.thread?'대상 글 #'+r.thread:'재고 기반 게시'}`));

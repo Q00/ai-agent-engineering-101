@@ -111,11 +111,12 @@ class ReservationTests(unittest.TestCase):
         self.assertEqual(data['sales'][0]['net_received'],285)
         self.assertGreater(data['sales'][0]['net_profit'],0)
         sale=data['sales'][0]
-        self.assertEqual(sale['profit_basis'],'estimated_holding_cost')
+        self.assertEqual(sale['profit_basis'],'charged_storage')
         self.assertEqual(sale['price']-sale['seller_fee'],sale['net_received'])
         self.assertEqual(sale['net_received']-sale['purchase_cost']-sale['acquisition_overhead_credits'],
                          sale['profit_before_storage_estimate'])
-        self.assertEqual(sale['profit_before_storage_estimate']-sale['estimated_storage_cost'],sale['net_profit'])
+        self.assertEqual(sale['profit_before_storage_estimate'],sale['net_profit'])
+        self.assertGreaterEqual(sale['estimated_storage_cost'],0)
         from operations_view import snapshot
         exposed=snapshot(self.root,now=20010)['sales'][0]
         for field in ('profit_basis','price','seller_fee','purchase_cost','acquisition_overhead_credits',

@@ -193,7 +193,10 @@ def _adapt_saved(root, data):
                         name=unit.get('name',sale['sku']), purchase_cost=unit['cost'],
                         seller_fee=sale['price']-sale['net_received'], acquisition_overhead_credits=overhead,
                         profit_before_storage_estimate=before_storage, estimated_storage_cost=storage,
-                        profit_basis='estimated_holding_cost', net_profit=before_storage-storage))
+                        # The market bills storage with the next lot; that charge is already in
+                        # acquisition overhead. Ledger evidence (2026-11-30): billed storage was
+                        # ~7% of the 12%/day accrual, so the forecast stays informational only.
+                        profit_basis='charged_storage', net_profit=before_storage))
             for unit in result['units']:
                 verified = bought['units'].get(unit['id'])
                 if not verified: continue

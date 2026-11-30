@@ -78,7 +78,7 @@ def held_status(root,cfg,data,now):
             # A newer loss/unknown cost must not inherit an older profitable sale.
             if sku not in latest or stamp>=latest[sku]['at']:latest[sku]=sale
         profitable=sorted(sku for sku,sale in latest.items()
-            if sku not in held and sale.get('profit_basis')=='estimated_holding_cost'
+            if sku not in held and sale.get('profit_basis')=='charged_storage'
             and type(sale.get('net_profit')) is int and sale['net_profit']>0)
         return dict(result,status='acquiring' if slots else 'waiting_for_sales',
             remaining_units=slots,held_skus=sorted(held),held_sku_count=len(held),held_units=len(units),

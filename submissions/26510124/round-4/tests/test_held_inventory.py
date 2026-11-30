@@ -66,7 +66,7 @@ class HeldInventoryTests(unittest.TestCase):
     def test_only_latest_verified_profit_can_replenish_a_sold_out_sku(self):
         self.data['units'] = self.data['units'][4:10:2]  # Three held SKU types.
         sale = {'sku':'s0', 'unit_id':'0', 'status':'settled', 'at':1990,
-                'net_profit':316, 'profit_basis':'estimated_holding_cost'}
+                'net_profit':316, 'profit_basis':'charged_storage'}
         self.data['sales'] = [sale]
         self.data['purchase_reconciliation']['reservation_states'] = {'0':'settled', '1':'settled'}
         batch=status(self.root,self.data,2001)
@@ -76,7 +76,7 @@ class HeldInventoryTests(unittest.TestCase):
             self.assertIsNone(action_problem(self.root,'shop_purchase',{'sku':'s0','qty':1},2001))
             self.assertIsNotNone(action_problem(self.root,'shop_purchase',{'sku':'s0','qty':2},2001))
         for change in ({'net_profit':0}, {'net_profit':-1}, {'net_profit':None},
-                       {'profit_basis':'model_guess'}, {'unit_id':'unverified'}, {'at':2002}):
+                       {'profit_basis':'model_guess'}, {'profit_basis':'estimated_holding_cost'}, {'unit_id':'unverified'}, {'at':2002}):
             d=deepcopy(self.data);d['sales']=[dict(sale,**change)]
             self.assertFalse(eligible(status(self.root,d,2001),'s0'),change)
         self.data['sales'].append(dict(sale,unit_id='1',at=1999,net_profit=-10))
@@ -89,7 +89,7 @@ class HeldInventoryTests(unittest.TestCase):
         from strategy.buy_plan import remaining_targets
         self.data['units']=self.data['units'][4:10:2]
         self.data['sales']=[{'sku':'s0','unit_id':'new-cycle','status':'settled','at':1999,
-                            'net_profit':12,'profit_basis':'estimated_holding_cost'}]
+                            'net_profit':12,'profit_basis':'charged_storage'}]
         self.data['purchase_reconciliation']['reservation_states']={'new-cycle':'settled'}
         self.buys['later']={'status':'confirmed','sku':'s0','qty':1}
         save(self.root/'state/shop/purchases.json',self.buys)
