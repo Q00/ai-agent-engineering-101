@@ -536,3 +536,15 @@ dialog.ctx-dialog[open] .sheet{animation:up .32s var(--ease)}
 /* one frame for every page (11/30, owner): the header and the pages share --frame, 1280 px; a page's content is not
    stretched to it (the chat keeps its 760 px column, single lists keep their own measure), only the side margins move */
 :root{--frame:1280px}
+/* list folds (11/30, owner) */
+.fold-toggle{flex:none;position:relative;display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 6px 0 10px;
+  border:0;border-radius:8px;background:transparent;color:var(--accent-ink);font-size:13px;font-weight:700}
+.fold-toggle:hover{background:var(--hover)}
+.fold-toggle::after{content:"";position:absolute;inset:-6px 0}
+.fold-toggle svg{transition:transform .15s var(--ease)}
+.fold-toggle[aria-expanded="true"] svg{transform:rotate(180deg)}
+/* 재고: the "전체 …" row stays right under its list, open or closed (it used to sit at the stretched panel's foot and jump
+   up when opened) */
+.shop-grid.stock-columns{align-items:start}
+.stock-columns>.panel>details.more{margin-top:0}
+.shop-page details.more>summary,.shop-page details.more[open]>summary{padding:10px 2px 2px}

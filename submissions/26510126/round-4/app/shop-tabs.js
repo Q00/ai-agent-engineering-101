@@ -127,6 +127,13 @@
   // 장부 receipts as compact rows (11/30 review): kind capsule · item · amount / time · #seq · hash; the PNG keeps every field
   const KIND_TAG = {settle:'res-paid', restock:'res-restock', expire:'res-closed'};
   const SHOW_RECEIPTS = 10;
+  // a list's expand/collapse sits at its panel's top right, as a chevron (11/30, owner)
+  const openDays = new Set();
+  const foldToggle = (id, total) => {
+    const open = openDays.has(id);
+    return `<button type="button" class="fold-toggle" data-fold="${esc(id)}" aria-expanded="${open}">
+      <span>${open ? '접기' : `전체 ${number.format(total)}건`}</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>`;
+  };
   function receiptRows(r) {
     const seq = '#' + (r.seq ?? '—');
     const rows = [['거래번호', seq], ['해시', r.hash || '미확인'], ['시각', stampSec(r.ts)], ['품목', r.name || '미확인'],
@@ -172,9 +179,9 @@
         ${exportButton('daily-' + r.date, '일계표', rows, '일계표 PNG 저장', r.date, 'sheet')}</div>
         <dl class="day-tiles">${tile('판매', money(r.settle), missing.settle && `미확인 ${missing.settle}건 제외`)}${tile('매입', money(r.restock), missing.restock && `미확인 ${missing.restock}건 제외`)}${tile('폐기', money(r.expire), missing.expire && `미확인 ${missing.expire}건 제외`)}${tile('순이익', money(r.profit), r.profit_missing && `미확인 ${r.profit_missing}건 제외`, (r.profit || 0) < 0)}</dl>
         <p class="day-note">순이익 = 판매 이익 − 폐기 원가. 매입은 재고로 잡혀 순이익에 들어가지 않습니다.</p></div>
-        <section class="panel"><h3>영수증 <span class="num">${count}건</span></h3>
-          ${list.length ? rowsHtml(list.slice(0, SHOW_RECEIPTS)) : empty('이날 영수증이 없습니다.')}
-          ${list.length > SHOW_RECEIPTS ? `<details id="more-day-${r.date}" class="more"><summary>나머지 ${list.length - SHOW_RECEIPTS}건</summary>${rowsHtml(list.slice(SHOW_RECEIPTS))}</details>` : ''}</section></section>`;
+        <section class="panel"><div class="split panel-head"><h3>영수증 <span class="num">${count}건</span></h3>
+          ${list.length > SHOW_RECEIPTS ? foldToggle('day-' + r.date, list.length) : ''}</div>
+          ${list.length ? rowsHtml(openDays.has('day-' + r.date) ? list : list.slice(0, SHOW_RECEIPTS)) : empty('이날 영수증이 없습니다.')}</section></section>`;
     }).join('') || empty('이 기간에 거래 기록이 없습니다.');
   }
 
@@ -365,6 +372,12 @@
     draw();
   });
   main.addEventListener('click', e => {
+    const foldButton = e.target.closest('[data-fold]');
+    if (foldButton) {
+      const id = foldButton.dataset.fold;
+      openDays.has(id) ? openDays.delete(id) : openDays.add(id);
+      draw(); main.querySelector(`[data-fold="${CSS.escape(id)}"]`)?.focus({preventScroll:true}); return;
+    }
     const chip = e.target.closest('[data-buytab]');
     if (chip) { buyTab = chip.dataset.buytab; draw(); main.querySelector(`[data-buytab="${buyTab}"]`)?.focus({preventScroll:true}); return; }
     const shelfChip = e.target.closest('[data-shelftab]');
@@ -374,7 +387,6 @@
   });
 
   async function refresh() {
-    const status = document.getElementById('stt');
     try {
       const sources = view === 'stock' ? ['shelf', 'buy'] : [view];
       const parts = await Promise.all(sources.map(async name => {
@@ -394,12 +406,9 @@
         if (foldActive) main.querySelector(`#${foldActive}>summary`)?.focus({preventScroll:true});
       }
       const stale = now() - incoming.at > 90;
-      status.textContent = stale ? '갱신 지연' : '기준';
-      document.getElementById('sttime').textContent = stamp(incoming.at);
-      document.getElementById('st').className = 'status ' + (stale ? 'off' : 'on');
+      appHeader.set(stale ? 'off' : 'on', incoming.at);
     } catch {
-      status.textContent = '갱신 실패';
-      document.getElementById('st').className = 'status off';
+      appHeader.set('off', data && (data.at || (data.shelf && data.shelf.at)));
       if (!data) main.innerHTML = '<p class="panel" role="status">데이터를 불러오지 못했습니다. 잠시 후 다시 확인합니다.</p>';
     }
   }

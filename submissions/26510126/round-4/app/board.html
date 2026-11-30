@@ -14,15 +14,11 @@
 <meta name="description" content="thisjonghoon 가게의 승인과 진행 중인 티켓">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="/ui.css?v=30">
+<link rel="stylesheet" href="/ui.css?v=31">
 </head>
 <body class="screen">
-<header class="wide app-head">
-  <div class="ident"><div class="avatar"><img src="/icon.svg?v=2" alt=""></div>
-    <div class="who"><h1 id="nm">thisjonghoon</h1><div class="status" id="st"><span class="dot"></span><span id="stt">보드를 읽는 중</span></div></div></div>
-  <nav class="tabs" aria-label="화면"><a href="/status.html">현황</a><a href="/board.html" aria-current="page">티켓 <span class="badge" id="boardbadge" hidden></span></a><a href="/">채팅</a><a href="/stock.html">재고</a><a href="/ledger.html">장부</a></nav>
-  <button type="button" class="morebtn" id="morebtn" aria-label="더보기" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span class="pip" hidden></span></button>
-</header>
+<header class="wide app-head" data-page="ticket"></header>
+<script src="/header.js?v=1"></script>
 <div id="pane"><main class="page wide" id="main"><div class="board-empty">보드를 읽는 중입니다.</div></main></div>
 <div class="shade" id="menu" hidden><div class="sheet menu-sheet" role="dialog" aria-modal="true" aria-labelledby="menu-h" tabindex="-1">
   <div class="grip"></div><h2 id="menu-h">가게 정보</h2><div id="menu-body"></div>
@@ -201,8 +197,7 @@ addEventListener('hashchange', jump);
 
 function status() {
   const on = Date.now() - seen < 6000;
-  $('st').className = 'status ' + (on ? 'on' : 'off');
-  $('stt').textContent = !on ? '연결 끊김' : board ? `보드 ${when(board.at)} 기준` : '카드 없음';
+  appHeader.set(on ? 'on' : 'off', on ? (board ? board.at : Date.now() / 1000) : null);
 }
 setInterval(status, 1000);
 miniapp.onState(s => {

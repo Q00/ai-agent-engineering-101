@@ -14,15 +14,11 @@
 <meta name="description" content="thisjonghoon 가게의 지갑, 순위, 감시 경보와 에이전트 활동">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="/ui.css?v=30">
+<link rel="stylesheet" href="/ui.css?v=31">
 </head>
 <body class="screen">
-<header class="wide app-head">
-  <div class="ident"><div class="avatar"><img src="/icon.svg?v=2" alt=""></div>
-    <div class="who"><h1 id="nm">thisjonghoon</h1><div class="status" id="st"><span class="dot"></span><span><span class="st-text" id="stt">현황을 읽는 중</span> <span class="num" id="sttime"></span></span></div></div></div>
-  <nav class="tabs" aria-label="화면"><a href="/status.html" aria-current="page">현황</a><a href="/board.html">티켓 <span class="badge" id="boardbadge" hidden></span></a><a href="/">채팅</a><a href="/stock.html">재고</a><a href="/ledger.html">장부</a></nav>
-  <button type="button" class="morebtn" id="morebtn" aria-label="더보기" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span class="pip" hidden></span></button>
-</header>
+<header class="wide app-head" data-page="status"></header>
+<script src="/header.js?v=1"></script>
 <div id="pane"><main class="page wide" id="main"><div class="board-empty">현황을 읽는 중입니다.</div></main></div>
 <dialog id="full" class="full" aria-labelledby="full-h"><div class="full-head"><h2 id="full-h"></h2>
 <button type="button" class="full-x" aria-label="닫기">✕</button></div><div class="full-body"></div></dialog>
@@ -149,12 +145,10 @@ function draw(d) {
 }
 
 function status() {
-  const st = $('st'), age = data ? Date.now() / 1000 - data.at : Infinity;
+  const age = data ? Date.now() / 1000 - data.at : Infinity;
   const late = age > 90, alive = data && data.alive;
-  st.className = 'status ' + (alive && !late ? 'on' : 'off');
   document.body.classList.toggle('stale', !!late);
-  $('stt').textContent = !data ? '현황을 읽는 중' : late ? `업데이트 ${Math.round(age / 60)}분 전` : alive ? '감시 정상' : '감시 멈춤?';
-  $('sttime').textContent = data ? hm(data.at).slice(6) : '';
+  appHeader.set(alive && !late ? 'on' : 'off', data && data.at);
 }
 
 async function load() {

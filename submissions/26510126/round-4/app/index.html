@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="/ui.css?v=30">
+<link rel="stylesheet" href="/ui.css?v=31">
 <style>
 /* chat-only parts; the shared look is in /ui.css (see app/DESIGN.md) */
 .app{height:var(--app-h,100dvh);display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:minmax(0,1fr);background:var(--bg)}
@@ -121,13 +121,8 @@ body{overscroll-behavior:none}
 </head>
 <body>
 <div class="app">
-  <header class="wide app-head">
-    <div class="ident"><div class="avatar" id="av"><img src="/icon.svg?v=2" alt=""></div>
-      <div class="who"><h1 id="nm">Agent</h1><div class="status" id="st"><span class="dot"></span><span id="stt">연결하는 중</span></div></div></div>
-    <nav class="tabs" aria-label="화면"><a href="/status.html">현황</a><a href="/board.html">티켓 <span class="badge" id="boardbadge" hidden></span></a><a href="/" aria-current="page">채팅</a><a href="/stock.html">재고</a><a href="/ledger.html">장부</a></nav>
-    <div class="head-actions"><button type="button" class="morebtn" id="ctxbtn" aria-label="지시와 보낸 메시지" title="지시와 보낸 메시지" aria-haspopup="dialog" aria-expanded="false" aria-controls="ctxsheet"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></button>
-    <button type="button" class="morebtn" id="morebtn" aria-label="더보기" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span class="pip" hidden></span></button></div>
-  </header>
+  <header class="wide app-head" data-page="chat"></header>
+<script src="/header.js?v=1"></script>
   <div class="chat-body">
     <div id="scroll" role="main"><div class="daytip" id="daytip" aria-hidden="true"><span></span></div><div id="log"></div></div>
   </div>
@@ -293,9 +288,8 @@ function dayLabel(ts) {
 })();
 
 function status() {
-  const st = $('st'), on = Date.now() - seen < 6000;
-  st.className = 'status ' + (!on ? 'off' : waiting ? 'busy' : 'on');
-  $('stt').textContent = !on ? '연결 끊김' : waiting ? '답을 쓰는 중' : '시장에서 거래 중';
+  const on = Date.now() - seen < 6000;
+  appHeader.set(!on ? 'off' : waiting ? 'busy' : 'on', on ? Date.now() / 1000 : null);
 }
 setInterval(status, 1000);
 
