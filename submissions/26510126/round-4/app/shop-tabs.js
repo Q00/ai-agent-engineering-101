@@ -227,18 +227,53 @@
     }
   }
 
-  // 재고 (11/30, owner): 선반 and 매입 on one screen — the window countdown and the expiry count on top, then the shelf,
-  // then the quotes and candidates. Draft layout; the owner tunes it on the real screen
+  // 재고 (11/30, owner): one glance — 만료 | 도매 창 on top, then 선반 | 매입 side by side. Every list uses the same row
+  // (capsule + right meta / one-line name / numbers) and shows 7, the rest folded; 매입 switches 후보 and 오늘 이력 by chips
+  const SHOW_SHELF = 7;
+  let buyTab = 'candidates';
+  const row = (tag, right, name, meta) => `<li class="buy-row compact"><div class="row-top"><span class="row-tags">${tag}</span>
+          <strong class="one-line" title="${esc(name)}">${esc(name)}</strong>${right}</div><p class="shop-meta">${meta}</p></li>`;
+  const fold = (id, label, rows, show, render) => (rows.length ? render(rows.slice(0, show)) : '')
+    + (rows.length > show ? `<details id="${id}" class="more"><summary>${label}</summary>${render(rows.slice(show))}</details>` : '');
+  function shelfList(rows) {
+    return `<ul class="shop-list">${rows.map(u => row(
+      `<span class="tag">${esc(u.grade ? u.grade + '등급' : '등급 미확인')}</span>${u.locked ? ' <span class="tag res-quote">잠금</span>' : ''}${u.held ? ' <span class="tag res-quote">보류</span>' : ''}`,
+      u.expires_at ? `<span class="num time" data-expiry="${esc(u.expires_at)}"></span>` : '<span class="time">기한 없음</span>',
+      u.name || u.sku,
+      `<span>원가 <b class="num">${money(u.cost)}</b></span><span>하한 <b class="num">${money(u.floor)}</b></span>`
+        + (u.price == null ? '' : `<span>안내가 <b class="num">${money(u.price)}</b></span>`)
+        + (u.market_pct == null ? '' : `<span>시세 대비 <b class="num">${number.format(u.market_pct)}%</b></span>`))).join('')}</ul>`;
+  }
   function stock(d) {
-    const buyPart = buy(d.buy);
-    return `<div class="shop-grid stock-top">${windowPanel(d.buy)}${expiryPanel(d.shelf)}</div>
-      <h3 class="stock-sec">선반 <span class="num">${d.shelf.units.length}개</span></h3>${shelfUnits(d.shelf)}
-      <h3 class="stock-sec">매입</h3>${buyPart.slice(buyPart.indexOf('<div class="shop-grid buy-columns">'))}`;
+    const shelfData = d.shelf, buyData = d.buy;
+    const history = buyData.date === date.format(Date.now()) ? buyData.history : [];
+    const candidates = rows => `<ul class="shop-list">${rows.map(r => row(
+      `<span class="tag">${esc(r.category ? r.category.split('>').at(-1) : '후보')}</span>`,
+      r.shelf_hours == null ? '' : `<span class="time">보관 <b class="num">${keeps(r.shelf_hours)}</b></span>`,
+      r.name || r.sku, `<span class="num">${esc(r.sku)}</span><span>정가 <b class="num">${money(r.list_price)}</b></span>`)).join('')}</ul>`;
+    const historyRows = rows => `<ul class="shop-list">${rows.map(r => row(
+      `<span class="tag res-${esc(r.result)}">${results[r.result]}</span>`, `<time class="time">${stamp(r.ts)}</time>`,
+      r.name || r.sku || '품목 미확인',
+      `<span class="num">${esc(r.sku)}</span>${r.amount == null ? '' : `<span>금액 <b class="num">${money(r.amount)}</b></span>`}`)).join('')}</ul>`;
+    const tab = (key, label, n) => `<button type="button" role="tab" data-buytab="${key}" aria-selected="${buyTab === key}">${label} <span class="num">${n}</span></button>`;
+    const unmatched = shelfData.unmatched.length ? `<details id="more-unmatched" class="more"><summary>단위 정보 없는 카드 재고 ${shelfData.unmatched.length}종</summary>
+        ${kv(shelfData.unmatched.map(u => [u.name, number.format(u.count) + '개']))}</details>` : '';
+    return `<div class="shop-grid stock-top">${expiryPanel(shelfData)}${windowPanel(buyData)}</div>
+      <div class="shop-grid buy-columns stock-columns">
+        <section class="panel"><div class="split panel-head"><h3>선반 <span class="num">${shelfData.units.length}개</span></h3></div>
+          ${shelfData.units.length ? fold('more-shelf', `전체 재고 ${shelfData.units.length}개`, shelfData.units, SHOW_SHELF, shelfList) : empty('선반에 재고가 없습니다.')}
+          ${unmatched}</section>
+        <section class="panel"><div class="split panel-head"><h3>매입</h3>
+          <div class="colchips" role="tablist" aria-label="매입 보기">${tab('candidates', '후보', buyData.candidates.length)}${tab('history', '오늘 이력', history.length)}</div></div>
+          ${buyTab === 'candidates'
+            ? (buyData.candidates.length ? fold('more-buy-candidates', `전체 후보 ${buyData.candidates.length}개`, buyData.candidates, SHOW_CANDIDATES, candidates) : empty('매입 후보가 없습니다.'))
+            : (history.length ? fold('more-buy-history', `전체 이력 ${history.length}건`, history, SHOW_HISTORY, historyRows) : empty('오늘 매입 이력이 없습니다.'))}</section>
+      </div>`;
   }
 
   function draw() {
     if (!data) return;
-    const folds = ['more-buy-history', 'more-buy-candidates'];
+    const folds = ['more-buy-history', 'more-buy-candidates', 'more-shelf', 'more-unmatched'];
     const opened = folds.filter(id => document.getElementById(id)?.open);
     main.innerHTML = {shelf, buy, ledger, stock}[view](data);
     for (const id of opened) { const fold = document.getElementById(id); if (fold) fold.open = true; }
@@ -254,6 +289,8 @@
     draw();
   });
   main.addEventListener('click', e => {
+    const chip = e.target.closest('[data-buytab]');
+    if (chip) { buyTab = chip.dataset.buytab; draw(); main.querySelector(`[data-buytab="${buyTab}"]`)?.focus({preventScroll:true}); return; }
     const button = e.target.closest('[data-export]');
     if (button) exportPng(button.dataset.export);
   });

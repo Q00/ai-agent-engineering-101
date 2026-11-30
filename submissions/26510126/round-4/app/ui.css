@@ -384,6 +384,25 @@ header.app-head{flex-wrap:wrap;row-gap:0;padding-bottom:0;border-bottom:1px soli
 .stock-top .expiry-strip{align-items:center}
 .stock-sec{margin:12px 2px 0;font-size:15px;font-weight:700;display:flex;align-items:baseline;gap:6px}
 .stock-sec .num{font-size:13px;font-weight:400;color:var(--text-mute)}
+.stock-top>.panel{padding-top:14px;padding-bottom:14px}
+.stock-top .shop-countdown{margin:.25em 0 0}
+.stock-top #window-times .shop-kv{margin-top:6px}
+.stock-columns h3 .num{font-size:13px;font-weight:400;color:var(--text-mute)}
+.panel-head{align-items:center;flex-wrap:nowrap}
+.panel-head h3{margin:0}
+.panel-head .colchips{padding:0}
+.panel-head .colchips button,.shop-page .panel-head .colchips button{min-height:32px;padding:0 10px;font-size:12px}
+.panel-head .colchips button[aria-selected="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.panel-head{min-height:32px}
+/* compact rows on 재고: capsule · name · right meta on one line, numbers under it */
+.shop-list li.compact{padding:9px 0}
+.compact .row-top{display:flex;align-items:center;gap:8px;min-width:0}
+.compact .row-tags{flex:none;display:flex;gap:4px}
+.compact .one-line{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.compact .row-top>.time,.compact .row-top>time{flex:none}
+.compact .shop-meta{margin-top:4px}
+.compact .time.down{color:var(--danger);font-weight:700}
+.compact .time.soon{color:var(--warn);font-weight:700}
 .shop-countdown{margin:.5em 0 0}
 .shelf-unit .split{align-items:center;margin-bottom:8px}
 .soon{color:var(--warn);font-weight:700}
