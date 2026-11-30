@@ -56,7 +56,7 @@ def load_mandate() -> dict:
 
 def cmd_trade(rec: Record, scenario: str, confirm: str | None) -> str | None:
     now = datetime.now(KST)
-    say(f"=== trade: scenario {scenario}, record {os.path.relpath(rec.path, HERE)} ===")
+    say(f"=== trade: scenario {scenario}, record {os.path.basename(rec.path)} ===")
 
     # (1) 협상 합의문
     neg = negotiate.negotiate(scenario, BUYER)

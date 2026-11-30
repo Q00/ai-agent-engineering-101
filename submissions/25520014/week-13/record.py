@@ -56,10 +56,10 @@ class Record:
                 st = d["to"]
         return st
 
-    def find(self, kind: str, contract_id: str, **match) -> dict | None:
+    def find(self, line_kind: str, contract_id: str, **match) -> dict | None:
         for line in self.lines:
             d = line["data"]
-            if line["kind"] != kind:
+            if line["kind"] != line_kind:
                 continue
             cid = d.get("contract_id") or d.get("body", {}).get("contract_id")
             if cid == contract_id and all(d.get(k) == v for k, v in match.items()):
