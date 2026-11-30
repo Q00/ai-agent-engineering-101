@@ -43,8 +43,9 @@ The required track uses mock payments. Live chain transfers are optional.
 - The student operated the mini app and settled the mock lamp trade. Its original
   record is `logs/trade-lamp-f32988d5b55645438e0ce8708fd9ffa4.jsonl`.
   Contract/receipt authentication, record hash chain and ledger balances were checked.
-- The student completed `refund.py`. Refund integration and independent replay
-  pass offline checks; the student still needs to run the refund on the saved trade.
+- The student completed `refund.py` and operated the refund button on the saved
+  trade. Independent replay passed: state `refunded`, all three balances 0,
+  original payment entries preserved, and refund receipt verified.
   The public demo keys and labelled rule-based seller remain
   explicit limitations; no real AI counterparty or live payment is claimed.
 - Round 4 market logs/tests are not substitutes for these homework deliverables.
@@ -79,7 +80,7 @@ routing decision is `auto`. Above-limit and untrusted examples require
 confirmation; a blocked seller is rejected. No settlement occurs in this check.
 At the supplied 3% platform fee, the planned settlement entries will be user
 -10,000, seller +9,700 and platform +300, summing to 0. The student has executed
-the full trade; the actual refund remains to be appended.
+the full trade and appended the actual mock refund. Replay verifies both.
 
 ## Contract, in simple English
 
