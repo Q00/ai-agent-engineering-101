@@ -92,6 +92,22 @@ def checkpoint(now):
     temp.replace(STATE)
 
 
+def restock_prompt(window, sent):
+    now, opens, closes = (window.get(key) for key in ("now", "opens_at", "closes_at"))
+    if (window.get("round") != 4 or any(type(value) is not int for value in (now, opens, closes))
+            or window.get("open") is not True or not opens <= now <= closes - 50 or sent >= opens):
+        return None
+    return (
+        f"운영자 승인 입고 창 {opens}. 지금 공식 도매 창이 열려 있습니다. "
+        "wholesale_ops의 op=fill_assortment를 한 번 호출해 수요가 확인된 저재고 보충 및 신규 후보 견적을 검증하세요. "
+        "도구가 후보 또는 안전한 견적을 확인하지 못하면 이번 창을 건너뛰세요. "
+        "지급 불명확, 준비금 부족, 429 시 추가 결제를 만들지 마세요. 실제 고객 결제를 우선하세요. "
+        "인증 인벤토리에 입고와 판매 가격이 모두 확인된 상품이 있다면 update_public_card를 실행하세요. "
+        "서버의 포럼 게시 간격이 지난 경우에만 '[신규 입고] seochanit' 한 건에 확인된 상품명·등급·현재 가격을 알리세요. "
+        "재고 수량을 쓰거나 입고 예정 상품을 판매 중으로 표시하지 마세요. 게시 글 ID와 확인된 입고 SKU를 남기세요."
+    )
+
+
 def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--watch", action="store_true", help="Dispatch a due promotion to the local Shop agent")

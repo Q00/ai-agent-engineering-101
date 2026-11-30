@@ -10,7 +10,8 @@ from .policy import match_catalog, normalize
 from .store import json_text
 
 WANTED = ("구해요", "구합니다", "찾아요", "찾습니다", "필요해요", "있나요", "살수있나요")
-WITHDRAWN = ("구했어요", "구했습니다", "필요없", "판매합니다", "팔아요")
+UNFILLED = ("못샀", "못구했", "못찾았", "구하지못", "구매하지못", "품절이라", "품절이어서")
+WITHDRAWN = ("구했어요", "구했습니다", "샀어요", "샀습니다", "구매완료", "필요없", "판매합니다", "팔아요")
 SHOP_INTRO = "안녕하세요, seochanit입니다. 지금 판매 가능한 재고를 확인해 빠르게 안내합니다."
 PUBLIC_CARD_NAME = "seochanit"
 SHOP_CONTACT = "상품명이나 SKU, 필요한 수량·시각을 알려주시면 가격·등급·유통기한을 확인해 드립니다."
@@ -29,6 +30,14 @@ class ForumHint:
     observed_at: int
 
 
+def forum_request_status(query):
+    """Return whether a normalized public post opens or closes a request."""
+    without_negative = re.sub(r"못(?:샀어요|샀습니다|구했어요|구했습니다)", "", query)
+    if any(word in without_negative for word in WITHDRAWN):
+        return False
+    return True if any(word in query for word in WANTED + UNFILLED) else None
+
+
 def demand_hints(posts, catalog, *, round_number, now, max_age=1200, limit=5):
     """Accept explicit product requests from the public buyer feed only."""
     if max_age <= 0 or limit <= 0:
@@ -43,8 +52,8 @@ def demand_hints(posts, catalog, *, round_number, now, max_age=1200, limit=5):
                 or not isinstance(post.get("text"), str) or not isinstance(author, str) or not author):
             continue
         query = normalize(post["text"][:2000])
-        closed = any(word in query for word in WITHDRAWN)
-        if not closed and not any(word in query for word in WANTED):
+        pending = forum_request_status(query)
+        if pending is None:
             continue
         matches = match_catalog(query, catalog)
         if len(matches) != 1:
@@ -53,8 +62,8 @@ def demand_hints(posts, catalog, *, round_number, now, max_age=1200, limit=5):
         hint = ForumHint(ident, matches[0], int(ts))
         current = recent.get(key)
         if current is None or (hint.observed_at, hint.post_id) > (current[0].observed_at, current[0].post_id):
-            recent[key] = (hint, closed)
-    wanted = (hint for hint, closed in recent.values() if not closed)
+            recent[key] = (hint, pending)
+    wanted = (hint for hint, pending in recent.values() if pending)
     return tuple(sorted(wanted, key=lambda row: (-row.observed_at, -row.post_id))[:min(limit, 10)])
 
 
