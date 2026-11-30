@@ -253,7 +253,7 @@ RequireStopped
 if($phase2){
     $vault="$a\tool-forge\approved-forge-phase2-backup-r3"
     $brokerModule="$kit\approved_forge_broker.py"
-    $aclTargets=@("$project\tools\.active","$project\tools\.versions","$project\tools","$project\logs",
+    $aclTargets=@($project,"$project\tools\.active","$project\tools\.versions","$project\tools","$project\logs",
         "$project\logs\talk.jsonl","$project\reserved_units.json","$project\policy.json","$project\logs\forge.jsonl")
     if($Mode -eq 'Apply'){
       $step='baseline'

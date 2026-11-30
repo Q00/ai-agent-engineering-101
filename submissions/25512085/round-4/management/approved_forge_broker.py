@@ -7,8 +7,8 @@ import json
 import os
 from pathlib import Path
 import shutil
-import tempfile
 import time
+from uuid import uuid4
 
 from approved_forge import FILES, PILOT, RID, SHA, canonical, digest, switch_enabled, validate
 
@@ -38,6 +38,14 @@ def create(path, raw):
         f.write(raw)
         f.flush()
         os.fsync(f.fileno())
+
+
+def stage_directory(parent, prefix):
+    # These parents already enforce the required ACL. Windows mkdir(0700)
+    # from mkdtemp creates a protected DACL and drops reader inheritance.
+    directory = under(parent, prefix + uuid4().hex)
+    directory.mkdir()
+    return directory
 
 
 def append(path, row):
@@ -147,7 +155,7 @@ class Broker:
         if pack.bundle_sha != reviewed_bundle:
             raise ValueError("reviewed bundle changed")
         target = under(self.approvals, request_id)
-        temp = Path(tempfile.mkdtemp(prefix=".approve-", dir=self.approvals))
+        temp = stage_directory(self.approvals, ".approve-")
         try:
             for f, raw in files.items():
                 create(temp / f, raw)
@@ -237,7 +245,7 @@ class Broker:
             versions = under(self.tools, ".versions", PILOT)
             versions.mkdir(exist_ok=True)
             version = under(versions, pack.bundle_sha)
-            stage = Path(tempfile.mkdtemp(prefix=".publish-", dir=versions))
+            stage = stage_directory(versions, ".publish-")
             try:
                 for name, data in zip(FILES, pack.files):
                     create(stage / name, data)

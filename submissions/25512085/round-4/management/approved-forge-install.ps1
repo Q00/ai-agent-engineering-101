@@ -79,6 +79,7 @@ function InstallForgeWorker($stage){
        (Test-Path -LiteralPath "$Project\tools\supply_batch")){throw 'Pilot baseline exists'}
     [void][IO.Directory]::CreateDirectory($pilot)
     foreach($dir in $versions,"$Project\tools","$Project\logs"){ForgeGrant $dir $wsid '(RX)'}
+    ForgeGrant $Project $wsid '(RA)'
     ForgeGrant $pilot $wsid '(OI)(CI)(M)'
     ForgeGrant $active $wsid '(RX,WD)'
     ForgeGrant $active 'S-1-3-0' '(OI)(IO)(M)'
