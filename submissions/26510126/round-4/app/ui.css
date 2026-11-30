@@ -522,7 +522,7 @@ dialog.ctx-dialog[open] .sheet{animation:up .32s var(--ease)}
 .tag.grade-A{color:var(--text);background:var(--line-strong)}
 .tag.grade-B{color:var(--text-soft)}
 .tag.grade-C{color:var(--text-mute);background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
-.unit-id{color:var(--text-mute);opacity:.8}
+.unit-id{color:var(--text-mute)}   /* no opacity: 5.6:1 light, 6.6:1 dark (KWCAG 5.4.3, axe TK-52) */
 /* phone: the 재고 summaries shrink to their headline, so the shelf starts on the first screen */
 @media (max-width:759px){
   .stock-top{gap:8px}
@@ -558,3 +558,7 @@ dialog.ctx-dialog[open] .sheet{animation:up .32s var(--ease)}
 .flow-link{color:inherit;text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:3px}
 html.js .role-cap{max-height:300px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 75%,transparent);mask-image:linear-gradient(#000 75%,transparent)}
 .role-all .tgroup:first-child{margin-top:0}
+/* axe on live data (11/30): the sheet's scrolling list takes keyboard focus (scrollable-region-focusable); the 내 차례
+   title's amber is darkened in light mode, 4.33 → 6.34:1 on the column's grey (color-contrast) */
+#chat-context:focus-visible{outline:2px solid var(--focus);outline-offset:-2px;border-radius:8px}
+@media (prefers-color-scheme:light){.colhead.owner .name{color:#7a5200}}

@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="/ui.css?v=34">
+<link rel="stylesheet" href="/ui.css?v=36">
 <style>
 /* chat-only parts; the shared look is in /ui.css (see app/DESIGN.md) */
 .app{height:var(--app-h,100dvh);display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:minmax(0,1fr);background:var(--bg)}
@@ -140,7 +140,7 @@ body{overscroll-behavior:none}
 <dialog id="ctxsheet" class="ctx-dialog" aria-labelledby="ctx-h"><div class="sheet ctx-sheet">
   <div class="ctx-head"><h2 id="ctx-h">지시와 보낸 메시지</h2><button type="button" class="ctx-close" id="ctxclose" aria-label="닫기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="colchips" role="group" aria-label="기록 종류"><button type="button" data-ctx="chat-nudges" aria-pressed="true">Claude의 지시</button><button type="button" data-ctx="chat-said" aria-pressed="false">스스로 보낸 메시지</button></div>
-  <div id="chat-context"><div id="chat-nudges"><p class="sub">읽는 중입니다.</p></div><div id="chat-said" hidden><p class="sub">읽는 중입니다.</p></div></div>
+  <div id="chat-context" tabindex="0" role="region" aria-label="기록 목록"><div id="chat-nudges"><p class="sub">읽는 중입니다.</p></div><div id="chat-said" hidden><p class="sub">읽는 중입니다.</p></div></div>
 </div></dialog>
 <div class="shade" id="consent" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="consent-h">
   <div class="grip"></div>
