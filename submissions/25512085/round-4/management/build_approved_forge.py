@@ -1,5 +1,6 @@
 """Build a candidate from the specifically reviewed Aquarium kit baseline."""
 import hashlib
+import json
 from pathlib import Path
 import shutil
 import sys
@@ -57,3 +58,5 @@ if __name__ == "__main__":
                  "approved-forge-cutover.ps1"):
         shutil.copyfile(Path(__file__).with_name(name),
                         target / ("cutover.ps1" if name == "approved-forge-cutover.ps1" else name))
+    manifest = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in target.iterdir() if p.is_file()}
+    (target / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")

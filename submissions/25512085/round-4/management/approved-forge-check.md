@@ -21,3 +21,10 @@ Aquarium 임시 경로 `C:\Users\Aquarium\AppData\Local\Temp\approved-forge-foll
 - 적용안 ACL: `tool-forge/approved-forge` 아래에서 `inbox`, `requests`, `results`, 로그, 발행 폴더는 관리자/SYSTEM 또는 전용 운영 작업자만 쓴다. `approvals`는 운영자 쓰기, Shop SID 읽기. `shop-inbox`에는 승인 참조만 드롭하도록 Shop SID에 해당 폴더의 생성 권한만 부여한다. 격리 자식은 승인서 원본·포인터·저널·운영 지갑에 접근하지 못하며, 입력 복제본 읽기와 작업 폴더 쓰기만 가능해야 한다.
 
 **잠금 유지:** 위 시험은 두 스택을 각각 검증했다. 운영용 권한으로 `work_once()`를 상설 작업자에 연결해 한 흐름에서 실제 커널 영수증을 발행 게이트까지 검증한 것은 아니다. Shop에서 승인 제시부터 게시 직전까지 A2A 신규 접수와 경쟁하지 않을 유휴 인계와 운영 ACL 교차 테스트도 미완료다. 검토 근거는 시험 스키마 합성값이고 실 300턴 승인 증거는 아니다. `Apply/Rollback`은 이 조건을 통과한 단일 컷오버본에서만 열어야 한다.
+
+## 통합 시험과 비활성 파일 컷오버
+
+- 통합본 `approved-forge-integrated-29ba60dca83e42839abe0523bcda2654`: `Check` **9/9**. 복제 브로커가 판매매니저의 승인 참조를 받은 뒤 동일 승인 바이트로 기존 AppContainer 테스트를 실행했다. 승인 SHA·기존 테스트 통과 결과·유휴 여부를 검증하여 유입 시 보류한 뒤 1회 발행, 번들 SHA와 기록·로드를 대조했다. 다른 지문의 시험 결과는 **1건 거부**했다. `supply_batch` 9/9 및 송금 0건.
+- 승인된 동등 조건의 차이: `LOCAL SERVICE`, Unrestricted, AppContainer capability 0, 입력 읽기 전용·작업 폴더만 쓰기는 같다. **작업 SID, 임시 ACL의 객체 경로, AppContainer 프로필**은 별도다. 고객 유입과 입고창 타이밍은 합성이다. 기존 운영 작업과 권한을 수정하지 않았다.
+- `approved-cutover-stage-c29b189dcfcd45278a604eaaaada0bbb`의 `Apply/Rollback`은 복제 파일에서 백업·SHA/ACL 확인·`.pyc` 격리·이전 파일 복원을 통과했다. `Apply -StageDisabledOnly -ExpectedAgentSha <검토 SHA>`로 비활성 키트·지침만 교체할 수 있다. 되돌리기는 `Rollback`. 두 명령 모두 운영에서는 Shop 중지 후에만 동작하며 시작 명령은 실행하지 않는다. 라이브 브로커 배선과 실제 운영 승인 패키지 소비는 열지 않았다.
+- 적용 전 `Check`, 별도 승인, 90초 무문의·예약 0·공식 입고창 닫힘, 해시가 유지된 날에만 Shop Stop/Start 1회를 묶는다. 적용 직후 보고 첫 줄에 새 8800 `/quicktunnel` 주소, 외부 무인증 401, 19+ 도구(`sales_handler` 포함)·`not loaded` 0·장터 재참가, 첫 자연 발생 문의의 선응답을 확인한다. 비활성 설치에서 `forge.jsonl` 새 행은 없어야 한다. 라이브 브로커·실승인 경로가 별도로 열리면 첫 실제 승인 호출의 시험·발행 시각과 `forge.jsonl`·레지스트리 일치 여부를 기록한다.

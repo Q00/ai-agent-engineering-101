@@ -135,8 +135,34 @@ class Checks(unittest.TestCase):
             runner = Path(__file__).with_name("approved_forge_fixture_runner.py")
             idle = [True]
             reports = []
+            kernel_stage = os.environ.get("AQ_APPROVED_FORGE_KERNEL_STAGE")
+            rejected_id = "b" * 32
 
             def sandbox(pack):
+                if pack.request_id == rejected_id:
+                    return {"passed": True, "paid": 0, "bundle_sha": "0" * 64}
+                if kernel_stage:
+                    if not reports:
+                        command = ["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+                                   "-File", str(Path(kernel_stage) / "check-approved-forge-kernel.ps1"),
+                                   "-Stage", kernel_stage]
+                        result = subprocess.run(command, timeout=95, capture_output=True)
+                        def records():
+                            for line in result.stdout.splitlines():
+                                if line.startswith(b"{"):
+                                    yield json.loads(line)
+                        evidence = list(records())
+                        self.assertEqual(result.returncode, 0,
+                                         result.stderr.decode("utf-8", errors="replace"))
+                        launcher, report = evidence
+                        self.assertEqual(launcher, {"exit": 0, "appcontainer": True, "capabilities": 0,
+                                                    "job_active_process_limit": 1})
+                        self.assertEqual((report["bundle_sha"], len(report["cases"]), report["paid"]),
+                                         (pack.bundle_sha, 9, 0))
+                        reports.append(report)
+                        print("AppContainer valid; cases=9 paid=0", flush=True)
+                        idle[0] = False
+                    return reports[0]
                 with tempfile.TemporaryDirectory(dir=root) as workdir:
                     job = Path(workdir)
                     inp, work = job / "input", job / "work"
@@ -166,6 +192,14 @@ class Checks(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "evidence incomplete"):
                 service.approve(request, meta, {**review, "replay_turns": 299},
                                 reviewed_bundle=self.pack.bundle_sha)
+            if kernel_stage:
+                bad = root / "inbox" / rejected_id
+                shutil.copytree(proposal, bad)
+                rejected = service.approve(rejected_id, {**meta, "request_id": rejected_id}, review,
+                                           reviewed_bundle=self.pack.bundle_sha)
+                self.assertTrue(broker.ShopClient(root, clock=lambda: NOW).submit(rejected)["ok"])
+                self.assertEqual(service.work_once()[rejected_id], "sandbox_rejected")
+                self.assertFalse(service.pointer.exists())
             pack = service.approve(request, meta, review, reviewed_bundle=self.pack.bundle_sha)
             toolbox = kit.Toolbox(root, {}, rescan_interval=0)
             options = {"approved_request_id": request, "approval_digest": pack.approval_digest}
@@ -181,7 +215,10 @@ class Checks(unittest.TestCase):
             self.assertEqual(json.loads(react["observation"])["status"], "queued_for_isolated_test")
             self.assertEqual(service.work_once()[request], "deferred")
             self.assertFalse(service.pointer.exists())
-            self.assertFalse(service.log.exists())
+            if kernel_stage:
+                self.assertFalse(any(json.loads(line)["passed"] for line in service.log.read_bytes().splitlines()))
+            else:
+                self.assertFalse(service.log.exists())
             idle[0] = True
             self.assertEqual(service.work_once()[request], "published")
             toolbox.load()
@@ -190,8 +227,8 @@ class Checks(unittest.TestCase):
             self.assertEqual(service.tick(request), "duplicate_or_reconcile")
             self.assertEqual(client.submit(pack)["status"], "duplicate")
             logged = service.log.read_bytes().splitlines()
-            self.assertEqual(len(logged), 1)
-            self.assertEqual(json.loads(logged[0])["bundle_sha"], pack.bundle_sha)
+            self.assertEqual(len(logged), 2 if kernel_stage else 1)
+            self.assertEqual(json.loads(logged[-1])["bundle_sha"], pack.bundle_sha)
 
     def test_cmd_run_mock_tunnel(self):
         if self.kit_dir is None:
