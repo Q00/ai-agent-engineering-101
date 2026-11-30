@@ -301,4 +301,10 @@ def test(run, kit):
     rz = run({"text": "쌈채소 있어요?", "_sim": sc, "_now": now}, kit)
     assert "정리 가격" in rz["reply"], rz                                         # 11-30: say why a C unit is so cheap
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    sa = {"units": [{"unit": "v1", "sku": "V", "name": "자연발효 사과식초 500ml", "cost": 3000, "grade": "B", "expires_at": now + 900 * 3600}], "catalog": {"V": 7900}}
+    ra = run({"text": "사과나 귤 같은 생과일 있나요?", "_sim": sa, "_now": now}, kit)
+    assert not ra.get("data"), ra                                                   # 12-01: apples, not apple vinegar
+    rb2 = run({"text": "사과식초 있나요?", "_sim": sa, "_now": now}, kit)
+    assert rb2.get("data") and rb2["data"]["sku"] == "V", rb2
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     return {"tonight": r["reply"][:80], "weekend_price": r2["data"]["price"]}
