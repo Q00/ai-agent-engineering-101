@@ -350,6 +350,13 @@ header.app-head{flex-wrap:wrap;row-gap:0;padding-bottom:0;border-bottom:1px soli
 .chat-body{display:grid;grid-template-rows:minmax(0,1fr);min-height:0}
 .head-actions{flex:none;display:flex;gap:8px;order:1}
 @media (min-width:900px){header.app-head .head-actions{grid-column:3;grid-row:1;justify-self:end;align-self:center}}
+/* a bottom sheet on every width (11/30, owner): it rises to just under the header (--sheet-top, set by chat-context.js
+   when it opens), keeps the title and chips fixed and scrolls only the list */
+#ctxsheet.shade{align-items:flex-end}
+#ctxsheet .sheet{max-width:760px;height:calc(100dvh - var(--sheet-top,96px));max-height:none;border-radius:16px 16px 0 0;
+  display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
+#ctxsheet .grip,#ctxsheet h2,#ctxsheet .colchips{flex:none}
+#ctxsheet #chat-context{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
 .ctx-sheet .colchips{margin:12px 0 4px}
 #chat-context article{padding:10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
 #chat-context article:first-child{border-top:0}

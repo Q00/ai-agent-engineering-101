@@ -2,7 +2,10 @@
   // Claude's questions and the agent's own messages (11/30, owner): no longer toggles over the chat but a sheet behind
   // the header's clock button, one list at a time
   const button = document.getElementById('ctxbtn'), shade = document.getElementById('ctxsheet');
-  const open = () => { shade.hidden = false; button.setAttribute('aria-expanded', 'true'); shade.querySelector('.sheet').focus(); };
+  const open = () => {
+    const header = document.querySelector('header.app-head');
+    shade.style.setProperty('--sheet-top', Math.round((header ? header.getBoundingClientRect().bottom : 88) + 8) + 'px');
+    shade.hidden = false; button.setAttribute('aria-expanded', 'true'); shade.querySelector('.sheet').focus(); };
   const close = () => { shade.hidden = true; button.setAttribute('aria-expanded', 'false'); button.focus({preventScroll: true}); };
   button.addEventListener('click', () => (shade.hidden ? open() : close()));
   shade.addEventListener('click', e => { if (e.target === shade) close(); });
