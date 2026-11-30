@@ -17,7 +17,7 @@ def run(args,kit):
   market=kit.market; name=kit.name; shop_url=kit.shop_url; testing=True
   def token(self,role): return 'stub'
   def sign_jwt(self,payload,role): return 'stub.'+base64.urlsafe_b64encode(json.dumps(payload).encode()).decode().rstrip('=')+'.stub'
- reviewed={21,22,57,62,85,90,99,104,108,111}; counts={n:{'right':0,'wrong':0} for n in variants}; rows=[]; errors=[]
+ reviewed={21,22,57,62,85,90,99,104,108,111,114}; counts={n:{'right':0,'wrong':0} for n in variants}; rows=[]; errors=[]
  with patch.object(httpx,'get',return_value=r):
   for line in Path('logs/talk.jsonl').read_text(encoding='utf-8').splitlines():
    if not line.strip(): continue
@@ -37,12 +37,13 @@ def run(args,kit):
       if i==57: ok=ok and '찰보리빵' in product and '12입' in product
       if i==62: ok=ok and '배추김치' in product and '총각김치' not in product and '2kg' in product
       if i==99: ok=ok and '907g' in product and '1통' in product
-      if i in (90,104,111): ok=ok and '찌개용' in product and '돼지고기' in product and '1kg' in product
+      if i in (90,104,111,114): ok=ok and '찌개용' in product and '돼지고기' in product and '1kg' in product
+      if i==114: ok=ok and '튀김소보로' in reply.get('reply','') and ('확인되지 않았' in reply.get('reply','') if not any('튀김소보로' in x.get('name','') for x in inv['units']) else True)
       if i==108:
        expected=16.4-(time.time()-ts)/3600; ok=ok and '찌개용' in product and '1kg' in product and u.get('grade')=='B' and price==8068 and hours is not None and abs(hours-expected)<=.2
       counts[n]['right' if ok else 'wrong']+=1
      row[n]={'payload':payload,'ok':ok,'reply':reply.get('reply')}
     except Exception as e:
-     errors.append({'index':i,'variant':n,'error':str(e)}); row[n]={'error':str(e)}; counts[n]['wrong']+=1
+     errors.append({'index':i,'variant':n,'error':str(e)}); row[n]={'error':None,'error':str(e)}; counts[n]['wrong']+=1
    rows.append(row)
  result={'counts':counts,'rows':rows,'errors':errors}; save('test_compare_signing.json',result); return {'counts':counts,'total':len(rows),'errors':errors}

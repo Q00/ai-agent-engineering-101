@@ -1,0 +1,9 @@
+name: s34_test_compress
+description: 격리 시험의 직전 비효율 축약을 원복한다.
+permission:
+  write: [test_handler_choice_test.py, test_compress_fixture.py]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: s34_test_compress@2

@@ -1,0 +1,10 @@
+name: s36_replay
+description: 현행과 격리 후보를 고객 전수·실재고·수기 라벨로 비교한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [test_checkout_locks.json, test_prices.json, test_handler_inventory.json, test_s36_replay.json]
+  identity: [shop]
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 1

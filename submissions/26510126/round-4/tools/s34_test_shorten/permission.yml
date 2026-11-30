@@ -1,0 +1,9 @@
+name: s34_test_shorten
+description: 격리 시험에서 kit.name 속성 참조를 복구한다.
+permission:
+  write: [test_handler_choice_test.py]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 3
+replaces: s34_test_shorten@2

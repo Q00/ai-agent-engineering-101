@@ -1,0 +1,8 @@
+name: directive_trace
+description: 지시와 회신 식별자를 찾기 위해 기록 파일 목록과 S-34 관련 행을 읽는다.
+permission:
+  write: [test_directive_trace.txt]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

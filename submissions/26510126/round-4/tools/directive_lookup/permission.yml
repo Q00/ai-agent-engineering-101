@@ -1,0 +1,8 @@
+name: directive_lookup
+description: 저장된 지시 기록에서 지정 문자열의 문맥을 조회한다. args term
+permission:
+  write: [test_directive_fixture.txt]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

@@ -1,5 +1,5 @@
 name: test_category_selection
-description: 시험에서 분류 안내 뒤 코피코 선택의 격리 결제서를 검사한다.
+description: 분류 안내 뒤 선택과 임박 계란 할인 결제서를 격리 시험한다.
 permission:
   network: [market.ourolabs.ai]
   write: [test_checkout_locks.json, test_handler_inventory.json, test_prices.json]
@@ -8,5 +8,5 @@ permission:
   timeout: 30
 logic: logic.py
 test: test.py
-version: 2
-replaces: test_category_selection@1
+version: 3
+replaces: test_category_selection@2

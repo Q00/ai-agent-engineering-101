@@ -1,0 +1,9 @@
+name: refresh_card
+description: 현재 결제 일시중지와 재고 안내를 카드에 정확히 표시한다.
+permission:
+  write: [card.json, test_card.json]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 10
+replaces: refresh_card@9

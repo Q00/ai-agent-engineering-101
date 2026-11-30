@@ -1,0 +1,50 @@
+import json,math,re,time,uuid,fcntl,os
+from pathlib import Path
+import httpx
+
+def run(args,kit):
+ try:
+  T=kit.testing
+  if T:
+   inv=json.loads(Path('test_handler_inventory.json').read_text()); P=json.loads(Path('test_prices.json').read_text())
+  else:
+   r=httpx.get(kit.market+'/api/inventory',headers={'authorization':'Bearer '+kit.token('shop')},timeout=7); r.raise_for_status(); inv=r.json(); P=json.loads(Path('prices.json').read_text())
+  t=str(args.get('text','')); X=re.findall(r'([가-힣A-Za-z0-9]+)\s*말고',t); t=re.sub(r'[가-힣A-Za-z0-9]+\s*말고\s+(?=[가-힣A-Za-z0-9])','',t); W=re.findall(r'[가-힣A-Za-z0-9]{2,}',t); now=time.time(); C=set(re.findall(r'G[0-9a-f]{8}',t)); R=[]
+  def price(u):
+   c=u.get('cost'); e=P.get(u.get('sku'),{}); g=e.get(u.get('grade'),{}) if isinstance(e,dict) else {}; med=g.get('price') if isinstance(g,dict) else None
+   if not isinstance(c,(int,float)):return None
+   exp=u.get('expires_at'); urgent=P.get('_urgent_units',{}).get(u.get('unit'))
+   if isinstance(exp,(int,float)) and 0 < exp-now <= 43200 and isinstance(urgent,int) and urgent > 210/.99:return urgent
+   return max(math.ceil((c+210)/.99),math.ceil(med if isinstance(med,(int,float)) else c*1.2))
+  def info(u):
+   exp=u.get('expires_at'); h=f'{max(0,(exp-now)/3600):.1f}시간' if isinstance(exp,(int,float)) else '미확인'; cert=u.get('cert'); cg=(cert.get('cert',cert).get('grade') if isinstance(cert.get('cert',cert),dict) else None) if isinstance(cert,dict) else None
+   return f"{u.get('name')} · 재고 {u.get('grade')}등급 · 인증서 등급 {cg or '미기재'} · 남은 기한 {h} · 가격 {price(u):,} 크레딧"
+  for u in inv.get('units',[]):
+   if price(u) is not None and (u.get('sku') in t or any(w in u.get('name','') for w in W)):R.append(u)
+  if not C and not R:
+   cats={'사탕':('사탕','캔디','민트'), '캔디':('사탕','캔디','민트'), '과자':('과자','스낵'), '빵':('빵',), '생선':('생선','고등어','가자미'), '고기':('고기',), '음료':('음료','주스')}
+   terms={v for k,vs in cats.items() if k in t for v in vs}
+   opts=[u for u in inv.get('units',[]) if terms and any(v in u.get('name','') for v in terms) and not any(v in u.get('name','') for v in X) and price(u) is not None and (u.get('expires_at') is None or u.get('expires_at')>now)]
+   if opts:return {'reply':'보유 상품 안내입니다. 하나를 골라 주세요.\n'+'\n'.join(info(u) for u in opts[:12])+' 보관·포장 상태와 예약 가능 여부는 확인하지 않았습니다.','state':'completed'}
+  Q=re.findall(r'\d+(?:\.\d+)?\s*(?:kg|g|입|구|롤|팩)',t,re.I)
+  I={'국내산','냉장','신선','상품','재고','가격','등급','가족','제품','실제','기한','국산'}
+  M=re.findall(r'[가-힣]{2,}',t)
+  for u in R:
+   name=u.get('name',''); hits=[w for w in re.findall(r'[가-힣]{2,}',name) if w not in I and w in M]
+   if Q and hits and sum(map(len,hits))>=4 and not any(x in name for x in X) and any(re.sub(r'\s','',q).lower() in re.sub(r'\s','',name).lower() for q in Q):C.add(u.get('sku'))
+  buy=not re.search(r'맞으면|괜찮으면|안팎|\d\s*원|크레딧|[ABCabc]\s*등급|사이즈|크기|\d\s*시간|신선|fresh',t,re.I) and len(C)==1 and '결제서' in t and re.search('부탁|보내|발급',t) and not re.search('이하|이상|미만|초과|제외|말고|빼고|않|아니|마세요|등급만|사이즈|크기|안 할|하지 않|구매하지|짧|대체|냉동',t)
+  if buy:
+   H=json.loads(Path('archive/gen1-20261128/cutover.json').read_text())['held']; path='test_checkout_locks.json' if T else 'checkout_locks.json'
+   with open(path,'r+',encoding='utf-8') as f:
+    fcntl.flock(f,fcntl.LOCK_EX); L=json.load(f)
+    for u in R:
+     uid=u.get('unit'); exp=u.get('expires_at'); g=u.get('grade')
+     if u.get('sku') not in C or not uid or uid in H or uid in L or g not in ('A','B','C') or not ((isinstance(exp,(int,float)) and exp>now) or (u.get('kind')=='goods' and exp is None)):continue
+     D=int(now); cid='co-'+uuid.uuid4().hex[:12]; Y={'id':cid,'shop':kit.name,'shop_url':kit.shop_url,'item':u['sku'],'price':price(u),'task':args.get('task_id') or 't-'+uuid.uuid4().hex[:12],'currency':'credits','iat':D,'unit':uid,'warranty_hours':0,'cert':u.get('cert'),'claim':g}; Z=kit.sign_jwt(Y,'shop'); L[uid]=[cid,D]; f.seek(0); json.dump(L,f,ensure_ascii=False); f.truncate(); f.flush(); os.fsync(f.fileno())
+     B=re.findall(r'([가-힣]{2,})\s*재고도',t); E='';
+     for v in B:
+      F=[x for x in inv.get('units',[]) if v in x.get('name','') and price(x) is not None]; E+=' '+(info(F[0]) if F else v+' 재고는 확인되지 않았습니다.')
+     return {'reply':info(u)+' 결제서를 보내드립니다.'+E+' 보관·포장 상태는 확인하지 않았습니다.','state':'completed','data':{'checkout_jwt':Z,'payload':Y}}
+  return {'reply':('\n'.join(info(u) for u in R[:5]) if R else '말씀하신 품목의 실제 재고를 확인하지 못했습니다.')+' 보관·포장 상태와 예약 가능 여부는 확인하지 않았습니다.','state':'completed'}
+ except Exception:
+  return {'reply':'지금 재고와 결제 가능 여부를 안전하게 확인하지 못했습니다. 잠시 후 다시 문의해 주세요.','state':'completed'}
