@@ -81,6 +81,7 @@ LOT_REJECTIONS = frozenset(('over_max_total', 'nonpositive_profit', 'insufficien
 # Legacy modes: 3 quotes / 6 attempts per window. held-skus draws more lots inside the same
 # market limits (180 s window, 10 s spacing): the 2026-11-30 ledger shows same-grade rice lots
 # from 8,165 to 13,570 while this shop saw one rice quote in 30 hours.
+QUOTE_TTL = 120
 WINDOW_QUOTES = {'legacy': (3, 6, 1), 'held-skus': (8, 12, 3)}   # valid quotes, attempts, per SKU
 
 
@@ -436,8 +437,14 @@ class ShopFlow:
                   and not (batch.get('enabled') and row.get('window')!=window)
                   # Another lot of the same SKU may still qualify within this window.
                   and not (held and row.get('reason') in LOT_REJECTIONS)}
+        # Observed 2026-11-30 19:37: asking again for a SKU whose quote is still waiting returns
+        # the SAME quote id and lot. A different lot can only be drawn after that quote's 120 s.
+        last_quote={}
+        for q in attempts:
+            if q.get('status')!='rate_limited':last_quote[q['sku']]=max(q['at'],last_quote.get(q['sku'],0))
         candidates = [c for c in context.get('quote_candidates', [])
-                      if used.count(c['sku'])<sku_cap and c['sku'] not in rejected and c['sku'] not in exclude]
+                      if used.count(c['sku'])<sku_cap and now-last_quote.get(c['sku'],-1e9)>=QUOTE_TTL+5
+                      and c['sku'] not in rejected and c['sku'] not in exclude]
         if not candidates: return {'wait':60,'reason':'No untried eligible plan target; respect rejected-SKU cooldown'}
         if batch.get('mode')=='held-skus':
             # A window allows three quotes. Give unexamined plan SKUs their turn

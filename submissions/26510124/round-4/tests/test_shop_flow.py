@@ -145,14 +145,18 @@ class FlowTests(unittest.TestCase):
     def test_held_skus_mode_draws_more_lots_per_window_within_market_pacing(self):
         c=context(2000);c['validation_batch']={'enabled':True,'mode':'held-skus','status':'acquiring'}
         window=str(1600-742)
-        def state(quotes,rejections=None):
-            return {'calls':[],'quotes':[{'at':1990+i,'window':window,'sku':sku,'status':status}
+        def state(quotes,rejections=None,age=200):
+            # age: seconds since each quote; the market keeps a quote (and its lot) for 120 s.
+            return {'calls':[],'quotes':[{'at':2000-age+i,'window':window,'sku':sku,'status':status}
                                          for i,(sku,status) in enumerate(quotes)],'rejections':rejections or {}}
         plan=lambda st,**kw:self.flow.next_quote(c,st,2000,**kw)
-        # A SKU whose lot was rejected in this window may be drawn again, least-drawn SKU first.
+        # A SKU whose lot was rejected in this window may be drawn again once that quote has expired.
         rejected={'eggs':{'at':1995,'reason':'over_max_total','plan_id':None,'window':window}}
         self.assertEqual(plan(state([('eggs','quoted')],rejected))['args']['sku'],'rice')
         self.assertEqual(plan(state([('eggs','quoted'),('rice','quoted')],rejected))['args']['sku'],'eggs')
+        # While the earlier quote is still waiting the market would return the very same lot.
+        self.assertIn('No untried',plan(state([('eggs','quoted'),('rice','quoted')],rejected,age=100))['reason'])
+        self.assertEqual(plan(state([('eggs','quoted')],rejected,age=100))['args']['sku'],'rice')
         # Never the lot just rejected, back to back.
         self.assertEqual(plan(state([('eggs','quoted'),('rice','quoted')],rejected),exclude={'eggs'})['args']['sku'],'rice')
         # A rejection that is about the SKU itself still waits out the window.
