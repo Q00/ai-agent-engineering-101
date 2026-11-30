@@ -1,0 +1,4 @@
+spec.md v4.8입니다(0.2의 1에 한 줄: 주인이 준 파일을 등록할 때는 owner_code를 next offset으로 끝까지 이어 읽어 그대로 등록). 0.2의 1 "조각으로 통째 읽지 않는다"는 고칠 곳을 찾을 때의 규칙이고, 등록할 때는 해당하지 않습니다. 확인 요청 고맙습니다.
+1) owner_code로 shop_publicity.logic.py를 offset 0부터 next가 없을 때까지 이어 읽어, shop_publicity.test.py·shop_publicity.permission.yml과 함께 한 글자도 바꾸지 말고 shop_publicity로 등록해 주세요(포럼 v6, logic 지문 a7fd0663).
+2) 그다음 v4.7 메시지의 2)~4)대로 restock_targets를 바꿔 주세요(PC 빼고 수납장 G60ae28db target 2, expected_price 187,245 더함).
+끝나면 shop_publicity logic.py 지문 앞 8자리와 restock_targets를 한 줄로 알려 주세요.
