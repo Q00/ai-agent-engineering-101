@@ -1,8 +1,9 @@
 name: s34_signature_condition
-description: 격리 후보에서 서명 확인 전 결제 유보 문구만 결제서 거절 판단에서 제외한다.
+description: 현행 핸들러를 격리 복사하고 서명 확인 전 결제 유보 문구만 거절 판단에서 제외한다.
 permission:
   write: [test_handler_choice_logic.py, test_s34_signature_fixture.txt]
   timeout: 20
 logic: logic.py
 test: test.py
-version: 1
+version: 2
+replaces: s34_signature_condition@1

@@ -19,8 +19,15 @@ def run(args,kit):
   def info(u):
    exp=u.get('expires_at'); h=f'{max(0,(exp-now)/3600):.1f}시간' if isinstance(exp,(int,float)) else '미확인'; cert=u.get('cert'); cg=(cert.get('cert',cert).get('grade') if isinstance(cert.get('cert',cert),dict) else None) if isinstance(cert,dict) else None
    return f"{u.get('name')} · 재고 {u.get('grade')}등급 · 인증서 등급 {cg or '미기재'} · 남은 기한 {h} · 가격 {price(u):,} 크레딧"
+  stop={'상품','재고','가격','등급','실제','기한','제품','구매','결제','결제서','가능','확인','보유','판매','서명','물건','품목','안내','있으면','주세요','부탁','국내산','신선','시간','상태','알려','있는','없는','어떤','얼마','살수','소포장','포장','수량','국산','가정용','소비기한'}
+  def stem(w):
+   for s in ('으로','에서','부터','까지','이나','거나','하고','이며','이라도','을','를','은','는','이','가','도','과','와','의','만'):
+    if w.endswith(s) and len(w)-len(s)>=2:return w[:-len(s)]
+   return w
+  words={stem(w) for w in W}; words={w for w in words if len(w)>=2 and w not in stop and not re.fullmatch(r'[0-9]+(?:kg|g|구|팩|입|봉|롤)?',w,re.I)}
   for u in inv.get('units',[]):
-   if price(u) is not None and (u.get('sku') in t or any(w in u.get('name','') for w in W)):R.append(u)
+   name=u.get('name',''); names=set(re.findall(r'[가-힣A-Za-z0-9]{2,}',name));
+   if price(u) is not None and (u.get('sku') in t or any(w in names for w in words)):R.append(u)
   if not C and not R:
    cats={'사탕':('사탕','캔디','민트'), '캔디':('사탕','캔디','민트'), '과자':('과자','스낵'), '빵':('빵',), '생선':('생선','고등어','가자미'), '고기':('고기',), '음료':('음료','주스')}
    terms={v for k,vs in cats.items() if k in t for v in vs}
@@ -32,6 +39,7 @@ def run(args,kit):
   for u in R:
    name=u.get('name',''); hits=[w for w in re.findall(r'[가-힣]{2,}',name) if w not in I and w in M]
    if Q and hits and sum(map(len,hits))>=4 and not any(x in name for x in X) and any(re.sub(r'\s','',q).lower() in re.sub(r'\s','',name).lower() for q in Q):C.add(u.get('sku'))
+  t=re.sub(r'서명 확인 전에는 결제 안 할게요|없거나 서명 확인이 안 되면 구매하지 않겠습니다','',t)
   buy=not re.search(r'(?<!조건 )맞으면|괜찮으면|안팎|\d\s*원|크레딧|[ABCabc]\s*등급|사이즈|크기|\d\s*시간|신선|fresh',t,re.I) and len(C)==1 and '결제서' in t and re.search('부탁|보내|발급',t) and not re.search('이하|이상|미만|초과|제외|말고|빼고|않|아니|마세요|등급만|사이즈|크기|안 할|하지 않|구매하지|짧|대체|냉동',t)
   if buy:
    H=json.loads(Path('archive/gen1-20261128/cutover.json').read_text())['held']; path='test_checkout_locks.json' if T else 'checkout_locks.json'

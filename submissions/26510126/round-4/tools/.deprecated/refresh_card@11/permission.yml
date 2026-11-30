@@ -1,0 +1,9 @@
+name: refresh_card
+description: 현재 제한적 결제서 지원과 재고 안내를 카드에 반영한다.
+permission:
+  write: [card.json, test_card.json]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 11
+replaces: refresh_card@10

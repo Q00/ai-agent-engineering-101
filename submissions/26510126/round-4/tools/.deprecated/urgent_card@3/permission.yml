@@ -1,0 +1,11 @@
+name: urgent_card
+description: 현행 핸들러가 적용하는 임박 할인 재고를 카드 첫 줄에 기록한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json, test_urgent_card.json]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 3
+replaces: urgent_card@2

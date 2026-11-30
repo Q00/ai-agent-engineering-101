@@ -1,0 +1,9 @@
+name: o31_categories_fix
+description: O-31 격리 후보의 품목별 매칭을 보수적으로 보정한다.
+permission:
+  write: [test_handler_choice_logic.py, test_o31_categories_scratch.py]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 2
+replaces: o31_categories_fix@1

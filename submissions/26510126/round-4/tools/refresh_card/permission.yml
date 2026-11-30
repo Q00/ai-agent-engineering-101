@@ -1,9 +1,11 @@
 name: refresh_card
-description: 현재 제한적 결제서 지원과 재고 안내를 카드에 반영한다.
+description: 실재고와 예약·보류를 대조하여 카드 stock과 품목별 임박 할인 결제서 가격을 갱신한다.
 permission:
+  network: [market.ourolabs.ai]
   write: [card.json, test_card.json]
-  timeout: 10
+  identity: [shop]
+  timeout: 20
 logic: logic.py
 test: test.py
-version: 11
-replaces: refresh_card@10
+version: 12
+replaces: refresh_card@11

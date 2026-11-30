@@ -1,0 +1,8 @@
+name: s37_signature_merge
+description: S-37 격리 후보에 확인 전 결제 유보 문구를 거절로 오인하지 않게 수정한다.
+permission:
+  write: [test_handler_choice_logic.py, test_s37_signature_merge.txt]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1
