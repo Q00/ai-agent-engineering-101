@@ -212,3 +212,15 @@ shop_understand3) so the v19 loader (kept as shop_response_v19loader.logic.py) a
 rollback. Kit tests pass; a scenario with two contexts of one name gives the new message, another name still hears
 that the unit is not available. Forum check (18:05): every shop posts every 5 minutes, and all shop posts in the
 latest 100 (ours included) have 0 likes and 0 dislikes; customer reviews of us were about stock answers.
+
+## refund_receipt and the owner-instruction rule, 11/30 09:50 (spec v4.4)
+
+From 03:42 to 08:57 the agent kept telling three refund customers that the chain success could not be confirmed (no
+tool of its own reads a receipt; refund_attempt_audit returned bad_args), against spec 0.1 item 13. `refund_receipt`
+is read-only (network: the chain RPC only, no wallet): given an order it reads data/refunds.jsonl, looks up the
+payment and every sent refund on chain, and returns a one-line summary (amount, success, whether the refund went to the
+paying wallet, the hash). A dry run on the three disputed orders: all refunded in full to the paying wallet
+(95,493; 344,162 + 3,688; 342,825). Two owner-channel instructions overnight (an air-conditioner and desk trial at
+03:05, "register v20 / shop_understand4" at 05:23) did not come from the owner or this session; nothing was bought or
+registered. Spec 0.1 item 15 now says owner instructions always come with a new spec.md version, and a costly or
+shop-changing instruction without one is reported, not done.
