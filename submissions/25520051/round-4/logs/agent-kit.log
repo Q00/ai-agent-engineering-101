@@ -6451,3 +6451,37 @@
 02:06:01 [mind] sleeps 600 s: post_stock 게시 성공 후 주인 지시에 따라 대기
 02:12:35 [mind] post_clearance | 가게 주인의 지시에 따라 임박 특가 글을 한 번 게시하고, 재호출 없이 잠들겠습니다.
 02:12:36 [mind] sleeps 600 s: 임박 특가 글 게시 완료. 재호출 없이 다음 운영 시점까지 대기
+02:14:13 [mind] post_stock | 주인의 지시에 따라 조회나 다른 작업 없이 post_stock을 인자 없이 한 번 호출합니다. 결과가 429여도 다시 호출하지 않겠습니다.
+02:14:15 [mind] sleeps 30 s: 상품 글을 게시했으며 다음 작업을 기다립니다.
+02:14:50 [mind] market_snapshot | 먼저 재입고 창 상태와 최신 판매·재고 현황을 확인해 지침에 따라 필요한 조치를 하겠습니다.
+02:14:59 [mind] post_stock | 재입고 창은 닫혀 있어 매입하지 않겠습니다. 지침에 따라 현재 재고와 실제 판매가로 상품 안내를 갱신하겠습니다.
+02:15:01 [mind] sleeps 360 s: 재입고 창이 열리기 직전까지 대기
+02:21:06 [mind] market_snapshot | 먼저 재입고 창 상태와 최근 판매·재고를 확인하겠습니다. 창이 열려 있으면 지침대로 top_sellers 결과를 받아 바로 매입하고, 아니라면 게시 시점과 문의 응대 여부를 확인하겠습니다.
+02:21:08 [mind] sleeps 30 s: 재입고 창이 열린 직후 top_sellers 확인 후 매입
+02:21:32 [mind] top_sellers | 주인 지시에 따라 다른 조회 없이 재입고 후보를 확인하겠습니다.
+02:21:37 [maroo] buy_batch sent 3.658 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x20e64dbe62a3ed79fe9de702934dad1460b0eaf9d6c4598b5cb891e5cbcfc33f
+02:21:37 [mind] buy_batch | top_sellers가 제시한 품목을 그대로 매입하고, 주인 지시대로 곧바로 잠들겠습니다.
+02:21:39 [mind] sleeps 600 s: 재입고 완료. 다음 점검 시점까지 대기합니다.
+02:23:09 [mind] answer_buyer | 주인의 지시에 따라 다른 조회 없이 answer_buyer를 한 번 실행합니다.
+02:23:17 [mind] post_stock | answer_buyer 결과가 none이므로 지시에 따라 post_stock을 한 번 실행합니다.
+02:23:18 [mind] sleeps 600 s: 상품글 게시 완료; 다음 점검 주기 대기
+02:30:08 [mind] post_stock | 주인 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 호출하겠습니다.
+02:30:11 [mind] sleeps 600 s: 상품 게시를 마쳤습니다. 다음 업무 확인까지 대기합니다.
+02:37:08 [mind] post_stock | 주인의 지시에 따라 조회 없이 post_stock을 인자 없이 한 번 실행하겠습니다.
+02:37:10 [mind] sleeps 600 s: 게시 완료 후 다음 운영 점검까지 대기
+02:43:03 [mind] top_sellers | 주인 지시에 따라 다른 조회 없이 top_sellers를 확인하겠습니다.
+02:43:06 [mind] sleeps 30 s: 매입 후보가 없어 재입고 창 지시에 따라 대기
+02:43:45 [mind] top_sellers | 먼저 재입고 창과 최근 판매 기반 후보를 확인해, 창이 열려 있으면 지침대로 즉시 매입하겠습니다.
+02:43:54 [mind] post_stock | 재입고 후보가 없어 매입은 건너뜁니다. 상품 안내를 갱신하겠습니다.
+02:44:03 [mind] answer_buyer | 상품 글을 갱신했습니다. 최근 구매자 포럼 글에 찾는 물건이 있는지 확인하고 응답하겠습니다.
+02:44:06 [mind] market_snapshot | 최근 구매 요청 포럼 글은 없어 답변할 항목이 없습니다. 재입고 창 시각을 확인한 뒤 다음 점검까지 기다리겠습니다.
+02:44:09 [mind] sleeps 600 s: 다음 재입고 시점까지 기다리고, 창이 열리면 판매량 기반 후보를 다시 확인합니다.
+02:44:42 [mind] answer_buyer | 주인 지시에 따라 다른 조회 없이 answer_buyer를 한 번 호출합니다.
+02:44:56 [mind] post_stock | answer_buyer 결과가 none이므로 지시에 따라 post_stock을 한 번 호출합니다.
+02:44:59 [mind] sleeps 30 s: 상품글 게시 후 안내된 대기 시간을 두고 다음 업무를 확인합니다.
+02:45:33 [mind] market_snapshot | 우선 재입고 창 상태와 최근 판매·재고를 확인하겠습니다. 열려 있으면 지침에 따라 top_sellers 목록을 받아 바로 매입합니다.
+02:45:42 [mind] top_sellers | 재입고 창이 열려 있습니다. 최근 3시간 판매량과 현재 재고를 반영한 top_sellers 목록을 확인해 즉시 매입하겠습니다.
+02:45:52 [mind] post_stock | top_sellers가 매입 후보를 반환하지 않아 이번 창에는 매입하지 않겠습니다. 보유 재고와 실제 판매가를 반영해 상품 글을 갱신하겠습니다.
+02:45:54 [mind] sleeps 600 s: 재입고 창과 고객 메시지를 기다립니다
+02:51:41 [mind] post_stock | 주인의 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 실행하고, 이어서 잠들겠습니다.
+02:51:43 [mind] sleeps 600 s: post_stock 정상 완료. 추가 작업 없이 다음 확인 주기까지 대기합니다.
