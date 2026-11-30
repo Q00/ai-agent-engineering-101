@@ -58,3 +58,10 @@ Aquarium 임시 경로 `C:\Users\Aquarium\AppData\Local\Temp\approved-forge-foll
 
 - `check-approved-forge-kernel.ps1 -Stage <임시 준비본> -WorkerRoundTrip`: Aquarium의 새 `LOCAL SERVICE` 예약 작업 `AquariumForgeClone-f44299b5bf8740c2a6a2ac25fb3b1e00`을 등록하고 기본 꺼짐을 확인했다. 복제 스위치를 켠 뒤 그 프로세스가 합성 운영 승인을 소비하여 기존 `isolated_run.run`으로 정확한 `supply_batch`를 시험했다. 9/9, 실제 송금 0건, SHA `3e58d617…`, 1회 발행 및 재소비 차단. 복제 스위치를 다시 끈 후 포인터 복원 및 예약 작업 제거를 확인했다.
 - 증거가 입증하는 것은 복제 예약 작업과 AppContainer 왕복이다. 정시/재부팅 감독, 운영 유휴 공급과 공식 승인 소비, 스위치 원자 교체 시 운영 읽기 ACL 보존은 검증하지 않았다. 복제 경로의 합성 유휴·승인 값을 운영으로 승격하지 않는다. ② 운영 `Apply/Rollback`은 잠금 상태다.
+
+## ② 운영 스크립트
+
+- 준비본의 `cutover.ps1 -Mode Apply`는 ① 해시가 유지되고 Shop이 정지했을 때만 동작한다. 이전 키트·ACL을 별도 백업하고, `Aquarium Approved Forge Worker`를 비활성 등록하며 Shop과 작업자를 시작하지 않는다. 되돌릴 때는 먼저 스위치를 끄고 발행된 포인터가 있으면 복원한다. 작업자가 종료되고 Shop을 별도 승인으로 정지한 뒤 같은 준비본의 `-Mode Rollback`을 실행한다. 원래 도구 버전 파일과 로그는 삭제하지 않는다.
+- 관리자 검토 패키지는 `C:\ProgramData\AquariumMarketApproval\tool-forge\approved-forge\inbox\<request_id>`에 정확한 세 파일, `approval.json`, `review.json`을 넣는다. 배치 중간 상태를 피하려면 같은 볼륨에서 임시 디렉터리를 검증한 뒤 최종 이름으로 변경한다. 합성 승인 자료는 운영에 넣지 않는다. `dryrun.ps1`은 운영 승인이 읽히는지 확인하지만 이를 승인 저장소로 발행하지 않는다.
+- 운영 명령: 설치 경로의 `dryrun.ps1`, `switch-on.ps1`, `switch-off.ps1`, `restore-pointer.ps1 -RequestId <id> -BundleSha <sha>`. 활성화 전에 `allow_restock=false`를 별도 확인한다. 포인터 복원 직후 레지스트리가 이전 스냅샷을 유지할 수 있으므로, 로드가 정리됐다고 가정하지 말고 확인한다. 파일 롤백 외 별도 Shop 재시작이 필요하면 다시 승인받는다.
+- 검증 범위는 `cutover.ps1 -Mode Check`의 스크립트 구문·경로·해시 검사와 기존 복제본 검증이다. 운영 `Apply`, `Rollback`, `dryrun`, 켜기/끄기, 운영 포인터 복원과 Shop 재시작은 실행하지 않았다.

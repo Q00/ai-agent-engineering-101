@@ -47,20 +47,60 @@ def append(path, row):
         os.fsync(f.fileno())
 
 
+def append_windows_only(path, row):
+    """Write through FILE_APPEND_DATA, without granting overwrite/truncate."""
+    import ctypes
+    import msvcrt
+    from ctypes import wintypes
+
+    win = ctypes.WinDLL("kernel32", use_last_error=True)
+    open_file = win.CreateFileW
+    open_file.argtypes = (wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD,
+                          ctypes.c_void_p, wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE)
+    open_file.restype = wintypes.HANDLE
+    h = open_file(str(path), 4, 7, None, 3, 0x80, None)  # append, share all, existing only
+    if h == ctypes.c_void_p(-1).value:
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        fd = msvcrt.open_osfhandle(h, os.O_BINARY | os.O_WRONLY)
+    except OSError:
+        win.CloseHandle(wintypes.HANDLE(h))
+        raise
+    with os.fdopen(fd, "wb") as stream:
+        stream.write(canonical(row) + b"\n")
+
+
 class Broker:
     def __init__(self, root, gate, sandbox, clock=time.time, *, parse_permission=None):
         self.root = Path(root).resolve(strict=True)
         # Keep this build fail-closed for deployment into a live project.
         if not under(self.root, ".approved-forge-clone").is_file():
             raise ValueError("clone marker required")
+        self._configure(gate, sandbox, clock, parse_permission, under(self.root, "tools"),
+                        under(self.root, "logs", "forge.jsonl"))
+
+    @classmethod
+    def live(cls, gate, sandbox):
+        project = Path(r"C:\ProgramData\AquariumMarketApproval\project")
+        root = project.parent / "tool-forge" / "approved-forge"
+        service = cls.__new__(cls)
+        service.root = root.resolve(strict=True)
+        if service.root != root or not under(root, ".installed").is_file():
+            raise ValueError("protected installation required")
+        service._configure(gate, sandbox, time.time, None, under(project, "tools"),
+                           under(project, "logs", "forge.jsonl"))
+        service.append_log = append_windows_only
+        return service
+
+    def _configure(self, gate, sandbox, clock, parse_permission, tools, log):
         self.gate, self.sandbox, self.clock = gate, sandbox, clock
         self.parse_permission = parse_permission
         self.inbox = under(self.root, "inbox")
         self.approvals = under(self.root, "approvals")
         self.requests = under(self.root, "requests")
         self.results = under(self.root, "results")
-        self.tools = under(self.root, "tools")
-        self.log = under(self.root, "logs", "forge.jsonl")
+        self.tools, self.log = tools, log
+        self.append_log = append
         self.pointer = under(self.tools, ".active", f"{PILOT}.json")
         self.switch = under(self.root, "switch.json")
         self.publish_lock = under(self.results, ".publisher.lock")
@@ -188,7 +228,7 @@ class Broker:
                 failure = {"request_id": request_id, "tool": PILOT, "version": 1,
                            "passed": False, "status": "sandbox_rejected", "ts": int(self.clock())}
                 create(result, canonical(failure))
-                append(self.log, failure)
+                self.append_log(self.log, failure)
                 return "sandbox_rejected"
             if not self.enabled() or not self.gate():
                 return "deferred"
@@ -236,8 +276,9 @@ class Broker:
             finally:
                 self.publish_lock.unlink()
             row = {"request_id": request_id, "tool": PILOT, "version": 1, "ts": int(self.clock()),
-                   "bundle_sha": pack.bundle_sha, "passed": True, "status": "fixture_published"}
-            append(self.log, row)
+                   "bundle_sha": pack.bundle_sha, "passed": True,
+                   "status": "published" if (self.root / ".installed").is_file() else "fixture_published"}
+            self.append_log(self.log, row)
             create(result, canonical(row))
             return "published"
         finally:

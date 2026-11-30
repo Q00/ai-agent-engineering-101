@@ -106,14 +106,14 @@ class Checks(unittest.TestCase):
             project = base / "project"
             project.mkdir()
             store = base / "tool-forge" / "approved-forge"
-            store.mkdir(parents=True)
+            (store / "state").mkdir(parents=True)
             mind = kit.Mind(project, {}, None, None, {}, ["shop"])
             adapter = f.for_shop(mind)
             reservations = project / "reserved_units.json"
             reservations.write_bytes(b"{}")
             (store / "switch.json").write_bytes(b'{"enabled":true}')
             now = time.time()
-            (store / "restock-status.json").write_bytes(
+            (store / "state" / "restock-status.json").write_bytes(
                 f.canonical({"open": False, "now": now, "opens_at": now + 30}))
             self.assertFalse(adapter.gate())
             mind.last_a2a_at = time.monotonic() - 91
@@ -632,7 +632,7 @@ def main():
         parser.error("supply both --sales-project and --sales-fixtures")
     with tempfile.TemporaryDirectory() as tmp:
         for src in ("agent_kit.py", "approved_forge.py", "approved_forge_broker.py", "approved_forge_control.py",
-                    "approved_forge_market.py",
+                    "approved_forge_market.py", "approved_forge_worker.py",
                     "approved_forge_fixture_runner.py", "approved_forge_kernel_clone.py", "verify_approved_forge.py"):
             py_compile.compile(str(Path(__file__).with_name(src)), str(Path(tmp) / f"{src}c"), doraise=True)
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(Checks)

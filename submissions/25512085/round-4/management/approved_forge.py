@@ -69,7 +69,7 @@ def for_shop(mind):
                     return False
                 age = time.monotonic() - last
             reservations = bounded_json(mind.root / "reserved_units.json", 512 * 1024)
-            restock = bounded_json(root / "restock-status.json", 4096)
+            restock = bounded_json(root / "state" / "restock-status.json", 4096)
             return (quiet(False, age, reservations, restock, now)
                     and not mind.customers_busy(90))
         except (ValueError, OSError, TypeError, AttributeError):

@@ -64,6 +64,8 @@ if __name__ == "__main__":
     for name in ("approved_forge.py", "approved_forge_broker.py", "approved_forge_control.py", "approved_forge_fixture_runner.py",
                  "approved_forge_kernel_clone.py", "approved_forge_market.py", "check-approved-forge-kernel.ps1", "verify_approved_forge.py",
                  "check-approved-forge-acl.ps1", "approved_forge_worker_clone.py",
+                 "approved_forge_worker.py", "approved-forge-install.ps1", "approved-forge-ops.ps1",
+                 "dryrun.ps1", "restore-pointer.ps1", "switch-on.ps1", "switch-off.ps1",
                  "approved-forge-switch.default.json", "approved-forge-cutover.ps1"):
         shutil.copyfile(Path(__file__).with_name(name),
                         target / ("cutover.ps1" if name == "approved-forge-cutover.ps1" else name))

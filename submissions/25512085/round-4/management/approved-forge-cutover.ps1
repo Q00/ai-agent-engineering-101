@@ -37,7 +37,46 @@ foreach($p in $manifest.PSObject.Properties){
 $beforeHash=Hash "$stage\agent_kit.before.py"
 $phase2=$beforeHash -eq $disabledBaseline
 if(-not $phase2){RequireHash "$stage\agent_kit.before.py" $baseline}
-if($phase2 -and $Mode -ne 'Check'){throw 'Phase 2 writes remain locked: worker and idle/ACL handoff not accepted'}
+if($phase2){
+    if($isClone){throw 'Phase 2 operations use fixed Aquarium paths only'}
+    $psFiles=@('cutover.ps1','approved-forge-install.ps1','approved-forge-ops.ps1','switch-on.ps1',
+        'switch-off.ps1','restore-pointer.ps1','dryrun.ps1')
+    foreach($file in $psFiles){
+        RequireHash "$stage\$file" $manifest.$file
+        $tokens=$null;$err=$null
+        [void][Management.Automation.Language.Parser]::ParseFile("$stage\$file",[ref]$tokens,[ref]$err)
+        if($err.Count){throw "PowerShell syntax error ($file): $($err[0].Message)"}
+    }
+    . "$stage\approved-forge-ops.ps1"
+    . "$stage\approved-forge-install.ps1"
+    if($Forge -cne "$a\tool-forge\approved-forge" -or $Project -cne "$a\project" -or
+       $Switch -cne "$Forge\switch.json" -or $Runtime -cne "$Forge\runtime"){
+        throw 'Phase 2 path contract mismatch'
+    }
+    $moduleBefore='5AF2D432B8DF70E5997AC19FA500FAB9BA070EE43FC9EE77A38752523D296DBE'
+    $runnerHash='0302B77C85EFA223302B4C0CEB6192C9BF1CDDC50F1A3F332E07D814BA4A6002'
+    $isolationHash='D094183704566362588C77D25104EAD2033D120483ECA87927F20E2DD2D7DF10'
+    $stockHash='C0393EFD82BCC8BB5D8FB16DC205862D3D8CF5E9A99B67D5EF3FB844D3095FCD'
+    RequireHash "$kit\forge_runner.py" $runnerHash
+    RequireHash "$a\tool-forge\isolation\runtime\isolated_run.py" $isolationHash
+    RequireHash "$project\tools\supply_stock\logic.py" $stockHash
+    $settingsCmd=Get-Command New-ScheduledTaskSettingsSet
+    foreach($parameter in 'Disable','RestartCount','RestartInterval','ExecutionTimeLimit'){
+        if(-not $settingsCmd.Parameters.ContainsKey($parameter)){throw "Scheduled task flag missing: $parameter"}
+    }
+    $pins=@{
+        'permission.yml'='45152095d1b7999219473f347fba24c129ef97a419b20f4c3e846425f5dc18f5'
+        'logic.py'='025a5c5f013696ebddbd3c26b38394e7a6a533b5f5b1ca5f5e0e63c5cf0cc394'
+        'test.py'='1d5d74f65f11426393f4d98ed7e905d0a7f2f78826c7b98a508dac60ab40b3d8'
+    }
+    foreach($name in $pins.Keys){RequireHash "$stage\supply_batch\$name" $pins[$name]}
+    if($Mode -ne 'Rollback'){RequireHash $module $moduleBefore}
+    foreach($file in "$project\logs\talk.jsonl","$project\logs\forge.jsonl","$project\reserved_units.json","$project\policy.json",
+        "$project\tools\.active","$project\tools\.versions"){
+        $item=Get-Item -LiteralPath $file
+        if($item.Attributes -band [IO.FileAttributes]::ReparsePoint){throw "Redirected input: $file"}
+    }
+}
 
 if($Mode -eq 'Check'){
     if($isClone){throw 'Check requires the real runtime (it only uses disposable fixtures)'}
@@ -49,6 +88,10 @@ if($Mode -eq 'Check'){
         if($phase2){
             $verifyArgs+=@('--sales-project',$project,'--sales-fixtures',"$a\tool-forge\isolation\runtime")
             $env:AQ_APPROVED_FORGE_KERNEL_STAGE=$stage
+            if((Test-Path -LiteralPath $Forge) -or (Get-ScheduledTask -TaskName $Worker -ErrorAction SilentlyContinue) -or
+               (Test-Path -LiteralPath "$project\tools\.active\supply_batch.json")){
+                throw 'Unexpected pre-Apply pilot state'
+            }
         }
         & "$a\client-app\runtime\python.exe" -I -B -X utf8 -c "import runpy,sys; p=sys.argv.pop(1);sys.path.insert(0,p);runpy.run_path(p+'/verify_approved_forge.py',run_name='__main__')" @verifyArgs
         if($LASTEXITCODE -ne 0){throw 'Acceptance failed'}
@@ -69,7 +112,7 @@ function RequireStopped(){
 function Quarantine($vault){
     $q="$vault\pycache-$Mode-$([guid]::NewGuid().ToString('N'))"
     [void][IO.Directory]::CreateDirectory($q)
-    foreach($n in 'agent_kit','approved_forge'){
+    foreach($n in 'agent_kit','approved_forge','approved_forge_broker'){
         Get-ChildItem -LiteralPath "$kit\__pycache__" -File -Filter "$n.*.pyc" -ErrorAction SilentlyContinue |
             ForEach-Object{[IO.File]::Move($_.FullName,(Join-Path $q $_.Name))}
     }
@@ -89,6 +132,88 @@ function ReplaceVerified($src,$dst,$old,$new,$vault){
     if((Get-Acl -LiteralPath $dst).Sddl -ne $acl.Sddl){throw 'Destination ACL mismatch'}
 }
 RequireStopped
+if($phase2){
+    $vault="$a\tool-forge\approved-forge-phase2-backup"
+    $brokerModule="$kit\approved_forge_broker.py"
+    $aclTargets=@("$project\tools\.active","$project\tools\.versions","$project\tools","$project\logs",
+        "$project\logs\talk.jsonl","$project\reserved_units.json","$project\policy.json","$project\logs\forge.jsonl")
+    if($Mode -eq 'Apply'){
+        if((Test-Path -LiteralPath $vault) -or (Test-Path -LiteralPath $brokerModule) -or
+           (Test-Path -LiteralPath $Forge) -or (Get-ScheduledTask -TaskName $Worker -ErrorAction SilentlyContinue) -or
+           (Test-Path -LiteralPath "$project\tools\.active\supply_batch.json") -or
+           (Test-Path -LiteralPath "$project\tools\.versions\supply_batch") -or
+           (Test-Path -LiteralPath "$project\tools\supply_batch")){
+            throw 'Phase 2 baseline changed'
+        }
+        RequireHash $kitFile $beforeHash
+        $vaultAcl=[Security.AccessControl.DirectorySecurity]::new()
+        $vaultAcl.SetAccessRuleProtection($true,$false)
+        foreach($sid in 'S-1-5-18','S-1-5-32-544'){
+            $vaultAcl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new(
+                [Security.Principal.SecurityIdentifier]::new($sid),'FullControl','ContainerInherit,ObjectInherit','None','Allow'))
+        }
+        [void][IO.Directory]::CreateDirectory($vault,$vaultAcl)
+        Copy-Item -LiteralPath $kitFile -Destination "$vault\agent_kit.py"
+        Copy-Item -LiteralPath $module -Destination "$vault\approved_forge.py"
+        RequireHash "$vault\agent_kit.py" $beforeHash
+        RequireHash "$vault\approved_forge.py" $moduleBefore
+        $saved=@{}
+        foreach($path in $aclTargets){$saved[$path]=(Get-Acl -LiteralPath $path).Sddl}
+        [IO.File]::WriteAllText("$vault\acl.before.json",($saved|ConvertTo-Json))
+        Quarantine $vault
+        [IO.File]::Copy("$stage\approved_forge_broker.py",$brokerModule,$false)
+        Set-Acl -LiteralPath $brokerModule -AclObject (Get-Acl -LiteralPath $module)
+        RequireHash $brokerModule $manifest.'approved_forge_broker.py'
+        ReplaceVerified "$stage\approved_forge.py" $module $moduleBefore $manifest.'approved_forge.py' $vault
+        ReplaceVerified "$stage\agent_kit.py" $kitFile $beforeHash $manifest.'agent_kit.py' $vault
+        InstallForgeWorker $stage
+        $saved=@{}
+        foreach($path in $aclTargets){$saved[$path]=(Get-Acl -LiteralPath $path).Sddl}
+        [IO.File]::WriteAllText("$vault\acl.after.json",($saved|ConvertTo-Json))
+        'Phase 2 installed default-off; Shop and broker were not started'
+    }else{
+        RequireHash "$vault\agent_kit.py" $beforeHash
+        RequireHash "$vault\approved_forge.py" $moduleBefore
+        if(Test-Path -LiteralPath "$project\tools\.active\supply_batch.json"){throw 'Switch off and restore the pilot pointer first'}
+        if((Test-Path -LiteralPath $Switch) -and (SwitchState)){throw 'Switch off before rollback'}
+        $task=Get-ScheduledTask -TaskName $Worker -ErrorAction SilentlyContinue
+        if($task -and ($task.State -eq 'Running' -or $task.Actions.Execute -cne "$Runtime\python.exe")){
+            throw 'Worker running or task identity changed'
+        }
+        $backup=Get-Content -LiteralPath "$vault\acl.before.json" -Raw|ConvertFrom-Json
+        $after=$null
+        if(Test-Path -LiteralPath "$vault\acl.after.json"){
+            $after=Get-Content -LiteralPath "$vault\acl.after.json" -Raw|ConvertFrom-Json
+            foreach($path in $aclTargets){
+                if((Get-Acl -LiteralPath $path).Sddl -notin $after.$path,$backup.$path){throw "ACL drift: $path"}
+            }
+        }
+        foreach($pair in @(@($kitFile,$beforeHash,$manifest.'agent_kit.py'),@($module,$moduleBefore,$manifest.'approved_forge.py'))){
+            if((Hash $pair[0]) -notin $pair[1],$pair[2]){throw "Unexpected active hash: $($pair[0])"}
+        }
+        if(Test-Path -LiteralPath $brokerModule){RequireHash $brokerModule $manifest.'approved_forge_broker.py'}
+        if($task){Unregister-ScheduledTask -TaskName $Worker -Confirm:$false}
+        Quarantine $vault
+        if((Hash $kitFile) -ne $beforeHash){
+            ReplaceVerified "$vault\agent_kit.py" $kitFile $manifest.'agent_kit.py' $beforeHash $vault
+        }
+        if((Hash $module) -ne $moduleBefore){
+            ReplaceVerified "$vault\approved_forge.py" $module $manifest.'approved_forge.py' $moduleBefore $vault
+        }
+        if(Test-Path -LiteralPath $brokerModule){[IO.File]::Move($brokerModule,"$vault\retired-broker.py")}
+        foreach($path in $aclTargets){
+            $acl=Get-Acl -LiteralPath $path
+            if($acl.Sddl -ne $backup.$path){
+                $acl.SetSecurityDescriptorSddlForm($backup.$path)
+                Set-Acl -LiteralPath $path -AclObject $acl
+            }
+        }
+        if(Test-Path -LiteralPath $Switch){[IO.File]::Delete($Switch)}
+        if(Test-Path -LiteralPath $Forge){[IO.Directory]::Move($Forge,"$vault\retired-forge")}
+        'Phase 2 rolled back; Shop remains stopped and evidence retained'
+    }
+    return
+}
 $vault="$a\tool-forge\approved-forge-cutover-backup"
 $record="$vault\cutover.json"
 if($Mode -eq 'Apply'){
