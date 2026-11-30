@@ -4,7 +4,8 @@
   python3 run.py --source source/<file>.json       any deal file made by deal_trace
   python3 run.py --answer n                        the answer typed at the human-confirm prompt (else it asks)
   python3 run.py --via miniapp                     ask the confirm on the team mini app (Y/N card) instead of the console;
-                                                   needs ssh to the shop's server, so a grader replays with the console
+                                                   needs ssh to the shop's server (W13_MINIAPP_SSH, W13_MINIAPP_DIR);
+                                                   without them it asks on the console, so a grader replays there
   python3 run.py --note "asked the LLM to ..."     one line in logs/recorder.jsonl, nothing else runs
 
 The steps, each one line in logs/transaction-<order>.jsonl, in this order:
@@ -13,7 +14,7 @@ plus two routing-only demos on copies of the contract (over the auto limit -> co
 seller -> reject), so the gate's three branches all show. mock_payment.py is the lecture's file, unchanged: the extra
 mandate rules (period, per-payment cap, revoked) are checked here, before route_payment().
 """
-import argparse, json, secrets, shlex, subprocess, sys, time
+import argparse, json, os, secrets, shlex, subprocess, sys, time
 from datetime import datetime
 from pathlib import Path
 
@@ -23,12 +24,14 @@ import mock_payment as mp                                    # noqa: E402  (the 
 
 DEFAULT = HERE / "source" / "공만기-1740-o-e33a0fcaf8d0.json"
 MARKET = "https://market.ourolabs.ai"
-MINIAPP_SSH = "hostinger-vps"                                # the shop's server (kept out of the repo: only its ssh alias)
-MINIAPP_DIR = "/home/market/ai-agent-engineering-101/submissions/25620024/round-4"
+MINIAPP_SSH = os.environ.get("W13_MINIAPP_SSH", "")         # the shop server's ssh alias; not in the public repo
+MINIAPP_DIR = os.environ.get("W13_MINIAPP_DIR", "")         # its round-4 folder (holds hq/pay_confirm.py)
 
 
 def ask_miniapp(question, wait=300):
     """The owner answers on the mini app: hq/pay_confirm.py there shows a Y/N card and prints y, n or timeout."""
+    if not (MINIAPP_SSH and MINIAPP_DIR):
+        raise RuntimeError("W13_MINIAPP_SSH and W13_MINIAPP_DIR are not set")
     cid = "w13-" + secrets.token_hex(4)
     remote = ["sudo", "-u", "market", "/usr/bin/python3", f"{MINIAPP_DIR}/hq/pay_confirm.py",
               "--dir", MINIAPP_DIR, "--id", cid, "--wait", str(wait), "--ask", question]
