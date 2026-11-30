@@ -4,6 +4,7 @@ import asyncio
 import copy
 from contextlib import ExitStack
 import importlib
+import io
 from itertools import count
 import json
 import os
@@ -23,6 +24,7 @@ from unittest.mock import patch
 import approved_forge as f
 import approved_forge_broker as broker
 from approved_forge_control import set_switch
+from approved_forge_market import RESTOCK_URL, refresh_restock
 
 APPROVED = {
     "logic.py": "025a5c5f013696ebddbd3c26b38394e7a6a533b5f5b1ca5f5e0e63c5cf0cc394",
@@ -56,6 +58,38 @@ class Checks(unittest.TestCase):
                      (False, 90, {}, {**market, "now": NOW-2, "opens_at": NOW-1}),
                      (False, 90, {}, {**market, "now": NOW-16})):
             self.assertFalse(f.quiet(*args, NOW))
+
+    def test_official_restock_snapshot(self):
+        class Response(io.BytesIO):
+            status = 200
+
+            def geturl(self):
+                return RESTOCK_URL
+
+        with tempfile.TemporaryDirectory() as td:
+            snapshot = Path(td) / "restock-status.json"
+
+            def sample(raw):
+                def fetch(url, *, timeout):
+                    self.assertEqual((url, timeout), (RESTOCK_URL, 4))
+                    return Response(raw)
+                return refresh_restock(snapshot, clock=lambda: NOW, fetch=fetch)
+
+            closed = {"open": False, "now": NOW, "opens_at": NOW + 30}
+            for bad in (f.canonical({**closed, "open": True}), f.canonical({**closed, "now": NOW - 16}),
+                        b'{"open":true,"open":false,"now":5000,"opens_at":5030}',
+                        b'{"open":false,"now":5000,"opens_at":Infinity}', b"x" * 8193):
+                self.assertTrue(sample(f.canonical({**closed, "ignored": "not persisted"})))
+                self.assertEqual(json.loads(snapshot.read_bytes()), closed)
+                self.assertFalse(sample(bad))
+                self.assertEqual(json.loads(snapshot.read_bytes()), {"open": True})
+
+            def offline(*_args, **_kw):
+                raise TimeoutError
+
+            self.assertTrue(sample(f.canonical(closed)))
+            self.assertFalse(refresh_restock(snapshot, fetch=offline))
+            self.assertEqual(json.loads(snapshot.read_bytes()), {"open": True})
 
     def test_disabled(self):
         gate = f.ApprovedForge()
@@ -543,6 +577,7 @@ def main():
         parser.error("supply both --sales-project and --sales-fixtures")
     with tempfile.TemporaryDirectory() as tmp:
         for src in ("agent_kit.py", "approved_forge.py", "approved_forge_broker.py", "approved_forge_control.py",
+                    "approved_forge_market.py",
                     "approved_forge_fixture_runner.py", "approved_forge_kernel_clone.py", "verify_approved_forge.py"):
             py_compile.compile(str(Path(__file__).with_name(src)), str(Path(tmp) / f"{src}c"), doraise=True)
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(Checks)
