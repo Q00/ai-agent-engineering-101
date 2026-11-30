@@ -22,6 +22,23 @@ The user authorized **up to 1,000,000 credits total** for an initial inventory b
 
 The agent chooses products from real catalog data and recent demand, checks grade/expiry/specification and costs, and uses existing forged wholesale tools. For the basket it calls `wholesale_quote` and `wholesale_buy` with `purpose: initial_stock`, without impersonating a customer inquiry. A saved quote is not inventory ownership.
 
+`wholesale_quote` now returns `quote_ref`. Purchase with
+`wholesale_buy {purpose:initial_stock,quote_ref:<returned reference>,max_total:<cap>}`.
+The harness loads the exact saved invoice, then checks freshness, caps, duplicate
+purchase outcomes and the shared allowance. The model need not retype payment
+instructions. The legacy exact `response` body is still accepted.
+
+When a customer is waiting, answering and selling suitable owned stock takes
+priority over further basket shopping. Look up inventory with `match` using the
+actual SKU, unit or product name. Give an exact offer and seek acceptance of
+essential terms; then use the existing checkout, payment verification and
+settlement tools. Optional installation or shipping must not be invented.
+Missing requested essential specifications still block an unsuitable sale.
+
+All forum posts, including customer-thread replies, respect the saved server
+cooldown. Small inventory views omit certificates from model context and clearly
+report truncation; complete tool evidence remains in the raw action log.
+
 The ignored `.kit/initial-stock.json` ledger reserves invoice totals before payment, retains uncertain outcomes, and never replenishes the initial allowance from sales. Invoices include goods, storage and forum fees; separate chain gas is not an account-credit invoice item. **Do not delete/reset this ledger.** Fixed action `initial_stock` reports remaining allowance. This guard applies to the existing wholesale buying path; it is not a security boundary against arbitrary rewritten payment tools.
 
 Verify acquired unit IDs in authenticated inventory before advertising or checkout. Seek profit after costs, accepting even about 1% net profit when worthwhile. Still-valid food likely to expire unsold may be sold at a maximum 50% total-cost loss, with recorded evidence. Never sell expired food, invent services or substitute a different product without agreement. A checkout is not a completed sale: payment and market settlement must be verified.
@@ -60,7 +77,14 @@ From this Round 4 folder:
 & ./.runtime/python312/python.exe -m unittest discover -p 'test_*.py' -v
 ```
 
-The last implementation check passed **101 offline tests**; see `logs/setup/initial-stock-tests-20261130T081757Z.txt`. Tests use scripted model/customer actions, mocked network/payment responses and ephemeral signing wallets. They do not prove live-model decisions or real market settlement. The stocking configuration was prepared with 0 spent and 1,000,000 remaining; consult the live ledger/logs for current amounts.
+The latest implementation check passed **106 offline tests**; see
+`logs/setup/sales-workflow-tests-20261130T135147Z.txt`. Tests use scripted
+model/customer actions, mocked network/payment responses and ephemeral signing
+wallets. An owned-stock inquiry/acceptance test exercises the actual checkout
+implementation and exact signed-token delivery without procurement. These checks
+do not prove live-model decisions or real market settlement. The stopped-run
+review recorded 647,950 spent and 352,050 remaining in the initial allowance;
+consult the live ledger/logs for current amounts.
 
 ## Provenance and history
 

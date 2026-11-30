@@ -55,6 +55,21 @@ class StockOffers:
     def notification_key(self, stock_hash):
         return f"{stock_hash}:{self.read().get('retry_after', 0)}"
 
+    def remaining_wait(self):
+        return max(0, self.read().get('retry_after', 0) - time.time())
+
+    def observe_cooldown(self, result):
+        """Thread replies and advertisements share the same server posting limit."""
+        data = result.get('result') if isinstance(result, dict) else None
+        if not isinstance(data, dict) or data.get('status') != 429:
+            return
+        body = data.get('data') or {}
+        wait = body.get('wait', 300) if isinstance(body, dict) else 300
+        wait = wait if type(wait) in (int, float) and math.isfinite(wait) and wait > 0 else 300
+        state = self.read()
+        state['retry_after'] = max(state.get('retry_after', 0), time.time() + wait)
+        self.save(state)
+
     def record(self, stock_hash, result):
         state = self.read()
         result = result if isinstance(result, dict) else {}

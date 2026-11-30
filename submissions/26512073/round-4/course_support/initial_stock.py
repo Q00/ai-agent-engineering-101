@@ -1,5 +1,6 @@
 """Operator-authorized initial inventory allowance. Tracks invoices; never buys itself."""
 from contextlib import contextmanager
+import copy
 import json
 import math
 from pathlib import Path
@@ -46,12 +47,30 @@ class InitialStock:
     def charged(state):
         return sum(e['amount'] for e in state['purchases'].values() if e['status']!='released')
 
-    def summary(self):
+    def summary(self, compact=False):
         if not self.enabled:return {'enabled':False}
         state=self.read();used=self.charged(state)
-        return {'enabled':True,'limit':self.limit,'spent_or_reserved':used,'remaining':max(0,self.limit-used),
+        result = {'enabled':True,'limit':self.limit,'spent_or_reserved':used,'remaining':max(0,self.limit-used),
                 'purchases':[{k:e.get(k) for k in ('sku','amount','status','units')} for e in state['purchases'].values()],
                 'policy':'One unit per SKU; invoice total includes wholesale goods/storage/forum fees. Uncertain outcomes retain the allowance. Sales do not replenish it.'}
+        if compact:
+            result['purchase_count'] = len(result.pop('purchases'))
+        return result
+
+    def resolve(self, args):
+        """Resolve only a previously recorded quote; all reserve checks still apply."""
+        result = copy.deepcopy(args)
+        reference = result.pop('quote_ref', None)
+        if reference is not None:
+            if not isinstance(reference, str) or not reference:
+                raise ValueError('quote_ref must identify an actual saved quote')
+            quote = self.read()['quotes'].get(reference)
+            if quote is None:
+                raise ValueError('Unknown quote_ref; obtain a fresh initial stock quote')
+            if 'response' in result and result['response'] != quote['response']:
+                raise ValueError('Modified response conflicts with quote_ref')
+            result['response'] = copy.deepcopy(quote['response'])
+        return result
 
     def quoted(self,args,output,started_at):
         if not self.enabled or args.get('purpose')!='initial_stock':return

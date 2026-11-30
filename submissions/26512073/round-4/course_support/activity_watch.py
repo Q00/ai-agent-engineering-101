@@ -114,7 +114,7 @@ class ActivityWatch:
         self.first_poll = False
         if notify:
             summary = {'sourcing_requests_due': sourcing_due, 'new_possible_buying_posts': fresh, 'available_units': units[:6],
-                       'initial_stock_due':initial_stock_due,'initial_stock_budget':self.initial_stock.summary(),
+                       'initial_stock_due':initial_stock_due,'initial_stock_budget':self.initial_stock.summary(compact=True),
                        'available_unit_count': len(units), 'blocked_unit_count': len(blocked),
                        'expiry_review_units': new_expiry,
                        'stock_hash': stock_hash, 'stock_offer_due': offer_due,

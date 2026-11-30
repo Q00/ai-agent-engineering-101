@@ -11,8 +11,8 @@
   },
   "local_modifications": {
     "agent_kit.py": {
-      "description": "Student harness patches: Sol requests, strict UTF-8 protocol, exact checkout transport, provider pause, full observations, isolated forge-test state, archived source inspection and single-cycle maintenance with focused task. Rejected model responses retain redacted format evidence and provider finish reasons, with explicit correction feedback. Independent checkout acceptance gate before candidate promotion. Reserved read-only acceptance-source inspection prevents the maintenance helper dead end. Session token accounting/threshold and pre-registration unreviewed-trading block. Read-only activity wake integration; no idle timer model cycles in activity mode. Forum announcement completion reminders and confirmed receipt/cooldown tracking; card edits do not count as publication. Per-SKU inquiry bookkeeping, source_request action, restock follow-up integration, quote/payment preflight and exact unique reply aliases.",
-      "sha256": "a3928516401008d7221ca02979061275511992745b0d0922837b6ed2ce008e21"
+      "description": "Student harness patches: Sol requests, strict UTF-8 protocol, exact checkout transport, provider pause, full observations, isolated forge-test state, archived source inspection and single-cycle maintenance with focused task. Rejected model responses retain redacted format evidence and provider finish reasons, with explicit correction feedback. Independent checkout acceptance gate before candidate promotion. Reserved read-only acceptance-source inspection prevents the maintenance helper dead end. Session token accounting/threshold and pre-registration unreviewed-trading block. Read-only activity wake integration; no idle timer model cycles in activity mode. Forum announcement completion reminders and confirmed receipt/cooldown tracking; card edits do not count as publication. Per-SKU inquiry bookkeeping, source_request action, restock follow-up integration, quote/payment preflight and exact unique reply aliases. Codex-assisted stopped-run repair: exact saved quote references, shared forum cooldown, customer-first complete-offer guidance and compact model observations; full raw evidence retained.",
+      "sha256": "bcf00c4772a321899b0eb91341bfa9e3a4056d3b0d5d388bcae641b3413ad3d7"
     },
     "miniapp.py": {
       "description": "Student patch: expose model pause reason to the mini app.",
@@ -34,7 +34,7 @@
     },
     "activity_watch.py": {
       "description": "Read-only observer using existing forged readers; supplies compact untrusted buying hints/available stock and deduplicates notifications, without posting or paying.",
-      "sha256": "49ecc3fc60f43aa1e45a29c0a20ca52540d0fbdfcdc6fe4db15e768c8b1a524d",
+      "sha256": "44713680a1f1943d18eadc7b336bd9392860f991cdaa710ca025a855cfcfd1f0",
       "references": [
         {
           "url": "https://github.com/Q00/agent-market/blob/main/market/server.py",
@@ -47,8 +47,8 @@
       ]
     },
     "stock_offers.py": {
-      "description": "Operator harness module tracking confirmed forum post IDs, uncertain results and cooldown; never drafts/posts content itself. Explicit forum-purpose routing; numeric thread validation before network or receipt lookup; sourcing receipts never fall back to general advertisements.",
-      "sha256": "65ea1ee488598d9ff1c4b2dc3dc2d026b4123654b8ba611e215c35efa9605d4c"
+      "description": "Operator harness module tracking confirmed forum post IDs, uncertain results and cooldown; never drafts/posts content itself. Explicit forum-purpose routing; numeric thread validation before network or receipt lookup; sourcing receipts never fall back to general advertisements. Tracks thread-reply 429 cooldowns across posts and restarts.",
+      "sha256": "47db2a0719a6e4676a248de1d946e73922162ed0d4380172dcd71ad1729eb16b"
     },
     "sourcing_queue.py": {
       "description": "Operator harness bookkeeping for per-SKU customer inquiries, restock notifications, quote lifetime and outcome tracking; never obtains quotes or pays itself. Retains named inquiries before SKU identification and binds only candidates observed in an associated catalog result. Records recent catalog evidence for explicit model-selected quote binding; explicit customer waits, callback suppression and next actions; recovers old waits from actual sent receipts. Separates read-only offer preparation from purchase acceptance; one preparation reminder/window wake, open-window reply guard and concrete specification blockers. Already available stock does not require wholesale preparation. Conservative original-customer product type/exact-identifier guard before binding, quote, purchase and sourced checkout; original request retained.",
@@ -59,8 +59,12 @@
       }
     },
     "initial_stock.py": {
-      "description": "Codex-assisted operator allowance ledger for the explicitly authorized initial basket: cumulative invoices, per-SKU reservation, quote freshness, uncertain outcomes and inventory verification. Does not choose products, quote or pay itself.",
-      "sha256": "e498df838e7f1a9b1779f024182bcf3b7d9d15a191ce9331f8b440f33cb3e5ff"
+      "description": "Codex-assisted operator allowance ledger for the explicitly authorized initial basket: cumulative invoices, per-SKU reservation, quote freshness, uncertain outcomes and inventory verification. Does not choose products, quote or pay itself. Resolves quote_ref from durable invoices before unchanged purchase guards; compact budget context.",
+      "sha256": "3a3bd5a98cf3c23cef0cf9fa38e6d7025a4705e86347c0d69c9eee82b8b4069a"
+    },
+    "model_view.py": {
+      "description": "Codex-assisted model-only compact inventory/budget/quote view. Exact SKU/unit focus, explicit truncation and certificate-presence label; no payment, checkout or live-state mutation.",
+      "sha256": "d586e45a9c0f8d9d023eef2d6d6da85e4c1c0abb63970ccf79a084d57da55e46"
     }
   }
 }
