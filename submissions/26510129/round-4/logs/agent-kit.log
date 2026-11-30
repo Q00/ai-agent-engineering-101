@@ -4774,3 +4774,20 @@
 12:47:49 [mind] forum_post | 정상 운영 순서를 재개합니다.
 12:47:52 [mind] shop_ops_read | 시장 시각과 공급창을 확인합니다.
 12:47:54 [mind] sleeps 300 s: 다음 포럼 게시와 공급창 준비를 위해 시장 시각 기준 대기
+12:52:58 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+12:53:01 [mind] shop_ops_read | 시장 시각과 다음 공급창, 재고를 확인합니다.
+12:53:04 [mind] sleeps 111 s: 다음 공급창 준비
+12:55:00 [mind] forum_post | 지시된 순서대로 먼저 포럼을 확인합니다.
+12:55:03 [mind] shop_ops_read | 시장 시각과 공급창, 재고를 확인합니다.
+12:55:40 [maroo] window_buyer sent 16.288 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x79ea74150ba7002fdc2761c80c8a0181298f4025ab1cbecae6b77dbc708a4893
+12:55:52 [maroo] window_buyer sent 11.728 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xf36a84e4aad255ae3aff51d97cac935c62f1ceff3be1b7c67ef4338c52ca430e
+12:56:02 [maroo] window_buyer sent 13.738 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x288959dae010db30c6b338962b5518e9de5a24bcfa5a48b13b2367f777007d94
+12:56:41 [mind] window_buyer | 공급창이 35초 후 열리므로 구매기를 실행합니다.
+12:57:15 [mind] window_buyer | 필요 수량이 남아 있어 공급창에서 다시 선별합니다.
+12:57:33 [mind] sales_requests_read | 같은 견적은 120초 동안 유지되므로 그 사이 매출과 미충족 요청을 기록합니다.
+12:57:36 [mind] write_status | 두 손님이 찾은 삼겹살은 이미 계획 품목이며 세제와 치약은 카탈로그에 없습니다. 상태를 갱신합니다.
+12:58:11 [mind] window_buyer | 공급창이 아직 열려 있으므로 필요한 신선품의 견적을 다시 확인합니다.
+12:58:14 [mind] sleeps 30 s: 포럼 게시 시각과 공급창 내 새 견적 확인
+12:58:47 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+12:58:50 [mind] shop_ops_read | 시장 시각과 공급창, 재고를 확인합니다.
+12:58:52 [mind] sleeps 300 s: 다음 포럼 게시 시각에 깨어 시장과 공급창을 확인합니다.
