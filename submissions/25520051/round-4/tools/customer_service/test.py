@@ -1,2 +1,2 @@
-def test(run, kit):
-    return True
+def test(run,kit):
+    assert callable(run)
