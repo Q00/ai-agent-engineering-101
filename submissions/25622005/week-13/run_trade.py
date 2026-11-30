@@ -7,7 +7,8 @@ from mock_payment import Ledger, route_payment, settle_and_receipt, auth_tag, di
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # logs/trade.jsonl is the first attempt (its refund event has a wrong sign); it is kept and not written to again.
-LOG = os.path.join(HERE, "logs", "trade-2.jsonl")
+LOG = os.environ.get("TRADE_LOG") or os.path.join(HERE, "logs", "trade-2.jsonl")     # TRADE_LOG: replay into another file
+MANDATE = os.environ.get("TRADE_MANDATE") or os.path.join(HERE, "mandate.json")
 ACCOUNTS = ("user", "seller", "platform")
 CONTRACT_ID = "soonyshop-o-ea3fa8af0ffb"       # the Round 4 order id of this deal
 
@@ -56,7 +57,7 @@ def main():
     append("contract", signed)
 
     # 3. routing
-    mandate = json.load(open(os.path.join(HERE, "mandate.json"), encoding="utf-8"))
+    mandate = json.load(open(MANDATE, encoding="utf-8"))
     decision = route_payment(signed, mandate)
     routing = {"contract_id": CONTRACT_ID, "contract_hash": signed["hash"], "mandate": mandate,
                "amount": signed["body"]["offer"]["total"], "seller": signed["body"]["parties"]["seller"],
