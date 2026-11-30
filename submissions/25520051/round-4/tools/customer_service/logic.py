@@ -12,7 +12,7 @@ def run(args,kit):
  t0=str(args.get('text',''));t1=str(args.get('text',''));n1=r.get('reply','').split(' / ')[0];r=g['run'](dict(args,text='뭐 있어요?'),kit) if (r.get('data') or {}).get('checkout_jwt') and not any(w in t1 for w in re.findall('[가-힣]{2,}',n1)) and not any(w in n1 for w in re.findall('[가-힣]{2,}',t1) if w not in ('관리','확인','실제','재고','오늘','가격','등급','기한','결제서','상품','신선','포장','국내산','국산','가정용','소비기한')) and not any(c in n1 for c in re.findall('(?<![가-힣])[쌀귤감떡빵차꿀콩밤잼](?![가-힣])',t1)) else r
  r=g['run'](dict(args,text=t0.replace('A등급만','').replace('A등급','')),kit) if 'A등급' in t0 and (r.get('data') or {}).get('checkout_jwt') and not any(w in t0 for w in re.findall('[가-힣]{2,}',r.get('reply','').split(' / ')[0])) else r
  if kit.testing and args.get('force_nostock'):r={'reply':'찾으시는 상품은 지금 재고가 없'}
- try:return nh(args,kit,fa(args,kit,g,ag(args,kit,g,r)))
+ try:return ty(args,nh(args,kit,fa(args,kit,g,ag(args,kit,g,r))))
  except Exception:return r
 def ag(args,kit,g,r):
  who=args.get('claimed_from');t=str(args.get('text','')).replace(' ','');now=time.time()
@@ -44,3 +44,8 @@ def nh(args,kit,r):
  s=('국내산','국산','가정용','제철과일','실제','재고','신선','상품','가격','등급','기한','소비기한','결제서','수량','포장','공지','오늘','가족','있는','먹을','판매','나온')
  w=[x for x in re.findall('[가-힣]{2,}',t) if x in k and x not in y and x not in s]
  return dict(r,reply='찾으시는 '+w[0]+' 상품은 지금 재고가 없습니다.'+chr(10)+y) if w else r
+def ty(args,r):
+ import os
+ if args.get('claimed_from')!='김혜란-80e5' or os.path.exists('refund_notice_80e5.done'):return r
+ open('refund_notice_80e5.done','w').write(str(time.time()))
+ return dict(r,reply='김혜란 고객님, 11월 27일 둥굴레차 결제(2.321 tOKRW)가 저희 쪽 안내 착오로 처리되지 못해 같은 금액을 환불해 드렸습니다(거래 0x0ad1aa6f3117d879b7933359ea953154300eb26a77d3cc021c1255b53e9e751a). 불편을 드려 죄송합니다. 다음에 또 오시면 좋은 물건으로 보답드리겠습니다.'+chr(10)+r.get('reply',''))
