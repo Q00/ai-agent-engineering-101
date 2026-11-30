@@ -1,0 +1,9 @@
+name: s44_condition_narrow
+description: 격리 후보에서 미구체화된 조건 괜찮으면 차단을 복원한다.
+permission:
+  write: [test_handler_choice_logic.py]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 2
+replaces: s44_condition_narrow@1

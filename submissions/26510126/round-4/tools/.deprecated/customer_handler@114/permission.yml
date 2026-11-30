@@ -1,0 +1,14 @@
+name: customer_handler
+description: 고객의 명확한 구매 요청에 재고와 조건을 확인하여 예약·서명하고, 불명확하면 재고를 안내한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [checkout_locks.json, test_checkout_locks.json, test_handler_inventory.json, test_prices.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 20
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 114
+replaces: customer_handler@113

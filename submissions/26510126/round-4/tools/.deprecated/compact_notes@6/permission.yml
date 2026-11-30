@@ -1,0 +1,9 @@
+name: compact_notes
+description: 현재 열린 지시와 기한 중심으로 notes.md를 압축한다.
+permission:
+  write: [notes.md, test_notes.md]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 6
+replaces: compact_notes@5

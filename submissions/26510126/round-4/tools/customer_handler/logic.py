@@ -35,6 +35,11 @@ def run(args,kit):
    M={v for k,vs in cats.items() if k in t for v in vs}
    opts=[u for u in available if M and any(v in (u.get('name','')+'>'+u.get('category','').split('>')[-1]) for v in M) and not any(v in u.get('name','') for v in X) and price(u) is not None and (u.get('expires_at') is None or u.get('expires_at')>now)]
    R+= [u for u in opts if u not in R]
+  if re.search(r'사과\s*2\s*kg\s*안팎',t,re.I):
+   R += [u for u in available if '사과' in u.get('name','') and re.search(r'2\s*kg',u.get('name',''),re.I) and u not in R and price(u) is not None]
+   t=re.sub(r'(사과\s*2\s*kg)\s*안팎',r'\1',t,flags=re.I)
+   apples={u.get('sku') for u in R if '사과' in u.get('name','') and re.search(r'2\s*kg',u.get('name',''),re.I)}
+   if len(apples)==1: C.update(apples)
   Q=re.findall(r'\d+(?:\.\d+)?\s*(?:kg|g|입|구|롤|팩)',t,re.I)
   I={'국내산','냉장','신선','상품','재고','가격','등급','가족','제품','실제','기한','국산'}
   M=re.findall(r'[가-힣]{2,}',t)
@@ -64,11 +69,13 @@ def run(args,kit):
    else:grade=[alternative.group(1),alternative.group(2)]
   amount=re.findall(r'(\d[\d,]*)\s*(?:원|크레딧)',t)
   hours=re.findall(r'(\d+(?:\.\d+)?)\s*시간',t)
+  clean=re.sub(r'(?:다른\s*(?:것|상품|제품|물건|과일|품목)(?:으로|로)?\s*)?(?:바꾸진|바꾸지|바꾸지는|대체하지)\s*않(?:겠|습|을|아|는|기)[가-힣]*', '', clean)
   bad=re.search(r'안팎|사이즈|크기|신선|제외|말고|빼고|않|아니|마세요|등급만|안\s*(?:할|사|구매)|하지 않|구매하지|대체|냉동',re.sub(r'(?:짧은|짧게|짧|short.dated)\s*(?:기한|상품|제품|물건)?\s*(?:은|는|이|가)?\s*(?:말고|제외|빼고|싫|안|아니|없|금지|no|not)?','',clean,flags=re.I),re.I)
   short=bool(re.search(r'짧|short.dated',t,re.I))
   unresolved=re.sub(r'nothing short-dated','',clean,flags=re.I) if short else clean
   bad=bad or re.search(r'\b(?:not|no|without|except|exclude|avoid|never|unless|only)\b',unresolved,re.I)
-  buy=not bad and len(C)==1 and '결제서' in t and re.search('부탁|보내|발급',t)
+  buy=not bad and len(C)==1 and '결제서' in t and (re.search('부탁|보내|발급',t) or re.search(r'서명\s*결제서(?:를|도)?\s*확인해\s*주',t))
+  if re.search(r'\d+\s*[~～-]\s*\d+\s*(?:봉|미)|특대|조건\s*(?:괜찮|맞)|등급이\s*일치하는\s*거래\s*증명서', t): buy=False
   excluded += extra_excluded
   def meets(u):
    if u.get('grade','').upper() in [x.upper() for x in excluded]:return False
@@ -98,7 +105,7 @@ def run(args,kit):
       F=[x for x in inv.get('units',[]) if v in x.get('name','') and price(x) is not None]; E+=' '+(info(F[0]) if F else v+' 재고는 확인되지 않았습니다.')
      return {'reply':info(u)+' 결제서를 보내드립니다.'+E+' 보관·포장 상태는 확인하지 않았습니다.','state':'completed','data':{'checkout_jwt':Z,'payload':Y}}
   labels={'치약':('치약',),'세탁세제':('세탁세제',),'계란':('계란','달걀'),'티슈':('티슈',),'면봉':('면봉',),'즉석조리식품':('즉석조리식품',),'육류':('가공육','가공·조리 육류','가공/조리 육류','양념 돼지갈비')}
-  asked=[(k,v) for k,v in labels.items() if k in t]
+  asked=[(k,v) for k,vs in labels.items() for v in [vs] if k in t]
   if asked:
    out=[]
    for k,vs in asked:

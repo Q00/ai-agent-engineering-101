@@ -1,0 +1,14 @@
+name: customer_handler
+description: 결제서 일시 중지 중 실제 재고의 이름·등급·증명등급·기한·가격을 안내한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [checkout_locks.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 20
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 116
+replaces: customer_handler@115

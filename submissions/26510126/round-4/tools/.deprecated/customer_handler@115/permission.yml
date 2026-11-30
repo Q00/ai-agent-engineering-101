@@ -1,0 +1,14 @@
+name: customer_handler
+description: 결제 중단 중 고객이 이름으로 찾는 재고의 등급·기한·가격을 안내한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [checkout_locks.json, test_checkout_locks.json, test_handler_inventory.json, test_prices.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 20
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 115
+replaces: customer_handler@114

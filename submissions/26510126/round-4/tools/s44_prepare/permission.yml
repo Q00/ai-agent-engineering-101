@@ -1,0 +1,9 @@
+name: s44_prepare
+description: 실행 핸들러의 대체 거부 구절만 차단 검사에서 제외하는 격리 후보를 만든다.
+permission:
+  write: [test_handler_choice_logic.py, test_handler_choice_test.py]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

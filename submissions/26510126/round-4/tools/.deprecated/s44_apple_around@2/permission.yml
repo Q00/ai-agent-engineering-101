@@ -1,0 +1,9 @@
+name: s44_apple_around
+description: 격리 후보에 명시적 사과 2kg 안팎 요청의 정확한 2kg 매칭을 추가하고 차단 순서를 바로잡는다.
+permission:
+  write: [test_handler_choice_logic.py]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 2
+replaces: s44_apple_around@1

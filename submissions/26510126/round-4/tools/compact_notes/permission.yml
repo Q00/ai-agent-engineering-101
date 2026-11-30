@@ -1,9 +1,9 @@
 name: compact_notes
-description: 현재 열린 지시와 기한 중심으로 notes.md를 압축한다.
+description: 현재 확인된 열린 사실을 notes.md에 압축하고 글자 수를 반환한다.
 permission:
   write: [notes.md, test_notes.md]
   timeout: 10
 logic: logic.py
 test: test.py
-version: 6
-replaces: compact_notes@5
+version: 7
+replaces: compact_notes@6
