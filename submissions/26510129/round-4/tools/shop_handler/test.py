@@ -1,18 +1,12 @@
+from pathlib import Path
+_ns={}
+exec(compile(Path('handler_v16_test.py').read_text(encoding='utf8'),'previous_test','exec'),_ns)
 def test(run,kit):
- a=run.__globals__['answer'];p=run.__globals__['payload'];now=100000
- plan={'r':{'short':'새청무 쌀 5kg','words':['쌀','새청무','햅쌀'],'price':{'A':18300,'C':15300}},'e':{'short':'한계란 20구','words':['계란','달걀'],'price':{'A':8900}},'n':{'short':'칼국수','words':['칼국수'],'price':{'A':7200,'B':6200}}}
- u=[{'sku':'r','unit':'1','name':'새청무 쌀 5kg','grade':'A','expires_at':now+360000,'kind':'food'},{'sku':'e','unit':'2','name':'한계란 20구','grade':'A','expires_at':now+360000,'kind':'food'}]
- x=a('새청무 쌀과 두부 주세요','고객',plan,u,now,{});assert x['pick']['sku']=='r' and any('두부: 지금 없습니다' in s for s in x['lines']) and '두부' in x['unmet'];assert len([s for s in x['lines'] if '새청무 쌀' in s])==1
- assert a('쌀 말고 계란 주세요','고객',plan,u,now,{})['pick']['sku']=='e'
- h={'1':{'who':'다른손님','until':now+300,'jwt':'j','price':18300,'grade':'A'}}
- x=a('쌀 주세요','고객',plan,u,now,h);assert x['pick'] is None and '결제 중' in x['lines'][0]
- h['1']['who']='고객';assert a('쌀 주세요','고객',plan,u,now,h)['pick']['unit']=='1'
- assert a('쌀 C등급은 싫어요','고객',plan,[dict(u[0],grade='C')],now,{})['pick'] is None
- assert a('쌀 주세요','고객',plan,[dict(u[0],expires_at=now+7199)],now,{})['pick'] is None
- assert a('뭐 팔아요?','고객',plan,u,now,{})['pick'] is None
- assert set(p({'unit':'1','sku':'r','price':18300,'grade':'A'},'task',now))=={'item','price','unit','task','claim','warranty_hours','iat'}
- old=[{'sku':'coffee','unit':'3','name':'커피','grade':'B','expires_at':now+100000,'list_price':10000}];assert a('커피 주세요','고객',plan,old,now,{})['pick']['price']==6200
- assert run({'text':'환불 요청'},kit)=={'defer':True}
- for word in ['쌀국수','쌀과자','찹쌀','쌀떡','쌀가루','물티슈']:
-  x=a(word+' 있나요','고객',plan,u,now,{});assert x['pick'] is None and word in x['unmet']
- x=a('알수없는품목','고객',plan,u,now,{});assert '마을곳간(jiseokkk)은' in x['lines'][0]
+ _ns['test'](run,kit)
+ a=run.__globals__['answer'];now=100000
+ plan={'e':{'short':'계란 20구','words':['달걀','계란'],'price':{'A':8900}},'y':{'short':'후디스 그릭요거트 400g x 2','words':['그릭','요거트'],'price':{'B':8300}}}
+ units=[{'sku':'e','unit':'1','name':'계란 20구','grade':'A','expires_at':now+360000,'kind':'food'},{'sku':'y','unit':'2','name':'후디스 그릭요거트 400g x 2','grade':'B','expires_at':now+360000,'kind':'food'}]
+ x=a('가족 반찬용 달걀을 찾는데요. 게시하신 계란 20구 A등급 맞나요?','손님',plan,units,now,{})
+ assert x['pick']['sku']=='e' and not any('계란: 지금 없습니다' in s for s in x['lines']) and any('반찬: 지금 없습니다' in s for s in x['lines']) and '계란' not in x['unmet'] and '반찬' in x['unmet']
+ x=a('후디스 그릭요거트 400g 2개 있나요? 요거트는 A등급이면 좋겠어요','손님',plan,units,now,{})
+ assert x['pick']['sku']=='y' and not any('요거트: 지금 없습니다' in s for s in x['lines']) and '요거트' not in x['unmet']

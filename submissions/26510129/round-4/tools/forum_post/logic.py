@@ -6,7 +6,7 @@ def ts(v):
   try:return datetime.datetime.fromisoformat(v.replace('Z','+00:00')).timestamp()
   except Exception:return None
 
-def build(now,plan,units,holds,catalog,requests):
+def build(now,plan,units,holds,catalog,requests,rotate=0):
  recent=[]
  for r in requests:
   t=ts(r.get('at',r.get('ts')))
@@ -35,12 +35,15 @@ def build(now,plan,units,holds,catalog,requests):
    if lp is None:continue
    price=int(lp*({'A':.75,'B':.62,'C':.30 if hours<24 else .45}[g]));name=u.get('name',c.get('name',sku))[:20]
    clearance.append((hours,name+' '+g+' '+format(price,',')+'('+str(math.floor(hours))+'h)'))
- ordered=sorted(candidates.values(),key=lambda v:v['priority']);chosen=[];suffix=' · 품목명 주시면 첫 답에 결제서';prefix='마을곳간(jiseokkk): '
+ ordered=sorted(candidates.values(),key=lambda v:v['priority']);first=[e for e in ordered if e['priority'][0]<2];rest=[e for e in ordered if e['priority'][0]>=2]
+ if rest:
+  n=rotate%len(rest);rest=rest[n:]+rest[:n]
+ ordered=first+rest;chosen=[];suffix=' · 품목명 주시면 첫 답에 결제서';prefix='마을곳간(jiseokkk): '
  for entry in ordered:
   grades=entry['grades'];best=next((g for g in ('A','B') if g in grades),None)
   if best is None:continue
   item=entry['name']+' '+grades[best]
-  if len(chosen)>=5:break
+  if len(chosen)>=7:break
   if len(prefix+' · '.join(chosen+[item])+suffix)<=160:chosen.append(item)
  if not chosen:return None
  front=prefix+' · '.join(chosen)+suffix;text=front
@@ -50,7 +53,7 @@ def build(now,plan,units,holds,catalog,requests):
 
 def run(args,kit):
  if kit.testing and 'fixture' in args:
-  f=args['fixture'];return build(f['now'],f['plan'],f['units'],f.get('holds',{}),f.get('catalog',[]),f.get('requests',[])) or {'posted':False,'reason':'판매 가능 계획 재고 없음'}
+  f=args['fixture'];return build(f['now'],f['plan'],f['units'],f.get('holds',{}),f.get('catalog',[]),f.get('requests',[]),f.get('rotate',0)) or {'posted':False,'reason':'판매 가능 계획 재고 없음'}
  with httpx.Client(timeout=12) as c:
   r=c.get(kit.market+'/api/restock');r.raise_for_status();now=ts(r.json()['now']);h={'authorization':'Bearer '+kit.token('shop')}
   r=c.get(kit.market+'/api/inventory',headers=h);r.raise_for_status();units=r.json()['units']
@@ -66,15 +69,18 @@ def run(args,kit):
      try:requests.append(json.loads(line))
      except ValueError:continue
   except FileNotFoundError:pass
-  result=build(now,plan,units,holds,cat,requests)
-  if not result:return {'posted':False,'reason':'판매 가능 계획 재고 없음'}
-  if kit.testing:return dict(result,testing=True)
+  if kit.testing:
+   result=build(now,plan,units,holds,cat,requests)
+   return dict(result,testing=True) if result else {'posted':False,'reason':'판매 가능 계획 재고 없음'}
   with open('forum_post.lock','a') as lock:
    fcntl.flock(lock,fcntl.LOCK_EX)
    try:
-    with open('forum_post_state.json',encoding='utf8') as f:last=json.load(f).get('last_post',0)
-   except FileNotFoundError:last=0
+    with open('forum_post_state.json',encoding='utf8') as f:state=json.load(f)
+   except FileNotFoundError:state={}
+   last=state.get('last_post',0);posts=state.get('posts',0)
    if now-last<300:return {'wait':math.ceil(300-(now-last))}
+   result=build(now,plan,units,holds,cat,requests,posts)
+   if not result:return {'posted':False,'reason':'판매 가능 계획 재고 없음'}
    r=c.post(kit.market+'/api/forum',headers=h,json={'text':result['text']});r.raise_for_status()
-   with open('forum_post_state.json','w',encoding='utf8') as f:json.dump({'last_post':now},f)
+   with open('forum_post_state.json','w',encoding='utf8') as f:json.dump({'last_post':now,'posts':posts+1},f)
    return dict(result,posted=True,status=r.status_code,response=r.json())

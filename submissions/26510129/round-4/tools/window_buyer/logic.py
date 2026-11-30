@@ -21,9 +21,16 @@ def stock_cost(plan,units,now):
   totals['fresh' if fresh(p) else 'keep']+=int(u.get('cost') or 0)
  return totals
 
+def grades(p):return p['buy'] if 'buy' in p else p.get('price',{})
+
+def shortage(sku,p,units,now):
+ if not grades(p):return 0
+ n=sum(1 for u in units if u.get('sku')==sku and (ts(u.get('expires_at')) is None or ts(u.get('expires_at'))>now) and str(u.get('grade','')).upper() in grades(p))
+ return max(0,int(p.get('target',0))-n)
+
 def judge(p,u,now):
  g=str(u.get('grade','')).upper();cost=u.get('cost');ex=ts(u.get('expires_at'));hours=(ex-now)/3600 if ex is not None else None
- if g not in p.get('price',{}):return False,hours,'등급 가격 없음'
+ if g not in grades(p):return False,hours,'매입 등급 아님'
  try:
   if float(cost)>float(p['max_cost'][g]):return False,hours,'최대 원가 초과'
  except (KeyError,TypeError,ValueError):return False,hours,'원가 확인 불가'
@@ -47,9 +54,7 @@ def run(args,kit):
   if wait>60:return {'too_early':wait}
   if now>=close:return {'error':'공급창 종료'}
   inv=get('/api/inventory');units=inv.get('units',[]);needed={};category_cost=stock_cost(plan,units,now)
-  for sku,p in plan.items():
-   n=sum(1 for u in units if u.get('sku')==sku and (ts(u.get('expires_at')) is None or ts(u.get('expires_at'))>now) and str(u.get('grade','')).upper() in p.get('price',{}))
-   needed[sku]=max(0,int(p.get('target',0))-n)
+  for sku,p in plan.items():needed[sku]=shortage(sku,p,units,now)
   if wait:time.sleep(wait+0.2)
   baseline=now;mark=time.monotonic();last_request=None;last_sku={};errors=[]
   def market_now():return baseline+(time.monotonic()-mark)+wait+(0.2 if wait else 0)
@@ -59,7 +64,7 @@ def run(args,kit):
    progressed=False
    for sku in order:
     if needed[sku]<=0:continue
-    p=plan[sku];bucket='fresh' if fresh(p) else 'keep';cap=40000 if bucket=='fresh' else 250000
+    p=plan[sku];bucket='fresh' if fresh(p) else 'keep';cap=80000 if bucket=='fresh' else 250000
     if category_cost[bucket]>=cap:continue
     delay=max(0,10-(time.monotonic()-last_request) if last_request is not None else 0,125-(time.monotonic()-last_sku.get(sku,-1e9)))
     if delay>=remaining():continue

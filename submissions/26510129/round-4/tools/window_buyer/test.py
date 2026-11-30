@@ -1,15 +1,19 @@
 def test(run,kit):
- from logic import judge,stock_cost
+ from logic import judge,stock_cost,shortage
  now=1000
- yogurt={'kind':'food','shelf_hours':96,'min_hours':62,'price':{'A':8900,'B':7900},'max_cost':{'A':7711,'B':6811}}
- plan={'yogurt':yogurt}
- old=[{'sku':'old_milk','cost':130000,'expires_at':now+100000}]
- totals=stock_cost(plan,old,now)
- quote={'grade':'A','cost':7000,'expires_at':now+80*3600}
- assert totals['fresh']==0
- assert judge(yogurt,quote,now)[0] and totals['fresh']+quote['cost']<=40000
- assert stock_cost(plan,old+[{'sku':'yogurt','cost':10000,'expires_at':now+3600}],now)['fresh']==10000
- assert not judge(yogurt,{'grade':'C','cost':100,'expires_at':now+80*3600},now)[0]
- assert not judge(yogurt,{'grade':'A','cost':7000,'expires_at':now+60*3600},now)[0]
- assert not judge(yogurt,{'grade':'A','cost':8000,'expires_at':now+80*3600},now)[0]
- assert run({},kit)['testing']
+ rice={'kind':'food','shelf_hours':720,'target':4,'price':{'A':18300,'B':17900,'C':15300},'max_cost':{'A':16000,'B':15000,'C':11000}}
+ unit=lambda g,c,h:{'sku':'rice','grade':g,'cost':c,'expires_at':now+h*3600}
+ assert judge(rice,unit('C',9000,200),now)[0]
+ rice['buy']=['A','B']
+ assert judge(rice,unit('C',7000,200),now)[2]=='매입 등급 아님'
+ assert shortage('rice',rice,[unit('C',7000,200),unit('C',7000,200),unit('B',10000,300)],now)==3
+ rice['buy']=[]
+ assert shortage('rice',rice,[],now)==0
+ tissue={'kind':'goods','buy':['A'],'price':{'A':19900,'B':16500},'max_cost':{'A':17000,'B':14000}}
+ assert judge(tissue,{'grade':'B','cost':10000},now)[2]=='매입 등급 아님'
+ milk={'kind':'food','shelf_hours':96,'min_hours':62,'buy':['A','B'],'price':{'A':13300,'B':10900},'max_cost':{'A':11000,'B':9500}}
+ assert judge(milk,unit('B',9000,70),now)[0]
+ assert not judge(milk,unit('B',9000,60),now)[0]
+ assert not judge(milk,unit('B',9600,70),now)[0]
+ assert stock_cost({'milk':milk},[{'sku':'milk','cost':9000,'expires_at':now+10},{'sku':'old','cost':5000}],now)=={'fresh':9000,'keep':0}
+ assert run({},kit)=={'testing':True}

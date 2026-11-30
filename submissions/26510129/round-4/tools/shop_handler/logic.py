@@ -58,7 +58,8 @@ def answer(text,who,plan,units,now,holds):
   mine=[x for x in avail if str(x[0].get('unit')) in holds and holds[str(x[0].get('unit'))].get('who')==who]
   u,ex,g,pr,clearance=(mine or avail)[0];hold=holds.get(str(u.get('unit')),{});pr=hold.get('price',pr);g=hold.get('grade',g)
   hours=round((ex-now)/3600,1) if ex is not None else '미상';count=sum(1 for x in avail if x[2]==g and x[3]==pr)
-  lines.append('%s%s / %s등급 / 남은 %s시간 / %s크레딧 / %d개'%('알뜰: ' if clearance or g=='C' else '',name,g,hours,pr,count))
+  if u.get('kind')=='goods':lines.append('%s%s / %s등급 / 보증 72시간 / %s크레딧 / %d개'%('알뜰: ' if clearance or g=='C' else '',name,g,pr,count))
+  else:lines.append('%s%s / %s등급 / 남은 %s시간 / %s크레딧 / %d개'%('알뜰: ' if clearance or g=='C' else '',name,g,hours,pr,count))
   if not general and pick is None:pick={'unit':u.get('unit'),'sku':sku,'price':pr,'grade':g,'kind':u.get('kind')}
  if not general:
   for w in excluded:lines.append(w+': 지금 없습니다.');unmet.append(w)
@@ -67,15 +68,20 @@ def answer(text,who,plan,units,now,holds):
    if w not in text or any(w in x for x in seenwords):continue
    seenwords.append(w);pos=text.find(w)
    if any(pos<end and pos+len(w)>start for start,end in covered):continue
+   if any(w in plan[sku].get('words',[]) if sku in plan else any(u.get('sku')==sku and w in u.get('name','') for u in units) for _,sku in selected):continue
    lines.append(w+': 지금 없습니다.');unmet.append(w)
  if not lines:
   lines=['말씀하신 품목은 지금 없습니다. 마을곳간(jiseokkk)은 쌀·현미·칼국수·멸치·휴지와 요거트·계란을 둡니다.']
   if not general:unmet.append(None)
  if pick and len(selected)>1:lines.append('다른 품목은 결제 후 다시 말씀해 주세요.')
- if pick:lines.append('결제서를 이 답에 첨부했습니다. 옮겨 적지 말고 그대로 결제하시면 됩니다.')
+ if pick:
+  short=plan.get(pick['sku'],{}).get('short') or next((u.get('name',pick['sku']) for u in units if u.get('sku')==pick['sku']),pick['sku'])
+  lines.append('첨부한 결제서: %s %s등급 %s크레딧 1개. 문자열을 옮겨 적지 말고 이 답 그대로 결제하시면 됩니다.'%(short,pick['grade'],format(pick['price'],',')))
  return {'lines':lines,'pick':pick,'unmet':unmet}
 def payload(pick,task,now):
- return {'item':pick['sku'],'price':pick['price'],'unit':pick['unit'],'task':str(task)[:8],'claim':pick['grade'],'warranty_hours':72 if pick.get('kind')=='goods' else 0,'iat':int(now)}
+ out={'item':pick['sku'],'price':pick['price'],'unit':pick['unit'],'task':str(task)[:8],'claim':pick['grade']}
+ if pick.get('kind')=='goods':out['warranty_hours']=72
+ return out
 def run(a,kit):
  text=str(a.get('text') or '')
  if re.search(r'환불|고장|파손|미정산|돈만|결제했는데',text):return {'defer':True}

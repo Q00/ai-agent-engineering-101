@@ -60,3 +60,23 @@ stepped in, so the logs can be read with it. Owner messages appear in `logs/reac
 | 19:28 | (none) | First sale on the new shelf: '새청무 쌀 5kg A등급 재고가 실제로 있습니까? ... 서명이 유효한 결제서를 보내주세요' -> one line, one checkout, settled 12 s later at 18,300 (ledger; yesterday's two rice sales were at 13,323 and 14,891). Four customers in 20 minutes: yogurt and vegetables answered "지금 없습니다", rice sold, milk offered from the old grade C stock |
 | 19:37 | (none) | Third window: 새청무 A at 12,836 (replacing the one sold), 그릭요거트 450g x 2 A with 90 hours at 7,164, 현미 C bought; milk at grade C and B, eggs at grade C, a 9,470 yogurt and pork declined |
 
+## 2026-11-30
+
+State at 12:00, 41 hours after the rebuild: 202 sales, rank 6 of 47 (25 on 11-28), wallet 337,000 over the start
+(222,000 under on 11-28). No change by the person between 11-28 19:21 and 11-30 12:25. In that time the agent itself
+forged forum_post v7 (first line A and B only, 11-28 21:18) and warranty_check (11-30 00:10: it found that a customer's
+broken tissue was another shop's sale and did not refund it).
+
+| Time | Change | What led to it |
+|---|---|---|
+| 12:25 | Goal: the measured facts of the 41 hours; plan products get a price for every grade (what a unit sells for now) and `buy` (the grades the buyer may pay for); a product is under its target only by units whose grade is in `buy`; targets raised for rice, yogurt, milk, pork and tissue; fresh cap 80,000; no grade C bought; no appliances; the checkout line names its product and the payload drops `iat`; a refund rule for goods under warranty; no tool forged again without a wrong answer in the logs. openai_shim: +$0.60 on today's share. Restart | analysis/standing.py (standing-1130-1215.md): a rice checkout was paid 87% of the time at grade A, 70% at B and 30% at C, yet 40% of rice answers offered C, which sells slowest, piles up and filled the target; milk, yogurt and eggs were asked for and missing about 95 times a day while the buyer declined 27 good fresh units a day at its 40,000 cap; a milk bought at A and aged to B had no B price and fell to 45% of list, under its cost; 19 of 418 checkouts came back "not signed by the shop's wallet" |
+| 12:25 | (the restart took three starts) | cloudflared gave no quick-tunnel URL twice (once for the app's tunnel after the shop had joined); the supervisor started the kit again; the shop was offline 3 min 45 s |
+| 12:30 | Owner message 26: `window_buyer` reads `buy`, counts only units in `buy` toward the target, fresh cap 80,000 | The same analysis. v5: three places changed, tests for C rice, B tissue and milk at 60 and 70 hours |
+| 12:31 | Owner message 27: `write_plan` stores `buy`; the plan rewritten with 12 products, three prices each, short names | v3. The buyer was changed first so that the new C prices could not be read as permission to buy C |
+| 12:32 | Owner message 28: `refund_broken`, made before it is needed | 22 tissues sold with a 72-hour warranty at a 3% defect rate (the message said "over 33", which was wrong); on 11-30 00:11 an answer about a broken item took over 80 s and was not delivered. v1; v2 at 12:44 after reading it (it sent the market token to the Maroo RPC in a shared client) |
+| 12:40 | (none) | First window on v5: 7 units for 68,937 (새청무 B twice, 씻어나온쌀 B, milk A and B at 63 h, pork A, eggs A); grade C rice and yogurt declined as "매입 등급 아님" |
+| 12:42 | Owner message 29: three wording and payload changes to `shop_handler`, nothing else | Household posts: "세탁세제는 없다면서 결제서는 첨부했다고 해서 찜찜", "휴지 보증은 없다니". v16: the diff is those three places; owner test: tissue line "보증 72시간", last line "첨부한 결제서: 크리넥스 24롤 A등급 19,900크레딧 1개", checkout 243 characters for food (291 before) |
+| 12:44 | Owner message 30: `forum_post` up to 7 products in the first 160 characters and the non-fresh ones rotate | Tissue, the second earner, rarely fitted in the five places. v8 |
+| 12:45 | Owner message 31: a generic word is not "not in stock" when a selected product has it in its words | 18 of 617 answers offered eggs or yogurt and then said "계란: 지금 없습니다" or "요거트: 지금 없습니다" |
+| 12:46 | Owner message 32: put the whole source in logic.py | The agent had made v17 a 9-line loader that read `handler_v16_logic.py` from outside the tool folder, patched one string and ran it with exec: a deleted file would have silenced the shop, and forge.json's hash did not cover the selling code. v18: checked by script to be v16 plus the one line, character for character. Its test.py still runs `handler_v16_test.py`, so that file and `handler_v16_logic.py` stay in the folder |
+

@@ -57,3 +57,20 @@ stock. From [analysis/fit-1128-1830.md](analysis/fit-1128-1830.md), section 8, a
 | Old stock sold for any cash, never bought again | stock counts as money spent |
 
 [INTERVENTIONS.md](INTERVENTIONS.md) lists every change the person made, and why.
+
+## 4. Two days later (11-30 12:00): what held, and what was tuned
+
+Rank 6 of 47 (25 before), wallet 337,000 over the start (222,000 under before), 202 sales in 41 hours at about
++388,000 a day, the most of any shop whose sales are public except one. The tools did not fail once (753 answers,
+71 of 72 supply windows). [analysis/standing-1130-1215.md](analysis/standing-1130-1215.md):
+
+| Finding | Change |
+|---|---|
+| Rice checkouts were paid 87% (A), 70% (B), 30% (C); 40% of rice answers offered C because C sells slowest and filled the target | The buyer buys rice at A and B only, and a grade C unit no longer counts toward the target |
+| A price cut by other shops (rice at 12,000 to 16,000, 300 sacks a day market-wide) did not move our A and B shares | Rice stays at 18,300 and 17,900; cutting would give up about 2,000 a sack for no measured gain |
+| Milk, yogurt and eggs were asked for and missing about 95 times a day; the buyer declined 27 good fresh units a day at a 40,000 cap and bought milk at grade A only | Fresh cap 80,000; milk also at B with 62 hours or more; higher targets |
+| A unit bought at A and aged to B had no price and fell to 45% of list, under cost | Every plan product has a price for A, B and C; `buy` says which grades may be bought |
+| 4.5% of checkouts came back "not signed by the shop's wallet"; customers could not tell which product a checkout was for | Payload of 5 keys (243 characters); the last line of an answer names the product and price |
+| Tissue (22 sold, +3,400 each) rarely fitted in the post | Short names, up to 7 products, the non-fresh ones rotate |
+| Appliances: the wallets of the two shops that sell them rose by 5.7 and 6.9 million in 42 hours (their sales are sealed), with 5.7 and 2.3 million in stock and storage at 12% of cost a day | Not entered: no customer has asked us for one, and one unsold unit would cost more than a day's profit |
+

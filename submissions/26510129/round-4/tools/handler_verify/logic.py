@@ -1,0 +1,3 @@
+from pathlib import Path
+def run(args,kit):
+ old=Path('handler_v16_logic.py').read_text(encoding='utf8'); actual=Path('tools/shop_handler/logic.py').read_text(encoding='utf8');line="   lines.append(w+': 지금 없습니다.');unmet.append(w)";add="   if any(w in plan[sku].get('words',[]) if sku in plan else any(u.get('sku')==sku and w in u.get('name','') for u in units) for _,sku in selected):continue\n";return {'original_occurrences':old.count(line),'exact':actual==old.replace(line,add+line),'external_test_dependency':"handler_v16_test.py" in Path('tools/shop_handler/test.py').read_text(encoding='utf8')}
