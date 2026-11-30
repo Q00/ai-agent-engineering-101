@@ -36,8 +36,12 @@ The required track uses mock payments. Live chain transfers are optional.
 - `agreement_draft.json` contains the proposed lamp terms, explicitly unaccepted.
 - Four contract tests passed with simulated acceptance. They do not count as the
   required mini-app negotiation or settlement.
-- The mini-app trade integration, append-only recorder, refund function and
-  independent replay still need to be completed and run.
+- The isolated mini app now connects buyer actions, a labelled rule-based mock
+  seller, the contract and the provided settlement helper. Its record is appended
+  to a unique `logs/trade-lamp-*.jsonl` file. Nine offline checks passed; test logs
+  are temporary and labelled offline_test, not user negotiations.
+- The student still needs to operate the mini app for a real classroom attempt.
+  Refund and independent replay remain the next learning step.
 - No completed trade/refund is claimed. Round 4 market logs and its offline
   tests are not substitutes for these homework deliverables.
 
@@ -87,3 +91,35 @@ the full trade and append the actual refund before claiming either deliverable.
 
 The payment code must consume this wrapper without changing `body`. Settlement
 and refund are separate events. The draft is not yet an accepted or paid trade.
+
+## Homework mini app
+
+From the repository folder:
+
+```powershell
+& submissions/26512073/round-4/.runtime/python312/python.exe submissions/26512073/week-13/mini_app.py
+```
+
+Open **http://127.0.0.1:8813/** on this computer. This is separate from the live
+market mini app at port 8800. No API key, market claim code, internet service or
+real money is used. Keep the server process running while using the page; a
+manual terminal launch stops with Ctrl+C.
+
+1. Send your buyer request. The fixed mock seller quotes the configured lamp.
+2. Accept the exact offer. The page records acceptance and seals the contract.
+3. Click Pay mock 10,000. The trusted below-limit trade settles automatically.
+4. Inspect changes: user -10,000, seller +9,700, platform +300; sum 0. Read the
+   contract and receipt. The log file is displayed on the page.
+
+An over-limit/untrusted test goes to a separate explicit approval step; a blocked
+seller is rejected. Duplicate payment or payment before agreement is refused.
+The hash-linked JSONL record contains the conversation, mandate/routing decision,
+contract, ledger and verified HMAC receipt. Public demo keys and an unkeyed hash
+chain provide reproducible lab integrity checks, not unforgeable identity proof.
+The seller is rule-based and this is a newly built practice app; it is not
+claimed to be an existing team's prior AI negotiation system.
+
+Each server launch starts a new isolated session and preserves previous files.
+It does not recover an old in-memory session yet. Refund and independent replay
+will be added to the selected saved trade next; do not claim the whole homework
+is complete just because the payment page settles.
