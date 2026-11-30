@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Local illustrative subset of MeshKit transaction-contract/v1",
+  "description": "Demo-only structural validator for the fields used by the Week 13 lab, NOT the original team's Week 7/11 schema.",
+  "type": "object",
+  "required": ["schema", "contract_id", "parties", "offer"],
+  "properties": {
+    "schema": {"const": "meshkit.transaction-contract/v1"},
+    "contract_id": {"type": "string", "minLength": 1},
+    "parties": {
+      "type": "object", "required": ["buyer", "seller"],
+      "properties": {"buyer": {"type": "string"}, "seller": {"type": "string"}}
+    },
+    "offer": {
+      "type": "object", "required": ["total", "currency"],
+      "properties": {"total": {"type": "integer", "minimum": 1},
+                     "currency": {"const": "credits"}}
+    }
+  }
+}
