@@ -1,0 +1,13 @@
+name: refund_53917
+description: 53917の入金を検証し、記録による重複防止付きで5887 creditsを返金。executeとretry_invalidを明示した場合のみ送金前失敗を再試行。
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [refund_53917.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 5887
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 3
+replaces: refund_53917@2
