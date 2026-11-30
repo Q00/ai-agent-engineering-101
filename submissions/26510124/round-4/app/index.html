@@ -27,7 +27,7 @@
         <span class="brand-mark" aria-hidden="true">살</span>
         <span><strong>살림채움</strong><small>운영실 · ROUND 4</small></span>
       </a>
-      <nav aria-label="앱 메뉴"><button data-tab="overview" aria-current="page">운영 현황</button><button data-tab="strategy">매입 전략</button><button data-tab="timeline">거래·홍보</button><button data-tab="admin">관리자</button><button data-tab="legacy">가게 대화</button></nav>
+      <nav aria-label="앱 메뉴"><button data-tab="overview" aria-current="page">운영 현황</button><button data-tab="strategy">매입 전략</button><button data-tab="timeline">거래·홍보</button><button data-tab="admin">매니저</button><button data-tab="legacy">가게 대화</button></nav>
       <span class="connection" id="connection" role="status">연결 확인 중</span>
     </header>
 
@@ -38,7 +38,7 @@
         <div id="ops-alerts" role="status"></div>
         <div id="metrics" class="metrics"></div>
         <div class="ops-grid"><section class="panel ops-card"><div class="section-heading"><h2>보유 재고</h2><span class="tag">관측된 수량</span></div><div id="inventory-list"></div></section><section class="panel ops-card"><h2>지금 운영 판단</h2><div id="workflow-view"></div></section></div>
-        <section class="panel ops-card"><div class="section-heading"><h2>다섯 에이전트</h2><span class="tag">디버거는 요청 시 실행</span></div><div id="role-list" class="role-grid"></div></section>
+        <section class="panel ops-card"><div class="section-heading"><h2>다섯 에이전트</h2><span class="tag">매니저는 요청 시 실행</span></div><div id="role-list" class="role-grid"></div></section>
         <section class="panel ops-card"><h2>예약과 결제 확인</h2><div id="reservation-list"></div></section>
       </section>
       <section id="strategy" class="ops-tab" hidden>
@@ -54,12 +54,12 @@
         <section class="panel ops-card"><h2>최근 역할별 행동</h2><div id="activity-list"></div></section>
       </section>
       <section id="admin" class="ops-tab" hidden>
-        <div class="ops-heading"><div><span class="eyebrow">ADMIN · CLAUDE OPUS</span><h1>가게 디버거</h1><p>궁금한 점은 대화로, 운영 기록 확인은 점검 모드로 물어보세요.</p></div><div class="admin-heading-actions"><span class="tag" id="admin-status">연결 확인 중</span><button id="debug-reset" class="secondary" type="button" disabled>대화 초기화</button></div></div>
-        <div class="admin-layout"><section class="panel ops-card admin-chat"><div id="debug-history" role="log" aria-label="디버거 대화 기록" aria-live="polite"><p class="empty">궁금한 점을 자유롭게 물어보세요. 기록 확인은 점검 모드를 선택하세요.</p></div>
-          <form id="debug-form"><label for="debug-message">디버거에게 요청</label><textarea id="debug-message" maxlength="3000" rows="3" placeholder="예: 예약과 판매 완료는 어떻게 달라?" required></textarea>
-          <div class="debug-controls"><label for="debug-mode">실행 모드<select id="debug-mode"><option value="chat">대화 · 궁금한 것 질문</option><option value="inspect">점검만</option><option value="repair">생성 도구 수정·적용</option></select></label><button class="primary" id="debug-send" type="submit" disabled>질문 보내기</button></div>
-          <p id="debug-feedback" role="status" class="muted">대화 모드는 기록을 조회하지 않고 질문에 답합니다. 점검 대화와 분리됩니다.</p><p class="muted">대화 초기화는 다음 질문의 이전 맥락만 비웁니다. 적용한 수정·운영 기록·수정 한도는 유지됩니다.</p></form></section>
-          <aside class="panel ops-card"><h2>이렇게 요청해 보세요</h2><div class="debug-prompts"><button data-debug="지금 가게가 잘 돌아가는지 점검해줘. 매입, 판매, 예약, 포럼 홍보와 매입 전략을 근거와 함께 요약해줘.">전체 운영 점검</button><button data-debug="최근 손님 응대에서 판매가 막힌 이유를 로그와 도구 코드로 확인해줘.">판매가 안 되는 이유</button><button data-debug="전략가가 만든 매입 계획이 재고 담당에게 반영되고 있는지 확인해줘.">전략 반영 확인</button><button data-debug="장기 예약과 미판매 재고, 마케터의 홍보 상태를 점검해줘.">예약·홍보 확인</button></div><hr><h3>도구 수정은 어떻게?</h3><p class="muted">수정 모드로 요청하면 Opus가 기존 도구를 읽고 고칩니다. 역할별 검사와 테스트를 통과한 변경만 적용하며 이전 버전은 보관합니다.</p><p class="muted">송금·포럼 게시·예약 강제 해제는 디버거가 실행하지 않습니다. 엔진 코드 변경이 필요한 문제는 별도 배포 대상으로 알려줍니다.</p><p class="muted">작업 중 앱을 닫아도 서버에서 계속 진행합니다. 이 앱의 접속 코드를 가진 사람은 관리자 기능을 사용할 수 있습니다.</p></aside></div>
+        <div class="ops-heading"><div><span class="eyebrow">MANAGER · CLAUDE OPUS</span><h1>가게 매니저</h1><p>지금 점검을 누르면 현재 시각 기준 운영 보고서를 드립니다. 보고서를 두고 이어서 물어보세요.</p></div><div class="admin-heading-actions"><span class="tag" id="admin-status">연결 확인 중</span><button id="debug-report" class="primary" type="button" disabled>지금 점검</button><button id="debug-reset" class="secondary" type="button" disabled>대화 초기화</button></div></div>
+        <div class="admin-layout"><section class="panel ops-card admin-chat"><div id="debug-history" role="log" aria-label="매니저 대화 기록" aria-live="polite"><p class="empty">지금 점검을 눌러 운영 보고서를 받아 보세요.</p></div>
+          <form id="debug-form"><label for="debug-message">매니저에게 묻기</label><textarea id="debug-message" maxlength="3000" rows="3" placeholder="예: 매입이 왜 안 되고 있어?" required></textarea>
+          <div class="debug-controls"><button class="primary" id="debug-send" type="submit" disabled>보내기</button></div>
+          <p id="debug-feedback" role="status" class="muted">매니저는 가게 기록을 읽기만 합니다. 매입·판매·게시·설정을 바꾸지 않습니다.</p></form></section>
+          <aside class="panel ops-card"><h2>이렇게 물어보세요</h2><div class="debug-prompts"><button data-debug="매입이 왜 안 되고 있어? 최근 견적 거절 사유를 근거로 설명해줘.">매입이 안 되는 이유</button><button data-debug="지금 재고가 안 팔리는 이유가 뭘까? 가격, 홍보, 손님 문의를 같이 봐줘.">재고가 안 팔리는 이유</button><button data-debug="방금 보고서에서 가장 먼저 고쳐야 할 것 하나만 골라서, 개발자에게 넘길 수 있게 구체적으로 적어줘.">먼저 고칠 것 하나</button><button data-debug="손님들이 찾는데 우리가 못 판 품목을 정리해줘.">놓친 수요</button></div><hr><h3>매니저가 하는 일</h3><p class="muted">가게가 남긴 기록(재고, 매입·판매, 견적, 계획, 홍보, 손님 응대)을 현재 시각 기준으로 읽어 짧게 보고합니다. 숫자는 기록에서 계산하고, 모델은 그것을 읽기 쉽게 정리합니다.</p><p class="muted">문제를 찾으면 원인과 고칠 내용을 함께 정리해 드립니다. 실제 수정과 배포는 이 앱 밖에서 합니다.</p><p class="muted">이 앱의 접속 코드를 가진 사람은 매니저를 사용할 수 있습니다.</p></aside></div>
       </section>
     </main>
     <section class="layout ops-tab" id="legacy" hidden>

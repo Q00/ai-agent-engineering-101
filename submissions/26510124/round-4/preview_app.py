@@ -15,7 +15,7 @@ from local_support import ROOT, load_kit, run_id
 
 
 class PreviewDebugger:
-    """Explicit UI fixture. No model, tool repair, trading or private server data."""
+    """Explicit UI fixture. No model, trading or private server data."""
     def __init__(self): self.jobs = {}; self.conversation='preview'
 
     def history(self): return [j for j in self.jobs.values() if j['conversation']==self.conversation]
@@ -31,10 +31,9 @@ class PreviewDebugger:
         if conversation!=self.conversation: raise RuntimeError('대화가 변경됐습니다.')
         if request_id not in self.jobs:
             self.jobs[request_id]={'id':request_id,'text':text,'mode':mode,'at':time.time(),
-                'conversation':self.conversation,
-                'status':'completed','steps':[{'action':'inspect_status','summary':'로컬 화면 테스트용 관측','at':time.time()}],
-                'changes':[],'reply':'[로컬 모의 점검] 예시 재고 2개와 예시 매입 계획을 확인했습니다.\n실제 서버 로그·모델·시장에 접속하지 않았으며 도구를 변경하지 않았습니다. 배포 후에는 서버의 Opus 디버거가 이 위치에 점검 결과를 남깁니다.'}
-            if mode=='chat': self.jobs[request_id].update(steps=[],reply='[로컬 모의 대화] 예약은 구매 의사를 표시한 상태이고, 판매 완료는 결제와 정산 기록으로 확인합니다. 실제 기록은 점검 모드에서 확인하세요.')
+                'conversation':self.conversation,'status':'completed','steps':[],
+                'reply':('[로컬 모의 보고] 예시 재고 2개와 예시 매입 계획을 확인했습니다.\n실제 서버 기록·모델·시장에 접속하지 않았습니다.'
+                         if mode=='report' else '[로컬 모의 대화] 실제 기록 없이 화면만 확인하는 답변입니다.')}
         return self.jobs[request_id]
 
 

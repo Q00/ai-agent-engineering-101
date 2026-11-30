@@ -53,6 +53,34 @@ def pick(row, *keys):
     return {k: row[k] for k in keys if k in row} if isinstance(row, dict) else {}
 
 
+RESERVATION_STATES = {'stalled_checkout_unpaid': '결제서를 발급했지만 아직 결제되지 않음',
+                      'stalled_checkout_unverified': '결제 여부를 확인하지 못함',
+                      'checkout_unverified': '결제 여부를 확인하지 못함',
+                      'reservation_state_unreadable': '예약 기록을 읽지 못함'}
+
+
+def reservation_alerts(context, fresh, now):
+    """Plain-language payment alerts, only from an observation whose accounting has been reconciled.
+
+    While a new observation is being reconciled (one to two minutes of every refresh) every past
+    sale looks unverified. Showing those rows produced thirteen false alarms at once on 2026-11-30.
+    """
+    life = context.get('reservation_lifecycle') if isinstance(context, dict) else None
+    rows = life.get('alerts', []) if isinstance(life, dict) else []
+    if not rows: return []
+    if not (isinstance(fresh, dict) and fresh.get('purchase_reconciliation')):
+        return ['회계 대조를 갱신하는 중입니다(보통 1~2분). 결제·예약 상태는 대조가 끝난 뒤 다시 표시합니다.']
+    groups = {}
+    for row in rows:
+        if isinstance(row, dict): groups.setdefault(str(row.get('state')), []).append(row)
+    result = []
+    for state, items in list(groups.items())[:6]:
+        ages = [r['age_seconds'] for r in items if type(r.get('age_seconds')) in (int, float)]
+        oldest = f", 가장 오래된 건 {round(max(ages)/3600, 1)}시간 전" if ages else ''
+        result.append(f"{RESERVATION_STATES.get(state, state)}: {len(items)}건{oldest}. 매니저 탭에서 점검해 보세요.")
+    return result
+
+
 def snapshot(root, owner=None, now=None):
     from strategy.runtime import role_context, read_evidence
     from strategy.buy_plan import valid_plan, remaining_targets
@@ -92,14 +120,13 @@ def snapshot(root, owner=None, now=None):
     for entry in last_plan.get('inputs', []):
         for candidate in entry.get('candidates', []): names[candidate.get('sku')] = candidate.get('name')
     for target in plan_view.get('targets', []): target['name'] = names.get(target.get('sku'), target.get('sku'))
-    watcher = read(root, '.local/reservation-watch.json', {}) or {}
-    alerts.extend(str(a)[:300] for a in watcher.get('alerts', [])[:10])
+    alerts.extend(reservation_alerts(context, fresh, now))
     reservations = read(root, 'state/shop/reservations.json', {}) or {}
     reservation_rows = [dict(pick(v,'sku','unit_id','state','status','created_at','expires_at','price'), id=k)
                         for k, v in reservations.items() if isinstance(v, dict)] if isinstance(reservations,dict) else []
     roles = []
     labels = {'shop':'손님 응대 · 판매','analyst':'수요 분석 · 매입 전략','inventory':'계획에 따른 소량 매입',
-              'marketing':'포럼 탐색 · 재고 홍보','debugger':'관리자 요청 점검 · 도구 수정'}
+              'marketing':'포럼 탐색 · 재고 홍보','debugger':'운영 점검 보고 · 상담'}
     config = read(root, 'agent.json', {}) or {}
     for name, label in labels.items():
         mind = getattr(owner, 'minds', {}).get(name)
