@@ -1,6 +1,8 @@
 # Replays logs/trade-3.jsonl and checks the trade against the rules, using nothing but the log
 # and the public hashing/routing code in mock_payment.py.
-#   python verify_log.py [path]        exit code 0 = every check passed
+#   python verify_log.py [path] [--head HASH]       exit code 0 = every check passed
+# --head: the record_hash of the last record as published outside the log (README). The chain uses a plain hash,
+# so a log rewritten or cut short as a whole is consistent in itself; only a value kept elsewhere shows it.
 import hmac, json, sys
 from mock_payment import FEE_RATE, auth_tag, digest, route_payment
 
@@ -18,8 +20,10 @@ def tag_ok(event: dict) -> bool:
     return hmac.compare_digest(event.get("platform_auth_tag", ""), auth_tag(body))
 
 
-def main(path: str):
+def main(path: str, head=None):
     log = [json.loads(l) for l in open(path, encoding="utf-8") if l.strip()]
+    if head:
+        check("last record = published head", bool(log) and log[-1]["record_hash"] == head, log[-1]["record_hash"][:16] if log else "")
 
     # the record chain: nothing removed, reordered or edited
     chain = True
@@ -113,4 +117,7 @@ def main(path: str):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "logs/trade-3.jsonl")
+    args = sys.argv[1:]
+    head = args.pop(args.index("--head") + 1) if "--head" in args else None
+    args = [a for a in args if a != "--head"]
+    main(args[0] if args else "logs/trade-3.jsonl", head)
