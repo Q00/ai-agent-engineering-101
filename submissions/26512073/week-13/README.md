@@ -1,0 +1,50 @@
+# Week 13 - payment, settlement and records
+
+Student: **26512073**
+
+The student confirmed that this homework is due before tomorrow's lecture
+(December 1, 2026). The exact class start time has not been supplied.
+
+## Required work
+
+1. One complete trade log, in this order:
+   - Negotiated agreement text.
+   - Original `meshkit.transaction-contract/v1` wrapper.
+   - Payment-routing decision and the mandate that produced it.
+   - User, seller and platform ledger entries; combined balance must be 0.
+   - `meshkit.transaction-event/v1` settlement event with the contract ID,
+     contract hash and verified platform authentication tag.
+2. A refund of that completed trade. Keep the original payment entries and add
+   their opposites. Record the `refunded` state, combined balance 0, and checks
+   that user and seller balances equal their values before the trade.
+3. Publish the run/replay code, contract schema, mandate and honest process evidence.
+
+Grading: complete trade 40%, reproducibility/verifiability 35%, refund 25%.
+The required track uses mock payments. Live chain transfers are optional.
+
+## Current status
+
+- The lecturer-provided mock is copied to `course_support/mock_payment.py`.
+- The trade example and mandate are awaiting the student's choice.
+- The required canonical contract wrapper is not yet present in this submission.
+- The mini-app trade integration, append-only recorder, refund function and
+  independent replay still need to be completed and run.
+- No completed trade/refund is claimed. Round 4 market logs and its offline
+  tests are not substitutes for these homework deliverables.
+
+## Learning steps
+
+1. Choose the product, price and payment mandate.
+2. Reuse/confirm the course contract schema and show how an agreement becomes
+   its unchanged `body`, `hash`, `auth_tags` wrapper.
+3. Connect the mini-app agreement to the supplied routing and settlement code.
+4. Append the authentic settlement event and verify its HMAC integrity tag.
+5. Add and run the refund case, then independently replay the log.
+6. Save failures and corrections in separate commits, verify the submission,
+   and open the homework PR before class. Do not publish private keys/tokens.
+
+The public demo HMAC key in the supplied mock is not an API key. HMAC proves
+integrity/authentication to holders of that shared key; it is not a public-key
+signature or proof of non-repudiation.
+
+Source: [official Week 13 lecture and homework](https://github.com/Q00/ai-agent-engineering-101/blob/main/week-13-en.html).
