@@ -376,6 +376,11 @@ header.app-head{flex-wrap:wrap;row-gap:0;padding-bottom:0;border-bottom:1px soli
 .shop-page button,.screen .colchips button,.btn{min-height:44px}
 .shop-heading [aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
 #main[data-view],.shop-grid,.ledger-day{display:grid;gap:12px;min-width:0}
+/* 장부 day divider (11/30): a labelled rule above each day's 일계표, with room between days */
+.ledger-day+.ledger-day{margin-top:20px}
+.day-divider{display:flex;align-items:center;gap:10px;margin:0;font-size:15px;font-weight:700}
+.day-divider::after{content:"";flex:1;height:2px;border-radius:1px;background:var(--line-strong);order:1}
+.day-divider span{order:2;font-size:12px;font-weight:400;color:var(--text-mute)}
 .shop-grid{grid-template-columns:minmax(0,1fr);align-items:start}
 .expiry-strip{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--accent-soft)}
 .expiry-strip strong,.shop-countdown{font-size:20px;font-weight:700}

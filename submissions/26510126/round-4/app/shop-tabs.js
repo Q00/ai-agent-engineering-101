@@ -132,7 +132,13 @@
       const subtotal = key => money(r[key]) + (missing[key] ? ` (미확인 ${missing[key]}건 제외)` : '');
       const rows = [['날짜',r.date],['판매',subtotal('settle')],['매입',subtotal('restock')],['폐기',subtotal('expire')],
                     ['순이익',money(r.profit) + (r.profit_missing ? ` (원가·금액 미확인 ${r.profit_missing}건 제외)` : '')]];
-      return `<section class="ledger-day"><div class="panel day-total"><div class="split">
+      // a divider per day (11/30, owner): in 전체 the receipts of one day ran straight into the next day's 일계표
+      const [y, m, dd] = r.date.split('-').map(Number);
+      const weekday = '일월화수목금토'[new Date(Date.UTC(y, m - 1, dd)).getUTCDay()];
+      const count = grouped.get(r.date).length;
+      return `<section class="ledger-day" aria-labelledby="day-${r.date}"><h3 class="day-divider" id="day-${r.date}">
+        <time class="num" datetime="${r.date}">${m}월 ${dd}일 (${weekday})</time><span class="num">거래 ${count}건</span></h3>
+        <div class="panel day-total"><div class="split">
         <h3><time class="num" datetime="${r.date}">${r.date}</time> 일계표</h3>
         ${exportButton('daily-' + r.date, '일계표', rows, '일계표 PNG', r.date, 'sheet')}</div>${kv(rows.slice(1))}</div>
         <div class="shop-grid">${grouped.get(r.date).map(receipt).join('')}</div></section>`;
