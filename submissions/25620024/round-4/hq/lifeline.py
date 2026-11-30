@@ -44,6 +44,31 @@ def version(tools, n):
     except (OSError, ValueError): return None
 
 
+FRESH = (("hq/metrics.jsonl", 30), ("data/buy_plan.json", 40), ("hq/funnel.jsonl", 90))
+
+
+def stale_files(root, now):
+    """[(file, minutes)] for an HQ output whose newest record is older than its limit: the last line's ts of a .jsonl,
+    generated_at of the buy plan. A file that cannot be read counts as stale."""
+    out = []
+    for rel, limit in FRESH:
+        try:
+            p = Path(root) / rel
+            ts = float(json.loads(p.read_text(encoding="utf-8")).get("generated_at") or 0) if rel.endswith(".json") else \
+                 float(json.loads([l for l in p.read_text(encoding="utf-8").splitlines() if l.strip()][-1]).get("ts") or 0)
+        except (OSError, ValueError, IndexError):
+            ts = 0
+        if now - ts > limit * 60: out.append((rel, int((now - ts) / 60)))
+    return out
+
+
+def last_failure(root):
+    """The newest '[hq] … failed' line of hq/marketing.log (marketing_prices._sub), if any in its last 200 lines."""
+    try: lines = (Path(root) / "hq" / "marketing.log").read_text(encoding="utf-8", errors="replace").splitlines()[-200:]
+    except OSError: return ""
+    return next((l[:180] for l in reversed(lines) if l.startswith("[hq] ") and " failed (" in l), "")
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--dir", required=True); ap.add_argument("--market", default="https://market.ourolabs.ai")
     ap.add_argument("--name", default="아마-ZONE"); ap.add_argument("--shop-url", help="for a mock run: the address to probe instead of the one on /api/shops")
@@ -172,6 +197,13 @@ def main():
             incident("clerk_down", f"{fb} of the last 10 answers were the rule fallback; clerk ports 9001 {port(9001)}, 9002 {port(9002)}", "none (rules keep answering)", "owner called")
             call_owner("clerk_down", f"점장 모델 응답 없음: 최근 10건 중 {fb}건이 규칙 대체")
     except Exception as e: print(f"[lifeline] clerk check skipped: {type(e).__name__}: {e}")
+    try:                                                  # 11-30: a stopped HQ job must not go unseen (metrics.py died silently 09:57-11:26)
+        for name, mins in stale_files(root, now):
+            if mins // 30 != int(st.get("stale_" + name, -1)):
+                err = last_failure(root)
+                call_owner("stale", f"지표 멈춤: {name} {mins}분째" + (f" · {err}" if err else "")); st["stale_" + name] = mins // 30
+        for k in [k for k in st if k.startswith("stale_") and k[6:] not in {n for n, _ in stale_files(root, now)}]: st.pop(k)
+    except Exception as e: print(f"[lifeline] freshness check skipped: {type(e).__name__}: {e}")
     try:                                                  # 11-30: a buy hold (hq/supply_recon.py) must not stop buying unseen: the owner hears it every 30 min
         bh = hq / "buy_hold.json"
         if bh.exists():

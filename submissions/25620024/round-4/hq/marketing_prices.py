@@ -63,6 +63,16 @@ def expansion_spent(root, ex):
     return tot
 
 
+def _sub(cmd, **kw):
+    """subprocess.run for the HQ teams of the 20-minute job; a failure leaves its last error line in hq/marketing.log (11-30: metrics.py
+    died on every run for 1.5 h with its output captured and thrown away, and nobody saw the KeyError)."""
+    r = subprocess.run(cmd, **kw)
+    if r.returncode:
+        err = [l for l in (r.stderr or b"").decode("utf-8", "replace").splitlines() if l.strip()]
+        print(f"[hq] {Path(cmd[1]).name} failed ({r.returncode}): {err[-1][:200] if err else ''}")
+    return r
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", required=True)
@@ -190,16 +200,16 @@ def main():
     (data / "buy_plan.json").write_text(json.dumps(plan, ensure_ascii=False, indent=1), encoding="utf-8")
     try:                                                  # the mini app's top bar (app/status.json), same run, no model
         import subprocess, sys
-        subprocess.run([sys.executable, str(Path(__file__).with_name("app_status.py")), "--dir", str(root), "--market", a.market,
+        _sub([sys.executable, str(Path(__file__).with_name("app_status.py")), "--dir", str(root), "--market", a.market,
                         "--name", a.name], timeout=120, capture_output=True)
         # The other HQ teams share this 20-minute run (one scheduler, separate scripts and outputs):
-        subprocess.run([sys.executable, str(Path(__file__).with_name("review_team.py")), "--dir", str(root), "--market", a.market,
+        _sub([sys.executable, str(Path(__file__).with_name("review_team.py")), "--dir", str(root), "--market", a.market,
                         "--name", a.name], timeout=120, capture_output=True)   # 리뷰팀: forum and reviews -> the member DB
-        subprocess.run([sys.executable, str(Path(__file__).with_name("apply.py")), "--dir", str(root)],
+        _sub([sys.executable, str(Path(__file__).with_name("apply.py")), "--dir", str(root)],
                        timeout=60, capture_output=True)                        # 실행기: carry out and judge the consultant's proposals (no model)
-        subprocess.run([sys.executable, str(Path(__file__).with_name("org_map.py")), "--dir", str(root)],
+        _sub([sys.executable, str(Path(__file__).with_name("org_map.py")), "--dir", str(root)],
                        timeout=60, capture_output=True)                        # 감사팀: the wiring map with file ages (app/org.json)
-        subprocess.run([sys.executable, str(Path(__file__).with_name("metrics.py")), "--dir", str(root)],
+        _sub([sys.executable, str(Path(__file__).with_name("metrics.py")), "--dir", str(root)],
                        timeout=120, capture_output=True)                       # 감사팀 관측소: numbers and alarms (an alarm starts consult.py)
         subprocess.Popen([sys.executable, str(Path(__file__).with_name("supply_bell.py")), "--dir", str(root), "--market", a.market],
                          start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)   # SCM: ring at the next wholesale window
