@@ -10,17 +10,17 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg?v=2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
-<title>보드 · 골목 가게</title>
+<title>티켓 · 골목 가게</title>
 <meta name="description" content="thisjonghoon 가게의 승인과 진행 중인 티켓">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="/ui.css?v=12">
+<link rel="stylesheet" href="/ui.css?v=13">
 </head>
 <body class="screen">
 <header class="wide app-head">
   <div class="ident"><div class="avatar"><img src="/icon.svg?v=2" alt=""></div>
     <div class="who"><h1 id="nm">골목 가게</h1><div class="status" id="st"><span class="dot"></span><span id="stt">보드를 읽는 중</span></div></div></div>
-  <nav class="tabs" aria-label="화면"><a href="/">채팅</a><a href="/shelf.html">선반</a><a href="/buy.html">매입</a><a href="/ledger.html">장부</a><a href="/status.html" aria-current="location">현황</a></nav>
+  <nav class="tabs" aria-label="화면"><a href="/status.html">현황</a><a href="/board.html" aria-current="page">티켓 <span class="badge" id="boardbadge" hidden></span></a><a href="/">채팅</a><a href="/stock.html">재고</a><a href="/ledger.html">장부</a></nav>
   <button type="button" class="morebtn" id="morebtn" aria-label="더보기" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span class="pip" hidden></span></button>
 </header>
 <div id="pane"><main class="page wide" id="main"><div class="board-empty">보드를 읽는 중입니다.</div></main></div>
@@ -211,6 +211,6 @@ miniapp.onState(s => {
 });
 document.addEventListener('board', e => { const first = !loaded; board = e.detail; loaded = true; draw(true); if (first) jump(); status(); });
 </script>
-<script src="/shell.js?v=5"></script>
+<script src="/shell.js?v=6"></script>
 </body>
 </html>

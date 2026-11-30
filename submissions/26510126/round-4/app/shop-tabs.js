@@ -38,7 +38,7 @@
     if (total) total.textContent = number.format(count);
     const timer = document.getElementById('window-countdown');
     if (timer) {
-      const window = data.window;
+      const window = (data.buy || data).window;
       timer.textContent = !window || window.closes_at <= current ? '알 수 없음'
         : current < window.opens_at ? `열리기까지 ${countdown(window.opens_at - current)}`
         : `열림 · 닫히기까지 ${countdown(window.closes_at - current)}`;
@@ -47,10 +47,13 @@
     }
   }
 
+  const expiryPanel = d => `<section class="panel expiry-strip" aria-label="만료 요약">
+      <span>3시간 안 만료</span><strong class="num"><span id="expiry-count">${d.expiring}</span>개</strong></section>`;
   function shelf(d) {
-    return `<section class="panel expiry-strip" aria-label="만료 요약">
-      <span>3시간 안 만료</span><strong class="num"><span id="expiry-count">${d.expiring}</span>개</strong></section>
-      <div class="shop-grid">${d.units.map(u => `<article class="panel shelf-unit">
+    return expiryPanel(d) + shelfUnits(d);
+  }
+  function shelfUnits(d) {
+    return `<div class="shop-grid">${d.units.map(u => `<article class="panel shelf-unit">
         <div class="split"><span class="tag">${esc(u.grade ? u.grade + '등급' : '등급 미확인')}</span>
           ${u.expires_at ? `<span class="num" data-expiry="${esc(u.expires_at)}"></span>` : '<span class="sub">만료 시각 없음</span>'}</div>
         <h3>${esc(u.name)}</h3><p class="shop-meta num">${esc(u.sku)} ${esc(u.unit)}</p>
@@ -66,8 +69,9 @@
   // 매입 (11/30, owner): 견적과 후보를 7개씩 펼쳐 두 칸 높이를 맞추고, 나머지는 각 칸 맨 아래 접힌 목록으로 둔다
   const SHOW_HISTORY = 7, SHOW_CANDIDATES = 7;
   const keeps = h => h < 48 ? `${number.format(h)}시간` : `${number.format(Math.round(h / 24))}일`;
+  const windowPanel = ({window}) => `<section class="panel"><h3>다음 도매 창</h3><p class="shop-countdown" id="window-countdown">
+      알 수 없음</p>${window ? `<div id="window-times">${kv([['열림',stamp(window.opens_at)],['닫힘',stamp(window.closes_at)]])}</div>` : ''}</section>`;
   function buy(d) {
-    const window = d.window;
     const history = d.date === date.format(Date.now()) ? d.history : [];
     // one row shape for both columns (11/30, owner): capsule + right meta / name on one line / SKU and amount,
     // so a quote row and a candidate row are the same height
@@ -81,9 +85,7 @@
             `<span class="tag res-${esc(r.result)}">${results[r.result]}</span>`, `<time class="time">${stamp(r.ts)}</time>`,
             r.name || r.sku || '품목 미확인',
             `<span class="num">${esc(r.sku)}</span>${r.amount == null ? '' : `<span>금액 <b class="num">${money(r.amount)}</b></span>`}`)).join('')}</ul>`;
-    return `<section class="panel"><h3>다음 도매 창</h3><p class="shop-countdown" id="window-countdown">
-      알 수 없음</p>${window ? `<div id="window-times">${kv([['열림',stamp(window.opens_at)],['닫힘',stamp(window.closes_at)]])}</div>` : ''}</section>
-      <div class="shop-grid buy-columns">
+    return windowPanel(d) + `<div class="shop-grid buy-columns">
         <section class="panel"><h3>오늘 견적·결제 이력</h3>
           ${history.length ? historyList(history.slice(0, SHOW_HISTORY)) : empty('오늘 매입 이력이 없습니다.')}
           ${history.length > SHOW_HISTORY ? `<details id="more-buy-history" class="more"><summary>전체 이력 ${history.length}건</summary>
@@ -225,11 +227,20 @@
     }
   }
 
+  // 재고 (11/30, owner): 선반 and 매입 on one screen — the window countdown and the expiry count on top, then the shelf,
+  // then the quotes and candidates. Draft layout; the owner tunes it on the real screen
+  function stock(d) {
+    const buyPart = buy(d.buy);
+    return `<div class="shop-grid stock-top">${windowPanel(d.buy)}${expiryPanel(d.shelf)}</div>
+      <h3 class="stock-sec">선반 <span class="num">${d.shelf.units.length}개</span></h3>${shelfUnits(d.shelf)}
+      <h3 class="stock-sec">매입</h3>${buyPart.slice(buyPart.indexOf('<div class="shop-grid buy-columns">'))}`;
+  }
+
   function draw() {
     if (!data) return;
     const folds = ['more-buy-history', 'more-buy-candidates'];
     const opened = folds.filter(id => document.getElementById(id)?.open);
-    main.innerHTML = {shelf, buy, ledger}[view](data);
+    main.innerHTML = {shelf, buy, ledger, stock}[view](data);
     for (const id of opened) { const fold = document.getElementById(id); if (fold) fold.open = true; }
     main.dataset.ready = 'true';
     tick();
@@ -250,11 +261,16 @@
   async function refresh() {
     const status = document.getElementById('stt');
     try {
-      const response = await fetch('/' + view + '.json', {cache:'no-store'});
-      if (!response.ok) throw new Error();
-      const incoming = await response.json();
+      const sources = view === 'stock' ? ['shelf', 'buy'] : [view];
+      const parts = await Promise.all(sources.map(async name => {
+        const response = await fetch('/' + name + '.json', {cache:'no-store'});
+        if (!response.ok) throw new Error();
+        return response.json();
+      }));
+      const incoming = view === 'stock' ? {shelf: parts[0], buy: parts[1], at: Math.min(parts[0].at, parts[1].at),
+                                           key: parts[0].at + ':' + parts[1].at} : parts[0];
       const refreshDay = view === 'ledger' && renderedDay !== date.format(Date.now());
-      if (incoming.at !== data?.at || refreshDay) {
+      if ((incoming.key ?? incoming.at) !== (data?.key ?? data?.at) || refreshDay) {
         const focused = document.activeElement.dataset?.export;
         const foldActive = document.activeElement.closest?.('details.more>summary') && document.activeElement.parentElement.id;
         data = incoming;
