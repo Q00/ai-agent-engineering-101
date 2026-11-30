@@ -7,16 +7,27 @@ param(
 $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
 $stage=$PSScriptRoot
+trap {
+    $failure=$_
+    if($Mode -eq 'Apply'){
+        try{[IO.File]::AppendAllText("$stage\apply.log",
+            "$([DateTimeOffset]::Now.ToString('o')) STDERR $($_.Exception.Message) | $($_.ScriptStackTrace)`r`n")}catch{}
+    }
+    throw $failure
+}
 $a='C:\ProgramData\AquariumMarketApproval'
+$live=$a
 $isClone=[bool]$CloneRoot
 if($isClone){
     $dir=Get-Item -LiteralPath $CloneRoot
     if($dir.Name -notmatch '^approved-cutover-fixture-[a-f0-9]{32}$' -or
+       $dir.Parent.FullName -ne (Get-Item -LiteralPath 'C:\Users\Aquarium\AppData\Local\Temp').FullName -or
        ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
        -not (Test-Path -LiteralPath "$($dir.FullName)\.fixture")){
         throw 'Not an isolated cutover fixture'
     }
     $a=$dir.FullName
+    if(Get-ChildItem -LiteralPath $a -Force -Recurse -Attributes ReparsePoint){throw 'Redirected fixture member'}
 }
 $kit="$a\client-app\round4"
 $project="$a\project"
@@ -38,7 +49,6 @@ $beforeHash=Hash "$stage\agent_kit.before.py"
 $phase2=$beforeHash -eq $disabledBaseline
 if(-not $phase2){RequireHash "$stage\agent_kit.before.py" $baseline}
 if($phase2){
-    if($isClone){throw 'Phase 2 operations use fixed Aquarium paths only'}
     $psFiles=@('cutover.ps1','approved-forge-install.ps1','approved-forge-ops.ps1','switch-on.ps1',
         'switch-off.ps1','restore-pointer.ps1','dryrun.ps1')
     foreach($file in $psFiles){
@@ -49,6 +59,14 @@ if($phase2){
     }
     . "$stage\approved-forge-ops.ps1"
     . "$stage\approved-forge-install.ps1"
+    if($isClone){
+        $AQ=$a
+        $Project="$a\project"
+        $Forge="$a\tool-forge\approved-forge"
+        $Switch="$Forge\switch.json"
+        $Runtime="$Forge\runtime"
+        $Worker="AQ Forge $($dir.Name)"
+    }
     if($Forge -cne "$a\tool-forge\approved-forge" -or $Project -cne "$a\project" -or
        $Switch -cne "$Forge\switch.json" -or $Runtime -cne "$Forge\runtime"){
         throw 'Phase 2 path contract mismatch'
@@ -58,7 +76,7 @@ if($phase2){
     $isolationHash='D094183704566362588C77D25104EAD2033D120483ECA87927F20E2DD2D7DF10'
     $stockHash='C0393EFD82BCC8BB5D8FB16DC205862D3D8CF5E9A99B67D5EF3FB844D3095FCD'
     RequireHash "$kit\forge_runner.py" $runnerHash
-    RequireHash "$a\tool-forge\isolation\runtime\isolated_run.py" $isolationHash
+    RequireHash "$live\tool-forge\isolation\runtime\isolated_run.py" $isolationHash
     RequireHash "$project\tools\supply_stock\logic.py" $stockHash
     $settingsCmd=Get-Command New-ScheduledTaskSettingsSet
     foreach($parameter in 'Disable','RestartCount','RestartInterval','ExecutionTimeLimit'){
@@ -122,6 +140,26 @@ function ReplaceVerified($src,$dst,$old,$new,$vault){
     RequireHash $src $new
     RequireHash $dst $old
     $acl=Get-Acl -LiteralPath $dst
+    if($phase2){
+        # Same-directory rename keeps the already verified descriptor; ReplaceFile
+        # instead merges destination metadata and can normalize inherited ACEs.
+        $pending=Join-Path (Split-Path -Parent $dst) ('.aq-cutover-'+[guid]::NewGuid().ToString('N'))
+        try{
+            [IO.File]::Copy($src,$pending,$false)
+            SetExactFileAcl $pending $acl
+            RequireHash $pending $new
+            RequireHash $dst $old
+            RequireStopped
+            if(-not [AqCutoverFileSecurity]::MoveFileEx($pending,$dst,9)){
+                throw [ComponentModel.Win32Exception]::new([Runtime.InteropServices.Marshal]::GetLastWin32Error())
+            }
+            RequireHash $dst $new
+            if((Get-Acl -LiteralPath $dst).Sddl -cne $acl.Sddl){throw "Exact destination ACL mismatch: $dst"}
+        }finally{
+            if(Test-Path -LiteralPath $pending){[IO.File]::Delete($pending)}
+        }
+        return
+    }
     $tmp="$vault\pending-$([guid]::NewGuid().ToString('N'))"
     [IO.File]::Copy($src,$tmp,$false)
     [IO.File]::SetLastWriteTimeUtc($tmp,[DateTime]::UtcNow)
@@ -131,13 +169,39 @@ function ReplaceVerified($src,$dst,$old,$new,$vault){
     RequireHash $dst $new
     if((Get-Acl -LiteralPath $dst).Sddl -ne $acl.Sddl){throw 'Destination ACL mismatch'}
 }
+function SetExactFileAcl($path,$acl){
+    # Set-Acl normalizes inherited ACEs against the parent. SetFileSecurity
+    # preserves the original owner/group/DACL bytes, including inheritance.
+    if(-not ('AqCutoverFileSecurity' -as [type])){
+        Add-Type -TypeDefinition @'
+using System.Runtime.InteropServices;
+public static class AqCutoverFileSecurity {
+    [DllImport("advapi32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
+    public static extern bool SetFileSecurity(string path, uint info, byte[] acl);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    public static extern bool MoveFileEx(string source, string destination, uint flags);
+}
+'@
+    }
+    if((Get-Acl -LiteralPath $path).Sddl -ceq $acl.Sddl){return}
+    if(-not [AqCutoverFileSecurity]::SetFileSecurity($path,7,$acl.GetSecurityDescriptorBinaryForm())){
+        throw [ComponentModel.Win32Exception]::new([Runtime.InteropServices.Marshal]::GetLastWin32Error())
+    }
+    if((Get-Acl -LiteralPath $path).Sddl -cne $acl.Sddl){throw "Exact file ACL mismatch: $path"}
+}
+function ApplyLog($message){
+    [IO.File]::AppendAllText("$stage\apply.log",("$([DateTimeOffset]::Now.ToString('o')) $message`r`n"))
+}
 RequireStopped
 if($phase2){
-    $vault="$a\tool-forge\approved-forge-phase2-backup"
+    $vault="$a\tool-forge\approved-forge-phase2-backup-r2"
     $brokerModule="$kit\approved_forge_broker.py"
     $aclTargets=@("$project\tools\.active","$project\tools\.versions","$project\tools","$project\logs",
         "$project\logs\talk.jsonl","$project\reserved_units.json","$project\policy.json","$project\logs\forge.jsonl")
     if($Mode -eq 'Apply'){
+      $step='baseline'
+      try{
+        ApplyLog "Apply start: $a"
         if((Test-Path -LiteralPath $vault) -or (Test-Path -LiteralPath $brokerModule) -or
            (Test-Path -LiteralPath $Forge) -or (Get-ScheduledTask -TaskName $Worker -ErrorAction SilentlyContinue) -or
            (Test-Path -LiteralPath "$project\tools\.active\supply_batch.json") -or
@@ -155,22 +219,39 @@ if($phase2){
         [void][IO.Directory]::CreateDirectory($vault,$vaultAcl)
         Copy-Item -LiteralPath $kitFile -Destination "$vault\agent_kit.py"
         Copy-Item -LiteralPath $module -Destination "$vault\approved_forge.py"
+        foreach($name in 'agent_kit.py','approved_forge.py'){
+            [IO.File]::WriteAllBytes("$vault\$name.acl",(Get-Acl -LiteralPath "$kit\$name").GetSecurityDescriptorBinaryForm())
+        }
         RequireHash "$vault\agent_kit.py" $beforeHash
         RequireHash "$vault\approved_forge.py" $moduleBefore
         $saved=@{}
         foreach($path in $aclTargets){$saved[$path]=(Get-Acl -LiteralPath $path).Sddl}
         [IO.File]::WriteAllText("$vault\acl.before.json",($saved|ConvertTo-Json))
+        $step='bytecode quarantine'
+        ApplyLog $step
         Quarantine $vault
         [IO.File]::Copy("$stage\approved_forge_broker.py",$brokerModule,$false)
-        Set-Acl -LiteralPath $brokerModule -AclObject (Get-Acl -LiteralPath $module)
+        SetExactFileAcl $brokerModule (Get-Acl -LiteralPath $module)
         RequireHash $brokerModule $manifest.'approved_forge_broker.py'
+        $step='replace approved_forge.py'
+        ApplyLog $step
         ReplaceVerified "$stage\approved_forge.py" $module $moduleBefore $manifest.'approved_forge.py' $vault
+        $step='replace agent_kit.py'
+        ApplyLog $step
         ReplaceVerified "$stage\agent_kit.py" $kitFile $beforeHash $manifest.'agent_kit.py' $vault
-        InstallForgeWorker $stage
+        $step='install disabled worker'
+        ApplyLog $step
+        InstallForgeWorker $stage 2>> "$stage\apply.log"
         $saved=@{}
         foreach($path in $aclTargets){$saved[$path]=(Get-Acl -LiteralPath $path).Sddl}
         [IO.File]::WriteAllText("$vault\acl.after.json",($saved|ConvertTo-Json))
+        ApplyLog 'Apply complete'
         'Phase 2 installed default-off; Shop and broker were not started'
+      }catch{
+        $failure=$_
+        try{ApplyLog "ERROR [$step] $($failure.Exception.Message) | $($failure.ScriptStackTrace)"}catch{}
+        throw $failure
+      }
     }else{
         RequireHash "$vault\agent_kit.py" $beforeHash
         RequireHash "$vault\approved_forge.py" $moduleBefore
@@ -199,6 +280,11 @@ if($phase2){
         }
         if((Hash $module) -ne $moduleBefore){
             ReplaceVerified "$vault\approved_forge.py" $module $manifest.'approved_forge.py' $moduleBefore $vault
+        }
+        foreach($name in 'agent_kit.py','approved_forge.py'){
+            $exact=[Security.AccessControl.FileSecurity]::new()
+            $exact.SetSecurityDescriptorBinaryForm([IO.File]::ReadAllBytes("$vault\$name.acl"))
+            SetExactFileAcl "$kit\$name" $exact
         }
         if(Test-Path -LiteralPath $brokerModule){[IO.File]::Move($brokerModule,"$vault\retired-broker.py")}
         foreach($path in $aclTargets){

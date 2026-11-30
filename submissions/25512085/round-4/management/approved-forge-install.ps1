@@ -16,7 +16,7 @@ function InstallForgeWorker($stage){
     foreach($dir in 'runtime','inbox','approvals','shop-inbox','requests','results','state','diagnostics','job\input','job\work\tools\supply_stock'){
         [void][IO.Directory]::CreateDirectory((Join-Path $Forge $dir))
     }
-    $source="$AQ\tool-forge\isolation\runtime"
+    $source="$live\tool-forge\isolation\runtime"
     foreach($name in 'DLLs','Lib','python.exe','python3.dll','python312.dll','vcruntime140.dll','vcruntime140_1.dll','isolated_run.py'){
         Copy-Item -LiteralPath "$source\$name" -Destination $Runtime -Recurse
     }
