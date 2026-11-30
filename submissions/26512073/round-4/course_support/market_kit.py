@@ -635,24 +635,52 @@ def wait_card(base, seconds=60):
     return False
 
 
-def open_tunnel(port):
-    proc = subprocess.Popen(["cloudflared", "tunnel", "--no-autoupdate", "--url", f"http://127.0.0.1:{port}"],
-                            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    found = []
+def open_tunnel(port, attempts=2, timeout=60):
+    """Retry a transient startup once; preserve Cloudflare's actual diagnostics."""
+    failures = []
+    for attempt in range(1, attempts + 1):
+        found, tail = [], collections.deque(maxlen=6)
+        diagnostic = None
+        if LOG_FILE:
+            folder = Path(LOG_FILE).parent / 'setup'
+            folder.mkdir(parents=True, exist_ok=True)
+            diagnostic = folder / f'cloudflared-{port}-{time.time_ns()}-{attempt}.log'
+        proc = subprocess.Popen(["cloudflared", "tunnel", "--no-autoupdate", "--url", f"http://127.0.0.1:{port}"],
+                                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                text=True, encoding='utf-8', errors='replace')
 
-    def read():                                     # reads until cloudflared exits, so its pipe never fills
-        for line in proc.stdout:
-            m = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", line)
-            if m and not found:
-                found.append(m.group())
-    threading.Thread(target=read, daemon=True).start()
-    deadline = time.time() + 60
-    while time.time() < deadline and not found and proc.poll() is None:
-        time.sleep(0.2)
-    if found:
-        return proc, found[0]
-    stop(proc)
-    raise RuntimeError("cloudflared did not print a trycloudflare URL within 60 s")
+        def read(process=proc, urls=found, lines=tail, path=diagnostic):
+            # Drain after returning the URL as well, so the pipe never fills.
+            for line in process.stdout:
+                lines.append(line.rstrip())
+                if path:
+                    try:
+                        with path.open('a', encoding='utf-8') as stream:
+                            stream.write(line)
+                    except OSError:
+                        pass  # Logging failure must not stop output draining.
+                match = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", line)
+                if match and not urls:
+                    urls.append(match.group())
+
+        reader = threading.Thread(target=read, daemon=True)
+        reader.start()
+        deadline = time.monotonic() + timeout
+        try:
+            while time.monotonic() < deadline and not found and proc.poll() is None:
+                time.sleep(0.2)
+        except BaseException:
+            stop(proc)
+            raise
+        if found and proc.poll() is None:
+            log(f'[tunnel] Cloudflare startup diagnostics: {diagnostic or "console unavailable"}')
+            return proc, found[0]
+        stop(proc)
+        reader.join(timeout=2)
+        reason = f'attempt {attempt}: exit={proc.poll()}, no live tunnel URL within {timeout}s; ' + ' | '.join(tail)
+        failures.append(reason)
+        log(f'[tunnel] {reason}; diagnostics: {diagnostic}')
+    raise RuntimeError('Cloudflare startup failed. ' + '\n'.join(failures))
 
 
 # --- one order

@@ -16,6 +16,12 @@ The launcher uses `.runtime/python312/python.exe` and the professor's model desk
 
 For an offline import/configuration check, add `-Check`. Add `-Phone` only when a public mini-app tunnel is wanted. The local mini app uses port **8800**; the terminal prints the shop's current public tunnel URL.
 
+Cloudflare startup retries once after a failed attempt. Each attempt's complete
+output is saved to `logs/setup/cloudflared-*.log`; the final error includes the
+last diagnostic lines. A URL from an already exited process is rejected. A
+temporary public endpoint probe passed after the November 30 startup failure;
+that diagnostic tunnel was closed and did not join or trade on the market.
+
 ## Current stocking and sales policy
 
 The user authorized **up to 1,000,000 credits total** for an initial inventory basket before customer commitment. This is shared across products, categories and restarts. Start with **one unit per SKU** for variety; the existing wholesale tool caps a single purchase at 500,000 credits.
@@ -77,8 +83,8 @@ From this Round 4 folder:
 & ./.runtime/python312/python.exe -m unittest discover -p 'test_*.py' -v
 ```
 
-The latest implementation check passed **106 offline tests**; see
-`logs/setup/sales-workflow-tests-20261130T135147Z.txt`. Tests use scripted
+The latest implementation check passed **111 offline tests**; see
+`logs/setup/tunnel-tests-20261130T141424Z.txt`. Tests use scripted
 model/customer actions, mocked network/payment responses and ephemeral signing
 wallets. An owned-stock inquiry/acceptance test exercises the actual checkout
 implementation and exact signed-token delivery without procurement. These checks

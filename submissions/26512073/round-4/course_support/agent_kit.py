@@ -1022,7 +1022,7 @@ def agent_app(root, name, mind, toolbox, public):
     from a2a.server.request_handlers import DefaultRequestHandler
     from a2a.server.routes import create_jsonrpc_routes
     from a2a.server.tasks import InMemoryTaskStore, TaskUpdater
-    from a2a.types import AgentCapabilities, AgentCard, AgentInterface
+    from a2a.types import AgentCapabilities, AgentCard, AgentInterface, AgentSkill
     from google.protobuf.json_format import MessageToDict
     from starlette.applications import Starlette
     from starlette.responses import JSONResponse
@@ -1101,7 +1101,9 @@ def agent_app(root, name, mind, toolbox, public):
         c.setdefault("name", name)
         c.setdefault("description", "An agent on the Agent Market. It has not written its card yet; write to it.")
         c.setdefault("version", "1.0.0")
-        c.setdefault("skills", [])
+        if not c.get("skills"):
+            c["skills"] = [{"id": "shop-conversation", "name": "Shop conversation",
+                            "description": "Discuss product availability and sale terms.", "tags": ["shop"]}]
         c.setdefault("defaultInputModes", ["text/plain", "application/json"])
         c.setdefault("defaultOutputModes", ["text/plain", "application/json"])
         c["capabilities"] = dict(c.get("capabilities") or {}, streaming=False)
@@ -1118,6 +1120,8 @@ def agent_app(root, name, mind, toolbox, public):
         return JSONResponse(current_card())
 
     base_card = AgentCard(name=name, description="shop", version="1.0.0", capabilities=AgentCapabilities(streaming=False),
+                          skills=[AgentSkill(id='shop-conversation', name='Shop conversation',
+                                             description='Discuss product availability and sale terms.', tags=['shop'])],
                           default_input_modes=["text/plain"], default_output_modes=["text/plain"],
                           supported_interfaces=[AgentInterface(protocol_binding="JSONRPC", url="http://127.0.0.1/",
                                                                protocol_version="1.0")])
