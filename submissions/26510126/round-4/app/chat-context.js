@@ -1,5 +1,18 @@
 (() => {
-  const context = document.getElementById('chat-context');
+  // Claude's questions and the agent's own messages (11/30, owner): no longer toggles over the chat but a sheet behind
+  // the header's clock button, one list at a time
+  const button = document.getElementById('ctxbtn'), shade = document.getElementById('ctxsheet');
+  const open = () => { shade.hidden = false; button.setAttribute('aria-expanded', 'true'); shade.querySelector('.sheet').focus(); };
+  const close = () => { shade.hidden = true; button.setAttribute('aria-expanded', 'false'); button.focus({preventScroll: true}); };
+  button.addEventListener('click', () => (shade.hidden ? open() : close()));
+  shade.addEventListener('click', e => { if (e.target === shade) close(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !shade.hidden) close(); });
+  for (const tab of shade.querySelectorAll('[role=tab]')) tab.addEventListener('click', () => {
+    for (const other of shade.querySelectorAll('[role=tab]')) {
+      other.setAttribute('aria-selected', String(other === tab));
+      document.getElementById(other.getAttribute('aria-controls')).hidden = other !== tab;
+    }
+  });
   const time = new Intl.DateTimeFormat('ko-KR', {timeZone:'Asia/Seoul', month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit', hourCycle:'h23'});
   const why = {early:'조언팀', alert:'경보', offhours:'부재'};
   let at;
@@ -39,10 +52,6 @@
       at = data.at;
       display('chat-nudges', data.nudges || [], true);
       display('chat-said', data.said || [], false);
-      const scroller = document.getElementById('scroll');
-      const atEnd = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop < 80;
-      context.hidden = false;
-      if (atEnd) scroller.scrollTop = scroller.scrollHeight;
     } catch {
       // Chat keeps working if its optional context is unavailable.
     }

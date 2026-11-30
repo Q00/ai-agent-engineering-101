@@ -345,20 +345,21 @@ header.app-head{flex-wrap:wrap;row-gap:0;padding-bottom:0;border-bottom:1px soli
 .cards .t,.cards .preview,.cards .fulltext,.bcard .bh b,.bcard .what,.draft{overflow-wrap:anywhere}
 .cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr)}
 
-/* Chat context stays above the message scroller and folds away with the tabs while typing. */
-.chat-body{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}
-#chat-context{width:100%;max-width:760px;margin:0 auto;padding:0 16px}
-#chat-context>details{border-bottom:1px solid var(--line);min-width:0}
-#chat-context summary,.struct>summary{min-height:44px;align-content:center;cursor:pointer}
-#chat-context summary{font-weight:700;font-size:14px}
-#chat-context>details>div{max-height:24dvh;overflow:auto;padding:0 8px 8px}
-#chat-context article{padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+/* Chat context (11/30, owner): Claude's questions and the agent's own messages live in a sheet behind the header's clock
+   button on the chat page, not as toggles over the talk */
+.chat-body{display:grid;grid-template-rows:minmax(0,1fr);min-height:0}
+.head-actions{flex:none;display:flex;gap:8px;order:1}
+@media (min-width:900px){header.app-head .head-actions{grid-column:3;grid-row:1;justify-self:end;align-self:center}}
+.ctx-sheet .colchips{margin:12px 0 4px}
+#chat-context article{padding:10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+#chat-context article:first-child{border-top:0}
 #chat-context article p{white-space:pre-wrap;margin:4px 0}
+#chat-context .sub{margin:12px 0 0}
+.struct>summary{min-height:44px;align-content:center;cursor:pointer}
 .board-link{min-height:44px;margin-top:8px}
-@media (max-width:899px){body.typing #chat-context{display:none}}
 
 /* Inventory, wholesale and receipts */
-.chat-body>#scroll{grid-row:2}
+.chat-body>#scroll{grid-row:1}
 .shop-page h2,.shop-page h3,.shop-page h4{margin:0;line-height:1.35;overflow-wrap:anywhere}
 .shop-page h2{font-size:22px}
 .shop-page h3{font-size:16px;color:var(--text)}
