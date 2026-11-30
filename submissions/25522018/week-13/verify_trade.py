@@ -20,10 +20,19 @@ def verify(path: Path) -> dict:
         if r["seq"] != index or r["prev_hash"] != prev or digest(core) != r["record_hash"]:
             raise ValueError(f"record integrity failure at event {index}")
         prev = r["record_hash"]
-    if rows[0]["data"]["source"] != "synthetic-not-real-a2a":
+    negotiation = rows[0]["data"]
+    source = negotiation.get("source")
+    if source not in ("synthetic-not-real-a2a", "week07-local-a2a-replay"):
         raise ValueError("unexpected provenance")
     wrapper = rows[1]["data"]["wrapper"]
     validate_contract(wrapper)
+    if source == "week07-local-a2a-replay":
+        from week07_bridge import parse_week07, make_replay_contract
+        parsed = parse_week07(negotiation["source_excerpt"])
+        if parsed != negotiation.get("parsed") or wrapper["body"] != make_replay_contract(parsed):
+            raise ValueError("Week 07 A2A source does not match demo contract")
+        if rows[1]["data"].get("notice") != "New demo contract, not original Week 07/11 signed canonical wrapper":
+            raise ValueError("misleading Week 07 contract provenance")
     decision = route_payment(wrapper, rows[2]["data"]["mandate"])
     if decision != "auto" or rows[2]["data"]["decision"] != decision:
         raise ValueError("routing violation")

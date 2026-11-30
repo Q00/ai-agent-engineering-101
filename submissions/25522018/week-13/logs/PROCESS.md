@@ -19,3 +19,10 @@
 - Replace example negotiation and contract with actual Week 11/team-mini-app evidence before asserting full course lab completion.
 - Confirmation routing is tested, but no interactive human decision is recorded in the synthetic auto-approved sample.
 - HMAC uses public demonstration keys and does not establish third-party attribution or non-repudiation.
+
+## Supplemental replay from earlier local Week 07 A2A evidence (2026-12-01)
+- Input selected: observed Week 07 kit-seller negotiation of 1 lamp for 120 credits, source task ID preserved.
+- Implementation: `week07_bridge.py` parses and validates agreement data; constructs a NEW Week 13 demo contract (not falsely called the original Week 11 contract); uses unchanged mock routing, ledger, and receipt functions.
+- Tested: original 11 tests plus four supplemental tests = 15 passing locally in assistant's validation environment. A separately generated 12-event replay log passed `verify_trade.py`. User must rerun locally before pushing.
+- Rejected approach: copying the Week 07 `sig_seller` into the new HMAC or claiming that it was cryptographically verified. We have no validated public key or original Week 11 contract, so that would overstate evidence.
+- No human approval was simulated or claimed for this under-limit trusted demo; no live payment or transfer occurred.

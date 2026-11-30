@@ -57,3 +57,26 @@ py -3 .\verify_trade.py .\logs\my-local-run\trade.jsonl
 - `mock_payment.py`, `demo_trade.py`, `verify_trade.py`, `tests/`, `contract_schema.json`: published runnable code and explicit mandate.
 
 Official lesson: https://wpti.dev/ai-agent-engineering-101/week-13-en.html
+
+## Optional Week 07 local A2A negotiation replay (supplementary evidence)
+
+The `week07_bridge.py` adapter uses **recorded local A2A test output** from the student's Week 07 buyer interacting with the **course kit's rule-based seller**. It reads a recorded agreement for one lamp at 120 credits (seller initially asked 130; task ID is copied from the log). The included excerpt was transcribed from the user's existing Week 07 local test log. The script can also ingest the original log file.
+
+It constructs a **new Week 13 mock contract** derived from that local agreement, then independently exercises routing, mock payment, settlement, authentication tags, and refund using the existing Week 13 code. The output contains source excerpts and parsed agreement facts for replay. It does *not* modify the initial synthetic 4,200-credit sample.
+
+This is not an original Week 11 signed canonical contract, a continuous live Week 13 mini-app run, real payment, or independent verification of the Week 07 Ed25519 seller signature. The Week 13 demo HMACs are made with public, simulation-only keys. Therefore **this supplements but does not fully satisfy the course requirement to use the actual Week 11 team's unmodified contract**.
+
+```powershell
+py -3 .\week07_bridge.py --source .\logs\week07-lamp\local_a2a_excerpt.txt --output .\logs\week07-lamp\my-local-run
+py -3 .\verify_trade.py .\logs\week07-lamp\my-local-run\trade.jsonl
+py -3 -m unittest discover -s .\tests -v
+```
+
+Or provide the unmodified original local source log:
+
+```powershell
+py -3 .\week07_bridge.py --source "D:\ai-agent-engineering-101-q00\submissions\25522018\week-07\logs\buyer-under-test-buyer_deal-1.log" --output .\logs\week07-lamp\full-local-replay
+py -3 .\verify_trade.py .\logs\week07-lamp\full-local-replay\trade.jsonl
+```
+
+Existing evidence is never overwritten; choose a fresh output directory. Never commit private keys.
