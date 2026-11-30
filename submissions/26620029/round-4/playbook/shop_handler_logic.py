@@ -323,6 +323,9 @@ def _run(args, kit):
         hold[u["unit"]] = [now, who]
         hrs = f"{left:.0f}시간" if left is not None else "기한 없음"
         lines.append(f"{u.get('name', u['sku'])[:30]}: {u.get('grade')}등급, 남은 {hrs}{'' if fits or need is None else '(말씀하신 기간보다 짧음)'}, {price:,} 크레딧(정가 {listed:,})")
+        if price <= 0.55 * listed and (str(u.get("grade")).upper() == "C" or (left is not None and left < 24)):
+            # 11-30 22:00: a buyer got a C 쌈채소 at 1,684 and a B one at 5,762 in one chat and could not tell why (#53238)
+            lines[-1] += " (기한이 가깝거나 C등급이라 정리 가격으로 드리는 것입니다)"
         if re.search(r"\d\+*\s*등급", u.get("name", "")):   # 11-29 11:20: "1+등급란" in the name read as our grade; a buyer saw C and distrusted it
             lines[-1] += f" (상품명의 '{re.search(chr(92) + 'd' + chr(92) + '+*' + chr(92) + 's*등급', u['name']).group(0)}'은 생산자 품질 표시이고, 장터 등급(보관 상태)은 {u.get('grade')}입니다)"
         alt = [x for x in units if x["sku"] == u["sku"] and x["unit"] != u["unit"] and x["unit"] not in others and x.get("expires_at")

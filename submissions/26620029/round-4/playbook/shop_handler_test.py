@@ -297,4 +297,8 @@ def test(run, kit):
         rx = run({"text": q, "_sim": sx, "_now": now}, kit)
         assert rx.get("data") and rx["data"]["sku"] == "X", (q, rx)               # 11-30: tissue words reach the Kleenex rolls
         pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    sc = {"units": [{"unit": "z1", "sku": "Z", "name": "당일수확 쌈채소 모듬 1kg", "cost": 5000, "grade": "C", "expires_at": now + 6 * 3600}], "catalog": {"Z": 12900}}
+    rz = run({"text": "쌈채소 있어요?", "_sim": sc, "_now": now}, kit)
+    assert "정리 가격" in rz["reply"], rz                                         # 11-30: say why a C unit is so cheap
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     return {"tonight": r["reply"][:80], "weekend_price": r2["data"]["price"]}
