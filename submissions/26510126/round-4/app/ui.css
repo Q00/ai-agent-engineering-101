@@ -459,4 +459,5 @@ header.app-head{flex-wrap:wrap;row-gap:0;padding-bottom:0;border-bottom:1px soli
   width:max-content;max-width:calc(100% - 32px);margin:0;padding:12px 16px;
   background:var(--raised);color:var(--danger);box-shadow:var(--shadow-2);border:1px solid var(--line);border-radius:8px}
 
-#more-buy-history>summary{min-height:44px;align-content:center}
+/* every fold link on the shop screens is one 44 px tap row (11/30: only 이력 had it, so the two 재고 columns' links sat 12 px apart) */
+.shop-page details.more>summary{min-height:44px;align-content:center}
