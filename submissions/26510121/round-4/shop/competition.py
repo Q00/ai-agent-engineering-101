@@ -1,13 +1,15 @@
 """Verify observed competitor prices and wholesale charges for sale selection."""
 
 from collections import defaultdict
+import json
+from statistics import median_low
 
 
 PRICE_LOOKBACK = 86_400
 LEDGER_PAGE = 500
 
 
-def update_trade_evidence(fetch, cache, *, own_shop, now):
+def update_trade_evidence(fetch, cache, *, own_shop, now, page_budget=40):
     """Catch up from one public cursor, retaining only sale comparables and our supply receipts."""
     head = fetch("/api/ledger?after=-1")
     if (not isinstance(head, list) or not head or not isinstance(head[-1], dict)
@@ -20,7 +22,7 @@ def update_trade_evidence(fetch, cache, *, own_shop, now):
     cursor = cache.get("cursor", 0)
     sales = [row for row in cache.get("sales", ()) if row["ts"] >= now - PRICE_LOOKBACK]
     supply = list(cache.get("supply", ()))
-    for _ in range(40):
+    for _ in range(page_budget):
         if cursor == end:
             return {"shop": own_shop, "cursor": cursor, "sales": sales, "supply": supply}
         page = fetch(f"/api/ledger?after={cursor}")
@@ -77,9 +79,65 @@ def comparable_prices(ledger, shops, own_shop, now, sku):
             continue
         seen.add(seq)
         grades[grade].append((amount, seller, seq))
-    return {grade: {"grade": grade, "lowest": min(row[0] for row in rows), "sample": len(rows),
+    return {grade: {"grade": grade, "lowest": min(row[0] for row in rows), "median": median_low(row[0] for row in rows), "sample": len(rows),
                     "sellers": len({row[1] for row in rows}), "refs": sorted(row[2] for row in rows)}
             for grade, rows in grades.items() if len(rows) >= 3 and len({row[1] for row in rows}) >= 2}
+
+
+RETAIL_SNAPSHOT_SECONDS = 1800
+
+
+def market_retail_prices(market, rows, evidence, now):
+    """Start 5% below the recent median and retain a positive margin after fees."""
+    by_sku = defaultdict(list)
+    for row in rows:
+        if (isinstance(row, dict) and isinstance(row.get("sku"), str)
+                and isinstance(row.get("unit"), str) and type(row.get("list_price")) is int):
+            by_sku[row["sku"]].append(row)
+    prices = {}
+    for sku, units in by_sku.items():
+        benchmarks = evidence["benchmarks"].get(sku, {})
+        costs = verified_unit_costs(evidence["supply"], units, shop=evidence["shop"], sku=sku, now=now)
+        for unit in units:
+            ident, grade = unit["unit"], unit.get("grade")
+            median = benchmarks.get(grade)
+            if ident not in costs or median is None:
+                continue
+            cost = costs[ident]
+            ceiling = min(unit["list_price"] - 1, median)
+            price = None
+            if ceiling > 0 and market.net_sale(ceiling) > cost:
+                low, high = max(1, min(ceiling, median * 95 // 100)), ceiling
+                while low < high:
+                    middle = (low + high) // 2
+                    if market.net_sale(middle) > cost:
+                        high = middle
+                    else:
+                        low = middle + 1
+                price = low
+            prices[ident] = {"sku": sku, "grade": grade, "price": price, "cost": cost}
+    return prices
+
+
+def current_retail_prices(store, epoch, now, *, market=None, rows=()):
+    with store.connection() as db:
+        row = db.execute(
+            """SELECT body FROM observation WHERE epoch=? AND source='retail_prices'
+               AND recorded_at BETWEEN ? AND ? ORDER BY recorded_at DESC, rowid DESC LIMIT 1""",
+            (epoch, now - RETAIL_SNAPSHOT_SECONDS, now),
+        ).fetchone()
+        evidence = db.execute(
+            """SELECT body, recorded_at FROM observation WHERE epoch=? AND source='public_retail_evidence'
+               AND recorded_at <= ? ORDER BY recorded_at DESC, rowid DESC LIMIT 1""",
+            (epoch, now),
+        ).fetchone() if market is not None else None
+    prices = json.loads(row[0]) if row else {}
+    if evidence:
+        computed = market_retail_prices(market, rows, json.loads(evidence[0]), now)
+        if now - evidence[1] > RETAIL_SNAPSHOT_SECONDS:
+            computed = {unit: dict(terms, price=None) for unit, terms in computed.items() if unit not in prices}
+        prices.update(computed)
+    return prices
 
 
 def verified_unit_costs(ledger, inventory, *, shop, sku, now, extra_per_unit=0):

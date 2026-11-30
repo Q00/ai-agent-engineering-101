@@ -9,10 +9,10 @@ import sqlite3
 
 from .aftercare import ReturnEvidence, claim_warranty_refund, record_goodwill_checkout, refund_campaign_ready, return_plan
 from .campaign import campaign_post, campaign_terms, clearance_price, eligible_campaign_units, record_campaign_price, register_campaign_batch
-from .competition import comparable_prices, verified_unit_costs
+from .competition import comparable_prices, current_retail_prices, verified_unit_costs
 from .direct_checkout import (
     MULTI_ITEM, accepted_offer_id, explicitly_buys_at_price, prepare_offer, prior_shop_offer, process_accepted_offer,
-    requested_stock_sku,
+    requested_stock_sku, stock_price,
 )
 from .negotiation import Stock, Turn, negotiate
 from .opportunity import REQUEST_TTL, Shelf, public_opportunity_inputs, record_unfilled_request, shortlist, unfilled_requests
@@ -407,10 +407,12 @@ def local_campaign_availability(packet):
     units = [row for row in inventory.get("units", ()) if isinstance(row, dict) and isinstance(row.get("unit"), str)]
     store = prepare_store()
     active = campaign_terms(store, packet["epoch"], [row["sku"] for row in units if isinstance(row.get("sku"), str)], now)
-    prices = {row["unit"]: term["price"] for row in units if (term := active.get(row.get("sku")))
-              and row["unit"] in term.get("unit_ids", ())
-              and (not term.get("comparison") or row.get("grade") == term["comparison"]["grade"])}
-    reserved = store.reserved_units(tuple(row["unit"] for row in units)) if units else ()
+    market = Market(**packet["market"]) if "market" in packet else None
+    retail = current_retail_prices(store, packet["epoch"], now, market=market, rows=units)
+    prices = {row["unit"]: stock_price(row, active.get(row.get("sku")), retail)[0] for row in units
+              if type(row.get("list_price")) is int and type(row.get("cost")) is int}
+    reserved = set(store.reserved_units(tuple(row["unit"] for row in units))) if units else set()
+    reserved.update(unit for unit, price in prices.items() if price is None)
     return availability_reply(inventory, packet["text"], now, reserved_units=reserved, unit_prices=prices)
 
 
@@ -576,6 +578,9 @@ def local_stock_a2a(request, sign):
         return {"defer": True}
     proposal = local_direct_offer(dict(packet, sku=sku))
     offer = proposal.get("data")
+    if not offer:
+        return {"reply": "이 상품은 지금 결제 가능한 가격을 확인하지 못했습니다. 다른 상품이나 등급을 확인해 드릴 수 있습니다.",
+                "state": "input_required"}
     if prior is None and offer and explicitly_buys_at_price(text, offer):
         checkout = local_direct_accept(dict(packet, data=None, text=text, prior_offer_id=offer["offer_id"],
                                             offer_terms=offer, shop=request["shop"], shop_url=request["shop_url"]), sign)

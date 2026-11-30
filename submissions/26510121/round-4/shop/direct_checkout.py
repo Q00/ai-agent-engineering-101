@@ -6,6 +6,7 @@ import sqlite3
 from unicodedata import normalize
 
 from .campaign import campaign_terms
+from .competition import current_retail_prices
 from .store import Conflict, busy_error, json_text
 
 
@@ -138,15 +139,18 @@ def _inventory(inventory, observed_at, now, sku):
     return tuple(sorted(rows.values(), key=lambda row: (row.get("expires_at") is None, row.get("expires_at") or 0, row["unit"])))
 
 
-def _price(row, campaign):
+def stock_price(row, campaign, retail):
+    """Use a price only for the certified unit and grade to which it applies."""
     if (campaign and row["unit"] in campaign.get("unit_ids", ())
             and (not campaign.get("comparison") or row["grade"] == campaign["comparison"]["grade"])):
-        return campaign["price"], campaign.get("event_ref")
-    return row["list_price"], None
-
-
-def _landed_cost(row, campaign, promotion):
-    return max(row["cost"], campaign.get("unit_costs", {}).get(row["unit"], row["cost"])) if promotion else row["cost"]
+        cost = max(row["cost"], campaign.get("unit_costs", {}).get(row["unit"], row["cost"]))
+        return campaign["price"], campaign["event_ref"], cost
+    terms = retail.get(row["unit"])
+    if terms and terms["sku"] == row["sku"] and terms["grade"] == row["grade"]:
+        price = terms["price"]
+        if price is None or 0 < price < row["list_price"]:
+            return price, "retail", max(row["cost"], terms["cost"])
+    return row["list_price"], None, row["cost"]
 
 
 def prepare_offer(store, market, *, inventory, observed_at, now, session, sku, grade=None, budget=None):
@@ -157,24 +161,30 @@ def prepare_offer(store, market, *, inventory, observed_at, now, session, sku, g
     rows = _inventory(inventory, observed_at, now, sku)
     reserved = set(store.reserved_units(tuple(row["unit"] for row in rows)))
     campaign = campaign_terms(store, market.epoch, [sku], now).get(sku)
+    retail = current_retail_prices(store, market.epoch, now, market=market, rows=rows)
     candidates = []
     for row in rows:
-        price, promotion = _price(row, campaign)
-        if (row["unit"] not in reserved and grade in {None, row["grade"]}
-                and market.net_sale(price) > _landed_cost(row, campaign, promotion)
+        price, promotion, cost = stock_price(row, campaign, retail)
+        if (price is not None and row["unit"] not in reserved and grade in {None, row["grade"]}
+                and market.net_sale(price) > cost
                 and (budget is None or type(budget) is int and price <= budget)):
-            candidates.append((price, row, promotion))
+            candidates.append((price, row, promotion, cost))
     if not candidates:
         return None
-    price, first, promotion = min(candidates, key=lambda candidate: candidate[0])
-    deadline = min(now + OFFER_SECONDS, market.closes_at, campaign["valid_until"] if promotion else market.closes_at)
+    price, first, promotion, _ = min(candidates, key=lambda candidate: candidate[0])
+    campaign_end = campaign["valid_until"] if promotion not in (None, "retail") else market.closes_at
+    deadline = min(now + OFFER_SECONDS, market.closes_at, campaign_end)
     expiry = first.get("expires_at")
     if expiry is not None:
         deadline = min(deadline, int(expiry))
     if deadline <= now:
         return None
-    offer = {"session": session, "sku": sku, "price": price, "grade": first["grade"], "valid_until": deadline,
+    offer = {"session": session, "sku": sku, "name": first.get("name") or sku, "price": price,
+             "grade": first["grade"], "valid_until": deadline,
              "expires_at": expiry, "promotion": promotion}
+    if promotion == "retail":
+        offer["retail_costs"] = {row["unit"]: cost for quoted, row, kind, cost in candidates
+                                 if (quoted, kind, row["grade"]) == (price, promotion, first["grade"])}
     key = sha256(json_text((market.epoch, now, offer)).encode("utf-8")).hexdigest()[:24]
     store.observe(market.epoch, "direct_offer", key, now, now, offer)
     return {"type": "shop_offer", "offer_id": key, "sku": sku, "name": first.get("name") or sku,
@@ -199,10 +209,16 @@ def process_accepted_offer(store, market, *, inventory, observed_at, now, sessio
     period = campaign_terms(store, market.epoch, [offer["sku"]], now).get(offer["sku"])
     matching = {}
     for row in rows:
-        price, promotion = _price(row, period)
+        if offer["promotion"] == "retail":
+            cost_at_quote = offer.get("retail_costs", {}).get(row["unit"])
+            if cost_at_quote is None:
+                continue
+            price, promotion, cost = offer["price"], "retail", max(row["cost"], cost_at_quote)
+        else:
+            price, promotion, cost = stock_price(row, period, {})
         expiry = row.get("expires_at")
         if (row["grade"] == offer["grade"] and (price, promotion) == (offer["price"], offer["promotion"])
-                and market.net_sale(price) > _landed_cost(row, period, promotion) and (offer["expires_at"] is None or
+                and market.net_sale(price) > cost and (offer["expires_at"] is None or
                     expiry is not None and expiry >= offer["expires_at"])):
             matching[row["unit"]] = row
     try:
