@@ -67,6 +67,11 @@ class AnalystMind(kit.Mind):
         batch=batch_status(self.root,now=now)
         if batch.get('status') in ('awaiting_sales_review','waiting_for_sales'):
             return {'status':batch['status'],'batch':batch}
+        # 'blocked' means the stock observation is momentarily stale or unreconciled (it is
+        # refreshed every few minutes). Planning then tells Opus there are no free slots and
+        # locks in an empty plan for an hour, so wait for the next cycle without spending a call.
+        if batch.get('enabled') and batch.get('status')=='blocked':
+            return {'status':'waiting_for_verified_stock','reason':batch.get('reason')}
         state=read(self.path,{}) if not self.path.exists() else read(self.path)
         if not isinstance(state,dict): raise ValueError('Analyst state unreadable; preserve it')
         if now<state.get('next_at',0) and state.get('revision')==REVISION: return {'status':'scheduled','next_at':state['next_at']}

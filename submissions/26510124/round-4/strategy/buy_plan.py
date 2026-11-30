@@ -5,7 +5,7 @@ from strategy.reactive import read
 INTERVAL = 3600
 TTL = 7200
 MAX_BUDGET = 150000
-REVISION = 9
+REVISION = 10
 PLAN_UNAVAILABLE = 'Inventory blocked: no current validated Opus plan'
 PLAN_TARGET_DENIED = 'Inventory blocked: SKU/quantity outside Opus plan'
 PROFIT_REJECTION = 'Expected profit below 5 percent after fees and planned storage'

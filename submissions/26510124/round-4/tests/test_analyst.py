@@ -144,6 +144,17 @@ class AnalystTests(unittest.TestCase):
         self.assertEqual(prompt['budget'],141980)
         self.assertEqual(len(prompt['inputs']),3)
 
+    def test_blocked_stock_observation_waits_without_calling_the_model_or_saving_a_plan(self):
+        analyst=self.owner.minds['analyst']
+        analyst.model.complete=lambda *a,**k:self.fail('No model call while stock is unverified')
+        blocked={'enabled':True,'mode':'held-skus','status':'blocked','remaining_units':0,'reason':'매입 기록 확인 필요'}
+        plan=self.root/'.local/buy-plan.json';state=self.root/'.local/analyst-state.json'
+        before=[f.read_bytes() if f.exists() else None for f in (plan,state)]
+        with patch('analyst_agent.time.time',return_value=20000), \
+             patch('strategy.validation_batch.status',return_value=blocked):
+            self.assertEqual(analyst.work()['status'],'waiting_for_verified_stock')
+        self.assertEqual(before,[f.read_bytes() if f.exists() else None for f in (plan,state)])
+
     def test_invalid_model_plan_preserves_previous_plan_and_retry_is_bounded(self):
         analyst=self.owner.minds['analyst'];data=startup(20000)
         analyst.model.outputs=[json.dumps({'thought':'bad','action':'write_note',
