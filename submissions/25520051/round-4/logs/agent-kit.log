@@ -6106,3 +6106,14 @@
 17:52:37 [mind] answer_buyer | 주인 지시에 따라 다른 조회 없이 answer_buyer를 인자 없이 한 번 호출합니다.
 17:52:45 [mind] post_stock | answer_buyer 결과가 none이므로 지시에 따라 post_stock을 한 번 호출합니다.
 17:52:48 [mind] sleeps 600 s: 다음 운영 주기를 기다립니다.
+17:59:14 [mind] post_clearance | 주인이 임박 특가 게시를 지시했습니다. post_clearance를 한 번 호출하고 결과와 관계없이 바로 잠들겠습니다.
+17:59:16 [mind] sleeps 600 s: 임박 특가 게시 완료 후 다음 운영 점검까지 대기
+18:00:51 [mind] post_stock | 가게 주인의 지시에 따라 다른 조회 없이 post_stock을 한 번 호출합니다.
+18:00:54 [mind] sleeps 30 s: 상품 게시 후 안내된 30초 대기
+18:01:33 [mind] top_sellers | 운영 지침에 따라 먼저 재입고 창 상태와 최근 판매 기반 후보를 확인하겠습니다.
+18:01:42 [mind] post_stock | 최근 판매 후보는 반환됐지만 재고 상황에 따라 매입 items가 비어 있어 이번에는 구매하지 않겠습니다. 다음으로 실제 재고·가격 기준 상품 안내 글을 갱신하겠습니다.
+18:01:45 [mind] sleeps 600 s: 다음 운영 주기까지 대기
+18:02:59 [mind] top_sellers | 주인 지시에 따라 다른 조회 없이 top_sellers를 확인하고, 결과가 있으면 그대로 매입한 뒤 잠들겠습니다.
+18:03:01 [mind] sleeps 600 s: 재입고 후보가 없어 주인 지시에 따라 대기합니다.
+18:07:53 [mind] post_stock | 주인 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 실행하겠습니다. 결과가 429여도 재호출하지 않고, 다음 차례에 잠들겠습니다.
+18:07:54 [mind] sleeps 600 s: post_stock 완료 후 주인 지시에 따라 대기
