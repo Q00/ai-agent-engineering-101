@@ -46,3 +46,10 @@ Aquarium 임시 경로 `C:\Users\Aquarium\AppData\Local\Temp\approved-forge-foll
 
 - `approved_forge_market.py`는 공식 `/api/restock`에서 Shop이 읽는 `restock-status.json` 형식으로 필요한 필드만 원자적으로 갱신한다. 열린 창, 오래된 응답, 형식 오류, 시간초과를 유휴로 인정하지 않는다. 단일 단위 시험 통과; Aquarium에서 공식 응답의 `open`, `now`, `opens_at` 타입과 시각 신선도를 읽기 전용으로 확인했다.
 - 공식 응답만으로는 Shop과 브로커 사이의 마지막 경합을 막지 못한다. 상설 작업자의 게시 임계구역을 Shop A2A 접수와 공유하도록 연결하고, 별도 복제 작업 SID에서 ACL과 경합을 한 흐름으로 검증하기 전에는 ② 쓰기 잠금을 풀지 않는다.
+
+## 승인 발행 범위 축소
+
+- 승인 발행은 계속 `supply_batch` v1만 허용한다. 브로커는 Shop과 같은 권한 파서로 승인 저장 시와 소비 시의 정확한 `permission.yml`을 읽고 `handles: [a2a]`를 거부한다. 기존 판매 도구공방 배포 경로는 변경하지 않았다. 비A2A 발행에는 새 공용 잠금을 추가하지 않았다.
+- Aquarium 임시 준비본 `phase2-e36c3ec4d6e7481ab86cf866e1b5b395`에서 `Check` **12/12**: SHA가 올바르지만 A2A 권한이 있는 후보 1건 거부. 신규 A2A 실행 중 `supply_batch` 포인터를 게시한 합성 1건에서 `sales_handler` v78 선응답과 발급 결과가 기준과 일치했다. v78 300턴 재생도 일치했다.
+- `check-approved-forge-acl.ps1` 별도 시험 통과: 두 복제 `LOCAL SERVICE` 작업 SID로 Shop의 승인·스위치·포인터 읽기, 드롭 생성 및 보호 파일 쓰기 거부, 작업자의 드롭 읽기·스위치 쓰기 거부·게시 쓰기를 확인했다. 이 시험은 상설 작업자 설치나 운영 ACL 변경이 아니다.
+- ② `Apply/Rollback`과 운영 스위치는 여전히 미제공이다. 복제 ACL을 실제 브로커 작업자 설치·제거 스크립트와 기존 샌드박스 연결에 반영한 뒤 설치 왕복을 검증해야 한다.
