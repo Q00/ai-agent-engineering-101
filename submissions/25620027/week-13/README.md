@@ -11,6 +11,7 @@ python3 verify.py
 - 필요 환경: Python 3.9 이상, Node.js 18 이상. 둘 다 표준 라이브러리만 씁니다(설치할 것 없음).
 - 하는 일: ⓪ 운영 미니앱 실제 호출 기록의 반환 계약 = 제출 계약인지 대조. ① 제출 로그 `logs/*.jsonl`을 읽기 전용으로 열어 계약 파일·협상 기록 해시, 계약 해시·당사자 auth_tag(JS 결과를 Python으로 재계산), 라우팅, 장부 합계, 이벤트 HMAC, 환불 상태, 두 번째 환불 거절을 확인합니다. ② 임시 폴더의 깨끗한 모의 원장에서 거래→환불을 다시 실행해 제출 로그와 **바이트 단위로 같은지** 비교하고 같은 검사를 한 번 더 합니다.
 - 기대 결과: 모든 줄 `PASS`, 마지막 줄 `RESULT: ALL PASS`, 종료 코드 0. 실제 실행 출력은 `replay-output.txt`.
+- 추가 시험(출력은 `logs/`에 저장): `python3 extra_checks.py confirm-no` · `confirm-yes` · `tamper`. 한도를 넘는 **시험용 계약**(12,000 credits, 실제 거래 아님)에서 사람 확인 n → 정산 없이 중단(`logs/confirm-no.txt`), y → 정산·합 0(`logs/confirm-yes.txt`). 제출 로그 사본의 수수료를 86→85로 바꾸면 FAIL 4건으로 검출(`logs/tamper.txt`). 첫 변조 시험에서는 verify가 예외로 중단돼(`logs/tamper-1-verify-crash.txt`) 고친 뒤 다시 돌렸습니다.
 - 계약만 다시 만들기: `node app/make_contract_cli.js negotiation-market.json` (제출된 `contracts/ctr-49ad492cd4a4159c.json`과 같은 내용이 나옵니다).
 
 ## 다섯 걸음 (logs/transaction.jsonl)
@@ -63,6 +64,7 @@ python3 verify.py
 | `logs/refund.jsonl` | **제출물 2** — 환불 입력, 원 3행+반대 3행, 상태 전이, 환불 이벤트, 검산, 두 번째 환불 거절 |
 | `logs/ledger.jsonl` | append-only 원장 9행 |
 | `replay-output.txt` | `verify.py` 실제 실행 출력 |
+| `extra_checks.py`, `logs/confirm-no.txt`, `logs/confirm-yes.txt`, `logs/tamper.txt`, `logs/tamper-1-verify-crash.txt` | 사람 확인 n·y와 변조 검출 시험, 그 실행 출력(첫 변조 시험의 실패 출력 포함) |
 | `RECORDER.md` | LLM 사용 기록 |
 | `history/` | 이전 판 로그 보존(v1 예시 계란 거래, v2 중복 환불 보완, v3 검산 문장·사람 확인 경로 추가 전) |
 
