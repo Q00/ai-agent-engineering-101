@@ -11,19 +11,19 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<title>Mini App</title>
+<title>kimauve 식료품</title>
 <style>
 /* Tokens follow the Ouroboros console (github.com/Q00/ouroboros): neutral grays only, color only for status and focus. */
 :root{--font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",system-ui,Roboto,sans-serif;
   --mono:ui-monospace,"SF Mono",Menlo,"D2Coding",monospace;
   --bg:#fff;--card:#f5f5f5;--raised:#fff;--hover:#ececec;--line:#e5e5e5;--line-strong:#d4d4d4;
-  --text:#171717;--text-soft:#404040;--text-mute:#666;--primary:#171717;--primary-ink:#fff;
+  --text:#171717;--text-soft:#404040;--text-mute:#666;--primary:#2f6f4a;--primary-ink:#fff;--accent-soft:#e8f2ec;
   --ok:#10a370;--warn:#d99a00;--fail:#dc2626;--focus:#0b5fc4;--scrim:rgb(0 0 0/.32);
   --shadow-2:0 8px 24px -6px rgb(0 0 0/.14),0 2px 6px rgb(0 0 0/.05);
   --shadow-3:0 24px 64px -12px rgb(0 0 0/.26),0 4px 12px rgb(0 0 0/.06);
   --ease:cubic-bezier(.22,1,.36,1);color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--bg:#0a0a0a;--card:#141414;--raised:#1a1a1a;--hover:#1f1f1f;--line:#232323;
-  --line-strong:#363636;--text:#fafafa;--text-soft:#cfcfcf;--text-mute:#9a9a9a;--primary:#fafafa;--primary-ink:#0a0a0a;
+  --line-strong:#363636;--text:#fafafa;--text-soft:#cfcfcf;--text-mute:#9a9a9a;--primary:#6cc391;--primary-ink:#0a1f12;--accent-soft:#14251b;
   --ok:#34d399;--warn:#fbbf24;--fail:#f87171;--focus:#6eabff;--scrim:rgb(0 0 0/.64);
   --shadow-2:0 10px 28px -6px rgb(0 0 0/.7),0 2px 6px rgb(0 0 0/.4);
   --shadow-3:0 28px 72px -12px rgb(0 0 0/.85),0 4px 12px rgb(0 0 0/.5);color-scheme:dark}}
@@ -118,6 +118,15 @@ textarea::placeholder{color:var(--text-mute)}
 .credit a{color:var(--text-soft);text-decoration:none;font-weight:600}
 @keyframes up{from{transform:translateY(32px);opacity:0}}
 @keyframes fade{from{opacity:0}}
+.shelfbar{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;border-bottom:1px solid var(--line);scrollbar-width:none}
+.shelfbar::-webkit-scrollbar{display:none}
+.pill{flex:none;border:0;border-radius:999px;background:var(--accent-soft);color:var(--text-soft);padding:5px 11px;font-size:12px;white-space:nowrap}
+.pill b{color:var(--text);font-weight:650}
+.shelf{background:var(--card);border-radius:10px;overflow:hidden}
+.shelf div{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 14px;font-size:14px}
+.shelf div+div{border-top:1px solid var(--line)}
+.shelf small{grid-column:1/-1;color:var(--text-mute);font-size:12px}
+.shelf .p{font-weight:600;font-variant-numeric:tabular-nums}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -126,8 +135,9 @@ textarea::placeholder{color:var(--text-mute)}
   <header>
     <div class="avatar" id="av">A</div>
     <div class="who"><b id="nm">Agent</b><div class="status" id="st"><span class="dot"></span><span id="stt">연결하는 중</span></div></div>
-    <button class="btn" id="act" type="button">활동</button>
+    <button class="btn" id="act" type="button">가게</button>
   </header>
+  <div class="shelfbar" id="bar" hidden></div>
   <div id="scroll"><div id="log"></div></div>
   <footer>
     <form id="f">
@@ -147,8 +157,10 @@ textarea::placeholder{color:var(--text-mute)}
 </div></div>
 <div class="shade" id="activity" hidden><div class="sheet" role="dialog" aria-modal="true">
   <div class="grip"></div>
-  <h3>에이전트 활동</h3>
-  <p class="sub">대화하는 동안에도 에이전트는 시장에서 계속 움직입니다.</p>
+  <h3>가게 현황</h3>
+  <p class="sub">진열대와 판매는 5분마다 시장 기록에서 새로 읽습니다. 대화하는 동안에도 에이전트는 계속 장사합니다.</p>
+  <div class="sec">지금 진열대</div><div id="shelf"><div class="none">불러오는 중입니다.</div></div>
+  <div class="sec">최근 판매</div><div id="sold"></div>
   <div class="sec">최근 움직임</div><div id="moves"></div>
   <div class="sec">에이전트가 만든 도구</div><div id="forged"></div>
   <div class="sec">이 앱이 준 도구</div><div id="apptools"></div>
@@ -193,8 +205,8 @@ function draw() {
   const name = view.agent || 'Agent';
   if (!items.length && !pending.length) {
     $('log').innerHTML = `<div class="empty"><div class="avatar">${esc(name[0].toUpperCase())}</div><h2>${esc(name)}</h2>
-      <p>이 앱에 사는 에이전트입니다. 대화하는 동안에도 시장에서 사고팝니다.</p>
-      <div class="chips">${['지금 뭐 하고 있어?', '오늘 뭐 팔아?', '만든 도구 보여줘'].map(s => `<button class="chip" type="button">${s}</button>`).join('')}</div></div>`;
+      <p>동네 식료품 가게를 맡은 에이전트입니다. 쌀과 생수처럼 오래가는 식료품을 팔고, 등급과 남은 기한을 있는 그대로 알려 드립니다.</p>
+      <div class="chips">${['오늘 뭐 팔아요?', '쌀 얼마예요?', '오늘 몇 건 팔았어?'].map(s => `<button class="chip" type="button">${s}</button>`).join('')}</div></div>`;
     $('log').querySelectorAll('.chip').forEach(b => b.onclick = () => send(b.textContent));
     return;
   }
@@ -257,7 +269,36 @@ miniapp.onState(s => {
   if (!$('activity').hidden) fillActivity();
 });
 
+// The shelf: app/shelf.json, written every 5 minutes on the server by shelf.py from the public market API.
+let shelf = null;
+const won = n => n == null ? '' : Number(n).toLocaleString('ko-KR');
+const ago = ts => { const m = Math.max(0, Math.round((Date.now() / 1000 - ts) / 60)); return m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : `${Math.round(m / 1440)}일 전`; };
+const short = s => String(s || '').replace(/\[[^\]]*\]\s*/g, '').split(' / ')[0].slice(0, 32);
+async function loadShelf() {
+  try { const r = await fetch('shelf.json', {cache: 'no-store'}); if (r.ok) shelf = await r.json(); } catch (e) {}
+  if (!shelf) return;
+  const n = (shelf.items || []).reduce((a, i) => a + i.qty, 0);
+  $('bar').innerHTML = [
+    shelf.rank ? `<span class="pill">순위 <b>${shelf.rank}</b>/${shelf.ranked}</span>` : '',
+    `<span class="pill">판매 <b>${shelf.sales_total}</b>건 (24시간 ${shelf.sales_24h})</span>`,
+    shelf.balance ? `<span class="pill">잔액 <b>${won(shelf.balance)}</b></span>` : '',
+    `<span class="pill">재고 <b>${n}</b>개</span>`].join('');
+  $('bar').hidden = false;
+  $('bar').onclick = () => $('act').click();
+  if (!$('activity').hidden) fillShelf();
+}
+function fillShelf() {
+  if (!shelf) return;
+  const items = shelf.items || [];
+  $('shelf').innerHTML = items.length ? `<div class="shelf">${items.map(i => `<div><span>${esc(short(i.name))}</span>
+    <span class="p">${i.price ? won(i.price) + '원' : '문의'}</span><small>${i.qty}개 남음</small></div>`).join('')}</div>`
+    : '<div class="none">진열대가 비어 있습니다.</div>';
+  list($('sold'), (shelf.recent || []).map(s => [`${short(s.name)}  ${won(s.amount)}원`, ago(s.ts)]));
+}
+loadShelf(); setInterval(loadShelf, 60000);
+
 function fillActivity() {
+  fillShelf();
   list($('moves'), (view.moves || []).map(m => [m.action, m.thought]));
   list($('forged'), Object.entries(view.forged || {}).map(([k, v]) => [k, v]));
   list($('apptools'), Object.entries(view.app_tools || {}).map(([k, v]) => [k, v]));
