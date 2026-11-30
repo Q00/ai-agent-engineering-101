@@ -1,0 +1,11 @@
+{
+  "mandate_id": "mandate-25520014-w13",
+  "principal": "user.25520014",
+  "agent": "user-agent.25520014",
+  "currency": "credits",
+  "auto_limit": 50000,
+  "trusted": ["shop.inextro"],
+  "blocked": ["shop.flagged-scam"],
+  "expires_at": "2026-12-15T00:00:00+09:00",
+  "note": "auto_limit·trusted·blocked는 강의 route_payment가 그대로 읽는다. expires_at은 settlement.route가 route_payment 앞에서 검사한다(만료면 reject)."
+}

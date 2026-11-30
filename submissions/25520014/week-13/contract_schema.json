@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "meshkit.transaction-contract/v1 (wrapper, as used in submissions/25520014/week-13)",
+  "description": "레포에 meshkit 패키지가 없어 week-13.html mock_payment.py가 읽는 필드에 맞춰 적었다. hash = sha256(canonical(body)), canonical = json.dumps(sort_keys=True, separators=(',', ':'), ensure_ascii=False).",
+  "type": "object",
+  "required": ["body", "hash", "auth_tags"],
+  "properties": {
+    "hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "auth_tags": {
+      "type": "object",
+      "required": ["buyer", "seller"],
+      "properties": {
+        "buyer": {"type": "string", "description": "HMAC-SHA256(buyer demo key, canonical(body))"},
+        "seller": {"type": "string", "description": "HMAC-SHA256(seller demo key, canonical(body))"}
+      }
+    },
+    "body": {
+      "type": "object",
+      "required": ["schema", "contract_id", "created_at", "parties", "offer", "terms", "agreement_hash"],
+      "properties": {
+        "schema": {"const": "meshkit.transaction-contract/v1"},
+        "contract_id": {"type": "string", "description": "장부의 txn_id로도 쓴다"},
+        "created_at": {"type": "string", "format": "date-time"},
+        "parties": {
+          "type": "object",
+          "required": ["buyer", "seller"],
+          "properties": {"buyer": {"type": "string"}, "seller": {"type": "string"}}
+        },
+        "offer": {
+          "type": "object",
+          "required": ["item", "qty", "unit_price", "total", "currency"],
+          "properties": {
+            "item": {"type": "string"},
+            "qty": {"type": "integer", "minimum": 1},
+            "unit_price": {"type": "integer", "minimum": 1},
+            "total": {"type": "integer", "description": "qty * unit_price, 라우팅·정산 금액"},
+            "currency": {"const": "credits"}
+          }
+        },
+        "terms": {
+          "type": "object",
+          "properties": {
+            "refund_window_hours": {"type": "integer"},
+            "delivery": {"type": "string"}
+          }
+        },
+        "agreement_hash": {"type": "string", "description": "sha256(canonical(협상 합의문))"}
+      }
+    }
+  }
+}
