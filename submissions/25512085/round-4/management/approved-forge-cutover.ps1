@@ -25,6 +25,7 @@ $kitFile="$kit\agent_kit.py"
 $module="$kit\approved_forge.py"
 $manifest=Get-Content -LiteralPath "$stage\manifest.json" -Raw | ConvertFrom-Json
 $baseline='95CF7ADEF0631D2B855E1A429AC529BE4509477A2D4FA8311DA2D2ADF0646D91'
+$disabledBaseline='96C43D6B009A59DE4284528BCD00BF255164261523906F6A1F15A5E817301581'
 function Hash($p){ (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash }
 function RequireHash($p,$expected){
     if((Hash $p) -ne $expected){throw "File fingerprint changed: $p"}
@@ -33,14 +34,28 @@ foreach($p in $manifest.PSObject.Properties){
     if($p.Name -notmatch '^[A-Za-z0-9_.-]+$'){throw 'Bad manifest filename'}
     RequireHash "$stage\$($p.Name)" $p.Value
 }
-RequireHash "$stage\agent_kit.before.py" $baseline
+$beforeHash=Hash "$stage\agent_kit.before.py"
+$phase2=$beforeHash -eq $disabledBaseline
+if(-not $phase2){RequireHash "$stage\agent_kit.before.py" $baseline}
+if($phase2 -and $Mode -ne 'Check'){throw 'Phase 2 writes remain locked: worker and idle/ACL handoff not accepted'}
 
 if($Mode -eq 'Check'){
     if($isClone){throw 'Check requires the real runtime (it only uses disposable fixtures)'}
-    RequireHash $kitFile $baseline
-    & "$a\client-app\runtime\python.exe" -I -B -X utf8 -c "import runpy,sys; p=sys.argv.pop(1);sys.path.insert(0,p);runpy.run_path(p+'/verify_approved_forge.py',run_name='__main__')" `
-        $stage --kit-dir $kit --supply "$stage\supply_batch" --supply-stock "$project\tools\supply_stock\logic.py"
-    if($LASTEXITCODE -ne 0){throw 'Acceptance failed'}
+    RequireHash $kitFile $beforeHash
+    $verifyArgs=@($stage,'--kit-dir',$kit,'--supply',"$stage\supply_batch",
+        '--supply-stock',"$project\tools\supply_stock\logic.py")
+    $previousKernelStage=$env:AQ_APPROVED_FORGE_KERNEL_STAGE
+    try{
+        if($phase2){
+            $verifyArgs+=@('--sales-project',$project,'--sales-fixtures',"$a\tool-forge\isolation\runtime")
+            $env:AQ_APPROVED_FORGE_KERNEL_STAGE=$stage
+        }
+        & "$a\client-app\runtime\python.exe" -I -B -X utf8 -c "import runpy,sys; p=sys.argv.pop(1);sys.path.insert(0,p);runpy.run_path(p+'/verify_approved_forge.py',run_name='__main__')" @verifyArgs
+        if($LASTEXITCODE -ne 0){throw 'Acceptance failed'}
+        RequireHash $kitFile $beforeHash
+    }finally{
+        $env:AQ_APPROVED_FORGE_KERNEL_STAGE=$previousKernelStage
+    }
     'Check passed; no production files or bytecode changed'
     return
 }

@@ -35,3 +35,9 @@ Aquarium 임시 경로 `C:\Users\Aquarium\AppData\Local\Temp\approved-forge-foll
 - 합성 복제본 명령만 제공한다: `python approved_forge_control.py --clone <복제본> enable`, `... disable`, `... rollback-pointer <request_id> <expected_bundle>`. 복원은 명시적으로 꺼진 상태에서 성공 기록과 현재 포인터가 일치하고 그 이전 상태가 부재였을 때만 허용한다. 버전 바이트와 원본 로그를 보존한다.
 - Aquarium 임시 검증 `approved-forge-switch-check-8607b286155140a390f6ef71963aa6f7` **10/10**. AppContainer `supply_batch` **9/9**, 실제 송금 **0**. 스위치 끈 상태의 승인·소비 거절, 유휴가 복구돼도 끈 동안 포인터 미게시, 다시 켠 복제본에서 1회 발행, 꺼야 복원 가능한지 확인했다. 운영 파일에는 적용하지 않았다.
 - 운영 ② **미준비**: 새 운영 SHA에서 시작하는 설치본, 상설 브로커와 Shop의 최종 유휴 인계·교차 ACL 검증, 실제 `sales_handler` v77 동등 300턴 재생이 남았다. 이 버전의 A2A 모의 검증은 기존 v74 합성 응답을 사용했다. 이전 Apply/Rollback은 최초 비활성 설치용이며 현재 설치본에 재사용하지 않는다. 활성화용 운영 명령은 발급하지 않는다.
+
+## 현 설치본 기준 Check
+
+- Aquarium 임시 준비본 `phase2-2c302aba2e5d4a2d873379c74f1b950d`의 `cutover.ps1 -Mode Check`: **11/11**. ① 설치본 SHA `96c43d6b…`을 기준으로 후보를 만들었다. 운영 레지스트리의 `sales_handler` v78(소스 `7935f5f9…`)을 읽기 전용으로 고정하고, 합성 문의 300턴에 대해 실제 핸들러의 선응답·아티팩트·발급 페이로드가 기준/후보에서 일치했다. 모의 서명 200회, 실제 송금 0건. AppContainer `supply_batch` 9/9. 실 고객 문의나 실제 토큰으로 시험하지 않았다.
+- 컷오버 직전에 `Check`를 다시 실행한다. 키트 SHA를 전후 확인하고, 300턴 비교 전후 활성 판매 핸들러의 스냅샷과 레지스트리 지문을 다시 확인한다. 시험 도중 바뀌면 실패로 처리한다.
+- 이 결과는 Shop 측 유휴 판정과 복제 브로커 왕복을 검증했지만, 상설 작업자 설치, 공식 입고창 상태 공급, 신규 A2A 접수와 포인터 게시 사이 동시성 제어, 운영 동등 ACL 교차 실행은 검증하지 않았다. ② `Apply/Rollback`은 차단하고 운영 스위치 명령은 제공하지 않는다.

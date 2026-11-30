@@ -6,6 +6,7 @@ import shutil
 import sys
 
 BASE = "95cf7adef0631d2b855e1a429ac529be4509477a2d4fa8311da2d2adf0646d91"
+DISABLED_BASE = "96c43d6b009a59de4284528bcd00bf255164261523906f6a1f15a5e817301581"
 GUIDANCE = (
     "간판·포럼 홍보·정산 조회는 하지 않는다. 손님 예외 응대와 사입 판단에 집중한다.\n"
     "도구 제작은 키트가 제시한 승인 ID·해시 그대로만 forge_tool로 호출한다. 임의 forge는 금지한다.\n"
@@ -15,7 +16,8 @@ GUIDANCE = (
 
 
 def build(source):
-    if hashlib.sha256(source).hexdigest() != BASE:
+    fingerprint = hashlib.sha256(source).hexdigest()
+    if fingerprint not in (BASE, DISABLED_BASE):
         raise ValueError("live kit baseline changed")
     nl = b"\r\n" if b"\r\n" in source else b"\n"
 
@@ -25,6 +27,12 @@ def build(source):
         if source.count(old) != 1:
             raise ValueError("unexpected kit anchor")
         source = source.replace(old, new, 1)
+
+    if fingerprint == DISABLED_BASE:
+        edit("        self.approved_forge = approved_forge.ApprovedForge()\n",
+             "        self.approved_forge = approved_forge.for_shop(self)\n")
+        compile(source, "agent_kit.py", "exec")
+        return source
 
     edit("import sealed_cycle\n", "import sealed_cycle\nimport approved_forge\n")
     edit('    def forge(self, args):\n        return "error: direct forge is disabled; use the operation review queue"',

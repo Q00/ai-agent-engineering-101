@@ -4,6 +4,7 @@ import asyncio
 import copy
 from contextlib import ExitStack
 import importlib
+from itertools import count
 import json
 import os
 from pathlib import Path
@@ -13,8 +14,10 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from types import SimpleNamespace
 import unittest
+from uuid import UUID
 from unittest.mock import patch
 
 import approved_forge as f
@@ -50,6 +53,7 @@ class Checks(unittest.TestCase):
         for args in ((True, 90, {}, market), (False, 89, {}, market),
                      (False, None, {}, market), (False, 90, {"u": {"until": NOW+1}}, market),
                      (False, 90, {}, {**market, "open": True}),
+                     (False, 90, {}, {**market, "now": NOW-2, "opens_at": NOW-1}),
                      (False, 90, {}, {**market, "now": NOW-16})):
             self.assertFalse(f.quiet(*args, NOW))
 
@@ -58,6 +62,34 @@ class Checks(unittest.TestCase):
         self.assertIsNone(gate.offer())
         self.assertEqual(gate.execute({"approved_request_id": "a"*32, "approval_digest": "b"*64})["status"],
                          "approved_forge_disabled")
+
+    def test_shop_adapter_idle_inputs(self):
+        if self.kit_dir is None:
+            self.skipTest("Aquarium runtime dependencies not supplied")
+        kit = importlib.import_module("agent_kit")
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td).resolve()
+            project = base / "project"
+            project.mkdir()
+            store = base / "tool-forge" / "approved-forge"
+            store.mkdir(parents=True)
+            mind = kit.Mind(project, {}, None, None, {}, ["shop"])
+            adapter = f.for_shop(mind)
+            reservations = project / "reserved_units.json"
+            reservations.write_bytes(b"{}")
+            (store / "switch.json").write_bytes(b'{"enabled":true}')
+            now = time.time()
+            (store / "restock-status.json").write_bytes(
+                f.canonical({"open": False, "now": now, "opens_at": now + 30}))
+            self.assertFalse(adapter.gate())
+            mind.last_a2a_at = time.monotonic() - 91
+            self.assertTrue(adapter.enabled())
+            self.assertTrue(adapter.gate())
+            mind.a2a_active = 1
+            self.assertFalse(adapter.gate())
+            mind.a2a_active = 0
+            reservations.write_bytes(f.canonical({"unit": {"until": now + 30}}))
+            self.assertFalse(adapter.gate())
 
     def test_switch_fail_closed_and_reload(self):
         with tempfile.TemporaryDirectory() as td:
@@ -407,8 +439,10 @@ class Checks(unittest.TestCase):
                     with patch("socket.socket.connect", side_effect=AssertionError("network forbidden")), \
                             patch("socket.getaddrinfo", side_effect=AssertionError("DNS forbidden")):
                         exec(code, ns)
+                        ids = count(1)
                         ns.update(_fetch_inventory=lambda _kit: copy.deepcopy(list(fixture.STOCK)),
                                   _load_rules=lambda: {**copy.deepcopy(fixture.RULES), "private_all_sales": True},
+                                  uuid=SimpleNamespace(uuid4=lambda: UUID(int=next(ids))),
                                   _now=lambda: 1_800_000_000)
                         value = ns["run"](args, kit_stub)
                     self.assertEqual(kit_stub.calls["pay"], 0)
@@ -421,7 +455,7 @@ class Checks(unittest.TestCase):
 
             app_globals = app.__globals__
             observation = lambda *a, **kw: trace.append(("talk", a[5], kw["handler"]["version"]))
-            with tempfile.TemporaryDirectory() as d:
+            with tempfile.TemporaryDirectory() as d, ExitStack() as ctx:
                 root = Path(d)
                 mind = kit.Mind(root, {}, None, None, {}, ["shop"])
                 mind.deliver = deliver
@@ -469,7 +503,7 @@ class Checks(unittest.TestCase):
                 return json.loads(registry.read_bytes())["active"]["sales_handler"]["bundle_sha"]
 
             self.assertEqual(pinned(), snap.bundle_sha)
-            with tempfile.TemporaryDirectory() as d, ExitStack() as ctx:
+            with tempfile.TemporaryDirectory() as d:
                 path = Path(d) / "logic.py"
                 source = snap.as_bytes()["logic.py"]
                 self.assertEqual(f.digest(source), snap.sha)

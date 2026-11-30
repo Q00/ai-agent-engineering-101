@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 import hashlib
 import json
+import math
 from pathlib import Path
 import re
 import time
@@ -37,6 +38,59 @@ def switch_enabled(path):
                 and fields[0][0] == "enabled" and fields[0][1] is True)
     except (OSError, RuntimeError, ValueError):
         return False
+
+
+def bounded_json(path, limit):
+    path = Path(path)
+    if path.resolve(strict=True) != path.absolute():
+        raise ValueError("redirected gate input")
+    with path.open("rb") as stream:
+        raw = stream.read(limit + 1)
+    if len(raw) > limit:
+        raise ValueError("gate input too large")
+    return json.loads(raw)
+
+
+def for_shop(mind):
+    """Shop adapter. An absent installation or unready broker stays off."""
+    root = mind.root.parent / "tool-forge" / "approved-forge"
+    switch = root / "switch.json"
+
+    def enabled():
+        return "shop" in mind.roles and switch_enabled(switch)
+
+    def gate():
+        try:
+            now = time.time()
+            with mind.pending_lock:
+                last = mind.last_a2a_at
+                if (mind.a2a_active or mind._waiting_customers() or last is None
+                        or not math.isfinite(last)):
+                    return False
+                age = time.monotonic() - last
+            reservations = bounded_json(mind.root / "reserved_units.json", 512 * 1024)
+            restock = bounded_json(root / "restock-status.json", 4096)
+            return (quiet(False, age, reservations, restock, now)
+                    and not mind.customers_busy(90))
+        except (ValueError, OSError, TypeError, AttributeError):
+            return False
+
+    class Client:
+        def offer(self):
+            try:
+                from approved_forge_broker import ShopClient
+                return ShopClient(root).offer()
+            except (ImportError, OSError, ValueError, TypeError, RuntimeError):
+                return None
+
+        def submit(self, pack):
+            try:
+                from approved_forge_broker import ShopClient
+                return ShopClient(root).submit(pack)
+            except (ImportError, OSError, ValueError, TypeError, RuntimeError):
+                return {"ok": False, "status": "approved_forge_unavailable"}
+
+    return ApprovedForge(Client(), gate, enabled=enabled)
 
 
 @dataclass(frozen=True)
@@ -86,8 +140,9 @@ def quiet(busy, last_quiet, reservations, restock, now):
     ):
         return False
     return (isinstance(restock, dict) and restock.get("open") is False
-            and type(restock.get("now")) in (int, float) and abs(now - restock["now"]) <= 15
-            and type(restock.get("opens_at")) in (int, float) and restock["opens_at"] > restock["now"])
+             and type(restock.get("now")) in (int, float) and abs(now - restock["now"]) <= 15
+             and type(restock.get("opens_at")) in (int, float)
+             and max(now, restock["now"]) < restock["opens_at"] < float("inf"))
 
 
 class ApprovedForge:
