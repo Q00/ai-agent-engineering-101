@@ -274,6 +274,14 @@ def _run(args, kit):
     if not found and who and last.get(who) and now - float(last[who]["ts"]) < 1200 and re.search(r"(다시|살게|사겠|살래|결제서|그걸로|그것으로|이걸로|싼 ?것|싼 ?걸)", text):
         if re.search(r"싼", text): cheap = True
         found = pick(units, words(last[who]["name"]), need, now, others, cheap, text, first=(k == 1))
+    # 11-30 17:55: "구워 먹을 ... 노르웨이산 자반고등어" with every 고등어 on another customer's checkout matched '구워' in
+    # "두번구워 ... 귀리깨강정"; the buyer got two wrong checkouts. A product the customer named that is only on hold wins:
+    # say it is being paid for, instead of offering a weaker match.
+    if found:
+        allm = pick(units, words(text), need, now, set(), cheap, text)
+        if allm and allm[0][0][2]["unit"] in others and allm[0][0][0] > found[0][0][0]:
+            nm = " ".join(allm[0][0][2].get("name", "").replace("[", " ").replace("]", " ").split()[:3])
+            return {"reply": f"{nm}은(는) 지금 다른 손님이 결제하는 중입니다(최대 5분). 5분 뒤 다시 물어 주시면 남아 있는 것으로 결제서를 드립니다.", "state": "input_required"}
     haggle = any(w in text for w in ("깎", "할인", "싸게"))
     disc = loyalty(k, now, sim.get("loyalty") if sim else None)
     lines, cos, side = [], [], []

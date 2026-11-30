@@ -284,4 +284,12 @@ def test(run, kit):
     rv5 = run({"text": "세탁기 본체 실제 재고 있나요? 모델명과 가격 알려주세요", "_sim": sv, "_now": now}, kit)
     assert "생활가전으로 LG 싸이킹" in rv5["reply"] and not rv5.get("data"), rv5     # 11-30 user: appliance asks hear about the vacuum
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    sg = {"units": [{"unit": "m1", "sku": "M", "name": "Fresh 노르웨이산 자반고등어 1손", "cost": 5000, "grade": "B", "expires_at": now + 30 * 3600},
+                    {"unit": "k1", "sku": "K", "name": "두번구워 바삭한 황금귀리깨강정 330g", "cost": 9900, "grade": "C", "expires_at": now + 250 * 3600}],
+          "catalog": {"M": 9900, "K": 16900}}
+    run({"text": "자반고등어 있어요?", "claimed_from": "손님A", "_sim": sg, "_now": now}, kit)      # 고등어 now held for 손님A
+    rg = run({"text": "집에서 구워 먹을 생선, 노르웨이산 자반고등어 있나요?", "claimed_from": "손님B", "_sim": sg, "_now": now + 10}, kit)
+    assert not rg.get("data") and "결제하는 중" in rg["reply"], rg                    # 11-30 17:55: not the 귀리깨강정 by '구워'
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True); pathlib.Path("state/last_offer_test.json").unlink(missing_ok=True)
     return {"tonight": r["reply"][:80], "weekend_price": r2["data"]["price"]}
