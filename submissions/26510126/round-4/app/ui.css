@@ -380,7 +380,13 @@ header.app-head{flex-wrap:wrap;row-gap:0;padding-bottom:0;border-bottom:1px soli
 .shop-kv dt{font-size:13px;color:var(--text-soft)}
 .shop-kv dd{margin:0;text-align:right;overflow-wrap:anywhere;font:inherit;font-family:var(--mono);font-size:13px}
 .receipt .shop-kv>div:first-child{border-top-style:dashed}
-.receipt button{margin-top:8px}
+.receipt .split{align-items:center}
+.receipt-no{display:inline-flex;align-items:center;gap:6px}
+/* PNG export: icon only, 32px square (11/30, owner asked for it small) */
+.shop-page .export-icon{flex:none;display:inline-grid;place-items:center;width:32px;height:32px;min-height:32px;padding:0;border-radius:8px;
+  border:1px solid var(--line);background:var(--raised);color:var(--text-soft)}
+.shop-page .export-icon:hover{background:var(--hover);color:var(--text)}
+.shop-page .export-icon:active{transform:scale(.95)}
 .receipt,.day-total{break-inside:avoid}
 .day-total .split{align-items:center}
 .shop-list{list-style:none;margin:8px 0 0;padding:0}

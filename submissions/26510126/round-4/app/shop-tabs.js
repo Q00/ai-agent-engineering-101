@@ -88,9 +88,17 @@
       </div>`;
   }
 
-  function exportButton(id, title, rows, label, detail) {
+  // PNG export as a small icon-only button (11/30, owner): a receipt for 영수증, a sheet for 일계표.
+  // 16 grid, 1.5 stroke, currentColor (hoon-ticket's icon rules); the label stays as aria-label and tooltip
+  const ICONS = {
+    receipt: '<path d="M4 1.75h8v12.5l-2-1.25-2 1.25-2-1.25-2 1.25z"/><path d="M6.25 5.25h3.5M6.25 8h3.5M6.25 10.5h2"/>',
+    sheet: '<rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="M2 6.25h12M6 6.25v7.25M2 9.75h12"/>',
+  };
+  function exportButton(id, title, rows, label, detail, icon) {
     exports.set(id, {title, rows});
-    return `<button type="button" class="btn" data-export="${esc(id)}" aria-label="${esc(label + ' ' + detail)}">${label}</button>`;
+    const name = label + ' ' + detail;
+    return `<button type="button" class="export-icon" data-export="${esc(id)}" aria-label="${esc(name)}" title="${esc(label)}">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[icon]}</svg></button>`;
   }
   function receipt(r) {
     const title = `${kinds[r.kind]} 영수증`;
@@ -100,8 +108,8 @@
     if (r.kind === 'settle') rows.push(['손님',r.buyer || '미확인'],['판매가',money(r.amount)],['수수료',money(r.fee)],
                                      ['원가',money(r.cost)],['순이익',money(r.profit)]);
     else rows.push([r.kind === 'expire' ? '원가 손실' : '원가',money(r.cost)]);
-    return `<article class="panel receipt"><div class="split"><h4>${title}</h4><span class="num">${seq}</span></div>
-      ${kv(rows.slice(1))}${exportButton('receipt-' + r.seq, title, rows, '영수증 PNG', seq)}</article>`;
+    return `<article class="panel receipt"><div class="split"><h4>${title}</h4><span class="receipt-no"><span class="num">${seq}</span>${exportButton('receipt-' + r.seq, title, rows, '영수증 PNG', seq, 'receipt')}</span></div>
+      ${kv(rows.slice(1))}</article>`;
   }
   function ledger(d) {
     exports = new Map();
@@ -117,7 +125,7 @@
                     ['순이익',money(r.profit) + (r.profit_missing ? ` (원가·금액 미확인 ${r.profit_missing}건 제외)` : '')]];
       return `<section class="ledger-day"><div class="panel day-total"><div class="split">
         <h3><time class="num" datetime="${r.date}">${r.date}</time> 일계표</h3>
-        ${exportButton('daily-' + r.date, '일계표', rows, '일계표 PNG', r.date)}</div>${kv(rows.slice(1))}</div>
+        ${exportButton('daily-' + r.date, '일계표', rows, '일계표 PNG', r.date, 'sheet')}</div>${kv(rows.slice(1))}</div>
         <div class="shop-grid">${grouped.get(r.date).map(receipt).join('')}</div></section>`;
     }).join('') || empty('이 기간에 거래 기록이 없습니다.');
   }
