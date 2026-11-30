@@ -8,6 +8,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from stock_offers import StockOffers
 from sourcing_queue import SourcingQueue
+from initial_stock import InitialStock
 
 
 BUY = re.compile(r'구매\s*(?:문의|희망|원)|구(?:해요|합니다|하고)|찾(?:습니다|고)|사고\s*싶|삽니다|필요(?:합|해)|원(?:합니다|해요)|\b(?:buy|looking for|need)\b', re.I)
@@ -57,6 +58,7 @@ class ActivityWatch:
         self.path = self.root / '.kit/activity-watch.json'
         self.offers = StockOffers(self.root)
         self.sourcing = SourcingQueue(self.root)
+        self.initial_stock = InitialStock(self.root,(getattr(mind,'agent',{}) or {}).get('initial_stock'))
         self.stop = threading.Event()
         self.cached = json.loads(self.path.read_text(encoding='utf-8')) if self.path.exists() else {}
         self.first_poll = True
@@ -91,6 +93,8 @@ class ActivityWatch:
             unit['expires_kst'] = datetime.fromtimestamp(expiry, timezone(timedelta(hours=9), 'KST')).strftime('%Y-%m-%d %H:%M:%S KST') if isinstance(expiry, (int, float)) else None
         units.sort(key=lambda u: str(u.get('unit')))
         self.sourcing.inventory(inventory['units'], blocked, inventory.get('restock'))
+        self.initial_stock.inventory(inventory['units'])
+        initial_stock_due=self.initial_stock.window_due(inventory.get('restock'))
         sourcing_due = self.sourcing.due_at_window(inventory.get('restock'))
         leads = candidates(posts, units, self.mind.ctx['name'], now,
                            int(self.cfg.get('lead_max_age_seconds', 1800)), self.cfg.get('exclude_owner', ''))
@@ -106,10 +110,11 @@ class ActivityWatch:
                u['expires_at']-now <= int(self.cfg.get('expiry_review_seconds', 3600))]
         expiry_keys = {f"{u['unit']}:{u['expires_at']}" for u in due}
         new_expiry = [u['unit'] for u in due if f"{u['unit']}:{u['expires_at']}" not in reminded]
-        notify = self.first_poll or stock_changed or bool(fresh) or bool(new_expiry) or offer_notice or bool(sourcing_due)
+        notify = self.first_poll or stock_changed or bool(fresh) or bool(new_expiry) or offer_notice or bool(sourcing_due) or initial_stock_due
         self.first_poll = False
         if notify:
             summary = {'sourcing_requests_due': sourcing_due, 'new_possible_buying_posts': fresh, 'available_units': units[:6],
+                       'initial_stock_due':initial_stock_due,'initial_stock_budget':self.initial_stock.summary(),
                        'available_unit_count': len(units), 'blocked_unit_count': len(blocked),
                        'expiry_review_units': new_expiry,
                        'stock_hash': stock_hash, 'stock_offer_due': offer_due,

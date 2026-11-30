@@ -16,6 +16,19 @@ from activity_watch import ActivityWatch
 
 
 class ActivityTests(unittest.TestCase):
+    def test_initial_basket_gets_one_notification_per_open_window(self):
+        from initial_stock import InitialStock
+        self.watch.initial_stock=InitialStock(self.root,{'enabled':True,'limit':1000000})
+        window={'open':True,'opens_at':100}
+        self.watch.read=lambda name,args:({'units':self.units,'restock':window,'balance':5000000}
+                                         if name=='market_snapshot' else [])
+        self.poll();first=self.mind.inbox.get_nowait()
+        self.assertTrue(first.data['initial_stock_due'])
+        self.assertEqual(first.data['initial_stock_budget']['remaining'],1000000)
+        self.poll();self.assertTrue(self.mind.inbox.empty())
+        window['opens_at']=200
+        self.poll();self.assertTrue(self.mind.inbox.get_nowait().data['initial_stock_due'])
+
     def setUp(self):
         runtime = (ROOT / '.runtime').resolve()
         runtime.mkdir(exist_ok=True)
