@@ -24,6 +24,14 @@ def observation_age(data, now):
     for unit in units:
         if not isinstance(unit, dict): return float('inf')
         if unit.get('available') is True: stamps.append(unit.get('grade_observed_at'))
+    if not units:
+        proof=data.get('purchase_reconciliation') or data.get('bootstrap') or {}
+        if (proof.get('checked_at')==data.get('observed_at')
+                and data.get('money',{}).get('pending_outgoing_wei')==0
+                and data.get('errors')==[] and data.get('service',{}).get('unresolved')==[]
+                and type(data.get('observed_at')) in (int,float)
+                and 0<=now-data['observed_at']<=300):
+            stamps=[data.get('inventory_observed_at')]
     if not stamps: stamps = [data.get('observed_at')]
     if any(type(t) not in (int, float) or not math.isfinite(t) or t > now for t in stamps):
         return float('inf')

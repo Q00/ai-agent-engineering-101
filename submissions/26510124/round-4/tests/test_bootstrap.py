@@ -57,6 +57,22 @@ class BootstrapTests(unittest.TestCase):
         self.assertEqual(analysis['max_supply_total_credits'], 0, 'no demand is not permission to buy')
         self.assertIsNone(json.loads((self.state / 'evidence.json').read_text())['launch']['acquired_units'])
 
+    def test_empty_inventory_time_requires_raw_read_and_independent_accounting(self):
+        from observation_refresh import observation_age
+        self.data['errors']=[]
+        self.data['inventory_observed_at']=20090  # Normalized-only claims are discarded.
+        self.write()
+        self.assertNotIn('inventory_observed_at',read_evidence(self.root,'shop',20091))
+        self.raw['inventory_observed_at']=20090;self.write()
+        before=(self.state/'evidence.json').read_bytes()
+        out=read_evidence(self.root,'shop',20091)
+        self.assertEqual(out['inventory_observed_at'],20090)
+        self.assertEqual(out['observed_at'],20000)
+        self.assertEqual(observation_age(out,20091),1)
+        self.assertEqual((self.state/'evidence.json').read_bytes(),before)
+        self.raw['rpc_nonce_pending']={'result':'0x1'};self.write()
+        self.assertNotIn('inventory_observed_at',read_evidence(self.root,'shop',20091))
+
     def test_nonzero_unknown_wrong_wallet_or_inconsistent_balance_never_becomes_zero(self):
         original = deepcopy(self.raw)
         changes = [('rpc_nonce_latest', {'result': '0x1'}), ('rpc_nonce_pending', {'result': '0x1'}),

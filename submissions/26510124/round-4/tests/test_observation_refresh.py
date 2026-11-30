@@ -172,6 +172,23 @@ class RefreshTests(unittest.TestCase):
         self.assertIsNone(self.worker.last_success)
         self.owner.wake_role.assert_not_called()
 
+    def test_slow_empty_scan_uses_final_inventory_get_without_retiming_accounting(self):
+        data={'observed_at':self.now-90,'inventory_observed_at':self.now-3,'units':[],
+              'purchase_reconciliation':{'checked_at':self.now-90},
+              'money':{'pending_outgoing_wei':0},'errors':[],'service':{'unresolved':[]}}
+        self.assertEqual(observation_age(data,self.now),3)
+        self.assertEqual(data['observed_at'],self.now-90)
+        for change in ('proof','pending','incident','expired','future','missing','stock'):
+            d=json.loads(json.dumps(data))
+            if change=='proof':d['purchase_reconciliation']['checked_at']-=1
+            if change=='pending':d['money']['pending_outgoing_wei']=1
+            if change=='incident':d['service']['unresolved']=['unsettled']
+            if change=='expired':d['observed_at']=self.now-301;d['purchase_reconciliation']['checked_at']=d['observed_at']
+            if change=='future':d['inventory_observed_at']=self.now+1
+            if change=='missing':d.pop('inventory_observed_at')
+            if change=='stock':d['units']=[{'available':True,'grade_observed_at':self.now-61}]
+            self.assertGreater(observation_age(d,self.now),60,change)
+
     def test_completed_scan_runs_reservation_watcher_under_lock_and_wakes_marketing(self):
         watcher = self.owner.reservation_watch = Mock()
         def checked(data, now):

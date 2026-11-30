@@ -51,7 +51,8 @@ for folder in deploys:
 status=subprocess.run(['systemctl','--user','show','round4-market.service',
                       '-p','ActiveState','-p','SubState','-p','MainPID','-p','NRestarts',
                       '-p','ExecMainStatus','-p','ActiveEnterTimestamp'],capture_output=True,text=True)
-meta={'service':status.stdout,'files':[],'skipped':[],'max_file_bytes':25000000}
+meta={'service':status.stdout,'files':[],'skipped':[],'max_file_bytes':25000000,
+      'file_limits':{'state/shop/evidence_raw.json':32000000},'oversized':[]}
 total=0
 with tarfile.open(fileobj=sys.stdout.buffer,mode='w|gz') as out:
  for name in sorted(set(names)):
@@ -59,7 +60,8 @@ with tarfile.open(fileobj=sys.stdout.buffer,mode='w|gz') as out:
   if not p.is_file() or any(q.is_symlink() for q in (p,*p.parents)):
    meta['skipped'].append(name); continue
   size=p.stat().st_size
-  if size>25000000 or total+size>150000000:
+  if size>meta['file_limits'].get(name,25000000) or total+size>150000000:
+   meta['oversized'].append({'name':name,'bytes':size})
    meta['skipped'].append(name); continue
   # Immutable bytes for this member; no truncation or editing of the source log.
   raw=p.read_bytes(); entry=tarfile.TarInfo(name); entry.size=len(raw); entry.mode=0o600

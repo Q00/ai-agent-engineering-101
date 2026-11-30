@@ -117,6 +117,7 @@ def _adapt_saved(root, data):
     data.pop('market_clock', None)
     data.pop('saved_supply_quote', None)
     data.pop('purchase_reconciliation', None)
+    data.pop('inventory_observed_at', None)
     try:
         saved = saved_raw(root)
         if saved.get('observed_at') != data.get('observed_at') or data.get('round') != 4:
@@ -142,6 +143,14 @@ def _adapt_saved(root, data):
             result['launch'].update({k: bought[k] for k in ('acquired_units', 'spent_credits', 'purchased_skus')})
             result['service'] = {'checked_at': bought['checked_at'], 'unresolved': []}
             result['errors'] = [e for e in result.get('errors',[]) if e != RESERVATION_ERROR]
+        # An empty shop has no per-unit grade timestamps. Preserve the real
+        # final inventory GET time, only after independent accounting succeeds.
+        inventory_at=saved.get('inventory_observed_at')
+        if ((bought or proof) and result.get('units')==[]
+                and saved['raw'].get('inventory',{}).get('units')==[]
+                and type(inventory_at) in (int,float) and math.isfinite(inventory_at)
+                and saved['observed_at']<=inventory_at<=saved['observed_at']+300):
+            result['inventory_observed_at']=inventory_at
         # A stock-empty shop still needs the market catalog to evaluate requests.
         catalog = saved['raw'].get('catalog')
         if isinstance(catalog, list):
