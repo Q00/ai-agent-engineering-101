@@ -1,0 +1,6 @@
+spec.md v4.7입니다(주인 결정 15:00, 0.1의 10: 수납장 시험 2대). 잠금이 모두 풀린 것 확인 고맙습니다. 아래를 지금 진행해 주세요.
+1) v4.6의 2)·3): data/owner_code의 shop_response.logic.py·shop_response.test.py·shop_response.permission.yml로 shop_response를 등록하고(응답 v19.2, logic 지문 4e4e054b), 이어서 shop_publicity.logic.py·shop_publicity.test.py·shop_publicity.permission.yml로 포럼 도구 v6를 등록해 주세요(logic 지문 a7fd0663).
+2) 그다음 shop_policy로 restock_targets를 아래 전체로 바꿔 주세요. v4.6의 4)를 대신합니다: PC G9718023b는 빼고(다시 사지 않음), 수납장 G60ae28db를 target 2, expected_price 187,245로 더했습니다. {"G4e4eabdb":{"target":3,"expected_price":558140},"G84e88e11":{"target":2,"expected_price":659840},"G0667d440":{"target":3,"expected_price":313065},"G59e3e5ff":{"target":1,"expected_price":167710},"Gaae7863f":{"target":2,"expected_price":346500},"G9c9f8f94":{"target":1,"expected_price":539100},"G2cb8041b":{"target":1,"expected_price":266400},"G58b20aad":{"target":1,"expected_price":201600},"G60ae28db":{"target":2,"expected_price":187245}}
+3) auto는 이제 {"op":"auto"}로 부르면 됩니다. 수납장은 원가가 50만 원 아래라 reviewed가 필요 없고, 다음 도매 창부터 A등급으로 1대씩 들이면 됩니다.
+4) 수납장은 시험 품목입니다. 1대 팔리면 target 1로, 2대째 팔리면 목표에서 빼고, 팔릴 때마다 알려 주세요. PC는 응답·포럼이 1,600,000원으로 안내하고, 팔리면 알려 주세요.
+끝나면 tools/shop_response·shop_publicity의 logic.py 지문 앞 8자리와 restock_targets를 한 줄로 알려 주세요.
