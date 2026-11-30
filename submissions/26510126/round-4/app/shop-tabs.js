@@ -67,7 +67,7 @@
   }
 
   // 매입 (11/30, owner): 견적과 후보를 7개씩 펼쳐 두 칸 높이를 맞추고, 나머지는 각 칸 맨 아래 접힌 목록으로 둔다
-  const SHOW_HISTORY = 7, SHOW_CANDIDATES = 7;
+  const SHOW_HISTORY = 10, SHOW_CANDIDATES = 10;
   const keeps = h => h < 48 ? `${number.format(h)}시간` : `${number.format(Math.round(h / 24))}일`;
   const windowPanel = ({window}) => `<section class="panel"><h3>다음 도매 창</h3><p class="shop-countdown" id="window-countdown">
       알 수 없음</p>${window ? `<div id="window-times">${kv([['열림',stamp(window.opens_at)],['닫힘',stamp(window.closes_at)]])}</div>` : ''}</section>`;
@@ -228,9 +228,9 @@
   }
 
   // 재고 (11/30, owner): one glance — 만료 | 도매 창 on top, then 선반 | 매입 side by side. Every list uses the same row
-  // (capsule + right meta / one-line name / numbers) and shows 7, the rest folded; 매입 switches 후보 and 오늘 이력 by chips
-  const SHOW_SHELF = 7;
-  let buyTab = 'candidates';
+  // (capsule + right meta / one-line name / numbers) and shows 10, the rest folded; 매입 switches 이력 and 후보 by chips
+  const SHOW_SHELF = 10;
+  let buyTab = 'history';
   const row = (tag, right, name, meta) => `<li class="buy-row compact"><div class="row-top"><span class="row-tags">${tag}</span>
           <strong class="one-line" title="${esc(name)}">${esc(name)}</strong>${right}</div><p class="shop-meta">${meta}</p></li>`;
   const fold = (id, label, rows, show, render) => (rows.length ? render(rows.slice(0, show)) : '')
@@ -264,7 +264,7 @@
           ${shelfData.units.length ? fold('more-shelf', `전체 재고 ${shelfData.units.length}개`, shelfData.units, SHOW_SHELF, shelfList) : empty('선반에 재고가 없습니다.')}
           ${unmatched}</section>
         <section class="panel"><div class="split panel-head"><h3>매입</h3>
-          <div class="colchips" role="tablist" aria-label="매입 보기">${tab('candidates', '후보', buyData.candidates.length)}${tab('history', '오늘 이력', history.length)}</div></div>
+          <div class="colchips" role="tablist" aria-label="매입 보기">${tab('history', '이력', history.length)}${tab('candidates', '후보', buyData.candidates.length)}</div></div>
           ${buyTab === 'candidates'
             ? (buyData.candidates.length ? fold('more-buy-candidates', `전체 후보 ${buyData.candidates.length}개`, buyData.candidates, SHOW_CANDIDATES, candidates) : empty('매입 후보가 없습니다.'))
             : (history.length ? fold('more-buy-history', `전체 이력 ${history.length}건`, history, SHOW_HISTORY, historyRows) : empty('오늘 매입 이력이 없습니다.'))}</section>
