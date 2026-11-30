@@ -390,6 +390,15 @@ class ShopFlow:
         candidates = [c for c in context.get('quote_candidates', [])
                       if c['sku'] not in used and c['sku'] not in rejected and c['sku'] not in exclude]
         if not candidates: return {'wait':60,'reason':'No untried eligible plan target; respect rejected-SKU cooldown'}
+        if batch.get('mode')=='held-skus':
+            # A window allows three quotes. Give unexamined plan SKUs their turn
+            # before repeating the previous window's lots, keeping plan order on ties.
+            latest_attempt={}
+            for attempt in state['quotes']:
+                if attempt['window']!=window and attempt.get('status')!='rate_limited':
+                    sku=attempt['sku']
+                    latest_attempt[sku]=max(attempt['at'],latest_attempt.get(sku,0))
+            candidates.sort(key=lambda item: latest_attempt.get(item['sku'],0))
         return {'step': 'quote', 'action': 'shop_supply_quote', 'args': {'sku': candidates[0]['sku']},
                 'window': window, 'deadline':timing.get('closes_at_local', now+timing.get('seconds_until_close',180)), 'reason': 'Unpriced verified demand: get one no-payment quote despite zero pre-evaluation payable budget.'}
 

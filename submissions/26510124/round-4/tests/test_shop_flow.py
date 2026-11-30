@@ -55,6 +55,16 @@ class FlowTests(unittest.TestCase):
         self.assertIn('41980',str(model.calls))
         self.assertFalse((self.root/'state').exists(), 'planning cannot run market tools or write financial state')
 
+    def test_next_window_checks_untried_products_before_repeating_the_first_three(self):
+        c=context(2000)
+        c['validation_batch']={'mode':'held-skus','enabled':True}
+        c['quote_candidates']=[{'sku':sku} for sku in ('a','b','c','d','e')]
+        state=self.flow.state(2000)
+        state['quotes']=[{'sku':sku,'at':1750+i,'window':'older'} for i,sku in enumerate('abc')]
+        self.assertEqual(self.flow.next_quote(c,state,2000)['args']['sku'],'d')
+        state['quotes'].append({'sku':'d','at':2000,'window':'858'})
+        self.assertEqual(self.flow.next_quote(c,state,2001)['args']['sku'],'e')
+
     def test_rpc_failure_is_refreshed_not_cleared_and_retries_are_bounded_across_restart(self):
         prep=dict(self.prep,stage='repair_evidence',evidence_issues=['fields: missing gas'])
         self.file('state/shop/evidence.json',{'errors':['rpc gas: missing result'],'money':{'gas_reserve_wei':None}})
