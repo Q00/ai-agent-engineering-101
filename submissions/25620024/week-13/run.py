@@ -3,6 +3,8 @@
   python3 run.py                                   the default deal (source/공만기-1740-o-e33a0fcaf8d0.json)
   python3 run.py --source source/<file>.json       any deal file made by deal_trace
   python3 run.py --answer n                        the answer typed at the human-confirm prompt (else it asks)
+  python3 run.py --via miniapp                     ask the confirm on the team mini app (Y/N card) instead of the console;
+                                                   needs ssh to the shop's server, so a grader replays with the console
   python3 run.py --note "asked the LLM to ..."     one line in logs/recorder.jsonl, nothing else runs
 
 The steps, each one line in logs/transaction-<order>.jsonl, in this order:
@@ -11,7 +13,7 @@ plus two routing-only demos on copies of the contract (over the auto limit -> co
 seller -> reject), so the gate's three branches all show. mock_payment.py is the lecture's file, unchanged: the extra
 mandate rules (period, per-payment cap, revoked) are checked here, before route_payment().
 """
-import argparse, json, sys, time
+import argparse, json, secrets, shlex, subprocess, sys, time
 from datetime import datetime
 from pathlib import Path
 
@@ -21,6 +23,20 @@ import mock_payment as mp                                    # noqa: E402  (the 
 
 DEFAULT = HERE / "source" / "공만기-1740-o-e33a0fcaf8d0.json"
 MARKET = "https://market.ourolabs.ai"
+MINIAPP_SSH = "hostinger-vps"                                # the shop's server (kept out of the repo: only its ssh alias)
+MINIAPP_DIR = "/home/market/ai-agent-engineering-101/submissions/25620024/round-4"
+
+
+def ask_miniapp(question, wait=300):
+    """The owner answers on the mini app: hq/pay_confirm.py there shows a Y/N card and prints y, n or timeout."""
+    cid = "w13-" + secrets.token_hex(4)
+    remote = ["sudo", "-u", "market", "/usr/bin/python3", f"{MINIAPP_DIR}/hq/pay_confirm.py",
+              "--dir", MINIAPP_DIR, "--id", cid, "--wait", str(wait), "--ask", question]
+    cmd = ["ssh", MINIAPP_SSH, " ".join(shlex.quote(x) for x in remote)]   # ssh hands one string to the remote shell
+    print(f"waiting for the Y/N button on the mini app ({wait}s): {question}", flush=True)
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=wait + 60)
+    out = (r.stdout.strip().splitlines() or [""])[-1]
+    return out, cid
 
 
 def kst(s):                                                 # "2026-11-30 11:12:13 KST" -> epoch
@@ -82,16 +98,29 @@ def mandate_check(mandate, contract, at):
     return why
 
 
-def route(mandate, contract, at, answer):
+def route(mandate, contract, at, answer, via="console"):
     why = mandate_check(mandate, contract, at)
     decision = "reject" if why else mp.route_payment(contract, mandate)
     row = {"step": "routed", "contract_id": contract["body"]["contract_id"], "contract_hash": contract["hash"],
            "total": contract["body"]["offer"]["total"], "seller": contract["body"]["parties"]["seller"],
            "decision": decision, "mandate_failures": why}
     if decision == "confirm":                                # risk-proportional: a person types y/n
-        a = answer if answer is not None else input(f"confirm {row['total']} credits to {row['seller']}? [y/n] ").strip().lower()
-        row["human"] = {"asked": f"pay {row['total']} credits to {row['seller']}?", "answer": a, "at": time.time(),
-                        "typed_at": "--answer flag" if answer is not None else "prompt"}
+        asked = f"pay {row['total']} credits to {row['seller']}?"
+        where, extra = ("--answer flag" if answer is not None else "prompt"), {}
+        if answer is not None:
+            a = answer
+        elif via == "miniapp":
+            try:
+                a, cid = ask_miniapp(asked)
+                where, extra = "miniapp button", {"miniapp_id": cid}
+            except Exception as e:                           # no server or no ssh: fall back to the console, and say so
+                a, extra = None, {"miniapp_error": f"{type(e).__name__}: {e}"}
+            if a not in ("y", "n"):
+                extra.setdefault("miniapp_error", f"no answer from the mini app ({a})")
+                a = input(f"mini app did not answer; confirm {row['total']} credits to {row['seller']}? [y/n] ").strip().lower()
+        else:
+            a = input(f"confirm {row['total']} credits to {row['seller']}? [y/n] ").strip().lower()
+        row["human"] = {"asked": asked, "answer": a, "at": time.time(), "typed_at": where, **extra}
         row["execute"] = a == "y"
     else:
         row["execute"] = decision == "auto"
@@ -113,6 +142,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--source", default=str(DEFAULT))
     ap.add_argument("--answer", choices=["y", "n"], help="the typed answer at the confirm prompt (default: ask)")
+    ap.add_argument("--via", choices=["console", "miniapp"], default="console",
+                    help="where the confirm is asked when --answer is not given (miniapp: the Y/N card on the team mini app)")
     ap.add_argument("--note", help="write one line to logs/recorder.jsonl (what the LLM was asked or what was dropped)")
     a = ap.parse_args()
     (HERE / "logs").mkdir(exist_ok=True)
@@ -129,7 +160,7 @@ def main():
         rows.append(neg)
         c = contract_of(neg, settle)
         rows.append({"step": "contracted", **c})
-        r = route(mandate, c, neg["at"], a.answer)
+        r = route(mandate, c, neg["at"], a.answer, a.via)
         rows.append(r)
         if not r["execute"]:
             raise RuntimeError(f"not executed: {r['decision']}")
@@ -152,7 +183,7 @@ def main():
         over = json.loads(json.dumps(c["body"])); over["contract_id"] += "-demo-over-limit"
         over["item"]["qty"] = 5; over["offer"]["total"] = over["offer"]["unit_price"] * 5
         oc = seal(over)
-        rows.append({"step": "demo_contracted", **oc}); rows.append({**route(mandate, oc, neg["at"], a.answer), "demo": True})
+        rows.append({"step": "demo_contracted", **oc}); rows.append({**route(mandate, oc, neg["at"], a.answer, a.via), "demo": True})
         blk = json.loads(json.dumps(c["body"])); blk["contract_id"] += "-demo-blocked"; blk["parties"]["seller"] = mandate["blocked"][0]
         bc = seal(blk)
         rows.append({"step": "demo_contracted", **bc}); rows.append({**route(mandate, bc, neg["at"], a.answer), "demo": True})
