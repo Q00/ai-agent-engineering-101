@@ -1,0 +1,12 @@
+{
+  "author": "claude-fable-5-2 (Claude Code session)",
+  "approved_by": "owner, 2026-11-30",
+  "source_version": "server shop_quote_evaluate v9, logic.py sha256 1e55d7a6c4b2a4e7eb794b000958b7afa72f51887f997c177445ec3744b42f33",
+  "requirement": "Six-hour holding forecast may be used while owned units < validation_batch.max_held_skus (1..10). A quoted SKU may already be owned only below max_units_per_sku (1..2) and only when listed in profitable_rebuy_skus; otherwise one unit. held_units must equal len(units), held_sku_count the distinct SKU count. Fail closed on missing limits.",
+  "replacements": [
+    {
+      "old": "    hs=[u['sku'] for u in eu]\n    if len(eu)>=5 or len(set(hs))!=len(hs) or hu!=len(eu) or hc!=len(eu) or sku in hs:return {'status':'rejected','reason':'invalid_pricing_profile','detail':'holding_seconds_inventory'}\n",
+      "new": "    hs=[u['sku'] for u in eu];mh=vb.get('max_held_skus');dp=vb.get('max_units_per_sku');pr=vb.get('profitable_rebuy_skus',[])\n    if type(mh)!=int or not 1<=mh<=10 or type(dp)!=int or not 1<=dp<=2 or type(pr)!=list or len(eu)>=mh or hu!=len(eu) or hc!=len(set(hs)):return {'status':'rejected','reason':'invalid_pricing_profile','detail':'holding_seconds_inventory'}\n    if hs.count(sku)>=(dp if sku in pr else 1):return {'status':'rejected','reason':'invalid_pricing_profile','detail':'holding_seconds_inventory'}\n"
+    }
+  ]
+}

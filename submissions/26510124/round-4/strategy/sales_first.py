@@ -50,9 +50,10 @@ def food_priority(product, cfg):
 
 
 GUIDE = """Demand-led small pilot (supersedes the previous wait-for-first-sale rule):
-When validation_batch.mode is held-skus, CURRENT owned types are capped at five. At five or above,
-wait for sales, including reserved stock in the count. Below five, buy one CURRENT unit per SKU: new items or sold-out SKUs explicitly listed in
-validation_batch.profitable_rebuy_skus, based on their latest verified positive net sale.
+When validation_batch.mode is held-skus, CURRENT owned units are capped at validation_batch.max_held_skus
+(reserved stock included). At the cap, wait for sales. Below it, buy one unit per transaction: a never-bought SKU
+(one unit), or a SKU explicitly listed in validation_batch.profitable_rebuy_skus (latest verified sale positive
+after fees, gas and billed storage), which may be rebought and owned up to max_units_per_sku at once.
 The spending cap in this mode is sales_first.remaining_spend_credits with spend_basis held_cost: the purchase
 cost of CURRENT owned stock (reserved included) may not exceed the cap; verified sales free capital, restarts do not.
 Keep all economic guards; losses/unknown costs do not grant rebuys. Preserve
@@ -66,11 +67,11 @@ a second unit of a previously bought SKU requires another fresh quote and evalua
 serve customers and market the stock while waiting for the owner's sales-flow review.
 When execution_pricing.profile is turnover-v1, use its verified gas forecast (not the full cash
 reserve as an expense), execution_pricing.holding_seconds storage, observed fees, 5% positive expected profit and zero
-additional risk haircut. Holding is normally 86400 seconds. Use the 21600-second forecast to fill verified free slots, including when one to four distinct units are held.
-Each purchase must be for one unowned SKU. Reservations count toward the five slots. This is a cost
+additional risk haircut. Holding is normally 86400 seconds. Use the 21600-second forecast to fill verified free slots.
+Each purchase is one unit of an eligible SKU. Reservations count toward the slots. This is a cost
 forecast, not a promise to sell within six hours. Food must have strictly more than 172800 seconds
 remaining on the market clock. The harness independently enforces 5%. This profile supersedes the 5% profit/risk rule below.
-Do not alter the wallet gas reserve, analyst revenue estimate, grade floor or cumulative budget.
+Do not alter the wallet gas reserve, analyst revenue estimate, grade floor or spending cap.
 Repeated direct inquiries now take precedence over fixed food preferences. The demand role provides
 reactive signals only after two distinct inquiry threads in six hours. Such an unseen SKU may fill
 one of EIGHT currently held SKU slots even when eight SKUs were tried historically; this exception

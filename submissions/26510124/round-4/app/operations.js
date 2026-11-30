@@ -51,7 +51,7 @@
     const holding=d.execution_pricing?.holding_seconds;
     fields('budget-view',[['계획 내 예산',money(plan.budget)+' 크레딧'],['계획 당시 누적 매입',money(plan.baseline_spent)+' 크레딧'],['현재 신규 재고 상한',money(b.max_new_stock_cost_credits)+' 크레딧'],['현재 총 견적 상한',money(b.max_supply_total_credits)+' 크레딧'],['보관료 예상 기간',holding===21600?'빈 자리 보충 · 보관료 6시간 기준 · 없는 품목 1개씩':holding===86400?'일반: 24시간 기준':'현재 기준 확인 필요'],['공통 규칙',batch.enabled?'새 매입 A/B등급 · 식품 잔여 48시간 초과 · 비용·예상 보관료 차감 후 예상 이익 5% · 누적 15만 크레딧 한도':'등급 A/B/C만 · null 매입 금지 · 누적 15만 크레딧 한도']]);
     if(batch.enabled)$('budget-view').append(el('p',batch.mode==='held-skus'
-      ? `${batch.reason} · 보유 ${batch.held_sku_count??'미확인'}/${batch.max_held_skus}종 (${batch.held_units??'미확인'}개) · 빈 자리 ${batch.remaining_units}종. 품목당 현재 보유 1개이며, 품절 후 최근 판매가 흑자인 품목은 다시 1개 매입할 수 있습니다. 기존 중복 재고는 판매를 계속합니다.`
+      ? `${batch.reason} · 보유 ${batch.held_units??'미확인'}/${batch.max_held_skus}개 (${batch.held_sku_count??'미확인'}종) · 빈 자리 ${batch.remaining_units}개. 새 품목은 1개, 최근 판매가 흑자로 확인된 품목은 품목당 ${batch.max_units_per_sku}개까지 보유하며 품절 후 다시 매입할 수 있습니다. 매입 한도는 누적 지출이 아니라 현재 보유 재고의 원가 합계에 적용됩니다.`
       : `${batch.reason} · 최대 ${batch.max_distinct_skus}종 × 품목당 ${batch.max_units_per_sku}개 · 누적 ${batch.acquired_units??'미확인'}/${batch.max_total_acquired_units}개 · 추가 ${batch.remaining_units}개까지. 판매 후에도 한도가 초기화되지 않습니다.`, 'notice'));
     if(b.status==='unavailable') {
       const reasons={observations_unavailable:'시장 관측이 없거나 오래되어 다시 조회해야 합니다.',stale_grade:'재고 등급 관측이 오래되어 다시 조회해야 합니다.',supply_schedule_unverified:'매입 일정을 아직 확인하지 못했습니다.',supply_schedule_stale:'저장된 매입 일정이 지나 새 일정을 조회해야 합니다.',invalid_observation:'관측 데이터의 누락·형식 오류를 확인해야 합니다.'};

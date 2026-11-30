@@ -5,7 +5,7 @@ from strategy.reactive import read
 INTERVAL = 3600
 TTL = 7200
 MAX_BUDGET = 150000
-REVISION = 8
+REVISION = 9
 PLAN_UNAVAILABLE = 'Inventory blocked: no current validated Opus plan'
 PLAN_TARGET_DENIED = 'Inventory blocked: SKU/quantity outside Opus plan'
 PROFIT_REJECTION = 'Expected profit below 5 percent after fees and planned storage'
@@ -25,11 +25,10 @@ def pricing_context(data):
         units=data.get('units')
         valid_units=isinstance(units,list) and all(
             isinstance(u,dict) and isinstance(u.get('sku'),str) and u['sku'].strip() for u in units)
-        filling=(valid_units and len(units)<5 and len({u['sku'] for u in units})==len(units)
-               and batch.get('enabled') is True and batch.get('mode')=='held-skus' and batch.get('status')=='acquiring'
+        filling=(valid_units and batch.get('enabled') is True and batch.get('mode')=='held-skus' and batch.get('status')=='acquiring'
                and type(data.get('observed_at')) in (int,float)
                and type(batch.get('held_units')) is int and batch['held_units']==len(units)
-               and type(batch.get('held_sku_count')) is int and batch['held_sku_count']==len(units)
+               and type(batch.get('held_sku_count')) is int and batch['held_sku_count']==len({u['sku'] for u in units})
                and proof.get('checked_at')==data.get('observed_at')
                and data['money'].get('pending_outgoing_wei')==0 and data.get('errors')==[]
                and data.get('service',{}).get('unresolved')==[])

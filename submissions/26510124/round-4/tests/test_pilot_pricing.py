@@ -45,6 +45,12 @@ class PricingTests(unittest.TestCase):
         p={'expected_sale_price':2300,'basis':'synthetic demand and catalog bound'}
         self.assertEqual(pricing_cap(p,costs),1655)
         self.assertEqual(pricing_cap(p,dict(costs,holding_seconds=86400)),1522)
+        # Consistent owned stock, including a second unit of one SKU, keeps the six-hour forecast.
+        d=deepcopy(data);d['units']=[{'sku':'a'},{'sku':'a'},{'sku':'b'}]
+        d['validation_batch'].update(held_units=3,held_sku_count=2)
+        self.assertEqual(pricing_context(d)['holding_seconds'],21600)
+        d['validation_batch']['held_sku_count']=3
+        self.assertEqual(pricing_context(d)['holding_seconds'],86400,'distinct count mismatch')
         for change in ('owned','reserved','pending','incident','missing_proof','count','blocked'):
             d=deepcopy(data)
             if change in ('owned','reserved'):d['units']=[{'available':change=='owned'}]

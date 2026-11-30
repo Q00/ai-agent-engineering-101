@@ -48,6 +48,36 @@ class HeldInventoryTests(unittest.TestCase):
         self.assertIn('sale unverified',problem(self.root,'s5',batch=batch))
         self.assertEqual(original['units'][0]['available'],False,'reservations count as owned')
 
+    def test_ten_slots_and_second_unit_only_for_a_sku_with_verified_profit(self):
+        save(self.root/'agent.json',{'runtime':'four-role-shop-v1','purchase_validation':{
+            'enabled':True,'mode':'held-skus','max_held_skus':10,'max_units_per_sku':2}})
+        sale={'sku':'s0','unit_id':'0','status':'settled','at':1990,'net_profit':316,'profit_basis':'charged_storage'}
+        self.data['purchase_reconciliation']['reservation_states']={'0':'settled'}
+        self.data['sales']=[sale]
+        self.data['units']=[{'id':'1','sku':'s0','available':False},{'id':'2','sku':'s1'}]
+        batch=status(self.root,self.data,2001)
+        self.assertEqual((batch['remaining_units'],batch['held_units'],batch['held_sku_count']),(8,2,2))
+        self.assertEqual(batch['held_by_sku'],{'s0':1,'s1':1})
+        self.assertTrue(eligible(batch,'s0'),'second unit of a proven SKU')
+        self.assertFalse(eligible(batch,'s1'),'held SKU without a verified profitable sale')
+        self.assertTrue(eligible(batch,'new'));self.assertFalse(eligible(batch,'s5'),'sold-out, unproven')
+        self.data['units'].append({'id':'0b','sku':'s0'})
+        batch=status(self.root,self.data,2001)
+        self.assertFalse(eligible(batch,'s0'),'two units is the depth limit')
+        self.assertIn('held limit',problem(self.root,'s0',batch=batch))
+        self.data['sales']=[dict(sale,net_profit=0)]
+        self.data['units']=self.data['units'][:2]
+        self.assertFalse(eligible(status(self.root,self.data,2001),'s0'),'latest sale no longer profitable')
+        self.data['sales']=[sale]
+        self.data['units']=[{'id':str(i),'sku':'s'+str(i//2)} for i in range(10)]
+        full=status(self.root,self.data,2001)
+        self.assertEqual((full['status'],full['remaining_units']),('waiting_for_sales',0))
+        self.assertFalse(eligible(full,'new'))
+        for bad in ({'max_held_skus':11,'max_units_per_sku':2},{'max_held_skus':10,'max_units_per_sku':3},
+                    {'max_held_skus':10,'max_units_per_sku':True},{'max_held_skus':0,'max_units_per_sku':1}):
+            save(self.root/'agent.json',{'runtime':'four-role-shop-v1','purchase_validation':dict(bad,enabled=True,mode='held-skus')})
+            self.assertEqual(status(self.root,self.data,2001)['status'],'blocked',bad)
+
     def test_stale_unknown_pending_or_mismatched_observations_block(self):
         self.data['units']=self.data['units'][:8]
         for case in ('stale','proof','pending','error','history'):

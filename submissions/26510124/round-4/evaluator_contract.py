@@ -172,7 +172,8 @@ def empty_stock_cases(logic):
     """Independent market-clock and empty-stock cost cases; no wallet/network."""
     from types import SimpleNamespace
     now=100742;checks=[]
-    names=('empty','one_held','four_held','five_held','same_sku','duplicate_held','ordinary','default_day','thin_day','food_61h','food_48h','food_short',
+    names=('empty','one_held','four_held','five_held','nine_held','ten_held','same_sku','same_sku_proven','two_same_proven','duplicate_held',
+           'limit_missing','limit_wide','depth_wide','depth_bool','proven_not_list','sku_count_mismatch','ordinary','default_day','thin_day','food_61h','food_48h','food_short',
            'food_48h_plus','clock_missing','clock_future','clock_stale','clock_round','clock_bool',
            'expiry_missing','food_c','food_null','owned','reserved','count','count_bool','batch_missing',
            'period_bool','period_float','period_invalid','percent_bool','percent_invalid','over_cap')
@@ -189,7 +190,8 @@ def empty_stock_cases(logic):
                 'pricing':{'expected_sale_price':2300,'basis':'two independent fixture inquiries'}}
         costs={'profile':'turnover-v1','gas_credits':247,'seller_bps':100,'seller_fixed':210,
                'storage_bps':1200,'holding_seconds':21600,'min_profit_percent':5}
-        batch={'enabled':True,'mode':'held-skus','status':'acquiring','held_units':0,'held_sku_count':0}
+        batch={'enabled':True,'mode':'held-skus','status':'acquiring','held_units':0,'held_sku_count':0,
+               'max_held_skus':10,'max_units_per_sku':2,'profitable_rebuy_skus':[]}
         pol={'execution_pricing':costs,'analyst_plan':{'id':'fixture','targets':[target]},'validation_batch':batch}
         if case in ('ordinary','default_day'):
             costs['holding_seconds']=86400;target['pricing']['expected_sale_price']=3000
@@ -211,13 +213,22 @@ def empty_stock_cases(logic):
         if case=='food_c':unit['grade']='C'
         if case=='food_null':unit['grade']=None
         if case in ('owned','reserved'):e['units']=[{'id':'x','available':case=='owned'}]
-        stock_counts={'one_held':1,'four_held':4,'five_held':5,'same_sku':1,'duplicate_held':2}
+        stock_counts={'one_held':1,'four_held':4,'five_held':5,'nine_held':9,'ten_held':10,'same_sku':1,
+                      'same_sku_proven':1,'two_same_proven':2,'duplicate_held':2,'sku_count_mismatch':2}
         if case in stock_counts:
             n=stock_counts[case]
             e['units']=[{'sku':'other-'+str(i),'available':False} for i in range(n)]
-            batch.update(held_units=n,held_sku_count=n)
-            if case=='same_sku':e['units'][0]['sku']='x'
-            if case=='duplicate_held':e['units'][1]['sku']=e['units'][0]['sku']
+            if case in ('same_sku','same_sku_proven'):e['units'][0]['sku']='x'
+            if case=='two_same_proven':e['units'][0]['sku']=e['units'][1]['sku']='x'
+            if case in ('duplicate_held','sku_count_mismatch'):e['units'][1]['sku']=e['units'][0]['sku']
+            batch.update(held_units=n,held_sku_count=len({u['sku'] for u in e['units']}))
+            if case=='sku_count_mismatch':batch['held_sku_count']=2
+            if case in ('same_sku_proven','two_same_proven'):batch['profitable_rebuy_skus']=['x']
+        if case=='limit_missing':batch.pop('max_held_skus')
+        if case=='limit_wide':batch['max_held_skus']=11
+        if case=='depth_wide':batch['max_units_per_sku']=3
+        if case=='depth_bool':batch['max_units_per_sku']=True
+        if case=='proven_not_list':batch['profitable_rebuy_skus']='x'
         if case=='count':batch['held_units']=1
         if case=='count_bool':batch['held_units']=False
         if case=='batch_missing':pol.pop('validation_batch')
@@ -237,7 +248,8 @@ def empty_stock_cases(logic):
                 ns['time']=SimpleNamespace(time=lambda:now)
                 before={p.name:p.read_bytes() for p in d.iterdir()}
                 out=ns['run']({'_shop_policy':pol},None)
-                good=case in ('empty','one_held','four_held','ordinary','default_day','food_61h','food_48h_plus')
+                good=case in ('empty','one_held','four_held','five_held','nine_held','same_sku_proven','duplicate_held',
+                             'ordinary','default_day','food_61h','food_48h_plus')
                 assert out.get('status')==('evaluated' if good else 'rejected'),(case,out)
                 saved=json.loads((d/'evidence.json').read_text())
                 assert saved['money']==e['money'],case
