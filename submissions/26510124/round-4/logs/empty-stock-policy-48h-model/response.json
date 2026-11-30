@@ -1,0 +1,20 @@
+{
+  "thought": "Propose edits for the 48h food rule, the gated holding forecast and the min_profit_percent option",
+  "action": "propose_edits",
+  "args": {
+    "replacements": [
+      {
+        "old": "  if rem<=86400:return {'status':'rejected','reason':'food_shelf'}",
+        "new": "  if rem<=172800:return {'status':'rejected','reason':'food_shelf'}"
+      },
+      {
+        "old": "   mode=PROFILE\n if mode==PROFILE:gas_plan=gc;risk=0;req=max(1,(price+99)//100)\n else:gas_plan=gas_cost;risk=(price*5+99)//100;req=(price+19)//20\n hold=(cost*hold_bps+9999)//10000;seller_fee=(price*bps+9999)//10000\n net=price-seller_fee-fixed-total-hold-risk-gas_plan",
+        "new": "   mode=PROFILE\n hs=86400;mpp=None\n if mode==PROFILE:\n  if 'holding_seconds' in ep:\n   hv=ep.get('holding_seconds')\n   if type(hv)!=int or hv!=21600:return {'status':'rejected','reason':'invalid_pricing_profile','detail':'holding_seconds'}\n   vb=pol.get('validation_batch');vb=vb if isinstance(vb,dict) else {}\n   if vb.get('enabled') is not True or vb.get('mode')!='held-skus' or vb.get('status')!='acquiring':return {'status':'rejected','reason':'invalid_pricing_profile','detail':'holding_seconds_batch'}\n   hu=vb.get('held_units');hc=vb.get('held_sku_count');eu=e.get('units')\n   if type(hu)!=int or type(hc)!=int or hu!=0 or hc!=0 or type(eu)!=list or eu!=[]:return {'status':'rejected','reason':'invalid_pricing_profile','detail':'holding_seconds_inventory'}\n   hs=hv\n  if 'min_profit_percent' in ep:\n   mpp=ep.get('min_profit_percent')\n   if type(mpp)!=int or mpp!=5:return {'status':'rejected','reason':'invalid_pricing_profile','detail':'min_profit_percent'}\n if mode==PROFILE:gas_plan=gc;risk=0;req=max(1,(price*(mpp if mpp is not None else 1)+99)//100)\n else:gas_plan=gas_cost;risk=(price*5+99)//100;req=(price+19)//20\n hold=(cost*hold_bps+9999)//10000;hold_cost=(cost*hold_bps*hs+863999999)//864000000;seller_fee=(price*bps+9999)//10000\n net=price-seller_fee-fixed-total-hold_cost-risk-gas_plan"
+      },
+      {
+        "old": "'holding_one_day':hold,",
+        "new": "'holding_one_day':hold,'holding_seconds':hs,'holding_cost_credits':hold_cost,"
+      }
+    ]
+  }
+}
