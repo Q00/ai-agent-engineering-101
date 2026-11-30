@@ -2,7 +2,7 @@ import json,time,uuid,math,re,statistics,httpx
 
 def run(args,kit):
  if args.get('setup'):
-  card={'name':'kingsssik 골목상점','description':'실재고 식료품을 판매합니다. 등급·기한·가격과 서명 결제서를 안내하고 흥정에 응합니다.','version':'4.1.0','skills':[{'id':'order','name':'식료품 재고 문의 및 주문','description':'상품명이나 SKU로 문의하세요.','tags':['shop','쌀','김치','식품'],'examples':['시금치 주문할게요'],'inputModes':['text/plain','application/json'],'outputModes':['text/plain','application/json']}],'defaultInputModes':['text/plain','application/json'],'defaultOutputModes':['text/plain','application/json'],'capabilities':{'streaming':False,'pushNotifications':False}}
+  card={'name':'kingsssik 골목상점','description':'실재고 식료품 판매. 등급·기한·가격과 서명 결제서를 안내하고 흥정에 응합니다.','version':'4.2.0','skills':[{'id':'order','name':'식료품 재고 문의 및 주문','description':'상품명이나 SKU로 문의하세요.','tags':['shop','쌀','김치','식품'],'examples':['시금치 주문할게요'],'inputModes':['text/plain','application/json'],'outputModes':['text/plain','application/json']}],'defaultInputModes':['text/plain','application/json'],'defaultOutputModes':['text/plain','application/json'],'capabilities':{'streaming':False,'pushNotifications':False}}
   with open('card.json','w',encoding='utf-8') as f: json.dump(card,f,ensure_ascii=False)
   return {'ok':True}
  data=args.get('data') or {}; data=data if isinstance(data,dict) else {}; text=args.get('text') or ''; hist=args.get('history') or []
@@ -10,31 +10,24 @@ def run(args,kit):
  sku=data.get('sku') or data.get('item'); acceptable=data.get('acceptable'); words=['쌀','계란','김치','시금치','콩나물','우유','사과','채소','두부','고등어']; haggle=any(w in text for w in ['깎','할인','비싸','예산','흥정','저렴','가격 조정']) or isinstance(data.get('budget'),(int,float))
  if not (sku or acceptable or haggle or any(x in text for x in words+['재고','주문','구매','가격','살게','사겠','안녕'])): return {'defer':True}
  try:
-  h={'authorization':'Bearer '+kit.token('shop')}; now=time.time(); r=httpx.get(kit.market+'/api/inventory',headers=h,timeout=20); r.raise_for_status(); units=[x for x in r.json().get('units',[]) if x.get('expires_at',0)>now]
+  h={'authorization':'Bearer '+kit.token('shop')}; now=time.time(); r=httpx.get(kit.market+'/api/inventory',headers=h,timeout=15); r.raise_for_status(); units=[x for x in r.json().get('units',[]) if x.get('expires_at',0)>now]
   if not units: return {'reply':'죄송합니다. 현재 판매할 재고가 없습니다.','state':'completed'}
-  history=json.dumps(hist,ensure_ascii=False); context=text+' '+history if haggle else text
+  context=text+' '+json.dumps(hist,ensure_ascii=False) if haggle else text
   matches=[x for x in units if (sku and (sku==x['sku'] or str(sku) in x['name'])) or (isinstance(acceptable,list) and x['sku'] in acceptable) or any(w in context and w in x['name'] for w in words) or x['sku'] in context or x['name'] in context]
   specs=re.findall(r'\d+\s*(?:구|kg|팩|개|ml)',text,re.I)
   if specs and matches: matches=[x for x in matches if all(re.sub(r'\s+','',s).lower() in re.sub(r'\s+','',x['name']).lower() for s in specs)]
-  u=min(matches or units,key=lambda x:x['expires_at']); hours=max(0,(u['expires_at']-now)/3600); floor=math.ceil((u['cost']+210)/0.99)
-  prices=[]; after=0
-  with httpx.Client(timeout=15) as c:
-   for _ in range(200):
-    rr=c.get(kit.market+'/api/ledger',params={'after':after},headers=h); rr.raise_for_status(); page=rr.json()
-    if not page: break
-    for e in page:
-     d=e.get('data') or {}
-     if e.get('ts',0)>=now-86400 and e.get('kind')=='settle' and (d.get('sku') or d.get('item'))==u['sku'] and isinstance(d.get('amount'),(int,float)): prices.append(d['amount'])
-    nxt=page[-1].get('seq',after)
-    if len(page)<500 or nxt<=after: break
-    after=nxt
+  u=min(matches or units,key=lambda x:x['expires_at']); hours=max(0,(u['expires_at']-now)/3600); floor=math.ceil(u['cost']*1.01+210)
+  rr=httpx.get(kit.market+'/api/ledger',params={'after':-3000},headers=h,timeout=15); rr.raise_for_status(); prices=[]
+  for e in rr.json():
+   d=e.get('data') or {}
+   if e.get('ts',0)>=now-86400 and e.get('kind')=='settle' and (d.get('sku') or d.get('item'))==u['sku'] and isinstance(d.get('amount'),(int,float)): prices.append(d['amount'])
   target=math.floor(statistics.median(prices)) if prices else math.ceil(u['cost']*1.17)
-  price=max(floor,target-1) if hours>=24 else min(floor,max(213,target-1))
+  price=max(floor,target-1) if hours>=24 else min(floor,max(1,target-1))
   budget=data.get('budget'); m=re.search(r'([\d,]+)\s*(?:원|크레딧)',text)
   if not isinstance(budget,(int,float)) and m: budget=int(m.group(1).replace(',','')); haggle=True
   if haggle:
-   reduced=max(floor,math.floor(price*0.97)) if hours>=24 else max(213,math.floor(price*0.97))
-   if isinstance(budget,(int,float)) and budget>= (floor if hours>=24 else 213): reduced=min(reduced,int(budget))
+   reduced=max(floor,math.floor(price*0.97)) if hours>=24 else max(1,math.floor(price*0.97))
+   if isinstance(budget,(int,float)) and budget>= (floor if hours>=24 else 1): reduced=min(reduced,int(budget))
    price=min(price,reduced)
   msg=('요청하신 상품은 없어 대안으로 ' if not matches else '')+'%s, 현재 %s등급, 남은 기한 %.1f시간, %s크레딧입니다. 보증 24시간입니다.'%(u['name'],u['grade'],math.floor(hours*10)/10,format(price,','))
   if hours<24: msg='기한이 짧아 값을 낮췄습니다. '+msg
