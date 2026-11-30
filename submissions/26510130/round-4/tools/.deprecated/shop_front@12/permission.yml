@@ -1,0 +1,13 @@
+name: shop_front
+description: 24시간 정산 중앙값과 임박 할인, 흥정 및 서명 결제서를 제공하는 판매 창구
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 12
+replaces: shop_front@11
