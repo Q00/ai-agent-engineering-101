@@ -1,5 +1,6 @@
 """Offline acceptance harness. Fixture publisher and signer are not production services."""
 import argparse
+import asyncio
 from contextlib import ExitStack
 import importlib
 import json
@@ -8,6 +9,7 @@ from pathlib import Path
 import py_compile
 import runpy
 import shutil
+import subprocess
 import sys
 import tempfile
 from types import SimpleNamespace
@@ -166,6 +168,120 @@ class Checks(unittest.TestCase):
             self.assertEqual(registry["active"][f.PILOT]["bundle_sha"], self.pack.bundle_sha)
             self.assertEqual(registry["active"][f.PILOT]["sha"], APPROVED["logic.py"])
             self.assertFalse(registry["warnings"])
+
+    def test_pyc_quarantine_and_rollback(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            src = root / "sealed_fixture.py"
+            timestamp = 1700000000
+
+            def put(raw):
+                stage = root / "stage.py"
+                stage.write_bytes(raw)
+                os.utime(stage, (timestamp, timestamp))
+                os.replace(stage, src)
+
+            def loaded():
+                return subprocess.check_output(
+                    [sys.executable, "-I", "-B", "-c",
+                     "import sys; sys.path.insert(0,sys.argv[1]); import sealed_fixture; print(sealed_fixture.TAG)",
+                     str(root)], text=True).strip()
+
+            put(b"TAG = 'old'\n")
+            cached = Path(py_compile.compile(str(src), doraise=True,
+                                            invalidation_mode=py_compile.PycInvalidationMode.TIMESTAMP))
+            put(b"TAG = 'new'\n")
+            self.assertEqual(loaded(), "old")  # Reproduce stale timestamp bytecode.
+            quarantine = root / "quarantine"
+            quarantine.mkdir()
+            cached.rename(quarantine / "apply.pyc")
+            self.assertEqual(loaded(), "new")
+            py_compile.compile(str(src), doraise=True,
+                               invalidation_mode=py_compile.PycInvalidationMode.TIMESTAMP)
+            cached.rename(quarantine / "rollback.pyc")
+            put(b"TAG = 'old'\n")
+            self.assertEqual(loaded(), "old")
+            self.assertEqual(len(list(quarantine.glob("*.pyc"))), 2)
+
+    def test_a2a_v74_route_and_artifact_match(self):
+        if self.kit_dir is None:
+            self.skipTest("Aquarium runtime dependencies not supplied")
+        sys.path.insert(1, str(self.kit_dir))
+        from a2a import helpers
+        from a2a.server import request_handlers, routes, tasks
+        kit = importlib.import_module("agent_kit")
+        old = runpy.run_path(str(Path(__file__).with_name("agent_kit.before.py")))
+        before = SimpleNamespace(agent_app=old["agent_app"])
+
+        def sample(app, deferred):
+            trace = []
+            holder = {}
+
+            class Update:
+                def __init__(self, **_):
+                    pass
+
+                def new_agent_message(self, parts):
+                    return parts
+
+                async def add_artifact(self, parts, name):
+                    trace.append((name, parts))
+
+                async def complete(self, msg):
+                    trace.append(("completed", msg))
+
+                async def requires_input(self, msg):
+                    trace.append(("input_required", msg))
+
+            def setup(**kw):
+                holder["agent"] = kw["agent_executor"]
+                return object()
+
+            def call(name, args, **kw):
+                self.assertEqual((name, kw["handler_kind"]), ("sales_handler", "a2a"))
+                trace.append(("handler", args["text"], args["task_id"]))
+                value = {"defer": True} if deferred else {
+                    "reply": "합성 결제서", "data": {"checkout_jwt": "fixture-only", "price": 123},
+                    "state": "completed"}
+                return {"ok": True, "result": value, "_handler": {"version": 74, "tool": name}}
+
+            def deliver(event):
+                trace.append(("mind_fallback", event.task))
+                event.done.set()
+
+            app_globals = app.__globals__
+            observation = lambda *a, **kw: trace.append(("talk", a[5], kw["handler"]["version"]))
+            with tempfile.TemporaryDirectory() as d, ExitStack() as ctx:
+                root = Path(d)
+                mind = kit.Mind(root, {}, None, None, {}, ["shop"])
+                mind.deliver = deliver
+                mind.finish_customer_wait = lambda _: {"reply": "합성 안내", "state": "input_required"}
+                tb = SimpleNamespace(ctx={}, call=call)
+                ctx.enter_context(patch.dict(app_globals, {"talk_seen": observation,
+                                                           "_auto_sales_handler": lambda *_: "sales_handler"}))
+                ctx.enter_context(patch.object(kit.versions, "checkout_summary", return_value=None))
+                ctx.enter_context(patch.object(helpers, "get_message_text", return_value="합성 요청"))
+                ctx.enter_context(patch.object(helpers, "get_data_parts", return_value=[]))
+                ctx.enter_context(patch.object(helpers, "new_data_part", side_effect=lambda d: d))
+                ctx.enter_context(patch.object(helpers, "new_text_part", side_effect=lambda s: s))
+                ctx.enter_context(patch.object(tasks, "TaskUpdater", Update))
+                ctx.enter_context(patch.object(request_handlers, "DefaultRequestHandler", side_effect=setup))
+                ctx.enter_context(patch.object(routes, "create_jsonrpc_routes", return_value=[]))
+                app(root, "fixture", mind, tb, [None])
+                request = SimpleNamespace(current_task=SimpleNamespace(id="fixture-task", context_id="fixture-context"),
+                                          message=SimpleNamespace(parts=[], HasField=lambda _: False))
+                asyncio.run(holder["agent"].execute(request, None))
+                self.assertEqual(mind.a2a_active, 0)
+            return trace
+
+        for deferred in (False, True):
+            with self.subTest(deferred=deferred):
+                baseline = sample(before.agent_app, deferred)
+                result = sample(kit.agent_app, deferred)
+                self.assertEqual(result, baseline)
+                self.assertEqual(result[0][0], "handler")
+                self.assertEqual(any(k[0] == "mind_fallback" for k in result), deferred)
+                self.assertEqual(any(k[0] == "data" for k in result), not deferred)
 
 
 def main():
