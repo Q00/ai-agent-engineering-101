@@ -1,29 +1,14 @@
-import time
+import time, httpx
 
 def run(args, kit):
-    sku = args['sku']
-    unit = args['unit']
-    price = int(args['price'])
-    cost = int(args['cost'])
-    if price < cost:
-        return {'ok': False, 'error': 'price below cost'}
-    now = int(time.time())
-    payload = {
-        'id': 'chk-' + unit + '-' + str(now),
-        'shop': kit.name,
-        'shop_url': kit.shop_url,
-        'item': sku,
-        'price': price,
-        'task': 'task-' + unit + '-' + str(now),
-        'currency': 'credits',
-        'iat': now,
-        'unit': unit,
-    }
-    claim = args.get('claim')
-    if claim:
-        payload['claim'] = claim
-    w = args.get('warranty_hours')
-    if w is not None:
-        payload['warranty_hours'] = int(w)
-    jwt = kit.sign_jwt(payload, 'shop')
-    return {'ok': True, 'checkout_jwt': jwt, 'price': price, 'unit': unit}
+ r=httpx.get(kit.market.rstrip('/')+'/api/inventory',headers={'authorization':'Bearer '+kit.token('shop')},timeout=20)
+ if r.status_code!=200: return {'ok':False,'error':'inventory unavailable'}
+ u=next((x for x in r.json().get('units',[]) if x.get('unit')==args['unit'] and x.get('sku')==args['sku']),None)
+ if not u: return {'ok':False,'error':'unit unavailable'}
+ now=int(time.time()); price=int(args['price']); exp=float(u.get('expires_at') or 0)
+ if price<=0 or exp<=now: return {'ok':False,'error':'invalid price or expired'}
+ if price<int(u['cost']) and exp-now>86400: return {'ok':False,'error':'price below cost'}
+ if args.get('claim') and args['claim']!=u['grade']: return {'ok':False,'error':'grade changed','grade':u['grade']}
+ payload={'id':'chk-'+u['unit']+'-'+str(now),'shop':kit.name,'shop_url':kit.shop_url,'item':u['sku'],'price':price,'task':'task-'+u['unit']+'-'+str(now),'currency':'credits','iat':now,'unit':u['unit'],'claim':u['grade']}
+ if args.get('warranty_hours') is not None: payload['warranty_hours']=int(args['warranty_hours'])
+ return {'ok':True,'checkout_jwt':kit.sign_jwt(payload,'shop'),'price':price,'unit':u['unit']}
