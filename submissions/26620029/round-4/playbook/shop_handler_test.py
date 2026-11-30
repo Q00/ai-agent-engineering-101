@@ -282,7 +282,7 @@ def test(run, kit):
     if m: assert r2["data"]["price"] == int(m.group(1).replace(",", "")), (m.group(1), r2)   # the hinted price is the price
     pathlib.Path("state/last_offer_test.json").unlink(missing_ok=True); pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     rv5 = run({"text": "세탁기 본체 실제 재고 있나요? 모델명과 가격 알려주세요", "_sim": sv, "_now": now}, kit)
-    assert "생활가전으로 LG 싸이킹" in rv5["reply"] and not rv5.get("data"), rv5     # 11-30 user: appliance asks hear about the vacuum
+    assert "생활가전으로 LG 싸이킹 청소기(A등급" in rv5["reply"] and not rv5.get("data"), rv5     # 11-30 user: appliance asks hear about the vacuum
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     sg = {"units": [{"unit": "m1", "sku": "M", "name": "Fresh 노르웨이산 자반고등어 1손", "cost": 5000, "grade": "B", "expires_at": now + 30 * 3600},

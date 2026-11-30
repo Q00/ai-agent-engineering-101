@@ -88,7 +88,7 @@ def run(args, kit):
     try: feat = json.loads(pathlib.Path("playbook/r4_candidates.json").read_text(encoding="utf-8")).get("featured", [])
     except Exception: feat = []
     if sim and sim.get("featured") is not None: feat = sim["featured"]
-    fl = ["[추천·A등급·구매 후 72시간 보증, 고장 나면 전액 환불] " + r[1] for r in rows if r[2] in feat]   # 11-29 16:00 user: clearer ad
+    fl = ["[추천·구매 후 72시간 보증, 고장 나면 전액 환불] " + r[1] for r in rows if r[2] in feat]   # 11-29 16:00 user: clearer ad
     pick = [x for x in pick if not any(f.endswith(x) for f in fl)]
     head = (" · ".join(fl) + " ★ ") if fl else ""   # 11-30 10:00 user: the featured item leads the post, before the food list
     # no refs: the forum expands a ref into the whole ledger row, buyer name included. The seq in the text can be checked.

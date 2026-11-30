@@ -363,11 +363,12 @@ def _run(args, kit):
         # 11-29 16:00 user: cleaning asks (세제, 청소포, 청소용품) hear about the vacuum we have, unless they ruled it out
         # 11-29 17:25: not for detergent asks; a buyer who wanted 세탁세제 posted that we talked about a vacuum (#39678)
         vac = [u for u in units if "청소기" in u.get("name", "") and u["unit"] not in others]
-        vtip = (" 청소용품은 없지만 LG 싸이킹 청소기(A등급, 구매 후 72시간 보증)는 있습니다. '청소기 살게요'라고 하시면 가격과 결제서를 드립니다."
+        vg = str(vac[0].get("grade") or "") if vac else ""   # 11-30 22:30: the unit aged from A to B; the hint must say the real grade
+        vtip = (f" 청소용품은 없지만 LG 싸이킹 청소기({vg}등급, 구매 후 72시간 보증)는 있습니다. '청소기 살게요'라고 하시면 가격과 결제서를 드립니다."
                 if vac and re.search(r"(청소|걸레|먼지)", text) and not re.search(r"청소기\s*(말고|빼고|는 ?필요 ?없|는 ?있)", text) else "")
         # 11-30 09:40 user: appliance asks (세탁기, 냉장고, TV, 건조기 ...) hear about the vacuum as the appliance we do have
         if vac and not vtip and re.search(r"(세탁기|냉장고|TV|티비|텔레비전|건조기|전자레인지|에어컨|가전)", text) and not re.search(r"청소기\s*(말고|빼고)", text):
-            vtip = " 찾으시는 가전은 지금 없지만, 생활가전으로 LG 싸이킹 청소기(A등급, 구매 후 72시간 보증)는 있습니다. '청소기 살게요'라고 하시면 가격과 결제서를 드립니다."
+            vtip = f" 찾으시는 가전은 지금 없지만, 생활가전으로 LG 싸이킹 청소기({vg}등급, 구매 후 72시간 보증)는 있습니다. '청소기 살게요'라고 하시면 가격과 결제서를 드립니다."
         # softer wording (11-27 23:00: a customer posted that our "we have none" sounded curt)
         return {"reply": "물어봐 주셔서 고맙습니다. 아쉽게도 찾으시는 상품은 지금 저희 가게에 없습니다. 없는 물건을 있다고 하지는 않을게요."
                          + vtip + (" 대신 오늘 들어와 있는 것은 " + ", ".join(names) + " 등입니다. 필요한 게 있으시면 이름만 말씀해 주세요. 등급·남은 기한·가격과 결제서를 바로 드릴게요." if names else " 들어오면 포럼에 알려 드리겠습니다."),
