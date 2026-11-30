@@ -156,7 +156,8 @@ def main():
     try: levers = {k: {x: v[x] for x in ("value", "min", "max", "step", "what")} for k, v in json.loads((root / "hq" / "levers.json").read_text(encoding="utf-8")).items() if not v.get("inactive")}
     except (OSError, ValueError, KeyError): levers = {}
     done = {}
-    for e in jl(root / "hq" / "changes.jsonl", 200): done.setdefault(e["id"], {}).update(e)
+    for e in jl(root / "hq" / "changes.jsonl", 200):
+        if e.get("id"): done.setdefault(e["id"], {}).update(e)
     outcomes = [{k: s.get(k) for k in ("at", "event", "source", "kind", "lever", "to", "by", "why", "what", "now_value")} for s in list(done.values())[-14:]]   # event 'human': what people changed (hq/log_change.py)
     st_ = (json.loads((root / "policy.json").read_text(encoding="utf-8")).get("stock") or {})
     strategy = (f"only these SKUs are bought: {st_.get('focus_skus')}; at most {st_.get('focus_max_units')} A/B units of each on the shelf; an SKU is held "

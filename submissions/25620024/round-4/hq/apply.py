@@ -54,7 +54,7 @@ def main():
     events = jl(ch_p)
     state = {}
     for e in events:
-        state.setdefault(e["id"], {}).update(e)
+        if e.get("id"): state.setdefault(e["id"], {}).update(e)   # lines without id are notes, not proposals
     metrics = jl(root / "hq" / "metrics.jsonl")[-1:]
     h6 = metrics[0].get("h6") if metrics else {}
     forged = [f for f in jl(root / "logs" / "forge.jsonl") if f.get("passed")]

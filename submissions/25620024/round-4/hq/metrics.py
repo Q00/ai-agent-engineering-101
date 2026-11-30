@@ -209,7 +209,8 @@ def main():
     ch = jl(root / "hq" / "changes.jsonl")
     cons = [c for c in jl(root / "hq" / "consults.jsonl") if c.get("sent")]
     st_by = {}
-    for e in ch: st_by.setdefault(e["id"], {}).update(e)
+    for e in ch:
+        if e.get("id"): st_by.setdefault(e["id"], {}).update(e)   # 11-30 10:00: an HQ note line without id stopped this run for 1.5 h
     closed = [s for s in st_by.values() if s.get("event") in ("kept", "reverted", "failed", "unclear", "not_done")][-10:]
     waiting = [s for s in st_by.values() if s.get("event") == "waiting_owner" and now - s["ts"] > 3 * 3600]
     todo = [t for t in jl(root / "hq" / "hq_todo.jsonl") if not t.get("done") and not t.get("hold")]
