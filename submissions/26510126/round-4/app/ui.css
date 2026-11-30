@@ -509,3 +509,10 @@ dialog.ctx-dialog[open] .sheet{animation:up .32s var(--ease)}
 .ctx-close{flex:none;width:44px;height:44px;margin-right:-10px;border:0;border-radius:10px;background:transparent;color:var(--text-soft);display:grid;place-items:center}
 .ctx-close:hover{background:var(--hover)}
 .ctx-sheet .colchips button[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+/* tablet portrait (review 11/30, 820 px): two 재고 list columns left ~370 px each and cut every name short; the lists
+   go side by side only from 1000 px, and below that a name may take two lines */
+@media (min-width:760px) and (max-width:999px){.shop-grid.stock-columns{grid-template-columns:minmax(0,1fr)}
+  .compact .row-top{align-items:flex-start}
+  .compact .one-line{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}}
+/* 티켓 on a wide screen (review 11/30): the board gets more width than the reading pages, so five columns breathe */
+@media (min-width:1200px){main.page.wide:has(.cols){max-width:1400px}}
