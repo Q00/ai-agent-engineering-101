@@ -929,8 +929,15 @@ def shelf_data(src, now, names, inventory, costs, medians):
                      "market_pct": round(100 * price / median, 1) if price is not None and median else None})
     unmatched = [{"sku": sku, "name": names.get(sku) or sku, "count": count - seen[sku]}
                  for sku, count in sorted(stock.items()) if count > seen[sku]]
+    # 재고 비정상 (11/30, owner): every SKU whose count on the shop's card differs from the market inventory, both ways —
+    # "over" = the card offers units the shop no longer has, "under" = units the shop has but the card does not offer
+    live = Counter(r["sku"] for r in rows)
+    mismatch = [{"sku": sku, "name": names.get(sku) or sku, "card": stock.get(sku, 0), "actual": live[sku],
+                 "kind": "over" if stock.get(sku, 0) > live[sku] else "under"}
+                for sku in sorted(set(stock) | set(live)) if stock.get(sku, 0) != live[sku]]
+    mismatch.sort(key=lambda m: (m["kind"] != "over", m["sku"]))
     rows.sort(key=lambda x: (x["expires_at"] is None, x["expires_at"] or 0, x["sku"], x["unit"] or ""))
-    return {"at": now, "units": rows, "unmatched": unmatched,
+    return {"at": now, "units": rows, "unmatched": unmatched, "mismatch": mismatch,
             "expiring": sum(now < (x["expires_at"] or 0) < now + 10800 for x in rows)}
 
 

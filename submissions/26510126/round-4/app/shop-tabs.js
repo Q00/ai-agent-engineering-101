@@ -230,7 +230,7 @@
   // 재고 (11/30, owner): one glance — 만료 | 도매 창 on top, then 선반 | 매입 side by side. Every list uses the same row
   // (capsule + right meta / one-line name / numbers) and shows 10, the rest folded; 매입 switches 이력 and 후보 by chips
   const SHOW_SHELF = 10;
-  let buyTab = 'history';
+  let buyTab = 'history', shelfTab = 'ok';
   const row = (tag, right, name, meta) => `<li class="buy-row compact"><div class="row-top"><span class="row-tags">${tag}</span>
           <strong class="one-line" title="${esc(name)}">${esc(name)}</strong>${right}</div><p class="shop-meta">${meta}</p></li>`;
   const fold = (id, label, rows, show, render) => (rows.length ? render(rows.slice(0, show)) : '')
@@ -256,13 +256,24 @@
       r.name || r.sku || '품목 미확인',
       `<span class="num">${esc(r.sku)}</span>${r.amount == null ? '' : `<span>금액 <b class="num">${money(r.amount)}</b></span>`}`)).join('')}</ul>`;
     const tab = (key, label, n) => `<button type="button" role="tab" data-buytab="${key}" aria-selected="${buyTab === key}">${label} <span class="num">${n}</span></button>`;
-    const unmatched = shelfData.unmatched.length ? `<details id="more-unmatched" class="more"><summary>단위 정보 없는 카드 재고 ${shelfData.unmatched.length}종</summary>
-        ${kv(shelfData.unmatched.map(u => [u.name, number.format(u.count) + '개']))}</details>` : '';
+    // 선반 비정상: SKUs whose count on the shop's card differs from the market inventory. An older shelf.json has only
+    // the one-way "unmatched" list (card above inventory, the gap only)
+    const odd = shelfData.mismatch || shelfData.unmatched.map(u => ({...u, kind: 'over', gap: u.count}));
+    const oddRows = rows => `<ul class="shop-list">${rows.map(u => row(
+      u.kind === 'over' ? '<span class="tag res-closed">카드에만</span>' : '<span class="tag res-quote">카드 누락</span>',
+      u.card == null ? `<span class="time">차이 <b class="num">${number.format(u.gap)}</b></span>`
+        : `<span class="time">카드 <b class="num">${number.format(u.card)}</b> · 실제 <b class="num">${number.format(u.actual)}</b></span>`,
+      u.name || u.sku,
+      `<span class="num">${esc(u.sku)}</span><span>${u.kind === 'over' ? '카드가 없는 재고를 내놓고 있음' : '있는 재고가 카드에 안 보임'}</span>`)).join('')}</ul>`;
+    const shelfChip = (key, label, n) => `<button type="button" role="tab" data-shelftab="${key}" aria-selected="${shelfTab === key}">${label} <span class="num">${n}</span></button>`;
     return `<div class="shop-grid stock-top">${expiryPanel(shelfData)}${windowPanel(buyData)}</div>
       <div class="shop-grid buy-columns stock-columns">
-        <section class="panel"><div class="split panel-head"><h3>선반 <span class="num">${shelfData.units.length}개</span></h3></div>
-          ${shelfData.units.length ? fold('more-shelf', `전체 재고 ${shelfData.units.length}개`, shelfData.units, SHOW_SHELF, shelfList) : empty('선반에 재고가 없습니다.')}
-          ${unmatched}</section>
+        <section class="panel"><div class="split panel-head"><h3>선반</h3>
+          <div class="colchips" role="tablist" aria-label="선반 보기">${shelfChip('ok', '정상', shelfData.units.length)}${shelfChip('odd', '비정상', odd.length)}</div></div>
+          ${shelfTab === 'ok'
+            ? (shelfData.units.length ? fold('more-shelf', `전체 재고 ${shelfData.units.length}개`, shelfData.units, SHOW_SHELF, shelfList) : empty('선반에 재고가 없습니다.'))
+            : (odd.length ? `<p class="sub odd-note">가게 카드에 적힌 수량과 마켓 실제 재고가 다른 품목입니다.</p>`
+                + fold('more-odd', `전체 ${odd.length}종`, odd, SHOW_SHELF, oddRows) : empty('카드와 실제 재고가 모두 맞습니다.'))}</section>
         <section class="panel"><div class="split panel-head"><h3>매입</h3>
           <div class="colchips" role="tablist" aria-label="매입 보기">${tab('history', '이력', history.length)}${tab('candidates', '후보', buyData.candidates.length)}</div></div>
           ${buyTab === 'candidates'
@@ -273,7 +284,7 @@
 
   function draw() {
     if (!data) return;
-    const folds = ['more-buy-history', 'more-buy-candidates', 'more-shelf', 'more-unmatched'];
+    const folds = ['more-buy-history', 'more-buy-candidates', 'more-shelf', 'more-odd'];
     const opened = folds.filter(id => document.getElementById(id)?.open);
     main.innerHTML = {shelf, buy, ledger, stock}[view](data);
     for (const id of opened) { const fold = document.getElementById(id); if (fold) fold.open = true; }
@@ -291,6 +302,8 @@
   main.addEventListener('click', e => {
     const chip = e.target.closest('[data-buytab]');
     if (chip) { buyTab = chip.dataset.buytab; draw(); main.querySelector(`[data-buytab="${buyTab}"]`)?.focus({preventScroll:true}); return; }
+    const shelfChip = e.target.closest('[data-shelftab]');
+    if (shelfChip) { shelfTab = shelfChip.dataset.shelftab; draw(); main.querySelector(`[data-shelftab="${shelfTab}"]`)?.focus({preventScroll:true}); return; }
     const button = e.target.closest('[data-export]');
     if (button) exportPng(button.dataset.export);
   });

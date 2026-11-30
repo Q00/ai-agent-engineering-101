@@ -394,6 +394,7 @@ header.app-head{flex-wrap:wrap;row-gap:0;padding-bottom:0;border-bottom:1px soli
 .panel-head .colchips button,.shop-page .panel-head .colchips button{min-height:32px;padding:0 10px;font-size:12px}
 .panel-head .colchips button[aria-selected="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
 .panel-head{min-height:32px}
+.odd-note{margin:8px 0 0;font-size:12px}
 /* the two 재고 columns share a height only while both are folded; opening one fold lets that column grow alone (11/30) */
 @media (min-width:760px){.shop-grid.stock-columns:has(details[open]){align-items:start}}
 /* compact rows on 재고: capsule · name · right meta on one line, numbers under it */
