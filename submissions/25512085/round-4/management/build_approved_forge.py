@@ -7,6 +7,7 @@ import sys
 
 BASE = "95cf7adef0631d2b855e1a429ac529be4509477a2d4fa8311da2d2adf0646d91"
 DISABLED_BASE = "96c43d6b009a59de4284528bcd00bf255164261523906f6a1f15a5e817301581"
+ACTIVE_BASE = "98e75e81daa34e7a8c836db8a1ab3d0959f0e76af6805dcb9e710936a1bd14be"
 GUIDANCE = (
     "간판·포럼 홍보·정산 조회는 하지 않는다. 손님 예외 응대와 사입 판단에 집중한다.\n"
     "도구 제작은 키트가 제시한 승인 ID·해시 그대로만 forge_tool로 호출한다. 임의 forge는 금지한다.\n"
@@ -17,7 +18,7 @@ GUIDANCE = (
 
 def build(source):
     fingerprint = hashlib.sha256(source).hexdigest()
-    if fingerprint not in (BASE, DISABLED_BASE):
+    if fingerprint not in (BASE, DISABLED_BASE, ACTIVE_BASE):
         raise ValueError("live kit baseline changed")
     nl = b"\r\n" if b"\r\n" in source else b"\n"
 
@@ -27,6 +28,36 @@ def build(source):
         if source.count(old) != 1:
             raise ValueError("unexpected kit anchor")
         source = source.replace(old, new, 1)
+
+    if fingerprint == ACTIVE_BASE:
+        edit("        self.approved_forge = approved_forge.for_shop(self)\n",
+             "        self.approved_forge = approved_forge.for_shop(self, log)\n")
+        edit('        offer = self.approved_forge.offer()\n'
+             '        if offer:\n'
+             '            messages.append({"role": "user", "content": "Approved forge reference for an idle turn: " + json.dumps(offer)})\n',
+             '')
+        edit("                raw = self.model.complete(messages)\n",
+             '                offer = self.approved_forge.offer() if not customer_ids else None\n'
+             '                ref = ("Approved forge reference for an idle turn: " + json.dumps(offer)) if offer else None\n'
+             '                model_input = messages + [{"role": "user", "content": ref}] if ref else messages\n'
+             '                raw = self.model.complete(model_input)\n'
+             '                if ref:\n'
+             '                    self.approved_forge.delivery(ref)\n'
+             '                elif "shop" in self.roles:\n'
+             '                    self.approved_forge.delivery_skip("customer_priority" if customer_ids else "no_offer")\n')
+        edit('                log(f"[mind] model call failed:',
+             '                if ref:\n'
+             '                    self.approved_forge.delivery_skip("model_call_failed")\n'
+             '                log(f"[mind] model call failed:')
+        edit('            if customer_ids and (name not in A2A_ACTIONS or (name == "reply" and args.get("to") not in customer_ids)):\n',
+             '            if customer_ids and (name not in A2A_ACTIONS or (name == "reply" and args.get("to") not in customer_ids)):\n'
+             '                if name == "forge_tool":\n'
+             '                    self.approved_forge.call_result(args, {"status": "customer_priority"})\n')
+        edit('                out = self.toolbox.forge(args, self.approved_forge)\n',
+             '                out = self.toolbox.forge(args, self.approved_forge)\n'
+             '                self.approved_forge.call_result(args, out)\n')
+        compile(source, "agent_kit.py", "exec")
+        return source
 
     if fingerprint == DISABLED_BASE:
         edit("        self.approved_forge = approved_forge.ApprovedForge()\n",
@@ -55,7 +86,10 @@ def build(source):
 
 if __name__ == "__main__":
     base, target = map(Path, sys.argv[1:])
-    candidate = build(base.read_bytes())
+    baseline = base.read_bytes()
+    candidate = build(baseline)
+    cutover = ("approved-forge-diagnostics-cutover.ps1" if hashlib.sha256(baseline).hexdigest() == ACTIVE_BASE
+               else "approved-forge-cutover.ps1")
     target.mkdir()
     for name, data in (("agent_kit.py", candidate), ("agent_kit.before.py", base.read_bytes()),
                        ("agent.goal.append.txt", GUIDANCE.encode())):
@@ -66,8 +100,8 @@ if __name__ == "__main__":
                  "check-approved-forge-acl.ps1", "approved_forge_worker_clone.py",
                  "approved_forge_worker.py", "approved-forge-install.ps1", "approved-forge-ops.ps1",
                  "dryrun.ps1", "restore-pointer.ps1", "switch-on.ps1", "switch-off.ps1",
-                 "approved-forge-switch.default.json", "approved-forge-cutover.ps1"):
+                 "approved-forge-switch.default.json", cutover):
         shutil.copyfile(Path(__file__).with_name(name),
-                        target / ("cutover.ps1" if name == "approved-forge-cutover.ps1" else name))
+                        target / ("cutover.ps1" if name == cutover else name))
     manifest = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in target.iterdir() if p.is_file()}
     (target / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")

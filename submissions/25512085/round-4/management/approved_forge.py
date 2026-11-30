@@ -51,46 +51,88 @@ def bounded_json(path, limit):
     return json.loads(raw)
 
 
-def for_shop(mind):
+def for_shop(mind, log=lambda _: None):
     """Shop adapter. An absent installation or unready broker stays off."""
     root = mind.root.parent / "tool-forge" / "approved-forge"
     switch = root / "switch.json"
+    last_trace = {}
+
+    def trace(event, **fields):
+        if event in ("gate", "poll", "switch", "delivery_skip"):
+            key = {name: fields[name] for name in fields if not name.endswith("_s")}
+            if last_trace.get(event) == key:
+                return
+            last_trace[event] = key
+        try:
+            log("[approved-forge] " + canonical({"event": event, **fields}).decode("ascii"))
+        except (OSError, UnicodeError):
+            pass
 
     def enabled():
-        return "shop" in mind.roles and switch_enabled(switch)
+        value = "shop" in mind.roles and switch_enabled(switch)
+        if "shop" in mind.roles:
+            trace("switch", enabled=value)
+        return value
 
     def gate():
+        fields = dict(a2a_active=None, a2a_pending=None, inquiry_age_s=None,
+                      inquiry_quiet=False, reservations_active=None, reservations_valid=False,
+                      restock_open=None, restock_fresh=False, restock_closed=False, allowed=False)
         try:
             now = time.time()
             with mind.pending_lock:
                 last = mind.last_a2a_at
-                if (mind.a2a_active or mind._waiting_customers() or last is None
-                        or not math.isfinite(last)):
-                    return False
-                age = time.monotonic() - last
-            reservations = bounded_json(mind.root / "reserved_units.json", 512 * 1024)
-            restock = bounded_json(root / "state" / "restock-status.json", 4096)
-            return (quiet(False, age, reservations, restock, now)
-                    and not mind.customers_busy(90))
-        except (ValueError, OSError, TypeError, AttributeError):
-            return False
+                fields.update(a2a_active=mind.a2a_active, a2a_pending=len(mind._waiting_customers()))
+                age = time.monotonic() - last if last is not None and math.isfinite(last) else None
+            if age is not None and math.isfinite(age):
+                fields.update(inquiry_age_s=int(age), inquiry_quiet=age >= 90)
+            try:
+                reservations = bounded_json(mind.root / "reserved_units.json", 512 * 1024)
+                if isinstance(reservations, dict) and all(
+                        isinstance(row, dict) and type(row.get("until")) in (int, float)
+                        and 0 <= row["until"] < float("inf") for row in reservations.values()):
+                    fields.update(reservations_valid=True, reservations_active=sum(
+                        row["until"] > now for row in reservations.values()))
+            except (ValueError, OSError, RuntimeError) as exc:
+                fields["reservations_error"] = getattr(exc, "winerror", None) or type(exc).__name__
+            try:
+                restock = bounded_json(root / "state" / "restock-status.json", 4096)
+                if isinstance(restock, dict):
+                    open_flag, seen = restock.get("open"), restock.get("now")
+                    if type(open_flag) is bool:
+                        fields["restock_open"] = open_flag
+                    if type(seen) in (int, float) and math.isfinite(seen):
+                        fields.update(restock_age_s=int(now - seen), restock_fresh=abs(now - seen) <= 15)
+                    fields["restock_closed"] = quiet(False, 90, {}, restock, now)
+            except (ValueError, OSError, RuntimeError) as exc:
+                fields["restock_error"] = getattr(exc, "winerror", None) or type(exc).__name__
+            fields["allowed"] = (fields["a2a_active"] == fields["a2a_pending"] == 0
+                                 and fields["inquiry_quiet"] and fields["reservations_valid"]
+                                 and fields["reservations_active"] == 0 and fields["restock_closed"]
+                                 and not mind.customers_busy(90))
+        except (ValueError, OSError, TypeError, AttributeError, RuntimeError, OverflowError) as exc:
+            fields["error"] = getattr(exc, "winerror", None) or type(exc).__name__
+        trace("gate", **fields)
+        return fields["allowed"]
 
     class Client:
         def offer(self):
             try:
                 from approved_forge_broker import ShopClient
-                return ShopClient(root).offer()
-            except (ImportError, OSError, ValueError, TypeError, RuntimeError):
+                return ShopClient(root, report=trace).offer()
+            except (ImportError, OSError, ValueError, TypeError, RuntimeError) as exc:
+                trace("poll", result="error", error=getattr(exc, "winerror", None) or type(exc).__name__)
                 return None
 
         def submit(self, pack):
             try:
                 from approved_forge_broker import ShopClient
-                return ShopClient(root).submit(pack)
-            except (ImportError, OSError, ValueError, TypeError, RuntimeError):
+                return ShopClient(root, report=trace).submit(pack)
+            except (ImportError, OSError, ValueError, TypeError, RuntimeError) as exc:
+                trace("submit", result="error", error=getattr(exc, "winerror", None) or type(exc).__name__)
                 return {"ok": False, "status": "approved_forge_unavailable"}
 
-    return ApprovedForge(Client(), gate, enabled=enabled)
+    return ApprovedForge(Client(), gate, enabled=enabled, trace=trace)
 
 
 @dataclass(frozen=True)
@@ -153,8 +195,25 @@ class ApprovedForge:
     The broker owns durable per-request idempotence and truthful forge logging.
     Without that broker, the default instance exposes no approved action.
     """
-    def __init__(self, broker=None, gate=lambda: False, clock=time.time, *, enabled=lambda: False):
+    def __init__(self, broker=None, gate=lambda: False, clock=time.time, *, enabled=lambda: False,
+                 trace=lambda *_args, **_fields: None):
         self.broker, self.gate, self.clock, self.enabled = broker, gate, clock, enabled
+        self.trace = trace
+
+    def delivery(self, text):
+        self.trace("delivery", delivered=True, text_sha256=digest(text.encode("utf-8")))
+
+    def delivery_skip(self, reason):
+        self.trace("delivery_skip", delivered=False, reason=reason)
+
+    def call_result(self, args, result):
+        approved = bool({"approved_request_id", "approval_digest"} & args.keys())
+        known = {"invalid_approval_reference", "approved_forge_disabled", "deferred_customer_or_restock",
+                 "approval_mismatch", "approved_forge_unavailable", "duplicate", "queued_for_isolated_test",
+                 "customer_priority"}
+        status = result.get("status") if isinstance(result, dict) else None
+        self.trace("forge_call", approved=approved,
+                   result=status if isinstance(status, str) and status in known else "ordinary_or_unknown")
 
     def offer(self):
         if self.broker is None or not self.enabled() or not self.gate():

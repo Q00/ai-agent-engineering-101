@@ -339,28 +339,42 @@ class Broker:
 
 class ShopClient:
     """Shop side: read approved bytes, write small references to a dropbox."""
-    def __init__(self, root, clock=time.time):
+    def __init__(self, root, clock=time.time, *, report=lambda *_args, **_fields: None):
         self.root = Path(root).resolve(strict=True)
         self.clock = clock
+        self.report = report
         self.approvals = under(self.root, "approvals")
         self.drop = under(self.root, "shop-inbox")
         self.switch = under(self.root, "switch.json")
 
     def offer(self):
         if not switch_enabled(self.switch):
+            self.report("poll", result="disabled")
             return None
-        for path in sorted(self.approvals.iterdir()):
+        approvals = [path for path in sorted(self.approvals.iterdir()) if RID.fullmatch(path.name)]
+        counts = dict(approvals=len(approvals), shop_inbox_seen=0, expired=0, invalid=0)
+        for path in approvals:
             ident = path.name
-            if not RID.fullmatch(ident) or under(self.drop, f"{ident}.json").exists():
+            if under(self.drop, f"{ident}.json").exists():
+                counts["shop_inbox_seen"] += 1
                 continue
             try:
                 root = under(self.approvals, ident)
                 meta = json.loads(read(under(root, "approval.json"), 8192))
                 if meta.get("request_id") != ident:
+                    counts["invalid"] += 1
                     continue
-                return validate(meta, {f: read(under(root, f)) for f in FILES}, self.clock())
-            except (OSError, ValueError, TypeError, KeyError):
+                now = self.clock()
+                if type(meta.get("expires_at")) is int and meta["expires_at"] <= now:
+                    counts["expired"] += 1
+                    continue
+                result = validate(meta, {f: read(under(root, f)) for f in FILES}, now)
+                self.report("poll", result="offered", **counts)
+                return result
+            except (OSError, ValueError, TypeError, KeyError, AttributeError):
+                counts["invalid"] += 1
                 continue
+        self.report("poll", result="none", **counts)
         return None
 
     def submit(self, pack):

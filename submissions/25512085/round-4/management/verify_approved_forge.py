@@ -309,17 +309,33 @@ class Checks(unittest.TestCase):
             pack = service.approve(request, meta, review, reviewed_bundle=self.pack.bundle_sha)
             toolbox = kit.Toolbox(root, {}, rescan_interval=0)
             options = {"approved_request_id": request, "approval_digest": pack.approval_digest}
-            model = SimpleNamespace(complete=lambda _: json.dumps({"action": "forge_tool", "args": options}))
+            model_inputs = []
+            def complete(messages):
+                model_inputs.extend(m["content"] for m in messages
+                                    if m["content"].startswith("Approved forge reference"))
+                return json.dumps({"action": "forge_tool", "args": options})
+            model = SimpleNamespace(complete=complete)
             mind = kit.Mind(root, {"run_minutes": 1, "max_steps": 1}, model, toolbox, {}, ["shop"])
             mind.context = lambda _: "fixture"
-            client = broker.ShopClient(root, clock=lambda: NOW)
+            diagnostic = []
+            def trace(event, **fields):
+                diagnostic.append({"event": event, **fields})
+            client = broker.ShopClient(root, clock=lambda: NOW, report=trace)
             mind.approved_forge = f.ApprovedForge(client, lambda: idle[0], lambda: NOW,
-                                                 enabled=lambda: f.switch_enabled(switch))
+                                                  enabled=lambda: f.switch_enabled(switch), trace=trace)
             self.assertEqual(mind.approved_forge.offer(), options)
             mind.run_once([])
             react = json.loads((root / "logs/react.jsonl").read_bytes())
             self.assertEqual(react["action"], "forge_tool")
             self.assertEqual(json.loads(react["observation"])["status"], "queued_for_isolated_test")
+            if getattr(self, "diagnostic_cutover", False):
+                self.assertEqual(len(model_inputs), 1)
+                self.assertIn({"event": "delivery", "delivered": True,
+                               "text_sha256": f.digest(model_inputs[0].encode())}, diagnostic)
+                self.assertIn({"event": "forge_call", "approved": True,
+                               "result": "queued_for_isolated_test"}, diagnostic)
+                self.assertTrue(any(row["event"] == "poll" and row["result"] == "offered" for row in diagnostic))
+                self.assertNotIn(pack.approval_digest, json.dumps(diagnostic))
             self.assertEqual(service.work_once()[request], "deferred")
             self.assertFalse(service.pointer.exists())
             if kernel_stage:
@@ -580,8 +596,7 @@ class Checks(unittest.TestCase):
                 self.assertGreater(issued, 0)
 
                 if self.real_talk:
-                    self.assertEqual((snap.version, snap.sha), (78,
-                        "7935f5f9a24e29d712397d806ee01f764875863fda55509119324f0ad55a0d86"))
+                    self.assertEqual((snap.version, snap.sha), self.sales_pin)
                     utterances = deque(maxlen=300)
                     with self.real_talk.open("rb") as stream:
                         for line in stream:
@@ -616,7 +631,7 @@ class Checks(unittest.TestCase):
                     signed = 0
                     for turn, text in enumerate(utterances, 1):
                         kwargs = dict(current=current, fixture=fixture, text=text)
-                        a = sample(kit.agent_app, False, toolbox=boxes[0], **kwargs)
+                        a = sample(before.agent_app, False, toolbox=boxes[0], **kwargs)
                         b = sample(kit.agent_app, False, toolbox=boxes[1], **kwargs)
                         self.assertTrue(a == b, f"live utterance differential failed at turn {turn}")
                         self.assertTrue(b and b[0][0] == "handler", f"missing handler at turn {turn}")
@@ -678,13 +693,19 @@ def main():
     parser.add_argument("--sales-project", type=Path)
     parser.add_argument("--sales-fixtures", type=Path)
     parser.add_argument("--real-talk", type=Path)
+    parser.add_argument("--sales-version", type=int)
+    parser.add_argument("--sales-sha")
+    parser.add_argument("--diagnostic-cutover", action="store_true")
     args = parser.parse_args()
     Checks.supply, Checks.supply_stock = args.supply.resolve(), args.supply_stock.resolve()
     Checks.kit_dir = args.kit_dir
     Checks.sales_project, Checks.sales_fixtures = args.sales_project, args.sales_fixtures
     Checks.real_talk = args.real_talk
-    if args.real_talk and not args.sales_project:
-        parser.error("--real-talk requires --sales-project")
+    Checks.diagnostic_cutover = args.diagnostic_cutover
+    Checks.sales_pin = (args.sales_version, args.sales_sha)
+    if args.real_talk and (not args.sales_project or not args.sales_version or not args.sales_sha
+                           or not f.SHA.fullmatch(args.sales_sha)):
+        parser.error("--real-talk requires --sales-project, --sales-version and --sales-sha")
     if bool(args.sales_project) != bool(args.sales_fixtures):
         parser.error("supply both --sales-project and --sales-fixtures")
     with tempfile.TemporaryDirectory() as tmp:
