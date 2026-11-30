@@ -43,8 +43,20 @@ def short_name(name, limit=18):
     return text if len(text) <= limit else text[:limit-1]+'…'
 
 
-def with_prices(root, available, now):
-    """Attach the price the sales desk itself would quote now; unknown stays None, never guessed."""
+def with_prices(root, available, now, scan=None):
+    """Attach the price the sales desk itself would quote now; unknown stays None, never guessed.
+
+    Seller terms need a grade seen within 60 s. The accounting snapshot is refreshed less often
+    (first live notice, 20:09, had no prices), but this cycle's own inventory GET has just
+    observed each unit: when it shows the same grade, its timestamp is the grade observation.
+    """
+    seen = {}
+    try:
+        stamp = scan['inventory_at']
+        if type(stamp) in (int, float) and 0 <= now-stamp <= 45:
+            seen = {u['unit']: u['grade'] for u in scan['inventory']['units'] if u.get('grade') in ('A', 'B', 'C')}
+    except (KeyError, TypeError, AttributeError):
+        seen = {}
     prices = {}
     try:
         # Read-only: the same verified observation and seller terms the sales desk prices from.
@@ -53,6 +65,8 @@ def with_prices(root, available, now):
         for unit in (data or {}).get('units', [])[:64]:
             try:
                 if unit.get('available') is not True: continue
+                if seen.get(unit['id']) == unit.get('grade'):
+                    unit = dict(unit, grade_observed_at=max(unit.get('grade_observed_at', 0), scan['inventory_at']))
                 terms = inventory_seller_terms(unit, data, cfg, now)
                 price = terms.get('opening_price', terms.get('price_floor'))
                 if type(price) is int and price > 0: prices[unit['id']] = price
@@ -292,7 +306,7 @@ def proposal(root, scan, choice, journal, now, observed_at, shop):
         raise ValueError('Temporary release is no longer eligible')
     if thread is None:
         unit = available[0]  # Re-evaluate oldest-first ordering from the final fresh scan.
-    text = short_notice(with_prices(root, available if thread is None else [unit], now), shop)
+    text = short_notice(with_prices(root, available if thread is None else [unit], now, scan), shop)
     body = {'text': text}
     if thread is not None: body['thread'] = thread
     return body, {'at': now, 'market_at': scan['clock']['now'] + now-scan['clock_at'],
