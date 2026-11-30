@@ -564,3 +564,6 @@ html.js .role-cap{max-height:300px;overflow:hidden;-webkit-mask-image:linear-gra
 @media (prefers-color-scheme:light){.colhead.owner .name{color:#7a5200}}
 /* the 전체 보기 dialog's scrolling body takes keyboard focus even when it holds only chips (KWCAG 6.1.1, axe 11/30) */
 .full-body:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+/* chat keyboard (KWCAG 6.1.1, 11/30): the talk and the focused message show where the keyboard is */
+#log:focus-visible{outline:2px solid var(--focus);outline-offset:4px;border-radius:12px}
+#log .bubble:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
