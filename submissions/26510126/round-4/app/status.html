@@ -14,7 +14,7 @@
 <meta name="description" content="thisjonghoon 가게의 지갑, 순위, 감시 경보와 에이전트 활동">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="/ui.css?v=32">
+<link rel="stylesheet" href="/ui.css?v=33">
 </head>
 <body class="screen">
 <header class="wide app-head" data-page="status"></header>
@@ -103,13 +103,24 @@ function alerts(d) {
   return `<section class="panel g-al"><h2>감시 경보 · 최근 1시간 ${d.alerts_hour}건</h2>${more('alerts', rows, 3, '경보 없음')}</section>`;
 }
 
+// 도구 (11/30, owner): one panel for the tools, two views. 역할별 = what the shop has now (tools/, by role, with use and
+// rights); 만든 순 = the forge record (every version made, failures in red). 가게 구조 above keeps only who answers where.
+let toolView = 'role';
 function tools(d) {
-  if (!d.forge.length) return '';
-  const chips = d.forge.map(e => `<span class="tchip ${e.passed ? '' : 'bad'}" title="${esc(hm(e.ts))}">${esc(e.name)} <span class="num">v${esc(e.version)}</span></span>`).join('');
+  const s = d.structure;
+  const chip = x => `<span class="tchip${x.used ? '' : ' neutral'}" title="${esc(x.desc)}">${esc(x.name)} <span class="num">v${esc(x.ver)}</span>`
+    + (x.handles ? ' · 응대' : '') + (x.wallet ? ' · 지갑' : '') + (x.used ? ` · <span class="num">${x.used}</span>회` : '') + '</span>';
+  const role = s.groups.map(g => `<div class="sub tgroup">${esc(g.role)} · <span class="num">${g.tools.length}</span></div><div class="tchips">${g.tools.map(chip).join('')}</div>`).join('')
+    + `<div class="sub tgroup">이 앱이 준 도구</div><div class="tchips">${d.app_tools.map(t => `<span class="tchip neutral" title="${esc(t.desc)}">${esc(t.name)}</span>`).join('')}</div>`
+    + '<div class="note">회색은 최근 24시간 안 쓴 도구 · "응대"는 손님 메시지를 직접 받는 도구 · "지갑"은 서명·송금 권한</div>';
+  const madeChips = d.forge.map(e => `<span class="tchip ${e.passed ? '' : 'bad'}" title="${esc(hm(e.ts))}">${esc(e.name)} <span class="num">v${esc(e.version)}</span></span>`).join('');
   // three rows of chips at most; when they overflow, 전체 보기 shows (11/24, owner)
-  return `<section class="panel g-tl"><h2>만든 도구 · ${d.forge.length}</h2><div class="tchips cap">${chips}</div>`
-    + `<details class="more chipsmore" id="more-tools"><summary>전체 보기 · ${d.forge.length}</summary><div class="tchips">${chips}</div></details>`
-    + `<div class="sub" style="margin:12px 0 6px">이 앱이 준 도구</div><div class="tchips">${d.app_tools.map(t => `<span class="tchip neutral" title="${esc(t.desc)}">${esc(t.name)}</span>`).join('')}</div></section>`;
+  const made = d.forge.length ? `<div class="tchips cap">${madeChips}</div><details class="more chipsmore" id="more-tools"><summary>전체 보기 · ${d.forge.length}</summary><div class="tchips">${madeChips}</div></details>`
+    + '<div class="note">최근에 만든 것부터 · 빨강은 시험을 통과하지 못한 버전</div>' : '<div class="none">아직 만든 도구가 없습니다.</div>';
+  const view = (key, label) => `<button type="button" data-toolview="${key}" aria-pressed="${toolView === key}">${label}</button>`;
+  return `<section class="panel g-tl" id="tools-panel"><div class="split panel-head"><h2>도구 <span class="num">${s.count}개</span><small class="tcount"> · 만든 기록 <span class="num">${d.forge.length}</span>회</small></h2>`
+    + `<div class="colchips" role="group" aria-label="도구 보기">${view('role', '역할별')}${view('made', '만든 순')}</div></div>`
+    + (toolView === 'role' ? role : made) + '</section>';
 }
 
 // 가게 구조 (11/26): who writes in, what answers in code, what the model decides, the tools by role and their rights
@@ -118,17 +129,14 @@ function structure(d) {
   const flow = '<ol class="flow-steps"><li><b>손님·다른 가게</b><small>A2A로 가게에 메시지</small></li>'
     + `<li><b>자동 응대</b> <span class="num">${s.clerk ? esc(s.clerk.name + ' v' + s.clerk.ver) : '-'}</span><small>${esc(s.clerk_mode)}</small></li>`
     + `<li><b>에이전트</b><small>${s.desk ? '시장 모델 데스크' : '우리 중계'} · 최근 24시간 행동 ${s.actions24}번</small></li>`
-    + `<li><b>만든 도구 ${s.count}개</b><small>아래 역할별</small></li></ol>`;
-  const groups = s.groups.map(g => `<div class="sub" style="margin:12px 0 6px">${esc(g.role)} · ${g.tools.length}</div><div class="tchips">`
-    + g.tools.map(x => `<span class="tchip${x.used ? '' : ' neutral'}" title="${esc(x.desc)}">${esc(x.name)} <span class="num">v${esc(x.ver)}</span>`
-      + (x.handles ? ' · 응대' : '') + (x.wallet ? ' · 지갑' : '') + (x.used ? ` · <span class="num">${x.used}</span>회` : '') + '</span>').join('') + '</div>').join('');
+    + `<li><a class="flow-link" href="#tools-panel"><b>도구 ${s.count}개</b></a><small>역할별 목록은 아래 도구 칸</small></li></ol>`;
   const team = '<div class="sub" style="margin:14px 0 6px">바깥에서 돕는 쪽</div><div class="list">'
     + '<div><b>주인 jonghoon</b> · 앱 채팅으로 지시 (에이전트는 주인 말을 자기 도구보다 우선)</div>'
     + '<div><b>Claude 조언팀</b> · 30분마다 기록 점검, 사실과 질문으로 넛지 (결정은 에이전트가)</div>'
     + '<div><b>감시</b> · 지갑·장부 대조와 경보 (watch_r4)</div></div>';
   return '<section class="panel g-st"><details class="struct" id="structure"><summary><h2 style="display:inline">가게 구조</h2>'
-    + '<small class="preview"> 손님 문의가 어디로 가서 누가 답하는지, 도구 역할과 권한</small></summary>'
-    + `${flow}${groups}<div class="note">회색 칩은 최근 24시간 안 쓴 도구 · "응대"는 손님 메시지를 직접 받는 도구 · "지갑"은 서명·송금 권한</div>${team}</details></section>`;
+    + '<small class="preview"> 손님 문의가 어디로 가서 누가 답하는지</small></summary>'
+    + `${flow}${team}</details></section>`;
 }
 
 let data = null, lastAt = 0;
@@ -199,6 +207,8 @@ function fill(key) {
   body.append(list);
 }
 document.addEventListener('click', e => {
+  const v = e.target.closest('[data-toolview]');
+  if (v) { toolView = v.dataset.toolview; v.blur(); draw(data); document.querySelector(`[data-toolview="${toolView}"]`)?.focus({preventScroll: true}); return; }
   const s = e.target.closest('details.more>summary'); if (!s) return;
   e.preventDefault();
   const key = [...s.closest('section.panel').classList].find(c => c.startsWith('g-'));

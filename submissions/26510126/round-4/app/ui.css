@@ -548,3 +548,11 @@ dialog.ctx-dialog[open] .sheet{animation:up .32s var(--ease)}
 .shop-grid.stock-columns{align-items:start}
 .stock-columns>.panel>details.more{margin-top:0}
 .shop-page details.more>summary,.shop-page details.more[open]>summary{padding:10px 2px 2px}
+/* 현황 도구 panel (11/30) */
+.g-tl .panel-head h2{margin:0}
+.g-tl .tcount{font-size:12px;font-weight:400;color:var(--text-mute)}
+.g-tl .panel-head .colchips button[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.g-tl .panel-head .colchips button{min-height:32px;padding:0 10px;font-size:12px;position:relative}
+.g-tl .panel-head .colchips button::after{content:"";position:absolute;inset:-6px}
+.tgroup{margin:12px 0 6px}
+.flow-link{color:inherit;text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:3px}
