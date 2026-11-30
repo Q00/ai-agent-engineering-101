@@ -115,6 +115,23 @@ class FlowTests(unittest.TestCase):
         model=Model();self.assertEqual(json.loads(self.flow.complete(model,self.messages,self.box,c,self.prep))['action'],'sleep')
         self.assertFalse(model.calls)
 
+    def test_quote_pacing_persists_and_rate_limit_does_not_consume_useful_quota(self):
+        c=context(2000)
+        move=json.loads(self.flow.complete(Model(),self.messages,self.box,c,self.prep))
+        self.assertEqual(move['args']['sku'],'eggs')
+        self.flow.quote_started(2000)
+        self.assertEqual(ShopFlow(self.root).quote_wait(2005),6)
+        self.assertEqual(self.flow.plan(c,self.prep,self.flow.state(2005),2005)['wait'],6)
+        self.flow.feedback('shop_supply_quote',{'ok':True,'result':{
+            'status':'rate_limited','sku':'eggs','response':{'wait':17}}})
+        restarted=ShopFlow(self.root)
+        self.assertEqual(restarted.quote_wait(2010),8)
+        state=restarted.state(2018)
+        self.assertEqual(restarted.plan(c,self.prep,state,2018)['args']['sku'],'eggs')
+        state['quotes']=state['quotes']*6
+        self.assertIn('Six total',restarted.plan(c,self.prep,state,2018)['reason'])
+        self.assertFalse((self.root/'state').exists(),'Pacing cannot mutate financial state')
+
     def test_complete_ledger_preserved_separately_and_recent_page_cannot_claim_completeness(self):
         before={'observed_at':1900,'reconciliation':{'ledger_complete':True},
                 'raw':{'ledger':[{'seq':i,'data':{}} for i in range(1,1001)]}}

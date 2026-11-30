@@ -73,7 +73,7 @@ def preserve_ledger(before, path):
 
 
 # These are observation/expiry failures, not evidence that a SKU is unprofitable.
-RETRYABLE_EVALUATIONS = frozenset(('stale_snapshot', 'quote_expired'))
+RETRYABLE_EVALUATIONS = frozenset(('stale_snapshot', 'quote_expired', 'invalid_market_clock'))
 
 
 def finish_observation(root, before, started, finished):
@@ -206,6 +206,20 @@ class ShopFlow:
         except (TypeError, KeyError, ValueError, AttributeError):
             return None
 
+    def quote_wait(self, now):
+        state=self.state(now)
+        if state is None:return 60
+        until=state.get('quote_not_before',0)
+        if type(until) not in (int,float) or not math.isfinite(until):return 60
+        return max(0,math.ceil(until-now))
+
+    def quote_started(self, now):
+        """Called under execution_lock immediately before the actual quote request."""
+        state=self.state(now)
+        if state is None:raise ValueError('Quote pacing state unreadable')
+        state['quote_not_before']=now+11  # Market requires 10s; leave 1s margin.
+        save(self.path,state)
+
     @staticmethod
     def revised_plan(row, analyst):
         return (row.get('reason',row.get('result',{}).get('reason')) in
@@ -228,6 +242,16 @@ class ShopFlow:
         if not isinstance(data, dict): data = {'error': 'non-object tool response'}
         fields = ('status', 'reason', 'error', 'errors', 'quote', 'sku', 'estimated_net_profit_credits')
         state['last'] = {'tool': name, 'at': time.time(), 'result': {k: data[k] for k in fields if k in data}}
+        if name=='shop_supply_quote':
+            status=data.get('status')
+            if status=='rate_limited':
+                response=data.get('response')
+                wait=response.get('wait') if isinstance(response,dict) else None
+                delay=math.ceil(wait)+1 if type(wait) in (int,float) and math.isfinite(wait) and 0<=wait<=3600 else 11
+                state['quote_not_before']=max(state.get('quote_not_before',0),time.time()+delay)
+            attempt=next((q for q in reversed(state.get('quotes',[]))
+                          if q['sku']==data.get('sku') and 0<=time.time()-q['at']<=180),None)
+            if attempt is not None:attempt['status']=status
         if name == 'shop_quote_evaluate':
             from strategy.buy_plan import valid_plan
             current=valid_plan(self.root,time.time())
@@ -349,9 +373,14 @@ class ShopFlow:
             return {'step': 'refresh_observation', 'action': 'shop_evidence', 'args': {}, 'reason': 'Refresh market-clock window.'}
         if not timing.get('open'):
             return {'wait': min(60, max(1, timing.get('seconds_until_open', 30))), 'reason': 'Wait near the market-clock supply window.'}
+        until=state.get('quote_not_before',0)
+        if type(until) not in (int,float) or not math.isfinite(until):return {'wait':60,'reason':'Inspect quote pacing state'}
+        if now<until:return {'wait':math.ceil(until-now),'reason':'Respect quote request interval and server retry wait'}
         # Window identity is in market time, so small clock-offset refreshes cannot reset the cap.
         window = str(round(timing['opens_at_local'] - timing['local_minus_market_seconds']))
-        used = [q['sku'] for q in state['quotes'] if q['window'] == window]
+        attempts=[q for q in state['quotes'] if q['window']==window]
+        if len(attempts)>=6:return {'wait':60,'reason':'Six total attempts in this window including rate limits'}
+        used = [q['sku'] for q in attempts if q.get('status')!='rate_limited']
         if len(used) >= 3: return {'wait': 60, 'reason': 'Three quote attempts in this window; no uncontrolled polling.'}
         rejected={sku for sku,row in state.get('rejections',{}).items() if 0<=now-row['at']<3600
                   and row.get('reason') not in RETRYABLE_EVALUATIONS

@@ -579,6 +579,9 @@ class RoleToolbox:
                     return {'ok': False, 'error': problem}
                 args = dict(args, _shop_policy=json.loads(role_context(self.shared.root, "shop")))
                 if name == 'shop_supply_quote':
+                    flow=ShopFlow(self.shared.root)
+                    wait=flow.quote_wait(time.time())
+                    if wait:return {'ok':False,'error':'Quote cooldown; retry after '+str(wait)+' seconds'}
                     timing=args['_shop_policy'].get('supply_timing',{})
                     if timing.get('open') is not True or timing.get('seconds_until_close',0)<5:
                         return {'ok':False,'error':'Supply window closed or too close; refresh before requesting quote'}
@@ -586,6 +589,7 @@ class RoleToolbox:
                     try:problem=prepare_replacement(self.shared.root,args['_shop_policy'],args.get('sku'),time.time())
                     except (OSError,ValueError,TypeError):problem='Quote archival failed; preserve and inspect before requesting another quote'
                     if problem:return {'ok':False,'error':problem}
+                    flow.quote_started(time.time())
                 approval = self.shared.safety.approval(name, self.tools[name]) if self.tools[name]['perm'].get('wallet') else None
                 if approval and approval['kind'] not in ({'purchase'} if self.role=='inventory' else {'checkout','refund'}):
                     return {'ok':False,'error':'Financial capability belongs to another role'}

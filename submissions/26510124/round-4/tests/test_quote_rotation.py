@@ -135,6 +135,8 @@ class RotationTests(unittest.TestCase):
         box=RoleToolbox(shared,'inventory')
         with patch('role_runtime.role_context',return_value=json.dumps(self.c)),patch('role_runtime.time.time',return_value=2000):
             self.assertTrue(box.call('shop_supply_quote',{'sku':'rice'})['ok'])
+            # Direct model tool calls also respect the persistent interval.
+            self.assertIn('Quote cooldown',box.call('shop_supply_quote',{'sku':'rice'})['error'])
             # A new payment attempt AFTER planning prevents the second tool invocation.
             self.write('state/shop/supply_quote.json',self.q);self.write('.local/shop-flow.json',self.state)
             (self.root/'.local/wallet-attempts.jsonl').write_text(json.dumps({'id':'new','state':'started','tool':'shop_purchase','at':1999})+'\n')
