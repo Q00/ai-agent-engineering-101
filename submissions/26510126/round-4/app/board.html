@@ -14,7 +14,7 @@
 <meta name="description" content="thisjonghoon 가게의 승인과 진행 중인 티켓">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="/ui.css?v=6">
+<link rel="stylesheet" href="/ui.css?v=7">
 </head>
 <body class="screen">
 <header class="wide app-head">
@@ -38,6 +38,19 @@ let me = 'jonghoon';
 try { me = localStorage.getItem('miniapp-user') || me; } catch (e) {}
 const COLS = ['backlog', 'doing', 'owner', 'review', 'done'];
 const NAMES = {backlog: '백로그', doing: '진행', owner: '내 차례', review: '반영·검증', done: '완료'};
+// status icons from hoon-ticket's board (StatusIcon in hoon-ticket web/app.tsx): shape plus color, 14px
+const ST = {backlog: 'backlog', doing: 'running', owner: 'approval', review: 'review', done: 'done'};
+function icon(k) {
+  const c = `var(--st-${ST[k]})`, ring = `<circle cx="7" cy="7" r="5.5" fill="none" stroke="${c}" stroke-width="1.5"/>`;
+  const inner = {
+    backlog: `<circle cx="7" cy="7" r="5.5" fill="none" stroke="${c}" stroke-width="1.5" stroke-dasharray="2.2 2"/>`,
+    doing: ring + `<g class="spin"><path d="M7 3.5 A3.5 3.5 0 0 1 7 10.5 Z" fill="${c}"/></g>`,
+    owner: ring + `<rect x="6.25" y="3.8" width="1.5" height="4" rx=".75" fill="${c}"/><circle cx="7" cy="9.9" r=".85" fill="${c}"/>`,
+    review: ring + `<path d="M7 3.5 A3.5 3.5 0 1 1 3.5 7 L7 7 Z" fill="${c}"/>`,
+    done: `<circle cx="7" cy="7" r="6.25" fill="${c}"/><path d="M4.4 7.2 6.2 9 9.7 5.3" fill="none" stroke="var(--bg)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`,
+  }[k];
+  return `<svg class="st st-${ST[k]}" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">${inner}</svg>`;
+}
 const SRC = {watch: '감시', advice: '조언', hermes: '헤르메스', owner: '주인', market: '마켓'};
 const BY = {hermes: '헤르메스', market: '마켓', owner: '주인', watch: '감시', advice: '조언'};
 let board = null, consents = [], chat = [], loaded = false, seen = 0;
@@ -114,14 +127,14 @@ function draw(force) {
   }
   const none = '<div class="none">없습니다.</div>';
   const narrow = `<div class="narrow-only">`
-    + (turn.length ? `<section class="myturn" aria-labelledby="turn-h"><h2 id="turn-h" class="sec" style="margin:4px 0 0">내 차례 <span class="num">${turn.length}</span></h2>${turn.map(mine).join('')}</section>` : '')
+    + (turn.length ? `<section class="myturn" aria-labelledby="turn-h"><h2 id="turn-h" class="colhead owner" style="margin:4px 0 0">${icon('owner')}<span class="name">내 차례</span><span class="count num">${turn.length}</span></h2>${turn.map(mine).join('')}</section>` : '')
     + `<div class="colchips" role="tablist" aria-label="컬럼" style="margin-top:${turn.length ? 16 : 0}px">${COLS.filter(k => k !== 'owner').map(k =>
-        `<button type="button" role="tab" data-col="${k}" aria-selected="${k === col}">${NAMES[k]} <span class="num">${by[k].length}</span></button>`).join('')}</div>`
+        `<button type="button" role="tab" data-col="${k}" aria-selected="${k === col}">${icon(k)}${NAMES[k]} <span class="num">${by[k].length}</span></button>`).join('')}</div>`
     + `<div class="cards" role="tabpanel" style="margin-top:10px">${by[col].map(row).join('') || none}</div></div>`;
   const wide = `<div class="wide-only"><div class="cols">${COLS.map(k => {
       const list = k === 'owner' ? turn.map(mine).join('') : by[k].map(row).join('');
       const n = k === 'owner' ? turn.length : by[k].length;
-      return `<section class="col${k === 'owner' ? ' mine' : ''}"><h2>${NAMES[k]} <span class="num">${n}</span></h2><div class="cards">${list || none}</div></section>`;
+      return `<section class="col${k === 'owner' ? ' mine' : ''}"><h2 class="colhead ${k}">${icon(k)}<span class="name">${NAMES[k]}</span><span class="count num">${n}</span></h2><div class="cards">${list || none}</div></section>`;
     }).join('')}</div></div>`;
   $('main').innerHTML = narrow + wide;
 }

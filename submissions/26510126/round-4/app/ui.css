@@ -318,6 +318,16 @@ header.app-head{flex-wrap:wrap;row-gap:0;padding-bottom:0;border-bottom:1px soli
 .col h2{margin:2px 4px 2px;font-size:13px;font-weight:700;color:var(--text-soft);display:flex;align-items:center;gap:6px}
 .col h2 .num{font-weight:400;color:var(--text-mute)}
 .col .none{padding:4px}
+/* 보드 column heads (11/30, owner): hoon-ticket's column-head — status icon, name, count. The icons and their colors come from
+   hoon-ticket's StatusIcon and --st-* tokens: amber, blue and green are Apple's hues at the brand orange's lightness */
+:root{--st-backlog:var(--text-mute);--st-running:var(--primary);--st-approval:#9c6904;--st-review:#1b75c8;--st-done:#208a39}
+@media (prefers-color-scheme:dark){:root{--st-approval:#edaa04;--st-review:#409ffe;--st-done:#36b953}}
+.st{flex:none;display:block}
+.st-running .spin{transform-origin:50% 50%;animation:st-spin 2.4s linear infinite}
+@keyframes st-spin{to{transform:rotate(360deg)}}
+.col h2.colhead,h2.colhead{display:flex;align-items:center;gap:8px;height:32px;margin:0 4px;font-size:13px;font-weight:600;color:var(--text)}
+.colhead .count{font-weight:400;color:var(--text-mute)}
+.colhead.owner .name{color:var(--st-approval)}
 .board-empty{text-align:center;color:var(--text-mute);font-size:13px;padding:40px 16px}
 .sheet:focus{outline:none}
 /* plan usage in the ⋯ menu (11/27, from the ticket app): a thin bar under the row, red from 90 % */
