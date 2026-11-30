@@ -1,0 +1,9 @@
+name: s48_prepare
+description: 실제 history 및 빈 history의 직전 안내 연결을 격리 후보에 반영한다.
+permission:
+  write: [test_handler_choice_logic.py, test_s48_prepare.txt]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

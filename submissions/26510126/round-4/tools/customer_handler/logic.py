@@ -9,7 +9,21 @@ def run(args,kit):
    inv=json.loads(Path('test_handler_inventory.json').read_text()); P=json.loads(Path('test_prices.json').read_text())
   else:
    r=httpx.get(kit.market+'/api/inventory',headers={'authorization':'Bearer '+kit.token('shop')},timeout=7); r.raise_for_status(); inv=r.json(); P=json.loads(Path('prices.json').read_text())
-  t=str(args.get('text','')); original_t=t; X=re.findall(r'([가-힣A-Za-z0-9]+)\s*말고',t); t=re.sub(r'[가-힣A-Za-z0-9]+\s*말고\s+(?=[가-힣A-Za-z0-9])','',t); W=re.findall(r'[가-힣A-Za-z0-9]{2,}',t); now=time.time(); C=set(re.findall(r'G[0-9a-f]{8}',t)); R=[]
+  t=str(args.get('text',''))
+  history=args.get('history') or []
+  if isinstance(history,list) and re.search(r'구매하겠|구매할게|사겠|결제서.*보내',t) and re.search(r'[ABC]\s*등급',t,re.I) and re.search(r'\d[\d,]*\s*원',t):
+   for entry in reversed(history[-4:]):
+    if not isinstance(entry,dict):continue
+    role=str(entry.get('role',entry.get('from',''))).lower()
+    offer=str(entry.get('text',entry.get('content','')))
+    if role not in ('assistant','agent','tool'):continue
+    g=re.search(r'([ABC])\s*등급',t,re.I); v=re.search(r'(\d[\d,]*)\s*원',t)
+    if not g or not v or not re.search(re.escape(g.group(1))+r'\s*등급',offer,re.I) or v.group(1) not in offer:continue
+    named=[u for u in inv.get('units',[]) if u.get('name') and u['name'] in offer and u.get('grade','').upper()==g.group(1).upper()]
+    skus={u.get('sku') for u in named}
+    if len(skus)==1:t=t+' '+next(iter(skus))
+    break
+  original_t=t; X=re.findall(r'([가-힣A-Za-z0-9]+)\s*말고',t); t=re.sub(r'[가-힣A-Za-z0-9]+\s*말고\s+(?=[가-힣A-Za-z0-9])','',t); W=re.findall(r'[가-힣A-Za-z0-9]{2,}',t); now=time.time(); C=set(re.findall(r'G[0-9a-f]{8}',t)); R=[]
   def price(u):
    c=u.get('cost'); e=P.get(u.get('sku'),{}); g=e.get(u.get('grade'),{}) if isinstance(e,dict) else {}; med=g.get('price') if isinstance(g,dict) else None
    if not isinstance(c,(int,float)):return None
@@ -56,7 +70,7 @@ def run(args,kit):
     if any(w in t for w in words):named.add(u.get('sku'))
    if len(named)==1:C=named
   t=re.sub(r'서명 확인 전에는 결제 안 할게요|없거나 서명 확인이 안 되면 구매하지 않겠습니다','',t)
-  extra_excluded=re.findall(r'([ABC])\s*등급\s*(?:제외|말고|빼고|아닌|아니)',original_t,re.I)
+  extra_excluded=re.findall(r'([ABC])\s*등급\s*(?:제외|말고|빼고|아닌|아니|이나\s*기한\s*짧은)',original_t,re.I)
   excluded=re.findall(r'([ABC])\s*등급(?:은|는|을|를)?\s*(?:제외|말고|빼고|아닌|아니)',t,re.I)
   clean=re.sub(r'[ABC]\s*등급(?:은|는|을|를)?\s*(?:제외|말고|빼고|아닌|아니)', '', t, flags=re.I)
   excluded += re.findall(r'\bnot\s+([ABC])(?:\s+grade)?\b',t,re.I)
@@ -92,6 +106,7 @@ def run(args,kit):
     h=(u['expires_at']-now)/3600; n=float(hours[0]); op=m.group(2)
     if not (h<=n if op=='이하' else h<n if op=='미만' else h>=n if op=='이상' else h>n):return False
    return True
+  if len([x for x in ('사탕','과자','마른 김','미역') if x in original_t])>1:buy=False
   if buy:
    H=json.loads(Path('archive/gen1-20261128/cutover.json').read_text())['held']; path='test_checkout_locks.json' if T else 'checkout_locks.json'
    with open(path,'r+',encoding='utf-8') as f:
@@ -105,7 +120,7 @@ def run(args,kit):
       F=[x for x in inv.get('units',[]) if v in x.get('name','') and price(x) is not None]; E+=' '+(info(F[0]) if F else v+' 재고는 확인되지 않았습니다.')
      return {'reply':info(u)+' 결제서를 보내드립니다.'+E+' 보관·포장 상태는 확인하지 않았습니다.','state':'completed','data':{'checkout_jwt':Z,'payload':Y}}
   labels={'치약':('치약',),'세탁세제':('세탁세제',),'계란':('계란','달걀'),'티슈':('티슈',),'면봉':('면봉',),'즉석조리식품':('즉석조리식품',),'육류':('가공육','가공·조리 육류','가공/조리 육류','양념 돼지갈비')}
-  asked=[(k,v) for k,vs in labels.items() for v in [vs] if k in t]
+  asked=[(k,v) for k,v in labels.items() if k in t]
   if asked:
    out=[]
    for k,vs in asked:

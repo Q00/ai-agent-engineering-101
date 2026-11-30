@@ -1,0 +1,11 @@
+name: refresh_card
+description: 실재고와 예약·보류를 대조하여 카드 stock과 품목별 임박 할인 결제서 가격을 갱신한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json, test_card.json]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 12
+replaces: refresh_card@11

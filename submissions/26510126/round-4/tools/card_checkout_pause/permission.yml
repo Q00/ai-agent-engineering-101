@@ -1,0 +1,8 @@
+name: card_checkout_pause
+description: 결제서 발급 중지 사실을 현재 카드 맨 앞에 표시한다.
+permission:
+  write: [card.json, test_pause_card.json]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1
