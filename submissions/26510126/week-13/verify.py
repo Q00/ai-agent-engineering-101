@@ -73,6 +73,8 @@ def main(path):
         elif k == "state":
             frm, to = d["from"], d["to"]
             c(frm == t["states"][-1] and to in TRANSITIONS[frm], f"state {frm} -> {to}")
+            if to == "refunded":
+                c(t["events"] and t["events"][-1]["event"] == "refunded", "refunded only after a refunded event")
             if to == "paid" and t["routing"] == "confirm":
                 h = t["human"]
                 c(h is not None and h["answer"] == "y", "paid only after a human said y")
@@ -91,13 +93,26 @@ def main(path):
             c(all(e["txn"] == txn for e in es), "(4) entries carry this txn_id")
             c(sum(e["delta"] for e in es) == 0, "(4) entries sum to 0")
             moves = {e["acct"]: e["delta"] for e in es}
-            amt = t["contract"]["body"]["offer"]["total"]
-            fee = round(amt * FEE_RATE)
-            settle = {"user": -amt, "seller": amt - fee, "platform": fee}
             if not t["posts"]:
-                c(moves == settle, f"(4) settle post = {settle}")
+                if d.get("basis") == "chain":
+                    s_, p_ = d["transfers"]["seller"], d["transfers"]["platform"]
+                    want = {"user": -(s_["credits"] + p_["credits"]), "seller": s_["credits"], "platform": p_["credits"]}
+                    c(moves == want, f"(4) payment post = the two on-chain transfers {want}")
+                    c(s_["data"][2:] == t["contract"]["body"]["refs"]["checkout_hash"] == p_["data"][2:],
+                      "(4) both transfers carry the contract's checkout hash in tx data")
+                else:
+                    amt = t["contract"]["body"]["offer"]["total"]
+                    fee = round(amt * FEE_RATE)
+                    want = {"user": -amt, "seller": amt - fee, "platform": fee}
+                    c(moves == want, f"(4) settle post = {want}")
             else:
-                c(moves == {a: -v for a, v in settle.items()}, "(R) refund post is the exact reverse of the settle post")
+                c(moves == {a: -v for a, v in t["posts"][0].items()},
+                  "(R) refund post is the exact reverse of the original payment post")
+                legs = d.get("legs")
+                legs is None or c(sorted((g["from"], g["credits"]) for g in legs)
+                  == sorted((a, v) for a, v in t["posts"][0].items() if a != "user"),
+                  "(R) refund legs cover every account that received money: "
+                  + ", ".join(f"{g['from']} {g['credits']} ({'chain ' + g['evidence']['chain_tx'][:10] if isinstance(g['evidence'], dict) else 'mock'})" for g in legs))
             t["posts"].append(moves)
             for e in es:
                 running[e["acct"]] += e["delta"]
@@ -116,10 +131,13 @@ def main(path):
             c(ev["contract_id"] == txn and ev["contract_hash"] == t["contract"]["hash"],
               "(5) event references contract_id and contract_hash")
             c(auth_tag(ev) == tag, "(5) platform_auth_tag verifies")
-            c(ev["amount"] == t["contract"]["body"]["offer"]["total"], "(5) event amount == contract offer.total")
+            if ev["event"] == "settled":
+                c(ev["amount"] == t["contract"]["body"]["offer"]["total"], "(5) event amount == contract offer.total")
+            else:
+                c(ev["amount"] == -t["posts"][0]["user"], f"(5) event amount {ev['amount']} == what the user paid")
             if ev["event"] == "refunded":
                 c(t["events"] and ev["refunds_event_tag"] == t["events"][0]["platform_auth_tag"],
-                  "(R) refund event points at the settled event's tag")
+                  "(R) refund event points at the original payment event's tag")
             t["events"].append(d)
         elif k == "attempt":
             print(f"  ..   attempt {d['outcome']} in {d['elapsed_s']}s")
