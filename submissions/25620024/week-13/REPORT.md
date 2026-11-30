@@ -14,7 +14,7 @@ python3 tamper_test.py             # 로그를 고친 사본 세 개가 모두 �
 사람 확인(confirm) 단계의 y/n은 세 가지로 넣을 수 있고, 로그의 `human.typed_at`에 어느 쪽이었는지 남는다.
 
 - `python3 run.py`: 콘솔에서 사람이 직접 입력 (`prompt`)
-- `python3 run.py --via miniapp`: 우리 가게 미니앱 현황판에 "결제 확인 요청" 카드가 뜨고, 사장인 내가 Y/N 버튼을 누른다 (`miniapp button`, `miniapp_id`). 가게 서버에 ssh로 붙어야 해서 조교는 재현할 수 없다. 연결이 안 되면 콘솔 입력으로 넘어가고 `miniapp_error`가 남는다.
+- `W13_MINIAPP_SSH=<ssh 별칭> W13_MINIAPP_DIR=<round-4 경로> python3 run.py --via miniapp`: 우리 가게 미니앱 현황판에 "결제 확인 요청" 카드가 뜨고, 사장인 내가 Y/N 버튼을 누른다 (`miniapp button`, `miniapp_id`). 가게 서버에 ssh로 붙어야 해서 조교는 재현할 수 없다. 서버 값은 환경변수로만 받는다. 값이 없거나 연결이 안 되면 콘솔 입력으로 넘어가고 `miniapp_error`에 이유가 남는다.
 - `python3 run.py --answer n`: 답을 미리 주는 자동 재생용 (`--answer flag`)
 
 표준 라이브러리만 쓴다.
