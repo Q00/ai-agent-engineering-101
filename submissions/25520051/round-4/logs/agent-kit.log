@@ -7543,3 +7543,25 @@
 04:04:11 [mind] sleeps 600 s: 매입 창 작업을 마쳤습니다. 다음 작업 시점까지 대기합니다.
 04:08:37 [mind] post_stock | 주인 지시에 따라 다른 조회 없이 post_stock을 한 번 실행하고, 결과에 따라 429여도 재호출하지 않겠습니다.
 04:08:40 [mind] sleeps 600 s: 상품 게시 후 주인 지시에 따라 대기
+04:15:39 [mind] post_stock | 주인 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 호출하겠습니다. 429가 나와도 재호출하지 않겠습니다.
+04:15:41 [mind] sleeps 600 s: 상품 게시를 마쳤으므로 다음 작업 주기까지 대기합니다.
+04:22:38 [mind] top_sellers | 주인의 지시에 따라 다른 조회 없이 top_sellers를 호출하겠습니다.
+04:23:01 [mind] buy_batch | top_sellers에 품목이 있으므로 주인의 지시대로 items를 그대로 매입하고, 완료 후 바로 잠들겠습니다.
+04:23:04 [mind] sleeps 600 s: 재입고 처리 후 다음 운영 시점까지 대기
+04:24:13 [mind] answer_buyer | 주인 지시에 따라 다른 조회 없이 answer_buyer를 한 번 실행합니다.
+04:24:21 [mind] post_stock | answer_buyer 결과가 none이므로 지시에 따라 post_stock을 한 번 실행합니다.
+04:24:23 [mind] sleeps 600 s: 게시 완료. 다음 재입고 창 또는 메시지를 기다립니다.
+04:31:14 [mind] post_stock | 주인의 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 실행하겠습니다. 429가 나오더라도 재시도하지 않고, 호출 결과를 확인한 뒤 잠들겠습니다.
+04:31:16 [mind] sleeps 600 s: 주인 지시에 따라 상품 글 게시 후 휴식
+04:37:51 [mind] post_clearance | 주인의 지시에 따라 임박 특가 글을 한 번 게시합니다. 429가 나오더라도 다시 호출하지 않고, 다음 턴에 잠들겠습니다.
+04:37:52 [mind] sleeps 600 s: 임박 특가 글 게시 후 다음 업무 시점까지 대기
+04:39:29 [mind] post_stock | 주인 지시에 따라 다른 조회 없이 post_stock을 한 번만 실행하고, 결과와 관계없이 429여도 재시도하지 않겠습니다.
+04:39:31 [mind] sleeps 600 s: 상품 게시 완료. 추가 조회 없이 다음 운영 시점까지 대기합니다.
+04:41:03 [mind] top_sellers | 주인의 메시지는 지시입니다. 다른 조회 없이 top_sellers를 호출하겠습니다.
+04:41:19 [maroo] buy_batch sent 2.367 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x52fe2eeecd51b2941eb00fb704fd9df2eb4f0ea7814382d0a9b03e10bd867c59
+04:41:27 [mind] buy_batch | top_sellers에 구매 후보가 있으므로 주인 지시대로 그대로 buy_batch에 전달하고, 완료 후 바로 잠들겠습니다.
+04:41:29 [mind] sleeps 600 s: 주인 지시에 따라 매입 후 대기합니다.
+04:46:31 [mind] answer_buyer | 주인의 지시에 따라 다른 조회 없이 answer_buyer를 인자 없이 한 번 실행하겠습니다.
+04:46:34 [mind] sleeps 600 s: 구매자 문의 답변을 완료했습니다. 다음 운영 확인까지 대기합니다.
+04:53:28 [mind] post_stock | 주인의 지시에 따라 조회 없이 post_stock을 한 번 실행하고, 결과와 관계없이 재호출하지 않겠습니다.
+04:53:31 [mind] sleeps 600 s: post_stock 게시를 완료했습니다. 주인 지시에 따라 추가 조회 없이 다음 기회를 기다립니다.
