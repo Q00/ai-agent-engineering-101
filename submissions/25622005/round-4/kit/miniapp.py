@@ -419,6 +419,8 @@ def app(root, mind, toolbox, Event, name="agent", key=None):
             "owner_policy": read_json("owner_policy.json", []),
             "agent_policy": read_json("agent_policy.json", {}),
             "directives": read_json("app-data/directives.json", None),
+            "supervisor": read_json("app-data/supervisor_report.json", None),
+            "supervisor_history": tail_jsonl("app-data/supervisor.jsonl", 8),
             "inventory_count": len(prices) if isinstance(prices, list) else 0,
             "prices_preview": prices[:25] if isinstance(prices, list) else [],
             "customer_profiles_count": len(profiles) if isinstance(profiles, dict) else 0,

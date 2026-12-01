@@ -69,8 +69,18 @@ ensure_proxy() {
   sleep 2
 }
 
+ensure_supervisor() {
+  local pidfile="$HERE/app-data/supervisor.pid"
+  if [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile" 2>/dev/null)" 2>/dev/null; then
+    return 0
+  fi
+  say "starting supervisor.py (interval 1200 s)"
+  PYTHONUNBUFFERED=1 "$REPO/.venv/bin/python" "$HERE/supervisor.py" --interval 1200 &
+}
+
 for i in $(seq 1 $RETRIES); do
   ensure_proxy
+  ensure_supervisor
   ep="$(endpoint_args)"
   say "run $i: agent_kit run --name $MARKET_NAME $ep --app $APP_PORT --app-tunnel"
   # shellcheck disable=SC2086

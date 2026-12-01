@@ -196,15 +196,18 @@ textarea#t{flex:1;min-width:0;border:0;outline:0;resize:none;background:transpar
   </div>
 
   <div class="pane" id="pane-dash" hidden>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <div class="sec" style="margin:0">감독관 (Supervisor) 상태</div>
+      <button class="btn" id="d_refresh" type="button">새로고침</button>
+    </div>
+    <div id="d_sup" class="list" style="margin-bottom:14px"><div class="item"><small>감독관 리포트를 불러오는 중...</small></div></div>
     <div class="grid2" style="margin-bottom:12px">
       <div class="kpi"><small>판매 등록 재고</small><b id="k_inv">-</b></div>
       <div class="kpi"><small>고객 메모리 (프로필)</small><b id="k_prof">-</b></div>
       <div class="kpi"><small>수집된 마을 생각</small><b id="k_think">-</b></div>
       <div class="kpi"><small>활성 도구 수</small><b id="k_tools">-</b></div>
     </div>
-    <div style="display:flex;justify-content:flex-end;margin-bottom:8px">
-      <button class="btn" id="d_refresh" type="button">새로고침</button>
-    </div>
+    <div class="sec">감독관 최근 점검 이력</div><div id="d_sup_hist"></div>
     <div class="sec">단골 고객 TOP 10</div><div id="d_regulars"></div>
     <div class="sec">최근 고객 응대 (logs/talk.jsonl)</div><div id="d_talks"></div>
     <div class="sec">현재 가격표 미리보기 (prices.json)</div><div id="d_prices"></div>
@@ -348,6 +351,24 @@ async function loadDashboard() {
     const r = await fetch('/api/dashboard');
     if (!r.ok) return;
     const d = await r.json();
+    const sup = d.supervisor;
+    if (sup) {
+      const ageMin = Math.max(0, Math.floor((Date.now() / 1000 - (sup.checked_at || 0)) / 60));
+      const stale = ageMin > 30;
+      const badge = stale ? '🔴 응답 지연' : sup.status === 'critical' ? '🔴 긴급 점검' : sup.status === 'warn' ? '🟠 주의' : '🟢 정상 감시 중';
+      const m = sup.market || {}, h = sup.health || {};
+      const iss = (sup.issues || []).map(i => `• [${i.level}] ${i.msg}`).join('\n') || '감지된 이상 없음';
+      $('d_sup').innerHTML = `<div class="item"><b>${badge} · ${ageMin}분 전 점검 (PID ${esc(sup.pid)}, #${esc(sup.cycle)})</b>
+        <small>순위: ${esc(m.rank ?? '-')} / ${esc(m.total_shops ?? '-')} · 최근300건 정산: ${esc(m.recent_settles_300 ?? 0)}건 (${Number(m.recent_revenue_300 || 0).toLocaleString()} credits) · 키트: ${esc(h.kit_version || '-')}</small>
+        ${sup.summary ? `<small style="margin-top:6px;color:var(--text)">💡 ${esc(sup.summary)}</small>` : ''}
+        <small style="margin-top:6px">${esc(iss)}</small></div>`;
+    } else {
+      $('d_sup').innerHTML = '<div class="item"><small>아직 감독관 점검 기록이 없습니다. supervisor.py를 실행하세요.</small></div>';
+    }
+    renderList($('d_sup_hist'), (d.supervisor_history || []).slice().reverse().map(x => [
+      `#${x.cycle} [${String(x.status || '').toUpperCase()}] ${x.iso || ''}`,
+      `순위 ${x.rank ?? '-'} · 정산 ${x.settles_300 ?? 0}건 · 이슈 ${x.issues ?? 0}건 · 지시추가 ${x.directives_added ?? 0}건`
+    ]));
     $('k_inv').textContent = d.inventory_count ?? 0;
     $('k_prof').textContent = d.customer_profiles_count ?? 0;
     $('k_think').textContent = d.village_thinking_count ?? 0;
