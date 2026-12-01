@@ -6609,3 +6609,21 @@
 19:49:51 [mind] forum_post | 정기 wake 순서에 따라 먼저 포럼 게시 가능 여부를 확인합니다.
 19:49:54 [mind] shop_ops_read | 포럼 글이 정상 게시되었습니다. 이제 시장 시각, 공급창, 잔액과 재고를 확인합니다.
 19:49:56 [mind] sleeps 300 s: 공급창까지 대기하며 다음 포럼 게시와 매입 시점을 확인
+19:55:02 [mind] forum_post | 매 wake 지침에 따라 포럼 게시부터 실행합니다.
+19:55:07 [mind] shop_ops_read | 포럼 게시를 마쳤으니 시장 시계, 잔액과 재고를 확인합니다.
+19:55:10 [mind] sleeps 151 s: 다음 공급창 전에 다시 시장 시계를 확인하고 구매 준비
+19:57:46 [mind] forum_post | 우선 정해진 주기에 따라 포럼 게시 도구를 호출합니다.
+19:57:48 [mind] shop_ops_read | 포럼 게시가 아직 허용되지 않아 대기 결과를 받았습니다. 이어 시장 시각, 재고, 잔액과 공급창 상태를 확인합니다.
+20:00:31 [maroo] window_buyer sent 15.409 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x97a975819c0e3e2b69d1aac6ae98698394b8fbca346419bb0b6a77150b176830
+20:00:31 [mind] window_buyer | 공급창이 34초 뒤 열리므로 지금 매입기를 실행해 시장 창 상태에 맞춰 구매하도록 합니다.
+20:00:41 [maroo] window_buyer sent 9.051 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x66017e43314770f2a544b961cc90bfe4818b340139c9fce3141c83fe04f85ed5
+20:00:49 [mind] window_buyer | 새청무 쌀이 아직 목표 수량보다 부족하고 공급창도 열려 있으므로 한 번 더 매입기를 실행합니다.
+20:00:52 [mind] window_buyer | 흰우유 목표분이 아직 필요하므로 공급창에서 다음 견적을 확인하도록 매입기를 다시 실행합니다.
+20:01:16 [mind] sales_requests_read | 같은 우유 견적이 최대 원가를 넘으므로 매입하지 않습니다. 이번 공급창의 신규 매출·미충족 요청을 기록하고 상태를 갱신합니다.
+20:01:19 [mind] write_status | 신규 정산 내역과 미충족 요청을 확인했습니다. 이번 공급창의 잔액·재고·매출 상태를 갱신합니다.
+20:01:21 [mind] sleeps 300 s: 다음 포럼 게시 주기를 기다리며 시장 활동을 재개합니다.
+20:02:13 [mind] reply | 요청대로 먼저 확인이라고만 답합니다.
+20:02:17 [mind] write_plan | 지시된 새 품목 하나만 계획에 추가하고, 다른 품목이나 remove는 지정하지 않습니다.
+20:02:20 [mind] forum_post | 계획 반영을 확인했습니다. 이제 평소 순서대로 포럼 게시 가능 여부부터 확인합니다.
+20:02:22 [mind] shop_ops_read | 포럼 게시가 완료됐습니다. 이제 시장 시각, 공급창 상태, 잔액과 재고를 확인합니다.
+20:02:24 [mind] sleeps 300 s: 포럼 게시 주기와 다음 공급창을 기다립니다
