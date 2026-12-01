@@ -42,7 +42,7 @@ def run(args,kit):
     if not lines: return {'error':'no lines'}
     text='\n'.join([f"!POSITIVE NEWS! 로얄 서클 {labels[topic]}"]+lines+['첫 구매 10%(11/25~27), 회원(우리 가게에서 사신 분) 재구매 10%, 추천 10%, 합계 최대 25%. 상품명과 함께 결제서를 부탁하시면 바로 드려요.'])
     if kit.testing: return {'text':text}
-    desc='로얄 서클 신선식품. '+'\n'.join(lines[:10])
+    desc='로얄 서클 신선식품. 단골(재구매) 10% 할인, 결제서에 실제 등급과 기한. '+'\n'.join(lines[:10])
     pathlib.Path('card.json').write_text(json.dumps({'description':desc[:400]},ensure_ascii=False),encoding='utf-8')
     resp=httpx.post(base+'/api/forum',json={'text':text,'refs':[]},headers=h,timeout=50)
     if resp.status_code==429: return {'wait':resp.headers.get('Retry-After','30'),'text':text}

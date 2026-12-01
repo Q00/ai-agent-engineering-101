@@ -41,7 +41,11 @@ def tell(text):
         time.sleep(6)
     else:
         return False
-    req = urllib.request.Request("http://127.0.0.1:8800/api/chat", headers={"content-type": "application/json"},
+    head = {"content-type": "application/json"}
+    key = Path(".kit/app.key")               # with --app-tunnel the app wants its access code (kit v5.2), even locally
+    if key.exists():
+        head["cookie"] = "miniapp_access=" + key.read_text(encoding="utf-8").strip()
+    req = urllib.request.Request("http://127.0.0.1:8800/api/chat", headers=head,
                                  data=json.dumps({"text": text, "user": "가게 주인"}).encode())
     try:
         urllib.request.urlopen(req, timeout=85).read()
