@@ -1,0 +1,41 @@
+log logs/trade-3.jsonl, 8 records, head 49caeb91721295184032d2e9b990eac21c92586d60681e2447b8bf19dc4d17b9
+untouched log: PASS
+
+CAUGHT | CAUGHT | A1 seller entry +400
+         first failing check: log chain (seq, prev, record_hash)
+CAUGHT | CAUGHT | A2 contract total 11,925 -> 1,925
+         first failing check: log chain (seq, prev, record_hash)
+CAUGHT | CAUGHT | A3 refund reason reworded
+         first failing check: log chain (seq, prev, record_hash)
+CAUGHT | CAUGHT | A4 refund request line deleted
+         first failing check: log chain (seq, prev, record_hash)
+CAUGHT | CAUGHT | A5 refund and request swapped
+         first failing check: log chain (seq, prev, record_hash)
+CAUGHT | CAUGHT | A6 receipt tag replaced
+         first failing check: log chain (seq, prev, record_hash)
+CAUGHT | CAUGHT | B1 seller entry +400, rechained
+         first failing check: settlement entries
+CAUGHT | CAUGHT | B2 100 moved from seller to platform, rechained
+         first failing check: settlement entries
+CAUGHT | CAUGHT | B3 receipt amount 1,925, rechained
+         first failing check: event amounts
+CAUGHT | CAUGHT | B4 contract total 1,925 + new contract hash, rechained
+         first failing check: contract auth_tags
+CAUGHT | CAUGHT | B5 negotiation turn extended, rechained
+         first failing check: contract binds the negotiation
+CAUGHT | CAUGHT | B6 mandate auto_limit 100 in the routing record, rechained
+         first failing check: routing decision reproduces
+CAUGHT | CAUGHT | B7 refund leaves the fee with the platform, rechained
+         first failing check: refund entries are the opposite, same txn
+CAUGHT | CAUGHT | B8 refund without its request, rechained
+         first failing check: state settled -> refunded
+CAUGHT | CAUGHT | B9 refund entered twice, rechained
+         first failing check: exactly one refund
+MISSED | CAUGHT | C1 log cut after record 5 (refund hidden)
+         first failing check: last record = published head
+MISSED | CAUGHT | C2 price 1,925 everywhere, all hashes and tags recomputed
+         first failing check: last record = published head
+MISSED | CAUGHT | C3 refund request removed and the refund relabelled as the older format
+         first failing check: last record = published head
+
+log alone: 15/18 caught.  with the published head: 18/18 caught.
