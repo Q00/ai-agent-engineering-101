@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/icon.svg?v=2" type="image/svg+xml">
+<title>스케치 견본 · 골목 가게</title>
+<meta name="description" content="골목 가게 미니앱의 새 손그림 디자인 시스템 견본">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poor+Story&family=Yeon+Sung&family=Gaegu:wght@700&display=swap">
+<link rel="stylesheet" href="/ui.css?v=44">
+<link rel="stylesheet" href="/sketch.css?v=1">
+<style>
+/* specimen-only layout */
+.spec{max-width:760px;margin:0 auto;padding:18px 16px 56px;display:flex;flex-direction:column;gap:14px}
+.spec>h2{font-family:var(--hand);font-size:26px;font-weight:400;margin:26px 0 0;line-height:1.1}
+.spec>h2+p{margin:-6px 0 2px;color:var(--text-mute);font-size:14px}
+.intro{display:flex;gap:14px;align-items:center}
+.intro h1{font-family:var(--hand);font-weight:400;font-size:34px;line-height:1;margin:0}
+.intro p{margin:4px 0 0;color:var(--text-soft);font-size:14px}
+.theme{display:flex;gap:8px;flex-wrap:wrap}
+.theme button{min-height:44px;padding:0 14px}
+.theme button[aria-pressed=true]{background:var(--pa-orange)}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.moods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.moods .panel{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:14px 10px}
+.moods b{font-family:var(--hand);font-weight:400;font-size:19px}
+.moods small{color:var(--text-mute);font-size:13px;line-height:1.45}
+.fonts .panel{display:flex;flex-direction:column;gap:2px}
+.fonts .sample{font-size:26px;line-height:1.25}
+.fonts .meta{font-size:12px;color:var(--text-mute)}
+.sw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.sw div{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text-mute)}
+.sw i{display:block;height:44px;border:1.4px solid var(--ink);border-radius:var(--wob-s)}
+.chat{display:flex;flex-direction:column;gap:4px}
+.chat .row{display:flex}.chat .row.me,.chat .row.other{justify-content:flex-end}
+.chat .bubble{max-width:82%;padding:9px 14px;line-height:1.6;white-space:pre-wrap}
+.chat .stamp{display:block;text-align:right;font-family:var(--mono);font-size:12px;opacity:.72;margin-top:2px}
+.chat .by{display:block;text-align:right;font-size:12px;margin-top:4px}
+.chat .day{align-self:center;margin:6px 0;padding:2px 12px;border:1.4px solid var(--ink);border-radius:var(--wob-pill);font-size:15px;background:var(--surface)}
+.chat .turn{margin-top:10px}
+.bcard{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.bcard .bh{display:flex;gap:8px;align-items:baseline}
+.bcard .id{font-size:13px;color:var(--text-mute)}
+.bcard .what{margin:0;font-size:14px;color:var(--text-soft)}
+.bcard .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bcard .actions button{min-height:46px;font-size:15px}
+.draft{padding:10px 12px;font-size:14px;line-height:1.55}
+.rows{list-style:none;margin:0;padding:0}
+.rows li{padding:12px 0}
+.rows .top{display:flex;gap:8px;align-items:baseline}
+.rows strong{flex:1;min-width:0;font-size:15px}
+.rows .meta{margin:4px 0 0;font-size:13px;color:var(--text-mute)}
+.day-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 0}
+.day-tiles>div{padding:10px 12px}
+.day-tiles dd{margin:2px 0 0;font-family:var(--mono);font-size:18px;font-weight:700}
+@media (min-width:760px){.day-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.moods{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body class="screen">
+<header class="wide app-head" data-page="status"></header>
+<script src="/header.js?v=1"></script>
+<div id="pane"><main class="spec" id="main">
+
+  <section class="intro">
+    <span class="mascot" data-mood="happy" style="width:84px;height:84px"></span>
+    <div><h1>골목 가게 스케치</h1>
+    <p>Excalidraw처럼 손으로 그린 틀, 깨끗한 글자와 숫자. 새 디자인 시스템 견본이에요.</p></div>
+  </section>
+  <div class="theme" role="group" aria-label="화면 밝기">
+    <button type="button" class="btn" data-t="">자동</button><button type="button" class="btn" data-t="light">밝게</button><button type="button" class="btn" data-t="dark">어둡게</button>
+  </div>
+
+  <h2>현황 첫 화면</h2>
+  <p>가게 지갑 숫자에만 형광펜이 한 번 지나가요. 화면마다 한 곳만 칠해요.</p>
+  <div id="hero"></div>
+  <div class="stats" id="stats"></div>
+
+  <h2>내 차례</h2>
+  <p>주인만 할 수 있는 일이에요. 굵은 틀과 주황 버튼으로 표시해요.</p>
+  <article class="bcard mine" data-sk="mine-consent">
+    <div class="bh"><span class="id">마켓 요청</span><b>도매 창에서 고등어 2개 매입</b></div>
+    <p class="what">허용하면 이 내용 그대로 실행합니다.</p>
+    <div class="kv"><div><span>sku</span><span>G82c2dc86</span></div><div><span>qty</span><span>2</span></div><div><span>max_total</span><span>8,760</span></div></div>
+    <div class="actions"><button type="button">거절</button><button type="button" class="yes">허용</button></div>
+  </article>
+  <article class="bcard mine" data-sk="mine-order">
+    <div class="bh"><span class="id">#47</span><b>판매 정지 43시간: 방향 한 줄</b></div>
+    <p class="what">에이전트가 다음 매입 방향을 묻고 있어요. 초안을 보내거나 고쳐 쓰세요.</p>
+    <div class="draft">오늘은 많이 팔리는 쌈채소·고등어 위주로 1개씩만 사고, 견적이 최근 B 정산가보다 높으면 사지 마.</div>
+    <div class="actions"><button type="button">복사</button><button type="button" class="yes">보내기</button></div>
+  </article>
+
+  <h2>표시 칩</h2>
+  <p>상태는 Excalidraw 파스텔로만 구분해요. 빨강은 손실과 STOP에만 써요.</p>
+  <div class="panel" data-sk="chips">
+    <div class="chips">
+      <span class="tag alert">경보</span><span class="tag stop">STOP</span><span class="tag">대기</span>
+      <span class="tag res-quote">견적</span><span class="tag res-restock">원장 매입</span><span class="tag res-paid">결제 성공</span><span class="tag res-closed">폐기</span>
+    </div>
+    <div class="chips" style="margin-top:12px">
+      <span class="tchip">customer_handler <span class="num">v136</span></span><span class="tchip bad">o39_guard <span class="num">실패</span></span><span class="tchip neutral">refresh_card</span>
+    </div>
+    <div class="rankline" style="margin-top:14px"><b>학생 <span class="num">38</span>위</b><span>상위 <span class="num">90%</span></span><span><span class="up num">▲1</span><span class="num"> (1시간)</span></span></div>
+  </div>
+
+  <h2>재고 줄</h2>
+  <p>목록은 Excalidraw의 점선으로 나눠요. 이름은 두 줄까지 보여요.</p>
+  <section class="panel" data-sk="shelf"><div class="split"><h2>선반</h2><div class="chips"><span class="tag res-quote">전체 <span class="num">105</span></span><span class="tag">잠금 <span class="num">1</span></span></div></div>
+    <ul class="rows shop-list" id="shelf"></ul></section>
+
+  <h2>장부 일계표</h2>
+  <section class="panel day-total" data-sk="ledger"><div class="split"><h3>일계표</h3><span class="day-divider" id="ledger-day"></span></div>
+    <dl class="day-tiles" id="tiles"></dl>
+    <p class="note" style="margin:10px 0 0">순이익 = 판매 이익 − 폐기 원가. 매입은 재고로 잡혀 순이익에 들어가지 않습니다.</p></section>
+
+  <h2>채팅</h2>
+  <p>말풍선 역할은 그대로 유지해요. 주인은 연주황, 에이전트는 종이색, Claude는 진한 주황이에요.</p>
+  <div class="chat">
+    <div class="day"><span>오늘</span></div>
+    <div class="row agent"><div class="bubble">17:45에 멸치 1개를 4,215에 샀어요. 최근 B 정산가가 6,050이라 하한 4,470보다 위에서 팔 수 있어요.<span class="stamp">17:46</span></div></div>
+    <div class="sys">2분 안에 답하지 않았어요.
+메시지는 그대로 있으니 조금 뒤에 다시 볼게요.</div>
+    <div class="row me turn"><div class="bubble">좋아. 오늘은 그렇게 1개씩만 해 줘<span class="stamp">17:52</span></div></div>
+    <div class="row other turn"><div class="bubble">견적이 하한보다 높으면 사지 않도록 S-56에 적어 둘게요.<span class="by">by Claude · <span class="num">17:53</span></span></div></div>
+  </div>
+
+  <h2>가게 주인 표정</h2>
+  <p>빈 화면, 읽는 중, 경보에서 가게 주인이 직접 말해요. 손실이나 오류를 귀엽게 포장하지는 않아요.</p>
+  <div class="moods">
+    <div class="panel" data-sk="m1"><span class="mascot" data-mood="happy"></span><b>평소</b><small>머리 위 아이콘, 연결됨</small></div>
+    <div class="panel" data-sk="m2"><span class="mascot" data-mood="wait"></span><b>읽는 중</b><small>가게 소식 가져오는 중이에요</small></div>
+    <div class="panel" data-sk="m3"><span class="mascot" data-mood="worry"></span><b>경보</b><small>판매가 43시간째 멈췄어요</small></div>
+    <div class="panel" data-sk="m4"><span class="mascot" data-mood="empty"></span><b>비었음</b><small>이날 영수증이 없어요</small></div>
+  </div>
+  <section class="panel" data-sk="alert" data-sk-fill="--pa-red">
+    <div class="say"><span class="mascot" data-mood="worry" style="width:60px;height:60px"></span>
+      <p>판매가 43시간째 멈췄어요<small>마지막 판매 11/29 22:42 · 시장은 1시간에 100건이 오가고 있어요. 티켓 #47에서 방향을 정해 주세요.</small></p></div>
+  </section>
+  <section class="panel" data-sk="empty">
+    <div class="say"><span class="mascot" data-mood="wait" style="width:60px;height:60px"></span>
+      <p>가게 소식 가져오는 중이에요<small>30초마다 새로 읽어요.</small></p></div>
+  </section>
+
+  <h2>손글씨 후보</h2>
+  <p>제목, 탭, 라벨에만 써요. 본문은 Pretendard, 숫자는 D2Coding이에요. 지금 적용된 글꼴은 푸어스토리(Poor Story)예요.</p>
+  <div class="fonts">
+    <div class="panel" data-sk="f1"><span class="sample" style="font-family:'Poor Story'">가게 지갑 · 판매가 43시간째 멈췄어요</span><span class="meta">푸어스토리 Poor Story: 글자 간격이 고르고 Excalidraw 마커 느낌이 나요. 라벨 크기에서도 읽혀요 (적용)</span></div>
+    <div class="panel" data-sk="f2"><span class="sample" style="font-family:'Yeon Sung'">가게 지갑 · 판매가 43시간째 멈췄어요</span><span class="meta">연성 Yeon Sung: 더 굵고 귀여워요. 제목에는 좋지만 작은 라벨에서는 뭉쳐 보여요</span></div>
+    <div class="panel" data-sk="f3"><span class="sample" style="font-family:Gaegu;font-weight:700">가게 지갑 · 판매가 43시간째 멈췄어요</span><span class="meta">개구 Gaegu: 첫 시안. 자모가 흩어져서 짧은 단어가 아니면 끊겨 읽혀요</span></div>
+  </div>
+
+  <h2>색</h2>
+  <p>종이, 먹, 형광펜, 그리고 상태를 나타내는 파스텔 다섯 가지예요.</p>
+  <div class="sw">
+    <div><i style="background:var(--bg)"></i>종이</div><div><i style="background:var(--ink)"></i>먹</div>
+    <div><i style="background:var(--primary)"></i>Hermes 주황</div><div><i style="background:var(--pa-orange)"></i>주인 말풍선</div>
+    <div><i style="background:var(--pa-amber)"></i>내 차례·견적</div><div><i style="background:var(--pa-blue)"></i>반영·매입</div>
+    <div><i style="background:var(--pa-green)"></i>완료·결제</div><div><i style="background:var(--pa-red)"></i>손실·폐기</div>
+  </div>
+</main></div>
+<script src="/vendor/rough.js?v=1"></script>
+<script src="/sketch.js?v=1"></script>
+<script>
+// specimen: real numbers from the live JSON files, drawn with the same markup as the screens
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f1 = v => v.toLocaleString('en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+const money = v => v == null ? '-' : Math.round(v).toLocaleString('en-US');
+const hmf = new Intl.DateTimeFormat('ko-KR', {timeZone: 'Asia/Seoul', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
+const hm = t => hmf.format(t * 1000).replace(/\. /g, '/').replace('.', '');
+function spark(points, start, w = 320, h = 72) {
+  const t0 = points[0][0], t1 = points[points.length - 1][0];
+  const vals = points.map(p => p[1]).concat(start);
+  let lo = Math.min(...vals), hi = Math.max(...vals); const pd = (hi - lo) * 0.08 || 1; lo -= pd; hi += pd;
+  const X = t => (t - t0) / ((t1 - t0) || 1) * w, Y = v => h - (v - lo) / (hi - lo) * h;
+  const xy = points.map(([t, v]) => `${X(t).toFixed(1)},${Y(v).toFixed(1)}`), last = points[points.length - 1];
+  return `<div class="chartbox"><svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" class="spark" aria-hidden="true"><path class="area" d="M0,${h} L${xy.join(' L')} L${w},${h} Z"/>`
+    + `<line class="ref" x1="0" x2="${w}" y1="${Y(start).toFixed(1)}" y2="${Y(start).toFixed(1)}" vector-effect="non-scaling-stroke"/>`
+    + `<polyline points="${xy.join(' ')}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`
+    + `<span class="yl" style="top:-4px">${f1(hi - pd)}</span><span class="yl" style="bottom:-4px">${f1(lo + pd)}</span>`
+    + `<span class="pt" style="left:${(X(last[0]) / w * 100).toFixed(2)}%;top:${(Y(last[1]) / h * 100).toFixed(2)}%"></span></div>`
+    + `<div class="axis"><span>${hm(t0)}</span><span>점선: 시작 ${Math.round(start).toLocaleString('en-US')}</span><span>${hm(t1)}</span></div>`;
+}
+(async () => {
+  const [s, shelf, ledger] = await Promise.all(['/status.json', '/shelf.json', '/ledger.json'].map(u => fetch(u).then(r => r.json()).catch(() => null)));
+  if (s) {
+    const bal = s.wallet.bal, r = s.rank, diff = bal - s.start;
+    appHeader.set('on', s.at); appHeader.name('골목 가게');
+    document.getElementById('hero').innerHTML = `<section class="panel accent" data-sk="hero"><div class="split"><div><div class="label">가게 지갑</div>`
+      + `<div class="big">${f1(bal)} <small>tOKRW</small></div><div class="sub ${diff >= 0 ? 'up' : 'down'}">시작 대비 <span class="num">${diff >= 0 ? '+' : '−'}${f1(Math.abs(diff))} (${(diff / s.start * 100).toFixed(1)}%)</span></div></div>`
+      + `<div class="right"><div class="label">보드 순위</div><div class="big">${r.rank} <small>/ ${r.ranked}</small></div></div></div>`
+      + `<div class="rankline"><b>학생 <span class="num">${r.s_rank}</span>위</b><span>상위 <span class="num">${Math.round(r.s_rank / r.s_total * 100)}%</span></span>`
+      + `<span><span class="${r.moved >= 0 ? 'up' : 'down'} num">${r.moved >= 0 ? '▲' : '▼'}${Math.abs(r.moved)}</span><span class="num"> (1시간)</span></span></div>`
+      + `<div class="trend">${spark(s.wallet.pts, s.start)}</div><div class="note">1 tOKRW = 1,000 크레딧</div></section>`;
+    document.getElementById('stats').innerHTML = s.cards.map(c => `<section class="panel" data-sk="st-${esc(c.k)}"><div class="label">${esc(c.k)}</div><div class="value">${esc(c.v)}</div>`
+      + (c.lines ? c.lines.map(l => `<div class="sub">${esc(l)}</div>`).join('') : `<div class="sub clip">${esc(c.sub)}</div>`) + '</section>').join('');
+  }
+  const items = shelf && (shelf.units || shelf.shelf || shelf.items || []);
+  const now = Date.now() / 1000;
+  document.getElementById('shelf').innerHTML = (Array.isArray(items) ? items.slice(0, 3) : []).map(u => {
+    const left = u.expires_at ? Math.max(0, u.expires_at - now) : null;
+    const lh = left == null ? '' : `${Math.floor(left / 3600)}시간 ${Math.floor(left % 3600 / 60)}분 남음`;
+    return `<li><div class="top"><span class="tag res-quote">${esc(u.grade || 'C')}등급</span><strong>${esc(u.name || u.title || u.sku)}</strong><span class="note" style="${left != null && left < 10800 ? 'color:var(--in-red);font-weight:700' : ''}">${lh}</span></div>`
+      + `<p class="meta">원가 <span class="num">${money(u.cost)}</span> · 하한 <span class="num">${money(u.floor)}</span> · <span class="num">${esc(u.unit || '')}</span></p></li>`;
+  }).join('') || '<li class="say"><span class="mascot" data-mood="empty" style="width:56px;height:56px"></span><p>선반이 비었어요</p></li>';
+  const d = ledger && ledger.days && ledger.days[0];
+  if (d) {
+    const [y, m, dd] = d.date.split('-').map(Number);
+    document.getElementById('ledger-day').textContent = `${m}월 ${dd}일`;
+    const tile = (k, v, down) => `<div><dt>${k}</dt><dd${down ? ' class="down"' : ''}>${money(v)}</dd></div>`;
+    document.getElementById('tiles').innerHTML = tile('판매', d.settle) + tile('매입', d.restock) + tile('폐기', d.expire) + tile('순이익', d.profit, d.profit < 0);
+  }
+})();
+for (const b of document.querySelectorAll('.theme button')) {
+  b.setAttribute('aria-pressed', String((document.documentElement.dataset.theme || '') === b.dataset.t));
+  b.onclick = () => {
+    if (b.dataset.t) document.documentElement.dataset.theme = b.dataset.t; else delete document.documentElement.dataset.theme;
+    for (const x of document.querySelectorAll('.theme button')) x.setAttribute('aria-pressed', String(x === b));
+  };
+}
+</script>
+</body>
+</html>
