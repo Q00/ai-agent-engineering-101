@@ -74,6 +74,15 @@ class PublicPresenceTests(unittest.TestCase):
         self.assertNotIn("text", names["turn"])
         self.assertIn("evidence_ids", names["stock"])
 
+    def test_demand_rank_moves_live_goods_ahead_of_generic_card_copy(self):
+        items = [PublicItem("G3314c8d9", "스파게티", 9, 100, 150, "inventory:100"),
+                 PublicItem("G11111111", "계란", 1, 100, 150, "inventory:100"),
+                 PublicItem("G22222222", "두부", 1, 100, 103, "inventory:100")]
+        card = card_description(items, 105, demand_skus=("G22222222", "G11111111"))
+        self.assertLess(card.index("계란"), card.index("스파게티"))
+        self.assertLess(card.index("계란"), card.index("상품명이나 SKU"))
+        self.assertNotIn("두부", card)
+
 
 if __name__ == "__main__":
     unittest.main()

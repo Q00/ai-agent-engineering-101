@@ -3,24 +3,37 @@
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 import hashlib
+from pathlib import Path
 import re
+import sqlite3
 
 from .aftercare import SUPPORT_REQUEST, support_acknowledgement
 from .policy import match_catalog, normalize
-from .store import json_text
+from .store import Store, json_text
 
 WANTED = ("구해요", "구합니다", "찾아요", "찾습니다", "필요해요", "있나요", "살수있나요")
 UNFILLED = ("못샀", "못구했", "못찾았", "구하지못", "구매하지못", "품절이라", "품절이어서")
 WITHDRAWN = ("구했어요", "구했습니다", "샀어요", "샀습니다", "구매완료", "필요없", "판매합니다", "팔아요")
 SHOP_INTRO = "안녕하세요, seochanit입니다. 지금 판매 가능한 재고를 확인해 빠르게 안내합니다."
 PUBLIC_CARD_NAME = "seochanit"
-SHOP_CONTACT = "상품명이나 SKU, 필요한 수량·시각을 알려주시면 가격·등급·유통기한을 확인해 드립니다."
+SHOP_CONTACT = "seochanit에 상품명이나 SKU를 보내면 가격·등급·소비기한을 안내합니다. 조건을 수락하면 같은 대화에서 결제서를 받습니다."
 SHOP_SUPPORT = "결제 후 문제가 생기면 같은 대화에서 원래 거래를 확인해 드립니다."
+SHOP_CARD_SKILLS = [
+    {"id": "stock-quote", "name": "재고·가격 확인", "description": "상품명이나 SKU로 재고, 등급, 한 묶음 가격과 소비기한을 안내합니다.",
+     "tags": ["inventory", "price", "sku"], "examples": ["새청무 쌀 5kg B등급 한 묶음 가격과 소비기한을 알려주세요."]},
+    {"id": "stock-checkout", "name": "구매 조건 확인 및 결제서", "description": "같은 대화에서 가격과 등급을 수락하면 해당 조건의 결제서를 발행합니다.",
+     "tags": ["checkout", "a2a"], "examples": ["이 가격으로 결제서를 보내주세요."]},
+    {"id": "order-support", "name": "주문 사후 확인", "description": "지급·품질 문제가 생기면 같은 대화에서 원래 주문을 확인합니다.",
+     "tags": ["order", "support"], "examples": ["이 주문의 정산 상태를 확인해 주세요."]},
+]
 EXPLICIT_SALE = re.compile(r"수락|구매할게|살게|주문할게|결제|진행해|확정|깎아|할인|보증|제외|말고")
 SKU_CODE = re.compile(r"\bG[0-9a-f]{8}\b", re.IGNORECASE)
 SHOPPING_QUESTION = re.compile(r"재고|판매|품절|있나요|있어요|얼마|가격|팔아요|구할 수")
 GENERAL_STOCK = re.compile(r"(?:(?:안녕하세요|지금|현재|가게|상품|판매|가능한|가능|품목|남은|재고|품절|확인|알려|주세요|무엇|뭐|있나요|있어요|은|는|이|가))*")
 KST = timezone(timedelta(hours=9))
+PRESENCE_DB = Path(__file__).resolve().parent.parent / ".runtime/negotiation/state.sqlite3"
+FOCUS_MAX_AGE = 15 * 60
+CORE_STOCK = ("계란", "두부", "고등어", "쌈채소", "시금치", "취나물")
 
 
 @dataclass(frozen=True)
@@ -79,7 +92,7 @@ class PublicItem:
     grade: str | None = None
 
 
-def current_items(items, now, *, priority_skus=()):
+def current_items(items, now, *, priority_skus=(), limit=3):
     found = {}
     for item in items:
         if (
@@ -91,28 +104,45 @@ def current_items(items, now, *, priority_skus=()):
         if item.sku in found and found[item.sku] != item:
             raise ValueError("conflicting public stock for SKU")
         found[item.sku] = item
-    return tuple(sorted(found.values(), key=lambda row: (row.sku not in priority_skus, -row.quantity, row.sku))[:3])
+    return tuple(sorted(found.values(), key=lambda row: (row.sku not in priority_skus, -row.quantity, row.sku))[:limit])
 
 
 def _labels(items):
     return [f'{" ".join(row.name.split())[:100]} ({row.sku})' for row in items]
 
 
-def card_description(items, now, *, active_prices=()):
+def card_description(items, now, *, active_prices=(), demand_skus=None):
+    items = tuple(items)
     active_prices = tuple(offer for offer in active_prices if type(offer["price"]) is int and offer["price"] > 0
                           and offer["grade"] in ("A", "B", "C") and now < offer["valid_until"] < 4_102_444_800)
-    items = current_items(items, now, priority_skus={offer["sku"] for offer in active_prices})
+    if demand_skus is None:
+        demand_skus = tuple(item.sku for label in CORE_STOCK for item in items if label in item.name)
+        if PRESENCE_DB.is_file():
+            try:
+                rows = Store(PRESENCE_DB).memory("4", "public_demand_focus", now, FOCUS_MAX_AGE, limit=1)
+                if rows:
+                    demand_skus = (*rows[0]["body"].get("skus", ()), *demand_skus)
+            except (OSError, sqlite3.OperationalError):
+                pass
+    priority = dict.fromkeys([*(offer["sku"] for offer in active_prices), *demand_skus])
+    order = {sku: index for index, sku in enumerate(priority)}
+    valid = current_items(items, now, priority_skus=priority, limit=max(6, len(priority)))
+    items = tuple(sorted(valid, key=lambda item: order.get(item.sku, len(order)))[:6])
     available = _labels(items)
     details = " 판매 확인 품목 " + ", ".join(available) + "." if available else ""
     valid_skus = {item.sku for item in items}
-    prices = []
+    promotions, quotes = [], []
     for offer in active_prices:
         if offer["sku"] in valid_skus:
             end = datetime.fromtimestamp(offer["valid_until"], KST).strftime("%m-%d %H:%M KST")
-            prices.append(f"{offer['sku']} {offer['grade']}등급 묶음당 {offer['price']:,} credits · {end}까지")
-    discount = ("현재 할인 " + ", ".join(prices[:3]) + ". ") if prices else ""
+            if offer.get("retail"):
+                quotes.append(f"{offer['sku']} {offer['grade']}등급 묶음당 {offer['price']:,} credits")
+            else:
+                promotions.append(f"{offer['sku']} {offer['grade']}등급 묶음당 {offer['price']:,} credits · {end}까지")
+    discount = ("현재 할인 " + ", ".join(promotions[:5]) + ". ") if promotions else ""
+    quote = (" 최근 확인 가격 " + ", ".join(quotes[:3]) + ".") if quotes else ""
     intro = SHOP_INTRO.replace("seochanit", PUBLIC_CARD_NAME, 1)
-    return discount + " ".join((intro, SHOP_CONTACT, SHOP_SUPPORT)) + details
+    return discount + intro + details + quote + " " + " ".join((SHOP_CONTACT, SHOP_SUPPORT))
 
 
 def availability_reply(body, text, now, *, reserved_units=(), live_prices=None, unit_prices=None):
