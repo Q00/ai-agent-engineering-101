@@ -315,11 +315,10 @@ $('activity').onclick = e => { if (e.target === $('activity')) $('activity').hid
 // The agent publishes the book at app/book.json ({villagers: [...]}) with a tool it forged; while the app is open it can
 // also push entries with app_book. Every field is optional except name.
 const HOODS = ['장터거리', '윗마을', '아랫마을', '새동네', '산밑', '강건너'];
-let book = {}, bookAt = 0, wm = null, bk = {hood: '', q: '', sort: 'affinity', open: ''};
+let book = {}, bookAt = 0, bk = {hood: '', q: '', sort: 'affinity', open: ''};
 try { book = JSON.parse(localStorage.getItem('miniapp-book') || '{}') } catch (e) {}
 const num = v => (typeof v === 'number' && isFinite(v)) ? v : (isFinite(+v) && v !== '' && v != null ? +v : null);
 const arr = v => Array.isArray(v) ? v : v ? [v] : [];
-const pct = p => num(p) == null ? '–' : Math.round(num(p) <= 1 ? num(p) * 100 : num(p)) + '%';
 const short = n => String(n || '').replace(/-[0-9a-f]{4}$/i, '');
 function tierOf(a) {
   if (a == null) return ['zero', '아직 모름'];
@@ -350,7 +349,7 @@ async function loadBook() {
       const j = await r.json();
       const list = Array.isArray(j) ? j : Array.isArray(j.villagers) ? j.villagers
                  : Object.entries(j.villagers || {}).map(([name, v]) => Object.assign({name}, v));
-      book = {}; merge(list); bookAt = j.updated || Date.now() / 1000; wm = j.model || null;
+      book = {}; merge(list); bookAt = j.updated || Date.now() / 1000;
     }
   } catch (e) {}
   if (!$('book').hidden) drawBook();
@@ -359,7 +358,7 @@ loadBook(); setInterval(loadBook, 30000);
 
 miniapp.offer('book', 'update the 호감도 도감 (affinity book) the person sees in this app. args {villagers: [{name, home, ' +
   'affinity (-100..100), facts {식구, 일, ...}, likes [], needs [], mood, last_seen (unix s), chapters [{title, text, evidence}], ' +
-  'history [{ts, affinity, reason, evidence}], patterns [{when, does}], forecast [{when, does, p, result}]}]} plus an optional top-level model {name, top1, baseline, n}. Entries merge by name. It shows only while ' +
+  'history [{ts, affinity, reason, evidence}], patterns [{when, does}]}]}. Entries merge by name. It shows only while ' +
   'the app is open: keep the full book in app/book.json with the same shape so it lasts.', a => {
   merge(a && (a.villagers || a)); if (!$('book').hidden) drawBook();
   return `book has ${Object.keys(book).length} villagers`;
@@ -393,7 +392,6 @@ function drawBook() {
     <div class="stats"><div class="stat"><small>만난 주민</small><b>${all.length}<span class="meta"> / 500</span></b></div>
       <div class="stat"><small>평균 호감도</small><b>${aff.length ? Math.round(aff.reduce((a, b) => a + b, 0) / aff.length) : '–'}</b></div>
       <div class="stat"><small>밝혀진 이야기</small><b>${chapters}<span class="meta"> 장</span></b></div></div>
-    ${wm ? `<p class="sub">예측 모델 ${esc(wm.name || 'world model')}: 맞힘 ${pct(wm.top1)} (그대로 간다고 찍으면 ${pct(wm.baseline)}), 검증 ${num(wm.n) ?? 0}건</p>` : ''}
     <div class="tools"><input id="bq" type="search" placeholder="이름, 동네, 이야기 검색" value="${esc(bk.q)}">
       <select id="bs" aria-label="정렬"><option value="affinity">호감도순</option><option value="recent">최근 만남</option><option value="story">이야기 많은 순</option></select></div>
     <div class="hoods">${['', ...HOODS].map(h => `<button class="chip" type="button" data-h="${h}" aria-pressed="${bk.hood === h}">${h || '전체'}</button>`).join('')}</div>
@@ -433,8 +431,6 @@ function drawVillager(v) {
     <div class="sec">찾는 것, 필요한 것</div>${tags(v.needs, '아직 모릅니다.')}
     <div class="sec">이런 상황이면 이렇게 한다</div>
     ${pats.length ? `<div class="list">${pats.map(p => `<div>${esc(p.when || '')}<small>→ ${esc(p.does || '')}</small></div>`).join('')}</div>` : '<div class="none">아직 패턴을 찾지 못했습니다.</div>'}
-    <div class="sec">다음에 할 일 예측</div>
-    ${arr(v.forecast).length ? `<div class="list">${arr(v.forecast).map(f => `<div>${esc(f.does || '')}${num(f.p) != null ? ` <b>${pct(f.p)}</b>` : ''}<small>${esc(f.when || '')}${f.result ? ' · 결과: ' + esc(f.result) : ''}</small></div>`).join('')}</div>` : '<div class="none">아직 예측이 없습니다.</div>'}
     <div class="sec">호감도 기록</div>
     ${hist.length ? `<div class="list">${hist.map(h => `<div>${num(h.affinity) ?? ''} ${esc(h.reason || '')}<small>${h.ts ? new Date(h.ts * 1000).toLocaleString('ko-KR') : ''}${h.evidence ? ' · ' + esc(typeof h.evidence === 'string' ? h.evidence : JSON.stringify(h.evidence)) : ''}</small></div>`).join('')}</div>` : '<div class="none">아직 없습니다.</div>'}`;
   $('bback').onclick = () => { bk.open = ''; drawBook(); };
