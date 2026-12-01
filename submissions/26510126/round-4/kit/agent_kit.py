@@ -70,6 +70,9 @@ CONTEXT_CHARS = 50_000             # a run's messages beyond this drop their old
 KEEP_FULL = 3                      # the last 3 steps (move + observation) are sent whole
 OLD_OBS, OLD_MOVE = 500, 400       # earlier observations and moves keep only this many characters
 CLIPPED = " …(clipped; read again if you need it)"
+NOTES_MAX = 20_000                 # 12/01: past this the kit moves notes.md's oldest part to notes-archive.md (last 3,000 stay)
+SUMMARY_STALE_H = 6                # 12/01: a summary missing or older than this gets a one-line reminder in the notes
+CALLS_PER_HOUR = int(os.environ.get("AGENT_CALLS_PER_HOUR") or 0)   # 12/01: model calls per hour, 0 = no cap
 SUMMARY_CHARS = 2500                # 12/01: notes-summary.md, seen whole every run
 IDLE_HOURS = 6                     # tools idle this long are listed by name only
 MSG_MARK = "\n\nNew messages waiting for you (answer with reply):\n"
@@ -499,10 +502,33 @@ class Mind:
             summary = (self.root / "notes-summary.md").read_text(encoding="utf-8").strip()[:SUMMARY_CHARS]
         except OSError:
             summary = ""
+        try:
+            age = time.time() - (self.root / "notes-summary.md").stat().st_mtime if summary else None
+        except OSError:
+            age = None
+        hint = ("" if summary and age is not None and age < SUMMARY_STALE_H * 3600 else
+                "\n\n(Your notes summary is " + ("missing" if not summary else f"{int(age // 3600)} h old") +
+                ": keep the owner's standing orders and the current state there with write_note summary: true.)")
         if summary:
             return (f"Summary (notes-summary.md, kept by you with write_note summary: true):\n{summary}\n\n"
-                    f"Latest notes (end of notes.md):\n{journal[-500:] or '(none)'}")
-        return journal[-3000:] or "(no notes yet)"
+                    f"Latest notes (end of notes.md):\n{journal[-500:] or '(none)'}{hint}")
+        return (journal[-3000:] or "(no notes yet)") + hint
+
+    def tidy_notes(self):
+        """12/01: notes.md only grew (124k characters) and the agent's own compacting never held. Past NOTES_MAX the kit
+        moves the oldest part, word for word, to notes-archive.md; the last 3,000 characters stay."""
+        path = self.root / "notes.md"
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError:
+            return
+        if len(text) <= NOTES_MAX:
+            return
+        cut = text.rfind("\n", 0, len(text) - 3000) + 1 or len(text) - 3000
+        with open(self.root / "notes-archive.md", "a", encoding="utf-8") as f:
+            f.write(f"\n<!-- moved by the kit {time.strftime('%Y-%m-%d %H:%M')} -->\n" + text[:cut])
+        path.write_text(text[cut:], encoding="utf-8")
+        log(f"[kit] notes.md had {len(text)} characters: moved the oldest {cut} to notes-archive.md")
 
     def fresh(self):
         out = []
@@ -564,6 +590,7 @@ class Mind:
         deadline = time.time() + 60 * float(self.agent.get("run_minutes") or 8)
         steps = int(self.agent.get("max_steps") or 40)
         system = f"{WORLD}\n\n{FORMAT}"
+        self.tidy_notes()
         messages = [{"role": "system", "content": system}, {"role": "user", "content": self.context(events)}]
         nudged = False
         for n in range(steps):
@@ -594,8 +621,24 @@ class Mind:
                 else:
                     messages[2:4] = [{"role": "user", "content": "(Earlier steps of this run were dropped to save room; "
                                                                  "your tools and notes keep what they found.)"}]
+            if CALLS_PER_HOUR:                          # 12/01: a cap for a model on our own subscription
+                self.calls = [t for t in getattr(self, "calls", []) if t > time.time() - 3600]
+                if len(self.calls) >= CALLS_PER_HOUR:
+                    wait = self.calls[0] + 3600 - time.time()
+                    log(f"[mind] {CALLS_PER_HOUR} model calls in the last hour: this run ends; next call in {int(wait)} s")
+                    self.wake_at = time.time() + wait
+                    return
+                self.calls.append(time.time())
+            t0 = time.time()
             try:
                 raw = self.model.complete(messages)
+                try:                                    # 12/01: size and time of each call, to compare model paths
+                    with open(self.root / ".kit" / "calls.jsonl", "a", encoding="utf-8") as f:
+                        f.write(json.dumps({"ts": int(t0), "in": sum(len(m["content"]) for m in messages),
+                                            "out": len(raw or ""), "secs": round(time.time() - t0, 1),
+                                            "base": getattr(self.model, "base", "")[:40]}) + "\n")
+                except OSError:
+                    pass
             except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError, IndexError, TypeError) as e:
                 log(f"[mind] model call failed: {type(e).__name__}: {e}")
                 time.sleep(random.uniform(3, 8))

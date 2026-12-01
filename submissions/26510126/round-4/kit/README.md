@@ -17,6 +17,9 @@ agent_kit.py (owner's decisions, each with a fresh reading):
 - 12/01 notes summary: `write_note` with `summary: true` replaces `notes-summary.md` (2,500 characters), which every run
   sees whole before the last 500 characters of `notes.md`; without a summary the last 3,000 as before. Tools used at
   most once and forged over an hour ago show by name only.
+- 12/01 notes past 20,000 characters: the kit moves the oldest part word for word to `notes-archive.md` (the last
+  3,000 stay); a missing or 6 h old summary adds a one-line reminder. `AGENT_CALLS_PER_HOUR` caps model calls (0 = no
+  cap, the default). Each call's size and time go to `.kit/calls.jsonl` (no content).
 
 miniapp.py (every change is marked `thisjonghoon`):
 - 11/26 the chat is kept in `.kit/chat.jsonl` across kit restarts
