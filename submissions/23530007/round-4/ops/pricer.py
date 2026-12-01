@@ -138,8 +138,55 @@ def rival_match(cfg, now):
             out[sku]["n"] = sum(len(v) for v in shops.values())
             out[sku]["by"] = s
     out = {k: v for k, v in out.items() if "*" in v or any(x in v for x in ("A", "B", "C"))}
-    top = sorted(out.items(), key=lambda kv: -(kv[1].get("n") or 0))[:40]
-    return dict(top)
+    top = dict(sorted(out.items(), key=lambda kv: -(kv[1].get("n") or 0))[:40])
+    return match_a(cfg, now, top)
+
+
+MATCH_A_HOURS, MATCH_A_MIN, MATCH_A_PREMIUM = 24, 5, 0.12
+
+
+def match_a(cfg, now, rows):
+    """Grade A follows the market's middle A price, not the cheapest seller (owner 12-01 'A급만 매입하는 방법').
+    A is a quarter of the wholesale draws and costs .55-.75 of list (B .40-.60); customers pay for it: over 24 h other
+    shops sold A at .69-.79 of list against B at .56-.62 on our staples, and our A units sold within the hour. The
+    cheapest-seller rule (or, with no A row, the A/B '*' price) capped our A at cost x 1.15 (~.67) and made the restock
+    margin gate refuse nearly every A draw (새청무: no A sold for 7.5 h). Per SKU already matched: A = the median of all
+    rival A sales in MATCH_A_HOURS (MATCH_A_MIN+ sales), else the B (or '*') match + MATCH_A_PREMIUM. The pricing
+    library still takes the lower of this and its own A level, and never goes under the floor.
+    price.match_a = "cheapest" in params.json turns this off."""
+    params = S.read_json(PARAMS, {}) or {}
+    if ((params.get("price") or {}).get("match_a") or "median") != "median":
+        return rows
+    db = market_db.connect(cfg)
+    try:
+        cat = market_db.catalog(cfg, db)
+        mine = set(S.read_json(cfg["state_dir"] / "status_state.json", {}).get("my_urls") or [])
+        pool = defaultdict(list)
+        for r in db.execute("select data from ledger where kind='settle' and round>=4 and ts>=?", (now - MATCH_A_HOURS * 3600,)):
+            d = json.loads(r["data"] or "null") or {}
+            if S.norm_url(d.get("shop")) in mine or d.get("grade") != "A" or not d.get("amount"):
+                continue
+            sku = d.get("sku") or d.get("item")
+            lp = (cat.get(sku) or (None, None, 0))[2] or 0
+            if lp:
+                pool[sku].append(int(d["amount"]) / lp)
+    finally:
+        db.close()
+    for sku, row in rows.items():
+        v = sorted(pool.get(sku) or [])
+        base = row.get("B") if isinstance(row.get("B"), (int, float)) else row.get("*")
+        if len(v) >= MATCH_A_MIN:
+            a, why = v[len(v) // 2], f"market median A, {MATCH_A_HOURS} h, n {len(v)}"
+        elif isinstance(base, (int, float)):
+            a, why = base + MATCH_A_PREMIUM, f"B match + {MATCH_A_PREMIUM}"
+        else:
+            continue
+        if isinstance(base, (int, float)):
+            a = max(a, base)                       # A is never matched under B
+        if isinstance(row.get("A"), (int, float)) and row["A"] >= a:
+            continue                               # the cheapest credible A seller already asks more: keep it
+        row["A"], row["A_by"] = round(min(1.0, a), 3), why
+    return rows
 
 
 def market_avg(cfg, now, hours=3, min_n=5):
@@ -232,7 +279,8 @@ def run(cfg, dry=False):
         old_match = price.get("match") or {}
         moved = [s for s in set(new_match) | set(old_match)
                  if abs(float((new_match.get(s) or {}).get("*") or 0) - float((old_match.get(s) or {}).get("*") or 0)) >= 0.02
-                 or set(k for k in (new_match.get(s) or {}) if k in "ABC") != set(k for k in (old_match.get(s) or {}) if k in "ABC")]
+                 or set(k for k in (new_match.get(s) or {}) if k in "ABC") != set(k for k in (old_match.get(s) or {}) if k in "ABC")
+                 or abs(float((new_match.get(s) or {}).get("A") or 0) - float((old_match.get(s) or {}).get("A") or 0)) >= 0.02]
         if moved:
             price["match"] = new_match
             price.setdefault("match_gap", 0.01)

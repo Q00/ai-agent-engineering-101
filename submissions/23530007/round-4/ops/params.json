@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 1847,
+  "version": 1848,
   "price": {
     "long_life": {
       "d14": 0.96,
@@ -58,7 +58,9 @@
         "B": 0.51,
         "*": 0.51,
         "n": 31,
-        "by": "lee-sungsoo"
+        "by": "lee-sungsoo",
+        "A": 0.712,
+        "A_by": "market median A, 24 h, n 81"
       },
       "Gab7c8b3d": {
         "A": 0.7,
@@ -81,37 +83,50 @@
         "by": "ddolcom 만물상",
         "B": 0.582
       },
-      "G42d033fd": {
-        "B": 0.581,
-        "*": 0.586,
-        "n": 13,
-        "by": "ddolcom 만물상",
-        "A": 0.683
-      },
       "Ge7c7a1f6": {
-        "A": 0.751,
-        "*": 0.751,
-        "n": 11,
-        "by": "살림채움"
+        "A": 0.708,
+        "*": 0.708,
+        "n": 12,
+        "by": "ddolcom 만물상",
+        "A_by": "market median A, 24 h, n 40"
       },
-      "G5e1cf31d": {
-        "B": 0.616,
-        "*": 0.648,
-        "n": 9,
-        "by": "jiseokkk"
+      "G42d033fd": {
+        "A": 0.692,
+        "*": 0.586,
+        "n": 11,
+        "by": "ddolcom 만물상",
+        "B": 0.581
       },
       "G35745411": {
-        "B": 0.585,
-        "*": 0.603,
-        "n": 8,
+        "B": 0.569,
+        "*": 0.585,
+        "n": 9,
         "by": "ddolcom 만물상",
         "A": 0.693
+      },
+      "G5e1cf31d": {
+        "*": 0.616,
+        "n": 9,
+        "by": "아마-ZONE",
+        "B": 0.616,
+        "A": 0.727,
+        "A_by": "market median A, 24 h, n 9"
+      },
+      "G02f9f99c": {
+        "B": 0.558,
+        "*": 0.558,
+        "n": 7,
+        "by": "로얄 서클(Royal Circle)",
+        "A": 0.746,
+        "A_by": "market median A, 24 h, n 29"
       },
       "G36ca7485": {
         "B": 0.625,
         "*": 0.625,
-        "n": 6,
-        "by": "ddolcom 만물상"
+        "n": 7,
+        "by": "ddolcom 만물상",
+        "A": 0.663,
+        "A_by": "market median A, 24 h, n 13"
       },
       "G51044bd3": {
         "B": 0.62,
@@ -124,14 +139,9 @@
         "B": 0.631,
         "*": 0.631,
         "n": 5,
-        "by": "SUNGJINHO"
-      },
-      "G6e208aec": {
-        "A": 0.68,
-        "B": 0.6,
-        "*": 0.6,
-        "n": 0,
-        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
+        "by": "SUNGJINHO",
+        "A": 0.687,
+        "A_by": "market median A, 24 h, n 9"
       },
       "G010b96aa": {
         "A": 0.71,
@@ -144,19 +154,32 @@
         "B": 0.601,
         "*": 0.601,
         "n": 3,
-        "by": "아마-ZONE"
+        "by": "아마-ZONE",
+        "A": 0.759,
+        "A_by": "market median A, 24 h, n 6"
       },
       "G3c4127d8": {
         "B": 0.598,
         "*": 0.598,
         "n": 3,
-        "by": "아마-ZONE"
+        "by": "아마-ZONE",
+        "A": 0.718,
+        "A_by": "market median A, 24 h, n 11"
       },
       "G00c60e91": {
         "B": 0.579,
         "*": 0.579,
         "n": 3,
-        "by": "soonyshop"
+        "by": "soonyshop",
+        "A": 0.761,
+        "A_by": "market median A, 24 h, n 6"
+      },
+      "G6e208aec": {
+        "A": 0.68,
+        "B": 0.6,
+        "*": 0.6,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
       },
       "G0467ce40": {
         "A": 0.86,
@@ -165,23 +188,33 @@
         "n": 0,
         "by": "review 11-27 23:40: 씻어나온쌀 5kg sold A 19,467-20,610 and B 14,198-17,630 market-wide in 14 h; the forum-price ratchet had it at 13,620 (cost + 8%). A cap 0.84 = 19,240, B cap 0.72 = 16,490"
       },
+      "G5c96ee78": {
+        "A": 0.68,
+        "B": 0.6,
+        "*": 0.6,
+        "n": 0,
+        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
+      },
       "G180066f2": {
         "B": 0.747,
         "*": 0.747,
         "n": 3,
-        "by": "정직한 Daintlab마트"
+        "by": "정직한 Daintlab마트",
+        "A": 0.867,
+        "A_by": "B match + 0.12"
       },
       "G8165655f": {
         "B": 0.776,
         "*": 0.776,
         "n": 2,
-        "by": "soonyshop"
+        "by": "soonyshop",
+        "A": 0.896,
+        "A_by": "B match + 0.12"
       },
       "G159be1f8": {
-        "A": 0.673
-      },
-      "G02f9f99c": {
-        "B": 0.558
+        "A": 0.734,
+        "C": 0.484,
+        "A_by": "market median A, 24 h, n 67"
       },
       "G3314c8d9": {
         "A": 0.76,
@@ -236,13 +269,6 @@
         "A": 0.83,
         "B": 0.75,
         "*": 0.75,
-        "n": 0,
-        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
-      },
-      "G5c96ee78": {
-        "A": 0.68,
-        "B": 0.6,
-        "*": 0.6,
         "n": 0,
         "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
       },
@@ -565,45 +591,45 @@
     "match_gap": 0.0,
     "match_min_margin": 1.15,
     "market_avg": {
+      "G08f8a849": {
+        "avg": 11980,
+        "n": 40
+      },
       "Gab7c8b3d": {
         "avg": 7710,
         "n": 27
       },
-      "G0746760c": {
-        "avg": 2860,
-        "n": 37
-      },
-      "G08f8a849": {
-        "avg": 12020,
-        "n": 38
-      },
-      "G159be1f8": {
-        "avg": 2570,
-        "n": 35
-      },
-      "G5e1cf31d": {
-        "avg": 8180,
-        "n": 11
-      },
-      "G02f9f99c": {
-        "avg": 8610,
-        "n": 12
+      "Ge7c7a1f6": {
+        "avg": 19860,
+        "n": 14
       },
       "G42d033fd": {
-        "avg": 5450,
-        "n": 13
-      },
-      "Ge7c7a1f6": {
-        "avg": 19990,
-        "n": 13
+        "avg": 5480,
+        "n": 11
       },
       "G82c2dc86": {
-        "avg": 5760,
-        "n": 15
+        "avg": 5700,
+        "n": 16
+      },
+      "G0746760c": {
+        "avg": 2860,
+        "n": 36
+      },
+      "G159be1f8": {
+        "avg": 2560,
+        "n": 39
+      },
+      "G02f9f99c": {
+        "avg": 8380,
+        "n": 11
+      },
+      "G5e1cf31d": {
+        "avg": 8150,
+        "n": 11
       },
       "G35745411": {
-        "avg": 6870,
-        "n": 8
+        "avg": 6780,
+        "n": 9
       },
       "G51044bd3": {
         "avg": 4990,
@@ -615,7 +641,7 @@
       },
       "G36ca7485": {
         "avg": 5550,
-        "n": 7
+        "n": 8
       }
     },
     "match_over": 0.0,
@@ -1062,7 +1088,9 @@
       "Ga1c3b24e": 1.02
     },
     "floor_margin_sku_why": "owner 11-29 13:55: clearance vacuum/microwave/C33 sell at cost (x1.02 covers the 1% fee + 210), global floor_margin 1.15 kept for the rest; unsold 7 h at x1.15",
-    "_match_gap_why_1129": "owner 11-29 14:00 (3): sell at the matched price instead of 2% under it (was 0.02); floor stays cost x 1.15"
+    "_match_gap_why_1129": "owner 11-29 14:00 (3): sell at the matched price instead of 2% under it (was 0.02); floor stays cost x 1.15",
+    "match_a": "median",
+    "match_a_why": "owner 12-01 19:15 'A급만 매입하는 방법': grade A matched to the market's median A price (24 h, 5+ rival sales; else B + 0.12), never under the cheapest-seller A; B and '*' stay on the cheapest credible seller. 7 days, 9 staples: units bought as A earned 1,973 a unit (sold in ~0.5 h, none unsold), B with 60%+ life 1,114, B 45-60% 454, C -2,259; rivals' 24 h prices A .69-.79 vs B .56-.62. Before, A was capped by the cheapest A seller or the A/B '*' price, so A sold at cost x 1.15 and the restock margin gate refused ~96% of A draws. 'cheapest' restores the old rule (ops/pricer.py match_a)"
   },
   "hold_seconds": 240,
   "stock": {
@@ -1150,7 +1178,7 @@
     "stale_c_mode": "optin"
   },
   "forum_minutes": 5,
-  "updated": "2026-12-01T19:03:26+09:00",
+  "updated": "2026-12-01T19:11:29+09:00",
   "updated_by": "pricer",
   "shelf": {
     "min_units": 80,
@@ -3177,7 +3205,7 @@
     "min_lot_for_c": 3,
     "why3": "user 11-27 13:38: 'C가 아예 안 들어오는 건 안 돼, 어느 정도는 허용' -> a lot of 3+ is bought with C up to a third (3-5 units: 1 C, 6+: 2); lots of 1-2 need all A/B (re-draw with another qty, then ask for 3)",
     "fresh_min": {
-      "_why": "owner 12-01 17:20 'A급만 매입하는 방법': per-SKU numbers removed (they were 0.25-0.30, below the C line, so the effective bar was 0.45); the default below applies to every SKU until the tool reads fresh_min_by_shelf"
+      "_why": "owner 12-01 19:05 'A급만 매입하는 방법': per-SKU numbers removed (they were 0.25-0.30, below the C line, so the effective bar was 0.45); the default below applies to every SKU until the tool reads fresh_min_by_shelf"
     },
     "fresh_min_default": 0.5,
     "fresh_min_default_by_shelf_1127": {
@@ -3206,7 +3234,7 @@
       "168": 0.6,
       "long": 0.55
     },
-    "fresh_min_why_1201": "owner 12-01 17:20: the market draws each food unit A 25% / B 50% / C 25% with the shelf-life share left uniform inside the band (A .80-1.0, B .45-.80, C .15-.45) and the cost by band only (A .55-.75, B .40-.60 of list; market/server.py FOOD_GRADES, COST_BAND). Grade follows the share left NOW, so a B bought at 46% is C within hours. Our 3,114 A/B food units of 7 days: bought at 45-50% -> 33% never sold (C left or expired; 9% of purchases, 51% of the unsold cost 1.07M), 50-55% 10%, 55-60% 6%, 60-80% 2-4%, A 1%. 0.50 now (read by restock v45 as the bar for every unit of a lot); fresh_min_by_shelf (<=48 h and <=168 h shelf 0.60, longer 0.55) applies once the tool draws one unit at a time and re-draws (agent task)."
+    "fresh_min_why_1201": "owner 12-01 19:05: the market draws each food unit A 25% / B 50% / C 25% with the shelf-life share left uniform inside the band (A .80-1.0, B .45-.80, C .15-.45) and the cost by band only (A .55-.75, B .40-.60 of list; market/server.py FOOD_GRADES, COST_BAND). Grade follows the share left NOW, so a B bought at 46% is C within hours. Our 3,114 A/B food units of 7 days: bought at 45-50% -> 33% never sold (C left or expired; 9% of purchases, 51% of the unsold cost 1.07M), 50-55% 10%, 55-60% 6%, 60-80% 2-4%, A 1%. 0.50 now (read by restock v45 as the bar for every unit of a lot); fresh_min_by_shelf (<=48 h and <=168 h shelf 0.60, longer 0.55) applies once the tool draws one unit at a time and re-draws (agent task)."
   },
   "dum": {
     "on": false,
