@@ -8,6 +8,7 @@ PROTECTED_TOOLS = {"sales_handler", "supply_batch", "supply_stock"}
 INTERNAL_TOOLS = {"forge_tool", "read_tool", "reply", "write_note", "sleep"}
 NO_WRITE = {"qa", "tools", ".kit", "logs", "agent.json", "policy.json", "notes.md", "reserved_units.json"}
 PERMISSIONS = {"network", "write", "identity", "wallet", "pay", "pay_limit", "timeout", "handles", "exec"}
+DIRECT_HOSTS = {"market.ourolabs.ai"}
 NAME = re.compile(r"[a-z][a-z0-9_]{1,40}")
 HEX = re.compile(r"[0-9a-f]{64}")
 MANIFEST_ROW = re.compile(r"([0-9a-f]{64}) [ *](.+)")
@@ -68,6 +69,9 @@ def routing(root, name, permission, previous=None):
         if "wallet" in p or "pay" in p or p.get("pay_limit") or any(
                 h.strip().casefold() == "a2a" for h in p.get("handles", [])):
             route = "approval"
+    if route != "approval" and any(host.casefold() not in DIRECT_HOSTS for host in permission.get("network", [])):
+        # A host declaration cannot enforce read-only RPC methods.
+        raise DirectForgeDenied("network host not approved for direct forge")
     return route
 
 

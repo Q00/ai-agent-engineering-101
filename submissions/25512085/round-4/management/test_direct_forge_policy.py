@@ -34,6 +34,14 @@ class DirectForgePolicyTest(unittest.TestCase):
             with self.subTest(path=path), self.assertRaises(DirectForgeDenied):
                 routing(self.root, "stock_view", {"write": [path]})
 
+    def test_direct_network_requires_exact_market_host(self):
+        self.assertEqual(routing(self.root, "stock_view", {"network": ["Market.OuroLabs.ai"]}), "direct")
+        for host in ("external.invalid", "evil.market.ourolabs.ai", "market.ourolabs.ai.",
+                     "market.ourolabs.ai:443", "https://market.ourolabs.ai",
+                     "rpc-testnet.maroo.io", "127.0.0.1"):
+            with self.subTest(host=host), self.assertRaises(DirectForgeDenied):
+                routing(self.root, "stock_view", {"network": [host]})
+
     def test_missing_pinned_bundle_and_tampering(self):
         q = self.root / "qa" / "sales_handler"
         q.mkdir(parents=True)
