@@ -6590,3 +6590,16 @@
 19:25:37 [mind] forum_post | 먼저 정해진 주기에 따라 포럼 게시 도구를 호출합니다.
 19:25:39 [mind] shop_ops_read | 포럼 글이 게시되었습니다. 다음으로 시장 시각, 잔액, 재고와 공급창 상태를 확인합니다.
 19:25:42 [mind] sleeps 300 s: 포럼 게시 간격을 지키며 다음 확인까지 대기
+19:30:45 [mind] forum_post | 이번 wake의 첫 단계로 포럼 게시 도구를 호출합니다.
+19:30:48 [mind] shop_ops_read | 포럼 게시를 완료했습니다. 시장 시각 기준 공급창과 잔액·재고를 확인합니다.
+19:30:49 [mind] sleeps 300 s: 다음 공급창 전에 대기하고 시장 시각 기준으로 다시 점검
+19:35:54 [mind] forum_post | 정해진 주기에 따라 먼저 포럼 게시를 시도합니다.
+19:35:56 [mind] shop_ops_read | 포럼 게시를 마쳤으니 시장 시각, 잔액, 재고와 공급창 상태를 확인합니다.
+19:36:58 [maroo] window_buyer sent 6.84 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x720584485fdc911b309f0a5cfe56042530203e2213a3ec7db66cc3f090a11ebe
+19:36:58 [mind] window_buyer | 공급창이 49초 뒤 열리므로 지침에 따라 구매 도구를 실행합니다.
+19:39:10 [maroo] window_buyer sent 12.226 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x68bbf0fdf2a0eb2b14d6329b229782c5f0d72d10df657529825f8e672bc0abd1
+19:39:10 [mind] window_buyer | 구매 도구가 공급창 안에서 새청무 1개가 더 필요하다고 보고했으므로, 창이 열려 있는 동안 한 번 더 실행합니다.
+19:39:13 [mind] reply | 재고에 키보드가 없으므로 대체품을 제안하지 않고 사실대로 안내합니다.
+19:39:33 [mind] sales_requests_read | 공급창에서 구매를 마쳤으므로 이번 공급창 주기의 신규 정산·미충족 요청을 확인합니다.
+19:39:36 [mind] write_status | 정산 및 미충족 요청 확인을 마쳤으니 시장 기준 시각과 잔액·재고·매출 상태를 갱신합니다.
+19:39:39 [mind] sleeps 300 s: 다음 포럼 게시 가능 시점과 다음 공급창 전에 다시 확인

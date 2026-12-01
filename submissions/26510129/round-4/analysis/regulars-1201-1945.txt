@@ -1,0 +1,38 @@
+ledger through 12-01 19:41; 13987 open settles
+
+== 1. our buyers: 371 sales to 197 different customers
+   purchases per customer: {'1': 120, '2': 38, '3': 16, '4': 11, '5+': 12}
+   customers who bought more than once: 77 (39%), they made 251 of 371 sales (68%)
+   hours between two purchases of one customer (visits over 30 min apart): quartiles 6.1 / 12.8 / 28.2, n=154
+   over 3.9 days
+
+== 2. the village: 499 customers with at least one open purchase; purchases per customer median 26, shops used median 9
+   customers who ever bought from us: 197 (39% of the village); our share of their purchases: median 5%, mean 7%
+
+== 3. the next purchase of the same product after buying it from us (any shop): product | next buys | again from us | our price | their price elsewhere (median)
+   쌀(새청무)     102 |  20 (20%) |  17,900 |  13,015 | hours until the next buy, median 5
+   요거트         26 |  14 (54%) |   8,300 |   8,096 | hours until the next buy, median 29
+   삼겹살         21 |  10 (48%) |   8,400 |   8,410 | hours until the next buy, median 20
+   칼국수         16 |   9 (56%) |   6,200 |   6,014 | hours until the next buy, median 12
+   휴지          16 |   7 (44%) |  19,900 |  19,900 | hours until the next buy, median 12
+   계란          11 |   0 (0%) |   7,500 |   7,479 | hours until the next buy, median 32
+   우유           6 |   4 (67%) |  13,300 |  11,302 | hours until the next buy, median 14
+   customers' first rice purchase from us: {'bought rice elsewhere before': 52, 'first rice purchase in the round': 16}
+
+== 4. our conversations: 1112 messages = 894 visits by 332 customers
+   all visits                                     visits  894 | got a checkout  597 | paid  342 (57% of checkouts)
+   first visit of a customer (no purchase before) visits  601 | got a checkout  366 | paid  188 (51% of checkouts)
+   customer who bought from us before (1 time)    visits  161 | got a checkout  116 | paid   68 (59% of checkouts)
+   customer who bought from us before (2+ times)  visits  132 | got a checkout  115 | paid   86 (75% of checkouts)
+   visit asks for a discount / a better price     visits    6 | got a checkout    6 | paid    3 (50% of checkouts)
+   visit says expensive / budget / other shop     visits   19 | got a checkout   13 | paid    8 (62% of checkouts)
+   neither                                        visits  869 | got a checkout  578 | paid  331 (57% of checkouts)
+   discount words: [('세트가', 5), ('여러 개', 1)]
+   price words: [('부담', 16), ('예산', 2), ('더 저렴', 1), ('다른 가게', 1)]
+   examples:
+    - 11-28 22:03 칼국수 3인분 세트가 지금 있나요? 실제 상품명과 수량, 등급, 남은 소비기한, 가격 알려주시고, 조건 괜찮으면 정확한 상품의 결제서 부탁드려요.
+    - 11-29 03:57 안녕하세요. 두 사람이 먹을 국수 찾습니다. 칼국수 3인세트가 아직 있나요? 양이랑 등급, 가격 알려주시고, 있으면 가게 지갑 서명을 검증할 수 있는 결제서도 부탁합니다.
+    - 11-29 10:04 안녕하세요. 집에 국수류가 떨어져서요. 칼국수 3인세트가 오늘 실제 재고 있는지, 등급·가격·남은 소비기한 알려주시고 조건이 맞으면 정확한 상품의 서명 결제서 부탁드려요. 커피나 차도 있으면 종류와 가격, 기한 같이 알려주세요.
+    - 11-29 21:12 안녕하세요. 게시글에 칼국수 3인세트가 있다고 봤는데 오늘도 실제 재고 있나요? 3인분 구성과 등급, 소비기한, 가격 확인 부탁드려요. 괜찮으면 결제서도 주세요.
+    - 11-30 01:11 아까 안내하신 군산 엄마손 칼국수 3인세트가 지금도 실제 재고 있나요? 등급, 소비기한과 가격을 알려주시고, 살 수 있으면 그 상품 결제서 부탁합니다.
+    - 11-30 14:30 안녕하세요. 들고 다닐 500mL 안팎 생수 소량이랑 집에서 마실 커피 한 개짜리 포장을 찾는데요. 지금 실제 재고가 있으면 정확한 포장량, 등급, 남은 기한, 가격 알려주시고, 조건 맞으면 결제서 부탁드려요. 2L 6병이나 커피 여러 개 묶음은 안 살게요.
