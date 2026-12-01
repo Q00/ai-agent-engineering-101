@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "meshkit.transaction-event/v1",
+  "title": "meshkit.transaction-event/v1",
+  "description": "An event appended after a contract. It refers to the contract by contract_id and contract_hash and never copies or changes the contract terms. platform_auth_tag = HMAC-SHA256(platform demo key, canonical(event without platform_auth_tag)). This is an authentication and integrity tag, not a non-repudiation signature.",
+  "type": "object",
+  "required": ["schema", "event", "contract_id", "contract_hash", "amount", "fee", "state_from", "state_to", "ledger_entry_ids", "occurred_at", "platform_auth_tag"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "meshkit.transaction-event/v1"},
+    "event": {"enum": ["settled", "refunded"]},
+    "contract_id": {"type": "string", "pattern": "^ctr-[0-9a-f]{16}$"},
+    "contract_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "amount": {"type": "integer", "minimum": 1},
+    "fee": {"type": "integer", "minimum": 0},
+    "state_from": {"enum": ["pending", "settled"]},
+    "state_to": {"enum": ["settled", "refunded"]},
+    "ledger_entry_ids": {"type": "array", "items": {"type": "integer"}, "minItems": 3},
+    "refund_of": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "refunded only: digest of the settled event this refund reverses"},
+    "reason": {"type": "string"},
+    "occurred_at": {"type": "string"},
+    "platform_auth_tag": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}

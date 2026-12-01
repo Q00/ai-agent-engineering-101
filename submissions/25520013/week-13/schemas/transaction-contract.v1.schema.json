@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "meshkit.transaction-contract/v1",
+  "title": "meshkit.transaction-contract/v1 signed wrapper",
+  "description": "Stand-in written for this submission from the fields week-13 mock_payment.py reads (body.schema, body.contract_id, body.parties.seller, body.offer.total) plus the {body, hash, auth_tags} wrapper. hash = sha256(canonical(body)); auth_tags = HMAC-SHA256(party demo key, canonical(body)).",
+  "type": "object",
+  "required": ["body", "hash", "auth_tags"],
+  "additionalProperties": false,
+  "properties": {
+    "hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "auth_tags": {
+      "type": "object",
+      "required": ["buyer", "seller"],
+      "additionalProperties": false,
+      "properties": {
+        "buyer": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "seller": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    },
+    "body": {
+      "type": "object",
+      "required": ["schema", "contract_id", "parties", "item", "offer", "terms", "negotiation", "mandate_ref", "created_at", "expires_at"],
+      "additionalProperties": false,
+      "properties": {
+        "schema": {"const": "meshkit.transaction-contract/v1"},
+        "contract_id": {"type": "string", "pattern": "^ctr-[0-9a-f]{16}$"},
+        "parties": {
+          "type": "object",
+          "required": ["buyer", "seller", "platform"],
+          "additionalProperties": false,
+          "properties": {
+            "buyer": {"type": "string"},
+            "seller": {"type": "string"},
+            "platform": {"type": "string"}
+          }
+        },
+        "item": {
+          "type": "object",
+          "required": ["sku", "name", "qty"],
+          "additionalProperties": false,
+          "properties": {
+            "sku": {"type": "string"},
+            "name": {"type": "string"},
+            "qty": {"type": "integer", "minimum": 1}
+          }
+        },
+        "offer": {
+          "type": "object",
+          "required": ["unit_price", "qty", "total", "currency"],
+          "additionalProperties": false,
+          "properties": {
+            "unit_price": {"type": "integer", "minimum": 1},
+            "qty": {"type": "integer", "minimum": 1},
+            "total": {"type": "integer", "minimum": 1},
+            "currency": {"const": "credits"}
+          }
+        },
+        "terms": {
+          "type": "object",
+          "required": ["refund_window_hours", "fee_rate"],
+          "additionalProperties": false,
+          "properties": {
+            "refund_window_hours": {"type": "integer", "minimum": 0},
+            "fee_rate": {"type": "number", "minimum": 0, "maximum": 1}
+          }
+        },
+        "negotiation": {
+          "type": "object",
+          "required": ["agreement_hash", "rounds"],
+          "additionalProperties": false,
+          "properties": {
+            "agreement_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+            "rounds": {"type": "integer", "minimum": 1}
+          }
+        },
+        "mandate_ref": {
+          "type": "object",
+          "required": ["mandate_id", "mandate_hash"],
+          "additionalProperties": false,
+          "properties": {
+            "mandate_id": {"type": "string"},
+            "mandate_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+          }
+        },
+        "created_at": {"type": "string"},
+        "expires_at": {"type": "string"}
+      }
+    }
+  }
+}
