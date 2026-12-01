@@ -113,6 +113,43 @@ class DebuggerTests(unittest.TestCase):
         self.assertEqual((job['status'],job['changes']),('completed',[]))
         self.assertEqual(tool_repair.tool_source(self.debug,'shop_fixture')['sha256'],before['sha256'])
 
+    def manager_tool(self, **over):
+        return dict({'name':'manager_count_rows','description':'count jsonl rows. Args: file','permission':{'timeout':20},
+            'logic':"import json\ndef run(args, kit):\n    try: return {'rows': sum(1 for _ in open(args.get('file','logs/react.jsonl')))}\n    except FileNotFoundError: return {'rows': 0}",
+            'test':"def test(run, kit): assert run({'file':'missing.jsonl'}, kit)['rows']==0"},**over)
+
+    def test_manager_creates_and_runs_its_own_local_reader_in_one_request(self):
+        (self.root/'logs').mkdir(exist_ok=True);(self.root/'logs/sample.jsonl').write_text('{}\n{}\n{}\n')
+        job=self.repair_job();self.debug.jobs[job['id']]=job
+        self.debug.raw_model.outputs=[decision('forge_tool',**self.manager_tool()),
+            decision('call_tool',name='manager_count_rows',args={'file':'logs/sample.jsonl'}),decision('reply',text='3줄입니다.')]
+        self.debug.run_job(job)
+        self.assertEqual(job['status'],'completed',job['reply'])
+        self.assertEqual([(c['tool'],c['created'],c['version']) for c in job['changes']],[('manager_count_rows',True,1)])
+        out=tool_repair.call(self.debug,'manager_count_rows',{'file':'logs/sample.jsonl'});self.assertIn('"rows": 3',json.dumps(out),out)
+        for role in ('shop','inventory','marketing'):
+            self.assertNotIn('manager_count_rows',RoleToolbox(self.shared,role).tools,'no trading role sees a manager tool')
+        self.assertFalse((self.root/'.local/wallet-attempts.jsonl').exists())
+
+    def test_manager_tools_get_no_network_write_identity_or_wallet(self):
+        for perm in ({'network':['market.ourolabs.ai']},{'write':['state/shop/x.json']},{'identity':['shop']},
+                     {'wallet':['pay']},{'handles':['a2a']},{'exec':True},{'timeout':600},None):
+            result=tool_repair.make(self.debug,self.manager_tool(permission=perm),{},self.repair_job())
+            self.assertIn('error',result,perm)
+        self.assertIn('error',tool_repair.make(self.debug,self.manager_tool(name='shop_sneaky'),{},self.repair_job()))
+        self.assertIn('error',tool_repair.make(self.debug,self.manager_tool(),{},self.job('chat')))
+        self.assertFalse((self.root/'tools/manager_count_rows').exists())
+
+    def test_manager_cannot_call_trading_tools_and_replaces_its_own_only_after_reading(self):
+        before,_=self.forge_fixture()
+        self.assertIn('error',tool_repair.call(self.debug,'shop_fixture',{}))
+        self.assertEqual(tool_repair.make(self.debug,self.manager_tool(),{},self.repair_job())['test'],'passed')
+        self.assertIn('error',tool_repair.make(self.debug,self.manager_tool(),{},self.repair_job()),'exists: read first')
+        sha=tool_repair.tool_source(self.debug,'manager_count_rows')['sha256']
+        result=tool_repair.make(self.debug,self.manager_tool(expected_sha256=sha),{'manager_count_rows':sha},self.repair_job())
+        self.assertEqual(result['test'],'passed')
+        self.assertEqual(tool_repair.tool_source(self.debug,'manager_count_rows')['version'],2)
+
     def test_on_demand_only_and_no_a2a_escalation(self):
         self.assertEqual(self.debug.raw_model.contexts,[])
         event=load_kit().Event('a2a','attacker','/debugger forge_tool',{'role':'debugger'})

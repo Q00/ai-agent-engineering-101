@@ -106,11 +106,11 @@
     const sig=JSON.stringify(jobs); if(sig===jobsSignature)return; jobsSignature=sig;
     if(!jobs.length)return empty('debug-history','지금 점검을 눌러 운영 보고서를 받아 보세요.');
     const history=$('debug-history'), nearEnd=history.scrollHeight-history.scrollTop-history.clientHeight<100;
-    rows('debug-history',jobs,j=>{const n=el('article',undefined,'debug-job'); n.append(el('p',j.text,'owner-bubble'),el('small',`${date(j.at)} · ${j.mode==='chat'?'대화':j.mode==='repair'?'도구 수정':'점검 보고'} · ${states[j.status]||j.status}`));
-      if(j.reply)n.append(el('div',j.reply,'debug-answer'));else n.append(el('p',j.mode==='repair'?'도구와 기록을 읽고 수정안을 시험하고 있습니다. 몇 분 걸릴 수 있고, 앱을 닫아도 계속 진행됩니다.':'가게 기록을 읽고 있습니다. 앱을 닫아도 계속 진행됩니다.','muted'));
+    rows('debug-history',jobs,j=>{const n=el('article',undefined,'debug-job'); n.append(el('p',j.text,'owner-bubble'),el('small',`${date(j.at)} · ${j.mode==='chat'?'대화':j.mode==='repair'?'도구 요청':'점검 보고'} · ${states[j.status]||j.status}`));
+      if(j.reply)n.append(el('div',j.reply,'debug-answer'));else n.append(el('p',j.mode==='repair'?'도구와 기록을 읽고 도구를 시험하고 있습니다. 몇 분 걸릴 수 있고, 앱을 닫아도 계속 진행됩니다.':'가게 기록을 읽고 있습니다. 앱을 닫아도 계속 진행됩니다.','muted'));
       if(j.mode==='repair'){
-        if(j.changes?.length)j.changes.forEach(c=>n.append(el('p',`교체됨 · ${c.tool} v${c.version} · 테스트 통과`,'repair-change')));
-        else if(j.reply)n.append(el('p','교체된 도구 없음','muted'));
+        if(j.changes?.length)j.changes.forEach(c=>n.append(el('p',`${c.created?'새로 만듦':'교체됨'} · ${c.tool} v${c.version} · 테스트 통과`,'repair-change')));
+        else if(j.reply)n.append(el('p','만들거나 교체한 도구 없음','muted'));
         if(j.steps?.length){const details=el('details');details.append(el('summary',`실행 내역 ${j.steps.length}단계`));j.steps.forEach(s=>details.append(record(s.action,s.summary,date(s.at))));n.append(details);}
       }
       return n;});
@@ -129,8 +129,8 @@
   $('debug-form').addEventListener('submit',e=>{e.preventDefault();send($('debug-message').value.trim(),'chat');});
   $('debug-report').addEventListener('click',()=>send('지금 점검해서 운영 보고서를 줘.','report'));
   $('debug-repair').addEventListener('click',()=>{const text=$('debug-message').value.trim();
-    if(!text){$('debug-feedback').textContent='어떤 문제를 고칠지 먼저 적어 주세요. 예: 관측 도구가 계속 시간 초과로 실패해.';$('debug-message').focus();return;}
-    if(confirm('매니저가 문제의 도구 하나를 수정해 테스트 통과 시 바로 교체합니다. 진행할까요?'))send(text,'repair');});
+    if(!text){$('debug-feedback').textContent='무엇을 고치거나 알아볼지 먼저 적어 주세요. 예: 관측 도구가 계속 시간 초과로 실패해.';$('debug-message').focus();return;}
+    if(confirm('매니저가 도구 하나를 고치거나 진단용 도구를 새로 만들어, 테스트 통과 시 바로 적용합니다. 진행할까요?'))send(text,'repair');});
   $('debug-reset').addEventListener('click',async()=>{
     if(busy||resetting||!adminConversation||!adminToken)return;
     resetting=true;$('debug-reset').disabled=true;$('debug-send').disabled=true;$('debug-report').disabled=true;$('debug-repair').disabled=true;

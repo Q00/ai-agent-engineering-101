@@ -10,6 +10,11 @@ no restart or redeploy is involved. Harness files (*.py here, app/, strategy/) c
 Tools that hold wallet permission (purchase, checkout, refund) are refused: money-moving code is changed only
 through source review and a deployment.
 
+The manager may also CREATE its own diagnostic tools, named manager_*, and call them in the same request.
+Those are local readers only: the permission object may hold nothing but a timeout, so the kit's sandbox
+gives them no network, no write path, no market identity, no wallet and no message handling. No trading role
+can see or call a manager_* tool (role_runtime.RoleToolbox.allowed), and the manager cannot call any other tool.
+
 Restored on 2026-12-01 at the owner's request from the admin debugger removed on 2026-11-30 (commit 6d59ffe).
 """
 import hashlib
@@ -35,8 +40,12 @@ CONTRACT_FILES = {'roles':'role_runtime.py','purchase':'strategy/buy_plan.py','p
                   'safety':'tool_safety.py','reservations':'reservation_watch.py','customer_flow':'customer_flow.py',
                   'observation':'strategy/observations.py','test_runner':'safety_runner.py',
                   'observation_refresh':'observation_refresh.py','ledger_archive':'ledger_archive.py'}
-MAX_STEPS = 8
+MAX_STEPS = 10
 MAX_ATTEMPTS = 2
+MANAGER_NAME = re.compile(r'manager_[a-z0-9_]{2,30}')
+MAX_MANAGER_TOOLS = 12
+MAX_CALLS = 4
+MAX_RESULT = 20000
 
 GUIDE = """You are the shop manager, asked by the owner to REPAIR one agent-forged tool. Answer in clear Korean.
 The protocol key 'thought' is a brief public action label, e.g. 'Read the latest forge result'.
@@ -59,6 +68,12 @@ Preserve receipts, IDs, customer commitments and idempotency. No bypassing guard
 The owning role's forge validation, independent contracts and repair budget still apply. Tests are
 synthetic and offline; a passing test does not prove a successful trade. At most one installed tool per
 request and two forge attempts. Include a regression test for the observed cause.
+forge_tool with a name starting manager_: create (or, after read_tool with expected_sha256, replace) YOUR OWN
+diagnostic tool, e.g. to count or summarise records the fixed readers above do not show. permission must be {}
+or {"timeout": seconds up to 60}: it can only read local files under the shop directory (logs/, state/,
+.local/, tools/); no network, writes, identity or wallet. Keep its output small and never print secrets.
+The test must run offline on synthetic data. Prefer an existing manager_* tool from the tools list.
+call_tool {name,args}: run one of the manager_* tools (at most 4 calls a request). No other tool can be called.
 reply {text}: finish. Say what was wrong and the evidence, what was changed (tool, version) or why
 nothing was changed, and what is still unverified. If the cause is in the harness, policy or app rather
 than a forged tool, change NOTHING and describe the needed source change precisely: that needs a
@@ -128,15 +143,62 @@ def repair(mind, args, read_versions, job):
         return clean(result)
 
 
+def manager_permission(perm):
+    return (isinstance(perm,dict) and set(perm) <= {'timeout'}
+            and ('timeout' not in perm or (type(perm['timeout']) is int and 1 <= perm['timeout'] <= 60)))
+
+
+def make(mind, args, read_versions, job):
+    """Create or replace one of the manager's own local read-only tools."""
+    if job.get('mode') != 'repair': return {'error':'도구 요청에서만 만들 수 있습니다.'}
+    changes = job.setdefault('changes', [])
+    if changes: return {'error':'한 요청에서는 도구 하나만 적용합니다. 적용 결과를 먼저 확인해 주세요.'}
+    name = args.get('name')
+    if not isinstance(name,str) or not MANAGER_NAME.fullmatch(name): return {'error':'매니저 도구 이름은 manager_로 시작해야 합니다.'}
+    if not manager_permission(args.get('permission')):
+        return {'error':'매니저 도구의 권한은 {} 또는 {"timeout": 60 이하}만 가능합니다. 네트워크·쓰기·지갑·신원은 줄 수 없습니다.'}
+    box = mind.owner.toolbox
+    with box.execution_lock:
+        old = box.tools.get(name)
+        if old:
+            current = tool_source(mind, name)
+            if read_versions.get(name) != current['sha256'] or args.get('expected_sha256') != current['sha256']:
+                return {'error':'이미 있는 도구입니다. 이 요청에서 먼저 읽고 그 SHA256을 제출해야 바꿀 수 있습니다.'}
+            if not manager_permission(current['permission']): return {'error':'이 도구는 매니저 도구가 아닙니다.'}
+        elif sum(1 for n in box.tools if MANAGER_NAME.fullmatch(n)) >= MAX_MANAGER_TOOLS:
+            return {'error':'매니저 도구는 최대 %d개입니다. 기존 도구를 고쳐 쓰세요.' % MAX_MANAGER_TOOLS}
+        mind.record(job,'make_started',tool=name,replaces=bool(old))
+        result = box.forge({k:v for k,v in args.items() if k != 'expected_sha256'})
+        if isinstance(result,str): result = {'test':'failed','error':result}
+        if isinstance(result,dict) and result.get('test')=='passed':
+            after = tool_source(mind, name)
+            changes.append({'tool':name,'role':'manager','created':not old,'after':after['sha256'],
+                            'version':after['version'],'test':'passed'})
+        mind.record(job,'make_result',result=result)
+        return clean(result)
+
+
+def call(mind, name, args):
+    box = mind.owner.toolbox
+    with box.execution_lock:
+        tool = box.tools.get(name) if isinstance(name,str) else None
+        if not tool or not MANAGER_NAME.fullmatch(name) or not manager_permission(tool['perm']):
+            return {'error':'매니저는 자신이 만든 manager_ 도구만 실행할 수 있습니다.'}
+        result = clean(box.call(name, args if isinstance(args,dict) else {}))
+    text = json.dumps(result,ensure_ascii=False)
+    return result if len(text) <= MAX_RESULT else {'truncated':True,'result':text[:MAX_RESULT]}
+
+
 def run(mind, job, data):
     """The repair conversation. `data` is the manager's computed facts at this moment."""
     from local_support import load_kit
     from tool_safety import CONTRACT
     kit = load_kit()
     root = Path(mind.root)
-    read_versions = {}; attempts = 0
+    read_versions = {}; attempts = 0; calls = 0
     tools = [{'name':n,'description':t['description'],'version':t['version'],'wallet':bool(t['perm'].get('wallet'))}
              for n,t in list(mind.owner.toolbox.tools.items())]
+    for t in tools: t['yours'] = bool(MANAGER_NAME.fullmatch(t['name']))
     response_format = kit.FORMAT.replace('<your reasoning>','<brief public action label>')
     messages = [{'role':'system','content':GUIDE+'\n'+response_format+'\n'+CONTRACT},
                 {'role':'user','content':json.dumps({'owner_request':job['text'],'facts':data,'tools':tools,
@@ -170,9 +232,14 @@ def run(mind, job, data):
                               'source':'\n'.join(lines[start-1:start+159])}
             elif action == 'forge_tool':
                 attempts += 1
-                result = repair(mind,args,read_versions,job) if attempts <= MAX_ATTEMPTS else {'error':'요청당 수정 시도는 최대 2회입니다.'}
+                own = isinstance(args.get('name'),str) and args['name'].startswith('manager_')
+                result = ((make if own else repair)(mind,args,read_versions,job) if attempts <= MAX_ATTEMPTS
+                          else {'error':'요청당 만들기·수정 시도는 최대 2회입니다.'})
+            elif action == 'call_tool':
+                calls += 1
+                result = call(mind,args.get('name'),args.get('args')) if calls <= MAX_CALLS else {'error':'요청당 도구 실행은 최대 4회입니다.'}
             else:
-                result = {'error':'허용되지 않는 작업입니다. 기록·도구 읽기와 기존 생성 도구 수정만 가능합니다.'}
+                result = {'error':'허용되지 않는 작업입니다. 기록·도구 읽기, 기존 생성 도구 수정, 매니저 도구 만들기·실행만 가능합니다.'}
         except (ValueError, OSError) as error:
             result = {'error':clean(str(error))[:300]}
         messages.extend([{'role':'assistant','content':raw},

@@ -188,7 +188,9 @@ def check_model_desk(stage):
         raise ValueError('Analyst requires the existing Claude CLI Opus profile')
     if agent.get('debugger', {}).get('enabled'):
         debugger = agent.get('role_models', {}).get('debugger', {})
-        if debugger != analyst:
+        # Same backend and model as the analyst; the effort may differ (the owner set medium on 2026-12-01,
+        # the level the market and stock analysts already run at).
+        if (dict(debugger, effort=None) != dict(analyst, effort=None) or debugger.get('effort') not in ('medium', 'high')):
             raise ValueError('Debugger requires the same verified Claude CLI Opus profile as analyst')
     with urllib.request.urlopen('https://market.ourolabs.ai/llm/health', timeout=15) as response:
         status = json.load(response)
