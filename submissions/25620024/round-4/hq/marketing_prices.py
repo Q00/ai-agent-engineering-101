@@ -399,11 +399,18 @@ def cash_cut(items, ratio, tiers):
     return items
 
 
+def money_stop(items, cash_why):
+    """The round's cash under its line (median of 70 minutes, the boost guard's number) stops every line, the A floor too
+    (diagnosis 12-01: the tiers' cut must not come before the cash stop). No metrics is not a stop: the window would starve."""
+    return [] if str(cash_why).startswith("cash_round") else items
+
+
 _T = {"A": {"skus": ["rice5"], "floor": {"rice5": 4}, "floor_default": 3}, "B": {"skus": ["egg"]}, "C": {"skus": ["fish"], "max_units": 2, "min_sold_6h": 2}}
 assert tier_of(_T, "egg", {"egg": 3}) == "C" and tier_of(_T, "rice5", {}) == "A" and tier_of(_T, "x", {}) is None
 assert tier_target(_T, "A", "rice5", 5, 2) == 4 and tier_target(_T, "A", "rice5", 12, 2) == 9 and tier_target(_T, "B", "egg", 9, 4) == 4 and tier_target(_T, "C", "fish", 1, 1) == 0
 _L = [dict(sku=k, rank=line_rank(t, h, f, x)) for k, t, h, f, x in [("fish", "C", 0, 3, False), ("egg", "B", 0, 3, False), ("water", "A", 3, 3, True), ("rice5", "A", 0, 4, False)]]
 assert [i["sku"] for i in sorted(_L, key=lambda i: i["rank"])][0] == "rice5"            # 새청무 with no A/B unit is the first line
+assert money_stop(_L, "cash_round -60000 (median of 3)") == [] and money_stop(_L, "no metrics") == _L   # cash stop: the A floor line goes too
 assert [i["sku"] for i in cash_cut(_L, 0.95, _T)] == ["egg", "rice5"] and [i["sku"] for i in cash_cut(_L, 1.1, _T)] == ["rice5"]   # C goes first
 
 
@@ -880,8 +887,10 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     items = sorted(items, key=lambda i: (i.get("rank", 2), -ours6(i["sku"]), i.get("min_b_hours", 4) != 2))
     ratio6 = bought6 / rev6 if rev6 else 0.0
     kept = cash_cut(items, ratio6, tiers)
+    cash_why = boost_off(root, {"stop_spend_ratio": 1e9, "revert_cash": float(tiers.get("stop_cash", -50000))}, now) if tiers else ""
+    kept = money_stop(kept, cash_why)
     for i in items:
-        if i not in kept: skipped.setdefault(i["sku"], f"현금: 6시간 매입/매출 {ratio6:.2f}, 단 {i.get('tier') or '없음'} 줄을 먼저 끊음")
+        if i not in kept: skipped.setdefault(i["sku"], f"현금 멈춤: {cash_why}" if cash_why.startswith("cash_round") else f"현금: 6시간 매입/매출 {ratio6:.2f}, 단 {i.get('tier') or '없음'} 줄을 먼저 끊음")
     items = kept
     items = round_robin(items)                            # 11-30 14:25: one quote for every SKU before a second for any (kimchi and
                                                           # mackerel, market top sellers, got none while eggs and 취나물 took 4 each)
