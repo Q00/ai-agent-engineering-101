@@ -5,7 +5,9 @@ from strategy.reactive import read
 INTERVAL = 3600
 TTL = 7200
 MAX_BUDGET = 150000
-REVISION = 11
+REVISION = 12
+MAX_TARGETS = 8          # owner, 2026-12-01: five candidates left most of the eight quotes a window unused
+MAX_SCARCE_TARGETS = 3   # of those, products tried on residents' needs and thin supply alone
 PLAN_UNAVAILABLE = 'Inventory blocked: no current validated Opus plan'
 PLAN_TARGET_DENIED = 'Inventory blocked: SKU/quantity outside Opus plan'
 PROFIT_REJECTION = 'Expected profit below 5 percent after fees and planned storage'
@@ -156,7 +158,15 @@ def annotate_scarcity(targets, inputs, town):
         pricing['expected_sale_price']=min(pricing['expected_sale_price'],min(lists)*SCARCE_PRICE_PERCENT//100)
         target['scarcity']={'residents':len(residents),'market_units':units,'market_shops':shops,'observed_at':town['at'],
                             'price_rule':f'at most {SCARCE_PRICE_PERCENT}% of list price: no recent sale to price from'}
-    return targets
+    # Untested products are capped. Beyond the cap a scarce target is dropped from the plan, not kept without
+    # its basis: with no sale on record and no customers of our own it could not be bought anyway.
+    kept=[];scarce_count=0
+    for target in targets:
+        if 'scarcity' in target:
+            scarce_count+=1
+            if scarce_count>MAX_SCARCE_TARGETS: continue
+        kept.append(target)
+    return kept
 
 
 def pricing_cap(pricing, costs):
@@ -241,8 +251,10 @@ def valid_plan(root, now):
 def validate(targets, inputs, budget):
     if type(budget) is not int or not 0 <= budget <= MAX_BUDGET:
         raise ValueError('Invalid bounded planning budget')
-    if not isinstance(targets, list) or len(targets)>5:
-        raise ValueError('At most five small-lot targets')
+    if not isinstance(targets, list) or len(targets)>MAX_TARGETS:
+        raise ValueError('At most eight small-lot targets')
+    if sum('scarcity' in t for t in targets if isinstance(t,dict))>MAX_SCARCE_TARGETS:
+        raise ValueError('At most three targets may rest on town scarcity')
     seen=set(); total=0
     for target in targets:
         sku=target.get('sku'); cap=target.get('max_total_credits')

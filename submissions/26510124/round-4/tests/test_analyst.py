@@ -98,6 +98,15 @@ class AnalystTests(unittest.TestCase):
         self.assertEqual([(r['sku'],r['resident_source_ids'],r['other_shops']) for r in scarce_candidates(inputs,self.town())],
                          [('tofu',['town:김-1','town:이-2'],2)],'rice is named by one resident and stocked by thirty shops')
         self.assertEqual(scarce_candidates(inputs,None),[])
+        # Eight candidates a plan, at most three of them resting on town scarcity alone.
+        from strategy.buy_plan import MAX_TARGETS,MAX_SCARCE_TARGETS
+        self.assertEqual((MAX_TARGETS,MAX_SCARCE_TARGETS),(8,3))
+        many=[dict(tofu(),sku='tofu') for _ in range(5)]
+        kept=annotate_scarcity(many,inputs,self.town())
+        self.assertEqual(len(kept),3,'the fourth and fifth untested products are dropped')
+        four=[dict(priced[0],sku='s'+str(i)) for i in range(4)]
+        with self.assertRaises(ValueError): validate(four,inputs,150000)
+        with self.assertRaises(ValueError): validate([dict(self.target,sku='x'+str(i)) for i in range(9)],self.inputs,150000)
         one=tofu();one['sources']=one['sources'][:1]
         self.assertNotIn('scarcity',annotate_scarcity([one],inputs,self.town())[0],'one resident is not enough')
         # A stored claim that was edited afterwards makes the whole plan invalid.

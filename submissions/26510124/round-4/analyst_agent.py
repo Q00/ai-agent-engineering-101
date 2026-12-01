@@ -121,7 +121,7 @@ class AnalystMind(kit.Mind):
             'honor brand/size/grade constraints and reject already satisfied requests, generic chatter and unrelated substitutions. '
             'Prefer repeated direct requests, low-cost everyday food and positive expected turnover. '
             'Do not keep recommending an unaffordable rejected refrigerator. Examine previous quote rejection and costs. '
-            'Produce at most five distinct SKU targets, qty=1 each, within the supplied budget (room left under the owned-stock cost cap). '
+            'Produce at most eight distinct SKU targets, qty=1 each, within the supplied budget (room left under the owned-stock cost cap). '
             'When there are free slots, actively select eligible unowned SKUs with evidence up to the budget and slot limit. An empty plan is valid when none qualify. Never buy null/missing/unknown unit.grade; actual quote must show A/B; food needs over 48 hours remaining. '
             'Advice only: current market-window, reconciliation, margins, fees, reserve and same-quote gates still apply. '
             'No sales-history minimum to analyze. '
@@ -144,7 +144,7 @@ class AnalystMind(kit.Mind):
             'Check quantity and price sense: a resident living alone does not want a bulk pack. Write every target.reason in Korean, in two short sentences the shop owner can read at a glance. '
             'scarce_candidates is a harness shortlist of such products (list price at most 20000), built by word matching only, so some entries are wrong: '
             'keep one only when the cited residents plainly mean that kind of product in a size a household buys. '
-            'When free slots allow, give up to two of the five targets to scarce candidates that pass this judgement, so the shop does not hold only what every shop holds; if none passes, give none.\n'
+            'When free slots allow, give up to three of the eight targets to scarce candidates that pass this judgement, so the shop does not hold only what every shop holds; if none passes, give none.\n'
             +json.dumps({'inputs':inputs,'budget':budget,'pricing_context':costs,'current_context':context,
                 'town':(town or {}).get('village'),'scarce_candidates':scarce_candidates(inputs,town),'market_supply':{sku:dict(zip(('units','shops'),supply_of(town,sku)))
                     for sku in sorted({c['sku'] for r in inputs for c in r['candidates']}) if town and supply_of(town,sku)[0]},
