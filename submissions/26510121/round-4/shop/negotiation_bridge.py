@@ -27,6 +27,7 @@ from .village import DemandWindow, choose_contextual_supply, public_context, rec
 
 
 STATE = Path(".runtime") / "negotiation" / "state.sqlite3"
+REGULARS = Path(".runtime") / "negotiation" / "regulars.json"
 
 
 def input_fields():
@@ -756,7 +757,12 @@ def _local_stock_a2a(request, sign):
     if grade == "conflict":
         return {"reply": "원하시는 등급 한 가지를 알려 주세요.", "state": "input_required"}
     forum_thread = contact[0] if contact and contact[1].casefold() == sku.casefold() else None
-    proposal = local_direct_offer(dict(packet, sku=sku, grade=grade, budget=budget, forum_thread=forum_thread))
+    reused = _reuse_session_checkout(request["shop"], inventory, session, sku)
+    if reused:
+        return reused
+    loyal = regular_customer(args.get("claimed_from"))
+    proposal = local_direct_offer(dict(packet, sku=sku, grade=grade, budget=budget, forum_thread=forum_thread,
+                                       loyal=loyal))
     offer = proposal.get("data")
     if not offer and (grade is not None or budget is not None):
         save_unfilled_purchase(packet, data)
@@ -770,4 +776,62 @@ def _local_stock_a2a(request, sign):
                                             offer_terms=offer, shop=request["shop"], shop_url=request["shop_url"]), sign)
         if not checkout.get("defer"):
             return checkout
-    return proposal
+    one_shot = _quote_with_checkout(packet, request, offer, sign)
+    return one_shot or proposal
+
+
+def _reuse_session_checkout(shop, inventory, session, sku):
+    """One customer, one conversation, one product: hand back the checkout already signed instead of a second unit."""
+    try:
+        found = prepare_store().stock_checkout_for_task("4", session)
+    except (OSError, sqlite3.OperationalError):
+        return None
+    if not found or found[1] != "pending":
+        return None
+    _, _, unit, token = found
+    units = inventory.get("units") if isinstance(inventory, dict) else None
+    if not isinstance(units, list) or not any(isinstance(row, dict) and row.get("unit") == unit
+                                              and str(row.get("sku", "")).casefold() == sku.casefold() for row in units):
+        return None
+    return _checkout_reply(token, shop, reused=True)
+
+
+def regular_customer(name):
+    """True when this name bought here before (from the dashboard's own-sales record). Names are self-claimed, so
+    this only ever grants the 3% regular discount, never anything else."""
+    if not isinstance(name, str) or not name:
+        return False
+    try:
+        regulars = json.loads(REGULARS.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return isinstance(regulars, list) and name in regulars
+
+
+def _quote_with_checkout(packet, request, offer, sign):
+    """Answer the first question with the price, grade, expiry and a signed checkout together.
+
+    A customer's visit lasts 240 s and customers walk away when they must ask a second time for the checkout."""
+    data = dict(packet)
+    data.pop("chain", None)
+    try:
+        market = Market(**data.pop("market"))
+    except TypeError:
+        return None
+    decision = process_accepted_offer(prepare_store(), market, inventory=data["inventory"],
+                                      observed_at=data["observed_at"], now=data["now"], session=data["session"],
+                                      offer_id=offer["offer_id"], shop=request["shop"], shop_url=request["shop_url"],
+                                      sign=sign, build_claims=checkout_claims)
+    if decision.get("action") != "checkout_ready":
+        return None
+    expiry = offer.get("expires_at")
+    expiry_note = f" 소비기한 {datetime.fromtimestamp(expiry, KST):%m-%d %H:%M KST}." if expiry else ""
+    regular = offer.get("list_price")
+    saving = (f" 정가 {regular:,}보다 {100 - offer['price'] * 100 // regular}% 저렴합니다."
+              if type(regular) is int and regular > offer["price"] else "")
+    loyal = " 다시 찾아 주셔서 단골 할인 3%를 적용했습니다." if offer.get("loyal") else ""
+    step = json.dumps({"agent": request["shop"]}, ensure_ascii=False, separators=(",", ":"))
+    reply = (f"{offer['name']} ({offer['sku']}) {offer['grade']}등급 {offer['price']:,} credits입니다.{expiry_note}"
+             f"{saving}{loyal} 등급은 시장 인증서 그대로입니다. 바로 결제되는 결제서를 첨부했습니다. "
+             f"buy에 {step}만 넣으시면 됩니다. 다른 상품도 같은 대화에서 말씀해 주세요.")
+    return {"reply": reply, "data": {"checkout_jwt": decision["checkout_jwt"]}, "state": "input_required"}

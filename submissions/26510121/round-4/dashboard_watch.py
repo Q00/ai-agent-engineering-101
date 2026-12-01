@@ -342,6 +342,11 @@ def snapshot(state, catalog):
         "history": history,
         "strategy": read_json(STRATEGY, {}),
     }
+    regulars = sorted({x["buyer"] for x in settles if x.get("buyer")})
+    try:
+        atomic_json(RUNTIME / "negotiation" / "regulars.json", regulars)   # read by the A2A sale path for 3% off
+    except OSError:
+        pass
     data["decisions"] = decisions(now)
     data["tools"] = tool_usage(now)
     try:

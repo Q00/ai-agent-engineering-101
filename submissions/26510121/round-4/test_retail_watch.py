@@ -48,8 +48,12 @@ class RetailWatchTests(unittest.TestCase):
                 self.assertEqual((sign.call_args.args[0]["unit"], sign.call_args.args[0]["price"]), ("rice", 13385))
                 self.assertEqual(local_public_prices(packet["inventory"], 100), [])
                 late_market = dict(market, observed_at=2000, valid_until=2015, closes_at=2180)
-                self.assertEqual(local_direct_offer(dict(packet, market=late_market, now=2000, observed_at=2000,
-                                                         inventory={"round": 4, "units": units[1:]})), {"defer": True})
+                # Without fresh market evidence the costly unit is still priced from its list price when that pays,
+                # never at the full list price and never above 0.80 of it.
+                late = local_direct_offer(dict(packet, market=late_market, now=2000, observed_at=2000,
+                                               inventory={"round": 4, "units": units[1:]}))["data"]
+                self.assertLessEqual(late["price"], 20900 * 80 // 100)
+                self.assertGreater(Market(**late_market).net_sale(late["price"]), 15000)
 
 
 if __name__ == "__main__":

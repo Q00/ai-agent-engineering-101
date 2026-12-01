@@ -10,6 +10,9 @@ from . import intent
 
 
 SCHEMA_VERSION = 2
+# Watchers, the dashboard and the forged tools share this file. A short wait rides out another writer's commit;
+# 0.12 s turned ordinary contention into "database is locked" during restock windows.
+BUSY_TIMEOUT = 1.5
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS observation (
     epoch TEXT NOT NULL, source TEXT NOT NULL, ref TEXT NOT NULL,
@@ -122,7 +125,7 @@ class Store:
 
     @contextmanager
     def connection(self, *, write=False):
-        db = sqlite3.connect(self.path, timeout=0.12, isolation_level=None)
+        db = sqlite3.connect(self.path, timeout=BUSY_TIMEOUT, isolation_level=None)
         db.execute("PRAGMA foreign_keys=ON")
         try:
             if write:
@@ -207,9 +210,11 @@ class Store:
                     raise Conflict("campaign checkout replay changed the request")
                 unit = db.execute("SELECT unit_id FROM reservation WHERE operation_id=?", (op_id,)).fetchone()[0]
                 return old[4], unit, old[5]
+            # Only an unsigned reservation in flight blocks this conversation. A checkout already signed in it does
+            # not, so a customer can take a second item in the same conversation.
             if op_id.startswith("direct:") and db.execute(
                 """SELECT 1 FROM operation WHERE epoch=? AND scope=? AND kind='sale'
-                   AND state IN ('reserved','pending') AND id LIKE 'direct:%' LIMIT 1""", (epoch, scope),
+                   AND state='reserved' AND id LIKE 'direct:%' LIMIT 1""", (epoch, scope),
             ).fetchone():
                 return "in_progress", None, expires_at
             if expires_at <= now:
@@ -275,6 +280,15 @@ class Store:
         """Drop only reservations that never entered the external-effects state."""
         with self.connection(write=True) as db:
             return self._expire_unsigned(db, now)
+
+    def release_stale_sales(self, now, age):
+        """Free the units of direct sale checkouts signed more than `age` seconds ago and never settled."""
+        with self.connection(write=True) as db:
+            ids = db.execute("""SELECT id FROM operation WHERE kind='sale' AND state='pending'
+                                AND id LIKE 'direct:%' AND expires_at<=? LIMIT 100""", (now - age,)).fetchall()
+            db.executemany("UPDATE operation SET state='released' WHERE id=?", ids)
+            db.executemany("UPDATE reservation SET active=0 WHERE operation_id=?", ids)
+            return len(ids)
 
     @staticmethod
     def _expire_unsigned(db, now):

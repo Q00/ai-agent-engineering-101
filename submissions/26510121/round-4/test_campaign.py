@@ -109,7 +109,8 @@ class CampaignTests(unittest.TestCase):
                                                 args={"task_id": "customer", "history": [], "data": None,
                                                       "text": "5,415 credits에 스파게티 한 묶음 구매할게요."}), sign)
                 self.assertEqual(response["data"], {"checkout_jwt": "jwt"})
-                self.assertEqual(sign.call_args.args[0]["price"], 5415)
+                # The everyday price near expiry (0.60 of list) undercuts the advertised 5,415: the customer pays less.
+                self.assertEqual(sign.call_args.args[0]["price"], 5700 * 60 // 100)
                 self.assertEqual(sign.call_args.args[0]["unit"], "unit-0")
 
     def test_competitive_price_uses_paid_comparables_and_the_same_eligible_checkout_units(self):
@@ -165,7 +166,7 @@ class CampaignTests(unittest.TestCase):
                     "task_id": "sale", "history": [], "data": None, "text": "3,449 credits에 스파게티 한 묶음 구매할게요.",
                 })
                 self.assertEqual(local_stock_a2a(request, sign)["data"], {"checkout_jwt": "jwt"})
-                self.assertEqual(sign.call_args.args[0]["price"], 3449)
+                self.assertLessEqual(sign.call_args.args[0]["price"], 3449)
 
     def test_trade_evidence_cache_keeps_the_original_receipts_and_reads_only_new_pages(self):
         unit = {"seq": 1, "ts": 10, "kind": "supply", "round": 4,

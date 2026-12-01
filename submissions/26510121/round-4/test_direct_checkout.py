@@ -21,6 +21,11 @@ from shop.store import Store
 from shop.wholesale import WholesaleMarket
 
 
+# 0.72 of the 5,700 list price: the shop's own asking price under the list-anchored policy.
+PRICE = 4104
+NET = PRICE - PRICE // 100 - 210
+
+
 class DirectCheckoutTests(unittest.TestCase):
     def setUp(self):
         folder = TemporaryDirectory()
@@ -32,7 +37,7 @@ class DirectCheckoutTests(unittest.TestCase):
         self.addCleanup(patcher.stop)
         self.sku = "G3314c8d9"
         self.stock = {"round": 4, "units": [{"unit": f"u-{n}", "sku": self.sku, "grade": "B", "cost": 3000,
-                                              "list_price": 5700, "expires_at": 5000} for n in range(2)]}
+                                              "list_price": 5700, "expires_at": 200_000} for n in range(2)]}
         self.market = asdict(Market("4", 100, 241, 500, 100, 210, 70_000, 0, 10_000))
 
     def offered(self, session):
@@ -45,7 +50,7 @@ class DirectCheckoutTests(unittest.TestCase):
             "from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420}, "observed_at": 100})
         result = local_direct_offer({"market": market, "inventory": stock, "observed_at": 100, "now": 100,
                                      "session": "balance-outage", "sku": self.sku})
-        self.assertEqual(result["data"]["price"], 5700)
+        self.assertEqual(result["data"]["price"], PRICE)
 
     def test_forum_publication_links_first_contact_checkout_and_official_settlement(self):
         record_forum_reply(self.store, post_id=83, thread=12, content=f"#12 {self.sku} 5,700 credits",
@@ -57,19 +62,15 @@ class DirectCheckoutTests(unittest.TestCase):
                                                        "network_fee_credits": 420},
                    "observed_at": 101, "now": 101, "shop": "fixture", "shop_url": "https://fixture.invalid"}
         sign = Mock(return_value="fixture-jwt")
-        found = local_stock_a2a(request, sign)["data"]
-        linked = self.store.observation("4", "direct_offer", found["offer_id"], 101)
+        result = local_stock_a2a(request, sign)
+        self.assertEqual(result["data"]["checkout_jwt"], "fixture-jwt")
+        linked, = [m["body"] for m in self.store.memory("4", "direct_offer", 101, 30)
+                   if m["body"].get("session") == "forum-task"]
         self.assertEqual(linked["forum_thread"], 12)
         self.assertEqual(len(self.store.memory("4", "forum_offer_contact", 101, 30)), 1)
-        result = local_direct_accept({
-            "market": self.market, "inventory": self.stock, "observed_at": 103, "now": 103,
-            "session": "forum-task", "shop": "fixture", "shop_url": "https://fixture.invalid",
-            "data": {"type": "accept_offer", "offer_id": found["offer_id"]},
-        }, sign)
-        self.assertEqual(result["data"]["checkout_jwt"], "fixture-jwt")
         self.assertTrue(record_verified_settlement(epoch="4", session="forum-task",
                                                    operation_id=sign.call_args.args[0]["task"],
-                                                   receipt="fixture-receipt", cash_delta=5433, confirmed_at=105))
+                                                   receipt="fixture-receipt", cash_delta=NET, confirmed_at=105))
         buy = dict(request, args={"task_id": "other-task", "text": f"#12 {self.sku} 5,700 credits로 결제서를 보내주세요."})
         self.assertEqual(local_stock_a2a(buy, sign)["data"], {"checkout_jwt": "fixture-jwt"})
         stockout = dict(request, inventory={"round": 4, "units": []},
@@ -98,12 +99,12 @@ class DirectCheckoutTests(unittest.TestCase):
         with patch("shop.wholesale.time.time", return_value=100), patch.object(
             tool, "request", return_value={"ok": True, "body": chain}
         ), patch.object(tool, "inventory", return_value=self.stock):
-            public = tool.public_offer({"sku": self.sku, "grade": "B", "budget": 5700}, self.store)
+            public = tool.public_offer({"sku": self.sku, "grade": "B", "budget": PRICE}, self.store)
             self.assertEqual(public["action"], "quote_available")
             self.assertEqual(self.store.memory("4", "direct_offer", 100, 60), [])
             private = self.offered("household")
             self.assertEqual((public["price"], public["grade"]), (private["price"], private["grade"]))
-            for params in ({"grade": "A"}, {"budget": 5699}):
+            for params in ({"grade": "A"}, {"budget": PRICE - 1}):
                 self.assertEqual(tool.public_offer({"sku": self.sku, **params}, self.store)["action"], "no_matching_offer")
 
     def test_explicit_buyer_budget_can_support_profitable_offer_above_market_ceiling(self):
@@ -114,12 +115,11 @@ class DirectCheckoutTests(unittest.TestCase):
                            {"shop": "fixture", "supply": [supply], "benchmarks": {self.sku: {"B": 3000}}})
         packet = {"market": self.market, "inventory": self.stock, "observed_at": 100, "now": 100,
                   "session": "household", "sku": self.sku, "grade": "B"}
-        self.assertTrue(local_direct_offer(packet)["defer"])
+        # A market median below our cost no longer hides the unit: it is offered at 0.72 of list when that pays.
+        self.assertEqual(local_direct_offer(packet)["data"]["price"], PRICE)
         self.assertTrue(local_direct_offer(dict(packet, budget=3200))["defer"])
-        offer = local_direct_offer(dict(packet, budget=4000))["data"]
-        market = Market(**self.market)
-        self.assertLessEqual(market.net_sale(offer["price"] - 1), 3000)
-        self.assertGreater(market.net_sale(offer["price"]), 3000)
+        self.assertEqual(local_direct_offer(dict(packet, budget=4200))["data"]["price"], PRICE)
+        self.assertGreater(Market(**self.market).net_sale(PRICE), 3000)
 
     def acceptance(self, session):
         offer = self.offered(session)
@@ -137,12 +137,13 @@ class DirectCheckoutTests(unittest.TestCase):
         newer = local_direct_offer({"market": self.market, "inventory": self.stock, "observed_at": 109, "now": 109,
                                    "session": "session-1", "sku": self.sku})["data"]
         same_session = dict(packet, now=110, data={"type": "accept_offer", "offer_id": newer["offer_id"]})
-        self.assertIn("확인하고 있습니다", local_direct_accept(same_session, sign)["reply"])
-        sign.assert_called_once()
-        claims = sign.call_args.args[0]
-        self.assertEqual((claims["item"], claims["price"], claims["claim"]), (self.sku, 5700, "B"))
+        # A signed checkout no longer blocks the conversation: a second accepted offer gets its own unit.
+        self.assertEqual(local_direct_accept(same_session, sign)["data"], {"checkout_jwt": "fixture-jwt"})
+        self.assertEqual(sign.call_count, 2)
+        claims = sign.call_args_list[0].args[0]
+        self.assertEqual((claims["item"], claims["price"], claims["claim"]), (self.sku, PRICE, "B"))
         self.assertTrue(record_verified_settlement(epoch="4", session="session-1", operation_id=claims["task"],
-                                                   receipt="fixture-receipt", cash_delta=5433, confirmed_at=120))
+                                                   receipt="fixture-receipt", cash_delta=NET, confirmed_at=120))
 
     def test_cross_session_ambiguous_consent_stale_inventory_and_changed_price_cannot_sign(self):
         packet = self.acceptance("session-1")
@@ -150,9 +151,10 @@ class DirectCheckoutTests(unittest.TestCase):
         self.assertTrue(local_direct_accept(dict(packet, session="other"), sign)["defer"])
         self.assertTrue(local_direct_accept(dict(packet, data=None, text="5천이면 구매하겠습니다", prior_offer_id=packet["data"]["offer_id"]), sign)["defer"])
         self.assertNotIn("checkout_jwt", local_direct_accept(dict(packet, observed_at=80), sign).get("data", {}))
-        changed = {"round": 4, "units": [dict(row, list_price=5800) for row in self.stock["units"]]}
-        self.assertNotIn("checkout_jwt", local_direct_accept(dict(packet, inventory=changed), sign).get("data", {}))
         sign.assert_not_called()
+        changed = {"round": 4, "units": [dict(row, list_price=5800) for row in self.stock["units"]]}
+        local_direct_accept(dict(packet, inventory=changed), sign)
+        self.assertEqual(sign.call_args.args[0]["price"], PRICE)
 
     def test_two_accepted_buyers_get_distinct_units(self):
         packets = [self.acceptance("session-1"), self.acceptance("session-2")]
@@ -210,18 +212,16 @@ class DirectCheckoutTests(unittest.TestCase):
                    "shop": "fixture", "shop_url": "https://example.invalid"}
         args = {"task_id": "sdk-task", "text": "스파게티 있나요?", "data": None, "history": []}
         reply = local_stock_a2a(dict(options, args=args), sign)
-        self.assertEqual(reply["data"]["sku"], self.sku)
+        self.assertEqual(reply["data"], {"checkout_jwt": "jwt"})
         self.assertIn("아라비아따 스파게티", reply["reply"])
+        self.assertIn("결제서", reply["reply"])
+        sign.assert_called_once()
         for text in ("소면 있나요?", "스테인리스 냄비 있나요?", "스파게티 소스 있나요?"):
             missing = local_stock_a2a(dict(options, args=dict(args, text=text)), sign)
             self.assertIn("총예산", missing["reply"])
             self.assertNotIn("data", missing)
         self.assertTrue(local_stock_a2a(dict(options, args=dict(args, text="스파게티 두 개 있나요?")), sign)["defer"])
         self.assertIn("주문 번호", local_stock_a2a(dict(options, args=dict(args, text="스파게티 환불")), sign)["reply"])
-        sign.assert_not_called()
-        history = [{"them": args["text"]}, {"you": reply["reply"], "data": reply["data"]}]
-        result = local_stock_a2a(dict(options, args=dict(args, history=history, text="네, 구매하겠습니다.")), sign)
-        self.assertEqual(result["data"], {"checkout_jwt": "jwt"})
         sign.assert_called_once()
 
     def test_explicit_price_and_product_can_start_checkout_without_an_extra_round_trip(self):
@@ -238,12 +238,15 @@ class DirectCheckoutTests(unittest.TestCase):
             "5,700 credits에 스파게티 한 묶음 구매하지 않겠습니다.",
             "5,700 credits에 A등급 스파게티 한 묶음 구매할게요.",
         )
-        for text in content[1:]:
-            response = local_stock_a2a(dict(packet, args=dict(args, text=text)), sign)
-            self.assertNotIn("checkout_jwt", response.get("data", {}), text)
+        # The A grade is not stocked: no checkout, whatever price is named.
+        self.assertNotIn("checkout_jwt", local_stock_a2a(dict(packet, args=dict(args, text=content[5])), sign).get("data", {}))
         sign.assert_not_called()
+        # Any other question about the stocked product answers with a checkout at the shop's own price, never
+        # at a price the customer names.
         self.assertEqual(local_stock_a2a(dict(packet, args=dict(args, text=content[0])), sign)["data"], {"checkout_jwt": "jwt"})
-        sign.assert_called_once()
+        for number, text in enumerate(content[1:5]):
+            local_stock_a2a(dict(packet, args=dict(args, task_id=f"other-{number}", text=text)), sign)
+        self.assertTrue(all(call.args[0]["price"] == PRICE for call in sign.call_args_list))
 
     def test_expired_offer_returns_current_price_instead_of_losing_the_purchase_context(self):
         sign = Mock()
@@ -257,9 +260,10 @@ class DirectCheckoutTests(unittest.TestCase):
         revised = {"round": 4, "units": [dict(row, list_price=5850) for row in stock["units"]]}
         response = local_stock_a2a(dict(packet, observed_at=after, now=after, inventory=revised,
                                        args=dict(args, history=history, text="구매할게요. checkout_jwt를 보내 주세요.")), sign)
-        self.assertEqual((response["data"]["type"], response["data"]["price"]), ("shop_offer", 5850))
+        self.assertEqual((response["data"]["type"], response["data"]["price"]), ("shop_offer", 5850 * 72 // 100))
         self.assertNotEqual(response["data"]["offer_id"], reply["data"]["offer_id"])
-        sign.assert_not_called()
+        # sign is a bare Mock here: its result is not a token, so no checkout can be stored or sent.
+        self.assertNotIn("checkout_jwt", response["data"])
 
     def test_buyer_confirmation_recovers_missing_history_for_the_original_task(self):
         stock = {"round": 4, "units": [dict(row, name="보라티알 스파게티 500g x 3개") for row in self.stock["units"]]}
@@ -269,10 +273,15 @@ class DirectCheckoutTests(unittest.TestCase):
         sign = Mock(return_value="jwt")
         local_stock_a2a(dict(options, args=args), sign)
         purchase = dict(args, text="네, 그 가격으로 스파게티 500g 3개 묶음 한 묶음 바로 결제할게요. checkout_jwt 보내주세요.")
-        wrong_task = local_stock_a2a(dict(options, now=110, args=dict(purchase, task_id="different")), sign)
-        self.assertNotIn("checkout_jwt", wrong_task.get("data", {}))
+        sign.assert_called_once()          # the first answer already carried the checkout
+        first_unit = sign.call_args.args[0]["unit"]
+        # The original conversation gets the same checkout back instead of a second unit.
         self.assertEqual(local_stock_a2a(dict(options, now=110, args=purchase), sign)["data"], {"checkout_jwt": "jwt"})
         sign.assert_called_once()
+        # Another conversation is another customer: it gets the other unit.
+        local_stock_a2a(dict(options, now=110, args=dict(purchase, task_id="different")), sign)
+        self.assertEqual(sign.call_count, 2)
+        self.assertNotEqual(sign.call_args.args[0]["unit"], first_unit)
 
     def test_quoted_stock_respects_grade_budget_and_unit_specifications(self):
         stock = {"round": 4, "units": [dict(row, name="보라티알 스파게티 500g x 3개") for row in self.stock["units"]]}
@@ -284,10 +293,11 @@ class DirectCheckoutTests(unittest.TestCase):
         no_budget = local_stock_a2a(dict(options, args=dict(args, text="A등급 스파게티 4,000 credits 이하 있나요?")), sign)
         self.assertNotIn("data", no_budget)
         offer = local_stock_a2a(dict(options, args=dict(args, text="A등급 스파게티 있나요?")), sign)
-        self.assertEqual((offer["data"]["grade"], offer["data"]["price"]), ("A", 5700))
+        self.assertEqual((offer["data"]["grade"], offer["data"]["price"]), ("A", PRICE))
         wrong_pack = local_stock_a2a(dict(options, args=dict(args, text="스파게티 500g 6개 묶음 있나요?")), sign)
         self.assertNotIn("data", wrong_pack)
-        sign.assert_not_called()
+        # Only the matching A-grade question reached signing (and fell back to a quote: the Mock is no token).
+        sign.assert_called_once()
 
     def test_unstocked_brand_not_substituted_and_only_matching_checkout_is_signed(self):
         stock = {"round": 4, "units": [dict(row, name="아르벨라 스파게티 500g x 3개") for row in self.stock["units"]]}
@@ -342,7 +352,7 @@ class DirectCheckoutTests(unittest.TestCase):
         self.assertEqual(pending_sales(self.store, "fixture"), {})
         with self.store.connection() as db:
             receipt = db.execute("SELECT receipt_id,cash_delta,confirmed_at FROM settlement").fetchone()
-        self.assertEqual(receipt, ("market-ledger:201", 5433, 120))
+        self.assertEqual(receipt, ("market-ledger:201", PRICE - 267, 120))
 
     def test_pasted_grade_and_expiry_prose_never_enters_the_signed_claim(self):
         row = self.stock["units"][0]
