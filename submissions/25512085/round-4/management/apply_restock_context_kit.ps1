@@ -7,10 +7,14 @@ $forge="$root\tool-forge\approved-forge"
 $stage=$PSScriptRoot
 $shop='Aquarium Market Shop'
 $target="$kit\agent_kit.py"
-$module="$kit\shop_auto_restock.py"
-$old='9FDE9300297CBFF33FDFAAF4A6E03B3F8DB331D2F8372379768E6B133969A532'
-$new='5A671D4FC016974A446BF7D453B4C13A7D2C6EF76592563ACDADF847202AE17D'
-$moduleHash='D25D213884B7851B25019E74BCD65A3982378B14F231408BA4A1ACAC15C7B4BF'
+$module="$kit\shop_restock_context.py"
+$oldModule="$kit\shop_auto_restock.py"
+$oldModuleHash='D25D213884B7851B25019E74BCD65A3982378B14F231408BA4A1ACAC15C7B4BF'
+$old='5A671D4FC016974A446BF7D453B4C13A7D2C6EF76592563ACDADF847202AE17D'
+$new='D90339B0BDE3BF1C151FAB81273A1D890F665645FCBBDAE1B49F0BF75B46D49F'
+$moduleHash='2E229BF9A9C5DEC81E62723C112E2CE6FA15FD26C6C4894C19ADC10B9A809960'
+$safeBaseline='C:\Users\Aquarium\AppData\Local\Temp\kit-auto-restock-ba1815f510614a068f20dfe5119b41a7\agent_kit.rollback.py'
+$baselineHash='9FDE9300297CBFF33FDFAAF4A6E03B3F8DB331D2F8372379768E6B133969A532'
 function Hash($path){ (Get-FileHash -LiteralPath $path).Hash }
 function Quiet {
     $owner=@(Get-NetTCPConnection -LocalAddress '127.0.0.1' -LocalPort 8800 -State Listen -ErrorAction SilentlyContinue)
@@ -21,9 +25,9 @@ function Quiet {
         Where-Object {$_.LocalPort -in $ports.LocalPort -and $_.State -in 'Established','SynReceived','CloseWait'}))
 }
 $code=@'
-import json,os,sys,time,urllib.request
+import json,sys,time,urllib.request
 from pathlib import Path
-forge,proj,stage=map(Path,sys.argv[1:4])
+forge,proj=map(Path,sys.argv[1:3])
 sys.path.insert(0,str(forge/'runtime'))
 from tool_versions import read_version
 
@@ -32,20 +36,9 @@ def check(condition,reason):
     if not condition: raise SystemExit(reason)
 
 now=time.time()
-notes=proj/'notes.md'
-raw=notes.read_bytes()
-matches=[x for x in raw.splitlines(keepends=True)
-         if x.startswith(b'2026-12-01 ') and b'allow_restock=false' in x and b'supply_stock' in x]
-check(len(matches)==1,'historical note does not match exactly once')
-if sys.argv[4]=='notes':
-    check((stage/'notes.before').read_bytes()==raw,'notes changed after backup')
-    tag='[\uacfc\uac70\u00b7\ud574\uc81c\ub428 15:03] '.encode()
-    updated=raw.replace(matches[0],tag+matches[0],1)
-    with notes.open('r+b') as f:
-        check(f.read()==raw,'concurrent notes edit')
-        f.seek(0);f.write(updated);f.truncate();f.flush();os.fsync(f.fileno())
-    check(notes.read_bytes()==updated,'notes write did not verify')
-else:
+check('[\uacfc\uac70\u00b7\ud574\uc81c\ub428 15:03]' in (proj/'notes.md').read_text(encoding='utf-8-sig'),
+      'historical OFF note mark missing')
+if True:
     check(now-(proj/'logs/talk.jsonl').stat().st_mtime>=90,'customer quiet time below 90s')
     res=doc(forge/'shop-state/reservations.json')
     check(res['active']==0 and 0<=now-res['sampled_at']<10,'reservation summary unusable')
@@ -66,23 +59,23 @@ else:
               for x in map(json.loads,(proj/'logs/forge.jsonl').read_bytes().splitlines())),'no forge evidence')
     print('restart gate: quiet + no reservations + closed + verified tools='+str(len(active)),flush=True)
 '@
-function PythonCheck($mode) {
-    $code | & "$root\client-app\runtime\python.exe" -I -B -X utf8 - $forge $project $stage $mode
+function PythonCheck {
+    $code | & "$root\client-app\runtime\python.exe" -I -B -X utf8 - $forge $project
 }
-if((Hash $target) -ne $old -or (Hash "$stage\agent_kit.restock.py") -ne $new -or
-   (Hash "$stage\shop_auto_restock.py") -ne $moduleHash -or (Test-Path $module)){throw 'source hash/path guard'}
+if((Hash $target) -ne $old -or (Hash "$stage\agent_kit.context.py") -ne $new -or
+   (Hash $oldModule) -ne $oldModuleHash -or (Hash $safeBaseline) -ne $baselineHash -or
+   (Hash "$stage\shop_restock_context.py") -ne $moduleHash -or (Test-Path $module)){throw 'source hash/path guard'}
 $task=Get-ScheduledTask $shop
 if($task.State -ne 'Running' -or $task.Settings.RestartCount -lt 1){throw 'shop or retry unavailable'}
 $until=(Get-Date).AddMinutes(9)
 do {
-    PythonCheck 'pre'
+    PythonCheck
     if($LASTEXITCODE -eq 0 -and (Quiet) -and !(Get-ChildItem "$forge\results" -Filter '*.testing')){break}
     if((Get-Date) -ge $until){throw 'restart gate timed out'}
     Start-Sleep -Seconds 8
 } while($true)
 $acl=(Get-Acl -LiteralPath $target).Sddl
 Copy-Item -LiteralPath $target -Destination "$stage\agent_kit.rollback.py"
-Copy-Item -LiteralPath "$project\notes.md" -Destination "$stage\notes.before"
 if((Hash "$stage\agent_kit.rollback.py") -ne $old -or !(Quiet) -or
    ((Get-Date)-(Get-Item "$project\logs\talk.jsonl").LastWriteTime).TotalSeconds -lt 90){throw 'gate changed'}
 Stop-ScheduledTask $shop
@@ -93,21 +86,22 @@ try {
         if((Get-Date) -ge $expires){throw 'shop did not stop'}
         Start-Sleep -Milliseconds 400
     }
-    [IO.File]::WriteAllBytes($module,[IO.File]::ReadAllBytes("$stage\shop_auto_restock.py"))
-    [IO.File]::WriteAllBytes($target,[IO.File]::ReadAllBytes("$stage\agent_kit.restock.py"))
-    Get-ChildItem "$kit\__pycache__\agent_kit.*.pyc" -ErrorAction SilentlyContinue |
-        ForEach-Object {Move-Item -LiteralPath $_.FullName -Destination $stage}
+    [IO.File]::WriteAllBytes($module,[IO.File]::ReadAllBytes("$stage\shop_restock_context.py"))
+    [IO.File]::WriteAllBytes($target,[IO.File]::ReadAllBytes("$stage\agent_kit.context.py"))
+    Move-Item -LiteralPath $oldModule -Destination "$stage\shop_auto_restock.off.py"
+    foreach($stem in 'agent_kit','shop_auto_restock'){
+        Get-ChildItem "$kit\__pycache__\$stem.*.pyc" -ErrorAction SilentlyContinue |
+            ForEach-Object {Move-Item -LiteralPath $_.FullName -Destination $stage}
+    }
     if((Hash $target) -ne $new -or (Hash $module) -ne $moduleHash -or
        (Get-Acl -LiteralPath $target).Sddl -cne $acl){throw 'install hash/ACL mismatch'}
-    PythonCheck 'notes'
-    if($LASTEXITCODE -ne 0){throw 'notes mark unavailable'}
     Start-ScheduledTask $shop
     $at=[DateTimeOffset]::Now.ToString('o')
     [IO.File]::WriteAllText("$stage\restart-at.txt",$at)
     "restart=$at retries=$($task.Settings.RestartCount) retry_interval=$($task.Settings.RestartInterval)"
 } catch {
     if((Get-ScheduledTask $shop).State -eq 'Ready'){
-        [IO.File]::WriteAllBytes($target,[IO.File]::ReadAllBytes("$stage\agent_kit.rollback.py"))
+        [IO.File]::WriteAllBytes($target,[IO.File]::ReadAllBytes($safeBaseline))
         if(Test-Path $module){Move-Item -LiteralPath $module -Destination "$stage\module.rollback.py"}
         Start-ScheduledTask $shop
     }
