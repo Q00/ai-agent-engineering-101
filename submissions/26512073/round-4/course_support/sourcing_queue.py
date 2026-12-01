@@ -83,6 +83,8 @@ class SourcingQueue:
     def capture(self, event, identified_sku=None):
         if event.kind not in ('human', 'a2a'):
             return []
+        if event.kind == 'human' and isinstance(event.data, dict) and event.data.get('app_target') == 'DailyMart':
+            return []  # This purchase goes through the consent-based app, not shop procurement.
         if re.search(r'환불|고장|취소|\b(?:refund|broken|cancel)\b', event.text, re.I):
             return []  # after-sale problems are not automatic procurement requests
         if isinstance(event.data, dict) and any(k in event.data for k in ('tx_hash','payment_mandate','checkout_mandate')):

@@ -27,6 +27,7 @@ The MeshKit identity is an Ed25519 key of the app, separate from the agent's Mar
 import asyncio
 import functools
 import json
+import re
 import secrets
 import struct
 import threading
@@ -206,9 +207,10 @@ def app(root, mind, toolbox, Event, name="agent", key=None):
     page_seen = threading.Event()                  # the page has offered its tools: the agent's first run can start
     chat, chat_lock = [], threading.Lock()         # what the page shows: [{who, text, ts}]
 
-    def say(who, text, first=False):
+    def say(who, text, first=False, guest=None, dailymart=False):
         with chat_lock:
-            chat.append(dict({"who": who, "text": text, "ts": int(time.time())}, **({"first": True} if first else {})))
+            chat.append(dict({"who": who, "text": text, "ts": int(time.time()), "guest": guest,
+                              "dailymart": dailymart}, **({"first": True} if first else {})))
             del chat[:-200]
 
     page_polled, spoke = [0.0], [0.0]              # when the page last asked for the state; when the agent last spoke up
@@ -290,14 +292,21 @@ def app(root, mind, toolbox, Event, name="agent", key=None):
         if not text:
             return JSONResponse({"error": "text is required"}, status_code=400)
         user = str(b.get("user") or "guest")[:40]
-        say(user, text)
-        ev = mind.deliver(Event("human", f"a person in your app ({user})", text))
+        with chat_lock:
+            prior = [m for m in chat if m.get("guest") == user][-6:]
+        budget_reply = re.fullmatch(r"(?:₩\s*)?[\d,]+\s*(?:원|won|krw)?[.!]?|no limit|제한\s*없음", text, re.I)
+        dailymart = bool(re.search(r"daily\s*mart|데일리\s*마트", text, re.I) or
+                         (budget_reply and prior and prior[-1]["dailymart"]))
+        history = [{"who": m["who"], "text": m["text"][:300]} for m in prior]
+        say(user, text, guest=user, dailymart=dailymart)
+        ev = mind.deliver(Event("human", f"a person in your app ({user})", text,
+                                data={"app_target": "DailyMart"} if dailymart else None, history=history))
         await asyncio.to_thread(ev.done.wait, CHAT_WAIT)
         if ev.answer is None:
             ev.done.set()
             say("agent", "(the agent is busy; ask again)")
             return JSONResponse({"reply": None})
-        say("agent", ev.answer.get("reply") or "")
+        say("agent", ev.answer.get("reply") or "", guest=user, dailymart=dailymart)
         return JSONResponse(ev.answer)
 
     async def get_state(_req):

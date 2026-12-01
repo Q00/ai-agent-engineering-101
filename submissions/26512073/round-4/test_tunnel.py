@@ -72,6 +72,36 @@ class TunnelTests(unittest.TestCase):
                 mk.open_tunnel(9999)
         stop.assert_called_once_with(live)
 
+    def test_phone_health_recognizes_the_protected_app(self):
+        for code, body, expected in [(401, b'{"error":"this app needs its access code"}', True),
+                                     (401, b'Tunnel not found', False), (502, b'offline', False)]:
+            error = kit.urllib.error.HTTPError('https://example.test', code, '', {}, io.BytesIO(body))
+            with patch.object(kit.urllib.request, 'urlopen', side_effect=error):
+                self.assertEqual(kit.phone_app_reachable('https://example.test'), expected)
+
+    def test_phone_budget_reply_keeps_its_own_conversation(self):
+        import miniapp
+        from unittest.mock import AsyncMock
+        from sourcing_queue import SourcingQueue
+
+        events = []
+        def deliver(event):
+            events.append(event)
+            event.answer = {'reply': 'What is your budget?'}
+            event.done.set()
+            return event
+
+        mind = types.SimpleNamespace(app_tools={}, deliver=deliver)
+        app = miniapp.app(self.root, mind, types.SimpleNamespace(tools={}), kit.Event)
+        post = next(route.endpoint for route in app.routes if route.path == '/api/chat')
+        for user, text in [('phone', 'Buy tissues from DailyMart'), ('laptop', 'Sneakers'), ('phone', '10,000원')]:
+            asyncio.run(post(types.SimpleNamespace(json=AsyncMock(return_value={'user': user, 'text': text}))))
+        self.assertEqual(events[-1].history[0]['text'], 'Buy tissues from DailyMart')
+        self.assertEqual(len(events[-1].history), 2)
+        self.assertEqual(events[-1].data, {'app_target': 'DailyMart'})
+        self.assertIsNone(events[1].data)
+        self.assertEqual(SourcingQueue(self.root).capture(events[-1]), [])
+
     def test_served_card_fills_empty_skills_without_changing_saved_card(self):
         path = self.root/'card.json'
         path.write_text('{"skills": []}', encoding='utf-8')

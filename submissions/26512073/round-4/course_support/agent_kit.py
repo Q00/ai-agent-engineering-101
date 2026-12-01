@@ -1288,10 +1288,18 @@ def cmd_run(a):
             if a.app_host not in ("127.0.0.1", "localhost"):
                 links += [f"http://{ip}:{a.app}/" for ip in ctx["deny_hosts"] if ip.count(".") == 3]
             if a.app_tunnel:
-                atp, aurl = mk.open_tunnel(a.app)
-                app_procs.append(atp)
-                ctx["deny_hosts"] = ctx["deny_hosts"] + [aurl.split("//", 1)[1]]
-                links.append(aurl + "/")
+                def open_phone_tunnel():
+                    proc, url = mk.open_tunnel(a.app)
+                    app_procs.append(proc)
+                    ctx["deny_hosts"].append(urllib.parse.urlsplit(url).hostname)
+                    return url
+
+                aurl = None
+                try:
+                    aurl = open_phone_tunnel()
+                    links.append(aurl + "/")
+                except (RuntimeError, OSError) as error:
+                    log(f"[app] phone tunnel unavailable; will retry: {error}")
             log(f"[app] the mini app is up on port {a.app}" + (", behind its access code" if key else ""))
             for u in links:                             # printed, never logged: the log is readable by the agent's tools
                 print(f"[app] open {u}" + (f"?k={key}" if key else ""), flush=True)
@@ -1308,10 +1316,24 @@ def cmd_run(a):
             threading.Thread(target=activity_watch.loop, daemon=True).start()
             log(f'[watch] reading stock/forum every {activity_watch.interval}s; unchanged results do not call the model')
         threading.Thread(target=mind.loop, daemon=True).start()
-        misses, n = 0, 0
+        misses, phone_misses, n = 0, 0, 0
         while True:
             time.sleep(60)
             n += 1
+            if a.app and a.app_tunnel:
+                phone_misses = 0 if aurl and phone_app_reachable(aurl) else phone_misses + 1
+                if phone_misses >= 3:
+                    for proc in app_procs:
+                        mk.stop(proc)
+                    app_procs.clear()
+                    aurl = None
+                    phone_misses = 0
+                    try:
+                        aurl = open_phone_tunnel()
+                        log("[app] replacement phone link printed in the terminal")
+                        print(f"[app] open {aurl}/?k={key}", flush=True)
+                    except (RuntimeError, OSError) as error:
+                        log(f"[app] phone tunnel unavailable; will retry: {error}")
             if public[0]:
                 misses = 0 if mk.card_ok(public[0]) else misses + 1
                 if misses >= 3 and a.tunnel:
@@ -1345,6 +1367,18 @@ def cmd_run(a):
             activity_watch.stop.set()
         for p in procs + app_procs:
             mk.stop(p)
+
+
+def phone_app_reachable(url):
+    """The protected state endpoint identifies the mini app without sending its key."""
+    try:
+        with urllib.request.urlopen(url + "/api/state", timeout=5):
+            return False
+    except urllib.error.HTTPError as error:
+        with error:
+            return error.code == 401 and b'this app needs its access code' in error.read(512)
+    except OSError:
+        return False
 
 
 def local_addresses():
