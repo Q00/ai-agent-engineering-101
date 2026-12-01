@@ -540,6 +540,16 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         ex_spent = expansion_spent(root, ex)
     ex_over = bool(ex) and ex_spent >= float(ex.get("budget", 0)) and now < float(ex.get("since", 0)) + float(ex.get("hours", 6)) * 3600
     bo_off = boost_off(root, st.get("boost") or {}, now)   # owner 11-29 20:00 (SHELF-8V3): the +25% targets stop on their own
+    # 12-01 09:18 (diagnosis, STOCK-20 '1. 시험하고'): shelf units went 28 -> 21. Water and coffee got no line ('over this window's
+    # limit': the window's 75,000 went to the lines before them) and 둥굴레·rice got one unit a window from the 8-quote limit. While
+    # the test runs and its money guards hold, its SKUs take one line of up to line_max units, paid from the test's own 70,000
+    # (spent + planned at the dearest cap), not from the window's money. qty 3, not the whole gap: a quote with one C unit is
+    # refused whole, and with these SKUs' C share (~30%) expected units a quote are 0.7 (1), 1.0 (2), 1.05 (3), 0.98 (4).
+    ex_live = set()
+    if ex and not ex_over and now < float(ex.get("since", 0)) + float(ex.get("hours", 6)) * 3600 \
+            and not boost_off(root, {"stop_spend_ratio": ex.get("stop_spend_ratio", 1.0), "revert_cash": ex.get("revert_cash", -50000)}, now):
+        ex_live = set(ex.get("base") or {})
+    ex_room, ex_planned, ex_line = float(ex.get("budget", 0)) - ex_spent, 0, int(ex.get("line_max", 3))
     if focus: cap_window = int(st.get("max_per_window", 100000))
     # 11-30 09:54: 새청무 5kg (the market's best seller) got no line, 'over this window's limit': the window's money went down the
     # policy's list order and ran out before it, and three earlier lines were cut by the quote limit anyway. The money goes to the
@@ -578,11 +588,11 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         # 11-28 14:50 (owner): the rule 'an SKU with 2 unsold long-dated C units is not bought' (11-27) is lifted. It was there
         # because part of every draw landed at C; since supply reads the quote's grade no C unit is bought (0 of 14), and it
         # kept rice at no A/B unit for a day beside 6 C units nobody took while the market sold rice B five times in six hours.
-        n = min(4, target - max(0, have.get(sku, 0)))
+        n = min(ex_line if sku in ex_live else 4, target - max(0, have.get(sku, 0)))
         expect = int(mine["cost_sum"] / mine["cost_qty"]) if mine.get("cost_qty") else int((t.get("list_price") or 0) * 0.55)
         if n <= 0:
             skipped[sku] = f'focus: {have.get(sku, 0)} A/B on the shelf covers the target {target}'; continue
-        if total + expect * n > cap_window:
+        if sku not in ex_live and total + expect * n > cap_window:
             skipped[sku] = "focus: over this window's limit"; continue
         # The quote's price tells the grade before we pay (11-28, 48 units bought with their grade logged): against the list
         # price C cost 0.26-0.44, B 0.43-0.53, and the quotes our cap refused stood at 0.52-0.60. A cap alone kept the cheap
@@ -598,7 +608,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         if not bands:
             skipped[sku] = "focus: no unit price at which a B or an A unit of it pays at the market's price now"; continue
         expect = int(lpz * 0.50)
-        total += expect * n
+        if sku not in ex_live: total += expect * n
         # 11-28 09:50: the quote itself lists each unit's grade (diagnosis, market server quote_view); the tool reads it and
         # the bands stay as the fallback if a quote comes without grades. caps: the dearest unit price that still pays at
         # that grade's market price. No spare try: the market answers the same sku and qty with the same quote for 120 s,
@@ -612,8 +622,14 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         out_of_stock = have.get(sku, 0) <= 0
         if out_of_stock and st.get("stockout_cap_share_b"):
             caps = dict(caps, B=int(float(st["stockout_cap_share_b"]) * bnet - GAS_SHARE))
-        for i in range(n):
-            items.append({"sku": sku, "name": t["name"], "qty": 1, "want": n, "bands": bands, "caps": caps, "max_unit_cost": max(caps.values()),
+        if sku in ex_live:
+            hi = max(caps.values())
+            n = min(n, int((ex_room - ex_planned) // hi)) if hi > 0 else 0
+            if n <= 0:
+                skipped[sku] = f'STOCK-20 budget: {int(ex_spent)} spent + {int(ex_planned)} planned of {ex["budget"]}'; continue
+            ex_planned += hi * n
+        for i in range(1 if sku in ex_live else n):
+            items.append({"sku": sku, "name": t["name"], "qty": n if sku in ex_live else 1, "want": n, "bands": bands, "caps": caps, "max_unit_cost": max(caps.values()),
                           # 11-29: with none on the shelf a B unit with 2 hours of B life is taken (eggs sold 7 in 3 hours: one goes in about
                           # 25 minutes); with some on the shelf it must have 4. Eggs stood at zero after two B quotes with 3 hours were passed over.
                           "min_b_hours": 2 if out_of_stock else 4,
@@ -796,7 +812,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     return {"generated_at": int(now), "valid_seconds": 2400, "by": "HQ marketing rule (no model)",
             "focus": focus, "judgment": judgment, "skipped": {**{k: f'{str((catalog or {}).get(k, {}).get("name"))[:18]}: ' + ("not a focus SKU: the shelf is sold, nothing new is bought" if focus else "not in the six-hour market sales sheet") for k in (sold_out | set(selling))
                              if k not in skipped and all(i["sku"] != k for i in items)}, **{k: v for k, v in skipped.items() if all(i["sku"] != k for i in items)}},
-            "max_total_credits": cap_window, "revenue_6h": int(rev6), "bought_6h": int(bought6), "spend_ratio": spend_ratio, "cash_round": int(cash_round),
+            "max_total_credits": cap_window + int(ex_planned), "stock20_planned": int(ex_planned), "revenue_6h": int(rev6), "bought_6h": int(bought6), "spend_ratio": spend_ratio, "cash_round": int(cash_round),
             "core": sorted(core), "projection": {"market_trend": round(trend, 2), "demand_in_6h": int(potential), "may_spend_6h": int(spend_ratio * potential),
                            "already_spent_6h": int(bought6), "this_plan": int(total), "shelf_can_bring_6h": int(servable), "cash_round_in_6h": int(cash_round + servable - total)}, "max_stock_cost": int(st.get("max_stock_cost", 600000)),
             "gap_seconds": 11, "held_by_ledger": sorted(held), "event_within_2h": bool(event), "depth": depth, "event_extra": extra,
