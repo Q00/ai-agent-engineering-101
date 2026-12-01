@@ -356,6 +356,7 @@ def status_data():
         "nudges": [{"ts": e.get("ts", 0), "why": e.get("why", ""), "text": str(e.get("text") or "").strip(),
                     "reply": str(e.get("reply") or "").strip()} for e in jsonl("nudges.jsonl", 5)[::-1]],
         "structure": structure_data(now, desk),
+        "ops": ops_data(now),
     }
 
 
@@ -407,6 +408,109 @@ def structure_data(now, desk):
             groups.append({"role": name, "tools": rows})
     return {"clerk": {"name": clerk["name"], "ver": clerk["ver"]} if clerk else None, "clerk_mode": mode, "desk": desk,
             "actions24": sum(used.values()), "count": len(tools), "groups": groups}
+
+
+# 돌아가는 것 (12/01, owner: "what runs when and how is not on the board, so I decide on your word alone"): the Hermes
+# jobs for this round with their period and kind, every 30-minute check of the last 24 h with whether it woke the model
+# and why (the gate's own record), and the check's prompt tokens per run and per day. Read-only from ~/.hermes; only
+# names, periods, states and counts go out (no prompt text). Numbers are as recorded; the page adds no reading of them.
+HERMES = Path.home() / ".hermes"
+CHECK_JOB = "b2ca08a4fc22"            # Round 4 점검 (0,30 * * * *)
+GATE_FROM = 1796034240                # 11/30 19:24 KST: the gate went in (Hermes, 11/30 19시 지시)
+BEFORE_FROM = 1795964400              # 11/30 00:00 KST: "before" is the same day up to the gate, as Hermes compared
+REASON_TAGS = "①②③④⑤⑥⑦⑧"
+
+
+def ops_jsonl(path, since=0):
+    rows = []
+    try:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                try:
+                    r = json.loads(line)
+                except ValueError:
+                    continue
+                ts = r.get("ts")
+                try:
+                    ts = float(ts)
+                except (TypeError, ValueError):
+                    try:
+                        ts = datetime.fromisoformat(str(ts).replace("Z", "+00:00")).timestamp()
+                    except ValueError:
+                        continue
+                if ts >= since:
+                    r["ts"] = ts
+                    rows.append(r)
+    except OSError:
+        pass
+    return rows
+
+
+def ops_data(now):
+    try:
+        jobs = json.loads((HERMES / "cron" / "jobs.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        jobs = []
+    if isinstance(jobs, dict):
+        jobs = jobs.get("jobs", jobs)
+    if isinstance(jobs, dict):
+        jobs = list(jobs.values())
+
+    def stamp(v):
+        if not v:
+            return None
+        try:
+            return float(v)
+        except (TypeError, ValueError):
+            try:
+                return datetime.fromisoformat(str(v)).timestamp()
+            except ValueError:
+                return None
+    out_jobs, off = [], 0
+    for j in jobs:
+        if not str(j.get("name", "")).startswith("Round 4"):
+            continue
+        sched = j.get("schedule") or {}
+        if not j.get("enabled") or sched.get("kind") == "once":
+            off += 1
+            continue
+        mode = "스크립트" if j.get("no_agent") else ("게이트 → 모델" if j.get("script") else "모델")
+        out_jobs.append({"name": str(j.get("name"))[len("Round 4 "):] or j.get("name"), "every": sched.get("display", ""),
+                         "mode": mode, "last": stamp(j.get("last_run_at")), "status": j.get("last_status") or "",
+                         "streak": int(j.get("failure_streak") or 0)})
+
+    gate = []
+    for r in ops_jsonl(HERMES / "state" / "round4_check_gate.jsonl", now - 86400):
+        reasons = [str(x) for x in (r.get("reasons") or [])]
+        tags = sorted({x[0] for x in reasons if x[:1] in REASON_TAGS})
+        forge_only = bool(reasons) and all(x.startswith("④ forge") for x in reasons)
+        gate.append({"ts": int(float(r.get("ts") or 0)), "slot": r.get("slot", ""), "wake": bool(r.get("wake")),
+                     "hour": bool(r.get("top_of_hour")), "tags": tags, "forge_only": forge_only,
+                     "reasons": [clip(x, 200) for x in reasons]})
+    counts = {t: sum(t in g["tags"] for g in gate if not g["hour"]) for t in "①②③④"}
+    gated = [g for g in gate if not g["hour"]]
+
+    runs = [r for r in ops_jsonl(HERMES / "cron" / "usage_audit.jsonl") if r.get("job_id") == CHECK_JOB]
+    for g in gate:
+        hit = min(runs, key=lambda r: abs(float(r["ts"]) - g["ts"]), default=None)
+        g["tokens"] = int(hit.get("prompt_tokens") or 0) if hit and abs(float(hit["ts"]) - g["ts"]) < 900 and g["wake"] else 0
+    kst = timezone(timedelta(hours=9))
+    days = defaultdict(lambda: [0, 0])
+    for r in runs:
+        if float(r["ts"]) >= now - 7 * 86400:
+            k = datetime.fromtimestamp(float(r["ts"]), kst).strftime("%m/%d")
+            days[k][0] += 1
+            days[k][1] += int(r.get("prompt_tokens") or 0)
+    before = [int(r.get("prompt_tokens") or 0) for r in runs if BEFORE_FROM <= float(r["ts"]) < GATE_FROM]
+    after = [int(r.get("prompt_tokens") or 0) for r in runs if float(r["ts"]) >= GATE_FROM]
+    today = datetime.fromtimestamp(now, kst).strftime("%m/%d")
+    return {"jobs": out_jobs, "jobs_off": off, "gate": gate,
+            "wakes": sum(g["wake"] for g in gated), "skips": sum(not g["wake"] for g in gated),
+            "hours": sum(g["hour"] for g in gate), "counts": counts, "forge_only": sum(g["forge_only"] for g in gated),
+            "tok": {"before_avg": round(sum(before) / len(before)) if before else None, "before_n": len(before),
+                    "after_avg": round(sum(after) / len(after)) if after else None, "after_n": len(after),
+                    "today": days.get(today, [0, 0]), "gate_from": GATE_FROM, "before_from": BEFORE_FROM,
+                    "days": [{"d": k, "n": n, "sum": t} for k, (n, t) in sorted(days.items())]}}
 
 
 def page(in_app=False):

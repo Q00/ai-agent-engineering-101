@@ -567,3 +567,11 @@ html.js .role-cap{max-height:300px;overflow:hidden;-webkit-mask-image:linear-gra
 /* chat keyboard (KWCAG 6.1.1, 11/30): the talk and the focused message show where the keyboard is */
 #log:focus-visible{outline:2px solid var(--focus);outline-offset:4px;border-radius:12px}
 #log .bubble:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+/* 돌아가는 것 (12/01): the 30-minute check strip, grey = top of the hour (always the model), orange = woken by the gate, outline = skipped */
+.ops-strip{display:flex;flex-wrap:wrap;gap:3px;margin:12px 0 8px}
+.ops-cell{display:inline-block;width:12px;height:18px;border-radius:3px;border:1px solid var(--line-strong);box-sizing:border-box;vertical-align:-4px}
+.ops-cell.on{background:var(--chart);border-color:var(--chart)}
+.ops-cell.hr{background:var(--text-mute);border-color:var(--text-mute)}
+.ops-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--text-mute)}
+.ops-legend .ops-cell{margin-right:5px}
+.ops-bar{height:6px;margin-top:6px;border-radius:3px;background:var(--chart);min-width:2px}

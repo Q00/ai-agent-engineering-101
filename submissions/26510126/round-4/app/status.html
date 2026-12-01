@@ -14,7 +14,7 @@
 <meta name="description" content="thisjonghoon 가게의 지갑, 순위, 감시 경보와 에이전트 활동">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="/ui.css?v=38">
+<link rel="stylesheet" href="/ui.css?v=39">
 </head>
 <body class="screen">
 <header class="wide app-head" data-page="status"></header>
@@ -132,11 +132,66 @@ function structure(d) {
     + `<li><a class="flow-link" href="#tools-panel"><b>도구 ${s.count}개</b></a><small>역할별 목록은 아래 도구 칸</small></li></ol>`;
   const team = '<div class="sub" style="margin:14px 0 6px">바깥에서 돕는 쪽</div><div class="list">'
     + '<div><b>주인 jonghoon</b> · 앱 채팅으로 지시 (에이전트는 주인 말을 자기 도구보다 우선)</div>'
-    + '<div><b>Claude 조언팀</b> · 30분마다 기록 점검, 사실과 질문으로 넛지 (결정은 에이전트가)</div>'
+    + `<div><b>Hermes 감독</b> · 지시와 점검 (도는 작업 ${d.ops ? d.ops.jobs.length : '-'}개, 아래 돌아가는 것 칸)</div>`
     + '<div><b>감시</b> · 지갑·장부 대조와 경보 (watch_r4)</div></div>';
   return '<section class="panel g-st"><details class="struct" id="structure"><summary><h2 style="display:inline">가게 구조</h2>'
     + '<small class="preview"> 손님 문의가 어디로 가서 누가 답하는지</small></summary>'
     + `${flow}${team}</details></section>`;
+}
+
+// 돌아가는 것 (12/01, owner: "what runs when and how is not on the board"): the jobs with period and kind, every
+// 30-minute check of the last 24 h with whether it woke the model and why, and the check's prompt tokens. The numbers
+// are dashboard_r4.py's copy of Hermes's own records; nothing here reads them for the owner.
+const EVERY = {'every 1m': '1분마다', '*/2 * * * *': '2분마다', '0,30 * * * *': '매시 0·30분', '31 * * * *': '매시 31분',
+  '0,30 9-11,21 * * *': '9~11시·21시 0·30분'};
+const REASON = {'①': '지시 미결·기한', '②': 'sentinel·경보 새 출력', '③': '판매 통로 결함', '④': '새 문의·정산·forge·주인 채팅'};
+const man = n => n == null ? '-' : Math.round(n / 1e4).toLocaleString('en-US') + '만';
+function ops(d) {
+  const o = d.ops; if (!o) return '';
+  const s = d.structure, t = o.tok;
+  const shop = [
+    `<b>자동 응대</b> <span class="num">${esc(s.clerk ? s.clerk.name + ' v' + s.clerk.ver : '-')}</span><div class="sub">손님 메시지마다 · 코드</div>`,
+    `<b>에이전트</b> ${s.desk ? '시장 데스크' : '우리 중계'}<div class="sub">쉬지 않고 돎 · 모델 · 24시간 행동 <span class="num">${s.actions24}</span>번</div>`,
+    `<b>현황판</b> <span class="num">dashboard_r4</span><div class="sub"><span class="num">30</span>초마다 · 스크립트</div>`];
+  const jobs = o.jobs.map(j => `<b>${esc(j.name)}</b> <span class="tag">${esc(j.mode)}</span>`
+    + `<div class="sub">${numify(EVERY[j.every] || j.every)} · 마지막 ${j.last ? `<span class="num">${hm(j.last)}</span>` : '-'} ${j.status === 'ok' ? '정상' : esc(j.status)}`
+    + `${j.streak ? ` · <span class="down">연속 실패 <span class="num">${j.streak}</span></span>` : ''}</div>`);
+  const diff = t.before_avg && t.after_avg ? (t.after_avg - t.before_avg) / t.before_avg * 100 : null;
+  const top = Math.max(1, ...t.days.map(x => x.sum / (x.n || 1)));
+  const days = t.days.map(x => `<span class="num">${esc(x.d)}</span> · ${numify(x.n + '회')} · 회당 ${numify(man(x.sum / (x.n || 1)))} · 합계 ${numify(man(x.sum))}`
+    + `<div class="ops-bar" style="width:${(x.sum / (x.n || 1) / top * 100).toFixed(1)}%" aria-hidden="true"></div>`);
+  return '<section class="panel g-ops"><h2>돌아가는 것</h2>'
+    + '<div class="sub" style="margin:4px 0 6px">가게 안</div>' + lst(shop)
+    + `<div class="sub" style="margin:14px 0 6px">Hermes 작업 <span class="num">${o.jobs.length}</span>개 (꺼짐·한 번만 <span class="num">${o.jobs_off}</span>개는 뺌)</div>` + lst(jobs, 'Hermes 작업 목록을 읽지 못했습니다.')
+    + '<div class="sub" style="margin:14px 0 6px">30분 점검 토큰 (입력, usage_audit 기록 그대로)</div><div class="kv">'
+    + `<div><span>바꾸기 전 회당</span><span>${man(t.before_avg)} · ${t.before_n}회</span></div>`
+    + `<div><span>바꾼 뒤 회당</span><span>${man(t.after_avg)} · ${t.after_n}회</span></div>`
+    + `<div><span>차이</span><span class="${diff > 0 ? 'down' : diff < 0 ? 'up' : ''}">${diff == null ? '-' : (diff > 0 ? '▲ +' : '▼ ') + diff.toFixed(1) + '%'}</span></div>`
+    + `<div><span>오늘</span><span>${man(t.today[1])} · ${t.today[0]}회</span></div></div>`
+    + `<div class="sub" style="margin:-8px 0 10px">바꾸기 전 = ${hm(t.before_from)} ~ ${hm(t.gate_from)}, 바꾼 뒤 = ${hm(t.gate_from)} 이후 (게이트 도입)</div>`
+    + lst(days) + '</section>';
+}
+function gate(d) {
+  const o = d.ops; if (!o || !o.gate.length) return '';
+  const cell = g => `<span class="ops-cell ${g.wake ? (g.hour ? 'hr' : 'on') : 'off'}"></span>`;
+  const rows = o.gate.slice().reverse().map((g, i) => {
+    const what = !g.wake ? '건너뜀' : g.hour ? '정시 정리' : '깨움 ' + g.tags.join('');
+    const head = `<span class="num">${esc(g.slot)}</span> · ${esc(what)}${g.tokens ? ` · ${numify(man(g.tokens))}` : ''}`;
+    const full = g.reasons.length ? g.reasons.map(esc).join('<br>') : (g.hour ? '매시 0분은 게이트 없이 늘 모델로 돕니다.' : '걸리는 조건이 없었습니다.');
+    return item('gate-' + g.ts, head, g.reasons.length ? esc(g.reasons.join(' / ')) : full, full);
+  });
+  const c = o.counts;
+  return '<section class="panel g-gate"><h2>30분 점검 회차 <small class="tcount">최근 24시간</small></h2>'
+    + `<div class="ops-strip" aria-hidden="true">${o.gate.map(cell).join('')}</div>`
+    + '<div class="ops-legend" aria-hidden="true"><span><span class="ops-cell hr"></span>정시(늘 모델)</span><span><span class="ops-cell on"></span>게이트가 깨움</span><span><span class="ops-cell off"></span>건너뜀</span></div>'
+    + '<div class="kv" style="margin-top:12px">'
+    + `<div><span>정시 정리</span><span>${o.hours}회</span></div>`
+    + `<div><span>게이트가 깨움</span><span>${o.wakes}회</span></div>`
+    + `<div><span>건너뜀</span><span>${o.skips}회</span></div>`
+    + Object.keys(REASON).map(k => `<div><span>${k} ${REASON[k]}</span><span>${c[k]}회</span></div>`).join('')
+    + `<div><span>forge만으로 깨움</span><span>${o.forge_only}회</span></div></div>`
+    + '<div class="sub" style="margin:-8px 0 10px">이유는 한 회차에 여럿일 수 있어 합이 깨운 횟수보다 큽니다. 정시 회차는 이유 집계에서 뺍니다.</div>'
+    + more('gate', rows, 5) + '</section>';
 }
 
 let data = null, lastAt = 0;
@@ -144,7 +199,7 @@ function draw(d) {
   const main = $('main');
   if (main.contains(document.activeElement) && document.activeElement !== main && lastAt) return;   // not under a finger
   const open = [...main.querySelectorAll('details[open]')].map(x => x.id);
-  main.innerHTML = `<div class="top">${hero(d)}${stats(d)}</div>${structure(d)}<div class="lower">${alerts(d)}${tools(d)}${moves(d)}</div>`;
+  main.innerHTML = `<div class="top">${hero(d)}${stats(d)}</div>${structure(d)}${ops(d)}${gate(d)}<div class="lower">${alerts(d)}${tools(d)}${moves(d)}</div>`;
   open.forEach(id => { const e = document.getElementById(id); if (e) e.open = true; });
   window.appShell?.updateBadge();
   main.dataset.ts = d.at;
