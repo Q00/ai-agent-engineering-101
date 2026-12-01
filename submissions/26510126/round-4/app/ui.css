@@ -574,9 +574,17 @@ html.js .role-cap{max-height:300px;overflow:hidden;-webkit-mask-image:linear-gra
 .ops-cell.hr{background:var(--text-mute);border-color:var(--text-mute)}
 .ops-legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:12px;color:var(--text-mute)}
 .ops-legend .ops-cell{margin-right:4px}
-.ops-bar{height:6px;margin-top:8px;border-radius:3px;background:var(--chart);min-width:2px}
 /* 12/01: the two panels fold like 가게 구조 (a one-line sum in the summary) and sit side by side from 900 px */
 .ops-pair{display:grid;gap:12px;margin-top:12px;min-width:0}
 .ops-pair>*{min-width:0}
 .ops-pair:empty{display:none}
 @media (min-width:900px){.ops-pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+/* 12/01 다듬기: 돌아가는 것 in the 재고·장부 parts. A day-row meter sits after the date; gate rows put the compact row inside details.move */
+.g-ops .day-tiles,.g-gate .day-tiles{margin-top:12px}
+.g-ops .stock-sec,.g-gate .stock-sec{margin:16px 0 0}
+.ops-meter{display:inline-block;width:96px;height:6px;margin-left:12px;border-radius:3px;background:var(--hover);vertical-align:2px;overflow:hidden}
+.ops-meter i{display:block;height:100%;background:var(--chart);border-radius:3px}
+.g-gate details.move .row-top{display:flex;align-items:center;gap:8px;min-width:0;padding-right:28px}
+.g-gate details.move .row-top .one-line{flex:1;min-width:0;font-size:14px;font-weight:400;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-gate details.move .row-top .time{flex:none;font-size:13px;color:var(--text)}
+.g-gate .shop-kv{margin-top:4px}
