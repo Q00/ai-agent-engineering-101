@@ -1,0 +1,102 @@
+
+== 1. 협상
+{
+  "agreed": true,
+  "item_id": "egg-20",
+  "item_name": "계란 20구",
+  "qty": 5,
+  "unit_price": 7000,
+  "total": 35000,
+  "turns": [
+    {
+      "who": "seller",
+      "says": "offer",
+      "unit_price": 7900
+    },
+    {
+      "who": "user",
+      "says": "counter",
+      "unit_price": 6500
+    },
+    {
+      "who": "seller",
+      "says": "offer",
+      "unit_price": 7600
+    },
+    {
+      "who": "user",
+      "says": "counter",
+      "unit_price": 6800
+    },
+    {
+      "who": "seller",
+      "says": "offer",
+      "unit_price": 7300
+    },
+    {
+      "who": "user",
+      "says": "counter",
+      "unit_price": 7100
+    },
+    {
+      "who": "seller",
+      "says": "offer",
+      "unit_price": 7000
+    },
+    {
+      "who": "user",
+      "says": "accept",
+      "unit_price": 7000
+    }
+  ]
+}
+
+== 2. 계약 wrapper
+{
+  "body": {
+    "schema": "meshkit.transaction-contract/v1",
+    "parties": {
+      "user": "user-ko-hyeongjun",
+      "seller": "salimchaeum"
+    },
+    "offer": {
+      "item_id": "egg-20",
+      "item_name": "계란 20구",
+      "qty": 5,
+      "unit_price": 7000,
+      "total": 35000,
+      "currency": "KRW-mock"
+    },
+    "negotiation_hash": "d8302214f0497d0cc2d49a0844b1c18b7897df5ef022e4ed72b6d647ebbbf535",
+    "created_at": 1796118648.8291981,
+    "contract_id": "c-199a47f21484a347"
+  },
+  "hash": "7bf96f30364502048d451ecacbc59c94f18e728b7c1cc896f6214416a04b2594",
+  "auth_tags": {
+    "user": "b820052594c37308eac49e5a88f84c7655acf70c89a351ce5e5d8abef23a3376",
+    "seller": "5fe824270712ed5ad2e8d2ffbc36d8794b773ea55c6d8a3e9e88bb9f8d1017b4",
+    "platform": "dda9f527fab397a306c88917869469f687bbbbd754aaba4f1d538da3a4d159fb"
+  }
+}
+
+[확인 필요] salimchaeum 에 35000원 결제할까요? (y/n) 
+== 3. 라우팅 판정
+{
+  "decision": "confirm",
+  "mandate": {
+    "user": "user-ko-hyeongjun",
+    "auto_limit": 20000,
+    "trusted": [
+      "salimchaeum"
+    ],
+    "blocked": [
+      "no-refund-mart"
+    ]
+  },
+  "human": {
+    "answer": "n",
+    "source": "stdin"
+  }
+}
+
+사람이 승인하지 않았다. 결제하지 않는다.

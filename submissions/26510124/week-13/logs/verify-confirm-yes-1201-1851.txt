@@ -1,0 +1,18 @@
+[PASS] 기록 사슬: seq가 이어지고 각 줄의 prev가 앞 줄의 해시와 같다  (8줄)
+[PASS] 협상 재생: 기록된 입력으로 다시 돌리면 같은 합의문이 나온다
+[PASS] 계약이 협상 바로 다음에 있고 스키마가 meshkit.transaction-contract/v1 이다
+[PASS] 계약 해시가 body에서 다시 계산한 값과 같다
+[PASS] 계약 인증 태그 셋(user, seller, platform)이 모두 맞다
+[PASS] 계약이 그 협상을 가리키고, 금액이 합의와 같다  (total=35000)
+[PASS] 라우팅 판정이 기록된 mandate로 다시 계산한 값과 같다  (confirm)
+[PASS] confirm 경로에 사람의 답이 남아 있다  ({"answer": "y", "source": "stdin"})
+[PASS] 상태 전이가 전부 허용된 전이다  (created -> paid -> settled)
+[PASS] 승인되지 않은 거래는 cancelled로 끝나고, 승인된 거래는 settled 또는 refunded로 끝난다  (settled)
+[PASS] 장부 묶음마다 항목 합이 0이다
+[PASS] 모든 항목이 이 계약의 contract_id를 txn으로 쓴다
+[PASS] 정산 항목이 user -금액, seller +(금액-수수료), platform +수수료 이다  ({"user": -35000, "seller": 33950, "platform": 1050})
+[PASS] 정산 이벤트: 스키마·인증 태그가 맞고 계약 ID·해시·금액이 계약과 같다
+[PASS] 환불이 없으면 장부 묶음과 이벤트가 하나씩이다
+[PASS] 세 계정 잔고의 합이 0이다  ({"user": -35000, "seller": 33950, "platform": 1050})
+
+OK: 16/16 통과

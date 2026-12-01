@@ -1,0 +1,138 @@
+
+== 1. 협상
+{
+  "agreed": true,
+  "item_id": "egg-20",
+  "item_name": "계란 20구",
+  "qty": 5,
+  "unit_price": 7000,
+  "total": 35000,
+  "turns": [
+    {
+      "who": "seller",
+      "says": "offer",
+      "unit_price": 7900
+    },
+    {
+      "who": "user",
+      "says": "counter",
+      "unit_price": 6500
+    },
+    {
+      "who": "seller",
+      "says": "offer",
+      "unit_price": 7600
+    },
+    {
+      "who": "user",
+      "says": "counter",
+      "unit_price": 6800
+    },
+    {
+      "who": "seller",
+      "says": "offer",
+      "unit_price": 7300
+    },
+    {
+      "who": "user",
+      "says": "counter",
+      "unit_price": 7100
+    },
+    {
+      "who": "seller",
+      "says": "offer",
+      "unit_price": 7000
+    },
+    {
+      "who": "user",
+      "says": "accept",
+      "unit_price": 7000
+    }
+  ]
+}
+
+== 2. 계약 wrapper
+{
+  "body": {
+    "schema": "meshkit.transaction-contract/v1",
+    "parties": {
+      "user": "user-ko-hyeongjun",
+      "seller": "salimchaeum"
+    },
+    "offer": {
+      "item_id": "egg-20",
+      "item_name": "계란 20구",
+      "qty": 5,
+      "unit_price": 7000,
+      "total": 35000,
+      "currency": "KRW-mock"
+    },
+    "negotiation_hash": "d8302214f0497d0cc2d49a0844b1c18b7897df5ef022e4ed72b6d647ebbbf535",
+    "created_at": 1796120749.010321,
+    "contract_id": "c-80acf203e6feaaab"
+  },
+  "hash": "29b19548c10b6ae95f2682a67080affca077626469e9409babc3e649de6bb735",
+  "auth_tags": {
+    "user": "9bebc9cd7fb8dbeb021b27661caeaf102699b707a71b74e5496bf25a45d63171",
+    "seller": "27e57af1dced82b517ade99dd70d6833ea55f6787e77bc9de28554c49579514c",
+    "platform": "64f1f9f1cded8bd4214e7094483029b71527b5afa5fb27927b2afcb66453b501"
+  }
+}
+
+[확인 필요] salimchaeum 에 35000원 결제할까요? (y/n) 
+== 3. 라우팅 판정
+{
+  "decision": "confirm",
+  "mandate": {
+    "user": "user-ko-hyeongjun",
+    "auto_limit": 20000,
+    "trusted": [
+      "salimchaeum"
+    ],
+    "blocked": [
+      "no-refund-mart"
+    ]
+  },
+  "human": {
+    "answer": "y",
+    "source": "stdin"
+  }
+}
+
+== 4. 장부 항목
+[
+  {
+    "txn": "c-80acf203e6feaaab",
+    "acct": "user",
+    "delta": -35000,
+    "ts": 1796120754.6756952
+  },
+  {
+    "txn": "c-80acf203e6feaaab",
+    "acct": "seller",
+    "delta": 33950,
+    "ts": 1796120754.675699
+  },
+  {
+    "txn": "c-80acf203e6feaaab",
+    "acct": "platform",
+    "delta": 1050,
+    "ts": 1796120754.675699
+  }
+]
+
+잔고  user=-35000  seller=33950  platform=1050  합=0
+
+== 5. 정산 이벤트
+{
+  "schema": "meshkit.transaction-event/v1",
+  "event": "settled",
+  "contract_id": "c-80acf203e6feaaab",
+  "contract_hash": "29b19548c10b6ae95f2682a67080affca077626469e9409babc3e649de6bb735",
+  "amount": 35000,
+  "fee": 1050,
+  "settled_at": 1796120754.675701,
+  "platform_auth_tag": "edeb9862fd50fd809dfb5e7ca9f1474a8fa65dfac9196b8de9a3cafc21d7f4e7"
+}
+
+거래 기록: logs/trade-confirm-hand.jsonl  (최종 상태: settled)

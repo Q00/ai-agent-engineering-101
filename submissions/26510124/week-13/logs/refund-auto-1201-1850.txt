@@ -1,0 +1,43 @@
+환불 전
+
+잔고  user=-14000  seller=13580  platform=420  합=0
+
+== 환불로 덧붙인 장부 항목
+[
+  {
+    "txn": "c-32700ee4fb85ae92",
+    "acct": "user",
+    "delta": 14000,
+    "ts": 1796118649.004199
+  },
+  {
+    "txn": "c-32700ee4fb85ae92",
+    "acct": "seller",
+    "delta": -13580,
+    "ts": 1796118649.0042
+  },
+  {
+    "txn": "c-32700ee4fb85ae92",
+    "acct": "platform",
+    "delta": -420,
+    "ts": 1796118649.0042
+  }
+]
+
+== 환불 이벤트
+{
+  "schema": "meshkit.transaction-event/v1",
+  "event": "refunded",
+  "contract_id": "c-32700ee4fb85ae92",
+  "contract_hash": "3aa02d3a517d69d29b5ea448817e2082994a29e7ed8846c04a96f17bd46f82c0",
+  "amount": 14000,
+  "fee": 420,
+  "refunded_at": 1796118649.004201,
+  "platform_auth_tag": "bdbebe66180238a4b27f2ac4ce60c858b4e765345123a889c552f78173f895b7"
+}
+
+환불 후
+
+잔고  user=0  seller=0  platform=0  합=0
+검산: 환불 후 user 0 == 거래 전 0, seller 0 == 거래 전 0, 장부 항목 6개(원 결제 3개 그대로) -> 일치
+최종 상태: refunded
