@@ -13,7 +13,7 @@ def min_price(u, n):
     return math.ceil((c * 1.1 + 210) / 0.99)
 
 
-def run(a, k):
+def auto(a, k):
     sf = 'test_state.json' if k.testing else 'handler_state.json'
     try:
         res = json.load(open(sf, encoding='utf-8')).get('reserved') or {}
@@ -43,7 +43,12 @@ def run(a, k):
     if low:
         step = 1000 if low >= 1000 else 100
         desc += f'임박 특가 {low // step * step:,}원대부터. '
-    desc = (desc + '등급·소비기한 정직 표기.')[:300]
+    return (desc + '등급·소비기한 정직 표기.')[:300]
+
+
+def run(a, k):
+    t = str(a.get('text') or '').strip()
+    desc = t[:300] if t else auto(a, k)
     path = 'test_card.json' if k.testing else 'card.json'
     try:
         with open(path, 'w', encoding='utf-8') as f:
