@@ -1818,6 +1818,109 @@
      "보증은 구매 후"
     ]
    }
+  },
+  {
+   "id": "notice-restock-line",
+   "note": "12-01 사장님 네, 넣어: 직전 게시에 A·B가 없던 품목이 들어오면 품목 목록 다음 240자 안에 다시 들어옴 한 줄",
+   "op": "shelf",
+   "records": {
+    "last_post_record": {
+     "lots": [
+      {
+       "sku": "Gab7c8b3d",
+       "name": "한계란 20구"
+      }
+     ],
+     "ab_skus": [
+      "G02f9f99c",
+      "G0467ce40",
+      "G5e1cf31d",
+      "G65142db1",
+      "Gab7c8b3d"
+     ],
+     "noticed": []
+    }
+   },
+   "expect": {
+    "head_has": [
+     "[아마-ZONE]"
+    ],
+    "head240_has": [
+     "다시 들어옴: 취나물"
+    ],
+    "head240_not": [
+     "품절:"
+    ]
+   }
+  },
+  {
+   "id": "notice-soldout-line",
+   "note": "직전 게시 첫 품목이 지금 0개면 품절 한 줄과 대안",
+   "op": "shelf",
+   "records": {
+    "last_post_record": {
+     "lots": [
+      {
+       "sku": "G08f8a849",
+       "name": "독도사랑 새청무 쌀 5kg"
+      }
+     ],
+     "ab_skus": [
+      "G02f9f99c",
+      "G0467ce40",
+      "G159be1f8",
+      "G5e1cf31d",
+      "G65142db1",
+      "Gab7c8b3d",
+      "G08f8a849"
+     ],
+     "noticed": []
+    }
+   },
+   "expect": {
+    "head_has": [
+     "[아마-ZONE]"
+    ],
+    "head240_has": [
+     "품절: 새청무쌀5kg 지금 0개 · 살 수 있는 것:"
+    ],
+    "head240_not": [
+     "다시 들어옴:"
+    ]
+   }
+  },
+  {
+   "id": "notice-none",
+   "note": "바뀐 것이 없으면 알림 줄 없음",
+   "op": "shelf",
+   "records": {
+    "last_post_record": {
+     "lots": [
+      {
+       "sku": "Gab7c8b3d",
+       "name": "한계란 20구"
+      }
+     ],
+     "ab_skus": [
+      "G02f9f99c",
+      "G0467ce40",
+      "G159be1f8",
+      "G5e1cf31d",
+      "G65142db1",
+      "Gab7c8b3d"
+     ],
+     "noticed": []
+    }
+   },
+   "expect": {
+    "head_has": [
+     "[아마-ZONE]"
+    ],
+    "head240_not": [
+     "품절:",
+     "다시 들어옴:"
+    ]
+   }
   }
  ],
  "seed": {
