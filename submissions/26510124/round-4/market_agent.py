@@ -237,6 +237,7 @@ class MarketMind(kit.Mind):
                     advised_price=mine['price'] if mine else None,
                     advised_minutes_ago=round((now-mine['at'])/60) if mine else None)
             except (KeyError, ValueError, TypeError): continue   # A unit we cannot price is not offered for repricing.
+        if data.get('units') and not terms: return {'status': 'waiting_for_priceable_stock'}   # stale grade stamps; next observation
         state['calls'] = [t for t in state.get('calls', []) if 0 <= now-t < 3600]
         if len(state['calls']) >= 12: return {'status': 'retry_limit'}
         state['calls'].append(now)

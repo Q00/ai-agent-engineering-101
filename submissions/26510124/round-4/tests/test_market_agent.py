@@ -182,6 +182,12 @@ class StockAnalystTests(unittest.TestCase):
         state = read_json(self.stock_agent.state_path(self.root))
         outcome = record(self.data, raw(), state, {'u1': {'price_floor': 9800}}, NOW+1800, {})['earlier_decisions_and_results']
         self.assertEqual({o['sku']: o['result'] for o in outcome}, {'rice': 'still unsold', 'tofu': 'sold at 6000 after 15 min'})
+        # Units held but none priceable yet (stale grade stamps after a start): wait, do not call it "no stock".
+        from unittest.mock import patch
+        save(self.stock_agent.state_path(self.root), dict(state, next_at=0)); self.me.model = FakeModel()
+        with patch('strategy.runtime.inventory_seller_terms', side_effect=ValueError('grade observation exceeds 60s')):
+            self.assertEqual(self.run_once()['status'], 'waiting_for_priceable_stock')
+        self.assertEqual(read_json(self.stock_agent.state_path(self.root))['next_at'], 0, 'the round is not spent')
         self.data['purchase_reconciliation'] = None; self.me.model = FakeModel()
         save(self.stock_agent.state_path(self.root), dict(state, next_at=0))
         self.assertEqual(self.run_once()['status'], 'waiting_for_reconciled_observation')

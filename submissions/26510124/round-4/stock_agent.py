@@ -147,6 +147,10 @@ class StockMind(kit.Mind):
                 terms[unit['id']] = dict(row, ordinary_price=row.get('opening_price', row['price_floor']),
                                          current_price=mine['price'] if mine else row.get('opening_price', row['price_floor']))
             except (KeyError, ValueError, TypeError): continue
+        if data.get('units') and not terms:
+            # Right after a start the grade stamps are too old for seller terms (21:28 on 2026-12-01: three units
+            # held, "no stock" answered). Wait for the next observation instead of spending this round.
+            return {'status': 'waiting_for_priceable_stock'}
         proposed = {uid: row for uid, row in (offer or {}).get('prices', {}).items() if uid in terms} if fresh else {}
         state['calls'] = [t for t in state.get('calls', []) if 0 <= now-t < 3600]
         if len(state['calls']) >= 20: return {'status': 'retry_limit'}
