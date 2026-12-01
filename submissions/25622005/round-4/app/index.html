@@ -60,7 +60,7 @@ header{display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-are
   border-bottom:2px solid transparent;transition:color .12s,border-color .12s}
 .tab.active{color:var(--text);border-bottom-color:var(--accent)}
 
-.pane{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px}
+.pane{min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px calc(36px + env(safe-area-inset-bottom))}
 .pane[hidden]{display:none!important}
 
 /* Chat */
