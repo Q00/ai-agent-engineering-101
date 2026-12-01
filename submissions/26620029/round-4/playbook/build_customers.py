@@ -1,6 +1,6 @@
 # Builds state/customers.json: one entry per customer from three sources (12-01 user: personalise from purchases,
 # forum posts and chats). Run inside the market-r4 image with the round-4 folder mounted at /r:
-#   docker run --rm -v <round-4>:/r -v <this>:/b.py:ro --entrypoint python market-r4:1 /b.py
+#   docker run --rm --user 1001:1002 -v <round-4>:/r -v <this>:/b.py:ro --entrypoint python market-r4:1 /b.py   (same user as the agent, or the handler cannot write the file)
 # Sources: public ledger settles at our shop (what they bought), state/handler_log.jsonl (what they asked, said no to,
 # and how they shop), forum posts that name our shop (what they said about us). No secrets are read.
 import collections, json, re, time, pathlib, httpx
