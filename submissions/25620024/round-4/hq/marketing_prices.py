@@ -471,6 +471,15 @@ def window_left(cap, spent_window, credits):
 assert window_left(75000, 70000, 5000) and not window_left(75000, 70001, 5000)   # real spend reaching 75,000: the rest is not bought
 
 
+def low_floors(inv, was_low, hi=150000, lo=140000):
+    """12-01 19:3x (diagnosis): over hi of stock at cost the raised A floors go back to floor_low; back up only under lo."""
+    if inv is None: return was_low
+    return True if inv > hi else False if inv < lo else was_low
+
+
+assert low_floors(161892, False) and low_floors(145000, True) and not low_floors(139000, True) and not low_floors(145000, False)
+
+
 def money_stop(items, cash_why):
     """The round's cash under its line (median of 70 minutes, the boost guard's number) stops every line, the A floor too
     (diagnosis 12-01: the tiers' cut must not come before the cash stop). No metrics is not a stop: the window would starve."""
@@ -510,6 +519,16 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     rev6 = bought6 = cash_round = potential = servable = 0
     spend_ratio, rate, avg_net, c_units, c_long, expired6 = 1.0, {}, {}, {}, {}, {}
     tiers = st.get("tiers") or {}
+    try:                                                  # 19:3x: the raised A floors yield while the shelf's cost is over 150,000
+        fs_p = root / "hq" / "floor_state.json"
+        was = json.loads(fs_p.read_text(encoding="utf-8")).get("low", False) if fs_p.exists() else False
+        inv_last = (json.loads((root / "hq" / "metrics.jsonl").read_text(encoding="utf-8").splitlines()[-1]).get("h6") or {}).get("inv_cost")
+        low = low_floors(inv_last, was)
+        if low != was or not fs_p.exists(): fs_p.write_text(json.dumps({"low": low, "inv": inv_last, "ts": int(now)}), encoding="utf-8")
+        if low and (tiers.get("A") or {}).get("floor_low"):
+            tiers = dict(tiers, A=dict(tiers["A"], floor=dict(tiers["A"].get("floor") or {}, **tiers["A"]["floor_low"])))
+    except (OSError, ValueError, IndexError):
+        pass
     # 12-01 13:3x: caps from the market's 24-hour settles (hq/market_state.json sales), held hour to hour in hq/caps_state.json;
     # the window's money counted at what we really paid (24-hour median of our own unit prices), the market's B median x 0.9 else
     med24, n24, paid24 = {}, {}, {}
