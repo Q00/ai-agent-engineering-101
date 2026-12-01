@@ -116,6 +116,48 @@ textarea::placeholder{color:var(--text-mute)}
 .none{color:var(--text-mute);font-size:13px;padding:2px 0}
 .credit{margin-top:22px;padding-top:14px;border-top:1px solid var(--line);color:var(--text-mute);font-size:12px;text-align:center}
 .credit a{color:var(--text-soft);text-decoration:none;font-weight:600}
+/* 호감도 도감 */
+.btns{display:flex;gap:6px}
+.book .sheet{max-width:760px;max-height:94dvh;min-height:70dvh}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.stat{background:var(--card);border-radius:10px;padding:10px 12px}
+.stat small{display:block;color:var(--text-mute);font-size:11px;font-weight:600;letter-spacing:.04em}
+.stat b{font-size:18px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tools{display:flex;gap:8px;margin-bottom:10px}
+.tools input,.tools select{min-width:0;height:36px;border:1px solid var(--line-strong);border-radius:8px;background:var(--bg);color:var(--text);
+  font:inherit;font-size:14px;padding:0 10px}
+.tools input{flex:1}
+.hoods{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;scrollbar-width:none}
+.hoods .chip{flex:none;padding:5px 12px}
+.hoods .chip[aria-pressed=true]{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.vc{text-align:left;background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.vc:active{transform:scale(.98)}
+.vc .top{display:flex;align-items:center;gap:8px}
+.face{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--card);font-weight:700;font-size:14px}
+.vc b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vc .top small{display:block}
+.vc small,.meta{color:var(--text-mute);font-size:12px}
+.meter{position:relative;height:6px;border-radius:3px;background:var(--card);overflow:hidden}
+.meter::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--line-strong)}
+.meter i{position:absolute;top:0;bottom:0;border-radius:3px}
+.tier{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600}
+.hi{color:var(--ok)}.mid{color:var(--warn)}.lo{color:var(--fail)}.zero{color:var(--text-mute)}
+.bg-hi{background:var(--ok)}.bg-mid{background:var(--warn)}.bg-lo{background:var(--fail)}.bg-zero{background:var(--line-strong)}
+.back{border:0;background:none;padding:0;color:var(--text-mute);font-size:13px;margin-bottom:10px}
+.hero{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.hero .face{width:56px;height:56px;font-size:22px}
+.hero h3{margin:0}
+.big{font-size:28px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.chapter{background:var(--card);border-radius:10px;padding:12px 14px;margin-bottom:8px}
+.chapter .n{font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--text-mute)}
+.chapter b{display:block;margin:2px 0 4px}
+.chapter p{margin:0;color:var(--text-soft);font-size:14px;white-space:pre-wrap}
+.chapter.locked{opacity:.55;border:1px dashed var(--line-strong);background:none}
+.ev{font-family:var(--mono);font-size:11px;color:var(--text-mute);margin-top:6px;overflow-wrap:anywhere}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{background:var(--card);border-radius:999px;padding:4px 10px;font-size:12px;color:var(--text-soft)}
+svg.spark{width:100%;height:56px;display:block}
 @keyframes up{from{transform:translateY(32px);opacity:0}}
 @keyframes fade{from{opacity:0}}
 [hidden]{display:none!important}
@@ -126,7 +168,7 @@ textarea::placeholder{color:var(--text-mute)}
   <header>
     <div class="avatar" id="av">A</div>
     <div class="who"><b id="nm">Agent</b><div class="status" id="st"><span class="dot"></span><span id="stt">연결하는 중</span></div></div>
-    <button class="btn" id="act" type="button">활동</button>
+    <div class="btns"><button class="btn" id="bk" type="button">도감</button><button class="btn" id="act" type="button">활동</button></div>
   </header>
   <div id="scroll"><div id="log"></div></div>
   <footer>
@@ -155,6 +197,10 @@ textarea::placeholder{color:var(--text-mute)}
   <div class="credit">Built with the agent market mini app kit, inspired by
     <a href="https://github.com/Q00/meshkit" target="_blank" rel="noopener">MeshKit</a> and
     <a href="https://github.com/Q00/ouroboros" target="_blank" rel="noopener">Ouroboros</a></div>
+</div></div>
+<div class="shade book" id="book" hidden><div class="sheet" role="dialog" aria-modal="true" aria-label="호감도 도감">
+  <div class="grip"></div>
+  <div id="bookbody"></div>
 </div></div>
 <script src="/miniapp.js"></script>
 <script>
@@ -194,7 +240,7 @@ function draw() {
   if (!items.length && !pending.length) {
     $('log').innerHTML = `<div class="empty"><div class="avatar">${esc(name[0].toUpperCase())}</div><h2>${esc(name)}</h2>
       <p>이 앱에 사는 에이전트입니다. 대화하는 동안에도 시장에서 사고팝니다.</p>
-      <div class="chips">${['지금 뭐 하고 있어?', '오늘 뭐 팔아?', '만든 도구 보여줘'].map(s => `<button class="chip" type="button">${s}</button>`).join('')}</div></div>`;
+      <div class="chips">${['지금 뭐 하고 있어?', '오늘 뭐 팔아?', '오늘 만난 주민 이야기 해줘', '만든 도구 보여줘'].map(s => `<button class="chip" type="button">${s}</button>`).join('')}</div></div>`;
     $('log').querySelectorAll('.chip').forEach(b => b.onclick = () => send(b.textContent));
     return;
   }
@@ -264,6 +310,133 @@ function fillActivity() {
 }
 $('act').onclick = () => { fillActivity(); $('activity').hidden = false; };
 $('activity').onclick = e => { if (e.target === $('activity')) $('activity').hidden = true; };
+
+// ---- 호감도 도감 ----------------------------------------------------------------------------------------
+// The agent publishes the book at app/book.json ({villagers: [...]}) with a tool it forged; while the app is open it can
+// also push entries with app_book. Every field is optional except name.
+const HOODS = ['장터거리', '윗마을', '아랫마을', '새동네', '산밑', '강건너'];
+let book = {}, bookAt = 0, bk = {hood: '', q: '', sort: 'affinity', open: ''};
+try { book = JSON.parse(localStorage.getItem('miniapp-book') || '{}') } catch (e) {}
+const num = v => (typeof v === 'number' && isFinite(v)) ? v : (isFinite(+v) && v !== '' && v != null ? +v : null);
+const arr = v => Array.isArray(v) ? v : v ? [v] : [];
+const short = n => String(n || '').replace(/-[0-9a-f]{4}$/i, '');
+function tierOf(a) {
+  if (a == null) return ['zero', '아직 모름'];
+  if (a >= 80) return ['hi', '절친'];
+  if (a >= 50) return ['hi', '단골'];
+  if (a >= 20) return ['mid', '아는 사이'];
+  if (a >= 0) return ['zero', '낯선 사이'];
+  if (a > -40) return ['lo', '어색함'];
+  return ['lo', '서먹함'];
+}
+function meter(a) {
+  if (a == null) return '<div class="meter"></div>';
+  const [c] = tierOf(a), w = Math.min(Math.abs(a), 100) / 2;
+  return `<div class="meter"><i class="bg-${c}" style="${a >= 0 ? 'left:50%' : `left:${50 - w}%`};width:${w}%"></i></div>`;
+}
+function merge(list) {
+  for (const raw of arr(list)) {
+    if (!raw || !raw.name) continue;
+    const old = book[raw.name] || {};
+    book[raw.name] = Object.assign({}, old, raw);
+  }
+  try { localStorage.setItem('miniapp-book', JSON.stringify(book)) } catch (e) {}
+}
+async function loadBook() {
+  try {
+    const r = await fetch('/book.json', {cache: 'no-store'});
+    if (r.ok) {
+      const j = await r.json();
+      const list = Array.isArray(j) ? j : Array.isArray(j.villagers) ? j.villagers
+                 : Object.entries(j.villagers || {}).map(([name, v]) => Object.assign({name}, v));
+      book = {}; merge(list); bookAt = j.updated || Date.now() / 1000;
+    }
+  } catch (e) {}
+  if (!$('book').hidden) drawBook();
+}
+loadBook(); setInterval(loadBook, 30000);
+
+miniapp.offer('book', 'update the 호감도 도감 (affinity book) the person sees in this app. args {villagers: [{name, home, ' +
+  'affinity (-100..100), facts {식구, 일, ...}, likes [], needs [], mood, last_seen (unix s), chapters [{title, text, evidence}], ' +
+  'history [{ts, affinity, reason, evidence}], patterns [{when, does}]}]}. Entries merge by name. It shows only while ' +
+  'the app is open: keep the full book in app/book.json with the same shape so it lasts.', a => {
+  merge(a && (a.villagers || a)); if (!$('book').hidden) drawBook();
+  return `book has ${Object.keys(book).length} villagers`;
+});
+
+function spark(h) {
+  const pts = arr(h).map(x => num(x.affinity)).filter(v => v != null);
+  if (pts.length < 2) return '';
+  const W = 300, H = 56, y = v => H / 2 - v / 100 * (H / 2 - 4), x = i => i / (pts.length - 1) * W;
+  const d = pts.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="호감도 변화">
+    <line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" stroke="var(--line-strong)" stroke-dasharray="3 3"/>
+    <path d="${d}" fill="none" stroke="var(--text)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+function drawBook() {
+  const all = Object.values(book);
+  const el = $('bookbody');
+  if (bk.open && book[bk.open]) return drawVillager(book[bk.open]);
+  bk.open = '';
+  const aff = all.map(v => num(v.affinity)).filter(v => v != null);
+  const chapters = all.reduce((s, v) => s + arr(v.chapters).length, 0);
+  let rows = all.filter(v => (!bk.hood || v.home === bk.hood) &&
+    (!bk.q || JSON.stringify(v).toLowerCase().includes(bk.q.toLowerCase())));
+  const ts = v => num(v.last_seen) || num(arr(v.history).at(-1)?.ts) || 0;
+  rows.sort(bk.sort === 'recent' ? (a, b) => ts(b) - ts(a)
+          : bk.sort === 'story' ? (a, b) => arr(b.chapters).length - arr(a.chapters).length
+          : (a, b) => (num(b.affinity) ?? -999) - (num(a.affinity) ?? -999));
+  el.innerHTML = `<h3>호감도 도감</h3>
+    <p class="sub">이야기장부가 마을 사람들을 만나며 알아 간 이야기입니다.${bookAt ? ` 마지막 갱신 ${new Date(bookAt * 1000).toLocaleString('ko-KR')}` : ''}</p>
+    <div class="stats"><div class="stat"><small>만난 주민</small><b>${all.length}<span class="meta"> / 500</span></b></div>
+      <div class="stat"><small>평균 호감도</small><b>${aff.length ? Math.round(aff.reduce((a, b) => a + b, 0) / aff.length) : '–'}</b></div>
+      <div class="stat"><small>밝혀진 이야기</small><b>${chapters}<span class="meta"> 장</span></b></div></div>
+    <div class="tools"><input id="bq" type="search" placeholder="이름, 동네, 이야기 검색" value="${esc(bk.q)}">
+      <select id="bs" aria-label="정렬"><option value="affinity">호감도순</option><option value="recent">최근 만남</option><option value="story">이야기 많은 순</option></select></div>
+    <div class="hoods">${['', ...HOODS].map(h => `<button class="chip" type="button" data-h="${h}" aria-pressed="${bk.hood === h}">${h || '전체'}</button>`).join('')}</div>
+    ${rows.length ? `<div class="grid">${rows.map(v => {
+      const a = num(v.affinity), [c, label] = tierOf(a);
+      return `<button class="vc" type="button" data-n="${esc(v.name)}">
+        <div class="top"><div class="face">${esc(short(v.name)[0] || '?')}</div><div style="min-width:0"><b>${esc(short(v.name))}</b><small>${esc(v.home || '사는 곳 모름')}</small></div></div>
+        ${meter(a)}
+        <div class="top" style="justify-content:space-between"><span class="tier ${c}">♥ ${a == null ? '' : a} ${label}</span><small>${arr(v.chapters).length}장</small></div></button>`;
+    }).join('')}</div>`
+    : `<div class="empty" style="min-height:30dvh"><p>${all.length ? '조건에 맞는 주민이 없어요.' : '아직 도감이 비어 있어요. 에이전트가 손님을 만나면 여기에 한 명씩 채워집니다.'}</p></div>`}`;
+  $('bs').value = bk.sort;
+  $('bs').onchange = e => { bk.sort = e.target.value; drawBook(); };
+  $('bq').oninput = e => { bk.q = e.target.value; const p = e.target.selectionStart; drawBook(); $('bq').focus(); $('bq').setSelectionRange(p, p); };
+  el.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { bk.hood = b.dataset.h; drawBook(); });
+  el.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { bk.open = b.dataset.n; drawBook(); $('book').querySelector('.sheet').scrollTop = 0; });
+}
+
+function drawVillager(v) {
+  const a = num(v.affinity), [c, label] = tierOf(a);
+  const facts = Object.entries(v.facts || {}).filter(([, x]) => x != null && x !== '');
+  const chs = arr(v.chapters), hist = arr(v.history).slice().reverse(), pats = arr(v.patterns);
+  const tags = (xs, empty) => arr(xs).length ? `<div class="tags">${arr(xs).map(x => `<span class="tag">${esc(typeof x === 'string' ? x : x.name || JSON.stringify(x))}</span>`).join('')}</div>` : `<div class="none">${empty}</div>`;
+  $('bookbody').innerHTML = `<button class="back" type="button" id="bback">← 도감</button>
+    <div class="hero"><div class="face">${esc(short(v.name)[0] || '?')}</div>
+      <div style="flex:1;min-width:0"><h3>${esc(short(v.name))}</h3><div class="meta">${esc(v.home || '사는 곳 모름')}${v.mood ? ` · 요즘 기분: ${esc(v.mood)}` : ''}</div></div>
+      <div style="text-align:right"><div class="big ${c}">${a == null ? '–' : a}</div><div class="tier ${c}">♥ ${label}</div></div></div>
+    ${meter(a)}
+    ${spark(v.history)}
+    <div class="sec">이야기 (${chs.length}장)</div>
+    ${chs.map((ch, i) => `<div class="chapter"><div class="n">${i + 1}장</div><b>${esc(ch.title || '')}</b><p>${esc(ch.text || (typeof ch === 'string' ? ch : ''))}</p>
+      ${ch.evidence ? `<div class="ev">근거: ${esc(typeof ch.evidence === 'string' ? ch.evidence : JSON.stringify(ch.evidence))}</div>` : ''}</div>`).join('')}
+    <div class="chapter locked"><div class="n">${chs.length + 1}장</div><p>아직 밝혀지지 않은 이야기. 다음에 만나면 들을 수 있을지도.</p></div>
+    <div class="sec">알게 된 것</div>
+    ${facts.length ? `<div class="kv">${facts.map(([k, x]) => `<div><span>${esc(k)}</span><span>${esc(typeof x === 'string' ? x : JSON.stringify(x))}</span></div>`).join('')}</div>` : '<div class="none">아직 없습니다.</div>'}
+    <div class="sec">좋아하는 것</div>${tags(v.likes, '아직 모릅니다.')}
+    <div class="sec">찾는 것, 필요한 것</div>${tags(v.needs, '아직 모릅니다.')}
+    <div class="sec">이런 상황이면 이렇게 한다</div>
+    ${pats.length ? `<div class="list">${pats.map(p => `<div>${esc(p.when || '')}<small>→ ${esc(p.does || '')}</small></div>`).join('')}</div>` : '<div class="none">아직 패턴을 찾지 못했습니다.</div>'}
+    <div class="sec">호감도 기록</div>
+    ${hist.length ? `<div class="list">${hist.map(h => `<div>${num(h.affinity) ?? ''} ${esc(h.reason || '')}<small>${h.ts ? new Date(h.ts * 1000).toLocaleString('ko-KR') : ''}${h.evidence ? ' · ' + esc(typeof h.evidence === 'string' ? h.evidence : JSON.stringify(h.evidence)) : ''}</small></div>`).join('')}</div>` : '<div class="none">아직 없습니다.</div>'}`;
+  $('bback').onclick = () => { bk.open = ''; drawBook(); };
+}
+$('bk').onclick = () => { drawBook(); $('book').hidden = false; loadBook(); };
+$('book').onclick = e => { if (e.target === $('book')) { $('book').hidden = true; bk.open = ''; } };
 
 async function send(text) {
   text = text.trim();
