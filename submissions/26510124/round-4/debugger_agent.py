@@ -1,6 +1,7 @@
 """On-demand shop manager: a short operations report and a conversation about it.
 
-Read-only. No shell, live tool calls, wallet, forum posting, tool repair or state editor.
+Reports and chat are read-only: no shell, live tool calls, wallet, forum posting or state editor.
+A third mode, 'repair', exists only when the owner explicitly asks for it: see tool_repair.py.
 The role keeps its internal name 'debugger' so the four trading roles and their policy
 identifier are untouched; the owner sees it as the manager.
 """
@@ -126,7 +127,7 @@ class DebuggerMind:
 
     def submit(self, text, mode='report', request_id=None, conversation=None):
         if not isinstance(text,str) or not 1 <= len(text.strip()) <= 3000: raise ValueError('요청은 1~3000자로 입력해 주세요.')
-        if mode not in ('chat','report'): raise ValueError('점검 보고 또는 대화 중에서 선택해 주세요.')
+        if mode not in ('chat','report','repair'): raise ValueError('점검 보고, 대화, 도구 수정 중에서 선택해 주세요.')
         if not isinstance(request_id,str) or not re.fullmatch(r'[a-zA-Z0-9_-]{12,80}',request_id):
             raise ValueError('요청 식별자가 필요합니다.')
         with self.lock:
@@ -153,6 +154,14 @@ class DebuggerMind:
             job['facts_at'] = data['at']
             job['warnings'] = [w['text'] for w in data.get('warnings', [])][:20]
             report = job['mode']=='report'
+            if job['mode']=='repair':
+                import tool_repair
+                job['steps'].append({'at':time.time(),'action':'read_records','summary':'운영 기록 읽기'})
+                try: tool_repair.run(self, job, data)
+                except Exception as error:
+                    job.update(status='failed',reply='도구 수정을 끝내지 못했습니다: '+clean(type(error).__name__+': '+str(error))[:600]
+                               +('\n적용된 변경: '+json.dumps(job['changes'],ensure_ascii=False) if job.get('changes') else '\n적용된 변경은 없습니다.'))
+                return
             payload = ({'owner_request':job['text'],'facts':data} if report else
                        {'owner_message':job['text'],'facts':data,'previous_conversation':self.conversation_history(job)})
             job['steps'].append({'at':time.time(),'action':'read_records','summary':'운영 기록 읽기'})
