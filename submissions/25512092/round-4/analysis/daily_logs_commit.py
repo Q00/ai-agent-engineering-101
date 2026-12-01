@@ -1,6 +1,7 @@
 """Commit the agent's logs once a day (owner's rule from 12/01: logs/ are committed daily for the submission).
 Every day at 23:55 KST, until <end epoch>: git add logs/forge.jsonl, logs/react.jsonl, logs/agent-kit.log and commit if
-they changed. Commits only these three paths, never pushes, never touches anything else. Appends one line per run to
+they changed. Commits only these three paths and touches nothing else. After a successful commit it runs
+git push origin week-12 (owner's OK, 12/01); a failed push is written to the report line. Appends one line per run to
 reports/daily_logs_commit.md.
 usage: python analysis/daily_logs_commit.py <round-4 dir> <end epoch>"""
 import subprocess, sys, time
@@ -32,7 +33,12 @@ while True:
     staged = git('diff', '--cached', '--name-only', '--', *FILES).stdout.split()
     if staged:
         r = git('commit', '-m', MSG.format(d=day), '--', *FILES)
-        res = (git('log', '-1', '--format=%h').stdout.strip() if r.returncode == 0 else 'FAILED ' + (r.stderr or r.stdout).strip()[:200])
+        if r.returncode == 0:
+            res = git('log', '-1', '--format=%h').stdout.strip()
+            p = git('push', 'origin', 'week-12')
+            res += ' pushed' if p.returncode == 0 else ' PUSH FAILED ' + (p.stderr or p.stdout).strip()[:200]
+        else:
+            res = 'FAILED ' + (r.stderr or r.stdout).strip()[:200]
     else:
         res = 'no change'
     with open(R / 'reports' / 'daily_logs_commit.md', 'a', encoding='utf-8') as g:
