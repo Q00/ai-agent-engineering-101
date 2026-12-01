@@ -315,4 +315,12 @@ def test(run, kit):
     rdj = run({"text": "천연 발효종 치아바타, 담백한 종류 있나요?", "_sim": sd2, "_now": now}, kit)
     assert not rdj.get("data"), rdj                                                  # 12-01: '담백한' matched the 된장
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    sk = {"units": [{"unit": "cf", "sku": "CF", "name": "세일즈카페 케냐AA 200g원두커피", "cost": 2000, "grade": "B", "expires_at": now + 500 * 3600}], "catalog": {"CF": 6900}}
+    rk1 = run({"text": "집에서 커피랑 먹을 아르토스베이커리 통밀그대로빵(SKU G1bea14ec) 재고 있나요?", "_sim": sk, "_now": now}, kit)
+    assert not rk1.get("data"), rk1
+    rk2 = run({"text": "커피랑 먹을 빵 사러 왔어요. 통밀그대로빵 있나요?", "_sim": sk, "_now": now}, kit)
+    assert not rk2.get("data"), rk2                                                  # 12-01: coffee was offered for a bread ask three times
+    rk3 = run({"text": "원두커피 있나요?", "_sim": sk, "_now": now}, kit)
+    assert rk3.get("data"), rk3
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     return {"tonight": r["reply"][:80], "weekend_price": r2["data"]["price"]}

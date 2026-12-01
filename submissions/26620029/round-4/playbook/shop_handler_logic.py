@@ -93,6 +93,7 @@ GENERIC = set("담백한 담백 고소한 부드러운 맛있는 신선한 싱�
 
 def words(t):
     t = re.sub(r"(\S+)\s*(말고|빼고|말구|제외하고)", " ", t)       # "사과 말고": not apples (11-26 10:28)
+    t = re.sub(r"\S+?(이랑|랑|하고|와|과)\s*(같이\s*)?(먹을|마실|곁들일|곁들여)", " ", t)   # 12-01 15:15: "커피랑 먹을 빵" is a bread ask, not coffee
     out = []
     for w in re.findall(r"[가-힣A-Za-z0-9]+", t):
         w = re.sub(r"(이나|이랑|하고|으로|에서|은|는|이|가|을|를|도|만|요|랑|로|좀|에)$", "", w)   # not 와/과: "사과" lost its 과
@@ -289,6 +290,9 @@ def _run(args, kit):
         if allm and allm[0][0][2]["unit"] in others and allm[0][0][0] > found[0][0][0]:
             nm = " ".join(allm[0][0][2].get("name", "").replace("[", " ").replace("]", " ").split()[:3])
             return {"reply": f"{nm}은(는) 지금 다른 손님이 결제하는 중입니다(최대 5분). 5분 뒤 다시 물어 주시면 남아 있는 것으로 결제서를 드립니다.", "state": "input_required"}
+    # 12-01 15:15: a SKU code we do not hold means that exact product; no other product is offered in its place
+    codes0 = re.findall(r"G[0-9a-f]{8}", text)
+    if codes0 and not any(u["sku"] in codes0 for u in units): found = []
     haggle = any(w in text for w in ("깎", "할인", "싸게"))
     disc = loyalty(k, now, sim.get("loyalty") if sim else None)
     lines, cos, side = [], [], []
