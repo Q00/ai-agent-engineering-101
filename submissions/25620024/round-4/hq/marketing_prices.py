@@ -921,6 +921,15 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
                                                           # mackerel, market top sellers, got none while eggs and 취나물 took 4 each)
     for i in items[qmax:]: skipped.setdefault(i["sku"], f"quote limit: {qmax} quotes a window (the market answers 429 after about 11)")
     items = items[:qmax]
+    # 12-01 12:35 (diagnosis asked how 75,000 holds): the window's check above uses estimated costs, and the supply tool only
+    # knows max_total_credits (window + STOCK-20 room, 85,044). At their caps the window's lines could take 78,563. So the
+    # lines the window pays for are kept, in order, only while their caps add up to 75,000: a hard limit, not an estimate.
+    room, kept = cap_window, []
+    for i in items:
+        if i.get("sku") in ex_live: kept.append(i); continue  # STOCK-20: its own 70,000, checked when the line was made
+        if i["max_unit_cost"] * i["qty"] <= room: room -= i["max_unit_cost"] * i["qty"]; kept.append(i)
+        else: skipped.setdefault(i["sku"], f"창 한도 {cap_window}: 상한 기준으로 남은 {int(room)}에 안 들어감")
+    items = kept
     return {"generated_at": int(now), "valid_seconds": 2400, "by": "HQ marketing rule (no model)",
             "focus": focus, "judgment": judgment, "skipped": {**{k: f'{str((catalog or {}).get(k, {}).get("name"))[:18]}: ' + ("not a focus SKU: the shelf is sold, nothing new is bought" if focus else "not in the six-hour market sales sheet") for k in (sold_out | set(selling))
                              if k not in skipped and all(i["sku"] != k for i in items)}, **{k: v for k, v in skipped.items() if all(i["sku"] != k for i in items)}},
