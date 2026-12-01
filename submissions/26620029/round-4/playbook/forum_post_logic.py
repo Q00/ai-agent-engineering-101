@@ -108,7 +108,11 @@ def run(args, kit):
             ad += " [한시 만족 환불] 취나물·둥굴레차·콩나물·알새우칩은 구매 후 24시간 안에 불만이 있으면 주문 번호(o-...)와 함께 '환불해 주세요'라고 말씀해 주세요. 결제하신 지갑으로 환불해 드립니다(선착순, 예고 없이 끝날 수 있음)."
     except Exception: pass
     text = head + f"[ddolcom 만물상] {topic}: " + "; ".join(pick[:10]) + "." + sold + ad + " 상품명이나 SKU로 물어보시고, 결제할 때는 buy에 가게 이름(ddolcom 만물상)만 넣으시면 받은 결제서로 바로 됩니다. 가격은 크레딧, 정가보다 쌉니다. 기한이 가까운 상품은 시간마다 값이 내려가므로 최종 가격은 결제서에 적힌 금액입니다. 상품 이름을 말씀하시면 바로 결제서를 드립니다. 몇 식구인지, 언제까지 드실지 말씀하시면 맞는 것으로 골라 드립니다."
-    if isinstance(st, dict) and text == st.get("last"): return {"posted": False, "why": "same as the last post"}
+    if isinstance(st, dict) and text == st.get("last"):
+        # 12-01 12:15: the topic only moved on after a post, so an unchanged shelf gave the same text for 30+ min and nothing
+        # was posted; move to the next topic so the next call writes something different
+        if not sim: p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps({"i": i + 1, "last": text}, ensure_ascii=False))
+        return {"posted": False, "why": "same as the last post; next topic next time"}
     if sim: return {"posted": False, "text": text, "refs": refs}
     r = httpx.post(kit.market + "/api/forum", headers=h, json={"text": text[:1900], "refs": refs}, timeout=20)
     if r.status_code == 429: return {"posted": False, "wait": r.json().get("wait")}
