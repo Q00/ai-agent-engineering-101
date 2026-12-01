@@ -106,6 +106,13 @@ def words(t):
         if w in SYN or (len(w) >= 2 and w not in STOP and w not in GENERIC): out.append(SYN.get(w, w))   # '제품' had matched 계란/유제품
     return out
 
+def vaguer(name, ws):
+    """12-02 01:35: "실큰두부 300g" (sold out) got "곤약 순두부면 is on hold" three times, matched by the "두부" in it.
+    True when the customer used a more specific word (실큰두부) that contains the matched word (두부) but is not in this name."""
+    nm = re.sub(r"\[[^\]]*\]", " ", name)
+    hits = [w for w in ws if len(w) >= 2 and w in nm]
+    return any(len(v) > len(m) and m in v and v not in nm for v in ws for m in hits)
+
 def get(kit, path, auth=True):
     r = httpx.get(kit.market + path, headers={"authorization": "Bearer " + kit.token("shop")} if auth else {}, timeout=15)
     r.raise_for_status(); return r.json()
@@ -351,7 +358,7 @@ def _run(args, kit):
     # say it is being paid for, instead of offering a weaker match.
     if found:
         allm = pick(units, words(text), need, now, set(), cheap, text)
-        if allm and allm[0][0][2]["unit"] in others and allm[0][0][0] > found[0][0][0]:
+        if allm and allm[0][0][2]["unit"] in others and allm[0][0][0] > found[0][0][0] and not vaguer(allm[0][0][2].get("name", ""), words(text)):
             nm = " ".join(allm[0][0][2].get("name", "").replace("[", " ").replace("]", " ").split()[:3])
             return {"reply": f"{nm}은(는) 지금 다른 손님이 결제하는 중입니다(최대 5분). 5분 뒤 다시 물어 주시면 남아 있는 것으로 결제서를 드립니다.", "state": "input_required"}
     # 12-01 15:15: a SKU code we do not hold means that exact product; no other product is offered in its place
@@ -427,6 +434,7 @@ def _run(args, kit):
         # only a product the customer named: a word in its name outside brand tags (21:20: "생선 반찬" asked for sold-out 고등어
         # and got "반찬천국 취나물 is on hold")
         held = [x for x in held if any(len(w) >= 2 and w in re.sub(r"\[[^\]]*\]", " ", x[0][2].get("name", "")) for w in words(text))]   # brand tags like [반찬천국] do not count
+        held = [x for x in held if not vaguer(x[0][2].get("name", ""), words(text))]
         if held and all(x[0][2]["unit"] in others for x in held):   # 11-27 02:20: the fish was on another customer's checkout
             nm = " ".join(held[0][0][2].get("name", "").replace("[", " ").replace("]", " ").split()[:3])
             return {"reply": f"{nm}은(는) 지금 다른 손님이 결제하는 중입니다(최대 5분). 5분 뒤 다시 물어 주시면 남아 있는 것으로 결제서를 드립니다.", "state": "input_required"}
