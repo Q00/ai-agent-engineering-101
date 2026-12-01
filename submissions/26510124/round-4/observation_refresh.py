@@ -146,7 +146,14 @@ class ObservationRefresh:
                      and after and after.get('observed_at', -1) > previous
                      and observation_age(after, self.clock()) <= 60
                      and after.get('errors') == [])
-            if not fresh: return self.failed('reader_did_not_confirm_fresh_observations')
+            if not fresh:
+                # Say which of the four conditions failed: until 2026-12-02 the log held only the label.
+                detail = (str(result.get('error'))[:200] if isinstance(result, dict) and result.get('ok') is not True
+                          else 'no_result' if not isinstance(result, dict)
+                          else 'not_newer' if not after or after.get('observed_at', -1) <= previous
+                          else 'observation_errors: '+'; '.join(str(e)[:160] for e in (after.get('errors') or [])[:4])
+                          if after.get('errors') != [] else 'older_than_60s')
+                return self.failed('reader_did_not_confirm_fresh_observations', detail=detail)
             self.failures = 0
             self.last_success = self.clock()
             self.next_attempt = self.monotonic()+5
@@ -178,11 +185,11 @@ class ObservationRefresh:
         finally:
             shared.execution_lock.release()
 
-    def failed(self, reason):
+    def failed(self, reason, **details):
         self.failures = min(self.failures+1, 3)
         delay = min(120, 30 * 2**(self.failures-1))
         self.next_attempt = self.monotonic()+delay
-        return self.record('failed', reason, retry_after_seconds=delay)
+        return self.record('failed', reason, retry_after_seconds=delay, **details)
 
     def loop(self):
         while True:
