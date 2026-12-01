@@ -30,7 +30,26 @@ APP_DATA = HERE / "app-data"
 REPORT_FILE = APP_DATA / "supervisor_report.json"
 HISTORY_FILE = APP_DATA / "supervisor.jsonl"
 PID_FILE = APP_DATA / "supervisor.pid"
+POLICY_FILE = APP_DATA / "supervisor_policy.json"
 DIRECTIVES_FILE = APP_DATA / "directives.json"
+
+DEFAULT_POLICY = {
+    "interval_sec": 1200,
+    "auto_direct": True,
+    "use_llm": True,
+    "stale_log_sec": 900,
+    "proxy_err_threshold": 0.2,
+    "focus_prompt": "너는 AI 가게 '기가커피 soonyshop'의 점장(감독관)이다. 아래 지표를 보고 현재 상태와 가장 시급한 개선 1가지를 한국어 2문장 이내로 요약하라.",
+    "custom_rules": "",
+}
+
+
+def load_policy() -> dict:
+    raw = read_json(POLICY_FILE, {})
+    pol = dict(DEFAULT_POLICY)
+    if isinstance(raw, dict):
+        pol.update(raw)
+    return pol
 
 MARKET = "https://market.ourolabs.ai"
 SHOP_NAME = "soonyshop"
@@ -197,17 +216,19 @@ def check_talks_and_tools() -> dict:
     }
 
 
-def diagnose_issues(health: dict, market: dict, ops: dict) -> tuple[list[dict], list[str]]:
+def diagnose_issues(health: dict, market: dict, ops: dict, pol: dict) -> tuple[list[dict], list[str]]:
     issues = []
     suggested_directives = []
+    stale_limit = int(pol.get("stale_log_sec") or 900)
+    err_limit = float(pol.get("proxy_err_threshold") or 0.2)
 
     if not health["miniapp_up"]:
         issues.append({"level": "critical", "code": "miniapp_down", "msg": f"미니앱 포트 {APP_PORT} 응답 없음"})
     if not health["proxy_up"]:
         issues.append({"level": "critical", "code": "proxy_down", "msg": f"로컬 프록시 포트 {PROXY_PORT} 응답 없음"})
-    if health["log_stale"]:
-        issues.append({"level": "warn", "code": "log_stale", "msg": f"agent-kit.log가 {health['log_age_s']}초 동안 갱신되지 않음"})
-    if health["proxy_err_rate"] >= 0.2:
+    if health["log_age_s"] < 0 or health["log_age_s"] > stale_limit:
+        issues.append({"level": "warn", "code": "log_stale", "msg": f"agent-kit.log가 {health['log_age_s']}초 동안 갱신되지 않음 (기준 {stale_limit}초)"})
+    if health["proxy_err_rate"] >= err_limit:
         issues.append({"level": "warn", "code": "proxy_errors", "msg": f"프록시 오류율 {health['proxy_err_rate']*100:.0f}% 높음"})
 
     if market.get("broken_300", 0) > 0:
@@ -230,14 +251,18 @@ def diagnose_issues(health: dict, market: dict, ops: dict) -> tuple[list[dict], 
     return issues, suggested_directives
 
 
-def llm_brief(health: dict, market: dict, ops: dict, issues: list) -> str:
+def llm_brief(health: dict, market: dict, ops: dict, issues: list, pol: dict) -> str:
     """Optional short Korean diagnosis via local proxy /handler/chat/completions (fails silently)."""
     if not health.get("proxy_up"):
         return ""
+    sys_prompt = str(pol.get("focus_prompt") or DEFAULT_POLICY["focus_prompt"]).strip()
+    extra = str(pol.get("custom_rules") or "").strip()
+    if extra:
+        sys_prompt += "\n추가 감독 지침: " + extra
     payload = {
         "model": "default",
         "messages": [
-            {"role": "system", "content": "너는 AI 가게 '기가커피 soonyshop'의 점장(감독관)이다. 아래 지표를 보고 현재 상태와 가장 시급한 개선 1가지를 한국어 2문장 이내로 요약하라."},
+            {"role": "system", "content": sys_prompt},
             {"role": "user", "content": json.dumps({"health": health, "market": market, "ops": ops, "issues": issues}, ensure_ascii=False)},
         ],
     }
@@ -279,12 +304,15 @@ def push_directives(new_items: list[str]) -> int:
 
 def run_once(use_llm: bool = True, auto_direct: bool = True, cycle: int = 1) -> dict:
     now = time.time()
+    pol = load_policy()
     health = check_health(now)
     market = check_market()
     ops = check_talks_and_tools()
-    issues, suggested = diagnose_issues(health, market, ops)
-    added = push_directives(suggested) if auto_direct else 0
-    summary = llm_brief(health, market, ops, issues) if use_llm else ""
+    issues, suggested = diagnose_issues(health, market, ops, pol)
+    eff_direct = auto_direct and bool(pol.get("auto_direct", True))
+    eff_llm = use_llm and bool(pol.get("use_llm", True))
+    added = push_directives(suggested) if eff_direct else 0
+    summary = llm_brief(health, market, ops, issues, pol) if eff_llm else ""
 
     severity = "critical" if any(i["level"] == "critical" for i in issues) else ("warn" if any(i["level"] == "warn" for i in issues) else "ok")
     report = {
@@ -350,6 +378,10 @@ def cmd_status():
         print("Issues        :")
         for i in rep["issues"]:
             print(f"  - [{i['level']}] {i['msg']}")
+    pol = load_policy()
+    print(f"Policy        : interval={pol.get('interval_sec')}s auto_direct={pol.get('auto_direct')} use_llm={pol.get('use_llm')} stale={pol.get('stale_log_sec')}s")
+    if pol.get("custom_rules"):
+        print(f"Custom rules  : {pol.get('custom_rules')}")
     if rep.get("summary"):
         print(f"Diagnosis     : {rep['summary']}")
 
@@ -358,7 +390,7 @@ def main():
     ap = argparse.ArgumentParser(description="Supervisor agent for soonyshop")
     ap.add_argument("--once", action="store_true", help="Run one audit and exit")
     ap.add_argument("--status", action="store_true", help="Show supervisor liveness and latest report")
-    ap.add_argument("--interval", type=int, default=1200, help="Seconds between audits in daemon mode (default 1200)")
+    ap.add_argument("--interval", type=int, default=0, help="Override seconds between audits (default: from app-data/supervisor_policy.json)")
     ap.add_argument("--no-llm", action="store_true", help="Skip LLM summary call")
     ap.add_argument("--no-direct", action="store_true", help="Report only; do not add directives")
     args = ap.parse_args()
@@ -382,7 +414,9 @@ def main():
             print(f"[{rep['checked_iso']}] cycle={cycle} status={rep['status']} rank={rep['market'].get('rank')} issues={len(rep['issues'])}", flush=True)
         except Exception as e:
             print(f"[supervisor] cycle={cycle} error: {e}", file=sys.stderr, flush=True)
-        time.sleep(max(60, args.interval))
+        pol = load_policy()
+        sleep_s = args.interval if args.interval > 0 else int(pol.get("interval_sec") or 1200)
+        time.sleep(max(60, sleep_s))
 
 
 if __name__ == "__main__":

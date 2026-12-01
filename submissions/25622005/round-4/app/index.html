@@ -193,6 +193,27 @@ textarea#t{flex:1;min-width:0;border:0;outline:0;resize:none;background:transpar
       <button type="button" class="yes" id="h_save_notify">저장 후 에이전트에게 알리기</button>
     </div>
     <div class="toast" id="h_toast"></div>
+
+    <div class="sec" style="margin-top:26px;padding-top:16px;border-top:1px solid var(--line)">감독관 (Supervisor) 지침 (app-data/supervisor_policy.json)</div>
+    <div class="grid2">
+      <label class="field"><span>점검 주기 (초)</span><input id="s_interval" type="number" inputmode="numeric" min="60" step="60"></label>
+      <label class="field"><span>로그 멈춤 경고 (초)</span><input id="s_stale" type="number" inputmode="numeric" min="120" step="60"></label>
+    </div>
+    <div class="grid2" style="margin-bottom:12px">
+      <label style="display:flex;align-items:center;gap:8px;font-size:13.5px"><input id="s_auto" type="checkbox"> 이상 감지 시 자동 지시 등록</label>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13.5px"><input id="s_llm" type="checkbox"> LLM 한 줄 진단 사용</label>
+    </div>
+    <label class="field"><span>감독관 핵심 지침 (focus_prompt)</span>
+      <textarea id="s_focus" rows="3"></textarea>
+    </label>
+    <label class="field"><span>추가 감독 규칙 (custom_rules)</span>
+      <textarea id="s_rules" rows="2" placeholder="예: 매출이 0건이면 가격 경쟁력과 포럼 주기를 우선 점검하라."></textarea>
+      <small>저장하면 감독관 데몬을 재시작하지 않아도 다음 점검 주기부터 즉시 반영됩니다.</small>
+    </label>
+    <div class="save-bar">
+      <button type="button" class="yes" id="s_save">감독관 지침 저장</button>
+    </div>
+    <div class="toast" id="s_toast"></div>
   </div>
 
   <div class="pane" id="pane-dash" hidden>
@@ -325,8 +346,42 @@ function switchTab(name) {
   ['chat', 'harness', 'dash'].forEach(t => $('pane-' + t).hidden = (t !== name));
   $('composer').hidden = (name !== 'chat');
   if (name === 'dash') loadDashboard();
-  if (name === 'harness') loadDirectives();
+  if (name === 'harness') { loadDirectives(); loadSupPolicy(); }
 }
+
+const DEFAULT_SUP_POLICY = {
+  interval_sec: 1200, auto_direct: true, use_llm: true, stale_log_sec: 900, proxy_err_threshold: 0.2,
+  focus_prompt: "너는 AI 가게 '기가커피 soonyshop'의 점장(감독관)이다. 아래 지표를 보고 현재 상태와 가장 시급한 개선 1가지를 한국어 2문장 이내로 요약하라.",
+  custom_rules: ''
+};
+async function loadSupPolicy() {
+  let sp = {...DEFAULT_SUP_POLICY};
+  try {
+    const saved = await miniapp.load('supervisor_policy');
+    if (saved && typeof saved === 'object') sp = {...sp, ...saved};
+  } catch (e) {}
+  $('s_interval').value = sp.interval_sec;
+  $('s_stale').value = sp.stale_log_sec;
+  $('s_auto').checked = !!sp.auto_direct;
+  $('s_llm').checked = !!sp.use_llm;
+  $('s_focus').value = sp.focus_prompt || '';
+  $('s_rules').value = sp.custom_rules || '';
+}
+$('s_save').onclick = async () => {
+  const num = (id, d, mn) => { const n = Math.floor(Number($(id).value)); return Number.isFinite(n) && n >= mn ? n : d; };
+  const sp = {
+    interval_sec: num('s_interval', 1200, 60),
+    stale_log_sec: num('s_stale', 900, 120),
+    auto_direct: $('s_auto').checked,
+    use_llm: $('s_llm').checked,
+    proxy_err_threshold: 0.2,
+    focus_prompt: $('s_focus').value.trim().slice(0, 600),
+    custom_rules: $('s_rules').value.trim().slice(0, 600),
+    updated: new Date().toISOString()
+  };
+  await miniapp.save('supervisor_policy', sp);
+  $('s_toast').textContent = 'app-data/supervisor_policy.json에 저장되었습니다 (' + new Date().toLocaleTimeString() + ')';
+};
 document.querySelectorAll('.tab').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
 
 document.querySelectorAll('.preset').forEach(b => b.onclick = async () => {

@@ -74,8 +74,8 @@ ensure_supervisor() {
   if [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile" 2>/dev/null)" 2>/dev/null; then
     return 0
   fi
-  say "starting supervisor.py (interval 1200 s)"
-  PYTHONUNBUFFERED=1 "$REPO/.venv/bin/python" "$HERE/supervisor.py" --interval 1200 &
+  say "starting supervisor.py (policy: app-data/supervisor_policy.json)"
+  PYTHONUNBUFFERED=1 "$REPO/.venv/bin/python" "$HERE/supervisor.py" &
 }
 
 for i in $(seq 1 $RETRIES); do
