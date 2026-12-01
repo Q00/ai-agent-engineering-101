@@ -109,7 +109,7 @@ def rows(path):
                 yield row
 
 
-def deploy(project, root, package, run):
+def deploy(project, root, package, run, max_off_seconds=3480):
     sys.path.insert(0, str(root / "runtime"))
     from approved_forge import FILES, canonical, digest, quiet
     from approved_forge_broker import Broker, create, stage_directory
@@ -168,8 +168,12 @@ def deploy(project, root, package, run):
         progress = project / "market_input/supply_batch_progress.jsonl"
         recent_progress = progress.exists() and time.time() - progress.stat().st_mtime < 155
         worker_state = doc(root / "state/restock-status.json")
+        now = time.time()
+        reservations = doc(root / "shop-state/reservations.json")
+        idle = (now - (project / "logs/talk.jsonl").stat().st_mtime >= 90
+                and reservations["active"] == 0 and 0 <= now - reservations["sampled_at"] < 10)
         if (quiet(False, 90, {}, state, time.time()) and state["opens_at"] - time.time() >= 25 and not recent_progress
-                and quiet(False, 90, {}, worker_state, time.time())):
+                and quiet(False, 90, {}, worker_state, time.time()) and idle):
             if progress.exists():
                 import msvcrt
                 with progress.open("rb") as f:
@@ -202,7 +206,7 @@ def deploy(project, root, package, run):
         rid = submit(pending)
         skipped = False
         last_state = None
-        while time.time() - off_at < 3480:
+        while time.time() - off_at < max_off_seconds:
             if doc(policy)["allow_restock"] is not False or not b.enabled():
                 emit(stopped="guard_changed")
                 return
@@ -224,7 +228,7 @@ def deploy(project, root, package, run):
             if status in {"sandbox_rejected", "base_conflict", "invalid_request"}:
                 emit(stopped=status, request=rid)
                 return
-            if not skipped and offer is False and (b.approvals / rid).is_dir():
+            if offer is False and (b.approvals / rid).is_dir():
                 hint = ("Submit the approved tool package now with exactly this JSON move: "
                         + json.dumps({"action": "forge_tool", "args": {"approved_request": rid}}, sort_keys=True)
                         + ". Do not send any source, files, digest, or other tool proposal.")
@@ -236,11 +240,25 @@ def deploy(project, root, package, run):
                                              datetime.strptime(matching[-1], "%H:%M:%S").time(), KST).timestamp()
                     if stamp > time.time() + 1:
                         stamp -= 86400
-                    if any(stamp <= x.get("ts", 0) <= stamp + 2 and x.get("action") not in (None, "forge_tool")
-                           for x in rows(project / "logs/react.jsonl")):
-                        emit(skipped=rid)
-                        rid = submit(prepare(rid))
-                        skipped = True
+                    turn = next((x for x in rows(project / "logs/react.jsonl")
+                                 if stamp <= x.get("ts", 0) <= stamp + 2
+                                 and x.get("action") in ("sleep", "reply")), None)
+                    if turn:
+                        def excerpt(value):
+                            return re.sub(r"eyJ[\w.-]+|0x[0-9a-fA-F]{20,}|(?i:bearer)\s+\S+",
+                                          "[redacted]", str(value or ""))[:500]
+                        emit(skipped=rid, at=kst(turn["ts"]), action=turn["action"],
+                             thought=excerpt(turn.get("thought")),
+                             why=excerpt(turn.get("args", {}).get("why")),
+                             observation=excerpt(turn.get("observation")) or None)
+                        if skipped:
+                            return
+                        while time.time() - off_at < max_off_seconds:
+                            if quiet(False, 90, {}, market(), time.time()):
+                                rid = submit(prepare(rid))
+                                skipped = True
+                                break
+                            time.sleep(3)
             # A rejected publication can leave a result without changing the live registry.
             time.sleep(3)
         emit(stopped="time_limit", request=rid)
@@ -254,9 +272,12 @@ if __name__ == "__main__":
     parser.add_argument("package", type=Path)
     parser.add_argument("run", type=Path)
     parser.add_argument("--restore", action="store_true")
+    parser.add_argument("--max-off-seconds", type=int, default=3480)
     args = parser.parse_args()
+    if not 60 <= args.max_off_seconds <= 3480:
+        parser.error("--max-off-seconds must be in 60..3480")
     project = args.root / "project"
     if args.restore:
         restore(project, args.run)
     else:
-        deploy(project, args.root / "tool-forge/approved-forge", args.package, args.run)
+        deploy(project, args.root / "tool-forge/approved-forge", args.package, args.run, args.max_off_seconds)
