@@ -5,7 +5,8 @@ import tempfile
 import unittest
 
 import market_agent
-from market_agent import digest, accept, prices, advice, state_path, PRICE_TTL
+from market_agent import digest, accept, advice, state_path, PRICE_TTL
+from stock_agent import prices, bounded, record, state_path as stock_path
 from strategy.reactive import save
 from strategy.sale_pricing import reviewed_terms
 from strategy.buy_plan import market_pick, validate, demand_count, price_targets
@@ -57,7 +58,7 @@ class MarketAgentTests(unittest.TestCase):
             got, _, _ = accept({'args': {'prices': [{'unit_id': 'u1', 'price': asked, 'reason': 'x'}]}}, DATA, raw(), TERMS, NOW)
             self.assertEqual(got['u1']['price'], kept, 'never above list price, never under the cost floor')
         self.assertEqual(accept({'args': {'prices': [{'unit_id': 'u1', 'price': 17900}]}}, DATA, raw(), {'u1': dict(TERMS['u1'], clearance={})}, NOW)[0], {})
-        save(state_path(self.root), {'prices': chosen})
+        save(stock_path(self.root), {'prices': chosen})
         self.assertEqual(prices(self.root, NOW+PRICE_TTL-1)['u1']['price'], 17900)
         self.assertEqual(prices(self.root, NOW+PRICE_TTL), {}, 'two missed cycles and the ordinary rule is back')
         self.assertEqual(prices(self.root, NOW-1), {})
@@ -99,6 +100,94 @@ class MarketAgentTests(unittest.TestCase):
         with self.assertRaises(ValueError): validate([dict(own[0], market_pick=True)], inputs, 150000)   # a pick must rest on analyst advice
         self.assertEqual(market_pick(wanted, own+[pick], inputs, costs, 150000, 'x'), (None, None), 'already a target')
         self.assertEqual(market_pick(wanted, own, inputs, costs, sum(t['max_total_credits'] for t in own), 'x'), (None, None), 'no budget left')
+
+
+class FakeModel:
+    def __init__(self, *answers): self.answers, self.seen = list(answers), []
+    def complete(self, messages, **kwargs):
+        self.seen.append(messages[1]['content'])
+        return json.dumps({'thought': 'fixture', 'action': 'write_note', 'args': self.answers.pop(0)}, ensure_ascii=False)
+
+
+class StockAnalystTests(unittest.TestCase):
+    """The stock analyst answers a proposal, hears one reply and decides; only its decision becomes the price."""
+    def setUp(self):
+        import threading
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        import stock_agent
+        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup); self.root = Path(tmp.name)
+        (self.root/'.local').mkdir(); (self.root/'state/shop').mkdir(parents=True)
+        self.stock_agent = stock_agent
+        self.data = dict(DATA, observed_at=NOW, purchase_reconciliation={'checked_at': NOW},
+                         sales=[{'status': 'settled', 'sku': 'rice', 'unit_id': 'gone', 'price': 11800, 'net_profit': 1300, 'purchase_cost': 9000, 'at': NOW-3600}],
+                         units=DATA['units']+[{'id': 'u2', 'sku': 'tofu', 'grade': 'B', 'cost': 2500, 'available': True,
+                                               'supplied_at': NOW-742-600, 'expires_at': NOW+400000}],
+                         catalog={'rice': {'name': '쌀 5kg', 'list_price': 20900}, 'tofu': {'name': '두부', 'list_price': 6000}})
+        save(self.root/'state/shop/evidence_raw.json', raw())
+        self.proposal = {'id': 'p1', 'at': NOW, 'note': '쌀 상단 시도', 'prices': {
+            'u1': {'sku': 'rice', 'grade': 'B', 'price': 17900, 'reason': '세 번째로 높은 정산가 17,900', 'before': 11200},
+            'u2': {'sku': 'tofu', 'grade': 'B', 'price': 4400, 'reason': '최고가 4,400', 'before': 3900}}}
+        save(market_agent.state_path(self.root), {'proposal': self.proposal})
+        self.market = FakeModel(); self.woken = []
+        owner = SimpleNamespace(root=self.root, agent={}, ctx={}, toolbox=SimpleNamespace(execution_lock=threading.RLock()),
+                                minds={'market': SimpleNamespace(raw_model=self.market)}, wake_role=self.woken.append)
+        self.me = SimpleNamespace(root=self.root, ctx={}, owner=owner, model=FakeModel())
+        self.me.ask = lambda model, system, body, timeout=150: stock_agent.StockMind.ask(self.me, model, system, body, timeout)
+        floors = {'u1': 9800, 'u2': 3000}
+        for target, value in (('strategy.runtime.read_evidence', lambda *a: self.data), ('strategy.runtime.policy', lambda: {'shop': {}}),
+                              ('strategy.runtime.inventory_seller_terms', lambda unit, data, cfg, now: {'price_floor': floors[unit['id']], 'opening_price': floors[unit['id']]+1400}),
+                              ('stock_agent.time.time', lambda: NOW+5)):
+            mock = patch(target, side_effect=value); mock.start(); self.addCleanup(mock.stop)
+
+    def run_once(self): return self.stock_agent.StockMind.work(self.me)
+
+    def test_agreement_takes_one_call_and_sets_the_price(self):
+        self.me.model = FakeModel({'note': '둘 다 동의', 'decisions': [
+            {'unit_id': 'u1', 'price': 17900, 'stance': 'agree', 'reason': '우리 쌀도 1시간 전 11,800에 바로 팔렸습니다.'},
+            {'unit_id': 'u2', 'price': 4400, 'stance': 'agree', 'reason': '동의'}]})
+        self.assertEqual(self.run_once(), {'status': 'decided', 'prices': {'u1': 17900, 'u2': 4400}, 'disputed': 0, 'replied': 0})
+        self.assertEqual(self.market.seen, [], 'no dispute, no second opinion')
+        self.assertEqual({u: r['price'] for u, r in prices(self.root, NOW+60).items()}, {'u1': 17900, 'u2': 4400})
+        self.assertEqual(self.woken, ['marketing'])
+        sent = json.loads(self.me.model.seen[0].split('\n', 1)[1])
+        self.assertEqual([p['price'] for p in sent['market_proposals']], [17900, 4400])
+        self.assertEqual(sent['stock'][0]['our_sales_of_this_product'][0]['price'], 11800)
+        self.assertEqual(self.run_once()['status'], 'scheduled', 'a proposal is answered once')
+
+    def test_counter_gets_one_reply_and_the_stock_analyst_has_the_last_word(self):
+        self.me.model = FakeModel(
+            {'note': '쌀은 너무 높음', 'decisions': [{'unit_id': 'u1', 'price': 12500, 'stance': 'counter', 'reason': '우리 쌀은 11,800에만 팔렸습니다.'},
+                                              {'unit_id': 'u2', 'price': 4400, 'stance': 'agree', 'reason': '동의'}]},
+            {'decisions': [{'unit_id': 'u1', 'price': 14900, 'reason': '절충합니다.'}, {'unit_id': 'u2', 'price': 1, 'reason': '합의된 것은 다시 열지 않음'}]})
+        self.market.answers = [{'replies': [{'unit_id': 'u1', 'price': 15900, 'reason': '세 가게가 16,000 이상에 팔았습니다.'},
+                                            {'unit_id': 'u2', 'price': 9999, 'reason': '다툼이 없던 단위'}]}]
+        self.assertEqual(self.run_once(), {'status': 'decided', 'prices': {'u1': 14900, 'u2': 4400}, 'disputed': 1, 'replied': 1})
+        talk = read_json(self.stock_agent.state_path(self.root))['talk']
+        self.assertEqual([(len(talk[k])) for k in ('proposal', 'answer', 'reply', 'final')], [2, 2, 1, 2])
+        self.assertEqual((talk['answer'][0]['stance'], talk['reply'][0]['price'], talk['final'][0]['price'], talk['final'][0]['stance']), ('counter', 15900, 14900, 'final'))
+        disputed = json.loads(self.market.seen[0].split('\n', 1)[1])['disputed']
+        self.assertEqual([(d['unit_id'], d['your_proposal'], d['stock_analyst_price']) for d in disputed], [('u1', 17900, 12500)])
+        self.assertEqual(len(self.me.model.seen), 2); self.assertEqual(len(self.market.seen), 1)
+
+    def test_decisions_are_bounded_and_work_without_the_market_analyst(self):
+        market_agent.state_path(self.root).unlink()
+        self.me.model = FakeModel({'note': '혼자 결정', 'decisions': [{'unit_id': 'u1', 'price': 5, 'reason': '싸게'}, {'unit_id': 'u2', 'price': 999999, 'reason': '비싸게'},
+                                                                 {'unit_id': 'ghost', 'price': 100}, {'unit_id': 'u1', 'price': '1'}]})
+        self.assertEqual(self.run_once()['prices'], {'u1': 9800, 'u2': 6000}, 'cost floor below, list price above')
+        book = prices(self.root, NOW+60); self.assertEqual(book['u1']['stance'], 'own')
+        self.assertEqual(prices(self.root, NOW+5+PRICE_TTL), {}, 'a decision lapses and the ordinary rule returns')
+        # Later decisions are judged by what happened next.
+        self.data['sales'].append({'status': 'settled', 'sku': 'tofu', 'unit_id': 'u2', 'price': 6000, 'at': NOW+900})
+        state = read_json(self.stock_agent.state_path(self.root))
+        outcome = record(self.data, raw(), state, {'u1': {'price_floor': 9800}}, NOW+1800, {})['earlier_decisions_and_results']
+        self.assertEqual({o['sku']: o['result'] for o in outcome}, {'rice': 'still unsold', 'tofu': 'sold at 6000 after 15 min'})
+        self.data['purchase_reconciliation'] = None; self.me.model = FakeModel()
+        save(self.stock_agent.state_path(self.root), dict(state, next_at=0))
+        self.assertEqual(self.run_once()['status'], 'waiting_for_reconciled_observation')
+
+
+def read_json(path): return json.loads(Path(path).read_text())
 
 
 if __name__ == '__main__': unittest.main()

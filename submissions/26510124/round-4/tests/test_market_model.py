@@ -129,7 +129,7 @@ class MarketModelTests(unittest.TestCase):
         toolbox = SharedToolbox(self.root, self.ctx)
         with patch('claude_model.shutil.which',return_value='/fixture/claude'):
             mind = MultiRoleMind(self.root, self.agent, None, toolbox, self.ctx, ['shop'])
-        self.assertEqual(set(mind.minds), {'shop','inventory','analyst','marketing','debugger','market'})
+        self.assertEqual(set(mind.minds), {'shop','inventory','analyst','marketing','debugger','market','stock'})
         for role in ('shop','inventory','marketing'):
             self.assertIsInstance(mind.minds[role].raw_model,MarketModel)
             self.assertIs(mind.minds[role].raw_model.ctx,self.ctx)

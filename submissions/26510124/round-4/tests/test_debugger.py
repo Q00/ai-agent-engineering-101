@@ -226,7 +226,7 @@ class DebuggerTests(unittest.TestCase):
     def test_snapshot_missing_evidence_does_not_invent_zero_balance(self):
         data=snapshot(self.root,self.owner)
         self.assertFalse(data['fresh']);self.assertIsNone(data['balance_credits'])
-        self.assertEqual(len(data['roles']),6);self.assertTrue(data['alerts'])
+        self.assertEqual(len(data['roles']),7);self.assertTrue(data['alerts'])
 
 
 if __name__=='__main__':unittest.main()

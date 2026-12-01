@@ -33,6 +33,7 @@ from marketing_agent import MarketingMind, NAMES as MARKETING_TOOLS
 from demand_agent import DemandMind
 from analyst_agent import AnalystMind
 from market_agent import MarketMind
+from stock_agent import StockMind
 from debugger_agent import DebuggerMind
 from claude_model import ClaudeModel
 from strategy.buy_plan import action_problem as plan_action_problem
@@ -1047,6 +1048,7 @@ class MultiRoleMind:
             if agent.get('marketing', {}).get('enabled', False): active.append('marketing')
             if agent.get('debugger', {}).get('enabled', False): active.append('debugger')
             if agent.get('market_analyst', {}).get('enabled', False): active.append('market')
+            if agent.get('stock_analyst', {}).get('enabled', False): active.append('stock')
         for role in active:
             cfg = dict(agent, llm=agent["role_models"][role])
             backend = ClaudeModel if cfg["llm"].get("backend") == "claude-cli" else MarketModel
@@ -1057,6 +1059,7 @@ class MultiRoleMind:
             self.minds[role] = (DebuggerMind(self, role_model) if role == 'debugger' else
                                AnalystMind(self, role_model) if role == 'analyst' else
                                MarketMind(self, role_model) if role == 'market' else
+                               StockMind(self, role_model) if role == 'stock' else
                                MarketingMind(self, role_model, RoleToolbox(toolbox, 'marketing'))
                                 if role == 'marketing' else RoleMind(self, role, role_model))
         self.debugger = self.minds.get('debugger')

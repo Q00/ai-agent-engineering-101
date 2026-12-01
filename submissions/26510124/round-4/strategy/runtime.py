@@ -230,8 +230,8 @@ def read_evidence(root, role, now):
             from strategy.reactive import read
             reviews=read(Path(root)/'.local/sale-price-reviews.json',{})
             data['sale_price_reviews']=reviews if isinstance(reviews,dict) else {}
-            from market_agent import prices as market_prices
-            data['market_prices']=market_prices(root,now)   # fresh advice of the market analyst, bounded where it is used
+            from stock_agent import prices as decided_prices
+            data['market_prices']=decided_prices(root,now)   # prices the stock analyst decided, bounded again where they are used
         return data
     except (OSError, ValueError, TypeError, AttributeError):
         return None

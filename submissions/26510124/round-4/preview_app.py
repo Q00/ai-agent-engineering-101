@@ -77,9 +77,16 @@ def preview_snapshot(root, mind):
         replies=[{'at':now-40,'text':'고구마스틱 B등급 2,580크레딧에 2개 있습니다. (예시)','state':'completed'}],
         flow={'last':{'tool':'shop_evidence','at':now-200}},
         journal=fixture_journal(now),
-        market_analyst={'at':now-120,'next_at':now+480,'note':'쌀은 상단 가격이 세 번 넘게 정산돼 올렸습니다. (예시)',
-            'prices':[{'unit_id':'fixture-unit-1','name':'쌀 2kg · 화면 예시','grade':'C','before':6362,'price':7900,
-                       'reason':'같은 등급이 최근 7,900에 세 번 팔렸습니다. (예시)','at':now-120}],
+        market_analyst={'at':now-120,'decided_at':now-80,'next_at':now+480,'note':'쌀은 상단 가격이 세 번 넘게 정산돼 올리자고 제안합니다. (예시)',
+            'prices':[{'unit_id':'fixture-unit-1','name':'쌀 2kg · 화면 예시','grade':'C','before':6362,'price':7400,'reason':'절충 (예시)','at':now-80,'market_proposal':7900,'stance':'final'}],
+            'talk':{'at':now-80,'note':'쌀은 절충, 휴지는 동의 (예시)',
+                'proposal':[{'unit_id':'fixture-unit-1','name':'쌀 2kg · 화면 예시','price':7900,'before':6362,'reason':'같은 등급이 최근 7,900에 세 번 팔렸습니다. (예시)'},
+                            {'unit_id':'fixture-unit-4','name':'크리넥스 24롤 · 화면 예시','price':19900,'before':18765,'reason':'A·B 모두 19,900 정산이 이어집니다. (예시)'}],
+                'answer':[{'unit_id':'fixture-unit-1','name':'쌀 2kg · 화면 예시','price':6900,'stance':'counter','reason':'우리 쌀은 6,362에만 팔렸고 지난번 올린 가격은 3시간째 안 팔렸습니다. (예시)'},
+                          {'unit_id':'fixture-unit-4','name':'크리넥스 24롤 · 화면 예시','price':19900,'stance':'agree','reason':'우리도 19,900에 20분 안에 두 번 팔았습니다. (예시)'}],
+                'reply':[{'unit_id':'fixture-unit-1','name':'쌀 2kg · 화면 예시','price':7400,'reason':'세 가게가 7,900에 팔았으니 7,400까지는 가능합니다. (예시)'}],
+                'final':[{'unit_id':'fixture-unit-1','name':'쌀 2kg · 화면 예시','price':7400,'before':6362,'stance':'final','reason':'7,400으로 절충합니다. (예시)'},
+                         {'unit_id':'fixture-unit-4','name':'크리넥스 24롤 · 화면 예시','price':19900,'before':18765,'stance':'agree','reason':'동의 (예시)'}]},
             'advice':[{'sku':'fixture-tofu','name':'두부 · 화면 예시','reason':'4,200에 팔리고 도매는 2,500입니다. 파는 가게가 4곳뿐입니다. (예시)',
                        'expected_sale_price':4200,'min_grade':'B','at':now-120}]},
         plan={'valid':True,'at':now-500,'next_at':now+3100,'expires':now+6700,'budget':41980,'baseline_spent':8020,
@@ -114,7 +121,7 @@ def preview_snapshot(root, mind):
                   {'role':'shop','action':'reply','thought':'재고에 있는 고구마스틱의 등급과 가격을 안내합니다. (예시)','ts':now-40}],
         debugger_enabled=True)
     for role in data['roles']:
-        role.update(connected=True,model='Claude Opus' if role['role'] in ('analyst','debugger','market') else '교수님 Terra')
+        role.update(connected=True,model='Claude Opus' if role['role'] in ('analyst','debugger','market','stock') else '교수님 Terra')
     return data
 
 

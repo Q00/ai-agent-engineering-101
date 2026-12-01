@@ -146,7 +146,7 @@ def purchased_only(root, saved, data):
         allowed = {'forge_tool', 'read_tool', 'reply', 'write_note', 'sleep', 'preparation_status',
                    'operations_skip', 'operations_decision', 'operations_reservation_attention',
                    'sale_handler_reply', 'customer_intake_error', 'marketing_cycle', 'demand_cycle', 'app_say', 'app_shopping_brief',
-                   'market_cycle'}   # the market analyst's own heartbeat: advice only, no wallet
+                   'market_cycle', 'stock_cycle'}   # the two analysts' own heartbeats: advice and prices, no wallet
         financial_names = {'shop_checkout', 'shop_purchase', 'shop_refund'} | {r['tool'] for r in started.values()}
         for folder in (root / 'tools').iterdir():
             if folder.name.startswith('.') or not folder.is_dir(): continue

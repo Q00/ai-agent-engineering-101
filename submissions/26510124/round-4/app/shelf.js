@@ -50,7 +50,7 @@
   function labels(g, marketNow) {
     const out = [], state = life(g, marketNow);
     if (g.newest !== null && marketNow - g.newest < 3600 && marketNow >= g.newest) out.push(['new', '방금 입고']);
-    if (g.tuned) out.push(['tuned', '시장가 반영']);
+    if (g.tuned) out.push(['tuned', '분석가 가격']);
     if (g.sale) out.push(['sale', '할인 중']);
     if (state.tone === 'low' && state.share > 0) out.push(['soon', '기한 임박']);
     if (g.again) out.push(['again', '또 들어왔어요']);
@@ -146,7 +146,7 @@
     tick(); return open;
   }
 
-  const CREW = [['shop', '판매', '#b4502b'], ['analyst', '전략가', '#5b6fa8'], ['market', '시장분석가', '#2f7f86'], ['inventory', '재고', '#55784a'], ['marketing', '마케터', '#c9862a'], ['debugger', '매니저', '#7a5a8c']];
+  const CREW = [['shop', '판매', '#b4502b'], ['analyst', '전략가', '#5b6fa8'], ['market', '시장분석가', '#2f7f86'], ['stock', '재고분석가', '#8a5a2b'], ['inventory', '매입', '#55784a'], ['marketing', '마케터', '#c9862a'], ['debugger', '매니저', '#7a5a8c']];
   // Each agent carries one small tool that moves while it works.
   const TOOL = {
     shop: [['path', {d: 'M12 4a6 6 0 0 0-6 6v4l-2 3h16l-2-3v-4a6 6 0 0 0-6-6z', fill: 'currentColor'}], ['circle', {cx: 12, cy: 20, r: 2, fill: 'currentColor'}]],
@@ -154,6 +154,7 @@
     inventory: [['path', {d: 'M3 8l9-4 9 4v9l-9 4-9-4z', fill: 'currentColor'}], ['path', {d: 'M3 8l9 4 9-4M12 12v9', fill: 'none', stroke: '#fff8ec', 'stroke-width': 1.5}]],
     marketing: [['path', {d: 'M3 10v4h3l7 5V5L6 10z', fill: 'currentColor'}], ['path', {class: 'wave', d: 'M16 9c1.5 1.5 1.5 4.5 0 6M19 6.5c3 3 3 8 0 11', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round'}]],
     market: [['circle', {cx: 10, cy: 10, r: 6, fill: 'none', stroke: 'currentColor', 'stroke-width': 2.5}], ['path', {class: 'wave', d: 'M15 15l5.5 5.5', stroke: 'currentColor', 'stroke-width': 3, 'stroke-linecap': 'round'}]],
+    stock: [['path', {d: 'M12 3l8 4.5-8 4.5-8-4.5z', fill: 'currentColor'}], ['path', {d: 'M4 12l8 4.5 8-4.5M4 16.5l8 4.5 8-4.5', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linejoin': 'round'}]],
     debugger: [['rect', {x: 5, y: 4, width: 14, height: 17, rx: 2, fill: 'currentColor'}], ['rect', {x: 9, y: 2, width: 6, height: 4, rx: 1, fill: 'currentColor'}], ['path', {class: 'check', d: 'M8.5 13l2.5 2.5 4.5-5', fill: 'none', stroke: '#fff8ec', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}]]};
   function face(role, color) {
     const n = svg('svg', {class: 'bot', viewBox: '0 0 64 64', 'aria-hidden': 'true'}); n.style.color = color;
@@ -196,12 +197,18 @@
       const post = ((d.marketing || {}).posts || []).filter(p => p.status === 'posted' && typeof p.at === 'number').slice(-1)[0];
       return post ? {busy: recent(post.at), text: `${ago(now - post.at)} 포럼에 ${post.thread ? '손님 글의 댓글' : '재고 안내 글'}을 올렸어요.`} : {busy: false, text: '포럼을 살펴보고 있어요.'};
     }
-    if (role === 'market') {
-      const view = d.market_analyst;
-      if (!view || typeof view.at !== 'number') return {busy: false, text: '10분마다 시장을 살펴 가격을 조정해요. 첫 분석을 기다리는 중이에요.'};
-      const changed = (view.prices || []).filter(p => typeof p.price === 'number' && p.price !== p.before);
-      const text = changed.length ? `${changed[0].name ? clip(changed[0].name, 14) : '재고'} ${money(changed[0].before) || '?'} → ${money(changed[0].price)}` + (changed.length > 1 ? ` 외 ${changed.length - 1}건 조정` : ' 으로 조정') : '지금 가격을 유지했어요';
-      return {busy: recent(view.at), text: `${ago(now - view.at)} 시장을 분석했어요: ${text}.${view.note ? ' ' + clip(view.note, 60) : ''}`};
+    if (role === 'market' || role === 'stock') {
+      const view = d.market_analyst, talk = view && view.talk;
+      if (role === 'market') {
+        if (!view || typeof view.at !== 'number') return {busy: false, text: '10분마다 시장을 살펴 가격과 매입 후보를 제안해요. 첫 분석을 기다리는 중이에요.'};
+        const offers = (talk && talk.proposal) || [], picks = view.advice || [];
+        const said = offers.length ? `${clip(offers[0].name || '재고', 14)}을 ${money(offers[0].price)}에 팔자고 제안` + (offers.length > 1 ? ` 외 ${offers.length - 1}건` : '') : '가격 제안은 없었어요';
+        return {busy: recent(view.at), text: `${ago(now - view.at)} 시장을 분석했어요: ${said}` + (picks.length ? `, 매입 추천 ${picks.length}개.` : '.')};
+      }
+      if (!talk || typeof talk.at !== 'number') return {busy: false, text: '우리 판매 기록을 보고 재고 가격을 정해요. 첫 결정을 기다리는 중이에요.'};
+      const final = talk.final || [], argued = (talk.answer || []).filter(a => a.stance === 'counter').length;
+      const said = final.length ? `${clip(final[0].name || '재고', 14)} ${money(final[0].price)}로 결정` + (final.length > 1 ? ` 외 ${final.length - 1}건` : '') : '지금 가격을 유지했어요';
+      return {busy: recent(talk.at), text: `${ago(now - talk.at)} ${said}` + (argued ? ` (시장분석가 제안 ${argued}건에 반박)` : '') + '.'};
     }
     return {busy: false, text: '매니저 탭에서 부르면 지금 시각 기준으로 점검해 드려요.'};
   }

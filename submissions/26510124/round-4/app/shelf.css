@@ -219,3 +219,12 @@ nav button:hover:not([aria-current]){background:var(--soft);color:var(--ink)}
 .role-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
 @media(max-width:1100px){.role-grid{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:720px){.role-grid{grid-template-columns:1fr 1fr}}
+.talk{margin:10px 0;padding:10px 14px;border-radius:4px 14px 14px 14px;background:#e4f1f2;max-width:92%}
+.talk-stock{background:#f3e7d6;margin-left:auto;border-radius:14px 4px 14px 14px}
+.talk-final{background:var(--ink);color:#fff;max-width:100%;border-radius:14px}
+.talk-who{display:block;font-size:.72rem;font-weight:700;color:#2f7f86;margin-bottom:4px}.talk-stock .talk-who{color:#8a5a2b}.talk-final .talk-who{color:#f1dcc6}
+.talk p{margin:3px 0;font-size:.84rem;line-height:1.6;overflow-wrap:anywhere}.talk-final p{font-weight:700;font-variant-numeric:tabular-nums}
+.mate.busy .tool-stock{animation:lift 1.2s ease-in-out infinite}
+.role-grid{grid-template-columns:repeat(7,minmax(0,1fr))}
+@media(max-width:1100px){.role-grid{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:720px){.role-grid{grid-template-columns:1fr 1fr}}

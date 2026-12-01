@@ -153,16 +153,21 @@ def market_view(root, now, catalog, names):
     state = read(root, '.local/market-analyst.json', {}) or {}
     if not isinstance(state, dict) or type(state.get('at')) not in (int, float): return None
     label = lambda sku: (catalog.get(sku) or {}).get('name') or names.get(sku) or sku
+    decided = read(root, '.local/stock-analyst.json', {}) or {}
+    decided = decided if isinstance(decided, dict) else {}
     live = []
-    for uid, row in (state.get('prices') or {}).items() if isinstance(state.get('prices'), dict) else []:
+    for uid, row in (decided.get('prices') or {}).items() if isinstance(decided.get('prices'), dict) else []:
         if isinstance(row, dict) and type(row.get('expires')) in (int, float) and row.get('at', now+1) <= now < row['expires']:
             live.append({'unit_id': uid, 'name': label(row.get('sku')), 'grade': row.get('grade'), 'before': row.get('before'),
-                         'price': row.get('price'), 'reason': row.get('reason'), 'at': row.get('at')})
+                         'price': row.get('price'), 'reason': row.get('reason'), 'at': row.get('at'),
+                         'market_proposal': row.get('market_proposal'), 'stance': row.get('stance')})
     advice = [{'sku': r.get('sku'), 'name': r.get('name') or label(r.get('sku')), 'reason': r.get('reason'), 'at': r.get('at'),
                'expected_sale_price': r.get('expected_sale_price'), 'min_grade': r.get('min_grade')}
               for r in state.get('advice', []) if isinstance(r, dict) and type(r.get('expires')) in (int, float) and now < r['expires']] \
         if isinstance(state.get('advice'), list) else []
-    return {'at': state['at'], 'next_at': state.get('next_at'), 'note': state.get('note'), 'prices': live, 'advice': advice[:5]}
+    talk = decided.get('talk') if isinstance(decided.get('talk'), dict) else None
+    return {'at': state['at'], 'next_at': state.get('next_at'), 'note': state.get('note'), 'prices': live, 'advice': advice[:5],
+            'decided_at': decided.get('at'), 'talk': talk}
 
 
 def snapshot(root, owner=None, now=None):
@@ -210,7 +215,8 @@ def snapshot(root, owner=None, now=None):
                         for k, v in reservations.items() if isinstance(v, dict)] if isinstance(reservations,dict) else []
     roles = []
     labels = {'shop':'손님 응대 · 판매','analyst':'수요 분석 · 매입 전략','inventory':'계획에 따른 소량 매입',
-              'marketing':'포럼 탐색 · 재고 홍보','market':'시장 빈틈 분석 · 판매가 조정','debugger':'운영 점검 보고 · 상담'}
+              'marketing':'포럼 탐색 · 재고 홍보','market':'시장 빈틈 분석 · 가격·매입 제안','stock':'우리 판매 기록 분석 · 판매가 결정',
+              'debugger':'운영 점검 보고 · 상담'}
     config = read(root, 'agent.json', {}) or {}
     for name, label in labels.items():
         mind = getattr(owner, 'minds', {}).get(name)
