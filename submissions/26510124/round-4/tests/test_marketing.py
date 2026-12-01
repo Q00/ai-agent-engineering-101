@@ -482,18 +482,30 @@ marketing_runner.main()
                {'unit_id':'b','sku':'s','name':'고구마스틱 500g 대용량과자','grade':'B','remaining_hours':520,'price':4380},
                {'unit_id':'t','sku':'t','name':'[반찬천국] 취나물','grade':'A','remaining_hours':23,'price':2810}]
         self.assertEqual(short_notice(units,'살림채움'),
-            '고구마스틱 500g 대용량과자 B 4,414(2개) / 독도사랑 새청무 쌀 5kg B 11,680 / 취나물 A 2,810(23시간) | 문의 주시면 바로 결제서')
+            '고구마스틱 500g B 4,414(2개) / 쌀 5kg B 11,680 / 취나물 A 2,810(23시간) | 문의 주시면 바로 결제서')
         # Two units of one product advertise the higher of our two prices; a second grade is its own entry.
         other=dict(units[2],unit_id='c',grade='C',price=3000)
-        self.assertIn('고구마스틱 500g 대용량과자 C 3,000',short_notice(units+[other],'살림채움'))
+        self.assertIn('고구마스틱 500g 대용량과자 C 3,000',short_notice(units+[other],'살림채움'),'same everyday name twice: keep the longer names')
         # One unpriced unit: no price for that product and no promise of an immediate checkout.
         missing=[dict(units[0]),dict(units[2],price=None),units[1]]
         text=short_notice(missing,'살림채움')
-        self.assertTrue(text.startswith('고구마스틱 500g 대용량과자 B(2개) / 독도사랑 새청무 쌀 5kg B 11,680'))
+        self.assertTrue(text.startswith('고구마스틱 500g B(2개) / 쌀 5kg B 11,680'))
         self.assertTrue(text.endswith('| 가격은 문의 시 안내, 결제서 발급'))
         many=[dict(units[1],unit_id=str(i),sku='k'+str(i),price=10000+i) for i in range(20)]
         text=short_notice(many,'살림채움');self.assertLessEqual(len(text),160);self.assertEqual(text.count(' / '),4,'five products fit in 160 characters')
+        from marketing_agent import plain_name
+        for full,short in [('크리넥스 3겹 데코&소프트 와이드 35mX24롤','휴지 24롤'),('한상궁김치 총각김치 2kg','총각김치 2kg'),
+                           ('독도사랑 새청무 쌀 5kg / 26년산 햅쌀 / 상등급 단일품종','쌀 5kg'),('[모던하우스] ON 비스트로 프라이팬 28cm','프라이팬 28cm'),
+                           ('고구마스틱 500g 대용량과자','고구마스틱 500g'),('서울우유 1L','서울우유 1L'),('알 수 없는 물건 A-12',None)]:
+            self.assertEqual(plain_name(full),short,full)
         self.assertEqual(short_name('[모던하우스] ON 비스트로 프라이팬 28cm'),'ON 비스트로 프라이팬 28cm')
+        # Labels: one a product, the strongest that applies to any of its units; none is invented.
+        tagged=[dict(units[0],label='재입고'),dict(units[2],label='방금 입고'),dict(units[1],label='인기'),dict(units[3],label='특가')]
+        self.assertEqual(short_notice(tagged,'살림채움'),
+            '[방금 입고] 고구마스틱 500g B 4,414(2개) / [인기] 쌀 5kg B 11,680 / [특가] 취나물 A 2,810(23시간) | 문의 주시면 바로 결제서')
+        self.assertNotIn('[',short_notice(units,'살림채움'))
+        crowded=[dict(units[1],unit_id=str(i),sku='k'+str(i),price=10000+i,label='인기') for i in range(20)]
+        text=short_notice(crowded,'살림채움');self.assertLessEqual(len(text),160);self.assertGreaterEqual(text.count(' / '),3)
         self.assertEqual(short_name('[브랜드]'),'[브랜드]')
         # The sales desk's own terms; a stale grade is refreshed only by this cycle's matching scan.
         evidence={'observed_at':1990,'fees':{'seller_bps':100,'seller_fixed':210},'rules':{'storage_per_day_bps':1200},
@@ -509,6 +521,17 @@ marketing_runner.main()
             self.assertEqual(with_prices(self.root,units[:1],2000,seen('B'))[0]['price'],expected)
             self.assertIsNone(with_prices(self.root,units[:1],2000,seen('C'))[0]['price'],'scan shows another grade')
             self.assertIsNone(with_prices(self.root,units[:1],2000,seen('B',1900))[0]['price'],'scan itself is old')
+        # Labels come from records only: arrival within a market hour, then our own settled sales of the product.
+        clock=lambda market:dict(seen('B'),clock={'now':market},clock_at=1995)
+        sale={'status':'settled','sku':'s'}
+        with patch('strategy.runtime.read_evidence',return_value=evidence):
+            self.assertEqual(with_prices(self.root,units[:1],2000,clock(1500))[0]['label'],'방금 입고')
+            self.assertIsNone(with_prices(self.root,units[:1],2000,clock(90000))[0]['label'])
+            self.assertIsNone(with_prices(self.root,units[:1],2000,seen('B'))[0]['label'],'no market clock, no arrival claim')
+        with patch('strategy.runtime.read_evidence',return_value=dict(evidence,sales=[sale])):
+            self.assertEqual(with_prices(self.root,units[:1],2000,clock(90000))[0]['label'],'재입고')
+        with patch('strategy.runtime.read_evidence',return_value=dict(evidence,sales=[sale,sale,{'status':'settled','sku':'other'}])):
+            self.assertEqual(with_prices(self.root,units[:1],2000,clock(90000))[0]['label'],'인기')
         self.assertEqual(evidence['units'][0]['grade_observed_at'],1900,'the accounting snapshot is not rewritten')
         # No verified observation here: prices stay unknown and nothing is written.
         self.assertEqual([u['price'] for u in with_prices(self.root,units,2000)],[None]*4)

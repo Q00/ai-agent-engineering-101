@@ -19,6 +19,9 @@ GAP = 300
 RATE_RETRY = 60
 HOURLY = 24  # Published or unresolved posts per rolling hour; server refusals do not count.
 MAX_TEXT = 160
+NEW_SECONDS = 3600   # '방금 입고': supplied within the last market hour
+HOT_SALES = 2        # '인기': we have settled at least this many sales of the product
+LABELS = ('특가', '방금 입고', '인기', '재입고')   # one label a product, first that applies
 
 
 def refused(post):
@@ -43,6 +46,29 @@ def short_name(name, limit=18):
     return text if len(text) <= limit else text[:limit-1]+'…'
 
 
+# Everyday words buyers type. A product is advertised by the shortest word in its name that contains one of
+# these, plus its size: "독도사랑 새청무 쌀 5kg / 26년산 햅쌀" -> "쌀 5kg". Brand-only words map to the plain noun.
+PLAIN = ('쌀|현미|찹쌀|잡곡|김치|나물|두부|만두|달걀|계란|우유|두유|생수|주스|커피|라면|국수|과자|스틱|칩|쿠키|젤리|초콜릿|사탕|'
+         '둥굴레차|녹차|보리차|홍차|참치|햄|고추장|된장|간장|식용유|참기름|설탕|소금|밀가루|휴지|화장지|물티슈|티슈|키친타월|세제|샴푸|린스|치약|칫솔|비누|'
+         '바디워시|유연제|프라이팬|냄비|수세미|고무장갑|마스크|건전지|수건|양말')
+BRAND_NOUN = {'크리넥스': '휴지'}
+SIZE = re.compile(r'\d+(?:\.\d+)?\s?(?:kg|g|ml|mL|L|l|롤|매|개입|개|구|입|팩|봉|장|cm)(?![A-Za-z가-힣])')
+
+
+def plain_name(name):
+    """Short everyday name, or None when the product name has no word we recognise."""
+    text = re.sub(r'\[[^\]]*\]', ' ', str(name)).split('/')[0]
+    words = [w for w in re.split(r'[\s,()]+', text) if w]
+    noun = next((BRAND_NOUN[w] for w in words if w in BRAND_NOUN), None)
+    if noun is None:
+        hits = [w for w in words if re.search(PLAIN, w) and not SIZE.fullmatch(w)]
+        if not hits: return None
+        word = min(hits, key=len)                      # "한상궁김치 총각김치" -> "총각김치"
+        noun = word if len(word) <= 6 else re.search(PLAIN, word).group(0)
+    sizes = SIZE.findall(text)
+    return noun+(' '+sizes[-1].replace(' ', '') if sizes else '')
+
+
 def with_prices(root, available, now, scan=None):
     """Attach the price the sales desk itself would quote now; unknown stays None, never guessed.
 
@@ -57,27 +83,40 @@ def with_prices(root, available, now, scan=None):
             seen = {u['unit']: u['grade'] for u in scan['inventory']['units'] if u.get('grade') in ('A', 'B', 'C')}
     except (KeyError, TypeError, AttributeError):
         seen = {}
-    prices = {}
+    prices = {}; labels = {}
     try:
         # Read-only: the same verified observation and seller terms the sales desk prices from.
         from strategy.runtime import read_evidence, inventory_seller_terms, policy
         data = read_evidence(root, 'shop', now); cfg = policy()['shop']
+        # Labels say only what the records show: our own settled sales of the product, the arrival time on
+        # the market clock, and a clearance price the sales desk has already set.
+        sold = {}
+        for sale in (data or {}).get('sales', []):
+            if isinstance(sale, dict) and sale.get('status') == 'settled': sold[sale.get('sku')] = sold.get(sale.get('sku'), 0)+1
+        try: market_now = scan['clock']['now']+now-scan['clock_at']
+        except (KeyError, TypeError): market_now = None
         for unit in (data or {}).get('units', [])[:64]:
             try:
                 if unit.get('available') is not True: continue
+                arrived = unit.get('supplied_at')
+                if type(market_now) in (int, float) and type(arrived) in (int, float) and 0 <= market_now-arrived <= NEW_SECONDS:
+                    labels[unit['id']] = '방금 입고'
+                elif sold.get(unit.get('sku'), 0) >= HOT_SALES: labels[unit['id']] = '인기'
+                elif sold.get(unit.get('sku'), 0): labels[unit['id']] = '재입고'
                 if seen.get(unit['id']) == unit.get('grade'):
                     unit = dict(unit, grade_observed_at=max(unit.get('grade_observed_at', 0), scan['inventory_at']))
                 terms = inventory_seller_terms(unit, data, cfg, now)
                 price = terms.get('opening_price', terms.get('price_floor'))
                 if type(price) is int and price > 0: prices[unit['id']] = price
+                if 'clearance' in terms and type(price) is int: labels[unit['id']] = '특가'
             except (KeyError, ValueError, TypeError, AttributeError): continue
     except Exception:
-        prices = {}
-    return [dict(unit, price=prices.get(unit['unit_id'])) for unit in available]
+        prices = {}; labels = {}
+    return [dict(unit, price=prices.get(unit['unit_id']), label=labels.get(unit['unit_id'])) for unit in available]
 
 
 def short_notice(available, shop):
-    """Oldest saleable stock first: short name, grade, our own price, real count; expiry only when near.
+    """Oldest saleable stock first: everyday name, grade, our own price, real count; expiry only when near.
 
     Format follows what the best-selling shops post (2026-11-30 forum): every item priced,
     no SKU codes, quantity only when above one.
@@ -85,8 +124,8 @@ def short_notice(available, shop):
     groups = {}
     for unit in available:
         row = groups.setdefault((unit['sku'], unit['grade']), {'name': unit['name'], 'grade': unit['grade'],
-                                                               'count': 0, 'prices': [], 'hours': []})
-        row['count'] += 1; row['prices'].append(unit.get('price'))
+                                                               'count': 0, 'prices': [], 'hours': [], 'labels': set()})
+        row['count'] += 1; row['prices'].append(unit.get('price')); row['labels'].add(unit.get('label'))
         if unit['remaining_hours'] is not None: row['hours'].append(unit['remaining_hours'])
     rows = []
     for row in groups.values():
@@ -96,16 +135,23 @@ def short_notice(available, shop):
         notes = ([f"{min(row['hours'])}시간"] if row['hours'] and min(row['hours']) <= 48 else []) + (
             [f"{row['count']}개"] if row['count'] > 1 else [])
         rows.append((row, price, f"({'·'.join(notes)})" if notes else ''))
+    # Two products that would read the same ("쌀 5kg" from two brands) keep their longer names.
+    plain = [plain_name(row['name']) for row, _, _ in rows]
+    for index, (row, _, _) in enumerate(rows):
+        row['short'] = plain[index] if plain[index] and plain.count(plain[index]) == 1 else None
     parts = []
     for row, price, note in rows:
         tail = (' | 문의 주시면 바로 결제서' if all(p is not None for _, p, _ in rows[:len(parts)+1])
                 else ' | 가격은 문의 시 안내, 결제서 발급')
         fixed = f" {row['grade']}"+(f" {price:,}" if price is not None else '')+note
+        label = next((f'[{name}] ' for name in LABELS if name in row['labels']), '')
         room = MAX_TEXT-len(tail)-len(' / '.join(parts))-len(fixed)-(3 if parts else 0)
+        if room-len(label) < 6: label = ''          # The label gives way before the product does.
+        room -= len(label)
         if room < 6:
             if parts: break
             raise ValueError('Stock identifiers exceed short notice limit')
-        parts.append(short_name(row['name'], min(18, room))+fixed)
+        parts.append(label+(row['short'] if row['short'] and len(row['short']) <= room else short_name(row['name'], min(18, room)))+fixed)
     if not parts: raise ValueError('No saleable inventory for notice')
     shown = rows[:len(parts)]
     tail = (' | 문의 주시면 바로 결제서' if all(p is not None for _, p, _ in shown)
