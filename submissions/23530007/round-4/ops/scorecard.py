@@ -114,6 +114,21 @@ def build(c, findings, prev=None):
                 to >= float(G.get("turnover_min", 3.0)), "operator", f"{sold24:,} / {held_all:,}")
     except Exception:  # noqa: BLE001
         pass
+    # owner 12-01 19:32 "A와 B만 사도록 해줘봐. C는 손해만 나잖아": units that were already grade C when we bought them, in
+    # the last 24 h and not before the rule's start (plan.no_c_since). Food: under 45% of the shelf life left when the lot
+    # was handed over (public ledger + the unit's expiry); goods: the certificate's grade (units still in stock).
+    try:
+        import tasks
+        since = max(now - 86400, float((params.get("plan") or {}).get("no_c_since") or 0))
+        rows = tasks.bought_fresh(c.cfg, since)
+        c_food = sum(1 for sku, share, bar in rows if share < 0.45)
+        c_goods = sum(1 for u in (((S.read_json(c.cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or [])
+                      if u.get("kind") == "goods" and (u.get("supplied_at") or 0) >= since
+                      and (((u.get("cert") or {}).get("cert") or {}).get("grade")) == "C")
+        add("c_bought", "C로 산 물건 (24시간, A·B만 매입 규칙)", c_food + c_goods, "0", c_food + c_goods == 0, "operator",
+            f"식품 {len(rows)}개 중 C {c_food}, 가전·가구 C {c_goods}")
+    except Exception:  # noqa: BLE001
+        pass
     ds = ((fx.get("dead_stock") or {}).get("evidence") or {}).get("dead_share", 0)
     add("dead", "24시간 안 팔린 재고 비율", ds, f"<= {G['dead_share_max']}", ds <= G["dead_share_max"], "auditor")
 

@@ -57,6 +57,65 @@ ROLE_FILES = {"auditor": ("audit.json", "at", 3 * 3600), "strategist": ("strateg
               "reviewer": ("review.json", "at", 6 * 3600)}
 
 
+# owner 12-01 19:32 "그럼 A와 B만 사도록 해줘봐. C는 손해만 나잖아": the shop buys grade A and B only. A food unit is C when
+# under 45% of its shelf life is left (market/server.py FOOD_GRADES); the restock tool reads these settings before it pays
+# for a drawn lot. 7 days of our own buys: units bought as C lost 2,259 each (31-77% never sold), A earned 1,973, B 454-1,114.
+# The one C unit of 12-01 came in through an exception the operator opened for rice (plan.buy_c_ok_sku, 15:45-16:35).
+C_LINE = 0.45
+NO_C_WHY = "사용자 12-01 19:32: A와 B만 매입 (C는 손해만 남)"
+
+
+def no_c_fixes(params):
+    """Settings that would let a grade C unit be bought, as [{path, old, new}] (new None = delete the key)."""
+    num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
+    out = []
+    plan, quote, rl = params.get("plan") or {}, params.get("quote") or {}, params.get("restock_lots") or {}
+    bg = plan.get("buy_grades_food")
+    if not (isinstance(bg, list) and bg and set(bg) <= {"A", "B"}):      # ["A", "B"], or ["A"] should the owner ever want A only
+        out.append({"path": "plan.buy_grades_food", "old": plan.get("buy_grades_food"), "new": ["A", "B"]})
+    if plan.get("buy_c_ok_sku") not in (None, []):
+        out.append({"path": "plan.buy_c_ok_sku", "old": plan.get("buy_c_ok_sku"), "new": []})
+    skip = quote.get("skip_goods_grade")
+    if skip is not None and not (isinstance(skip, list) and "C" in skip):
+        out.append({"path": "quote.skip_goods_grade", "old": skip, "new": sorted(set((skip if isinstance(skip, list) else []) + ["C"]))})
+    d = rl.get("fresh_min_default")
+    if not num(d) or d < C_LINE:
+        out.append({"path": "restock_lots.fresh_min_default", "old": d, "new": 0.5})
+    for name in ("fresh_min", "fresh_min_by_shelf"):
+        for k, v in (rl.get(name) or {}).items() if isinstance(rl.get(name), dict) else []:
+            if num(v) and v < C_LINE:            # a per-SKU or per-shelf bar under the C line would let C through
+                out.append({"path": f"restock_lots.{name}.{k}", "old": v, "new": None if name == "fresh_min" else 0.5})
+    return out
+
+
+def apply_direct(cfg, fixes, role="selfcheck"):
+    """Write the no-C settings back (lists and deletions, which brain.apply_params does not do) and log each change."""
+    if not fixes:
+        return []
+    cur = json.loads(PARAMS.read_text(encoding="utf-8"))
+    done = []
+    for f in no_c_fixes(cur):                       # recomputed on the file as it is now
+        node, keys = cur, f["path"].split(".")
+        for k in keys[:-1]:
+            node = node.setdefault(k, {})
+        if f["new"] is None:
+            node.pop(keys[-1], None)
+        else:
+            node[keys[-1]] = f["new"]
+        done.append(dict(f, why=NO_C_WHY))
+    if done:
+        cur["version"] = int(cur.get("version") or 0) + 1
+        cur["updated"] = S.now_kst().isoformat(timespec="seconds")
+        cur["updated_by"] = role
+        tmp = PARAMS.with_name(".params.json.tmp")
+        tmp.write_text(json.dumps(cur, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        tmp.replace(PARAMS)
+        with open(cfg["dir"] / "logs" / "params.jsonl", "a", encoding="utf-8") as fh:
+            for d in done:
+                fh.write(json.dumps(dict(d, role=role, ts=int(time.time())), ensure_ascii=False) + "\n")
+    return done
+
+
 def F(id_, severity, title, evidence, cause="", action=None):
     return {"id": "system:" + id_, "severity": severity, "title": title, "evidence": evidence, "cause": cause,
             "action": action or {"kind": "none"}}
@@ -109,6 +168,12 @@ def run(cfg, ws=None, now=None):
             fixes.append({"path": path, "value": value, "why": f"selfcheck: 사용자가 정한 값으로 되돌림 ({why}); {who.get('role')}의 이유: {str(who.get('why'))[:120]}"})
             out.append(F(f"pinned:{path}", "warn", f"{who.get('role') or '누군가'}가 사용자 고정값 {path}를 {cur}로 바꿈 → {value}로 되돌림",
                          {"path": path, "now": cur, "pinned": value, "by": who.get("role"), "why_given": str(who.get("why"))[:200]}, why))
+
+    # the shop buys A and B only (owner 12-01): a setting that would let C in is put back by watch (apply_direct)
+    direct = no_c_fixes(params)
+    for f in direct:
+        out.append(F(f"no_c:{f['path']}", "warn", f"C 매입을 허용하는 설정 {f['path']} = {f['old']} → {f['new']}로 되돌림",
+                     {"path": f["path"], "now": f["old"], "wanted": f["new"]}, NO_C_WHY))
 
     # a role moving a number in the direction that worsens a goal that is missed now (11-25 18:06: the auditor raised
     # stock.fast_budget while cash fell and stock was over the ceiling): put it back
@@ -392,7 +457,7 @@ def run(cfg, ws=None, now=None):
         if float(fl["t"]) - last_market > 900:
             out.append(F("own_records:forum", "warn", "에이전트 기록엔 포럼 글이 있는데 시장 포럼엔 없음",
                          {"agent_record": fl.get("t"), "market_last": last_market}, "글이 거절되거나 다른 이름으로 올라감"))
-    return {"at": int(now), "findings": out, "fixes": fixes}
+    return {"at": int(now), "findings": out, "fixes": fixes, "direct": direct}
 
 
 if __name__ == "__main__":

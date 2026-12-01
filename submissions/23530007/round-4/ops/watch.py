@@ -1436,6 +1436,8 @@ class Watch:
             import selfcheck
             sc = selfcheck.run(self.cfg, self.ws)
             r["findings"] = sorted(r["findings"] + sc["findings"], key=lambda f: detect.ORDER.get(f["severity"], 3))
+            if sc.get("direct") and not self.dry:        # owner 12-01: A and B only; a setting that lets C in goes back at once
+                fd["no_c_fixed"] = [d["path"] for d in selfcheck.apply_direct(self.cfg, sc["direct"])][-6:]
             if sc["fixes"] and not self.dry:
                 import brain
                 done = brain.apply_params(self.cfg, "operator", sc["fixes"], False)
