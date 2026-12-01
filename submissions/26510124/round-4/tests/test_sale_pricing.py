@@ -58,6 +58,36 @@ class SalePricingTests(unittest.TestCase):
         self.assertEqual(price_review(self.root,self.data,self.now+21601,self.config),[])
         self.assertEqual((self.root/'state/shop/reservations.json').read_bytes(),signature)
 
+    def test_rice_opens_at_a_high_price_buyers_really_paid_then_returns_to_the_ordinary_reference(self):
+        # Owner, 2026-12-01: rice sells fast and one shop settles it at 17,900 while the lower median is 11,170.
+        self.data['catalog']={'rice':{'name':'독도사랑 새청무 쌀 5kg','list_price':20900}}
+        market=(11000,11200,17900,17900,11100,17900,10900,11300)   # latest five: lower median 11,300
+        self.snapshot(self.now,prices=market)
+        self.assertEqual(price_review(self.root,self.data,self.now,self.config),['u'])
+        row=read(self.path)['u']
+        self.assertEqual((row['price'],row['basis'],row['reference_price']),(17900,'premium_recent_high',11300))
+        self.assertEqual(self.terms(self.now)['opening_price'],17900)
+        # Unsold for six hours: the ordinary markdown takes it back to the ordinary reference.
+        self.snapshot(self.now+21600,prices=market)
+        price_review(self.root,self.data,self.now+21600,self.config)
+        row=read(self.path)['u'];self.assertEqual((row['price'],row['basis']),(11300,'six_hour_markdown'))
+        from strategy.sale_reference import premium_reference
+        raw=read(self.root/'state/shop/evidence_raw.json');at=self.now+21600
+        self.assertEqual(premium_reference(raw,'rice','B',at,3),17900)
+        self.assertEqual(premium_reference(raw,'rice','B',at,4),11300,'a price only three buyers paid is not one four paid')
+        self.assertIsNone(premium_reference(raw,'rice','A',at,3),'another grade has no such sales')
+        # Two high sales are not enough; list price is the ceiling; other products are untouched.
+        for prices,listing,name,expected in (((11000,17900,17900,11100,10900),20900,'쌀 5kg',11100),
+                                              ((30000,30000,30000,11000,11100),20900,'쌀 5kg',20900),
+                                              (market,20900,'크리넥스 24롤',11300)):
+            self.path.unlink();self.data['catalog']={'rice':{'name':name,'list_price':listing}}
+            self.snapshot(self.now,prices=prices);price_review(self.root,self.data,self.now,self.config)
+            self.assertEqual(read(self.path)['u']['price'],expected,(prices,name))
+        self.path.unlink();self.data['catalog']={'rice':{'name':'쌀 5kg','list_price':20900}}
+        self.snapshot(self.now,prices=market)
+        price_review(self.root,self.data,self.now,dict(self.config,premium={'enabled':False}))
+        self.assertEqual(read(self.path)['u']['price'],11300)
+
     def test_floor_wins_over_cheap_market_price_and_24h_clearance_wins_over_cached_markup(self):
         self.snapshot(self.now,prices=(100,200,300))
         price_review(self.root,self.data,self.now,self.config)

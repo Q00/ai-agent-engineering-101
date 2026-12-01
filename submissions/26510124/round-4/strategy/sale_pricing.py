@@ -5,7 +5,7 @@ import math
 from pathlib import Path
 
 from strategy.reactive import read, save
-from strategy.sale_reference import recent_reference
+from strategy.sale_reference import recent_reference, premium_reference
 
 
 def revision(config):
@@ -57,6 +57,12 @@ def price_review(root, data, now, config):
             else:
                 price=max(floor,market if market is not None else opening)
                 basis='recent_same_grade_sales' if market is not None else 'verified_cost_floor'
+                # Owner's premium products (rice): the first six hours open at a price several buyers
+                # recently paid at the high end, never above list. Unsold after that, the next review
+                # goes back to the ordinary reference through the markdown branch above.
+                high=premium_price(config,data,raw,unit,now)
+                if high is not None and type(listing)==int and listing>0:high=min(high,listing)
+                if high is not None and high>price:price=high;basis='premium_recent_high'
             book[unit['id']]={'sku':unit['sku'],'grade':unit['grade'],'price':price,
                 'reviewed_at':now,'next_review_at':now+interval,'policy_revision':cfg_hash,
                 'basis':basis,'reference_price':market,'sale_seqs':ref['sale_seqs'],
@@ -66,6 +72,17 @@ def price_review(root, data, now, config):
             continue  # Missing current grade/market clock never fabricates a price.
     if changed:save(path,book)
     return changed
+
+
+def premium_price(config, data, raw, unit, now):
+    rule=config.get('premium',{})
+    if rule.get('enabled') is not True:return None
+    words=rule.get('name_words');count=rule.get('min_sales')
+    if (not isinstance(words,list) or not words or any(not isinstance(w,str) or not w for w in words)
+            or type(count)!=int or not 2<=count<=20):raise ValueError('Invalid premium policy')
+    name=data.get('catalog',{}).get(unit['sku'],{}).get('name')
+    if not isinstance(name,str) or not any(word in name for word in words):return None
+    return premium_reference(raw,unit['sku'],unit['grade'],now,count)
 
 
 def reviewed_terms(unit, data, terms, config, now):
