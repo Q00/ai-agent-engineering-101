@@ -50,6 +50,9 @@ def connect(cfg):
     create table if not exists meta(k text primary key, v text);
     create table if not exists gas(tx text primary key, wei text);
     create table if not exists catalog(sku text primary key, name text, leaf text, list_price int, kind text, shelf_hours int);
+    create table if not exists feelings(name text, feeling_at real, shop text, good int, word text, seen real,
+                                        primary key(name, feeling_at));
+    create index if not exists feelings_at on feelings(feeling_at);
     """)
     return db
 
@@ -155,6 +158,13 @@ def update(cfg, pages=40):
                                 for s in shops.get("shops") or []])
             _, vil, _ = S.fetch(f"{cfg['market']}/api/village", timeout=30)
             if isinstance(vil, dict) and vil:
+                # 12-01 (owner: "사람마다 가게에 대한 긍정, 부정 인식이 있대"): /api/village shows, for every household in
+                # town, the feeling its last visit left and which shop it is about (the customer's own word, good or bad;
+                # house/persona_mind.py). One row per customer and moment; the same moment seen again is ignored.
+                db.executemany("insert or ignore into feelings values(?,?,?,?,?,?)",
+                               [(x.get("name"), x.get("feeling_at"), x.get("feeling_about"), int(bool(x.get("feeling_good"))),
+                                 str(x.get("feeling") or "")[:40], now)
+                                for x in (vil.get("in_town") or []) if isinstance(x, dict) and x.get("feeling") and x.get("feeling_at")])
                 vil = {k: v for k, v in vil.items() if k != "in_town"} | {"in_town": len(vil.get("in_town") or [])}
                 db.execute("insert or replace into village values(?,?)", (now, json.dumps(vil, ensure_ascii=False)))
             meta(db, "snap", now)
@@ -162,6 +172,31 @@ def update(cfg, pages=40):
     finally:
         db.close()
     return added
+
+
+def feeling_view(cfg, hours=24.0, min_n=5):
+    """How customers feel about each shop, from the feelings seen on /api/village in the last `hours`: per shop
+    {good, bad, share}, ours with its words and its rank among shops with min_n+ feelings (by the good share)."""
+    db = connect(cfg)
+    try:
+        rows = db.execute("select name, shop, good, word, feeling_at from feelings where feeling_at>=?", (time.time() - hours * 3600,)).fetchall()
+    finally:
+        db.close()
+    by = {}
+    for r in rows:
+        b = by.setdefault(r["shop"], {"good": 0, "bad": 0, "words": Counter(), "bad_from": []})
+        b["good" if r["good"] else "bad"] += 1
+        b["words"][("+" if r["good"] else "-") + r["word"]] += 1
+        if not r["good"]:
+            b["bad_from"].append((r["feeling_at"], r["name"], r["word"]))
+    out = {s: {"good": b["good"], "bad": b["bad"], "n": b["good"] + b["bad"], "share": round(b["good"] / (b["good"] + b["bad"]), 3),
+               "words": b["words"].most_common(6)} for s, b in by.items() if s}
+    ranked = sorted((s for s, v in out.items() if v["n"] >= min_n), key=lambda s: (-out[s]["share"], -out[s]["n"]))
+    me = cfg["name"]
+    return {"hours": hours, "feelings": len(rows), "shops": out, "ranked": ranked,
+            "ours": dict(out.get(me) or {"good": 0, "bad": 0, "n": 0, "share": None, "words": []},
+                         rank=(ranked.index(me) + 1) if me in ranked else None, of=len(ranked),
+                         bad_from=sorted((by.get(me) or {"bad_from": []})["bad_from"], reverse=True)[:12])}
 
 
 def is_probe(who):

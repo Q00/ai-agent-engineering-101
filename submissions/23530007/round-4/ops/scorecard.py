@@ -129,6 +129,38 @@ def build(c, findings, prev=None):
             f"식품 {len(rows)}개 중 C {c_food}, 가전·가구 C {c_goods}")
     except Exception:  # noqa: BLE001
         pass
+    # owner 12-01 20:17 "고객들의 평가가 있대. 사람마다 가게에 대한 긍정, 부정 인식이 있대 ... 친절하게 하고, 기분 좋게 해":
+    # the feeling each household's last visit left about a shop (its own word, good or bad), as /api/village shows it
+    # (ops/market_db.py feelings table). Our good share over 24 h and our place among shops with 5+ feelings.
+    try:
+        fv = market_db.feeling_view(c.cfg, 24)
+        o = fv["ours"]
+        if o["n"]:
+            lead = fv["ranked"][0] if fv["ranked"] else None
+            add("feeling", "손님 감정: 좋은 느낌 비율 (24시간)", f"{o['share']:.0%} ({o['good']}/{o['n']}) · {o['rank'] or '-'}위/{o['of']}",
+                f">= {G.get('feeling_good_min', 0.75):.0%}", o["share"] >= float(G.get("feeling_good_min", 0.75)), "operator",
+                (f"1위 {lead} {fv['shops'][lead]['share']:.0%}" if lead else "") + " · 나쁜 말: "
+                + ", ".join(w[1:] for w, n in o["words"] if w.startswith("-"))[:60])
+    except Exception:  # noqa: BLE001
+        pass
+    # 12-01: customers who told us the checkout was refused as "not signed by the shop" (their model mis-copies the long
+    # checkout string into buy), over the customers who wrote to us, last 3 h. 24 h before the fix: 142 of 417 (34%).
+    try:
+        import re as _re
+        sig_, who_ = set(), set()
+        for x in market_db.jsonl(c.cfg["dir"] / "state" / "replies.jsonl")[-3000:]:
+            if (x.get("t") or 0) < now - 3 * 3600 or market_db.is_probe(x.get("who")) or str(x.get("who") or "").startswith("주문시험"):
+                continue
+            who_.add(x.get("who"))
+            q_ = str(x.get("q") or "")
+            if "서명" in q_ and _re.search(r"거절|안\s*됐|되지\s*않|검증|맞지\s*않|다시\s*(발급|보내)|유효한", q_):
+                sig_.add(x.get("who"))
+        if who_:
+            rate = len(sig_) / len(who_)
+            add("sig_fail", "결제서 거절을 알린 손님 비율 (3시간)", f"{rate:.0%} ({len(sig_)}/{len(who_)})", f"<= {G.get('sig_fail_max', 0.10):.0%}",
+                rate <= float(G.get("sig_fail_max", 0.10)), "operator", "손님이 긴 결제서 문자열을 옮겨 적다 깨짐 (과제 #446)")
+    except Exception:  # noqa: BLE001
+        pass
     ds = ((fx.get("dead_stock") or {}).get("evidence") or {}).get("dead_share", 0)
     add("dead", "24시간 안 팔린 재고 비율", ds, f"<= {G['dead_share_max']}", ds <= G["dead_share_max"], "auditor")
 
