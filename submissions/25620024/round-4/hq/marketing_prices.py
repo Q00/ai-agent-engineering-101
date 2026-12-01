@@ -339,6 +339,8 @@ def cash_ledger(hq, market, name, shops):
             elif k == "expire" and (d.get("shop") == name or shops.get(str(d.get("shop", "")).rstrip("/")) == name):
                 for u in d.get("units") or []: st["units"].pop(u, None)
                 st["events"].append([x["ts"], "expire", d.get("cost") or 0])
+                # 12-01: per SKU for the tiers' demotion. shortcut: only expiries read after this line went in, fine after six hours
+                st.setdefault("expired", []).extend([x["ts"], k2] for k2 in (d.get("skus") or []))
         after = rows[-1]["seq"]
         if len(rows) < 500: break
     st["after"] = after
@@ -354,6 +356,55 @@ def family(name):
     """The product family of a name, so that two SKUs of spinach count as spinach (11-25 19:30: the plan wanted 4 more
     of one spinach SKU while 5 of another were on the shelf)."""
     return next((f.strip() for f in FAMILIES if f in str(name)), None)
+
+
+# 12-01 10:20 (owner via diagnosis, '상품이 계속 병목이 되면 안되니 … 상품 운영의 전략'): three tiers by shelf life in
+# policy.stock.tiers. A (720 h, market best sellers) is kept deep and never empty; B (96-168 h) turns over in about three
+# hours; C (24-48 h) is shallow and bought only while it sells. The money limits are not touched: only what comes first.
+def tier_of(tiers, sku, expired6):
+    """'A' / 'B' / 'C' / None; an SKU with demote_expired_6h (3) or more units expired in six hours goes one step down."""
+    t = next((k for k in "ABC" if sku in ((tiers or {}).get(k) or {}).get("skus", [])), None)
+    if t and expired6.get(sku, 0) >= int(tiers.get("demote_expired_6h", 3)): t = {"A": "B", "B": "C", "C": "C"}[t]
+    return t
+
+
+def tier_floor(tiers, sku):
+    a = (tiers or {}).get("A") or {}
+    return int((a.get("floor") or {}).get(sku, a.get("floor_default", 3)))
+
+
+def tier_target(tiers, tier, sku, sold6, target):
+    """A: at least the floor and 3 hours x 1.5 of our own sales, never under the target it had. B: 3 hours of our own sales,
+    not over the target it had. C: at most max_units, and only when min_sold_6h sold in six hours (else 0: not bought)."""
+    if tier == "A":
+        a = tiers["A"]; return max(target, tier_floor(tiers, sku), math.ceil(sold6 / 6 * float(a.get("hours", 3)) * float(a.get("mult", 1.5))))
+    if tier == "B": return min(target, max(1, math.ceil(sold6 / 6 * float(tiers["B"].get("hours", 3)))))
+    if tier == "C":
+        c = tiers["C"]; return min(target, int(c.get("max_units", 2))) if sold6 >= int(c.get("min_sold_6h", 2)) else 0
+    return target
+
+
+def line_rank(tier, have, floor, stock20):
+    """The window's order: 0 an A SKU under its floor, 1 B and the rest of A, 2 C and untiered lines, 3 STOCK-20 above the floor."""
+    if tier == "A" and have < floor: return 0
+    if stock20: return 3
+    return 1 if tier in ("A", "B") else 2
+
+
+def cash_cut(items, ratio, tiers):
+    """Six-hour buying over selling above cut_c_ratio (0.9): C, untiered and STOCK-20 lines go; above cut_b_ratio (1.0): B and A
+    over its floor go too. An A SKU under its floor (rank 0) is kept to the last."""
+    if ratio > float((tiers or {}).get("cut_b_ratio", 1.0)): return [i for i in items if i.get("rank", 2) == 0]
+    if ratio > float((tiers or {}).get("cut_c_ratio", 0.9)): return [i for i in items if i.get("rank", 2) <= 1]
+    return items
+
+
+_T = {"A": {"skus": ["rice5"], "floor": {"rice5": 4}, "floor_default": 3}, "B": {"skus": ["egg"]}, "C": {"skus": ["fish"], "max_units": 2, "min_sold_6h": 2}}
+assert tier_of(_T, "egg", {"egg": 3}) == "C" and tier_of(_T, "rice5", {}) == "A" and tier_of(_T, "x", {}) is None
+assert tier_target(_T, "A", "rice5", 5, 2) == 4 and tier_target(_T, "A", "rice5", 12, 2) == 9 and tier_target(_T, "B", "egg", 9, 4) == 4 and tier_target(_T, "C", "fish", 1, 1) == 0
+_L = [dict(sku=k, rank=line_rank(t, h, f, x)) for k, t, h, f, x in [("fish", "C", 0, 3, False), ("egg", "B", 0, 3, False), ("water", "A", 3, 3, True), ("rice5", "A", 0, 4, False)]]
+assert [i["sku"] for i in sorted(_L, key=lambda i: i["rank"])][0] == "rice5"            # 새청무 with no A/B unit is the first line
+assert [i["sku"] for i in cash_cut(_L, 0.95, _T)] == ["egg", "rice5"] and [i["sku"] for i in cash_cut(_L, 1.1, _T)] == ["rice5"]   # C goes first
 
 
 def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=None):
@@ -378,9 +429,12 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     # the next hours, less what is on the shelf. (A sold unit made +2,188 at grade A, +1,314 at B, -134 at C; a quarter
     # of what supply draws is C; and the 20,000-a-window floor alone could spend 360,000 in six hours.)
     rev6 = bought6 = cash_round = potential = servable = 0
-    spend_ratio, rate, avg_net, c_units, c_long = 1.0, {}, {}, {}, {}
+    spend_ratio, rate, avg_net, c_units, c_long, expired6 = 1.0, {}, {}, {}, {}, {}
+    tiers = st.get("tiers") or {}
     try:
         cs = json.loads((root / "hq" / "cash_state.json").read_text(encoding="utf-8"))
+        for ts, k2 in cs.get("expired", []):
+            if ts > now - 6 * 3600: expired6[k2] = expired6.get(k2, 0) + 1
         sales6 = 0
         for ts, kind, amt in cs["events"]:
             cash_round += amt if kind == "sale" else -amt if kind == "supply" else 0
@@ -554,7 +608,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     # 11-30 09:54: 새청무 5kg (the market's best seller) got no line, 'over this window's limit': the window's money went down the
     # policy's list order and ran out before it, and three earlier lines were cut by the quote limit anyway. The money goes to the
     # focus SKUs the market buys most first.
-    for sku in sorted(focus, key=lambda k: -int((by_sku.get(k) or {}).get("sold") or 0)):
+    for sku in sorted(focus, key=lambda k: (tier_of(tiers, k, expired6) != "A", -int((by_sku.get(k) or {}).get("sold") or 0))):   # the window's money to A first
         t, mine = by_sku.get(sku), ours.get(sku) or {}
         if not t or not t.get("median_price"):
             skipped[sku] = "focus: no market sale in six hours to price it by"; continue
@@ -572,6 +626,12 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
             target = min(target, int(ex["base"][sku]))
             if target <= 0:
                 skipped[sku] = f'expansion budget spent: {int(ex_spent)} of {ex["budget"]} since it began'; continue
+        tier, floor = tier_of(tiers, sku, expired6), tier_floor(tiers, sku)
+        if tier:
+            target = tier_target(tiers, tier, sku, s6all.get(sku, 0), target)
+            if target <= 0:
+                skipped[sku] = f'C단: 6시간 판매 {s6all.get(sku, 0)}개, {tiers["C"].get("min_sold_6h", 2)}개 미만이라 사지 않음'; continue
+        a_short = tier == "A" and have.get(sku, 0) < floor    # an A SKU under its floor is bought whatever the six hours say
         over = b6.get(sku, 0) - s6all.get(sku, 0)
         # The judgment must not become the next bottleneck (owner 11-27 11:00): it holds only while there is something to
         # sell. With no A/B unit left the SKU gets one unit a window, whatever the six hours say: an empty shelf sells nothing
@@ -579,16 +639,17 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         empty = have.get(sku, 0) <= 0
         judgment[sku] = {"bought_6h": b6.get(sku, 0), "sold_6h": s6all.get(sku, 0), "target": target, "ab_on_shelf": have.get(sku, 0),
                          "verdict": "one unit: no A/B left" if over >= target and empty else "hold" if over >= target else "may buy"}
-        if sku in drop and not empty:
+        if sku in drop and not empty and not a_short:
             judgment[sku]["verdict"] = "hold: demand_drop"
             skipped[sku] = f"demand_drop: {drop[sku]}"; continue
-        if over >= target and empty: target = 1
-        elif over >= target:
+        if over >= target and empty and not a_short: target = 1
+        elif over >= target and not a_short:
             skipped[sku] = f'judgment: bought {b6.get(sku, 0)} and sold {s6all.get(sku, 0)} in six hours; it is not short, it is not selling'; continue
         # 11-28 14:50 (owner): the rule 'an SKU with 2 unsold long-dated C units is not bought' (11-27) is lifted. It was there
         # because part of every draw landed at C; since supply reads the quote's grade no C unit is bought (0 of 14), and it
         # kept rice at no A/B unit for a day beside 6 C units nobody took while the market sold rice B five times in six hours.
-        n = min(ex_line if sku in ex_live else 4, target - max(0, have.get(sku, 0)))
+        one_line = sku in ex_live or tier == "A"           # one line of up to line_max units (C share ~30%: 3 is the best quote)
+        n = min(ex_line if sku in ex_live else int((tiers.get("A") or {}).get("line_max", 3)) if tier == "A" else 4, target - max(0, have.get(sku, 0)))
         expect = int(mine["cost_sum"] / mine["cost_qty"]) if mine.get("cost_qty") else int((t.get("list_price") or 0) * 0.55)
         if n <= 0:
             skipped[sku] = f'focus: {have.get(sku, 0)} A/B on the shelf covers the target {target}'; continue
@@ -622,14 +683,22 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         out_of_stock = have.get(sku, 0) <= 0
         if out_of_stock and st.get("stockout_cap_share_b"):
             caps = dict(caps, B=int(float(st["stockout_cap_share_b"]) * bnet - GAS_SHARE))
+        tb = (st.get("trial_budget") or {}).get(sku)      # owner 12-01 10:3x ('네, 시험해', 삼겹살): a total for the trial, then stop
+        if tb:
+            spent_tb = expansion_spent(root, {"base": {sku: 0}, "since": tb["since"]})
+            per = (float(tb["budget"]) - spent_tb) / max(1, n)   # each unit's share of what is left: 17,000 / 2 = 8,500, under the 11,110 break-even cap
+            caps = {g: min(c, int(per)) for g, c in caps.items()}
+            if per < bands[0][0]:
+                skipped[sku] = f'시험 총액: {int(spent_tb)} 씀, {tb["budget"]} 안에서 한 개 더 살 수 없음(멈춤, 보고)'; continue
         if sku in ex_live:
             hi = max(caps.values())
             n = min(n, int((ex_room - ex_planned) // hi)) if hi > 0 else 0
             if n <= 0:
                 skipped[sku] = f'STOCK-20 budget: {int(ex_spent)} spent + {int(ex_planned)} planned of {ex["budget"]}'; continue
             ex_planned += hi * n
-        for i in range(1 if sku in ex_live else n):
-            items.append({"sku": sku, "name": t["name"], "qty": n if sku in ex_live else 1, "want": n, "bands": bands, "caps": caps, "max_unit_cost": max(caps.values()),
+        for i in range(1 if one_line else n):
+            items.append({"sku": sku, "name": t["name"], "qty": n if one_line else 1, "want": n, "tier": tier,
+                          "rank": line_rank(tier, have.get(sku, 0), floor, sku in ex_live), "bands": bands, "caps": caps, "max_unit_cost": max(caps.values()),
                           # 11-29: with none on the shelf a B unit with 2 hours of B life is taken (eggs sold 7 in 3 hours: one goes in about
                           # 25 minutes); with some on the shelf it must have 4. Eggs stood at zero after two B quotes with 3 hours were passed over.
                           "min_b_hours": 2 if out_of_stock else 4,
@@ -804,12 +873,16 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         for i in items: skipped.setdefault(i["sku"], f"buy hold: {why}")
         items = []
     qmax = int(st.get("max_quotes_per_window", 11))
-    # 12-01 09:30: eggs and kimchi, our two best sellers (8 and 9 sold in 6 h, one A/B unit each on the shelf), had no line:
-    # the empty-shelf lines went first (mackerel, yogurt, tofu, and STOCK-20's water and rice) and the 8 quotes ran out. The two
-    # SKUs we sold most in six hours go first; then the empty shelves; then the rest.
+    # 12-01 09:30: eggs and kimchi, our two best sellers, had no line behind the empty-shelf lines and the 8 quotes. 10:20 (tiers):
+    # A under its floor, then B and the rest of A, then C and untiered lines, then STOCK-20; inside a rank, what we sold most
+    # in six hours, then an empty shelf. Above 0.9 of six-hour sales spent, rank 2-3 lines go; above 1.0, all but rank 0.
     ours6 = lambda k: int((judgment.get(k) or {}).get("sold_6h") or 0)
-    top2 = [k for k in sorted(dict.fromkeys(i["sku"] for i in items), key=lambda k: -ours6(k)) if ours6(k) > 0][:2]
-    items = sorted(items, key=lambda i: (i["sku"] not in top2, i.get("min_b_hours", 4) != 2))   # stable: min_b_hours 2 = no A/B unit on the shelf
+    items = sorted(items, key=lambda i: (i.get("rank", 2), -ours6(i["sku"]), i.get("min_b_hours", 4) != 2))
+    ratio6 = bought6 / rev6 if rev6 else 0.0
+    kept = cash_cut(items, ratio6, tiers)
+    for i in items:
+        if i not in kept: skipped.setdefault(i["sku"], f"현금: 6시간 매입/매출 {ratio6:.2f}, 단 {i.get('tier') or '없음'} 줄을 먼저 끊음")
+    items = kept
     items = round_robin(items)                            # 11-30 14:25: one quote for every SKU before a second for any (kimchi and
                                                           # mackerel, market top sellers, got none while eggs and 취나물 took 4 each)
     for i in items[qmax:]: skipped.setdefault(i["sku"], f"quote limit: {qmax} quotes a window (the market answers 429 after about 11)")

@@ -92,6 +92,18 @@ def board(root, now=None):
         if cur["top_unplanned"]:
             problems.append((96, "top_unplanned", "시장 상위인데 계획 줄 0: " + "; ".join(f'{x["name"]}(시장 6시간 {x["sold_6h"]}건): {x["why"]}' for x in cur["top_unplanned"][:3])))
         pol = json.loads((root / "policy.json").read_text(encoding="utf-8")).get("stock") or {}
+        # 12-01 10:20 (tiers, diagnosis): the report's first lines. An A-tier SKU (720 h, never empty) with no A/B unit is an
+        # alarm on the board (95, not an owner call); the market's top ten we sold none of in six hours.
+        jd, sk = plan.get("judgment") or {}, plan.get("skipped") or {}
+        lines = {i.get("sku") for i in plan.get("items") or []}
+        a0 = [k for k in ((pol.get("tiers") or {}).get("A") or {}).get("skus", []) if int((jd.get(k) or {}).get("ab_on_shelf", 1)) <= 0]
+        cur["tier_a_empty"] = [f'{str((pd_.get(k) or {}).get("name") or k)[:10]}({"매입 줄 있음" if k in lines else str(sk.get(k) or "계획에 없음")[:40]})' for k in a0]
+        if a0: problems.append((95, "tier_a_empty", "A단 A·B 0: " + "; ".join(cur["tier_a_empty"])))
+        try: sold = json.loads((root / "hq" / "cash_state.json").read_text(encoding="utf-8")).get("sold", [])
+        except (OSError, ValueError): sold = []
+        ours6 = collections.Counter(x[1] for x in sold if x[0] > now - 6 * 3600)
+        best = sorted(((int(v.get("sold_6h") or 0), k) for k, v in pd_.items() if v.get("kind") == "food"), reverse=True)[:10]
+        cur["top10_no_sale"] = [f'{str(pd_[k].get("name") or k)[:10]}(시장 {n})' for n, k in best if n and not ours6.get(k)]
         for lever in ("boost", "expansion"):
             lv = pol.get(lever) or {}
             end = float(lv.get("since") or 0) + float(lv.get("hours") or 0) * 3600
