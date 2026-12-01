@@ -76,9 +76,31 @@ def checkouts(data):
     return out
 
 
+def one_checkout():
+    """params.reply.one_checkout (owner 11-28 14:20): the reply carries ONE checkout (item 1 or the chosen number) and
+    names the other items as a numbered list. 12-01 check: 2-item replies sold 0.33/0.27 per reply with it vs 0.20
+    before (680/350 vs 2,354 replies), so the test grades that mode instead of failing it."""
+    try:
+        p = json.loads((Path(__file__).resolve().parent / "params.json").read_text(encoding="utf-8"))
+        return bool((p.get("reply") or {}).get("one_checkout"))
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def check(said, data, want, missing, count):
     problems = []
     cos = checkouts(data)
+    if one_checkout():
+        # one checkout + every other wanted item named in the reply's list
+        hit = [w for w in want if any(any(k in (c.get("name") or "") for k in WORDS.get(w, [w])) for c in cos)]
+        listed = [w for w in want if w not in hit and any(k in said for k in WORDS.get(w, [w]))]
+        gone1 = [w for w in want if w not in hit and w not in listed]
+        if count:
+            count = 1
+        want = hit if hit else want[:1]
+        for w in gone1:
+            if not any(w in ln and "없" in ln for ln in said.splitlines()):
+                problems.append(f"'{w}' 목록에도 없음")
     # an item honestly named as out of stock ("김치: 지금 없음") is a right answer when the shelf ran out (real sales or
     # an earlier test's 240 s holds): it neither fails the case nor counts toward the expected checkouts
     gone = [w for w in want if any(w in ln and "없" in ln for ln in said.splitlines())
