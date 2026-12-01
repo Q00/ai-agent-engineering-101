@@ -1,0 +1,11 @@
+name: quote
+description: 손님 응대 1단계. args {customer_key, query}. 재고에서 조건에 맞는 상품을 골라 offers에 저장하고 say를 반환합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [handler_state.json, test_state.json]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 9
+replaces: quote@8

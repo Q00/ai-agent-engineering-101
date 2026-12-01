@@ -1,0 +1,9 @@
+name: fetch_url
+description: GET a URL on the market host and return status and text (first 20000 chars). args {url}
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

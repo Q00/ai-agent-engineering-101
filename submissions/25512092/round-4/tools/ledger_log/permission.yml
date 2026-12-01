@@ -1,0 +1,9 @@
+name: ledger_log
+description: Append one inquiry or deal record to the shop ledger file ledger.jsonl. args: {customer, message, sku, asked_price, final_price, sold (bool), result (string), kind ('inquiry'|'deal'|'refund'|'out_of_stock')}. Adds a timestamp and returns {ok, count}. sold must be true only after settlement is confirmed.
+permission:
+  write: [ledger.jsonl]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

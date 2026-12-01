@@ -1,0 +1,14 @@
+name: shop_handler
+description: 한국어 A2A 판매 핸들러 v9. args: text, history, data, context_id, task_id, claimed_from (테스트용 _inventory, _state, _ledger). 재고 unit 이름·category 매칭, 대체품(같은 category 마지막 단계, 가격 근접), 정가→90%→80%→최저가 흥정(최저가=ceil((cost×1.1+210)/0.99)), C등급은 최저가 제시, 수락 단어+같은 상품일 때만 checkout_jwt 발급(payload 키: id, shop, shop_url, item, price, task, currency, iat, unit, claim; cert 없음), checkout 시 10분 예약과 재고 재확인, 문의·거래는 ledger.jsonl에 append(sold=false), 대량·이해 불가는 defer.
+permission:
+  network: [market.ourolabs.ai]
+  write: [handler_state.json, ledger.jsonl, test_state.json, test_ledger.jsonl]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 9
+replaces: shop_handler@8

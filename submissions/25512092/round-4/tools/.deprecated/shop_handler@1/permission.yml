@@ -1,0 +1,13 @@
+name: shop_handler
+description: A2A 고객 문의를 처리한다. args는 핸들러 수신 형식(text,data,claimed_from,task_id,context_id,history)이며 재고 조회, 카테고리 대체품, 바닥가 이상 가격 제시, 단계적 흥정, checkout JWT 서명, 거래 로그를 수행한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [sales_ledger.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 1

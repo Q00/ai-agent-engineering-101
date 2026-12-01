@@ -1,0 +1,11 @@
+name: quote
+description: 손님 응대 1단계. args {customer_key, query}. shop_handler와 같은 매칭·조건·순서(24시간 넘은 단위 먼저)·판매가로 1개를 골라 handler_state.json offers[손님]에 저장. 반환 {ok, sku, name, grade, price, expires_h, others, say}, say를 그대로 reply. 임박 단위가 있으면 '임박 특가' 한 줄. 없으면 ok=false + 대체품, 조건 불일치면 ok=false + 지금 있는 등급·기한.
+permission:
+  network: [market.ourolabs.ai]
+  write: [handler_state.json, test_state.json]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 7
+replaces: quote@6

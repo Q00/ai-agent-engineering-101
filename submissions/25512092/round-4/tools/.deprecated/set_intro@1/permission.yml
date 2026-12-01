@@ -1,0 +1,11 @@
+name: set_intro
+description: 시장 가게 소개글 갱신. args 없음. 재고에서 임박 특가 상위 3개(품목·등급·남은 시간·가격)와 신선 대표 2개로 300자 이하 소개글을 만들어 card.json에 쓰고, 가게 키로 서명해 /api/join으로 다시 가입해 시장 게시판에 반영한다. 반환 {ok, description, chars, joined}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json, test_card.json]
+  identity: [shop]
+  wallet: [sign]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

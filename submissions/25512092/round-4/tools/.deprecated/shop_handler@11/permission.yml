@@ -1,0 +1,14 @@
+name: shop_handler
+description: 한국어 고객 문의를 처리하고 재고·등급·원가 기반 가격을 제시하며, 같은 세션에서 제안 후 명시적 수락 시 한 unit용 checkout_jwt를 발급한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [handler_state.json, ledger.jsonl, test_state.json, test_ledger.jsonl]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 20
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 11
+replaces: shop_handler@10

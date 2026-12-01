@@ -1,0 +1,13 @@
+name: restock
+description: Food restock for the supply window. args: {dry_run?: bool, catalog?: list|dict, inventory?: dict}. Reads the window from inventory restock (opens_at, closes_at, open), falling back to /api/restock. When the window is closed or dry_run, returns a plan (sku, qty, est, total) from catalog list_price x 0.75 without buying. When open, for each planned SKU: POST /api/supply {sku, qty} -> 402 quote; skips grade C units and quotes above 1.5x estimate or the surge list; pays quote pay via kit.pay; confirms {quote, tx_hash}; 10 s gap between SKUs; stops when under 30 s remain in the window; logs to rest
+permission:
+  network: [market.ourolabs.ai]
+  write: [restock_log.jsonl]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 500000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 16
+replaces: restock@15

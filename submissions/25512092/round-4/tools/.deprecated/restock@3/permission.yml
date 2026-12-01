@@ -1,0 +1,13 @@
+name: restock
+description: Phase 1 공급 창에서 문의 수요와 우선 카테고리를 반영해 SKU 3종 이상을 소량 재입고한다. args는 선택적으로 sku와 qty를 받지만 고정 규칙을 위반하는 임의 구매는 거부한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [ledger.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 500000
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 3
+replaces: restock@2
