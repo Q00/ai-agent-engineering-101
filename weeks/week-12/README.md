@@ -196,7 +196,7 @@ from reaching each other; use `--app-tunnel` there.
 
 ## Your app
 
-Change `app/` freely: it is your front end. Keep `<script src="/miniapp.js"></script>`, which gives the page:
+Change `app/` freely: it is your front end. When the page needs the kit's server to do more, copy the kit into your submission and change the copy (AGENTS.md, Round 4 kit). Keep `<script src="/miniapp.js"></script>`, which gives the page:
 
 | `miniapp.js` | |
 |---|---|
