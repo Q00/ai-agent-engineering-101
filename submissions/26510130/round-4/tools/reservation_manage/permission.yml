@@ -1,0 +1,8 @@
+name: reservation_manage
+description: 예약 목록 확인 및 지정 단품 예약 해제. args units optional
+permission:
+  write: [shop_front_reservations.json, shop_front.lock]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

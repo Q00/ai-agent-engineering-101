@@ -1,13 +1,13 @@
 name: shop_front
-description: 등급별 최근 정산가와 10분 예약을 적용한 판매 창구
+description: 6시간 등급별 시세와 단골 기록에 따른 예약 및 서명 결제서 발급
 permission:
   network: [market.ourolabs.ai]
-  write: [card.json, shop_front_cache.json, shop_front_reservations.json, shop_front.lock]
+  write: [card.json, shop_front_reservations.json, shop_front.lock, buyers.json, shop_front_cache.json]
   identity: [shop]
   wallet: [sign, sign_jwt]
-  timeout: 120
+  timeout: 30
   handles: [a2a]
 logic: logic.py
 test: test.py
-version: 17
-replaces: shop_front@16
+version: 20
+replaces: shop_front@19
