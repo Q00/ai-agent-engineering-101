@@ -105,6 +105,12 @@ def board(root, now=None):
     except (OSError, ValueError):
         pass
     if cur["incidents"]: problems.append((100, "incidents", f'사건 {cur["incidents"]}건'))
+    # 12-01 (diagnosis): a tool proposal the manager did not forge in 2 hours (hq/apply.py to_hq) is this loop's to make as cand_
+    st = {}
+    for e in jl(root / "hq" / "changes.jsonl"):
+        if e.get("id"): st.setdefault(e["id"], {}).update(e)
+    tq = [x for x in st.values() if x.get("event") == "to_hq"]
+    if tq: problems.append((88, "tool_proposal", f"도구 제안 {len(tq)}건(지점장 2시간 미실행, cand_로 처리): " + "; ".join(f'#{x.get("id")} {x.get("tool")}: {str(x.get("what"))[:90]}' for x in tq[:3]) + " (반영 때 promote --what에 #id를 넣어야 닫힘)"))
     if cur["complaints"]: problems.append((90, "complaints", f'우리 가게 불만 글 {cur["complaints"]}건'))
     # 11-29 15:40 (diagnosis): the market's sales rose 101 -> 131 an hour while our visits fell 35 -> 27 -> 21; a customer picks a
     # shop by its name, its stock count and two reviews, and our shelf was 34 units against hundreds at the top shops.

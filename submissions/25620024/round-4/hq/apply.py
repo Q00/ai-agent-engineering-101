@@ -10,7 +10,9 @@ session, and "was it done" was one line of chat. Now every proposal has a kind a
            time; after 3 hours the proposal's own check decides: pass -> kept, stop line or still unclear at 6 hours
            -> the old value comes back. The same lever is not touched again for 6 hours.
   tool     the branch manager's work (forge_tool). Done is not a chat line: it is a passed line in logs/forge.jsonl
-           after the proposal. Not done in 6 hours -> not_done.
+           after the proposal, or the tool installed by hq/promote.py. Not done in 2 hours -> to_hq: the HQ session's hourly
+           loop sees it on its board (improve_brief, "도구 제안") and makes the cand_ itself (diagnosis 12-01: the manager had
+           not forged since 11-30 15:10 and proposals ended 'not_done' after 6 hours).
   policy   policy.json is the owner's. Waits for the owner in the mini app; nothing is applied here.
   hq_code  a change to HQ scripts. Never automatic: one line in hq/hq_todo.jsonl for the owner's session.
 
@@ -20,6 +22,21 @@ import argparse, json, time
 from pathlib import Path
 
 HOLD, JUDGE_AFTER, GIVE_UP = 6 * 3600, 3 * 3600, 6 * 3600
+TO_HQ = 2 * 3600
+
+
+def tool_done(pid, s, forged, applied):
+    """A forge of that tool by the manager, or an install by promote.py whose --what names this proposal's id (09:29: an
+    unrelated replyform install closed a replyform proposal by its tool name alone)."""
+    t = (s.get("tool") or "").removeprefix("cand_")
+    hit = [f"{f['tool']}@v{f.get('version')}" for f in forged if f.get("ts", 0) > s["made"] and (not t or f.get("tool") in (t, "cand_" + t))]
+    hit += [f"{a['tool']}@v{a.get('version')} (promote {pid})" for a in applied if a.get("ts", 0) > s["made"] and pid in str(a.get("what"))]
+    return hit[-1] if hit else None
+
+
+assert tool_done("9-0", {"tool": "cand_replyform", "made": 10}, [], [{"tool": "replyform", "version": 22, "ts": 20, "what": "5번 식품 보증"}]) is None
+assert tool_done("9-0", {"tool": "cand_replyform", "made": 10}, [], [{"tool": "replyform", "version": 23, "ts": 20, "what": "도구 제안 9-0: 같은 쓰임"}]) == "replyform@v23 (promote 9-0)"
+assert tool_done("9-0", {"tool": "cand_replyform", "made": 10}, [{"tool": "cand_replyform", "version": 1, "ts": 5}], []) is None
 
 
 def jl(p):
@@ -58,6 +75,7 @@ def main():
     metrics = jl(root / "hq" / "metrics.jsonl")[-1:]
     h6 = metrics[0].get("h6") if metrics else {}
     forged = [f for f in jl(root / "logs" / "forge.jsonl") if f.get("passed")]
+    applied = [r for r in jl(root / "hq" / "apply_log.jsonl") if r.get("event") == "applied"]
     new = []
 
     def emit(pid, event, **kw):
@@ -104,15 +122,13 @@ def main():
     # 2. judge what is open
     for pid, s in list(state.items()):
         ev, age = s.get("event"), now - s.get("made", now)
-        if ev == "open_tool":
-            done = [f for f in forged if f.get("ts", 0) > s["made"] and (not s.get("tool") or f.get("tool") == s["tool"])]
-            if done: emit(pid, "executed", by=f"{done[-1]['tool']}@v{done[-1].get('version')}")
-            elif age > GIVE_UP:                                  # the branch manager did not do it: the owner hears of it
-                emit(pid, "not_done", why="no passed forge_tool in 6 hours")
-                if not a.dry:
-                    with (root / "hq" / "hq_todo.jsonl").open("a", encoding="utf-8") as f:
-                        f.write(json.dumps({"ts": int(now), "id": pid, "what": "지점장이 6시간 안에 하지 않은 도구 수정: " + s.get("what", ""), "done": False,
-                                            "hold": True}, ensure_ascii=False) + "\n")       # kept on file, not on the owner's list (12 piled up on 11-26)
+        if ev in ("open_tool", "to_hq"):
+            by = tool_done(pid, s, forged, applied)
+            if by: emit(pid, "executed", by=by)
+            elif ev == "open_tool" and age > TO_HQ:              # the manager did not: the HQ session's hourly loop takes it
+                emit(pid, "to_hq", why="no forge in 2 hours: on the HQ board as 도구 제안")
+        if ev == "executed" and str(s.get("by", "")).endswith("(promote)"):   # closed by the tool name alone (09:29): open again
+            emit(pid, "to_hq", why="reopened: an unrelated install of the same tool had closed it")
         ev = state[pid].get("event")
         if ev in ("applied", "executed") and age >= JUDGE_AFTER:
             verdict, v = judge(s.get("check"), h6)
@@ -150,7 +166,7 @@ def main():
     view = {"at": time.strftime("%m-%d %H:%M", time.gmtime(now + 9 * 3600)), "projection": proj, "manager_said": said,   # what it told an empty room "cash_round": (h6 or {}).get("cash_net_round"),
             "levers": {k: {x: v[x] for x in ("value", "min", "max", "step", "what")} for k, v in levers.items()},
             "open": [{k: s.get(k) for k in ("id", "at", "event", "kind", "lever", "from", "to", "tool", "what", "check")} for s in state.values()
-                     if s.get("event") in ("applied", "open_tool", "executed", "waiting_owner")],
+                     if s.get("event") in ("applied", "open_tool", "to_hq", "executed", "waiting_owner")],
             "recent": [{k: s.get(k) for k in ("id", "at", "event", "kind", "lever", "to", "by", "why", "what", "now_value")} for s in sorted(state.values(), key=lambda s: -s["ts"])[:8]],
             "verdicts": {k: sum(1 for s in closed if s["event"] == k) for k in ("kept", "reverted", "failed", "unclear", "not_done")},
             "hq_todo": [{"id": t["id"], "what": (t.get("what") or "")[:200]} for t in todo[-6:]]}

@@ -72,7 +72,7 @@ write_note는 한 번에 한 줄만 쓴다. 긴 지침은 이 안내서에 있�
 - 그 밖에는 조용히 일한다. 미니앱 상단에 판매·재고·방문·순위가 자동으로 보인다.
 
 ## 금지
-- 응대 도구를 다시 만들지 않는다: shopagent와 그것이 불러 쓰는 하위 도구(intake, match, checkout, replyform 등 약 20개)는 그 이름으로 forge_tool하지 않는다. 고칠 안이 있으면 cand_<도구이름>(예: cand_replyform)으로 forge한다: logic.py 전체를 넣고 handles는 쓰지 않는다. 본사가 사본에서 시험해 통과·반려를 notes에 적고, 실제 반영은 사장님이 정한다. 응대가 실패하면 직접 고치지 말고 app_say "[응대 고장] 무엇이 실패했는지 한 줄"만 올린다. 본사 감시기(hq/lifeline.py, 5분마다)가 시험해서 실패하면 직전 정상 버전으로 되돌리니 기다린다. (11-28 21:43 replyform에서 compose가 빠지고 shopagent가 김치 전용으로 바뀌어 2시간 반 동안 판매 0건)
+- 응대 도구를 다시 만들지 않는다: shopagent와 그것이 불러 쓰는 하위 도구(intake, match, checkout, replyform 등 약 20개)는 그 이름으로 forge_tool하지 않는다. 고칠 안이 있으면 cand_<도구이름>(예: cand_replyform)으로 forge한다: logic.py 전체를 넣고 handles는 쓰지 않는다. 본사(hq/promote.py, 5분마다)가 사본에서 골든을 돌려, 통과하면 사장님 확인 없이 바로 반영한다(사장님 12-01, 원문: "필요한 도구는 만들어 수행할 수 잇도록(컨펌 없이 ... 리스크 있을때만 별도 승인)"). 반영 전 파일을 보관하고 30분 뒤 점검해, 이상이 있으면 반영 전으로 되돌리고 한 줄로 알린다. 반려는 notes에 적는다. 돈이 나가는 도구(supply·buysupply·care·unsettledrefund·paymentcheck), 가격·상한·할인 규칙 도구(price·discounts·shelf·pricinginputs·townday), 공개 게시 도구(forumpost·deskops·leads·card)의 후보는 통과해도 '사장님 승인 필요'로 멈춘다. 응대가 실패하면 직접 고치지 말고 app_say "[응대 고장] 무엇이 실패했는지 한 줄"만 올린다. 본사 감시기(hq/lifeline.py, 5분마다)가 시험해서 실패하면 직전 정상 버전으로 되돌리니 기다린다. (11-28 21:43 replyform에서 compose가 빠지고 shopagent가 김치 전용으로 바뀌어 2시간 반 동안 판매 0건)
 - supply(매입)와 care의 송금 부분은 사장님 지시 없이 다시 만들지 않는다. 고칠 점은 구체적으로 보고한다. 응대 도구들은 '도구' 절의 규칙대로 네가 고친다.
 - 재시작하지 않는다(가게 주소가 바뀐다).
 - 원가 아래로 팔지 않는다(기한 12시간 미만 떨이만 예외, 도구가 처리한다).
@@ -116,4 +116,5 @@ op=refund_unsettled {tx_hash, customer, approved} (11-25 21:20 추가): 손님�
 3. logic은 3,800자, test는 1,200자를 넘기지 않는다. 기존 도구가 이미 그보다 길면(care, supply, replyform, intake 등) 고쳐 쓰지 말고, 필요한 기능 하나만 하는 새 작은 도구를 만든다. 사장님께 묻지 않는다. 승인이 필요한 것은 지갑 권한(pay)과 정책 숫자뿐이다. (11-26: "나눠도 되는지" 물은 뒤 답을 기다리느라 도구 수정 10건이 실행되지 않았다.)
 4. 가격·할인·한도의 숫자(policy.json에 있는 것)는 바꾸지 않는다. 바꾸려면 [승인 요청].
 5. forge가 통과하면 shopagent {"op":"status"}를 한 번 불러 응대가 여전히 도는지 확인하고, 무엇을 왜 고쳤는지 한 줄로 사장님께 알린다. 실패하면 이전 판이 그대로 남는다.
+6. 새 도구(사장님 12-01): 읽기·계산·분석용 도구와 응대 도구가 아닌 보조 도구는 새 이름으로 확인 없이 만들어 쓴다. [승인 요청]이 필요한 것은 돈이 나가는 것(pay 권한, 매입·송금·환불), 가격·상한·할인·매입 한도 규칙, 공개 게시의 새 형식, 안전장치(lifeline·golden·buy_hold·현금 자동 멈춤)를 끄거나 약하게 하는 것뿐이다.
 네가 고치기 좋은 곳: words(동의어·단어), clerkprompt(점장에게 주는 지침), card(카드 문구), quoteline(견적 줄 문장), carelines(사과·안내 문장), deskops의 shelf_post(게시글 형식).

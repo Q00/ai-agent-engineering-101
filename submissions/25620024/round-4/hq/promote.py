@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""promote.py: candidates for the serving tools are tested here; the owner decides what goes live (owner 11-29).
+"""promote.py: candidates for the serving tools are tested here; one that passes goes live at once (owner 12-01), except
+the tools in NEEDS_OWNER (money, price rules, public posts), which wait for the owner's yes.
 
 The branch manager no longer re-forges a serving tool (11-28: 2 h 47 min without a sale). To change one it forges
 cand_<tool> (e.g. cand_replyform). Every 5 minutes (from hq/lifeline.py) each new candidate is put into a copy of the
-tools and the golden test runs there. Fail: rejected, one line in notes.md for the manager. Pass: it waits for the owner.
+tools and the golden test runs there. Fail: rejected, one line in notes.md for the manager. Pass: installed (the tool's
+files before it are kept; 30 minutes later check_applied looks, and puts them back if something is off).
 Only logic.py is taken from a candidate; permission.yml (handles, network, wallet) stays the live tool's.
 
   python3 promote.py --dir <round-4>                 test what is new
-  python3 promote.py --dir <round-4> --apply cand_x  the owner said yes: install it (lifeline then makes it the LKG)
+  python3 promote.py --dir <round-4> --apply cand_x  install it by hand (a NEEDS_OWNER tool after the owner's yes)
 """
 import argparse, hashlib, json, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
@@ -16,6 +18,13 @@ sys.path.insert(0, str(Path(__file__).parent))
 import golden  # noqa: E402
 
 SKIP = shutil.ignore_patterns(".deprecated", ".hq-*", "cand_*", "__pycache__")
+# owner 12-01 (원문: "필요한 도구는 만들어 수행할 수 잇도록(컨펌 없이 ... 리스크 있을때만 별도 승인)"): what still asks the owner. Money
+# out (supply, care's transfers and refunds), price, cap, discount and buying-limit rules, public post formats. The guards
+# (lifeline, golden, buy_hold, the cash stop) are HQ scripts, not tools: no candidate reaches them.
+NEEDS_OWNER = {"supply", "buysupply", "care", "unsettledrefund", "paymentcheck",
+               "price", "discounts", "shelf", "pricinginputs", "townday",
+               "forumpost", "deskops", "leads", "card"}
+assert "replyform" not in NEEDS_OWNER and {"supply", "care", "price", "forumpost"} <= NEEDS_OWNER
 
 
 def serving(root):
@@ -39,7 +48,7 @@ def scan(root, now=None):
     st_p = root / "hq" / "candidates.json"
     try: st = json.loads(st_p.read_text(encoding="utf-8"))
     except (OSError, ValueError): st = {}
-    ok = serving(root)
+    ok, auto = serving(root), []
     for d in sorted((root / "tools").glob("cand_*")):
         n = d.name[5:]
         if n not in ok or not (d / "logic.py").exists(): continue
@@ -49,12 +58,17 @@ def scan(root, now=None):
         at = time.strftime("%m-%d %H:%M", time.gmtime(now + 9 * 3600))
         st[d.name] = {"ts": int(now), "at": at, "tool": n, "sha": h, "result": "rejected" if bad else "passed", "why": bad[:3]}
         row = {"ts": int(now), "at": at, "id": f"cand-{int(now)}-{n}", "event": "candidate", "kind": "tool", "tool": n,
-               "result": st[d.name]["result"], "what": (f"{d.name}: golden fails: {'; '.join(bad[:2])}" if bad else f"{d.name}: every golden case passes; waits for the owner")[:300]}
+               "result": st[d.name]["result"], "what": (f"{d.name}: golden fails: {'; '.join(bad[:2])}" if bad else f"{d.name}: every golden case passes; "
+               + ("사장님 승인 필요(돈·가격 규칙·공개 게시)" if n in NEEDS_OWNER else "installed now (owner 12-01)"))[:300]}
+        if not bad and n not in NEEDS_OWNER: auto.append(d.name)
         with open(root / "hq" / "changes.jsonl", "a", encoding="utf-8") as f: f.write(json.dumps(row, ensure_ascii=False) + "\n")
         if bad:                                           # the manager reads the tail of notes.md: one short line
             with open(root / "notes.md", "a", encoding="utf-8") as f: f.write(f"[본사 후보 시험 {at}] {d.name} 반려: {bad[0][:70]}\n")
         print("[promote]", json.dumps(row, ensure_ascii=False))
     st_p.write_text(json.dumps(st, ensure_ascii=False, indent=1), encoding="utf-8")
+    for cand in auto:                                     # after candidates.json holds the pass that apply() checks
+        try: apply(root, cand, "자동 반영: golden 통과(사장님 12-01 규칙)", auto=True)
+        except Exception as e: print(f"[promote] auto apply {cand} failed: {type(e).__name__}: {e}")
     try: check_applied(root, now)
     except Exception as e: print(f"[promote] check failed: {type(e).__name__}: {e}")
 
@@ -110,13 +124,26 @@ def check_applied(root, now):
                 + (' · 이상 있음: 확인 필요' if off else ' · 이상 없음'))
         log_apply(root, {"event": "check", "ref": t, "tool": r["tool"], "version": r["version"], "off": off, "line": line})
         print("[promote]", line)
+        if off and r.get("auto") and r.get("before") and (root / "tools" / ".deprecated" / r["before"]).exists():
+            put_back(root, r["tool"], r["before"])        # an automatic install that went wrong goes back without waiting for anyone
+            log_apply(root, {"event": "reverted", "ref": t, "tool": r["tool"], "line": f'[되돌림] {r["tool"]}@{r["version"]} 30분 점검 이상 → 반영 전 파일로 되돌림'})
 
 
-def apply(root, cand, what=""):
+def put_back(root, n, before):
+    stage = root / "tools" / f".hq-{n}"
+    shutil.rmtree(stage, ignore_errors=True)
+    shutil.copytree(root / "tools" / ".deprecated" / before, stage, ignore=shutil.ignore_patterns("forge.json", "__pycache__"))
+    subprocess.run([sys.executable, str(root / "hq" / "install_tool.py"), str(root), n, f"promote: 30-minute check off, back to {before}"], check=True, timeout=60)
+
+
+def apply(root, cand, what="", auto=False):
     st_p = root / "hq" / "candidates.json"; st = json.loads(st_p.read_text(encoding="utf-8")); c = st.get(cand) or {}
     src = root / "tools" / cand / "logic.py"
     assert c.get("result") == "passed" and hashlib.sha256(src.read_bytes()).hexdigest() == c["sha"], f"{cand} is not a candidate that passed as it is now"
     n, stage = cand[5:], root / "tools" / f".hq-{cand[5:]}"
+    before = f"{n}@before-{int(time.time())}"             # the live files, for put_back
+    (root / "tools" / ".deprecated").mkdir(exist_ok=True)
+    shutil.copytree(root / "tools" / n, root / "tools" / ".deprecated" / before, ignore=shutil.ignore_patterns("__pycache__"))
     shutil.rmtree(stage, ignore_errors=True); shutil.copytree(root / "tools" / n, stage, ignore=shutil.ignore_patterns("forge.json", "__pycache__"))
     shutil.copy(src, stage / "logic.py")
     subprocess.run([sys.executable, str(root / "hq" / "install_tool.py"), str(root), n, f"owner approved candidate {cand} (golden passed {c['at']})"], check=True, timeout=60)
@@ -127,7 +154,7 @@ def apply(root, cand, what=""):
     try: ver = json.loads((root / "tools" / n / "forge.json").read_text(encoding="utf-8")).get("version")
     except (OSError, ValueError): ver = None
     res = golden.run(root)
-    log_apply(root, {"event": "applied", "tool": n, "version": ver, "what": what, "golden": f'{sum(x["ok"] for x in res)}/{len(res)}',
+    log_apply(root, {"event": "applied", "tool": n, "version": ver, "what": what, "golden": f'{sum(x["ok"] for x in res)}/{len(res)}', "auto": auto, "before": before,
                      "line": f'[반영] {n}@{ver} · {what or cand} · golden {sum(x["ok"] for x in res)}/{len(res)} · 30분 뒤 점검 결과를 한 줄 더 올립니다'})
     c["result"], c["applied"] = "applied", int(time.time()); st_p.write_text(json.dumps(st, ensure_ascii=False, indent=1), encoding="utf-8")
 
