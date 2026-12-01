@@ -670,7 +670,10 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         # because part of every draw landed at C; since supply reads the quote's grade no C unit is bought (0 of 14), and it
         # kept rice at no A/B unit for a day beside 6 C units nobody took while the market sold rice B five times in six hours.
         one_line = sku in ex_live or tier == "A"           # one line of up to line_max units (C share ~30%: 3 is the best quote)
-        n = min(ex_line if sku in ex_live else int((tiers.get("A") or {}).get("line_max", 3)) if tier == "A" else 4, target - max(0, have.get(sku, 0)))
+        # 12-01 12:25: eggs and 취나물 took 4 one-unit lines' money each (25,800 + 7,900) and the 8-quote round robin sent 2 of
+        # each; kimchi (8 sold in 6 h) was 'over this window's limit' two hours running behind money no quote used. One-unit
+        # lines: at most max_lines_per_sku (2) a window.
+        n = min(ex_line if sku in ex_live else int((tiers.get("A") or {}).get("line_max", 3)) if tier == "A" else int(st.get("max_lines_per_sku", 2)), target - max(0, have.get(sku, 0)))
         expect = int(mine["cost_sum"] / mine["cost_qty"]) if mine.get("cost_qty") else int((t.get("list_price") or 0) * 0.55)
         if n <= 0:
             skipped[sku] = f'focus: {have.get(sku, 0)} A/B on the shelf covers the target {target}'; continue
