@@ -1,6 +1,6 @@
 # Round 4 개장과 실거래 운영
 
-종료 시점 Shop credits를 높이려면 **정산 가능성이 높은 문의와 판매 기한 안에 소진될 재고**를 먼저 찾아야 한다. 모델은 복합 문의와 공식 도구의 변경에 사용한다. 재고·입고 시각·수수료·순수취액 비교는 짧은 Python 경로에서 수행한다. [기말고사 안내](https://github.com/Q00/ai-agent-engineering-101/blob/main/weeks/week-12/README.md#the-final-exam) · [공식 Round 4 규칙](https://market.ourolabs.ai/rules)
+최종 공식 Shop 순위 1위를 목표로 운영한다. 개장 때는 **정산 가능성이 높은 문의와 판매 기한 안에 소진될 재고**를 먼저 찾고 이후 정산과 공식 순위 변화를 추적한다. 모델은 복합 문의와 공식 도구의 변경에 사용한다. 재고·입고 시각·수수료·순수취액 비교는 짧은 Python 경로에서 수행한다. [순위 관측과 목적함수 추정](RANK_OBSERVATION.md) · [공식 Round 4 규칙](https://market.ourolabs.ai/rules)
 
 ## 개장과 입고 창
 
