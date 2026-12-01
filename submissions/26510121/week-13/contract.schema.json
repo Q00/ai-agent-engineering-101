@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Week 13 canonical transaction wrapper",
+  "type": "object",
+  "required": ["body", "hash", "auth_tags"],
+  "additionalProperties": false,
+  "properties": {
+    "hash": {"$ref": "#/$defs/digest"},
+    "auth_tags": {
+      "type": "object",
+      "required": ["user", "seller"],
+      "additionalProperties": false,
+      "properties": {"user": {"$ref": "#/$defs/digest"}, "seller": {"$ref": "#/$defs/digest"}}
+    },
+    "body": {
+      "type": "object",
+      "required": ["schema", "contract_id", "parties", "offer"],
+      "additionalProperties": false,
+      "properties": {
+        "schema": {"const": "meshkit.transaction-contract/v1"},
+        "contract_id": {"type": "string", "pattern": "^w13-[a-f0-9]{32}$"},
+        "parties": {
+          "type": "object",
+          "required": ["user", "seller"],
+          "additionalProperties": false,
+          "properties": {"user": {"$ref": "#/$defs/name"}, "seller": {"$ref": "#/$defs/name"}}
+        },
+        "offer": {
+          "type": "object",
+          "required": ["offer_id", "sku", "grade", "quantity", "total", "currency"],
+          "additionalProperties": false,
+          "properties": {
+            "offer_id": {"type": "string", "pattern": "^offer-[a-f0-9]{32}$"},
+            "sku": {"$ref": "#/$defs/name"},
+            "grade": {"$ref": "#/$defs/name"},
+            "quantity": {"type": "integer", "minimum": 1},
+            "total": {"type": "integer", "minimum": 1},
+            "currency": {"const": "credits"}
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "name": {"type": "string", "minLength": 1}
+  }
+}
