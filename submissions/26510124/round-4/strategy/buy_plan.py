@@ -5,7 +5,7 @@ from strategy.reactive import read
 INTERVAL = 3600
 TTL = 7200
 MAX_BUDGET = 150000
-REVISION = 10
+REVISION = 11
 PLAN_UNAVAILABLE = 'Inventory blocked: no current validated Opus plan'
 PLAN_TARGET_DENIED = 'Inventory blocked: SKU/quantity outside Opus plan'
 PROFIT_REJECTION = 'Expected profit below 5 percent after fees and planned storage'
@@ -48,6 +48,87 @@ def pricing_context(data):
             scale=data['money']['credit_wei']
             c['gas_credits']=min(c['gas_credits'],(units*price+scale-1)//scale)
     return c
+
+
+def demand_count(plan, target, now):
+    """People behind a target within six hours: customers who asked this shop, plus town residents only
+    when the plan recorded that few other shops stock the product (target['scarcity']).
+
+    The evaluator's no-recent-sale path needs two. A forum post never counts, and a resident's thought
+    counts only under the scarcity rule: it is a need, not a request made to this shop.
+    """
+    ids={s['id'] for s in target['sources']}
+    rows=[r for r in plan['inputs'] if r['id'] in ids and 0<=now-r['at']<=21600]
+    direct={r['conversation'] for r in rows if r['origin'] not in ('forum','town')}
+    fresh={r['conversation'] for r in rows if r['origin']=='town'}
+    town=town_backers(target,plan['inputs'])&fresh
+    return len(direct)+(len(town) if scarcity_problem(target,plan['inputs']) is None and 'scarcity' in target else 0)
+
+
+# Words that sit in many product names and in ordinary speech. The 2026-12-01 rehearsal matched eleven
+# residents to a pollack stew through "오늘은" alone; a resident counts only when the cited words name the product.
+COMMON_WORDS=frozenset(('오늘','오늘은','아침','저녁','신선','간편','대용량','가정용','국내산','국산','프리미엄','하루','매일','바로',
+    '한줌','모둠','구이','특수','소량','세트','선물','무료','정품','공식','본사','당일','실온','보관','상온','냉장','냉동','용품','기타','식품','가공','즉석'))
+
+
+def names_product(excerpt, product):
+    """True when the resident's cited words contain a distinctive word of the product name or its category."""
+    import re
+    words=set(re.findall(r'[가-힣A-Za-z]{2,}',str(product.get('name',''))+' '+str(product.get('category','')).split('>')[-1]))-COMMON_WORDS
+    return any(word in excerpt for word in words)
+
+
+def town_backers(target, inputs):
+    """Residents whose cited words name this product."""
+    people=set()
+    for source in target.get('sources',[]):
+        row=next((r for r in inputs if r['id']==source.get('id') and r['origin']=='town'),None)
+        product=next((c for c in (row or {}).get('candidates',[]) if c['sku']==target['sku']),None)
+        if row and product and isinstance(source.get('excerpt'),str) and names_product(source['excerpt'],product):
+            people.add(row['conversation'])
+    return people
+
+
+def scarcity_problem(target, inputs):
+    """None when a target carries no scarcity claim or a well-formed one; otherwise why it is refused."""
+    if 'scarcity' not in target: return None
+    from town_watch import SCARCE_SHOPS,SCARCE_UNITS,MIN_RESIDENTS,SCARCE_PRICE_PERCENT
+    claim=target['scarcity']
+    try:
+        if (not isinstance(claim,dict) or any(type(claim[k]) is not int for k in ('residents','market_units','market_shops'))
+                or type(claim['observed_at']) not in (int,float)
+                or claim['residents']<MIN_RESIDENTS or not 0<=claim['market_shops']<=SCARCE_SHOPS
+                or not 0<=claim['market_units']<=SCARCE_UNITS): return 'Scarcity claim outside the owner limits'
+        if len(town_backers(target,inputs))!=claim['residents']: return 'Scarcity claim does not match its town sources'
+        lists=[c['list_price'] for r in inputs for c in r['candidates'] if c['sku']==target['sku'] and type(c.get('list_price'))==int and c['list_price']>0]
+        if not lists or target['pricing']['expected_sale_price']>min(lists)*SCARCE_PRICE_PERCENT//100:
+            return 'Scarce target priced above the conservative share of list price'
+    except (KeyError,TypeError): return 'Scarcity claim unreadable'
+    return None
+
+
+def annotate_scarcity(targets, inputs, town):
+    """Harness-side: record which targets rest on town residents and thin market supply, and cap their price.
+
+    Any scarcity the model wrote is discarded first. A target with two customers of our own, or with neither
+    enough residents nor thin supply, is left as it was and keeps needing a recent sale or direct requests.
+    """
+    from town_watch import scarce,supply_of,MIN_RESIDENTS,SCARCE_PRICE_PERCENT
+    for target in targets:
+        target.pop('scarcity',None)
+        ids={s['id'] for s in target.get('sources',[])}
+        rows=[r for r in inputs if r['id'] in ids]
+        direct={r['conversation'] for r in rows if r['origin'] not in ('forum','town')}
+        residents=town_backers(target,inputs)
+        if len(direct)>=2 or len(residents)<MIN_RESIDENTS or not town or not scarce(town,target['sku']): continue
+        lists=[c['list_price'] for r in inputs for c in r['candidates'] if c['sku']==target['sku'] and type(c.get('list_price'))==int and c['list_price']>0]
+        pricing=target.get('pricing')
+        if not lists or not isinstance(pricing,dict) or type(pricing.get('expected_sale_price'))!=int: continue
+        units,shops=supply_of(town,target['sku'])
+        pricing['expected_sale_price']=min(pricing['expected_sale_price'],min(lists)*SCARCE_PRICE_PERCENT//100)
+        target['scarcity']={'residents':len(residents),'market_units':units,'market_shops':shops,'observed_at':town['at'],
+                            'price_rule':f'at most {SCARCE_PRICE_PERCENT}% of list price: no recent sale to price from'}
+    return targets
 
 
 def pricing_cap(pricing, costs):
@@ -142,6 +223,8 @@ def validate(targets, inputs, budget):
                 or not isinstance(target.get('reason'),str) or not 1<=len(target['reason'])<=500):
             raise ValueError('Each target needs one unit, a positive all-in cap and reason')
         seen.add(sku); total+=cap
+        problem=scarcity_problem(target,inputs)
+        if problem: raise ValueError(problem)
         sources=target.get('sources')
         if not isinstance(sources,list) or not 1<=len(sources)<=8:
             raise ValueError('Targets require actual inquiry/forum excerpts')
@@ -163,7 +246,7 @@ def signals(root, now):
     result=[]
     for target in plan['targets']:
         rows=[r for r in plan['inputs'] if r['id'] in {s['id'] for s in target['sources']}]
-        threads={r['conversation'] for r in rows if r['origin']!='forum'}
+        threads={r['conversation'] for r in rows if r['origin'] not in ('forum','town')}
         for row in rows:
             if not 0<=now-row['at']<=(21600 if len(threads)>=2 else 3600): continue
             result.append({'event_id':row['id'],'sku':target['sku'],'at':row['at'],
@@ -210,9 +293,8 @@ def constrain(root, context, data, now):
             live_targets=plan['targets']  # Missing cost proof cannot enlarge caps.
         context['analyst_plan']['targets']=copy.deepcopy(live_targets)
         for target in context['analyst_plan']['targets']:
-            source_ids={s['id'] for s in target['sources']}
-            target['direct_request_count']=len({r['conversation'] for r in plan['inputs']
-                if r['id'] in source_ids and r['origin']!='forum' and 0<=now-r['at']<=21600})
+            # The evaluator reads this as "people behind the target"; see demand_count for what may count.
+            target['direct_request_count']=demand_count(plan,target,now)
     analysis=context.get('inventory_analysis',{})
     targets=remaining_targets(root,dict(plan,targets=live_targets),data,batch) if plan else []
     chosen={t['sku']:t for t in targets}

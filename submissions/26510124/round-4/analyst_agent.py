@@ -5,7 +5,8 @@ import uuid
 from pathlib import Path
 from local_support import load_kit
 from strategy.reactive import read, save, requests, catalog_candidates
-from strategy.buy_plan import REVISION, pricing_context, price_targets, normalize_sources, validate, INTERVAL, TTL, MAX_BUDGET
+from strategy.buy_plan import (REVISION, pricing_context, price_targets, normalize_sources, validate, INTERVAL, TTL, MAX_BUDGET,
+    annotate_scarcity)
 
 kit=load_kit()
 
@@ -18,7 +19,7 @@ RESPONSE_FORMAT = kit.FORMAT.replace('<your reasoning>', '<brief public action l
     'not a reasoning transcript. Return only the requested write_note plan; no tool execution.')
 
 
-def gather(root, ctx, now):
+def gather(root, ctx, now, town=None):
     raw=read(Path(root)/'state/shop/evidence_raw.json',{})
     catalog={r['sku']:r for r in raw.get('raw',{}).get('catalog',[]) if isinstance(r,dict) and r.get('sku')}
     rows=requests(root,now,ctx.get('shop_url',''))[-96:]
@@ -38,7 +39,16 @@ def gather(root, ctx, now):
         if candidates:
             candidates=[{k:c[k] for k in ('sku','name','kind','category','list_price') if k in c} for c in candidates]
             result.append(dict(row,candidates=candidates))
-    return result[-160:], bool(catalog), cache.get('at')
+    result=result[-160:]
+    # Town residents' own words about what has run out at home. Untrusted text, like every other source,
+    # and never a request made to this shop: buy_plan.demand_count decides when it may count.
+    for person in (town or {}).get('residents',[])[:60]:
+        candidates=catalog_candidates(person['thinking'],catalog)[:6]
+        if candidates:
+            result.append({'id':'town:'+person['name'],'conversation':'town:'+person['name'],'at':town['at'],
+                'text':person['thinking'],'source':ctx['market']+'/api/village','origin':'town','identity_verified':False,
+                'candidates':[{k:c[k] for k in ('sku','name','kind','category','list_price') if k in c} for c in candidates]})
+    return result, bool(catalog), cache.get('at')
 
 
 class AnalystMind(kit.Mind):
@@ -75,9 +85,12 @@ class AnalystMind(kit.Mind):
         state=read(self.path,{}) if not self.path.exists() else read(self.path)
         if not isinstance(state,dict): raise ValueError('Analyst state unreadable; preserve it')
         if now<state.get('next_at',0) and state.get('revision')==REVISION: return {'status':'scheduled','next_at':state['next_at']}
+        # Public town data is fetched outside the lock; a failure only means planning without it.
+        from town_watch import refresh as town_refresh, supply_of, SCARCE_SHOPS, SCARCE_UNITS, MIN_RESIDENTS, SCARCE_PRICE_PERCENT
+        town=town_refresh(self.root,self.ctx.get('market'),self.owner.agent.get('name'),now)
         # Snapshot copying alone holds the lock. Opus reasoning never blocks customer tools.
         with self.owner.toolbox.execution_lock:
-            inputs,has_catalog,forum_at=gather(self.root,self.ctx,now)
+            inputs,has_catalog,forum_at=gather(self.root,self.ctx,now,town)
             data=read_evidence(self.root,'shop',now)
             context=json.loads(role_context(self.root,'shop',now))
             purchase_path=Path(self.root)/'state/shop/purchases.json'
@@ -120,14 +133,22 @@ class AnalystMind(kit.Mind):
             'Budget 6 hours of storage when filling a verified free slot. Include reserved units when counting stock. Food must have strictly more than 48 hours remaining on the market clock. '
             'For execution profile turnover-v1 require 5% positive expected profit and no separate risk haircut; otherwise preserve 5% profit plus 5% risk. Cash reserve stays intact. '
             'With sale_reference recent-v1 the evaluator uses the latest five same-grade settlements within six market hours: lower median with at least three sales across two shops, otherwise the minimum recent price. Older clearance prices are not the current reference. '
-            'Keep expected_sale_price at or below the verified catalog reference; sum of calculated caps <= budget. Choose fewer targets if needed. No tools.\n'
+            'Keep expected_sale_price at or below the verified catalog reference; sum of calculated caps <= budget. Choose fewer targets if needed. No tools. '
+            'Inputs with origin "town" are what residents now in town say has run out at home (market /api/village). They are needs, not requests to this shop. '
+            'market_supply gives, per candidate SKU, how many units all OTHER shops hold and how many shops hold it (market /api/shops); a SKU missing from it is held by no other shop. '
+            'Many shops crowd the same few products: prefer a product that several residents need and few shops stock over one that thirty shops stock. '
+            f'A product with no recent sale may still be bought once when at least {MIN_RESIDENTS} different residents need it (cite each as a source) and other shops hold at most {SCARCE_UNITS} units in at most {SCARCE_SHOPS} shops; '
+            f'the harness then caps its expected_sale_price at {SCARCE_PRICE_PERCENT}% of list price. Do not cite a resident for a product their words do not name; some needs (laundry detergent, toothpaste) have no real product in the catalog. '
+            'Check quantity and price sense: a resident living alone does not want a bulk pack.\n'
             +json.dumps({'inputs':inputs,'budget':budget,'pricing_context':costs,'current_context':context,
+                'town':(town or {}).get('village'),'market_supply':{sku:dict(zip(('units','shops'),supply_of(town,sku)))
+                    for sku in sorted({c['sku'] for r in inputs for c in r['candidates']}) if town and supply_of(town,sku)[0]},
                 'last_flow':read(Path(self.root)/'.local/shop-flow.json',{}).get('last'),
                 'inventory':[{k:u.get(k) for k in ('id','sku','cost','grade','available')} for u in data.get('units',[])]},ensure_ascii=False))
         move=json.loads(self.model.complete([{'role':'system','content':kit.WORLD+'\n'+RESPONSE_FORMAT},
             {'role':'user','content':prompt}],timeout=180))
         if move.get('action')!='write_note': return {'status':'model_held'}
-        targets=price_targets(normalize_sources(move.get('args',{}).get('targets'),inputs),inputs,costs);validate(targets,inputs,budget)
+        targets=price_targets(annotate_scarcity(normalize_sources(move.get('args',{}).get('targets'),inputs),inputs,town),inputs,costs);validate(targets,inputs,budget)
         at=time.time()
         plan={'schema':2,'pricing_context':costs,'id':uuid.uuid4().hex,'at':at,'expires':at+TTL,'budget':budget,
               'baseline_spent':spent,'baseline_purchases':list(purchases),'targets':targets,'inputs':inputs}

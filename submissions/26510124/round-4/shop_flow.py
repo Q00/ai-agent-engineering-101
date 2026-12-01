@@ -186,9 +186,8 @@ def preserve_quote_estimate(root, before, evidence, raw, now):
             if not plan or plan['id']!=basis.get('plan_id'):return False
             target=next((t for t in effective_targets(plan,normalized) if t['sku']==sku),None)
             if not target or target.get('pricing',{}).get('expected_sale_price')!=basis['reference_price']:return False
-            ids={s['id'] for s in target['sources']}
-            direct={r['conversation'] for r in plan['inputs'] if r['id'] in ids and r['origin']!='forum' and 0<=now-r['at']<=21600}
-            if len(direct)<2 or response['total']>target['max_total_credits']:return False
+            from strategy.buy_plan import demand_count
+            if demand_count(plan,target,now)<2 or response['total']>target['max_total_credits']:return False
             if recent is not None:
                 if recent['sale_seqs']:return False
             elif any(r.get('kind')=='settle' and r.get('data',{}).get('sku')==sku
