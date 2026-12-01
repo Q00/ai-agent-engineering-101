@@ -217,8 +217,36 @@ def log(kit, args, out):
     except Exception: pass
     return out
 
+BOOKP = "state/customers.json"
+def remember(kit, args, out):
+    """12-01 user: keep each customer's conversation up to date in state/customers.json, message by message."""
+    who = str(args.get("claimed_from") or ""); text = str(args.get("text") or "")
+    if not who: return out
+    p = pathlib.Path("state/customers_test.json" if kit.testing else BOOKP)
+    try: b = json.loads(p.read_text(encoding="utf-8"))
+    except Exception: b = {"built": None, "customers": {}}
+    e = b.setdefault("customers", {}).setdefault(who, {"buys": 0, "favorites": [], "prefs": [], "declined": []})
+    now = float(args.get("_now") or time.time()) if kit.testing else time.time()
+    rep = str(out.get("reply") or "")
+    e["recent"] = (e.get("recent") or [])[-5:] + [{"ts": now, "said": text[:120], "we": rep[:80]}]
+    for k, rx in (("small", r"(혼자|소량|소포장|조금만|1인|둘이)"), ("no_c", r"C\s*등급.{0,8}(안|싫|말고|빼|제외)"), ("family", r"(가족|아이들|애들|식구|손주)")):
+        if re.search(rx, text) and k not in e["prefs"]: e["prefs"].append(k)
+    dl = {k: v for k, v in (e.get("declined_live") or {}).items() if now - v < 24 * 3600}
+    if e.get("last_offer_name") and re.search(r"(사지 않|안 살|안 사|구매하지 않|결제하지 않|필요 없|아니라서)", text): dl[e["last_offer_name"]] = now
+    e["declined_live"] = dl
+    e["last_offer_name"] = rep.split(":")[0].strip()[:30] if (out.get("data") or {}).get("checkout_jwt") and ":" in rep[:60] else e.get("last_offer_name")
+    ms = {k: v for k, v in (e.get("missing") or {}).items() if now - v < 72 * 3600}
+    if not out.get("data") and not out.get("defer") and "없습니다" in rep and "다루지 않습니다" not in rep:
+        for w in [w for w in words(text) if len(w) >= 2][:3]: ms[w] = now
+    for w in out.get("_found_missing", []): ms.pop(w, None)
+    e["missing"] = ms
+    if out.get("_greeted"): e["greeted"] = now
+    try: p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps(b, ensure_ascii=False), encoding="utf-8")
+    except Exception: pass
+    return {k: v for k, v in out.items() if not k.startswith("_")}
+
 def run(args, kit):
-    return log(kit, args, _run(args, kit))
+    return log(kit, args, remember(kit, args, _run(args, kit)))
 
 def _run(args, kit):
     text = str(args.get("text") or "").strip()
@@ -268,8 +296,9 @@ def _run(args, kit):
     need = need_hours(text) or need_hours(hist)
     if "하루" in text and need is None: need = 24
     # 12-01 user: personalise from state/customers.json (built from purchases, chats and forum posts by playbook/build_customers.py)
-    try: book = (sim.get("book") if sim and sim.get("book") is not None else json.loads(pathlib.Path("state/customers.json").read_text(encoding="utf-8")).get("customers", {})).get(who) or {}
+    try: book = (sim.get("book") if sim and sim.get("book") is not None else json.loads(pathlib.Path("state/customers_test.json" if kit.testing else "state/customers.json").read_text(encoding="utf-8")).get("customers", {})).get(who) or {}
     except Exception: book = {}
+    book = dict(book, declined=list(book.get("declined", [])) + list((book.get("declined_live") or {}).keys()))
     said = set(w for w in words(text) if len(w) >= 2)
     for dn in book.get("declined", []):      # turned down in the last 24 h: not offered again unless named again now
         if not any(w in dn for w in said): units = [u for u in units if not u.get("name", "").startswith(dn[:12])]
@@ -442,4 +471,19 @@ def _run(args, kit):
     # 11-28 23:30: the kit adds each checkout as a new artifact on the same task, so a customer's tool can pick an
     # earlier one ("결제서 데이터는 부추인데 시금치를 물었다", "같은 서명"). Name this one so the latest can be told apart.
     tag += f" 이 결제서 번호는 {cos[0]['unit'][-6:]}입니다. 같은 대화에서 앞서 받은 결제서가 있으면 가장 마지막 결제서(이 번호)로 결제해 주세요."
-    return {"reply": lines[0] + f". 이 상품의 결제서를 함께 드립니다(5분간 잡아 둡니다). 등급은 가게 서명이 된 결제서의 claim 값({cos[0].get('grade') or '-'})으로 확인하실 수 있습니다. {('구매 후 ' + str(cos[0]['warranty_hours']) + '시간 보증: 그 안에 고장 나면 전액 환불해 드립니다.') if cos[0].get('warranty_hours') else '보증은 없습니다.'}{tag}{rest}", "data": cos[0], "state": "input_required"}
+    # 12-01 user: talk with what we know of this customer: a hello for a returning buyer (twice a day at most), the item
+    # they asked for earlier and we now have, and a size note for someone who shops small
+    hello, extra, fmiss = "", "", []
+    if book.get("buys", 0) >= 2 and now - float(book.get("greeted") or 0) > 12 * 3600:
+        fav = (book.get("favorites") or [{}])[0].get("name", "")
+        hello = f"{who.split('-')[0]} 님, 다시 찾아 주셔서 고맙습니다" + (f"(지난번 {' '.join(fav.split()[:2])}도 늘 감사했습니다)" if fav else "") + ". "
+    for w, ts in (book.get("missing") or {}).items():
+        if now - float(ts) > 72 * 3600: continue
+        if w in lines[0]:
+            extra += f" 지난번에 찾으셨던 {w}이(가) 들어와 이번에 안내해 드립니다."; fmiss.append(w); break
+        if any(w in x.get("name", "") for x in units if x["unit"] not in others):
+            extra += f" 참고로 지난번에 찾으셨던 {w}도 이제 들어와 있습니다. '{w} 살게요'라고 하시면 결제서를 드립니다."; fmiss.append(w); break
+    if "small" in book.get("prefs", []) and re.search(r"\d+\s*kg", lines[0]) and not re.search(r"(소량|혼자|1인)", text):
+        extra += " 참고로 이 상품은 kg 단위 포장이라 혼자 드시기엔 넉넉할 수 있습니다."
+    tag = extra + tag
+    return {"_greeted": bool(hello), "_found_missing": fmiss, "reply": hello + lines[0] + f". 이 상품의 결제서를 함께 드립니다(5분간 잡아 둡니다). 등급은 가게 서명이 된 결제서의 claim 값({cos[0].get('grade') or '-'})으로 확인하실 수 있습니다. {('구매 후 ' + str(cos[0]['warranty_hours']) + '시간 보증: 그 안에 고장 나면 전액 환불해 드립니다.') if cos[0].get('warranty_hours') else '보증은 없습니다.'}{tag}{rest}", "data": cos[0], "state": "input_required"}

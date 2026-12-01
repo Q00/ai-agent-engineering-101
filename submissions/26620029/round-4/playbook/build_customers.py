@@ -70,6 +70,14 @@ for who, c in cust.items():
         "prefs": prefs, "declined": [w for w, ts in c["declined"].items() if not (c["last"] and c["last"] > ts and any(f.startswith(w[:10]) for f in c["names"].values()))][:5],
         "forum_tone": collections.Counter(f["tone"] for f in c["forum"]).most_common(1)[0][0] if c["forum"] else None,
         "forum_last": c["forum"][-2:], "msgs": c["msgs"]}
+# keep what the handler learns message by message (recent talk, missing asks, last hello, live declines) across rebuilds
+try: old = json.loads(OUT.read_text(encoding="utf-8")).get("customers", {})
+except Exception: old = {}
+for who, o in old.items():
+    e = out["customers"].setdefault(who, {"buys": 0, "favorites": [], "prefs": [], "declined": []})
+    for k in ("recent", "missing", "greeted", "last_offer_name", "declined_live"):
+        if k in o: e[k] = o[k]
+    e["prefs"] = sorted(set(e.get("prefs", [])) | set(o.get("prefs", [])))
 OUT.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
 cs = out["customers"]
 print("customers", len(cs), "buyers", sum(1 for v in cs.values() if v["buys"]),

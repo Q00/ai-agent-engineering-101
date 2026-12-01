@@ -338,4 +338,18 @@ def test(run, kit):
     rp4 = run({"text": "시금치 있나요?", "claimed_from": "손님P2", "_sim": dict(sp, book={}), "_now": now}, kit)
     assert rp4.get("data") and rp4["data"]["sku"] == "Q", rp4                         # no book: as before
     pathlib.Path("state/reserved.json").unlink(missing_ok=True); pathlib.Path("state/last_offer_test.json").unlink(missing_ok=True)
+    # 12-01 user: live memory and personal lines
+    pathlib.Path("state/customers_test.json").unlink(missing_ok=True)
+    sm = {"units": [{"unit": "m1", "sku": "MG", "name": "애플망고 1kg", "cost": 9000, "grade": "B", "expires_at": now + 60 * 3600}], "catalog": {"MG": 19900}}
+    run({"text": "망고 있나요?", "claimed_from": "손님M1", "_sim": dict(sm, units=[]), "_now": now}, kit)          # we had none: remembered
+    bk = json.loads(pathlib.Path("state/customers_test.json").read_text(encoding="utf-8"))["customers"]["손님M1"]
+    assert "망고" in bk.get("missing", {}) and bk["recent"][-1]["said"] == "망고 있나요?", bk
+    sm2 = dict(sm, units=sm["units"] + [{"unit": "b1", "sku": "BU", "name": "국내산 부추 1kg", "cost": 4000, "grade": "B", "expires_at": now + 30 * 3600}], catalog={"MG": 19900, "BU": 9000})
+    rm1 = run({"text": "부추 있나요?", "claimed_from": "손님M1", "_sim": sm2, "_now": now + 3600}, kit)
+    assert "지난번에 찾으셨던 망고도 이제 들어와" in rm1["reply"], rm1                                  # the item they asked for came in
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    rg = run({"text": "망고 있나요?", "claimed_from": "손님G", "_sim": dict(sm, book={"손님G": {"buys": 5, "favorites": [{"name": "국내산 부추 1kg"}], "prefs": ["small"]}}), "_now": now}, kit)
+    assert rg["reply"].startswith("손님G 님, 다시 찾아 주셔서") and "혼자 드시기엔" in rg["reply"], rg   # hello for a regular, size note
+    assert not any(k.startswith("_") for k in rg), rg
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True); pathlib.Path("state/customers_test.json").unlink(missing_ok=True)
     return {"tonight": r["reply"][:80], "weekend_price": r2["data"]["price"]}
