@@ -417,6 +417,7 @@ def structure_data(now, desk):
 HERMES = Path.home() / ".hermes"
 CHECK_JOB = "b2ca08a4fc22"            # Round 4 점검 (0,30 * * * *)
 GATE_FROM = 1796034240                # 11/30 19:24 KST: the gate went in (Hermes, 11/30 19시 지시)
+SLIM_FROM = 1796109900                # 12/01 16:25 KST: check tools cut to terminal·file, skill split, facts precomputed
 BEFORE_FROM = 1795964400              # 11/30 00:00 KST: "before" is the same day up to the gate, as Hermes compared
 REASON_TAGS = "①②③④⑤⑥⑦⑧"
 
@@ -491,9 +492,22 @@ def ops_data(now):
     gated = [g for g in gate if not g["hour"]]
 
     runs = [r for r in ops_jsonl(HERMES / "cron" / "usage_audit.jsonl") if r.get("job_id") == CHECK_JOB]
+    # 12/01: why a run costs what it does = model calls x context per call (Hermes's own session record, read-only)
+    calls = []
+    try:
+        import sqlite3
+        con = sqlite3.connect(f"file:{HERMES / 'state.db'}?mode=ro", uri=True, timeout=2)
+        calls = con.execute("select started_at, api_call_count, coalesce(input_tokens,0)+coalesce(cache_read_tokens,0)"
+                            "+coalesce(cache_write_tokens,0) from sessions where id like ? and started_at >= ?",
+                            (f"cron_{CHECK_JOB}_%", BEFORE_FROM)).fetchall()
+        con.close()
+    except Exception:
+        calls = []
     for g in gate:
         hit = min(runs, key=lambda r: abs(float(r["ts"]) - g["ts"]), default=None)
         g["tokens"] = int(hit.get("prompt_tokens") or 0) if hit and abs(float(hit["ts"]) - g["ts"]) < 900 and g["wake"] else 0
+        c = min(calls, key=lambda r: abs(float(r[0]) - g["ts"]), default=None)
+        g["calls"] = int(c[1] or 0) if c and abs(float(c[0]) - g["ts"]) < 900 and g["wake"] else 0
     kst = timezone(timedelta(hours=9))
     days = defaultdict(lambda: [0, 0])
     for r in runs:
@@ -504,12 +518,23 @@ def ops_data(now):
     before = [int(r.get("prompt_tokens") or 0) for r in runs if BEFORE_FROM <= float(r["ts"]) < GATE_FROM]
     after = [int(r.get("prompt_tokens") or 0) for r in runs if float(r["ts"]) >= GATE_FROM]
     today = datetime.fromtimestamp(now, kst).strftime("%m/%d")
+
+    def per(rows):
+        rows = [r for r in rows if r[1]]
+        if not rows:
+            return {"calls": None, "ctx": None, "n": 0}
+        return {"calls": round(statistics.median(r[1] for r in rows), 1),
+                "ctx": round(statistics.median(r[2] / r[1] for r in rows)), "n": len(rows)}
+    split = {"before": per([r for r in calls if float(r[0]) < GATE_FROM]),
+             "after": per([r for r in calls if GATE_FROM <= float(r[0]) < SLIM_FROM]),
+             "slim": per([r for r in calls if float(r[0]) >= SLIM_FROM])}
     return {"jobs": out_jobs, "jobs_off": off, "gate": gate,
             "wakes": sum(g["wake"] for g in gated), "skips": sum(not g["wake"] for g in gated),
             "hours": sum(g["hour"] for g in gate), "counts": counts, "forge_only": sum(g["forge_only"] for g in gated),
             "tok": {"before_avg": round(sum(before) / len(before)) if before else None, "before_n": len(before),
                     "after_avg": round(sum(after) / len(after)) if after else None, "after_n": len(after),
                     "today": days.get(today, [0, 0]), "gate_from": GATE_FROM, "before_from": BEFORE_FROM,
+                    "split": split, "slim_from": SLIM_FROM,
                     "days": [{"d": k, "n": n, "sum": t} for k, (n, t) in sorted(days.items())]}}
 
 

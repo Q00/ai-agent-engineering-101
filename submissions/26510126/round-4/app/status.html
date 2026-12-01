@@ -185,6 +185,11 @@ function ops(d) {
   return '<section class="panel g-ops"><details class="struct" id="ops-d"><summary><h2 style="display:inline">돌아가는 것</h2>'
     + `<small class="preview"> ${numify(sum)}</small></summary>` + tiles
     + `<p class="day-note">30분 점검의 입력 토큰. 바꾸기 전 = ${hm(t.before_from)}~${hhmm(t.gate_from)}, 바꾼 뒤 = 게이트를 넣은 ${hm(t.gate_from)} 이후.</p>`
+    + (t.split ? '<h3 class="stock-sec">회차 비용 <span class="num">= 모델 호출 수 × 호출당 맥락 (중앙값)</span></h3><dl class="shop-kv">'
+      + [['before', `게이트 전 (${hm(t.before_from)}~)`], ['after', `게이트 뒤 (${hm(t.gate_from)}~)`], ['slim', `줄인 뒤 (${hm(t.slim_from)}~)`]].map(([k, label]) => {
+        const v = t.split[k];
+        return `<div><dt>${label}</dt><dd class="num">${v && v.calls != null ? `${v.calls}번 × ${man(v.ctx)} · ${v.n}회` : '아직 없음'}</dd></div>`;
+      }).join('') + '</dl>' : '')
     + `<h3 class="stock-sec">가게 안 <span class="num">3</span></h3><ul class="shop-list">${shop.join('')}</ul>`
     + `<h3 class="stock-sec">Hermes <span class="num">${o.jobs.length}</span><span class="num">· 꺼짐·한 번만 ${o.jobs_off}개 뺌</span></h3>`
     + (jobs.length ? `<ul class="shop-list">${jobs.join('')}</ul>` : '<div class="none">Hermes 작업 목록을 읽지 못했습니다.</div>')
@@ -204,7 +209,7 @@ function gate(d) {
     const said = g.tags.map(k => REASON[k]).filter(Boolean).join(', ');
     const head = `<span class="row-top"><span class="row-tags">${tag}</span><strong class="one-line"><span aria-hidden="true">${esc(labels)}</span>`
       + `<span class="sr-only">${esc(said || labels)}</span></strong>`
-      + `<span class="time num">${esc(g.slot.slice(-5))}${g.tokens ? ' · ' + man(g.tokens) : ''}</span></span>`;
+      + `<span class="time num">${esc(g.slot.slice(-5))}${g.calls ? ` · ${g.calls}번` : ''}${g.tokens ? ' · ' + man(g.tokens) : ''}</span></span>`;
     const full = g.reasons.length ? g.reasons.map(esc).join('<br>') : (g.hour ? '매시 0분은 게이트 없이 늘 모델로 돕니다.' : '걸리는 조건이 없었습니다.');
     return item('gate-' + g.ts, head, g.reasons.length ? esc(g.reasons.join(' / ')) : full, full);
   });
