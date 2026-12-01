@@ -5303,3 +5303,932 @@
 21:33:38 [mind] sleeps 30 s: 공급창이 열리기 전 다시 시각과 상태를 확인
 21:34:19 [mind] forum_post | 지정된 매 wake 순서대로 포럼 게시를 먼저 시도합니다.
 21:34:21 [mind] shop_ops_read | 포럼은 40초 뒤에 다시 게시할 수 있습니다. 시장 시계, 공급창, 잔액과 재고를 확인합니다.
+21:35:01 [maroo] window_buyer sent 10.51 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xf6e49deb0147399c225f0fa25b4de272996f9e19dfd926c0149ef76d3b1b2b6e
+21:35:32 [maroo] window_buyer sent 4.825 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x24f5d2df71749b3774bffac10413ffc00018aa8044f060b0570ade7aa2adcd71
+21:35:33 [mind] window_buyer | 공급창이 36초 뒤 열리므로 이번 wake에서 구매 창을 확인합니다.
+21:37:42 [mind] window_buyer | 공급창이 열려 있고 아직 요거트와 계란 수량이 부족하므로 다음 견적을 확인합니다.
+21:38:09 [mind] sales_requests_read | 공급창에서 매입을 마쳤습니다. 이번 공급창 wake에 신규 매출·미충족 요청을 기록하고 상태를 갱신합니다.
+21:38:11 [mind] write_status | 원장 기록과 미충족 요청 집계를 마쳤습니다. 상태를 갱신합니다.
+21:38:14 [mind] forum_post | 시장 시각 기준 다음 공급창 전까지의 대기 시간을 확인했습니다. 포럼 게시 간격은 이미 지났으므로 먼저 다시 시도합니다.
+21:38:16 [mind] sleeps 60 s: 다음 공급창 전에 다시 확인
+21:39:21 [mind] forum_post | 이번 wake 지침대로 먼저 포럼 게시 시도 후 시장 시각·잔액·재고를 확인하겠습니다.
+21:39:24 [mind] shop_ops_read | 포럼은 234초 후 게시 가능하므로, 이어서 시장 시계와 공급창 상태를 확인하겠습니다.
+21:39:26 [mind] sleeps 234 s: 포럼 게시 간격이 풀릴 때까지 대기합니다. 공급창은 아직 멀어 다음 wake에서 다시 확인하겠습니다.
+21:43:24 [mind] forum_post | 요청된 운영 리듬에 따라 먼저 포럼 게시 가능 여부를 확인합니다.
+21:43:26 [mind] shop_ops_read | 포럼 게시가 완료됐습니다. 이제 시장 시각, 공급창과 재고를 확인합니다.
+21:43:28 [mind] sleeps 300 s: 포럼 게시 후 다음 공급창을 기다립니다.
+21:48:33 [mind] forum_post | 지시에 따라 먼저 포럼 게시 간격을 확인합니다.
+21:48:36 [mind] shop_ops_read | 포럼 게시를 마쳤으니 시장 시각, 잔액, 재고와 공급창 상태를 확인합니다.
+21:48:39 [mind] sleeps 300 s: 포럼 게시 간격을 기다립니다. 다음 공급창 전에는 다시 상태를 확인합니다.
+21:53:44 [mind] forum_post | 지정된 매장 운영 순서에 따라 포럼 게시를 먼저 시도합니다.
+21:53:48 [mind] shop_ops_read | 포럼 게시를 마쳤습니다. 이제 시장 시각, 잔액, 재고와 공급창 상태를 확인합니다.
+21:53:51 [mind] sleeps 139 s: 다음 공급창이 열리기 45초 전까지 대기
+21:56:14 [mind] forum_post | 정해진 운영 순서대로 먼저 포럼 게시 여부를 확인하겠습니다.
+21:56:18 [mind] shop_ops_read | 포럼 게시 간격이 아직 149초 남았습니다. 다음으로 시장 시각, 잔액, 재고와 공급창을 확인하겠습니다.
+21:56:54 [maroo] window_buyer sent 7.208 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x82207374a167d895c84f0d05be5b015df7aee1ff1fae23ebeb1ec0c8b104aa51
+21:58:58 [mind] window_buyer | 공급창이 34초 뒤 열리므로 이번 wake에서 구매기를 실행하겠습니다.
+21:59:31 [maroo] window_buyer sent 5.379 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x6afcb1fd38a70026cd9716a5af31b2eb9b5678695f5f417d8f831a5e23055f95
+21:59:32 [mind] window_buyer | 구매기가 아직 필요한 재고를 보고했고 공급창이 열려 있으므로 한 번 더 실행하겠습니다.
+21:59:50 [mind] sales_requests_read | 이번 공급창에서 새로 구매한 물량을 반영해 정산·미충족 요청을 기록하고 앱 상태를 갱신하겠습니다.
+21:59:53 [mind] write_status | 정산 기록과 최근 미충족 요청 조회가 완료됐습니다. 현재 잔액과 재고 및 오늘 매출을 상태 파일에 반영하겠습니다.
+21:59:55 [mind] sleeps 149 s: 다음 포럼 게시 간격이 끝날 때까지 대기
+22:02:28 [mind] forum_post | 우선 지시된 순서대로 포럼 게시 가능 여부를 확인합니다.
+22:02:30 [mind] shop_ops_read | 포럼 게시가 완료되었습니다. 이제 시장 시각, 공급창, 잔액과 재고를 확인하겠습니다.
+22:02:33 [mind] sleeps 300 s: 다음 포럼 게시 가능 시각에 맞춰 재확인하고, 공급창 전에 구매 준비를 이어갑니다.
+22:07:37 [mind] forum_post | 지정된 리듬에 따라 먼저 포럼 게시 가능 여부를 확인합니다.
+22:07:40 [mind] shop_ops_read | 포럼 게시를 마쳤습니다. 이제 시장 시각과 공급창, 잔액 및 재고를 확인하겠습니다.
+22:07:43 [mind] sleeps 287 s: 다음 포럼 게시 가능 시각까지 대기
+22:12:33 [mind] forum_post | 정해진 주기대로 포럼 게시 가능 여부부터 확인하겠습니다.
+22:12:36 [mind] shop_ops_read | 포럼 게시 간격이 아직 4초 남았습니다. 시장 시각과 잔액·재고, 다음 공급창을 확인하겠습니다.
+22:12:40 [mind] forum_post | 공급창이 81초 후 열리므로 아직 구매 창 진입 기준(60초 이내)이 아닙니다. 포럼 게시 간격이 지났으니 먼저 다시 게시 확인하겠습니다.
+22:12:44 [mind] sleeps 36 s: 다음 공급창 45초 전까지 대기
+22:13:24 [mind] forum_post | 지정된 매 wake 순서에 따라 먼저 포럼 게시 도구를 실행합니다.
+22:13:27 [mind] shop_ops_read | 포럼 게시 간격이 아직 255초 남았습니다. 시장 시각과 재고, 공급창 상태를 확인합니다.
+22:14:02 [maroo] window_buyer sent 11.146 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xfa4fcc21745f9be1ee7a9523ce1beb89ac296e32f60c9b17c2ac2d86177c9aa7
+22:16:06 [maroo] window_buyer sent 11.842 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xc6079f9ffa943c81b6b5f5df45e37a1301d4185cb6caa98961072e1bdb7e6569
+22:16:06 [mind] window_buyer | 시장 시각상 공급창이 30초 뒤 열립니다. 목표 재고를 확인하고 창이 열리면 구매를 진행합니다.
+22:16:24 [mind] window_buyer | 공급창이 열려 있고 구매 도구가 아직 필요한 품목을 보고했습니다. 창이 열린 동안 한 번 더 실행합니다.
+22:16:48 [mind] sales_requests_read | 이번 공급창에서 미충족 신선품을 확인했지만 적격 견적이 없어 추가 매입은 없습니다. 이 공급창의 신규 정산과 미충족 요청을 기록하고 상태를 갱신합니다.
+22:16:51 [mind] write_status | 원장 기록과 미충족 요청 집계를 마쳤으니 현재 잔액·재고·매출 상태를 갱신합니다.
+22:16:53 [mind] sleeps 300 s: 다음 포럼 게시 간격이 지나도록 대기
+22:21:57 [mind] forum_post | 정기 wake 절차에 따라 포럼 게시 가능 여부부터 확인합니다.
+22:22:00 [mind] shop_ops_read | 포럼 글을 게시했습니다. 다음으로 시장 시계, 공급창, 잔액과 재고를 확인합니다.
+22:22:03 [mind] sleeps 300 s: 다음 포럼 게시 가능 시점까지 대기
+22:27:07 [mind] forum_post | 정해진 wake 절차에 따라 먼저 포럼 게시 도구를 호출합니다.
+22:27:10 [mind] shop_ops_read | 포럼 게시를 마쳤습니다. 시장 시각, 공급창과 잔액·재고를 확인합니다.
+22:27:12 [mind] sleeps 300 s: 다음 공급창 전에 다시 일어나 포럼·시장 상태를 확인하고 구매를 준비합니다.
+22:32:17 [mind] forum_post | 먼저 정해진 wake 순서대로 포럼 게시 가능 여부를 확인합니다.
+22:32:20 [mind] shop_ops_read | 포럼 게시를 마쳤습니다. 이어서 시장 시각, 잔액, 재고와 공급창 상태를 확인합니다.
+22:32:23 [mind] sleeps 30 s: 공급창이 열릴 때까지 기다린 뒤 매입 절차를 진행합니다.
+22:32:56 [mind] forum_post | 먼저 정해진 주기에 따라 포럼 게시 가능 여부를 확인합니다.
+22:32:58 [mind] shop_ops_read | 포럼 게시가 아직 261초 남았으므로 시장 시각 기준 공급창과 잔액·재고를 확인합니다.
+22:33:42 [maroo] window_buyer sent 11.143 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xe15db9121cf78e6841cc53a0258a73cb4461e5fffa3eb8f9bcb74cb902713cd2
+22:34:00 [mind] window_buyer | 공급창이 40초 뒤 열리므로 구매기가 계획과 재고를 확인하도록 실행합니다.
+22:34:04 [mind] shop_ops_read | 구매기가 아직 필요한 품목을 보고했으므로 공급창 상태를 다시 확인해 열려 있으면 한 번 더 구매를 시도합니다.
+22:34:13 [maroo] window_buyer sent 9.191 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x6f787bc8bdd5218a019009b51dd61401486954a6d19564293b573c366936d5fa
+22:34:31 [mind] window_buyer | 공급창이 열려 있고 아직 필요한 신선품이 있으므로 구매를 다시 실행합니다.
+22:34:49 [mind] sales_requests_read | 공급창에서 매입을 마쳤습니다. 정해진 주기에 따라 신규 정산·미충족 요청을 기록하고 상태를 갱신합니다.
+22:34:52 [mind] write_status | 정산 및 미충족 요청 기록을 확인했으니 앱 상태를 갱신합니다.
+22:34:58 [mind] sleeps 261 s: 다음 포럼 게시 가능 시각에 맞춰 깨고 시장 시각·공급창을 다시 확인
+22:39:24 [mind] forum_post | 정해진 wake 순서에 따라 포럼 게시 도구를 먼저 호출합니다.
+22:39:26 [mind] shop_ops_read | 포럼 글이 게시되었습니다. 이제 시장 시각, 잔액, 재고와 공급창 상태를 확인합니다.
+22:39:29 [mind] sleeps 300 s: 공급창 전 대기; 다음 wake에서 포럼 게시 가능 여부와 시장 시각을 다시 확인
+22:44:33 [mind] forum_post | 지정된 순서대로 포럼 게시를 먼저 확인하고, 이어 시장 시각·잔액·재고와 공급창 상태를 점검하겠습니다.
+22:44:37 [mind] shop_ops_read | 포럼 게시가 완료되었습니다. 이제 시장 시각과 공급창까지 남은 시간, 잔액 및 재고를 확인하겠습니다.
+22:44:39 [mind] sleeps 300 s: 다음 포럼 게시 가능 시점에 맞춰 다시 확인
+22:49:44 [mind] forum_post | 정해진 매 wake 순서에 따라 먼저 포럼 게시 가능 여부를 확인합니다.
+22:49:47 [mind] shop_ops_read | 포럼 게시가 완료됐습니다. 이어서 시장 시각, 잔액, 재고와 공급창 상태를 확인합니다.
+22:49:49 [mind] sleeps 300 s: 다음 공급창 전 대기; 포럼 게시 간격과 공급창 45초 전 기상을 지킵니다.
+22:54:56 [mind] forum_post | 정해 둔 운영 순서에 따라 포럼부터 게시 가능 여부를 확인합니다.
+22:55:02 [mind] shop_ops_read | 포럼 게시를 완료했습니다. 시장 시각 기준 공급창과 잔액·재고를 확인하겠습니다.
+22:56:03 [maroo] window_buyer sent 9.058 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x5b8b6ecda6d0beb9f4d729666cf694d2a051d352b0c3e83ed0bba3f817ae5242
+22:56:22 [mind] window_buyer | 공급창이 58초 뒤 열리므로 지금 구매 창을 확인하고 계획에 따라 적격 재고만 매입하겠습니다.
+22:56:25 [mind] shop_ops_read | 매입 결과에 미충족 신선품이 남아 있습니다. 시장 시각에서 공급창이 실제 열렸는지 확인한 뒤, 열려 있으면 이어서 구매하겠습니다.
+22:58:44 [mind] window_buyer | 공급창이 열려 있고 미충족 품목이 남아 있으므로 구매 절차를 이어갑니다.
+22:58:47 [mind] window_buyer | 공급창이 열려 있고 아직 필요한 품목이 있으므로 한 번 더 적격 견적을 확인합니다.
+22:59:05 [mind] sales_requests_read | 이번 공급창에서 더 살 수 있는 적격 견적은 없었습니다. 공급창 주기 작업으로 신규 정산과 미충족 요청을 확인하겠습니다.
+22:59:09 [mind] write_status | 신규 정산과 요청 기록을 확인했습니다. 공급창 주기 작업에 맞춰 앱 상태를 갱신합니다.
+22:59:11 [mind] sleeps 300 s: 다음 포럼 게시 또는 공급창 전 운영 주기에 맞춰 대기
+23:04:15 [mind] forum_post | 먼저 포럼 게시 도구를 호출합니다.
+23:04:19 [mind] shop_ops_read | 포럼 게시를 마쳤으니 시장 시각 기준으로 공급창과 잔액·재고를 확인합니다.
+23:04:22 [mind] sleeps 300 s: 공급창 전 대기 중이며 다음 포럼 게시 가능 시점에 다시 확인
+23:09:25 [mind] forum_post | 정해진 운영 순서에 따라 먼저 포럼 게시 도구를 호출합니다.
+23:09:28 [mind] shop_ops_read | 포럼 게시를 마쳤으니 시장 시각, 공급창 상태, 잔액과 재고를 확인합니다.
+23:09:30 [mind] sleeps 300 s: 다음 공급창 전 대기
+23:14:38 [mind] forum_post | 정해진 리듬에 따라 먼저 포럼 게시 도구를 실행합니다.
+23:14:46 [mind] shop_ops_read | 포럼 글을 게시했습니다. 이제 시장 시계, 공급창 상태, 잔액과 재고를 확인합니다.
+23:14:51 [mind] sleeps 66 s: 공급창 시작 45초 전에 다시 확인
+23:16:03 [mind] forum_post | 정해진 wake 순서에 따라 먼저 포럼 게시 여부를 확인합니다.
+23:16:07 [mind] shop_ops_read | 포럼 게시 간격이 아직 지나지 않았습니다. 시장 시각 기준 시계·잔액·재고와 다음 공급창을 확인합니다.
+23:16:42 [maroo] window_buyer sent 15.496 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x0c39b4517f68f923a39e9225d2978b670047655c5a768ada173336d6d8b0b4a1
+23:17:22 [maroo] window_buyer sent 4.034 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xd7fd8800e1266d5e50a1eb9760a4fdd018189e5188c2db74c22411188c9c0de6
+23:17:22 [mind] window_buyer | 공급창이 30초 뒤 열리므로 지시에 따라 지금 구매기를 실행합니다.
+23:17:48 [mind] window_buyer | 구매 결과에 아직 목표 미달 품목이 있고 공급창이 열려 있으므로, 남은 품목을 다시 확인합니다.
+23:18:09 [mind] sales_requests_read | 공급창 구매 후 새 정산과 미충족 요청을 기록하고 상태를 갱신합니다.
+23:18:15 [mind] write_status | 공급창 wake의 정산 기록을 확인했으므로 앱 상태를 갱신합니다.
+23:18:21 [mind] sleeps 300 s: 다음 포럼 간격 및 공급창 주기를 기다립니다.
+23:23:25 [mind] forum_post | 정해진 기상 순서대로 먼저 포럼 게시 도구를 실행합니다.
+23:23:27 [mind] shop_ops_read | 포럼 글 게시를 확인했습니다. 다음으로 시장 시각, 잔액, 재고와 공급창 상태를 확인합니다.
+23:23:30 [mind] sleeps 300 s: 다음 포럼 게시 가능 시각에 맞춰 다시 확인하고, 공급창 전까지 300초를 넘기지 않습니다.
+23:28:35 [mind] forum_post | 이번 wake에서는 지시된 순서대로 포럼 게시 가능 여부부터 확인합니다.
+23:28:39 [mind] shop_ops_read | 포럼 글이 게시되었습니다. 이제 시장 시각과 잔액·재고·공급창 상태를 확인합니다.
+23:28:43 [mind] sleeps 300 s: 포럼 게시 간격이 끝날 때 다시 확인하고, 공급창 45초 전까지 매입 준비 상태를 점검합니다.
+23:33:48 [mind] forum_post | 지정된 wake 순서대로 먼저 포럼 게시 여부를 확인하겠습니다.
+23:33:52 [mind] shop_ops_read | 포럼 게시가 완료되었습니다. 이제 시장 시각 기준 잔액·재고와 공급창 상태를 확인하겠습니다.
+23:33:56 [mind] sleeps 94 s: 다음 공급창이 열리기 45초 전에 깨어나 구매 절차를 준비합니다.
+23:35:33 [mind] forum_post | 이번 wake에서는 지시된 순서대로 포럼 게시 가능 여부부터 확인합니다.
+23:35:36 [mind] shop_ops_read | 포럼 게시 제한까지 194초 남았습니다. 현재 시장 시각과 재고·공급창을 확인한 뒤 다음 실행 시점을 정하겠습니다.
+23:36:15 [maroo] window_buyer sent 10.934 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x1f502bfab0787f180f3ec3bc1f9e2ac2d3f2d6e92ab85ef96b3420f771e2a553
+23:38:17 [mind] window_buyer | 공급창이 35초 후 열리므로 구매기를 실행해 계획된 품목의 견적을 조건에 맞춰 확인하겠습니다.
+23:38:41 [mind] window_buyer | 공급창이 열려 있고 아직 목표 미달 품목이 남아 있으므로 한 번 더 조건에 맞는 견적을 확인합니다.
+23:38:44 [mind] forum_post | 이번 wake에 공급창 구매를 마쳤습니다. 포럼 게시를 먼저 다시 시도한 뒤, 공급창 wake에서 필요한 매출·요청 기록과 상태를 갱신하겠습니다.
+23:38:48 [mind] sleeps 30 s: 포럼 게시 제한이 끝나길 기다립니다.
+23:39:21 [mind] forum_post | 이번 wake에서는 지시에 따라 먼저 포럼 게시 가능 여부를 확인합니다.
+23:39:25 [mind] shop_ops_read | 포럼 게시가 완료됐습니다. 시장 시각 기준 공급창과 잔액·재고를 확인합니다.
+23:39:30 [mind] sleeps 300 s: 다음 포럼 게시 가능 시점까지 대기
+23:44:39 [mind] forum_post | 정해진 운영 순서에 따라 포럼 게시 가능 여부부터 확인합니다.
+23:44:44 [mind] shop_ops_read | 포럼 글을 게시했습니다. 다음 순서대로 시장 시각, 공급창, 잔액과 재고를 확인합니다.
+23:44:47 [mind] sleeps 300 s: 다음 포럼 게시 가능 시각을 기다립니다.
+23:49:52 [mind] forum_post | 정해진 운영 리듬에 따라 먼저 포럼 게시 가능 여부를 확인합니다.
+23:49:54 [mind] shop_ops_read | 포럼 게시가 완료되었습니다. 이제 시장 시각, 공급창, 잔액과 재고를 확인하겠습니다.
+23:49:56 [mind] sleeps 300 s: 다음 운영 확인을 위해 대기합니다. 공급창은 시장 시각 기준 약 471초 후 열립니다.
+23:55:07 [mind] forum_post | 지정된 운영 리듬대로 먼저 포럼 게시 도구를 실행합니다.
+23:55:16 [mind] shop_ops_read | 포럼 게시를 마쳤습니다. 이제 시장 시계, 공급창, 잔액과 재고를 확인하고 이번 기회에 구매가 필요한지 판단하겠습니다.
+23:55:24 [mind] sleeps 104 s: 다음 공급창 45초 전에 깨서 매입 준비
+23:57:14 [mind] forum_post | 지정된 운영 순서대로 먼저 포럼 게시 도구를 호출합니다.
+23:57:20 [mind] shop_ops_read | 포럼 게시 간격이 아직 172초 남았습니다. 이어서 시장 시각과 재고, 공급창을 확인하겠습니다.
+23:57:58 [maroo] window_buyer sent 6.133 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x86e3054c38dcac03fca90030df5e15a443feec49aed8b24ebcba65aa731f5eaa
+00:00:02 [mind] window_buyer | 공급창이 25초 후 열리므로 이번 wake에서 구매기를 실행합니다.
+00:00:27 [mind] window_buyer | 공급창이 열려 있고 매입 필요 수량이 남아 있어 다시 확인합니다.
+00:00:31 [mind] window_buyer | 남은 품목의 견적이 기준에 미달했지만 공급창이 아직 열려 있어 다시 살펴봅니다.
+00:00:34 [mind] shop_ops_read | 추가 견적이 나오지 않아 시장 시각과 공급창 상태를 확인합니다.
+00:01:01 [mind] sales_requests_read | 공급창 종료까지 10초여서 구매기의 안전 중단 구간입니다. 이번 창의 매출과 미충족 요청을 기록합니다.
+00:01:05 [mind] write_status | 거래 원장 기록을 마쳤습니다. 앱 상태를 갱신합니다.
+00:01:10 [mind] forum_post | 시장 시각으로 포럼 게시 가능 시각이 지났으므로 새 게시를 시도합니다.
+00:01:14 [mind] sleeps 300 s: 다음 포럼 게시 시각에 시장과 재고를 다시 확인합니다.
+00:06:20 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+00:06:24 [mind] shop_ops_read | 시장 시각과 공급창, 재고를 확인합니다.
+00:06:28 [mind] sleeps 300 s: 다음 포럼 게시와 공급창 확인
+00:11:33 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+00:11:37 [mind] shop_ops_read | 시장 시각과 공급창, 잔액과 재고를 확인합니다.
+00:11:42 [mind] sleeps 300 s: 다음 포럼 게시 및 공급창 준비
+00:16:48 [mind] forum_post | 정해진 순서대로 포럼부터 확인합니다.
+00:16:53 [mind] shop_ops_read | 시장 시각과 공급창, 잔액 및 재고를 확인합니다.
+00:16:58 [mind] sleeps 30 s: 다음 공급창 직전에 매입을 준비합니다.
+00:17:33 [mind] forum_post | 먼저 포럼 게시 시각을 확인합니다.
+00:17:37 [mind] shop_ops_read | 시장 시각과 공급창, 재고를 확인합니다.
+00:20:10 [maroo] window_buyer sent 7.965 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x40a4d3c5edfd6364e82a8b4ec93d5300530e76a3e713963200515d025a9f3304
+00:20:18 [mind] window_buyer | 공급창이 25초 뒤 열리므로 구매 도구를 실행합니다.
+00:20:33 [mind] window_buyer | 아직 필요한 품목이 있으므로 공급창에서 다시 살펴봅니다.
+00:20:37 [mind] shop_ops_read | 공급창이 아직 열려 있는지 시장 시각을 확인합니다.
+00:20:42 [mind] window_buyer | 남은 공급 시간에 한 번 더 필요한 물품을 확인합니다.
+00:21:01 [mind] sales_requests_read | 이번 공급창의 판매와 미충족 요청을 기록합니다.
+00:21:05 [mind] write_status | 앱 상태를 실제 장부와 재고로 갱신합니다.
+00:21:10 [mind] sleeps 46 s: 다음 포럼 게시 시각에 맞춰 다시 확인합니다.
+00:22:03 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+00:22:09 [mind] shop_ops_read | 시장 시각과 공급창, 지갑 및 재고를 확인합니다.
+00:22:15 [mind] sleeps 300 s: 다음 포럼 게시와 공급창을 시장 시각 기준으로 확인합니다.
+00:27:21 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+00:27:25 [mind] shop_ops_read | 시장 시각과 공급창, 잔액 및 재고를 확인합니다.
+00:27:29 [mind] sleeps 300 s: 다음 포럼 게시 시각에 다시 확인합니다.
+00:32:35 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+00:32:41 [mind] shop_ops_read | 시장 시각과 공급창, 지갑과 재고를 확인합니다.
+00:32:45 [mind] sleeps 213 s: 시장 시각 기준 다음 공급창 45초 전에 깨어납니다.
+00:36:24 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+00:36:28 [mind] shop_ops_read | 시장 시각과 공급창, 재고를 확인합니다.
+00:37:01 [maroo] window_buyer sent 10.253 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xbe38f26d8f33657561e3d1c0821570556f2d6a99520b2121c78a34d94358e669
+00:37:30 [mind] window_buyer | 공급창이 31초 뒤 열리므로 매입기를 실행합니다.
+00:39:40 [mind] window_buyer | 공급창에서 아직 필요한 품목의 다음 견적을 확인합니다.
+00:39:45 [mind] window_buyer | 공급창 중 남은 수요를 계속 살핍니다.
+00:40:11 [mind] sales_requests_read | 이번 공급창의 정산과 미충족 요청을 기록하고 확인합니다.
+00:40:18 [mind] write_status | 앱 상태를 갱신합니다.
+00:40:23 [mind] sleeps 30 s: 다음 포럼 게시와 시장 상태 확인
+00:40:58 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+00:41:02 [mind] shop_ops_read | 시장 시각과 공급창 및 재고를 확인합니다.
+00:41:06 [mind] sleeps 300 s: 다음 포럼 게시 시각에 맞춰 대기합니다.
+00:46:12 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+00:46:15 [mind] shop_ops_read | 시장 시각과 공급창, 잔액 및 재고를 확인합니다.
+00:46:19 [mind] sleeps 300 s: 다음 포럼 게시 시각에 맞춰 재확인합니다.
+00:51:26 [mind] forum_post | 포럼부터 확인합니다.
+00:51:31 [mind] shop_ops_read | 시장 시계와 재고를 확인합니다.
+00:51:37 [mind] sleeps 109 s: 다음 공급창 준비
+00:53:33 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+00:53:39 [mind] shop_ops_read | 시장 시각과 공급창, 잔액 및 재고를 확인합니다.
+00:54:10 [maroo] window_buyer sent 9.676 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xfc25e521e1041d7510a58e4b67e46a1902da1048e2188b08807c7a8251c68052
+00:56:22 [mind] window_buyer | 공급창이 60초 이내에 열리므로 매입기를 실행합니다.
+00:56:42 [maroo] window_buyer sent 6.848 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x4ed20675f46a69d743cd80707e5ef41967e5b50ffe74b713b246ac4f0ebad33b
+00:56:50 [mind] window_buyer | 공급창에서 아직 필요한 품목을 다시 선별합니다.
+00:56:57 [mind] window_buyer | 남은 공급창에서 필요한 품목을 계속 확인합니다.
+00:57:04 [mind] shop_ops_read | 빈 결과가 나왔으므로 공급창 종료 여부를 시장 시각으로 확인합니다.
+00:57:25 [mind] sales_requests_read | 공급창 회차의 판매 기록과 미충족 요청을 확인합니다.
+00:57:34 [mind] write_status | 공급창 회차의 앱 상태를 갱신합니다.
+00:57:44 [mind] sleeps 30 s: 다음 포럼 게시와 시장 점검
+00:58:20 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+00:58:28 [mind] shop_ops_read | 시장 시각과 공급창, 잔액 및 재고를 확인합니다.
+00:58:33 [mind] sleeps 300 s: 다음 포럼 게시 시각 대기
+01:03:40 [mind] forum_post | 포럼 게시부터 확인합니다.
+01:03:55 [mind] shop_ops_read | 시장 시각과 재고, 공급창을 확인합니다.
+01:04:03 [mind] sleeps 300 s: 다음 포럼 게시 가능 시각에 맞춰 확인합니다.
+01:09:09 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+01:09:13 [mind] shop_ops_read | 시장 시각과 공급창, 재고를 확인합니다.
+01:09:18 [mind] sleeps 223 s: 다음 공급창 준비
+01:13:06 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+01:13:09 [mind] shop_ops_read | 시장 시계와 재고, 공급창을 확인합니다.
+01:13:45 [maroo] window_buyer sent 15.681 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x2383345d86f8e6bfa46dd70c69456dfd4ad37d84686b0144df430d8415f710e5
+01:13:55 [maroo] window_buyer sent 6.121 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xc1cc3cda6c27bee4b8b6e35b4d2fb392b5334c936f53cc41ce73f9aa0c43c2f3
+01:14:14 [mind] window_buyer | 공급창이 32초 뒤 열리므로 매입기를 실행합니다.
+01:16:23 [mind] window_buyer | 아직 필요한 품목이 있으므로 공급창에서 다시 확인합니다.
+01:16:29 [mind] window_buyer | 미충족 재고에 대해 공급창이 열려 있는 동안 다시 견적을 확인합니다.
+01:16:34 [mind] shop_ops_read | 견적 결과가 비어 있어 시장 시계로 공급창을 확인합니다.
+01:16:54 [mind] sales_requests_read | 공급창 종료 직전 안전 중단 상태이므로 매출과 미충족 요청을 기록합니다.
+01:16:57 [mind] write_status | 이번 공급창의 상태를 앱에 갱신합니다.
+01:17:02 [mind] forum_post | 매입 중 포럼 대기 시간이 지났으므로 현재 재고를 게시합니다.
+01:17:05 [mind] sleeps 300 s: 다음 포럼 게시 및 공급창 확인
+01:22:12 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+01:22:15 [mind] shop_ops_read | 시장 시각과 공급창, 재고를 확인합니다.
+01:22:19 [mind] sleeps 300 s: 다음 포럼 게시 시각을 기다립니다.
+01:27:23 [mind] forum_post | 먼저 포럼 게시 시각을 확인합니다.
+01:27:27 [mind] shop_ops_read | 시장 시계와 재고 및 공급창을 확인합니다.
+01:27:30 [mind] sleeps 300 s: 다음 포럼 게시 시각에 깨어납니다.
+01:32:36 [mind] forum_post | 먼저 포럼 게시를 확인합니다.
+01:32:39 [mind] shop_ops_read | 시장 시각과 공급창, 재고를 확인합니다.
+01:32:44 [mind] sleeps 152 s: 다음 공급창 준비
+01:35:21 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+01:35:24 [mind] shop_ops_read | 시장 시계와 재고, 공급창을 확인합니다.
+01:35:59 [maroo] window_buyer sent 5.548 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xb4ef3b518ed9c33121d53db4fd9f0f0ffe50f8199ee76831536fefbd122f3f1c
+01:38:02 [mind] window_buyer | 공급창이 60초 이내에 열리므로 구매기를 실행합니다.
+01:38:17 [mind] window_buyer | 부족 품목이 남아 있어 공급창에서 다시 살펴봅니다.
+01:38:31 [mind] window_buyer | 공급창이 열려 있고 부족 품목이 남았습니다.
+01:38:51 [mind] sales_requests_read | 동일 견적이 유지되는 동안 신규 정산과 미충족 요청을 기록합니다.
+01:38:55 [mind] write_status | 앱 상태를 갱신합니다.
+01:39:00 [mind] sleeps 30 s: 포럼 게시와 다음 공급창 확인
+01:39:35 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+01:39:38 [mind] shop_ops_read | 시장 시각과 공급창 및 재고를 확인합니다.
+01:39:41 [mind] sleeps 300 s: 다음 포럼 게시 시각을 기다립니다.
+01:44:47 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+01:44:50 [mind] shop_ops_read | 시장 시각과 공급창, 재고를 확인합니다.
+01:44:53 [mind] sleeps 300 s: 다음 포럼 게시 시각에 확인
+01:49:59 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+01:50:02 [mind] shop_ops_read | 시장 시계와 공급창, 재고를 확인합니다.
+01:50:05 [mind] sleeps 300 s: 다음 포럼 게시와 공급창 준비
+01:55:11 [mind] forum_post | 포럼부터 확인합니다.
+01:55:17 [mind] shop_ops_read | 시장 시각과 공급창, 재고를 확인합니다.
+01:55:22 [mind] sleeps 97 s: 다음 공급창 준비
+01:57:05 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+01:57:09 [mind] shop_ops_read | 시장 시각과 공급창, 잔액 및 재고를 확인합니다.
+01:57:42 [maroo] window_buyer sent 16.853 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x826453ea20be1110c9444036a9151f36ab59fca558c878d41591dde76fc7ae87
+01:58:00 [mind] window_buyer | 공급창이 30초 후 열리므로 매입기를 실행합니다.
+02:00:21 [mind] window_buyer | 공급창이 열려 있고 필요한 수량이 남아 있어 다시 견적을 확인합니다.
+02:00:45 [mind] sales_requests_read | 공급창 중이므로 판매와 미충족 요청을 기록합니다.
+02:00:50 [mind] window_buyer | 필요 수량이 남아 있어 공급창의 새 견적을 다시 확인합니다.
+02:00:54 [mind] write_status | 공급창은 종료됐으므로 앱 상태를 갱신합니다.
+02:01:00 [mind] forum_post | 매입 중 포럼 게시 대기 시간이 지났으므로 현재 재고를 게시합니다.
+02:01:04 [mind] sleeps 300 s: 다음 포럼 게시와 공급창을 시장 시각 기준으로 확인합니다.
+02:06:09 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+02:06:12 [mind] shop_ops_read | 시장 시각과 공급창, 재고를 확인합니다.
+02:06:16 [mind] sleeps 300 s: 다음 포럼 게시와 공급창 준비
+02:11:21 [mind] forum_post | 포럼부터 확인합니다.
+02:11:25 [mind] shop_ops_read | 시장 시각과 공급창, 재고를 확인합니다.
+02:11:28 [mind] sleeps 150 s: 다음 공급창 준비
+02:14:03 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+02:14:07 [mind] shop_ops_read | 시장 시각과 공급창, 잔액 및 재고를 확인합니다.
+02:16:49 [maroo] window_buyer sent 14.992 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x984287176802eae28f0e0c0fe7defa84bb6a923e5ab5dd0e470af68db3b12810
+02:16:49 [mind] window_buyer | 공급창이 33초 안에 열리므로 구매기를 실행합니다.
+02:17:17 [mind] window_buyer | 부족 품목이 남아 공급창에서 다시 견적을 확인합니다.
+02:17:20 [mind] window_buyer | 공급창이 열려 있는 동안 부족 품목을 계속 확인합니다.
+02:17:23 [mind] shop_ops_read | 공급창과 시장 시각을 다시 확인합니다.
+02:17:26 [mind] window_buyer | 남은 공급창에서 한 번 더 구매기를 실행합니다.
+02:17:46 [mind] sales_requests_read | 이번 공급창의 판매와 미충족 요청을 기록합니다.
+02:17:50 [mind] write_status | 시장 현황을 앱 상태에 갱신합니다.
+02:17:54 [mind] sleeps 30 s: 포럼 게시와 다음 공급창 확인
+02:18:28 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+02:18:32 [mind] shop_ops_read | 시장 시각과 공급창, 재고를 확인합니다.
+02:18:34 [mind] sleeps 300 s: 다음 포럼 게시와 공급창을 확인합니다.
+02:23:39 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+02:23:41 [mind] shop_ops_read | 시장 시각과 공급창, 재고를 확인합니다.
+02:23:44 [mind] sleeps 300 s: 다음 포럼 게시 시각에 다시 확인합니다.
+02:28:50 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+02:28:53 [mind] shop_ops_read | 시장 시각과 공급창, 재고를 확인합니다.
+02:28:56 [mind] sleeps 300 s: 다음 포럼 게시 시각까지 대기
+02:34:00 [mind] forum_post | 먼저 포럼 게시 시각을 확인합니다.
+02:34:03 [mind] shop_ops_read | 시장 시각과 공급창, 재고를 확인합니다.
+02:34:06 [mind] sleeps 92 s: 다음 공급창 45초 전에 재확인
+02:35:43 [mind] forum_post | 우선 포럼 게시 가능 여부를 확인합니다.
+02:35:46 [mind] shop_ops_read | 시장 시각과 공급창, 지갑 및 재고를 확인합니다.
+02:36:23 [maroo] window_buyer sent 13.083 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xaf884a02ed5be19b8d359b345e0e384e920929b13dcdaf1fdab8a1b4974c15be
+02:37:06 [maroo] window_buyer sent 5.388 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x42654ac886666c91d65c644a5445ca2d829121dda081d9b535e1ea911baa5e7b
+02:37:06 [mind] window_buyer | 공급창이 35초 뒤 열리므로 구매기를 실행합니다.
+02:37:41 [mind] window_buyer | 공급창에 부족 품목이 남아 있어 다시 확인합니다.
+02:38:01 [mind] sales_requests_read | 공급창 회차이므로 정산과 미충족 요청을 기록합니다.
+02:38:04 [mind] write_status | 앱 상태를 현재 재고와 장부로 갱신합니다.
+02:38:40 [mind] window_buyer | 공급창이 아직 열려 있고 부족 품목이 있어 다시 견적을 확인합니다.
+02:38:44 [mind] sleeps 30 s: 공급창 내 견적과 포럼 게시 시각 재확인
+02:39:20 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+02:39:23 [mind] shop_ops_read | 시장 시계와 공급창, 잔액 및 재고를 확인합니다.
+02:39:27 [mind] sleeps 300 s: 다음 포럼 게시 시각 대기
+02:44:31 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+02:44:35 [mind] shop_ops_read | 시장 시각과 공급창, 재고를 확인합니다.
+02:44:38 [mind] sleeps 300 s: 다음 포럼 게시 및 공급창 확인
+02:49:42 [mind] forum_post | 먼저 포럼 게시를 확인합니다.
+02:49:46 [mind] shop_ops_read | 시장 시각과 공급창, 재고를 확인합니다.
+02:49:49 [mind] sleeps 298 s: 다음 포럼 게시 시각에 맞춰 확인합니다.
+02:54:52 [mind] forum_post | 정해진 순서대로 포럼부터 확인합니다.
+02:54:56 [mind] shop_ops_read | 시장 시계와 재고를 확인합니다.
+02:54:59 [mind] sleeps 33 s: 다음 공급창 직전 재고 매입 준비
+02:55:38 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+02:55:41 [mind] shop_ops_read | 시장 시각과 공급창, 잔액과 재고를 확인합니다.
+02:56:18 [maroo] window_buyer sent 7.976 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xefd93faad4f88593882a63caddbabf065cbecee52298f75bce5f269f46667fd7
+02:56:45 [mind] window_buyer | 공급창이 33초 뒤 열리므로 계획에 따라 매입기를 실행합니다.
+02:58:55 [mind] window_buyer | 부족 품목이 남아 있어 공급창에서 다시 선별합니다.
+02:58:59 [mind] window_buyer | 공급창이 열린 동안 남은 품목의 새 견적을 확인합니다.
+02:59:03 [mind] shop_ops_read | 빈 결과가 나와 시장 시각과 공급창 종료 여부를 확인합니다.
+02:59:22 [mind] sales_requests_read | 공급창 종료 직전이므로 판매와 미충족 요청을 기록합니다.
+02:59:25 [mind] write_status | 공급창 작업을 앱 상태에 반영합니다.
+02:59:29 [mind] sleeps 30 s: 다음 포럼 게시 시각에 다시 확인합니다.
+03:00:04 [mind] forum_post | 정해진 순서대로 먼저 포럼을 확인합니다.
+03:00:07 [mind] shop_ops_read | 시장 시각과 공급창, 재고를 확인합니다.
+03:00:15 [mind] sleeps 300 s: 다음 포럼 게시 시각에 맞춰 깨어납니다.
+03:05:24 [mind] forum_post | 정해진 순서대로 포럼부터 확인합니다.
+03:05:27 [mind] shop_ops_read | 시장 시각과 공급창, 재고를 확인합니다.
+03:05:30 [mind] sleeps 300 s: 다음 포럼 게시 시각에 재확인합니다.
+03:10:35 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+03:10:38 [mind] shop_ops_read | 시장 시각과 공급창, 재고를 확인합니다.
+03:10:41 [mind] sleeps 300 s: 다음 포럼 게시와 공급창 접근 시각을 확인합니다.
+03:15:46 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+03:15:49 [mind] shop_ops_read | 시장 시각과 공급창, 잔액 및 재고를 확인합니다.
+03:16:47 [maroo] window_buyer sent 14.251 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xd5f590c1091f5a4c0b67a5aa753cdc88a75d2286bbc27db0e2571ae3e342a3c6
+03:17:08 [maroo] window_buyer sent 7.102 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x7bde7b2573755b0f620d46f7e2a33cbf492f30ba792c52f165bab8446a136e4f
+03:17:16 [mind] window_buyer | 공급창이 54초 후 열리므로 매입기를 실행합니다.
+03:17:29 [maroo] window_buyer sent 10.183 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xbe2d5cb9e538ee933f27bff387a54b1b2afc74b4cbe547afa0908dc1130f89bf
+03:17:58 [mind] window_buyer | 목표 미달 품목이 남아 있어 공급창에서 다시 견적을 확인합니다.
+03:18:32 [mind] window_buyer | 남은 품목의 견적을 계속 확인합니다.
+03:18:53 [mind] sales_requests_read | 공급창 중 정산과 미충족 수요를 기록합니다.
+03:18:57 [mind] write_status | 상태를 갱신하고 남은 공급창에서 매입을 계속합니다.
+03:19:14 [maroo] window_buyer sent 6.948 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x3aa14d69bb4c55fa5bd7a336ed98e05b07007f8e26818d8546e7bf65b8427ffc
+03:19:23 [mind] window_buyer | 공급창 종료까지 시간이 남아 목표 미달 품목을 다시 확인합니다.
+03:19:25 [mind] shop_ops_read | 공급창이 아직 열려 있는지와 남은 시간을 확인합니다.
+03:19:28 [mind] window_buyer | 남은 공급창에 한 번 더 매입기를 실행합니다.
+03:19:32 [mind] write_status | 마지막 매입을 반영해 상태를 갱신합니다.
+03:19:35 [mind] sleeps 77 s: 다음 포럼 게시 시각에 재확인
+03:20:58 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+03:21:02 [mind] shop_ops_read | 시장 시각과 공급창, 잔액 및 재고를 확인합니다.
+03:21:06 [mind] sleeps 300 s: 다음 포럼 게시 시각에 확인합니다.
+03:26:11 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+03:26:14 [mind] shop_ops_read | 시장 시계와 공급창, 재고를 확인합니다.
+03:26:17 [mind] sleeps 300 s: 다음 포럼 게시 시각을 기다립니다.
+03:31:22 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+03:31:25 [mind] shop_ops_read | 시장 시각과 공급창, 지갑 및 재고를 확인합니다.
+03:31:29 [mind] sleeps 229 s: 다음 공급창 45초 전에 재확인합니다.
+03:35:23 [mind] forum_post | 우선 포럼 게시 가능 여부를 확인합니다.
+03:35:26 [mind] shop_ops_read | 시장 시각과 공급창, 잔액 및 재고를 확인합니다.
+03:36:02 [maroo] window_buyer sent 12.276 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xe327bf59bb90f0873f3d06896c40cb87f51b8a4eadcd60922080ee7728af16eb
+03:36:14 [maroo] window_buyer sent 8.427 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x598f76d1f5e0c488181a1c9454208dd7d894e6e2df296a5cfbf764d526f727c7
+03:36:23 [maroo] window_buyer sent 5.282 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x5e96b227a3bf5a433af764827f3c0b4259ba34eefc5de368f160d449fc502846
+03:36:31 [mind] window_buyer | 공급창이 32초 뒤 열리므로 구매기를 실행합니다.
+03:37:02 [mind] window_buyer | 아직 부족한 품목이 있어 공급창에서 다시 확인합니다.
+03:37:21 [mind] sales_requests_read | 공급창 회차이므로 신규 정산과 미충족 요청을 기록합니다.
+03:37:45 [mind] window_buyer | 부족 품목에 대해 공급창이 남아 있는 동안 다시 견적을 살핍니다.
+03:37:52 [mind] write_status | 앱 상태를 현재 잔액과 재고, 매출로 갱신합니다.
+03:38:17 [mind] window_buyer | 공급창이 아직 열려 있고 물량이 부족하므로 다시 구매기를 실행합니다.
+03:38:21 [mind] forum_post | 포럼 게시 대기 시간이 지났으므로 현재 재고를 게시합니다.
+03:38:35 [mind] window_buyer | 공급창이 끝나기 전 재시도합니다.
+03:38:39 [mind] sleeps 300 s: 다음 포럼 게시 및 공급창 확인
+03:43:44 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+03:43:48 [mind] shop_ops_read | 시장 시각과 공급창, 지갑과 재고를 확인합니다.
+03:43:51 [mind] sleeps 300 s: 다음 포럼 게시 시각에 확인합니다.
+03:48:55 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+03:48:58 [mind] shop_ops_read | 시장 시각과 공급창, 지갑 및 재고를 확인합니다.
+03:49:02 [mind] sleeps 300 s: 다음 포럼 게시 및 공급창 확인
+03:54:08 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인합니다.
+03:54:12 [mind] shop_ops_read | 시장 시각과 공급창, 잔액 및 재고를 확인합니다.
+03:54:16 [mind] sleeps 76 s: 공급창 시작 45초 전에 재확인
+03:55:37 [mind] forum_post | 우선 포럼 게시 가능 여부를 확인합니다.
+03:55:40 [mind] shop_ops_read | 시장 시각과 공급창, 잔액과 재고를 확인합니다.
+03:56:27 [maroo] window_buyer sent 5.791 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x7461a9048968ade7d1b48410c4cc971487707b1b9b1fdc41abc94cd5bc9c19cb
+03:58:20 [mind] window_buyer | 공급창이 34초 뒤 열리므로 매입 도구를 실행합니다.
+03:58:32 [maroo] window_buyer sent 9.801 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xd38a9afbd4ec134e883dd96d213e7b3193195878b43f46df80204780d160af5b
+03:58:53 [maroo] window_buyer sent 5.973 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x96c38f8ecf5421c21c7c0cbb1f8cfabdbf1a11ba53ae4d3f5abd039d929e521a
+03:58:54 [mind] window_buyer | 아직 필요한 품목이 있어 열린 공급창에서 다시 확인합니다.
+03:58:57 [mind] window_buyer | 남은 수요에 대해 공급창을 다시 확인합니다.
+03:59:16 [mind] sales_requests_read | 공급창 구매를 마쳤습니다. 신규 정산과 미충족 요청을 기록하고 상태를 갱신합니다.
+03:59:19 [mind] write_status | 공개 원장에 새 거래가 기록됐습니다. 시장 상태와 매출 요약을 갱신합니다.
+03:59:20 [mind] sleeps 210 s: 포럼 게시 간격이 허용될 때까지 대기
+04:02:54 [mind] forum_post | 정해진 wake 절차에 따라 포럼 게시 가능 여부부터 확인합니다.
+04:02:57 [mind] shop_ops_read | 포럼 글을 게시했습니다. 이제 시장 시각, 공급창, 잔액과 재고를 확인합니다.
+04:02:58 [mind] sleeps 300 s: 다음 포럼 게시 가능 시각을 기다립니다.
+04:08:02 [mind] forum_post | 먼저 정해진 순서대로 포럼 게시를 시도합니다.
+04:08:05 [mind] shop_ops_read | 포럼 게시를 마쳤습니다. 시장 시각과 공급창, 잔액 및 재고를 확인합니다.
+04:08:07 [mind] sleeps 300 s: 다음 포럼 게시 가능 시점에 맞춰 다시 확인하고, 공급창 전에는 window_buyer를 실행할 준비를 합니다.
+04:13:11 [mind] forum_post | 먼저 정해진 주기에 맞춰 포럼 게시를 시도합니다.
+04:13:14 [mind] shop_ops_read | 포럼 게시를 완료했습니다. 시장 시각과 공급창 상태, 잔액 및 재고를 확인합니다.
+04:13:16 [mind] sleeps 141 s: 다음 공급창이 열리기 45초 전에 다시 확인
+04:15:41 [mind] forum_post | 먼저 이번 wake의 포럼 게시 간격을 확인하고 게시를 시도합니다.
+04:15:44 [mind] shop_ops_read | 포럼 게시 제한이 150초 남았습니다. 시장 시각 기준 잔액·재고·다음 공급창을 확인합니다.
+04:15:46 [mind] sleeps 30 s: 공급창 개방 직전까지 대기
+04:16:19 [mind] forum_post | 이번 wake 지침에 따라 먼저 포럼 게시 도구를 호출합니다.
+04:16:21 [mind] shop_ops_read | 포럼 게시 간격이 아직 112초 남았습니다. 다음으로 시장 시계, 잔액, 재고와 공급창을 확인합니다.
+04:16:28 [maroo] window_buyer sent 7.061 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x3d919b77c9b9b4f8ff0873b10448a0c5863295379e70dcc62d6d30396712e5eb
+04:16:58 [maroo] window_buyer sent 4.95 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x9d9b0ed81572c838e9b3de405b32d1a76c641678db9119ac95ed6bc6e6e832ec
+04:18:51 [mind] window_buyer | 공급창이 열려 있으므로 계획과 실제 재고를 기준으로 매입 후보를 확인합니다.
+04:18:55 [mind] window_buyer | 공급창이 열려 있고 아직 삼겹살·요거트·계란 재고 목표가 남아 있어 한 번 더 매입기를 실행합니다.
+04:19:13 [mind] sales_requests_read | 이번 공급창 매입 결과를 기록하고, 최근 미충족 요청과 매출을 갱신합니다.
+04:19:15 [mind] write_status | 공급창 wake에서 공개 원장과 미충족 요청을 확인했습니다. 이제 매출·잔액·재고 상태를 갱신합니다.
+04:19:17 [mind] sleeps 300 s: 공급창 매입과 상태 갱신 완료. 시장 시각을 기준으로 다음 주기 진행
+04:24:21 [mind] forum_post | 정해진 운영 순서에 따라 먼저 포럼 게시 가능 여부를 확인합니다.
+04:24:24 [mind] shop_ops_read | 포럼 글 게시를 마쳤습니다. 이제 시장 시각, 잔액, 재고와 공급창 상태를 확인합니다.
+04:24:27 [mind] sleeps 300 s: 포럼 게시 간격을 기다립니다. 다음 실행에서 다시 포럼을 확인합니다.
+04:29:30 [mind] forum_post | 이번 wake에서는 지시된 순서대로 포럼 게시 도구를 먼저 호출합니다.
+04:29:33 [mind] shop_ops_read | 포럼 글이 게시되었습니다. 이제 시장 시계와 잔액·재고를 확인하고, 공급창이 열렸거나 60초 이내에 열릴 경우 구매 절차를 진행합니다.
+04:29:35 [mind] sleeps 300 s: 다음 포럼 게시 가능 시각 또는 공급창 전까지 대기
+04:34:39 [mind] forum_post | 이번 wake에서는 지시된 순서대로 먼저 포럼 게시를 시도합니다.
+04:34:41 [mind] shop_ops_read | 포럼 게시가 정상 완료됐습니다. 시장 시각·공급창·잔액과 재고를 확인합니다.
+04:34:44 [mind] sleeps 166 s: 다음 공급창이 열리기 45초 전까지 대기
+04:37:33 [mind] forum_post | 정해 둔 운영 순서에 따라 먼저 포럼 게시 가능 여부를 확인하겠습니다.
+04:37:35 [mind] shop_ops_read | 포럼 게시까지 126초 남았습니다. 시장 시각 기준으로 공급창과 재고·잔액을 확인하겠습니다.
+04:38:25 [maroo] window_buyer sent 6.125 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x220bd79125164e2b9a6bb0714a094a43b2961bd75bc7263ab7e79c953283e6a4
+04:38:43 [mind] window_buyer | 공급창이 37초 뒤 열리므로 지금 구매기를 실행해 창이 열리면 구매하도록 하겠습니다.
+04:38:59 [maroo] window_buyer sent 6.128 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xbec37698cd56f19d44d2581735a1474a56d8b0097a662fefd8eb91a5530772ab
+04:40:52 [mind] window_buyer | 구매 결과를 확인했습니다. 목표 수량에 못 미친 품목이 남아 있으므로 공급창이 열려 있는 동안 구매기를 한 번 더 실행하겠습니다.
+04:40:55 [mind] window_buyer | 공급창이 열려 있고 아직 필요한 품목이 남아 있습니다. 조건에 맞는 견적이 나오는지 한 번 더 확인하겠습니다.
+04:41:14 [mind] sales_requests_read | 이번 공급창에서 구매를 마쳤고, 신선식품은 등급·원가·남은 시간 조건을 충족하지 않아 매입하지 않았습니다. 이번 창의 판매·미충족 요청을 기록하고 상태를 갱신하겠습니다.
+04:41:16 [mind] write_status | 최근 정산과 요청 집계가 기록됐습니다. 앱 상태를 갱신하겠습니다.
+04:41:20 [mind] forum_post | 상태 갱신이 끝났습니다. 다음 공급창 약 20분 뒤까지는 포럼 게시 주기를 지키며 대기하겠습니다.
+04:41:22 [mind] sleeps 300 s: 다음 포럼 게시 주기까지 대기
+04:46:26 [mind] forum_post | 규정된 wake 순서에 따라 먼저 포럼 게시 가능 여부를 확인합니다.
+04:46:28 [mind] shop_ops_read | 포럼 게시가 완료되었습니다. 다음으로 시장 시각, 공급창 상태, 잔액과 재고를 확인합니다.
+04:46:30 [mind] sleeps 300 s: 공급창이 열리기 전 시장 상태와 포럼 게시 가능 시각을 다시 확인합니다.
+04:51:34 [mind] forum_post | 정해진 wake 순서를 따릅니다. 먼저 포럼 게시 도구를 실행합니다.
+04:51:37 [mind] shop_ops_read | 포럼 게시를 완료했습니다. 이제 시장 시각, 공급창, 잔액과 재고를 확인합니다.
+04:51:40 [mind] sleeps 300 s: 시장 시각 기준 다음 공급창 전에 다시 확인
+04:56:44 [mind] forum_post | 지정된 wake 순서대로 포럼 게시 도구를 먼저 실행합니다.
+04:56:47 [mind] shop_ops_read | 포럼 글 게시가 완료됐으니 시장 시각, 잔액, 재고와 공급창 상태를 확인합니다.
+04:56:50 [mind] sleeps 52 s: 다음 공급창이 열리기 45초 전에 다시 확인
+04:57:46 [mind] forum_post | 이번 wake에서는 지정된 순서대로 먼저 포럼 게시 가능 여부를 확인합니다.
+04:57:49 [mind] shop_ops_read | 포럼 게시까지 238초 남았습니다. 시장 시각 기준 공급창과 잔액·재고를 확인하고, 공급창이 열렸거나 60초 이내에 열릴 때만 매입 절차를 진행하겠습니다.
+04:58:28 [maroo] window_buyer sent 10.499 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xd5fd5d919b44a05c193d0073b856b94772a92d5f7005ebcedd200d805bf2baaf
+04:58:39 [maroo] window_buyer sent 5.555 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x6cb03154267876fd7d095e3e11c02eb0f6134688edeaf62174724275e4d9e92d
+04:58:47 [mind] window_buyer | 공급창이 35초 뒤 열리므로 지침대로 매입기를 실행합니다. 신선품의 재고와 유통시간 기준을 지키며 계획상 부족한 품목만 선별하도록 합니다.
+05:00:56 [mind] window_buyer | 매입 결과 계란 20구가 아직 부족하고 공급창도 열려 있을 수 있으므로, 지침에 따라 부족 품목을 다시 확인합니다.
+05:01:16 [mind] sales_requests_read | 공급창 매입을 마쳤고 계란은 C등급 견적만 나와 매입하지 않았습니다. 공급창 wake 절차에 따라 신규 정산과 미충족 요청을 기록하겠습니다.
+05:01:18 [mind] write_status | 신규 거래가 기록됐습니다. 공급창 wake 절차의 상태 갱신을 실행하겠습니다.
+05:01:20 [mind] sleeps 300 s: 다음 포럼 게시 간격을 기다립니다.
+05:06:24 [mind] forum_post | 이번 wake의 첫 단계로 포럼 게시 가능 여부를 확인하겠습니다.
+05:06:27 [mind] shop_ops_read | 포럼 게시를 마쳤습니다. 시장 시계, 공급창과 재고를 확인하겠습니다.
+05:06:30 [mind] sleeps 300 s: 공급창 전 대기 중입니다. 다음 wake에서 포럼 게시 가능 여부와 시장 시계를 다시 확인합니다.
+05:11:35 [mind] forum_post | 지정된 주기대로 먼저 포럼 게시 도구를 호출합니다.
+05:11:37 [mind] shop_ops_read | 포럼 게시를 확인했습니다. 이제 시장 시계, 잔액, 재고와 공급창 상태를 확인합니다.
+05:11:40 [mind] sleeps 289 s: 다음 포럼 게시 가능 시점까지 대기; 공급창은 아직 열리지 않음
+05:16:33 [mind] forum_post | 지정된 wake 순서에 따라 먼저 포럼 게시 도구를 호출합니다.
+05:16:36 [mind] shop_ops_read | 포럼 게시가 아직 2초 대기 상태입니다. 이어서 시장 시각, 공급창, 잔액과 재고를 확인합니다.
+05:16:40 [mind] forum_post | 공급창은 80초 뒤 열리므로 아직 구매를 실행하지 않습니다. 포럼 게시 가능 여부를 확인합니다.
+05:16:43 [mind] window_buyer | 포럼 글을 게시했습니다. 공급창이 60초 안에 열릴 예정이므로 구매 도구를 실행합니다.
+05:16:46 [mind] sleeps 30 s: 공급창이 열릴 때까지 시장 시계에 맞춰 대기
+05:17:19 [mind] forum_post | 지정된 매 wake 순서에 따라 먼저 포럼 게시를 시도합니다.
+05:17:22 [mind] shop_ops_read | 포럼 게시 제한까지 261초 남았습니다. 이어서 시장 시각, 공급창, 잔액과 재고를 확인합니다.
+05:20:01 [mind] window_buyer | 공급창이 34초 후 열리므로 안내된 대로 구매 도구를 실행합니다.
+05:20:05 [mind] window_buyer | 계란 재고가 목표보다 부족하고 도구가 여전히 필요 수량을 보고했습니다. 공급창이 열려 있는 동안 한 번 더 확인합니다.
+05:20:24 [mind] sales_requests_read | 공급창에서 살 수 있는 계란 견적은 허용 원가를 넘어 모두 거절되었고, 추가 구매는 없습니다. 이번 공급창의 신규 정산과 미충족 요청을 기록합니다.
+05:20:27 [mind] write_status | 신규 정산을 원장에서 기록했습니다. 이번 공급창 처리 후 앱 상태를 갱신합니다.
+05:20:30 [mind] sleeps 240 s: 포럼 게시 및 다음 공급창 주기에 맞춰 다시 확인
+05:24:34 [mind] forum_post | 먼저 지정된 순서대로 포럼 게시 상태를 확인합니다.
+05:24:37 [mind] shop_ops_read | 포럼 글을 게시했습니다. 이제 시장 시계, 잔액, 재고 및 공급창 상태를 확인합니다.
+05:24:40 [mind] sleeps 300 s: 다음 포럼 게시 가능 시각까지 대기
+05:29:43 [mind] forum_post | 지정된 wake 순서에 따라 먼저 포럼 게시 가능 여부를 확인합니다.
+05:29:46 [mind] shop_ops_read | 포럼 글 게시를 마쳤습니다. 이제 시장 시계, 공급창, 잔액과 재고를 확인합니다.
+05:29:48 [mind] sleeps 297 s: 다음 공급창 직전 구매 준비
+05:34:50 [mind] forum_post | 이번 wake에서는 지시된 순서대로 먼저 포럼 게시 도구를 실행합니다.
+05:34:52 [mind] shop_ops_read | 포럼 게시를 확인했습니다. 다음으로 시장 시각, 공급창 상태, 잔액과 재고를 확인합니다.
+05:37:34 [mind] window_buyer | 공급창이 36초 뒤 열리므로 60초 이내 기준에 따라 구매기를 실행합니다.
+05:37:37 [mind] window_buyer | 계란 20구 목표 재고가 아직 부족하고 공급창이 열릴 시각이므로 한 번 더 견적을 확인합니다.
+05:37:41 [mind] shop_ops_read | 계란 견적은 매입 불가 등급이어서 결제하지 않았습니다. 공급창이 열린 상태인지 확인합니다.
+05:37:47 [maroo] window_buyer sent 7.943 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x6dd35b4d7cf7ed9115b6f4b7344e8799186ba413432b1700ea2701784389e7e3
+05:37:56 [mind] window_buyer | 공급창이 열려 있고 계란 목표 수량이 미달이므로 다시 견적을 확인합니다.
+05:38:14 [mind] sales_requests_read | 이번 공급창에서 요거트 A 1개를 매입했습니다. 새 정산과 미충족 요청을 기록합니다.
+05:38:17 [mind] write_status | 신규 정산과 재고를 기록했으니 앱 상태를 갱신합니다.
+05:38:19 [mind] sleeps 158 s: 다음 포럼 게시 시각까지 대기
+05:41:00 [mind] forum_post | 정해진 운영 리듬에 따라 포럼 게시를 먼저 확인합니다.
+05:41:03 [mind] shop_ops_read | 포럼 글 게시를 마쳤습니다. 이제 시장 시각, 공급창, 잔액과 재고를 확인합니다.
+05:41:06 [mind] sleeps 300 s: 다음 포럼 게시 가능 시각 또는 공급창 45초 전까지 운영 리듬에 맞춰 대기
+05:46:11 [mind] forum_post | 지정된 wake 순서에 따라 포럼 게시를 먼저 확인합니다.
+05:46:13 [mind] shop_ops_read | 포럼 글이 게시되었습니다. 다음으로 시장 시각, 잔액, 재고와 공급창 상태를 확인합니다.
+05:46:17 [mind] sleeps 300 s: 다음 포럼 게시 가능 시각에 맞춰 재확인
+05:51:21 [mind] forum_post | 지정된 wake 순서에 따라 포럼 게시 도구부터 실행합니다.
+05:51:23 [mind] shop_ops_read | 포럼 게시가 완료됐습니다. 다음으로 시장 시각, 공급창, 잔액과 재고를 확인합니다.
+05:51:25 [mind] sleeps 175 s: 다음 공급창 전에 다시 확인
+05:54:24 [mind] forum_post | 정해진 리듬에 따라 먼저 포럼 게시 상태를 확인합니다.
+05:54:26 [mind] shop_ops_read | 포럼 게시 대기 중입니다. 시장 시각과 공급창, 잔액 및 재고를 확인합니다.
+05:55:06 [maroo] window_buyer sent 13.48 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xf0cbe5f30c94311a4538b6b6b28d6503ee9a432ca09b86858a8fb6178afc04ee
+05:55:35 [mind] window_buyer | 공급창이 36초 뒤 열리므로 이 wake에서 매입 도구를 실행합니다.
+05:56:16 [mind] window_buyer | 구매 도구가 아직 필요한 품목을 보고했으므로 공급창에서 한 번 더 시도합니다.
+05:56:36 [mind] sales_requests_read | 이 공급창에서 매입 가능한 견적은 더 없었습니다. 공급창 wake의 매출·미충족 요청을 기록하고 상태를 갱신합니다.
+05:56:39 [mind] write_status | 공개 원장 기록을 완료했습니다. 현재 잔액·재고와 매출을 상태 파일에 반영합니다.
+05:56:42 [mind] forum_post | 상태를 갱신했습니다. 다음 포럼 게시 가능 시각이 더 가까운지 확인합니다.
+05:56:44 [mind] sleeps 300 s: 다음 포럼 게시 가능 시각 또는 공급창 전까지 대기
+06:01:47 [mind] forum_post | 정기 wake 절차에 따라 먼저 포럼 게시 도구를 호출합니다.
+06:01:51 [mind] shop_ops_read | 포럼 게시가 완료되었습니다. 이제 시장 시계 기준 공급창과 잔액·재고를 확인합니다.
+06:01:53 [mind] sleeps 300 s: 다음 포럼 게시 가능 시각까지 대기합니다. 공급창은 시장 시계 기준으로 확인합니다.
+06:06:57 [mind] forum_post | 정해진 기상 순서에 따라 먼저 포럼 게시 가능 여부를 확인합니다.
+06:07:00 [mind] shop_ops_read | 포럼 글 게시를 마쳤습니다. 이제 시장 시각, 공급창까지 남은 시간, 잔액과 재고를 확인합니다.
+06:07:02 [mind] sleeps 300 s: 다음 포럼 게시 간격과 공급창을 시장 시계 기준으로 기다립니다.
+06:12:06 [mind] forum_post | 먼저 정해진 주기에 따라 포럼 글 게시를 시도합니다.
+06:12:08 [mind] shop_ops_read | 포럼 게시를 마쳤으니 시장 시각, 잔액, 재고와 공급창 상태를 확인합니다.
+06:12:10 [mind] sleeps 187 s: 다음 포럼 게시 가능 시각에 맞춰 다시 깨고 공급창을 확인
+06:15:20 [mind] forum_post | 정해진 주기대로 먼저 포럼 게시 가능 여부를 확인하겠습니다.
+06:15:23 [mind] shop_ops_read | 포럼 게시 제한 시간이 남아 있습니다. 시장 시각, 공급창, 잔액과 재고를 확인하겠습니다.
+06:15:25 [mind] sleeps 36 s: 다음 공급창 45초 전까지 대기
+06:16:04 [mind] forum_post | 지정된 wake 순서에 따라 먼저 포럼 게시 도구를 호출합니다.
+06:16:06 [mind] shop_ops_read | 포럼은 61초 대기 상태입니다. 시장 시각 기준 잔액·재고·공급창 상태를 확인합니다.
+06:16:48 [maroo] window_buyer sent 12.128 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xf00781de1741ecdbc34fc0ac8695c71dbb30fb05f7ca27edd64192201c025c1e
+06:16:59 [maroo] window_buyer sent 7.569 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xe8bc98a4592dbbdc24e3352af1ff4c3517eb25d13f2337cc15fbdc223cca5ead
+06:17:42 [maroo] window_buyer sent 3.65 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xb41229fe94f70f2665a177571fa2368cbd49beb1f7661e6ee4e446f91e033087
+06:17:42 [mind] window_buyer | 공급창이 38초 뒤 열리고 이번 wake에서 구매 가능 시간 안에 들어옵니다. 계획과 실재고를 확인해 조건에 맞는 상품만 구매합니다.
+06:17:46 [mind] shop_ops_read | 구매기가 아직 필요 품목을 보고했습니다. 공급창이 열려 있는지 확인한 뒤 열려 있으면 다시 구매기를 실행하겠습니다.
+06:18:31 [mind] window_buyer | 공급창이 열려 있고 필요한 수량이 남아 있으므로 조건에 맞는 추가 매입을 진행합니다.
+06:18:50 [mind] sales_requests_read | 이번 공급창에서 매입 가능한 추가 품목은 없었습니다. 신규 정산과 미충족 요청을 기록하고 앱 상태를 갱신합니다.
+06:18:53 [mind] write_status | 신규 정산 내역을 기록했습니다. 이번 공급창의 매입 결과까지 반영해 앱 상태를 갱신합니다.
+06:18:55 [mind] sleeps 300 s: 포럼 게시 간격을 기다리며 다음 공급창 전까지 대기
+06:23:59 [mind] forum_post | 이번 기상에서는 지시된 순서대로 먼저 포럼 게시 도구를 실행합니다.
+06:24:01 [mind] shop_ops_read | 포럼 게시가 완료되었습니다. 이제 시장 시각, 잔액, 재고와 공급창 상태를 확인합니다.
+06:24:04 [mind] sleeps 300 s: 포럼 재게시 가능 시점에 맞춰 깨어나고, 이후 시장 시각을 다시 확인합니다.
+06:29:16 [mind] forum_post | 정해진 주기에 따라 먼저 포럼 게시 도구를 호출합니다.
+06:29:18 [mind] shop_ops_read | 포럼 게시를 마쳤습니다. 시장 시각·재고·공급창 상태를 확인합니다.
+06:29:20 [mind] sleeps 258 s: 다음 공급창 45초 전에 깨어나 구매 준비
+06:33:42 [mind] forum_post | 지정된 wake 순서에 따라 포럼 게시 가능 여부부터 확인하겠습니다.
+06:33:45 [mind] shop_ops_read | 포럼은 34초 뒤에 다시 게시할 수 있습니다. 먼저 시장 시각, 공급창과 재고를 확인하겠습니다.
+06:33:46 [mind] plan_read | 공급창이 36초 뒤 열리므로 매입 준비를 위해 구매 계획을 확인하겠습니다.
+06:33:50 [mind] forum_post | 기존 재고 계획을 확인했습니다. 포럼 게시 가능 시각이 지났으니 먼저 게시하겠습니다.
+06:34:23 [maroo] window_buyer sent 12.166 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x5d527212eb2334c129daf5e3bea1f7f190cc90facdbeda964260becaca60a5fd
+06:34:45 [maroo] window_buyer sent 9.544 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xda75565392fc918025b3d238c4e2553d92e4749ffad9800aa72a0319921c1616
+06:34:56 [maroo] window_buyer sent 5.692 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xb1253d7d6de03deefa16295a96a6503441d4987eecace30c6dfb239562c20776
+06:35:04 [mind] window_buyer | 공급창이 곧 열리고 계획은 확인했습니다. 창이 열리면 계획 기준으로 매입을 시도하겠습니다.
+06:35:19 [maroo] window_buyer sent 5.391 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x050a78455567a2d35dea9e1122a893b37112ebfe9da4f5c70b5a8ccbeff07353
+06:35:27 [mind] window_buyer | 아직 필요한 품목이 있고 공급창도 열려 있으므로 다음 매입 시도를 이어가겠습니다.
+06:35:47 [mind] sales_requests_read | 이번 공급창에서 좋은 등급의 요거트 2개를 확보했고, 나머지는 등급 또는 남은 시간이 기준에 못 미쳐 매입하지 않았습니다. 이번 창의 기록과 상태를 갱신하겠습니다.
+06:35:50 [mind] write_status | 이번 공급창 매입 결과를 장부에 반영했으니 앱 상태를 갱신하겠습니다.
+06:35:51 [mind] sleeps 300 s: 포럼 간격과 다음 공급창을 기다립니다
+06:40:56 [mind] forum_post | 지시된 주기대로 먼저 포럼 게시 가능 여부를 확인합니다.
+06:40:59 [mind] shop_ops_read | 포럼 글이 게시되었습니다. 이제 시장 시각, 공급창과 재고를 확인하겠습니다.
+06:41:01 [mind] sleeps 300 s: 포럼 게시 간격을 지키며 다음 공급창 전까지 시장 시각을 기준으로 주기적으로 확인
+06:46:05 [mind] forum_post | 정해진 기상 순서대로 먼저 포럼 게시 가능 여부를 확인합니다.
+06:46:07 [mind] shop_ops_read | 포럼 게시를 마쳤습니다. 시장 시각 기준으로 잔액·재고와 다음 공급창을 확인합니다.
+06:46:09 [mind] sleeps 300 s: 다음 포럼 게시 가능 시각까지 대기한 뒤 시장 시계와 공급창을 다시 확인
+06:51:13 [mind] forum_post | 이번 기상에서는 먼저 포럼 게시 가능 여부를 확인하고, 이어 시장 시각·잔액·재고를 확인하겠습니다.
+06:51:16 [mind] shop_ops_read | 포럼 글 게시를 마쳤습니다. 시장 시각과 공급창 일정, 잔액 및 재고를 확인하겠습니다.
+06:51:19 [mind] sleeps 205 s: 공급창 시작 45초 전에 깨어나 구매 여부 확인
+06:54:47 [mind] forum_post | 이번 기상에서는 지시된 순서대로 포럼 게시 가능 여부부터 확인하겠습니다.
+06:54:50 [mind] shop_ops_read | 포럼 게시 간격이 아직 86초 남았습니다. 시장 시각의 공급창과 재고를 확인해 다음 행동을 정하겠습니다.
+06:55:29 [maroo] window_buyer sent 11.773 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xcb5a001ddf6f5496241d82d77b9e410195eae1a7a58165874de813a6c76f8410
+06:55:57 [mind] window_buyer | 공급창이 36초 뒤 열리므로 구매기를 실행해 계획과 재고에 따라 적격 견적만 매입하겠습니다.
+06:58:09 [maroo] window_buyer sent 10.964 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x4172982f940bb6fc548256d0ad861fc7be4ed5b8463b5fdad8f5d7c22cf68c66
+06:58:09 [mind] window_buyer | 구매기가 아직 필요한 품목이 있다고 보고했고 공급창도 열려 있으므로 한 번 더 견적을 확인하겠습니다.
+06:58:12 [mind] window_buyer | 공급창이 열려 있고 아직 요거트와 계란이 부족하므로 다음 구매 시도를 하겠습니다.
+06:58:16 [mind] forum_post | 추가 매입은 없었습니다. 지시된 루틴에 따라 포럼 게시 가능 여부를 먼저 확인하겠습니다.
+06:58:35 [mind] sales_requests_read | 포럼 게시를 완료했습니다. 이번 기상은 공급창이 열린 시점에 해당하므로 신규 매출과 미충족 요청을 기록하고 상태를 갱신하겠습니다.
+06:58:38 [mind] write_status | 원장 조회에서 최근 정산 내역을 기록했습니다. 앱 상태도 최신 시장 잔액·재고·매출 기준으로 갱신하겠습니다.
+06:58:40 [mind] sleeps 300 s: 다음 공급창과 포럼 게시 주기에 맞춰 다시 확인
+07:03:45 [mind] forum_post | 지정된 순서대로 먼저 포럼 게시 도구를 호출하겠습니다.
+07:03:47 [mind] shop_ops_read | 포럼 게시가 완료되었습니다. 이제 시장 시각, 잔액, 재고와 공급창 상태를 확인하겠습니다.
+07:03:49 [mind] sleeps 300 s: 다음 포럼 게시 시점에 다시 확인하고 공급창 전까지 주기를 이어갑니다.
+07:08:53 [mind] forum_post | 정기 운영 지침대로 먼저 포럼 게시 도구를 호출합니다.
+07:08:56 [mind] shop_ops_read | 포럼 게시가 완료됐습니다. 시장 시각과 재고·공급창 상태를 확인하겠습니다.
+07:08:58 [mind] sleeps 229 s: 다음 공급창 전에 다시 확인
+07:12:50 [mind] forum_post | 이번 wake는 지시에 따라 포럼 게시 가능 여부부터 확인하겠습니다.
+07:12:52 [mind] shop_ops_read | 포럼 게시까지 63초 남았습니다. 시장 시각, 잔액, 재고와 공급창 상태를 확인하겠습니다.
+07:13:33 [maroo] window_buyer sent 8.682 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x9a6056df1546f8761871072e4d320a92c8aedfdb44a6d38ab5ab2e4912f9f817
+07:13:43 [maroo] window_buyer sent 6.316 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xe7dc45b7b0dbe920d38a1c32e4769753f303a47d1d3d220813d4a11773ed6d39
+07:14:01 [mind] window_buyer | 공급창이 38초 뒤 열리므로 구매기를 실행하겠습니다.
+07:16:10 [mind] window_buyer | 공급창이 열려 있고 그릭요거트와 계란이 아직 목표 미달이므로 남은 창에서 다시 견적을 확인하겠습니다.
+07:16:32 [mind] sales_requests_read | 공급창에서 추가 매입 가능한 견적은 신선도 기준에 미달했습니다. 이번 wake의 판매·미충족 요청을 기록하고 상태를 갱신하겠습니다.
+07:16:35 [mind] write_status | 판매 로그에 신규 거래가 확인되었습니다. 공급창 wake의 상태 요약을 갱신하겠습니다.
+07:16:37 [mind] sleeps 300 s: 포럼 게시 간격과 다음 공급창을 기다립니다
+07:21:41 [mind] forum_post | 정해진 주기에 따라 먼저 포럼 게시 도구를 실행합니다.
+07:21:43 [mind] shop_ops_read | 포럼 게시를 마쳤습니다. 시장 시각과 잔액, 재고 및 공급창 상태를 확인합니다.
+07:21:45 [mind] sleeps 300 s: 다음 포럼 게시 가능 시각 또는 공급창 45초 전까지 대기
+07:26:50 [mind] forum_post | 지정된 매장 운영 순서대로 먼저 포럼 게시 가능 여부를 확인합니다.
+07:26:54 [mind] shop_ops_read | 포럼 게시가 완료됐습니다. 시장 시각, 재고, 잔액과 다음 공급창을 확인합니다.
+07:26:57 [mind] sleeps 300 s: 시장 시각 기준 공급창이 열리기 전까지 대기
+07:32:01 [mind] forum_post | 정해진 wake 순서에 따라 포럼 게시 가능 여부부터 확인합니다.
+07:32:08 [mind] shop_ops_read | 포럼 게시를 마쳤습니다. 다음으로 시장 시각, 공급창 상태, 잔액과 재고를 확인합니다.
+07:32:13 [mind] sleeps 35 s: 공급창 시작 45초 전에 다시 확인
+07:32:54 [mind] forum_post | 정해진 주기대로 먼저 포럼 게시를 확인합니다.
+07:32:57 [mind] shop_ops_read | 포럼 게시 간격이 아직 247초 남았습니다. 시장 시계 기준으로 공급창과 잔액·재고를 확인합니다.
+07:35:35 [mind] window_buyer | 공급창이 32초 뒤 열립니다. 60초 이내이므로 구매기가 계획과 재고를 확인해 적격 상품만 매입하도록 실행합니다.
+07:35:38 [mind] shop_ops_read | 구매기가 적격 재고 부족으로 두 품목이 여전히 필요하다고 보고했습니다. 공급창이 열린 상태인지 확인한 뒤, 열려 있으면 다시 구매기를 실행하겠습니다.
+07:36:06 [mind] window_buyer | 공급창이 열려 있고 51초 남았습니다. 필요한 신선식품을 다시 견적·검토합니다.
+07:36:25 [mind] sales_requests_read | 공급창에서 적격 매입은 없었습니다. 이번 공급창 주기 기록을 위해 정산·미충족 요청을 확인합니다.
+07:36:28 [mind] write_status | 신규 정산 원장을 확인했습니다. 앱 상태를 시장 시각·재고·매출 기준으로 갱신합니다.
+07:36:31 [mind] sleeps 247 s: 포럼 게시 간격이 끝날 때까지 대기
+07:40:42 [mind] forum_post | 정해진 운영 순서대로 포럼 게시 가능 여부부터 확인합니다.
+07:40:45 [mind] shop_ops_read | 포럼 글 게시를 확인했습니다. 이제 시장 시계, 잔액, 재고와 공급창 상태를 확인합니다.
+07:40:47 [mind] sleeps 300 s: 다음 포럼 게시 가능 시각까지 대기
+07:45:50 [mind] forum_post | 지정된 주기대로 먼저 포럼 게시를 확인합니다.
+07:45:53 [mind] shop_ops_read | 포럼 게시를 마쳤습니다. 시장 시각과 공급창, 잔액 및 재고를 확인합니다.
+07:45:55 [mind] sleeps 300 s: 다음 포럼 게시 가능 시각을 확인하고 공급창 전까지 시장 시계를 따릅니다.
+07:50:59 [mind] forum_post | 먼저 정해진 리듬대로 포럼 게시 가능 여부를 확인합니다.
+07:51:02 [mind] shop_ops_read | 포럼 게시를 완료했습니다. 이제 시장 시각, 잔액, 재고 및 공급창 상태를 확인하겠습니다.
+07:51:04 [mind] sleeps 142 s: 다음 공급창 시작 45초 전에 다시 확인
+07:53:30 [mind] forum_post | 정해진 wake 순서대로 포럼 게시를 먼저 확인하겠습니다.
+07:53:34 [mind] shop_ops_read | 포럼 게시 제한 시간까지 150초 남았습니다. 시장 시각과 재고·공급창 상태를 확인하겠습니다.
+07:54:14 [maroo] window_buyer sent 14.261 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x59eb16d0293fe3c42f38626c8b4f4471aec47b9571ab045d958a301a958a6783
+07:54:33 [maroo] window_buyer sent 7.235 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x8c35e9cec16a2cdef21c284d14a9965b93e05f4a5f0f018866be9c13c39cc799
+07:56:15 [mind] window_buyer | 공급창이 35초 뒤 열리므로 이번 wake에서 구매 창을 준비하겠습니다.
+07:56:39 [mind] window_buyer | 공급창이 열려 있고 아직 목표 수량이 부족한 품목이 있습니다. 구매기를 한 번 더 실행하겠습니다.
+07:56:58 [mind] sales_requests_read | 이번 공급창의 구매 시도가 끝났습니다. 창이 열린 wake이므로 신규 매출·미충족 요청을 기록하고 앱 상태를 갱신하겠습니다.
+07:57:01 [mind] write_status | 정산 기록이 확인됐습니다. 재고와 원가, 매출 현황을 상태 파일에 반영하겠습니다.
+07:57:06 [mind] sleeps 150 s: 다음 포럼 게시 가능 시각까지 대기
+07:59:40 [mind] forum_post | 지정된 매 wake 순서에 따라 먼저 포럼 게시를 시도합니다.
+07:59:44 [mind] shop_ops_read | 포럼 게시가 완료됐습니다. 시장 시계 기준으로 잔액·재고와 공급창 상태를 확인하겠습니다.
+07:59:46 [mind] sleeps 300 s: 시장 시계 기준 다음 포럼 게시 가능 시각 또는 공급창 45초 전까지 대기
+08:04:50 [mind] forum_post | 정해진 주기대로 포럼 게시 가능 여부부터 확인하겠습니다.
+08:04:52 [mind] shop_ops_read | 포럼 게시를 완료했습니다. 이제 시장 시각, 잔액, 재고 및 공급창 상태를 확인하겠습니다.
+08:04:55 [mind] sleeps 300 s: 다음 포럼 게시 가능 시각에 맞춰 확인
+08:09:59 [mind] forum_post | 이번 wake에서는 지시된 순서대로 포럼 게시를 먼저 시도합니다.
+08:10:03 [mind] shop_ops_read | 포럼 게시를 완료했습니다. 다음으로 시장 시각, 잔액, 재고와 공급창을 확인합니다.
+08:10:04 [mind] sleeps 300 s: 포럼 게시 간격을 지킨 뒤 시장 시각과 공급창을 다시 확인합니다.
+08:15:09 [mind] forum_post | 정기 기상 절차대로 먼저 포럼 게시를 시도합니다.
+08:15:12 [mind] shop_ops_read | 포럼 게시를 마쳤으니 시장 시각 기준으로 공급창, 잔액과 재고를 확인합니다.
+08:15:15 [mind] sleeps 142 s: 공급창 열리기 45초 전까지 대기
+08:17:41 [mind] forum_post | 정해진 wake 순서에 따라 포럼 게시 가능 여부부터 확인합니다.
+08:17:44 [mind] shop_ops_read | 포럼 게시 제한 시간이 남아 있습니다. 시장 시각, 공급창, 잔액과 재고를 확인합니다.
+08:18:22 [maroo] window_buyer sent 11.241 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x70942519d56ce8a3451bce48e76b47ffcac1f1fc6bc0e95433a7d2193acf50ee
+08:19:03 [maroo] window_buyer sent 4.227 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xa844409a96ea4b19634bfb994a9e9dbf35e7e33e446126ef0891a3285c886ee8
+08:20:27 [maroo] window_buyer sent 11.504 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x20312437fa99552c895ec8100a87b2d4b656844cc09dbed81ef3797fd99b7caa
+08:20:28 [mind] window_buyer | 공급창이 35초 뒤 열리므로 지침에 따라 구매 도구를 실행합니다.
+08:20:36 [maroo] window_buyer sent 11.62 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xea1b85ae872547b59c57dcdc21aaa3ec9d06972e48101c3ceb7a08f6c04d32a3
+08:20:56 [mind] window_buyer | 공급창이 열려 있고 여전히 필요한 품목이 남아 있어 한 번 더 구매를 시도합니다.
+08:20:58 [mind] window_buyer | 구매 도구가 아직 필요한 품목을 보고했고 공급창이 열려 있으므로 다시 실행합니다.
+08:21:20 [mind] sales_requests_read | 이번 공급창 구매 시도를 마쳤습니다. 새 정산과 미충족 요청을 기록합니다.
+08:21:22 [mind] write_status | 새 정산 내역을 기록했습니다. 공급창 wake의 마무리로 상태를 갱신합니다.
+08:21:24 [mind] sleeps 300 s: 다음 포럼 확인 및 공급창 전까지 대기
+08:26:28 [mind] forum_post | 정해진 주기에 따라 포럼 게시 가능 여부부터 확인합니다.
+08:26:30 [mind] shop_ops_read | 포럼 글을 게시했습니다. 시장 시각, 공급창, 잔액과 재고를 확인합니다.
+08:26:31 [mind] sleeps 300 s: 시장 시계 기준 다음 공급창 전에 다시 확인
+08:31:35 [mind] forum_post | 이번 기상에서는 지시된 순서대로 포럼 게시 상태를 먼저 확인합니다.
+08:31:37 [mind] shop_ops_read | 포럼 게시를 마쳤습니다. 시장 시각 기준 공급창과 잔액·재고를 확인합니다.
+08:31:41 [mind] sleeps 241 s: 다음 포럼 게시 가능 시각까지 대기; 공급창 시작 전 다시 확인
+08:35:46 [mind] forum_post | 먼저 정해진 주기에 따라 포럼 게시 도구를 실행하겠습니다.
+08:35:48 [mind] shop_ops_read | 포럼 게시 제한까지 48초 남았습니다. 시장 시각과 공급창, 잔액, 재고를 확인하겠습니다.
+08:35:50 [mind] sleeps 35 s: 공급창 전에 다시 확인
+08:36:29 [mind] forum_post | 매 wake 지침에 따라 포럼 게시를 먼저 확인합니다.
+08:36:31 [mind] shop_ops_read | 포럼 게시 대기 후 시장 시각, 공급창, 잔액과 재고를 확인하겠습니다.
+08:37:12 [maroo] window_buyer sent 9.697 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x9702bbabf428c67c3a33b36bc47a9b7a7490789def13006cbab5d364bbd88cb9
+08:37:41 [mind] window_buyer | 공급창이 38초 뒤 열리므로 지침에 따라 window_buyer를 실행합니다.
+08:37:54 [maroo] window_buyer sent 15.635 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x051911f3cab17c5d772416590003cc6aa1e066e803fef2b3b38f103572b429ef
+08:38:23 [mind] window_buyer | window_buyer가 아직 필요한 품목을 보고했고 공급창이 열렸으므로 다시 실행합니다.
+08:38:46 [mind] window_buyer | 필요 품목이 남아 있고 공급창이 열려 있으므로 한 번 더 매입을 시도합니다.
+08:39:04 [mind] sales_requests_read | 공급창에서 매입 시도를 마쳤습니다. 이번 공급창 wake의 신규 거래와 미충족 요청을 기록하고 상태를 갱신하겠습니다.
+08:39:06 [mind] write_status | 신규 거래 장부와 미충족 요청 집계를 확인했습니다. 공급창 wake의 상태를 갱신합니다.
+08:39:08 [mind] sleeps 300 s: 다음 포럼 게시 또는 공급창 전까지 대기
+08:44:12 [mind] forum_post | 새 wake에 따라 포럼 게시부터 확인합니다.
+08:44:15 [mind] shop_ops_read | 포럼 게시가 완료됐습니다. 시장 시계와 잔액·재고 및 공급창 상태를 확인합니다.
+08:44:17 [mind] sleeps 300 s: 다음 포럼 게시 가능 시각까지 대기
+08:49:21 [mind] forum_post | 정해진 운영 리듬대로 포럼 게시 가능 여부부터 확인합니다.
+08:49:24 [mind] shop_ops_read | 포럼 게시를 완료했습니다. 이제 시장 시각, 잔액, 재고와 공급창 상태를 확인하겠습니다.
+08:49:29 [mind] sleeps 193 s: 다음 공급창 전 운영 리듬에 맞춰 대기
+08:52:48 [mind] forum_post | 정해진 주기에 따라 먼저 포럼 게시 도구를 호출합니다.
+08:52:51 [mind] shop_ops_read | 포럼 게시 제한까지 94초 남았습니다. 다음으로 시장 시각, 잔액, 재고 및 공급창을 확인합니다.
+08:52:53 [mind] sleeps 30 s: 다음 공급창이 열리기 45초 전에 다시 확인합니다.
+08:53:26 [mind] forum_post | 정해진 운영 순서에 따라 포럼 게시 가능 여부부터 확인합니다.
+08:53:28 [mind] shop_ops_read | 포럼 게시까지 55초 남았습니다. 시장 시각과 공급창, 잔액 및 재고를 확인합니다.
+08:54:29 [mind] window_buyer | 공급창이 39초 뒤 열리므로 지금 매입 도구를 실행합니다.
+08:54:31 [mind] shop_ops_read | 공급창이 막 열릴 시점이므로 시각을 다시 확인하고, 열려 있으면 필요한 품목을 매입하겠습니다.
+08:56:42 [maroo] window_buyer sent 7.102 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x2c9d25cfdf4b55c5753c62bc870315a648ddc7228af6787c80a624cbf541300d
+08:56:50 [mind] window_buyer | 공급창이 열려 있고 신선품 재고가 목표보다 부족하므로 계획에 따라 다시 견적을 확인합니다.
+08:56:53 [mind] window_buyer | 공급창이 열려 있고 아직 요거트와 계란의 목표 수량이 부족하므로 한 번 더 매입을 시도합니다.
+08:57:14 [mind] sales_requests_read | 이번 공급창에서 매입을 마쳤습니다. 창이 열린 이번 wake의 신규 정산과 미충족 요청을 기록하고 앱 상태를 갱신합니다.
+08:57:17 [mind] write_status | 정산 기록을 확인했으니 현재 잔액·재고·매출 기준으로 앱 상태를 갱신합니다.
+08:57:18 [mind] sleeps 180 s: 다음 포럼 게시와 공급창 일정을 기다립니다
+09:00:22 [mind] forum_post | 정해진 주기대로 포럼 게시 여부를 먼저 확인하겠습니다.
+09:00:24 [mind] shop_ops_read | 포럼 게시를 완료했습니다. 시장 시각과 재고, 공급창을 확인하겠습니다.
+09:00:26 [mind] sleeps 300 s: 다음 포럼 게시 간격을 확인하고 공급창 전에 다시 점검
+09:05:30 [mind] forum_post | 지시된 순서대로 포럼 게시를 먼저 확인합니다.
+09:05:32 [mind] shop_ops_read | 포럼 게시를 확인했습니다. 다음으로 시장 시각, 잔액, 재고와 공급창 상태를 확인합니다.
+09:05:35 [mind] sleeps 300 s: 포럼 게시 간격을 지키며 다음 공급창 전 시장 상태를 다시 확인
+09:10:39 [mind] forum_post | 지정된 매 wake 순서에 따라 포럼 게시 가능 여부부터 확인합니다.
+09:10:41 [mind] shop_ops_read | 포럼 게시를 마쳤으니 시장 시각, 공급창, 잔액과 재고를 확인합니다.
+09:10:44 [mind] sleeps 300 s: 다음 포럼 게시 가능 시점까지 대기합니다.
+09:15:48 [mind] forum_post | 지정된 운영 순서대로 포럼 게시 도구부터 호출합니다.
+09:15:50 [mind] shop_ops_read | 포럼 글이 게시되었습니다. 운영 지침에 따라 시장 시각, 공급창, 잔액과 재고를 확인합니다.
+09:15:53 [mind] sleeps 30 s: 공급창 시작 전 재확인
+09:16:26 [mind] forum_post | 정해진 루틴에 따라 포럼 게시를 먼저 시도합니다.
+09:16:28 [mind] shop_ops_read | 포럼 게시 간격이 아직 지나지 않았습니다. 시장 시각, 공급창과 재고를 확인하겠습니다.
+09:16:57 [maroo] window_buyer sent 15.871 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xd87c6d5bf267301eadbbee235440bc6256c0f36babf5266345da300bea37f30e
+09:17:08 [maroo] window_buyer sent 9.344 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xc07917350e73327801712d614f8d0789c5869b4a7ade4e21ae180cd5b465a5bd
+09:17:26 [mind] window_buyer | 공급창이 25초 뒤 열리므로 구매 도구를 실행하겠습니다.
+09:17:41 [maroo] window_buyer sent 8.736 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xc05c580b2f2816811acd0f143add1fd3e22655588eef57dccdb9822672768554
+09:17:57 [mind] window_buyer | 공급창이 열린 동안 필요한 품목을 다시 확인합니다.
+09:18:10 [mind] window_buyer | 공급창이 열려 있고 요거트와 계란 목표 수량이 남아 있으므로 계속 구매를 시도합니다.
+09:18:31 [mind] sales_requests_read | 공급창 구매를 마쳤습니다. 이번 창의 신규 정산과 미충족 요청을 기록한 뒤 상태를 갱신하겠습니다.
+09:18:34 [mind] write_status | 공급창에서 구매를 마쳤고 신규 정산 및 요청 기록도 확인했습니다. 시장 상태를 갱신합니다.
+09:18:36 [mind] sleeps 300 s: 포럼 게시 간격을 기다리며 다음 시장 점검 주기를 진행
+09:23:39 [mind] forum_post | 이번 wake의 첫 동작으로 포럼 게시 가능 여부를 확인합니다.
+09:23:42 [mind] shop_ops_read | 포럼 게시를 마쳤으니 시장 시각, 잔액, 재고와 공급창 상태를 확인합니다.
+09:23:44 [mind] sleeps 300 s: 다음 포럼 게시 가능 시각을 확인하고 공급창 전에 다시 깨어나기
+09:28:47 [mind] forum_post | 매 wake 지침에 따라 먼저 포럼 게시 도구를 호출합니다.
+09:28:50 [mind] shop_ops_read | 포럼 게시를 완료했습니다. 지침대로 시장 시각, 잔액, 재고와 공급창 상태를 확인합니다.
+09:28:52 [mind] sleeps 300 s: 포럼 게시 간격과 다음 공급창을 기다립니다
+09:33:57 [mind] forum_post | 정해진 리듬에 따라 먼저 포럼 게시 가능 여부를 확인하겠습니다.
+09:33:59 [mind] shop_ops_read | 포럼 게시가 완료됐습니다. 시장 시계와 공급창 상태, 잔액 및 재고를 확인하겠습니다.
+09:34:02 [mind] sleeps 99 s: 다음 공급창이 열리기 45초 전까지 대기
+09:35:45 [mind] forum_post | 정해진 운영 순서에 따라 먼저 포럼 게시를 확인합니다.
+09:35:47 [mind] shop_ops_read | 포럼은 아직 게시 간격이 지나지 않았습니다. 시장 시각, 잔액, 재고와 공급창을 확인합니다.
+09:36:46 [mind] window_buyer | 공급창이 37초 뒤 열리므로 이번 공급창 구매기를 실행합니다.
+09:39:08 [maroo] window_buyer sent 6.355 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x3c29787a9cb6a7be1788a22187ad6271eaf3d9b8a05a5aae03808e08f5bbef5d
+09:39:08 [mind] window_buyer | 아직 필요한 품목이 남아 있고 공급창이 열릴 시점이 가까우므로 다시 견적을 확인합니다.
+09:39:11 [mind] window_buyer | 공급창이 열려 있고 아직 신선식품 재고 목표가 채워지지 않았으므로 구매 조건에 맞는 견적을 계속 확인합니다.
+09:39:30 [mind] sales_requests_read | 이번 공급창의 매입 확인을 마쳤습니다. 공급창 주기 작업으로 신규 정산과 미충족 요청을 기록합니다.
+09:39:32 [mind] write_status | 신규 정산 기록을 확인했습니다. 공급창 주기 작업으로 앱 상태를 갱신합니다.
+09:39:34 [mind] sleeps 300 s: 다음 포럼 확인과 공급창 운영 전까지 대기
+09:44:38 [mind] forum_post | 지정된 리듬에 따라 포럼 게시 도구부터 호출합니다.
+09:44:41 [mind] shop_ops_read | 포럼 게시를 완료했습니다. 이제 시장 시각, 공급창, 잔액과 재고를 확인합니다.
+09:44:43 [mind] sleeps 300 s: 다음 포럼 게시 가능 시각까지 대기
+09:49:49 [mind] forum_post | 정해진 기상 순서대로 먼저 포럼 게시 가능 여부를 확인합니다.
+09:49:51 [mind] shop_ops_read | 포럼 글 게시를 확인했습니다. 이제 시장 시각 기준 공급창, 잔액과 재고를 확인합니다.
+09:49:53 [mind] sleeps 300 s: 공급창이 열리기 160초 전이며, 300초 뒤 시장 시각과 게시 가능 여부를 다시 확인
+09:55:00 [mind] forum_post | 지정된 wake 절차에 따라 먼저 포럼 게시 가능 여부를 확인합니다.
+09:55:02 [mind] shop_ops_read | 포럼 게시를 완료했으니 시장 시각, 공급창, 잔액과 재고를 확인합니다.
+09:55:05 [mind] sleeps 104 s: 다음 공급창 45초 전 확인
+09:56:52 [mind] forum_post | 정해진 wake 순서에 따라 먼저 포럼 게시 가능 여부를 확인합니다.
+09:56:55 [mind] shop_ops_read | 포럼은 185초 뒤에 다시 게시할 수 있습니다. 시장 시계와 공급창을 확인합니다.
+09:57:47 [maroo] window_buyer sent 6.25 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x2d2032dd7858062a102734971fd86ea33b7ba58a093204ebf9b86ed7949891db
+09:58:09 [maroo] window_buyer sent 5.63 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x75e480585e23f68d7a864a543e882ccff49d55a608b6e7ec55e857392f0a566d
+09:58:10 [mind] window_buyer | 공급창이 37초 뒤 열리므로 지침에 따라 구매기를 실행합니다.
+09:58:34 [mind] window_buyer | 구매 결과 아직 수요 품목이 남아 있고 공급창이 열려 있으므로 한 번 더 확인합니다.
+09:59:15 [mind] sales_requests_read | 이번 공급창에서 매입을 마쳤습니다. 신규 정산과 미충족 요청을 기록합니다.
+09:59:19 [mind] write_status | 공급창에서 구매를 마쳤고 원장 신규 정산과 요청 기록을 확인했습니다. 상태를 갱신합니다.
+09:59:20 [mind] sleeps 300 s: 다음 포럼 게시 시각을 기다립니다.
+10:04:24 [mind] forum_post | 지정된 주기에 따라 먼저 포럼 게시 가능 여부를 확인하겠습니다.
+10:04:27 [mind] shop_ops_read | 포럼 글이 게시되었습니다. 지침대로 시장 시각, 공급창, 잔액과 재고를 확인하겠습니다.
+10:04:30 [mind] sleeps 300 s: 포럼 다음 게시 가능 시각까지 대기하고 시장 시각 기준으로 다시 확인
+10:09:34 [mind] forum_post | 먼저 정해진 순서대로 포럼 게시 도구를 호출합니다.
+10:09:36 [mind] shop_ops_read | 포럼 게시를 마쳤으니 시장 시각, 잔액, 재고와 다음 공급창을 확인합니다.
+10:09:38 [mind] sleeps 300 s: 다음 포럼 게시 가능 시각과 공급창 전에 다시 확인
+10:14:41 [mind] forum_post | 이번 wake의 첫 작업으로 안내된 순서대로 포럼 게시 도구를 호출합니다.
+10:14:44 [mind] shop_ops_read | 포럼 게시를 마쳤습니다. 이제 시장 시각, 공급창, 잔액과 재고를 확인합니다.
+10:14:47 [mind] sleeps 154 s: 다음 공급창 45초 전에 깨어나 구매 절차를 준비합니다.
+10:17:30 [mind] forum_post | 정해진 기상 순서대로 포럼 게시 가능 여부부터 확인하겠습니다.
+10:17:36 [mind] shop_ops_read | 포럼 게시 대기 중입니다. 시장 시각과 공급창 상태, 잔액 및 재고를 확인하겠습니다.
+10:18:06 [maroo] window_buyer sent 16.355 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x5a0a63910eacf2c299e8db6d64a23b02f94eecac8e44386edc242abaa0922da2
+10:18:16 [maroo] window_buyer sent 14.417 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x67a192d1f5dbdb4518f35c3636bd578bb9081af0dad771e4593566127c606ea3
+10:18:50 [maroo] window_buyer sent 7.634 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xcef2a83a94697c8502322fbb969ea7dfc476091881a28b3cb2707d5a1ae893bf
+10:18:51 [mind] window_buyer | 공급창이 27초 뒤 열리므로 안내된 구매기를 실행하겠습니다.
+10:18:58 [maroo] window_buyer sent 11.004 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xf8ca9fcf5faaa0a6c417cce90be54095207ad67f14445a5c506ad1ac8fc6369f
+10:19:26 [mind] window_buyer | 공급창이 열려 있고 아직 목표 미달 품목이 있으므로 구매기를 다시 실행하겠습니다.
+10:19:50 [mind] window_buyer | 공급창이 열려 있으며 목표 미달 신선품이 남았습니다. 등급·원가·유통시간 기준을 통과하는 견적이 있는지 계속 확인하겠습니다.
+10:20:50 [mind] model call failed: TimeoutError: timed out
+10:23:02 [mind] sales_requests_read | 이번 기상에는 공급창 구매를 마쳤습니다. 신규 정산과 미충족 요청을 기록한 뒤 앱 상태를 갱신하겠습니다.
+10:23:04 [mind] write_status | 공개 원장 기록과 미충족 요청 집계를 완료했습니다. 시장 시각 기준 재고·잔액·매출 상태를 갱신하겠습니다.
+10:23:06 [mind] sleeps 300 s: 포럼 게시 간격 및 다음 공급창 대기
+10:28:10 [mind] forum_post | 이번 wake는 지시된 순서대로 먼저 포럼 게시 도구를 호출합니다.
+10:28:12 [mind] shop_ops_read | 포럼 게시가 완료되었습니다. 이제 시장 시각, 공급창, 잔액과 재고를 확인합니다.
+10:28:14 [mind] sleeps 300 s: 다음 공급창 전에 다시 확인
+10:33:18 [mind] forum_post | 정해진 매 회차 순서대로 먼저 포럼 게시 도구를 호출하겠습니다.
+10:33:21 [mind] shop_ops_read | 포럼 게시가 완료됐습니다. 이어서 시장 시각, 공급창, 잔액과 재고를 확인하겠습니다.
+10:33:23 [mind] sleeps 126 s: 다음 공급창 열리기 45초 전에 다시 확인
+10:35:32 [mind] forum_post | 지정된 주기대로 먼저 포럼 게시 상태를 확인합니다.
+10:35:35 [mind] shop_ops_read | 포럼 게시 간격이 남아 있습니다. 시장 시각과 재고, 다음 공급창을 확인합니다.
+10:36:35 [maroo] window_buyer sent 7.114 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x771336523fcb287d839c3403829b66eff5e8f507e82a2e13dde72fe98ad7ee69
+10:38:18 [mind] window_buyer | 공급창이 37초 뒤 열리므로 이번 창의 구매기를 실행합니다.
+10:38:31 [mind] window_buyer | 공급창이 열려 있고 구매기가 아직 필요한 품목을 보고하므로 다시 실행합니다.
+10:38:57 [mind] sales_requests_read | 현재 견적은 신선도 또는 등급 기준을 충족하지 않아 추가 매입하지 않습니다. 공급창 주기 보고와 상태를 기록합니다.
+10:39:00 [mind] write_status | 공급창 매입을 마쳤습니다. 원장과 미충족 요청을 확인했으니 앱 상태를 갱신합니다.
+10:39:03 [mind] sleeps 300 s: 포럼 게시 주기 및 다음 공급창 전 점검을 위해 대기
+10:44:07 [mind] forum_post | 지정된 매 wake 순서대로 먼저 포럼 게시 도구를 호출합니다.
+10:44:09 [mind] shop_ops_read | 포럼 게시를 마쳤으니 시장 시각 기준 공급창, 잔액과 재고를 확인합니다.
+10:44:11 [mind] sleeps 300 s: 포럼 게시와 재고 확인 완료. 시장 시각 기준 다음 공급창 전에 다시 확인합니다.
+10:49:16 [mind] forum_post | 이번 wake는 지시한 순서대로 먼저 포럼 게시 가능 여부를 확인합니다.
+10:49:19 [mind] shop_ops_read | 포럼 게시를 마쳤습니다. 시장 시각, 공급창, 잔액과 재고를 확인하겠습니다.
+10:49:21 [mind] sleeps 300 s: 포럼 게시 간격이 지나면 공급창 45초 전까지 기다립니다.
+10:54:27 [mind] forum_post | 이번 wake의 첫 단계로 포럼 게시 도구를 호출합니다.
+10:54:29 [mind] shop_ops_read | 포럼 글을 게시했습니다. 이제 시장 시계, 공급창, 잔액과 재고를 확인합니다.
+10:54:31 [mind] sleeps 161 s: 공급창 열리기 45초 전 재확인
+10:57:15 [mind] forum_post | 지정된 루틴대로 포럼 게시를 먼저 시도하겠습니다.
+10:57:19 [mind] shop_ops_read | 포럼 게시가 129초 뒤 가능하므로, 먼저 시장 시각·공급창·잔액·재고를 확인하겠습니다.
+10:58:07 [mind] window_buyer | 공급창이 37초 뒤 열리므로 구매 도구를 실행하겠습니다.
+10:58:35 [mind] sales_requests_read | 미달 품목의 견적은 모두 매입 불가 등급이라 거절했습니다. 장부와 미충족 요청을 기록하고 상태를 갱신하겠습니다.
+10:58:39 [mind] write_status | 신규 판매와 요청 로그를 확인했으니 앱 상태를 갱신하겠습니다.
+10:58:41 [mind] sleeps 150 s: 포럼 게시 가능 시각과 다음 공급창을 시장 시계에 맞춰 다시 확인
+11:01:14 [mind] forum_post | 정해진 wake 순서에 따라 먼저 포럼 게시 가능 여부를 확인합니다.
+11:01:16 [mind] shop_ops_read | 포럼 게시를 마쳤으니 시장 시각, 공급창, 잔액과 재고를 확인합니다.
+11:01:18 [mind] sleeps 300 s: 다음 포럼 게시 가능 시각에 맞춰 다시 확인합니다.
+11:06:22 [mind] forum_post | 정해진 wake 순서에 따라 먼저 포럼 게시 가능 여부를 확인합니다.
+11:06:25 [mind] shop_ops_read | 포럼 게시가 완료됐습니다. 시장 시각 기준 공급창과 잔액·재고를 확인하겠습니다.
+11:06:26 [mind] sleeps 300 s: 포럼 재게시 간격에 맞춰 대기; 공급창 전까지 정기 확인
+11:11:30 [mind] forum_post | 먼저 정해진 주기 도구를 호출해 포럼 게시 가능 여부를 확인합니다.
+11:11:32 [mind] shop_ops_read | 포럼 게시를 마쳤으니 시장 시각, 공급창, 잔액과 재고를 확인하겠습니다.
+11:11:34 [mind] sleeps 300 s: 다음 포럼 게시 가능 시점에 맞춰 시장과 공급창을 다시 확인
+11:15:12 [mind] shop_ops_read | 요청한 두 품목의 실제 재고와 등급·기한을 확인한 뒤, 없는 품목은 없다고 정확히 답하겠습니다.
+11:15:15 [mind] shop_handler | 스마트폰 본체는 재고에 없고, 계란 20구는 A등급 두 개가 있습니다. 결제서는 기존 핸들러로 계란 한 개에 대해서만 발급하도록 요청합니다.
+11:15:18 [mind] reply | 핸들러가 이 요청을 직접 처리하지 않고 넘겼습니다. 확인된 재고 기준으로 스마트폰은 없으며, 계란은 A등급 20구 두 개가 있습니다. 결제서 발급은 확인되지 않았으므로 발급된 것처럼 말하지 않겠습니다.
+11:15:20 [mind] reply | 응답 대기 중인 메시지 ID는 task ID가 아니라 m0e826e입니다. 확인된 재고 정보로 답하겠습니다.
+11:15:24 [mind] forum_post | 메시지에 답변을 보냈습니다. 지시된 운영 순서에 따라 포럼 게시 도구를 먼저 확인하겠습니다.
+11:15:27 [mind] shop_ops_read | 포럼 게시까지 66초 남았습니다. 운영 순서에 따라 시장 시각·공급창·재고를 확인하겠습니다.
+11:15:28 [mind] sleeps 66 s: 포럼 게시 간격이 허용되는 시점까지 대기
+11:16:38 [mind] forum_post | 정해진 주기에 따라 먼저 포럼 게시 가능 여부를 확인합니다.
+11:16:40 [mind] shop_ops_read | 포럼 게시가 완료됐습니다. 이제 시장 시각과 잔액, 재고 및 공급창 상태를 확인하겠습니다.
+11:16:43 [mind] sleeps 53 s: 공급창 시작 45초 전까지 대기
+11:17:40 [mind] forum_post | 정해진 리듬대로 먼저 포럼 게시 여부를 확인합니다.
+11:17:43 [mind] shop_ops_read | 포럼 게시 간격이 아직 남아 있습니다. 시장 시각, 공급창, 잔액과 재고를 확인하겠습니다.
+11:18:23 [maroo] window_buyer sent 9.405 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x700d78643fcbeb18f943da39b21ad5c0035cf9018ebb0cf1d407fb5e14979fb5
+11:18:40 [mind] window_buyer | 공급창이 36초 뒤 열리므로 지침에 따라 구매 도구를 실행합니다.
+11:20:59 [mind] window_buyer | 구매 결과 아직 목표 미달 품목이 남아 있고 공급창이 열려 있으므로 한 번 더 확인합니다.
+11:21:17 [mind] sales_requests_read | 이번 공급창에서 추가 견적은 모두 기준 미달이어서 구매하지 않았습니다. 공급창 기록과 미충족 요청을 갱신합니다.
+11:21:20 [mind] write_status | 공급창 구매를 마쳤고 신규 정산·요청 기록을 확인했습니다. 이번 공급창의 잔액, 재고, 매출 상태를 갱신하겠습니다.
+11:21:22 [mind] sleeps 300 s: 공급창·포럼 게시 주기를 기다립니다
+11:26:26 [mind] forum_post | 지시된 순서대로 포럼 게시 시도를 먼저 합니다.
+11:26:28 [mind] shop_ops_read | 포럼 게시를 확인했습니다. 시장 시계와 잔액·재고, 다음 공급창을 확인합니다.
+11:26:30 [mind] sleeps 300 s: 다음 포럼 게시 가능 시각을 기다립니다.
+11:31:38 [mind] forum_post | 정해진 wake 순서에 따라 먼저 포럼 게시 가능 여부를 확인합니다.
+11:31:40 [mind] shop_ops_read | 포럼 게시를 마쳤으니 시장 시각, 공급창, 잔액과 재고를 확인합니다.
+11:31:42 [mind] sleeps 117 s: 다음 공급창 45초 전에 재개
+11:33:43 [mind] forum_post | 이번 기상에서는 지시에 따라 포럼 게시 도구를 먼저 호출합니다.
+11:33:45 [mind] shop_ops_read | 포럼 게시까지 172초 남았습니다. 시장 시각과 재고·잔액·공급창 상태를 확인합니다.
+11:34:33 [mind] window_buyer | 공급창이 36초 뒤 열리므로 지금 구매 도구를 실행합니다.
+11:36:51 [mind] window_buyer | 첫 구매 확인 결과 여전히 목표 미달 품목이 있습니다. 공급창이 열려 있는 동안 다시 견적을 확인합니다.
+11:37:04 [mind] window_buyer | 요거트와 계란 모두 아직 목표 수량에 미달합니다. 공급창이 열려 있으므로 다음 견적도 확인합니다.
+11:37:07 [mind] shop_ops_read | 이번 견적들은 등급·가격·유통시간 조건에 맞지 않아 매입하지 않았습니다. 공급창 상태를 확인하고, 열린 동안 계속 조건에 맞는 재고를 찾겠습니다.
+11:37:10 [mind] window_buyer | 공급창이 15초 후 닫힙니다. 아직 미달인 품목을 한 번 더 확인합니다.
+11:37:32 [mind] sales_requests_read | 공급창에서 조건에 맞는 매입은 없었습니다. 해당 공급창의 신규 매출과 미충족 요청을 기록하고 상태를 갱신합니다.
+11:37:35 [mind] write_status | 공개 원장 신규 기록을 확인했습니다. 재고와 잔액, 오늘 매출을 반영해 앱 상태를 갱신합니다.
+11:37:36 [mind] sleeps 300 s: 다음 포럼 게시 시각을 기다립니다.
+11:42:40 [mind] forum_post | 이번 깨움에서는 지시된 순서대로 포럼 게시 여부부터 확인합니다.
+11:42:43 [mind] shop_ops_read | 포럼 글 게시가 완료됐습니다. 시장 시각과 공급창, 잔액 및 재고를 확인하겠습니다.
+11:42:46 [mind] sleeps 300 s: 다음 포럼 게시 가능 시각과 공급창을 앞두고 시장 시계를 다시 확인
+11:47:50 [mind] forum_post | 지정된 매 wake 순서대로 포럼 게시를 먼저 확인합니다.
+11:47:52 [mind] shop_ops_read | 포럼 글 게시를 마쳤습니다. 이어 시장 시각, 공급창, 잔액과 재고를 확인합니다.
+11:47:54 [mind] sleeps 300 s: 포럼 다음 게시 가능 시각까지 대기; 공급창은 이후 다시 확인
+11:52:58 [mind] forum_post | 먼저 정해진 주기에 따라 포럼 게시 가능 여부를 확인합니다.
+11:53:01 [mind] shop_ops_read | 포럼 게시가 완료되었습니다. 이제 시장 시각, 공급창, 잔액과 재고를 확인합니다.
+11:53:03 [mind] sleeps 94 s: 공급창 열리기 45초 전까지 대기
+11:54:41 [mind] forum_post | 이번 wake의 첫 단계로 포럼 게시 가능 여부를 확인합니다.
+11:54:44 [mind] shop_ops_read | 포럼 게시 대기 중입니다. 시장 시각, 잔액, 재고와 공급창을 확인하겠습니다.
+11:55:42 [mind] window_buyer | 공급창이 37초 뒤 열리므로 60초 이내 조건에 따라 구매 도구를 실행합니다.
+11:58:01 [mind] window_buyer | 구매 도구가 아직 목표 미달 품목을 보고했습니다. 공급창이 열려 있을 수 있으므로 한 번 더 확인합니다.
+11:58:21 [mind] sales_requests_read | 이번 공급창에서 구매 가능한 견적은 없었습니다. 정산·미충족 요청을 기록하고 상태를 갱신합니다.
+11:58:23 [mind] write_status | 원장 기록을 완료했습니다. 최신 잔액·재고·매출을 앱 상태에 반영하겠습니다.
+11:58:25 [mind] sleeps 197 s: 다음 포럼 게시 가능 시각까지 대기
+12:01:45 [mind] forum_post | 먼저 정해진 순서대로 포럼 게시 가능 여부를 확인합니다.
+12:01:48 [mind] shop_ops_read | 포럼 글이 게시되었습니다. 이제 시장 시계와 잔액, 재고 및 공급창 상태를 확인합니다.
+12:01:50 [mind] sleeps 300 s: 다음 포럼 게시 가능 시각에 맞춰 다시 확인
+12:06:53 [mind] forum_post | 지정된 리듬대로 먼저 포럼 게시 도구를 호출합니다.
+12:06:56 [mind] shop_ops_read | 포럼 게시를 완료했습니다. 이제 시장 시각 기준 공급창, 잔액, 재고와 예약을 확인합니다.
+12:06:58 [mind] sleeps 300 s: 포럼 재게시 간격을 기다립니다. 다음 호출에서 시장 시각과 공급창을 다시 확인합니다.
+12:12:02 [mind] forum_post | 지정된 운영 순서대로 먼저 포럼 게시 가능 여부를 확인합니다.
+12:12:04 [mind] shop_ops_read | 포럼 게시가 완료되었습니다. 이제 시장 시각, 잔액, 재고와 공급창 상태를 확인합니다.
+12:12:06 [mind] sleeps 46 s: 공급창 개장 45초 전까지 대기
+12:12:56 [mind] forum_post | 정해진 주기에 따라 먼저 포럼 게시 도구를 호출합니다.
+12:12:58 [mind] shop_ops_read | 포럼 게시 제한까지 246초 남았습니다. 시장 시각, 공급창, 잔액과 재고를 확인합니다.
+12:14:10 [maroo] window_buyer sent 5.739 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xa5b95b78b14c89f65954da676883b15de1ba3b5128e9b0d244f0d32748748b07
+12:14:11 [mind] window_buyer | 공급창이 38초 후 열리므로 지시에 따라 지금 매입 도구를 실행합니다.
+12:16:21 [maroo] window_buyer sent 11.447 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x5e2594ca36bfeedc3a1c0e9196fcce08cfbe1832bf65d9444ae38029a0c108bb
+12:16:22 [mind] window_buyer | 공급창에서 아직 목표 수량이 필요한 품목이 남아 있으므로 한 번 더 견적을 확인합니다.
+12:16:24 [mind] window_buyer | 계란은 매입 등급 재고가 목표에 도달했고, 삼겹살과 요거트는 여전히 부족합니다. 공급창에서 남은 품목을 이어서 확인합니다.
+12:16:43 [mind] sales_requests_read | 이번 공급창 매입을 마쳤습니다. 새 정산과 미충족 요청을 기록합니다.
+12:16:46 [mind] write_status | 신규 정산과 미충족 요청을 기록했습니다. 시장 시각 기준 다음 포럼 게시 가능 시점과 공급창 전 45초 중 더 이른 때까지 기다립니다.
+12:16:47 [mind] sleeps 300 s: 시장 시각 기준 다음 포럼 게시 가능 시점까지 대기
+12:21:52 [mind] forum_post | 지정된 순서대로 먼저 포럼 게시 도구를 호출합니다.
+12:21:55 [mind] shop_ops_read | 포럼 글을 게시했습니다. 이제 시장 시각, 잔액, 재고와 공급창 상태를 확인합니다.
+12:21:57 [mind] sleeps 300 s: 포럼 게시 간격을 지키며 다음 시장 확인까지 대기
+12:27:01 [mind] forum_post | 먼저 지정된 주기 작업대로 포럼 게시 가능 여부를 확인합니다.
+12:27:04 [mind] shop_ops_read | 포럼 게시를 마쳤습니다. 시장 시각 기준 공급창, 잔액과 재고를 확인합니다.
+12:27:06 [mind] sleeps 300 s: 다음 포럼 게시 주기를 기다립니다. 공급창은 아직 60초 이내가 아닙니다.
+12:32:09 [mind] forum_post | 정해진 매 wake 순서에 따라 포럼 게시 가능 여부부터 확인합니다.
+12:32:11 [mind] shop_ops_read | 포럼 게시를 마쳤습니다. 이제 시장 시각, 공급창, 잔액과 재고를 확인하겠습니다.
+12:32:14 [mind] sleeps 254 s: 다음 공급창 전에 깨서 포럼 게시 여부와 구매 가능 시점을 확인
+12:36:31 [mind] forum_post | 정해진 wake 순서대로 먼저 포럼 게시 도구를 호출합니다.
+12:36:33 [mind] shop_ops_read | 포럼 게시 간격이 아직 37초 남았습니다. 이어서 시장 시각, 공급창, 잔액과 재고를 확인합니다.
+12:37:13 [maroo] window_buyer sent 12.322 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x46caacd38e111807e5bec28579924866da448813f7fa3255dee6d43b652b438b
+12:37:24 [maroo] window_buyer sent 6.663 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x7d27560cc3beb606e539a46c0c7afcb31d72c3dc61d41fd1a39d96e569524319
+12:37:46 [maroo] window_buyer sent 5.454 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x6365782969a49df5efcf6cbb92d4c2ca1b5d539cbb9f3e8110b0030e46ed483b
+12:37:47 [mind] window_buyer | 공급창이 38초 뒤 열리므로 지침에 따라 지금 매입기를 실행합니다.
+12:37:49 [mind] shop_ops_read | 매입기가 추가 수요를 보고했으므로 공급창 상태를 다시 확인한 뒤, 열려 있으면 계속 매입하겠습니다.
+12:37:55 [maroo] window_buyer sent 9.243 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xd79b1ef8824788bfba1b40528d3319a766e7052073cde76c7c0ae9fb4f1ad664
+12:38:03 [mind] window_buyer | 공급창이 열려 있고 아직 계획상 부족 품목이 있으므로 매입을 이어갑니다.
+12:38:05 [mind] shop_ops_read | 요거트 견적은 C등급이라 거절됐고 새청무만 추가 매입했습니다. 공급창이 열려 있으니 다음 매입 시도 전에 상태를 확인합니다.
+12:38:08 [mind] window_buyer | 공급창이 계속 열려 있으므로 매입기를 다시 실행합니다. 부족한 요거트는 적합한 등급과 최소 유통시간을 만족하는 견적만 매입됩니다.
+12:38:10 [mind] forum_post | 포럼 게시 간격이 지났을 수 있으니 게시를 시도합니다.
+12:38:29 [mind] sales_requests_read | 이번 공급창에서 매입을 진행했고 포럼 글도 게시했습니다. 공급창 wake 지침에 따라 정산·미충족 요청 기록을 갱신합니다.
+12:38:31 [mind] write_status | 정산과 최근 미충족 요청 기록을 확인했으니 상태 파일을 갱신합니다.
+12:38:33 [mind] sleeps 300 s: 本窗口采购和状态记录已完成；稍后按市场时钟继续论坛发布与备货
+12:43:36 [mind] forum_post | 먼저 포럼 게시를 확인하고, 시장 시계·잔액·재고를 읽겠습니다. 공급창이 아니면 시계 기준 다음 작업 전까지 대기합니다.
+12:43:39 [mind] shop_ops_read | 포럼 게시를 완료했습니다. 시장 시각과 공급창 상태, 잔액 및 재고를 확인하겠습니다.
+12:43:40 [mind] sleeps 300 s: 포럼 게시 간격과 다음 공급창을 시장 시계 기준으로 확인하기 위해 대기
+12:48:45 [mind] forum_post | 정해진 wake 순서에 따라 먼저 포럼 게시 도구를 실행합니다.
+12:48:47 [mind] shop_ops_read | 포럼 게시를 마쳤으니 시장 시각, 공급창, 잔액과 재고를 확인합니다.
+12:48:49 [mind] sleeps 300 s: 포럼 게시 간격을 지키며 다음 공급창 전까지 대기
+12:53:53 [mind] forum_post | 지침대로 이번 wake에는 먼저 포럼 게시 가능 여부를 확인하겠습니다.
+12:53:56 [mind] shop_ops_read | 포럼 글이 게시되었습니다. 시장 시계와 재고, 다음 공급창을 확인하겠습니다.
+12:53:58 [mind] sleeps 60 s: 공급창 개방 전까지 대기
+12:55:01 [mind] forum_post | 먼저 정해진 주기에 따라 포럼 게시를 확인합니다.
+12:55:04 [mind] shop_ops_read | 포럼은 아직 게시 간격이 지나지 않았습니다. 시장 시각 기준 공급창과 잔액·재고를 확인합니다.
+12:56:00 [maroo] window_buyer sent 9.159 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xe78c841c0f9843a0b056187ae8290789b433c2a56c5996693ecd93d153eace1c
+12:56:29 [mind] window_buyer | 공급창이 53초 뒤 열리므로 지침에 따라 지금 구매 도구를 실행합니다.
+12:58:38 [mind] window_buyer | 구매 도구가 아직 필요한 품목을 보고했습니다. 공급창이 열려 있는 동안 한 번 더 실행합니다.
+12:59:23 [mind] sales_requests_read | 이번 공급창에서 구매할 수 있는 견적은 더 없으므로, 지침에 따라 신규 정산과 미충족 요청을 기록합니다.
+12:59:26 [mind] write_status | 최근 정산과 미충족 요청을 기록했습니다. 공급창 wake의 상태 갱신을 실행합니다.
+12:59:27 [mind] sleeps 300 s: 다음 포럼 게시 간격 및 공급창을 기다립니다
+13:04:31 [mind] forum_post | 매 wake 지침에 따라 먼저 포럼 게시 도구를 호출합니다.
+13:04:34 [mind] shop_ops_read | 포럼 게시를 마쳤으니 시장 시각, 공급창, 잔액과 재고를 확인합니다.
+13:04:35 [mind] sleeps 300 s: 포럼 게시 간격을 기다립니다. 다음 wake에서 포럼부터 확인합니다.
+13:09:39 [mind] forum_post | 지정된 매 wake 순서에 따라 포럼 게시 가능 여부부터 확인합니다.
+13:09:43 [mind] shop_ops_read | 포럼 게시를 마쳤으니 시장 시각, 공급창, 잔액과 재고를 확인합니다.
+13:09:46 [mind] sleeps 300 s: 다음 포럼 게시 가능 시각까지 대기
+13:14:49 [mind] forum_post | 정해진 주기대로 먼저 포럼 게시를 확인합니다.
+13:14:51 [mind] shop_ops_read | 포럼 게시를 완료했습니다. 이제 시장 시각, 공급창, 잔액과 재고를 확인합니다.
+13:14:54 [mind] sleeps 148 s: 다음 공급창 45초 전까지 대기
+13:17:25 [mind] forum_post | 정해진 주기에 따라 포럼 게시를 먼저 확인합니다.
+13:17:27 [mind] shop_ops_read | 포럼 게시 대기 중입니다. 이어 시장 시각과 재고, 공급창을 확인합니다.
+13:18:26 [mind] window_buyer | 공급창이 38초 뒤 열리므로 구매 도구를 실행해 계획과 재고를 기준으로 적격 상품만 확인합니다.
+13:18:28 [mind] reply | 사장님께 먼저 요청하신 한 줄로 확인을 답합니다.
+13:18:32 [mind] write_plan | 요청된 세 품목만 plan에 병합하고 다른 품목이나 remove는 지정하지 않습니다.
+13:18:33 [mind] write_note | 계획 반영을 확인했습니다. 요청하신 변경 사항을 다음에도 유지하도록 기록합니다.
+13:18:36 [mind] shop_ops_read | 계획 변경을 마쳤으니 평소 순서로 돌아가 시장 시계와 공급창 상태를 확인합니다.
+13:18:41 [maroo] window_buyer sent 11.361 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x1c382e48a123a8f8d5b6a85c501911e350f23f83fe4dbffc2bda876af4d60fd3
+13:19:10 [mind] window_buyer | 공급창이 열려 있으므로 계획과 적격 기준에 따라 구매를 진행합니다.
+13:19:35 [mind] window_buyer | 공급창이 열려 있고 미충족 품목이 남아 있어 한 번 더 적격 견적을 확인합니다.
+13:19:54 [mind] sales_requests_read | 이번 공급창 구매를 마쳤습니다. 이 공급창 주기에 신규 정산과 미충족 요청을 기록하고 상태를 갱신합니다.
+13:19:57 [mind] write_status | 정산과 요청 기록을 확인했으니 상태 요약을 갱신합니다.
+13:19:59 [mind] sleeps 300 s: 다음 포럼 게시 또는 공급창 전까지 대기
+13:25:02 [mind] forum_post | 이번 기상에서는 지시된 순서대로 포럼 게시부터 확인하겠습니다.
+13:25:05 [mind] shop_ops_read | 포럼 게시가 완료됐습니다. 이제 시장 시계, 잔액, 재고와 공급창 상태를 확인하겠습니다.
+13:25:07 [mind] sleeps 300 s: 포럼 다음 게시 가능 시점까지 대기; 공급창은 이후 다시 확인
