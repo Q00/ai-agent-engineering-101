@@ -6,7 +6,9 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock
 
+from shop.assortment import reconcile_window_payment
 from shop.store import Conflict, Store
+from shop.wholesale import run as run_wholesale
 from shop.supply_payment import (
     begin_supply_transfer, pending_deliveries, reconcile_deliveries, record_supply_delivery, transfer_for_quote,
 )
@@ -89,3 +91,79 @@ class SupplyPaymentTests(unittest.TestCase):
             self.assertEqual(store.operation_status(attempt["operation_id"]), "settled")
             self.assertEqual(pending_deliveries(store, "fixture"), {})
             pay.assert_called_once()
+
+    def test_kit_denial_and_unknown_rpc_error_have_different_wallet_states(self):
+        for message, action, state in [
+            ("PermissionError: no wallet capability for this call", "wallet_refused_before_send", "released"),
+            ("PermissionError: 500 wei is above permission.pay_limit (1 credits)", "wallet_refused_before_send", "released"),
+            ("ReadTimeout: connection stopped", "transfer_hash_unknown", "pending"),
+            ("RuntimeError: maroo rpc: insufficient funds", "transfer_hash_unknown", "pending"),
+        ]:
+            with self.subTest(message=message), TemporaryDirectory() as folder:
+                store = Store(Path(folder) / "state.db")
+                store.initialize()
+                pay = Mock(side_effect=PermissionError(message))
+                result = begin_supply_transfer(store, self.quote, shop="fixture", pay=pay, **self.constraints)
+                self.assertEqual((result["action"], store.operation_status(result["operation_id"])), (action, state))
+                self.assertEqual(store.has_pending_supply("4", "fixture"), state == "pending")
+                pay.assert_called_once()
+
+    def test_receipt_timeout_reuses_hash_and_original_quote_after_expiry(self):
+        tx = "0x" + "a" * 64
+        with TemporaryDirectory() as folder:
+            store = Store(Path(folder) / "state.db")
+            store.initialize()
+            pay = Mock(side_effect=PermissionError(f"TimeoutError: transfer {tx} has no receipt after 90 s"))
+            first = begin_supply_transfer(store, self.quote, shop="fixture", pay=pay, **self.constraints)
+            self.assertEqual(first["action"], "await_receipt")
+            self.assertIn(tx, pending_deliveries(store, "fixture"))
+
+            def confirm(envelope):
+                self.assertEqual(envelope, {"status": 402, "body": self.quote, "observed_at": 100})
+                retry = begin_supply_transfer(store, envelope["body"], shop="fixture", pay=pay,
+                                              **dict(self.constraints, now=900))
+                self.assertEqual(retry["confirmation"], {"quote": self.quote["quote"], "tx_hash": tx})
+                record_supply_delivery(store, operation_id=retry["operation_id"], shop="fixture",
+                                       tx_hash=tx, total=50, verified_at=901)
+                return {"ok": True}
+
+            operation = first["operation_id"]
+            unavailable = Mock(return_value={"status": 503})
+            for reason in ("confirmation_not_verified", "confirmation_already_requested"):
+                result = reconcile_window_payment(store, operation, "fixture", {"opens_at": 300}, unavailable, 301)
+                self.assertEqual(result["reason"], reason)
+            unavailable.assert_called_once()
+            result = reconcile_window_payment(store, operation, "fixture", {"opens_at": 900}, confirm, 900)
+            self.assertEqual(result["action"], "supply_reconciled")
+            pay.assert_called_once()
+
+    def test_registered_reconcile_command_recovers_expired_legacy_quote_from_ledger(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        tx = "0x" + "b" * 64
+        with TemporaryDirectory() as folder:
+            store = Store(Path(folder) / "state.db")
+            store.initialize()
+            wallet = Mock(return_value=tx)
+            original = begin_supply_transfer(store, self.quote, shop="fixture", pay=wallet, **self.constraints)
+            # Earlier registrations persisted the transfer hash without the quote envelope.
+            with store.connection(write=True) as db:
+                db.execute("DELETE FROM observation WHERE source='supply_quote'")
+            event = {"kind": "supply", "round": 4, "ts": 125,
+                     "data": {"shop": "fixture", "tx_hash": tx, "total": 40, "storage": 10, "fees": 0}}
+            kit = SimpleNamespace(market="https://fixture.invalid", name="fixture", pay=wallet, token=lambda role: "fixture")
+            post = Mock(status_code=404, is_success=False)
+            post.json.return_value = {"error": "quote unavailable"}
+            get = Mock(status_code=200, is_success=True)
+            get.json.return_value = [event]
+            with patch("shop.wholesale.prepare_store", return_value=store), patch("shop.wholesale.httpx.post", return_value=post) as confirm, patch(
+                "shop.wholesale.httpx.get", return_value=get
+            ) as fetch:
+                result = run_wholesale({"op": "reconcile_supply"}, kit)
+            self.assertEqual(result["action"], "supply_reconciled")
+            self.assertEqual(store.operation_status(original["operation_id"]), "settled")
+            confirm.assert_called_once()
+            self.assertEqual(confirm.call_args.kwargs["json"], {"quote": self.quote["quote"], "tx_hash": tx})
+            self.assertEqual([call.args[0] for call in fetch.call_args_list], ["https://fixture.invalid/api/ledger?after=-500"])
+            wallet.assert_called_once()

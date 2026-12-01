@@ -1,0 +1,248 @@
+"""Official market adapter for quotes, wallet calls, and confirmation recovery."""
+
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+import sqlite3
+import time
+
+import httpx
+
+from .assortment import assortment_plan, fill_open_window
+from .competition import RETAIL_SNAPSHOT_SECONDS, current_retail_prices
+from .direct_checkout import sellable_prices
+from .negotiation_bridge import local_direct_market, prepare_store
+from .opportunity import recent_unfilled_requests
+from .policy import Market
+from .supply_payment import (
+    begin_supply_transfer, pending_deliveries, reconcile_deliveries, record_supply_delivery, resume_supply,
+)
+
+
+READ_PATHS = {"catalog": "/api/catalog", "demand": "/api/demand", "restock": "/api/restock",
+              "prices": "/api/supply-prices", "inventory": "/api/inventory"}
+PLANNING_PATHS = ("/api/catalog", "/api/shops", "/api/ledger?after=-500", "/api/forum?role=buyer&limit=100")
+
+
+class WholesaleMarket:
+    def __init__(self, kit):
+        self.kit = kit
+        self.base = kit.market.rstrip("/")
+
+    def request(self, path, *, payload=None, authenticated=False, timeout=8):
+        headers = {"accept": "application/json"}
+        if authenticated:
+            headers["authorization"] = "Bearer " + self.kit.token("shop")
+        url = self.base + path
+        try:
+            if payload is None:
+                response = httpx.get(url, headers=headers, timeout=timeout)
+            else:
+                response = httpx.post(url, headers=headers, json=payload, timeout=timeout)
+        except httpx.HTTPError as error:
+            return {"ok": False, "status": None, "error": type(error).__name__, "path": path}
+        try:
+            body = response.json()
+        except ValueError:
+            return {"ok": False, "status": response.status_code, "error": "invalid_response", "path": path}
+        return {"ok": response.is_success, "status": response.status_code, "body": body}
+
+    def plan(self, store=None):
+        with ThreadPoolExecutor(max_workers=4) as reads:
+            planning = [reads.submit(self.request, path) for path in PLANNING_PATHS]
+            own_stock = reads.submit(self.inventory) if store is not None else None
+            chain = reads.submit(self.request, "/api/chain") if store is not None else None
+            results = [item.result() for item in planning]
+            native = own_stock.result() if own_stock is not None else None
+            rules = chain.result().get("body") if chain is not None else None
+        data = []
+        for path, result in zip(PLANNING_PATHS, results):
+            if not result["ok"]:
+                return {**result, "path": path}
+            data.append(result["body"])
+        now = int(time.time())
+        inquiries = recent_unfilled_requests(store, "4", now) if store is not None else ()
+        quoted_units = self.offerable_stock(store, native, rules, now) if native is not None else None
+        surge = native.get("surge") if native else None
+        plan = assortment_plan(catalog=data[0], shops=data[1], ledger=data[2], posts=data[3],
+                               own_shop=self.kit.name, now=now, inquiries=inquiries, sellable_units=quoted_units,
+                               surge=surge if isinstance(surge, list) else ())
+        return {"ok": True, "candidates": plan}
+
+    def quote(self, sku, quantity):
+        requested = int(time.time())
+        response = self.request("/api/supply", payload={"sku": sku, "qty": quantity}, authenticated=True)
+        body = response.get("body")
+        return {**response, "ok": response["status"] == 402 and isinstance(body, dict) and bool(body.get("quote")),
+                "observed_at": requested}
+
+    def inventory(self):
+        response = self.request("/api/inventory", authenticated=True)
+        body = response.get("body")
+        return body if response["ok"] and isinstance(body, dict) and body.get("round") == 4 else None
+
+    def offerable_stock(self, store, inventory, rules, now, skus=None):
+        normalized = local_direct_market({"inventory": inventory, "chain": rules, "observed_at": now})
+        if normalized is None or not isinstance(inventory.get("units"), list):
+            return None
+        if skus is None:
+            skus = {u["sku"] for u in inventory["units"] if isinstance(u, dict) and isinstance(u.get("sku"), str)}
+        market = Market(**normalized)
+        store.expire_unsigned(now)
+        units = []
+        for sku in sorted(skus):
+            options, _ = sellable_prices(store, market, inventory=inventory, observed_at=now, now=now, sku=sku)
+            units.extend(row for _, row, _, _ in options)
+        return units
+
+    def public_offer(self, args, store):
+        sku, grade, budget = (args.get(key) for key in ("sku", "grade", "budget"))
+        thread = args.get("thread")
+        if (not isinstance(sku, str) or not sku.isalnum() or grade not in (None, "A", "B", "C")
+                or budget is not None and (type(budget) is not int or budget <= 0)):
+            return {"action": "invalid_offer_request"}
+        chain = self.request("/api/chain")
+        inventory = self.inventory()
+        now = int(time.time())
+        normalized = local_direct_market({"inventory": inventory, "chain": chain.get("body"), "observed_at": now})
+        if normalized is None or not chain["ok"]:
+            return {"action": "unverified_inventory"}
+        store.expire_unsigned(now)
+        quotes, _ = sellable_prices(store, Market(**normalized), inventory=inventory, observed_at=now, now=now,
+                                   sku=sku, grade=grade, budget=budget)
+        if not quotes:
+            listed = [row for row in inventory.get("units", []) if isinstance(row, dict) and row.get("sku") == sku]
+            reserved = set(store.reserved_units(tuple(row["unit"] for row in listed if isinstance(row.get("unit"), str))))
+            available = [row for row in listed if isinstance(row.get("unit"), str) and row["unit"] not in reserved
+                         and (row.get("expires_at") is None or type(row["expires_at"]) in (int, float)
+                              and row["expires_at"] > now)]
+            retail = current_retail_prices(store, "4", now, market=Market(**normalized), rows=available)
+            evidence = store.memory("4", "public_retail_evidence", now, RETAIL_SNAPSHOT_SECONDS, limit=1)
+            status = "stock_unavailable"
+            if available:
+                status = "price_or_buyer_terms"
+                if all(row["unit"] in retail and retail[row["unit"]]["price"] is None for row in available):
+                    status = "above_market_price_ceiling" if evidence else "retail_evidence_stale"
+            if type(thread) is int and thread > 0:
+                store.observe("4", "forum_offer_rejected", f"{thread}:{now}", now, now, {"thread": thread})
+            return {"action": "no_matching_offer", "sku": sku, "listed_units": len(listed),
+                    "available_grades": sorted({row["grade"] for row in available if row.get("grade") in ("A", "B", "C")}),
+                    "reason": status}
+        price, unit, _, _ = min(quotes, key=lambda row: row[0])
+        offer = {"action": "quote_available", "sku": sku, "grade": unit["grade"], "price": price,
+                 "name": unit.get("name") or sku, "expires_at": unit.get("expires_at"), "observed_at": now}
+        if budget is None:
+            store.observe("4", f"public_offer:{sku.casefold()}:{price}", f"{now}:{unit['grade']}",
+                          now, now, {"grade": unit["grade"]})
+        return offer
+
+    def confirm(self, store, operation, confirmation):
+        response = self.request("/api/supply", payload=confirmation, authenticated=True, timeout=20)
+        body = response.get("body")
+        if response["ok"]:
+            if not isinstance(body, dict) or type(body.get("total")) is not int:
+                return {**response, "ok": False, "error": "invalid_delivery_receipt"}
+            record_supply_delivery(store, operation_id=operation, shop=self.kit.name,
+                                   tx_hash=confirmation["tx_hash"], total=body["total"], verified_at=int(time.time()))
+        return {**response, "operation_id": operation, "confirmation": confirmation}
+
+    def pay(self, store, envelope):
+        if (not isinstance(envelope, dict) or envelope.get("status") != 402
+                or not isinstance(envelope.get("body"), dict) or type(envelope.get("observed_at")) is not int):
+            return {"ok": False, "error": "invalid_quote_envelope"}
+        body = envelope["body"]
+        operation = f"supply:{body.get('quote')}"
+        state = store.operation_status(operation)
+        if state == "settled":
+            return {"ok": False, "result": {"action": "settled", "operation_id": operation}}
+        if state == "pending":
+            confirmation = resume_supply(store, operation, self.kit.name, int(time.time()))
+            if confirmation:
+                return self.confirm(store, operation, confirmation)
+            return {"ok": False, "result": {"action": "transfer_hash_unknown"}, "operation_id": operation}
+        if Path(".runtime/wholesale_ops/pending.json").exists():
+            return {"ok": False, "error": "legacy_pending_requires_ledger_reconciliation"}
+        chain = self.request("/api/chain")
+        if not chain["ok"] or not isinstance(chain["body"], dict) or chain["body"].get("from_round") != 4:
+            return {"ok": False, "error": "chain_unavailable", "status": chain["status"]}
+        rules = chain["body"]
+        unit = int(rules["credit_wei"])
+        result = begin_supply_transfer(
+            store, body, shop=self.kit.name, now=int(time.time()), observed_at=envelope["observed_at"],
+            pay=lambda to, wei, digest: self.kit.pay(to, wei, digest, role="shop"), p95_seconds=30,
+            expected_to=rules["market_address"], max_wei=50_000 * unit, credit_wei=unit,
+        )
+        if result["action"] not in {"confirm", "await_receipt"}:
+            return {"ok": False, "result": result}
+        receipt = self.confirm(store, result["operation_id"], result["confirmation"])
+        if not receipt["ok"] and result["action"] == "await_receipt":
+            receipt["result"] = {"action": "await_receipt"}
+        return receipt
+
+    def recover(self, store, operation):
+        now = int(time.time())
+        report = {"action": "pending_supply", "operation_id": operation}
+        confirmation = resume_supply(store, operation, self.kit.name, now)
+        if not confirmation:
+            return {**report, "reason": "transfer_hash_unknown"}
+        if not store.claim_work("4", "restock", f"confirm:{self.kit.name}:{operation}", now, 30):
+            return {**report, "reason": "confirmation_recently_requested"}
+        prior = store.observation("4", "supply_confirmation_terminal", operation, now)
+        status = prior["status"] if prior else self.confirm(store, operation, confirmation)["status"]
+        if status in (404, 409):
+            if not prior:
+                store.observe("4", "supply_confirmation_terminal", operation, now, now, {"status": status})
+            ledger = self.request("/api/ledger?after=-500")
+            if ledger["ok"] and isinstance(ledger["body"], list):
+                reconcile_deliveries(store, self.kit.name, pending_deliveries(store, self.kit.name), ledger["body"])
+        if store.operation_status(operation) == "settled":
+            return {"action": "supply_reconciled", "operation_id": operation}
+        reason = "quote_unavailable" if status == 404 else "confirmation_not_verified"
+        return {**report, "reason": reason, "status": status}
+
+
+def run(args, kit):
+    market = WholesaleMarket(kit)
+    operation = args.get("op")
+    try:
+        if operation in READ_PATHS:
+            return market.request(READ_PATHS[operation], authenticated=operation == "inventory")
+        if operation == "assortment":
+            return market.plan(prepare_store())
+        if operation == "public_offer":
+            return market.public_offer(args, prepare_store())
+        if operation == "quote":
+            return market.quote(args.get("sku"), args.get("qty"))
+        if operation == "pay":
+            return market.pay(prepare_store(), args.get("quote"))
+        if operation == "reconcile_supply":
+            store = prepare_store()
+            pending = store.pending_supply_operation("4", kit.name)
+            return market.recover(store, pending) if pending else {"action": "no_pending_supply"}
+        if operation == "fill_assortment":
+            expected = args.get("opens_at")
+            if expected is not None and (type(expected) is not int or expected <= 0):
+                return {"action": "invalid_restock_window"}
+            store = prepare_store()
+            outcome = fill_open_window(
+                lambda: market.plan(store), store, shop=kit.name, expected_open=expected,
+                window=lambda: market.request("/api/restock").get("body"),
+                quote=market.quote, pay=lambda envelope: market.pay(store, envelope),
+                inventory=market.inventory,
+                chain=lambda: market.request("/api/chain").get("body"),
+                reconcile=lambda pending: market.recover(store, pending),
+                offerable_stock=lambda inventory, rules, now, skus: market.offerable_stock(
+                    store, inventory, rules, now, skus),
+            )
+            if expected is not None and outcome["action"] != "closed":
+                now = int(time.time())
+                try:
+                    store.observe("4", "restock_outcome", f"{kit.name}:{expected}:{now}:{outcome['action']}",
+                                  now, now, {"opens_at": expected, "action": outcome["action"],
+                                             "arrivals": len(outcome.get("arrivals", [])),
+                                             "checked": len(outcome.get("checked", [])), "status": outcome.get("status")})
+                except sqlite3.OperationalError:
+                    pass
+            return outcome
+        return {"ok": False, "error": "invalid_op"}
+    except (httpx.HTTPError, ValueError, KeyError, TypeError, OSError) as error:
+        return {"ok": False, "error": type(error).__name__, "op": operation}

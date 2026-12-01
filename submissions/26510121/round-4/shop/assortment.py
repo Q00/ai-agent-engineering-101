@@ -1,11 +1,13 @@
 """Prioritize distinct household needs and check official quotes before restocking."""
 
 from collections import Counter, defaultdict
-from statistics import median_low
+import json
+from pathlib import Path
 import time
 
 from .campaign import campaign_terms, record_campaign_price
-from .competition import comparable_prices
+from .competition import RETAIL_SNAPSHOT_SECONDS, comparable_prices, profitable_price
+from .forum_outreach import open_product_requests
 from .opportunity import public_opportunity_inputs
 from .policy import Item, Market, normalize
 from .presence import demand_hints, forum_request_status
@@ -23,6 +25,7 @@ FAMILIES = (
 )
 OWN_REPLENISH_LOOKBACK = 8 * 3600
 MIN_RESTOCK_SHELF_SECONDS = 6 * 3600
+PUBLIC_TRADE_CACHE = Path(__file__).resolve().parent.parent / ".runtime" / "retail-watch-ledger.json"
 
 
 def market_demand(*, catalog, shops, ledger, posts, own_shop, now):
@@ -39,8 +42,10 @@ def market_demand(*, catalog, shops, ledger, posts, own_shop, now):
                   for family, words in FAMILIES
                   if (family == "household") != (row.get("kind") == "food")]
         match = next(((family, words) for family, words in labels if words), None)
-        if match and regular > 0:
-            family, words = match
+        if regular > 0:
+            category = row.get("category")
+            department = category.split(">")[0].strip() if isinstance(category, str) else ""
+            family, words = match or (department or row.get("kind") or "other", ())
             items.append(Item(sku, (name, *words), family))
             metadata[sku] = (family, name, regular)
     sales, peer_stock = public_opportunity_inputs(
@@ -71,7 +76,23 @@ def market_demand(*, catalog, shops, ledger, posts, own_shop, now):
     return metadata, by_sku, peer_stock, {sku: max(hints[sku], by_product[sku]) for sku in metadata}
 
 
-def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5):
+def recent_trade_history(ledger, shop, now):
+    """Retain recent evidence beyond the public endpoint's single 500-event page."""
+    try:
+        cache = json.loads(PUBLIC_TRADE_CACHE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ledger
+    if (not isinstance(cache, dict) or cache.get("shop") != shop or type(cache.get("observed_at")) is not int
+            or not 0 <= now - cache["observed_at"] <= RETAIL_SNAPSHOT_SECONDS
+            or not isinstance(cache.get("sales"), list)):
+        return ledger
+    rows = {row["seq"]: row for row in cache["sales"] if isinstance(row, dict) and type(row.get("seq")) is int}
+    rows.update((row["seq"], row) for row in ledger if isinstance(row, dict) and type(row.get("seq")) is int)
+    return list(rows.values())
+
+
+def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, inquiries=(), sellable_units=None,
+                    surge=()):
     """Replenish thin fast-selling lines and add verified gaps in assortment."""
     if isinstance(shops, dict):
         shops = shops.get("shops")
@@ -81,6 +102,7 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5):
     own_stock = own.get("stock", {})
     if not isinstance(own_stock, dict):
         return []
+    ledger = recent_trade_history(ledger, own_shop, now)
     own_aliases = {own_shop, str(own.get("url") or "").rstrip("/")}
     sold_recently = {
         row["data"].get("sku", row["data"].get("item"))
@@ -93,86 +115,153 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5):
     }
     metadata, by_sku, peer_stock, hints = market_demand(catalog=catalog, shops=shops, ledger=ledger, posts=posts,
                                                      own_shop=own_shop, now=now)
+    public = defaultdict(list)
+    for request in open_product_requests(posts, catalog, now=now):
+        public[request.sku].append(request)
+    private = defaultdict(list)
+    for request in inquiries:
+        if request.active and now < min(request.need_by, request.valid_until):
+            private[request.sku].append(request)
     peer_units = {row.sku: row.units for row in peer_stock if row.shops_seen >= 3}
+    factors = {row["sku"]: row["factor"] for row in surge if isinstance(row, dict)
+               and isinstance(row.get("sku"), str) and type(row.get("factor")) in (int, float)
+               and 1 <= row["factor"] <= 10}
     candidates = []
-    for sku, events in by_sku.items():
+    for sku in by_sku.keys() | (private.keys() & metadata.keys()) | (public.keys() & metadata.keys()):
+        events = by_sku.get(sku, [])
         family, name, regular = metadata[sku]
         sellers = len({event.shop for event in events})
-        requests = hints[sku]
+        requests = max(hints[sku], len(public[sku]))
         target = 3 if sku in sold_recently and (len(events) >= 4 or requests >= 2) else 1
         held = own_stock.get(sku, 0)
-        if (type(held) is not int or held >= target or (sellers < 2 or len(events) < 3) and not requests):
+        if (type(held) is not int or held >= 3
+                or (sellers < 2 or len(events) < 3) and not (private[sku] or public[sku] or requests)):
             continue
-        benchmark = min(regular, median_low(event.price for event in events)) - 1
         comparisons = {grade: values for grade, values in comparable_prices(ledger, shops, own_shop, now, sku).items()
                        if grade in ("A", "B")}
-        if benchmark < 500 or not comparisons:
+        if not comparisons:
+            continue
+        # Start at the existing grade-specific retail benchmark and respect a buyer's stated ceiling on the drawn grade.
+        benchmark = min(regular - 1, max(values["median"] for values in comparisons.values()))
+        grade_prices = {grade: min(benchmark, values["median"] * 95 // 100) for grade, values in comparisons.items()}
+        ceilings = {}
+        for grade, price in grade_prices.items():
+            budgets = [row.budget_per_unit for row in private[sku]]
+            budgets.extend(row.budget if row.budget is not None else comparisons[grade]["median"]
+                           for row in public[sku] if row.grade in {None, grade})
+            if budgets:
+                ceilings[grade] = min(regular - 1, comparisons[grade]["median"], max(budgets))
+        if benchmark < 500:
+            continue
+        priority = 2 if private[sku] else 1 if public[sku] else 0
+        requested_grades = tuple(ceilings) if priority else ()
+        usable = held
+        if requested_grades and sellable_units is not None:
+            usable = sum(unit["sku"] == sku and unit["grade"] in requested_grades for unit in sellable_units)
+        if usable >= target:
             continue
         peer = peer_units.get(sku, 0)
-        score = (len(events) + 3 * requests) * (target - held) / (1 + peer / len(events))
+        demand = max(1, len(events))
+        factor = factors.get(sku, 1)
+        score = (demand + 2 * requests) * (target - usable) / ((1 + peer / demand) * factor)
         candidates.append((score, {"sku": sku, "name": name, "family": family, "quantity": 1,
                                    "stock_target": target, "public_on_hand": held,
                                    "target_price": benchmark, "comparisons": comparisons,
                                    "observed_at": now, "settled": len(events), "sellers": sellers,
-                                   "forum_requests": requests, "peer_units": peer}))
-    candidates.sort(key=lambda item: (-item[0], item[1]["sku"]))
-    chosen = {}
+                                   "forum_requests": requests, "peer_units": peer, "priority": priority,
+                                   "direct_requests": len(private[sku]), "request_price_ceiling": ceilings,
+                                   "grade_prices": grade_prices, "request_grades": requested_grades,
+                                   "supply_surge": factor}))
+    candidates.sort(key=lambda item: (-item[1]["priority"], -item[0], item[1]["sku"]))
+    chosen, families = [], set()
     for _, row in candidates:
-        chosen.setdefault(row["family"], row)
-    return list(chosen.values())[:max(0, min(5, limit))]
+        if row["priority"] or row["family"] not in families:
+            chosen.append(row)
+            families.add(row["family"])
+    return chosen[:max(0, min(5, limit))]
 
 
-def assortment_quote_terms(candidate, envelope, *, inventory, chain, now, previously_committed=0):
+def assortment_quote_terms(candidate, envelope, *, inventory, chain, now, previously_committed=0,
+                           sellable_units=None, diagnostic=None):
     """Check the newly drawn unit and actual total before the kit signs a transfer."""
+    def reject(reason):
+        if diagnostic is not None:
+            diagnostic["reason"] = reason
+
     body = envelope.get("body")
     if envelope.get("status") != 402 or not isinstance(body, dict):
-        return None
+        return reject("missing_quote")
     if inventory.get("round") != 4 or chain.get("from_round") != 4:
-        return None
+        return reject("round_changed")
     stamp, planned_at = envelope.get("observed_at"), candidate.get("observed_at")
     if any(type(value) is not int or not 0 <= now - value <= 180 for value in (stamp, planned_at)):
-        return None
+        return reject("stale_quote_or_plan")
     wallet, fee, network = inventory.get("balance"), chain.get("market_fee_bps"), chain.get("network_fee_credits")
     total, goods = body.get("total"), body.get("goods")
     price = candidate.get("target_price")
+    if type(wallet) is not int or wallet < 0:
+        return reject("wallet_balance_unavailable")
     if any(type(value) is not int or value < 0 for value in
-           (wallet, fee, network, total, goods, price, previously_committed)) or fee > 10000 or network % 2:
-        return None
+           (fee, network, total, goods, price, previously_committed)) or fee > 10000 or network % 2:
+        return reject("invalid_cost_or_fees")
     units = body.get("units")
     if (not isinstance(units, list) or len(units) != candidate.get("quantity")
-            or not all(isinstance(unit, dict) and unit.get("sku") == candidate.get("sku")
-                       and unit.get("grade") in ("A", "B") and type(unit.get("cost")) is int and unit["cost"] > 0
-                       and not (unit.get("expires_at") is not None and (
-                           type(unit["expires_at"]) not in (int, float)
-                           or unit["expires_at"] - now < MIN_RESTOCK_SHELF_SECONDS))
-                       for unit in units)):
-        return None
+            or len(units) != 1 or not isinstance(units[0], dict) or units[0].get("sku") != candidate.get("sku")
+            or type(units[0].get("cost")) is not int or units[0]["cost"] <= 0):
+        return reject("quote_stock_mismatch")
+    unit = units[0]
+    grade, expires = unit.get("grade"), unit.get("expires_at")
+    if grade not in ("A", "B"):
+        return reject("drawn_grade")
+    if expires is not None and (type(expires) not in (int, float) or expires - now < MIN_RESTOCK_SHELF_SECONDS):
+        return reject("short_shelf_life")
     posted = inventory.get("units")
     target = candidate.get("stock_target", 1)
-    if (not isinstance(posted, list) or type(target) is not int or not 1 <= target <= 3
-            or sum(isinstance(unit, dict) and unit.get("sku") == candidate.get("sku") for unit in posted) >= target):
-        return None
-    if len(units) != 1:
-        return None
-    unit = units[0]
-    comparison = candidate.get("comparisons", {}).get(unit["grade"])
+    if not isinstance(posted, list) or type(target) is not int or not 1 <= target <= 3:
+        return reject("stock_target_unverified")
+    held = [row for row in posted if isinstance(row, dict) and row.get("sku") == candidate.get("sku")]
+    grades = candidate.get("request_grades")
+    qualifying = [row for row in held if not grades or row.get("grade") in grades]
+    if grades and sellable_units is not None:
+        unit_ids = {row["unit"] for row in sellable_units}
+        qualifying = [row for row in qualifying if row.get("unit") in unit_ids]
+    if len(held) >= 3 or len(qualifying) >= target:
+        return reject("stock_target_met")
+    comparison = candidate.get("comparisons", {}).get(grade)
     regular = unit.get("list_price")
     if not isinstance(comparison, dict) or type(regular) is not int or not isinstance(unit.get("unit"), str):
-        return None
-    price = min(regular - 1, price, comparison["lowest"] - 1)
-    net = price - price * fee // 10000 - network // 2
-    if not (0 < total and total + previously_committed <= min(50_000, wallet // 100)
-            and unit["cost"] == goods and goods <= total < net and price > 0):
-        return None
+        return reject("no_same_grade_comparable")
+    grade_prices = candidate.get("grade_prices", {})
+    ceiling = candidate.get("request_price_ceiling", {}).get(grade)
+    if candidate.get("priority") and ceiling is None:
+        return reject("no_request_for_grade")
+    # The supplier quote excludes the shop's own chain gas. Reserve a single-transfer fee
+    # allowance using half of the published two-transfer standard.
+    allowance = network // 2
+    landed = total + allowance
+    if not 0 < goods <= total or unit["cost"] != goods:
+        return reject("quote_cost_mismatch")
+    if landed + previously_committed > min(50_000, wallet // 100):
+        return reject("reserve_or_window_cap")
+    basis = Market("4", now, now + 15, now + 180, fee, allowance, wallet, 0, 0)
+    maximum = min(regular - 1, price, ceiling if ceiling is not None else price,
+                  comparison["median"] if grade in grade_prices else comparison["lowest"] - 1)
+    preferred = min(maximum, grade_prices.get(grade, maximum))
+    price = profitable_price(basis, landed, preferred, maximum)
+    if price is None:
+        if diagnostic is not None:
+            diagnostic.update({"grade": grade, "landed": landed, "price_ceiling": maximum})
+        return reject("no_margin_at_market_price")
     until = min(now + 3600, int(unit["expires_at"])) if unit.get("expires_at") else now + 3600
-    return {"sku": unit["sku"], "unit": unit["unit"], "price": price, "total": total,
+    return {"sku": unit["sku"], "unit": unit["unit"], "price": price, "total": total, "landed": landed,
             "comparison": comparison, "regular": regular, "valid_until": until}
 
 
 def register_assortment_arrival(store, envelope, terms, *, inventory, chain, now):
     """Bind the tested sale price only to the actual paid and delivered unit."""
     quote = envelope["body"]["quote"]
-    if store.operation_status(f"supply:{quote}") != "settled" or inventory.get("round") != 4:
+    if (store.operation_status(f"supply:{quote}") != "settled" or not isinstance(inventory, dict)
+            or inventory.get("round") != 4):
         return False
     if not any(row.get("unit") == terms["unit"] and row.get("sku") == terms["sku"]
                and row.get("grade") == terms["comparison"]["grade"] for row in inventory.get("units", [])):
@@ -188,31 +277,71 @@ def register_assortment_arrival(store, envelope, terms, *, inventory, chain, now
     else:
         expires_at = terms["valid_until"]
         costs = {}
-    costs[terms["unit"]] = terms["total"]
+    costs[terms["unit"]] = terms.get("landed", terms["total"])
     market = Market("4", now, now + 15, expires_at, chain["market_fee_bps"],
                     chain["network_fee_credits"] // 2, inventory["balance"], 0, 0)
     return record_campaign_price(
         store, market, now=now, event_ref=f"assortment:{quote}", sku=terms["sku"],
-        regular_price=terms["regular"], price=terms["price"], landed_cost=terms["total"],
+        regular_price=terms["regular"], price=terms["price"], landed_cost=costs[terms["unit"]],
         valid_until=expires_at, unit_ids=list(costs), comparison=terms["comparison"], unit_costs=costs,
     )
 
 
-def fill_open_window(candidates, store, *, shop, window, quote, pay, inventory, chain):
+def reconcile_window_payment(store, operation, shop, window, pay, now):
+    report = {"action": "pending_supply", "operation_id": operation}
+    transfer = store.observation("4", "supply_transfer", operation, now)
+    if not transfer:
+        failure = store.observation("4", "supply_wallet_error", operation, now) or {}
+        return {**report, "reason": "transfer_hash_unknown", "wallet_error": failure.get("type")}
+    envelope = store.observation("4", "supply_quote", operation, now)
+    if (not envelope or transfer.get("shop") != shop
+            or operation != f"supply:{envelope['body']['quote']}"
+            or transfer["confirmation"]["quote"] != envelope["body"]["quote"]):
+        return {**report, "reason": "original_quote_unavailable"}
+    key = f"confirm:{shop}:{window['opens_at']}:{operation}"
+    if not store.claim_work("4", "restock", key, now, 240):
+        return {**report, "reason": "confirmation_already_requested"}
+    # The registered pay adapter reuses this operation's saved confirmation even after quote expiry.
+    result = pay(envelope)
+    if store.operation_status(operation) == "settled":
+        return {"action": "supply_reconciled", "operation_id": operation}
+    return {**report, "reason": "confirmation_not_verified", "status": result.get("status")}
+
+
+def fill_open_window(candidates, store, *, shop, window, quote, pay, inventory, chain, expected_open=None,
+                     reconcile=None, offerable_stock=None):
     """Use the forged tool's verified I/O to execute one bounded restock pass."""
     now = int(time.time())
     start = window()
-    if not _open(start, now):
+    if not _open(start, now, opens=expected_open):
         return {"action": "closed"}
-    if not store.claim_work("4", "restock", f"{shop}:{start['opens_at']}", now, 240):
-        return {"action": "already_started"}
-    if any(row["epoch"] == "4" and row["kind"] == "supply" and row["scope"] == shop
-           for row in store.pending_operations(limit=100)):
-        return {"action": "pending_supply"}
+    pending = store.pending_supply_operation("4", shop)
+    if pending:
+        recovery = reconcile(pending) if reconcile else reconcile_window_payment(store, pending, shop, start, pay, now)
+        if recovery["action"] != "supply_reconciled":
+            return recovery
+        now = int(time.time())
+        if not _open(window(), now, opens=start["opens_at"]):
+            return recovery
+    if callable(candidates):
+        plan = candidates()
+        if not plan.get("ok"):
+            return {"action": "assortment_unavailable", "status": plan.get("status"), "path": plan.get("path"),
+                    "error": plan.get("error")}
+        candidates = plan["candidates"]
+    now = int(time.time())
     fee = chain()
-    if not fee:
+    if not isinstance(fee, dict) or fee.get("from_round") != 4:
         return {"action": "chain_unavailable"}
+    now = int(time.time())
+    if not _open(window(), now, opens=start["opens_at"]):
+        return {"action": "closed"}
+    slot = f"{shop}:{start['opens_at']}"
+    lease = store.claim_work("4", "restock", slot, now, 240)
+    if not lease:
+        return {"action": "already_started"}
     committed, arrivals, checked = 0, [], []
+    interrupted = None
     for candidate in candidates[:5]:
         if not _open(window(), int(time.time()), opens=start["opens_at"]):
             break
@@ -226,29 +355,51 @@ def fill_open_window(candidates, store, *, shop, window, quote, pay, inventory, 
             if not _open(window(), int(time.time()), opens=start["opens_at"]):
                 break
             result = quote(sku, candidate["quantity"])
-        if result.get("status") != 402:
+        status = result.get("status")
+        if status != 402:
             checked.append({"sku": sku, "action": "quote_unavailable"})
-            if result.get("status") == 429:
+            if status is None or status >= 500:
+                interrupted = "quote_service_unavailable"
+                break
+            if status == 429:
                 break
             continue
-        terms = assortment_quote_terms(candidate, result, inventory=inventory(), chain=fee,
-                                       now=int(time.time()), previously_committed=committed)
+        current_inventory = inventory()
+        if not isinstance(current_inventory, dict):
+            interrupted = "inventory_unavailable"
+            break
+        at = int(time.time())
+        sellable = offerable_stock(current_inventory, fee, at, {sku}) if offerable_stock and candidate.get("request_grades") else None
+        if not _open(window(), int(time.time()), opens=start["opens_at"]):
+            break
+        diagnostic = {}
+        terms = assortment_quote_terms(candidate, result, inventory=current_inventory, chain=fee,
+                                       now=int(time.time()), previously_committed=committed,
+                                       sellable_units=sellable, diagnostic=diagnostic)
         if terms is None:
-            checked.append({"sku": sku, "action": "quote_rejected"})
+            checked.append({"sku": sku, "action": "quote_rejected", **diagnostic})
             continue
         paid = pay(result)
         if not paid.get("ok"):
-            return {"action": "payment_not_confirmed", "arrivals": arrivals, "checked": checked,
-                    "sku": sku, "status": paid.get("status"), "error": paid.get("error")}
-        committed += terms["total"]
+            detail = paid.get("result") or {}
+            operation = f"supply:{result['body']['quote']}" if result["body"].get("quote") else None
+            return {"action": detail.get("action", "payment_not_confirmed"), "arrivals": arrivals,
+                    "checked": checked, "sku": sku, "status": paid.get("status"), "error": paid.get("error"),
+                    "operation_id": operation, "wallet_error": detail.get("wallet_error")}
+        committed += terms.get("landed", terms["total"])
         registered = register_assortment_arrival(store, result, terms, inventory=inventory(),
                                                 chain=fee, now=int(time.time()))
         arrivals.append({"sku": sku, "name": candidate["name"], "grade": terms["comparison"]["grade"],
                          "price": terms["price"] if registered else None, "cost": terms["total"]})
+    if interrupted and not arrivals:
+        store.finish_work("4", "restock", slot, lease, int(time.time()))
+        return {"action": interrupted, "arrivals": arrivals, "checked": checked}
     return {"action": "checked", "arrivals": arrivals, "checked": checked, "committed": committed}
 
 
 def _open(window, now, *, opens=None):
+    if not isinstance(window, dict):
+        return False
     if window.get("round") != 4 or window.get("open") is not True:
         return False
     stamp, start, close = (window.get(key) for key in ("now", "opens_at", "closes_at"))

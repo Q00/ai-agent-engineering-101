@@ -2,10 +2,38 @@ import unittest
 from unittest.mock import Mock, patch
 
 from promotion_watch import restock_prompt
-from shop.assortment import assortment_plan, assortment_quote_terms, fill_open_window
+from shop.assortment import assortment_plan, assortment_quote_terms, fill_open_window, register_assortment_arrival
+from shop.opportunity import InquirySignal
 
 
 class AssortmentTests(unittest.TestCase):
+    def test_exact_buyer_request_can_prioritize_a_sku_with_older_comparables(self):
+        sku = "Gab7c8b3d"
+        catalog = [{"sku": sku, "name": "한계란 유정란 20구", "kind": "food", "list_price": 9000}]
+        shops = [{"name": n, "url": f"https://{n}.invalid", "stock": {}} for n in ("own", "east", "west")]
+        ledger = [{"seq": i, "ts": 1500, "round": 4, "kind": "settle",
+                   "data": {"sku": sku, "shop": n, "grade": "B", "amount": 7000}}
+                  for i, n in enumerate(("east", "west", "east"), 1)]
+        signal = InquirySignal("case", "4", sku, 1, 6200, 7200, 7000, 7200)
+        params = dict(catalog=catalog, shops=shops, ledger=ledger, posts=[], own_shop="own", now=7001)
+        self.assertEqual(assortment_plan(**params), [])
+        choice, = assortment_plan(**params, inquiries=[signal])
+        self.assertEqual(choice["request_price_ceiling"], {"B": 6200})
+        self.assertEqual(choice["direct_requests"], 1)
+        self.assertEqual(assortment_plan(**dict(params, now=7200), inquiries=[signal]), [])
+
+    def test_surge_reorders_comparable_candidates_before_requesting_a_quote(self):
+        skus = ("G00000001", "G00000002")
+        catalog = [{"sku": sku, "name": name, "kind": "food", "list_price": 9000}
+                   for sku, name in zip(skus, ("유정란 계란 20구", "연두부 300g"))]
+        shops = [{"name": name, "url": f"https://{name}.invalid", "stock": {}} for name in ("own", "east", "west")]
+        ledger = [{"seq": 10 * idx + i, "ts": 995, "round": 4, "kind": "settle",
+                   "data": {"sku": sku, "shop": shop, "grade": "B", "amount": 7000}}
+                  for idx, sku in enumerate(skus, 1)
+                  for i, shop in enumerate(("east", "west", "east"), 1)]
+        args = dict(catalog=catalog, shops=shops, ledger=ledger, posts=[], own_shop="own", now=1000)
+        self.assertEqual(assortment_plan(**args)[0]["sku"], skus[0])
+        self.assertEqual(assortment_plan(**args, surge=[{"sku": skus[0], "factor": 1.5}])[0]["sku"], skus[1])
     def test_cost_and_grade_are_checked_on_the_drawn_quote(self):
         candidate = {"sku": "G000a", "quantity": 1, "observed_at": 1000, "target_price": 3500,
                      "comparisons": {"B": {"grade": "B", "lowest": 3301, "sample": 3, "sellers": 2}}}
@@ -25,6 +53,30 @@ class AssortmentTests(unittest.TestCase):
         self.assertIsNone(assortment_quote_terms(candidate, dict(quote, body=dict(body, total=4000)), **calc))
         self.assertIsNone(assortment_quote_terms(candidate, dict(quote, body=dict(body, units=[dict(unit, grade="C")])), **calc))
         self.assertIsNone(assortment_quote_terms(candidate, dict(quote, body=dict(body, units=[dict(unit, expires_at=8000)])), **calc))
+
+    def test_raise_initial_price_only_inside_the_grade_median_and_log_margin_rejections(self):
+        candidate = {"sku": "G000a", "quantity": 1, "observed_at": 1000, "target_price": 3500,
+                     "grade_prices": {"B": 3325},
+                     "comparisons": {"B": {"grade": "B", "lowest": 3000, "median": 3500, "sample": 3, "sellers": 2}}}
+        unit = {"sku": "G000a", "unit": "unit-a", "grade": "B", "list_price": 5500, "cost": 2850, "expires_at": 24000}
+        quote = {"status": 402, "observed_at": 1010, "body": {"total": 2950, "goods": 2850, "units": [unit]}}
+        order = {"inventory": {"round": 4, "balance": 4_000_000, "units": []}, "now": 1020,
+                 "chain": {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420}}
+        terms = assortment_quote_terms(candidate, quote, **order)
+        self.assertGreater(terms["price"], candidate["grade_prices"]["B"])
+        self.assertLessEqual(terms["price"], candidate["comparisons"]["B"]["median"])
+        store = Mock()
+        store.operation_status.return_value = "settled"
+        store.memory.return_value = []
+        store.observe.return_value = True
+        self.assertTrue(register_assortment_arrival(
+            store, {"body": {"quote": "proof"}}, terms, **dict(order, inventory=dict(order["inventory"], units=[unit]))
+        ))
+        self.assertEqual(store.observe.call_args.args[-1]["price"], terms["price"])
+        failure = {}
+        self.assertIsNone(assortment_quote_terms(candidate, dict(quote, body=dict(quote["body"], total=3300)),
+                                                  diagnostic=failure, **order))
+        self.assertEqual(failure["reason"], "no_margin_at_market_price")
 
     def test_assortment_uses_distinct_household_needs_and_excludes_held_stock(self):
         names = {"G000a": "유정란 계란", "G000b": "특란 계란", "G000c": "총각김치", "G000d": "콩나물"}
@@ -62,7 +114,7 @@ class AssortmentTests(unittest.TestCase):
     def test_window_fill_stops_after_uncertain_payment(self):
         window = {"round": 4, "now": 1010, "opens_at": 1000, "closes_at": 1180, "open": True}
         store = Mock()
-        store.pending_operations.return_value = []
+        store.pending_supply_operation.return_value = None
         quote = Mock(return_value={"status": 402, "body": {}})
         pay = Mock(return_value={"ok": False, "status": 503})
         callbacks = {"shop": "fixture", "window": lambda: window, "quote": quote, "pay": pay,
@@ -74,3 +126,46 @@ class AssortmentTests(unittest.TestCase):
         self.assertEqual(result["action"], "payment_not_confirmed")
         quote.assert_called_once_with("G1", 1)
         pay.assert_called_once()
+        store.finish_work.assert_not_called()
+
+    def test_transient_quote_read_failure_releases_the_window_before_any_payment(self):
+        window = {"round": 4, "now": 1010, "opens_at": 1000, "closes_at": 1180, "open": True}
+        store = Mock()
+        store.pending_supply_operation.return_value = None
+        store.claim_work.return_value = "owner"
+        payment = Mock()
+        with patch("shop.assortment.time.time", return_value=1010):
+            result = fill_open_window([{"sku": "G1", "quantity": 1}], store, shop="fixture",
+                                      window=lambda: window, quote=lambda *_: {"status": 503},
+                                      pay=payment, inventory=Mock(), chain=lambda: {"from_round": 4})
+        self.assertEqual(result["action"], "quote_service_unavailable")
+        store.finish_work.assert_called_once_with("4", "restock", "fixture:1000", "owner", 1010)
+        payment.assert_not_called()
+
+    def test_reconciled_supply_can_retry_the_same_open_window(self):
+        window = {"round": 4, "now": 1010, "opens_at": 1000, "closes_at": 1180, "open": True}
+        store = Mock()
+        store.pending_supply_operation.side_effect = ["supply:unknown", None]
+        store.observation.return_value = None
+        quote = Mock(return_value={"status": 404})
+        callbacks = {"shop": "fixture", "window": lambda: window, "quote": quote, "pay": Mock(),
+                     "inventory": lambda: {}, "chain": lambda: {"from_round": 4}}
+        with patch("shop.assortment.time.time", return_value=1010):
+            blocked = fill_open_window([], store, **callbacks)
+            self.assertEqual((blocked["action"], blocked["operation_id"], blocked["reason"]),
+                             ("pending_supply", "supply:unknown", "transfer_hash_unknown"))
+            store.claim_work.assert_not_called()
+            result = fill_open_window([{"sku": "G1", "quantity": 1}], store, **callbacks)
+        self.assertEqual(result["checked"], [{"sku": "G1", "action": "quote_unavailable"}])
+        store.claim_work.assert_called_once()
+
+    def test_old_dispatch_does_not_plan_or_quote_in_a_new_window(self):
+        window = {"round": 4, "now": 2010, "opens_at": 2000, "closes_at": 2180, "open": True}
+        store, plan, quote = Mock(), Mock(), Mock()
+        with patch("shop.assortment.time.time", return_value=2010):
+            self.assertEqual(fill_open_window(plan, store, shop="fixture", expected_open=1000,
+                                              window=lambda: window, quote=quote, pay=Mock(),
+                                              inventory=Mock(), chain=Mock()), {"action": "closed"})
+        plan.assert_not_called()
+        quote.assert_not_called()
+        store.claim_work.assert_not_called()

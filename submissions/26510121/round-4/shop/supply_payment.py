@@ -12,6 +12,12 @@ from .store import Conflict
 
 ADDRESS = re.compile(r"0x[0-9a-fA-F]{40}")
 TX_HASH = re.compile(r"0x[0-9a-fA-F]{64}")
+SIGNER_DENIAL = re.compile(
+    r"PermissionError: (?:no wallet capability for this call|permission\.wallet does not include 'pay'|"
+    r"permission\.identity does not include 'shop'|[0-9]+ wei is above permission\.pay_limit \([0-9]+ credits\))"
+)
+RECEIPT_TIMEOUT = re.compile(r"TimeoutError: transfer (0x[0-9a-fA-F]{64}) has no receipt after [0-9]+ s")
+FAILED_RECEIPT = re.compile(r"RuntimeError: transfer 0x[0-9a-fA-F]{64} failed on chain")
 
 
 @dataclass(frozen=True)
@@ -67,12 +73,50 @@ def begin_supply_transfer(store, body, *, shop, now, pay, **checks):
     deadline = checks["observed_at"] + body["expires_in"]
     store.expire_unsigned(now)
     state = store.open_operation(op_id, "4", "supply", shop, quote_id, deadline, now)
-    if state != "reserved" or not store.pending(op_id, now):
+    if state != "reserved":
         return {"action": "reconcile", "operation_id": op_id}
-    confirmation = transfer.confirmation(pay(transfer.to, transfer.wei, transfer.digest))
+    envelope = {"status": 402, "observed_at": checks["observed_at"], "body": body}
+    store.observe("4", "supply_quote", op_id, checks["observed_at"], now, envelope)
+    if not store.pending(op_id, now):
+        return {"action": "reconcile", "operation_id": op_id}
+    try:
+        tx_hash = pay(transfer.to, transfer.wei, transfer.digest)
+    except PermissionError as error:
+        # The kit wraps every signer exception in PermissionError, including failures after broadcast.
+        message = str(error)
+        if SIGNER_DENIAL.fullmatch(message) or message == "permission.wallet is empty: this tool may not use the wallet":
+            store.release(op_id, remote_terminal=True)
+            return {"action": "wallet_refused_before_send", "operation_id": op_id}
+        if FAILED_RECEIPT.fullmatch(message):
+            store.release(op_id, remote_terminal=True)
+            return {"action": "wallet_transfer_failed", "operation_id": op_id}
+        timeout = RECEIPT_TIMEOUT.fullmatch(message)
+        if not timeout:
+            error_type = re.match(r"([A-Za-z]+Error): ", message)
+            cause = error_type[1] if error_type else "PermissionError"
+            store.observe("4", "supply_wallet_error", op_id, now, now, {"type": cause})
+            return {"action": "transfer_hash_unknown", "operation_id": op_id, "wallet_error": cause}
+        tx_hash = timeout[1]
+        action = "await_receipt"
+    else:
+        action = "confirm"
+    confirmation = transfer.confirmation(tx_hash)
     store.observe("4", "supply_transfer", op_id, now, now,
                   {"shop": shop, "total": body["total"], "confirmation": confirmation})
-    return {"action": "confirm", "operation_id": op_id, "confirmation": confirmation}
+    return {"action": action, "operation_id": op_id, "confirmation": confirmation}
+
+
+def resume_supply(store, operation, shop, now):
+    """Use only the locally recorded confirmation for this shop and operation."""
+    saved = store.observation("4", "supply_transfer", operation, now)
+    if not saved or saved["shop"] != shop:
+        return None
+    confirmation = saved["confirmation"]
+    if (not isinstance(confirmation, dict) or set(confirmation) != {"quote", "tx_hash"}
+            or operation != f"supply:{confirmation['quote']}"
+            or not isinstance(confirmation["tx_hash"], str) or not TX_HASH.fullmatch(confirmation["tx_hash"])):
+        return None
+    return confirmation
 
 
 def record_supply_delivery(store, *, operation_id, shop, tx_hash, total, verified_at):
