@@ -111,10 +111,13 @@ def negotiate(url, goal=GOAL, user=USER, say=print):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--shop-url", help="the seller's A2A endpoint (default: looked up on the market's shop list)")
+    ap.add_argument("--want", default=GOAL["want"], help="what the user wants, in the customer's words")
+    ap.add_argument("--target", type=int, default=GOAL["target"], help="the price the user's agent asks for when the first offer is higher")
+    ap.add_argument("--budget", type=int, default=GOAL["budget"], help="the most the user's agent will accept")
     a = ap.parse_args()
     url = a.shop_url or shop_url()
     print(f"[negotiation] {time.strftime('%Y-%m-%d %H:%M:%S %Z')} seller endpoint {url}")
-    out = negotiate(url)
+    out = negotiate(url, {"want": a.want, "target": a.target, "budget": a.budget})
     path = Path(__file__).resolve().parent / "logs" / f"negotiation-{time.strftime('%m%d-%H%M%S')}.json"
     path.parent.mkdir(exist_ok=True)
     path.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

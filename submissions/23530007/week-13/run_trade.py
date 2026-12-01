@@ -2,6 +2,7 @@
 
     python run_trade.py                    the newest saved negotiation -> contract -> routing -> settlement -> record
     python run_trade.py --live             negotiate now with the seller agent first (user_agent.py), then the same
+                                           (--want 사과 --target 5800 --budget 7000 sets what the user's agent asks for)
     python run_trade.py --refund last      refund the last settled contract (or --refund <contract_id>)
     python run_trade.py --status           every contract's state and the three balances
 
@@ -170,6 +171,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--live", action="store_true")
     ap.add_argument("--shop-url")
+    ap.add_argument("--want", default=user_agent.GOAL["want"])
+    ap.add_argument("--target", type=int, default=user_agent.GOAL["target"])
+    ap.add_argument("--budget", type=int, default=user_agent.GOAL["budget"])
     ap.add_argument("--negotiation")
     ap.add_argument("--mandate", default=str(HERE / "mandate.json"))
     ap.add_argument("--record", default=str(HERE / "logs" / "trade-record.jsonl"))
@@ -187,7 +191,7 @@ def main():
         if a.live:
             url = a.shop_url or user_agent.shop_url()
             say("1 negotiation", f"live with the seller agent at {url}")
-            nego = user_agent.negotiate(url)
+            nego = user_agent.negotiate(url, {"want": a.want, "target": a.target, "budget": a.budget})
             path = HERE / "logs" / f"negotiation-{time.strftime('%m%d-%H%M%S')}.json"
             path.write_text(json.dumps(nego, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         else:
