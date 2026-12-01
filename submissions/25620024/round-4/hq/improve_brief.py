@@ -48,19 +48,23 @@ def measure(root, t0, t1):
     return m
 
 
-def top_unplanned(skus, plan, top=10):
+def top_unplanned(skus, plan, top=10, shallow=()):
     """The market's best sellers over six hours (product dictionary sold_6h) that have no line in our buy plan: name, count, the
-    plan's own reason. A SKU on no_buy is the owner's choice and is left out (it says so in skipped anyway)."""
+    plan's own reason. A SKU on no_buy is the owner's choice and is left out (it says so in skipped anyway). 12-01 10:35 (tiers):
+    so are SKUs outside the focus list and the C tier (shallow), where an empty shelf is the strategy; the board's
+    top10_no_sale line still names the market's best sellers we sold none of."""
     lines = {i.get("sku") for i in plan.get("items") or []}
     best = sorted(((int(v.get("sold_6h") or 0), k) for k, v in skus.items() if v.get("kind") == "food"), reverse=True)[:top]
     sk = plan.get("skipped") or {}
     return [{"sku": k, "name": str(skus[k].get("name") or k)[:14], "sold_6h": n, "why": str(sk.get(k) or "계획에 없음")[:60]}
-            for n, k in best if n and k not in lines and "no_buy" not in str(sk.get(k))]
+            for n, k in best if n and k not in lines and "no_buy" not in str(sk.get(k)) and "not a focus SKU" not in str(sk.get(k)) and k not in shallow]
 
 
 assert top_unplanned({"G1": {"kind": "food", "sold_6h": 106, "name": "새청무 쌀 5kg"}, "G2": {"kind": "food", "sold_6h": 50, "name": "계란"}},
                      {"items": [{"sku": "G2"}], "skipped": {"G1": "boost off: past its hours"}}) == [
     {"sku": "G1", "name": "새청무 쌀 5kg", "sold_6h": 106, "why": "boost off: past its hours"}]
+assert top_unplanned({"G3": {"kind": "food", "sold_6h": 21, "name": "부추"}, "G4": {"kind": "food", "sold_6h": 25, "name": "고등어"}},
+                     {"items": [], "skipped": {"G3": "부추: not a focus SKU: the shelf is sold", "G4": "focus: over this window's limit"}}, shallow={"G4"}) == []
 
 
 def board(root, now=None):
@@ -88,7 +92,8 @@ def board(root, now=None):
     try:
         plan = json.loads((root / "data" / "buy_plan.json").read_text(encoding="utf-8"))
         pd_ = json.loads((root / "data" / "product_dict.json").read_text(encoding="utf-8")).get("skus") or {}
-        cur["top_unplanned"] = top_unplanned(pd_, plan)
+        pol0 = json.loads((root / "policy.json").read_text(encoding="utf-8")).get("stock") or {}
+        cur["top_unplanned"] = top_unplanned(pd_, plan, shallow=set((((pol0.get("tiers") or {}).get("C")) or {}).get("skus", [])))
         if cur["top_unplanned"]:
             problems.append((96, "top_unplanned", "시장 상위인데 계획 줄 0: " + "; ".join(f'{x["name"]}(시장 6시간 {x["sold_6h"]}건): {x["why"]}' for x in cur["top_unplanned"][:3])))
         pol = json.loads((root / "policy.json").read_text(encoding="utf-8")).get("stock") or {}
