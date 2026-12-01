@@ -411,9 +411,19 @@ def app(root, mind, toolbox, Event, name="agent", key=None):
         if isinstance(profiles, dict):
             for cname, info in profiles.items():
                 if isinstance(info, dict):
-                    visits = int(info.get("purchases") or info.get("visits") or 0)
-                    top_regulars.append({"name": cname, "visits": visits,
-                                         "prefs": info.get("prefs") or info.get("skus") or []})
+                    raw_p = info.get("purchases")
+                    if isinstance(raw_p, list):
+                        visits = len(raw_p)
+                        prefs = list(dict.fromkeys(str(x) for x in raw_p if x))[:5]
+                    else:
+                        try:
+                            visits = int(raw_p or info.get("visits") or 0)
+                        except (TypeError, ValueError):
+                            visits = 0
+                        prefs = info.get("prefs") or info.get("skus") or []
+                        if isinstance(prefs, dict):
+                            prefs = list(prefs.keys())[:5]
+                    top_regulars.append({"name": cname, "visits": visits, "prefs": prefs})
             top_regulars.sort(key=lambda x: -x["visits"])
         return JSONResponse({
             "owner_policy": read_json("owner_policy.json", []),
