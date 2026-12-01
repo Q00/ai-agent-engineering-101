@@ -31,7 +31,7 @@ def price_review(root, data, now, config):
     from strategy.runtime import inventory_seller_terms
     changed=[];cfg_hash=revision(config)
     # Do not allow cached reviews to feed back into their own baseline.
-    baseline=dict(data,sale_price_reviews={})
+    baseline=dict(data,sale_price_reviews={},market_prices={})
     for unit in data['units']:
         old=book.get(unit['id'],{})
         same=(old.get('sku')==unit['sku'] and old.get('grade')==unit['grade']
@@ -86,6 +86,23 @@ def premium_price(config, data, raw, unit, now):
 
 
 def reviewed_terms(unit, data, terms, config, now):
+    """The ordinary reviewed price, then the market analyst's fresh advice on top of it.
+
+    Advice never applies to clearance stock, never goes under the unit's cost floor and never above list price.
+    """
+    terms=ordinary_terms(unit,data,terms,config,now)
+    row=(data.get('market_prices') or {}).get(unit['id'])
+    if 'clearance' in terms or not isinstance(row,dict):return terms
+    at,until,price=row.get('at'),row.get('expires'),row.get('price')
+    if (row.get('sku')!=unit['sku'] or row.get('grade')!=unit['grade'] or type(price)!=int or price<=0
+            or type(at) not in (int,float) or type(until) not in (int,float) or not at<=now<until):return terms
+    floor=terms['price_floor'];listing=data.get('catalog',{}).get(unit['sku'],{}).get('list_price')
+    price=max(floor,min(price,listing) if type(listing)==int and listing>0 else floor)
+    return dict(terms,opening_price=price,market_price={'at':at,'reason':str(row.get('reason',''))[:300],
+                                                        'ordinary_price':terms.get('opening_price',floor)})
+
+
+def ordinary_terms(unit, data, terms, config, now):
     """Quote consumers share one review; current cost/quality floors always win."""
     if config.get('price_review',{}).get('enabled') is not True or 'clearance' in terms:return terms
     row=data.get('sale_price_reviews',{}).get(unit['id'],{})

@@ -40,7 +40,7 @@ class PreviewDebugger:
 def unit(n, sku, name, grade, cost, price, kind, supplied, expires, available=True):
     return {'id':f'fixture-unit-{n}','sku':'fixture-'+sku,'name':name,'grade':grade,'cost':cost,'available':available,'kind':kind,
             'supplied_at':supplied-742,'expires_at':None if expires is None else expires-742,
-            'pricing':{'opening_price':price,'price_floor':price}}
+            'pricing':dict({'opening_price':price,'price_floor':price},**({'market_price':{'ordinary_price':price}} if n==1 else {}))}
 
 
 def fixture_journal(now):
@@ -77,6 +77,11 @@ def preview_snapshot(root, mind):
         replies=[{'at':now-40,'text':'고구마스틱 B등급 2,580크레딧에 2개 있습니다. (예시)','state':'completed'}],
         flow={'last':{'tool':'shop_evidence','at':now-200}},
         journal=fixture_journal(now),
+        market_analyst={'at':now-120,'next_at':now+480,'note':'쌀은 상단 가격이 세 번 넘게 정산돼 올렸습니다. (예시)',
+            'prices':[{'unit_id':'fixture-unit-1','name':'쌀 2kg · 화면 예시','grade':'C','before':6362,'price':7900,
+                       'reason':'같은 등급이 최근 7,900에 세 번 팔렸습니다. (예시)','at':now-120}],
+            'advice':[{'sku':'fixture-tofu','name':'두부 · 화면 예시','reason':'4,200에 팔리고 도매는 2,500입니다. 파는 가게가 4곳뿐입니다. (예시)',
+                       'expected_sale_price':4200,'min_grade':'B','at':now-120}]},
         plan={'valid':True,'at':now-500,'next_at':now+3100,'expires':now+6700,'budget':41980,'baseline_spent':8020,
               'targets':[{'sku':'fixture-eggs','name':'달걀 10구 · 화면 예시','kind':'food','list_price':7900,'qty':1,'max_total_credits':4500,
                           'pricing':{'expected_sale_price':5600},'basis':'customers','backers':{'town':0,'customer':2,'forum':1},
@@ -90,13 +95,17 @@ def preview_snapshot(root, mind):
                           'reason':'주민 두 명이 채소가 떨어졌다고 했고 다른 가게 한 곳만 1개를 갖고 있습니다. (예시)',
                           'sources':[{'id':'town:a','origin':'town','excerpt':'집에서 챙겨 먹을 샐러드 채소가 한참 떨어져 있네요.'},
                                      {'id':'town:b','origin':'town','excerpt':'두부랑 채소가 다 떨어져 가니 장은 봐야겠네.'}]},
+                         {'sku':'fixture-tofu','name':'두부 · 화면 예시','kind':'food','list_price':6000,'qty':1,'max_total_credits':3360,
+                          'pricing':{'expected_sale_price':4200},'basis':'market','market_pick':True,'backers':{'town':0,'customer':0,'forum':0,'market':1},
+                          'other_shops':{'units':8,'shops':4},'reason':'4,200에 팔리고 도매는 2,500입니다. 파는 가게가 4곳뿐입니다. (예시)',
+                          'sources':[{'id':'market:fixture-tofu','origin':'market','excerpt':'4,200에 팔리고 도매는 2,500입니다. 파는 가게가 4곳뿐입니다. (예시)'}]},
                          {'sku':'fixture-rice','name':'쌀 5kg · 화면 예시','kind':'food','list_price':20900,'qty':1,'max_total_credits':9321,
                           'pricing':{'expected_sale_price':11000},'basis':'sales','backers':{'town':0,'customer':1,'forum':2},
                           'other_shops':{'units':178,'shops':29},'reason':'B등급 거래가 잦은 생필품입니다. 많은 가게가 팔아서 싸게 나올 때만 삽니다. (예시)',
                           'sources':[{'id':'forum:2','origin':'forum','excerpt':'오늘 쌀 5kg을 11,500크레딧에 샀어요.'},
                                      {'id':'forum:3','origin':'forum','excerpt':'쌀 5kg 12,100크레딧, 결제서도 맞았습니다.'},
                                      {'id':'fixture-inquiry-3','origin':'customer','excerpt':'쌀 5kg 재고 있나요?'}]}],
-              'remaining_targets':[{'sku':'fixture-eggs'},{'sku':'fixture-salad'}]},
+              'remaining_targets':[{'sku':'fixture-eggs'},{'sku':'fixture-salad'},{'sku':'fixture-tofu'}]},
         marketing={'posts':[{'sku':'fixture-snack','status':'posted','post_id':123,'at':now-180}]},
         activity=[{'role':'analyst','action':'analyst_cycle','thought':'반복 문의 품목을 소량 후보로 선택했습니다. (예시)','ts':now-500},
                   {'role':'inventory','action':'shop_supply_quote','thought':'손님 문의가 반복된 쌀의 견적만 받습니다. (예시)','ts':now-1300},
@@ -105,7 +114,7 @@ def preview_snapshot(root, mind):
                   {'role':'shop','action':'reply','thought':'재고에 있는 고구마스틱의 등급과 가격을 안내합니다. (예시)','ts':now-40}],
         debugger_enabled=True)
     for role in data['roles']:
-        role.update(connected=True,model='Claude Opus' if role['role'] in ('analyst','debugger') else '교수님 Terra')
+        role.update(connected=True,model='Claude Opus' if role['role'] in ('analyst','debugger','market') else '교수님 Terra')
     return data
 
 

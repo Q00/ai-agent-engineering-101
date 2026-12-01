@@ -6,7 +6,7 @@ from pathlib import Path
 from local_support import load_kit
 from strategy.reactive import read, save, requests, catalog_candidates
 from strategy.buy_plan import (REVISION, pricing_context, price_targets, normalize_sources, validate, INTERVAL, TTL, MAX_BUDGET,
-    annotate_scarcity, scarce_candidates)
+    annotate_scarcity, scarce_candidates, market_pick)
 
 kit=load_kit()
 
@@ -153,7 +153,14 @@ class AnalystMind(kit.Mind):
         move=json.loads(self.model.complete([{'role':'system','content':kit.WORLD+'\n'+RESPONSE_FORMAT},
             {'role':'user','content':prompt}],timeout=180))
         if move.get('action')!='write_note': return {'status':'model_held'}
-        targets=price_targets(annotate_scarcity(normalize_sources(move.get('args',{}).get('targets'),inputs),inputs,town),inputs,costs);validate(targets,inputs,budget)
+        proposed=normalize_sources(move.get('args',{}).get('targets'),inputs)
+        for target in proposed: target.pop('market_pick',None)   # only the harness adds the market analyst's pick
+        targets=price_targets(annotate_scarcity(proposed,inputs,town),inputs,costs);validate(targets,inputs,budget)
+        # The market analyst's candidate sits beside the strategist's eight, not among them.
+        from market_agent import advice as market_advice
+        pick,row=market_pick(market_advice(self.root,time.time()),targets,inputs,costs,budget,'market-analyst')
+        if pick:
+            inputs=inputs+[row];targets=targets+[pick];validate(targets,inputs,budget)
         at=time.time()
         plan={'schema':2,'pricing_context':costs,'id':uuid.uuid4().hex,'at':at,'expires':at+TTL,'budget':budget,
               'baseline_spent':spent,'baseline_purchases':list(purchases),'targets':targets,'inputs':inputs}

@@ -38,6 +38,7 @@
     <symbol id="i-house" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 10.5V20h13v-9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 20v-5h4v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
     <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5.5h16v10.5H10.5L6 19.5V16H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 9.5h8M8 12.5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
     <symbol id="i-board" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 9h8M8 12.5h8M8 16h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 19.5h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M5 15l4.5-5 3.5 3 6-7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19" cy="5.5" r="1.8" fill="currentColor"/></symbol>
     <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3.5h12v17l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5-2 1.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8.5h6M9 12h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
     <symbol id="i-basket" viewBox="0 0 64 64"><path d="M18 28c0-10 6-17 14-17s14 7 14 17" fill="none" stroke="#a67847" stroke-width="3"/><circle cx="25" cy="25" r="7" fill="#d8643a"/><circle cx="39" cy="24" r="7" fill="#7da35f"/><path d="M8 28h48l-5 22c-1 3-3 5-6 5H19c-3 0-5-2-6-5z" fill="#e6c392" stroke="#a67847" stroke-width="2" stroke-linejoin="round"/><path d="M20 35v13M32 35v13M44 35v13" stroke="#a67847" stroke-width="2" stroke-linecap="round"/></symbol>
   </svg>
@@ -90,14 +91,15 @@
         <div id="ops-alerts" role="status"></div>
         <div id="metrics" class="metrics"></div>
         <div class="ops-grid"><section class="panel ops-card"><div class="section-heading"><h2>보유 재고</h2><span class="tag">관측된 수량</span></div><div id="inventory-list"></div></section><section class="panel ops-card"><h2>지금 운영 판단</h2><div id="workflow-view"></div></section></div>
-        <section class="panel ops-card"><div class="section-heading"><h2>다섯 에이전트</h2><span class="tag">매니저는 요청 시 실행</span></div><div id="role-list" class="role-grid"></div></section>
+        <section class="panel ops-card"><div class="section-heading"><h2>여섯 에이전트</h2><span class="tag">매니저는 요청 시 실행</span></div><div id="role-list" class="role-grid"></div></section>
         <section class="panel ops-card"><h2>예약과 결제 확인</h2><div id="reservation-list"></div></section>
       </section>
       <section id="strategy" class="ops-tab" hidden>
-        <div class="ops-heading"><div><span class="eyebrow">PURCHASE STRATEGY</span><h1>무엇을, 왜 살까?</h1><p>전략가(Opus)가 마을 주민의 필요, 손님 문의, 포럼 거래 글을 모아 만든 매입 계획입니다.</p></div><span class="tag">1시간마다 분석</span></div>
+        <div class="ops-heading"><div><span class="eyebrow">PURCHASE STRATEGY</span><h1>무엇을, 왜 살까?</h1><p>전략가(Opus)가 마을 주민의 필요, 손님 문의, 포럼 거래 글을 모아 8개까지 고르고, 시장분석가가 1개를 더합니다.</p></div><span class="tag">1시간마다 분석</span></div>
         <div id="plan-status" class="notice"></div>
-        <ul class="plan-legend" aria-label="후보를 고른 근거의 종류"><li><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-house"/></svg><span><b>주민 수요</b> 마을 주민이 집에 떨어졌다고 한 것</span></li><li><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chat"/></svg><span><b>손님 문의</b> 우리 가게에 직접 물어본 것</span></li><li><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-receipt"/></svg><span><b>거래 기록</b> 포럼 후기와 최근 판매</span></li></ul>
+        <ul class="plan-legend" aria-label="후보를 고른 근거의 종류"><li><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-house"/></svg><span><b>주민 수요</b> 마을 주민이 집에 떨어졌다고 한 것</span></li><li><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chat"/></svg><span><b>손님 문의</b> 우리 가게에 직접 물어본 것</span></li><li><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-board"/></svg><span><b>포럼 글</b> 포럼 후기와 최근 판매</span></li><li><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chart"/></svg><span><b>시장분석가</b> 시장 빈틈을 보고 고른 것 (8개와 별도)</span></li></ul>
         <div id="plan-list" class="plan-grid"></div>
+        <section class="panel ops-card"><div class="section-heading"><h2>시장분석가의 가격 조정</h2><span class="tag">10분마다 분석</span></div><div id="market-view"></div><p class="muted">시장분석가는 제안만 합니다. 가격은 원가 하한과 정가 사이에서만 적용되고, 25분 동안 새 제안이 없으면 평소 규칙의 가격으로 돌아갑니다.</p></section>
         <section class="panel ops-card"><h2>매입 예산과 실행 조건</h2><div id="budget-view"></div><p class="muted">계획은 매입 지시의 범위입니다. 실제 매입은 재고 담당이 매입 창·가격·등급·잔액·결제 기록을 다시 검사한 뒤 실행합니다.</p></section>
       </section>
       <section id="timeline" class="ops-tab" hidden>

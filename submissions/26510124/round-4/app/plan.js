@@ -9,8 +9,9 @@
   const BASIS = {
     scarce: ['i-house', '주민 수요', '찾는 주민은 있는데 파는 가게가 적어서, 시험 삼아 1개 삽니다.'],
     customers: ['i-chat', '손님 문의', '우리 가게에 직접 물어본 손님이 여럿입니다.'],
-    sales: ['i-receipt', '거래 기록', '포럼의 구매 후기와 최근 판매 기록을 보고 삽니다.']};
-  const ORIGIN = {town: ['i-house', '마을 주민'], customer: ['i-chat', '손님 문의'], forum: ['i-board', '포럼 글']};
+    sales: ['i-board', '포럼 글', '포럼의 구매 후기와 찾는 글, 최근 판매 기록을 보고 삽니다.'],
+    market: ['i-chart', '시장분석가', '시장분석가가 팔리는 값과 도매가의 차이, 파는 가게 수를 보고 고른 상품입니다. 전략가의 8개와 별도입니다.']};
+  const ORIGIN = {town: ['i-house', '마을 주민'], customer: ['i-chat', '손님 문의'], forum: ['i-board', '포럼 글'], market: ['i-chart', '시장분석가']};
 
   function quote(source) {
     const [mark, label] = ORIGIN[source.origin] || ORIGIN.customer, n = el('li', 'cite cite-' + (source.origin || 'customer'));
@@ -28,7 +29,7 @@
     text.append(el('strong', '', label), el('span', '', why)); banner.append(icon(mark, 'mark big'), text);
     const counts = el('ul', 'plan-counts'), backers = t.backers || {};
     for (const kind of ['town', 'customer', 'forum']) {
-      if (!backers[kind]) continue;
+      if (!backers[kind] || basis === 'market') continue;
       const pill = el('li', 'pill pill-' + kind); pill.append(icon(ORIGIN[kind][0]), el('span', '', `${ORIGIN[kind][1]} ${backers[kind]}${kind === 'forum' ? '건' : '명'}`)); counts.append(pill);
     }
     n.append(head, banner, counts);

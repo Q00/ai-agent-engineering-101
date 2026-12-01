@@ -33,6 +33,11 @@
       "backend": "claude-cli",
       "model": "claude-opus-5-5",
       "effort": "high"
+    },
+    "market": {
+      "backend": "claude-cli",
+      "model": "claude-opus-5-5",
+      "effort": "medium"
     }
   },
   "marketing": {
@@ -55,5 +60,9 @@
   },
   "debugger": {
     "enabled": true
+  },
+  "market_analyst": {
+    "enabled": true,
+    "interval_seconds": 600
   }
 }

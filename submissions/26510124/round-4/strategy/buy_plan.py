@@ -5,9 +5,10 @@ from strategy.reactive import read
 INTERVAL = 3600
 TTL = 7200
 MAX_BUDGET = 150000
-REVISION = 12
+REVISION = 13
 MAX_TARGETS = 8          # owner, 2026-12-01: five candidates left most of the eight quotes a window unused
 MAX_SCARCE_TARGETS = 3   # of those, products tried on residents' needs and thin supply alone
+MAX_MARKET_TARGETS = 1   # one more, outside the eight: the market analyst's own pick
 PLAN_UNAVAILABLE = 'Inventory blocked: no current validated Opus plan'
 PLAN_TARGET_DENIED = 'Inventory blocked: SKU/quantity outside Opus plan'
 PROFIT_REJECTION = 'Expected profit below 5 percent after fees and planned storage'
@@ -61,7 +62,7 @@ def demand_count(plan, target, now):
     """
     ids={s['id'] for s in target['sources']}
     rows=[r for r in plan['inputs'] if r['id'] in ids and 0<=now-r['at']<=21600]
-    direct={r['conversation'] for r in rows if r['origin'] not in ('forum','town')}
+    direct={r['conversation'] for r in rows if r['origin'] not in ('forum','town','market')}
     fresh={r['conversation'] for r in rows if r['origin']=='town'}
     town=town_backers(target,plan['inputs'])&fresh
     return len(direct)+(len(town) if scarcity_problem(target,plan['inputs']) is None and 'scarcity' in target else 0)
@@ -147,7 +148,7 @@ def annotate_scarcity(targets, inputs, town):
         target.pop('scarcity',None)
         ids={s['id'] for s in target.get('sources',[])}
         rows=[r for r in inputs if r['id'] in ids]
-        direct={r['conversation'] for r in rows if r['origin'] not in ('forum','town')}
+        direct={r['conversation'] for r in rows if r['origin'] not in ('forum','town','market')}
         residents=town_backers(target,inputs)
         if len(direct)>=2 or len(residents)<MIN_RESIDENTS or not town or not scarce(town,target['sku']): continue
         lists=[c['list_price'] for r in inputs for c in r['candidates'] if c['sku']==target['sku'] and type(c.get('list_price'))==int and c['list_price']>0]
@@ -167,6 +168,30 @@ def annotate_scarcity(targets, inputs, town):
             if scarce_count>MAX_SCARCE_TARGETS: continue
         kept.append(target)
     return kept
+
+
+def market_pick(advice, targets, inputs, costs, budget, source):
+    """One purchase candidate from the market analyst, added beside the strategist's own (never among them).
+
+    Takes the first advised product the plan does not already hold as a target and that fits what is left of
+    the budget. Returns (target, input row) or (None, None). The price and grade were read off the ledger by
+    the harness when the advice was accepted; it counts as nobody's request (see demand_count).
+    """
+    taken={t['sku'] for t in targets};spent=sum(t['max_total_credits'] for t in targets)
+    for row in advice:
+        if row['sku'] in taken: continue
+        source_row={'id':'market:'+row['sku'],'conversation':'market:'+row['sku'],'at':row['at'],'text':row['reason'],
+            'source':source,'origin':'market','identity_verified':False,
+            'candidates':[{k:row[k] for k in ('sku','name','kind','category','list_price') if row.get(k) is not None}]}
+        target={'sku':row['sku'],'qty':1,'min_grade':row['min_grade'],'reason':row['reason'],'market_pick':True,
+            'pricing':{'expected_sale_price':row['expected_sale_price'],
+                       'basis':f"market analyst: lower median of {row['sales_6h']} grade-{row['min_grade']} sales in six market hours"},
+            'sources':[{'id':source_row['id'],'excerpt':row['reason']}]}
+        try: priced=price_targets([target],[source_row],costs)[0]
+        except (KeyError,TypeError,ValueError): continue
+        if priced['max_total_credits']<=0 or spent+priced['max_total_credits']>budget: continue
+        return priced,source_row
+    return None,None
 
 
 def pricing_cap(pricing, costs):
@@ -251,8 +276,14 @@ def valid_plan(root, now):
 def validate(targets, inputs, budget):
     if type(budget) is not int or not 0 <= budget <= MAX_BUDGET:
         raise ValueError('Invalid bounded planning budget')
-    if not isinstance(targets, list) or len(targets)>MAX_TARGETS:
-        raise ValueError('At most eight small-lot targets')
+    if not isinstance(targets, list): raise ValueError('Expected target list')
+    picks=[t for t in targets if isinstance(t,dict) and t.get('market_pick') is True]
+    if len(targets)-len(picks)>MAX_TARGETS or len(picks)>MAX_MARKET_TARGETS:
+        raise ValueError('At most eight small-lot targets and one market-analyst pick')
+    for pick in picks:
+        rows=[r for r in inputs if r['id'] in {s.get('id') for s in pick.get('sources',[]) if isinstance(s,dict)}]
+        if not rows or any(r['origin']!='market' for r in rows) or 'scarcity' in pick:
+            raise ValueError('A market-analyst pick rests on market-analyst advice only')
     if sum('scarcity' in t for t in targets if isinstance(t,dict))>MAX_SCARCE_TARGETS:
         raise ValueError('At most three targets may rest on town scarcity')
     seen=set(); total=0
@@ -286,7 +317,7 @@ def signals(root, now):
     result=[]
     for target in plan['targets']:
         rows=[r for r in plan['inputs'] if r['id'] in {s['id'] for s in target['sources']}]
-        threads={r['conversation'] for r in rows if r['origin'] not in ('forum','town')}
+        threads={r['conversation'] for r in rows if r['origin'] not in ('forum','town','market')}
         for row in rows:
             if not 0<=now-row['at']<=(21600 if len(threads)>=2 else 3600): continue
             result.append({'event_id':row['id'],'sku':target['sku'],'at':row['at'],

@@ -125,7 +125,7 @@ def describe_targets(root, targets, inputs, products):
     origin = {}
     for row in inputs if isinstance(inputs, list) else []:
         if isinstance(row, dict):
-            origin[row.get('id')] = ('town' if row.get('origin') == 'town' else 'forum' if row.get('origin') == 'forum' else 'customer',
+            origin[row.get('id')] = (row['origin'] if row.get('origin') in ('town', 'forum', 'market') else 'customer',
                                      row.get('conversation'))
     town = read(root, '.local/town.json', {}, limit=2000000) or {}
     supply = town.get('supply') if isinstance(town.get('supply'), dict) else None
@@ -134,17 +134,35 @@ def describe_targets(root, targets, inputs, products):
         product = products.get(target.get('sku')) or {}
         target['name'] = product.get('name') or target.get('sku')
         target['kind'] = product.get('kind'); target['list_price'] = product.get('list_price')
-        people = {'town': set(), 'forum': set(), 'customer': set()}
+        people = {'town': set(), 'forum': set(), 'customer': set(), 'market': set()}
         for source in target.get('sources', []) if isinstance(target.get('sources'), list) else []:
             if not isinstance(source, dict): continue
             kind, who = origin.get(source.get('id'), ('customer', source.get('id')))
             source['origin'] = kind; people[kind].add(who)
         target['backers'] = {kind: len(who) for kind, who in people.items()}
-        target['basis'] = ('scarce' if isinstance(target.get('scarcity'), dict) else
+        target['basis'] = ('market' if target.get('market_pick') is True else
+                           'scarce' if isinstance(target.get('scarcity'), dict) else
                            'customers' if len(people['customer']) >= 2 else 'sales')
         if supply is not None:
             row = supply.get(target.get('sku')) or {}
             target['other_shops'] = {'units': row.get('units', 0), 'shops': row.get('shops', 0), 'at': town.get('at')}
+
+
+def market_view(root, now, catalog, names):
+    """What the market analyst last said and changed, for the storefront and the strategy tab."""
+    state = read(root, '.local/market-analyst.json', {}) or {}
+    if not isinstance(state, dict) or type(state.get('at')) not in (int, float): return None
+    label = lambda sku: (catalog.get(sku) or {}).get('name') or names.get(sku) or sku
+    live = []
+    for uid, row in (state.get('prices') or {}).items() if isinstance(state.get('prices'), dict) else []:
+        if isinstance(row, dict) and type(row.get('expires')) in (int, float) and row.get('at', now+1) <= now < row['expires']:
+            live.append({'unit_id': uid, 'name': label(row.get('sku')), 'grade': row.get('grade'), 'before': row.get('before'),
+                         'price': row.get('price'), 'reason': row.get('reason'), 'at': row.get('at')})
+    advice = [{'sku': r.get('sku'), 'name': r.get('name') or label(r.get('sku')), 'reason': r.get('reason'), 'at': r.get('at'),
+               'expected_sale_price': r.get('expected_sale_price'), 'min_grade': r.get('min_grade')}
+              for r in state.get('advice', []) if isinstance(r, dict) and type(r.get('expires')) in (int, float) and now < r['expires']] \
+        if isinstance(state.get('advice'), list) else []
+    return {'at': state['at'], 'next_at': state.get('next_at'), 'note': state.get('note'), 'prices': live, 'advice': advice[:5]}
 
 
 def snapshot(root, owner=None, now=None):
@@ -170,7 +188,7 @@ def snapshot(root, owner=None, now=None):
     for unit in data.get('units', [])[:64]:
         row = pick(unit, 'id','sku','kind','grade','cost','storage_cost','available','supplied_at','expires_at','grade_observed_at')
         row['name'] = (catalog.get(unit.get('sku'), {}) or {}).get('name') or catalog_names.get(unit.get('sku')) or unit.get('sku')
-        row['pricing'] = pick(terms.get(unit.get('id'), {}), 'opening_price','price_floor','observed_grade','warranty_hours','clearance','price_review')
+        row['pricing'] = pick(terms.get(unit.get('id'), {}), 'opening_price','price_floor','observed_grade','warranty_hours','clearance','price_review','market_price')
         units.append(row)
     money = data.get('money', {}) or {}
     scale = money.get('credit_wei')
@@ -192,7 +210,7 @@ def snapshot(root, owner=None, now=None):
                         for k, v in reservations.items() if isinstance(v, dict)] if isinstance(reservations,dict) else []
     roles = []
     labels = {'shop':'손님 응대 · 판매','analyst':'수요 분석 · 매입 전략','inventory':'계획에 따른 소량 매입',
-              'marketing':'포럼 탐색 · 재고 홍보','debugger':'운영 점검 보고 · 상담'}
+              'marketing':'포럼 탐색 · 재고 홍보','market':'시장 빈틈 분석 · 판매가 조정','debugger':'운영 점검 보고 · 상담'}
     config = read(root, 'agent.json', {}) or {}
     for name, label in labels.items():
         mind = getattr(owner, 'minds', {}).get(name)
@@ -237,5 +255,5 @@ def snapshot(root, owner=None, now=None):
         'marketing':{'posts':posts}, 'activity':activity, 'inquiries':inquiries,'replies':replies,
         'guards':guards,'repair_budget':RepairBudget(root).status(now),
         'flow':pick(read(root,'.local/shop-flow.json',{}),'last'),
-        'journal':journal(root,data,balance),
+        'journal':journal(root,data,balance),'market_analyst':market_view(root,now,catalog,catalog_names),
         'policy':context.get('policy'), 'debugger_enabled':bool(config.get('debugger',{}).get('enabled'))})

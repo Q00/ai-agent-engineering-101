@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const roles = {shop:'판매', analyst:'전략가', inventory:'재고', marketing:'마케터', debugger:'매니저'};
+  const roles = {shop:'판매', analyst:'전략가', market:'시장분석가', inventory:'재고', marketing:'마케터', debugger:'매니저'};
   let adminConversation=null, resetting=false, viewGeneration=0;
   let tab = 'shelf', adminToken = null, lastData = null, busy = false, polling = false, jobsSignature = '';
   const money = n => typeof n === 'number' ? n.toLocaleString('ko-KR') : '확인 필요';
@@ -48,6 +48,12 @@
     if(!d.reservations?.length&&!lifecycle.length)empty('reservation-list','현재 기록된 활성 예약이 없습니다. 판매 완료를 뜻하지는 않습니다.');
     const plan=d.plan||{};
     $('plan-status').textContent=`${plan.valid?'유효한 매입 계획':'유효 계획 없음 · 마지막 계획은 참고용'} · 작성 ${date(plan.at)} · 다음 분석 ${date(plan.next_at)} · 만료 ${date(plan.expires)}`;
+    const mv=d.market_analyst;
+    if(!mv)empty('market-view','시장분석가의 첫 분석을 기다리고 있습니다. 10분마다 시장을 살핍니다.');
+    else{const box=$('market-view');box.replaceChildren(el('p',`${date(mv.at)} 분석 · 다음 ${date(mv.next_at)}${mv.note?' · '+mv.note:''}`,'muted'));
+      for(const p of mv.prices||[]){const n=record(`${p.name||''} ${p.grade||''}등급`,`${money(p.before)} → ${money(p.price)} 크레딧`,p.reason||'');n.classList.add('market-row');box.append(n);}
+      if(!(mv.prices||[]).length)box.append(el('p','지금 따로 조정한 가격은 없습니다. 평소 규칙의 가격으로 팔고 있습니다.','empty'));
+      for(const a of mv.advice||[])box.append(record('매입 추천 · '+(a.name||a.sku),a.reason||'',`${a.min_grade||''}등급 이상 · 예상 판매가 ${money(a.expected_sale_price)}`));}
     const openSkus=new Set((plan.remaining_targets||[]).map(r=>r.sku));
     rows('plan-list',plan.targets,t=>{if(window.ShopPlan)return window.ShopPlan.card(t,!plan.valid||openSkus.has(t.sku));const n=record(t.name||t.sku,t.reason,`${t.qty}개 · 전체 비용 상한 ${money(t.max_total_credits)} 크레딧`);n.classList.add('panel','ops-card');return n;});
     const b=d.budget||{};

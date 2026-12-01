@@ -241,8 +241,8 @@ class ReservationTests(unittest.TestCase):
                  {'sku':'rice','sources':[{'id':'q1'},{'id':'q3'},{'id':'forum:7'}]},{'sku':'unknown','sources':'broken'}]
         describe_targets(self.root,targets,inputs,products)
         self.assertEqual([t['basis'] for t in targets],['scarce','customers','sales','sales'])
-        self.assertEqual(targets[0]['backers'],{'town':2,'forum':0,'customer':0});self.assertEqual(targets[0]['other_shops']['shops'],0)
-        self.assertEqual(targets[1]['backers'],{'town':0,'forum':1,'customer':2},'one customer asking twice is one customer')
+        self.assertEqual(targets[0]['backers'],{'town':2,'forum':0,'customer':0,'market':0});self.assertEqual(targets[0]['other_shops']['shops'],0)
+        self.assertEqual(targets[1]['backers'],{'town':0,'forum':1,'customer':2,'market':0},'one customer asking twice is one customer')
         self.assertEqual([s['origin'] for s in targets[1]['sources']],['customer','customer','customer','forum'])
         self.assertEqual(targets[1]['other_shops'],{'units':178,'shops':29,'at':19000});self.assertEqual(targets[3]['name'],'unknown')
 
