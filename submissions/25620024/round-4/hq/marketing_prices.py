@@ -399,6 +399,20 @@ def cash_cut(items, ratio, tiers):
     return items
 
 
+def cap_trial_caps(caps, tr, bought, spent, n):
+    """Owner 12-01 11:0x ('네, 3개 시험', rice 2kg): the B cap goes up to tr["B"] for tr["units"] units and tr["budget"] credits,
+    each unit at most its share of what is left; once they are bought (or the money is spent) the usual caps come back. Our
+    price follows cost (floor = cost + 10% + fees): bought at 4,400 it sells at 5,206."""
+    if bought >= int(tr["units"]) or spent >= float(tr["budget"]): return caps, n
+    n = min(n, int(tr["units"]) - bought)
+    share = (float(tr["budget"]) - spent) / max(1, n)   # no unit of the trial, A included, above its share: the total holds
+    return {"A": int(min(caps["A"], share)), "B": int(max(caps["B"], min(float(tr["B"]), share)))}, n
+
+
+assert cap_trial_caps({"B": 3975, "A": 4992}, {"units": 3, "budget": 13200, "B": 4400}, 0, 0, 3) == ({"A": 4400, "B": 4400}, 3)   # in the trial a 4,400 B quote is taken; 3 x 4,400 = 13,200
+assert cap_trial_caps({"B": 3975, "A": 4992}, {"units": 3, "budget": 13200, "B": 4400}, 3, 12900, 3) == ({"B": 3975, "A": 4992}, 3)   # three bought: 3,975 again
+
+
 def money_stop(items, cash_why):
     """The round's cash under its line (median of 70 minutes, the boost guard's number) stops every line, the A floor too
     (diagnosis 12-01: the tiers' cut must not come before the cash stop). No metrics is not a stop: the window would starve."""
@@ -690,6 +704,14 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         out_of_stock = have.get(sku, 0) <= 0
         if out_of_stock and st.get("stockout_cap_share_b"):
             caps = dict(caps, B=int(float(st["stockout_cap_share_b"]) * bnet - GAS_SHARE))
+        tr = (st.get("cap_trial") or {}).get(sku)
+        if tr:
+            got = 0
+            for line in (root / "data" / "book.jsonl").read_text(encoding="utf-8").splitlines()[-4000:]:
+                if '"bought"' in line and sku in line:
+                    r = json.loads(line)
+                    if r.get("type") == "supply" and r.get("status") == "bought" and r.get("sku") == sku and r.get("ts", 0) >= tr["since"]: got += int(r.get("qty") or 0)
+            caps, n = cap_trial_caps(caps, tr, got, expansion_spent(root, {"base": {sku: 0}, "since": tr["since"]}), n)
         tb = (st.get("trial_budget") or {}).get(sku)      # owner 12-01 10:3x ('네, 시험해', 삼겹살): a total for the trial, then stop
         if tb:
             spent_tb = expansion_spent(root, {"base": {sku: 0}, "since": tb["since"]})
