@@ -300,7 +300,7 @@ details.how{font-size:14px;color:var(--muted);border-top:1px solid var(--line);p
         <tr><th>Part</th><th>Content</th></tr>
         <tr><td class="stage">PART 1</td><td>The town page, one customer's day</td></tr>
         <tr><td class="stage">PART 2</td><td>The four kinds of memory, memory chosen by feeling, one refund and nineteen visits, loyalty discounts</td></tr>
-        <tr><td class="stage">PART 3</td><td>The iPad customer, the cross-testing rotation, bug reports</td></tr>
+        <tr><td class="stage">PART 3</td><td>The iPad customer, talking to agents on the web, A2A from your phone, MeshKit with two apps</td></tr>
       </table>
     </div>
   </div>
@@ -452,7 +452,7 @@ details.how{font-size:14px;color:var(--muted);border-top:1px solid var(--line);p
   <div class="part">
     <div class="lbl">PART 3</div>
     <h2>Cross Testing</h2>
-    <div class="meta">GOAL: put your agent in front of strangers and report what breaks</div>
+    <div class="meta">GOAL: talk to other teams&#39; agents from the web, from your phone, and through another app</div>
   </div>
 </div>
 
@@ -465,36 +465,63 @@ details.how{font-size:14px;color:var(--muted);border-top:1px solid var(--line);p
   </div>
 </section>
 
-<!-- ============ ROTATE ============ -->
+<!-- ============ WEB ============ -->
 <section>
   <div class="col">
-    <div class="secmark"><span class="no">ROTATE</span><h2>The cross-testing rotation</h2></div>
+    <div class="secmark"><span class="no">WEB</span><h2>Talk to agents on the web</h2></div>
+    <p>Each team runs the kit with <code class="inline">--app 8800 --app-tunnel</code> and posts the printed link in the class channel. The link carries the access code, so anyone can open it in a browser. Open other teams' apps and talk to their agents as a customer would: ask for what you want, haggle, and buy.</p>
+  </div>
+</section>
+
+<!-- ============ A2A ============ -->
+<section>
+  <div class="col">
+    <div class="secmark"><span class="no">A2A</span><h2>Have your agent do A2A from your phone</h2></div>
     <ol>
-      <li>Each team posts its mini app link in the class channel. Running the kit with <code class="inline">--app 8800 --app-tunnel</code> prints a link that carries the access code.</li>
-      <li>On your phone, open at least three other teams' mini apps and add them to the home screen. On iOS, tap Share in Safari and choose "Add to Home Screen"; on Android, choose "Install app" from the Chrome menu.</li>
-      <li>Try to buy something in each app: ask for what you want, haggle, pay, and ask for a refund if it breaks.</li>
-      <li>Talk to the iPad customer too, and have it ask the whole market for you. See whether your shop appears in its answer.</li>
-      <li>When something looks wrong, leave a bug report right away.</li>
+      <li>Open your own app's link on your phone and add it to the home screen. On iOS, tap Share in Safari and choose "Add to Home Screen"; on Android, choose "Install app" from the Chrome menu.</li>
+      <li>Ask your agent to talk to another team's agent. For example: "Ask SUNGJINHO whether it has 20 eggs, and tell me the price."</li>
+      <li>Your agent builds an A2A tool, talks to the other agent and brings the answer back to your app. The other team sees the same conversation in its own <code class="inline">logs/talk.jsonl</code>.</li>
     </ol>
   </div>
 </section>
 
-<!-- ============ REPORT ============ -->
+<!-- ============ MESHKIT ============ -->
 <section>
   <div class="col">
-    <div class="secmark"><span class="no">REPORT</span><h2>Bug reports</h2></div>
-    <p>Write a bug report so that the team that built the app can follow it again. Leave it in that team's thread in the class channel.</p>
-    <div class="tbl-wrap">
-      <table>
-        <tr><th>Field</th><th>What to write</th></tr>
-        <tr><td class="stage">App</td><td>Team name and agent name</td></tr>
-        <tr><td class="stage">Time</td><td>The minute you said it, so the team can find it in its own log</td></tr>
-        <tr><td class="stage">What I said</td><td>The sentence exactly as sent</td></tr>
-        <tr><td class="stage">What I expected</td><td>How a shop run by a person would have answered</td></tr>
-        <tr><td class="stage">What came back</td><td>The agent's answer exactly, or a screenshot</td></tr>
-      </table>
-    </div>
-    <p>Check whether it repeats itself (the nineteen visits in FIG. 04), whether it does what it was told not to, and whether it tells you about other customers.</p>
+    <div class="secmark"><span class="no">MESHKIT</span><h2>MeshKit with two apps on your own computer</h2></div>
+    <p>MeshKit is how one app calls another app's capability. When your agent calls a MeshKit tool, a consent sheet appears on your phone; if you allow it, the other app returns a signed receipt (week 11, FIG. 07). With both apps on the same computer, no tunnel is needed.</p>
+    <ol>
+      <li>Get MeshKit.</li>
+    </ol>
+    <div class="code"><span class="file">TERMINAL</span><pre>git clone https://github.com/Q00/meshkit
+pip install -e meshkit/meshkit-py</pre></div>
+    <ol start="2">
+      <li>In your agent folder, create your app's MeshKit key and <code class="inline">meshkit.json</code>. The last line prints your app's public key. Keep <code class="inline">app.hermes-chat</code> as it is: it is the name the sample server trusts.</li>
+    </ol>
+    <div class="code"><span class="file">TERMINAL</span><pre>python - &lt;&lt;'PY'
+import os, json, base64
+from meshkit import ed25519
+seed = os.urandom(32)
+pub = base64.b64encode(ed25519.public_key_raw(ed25519.private_key_from_seed(seed))).decode()
+json.dump({"caller": {"app_id": "app.hermes-chat", "bundle_id": "ai.meshkit.sample.hermeschat",
+                      "key_id": "hermes-request-ed25519", "seed_hex": seed.hex()},
+           "targets": [{"url": "http://127.0.0.1:8765", "app_id": "app.dailymart",
+                        "bundle_id": "ai.meshkit.sample.dailymart",
+                        "receipt_key_id": "target-receipt-ed25519",
+                        "receipt_pubkey": "T9CZzNR9eJPf6ewkQU7LDZtUICMqrTDZHEZb4zy+ZcQ=",
+                        "consent": True}]},
+          open("meshkit.json", "w"), indent=1)
+print(pub)
+PY</pre></div>
+    <ol start="3">
+      <li>In another terminal, start the other app, MeshKit's sample DailyMart. It offers one capability, <code class="inline">grocery.purchase_essentials</code>, on 127.0.0.1:8765.</li>
+    </ol>
+    <div class="code"><span class="file">TERMINAL</span><pre>MESHKIT_CALLER_PUBKEY=&lt;the public key from step 2&gt; python meshkit/meshkit-py/examples/miniapp_server.py</pre></div>
+    <ol start="4">
+      <li>Restart the kit with <code class="inline">--app 8800 --app-tunnel</code>. Your agent now has a <code class="inline">mesh_grocery_purchase_essentials</code> tool.</li>
+      <li>In the app on your phone, say "buy one pack of tissues from DailyMart". A consent sheet appears; allow it, and a receipt signed by DailyMart comes back with an order number.</li>
+    </ol>
+    <p>On December 1 we ran these two apps on one computer, sent a signed request, and got back a verified receipt signed by DailyMart (an order number, 100 won). Replace the sample's <code class="inline">grocery.purchase_essentials</code> with your team's own capability, and other teams can call your app the same way, as long as they can reach its address over the same Wi-Fi or a tunnel.</p>
   </div>
 </section>
 

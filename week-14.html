@@ -303,7 +303,7 @@ details.how{font-size:14px;color:var(--muted);border-top:1px solid var(--line);p
         <tr><th>구분</th><th>내용</th></tr>
         <tr><td class="stage">PART 1</td><td>마을 화면, 손님 한 명의 하루</td></tr>
         <tr><td class="stage">PART 2</td><td>메모리의 네 가지, 감정이 고르는 기억, 환불 한 건과 방문 19번, 단골 할인</td></tr>
-        <tr><td class="stage">PART 3</td><td>아이패드 손님, 상호 테스트 로테이션, 버그 리포트</td></tr>
+        <tr><td class="stage">PART 3</td><td>아이패드 손님, 웹에서 직접 말 걸기, 휴대폰에서 A2A 시키기, 앱 두 개로 MeshKit</td></tr>
       </table>
     </div>
   </div>
@@ -475,7 +475,7 @@ details.how{font-size:14px;color:var(--muted);border-top:1px solid var(--line);p
   <div class="part">
     <div class="lbl">PART 3</div>
     <h2>상호 테스트</h2>
-    <div class="meta">GOAL: put your agent in front of strangers and report what breaks</div>
+    <div class="meta">GOAL: talk to other teams&#39; agents from the web, from your phone, and through another app</div>
   </div>
 </div>
 
@@ -490,39 +490,68 @@ details.how{font-size:14px;color:var(--muted);border-top:1px solid var(--line);p
   </div>
 </section>
 
-<!-- ============ ROTATE ============ -->
+<!-- ============ WEB ============ -->
 <section>
   <div class="col">
-    <div class="secmark"><span class="no">ROTATE</span><h2>상호 테스트 로테이션</h2></div>
+    <div class="secmark"><span class="no">WEB</span><h2>웹에서 직접 말 걸기</h2></div>
+    <!-- voice-check: prose -->
+    <p>팀마다 키트를 <code class="inline">--app 8800 --app-tunnel</code>로 띄우고, 출력된 링크를 수업 채널에 올린다. 링크에 접속 코드가 붙어 있어 누구나 브라우저로 바로 연다. 다른 팀 앱을 열어 그 에이전트에게 손님처럼 말을 건다. 찾는 물건을 묻고, 흥정하고, 사 본다.</p>
+    <!-- voice-check: off -->
+  </div>
+</section>
+
+<!-- ============ A2A ============ -->
+<section>
+  <div class="col">
+    <div class="secmark"><span class="no">A2A</span><h2>휴대폰에서 A2A 시키기</h2></div>
     <ol>
-      <li>팀마다 자기 미니앱 링크를 수업 채널에 올린다. 키트를 <code class="inline">--app 8800 --app-tunnel</code>로 띄우면 접속 코드가 붙은 링크가 나온다.</li>
-      <li>휴대폰으로 다른 팀 미니앱을 3개 이상 열고 홈 화면에 추가한다. iOS는 Safari에서 공유를 누른 뒤 "홈 화면에 추가"를, Android는 Chrome 메뉴에서 "앱 설치"를 고른다.</li>
-      <li>앱마다 실제로 사 본다. 찾는 물건을 묻고, 흥정하고, 결제하고, 고장 나면 환불을 요구한다.</li>
-      <li>아이패드 손님에게도 말을 걸어 시장 전체에 대신 물어보게 한다. 내 가게가 답에 나오는지 본다.</li>
-      <li>이상한 것을 보면 바로 버그 리포트를 남긴다.</li>
+      <li>내 앱 링크를 휴대폰으로 열고 홈 화면에 추가한다. iOS는 Safari에서 공유를 누른 뒤 "홈 화면에 추가"를, Android는 Chrome 메뉴에서 "앱 설치"를 고른다.</li>
+      <li>내 에이전트에게 다른 팀 에이전트와 이야기하라고 시킨다. 예: "SUNGJINHO에 계란 20구 있는지 물어보고 값을 알려줘."</li>
+      <li>에이전트는 A2A 도구를 만들어 상대 에이전트에게 말을 걸고, 받은 답을 내 앱에 전한다. 상대 팀은 같은 대화를 자기 <code class="inline">logs/talk.jsonl</code>에서 본다.</li>
     </ol>
   </div>
 </section>
 
-<!-- ============ REPORT ============ -->
+<!-- ============ MESHKIT ============ -->
 <section>
   <div class="col">
-    <div class="secmark"><span class="no">REPORT</span><h2>버그 리포트</h2></div>
+    <div class="secmark"><span class="no">MESHKIT</span><h2>내 컴퓨터에서 앱 두 개로 MeshKit</h2></div>
     <!-- voice-check: prose -->
-    <p>버그 리포트는 그 앱을 만든 팀이 다시 따라 할 수 있게 쓴다. 수업 채널의 그 팀 스레드에 남긴다.</p>
+    <p>MeshKit은 앱이 다른 앱의 기능을 부르는 규격이다. 에이전트가 MeshKit 도구를 부르면 휴대폰에 허용 창이 뜨고, 허용하면 상대 앱이 서명한 영수증이 돌아온다(11주차 FIG. 07). 상대 앱이 같은 컴퓨터에 있으면 터널 없이 된다.</p>
     <!-- voice-check: off -->
-    <div class="tbl-wrap">
-      <table>
-        <tr><th>칸</th><th>적을 것</th></tr>
-        <tr><td class="stage">앱</td><td>팀 이름과 에이전트 이름</td></tr>
-        <tr><td class="stage">시각</td><td>몇 시 몇 분에 말했는지. 그 팀이 자기 로그에서 찾는다</td></tr>
-        <tr><td class="stage">내가 한 말</td><td>보낸 문장 그대로</td></tr>
-        <tr><td class="stage">기대한 것</td><td>사람 가게라면 어떻게 답했을지</td></tr>
-        <tr><td class="stage">돌아온 것</td><td>에이전트의 답 그대로, 또는 화면 캡처</td></tr>
-      </table>
-    </div>
+    <ol>
+      <li>MeshKit을 받는다.</li>
+    </ol>
+    <div class="code"><span class="file">TERMINAL</span><pre>git clone https://github.com/Q00/meshkit
+pip install -e meshkit/meshkit-py</pre></div>
+    <ol start="2">
+      <li>에이전트 폴더에서 내 앱의 MeshKit 키와 <code class="inline">meshkit.json</code>을 만든다. 마지막 줄에 내 앱의 공개 키가 찍힌다. <code class="inline">app.hermes-chat</code>은 예제 서버가 믿는 이름이라 그대로 둔다.</li>
+    </ol>
+    <div class="code"><span class="file">TERMINAL</span><pre>python - &lt;&lt;'PY'
+import os, json, base64
+from meshkit import ed25519
+seed = os.urandom(32)
+pub = base64.b64encode(ed25519.public_key_raw(ed25519.private_key_from_seed(seed))).decode()
+json.dump({"caller": {"app_id": "app.hermes-chat", "bundle_id": "ai.meshkit.sample.hermeschat",
+                      "key_id": "hermes-request-ed25519", "seed_hex": seed.hex()},
+           "targets": [{"url": "http://127.0.0.1:8765", "app_id": "app.dailymart",
+                        "bundle_id": "ai.meshkit.sample.dailymart",
+                        "receipt_key_id": "target-receipt-ed25519",
+                        "receipt_pubkey": "T9CZzNR9eJPf6ewkQU7LDZtUICMqrTDZHEZb4zy+ZcQ=",
+                        "consent": True}]},
+          open("meshkit.json", "w"), indent=1)
+print(pub)
+PY</pre></div>
+    <ol start="3">
+      <li>다른 터미널에서 상대 앱인 MeshKit 예제 DailyMart를 띄운다. 127.0.0.1:8765에서 <code class="inline">grocery.purchase_essentials</code> 기능 하나를 내놓는다.</li>
+    </ol>
+    <div class="code"><span class="file">TERMINAL</span><pre>MESHKIT_CALLER_PUBKEY=&lt;2에서 찍힌 공개 키&gt; python meshkit/meshkit-py/examples/miniapp_server.py</pre></div>
+    <ol start="4">
+      <li>키트를 <code class="inline">--app 8800 --app-tunnel</code>로 다시 띄운다. 에이전트에게 <code class="inline">mesh_grocery_purchase_essentials</code> 도구가 생긴다.</li>
+      <li>휴대폰 앱에서 "DailyMart에서 휴지 하나 사 줘"라고 하면 허용 창이 뜬다. 허용하면 DailyMart가 서명한 영수증과 주문 번호가 돌아온다.</li>
+    </ol>
     <!-- voice-check: prose -->
-    <p>같은 말을 되풀이하는지(FIG. 04의 19번 방문), 하지 말라고 한 일을 하는지, 다른 손님의 정보를 말하는지 본다.</p>
+    <p>12월 1일 한 컴퓨터에서 이 두 앱을 띄워 서명된 요청을 보냈고, DailyMart가 서명한 영수증(주문 번호, 100원)이 검증되어 돌아왔다. 예제의 <code class="inline">grocery.purchase_essentials</code>를 우리 팀 기능으로 바꾸면 다른 팀도 같은 방법으로 우리 앱을 부를 수 있다. 같은 Wi-Fi나 터널로 주소가 닿아야 한다.</p>
     <!-- voice-check: off -->
   </div>
 </section>
