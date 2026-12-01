@@ -804,7 +804,12 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         for i in items: skipped.setdefault(i["sku"], f"buy hold: {why}")
         items = []
     qmax = int(st.get("max_quotes_per_window", 11))
-    items = sorted(items, key=lambda i: i.get("min_b_hours", 4) != 2)   # stable: min_b_hours 2 = no A/B unit on the shelf
+    # 12-01 09:30: eggs and kimchi, our two best sellers (8 and 9 sold in 6 h, one A/B unit each on the shelf), had no line:
+    # the empty-shelf lines went first (mackerel, yogurt, tofu, and STOCK-20's water and rice) and the 8 quotes ran out. The two
+    # SKUs we sold most in six hours go first; then the empty shelves; then the rest.
+    ours6 = lambda k: int((judgment.get(k) or {}).get("sold_6h") or 0)
+    top2 = [k for k in sorted(dict.fromkeys(i["sku"] for i in items), key=lambda k: -ours6(k)) if ours6(k) > 0][:2]
+    items = sorted(items, key=lambda i: (i["sku"] not in top2, i.get("min_b_hours", 4) != 2))   # stable: min_b_hours 2 = no A/B unit on the shelf
     items = round_robin(items)                            # 11-30 14:25: one quote for every SKU before a second for any (kimchi and
                                                           # mackerel, market top sellers, got none while eggs and 취나물 took 4 each)
     for i in items[qmax:]: skipped.setdefault(i["sku"], f"quote limit: {qmax} quotes a window (the market answers 429 after about 11)")
