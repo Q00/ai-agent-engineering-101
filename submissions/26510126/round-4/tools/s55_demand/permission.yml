@@ -1,0 +1,11 @@
+name: s55_demand
+description: 오늘 공개 정산을 SKU별 집계하고 현재 재고가 없는 품목을 빈도 및 최근 가격과 함께 보여준다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 2
+replaces: s55_demand@1
