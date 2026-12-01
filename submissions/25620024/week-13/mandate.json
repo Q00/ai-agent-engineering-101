@@ -1,0 +1,17 @@
+{
+  "schema": "meshkit.payment-mandate/v1",
+  "mandate_id": "mandate-25620024-w13-demo",
+  "principal": "buyer (the customer who delegates payment to their agent)",
+  "agent": "buyer agent",
+  "currency": "credits",
+  "note": "Demo mandate for the week-13 replay. route_payment() in mock_payment.py reads trusted, blocked and auto_limit; the runner checks valid_from, valid_until, revoked and per_payment_max before routing and rejects outside them.",
+
+  "trusted": ["아마-ZONE"],
+  "blocked": ["unverified-shop"],
+  "auto_limit": 5000,
+  "per_payment_max": 30000,
+
+  "valid_from": "2026-11-24T19:00:00+09:00",
+  "valid_until": "2026-12-08T00:00:00+09:00",
+  "revoked": false
+}
