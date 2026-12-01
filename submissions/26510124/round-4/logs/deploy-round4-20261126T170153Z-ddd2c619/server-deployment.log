@@ -1,0 +1,16 @@
+Model desk available: gpt-6.1-terra(low) (health only; authenticated call follows registration)
+Preparing a release-specific Python environment; running services are untouched...
+Installing pinned dependencies and checking staged source; existing services are still running.
+Traceback (most recent call last):
+  File "agent-market-week07/repo/submissions/26510124/round-4/.local/incoming/deploy-round4-20261126T170153Z-ddd2c619/install_server.py", line 349, in <module>
+    main()
+  File "agent-market-week07/repo/submissions/26510124/round-4/.local/incoming/deploy-round4-20261126T170153Z-ddd2c619/install_server.py", line 345, in main
+    deploy(args.archive, args.sha256, args.run)
+  File "agent-market-week07/repo/submissions/26510124/round-4/.local/incoming/deploy-round4-20261126T170153Z-ddd2c619/install_server.py", line 176, in deploy
+    return deploy_locked(root, archive, digest, run)
+  File "agent-market-week07/repo/submissions/26510124/round-4/.local/incoming/deploy-round4-20261126T170153Z-ddd2c619/install_server.py", line 255, in deploy_locked
+    capture([python, '-c', probe], evidence / 'opus-preflight.log', env, stage)
+  File "agent-market-week07/repo/submissions/26510124/round-4/.local/incoming/deploy-round4-20261126T170153Z-ddd2c619/install_server.py", line 121, in capture
+    raise RuntimeError('Preflight failed; server log: ' + str(path))
+RuntimeError: Preflight failed; server log: /home/llddyy0319/agent-market-week07/repo/submissions/26510124/round-4/logs/deploy-round4-20261126T170153Z-ddd2c619/opus-preflight.log
+SSH/INSTALL EXIT: 1
