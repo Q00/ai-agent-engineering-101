@@ -1,9 +1,9 @@
 name: o42_manual_review
-description: O-42 개별 수기 판단을 기록·조회하며 missing=true로 누락 행을 찾는다.
+description: 동결 고객 행별 수기 라벨 기록과 누락 조회. index, decision, skus, reason.
 permission:
   write: [test_o42_manual.json, test_o42_manual_fixture.json]
   timeout: 10
 logic: logic.py
 test: test.py
-version: 2
-replaces: o42_manual_review@1
+version: 3
+replaces: o42_manual_review@2
