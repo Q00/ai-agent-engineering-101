@@ -1,0 +1,43 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "meshkit.transaction-contract/v1 wrapper as this submission seals it (contract.py)",
+ "description": "The payment layer (mock_payment.py) reads body.schema, body.contract_id, body.parties.seller and body.offer.total and checks hash = sha256 of the canonical body. Canonical form: JSON with sorted keys, separators ',' and ':', UTF-8 without ASCII escapes. A sealed contract is never changed; settlement and refund are meshkit.transaction-event/v1 events that name contract_id and hash.",
+ "type": "object",
+ "required": ["body", "hash", "auth_tags"],
+ "additionalProperties": false,
+ "properties": {
+  "body": {
+   "type": "object",
+   "required": ["schema", "contract_id", "parties", "offer", "terms", "negotiation", "evidence", "agreed_at"],
+   "additionalProperties": false,
+   "properties": {
+    "schema": {"const": "meshkit.transaction-contract/v1"},
+    "contract_id": {"type": "string", "pattern": "^ctr-[0-9a-f]{16}$",
+                    "description": "ctr- plus the first 16 hex digits of sha256 over the canonical {parties, offer, agreed_at, transcript_sha256}: the same agreement always gets the same id, so it cannot be paid twice."},
+    "parties": {"type": "object", "required": ["user", "seller"], "additionalProperties": false,
+                "properties": {"user": {"type": "string"}, "seller": {"type": "string"}}},
+    "offer": {"type": "object", "required": ["sku", "name", "grade", "qty", "unit_price", "total", "currency"], "additionalProperties": false,
+              "properties": {"sku": {"type": "string"}, "name": {"type": "string"}, "grade": {"enum": ["A", "B", "C"]},
+                             "qty": {"type": "integer", "minimum": 1}, "unit_price": {"type": "integer", "minimum": 1},
+                             "total": {"type": "integer", "minimum": 1, "description": "unit_price x qty; the amount the payment layer moves"},
+                             "currency": {"const": "credits"}}},
+    "terms": {"type": "object", "required": ["warranty_hours", "refund"], "additionalProperties": false,
+              "properties": {"warranty_hours": {"type": "integer", "minimum": 0}, "refund": {"type": "string"}}},
+    "negotiation": {"type": "object", "required": ["turns", "first_offer", "counter_offer", "agreed", "transcript_sha256"], "additionalProperties": false,
+                    "properties": {"turns": {"type": "integer"}, "first_offer": {"type": "integer"},
+                                   "counter_offer": {"type": ["integer", "null"], "description": "what the user's agent asked for, null when it took the first offer"},
+                                   "agreed": {"type": "integer"},
+                                   "transcript_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "sha256 over the canonical list of turns in the record's negotiation line"}}},
+    "evidence": {"type": "object", "required": ["seller_checkout"], "additionalProperties": false,
+                 "properties": {"seller_checkout": {"type": "object",
+                                 "description": "Claims of the checkout the seller agent signed with its Round 4 shop wallet (EIP-191), and jwt_sha256 = sha256 of the whole signed string. The signature is not kept.",
+                                 "required": ["id", "item", "unit", "price", "claim", "shop", "jwt_sha256"]}}},
+    "agreed_at": {"type": "integer", "description": "Unix seconds of the seller's last turn"}
+   }
+  },
+  "hash": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "sha256 of the canonical body"},
+  "auth_tags": {"type": "object", "required": ["user", "seller"], "additionalProperties": false,
+                "description": "HMAC-SHA256 over the canonical body, one per party, with the demo keys in contract.py. They authenticate a key holder; they are not signatures a third party can attribute to one side.",
+                "properties": {"user": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "seller": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}}
+ }
+}
