@@ -129,6 +129,7 @@ def main():
             if x.get("kind") == "settle" and d.get("sku") and d.get("amount") is not None:
                 state["sales"].append({"ts": x["ts"], "shop": str(d.get("shop", "")).rstrip("/"), "sku": d["sku"],
                                        "name": d.get("name"), "grade": d.get("grade"), "amount": int(d["amount"])})
+                state.setdefault("sales24", []).append({"ts": x["ts"], "sku": d["sku"], "grade": d.get("grade"), "amount": int(d["amount"])})
                 if state["shops"].get(str(d.get("shop", "")).rstrip("/")) == a.name:
                     state.setdefault("ours", {}).setdefault(d["sku"], {"bought": 0, "sold": 0})["sold"] += 1
             if x.get("kind") == "supply" and d.get("shop") == a.name and d.get("sku"):
@@ -143,6 +144,8 @@ def main():
     now = time.time()
     state["after"] = after
     state["sales"] = [s for s in state["sales"] if s["ts"] >= now - a.hours * 3600]
+    # 12-01 13:50: the caps' 24-hour medians read "sales", which holds a.hours (6); 새청무 B came out 11,830 (6 h) not 12,120 (24 h)
+    state["sales24"] = [s for s in state.get("sales24", []) if s["ts"] >= now - 86400]
     state_p.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
 
     cash_ledger(hq, a.market, a.name, state["shops"])
@@ -480,7 +483,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     # the window's money counted at what we really paid (24-hour median of our own unit prices), the market's B median x 0.9 else
     med24, n24, paid24 = {}, {}, {}
     try:
-        xs = [x for x in json.loads((root / "hq" / "market_state.json").read_text(encoding="utf-8")).get("sales", []) if x.get("ts", 0) > now - 86400]
+        xs = [x for x in json.loads((root / "hq" / "market_state.json").read_text(encoding="utf-8")).get("sales24", []) if x.get("ts", 0) > now - 86400]
         for k2 in {(x.get("sku"), x.get("grade")) for x in xs}:
             v = sorted(float(x["amount"]) for x in xs if (x.get("sku"), x.get("grade")) == k2 and x.get("amount"))
             if v: med24[k2], n24[k2] = statistics.median(v), len(v)
