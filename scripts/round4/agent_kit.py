@@ -58,7 +58,7 @@ import maroo  # noqa: E402
 import forge_runner  # noqa: E402  (its permission.yml reader)
 import market_kit as mk  # noqa: E402  (wallets, joining, the tunnel: the same code as kit v4)
 
-KIT_VERSION = "v5.2"
+KIT_VERSION = "v5.3"
 RUNNER = HERE / "forge_runner.py"
 MARK = "@@forge-result@@ "
 NAME = re.compile(r"[a-z][a-z0-9_]{1,40}")
