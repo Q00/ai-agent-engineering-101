@@ -1,0 +1,8 @@
+name: s54_multi_guard
+description: 격리 후보의 다품목 혼합 주문을 안전하게 차단한다.
+permission:
+  write: [test_handler_choice_logic.py, test_s54_multi_guard.py]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

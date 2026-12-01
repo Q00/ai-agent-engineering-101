@@ -2,12 +2,12 @@ name: customer_handler
 description: 실제 재고와 가격을 안내하고 명시적인 주문에 안전한 결제서를 발급한다.
 permission:
   network: [market.ourolabs.ai]
-  write: [checkout_locks.json, test_handler_inventory.json, test_prices.json, test_checkout_locks.json]
+  write: [checkout_locks.json, test_checkout_locks.json, test_handler_inventory.json, test_prices.json]
   identity: [shop]
   wallet: [sign_jwt]
-  timeout: 180
+  timeout: 30
   handles: [a2a]
 logic: logic.py
 test: test.py
-version: 126
-replaces: customer_handler@125
+version: 129
+replaces: customer_handler@128

@@ -1,0 +1,10 @@
+name: s53_replay
+description: 실제 및 격리 핸들러를 고객 원문으로 재현하고 119행을 포함해 서명 안전성을 집계한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [test_checkout_locks.json, test_handler_inventory.json, test_prices.json]
+  identity: [shop]
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 1

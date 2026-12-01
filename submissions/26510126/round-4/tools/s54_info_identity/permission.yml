@@ -1,0 +1,8 @@
+name: s54_info_identity
+description: 격리 후보의 단일 상품 정보 안내에 요청한 브랜드와 중량 검사를 추가한다.
+permission:
+  write: [test_handler_choice_logic.py, test_s54_identity_output.py]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

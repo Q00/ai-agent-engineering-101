@@ -1,0 +1,4 @@
+from pathlib import Path
+import ast
+def run(args,kit):
+ p=Path('test_handler_choice_logic.py');s=p.read_text(); a="    if len(asked)==1:\n     weights=re.findall(r'(\\d+(?:\\.\\d+)?)\\s*(kg|g|ml|l)',t,re.I)\n     brands=[b for b in ('후디스',) if b in t]\n     found=[u for u in found if all(b in u.get('name','') for b in brands) and (not weights or any(re.search(re.escape(a)+r'\\s*'+re.escape(b)+r'\\b',u.get('name',''),re.I) for a,b in weights))]\n"; assert s.count(a)==2,(s.count(a),len(s)); s=s.replace(a,''); ast.parse(s); assert len(s)==7797,len(s); Path('test_o37_restore.py' if kit.testing else str(p)).write_text(s);return {'length':len(s)}
