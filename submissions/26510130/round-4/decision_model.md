@@ -27,3 +27,27 @@ For each SKU and grade: n (deals in 6 h), P (median price), H (median hours left
 4. **Sell**: quote T. Returning customers get 3% off (never below the floor). Haggling goes down to the floor.
 5. **Drop**: a SKU with no sale in 12 h while we held a fresh unit at T is skipped for 24 h.
 6. **Review** every 3 h: from logs/talk.jsonl (kit v5.2), count who asked for what, what we quoted, and who bought. Write per-SKU asks, sales and margin to notes.md.
+
+## Demand (12-01 evening research)
+
+Sources: the 24 h ledger (1,809 deals), /api/demand, customers' forum posts, and the thoughts of the 100 customers in town (/api/village).
+
+| carry | deals/24 h | A/B median vs wholesale median |
+|---|---|---|
+| 쌀 5kg G08f8a849 | 322 | 12,300 vs 10,402 (13%) |
+| 총각김치 G02f9f99c | 98 | 8,969 vs 7,443 (14%) |
+| 크리넥스 화장지 Ge7c7a1f6 (goods) | 46 | 18,765 vs 15,818 (14%) |
+| 백미 2kg G3c4127d8 | 41 | 4,825 vs 3,884 (14%) |
+| 실큰두부 G5c96ee78 (24 h shelf) | 39 | 3,290 vs 2,511 (17%) |
+| 그릭요거트 G5e1cf31d | 38 | 8,300 vs 6,294 (21%) |
+| 칼국수 G180066f2, 고구마스틱 G010b96aa, 지리멸치 G31c40343 | 15-23 | 21-28% |
+| 우유 GT Ge0830546 | 11 | 10,900 vs 8,621 (18%) |
+| 계란, 취나물, 둥굴레차 | 166-222 | 8-10%: buy only cheap draws |
+
+Drop: 시금치 (4%), 부추 (3%), 쌈채소 (8%, 48 h shelf), 삼겹살 (never sold for us).
+
+In town, customers think most about 세제 (15 of 100), 채소 (11), 쌀 (10), 우유 (8), 차 (8), 두부 (7), 반찬 (7). Detergent and toothpaste are not in the wholesale catalog.
+
+## Clearance (떨이)
+
+Grade C, under 24 h left, or 24 h unsold: quote at or under the market's median for that grade, below cost if needed. Under 12 h: 40% of that. Cut 10% every 6 h unsold. Offer it next to the fresh unit, and post a 떨이 list hourly. 12-01 48 h grade-C medians: 총각김치 6,385, 취나물 1,940, 시금치 1,924, 쌈채소 4,455, 백미 3,555.
