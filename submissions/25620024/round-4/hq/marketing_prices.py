@@ -413,6 +413,30 @@ assert cap_trial_caps({"B": 3975, "A": 4992}, {"units": 3, "budget": 13200, "B":
 assert cap_trial_caps({"B": 3975, "A": 4992}, {"units": 3, "budget": 13200, "B": 4400}, 3, 12900, 3) == ({"B": 3975, "A": 4992}, 3)   # three bought: 3,975 again
 
 
+def cap_formula(median, tier, n, prev, base=None):
+    """Owner 12-01 13:3x ('상한은 그동안의 판매 추이와 현금흐름을 기준으로', '네, 반영해'): a grade's cap = the public ledger's 24-hour
+    settle median of that SKU and grade x 0.99 - 210 - max(100, the tier's margin: A 3%, B 5%, C 10%). Under 5 sales: prev.
+    One step moves it at most 5% from prev, and it never goes 15% over the day's first cap (base: owner's risk line 7)."""
+    if not median or n < 5: return prev
+    raw = median * 0.99 - 210 - max(100, {"A": 0.03, "B": 0.05, "C": 0.10}.get(tier, 0.05) * median)
+    if prev: raw = min(max(raw, prev * 0.95), prev * 1.05)
+    if base: raw = min(raw, base * 1.15)
+    return int(raw)
+
+
+assert cap_formula(12120, "A", 8, None) == 11425                        # 새청무 B, market 12,120 -> 11,425
+assert cap_formula(12120, "A", 8, 10000) == 10500 and cap_formula(12120, "A", 3, 10000) == 10000   # at most +5% a step; under 5 sales: unchanged
+assert cap_formula(12120, "A", 8, 11000, base=9000) == 10350              # never 15% over the day's first cap
+
+
+def window_left(cap, spent_window, credits):
+    """supply's own check, in the plan's words: a window line is bought only while what the window really paid stays in cap."""
+    return spent_window + credits <= cap
+
+
+assert window_left(75000, 70000, 5000) and not window_left(75000, 70001, 5000)   # real spend reaching 75,000: the rest is not bought
+
+
 def money_stop(items, cash_why):
     """The round's cash under its line (median of 70 minutes, the boost guard's number) stops every line, the A floor too
     (diagnosis 12-01: the tiers' cut must not come before the cash stop). No metrics is not a stop: the window would starve."""
@@ -452,6 +476,28 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     rev6 = bought6 = cash_round = potential = servable = 0
     spend_ratio, rate, avg_net, c_units, c_long, expired6 = 1.0, {}, {}, {}, {}, {}
     tiers = st.get("tiers") or {}
+    # 12-01 13:3x: caps from the market's 24-hour settles (hq/market_state.json sales), held hour to hour in hq/caps_state.json;
+    # the window's money counted at what we really paid (24-hour median of our own unit prices), the market's B median x 0.9 else
+    med24, n24, paid24 = {}, {}, {}
+    try:
+        xs = [x for x in json.loads((root / "hq" / "market_state.json").read_text(encoding="utf-8")).get("sales", []) if x.get("ts", 0) > now - 86400]
+        for k2 in {(x.get("sku"), x.get("grade")) for x in xs}:
+            v = sorted(float(x["amount"]) for x in xs if (x.get("sku"), x.get("grade")) == k2 and x.get("amount"))
+            if v: med24[k2], n24[k2] = statistics.median(v), len(v)
+    except (OSError, ValueError, KeyError):
+        pass
+    try:
+        for line in (root / "data" / "book.jsonl").read_text(encoding="utf-8").splitlines()[-4000:]:
+            if '"bought"' not in line: continue
+            r = json.loads(line)
+            if r.get("type") == "supply" and r.get("status") == "bought" and r.get("ts", 0) > now - 86400 and r.get("qty"):
+                paid24.setdefault(r["sku"], []).append(float(r.get("credits") or 0) / int(r["qty"]))
+    except (OSError, ValueError):
+        pass
+    exp_cost = lambda k, lp: int(statistics.median(paid24[k])) if paid24.get(k) else int(med24.get((k, "B"), lp * 0.6 / 0.9) * 0.9)
+    caps_p = root / "hq" / "caps_state.json"
+    try: cstate = json.loads(caps_p.read_text(encoding="utf-8"))
+    except (OSError, ValueError): cstate = {}
     try:
         cs = json.loads((root / "hq" / "cash_state.json").read_text(encoding="utf-8"))
         for ts, k2 in cs.get("expired", []):
@@ -629,7 +675,9 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     # 11-30 09:54: 새청무 5kg (the market's best seller) got no line, 'over this window's limit': the window's money went down the
     # policy's list order and ran out before it, and three earlier lines were cut by the quote limit anyway. The money goes to the
     # focus SKUs the market buys most first.
-    for sku in sorted(focus, key=lambda k: (tier_of(tiers, k, expired6) != "A", -int((by_sku.get(k) or {}).get("sold") or 0))):   # the window's money to A first
+    # the window's money: A first, then B, untiered, C; inside a tier what we sold in six hours (13:35: yogurt, market 9 / ours 2,
+    # took the money before kimchi, ours 7), then the market's count
+    for sku in sorted(focus, key=lambda k: ({"A": 0, "B": 1, None: 2, "C": 3}[tier_of(tiers, k, expired6)], -s6all.get(k, 0), -int((by_sku.get(k) or {}).get("sold") or 0))):
         t, mine = by_sku.get(sku), ours.get(sku) or {}
         if not t or not t.get("median_price"):
             skipped[sku] = "focus: no market sale in six hours to price it by"; continue
@@ -678,11 +726,11 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         # each; kimchi (8 sold in 6 h) was 'over this window's limit' two hours running behind money no quote used. One-unit
         # lines: at most max_lines_per_sku (2) a window.
         n = min(ex_line if use_ex else int((tiers.get("A") or {}).get("line_max", 3)) if tier == "A" else int(st.get("max_lines_per_sku", 2)), target - max(0, have.get(sku, 0)))
-        expect = int(mine["cost_sum"] / mine["cost_qty"]) if mine.get("cost_qty") else int((t.get("list_price") or 0) * 0.55)
+        expect = exp_cost(sku, t.get("list_price") or 0)   # what we really pay (13:3x), not the cap
         if n <= 0:
             skipped[sku] = f'focus: {have.get(sku, 0)} A/B on the shelf covers the target {target}'; continue
         if not use_ex and total + expect * n > cap_window:
-            skipped[sku] = "focus: over this window's limit"; continue
+            skipped[sku] = f"focus: over this window's limit ({int(total)} + {expect} x {n} > {cap_window})"; continue
         # The quote's price tells the grade before we pay (11-28, 48 units bought with their grade logged): against the list
         # price C cost 0.26-0.44, B 0.43-0.53, and the quotes our cap refused stood at 0.52-0.60. A cap alone kept the cheap
         # draws: 46% of what we bought was C (the market draws 25%), and the dear ones we refused were the A units, the
@@ -696,8 +744,6 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         bands = [x for x in bands if lpz and x[1] > x[0]]
         if not bands:
             skipped[sku] = "focus: no unit price at which a B or an A unit of it pays at the market's price now"; continue
-        expect = int(lpz * 0.50)
-        if not use_ex: total += expect * n
         # 11-28 09:50: the quote itself lists each unit's grade (diagnosis, market server quote_view); the tool reads it and
         # the bands stay as the fallback if a quote comes without grades. caps: the dearest unit price that still pays at
         # that grade's market price. No spare try: the market answers the same sku and qty with the same quote for 120 s,
@@ -711,6 +757,13 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         out_of_stock = have.get(sku, 0) <= 0
         if out_of_stock and st.get("stockout_cap_share_b"):
             caps = dict(caps, B=int(float(st["stockout_cap_share_b"]) * bnet - GAS_SHARE))
+        if tier:
+            for g in ("A", "B"):
+                cs0 = cstate.setdefault(sku, {}).setdefault(g, {"cap": caps[g], "ts": 0, "base": caps[g], "base_ts": now})
+                if now - cs0.get("base_ts", now) >= 86400: cs0["base"], cs0["base_ts"] = cs0["cap"], now
+                if now - cs0["ts"] >= 3600:
+                    cs0["cap"], cs0["ts"] = cap_formula(med24.get((sku, g)), tier, n24.get((sku, g), 0), cs0["cap"], cs0["base"]), now
+                caps[g] = int(cs0["cap"])
         tr = (st.get("cap_trial") or {}).get(sku)
         if tr:
             got = 0
@@ -732,6 +785,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
             if n <= 0:
                 skipped[sku] = f'STOCK-20 budget: {int(ex_spent)} spent + {int(ex_planned)} planned of {ex["budget"]}'; continue
             ex_planned += hi * n
+        if not use_ex: total += expect * n                 # counted only for a line that is made (13:40: the 삼겹살 trial's skipped line held 8,300)
         for i in range(1 if one_line else n):
             items.append({"sku": sku, "name": t["name"], "qty": n if one_line else 1, "want": n, "tier": tier,
                           "rank": line_rank(tier, have.get(sku, 0), floor, use_ex), "stock20": use_ex, "bands": bands, "caps": caps, "max_unit_cost": max(caps.values()),
@@ -928,16 +982,14 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     # 12-01 12:35 (diagnosis asked how 75,000 holds): the window's check above uses estimated costs, and the supply tool only
     # knows max_total_credits (window + STOCK-20 room, 85,044). At their caps the window's lines could take 78,563. So the
     # lines the window pays for are kept, in order, only while their caps add up to 75,000: a hard limit, not an estimate.
-    room, kept = cap_window, []
-    for i in items:
-        if i.get("stock20"): kept.append(i); continue  # STOCK-20: its own 70,000, checked when the line was made
-        if i["max_unit_cost"] * i["qty"] <= room: room -= i["max_unit_cost"] * i["qty"]; kept.append(i)
-        else: skipped.setdefault(i["sku"], f"창 한도 {cap_window}: 상한 기준으로 남은 {int(room)}에 안 들어감")
-    items = kept
+    # 13:3x (owner '네, 반영해'): the 12:35 cut at caps x qty kept 4 lines (새청무 3 at caps 39,501, really ~31,500). Now the plan
+    # counts expected costs and the supply tool stops a window line once what the window really paid would pass max_window_credits.
+    try: caps_p.write_text(json.dumps(cstate, ensure_ascii=False), encoding="utf-8")
+    except OSError: pass
     return {"generated_at": int(now), "valid_seconds": 2400, "by": "HQ marketing rule (no model)",
             "focus": focus, "judgment": judgment, "skipped": {**{k: f'{str((catalog or {}).get(k, {}).get("name"))[:18]}: ' + ("not a focus SKU: the shelf is sold, nothing new is bought" if focus else "not in the six-hour market sales sheet") for k in (sold_out | set(selling))
                              if k not in skipped and all(i["sku"] != k for i in items)}, **{k: v for k, v in skipped.items() if all(i["sku"] != k for i in items)}},
-            "max_total_credits": cap_window + int(ex_planned), "stock20_planned": int(ex_planned), "revenue_6h": int(rev6), "bought_6h": int(bought6), "spend_ratio": spend_ratio, "cash_round": int(cash_round),
+            "max_total_credits": cap_window + int(ex_planned), "max_window_credits": cap_window, "stock20_planned": int(ex_planned), "revenue_6h": int(rev6), "bought_6h": int(bought6), "spend_ratio": spend_ratio, "cash_round": int(cash_round),
             "core": sorted(core), "projection": {"market_trend": round(trend, 2), "demand_in_6h": int(potential), "may_spend_6h": int(spend_ratio * potential),
                            "already_spent_6h": int(bought6), "this_plan": int(total), "shelf_can_bring_6h": int(servable), "cash_round_in_6h": int(cash_round + servable - total)}, "max_stock_cost": int(st.get("max_stock_cost", 600000)),
             "gap_seconds": 11, "held_by_ledger": sorted(held), "event_within_2h": bool(event), "depth": depth, "event_extra": extra,
