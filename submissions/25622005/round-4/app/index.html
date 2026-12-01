@@ -11,36 +11,39 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<title>Mini App</title>
+<title>기가커피 soonyshop</title>
 <style>
-/* Tokens follow the Ouroboros console (github.com/Q00/ouroboros): neutral grays only, color only for status and focus. */
-:root{--font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",system-ui,Roboto,sans-serif;
+:root{
+  --font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
   --mono:ui-monospace,"SF Mono",Menlo,"D2Coding",monospace;
   --bg:#fff;--card:#f5f5f5;--raised:#fff;--hover:#ececec;--line:#e5e5e5;--line-strong:#d4d4d4;
   --text:#171717;--text-soft:#404040;--text-mute:#666;--primary:#171717;--primary-ink:#fff;
-  --ok:#10a370;--warn:#d99a00;--fail:#dc2626;--focus:#0b5fc4;--scrim:rgb(0 0 0/.32);
+  --accent:#d97706;--ok:#10a370;--warn:#d99a00;--fail:#dc2626;--focus:#0b5fc4;--scrim:rgb(0 0 0/.32);
   --shadow-2:0 8px 24px -6px rgb(0 0 0/.14),0 2px 6px rgb(0 0 0/.05);
   --shadow-3:0 24px 64px -12px rgb(0 0 0/.26),0 4px 12px rgb(0 0 0/.06);
-  --ease:cubic-bezier(.22,1,.36,1);color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#0a0a0a;--card:#141414;--raised:#1a1a1a;--hover:#1f1f1f;--line:#232323;
-  --line-strong:#363636;--text:#fafafa;--text-soft:#cfcfcf;--text-mute:#9a9a9a;--primary:#fafafa;--primary-ink:#0a0a0a;
-  --ok:#34d399;--warn:#fbbf24;--fail:#f87171;--focus:#6eabff;--scrim:rgb(0 0 0/.64);
+  --ease:cubic-bezier(.22,1,.36,1);color-scheme:light
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0a0a0a;--card:#141414;--raised:#1a1a1a;--hover:#1f1f1f;--line:#232323;--line-strong:#363636;
+  --text:#fafafa;--text-soft:#cfcfcf;--text-mute:#9a9a9a;--primary:#fafafa;--primary-ink:#0a0a0a;
+  --accent:#f59e0b;--ok:#34d399;--warn:#fbbf24;--fail:#f87171;--focus:#6eabff;--scrim:rgb(0 0 0/.64);
   --shadow-2:0 10px 28px -6px rgb(0 0 0/.7),0 2px 6px rgb(0 0 0/.4);
-  --shadow-3:0 28px 72px -12px rgb(0 0 0/.85),0 4px 12px rgb(0 0 0/.5);color-scheme:dark}}
+  --shadow-3:0 28px 72px -12px rgb(0 0 0/.85),0 4px 12px rgb(0 0 0/.5);color-scheme:dark
+}}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--text);font:15px/1.55 var(--font);-webkit-font-smoothing:antialiased;
   -webkit-tap-highlight-color:transparent;overscroll-behavior:none;word-break:keep-all}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-.app{height:var(--app-h,100dvh);display:grid;grid-template-rows:auto 1fr auto;max-width:760px;margin:0 auto;background:var(--bg)}
+.app{height:var(--app-h,100dvh);display:grid;grid-template-rows:auto auto 1fr auto;max-width:780px;margin:0 auto;background:var(--bg)}
 @media (min-width:800px){.app{border-left:1px solid var(--line);border-right:1px solid var(--line)}}
 
 header{display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
-  border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:saturate(1.4) blur(14px);
-  -webkit-backdrop-filter:saturate(1.4) blur(14px)}
+  border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px)}
 .avatar{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--primary);
-  color:var(--primary-ink);font-weight:700;font-size:15px}
+  color:var(--primary-ink);font-weight:700;font-size:15px;overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover}
 .who{flex:1;min-width:0}
 .who b{display:block;font-size:15px;font-weight:650;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .status{display:inline-flex;align-items:center;gap:6px;color:var(--text-mute);font-size:12px;margin-top:1px}
@@ -52,103 +55,172 @@ header{display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-are
   font-size:13px;font-weight:500;transition:background .12s}
 .btn:active{transform:scale(.97)}
 
-#scroll{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px 8px}
-.empty{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 8px;gap:8px}
-.empty .avatar{width:60px;height:60px;border-radius:16px;font-size:24px;box-shadow:var(--shadow-2)}
-.empty h2{margin:10px 0 0;font-size:20px;letter-spacing:-.02em}
-.empty p{margin:0;color:var(--text-mute);font-size:13px;max-width:280px}
-.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px}
-.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:7px 14px;font-size:13px;color:var(--text-soft)}
-.chip:active{background:var(--hover)}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line);background:var(--bg)}
+.tab{border:0;background:transparent;padding:10px 8px;font-size:13.5px;font-weight:600;color:var(--text-mute);
+  border-bottom:2px solid transparent;transition:color .12s,border-color .12s}
+.tab.active{color:var(--text);border-bottom-color:var(--accent)}
 
+.pane{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px}
+.pane[hidden]{display:none!important}
+
+/* Chat */
+.empty{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 8px;gap:8px}
+.empty h2{margin:8px 0 0;font-size:20px;letter-spacing:-.02em}
+.empty p{margin:0;color:var(--text-mute);font-size:13px;max-width:300px}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px}
+.chip{border:1px solid var(--line-strong);background:var(--bg);border-radius:999px;padding:7px 14px;font-size:13px;color:var(--text-soft)}
+.chip:active{background:var(--hover)}
 .row{display:flex;margin:3px 0}
 .row.me{justify-content:flex-end}
-.bubble{max-width:80%;padding:9px 14px;border-radius:18px;white-space:pre-wrap;overflow-wrap:anywhere;animation:in .2s var(--ease)}
+.bubble{max-width:82%;padding:9px 14px;border-radius:18px;white-space:pre-wrap;overflow-wrap:anywhere;animation:in .2s var(--ease)}
 .me .bubble{background:var(--primary);color:var(--primary-ink);border-bottom-right-radius:6px}
 .me.pending .bubble{opacity:.5}
 .agent .bubble,.other .bubble{background:var(--card);border-bottom-left-radius:6px}
 .name{font-size:12px;color:var(--text-mute);margin:12px 0 3px 4px}
 .sys{text-align:center;color:var(--text-mute);font-size:12px;margin:12px 0}
-.card{margin:8px 0;background:var(--raised);border:1px solid var(--line);box-shadow:var(--shadow-2);border-radius:12px;padding:12px 14px;max-width:80%}
+.card{margin:8px 0;background:var(--raised);border:1px solid var(--line);box-shadow:var(--shadow-2);border-radius:12px;padding:12px 14px;max-width:84%}
 .card .k{font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--text-mute)}
 .card b{display:block;margin-top:2px}
 .card div{white-space:pre-wrap;color:var(--text-soft);font-size:14px;margin-top:2px}
+.card .opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.card .opts button{min-height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line-strong);background:var(--bg);font-size:14px;font-weight:600}
+.card .opts button:first-child{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+.card .picked{margin-top:8px;font-size:13px;color:var(--text-mute)}
 .typing .bubble{display:flex;gap:4px;padding:14px}
 .typing i{width:6px;height:6px;border-radius:50%;background:var(--text-mute);animation:pulse 1.2s infinite}
 .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
-@keyframes pulse{0%,100%{opacity:.3}50%{opacity:1}}
-@keyframes in{from{opacity:0;transform:translateY(4px)}}
 
-footer{padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--bg)}
-form{display:flex;align-items:flex-end;gap:8px;background:var(--card);border:1px solid transparent;border-radius:22px;
-  padding:5px 5px 5px 16px;transition:border-color .12s}
+/* Meta-Harness & Dashboard */
+.sec{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-mute);margin:18px 0 8px}
+.sec:first-child{margin-top:0}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kpi small{display:block;color:var(--text-mute);font-size:12px}
+.kpi b{display:block;font-size:20px;margin-top:2px;font-family:var(--mono)}
+.presets{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:14px}
+.preset{text-align:left;padding:10px 12px;border-radius:10px;border:1px solid var(--line-strong);background:var(--card)}
+.preset b{display:block;font-size:13.5px}
+.preset small{display:block;font-size:12px;color:var(--text-mute);margin-top:2px}
+.preset:active{background:var(--hover)}
+.field{display:block;margin-bottom:12px}
+.field span{display:block;font-size:12px;font-weight:600;color:var(--text-mute);margin-bottom:5px}
+.field input,.field textarea{width:100%;border:1px solid var(--line-strong);border-radius:10px;background:var(--bg);color:var(--text);
+  font:inherit;font-size:15px;padding:9px 12px;outline:0}
+.field input:focus,.field textarea:focus{border-color:var(--focus)}
+.field small{display:block;color:var(--text-mute);font-size:12px;margin-top:4px}
+.list{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.list .item{padding:10px 14px;font-size:13.5px}
+.list .item+.item{border-top:1px solid var(--line)}
+.list small{display:block;color:var(--text-mute);font-size:12px;margin-top:2px;white-space:pre-wrap;overflow-wrap:anywhere}
+.none{color:var(--text-mute);font-size:13px;padding:6px 2px}
+.save-bar{display:flex;gap:8px;margin-top:12px}
+.save-bar button{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line-strong);background:var(--bg);font-weight:600}
+.save-bar .yes{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+.toast{font-size:12.5px;color:var(--ok);margin-top:8px;min-height:18px}
+
+/* Footer composer */
+footer{padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+footer[hidden]{display:none!important}
+form{display:flex;align-items:flex-end;gap:8px;background:var(--card);border:1px solid transparent;border-radius:22px;padding:5px 5px 5px 16px}
 form:focus-within{border-color:var(--line-strong)}
-textarea{flex:1;min-width:0;border:0;outline:0;resize:none;background:transparent;color:var(--text);font:inherit;font-size:16px;
-  line-height:1.4;padding:7px 0;max-height:140px}
-textarea::placeholder{color:var(--text-mute)}
-.send{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:var(--primary);color:var(--primary-ink);display:grid;place-items:center;
-  transition:opacity .12s}
+textarea#t{flex:1;min-width:0;border:0;outline:0;resize:none;background:transparent;color:var(--text);font:inherit;font-size:16px;line-height:1.4;padding:7px 0;max-height:140px}
+.send{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:var(--primary);color:var(--primary-ink);display:grid;place-items:center}
 .send:disabled{opacity:.25;cursor:default}
 
-.shade{position:fixed;inset:0;background:var(--scrim);display:flex;align-items:flex-end;justify-content:center;z-index:10;
-  animation:fade .2s var(--ease)}
+/* Modal sheets */
+.shade{position:fixed;inset:0;background:var(--scrim);display:flex;align-items:flex-end;justify-content:center;z-index:10;animation:fade .2s var(--ease)}
 .sheet{width:100%;max-width:560px;max-height:84dvh;overflow-y:auto;background:var(--raised);border-radius:16px 16px 0 0;box-shadow:var(--shadow-3);
-  padding:8px 20px calc(20px + env(safe-area-inset-bottom));animation:up .32s var(--ease)}
+  padding:8px 20px calc(20px + env(safe-area-inset-bottom));animation:up .28s var(--ease)}
 @media (min-width:600px){.shade{align-items:center}.sheet{border-radius:16px;padding-bottom:20px}}
 .grip{width:36px;height:4px;border-radius:2px;background:var(--line-strong);margin:4px auto 16px}
-.sheet h3{margin:0 0 4px;font-size:17px;letter-spacing:-.01em}
-.sheet .sub{color:var(--text-mute);font-size:13px;margin:0 0 16px}
 .kv{background:var(--card);border-radius:10px;overflow:hidden;margin-bottom:16px}
 .kv div{display:flex;justify-content:space-between;gap:16px;padding:10px 14px;font-size:14px}
 .kv div+div{border-top:1px solid var(--line)}
 .kv span:first-child{color:var(--text-mute);font-family:var(--mono);font-size:13px}
 .kv span:last-child{text-align:right;overflow-wrap:anywhere;font-weight:500}
-.mono{font-family:var(--mono);font-size:13px}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .actions button{min-height:46px;border-radius:10px;border:1px solid var(--line-strong);background:var(--bg);font-weight:600}
 .actions .yes{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
-.actions button:active{transform:scale(.98)}
-.sec{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-mute);margin:20px 0 8px}
-.list{background:var(--card);border-radius:10px;overflow:hidden}
-.list div{padding:10px 14px;font-size:14px}
-.list div+div{border-top:1px solid var(--line)}
-.list small{display:block;color:var(--text-mute);font-size:12px;margin-top:2px}
-.none{color:var(--text-mute);font-size:13px;padding:2px 0}
-.credit{margin-top:22px;padding-top:14px;border-top:1px solid var(--line);color:var(--text-mute);font-size:12px;text-align:center}
-.credit a{color:var(--text-soft);text-decoration:none;font-weight:600}
+.mono{font-family:var(--mono);font-size:12.5px}
+@keyframes pulse{0%,100%{opacity:.3}50%{opacity:1}}
+@keyframes in{from{opacity:0;transform:translateY(4px)}}
 @keyframes up{from{transform:translateY(32px);opacity:0}}
 @keyframes fade{from{opacity:0}}
-.card .opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.card .opts button{min-height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line-strong);background:var(--bg);font-size:14px;font-weight:600}
-.card .opts button:first-child{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
-.card .picked{margin-top:8px;font-size:13px;color:var(--text-mute)}
-.field{display:block;margin-bottom:14px}
-.field span{display:block;font-size:12px;font-weight:600;color:var(--text-mute);margin-bottom:6px}
-.field input,.field textarea{width:100%;border:1px solid var(--line-strong);border-radius:10px;background:var(--bg);color:var(--text);
-  font:inherit;font-size:16px;padding:10px 12px;outline:0}
-.field input:focus,.field textarea:focus{border-color:var(--focus)}
-.field small{display:block;color:var(--text-mute);font-size:12px;margin-top:4px}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <div class="app">
   <header>
-    <div class="avatar" id="av">A</div>
-    <div class="who"><b id="nm">Agent</b><div class="status" id="st"><span class="dot"></span><span id="stt">연결하는 중</span></div></div>
-    <button class="btn" id="pol" type="button">지침</button>
+    <div class="avatar"><img src="/icon.svg" alt="icon"></div>
+    <div class="who"><b id="nm">기가커피 soonyshop</b><div class="status" id="st"><span class="dot"></span><span id="stt">연결하는 중</span></div></div>
     <button class="btn" id="act" type="button">활동</button>
   </header>
-  <div id="scroll"><div id="log"></div></div>
-  <footer>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="chat" type="button">채팅</button>
+    <button class="tab" data-tab="harness" type="button">메타하네스</button>
+    <button class="tab" data-tab="dash" type="button">대시보드</button>
+  </nav>
+
+  <div class="pane" id="pane-chat"><div id="log"></div></div>
+
+  <div class="pane" id="pane-harness" hidden>
+    <div class="sec">원클릭 미션 지시 (app-data/directives.json 영구 저장)</div>
+    <div class="presets">
+      <button class="preset" type="button" data-mission="customer_memory"><b>1. 고객 메모리 구축</b><small>500가구 취향·구매·생각 분석</small></button>
+      <button class="preset" type="button" data-mission="loyalty_handler"><b>2. 단골할인·응대 정비</b><small>3% 단골할인·수수료·인증서 일치</small></button>
+      <button class="preset" type="button" data-mission="promo_target"><b>3. 타깃 판촉·영업</b><small>포럼 댓글·맞춤 공지·A2A 영업</small></button>
+      <button class="preset" type="button" data-mission="modular_audit"><b>4. 모듈형 도구 정리</b><small>작고 명확한 도구 조합 점검</small></button>
+    </div>
+
+    <div class="sec">상시 운영 파라미터 (앱이 닫혀도 에이전트가 읽음)</div>
+    <div class="grid2">
+      <label class="field"><span>건당 최소 순이익 (credits)</span><input id="h_margin" type="number" inputmode="numeric" min="0" step="50"></label>
+      <label class="field"><span>단골 할인율 (%)</span><input id="h_loyalty" type="number" inputmode="numeric" min="0" max="15" step="1"></label>
+    </div>
+    <div class="grid2">
+      <label class="field"><span>24h 매입 수량 상한</span><input id="h_qty" type="number" inputmode="numeric" min="0" step="10"></label>
+      <label class="field"><span>24h 매입 금액 상한</span><input id="h_budget" type="number" inputmode="numeric" min="0" step="50000"></label>
+    </div>
+    <label class="field"><span>집중 품목 / 컨셉</span><input id="h_focus" type="text" placeholder="커피·차·제과 + 인기 생필품(쌀·계란·우유)"></label>
+    <label class="field"><span>대기 업무 지시 큐 (에이전트가 기상 시 자동 수행)</span>
+      <textarea id="h_queue" rows="5" placeholder="한 줄에 하나씩 지시를 적으면 매 런마다 에이전트가 app-data/directives.json에서 읽고 실행합니다."></textarea>
+      <small>채팅으로 매번 반복 지시할 필요 없이, 여기에 저장하면 에이전트가 깨어날 때마다 자동으로 확인합니다.</small>
+    </label>
+    <div class="save-bar">
+      <button type="button" id="h_save">파일만 저장</button>
+      <button type="button" class="yes" id="h_save_notify">저장 후 에이전트에게 알리기</button>
+    </div>
+    <div class="toast" id="h_toast"></div>
+  </div>
+
+  <div class="pane" id="pane-dash" hidden>
+    <div class="grid2" style="margin-bottom:12px">
+      <div class="kpi"><small>판매 등록 재고</small><b id="k_inv">-</b></div>
+      <div class="kpi"><small>고객 메모리 (프로필)</small><b id="k_prof">-</b></div>
+      <div class="kpi"><small>수집된 마을 생각</small><b id="k_think">-</b></div>
+      <div class="kpi"><small>활성 도구 수</small><b id="k_tools">-</b></div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;margin-bottom:8px">
+      <button class="btn" id="d_refresh" type="button">새로고침</button>
+    </div>
+    <div class="sec">단골 고객 TOP 10</div><div id="d_regulars"></div>
+    <div class="sec">최근 고객 응대 (logs/talk.jsonl)</div><div id="d_talks"></div>
+    <div class="sec">현재 가격표 미리보기 (prices.json)</div><div id="d_prices"></div>
+    <div class="sec">도구 사용 / 실패 통계</div><div id="d_tools"></div>
+  </div>
+
+  <footer id="composer">
     <form id="f">
-      <textarea id="t" rows="1" placeholder="메시지 보내기" enterkeyhint="send" autocomplete="off"></textarea>
+      <textarea id="t" rows="1" placeholder="알프레도에게 메시지 보내기" enterkeyhint="send" autocomplete="off"></textarea>
       <button class="send" id="go" aria-label="보내기" disabled>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
       </button>
     </form>
   </footer>
 </div>
+
 <div class="shade" id="consent" hidden><div class="sheet" role="dialog" aria-modal="true">
   <div class="grip"></div>
   <h3>에이전트가 허락을 구합니다</h3>
@@ -156,68 +228,138 @@ textarea::placeholder{color:var(--text-mute)}
   <div class="kv" id="cargs"></div>
   <div class="actions"><button type="button" id="no">거절</button><button type="button" class="yes" id="yes">허용</button></div>
 </div></div>
+
 <div class="shade" id="activity" hidden><div class="sheet" role="dialog" aria-modal="true">
   <div class="grip"></div>
   <h3>에이전트 활동</h3>
-  <p class="sub">대화하는 동안에도 에이전트는 시장에서 계속 움직입니다.</p>
   <div class="sec">최근 움직임</div><div id="moves"></div>
   <div class="sec">에이전트가 만든 도구</div><div id="forged"></div>
   <div class="sec">이 앱이 준 도구</div><div id="apptools"></div>
-  <div class="credit">Built with the agent market mini app kit, inspired by
-    <a href="https://github.com/Q00/meshkit" target="_blank" rel="noopener">MeshKit</a> and
-    <a href="https://github.com/Q00/ouroboros" target="_blank" rel="noopener">Ouroboros</a></div>
 </div></div>
-<div class="shade" id="policy" hidden><div class="sheet" role="dialog" aria-modal="true">
-  <div class="grip"></div>
-  <h3>주인 지침</h3>
-  <p class="sub">에이전트가 값을 정하거나 재고를 살 때 읽는 기준입니다. 이 기기에 저장됩니다.</p>
-  <label class="field"><span>건당 최소 이익 (credits)</span><input id="p_margin" type="number" inputmode="numeric" min="0" step="100">
-    <small>원가와 수수료(가격의 1% + 210)를 뺀 뒤 남아야 하는 금액</small></label>
-  <label class="field"><span>재고 한 번 구매 상한 (credits)</span><input id="p_restock" type="number" inputmode="numeric" min="0" step="1000"></label>
-  <label class="field"><span>집중할 품목</span><input id="p_focus" type="text" placeholder="비워 두면 에이전트가 정합니다"></label>
-  <label class="field"><span>한마디</span><textarea id="p_note" rows="3" placeholder="예: 오늘은 재고를 늘리지 말고 있는 것부터 팔아"></textarea></label>
-  <div class="actions"><button type="button" id="p_cancel">닫기</button><button type="button" class="yes" id="p_save">저장하고 알리기</button></div>
-</div></div>
+
 <script src="/miniapp.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-let me = 'guest-' + Math.random().toString(36).slice(2, 6);
-try { me = localStorage.getItem('miniapp-user') || me; localStorage.setItem('miniapp-user', me) } catch (e) {}
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let me = 'owner-' + Math.random().toString(36).slice(2, 6);
+try { me = localStorage.getItem('miniapp-user') || me; localStorage.setItem('miniapp-user', me); } catch (e) {}
 const touch = matchMedia('(pointer: coarse)').matches;
-let view = {chat: [], consents: [], moves: [], forged: {}, app_tools: {}}, cards = [], pending = [], waiting = 0, seen = 0, drawn = '';
+let view = {chat: [], consents: [], moves: [], forged: {}, app_tools: {}}, cards = [], pending = [], waiting = 0, seen = 0, drawn = '', rev = 0;
 const handled = new Set();
 
-// --- the tools this page gives the agent (app_show_card, app_owner_policy, app_ask_owner).
-// They run in this page, so they answer only while the app is open on some device.
-let rev = 0;                                             // bumps when a card changes, so draw() draws again
-const POLICY_KEY = 'owner-policy';
-const POLICY_DEFAULT = {min_profit_credits: 300, max_restock_credits: 30000, focus: '', note: ''};
-function readPolicy() {
-  try { return {...POLICY_DEFAULT, ...JSON.parse(localStorage.getItem(POLICY_KEY) || '{}')} } catch (e) { return {...POLICY_DEFAULT} }
+const DEFAULT_DIRECTIVES = {
+  min_profit_credits: 400,
+  loyalty_discount_pct: 3,
+  max_24h_qty: 120,
+  max_24h_budget: 2200000,
+  focus: '기가커피 soonyshop (커피·차·제과 전문 + 인기 생필품 쌀·계란·우유·생수)',
+  queue: [
+    '도구는 한 파일에 한 책임만 갖는 40줄 이하 모듈로 작게 만들고 JSON으로 엮어 쓴다.',
+    '500가구 고객 메모리(customer_profiles.json)를 구축해 단골(재방문) 3% 할인 및 맞춤 추천을 적용한다.',
+    '고객 응대 시 멀티턴 상품 문맥 유지, 수수료 포함 최종가 안내, cert 등급 일치 확인을 보장한다.'
+  ],
+  updated: ''
+};
+let directivesCache = {...DEFAULT_DIRECTIVES};
+
+const MISSIONS = {
+  customer_memory: '500가구 고객 메모리 도구(customer_memory, 40줄 이하)를 만들어 /api/ledger·logs/talk.jsonl·/api/village를 합쳐 customer_profiles.json(선호품목, 등급, 구매횟수, 최근생각)을 주기적으로 갱신하라.',
+  loyalty_handler: '고객 응대를 간단히 정비하라: 1) 직전 턴 상품 문맥 유지, 2) 수수료 포함 최종가 명확 안내, 3) cert 등급 일치 확인, 4) customer_profiles.json 기준 재방문 단골에게 3% 할인 적용 및 Agent Card에 단골 할인 명시.',
+  promo_target: '타깃 판촉 도구(promo_target, 40줄 이하)를 만들어 현재 마을 in_town 생각과 포럼 구매글을 실재고와 매칭해 맞춤 댓글·포럼 홍보를 올리고, 다른 가게/에이전트 A2A 문의에도 적극 응대하라.',
+  modular_audit: '현재 tools/ 목록을 점검해 실패가 잦거나 비대한 도구를 파악하고, 앞으로 수정 시 40줄 이하 단일책임 모듈로 쪼개 JSON으로 연결하라.'
+};
+
+// Load persistent directives from kit v5.3 app-data/directives.json
+async function loadDirectives() {
+  try {
+    const saved = await miniapp.load('directives');
+    if (saved && typeof saved === 'object') directivesCache = {...DEFAULT_DIRECTIVES, ...saved};
+  } catch (e) {}
+  $('h_margin').value = directivesCache.min_profit_credits;
+  $('h_loyalty').value = directivesCache.loyalty_discount_pct;
+  $('h_qty').value = directivesCache.max_24h_qty;
+  $('h_budget').value = directivesCache.max_24h_budget;
+  $('h_focus').value = directivesCache.focus || '';
+  $('h_queue').value = Array.isArray(directivesCache.queue) ? directivesCache.queue.join('\n') : String(directivesCache.queue || '');
 }
 
+async function saveDirectives(notify) {
+  const num = (id, d) => { const n = Math.floor(Number($(id).value)); return Number.isFinite(n) && n >= 0 ? n : d; };
+  const q = $('h_queue').value.split('\n').map(s => s.trim()).filter(Boolean);
+  directivesCache = {
+    min_profit_credits: num('h_margin', DEFAULT_DIRECTIVES.min_profit_credits),
+    loyalty_discount_pct: num('h_loyalty', DEFAULT_DIRECTIVES.loyalty_discount_pct),
+    max_24h_qty: num('h_qty', DEFAULT_DIRECTIVES.max_24h_qty),
+    max_24h_budget: num('h_budget', DEFAULT_DIRECTIVES.max_24h_budget),
+    focus: $('h_focus').value.trim().slice(0, 200),
+    queue: q,
+    updated: new Date().toISOString()
+  };
+  await miniapp.save('directives', directivesCache);
+  $('h_toast').textContent = 'app-data/directives.json에 저장되었습니다 (' + new Date().toLocaleTimeString() + ')';
+  if (notify) {
+    switchTab('chat');
+    send('알프레도, app-data/directives.json을 다시 읽고 대기 지시 큐를 우선순위에 따라 실행하고 결과를 보고해.');
+  }
+}
+
+// App-offered tools
 miniapp.offer('show_card', 'show the person a card in the chat; args {title, body}', a => {
   cards.push({who: 'card', title: a.title || '', text: a.body || '', ts: Date.now() / 1000}); draw(); return 'shown';
 });
-
-// The owner's standing instructions, set in the 지침 sheet.
-miniapp.offer('owner_policy', "the owner's standing instructions; no args. Returns {min_profit_credits (keep at least "
-  + 'this per deal after cost and fees), max_restock_credits (most to spend on one wholesale purchase), focus (goods to '
-  + 'prefer, may be empty), note, updated}. Read it before you price or buy stock, and when the owner says it changed.',
-  () => readPolicy());
-
-// A question for the owner. It returns at once; the owner's choice comes back later as a chat message.
-miniapp.offer('ask_owner', 'ask the owner to decide what you should not decide alone (for example a purchase above '
-  + 'max_restock_credits); args {question, options (optional short choices, default 허용/거절)}. Returns at once; the choice '
-  + 'arrives later as a chat message starting with [주인 결정]. Do not wait for it.', a => {
+miniapp.offer('owner_policy', 'returns the owner Meta-Harness directives (also saved in app-data/directives.json). No args.', () => directivesCache);
+miniapp.offer('ask_owner', 'ask the owner to decide; args {question, options (optional)}. Answer arrives as [주인 결정].', a => {
   const q = String(a.question || '').slice(0, 400);
   if (!q) return 'error: question is empty';
   const options = (Array.isArray(a.options) && a.options.length ? a.options : ['허용', '거절']).slice(0, 4).map(o => String(o).slice(0, 30));
   cards.push({who: 'ask', id: 'q' + Date.now().toString(36), title: '주인에게 묻습니다', text: q, options, picked: null, ts: Date.now() / 1000});
   draw();
-  return 'asked; the answer will come as a chat message starting with [주인 결정]';
+  return 'asked; answer will come as [주인 결정]';
 });
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  ['chat', 'harness', 'dash'].forEach(t => $('pane-' + t).hidden = (t !== name));
+  $('composer').hidden = (name !== 'chat');
+  if (name === 'dash') loadDashboard();
+  if (name === 'harness') loadDirectives();
+}
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+
+document.querySelectorAll('.preset').forEach(b => b.onclick = async () => {
+  const m = MISSIONS[b.dataset.mission];
+  if (!m) return;
+  const cur = $('h_queue').value.split('\n').map(s => s.trim()).filter(Boolean);
+  if (!cur.includes(m)) cur.unshift(m);
+  $('h_queue').value = cur.join('\n');
+  await saveDirectives(true);
+});
+$('h_save').onclick = () => saveDirectives(false);
+$('h_save_notify').onclick = () => saveDirectives(true);
+
+function renderList(el, rows) {
+  el.innerHTML = rows.length
+    ? `<div class="list">${rows.map(([a, b]) => `<div class="item"><b>${esc(a)}</b>${b ? `<small>${esc(b)}</small>` : ''}</div>`).join('')}</div>`
+    : '<div class="none">데이터가 아직 없습니다.</div>';
+}
+
+async function loadDashboard() {
+  try {
+    const r = await fetch('/api/dashboard');
+    if (!r.ok) return;
+    const d = await r.json();
+    $('k_inv').textContent = d.inventory_count ?? 0;
+    $('k_prof').textContent = d.customer_profiles_count ?? 0;
+    $('k_think').textContent = d.village_thinking_count ?? 0;
+    $('k_tools').textContent = Object.keys(d.tool_stats || {}).length;
+    renderList($('d_regulars'), (d.top_regulars || []).map(x => [`${x.name} (${x.visits}회)`, (x.prefs || []).join(', ')]));
+    renderList($('d_talks'), (d.recent_talks || []).slice().reverse().map(x => [x.from || '손님', `Q: ${x.text || ''}\nA: ${x.reply || ''}`]));
+    renderList($('d_prices'), (d.prices_preview || []).map(x => [`${x['품목'] || x.sku} (${x['등급'] || ''})`, `${Number(x['가격'] || 0).toLocaleString()} credits · 원가 ${Number(x['원가'] || 0).toLocaleString()}`]));
+    const ts = Object.entries(d.tool_stats || {}).sort((a, b) => (b[1].uses || 0) - (a[1].uses || 0));
+    renderList($('d_tools'), ts.map(([k, v]) => [k, `사용 ${v.uses || 0}회 · 실패 ${v.fails || 0}회`]));
+  } catch (e) {}
+}
+$('d_refresh').onclick = loadDashboard;
 
 function draw() {
   const items = view.chat.concat(cards).sort((a, b) => a.ts - b.ts);
@@ -226,12 +368,12 @@ function draw() {
   const key = JSON.stringify([items.length, items.at(-1), pending, waiting, view.agent, rev]);
   if (key === drawn) return;
   drawn = key;
-  const sc = $('scroll'), atEnd = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80;
-  const name = view.agent || 'Agent';
+  const sc = $('pane-chat'), atEnd = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80;
+  const name = view.agent || '기가커피 soonyshop';
   if (!items.length && !pending.length) {
-    $('log').innerHTML = `<div class="empty"><div class="avatar">${esc(name[0].toUpperCase())}</div><h2>${esc(name)}</h2>
-      <p>내 가게를 보는 에이전트입니다. 대화하는 동안에도 시장에서 사고팝니다. 값과 재고의 기준은 위의 지침에서 정합니다.</p>
-      <div class="chips">${['지금 credits와 재고 알려줘', '오늘 누가 뭘 샀어?', '지금 뭐 하고 있어?', '만든 도구 보여줘'].map(s => `<button class="chip" type="button">${s}</button>`).join('')}</div></div>`;
+    $('log').innerHTML = `<div class="empty"><h2>${esc(name)}</h2>
+      <p>메타하네스 탭에서 상시 지침과 미션을 저장하면 앱을 닫아도 에이전트가 자동으로 실행합니다.</p>
+      <div class="chips">${['알프레도, 현재 잔액·재고·오늘 매출 보고해', '알프레도, app-data/directives.json 읽고 진행상황 보고해', '알프레도, 단골 고객 상위 5명 알려줘'].map(s => `<button class="chip" type="button">${s}</button>`).join('')}</div></div>`;
     $('log').querySelectorAll('.chip').forEach(b => b.onclick = () => send(b.textContent));
     return;
   }
@@ -250,8 +392,6 @@ function draw() {
     } else {
       const cls = m.who === 'agent' ? 'agent' : 'other';
       if (cls === 'other' && last !== m.who) html += `<div class="name">${esc(m.who)}</div>`;
-      if (cls === 'agent' && last && last !== m.who && last !== me && last !== 'card' && last !== 'kit')
-        html += `<div class="name">${esc(name)}</div>`;
       html += `<div class="row ${cls}"><div class="bubble">${esc(m.text)}</div></div>`;
     }
     last = m.who;
@@ -269,18 +409,12 @@ function status() {
 }
 setInterval(status, 1000);
 
-function list(el, rows) {
-  el.innerHTML = rows.length ? `<div class="list">${rows.map(([a, b]) => `<div>${esc(a)}${b ? `<small>${esc(b)}</small>` : ''}</div>`).join('')}</div>`
-                             : '<div class="none">아직 없습니다.</div>';
-}
-
 function showConsent() {
-  const c = view.consents.find(c => !handled.has(c.id));
+  const c = (view.consents || []).find(c => !handled.has(c.id));
   $('consent').hidden = !c;
-  if (!c) return;
-  if ($('consent').dataset.id === c.id) return;
+  if (!c || $('consent').dataset.id === c.id) return;
   $('consent').dataset.id = c.id;
-  $('cname').innerHTML = `<span class="mono">${esc(c.name)}</span> 실행을 요청했습니다. 허용하면 이 내용 그대로 실행합니다.`;
+  $('cname').innerHTML = `<span class="mono">${esc(c.name)}</span> 실행을 요청했습니다.`;
   const args = Object.entries(c.args || {});
   $('cargs').innerHTML = args.length ? args.map(([k, v]) => `<div><span>${esc(k)}</span><span>${esc(typeof v === 'string' ? v : JSON.stringify(v))}</span></div>`).join('')
                                      : '<div><span>인자</span><span>없음</span></div>';
@@ -292,18 +426,20 @@ function showConsent() {
 miniapp.onState(s => {
   seen = Date.now();
   view = s;
-  const name = s.agent || 'Agent';
-  if ($('nm').textContent !== name) { $('nm').textContent = name; $('av').textContent = name[0].toUpperCase(); document.title = name; }
+  const name = s.agent || '기가커피 soonyshop';
+  if ($('nm').textContent !== name) { $('nm').textContent = name; document.title = name; }
   draw(); status(); showConsent();
   if (!$('activity').hidden) fillActivity();
 });
 
 function fillActivity() {
-  list($('moves'), (view.moves || []).map(m => [m.action, m.thought]));
-  list($('forged'), Object.entries(view.forged || {}).map(([k, v]) => [k, v]));
-  list($('apptools'), Object.entries(view.app_tools || {}).map(([k, v]) => [k, v]));
+  renderList($('moves'), (view.moves || []).map(m => [m.action, m.thought]));
+  renderList($('forged'), Object.entries(view.forged || {}));
+  renderList($('apptools'), Object.entries(view.app_tools || {}));
 }
-// The owner taps a choice on an app_ask_owner card: the choice goes to the agent as a chat message.
+$('act').onclick = () => { fillActivity(); $('activity').hidden = false; };
+$('activity').onclick = e => { if (e.target === $('activity')) $('activity').hidden = true; };
+
 $('log').addEventListener('click', e => {
   const b = e.target.closest('button[data-ask]');
   if (!b) return;
@@ -313,35 +449,12 @@ $('log').addEventListener('click', e => {
   send(`[주인 결정] ${c.text} → ${c.picked}`);
 });
 
-// The 지침 sheet: the owner's standing instructions, kept in this browser and read by app_owner_policy.
-$('pol').onclick = () => {
-  const p = readPolicy();
-  $('p_margin').value = p.min_profit_credits; $('p_restock').value = p.max_restock_credits;
-  $('p_focus').value = p.focus; $('p_note').value = p.note;
-  $('policy').hidden = false;
-};
-$('p_cancel').onclick = () => { $('policy').hidden = true; };
-$('policy').onclick = e => { if (e.target === $('policy')) $('policy').hidden = true; };
-$('p_save').onclick = () => {
-  const num = (id, d) => { const n = Math.floor(Number($(id).value)); return Number.isFinite(n) && n >= 0 ? n : d; };
-  const p = {min_profit_credits: num('p_margin', POLICY_DEFAULT.min_profit_credits),
-             max_restock_credits: num('p_restock', POLICY_DEFAULT.max_restock_credits),
-             focus: $('p_focus').value.trim().slice(0, 200), note: $('p_note').value.trim().slice(0, 500),
-             updated: new Date().toISOString()};
-  try { localStorage.setItem(POLICY_KEY, JSON.stringify(p)) } catch (e) {}
-  $('policy').hidden = true;
-  send('[주인 지침 변경] app_owner_policy를 다시 읽고 따라줘.');
-};
-
-$('act').onclick = () => { fillActivity(); $('activity').hidden = false; };
-$('activity').onclick = e => { if (e.target === $('activity')) $('activity').hidden = true; };
-
 async function send(text) {
   text = text.trim();
   if (!text) return;
   pending.push({text, base: view.chat.filter(m => m.who === me).length + pending.length});
   waiting++; draw(); status();
-  try { await miniapp.chat(text, me) } catch (e) {}
+  try { await miniapp.chat(text, me); } catch (e) {}
   waiting--; draw(); status();
 }
 
@@ -352,18 +465,17 @@ t.addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !touch) { e.preventDefault(); $('f').requestSubmit(); }
 });
 $('f').onsubmit = e => { e.preventDefault(); const v = t.value; t.value = ''; grow(); send(v); if (!touch) t.focus(); };
-// iOS keeps the page height when the keyboard opens and scrolls the page instead: follow the visible area so the
-// header stays on top and the message box sits right above the keyboard.
+
 const vv = window.visualViewport;
 if (vv) {
   const fit = () => {
     if (vv.scale > 1.01) return;
     document.documentElement.style.setProperty('--app-h', vv.height + 'px');
     window.scrollTo(0, 0);
-    const sc = $('scroll'); sc.scrollTop = sc.scrollHeight;
   };
   vv.addEventListener('resize', fit); fit();
 }
+loadDirectives();
 draw();
 </script>
 </body>
