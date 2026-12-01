@@ -18,6 +18,8 @@ import time
 import urllib.request
 from pathlib import Path
 
+import customer_memory
+
 ROOT = Path(__file__).resolve().parent
 RUNTIME = ROOT / ".runtime"
 OUT = ROOT / "app" / "dashboard.json"
@@ -124,6 +126,7 @@ def apply(state, rows, catalog):
             sku = data.get("sku") or data.get("item")
             entry = [ts, shop, sku, data.get("amount"), data.get("buyer")]
             state["market"].append(entry)
+            NEW_SETTLES.append(entry)
             state["totals"][shop] = state["totals"].get(shop, 0) + 1
             if data.get("buyer"):
                 key = f"{shop}|{data['buyer']}"
@@ -350,6 +353,8 @@ def snapshot(state, catalog):
     data["purchases"] = [dict(x, name=(catalog.get(x.get("sku")) or {}).get("name")) for x in own["supplies"][-15:]][::-1]
     data["insights"] = insights(data)
     data["trace"] = trace(data)
+    data["customers"] = customers(state, catalog, now, talks)
+    data["experiments"] = experiments(data["strategy"], own["settles"], now)
     return data
 
 
@@ -451,6 +456,66 @@ def tool_usage(now):
     return out
 
 
+NEW_SETTLES, NEW_POSTS = [], []
+
+
+def experiments(strategy, settles, now):
+    """Meta-harness ledger: every strategy change that carries changed_at (epoch seconds) is judged by what our own
+    settlements did in the same length of time before and after it. An effect is only called once both sides have
+    at least 6 hours and 5 sales between them; until then it stays pending."""
+    out = []
+    for a in strategy.get("actions") or []:
+        t = a.get("changed_at")
+        if not isinstance(t, (int, float)):
+            continue
+        span = min(now - t, DAY)
+        before = [x for x in settles if t - span <= x["ts"] < t]
+        after = [x for x in settles if t <= x["ts"] <= t + span]
+        hours = max(span / 3600, 1e-9)
+        cash = lambda xs: sum(x["amount"] - x["amount"] // 100 - 210 for x in xs if isinstance(x.get("amount"), int))
+        b_rate, a_rate = len(before) / hours, len(after) / hours
+        ready = span >= 6 * 3600 and len(before) + len(after) >= 5
+        verdict = "pending" if not ready else "better" if a_rate > b_rate * 1.2 else "worse" if a_rate < b_rate * 0.8 else "flat"
+        out.append({"title": a.get("title"), "changed_at": t, "window_h": round(span / 3600, 1),
+                    "before_per_h": round(b_rate, 2), "after_per_h": round(a_rate, 2),
+                    "before_cash": cash(before), "after_cash": cash(after), "verdict": verdict})
+    return out
+
+
+def customers(state, catalog, now, talks):
+    """Feed the customer memory with this round's new evidence and summarise it for the customer tab."""
+    db = customer_memory.connect()
+    try:
+        if not customer_memory.meta(db, "seeded"):
+            captures = sorted(RUNTIME.glob("score-capture-*.json"))
+            if captures:
+                rows, aliases = read_json(captures[-1], {}).get("ledger") or [], {}
+                old = []
+                for r in rows:
+                    d = r.get("data") or {}
+                    if r.get("kind") == "join" and d.get("role") == "shop" and isinstance(d.get("url"), str):
+                        aliases[d["url"].rstrip("/")] = d["name"]
+                    elif r.get("kind") == "settle" and r.get("ts", 0) >= now - 7 * DAY:
+                        s = str(d.get("shop") or "").rstrip("/")
+                        old.append([r["ts"], aliases.get(s, s), d.get("sku") or d.get("item"), d.get("amount"), d.get("buyer")])
+                customer_memory.ingest_settles(db, old)
+            customer_memory.meta(db, "seeded", int(now))
+        customer_memory.ingest_settles(db, NEW_SETTLES)
+        customer_memory.ingest_posts(db, NEW_POSTS)
+        customer_memory.ingest_talks(db, talks, SHOP)
+        hour = sum(1 for m in state["market"] if m[0] >= now - 3600)
+        try:
+            customer_memory.ingest_village(db, get("/api/village"), hour)
+        except Exception:
+            pass
+        db.commit()
+        return customer_memory.summary(db, catalog, SHOP, now)
+    finally:
+        NEW_SETTLES.clear()
+        NEW_POSTS.clear()
+        db.close()
+
+
 def forum_voice(state):
     """Customers' forum posts that name this shop: what the village says about us."""
     seen = state.setdefault("forum", {"since": 0, "posts": []})
@@ -462,6 +527,8 @@ def forum_voice(state):
         if not page:
             break
         for p in page:
+            if p.get("role") == "buyer":
+                NEW_POSTS.append(p)
             if p.get("role") == "buyer" and SHOP in str(p.get("text") or ""):
                 seen["posts"].append({"ts": p.get("ts"), "author": p.get("author"), "text": str(p.get("text"))[:240],
                                       "mood": sentiment(p.get("text"))})

@@ -282,6 +282,13 @@ function renderDecisions(d) {
     return box;
   }) : [el("p", "지금은 바꿀 것이 없습니다.", "muted")])));
 
+  const VERDICT = { pending: "표본 수집 중", better: "개선", worse: "악화", flat: "변화 없음" };
+  fillTable("t-experiments", d.experiments || [], [[(r) => r.title, "name"],
+    [(r) => new Date(r.changed_at * 1000).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })],
+    [(r) => `${r.window_h}h`, "num"], [(r) => r.before_per_h, "num"], [(r) => r.after_per_h, "num"],
+    [(r) => `${fmt(r.before_cash)} → ${fmt(r.after_cash)}`, "num"], [(r) => VERDICT[r.verdict] ?? r.verdict,
+      ""]], "적용 시각(changed_at)이 기록된 전략 변경이 아직 없습니다.");
+
   const tr = d.trace || [];
   once("trace", tr, () => {
     const head = el("div", null, "trace-row head");
@@ -367,12 +374,75 @@ function drawTimeline(items) {
 }
 $("tl-filter").addEventListener("change", () => { if (dash) drawTimeline(dash.decisions?.timeline || []); });
 
+function meterRow(label, value, max, text, cls) {
+  const li = el("li", null, cls || "");
+  const meter = el("span", null, "meter");
+  const fill = el("i");
+  fill.style.width = `${Math.round((value / Math.max(1, max)) * 100)}%`;
+  meter.append(fill);
+  li.append(el("span", label), meter, el("b", text));
+  return li;
+}
+
+function renderCustomers(d) {
+  const c = d.customers;
+  if (!c) return;
+  const v = c.village || {};
+  setText("c-now", `${v.weekday ?? ""} ${v.part ?? ""}`);
+  setText("c-now-sub", `날씨 ${v.weather ?? "?"} · 현실 1시간 = 마을 하루`);
+  setText("c-days", `${v.market_day ? "장날" : "—"} / ${v.payday ? "급여일" : "—"}`);
+  setText("c-town", `${fmt(v.in_town)} / ${fmt(v.wanting)}`);
+  setText("c-hour", `시장 최근 1시간 정산 ${fmt(v.settles_hour)}건`);
+  setText("c-known", fmt(c.known));
+  setText("c-ours", `우리와 접점 ${fmt((c.ours || []).length)}명`);
+
+  const now = c.needs_now || {}, day = c.needs_day || {};
+  const keys = [...new Set([...Object.keys(now), ...Object.keys(day)])].sort((a, b) => (now[b] || 0) - (now[a] || 0) || (day[b] || 0) - (day[a] || 0));
+  const maxNeed = Math.max(1, ...Object.values(now));
+  once("c-needs", [now, day], () => $("c-needs").replaceChildren(...keys.slice(0, 12).map((k) =>
+    meterRow(k, now[k] || 0, maxNeed, `${now[k] || 0}명 · 24h ${day[k] || 0}`))));
+
+  const moods = c.shop_moods || [];
+  const maxMood = Math.max(1, ...moods.map((m) => m.good + m.bad));
+  once("c-moods", moods, () => $("c-moods").replaceChildren(...moods.map((m) =>
+    meterRow(m.shop, m.good + m.bad, maxMood, `좋음 ${m.good} · 아쉬움 ${m.bad}`,
+      m.shop === d.shop ? "ok" : m.net < 0 ? "miss" : ""))));
+  once("c-words", c.feeling_words, () => $("c-words").replaceChildren(...Object.entries(c.feeling_words || {}).map(([w, n]) => el("li", `${w} ${n}`))));
+
+  const segs = c.segments || {};
+  const maxSeg = Math.max(1, ...Object.values(segs));
+  once("c-segments", segs, () => $("c-segments").replaceChildren(...Object.entries(segs).map(([k, n]) => meterRow(k, n, maxSeg, `${n}명`))));
+  const areas = c.areas || {};
+  const maxArea = Math.max(1, ...Object.values(areas));
+  once("c-areas", areas, () => $("c-areas").replaceChildren(...Object.entries(areas).map(([k, n]) => meterRow(k, n, maxArea, `${n}명`))));
+  const timing = c.timing || {};
+  once("c-timing", timing, () => $("c-timing").replaceChildren(...Object.entries(timing).map(([k, t]) => {
+    const li = el("li");
+    li.append(el("span", k), el("b", t.samples ? `시간당 ${fmt(t.settles_hour)}건 · 오고 싶은 집 ${fmt(t.wanting)} (${t.samples}회 관측)` : "관측 대기"));
+    return li;
+  })));
+  drawCustomers();
+}
+
+function drawCustomers() {
+  const c = dash?.customers;
+  if (!c) return;
+  const rows = $("c-filter").value === "all" ? c.profiles || [] : c.ours || [];
+  fillTable("t-customers", rows.slice(0, 80), [
+    [(r) => r.name, "name"], [(r) => r.lives_in ?? ""], [(r) => r.segment ?? ""], [(r) => fmt(r.purchases_7d), "num"],
+    [(r) => r.price_ratio ?? "—", "num"], [(r) => (r.shops || []).join(", "), "name"], [(r) => (r.needs || []).join(", ")],
+    [(r) => [r.bought_from_us ? `구매 ${r.bought_from_us}` : "", r.talked_to_us ? `대화 ${r.talked_to_us}` : "",
+      r.feeling_to_us > 0 ? "호감" : r.feeling_to_us < 0 ? "아쉬움" : ""].filter(Boolean).join(" · ") || "—"],
+  ], "아직 접점이 있는 고객이 없습니다.");
+}
+$("c-filter").addEventListener("change", drawCustomers);
+
 async function refreshDashboard() {
   try {
     const r = await fetch("/dashboard.json", { cache: "no-store" });
     if (r.ok) {
       const d = await r.json();
-      if (d?.type === "dashboard_v1") { render(d); renderDecisions(d); }
+      if (d?.type === "dashboard_v1") { render(d); renderDecisions(d); renderCustomers(d); }
     }
   } catch {
     // keep the last good data on screen

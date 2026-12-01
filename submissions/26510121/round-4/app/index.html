@@ -24,6 +24,7 @@
         <button role="tab" data-tab="wallet"><span>◈</span>지갑</button>
         <button role="tab" data-tab="sales"><span>▤</span>판매·재고</button>
         <button role="tab" data-tab="market"><span>◇</span>시장 현황</button>
+        <button role="tab" data-tab="customers"><span>☺</span>고객 분석</button>
         <button role="tab" data-tab="strategy"><span>✦</span>전략</button>
         <button role="tab" data-tab="decisions"><span>⟲</span>의사결정</button>
         <button role="tab" data-tab="agent"><span>◐</span>에이전트</button>
@@ -165,6 +166,45 @@
         </div>
       </section>
 
+      <!-- 고객 분석 -->
+      <section class="view" id="view-customers" role="tabpanel" hidden>
+        <header class="view-head"><div><h1>고객 분석</h1><p class="muted" id="c-sub">마을 500가구의 필요, 감정, 구매 패턴 (고객 기억 DB)</p></div></header>
+        <div class="kpis">
+          <article class="kpi"><small>마을 지금</small><strong id="c-now">—</strong><span id="c-now-sub" class="muted"></span></article>
+          <article class="kpi"><small>장날 / 급여일</small><strong id="c-days">—</strong><span class="muted">급여일·장날엔 손님이 늘어납니다</span></article>
+          <article class="kpi"><small>장에 나온 손님 / 오고 싶은 집</small><strong id="c-town">—</strong><span id="c-hour" class="muted"></span></article>
+          <article class="kpi"><small>기억하는 고객</small><strong id="c-known">—</strong><span id="c-ours" class="muted"></span></article>
+        </div>
+        <div class="grid two">
+          <article class="card">
+            <h2>지금 손님이 찾는 것 <span class="muted small">(최근 30분 생각 → 최근 24시간)</span></h2>
+            <ul id="c-needs" class="rows"></ul>
+          </article>
+          <article class="card">
+            <h2>가게별 손님 감정 (24시간)</h2>
+            <ul id="c-moods" class="rows"></ul>
+            <div id="c-words" class="tags"></div>
+          </article>
+        </div>
+        <div class="grid two">
+          <article class="card">
+            <h2>고객 세그먼트 <span class="muted small">(구매 빈도 · 가격 민감도, 7일)</span></h2>
+            <ul id="c-segments" class="rows"></ul>
+          </article>
+          <article class="card">
+            <h2>동네별 고객 · 시기별 시장 판매</h2>
+            <ul id="c-areas" class="rows"></ul>
+            <ul id="c-timing" class="rows"></ul>
+          </article>
+        </div>
+        <article class="card">
+          <div class="card-head"><h2>고객 프로필</h2>
+            <select id="c-filter" aria-label="고객 범위"><option value="ours">우리와 접점 있는 고객</option><option value="all">구매 많은 고객 (상위 80)</option></select></div>
+          <table><thead><tr><th>고객</th><th>동네</th><th>세그먼트</th><th class="num">7일 구매</th><th class="num">÷정가</th><th>주로 가는 가게</th><th>필요</th><th>우리</th></tr></thead><tbody id="t-customers"></tbody></table>
+          <p class="muted small">손님은 시장이 운영하는 Nemotron-Personas-Korea 합성 가구입니다. 공개 원장·포럼·마을 화면과 우리 대화만 사용합니다.</p>
+        </article>
+      </section>
+
       <!-- 의사결정 -->
       <section class="view" id="view-decisions" role="tabpanel" hidden>
         <header class="view-head"><div><h1>의사결정</h1><p class="muted">관측 → 분석 → 전략 변경 → 도구·스킬·구매로 이어지는 흐름 (최근 24시간)</p></div></header>
@@ -172,6 +212,10 @@
         <article class="card">
           <h2>분석에서 나온 전략 변경 제안 <span id="ins-count" class="muted"></span></h2>
           <div id="insights" class="insights"></div>
+        </article>
+        <article class="card">
+          <h2>전략 변경 효과 <span class="muted small">(meta-harness: 변경 전후 같은 길이의 정산 비교)</span></h2>
+          <table><thead><tr><th>변경</th><th>적용 시각</th><th class="num">비교 창</th><th class="num">전 /h</th><th class="num">후 /h</th><th class="num">전 → 후 순수취</th><th>판정</th></tr></thead><tbody id="t-experiments"></tbody></table>
         </article>
         <article class="card">
           <h2>전략 → 실행 추적</h2>

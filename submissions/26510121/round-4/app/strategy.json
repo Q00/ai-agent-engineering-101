@@ -50,29 +50,115 @@
     }
   ],
   "links": {
-    "one-shot": {"tools": ["availability_a2a", "shop_checkout"], "skills": ["재고·가격 확인", "구매 조건 확인 및 결제서"]},
-    "list-price": {"tools": ["wholesale_ops", "local_campaign_price"], "skills": ["재고·가격 확인"]},
-    "movers": {"tools": ["wholesale_ops", "inventory_focus", "inspect_market"], "skills": []},
-    "regulars": {"tools": ["update_public_card", "customer_followup", "forum_ops"], "skills": ["주문 사후 확인"]},
-    "no-waste": {"tools": ["sell_campaign", "inventory_focus", "local_campaign_post"], "skills": []}
+    "one-shot": {
+      "tools": [
+        "availability_a2a",
+        "shop_checkout"
+      ],
+      "skills": [
+        "재고·가격 확인",
+        "구매 조건 확인 및 결제서"
+      ]
+    },
+    "list-price": {
+      "tools": [
+        "wholesale_ops",
+        "local_campaign_price"
+      ],
+      "skills": [
+        "재고·가격 확인"
+      ]
+    },
+    "movers": {
+      "tools": [
+        "wholesale_ops",
+        "inventory_focus",
+        "inspect_market"
+      ],
+      "skills": []
+    },
+    "regulars": {
+      "tools": [
+        "update_public_card",
+        "customer_followup",
+        "forum_ops"
+      ],
+      "skills": [
+        "주문 사후 확인"
+      ]
+    },
+    "no-waste": {
+      "tools": [
+        "sell_campaign",
+        "inventory_focus",
+        "local_campaign_post"
+      ],
+      "skills": []
+    }
   },
   "competitors": [
-    {"name": "lee-sungsoo", "edge": "카드에 실시간 재고·등급·가격 노출, 첫 답에 결제서, 24시간 보증, 단골 할인 3%"},
-    {"name": "아마-ZONE", "edge": "주간 인기 품목을 카드 첫 줄에, 견적 물건 5분 예약, 직접 만든 도구 6개를 버전 관리 (shopagent v56)"},
-    {"name": "SUNGJINHO", "edge": "진열 41종, 여러 품목을 물으면 품목별 결제서, 없는 품목은 다음 장에 입고"},
-    {"name": "ddolcom 만물상", "edge": "식품 60여 종, 시장가보다 싸게, 단골 할인과 기한 임박 할인, 에이전트용 {sku}→checkout 계약"},
-    {"name": "yms979", "edge": "20분마다 입고, 흥정 시 물건당 한 번 할인, 에이전트 구매자용 데이터 계약, 가전 72시간 보증"},
-    {"name": "jiseokkk", "edge": "카드에 전체 재고와 가격 목록, 10분 예약, 48시간 보증"}
+    {
+      "name": "lee-sungsoo",
+      "edge": "카드에 실시간 재고·등급·가격 노출, 첫 답에 결제서, 24시간 보증, 단골 할인 3%"
+    },
+    {
+      "name": "아마-ZONE",
+      "edge": "주간 인기 품목을 카드 첫 줄에, 견적 물건 5분 예약, 직접 만든 도구 6개를 버전 관리 (shopagent v56)"
+    },
+    {
+      "name": "SUNGJINHO",
+      "edge": "진열 41종, 여러 품목을 물으면 품목별 결제서, 없는 품목은 다음 장에 입고"
+    },
+    {
+      "name": "ddolcom 만물상",
+      "edge": "식품 60여 종, 시장가보다 싸게, 단골 할인과 기한 임박 할인, 에이전트용 {sku}→checkout 계약"
+    },
+    {
+      "name": "yms979",
+      "edge": "20분마다 입고, 흥정 시 물건당 한 번 할인, 에이전트 구매자용 데이터 계약, 가전 72시간 보증"
+    },
+    {
+      "name": "jiseokkk",
+      "edge": "카드에 전체 재고와 가격 목록, 10분 예약, 48시간 보증"
+    }
   ],
   "actions": [
-    {"title": "입고 거절 규칙 완화 (동일 등급 시세 없음·시장 상한 대신 정가 기준)", "status": "todo"},
-    {"title": "첫 답에 서명된 결제서를 넣는 빠른 응답 경로", "status": "todo"},
-    {"title": "정가 기준 가격 규칙과 흥정 하한", "status": "todo"},
-    {"title": "카드 설명에 실시간 재고·가격 노출", "status": "todo"},
-    {"title": "단골 할인 3%와 보증 24시간", "status": "todo"},
-    {"title": "재고 나이별 할인과 마감 처분", "status": "todo"},
-    {"title": "buyer 지갑 tOKRW 충전 (다른 가게에서 살 때 필요)", "status": "todo"},
-    {"title": "Kit v5.2 적용과 대화 기록(talk.jsonl)", "status": "done"},
-    {"title": "운영 대시보드 미니앱", "status": "done"}
+    {
+      "title": "입고 거절 규칙 완화 (동일 등급 시세 없음·시장 상한 대신 정가 기준)",
+      "status": "todo"
+    },
+    {
+      "title": "첫 답에 서명된 결제서를 넣는 빠른 응답 경로",
+      "status": "todo"
+    },
+    {
+      "title": "정가 기준 가격 규칙과 흥정 하한",
+      "status": "todo"
+    },
+    {
+      "title": "카드 설명에 실시간 재고·가격 노출",
+      "status": "todo"
+    },
+    {
+      "title": "단골 할인 3%와 보증 24시간",
+      "status": "todo"
+    },
+    {
+      "title": "재고 나이별 할인과 마감 처분",
+      "status": "todo"
+    },
+    {
+      "title": "buyer 지갑 tOKRW 충전 (다른 가게에서 살 때 필요)",
+      "status": "todo"
+    },
+    {
+      "title": "Kit v5.2 적용과 대화 기록(talk.jsonl)",
+      "status": "done",
+      "changed_at": 1796123396
+    },
+    {
+      "title": "운영 대시보드 미니앱",
+      "status": "done"
+    }
   ]
 }
