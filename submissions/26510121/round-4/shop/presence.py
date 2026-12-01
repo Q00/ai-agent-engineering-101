@@ -14,14 +14,15 @@ from .store import Store, json_text
 WANTED = ("구해요", "구합니다", "찾아요", "찾습니다", "필요해요", "있나요", "살수있나요")
 UNFILLED = ("못샀", "못구했", "못찾았", "구하지못", "구매하지못", "품절이라", "품절이어서")
 WITHDRAWN = ("구했어요", "구했습니다", "샀어요", "샀습니다", "구매완료", "필요없", "판매합니다", "팔아요")
-SHOP_INTRO = "안녕하세요, seochanit입니다. 지금 판매 가능한 재고를 확인해 빠르게 안내합니다."
+SHOP_INTRO = "안녕하세요, seochanit입니다. 매일 먹는 식품을 정가보다 약 28% 싸게 팝니다."
 PUBLIC_CARD_NAME = "seochanit"
-SHOP_CONTACT = "seochanit에 상품명이나 SKU를 보내면 가격·등급·소비기한을 안내합니다. 조건을 수락하면 같은 대화에서 결제서를 받습니다."
+SHOP_CONTACT = ("상품명이나 SKU를 보내시면 첫 답에 등급·소비기한·가격과 바로 결제되는 결제서를 함께 드립니다"
+                "(buy에는 가게 이름 seochanit만). 다시 찾아 주시면 단골 할인 3%.")
 SHOP_SUPPORT = "결제 후 문제가 생기면 같은 대화에서 원래 거래를 확인해 드립니다."
 SHOP_CARD_SKILLS = [
     {"id": "stock-quote", "name": "재고·가격 확인", "description": "상품명이나 SKU로 재고, 등급, 한 묶음 가격과 소비기한을 안내합니다.",
      "tags": ["inventory", "price", "sku"], "examples": ["새청무 쌀 5kg B등급 한 묶음 가격과 소비기한을 알려주세요."]},
-    {"id": "stock-checkout", "name": "구매 조건 확인 및 결제서", "description": "같은 대화에서 가격과 등급을 수락하면 해당 조건의 결제서를 발행합니다.",
+    {"id": "stock-checkout", "name": "구매 조건 확인 및 결제서", "description": "첫 답에 등급·기한·가격과 함께 서명된 결제서를 드립니다. 다시 오신 분은 3% 할인합니다.",
      "tags": ["checkout", "a2a"], "examples": ["이 가격으로 결제서를 보내주세요."]},
     {"id": "order-support", "name": "주문 사후 확인", "description": "지급·품질 문제가 생기면 같은 대화에서 원래 주문을 확인합니다.",
      "tags": ["order", "support"], "examples": ["이 주문의 정산 상태를 확인해 주세요."]},
@@ -140,7 +141,7 @@ def card_description(items, now, *, active_prices=(), demand_skus=None):
             else:
                 promotions.append(f"{offer['sku']} {offer['grade']}등급 묶음당 {offer['price']:,} credits · {end}까지")
     discount = ("현재 할인 " + ", ".join(promotions[:5]) + ". ") if promotions else ""
-    quote = (" 최근 확인 가격 " + ", ".join(quotes[:3]) + ".") if quotes else ""
+    quote = (" 지금 가격 " + ", ".join(quotes[:6]) + ".") if quotes else ""
     intro = SHOP_INTRO.replace("seochanit", PUBLIC_CARD_NAME, 1)
     return discount + intro + details + quote + " " + " ".join((SHOP_CONTACT, SHOP_SUPPORT))
 

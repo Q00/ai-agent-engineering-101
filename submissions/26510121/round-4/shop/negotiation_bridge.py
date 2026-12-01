@@ -14,7 +14,7 @@ from .competition import RETAIL_SNAPSHOT_SECONDS, comparable_prices, current_ret
 from .direct_checkout import (
     MULTI_ITEM, PRODUCT_ALIASES, PRODUCT_BRANDS, SKU_PATTERN, accepted_offer_id, checkout_retry_requested, explicitly_buys_at_price, mentions_acceptance,
     persisted_offer, prepare_offer, prior_shop_offer, process_accepted_offer, requested_constraints,
-    requested_stock_sku, retry_stock_checkout, stock_price,
+    pays, requested_stock_sku, retry_stock_checkout, stock_price,
 )
 from .forum_outreach import verified_forum_contact
 from .negotiation import Stock, Turn, negotiate
@@ -483,7 +483,27 @@ def local_public_prices(inventory, now):
                         and price < row["list_price"] and market.net_sale(price) > max(row["cost"], terms["cost"])
                         and (key not in visible or price < visible[key]["price"])):
                     visible[key] = {"sku": sku, "grade": grade, "price": price, "valid_until": expiry, "retail": True}
+    # Every other sellable unit shows the same list-anchored price the first answer will charge.
+    rules = (evidence[0]["body"].get("chain") if evidence else None) or DEFAULT_CHAIN
+    basis = local_direct_market({"inventory": dict(inventory, balance=inventory.get("balance") or 0),
+                                 "chain": rules, "observed_at": now})
+    if basis:
+        basis = Market(**basis)
+        for row in units:
+            key = (row["sku"], row.get("grade"))
+            expiry = row.get("expires_at")
+            if (key in visible or row["unit"] in reserved or row.get("grade") not in ("A", "B", "C")
+                    or type(row.get("cost")) is not int or type(row.get("list_price")) is not int
+                    or expiry is not None and (type(expiry) not in (int, float) or expiry <= now)):
+                continue
+            price, kind, cost = stock_price(row, None, {}, market=basis, now=now)
+            if type(price) is int and pays(basis, price, cost, kind):
+                visible[key] = {"sku": row["sku"], "grade": row["grade"], "price": price,
+                                "valid_until": min(now + 600, int(expiry)) if expiry else now + 600, "retail": True}
     return sorted(visible.values(), key=lambda offer: (bool(offer.get("retail")), offer["valid_until"], offer["sku"]))
+
+
+DEFAULT_CHAIN = {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420}
 
 
 def local_campaign_accept(packet):

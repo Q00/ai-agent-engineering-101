@@ -46,7 +46,8 @@ class RetailWatchTests(unittest.TestCase):
                                                   data={"type": "accept_offer", "offer_id": offer["offer_id"]}), sign)
                 self.assertEqual(result["data"]["checkout_jwt"], "fixture-jwt")
                 self.assertEqual((sign.call_args.args[0]["unit"], sign.call_args.args[0]["price"]), ("rice", 13385))
-                self.assertEqual(local_public_prices(packet["inventory"], 100), [])
+                # The reserved rice unit drops off the card; only the other unit's own price remains.
+                self.assertTrue(all(row["price"] != 13385 for row in local_public_prices(packet["inventory"], 100)))
                 late_market = dict(market, observed_at=2000, valid_until=2015, closes_at=2180)
                 # Without fresh market evidence the costly unit is still priced from its list price when that pays,
                 # never at the full list price and never above 0.80 of it.

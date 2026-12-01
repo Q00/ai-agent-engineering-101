@@ -158,9 +158,11 @@ class CampaignTests(unittest.TestCase):
                 self.assertEqual(term["unit_ids"], ["unit-0", "unit-1"])
                 prices = local_public_prices(inventory, 100)
                 self.assertIn("3,449 credits", card_description([self.item], 100, active_prices=prices))
-                self.assertEqual(local_public_prices(inventory, ready["valid_until"]), [])
+                # After the campaign ends the card falls back to the everyday list-anchored price, never the campaign's.
+                after = local_public_prices(inventory, ready["valid_until"])
+                self.assertTrue(after and all(row["price"] != 3449 for row in after))
                 changed_grade = dict(inventory, units=[dict(row, grade="C") for row in inventory["units"]])
-                self.assertEqual(local_public_prices(changed_grade, 100), [])
+                self.assertTrue(all(row["grade"] == "C" for row in local_public_prices(changed_grade, 100)))
                 sign = Mock(return_value="jwt")
                 request = dict(packet, shop_url="https://us.invalid", args={
                     "task_id": "sale", "history": [], "data": None, "text": "3,449 credits에 스파게티 한 묶음 구매할게요.",
