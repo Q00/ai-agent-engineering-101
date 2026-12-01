@@ -1,0 +1,150 @@
+== 1. T2-tissue: 20,000 credits, over auto_limit -> confirm
+[route] ct-o-fdd416b0d56a 20000 credits to thisjonghoon: confirm (over auto_limit or seller not trusted)
+[settle] fee 600, balances {'user': -20000, 'seller': 19400, 'platform': 600}, sum 0
+[done] ct-o-fdd416b0d56a -> settled
+
+== 2. T1-pork: 10,814 credits, trusted seller -> auto
+[route] ct-o-b938d0e1af9b 10814 credits to thisjonghoon: auto (amount <= auto_limit and seller trusted)
+[settle] fee 324, balances {'user': -30814, 'seller': 29890, 'platform': 924}, sum 0
+[done] ct-o-b938d0e1af9b -> settled
+
+== 3. refund T1-pork
+[check] seller 19400 -> 19400, user -20000 -> -20000, platform 600 -> 600, sum 0 -> OK
+
+== 4. append-only: re-run T1-pork, earlier lines must stay byte-identical
+[skip] ct-o-b938d0e1af9b is already in logs/transaction_log.jsonl; nothing rewritten
+[append-only] first       26 lines unchanged (e231e3ecf5687b4c709ae444daaebcdf34c6632d3c9441aee6868cb73e1e431b)
+
+== 5. checkpoints (separate log)
+[route] ct-o-b938d0e1af9b 10814 credits to thisjonghoon-official: reject (seller blocked)
+[done] ct-o-b938d0e1af9b -> rejected
+[route] ct-o-fdd416b0d56a 20000 credits to thisjonghoon: confirm (over auto_limit or seller not trusted)
+[done] ct-o-fdd416b0d56a -> declined
+
+== 6. third-party replay
+[chain] append-only hash chain
+  ok   27 lines, every prev/hash recomputed
+  ok   mandate mandate-w13-user-01 hash
+
+[ct-o-fdd416b0d56a]
+  ok   (1) agreement: 유혁-a825 accepts 크리넥스 3겹 데코&소프트 와이드 35mX2… at 20000 credits
+  ok   (2) contract appears once (never redefined)
+  ok   (2) schema meshkit.transaction-contract/v1
+  ok   (2) contract_id == txn
+  ok   (2) hash == sha256(canonical(body))
+  ok   (2) buyer/seller HMAC tags
+  ok   (2) contract binds the agreement (agreement_hash)
+  ok   (2) price and parties equal the agreement
+  ok   state None -> created
+  ok   (3) routing names a mandate present in the log
+  ok   (3) route recomputed = confirm (logged confirm: over auto_limit or seller not trusted)
+  ok   human confirm asked because routing said confirm; answer 'y' by Jonghoon via Claude Code (--answer y; owner approved running the W13 HW on 2026-11-30)
+  ok   state created -> paid
+  ok   paid only after a human said y
+  ok   (4) entries carry this txn_id
+  ok   (4) entries sum to 0
+  ok   (4) settle post = {'user': -20000, 'seller': 19400, 'platform': 600}
+  ok   (4) logged balances {'user': -20000, 'seller': 19400, 'platform': 600} = recomputed
+  ok   (4) three accounts sum to 0
+  ok   (5) event settled schema transaction-event/v1
+  ok   (5) event references contract_id and contract_hash
+  ok   (5) platform_auth_tag verifies
+  ok   (5) event amount == contract offer.total
+  ok   state paid -> settled
+  ..   attempt settled in 0.0008s
+
+[ct-o-b938d0e1af9b]
+  ok   (1) agreement: 남정욱-3bad accepts [으뜸한돈] 국내산 한돈 냉장 찌개용 돼지고… at 10814 credits
+  ok   (2) contract appears once (never redefined)
+  ok   (2) schema meshkit.transaction-contract/v1
+  ok   (2) contract_id == txn
+  ok   (2) hash == sha256(canonical(body))
+  ok   (2) buyer/seller HMAC tags
+  ok   (2) contract binds the agreement (agreement_hash)
+  ok   (2) price and parties equal the agreement
+  ok   state None -> created
+  ok   (3) routing names a mandate present in the log
+  ok   (3) route recomputed = auto (logged auto: amount <= auto_limit and seller trusted)
+  ok   state created -> paid
+  ok   (4) entries carry this txn_id
+  ok   (4) entries sum to 0
+  ok   (4) settle post = {'user': -10814, 'seller': 10490, 'platform': 324}
+  ok   (4) logged balances {'user': -30814, 'seller': 29890, 'platform': 924} = recomputed
+  ok   (4) three accounts sum to 0
+  ok   (5) event settled schema transaction-event/v1
+  ok   (5) event references contract_id and contract_hash
+  ok   (5) platform_auth_tag verifies
+  ok   (5) event amount == contract offer.total
+  ok   state paid -> settled
+  ..   attempt settled in 0.0008s
+  ok   (4) entries carry this txn_id
+  ok   (4) entries sum to 0
+  ok   (R) refund post is the exact reverse of the settle post
+  ok   (5) event refunded schema transaction-event/v1
+  ok   (5) event references contract_id and contract_hash
+  ok   (5) platform_auth_tag verifies
+  ok   (5) event amount == contract offer.total
+  ok   (R) refund event points at the settled event's tag
+  ok   state settled -> refunded
+  ok   (4) logged balances {'user': -20000, 'seller': 19400, 'platform': 600} = recomputed
+  ok   (4) three accounts sum to 0
+  ok   (R) before-trade balances {'user': -20000, 'seller': 19400, 'platform': 600} recomputed
+  ok   (R) after refund seller 19400 == 19400, user -20000 == -20000
+  ..   attempt duplicate_skipped in 0.0s
+
+[summary]
+  ct-o-fdd416b0d56a: created -> paid -> settled
+  ct-o-b938d0e1af9b: created -> paid -> settled -> refunded
+  final balances {'user': -20000, 'seller': 19400, 'platform': 600}, sum 0
+
+61/61 checks passed
+
+[chain] append-only hash chain
+  ok   14 lines, every prev/hash recomputed
+  ok   mandate mandate-w13-user-01 hash
+
+[ct-o-b938d0e1af9b]
+  ok   (1) agreement: 남정욱-3bad accepts [으뜸한돈] 국내산 한돈 냉장 찌개용 돼지고… at 10814 credits
+  ok   (2) contract appears once (never redefined)
+  ok   (2) schema meshkit.transaction-contract/v1
+  ok   (2) contract_id == txn
+  ok   (2) hash == sha256(canonical(body))
+  ok   (2) buyer/seller HMAC tags
+  ok   (2) contract binds the agreement (agreement_hash)
+  ok   (2) price and parties equal the agreement
+  ok   state None -> created
+  ok   (3) routing names a mandate present in the log
+  ok   (3) route recomputed = reject (logged reject: seller blocked)
+  ok   state created -> cancelled
+  ..   attempt rejected in 0.0004s
+
+[ct-o-fdd416b0d56a]
+  ok   (1) agreement: 유혁-a825 accepts 크리넥스 3겹 데코&소프트 와이드 35mX2… at 20000 credits
+  ok   (2) contract appears once (never redefined)
+  ok   (2) schema meshkit.transaction-contract/v1
+  ok   (2) contract_id == txn
+  ok   (2) hash == sha256(canonical(body))
+  ok   (2) buyer/seller HMAC tags
+  ok   (2) contract binds the agreement (agreement_hash)
+  ok   (2) price and parties equal the agreement
+  ok   state None -> created
+  ok   (3) routing names a mandate present in the log
+  ok   (3) route recomputed = confirm (logged confirm: over auto_limit or seller not trusted)
+  ok   human confirm asked because routing said confirm; answer 'n' by checkpoint: decline path
+  ok   state created -> cancelled
+  ..   attempt declined in 0.0005s
+
+[summary]
+  ct-o-b938d0e1af9b: created -> cancelled
+  ct-o-fdd416b0d56a: created -> cancelled
+  final balances {'user': 0, 'seller': 0, 'platform': 0}, sum 0
+
+27/27 checks passed
+
+== 7. tamper test: change one ledger delta in a copy, the verifier must fail
+  FAIL 27 lines, every prev/hash recomputed; broken at [8]
+  FAIL (4) entries sum to 0
+  FAIL (4) settle post = {'user': -20000, 'seller': 19400, 'platform': 600}
+  FAIL (4) logged balances {'user': -20000, 'seller': 19400, 'platform': 600} = recomputed
+  FAIL (4) three accounts sum to 0
+[tamper] detected

@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "meshkit.transaction-contract/v1 (wrapper, week-13 submission 26510126)",
+  "description": "정본 계약 wrapper. hash = sha256(canonical(body)), auth_tags.<role> = HMAC-SHA256(PARTY_KEYS[role], canonical(body)). canonical은 sort_keys, separators=(',', ':'), ensure_ascii=False, UTF-8 (mock_payment.canonical). W13 코드는 이 body를 만든 뒤 고치지 않고, 이벤트가 contract_id와 hash로 참조만 한다.",
+  "type": "object",
+  "required": ["body", "hash", "auth_tags"],
+  "properties": {
+    "hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "auth_tags": {
+      "type": "object",
+      "required": ["buyer", "seller"],
+      "properties": {
+        "buyer": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "seller": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    },
+    "body": {
+      "type": "object",
+      "required": ["schema", "contract_id", "parties", "item", "offer", "agreement_hash", "refs", "sealed_at"],
+      "properties": {
+        "schema": {"const": "meshkit.transaction-contract/v1"},
+        "contract_id": {"type": "string", "description": "ct-<market order id>. 정산 장부의 txn_id로 그대로 쓰인다."},
+        "parties": {
+          "type": "object",
+          "required": ["buyer", "seller"],
+          "properties": {"buyer": {"type": "string"}, "seller": {"type": "string"}}
+        },
+        "item": {
+          "type": "object",
+          "required": ["sku", "name", "grade"],
+          "properties": {"sku": {"type": "string"}, "name": {"type": "string"}, "grade": {"type": "string"}}
+        },
+        "offer": {
+          "type": "object",
+          "required": ["total", "currency"],
+          "properties": {"total": {"type": "integer", "minimum": 1}, "currency": {"const": "credits"}}
+        },
+        "agreement_hash": {"type": "string", "description": "sha256(canonical(negotiation agreement)). 협상 합의문 줄과 계약을 묶는다."},
+        "refs": {
+          "type": "object",
+          "description": "Round 4 시장의 실제 판매를 가리키는 참조. 결제 조건이 아니다.",
+          "properties": {
+            "market_order": {"type": "string"},
+            "checkout_hash": {"type": "string"},
+            "chain_tx": {"type": "string"}
+          }
+        },
+        "sealed_at": {"type": "number"}
+      }
+    }
+  }
+}
