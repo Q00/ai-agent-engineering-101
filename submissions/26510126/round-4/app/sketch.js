@@ -52,8 +52,9 @@
     for (const h of root.querySelectorAll('.g-al h2:not(:has(.mascot))')) {
       const s = document.createElement('span'); s.className = 'mascot'; s.dataset.mood = 'worry'; s.setAttribute('aria-hidden', 'true'); h.prepend(s); mascots(h);
     }
-    const av = document.getElementById('av');
-    if (av && !av.querySelector('.mascot')) { const s = document.createElement('span'); s.className = 'mascot'; s.dataset.mood = 'happy'; av.append(s); mascots(av); }
+    for (const av of root.querySelectorAll('.avatar:not(:has(.mascot))')) {   // the header's and the chat's empty state
+      const s = document.createElement('span'); s.className = 'mascot'; s.dataset.mood = 'happy'; av.append(s); mascots(av);
+    }
   }
   window.sketchMascot = mascotSVG;
   // the header's shopkeeper shows the connection: fresh = happy, answering = wait, stale or cut = worry

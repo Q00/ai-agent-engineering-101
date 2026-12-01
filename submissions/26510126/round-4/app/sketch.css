@@ -205,3 +205,20 @@ svg.sk{position:absolute;left:-5px;top:-5px;z-index:-1;pointer-events:none;overf
 /* the alert banner: rough.js hachure in a loose circle behind the worried mascot (sketch.js), never a band along the frame */
 .say .mascot{position:relative;z-index:0;overflow:visible}
 .say .mascot svg.sk-blob{position:absolute;left:-10px;top:-10px;width:calc(100% + 20px);height:calc(100% + 20px);z-index:-1;pointer-events:none}
+
+/* selection is Excalidraw violet: the chosen chip in every chip row (ui.css used ink fill) */
+.colchips button[aria-selected="true"],.colchips button[aria-pressed="true"],.shop-heading [aria-pressed="true"]{
+  background:var(--pa-violet)!important;color:var(--text)!important;border-color:var(--ink)!important}
+.colchips button,.shop-heading .periods button{border-radius:var(--wob-pill)}
+/* page titles and empty states speak in the hand */
+.shop-heading h2,.empty h2,.sheet h2,.full-head h2{font-family:var(--hand);font-weight:400!important;font-synthesis:none;letter-spacing:-.01em}
+.shop-heading h2{font-size:30px}
+.empty h2{font-size:26px}
+.sheet h2,.full-head h2{font-size:21px}
+.empty .avatar{width:84px;height:84px;box-shadow:none;border-radius:0}
+.empty .avatar .mascot{width:84px;height:84px}
+/* the chat composer: paper with a drawn edge */
+form{background:var(--surface)!important;border:1.6px solid var(--ink)!important;border-radius:22px 26px 21px 25px / 25px 21px 26px 22px!important}
+form:focus-within{border-color:var(--sel)!important}
+/* ticket rows: the same drawn paper as the panels (CSS-wobbled: a board can hold dozens) */
+.cards details.move{background:var(--surface);border:1.6px solid var(--ink);border-radius:var(--wob)}
