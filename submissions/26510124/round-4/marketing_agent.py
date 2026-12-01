@@ -139,10 +139,12 @@ def short_notice(available, shop):
     plain = [plain_name(row['name']) for row, _, _ in rows]
     for index, (row, _, _) in enumerate(rows):
         row['short'] = plain[index] if plain[index] and plain.count(plain[index]) == 1 else None
+    # A customer names the shop when it pays; a wrong name is refused as a bad signature (see customer_flow.pay_as).
+    pay = f' · buy에 {shop}' if isinstance(shop, str) and shop.strip() else ''
     parts = []
     for row, price, note in rows:
         tail = (' | 문의 주시면 바로 결제서' if all(p is not None for _, p, _ in rows[:len(parts)+1])
-                else ' | 가격은 문의 시 안내, 결제서 발급')
+                else ' | 가격은 문의 시 안내, 결제서 발급')+pay
         fixed = f" {row['grade']}"+(f" {price:,}" if price is not None else '')+note
         label = next((f'[{name}] ' for name in LABELS if name in row['labels']), '')
         room = MAX_TEXT-len(tail)-len(' / '.join(parts))-len(fixed)-(3 if parts else 0)
@@ -155,7 +157,7 @@ def short_notice(available, shop):
     if not parts: raise ValueError('No saleable inventory for notice')
     shown = rows[:len(parts)]
     tail = (' | 문의 주시면 바로 결제서' if all(p is not None for _, p, _ in shown)
-            else ' | 가격은 문의 시 안내, 결제서 발급')
+            else ' | 가격은 문의 시 안내, 결제서 발급')+pay
     return ' / '.join(parts)+tail
 
 

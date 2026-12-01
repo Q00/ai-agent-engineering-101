@@ -49,6 +49,27 @@ class CustomerTests(unittest.TestCase):
         self.assertEqual(len(self.model.contexts),1)
         self.assertNotIn('old giant catalog',self.model.contexts[0])
 
+    def test_customer_is_told_which_shop_name_to_pay_under(self):
+        # 2026-12-01: four payments were refused as "not signed by this shop's wallet". The checkouts were valid;
+        # a customer names the shop in its own buy step and the market checks against that shop's wallet.
+        (self.root/'.local').mkdir(exist_ok=True)
+        (self.root/'.local/shop-identity.json').write_text(json.dumps({'shop':'살림채움','wallet':'0x1','market':'https://m.invalid'}))
+        self.box.customer_result={'name':'shop_checkout','args':{'order_id':self.event.id},'at':1002,
+            'result':{'ok':True,'result':{'status':'ok','checkout_jwt':'synthetic.jwt','price':150}}}
+        move=self.call()
+        self.assertIn("buy의 가게 이름은 '살림채움'",move['args']['text']);self.assertEqual(move['args']['data']['checkout_jwt'],'synthetic.jwt')
+        # A refused signature gets the retry instruction at once: no model call, no second checkout.
+        self.box.customer_result=None
+        for text in ("방금 결제를 시도했는데 '이 결제서는 이 가게 지갑에서 서명한 것이 아니다'라며 결제가 거절됐어요.",
+                     '사장님, 보내주신 결제서가 가게 지갑 서명이 맞지 않는다고 결제가 거절됐어요.',
+                     '받은 결제서는 가게 지갑 서명이 아니라며 결제가 거절됐어요. 다시 발급해 주세요.'):
+            self.event.text=text;calls=len(self.model.contexts);move=self.call()
+            self.assertEqual(move['action'],'reply');self.assertIn("'살림채움'",move['args']['text'])
+            self.assertIsNone(move['args']['data']);self.assertEqual(len(self.model.contexts),calls)
+        self.event.text='조건이 괜찮으면 서명된 결제서도 부탁드려요.'
+        self.model.outputs=[decision('shop_checkout', order_id=self.event.id,unit_id='u',sku='a',price=150)]
+        self.assertEqual(self.call()['action'],'shop_checkout','an ordinary request for a signed checkout is not a complaint')
+
     def test_background_refresh_does_not_block_customer_or_allow_stale_checkout(self):
         self.state.update(stage='refresh_evidence',new_trades_allowed=False)
         self.model.outputs=[decision('reply',to=self.event.id,text='현재 조건 갱신 중입니다.')]

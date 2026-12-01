@@ -5,6 +5,7 @@ checkout results in memory so the ordinary loop's truncated observation cannot
 drop the JWT before the reply. The generated tool owns durable reservations.
 """
 import json
+import re
 import time
 from pathlib import Path
 
@@ -18,6 +19,30 @@ def reply(event, text, data=None):
     return json.dumps({'thought': '[harness] bounded customer response; not a sale confirmation',
         'action': 'reply', 'args': {'to': event.id, 'text': text, 'data': data,
                                   'state': 'input_required'}}, ensure_ascii=False)
+
+
+def shop_name(root):
+    """The name this shop joined the market under: what a customer must give when it pays."""
+    for path, key in (('.local/shop-identity.json', 'shop'), ('agent.json', 'name')):
+        try:
+            name = json.loads((Path(root)/path).read_text())[key]
+            if isinstance(name, str) and name.strip(): return name.strip()
+        except (OSError, ValueError, KeyError, TypeError): continue
+    return None
+
+
+def pay_as(root):
+    """One sentence telling the customer which shop name to pay under.
+
+    2026-12-01: four customers were refused with "not signed by this shop's wallet" although every checkout
+    verified against our wallet. A customer pays with its own `buy` step and names the shop there; the market
+    checks the signature against the wallet of the shop it named. Other shops say the name in every notice.
+    """
+    name = shop_name(root)
+    return f"결제할 때 buy의 가게 이름은 '{name}'로 정확히 넣어 주세요. 이름이 다르면 서명 오류로 거절됩니다. " if name else ''
+
+
+SIGNATURE_REFUSED = re.compile(r'서명.{0,40}(거절|아니|맞지|안 ?맞|유효하지)|(거절|실패).{0,40}서명')
 
 
 def unknown_stock(root):
@@ -56,6 +81,11 @@ class CustomerFlow:
         if not waiting: return None
         event = min(waiting, key=lambda e: e.at)
         now = time.time()
+        if isinstance(getattr(event, 'text', None), str) and SIGNATURE_REFUSED.search(event.text) and shop_name(self.root):
+            # No new checkout and no model call: the one already sent is valid, the payment named another shop.
+            return reply(event, f"불편을 드려 죄송합니다. 보내 드린 결제서는 저희 가게 지갑으로 서명된 것이 맞습니다. "
+                         f"이 오류는 결제할 때 가게 이름이 다르게 들어가면 납니다. buy의 가게 이름을 '{shop_name(self.root)}'로 "
+                         f"정확히 넣어 받으신 결제서 그대로 다시 결제해 주세요. 결제서가 남아 있지 않으면 상품명을 다시 말씀해 주세요.")
         self.turns = {k:v for k,v in self.turns.items() if k in {e.id for e in waiting}}
         turn = self.turns.setdefault(event.id, {'calls': 0, 'read': False, 'checkout': False})
         last = getattr(toolbox, 'customer_result', None)
@@ -67,7 +97,7 @@ class CustomerFlow:
                 if (isinstance(result, dict) and result.get('status') == 'ok'
                         and isinstance(result.get('checkout_jwt'), str) and result['checkout_jwt']):
                     details = render_facts(turn['checkout_facts'])+'\n' if turn.get('checkout_facts') else ''
-                    return reply(event, details+'요청하신 상품의 결제서를 첨부합니다. '
+                    return reply(event, details+'요청하신 상품의 결제서를 첨부합니다. '+pay_as(self.root)+
                                  '아직 결제·정산이 완료된 것은 아닙니다.', result)
             return reply(event, '결제서 발급을 완료하지 못했습니다. 현재 예약·재고 상태를 확인해야 하므로 '
                          '결제가 가능하다고 안내드릴 수 없습니다.')

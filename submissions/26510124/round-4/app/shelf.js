@@ -74,8 +74,8 @@
     const state = life(g, marketNow), meta = el('span', 'product-meta', state.text);
     n.append(top, el('strong', 'product-name', g.name), price, meta);
     if (state.share !== null) { const bar = el('span', 'life life-' + state.tone); const fill = el('i'); fill.style.width = Math.round(state.share * 100) + '%'; bar.append(fill); n.append(bar); }
-    n.append(el('span', 'product-cta', sold ? '다른 손님이 결제 중' : '문의하기'));
-    n.setAttribute('aria-label', `${g.name}, ${g.grade || '등급 미확인'}등급, ${money(g.price) ? money(g.price) + ' 크레딧' : '가격 문의'}, ${g.count}개. ${sold ? '다른 손님이 결제 중' : '누르면 아래 대화창에 문의가 채워집니다'}`);
+    n.append(el('span', 'product-cta', sold ? '예약됨 · 결제 대기' : '문의하기'));
+    n.setAttribute('aria-label', `${g.name}, ${g.grade || '등급 미확인'}등급, ${money(g.price) ? money(g.price) + ' 크레딧' : '가격 문의'}, ${g.count}개. ${sold ? '예약됨 · 결제 대기' : '누르면 아래 대화창에 문의가 채워집니다'}`);
     if (sold) n.disabled = true; else n.addEventListener('click', () => ask(g));
     return n;
   }

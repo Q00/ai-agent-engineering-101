@@ -58,7 +58,7 @@ class MarketingTests(unittest.TestCase):
     def test_unmet_thread_body_is_owned_stock_only_and_does_not_invent_prices(self):
         body,record=proposal(self.root,scan(),choice(),{'posts':[]},2000,2000,'살림채움')
         self.assertEqual(body['thread'],11);self.assertIn('고구마스틱',body['text'])
-        self.assertEqual(body['text'],'고구마스틱 500g C(1시간) | 가격은 문의 시 안내, 결제서 발급',
+        self.assertEqual(body['text'],'고구마스틱 500g C(1시간) | 가격은 문의 시 안내, 결제서 발급 · buy에 살림채움',
                          'no verified sales-desk price in this fixture, so none is shown')
         self.assertLessEqual(len(body['text']),160);self.assertTrue(body['text'].startswith('고구마스틱'))
         self.assertNotIn('무료',body['text']);self.assertEqual(record['status'],'uncertain')
@@ -482,7 +482,7 @@ marketing_runner.main()
                {'unit_id':'b','sku':'s','name':'고구마스틱 500g 대용량과자','grade':'B','remaining_hours':520,'price':4380},
                {'unit_id':'t','sku':'t','name':'[반찬천국] 취나물','grade':'A','remaining_hours':23,'price':2810}]
         self.assertEqual(short_notice(units,'살림채움'),
-            '고구마스틱 500g B 4,414(2개) / 쌀 5kg B 11,680 / 취나물 A 2,810(23시간) | 문의 주시면 바로 결제서')
+            '고구마스틱 500g B 4,414(2개) / 쌀 5kg B 11,680 / 취나물 A 2,810(23시간) | 문의 주시면 바로 결제서 · buy에 살림채움')
         # Two units of one product advertise the higher of our two prices; a second grade is its own entry.
         other=dict(units[2],unit_id='c',grade='C',price=3000)
         self.assertIn('고구마스틱 500g 대용량과자 C 3,000',short_notice(units+[other],'살림채움'),'same everyday name twice: keep the longer names')
@@ -490,7 +490,7 @@ marketing_runner.main()
         missing=[dict(units[0]),dict(units[2],price=None),units[1]]
         text=short_notice(missing,'살림채움')
         self.assertTrue(text.startswith('고구마스틱 500g B(2개) / 쌀 5kg B 11,680'))
-        self.assertTrue(text.endswith('| 가격은 문의 시 안내, 결제서 발급'))
+        self.assertTrue(text.endswith('| 가격은 문의 시 안내, 결제서 발급 · buy에 살림채움'))
         many=[dict(units[1],unit_id=str(i),sku='k'+str(i),price=10000+i) for i in range(20)]
         text=short_notice(many,'살림채움');self.assertLessEqual(len(text),160);self.assertEqual(text.count(' / '),4,'five products fit in 160 characters')
         from marketing_agent import plain_name
@@ -502,7 +502,7 @@ marketing_runner.main()
         # Labels: one a product, the strongest that applies to any of its units; none is invented.
         tagged=[dict(units[0],label='재입고'),dict(units[2],label='방금 입고'),dict(units[1],label='인기'),dict(units[3],label='특가')]
         self.assertEqual(short_notice(tagged,'살림채움'),
-            '[방금 입고] 고구마스틱 500g B 4,414(2개) / [인기] 쌀 5kg B 11,680 / [특가] 취나물 A 2,810(23시간) | 문의 주시면 바로 결제서')
+            '[방금 입고] 고구마스틱 500g B 4,414(2개) / [인기] 쌀 5kg B 11,680 / [특가] 취나물 A 2,810(23시간) | 문의 주시면 바로 결제서 · buy에 살림채움')
         self.assertNotIn('[',short_notice(units,'살림채움'))
         crowded=[dict(units[1],unit_id=str(i),sku='k'+str(i),price=10000+i,label='인기') for i in range(20)]
         text=short_notice(crowded,'살림채움');self.assertLessEqual(len(text),160);self.assertGreaterEqual(text.count(' / '),3)
@@ -541,7 +541,7 @@ marketing_runner.main()
         current=scan();current['inventory']['units'][0]['name']='아주 긴 상품명 '*30
         body,_=proposal(self.root,current,{'unit_id':'u1'}, {'posts':[]},2000,2000,'살림채움')
         self.assertLessEqual(len(body['text']),160)
-        self.assertEqual(body['text'],'아주 긴 상품명 아주 긴 상품명… C(1시간) | 가격은 문의 시 안내, 결제서 발급')
+        self.assertEqual(body['text'],'아주 긴 상품명 아주 긴 상품명… C(1시간) | 가격은 문의 시 안내, 결제서 발급 · buy에 살림채움')
         for size in (160,161):
             payload={'text':'가'*size};guard=HTTPGuard('https://fixture.invalid','publish',payload,3000)
             with patch('marketing_runner.time.time',return_value=2000):
