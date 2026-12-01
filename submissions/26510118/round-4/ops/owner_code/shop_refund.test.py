@@ -26,6 +26,7 @@ def test(run,kit):
  assert 'https://new-shop.trycloudflare.com' in u and 'https://new-shop.trycloudflare.com/.well-known/agent-card.json' in u
  assert all(s in u and s+'/.well-known/agent-card.json' in u for s in g['SEED'])
  assert g['JOIN'].findall('09:00:00 [market] shop joined as Kiro Select at https://a-b.trycloudflare.com, round 4')==['https://a-b.trycloudflare.com']
+ assert g['full']({'amount':346500,'shop_fee':3675})==346500 and g['full']({'amount':96669,'shop_fee':1176})==96669
  assert run({'op':'scan','after':-501},kit)['error']=='bad_cursor'
  assert run({'op':'unknown'},kit)['error']=='bad_op'
  assert run({'op':'retry_owner_confirmed','order':'o-a55d4a1d30f0'},kit)['error']=='bad_op'

@@ -253,3 +253,12 @@ At 20:56:29 a fridge customer got a 649,000 checkout, at 20:56:45 our haggle ans
 the customer paid the first checkout. The 642,300 they saw arriving at the shop is 649,000 minus the 1% + 210 sale fee,
 not an error. The one-off tool sends 64,900 once, only if the payment the customer named is a successful 642,300
 transfer to the shop at the payment time, to the wallet that sent it; it writes the row so refund_receipt can read it.
+
+## shop_refund v5 and shop_fee_refund_once2, 12/1 19:00 (the user's call: send the differences, fix the cause)
+
+shop_refund v4 paid a warranty refund equal to what the shop had received from the sale, the price minus the market's
+1% + 210 sale fee, so every warranty refund came back short by that fee: 김창규 3,688 (sent 11/29), 주성진 1,176 and
+김현정 3,675 (12/1 18:36 the agent asked). `make_refund_v5.py` changes two lines: the refund amount is the settle
+event's `amount` (the price); every v4 check stays (sealed settle and broken events, the warranty window, the payment
+on chain, the cash floor, one refund per order), and the unsettled path is unchanged. v4 is kept as shop_refund_v4.*.
+`shop_fee_refund_once2` sends the two old differences once each, only when the original refund row matches.

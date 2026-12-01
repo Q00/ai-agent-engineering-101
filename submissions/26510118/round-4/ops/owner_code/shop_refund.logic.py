@@ -22,6 +22,7 @@ def rows(p):
 def policy():return json.loads((D/'policy.json').read_text())['fixed']
 def record(f,**x):
  f.seek(0,2);f.write(json.dumps(dict(at=time.time(),**x))+'\n');f.flush();os.fsync(f.fileno())
+def full(x):return int(x['amount'])   # v5: the price the customer paid, not the amount after the sale fee
 def digest(s):return '0x'+base64.urlsafe_b64decode(s+'='*(-len(s)%4)).hex()
 def checksum(src):
  from eth_utils import to_checksum_address
@@ -101,7 +102,7 @@ def work(a,k,c,f=None):
   if y['unit']!=x['unit'] or y['buyer']!=x['buyer'] or y['warranty_hours']!=w or not 0<=y['hours_after_sale']<=w<=p['warranty_hours'] or y['refunded']!=0:return no('not_refundable')
   tx=x['tx_hash'].lower();src,v,h=transfer(tx)
   if h!=digest(x['checkout_hash']) or v!=(x['amount']-x['shop_fee'])*wei:return no('amount_or_checkout_mismatch')
-  z=dict(order=order,tx=tx,amount=v//wei,to=src)
+  z=dict(order=order,tx=tx,amount=full(x),received=v//wei,to=src);v=full(x)*wei
   if op=='inspect':return ok(**z)
  if v>CAP*wei or int(rpc('eth_getBalance',mine,'pending'),16)<v+(p['minimum_cash']+ch['network_fee_credits'])*wei:return no('payment_cap_or_cash_floor')
  data='0x'+hashlib.sha256(('refund:'+tx).encode()).hexdigest()

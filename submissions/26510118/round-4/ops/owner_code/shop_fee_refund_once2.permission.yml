@@ -1,0 +1,11 @@
+name: shop_fee_refund_once2
+description: 1회용 송금. 주인 결정(12/1 19:00)으로 shop_refund v5 이전의 보증 환불이 시장 판매 수수료만큼 덜 돌려준 두 주문에 그 차액을 원래 환불받은 지갑으로 한 번씩 보낸다. {op:"pay",order:"o-7a404a2eb6bb",amount:3675}(김현정-c76c 소파) 또는 {op:"pay",order:"o-dcc07ebc4419",amount:1176}(주성진-7878 토퍼) 외의 인자는 거절. 원래 환불 기록이 있어야 하고, 이미 보냈으면 다시 보내지 않는다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [data/refunds.jsonl]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 3675
+  timeout: 60
+logic: logic.py
+test: test.py

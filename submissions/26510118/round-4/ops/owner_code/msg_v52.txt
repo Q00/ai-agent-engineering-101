@@ -1,0 +1,6 @@
+spec.md v5.2입니다(주인 결정 19:00, 0.1의 12). 18:36 김현정 건 보고 고맙습니다. 원인은 shop_refund v4가 보증 환불 때 가게가 받은 금액(값 − 판매 수수료 1% + 210)만 보낸 것입니다. 주인은 지난 차액을 보내고, 앞으로 보증 환불은 상품값 전액을 돌려주기로 했습니다.
+1) data/owner_code의 shop_fee_refund_once2.logic.py·shop_fee_refund_once2.test.py·shop_fee_refund_once2.permission.yml로 shop_fee_refund_once2를 forge_tool 해 주세요(logic 지문 42b32416, pay_limit 3,675).
+2) 등록되면 {"op":"pay","order":"o-7a404a2eb6bb","amount":3675}(김현정)와 {"op":"pay","order":"o-dcc07ebc4419","amount":1176}(주성진)을 한 번씩 불러 주세요. 오류가 나면 다시 부르지 말고 결과를 알려 주세요.
+3) 이어서 data/owner_code의 shop_refund.logic.py·shop_refund.test.py·shop_refund.permission.yml로 shop_refund를 다시 등록해 주세요(v5, logic 지문 428f7d55, 7,225자라 0.2의 1대로 이어 읽어 그대로 등록). 바뀐 것은 보증 환불 금액이 정산 기록의 값(상품값 전액)이 된 것뿐입니다. 되돌리기용 v4는 shop_refund_v4.*입니다.
+4) 보낸 뒤 refund_receipt로 두 주문을 확인하고, 손님이 다시 오면 '보증 환불 + 차액 = 상품값 전액'을 두 거래 해시와 함께 안내해 주세요. 주성진 손님(토퍼)은 지갑 잔액을 문의했으니 오면 함께 안내해 주세요.
+끝나면 두 송금 해시와 shop_refund logic 지문 앞 8자리를 알려 주세요.
