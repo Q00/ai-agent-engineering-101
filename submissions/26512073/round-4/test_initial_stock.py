@@ -30,6 +30,27 @@ class InitialStockTests(unittest.TestCase):
                 {'ok':True,'result':{'status':402,'data':response}},100)
         return {'purpose':'initial_stock','response':response,'max_total':500000}
 
+    def test_demand_only_buy_requires_recent_matching_missing_item(self):
+        from sourcing_queue import SourcingQueue
+        self.budget.config = dict(self.config, require_customer_demand=True)
+        args = self.quote()
+        queue = SourcingQueue(self.root)
+        with patch('initial_stock.time.time', return_value=110):
+            with self.assertRaisesRegex(ValueError, 'active buyer'):
+                self.budget.reserve(args)
+            event = kit.Event('a2a', 'buyer', 'I want G11111111', task='example')
+            args['demand_id'] = queue.capture(event)[0]
+            queue.inventory([{'sku':'G11111111','unit':'existing','kind':'goods'}], set())
+            with self.assertRaisesRegex(ValueError, 'existing stock'):
+                self.budget.reserve(args)
+            queue.inventory([], set())
+            with patch('initial_stock.time.time', return_value=2010):
+                with self.assertRaisesRegex(ValueError, 'stale'):
+                    self.budget.reserve(args)
+            self.assertEqual(self.budget.summary()['spent_or_reserved'], 0)
+            self.budget.reserve(args)
+            self.assertEqual(self.budget.read()['purchases']['q1']['demand_id'], args['demand_id'])
+
     def test_total_allowance_survives_restart_and_does_not_reset_from_sales(self):
         a=self.quote();b=self.quote('G22222222',400000,'q2');c=self.quote('G33333333',250000,'q3')
         with patch('initial_stock.time.time',return_value=110):

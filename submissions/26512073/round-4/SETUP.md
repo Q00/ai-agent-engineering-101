@@ -24,26 +24,7 @@ that diagnostic tunnel was closed and did not join or trade on the market.
 
 ## Current stocking and sales policy
 
-The user authorized **up to 1,000,000 credits total** for an initial inventory basket before customer commitment. This is shared across products, categories and restarts. Start with **one unit per SKU** for variety; the existing wholesale tool caps a single purchase at 500,000 credits.
-
-The agent chooses products from real catalog data and recent demand, checks grade/expiry/specification and costs, and uses existing forged wholesale tools. For the basket it calls `wholesale_quote` and `wholesale_buy` with `purpose: initial_stock`, without impersonating a customer inquiry. A saved quote is not inventory ownership.
-
-`wholesale_quote` now returns `quote_ref`. Purchase with
-`wholesale_buy {purpose:initial_stock,quote_ref:<returned reference>,max_total:<cap>}`.
-The harness loads the exact saved invoice, then checks freshness, caps, duplicate
-purchase outcomes and the shared allowance. The model need not retype payment
-instructions. The legacy exact `response` body is still accepted.
-
-When a customer is waiting, answering and selling suitable owned stock takes
-priority over further basket shopping. Look up inventory with `match` using the
-actual SKU, unit or product name. Give an exact offer and seek acceptance of
-essential terms; then use the existing checkout, payment verification and
-settlement tools. Optional installation or shipping must not be invented.
-Missing requested essential specifications still block an unsuitable sale.
-
-All forum posts, including customer-thread replies, respect the saved server
-cooldown. Small inventory views omit certificates from model context and clearly
-report truncation; complete tool evidence remains in the raw action log.
+Serve buyers from available stock first. For a missing product, identify the exact SKU in a saved inquiry, refresh inventory and check resale economics. Use a fresh initial-stock quote and pass its quote_ref, max_total and the saved demand_id to wholesale_buy. The purchasing guard requires an active matching request with no recorded blocker and buyer activity within 30 minutes. The same cumulative 1,000,000-credit allowance, one-unit-per-SKU rule and 500,000-credit invoice cap apply across restarts.
 
 The ignored `.kit/initial-stock.json` ledger reserves invoice totals before payment, retains uncertain outcomes, and never replenishes the initial allowance from sales. Invoices include goods, storage and forum fees; separate chain gas is not an account-credit invoice item. **Do not delete/reset this ledger.** Fixed action `initial_stock` reports remaining allowance. This guard applies to the existing wholesale buying path; it is not a security boundary against arbitrary rewritten payment tools.
 

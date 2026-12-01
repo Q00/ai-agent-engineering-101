@@ -103,6 +103,19 @@ class InitialStock:
         with self.locked():
             state=self.read();quote=state['quotes'].get(qid)
             if not quote or quote['response']!=response:raise ValueError('Unknown or modified initial stock quote; obtain it through wholesale_quote purpose:initial_stock')
+            if self.config.get('require_customer_demand'):
+                from sourcing_queue import SourcingQueue, validate_product_match
+                request = SourcingQueue(self.path.parent.parent).read()['requests'].get(args.get('demand_id'))
+                if not request or request['sku'] != quote['sku'] or request['status'] not in (
+                        'inquiry', 'needs_source', 'waiting_wholesale', 'quoted', 'needs_confirmation', 'awaiting_customer'):
+                    raise ValueError('Purchase requires an active buyer request for this exact SKU')
+                if time.time() - request.get('last_customer_at', 0) > self.config.get('demand_max_age_seconds', 1800):
+                    raise ValueError('Buyer request is stale; wait for renewed interest before spending')
+                if request.get('blocker'):
+                    raise ValueError('Resolve the recorded customer requirement before spending')
+                if request.get('requested_sku_available') is not False:
+                    raise ValueError('Check existing stock for the requested SKU before buying')
+                validate_product_match(request, response['units'][0])
             ttl=response.get('expires_in')
             if type(ttl) not in (int,float) or not math.isfinite(ttl) or ttl<=0 or time.time()>=quote['at']+ttl:
                 raise ValueError('Initial stock quote expired; refresh without paying')
@@ -116,6 +129,8 @@ class InitialStock:
                 raise ValueError('Quote already has a purchase outcome; do not repay')
             state['purchases'][qid]={'sku':quote['sku'],'amount':amount,'status':'reserved','at':time.time(),
                                     'units':[u['unit'] for u in response['units']]}
+            if self.config.get('require_customer_demand'):
+                state['purchases'][qid]['demand_id'] = request['id']
             self.save(state)
         return qid
 

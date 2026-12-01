@@ -94,7 +94,7 @@ class ActivityWatch:
         units.sort(key=lambda u: str(u.get('unit')))
         self.sourcing.inventory(inventory['units'], blocked, inventory.get('restock'))
         self.initial_stock.inventory(inventory['units'])
-        initial_stock_due=self.initial_stock.window_due(inventory.get('restock'))
+        initial_stock_due=not self.initial_stock.config.get('require_customer_demand') and self.initial_stock.window_due(inventory.get('restock'))
         sourcing_due = self.sourcing.due_at_window(inventory.get('restock'))
         leads = candidates(posts, units, self.mind.ctx['name'], now,
                            int(self.cfg.get('lead_max_age_seconds', 1800)), self.cfg.get('exclude_owner', ''))
