@@ -69,11 +69,15 @@ class CustomerRepairTests(unittest.TestCase):
         trusting=EvidenceGuard(self.root).verify(dict(args,logic=args['logic'].replace(check,'')))
         self.assertFalse({r['case']:r for r in trusting['cases']}['forked_ledger']['passed'],trusting)
         # The previous loop (read every page again) is correct but can no longer meet the latency contract.
-        resume="   if saved:ledger=saved[:-1];after=len(saved)-1;tip=saved[-1]\n"
+        resume="   if saved:ledger=saved[:-1];after=saved[-1]['seq']-1;tip=saved[-1]\n"
         self.assertEqual(args['logic'].count(resume),1)
         rereading=EvidenceGuard(self.root).verify(dict(args,logic=args['logic'].replace(resume,'')),latency=True)
         slow={r['case']:r for r in rereading['cases']}
         self.assertTrue(slow['forked_ledger']['passed']);self.assertFalse(slow['resumed_ledger']['passed'],rereading)
+        # After the harness archives old rows the saved ledger is own rows + a recent window. A reader that
+        # only accepts a chain from seq 1 would re-read 100 pages on every refresh.
+        self.assertTrue(cases['windowed_ledger']['passed'],report)
+        self.assertFalse(slow['windowed_ledger']['passed'],rereading)
 
     def test_contract_failure_leaves_tools_and_budget_untouched(self):
         with patch.object(self.shared.evidence_guard,'verify',return_value={'passed':False}), \

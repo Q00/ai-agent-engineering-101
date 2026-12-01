@@ -1,0 +1,20 @@
+{
+  "author": "claude-fable-5-2 (Claude Code session)",
+  "date": "2026-12-01",
+  "approved_by": "owner, 2026-12-01",
+  "source_version": "server shop_evidence v320, logic.py sha256 399ba09a710f55561b3d96d4573a05e2ea5daef373ffbf92ec7dd87fbf43c1d3",
+  "failure": "evidence_raw.json carried the whole market ledger and reached the 32 MB bound at 14:27 KST; reconciliation stopped. The harness now archives old rows (ledger_archive.py), so the saved ledger is this shop's own older rows followed by a recent unbroken window.",
+  "requirement": "Accept a saved ledger whose unbroken hash-chained tail starts after seq 1, carrying the strictly older rows before it unchanged. Resume by asking the market for the last saved row again. Everything else as before.",
+  "new_logic_sha256": "1ea8a83fa43aa282bb86fa3e22165c45979e146857638f145a1debb0729f6dc4",
+  "replacements": [
+    {
+      "old": "  # Resume from the pages already saved only while they are one unbroken hash chain. The market must then\n  # return that same last row again (same seq and hash); if it does not, the whole ledger is read again.\n  try:\n   saved=json.loads((d/'evidence_raw.json').read_text())['raw']['ledger'];link=None\n   for i,x in enumerate(saved):\n    if x['seq']!=i+1 or type(x['hash'])!=str or not x['hash'] or (i and x['prev']!=link):raise ValueError('ledger chain')\n    link=x['hash']\n   if saved:ledger=saved[:-1];after=len(saved)-1;tip=saved[-1]\n  except Exception:ledger=[];after=0;tip=None\n",
+      "new": "  # Resume from the saved rows only while their tail is one unbroken hash chain. The market must then\n  # return that same last row again (same seq and hash); if it does not, the whole ledger is read again.\n  # The harness archives old rows, so the tail may start after seq 1; rows kept before it (this shop's own\n  # older rows) are carried unchanged and must be older than the tail.\n  try:\n   saved=json.loads((d/'evidence_raw.json').read_text())['raw']['ledger'];k=len(saved)-1\n   while k>0 and saved[k]['seq']==saved[k-1]['seq']+1 and saved[k]['prev']==saved[k-1]['hash']:k-=1\n   for x in saved[k:]:\n    if type(x['seq'])!=int or x['seq']<1 or type(x['hash'])!=str or not x['hash']:raise ValueError('ledger chain')\n   older=[x['seq'] for x in saved[:k]]\n   if any(type(x)!=int or x<1 for x in older) or older!=sorted(set(older)) or (older and older[-1]>=saved[k]['seq']):raise ValueError('ledger chain')\n   if saved:ledger=saved[:-1];after=saved[-1]['seq']-1;tip=saved[-1]\n  except Exception:ledger=[];after=0;tip=None\n"
+    },
+    {
+      "field": "description",
+      "old": "(pages already saved are reused only while they form an unbroken hash chain and the market returns the same last row again; otherwise the whole ledger is read again)",
+      "new": "(saved rows are reused only while their tail is an unbroken hash chain and the market returns the same last row again; otherwise the whole ledger is read again. The harness archives old rows, so the saved tail may start after seq 1)"
+    }
+  ]
+}

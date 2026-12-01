@@ -63,6 +63,10 @@ def saved_raw(root):
     saved = json.loads(path.read_text())
     if not isinstance(saved.get('raw'), dict):
         raise ValueError('raw observations must be an object')
+    # The file holds only a recent window once old rows are archived; accounting gets the whole ledger.
+    if isinstance(saved['raw'].get('ledger'), list):
+        from ledger_archive import full
+        saved['raw']['ledger'] = full(root, saved['raw']['ledger'])
     return saved
 
 

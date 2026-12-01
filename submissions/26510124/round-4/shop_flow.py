@@ -95,6 +95,12 @@ def finish_observation(root, before, started, finished):
     root = Path(root)
     raw_path = root/'state/shop/evidence_raw.json'
     path = root/'state/shop/evidence.json'
+    try:
+        # Old ledger rows leave the working file here, at the one place every reader run passes through.
+        from ledger_archive import compact
+        compact(root)
+    except (OSError, KeyError, TypeError, ValueError, AttributeError):
+        pass   # The files stay as the reader wrote them; reconciliation below decides on its own evidence.
     raw, evidence = read(raw_path), read(path)
     try:
         at = raw['observed_at']

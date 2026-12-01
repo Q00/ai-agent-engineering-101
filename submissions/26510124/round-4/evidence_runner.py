@@ -66,13 +66,16 @@ def chain(rows, salt=''):
 
 def run_case(logic, permission, label):
     f=fixture(label=='reserved'); calls=[]; original_cwd=Path.cwd()
-    saved_ledger=f['ledger'][:500]
-    if label in ('resumed_ledger','forked_ledger'):
+    saved_ledger=f['ledger'][:500];expected_ledger=None
+    if label in ('resumed_ledger','forked_ledger','windowed_ledger'):
         # 1,503 linked rows on the market. The saved copy holds the first 1,000: honestly ('resumed'), or
         # as a self-consistent chain the market never issued ('forked': other hashes, one invented row).
         extra=[{'seq':i,'round':4,'kind':'fixture_padding','ts':19000,'data':{}} for i in range(504,1504)]
         f['ledger']=chain(f['ledger']+extra)
         saved_ledger=f['ledger'][:1000]
+        if label=='windowed_ledger':
+            # What the harness leaves after archiving: this shop's own old row, then an unbroken recent window.
+            saved_ledger=[f['ledger'][1]]+f['ledger'][900:1400];expected_ledger=[f['ledger'][1]]+f['ledger'][900:]
         if label=='forked_ledger':
             saved_ledger=chain([dict({k:v for k,v in r.items() if k not in ('prev','hash')},
                                      **({'kind':'invented','data':{'shop':'fixture-shop'}} if r['seq']==700 else {}))
@@ -134,10 +137,10 @@ def run_case(logic, permission, label):
                 if name=='inventory' and label=='inventory_error': continue
                 assert raw.get('raw',{}).get(name)==f[name], 'missing fresh raw '+name
             assert raw.get('restock_received_at')==NOW,'refresh per-response restock receipt time'
-            assert raw['raw'].get('ledger')==f['ledger'],'fetch all ledger pages until empty, not only the last 500'
+            assert raw['raw'].get('ledger')==(expected_ledger or f['ledger']),'fetch all ledger pages until empty, not only the last 500'
             assert raw.get('reconciliation',{}).get('ledger_complete') is True,'ledger completeness missing'
             assert any(c[1]=='/api/ledger' for c in calls),'must actually read ledger'
-            if label=='resumed_ledger':
+            if label in ('resumed_ledger','windowed_ledger'):
                 reads=sum(c[1]=='/api/ledger' for c in calls)
                 assert reads<=3,'a verified saved chain must be resumed, not re-read page by page: '+str(reads)
             assert raw.get('rpc_wallet')==f['address'],'wrong RPC wallet'
@@ -182,7 +185,7 @@ def main():
     # 'forked_ledger' is correctness (every reader): a saved chain the market did not issue must not survive.
     # 'resumed_ledger' is latency: at 50,000 rows a page-by-page re-read no longer fits the 180 s tool limit.
     labels=['fresh','reserved','rpc_error','forked_ledger']+(
-        ['slow_ledger','inventory_error','resumed_ledger'] if payload.get('latency_contract') else [])
+        ['slow_ledger','inventory_error','resumed_ledger','windowed_ledger'] if payload.get('latency_contract') else [])
     for label in labels:
         try:
             with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
