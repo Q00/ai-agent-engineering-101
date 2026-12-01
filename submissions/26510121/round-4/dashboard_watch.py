@@ -32,7 +32,32 @@ SHOP = os.environ.get("SHOP_NAME", "seochanit")
 DAY = 86400
 # Public-data fit of the private board (2026-12-01): pair accuracy ~91%. See RANK_OBSERVATION.md.
 WEIGHTS = {"cash": 0.73, "settles": 0.22, "repeat": 0.05}
-WATCHERS = ("rank-watch", "promotion-watch", "retail-watch", "objective-watch", "market-operation")
+WATCHERS = ("market-operation", "retail-watch", "rank-watch", "objective-watch")
+# The market-operation worker (promotion_watch.py --watch) dispatches every restock window and forum reply; when
+# it was down, about 60 of 70 daily windows went unattempted. One copy only: two copies double every nudge.
+SUPERVISED = {
+    "market-operation": ["promotion_watch.py", "--watch"],
+    "retail-watch": ["-u", "retail_watch.py", "--watch"],
+    "rank-watch": ["rank_watch.py", "--watch"],
+    "objective-watch": ["objective_watch.py", "--watch"],
+}
+RESTART_GAP = 300
+
+
+def supervise(state, name, now):
+    """Restart a dead watcher at most once per RESTART_GAP; returns the new pid."""
+    last = state.setdefault("restarts", {}).get(name, 0)
+    if now - last < RESTART_GAP:
+        return None
+    state["restarts"][name] = now
+    import sys
+    log = open(RUNTIME / f"{name}-supervised.out", "ab")
+    flags = (subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP) if os.name == "nt" else 0
+    child = subprocess.Popen([sys.executable, "-B", *SUPERVISED[name]], cwd=ROOT, stdin=subprocess.DEVNULL,
+                             stdout=log, stderr=subprocess.STDOUT, creationflags=flags)
+    (RUNTIME / f"{name}.pid").write_text(str(child.pid))
+    print(f"[dashboard] restarted {name} as {child.pid}", flush=True)
+    return child.pid
 
 
 def get(path, timeout=30):
@@ -93,7 +118,7 @@ def pid_alive(pid):
                              timeout=10).stdout
         return str(int(pid)) in out
     except (OSError, ValueError, subprocess.SubprocessError):
-        return False
+        return None                                  # unknown: never restart on a failed check
 
 
 # --- ledger: one cursor, own history in full, the market's last 24 h
@@ -303,9 +328,13 @@ def snapshot(state, catalog):
         try:
             value = int(pid.read_text().split()[0])
         except (OSError, ValueError, IndexError):
-            watchers.append({"name": name, "alive": None})
-            continue
-        watchers.append({"name": name, "alive": pid_alive(value)})
+            value = None
+        alive = pid_alive(value) if value else None
+        restarted = None
+        if alive is False and name in SUPERVISED or value is None and name in SUPERVISED:
+            restarted = supervise(state, name, now)
+            alive = bool(restarted) or alive
+        watchers.append({"name": name, "alive": alive, "restarted": restarted})
 
     total = len(rows)
     history_row = {"ts": int(now), "rank": me["rank"] if me else None, "cash": me["cash"] if me else None,
