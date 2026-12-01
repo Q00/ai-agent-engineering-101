@@ -101,31 +101,39 @@
   $('refresh-ops').addEventListener('click',refresh);
   const states={queued:'대기',running:'작성 중',completed:'완료',failed:'오류',limited:'기본 보고서',interrupted:'재시작으로 중단'};
   function renderJobs(jobs) {
-    busy=jobs.some(j=>['queued','running'].includes(j.status)); $('debug-send').disabled=busy||resetting||!adminToken||!adminConversation; $('debug-report').disabled=$('debug-send').disabled; $('debug-reset').disabled=busy||resetting||!adminToken||!adminConversation;
+    busy=jobs.some(j=>['queued','running'].includes(j.status)); $('debug-send').disabled=busy||resetting||!adminToken||!adminConversation; $('debug-report').disabled=$('debug-send').disabled; $('debug-repair').disabled=$('debug-send').disabled; $('debug-reset').disabled=busy||resetting||!adminToken||!adminConversation;
     $('admin-status').textContent=busy?'매니저가 기록을 보는 중':'요청 대기';
     const sig=JSON.stringify(jobs); if(sig===jobsSignature)return; jobsSignature=sig;
     if(!jobs.length)return empty('debug-history','지금 점검을 눌러 운영 보고서를 받아 보세요.');
     const history=$('debug-history'), nearEnd=history.scrollHeight-history.scrollTop-history.clientHeight<100;
-    rows('debug-history',jobs,j=>{const n=el('article',undefined,'debug-job'); n.append(el('p',j.text,'owner-bubble'),el('small',`${date(j.at)} · ${j.mode==='chat'?'대화':'점검 보고'} · ${states[j.status]||j.status}`));
-      if(j.reply)n.append(el('div',j.reply,'debug-answer'));else n.append(el('p','가게 기록을 읽고 있습니다. 앱을 닫아도 계속 진행됩니다.','muted'));
+    rows('debug-history',jobs,j=>{const n=el('article',undefined,'debug-job'); n.append(el('p',j.text,'owner-bubble'),el('small',`${date(j.at)} · ${j.mode==='chat'?'대화':j.mode==='repair'?'도구 수정':'점검 보고'} · ${states[j.status]||j.status}`));
+      if(j.reply)n.append(el('div',j.reply,'debug-answer'));else n.append(el('p',j.mode==='repair'?'도구와 기록을 읽고 수정안을 시험하고 있습니다. 몇 분 걸릴 수 있고, 앱을 닫아도 계속 진행됩니다.':'가게 기록을 읽고 있습니다. 앱을 닫아도 계속 진행됩니다.','muted'));
+      if(j.mode==='repair'){
+        if(j.changes?.length)j.changes.forEach(c=>n.append(el('p',`교체됨 · ${c.tool} v${c.version} · 테스트 통과`,'repair-change')));
+        else if(j.reply)n.append(el('p','교체된 도구 없음','muted'));
+        if(j.steps?.length){const details=el('details');details.append(el('summary',`실행 내역 ${j.steps.length}단계`));j.steps.forEach(s=>details.append(record(s.action,s.summary,date(s.at))));n.append(details);}
+      }
       return n;});
     if(nearEnd||followJob)history.scrollTop=history.scrollHeight;
     followJob=false;
   }
   async function loadJobs() { const generation=viewGeneration;try{const data=await api('/api/admin/jobs');if(generation!==viewGeneration)return;adminConversation=data.conversation;renderJobs(data.jobs||[]);}catch(e){$('admin-status').textContent='연결 확인 필요';$('debug-feedback').textContent=e.message;} }
-  async function session() { try{const s=await api('/api/admin/session');adminToken=s.nonce;$('debug-send').disabled=!s.enabled;$('debug-report').disabled=!s.enabled;if(s.preview)$('admin-status').textContent='로컬 모의 점검';await loadJobs();}catch(e){$('debug-send').disabled=true;$('debug-feedback').textContent=e.message;} }
+  async function session() { try{const s=await api('/api/admin/session');adminToken=s.nonce;$('debug-send').disabled=!s.enabled;$('debug-report').disabled=!s.enabled;$('debug-repair').disabled=!s.enabled;if(s.preview)$('admin-status').textContent='로컬 모의 점검';await loadJobs();}catch(e){$('debug-send').disabled=true;$('debug-feedback').textContent=e.message;} }
   document.querySelectorAll('[data-debug]').forEach(b=>b.addEventListener('click',()=>{$('debug-message').value=b.dataset.debug;$('debug-message').focus();}));
   let retryRequest=null, followJob=false;
   async function send(text,mode){if(busy||resetting||!adminToken||!adminConversation||!text)return;
     if(!retryRequest||retryRequest.text!==text||retryRequest.mode!==mode||retryRequest.conversation!==adminConversation)retryRequest={text,mode,request_id:crypto.randomUUID(),conversation:adminConversation};
-    $('debug-send').disabled=true;$('debug-report').disabled=true;$('debug-reset').disabled=true;
-    try{await api('/api/admin/jobs',{method:'POST',headers:{'Content-Type':'application/json','x-admin-token':adminToken},body:JSON.stringify(retryRequest)});retryRequest=null;followJob=true;if(mode==='chat')$('debug-message').value='';$('debug-feedback').textContent='접수했습니다. 답이 오면 자동으로 표시됩니다.';await loadJobs();}catch(err){await loadJobs();$('debug-feedback').textContent=err.message;}
+    $('debug-send').disabled=true;$('debug-report').disabled=true;$('debug-repair').disabled=true;$('debug-reset').disabled=true;
+    try{await api('/api/admin/jobs',{method:'POST',headers:{'Content-Type':'application/json','x-admin-token':adminToken},body:JSON.stringify(retryRequest)});retryRequest=null;followJob=true;if(mode!=='report')$('debug-message').value='';$('debug-feedback').textContent='접수했습니다. 답이 오면 자동으로 표시됩니다.';await loadJobs();}catch(err){await loadJobs();$('debug-feedback').textContent=err.message;}
   }
   $('debug-form').addEventListener('submit',e=>{e.preventDefault();send($('debug-message').value.trim(),'chat');});
   $('debug-report').addEventListener('click',()=>send('지금 점검해서 운영 보고서를 줘.','report'));
+  $('debug-repair').addEventListener('click',()=>{const text=$('debug-message').value.trim();
+    if(!text){$('debug-feedback').textContent='어떤 문제를 고칠지 먼저 적어 주세요. 예: 관측 도구가 계속 시간 초과로 실패해.';$('debug-message').focus();return;}
+    if(confirm('매니저가 문제의 도구 하나를 수정해 테스트 통과 시 바로 교체합니다. 진행할까요?'))send(text,'repair');});
   $('debug-reset').addEventListener('click',async()=>{
     if(busy||resetting||!adminConversation||!adminToken)return;
-    resetting=true;$('debug-reset').disabled=true;$('debug-send').disabled=true;$('debug-report').disabled=true;
+    resetting=true;$('debug-reset').disabled=true;$('debug-send').disabled=true;$('debug-report').disabled=true;$('debug-repair').disabled=true;
     try{
       const data=await api('/api/admin/conversation/reset',{method:'POST',headers:{'Content-Type':'application/json','x-admin-token':adminToken},body:JSON.stringify({conversation:adminConversation})});
       viewGeneration++;adminConversation=data.conversation;retryRequest=null;followJob=false;jobsSignature='';

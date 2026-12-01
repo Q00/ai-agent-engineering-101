@@ -34,6 +34,11 @@ class PreviewDebugger:
                 'conversation':self.conversation,'status':'completed','steps':[],
                 'reply':('[로컬 모의 보고] 예시 재고 2개와 예시 매입 계획을 확인했습니다.\n실제 서버 기록·모델·시장에 접속하지 않았습니다.'
                          if mode=='report' else '[로컬 모의 대화] 실제 기록 없이 화면만 확인하는 답변입니다.')}
+            if mode=='repair':
+                self.jobs[request_id].update(reply='[로컬 모의 수정] 관측 도구가 긴 원장에서 시간 초과로 실패하던 것을 이어 읽기로 고쳤습니다. 실제 도구는 바뀌지 않았습니다.',
+                    changes=[{'tool':'shop_evidence','version':322,'test':'passed'}],
+                    steps=[{'at':time.time(),'action':'read_logs','summary':'최근 forge 기록 확인'},{'at':time.time(),'action':'read_tool','summary':'shop_evidence 읽기'},
+                           {'at':time.time(),'action':'forge_tool','summary':'수정안 시험 후 교체'},{'at':time.time(),'action':'reply','summary':'결과 보고'}])
         return self.jobs[request_id]
 
 

@@ -20,6 +20,10 @@ const fs=require('node:fs');
  await until("!document.querySelector('#admin').hidden && !document.querySelector('#debug-send').disabled");
  await evaluate("document.querySelector('#debug-message').value='예약과 판매 완료는 어떻게 달라?';document.querySelector('#debug-form').requestSubmit()");
  await until("document.querySelector('#debug-history').textContent.includes('[로컬 모의 대화]')");
+ await until("!document.querySelector('#debug-repair').disabled");
+ await evaluate("window.confirm=()=>true;document.querySelector('#debug-message').value='관측 도구가 시간 초과로 실패해';document.querySelector('#debug-repair').click()");
+ await until("document.querySelector('#debug-history .repair-change')?.textContent.includes('shop_evidence v322') && document.querySelector('#debug-history details')");
+ if(process.env.REPAIR_SHOT){const shot=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true});fs.writeFileSync(process.env.REPAIR_SHOT,Buffer.from(shot.data,'base64'));}
  await until("!document.querySelector('#debug-reset').disabled");
  await evaluate("document.querySelector('#debug-reset').click()");
  await until("document.querySelector('#debug-feedback').textContent.includes('새 대화를 시작') && !document.querySelector('#debug-history .debug-job')");
