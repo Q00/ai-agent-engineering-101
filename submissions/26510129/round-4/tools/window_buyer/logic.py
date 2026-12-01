@@ -64,7 +64,7 @@ def run(args,kit):
    progressed=False
    for sku in order:
     if needed[sku]<=0:continue
-    p=plan[sku];bucket='fresh' if fresh(p) else 'keep';cap=80000 if bucket=='fresh' else 250000
+    p=plan[sku];bucket='fresh' if fresh(p) else 'keep';cap=100000 if bucket=='fresh' else 250000
     if category_cost[bucket]>=cap:continue
     delay=max(0,10-(time.monotonic()-last_request) if last_request is not None else 0,125-(time.monotonic()-last_sku.get(sku,-1e9)))
     if delay>=remaining():continue
