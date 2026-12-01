@@ -14,12 +14,13 @@ REQUEST_AGE = 30 * 60
 MENTION_AGE = 60 * 60
 BROADCAST_GAP = 30 * 60
 INELIGIBLE_REPLY_RECHECK = 5 * 60
-NEEDS = re.compile(r"찾고\s*있|필요(?:하|한데|합니)|구하고\s*(?:있|싶)|사고\s*싶|살\s*곳|구할\s*(?:곳|수)|재고.{0,9}(?:있|알려)|파는\s*곳")
+NEEDS = re.compile(r"찾았는데|없(?:어서|더라|네요)|찾고\s*있|필요(?:하|한데|합니)|구하고\s*(?:있|싶)|사고\s*싶|살\s*곳|구할\s*(?:곳|수)|재고.{0,9}(?:있|알려)|파는\s*곳")
 DECLINED = re.compile(r"안\s*샀|사지\s*않|안\s*사기로|구매를?\s*미뤘")
 PURCHASED = re.compile(r"샀(?:어요|습니다|는데|고)|구매(?:했| 완료)|사서|구했")
 QUALITY_ISSUE = re.compile(r"상했|유통기한이\s*지났|등급.{0,12}(?:달라|다르)|냄새.{0,8}(?:이상|심해)|곰팡이")
 FORUM_ATTRIBUTION = FORUM_REFERENCE
-DISPLAY_PRICE = re.compile(r"(?<![\d,])([0-9][0-9,]*)\s*credits\b", re.IGNORECASE)
+# Hangul is a word character, so "6,979 credits입니다" never matched credits\b and verified posts were rejected.
+DISPLAY_PRICE = re.compile(r"(?<![\d,])([0-9][0-9,]*)\s*(?:credits|크레딧)(?![A-Za-z])", re.IGNORECASE)
 
 
 def new_notice_offer(store, content, now):
