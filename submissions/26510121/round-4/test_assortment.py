@@ -43,7 +43,8 @@ class AssortmentTests(unittest.TestCase):
         inventory = {"round": 4, "balance": 4_000_000, "units": []}
         chain = {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420}
         calc = {"inventory": inventory, "chain": chain, "now": 1020}
-        self.assertEqual(assortment_quote_terms(candidate, quote, **calc)["price"], 3300)
+        # The market's lowest (3,301) is below 0.70 of list, so the list floor (3,850) sets the price.
+        self.assertEqual(assortment_quote_terms(candidate, quote, **calc)["price"], 5500 * 70 // 100)
         low_stock = dict(inventory, units=[dict(unit, unit="unit-b"), dict(unit, unit="unit-c")])
         restock = dict(candidate, stock_target=3)
         self.assertIsNotNone(assortment_quote_terms(restock, quote, **dict(calc, inventory=low_stock)))
@@ -64,7 +65,7 @@ class AssortmentTests(unittest.TestCase):
                  "chain": {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420}}
         terms = assortment_quote_terms(candidate, quote, **order)
         self.assertGreater(terms["price"], candidate["grade_prices"]["B"])
-        self.assertLessEqual(terms["price"], candidate["comparisons"]["B"]["median"])
+        self.assertLessEqual(terms["price"], max(candidate["comparisons"]["B"]["median"], 5500 * 70 // 100))
         store = Mock()
         store.operation_status.return_value = "settled"
         store.memory.return_value = []
@@ -74,7 +75,7 @@ class AssortmentTests(unittest.TestCase):
         ))
         self.assertEqual(store.observe.call_args.args[-1]["price"], terms["price"])
         failure = {}
-        self.assertIsNone(assortment_quote_terms(candidate, dict(quote, body=dict(quote["body"], total=3300)),
+        self.assertIsNone(assortment_quote_terms(candidate, dict(quote, body=dict(quote["body"], total=3700)),
                                                   diagnostic=failure, **order))
         self.assertEqual(failure["reason"], "no_margin_at_market_price")
 
@@ -96,7 +97,8 @@ class AssortmentTests(unittest.TestCase):
                            "data": {"sku": "G000d", "shop": "south", "grade": "B", "amount": 3300}}]
         rival_only = assortment_plan(catalog=catalog, shops=shops, ledger=latest, posts=[wanted],
                                       own_shop="own", now=1000)
-        self.assertNotIn("G000d", {row["sku"] for row in rival_only})
+        # Four market sales make G000d a mover: it earns a second unit even though only rivals sold it.
+        self.assertEqual(next(row for row in rival_only if row["sku"] == "G000d")["stock_target"], 2)
         latest.append({"seq": 21, "ts": 999, "round": 4, "kind": "settle",
                        "data": {"sku": "G000d", "shop": "https://own.invalid/", "grade": "B", "amount": 3300}})
         refilled = assortment_plan(catalog=catalog, shops=shops, ledger=latest, posts=[wanted],

@@ -25,6 +25,18 @@ FAMILIES = (
 )
 OWN_REPLENISH_LOOKBACK = 8 * 3600
 MIN_RESTOCK_SHELF_SECONDS = 6 * 3600
+FAST_MOVER_SALES = 8             # market-wide settlements in the demand window that make a SKU a fast mover
+LIST_FLOOR_BPS = 7_000           # a lot is worth buying if it pays when sold at 0.70 of list
+LIST_CAP_BPS = 7_800             # and never if it needs more than 0.78 of list
+
+
+def list_price_comparisons(regular):
+    """Stand-in benchmarks from the list price when no two shops have sold this exact SKU and grade yet."""
+    if type(regular) is not int or regular <= 0:
+        return {}
+    return {grade: {"grade": grade, "lowest": regular * bps // 10_000, "median": regular * bps // 10_000,
+                    "sample": 0, "sellers": 0, "refs": [], "source": "list_price"}
+            for grade, bps in (("A", 7_400), ("B", 7_000))}
 PUBLIC_TRADE_CACHE = Path(__file__).resolve().parent.parent / ".runtime" / "retail-watch-ledger.json"
 
 
@@ -132,7 +144,13 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
         family, name, regular = metadata[sku]
         sellers = len({event.shop for event in events})
         requests = max(hints[sku], len(public[sku]))
-        target = 3 if sku in sold_recently and (len(events) >= 4 or requests >= 2) else 1
+        # Fast movers market-wide earn a deeper shelf without waiting for our own sales history.
+        if len(events) >= FAST_MOVER_SALES or sku in sold_recently and (len(events) >= 4 or requests >= 2):
+            target = 3
+        elif len(events) >= 4:
+            target = 2
+        else:
+            target = 1
         held = own_stock.get(sku, 0)
         if (type(held) is not int or held >= 3
                 or (sellers < 2 or len(events) < 3) and not (private[sku] or public[sku] or requests)):
@@ -140,7 +158,7 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
         comparisons = {grade: values for grade, values in comparable_prices(ledger, shops, own_shop, now, sku).items()
                        if grade in ("A", "B")}
         if not comparisons:
-            continue
+            comparisons = list_price_comparisons(regular)
         # Start at the existing grade-specific retail benchmark and respect a buyer's stated ceiling on the drawn grade.
         benchmark = min(regular - 1, max(values["median"] for values in comparisons.values()))
         grade_prices = {grade: min(benchmark, values["median"] * 95 // 100) for grade, values in comparisons.items()}
@@ -244,8 +262,12 @@ def assortment_quote_terms(candidate, envelope, *, inventory, chain, now, previo
     if landed + previously_committed > min(50_000, wallet // 100):
         return reject("reserve_or_window_cap")
     basis = Market("4", now, now + 15, now + 180, fee, allowance, wallet, 0, 0)
-    maximum = min(regular - 1, price, ceiling if ceiling is not None else price,
-                  comparison["median"] if grade in grade_prices else comparison["lowest"] - 1)
+    # Customers judge against the list price. A market median below 0.70 of list no longer blocks a lot that pays
+    # at 0.70 of list, and nothing is bought that needs more than 0.78 of list to pay.
+    market_cap = comparison["median"] if grade in grade_prices else comparison["lowest"] - 1
+    list_floor, list_cap = regular * LIST_FLOOR_BPS // 10_000, regular * LIST_CAP_BPS // 10_000
+    maximum = min(regular - 1, list_cap, max(price, list_floor),
+                  ceiling if ceiling is not None else max(price, list_floor), max(market_cap, list_floor))
     preferred = min(maximum, grade_prices.get(grade, maximum))
     price = profitable_price(basis, landed, preferred, maximum)
     if price is None:
