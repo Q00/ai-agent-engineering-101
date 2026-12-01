@@ -102,6 +102,18 @@ def build(c, findings, prev=None):
     spoiled = sum(int(d.get("cost") or 0) for ts, d in c.expired if d.get("shop") == c.me)
     sp = spoiled / max(sold_cost, 1)
     add("spoil", "폐기 / 판 원가 (24시간)", round(sp, 3), f"<= {G['spoil_share_max']}", sp <= G["spoil_share_max"], "auditor", f"{spoiled:,} / {sold_cost:,}")
+    # owner 12-01 16:20 "재고 원가가 중요한게 아니고 회전율인거같은데": board rank follows turnover (rank corr .78 over 23
+    # ranked shops: cost of goods sold in 24 h / cost of every unit held, C included). Top-5 shops 1.4-9.0, ours 2.0.
+    try:
+        held_all = sum(int(u.get("cost") or 0) for u in (((S.read_json(c.cfg["dir"] / "state" / "a2a_inv.json", {}) or {})
+                                                          .get("inv") or {}).get("units") or []))
+        sold24 = sum(cost_of.get(d.get("unit"), 0) for ts, w, d in c.settles if w == c.me and ts >= now - 86400)
+        to = round(sold24 / held_all, 2) if held_all else None
+        if to is not None:
+            add("turnover", "회전율 (24시간 판 원가 / 가진 재고 원가, C 포함)", to, f">= {G.get('turnover_min', 3.0)}",
+                to >= float(G.get("turnover_min", 3.0)), "operator", f"{sold24:,} / {held_all:,}")
+    except Exception:  # noqa: BLE001
+        pass
     ds = ((fx.get("dead_stock") or {}).get("evidence") or {}).get("dead_share", 0)
     add("dead", "24시간 안 팔린 재고 비율", ds, f"<= {G['dead_share_max']}", ds <= G["dead_share_max"], "auditor")
 
