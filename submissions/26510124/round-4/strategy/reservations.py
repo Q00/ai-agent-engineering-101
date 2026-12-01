@@ -104,7 +104,7 @@ def accounting(root, saved, identity):
             or not ledger or [r.get('seq') for r in ledger]!=list(range(1,len(ledger)+1))):
         raise ValueError('Complete contiguous ledger required')
     states={uid:'reserved_unpaid' if uid in active else 'released_unpaid' for uid in records}
-    sales=[];sold=set();orders=set();transfers=set();income=0
+    sales=[];sold=set();orders=set();transfers=set();income=0;by_order={};broken=[]
     chain=saved['raw']['chain']
     for row in ledger:
         if row.get('round')!=4: continue
@@ -112,7 +112,18 @@ def accounting(root, saved, identity):
         if not isinstance(d,dict): raise ValueError('Invalid ledger entry')
         ours=(str(d.get('shop','')).rstrip('/') in urls or d.get('shop')==identity['shop'])
         if not ours: continue
-        if row['kind']=='broken': raise ValueError('Broken purchase requires service reconciliation')
+        if row['kind']=='broken':
+            # The market only records that sold goods broke; it moves no money (wholesale card). It is our debt
+            # only when the signed checkout promised a warranty. A break of a sale we verified above, sold with
+            # no warranty and not refunded, changes no balance; every other break still stops for a person.
+            sale=by_order.get(d.get('order'))
+            if (not sale or d.get('sealed') or d.get('unit')!=sale['unit_id'] or d.get('item')!=sale['sku']
+                    or sale['warranty_hours']!=0 or d.get('warranty_hours')!=0 or d.get('refunded')!=0
+                    or type(d.get('hours_after_sale')) not in (int,float) or d['hours_after_sale']<0):
+                raise ValueError('Broken purchase requires service reconciliation')
+            broken.append({'receipt_id':str(row['seq']),'order':d['order'],'unit_id':sale['unit_id'],'sku':sale['sku'],
+                           'at':row['ts'],'hours_after_sale':d['hours_after_sale'],'warranty_hours':0,'owed':0})
+            continue
         if row['kind']!='settle': continue
         pair=by_hash.get(d.get('checkout_hash'))
         if not pair or d.get('sealed'): raise ValueError('Unknown or sealed sale requires full evidence')
@@ -136,8 +147,10 @@ def accounting(root, saved, identity):
         # The authenticated market settlement confirms both transfers; the caller
         # checks total exact proceeds against an independent wallet RPC snapshot.
         income+=price-fee;sold.add(uid);orders.add(d['order']);states[uid]='settled'
+        by_order[d['order']]={'unit_id':uid,'sku':rec['sku'],'warranty_hours':rec['warranty_hours']}
         sales.append({'status':'settled','receipt_id':str(row['seq']),'sku':rec['sku'],'units':1,
                       'at':row['ts'],'unit_id':uid,'price':price,'net_received':price-fee})
     if any(rec.get('state')=='sold' and uid not in sold for uid,rec in issued):
         raise ValueError('Sold claim lacks market settlement')
-    return {'records':records,'issued':issued,'states':states,'sales':sales,'income':income,'sold':sold}
+    return {'records':records,'issued':issued,'states':states,'sales':sales,'income':income,'sold':sold,
+            'broken':broken}

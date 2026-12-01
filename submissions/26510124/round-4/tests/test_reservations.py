@@ -181,6 +181,39 @@ class ReservationTests(unittest.TestCase):
         self.raw['raw']['ledger'].append(dict(deepcopy(self.raw['raw']['ledger'][-1]),seq=3))
         self.assertNotIn('purchase_reconciliation',self.result())
 
+    def test_unwarranted_break_of_a_verified_sale_does_not_stop_reconciliation(self):
+        # 2026-12-01: a tissue pack sold with warranty 0 broke three hours later. The market records the
+        # break and moves no money, yet the old blanket refusal stopped every observation for 2.7 hours.
+        self.settle()
+        broke={'seq':3,'round':4,'ts':19400,'kind':'broken','data':{'order':'market-order','buyer':'synthetic',
+            'shop':self.payload['shop_url'],'unit':'u1','item':'a','hours_after_sale':3.09,
+            'warranty_hours':0.0,'refunded':0}}
+        self.raw['raw']['ledger'].append(deepcopy(broke))
+        data=self.result()
+        self.assertEqual(data['purchase_reconciliation']['reservation_states']['u1'],'settled')
+        self.assertEqual(data['sales'][0]['receipt_id'],'2')
+        original=deepcopy(self.raw)
+        # Anything that could be a debt, or that we cannot tie to our own verified sale, still stops.
+        for field,value in [('warranty_hours',6),('refunded',500),('unit','other'),('item','other'),
+                            ('order','unknown-order'),('sealed','hidden'),('hours_after_sale',None)]:
+            self.raw=deepcopy(original);self.raw['raw']['ledger'][-1]['data'][field]=value
+            self.assertNotIn('purchase_reconciliation',self.result(),field)
+
+    def test_break_under_a_promised_warranty_still_needs_a_person(self):
+        self.payload['warranty_hours']=6
+        kit=load_kit();self.token=kit.mk.jwt_sign(self.key,self.payload)
+        self.reservation.update(warranty_hours=6,payload=self.payload,checkout_jwt=self.token)
+        self.write('state/shop/reservations.json',{'u1':self.reservation})
+        log=self.root/'logs/react.jsonl';lines=log.read_text().splitlines()[:-1]
+        lines.append(json.dumps({'action':'shop_checkout','args':{'unit_id':'u1','order_id':'customer-one'},
+            'observation':json.dumps({'ok':True,'result':{'status':'ok','checkout_jwt':self.token,'unit_id':'u1'}})}))
+        log.write_text('\n'.join(lines)+'\n')
+        self.settle();self.raw['raw']['ledger'][-1]['data']['warranty_hours']=6
+        self.assertEqual(self.result()['purchase_reconciliation']['reservation_states']['u1'],'settled')
+        self.raw['raw']['ledger'].append({'seq':3,'round':4,'ts':19400,'kind':'broken','data':{'order':'market-order',
+            'shop':self.payload['shop_url'],'unit':'u1','item':'a','hours_after_sale':2.0,'warranty_hours':6.0,'refunded':0}})
+        self.assertNotIn('purchase_reconciliation',self.result())
+
     def test_harness_blocks_duplicate_before_tool_or_signer_even_if_reader_says_available(self):
         shared=SharedToolbox(self.root,offline_context())
         shared.tools['shop_checkout']={'perm':{'wallet':['sign_jwt']},'description':'synthetic'}
