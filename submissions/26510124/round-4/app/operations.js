@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const roles = {shop:'판매', analyst:'전략가', inventory:'재고', marketing:'마케터', debugger:'매니저'};
   let adminConversation=null, resetting=false, viewGeneration=0;
-  let tab = 'overview', adminToken = null, lastData = null, busy = false, polling = false, jobsSignature = '';
+  let tab = 'shelf', adminToken = null, lastData = null, busy = false, polling = false, jobsSignature = '';
   const money = n => typeof n === 'number' ? n.toLocaleString('ko-KR') : '확인 필요';
   const date = n => typeof n === 'number' && Number.isFinite(n) ? new Date(n*1000).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}) : '미확인';
   const el = (tag,text,cls) => { const n=document.createElement(tag); if(text!==undefined)n.textContent=String(text); if(cls)n.className=cls; return n; };
@@ -14,16 +14,18 @@
   const labels={open:'매입 창 열림',wait:'대기',recover:'대조·복구 우선',discover:'관측 준비',trade:'거래 운영', ready:'준비됨',complete:'완료',confirmed:'확인됨',settled:'정산됨',posted:'게시 확인',failed:'실패',pending:'대기',blocked:'차단',scheduled:'예약됨',checkout_released_unpaid:'미결제 예약 해제',reserved:'예약 중'};
   const describe=v=>typeof v==='string'?(labels[v]||v):'확인 필요';
   function setTab(name) {
-    if(!['overview','strategy','timeline','admin','legacy'].includes(name))return;
+    if(!['shelf','overview','strategy','timeline','admin','legacy'].includes(name))return;
     tab=name; document.querySelectorAll('.ops-tab').forEach(n=>n.hidden=n.id!==name);
     document.querySelectorAll('[data-tab]').forEach(b=>{if(b.dataset.tab===name)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+    document.querySelector('[data-tab="'+name+'"]')?.scrollIntoView({inline:'center',block:'nearest'});
     if(name==='admin')loadJobs();
   }
   document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
-  document.querySelector('.brand').addEventListener('click',()=>setTab('overview'));
+  document.querySelector('.brand').addEventListener('click',()=>setTab('shelf'));
   async function api(path,options={}) { const r=await fetch(path,{cache:'no-store',...options}); let data; try{data=await r.json();}catch(_){throw Error('응답을 읽지 못했습니다. 새 배포가 적용됐는지 확인해 주세요.');} if(!r.ok)throw Error(data.error||'서버 연결을 확인해 주세요.'); return data; }
   function draw(d) {
     lastData=d;
+    if(window.ShopShelf)window.ShopShelf.draw(d);
     $('observed-at').textContent=(d.fresh?'최근 관측':'마지막 저장 기록')+' · '+date(d.observed_at)+' (서버 시각)';
     rows('ops-alerts',d.alerts,a=>el('p',a,'notice warning'));
     if(!d.alerts?.length)$('ops-alerts').replaceChildren();

@@ -37,16 +37,31 @@ class PreviewDebugger:
         return self.jobs[request_id]
 
 
+def unit(n, sku, name, grade, cost, price, kind, supplied, expires, available=True):
+    return {'id':f'fixture-unit-{n}','sku':'fixture-'+sku,'name':name,'grade':grade,'cost':cost,'available':available,'kind':kind,
+            'supplied_at':supplied-742,'expires_at':None if expires is None else expires-742,
+            'pricing':{'opening_price':price,'price_floor':price}}
+
+
 def preview_snapshot(root, mind):
     from operations_view import snapshot
     now=time.time();data=snapshot(root)
     data.update(at=now,observed_at=now-15,fresh=True,balance_credits=4988869,alerts=['로컬 예시 데이터입니다. 실제 시장 상태가 아닙니다.'],
-        inventory=[{'id':'fixture-unit-1','sku':'fixture-rice','name':'쌀 2kg · 화면 예시','grade':'C','cost':5882,'available':True,
-                    'pricing':{'opening_price':6362,'price_floor':6362}},
-                   {'id':'fixture-unit-2','sku':'fixture-snack','name':'고구마스틱 · 화면 예시','grade':'B','cost':2138,'available':True,
-                    'pricing':{'opening_price':2580,'price_floor':2580}}],
+        inventory=[unit(1,'rice','쌀 2kg · 화면 예시','C',5882,6362,'food',now-9000,now+500000),
+                   unit(2,'snack','고구마스틱 · 화면 예시','B',2138,2580,'food',now-30000,now+90000),
+                   unit(3,'snack','고구마스틱 · 화면 예시','B',2138,2580,'food',now-30000,now+90000),
+                   unit(4,'tissue','크리넥스 24롤 · 화면 예시','B',12728,18765,'goods',now-7000,None),
+                   unit(5,'soap','세탁세제 3L · 화면 예시','A',7100,9400,'goods',now-80000,None,available=False),
+                   unit(6,'milk','우유 900ml · 화면 예시','A',1900,2600,'food',now-70000,now+9000)],
         workflow={'phase':'ready','restock_allowed':True},
-        supply_timing={'open':False,'opens_at':now+600,'opens_at_local':now+1342,'local_minus_market_seconds':742},
+        validation_batch={'enabled':True,'mode':'held-skus','max_held_skus':10,'max_units_per_sku':2,'held_units':6,
+                          'held_sku_count':5,'remaining_units':4,'reason':'화면 예시'},
+        supply_timing={'status':'estimated','open':False,'opens_at':now+600,'opens_at_local':now+1342,'closes_at_local':now+1522,
+                       'seconds_until_open':452,'seconds_until_close':632,'local_minus_market_seconds':742},
+        sales=[{'receipt_id':'fixture-sale-1','sku':'fixture-tissue','name':'크리넥스 24롤 · 화면 예시','units':1,'price':18765,
+                'net_profit':5200,'at':now-4000}],
+        replies=[{'at':now-40,'text':'고구마스틱 B등급 2,580크레딧에 2개 있습니다. (예시)','state':'completed'}],
+        flow={'last':{'tool':'shop_evidence','at':now-200}},
         plan={'valid':True,'at':now-500,'next_at':now+3100,'expires':now+6700,'budget':41980,'baseline_spent':8020,
               'targets':[{'sku':'fixture-eggs','name':'달걀 10구 · 화면 예시','qty':1,'max_total_credits':4500,
                           'reason':'서로 다른 손님 두 명의 재고 문의. 1개만 시험 매입합니다.',

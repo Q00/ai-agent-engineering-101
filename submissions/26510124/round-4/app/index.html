@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-  <meta name="theme-color" content="#f5f7fb">
+  <meta name="theme-color" content="#f8f1e7">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -11,29 +11,62 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
-  <title>살림채움 · 운영실</title>
+  <title>살림채움 · 생활상점</title>
   <script src="/miniapp.js" defer></script>
   <script src="/brief.js" defer></script>
   <script src="/updates.js" defer></script>
   <script src="/app.js" defer></script>
+  <script src="/shelf.js" defer></script>
   <script src="/operations.js" defer></script>
   <link rel="stylesheet" href="/operations.css">
+  <link rel="stylesheet" href="/shelf.css">
 </head>
 <body>
+  <svg class="sr-only" aria-hidden="true" focusable="false">
+    <symbol id="i-rice" viewBox="0 0 64 64"><path d="M20 14h24l-3 6c8 6 11 16 9 28-1 5-4 8-9 8H23c-5 0-8-3-9-8-2-12 1-22 9-28z" fill="#f3e3c3" stroke="#b98e5a" stroke-width="2" stroke-linejoin="round"/><path d="M22 15c3 3 17 3 20 0" fill="none" stroke="#b98e5a" stroke-width="2"/><circle cx="32" cy="40" r="9" fill="#fffaf0" stroke="#b4502b" stroke-width="2"/><path d="M27 40c2-5 8-5 10 0-2 5-8 5-10 0z" fill="#b4502b"/></symbol>
+    <symbol id="i-snack" viewBox="0 0 64 64"><path d="M16 12l4 3 4-3 4 3 4-3 4 3 4-3 4 3 4-3v40l-4-3-4 3-4-3-4 3-4-3-4 3-4-3-4 3z" fill="#e9b44c" stroke="#b9801f" stroke-width="2" stroke-linejoin="round"/><rect x="21" y="23" width="22" height="16" rx="8" fill="#fff6dd"/><path d="M27 31h10" stroke="#b4502b" stroke-width="3" stroke-linecap="round"/></symbol>
+    <symbol id="i-tissue" viewBox="0 0 64 64"><path d="M22 20c2-7 18-7 20 0" fill="none" stroke="#9db3c1" stroke-width="2"/><rect x="9" y="20" width="46" height="32" rx="9" fill="#eaf1f4" stroke="#9db3c1" stroke-width="2"/><ellipse cx="23" cy="36" rx="8" ry="10" fill="#fff" stroke="#9db3c1" stroke-width="2"/><ellipse cx="23" cy="36" rx="2.5" ry="3.5" fill="#c9b08e"/><ellipse cx="41" cy="36" rx="8" ry="10" fill="#fff" stroke="#9db3c1" stroke-width="2"/><ellipse cx="41" cy="36" rx="2.5" ry="3.5" fill="#c9b08e"/></symbol>
+    <symbol id="i-soap" viewBox="0 0 64 64"><path d="M27 9h10v8H27z" fill="#7a5a8c"/><path d="M37 12h9v5" fill="none" stroke="#7a5a8c" stroke-width="3" stroke-linecap="round"/><path d="M21 24c0-5 3-7 7-7h8c4 0 7 2 7 7v26c0 3-2 5-5 5H26c-3 0-5-2-5-5z" fill="#d5e4ee" stroke="#6f93ad" stroke-width="2"/><rect x="26" y="29" width="12" height="16" rx="4" fill="#fff"/><circle cx="32" cy="37" r="3.5" fill="#6f93ad"/></symbol>
+    <symbol id="i-bottle" viewBox="0 0 64 64"><rect x="27" y="7" width="10" height="7" rx="2" fill="#5b6fa8"/><path d="M27 14h10v6c5 3 7 7 7 12v20c0 3-2 5-5 5H25c-3 0-5-2-5-5V32c0-5 2-9 7-12z" fill="#e1f0f6" stroke="#7fa6bd" stroke-width="2"/><path d="M20 33h24v13H20z" fill="#5b6fa8"/><path d="M26 39.5h12" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-jar" viewBox="0 0 64 64"><rect x="20" y="9" width="24" height="9" rx="3" fill="#b4502b"/><path d="M18 27c0-5 3-9 6-9h16c3 0 6 4 6 9v21c0 4-3 7-7 7H25c-4 0-7-3-7-7z" fill="#f6dccb" stroke="#b4502b" stroke-width="2"/><path d="M20 37c6-4 18 4 24 0v11c0 3-2 5-5 5H25c-3 0-5-2-5-5z" fill="#d8643a"/></symbol>
+    <symbol id="i-egg" viewBox="0 0 64 64"><ellipse cx="19" cy="31" rx="7" ry="10" fill="#fff8ec" stroke="#c9a67a" stroke-width="2"/><ellipse cx="32" cy="29" rx="7" ry="10" fill="#fff8ec" stroke="#c9a67a" stroke-width="2"/><ellipse cx="45" cy="31" rx="7" ry="10" fill="#fff8ec" stroke="#c9a67a" stroke-width="2"/><path d="M7 38h50l-4 14c-1 2-2 3-4 3H15c-2 0-3-1-4-3z" fill="#dcc6a5" stroke="#a67847" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-noodle" viewBox="0 0 64 64"><path d="M22 10c-4 5 4 7 0 12M32 8c-4 5 4 7 0 12M42 10c-4 5 4 7 0 12" fill="none" stroke="#c9a67a" stroke-width="2.5" stroke-linecap="round"/><path d="M8 30h48c0 14-9 25-24 25S8 44 8 30z" fill="#b4502b"/><path d="M14 30c4-5 8 4 12 0s8 4 12 0 8 4 12 0" fill="none" stroke="#f1d08a" stroke-width="3" stroke-linecap="round"/><path d="M7 30h50" stroke="#8a3a1c" stroke-width="3" stroke-linecap="round"/></symbol>
+    <symbol id="i-box" viewBox="0 0 64 64"><path d="M10 24l22-10 22 10v22L32 56 10 46z" fill="#dbb98f" stroke="#a67847" stroke-width="2" stroke-linejoin="round"/><path d="M10 24l22 10 22-10M32 34v22" fill="none" stroke="#a67847" stroke-width="2" stroke-linejoin="round"/><path d="M21 19l22 10v8" fill="none" stroke="#f6e7cb" stroke-width="4"/></symbol>
+    <symbol id="i-basket" viewBox="0 0 64 64"><path d="M18 28c0-10 6-17 14-17s14 7 14 17" fill="none" stroke="#a67847" stroke-width="3"/><circle cx="25" cy="25" r="7" fill="#d8643a"/><circle cx="39" cy="24" r="7" fill="#7da35f"/><path d="M8 28h48l-5 22c-1 3-3 5-6 5H19c-3 0-5-2-6-5z" fill="#e6c392" stroke="#a67847" stroke-width="2" stroke-linejoin="round"/><path d="M20 35v13M32 35v13M44 35v13" stroke="#a67847" stroke-width="2" stroke-linecap="round"/></symbol>
+  </svg>
   <a class="skip-link" href="#message">대화 입력으로 이동</a>
   <div class="shell">
     <header class="topbar">
-      <a class="brand" href="#overview" aria-label="살림채움 운영실">
+      <a class="brand" href="#shelf" aria-label="살림채움 진열대로 이동">
         <span class="brand-mark" aria-hidden="true">살</span>
-        <span><strong>살림채움</strong><small>운영실 · ROUND 4</small></span>
+        <span><strong>살림채움</strong><small>생활상점 · ROUND 4</small></span>
       </a>
-      <nav aria-label="앱 메뉴"><button data-tab="overview" aria-current="page">운영 현황</button><button data-tab="strategy">매입 전략</button><button data-tab="timeline">거래·홍보</button><button data-tab="admin">매니저</button><button data-tab="legacy">가게 대화</button></nav>
+      <nav aria-label="앱 메뉴"><button data-tab="shelf" aria-current="page">진열대</button><button data-tab="overview">운영 현황</button><button data-tab="strategy">매입 전략</button><button data-tab="timeline">거래·홍보</button><button data-tab="admin">매니저</button><button data-tab="legacy">가게 대화</button></nav>
       <span class="connection" id="connection" role="status">연결 확인 중</span>
     </header>
 
     <div class="mode-bar" id="mode-bar" role="status">에이전트 연결을 확인하고 있습니다.</div>
     <main class="ops">
-      <section id="overview" class="ops-tab">
+      <section id="shelf" class="ops-tab">
+        <div class="storefront">
+          <div class="awning" aria-hidden="true"></div>
+          <div class="storefront-body">
+            <div class="storefront-copy"><span class="eyebrow">TODAY'S SHELF</span><h1>집에 필요한 것, 예산에 맞게.</h1><p id="shelf-status">진열대를 확인하고 있습니다.</p></div>
+            <div class="hang-sign" id="hang-sign" aria-hidden="true"><span>영업 중</span></div>
+            <dl class="store-stats"><div><dt>지갑</dt><dd><span id="stat-wallet">–</span><small>크레딧</small></dd></div><div><dt>진열</dt><dd><span id="stat-stock">–</span><small id="stat-stock-unit">개</small></dd></div><div><dt>판매</dt><dd><span id="stat-sales">–</span><small>건 · 최근 기록</small></dd></div></dl>
+          </div>
+        </div>
+        <div class="shelf-layout">
+          <section class="panel ops-card shelf-panel"><div class="section-heading"><h2>진열 상품</h2><span class="tag">누르면 문의로 이어집니다</span></div>
+            <div id="shelf-grid" class="shelf-grid"><p class="empty">진열대를 불러오고 있습니다.</p></div>
+            <div id="shelf-slots" class="shelf-slots"></div></section>
+          <aside class="shelf-side">
+            <section class="panel ops-card window-card"><h2>도매 매입 창</h2><div class="window-row"><svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-track" cx="32" cy="32" r="26"/><circle class="ring-value" id="ring-value" cx="32" cy="32" r="26"/></svg><div><strong id="window-clock">–:–</strong><p id="window-label">일정을 확인하고 있습니다.</p></div></div></section>
+            <section class="panel ops-card crew-card"><div class="section-heading"><h2>일하는 에이전트</h2><span class="tag" id="crew-count">–</span></div><div id="crew" class="crew"></div></section>
+          </aside>
+        </div>
+      </section>
+      <section id="overview" class="ops-tab" hidden>
         <div class="ops-heading"><div><span class="eyebrow">SHOP OVERVIEW</span><h1>가게의 지금을 한눈에.</h1><p id="observed-at">서버 기록을 불러오고 있습니다.</p></div><button id="refresh-ops" class="secondary">새로 확인</button></div>
         <div id="ops-alerts" role="status"></div>
         <div id="metrics" class="metrics"></div>
@@ -106,8 +139,9 @@
         </section>
       </aside>
     </section>
-    <footer>ROUND 4 <span>·</span> 살림채움 운영실 · 관측 시각과 실제 정산을 확인하세요</footer>
+    <footer>ROUND 4 <span>·</span> 살림채움 · 진열과 가격은 최근 관측 기준이며 결제 전에 다시 확인합니다</footer>
   </div>
+  <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
   <dialog id="consent-dialog" aria-labelledby="consent-title" aria-describedby="consent-note">
     <span class="eyebrow">PERMISSION REQUEST</span><h2 id="consent-title">외부 앱 실행을 허용할까요?</h2>
     <p id="consent-note">요청 내용과 전달할 정보를 확인해 주세요.</p>

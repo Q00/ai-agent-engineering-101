@@ -42,6 +42,23 @@ test('restore validates saved input and never restores payment authorization', (
   saved.budget_credits = -3;
   assert.equal(brief.restore(JSON.stringify(saved)).status, 'not_set');
 });
+test('shelf groups units into product cards and never invents a price or an expiry', () => {
+  global.window = {}; global.document = {getElementById: () => null, querySelector: () => null};
+  require('../app/shelf.js');
+  const {groups, life} = global.window.ShopShelf;
+  const unit = (id, extra) => ({id, sku: 'snack', name: '고구마스틱', grade: 'B', kind: 'food', available: true,
+    supplied_at: 1000, expires_at: 11000, pricing: {opening_price: 2580}, ...extra});
+  const list = groups({inventory: [unit('u1'), unit('u2', {available: false, pricing: {}}), unit('u3', {grade: 'C'}),
+    {id: 'u4', sku: 'tissue', name: '휴지', grade: 'B', kind: 'goods', available: true, supplied_at: 1000, expires_at: null, pricing: {}}, null, {sku: 'no-id'}]});
+  assert.deepEqual(list.map(g => [g.key, g.count, g.free, g.price]), [['snack|B', 2, 1, 2580], ['snack|C', 1, 1, 2580], ['tissue|B', 1, 1, null]]);
+  assert.deepEqual(life(list[0], 6000), {share: 0.5, tone: 'ok', text: '소비기한 1시간 남음'});
+  assert.equal(life(list[0], 10500).tone, 'low');
+  assert.equal(life(list[0], 12000).text, '소비기한 지남');
+  assert.deepEqual(life(list[2], 1000 + 7200), {share: null, text: '입고 2시간째'});   // Goods have no shelf life to draw.
+  const source = fs.readFileSync(path.join(__dirname, '../app/shelf.js'), 'utf8');
+  assert.ok(!source.includes('.innerHTML'), 'product names and agent text use textContent');
+  assert.ok(!/fetch\(|miniapp\.chat/.test(source), 'the shelf only draws; it sends nothing on its own');
+});
 test('page keeps required SDK and mobile install metadata', () => {
   const root = path.resolve(__dirname, '..');
   const html = fs.readFileSync(path.join(root, 'app/index.html'), 'utf8');
