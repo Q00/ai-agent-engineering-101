@@ -94,6 +94,10 @@ class AnalystTests(unittest.TestCase):
         self.assertFalse(names_product('아침에 장 보러 갈 만하네',{'name':'[푸른들] 오늘은 동태탕 630g 아침','category':'식품>즉석'}))
         vague=tofu();vague['sources']=[{'id':'town:김-1','excerpt':'거의 네 달째'},{'id':'town:이-2','excerpt':'떨어졌어요'}]
         self.assertNotIn('scarcity',annotate_scarcity([vague],inputs,self.town())[0])
+        from strategy.buy_plan import scarce_candidates
+        self.assertEqual([(r['sku'],r['resident_source_ids'],r['other_shops']) for r in scarce_candidates(inputs,self.town())],
+                         [('tofu',['town:김-1','town:이-2'],2)],'rice is named by one resident and stocked by thirty shops')
+        self.assertEqual(scarce_candidates(inputs,None),[])
         one=tofu();one['sources']=one['sources'][:1]
         self.assertNotIn('scarcity',annotate_scarcity([one],inputs,self.town())[0],'one resident is not enough')
         # A stored claim that was edited afterwards makes the whole plan invalid.

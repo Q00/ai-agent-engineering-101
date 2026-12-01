@@ -141,7 +141,14 @@ class RefreshTests(unittest.TestCase):
         self.assertFalse((self.root/'.local/wallet-attempts.jsonl').exists())
 
     def test_lead_time_far_future_and_expired_schedule(self):
-        self.assertEqual(cadence(self.snapshot(19600),19600),(15,'saleable_stock'))
+        reconciled=dict(self.snapshot(19600),purchase_reconciliation={'checked_at':19600})
+        self.assertEqual(cadence(reconciled,19600),(15,'saleable_stock'))
+        # 2026-12-01: a checkout reserved the last free unit, the observation no longer reconciled, and with
+        # nothing saleable the next read was five minutes away. Unreconciled stock is re-read at once.
+        held=dict(reconciled,units=[dict(u,available=False) for u in reconciled['units']])
+        self.assertEqual(cadence(held,19600),(300,'background'))
+        held.pop('purchase_reconciliation');self.assertEqual(cadence(held,19600),(15,'unreconciled'))
+        self.assertEqual(cadence(self.snapshot(19600),19600),(15,'unreconciled'))
         self.assertEqual(cadence(dict(self.snapshot(19600),units=[]),19600),(300,'background'))
         self.assertEqual(cadence(dict(self.snapshot(19940),units=[]),19940),(25,'supply_window'))
         self.assertEqual(cadence(dict(self.snapshot(20180),units=[]),20180),(60,'schedule_refresh'))

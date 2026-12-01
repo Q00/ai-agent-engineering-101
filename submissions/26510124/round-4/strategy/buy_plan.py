@@ -68,14 +68,40 @@ def demand_count(plan, target, now):
 # Words that sit in many product names and in ordinary speech. The 2026-12-01 rehearsal matched eleven
 # residents to a pollack stew through "오늘은" alone; a resident counts only when the cited words name the product.
 COMMON_WORDS=frozenset(('오늘','오늘은','아침','저녁','신선','간편','대용량','가정용','국내산','국산','프리미엄','하루','매일','바로',
-    '한줌','모둠','구이','특수','소량','세트','선물','무료','정품','공식','본사','당일','실온','보관','상온','냉장','냉동','용품','기타','식품','가공','즉석'))
+    '한줌','모둠','구이','특수','소량','세트','선물','무료','정품','공식','본사','당일','실온','보관','상온','냉장','냉동','용품','기타','식품','가공','즉석',
+    '오래','시장','살림','가족','점심','직장인','화요일','구수한','맑은','귀여운','캐릭터','간식','건강','필요','생각','마지막'))
 
 
 def names_product(excerpt, product):
     """True when the resident's cited words contain a distinctive word of the product name or its category."""
     import re
-    words=set(re.findall(r'[가-힣A-Za-z]{2,}',str(product.get('name',''))+' '+str(product.get('category','')).split('>')[-1]))-COMMON_WORDS
+    # The product's own name only: a category leaf such as "우유/두유" tied soy-milk cases to people who said milk.
+    words=set(re.findall(r'[가-힣A-Za-z]{2,}',str(product.get('name',''))))-COMMON_WORDS
     return any(word in excerpt for word in words)
+
+
+def scarce_candidates(inputs, town, limit=20):
+    """Shortlist for the strategist: products several residents may mean and few shops hold.
+
+    Word matching only, so it over-includes; the strategist must still judge each one, and a target counts
+    only through annotate_scarcity. Bounded by list price so an untested product is a small bet.
+    """
+    from town_watch import scarce,supply_of,MIN_RESIDENTS,SCARCE_MAX_LIST
+    if not town: return []
+    backers={};product={}
+    for row in inputs:
+        if row['origin']!='town': continue
+        for candidate in row['candidates']:
+            price=candidate.get('list_price')
+            if type(price)!=int or not 0<price<=SCARCE_MAX_LIST or not names_product(row['text'],candidate): continue
+            backers.setdefault(candidate['sku'],[]).append(row['id']);product[candidate['sku']]=candidate
+    rows=[]
+    for sku,ids in backers.items():
+        if len(ids)<MIN_RESIDENTS or not scarce(town,sku): continue
+        units,shops=supply_of(town,sku)
+        rows.append({'sku':sku,'name':product[sku]['name'],'list_price':product[sku]['list_price'],'kind':product[sku].get('kind'),
+                     'resident_source_ids':ids[:8],'other_shops_units':units,'other_shops':shops})
+    return sorted(rows,key=lambda r:(-len(r['resident_source_ids']),r['list_price'],r['sku']))[:limit]
 
 
 def town_backers(target, inputs):
@@ -101,7 +127,8 @@ def scarcity_problem(target, inputs):
                 or not 0<=claim['market_units']<=SCARCE_UNITS): return 'Scarcity claim outside the owner limits'
         if len(town_backers(target,inputs))!=claim['residents']: return 'Scarcity claim does not match its town sources'
         lists=[c['list_price'] for r in inputs for c in r['candidates'] if c['sku']==target['sku'] and type(c.get('list_price'))==int and c['list_price']>0]
-        if not lists or target['pricing']['expected_sale_price']>min(lists)*SCARCE_PRICE_PERCENT//100:
+        from town_watch import SCARCE_MAX_LIST
+        if not lists or min(lists)>SCARCE_MAX_LIST or target['pricing']['expected_sale_price']>min(lists)*SCARCE_PRICE_PERCENT//100:
             return 'Scarce target priced above the conservative share of list price'
     except (KeyError,TypeError): return 'Scarcity claim unreadable'
     return None
@@ -113,7 +140,7 @@ def annotate_scarcity(targets, inputs, town):
     Any scarcity the model wrote is discarded first. A target with two customers of our own, or with neither
     enough residents nor thin supply, is left as it was and keeps needing a recent sale or direct requests.
     """
-    from town_watch import scarce,supply_of,MIN_RESIDENTS,SCARCE_PRICE_PERCENT
+    from town_watch import scarce,supply_of,MIN_RESIDENTS,SCARCE_PRICE_PERCENT,SCARCE_MAX_LIST
     for target in targets:
         target.pop('scarcity',None)
         ids={s['id'] for s in target.get('sources',[])}
@@ -124,6 +151,7 @@ def annotate_scarcity(targets, inputs, town):
         lists=[c['list_price'] for r in inputs for c in r['candidates'] if c['sku']==target['sku'] and type(c.get('list_price'))==int and c['list_price']>0]
         pricing=target.get('pricing')
         if not lists or not isinstance(pricing,dict) or type(pricing.get('expected_sale_price'))!=int: continue
+        if min(lists)>SCARCE_MAX_LIST: continue
         units,shops=supply_of(town,target['sku'])
         pricing['expected_sale_price']=min(pricing['expected_sale_price'],min(lists)*SCARCE_PRICE_PERCENT//100)
         target['scarcity']={'residents':len(residents),'market_units':units,'market_shops':shops,'observed_at':town['at'],

@@ -39,6 +39,12 @@ def observation_age(data, now):
 
 
 def cadence(data, now):
+    # An observation the harness could not reconcile blocks every sale and purchase, so replace it at once.
+    # 2026-12-01: a checkout reserved the last free unit; with nothing "saleable" the next read was five
+    # minutes away and the shop sat unreconciled until then. Repeated failures still back off in failed().
+    if (isinstance(data,dict) and isinstance(data.get('units'),list) and data['units']
+            and not (data.get('purchase_reconciliation') or data.get('bootstrap'))):
+        return 15, 'unreconciled'
     # Stock is sold all day, independently of the wholesale opening hours.
     # A slow accounting pass must finish with a real, recent inventory GET.
     if (isinstance(data,dict) and isinstance(data.get('units'),list)

@@ -20,6 +20,7 @@ SCARCE_SHOPS = 3
 SCARCE_UNITS = 10
 MIN_RESIDENTS = 2
 SCARCE_PRICE_PERCENT = 60   # resale estimate capped at this share of list price when no sale is on record
+SCARCE_MAX_LIST = 20000     # an untested product is tried only when one unit is cheap enough to lose
 
 
 def number(value):

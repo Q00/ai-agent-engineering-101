@@ -6,7 +6,7 @@ from pathlib import Path
 from local_support import load_kit
 from strategy.reactive import read, save, requests, catalog_candidates
 from strategy.buy_plan import (REVISION, pricing_context, price_targets, normalize_sources, validate, INTERVAL, TTL, MAX_BUDGET,
-    annotate_scarcity)
+    annotate_scarcity, scarce_candidates)
 
 kit=load_kit()
 
@@ -87,7 +87,9 @@ class AnalystMind(kit.Mind):
         if now<state.get('next_at',0) and state.get('revision')==REVISION: return {'status':'scheduled','next_at':state['next_at']}
         # Public town data is fetched outside the lock; a failure only means planning without it.
         from town_watch import refresh as town_refresh, supply_of, SCARCE_SHOPS, SCARCE_UNITS, MIN_RESIDENTS, SCARCE_PRICE_PERCENT
-        town=town_refresh(self.root,self.ctx.get('market'),self.owner.agent.get('name'),now)
+        # agent.json carries no shop name; the name this shop joined under is in its identity file.
+        own=(read(Path(self.root)/'.local/shop-identity.json',{}) or {}).get('shop')
+        town=town_refresh(self.root,self.ctx.get('market'),own,now)
         # Snapshot copying alone holds the lock. Opus reasoning never blocks customer tools.
         with self.owner.toolbox.execution_lock:
             inputs,has_catalog,forum_at=gather(self.root,self.ctx,now,town)
@@ -139,9 +141,12 @@ class AnalystMind(kit.Mind):
             'Many shops crowd the same few products: prefer a product that several residents need and few shops stock over one that thirty shops stock. '
             f'A product with no recent sale may still be bought once when at least {MIN_RESIDENTS} different residents need it (cite each as a source) and other shops hold at most {SCARCE_UNITS} units in at most {SCARCE_SHOPS} shops; '
             f'the harness then caps its expected_sale_price at {SCARCE_PRICE_PERCENT}% of list price. Do not cite a resident for a product their words do not name; some needs (laundry detergent, toothpaste) have no real product in the catalog. '
-            'Check quantity and price sense: a resident living alone does not want a bulk pack.\n'
+            'Check quantity and price sense: a resident living alone does not want a bulk pack. '
+            'scarce_candidates is a harness shortlist of such products (list price at most 20000), built by word matching only, so some entries are wrong: '
+            'keep one only when the cited residents plainly mean that kind of product in a size a household buys. '
+            'When free slots allow, give up to two of the five targets to scarce candidates that pass this judgement, so the shop does not hold only what every shop holds; if none passes, give none.\n'
             +json.dumps({'inputs':inputs,'budget':budget,'pricing_context':costs,'current_context':context,
-                'town':(town or {}).get('village'),'market_supply':{sku:dict(zip(('units','shops'),supply_of(town,sku)))
+                'town':(town or {}).get('village'),'scarce_candidates':scarce_candidates(inputs,town),'market_supply':{sku:dict(zip(('units','shops'),supply_of(town,sku)))
                     for sku in sorted({c['sku'] for r in inputs for c in r['candidates']}) if town and supply_of(town,sku)[0]},
                 'last_flow':read(Path(self.root)/'.local/shop-flow.json',{}).get('last'),
                 'inventory':[{k:u.get(k) for k in ('id','sku','cost','grade','available')} for u in data.get('units',[])]},ensure_ascii=False))
