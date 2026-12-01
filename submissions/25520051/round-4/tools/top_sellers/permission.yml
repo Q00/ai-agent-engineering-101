@@ -1,5 +1,5 @@
 name: top_sellers
-description: 최근 3시간 settle 판매와 재고를 집계하고 지정 품목 중 재입고 후보를 반환합니다.
+description: 최근 3시간 settle 판매와 재고를 집계합니다. 마감 정리 중에는 재입고 후보를 비웁니다.
 permission:
   network: [market.ourolabs.ai]
   identity: [shop]
@@ -7,5 +7,5 @@ permission:
   timeout: 60
 logic: logic.py
 test: test.py
-version: 16
-replaces: top_sellers@15
+version: 17
+replaces: top_sellers@16
