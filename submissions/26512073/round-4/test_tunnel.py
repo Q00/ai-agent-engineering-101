@@ -39,6 +39,15 @@ class TunnelTests(unittest.TestCase):
         self.assertIn('temporary upstream failure', text)
         self.assertIn(url, text)
 
+    def test_rate_limit_waits_once_then_reports_the_cause(self):
+        failures = [self.process('quick tunnel provisioning failed with status 429\n', 1) for _ in range(2)]
+        with patch.object(mk, 'LOG_FILE', None), patch.object(mk, 'log'), \
+             patch.object(mk.subprocess, 'Popen', side_effect=failures), patch.object(mk, 'stop'), \
+             patch.object(mk.time, 'sleep') as sleep:
+            with self.assertRaisesRegex(RuntimeError, 'HTTP 429'):
+                mk.open_tunnel(9999)
+        sleep.assert_called_once_with(60)
+
     def test_failure_reports_actual_output_and_has_bounded_attempts(self):
         failed = self.process('ERR accountless tunnel request rejected\n', 1)
         with patch.object(mk, 'LOG_FILE', None), patch.object(mk, 'log'), \

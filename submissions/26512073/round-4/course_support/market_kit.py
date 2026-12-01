@@ -680,6 +680,11 @@ def open_tunnel(port, attempts=2, timeout=60):
         reason = f'attempt {attempt}: exit={proc.poll()}, no live tunnel URL within {timeout}s; ' + ' | '.join(tail)
         failures.append(reason)
         log(f'[tunnel] {reason}; diagnostics: {diagnostic}')
+        if any('status 429' in line.lower() for line in tail):
+            if attempt == attempts:
+                raise RuntimeError('Cloudflare rate-limited the public tunnel (HTTP 429). Try again later.')
+            log('[tunnel] Cloudflare rate-limited this request (HTTP 429). Waiting 60 seconds before retrying.')
+            time.sleep(60)
     raise RuntimeError('Cloudflare startup failed. ' + '\n'.join(failures))
 
 
