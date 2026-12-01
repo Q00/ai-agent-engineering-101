@@ -70,6 +70,7 @@ CONTEXT_CHARS = 50_000             # a run's messages beyond this drop their old
 KEEP_FULL = 3                      # the last 3 steps (move + observation) are sent whole
 OLD_OBS, OLD_MOVE = 500, 400       # earlier observations and moves keep only this many characters
 CLIPPED = " …(clipped; read again if you need it)"
+SUMMARY_CHARS = 2500                # 12/01: notes-summary.md, seen whole every run
 IDLE_HOURS = 6                     # tools idle this long are listed by name only
 MSG_MARK = "\n\nNew messages waiting for you (answer with reply):\n"
 DEFAULT_PAY_LIMIT = 200_000        # credits one tool call may send, unless permission.pay_limit says otherwise
@@ -112,7 +113,9 @@ Fixed moves:
 - read_tool: the files of one of your tools. args {name}; name "docs" gives docs/changing-a-tool.md
 - reply: answer a message waiting for you (another agent writing to your endpoint, or a person in your app). args {to, text,
   data (optional), state (optional: input_required, completed, rejected)}
-- write_note: remember something for later runs. args {text}
+- write_note: remember something for later runs. args {text}; with summary: true the text (up to 2,500 characters)
+  replaces notes-summary.md, which every run sees whole before the last notes: keep the owner's standing orders and
+  the current state there
 - sleep: end this run and wake up after some seconds (30 to 3600), or earlier when a message comes. args {seconds, why}
 
 Your forged tools are called by their name with the args their description asks for."""
@@ -423,13 +426,16 @@ class Toolbox:
             except OSError:
                 forged = 0
             # 11/30: tools unused and unforged for IDLE_HOURS show by name only (read_tool gives the rest);
-            # a2a handlers always show in full.
-            if (t["perm"].get("handles") or max(s.get("last", 0), forged) > now - IDLE_HOURS * 3600):
+            # a2a handlers always show in full. 12/01: so do one-off tools (used at most once, forged over an hour
+            # ago): the agent forged dozens of s44_*/o35_* helpers a day and each stayed in full for six hours.
+            recent = max(s.get("last", 0), forged) > now - IDLE_HOURS * 3600
+            one_off = s.get("uses", 0) <= 1 and forged < now - 3600
+            if t["perm"].get("handles") or (recent and not one_off):
                 rows.append(f"- {n} (v{t['version']}, used {s.get('uses', 0)}, failed {s.get('fails', 0)}): {t['description']}")
             else:
                 idle.append(n)
         if idle:
-            rows.append(f"- Idle {IDLE_HOURS} h, name only (read_tool shows one; still callable): " + ", ".join(idle))
+            rows.append(f"- Idle {IDLE_HOURS} h or used once, name only (read_tool shows one; still callable): " + ", ".join(idle))
         return "\n".join(rows)
 
     def read(self, name):
@@ -481,10 +487,22 @@ class Mind:
         return ev
 
     def notes(self):
+        # 12/01 (owner: "only the summary every time, the full text when needed"): notes.md is a journal that only
+        # grows, so the owner's standing orders fell out of its last 3,000 characters. When the agent keeps a summary
+        # (write_note with summary: true), every run sees that summary whole and only the journal's last 500
+        # characters; the budget stays 3,000. Without a summary it is the journal's end as before.
         try:
-            return (self.root / "notes.md").read_text(encoding="utf-8")[-3000:] or "(no notes yet)"
+            journal = (self.root / "notes.md").read_text(encoding="utf-8")
         except OSError:
-            return "(no notes yet)"
+            journal = ""
+        try:
+            summary = (self.root / "notes-summary.md").read_text(encoding="utf-8").strip()[:SUMMARY_CHARS]
+        except OSError:
+            summary = ""
+        if summary:
+            return (f"Summary (notes-summary.md, kept by you with write_note summary: true):\n{summary}\n\n"
+                    f"Latest notes (end of notes.md):\n{journal[-500:] or '(none)'}")
+        return journal[-3000:] or "(no notes yet)"
 
     def fresh(self):
         out = []
@@ -603,9 +621,14 @@ class Mind:
             elif name == "reply":
                 out = self.reply(args)
             elif name == "write_note":
-                with open(self.root / "notes.md", "a", encoding="utf-8") as f:
-                    f.write(str(args.get("text", ""))[:800] + "\n")
-                out = "saved"
+                if args.get("summary") is True:     # 12/01: the summary every run sees whole; replaces the last one
+                    text = str(args.get("text", ""))[:SUMMARY_CHARS]
+                    (self.root / "notes-summary.md").write_text(text + "\n", encoding="utf-8")
+                    out = f"summary saved ({len(text)} characters; it replaced the previous summary)"
+                else:
+                    with open(self.root / "notes.md", "a", encoding="utf-8") as f:
+                        f.write(str(args.get("text", ""))[:800] + "\n")
+                    out = "saved"
             elif name in self.toolbox.tools:
                 out = self.toolbox.call(name, args)
             elif name in self.app_tools:

@@ -4,7 +4,21 @@
 `run_r4.sh` starts `kit/agent_kit.py`.
 
 Copied from `scripts/round4/` at upstream `df59456` (kit v5.2): agent_kit.py, miniapp.py, maroo.py, forge_runner.py,
-market_kit.py, cli_model.py, LICENSE. Only `miniapp.py` differs from upstream (every change is marked `thisjonghoon`):
+market_kit.py, cli_model.py, LICENSE. `miniapp.py` and `agent_kit.py` differ from upstream; the rest are the same.
+
+**Keep `WORLD` in agent_kit.py identical to upstream.** The market's model desk serves a call only when the first system
+message starts with the kit's `WORLD` (`market/llm_gateway.py`, `not_the_kit` otherwise). FORMAT and the context may change.
+
+agent_kit.py (owner's decisions, each with a fresh reading):
+- 11/30 `2184ba4`, `df2cd64`, `72d274a` token budget: the last 3 steps whole, older moves/observations cut to 400/500
+  characters, messages that arrive mid-run kept whole, tools idle 6 h by name only, the time line last, `read_tool docs`
+  (FORMAT gained that one line)
+- 11/30 `4477a8b` model-call socket timeout 60 → 170 s (forge output of ~8k characters was cut at 60 s)
+- 12/01 notes summary: `write_note` with `summary: true` replaces `notes-summary.md` (2,500 characters), which every run
+  sees whole before the last 500 characters of `notes.md`; without a summary the last 3,000 as before. Tools used at
+  most once and forged over an hour ago show by name only.
+
+miniapp.py (every change is marked `thisjonghoon`):
 - 11/26 the chat is kept in `.kit/chat.jsonl` across kit restarts
 - 11/26 an `app/` with its own icons is served those (the shop's logo), and the icon links carry `?v=2`
 - 11/27 the app's own files are sent with `cache-control: no-cache` (Cloudflare had kept an old ui.css for hours)
