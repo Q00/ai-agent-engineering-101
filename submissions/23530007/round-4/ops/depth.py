@@ -277,6 +277,14 @@ def flow_targets(c, new, params, now=None):
         po_ = fl.get("perish_off") or {}
         if po_.get("on") and hrs and hrs < float(po_.get("below_h", 168)) and s not in core and s not in set(po_.get("allow") or []):
             short = 0
+        # 12-01 owner ("계란과 김치 매입 줄이기"): SKUs in flow.replace_only buy back only what sold as A/B in the last
+        # replace.hours minus what was bought since (48 h: eggs 11 of 58 and 총각김치 8 of 29 expired, ~-12k net together);
+        # a staple with no fresh unit keeps one
+        if s in set(fl.get("replace_only") or []):
+            cap_ro = max(0, sold_ab[s] - bought[s])
+            if not fresh[s] and s in staples_:
+                cap_ro = max(cap_ro, 1)
+            short = min(short, cap_ro)
         if s in core:                         # the owner's profit lines: never fewer fresh units than this
             short = max(short, int(core[s]) - fresh[s])
         out[s] = held[s] + min(qmax, short, int((fl.get("lot_max") or {}).get(s, qmax)))   # 11-28 owner: small lots per window for SKUs in flow.lot_max
@@ -314,6 +322,10 @@ def flow_targets(c, new, params, now=None):
             if mkt6[s] >= int(bs_.get("mkt_min", 12)):
                 r_bs = max(r_bs, mkt6[s] / 6 * float(bs_.get("mkt_share", 0)))
             out[s] = min(out[s], held[s] + max(0, bs_cap(r_bs) - fresh[s]))
+            # 12-01 owner ("쌀 늘리기"): the owner's core count is a floor the base-stock ceiling does not cut (rice keeps
+            # 720 h, 85 새청무 sold in 48 h for ~274k, yet the ceiling held it at 4 fresh)
+            if int(core.get(s, 0)) > fresh[s]:
+                out[s] = max(out[s], held[s] + min(qmax, int(core[s]) - fresh[s]))
     return out
 
 

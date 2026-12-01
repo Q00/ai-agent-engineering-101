@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 1797,
+  "version": 1798,
   "price": {
     "long_life": {
       "d14": 0.96,
@@ -55,12 +55,12 @@
     },
     "match": {
       "G08f8a849": {
-        "B": 0.524,
-        "*": 0.559,
-        "n": 50,
-        "by": "yeonsong2",
         "A": 0.636,
-        "C": 0.421
+        "*": 0.559,
+        "n": 44,
+        "by": "yeonsong2",
+        "C": 0.459,
+        "B": 0.518
       },
       "Gab7c8b3d": {
         "A": 0.7,
@@ -68,13 +68,6 @@
         "*": 0.58,
         "n": 0,
         "by": "owner 11-28 11:30 '계란 가격은 낮춰줘': ours sold at 0.69 vs market 0.62 (골목상회 ~0.55); B 0.56, A 0.68 after the gap, floor = break-even"
-      },
-      "G159be1f8": {
-        "B": 0.577,
-        "*": 0.641,
-        "n": 31,
-        "by": "yeonsong2",
-        "A": 0.735
       },
       "G0746760c": {
         "A": 0.74,
@@ -84,17 +77,23 @@
         "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
       },
       "G02f9f99c": {
-        "A": 0.759,
-        "*": 0.599,
+        "B": 0.586,
+        "*": 0.759,
         "n": 15,
-        "by": "lee-sungsoo",
-        "B": 0.591
+        "by": "SUNGJINHO",
+        "A": 0.759
+      },
+      "G00b8acf0": {
+        "B": 0.599,
+        "*": 0.604,
+        "n": 9,
+        "by": "아마-ZONE"
       },
       "G82c2dc86": {
         "B": 0.567,
-        "*": 0.597,
-        "n": 9,
-        "by": "ddolcom 만물상",
+        "*": 0.569,
+        "n": 8,
+        "by": "아마-ZONE",
         "A": 0.688
       },
       "G6e208aec": {
@@ -104,9 +103,9 @@
         "n": 0,
         "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
       },
-      "G00b8acf0": {
-        "B": 0.604,
-        "*": 0.604,
+      "G3c4127d8": {
+        "B": 0.605,
+        "*": 0.63,
         "n": 8,
         "by": "아마-ZONE"
       },
@@ -117,16 +116,10 @@
         "by": "SUNGJINHO",
         "A": 0.816
       },
-      "G3c4127d8": {
-        "B": 0.605,
-        "*": 0.63,
+      "G1f5bc355": {
+        "B": 0.623,
+        "*": 0.623,
         "n": 7,
-        "by": "아마-ZONE"
-      },
-      "G42d033fd": {
-        "B": 0.532,
-        "*": 0.532,
-        "n": 5,
         "by": "ddolcom 만물상"
       },
       "G0467ce40": {
@@ -143,9 +136,9 @@
         "n": 0,
         "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
       },
-      "G1f5bc355": {
-        "B": 0.565,
-        "*": 0.648,
+      "G42d033fd": {
+        "B": 0.532,
+        "*": 0.532,
         "n": 4,
         "by": "ddolcom 만물상"
       },
@@ -155,12 +148,6 @@
         "*": 0.61,
         "n": 0,
         "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
-      },
-      "G36ca7485": {
-        "A": 0.769,
-        "*": 0.769,
-        "n": 3,
-        "by": "골목상회"
       },
       "G53c53244": {
         "B": 1.0,
@@ -178,6 +165,10 @@
         "*": 0.468,
         "n": 2,
         "by": "olstjr"
+      },
+      "G159be1f8": {
+        "B": 0.587,
+        "A": 0.735
       },
       "G180066f2": {
         "C": 0.53
@@ -557,53 +548,37 @@
     "match_gap": 0.0,
     "match_min_margin": 1.15,
     "market_avg": {
-      "Ge7c7a1f6": {
-        "avg": 19430,
-        "n": 7
-      },
-      "G0746760c": {
-        "avg": 2810,
-        "n": 23
-      },
-      "Gab7c8b3d": {
-        "avg": 7710,
-        "n": 43
-      },
       "G08f8a849": {
-        "avg": 12510,
-        "n": 62
-      },
-      "G3c4127d8": {
-        "avg": 4730,
-        "n": 8
-      },
-      "G02f9f99c": {
-        "avg": 9500,
-        "n": 15
-      },
-      "G42d033fd": {
-        "avg": 4870,
-        "n": 5
+        "avg": 12240,
+        "n": 55
       },
       "G82c2dc86": {
-        "avg": 5500,
-        "n": 10
-      },
-      "G36ca7485": {
-        "avg": 6020,
-        "n": 5
+        "avg": 5420,
+        "n": 9
       },
       "G045659e8": {
         "avg": 9400,
         "n": 7
       },
+      "G02f9f99c": {
+        "avg": 9490,
+        "n": 15
+      },
       "G0467ce40": {
-        "avg": 15140,
-        "n": 6
+        "avg": 15390,
+        "n": 7
+      },
+      "G0746760c": {
+        "avg": 2800,
+        "n": 24
+      },
+      "Gab7c8b3d": {
+        "avg": 7730,
+        "n": 41
       },
       "G159be1f8": {
-        "avg": 2510,
-        "n": 35
+        "avg": 2560,
+        "n": 40
       },
       "G5c96ee78": {
         "avg": 3160,
@@ -618,8 +593,20 @@
         "n": 6
       },
       "G00b8acf0": {
-        "avg": 3170,
-        "n": 9
+        "avg": 3180,
+        "n": 10
+      },
+      "G3c4127d8": {
+        "avg": 4790,
+        "n": 8
+      },
+      "G1f5bc355": {
+        "avg": 6030,
+        "n": 7
+      },
+      "Ge7c7a1f6": {
+        "avg": 19550,
+        "n": 6
       }
     },
     "match_over": 0.0,
@@ -1153,8 +1140,8 @@
     "stale_c_mode": "optin"
   },
   "forum_minutes": 5,
-  "updated": "2026-12-01T13:27:09+09:00",
-  "updated_by": "operator",
+  "updated": "2026-12-01T13:29:05+09:00",
+  "updated_by": "pricer",
   "shelf": {
     "min_units": 120,
     "rival_ratio": 0.6,
@@ -1330,8 +1317,8 @@
       },
       "h24_allow_why2": "review 11-27 23:40: 24 h food lost 139k in 48 h (flounder -76k, mackerel -32k sold at 0.51 of list under its cost, tofu -31k); SUNGJINHO holds that demand at 95% sell-through. Off until the owner says otherwise",
       "core": {
-        "G08f8a849": 3,
-        "G0467ce40": 2,
+        "G08f8a849": 6,
+        "G0467ce40": 4,
         "Ge7c7a1f6": 1,
         "G2b27288a": 1,
         "G3c4127d8": 1,
@@ -1342,7 +1329,6 @@
         "G82f7c287": 0,
         "G7f82f04e": 0,
         "G84e88e11": 1,
-        "Gab7c8b3d": 3,
         "Gdd41552f": 2,
         "G35745411": 1,
         "G0667d440": 1,
@@ -1359,7 +1345,8 @@
         "G159be1f8": 2,
         "_doc_1129_1415": "owner 11-29 14:15: dryer 1 back (2nd most asked, 27 asks/12 h, ~166k a unit); most-asked items a little deeper: eggs 3, 새청무 3, 취나물 2 (core), tofu 2, milk 2, apple 2 (extra)",
         "_doc_1130_1620": "owner 11-30 16:20 '냉장고랑 매트리스 2대로': Kiro sells ~6.5 fridges and ~11 mattresses a day (48 h stock deltas, 62 sales ~425k each); ours sold 0.5-2.5 h after each restock in daytime",
-        "_doc_1201_1320": "owner 12-01 13:20 back to 1: with 2 held the fridge sold 4 in 21 h (5 a day with 1), none after 02:58; the second unit never sold together with the first; ~0.67M tied"
+        "_doc_1201_1320": "owner 12-01 13:20 back to 1: with 2 held the fridge sold 4 in 21 h (5 a day with 1), none after 02:58; the second unit never sold together with the first; ~0.67M tied",
+        "_doc_1201_1340": "owner 12-01 13:40: rice up (새청무 3->6, 씻어나온쌀 2->4; 720 h, the profit lines); eggs floor 3 removed (replace_only)"
       },
       "core_why": "review 11-27 23:40: the profit lines never fall under this many fresh units: 새청무 쌀 5kg (market pool 543k a day, 7.0k net a unit; Daintlab sells 48 a day and is often out), 씻어나온쌀 5kg (3.9k a unit, we lead), Kleenex (3.1k a unit, was at 0 under the 1-hour replacement rule), brown rice 2 kg (2.0k a unit)",
       "perish_keep": [],
@@ -1424,7 +1411,13 @@
       },
       "big_rebuy_delay_h": 0,
       "big_rebuy_delay_why": "owner 11-30 04:00 trial: rebuy an appliance 1.5 h after it sells (rank 2 at 01:27 after the fridge sale ended 11 min after the 02:21 rebuy); judge by rank_track | ended 11-30 15:10 by owner: 08:26 fridge sale went with rank 3 -> 5, rebuys delayed 1.6-1.7 h did not lift rank; fridge sold 3 times today",
-      "h24_allow_why_1130": "owner 11-30 16:00 '고등어 1~2개씩 들여놔줘': market sold 31 in 6 h (SUNGJINHO 12, us 0); hold at most 2 fresh, lots of 1-2"
+      "h24_allow_why_1130": "owner 11-30 16:00 '고등어 1~2개씩 들여놔줘': market sold 31 in 6 h (SUNGJINHO 12, us 0); hold at most 2 fresh, lots of 1-2",
+      "replace_only": [
+        "Gab7c8b3d",
+        "G02f9f99c",
+        "Gee21123c"
+      ],
+      "replace_only_why": "owner 12-01 13:40: eggs, 총각김치, 포기김치 buy back only A/B sold in the last replace.hours (48 h expiry: eggs 11/58, 총각김치 8/29, 포기김치 3/11)"
     },
     "payday_prep": {
       "on": true,
