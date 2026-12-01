@@ -1,29 +1,45 @@
-original logs: verify exit 0 | == 68/68 checks passed
+original logs: verify exit 0 | == 72/72 checks passed
 
-case_naive_edit: Raise the seller's credit in T2's ledger by 1,000 without touching hashes.
-  verify exit 1 | == 64/69 checks passed
-    FAIL  record seq 15 (T2.4 ledger) chained and unmodified  (prev_hash, seq or record_hash mismatch)
-    FAIL  17 + 5 records form one unbroken sha256 chain from genesis
-    FAIL  T2(4) entries are buyer -total, seller +(total-fee), platform +fee (fee 3384)
-    FAIL  T2(4) new entries sum to 0
-    FAIL  T2(4) earlier entries unchanged (append-only snapshot)
+case_naive_edit: Raise the shop's credit in T1's ledger by 1,000 without touching hashes.
+  verify exit 1 | == 67/73 checks passed
+    FAIL  record seq 7 (T1.4 ledger) chained and unmodified  (prev_hash, seq or record_hash mismatch)
+    FAIL  9 + 5 records form one unbroken sha256 chain from genesis
+    FAIL  (4) entries follow the Round 4 fee rule {'유효숙-6df5': -14849, 'lee-sungsoo': 14551, 'market.ourolabs.ai': 298}
+    FAIL  (4) seller and platform entries equal the two on-chain transfers
+    FAIL  (4) new entries sum to 0
+    FAIL  (4) ledger holds exactly these entries
 
-case_refund_by_deletion: Refund by deleting T2's payment entries from the ledger snapshot, then rechain.
-  verify exit 1 | == 63/68 checks passed
+case_refund_by_deletion: Refund by deleting T1's payment entries from the ledger snapshot, then rechain.
+  verify exit 1 | == 67/72 checks passed
     FAIL  append-only: every earlier entry is still there, unchanged
     FAIL  refund entries are the exact opposite of the payment, same txn id
-    FAIL  contract ctr-dbbc490ddbee46dc nets to 0 per account after refund {'user:25520013': 112805, 'seller:hanbat-appliance': -109421, 'platform:meshkit-superapp': -3384}
+    FAIL  contract ctr-041c3c3322636e63 nets to 0 per account after refund
     FAIL  all-account balances sum to 0 after refund
-    FAIL  one-line check re-derived: seller -109421 == 0, user 104138 == -8667
+    FAIL  one-line check re-derived: seller -14551 == 0, user 14849 == 0
 
-case_contract_amount: Lower T2's contract total by 10,000 and recompute the contract hash and the chain (not the HMAC tags).
-  verify exit 1 | == 61/68 checks passed
-    FAIL  T2(2) buyer auth tag verifies
-    FAIL  T2(2) seller auth tag verifies
-    FAIL  T2(2) contract matches the agreement (id, parties, item, total)
-    FAIL  T2(4) entries are buyer -total, seller +(total-fee), platform +fee (fee 3084)
-    FAIL  T2(5) event points at this contract id and hash, amounts and entries
-    FAIL  refund targets a settled contract by id, hash and settled-event hash
+case_contract_amount: Lower T1's contract total by 10,000, recompute the contract hash, both demo HMAC tags and the chain.
+  verify exit 1 | == 67/72 checks passed
+    FAIL  (2) contract amount and SKU match the signed checkout
+    FAIL  (2) contract amount and SKU match the ledger settle event
+    FAIL  (5) event points at this contract id and hash, amounts and entries
+    FAIL  refund targets the settled contract by id, hash and settled-event hash
     FAIL  refund event points at contract, settled event and new entries
+
+case_forged_checkout: Lower the price inside a copy of source/checkout.jwt (signature left as is).
+  verify exit 1 | == 58/72 checks passed
+    FAIL  checkout EIP-191 signer 0x44Fbde6f23403FAee6398b79a6c93C0e828A5a4E = shop address from the join event
+    FAIL  settle.checkout_hash = base64url(sha256(checkout JWT))
+    FAIL  checkout and settle agree on SKU, unit, price, grade claim, warranty
+    FAIL  settle fees follow ROUND4.md (shop 259, buyer 259, market 98)
+    FAIL  price transfer goes to the shop wallet for P - shop_fee
+    FAIL  fee transfer goes to the market address for 2m
+    FAIL  both transfers carry sha256(checkout JWT) as data
+    FAIL  shop_desk observation in react.jsonl holds this exact JWT
+    FAIL  source/ files are the ones the run used
+    FAIL  (1) agreement carries the source checkout JWT and its decoded payload
+    FAIL  (1) agreed total = checkout price
+    FAIL  (2) contract amount and SKU match the signed checkout
+    FAIL  (4) entries follow the Round 4 fee rule {'유효숙-6df5': -4749, 'lee-sungsoo': 4651, 'market.ourolabs.ai': 98}
+    FAIL  (5) event points at this contract id and hash, amounts and entries
 
 TAMPER DEMO OK: every tampered copy was rejected
