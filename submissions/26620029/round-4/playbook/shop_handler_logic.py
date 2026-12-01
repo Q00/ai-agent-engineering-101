@@ -111,7 +111,10 @@ def vaguer(name, ws):
     True when the customer used a more specific word (실큰두부) that contains the matched word (두부) but is not in this name."""
     nm = re.sub(r"\[[^\]]*\]", " ", name)
     hits = [w for w in ws if len(w) >= 2 and w in nm]
-    return any(len(v) > len(m) and m in v and v not in nm for v in ws for m in hits)
+    if any(len(v) > len(m) and m in v and v not in nm for v in ws for m in hits): return True
+    # 12-02 06:00: "두부 300g" got "곤약 순두부면 is on hold" 3 times: a word with more Hangul after it in the name (순두부'면',
+    # 두부'과자') names another product; a Korean name ends with its head noun (실큰'두부', 자반'고등어' are fine)
+    return bool(hits) and all(re.search(re.escape(m) + r"[가-힣]", nm) and not re.search(re.escape(m) + r"(?![가-힣])", nm) for m in hits)
 
 def get(kit, path, auth=True):
     r = httpx.get(kit.market + path, headers={"authorization": "Bearer " + kit.token("shop")} if auth else {}, timeout=15)
