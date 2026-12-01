@@ -101,7 +101,7 @@ def main():
         if (last.get("h1") or {}).get("market_sales") == 0 and (last.get("h1") or {}).get("sales") == 0:
             raise SystemExit("[consult] no sale on the whole market in the last hour: skipped")
     visits = [v for v in jl(root / "data" / "visits.jsonl", 400)
-              if str(v.get("from")) not in ("test", "운영자-점검", "서명-점검", "사장님", "본사-SCM", "None", "") and not str(v.get("from")).startswith("guest-")]
+              if str(v.get("from")) not in ("test", "운영자-점검", "서명-점검", "사장님", "본사-SCM", "None", "") and not str(v.get("from")).startswith(("guest-", "수업-"))]
     odd = [v for v in visits if v.get("result") in ("missing", "defer", "no_answer") or v.get("step") == "fallback"
            or any(w in v.get("text", "") for w in ("거절", "환불", "비싸", "헷갈", "null"))][-14:]
     bought = [v for v in visits if v.get("result") == "quoted"][-6:]

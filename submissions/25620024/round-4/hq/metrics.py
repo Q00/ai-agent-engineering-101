@@ -113,7 +113,7 @@ def main():
     a = ap.parse_args()
     root, now = Path(a.dir), time.time()
     visits = [x for x in jl(root / "data" / "visits.jsonl")
-              if str(x.get("from")) not in NOT_CUSTOMERS and not str(x.get("from")).startswith("guest-") and x.get("ts")]
+              if str(x.get("from")) not in NOT_CUSTOMERS and not str(x.get("from")).startswith(("guest-", "수업-")) and x.get("ts")]   # 수업-: the class's guest door (12-01)
     st = js(root / "data" / "settle_state.json", {})
     sales = st.get("sales") or []
     market = [m for m in js(root / "hq" / "market_state.json", {}).get("sales", [])]

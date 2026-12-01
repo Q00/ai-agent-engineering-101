@@ -221,7 +221,7 @@ def main():
     ours = set(st.get("urls") or [])
     ours_items = {t for s in st.get("sales", [])[-500:] for t in tok(s.get("name"))}
     visits = [v for v in jl(root / "data" / "visits.jsonl", 3000)
-              if str(v.get("from")) not in NOT_CUSTOMERS and not str(v.get("from")).startswith("guest-")]
+              if str(v.get("from")) not in NOT_CUSTOMERS and not str(v.get("from")).startswith(("guest-", "수업-"))]   # 수업-: the class's guest door (12-01)
     cache_path = root / "hq" / "funnel_cache.json"
     try: cache = json.loads(cache_path.read_text(encoding="utf-8"))
     except (OSError, ValueError): cache = {}
