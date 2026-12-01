@@ -26,12 +26,12 @@ def get(url):
         return json.load(r)
 
 
-INV_CAP = 220000
+INV_CAP = 150000   # 12-01 18:4x (diagnosis): 220,000 -> 150,000 so the shelf stops growing (148,221 then; rank fell 1 -> 3 as cash went into stock)
 
 
 def adj_ratio(bought, revenue, inv_now, inv_6h, cap=INV_CAP):
     """Owner 12-01 16:3x ('네, 바꿔', via diagnosis): six-hour buying over selling, less what went onto the shelf (inv_cost now
-    minus six hours ago; a shrinking shelf adds back). The plain ratio when the shelf is over cap (220,000: no endless piling)
+    minus six hours ago; a shrinking shelf adds back). The plain ratio when the shelf is over cap (INV_CAP: no endless piling)
     or a snapshot is missing (no metrics row within 40 minutes of six hours ago)."""
     if not revenue: return 0.0
     if inv_now is None or inv_6h is None or inv_now > cap: return bought / revenue
@@ -51,7 +51,7 @@ def metric_rows(root):
 
 
 assert round(adj_ratio(346041, 354317, 135805, 90406), 2) == 0.85                  # 16:20: 1.08 plain, 0.85 less the shelf's growth
-assert round(adj_ratio(346041, 339000, 230000, 90406), 2) == 1.02                  # over 220,000: the plain ratio
+assert round(adj_ratio(346041, 339000, 160000, 90406), 2) == 1.02                  # over 150,000: the plain ratio
 assert adj_ratio(346041, 339000, 135805, None) == 346041 / 339000                  # no snapshot six hours ago: the plain ratio
 
 
