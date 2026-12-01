@@ -1,0 +1,78 @@
+== hash chain
+PASS  17 + 5 records form one unbroken sha256 chain from genesis
+== run meta
+PASS  first record is run-meta
+PASS  mandate.json hash matches the run
+PASS  contract schema hash matches the run
+PASS  event schema hash matches the run
+PASS  demo key file hash matches the run
+      seed 13, clock start 2026-11-30T10:00:00+09:00, llm calls 0
+== trade T1
+PASS  T1: steps 1->5 appear in order
+PASS  T1(1) agreement_hash recomputes
+PASS  T1(1) accepted price is the other side's standing offer
+PASS  T1(1) agreed_total = unit price x qty
+PASS  T1(2) wrapper validates against meshkit.transaction-contract/v1
+PASS  T1(2) contract hash = sha256(canonical(body))
+PASS  T1(2) buyer auth tag verifies
+PASS  T1(2) seller auth tag verifies
+PASS  T1(2) contract matches the agreement (id, parties, item, total)
+PASS  T1(2) contract refers to this mandate
+PASS  T1(3) routing decision re-derived from mandate.json: auto
+PASS  T1(3) spent_so_far re-derived from the log (0)
+PASS  T1(3) auto route has no human-confirm record
+PASS  T1 state created -> pending is legal and in order
+PASS  T1(4) entries are buyer -total, seller +(total-fee), platform +fee (fee 260)
+PASS  T1(4) new entries sum to 0
+PASS  T1(4) earlier entries unchanged (append-only snapshot)
+PASS  T1(4) three contract accounts [-8667, 8407, 260] sum to 0
+PASS  T1(4) all-account balances re-derived and sum to 0
+PASS  T1(5) event validates against meshkit.transaction-event/v1
+PASS  T1(5) platform auth tag verifies
+PASS  T1(5) event points at this contract id and hash, amounts and entries
+PASS  T1(5) state pending -> settled
+== trade T2
+PASS  T2: steps 1->5 appear in order
+PASS  T2(1) agreement_hash recomputes
+PASS  T2(1) accepted price is the other side's standing offer
+PASS  T2(1) agreed_total = unit price x qty
+PASS  T2(2) wrapper validates against meshkit.transaction-contract/v1
+PASS  T2(2) contract hash = sha256(canonical(body))
+PASS  T2(2) buyer auth tag verifies
+PASS  T2(2) seller auth tag verifies
+PASS  T2(2) contract matches the agreement (id, parties, item, total)
+PASS  T2(2) contract refers to this mandate
+PASS  T2(3) routing decision re-derived from mandate.json: confirm
+PASS  T2(3) spent_so_far re-derived from the log (8667)
+PASS  T2(3) confirm route has a human y before pending
+      human confirm channel: --yes flag (non-interactive run)
+PASS  T2 state created -> pending is legal and in order
+PASS  T2(4) entries are buyer -total, seller +(total-fee), platform +fee (fee 3384)
+PASS  T2(4) new entries sum to 0
+PASS  T2(4) earlier entries unchanged (append-only snapshot)
+PASS  T2(4) three contract accounts [-112805, 109421, 3384] sum to 0
+PASS  T2(4) all-account balances re-derived and sum to 0
+PASS  T2(5) event validates against meshkit.transaction-event/v1
+PASS  T2(5) platform auth tag verifies
+PASS  T2(5) event points at this contract id and hash, amounts and entries
+PASS  T2(5) state pending -> settled
+PASS  e2e summary states match the replay
+== refund
+PASS  refund log order: request, ledger, event, balance-check, second attempt
+PASS  refund targets a settled contract by id, hash and settled-event hash
+PASS  request is inside the contract's refund window
+PASS  balances before the original trade re-derived {'user:25520013': -8667, 'seller:hanbat-appliance': 0}
+PASS  append-only: every earlier entry is still there, unchanged
+PASS  refund entries are the exact opposite of the payment, same txn id
+PASS  refund entries sum to 0
+PASS  contract ctr-dbbc490ddbee46dc nets to 0 per account after refund {'user:25520013': 0, 'seller:hanbat-appliance': 0, 'platform:meshkit-superapp': 0}
+PASS  all-account balances sum to 0 after refund
+PASS  refund event validates against meshkit.transaction-event/v1
+PASS  refund event platform auth tag verifies
+PASS  refund event points at contract, settled event and new entries
+PASS  state settled -> refunded
+PASS  one-line check re-derived: seller 0 == 0, user -8667 == -8667
+      log line: CHECK seller 0 == 0 and user -8667 == -8667 (after refund == before original trade) -> OK
+PASS  second refund of the same contract was refused
+== 68/68 checks passed
+VERIFY OK

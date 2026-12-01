@@ -1,0 +1,18 @@
+== trade 1: 계란 30구 from seller:mako-mart
+   (1) agreed 8,667 credits after 4 bids
+   (2) contract ctr-fb2dad22bae6edbb hash 523d39118f55dd01...
+   (3) routing: auto ['amount <= auto_limit', 'seller in trusted']
+   (4) contract entries {'user:25520013': -8667, 'seller:mako-mart': 8407, 'platform:meshkit-superapp': 260} sum 0; all balances {'user:25520013': -8667, 'seller:mako-mart': 8407, 'platform:meshkit-superapp': 260} sum 0
+   (5) event settled tag 7e949617ff1f2ce5...
+== trade 2: 전기밥솥 6인용 from seller:hanbat-appliance
+   (1) agreed 112,805 credits after 4 bids
+   (2) contract ctr-dbbc490ddbee46dc hash b06a431f8422c856...
+   (3) routing: confirm ['amount > auto_limit', 'seller not in trusted']
+       human confirm: y via --yes flag (non-interactive run)
+   (4) contract entries {'user:25520013': -112805, 'seller:hanbat-appliance': 109421, 'platform:meshkit-superapp': 3384} sum 0; all balances {'user:25520013': -121472, 'seller:mako-mart': 8407, 'platform:meshkit-superapp': 3644, 'seller:hanbat-appliance': 109421} sum 0
+   (5) event settled tag d0c7008ba3880543...
+wrote logs/e2e.jsonl (17 records, last hash f47e4a23dfe4d44e...)
+refund: entries 6 -> 9, new sum 0, ledger total 0
+CHECK seller 0 == 0 and user -8667 == -8667 (after refund == before original trade) -> OK
+second refund attempt: ctr-dbbc490ddbee46dc: illegal transition refunded -> refunded
+wrote logs/refund.jsonl (5 records, last hash 625edef48b23b93e...)
