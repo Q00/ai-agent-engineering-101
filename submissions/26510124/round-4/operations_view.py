@@ -81,6 +81,41 @@ def reservation_alerts(context, fresh, now):
     return result
 
 
+def journal(root, data, balance):
+    """Wallet path rebuilt from confirmed purchases and settled sales. None until accounting is reconciled.
+
+    Quote totals and settlement proceeds are exact. Everything else that left the wallet (gas, mostly) is
+    the difference to the observed balance and is spread evenly over the purchases, so the path starts at
+    the grant and ends at the observed balance.
+    """
+    try:
+        if not data.get('purchase_reconciliation') or type(balance) is not int: return None
+        capital = data['launch']['capital_credits']
+        offset = (data.get('market_clock') or {}).get('local_minus_market_seconds', 0)
+        purchases = read(root, 'state/shop/purchases.json', {})
+        buys = []
+        for record in purchases.values():
+            if record.get('status') != 'confirmed': return None
+            units = record['result']['units']
+            buys.append({'at': min(u['supplied_at'] for u in units)+offset, 'kind': 'buy',
+                         'name': units[0].get('name') or record['sku'], 'units': len(units),
+                         'amount': -record['quote_response']['total']})
+        sells = [{'at': s['at'], 'kind': 'sell', 'name': s.get('name') or s['sku'], 'units': s.get('units', 1),
+                  'amount': s['net_received'], 'price': s.get('price'), 'net_profit': s.get('net_profit')}
+                 for s in data.get('sales', [])]
+        other = capital+sum(e['amount'] for e in buys+sells)-balance
+        share, extra = divmod(other, len(buys)) if buys else (0, 0)
+        for index, event in enumerate(buys): event['fees'] = share+(extra if index == len(buys)-1 else 0)
+        events = sorted(buys+sells, key=lambda e: e['at'])
+        running = capital
+        for event in events:
+            running += event['amount']-event.get('fees', 0); event['balance'] = running
+        if events and running != balance or not buys and other: return None
+        return {'capital': capital, 'balance': balance, 'other_credits': other, 'events': events[-400:]}
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return None
+
+
 def snapshot(root, owner=None, now=None):
     from strategy.runtime import role_context, read_evidence
     from strategy.buy_plan import valid_plan, remaining_targets
@@ -171,4 +206,5 @@ def snapshot(root, owner=None, now=None):
         'marketing':{'posts':posts}, 'activity':activity, 'inquiries':inquiries,'replies':replies,
         'guards':guards,'repair_budget':RepairBudget(root).status(now),
         'flow':pick(read(root,'.local/shop-flow.json',{}),'last'),
+        'journal':journal(root,data,balance),
         'policy':context.get('policy'), 'debugger_enabled':bool(config.get('debugger',{}).get('enabled'))})

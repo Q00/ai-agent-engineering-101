@@ -122,6 +122,13 @@ class ReservationTests(unittest.TestCase):
         for field in ('profit_basis','price','seller_fee','purchase_cost','acquisition_overhead_credits',
                       'profit_before_storage_estimate','estimated_storage_cost'):
             self.assertEqual(exposed[field],sale[field])
+        # The journal walks from the grant to the observed balance: one purchase, then this sale.
+        book=snapshot(self.root,now=20010)['journal']
+        self.assertEqual([e['kind'] for e in book['events']],['buy','sell'])
+        self.assertEqual(book['events'][0]['amount'],-200);self.assertEqual(book['events'][1]['amount'],285)
+        self.assertEqual(book['events'][-1]['balance'],book['balance'])
+        self.assertEqual(book['capital']-200-book['events'][0]['fees']+285,book['balance'])
+        self.assertEqual(book['other_credits'],book['events'][0]['fees'])
         self.assertEqual(evidence_diagnostics(self.root,'shop',20010),[])
         self.assertIsNotNone(checkout_lock_problem(self.root,{'unit_id':'u1','order_id':'another'}))
 
