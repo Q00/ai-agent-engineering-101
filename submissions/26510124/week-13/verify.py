@@ -45,8 +45,15 @@ def main(path):
     # 2. 협상을 같은 입력으로 다시 돌린다
     nego = of("negotiation")[0]
     agreement = nego["agreement"]
-    check("협상 재생: 기록된 입력으로 다시 돌리면 같은 합의문이 나온다",
-          kinds[0] == "negotiation" and contract.negotiate(**nego["inputs"]) == agreement)
+    market = nego["inputs"].get("market")
+    replayed = contract.agreement_from_market(market) if market else contract.negotiate(**nego["inputs"])
+    check("협상 재생: 기록된 입력으로 다시 만들면 같은 합의문이 나온다",
+          kinds[0] == "negotiation" and replayed == agreement)
+    if market:
+        o, s = market["order"], market["settle"]
+        check("실제 시장 거래: 정산 줄의 prev가 주문 줄의 해시이고 주문 번호가 같다",
+              s["prev"] == o["hash"] and s["data"]["order"] == o["data"]["order"],
+              f'{s["data"]["order"]}, 시장 장부 {o["seq"]}~{s["seq"]}')
     if not agreement["agreed"]:
         check("결렬된 협상 뒤에는 아무 기록도 없다", len(records) == 1)
         return
@@ -60,6 +67,10 @@ def main(path):
     check("계약 해시가 body에서 다시 계산한 값과 같다", digest(body) == signed["hash"])
     check("계약 인증 태그 셋(user, seller, platform)이 모두 맞다",
           all(contract.party_tag(p, body) == signed["auth_tags"].get(p) for p in ACCOUNTS))
+    if market:
+        check("계약의 손님·가게·금액이 시장 정산 줄과 같다",
+              body["parties"] == {"user": market["settle"]["data"]["buyer"], "seller": market["shop_name"]}
+              and offer["total"] == market["settle"]["data"]["amount"])
     check("계약이 그 협상을 가리키고, 금액이 합의와 같다",
           body["negotiation_hash"] == digest(agreement)
           and offer["total"] == agreement["total"] == offer["unit_price"] * offer["qty"],
@@ -102,6 +113,14 @@ def main(path):
     check("정산 항목이 user -금액, seller +(금액-수수료), platform +수수료 이다",
           moves[0] == {"user": -amount, "seller": amount - fee, "platform": fee},
           json.dumps(moves[0]))
+
+    # 기록에 적힌 잔고는 그 시점까지의 항목을 다시 더한 값과 같아야 한다
+    for snap in of("balances"):
+        upto = entries[:3] if snap["after"] == "settle" else entries
+        calc = {a: sum(e["delta"] for e in upto if e["acct"] == a) for a in ACCOUNTS}
+        check(f"기록된 잔고({snap['after']} 뒤)가 항목을 다시 더한 값과 같고 합이 0이다",
+              all(snap[a] == calc[a] for a in ACCOUNTS) and snap["sum"] == 0 == sum(calc.values()),
+              json.dumps({a: snap[a] for a in ACCOUNTS}))
 
     # 7. 이벤트
     check("정산 이벤트: 스키마·인증 태그가 맞고 계약 ID·해시·금액이 계약과 같다",

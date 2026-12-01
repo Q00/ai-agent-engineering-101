@@ -46,10 +46,18 @@ def run(args):
         sys.exit(f"{args.out} 에는 이미 거래가 있다. 기록은 덮어쓰지 않는다.")
     mandate = json.load(open(args.mandate, encoding="utf-8"))
 
-    # 1. 협상
-    inputs = {"item_id": args.item, "qty": args.qty,
-              "buyer_open": args.buyer_open, "buyer_max": args.buyer_max}
-    agreement = contract.negotiate(**inputs)
+    # 1. 협상 — 실제 시장 거래를 근거로 쓰거나(--source), 규칙 협상을 돌린다
+    if args.source:
+        market = json.load(open(args.source, encoding="utf-8"))
+        inputs = {"market": market}
+        agreement = contract.agreement_from_market(market)
+        args.seller = market["shop_name"]
+        if mandate["user"] != market["settle"]["data"]["buyer"]:
+            sys.exit("mandate의 user가 실제 거래의 손님과 다르다")
+    else:
+        inputs = {"item_id": args.item, "qty": args.qty,
+                  "buyer_open": args.buyer_open, "buyer_max": args.buyer_max}
+        agreement = contract.negotiate(**inputs)
     log.append("negotiation", {"inputs": inputs, "agreement": agreement})
     show("1. 협상", agreement)
     if not agreement["agreed"]:
@@ -92,10 +100,11 @@ def run(args):
     event = settle_and_receipt(ledger, signed)
     check_event_tag(event)
     log.append("ledger", {"txn": event["contract_id"], "why": "settle", "entries": ledger.entries})
+    show("4. 장부 항목", ledger.entries)
+    b = show_balances(ledger)
+    log.append("balances", {"after": "settle", **b, "sum": sum(b.values())})
     log.append("event", event)
     log.move("settled", "정산 이벤트 기록")
-    show("4. 장부 항목", ledger.entries)
-    show_balances(ledger)
     show("5. 정산 이벤트", event)
     print(f"\n거래 기록: {args.out}  (최종 상태: {log.state})")
 
@@ -128,14 +137,15 @@ def refund(args):
     }
     event["platform_auth_tag"] = auth_tag(event)
     log.append("ledger", {"txn": txn, "why": "refund", "entries": ledger.entries[n:]})
-    log.append("event", event)
-    log.move("refunded", args.reason)
-
     show("환불로 덧붙인 장부 항목", ledger.entries[n:])
     show("환불 이벤트", event)
     print("\n환불 후")
     after = show_balances(ledger)
     ok = after["user"] == before["user"] and after["seller"] == before["seller"]
+    log.append("balances", {"after": "refund", **after, "sum": sum(after.values()),
+                            "before_trade": before, "matches_before_trade": ok})
+    log.append("event", event)
+    log.move("refunded", args.reason)
     print(f"검산: 환불 후 user {after['user']} == 거래 전 {before['user']}, "
           f"seller {after['seller']} == 거래 전 {before['seller']}, "
           f"장부 항목 {len(ledger.entries)}개(원 결제 {n}개 그대로) -> {'일치' if ok else '불일치'}")
@@ -152,6 +162,7 @@ def main():
     r.add_argument("--buyer-max", type=int, default=7400)
     r.add_argument("--seller", default="salimchaeum")
     r.add_argument("--mandate", default="mandate.json")
+    r.add_argument("--source", help="실제 시장 거래(주문·정산 줄) JSON. 주면 규칙 협상 대신 이것을 쓴다")
     r.add_argument("--answer", choices=["y", "n"], help="confirm 경로에서 사람 답을 미리 준다")
     r.add_argument("--out", required=True)
     r.set_defaults(fn=run)

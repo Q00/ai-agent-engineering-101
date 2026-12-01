@@ -56,6 +56,32 @@ def negotiate(item_id, qty, buyer_open, buyer_max):
         ask, bid = next_ask, next_bid
 
 
+def agreement_from_market(market):
+    """실제 시장 거래(주문 줄과 정산 줄)를 합의문으로 옮긴다. 흥정 턴은 없다.
+
+    손님이 주문을 열고 5초 뒤 가게의 결제서 가격으로 정산됐다. 대화 원문은 가게 로그에 남아 있지 않다.
+    """
+    order, settle = market["order"], market["settle"]
+    if settle["data"]["order"] != order["data"]["order"] or settle["prev"] != order["hash"]:
+        raise ValueError("주문 줄과 정산 줄이 같은 거래로 이어지지 않는다")
+    d = settle["data"]
+    return {
+        "agreed": True,
+        "item_id": d["sku"],
+        "item_name": f'{d["name"]} ({d["grade"]}등급)',
+        "qty": 1,
+        "unit_price": d["amount"],
+        "total": d["amount"],
+        "turns": [
+            {"who": "user", "says": "order", "order": d["order"], "market_seq": order["seq"]},
+            {"who": "seller", "says": "checkout", "unit_price": d["amount"],
+             "checkout_hash": d["checkout_hash"], "market_seq": settle["seq"]},
+        ],
+        "market_evidence": {"order": d["order"], "buyer": d["buyer"], "settle_hash": settle["hash"],
+                            "tx_hash": d["tx_hash"]},
+    }
+
+
 def party_tag(party, body):
     return hmac.new(DEMO_KEYS[party], canonical(body), hashlib.sha256).hexdigest()
 
