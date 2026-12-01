@@ -1,0 +1,11 @@
+(1) 유효숙-6df5 <- lee-sungsoo: 14,910 credits, checkout ilmfR9NLrwE0...
+    EIP-191 signer 0x3B9Ef39EdE16a79FE4dec3F9a476332Ab20a9047 vs shop 0x3B9Ef39EdE16a79FE4dec3F9a476332Ab20a9047: valid
+(2) contract ctr-041c3c3322636e63 hash bcb853a588e4d17b...
+(3) routing: auto ['amount <= auto_limit', 'seller in trusted']
+(4) entries {'유효숙-6df5': -14849, 'lee-sungsoo': 14551, 'market.ourolabs.ai': 298} sum 0
+(5) event settled tag 68e1e30755988206..., ledger seq 30062, tx 0x28456f6ae15d10cc...
+wrote logs/e2e.jsonl (9 records, last hash a0c2def15fca25fc...)
+refund (mock): entries 3 -> 6, new sum 0, ledger total 0
+CHECK seller 0 == 0 and user 0 == 0 (after refund == before original trade) -> OK
+second refund attempt: ctr-041c3c3322636e63: illegal transition refunded -> refunded
+wrote logs/refund.jsonl (5 records, last hash c77b02bf73206eaa...)

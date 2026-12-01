@@ -1,0 +1,82 @@
+== source: the real Round 4 trade
+PASS  market ledger join event seq 1190 hash recomputes
+PASS  market ledger order event seq 30061 hash recomputes
+PASS  market ledger settle event seq 30062 hash recomputes
+PASS  settle follows its order in the market's chain (settle.prev = order.hash)
+PASS  order and settle name the same buyer
+PASS  join event is lee-sungsoo at the URL the settle names
+PASS  checkout EIP-191 signer 0x3B9Ef39EdE16a79FE4dec3F9a476332Ab20a9047 = shop address from the join event
+PASS  settle.checkout_hash = base64url(sha256(checkout JWT))
+PASS  checkout and settle agree on SKU, unit, price, grade claim, warranty
+PASS  settle fees follow ROUND4.md (shop 359, buyer 359, market 298)
+PASS  both transfers succeeded on chain (receipt status 0x1)
+PASS  tx hashes are the ones the settle event names
+PASS  both transfers come from the same buyer wallet
+PASS  price transfer goes to the shop wallet for P - shop_fee
+PASS  fee transfer goes to the market address for 2m
+PASS  both transfers carry sha256(checkout JWT) as data
+PASS  conversation: same customer, reply quotes the checkout's price, within 60 s of signing
+PASS  shop_desk observation in react.jsonl holds this exact JWT
+      NOTE react.jsonl args name 강종민-504f for this shop_desk call; talk.jsonl and the market ledger name 유효숙-6df5
+== hash chain
+PASS  9 + 5 records form one unbroken sha256 chain from genesis
+== run meta
+PASS  first record is run-meta
+PASS  source/ files are the ones the run used
+PASS  mandate.json hash matches the run
+PASS  schema hashes match the run
+PASS  demo key file hash matches the run
+      randomness: none, llm calls: 0
+== trade T1
+PASS  steps 1->5 appear in order
+PASS  (1) agreement_hash recomputes
+PASS  (1) agreement carries the source checkout JWT and its decoded payload
+PASS  (1) agreement carries the source conversation turn
+PASS  (1) recorded signature result matches the re-check
+PASS  (1) agreed total = checkout price
+PASS  (2) wrapper validates against meshkit.transaction-contract/v1
+PASS  (2) contract hash = sha256(canonical(body))
+PASS  (2) buyer and seller demo auth tags verify
+PASS  (2) contract amount and SKU match the signed checkout
+PASS  (2) contract amount and SKU match the ledger settle event
+PASS  (2) contract terms match the checkout and /api/chain
+PASS  (2) contract points at the agreement and the checkout
+PASS  (2) contract refers to this mandate
+PASS  (3) routing re-derived from mandate.json: auto
+PASS  (3) routing evaluated at the market's order time
+PASS  (3) auto route has no human-confirm record
+PASS  (3) mandate sanity: the same contract over auto_limit would route to confirm
+PASS  state created -> pending is legal and in order
+PASS  (4) entries follow the Round 4 fee rule {'유효숙-6df5': -14849, 'lee-sungsoo': 14551, 'market.ourolabs.ai': 298}
+PASS  (4) seller and platform entries equal the two on-chain transfers
+PASS  (4) new entries sum to 0
+PASS  (4) ledger holds exactly these entries
+PASS  (4) three contract accounts re-derived and sum to 0
+PASS  (4) all-account balances re-derived and sum to 0
+PASS  (5) event validates against meshkit.transaction-event/v1
+PASS  (5) platform auth tag verifies
+PASS  (5) event points at this contract id and hash, amounts and entries
+PASS  (5) external evidence = market ledger seq 30062 and its tx hashes
+PASS  (5) event time = the market's settle time
+PASS  (5) state pending -> settled
+PASS  e2e summary states match the replay
+== refund (mock)
+PASS  refund log order: request, ledger, event, balance-check, second attempt
+PASS  refund is marked mock in the request and the event
+PASS  refund targets the settled contract by id, hash and settled-event hash
+PASS  request is inside the checkout's warranty window
+PASS  balances before the original trade re-derived {'유효숙-6df5': 0, 'lee-sungsoo': 0}
+PASS  append-only: every earlier entry is still there, unchanged
+PASS  refund entries are the exact opposite of the payment, same txn id
+PASS  refund entries sum to 0
+PASS  contract ctr-041c3c3322636e63 nets to 0 per account after refund
+PASS  all-account balances sum to 0 after refund
+PASS  refund event validates against meshkit.transaction-event/v1
+PASS  refund event platform auth tag verifies
+PASS  refund event points at contract, settled event and new entries
+PASS  state settled -> refunded
+PASS  one-line check re-derived: seller 0 == 0, user 0 == 0
+      log line: CHECK seller 0 == 0 and user 0 == 0 (after refund == before original trade) -> OK
+PASS  second refund of the same contract was refused
+== 72/72 checks passed
+VERIFY OK

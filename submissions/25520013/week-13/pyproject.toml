@@ -1,0 +1,10 @@
+[project]
+name = "week13-mock-settlement"
+version = "0.1.0"
+description = "Week 13: negotiation -> contract -> payment -> settlement -> record, with one refund (mock ledger)"
+requires-python = ">=3.10"
+dependencies = [
+    "eth-account>=0.13",
+    "httpx>=0.29.0",
+    "jsonschema>=4.20",
+]
