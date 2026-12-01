@@ -99,20 +99,29 @@ def check_settlements(store, cursor):
     sent = [row["iat"] for _, row in sales.values()] + [at for _, _, at in supplies.values()]
     if not sent:
         return None
-    events = get(f"/api/ledger?after={-500 if cursor is None else cursor}")
-    if not events:
+    recent = get("/api/ledger?after=-500")
+    if not recent:
         return cursor
-    if cursor is None and events[0]["seq"] > 1 and min(sent) <= events[0]["ts"]:
-        # Older checkouts can still settle during downtime. Catch up one page per sample.
-        events = get("/api/ledger?after=0")
-        if not events:
-            return None
-    completed = reconcile_stock_sales(store, sales, events)
-    supplied = reconcile_deliveries(store, shop, supplies, events)
+    completed = reconcile_stock_sales(store, sales, recent)
+    supplied = reconcile_deliveries(store, shop, supplies, recent)
+    boundary, head = recent[0]["seq"] - 1, recent[-1]["seq"]
+    if cursor is None:
+        cursor = 0 if min(sent) <= recent[0]["ts"] else boundary
+    # Process current payments immediately, even while an old checkout needs historical reconciliation.
+    for _ in range(4):
+        if cursor >= boundary:
+            break
+        page = get(f"/api/ledger?after={cursor}")
+        if not page or page[0]["seq"] != cursor + 1:
+            break
+        historical = [row for row in page if row["seq"] <= boundary]
+        completed += reconcile_stock_sales(store, sales, historical)
+        supplied += reconcile_deliveries(store, shop, supplies, historical)
+        cursor = historical[-1]["seq"]
     if completed or supplied:
-        print(json.dumps({"ledger_cursor": events[-1]["seq"], "local_sales_reconciled": completed,
+        print(json.dumps({"ledger_cursor": head, "local_sales_reconciled": completed,
                           "local_supplies_reconciled": supplied}), flush=True)
-    return events[-1]["seq"]
+    return head if cursor >= boundary else cursor
 
 
 def main():
