@@ -114,6 +114,30 @@ def hashes(tool):
             for name in ('logic.py', 'permission.yml', 'test.py')}
 
 
+
+ACCOUNTING_ISSUES = ('fields: money.pending_outgoing_wei', 'fields: forum_due_credits', 'fields: observation errors remain',
+                     'freshness:')
+
+
+def accounting_behind(root, issues, now):
+    """True while the reader is fine and only the harness's own reconciliation has not caught up.
+
+    A checkout signed after the last snapshot makes reconciliation fail until the next refresh (about 30 s).
+    That used to read as "the observation file is malformed, re-forge the reader": on 2026-12-01 the sales
+    desk spent 34 inspection calls in one hour on it and its model backed off with HTTP 413. The reader is
+    told to repair itself only when reconciliation has not succeeded for ten minutes.
+    """
+    try:
+        from strategy.reservations import RESERVATION_ERROR
+        if not issues or not all(i.startswith(ACCOUNTING_ISSUES) for i in issues): return False
+        saved = json.loads((Path(root)/'state/shop/evidence.json').read_text())
+        if saved.get('errors') != [RESERVATION_ERROR]: return False
+        last = json.loads((Path(root)/'.local/observation-refresh.json').read_text()).get('last_success')
+        return type(last) in (int, float) and 0 <= now-last <= 600
+    except (OSError, ValueError, TypeError, AttributeError):
+        return False
+
+
 class ToolSafety:
     def __init__(self, root, market=None):
         self.root = Path(root)
@@ -219,6 +243,8 @@ class ToolSafety:
         elif (any(i.startswith('freshness:') for i in issues)
               and not any(i.startswith(('size:', 'shape:', 'parse:', 'round:', 'source:')) for i in issues)):
             stage, text = 'refresh_evidence', '먼저 현재 관측을 갱신한 뒤 남은 오류를 확인합니다.'
+        elif accounting_behind(self.root, issues, now):
+            stage, text = 'refresh_evidence', '회계 대조가 방금 낸 결제서나 새 관측을 따라잡는 중입니다(보통 1분 이내).'
         elif any(i.startswith(('size:', 'shape:', 'fields:', 'parse:', 'round:', 'source:')) for i in issues):
             stage, text = 'repair_evidence', '관측 파일의 형식·크기가 맞지 않아 작성 도구 수정이 필요합니다.'
         elif issues and not issues[0].startswith('missing:'):

@@ -216,6 +216,28 @@ class SafetyTests(unittest.TestCase):
         with patch('tool_safety.time.time', return_value=time.time() + 901):
             self.assertEqual(status()['stage'], 'refresh_evidence')
 
+    def test_reconciliation_lagging_a_fresh_checkout_is_a_wait_not_a_reader_repair(self):
+        from tool_safety import accounting_behind
+        from strategy.reservations import RESERVATION_ERROR
+        now=time.time(); issues=['fields: money.pending_outgoing_wei needs a verified integer >= 0; unknown is not zero',
+            'fields: forum_due_credits is missing/invalid; reconcile actual unpaid charges',
+            'fields: observation errors remain; repair failed requests before declaring readiness']
+        (self.root/'state/shop').mkdir(parents=True,exist_ok=True);(self.root/'.local').mkdir(exist_ok=True)
+        evidence=self.root/'state/shop/evidence.json';watch=self.root/'.local/observation-refresh.json'
+        evidence.write_text(json.dumps({'errors':[RESERVATION_ERROR]}));watch.write_text(json.dumps({'last_success':now-40}))
+        self.assertTrue(accounting_behind(self.root,issues,now))
+        self.assertTrue(accounting_behind(self.root,issues+['freshness: refresh inventory grade before quoting'],now))
+        # Ten minutes without one reconciled observation is no longer "catching up".
+        watch.write_text(json.dumps({'last_success':now-700}));self.assertFalse(accounting_behind(self.root,issues,now))
+        watch.write_text(json.dumps({'last_success':now-40}))
+        # A reader that reported its own failure, or any other missing field, still goes to repair.
+        evidence.write_text(json.dumps({'errors':[RESERVATION_ERROR,'ledger: ledger page limit']}))
+        self.assertFalse(accounting_behind(self.root,issues,now))
+        evidence.write_text(json.dumps({'errors':[RESERVATION_ERROR]}))
+        self.assertFalse(accounting_behind(self.root,issues+['fields: money.balance_wei needs a verified integer >= 0; unknown is not zero'],now))
+        self.assertFalse(accounting_behind(self.root,[],now))
+        watch.unlink();self.assertFalse(accounting_behind(self.root,issues,now))
+
     def test_wrapped_oversized_evidence_explains_repair_without_inventing_a_balance(self):
         path = self.root / 'state/shop/evidence.json'
         path.parent.mkdir(parents=True)

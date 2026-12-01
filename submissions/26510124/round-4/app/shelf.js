@@ -167,7 +167,8 @@
   }
   const ago = seconds => seconds < 60 ? '방금' : seconds < 3600 ? Math.floor(seconds / 60) + '분 전' : Math.floor(seconds / 3600) + '시간 전';
   const clip = (text, size = 54) => { text = String(text || '').replace(/\s+/g, ' ').trim(); return text.length > size ? text.slice(0, size - 1) + '…' : text; };
-  const FLOW = [[/purchase/, '도매 결제를 진행했어요'], [/evaluate/, '받은 견적을 평가했어요'], [/quote/, '도매 견적을 받았어요'], [/evidence/, '시장과 재고 기록을 다시 읽었어요'],
+  const FLOW = [[/reconcile|audit|rpc/, '회계 기록을 점검했어요'], [/note/, '메모를 남겼어요'], [/customer_record/, '손님 문의를 기록했어요'], [/discover|cards/, '시장 안내문을 확인했어요'],
+    [/purchase/, '도매 결제를 진행했어요'], [/evaluate/, '받은 견적을 평가했어요'], [/quote/, '도매 견적을 받았어요'], [/evidence/, '시장과 재고 기록을 다시 읽었어요'],
     [/checkout/, '결제서를 발급했어요'], [/^reply$/, '손님에게 답했어요'], [/publish|post/, '포럼에 글을 올렸어요'], [/scan|forum/, '포럼을 살펴봤어요'], [/tool|forge/, '도구를 점검했어요'], [/card/, '가게 소개를 고쳤어요']];
   // What each agent last did, from records the snapshot already carries. "busy" means within the last 90 s.
   function doing(role, d, open) {
@@ -199,7 +200,7 @@
     const rows = (d.activity || []).filter(r => r && r.role === role && typeof r.ts === 'number' && !/^sleep$|_cycle$|preparation_status/.test(String(r.action)));
     return rows.slice(-4).reverse().map(r => {
       const match = FLOW.find(([pattern]) => pattern.test(String(r.action))), thought = String(r.thought || '');
-      return {when: ago(d.at - r.ts), what: match ? match[1] : String(r.action), why: /[가-힣]/.test(thought) && !thought.startsWith('[') ? clip(thought, 90) : ''};
+      return {when: ago(d.at - r.ts), what: match ? match[1] : '다른 작업을 했어요', why: /[가-힣]/.test(thought) && !thought.startsWith('[') ? clip(thought, 90) : ''};
     });
   }
   let crewSeen = '', opened = null, lastData = null;
