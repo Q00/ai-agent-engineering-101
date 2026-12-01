@@ -20,6 +20,9 @@ agent_kit.py (owner's decisions, each with a fresh reading):
 - 12/01 notes past 20,000 characters: the kit moves the oldest part word for word to `notes-archive.md` (the last
   3,000 stay); a missing or 6 h old summary adds a one-line reminder. `AGENT_CALLS_PER_HOUR` caps model calls (0 = no
   cap, the default). Each call's size and time go to `.kit/calls.jsonl` (no content).
+- 12/01 the tool list shows only the tools in use (handlers, forged within the hour, used twice or more in the last 6 h);
+  the rest (about 240 one-offs) are kept and callable but listed as one line. `read_tool` name `tools:<words>` finds them
+  by name or description, most used first. No tool file is moved or deleted.
 
 miniapp.py (every change is marked `thisjonghoon`):
 - 11/26 the chat is kept in `.kit/chat.jsonl` across kit restarts

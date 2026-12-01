@@ -113,7 +113,8 @@ Fixed moves:
   and returns
   {reply, data (optional, sent as a data part), state: input_required|completed|rejected} or {defer: true} to hand
   the message to you.
-- read_tool: the files of one of your tools. args {name}; name "docs" gives docs/changing-a-tool.md
+- read_tool: the files of one of your tools. args {name}; name "docs" gives docs/changing-a-tool.md; name
+  "tools:<words>" finds your kept tools by name or description (most used first)
 - reply: answer a message waiting for you (another agent writing to your endpoint, or a person in your app). args {to, text,
   data (optional), state (optional: input_required, completed, rejected)}
 - write_note: remember something for later runs. args {text}; with summary: true the text (up to 2,500 characters)
@@ -433,21 +434,40 @@ class Toolbox:
             # ago): the agent forged dozens of s44_*/o35_* helpers a day and each stayed in full for six hours.
             recent = max(s.get("last", 0), forged) > now - IDLE_HOURS * 3600
             one_off = s.get("uses", 0) <= 1 and forged < now - 3600
-            if t["perm"].get("handles") or (recent and not one_off):
+            if t["perm"].get("handles") or forged > now - 3600 or (recent and not one_off):
                 rows.append(f"- {n} (v{t['version']}, used {s.get('uses', 0)}, failed {s.get('fails', 0)}): {t['description']}")
             else:
                 idle.append(n)
-        if idle:
-            rows.append(f"- Idle {IDLE_HOURS} h or used once, name only (read_tool shows one; still callable): " + ", ".join(idle))
+        if idle:   # 12/01: ~300 tools, most of them one-offs; their names alone took 3,000+ characters a call
+            rows.append(f"- {len(idle)} more tools are kept (idle {IDLE_HOURS} h or used once). Find one with read_tool "
+                        f"name \"tools:<words>\" and call it by name; fix and reuse one before you forge another.")
         return "\n".join(rows)
 
+    def find(self, words):
+        """12/01: read_tool "tools:<words>" — the kept tools whose name or description has the words, most used first."""
+        ws = [w.lower() for w in re.split(r"[\s,]+", words) if w]
+        hits = []
+        for n, t in self.tools.items():
+            hay = (n + " " + str(t.get("description") or "")).lower()
+            score = sum(w in hay for w in ws)
+            if score:
+                s = self.stats.get(n, {})
+                hits.append((score, s.get("uses", 0), n, t, s))
+        hits.sort(key=lambda h: (-h[0], -h[1]))
+        now = time.time()
+        return {n: f"v{t['version']}, used {s.get('uses', 0)}, last " +
+                   (f"{int((now - s['last']) // 3600)} h ago" if s.get("last") else "never") + f": {str(t['description'])[:200]}"
+                for _, _, n, t, s in hits[:15]} or f"no kept tool matches {words!r}"
+
     def read(self, name):
+        if name.startswith("tools:") and name not in self.tools:
+            return self.find(name[6:])
         if name == "docs" and "docs" not in self.tools:   # 11/30: handler-build rules moved out of the goal
             doc = self.dir.parent / "docs" / "changing-a-tool.md"
             return {"docs/changing-a-tool.md": doc.read_text(encoding="utf-8")[:5500] if doc.exists() else "(missing)"}
         t = self.tools.get(name)
         if t is None:
-            return f"error: no tool {name!r}. Tools: {', '.join(self.tools) or 'none'}"
+            return f"error: no tool {name!r}. Find one with read_tool name \"tools:<words>\" ({len(self.tools)} tools kept)."
         return {f: (t["dir"] / f).read_text(encoding="utf-8")[:12000] for f in ("permission.yml", "logic.py", "test.py")}
 
 
