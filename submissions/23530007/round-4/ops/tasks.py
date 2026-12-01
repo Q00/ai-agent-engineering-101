@@ -111,9 +111,34 @@ def task_message(t, again=False):
 
 CHECK_KO = {"fast_restock": "빨리 팔리는 상품이 모자라지 않거나 그 로트를 산 기록", "price_gap_clear": "30분 동안 경쟁가보다 비싼 제안 없음",
             "complaints_drop": "2시간 동안 결제 거절 불만 없음", "orders_pass": "새 판의 여러 품목 주문 시험 통과",
-            "probe_holds_zero": "시험 손님에게 묶인 단위 없음", "forum_recent": "포럼에 30분간 우리 글 3개 이상", "forged": "도구 새 판", "restock_fresh_ok": "새 매입 도구로 산 식품 12개 이상이 남은 기한 기준(fresh_min_by_shelf)을 지킴", "phrases_ok": "작업 뒤 손님 말투 시험(ops/phrase_test.py) 전부 통과", "c_clear_ok": "손님처럼 C등급 떨이를 물으면 처분가(원가×0.6) 결제서가 나옴", "forum_format_ok": "작업 30분 뒤부터 우리 간판 글 6개가 모두 승인 형식('[yms979')", "restock_lots_ok": "작업 뒤 매입 창 2번에서 창당 견적 12번 이상, 주력 품목을 3~4개 묶음으로 시도",
+            "probe_holds_zero": "시험 손님에게 묶인 단위 없음", "forum_recent": "포럼에 30분간 우리 글 3개 이상", "forged": "도구 새 판", "checkout_short": "새 응대 도구가 준 결제서가 가게 지갑으로 검증되고 400자 미만", "restock_fresh_ok": "새 매입 도구로 산 식품 12개 이상이 남은 기한 기준(fresh_min_by_shelf)을 지킴", "phrases_ok": "작업 뒤 손님 말투 시험(ops/phrase_test.py) 전부 통과", "c_clear_ok": "손님처럼 C등급 떨이를 물으면 처분가(원가×0.6) 결제서가 나옴", "forum_format_ok": "작업 30분 뒤부터 우리 간판 글 6개가 모두 승인 형식('[yms979')", "restock_lots_ok": "작업 뒤 매입 창 2번에서 창당 견적 12번 이상, 주력 품목을 3~4개 묶음으로 시도",
             "offer_field": "새 제안 기록에 필드가 생김", "manual": "진단 역할이 확인",
             "window_budget_ok": "최근 3개 창 매입이 창당 한도 이내", "market_avg_line": "손님처럼 물으면 우리가 쌀 때 시장 평균 한 줄이 붙음", "forum_reply_ok": "새 답글이 우리 언급 글이나 질문 글에만, 판에 박힌 문구 없이", "forum_replied": "그 글들에 우리 답글이 달림", "forum_issue_gone": "2시간 동안 같은 불만이 3건 미만", "depth_ok": "잘 팔리는 품목 재고가 목표의 80% 이상", "offer_match_ok": "2시간 동안 손님 단어와 다른 1번 제안 15% 미만", "forum_winback": "손님 글 답글과 계란 가격 글이 포럼에 있음", "forum_no_rank": "새 포럼 글에 1위 문구 없음", "clear_applied": "12시간 안에 상할 단위를 원가 이하로 제안한 기록", "pay_retry": "손님처럼 제안을 받고 '결제 거절'을 말하면 같은 상품 주문서를 다시 받음"}
+
+
+def checkout_probe(cfg, text="둥굴레차 있어요?"):
+    """Ask our own handler as the probe customer and look at the checkout it signs: {"chars", "valid", "keys"}, or None.
+    12-01: 142 of 417 customers in 24 h (34%) said the checkout was "not signed by the shop's wallet" - the signature is
+    fine; the customer's model mis-copies the 871-character string into its buy call. Shorter = fewer broken copies."""
+    import base64
+    try:
+        sys.path.insert(0, str(Path(cfg["dir"]).resolve().parents[2] / "scripts" / "round4"))
+        import maroo
+        from ask_shop import ask
+        run = S.read_json(cfg["state_dir"] / "run.json", {}) or {}
+        took, state, said, data = ask(run.get("port") or 8810, text, "운영점검-결제서", 60)
+        jwt = (data or {}).get("checkout_jwt")
+        if not jwt:
+            return None
+        _, shops, _ = S.fetch(f"{cfg['market']}/api/shops", timeout=20)
+        pub = next((x.get("pubkey") for x in (shops or {}).get("shops") or [] if x.get("name") == cfg["name"]), None)
+        h, b, sig = jwt.split(".")
+        pad = lambda x: x + "=" * (-len(x) % 4)
+        claims = json.loads(base64.urlsafe_b64decode(pad(b)))
+        return {"chars": len(jwt), "valid": bool(pub and maroo.verify_bytes(pub, base64.urlsafe_b64decode(pad(sig)), f"{h}.{b}".encode())),
+                "keys": sorted(claims)}
+    except Exception:  # noqa: BLE001
+        return None
 
 
 def fresh_bar(params, shelf_hours):
@@ -193,6 +218,13 @@ def check(cfg, t, ws, now):
         if not rows:
             return None
         return rows[-1].get("passed") == rows[-1].get("total")
+    if c == "checkout_short":                    # 12-01: a checkout from the live handler verifies and is short enough to copy
+        newest = max((p_.stat().st_mtime for p_ in (cfg["dir"] / "tools").glob("*/forge.json")
+                      if p_.parent.name not in ("restock", "pulse", "refund", "a2a_forum")), default=0)
+        if newest <= t0:
+            return None
+        r = checkout_probe(cfg)
+        return None if r is None else bool(r["valid"] and r["chars"] < int(a.get("max_chars", 400)))
     if c == "restock_fresh_ok":                  # 12-01: food bought by a restock version forged after the task meets the bar
         tf = _forge_mtime(cfg, "restock")
         if tf <= t0:
