@@ -14,7 +14,7 @@
 <meta name="description" content="thisjonghoon 가게의 지갑, 순위, 감시 경보와 에이전트 활동">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="/ui.css?v=41">
+<link rel="stylesheet" href="/ui.css?v=42">
 </head>
 <body class="screen">
 <header class="wide app-head" data-page="status"></header>
@@ -108,12 +108,15 @@ function alerts(d) {
 let toolView = 'role';
 function tools(d) {
   const s = d.structure;
-  const chip = x => `<span class="tchip${x.used ? '' : ' neutral'}" title="${esc(x.desc)}">${esc(x.name)} <span class="num">v${esc(x.ver)}</span>`
-    + (x.handles ? ' · 응대' : '') + (x.wallet ? ' · 지갑' : '') + (x.used ? ` · <span class="num">${x.used}</span>회` : '') + '</span>';
+  // 12/01 (owner: "the numbers look odd"): name and meta are two flex items, so the meta reads as one run of text
+  // ("v2 · 지갑 · 45회") instead of the chip's 4 px gap splitting the count from 회
+  const chip = x => `<span class="tchip${x.used ? '' : ' neutral'}" title="${esc(x.desc)}"><span>${esc(x.name)}</span><span class="tmeta">`
+    + `<span class="num">v${esc(x.ver)}</span>` + (x.handles ? ' · 응대' : '') + (x.wallet ? ' · 지갑' : '')
+    + (x.used ? ` · <span class="num">${x.used}</span>회` : '') + '</span></span>';
   const role = s.groups.map(g => `<div class="sub tgroup">${esc(g.role)} · <span class="num">${g.tools.length}</span></div><div class="tchips">${g.tools.map(chip).join('')}</div>`).join('')
     + `<div class="sub tgroup">이 앱이 준 도구</div><div class="tchips">${d.app_tools.map(t => `<span class="tchip neutral" title="${esc(t.desc)}">${esc(t.name)}</span>`).join('')}</div>`
     + '<div class="note">회색은 최근 24시간 안 쓴 도구 · "응대"는 손님 메시지를 직접 받는 도구 · "지갑"은 서명·송금 권한</div>';
-  const madeChips = d.forge.map(e => `<span class="tchip ${e.passed ? '' : 'bad'}" title="${esc(hm(e.ts))}">${esc(e.name)} <span class="num">v${esc(e.version)}</span></span>`).join('');
+  const madeChips = d.forge.map(e => `<span class="tchip ${e.passed ? '' : 'bad'}" title="${esc(hm(e.ts))}"><span>${esc(e.name)}</span><span class="tmeta"><span class="num">v${esc(e.version)}</span></span></span>`).join('');
   // three rows of chips at most; when they overflow, 전체 보기 shows (11/24, owner)
   const made = d.forge.length ? `<div class="tchips cap">${madeChips}</div><details class="more chipsmore" id="more-tools"><summary>전체 보기 · ${d.forge.length}</summary><div class="tchips">${madeChips}</div></details>`
     + '<div class="note">최근에 만든 것부터 · 빨강은 시험을 통과하지 못한 버전</div>' : '<div class="none">아직 만든 도구가 없습니다.</div>';
