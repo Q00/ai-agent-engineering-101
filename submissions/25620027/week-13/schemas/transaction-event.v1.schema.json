@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "meshkit.transaction-event/v1",
+  "description": "정산·환불 이벤트. 계약을 복제하지 않고 contract_id·contract_hash로 참조한다. platform_auth_tag = HMAC-SHA256(PLATFORM_SECRET, canonical(이벤트에서 platform_auth_tag를 뺀 객체)).",
+  "type": "object",
+  "required": ["schema", "event", "contract_id", "contract_hash", "amount", "fee", "platform_auth_tag"],
+  "properties": {
+    "schema": {"const": "meshkit.transaction-event/v1"},
+    "event": {"enum": ["settled", "refunded"]},
+    "contract_id": {"type": "string"},
+    "contract_hash": {"type": "string"},
+    "amount": {"type": "integer"},
+    "fee": {"type": "integer"},
+    "settled_at": {"type": "integer"},
+    "refunded_at": {"type": "integer"},
+    "refunds_event_tag": {"type": "string"},
+    "status": {"type": "string"},
+    "platform_auth_tag": {"type": "string"}
+  }
+}

@@ -1,0 +1,8 @@
+시험용 계약(실제 거래 아님): total 12,000 credits, auto_limit 10,000
+라우팅 판정: confirm
+사람에게 물은 문장: [반찬천국] 취나물 1개 12,000 credits 결제는 자동 한도를 넘거나 신뢰 판매자가 아닙니다. 진행할까요? [y/n] 
+사람 답: y
+결과: 집행됨
+기록된 단계: opening_balances → negotiation_agreement → signed_contract → routing → settlement → transaction_event
+정산 항목: {'user': -12000, 'seller': 11640, 'platform': 360} 합 0
+정산 후 잔고: {'platform': -24640, 'seller': 16640, 'user': 8000} 합 0
