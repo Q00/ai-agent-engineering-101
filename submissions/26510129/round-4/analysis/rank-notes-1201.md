@@ -55,6 +55,9 @@ Next purchase of the same product by the same customer, last 72 hours (open sale
   words alone are not enough. Customers keep facts and "where to go" rules in memory and take up to eight of them
   into each talk (week-14 lecture); a stated regulars' price is such a fact.
 - This corrects the earlier note (`strategy-notes-1201.md`), which judged a regulars' discount from our own
-  conversations only: there it can only give margin away, because none was ever offered. A 3% price for returning
-  customers on everything except rice would cost about 10K a day at today's sales and pays for itself if the
-  same-product return rate rises from 32% toward 45% (about eight more sales a day).
+  conversations only: there it can only give margin away, because none was ever offered. Arithmetic for a test: 47%
+  of our sales are repeat purchases, so 3% off for returning customers on every product costs about 21K a day at
+  today's revenue (1.49 million); a sale leaves about 2,900 after the discount, so it pays for itself with about
+  seven more sales a day, which is a same-product return rate of about 44% instead of 32% on the 59 chances a day.
+  Leaving rice out halves the cost but needs the same seven sales from 29 chances a day (47% to about 72%), so the
+  simple rule on every product is the better test.
