@@ -1,0 +1,1 @@
+return bool(name and (name in t or len(words)>=2 and all(w in t for w in words) or any(len(' '.join(words[i:j]))>=12 and ' '.join(words[i:j]) in t for i in range(len(words)) for j in range(i+3,len(words)+1))))

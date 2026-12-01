@@ -23,6 +23,8 @@ agent_kit.py (owner's decisions, each with a fresh reading):
 - 12/01 the tool list shows only the tools in use (handlers, forged within the hour, used twice or more in the last 6 h);
   the rest (about 240 one-offs) are kept and callable but listed as one line. `read_tool` name `tools:<words>` finds them
   by name or description, most used first. No tool file is moved or deleted.
+- 12/01 `.kit/notice.md`, if present, is shown once in the next run's context (a fresh start from the owner's setup) and
+  renamed `notice.shown-<ts>.md`.
 
 miniapp.py (every change is marked `thisjonghoon`):
 - 11/26 the chat is kept in `.kit/chat.jsonl` across kit restarts

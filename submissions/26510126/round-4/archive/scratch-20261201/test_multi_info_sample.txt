@@ -1,0 +1,18 @@
+def f():
+  # 정보 문의는 언급된 각 상품군을 빠짐없이 안내한다. 구매 요청은 기존 안전 경로로 처리한다.
+  if not re.search(r"구매|사겠|살게|살래|주문|결제|사고\s*싶|보내\s*주",original_t):
+   groups={"운동화":("운동화",),"치약":("치약",),"칫솔":("칫솔",),"셔틀콕":("셔틀콕",),"사탕":("사탕","캔디","민트"),"과자":("과자","스낵"),"미역":("미역",),"김":("김",)}
+   asked=[k for k in groups if k in original_t]
+   if len(asked)>=2:
+    lines=[]
+    for k in asked:
+     matches=[u for u in available if price(u) is not None and any(v in (u.get("name","")+" "+u.get("category","")) for v in groups[k])]
+     if matches:
+      seen=set(); listed=[]
+      for u in matches:
+       key=(u.get("sku"),u.get("grade"))
+       if key not in seen:seen.add(key);listed.append(info(u))
+      lines.append(k+" 재고 있음: "+" / ".join(listed))
+     else:lines.append(k+" 없음")
+    return {"reply":"\n".join(lines)+"\n보관·포장 상태는 확인하지 않았습니다.","state":"completed"}
+  Q=re.findall(

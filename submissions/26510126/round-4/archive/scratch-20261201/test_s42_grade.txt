@@ -1,0 +1,7 @@
+  grade=re.findall(r'([ABC])\s*등급',clean,re.I)
+  alternative=re.search(r'\b([ABC])\s*(?:등급)?\s*(?:또는|혹은|or|/)\s*([ABC])\s*등급',clean,re.I)
+  if alternative:grade=[alternative.group(1),alternative.group(2)]
+  bad=re.search(r'신선|제외',clean,re.I)
+   if len(amount)>1 or len(hours)>1:return False
+   if len(grade)>1 and not alternative:return False
+   if grade and u.get('grade','').upper() not in [x.upper() for x in grade]:return False

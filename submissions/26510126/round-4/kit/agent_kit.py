@@ -582,6 +582,16 @@ class Mind:
             parts.append("Tools your app gives you (they run in the app; you cannot change them):\n"
                          + "\n".join(f"- {n}: {d}" for n, (d, _) in self.app_tools.items()))
         parts.append("Your notes:\n" + self.notes())
+        # 12/01: a one-time notice from the owner's setup (like a fresh session): .kit/notice.md is shown in the next
+        # run only, then renamed so it is not shown again.
+        notice = self.root / ".kit" / "notice.md"
+        try:
+            text = notice.read_text(encoding="utf-8").strip()[:1500]
+            notice.rename(notice.with_name(f"notice.shown-{int(time.time())}.md"))
+            if text:
+                parts.append("Notice from your owner's setup (shown this run only):\n" + text)
+        except OSError:
+            pass
         # 11/30: the time comes last so everything above stays identical between runs (prompt-cache friendly)
         parts.append(f"Time now: {time.strftime('%Y-%m-%d %H:%M:%S %Z')} ({int(time.time())}).")
         if events:

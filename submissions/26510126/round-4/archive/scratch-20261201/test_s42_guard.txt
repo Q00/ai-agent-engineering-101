@@ -1,0 +1,7 @@
+  if alternative:
+   remainder=clean[:alternative.start()]+clean[alternative.end():]
+   if re.search(r'\b[ABC]\s*등급',remainder,re.I):grade=['INVALID']
+   else:grade=[alternative.group(1),alternative.group(2)]
+  unresolved=re.sub(r'nothing short-dated','',clean,flags=re.I) if short else clean
+  bad=bad or re.search(r'\b(?:not|no|without|except|exclude|avoid|never|unless|only)\b',unresolved,re.I)
+  buy=not bad and len(C)==1

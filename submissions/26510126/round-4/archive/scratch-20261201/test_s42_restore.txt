@@ -1,0 +1,3 @@
+def f():
+  short=bool(re.search(r'짧|short.dated',t,re.I))
+  unresolved=re.sub(r'nothing short-dated','',clean,flags=re.I) if short else clean
