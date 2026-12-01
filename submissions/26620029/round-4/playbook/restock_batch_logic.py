@@ -34,6 +34,10 @@ def run(args, kit):
     if over:
         if len(units) >= CEILING: return {"ok": True, "bought": [], "why": f"stock {len(units)} units >= {CEILING}: sell first"}
         room = min(4, CEILING - len(units))
+    # 12-02 04:44: just under the cap (86 units) the 4 free places went to the first kept kinds every window; 실큰두부
+    # (kept at 3, market 50 a day) was not bought in 3 windows and 5 tofu asks found none. The user's rule (11-30 23:35)
+    # is that kept kinds are refilled up to CEILING; that holds under the cap as well as over it.
+    keep_room = room if over else CEILING - len(units)
     s = json.loads(pathlib.Path("playbook/safety.json").read_text(encoding="utf-8"))
     floor = max(s["cash_floor_min"], int(s["cash_floor_ratio"] * (s.get("start_credits") or bal)))
     cj = {} if args.get("candidates") else json.loads(pathlib.Path("playbook/r4_candidates.json").read_text(encoding="utf-8"))
@@ -109,7 +113,9 @@ def run(args, kit):
     rec = json.loads(p.read_text()) if p.exists() else []
     out, t0, last, waited = [], time.monotonic(), 0.0, False
     for c in cands:
-        if len([o for o in out if o["status"] == "bought"]) >= MAX_NEW or room <= 0: break
+        if len([o for o in out if o["status"] == "bought"]) >= MAX_NEW or (room <= 0 and keep_room <= 0): break
+        r_here = keep_room if c["sku"] in keep else room
+        if r_here <= 0: continue
         if time.monotonic() - t0 > 150: out.append({"status": "budget", "why": "150 s used: rest next window"}); break
         sku = c["sku"]
         # 11-28 10:55: under the cap the keep target (2) ignored demand; eggs (12+ in 12 h) were out and two customers posted
@@ -123,7 +129,7 @@ def run(args, kit):
             # no more than we sold in the last 12 h (at least 1): 13 units expired, eggs were kept at 5 while we sold 1 in 12 h
             tgt = min(tgt, sold12.get(sku, 0))   # no sale in 12 h, no refill (11-27 08:10: the minimum of 1 fed 14 expiries in 19 h)
             if have.get(sku, 0) >= tgt: continue
-        qty = min(tgt - have.get(sku, 0) if sku in keep else 1, room)   # one of each new kind (11-27 09:00)
+        qty = min(tgt - have.get(sku, 0) if sku in keep else 1, r_here)   # one of each new kind (11-27 09:00)
         if not sim: time.sleep(max(0.0, 10.5 - (time.monotonic() - last)))
         last = time.monotonic()
         st, q = post({"sku": sku, "qty": qty})
@@ -165,6 +171,6 @@ def run(args, kit):
         rec[-1].update(status="paid", tx=tx); p.write_text(json.dumps(rec[-300:]))
         st2, r2 = post({"quote": q["quote"], "tx_hash": tx})
         rec[-1]["status"] = "bought" if st2 < 300 else f"submit_{st2}"; p.write_text(json.dumps(rec[-300:]))
-        bal -= total; room -= n; have[sku] = have.get(sku, 0) + n
+        bal -= total; room -= n; keep_room -= n; have[sku] = have.get(sku, 0) + n
         out.append({"sku": sku, "status": rec[-1]["status"], "qty": n, "total": total})
     return {"ok": True, "stock_units": MAX_UNITS - room, "bought": out}
