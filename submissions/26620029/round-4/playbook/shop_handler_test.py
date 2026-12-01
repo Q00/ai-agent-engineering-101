@@ -311,4 +311,8 @@ def test(run, kit):
     assert "대신 오늘 들어와" not in rn2["reply"] and "다루지 않습니다" in rn2["reply"], rn2   # 12-01: no food list for a computer ask
     rw = run({"text": "주문번호 o-6afdbbae6204이고, 크리넥스가 구매 후 4시간쯤 만에 고장 났어요. 72시간 보증이라고 하셨는데요", "_sim": sim, "_now": now}, kit)
     assert rw.get("defer"), rw                                                      # 12-01: a warranty claim goes to the agent, not a new checkout
+    sd2 = {"units": [{"unit": "dj", "sku": "DJ", "name": "해찬들 담백한 재래식된장 3kg", "cost": 6000, "grade": "B", "expires_at": now + 300 * 3600}], "catalog": {"DJ": 13900}}
+    rdj = run({"text": "천연 발효종 치아바타, 담백한 종류 있나요?", "_sim": sd2, "_now": now}, kit)
+    assert not rdj.get("data"), rdj                                                  # 12-01: '담백한' matched the 된장
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     return {"tonight": r["reply"][:80], "weekend_price": r2["data"]["price"]}
