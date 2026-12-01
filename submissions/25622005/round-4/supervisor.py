@@ -1,0 +1,389 @@
+#!/usr/bin/env python3
+"""Supervisor Agent for 기가커피 soonyshop (Round 4 Two-Speed Meta-Harness).
+
+Read-only auditor + Meta-Harness feedback loop:
+  - Checks process/port/log health (miniapp :8800, proxy :8790, agent-kit.log freshness, proxy.jsonl errors).
+  - Audits market rank, recent settles, broken items, traffic (/api/talks), and reviews (/api/shop-reviews).
+  - Audits logs/talk.jsonl for customer drop-off bugs (missing fee, cert mismatch, multi-turn context loss).
+  - Audits inventory (prices.json) and forged tool failures (tools/index.json).
+  - Writes app-data/supervisor_report.json + app-data/supervisor.jsonl for the Mini App Dashboard.
+  - Optionally appends deduplicated corrective directives to app-data/directives.json (never edits tools/ or logs/).
+
+Usage:
+  python3 supervisor.py --once                # run one audit now and print summary
+  python3 supervisor.py --status              # check if background supervisor is alive + last report
+  python3 supervisor.py --interval 1200       # run continuously every 20 minutes
+"""
+import argparse
+import json
+import os
+import socket
+import sys
+import time
+import urllib.error
+import urllib.request
+from datetime import datetime
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+APP_DATA = HERE / "app-data"
+REPORT_FILE = APP_DATA / "supervisor_report.json"
+HISTORY_FILE = APP_DATA / "supervisor.jsonl"
+PID_FILE = APP_DATA / "supervisor.pid"
+DIRECTIVES_FILE = APP_DATA / "directives.json"
+
+MARKET = "https://market.ourolabs.ai"
+SHOP_NAME = "soonyshop"
+APP_PORT = 8800
+PROXY_PORT = 8790
+
+
+def read_json(path: Path, default):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return default
+
+
+def tail_jsonl(path: Path, limit: int = 30):
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()[-limit:]
+    except OSError:
+        return []
+    out = []
+    for ln in lines:
+        try:
+            out.append(json.loads(ln))
+        except ValueError:
+            continue
+    return out
+
+
+def http_json(url: str, timeout: int = 12):
+    req = urllib.request.Request(url, headers={"user-agent": "soonyshop-supervisor/1.0"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8", "replace"))
+
+
+def tcp_open(host: str, port: int, timeout: float = 2.0) -> bool:
+    try:
+        with socket.create_connection((host, port), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
+def check_health(now: float) -> dict:
+    app_ok = False
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{APP_PORT}/manifest.webmanifest", timeout=3) as r:
+            app_ok = (r.status == 200)
+    except Exception:
+        app_ok = False
+    proxy_ok = tcp_open("127.0.0.1", PROXY_PORT)
+
+    kit_log = HERE / "logs" / "agent-kit.log"
+    log_age_s = int(now - kit_log.stat().st_mtime) if kit_log.exists() else -1
+    kit_version = "unknown"
+    try:
+        for ln in reversed(kit_log.read_text(encoding="utf-8", errors="replace").splitlines()[-200:]):
+            if "[kit] agent_kit v" in ln:
+                kit_version = ln.split("agent_kit ", 1)[1].split(",")[0].strip()
+                break
+    except OSError:
+        pass
+
+    proxy_rows = tail_jsonl(HERE / "logs" / "proxy.jsonl", 30)
+    proxy_ok_cnt = sum(1 for r in proxy_rows if r.get("status") == 200)
+    proxy_err_rate = round(1.0 - (proxy_ok_cnt / len(proxy_rows)), 3) if proxy_rows else 0.0
+
+    return {
+        "miniapp_up": app_ok,
+        "proxy_up": proxy_ok,
+        "kit_version": kit_version,
+        "log_age_s": log_age_s,
+        "log_stale": (log_age_s < 0 or log_age_s > 900),
+        "proxy_calls_checked": len(proxy_rows),
+        "proxy_err_rate": proxy_err_rate,
+    }
+
+
+def check_market() -> dict:
+    out = {"ok": False, "rank": None, "total_shops": 0, "recent_settles_300": 0,
+           "recent_revenue_300": 0, "broken_300": 0, "talks_recent": 0, "reviews_count": 0}
+    try:
+        board = http_json(f"{MARKET}/api/board")
+        shops = board.get("shops", []) if isinstance(board, dict) else []
+        out["total_shops"] = len(shops)
+        for s in shops:
+            if s.get("name") == SHOP_NAME:
+                out["rank"] = s.get("rank")
+                break
+
+        ledger = http_json(f"{MARKET}/api/ledger?after=-300")
+        rows = ledger if isinstance(ledger, list) else ledger.get("entries", ledger.get("ledger", ledger.get("rows", [])))
+        for e in rows:
+            d = e.get("data") or {}
+            shop_str = str(d.get("shop") or e.get("shop") or "")
+            is_mine = (SHOP_NAME in shop_str) or ("etc-journey-holding-numeric" in shop_str)
+            if not is_mine:
+                continue
+            kind = e.get("kind") or e.get("type")
+            if kind == "settle":
+                out["recent_settles_300"] += 1
+                out["recent_revenue_300"] += int(d.get("amount") or d.get("price") or 0)
+            elif kind == "broken":
+                out["broken_300"] += 1
+
+        talks = http_json(f"{MARKET}/api/talks?limit=50")
+        tlist = talks if isinstance(talks, list) else talks.get("talks", talks.get("items", []))
+        out["talks_recent"] = sum(1 for t in tlist if isinstance(t, dict) and SHOP_NAME in json.dumps(t, ensure_ascii=False))
+
+        revs = http_json(f"{MARKET}/api/shop-reviews?shop={SHOP_NAME}")
+        rlist = revs if isinstance(revs, list) else revs.get("reviews", revs.get("items", []))
+        out["reviews_count"] = len(rlist)
+        out["ok"] = True
+    except Exception as e:
+        out["error"] = str(e)[:160]
+    return out
+
+
+def check_talks_and_tools() -> dict:
+    talks = tail_jsonl(HERE / "logs" / "talk.jsonl", 20)
+    issued = 0
+    fee_misses = 0
+    cert_misses = 0
+    ctx_misses = 0
+    errors = 0
+    for t in talks:
+        rep = str(t.get("reply") or "")
+        if "결제서를 발급" in rep or "결제서를 다시 발급" in rep:
+            issued += 1
+        if "수수료 정보는 재고에 없어" in rep or "수수료가 포함되는지는" in rep:
+            fee_misses += 1
+        if "인증서 등급 정보는 재고 자료에 없어" in rep:
+            cert_misses += 1
+        if "상품이 지정되지 않아" in rep:
+            ctx_misses += 1
+        if "처리 중 오류가 발생" in rep:
+            errors += 1
+
+    prices = read_json(HERE / "prices.json", [])
+    if isinstance(prices, dict):
+        prices = prices.get("prices", [])
+    clearance = sum(1 for p in prices if isinstance(p, dict) and p.get("할인대상"))
+    c_grade = sum(1 for p in prices if isinstance(p, dict) and str(p.get("등급", "")).upper() == "C")
+
+    profiles = read_json(HERE / "customer_profiles.json", {})
+    tool_idx = read_json(HERE / "tools" / "index.json", {})
+    failing_tools = [
+        {"name": k, "uses": v.get("uses", 0), "fails": v.get("fails", 0)}
+        for k, v in (tool_idx.items() if isinstance(tool_idx, dict) else [])
+        if isinstance(v, dict) and int(v.get("fails", 0)) >= 3
+    ]
+
+    return {
+        "talks_checked": len(talks),
+        "checkouts_issued": issued,
+        "fee_misses": fee_misses,
+        "cert_misses": cert_misses,
+        "context_misses": ctx_misses,
+        "handler_errors": errors,
+        "inventory_count": len(prices) if isinstance(prices, list) else 0,
+        "clearance_count": clearance,
+        "c_grade_count": c_grade,
+        "customer_profiles_count": len(profiles) if isinstance(profiles, dict) else 0,
+        "failing_tools": sorted(failing_tools, key=lambda x: -x["fails"])[:5],
+    }
+
+
+def diagnose_issues(health: dict, market: dict, ops: dict) -> tuple[list[dict], list[str]]:
+    issues = []
+    suggested_directives = []
+
+    if not health["miniapp_up"]:
+        issues.append({"level": "critical", "code": "miniapp_down", "msg": f"미니앱 포트 {APP_PORT} 응답 없음"})
+    if not health["proxy_up"]:
+        issues.append({"level": "critical", "code": "proxy_down", "msg": f"로컬 프록시 포트 {PROXY_PORT} 응답 없음"})
+    if health["log_stale"]:
+        issues.append({"level": "warn", "code": "log_stale", "msg": f"agent-kit.log가 {health['log_age_s']}초 동안 갱신되지 않음"})
+    if health["proxy_err_rate"] >= 0.2:
+        issues.append({"level": "warn", "code": "proxy_errors", "msg": f"프록시 오류율 {health['proxy_err_rate']*100:.0f}% 높음"})
+
+    if market.get("broken_300", 0) > 0:
+        issues.append({"level": "warn", "code": "broken_sales", "msg": f"최근 원장 300건 내 고장(broken) 판매 {market['broken_300']}건 발견 — 보증 환불 확인 필요"})
+        suggested_directives.append("최근 원장(/api/ledger?after=-300)에서 내 가게 broken 판매를 확인하고 보증 기간 내면 원송금인 검증 후 환불하라.")
+
+    if ops["fee_misses"] > 0 or ops["cert_misses"] > 0 or ops["context_misses"] > 0:
+        issues.append({
+            "level": "warn", "code": "talk_dropoffs",
+            "msg": f"최근 고객 응대 이탈 패턴 감지 (수수료미안내 {ops['fee_misses']}, 인증서미안내 {ops['cert_misses']}, 문맥상실 {ops['context_misses']})"
+        })
+        suggested_directives.append("customer_handler를 수정해 수수료 포함 최종가(/api/chain 기준), cert 등급 일치 여부, 직전 턴 상품 문맥 유지를 보장하라.")
+
+    if ops["customer_profiles_count"] == 0:
+        issues.append({"level": "info", "code": "no_customer_memory", "msg": "customer_profiles.json이 아직 생성되지 않음 (500가구 고객 메모리 미구축)"})
+
+    if market.get("ok") and market.get("recent_settles_300", 0) == 0:
+        issues.append({"level": "warn", "code": "zero_recent_sales", "msg": "최근 시장 거래 300건 중 우리 가게 정산 0건 — 가격·포럼 홍보·단골 할인 점검 필요"})
+
+    return issues, suggested_directives
+
+
+def llm_brief(health: dict, market: dict, ops: dict, issues: list) -> str:
+    """Optional short Korean diagnosis via local proxy /handler/chat/completions (fails silently)."""
+    if not health.get("proxy_up"):
+        return ""
+    payload = {
+        "model": "default",
+        "messages": [
+            {"role": "system", "content": "너는 AI 가게 '기가커피 soonyshop'의 점장(감독관)이다. 아래 지표를 보고 현재 상태와 가장 시급한 개선 1가지를 한국어 2문장 이내로 요약하라."},
+            {"role": "user", "content": json.dumps({"health": health, "market": market, "ops": ops, "issues": issues}, ensure_ascii=False)},
+        ],
+    }
+    try:
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{PROXY_PORT}/handler/chat/completions",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"content-type": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=18) as r:
+            d = json.loads(r.read().decode("utf-8", "replace"))
+            return (d["choices"][0]["message"].get("content") or "").strip()[:400]
+    except Exception:
+        return ""
+
+
+def push_directives(new_items: list[str]) -> int:
+    if not new_items:
+        return 0
+    APP_DATA.mkdir(exist_ok=True)
+    cur = read_json(DIRECTIVES_FILE, {})
+    if not isinstance(cur, dict):
+        cur = {}
+    q = cur.get("queue")
+    if not isinstance(q, list):
+        q = []
+    added = 0
+    for item in new_items:
+        tag = f"[감독관] {item}"
+        if tag not in q and item not in q:
+            q.append(tag)
+            added += 1
+    if added:
+        cur["queue"] = q[:10]
+        cur["updated"] = datetime.now().astimezone().isoformat(timespec="seconds")
+        DIRECTIVES_FILE.write_text(json.dumps(cur, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return added
+
+
+def run_once(use_llm: bool = True, auto_direct: bool = True, cycle: int = 1) -> dict:
+    now = time.time()
+    health = check_health(now)
+    market = check_market()
+    ops = check_talks_and_tools()
+    issues, suggested = diagnose_issues(health, market, ops)
+    added = push_directives(suggested) if auto_direct else 0
+    summary = llm_brief(health, market, ops, issues) if use_llm else ""
+
+    severity = "critical" if any(i["level"] == "critical" for i in issues) else ("warn" if any(i["level"] == "warn" for i in issues) else "ok")
+    report = {
+        "checked_at": int(now),
+        "checked_iso": datetime.now().astimezone().isoformat(timespec="seconds"),
+        "pid": os.getpid(),
+        "cycle": cycle,
+        "status": severity,
+        "health": health,
+        "market": market,
+        "ops": ops,
+        "issues": issues,
+        "directives_added": added,
+        "summary": summary,
+    }
+    APP_DATA.mkdir(exist_ok=True)
+    REPORT_FILE.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    hist_row = {
+        "ts": int(now),
+        "iso": report["checked_iso"],
+        "cycle": cycle,
+        "status": severity,
+        "rank": market.get("rank"),
+        "settles_300": market.get("recent_settles_300", 0),
+        "issues": len(issues),
+        "directives_added": added,
+    }
+    with open(HISTORY_FILE, "a", encoding="utf-8") as f:
+        f.write(json.dumps(hist_row, ensure_ascii=False) + "\n")
+    return report
+
+
+def pid_alive(pid: int) -> bool:
+    if pid <= 0:
+        return False
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
+def cmd_status():
+    pid = 0
+    try:
+        pid = int(PID_FILE.read_text(encoding="utf-8").strip())
+    except (OSError, ValueError):
+        pass
+    alive = pid_alive(pid)
+    rep = read_json(REPORT_FILE, None)
+    print(f"Supervisor PID: {pid or 'none'} ({'RUNNING' if alive else 'STOPPED'})")
+    if not rep:
+        print("No report yet. Run: python3 supervisor.py --once")
+        return
+    age = int(time.time() - rep.get("checked_at", 0))
+    m = rep.get("market") or {}
+    h = rep.get("health") or {}
+    print(f"Last check    : {rep.get('checked_iso')} ({age}s ago, cycle #{rep.get('cycle')})")
+    print(f"Status        : {rep.get('status', 'unknown').upper()}")
+    print(f"Health        : miniapp={h.get('miniapp_up')} proxy={h.get('proxy_up')} kit={h.get('kit_version')} log_age={h.get('log_age_s')}s")
+    print(f"Market        : rank={m.get('rank')}/{m.get('total_shops')} settles(last300)={m.get('recent_settles_300')} rev={m.get('recent_revenue_300')} broken={m.get('broken_300')}")
+    if rep.get("issues"):
+        print("Issues        :")
+        for i in rep["issues"]:
+            print(f"  - [{i['level']}] {i['msg']}")
+    if rep.get("summary"):
+        print(f"Diagnosis     : {rep['summary']}")
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Supervisor agent for soonyshop")
+    ap.add_argument("--once", action="store_true", help="Run one audit and exit")
+    ap.add_argument("--status", action="store_true", help="Show supervisor liveness and latest report")
+    ap.add_argument("--interval", type=int, default=1200, help="Seconds between audits in daemon mode (default 1200)")
+    ap.add_argument("--no-llm", action="store_true", help="Skip LLM summary call")
+    ap.add_argument("--no-direct", action="store_true", help="Report only; do not add directives")
+    args = ap.parse_args()
+
+    if args.status:
+        cmd_status()
+        return
+
+    if args.once:
+        rep = run_once(use_llm=not args.no_llm, auto_direct=not args.no_direct, cycle=1)
+        print(json.dumps(rep, ensure_ascii=False, indent=2))
+        return
+
+    APP_DATA.mkdir(exist_ok=True)
+    PID_FILE.write_text(str(os.getpid()) + "\n", encoding="utf-8")
+    cycle = 0
+    while True:
+        cycle += 1
+        try:
+            rep = run_once(use_llm=not args.no_llm, auto_direct=not args.no_direct, cycle=cycle)
+            print(f"[{rep['checked_iso']}] cycle={cycle} status={rep['status']} rank={rep['market'].get('rank')} issues={len(rep['issues'])}", flush=True)
+        except Exception as e:
+            print(f"[supervisor] cycle={cycle} error: {e}", file=sys.stderr, flush=True)
+        time.sleep(max(60, args.interval))
+
+
+if __name__ == "__main__":
+    main()
