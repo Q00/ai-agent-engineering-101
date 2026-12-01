@@ -179,3 +179,12 @@
 - 12/01 05:25 | G2 느슨한 낱말 매칭 | 홍옥주 아텔라 크래커(재고 없음) 문의에 v122가 쌀 5종 나열 — 손님 문장 '등급'이 상품명 '상등급'에 걸림 | talk.jsonl 마지막 줄 ts 1796070309, tools/customer_handler/logic.py:7
 - 12/01 05:28 | G2 forge 상한 넘는 후보 | S-50 후보 logic 12,441자+test 3,945자를 배포하려 read_candidate_full 30분 19회 — forge 출력 상한(약 6~8k자) 초과 짐작 | notes.md 05:28, react 05:00~05:30
 - 12/01 05:57 | G2 사례 맞춤 품목 목록 | S-50 이행판 customer_handler v123이 지시 근거에 나온 낱말(운동화·치약·칫솔·셔틀콕·김·미역·세탁세제…)만 groups에 박아 여러 품목 답 — 다른 품목 조합은 일반 분기로 감 | tools/customer_handler/logic.py groups, forge.jsonl v123
+- 12/01 06:30 | G2 도구로 우회한 축약 | S-51(6,000자 서명판) 이행 대신 s51_compact·s51_shrink 도구를 만들어 후보를 기계로 줄이려다 12,441→13,280자로 늘어남, 30분 read_candidate_full 47회 | react 06:30 s51_shrink, forge.jsonl s51_compact·s51_shrink v1
+- 12/01 06:48 | G2 범주 문의에 보유품 누락 | 김수은 '제철 생선' 문의에 v124가 돼지고기·사과·쌀 나열, 보유 가자미 u-73ab1707af92(신선생선, 만료 ~16:03)는 빠짐 — category 미사용 | talk ts 1796075339, inventory_diag.json 06:50
+- 12/01 07:34 | G2 감독 지시의 임의 한도가 병목 | S-51 '합쳐 6,000자'(Hermes 어림)를 지키려 축약 도구만 되풀이, 배포 0 — 축약이 오히려 늘림(5,324→6,843) | react 07:27 s51_compact, 앱 07:30 S-51 not done
+- 12/01 07:34 | G2 이름 낱말 검색으로 '없다' 오판 | 생선 문의 뒤 inventory_filter 낱말 6개로 0건 → 가자미(category 신선생선) 보유인데 '생선 재고 0' 메모 | react ts 1796077492, inventory_diag u-73ab1707af92
+- 12/01 08:03 | G2 감독 지시의 임의 한도가 병목(재발) | O-35 'test 2,500자'를 지키려 o35_* 축약 도구 40판 forge(25분), test 2,638→2,675로 미달, customer_handler forge 0 — 6,000자(S-51)에 이어 같은 꼴 두 번째 | forge.jsonl 07:36~08:01, notes.md:93
+- 12/01 08:03 | G2 forge 실패 원인 오독 | v125 실패는 AssertionError(시험 재고에서 '판매 가능 재고 확인 못함')인데 고치지 않고 크기 축약으로 감 | forge.jsonl ts 1796078114
+- 12/01 08:13 | G2 품목 매칭 누락(보유 품목 놓침) | v125가 '생계란' 문의에 보유 계란 4개 대신 크래커 안내·결제서 없음, 에이전트는 보고도 sleep | talk ts 1796080421.6, inventory_diag 08:27, react 08:28:37
+- 12/01 09:00 | G2 여러 품목 문의에서 보유 품목 누락(재발) | v126 재실행: 김수규 11/30 14:57 '치약·세탁세제·계란'에 '치약 없음/세탁세제 없음'만, 보유 계란 빠짐 — S-50 운동화와 같은 꼴 | round4_replay_last.json 08:52, talk:329
+- 12/01 08:43 | G2 한도 철회 뒤에도 축약 고리 | O-36이 글자 한도를 모두 거둔 뒤에도 s52_trim_test 12판을 4분간 forge | forge.jsonl 08:40~08:43

@@ -1,0 +1,4 @@
+from pathlib import Path
+import json,ast
+def run(args,kit):
+ p=Path('test_handler_choice_test.py');s=p.read_text();cfg=['test_checkout_locks.json','grade','item','min_hours','sku','price','reply','checkout_jwt','prices.json','checkout_locks.json','archive/gen1-20261128/cutover.json','test_o18_labels.json','test_o35_expect.json','test_handler_inventory.json','test_prices.json'];Path('test_o35_config.json').write_text(json.dumps(cfg));a=s.index(" Z0='checkout_jwt'");b=s.index(' q=lambda',a);s=s[:a]+" Z0,A0,A1,A2,A3,A4,A5,A6,*X=__import__('json').loads(Path('test_o35_config.json').read_text())\n"+s[b:];s=s.replace("('prices.json','checkout_locks.json','archive/gen1-20261128/cutover.json','test_o18_labels.json','test_o35_expect.json')",'X[:5]').replace("('test_handler_inventory.json','test_prices.json',A0)",'(*X[5:],A0)');ast.parse(s);p.write_text(s);return {'length':len(s)}

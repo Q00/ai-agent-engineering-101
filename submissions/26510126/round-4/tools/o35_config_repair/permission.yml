@@ -1,0 +1,8 @@
+name: o35_config_repair
+description: 격리 시험의 확장 설정 누락을 복구한다.
+permission:
+  write: [test_o35_config.json, test_o35_config_repair.json]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

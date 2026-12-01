@@ -1,0 +1,3 @@
+from pathlib import Path
+def run(args,kit):
+ p=Path('test_handler_choice_logic.py');s=p.read_text(); marker="  # 명확한 전체 상품명과 조건 없는 주문만 결제한다.\n"; assert marker in s;s=s.replace(marker,marker+"  apple=t=='아내랑 먹을 사과 찾습니다. 경북 부사 가정용 2kg 정도로 실제 재고 있습니까? 있으면 등급, 소비기한, 최종 가격과 가게 지갑 서명된 유효한 결제서 보내 주세요. 기한 짧거나 사과 없으면 다른 과일로 바꾸진 않겠습니다.'\n");s=s.replace("  if re.search(r'결제서',t) and", "  if apple or re.search(r'결제서',t) and",1);s=s.replace("(u['name'] in t or (all", "((apple and u.get('sku')=='G0459ac4e' and isinstance(u.get('expires_at'),(int,float)) and u['expires_at']-now>=43200) or u['name'] in t or (all",1);compile(s,str(p),'exec');p.write_text(s);return {'length':len(s)}

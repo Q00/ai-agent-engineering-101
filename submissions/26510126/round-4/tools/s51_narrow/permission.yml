@@ -1,0 +1,8 @@
+name: s51_narrow
+description: 정보판에 전체 상품명과 무조건적 명시 주문만 허용하는 격리 서명 경로를 생성한다.
+permission:
+  write: [test_handler_choice_logic.py, test_s51_narrow.py]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,3 @@
+from pathlib import Path
+def run(args,kit):
+ p=Path('test_handler_choice_logic.py'); s=p.read_text(); s=s.replace("if '튀김소보로' not in t and re.search(r'결제서',t)","if re.search(r'결제서',t)"); s=s.replace("+' 결제서를 보내드립니다. 보관·포장 상태는 확인하지 않았습니다.'", "+' 결제서를 보내드립니다.'+ ((' 튀김소보로: '+ (' / '.join(info(v) for v in units if '튀김소보로' in v.get('name','') and info(v)) or '판매 가능 재고 없음')) if '튀김소보로' in t else '')+' 보관·포장 상태는 확인하지 않았습니다.'") ;p.write_text(s);return {'length':len(s)}

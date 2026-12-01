@@ -1,0 +1,9 @@
+name: s51_apple
+description: 격리 후보에서 부사 주문에 상품명 핵심어와 용량, 유효기간을 각각 확인한다.
+permission:
+  write: [test_handler_choice_logic.py, test_s51_generalize.py]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 3
+replaces: s51_apple@2

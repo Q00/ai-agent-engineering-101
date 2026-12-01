@@ -1,0 +1,8 @@
+name: s52_label
+description: 확인한 145번 계란 주문을 독립 시험 라벨에 추가한다.
+permission:
+  write: [test_o18_labels.json, test_o35_expect.json, test_s52_labels.json, test_s52_expect.json]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

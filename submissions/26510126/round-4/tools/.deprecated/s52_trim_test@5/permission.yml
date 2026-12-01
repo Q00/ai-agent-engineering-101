@@ -1,0 +1,9 @@
+name: s52_trim_test
+description: 격리 시험의 동등한 방어 표현을 축약한다.
+permission:
+  write: [test_handler_choice_test.py]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 5
+replaces: s52_trim_test@4

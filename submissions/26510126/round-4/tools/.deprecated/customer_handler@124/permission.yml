@@ -1,0 +1,14 @@
+name: customer_handler
+description: 결제서 발급 중지 중 문의 품목의 재고, 실제 할인 가격과 미확인 사항을 안내한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [checkout_locks.json, test_checkout_locks.json, test_handler_inventory.json, test_prices.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 20
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 124
+replaces: customer_handler@123

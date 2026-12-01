@@ -1,0 +1,9 @@
+name: o35_prepare
+description: 기존 독립 재현 시험의 행별 기대 검사를 test_ JSON으로 옮기고 생선 분류 안내 시험을 추가해 후보와 시험 소스를 준비한다.
+permission:
+  write: [test_o35_expect.json, test_o35_logic.txt, test_o35_test.txt]
+  pay_limit: 0
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

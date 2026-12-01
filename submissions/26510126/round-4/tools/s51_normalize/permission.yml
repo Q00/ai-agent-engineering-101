@@ -1,0 +1,9 @@
+name: s51_normalize
+description: 후보에서 남은 시간 정보 요청을 정규화한다.
+permission:
+  write: [test_handler_choice_logic.py]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 2
+replaces: s51_normalize@1

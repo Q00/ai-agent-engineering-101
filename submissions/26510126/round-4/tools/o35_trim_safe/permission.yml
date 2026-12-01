@@ -1,0 +1,8 @@
+name: o35_trim_safe
+description: 격리 독립 시험의 중복 정의 및 반복 인덱스를 안전하게 축약한다.
+permission:
+  write: [test_handler_choice_test.py, test_o35_trim_safe.py]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

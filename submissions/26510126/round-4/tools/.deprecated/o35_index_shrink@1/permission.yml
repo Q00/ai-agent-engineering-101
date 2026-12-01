@@ -1,0 +1,8 @@
+name: o35_index_shrink
+description: 격리 시험에서 반복 설정 인덱스를 짧은 지역 이름으로 치환한다.
+permission:
+  write: [test_handler_choice_test.py, test_o35_index_shrink.py]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1
