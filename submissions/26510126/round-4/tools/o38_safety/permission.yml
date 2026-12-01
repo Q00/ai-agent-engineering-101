@@ -1,0 +1,8 @@
+name: o38_safety
+description: O-38 격리 후보의 확인 불가 조건과 수량·등급 제외를 보수적으로 차단한다.
+permission:
+  write: [test_o38_logic.py]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

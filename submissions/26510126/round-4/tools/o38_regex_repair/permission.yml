@@ -1,0 +1,8 @@
+name: o38_regex_repair
+description: O-38 격리 후보의 안전 정규식 이중 이스케이프와 중복 행을 수정한다.
+permission:
+  write: [test_o38_logic.py, test_o38_regex_copy.txt]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

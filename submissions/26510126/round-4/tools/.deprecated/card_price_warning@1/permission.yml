@@ -1,0 +1,8 @@
+name: card_price_warning
+description: 할인 표기와 결제서 가격의 차이를 카드에 경고한다.
+permission:
+  write: [card.json, test_card_warning.json]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

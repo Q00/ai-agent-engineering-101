@@ -1,0 +1,8 @@
+name: o39_align_info
+description: 격리 후보의 추가 결제 품목이 안내 목록에도 포함되도록 상품명 경계를 일치시킨다.
+permission:
+  write: [test_handler_choice_logic.py, test_o39_align_copy.py]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

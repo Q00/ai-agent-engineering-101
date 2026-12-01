@@ -1,0 +1,8 @@
+name: o38_guard_conditions
+description: O-38 격리 후보의 인증등급 일치 및 가격 안팎 조건을 안전하게 차단한다.
+permission:
+  write: [test_o38_logic.py, test_o38_guard_copy.py]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

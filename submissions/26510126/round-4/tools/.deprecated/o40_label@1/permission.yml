@@ -1,0 +1,8 @@
+name: o40_label
+description: 둥굴레차 요청 151행을 독립 재현에 수기 라벨한다.
+permission:
+  write: [test_o35_expect.json, test_o18_labels.json]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

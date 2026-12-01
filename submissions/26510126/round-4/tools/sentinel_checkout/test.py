@@ -1,3 +1,3 @@
 def test(run,kit):
- result=run({'index':57},kit)
- assert result['isolated'] and 'signed' in result
+ r=run({'index':57},kit)
+ assert r['isolated'] and 'signed' in r

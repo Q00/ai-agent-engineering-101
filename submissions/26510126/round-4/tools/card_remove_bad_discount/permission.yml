@@ -1,0 +1,8 @@
+name: card_remove_bad_discount
+description: 결제서에 반영되지 않는 할인 광고를 카드에서 제거한다.
+permission:
+  write: [card.json, test_card_remove_bad_discount.json]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

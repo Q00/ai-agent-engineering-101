@@ -1,0 +1,8 @@
+name: o39_modifier_guard
+description: 격리 후보의 추가 품목 결제에서 요청된 냉장·냉동 등 상품 수식어를 해당 상품명과 대조한다.
+permission:
+  write: [test_handler_choice_logic.py, test_o39_modifier_guard.py]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,8 @@
+name: o39_update_test
+description: 사과 원문의 검증된 현재 SKU를 독립 시험에 반영한다.
+permission:
+  write: [test_o35_expect.json]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 1

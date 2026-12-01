@@ -1,0 +1,9 @@
+name: o39_multi_sku
+description: 격리 후보의 복수 SKU 제한을 제거한다.
+permission:
+  write: [test_handler_choice_logic.py, test_o39_multi_copy.py]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 4
+replaces: o39_multi_sku@3

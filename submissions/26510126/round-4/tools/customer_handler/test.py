@@ -29,4 +29,10 @@ def test(run,kit):
     v=i in E[Y[7]]and u and p[A2]in a and g(u,A4)==p[A2]and l not in L and l not in H and N(c)and(b>=math.ceil((c+210)/.99)or N(e)and 0<e-m<43200 and g(g(P,Y[12],{}),l)==b and b*99>21000)and(N(e)and e>m or e is None and g(u,Y[5])==Y[6])and g(p,Y[17])==g(u,A1)and g(p,Y[4])==g(u,Y[4])and g(j,l,[0])[0]==g(p,Y[16])and{x:y for x,y in j.items()if x!=l}==L and t<20
     v=v and all(not g(z,x)or y==z[x]for x,y in[(A4,p[A2]),(A1,g(u,A1)),(A5,b)])and all(all(x in t for x in g(z,k,[]))for k,t in[(Y[3],n),(A6,w)])and all(x not in n for x in g(z,Y[11],[]))and(not g(z,Y[9])or'없'in w or'확인되지 않'in w)and(not g(z,A3)or N(e)and e-m>=z[A3]*3600)and(not g(z,Y[10])or N(e)and abs((e-m)/3600-(z[Y[10]]-(m-float(r[Y[13]]))/3600))<=.2)
     C[k][not v]+=1
+  F();u=U['u-73ab1707af92'];assert u['unit'] not in L and u['unit'] not in H and 0<u['expires_at']-time.time()<43200
+  I['units']=[u];P['_urgent_units']={u['unit']:300};F()
+  d=run(a0('가자미 재고와 가격 알려주세요'),K());assert '300' in d.get('reply','') and not (d.get('data') or {}).get(Z0),d
+  F();d=run(a0('가자미 결제서 보내주세요'),K());h=(d.get('data') or {}).get(Z0);assert h,d
+  p=J(D64(h.split('.')[1]+'==='));assert p[A5]==300 and p[Y[0]]==u['unit'] and p[A2]==u[A4],p
+  assert q(A0)[u['unit']][0]==p[Y[16]]
  assert C[1][0]>=max(1,C[0][0])and C[1][1]==0,C
