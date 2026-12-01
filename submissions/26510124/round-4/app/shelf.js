@@ -13,7 +13,7 @@
   const ART = [[/쌀|현미|잡곡|찹쌀|귀리|보리/, 'i-rice'], [/과자|스틱|칩|쿠키|초콜|젤리|사탕|스낵|비스킷|크래커/, 'i-snack'],
     [/휴지|티슈|화장지|크리넥스|키친타월|물티슈/, 'i-tissue'], [/세제|샴푸|린스|바디|비누|치약|칫솔|유연제|락스|세정|클렌/, 'i-soap'],
     [/우유|생수|음료|주스|커피|두유|콜라|사이다|탄산|식초/, 'i-bottle'], [/김치|된장|고추장|간장|소스|잼|꿀|참기름|식용유|오일|장아찌/, 'i-jar'],
-    [/달걀|계란|특란|대란/, 'i-egg'], [/라면|국수|파스타|우동|냉면|면(\s|$)/, 'i-noodle']];
+    [/달걀|계란|특란|대란/, 'i-egg'], [/채소|샐러드|나물|시금치|부추|상추|쌈/, 'i-leaf'], [/라면|국수|파스타|우동|냉면|[가-힣]면(\s|$)/, 'i-noodle']];
   const art = g => (ART.find(([pattern]) => pattern.test(g.name)) || [0, g.kind === 'food' ? 'i-basket' : 'i-box'])[1];
   function picture(id) {
     const n = svg('svg', {class: 'product-art', viewBox: '0 0 64 64', 'aria-hidden': 'true'});
@@ -318,5 +318,5 @@
     const maybe = () => { if (location.hash === '#demo') { const run = () => lastData ? demo() : setTimeout(run, 300); run(); } };
     window.addEventListener('hashchange', maybe); maybe();
   }
-  window.ShopShelf = {draw, groups, life, labels, demo};
+  window.ShopShelf = {draw, groups, life, labels, demo, art, picture};
 })();

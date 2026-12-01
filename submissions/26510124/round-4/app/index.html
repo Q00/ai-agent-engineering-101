@@ -18,6 +18,7 @@
   <script src="/app.js" defer></script>
   <script src="/shelf.js" defer></script>
   <script src="/journal.js" defer></script>
+  <script src="/plan.js" defer></script>
   <script src="/operations.js" defer></script>
   <link rel="stylesheet" href="/operations.css">
   <link rel="stylesheet" href="/shelf.css">
@@ -33,6 +34,11 @@
     <symbol id="i-egg" viewBox="0 0 64 64"><ellipse cx="19" cy="31" rx="7" ry="10" fill="#fff8ec" stroke="#c9a67a" stroke-width="2"/><ellipse cx="32" cy="29" rx="7" ry="10" fill="#fff8ec" stroke="#c9a67a" stroke-width="2"/><ellipse cx="45" cy="31" rx="7" ry="10" fill="#fff8ec" stroke="#c9a67a" stroke-width="2"/><path d="M7 38h50l-4 14c-1 2-2 3-4 3H15c-2 0-3-1-4-3z" fill="#dcc6a5" stroke="#a67847" stroke-width="2" stroke-linejoin="round"/></symbol>
     <symbol id="i-noodle" viewBox="0 0 64 64"><path d="M22 10c-4 5 4 7 0 12M32 8c-4 5 4 7 0 12M42 10c-4 5 4 7 0 12" fill="none" stroke="#c9a67a" stroke-width="2.5" stroke-linecap="round"/><path d="M8 30h48c0 14-9 25-24 25S8 44 8 30z" fill="#b4502b"/><path d="M14 30c4-5 8 4 12 0s8 4 12 0 8 4 12 0" fill="none" stroke="#f1d08a" stroke-width="3" stroke-linecap="round"/><path d="M7 30h50" stroke="#8a3a1c" stroke-width="3" stroke-linecap="round"/></symbol>
     <symbol id="i-box" viewBox="0 0 64 64"><path d="M10 24l22-10 22 10v22L32 56 10 46z" fill="#dbb98f" stroke="#a67847" stroke-width="2" stroke-linejoin="round"/><path d="M10 24l22 10 22-10M32 34v22" fill="none" stroke="#a67847" stroke-width="2" stroke-linejoin="round"/><path d="M21 19l22 10v8" fill="none" stroke="#f6e7cb" stroke-width="4"/></symbol>
+    <symbol id="i-leaf" viewBox="0 0 64 64"><path d="M12 40c0-16 12-28 34-30 4 22-8 40-26 40-3 0-6-1-8-3z" fill="#7da35f" stroke="#55784a" stroke-width="2" stroke-linejoin="round"/><path d="M14 52c6-14 16-24 28-32" fill="none" stroke="#55784a" stroke-width="2.5" stroke-linecap="round"/><path d="M24 40l-6-6M31 33l-5-7M38 27l-3-7" stroke="#55784a" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-house" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 10.5V20h13v-9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 20v-5h4v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5.5h16v10.5H10.5L6 19.5V16H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 9.5h8M8 12.5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-board" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 9h8M8 12.5h8M8 16h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3.5h12v17l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5-2 1.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8.5h6M9 12h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
     <symbol id="i-basket" viewBox="0 0 64 64"><path d="M18 28c0-10 6-17 14-17s14 7 14 17" fill="none" stroke="#a67847" stroke-width="3"/><circle cx="25" cy="25" r="7" fill="#d8643a"/><circle cx="39" cy="24" r="7" fill="#7da35f"/><path d="M8 28h48l-5 22c-1 3-3 5-6 5H19c-3 0-5-2-6-5z" fill="#e6c392" stroke="#a67847" stroke-width="2" stroke-linejoin="round"/><path d="M20 35v13M32 35v13M44 35v13" stroke="#a67847" stroke-width="2" stroke-linecap="round"/></symbol>
   </svg>
   <a class="skip-link" href="#message">대화 입력으로 이동</a>
@@ -88,8 +94,10 @@
         <section class="panel ops-card"><h2>예약과 결제 확인</h2><div id="reservation-list"></div></section>
       </section>
       <section id="strategy" class="ops-tab" hidden>
-        <div class="ops-heading"><div><span class="eyebrow">PURCHASE STRATEGY</span><h1>무엇을, 왜 살까?</h1><p>Opus가 포럼과 실제 손님 문의를 모아 만든 매입 계획입니다.</p></div><span class="tag">1시간마다 분석</span></div>
-        <div id="plan-status" class="notice"></div><div id="plan-list" class="plan-grid"></div>
+        <div class="ops-heading"><div><span class="eyebrow">PURCHASE STRATEGY</span><h1>무엇을, 왜 살까?</h1><p>전략가(Opus)가 마을 주민의 필요, 손님 문의, 포럼 거래 글을 모아 만든 매입 계획입니다.</p></div><span class="tag">1시간마다 분석</span></div>
+        <div id="plan-status" class="notice"></div>
+        <ul class="plan-legend" aria-label="후보를 고른 근거의 종류"><li><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-house"/></svg><span><b>주민 수요</b> 마을 주민이 집에 떨어졌다고 한 것</span></li><li><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chat"/></svg><span><b>손님 문의</b> 우리 가게에 직접 물어본 것</span></li><li><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-receipt"/></svg><span><b>거래 기록</b> 포럼 후기와 최근 판매</span></li></ul>
+        <div id="plan-list" class="plan-grid"></div>
         <section class="panel ops-card"><h2>매입 예산과 실행 조건</h2><div id="budget-view"></div><p class="muted">계획은 매입 지시의 범위입니다. 실제 매입은 재고 담당이 매입 창·가격·등급·잔액·결제 기록을 다시 검사한 뒤 실행합니다.</p></section>
       </section>
       <section id="timeline" class="ops-tab" hidden>

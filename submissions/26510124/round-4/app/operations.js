@@ -48,7 +48,8 @@
     if(!d.reservations?.length&&!lifecycle.length)empty('reservation-list','현재 기록된 활성 예약이 없습니다. 판매 완료를 뜻하지는 않습니다.');
     const plan=d.plan||{};
     $('plan-status').textContent=`${plan.valid?'유효한 매입 계획':'유효 계획 없음 · 마지막 계획은 참고용'} · 작성 ${date(plan.at)} · 다음 분석 ${date(plan.next_at)} · 만료 ${date(plan.expires)}`;
-    rows('plan-list',plan.targets,t=>{const n=record(t.name||t.sku,t.reason,`${t.qty}개 · 전체 비용 상한 ${money(t.max_total_credits)} 크레딧`);n.classList.add('panel','ops-card'); for(const s of t.sources||[])n.append(el('blockquote',s.excerpt),el('small','근거 '+s.id));return n;});
+    const openSkus=new Set((plan.remaining_targets||[]).map(r=>r.sku));
+    rows('plan-list',plan.targets,t=>{if(window.ShopPlan)return window.ShopPlan.card(t,!plan.valid||openSkus.has(t.sku));const n=record(t.name||t.sku,t.reason,`${t.qty}개 · 전체 비용 상한 ${money(t.max_total_credits)} 크레딧`);n.classList.add('panel','ops-card');return n;});
     const b=d.budget||{};
     const batch=d.validation_batch||{};
     const holding=d.execution_pricing?.holding_seconds;

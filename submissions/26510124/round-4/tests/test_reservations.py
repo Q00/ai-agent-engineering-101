@@ -229,6 +229,23 @@ class ReservationTests(unittest.TestCase):
         with patch.object(observations,'RAW_LIMIT',10):
             self.assertNotIn('purchase_reconciliation',self.result())
 
+    def test_strategy_tab_names_what_each_candidate_rests_on(self):
+        from operations_view import describe_targets
+        inputs=[{'id':'q1','origin':'received_a2a','conversation':'c1'},{'id':'q2','origin':'received_a2a','conversation':'c2'},
+                {'id':'q3','origin':'received_a2a','conversation':'c1'},{'id':'forum:7','origin':'forum','conversation':'forum:7'},
+                {'id':'town:a','origin':'town','conversation':'town:a'},{'id':'town:b','origin':'town','conversation':'town:b'}]
+        products={'tofu':{'name':'두부','kind':'food','list_price':5000},'rice':{'name':'쌀','kind':'food','list_price':20000}}
+        self.write('.local/town.json',{'at':19000,'supply':{'rice':{'units':178,'shops':29}}})
+        targets=[{'sku':'tofu','scarcity':{'residents':2},'sources':[{'id':'town:a'},{'id':'town:b'}]},
+                 {'sku':'rice','sources':[{'id':'q1'},{'id':'q3'},{'id':'q2'},{'id':'forum:7'}]},
+                 {'sku':'rice','sources':[{'id':'q1'},{'id':'q3'},{'id':'forum:7'}]},{'sku':'unknown','sources':'broken'}]
+        describe_targets(self.root,targets,inputs,products)
+        self.assertEqual([t['basis'] for t in targets],['scarce','customers','sales','sales'])
+        self.assertEqual(targets[0]['backers'],{'town':2,'forum':0,'customer':0});self.assertEqual(targets[0]['other_shops']['shops'],0)
+        self.assertEqual(targets[1]['backers'],{'town':0,'forum':1,'customer':2},'one customer asking twice is one customer')
+        self.assertEqual([s['origin'] for s in targets[1]['sources']],['customer','customer','customer','forum'])
+        self.assertEqual(targets[1]['other_shops'],{'units':178,'shops':29,'at':19000});self.assertEqual(targets[3]['name'],'unknown')
+
     def test_harness_blocks_duplicate_before_tool_or_signer_even_if_reader_says_available(self):
         shared=SharedToolbox(self.root,offline_context())
         shared.tools['shop_checkout']={'perm':{'wallet':['sign_jwt']},'description':'synthetic'}

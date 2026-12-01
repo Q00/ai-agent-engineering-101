@@ -178,3 +178,37 @@ nav button:hover:not([aria-current]){background:var(--soft);color:var(--ink)}
   .topbar nav{-webkit-mask-image:linear-gradient(90deg,#000 86%,#0000);mask-image:linear-gradient(90deg,#000 86%,#0000);padding-right:26px}}
 @media(max-width:720px){.journal-tiles{gap:6px}.journal-tiles div{padding:10px}.journal-tiles dd{font-size:1.05rem}.journal-head{flex-wrap:wrap}.line{max-width:94%}.journal-table th:nth-child(1),.journal-table td:nth-child(1){display:none}}
 @media(prefers-reduced-motion:reduce){.tool,.tool *,.step,.line,.typing i,.wallet-line,.label{animation:none!important}.awning,.hang-sign,.product.arrive,.life i,.bot,.bot .eye,.mate.busy .bot,.mate.busy .mate-who strong::after,.window-card.open .ring,.toast,.toast-mark,.store-stats .bump{animation:none}.product,.product-art,.ring-value,.product-cta::after{transition:none}}
+
+/* Strategy tab: purchase-candidate cards. One colour and one icon per basis, so the reason is visible before reading. */
+.plan-legend{display:flex;flex-wrap:wrap;gap:8px 18px;list-style:none;margin:0 0 16px;padding:0;font-size:.8rem;color:var(--muted)}
+.plan-legend li{display:flex;align-items:center;gap:7px}.plan-legend b{color:var(--ink);margin-right:4px}
+.mark{width:18px;height:18px;flex:none}.mark.big{width:26px;height:26px}
+.plan-grid{align-items:start}
+.plan-card{--tone:#7a6658;--tint:#f6ecdd;display:flex;flex-direction:column;gap:12px;padding:18px;border:1px solid var(--line);border-top:5px solid var(--tone);border-radius:18px;background:var(--paper);box-shadow:0 10px 24px -18px #3a2a2155;min-width:0;animation:toast .35s ease-out both}
+.basis-scarce{--tone:#55784a;--tint:#edf4e6}.basis-customers{--tone:#b4502b;--tint:#fbe9d7}.basis-sales{--tone:#5b6fa8;--tint:#e9edf7}
+.plan-card.done{opacity:.6}
+.plan-head{display:flex;gap:12px;align-items:center;min-width:0}
+.plan-art{flex:none;display:grid;place-items:center;width:54px;height:54px;border-radius:14px;background:#fbeedd}.plan-art .product-art{width:40px;height:40px;filter:none}
+.plan-head h3{margin:0;font-size:.98rem;line-height:1.4;color:var(--ink);overflow-wrap:anywhere}.plan-head small{display:block;margin-top:2px;font-size:.76rem;color:var(--muted)}
+.plan-basis{display:flex;gap:11px;align-items:center;padding:11px 13px;border-radius:13px;background:var(--tint);color:var(--tone)}
+.plan-basis strong{display:block;font-size:.92rem}.plan-basis span{display:block;font-size:.76rem;line-height:1.5;color:var(--ink)}
+.plan-counts{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
+.pill{display:flex;align-items:center;gap:5px;padding:3px 10px 3px 8px;border:1px solid var(--line);border-radius:99px;font-size:.74rem;color:var(--ink);background:#fffdf9}
+.pill .mark{width:15px;height:15px}.pill-town .mark{color:#55784a}.pill-customer .mark{color:#b4502b}.pill-forum .mark{color:#5b6fa8}
+.plan-market{display:flex;align-items:center;gap:10px;margin:0;font-size:.8rem;color:var(--ink)}
+.plan-market>span:first-child{flex:none}
+.crowd{flex:1;height:6px;border-radius:99px;background:#f0e2cf;overflow:hidden}.crowd i{display:block;height:100%;border-radius:99px;background:var(--wood-dark)}
+.crowd-none .crowd i,.crowd-few .crowd i{background:var(--leaf)}.crowd-many .crowd i{background:var(--danger)}
+.crowd-none>span:first-child,.crowd-few>span:first-child{color:#3f5a36;font-weight:600}
+.plan-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 8px;margin:0;padding:10px 12px;border-radius:12px;background:#fbf4e8}
+.plan-facts dt{grid-row:1;font-size:.7rem;color:var(--muted)}.plan-facts dd{grid-row:2;margin:0;font-size:.95rem;font-weight:700;font-variant-numeric:tabular-nums}
+.plan-note{margin:0;font-size:.76rem;color:#3f5a36}
+.plan-reason{margin:0;font-size:.84rem;line-height:1.65;color:var(--ink);overflow-wrap:anywhere}
+.cites{display:flex;flex-direction:column;gap:8px;list-style:none;margin:0;padding:0}
+.cite{padding:9px 12px;border-radius:4px 13px 13px 13px;background:#f8f0e3;font-size:.8rem;line-height:1.55}
+.cite-who{display:flex;align-items:center;gap:5px;margin-bottom:3px;font-size:.7rem;font-weight:600;color:var(--muted)}
+.cite-who .mark{width:14px;height:14px}.cite-town .cite-who{color:#55784a}.cite-customer .cite-who{color:#b4502b}.cite-forum .cite-who{color:#5b6fa8}
+.cite q{quotes:none;color:var(--ink);overflow-wrap:anywhere}
+.cites-more{margin:0}.cites-more summary{font-size:.78rem;color:var(--muted);cursor:pointer}.cites-more .cites{margin-top:8px}
+@media(prefers-reduced-motion:reduce){.plan-card{animation:none}}
+@media(max-width:1100px){.plan-grid{gap:16px}}

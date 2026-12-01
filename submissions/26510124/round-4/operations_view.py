@@ -116,6 +116,37 @@ def journal(root, data, balance):
         return None
 
 
+def describe_targets(root, targets, inputs, products):
+    """For the strategy tab: what each purchase candidate rests on, in plain categories.
+
+    Adds display fields only (name, kind, where each source came from, how many other shops stock it, the
+    main basis). Nothing here is read back by planning or purchasing.
+    """
+    origin = {}
+    for row in inputs if isinstance(inputs, list) else []:
+        if isinstance(row, dict):
+            origin[row.get('id')] = ('town' if row.get('origin') == 'town' else 'forum' if row.get('origin') == 'forum' else 'customer',
+                                     row.get('conversation'))
+    town = read(root, '.local/town.json', {}, limit=2000000) or {}
+    supply = town.get('supply') if isinstance(town.get('supply'), dict) else None
+    for target in targets if isinstance(targets, list) else []:
+        if not isinstance(target, dict): continue
+        product = products.get(target.get('sku')) or {}
+        target['name'] = product.get('name') or target.get('sku')
+        target['kind'] = product.get('kind'); target['list_price'] = product.get('list_price')
+        people = {'town': set(), 'forum': set(), 'customer': set()}
+        for source in target.get('sources', []) if isinstance(target.get('sources'), list) else []:
+            if not isinstance(source, dict): continue
+            kind, who = origin.get(source.get('id'), ('customer', source.get('id')))
+            source['origin'] = kind; people[kind].add(who)
+        target['backers'] = {kind: len(who) for kind, who in people.items()}
+        target['basis'] = ('scarce' if isinstance(target.get('scarcity'), dict) else
+                           'customers' if len(people['customer']) >= 2 else 'sales')
+        if supply is not None:
+            row = supply.get(target.get('sku')) or {}
+            target['other_shops'] = {'units': row.get('units', 0), 'shops': row.get('shops', 0), 'at': town.get('at')}
+
+
 def snapshot(root, owner=None, now=None):
     from strategy.runtime import role_context, read_evidence
     from strategy.buy_plan import valid_plan, remaining_targets
@@ -153,8 +184,8 @@ def snapshot(root, owner=None, now=None):
     plan_view['remaining_targets'] = remaining_targets(root, plan) if plan else []
     names = {}
     for entry in last_plan.get('inputs', []):
-        for candidate in entry.get('candidates', []): names[candidate.get('sku')] = candidate.get('name')
-    for target in plan_view.get('targets', []): target['name'] = names.get(target.get('sku'), target.get('sku'))
+        for candidate in entry.get('candidates', []): names[candidate.get('sku')] = candidate
+    describe_targets(root, plan_view.get('targets', []), last_plan.get('inputs', []), names)
     alerts.extend(reservation_alerts(context, fresh, now))
     reservations = read(root, 'state/shop/reservations.json', {}) or {}
     reservation_rows = [dict(pick(v,'sku','unit_id','state','status','created_at','expires_at','price'), id=k)

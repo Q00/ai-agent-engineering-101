@@ -141,7 +141,7 @@ class AnalystMind(kit.Mind):
             'Many shops crowd the same few products: prefer a product that several residents need and few shops stock over one that thirty shops stock. '
             f'A product with no recent sale may still be bought once when at least {MIN_RESIDENTS} different residents need it (cite each as a source) and other shops hold at most {SCARCE_UNITS} units in at most {SCARCE_SHOPS} shops; '
             f'the harness then caps its expected_sale_price at {SCARCE_PRICE_PERCENT}% of list price. Do not cite a resident for a product their words do not name; some needs (laundry detergent, toothpaste) have no real product in the catalog. '
-            'Check quantity and price sense: a resident living alone does not want a bulk pack. '
+            'Check quantity and price sense: a resident living alone does not want a bulk pack. Write every target.reason in Korean, in two short sentences the shop owner can read at a glance. '
             'scarce_candidates is a harness shortlist of such products (list price at most 20000), built by word matching only, so some entries are wrong: '
             'keep one only when the cited residents plainly mean that kind of product in a size a household buys. '
             'When free slots allow, give up to two of the five targets to scarce candidates that pass this judgement, so the shop does not hold only what every shop holds; if none passes, give none.\n'
