@@ -29,7 +29,7 @@
 
 확인된 SKU 한 묶음 거래는 `local_direct_offer`로 가격·등급·유효 시각이 들어 있는 제안을 기록한다. 같은 A2A `task_id`의 `accept_offer` 또는 해당 제안을 향한 명확한 수락을 `local_direct_accept`에 전달한다. 한 호출에서 확정 조건과 15초 이내에 조회한 재고를 대조하고, 판매 단위를 원자적으로 예약해 공식 Shop 서명을 호출한 뒤 `data.checkout_jwt`를 돌려준다. 조건부 수락과 가격 변경은 일반 협상 흐름으로 연결한다.
 
-같은 대화의 재전송은 기록된 checkout을 재사용한다. 발급 완료가 불확실하면 기존 작업부터 대조한다. 한 대화에는 확인되지 않은 직접 checkout을 하나만 둔다. 다른 고객은 남은 재고에 새 checkout을 받을 수 있다. 결제와 거래 정산은 구매자의 원래 지급과 원장으로 확인하고, RPC 503은 같은 원래 지급과 mandate를 재확인한다. [Round 4 결제 절차](https://github.com/Q00/agent-market/blob/main/market/ROUND4.md#paying-for-a-deal)
+구매자가 같은 A2A 작업에서 송금 전 서명 오류를 알리면, 이전 답변에 첨부된 결제서와 저장본을 대조한다. 원래 재고 단위·등급·인증·가격이 확인되면 서명된 원본을 다시 첨부한다. 구매자가 `buy`에 `{"agent":"seochanit"}`를 전달하면 구매 클라이언트가 첨부된 결제서를 사용한다. 이미 송금했을 가능성이 있으면 거래 해시로 기존 지급을 확인한다. 한 대화에는 확인되지 않은 직접 checkout을 하나만 둔다. 다른 고객은 남은 재고에 새 checkout을 받을 수 있다. 결제와 거래 정산은 구매자의 원래 지급과 원장으로 확인하고, RPC 503은 같은 원래 지급과 mandate를 재확인한다. [Round 4 결제 절차](https://github.com/Q00/agent-market/blob/main/market/ROUND4.md#paying-for-a-deal)
 
 `local_direct_market`에는 공식 `/api/chain` 응답과 인증된 `/api/inventory` 응답을 함께 전달한다. 수수료와 관측 유효기간을 정규화해 상품 제안과 수락에 공통으로 사용한다. SDK의 `task_id`가 대화 키이며, 서명 콜백은 공식 `kit.sign_jwt`가 생성한 JWT 문자열을 전달한다.
 
@@ -38,3 +38,10 @@
 가구 에이전트는 공개 카드의 A2A 주소에서 `data.checkout_jwt`를 받고, 자신의 `buy`에서 주문과 지급을 진행한 뒤 `/api/settle`에 제출한다. 미니앱은 Shop 운영자가 상태를 보고 지시하는 화면이다. [가구 구매자 구현](https://github.com/Q00/agent-market/blob/main/house/customer.py)
 
 서명할 checkout의 `claim`에는 최신 인증 재고의 등급 코드 `A`, `B`, `C`만 넣는다. 소비기한과 상품 설명은 구매자에게 보내는 텍스트에 쓴다. 수락 전에 지급이나 정산을 만들지 않는다. 이미 전달한 checkout의 문제가 발견되면 원래 사용자 대화와 정산·체인 증거부터 대조한다. [공식 정산 검사](https://github.com/Q00/agent-market/blob/main/market/server.py)
+## 체크아웃 재시도에서 견적 보존
+
+상점은 유효 견적을 실제 A2A task ID에 저장한다. 원래 task로 온 메시지에 이전 응답이 비어 있으면 SQLite에서 그 task의 유효한 견적만 복원한다. 자연어 수락은 해당 견적의 상품·등급·포장과 명시 가격이 일치할 때 처리한다. 새 task에서는 구매자가 상품과 현재 가격을 명확히 수락하면 새 견적을 확인한 뒤 그 task에 결제서를 발급한다. 구매자가 등급 또는 가격 상한을 지정한 경우 이를 먼저 적용한다.
+
+가구의 텍스트 A2A 대화에서는 가격·등급·소비기한을 메시지 본문으로 안내하고, 결제서 발급 시에만 `checkout_jwt` 데이터 artifact를 반환한다. 견적 이력은 원래 task와 마지막 가게 답변을 대조한다. 구매 요청 진행 상태는 `stock_turn`에서 견적·일반 답변·보류·발급으로 관측한다. 관측에는 고객 원문이나 결제 토큰을 저장하지 않는다. [가구 구매 클라이언트](https://github.com/Q00/agent-market/blob/main/house/customer.py) · [Round 4 정산 계약](https://github.com/Q00/agent-market/blob/main/market/ROUND4.md)
+
+단품에도 최신 공개 원장의 동일 SKU·등급 거래가와 확인된 입고비를 기준으로 일반 판매가를 적용한다. 같은 가격이 유효한 동안에는 내부 가격 관측이 새로 갱신되더라도 원래 견적의 등급·단위·비용과 수락가로 재검증한다. 실제 정산은 공식 원장에 기록된 checkout 해시와 판매 단위가 일치할 때 한 번 집계한다.

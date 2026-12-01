@@ -315,6 +315,17 @@ class Store:
                 (shop,),
             ).fetchall()
 
+    def has_pending_supply(self, epoch, shop):
+        return self.pending_supply_operation(epoch, shop) is not None
+
+    def pending_supply_operation(self, epoch, shop):
+        with self.connection() as db:
+            row = db.execute(
+                "SELECT id FROM operation WHERE epoch=? AND kind='supply' AND scope=? AND state='pending'",
+                (epoch, shop),
+            ).fetchone()
+        return row[0] if row else None
+
     def operation_status(self, operation_id):
         with self.connection() as db:
             result = db.execute("SELECT state FROM operation WHERE id=?", (operation_id,)).fetchone()
@@ -344,6 +355,31 @@ class Store:
             row = db.execute(
                 """SELECT d.jwt FROM checkout_delivery d JOIN operation o ON o.id=d.operation_id
                    WHERE d.operation_id=? AND o.kind='sale' AND o.state='pending'""", (operation_id,),
+            ).fetchone()
+        return row[0] if row else None
+
+    def stock_checkout_for_task(self, epoch, session):
+        """Find a signed stock checkout scoped to the originating A2A task."""
+        with self.connection() as db:
+            return db.execute(
+                """SELECT o.id, o.state, r.unit_id, d.jwt FROM operation o
+                   JOIN checkout_delivery d ON d.operation_id=o.id
+                   JOIN reservation r ON r.operation_id=o.id
+                   WHERE o.epoch=? AND o.scope=? AND o.kind='sale'
+                     AND (o.id LIKE 'direct:%' OR o.id LIKE 'campaign:%')
+                     AND (o.state='settled' OR (o.state='pending' AND r.active=1))
+                   ORDER BY o.rowid DESC LIMIT 1""",
+                (epoch, session),
+            ).fetchone()
+
+    def settled_stock_receipt(self, epoch, session):
+        """Return a verified receipt only for this original stock conversation."""
+        with self.connection() as db:
+            row = db.execute(
+                """SELECT s.receipt_id FROM operation o JOIN settlement s ON s.operation_id=o.id
+                   WHERE o.epoch=? AND o.scope=? AND o.kind='sale' AND o.state='settled'
+                     AND (o.id LIKE 'direct:%' OR o.id LIKE 'campaign:%')
+                   ORDER BY s.confirmed_at DESC, o.rowid DESC LIMIT 1""", (epoch, session),
             ).fetchone()
         return row[0] if row else None
 
@@ -448,9 +484,16 @@ class Store:
             policies = dict(db.execute("SELECT role, version FROM active_policy WHERE epoch=?", (epoch,)))
         return {"operations": states, "recorded_cash_delta": cash, "active_policies": policies}
 
+    def work_active(self, epoch, kind, scope, now):
+        with self.connection() as db:
+            return db.execute(
+                "SELECT 1 FROM work_lease WHERE epoch=? AND kind=? AND scope=? AND available_at>?",
+                (epoch, kind, scope, now),
+            ).fetchone() is not None
+
     def claim_work(self, epoch, kind, scope, now, lease_seconds):
         """Coalesce background reads, evaluations and forge proposals across workers."""
-        if kind not in {"observe", "forecast", "forge"} or not epoch or not scope or not 1 <= lease_seconds <= 300:
+        if kind not in {"observe", "forecast", "forge", "restock", "forum"} or not epoch or not scope or not 1 <= lease_seconds <= 300:
             raise ValueError("invalid background work lease")
         owner = secrets.token_hex(16)
         with self.connection(write=True) as db:

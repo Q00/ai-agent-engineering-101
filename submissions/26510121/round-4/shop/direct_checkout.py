@@ -1,28 +1,30 @@
 """Issue one persisted stock offer and sign only after matching buyer acceptance."""
 
 from hashlib import sha256
+import json
 import re
 import sqlite3
 from unicodedata import normalize
 
 from .campaign import campaign_terms
-from .competition import current_retail_prices
+from .competition import current_retail_prices, profitable_price
+from .settlement import stored_stock_claims
 from .store import Conflict, busy_error, json_text
 
 
 OFFER_SECONDS = 180
 ACCEPTANCE = re.compile(
-    r"(?:(?:네|좋아요|좋습니다)[, ]+)?(?:이 (?:조건으로|가격에|상품을?) )?"
+    r"(?:(?:네|좋아요|좋습니다)[, ]+)?(?:(?:이|그|같은) (?:조건으로|가격에|가격으로|상품을?) )?"
     r"(?:구매하겠습니다|구매할게요?|살게요?|주문하겠습니다|주문할게요?|"
-    r"수락합니다|제안을 수락합니다|결제(?:를? 진행)?하겠습니다|결제할게요)[.! ]*"
+    r"수락합니다|제안을 수락합니다|결제(?:를? 진행)?하겠습니다|결제할게요?|결제하겠어요)[.! ]*"
 )
 ENGLISH_ACCEPTANCE = re.compile(
     r"(?:(?:yes|okay|ok)[, ]+)?i(?: accept(?: the offer)?|(?: will|'ll) (?:buy|take) (?:it|one))[.! ]*",
     re.IGNORECASE,
 )
 CHECKOUT_REQUEST = re.compile(
-    r"[.!, ]+(?:(?:checkout(?:_jwt| link)?|체크아웃(?: 토큰| 링크)?|결제 링크)(?:를|을)?\s*"
-    r"(?:보내\s*주세요|주세요|부탁드려요|부탁드립니다)|(?:please\s+)?send(?: me)? (?:the )?"
+    r"(?:^|[.!, ]+)(?:(?:checkout(?:_jwt| link)?|체크아웃(?: 토큰| 링크)?|결제 ?(?:링크|서))(?:를|을)?\s*"
+    r"(?:발급해\s*주세요|보내\s*주세요|주세요|부탁드려요|부탁드립니다)|(?:please\s+)?send(?: me)? (?:the )?"
     r"(?:checkout(?:_jwt| link)?|payment link))[.! ]*$",
     re.IGNORECASE,
 )
@@ -36,7 +38,100 @@ MULTI_ITEM = re.compile(
     r"(?:[2-9]|[1-9][0-9]+)\s*(?:개|묶음|팩|units?\b)|[두세네]\s*(?:개|묶음|팩)",
     re.IGNORECASE,
 )
-PRODUCT_ALIASES = ("스파게티",)
+PRODUCT_ALIASES = ("스파게티", "계란", "달걀", "특란", "콩나물", "시금치", "취나물", "총각김치", "배추김치",
+                   "두부", "고등어", "가자미", "두유", "단팥빵", "생수", "둥굴레차", "쌀", "소면",
+                   "고구마스틱", "떡볶이", "비빔밥", "쌈채소", "사과")
+PACK_SPEC = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?)\s*(kg|ml|g|l)\s*([x×]\s*)?(\d+)\s*(개입|개|팩|구)(\s*묶음)?", re.I)
+UNIT_SPEC = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?)\s*(kg|ml|g|l|개입|구)(?![a-z])", re.I)
+SKU_PATTERN = re.compile(r"\bG[0-9a-f]{8}\b", re.I)
+FORUM_REFERENCE = re.compile(r"(?<!\w)#([1-9][0-9]{0,14})\s+(G[0-9a-f]{8})\b", re.I)
+PRODUCT_BRANDS = ("폰타나", "아르벨라", "보라티알", "신라명과", "한계란", "한상궁", "몽베스트", "사토노유키")
+IMMEDIATE = re.compile(r"(?<!\w)(?:바로|지금|곧바로)(?!\w)")
+BUDGET_CEILING = re.compile(r"(\d{1,3}(?:,\d{3})+|\d{1,9})\s*(?:크레딧|credits?)\s*(?:이하|이내|까지)", re.I)
+BUY_INTENT = re.compile(r"수락|구매할|구매하겠|주문할|주문하겠|살게|결제할|결제하겠|checkout_jwt|결제 ?(?:링크|서)"
+                        r"|i accept|i(?: will|'ll) (?:buy|take)", re.I)
+CHECKOUT_RETRY = re.compile(
+    r"서명[^.?!]{0,30}(?:맞지|실패|거부|오류|잘못|검증)|서명[^.?!]{0,20}확인[^.?!]{0,12}안"
+    r"|(?:결제\s*서|체크아웃|checkout(?:_jwt)?)[^.?!]{0,26}(?:다시\s*(?:발급|전송|보내|줘)|재발급|재전송)"
+    r"|(?:resend|reissue|invalid signature|signature (?:mismatch|failed))", re.I,
+)
+BEFORE_PAYMENT = re.compile(
+    r"서명(?:이|은)?\s*(?:(?:검증|확인)(?:이|에)?\s*)?(?:맞지\s*않|불일치|실패|거부|오류|잘못|유효하지)"
+    r"|송금\s*전|입금\s*전|(?:invalid signature|signature (?:verification )?(?:mismatch|failed)|before (?:paying|payment))",
+    re.I,
+)
+POSSIBLY_PAID = re.compile(
+    r"(?:송금|입금|이체|결제)(?:가|를)?\s*(?:이미\s*)?(?:했|됐|되었|완료)"
+    r"|돈(?:이)?\s*빠져|잔액(?:이)?\s*줄|tx_hash|거래\s*해시|0x[0-9a-f]{64}"
+    r"|(?:already paid|money (?:left|was sent))", re.I,
+)
+RETRY_PRICE = re.compile(r"(?<![\w,])(\d{1,3}(?:,\d{3})+|\d{1,9})\s*(?:크레딧|credits?|원)", re.I)
+
+
+def mentions_acceptance(text, data):
+    return (isinstance(data, dict) and data.get("type") == "accept_offer"
+            or isinstance(text, str) and BUY_INTENT.search(text) is not None)
+
+
+def checkout_retry_requested(text):
+    return isinstance(text, str) and CHECKOUT_RETRY.search(text) is not None
+
+
+def retry_stock_checkout(store, market, *, inventory, observed_at, now, session, shop, shop_url, text, data, history):
+    """Return the original signed checkout for a verified pre-payment retry."""
+    if POSSIBLY_PAID.search(text):
+        return {"action": "trace_payment"}
+    if not isinstance(history, list):
+        return {"action": "original_task_required"}
+    record = store.stock_checkout_for_task(market.epoch, session)
+    if record is None:
+        return {"action": "original_task_required"}
+    operation, state, unit, token = record
+    delivered = next((i for i, turn in enumerate(history)
+                      if isinstance(turn, dict) and "you" in turn
+                      and isinstance(turn.get("data"), dict)
+                      and turn["data"].get("checkout_jwt") == token), None)
+    if delivered is None:
+        return {"action": "original_task_required"}
+    if state == "settled":
+        return {"action": "already_settled"}
+    attempts = [turn.get("them") for turn in history[delivered+1:] if isinstance(turn, dict)]
+    attempts = [attempt for attempt in attempts if isinstance(attempt, str)] + [text]
+    if any(POSSIBLY_PAID.search(attempt) for attempt in attempts):
+        return {"action": "trace_payment"}
+    if not any(BEFORE_PAYMENT.search(attempt) for attempt in attempts):
+        return {"action": "confirm_payment_stage"}
+    checkout = stored_stock_claims(operation, unit, token, shop)
+    if (checkout is None or not isinstance(shop_url, str) or
+            checkout["shop_url"].rstrip("/") != shop_url.rstrip("/") or not market.current(now)):
+        return {"action": "reconcile"}
+    live = next((row for row in _inventory(inventory, observed_at, now, checkout["item"])
+                 if row["unit"] == unit), None)
+    if (live is None or live["grade"] != checkout.get("claim")
+            or checkout.get("cert") is not None and checkout["cert"] != live.get("cert")
+            or market.net_sale(checkout["price"]) <= 0):
+        return {"action": "reconcile"}
+    if not _retry_terms_match(text, data, checkout, live):
+        return {"action": "terms_changed"}
+    return {"action": "checkout_reused", "checkout_jwt": token, "sku": checkout["item"], "price": checkout["price"]}
+
+
+def _retry_terms_match(text, data, checkout, live):
+    text = normalize("NFKC", text)
+    codes = {code.casefold() for code in SKU_PATTERN.findall(text)}
+    prices = {int(value.replace(",", "")) for value in RETRY_PRICE.findall(text)}
+    grades = {grade.upper() for grade in AGREED_GRADE.findall(text)}
+    name = live["name"] if isinstance(live.get("name"), str) else ""
+    if (codes and codes != {checkout["item"].casefold()} or prices and prices != {checkout["price"]}
+            or grades and grades != {checkout["claim"]} or not _pack_matches(text, name)
+            or MULTI_ITEM.search(PACK_SPEC.sub("", text)) or re.search(r"말고|대신|다른\s*(?:상품|가격|등급)",text)
+            or any(term in text and term not in name for term in (*PRODUCT_BRANDS,*PRODUCT_ALIASES))):
+        return False
+    if not isinstance(data, dict):
+        return True
+    terms = {"sku": checkout["item"], "price": checkout["price"], "grade": checkout["claim"], "currency": "credits"}
+    return (all(key not in data or data[key] == value for key, value in terms.items())
+            and all(key not in data or type(data[key]) is int and data[key] == 1 for key in ("qty", "quantity")))
 
 
 def accepted_offer_id(data, text, prior_offer_id, offer=None):
@@ -58,7 +153,19 @@ def accepted_offer_id(data, text, prior_offer_id, offer=None):
 
 def _explicit_acceptance(text, offer, *, require_price=False):
     text = " ".join(normalize("NFKC", text).replace("’", "'").split())
-    text = CHECKOUT_REQUEST.sub("", text)
+    text = FORUM_REFERENCE.sub(r"\2", text)
+    original = text
+    text, asks_for_checkout = CHECKOUT_REQUEST.subn("", text)
+    name = offer.get("name") if offer else None
+    if not _pack_matches(text, name):
+        return False
+    packs = PACK_SPEC.findall(text)
+    if any(not marker and unit not in ("개입", "구") and not group
+           for _, _, marker, _, unit, group in packs) and not ONE_UNIT.search(PACK_SPEC.sub("", text)):
+        return False
+    text = UNIT_SPEC.sub("", PACK_SPEC.sub("", text))
+    if MULTI_ITEM.search(text):
+        return False
     prices = AGREED_PRICE.findall(text)
     if prices and (not offer or len(prices) != 1 or int(prices[0].replace(",", "")) != offer.get("price")):
         return False
@@ -69,11 +176,20 @@ def _explicit_acceptance(text, offer, *, require_price=False):
         return False
     text = ONE_UNIT.sub("", AGREED_GRADE.sub("", AGREED_PRICE.sub("", text)))
     if offer:
-        name, sku = offer.get("name"), offer.get("sku")
+        sku = offer.get("sku")
+        if any(brand in original and (not isinstance(name, str) or brand not in name) for brand in PRODUCT_BRANDS):
+            return False
         names = [name, sku, *(alias for alias in PRODUCT_ALIASES if isinstance(name, str) and alias in name)]
         for label in filter(None, names):
             text = re.sub(rf"(?<!\w){re.escape(label)}(?:을|를)?(?!\w)", "", text, flags=re.IGNORECASE)
-    text = " ".join(text.split()).strip()
+        for brand in PRODUCT_BRANDS:
+            if isinstance(name, str) and brand in name:
+                text = re.sub(rf"(?<!\w){brand}(?!\w)", "", text)
+    text = " ".join(IMMEDIATE.sub("", text).split()).strip()
+    if asks_for_checkout and offer and re.fullmatch(
+        r"(?:(?:네|좋아요|좋습니다)[,.! ]*)?(?:(?:이|그|같은) (?:조건으로|가격에|가격으로))?[,.! ]*", text
+    ):
+        return True
     return ACCEPTANCE.fullmatch(text) is not None or ENGLISH_ACCEPTANCE.fullmatch(text) is not None
 
 
@@ -95,9 +211,32 @@ def prior_shop_offer(history):
     return None
 
 
+def persisted_offer(store, session, now, units):
+    """Recover the newest still-valid offer for the original SDK task."""
+    with store.connection() as db:
+        row = db.execute(
+            """SELECT ref, body FROM observation
+               WHERE epoch='4' AND source='direct_offer' AND recorded_at BETWEEN ? AND ?
+                 AND json_extract(body, '$.session') = ?
+               ORDER BY recorded_at DESC, rowid DESC LIMIT 1""",
+            (now - OFFER_SECONDS, now, session),
+        ).fetchone()
+    if row is None:
+        return None
+    ref, raw = row
+    offer = json.loads(raw)
+    if now >= offer["valid_until"]:
+        return None
+    name = offer.get("name") or next(
+        (unit.get("name") for unit in units if isinstance(unit, dict) and unit.get("sku") == offer["sku"]),
+        None,
+    )
+    return {**offer, "name": name or offer["sku"], "type": "shop_offer", "offer_id": ref, "currency": "credits"}
+
+
 def requested_stock_sku(text, data, units):
     """Find one explicitly requested in-stock SKU without assuming interest in other stock."""
-    if not isinstance(text, str) or not text.strip() or MULTI_ITEM.search(text):
+    if not isinstance(text, str) or not text.strip() or MULTI_ITEM.search(PACK_SPEC.sub("", text)):
         return None
     data = data if isinstance(data, dict) else {}
     if any(key in data and (type(data[key]) is not int or data[key] != 1) for key in ("qty", "quantity")):
@@ -108,18 +247,58 @@ def requested_stock_sku(text, data, units):
     available = {row["sku"]: row for row in units
                  if isinstance(row, dict) and isinstance(row.get("sku"), str)}
     if sku is not None:
-        return sku if isinstance(sku, str) and sku in available else None
+        return sku if isinstance(sku, str) and sku in available and _pack_matches(text, available[sku].get("name")) else None
+    explicit_codes = {code.casefold() for code in SKU_PATTERN.findall(text)}
+    if explicit_codes:
+        matches = [code for code, row in available.items()
+                   if code.casefold() in explicit_codes and _pack_matches(text, row.get("name"))]
+        return matches[0] if len(matches) == len(explicit_codes) == 1 else None
+    brands = {brand for brand in PRODUCT_BRANDS if brand in text}
     matches = set()
     for code, row in available.items():
         name = row.get("name")
-        if re.search(rf"(?<![A-Za-z0-9]){re.escape(code)}(?![A-Za-z0-9])", text, re.IGNORECASE):
-            matches.add(code)
+        if not _pack_matches(text, name):
+            continue
         form_matches = isinstance(name, str) and all(
             word not in text or word in name for word in ("소스", "건면", "완제품", "즉석")
         )
-        if form_matches and name and (name in text or any(alias in text and alias in name for alias in PRODUCT_ALIASES)):
+        if form_matches and all(brand in name for brand in brands) and (
+            name in text or any(alias in text and alias in name for alias in PRODUCT_ALIASES)
+        ):
             matches.add(code)
     return next(iter(matches)) if len(matches) == 1 else None
+
+
+def _pack_matches(text, name):
+    def specs(value):
+        # A forum link such as "#12 G3314c8d9" is a thread followed by a SKU, not 12 g.
+        value = SKU_PATTERN.sub("", value)
+        packs = {(weight, unit.lower(), count) for weight, unit, _, count, _, _ in PACK_SPEC.findall(value)}
+        units = {(amount, unit.lower()) for amount, unit in UNIT_SPEC.findall(PACK_SPEC.sub("", value))}
+        return packs, units
+
+    requested_packs, requested_units = specs(text)
+    if not requested_packs and not requested_units:
+        return True
+    if not isinstance(name, str):
+        return False
+    stocked_packs, stocked_units = specs(name)
+    stocked_units.update((weight, unit) for weight, unit, _ in stocked_packs)
+    return requested_packs <= stocked_packs and requested_units <= stocked_units
+
+
+def requested_constraints(text, data):
+    """Apply the buyer's stated grade and ceiling to the offer selection."""
+    data = data if isinstance(data, dict) else {}
+    text = text if isinstance(text, str) else ""
+    grades = {grade.upper() for grade in AGREED_GRADE.findall(text)}
+    grade = next(iter(grades)) if len(grades) == 1 else "conflict" if grades else None
+    if data.get("grade") in ("A", "B", "C"):
+        grade = data["grade"] if grade in {None, data["grade"]} else "conflict"
+    ceilings = [int(value.replace(",", "")) for value in BUDGET_CEILING.findall(text)]
+    if type(data.get("budget")) is int and data["budget"] >= 0:
+        ceilings.append(data["budget"])
+    return grade, min(ceilings, default=None)
 
 
 def _inventory(inventory, observed_at, now, sku):
@@ -133,7 +312,8 @@ def _inventory(inventory, observed_at, now, sku):
             continue
         unit, expiry, cost, price = (row.get(key) for key in ("unit", "expires_at", "cost", "list_price"))
         if (not isinstance(unit, str) or not unit or type(cost) is not int or type(price) is not int
-                or min(cost, price) <= 0 or expiry is not None and (type(expiry) not in (int, float) or not expiry > now)):
+                or min(cost, price) <= 0 or expiry is not None and (
+                    type(expiry) not in (int, float) or not now < expiry < 4_102_444_800)):
             continue
         rows[unit] = row
     return tuple(sorted(rows.values(), key=lambda row: (row.get("expires_at") is None, row.get("expires_at") or 0, row["unit"])))
@@ -153,11 +333,9 @@ def stock_price(row, campaign, retail):
     return row["list_price"], None, row["cost"]
 
 
-def prepare_offer(store, market, *, inventory, observed_at, now, session, sku, grade=None, budget=None):
-    if (not market.current(now) or not isinstance(session, str) or not 1 <= len(session) <= 240
-            or not isinstance(sku, str) or not sku.isalnum() or grade not in {None, "A", "B", "C"}):
-        return None
-    store.expire_unsigned(now)
+def sellable_prices(store, market, *, inventory, observed_at, now, sku, grade=None, budget=None):
+    if not market.current(now) or not isinstance(sku, str) or not sku.isalnum() or grade not in {None, "A", "B", "C"}:
+        return [], None
     rows = _inventory(inventory, observed_at, now, sku)
     reserved = set(store.reserved_units(tuple(row["unit"] for row in rows)))
     campaign = campaign_terms(store, market.epoch, [sku], now).get(sku)
@@ -165,10 +343,25 @@ def prepare_offer(store, market, *, inventory, observed_at, now, session, sku, g
     candidates = []
     for row in rows:
         price, promotion, cost = stock_price(row, campaign, retail)
+        if price is None and promotion == "retail" and type(budget) is int:
+            ceiling = retail.get(row["unit"], {}).get("at_market_ceiling")
+            high = min(row["list_price"], budget)
+            if type(ceiling) is int:
+                price = profitable_price(market, cost, max(1, ceiling + 1), high)
         if (price is not None and row["unit"] not in reserved and grade in {None, row["grade"]}
                 and market.net_sale(price) > cost
                 and (budget is None or type(budget) is int and price <= budget)):
             candidates.append((price, row, promotion, cost))
+    return candidates, campaign
+
+
+def prepare_offer(store, market, *, inventory, observed_at, now, session, sku, grade=None, budget=None,
+                  forum_thread=None):
+    if not isinstance(session, str) or not 1 <= len(session) <= 240:
+        return None
+    store.expire_unsigned(now)
+    candidates, campaign = sellable_prices(store, market, inventory=inventory, observed_at=observed_at, now=now,
+                                           sku=sku, grade=grade, budget=budget)
     if not candidates:
         return None
     price, first, promotion, _ = min(candidates, key=lambda candidate: candidate[0])
@@ -185,6 +378,8 @@ def prepare_offer(store, market, *, inventory, observed_at, now, session, sku, g
     if promotion == "retail":
         offer["retail_costs"] = {row["unit"]: cost for quoted, row, kind, cost in candidates
                                  if (quoted, kind, row["grade"]) == (price, promotion, first["grade"])}
+    if type(forum_thread) is int and forum_thread > 0:
+        offer["forum_thread"] = forum_thread
     key = sha256(json_text((market.epoch, now, offer)).encode("utf-8")).hexdigest()[:24]
     store.observe(market.epoch, "direct_offer", key, now, now, offer)
     return {"type": "shop_offer", "offer_id": key, "sku": sku, "name": first.get("name") or sku,

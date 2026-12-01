@@ -7,14 +7,18 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
+from types import SimpleNamespace
 
 from shop.negotiation_bridge import (
     checkout_claims, local_direct_accept, local_direct_market, local_direct_offer, local_stock_a2a,
     record_verified_settlement,
 )
 from shop.policy import Market
+from shop.opportunity import recent_unfilled_requests
+from shop.forum_outreach import record_forum_reply
 from shop.settlement import pending_sales, reconcile_stock_sales
 from shop.store import Store
+from shop.wholesale import WholesaleMarket
 
 
 class DirectCheckoutTests(unittest.TestCase):
@@ -34,6 +38,88 @@ class DirectCheckoutTests(unittest.TestCase):
     def offered(self, session):
         return local_direct_offer({"market": self.market, "inventory": self.stock, "observed_at": 100, "now": 100,
                                    "session": session, "sku": self.sku})["data"]
+
+    def test_authenticated_stock_can_be_quoted_when_wallet_balance_is_unknown(self):
+        stock = dict(self.stock, balance=None)
+        market = local_direct_market({"inventory": stock, "chain": {
+            "from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420}, "observed_at": 100})
+        result = local_direct_offer({"market": market, "inventory": stock, "observed_at": 100, "now": 100,
+                                     "session": "balance-outage", "sku": self.sku})
+        self.assertEqual(result["data"]["price"], 5700)
+
+    def test_forum_publication_links_first_contact_checkout_and_official_settlement(self):
+        record_forum_reply(self.store, post_id=83, thread=12, content=f"#12 {self.sku} 5,700 credits",
+                           posted_at=100, now=100)
+        record_forum_reply(self.store, post_id=83, thread=12, content=f"#12 {self.sku} 5,700 credits",
+                           posted_at=99, now=102)
+        request = {"args": {"task_id": "forum-task", "text": f"#12 {self.sku} 가격을 확인해 주세요."},
+                   "inventory": self.stock, "chain": {"from_round": 4, "market_fee_bps": 100,
+                                                       "network_fee_credits": 420},
+                   "observed_at": 101, "now": 101, "shop": "fixture", "shop_url": "https://fixture.invalid"}
+        sign = Mock(return_value="fixture-jwt")
+        found = local_stock_a2a(request, sign)["data"]
+        linked = self.store.observation("4", "direct_offer", found["offer_id"], 101)
+        self.assertEqual(linked["forum_thread"], 12)
+        self.assertEqual(len(self.store.memory("4", "forum_offer_contact", 101, 30)), 1)
+        result = local_direct_accept({
+            "market": self.market, "inventory": self.stock, "observed_at": 103, "now": 103,
+            "session": "forum-task", "shop": "fixture", "shop_url": "https://fixture.invalid",
+            "data": {"type": "accept_offer", "offer_id": found["offer_id"]},
+        }, sign)
+        self.assertEqual(result["data"]["checkout_jwt"], "fixture-jwt")
+        self.assertTrue(record_verified_settlement(epoch="4", session="forum-task",
+                                                   operation_id=sign.call_args.args[0]["task"],
+                                                   receipt="fixture-receipt", cash_delta=5433, confirmed_at=105))
+        buy = dict(request, args={"task_id": "other-task", "text": f"#12 {self.sku} 5,700 credits로 결제서를 보내주세요."})
+        self.assertEqual(local_stock_a2a(buy, sign)["data"], {"checkout_jwt": "fixture-jwt"})
+        stockout = dict(request, inventory={"round": 4, "units": []},
+                        args={"task_id": "out-of-stock", "text": f"#12 {self.sku} 가격을 확인해 주세요."})
+        self.assertNotIn("data", local_stock_a2a(stockout, sign))
+        self.assertEqual(len(self.store.memory("4", "forum_offer_contact", 101, 30)), 3)
+
+    def test_structured_a2a_stockout_is_visible_to_the_next_wholesale_plan(self):
+        sku = "Gab7c8b3d"
+        request = {"args": {"task_id": "household-case", "text": "유정란 20구 있는지 확인해 주세요.",
+                            "data": {"type": "purchase_request", "sku": sku,
+                                     "quantity": 1, "total_budget": 5000, "need_by": 180}},
+                   "inventory": self.stock, "chain": {"from_round": 4, "market_fee_bps": 100,
+                                                       "network_fee_credits": 420},
+                   "observed_at": 100, "now": 100, "shop": "fixture", "shop_url": "https://fixture.invalid"}
+        sign = Mock()
+        self.assertIn("기록했습니다", local_stock_a2a(request, sign)["reply"])
+        signal, = recent_unfilled_requests(self.store, "4", 101)
+        self.assertEqual((signal.sku, signal.units, signal.budget_per_unit), (sku, 1, 5000))
+        self.assertEqual(recent_unfilled_requests(self.store, "4", 180), ())
+        sign.assert_not_called()
+
+    def test_public_price_and_direct_offer_share_the_same_stock_and_budget_checks(self):
+        tool = WholesaleMarket(SimpleNamespace(market="https://fixture.invalid"))
+        chain = {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420}
+        with patch("shop.wholesale.time.time", return_value=100), patch.object(
+            tool, "request", return_value={"ok": True, "body": chain}
+        ), patch.object(tool, "inventory", return_value=self.stock):
+            public = tool.public_offer({"sku": self.sku, "grade": "B", "budget": 5700}, self.store)
+            self.assertEqual(public["action"], "quote_available")
+            self.assertEqual(self.store.memory("4", "direct_offer", 100, 60), [])
+            private = self.offered("household")
+            self.assertEqual((public["price"], public["grade"]), (private["price"], private["grade"]))
+            for params in ({"grade": "A"}, {"budget": 5699}):
+                self.assertEqual(tool.public_offer({"sku": self.sku, **params}, self.store)["action"], "no_matching_offer")
+
+    def test_explicit_buyer_budget_can_support_profitable_offer_above_market_ceiling(self):
+        supply = {"round": 4, "kind": "supply", "ts": 90, "data": {
+            "shop": "fixture", "sku": self.sku, "total": 6000, "storage": 0, "fees": 0,
+            "qty": 2, "units": ["u-0", "u-1"]}}
+        self.store.observe("4", "public_retail_evidence", "recent", 100, 100,
+                           {"shop": "fixture", "supply": [supply], "benchmarks": {self.sku: {"B": 3000}}})
+        packet = {"market": self.market, "inventory": self.stock, "observed_at": 100, "now": 100,
+                  "session": "household", "sku": self.sku, "grade": "B"}
+        self.assertTrue(local_direct_offer(packet)["defer"])
+        self.assertTrue(local_direct_offer(dict(packet, budget=3200))["defer"])
+        offer = local_direct_offer(dict(packet, budget=4000))["data"]
+        market = Market(**self.market)
+        self.assertLessEqual(market.net_sale(offer["price"] - 1), 3000)
+        self.assertGreater(market.net_sale(offer["price"]), 3000)
 
     def acceptance(self, session):
         offer = self.offered(session)
@@ -174,6 +260,63 @@ class DirectCheckoutTests(unittest.TestCase):
         self.assertEqual((response["data"]["type"], response["data"]["price"]), ("shop_offer", 5850))
         self.assertNotEqual(response["data"]["offer_id"], reply["data"]["offer_id"])
         sign.assert_not_called()
+
+    def test_buyer_confirmation_recovers_missing_history_for_the_original_task(self):
+        stock = {"round": 4, "units": [dict(row, name="보라티알 스파게티 500g x 3개") for row in self.stock["units"]]}
+        options = {"inventory": stock, "chain": {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420},
+                   "observed_at": 100, "now": 100, "shop": "fixture", "shop_url": "https://example.invalid"}
+        args = {"task_id": "original", "history": [], "text": "스파게티 있나요?"}
+        sign = Mock(return_value="jwt")
+        local_stock_a2a(dict(options, args=args), sign)
+        purchase = dict(args, text="네, 그 가격으로 스파게티 500g 3개 묶음 한 묶음 바로 결제할게요. checkout_jwt 보내주세요.")
+        wrong_task = local_stock_a2a(dict(options, now=110, args=dict(purchase, task_id="different")), sign)
+        self.assertNotIn("checkout_jwt", wrong_task.get("data", {}))
+        self.assertEqual(local_stock_a2a(dict(options, now=110, args=purchase), sign)["data"], {"checkout_jwt": "jwt"})
+        sign.assert_called_once()
+
+    def test_quoted_stock_respects_grade_budget_and_unit_specifications(self):
+        stock = {"round": 4, "units": [dict(row, name="보라티알 스파게티 500g x 3개") for row in self.stock["units"]]}
+        stock["units"][1]["grade"] = "A"
+        options = {"inventory": stock, "chain": {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420},
+                   "observed_at": 100, "now": 100, "shop": "fixture", "shop_url": "https://example.invalid"}
+        args = {"task_id": "fixture", "history": []}
+        sign = Mock()
+        no_budget = local_stock_a2a(dict(options, args=dict(args, text="A등급 스파게티 4,000 credits 이하 있나요?")), sign)
+        self.assertNotIn("data", no_budget)
+        offer = local_stock_a2a(dict(options, args=dict(args, text="A등급 스파게티 있나요?")), sign)
+        self.assertEqual((offer["data"]["grade"], offer["data"]["price"]), ("A", 5700))
+        wrong_pack = local_stock_a2a(dict(options, args=dict(args, text="스파게티 500g 6개 묶음 있나요?")), sign)
+        self.assertNotIn("data", wrong_pack)
+        sign.assert_not_called()
+
+    def test_unstocked_brand_not_substituted_and_only_matching_checkout_is_signed(self):
+        stock = {"round": 4, "units": [dict(row, name="아르벨라 스파게티 500g x 3개") for row in self.stock["units"]]}
+        options = {"inventory": stock, "chain": {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420},
+                   "observed_at": 100, "now": 100, "shop": "fixture", "shop_url": "https://example.invalid"}
+        request = {"task_id": "same", "history": []}
+        sign = Mock(return_value="jwt")
+        no_stock = local_stock_a2a(dict(options, args=dict(request, text="폰타나 스파게티 500g 3개 있나요?")), sign)
+        self.assertNotIn("data", no_stock)
+        wrong_brand = "5,700 credits에 폰타나 스파게티 한 묶음을 살게요. 결제서 보내주세요."
+        self.assertNotIn("data", local_stock_a2a(dict(options, args=dict(request, text=wrong_brand)), sign))
+        sign.assert_not_called()
+        good = "5,700 credits로 아르벨라 스파게티 한 묶음 결제서를 보내주세요."
+        result = local_stock_a2a(dict(options, args=dict(request, text=good)), sign)
+        self.assertEqual(result["data"], {"checkout_jwt": "jwt"})
+
+    def test_single_unit_retail_quote_remains_valid_when_the_price_snapshot_refreshes(self):
+        self.store.observe("4", "retail_prices", "before", 100, 100,
+                           {"u-0": {"sku": self.sku, "grade": "B", "price": 3550, "cost": 3080}})
+        proposal = local_direct_offer({"market": self.market, "inventory": self.stock, "observed_at": 100,
+                                       "now": 100, "session": "retail", "sku": self.sku})["data"]
+        self.assertEqual(proposal["price"], 3550)
+        self.store.observe("4", "retail_prices", "next", 105, 105, {})
+        packet = {"market": self.market, "inventory": self.stock, "observed_at": 108, "now": 108,
+                  "session": "retail", "shop": "fixture", "shop_url": "https://example.invalid",
+                  "data": {"type": "accept_offer", "offer_id": proposal["offer_id"]}}
+        sign = Mock(return_value="jwt")
+        self.assertEqual(local_direct_accept(packet, sign)["data"], {"checkout_jwt": "jwt"})
+        self.assertEqual(sign.call_args.args[0]["price"], 3550)
 
     def test_matches_only_the_verified_stock_settlement_and_never_counts_it_twice(self):
         packet = self.acceptance("session-1")

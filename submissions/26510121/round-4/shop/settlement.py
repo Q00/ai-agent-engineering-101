@@ -6,20 +6,28 @@ import json
 from math import isfinite
 
 
+def stored_stock_claims(operation, unit, token, shop):
+    """Check the stored checkout's claims against its local stock reservation."""
+    try:
+        _, body, _ = token.split(".")
+        checkout = json.loads(urlsafe_b64decode(body + "=" * (-len(body) % 4)))
+    except (AttributeError, TypeError, ValueError):
+        return None
+    if (not isinstance(checkout, dict) or checkout.get("shop") != shop
+            or checkout.get("task") != operation or checkout.get("unit") != unit
+            or checkout.get("currency") != "credits" or type(checkout.get("iat")) is not int
+            or type(checkout.get("price")) is not int or checkout["price"] <= 0
+            or not isinstance(checkout.get("item"), str) or not checkout["item"]
+            or not isinstance(checkout.get("shop_url"), str) or not checkout["shop_url"].startswith("https://")):
+        return None
+    return checkout
+
+
 def pending_sales(store, shop):
     sales = {}
     for operation, unit, token in store.pending_stock_checkouts():
-        try:
-            _, body, _ = token.split(".")
-            checkout = json.loads(urlsafe_b64decode(body + "=" * (-len(body) % 4)))
-        except (TypeError, ValueError):
-            continue
-        if (not isinstance(checkout, dict) or checkout.get("shop") != shop
-                or checkout.get("task") != operation or checkout.get("unit") != unit
-                or checkout.get("currency") != "credits" or type(checkout.get("iat")) is not int
-                or type(checkout.get("price")) is not int or checkout["price"] <= 0
-                or not isinstance(checkout.get("item"), str) or not checkout["item"]
-                or not isinstance(checkout.get("shop_url"), str) or not checkout["shop_url"].startswith("https://")):
+        checkout = stored_stock_claims(operation, unit, token, shop)
+        if checkout is None:
             continue
         digest = urlsafe_b64encode(sha256(token.encode()).digest()).rstrip(b"=").decode()
         sales[digest] = (operation, checkout)

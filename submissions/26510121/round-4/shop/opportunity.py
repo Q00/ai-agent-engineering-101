@@ -3,6 +3,7 @@
 from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass
 from hashlib import sha256
+import json
 from statistics import median_low
 
 
@@ -40,6 +41,18 @@ def unfilled_requests(store, epoch, sku, now):
     rows = store.memory(epoch, f"unfilled:{sku}", now, REQUEST_TTL, limit=20)
     signals = latest_by((InquirySignal(**row["body"]) for row in rows), lambda row: row.ref, epoch, now)
     return tuple(signal for signal in signals if signal.active and now < signal.valid_until)
+
+
+def recent_unfilled_requests(store, epoch, now):
+    """Read active requests from all SKU streams in one snapshot."""
+    with store.connection() as db:
+        rows = db.execute(
+            """SELECT body FROM observation WHERE epoch=? AND source GLOB 'unfilled:*'
+               AND observed_at BETWEEN ? AND ? AND recorded_at<=?""",
+            (epoch, now - REQUEST_TTL, now, now),
+        ).fetchall()
+    signals = latest_by((InquirySignal(**json.loads(raw)) for raw, in rows), lambda row: row.ref, epoch, now)
+    return tuple(row for row in signals if row.active and now < min(row.need_by, row.valid_until))
 
 
 @dataclass(frozen=True)

@@ -2,22 +2,25 @@
 
 from base64 import urlsafe_b64decode
 from dataclasses import asdict, fields, replace
+from datetime import datetime
 from hashlib import sha256
 import json
 from pathlib import Path
 import sqlite3
 
-from .aftercare import ReturnEvidence, claim_warranty_refund, record_goodwill_checkout, refund_campaign_ready, return_plan
+from .aftercare import ReturnEvidence, claim_warranty_refund, record_goodwill_checkout, refund_campaign_ready, return_plan, review_draft
 from .campaign import campaign_post, campaign_terms, clearance_price, eligible_campaign_units, record_campaign_price, register_campaign_batch
-from .competition import comparable_prices, current_retail_prices, verified_unit_costs
+from .competition import RETAIL_SNAPSHOT_SECONDS, comparable_prices, current_retail_prices, refresh_retail_prices, verified_unit_costs
 from .direct_checkout import (
-    MULTI_ITEM, accepted_offer_id, explicitly_buys_at_price, prepare_offer, prior_shop_offer, process_accepted_offer,
-    requested_stock_sku, stock_price,
+    MULTI_ITEM, SKU_PATTERN, accepted_offer_id, checkout_retry_requested, explicitly_buys_at_price, mentions_acceptance,
+    persisted_offer, prepare_offer, prior_shop_offer, process_accepted_offer, requested_constraints,
+    requested_stock_sku, retry_stock_checkout, stock_price,
 )
+from .forum_outreach import verified_forum_contact
 from .negotiation import Stock, Turn, negotiate
 from .opportunity import REQUEST_TTL, Shelf, public_opportunity_inputs, record_unfilled_request, shortlist, unfilled_requests
-from .policy import Item, Lot, Market, Supply
-from .presence import SHOPPING_QUESTION, PublicItem, availability_reply, current_items, demand_hints
+from .policy import Item, Lot, Market, Supply, normalize
+from .presence import GENERAL_STOCK, KST, SHOPPING_QUESTION, PublicItem, availability_reply, current_items, demand_hints
 from .social import linked_market_facts
 from .store import Conflict, Store, busy_error, json_text
 from .village import DemandWindow, choose_contextual_supply, public_context, record_window
@@ -333,16 +336,19 @@ def local_competitive_campaign(packet):
             and type(row.get("list_price")) is int and row["list_price"] > 0]
     names = {row["sku"]: row["name"] for row in rows}
     prices = {row["sku"]: row["list_price"] for row in rows}
+    store = prepare_store()
+    facts = packet.get("ledger")
+    shops = packet.get("shops")
+    supply = packet.get("supply_ledger", facts)
+    if 0 <= now - observed <= 15 and isinstance(facts, list) and isinstance(supply, list) and isinstance(shops, (dict, list)):
+        refresh_retail_prices(store, Market(**market_data), rows=rows, sales=facts, shops=shops,
+                              supply=supply, own_shop=shop, now=now)
     requested = packet.get("sku")
     if requested is not None:
         if not isinstance(requested, str) or requested not in names:
             return {"action": "sku_unavailable"}
         names = {requested: names[requested]}
-    store = prepare_store()
     active = campaign_terms(store, market_data["epoch"], names, now)
-    facts = packet.get("ledger")
-    shops = packet.get("shops")
-    supply = packet.get("supply_ledger", facts)
     posts = packet.get("posts")
     posts = [post for post in posts[:100] if isinstance(post, dict)] if isinstance(posts, list) else []
     wanted = demand_hints(posts, [Item(sku, (name,), "") for sku, name in names.items()], round_number=4, now=now) \
@@ -380,13 +386,14 @@ def local_competitive_campaign(packet):
                 deadline = eligible[0].get("expires_at") or float("inf")
                 margin = market.net_sale(price) - max(costs[row["unit"]] for row in eligible)
                 options.append(((-gap, deadline, -comparison["sample"], -margin, sku, grade),
-                                sku, market, comparison, costs, price, len(eligible)))
+                                sku, market, comparison, costs, price, len(eligible), margin))
         observations[sku] = {"comparables": comparisons, "costed_units": len(costs)}
     if not options:
         return {"action": "no_competitive_batch", "observations": observations}
-    _, sku, market, comparison, costs, price, units = min(options, key=lambda option: option[0])
+    _, sku, market, comparison, costs, price, units, margin = min(options, key=lambda option: option[0])
     grade, end = comparison["grade"], market.closes_at
     summary = {"sku": sku, "grade": grade, "price": price, "available": units, "valid_until": end,
+               "verified_min_unit_margin": margin,
                "comparison": comparison, "buyer_request_refs": [hint.post_id for hint in wanted if hint.sku == sku],
                "rival_notice_ids": [post["id"] for post in rival_posts if sku.casefold() in post["text"].casefold()][:5]}
     if packet.get("activate") is not True:
@@ -416,6 +423,18 @@ def local_campaign_availability(packet):
     return availability_reply(inventory, packet["text"], now, reserved_units=reserved, unit_prices=prices)
 
 
+def public_card_units(inventory, now):
+    """Match a public stock listing to the units the local checkout can reserve."""
+    if not isinstance(inventory, dict) or inventory.get("round") != 4 or not isinstance(inventory.get("units"), list):
+        raise ValueError("current Round 4 inventory units required")
+    rows = [u for u in inventory["units"] if isinstance(u, dict) and isinstance(u.get("unit"), str)
+            and isinstance(u.get("name"), str) and isinstance(u.get("sku"), str)
+            and u.get("grade") in ("A", "B", "C") and (u.get("expires_at") is None or
+            type(u["expires_at"]) in (int, float) and u["expires_at"] > now)]
+    reserved = set(prepare_store().reserved_units(tuple(u["unit"] for u in rows)))
+    return [u for u in rows if u["unit"] not in reserved]
+
+
 def local_public_prices(inventory, now):
     """Expose only current, unreserved units covered by the same registered checkout price."""
     if not isinstance(inventory, dict) or inventory.get("round") != 4 or not isinstance(inventory.get("units"), list):
@@ -425,7 +444,7 @@ def local_public_prices(inventory, now):
     store = prepare_store()
     live = campaign_terms(store, "4", {row["sku"] for row in units}, now)
     reserved = set(store.reserved_units(tuple(row["unit"] for row in units)))
-    visible = []
+    visible = {}
     for sku, term in live.items():
         comparison = term.get("comparison")
         if not comparison:
@@ -436,8 +455,34 @@ def local_public_prices(inventory, now):
                and row.get("grade") == grade and (row.get("expires_at") is None or
                    type(row["expires_at"]) in (int, float) and row["expires_at"] > now)
                for row in units):
-            visible.append({"sku": sku, "grade": grade, "price": term["price"], "valid_until": term["valid_until"]})
-    return sorted(visible, key=lambda offer: (offer["valid_until"], offer["sku"]))
+            visible[(sku, grade)] = {"sku": sku, "grade": grade, "price": term["price"],
+                                     "valid_until": term["valid_until"]}
+            if term["event_ref"].startswith("assortment:"):
+                visible[(sku, grade)]["retail"] = True
+    evidence = store.memory("4", "public_retail_evidence", now, RETAIL_SNAPSHOT_SECONDS, limit=1)
+    if evidence:
+        rules = evidence[0]["body"].get("chain")
+        market = local_direct_market({"inventory": inventory, "chain": rules, "observed_at": now})
+        if market:
+            market = Market(**market)
+            retail = current_retail_prices(store, "4", now, market=market, rows=units)
+            price_limit = min(now + 180, evidence[0]["observed_at"] + RETAIL_SNAPSHOT_SECONDS)
+            for row in units:
+                sku, unit, grade, expiry = row["sku"], row["unit"], row.get("grade"), row.get("expires_at")
+                key = (sku, grade)
+                if (unit in reserved or grade not in ("A", "B", "C") or key in visible and "retail" not in visible[key]
+                        or expiry is not None and (type(expiry) not in (int, float) or expiry <= now)):
+                    continue
+                terms = retail.get(unit)
+                if not terms or terms["sku"] != sku or terms["grade"] != grade or type(row.get("cost")) is not int:
+                    continue
+                price = terms["price"]
+                expiry = min(price_limit, int(expiry)) if expiry is not None else price_limit
+                if (type(price) is int and price > 0 and expiry > now and type(row.get("list_price")) is int
+                        and price < row["list_price"] and market.net_sale(price) > max(row["cost"], terms["cost"])
+                        and (key not in visible or price < visible[key]["price"])):
+                    visible[key] = {"sku": sku, "grade": grade, "price": price, "valid_until": expiry, "retail": True}
+    return sorted(visible.values(), key=lambda offer: (bool(offer.get("retail")), offer["valid_until"], offer["sku"]))
 
 
 def local_campaign_accept(packet):
@@ -483,7 +528,11 @@ def local_direct_market(packet):
             or type(stamp) is not int or stamp < 0):
         return None
     bps, network = chain.get("market_fee_bps"), chain.get("network_fee_credits")
-    cash = inventory.get("balance", 0)  # A projected sale inventory need not include wallet balances.
+    cash = inventory.get("balance")
+    if cash is None:
+        # The official inventory may still have certified stock during a wallet RPC outage.
+        # Selling and signing a checkout require no shop wallet spend.
+        cash = 0
     if (type(bps) is not int or not 0 <= bps <= 10_000 or type(network) is not int or network < 0 or network % 2
             or type(cash) is not int or cash < 0):
         return None
@@ -501,9 +550,14 @@ def local_direct_offer(packet):
     result = prepare_offer(prepare_store(), market, **data)
     if not result:
         return {"defer": True}
-    return {"reply": f"{result['name']} ({result['sku']}) {result['grade']}등급 한 묶음은 {result['price']:,} credits입니다. "
-                     "이 조건으로 구매하시려면 같은 대화에서 구매를 수락해 주세요.",
-            "data": result, "state": "input_required"}
+    return {"reply": _stock_offer_text(result), "data": result, "state": "input_required"}
+
+
+def _stock_offer_text(offer):
+    expiry = offer.get("expires_at")
+    expiry_note = f" 소비기한 {datetime.fromtimestamp(expiry, KST):%m-%d %H:%M KST}." if expiry else ""
+    return (f"{offer['name']} ({offer['sku']}) {offer['grade']}등급 한 묶음은 {offer['price']:,} credits입니다."
+            f"{expiry_note} 이 조건으로 구매하시면 ‘이 가격으로 결제서 보내주세요’라고 답해 주세요.")
 
 
 def local_direct_accept(packet, sign):
@@ -526,8 +580,7 @@ def local_direct_accept(packet, sign):
     decision = process_accepted_offer(prepare_store(), market, offer_id=offer_id, sign=sign,
                                       build_claims=checkout_claims, **data)
     if decision["action"] == "checkout_ready":
-        return {"reply": "수락하신 조건의 checkout을 발급했습니다. 이 checkout으로 결제를 진행해 주세요.",
-                "data": {"checkout_jwt": decision["checkout_jwt"]}, "state": "input_required"}
+        return _checkout_reply(decision["checkout_jwt"], data["shop"])
     if decision["action"] == "sold_out":
         return {"reply": "수락하신 조건의 재고가 방금 소진됐습니다. 다른 등급이나 상품을 확인해 드릴 수 있습니다.",
                 "state": "input_required"}
@@ -536,7 +589,85 @@ def local_direct_accept(packet, sign):
     return {"defer": True}
 
 
+def _checkout_reply(token, shop, *, reused=False):
+    step = json.dumps({"agent": shop}, ensure_ascii=False, separators=(",", ":"))
+    prefix = "기존 서명 결제서를 다시 첨부했습니다." if reused else "수락하신 조건으로 결제서를 발급했습니다."
+    return {"reply": f"{prefix} buy에 {step}만 전달하면 첨부된 원본을 자동으로 사용합니다.",
+            "data": {"checkout_jwt": token}, "state": "input_required", "checkout_reused": reused}
+
+
+def _retry_checkout_reply(packet, *, request, text, data, history):
+    decision = retry_stock_checkout(
+        prepare_store(), Market(**packet["market"]), inventory=packet["inventory"],
+        observed_at=packet["observed_at"], now=packet["now"], session=packet["session"],
+        shop=request["shop"], shop_url=request["shop_url"], text=text, data=data, history=history,
+    )
+    action = decision["action"]
+    if action == "checkout_reused":
+        result = _checkout_reply(decision["checkout_jwt"], request["shop"], reused=True)
+        result["reply"] = f"{decision['sku']} · {decision['price']:,} credits. " + result["reply"]
+        return result
+    messages = {
+        "trace_payment": "기존 송금의 거래 해시를 알려 주세요. 원래 결제서와 입금 상태를 함께 확인하겠습니다.",
+        "already_settled": "이 대화의 원래 주문은 이미 정산됐습니다.",
+        "confirm_payment_stage": "송금 전에 서명 오류가 난 경우 그 내용을 알려 주세요. 이미 송금하셨다면 거래 해시로 기존 결제를 확인하겠습니다.",
+        "terms_changed": "원래 결제서의 상품·등급·가격과 다른 조건이 확인됩니다. 이 대화에서 원래 조건을 먼저 확인해 주세요.",
+        "original_task_required": "기존 결제서를 받은 대화에서 다시 요청해 주세요. 송금하신 경우에는 원래 거래 해시를 알려 주세요.",
+        "reconcile": "기존 결제서의 재고와 정산 상태를 확인 중입니다. 결제하셨다면 거래 해시를 알려 주세요.",
+    }
+    return {"reply": messages[action], "state": "input_required"}
+
+
 def local_stock_a2a(request, sign):
+    """Keep text quotes out of the checkout artifact stream used by households."""
+    args = request["args"]
+    history = args.get("history")
+    native_text = (isinstance(history, list) and "data" in args and args["data"] is None
+                   and isinstance(args.get("context_id"), str) and bool(args["context_id"]))
+    result = _local_stock_a2a(request, sign)
+    data = result.get("data")
+    unpayable_quote = isinstance(data, dict) and data.get("type") == "shop_offer"
+    if native_text:
+        _audit_stock_turn(request, result, unpayable_quote)
+        if unpayable_quote:
+            return {key: value for key, value in result.items() if key != "data"}
+    return result
+
+
+def _audit_stock_turn(request, result, quoted):
+    args, now = request["args"], request["now"]
+    task, text = args.get("task_id"), args.get("text")
+    if not isinstance(task, str) or not task or not isinstance(text, str) or type(now) is not int:
+        return
+    data = result.get("data", {})
+    if isinstance(data, dict) and data.get("checkout_jwt"):
+        stage = "checkout_reused" if result.get("checkout_reused") else "checkout"
+    elif quoted:
+        stage = "quote"
+    else:
+        stage = "deferred" if result.get("defer") else "reply"
+    # Keep decision status only. Session, incoming text, signing material, and wallet data stay out of the record.
+    ref = sha256(json_text((task, now, text, stage)).encode("utf-8")).hexdigest()
+    try:
+        prepare_store().observe("4", "stock_turn", ref, now, now,
+                                {"stage": stage, "purchase_words": mentions_acceptance(text, None)})
+    except (OSError, sqlite3.OperationalError):
+        pass
+
+
+def save_unfilled_purchase(packet, data):
+    """Keep stated purchase terms after this conversation found no matching stock or price."""
+    if not isinstance(data, dict) or data.get("type") != "purchase_request":
+        return False
+    sku, quantity, budget, need_by = (data.get(key) for key in ("sku", "quantity", "total_budget", "need_by"))
+    if not isinstance(sku, str) or not SKU_PATTERN.fullmatch(sku):
+        return False
+    sku = "G" + sku[1:].lower()
+    return record_unfilled_request(prepare_store(), epoch="4", session=packet["session"], sku=sku,
+                                   units=quantity, total_budget=budget, need_by=need_by, now=packet["now"])
+
+
+def _local_stock_a2a(request, sign):
     """Route live stock requests and acceptance through one checked signing path."""
     args = request["args"]
     text, data = args.get("text"), args.get("data")
@@ -547,28 +678,69 @@ def local_stock_a2a(request, sign):
     session, history = args.get("task_id"), args.get("history")
     if not isinstance(session, str) or not session:
         return {"defer": True}
+    contact = None
+    if isinstance(text, str) and "#" in text:
+        try:
+            store = prepare_store()
+            contact = verified_forum_contact(store, text, request["now"])
+            if contact:
+                thread, contacted_sku = contact
+                ref = sha256(json_text((thread, session)).encode("utf-8")).hexdigest()
+                if store.observation("4", "forum_offer_contact", ref, request["now"]) is None:
+                    store.observe("4", "forum_offer_contact", ref, request["now"], request["now"],
+                                  {"thread": thread, "sku": contacted_sku})
+        except (Conflict, OSError, sqlite3.OperationalError):
+            pass
     inventory = request["inventory"]
     packet = {key: request[key] for key in ("inventory", "chain", "observed_at")}
     market = local_direct_market(packet)
     if market is None:
         return {"defer": True}
     packet.update(market=market, now=request["now"], session=session)
+    units = inventory.get("units")
+    if checkout_retry_requested(text):
+        return _retry_checkout_reply(packet, request=request, text=text, data=data, history=history)
+    if isinstance(text, str) and text.strip() in {"잘 받았어요", "잘 받았습니다", "잘 받았어요!", "잘 받았습니다!"}:
+        store = prepare_store()
+        receipt = store.settled_stock_receipt("4", session)
+        if receipt:
+            feedback = review_draft(store, epoch="4", receipt=receipt, now=request["now"], fulfilled=True)
+            return {"reply": feedback or "잘 받으셨다니 다행입니다. 감사합니다.", "state": "input_required"}
     prior = prior_shop_offer(history)
+    wants_checkout = mentions_acceptance(text, data)
+    if prior is None and wants_checkout and isinstance(history, list) and isinstance(units, list):
+        saved = persisted_offer(prepare_store(), session, request["now"], units)
+        last_reply = next((turn["you"] for turn in reversed(history)
+                           if isinstance(turn, dict) and "you" in turn), None)
+        if (saved and (not history or last_reply == _stock_offer_text(saved))
+                and accepted_offer_id(data, text, saved["offer_id"], saved)):
+            prior = saved
     prior_id = prior["offer_id"] if prior else None
     if (isinstance(data, dict) and data.get("type") == "accept_offer") or accepted_offer_id(None, text, prior_id, prior):
-        outcome = local_direct_accept(dict(packet, history=history, data=data, text=text,
+        outcome = local_direct_accept(dict(packet, prior_offer_id=prior_id, offer_terms=prior, data=data, text=text,
                                            shop=request["shop"], shop_url=request["shop_url"]), sign)
         if not outcome.get("defer"):
             return outcome
         if prior:
-            refreshed = local_direct_offer(dict(packet, sku=prior["sku"]))
+            refreshed = local_direct_offer(dict(packet, sku=prior["sku"], grade=prior.get("grade")))
             if not refreshed.get("defer"):
                 return refreshed
         return {"reply": "현재 결제 가능한 제안을 확인하지 못했습니다. 구매하실 상품명이나 SKU를 다시 알려 주세요.",
                 "state": "input_required"}
-    units = inventory.get("units")
     sku = requested_stock_sku(text, data, units) if isinstance(units, list) else None
     if sku is None:
+        if isinstance(units, list) and isinstance(data, dict) and not any(
+            isinstance(row, dict) and str(row.get("sku", "")).casefold() == str(data.get("sku", "")).casefold()
+            for row in units
+        ) and save_unfilled_purchase(packet, data):
+            return {"reply": "요청하신 상품의 조건을 기록했습니다. 현재 판매 가능한 재고와 가격은 확인되지 않았습니다.",
+                    "state": "input_required"}
+        if wants_checkout and isinstance(history, list):
+            return {"reply": "결제서를 드리려면 구매하실 상품명이나 SKU, 원하시는 등급과 동의하신 가격을 알려 주세요.",
+                    "state": "input_required"}
+        if isinstance(text, str) and SHOPPING_QUESTION.search(text) and GENERAL_STOCK.fullmatch(normalize(text)):
+            return local_campaign_availability({"inventory": inventory, "epoch": "4", "now": request["now"],
+                                                "text": text, "market": market})
         if (prior is None and isinstance(units, list) and isinstance(text, str)
                 and SHOPPING_QUESTION.search(text) and not MULTI_ITEM.search(text)
                 and not (isinstance(data, dict) and any(key in data for key in ("quantity", "qty")))):
@@ -576,8 +748,20 @@ def local_stock_a2a(request, sign):
                              "입고가 필요하시면 같은 대화에서 상품명 또는 SKU와 필요한 수량·총예산·시각을 알려 주세요.",
                     "state": "input_required"}
         return {"defer": True}
-    proposal = local_direct_offer(dict(packet, sku=sku))
+    grade, budget = requested_constraints(text, data)
+    if isinstance(data, dict) and data.get("type") == "purchase_request":
+        total, quantity = data.get("total_budget"), data.get("quantity")
+        if quantity == 1 and type(quantity) is int and type(total) is int and total > 0:
+            budget = min(budget, total) if budget is not None else total
+    if grade == "conflict":
+        return {"reply": "원하시는 등급 한 가지를 알려 주세요.", "state": "input_required"}
+    forum_thread = contact[0] if contact and contact[1].casefold() == sku.casefold() else None
+    proposal = local_direct_offer(dict(packet, sku=sku, grade=grade, budget=budget, forum_thread=forum_thread))
     offer = proposal.get("data")
+    if not offer and (grade is not None or budget is not None):
+        save_unfilled_purchase(packet, data)
+        return {"reply": "요청하신 등급과 예산에 맞는 판매 가능 재고를 확인하지 못했습니다.",
+                "state": "input_required"}
     if not offer:
         return {"reply": "이 상품은 지금 결제 가능한 가격을 확인하지 못했습니다. 다른 상품이나 등급을 확인해 드릴 수 있습니다.",
                 "state": "input_required"}

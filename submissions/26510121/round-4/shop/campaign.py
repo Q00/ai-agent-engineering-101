@@ -30,15 +30,17 @@ def clearance_price(market, *, now, valid_until, regular_price, landed_cost, sal
     return None
 
 
-def _campaign_price_allowed(price, regular, comparison):
+def _campaign_price_allowed(price, regular, comparison, *, assortment=False):
     if type(regular) is not int or not 0 < price < regular:
         return False
     if comparison is None:
         return (regular * 85 + 99) // 100 <= price
-    return (isinstance(comparison, dict) and comparison.get("grade") in ("A", "B", "C")
-            and type(comparison.get("lowest")) is int and price < comparison["lowest"]
-            and type(comparison.get("sample")) is int and comparison["sample"] >= 3
-            and type(comparison.get("sellers")) is int and comparison["sellers"] >= 2)
+    if (not isinstance(comparison, dict) or comparison.get("grade") not in ("A", "B", "C")
+            or type(comparison.get("sample")) is not int or comparison["sample"] < 3
+            or type(comparison.get("sellers")) is not int or comparison["sellers"] < 2):
+        return False
+    ceiling = comparison.get("median" if assortment else "lowest")
+    return type(ceiling) is int and (price <= ceiling if assortment else price < ceiling)
 
 
 def record_campaign_price(store, market, *, now, event_ref, sku, regular_price, price, landed_cost, valid_until,
@@ -47,7 +49,8 @@ def record_campaign_price(store, market, *, now, event_ref, sku, regular_price, 
     if (not market.current(now) or not isinstance(sku, str) or not sku.isalnum() or not event_ref
             or any(type(value) is not int for value in (regular_price, price, landed_cost, valid_until))
             or not now < valid_until <= min(now + 3600, market.closes_at)
-            or not 0 < landed_cost or not _campaign_price_allowed(price, regular_price, comparison)
+            or not 0 < landed_cost or not _campaign_price_allowed(
+                price, regular_price, comparison, assortment=isinstance(event_ref, str) and event_ref.startswith("assortment:"))
             or market.net_sale(price) <= landed_cost):
         return False
     term = {"event_ref": event_ref, "price": price, "valid_until": valid_until, "unit_ids": list(unit_ids)}

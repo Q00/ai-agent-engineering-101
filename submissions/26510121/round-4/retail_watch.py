@@ -8,6 +8,7 @@ import sqlite3
 import time
 
 from rank_watch import RUNTIME, get
+from shop.assortment import PUBLIC_TRADE_CACHE
 from shop.competition import comparable_prices, update_trade_evidence
 from shop.store import Store
 
@@ -34,6 +35,8 @@ def refresh(store, fetch, cache, shop):
     now = int(time.time())
     directory = fetch("/api/shops")
     listing = next(row for row in directory["shops"] if row["name"] == shop)
+    chain = fetch("/api/chain")
+    rules = {key: chain.get(key) for key in ("from_round", "market_fee_bps", "network_fee_credits")}
     cache = update_trade_evidence(fetch, cache, own_shop=shop, now=now, page_budget=160)
     arrived = int(time.time())
     on_hand = {sku for sku, count in listing["stock"].items() if type(count) is int and count > 0}
@@ -43,7 +46,7 @@ def refresh(store, fetch, cache, shop):
         if comparisons:
             benchmarks[sku] = {grade: row["median"] for grade, row in comparisons.items()}
     supply = [row for row in cache["supply"] if row["data"]["sku"] in on_hand]
-    evidence = {"shop": shop, "benchmarks": benchmarks, "supply": supply}
+    evidence = {"shop": shop, "benchmarks": benchmarks, "supply": supply, "chain": rules}
     store.observe("4", "public_retail_evidence", f"{shop}:{arrived}:{cache['cursor']}", arrived, arrived, evidence)
     print(json.dumps({"observed_at": arrived, "cursor": cache["cursor"], "benchmarks": benchmarks}), flush=True)
     return cache
@@ -60,6 +63,10 @@ def run(store, watch):
                 print("Round 4 is no longer active", flush=True)
                 return 0
             cache = refresh(store, get, cache, SHOP)
+            cached = PUBLIC_TRADE_CACHE.with_suffix(".tmp")
+            cached.write_text(json.dumps({"shop": SHOP, "observed_at": int(time.time()), "sales": cache["sales"]},
+                                         ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+            cached.replace(PUBLIC_TRADE_CACHE)
         except (OSError, ValueError, KeyError, StopIteration, sqlite3.OperationalError) as error:
             print(f"Retail benchmark refresh delayed ({type(error).__name__})", flush=True)
             if not watch:

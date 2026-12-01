@@ -1,8 +1,11 @@
 """Verify observed competitor prices and wholesale charges for sale selection."""
 
 from collections import defaultdict
+from hashlib import sha256
 import json
 from statistics import median_low
+
+from .store import json_text
 
 
 PRICE_LOOKBACK = 86_400
@@ -79,12 +82,26 @@ def comparable_prices(ledger, shops, own_shop, now, sku):
             continue
         seen.add(seq)
         grades[grade].append((amount, seller, seq))
-    return {grade: {"grade": grade, "lowest": min(row[0] for row in rows), "median": median_low(row[0] for row in rows), "sample": len(rows),
+    return {grade: {"grade": grade, "lowest": min(row[0] for row in rows),
+                    "median": median_low(row[0] for row in rows), "sample": len(rows),
                     "sellers": len({row[1] for row in rows}), "refs": sorted(row[2] for row in rows)}
             for grade, rows in grades.items() if len(rows) >= 3 and len({row[1] for row in rows}) >= 2}
 
 
 RETAIL_SNAPSHOT_SECONDS = 1800
+
+
+def profitable_price(market, cost, low, high):
+    """Find the least price in the range that covers verified costs and fees."""
+    if not 0 < low <= high or market.net_sale(high) <= cost:
+        return None
+    while low < high:
+        middle = (low + high) // 2
+        if market.net_sale(middle) > cost:
+            high = middle
+        else:
+            low = middle + 1
+    return low
 
 
 def market_retail_prices(market, rows, evidence, now):
@@ -105,18 +122,41 @@ def market_retail_prices(market, rows, evidence, now):
                 continue
             cost = costs[ident]
             ceiling = min(unit["list_price"] - 1, median)
-            price = None
-            if ceiling > 0 and market.net_sale(ceiling) > cost:
-                low, high = max(1, min(ceiling, median * 95 // 100)), ceiling
-                while low < high:
-                    middle = (low + high) // 2
-                    if market.net_sale(middle) > cost:
-                        high = middle
-                    else:
-                        low = middle + 1
-                price = low
-            prices[ident] = {"sku": sku, "grade": grade, "price": price, "cost": cost}
+            price = profitable_price(market, cost, max(1, min(ceiling, median * 95 // 100)), ceiling)
+            prices[ident] = {"sku": sku, "grade": grade, "price": price, "cost": cost,
+                             "at_market_ceiling": ceiling}
     return prices
+
+
+def refresh_retail_prices(store, market, *, rows, sales, shops, supply, own_shop, now):
+    """Record ordinary sale prices for units with paid cost and comparable demand."""
+    by_sku = defaultdict(list)
+    for row in rows:
+        by_sku[row["sku"]].append(row)
+    result = {}
+    for sku, units in by_sku.items():
+        comparisons = comparable_prices(sales, shops, own_shop, now, sku)
+        costs = verified_unit_costs(supply, units, shop=own_shop, sku=sku, now=now)
+        for unit in units:
+            ident = unit.get("unit")
+            basis = comparisons.get(unit.get("grade"))
+            if not isinstance(ident, str) or ident not in costs or basis is None:
+                continue
+            retail = min(unit["list_price"] - 1, basis["median"])
+            if retail <= 0 or market.net_sale(retail) <= costs[ident]:
+                continue
+            # Start below the observed low wherever feasible. Limit an increase to the median.
+            low = max(1, min(retail, basis["lowest"] - 1))
+            high = retail
+            while low < high:
+                mid = (low + high) // 2
+                if market.net_sale(mid) > costs[ident]:
+                    high = mid
+                else:
+                    low = mid + 1
+            result[ident] = {"sku": sku, "grade": unit["grade"], "price": low, "cost": costs[ident]}
+    ref = f"{now}:{sha256(json_text(result).encode('utf-8')).hexdigest()[:16]}"
+    store.observe(market.epoch, "retail_prices", ref, now, now, result)
 
 
 def current_retail_prices(store, epoch, now, *, market=None, rows=()):
@@ -135,7 +175,8 @@ def current_retail_prices(store, epoch, now, *, market=None, rows=()):
     if evidence:
         computed = market_retail_prices(market, rows, json.loads(evidence[0]), now)
         if now - evidence[1] > RETAIL_SNAPSHOT_SECONDS:
-            computed = {unit: dict(terms, price=None) for unit, terms in computed.items() if unit not in prices}
+            computed = {unit: dict(terms, price=None, at_market_ceiling=None)
+                        for unit, terms in computed.items() if unit not in prices}
         prices.update(computed)
     return prices
 

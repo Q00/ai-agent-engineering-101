@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from retail_watch import refresh
-from shop.negotiation_bridge import local_direct_accept, local_direct_offer
+from shop.negotiation_bridge import local_direct_accept, local_direct_offer, local_public_prices
 from shop.policy import Market
 from shop.store import Store
 
@@ -26,7 +26,9 @@ class RetailWatchTests(unittest.TestCase):
                 ledger.append({"seq": seq, "ts": 90, "round": 4, "kind": "supply",
                                "data": {"shop": "own", "sku": sku, "qty": 1, "total": unit["cost"],
                                         "units": [unit["unit"]], "storage": 30, "fees": 10}})
-            paths = {"/api/shops": directory, "/api/ledger?after=-1": ledger[-1:], "/api/ledger?after=0": ledger}
+            rules = {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420}
+            paths = {"/api/shops": directory, "/api/chain": rules,
+                     "/api/ledger?after=-1": ledger[-1:], "/api/ledger?after=0": ledger}
             with patch("retail_watch.time.time", return_value=100), patch("builtins.print"):
                 refresh(store, paths.__getitem__, {}, "own")
             market = asdict(Market("4", 100, 115, 300, 100, 210, 70000, 0, 0))
@@ -35,6 +37,8 @@ class RetailWatchTests(unittest.TestCase):
             with patch("shop.negotiation_bridge.prepare_store", return_value=store):
                 offer = local_direct_offer(packet)["data"]
                 self.assertEqual(offer["price"], 13385)
+                self.assertEqual(local_public_prices(packet["inventory"], 100),
+                                 [{"sku": sku, "grade": "B", "price": 13385, "valid_until": 280, "retail": True}])
                 self.assertEqual(local_direct_offer(dict(packet, budget=12000)), {"defer": True})
                 sign = Mock(return_value="fixture-jwt")
                 acceptance = {key: value for key, value in packet.items() if key != "sku"}
@@ -42,6 +46,7 @@ class RetailWatchTests(unittest.TestCase):
                                                   data={"type": "accept_offer", "offer_id": offer["offer_id"]}), sign)
                 self.assertEqual(result["data"]["checkout_jwt"], "fixture-jwt")
                 self.assertEqual((sign.call_args.args[0]["unit"], sign.call_args.args[0]["price"]), ("rice", 13385))
+                self.assertEqual(local_public_prices(packet["inventory"], 100), [])
                 late_market = dict(market, observed_at=2000, valid_until=2015, closes_at=2180)
                 self.assertEqual(local_direct_offer(dict(packet, market=late_market, now=2000, observed_at=2000,
                                                          inventory={"round": 4, "units": units[1:]})), {"defer": True})
