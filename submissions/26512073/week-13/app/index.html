@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Week 13 - Lamp practice</title>
+<style>
+body{font:17px/1.5 system-ui,sans-serif;background:#f1f5f8;color:#172f40;margin:0}main{max-width:820px;margin:40px auto;padding:0 20px}section{background:white;padding:24px;border-radius:14px;margin:18px 0}h1{margin-bottom:5px}h2{font-size:21px;margin-top:0}.label{font-weight:650;color:#386475}button{padding:12px 18px;border:0;border-radius:8px;background:#156a66;color:white;font:inherit;cursor:pointer;margin:6px 8px 6px 0}button:disabled{opacity:.4;cursor:default}textarea{box-sizing:border-box;width:100%;font:inherit;padding:12px;min-height:85px;border:1px solid #a4b7c4;border-radius:8px}.message{padding:10px 14px;border-left:3px solid #55958d;margin:10px 0;background:#f3f8f7}.message strong{display:block}pre{overflow:auto;background:#edf2f5;padding:12px;font-size:13px}#error{color:#9a2430;font-weight:600}.balances{display:flex;gap:20px;flex-wrap:wrap}small{color:#526571}code{overflow-wrap:anywhere}
+</style></head><body><main>
+<p class="label">SEOULTECH / WEEK 13 / MOCK PAYMENT LAB</p>
+<h1>Buy one lamp, step by step</h1>
+<p>This is a classroom practice page. The seller follows a fixed rule. No real money or live market stock moves.</p>
+<section><h2>1. Ask for the lamp</h2><p>Write your request as the buyer.</p>
+<textarea id="request" aria-label="Buyer request">I would like to buy one lamp. What is your price?</textarea>
+<button id="ask" onclick="act('ask')">Send request</button>
+<div id="messages" aria-live="polite"></div></section>
+<section><h2>2. Accept the exact offer</h2><p id="offer">One lamp costs 10,000 mock credits.</p>
+<button id="accept" onclick="act('accept')" disabled>Accept 10,000-credit offer</button>
+<p><small>Accepting records your agreement and seals the contract. It does not pay yet.</small></p></section>
+<section><h2>3. Pay with mock credits</h2><p>Your automatic limit is 15,000. Afford Shop is trusted.</p>
+<button id="pay" onclick="act('pay')" disabled>Pay mock 10,000</button>
+<div id="approval" hidden><p>This payment needs your confirmation.</p><button onclick="act('approve')">Approve payment</button><button onclick="act('decline')">Decline</button></div>
+<p>State: <strong id="state">Loading...</strong></p><div class="balances" id="balances"></div>
+<p id="result" aria-live="polite"></p><p id="error" role="alert"></p>
+<p><small>These numbers are changes from the starting balances. Their sum must be zero.</small></p></section>
+<section><h2>4. Request a full mock refund</h2><p>Return the 10,000 mock credits. The original payment stays in the record; three opposite entries are added.</p>
+<button id="refund" onclick="act('refund')" disabled>Request mock refund</button>
+<details><summary>View refund receipt</summary><pre id="refundReceipt">No refund yet.</pre></details></section>
+<section><h2>Your evidence</h2><p>Every action is appended to <code id="log"></code>.</p>
+<details><summary>View the sealed contract</summary><pre id="contract">Not agreed yet.</pre></details>
+<details><summary>View the settlement receipt</summary><pre id="receipt">Not paid yet.</pre></details>
+<p><small>The HMAC keys are public classroom fixtures, not real digital signatures. Use replay.py to independently check the saved record.</small></p></section>
+</main><script>
+let busy=false;
+function render(s){
+ document.querySelector('#state').textContent=s.state;
+ document.querySelector('#offer').textContent=`One ${s.scenario.item} costs ${s.scenario.total.toLocaleString()} mock credits.`;
+ const box=document.querySelector('#messages');box.replaceChildren();
+ for(const m of s.messages){const row=document.createElement('div');row.className='message';const who=document.createElement('strong');who.textContent=m.role==='buyer'?'You (buyer)':'Afford Shop (rule-based mock)';row.append(who,document.createTextNode(m.text));box.append(row);}
+ for(const [id,state] of [['ask','new'],['accept','offered'],['pay','agreed'],['refund','settled']])document.getElementById(id).disabled=busy||s.state!==state;
+ document.querySelector('#approval').hidden=s.state!=='awaiting_confirmation';
+ document.querySelectorAll('#approval button').forEach(b=>b.disabled=busy);
+ const balances=document.querySelector('#balances');balances.replaceChildren();
+ for(const [role,value] of Object.entries(s.balances)){const el=document.createElement('span');el.textContent=`${role}: ${value.toLocaleString()}`;balances.append(el);}
+ document.querySelector('#result').textContent=s.state==='refunded'?'Refund completed. All three balance changes are back to 0; the original payment is preserved.':s.state==='settled'?`Mock payment settled. Combined balance: ${s.balance_sum}. You can now request the refund.`:'';
+ document.querySelector('#log').textContent=s.log_file;
+ document.querySelector('#contract').textContent=s.contract?JSON.stringify(s.contract,null,2):'Not agreed yet.';
+ document.querySelector('#receipt').textContent=s.receipt?JSON.stringify(s.receipt,null,2):'Not paid yet.';
+ document.querySelector('#refundReceipt').textContent=s.refund_receipt?JSON.stringify(s.refund_receipt,null,2):'No refund yet.';
+}
+async function refresh(){const r=await fetch('/api/state');render(await r.json());}
+async function act(action){if(busy)return;busy=true;document.querySelector('#error').textContent='';document.querySelectorAll('button').forEach(b=>b.disabled=true);try{const r=await fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,text:document.querySelector('#request').value})});const data=await r.json();if(!r.ok)throw new Error(data.error);busy=false;render(data);}catch(e){busy=false;document.querySelector('#error').textContent=e.message;await refresh();}}
+refresh().catch(e=>document.querySelector('#error').textContent=e.message);
+</script></body></html>
