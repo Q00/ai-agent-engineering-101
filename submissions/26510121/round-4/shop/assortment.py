@@ -335,6 +335,12 @@ def fill_open_window(candidates, store, *, shop, window, quote, pay, inventory, 
     """Use the forged tool's verified I/O to execute one bounded restock pass."""
     now = int(time.time())
     start = window()
+    # A call that lands up to EARLY_CALL_SECONDS before the window opens waits for it instead of losing the window.
+    for _ in range(EARLY_CALL_SECONDS // 2):
+        if _open(start, now, opens=expected_open) or not _about_to_open(start, now):
+            break
+        time.sleep(2)
+        now, start = int(time.time()), window()
     if not _open(start, now, opens=expected_open):
         return {"action": "closed"}
     pending = store.pending_supply_operation("4", shop)
@@ -417,6 +423,16 @@ def fill_open_window(candidates, store, *, shop, window, quote, pay, inventory, 
         store.finish_work("4", "restock", slot, lease, int(time.time()))
         return {"action": interrupted, "arrivals": arrivals, "checked": checked}
     return {"action": "checked", "arrivals": arrivals, "checked": checked, "committed": committed}
+
+
+EARLY_CALL_SECONDS = 20
+
+
+def _about_to_open(window, now):
+    if not isinstance(window, dict) or window.get("round") != 4 or window.get("open"):
+        return False
+    start = window.get("opens_at")
+    return type(start) is int and 0 < start - now <= EARLY_CALL_SECONDS
 
 
 def _open(window, now, *, opens=None):
