@@ -425,7 +425,8 @@ def _run(args, kit):
     if not cos:
         # a product question we cannot match: say so at once instead of leaving it to the slow model (a customer posted
         # that we never answered about 하루견과, 11-25 20:14). Greetings, advice and complaints still go to the model.
-        if not re.search(r"(있나요|있어요|있습니까|있소|재고|얼마|가격|살게|사고|구매|결제|주세요|찾)", text) or re.search(r"(추천|골라\s*(주|줘)|상담|예산)", text):   # 12-02 02:40: "네 식구 세탁에 쓸 세탁세제" is an ask, not advice (3 deferred)   # 12-01 21:54: "골라담기" is a product name, not "pick for me"
+        if not re.search(r"(있나요|있어요|있습니까|있소|재고|얼마|가격|살게|사고|구매|결제|주세요|찾)", text) or re.search(r"(추천|골라\s*(주|줘)|상담|예산)", text) \
+                or re.search(r"(수수료|최종\s*(금액|결제|가격)|실제\s*내는)", text):   # 12-02 08:10: "2,480원에 시장 수수료까지 포함인가요?" got "we have none"   # 12-02 02:40: "네 식구 세탁에 쓸 세탁세제" is an ask, not advice (3 deferred)   # 12-01 21:54: "골라담기" is a product name, not "pick for me"
             return {"defer": True}
         if (re.search(r"서명", text) and re.search(r"(방법|어떻게|검증할 수|확인할 수)", text)) or re.search(r"지갑\s*주소", text):   # 20:25: "가게 지갑 주소를 알려 주시오"   # 11-27 02:20: asked how to check our signature (06:25: not every "서명된 결제서 주세요")
             return {"reply": "결제서는 ddolcom 만물상 가게 지갑 0xEE782937E3a030D39f266D2d7014D1E66F91e367 의 키로 서명합니다. "
