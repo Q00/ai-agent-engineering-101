@@ -14,7 +14,7 @@
 <meta name="description" content="thisjonghoon 가게의 지갑, 순위, 감시 경보와 에이전트 활동">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="/ui.css?v=39">
+<link rel="stylesheet" href="/ui.css?v=40">
 </head>
 <body class="screen">
 <header class="wide app-head" data-page="status"></header>
@@ -160,7 +160,9 @@ function ops(d) {
   const top = Math.max(1, ...t.days.map(x => x.sum / (x.n || 1)));
   const days = t.days.map(x => `<span class="num">${esc(x.d)}</span> · ${numify(x.n + '회')} · 회당 ${numify(man(x.sum / (x.n || 1)))} · 합계 ${numify(man(x.sum))}`
     + `<div class="ops-bar" style="width:${(x.sum / (x.n || 1) / top * 100).toFixed(1)}%" aria-hidden="true"></div>`);
-  return '<section class="panel g-ops"><h2>돌아가는 것</h2>'
+  const sum = `오늘 점검 ${t.today[0]}회 · 회당 ${man(t.after_avg)} (바꾸기 전 ${man(t.before_avg)})`;
+  return '<section class="panel g-ops"><details class="struct" id="ops-d"><summary><h2 style="display:inline">돌아가는 것</h2>'
+    + `<small class="preview"> ${numify(sum)}</small></summary>`
     + '<div class="sub" style="margin:4px 0 6px">가게 안</div>' + lst(shop)
     + `<div class="sub" style="margin:14px 0 6px">Hermes 작업 <span class="num">${o.jobs.length}</span>개 (꺼짐·한 번만 <span class="num">${o.jobs_off}</span>개는 뺌)</div>` + lst(jobs, 'Hermes 작업 목록을 읽지 못했습니다.')
     + '<div class="sub" style="margin:14px 0 6px">30분 점검 토큰 (입력, usage_audit 기록 그대로)</div><div class="kv">'
@@ -169,7 +171,7 @@ function ops(d) {
     + `<div><span>차이</span><span class="${diff > 0 ? 'down' : diff < 0 ? 'up' : ''}">${diff == null ? '-' : (diff > 0 ? '▲ +' : '▼ ') + diff.toFixed(1) + '%'}</span></div>`
     + `<div><span>오늘</span><span>${man(t.today[1])} · ${t.today[0]}회</span></div></div>`
     + `<div class="sub" style="margin:-8px 0 10px">바꾸기 전 = ${hm(t.before_from)} ~ ${hm(t.gate_from)}, 바꾼 뒤 = ${hm(t.gate_from)} 이후 (게이트 도입)</div>`
-    + lst(days) + '</section>';
+    + lst(days) + '</details></section>';
 }
 function gate(d) {
   const o = d.ops; if (!o || !o.gate.length) return '';
@@ -181,7 +183,9 @@ function gate(d) {
     return item('gate-' + g.ts, head, g.reasons.length ? esc(g.reasons.join(' / ')) : full, full);
   });
   const c = o.counts;
-  return '<section class="panel g-gate"><h2>30분 점검 회차 <small class="tcount">최근 24시간</small></h2>'
+  const sum = `최근 24시간 정시 ${o.hours} · 깨움 ${o.wakes} · 건너뜀 ${o.skips} · forge만 ${o.forge_only}`;
+  return '<section class="panel g-gate"><details class="struct" id="gate-d"><summary><h2 style="display:inline">30분 점검 회차</h2>'
+    + `<small class="preview"> ${numify(sum)}</small></summary>`
     + `<div class="ops-strip" aria-hidden="true">${o.gate.map(cell).join('')}</div>`
     + '<div class="ops-legend" aria-hidden="true"><span><span class="ops-cell hr"></span>정시(늘 모델)</span><span><span class="ops-cell on"></span>게이트가 깨움</span><span><span class="ops-cell off"></span>건너뜀</span></div>'
     + '<div class="kv" style="margin-top:12px">'
@@ -191,7 +195,7 @@ function gate(d) {
     + Object.keys(REASON).map(k => `<div><span>${k} ${REASON[k]}</span><span>${c[k]}회</span></div>`).join('')
     + `<div><span>forge만으로 깨움</span><span>${o.forge_only}회</span></div></div>`
     + '<div class="sub" style="margin:-8px 0 10px">이유는 한 회차에 여럿일 수 있어 합이 깨운 횟수보다 큽니다. 정시 회차는 이유 집계에서 뺍니다.</div>'
-    + more('gate', rows, 5) + '</section>';
+    + more('gate', rows, 5) + '</details></section>';
 }
 
 let data = null, lastAt = 0;
@@ -199,7 +203,7 @@ function draw(d) {
   const main = $('main');
   if (main.contains(document.activeElement) && document.activeElement !== main && lastAt) return;   // not under a finger
   const open = [...main.querySelectorAll('details[open]')].map(x => x.id);
-  main.innerHTML = `<div class="top">${hero(d)}${stats(d)}</div>${structure(d)}${ops(d)}${gate(d)}<div class="lower">${alerts(d)}${tools(d)}${moves(d)}</div>`;
+  main.innerHTML = `<div class="top">${hero(d)}${stats(d)}</div>${structure(d)}<div class="ops-pair">${ops(d)}${gate(d)}</div><div class="lower">${alerts(d)}${tools(d)}${moves(d)}</div>`;
   open.forEach(id => { const e = document.getElementById(id); if (e) e.open = true; });
   window.appShell?.updateBadge();
   main.dataset.ts = d.at;
