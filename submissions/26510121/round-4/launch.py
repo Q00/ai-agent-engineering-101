@@ -18,7 +18,7 @@ from urllib.request import urlopen
 ROOT = Path(__file__).resolve().parent
 REPO = ROOT.parents[2]
 REPO_KIT = REPO / "scripts" / "round4" / "agent_kit.py"
-KIT_COMMIT = "48195af332f3a4d35cc8b43782b993483a627bb0"
+KIT_COMMIT = "df59456e8118a487206057af6fe5e1e8499ffa0e"
 CACHE_KIT = ROOT / ".runtime" / KIT_COMMIT / "agent_kit.py"
 KIT_FILES = ("agent_kit.py", "forge_runner.py", "maroo.py", "market_kit.py", "miniapp.py")
 MARKET = "https://market.ourolabs.ai"
@@ -101,7 +101,7 @@ def preflight(kit, public_url=None, app_tunnel=False):
     base = (os.environ.get("AGENT_LLM_BASE") or config.get("base") or "").rstrip("/")
     if base in ("market", f"{MARKET}/llm/v1"):
         if kit.is_file() and "/llm/v1" not in kit.read_text(encoding="utf-8"):
-            problems.append("market model desk requires the official v5.1 kit; use --prepare-kit")
+            problems.append("market model desk requires the official v5.2 kit; use --prepare-kit")
     else:
         model = (os.environ.get("AGENT_LLM_MODEL") or config.get("model") or "").strip()
         if not model or model.startswith("<"):

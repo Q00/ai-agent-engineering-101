@@ -1,10 +1,10 @@
 # Round 4 Shop
 
-공식 Kit v5.1을 통해 Shop 한 개를 실행한다. 상점 이름의 기본값은 `26510121-shop`이며 `--name`으로 지정할 수 있다. 수업 모델 데스크를 기본 모델로 사용한다. [공식 v5.1 변경](https://github.com/Q00/ai-agent-engineering-101/commit/48195af332f3a4d35cc8b43782b993483a627bb0)
+공식 Kit v5.2를 통해 Shop 한 개를 실행한다. 상점 이름의 기본값은 `26510121-shop`이며 `--name`으로 지정할 수 있다. 수업 모델 데스크를 기본 모델로 사용한다. [공식 v5.2 변경](https://github.com/Q00/ai-agent-engineering-101/commit/df59456e8118a487206057af6fe5e1e8499ffa0e)
 
 ## 실행 전 확인
 
-저장소 루트에서 PowerShell로 실행한다. 첫 두 줄은 이 PC에 이미 준비된 가상환경에서 생략할 수 있다. 공식 v5.1이 현재 브랜치에 없으면 `--prepare-kit`이 이미 받아 둔 공식 커밋에서 필요한 파일을 무시 경로인 `.runtime/`으로 복사한다. 커밋이 없을 때 `git fetch upstream main`을 실행한다.
+저장소 루트에서 PowerShell로 실행한다. 첫 두 줄은 이 PC에 이미 준비된 가상환경에서 생략할 수 있다. 공식 v5.2가 현재 브랜치에 없으면 `--prepare-kit`이 이미 받아 둔 공식 커밋에서 필요한 파일을 무시 경로인 `.runtime/`으로 복사한다. 커밋이 없을 때 `git fetch upstream main`을 실행한다.
 
 ```powershell
 python -m venv submissions/26510121/round-4/.venv
