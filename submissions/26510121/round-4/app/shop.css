@@ -36,9 +36,11 @@ button:disabled { opacity: .58; cursor: wait; }
 :focus-visible { outline: 2px solid #1f644e; outline-offset: 2px; }
 #feedback { min-height: 1.6em; margin-top: 5px; }
 .status-panel { margin-bottom: 20px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
-#shop-status { grid-template-columns: 1fr auto; gap: 3px 12px; margin: 9px 0; font-size: .875rem; }
-#shop-status:not([hidden]) { display: grid; }
-#shop-status dd { margin: 0; font-variant-numeric: tabular-nums; }
+#shop-status, #objective-metrics { grid-template-columns: 1fr auto; gap: 3px 12px; margin: 9px 0; font-size: .875rem; }
+#shop-status:not([hidden]), #objective-metrics:not([hidden]) { display: grid; }
+#shop-status dd, #objective-metrics dd { margin: 0; font-variant-numeric: tabular-nums; }
+#objective-metrics dd { max-width: 19ch; overflow-wrap: anywhere; }
+#objective-alert { font-weight: 650; }
 #refresh-status { margin-top: 8px; }
 #moves, #tools { padding-left: 20px; margin: 0 0 14px; font-size: .875rem; max-height: 290px; overflow-y: auto; }
 #moves li, #tools li { margin-bottom: 7px; }

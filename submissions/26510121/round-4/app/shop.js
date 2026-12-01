@@ -47,6 +47,45 @@ function textNode(tag, text, className) {
   return node;
 }
 
+function renderObjective(data) {
+  if (data?.type !== "objective_status_v1" || !Number.isSafeInteger(data.observed_at)) return;
+  const percent = (number) => typeof number === "number" && Number.isFinite(number)
+    ? `${(100 * number).toFixed(1)}%` : "표본 수집 중";
+  const termNames = { cash: "Cash", book: "Book", stock_cost: "재고 원가", receipts: "순수취액",
+    sales_4h: "4시간 판매", sales_6h: "6시간 판매", sales_8h: "8시간 판매", sales_12h: "12시간 판매",
+    "-expiry_share": "폐기 부담", "-storage": "보관비 부담" };
+  const stale = Date.now() - data.observed_at * 1000 > 12 * 60 * 1000;
+  const timestamp = new Date(data.observed_at * 1000).toLocaleString("ko-KR");
+  const weights = Object.entries(data.weights ?? {}).filter(([, weight]) => weight >= 0.001)
+    .map(([key, value]) => `${termNames[key] ?? key} ${percent(value)}`).join(" · ");
+  const list = byId("objective-metrics");
+  byId("objective-summary").textContent = (stale ? "업데이트 지연 · " : "최근 확인 ") + timestamp;
+  const rows = [["최신 순위 일치", percent(data.instant?.rate)],
+    ["새 순위표 검증", `${percent(data.validated?.rate)} (${data.checks ?? 0}개)`],
+    ["실제 순위 역전", `${data.flips?.right ?? 0}/${data.flips?.pairs ?? 0}쌍`],
+    ["다음 예측 가중치", weights]];
+  renderChanged(list, rows, () => list.replaceChildren(...rows.flatMap(([label, value]) =>
+    [textNode("dt", label), textNode("dd", value || "표본 수집 중")])));
+  list.hidden = false;
+  const alert = byId("objective-alert");
+  alert.hidden = !data.alert;
+  if (data.alert) {
+    renderChanged(alert, data.alert.id, () => {
+      const when = new Date(data.alert.at * 1000).toLocaleString("ko-KR");
+      alert.textContent = `검증 기준 도달 · ${percent(data.alert.rate)} · ${when}`;
+    });
+  }
+}
+
+async function refreshObjective() {
+  try {
+    const response = await fetch("/objective-status.json", { cache: "no-store" });
+    if (response.ok) renderObjective(await response.json());
+  } catch {
+    // Keep the last good sample on screen during a temporary fetch failure.
+  }
+}
+
 function renderChat(messages) {
   const rows = messages.slice(-100);
   renderChanged(chat, rows, () => {
@@ -97,6 +136,8 @@ function renderConsent(calls) {
 }
 
 if (window.miniapp) {
+  void refreshObjective();
+  setInterval(refreshObjective, 30000);
   miniapp.onState((state) => {
     lastStateAt = Date.now();
     connection.textContent = "연결됨";

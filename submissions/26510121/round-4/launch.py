@@ -119,6 +119,7 @@ def main():
     parser.add_argument("--run", action="store_true", help="launch and join the live Round 4 market")
     parser.add_argument("--prepare-kit", action="store_true", help="cache the official pinned Kit from local Git")
     parser.add_argument("--check-market", action="store_true", help="read public Round 4 market status")
+    parser.add_argument("--check-tools", action="store_true", help="check registered tool contracts without a wallet or market call")
     parser.add_argument("--wait-for-open", action="store_true", help="wait for public Round 4 availability before joining")
     parser.add_argument("--name", default="26510121-shop")
     parser.add_argument("--app-port", type=int, default=8800)
@@ -137,8 +138,10 @@ def main():
     if args.check_market:
         available, _, reason = check_market()
         print(f"[market] {reason}")
-        if not args.run:
-            return 0 if available else 1
+        if not available and not args.run:
+            return 1
+        if not args.run and not args.check_tools and not args.prepare_kit:
+            return 0
     kit = kit_path()
     if args.prepare_kit:
         try:
@@ -147,6 +150,16 @@ def main():
             print(f"[preflight] official kit commit {KIT_COMMIT} is unavailable or could not be copied")
             return 1
         print(f"[preflight] cached official kit commit {KIT_COMMIT}")
+        if not args.run and not args.check_tools:
+            return 0
+    if args.check_tools:
+        from shop.tool_contracts import inspect_tools
+        sys.path.insert(0, str(kit.parent))
+        from forge_runner import parse_permission
+        reports = inspect_tools(ROOT, parse_permission)
+        print(json.dumps(reports, ensure_ascii=True, indent=2))
+        if any(reports.values()):
+            return 1
         if not args.run:
             return 0
     issues = preflight(kit, args.public_url, args.app_tunnel)

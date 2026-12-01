@@ -139,17 +139,24 @@ class KitTests(unittest.TestCase):
         key = Wallet.generate()
         shop = "fixture"
         url = "https://example.invalid"
-        unit = {"unit": "unit-fixture", "sku": "G3314c8d9", "name": "아라비아따 스파게티", "grade": "B",
+        unit = {"unit": "unit-fixture", "sku": "G3314c8d9", "name": "보라티알 아르벨라 스파게티 500g x 3개", "grade": "B",
                 "list_price": 5700, "cost": 3000, "expires_at": 1000, "cert": {"unit": "unit-fixture"}}
         toolbox = stub_toolbox()
         toolbox.handler = lambda _kind: "fixture"
         packet = {"inventory": {"round": 4, "units": [unit]},
                   "chain": {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420}, "shop": shop, "shop_url": url}
+        issued = []
 
         def route(_tool, args):
-            now = 125 if args["history"] else 100
+            now = 400 if "재발급" in args["text"] or "다시 발급" in args["text"] else 125 if args["history"] else 100
+
+            def sign(claims):
+                token = jwt_sign(key, claims)
+                issued.append(token)
+                return token
+
             return {"ok": True, "result": local_stock_a2a(
-                dict(packet, args=args, now=now, observed_at=now), lambda claims: jwt_sign(key, claims),
+                dict(packet, args=args, now=now, observed_at=now), sign,
             )}
 
         def send(client, text, message_id, task_id=None):
@@ -171,21 +178,43 @@ class KitTests(unittest.TestCase):
             store.initialize()
             api = agent_kit.agent_app(root, shop, mind, toolbox, [url])
             with patch("shop.negotiation_bridge.prepare_store", return_value=store), TestClient(api) as client:
-                quote = send(client, "스파게티 있나요?", "enter")
-                checkout = send(client, "네, 5,700 credits에 스파게티 한 묶음 구매할게요. checkout_jwt를 보내 주세요.",
-                                "accept", quote["id"])
+                quote = send(client, "게시판에 올리신 아르벨라 스파게티 500g 3개 할인 상품, 지금 실제 재고와 소비기한이 어떻게 되나요? 등급과 가격도 확인 부탁드려요. 간편식 재고도 있으면 함께 알려주세요.", "enter")
+                for index in range(2):
+                    quote = send(client, "아르벨라 스파게티 가격과 남은 소비기한 알려 주세요.", f"quote-{index}", quote["id"])
+                    self.assertFalse(quote.get("artifacts"))
+                checkout = send(client, "네, 이 가격으로 결제서 보내주세요.", "accept", quote["id"])
+                same = "상품은 아르벨라 스파게티 500g x 3개, SKU G3314c8d9이고 B등급, 5,700원 조건에 동의합니다."
+                reported = ("결제 시 가게 지갑 서명이 맞지 않아 결제가 거부됐어요. "
+                            "같은 상품과 5,700원 조건으로 유효하게 서명된 결제서를 다시 발급해 주실 수 있나요?")
+                resent = send(client, reported, "reported-signature", quote["id"])
+                requested = send(client, same + " 이 조건으로 서명된 결제서를 다시 발급해 주세요.",
+                                 "exact-reissue", quote["id"])
+                changed = send(client, same.replace("5,700원", "4,500원") +
+                               " 이 조건으로 결제서를 다시 발급해 주세요.", "changed-price", quote["id"])
+                paid = send(client, "이미 송금했어요. 결제서를 재발급해 주세요.", "might-have-paid", quote["id"])
+                foreign = send(client, reported, "different-task")
             self.assertEqual(mind.events, [])
             parts = [p["data"] for a in checkout.get("artifacts", []) for p in a.get("parts", []) if "data" in p]
             tokens = [part["checkout_jwt"] for part in parts if "checkout_jwt" in part]
             self.assertEqual(len(tokens), 1)
             token = tokens[0]
             self.assertIn({"checkout_jwt": token}, parts[:3])
+            self.assertEqual(issued, [token])
+            for retry in (resent, requested):
+                pieces = [p["data"] for a in retry["artifacts"] for p in a["parts"] if "data" in p]
+                self.assertTrue(pieces)
+                self.assertEqual(pieces[-1], {"checkout_jwt": token})
+                text = retry["status"]["message"]["parts"][0]["text"]
+                self.assertIn('{"agent":"fixture"}', text)
+            self.assertIn("다른 조건", changed["status"]["message"]["parts"][0]["text"])
+            self.assertIn("거래 해시", paid["status"]["message"]["parts"][0]["text"])
+            self.assertFalse(foreign.get("artifacts"))
             claims = jwt_payload(token, key.address)
             self.assertIsNotNone(claims)
             self.assertEqual((claims["item"], claims["unit"], claims["claim"], claims["price"]),
                              (unit["sku"], unit["unit"], "B", 5700))
             self.assertEqual(claims["cert"], unit["cert"])
-            receipt = {"round": 4, "kind": "settle", "seq": 4, "ts": 145, "data": {
+            receipt = {"round": 4, "kind": "settle", "seq": 4, "ts": 450, "data": {
                 "checkout_hash": b64url(sha256(token.encode()).digest()), "shop": url,
                 "amount": claims["price"], "sku": unit["sku"], "unit": unit["unit"], "shop_fee": 267,
             }}
