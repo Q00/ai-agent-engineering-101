@@ -54,6 +54,10 @@ def save(cfg, tasks):
 # tool or code work: reaches the agent with its full text in the heavy work slot (ops/watch.py check_tasks), not in the
 # routine reminders, where ROUTINE_SCOPE makes the agent refuse it (11-26 18:23-21:23: 14 of its 23 replies were refusals)
 TOOL_RE = re.compile(r"도구|tools/|restock|a2a_|forge|logic\.py|코드|handler|shop_a2a")
+# 12-01: with the heavy model off (params.escalation.heavy_off, owner 11-28) no work slot ever opens, so a tool task was told
+# once and then starved (#443 sat 165 min while the agent cycled pulse/restock/sleep). The owner's tool tasks are then told
+# again by follow(): the oldest one, full text, every TOOL_RETELL seconds, never just before or during a restock window.
+TOOL_RETELL, TOOL_MAX_TELLS = 1200, 8
 
 
 def add(cfg, text, check="manual", args=None, by="operator", tell=None):
@@ -335,6 +339,8 @@ def follow(cfg, ws, tell, escalate=None, alert=None, now=None):
     soon = None
     due = []
     out = {"closed": [], "retold": [], "escalated": [], "expired": []}
+    heavy_off = bool(((S.read_json(OPS / "params.json", {}) or {}).get("escalation") or {}).get("heavy_off"))
+    tool_due = []
     for t in tasks:
         if t["status"] != "open":
             continue
@@ -352,6 +358,16 @@ def follow(cfg, ws, tell, escalate=None, alert=None, now=None):
             out["expired"].append(t["id"])
             if alert:
                 alert(f"task:{t['id']}", "warn", f"과제 #{t['id']} 24시간 안에 확인 안 됨: {t['text'][:80]}")
+            continue
+        if heavy_off and t["check"] != "manual" and TOOL_RE.search(str(t.get("text") or "")) and str(t.get("text") or "").startswith("[사장"):
+            if t["tells"] >= TOOL_MAX_TELLS:
+                if not t.get("escalated"):
+                    t["escalated"] = int(now)
+                    out["escalated"].append(t["id"])
+                    if alert:
+                        alert(f"task:{t['id']}", "warn", f"도구 과제 #{t['id']}를 {t['tells']}번 알렸지만 확인 안 됨: {t['text'][:80]}")
+            elif now - (t.get("told_at") or 0) >= TOOL_RETELL:
+                tool_due.append(t)
             continue
         if t["check"] == "manual" or now - (t.get("told_at") or 0) < RETELL or TOOL_RE.search(str(t.get("text") or "")):
             continue
@@ -372,6 +388,15 @@ def follow(cfg, ws, tell, escalate=None, alert=None, now=None):
         tell("[사장 과제 다시 알림] 아직 확인되지 않은 과제입니다. 판매와 입고 창이 먼저이고, 그다음 번호 순서로 하세요.\n"
              + "\n".join(f"#{t['id']} {t['text'][:400]} (확인: {CHECK_KO.get(t['check'], t['check'])})" for t in due))
         for t in due:
+            t["tells"] += 1
+            t["told_at"] = int(now)
+            out["retold"].append(t["id"])
+    if tool_due:
+        if soon is None:
+            soon = window_soon(cfg, now)
+        if not soon:
+            t = min(tool_due, key=lambda x: (x.get("told_at") or 0, x["created"]))   # the one told longest ago
+            tell(task_message(t, again=True) + " 지금 바로 시작하세요: 다음 입고 창 2분 전까지 할 수 있는 만큼 하고, 창이 끝나면 이어서 하세요.")
             t["tells"] += 1
             t["told_at"] = int(now)
             out["retold"].append(t["id"])
