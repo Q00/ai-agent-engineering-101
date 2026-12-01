@@ -56,3 +56,20 @@ Price cuts for regulars or for quantity would give margin away without adding sa
 the shelves full where customers already return to us (yogurt, noodles, milk, eggs), try one long-shelf product our
 own customers buy elsewhere (총각김치) as a small bounded trial, and watch the market's price and our share per
 product every hour so that a shift like the rice price on 12-01 13:00 is seen within the hour.
+
+## Proposals worked out from the above (20:00, `analysis/fixes.py`, output `fixes-1201-2000.txt`)
+
+- Fresh goods are short of supply, not of customers. Units bought in 72 hours and the time they sat before the sale:
+  요거트 50 bought, 47 sold, median 0.7 h (90% within 2.2 h); 계란 31, 29, 0.4 h (1.0 h); 흰우유 28, 26, 1.5 h (3.5 h);
+  소화가잘되는우유 11, 10, 1.1 h (7.3 h); none expired. Share of stock readings with no A or B unit in 48 hours: 계란
+  69%, 소화가잘되는우유 32%, 요거트 28%, 흰우유 22%.
+- The buyer's fixed floor (65% of shelf life = 62.4 h) refuses units that would sell long before they turn C at
+  43.2 h. Distinct units shown in 48 hours that pass today's cost ceiling but not the floor, between 54 and 62 h:
+  요거트 18, 계란 17, 흰우유 12, 소화가잘되는우유 7; they cost 5 to 8% less than the ones we buy. Checkouts for these
+  products were paid 34% of the time at 62-77 h shown and 32% at 54-62 h (19 checkouts).
+- 총각김치 2kg, 72 hours, 355 sold units matched to what the shop paid: sold as A 95 (price 10,543, cost 8,668,
+  left 1,174), as B 228 (8,616, 7,132, left 971), as C 32 (loss 315); median 0.6 to 1.2 h in the shop before the
+  sale. SUNGJINHO sold 71 at a median of 9,500 and kept 1,626 a unit; 144 of the 355 were sold at 9,500 or more.
+  84 units of it expired on the market against 450 bought (units bought with little time left). 23 messages from 17
+  customers mentioned 김치 to us in 96 hours (16 just "김치", 7 총각 or 알타리).
+- Customers cite our forum post in 165 of 1,116 messages and the card in none.
