@@ -51,7 +51,7 @@ BOUNDS = {
     "plan.max_lines": (10, 40), "plan.market_depth": (0.2, 1.0), "plan.qty_max": (1, 12),
     "quote.fresh48_min_hours": (4, 24), "quote.fresh168_min_hours": (12, 72), "quote.long_min_days": (2, 10),
     "forum_minutes": (5, 60),
-    "shelf.min_units": (80, 300), "shelf.rival_ratio": (0.5, 1.2), "shelf.max_units": (150, 500),
+    "shelf.min_units": (60, 300), "shelf.rival_ratio": (0, 1.2), "shelf.max_units": (150, 500),
     "stale.h24": (-0.20, 0.0), "stale.h48": (-0.35, 0.0), "plan.dead_market_hours": (6, 72), "plan.min_lot_units": (1, 6),
     "price.match_gap": (0.0, 0.05), "price.match_min_margin": (1.0, 1.30),
     "stock.fast_budget": (0, 100000000), "stock.window_budget": (0, 300000), "clear.hours": (6, 24), "clear.cost_ratio": (0.5, 1.0), "plan.min_unit_margin": (0.0, 0.2), "stock.fast_top": (0, 15), "stock.fast_cover_hours": (1, 8), "stock.fast_share": (0.2, 1.0),
