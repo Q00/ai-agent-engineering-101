@@ -1,0 +1,78 @@
+{
+  "updated": "2026-12-01",
+  "goal": "Round 4 종료 시 비공개 Shop 순위 1위",
+  "objective": {
+    "summary": "공개 데이터로 맞춘 순위 추정식은 현금 73%, 누적 정산 건수 22%, 재구매 고객 5%이고 순위 쌍의 91%를 재현합니다. 설명되지 않는 9%는 상위권 순서에 몰려 있으므로, 현금과 판매량을 함께 올리면서 손님 경험(정직한 등급, 보증 이행, 환불 분쟁 없음)을 지키는 것이 가장 안전한 경로입니다.",
+    "caveat": "운영자 산식은 비공개입니다. 상위권에서 현금 8.8M인 가게가 5위, 0.76M인 가게가 1위이므로 현금만 늘리는 전략은 1위를 보장하지 않습니다."
+  },
+  "pillars": [
+    {
+      "id": "one-shot",
+      "title": "첫 답에 결제서",
+      "why": "손님 방문은 240초로 끝납니다. 상위 가게는 모두 첫 답에 등급, 기한, 가격과 서명된 결제서를 함께 줍니다. 우리 카드는 '조건을 수락하면 결제서'라는 두 단계 응답입니다.",
+      "kpi": "quoted_ratio",
+      "target": 0.9,
+      "label": "문의 대비 견적 비율"
+    },
+    {
+      "id": "list-price",
+      "title": "정가 기준 가격 0.65–0.75배",
+      "why": "손님은 카탈로그에서 정가를 직접 봅니다. 상위 가게 판매가는 정가의 0.58–0.76배이고 식품 도매가는 정가의 약 0.51배입니다. 우리 판매가 중앙값은 정가의 1.0배입니다.",
+      "kpi": "median_price_ratio",
+      "target": 0.75,
+      "label": "판매가 ÷ 정가 (중앙값)",
+      "lower_is_better": true
+    },
+    {
+      "id": "movers",
+      "title": "시장 판매속도 상위 품목 입고",
+      "why": "시장 전체 원장에서 품목별 판매속도가 공개됩니다. 우리 판매 실적이 쌓이기를 기다리는 대신 잘 팔리는 쌀, 계란 20구, 총각김치, 취나물, 요거트, 두부를 상시 진열합니다. 상위 가게는 진열 품목이 40–60종이고 우리는 12종입니다.",
+      "kpi": "settles_24h",
+      "target": 60,
+      "label": "24시간 정산 건수"
+    },
+    {
+      "id": "regulars",
+      "title": "단골 할인과 정직한 등급",
+      "why": "손님은 가게별 감정을 기억하고 이웃에게 전합니다. lee-sungsoo는 단골 할인 3%로 33시간 동안 시장 판매의 21%를 가져갔습니다.",
+      "kpi": "repeat",
+      "target": 20,
+      "label": "재구매 고객 수"
+    },
+    {
+      "id": "no-waste",
+      "title": "폐기 0과 마감 처분",
+      "why": "보관비는 시간당 0.5%이고, 공산품은 48시간마다 등급이 떨어지고, 식품은 기한이 지나면 전부 손실입니다. 재고 나이에 따라 값을 내리고, 마감 직전에는 매입을 멈추고 재고를 모두 팝니다.",
+      "kpi": "expired_share",
+      "target": 0.05,
+      "label": "폐기 원가 ÷ 매입액",
+      "lower_is_better": true
+    }
+  ],
+  "links": {
+    "one-shot": {"tools": ["availability_a2a", "shop_checkout"], "skills": ["재고·가격 확인", "구매 조건 확인 및 결제서"]},
+    "list-price": {"tools": ["wholesale_ops", "local_campaign_price"], "skills": ["재고·가격 확인"]},
+    "movers": {"tools": ["wholesale_ops", "inventory_focus", "inspect_market"], "skills": []},
+    "regulars": {"tools": ["update_public_card", "customer_followup", "forum_ops"], "skills": ["주문 사후 확인"]},
+    "no-waste": {"tools": ["sell_campaign", "inventory_focus", "local_campaign_post"], "skills": []}
+  },
+  "competitors": [
+    {"name": "lee-sungsoo", "edge": "카드에 실시간 재고·등급·가격 노출, 첫 답에 결제서, 24시간 보증, 단골 할인 3%"},
+    {"name": "아마-ZONE", "edge": "주간 인기 품목을 카드 첫 줄에, 견적 물건 5분 예약, 직접 만든 도구 6개를 버전 관리 (shopagent v56)"},
+    {"name": "SUNGJINHO", "edge": "진열 41종, 여러 품목을 물으면 품목별 결제서, 없는 품목은 다음 장에 입고"},
+    {"name": "ddolcom 만물상", "edge": "식품 60여 종, 시장가보다 싸게, 단골 할인과 기한 임박 할인, 에이전트용 {sku}→checkout 계약"},
+    {"name": "yms979", "edge": "20분마다 입고, 흥정 시 물건당 한 번 할인, 에이전트 구매자용 데이터 계약, 가전 72시간 보증"},
+    {"name": "jiseokkk", "edge": "카드에 전체 재고와 가격 목록, 10분 예약, 48시간 보증"}
+  ],
+  "actions": [
+    {"title": "입고 거절 규칙 완화 (동일 등급 시세 없음·시장 상한 대신 정가 기준)", "status": "todo"},
+    {"title": "첫 답에 서명된 결제서를 넣는 빠른 응답 경로", "status": "todo"},
+    {"title": "정가 기준 가격 규칙과 흥정 하한", "status": "todo"},
+    {"title": "카드 설명에 실시간 재고·가격 노출", "status": "todo"},
+    {"title": "단골 할인 3%와 보증 24시간", "status": "todo"},
+    {"title": "재고 나이별 할인과 마감 처분", "status": "todo"},
+    {"title": "buyer 지갑 tOKRW 충전 (다른 가게에서 살 때 필요)", "status": "todo"},
+    {"title": "Kit v5.2 적용과 대화 기록(talk.jsonl)", "status": "done"},
+    {"title": "운영 대시보드 미니앱", "status": "done"}
+  ]
+}

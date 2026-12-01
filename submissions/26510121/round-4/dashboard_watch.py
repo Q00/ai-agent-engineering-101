@@ -1,0 +1,577 @@
+"""Operator dashboard feed for the mini app.
+
+Reads only public market data, the Maroo RPC and this shop's own logs, and writes app/dashboard.json for the
+mini app's tabs. It never signs, pays, posts or calls a model.
+
+    python dashboard_watch.py            # one snapshot
+    python dashboard_watch.py --watch    # every 60 s
+"""
+from __future__ import annotations
+
+import argparse
+import collections
+import json
+import os
+import re
+import subprocess
+import time
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+RUNTIME = ROOT / ".runtime"
+OUT = ROOT / "app" / "dashboard.json"
+STRATEGY = ROOT / "app" / "strategy.json"
+STATE = RUNTIME / "dashboard-state.json"
+HISTORY = RUNTIME / "dashboard-history.jsonl"
+MARKET = "https://market.ourolabs.ai"
+RPC = "https://rpc-testnet.maroo.io"
+SHOP = os.environ.get("SHOP_NAME", "seochanit")
+DAY = 86400
+# Public-data fit of the private board (2026-12-01): pair accuracy ~91%. See RANK_OBSERVATION.md.
+WEIGHTS = {"cash": 0.73, "settles": 0.22, "repeat": 0.05}
+WATCHERS = ("rank-watch", "promotion-watch", "retail-watch", "objective-watch", "market-operation")
+
+
+def get(path, timeout=30):
+    req = urllib.request.Request(MARKET + path, headers={"user-agent": "seochanit-dashboard/1"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.load(r)
+
+
+def rpc_balance(address):
+    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "eth_getBalance", "params": [address, "latest"]}).encode()
+    req = urllib.request.Request(RPC, data=body, headers={"content-type": "application/json",
+                                                         "user-agent": "seochanit-dashboard/1"})
+    with urllib.request.urlopen(req, timeout=15) as r:
+        return int(json.load(r)["result"], 16)
+
+
+def read_json(path, default):
+    try:
+        return json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return default
+
+
+def atomic_json(path, data):
+    tmp = Path(path).with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    tmp.replace(path)
+
+
+def tail_lines(path, limit_bytes=2_000_000):
+    try:
+        with open(path, "rb") as f:
+            f.seek(0, 2)
+            size = f.tell()
+            f.seek(max(0, size - limit_bytes))
+            data = f.read().decode("utf-8", "replace")
+    except OSError:
+        return []
+    lines = data.splitlines()
+    return lines[1:] if size > limit_bytes else lines
+
+
+def jsonl(path, since=0.0):
+    out = []
+    for line in tail_lines(path):
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(row, dict) and float(row.get("ts") or 0) >= since:
+            out.append(row)
+    return out
+
+
+def pid_alive(pid):
+    try:
+        out = subprocess.run(["tasklist", "/FI", f"PID eq {int(pid)}", "/NH"], capture_output=True, text=True,
+                             timeout=10).stdout
+        return str(int(pid)) in out
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return False
+
+
+# --- ledger: one cursor, own history in full, the market's last 24 h
+
+def seed_state():
+    state = {"cursor": 0, "aliases": {}, "own": {"settles": [], "supplies": [], "expired": 0, "broken": 0},
+             "market": [], "totals": {}, "pairs": {}}
+    captures = sorted(RUNTIME.glob("score-capture-*.json"))
+    if captures:
+        snap = read_json(captures[-1], {})
+        rows = snap.get("ledger") or []
+        if rows:
+            apply(state, rows, catalog={})
+            state["cursor"] = rows[-1]["seq"]
+    return state
+
+
+def apply(state, rows, catalog):
+    aliases, own = state["aliases"], state["own"]
+    for row in rows:
+        if row.get("round") != 4:
+            continue
+        kind, data, ts = row["kind"], row.get("data") or {}, row.get("ts") or 0
+        if kind == "join" and data.get("role") == "shop" and isinstance(data.get("url"), str):
+            aliases[data["url"].rstrip("/")] = data["name"]
+            continue
+        shop = str(data.get("shop") or "").rstrip("/")
+        shop = aliases.get(shop, shop)
+        if kind == "settle":
+            sku = data.get("sku") or data.get("item")
+            entry = [ts, shop, sku, data.get("amount"), data.get("buyer")]
+            state["market"].append(entry)
+            state["totals"][shop] = state["totals"].get(shop, 0) + 1
+            if data.get("buyer"):
+                key = f"{shop}|{data['buyer']}"
+                state["pairs"][key] = state["pairs"].get(key, 0) + 1
+            if shop == SHOP:
+                info = catalog.get(sku, {})
+                own["settles"].append({"ts": ts, "sku": sku, "name": data.get("name") or info.get("name"),
+                                       "amount": data.get("amount"), "grade": data.get("grade"),
+                                       "buyer": data.get("buyer"), "sealed": "amount" not in data})
+        elif shop == SHOP and kind == "supply":
+            own["supplies"].append({"ts": ts, "sku": data.get("sku"), "qty": data.get("qty"), "total": data.get("total")})
+        elif shop == SHOP and kind == "expire":
+            own["expired"] += data.get("cost") or 0
+        elif shop == SHOP and kind == "broken":
+            own["broken"] += 1
+    cutoff = time.time() - DAY
+    state["market"] = [m for m in state["market"] if m[0] >= cutoff]
+
+
+def advance(state, catalog):
+    for _ in range(40):
+        page = get(f"/api/ledger?after={state['cursor']}")
+        rows = page.get("entries", page) if isinstance(page, dict) else page
+        rows = [r for r in rows if r["seq"] > state["cursor"]]
+        if not rows:
+            break
+        apply(state, rows, catalog)
+        state["cursor"] = rows[-1]["seq"]
+        if len(rows) < 500:
+            break
+
+
+# --- the snapshot
+
+def percentiles(values):
+    n = len(values)
+    return [(sum(w < v for w in values) + 0.5 * (sum(w == v for w in values) - 1)) / (n - 1) if n > 1 else 1.0
+            for v in values]
+
+
+def estimate(rows):
+    """Score every ranked shop with the public-data fit; return per-shop score and estimated rank."""
+    keys = list(WEIGHTS)
+    cols = {k: percentiles([r[k] for r in rows]) for k in keys}
+    for i, r in enumerate(rows):
+        r["model"] = round(sum(WEIGHTS[k] * cols[k][i] for k in keys), 4)
+    order = sorted(rows, key=lambda r: -r["model"])
+    for i, r in enumerate(order):
+        r["model_rank"] = i + 1
+
+
+def wallet_addresses():
+    for line in reversed(tail_lines(ROOT / "logs" / "agent-kit.log", 400_000)):
+        m = re.search(r"shop wallet (0x[0-9a-fA-F]{40}), buyer wallet (0x[0-9a-fA-F]{40})", line)
+        if m:
+            return m.group(1), m.group(2)
+    return None, None
+
+
+def kit_status():
+    version, joined, url = None, None, None
+    for line in tail_lines(ROOT / "logs" / "agent-kit.log", 400_000):
+        m = re.search(r"\[kit\] agent_kit (v[\d.]+)", line)
+        if m:
+            version, joined = m.group(1), None
+        m = re.search(r"\[market\] shop joined as \S+ at (\S+)", line)
+        if m:
+            joined, url = line[:8], m.group(1).rstrip(",")
+    return {"version": version, "joined_at": joined, "card_url": url}
+
+
+def snapshot(state, catalog):
+    now = time.time()
+    board4, board3, shops = get("/api/board?round=4"), get("/api/board?round=3"), get("/api/shops")
+    advance(state, catalog)
+    legacy = {s["name"]: s for s in board3["shops"]}
+    stock_of = {s["name"]: s.get("stock") or {} for s in shops["shops"]}
+    market = state["market"]
+    sales24 = collections.Counter(m[1] for m in market)
+    repeat = collections.Counter(k.split("|", 1)[0] for k, v in state["pairs"].items() if v > 1)
+
+    rows = []
+    for s in board4["shops"]:
+        if type(s.get("rank")) is not int:
+            continue
+        g = legacy.get(s["name"], {})
+        rows.append({"name": s["name"], "rank": s["rank"], "alive": s.get("alive"), "student": s.get("student"),
+                     "cash": g.get("profit") or 0, "book": g.get("book") or 0, "stock_units": g.get("stock_units") or 0,
+                     "stock_cost": g.get("stock_cost") or 0, "settles_24h": sales24.get(s["name"], 0),
+                     "settles": state["totals"].get(s["name"], 0), "repeat": repeat.get(s["name"], 0),
+                     "sku_count": len(stock_of.get(s["name"], {}))})
+    own = state["own"]
+    estimate(rows)
+    rows.sort(key=lambda r: r["rank"])
+    me = next((r for r in rows if r["name"] == SHOP), None)
+
+    # what the model says it takes to move up: cash needed at today's sales, and sales needed at today's cash
+    targets = []
+    if me:
+        others = [r for r in rows if r["name"] != SHOP]
+        for goal in (20, 10, 5, 1):
+            if goal >= me["rank"]:
+                continue
+            bar = sorted(others, key=lambda r: -r["model"])[goal - 1]["model"] if len(others) >= goal else None
+            targets.append({"rank": goal, "model_score": bar})
+
+    # wallets
+    shop_addr, buyer_addr = wallet_addresses()
+    credit_wei = 10 ** 15
+    try:
+        credit_wei = int(get("/api/chain").get("credit_wei") or credit_wei)
+    except Exception:
+        pass
+    wallets = {}
+    for role, addr in (("shop", shop_addr), ("buyer", buyer_addr)):
+        if not addr:
+            continue
+        try:
+            wei = rpc_balance(addr)
+            wallets[role] = {"address": addr, "credits": wei // credit_wei, "tokrw": round(wei / 1e18, 3)}
+        except Exception as e:
+            wallets[role] = {"address": addr, "error": type(e).__name__}
+
+    # own sales and stock
+    settles = own["settles"]
+    day_ago = now - DAY
+    recent = [x for x in settles if x["ts"] >= day_ago]
+    ratios = []
+    for x in settles:
+        lp = (catalog.get(x["sku"]) or {}).get("list_price")
+        if lp and isinstance(x["amount"], (int, float)):
+            ratios.append(x["amount"] / lp)
+    spend = sum(x.get("total") or 0 for x in own["supplies"])
+    stock = []
+    for sku, qty in sorted(stock_of.get(SHOP, {}).items(), key=lambda kv: -kv[1]):
+        info = catalog.get(sku) or {}
+        stock.append({"sku": sku, "qty": qty, "name": info.get("name"), "list_price": info.get("list_price"),
+                      "kind": info.get("kind")})
+    hourly = collections.Counter(int((now - x["ts"]) // 3600) for x in recent)
+
+    # market movers: SKUs selling fastest market-wide in 24 h
+    sku_sales = collections.Counter(m[2] for m in market)
+    sku_price = collections.defaultdict(list)
+    for m in market:
+        if isinstance(m[3], (int, float)):
+            sku_price[m[2]].append(m[3])
+    movers = []
+    for sku, n in sku_sales.most_common(12):
+        info = catalog.get(sku) or {}
+        prices = sorted(sku_price.get(sku, []))
+        med = prices[len(prices) // 2] if prices else None
+        movers.append({"sku": sku, "name": info.get("name"), "sales_24h": n, "median_price": med,
+                       "list_price": info.get("list_price"),
+                       "ratio": round(med / info["list_price"], 2) if med and info.get("list_price") else None,
+                       "we_stock": stock_of.get(SHOP, {}).get(sku, 0)})
+
+    # the agent's own logs: conversations and moves in 24 h
+    talks = jsonl(ROOT / "logs" / "talk.jsonl", day_ago)
+    react = jsonl(ROOT / "logs" / "react.jsonl", day_ago)
+    actions = collections.Counter(r.get("action") for r in react)
+    quote_words = ("credits", "결제서", "checkout")
+    funnel = {"talks_24h": len(talks),
+              "customers_24h": len({t.get("from") for t in talks if t.get("from")}),
+              "quoted_24h": sum(1 for t in talks if any(w in str(t.get("reply") or "") for w in quote_words)),
+              "settled_24h": len(recent)}
+    last_talks = [{"ts": t.get("ts"), "from": t.get("from"), "text": str(t.get("text") or "")[:160],
+                   "reply": str(t.get("reply") or "")[:200], "by": t.get("by")} for t in talks[-8:]][::-1]
+    last_moves = [{"ts": r.get("ts"), "action": r.get("action"), "thought": str(r.get("thought") or "")[:220]}
+                  for r in react[-10:] if r.get("action")][::-1]
+
+    watchers = []
+    for name in WATCHERS:
+        pid = (RUNTIME / f"{name}.pid")
+        try:
+            value = int(pid.read_text().split()[0])
+        except (OSError, ValueError, IndexError):
+            watchers.append({"name": name, "alive": None})
+            continue
+        watchers.append({"name": name, "alive": pid_alive(value)})
+
+    total = len(rows)
+    history_row = {"ts": int(now), "rank": me["rank"] if me else None, "cash": me["cash"] if me else None,
+                   "settles": len(settles)}
+    with open(HISTORY, "a", encoding="utf-8") as f:
+        f.write(json.dumps(history_row) + "\n")
+    history = [json.loads(x) for x in tail_lines(HISTORY, 200_000)[-288:] if x.strip()]
+
+    leaders = [{k: r[k] for k in ("rank", "name", "alive", "cash", "stock_units", "settles", "settles_24h", "repeat", "model_rank")}
+               for r in rows[:10]]
+    neighbours = []
+    if me:
+        i = rows.index(me)
+        neighbours = [{k: r[k] for k in ("rank", "name", "cash", "settles_24h", "model_rank")}
+                      for r in rows[max(0, i - 3): i + 4]]
+
+    data = {
+        "type": "dashboard_v1", "observed_at": int(now), "cursor": state["cursor"], "shop": SHOP,
+        "kit": kit_status(), "watchers": watchers,
+        "me": me and {**{k: me[k] for k in ("rank", "alive", "cash", "book", "stock_units", "stock_cost", "settles",
+                                            "settles_24h", "repeat", "model", "model_rank")}, "shops_ranked": total},
+        "targets": targets, "weights": WEIGHTS,
+        "wallets": wallets,
+        "sales": {"total": len(settles), "last_24h": len(recent), "spend_total": spend,
+                  "expired_cost": own["expired"], "broken": own["broken"],
+                  "median_price_ratio": round(sorted(ratios)[len(ratios) // 2], 2) if ratios else None,
+                  "buyers": len({x["buyer"] for x in settles if x.get("buyer")}),
+                  "hourly_24h": [hourly.get(h, 0) for h in range(23, -1, -1)],
+                  "recent": [{k: x.get(k) for k in ("ts", "name", "amount", "grade", "sealed")} for x in settles[-10:]][::-1],
+                  "last_supply": own["supplies"][-1] if own["supplies"] else None},
+        "stock": stock[:40],
+        "market": {"settles_24h": len(market), "leaders": leaders, "neighbours": neighbours, "movers": movers},
+        "funnel": funnel, "talks": last_talks, "moves": last_moves, "actions_24h": dict(actions.most_common(8)),
+        "history": history,
+        "strategy": read_json(STRATEGY, {}),
+    }
+    data["decisions"] = decisions(now)
+    data["tools"] = tool_usage(now)
+    try:
+        data["voice"] = forum_voice(state)
+    except Exception:
+        data["voice"] = (state.get("forum") or {}).get("posts", [])
+    for t in data["talks"]:
+        t["mood"] = sentiment(t.get("text"))
+    data["purchases"] = [dict(x, name=(catalog.get(x.get("sku")) or {}).get("name")) for x in own["supplies"][-15:]][::-1]
+    data["insights"] = insights(data)
+    data["trace"] = trace(data)
+    return data
+
+
+# --- decisions: what the agent decided, why, and what came of it
+
+CATEGORY = {
+    "wholesale_ops": "입고·가격", "inventory_focus": "입고·가격", "local_campaign_price": "입고·가격",
+    "sell_campaign": "판매", "availability_a2a": "판매", "shop_checkout": "판매",
+    "reply": "응대", "customer_followup": "응대", "update_public_card": "카드",
+    "forum_ops": "포럼", "local_campaign_post": "포럼",
+    "market_status": "관측", "objective_summary": "관측", "inspect_market": "관측", "bridge_inspect": "관측",
+    "write_note": "기억", "read_tool": "도구 점검", "shop_docs": "도구 점검", "forge_tool": "도구 제작", "sleep": "대기",
+}
+NEGATIVE = ("못 받", "환불", "사기", "거절", "실패", "속았", "불량", "고장", "비싸", "답답", "헛걸음", "별로", "늦")
+POSITIVE = ("감사", "좋", "잘 샀", "만족", "친절", "빠르", "싸게", "괜찮", "추천")
+
+
+def outcome(obs):
+    text = str(obs or "")
+    m = re.search(r'"error":\s*"([^"]+)"', text)
+    if m:
+        return "error", m.group(1)
+    if text.startswith('{"ok": false') or "Traceback" in text:
+        return "error", "tool_failed"
+    m = re.search(r'"action":\s*"([a-z_]+)"', text)
+    return "ok", (m.group(1) if m else "")
+
+
+def sentiment(text):
+    t = str(text or "")
+    neg = sum(w in t for w in NEGATIVE)
+    pos = sum(w in t for w in POSITIVE)
+    return "neg" if neg > pos else "pos" if pos > neg else "neutral"
+
+
+def decisions(now):
+    rows = jsonl(ROOT / "logs" / "react.jsonl", now - DAY)
+    cats = collections.defaultdict(lambda: {"count": 0, "errors": 0, "codes": collections.Counter()})
+    timeline, restock, errors = [], [], collections.Counter()
+    for r in rows:
+        action = r.get("action") or "?"
+        cat = CATEGORY.get(action, "기타")
+        state, code = outcome(r.get("observation"))
+        c = cats[cat]
+        c["count"] += 1
+        if state == "error":
+            c["errors"] += 1
+            c["codes"][code] += 1
+            errors[f"{action}:{code}"] += 1
+        args = r.get("args") or {}
+        if action == "wholesale_ops" and args.get("op") == "fill_assortment":
+            try:
+                res = json.loads(r.get("observation") or "{}").get("result") or {}
+            except (ValueError, AttributeError):
+                res = {}
+            for item in res.get("checked") or []:
+                restock.append({"ts": r.get("ts"), "sku": item.get("sku"), "action": item.get("action"),
+                                "reason": item.get("reason"), "landed": item.get("landed"),
+                                "ceiling": item.get("price_ceiling")})
+            for item in res.get("arrivals") or []:
+                restock.append({"ts": r.get("ts"), "sku": item.get("sku"), "action": "arrived", "reason": "arrived"})
+        if action != "sleep":
+            summary = args.get("op") or args.get("text") or args.get("name") or ""
+            timeline.append({"ts": r.get("ts"), "cat": cat, "action": action, "args": str(summary)[:120],
+                             "thought": str(r.get("thought") or "")[:240], "result": state, "code": code})
+    reasons = collections.Counter(x["reason"] or x["action"] for x in restock)
+    return {
+        "categories": [{"name": k, "count": v["count"], "errors": v["errors"],
+                        "top_error": (v["codes"].most_common(1) or [[None]])[0][0]}
+                       for k, v in sorted(cats.items(), key=lambda kv: -kv[1]["count"])],
+        "timeline": timeline[-60:][::-1],
+        "restock": restock[-30:][::-1],
+        "restock_reasons": dict(reasons.most_common()),
+        "restock_windows": sum(1 for r in rows if (r.get("args") or {}).get("op") == "fill_assortment"),
+        "errors": dict(errors.most_common(8)),
+        "total": len(rows),
+    }
+
+
+def tool_usage(now):
+    index = read_json(ROOT / "tools" / "index.json", {})
+    latest = {}
+    for line in tail_lines(ROOT / "logs" / "forge.jsonl", 3_000_000):
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(row, dict) and row.get("tool"):
+            latest[row["tool"]] = {"version": row.get("version"), "passed": row.get("passed"), "ts": row.get("ts")}
+    calls = collections.Counter(r.get("action") for r in jsonl(ROOT / "logs" / "react.jsonl", now - DAY))
+    out = []
+    for name, use in sorted(index.items()):
+        if not isinstance(use, dict):
+            continue
+        f = latest.get(name, {})
+        out.append({"name": name, "uses": use.get("uses"), "fails": use.get("fails"), "last": use.get("last"),
+                    "calls_24h": calls.get(name, 0), "version": f.get("version"), "passed": f.get("passed"),
+                    "forged_at": f.get("ts")})
+    return out
+
+
+def forum_voice(state):
+    """Customers' forum posts that name this shop: what the village says about us."""
+    seen = state.setdefault("forum", {"since": 0, "posts": []})
+    if not seen["since"]:
+        latest = get("/api/forum?limit=100")
+        seen["since"] = max([p["id"] for p in latest] or [1]) - 2000
+    for _ in range(25):
+        page = get(f"/api/forum?since={seen['since']}&limit=100")
+        if not page:
+            break
+        for p in page:
+            if p.get("role") == "buyer" and SHOP in str(p.get("text") or ""):
+                seen["posts"].append({"ts": p.get("ts"), "author": p.get("author"), "text": str(p.get("text"))[:240],
+                                      "mood": sentiment(p.get("text"))})
+        seen["since"] = page[-1]["id"]
+        if len(page) < 100:
+            break
+    seen["posts"] = seen["posts"][-60:]
+    return seen["posts"]
+
+
+def insights(data):
+    """Rules that turn what was observed into ranked strategy changes, each tied to a pillar."""
+    out = []
+    d, s, f, me = data["decisions"], data["sales"], data["funnel"], data["me"] or {}
+    windows, reasons = d["restock_windows"], d["restock_reasons"]
+    if windows and not reasons.get("arrived"):
+        top = max(reasons.items(), key=lambda kv: kv[1])[0] if reasons else "none"
+        out.append({"severity": "high", "pillar": "movers", "title": f"입고 창 {windows}회 확인, 입고 0건",
+                    "evidence": f"거절 사유: {', '.join(f'{k} {v}건' for k, v in reasons.items()) or '기록 없음'}. 가장 많은 사유는 {top}.",
+                    "change": "가격 상한을 '24시간 시장 중앙값'에서 '정가 × 0.75'로 바꾸고, 시장 판매속도 상위 품목은 동일 등급 비교 없이 입고 후보로 허용한다."})
+    ratio = s.get("median_price_ratio")
+    if isinstance(ratio, (int, float)) and ratio > 0.8:
+        out.append({"severity": "high", "pillar": "list-price", "title": f"판매가가 정가의 {ratio:.2f}배",
+                    "evidence": "상위 가게의 판매가는 정가의 0.58–0.76배입니다. 손님은 카탈로그에서 정가를 직접 봅니다.",
+                    "change": "판매가 = clamp(정가 × 0.70, 원가 + 수수료 + 최소 이익, 정가 × 0.80)."})
+    two_step = sum(1 for t in data["talks"] if "결제서 보내주세요" in str(t.get("reply")) or "답해 주세요" in str(t.get("reply")))
+    if f.get("quoted_24h") and f.get("settled_24h", 0) < f.get("quoted_24h", 0):
+        out.append({"severity": "high", "pillar": "one-shot", "title": f"견적 {f.get('quoted_24h')}건 → 정산 {f.get('settled_24h')}건",
+                    "evidence": f"최근 대화 중 결제서를 따로 요청하게 한 두 단계 응답 {two_step}건. 손님 방문은 240초입니다.",
+                    "change": "availability_a2a가 첫 답에 서명된 checkout_jwt를 넣도록 바꾼다."})
+    for cat in d["categories"]:
+        if cat["count"] >= 50 and cat["errors"] / max(1, cat["count"]) > 0.2:
+            out.append({"severity": "medium", "pillar": "one-shot", "title": f"{cat['name']} 행동 {cat['count']}회 중 실패 {cat['errors']}회",
+                        "evidence": f"가장 많은 오류는 {cat['top_error']}입니다.",
+                        "change": "실패가 반복되는 행동은 사전 조건을 확인한 뒤에만 실행한다."})
+    card = next((c for c in d["categories"] if c["name"] == "카드"), None)
+    if card and card["count"] > 100:
+        out.append({"severity": "medium", "pillar": "regulars", "title": f"카드 갱신 24시간 {card['count']}회",
+                    "evidence": "재고가 바뀌지 않아도 카드를 다시 써서 모델 시간이 손님 응대 대신 쓰입니다.",
+                    "change": "재고·가격이 바뀔 때만 카드를 갱신하고, 카드 첫 줄에 실시간 재고·가격과 단골 할인을 적는다."})
+    if (me.get("repeat") or 0) < 5:
+        out.append({"severity": "medium", "pillar": "regulars", "title": f"재구매 고객 {me.get('repeat', 0)}명",
+                    "evidence": "손님은 가게별 감정을 기억하고 이웃에게 전합니다. 상위 가게는 견적마다 단골 할인 3%를 표시합니다.",
+                    "change": "같은 구매자가 다시 오면 견적에 단골 할인 3%를 자동 적용한다."})
+    voice = data.get("voice") or []
+    neg = [v for v in voice if v["mood"] == "neg"]
+    if neg:
+        out.append({"severity": "medium", "pillar": "regulars", "title": f"포럼에서 우리 가게를 언급한 부정 글 {len(neg)}건",
+                    "evidence": neg[-1]["text"][:140],
+                    "change": "부정 글의 주문을 찾아 같은 대화와 포럼 스레드에서 확인 결과와 보상을 알린다."})
+    spend, expired = s.get("spend_total") or 0, s.get("expired_cost") or 0
+    if spend and expired / spend > 0.1:
+        out.append({"severity": "medium", "pillar": "no-waste", "title": f"폐기 비율 {expired / spend:.0%}",
+                    "evidence": "식품은 기한이 지나면 전부 손실이고 보관비는 시간당 0.5%입니다.",
+                    "change": "기한 24시간 이내 재고는 정가 × 0.55까지 자동 할인한다."})
+    order = {"high": 0, "medium": 1, "low": 2}
+    return sorted(out, key=lambda x: order[x["severity"]])
+
+
+def trace(data):
+    """Strategy pillar -> tools and card skills that carry it -> what the agent bought -> open insights."""
+    tools = {t["name"]: t for t in data["tools"]}
+    links = data["strategy"].get("links") or {}
+    out = []
+    for p in data["strategy"].get("pillars") or []:
+        link = links.get(p["id"], {})
+        ts = [tools[n] for n in link.get("tools", []) if n in tools]
+        out.append({"pillar": p["id"], "title": p["title"],
+                    "tools": [{"name": t["name"], "calls_24h": t["calls_24h"], "version": t["version"]} for t in ts],
+                    "skills": link.get("skills", []),
+                    "insights": [i["title"] for i in data["insights"] if i["pillar"] == p["id"]]})
+    return out
+
+
+def load_catalog():
+    rows = read_json(RUNTIME / "catalog-live.json", [])
+    if not rows:
+        rows = get("/api/catalog")
+    return {r["sku"]: r for r in rows if isinstance(r, dict) and r.get("sku")}
+
+
+def run_once(catalog):
+    state = read_json(STATE, None) or seed_state()
+    data = snapshot(state, catalog)
+    atomic_json(STATE, state)
+    atomic_json(OUT, data)
+    return data
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--watch", action="store_true")
+    p.add_argument("--every", type=int, default=60)
+    a = p.parse_args(argv)
+    RUNTIME.mkdir(exist_ok=True)
+    catalog = load_catalog()
+    while True:
+        try:
+            data = run_once(catalog)
+            me = data.get("me") or {}
+            print(f"[dashboard] {time.strftime('%H:%M:%S')} rank {me.get('rank')} cash {me.get('cash')} "
+                  f"cursor {data['cursor']}", flush=True)
+        except Exception as e:                       # keep the last good file; try again next round
+            print(f"[dashboard] {time.strftime('%H:%M:%S')} skipped: {type(e).__name__}: {e}", flush=True)
+            if not a.watch:
+                return 1
+        if not a.watch:
+            return 0
+        time.sleep(a.every)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

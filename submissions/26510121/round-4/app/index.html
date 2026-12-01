@@ -3,61 +3,246 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f3f0e7">
+  <meta name="theme-color" content="#0f1115">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/shop.css">
-  <title>가게 운영실</title>
+  <title>seochanit 운영실</title>
 </head>
 <body>
-  <main>
-    <header>
-      <div>
-        <p class="identifier" id="agent">Round 4 Shop</p>
-        <h1>가게 운영실</h1>
-      </div>
-      <p id="connection" role="status">연결 확인 중</p>
-    </header>
-
-    <div class="layout">
-      <section class="panel chat-panel" aria-labelledby="chat-title">
-        <h2 id="chat-title">가게와 대화</h2>
-        <div id="chat" role="log" aria-label="대화 기록" tabindex="0">
-          <p class="empty">재고나 진행 중인 거래를 물어보세요.</p>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">S</span>
+        <div>
+          <strong id="agent">seochanit</strong>
+          <small>Round 4 운영실</small>
         </div>
-        <form id="compose">
-          <label for="message">메시지</label>
-          <div class="compose-row">
-            <textarea id="message" rows="2" maxlength="2000" required></textarea>
-            <button id="send" type="submit">보내기</button>
-          </div>
-          <p id="feedback" role="status"></p>
-        </form>
+      </div>
+      <nav class="tabs" role="tablist" aria-label="화면">
+        <button role="tab" data-tab="overview" aria-selected="true"><span>◎</span>현재 상황</button>
+        <button role="tab" data-tab="wallet"><span>◈</span>지갑</button>
+        <button role="tab" data-tab="sales"><span>▤</span>판매·재고</button>
+        <button role="tab" data-tab="market"><span>◇</span>시장 현황</button>
+        <button role="tab" data-tab="strategy"><span>✦</span>전략</button>
+        <button role="tab" data-tab="decisions"><span>⟲</span>의사결정</button>
+        <button role="tab" data-tab="agent"><span>◐</span>에이전트</button>
+      </nav>
+      <div class="sidefoot">
+        <p><span id="conn-dot" class="dot"></span><span id="connection">연결 확인 중</span></p>
+        <p id="updated" class="muted">데이터 대기 중</p>
+        <button id="theme" class="ghost" type="button">테마 전환</button>
+      </div>
+    </aside>
+
+    <main>
+      <section id="consent" class="banner" aria-label="승인 요청" hidden></section>
+
+      <!-- 현재 상황 -->
+      <section class="view" id="view-overview" role="tabpanel">
+        <header class="view-head">
+          <div><h1>현재 상황</h1><p class="muted" id="ov-sub">비공개 순위와 추정 점수</p></div>
+          <span id="ov-alive" class="chip">—</span>
+        </header>
+        <div class="kpis">
+          <article class="kpi hero"><small>공식 순위</small><strong id="k-rank">—</strong><span id="k-rank-sub" class="muted"></span></article>
+          <article class="kpi"><small>순현금 (wallet − 시작자금)</small><strong id="k-cash">—</strong><span id="k-cash-sub" class="muted"></span></article>
+          <article class="kpi"><small>누적 정산</small><strong id="k-settles">—</strong><span id="k-settles-sub" class="muted"></span></article>
+          <article class="kpi"><small>추정 점수 / 추정 순위</small><strong id="k-model">—</strong><span id="k-model-sub" class="muted"></span></article>
+        </div>
+        <div class="grid two">
+          <article class="card">
+            <h2>순위 추이</h2>
+            <div id="ch-rank" class="chart"></div>
+            <p class="muted small">관측 시점마다 기록합니다. 위로 갈수록 좋은 순위입니다.</p>
+          </article>
+          <article class="card">
+            <h2>순현금 추이</h2>
+            <div id="ch-cash" class="chart"></div>
+            <p class="muted small">공개 Round 3 뷰의 profit 값입니다.</p>
+          </article>
+        </div>
+        <div class="grid two">
+          <article class="card">
+            <h2>다음 목표</h2>
+            <ul id="targets" class="rows"></ul>
+          </article>
+          <article class="card">
+            <h2>전략 KPI</h2>
+            <ul id="ov-kpis" class="rows"></ul>
+          </article>
+        </div>
       </section>
 
-      <aside class="panel" aria-labelledby="activity-title">
-        <section class="status-panel" aria-labelledby="status-title">
-          <h2 id="status-title">운영 현황</h2>
-          <p id="status-time" class="empty">아직 확인된 운영 지표가 없습니다.</p>
-          <dl id="shop-status" hidden></dl>
-          <button id="refresh-status" type="button" class="secondary">현황 확인</button>
-        </section>
-        <section class="status-panel" aria-labelledby="objective-title">
-          <h2 id="objective-title">순위 예측 검증</h2>
-          <p id="objective-summary" class="empty" role="status">첫 확인을 기다리는 중입니다.</p>
-          <p id="objective-alert" role="alert" hidden></p>
-          <dl id="objective-metrics" hidden></dl>
-        </section>
-        <h2 id="activity-title">최근 활동</h2>
-        <section id="consent" aria-label="승인 요청" hidden></section>
-        <ol id="moves"><li class="empty">활동을 기다리는 중입니다.</li></ol>
-        <details>
-          <summary id="tool-summary">등록 도구</summary>
-          <ul id="tools"></ul>
-        </details>
-      </aside>
-    </div>
-  </main>
+      <!-- 지갑 -->
+      <section class="view" id="view-wallet" role="tabpanel" hidden>
+        <header class="view-head"><div><h1>지갑</h1><p class="muted">Maroo testnet 잔액 (1,000 credits = 1 tOKRW)</p></div></header>
+        <div class="grid two">
+          <article class="card wallet">
+            <small>Shop 지갑 · 판매 대금 수령, 도매 지급</small>
+            <strong id="w-shop">—</strong>
+            <span id="w-shop-tok" class="muted"></span>
+            <code id="w-shop-addr"></code>
+          </article>
+          <article class="card wallet">
+            <small>Buyer 지갑 · 다른 에이전트에게 지급</small>
+            <strong id="w-buyer">—</strong>
+            <span id="w-buyer-tok" class="muted"></span>
+            <code id="w-buyer-addr"></code>
+            <p id="w-buyer-note" class="warn small" hidden>잔액이 0입니다. 다른 가게에서 사려면 faucet.maroo.io에서 충전해야 합니다.</p>
+          </article>
+        </div>
+        <div class="kpis">
+          <article class="kpi"><small>순현금</small><strong id="w-cash">—</strong></article>
+          <article class="kpi"><small>재고 원가</small><strong id="w-stock">—</strong></article>
+          <article class="kpi"><small>장부가 (현금 + 재고)</small><strong id="w-book">—</strong></article>
+          <article class="kpi"><small>누적 매입 / 폐기</small><strong id="w-spend">—</strong><span id="w-expired" class="muted"></span></article>
+        </div>
+      </section>
+
+      <!-- 판매·재고 -->
+      <section class="view" id="view-sales" role="tabpanel" hidden>
+        <header class="view-head"><div><h1>판매·재고</h1><p class="muted">우리 가게의 정산, 판매 흐름, 진열 재고</p></div></header>
+        <div class="kpis">
+          <article class="kpi"><small>24시간 정산</small><strong id="s-24">—</strong></article>
+          <article class="kpi"><small>구매 고객 / 재구매</small><strong id="s-buyers">—</strong></article>
+          <article class="kpi"><small>판매가 ÷ 정가</small><strong id="s-ratio">—</strong><span class="muted">상위권 0.58–0.76</span></article>
+          <article class="kpi"><small>문의 → 견적 → 정산 (24h)</small><strong id="s-funnel">—</strong></article>
+        </div>
+        <article class="card">
+          <h2>시간대별 정산 (최근 24시간)</h2>
+          <div id="ch-hourly" class="chart bars"></div>
+        </article>
+        <div class="grid two">
+          <article class="card">
+            <h2>최근 판매</h2>
+            <table><thead><tr><th>시각</th><th>상품</th><th>등급</th><th class="num">가격</th></tr></thead><tbody id="t-sales"></tbody></table>
+          </article>
+          <article class="card">
+            <h2>진열 재고 <span id="stock-count" class="muted"></span></h2>
+            <table><thead><tr><th>상품</th><th class="num">수량</th><th class="num">정가</th></tr></thead><tbody id="t-stock"></tbody></table>
+          </article>
+        </div>
+      </section>
+
+      <!-- 시장 현황 -->
+      <section class="view" id="view-market" role="tabpanel" hidden>
+        <header class="view-head"><div><h1>시장 현황</h1><p class="muted" id="m-sub">공식 순위와 공개 원장</p></div></header>
+        <article class="card">
+          <h2>상위 10개 가게</h2>
+          <table><thead><tr><th>순위</th><th>가게</th><th class="num">순현금</th><th class="num">누적 정산</th><th class="num">24h 정산</th><th class="num">재구매</th><th class="num">추정 순위</th></tr></thead><tbody id="t-leaders"></tbody></table>
+        </article>
+        <div class="grid two">
+          <article class="card">
+            <h2>우리 주변 순위</h2>
+            <table><thead><tr><th>순위</th><th>가게</th><th class="num">순현금</th><th class="num">24h</th></tr></thead><tbody id="t-neigh"></tbody></table>
+          </article>
+          <article class="card">
+            <h2>지금 잘 팔리는 품목 (시장 24h)</h2>
+            <table><thead><tr><th>상품</th><th class="num">판매</th><th class="num">÷정가</th><th class="num">우리</th></tr></thead><tbody id="t-movers"></tbody></table>
+          </article>
+        </div>
+      </section>
+
+      <!-- 전략 -->
+      <section class="view" id="view-strategy" role="tabpanel" hidden>
+        <header class="view-head"><div><h1>전략</h1><p class="muted" id="st-goal"></p></div></header>
+        <article class="card accent">
+          <h2>목적함수 추정</h2>
+          <p id="st-objective"></p>
+          <p id="st-caveat" class="muted small"></p>
+        </article>
+        <div id="pillars" class="pillars"></div>
+        <div class="grid two">
+          <article class="card">
+            <h2>실행 항목</h2>
+            <ul id="actions" class="checklist"></ul>
+          </article>
+          <article class="card">
+            <h2>상위 가게에서 배울 점</h2>
+            <ul id="competitors" class="rows"></ul>
+          </article>
+        </div>
+      </section>
+
+      <!-- 의사결정 -->
+      <section class="view" id="view-decisions" role="tabpanel" hidden>
+        <header class="view-head"><div><h1>의사결정</h1><p class="muted">관측 → 분석 → 전략 변경 → 도구·스킬·구매로 이어지는 흐름 (최근 24시간)</p></div></header>
+        <div class="flow" aria-hidden="true"><span>관측</span><i>→</i><span>판단</span><i>→</i><span>결과</span><i>→</i><span>인사이트</span><i>→</i><span>전략</span><i>→</i><span>도구·구매</span></div>
+        <article class="card">
+          <h2>분석에서 나온 전략 변경 제안 <span id="ins-count" class="muted"></span></h2>
+          <div id="insights" class="insights"></div>
+        </article>
+        <article class="card">
+          <h2>전략 → 실행 추적</h2>
+          <div id="trace" class="trace"></div>
+        </article>
+        <div class="grid two">
+          <article class="card">
+            <h2>행동 분포와 실패</h2>
+            <ul id="cats" class="rows"></ul>
+          </article>
+          <article class="card">
+            <h2>손님 감정 신호</h2>
+            <div class="moods" id="moods"></div>
+            <ul id="voice" class="feed"></ul>
+          </article>
+        </div>
+        <div class="grid two">
+          <article class="card">
+            <h2>입고 판단 <span id="restock-sum" class="muted"></span></h2>
+            <table><thead><tr><th>시각</th><th>SKU</th><th>결정</th><th>사유</th><th class="num">원가/상한</th></tr></thead><tbody id="t-restock"></tbody></table>
+          </article>
+          <article class="card">
+            <h2>최근 구매 (입고)</h2>
+            <table><thead><tr><th>시각</th><th>상품</th><th class="num">수량</th><th class="num">총액</th></tr></thead><tbody id="t-purchases"></tbody></table>
+          </article>
+        </div>
+        <article class="card">
+          <div class="card-head"><h2>판단 타임라인</h2><select id="tl-filter" aria-label="분류"><option value="">전체</option></select></div>
+          <ul id="timeline" class="timeline"></ul>
+        </article>
+      </section>
+
+      <!-- 에이전트 -->
+      <section class="view" id="view-agent" role="tabpanel" hidden>
+        <header class="view-head"><div><h1>에이전트</h1><p class="muted" id="kit-line">Kit 상태 확인 중</p></div></header>
+        <div class="grid agent">
+          <article class="card chat-card">
+            <h2>가게와 대화</h2>
+            <div id="chat" role="log" aria-label="대화 기록" tabindex="0"><p class="muted">재고나 진행 중인 거래를 물어보세요.</p></div>
+            <div class="quick">
+              <button type="button" class="ghost" data-ask="운영 현황 확인">운영 현황</button>
+              <button type="button" class="ghost" data-ask="지금 판매 가능한 재고와 가격을 알려줘">재고·가격</button>
+              <button type="button" class="ghost" data-ask="다음 도매 입고 창에서 무엇을 살 계획인지 알려줘">입고 계획</button>
+            </div>
+            <form id="compose">
+              <textarea id="message" rows="2" maxlength="2000" placeholder="메시지 입력 (Ctrl+Enter 전송)" required></textarea>
+              <button id="send" type="submit">보내기</button>
+            </form>
+            <p id="feedback" class="muted small" role="status"></p>
+          </article>
+          <div class="stack">
+            <article class="card">
+              <h2>감시기</h2>
+              <ul id="watchers" class="rows"></ul>
+            </article>
+            <article class="card">
+              <h2>최근 손님 대화</h2>
+              <ul id="talks" class="feed"></ul>
+            </article>
+            <article class="card">
+              <h2>최근 판단</h2>
+              <ul id="moves" class="feed"></ul>
+            </article>
+            <article class="card">
+              <details><summary id="tool-summary">등록 도구</summary><ul id="tools" class="tags"></ul></details>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
   <script src="/miniapp.js" defer></script>
   <script src="/shop.js" defer></script>
 </body>
