@@ -309,4 +309,6 @@ def test(run, kit):
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
     rn2 = run({"text": "업무용 컴퓨터 본체 재고 있나요?", "_sim": sim, "_now": now}, kit)
     assert "대신 오늘 들어와" not in rn2["reply"] and "다루지 않습니다" in rn2["reply"], rn2   # 12-01: no food list for a computer ask
+    rw = run({"text": "주문번호 o-6afdbbae6204이고, 크리넥스가 구매 후 4시간쯤 만에 고장 났어요. 72시간 보증이라고 하셨는데요", "_sim": sim, "_now": now}, kit)
+    assert rw.get("defer"), rw                                                      # 12-01: a warranty claim goes to the agent, not a new checkout
     return {"tonight": r["reply"][:80], "weekend_price": r2["data"]["price"]}
