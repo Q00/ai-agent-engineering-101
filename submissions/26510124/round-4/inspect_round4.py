@@ -52,7 +52,7 @@ status=subprocess.run(['systemctl','--user','show','round4-market.service',
                       '-p','ActiveState','-p','SubState','-p','MainPID','-p','NRestarts',
                       '-p','ExecMainStatus','-p','ActiveEnterTimestamp'],capture_output=True,text=True)
 meta={'service':status.stdout,'files':[],'skipped':[],'max_file_bytes':25000000,
-      'file_limits':{'state/shop/evidence_raw.json':32000000},'oversized':[]}
+      'file_limits':{'state/shop/evidence_raw.json':128000000},'oversized':[]}
 total=0
 with tarfile.open(fileobj=sys.stdout.buffer,mode='w|gz') as out:
  for name in sorted(set(names)):

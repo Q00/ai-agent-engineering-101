@@ -40,7 +40,7 @@ or forge a new reader merely because a transient RPC request returned no result.
 
 def read(path, default=None):
     try:
-        if path.stat().st_size > 32_000_000: return default
+        if path.stat().st_size > 128_000_000: return default   # Same bound as strategy.observations.RAW_LIMIT.
         return json.loads(path.read_text())
     except (OSError, ValueError):
         return default

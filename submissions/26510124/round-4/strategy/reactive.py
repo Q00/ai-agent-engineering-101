@@ -9,7 +9,7 @@ WINDOW = 6 * 3600
 
 def read(path, default=None):
     try:
-        if path.stat().st_size > 32_000_000: return default
+        if path.stat().st_size > 128_000_000: return default   # Same bound as strategy.observations.RAW_LIMIT.
         return json.loads(path.read_text())
     except (OSError, ValueError): return default
 

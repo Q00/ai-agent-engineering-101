@@ -49,11 +49,16 @@ def project(raw):
     return result
 
 
+RAW_LIMIT = 128_000_000
+
+
 def saved_raw(root):
     path = Path(root) / 'state/shop/evidence_raw.json'
     # Complete paginated ledgers exceed the compact normalized snapshot budget.
     # Still bound memory; the generated reader should archive/filter older rows.
-    if path.stat().st_size > 32_000_000:
+    # 2026-12-01: the complete ledger alone reached 28 MB (51,226 rows, about 5.5 MB more a day) and the
+    # 32 MB bound stopped every reconciliation. The bound is a memory guard, not a correctness rule.
+    if path.stat().st_size > RAW_LIMIT:
         raise ValueError('raw observations too large')
     saved = json.loads(path.read_text())
     if not isinstance(saved.get('raw'), dict):

@@ -221,6 +221,14 @@ class ReservationTests(unittest.TestCase):
             'shop':self.payload['shop_url'],'unit':'u1','item':'a','hours_after_sale':2.0,'warranty_hours':6.0,'refunded':0}})
         self.assertNotIn('purchase_reconciliation',self.result())
 
+    def test_raw_observation_bound_leaves_room_for_the_growing_ledger(self):
+        # 2026-12-01 14:27: evidence_raw.json reached 32,015,605 bytes and every reconciliation stopped.
+        from strategy import observations
+        self.assertGreaterEqual(observations.RAW_LIMIT,128_000_000)
+        self.assertEqual(self.result()['purchase_reconciliation']['kind'],'reserved-stock-v1')
+        with patch.object(observations,'RAW_LIMIT',10):
+            self.assertNotIn('purchase_reconciliation',self.result())
+
     def test_harness_blocks_duplicate_before_tool_or_signer_even_if_reader_says_available(self):
         shared=SharedToolbox(self.root,offline_context())
         shared.tools['shop_checkout']={'perm':{'wallet':['sign_jwt']},'description':'synthetic'}
