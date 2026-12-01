@@ -27,8 +27,8 @@ def fetch_market(fetch=urllib.request.urlopen):
     return market
 
 
-def refresh_restock(path, *, fetch=urllib.request.urlopen, clock=time.time):
-    """Replace the Shop's market snapshot, including on a denied/failed read."""
+def refresh_restock(path, *, fetch=urllib.request.urlopen, clock=time.time, pause=time.sleep):
+    """True/False for a written snapshot; None for a failed write."""
     path = Path(path)
     status = {"open": True}
     try:
@@ -44,8 +44,22 @@ def refresh_restock(path, *, fetch=urllib.request.urlopen, clock=time.time):
             out.write(canonical(status))
             out.flush()
             os.fsync(out.fileno())
-        os.replace(staged, path)
+        for attempt in range(3):
+            try:
+                os.replace(staged, path)
+                break
+            except PermissionError as exc:
+                if getattr(exc, "winerror", None) != 5:
+                    raise
+                if attempt == 2:
+                    return None
+                pause(0.1 * (attempt + 1))
+    except OSError:
+        return None
     finally:
         if staged is not None:
-            staged.unlink(missing_ok=True)
+            try:
+                staged.unlink(missing_ok=True)
+            except OSError:
+                pass
     return status["open"] is False

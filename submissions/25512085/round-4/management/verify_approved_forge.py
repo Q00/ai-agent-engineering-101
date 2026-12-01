@@ -105,7 +105,7 @@ class Checks(unittest.TestCase):
             root = Path(td).resolve()
             project = root / "project"
             (project / "logs").mkdir(parents=True)
-            (project / "policy.json").write_bytes(b'{"allow_restock":false}')
+            (project / "policy.json").write_bytes(b'{"allow_restock":true}')
             talk = project / "logs/talk.jsonl"
             talk.touch()
             summary = root / "tool-forge/approved-forge/shop-state/reservations.json"
@@ -134,7 +134,14 @@ class Checks(unittest.TestCase):
                 source.write_bytes(b"{}")
                 publish(source, summary, lambda: NOW)
                 source.unlink()  # The worker must not need the source file.
+                self.assertFalse(worker.gate())  # No supply-idle proof yet.
+                activity = summary.with_name("supply-activity.json")
+                activity.write_bytes(f.canonical({"schema": 1, "sampled_at": NOW, "idle": True}))
                 self.assertTrue(worker.gate())
+                with patch.object(worker, "refresh_restock", return_value=False):
+                    self.assertFalse(worker.gate())  # Open or unknown window.
+                activity.write_bytes(f.canonical({"schema": 1, "sampled_at": NOW, "idle": False}))
+                self.assertFalse(worker.gate())
                 publish(source, summary, lambda: NOW)
                 self.assertFalse(worker.gate())
 
@@ -204,7 +211,8 @@ class Checks(unittest.TestCase):
             project.mkdir()
             store = base / "tool-forge" / "approved-forge"
             (store / "state").mkdir(parents=True)
-            mind = kit.Mind(project, {}, None, None, {}, ["shop"])
+            activity = SimpleNamespace(idle=lambda: True)
+            mind = kit.Mind(project, {}, None, SimpleNamespace(forge_supply_activity=activity), {}, ["shop"])
             adapter = f.for_shop(mind)
             reservations = project / "reserved_units.json"
             reservations.write_bytes(b"{}")
@@ -216,6 +224,9 @@ class Checks(unittest.TestCase):
             mind.last_a2a_at = time.monotonic() - 91
             self.assertTrue(adapter.enabled())
             self.assertTrue(adapter.gate())
+            activity.idle = lambda: False
+            self.assertFalse(adapter.gate())
+            activity.idle = lambda: True
             mind.a2a_active = 1
             self.assertFalse(adapter.gate())
             mind.a2a_active = 0

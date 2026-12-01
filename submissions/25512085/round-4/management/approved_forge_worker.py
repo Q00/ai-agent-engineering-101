@@ -12,6 +12,7 @@ from approved_forge import FILES, PILOT, RID, bounded_json, canonical, digest, q
 from approved_forge_broker import Broker, create, read, under
 from approved_forge_market import refresh_restock
 from approved_forge_reservation_summary import zero_reservations
+from approved_forge_supply_idle import snapshot_idle, target
 
 
 BASE = Path(r"C:\ProgramData\AquariumMarketApproval")
@@ -78,17 +79,17 @@ def local_inputs():
 
 def gate():
     try:
-        if bounded_json(PROJECT / "policy.json", 64 * 1024).get("allow_restock") is not False:
-            return False
-        if not refresh_restock(STATUS):
+        if refresh_restock(STATUS) is not True:
             return False
         cmd = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
         result = subprocess.run([str(cmd), "-NoProfile", "-NonInteractive", "-Command", TRAFFIC],
                                 capture_output=True, timeout=5, check=False)
         age = time.time() - (PROJECT / "logs" / "talk.jsonl").stat().st_mtime
+        now = time.time()
         return (result.returncode == 0 and result.stdout.strip() == b"QUIET"
-                and quiet(False, age, {}, bounded_json(STATUS, 4096), time.time())
-                and zero_reservations(RESERVATIONS, time.time()))
+                and quiet(False, age, {}, bounded_json(STATUS, 4096), now)
+                and zero_reservations(RESERVATIONS, now)
+                and snapshot_idle(target(PROJECT), now))
     except (OSError, ValueError, AttributeError, subprocess.SubprocessError):
         return False
 
@@ -133,7 +134,8 @@ def sandbox(pack):
 def step(service):
     if not service.enabled():
         return False
-    refresh_restock(STATUS)
+    if refresh_restock(STATUS) is None:
+        return True  # Snapshot replacement failed; skip this cycle, not the task.
     for src in sorted(service.inbox.iterdir()):
         if not RID.fullmatch(src.name) or (service.approvals / src.name).exists():
             continue

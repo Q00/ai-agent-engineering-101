@@ -79,7 +79,8 @@ def for_shop(mind, log=lambda _: None):
     def gate():
         fields = dict(a2a_active=None, a2a_pending=None, inquiry_age_s=None,
                       inquiry_quiet=False, reservations_active=None, reservations_valid=False,
-                      restock_open=None, restock_fresh=False, restock_closed=False, allowed=False)
+                      restock_open=None, restock_fresh=False, restock_closed=False,
+                      supply_idle=False, allowed=False)
         try:
             now = time.time()
             with mind.pending_lock:
@@ -108,10 +109,12 @@ def for_shop(mind, log=lambda _: None):
                     fields["restock_closed"] = quiet(False, 90, {}, restock, now)
             except (ValueError, OSError, RuntimeError) as exc:
                 fields["restock_error"] = getattr(exc, "winerror", None) or type(exc).__name__
+            activity = getattr(mind.toolbox, "forge_supply_activity", None)
+            fields["supply_idle"] = activity is not None and activity.idle()
             fields["allowed"] = (fields["a2a_active"] == fields["a2a_pending"] == 0
                                  and fields["inquiry_quiet"] and fields["reservations_valid"]
                                  and fields["reservations_active"] == 0 and fields["restock_closed"]
-                                 and not mind.customers_busy(90))
+                                 and fields["supply_idle"] and not mind.customers_busy(90))
         except (ValueError, OSError, TypeError, AttributeError, RuntimeError, OverflowError) as exc:
             fields["error"] = getattr(exc, "winerror", None) or type(exc).__name__
         trace("gate", **fields)
