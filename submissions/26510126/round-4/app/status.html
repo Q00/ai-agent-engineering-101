@@ -24,7 +24,7 @@
 <script src="/header.js?v=1"></script>
 <div id="pane"><main class="page wide" id="main"><div class="board-empty">현황을 읽는 중입니다.</div></main></div>
 <dialog id="full" class="full" aria-labelledby="full-h"><div class="full-head"><h2 id="full-h"></h2>
-<button type="button" class="full-x" aria-label="닫기">✕</button></div><div class="full-body" tabindex="0" role="region" aria-labelledby="full-h"></div></dialog>
+<button type="button" class="full-x" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 5.6 C9 9.2 14.6 14.4 18.8 18.6 M18.6 5.2 C14.8 9.4 9.4 14.6 5.4 18.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div><div class="full-body" tabindex="0" role="region" aria-labelledby="full-h"></div></dialog>
 <div class="shade" id="menu" hidden><div class="sheet menu-sheet" role="dialog" aria-modal="true" aria-labelledby="menu-h" tabindex="-1">
   <div class="grip"></div><h2 id="menu-h">가게 정보</h2><div id="menu-body"></div>
 </div></div>
@@ -74,9 +74,9 @@ function spark(points, start, w = 320, h = 72) {
 function hero(d) {
   const bal = d.wallet.bal, r = d.rank, diff = bal == null ? null : bal - d.start;
   const moved = r.moved == null || !r.s_rank ? '' : r.moved === 0 ? '<span class="num">— (1시간)</span>'
-    : `<span><span class="${r.moved > 0 ? 'up' : 'down'} num">${r.moved > 0 ? '▲' : '▼'}${Math.abs(r.moved)}</span><span class="num"> (1시간)</span></span>`;
+    : `<span><span class="${r.moved > 0 ? 'up' : 'down'} num">${r.moved > 0 ? '<svg class="ico" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.6 L10.6 10 L1.4 10.2 Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg><span class="sr-only">올라 </span>' : '<svg class="ico" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 10.4 L10.6 2 L1.4 1.8 Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg><span class="sr-only">내려 </span>'}${Math.abs(r.moved)}</span><span class="num"> (1시간)</span></span>`;
   return `<section class="panel accent"><div class="split"><div><div class="label">가게 지갑</div>`
-    + `<div class="big">${bal == null ? '-' : f1(bal)} <small>tOKRW</small></div>`
+    + `<div class="big"><span class="hl">${bal == null ? '-' : f1(bal)}</span> <small>tOKRW</small></div>`
     + (diff == null ? '' : `<div class="sub ${diff >= 0 ? 'up' : 'down'}">시작 대비 <span class="num">${sign(diff, f1)} (${sign(diff / d.start * 100, v => v.toFixed(1))}%)</span></div>`)
     + `</div><div class="right"><div class="label">보드 순위</div><div class="big">${esc(r.rank || '-')} <small>/ ${r.ranked}</small></div></div></div>`
     + `<div class="rankline"><b>학생 <span class="num">${r.s_rank || '-'}</span>위</b>`

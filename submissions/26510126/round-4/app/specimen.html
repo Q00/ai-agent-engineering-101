@@ -34,7 +34,7 @@
 .fonts .panel{display:flex;flex-direction:column;gap:2px}
 .fonts .sample{font-size:26px;line-height:1.25}
 .fonts .meta{font-size:12px;color:var(--text-mute)}
-.sw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.sw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .sw div{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text-mute)}
 .sw i{display:block;height:44px;border:1.4px solid var(--ink);border-radius:var(--wob-s)}
 .chat{display:flex;flex-direction:column;gap:4px}
@@ -70,19 +70,19 @@
   <section class="intro">
     <span class="mascot" data-mood="happy" style="width:84px;height:84px"></span>
     <div><h1>골목 가게 스케치</h1>
-    <p>Excalidraw처럼 손으로 그린 틀, 깨끗한 글자와 숫자. 새 디자인 시스템 견본이에요.</p></div>
+    <p>Excalidraw처럼 손으로 그린 틀, 깨끗한 글자와 숫자. 새 디자인 시스템 견본이에요.</p><p class="note">지갑·순위·선반·일계표는 12/01 실데이터 스냅숏이고, 티켓·채팅·경보 문구는 모양을 보여 주는 예시예요.</p></div>
   </section>
   <div class="theme" role="group" aria-label="화면 밝기">
     <button type="button" class="btn" data-t="">자동</button><button type="button" class="btn" data-t="light">밝게</button><button type="button" class="btn" data-t="dark">어둡게</button>
   </div>
 
   <h2>현황 첫 화면</h2>
-  <p>가게 지갑 숫자에만 형광펜이 한 번 지나가요. 화면마다 한 곳만 칠해요.</p>
+  <p>주황은 형광펜이에요. 지갑 숫자와 지금 탭 밑줄에만 칠하고, 버튼이나 칩은 칠하지 않아요.</p>
   <div id="hero"></div>
   <div class="stats" id="stats"></div>
 
   <h2>내 차례</h2>
-  <p>주인만 할 수 있는 일이에요. 굵은 틀과 주황 버튼으로 표시해요.</p>
+  <p>주인만 할 수 있는 일이에요. 굵은 틀과 노란 버튼으로 표시해요. 노랑은 언제나 '내 차례'예요.</p>
   <article class="bcard mine" data-sk="mine-consent">
     <div class="bh"><span class="id">마켓 요청</span><b>도매 창에서 고등어 2개 매입</b></div>
     <p class="what">허용하면 이 내용 그대로 실행합니다.</p>
@@ -106,7 +106,7 @@
     <div class="chips" style="margin-top:12px">
       <span class="tchip">customer_handler <span class="num">v136</span></span><span class="tchip bad">o39_guard <span class="num">실패</span></span><span class="tchip neutral">refresh_card</span>
     </div>
-    <div class="rankline" style="margin-top:14px"><b>학생 <span class="num">38</span>위</b><span>상위 <span class="num">90%</span></span><span><span class="up num">▲1</span><span class="num"> (1시간)</span></span></div>
+    <div class="rankline" style="margin-top:14px"><b>학생 <span class="num">38</span>위</b><span>상위 <span class="num">90%</span></span><span><span class="up num"><svg class="ico" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.6 L10.6 10 L1.4 10.2 Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg><span class="sr-only">올라 </span>1</span><span class="num"> (1시간)</span></span></div>
   </div>
 
   <h2>재고 줄</h2>
@@ -120,7 +120,7 @@
     <p class="note" style="margin:10px 0 0">순이익 = 판매 이익 − 폐기 원가. 매입은 재고로 잡혀 순이익에 들어가지 않습니다.</p></section>
 
   <h2>채팅</h2>
-  <p>말풍선 역할은 그대로 유지해요. 주인은 연주황, 에이전트는 종이색, Claude는 진한 주황이에요.</p>
+  <p>말풍선 역할은 그대로 유지해요. 주인은 연주황, 에이전트는 종이색, Claude는 Excalidraw 보라예요.</p>
   <div class="chat">
     <div class="day"><span>오늘</span></div>
     <div class="row agent"><div class="bubble">17:45에 멸치 1개를 4,215에 샀어요. 최근 B 정산가가 6,050이라 하한 4,470보다 위에서 팔 수 있어요.<span class="stamp">17:46</span></div></div>
@@ -138,7 +138,7 @@
     <div class="panel" data-sk="m3"><span class="mascot" data-mood="worry"></span><b>경보</b><small>판매가 43시간째 멈췄어요</small></div>
     <div class="panel" data-sk="m4"><span class="mascot" data-mood="empty"></span><b>비었음</b><small>이날 영수증이 없어요</small></div>
   </div>
-  <section class="panel" data-sk="alert" data-sk-fill="--pa-red">
+  <section class="panel" data-sk="alert" data-sk-fill="--pa-red" data-sk-band="78">
     <div class="say"><span class="mascot" data-mood="worry" style="width:60px;height:60px"></span>
       <p>판매가 43시간째 멈췄어요<small>마지막 판매 11/29 22:42 · 시장은 1시간에 100건이 오가고 있어요. 티켓 #47에서 방향을 정해 주세요.</small></p></div>
   </section>
@@ -159,7 +159,7 @@
   <p>종이, 먹, 형광펜, 그리고 상태를 나타내는 파스텔 다섯 가지예요.</p>
   <div class="sw">
     <div><i style="background:var(--bg)"></i>종이</div><div><i style="background:var(--ink)"></i>먹</div>
-    <div><i style="background:var(--primary)"></i>Hermes 주황</div><div><i style="background:var(--pa-orange)"></i>주인 말풍선</div>
+    <div><i style="background:var(--primary)"></i>Hermes 주황</div><div><i style="background:var(--pa-orange)"></i>주인 말풍선</div><div><i style="background:var(--pa-violet)"></i>Claude·선택</div>
     <div><i style="background:var(--pa-amber)"></i>내 차례·견적</div><div><i style="background:var(--pa-blue)"></i>반영·매입</div>
     <div><i style="background:var(--pa-green)"></i>완료·결제</div><div><i style="background:var(--pa-red)"></i>손실·폐기</div>
   </div>
@@ -192,10 +192,10 @@ function spark(points, start, w = 320, h = 72) {
     const bal = s.wallet.bal, r = s.rank, diff = bal - s.start;
     appHeader.set('on', s.at); appHeader.name('골목 가게');
     document.getElementById('hero').innerHTML = `<section class="panel accent" data-sk="hero"><div class="split"><div><div class="label">가게 지갑</div>`
-      + `<div class="big">${f1(bal)} <small>tOKRW</small></div><div class="sub ${diff >= 0 ? 'up' : 'down'}">시작 대비 <span class="num">${diff >= 0 ? '+' : '−'}${f1(Math.abs(diff))} (${(diff / s.start * 100).toFixed(1)}%)</span></div></div>`
+      + `<div class="big"><span class="hl">${f1(bal)}</span> <small>tOKRW</small></div><div class="sub ${diff >= 0 ? 'up' : 'down'}">시작 대비 <span class="num">${diff >= 0 ? '+' : '−'}${f1(Math.abs(diff))} (${(diff / s.start * 100).toFixed(1)}%)</span></div></div>`
       + `<div class="right"><div class="label">보드 순위</div><div class="big">${r.rank} <small>/ ${r.ranked}</small></div></div></div>`
       + `<div class="rankline"><b>학생 <span class="num">${r.s_rank}</span>위</b><span>상위 <span class="num">${Math.round(r.s_rank / r.s_total * 100)}%</span></span>`
-      + `<span><span class="${r.moved >= 0 ? 'up' : 'down'} num">${r.moved >= 0 ? '▲' : '▼'}${Math.abs(r.moved)}</span><span class="num"> (1시간)</span></span></div>`
+      + `<span><span class="${r.moved >= 0 ? 'up' : 'down'} num">${r.moved >= 0 ? '<svg class="ico" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.6 L10.6 10 L1.4 10.2 Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg><span class="sr-only">올라 </span>' : '<svg class="ico" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 10.4 L10.6 2 L1.4 1.8 Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg><span class="sr-only">내려 </span>'}${Math.abs(r.moved)}</span><span class="num"> (1시간)</span></span></div>`
       + `<div class="trend">${spark(s.wallet.pts, s.start)}</div><div class="note">1 tOKRW = 1,000 크레딧</div></section>`;
     document.getElementById('stats').innerHTML = s.cards.map(c => `<section class="panel" data-sk="st-${esc(c.k)}"><div class="label">${esc(c.k)}</div><div class="value">${esc(c.v)}</div>`
       + (c.lines ? c.lines.map(l => `<div class="sub">${esc(l)}</div>`).join('') : `<div class="sub clip">${esc(c.sub)}</div>`) + '</section>').join('');

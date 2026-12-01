@@ -49,10 +49,20 @@
       m.innerHTML = mascotSVG(m.dataset.mood); m.dataset.drawn = m.dataset.mood;
     }
     for (const m of root.querySelectorAll('.mascot[data-drawn]')) if (m.dataset.drawn !== m.dataset.mood) { m.innerHTML = mascotSVG(m.dataset.mood); m.dataset.drawn = m.dataset.mood; }
+    for (const h of root.querySelectorAll('.g-al h2:not(:has(.mascot))')) {
+      const s = document.createElement('span'); s.className = 'mascot'; s.dataset.mood = 'worry'; s.setAttribute('aria-hidden', 'true'); h.prepend(s); mascots(h);
+    }
     const av = document.getElementById('av');
     if (av && !av.querySelector('.mascot')) { const s = document.createElement('span'); s.className = 'mascot'; s.dataset.mood = 'happy'; av.append(s); mascots(av); }
   }
   window.sketchMascot = mascotSVG;
+  // the header's shopkeeper shows the connection: fresh = happy, answering = wait, stale or cut = worry
+  const st = document.getElementById('st');
+  if (st) new MutationObserver(() => {
+    const m = document.querySelector('#av .mascot'); if (!m) return;
+    const mood = st.classList.contains('off') || document.body.classList.contains('stale') ? 'worry' : st.classList.contains('busy') ? 'wait' : 'happy';
+    if (m.dataset.mood !== mood) { m.dataset.mood = mood; mascots(m.parentNode); }
+  }).observe(st, { attributes: true, attributeFilter: ['class'] });
 
   if (!R) { mascots(document); return; }
 
@@ -92,7 +102,8 @@
     g.setAttribute('transform', 'translate(1 1)');
     svg.append(g);
     if (el.dataset.skFill) {                      // hachure over the paper, under the words (the svg sits at z -1)
-      const f = R.svg(svg).path(rr(w - 14, h - 14, r), { seed: o.seed + 7, roughness: 1, stroke: 'none', fill: v(el.dataset.skFill),
+      const band = +el.dataset.skBand || 0;     // a band keeps the hachure off the words (KWCAG 1.4.3)
+      const f = R.svg(svg).path(band ? rr(band, h - 14, Math.min(r, 10)) : rr(w - 14, h - 14, r), { seed: o.seed + 7, roughness: 1, stroke: 'none', fill: v(el.dataset.skFill),
         fillStyle: 'hachure', hachureGap: 7, fillWeight: 1.3, hachureAngle: -41 });
       f.setAttribute('transform', 'translate(7 7)'); svg.append(f);
     }

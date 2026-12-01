@@ -19,7 +19,7 @@ the facts inside stay printed-clean. It refuses the category default of grey car
 OWN-WORLD: Excalidraw canvas: white with a dotted grid (dark: #121212 with dim dots), ink #1e1e1e strokes 2 px with
 wobble, no shadows. Excalidraw pastel hachure fills carry state (amber=내 차례, blue=반영·검증, green=완료, red=손실/STOP,
 violet=focus/selection like Excalidraw's selection box). Hermes orange is a highlighter swipe, never a fill of chrome.
-Titles in a Korean hand font (Gaegu, comparing Hi Melody, Gamja Flower), body Pretendard, numbers D2Coding.
+Titles, tabs and labels in Poor Story (Gaegu tried first: its Hangul jamo scatter; comparison sheet in review/fonts), digits inside them fall to D2Coding; body Pretendard, numbers D2Coding. Orange appears only as the wallet swipe and the current-tab scribble; act-now buttons and 경보 are amber (amber = 내 차례), Claude's bubble is Excalidraw violet, tool chips are paper. Chips and buttons are CSS-wobbled (294 chips are too many for rough.js); panels, cards and the chart are rough.js.
 
 STORY: The owner sees how the shop is doing, what is wrong, and what is theirs to do; they tap 허용/거절 or write.
 

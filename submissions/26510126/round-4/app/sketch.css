@@ -4,7 +4,7 @@
    Hermes orange is a highlighter, not chrome. State colours are Excalidraw's pastels. */
 
 :root{
-  --hand:"Poor Story","Pretendard Variable",Pretendard,"Apple SD Gothic Neo",system-ui,sans-serif;
+  --hand:"D2 coding","Poor Story","Pretendard Variable",Pretendard,"Apple SD Gothic Neo",system-ui,sans-serif;
   /* canvas and ink (Excalidraw) */
   --bg:#ffffff;--paper:#ffffff;--surface:#ffffff;--ink:#1e1e1e;--ink-soft:#4a4a4a;
   --grid:#dcdcdc;
@@ -12,7 +12,7 @@
   --card:#f6f6f4;--raised:#ffffff;--hover:#f1f0ec;
   --line:#c8c8c8;--line-strong:#1e1e1e;
   /* pastels (fills) and their inks (text and strokes on white) */
-  --pa-orange:#ffd8a8;--pa-amber:#ffec99;--pa-blue:#a5d8ff;--pa-green:#b2f2bb;--pa-red:#ffc9c9;--pa-violet:#d0bfff;--pa-pink:#fcc2d7;
+  --hover-amber:#ffe066;--pa-orange:#ffd8a8;--pa-amber:#ffec99;--pa-blue:#a5d8ff;--pa-green:#b2f2bb;--pa-red:#ffc9c9;--pa-violet:#d0bfff;--pa-pink:#fcc2d7;
   --in-orange:#a8440b;--in-amber:#8a5a00;--in-blue:#1864ab;--in-green:#1c6526;--in-red:#c92a2a;--in-violet:#5f3dc4;
   /* Hermes orange, used as a highlighter swipe and on the few solid "act now" marks */
   --primary:#f37021;--primary-ink:#1e1e1e;--hl:rgb(243 112 33 / .38);
@@ -20,7 +20,7 @@
   --danger:var(--in-red);--danger-soft:var(--pa-red);--on-danger:#fff;
   --ok:#2f9e44;--warn:#e8590c;--fail:#e03131;
   --chart:#e8590c;--sel:#6965db;--focus:#6965db;
-  --bubble-strong:#a8440b;--bubble-strong-ink:#fff;
+  --bubble-strong:var(--pa-violet);--bubble-strong-ink:var(--text);
   --shadow-2:none;--shadow-3:0 18px 48px -16px rgb(0 0 0/.28);--scrim:rgb(30 30 30/.36);
   --wob:14px 18px 13px 17px / 17px 13px 18px 14px;
   --wob-s:10px 12px 9px 13px / 12px 9px 13px 10px;
@@ -31,7 +31,7 @@
   --bg:#121212;--paper:#121212;--surface:#1a1a1c;--ink:#dedee3;--ink-soft:#a9a9b0;--grid:#2c2c30;
   --text:#ececf0;--text-soft:#cfcfd6;--text-mute:#a2a2aa;--card:#1f1f22;--raised:#1a1a1c;--hover:#26262a;
   --line:#3a3a40;--line-strong:#dedee3;
-  --pa-orange:#4a2c16;--pa-amber:#463a10;--pa-blue:#15324a;--pa-green:#193a20;--pa-red:#4a1d1d;--pa-violet:#2e2650;--pa-pink:#47202f;
+  --hover-amber:#5a4a14;--pa-orange:#4a2c16;--pa-amber:#463a10;--pa-blue:#15324a;--pa-green:#193a20;--pa-red:#4a1d1d;--pa-violet:#2e2650;--pa-pink:#47202f;
   --in-orange:#ffa96b;--in-amber:#ffd43b;--in-blue:#74c0fc;--in-green:#8ce99a;--in-red:#ff8787;--in-violet:#b197fc;
   --hl:rgb(243 112 33 / .5);--on-danger:#121212;--ok:#51cf66;--warn:#ff922b;--fail:#ff6b6b;
   --chart:#ff922b;--sel:#a8a5ff;--focus:#a8a5ff;--scrim:rgb(0 0 0/.6);color-scheme:dark}}
@@ -39,7 +39,7 @@
   --bg:#121212;--paper:#121212;--surface:#1a1a1c;--ink:#dedee3;--ink-soft:#a9a9b0;--grid:#2c2c30;
   --text:#ececf0;--text-soft:#cfcfd6;--text-mute:#a2a2aa;--card:#1f1f22;--raised:#1a1a1c;--hover:#26262a;
   --line:#3a3a40;--line-strong:#dedee3;
-  --pa-orange:#4a2c16;--pa-amber:#463a10;--pa-blue:#15324a;--pa-green:#193a20;--pa-red:#4a1d1d;--pa-violet:#2e2650;--pa-pink:#47202f;
+  --hover-amber:#5a4a14;--pa-orange:#4a2c16;--pa-amber:#463a10;--pa-blue:#15324a;--pa-green:#193a20;--pa-red:#4a1d1d;--pa-violet:#2e2650;--pa-pink:#47202f;
   --in-orange:#ffa96b;--in-amber:#ffd43b;--in-blue:#74c0fc;--in-green:#8ce99a;--in-red:#ff8787;--in-violet:#b197fc;
   --hl:rgb(243 112 33 / .5);--on-danger:#121212;--ok:#51cf66;--warn:#ff922b;--fail:#ff6b6b;
   --chart:#ff922b;--sel:#a8a5ff;--focus:#a8a5ff;--scrim:rgb(0 0 0/.6);color-scheme:dark}
@@ -56,7 +56,7 @@ a{text-underline-offset:3px;text-decoration-thickness:1.5px}
 
 /* header: the shop's face (the mascot), name in the hand, five tabs, a hand-drawn rule under it all */
 header,header.app-head{background:var(--bg);border-bottom:0;position:relative}
-header::after,.full-head::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:6px;pointer-events:none;
+header::after,.full-head::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;pointer-events:none;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='6' viewBox='0 0 240 6'%3E%3Cpath d='M0 3.2 C20 1.6 38 4.4 60 3 S100 1.8 122 3.4 S168 4.6 190 2.8 S226 2 240 3.2' fill='none' stroke='%231e1e1e' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x 0 0/240px 6px}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) header::after,:root:not([data-theme=light]) .full-head::after{filter:invert(.87)}}
 :root[data-theme=dark] header::after,:root[data-theme=dark] .full-head::after{filter:invert(.87)}
@@ -75,7 +75,7 @@ header::after,.full-head::after{content:"";position:absolute;left:0;right:0;bott
 .full-head,body.typing header.app-head{border-bottom:0!important}
 .full-head{position:relative}
 .morebtn{border-radius:var(--wob-s)!important;border:1.6px solid var(--ink)!important;background:var(--surface)!important}
-.badge{font-family:var(--mono);background:var(--primary)!important;color:var(--primary-ink)!important;border:1.4px solid var(--ink);border-radius:var(--wob-pill)!important}
+.badge{font-family:var(--mono);background:var(--pa-amber)!important;color:var(--text)!important;border:1.4px solid var(--ink);border-radius:var(--wob-pill)!important}
 
 /* panels: paper with a drawn frame. Without the script the frame is a wobbly CSS edge; with it, rough.js strokes */
 .panel,.bcard,.sk-frame{background:var(--surface);border:1.6px solid var(--ink);border-radius:var(--wob);position:relative;isolation:isolate}
@@ -91,15 +91,15 @@ svg.sk{position:absolute;left:-5px;top:-5px;z-index:-1;pointer-events:none;overf
 .value{font-size:17px}
 
 /* the signature: one highlighter swipe per screen on the number that matters */
-.hl,.panel.accent .split>div:first-child .big{position:relative;display:inline-block;z-index:0}
-.hl::before,.panel.accent .split>div:first-child .big::before{content:"";position:absolute;z-index:-1;left:-6px;right:-4px;top:46%;bottom:-2px;
+.hl{position:relative;display:inline-block;z-index:0}
+.hl::before{content:"";position:absolute;z-index:-1;left:-6px;right:-4px;top:46%;bottom:-2px;
   background:var(--hl);border-radius:40% 55% 45% 60% / 55% 45% 60% 40%;transform:rotate(-1.2deg) skewX(-8deg);
   transform-origin:left center;animation:sk-swipe .55s .35s var(--ease) both}
 @keyframes sk-swipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 @keyframes sk-draw-x{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 
 .up{color:var(--in-green)}.down{color:var(--in-red)}
-.rankline{background:var(--pa-orange);color:var(--text);border:1.4px solid var(--ink);border-radius:var(--wob-s)}
+.rankline{background:transparent;color:var(--text);border:0;border-radius:0;padding:4px 0 0}
 .rankline b{font-family:var(--hand);font-size:18px}
 .rankline>span:not(:first-child)::before{color:var(--ink)}
 
@@ -112,9 +112,9 @@ svg.sk{position:absolute;left:-5px;top:-5px;z-index:-1;pointer-events:none;overf
 .tag,.tchip,.chip,.colchips button,.stock-sec .chips button{border-radius:var(--wob-pill);border:1.4px solid var(--ink)}
 .tag{background:var(--surface);color:var(--text);padding:1px 9px;font-weight:700}
 .tag.ok,.tag.neutral{background:var(--surface);color:var(--text-soft)}
-.tag.alert{background:var(--primary);color:var(--primary-ink)}
+.tag.alert{background:var(--pa-amber);color:var(--text)}
 .tag.stop{background:var(--in-red);color:var(--on-danger);border-color:var(--in-red)}
-.tchip{background:var(--pa-orange);color:var(--text)}
+.tchip{background:var(--surface);color:var(--text)}
 .tchip.bad{background:var(--pa-red);color:var(--text)}
 .tchip.neutral{background:var(--surface);color:var(--text-soft)}
 .res-quote{background:var(--pa-amber)!important;color:var(--text)!important}
@@ -127,18 +127,22 @@ svg.sk{position:absolute;left:-5px;top:-5px;z-index:-1;pointer-events:none;overf
   transition:transform .12s var(--ease),background-color .12s}
 .btn:hover,.actions button:hover{background:var(--hover)}
 .btn:active,.actions button:active{transform:translate(1px,1.5px) rotate(-.4deg)}
-.actions button.yes,.btn.primary{background:var(--primary);color:var(--primary-ink)}
-.actions button.yes:hover,.btn.primary:hover{background:#f7853f}
+.bcard .actions .yes,.actions button.yes,.btn.primary{background:var(--pa-amber);color:var(--text);border-color:var(--ink);border-width:2.2px}
+.bcard .actions .yes:hover,.actions button.yes:hover,.btn.primary:hover{background:var(--hover-amber)}
 .actions button:disabled{opacity:.45;cursor:not-allowed}
 
 /* ticket cards */
 .bcard.mine{border-color:var(--ink)}
 .bcard .id{font-family:var(--mono)}
 .bcard .bh b{font-size:16px;line-height:1.35}
-.draft{background:var(--pa-orange);border:1.4px solid var(--ink);border-radius:var(--wob-s);color:var(--text)}
+.draft{background:var(--pa-amber);border:1.4px solid var(--ink);border-radius:var(--wob-s);color:var(--text)}
 
 /* 장부 day tiles */
-.day-tiles>div{background:var(--surface);border:1.4px solid var(--ink);border-radius:var(--wob-s)}
+.day-tiles{gap:0!important}
+.day-tiles>div{background:none;border:0;border-radius:0;padding:10px 12px}
+.day-tiles>div:nth-child(even){border-left:1.4px dashed var(--line)}
+.day-tiles>div:nth-child(n+3){border-top:1.4px dashed var(--line)}
+@media (min-width:760px){.day-tiles>div:nth-child(n+2){border-left:1.4px dashed var(--line)}.day-tiles>div:nth-child(n+3){border-top:0}}
 .day-tiles dd.down{color:var(--in-red)}
 .day-divider{font-family:var(--font);font-weight:700;font-size:15px}
 
@@ -146,7 +150,7 @@ svg.sk{position:absolute;left:-5px;top:-5px;z-index:-1;pointer-events:none;overf
 .bubble{border:1.4px solid var(--ink);box-shadow:none!important}
 .me .bubble{background:var(--pa-orange);color:var(--text);border-radius:18px 20px 6px 19px / 19px 18px 6px 20px}
 .agent .bubble{background:var(--surface);color:var(--text);border-radius:20px 18px 19px 6px / 18px 20px 19px 6px}
-.other .bubble{background:var(--bubble-strong);color:var(--bubble-strong-ink);border-color:var(--ink);border-radius:18px 20px 6px 19px / 19px 18px 6px 20px}
+.other .bubble{background:var(--pa-violet);color:var(--text);border-color:var(--ink);border-radius:18px 20px 6px 19px / 19px 18px 6px 20px}
 .day span,.day{font-family:var(--hand)}
 .sys{color:var(--text-mute)}
 
@@ -174,7 +178,7 @@ svg.sk{position:absolute;left:-5px;top:-5px;z-index:-1;pointer-events:none;overf
 .say p{margin:0;font-family:var(--hand);font-size:18px;line-height:1.35;color:var(--text-soft)}
 .say small{display:block;font-family:var(--font);font-size:13px;color:var(--text-mute);margin-top:2px}
 
-@media (prefers-reduced-motion:reduce){.hl::before,.panel.accent .big::before,.tabs a::after{animation:none!important;clip-path:none!important}}
+@media (prefers-reduced-motion:reduce){.hl::before,.tabs a::after{animation:none!important;clip-path:none!important}}
 
 /* frames drawn: the rough fill replaces the CSS box so the paper follows the wobbly edge */
 .panel.sk-on,.bcard.sk-on,.sk-frame.sk-on{background:transparent}
@@ -185,3 +189,15 @@ svg.sk{position:absolute;left:-5px;top:-5px;z-index:-1;pointer-events:none;overf
 .chartbox .pt{width:11px;height:11px;margin:-5.5px 0 0 -5.5px;background:var(--primary);box-shadow:none;border:1.8px solid var(--ink)}
 .yl{text-shadow:0 0 3px var(--surface),0 0 3px var(--surface),0 0 6px var(--surface)}
 .tip{background:var(--ink);color:var(--bg);border-radius:var(--wob-s)}
+
+/* the highlighter is a chisel marker: a flat band over the lower half of the numerals, ending at the number */
+.hl::before{left:-4px;right:-3px;top:50%;bottom:4%;border-radius:2px 5px 3px 6px;transform:rotate(-1deg) skewX(-14deg)}
+/* chart labels sit on paper so the hachure never strikes them */
+.yl{background:var(--surface);padding:0 5px 0 0;border-radius:3px;text-shadow:none}
+/* drawn arrows (no unicode glyphs) */
+.ico{width:.8em;height:.8em;vertical-align:-.05em;display:inline-block}
+.sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.full-x svg{width:18px;height:18px}
+/* the alert panel heading: the worried shopkeeper beside it */
+.g-al h2{display:flex;align-items:center;gap:8px}
+.g-al h2 .mascot{width:34px;height:34px}
