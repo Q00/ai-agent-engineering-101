@@ -54,7 +54,7 @@ class EvidenceTests(unittest.TestCase):
 
     def test_good_fresh_reserved_and_rpc_failure_branches(self):
         report=self.check();self.assertTrue(report['passed'],report)
-        self.assertEqual(len(report['cases']),3)
+        self.assertEqual([c['case'] for c in report['cases']],['fresh','reserved','rpc_error','forked_ledger'])
 
     def test_catalog_clock_pagination_and_false_payment_regressions_rejected(self):
         for change in ["evidence['catalog']=raw['catalog']", "saved['restock_received_at']=100", 

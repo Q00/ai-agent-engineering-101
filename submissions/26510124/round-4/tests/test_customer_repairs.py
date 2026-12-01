@@ -58,6 +58,23 @@ class CustomerRepairTests(unittest.TestCase):
         self.assertNotEqual(modified['logic'],args['logic'])
         self.assertFalse(EvidenceGuard(self.root).verify(modified,latency=True)['passed'])
 
+    def test_reader_resumes_a_verified_ledger_chain_and_rereads_a_forked_one(self):
+        # 2026-12-01: at 49,500 ledger rows the page-by-page re-read hit its 100-page cap and the 180 s limit.
+        args=self.proposals[0]['args'];report=EvidenceGuard(self.root).verify(args,latency=True)
+        cases={r['case']:r for r in report['cases']}
+        self.assertTrue(cases['resumed_ledger']['passed'] and cases['forked_ledger']['passed'],report)
+        # Trusting the saved copy without asking the market for its last row again must be rejected.
+        check="or rows[0].get('seq')!=tip['seq'] or rows[0].get('hash')!=tip['hash']"
+        self.assertEqual(args['logic'].count(check),1)
+        trusting=EvidenceGuard(self.root).verify(dict(args,logic=args['logic'].replace(check,'')))
+        self.assertFalse({r['case']:r for r in trusting['cases']}['forked_ledger']['passed'],trusting)
+        # The previous loop (read every page again) is correct but can no longer meet the latency contract.
+        resume="   if saved:ledger=saved[:-1];after=len(saved)-1;tip=saved[-1]\n"
+        self.assertEqual(args['logic'].count(resume),1)
+        rereading=EvidenceGuard(self.root).verify(dict(args,logic=args['logic'].replace(resume,'')),latency=True)
+        slow={r['case']:r for r in rereading['cases']}
+        self.assertTrue(slow['forked_ledger']['passed']);self.assertFalse(slow['resumed_ledger']['passed'],rereading)
+
     def test_contract_failure_leaves_tools_and_budget_untouched(self):
         with patch.object(self.shared.evidence_guard,'verify',return_value={'passed':False}), \
              patch('sale_handler.verify',return_value={'passed':False}), \

@@ -5,6 +5,7 @@ This uses the existing cooperative test sandbox, not an adversarial OS boundary.
 """
 import contextlib
 import copy
+import hashlib
 import io
 import json
 import os
@@ -54,8 +55,28 @@ def fixture(reserved=False):
     return locals()
 
 
+def chain(rows, salt=''):
+    """Give synthetic rows the market's prev/hash links. Not the market's real hash function."""
+    link='0'*64;out=[]
+    for row in rows:
+        row=dict(row,prev=link);link=hashlib.sha256((salt+link+json.dumps(row,sort_keys=True)).encode()).hexdigest()
+        out.append(dict(row,hash=link))
+    return out
+
+
 def run_case(logic, permission, label):
     f=fixture(label=='reserved'); calls=[]; original_cwd=Path.cwd()
+    saved_ledger=f['ledger'][:500]
+    if label in ('resumed_ledger','forked_ledger'):
+        # 1,503 linked rows on the market. The saved copy holds the first 1,000: honestly ('resumed'), or
+        # as a self-consistent chain the market never issued ('forked': other hashes, one invented row).
+        extra=[{'seq':i,'round':4,'kind':'fixture_padding','ts':19000,'data':{}} for i in range(504,1504)]
+        f['ledger']=chain(f['ledger']+extra)
+        saved_ledger=f['ledger'][:1000]
+        if label=='forked_ledger':
+            saved_ledger=chain([dict({k:v for k,v in r.items() if k not in ('prev','hash')},
+                                     **({'kind':'invented','data':{'shop':'fixture-shop'}} if r['seq']==700 else {}))
+                                for r in saved_ledger],salt='fork')
     clock=[NOW];inventory_times=[]
     original_time=time.time; old_request=httpx.request; old_client=httpx.Client.request
     old_methods={name:getattr(httpx,name) for name in ('get','post','put','patch','delete','head','options')}
@@ -67,7 +88,7 @@ def run_case(logic, permission, label):
             (state/name).write_text(json.dumps({'observed_at':100,'at':100,'catalog':{r['sku']:r for r in f['catalog']},
                                                'money':{'pending_outgoing_wei':99},'errors':['old stale observation']}))
         (state/'evidence_raw.json').write_text(json.dumps({'observed_at':100,'restock_received_at':100,
-            'rpc_balance':{'result':'0x123'},'raw':{'ledger':f['ledger'][:500],'restock':{'now':100}}}))
+            'rpc_balance':{'result':'0x123'},'raw':{'ledger':saved_ledger,'restock':{'now':100}}}))
         def request(method,url,**kwargs):
             u=urlsplit(str(url));method=method.upper();calls.append((method,u.path,kwargs.get('json')))
             if method=='POST' and u.hostname=='rpc-testnet.maroo.io':
@@ -116,6 +137,9 @@ def run_case(logic, permission, label):
             assert raw['raw'].get('ledger')==f['ledger'],'fetch all ledger pages until empty, not only the last 500'
             assert raw.get('reconciliation',{}).get('ledger_complete') is True,'ledger completeness missing'
             assert any(c[1]=='/api/ledger' for c in calls),'must actually read ledger'
+            if label=='resumed_ledger':
+                reads=sum(c[1]=='/api/ledger' for c in calls)
+                assert reads<=3,'a verified saved chain must be resumed, not re-read page by page: '+str(reads)
             assert raw.get('rpc_wallet')==f['address'],'wrong RPC wallet'
             for tag in ('latest','pending'):
                 assert raw.get('rpc_nonce_'+tag,{}).get('result')=='0x1','missing fresh nonce '+tag
@@ -155,7 +179,10 @@ def main():
     subprocess.Popen=subprocess.run=os.system=os.popen=urllib.request.urlopen=sandbox.deny
     sys.addaudithook(sandbox.audit)
     cases=[]
-    labels=['fresh','reserved','rpc_error']+(['slow_ledger','inventory_error'] if payload.get('latency_contract') else [])
+    # 'forked_ledger' is correctness (every reader): a saved chain the market did not issue must not survive.
+    # 'resumed_ledger' is latency: at 50,000 rows a page-by-page re-read no longer fits the 180 s tool limit.
+    labels=['fresh','reserved','rpc_error','forked_ledger']+(
+        ['slow_ledger','inventory_error','resumed_ledger'] if payload.get('latency_contract') else [])
     for label in labels:
         try:
             with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
