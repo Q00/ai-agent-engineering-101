@@ -1,7 +1,6 @@
 {
-  "_note": "Demo HMAC keys, published on purpose so a third party can re-check the tags (week-13 lab uses PLATFORM_SECRET = b\"meshkit-demo-key\" the same way). They protect nothing real. A real service would keep them secret and use public-key signatures for non-repudiation.",
+  "_note": "Demo HMAC keys for the mock contract wrapper and the platform tag, published on purpose so a third party can re-check the tags (the week-13 lab uses PLATFORM_SECRET = b\"meshkit-demo-key\" the same way). They are not the shop's wallet key. The real authentication of the trade is the shop's EIP-191 signature on the checkout JWT, checked against the shop's public address.",
   "platform": "meshkit-demo-key",
-  "buyer": "demo-buyer-key-25520013",
-  "seller:mako-mart": "demo-seller-key-mako-mart",
-  "seller:hanbat-appliance": "demo-seller-key-hanbat-appliance"
+  "buyer": "demo-buyer-key-yuhyosuk-6df5",
+  "seller": "demo-seller-key-lee-sungsoo"
 }

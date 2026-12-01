@@ -1,4 +1,4 @@
-"""Canonical JSON, digests, HMAC tags and a deterministic clock (shared by every step)."""
+"""Canonical JSON, digests, HMAC tags and time formatting (shared by every step)."""
 
 import datetime as dt
 import hashlib
@@ -12,13 +12,15 @@ KST = dt.timezone(dt.timedelta(hours=9))
 
 def canonical(payload) -> bytes:
     """Same canonical form as week-13 mock_payment.py."""
-    return json.dumps(
-        payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False
-    ).encode("utf-8")
+    return json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
 
 
 def digest(payload) -> str:
     return hashlib.sha256(canonical(payload)).hexdigest()
+
+
+def file_digest(rel: str) -> str:
+    return hashlib.sha256((ROOT / rel).read_bytes()).hexdigest()
 
 
 def tag(key: str, payload) -> str:
@@ -34,13 +36,5 @@ def demo_keys() -> dict:
     return load_json("config/demo_keys.json")
 
 
-class Clock:
-    """Logical clock so the logs are byte-identical across runs; ticks come from the seeded RNG."""
-
-    def __init__(self, start_iso: str, rng):
-        self.now = dt.datetime.fromisoformat(start_iso)
-        self.rng = rng
-
-    def tick(self) -> str:
-        self.now += dt.timedelta(seconds=self.rng.randint(2, 40))
-        return self.now.isoformat()
+def kst(ts: float) -> str:
+    return dt.datetime.fromtimestamp(ts, KST).isoformat()

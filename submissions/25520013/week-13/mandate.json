@@ -1,20 +1,21 @@
 {
-  "mandate_id": "mandate-25520013-w13-001",
-  "principal": "user:25520013",
-  "agent": "agent:25520013-shopper",
+  "mandate_id": "mandate-yuhyosuk-6df5-r4-mock-001",
+  "principal": "유효숙-6df5",
+  "agent": "유효숙-6df5 (customer agent)",
+  "note": "Mock mandate written for this submission. The customer's real Round 4 budget is only committed on the ledger as a hash (order.budget_commitment), so its limits are unknown.",
   "currency": "credits",
-  "allowed_targets": ["seller:mako-mart", "seller:hanbat-appliance"],
-  "trusted": ["seller:mako-mart"],
-  "blocked": ["seller:bakridamae"],
-  "auto_limit": 30000,
-  "per_tx_max": 150000,
+  "allowed_targets": ["lee-sungsoo"],
+  "trusted": ["lee-sungsoo"],
+  "blocked": [],
+  "auto_limit": 20000,
+  "per_tx_max": 100000,
   "session_total_limit": 200000,
-  "valid_from": "2026-11-30T10:00:00+09:00",
+  "valid_from": "2026-11-24T19:00:00+09:00",
   "expires_at": "2026-12-07T23:59:59+09:00",
   "revoked": false,
   "human_confirm": {
     "when": "amount > auto_limit, or seller is in allowed_targets but not in trusted",
-    "channel": "console y/n prompt in run.py (or the --yes flag, which is recorded in the log as the confirmation channel)"
+    "channel": "console y/n prompt in run.py; the --yes flag is logged as a flag, never as a person"
   },
   "routing_order": [
     "reject if revoked, outside [valid_from, expires_at], seller in blocked, seller not in allowed_targets, amount > per_tx_max, or (settled and not refunded amount so far + amount) > session_total_limit",

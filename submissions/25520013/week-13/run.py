@@ -1,15 +1,16 @@
-"""One command reproduces both logs: uv run python run.py --yes
+"""One command reproduces both logs from source/: uv run python run.py
 
-Writes logs/e2e.jsonl (two trades, each: agreement -> contract -> routing -> ledger -> event)
-and logs/refund.jsonl (a refund of trade 2, chained onto the last hash of e2e.jsonl).
-Without --yes, the human-confirm step asks on the console (y/n).
+Writes logs/e2e.jsonl (the real lee-sungsoo trade, ledger seq 30062: agreement -> contract -> routing
+-> mock three-account settlement -> event with the real ledger seq and tx hashes) and logs/refund.jsonl
+(a mock refund of that trade, chained onto the last hash of e2e.jsonl). No randomness is used.
+If routing says confirm, the console asks y/n; --yes answers y and is logged as a flag, not a person.
 """
 
 import argparse
-import datetime as dt
-import random
 
-from miniapp.common import ROOT, Clock, demo_keys, digest, load_json
+from miniapp import agreement as agreement_mod
+from miniapp import source
+from miniapp.common import ROOT, demo_keys, digest, file_digest, kst, load_json
 from miniapp.contract import seal
 from miniapp.mock_payment import (
     Ledger,
@@ -18,57 +19,47 @@ from miniapp.mock_payment import (
     route_payment,
     settle_and_receipt,
 )
-from miniapp.negotiation import negotiate
 from miniapp.record import Recorder
 
-SEED = 13
-START = "2026-11-30T10:00:00+09:00"
-BUYER = "user:25520013"
-
-TRADES = [
-    {
-        "seller": "seller:mako-mart",
-        "item": {"sku": "egg-30", "name": "계란 30구", "qty": 1},
-        "list_price": 9800,
-        "seller_floor": 8600,
-        "buyer_open": 7900,
-        "buyer_max": 9500,
-        "refund_window_hours": 24,
-    },
-    {
-        "seller": "seller:hanbat-appliance",
-        "item": {"sku": "rice-cooker-6", "name": "전기밥솥 6인용", "qty": 1},
-        "list_price": 129000,
-        "seller_floor": 112000,
-        "buyer_open": 98000,
-        "buyer_max": 125000,
-        "refund_window_hours": 72,
-    },
-]
-REFUND_TRADE = 2
-REFUND_REASON = "전원이 들어오지 않음(초기 불량), 보증 72시간 안에 반품 요청"
+REFUND_DELAY_S = 3600  # mock refund request one hour after the real settlement, inside the 24 h warranty
+REFUND_REASON = "모의 환불(과제 제출물 2): 실제 환불 요청이나 송금은 없었다"
 
 
 def ask_human(prompt: str, auto_yes: bool) -> dict:
     if auto_yes:
-        return {
-            "prompt": prompt,
-            "answer": "y",
-            "channel": "--yes flag (non-interactive run)",
-        }
+        return {"prompt": prompt, "answer": "y", "channel": "--yes flag (not a person)"}
     answer = input(prompt + " [y/n] ").strip().lower()[:1] or "n"
-    return {"prompt": prompt, "answer": answer, "channel": "console input()"}
+    return {
+        "prompt": prompt,
+        "answer": answer,
+        "channel": "console input() by a person",
+    }
+
+
+def ledger_payload(ledger, cid, new):
+    totals = ledger.txn_totals(cid)
+    return {
+        "contract_id": cid,
+        "new_entries": new,
+        "new_entries_sum": sum(e["delta"] for e in new),
+        "all_entries": [dict(e) for e in ledger.entries],
+        "contract_account_totals": totals,
+        "contract_account_totals_sum": sum(totals.values()),
+        "balances_all_accounts": ledger.all_balances(),
+        "balances_all_accounts_sum": sum(ledger.all_balances().values()),
+    }
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument(
-        "--yes", action="store_true", help="answer y at the human-confirm point"
+        "--yes",
+        action="store_true",
+        help="answer y if routing asks for confirmation (logged as a flag)",
     )
     args = ap.parse_args()
 
-    rng = random.Random(SEED)
-    clock = Clock(START, rng)
+    src = source.load()
     mandate = load_json("mandate.json")
     keys = demo_keys()
     ledger, sm = Ledger(), StateMachine()
@@ -77,9 +68,11 @@ def main():
         "0",
         "run-meta",
         {
-            "seed": SEED,
-            "clock_start": START,
             "generator": "run.py",
+            "randomness": "none",
+            "llm_calls": 0,
+            "mini_app": "Round 4 kit shop lee-sungsoo (agent + A2A endpoint + app/ in one process), labpc WSL ~/r4-v1/agent",
+            "source_files": {f: file_digest(f) for f in source.SOURCE_FILES},
             "mandate_hash": digest(mandate),
             "contract_schema_hash": digest(
                 load_json("schemas/transaction-contract.v1.schema.json")
@@ -88,92 +81,75 @@ def main():
                 load_json("schemas/transaction-event.v1.schema.json")
             ),
             "demo_keys_hash": digest(keys),
-            "llm_calls": 0,
-            "note": "stand-in mini-app: rule-based seeded agents, mock in-memory ledger, no real money, no testnet",
+            "real": "conversation, signed checkout, market ledger order/settle events, both on-chain transfers",
+            "mock": "contract wrapper and its HMAC tags, mandate and routing, three-account ledger, platform tag, refund",
         },
     )
 
-    contracts, events = {}, {}
-    for n, t in enumerate(TRADES, start=1):
-        s = f"T{n}"
-        print(f"== trade {n}: {t['item']['name']} from {t['seller']}")
-        agreement = negotiate(
-            rng,
-            clock,
-            buyer=BUYER,
-            seller=t["seller"],
-            item=t["item"],
-            list_price=t["list_price"],
-            seller_floor=t["seller_floor"],
-            buyer_open=t["buyer_open"],
-            buyer_max=t["buyer_max"],
-        )
-        if agreement is None:
-            rec.append(f"{s}.1", "no-deal", {"seller": t["seller"], "item": t["item"]})
-            print("   no deal")
-            continue
-        rec.append(f"{s}.1", "negotiation-agreement", agreement)
-        print(
-            f"   (1) agreed {agreement['agreed_total']:,} credits after {agreement['rounds']} bids"
-        )
+    ag = agreement_mod.build(src)
+    rec.append("T1.1", "negotiation-agreement", ag)
+    sig = ag["signature"]
+    print(
+        f"(1) {ag['buyer']} <- {ag['seller']}: {ag['agreed_total']:,} credits, checkout {ag['checkout_hash'][:12]}..."
+    )
+    print(
+        f"    EIP-191 signer {sig['recovered_signer']} vs shop {sig['shop_address']}: {'valid' if sig['valid'] else 'INVALID'}"
+    )
+    if not sig["valid"]:
+        raise SystemExit("checkout signature does not match the shop's address")
 
-        wrapper = seal(agreement, mandate, keys, clock.tick(), t["refund_window_hours"])
-        cid = wrapper["body"]["contract_id"]
-        contracts[n] = wrapper
-        rec.append(f"{s}.2", "transaction-contract", wrapper)
-        rec.append(f"{s}.2", "state", sm.move(cid, "created"))
-        print(f"   (2) contract {cid} hash {wrapper['hash'][:16]}...")
+    wrapper = seal(ag, src["settle"], src["chain_info"], mandate, keys)
+    cid = wrapper["body"]["contract_id"]
+    rec.append("T1.2", "transaction-contract", wrapper)
+    rec.append("T1.2", "state", sm.move(cid, "created"))
+    print(f"(2) contract {cid} hash {wrapper['hash'][:16]}...")
 
-        spent = sum(
-            c["body"]["offer"]["total"]
-            for k, c in contracts.items()
-            if k in events and sm.state[c["body"]["contract_id"]] == "settled"
-        )
-        routing = route_payment(wrapper, mandate, spent, clock.tick())
-        rec.append(f"{s}.3", "routing", routing)
-        print(f"   (3) routing: {routing['decision']} {routing['reasons']}")
-        if routing["decision"] == "reject":
-            rec.append(f"{s}.3", "state", sm.move(cid, "cancelled"))
-            continue
-        if routing["decision"] == "confirm":
-            confirm = ask_human(
-                f"{t['seller']}에게 {routing['amount']:,} credits 결제를 승인합니까? 사유: {', '.join(routing['reasons'])} 불충족",
-                args.yes,
-            )
-            confirm["at"] = clock.tick()
-            rec.append(f"{s}.3", "human-confirm", confirm)
-            print(f"       human confirm: {confirm['answer']} via {confirm['channel']}")
-            if confirm["answer"] != "y":
-                rec.append(f"{s}.3", "state", sm.move(cid, "cancelled"))
-                continue
-        rec.append(f"{s}.3", "state", sm.move(cid, "pending"))
+    routing = route_payment(wrapper, mandate, 0, kst(src["order"]["ts"]))
+    rec.append("T1.3", "routing", routing)
+    print(f"(3) routing: {routing['decision']} {routing['reasons']}")
+    if routing["decision"] == "reject":
+        rec.append("T1.3", "state", sm.move(cid, "cancelled"))
+        rec.write()
+        raise SystemExit("rejected by the mandate")
+    if routing["decision"] == "confirm":
+        prompt = f"{wrapper['body']['parties']['seller']}에게 {routing['amount']:,} credits 결제를 승인합니까? 사유: {', '.join(routing['reasons'])}"
+        confirm = ask_human(prompt, args.yes)
+        rec.append("T1.3", "human-confirm", confirm)
+        print(f"    confirm: {confirm['answer']} via {confirm['channel']}")
+        if confirm["answer"] != "y":
+            rec.append("T1.3", "state", sm.move(cid, "cancelled"))
+            rec.write()
+            raise SystemExit("not confirmed")
+    rec.append("T1.3", "state", sm.move(cid, "pending"))
 
-        ids, _, event = settle_and_receipt(
-            ledger, sm, wrapper, keys["platform"], clock.tick()
-        )
-        new = [e for e in ledger.entries if e["id"] in ids]
-        rec.append(
-            f"{s}.4",
-            "ledger",
-            {
-                "contract_id": cid,
-                "new_entries": new,
-                "new_entries_sum": sum(e["delta"] for e in new),
-                "all_entries": [dict(e) for e in ledger.entries],
-                "contract_account_totals": ledger.txn_totals(cid),
-                "contract_account_totals_sum": sum(ledger.txn_totals(cid).values()),
-                "balances_all_accounts": ledger.all_balances(),
-                "balances_all_accounts_sum": sum(ledger.all_balances().values()),
-            },
-        )
-        print(
-            f"   (4) contract entries {ledger.txn_totals(cid)} sum {sum(ledger.txn_totals(cid).values())};"
-            f" all balances {ledger.all_balances()} sum {sum(ledger.all_balances().values())}"
-        )
-        events[n] = event
-        rec.append(f"{s}.5", "transaction-event", event)
-        print(f"   (5) event {event['event']} tag {event['platform_auth_tag'][:16]}...")
-
+    settle = src["settle"]
+    evidence = {
+        "ledger_seq": settle["seq"],
+        "ledger_event_hash": settle["hash"],
+        "order_seq": src["order"]["seq"],
+        "order": settle["data"]["order"],
+        "checkout_hash": settle["data"]["checkout_hash"],
+        "tx_hash": settle["data"]["tx_hash"],
+        "fee_tx_hash": settle["data"]["fee_tx_hash"],
+        "tx_block": src["chain_txs"]["tx_hash"]["receipt"]["blockNumber"],
+        "fee_tx_block": src["chain_txs"]["fee_tx_hash"]["receipt"]["blockNumber"],
+        "explorer": settle["data"]["tx_url"],
+    }
+    ids, _, event = settle_and_receipt(
+        ledger, sm, wrapper, keys["platform"], kst(settle["ts"]), evidence
+    )
+    lp = ledger_payload(ledger, cid, [e for e in ledger.entries if e["id"] in ids])
+    lp["outside_the_three_accounts"] = (
+        f"the buyer's gas, standard {event['fee_breakdown']['network_fee_half'] * 2} credits, paid to the network, not to the market"
+    )
+    rec.append("T1.4", "ledger", lp)
+    print(
+        f"(4) entries {lp['contract_account_totals']} sum {lp['contract_account_totals_sum']}"
+    )
+    rec.append("T1.5", "transaction-event", event)
+    print(
+        f"(5) event settled tag {event['platform_auth_tag'][:16]}..., ledger seq {evidence['ledger_seq']}, tx {evidence['tx_hash'][:18]}..."
+    )
     rec.append(
         "end",
         "summary",
@@ -188,11 +164,9 @@ def main():
         f"wrote {rec.path.relative_to(ROOT)} ({len(rec.lines)} records, last hash {rec.prev[:16]}...)"
     )
 
-    # ---- refund of one settled trade, chained onto e2e.jsonl ----
-    wrapper, settled = contracts[REFUND_TRADE], events[REFUND_TRADE]
-    cid = wrapper["body"]["contract_id"]
+    # ---- mock refund of the real trade, chained onto e2e.jsonl ----
     p = wrapper["body"]["parties"]
-    first_id = min(settled["ledger_entry_ids"])
+    first_id = min(event["ledger_entry_ids"])
     before = {
         a: sum(
             e["delta"] for e in ledger.entries if e["acct"] == a and e["id"] < first_id
@@ -200,45 +174,30 @@ def main():
         for a in (p["buyer"], p["seller"])
     }
     rr = Recorder(ROOT / "logs" / "refund.jsonl", prev_hash=rec.prev, start_seq=rec.seq)
-    requested_at = clock.tick()
-    window_end = dt.datetime.fromisoformat(settled["occurred_at"]) + dt.timedelta(
-        hours=wrapper["body"]["terms"]["refund_window_hours"]
-    )
+    requested = settle["ts"] + REFUND_DELAY_S
     rr.append(
         "R1",
         "refund-request",
         {
+            "mock": True,
             "contract_id": cid,
             "contract_hash": wrapper["hash"],
-            "settled_event_hash": digest(settled),
+            "settled_event_hash": digest(event),
             "requested_by": p["buyer"],
             "reason": REFUND_REASON,
-            "requested_at": requested_at,
-            "within_refund_window": dt.datetime.fromisoformat(requested_at)
-            <= window_end,
+            "requested_at": kst(requested),
+            "within_warranty": requested
+            <= settle["ts"] + wrapper["body"]["terms"]["warranty_hours"] * 3600,
             "balances_before_original_trade": before,
         },
     )
     n_before = len(ledger.entries)
     ids, _, revent = refund(
-        ledger, sm, wrapper, settled, keys["platform"], REFUND_REASON, clock.tick()
+        ledger, sm, wrapper, event, keys["platform"], REFUND_REASON, kst(requested + 60)
     )
-    new = [e for e in ledger.entries if e["id"] in ids]
-    rr.append(
-        "R2",
-        "ledger",
-        {
-            "contract_id": cid,
-            "entries_before_refund": n_before,
-            "new_entries": new,
-            "new_entries_sum": sum(e["delta"] for e in new),
-            "all_entries": [dict(e) for e in ledger.entries],
-            "contract_account_totals": ledger.txn_totals(cid),
-            "contract_account_totals_sum": sum(ledger.txn_totals(cid).values()),
-            "balances_all_accounts": ledger.all_balances(),
-            "balances_all_accounts_sum": sum(ledger.all_balances().values()),
-        },
-    )
+    lp = ledger_payload(ledger, cid, [e for e in ledger.entries if e["id"] in ids])
+    lp["entries_before_refund"] = n_before
+    rr.append("R2", "ledger", lp)
     rr.append("R3", "transaction-event", revent)
     after = {a: ledger.balance(a) for a in (p["buyer"], p["seller"])}
     ok = after == before
@@ -259,7 +218,7 @@ def main():
     rr.append("R5", "second-refund-attempt", {"contract_id": cid, "result": second})
     rr.write()
     print(
-        f"refund: entries {n_before} -> {len(ledger.entries)}, new sum {sum(e['delta'] for e in new)}, ledger total {ledger.total()}"
+        f"refund (mock): entries {n_before} -> {len(ledger.entries)}, new sum {lp['new_entries_sum']}, ledger total {ledger.total()}"
     )
     print(line)
     print(f"second refund attempt: {second}")

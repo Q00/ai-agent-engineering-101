@@ -3,8 +3,11 @@
 Adapted from the week-13 lab's mock_payment.py. Changes from the lab code:
 - route_payment also checks allowed_targets, per_tx_max, the session total, the validity window
   and revocation from mandate.json, and returns the reasons with the decision.
-- Ledger entries carry an entry id and a logical timestamp instead of time.time(), so the logs
-  are reproducible.
+- Ledger entries carry an entry id and the trade's real timestamp instead of time.time(), so the
+  logs are reproducible.
+- The fee is the Round 4 rule (ROUND4.md, Fees) instead of a flat 3%: with m = floor(P x bps / 10000),
+  the buyer's wallet sends the shop P - m - network/2 and the market 2m. The other network/2 is gas
+  that leaves the three accounts, so the user account is charged only what its wallet sent the two.
 - A state machine (created -> pending -> settled -> refunded, cancel from created/pending)
   rejects any other transition.
 - refund() appends the opposite entries under the same txn id; nothing is edited or deleted.
@@ -134,31 +137,32 @@ def route_payment(
     }
 
 
+def fee_rule(price: int, terms: dict) -> dict:
+    m = price * terms["market_fee_bps"] // 10000
+    half = terms["network_fee_credits"] // 2
+    return {"m": m, "shop_fee": m + half, "buyer_fee": m + half, "market_fee": 2 * m, "network_fee_half": half}
+
+
 def _event(platform_key: str, **fields) -> dict:
     event = {"schema": "meshkit.transaction-event/v1", **fields}
     event["platform_auth_tag"] = tag(platform_key, event)
     return event
 
 
-def settle_and_receipt(
-    ledger: Ledger, sm: StateMachine, signed_contract: dict, platform_key: str, ts: str
-):
-    """Post user -amount, seller +(amount-fee), platform +fee; return (entry_ids, transition, event)."""
+def settle_and_receipt(ledger: Ledger, sm: StateMachine, signed_contract: dict, platform_key: str, ts: str, evidence: dict):
+    """Post user -(seller credit + market fee), seller +(P - shop_fee), platform +market_fee."""
     body = signed_contract["body"]
     if body["schema"] != "meshkit.transaction-contract/v1":
         raise ValueError("unsupported contract schema")
     if digest(body) != signed_contract["hash"]:
         raise ValueError("contract hash mismatch")
     amount = body["offer"]["total"]
-    fee = round(amount * body["terms"]["fee_rate"])
+    fees = fee_rule(amount, body["terms"])
+    seller_credit = amount - fees["shop_fee"]
     txn = body["contract_id"]
     p = body["parties"]
-    ids = ledger.post(
-        txn,
-        "payment",
-        {p["buyer"]: -amount, p["seller"]: amount - fee, p["platform"]: fee},
-        ts,
-    )
+    moves = {p["buyer"]: -(seller_credit + fees["market_fee"]), p["seller"]: seller_credit, p["platform"]: fees["market_fee"]}
+    ids = ledger.post(txn, "payment", moves, ts)
     transition = sm.move(txn, "settled")
     event = _event(
         platform_key,
@@ -166,48 +170,38 @@ def settle_and_receipt(
         contract_id=txn,
         contract_hash=signed_contract["hash"],
         amount=amount,
-        fee=fee,
+        fee=fees["market_fee"],
+        fee_breakdown=fees,
         state_from=transition["from"],
         state_to=transition["to"],
         ledger_entry_ids=ids,
+        external_evidence=evidence,
+        mock=False,
         occurred_at=ts,
     )
     return ids, transition, event
 
 
-def refund(
-    ledger: Ledger,
-    sm: StateMachine,
-    signed_contract: dict,
-    settled_event: dict,
-    platform_key: str,
-    reason: str,
-    ts: str,
-):
-    """Append the opposite entries under the same txn id and move settled -> refunded."""
+def refund(ledger: Ledger, sm: StateMachine, signed_contract: dict, settled_event: dict, platform_key: str, reason: str, ts: str):
+    """Mock refund: append the exact opposite of the payment entries under the same txn id, settled -> refunded."""
     body = signed_contract["body"]
     txn = body["contract_id"]
-    amount, fee = settled_event["amount"], settled_event["fee"]
-    p = body["parties"]
-    ids = ledger.post(
-        txn,
-        "refund",
-        {p["buyer"]: +amount, p["seller"]: -(amount - fee), p["platform"]: -fee},
-        ts,
-    )
+    orig = [e for e in ledger.entries if e["id"] in settled_event["ledger_entry_ids"]]
+    ids = ledger.post(txn, "refund", {e["acct"]: -e["delta"] for e in orig}, ts)
     transition = sm.move(txn, "refunded")
     event = _event(
         platform_key,
         event="refunded",
         contract_id=txn,
         contract_hash=signed_contract["hash"],
-        amount=amount,
-        fee=fee,
+        amount=settled_event["amount"],
+        fee=settled_event["fee"],
         state_from=transition["from"],
         state_to=transition["to"],
         ledger_entry_ids=ids,
         refund_of=digest(settled_event),
         reason=reason,
+        mock=True,
         occurred_at=ts,
     )
     return ids, transition, event

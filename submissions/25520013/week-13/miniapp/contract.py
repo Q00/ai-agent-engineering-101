@@ -1,56 +1,37 @@
 """Step 2: seal the agreement into a meshkit.transaction-contract/v1 wrapper {body, hash, auth_tags}.
 
-The payment layer (mock_payment.py) only reads this wrapper; it never edits a contract field.
+The terms are copied from the signed checkout unchanged. The payment layer only reads this wrapper.
 """
 
-import datetime as dt
+from .common import digest, kst, tag
 
-from .common import digest, tag
-
-FEE_RATE = 0.03
-PLATFORM = "platform:meshkit-superapp"
+PLATFORM = "market.ourolabs.ai"
 
 
-def seal(
-    agreement: dict,
-    mandate: dict,
-    keys: dict,
-    created_at: str,
-    refund_window_hours: int,
-) -> dict:
-    created = dt.datetime.fromisoformat(created_at)
+def seal(agreement: dict, settle: dict, chain_info: dict, mandate: dict, keys: dict) -> dict:
+    co = agreement["checkout_payload"]
     body = {
         "schema": "meshkit.transaction-contract/v1",
         "contract_id": "ctr-" + agreement["agreement_hash"][:16],
-        "parties": {
-            "buyer": agreement["buyer"],
-            "seller": agreement["seller"],
-            "platform": PLATFORM,
+        "parties": {"buyer": agreement["buyer"], "seller": co["shop"], "platform": PLATFORM},
+        # name comes from the market's settle event: the checkout carries only the SKU
+        "item": {"sku": co["item"], "name": settle["data"]["name"], "unit": co["unit"], "grade": co["claim"], "qty": 1},
+        "offer": {"unit_price": co["price"], "qty": 1, "total": co["price"], "currency": co["currency"]},
+        "terms": {
+            "warranty_hours": co["warranty_hours"],
+            "market_fee_bps": chain_info["market_fee_bps"],
+            "network_fee_credits": chain_info["network_fee_credits"],
         },
-        "item": agreement["item"],
-        "offer": {
-            "unit_price": agreement["agreed_unit_price"],
-            "qty": agreement["qty"],
-            "total": agreement["agreed_total"],
-            "currency": "credits",
-        },
-        "terms": {"refund_window_hours": refund_window_hours, "fee_rate": FEE_RATE},
-        "negotiation": {
+        "agreement": {
             "agreement_hash": agreement["agreement_hash"],
-            "rounds": agreement["rounds"],
+            "checkout_id": co["id"],
+            "checkout_hash": agreement["checkout_hash"],
         },
-        "mandate_ref": {
-            "mandate_id": mandate["mandate_id"],
-            "mandate_hash": digest(mandate),
-        },
-        "created_at": created_at,
-        "expires_at": (created + dt.timedelta(hours=24)).isoformat(),
+        "mandate_ref": {"mandate_id": mandate["mandate_id"], "mandate_hash": digest(mandate)},
+        "created_at": kst(co["iat"]),
     }
     return {
         "body": body,
         "hash": digest(body),
-        "auth_tags": {
-            "buyer": tag(keys["buyer"], body),
-            "seller": tag(keys[agreement["seller"]], body),
-        },
+        "auth_tags": {"buyer": tag(keys["buyer"], body), "seller": tag(keys["seller"], body)},
     }
