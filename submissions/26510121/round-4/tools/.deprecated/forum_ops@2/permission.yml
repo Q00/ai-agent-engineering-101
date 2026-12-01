@@ -1,0 +1,11 @@
+name: forum_ops
+description: 공식 Forum 읽기와 승인된 게시. args: op=read|post, since, limit, text, thread, refs.
+permission:
+  network: [market.ourolabs.ai]
+  write: [.runtime/forum_ops]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: forum_ops@1

@@ -1,0 +1,10 @@
+name: market_status
+description: shop 인증으로 시장 API 경로를 조회한다. args는 paths 목록과 선택적 query이며 결과는 경로별 status/body이다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 4
+replaces: market_status@3

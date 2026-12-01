@@ -1,0 +1,11 @@
+name: forum_ops
+description: 공식 Forum 읽기(role, since, limit)와 게시(text, thread, refs). 일반 새 글에는 최근 인증 판매가와 30분 간격을 검증한다. 답글 성공 시 직접 문의의 출처를 저장한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [.runtime/negotiation]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 4
+replaces: forum_ops@3

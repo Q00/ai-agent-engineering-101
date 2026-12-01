@@ -1,0 +1,13 @@
+name: availability_a2a
+description: 인증 재고와 공식 체인 규칙을 병렬 조회하고 검증된 A2A 재고·견적·결제서 발급 계약에 위임한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [.runtime/negotiation]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 10
+replaces: availability_a2a@9

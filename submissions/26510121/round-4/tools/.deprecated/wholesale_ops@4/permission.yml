@@ -1,0 +1,12 @@
+name: wholesale_ops
+description: 도매 공식 카드의 카탈로그·수요·입고창·가격·재고를 조회하고, quote/pay로 재고를 구매한다. args: op, quote에는 sku/qty, pay에는 quote.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 5000000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 4
+replaces: wholesale_ops@3

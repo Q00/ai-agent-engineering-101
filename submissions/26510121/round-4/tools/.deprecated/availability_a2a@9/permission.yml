@@ -1,0 +1,13 @@
+name: availability_a2a
+description: 공식 chain과 인증 inventory를 조회하고 승인된 두 인자 local_stock_a2a 계약에 위임한다. 계약이 다르면 수동 처리로 넘긴다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [.runtime/negotiation]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 9
+replaces: availability_a2a@8

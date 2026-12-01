@@ -1,0 +1,8 @@
+name: shop_checkout
+description: 예약 없는 직접 checkout을 거부하고 같은 A2A 대화의 예약 경로를 안내한다.
+permission:
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: shop_checkout@2

@@ -1,0 +1,8 @@
+name: local_campaign_post
+description: 이전 행사 호출에 공식 sell_campaign 견적 조회 경로를 반환한다. 가격 등록과 게시 결과는 활성 캠페인 도구에서 확인한다.
+permission:
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 2
+replaces: local_campaign_post@1

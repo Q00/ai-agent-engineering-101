@@ -1,0 +1,22 @@
+def test(run,kit):
+ g=run.__globals__; http=g['httpx']; old=http.Client; calls=[]
+ class Client:
+  def __init__(self,*a,**kw):calls.append('network')
+  def __enter__(self):return self
+  def __exit__(self,*a):pass
+  def post(self,*a,**kw):
+   class R:
+    status_code=429; content=b'yes'
+    def json(self):return {'retry_after':3}
+   return R()
+ class K:
+  market='https://market.ourolabs.ai'
+  def token(self,r):return 'fake'
+ try:
+  http.Client=Client
+  assert run({'op':'post','text':'x','thread':'123'},K())=={'error':'invalid_thread'} and not calls
+  assert run({'op':'post','text':'x','refs':[True]},K())=={'error':'invalid_refs'} and not calls
+  for a in [{'text':'  '},{'text':'x','refs':['2']},{'text':'x','refs':[2**53]},{'text':'x','thread':False}]:
+   assert 'error' in run(dict(op='post',**a),K()) and not calls
+  assert run({'op':'post','text':'x','refs':[1],'thread':2},K())=={'status':429,'body':{'retry_after':3}} and calls
+ finally:http.Client=old

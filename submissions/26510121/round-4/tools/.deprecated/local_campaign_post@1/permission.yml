@@ -1,0 +1,11 @@
+name: local_campaign_post
+description: local_campaign_prices에 등록된 동일 epoch·sku·unit의 유효 가격을 검증하고, 가격·원가·유효시각을 포함한 flash 공지를 포럼에 게시한다. args: {kind:'flash', sku, unit, epoch, now, valid_until, text}.
+permission:
+  network: [market.ourolabs.ai]
+  write: [.runtime/local_campaign_prices.sqlite]
+  identity: [shop]
+  pay_limit: 0
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,11 @@
+name: update_public_card
+description: 인증 최신 재고와 활성 가격으로 공개 Agent Card 갱신
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json, .runtime/negotiation]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 9
+replaces: update_public_card@8

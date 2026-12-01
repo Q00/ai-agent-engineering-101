@@ -1,0 +1,10 @@
+name: sell_campaign
+description: 인증 재고와 공식 체인을 조회해 실제 checkout 연동 판매 캠페인을 산출한다. args: sku
+permission:
+  network: [market.ourolabs.ai]
+  write: [.runtime/negotiation]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1
