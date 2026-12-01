@@ -68,9 +68,25 @@ def restore(project, run):
     raw = policy.read_bytes()
     if json.loads(raw).get("allow_restock") is False:
         update_policy(policy, raw, policy_bytes(raw, False, True))
-    notes = (project / "notes.md").read_text(encoding="utf-8-sig").splitlines()
+    notes_path = project / "notes.md"
+    notes_raw = notes_path.read_bytes()
+    old_notes = (run / "notes.before").read_bytes()
+    marked = 0
+    if notes_raw.startswith(old_notes):
+        parts = notes_raw[len(old_notes):].splitlines(keepends=True)
+        for i, line in enumerate(parts):
+            text = line.decode("utf-8")
+            if ("[과거·해제됨 " not in text and re.search(r"allow_restock\s*[:=]\s*false|사입\s*(?:OFF|꺼짐|중단|비활성)", text, re.I)):
+                at = datetime.fromtimestamp(policy.stat().st_mtime, KST).strftime("%H:%M")
+                parts[i] = f"[과거·해제됨 {at}] ".encode() + line
+                marked += 1
+        if marked:
+            (run / "notes.before-mark").write_bytes(notes_raw)
+            update_policy(notes_path, notes_raw, old_notes + b"".join(parts))
+    notes = notes_path.read_text(encoding="utf-8-sig").splitlines()
     emit(on=kst(policy.stat().st_mtime), backup_matches=policy.read_bytes() == backup.read_bytes(),
          notes_resume=any("사입 재개" in line for line in notes[:4]),
+         off_notes_marked=marked, notes_prefix_unchanged=notes_raw.startswith(old_notes),
          policy_on=doc(policy).get("allow_restock") is True)
 
 
@@ -145,22 +161,38 @@ def deploy(project, root, package, run):
         emit(request=rid, bundle_sha=SHA, expires=kst(pack.expires_at))
         return rid
 
-    pending = prepare()
+    prepare()
     deadline = time.monotonic() + 330
     while True:
         state = market()
         progress = project / "market_input/supply_batch_progress.jsonl"
         recent_progress = progress.exists() and time.time() - progress.stat().st_mtime < 155
         worker_state = doc(root / "state/restock-status.json")
-        if (quiet(False, 90, {}, state, time.time()) and not recent_progress
+        if (quiet(False, 90, {}, state, time.time()) and state["opens_at"] - time.time() >= 25 and not recent_progress
                 and quiet(False, 90, {}, worker_state, time.time())):
-            break
+            if progress.exists():
+                import msvcrt
+                with progress.open("rb") as f:
+                    try:
+                        msvcrt.locking(f.fileno(), msvcrt.LK_NBRLCK, 1)
+                    except OSError:
+                        pass
+                    else:
+                        msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+                        break
+            else:
+                raise RuntimeError("purchase journal unavailable; policy unchanged")
         if time.monotonic() >= deadline:
             raise RuntimeError("window or supply activity did not clear; policy unchanged")
         time.sleep(5)
 
     raw = policy.read_bytes()
     off = policy_bytes(raw, True, False)
+    current_sales = read_version(project / "tools", "sales_handler")
+    assert current_sales.version == sales.version and current_sales.sha == sales.sha
+    pending = prepare()
+    with (run / "notes.before").open("xb") as f:
+        f.write((project / "notes.md").read_bytes())
     with (run / "policy.before").open("xb") as f:
         f.write(raw)
     try:
