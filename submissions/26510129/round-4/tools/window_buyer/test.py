@@ -16,4 +16,10 @@ def test(run,kit):
  assert not judge(milk,unit('B',9000,60),now)[0]
  assert not judge(milk,unit('B',9600,70),now)[0]
  assert stock_cost({'milk':milk},[{'sku':'milk','cost':9000,'expires_at':now+10},{'sku':'old','cost':5000}],now)=={'fresh':9000,'keep':0}
+ milk['min_hours']=54
+ assert judge(milk,unit('B',9000,55),now)[0]
+ assert not judge(milk,unit('B',9000,53),now)[0]
+ del milk['min_hours']
+ assert not judge(milk,unit('B',9000,60),now)[0]
+ assert judge(milk,unit('B',9000,63),now)[0]
  assert run({},kit)=={'testing':True}

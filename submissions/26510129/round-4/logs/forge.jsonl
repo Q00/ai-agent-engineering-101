@@ -81,3 +81,6 @@
 {"ts": 1796010461, "tool": "handler_verify", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": [], "identity": [], "wallet": [], "timeout": 10}}
 {"ts": 1796122979, "tool": "source_read", "version": 1, "passed": true, "error": null, "permission": {"network": [], "write": [], "identity": [], "wallet": [], "timeout": 10}}
 {"ts": 1796138509, "tool": "shop_handler", "version": 19, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["unmet_requests.jsonl", "reservations.json", "reservations.lock"], "identity": ["shop"], "wallet": ["sign_jwt"], "timeout": 25, "handles": ["a2a"]}}
+{"ts": 1796138787, "tool": "stock_lookup", "version": 1, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "write": [], "wallet": [], "pay_limit": 0, "timeout": 30}}
+{"ts": 1796139617, "tool": "sales_requests_read", "version": 5, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "write": ["logs/sales.jsonl"], "identity": ["shop"], "timeout": 180}}
+{"ts": 1796139870, "tool": "window_buyer", "version": 6, "passed": true, "error": null, "permission": {"network": ["market.ourolabs.ai"], "identity": ["shop"], "wallet": ["pay"], "pay_limit": 150000, "timeout": 180}}

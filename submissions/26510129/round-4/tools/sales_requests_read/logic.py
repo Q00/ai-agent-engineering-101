@@ -23,9 +23,18 @@ def summarize(rows,now):
  unknown.sort(key=lambda x:x[0],reverse=True)
  return out[:15],[x[1] for x in unknown[:5]]
 
+def merge_sealed(detail,sd):
+ detail['sealed_detail']=sd
+ for entry in (sd if isinstance(sd,list) else [sd]):
+  if not isinstance(entry,dict):continue
+  for key in ('data','details','payload'):
+   if isinstance(entry.get(key),dict):detail.update(entry[key])
+
 def run(args,kit):
  if kit.testing and 'fixture' in args:
   f=args['fixture'];a,b=summarize(f['rows'],f['now']);return {'unmet_requests':a,'unmet_unknown':b}
+ if kit.testing and 'sealed_fixture' in args:
+  d={};merge_sealed(d,args['sealed_fixture']);return d
  rows=[];after=0
  with httpx.Client(timeout=20) as c:
   rr=c.get(kit.market+'/api/restock');rr.raise_for_status();now=ts(rr.json()['now'])
@@ -56,10 +65,7 @@ def run(args,kit):
    detail=dict(d)
    if d.get('sealed'):
     sr=c.get(kit.market+'/api/ledger/sealed',params={'seq':x['seq']},headers={'authorization':'Bearer '+kit.token('shop')})
-    if sr.is_success:
-     sd=sr.json();detail['sealed_detail']=sd
-     for key in ('data','details','payload'):
-      if isinstance(sd.get(key),dict):detail.update(sd[key])
+    if sr.is_success:merge_sealed(detail,sr.json())
    unit=detail.get('unit');cost=costs.get(unit);price=detail.get('amount');fee=detail.get('shop_fee')
    sales.append({'seq':x['seq'],'ts':x.get('ts'),'order':detail.get('order'),'unit':unit,'sku':detail.get('sku'),'name':detail.get('name'),'price':price,'unit_cost':cost,'shop_fee':fee,'cash_left':price-cost-fee if all(isinstance(v,(int,float)) for v in (price,cost,fee)) else None,'ledger_data':detail})
  try:

@@ -37,7 +37,7 @@ def judge(p,u,now):
  if p.get('kind')!='goods':
   if hours is None:return False,hours,'유통기한 확인 불가'
   minimum=float(p.get('min_hours') or 0);shelf=float(p.get('shelf_hours') or 0)
-  if 0<shelf<=168:minimum=max(minimum,.65*shelf)
+  if 0<shelf<=168 and not p.get('min_hours'):minimum=.65*shelf
   if hours<minimum:return False,hours,'남은 시간 부족'
  return True,hours,None
 
