@@ -108,7 +108,7 @@ python verify.py logs/my-market.jsonl
 - **실행 중인 미니앱이 결제 레이어를 부른 것이 아니다.** 미니앱이 끝낸 거래의 장부 줄을 나중에 가져와 독립 실행 코드에 넣었다.
 - **실제 거래의 mandate는 과제용으로 만든 것이다.** 손님 김연수-075b가 실제로 어떤 위임을 갖고 있었는지는 알 수 없다.
 - **환불은 과제용이다.** 실제 손님은 환불을 요청하지 않았고, 기록의 사유에도 그렇게 적었다.
-- **confirm 경로의 y/n은 사람이 키보드로 친 것이 아니다.** `echo y | python trade.py run ...` 으로 표준 입력에 넣었다. 기록의 `human.source` 는 `stdin` 이다.
+- **confirm 경로의 y/n은 한 번만 사람이 키보드로 쳤다.** `logs/trade-confirm-hand.jsonl` 은 12월 1일 19:25에 본인이 질문에 `y` 를 직접 입력한 실행이다(settled, verify 17/17). `logs/trade-confirm-yes.jsonl` 과 `logs/trade-confirm-no.jsonl` 은 `echo y | python trade.py run ...` 처럼 표준 입력에 넣은 것이고, `n` 은 직접 입력해 보지 않았다. 세 기록 모두 `human.source` 가 `stdin` 이라 로그만으로는 둘을 구분할 수 없다.
 - **HMAC은 부인 방지가 아니다.** 데모 키가 코드에 공개돼 있어 누구나 같은 태그를 만들 수 있다. 태그는 변조 탐지 실습용이다.
 - **기록 끝을 통째로 잘라내는 것은 못 잡는 경우가 있다.** 환불 줄(9~12)을 모두 지우면 settled로 끝난 정상 기록과 구별되지 않는다. 마지막 한 줄만 자르는 것은 잡는다. 잡으려면 기록 바깥에 마지막 줄의 해시를 따로 고정해 둬야 한다.
 - 온체인(Maroo testnet) 선택 트랙은 하지 않았다. tx hash는 시장이 낸 실제 정산의 것이고, 이 과제가 만든 것이 아니다.
