@@ -4,7 +4,8 @@ import math
 MIN_FOOD_SECONDS = 48 * 60 * 60
 QUALITY_CODES = ('quality_invalid_units','quality_grade','quality_kind_unknown',
                  'quality_expiry_unknown','quality_clock_unverified','quality_food_24h','quality_food_48h',
-                 'quality_quote_unverified')
+                 'quality_quote_unverified','quality_rebuy_grade','quality_rebuy_price','quality_rebuy_unverified')
+RANK = {'A': 3, 'B': 2, 'C': 1}
 
 
 def finite(value):
@@ -35,6 +36,22 @@ def check(handoff, now):
                 remaining = expires - (market + now-local)
                 if remaining <= MIN_FOOD_SECONDS:
                     return {'status':'rejected','reason':'quality_food_48h','remaining_seconds':remaining}
+        # Owner's rule, 2026-12-01: a unit of a product the shop already holds is bought only when the new
+        # lot is at least as good a grade as every held unit of it and costs less than the cheapest of them.
+        # With none in stock the rule does not apply. Unknown holdings never pass as "none".
+        held = handoff.get('held')
+        if held is not None:
+            for unit in units:
+                same = [h for h in held if h.get('sku') == unit.get('sku')]
+                if not same: continue
+                if any(h.get('grade') not in RANK or type(h.get('cost')) is not int or h['cost'] <= 0 for h in same) \
+                        or type(unit.get('cost')) is not int or unit['cost'] <= 0:
+                    return {'status':'blocked','reason':'quality_rebuy_unverified'}
+                if RANK[unit['grade']] < max(RANK[h['grade']] for h in same):
+                    return {'status':'rejected','reason':'quality_rebuy_grade'}
+                cheapest = min(h['cost'] for h in same)
+                if unit['cost'] >= cheapest:
+                    return {'status':'rejected','reason':'quality_rebuy_price','cost':unit['cost'],'held_cost':cheapest}
         return {'status':'accepted','reason':'quality_ab_food_over_48h'}
     except (KeyError, TypeError, AttributeError):
         return {'status':'blocked','reason':'quality_quote_unverified'}

@@ -26,6 +26,32 @@ class QualityTests(unittest.TestCase):
             h=handoff();h['quote']['response']['units'][0].update(grade=grade,cert={'grade':None})
             self.assertEqual(check(h,10752)['status'],'accepted')
 
+    def test_second_unit_of_a_held_product_must_be_cheaper_and_no_worse_in_grade(self):
+        def lot(grade,cost,held):
+            h=handoff();h['quote']['response']['units'][0].update(grade=grade,cost=cost);h['held']=held;return check(h,10752)
+        mine=[{'sku':'TEST','grade':'B','cost':9399},{'sku':'OTHER','grade':'A','cost':100}]
+        self.assertEqual(lot('B',9034,mine)['status'],'accepted')          # 2026-12-01 rice: 9,399 then 9,034
+        self.assertEqual(lot('A',9398,mine)['status'],'accepted')
+        self.assertEqual(lot('B',9399,mine)['reason'],'quality_rebuy_price','the same price is not cheaper')
+        self.assertEqual(lot('A',12000,mine)['reason'],'quality_rebuy_price','a better grade does not excuse a higher price')
+        both=mine+[{'sku':'TEST','grade':'A','cost':16470}]
+        self.assertEqual(lot('B',9000,both)['reason'],'quality_rebuy_grade','an A is held: a B is a worse lot')
+        self.assertEqual(lot('A',9398,both)['status'],'accepted','cheaper than the cheapest held unit')
+        # Nothing of this product in stock, or a shop with no stock at all: the rule does not apply.
+        self.assertEqual(lot('B',99999,[{'sku':'OTHER','grade':'A','cost':100}])['status'],'accepted')
+        self.assertEqual(lot('B',99999,[])['status'],'accepted')
+        # Holdings we cannot read are not "none": stop and refresh instead of paying.
+        for bad in ([{'sku':'TEST','grade':None,'cost':9399}],[{'sku':'TEST','grade':'B','cost':None}]):
+            self.assertEqual(lot('B',9000,bad),{'status':'blocked','reason':'quality_rebuy_unverified'})
+        h=handoff();h['held']=mine
+        self.assertEqual(check(h,10752)['reason'],'quality_rebuy_unverified','a lot without a cost cannot be compared')
+        from strategy.handoff import execution_context
+        ctx=execution_context({'units':[{'id':'u','sku':'TEST','grade':'B','cost':9399,'available':True}]},10752)
+        self.assertEqual(ctx['held'],[{'sku':'TEST','grade':'B','cost':9399}])
+        self.assertIsNone(execution_context({'round':4},10752)['held'])
+        from strategy.purchased import preparation_rejection
+        self.assertTrue(preparation_rejection({'action':'shop_purchase','observation':{'ok':False,'error':'Purchase blocked by local policy: quality_rebuy_price'}}))
+
     def test_clock_offset_exact_48h_boundary_unknown_and_mixed_lot(self):
         h=handoff()
         self.assertEqual(check(h,10752)['status'],'accepted','host clock is 742 seconds ahead')

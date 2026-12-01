@@ -77,7 +77,8 @@ RETRYABLE_EVALUATIONS = frozenset(('stale_snapshot', 'quote_expired', 'invalid_m
 # The wholesale card: "the units drawn for you", one quote per 10 s. Each quote is a different
 # lot (grade, expiry, price), so these rejections describe that lot, not the SKU.
 LOT_REJECTIONS = frozenset(('over_max_total', 'nonpositive_profit', 'insufficient_profit',
-                            'grade_below_minimum', 'food_shelf', 'no_same_grade_public_sale'))
+                            'grade_below_minimum', 'food_shelf', 'no_same_grade_public_sale',
+                            'quality_rebuy_grade', 'quality_rebuy_price'))
 # Legacy modes: 3 quotes / 6 attempts per window. held-skus draws more lots inside the same
 # market limits (180 s window, 10 s spacing): the 2026-11-30 ledger shows same-grade rice lots
 # from 8,165 to 13,570 while this shop saw one rice quote in 30 hours.

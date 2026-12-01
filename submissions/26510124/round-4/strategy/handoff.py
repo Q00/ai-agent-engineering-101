@@ -58,6 +58,9 @@ def execution_context(data, now):
     fields = ('round', 'source', 'observed_at', 'money', 'service', 'launch', 'fees', 'rules', 'bootstrap', 'market_clock')
     return {'schema': 1, 'checked_at': now,
             'evidence': {k: deepcopy(data[k]) for k in fields if k in data},
+            # What the shop holds now, for the owner's rule on buying a second unit of a product.
+            'held': [{k: u.get(k) for k in ('sku', 'grade', 'cost')} for u in data.get('units', []) if isinstance(u, dict)]
+                    if isinstance(data.get('units'), list) else None,
             'quote': current_quote(data, now)}
 
 
