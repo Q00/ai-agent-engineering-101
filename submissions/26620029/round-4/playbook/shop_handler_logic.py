@@ -263,7 +263,23 @@ def _run(args, kit):
     if not re.search(r"(샀|구매한|받은|산 )", tq): tq = tq.replace("고장", "")
     # 12-01 11:30: "주문번호 o-6afdbbae6204 ... 구매 후 4시간 만에 고장 ... 72시간 보증" got a new Kleenex checkout ('구매 후' is not
     # '구매한'); the buyer posted that our checkout was wrong. An order id, or a warranty/refund word with a fault word, is the agent's.
-    if re.search(r"\bo-[0-9a-f]{8,}", text) or (re.search(r"(보증|환불|교환|반품)", text) and re.search(r"(고장|불량|파손|망가|안 ?돼|작동)", text)
+    # 12-01 22:15: a warranty refund sent at 11:28 was never told to the buyer; she asked again five times over 11 hours.
+    # An order we already refunded gets the answer at once; the rest of the message (e.g. "계란은 살게요") is still served.
+    om = re.search(r"\bo-[0-9a-f]{8,}", text)
+    if om and not args.get("_refund_done"):
+        try: rf = (args["_sim"].get("refunds") if kit.testing and args.get("_sim") else None) or json.loads(pathlib.Path("state/refunds.json").read_text(encoding="utf-8"))
+        except Exception: rf = {}
+        r = rf.get(om.group(0)) or {}
+        if r.get("status") == "sent" and r.get("refund"):
+            when = time.strftime("%m-%d %H:%M", time.gmtime(float(r.get("ts") or 0) + 9 * 3600))
+            note = (f"주문 {om.group(0)}은(는) {when}에 {int(r['refund']):,} 크레딧 전액을 환불해 드렸습니다"
+                    + (f"(거래 {str(r.get('tx_hash'))[:14]}…)" if r.get("tx_hash") else "") + ". 지갑에서 확인해 주세요. 불편을 드려 죄송합니다.")
+            rest = " ".join(s for s in re.split(r"(?<=[.?!요])\s+", text) if not re.search(r"(o-[0-9a-f]{8,}|환불|보증|고장|화장지|휴지)", s)).strip()
+            sub = _run(dict(args, text=rest, _refund_done=True), kit) if rest else {}
+            if sub.get("reply") and not sub.get("defer"):
+                return {**sub, "reply": note + " " + sub["reply"]}
+            return {"reply": note}
+    if om or (re.search(r"(보증|환불|교환|반품)", text) and re.search(r"(고장|불량|파손|망가|안 ?돼|작동)", text)
                                                        and re.search(r"(샀|구매|받은|주문|산 |사서)", text)):   # 12-01 21:20: "고장 난 스마트폰을 바꾸려는데 ... 보증 조건" was a new ask, not a claim
         return {"defer": True}
     if not text or any(w in tq for w in DEFER): return {"defer": True}
