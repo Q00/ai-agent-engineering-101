@@ -11,6 +11,13 @@ def decide(order, settle, broken, our_urls, refunded):
     if any(x.get('order') == order for x in refunded): return False, 'already refunded'
     return True, 'eligible'
 
+def checksum(address, digest):
+    a=address.lower().removeprefix('0x')
+    if len(a)!=40 or any(x not in '0123456789abcdef' for x in a): raise ValueError('invalid address')
+    h=digest.removeprefix('0x')
+    if len(h)!=64 or any(x not in '0123456789abcdef' for x in h): raise ValueError('invalid hash')
+    return '0x'+''.join(c.upper() if int(h[i],16)>=8 else c for i,c in enumerate(a))
+
 def run(args, kit):
     order=args['order']
     with open('refunds.json','a+',encoding='utf-8') as f:
@@ -47,7 +54,11 @@ def run(args, kit):
             if not isinstance(txhash,str) or not txhash.startswith('0x'): return {'refunded':False,'why':'missing sale transaction'}
             r=httpx.post(rpc,headers={'user-agent':'httpx'},timeout=12,json={'jsonrpc':'2.0','id':1,'method':'eth_getTransactionByHash','params':[txhash]}); r.raise_for_status(); txdata=r.json().get('result')
             if not isinstance(txdata,dict) or not isinstance(txdata.get('from'),str): return {'refunded':False,'why':'transaction not found'}
-            to=txdata['from']; wei=amount*int(chain['credit_wei'])
+            addr=txdata['from'].lower().removeprefix('0x')
+            if len(addr)!=40 or any(x not in '0123456789abcdef' for x in addr): return {'refunded':False,'why':'invalid buyer address'}
+            r=httpx.post(rpc,headers={'user-agent':'httpx'},timeout=12,json={'jsonrpc':'2.0','id':2,'method':'web3_sha3','params':['0x'+addr.encode('ascii').hex()]}); r.raise_for_status(); digest=r.json().get('result')
+            if not isinstance(digest,str): return {'refunded':False,'why':'checksum unavailable'}
+            to=checksum(addr,digest); wei=amount*int(chain['credit_wei'])
             tx=kit.pay(to,wei,'0x',role='shop')
             refunds.append({'order':order,'to':to,'amount':amount,'tx':tx,'at':time.time()})
             f.seek(0); json.dump(refunds,f,ensure_ascii=False); f.truncate(); f.flush(); os.fsync(f.fileno())
