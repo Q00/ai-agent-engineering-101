@@ -220,7 +220,9 @@ class DirectCheckoutTests(unittest.TestCase):
             missing = local_stock_a2a(dict(options, args=dict(args, text=text)), sign)
             self.assertIn("총예산", missing["reply"])
             self.assertNotIn("data", missing)
-        self.assertTrue(local_stock_a2a(dict(options, args=dict(args, text="스파게티 두 개 있나요?")), sign)["defer"])
+        # A quantity question no longer waits on the slow model: the same conversation gets its checkout back.
+        several = local_stock_a2a(dict(options, args=dict(args, text="스파게티 두 개 있나요?")), sign)
+        self.assertEqual(several["data"], {"checkout_jwt": "jwt"})
         self.assertIn("주문 번호", local_stock_a2a(dict(options, args=dict(args, text="스파게티 환불")), sign)["reply"])
         sign.assert_called_once()
 
@@ -294,10 +296,11 @@ class DirectCheckoutTests(unittest.TestCase):
         self.assertNotIn("data", no_budget)
         offer = local_stock_a2a(dict(options, args=dict(args, text="A등급 스파게티 있나요?")), sign)
         self.assertEqual((offer["data"]["grade"], offer["data"]["price"]), ("A", PRICE))
-        wrong_pack = local_stock_a2a(dict(options, args=dict(args, text="스파게티 500g 6개 묶음 있나요?")), sign)
-        self.assertNotIn("data", wrong_pack)
-        # Only the matching A-grade question reached signing (and fell back to a quote: the Mock is no token).
-        sign.assert_called_once()
+        # A different pack size gets the nearest stocked pack, said plainly, instead of "not found".
+        wrong_pack = local_stock_a2a(dict(options, args=dict(args, task_id="pack", text="스파게티 500g 6개 묶음 있나요?")), sign)
+        self.assertIn("가장 가까운 재고", wrong_pack["reply"])
+        # Both answered questions reached signing (and fell back to a quote: the Mock is no token).
+        self.assertEqual(sign.call_count, 2)
 
     def test_unstocked_brand_not_substituted_and_only_matching_checkout_is_signed(self):
         stock = {"round": 4, "units": [dict(row, name="아르벨라 스파게티 500g x 3개") for row in self.stock["units"]]}
@@ -353,6 +356,39 @@ class DirectCheckoutTests(unittest.TestCase):
         with self.store.connection() as db:
             receipt = db.execute("SELECT receipt_id,cash_delta,confirmed_at FROM settlement").fetchone()
         self.assertEqual(receipt, ("market-ledger:201", PRICE - 267, 120))
+
+    def test_named_sold_out_sku_is_said_plainly_and_kept_as_restock_demand(self):
+        options = {"inventory": self.stock, "chain": {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420},
+                   "observed_at": 100, "now": 100, "shop": "fixture", "shop_url": "https://example.invalid"}
+        text = "실큰두부 300g 1팩(G5c96ee78) 결제서 주세요."
+        reply = local_stock_a2a(dict(options, args={"task_id": "tofu", "history": [], "text": text}), Mock())
+        self.assertIn("모두 팔렸습니다", reply["reply"])
+        signal, = recent_unfilled_requests(self.store, "4", 101)
+        self.assertEqual(signal.sku, "G5c96ee78")
+
+    def test_regular_customer_gets_three_percent_off_in_the_first_answer(self):
+        options = {"inventory": self.stock, "chain": {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420},
+                   "observed_at": 100, "now": 100, "shop": "fixture", "shop_url": "https://example.invalid"}
+        sign = Mock(return_value="jwt")
+        with patch("shop.negotiation_bridge.regular_customer", side_effect=lambda name: name == "단골-0001"):
+            reply = local_stock_a2a(dict(options, args={"task_id": "regular", "history": [], "claimed_from": "단골-0001",
+                                                        "text": f"{self.sku} 있나요?"}), sign)
+        self.assertEqual(sign.call_args.args[0]["price"], PRICE - PRICE * 3 // 100)
+        self.assertIn("단골 할인 3%", reply["reply"])
+
+    def test_unpaid_first_answer_checkout_frees_its_unit_after_thirty_minutes(self):
+        sign = Mock(side_effect=lambda claims: claims["unit"])
+        options = {"inventory": dict(self.stock, units=self.stock["units"][:1]),
+                   "chain": {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420},
+                   "shop": "fixture", "shop_url": "https://example.invalid"}
+        ask = {"history": [], "text": f"{self.sku} 있나요?"}
+        first = local_stock_a2a(dict(options, observed_at=100, now=100, args=dict(ask, task_id="a")), sign)
+        self.assertEqual(first["data"], {"checkout_jwt": "u-0"})
+        held = local_stock_a2a(dict(options, observed_at=200, now=200, args=dict(ask, task_id="b")), sign)
+        self.assertNotIn("data", held)
+        later = 100 + 30 * 60 + 60
+        freed = local_stock_a2a(dict(options, observed_at=later, now=later, args=dict(ask, task_id="c")), sign)
+        self.assertEqual(freed["data"], {"checkout_jwt": "u-0"})
 
     def test_pasted_grade_and_expiry_prose_never_enters_the_signed_claim(self):
         row = self.stock["units"][0]

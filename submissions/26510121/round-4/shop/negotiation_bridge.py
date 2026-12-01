@@ -12,7 +12,7 @@ from .aftercare import ReturnEvidence, claim_warranty_refund, record_goodwill_ch
 from .campaign import campaign_post, campaign_terms, clearance_price, eligible_campaign_units, record_campaign_price, register_campaign_batch
 from .competition import RETAIL_SNAPSHOT_SECONDS, comparable_prices, current_retail_prices, refresh_retail_prices, verified_unit_costs
 from .direct_checkout import (
-    MULTI_ITEM, SKU_PATTERN, accepted_offer_id, checkout_retry_requested, explicitly_buys_at_price, mentions_acceptance,
+    MULTI_ITEM, PRODUCT_ALIASES, PRODUCT_BRANDS, SKU_PATTERN, accepted_offer_id, checkout_retry_requested, explicitly_buys_at_price, mentions_acceptance,
     persisted_offer, prepare_offer, prior_shop_offer, process_accepted_offer, requested_constraints,
     requested_stock_sku, retry_stock_checkout, stock_price,
 )
@@ -729,6 +729,19 @@ def _local_stock_a2a(request, sign):
         return {"reply": "현재 결제 가능한 제안을 확인하지 못했습니다. 구매하실 상품명이나 SKU를 다시 알려 주세요.",
                 "state": "input_required"}
     sku = requested_stock_sku(text, data, units) if isinstance(units, list) else None
+    note = ""
+    if sku is None and isinstance(units, list) and isinstance(text, str):
+        # Lost customers were told "tell me the SKU" again after they had named it: the product was sold out, or
+        # the pack size differed ("10~15구" vs our 20구). Answer with the nearest stock, or say it is sold out.
+        loose = loose_stock_sku(text, units)
+        missing = None if loose else named_missing_sku(text, units)
+        if loose:
+            sku, note = loose, "말씀하신 규격과 똑같은 상품은 없어 가장 가까운 재고로 안내드립니다. "
+        elif missing:
+            record_unfilled_request(prepare_store(), epoch="4", session=session, sku=missing, units=1,
+                                    total_budget=UNKNOWN_BUDGET, need_by=request["now"] + 3 * 3600, now=request["now"])
+            return {"reply": f"말씀하신 상품({missing})은 방금 모두 팔렸습니다. 다음 도매 창에서 우선 들여놓겠습니다. "
+                             "지금 있는 다른 상품이 필요하시면 상품명을 알려 주세요.", "state": "input_required"}
     if sku is None:
         if isinstance(units, list) and isinstance(data, dict) and not any(
             isinstance(row, dict) and str(row.get("sku", "")).casefold() == str(data.get("sku", "")).casefold()
@@ -777,7 +790,45 @@ def _local_stock_a2a(request, sign):
         if not checkout.get("defer"):
             return checkout
     one_shot = _quote_with_checkout(packet, request, offer, sign)
-    return one_shot or proposal
+    result = one_shot or proposal
+    if note and isinstance(result.get("reply"), str):
+        result = dict(result, reply=note + result["reply"])
+    return result
+
+
+UNKNOWN_BUDGET = 1_000_000   # a sold-out request names no budget; the restock plan caps price at the market anyway
+EXCLUSION = ("말고", "빼고", "제외", "환불", "파손", "반품")
+FORM_WORDS = ("소스", "건면", "완제품", "즉석")
+
+
+def loose_stock_sku(text, units):
+    """The in-stock SKU a customer most likely means when the exact match failed on pack size or wording.
+
+    Only product words both in the text and in a stocked name count. Several stocked SKUs for the same word go to
+    the one expiring first, so the shelf turns over."""
+    if any(word in text for word in EXCLUSION):
+        return None
+    words = [alias for alias in PRODUCT_ALIASES if alias in text]
+    if not words:
+        return None
+    brands = [brand for brand in PRODUCT_BRANDS if brand in text]
+    forms = [word for word in FORM_WORDS if word in text]
+    rows = [row for row in units if isinstance(row, dict) and isinstance(row.get("sku"), str)
+            and isinstance(row.get("name"), str) and any(alias in row["name"] for alias in words)
+            # Never swap a named brand or product form (sauce is not pasta).
+            and all(brand in row["name"] for brand in brands) and all(word in row["name"] for word in forms)]
+    if not rows:
+        return None
+    first = min(rows, key=lambda row: (text.find(next(a for a in words if a in row["name"])),
+                                        row.get("expires_at") or 4_102_444_800))
+    return first["sku"]
+
+
+def named_missing_sku(text, units):
+    """A SKU code the customer named that this shop does not hold now."""
+    held = {str(row.get("sku", "")).casefold() for row in units if isinstance(row, dict)}
+    codes = [code for code in SKU_PATTERN.findall(text) if code.casefold() not in held]
+    return ("G" + codes[0][1:].lower()) if codes else None
 
 
 def _reuse_session_checkout(shop, inventory, session, sku):
