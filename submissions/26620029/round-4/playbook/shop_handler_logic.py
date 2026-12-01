@@ -258,7 +258,7 @@ def _run(args, kit):
     # "환불 조건" is a question before buying, not a refund (11-27 00:25: two deferred asks for tofu got no answer)
     # "고장" about a customer's own appliance ("청소기가 고장 나서 새로 찾아요") is a product question, not a complaint
     # (11-27 16:55: four such asks went to the slow model; one customer posted that our answer was late)
-    tq = re.sub(r"환불\s*(조건|규정|정책|기준|가능|되나|돼)", "", text)
+    tq = re.sub(r"환불\s*(조건|규정|정책|기준|가능|되나|돼|보증|여부)", "", text)   # 12-01 20:00: "환불 보증 여부" (a kimchi ask, a pan ask) went to the slow model
     if not re.search(r"(샀|구매한|받은|산 )", tq): tq = tq.replace("고장", "")
     # 12-01 11:30: "주문번호 o-6afdbbae6204 ... 구매 후 4시간 만에 고장 ... 72시간 보증" got a new Kleenex checkout ('구매 후' is not
     # '구매한'); the buyer posted that our checkout was wrong. An order id, or a warranty/refund word with a fault word, is the agent's.
