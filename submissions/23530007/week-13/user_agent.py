@@ -87,14 +87,18 @@ def negotiate(url, goal=GOAL, user=USER, say=print):
     agreement = {"agreed": False, "user": "user-agent:" + user, "seller": SELLER, "turns": len(turns)}
     if not last.get("checkout"):
         agreement["why"] = "the seller made no offer with a checkout"
+    elif goal["want"] not in str(last["offer"].get("name")):
+        # 12-01: asked for bean sprouts, got spinach "of the same kind"; a price check alone would take a cheap substitute
+        agreement["why"] = f"the seller offered something else ({last['offer'].get('name')}) instead of {goal['want']}"
+        say(f"  user   : walks away ({agreement['why']})")
     elif last["checkout"]["price"] > goal["budget"]:
         agreement["why"] = f"the seller's last price {last['checkout']['price']} is over the budget {goal['budget']}"
         say(f"  user   : walks away ({agreement['why']})")
     else:
         final = user_says("그럼 1번으로 할게요. 결제서 주세요.")
         co = final.get("checkout")
-        if not co or co["price"] > goal["budget"]:
-            agreement.update(turns=len(turns), why="no checkout at an acceptable price came back on acceptance")
+        if not co or co["price"] > goal["budget"] or goal["want"] not in str(final["offer"].get("name")):
+            agreement.update(turns=len(turns), why="no checkout for the wanted item at an acceptable price came back on acceptance")
         else:
             agreement = {
                 "agreed": True, "user": "user-agent:" + user, "seller": co["shop"], "sku": co["item"],
