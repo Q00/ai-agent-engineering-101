@@ -740,7 +740,9 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
             skipped[sku] = f'paused: {int(stock.get(sku, 0))} units on the shelf, more than {st["pause_above_stock"][sku]}'; continue
         target = min(int((st.get("focus_max_units_by_sku") or {}).get(sku, st.get("focus_max_units", 99))), max(int((st.get("focus_min_units_by_sku") or {}).get(sku, 2)), math.ceil(float(st.get("focus_share", 0.10)) * t["sold"])))   # a floor per SKU (11-29: kimchi 3)   # owner 11-27: at most 2; a unit that waits ages from B to C
         if 0 < shelf.get(sku, 0) <= int(st.get("short_shelf_hours", 24)): target = min(target, 2)   # keeps a day: never deep
-        if bo_off and sku in (st["boost"].get("base") or {}):
+        # 20:26: 새청무 (market 90 in 6 h, A tier) was 'boost off: spend_ratio 1.06' -> boost base 0 -> no line. An A SKU keeps its
+        # floor (the tiers' order and cash_cut still apply; money_stop still stops everything); the boost only takes back its extra.
+        if bo_off and sku in (st["boost"].get("base") or {}) and tier_of(tiers, sku, expired6) != "A":
             target = min(target, int(st["boost"]["base"][sku]))
             if target <= 0:
                 skipped[sku] = f"boost off: {bo_off}"; continue
