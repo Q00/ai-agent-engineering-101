@@ -137,6 +137,16 @@ class ValidationBatchTests(unittest.TestCase):
 
     def test_batch_pre_execution_denials_are_not_mistaken_for_financial_transactions(self):
         from strategy.purchased import preparation_rejection
+        # 2026-12-01: an unlisted gate refusal ('Evaluate this exact saved quote before purchase') was read as
+        # an unknown wallet action and stopped reconciliation. Any gate refusal is pre-wallet; a tool-shaped
+        # result or another tool's text is not.
+        for text in ('Evaluate this exact saved quote before purchase','No reconciled inventory analysis'):
+            self.assertTrue(preparation_rejection({'action':'shop_purchase',
+                'observation':'{"ok": false, "error": "Purchase blocked by local policy: '+text+'"}'}))
+        self.assertFalse(preparation_rejection({'action':'shop_purchase',
+            'observation':'{"ok": false, "error": "Purchase blocked by local policy: x", "result": {"status": "confirmed"}}'}))
+        self.assertFalse(preparation_rejection({'action':'shop_purchase','observation':'{"ok": true, "error": "Purchase blocked by local policy: x"}'}))
+        self.assertFalse(preparation_rejection({'action':'shop_checkout','observation':'{"ok": false, "error": "Purchase blocked by local policy: x"}'}))
         from strategy.validation_batch import BATCH_BLOCKS
         for error in BATCH_BLOCKS:
             self.assertTrue(preparation_rejection({'action':'shop_purchase',

@@ -53,7 +53,11 @@ class QualityTests(unittest.TestCase):
             row={'action':'shop_purchase','observation':{'ok':False,
                 'error':'Purchase blocked by local policy: '+code}}
             self.assertTrue(preparation_rejection(row))
+        # Until 2026-12-01 an unlisted gate text was treated as an unknown wallet action; one such row froze
+        # reconciliation. Any text behind the gate's own prefix is pre-wallet; other failures still are not.
         row['observation']['error']='Purchase blocked by local policy: invented_failure'
+        self.assertTrue(preparation_rejection(row))
+        row['observation']['error']='invented_failure'
         self.assertFalse(preparation_rejection(row))
 
     def signer(self):

@@ -42,6 +42,13 @@ def preparation_rejection(row):
         reasons.update(BATCH_BLOCKS)
         from strategy.purchase_quality import QUALITY_CODES
         reasons.update('Purchase blocked by local policy: '+code for code in QUALITY_CODES)
+        # Every refusal of the purchase gate (strategy/runtime.py) carries this prefix and happens before the
+        # signer. Listing texts one by one missed 'Evaluate this exact saved quote before purchase' on
+        # 2026-12-01 and one such log row stopped reconciliation for good. The wallet journal count below
+        # is what proves that no payment hides behind a refusal.
+        if (isinstance(value, dict) and set(value) == {'ok', 'error'} and value['ok'] is False
+                and isinstance(value['error'], str) and value['error'].startswith('Purchase blocked by local policy: ')):
+            return True
     return any(value == {'ok': False, 'error': reason} for reason in reasons)
 
 
