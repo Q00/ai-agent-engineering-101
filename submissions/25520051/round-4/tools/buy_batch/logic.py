@@ -24,7 +24,7 @@ def run(a,k):
         if isinstance(units,list) and units and all(isinstance(u,dict) and u.get('list_price') is not None and u.get('cost') is not None for u in units):
             unit_cost=sum(float(u['cost']) for u in units)
             list_total=sum(float(u['list_price']) for u in units)
-            if unit_cost>list_total*0.50:
+            if unit_cost>list_total*0.53:
                 out.append({'sku':sku,'qty':qty,'cost':cost,'status':'too_expensive','quote':q})
                 continue
             if any(float(u.get('expires_at') or 9e9)-time.time()<72000 for u in units):
