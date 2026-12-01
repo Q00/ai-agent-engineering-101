@@ -65,7 +65,7 @@ def start(mode, sec):
     say(f"start kit, model: {mode if mode == 'desk' else config()[1]}")
     with open(ROOT / "logs" / "kit.err", "a", encoding="utf-8") as err:
         return subprocess.Popen([sys.executable, str(KIT), "run", "--dir", str(ROOT), "--market",
-                                 "https://market.ourolabs.ai", "--name", NAME, "--tunnel", "--app", "8800"],
+                                 "https://market.ourolabs.ai", "--name", NAME, "--tunnel", "--app", "8800", "--app-tunnel"],
                                 cwd=REPO, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=err,
                                 creationflags=subprocess.CREATE_NO_WINDOW)
 
