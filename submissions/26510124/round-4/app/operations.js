@@ -49,7 +49,7 @@
     const plan=d.plan||{};
     $('plan-status').textContent=`${plan.valid?'유효한 매입 계획':'유효 계획 없음 · 마지막 계획은 참고용'} · 작성 ${date(plan.at)} · 다음 분석 ${date(plan.next_at)} · 만료 ${date(plan.expires)}`;
     const mv=d.market_analyst;
-    if(!mv)empty('market-view','두 분석가의 첫 논의를 기다리고 있습니다. 10분마다 시장을 살핍니다.');
+    if(!mv)empty('market-view','두 분석가의 첫 논의를 기다리고 있습니다. 30분마다, 그리고 새 재고가 들어오면 바로 논의합니다.');
     else{const box=$('market-view'),talk=mv.talk||{};box.replaceChildren(el('p',`시장 분석 ${date(mv.at)} · 가격 결정 ${date(mv.decided_at)} · 다음 ${date(mv.next_at)}`,'muted'));
       const say=(who,cls,rows,text)=>{if(!rows.length)return;const n=el('div',undefined,'talk talk-'+cls);n.append(el('span',who,'talk-who'));for(const r of rows)n.append(el('p',text(r)));box.append(n);};
       const stance={agree:'동의',counter:'반박',own:'직접 결정',final:'최종'};

@@ -200,7 +200,7 @@
     if (role === 'market' || role === 'stock') {
       const view = d.market_analyst, talk = view && view.talk;
       if (role === 'market') {
-        if (!view || typeof view.at !== 'number') return {busy: false, text: '10분마다 시장을 살펴 가격과 매입 후보를 제안해요. 첫 분석을 기다리는 중이에요.'};
+        if (!view || typeof view.at !== 'number') return {busy: false, text: '30분마다, 그리고 새 재고가 들어오면 바로 시장을 살펴 가격과 매입 후보를 제안해요. 첫 분석을 기다리는 중이에요.'};
         const offers = (talk && talk.proposal) || [], picks = view.advice || [];
         const said = offers.length ? `${clip(offers[0].name || '재고', 14)}을 ${money(offers[0].price)}에 팔자고 제안` + (offers.length > 1 ? ` 외 ${offers.length - 1}건` : '') : '가격 제안은 없었어요';
         return {busy: recent(view.at), text: `${ago(now - view.at)} 시장을 분석했어요: ${said}` + (picks.length ? `, 매입 추천 ${picks.length}개.` : '.')};

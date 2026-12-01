@@ -153,6 +153,13 @@ class ObservationRefresh:
             row = self.record('refreshed', reason, observed_at=after['observed_at'])
             # Use the just-completed accounting/stock scan before a periodic
             # watcher misses its freshness window. We still hold execution_lock.
+            try:
+                # New stock starts a pricing round between the two analysts at once.
+                from market_agent import note_stock
+                if 'market' in getattr(self.owner, 'minds', {}) and note_stock(self.root, [u['id'] for u in after.get('units', [])], self.clock()):
+                    self.owner.wake_role('market')
+            except (OSError, ValueError, TypeError, KeyError, AttributeError):
+                pass   # Pricing rounds still run on the clock.
             watcher = getattr(self.owner, 'reservation_watch', None)
             if watcher is not None:
                 state, changed, _ = watcher.tick(after, self.clock())

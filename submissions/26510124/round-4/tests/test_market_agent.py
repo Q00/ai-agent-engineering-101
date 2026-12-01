@@ -187,6 +187,71 @@ class StockAnalystTests(unittest.TestCase):
         self.assertEqual(self.run_once()['status'], 'waiting_for_reconciled_observation')
 
 
+class RoundTimingTests(unittest.TestCase):
+    """Rounds run on the half hour; new stock starts one at once, restarts a running one and skips the next slot."""
+    def setUp(self):
+        import threading
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup); self.root = Path(tmp.name)
+        (self.root/'.local').mkdir(); (self.root/'state/shop').mkdir(parents=True)
+        self.clock = [3600*100+60]                                   # one minute past a slot
+        self.data = dict(DATA, observed_at=NOW, purchase_reconciliation={'checked_at': NOW})
+        save(self.root/'state/shop/evidence_raw.json', raw())
+        self.woken = []; self.model = FakeModel()
+        owner = SimpleNamespace(root=self.root, agent={'market_analyst': {'interval_seconds': 1800}}, ctx={},
+                                toolbox=SimpleNamespace(execution_lock=threading.RLock()), minds={}, wake_role=self.woken.append)
+        self.me = SimpleNamespace(root=self.root, ctx={}, owner=owner, model=self.model, wake_at=0)
+        for target, value in (('strategy.runtime.read_evidence', lambda *a: self.data), ('strategy.runtime.policy', lambda: {'shop': {}}),
+                              ('strategy.runtime.inventory_seller_terms', lambda unit, data, cfg, now: dict(TERMS['u1'])),
+                              ('town_watch.refresh', lambda *a, **k: None), ('market_agent.time.time', lambda: self.clock[0])):
+            mock = patch(target, side_effect=value); mock.start(); self.addCleanup(mock.stop)
+
+    def round(self, **answer):
+        self.model.answers.append(dict({'prices': [], 'recommendations': [], 'note': '유지'}, **answer))
+        return market_agent.MarketMind.work(self.me)
+
+    def state(self): return read_json(market_agent.state_path(self.root))
+
+    def test_slots_new_stock_and_one_skip(self):
+        self.assertEqual(market_agent.slot_after(3600*100+60), 3600*100+1800); self.assertEqual(market_agent.slot_after(3600*100+1800), 3600*101)
+        self.assertEqual(market_agent.MarketMind.work(self.me)['status'], 'scheduled', 'the first start waits for its slot')
+        self.assertEqual(self.model.seen, [])
+        self.clock[0] = 3600*100+1800
+        self.assertEqual(self.round()['status'], 'proposed'); self.assertEqual(self.woken, ['stock'])
+        self.assertEqual(self.state()['next_at'], 3600*101)
+        # Stock arrives at :40. The first observation only records what is held; the next new unit is an event.
+        self.clock[0] = 3600*100+2400
+        self.assertFalse(market_agent.note_stock(self.root, ['u1'], self.clock[0]))
+        self.assertFalse(market_agent.note_stock(self.root, ['u1'], self.clock[0]), 'nothing new')
+        self.assertTrue(market_agent.note_stock(self.root, ['u1', 'u9'], self.clock[0]))
+        self.assertFalse(market_agent.note_stock(self.root, ['u9'], self.clock[0]+5), 'a sale is not an arrival')
+        self.assertEqual(self.round()['status'], 'proposed'); self.assertEqual(self.state()['trigger'], 'new_stock')
+        # :00 comes twenty minutes later and is skipped once; :30 runs again.
+        self.clock[0] = 3600*101
+        calls = len(self.model.seen)
+        self.assertEqual(market_agent.MarketMind.work(self.me)['status'], 'skipped_after_stock_round'); self.assertEqual(len(self.model.seen), calls)
+        self.assertEqual(market_agent.MarketMind.work(self.me)['status'], 'scheduled')
+        self.clock[0] = 3600*101+1800
+        self.assertEqual(self.round()['status'], 'proposed'); self.assertEqual(self.state()['trigger'], 'schedule')
+
+    def test_stock_arriving_mid_round_drops_that_round_and_starts_again(self):
+        market_agent.note_stock(self.root, ['u1'], self.clock[0])
+        self.assertEqual(market_agent.MarketMind.work(self.me)['status'], 'scheduled')   # the start records its first slot
+        self.clock[0] = 3600*100+1800
+        real = self.model.complete
+        def arrives_during_the_call(messages, **kwargs):
+            market_agent.note_stock(self.root, ['u1', 'u9'], self.clock[0]+10)      # the reader sees new stock while Opus is thinking
+            return real(messages, **kwargs)
+        self.model.complete = arrives_during_the_call
+        self.assertEqual(self.round(prices=[{'unit_id': 'u1', 'price': 17900, 'reason': '상단'}])['status'], 'restarted_for_new_stock')
+        self.assertNotIn('proposal', self.state(), 'nothing from the dropped round is kept'); self.assertEqual(self.woken, [])
+        self.model.complete = real; self.clock[0] += 30
+        self.assertEqual(self.round()['status'], 'proposed'); self.assertEqual(self.state()['trigger'], 'new_stock')
+        from stock_agent import superseded
+        self.assertFalse(superseded(self.root, self.clock[0])); self.assertTrue(superseded(self.root, self.clock[0]-100))
+
+
 def read_json(path): return json.loads(Path(path).read_text())
 
 

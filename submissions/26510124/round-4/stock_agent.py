@@ -15,11 +15,11 @@ from pathlib import Path
 
 from local_support import load_kit
 from strategy.reactive import read, save
-from market_agent import proposal as market_proposal, PRICE_TTL, number
+from market_agent import proposal as market_proposal, superseded, PRICE_TTL, number
 
 kit = load_kit()
 
-INTERVAL = 600
+INTERVAL = 1800         # only used when the market analyst is silent: decide alone this often
 RESPONSE_FORMAT = kit.FORMAT.replace('<your reasoning>', '<brief public action label>') + (
     '\nThought is only a short public label. Do not output private reasoning. Return only the requested write_note; no tool execution.')
 
@@ -150,7 +150,7 @@ class StockMind(kit.Mind):
         proposed = {uid: row for uid, row in (offer or {}).get('prices', {}).items() if uid in terms} if fresh else {}
         state['calls'] = [t for t in state.get('calls', []) if 0 <= now-t < 3600]
         if len(state['calls']) >= 20: return {'status': 'retry_limit'}
-        state['calls'].append(now); state['next_at'] = now+INTERVAL+120
+        state['calls'].append(now); state['next_at'] = now+INTERVAL+300
         if fresh: state['answered'] = offer['id']
         save(path, state)
         if not terms:
@@ -199,6 +199,10 @@ class StockMind(kit.Mind):
                     closing = bounded(last.get('decisions'), data, terms, time.time(), proposed)
                     final = dict(first, **{uid: dict(row, stance='final') for uid, row in closing.items() if uid in reply})
         done = time.time()
+        if superseded(self.root, (offer or {}).get('started', now) if fresh else now):
+            # New stock arrived while the two were talking: nothing from this round is applied, a new round starts.
+            self.owner.wake_role('market')
+            return {'status': 'restarted_for_new_stock'}
         with self.owner.toolbox.execution_lock:
             state = read(path, {}); state = state if isinstance(state, dict) else {}
             kept = {uid: row for uid, row in (state.get('prices') or {}).items() if uid not in final and uid in terms}
