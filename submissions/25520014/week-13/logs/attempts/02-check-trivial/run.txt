@@ -1,0 +1,201 @@
+=== trade: scenario rice, record trade-record.jsonl ===
+[negotiate] round 0 seller: ask 42000
+[negotiate] round 1 buyer: bid 33600
+[negotiate] round 1 seller: ask 40200
+[negotiate] round 2 buyer: bid 35200
+[negotiate] round 2 seller: ask 38400
+[negotiate] round 3 buyer: bid 36800
+[negotiate] round 3 seller: accept 36800
+[1 agreement] {
+  "item": "햅쌀 10kg",
+  "qty": 1,
+  "unit_price": 36800,
+  "total": 36800,
+  "buyer": "user.25520014",
+  "seller": "shop.inextro",
+  "terms": {
+    "refund_window_hours": 24,
+    "delivery": "pickup"
+  }
+}
+[2 contract] {
+  "body": {
+    "schema": "meshkit.transaction-contract/v1",
+    "contract_id": "ctr-20261130T175806-rice-5aba",
+    "created_at": "2026-11-30T17:58:06+09:00",
+    "parties": {
+      "buyer": "user.25520014",
+      "seller": "shop.inextro"
+    },
+    "offer": {
+      "item": "햅쌀 10kg",
+      "qty": 1,
+      "unit_price": 36800,
+      "total": 36800,
+      "currency": "credits"
+    },
+    "terms": {
+      "refund_window_hours": 24,
+      "delivery": "pickup"
+    },
+    "agreement_hash": "542ca08ae8ceca49db4ba0c47b16a67af233a0100894f38db4947da13ff699f8"
+  },
+  "hash": "23c1d5fa1261bbfc8f41f685e359d8a1ce21a688e0006cda0dd7d9e1104560be",
+  "auth_tags": {
+    "buyer": "62376913761dcdd5b0e46d6632f584b6424a177352b0c513765327fbfc62ded2",
+    "seller": "5b18c7f48887e4249cd73272b59bf02a73eacb827d56e19bd101c62a1da69769"
+  }
+}
+[state] ctr-20261130T175806-rice-5aba: None -> created (contract sealed)
+[3 routing] decision auto: 36800 <= auto_limit 50000 and seller shop.inextro is trusted
+[state] ctr-20261130T175806-rice-5aba: created -> paid (routing auto)
+[4 ledger] entries posted for ctr-20261130T175806-rice-5aba
+           user         -36800
+           seller       +35696
+           platform      +1104
+[4 ledger] balances after: {'user': -36800, 'seller': 35696, 'platform': 1104}, sum 0, sum of all entries 0
+[5 event] {
+  "schema": "meshkit.transaction-event/v1",
+  "event": "settled",
+  "contract_id": "ctr-20261130T175806-rice-5aba",
+  "contract_hash": "23c1d5fa1261bbfc8f41f685e359d8a1ce21a688e0006cda0dd7d9e1104560be",
+  "amount": 36800,
+  "fee": 1104,
+  "settled_at": 1796029086.286819,
+  "platform_auth_tag": "3f303988321ceeea8e2182c6a1bc2cd2e7596b0ebb6d321b2ab22e51c5e2b489"
+}
+[5 event] platform_auth_tag ok=True, refers to contract id+hash ok=True
+[state] ctr-20261130T175806-rice-5aba: paid -> settled (settled event appended)
+
+=== trade: scenario cooker, record trade-record.jsonl ===
+[negotiate] round 0 seller: ask 189000
+[negotiate] round 1 buyer: bid 151200
+[negotiate] round 1 seller: ask 181800
+[negotiate] round 2 buyer: bid 159600
+[negotiate] round 2 seller: ask 174600
+[negotiate] round 3 buyer: bid 168000
+[negotiate] round 3 seller: accept 168000
+[1 agreement] {
+  "item": "전기밥솥 6인용",
+  "qty": 1,
+  "unit_price": 168000,
+  "total": 168000,
+  "buyer": "user.25520014",
+  "seller": "shop.inextro",
+  "terms": {
+    "refund_window_hours": 24,
+    "delivery": "pickup"
+  }
+}
+[2 contract] {
+  "body": {
+    "schema": "meshkit.transaction-contract/v1",
+    "contract_id": "ctr-20261130T175806-cooker-b1c0",
+    "created_at": "2026-11-30T17:58:06+09:00",
+    "parties": {
+      "buyer": "user.25520014",
+      "seller": "shop.inextro"
+    },
+    "offer": {
+      "item": "전기밥솥 6인용",
+      "qty": 1,
+      "unit_price": 168000,
+      "total": 168000,
+      "currency": "credits"
+    },
+    "terms": {
+      "refund_window_hours": 24,
+      "delivery": "pickup"
+    },
+    "agreement_hash": "7671b8d1fb1a38d52cc7db9a85a54b12fa3ed3080bb495019a0c350a002639cd"
+  },
+  "hash": "01d883b83c3adc0a96336e559822eb47eed85c043f720b4d73fddbdbe48a1e5a",
+  "auth_tags": {
+    "buyer": "a880ccc40b51acdbd0f0b074d6c5e585f215faa9ebb2482a4a56e99cbcf898c3",
+    "seller": "263c5a250a5a64702d233ff806ddbc60cea822c2d5c3543436ce958a8abaf023"
+  }
+}
+[state] ctr-20261130T175806-cooker-b1c0: None -> created (contract sealed)
+[3 routing] decision confirm: 168000 > auto_limit 50000
+[confirm] 168000 credits, answer n (--confirm flag)
+[state] ctr-20261130T175806-cooker-b1c0: created -> cancelled (human declined at confirm)
+
+=== trade: scenario blocked, record trade-record.jsonl ===
+[negotiate] round 0 seller: ask 6000
+[negotiate] round 1 buyer: bid 4800
+[negotiate] round 1 seller: ask 5600
+[negotiate] round 2 buyer: bid 5100
+[negotiate] round 2 seller: accept 5100
+[1 agreement] {
+  "item": "생수 2L x6",
+  "qty": 2,
+  "unit_price": 5100,
+  "total": 10200,
+  "buyer": "user.25520014",
+  "seller": "shop.flagged-scam",
+  "terms": {
+    "refund_window_hours": 24,
+    "delivery": "pickup"
+  }
+}
+[2 contract] {
+  "body": {
+    "schema": "meshkit.transaction-contract/v1",
+    "contract_id": "ctr-20261130T175806-blocked-5bc1",
+    "created_at": "2026-11-30T17:58:06+09:00",
+    "parties": {
+      "buyer": "user.25520014",
+      "seller": "shop.flagged-scam"
+    },
+    "offer": {
+      "item": "생수 2L x6",
+      "qty": 2,
+      "unit_price": 5100,
+      "total": 10200,
+      "currency": "credits"
+    },
+    "terms": {
+      "refund_window_hours": 24,
+      "delivery": "pickup"
+    },
+    "agreement_hash": "de893632a0f88a7c8a59f0527d6d9b8cd4fc754b206ed5699f17390d7754662e"
+  },
+  "hash": "c9808e06e8b0ef91182c485c1884fb3ac667d43d43050fee5495c428b9622384",
+  "auth_tags": {
+    "buyer": "bc0b07db408ba605a8686f5de71c8bb3c85e0903498865922ac1f85596735216",
+    "seller": "a28ba7b0a3932fad77342a9fcc8cb2b2e97630c620694f2e599daceb55537f99"
+  }
+}
+[state] ctr-20261130T175806-blocked-5bc1: None -> created (contract sealed)
+[3 routing] decision reject: seller shop.flagged-scam is in mandate.blocked
+[state] ctr-20261130T175806-blocked-5bc1: created -> cancelled (routing reject: seller shop.flagged-scam is in mandate.blocked)
+
+=== refund: ctr-20261130T175806-rice-5aba ===
+[refund ledger] opposite entries appended, same txn_id ctr-20261130T175806-rice-5aba
+           user         +36800
+           seller       -35696
+           platform      -1104
+[refund ledger] entries with txn ctr-20261130T175806-rice-5aba: 6 (3 settle + 3 refund, nothing deleted), sum of all entries 0
+[refund event] {
+  "schema": "meshkit.transaction-event/v1",
+  "event": "refunded",
+  "contract_id": "ctr-20261130T175806-rice-5aba",
+  "contract_hash": "23c1d5fa1261bbfc8f41f685e359d8a1ce21a688e0006cda0dd7d9e1104560be",
+  "amount": 36800,
+  "fee": 1104,
+  "refund_of": "1072f6d3235959daef59ae660369e18880524f3950583995f0c17adde6e8190a",
+  "reason": "customer returned the rice unopened",
+  "refunded_at": 1796029086.28812,
+  "platform_auth_tag": "823c1ee0cf4403a804d5627427499f7176da5f8a813c92cb802f179cc87977f5"
+}
+[state] ctr-20261130T175806-rice-5aba: settled -> refunded (customer returned the rice unopened)
+[check] user 0 before trade -> 0 after refund, seller 0 -> 0, sum of all entries 0, match=True
+
+=== refund: ctr-20261130T175806-rice-5aba ===
+[refund] refused: illegal transition refunded -> refunded. nothing posted.
+
+[status] 24 record lines, head c6fd586730825db42edbdd74a06c0e140851dd7be6caac9fa4fe9fb7d797b9ef
+[status] balances {'user': 0, 'seller': 0, 'platform': 0}, sum of all entries 0
+[status] ctr-20261130T175806-rice-5aba: refunded
+[status] ctr-20261130T175806-cooker-b1c0: cancelled
+[status] ctr-20261130T175806-blocked-5bc1: cancelled

@@ -1,0 +1,23 @@
+== case A seller +1000, chain untouched: verify exit 1, 9 FAIL
+   FAIL  chain broken at line 6 (seq/prev/hash)
+   FAIL  hash chain over 32 lines, head 13ccf5f6e2f0053765b39be8b39dbfabbb65cc37b4982ec6a412355376c7023a
+   FAIL  [6] settle post ctr-20261130T175841-eggs-e45e: moves {'user': -8600, 'seller': 9342, 'platform': 258} == rule for amount 8600, fee 258
+   FAIL  [6] this post sums to 0
+   FAIL  [6] recorded balances match replay {'user': -8600, 'seller': 9342, 'platform': 258}, sum of all 3 entries 0
+   FAIL  [14] recorded balances match replay {'user': -45400, 'seller': 45038, 'platform': 1362}, sum of all 6 entries 0
+   FAIL  [28] recorded balances match replay {'user': -8600, 'seller': 9342, 'platform': 258}, sum of all 9 entries 0
+   FAIL  [31] check ctr-20261130T175841-rice-559e: user -8600 -> -8600, seller 9342 -> 9342 (balances after refund equal before trade)
+   FAIL  final: sum of all 9 ledger entries = 1000
+== case B seller +1000, chain recomputed: verify exit 1, 8 FAIL
+   FAIL  head equals --head 13ccf5f6e2f0053765b39be8b39dbfabbb65cc37b4982ec6a412355376c7023a
+   FAIL  [6] settle post ctr-20261130T175841-eggs-e45e: moves {'user': -8600, 'seller': 9342, 'platform': 258} == rule for amount 8600, fee 258
+   FAIL  [6] this post sums to 0
+   FAIL  [6] recorded balances match replay {'user': -8600, 'seller': 9342, 'platform': 258}, sum of all 3 entries 0
+   FAIL  [14] recorded balances match replay {'user': -45400, 'seller': 45038, 'platform': 1362}, sum of all 6 entries 0
+   FAIL  [28] recorded balances match replay {'user': -8600, 'seller': 9342, 'platform': 258}, sum of all 9 entries 0
+   FAIL  [31] check ctr-20261130T175841-rice-559e: user -8600 -> -8600, seller 9342 -> 9342 (balances after refund equal before trade)
+   FAIL  final: sum of all 9 ledger entries = 1000
+== case C refunded amount -1000, chain recomputed: verify exit 1, 2 FAIL
+   FAIL  head equals --head 13ccf5f6e2f0053765b39be8b39dbfabbb65cc37b4982ec6a412355376c7023a
+   FAIL  [29] refunded event ctr-20261130T175841-rice-559e: schema, contract id+hash, amount, fee, platform_auth_tag
+tamper test PASS: every case rejected
