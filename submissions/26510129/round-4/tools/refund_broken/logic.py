@@ -1,4 +1,5 @@
 import json, os, time, fcntl, httpx
+from eth_utils import to_checksum_address
 
 def decide(order, settle, broken, our_urls, refunded):
     if not settle or settle.get('order') != order: return False, 'settle not found'
@@ -56,9 +57,7 @@ def run(args, kit):
             if not isinstance(txdata,dict) or not isinstance(txdata.get('from'),str): return {'refunded':False,'why':'transaction not found'}
             addr=txdata['from'].lower().removeprefix('0x')
             if len(addr)!=40 or any(x not in '0123456789abcdef' for x in addr): return {'refunded':False,'why':'invalid buyer address'}
-            r=httpx.post(rpc,headers={'user-agent':'httpx'},timeout=12,json={'jsonrpc':'2.0','id':2,'method':'web3_sha3','params':['0x'+addr.encode('ascii').hex()]}); r.raise_for_status(); digest=r.json().get('result')
-            if not isinstance(digest,str): return {'refunded':False,'why':'checksum unavailable'}
-            to=checksum(addr,digest); wei=amount*int(chain['credit_wei'])
+            to=to_checksum_address('0x'+addr); wei=amount*int(chain['credit_wei'])
             tx=kit.pay(to,wei,'0x',role='shop')
             refunds.append({'order':order,'to':to,'amount':amount,'tx':tx,'at':time.time()})
             f.seek(0); json.dump(refunds,f,ensure_ascii=False); f.truncate(); f.flush(); os.fsync(f.fileno())
