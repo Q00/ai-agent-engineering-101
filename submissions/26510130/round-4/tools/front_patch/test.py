@@ -1,2 +1,2 @@
 def test(run,kit):
- assert 'dirs' in run({},kit)
+ assert 'files' in run({'list':True},kit)

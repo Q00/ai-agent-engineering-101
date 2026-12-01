@@ -1,0 +1,13 @@
+name: shop_front
+description: 원장 시세와 단골 기록에 따른 견적 및 결제서 발급
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json, shop_front_reservations.json, shop_front.lock, buyers.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 19
+replaces: shop_front@18

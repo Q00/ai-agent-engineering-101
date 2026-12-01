@@ -1,0 +1,13 @@
+name: refund_53917
+description: 53917 지정 입금 확인 및 중복 방지 환불. execute true 송금, retry_invalid true는 주소 형식 오류로 제출 전 실패한 경우만 재시도.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  write: [refund_53917.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 5887
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 2
+replaces: refund_53917@1

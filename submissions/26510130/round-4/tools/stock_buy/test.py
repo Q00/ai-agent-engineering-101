@@ -1,2 +1,2 @@
 def test(run,kit):
- assert run({'sku':'x','qty':21},kit)['error']=='invalid qty'
+ assert run({},kit)['error']=='SKU 필요'

@@ -1,8 +1,9 @@
 name: front_patch
-description: 기존 판매 창구 파일의 지정 구간을 읽는다. args file, start, end
+description: 창구 원본 백업과 파일 읽기. args backup,file,start,end,list
 permission:
+  write: [shop_front_v20_backup.py]
   timeout: 20
 logic: logic.py
 test: test.py
-version: 2
-replaces: front_patch@1
+version: 5
+replaces: front_patch@4

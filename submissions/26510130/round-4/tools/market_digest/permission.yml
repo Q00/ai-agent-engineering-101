@@ -1,0 +1,10 @@
+name: market_digest
+description: 원장 꼬리의 특정 상품 24시간 거래 중앙값·우리 거래와 새 포럼 글을 조회한다. args sku, since
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: market_digest@2
