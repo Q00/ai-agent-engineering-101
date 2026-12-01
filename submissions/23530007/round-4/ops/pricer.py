@@ -189,6 +189,42 @@ def match_a(cfg, now, rows):
     return rows
 
 
+def cheap_side(cfg, now, rows):
+    """owner 12-01 19:45 "이제 조금 싼 편으로 팔고 ... 3% 정도": every price we match sits price.cheap.off (0.03) under
+    the number the rule gives (cheapest credible seller for B and '*', market median for A, or an owner number). Applied
+    to the freshly computed table each round, so it does not compound. Food and small goods only: a non-food SKU listed
+    at price.cheap.max_list (30,000) or more keeps its number (fridge, mattress, dryer: they sell out at today's price and
+    carry ~60% of the profit). The pricing library keeps every price on its floor (cost x match_min_margin + fees), so a
+    price already on the floor does not move. The base levels for SKUs without a row were lowered by the same 3% in
+    params (price.fresh, price.long_life; price.cheap.base_before holds the old ones).
+    Baseline 12-01 (24 h): our price / the market's median for the same SKU and grade 1.033 at the middle (997 offers),
+    36% of the offers on the floor; 72 h purchase rate 23.3% at the market price, 24.5% at 3-10% under it."""
+    params = S.read_json(PARAMS, {}) or {}
+    ch = (params.get("price") or {}).get("cheap") or {}
+    try:
+        off = float(ch.get("off") or 0)
+        max_list = float(ch.get("max_list") or 30000)
+    except (TypeError, ValueError):
+        return rows
+    if not 0 < off <= 0.2:
+        return rows
+    db = market_db.connect(cfg)
+    try:
+        cat = market_db.catalog(cfg, db)
+        kind = {r["sku"]: r["kind"] for r in db.execute("select sku, kind from catalog")}
+    finally:
+        db.close()
+    for sku, row in rows.items():
+        lp = (cat.get(sku) or (None, None, 0))[2] or 0
+        if kind.get(sku) != "food" and lp >= max_list:
+            continue
+        for k in ("A", "B", "*"):
+            if isinstance(row.get(k), (int, float)) and not isinstance(row.get(k), bool):
+                row[k] = round(row[k] * (1 - off), 3)
+        row["cheap_off"] = off
+    return rows
+
+
 def market_avg(cfg, now, hours=3, min_n=5):
     """Per SKU, the average price (won) of every settled sale in the market in the last `hours` (all shops, from the
     public ledger), for SKUs with min_n+ sales: the handler tells a customer when our offer is under it (user 11-25 21:00:
@@ -276,11 +312,13 @@ def run(cfg, dry=False):
         for s_, row_ in (price.get("match_owner") or {}).items():
             if isinstance(row_, dict):
                 new_match[s_] = dict(row_)
+        new_match = cheap_side(cfg, now, new_match)      # owner 12-01: a little under the market, owner rows included
         old_match = price.get("match") or {}
         moved = [s for s in set(new_match) | set(old_match)
                  if abs(float((new_match.get(s) or {}).get("*") or 0) - float((old_match.get(s) or {}).get("*") or 0)) >= 0.02
                  or set(k for k in (new_match.get(s) or {}) if k in "ABC") != set(k for k in (old_match.get(s) or {}) if k in "ABC")
-                 or abs(float((new_match.get(s) or {}).get("A") or 0) - float((old_match.get(s) or {}).get("A") or 0)) >= 0.02]
+                 or abs(float((new_match.get(s) or {}).get("A") or 0) - float((old_match.get(s) or {}).get("A") or 0)) >= 0.02
+                 or abs(float((new_match.get(s) or {}).get("B") or 0) - float((old_match.get(s) or {}).get("B") or 0)) >= 0.02]
         if moved:
             price["match"] = new_match
             price.setdefault("match_gap", 0.01)
