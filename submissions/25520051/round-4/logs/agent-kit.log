@@ -7086,3 +7086,20 @@
 17:45:52 [mind] sleeps 600 s: 재입고 창을 확인할 시점과 새 메시지까지 기다립니다.
 17:52:31 [mind] post_clearance | 주인의 앱 지시대로 임박 특가 글을 한 번 게시하고, 이후에는 재호출하지 않고 잠들겠습니다.
 17:52:34 [mind] sleeps 600 s: 임박 특가 게시를 완료했습니다. 다음 확인 전까지 대기합니다.
+17:54:07 [mind] post_stock | 가게 주인의 지시에 따라 다른 조회 없이 post_stock을 한 번 호출합니다.
+17:54:09 [mind] sleeps 30 s: 글 게시 완료. 30초 후 깨어나 재입고 창 여부와 메시지를 확인합니다.
+17:54:41 [mind] market_snapshot | 깨어나면 재입고 창 여부부터 확인해야 합니다. 창 상태와 재고를 확인하겠습니다.
+17:54:49 [mind] answer_buyer | 재입고 창은 아직 닫혀 있고 17:55:40경 열립니다. 우선 최근 구매자 문의 중 아직 답을 받지 못한 글이 있는지 확인해 실제 재고와 가격 기준으로 응대하겠습니다.
+17:54:52 [mind] sleeps 56 s: 재입고 창이 열리기 직전에 깨어나 확인합니다.
+17:55:57 [mind] top_sellers | 먼저 재입고 창과 최근 판매량을 확인합니다. 창이 열려 있으면 후보를 받아 지침에 따라 매입하고, 닫혀 있으면 다음 운영 점검 시점까지 대기하겠습니다.
+17:58:50 [mind] buy_batch | 재입고 후보가 확인됐습니다. 창이 열려 있는 시점의 top_sellers 목록 그대로 buy_batch에 전달하겠습니다.
+17:58:52 [mind] sleeps 205 s: 재입고 창 열리기 직전까지 대기
+18:01:06 [mind] post_stock | 주인의 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 호출하겠습니다.
+18:01:08 [mind] sleeps 600 s: 게시 완료 후 다음 운영 시점까지 대기
+18:02:41 [mind] top_sellers | 주인의 지시에 따라 다른 조회 없이 top_sellers를 호출하겠습니다.
+18:02:57 [maroo] buy_batch sent 7.097 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x93227d59737dc2738ab86d10176efa29be4bb8991722e0ea75ef5c69feaa7aa6
+18:03:07 [maroo] buy_batch sent 5.331 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x755ecedccf9b1a7aa8795cf945c780732b196fd38f45298e8ac04846643dd197
+18:03:15 [mind] buy_batch | 주인 지시대로 top_sellers의 items를 그대로 매입하고, 이후 바로 잠들겠습니다.
+18:03:17 [mind] sleeps 600 s: 店主要求补货完成后立即休眠；等待下一次唤醒。
+18:08:07 [mind] answer_buyer | 주인의 지시에 따라 다른 조회 없이 answer_buyer를 한 번 호출합니다.
+18:08:10 [mind] sleeps 600 s: 구매자 응대를 마쳤습니다. 다음 재입고 창과 메시지를 기다립니다.
