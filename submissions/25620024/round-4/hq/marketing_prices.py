@@ -669,15 +669,19 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         # 11-28 14:50 (owner): the rule 'an SKU with 2 unsold long-dated C units is not bought' (11-27) is lifted. It was there
         # because part of every draw landed at C; since supply reads the quote's grade no C unit is bought (0 of 14), and it
         # kept rice at no A/B unit for a day beside 6 C units nobody took while the market sold rice B five times in six hours.
-        one_line = sku in ex_live or tier == "A"           # one line of up to line_max units (C share ~30%: 3 is the best quote)
+        # 13:25: rice 2kg (A and STOCK-20) had no A/B unit and no line: STOCK-20's 70,000 was spent (58,343 + 10,044 planned)
+        # and its lines only drew on that money. When the test cannot pay for a unit, an A SKU under its floor goes on the window's.
+        use_ex = sku in ex_live and ex_room - ex_planned >= float(t.get("list_price") or 0) * 0.7
+        if sku in ex_live and not use_ex: target = min(target, floor)   # the window pays for the A floor only, not for STOCK-20's depth
+        one_line = use_ex or tier == "A"           # one line of up to line_max units (C share ~30%: 3 is the best quote)
         # 12-01 12:25: eggs and 취나물 took 4 one-unit lines' money each (25,800 + 7,900) and the 8-quote round robin sent 2 of
         # each; kimchi (8 sold in 6 h) was 'over this window's limit' two hours running behind money no quote used. One-unit
         # lines: at most max_lines_per_sku (2) a window.
-        n = min(ex_line if sku in ex_live else int((tiers.get("A") or {}).get("line_max", 3)) if tier == "A" else int(st.get("max_lines_per_sku", 2)), target - max(0, have.get(sku, 0)))
+        n = min(ex_line if use_ex else int((tiers.get("A") or {}).get("line_max", 3)) if tier == "A" else int(st.get("max_lines_per_sku", 2)), target - max(0, have.get(sku, 0)))
         expect = int(mine["cost_sum"] / mine["cost_qty"]) if mine.get("cost_qty") else int((t.get("list_price") or 0) * 0.55)
         if n <= 0:
             skipped[sku] = f'focus: {have.get(sku, 0)} A/B on the shelf covers the target {target}'; continue
-        if sku not in ex_live and total + expect * n > cap_window:
+        if not use_ex and total + expect * n > cap_window:
             skipped[sku] = "focus: over this window's limit"; continue
         # The quote's price tells the grade before we pay (11-28, 48 units bought with their grade logged): against the list
         # price C cost 0.26-0.44, B 0.43-0.53, and the quotes our cap refused stood at 0.52-0.60. A cap alone kept the cheap
@@ -693,7 +697,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         if not bands:
             skipped[sku] = "focus: no unit price at which a B or an A unit of it pays at the market's price now"; continue
         expect = int(lpz * 0.50)
-        if sku not in ex_live: total += expect * n
+        if not use_ex: total += expect * n
         # 11-28 09:50: the quote itself lists each unit's grade (diagnosis, market server quote_view); the tool reads it and
         # the bands stay as the fallback if a quote comes without grades. caps: the dearest unit price that still pays at
         # that grade's market price. No spare try: the market answers the same sku and qty with the same quote for 120 s,
@@ -722,7 +726,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
             caps = {g: min(c, int(per)) for g, c in caps.items()}
             if per < bands[0][0]:
                 skipped[sku] = f'시험 총액: {int(spent_tb)} 씀, {tb["budget"]} 안에서 한 개 더 살 수 없음(멈춤, 보고)'; continue
-        if sku in ex_live:
+        if use_ex:
             hi = max(caps.values())
             n = min(n, int((ex_room - ex_planned) // hi)) if hi > 0 else 0
             if n <= 0:
@@ -730,7 +734,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
             ex_planned += hi * n
         for i in range(1 if one_line else n):
             items.append({"sku": sku, "name": t["name"], "qty": n if one_line else 1, "want": n, "tier": tier,
-                          "rank": line_rank(tier, have.get(sku, 0), floor, sku in ex_live), "bands": bands, "caps": caps, "max_unit_cost": max(caps.values()),
+                          "rank": line_rank(tier, have.get(sku, 0), floor, use_ex), "stock20": use_ex, "bands": bands, "caps": caps, "max_unit_cost": max(caps.values()),
                           # 11-29: with none on the shelf a B unit with 2 hours of B life is taken (eggs sold 7 in 3 hours: one goes in about
                           # 25 minutes); with some on the shelf it must have 4. Eggs stood at zero after two B quotes with 3 hours were passed over.
                           "min_b_hours": 2 if out_of_stock else 4,
@@ -926,7 +930,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     # lines the window pays for are kept, in order, only while their caps add up to 75,000: a hard limit, not an estimate.
     room, kept = cap_window, []
     for i in items:
-        if i.get("sku") in ex_live: kept.append(i); continue  # STOCK-20: its own 70,000, checked when the line was made
+        if i.get("stock20"): kept.append(i); continue  # STOCK-20: its own 70,000, checked when the line was made
         if i["max_unit_cost"] * i["qty"] <= room: room -= i["max_unit_cost"] * i["qty"]; kept.append(i)
         else: skipped.setdefault(i["sku"], f"창 한도 {cap_window}: 상한 기준으로 남은 {int(room)}에 안 들어감")
     items = kept
