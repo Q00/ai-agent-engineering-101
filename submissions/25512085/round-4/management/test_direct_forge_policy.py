@@ -30,7 +30,7 @@ class DirectForgePolicyTest(unittest.TestCase):
     def test_protected_path_variants(self):
         for path in ["QA/regress.py", "Qa", r"rules\..\qa", "qa. /regress.py", "//host/share",
                      "C:qa", "labels.json:qa", "rules/*.json", "QA~1/hidden", "logs/forge.jsonl",
-                     "policy.json", "protected.key", "rules/NUL"]:
+                     "policy.json", "NoTeS.MD", "protected.key", "rules/NUL"]:
             with self.subTest(path=path), self.assertRaises(DirectForgeDenied):
                 routing(self.root, "stock_view", {"write": [path]})
 

@@ -6,7 +6,7 @@ import re
 
 PROTECTED_TOOLS = {"sales_handler", "supply_batch", "supply_stock"}
 INTERNAL_TOOLS = {"forge_tool", "read_tool", "reply", "write_note", "sleep"}
-NO_WRITE = {"qa", "tools", ".kit", "logs", "agent.json", "policy.json", "reserved_units.json"}
+NO_WRITE = {"qa", "tools", ".kit", "logs", "agent.json", "policy.json", "notes.md", "reserved_units.json"}
 PERMISSIONS = {"network", "write", "identity", "wallet", "pay", "pay_limit", "timeout", "handles", "exec"}
 NAME = re.compile(r"[a-z][a-z0-9_]{1,40}")
 HEX = re.compile(r"[0-9a-f]{64}")
