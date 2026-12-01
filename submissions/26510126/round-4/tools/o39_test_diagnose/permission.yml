@@ -1,5 +1,5 @@
 name: o39_test_diagnose
-description: 독립 시험과 동일한 조건으로 후보 결제 행을 진단한다.
+description: 격리 규칙에 따라 실제 핸들러만 고객 원문으로 재현해 결제서의 정답·오답을 집계한다.
 permission:
   network: [market.ourolabs.ai]
   write: [test_checkout_locks.json, test_handler_inventory.json, test_prices.json]
@@ -7,4 +7,5 @@ permission:
   timeout: 120
 logic: logic.py
 test: test.py
-version: 1
+version: 2
+replaces: o39_test_diagnose@1

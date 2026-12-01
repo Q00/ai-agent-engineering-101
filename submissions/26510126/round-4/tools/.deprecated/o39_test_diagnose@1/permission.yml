@@ -1,0 +1,10 @@
+name: o39_test_diagnose
+description: 독립 시험과 동일한 조건으로 후보 결제 행을 진단한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [test_checkout_locks.json, test_handler_inventory.json, test_prices.json]
+  identity: [shop]
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 1

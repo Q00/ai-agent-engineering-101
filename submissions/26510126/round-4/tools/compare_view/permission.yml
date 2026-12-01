@@ -1,8 +1,8 @@
 name: compare_view
-description: 저장된 비교 결과에서 지정 행과 오답을 조회한다. missing=true이면 현행 정답 중 후보 누락을 조회한다.
+description: 고정 재현의 서명 행, 원문, 수기 라벨과 상품 단위를 조회한다. signed=true, offset, limit.
 permission:
   timeout: 10
 logic: logic.py
 test: test.py
-version: 3
-replaces: compare_view@2
+version: 4
+replaces: compare_view@3

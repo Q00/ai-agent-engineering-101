@@ -1,0 +1,11 @@
+name: compare_signing
+description: 수기 검토된 문의와 실재고로 현행 및 후보 결제서를 재현한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [test_checkout_locks.json, test_compare_signing.json, test_prices.json, test_handler_inventory.json]
+  identity: [shop]
+  timeout: 120
+logic: logic.py
+test: test.py
+version: 14
+replaces: compare_signing@13

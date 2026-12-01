@@ -1,5 +1,5 @@
 name: compare_signing
-description: 수기 라벨과 실재고·가격·예약 사본으로 현행 및 격리 후보를 재현한다. live_only=true이면 현행만 검증한다.
+description: O-43 고정 스냅샷 159행과 수기 라벨로 현행 및 후보를 최근 대화 이력 포함 격리 재현한다.
 permission:
   network: [market.ourolabs.ai]
   write: [test_checkout_locks.json, test_compare_signing.json, test_prices.json, test_handler_inventory.json]
@@ -7,5 +7,5 @@ permission:
   timeout: 120
 logic: logic.py
 test: test.py
-version: 13
-replaces: compare_signing@12
+version: 15
+replaces: compare_signing@14

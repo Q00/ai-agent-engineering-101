@@ -1,0 +1,8 @@
+name: o42_frozen_stock
+description: O-42 고정 스냅샷 재고와 가격을 상품명 토큰으로 조회한다. args tokens.
+permission:
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 4
+replaces: o42_frozen_stock@3

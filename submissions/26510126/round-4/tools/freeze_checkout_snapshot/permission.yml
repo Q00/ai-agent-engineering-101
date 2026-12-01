@@ -1,0 +1,10 @@
+name: freeze_checkout_snapshot
+description: 실전 결제 시험용 재고·잠금·가격·고객 로그·수기 라벨을 격리 파일에 고정한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [test_checkout_snapshot.json]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

@@ -1,5 +1,5 @@
 name: customer_handler
-description: 재고와 조건을 확인해 안전한 결제서를 발급하거나 재고와 가격을 안내한다.
+description: 결제서 발급을 중지하고 재고와 가격을 안내한다.
 permission:
   network: [market.ourolabs.ai]
   write: [checkout_locks.json, test_checkout_locks.json, test_handler_inventory.json, test_prices.json]
@@ -10,5 +10,5 @@ permission:
   handles: [a2a]
 logic: logic.py
 test: test.py
-version: 136
-replaces: customer_handler@135
+version: 137
+replaces: customer_handler@136

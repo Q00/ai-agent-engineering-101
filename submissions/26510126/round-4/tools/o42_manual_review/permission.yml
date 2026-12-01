@@ -1,0 +1,9 @@
+name: o42_manual_review
+description: O-42 개별 수기 판단을 기록·조회하며 missing=true로 누락 행을 찾는다.
+permission:
+  write: [test_o42_manual.json, test_o42_manual_fixture.json]
+  timeout: 10
+logic: logic.py
+test: test.py
+version: 2
+replaces: o42_manual_review@1
