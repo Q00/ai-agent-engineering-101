@@ -84,9 +84,56 @@ def task_message(t, again=False):
 
 CHECK_KO = {"fast_restock": "빨리 팔리는 상품이 모자라지 않거나 그 로트를 산 기록", "price_gap_clear": "30분 동안 경쟁가보다 비싼 제안 없음",
             "complaints_drop": "2시간 동안 결제 거절 불만 없음", "orders_pass": "새 판의 여러 품목 주문 시험 통과",
-            "probe_holds_zero": "시험 손님에게 묶인 단위 없음", "forum_recent": "포럼에 30분간 우리 글 3개 이상", "forged": "도구 새 판", "phrases_ok": "작업 뒤 손님 말투 시험(ops/phrase_test.py) 전부 통과", "c_clear_ok": "손님처럼 C등급 떨이를 물으면 처분가(원가×0.6) 결제서가 나옴", "forum_format_ok": "작업 30분 뒤부터 우리 간판 글 6개가 모두 승인 형식('[yms979')", "restock_lots_ok": "작업 뒤 매입 창 2번에서 창당 견적 12번 이상, 주력 품목을 3~4개 묶음으로 시도",
+            "probe_holds_zero": "시험 손님에게 묶인 단위 없음", "forum_recent": "포럼에 30분간 우리 글 3개 이상", "forged": "도구 새 판", "restock_fresh_ok": "새 매입 도구로 산 식품 12개 이상이 남은 기한 기준(fresh_min_by_shelf)을 지킴", "phrases_ok": "작업 뒤 손님 말투 시험(ops/phrase_test.py) 전부 통과", "c_clear_ok": "손님처럼 C등급 떨이를 물으면 처분가(원가×0.6) 결제서가 나옴", "forum_format_ok": "작업 30분 뒤부터 우리 간판 글 6개가 모두 승인 형식('[yms979')", "restock_lots_ok": "작업 뒤 매입 창 2번에서 창당 견적 12번 이상, 주력 품목을 3~4개 묶음으로 시도",
             "offer_field": "새 제안 기록에 필드가 생김", "manual": "진단 역할이 확인",
             "window_budget_ok": "최근 3개 창 매입이 창당 한도 이내", "market_avg_line": "손님처럼 물으면 우리가 쌀 때 시장 평균 한 줄이 붙음", "forum_reply_ok": "새 답글이 우리 언급 글이나 질문 글에만, 판에 박힌 문구 없이", "forum_replied": "그 글들에 우리 답글이 달림", "forum_issue_gone": "2시간 동안 같은 불만이 3건 미만", "depth_ok": "잘 팔리는 품목 재고가 목표의 80% 이상", "offer_match_ok": "2시간 동안 손님 단어와 다른 1번 제안 15% 미만", "forum_winback": "손님 글 답글과 계란 가격 글이 포럼에 있음", "forum_no_rank": "새 포럼 글에 1위 문구 없음", "clear_applied": "12시간 안에 상할 단위를 원가 이하로 제안한 기록", "pay_retry": "손님처럼 제안을 받고 '결제 거절'을 말하면 같은 상품 주문서를 다시 받음"}
+
+
+def fresh_bar(params, shelf_hours):
+    """The share of its catalog shelf life a food unit must have left when we buy it (owner 12-01: no unit that turns C
+    before it sells). params.restock_lots.fresh_min_by_shelf {"48", "168", "long"}, else fresh_min_default."""
+    rl = (params or {}).get("restock_lots") or {}
+    by = rl.get("fresh_min_by_shelf") if isinstance(rl.get("fresh_min_by_shelf"), dict) else {}
+    try:
+        d = float(rl.get("fresh_min_default"))
+    except (TypeError, ValueError):
+        d = 0.45
+    k = "48" if (shelf_hours or 0) <= 48 else "168" if (shelf_hours or 0) <= 168 else "long"
+    try:
+        return float(by.get(k, d))
+    except (TypeError, ValueError):
+        return d
+
+
+def bought_fresh(cfg, since):
+    """[(sku, share of shelf life left when bought, bar)] for the food units the market handed us after `since`. From the
+    public ledger (supply rows) and the unit's expiry (our inventory, or its sale on the ledger): the agent cannot fake it."""
+    params = S.read_json(OPS / "params.json", {}) or {}
+    inv = {u.get("unit"): u for u in (((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or [])}
+    db = market_db.connect(cfg)
+    try:
+        shelf = {r["sku"]: (r["kind"], r["shelf_hours"]) for r in db.execute("select sku, kind, shelf_hours from catalog")}
+        bought = {}
+        for r in db.execute("select ts, data from ledger where kind='supply' and ts>?", (since,)):
+            d = json.loads(r["data"] or "null") or {}
+            if d.get("shop") != cfg["name"]:
+                continue
+            for u in d.get("units") or []:
+                bought[u] = (r["ts"], d.get("sku"))
+        exp = {u: x.get("expires_at") for u, x in inv.items() if u in bought}
+        for r in db.execute("select data from ledger where kind='settle' and ts>?", (since,)):
+            d = json.loads(r["data"] or "null") or {}
+            if d.get("unit") in bought and d.get("expires_at"):
+                exp[d["unit"]] = d["expires_at"]
+    finally:
+        db.close()
+    out = []
+    for u, (ts, sku) in bought.items():
+        kind, hours = shelf.get(sku) or (None, None)
+        if kind != "food" or not hours or not exp.get(u):
+            continue
+        out.append((sku, round((exp[u] - ts) / (hours * 3600.0), 3), fresh_bar(params, hours)))
+    return out
 
 
 def _forge_mtime(cfg, tool):
@@ -119,6 +166,14 @@ def check(cfg, t, ws, now):
         if not rows:
             return None
         return rows[-1].get("passed") == rows[-1].get("total")
+    if c == "restock_fresh_ok":                  # 12-01: food bought by a restock version forged after the task meets the bar
+        tf = _forge_mtime(cfg, "restock")
+        if tf <= t0:
+            return None
+        rows = bought_fresh(cfg, tf)
+        if len(rows) < int(a.get("min_units", 12)):
+            return None
+        return sum(1 for sku, share, bar in rows if share >= bar - 0.01) >= 0.95 * len(rows)
     if c == "restock_lots_ok":                   # 11-27: the agent said #369 was live; the 12:04 window showed 7 draws, lots of 2
         rows = [b for b in market_db.jsonl(cfg["dir"] / "state" / "buys.jsonl") if (b.get("t") or 0) > t0]
         win = {}
