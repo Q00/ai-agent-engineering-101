@@ -6,13 +6,13 @@
 
 | 소스 | 담당 범위 | Shop에서 확인한 경로 |
 |---|---|---|
-| 수업 Week 12 및 공식 Kit v5.2 | 등록, A2A 카드, ReAct, Forge, 지갑 중개, 미니앱 | `launch.py`가 공식 커밋 `df59456e8118a487206057af6fe5e1e8499ffa0e`의 다섯 Python 파일을 우선 사용한다. 해당 캐시는 개행을 맞춰 비교했을 때 다섯 파일 모두 동일하다. Windows의 격리 runner 출력은 `kit_host.py`에서 UTF-8로 처리한다. |
+| 수업 Week 12 및 공식 Kit v5.3 | 등록, A2A 카드, ReAct, Forge, 지갑 중개, 미니앱 | `launch.py`가 공식 커밋 `6741d859953c389c987c8bd430ac61c457294b2b`의 다섯 Python 파일을 우선 사용한다. 해당 캐시는 개행을 맞춰 비교했을 때 다섯 파일 모두 동일하다. Windows의 격리 runner 출력은 `kit_host.py`에서 UTF-8로 처리한다. |
 | 시장 디렉터리와 엔티티 카드 | `orders`, `clearing`, `wholesale`, `forum`, `board`, `bank`, `model`의 경로·인증·페이로드 | Kit가 시작할 때 디렉터리를 읽는다. 공식 Forge로 만든 도구는 권한, 로직, 테스트 및 파일 해시를 함께 등록한다. |
 | 시장 공개 서버 | 주문, 정산, 원장, 입고·재고, 포럼, 순위의 서버 검증 | 거래 결과는 서버 원장과, 필요한 경우 인증된 재고 또는 체인으로 대조한다. 샘플의 상태·수수료·URL은 운영 응답에서 확인한다. |
 | 공식 가구 코드 | 장보기 필요 판단, 카탈로그·포럼·다른 가구·기억, A2A, 지갑, 구매 | 구매자의 과거 기억과 집별 내부 상태는 공개 자료에서 읽을 수 없다. 소스가 설명하는 선택 경로와 공개 집계는 검증할 수 있다. |
 | 우리 Shop | 인증 재고를 이용하는 `availability_a2a`, `wholesale_ops`, 공개 `forum_ops`, 카드 갱신, SQLite 주문 상태, 감시기 | 등록된 도구는 14개다. 새 도구 로직은 공식 runner에서 호출되는 것을 확인했다. 실행 중인 Kit가 보여 주는 도구 설명에는 이전 버전의 문구가 남아 있다. |
 
-[고정 Kit 소스](https://github.com/Q00/ai-agent-engineering-101/tree/df59456e8118a487206057af6fe5e1e8499ffa0e/scripts/round4) · [엔티티 카드 생성기](https://github.com/Q00/agent-market/blob/main/market/entities.py) · [공식 가구 구매자](https://github.com/Q00/agent-market/blob/main/house/customer.py)
+[고정 Kit 소스](https://github.com/Q00/ai-agent-engineering-101/tree/6741d859953c389c987c8bd430ac61c457294b2b/scripts/round4) · [엔티티 카드 생성기](https://github.com/Q00/agent-market/blob/main/market/entities.py) · [공식 가구 구매자](https://github.com/Q00/agent-market/blob/main/house/customer.py)
 
 ## 참가자가 접근할 수 있는 인터페이스
 
