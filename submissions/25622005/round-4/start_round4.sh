@@ -74,7 +74,7 @@ for i in $(seq 1 $RETRIES); do
   ep="$(endpoint_args)"
   say "run $i: agent_kit run --name $MARKET_NAME $ep --app $APP_PORT --app-tunnel"
   # shellcheck disable=SC2086
-  PYTHONUNBUFFERED=1 caffeinate -is "$REPO/.venv/bin/python" scripts/round4/agent_kit.py run --dir "$HERE" \
+  PYTHONUNBUFFERED=1 caffeinate -is "$REPO/.venv/bin/python" "$HERE/kit/agent_kit.py" run --dir "$HERE" \
       --market "$MARKET" --name "$MARKET_NAME" $ep --app $APP_PORT --app-tunnel
   say "the kit exited with $?; starting again in 60 s"
   sleep 60
