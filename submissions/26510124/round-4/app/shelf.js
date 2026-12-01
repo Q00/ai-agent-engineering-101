@@ -152,15 +152,23 @@
     inventory: [['path', {d: 'M3 8l9-4 9 4v9l-9 4-9-4z', fill: 'currentColor'}], ['path', {d: 'M3 8l9 4 9-4M12 12v9', fill: 'none', stroke: '#fff8ec', 'stroke-width': 1.5}]],
     marketing: [['path', {d: 'M3 10v4h3l7 5V5L6 10z', fill: 'currentColor'}], ['path', {class: 'wave', d: 'M16 9c1.5 1.5 1.5 4.5 0 6M19 6.5c3 3 3 8 0 11', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round'}]],
     debugger: [['rect', {x: 5, y: 4, width: 14, height: 17, rx: 2, fill: 'currentColor'}], ['rect', {x: 9, y: 2, width: 6, height: 4, rx: 1, fill: 'currentColor'}], ['path', {class: 'check', d: 'M8.5 13l2.5 2.5 4.5-5', fill: 'none', stroke: '#fff8ec', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}]]};
+  // The shop's own mouse crew: one white mouse per agent, told apart by its hat. Drawn here, not an image file.
+  const INK = '#3a2a21';
+  const HAT = {
+    shop: c => [['path', {d: 'M20 25a12 11 0 0 1 24 0z', fill: c, stroke: INK, 'stroke-width': 2, 'stroke-linejoin': 'round'}], ['path', {d: 'M18 25h31', stroke: INK, 'stroke-width': 5.5, 'stroke-linecap': 'round'}], ['path', {d: 'M18 25h31', stroke: c, 'stroke-width': 2.5, 'stroke-linecap': 'round'}]],
+    analyst: c => [['path', {d: 'M14 17l18-8 18 8-18 8z', fill: c, stroke: INK, 'stroke-width': 2, 'stroke-linejoin': 'round'}], ['path', {d: 'M24 21v5c4 3 12 3 16 0v-5', fill: c, stroke: INK, 'stroke-width': 2, 'stroke-linejoin': 'round'}], ['path', {class: 'tassel', d: 'M46 18v8', stroke: '#e9b44c', 'stroke-width': 2.5, 'stroke-linecap': 'round'}]],
+    inventory: c => [['path', {d: 'M19 25a13 13 0 0 1 26 0z', fill: c, stroke: INK, 'stroke-width': 2, 'stroke-linejoin': 'round'}], ['rect', {x: 15, y: 23, width: 34, height: 5, rx: 2.5, fill: c, stroke: INK, 'stroke-width': 2}], ['path', {d: 'M32 13v9', stroke: '#fff8ec', 'stroke-width': 2.5, 'stroke-linecap': 'round'}]],
+    marketing: c => [['path', {d: 'M23 26l9-21 9 21z', fill: c, stroke: INK, 'stroke-width': 2, 'stroke-linejoin': 'round'}], ['path', {d: 'M27.5 17l9 3M25.5 22l13 3', stroke: '#fff8ec', 'stroke-width': 2, 'stroke-linecap': 'round'}], ['circle', {cx: 32, cy: 5, r: 3.5, fill: '#fff8ec', stroke: INK, 'stroke-width': 2}]],
+    debugger: c => [['ellipse', {cx: 32, cy: 24.5, rx: 18, ry: 4, fill: c, stroke: INK, 'stroke-width': 2}], ['path', {d: 'M22 24v-9a10 6 0 0 1 20 0v9z', fill: c, stroke: INK, 'stroke-width': 2, 'stroke-linejoin': 'round'}], ['path', {d: 'M22.5 20.5h19', stroke: '#fff8ec', 'stroke-width': 3}]]};
   function face(role, color) {
-    const n = svg('svg', {class: 'bot', viewBox: '0 0 64 64', 'aria-hidden': 'true'}); n.style.color = color;
-    n.append(svg('path', {d: 'M32 5v9', stroke: 'currentColor', 'stroke-width': '3', 'stroke-linecap': 'round'}),
-      svg('circle', {cx: '32', cy: '6', r: '3.5', fill: 'currentColor'}),
-      svg('rect', {x: '9', y: '14', width: '46', height: '40', rx: '15', fill: 'currentColor'}),
-      svg('rect', {x: '16', y: '22', width: '32', height: '20', rx: '10', fill: '#fff8ec'}),
-      svg('circle', {class: 'eye', cx: '25', cy: '32', r: '3.2', fill: '#3a2a21'}),
-      svg('circle', {class: 'eye', cx: '39', cy: '32', r: '3.2', fill: '#3a2a21'}),
-      svg('path', {d: 'M27 47.5h10', stroke: '#fff8ec', 'stroke-width': '3', 'stroke-linecap': 'round'}));
+    const n = svg('svg', {class: 'bot', viewBox: '0 0 64 64', 'aria-hidden': 'true'});
+    const ear = (cx, side) => { const g = svg('g', {class: 'ear ear-' + side}); g.append(svg('circle', {cx, cy: 27, r: 11.5, fill: '#fff', stroke: INK, 'stroke-width': 2.2}), svg('ellipse', {cx: cx + (side === 'l' ? 1.5 : -1.5), cy: 28, rx: 6, ry: 7, fill: '#d9d0dd'})); return g; };
+    n.append(ear(13, 'l'), ear(51, 'r'),
+      svg('ellipse', {cx: 32, cy: 42, rx: 19, ry: 16, fill: '#fff', stroke: INK, 'stroke-width': 2.2}),
+      svg('ellipse', {cx: 20, cy: 46, rx: 3.5, ry: 2.2, fill: '#f6cfc4', opacity: '.8'}), svg('ellipse', {cx: 44, cy: 46, rx: 3.5, ry: 2.2, fill: '#f6cfc4', opacity: '.8'}),
+      svg('circle', {class: 'eye', cx: 25, cy: 41, r: 2.5, fill: INK}), svg('circle', {class: 'eye', cx: 39, cy: 41, r: 2.5, fill: INK}),
+      svg('ellipse', {cx: 32, cy: 46, rx: 2.2, ry: 1.6, fill: '#e58f8a'}));
+    for (const [tag, attrs] of HAT[role](color)) n.append(svg(tag, attrs));
     const tool = svg('svg', {class: 'tool tool-' + role, viewBox: '0 0 24 24', 'aria-hidden': 'true'}); tool.style.color = color;
     for (const [tag, attrs] of TOOL[role]) tool.append(svg(tag, attrs));
     const wrap = el('span', 'avatar'); wrap.append(n, tool); return wrap;
@@ -274,6 +282,7 @@
       const slots = $('shelf-slots'); slots.replaceChildren();
       if (cap !== null && cap > units) {
         const row = el('div', 'slot-row'); for (let i = 0; i < cap - units; i++) row.append(el('span', 'slot'));
+        const keeper = svg('svg', {class: 'keeper', viewBox: '0 0 64 74', 'aria-hidden': 'true'}); keeper.append(svg('use', {href: '#i-mouse'})); row.append(keeper);
         slots.append(row, el('p', 'muted', `빈 자리 ${cap - units}칸 · 손님이 찾는 품목을 다음 매입 창에서 채웁니다.`));
       }
     }
