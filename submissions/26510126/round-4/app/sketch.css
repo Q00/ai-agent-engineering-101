@@ -56,10 +56,10 @@ a{text-underline-offset:3px;text-decoration-thickness:1.5px}
 
 /* header: the shop's face (the mascot), name in the hand, five tabs, a hand-drawn rule under it all */
 header,header.app-head{background:var(--bg);border-bottom:0;position:relative}
-header::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:6px;pointer-events:none;
+header::after,.full-head::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:6px;pointer-events:none;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='6' viewBox='0 0 240 6'%3E%3Cpath d='M0 3.2 C20 1.6 38 4.4 60 3 S100 1.8 122 3.4 S168 4.6 190 2.8 S226 2 240 3.2' fill='none' stroke='%231e1e1e' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x 0 0/240px 6px}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) header::after{filter:invert(.87)}}
-:root[data-theme=dark] header::after{filter:invert(.87)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) header::after,:root:not([data-theme=light]) .full-head::after{filter:invert(.87)}}
+:root[data-theme=dark] header::after,:root[data-theme=dark] .full-head::after{filter:invert(.87)}
 .avatar{background:transparent;border-radius:0;width:40px;height:40px;overflow:visible}
 .avatar img{display:none}
 .avatar .mascot{width:40px;height:40px}
@@ -67,10 +67,13 @@ header::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:6px
 .status{font-size:12px}
 .status.on .dot{background:var(--ok)}
 .tabs a{font-family:var(--hand);font-size:18px;letter-spacing:0;position:relative}
+.tabs a,.tabs a[aria-current]{border-bottom:0;margin-bottom:0;font-weight:400}
 .tabs a[aria-current="page"]{color:var(--text)}
 .tabs a[aria-current="page"]::after{content:"";position:absolute;left:50%;bottom:4px;width:min(64px,80%);height:10px;
   transform:translateX(-50%);border:0;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='10' viewBox='0 0 64 10'%3E%3Cpath d='M3 6.5 C14 3.2 28 4 40 4.6 S56 5.6 61 3.4 M8 8 C22 6.4 38 6.8 55 6.2' fill='none' stroke='%23f37021' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat center/100% 100%;
   animation:sk-draw-x .45s var(--ease) both}
+.full-head,body.typing header.app-head{border-bottom:0!important}
+.full-head{position:relative}
 .morebtn{border-radius:var(--wob-s)!important;border:1.6px solid var(--ink)!important;background:var(--surface)!important}
 .badge{font-family:var(--mono);background:var(--primary)!important;color:var(--primary-ink)!important;border:1.4px solid var(--ink);border-radius:var(--wob-pill)!important}
 
