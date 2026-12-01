@@ -1221,11 +1221,9 @@ class Watch:
             db.close()
 
     def check_refunds_due(self):
-        """Customer payments that never became a sale (ops/autorefund.py, chain scan, 30 min grace) are refunded
-        automatically (owner 12-01: "환불에 대해 자동으로 수행되도록 해줘"; was approval-only since 11-26): watch asks the
-        agent to call its refund tool with the exact recipient, wei and paying tx (the tool refuses a ref_tx it already
-        refunded), marks them asked, and asks again after autorefund.RETRY if no refunds.jsonl record appears.
-        Payments over PER_TX_MAX or past DAY_MAX stay "held" and are only alerted."""
+        """Customer payments that never became a sale (ops/autorefund.py, chain scan, 30 min grace) are alerted to the owner
+        for approval (12-01: a fully automatic send was declined by the agent's guideline, which needs an owner "[사장 승인]"
+        message per payment). Payments over PER_TX_MAX or past DAY_MAX stay "held" and are alerted separately."""
         try:
             import autorefund
             autorefund.scan(self.cfg)
@@ -1242,15 +1240,18 @@ class Watch:
                     seen_h.extend(new_h)
             if not due:
                 return
-            items = list(due.items())[:5]
-            body = "\n".join(f"- refund 도구: to={v['from']} wei={v['credits'] * 10 ** 15} ref_tx={h}  ({v['credits']:,} 크레딧, "
-                             f"{time.strftime('%m-%d %H:%M', time.gmtime(v['t'] + 9 * 3600))} KST 결제, 판매 기록 없음)" for h, v in items)
-            self.tell_agent("[사장 지시 · 자동 환불] 아래 손님 결제는 판매로 처리되지 않았습니다. 각 줄을 refund 도구로 그대로 한 번씩 "
-                            "돌려주세요 (인자를 바꾸지 말 것, 이미 돌려준 ref_tx는 도구가 거절합니다). 끝나면 한 줄로 결과만 알려 주세요.\n" + body)
-            for h, _ in items:
-                autorefund.mark(self.cfg, h, "asked")
-            total = sum(v["credits"] for _, v in items)
-            self.alert("refund_auto", "info", f"자동 환불 요청 {len(items)}건, 합계 {total:,} (판매로 처리되지 않은 손님 결제)", push=False)
+            # 12-01: the agent's guideline sends credits only on an owner "[사장 승인]" message naming payer and amount, so
+            # due refunds are alerted for the owner's approval (sending them under the owner's tag was refused)
+            total = sum(v["credits"] for v in due.values())
+            lines = " · ".join(f"{v['credits']:,} ({v['from'][:8]}…)" for v in list(due.values())[:5])
+            self.alert("refund_due", "warn", f"환불 대기 {len(due)}건, 합계 {total:,}: 판매로 처리되지 않은 손님 결제 → 승인하면 돌려줌 ({lines})", push=False)
+            seen = self.ws.setdefault("refund_due_told", [])
+            new = [h for h in due if h not in seen]
+            if new:
+                self.notify("refund:" + new[0], "warn", f"환불 대기 {len(due)}건 · {total:,} 크레딧",
+                            f"판매로 처리되지 않은 손님 결제입니다. 돌려주려면 승인해 주세요. {lines}", repeat=10 ** 9)
+                seen.extend(new)
+                del seen[:-200]
         except Exception as e:  # noqa: BLE001
             print("refunds_due", e, flush=True)
 
