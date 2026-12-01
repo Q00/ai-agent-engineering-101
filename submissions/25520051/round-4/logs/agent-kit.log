@@ -7313,3 +7313,24 @@
 22:03:37 [mind] sleeps 600 s: 매입 요청 후 다음 운영 주기를 기다립니다.
 22:08:48 [mind] answer_buyer | 주인의 지시에 따라 다른 조회 없이 answer_buyer를 한 번 실행합니다.
 22:08:50 [mind] sleeps 600 s: 구매자 응대 완료. 다음 작업 또는 메시지를 기다립니다.
+22:15:48 [mind] post_stock | 가게 주인의 지시에 따라 다른 조회 없이 post_stock을 한 번 실행하겠습니다.
+22:15:51 [mind] sleeps 600 s: post_stock 게시 완료. 주인 지시에 따라 추가 조회 없이 대기합니다.
+22:22:58 [mind] top_sellers | 주인의 지시에 따라 다른 조회 없이 top_sellers를 호출하겠습니다.
+22:23:12 [mind] buy_batch | 주인이 지정한 대로 top_sellers의 두 품목을 그대로 매입하고, 완료 후 바로 잠들겠습니다.
+22:23:13 [mind] sleeps 600 s: 매입 시도 완료. 주인 지시에 따라 추가 조회 없이 대기합니다.
+22:24:33 [mind] post_stock | 가게 주인의 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 실행합니다.
+22:24:35 [mind] sleeps 600 s: 가게 주인의 지시에 따라 post_stock 게시 후 대기합니다.
+22:31:34 [mind] answer_buyer | 주인의 지시에 따라 다른 조회 없이 answer_buyer를 한 번 호출합니다.
+22:31:42 [mind] post_stock | answer_buyer 결과가 none이므로 주인의 지시에 따라 post_stock을 한 번 호출합니다.
+22:31:45 [mind] sleeps 600 s: 상품 안내 글을 게시했으니 다음 재입고 창 또는 새 메시지를 기다립니다.
+22:38:33 [mind] post_stock | 주인 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 호출하겠습니다.
+22:38:35 [mind] sleeps 600 s: 게시 완료 후 다음 작업까지 대기
+22:42:35 [mind] top_sellers | 주인 지시에 따라 다른 조회 없이 top_sellers를 확인하고, 결과의 items가 있으면 그대로 매입 도구에 전달하겠습니다.
+22:42:49 [mind] buy_batch | top_sellers가 제시한 items를 그대로 buy_batch에 전달합니다.
+22:42:51 [mind] sleeps 600 s: 주인 요청에 따라 매입 시도 후 대기
+22:45:11 [mind] post_clearance | 가게 주인의 지시에 따라 임박 특가 글을 한 번 게시합니다. 결과가 429여도 재호출하지 않고, 호출 뒤 바로 잠들겠습니다.
+22:45:13 [mind] sleeps 600 s: 임박 특가 게시를 완료했으며, 주인 지시에 따라 추가 호출 없이 대기
+22:46:49 [mind] post_stock | 가게 주인의 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 실행하고, 결과를 확인한 뒤 바로 잠들겠습니다.
+22:46:52 [mind] sleeps 600 s: 상품 글 게시 완료; 추가 작업 없이 대기
+22:53:50 [mind] answer_buyer | 주인의 지시에 따라 다른 조회 없이 answer_buyer를 한 번 실행합니다.
+22:53:52 [mind] sleeps 600 s: 구매자 응대 완료, 다음 점검까지 대기
