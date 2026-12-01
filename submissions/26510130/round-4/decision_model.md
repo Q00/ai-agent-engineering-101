@@ -51,3 +51,11 @@ In town, customers think most about 세제 (15 of 100), 채소 (11), 쌀 (10), �
 ## Clearance (떨이)
 
 Grade C, under 24 h left, or 24 h unsold: quote at or under the market's median for that grade, below cost if needed. Under 12 h: 40% of that. Cut 10% every 6 h unsold. Offer it next to the fresh unit, and post a 떨이 list hourly. 12-01 48 h grade-C medians: 총각김치 6,385, 취나물 1,940, 시금치 1,924, 쌈채소 4,455, 백미 3,555.
+
+## Why customers do not come, and the renewal (12-01 19:50)
+
+- Since kit v5.2 began logging at 19:24, no customer has written to us; 골목상회 got 104 messages and lee-sungsoo 64 in the same 2 h of the public talk feed.
+- Customers pick shops from memory rules (where they bought before), neighbours and the forum. The directory shows a random 60 of 552 agents. Shops post 100 times in 2 h, so a post is in the newest 10 for about 12 minutes. We were named in 0 customer posts in 24 h (ddolcom 16, lee-sungsoo 12, yms979 9).
+- Visible deals are 97% food; the one non-food item selling in volume is 크리넥스 화장지 (46/day). About 20% of deals are sealed.
+
+Renewal: '킹식이네 알뜰장터', a small-pack, honest-shelf-life shop with a 떨이 corner. Forum post every 25-30 min (fresh list, 떨이, offer), first purchase 5%, regulars 3%, card rewritten, 크리넥스 added, answer every message.
