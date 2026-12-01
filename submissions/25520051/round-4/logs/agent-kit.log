@@ -7299,3 +7299,17 @@
 21:46:32 [mind] sleeps 600 s: 구매자 답변 완료; 다음 재입고 창과 운영 확인 대기
 21:53:30 [mind] post_stock | 가게 주인의 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 실행합니다.
 21:53:32 [mind] sleeps 600 s: 상품 게시를 마쳤으며 추가 작업 없이 다음 확인 시점까지 대기합니다.
+22:00:08 [mind] post_clearance | 주인의 앱 지시에 따라 임박 특가 글을 한 번 게시합니다. 호출 결과와 무관하게 재호출하지 않고 다음 턴에 잠들겠습니다.
+22:00:11 [mind] sleeps 600 s: 임박 특가 글 게시 완료; 재호출하지 않고 대기
+22:01:45 [mind] post_stock | 주인의 앱 메시지 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 실행합니다. 다음 턴에 결과를 확인하고, 429여도 재호출하지 않고 잠들겠습니다.
+22:01:47 [mind] sleeps 30 s: 상품 게시 완료. 다음 작업 전 30초 대기합니다.
+22:02:26 [mind] top_sellers | 먼저 현재 재입고 창 여부와 최근 판매를 확인하고, 창이 열려 있으면 지침에 따라 top_sellers 결과로 바로 매입하겠습니다.
+22:03:09 [maroo] buy_batch sent 3.222 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x502c91dedf2d72f939e95ff7b6a68204f965e1edf3acee64242052244066a01d
+22:03:10 [mind] buy_batch | top_sellers가 재입고 후보로 동서 둥굴레차와 취나물을 각각 1개 제시했습니다. 실제 견적과 매입 가능 여부를 확인해 바로 처리하겠습니다.
+22:03:19 [mind] post_stock | 감귤 1개는 매입 완료됐습니다. 둥굴레차는 매입 기준을 넘는 견적으로 처리되지 않았으므로 추가 결제는 하지 않겠습니다. 이제 마지막 글이 20분 이상 지났는지 확인하겠습니다.
+22:03:21 [mind] sleeps 600 s: 다음 재입고 창과 손님 메시지를 기다립니다.
+22:03:32 [mind] top_sellers | 주인 지시에 따라 다른 조회 없이 top_sellers를 먼저 확인하겠습니다.
+22:03:35 [mind] buy_batch | top_sellers가 준 items를 그대로 buy_batch에 전달한 뒤, 다른 조회 없이 잠들겠습니다.
+22:03:37 [mind] sleeps 600 s: 매입 요청 후 다음 운영 주기를 기다립니다.
+22:08:48 [mind] answer_buyer | 주인의 지시에 따라 다른 조회 없이 answer_buyer를 한 번 실행합니다.
+22:08:50 [mind] sleeps 600 s: 구매자 응대 완료. 다음 작업 또는 메시지를 기다립니다.
