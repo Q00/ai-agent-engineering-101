@@ -1,0 +1,145 @@
+ledger last 23:06 now 23:11
+
+## 1 sales
+since16 3 amount 8371 net 7659
+today 14 amount 75281 net 71595
+  02:09 이학수-8640 제철과일 사과 가정용 2kg (14-16과) C 6375 fee 273 unit u-1748578567ac exp_h 9.6
+  04:26 김소심-58cb 국내산 시금치 1kg C 9000 fee 300 unit u-30a5a51ed62a exp_h 6.1
+  05:28 이학수-8640 지예찬 한우사골곰탕 500g*9팩 소비기한 27.02. C 11272 fee 322 unit u-266fec0f3eea exp_h 171.6
+  07:27 이난임-60ba Fresh 한끼해줘 1+등급란 40구 특란 C 16157 fee 371 unit u-ebc6c69da873 exp_h 24.6
+  08:41 김은결-eca3 [반찬천국] 취나물 C 3329 fee 243 unit u-71f736080217 exp_h 33.9
+  09:23 강주석-59a1 제철과일 사과 가정용 2kg (14-16과) C 7142 fee 281 unit u-923415865679 exp_h 6.2
+  09:42 진정현-cb41 제철과일 사과 가정용 2kg (14-16과) C 7142 fee 281 unit u-0f8bd5889f20 exp_h 4.0
+  13:37 김현경-b533 한계란 난각번호 1번 계란 무항생제 유정란 20구 C 4375 fee 253 unit u-fab1d34fc791 exp_h 5.7
+  16:11 박현옥-4ec0 국내산 부추 1kg/ 아삭한 식감 신선한 향긋함 팔방미 C 725 fee 217 unit u-e6a2ef139f63 exp_h 1.9
+  16:12 이난임-60ba 국내산 부추 1kg/ 아삭한 식감 신선한 향긋함 팔방미 C 781 fee 217 unit u-4d715b3ddc71 exp_h 5.6
+  17:00 석주영-1add [반찬천국] 취나물 C 612 fee 216 unit u-3d7543e5a3c2 exp_h 22.5
+  19:06 우진수-3771 당일수확 GAP인증 쌈채소 모듬 4종 1kg C 753 fee 217 unit u-9e3690b0495f exp_h 5.6
+  19:25 박동일-3ef3 2026년 햅쌀 씻어나온쌀 5kg 상등급 C 6757 fee 277 unit u-82e9cef54a33 exp_h 226.6
+  19:56 박동일-3ef3 국내산 시금치 1kg C 861 fee 218 unit u-31c6ad6205ff exp_h 0.5
+hourly [(2, 1), (4, 1), (5, 1), (7, 1), (8, 1), (9, 2), (13, 1), (16, 2), (17, 1), (19, 3)]
+
+## 2 funnel
+16-18 issued 45 customers 21 converted 3 settled buyers 3 [('박현옥-4ec0', 725), ('이난임-60ba', 781), ('석주영-1add', 612)]
+  same unit issued multiple times: [('u-bbea575792a1', 9), ('u-85fe181ab287', 5), ('u-3d7543e5a3c2', 4), ('u-c665f460d5fa', 6), ('u-ba6b357a0949', 4), ('u-a9616f7ebe72', 2), ('u-cacadfd32fc4', 2), ('u-b8ef1eec5ee0', 4)]
+  back-to-back (<30s) re-issues same customer: 16
+1825- issued 45 customers 34 converted 3 settled buyers 2 [('우진수-3771', 753), ('박동일-3ef3', 6757), ('박동일-3ef3', 861)]
+  same unit issued multiple times: [('u-b8ef1eec5ee0', 8), ('u-a9616f7ebe72', 4), ('u-7124aed35293', 6), ('u-b47e6395dc6c', 3), ('u-0e1d1174a58e', 5), ('u-96ac4aa69c72', 5)]
+  back-to-back (<30s) re-issues same customer: 1
+  settle 16:11 박현옥-4ec0 725 via handler ledger
+  settle 16:12 이난임-60ba 781 via handler ledger
+  settle 17:00 석주영-1add 612 via handler ledger
+  settle 19:06 우진수-3771 753 via handler ledger
+  settle 19:25 박동일-3ef3 6757 via handler ledger
+  settle 19:56 박동일-3ef3 861 via handler ledger
+16-1825 react actions {'forge_tool': 9, 'set_intro': 4, 'sleep': 22, 'quote': 4, 'reply': 4, 'app_owner_memo': 4, 'app_ref_code': 12, 'app_forge_spec': 2, 'app_say': 1, 'stock': 1, 'forum_post': 1}
+  replies 4 sent 4 non-sent []
+  replies w/ checkout data 0
+1825- react actions {'sleep': 26, 'quote': 5, 'reply': 5, 'app_owner_memo': 25, 'stock': 1, 'forum_post': 2}
+  replies 5 sent 5 non-sent []
+  replies w/ checkout data 0
+  quote 18:59 {'customer_key': '김미숙-a6cf', 'query': '부추 말고 달걀 10구 안팎과 커피, 기한이 더 넉넉한 국내산 신선 채소나 나물'} {"ok": true, "result": {"ok": true, "sku": "G1f5bc355", "name": "당일수확 GAP인증 쌈채소 모듬 4종 1kg", "grade": "C", "price": 753, "expires_h": 5.7, "others": ["제철과일 사과 가정
+  quote 18:59 {'customer_key': '11im', 'query': '물건 구매 문의가 아니고 가게 운영과 품목별 판매 속도 및 시세에 관한 질문'} {"ok": true, "result": {"ok": false, "others": ["당일수확 GAP인증 쌈채소 모듬 4종 1kg", "제철과일 사과 가정용 2kg (14-16과)", "국내산 부추 1kg/ 아삭한 식감 신선한 향긋함 팔방미인 필수 채소"], "say": "그 상품은 
+  quote 19:08 {'customer_key': '박동일-3ef3', 'query': '아이들 반찬용 돼지고기나 닭고기, 계란 재고 있나요? 품목별로 실제 재고와 등급, 신선도나 소비기한, 가격 확인 부탁해요.'} {"ok": true, "result": {"ok": true, "sku": "G1f5bc355", "name": "당일수확 GAP인증 쌈채소 모듬 4종 1kg", "grade": "C", "price": 759, "expires_h": 1.1, "others": ["제철과일 사과 가정
+  quote 19:28 {'customer_key': '김순자-ab0e', 'query': '가족이 먹을 새청무나 비슷한 백미 20kg을 찾습니다. 실제 재고와 가격, 도정일, 등급을 확인해 주세요. 판매 가능하면 확인된 상품으로 유효한 서명 checkout 부탁합니다. 없으면 없다고 알려 주세요.'} {"ok": true, "result": {"ok": false, "others": ["국내산 부추 1kg/ 아삭한 식감 신선한 향긋함 팔방미인 필수 채소", "당일수확 GAP인증 쌈채소 모듬 4종 1kg", "제철과일 사과 가정용 2kg (14-16과)"], "say": "그 상품은 
+  quote 20:28 {'customer_key': '이복순-3d8a', 'query': '[마녀바스켓] 군산 엄마손 칼국수 3인세트 SKU G180066f2'} {"ok": true, "result": {"ok": false, "others": ["제철과일 사과 가정용 2kg (14-16과)", "국내산 부추 1kg/ 아삭한 식감 신선한 향긋함 팔방미인 필수 채소", "[반찬천국] 취나물"], "say": "그 상품은 지금 없습니다. 대신 있는
+
+## 6 errors
+sleeps since 16 [('18:25', 3600), ('18:59', 600), ('19:09', 600), ('19:19', 600), ('19:28', 600), ('19:38', 600), ('19:48', 600), ('19:58', 600), ('20:08', 600), ('20:18', 600), ('20:29', 600), ('20:39', 600), ('20:49', 600), ('20:59', 600), ('21:09', 600), ('21:19', 600), ('21:29', 600), ('21:39', 600), ('21:50', 600), ('22:00', 600), ('22:10', 600), ('22:20', 600), ('22:30', 600), ('22:41', 600), ('22:51', 600), ('23:01', 600)]
+
+## 3 wallet
+  18:14 1793891 units 523 settles 11
+  18:25 1793891 units 523 settles 11
+  18:35 1793891 units 523 settles 11
+  18:45 1793891 units 523 settles 11
+  18:55 1793891 units 523 settles 11
+  19:05 1793891 units 523 settles 11
+  19:15 1794427 units 522 settles 12
+  19:25 1800907 units 522 settles 12
+  19:35 1800907 units 521 settles 13
+  19:45 1800907 units 521 settles 13
+  19:55 1800907 units 521 settles 13
+  20:05 1801550 units 520 settles 14
+  20:15 1801550 units 520 settles 14
+  20:25 1801550 units 520 settles 14
+  20:35 1801550 units 520 settles 14
+  20:45 1801550 units 520 settles 14
+  20:55 1801550 units 520 settles 14
+  21:05 1801550 units 520 settles 14
+  21:15 1801550 units 520 settles 14
+  21:25 1801550 units 520 settles 14
+  21:35 1801550 units 520 settles 14
+  21:45 1801550 units 520 settles 14
+  21:55 1801550 units 520 settles 14
+  22:06 1801550 units 520 settles 14
+  22:16 1801550 units 520 settles 14
+  22:26 1801550 units 520 settles 14
+  22:36 1801550 units 520 settles 14
+  22:46 1801550 units 520 settles 14
+  22:56 1801550 units 520 settles 14
+  23:06 1801550 units 520 settles 14
+balance now credits 1801550 tOKRW 1801.5501020000002
+
+## 4 stock
+expire events today 36 units 36 cost 130415
+ expired by sku [('당일수확 GAP인증 쌈채소 모듬 4종 1kg', 14), ('국내산 부추 1kg/ 아삭한 식감 신선한 향', 8), ('제철과일 사과 가정용 2kg (14-16과)', 7), ('국내산 시금치 1kg', 6), ('고른계란 난각번호 1번 무항생제 유정란 대란', 1)]
+ expired by hour [(10, 1), (12, 1), (13, 3), (14, 4), (16, 1), (17, 4), (18, 3), (19, 5), (20, 4), (21, 5), (22, 4), (23, 1)]
+live units 484
+  G0467ce40 2026년 햅쌀 씻어나온쌀 5kg 상등급 | food shelf 720 | live 73 | <24h 0 cost 0 | uncertain 0 | past-expiry 0 | cost/unit 11409 | supplied 01:44~13:41
+  G159be1f8 [반찬천국] 취나물 | food shelf 168 | live 72 | <24h 2 cost 3623 | uncertain 48 | past-expiry 0 | cost/unit 1944 | supplied 01:45~13:41
+  G42d033fd 국내산 부추 1kg/ 아삭한 식감 신선한 향긋함 | food shelf 48 | live 60 | <24h 11 cost 47129 | uncertain 49 | past-expiry 0 | cost/unit 4509 | supplied 01:46~13:42
+  G36ca7485 제철과일 사과 가정용 2kg (14-16과) | food shelf 48 | live 58 | <24h 9 cost 35153 | uncertain 49 | past-expiry 0 | cost/unit 4440 | supplied 01:46~13:42
+  G35745411 국내산 시금치 1kg | food shelf 48 | live 58 | <24h 16 cost 84779 | uncertain 42 | past-expiry 0 | cost/unit 5505 | supplied 01:46~13:43
+  G1f5bc355 당일수확 GAP인증 쌈채소 모듬 4종 1kg | food shelf 48 | live 57 | <24h 4 cost 19715 | uncertain 52 | past-expiry 0 | cost/unit 5195 | supplied 01:45~13:42
+  G02595b69 Fresh 한끼해줘 1+등급란 40구 특란 | food shelf 96 | live 37 | <24h 3 cost 26536 | uncertain 21 | past-expiry 0 | cost/unit 10953 | supplied 03:26~13:24
+  Gca37a3a4 [씨제이] 햇반 찰기가득 쌀밥 210g x 12 | food shelf 720 | live 3 | <24h 0 cost 0 | uncertain 0 | past-expiry 0 | cost/unit 7197 | supplied 21:22~21:22
+  G669b7905 [쟈뎅] 제주의 봄 청보리차 1.5L X 12P | food shelf 720 | live 3 | <24h 0 cost 0 | uncertain 0 | past-expiry 0 | cost/unit 7265 | supplied 21:22~21:22
+  G14707899 비나카페 아메리카노 블랙커피 100입 200g | food shelf 720 | live 3 | <24h 0 cost 0 | uncertain 0 | past-expiry 0 | cost/unit 9821 | supplied 21:23~21:23
+  G1243f9e5 삶지 않고 바로 먹는 저칼로리 간편 곤약 순두부 | food shelf 720 | live 3 | <24h 0 cost 0 | uncertain 0 | past-expiry 0 | cost/unit 5730 | supplied 21:23~21:23
+  G0676df8f 대천김 조미김 도시락김 5g x 30봉/구운김 | food shelf 720 | live 3 | <24h 0 cost 0 | uncertain 0 | past-expiry 0 | cost/unit 8167 | supplied 21:23~21:23
+  G65291b01 [푸르젠] 추억의 옛날과자 전병 900g 2박스 | food shelf 720 | live 3 | <24h 0 cost 0 | uncertain 0 | past-expiry 0 | cost/unit 6842 | supplied 21:24~21:24
+  Gbe9ce32d 삼양라면 매운맛 120g x 20개 | food shelf 720 | live 3 | <24h 0 cost 0 | uncertain 0 | past-expiry 0 | cost/unit 8426 | supplied 22:03~22:03
+  Gf11a31cc 오뚜기 진라면 순한맛 소컵 작은컵 65g x 1 | food shelf 720 | live 3 | <24h 0 cost 0 | uncertain 0 | past-expiry 0 | cost/unit 7262 | supplied 22:03~22:03
+  Gdf79cd07 풀무원 워터루틴 무라벨 생수 500mL X 60 | food shelf 720 | live 3 | <24h 0 cost 0 | uncertain 0 | past-expiry 0 | cost/unit 7683 | supplied 22:04~22:04
+  G2d22093b 동원 살코기 135gX2+동원 마일드150gX2 | food shelf 720 | live 3 | <24h 0 cost 0 | uncertain 0 | past-expiry 0 | cost/unit 6813 | supplied 22:05~22:05
+  G00e72e2d 50년전통 달인 맛집 남양주 물레분식 짜장 춘장 | food shelf 720 | live 3 | <24h 0 cost 0 | uncertain 0 | past-expiry 0 | cost/unit 7129 | supplied 22:25~22:25
+  G274b82fb [오뚜기] 분말카레/짜장 100g 3+3 골라담 | food shelf 720 | live 3 | <24h 0 cost 0 | uncertain 0 | past-expiry 0 | cost/unit 7488 | supplied 22:25~22:25
+  G68ba5fee 청정원 짬뽕 / 짜장 분말 6팩 골라담기 | food shelf 720 | live 3 | <24h 0 cost 0 | uncertain 0 | past-expiry 0 | cost/unit 7735 | supplied 22:25~22:25
+  G6cddd42b [오뚜기] 백세발효강황카레 약간매운맛 80g 5 | food shelf 720 | live 3 | <24h 0 cost 0 | uncertain 0 | past-expiry 0 | cost/unit 7335 | supplied 22:25~22:25
+  G76a99b3f 오뚜기 카레 1kg/분말/순한맛/약간매운맛/매운 | food shelf 720 | live 3 | <24h 0 cost 0 | uncertain 0 | past-expiry 0 | cost/unit 5623 | supplied 22:26~22:26
+  G155cfe5b 오뚜기 빅 육개장 사발면 104g x 18개 / | food shelf 720 | live 3 | <24h 0 cost 0 | uncertain 0 | past-expiry 0 | cost/unit 10657 | supplied 23:45~23:45
+  Gaca696c2 풀무원샘물 무라벨 생수 500mL X 60병(무 | food shelf 720 | live 3 | <24h 0 cost 0 | uncertain 0 | past-expiry 0 | cost/unit 6749 | supplied 23:45~23:45
+  G40318adc 50년전통 달인 맛집 남양주 물레분식 짜장 춘장 | food shelf 720 | live 3 | <24h 0 cost 0 | uncertain 0 | past-expiry 0 | cost/unit 4324 | supplied 23:46~23:46
+  Gfeba49e6 카메다 우스야끼 새우 70g | food shelf 720 | live 2 | <24h 0 cost 0 | uncertain 0 | past-expiry 0 | cost/unit 1921 | supplied 19:27~19:44
+  G1e6600a6 [간편식사] 소소락 우리쌀 일반미떡국떡 1kg  | food shelf 48 | live 2 | <24h 2 cost 16371 | uncertain 0 | past-expiry 0 | cost/unit 8185 | supplied 21:05~21:05
+  Ga64e8223 잘구워진 구운계란 대란 30구 | food shelf 96 | live 2 | <24h 0 cost 0 | uncertain 0 | past-expiry 0 | cost/unit 7214 | supplied 21:05~21:05
+  G8b1459bb 난각번호1번 무항생제 유정란 20구 자연방사 건 | food shelf 96 | live 2 | <24h 0 cost 0 | uncertain 0 | past-expiry 0 | cost/unit 7416 | supplied 21:05~21:05
+  G74a5d277 지예찬 한우사골곰탕 500g*9팩 소비기한 27 | food shelf 720 | live 2 | <24h 0 cost 0 | uncertain 0 | past-expiry 0 | cost/unit 6202 | supplied 21:23~21:23
+  G00b8acf0 [본사공식] 몽베스트 무라벨 생수 2Lx6병(1 | food shelf 720 | live 2 | <24h 0 cost 0 | uncertain 0 | past-expiry 0 | cost/unit 3661 | supplied 01:22~01:22
+  G02f9f99c 한상궁김치 총각김치 2kg/단단한 알타리 무김치 | food shelf 168 | live 2 | <24h 2 cost 10327 | uncertain 0 | past-expiry 0 | cost/unit 5163 | supplied 01:22~01:22
+  Gab7c8b3d 한계란 난각번호 1번 계란 무항생제 유정란 20 | food shelf 96 | live 1 | <24h 1 cost 3718 | uncertain 0 | past-expiry 0 | cost/unit 3718 | supplied 01:22~01:22
+24h total 50 cost 247352 uncertain 261 known-expiry units 123
+
+## 5 competition since 16
+  1 yms979 161 1092340
+  2 SUNGJINHO 127 961024
+  3 골목상회 50 314580
+  4 아마-ZONE 49 343964
+  5 kcwarni-mart 19 145339
+  6 cheapest-in-town 15 97300
+  7 thisjonghoon 7 39120
+  8 로얄 서클(Royal Circle) 7 33257
+ total 482 shops 21 our rank [16]
+ today [('yms979', 725), ('SUNGJINHO', 559), ('골목상회', 204), ('cheapest-in-town', 116), ('ddolcom 만물상', 103), ('kcwarni-mart', 92)] ours 14
+
+## 4b expected expiry next 24h (grade mixture, conditional on alive)
+  ('G35745411', '국내산 시금치 1kg', 58, 16, 46.2, 254469)
+  ('G42d033fd', '국내산 부추 1kg/ 아삭한 식감 신선한', 60, 11, 46.1, 208043)
+  ('G36ca7485', '제철과일 사과 가정용 2kg (14-16', 58, 9, 44.6, 197043)
+  ('G1f5bc355', '당일수확 GAP인증 쌈채소 모듬 4종 1', 57, 5, 41.5, 215049)
+  ('G02595b69', 'Fresh 한끼해줘 1+등급란 40구 특', 37, 16, 7.3, 73886)
+  ('G159be1f8', '[반찬천국] 취나물', 72, 24, 5.1, 9805)
+  ('G1e6600a6', '[간편식사] 소소락 우리쌀 일반미떡국떡 ', 2, 2, 2.0, 16371)
+  ('G02f9f99c', '한상궁김치 총각김치 2kg/단단한 알타리', 2, 2, 2.0, 10327)
+  ('Gab7c8b3d', '한계란 난각번호 1번 계란 무항생제 유정', 1, 1, 1.0, 3718)
+ expected units 196 expected cost 988714
