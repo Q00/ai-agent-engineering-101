@@ -26,6 +26,35 @@ def get(url):
         return json.load(r)
 
 
+INV_CAP = 220000
+
+
+def adj_ratio(bought, revenue, inv_now, inv_6h, cap=INV_CAP):
+    """Owner 12-01 16:3x ('네, 바꿔', via diagnosis): six-hour buying over selling, less what went onto the shelf (inv_cost now
+    minus six hours ago; a shrinking shelf adds back). The plain ratio when the shelf is over cap (220,000: no endless piling)
+    or a snapshot is missing (no metrics row within 40 minutes of six hours ago)."""
+    if not revenue: return 0.0
+    if inv_now is None or inv_6h is None or inv_now > cap: return bought / revenue
+    return (bought - (inv_now - inv_6h)) / revenue
+
+
+def inv_at(rows, t):
+    """inv_cost of the metrics row nearest t, if one is within 40 minutes."""
+    near = min(rows, key=lambda r: abs(float(r.get("ts") or 0) - t), default=None)
+    if near is None or abs(float(near.get("ts") or 0) - t) > 2400: return None
+    return (near.get("h6") or {}).get("inv_cost")
+
+
+def metric_rows(root):
+    try: return [json.loads(l) for l in (Path(root) / "hq" / "metrics.jsonl").read_text(encoding="utf-8").splitlines()[-40:]]
+    except (OSError, ValueError): return []
+
+
+assert round(adj_ratio(346041, 354317, 135805, 90406), 2) == 0.85                  # 16:20: 1.08 plain, 0.85 less the shelf's growth
+assert round(adj_ratio(346041, 339000, 230000, 90406), 2) == 1.02                  # over 220,000: the plain ratio
+assert adj_ratio(346041, 339000, 135805, None) == 346041 / 339000                  # no snapshot six hours ago: the plain ratio
+
+
 def boost_off(root, bo, now):
     """'' while a target increase may stand, else why not: six-hour buying over six-hour sales (spend_ratio), or the round's
     cash under the line, or the increase past its hours. 11-29 23:00 (owner, CASH-3W6): the cash swings by up to 50,000 every
@@ -42,7 +71,9 @@ def boost_off(root, bo, now):
     except (OSError, ValueError):
         snaps = []
     if not snaps: return "no metrics"                     # cannot see the money: the increase waits
-    ratios = [h["bought_6h"] / h["revenue"] for h in snaps if h.get("revenue") and h.get("bought_6h") is not None]
+    mrows = metric_rows(root)                          # 16:3x: each snapshot's ratio less the shelf's six-hour growth (adj_ratio)
+    ratios = [adj_ratio(h["bought_6h"], h["revenue"], h.get("inv_cost"), inv_at(mrows, float(r.get("ts") or 0) - 6 * 3600))
+              for r in mrows[-6:] if now - float(r.get("ts") or 0) <= 70 * 60 for h in [r.get("h6") or {}] if h.get("revenue") and h.get("bought_6h") is not None]
     cashes = [h["cash_net_round"] for h in snaps if h.get("cash_net_round") is not None]
     if ratios and statistics.median(ratios) > float(bo.get("stop_spend_ratio", 1.0)): return f"spend_ratio {statistics.median(ratios):.2f} (median of {len(ratios)})"
     if cashes and statistics.median(cashes) < float(bo.get("revert_cash", -50000)): return f"cash_round {int(statistics.median(cashes))} (median of {len(cashes)})"
@@ -971,7 +1002,9 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     # in six hours, then an empty shelf. Above 0.9 of six-hour sales spent, rank 2-3 lines go; above 1.0, all but rank 0.
     ours6 = lambda k: int((judgment.get(k) or {}).get("sold_6h") or 0)
     items = sorted(items, key=lambda i: (i.get("rank", 2), -ours6(i["sku"]), i.get("min_b_hours", 4) != 2))
-    ratio6 = bought6 / rev6 if rev6 else 0.0
+    mrows = metric_rows(root)
+    last_inv = ((mrows[-1].get("h6") or {}).get("inv_cost") if mrows and now - float(mrows[-1].get("ts") or 0) <= 2400 else None)
+    ratio6 = adj_ratio(bought6, rev6, last_inv, inv_at(mrows, now - 6 * 3600))   # 16:3x: less the shelf's growth
     kept = cash_cut(items, ratio6, tiers)
     cash_why = boost_off(root, {"stop_spend_ratio": 1e9, "revert_cash": float(tiers.get("stop_cash", -50000))}, now) if tiers else ""
     kept = money_stop(kept, cash_why)
