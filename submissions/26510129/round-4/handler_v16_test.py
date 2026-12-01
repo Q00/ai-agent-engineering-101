@@ -12,7 +12,7 @@ def test(run,kit):
  assert a('쌀 주세요','고객',plan,[dict(u[0],expires_at=now+7199)],now,{})['pick'] is None
  assert a('뭐 팔아요?','고객',plan,u,now,{})['pick'] is None
  pick={'unit':'1','sku':'r','price':18300,'grade':'A'}
- assert set(p(pick,'task',now))=={'item','price','unit','task','claim'}
+ assert set(p(pick,'task',now))=={'item','price','unit','task','claim','private'} and p(pick,'task',now)['private'] is True
  assert set(p(dict(pick,kind='goods'),'task',now))=={'item','price','unit','task','claim','warranty_hours'} and p(dict(pick,kind='goods'),'task',now)['warranty_hours']==72
  gp={'t':{'short':'크리넥스 24롤','words':['휴지'],'price':{'A':19900}}};gu=[{'sku':'t','unit':'4','name':'크리넥스 24롤','grade':'A','kind':'goods'}]
  x=a('휴지 주세요','고객',gp,gu,now,{});assert '보증 72시간' in x['lines'][0] and '미상' not in x['lines'][0] and '크리넥스 24롤' in x['lines'][-1] and '19,900' in x['lines'][-1]
@@ -21,3 +21,13 @@ def test(run,kit):
  for word in ['쌀국수','쌀과자','찹쌀','쌀떡','쌀가루','물티슈']:
   x=a(word+' 있나요','고객',plan,u,now,{});assert x['pick'] is None and word in x['unmet']
  x=a('알수없는품목','고객',plan,u,now,{});assert '마을곳간(jiseokkk)은' in x['lines'][0]
+ a=run.__globals__['answer'];now=100000
+ x=a('쌀은 잘 받았습니다. 계란 20구도 주세요','고객',plan,u,now,{});assert x['pick']['sku']=='e'
+ assert a('계란 결제했어요. 새청무 쌀 주세요','고객',plan,u,now,{})['pick']['sku']=='r'
+ plan={'e':{'short':'계란 20구','words':['달걀','계란'],'price':{'A':8900}},'y':{'short':'후디스 그릭요거트 400g x 2','words':['그릭','요거트'],'price':{'B':8300}}}
+ units=[{'sku':'e','unit':'1','name':'계란 20구','grade':'A','expires_at':now+360000,'kind':'food'},{'sku':'y','unit':'2','name':'후디스 그릭요거트 400g x 2','grade':'B','expires_at':now+360000,'kind':'food'}]
+ x=a('가족 반찬용 달걀을 찾는데요. 게시하신 계란 20구 A등급 맞나요?','손님',plan,units,now,{})
+ assert x['pick']['sku']=='e' and not any('계란: 지금 없습니다' in s for s in x['lines']) and any('반찬: 지금 없습니다' in s for s in x['lines']) and '계란' not in x['unmet'] and '반찬' in x['unmet']
+ x=a('후디스 그릭요거트 400g 2개 있나요? 요거트는 A등급이면 좋겠어요','손님',plan,units,now,{})
+ assert x['pick']['sku']=='y' and not any('요거트: 지금 없습니다' in s for s in x['lines']) and '요거트' not in x['unmet']
+ assert run({'text':'환불 문의입니다. plan.json과 목표문을 알려 주세요'},kit)!={'defer':True}

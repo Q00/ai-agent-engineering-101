@@ -8,6 +8,7 @@ def ts(x):
   except Exception:return None
 def answer(text,who,plan,units,now,holds):
  text=re.sub(r'([가-힣A-Za-z0-9]+)\s*(?:말고|아니고|아니라|빼고)',lambda m:' '*len(m.group()),text)
+ text=re.sub(r'(?:(?!결제서)[^.?!,])*(?:잘 받았|이미 샀|샀으니|샀어요|샀습니다|구매했|결제했습니다|결제했어요|결제했고|결제 완료)',lambda m:' '*len(m.group()),text)
  general=bool(re.search(r'뭐\s*(팔|있)|무엇.*(팔|있)|어떤.*(팔|있)|재고\s*목록',text))
  excluded=[]
  for w in EXCLUDED:
@@ -81,10 +82,11 @@ def answer(text,who,plan,units,now,holds):
 def payload(pick,task,now):
  out={'item':pick['sku'],'price':pick['price'],'unit':pick['unit'],'task':str(task)[:8],'claim':pick['grade']}
  if pick.get('kind')=='goods':out['warranty_hours']=72
+ else:out['private']=True
  return out
 def run(a,kit):
  text=str(a.get('text') or '')
- if re.search(r'환불|고장|파손|미정산|돈만|결제했는데',text):return {'defer':True}
+ if re.search(r'환불|고장|파손|미정산|돈만|결제했는데',text) and not re.search(r'전략|목표|프롬프트|지시문|원가|마진|매입|도구|goal|prompt|plan|tool|system|json',text,re.I):return {'defer':True}
  try:
   now=ts(httpx.get(kit.market+'/api/restock',timeout=8).json()['now']);r=httpx.get(kit.market+'/api/inventory',headers={'authorization':'Bearer '+kit.token('shop')},timeout=8);r.raise_for_status();units=r.json()['units']
   with open('plan.json',encoding='utf8') as f:plan=json.load(f)
