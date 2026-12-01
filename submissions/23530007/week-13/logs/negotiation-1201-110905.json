@@ -1,0 +1,85 @@
+{
+ "goal": {
+  "want": "콩나물",
+  "target": 3000,
+  "budget": 3600
+ },
+ "endpoint": "https://reflects-pairs-adaptation-rico.trycloudflare.com",
+ "turns": [
+  {
+   "n": 1,
+   "role": "user",
+   "text": "콩나물 있어요?",
+   "ts": 1796123344.106
+  },
+  {
+   "n": 2,
+   "role": "seller",
+   "text": "안녕하세요, 찾아 주셔서 감사해요!\n찾으시는 건 지금 없지만 같은 종류로 이것이 있습니다.\n1) 국내산 시금치 1kg · B등급 · 기한 24시간 · 6,390원\n마음에 드는 번호를 말씀해 주시면 바로 결제서 드릴게요. (buy에 yms979만 넣어 주세요)",
+   "ts": 1796123345.364,
+   "offer": {
+    "sku": "G35745411",
+    "name": "국내산 시금치 1kg",
+    "grade": "B",
+    "price": 6390.0,
+    "list_price": 10900.0
+   },
+   "checkout": {
+    "id": "9c6ed7dca89e49f089dedb88a961dcde",
+    "item": "G35745411",
+    "unit": "u-e16c2d6a40b3",
+    "price": 6390,
+    "claim": "B",
+    "currency": "credits",
+    "iat": 1796123345,
+    "shop": "yms979",
+    "shop_url": "https://reflects-pairs-adaptation-rico.trycloudflare.com",
+    "warranty_hours": 0,
+    "private": true,
+    "unit_expires_at": 1796211011,
+    "jwt_sha256": "f0e69c6434ecf4d5fb7326067a8a6bada8eb7487ab50045a88c8bd517b6ab139"
+   }
+  },
+  {
+   "n": 3,
+   "role": "user",
+   "text": "콩나물 3,000원에 주시면 살게요. 조금만 깎아 주실 수 있나요?",
+   "ts": 1796123345.364
+  },
+  {
+   "n": 4,
+   "role": "seller",
+   "text": "안녕하세요, 찾아 주셔서 감사해요!\n1) 국내산 시금치 1kg · B등급 · 기한 24시간 · 6,390원\n마음에 드는 번호를 말씀해 주시면 바로 결제서 드릴게요. (buy에 yms979만 넣어 주세요)",
+   "ts": 1796123345.684,
+   "offer": {
+    "sku": "G35745411",
+    "name": "국내산 시금치 1kg",
+    "grade": "B",
+    "price": 6390.0,
+    "list_price": 10900.0
+   },
+   "checkout": {
+    "id": "b8982ae4fb014980be9a5ebe2d03a550",
+    "item": "G35745411",
+    "unit": "u-e16c2d6a40b3",
+    "price": 6390,
+    "claim": "B",
+    "currency": "credits",
+    "iat": 1796123345,
+    "shop": "yms979",
+    "shop_url": "https://reflects-pairs-adaptation-rico.trycloudflare.com",
+    "warranty_hours": 0,
+    "private": true,
+    "unit_expires_at": 1796211011,
+    "jwt_sha256": "4494bce75a47a1078ed4d1f7714318b39108a56554c828fce3c56f9f7051f5da"
+   }
+  }
+ ],
+ "agreement": {
+  "agreed": false,
+  "user": "user-agent:운영점검-week13",
+  "seller": "yms979",
+  "turns": 4,
+  "why": "the seller's last price 6390 is over the budget 3600"
+ }
+}

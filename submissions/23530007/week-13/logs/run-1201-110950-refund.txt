@@ -1,0 +1,7 @@
+[start] 2026-12-01 11:09:50 UTC  record trade-record.jsonl  mandate mandate.json
+[refund] user     +2,540   (appended; the settlement's entries stay)
+[refund] seller   -2,464   (appended; the settlement's entries stay)
+[refund] platform -76   (appended; the settlement's entries stay)
+[refund] meshkit.transaction-event/v1 refunded contract ctr-b464d3f478efe5a0 tag 4b8f010a3dcc76a0… state settled -> refunded
+[check] seller after refund 5,743 == before the trade 5,743: True | user after refund -5,920 == before the trade -5,920: True | ledger sum 0 == 0: True
+[end] exit 0  0.00 s  record lines 20

@@ -1,0 +1,85 @@
+{
+ "goal": {
+  "want": "취나물",
+  "target": 2000,
+  "budget": 3000
+ },
+ "endpoint": "https://reflects-pairs-adaptation-rico.trycloudflare.com",
+ "turns": [
+  {
+   "n": 1,
+   "role": "user",
+   "text": "취나물 있어요?",
+   "ts": 1796123324.716
+  },
+  {
+   "n": 2,
+   "role": "seller",
+   "text": "안녕하세요, 찾아 주셔서 감사해요!\n1) 취나물 · A등급 · 기한 6일 · 3,480원\n2) 취나물 · B등급 · 기한 3일 · 2,670원\n마음에 드는 번호를 말씀해 주시면 바로 결제서 드릴게요. (buy에 yms979만 넣어 주세요)",
+   "ts": 1796123325.058,
+   "offer": {
+    "sku": "G159be1f8",
+    "name": "[반찬천국] 취나물",
+    "grade": "A",
+    "price": 3480.0,
+    "list_price": 3950.0
+   },
+   "checkout": {
+    "id": "9d5f429972fa48d3abed7bee81c61bb2",
+    "item": "G159be1f8",
+    "unit": "u-6c3338ca158d",
+    "price": 3480,
+    "claim": "A",
+    "currency": "credits",
+    "iat": 1796123324,
+    "shop": "yms979",
+    "shop_url": "https://reflects-pairs-adaptation-rico.trycloudflare.com",
+    "warranty_hours": 0,
+    "private": true,
+    "unit_expires_at": 1796679322,
+    "jwt_sha256": "e5bd783ea260d9e6bf2a37e20d1ab151c89a1c0bf61c69fd5142f42f2c1e3926"
+   }
+  },
+  {
+   "n": 3,
+   "role": "user",
+   "text": "취나물 2,000원에 주시면 살게요. 조금만 깎아 주실 수 있나요?",
+   "ts": 1796123325.058
+  },
+  {
+   "n": 4,
+   "role": "seller",
+   "text": "안녕하세요, 찾아 주셔서 감사해요!\n1) 취나물 · A등급 · 기한 6일 · 3,480원\n마음에 드는 번호를 말씀해 주시면 바로 결제서 드릴게요. (buy에 yms979만 넣어 주세요)",
+   "ts": 1796123325.384,
+   "offer": {
+    "sku": "G159be1f8",
+    "name": "[반찬천국] 취나물",
+    "grade": "A",
+    "price": 3480.0,
+    "list_price": 3950.0
+   },
+   "checkout": {
+    "id": "17562fd221a24a4ba7eb11f32fb1a41b",
+    "item": "G159be1f8",
+    "unit": "u-6c3338ca158d",
+    "price": 3480,
+    "claim": "A",
+    "currency": "credits",
+    "iat": 1796123325,
+    "shop": "yms979",
+    "shop_url": "https://reflects-pairs-adaptation-rico.trycloudflare.com",
+    "warranty_hours": 0,
+    "private": true,
+    "unit_expires_at": 1796679322,
+    "jwt_sha256": "b8b76a5098b0a8515d19e98fd6118288ad9451e0c3325edc1dfc7a509567b575"
+   }
+  }
+ ],
+ "agreement": {
+  "agreed": false,
+  "user": "user-agent:운영점검-week13",
+  "seller": "yms979",
+  "turns": 4,
+  "why": "the seller's last price 3480 is over the budget 3000"
+ }
+}
