@@ -49,10 +49,16 @@
     const el = document.createElement(tag); if (className) el.className = className;
     if (text !== undefined) el.textContent = text; return el;
   }
+  // The shelf's own chat box uses the same send path and the same messages as this tab.
+  const watchers = []; let lastChat = [];
+  function tell() {
+    const view = {chat: lastChat, sending, feedback: $('chat-feedback').textContent, error: $('chat-feedback').classList.contains('error')};
+    for (const watch of watchers) { try { watch(view); } catch (_) {} }
+  }
   function renderChat(chat) {
     const signature = JSON.stringify(chat);
     if (signature === renderedChat) return;
-    renderedChat = signature;
+    renderedChat = signature; lastChat = chat; tell();
     const scroll = $('chat-scroll'), nearEnd = scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 90;
     const fragment = document.createDocumentFragment();
     for (const msg of chat) {
@@ -119,18 +125,24 @@
   $('deny-consent').addEventListener('click', () => consent(false));
   $('consent-dialog').addEventListener('cancel', e => { e.preventDefault(); consent(false); });
 
-  $('chat-form').addEventListener('submit', async e => {
-    e.preventDefault(); const text = $('message').value.trim(); if (!text || sending) return;
+  async function deliver(text) {
+    text = String(text || '').trim(); if (!text || sending) return false;
+    let delivered = false;
     sending = true; $('send').disabled = true; $('message').readOnly = true;
-    $('chat-feedback').classList.remove('error'); $('chat-feedback').textContent = '에이전트가 답변하고 있습니다…';
+    $('chat-feedback').classList.remove('error'); $('chat-feedback').textContent = '에이전트가 답변하고 있습니다…'; tell();
     try {
       const answer = await window.miniapp.chat(text, 'owner');
       if (answer.error || answer.reply === null || typeof answer.reply !== 'string') throw new Error('busy');
-      $('message').value = ''; $('chat-feedback').textContent = '답변을 받았습니다.';
+      $('chat-feedback').textContent = '답변을 받았습니다.'; delivered = true;
     } catch (_) {
       $('chat-feedback').textContent = '답변을 받지 못했습니다. 연결과 실행 로그를 확인한 뒤 다시 보내세요.';
       $('chat-feedback').classList.add('error');
-    } finally { sending = false; $('send').disabled = false; $('message').readOnly = false; }
+    } finally { sending = false; $('send').disabled = false; $('message').readOnly = false; tell(); }
+    return delivered;
+  }
+  window.ShopChat = {send: deliver, watch: watch => { watchers.push(watch); tell(); }};
+  $('chat-form').addEventListener('submit', async e => {
+    e.preventDefault(); if (await deliver($('message').value)) $('message').value = '';
   });
   $('message').addEventListener('keydown', e => {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('chat-form').requestSubmit(); }

@@ -17,6 +17,7 @@
   <script src="/updates.js" defer></script>
   <script src="/app.js" defer></script>
   <script src="/shelf.js" defer></script>
+  <script src="/journal.js" defer></script>
   <script src="/operations.js" defer></script>
   <link rel="stylesheet" href="/operations.css">
   <link rel="stylesheet" href="/shelf.css">
@@ -57,14 +58,26 @@
           </div>
         </div>
         <div class="shelf-layout">
-          <section class="panel ops-card shelf-panel"><div class="section-heading"><h2>진열 상품</h2><span class="tag">누르면 문의로 이어집니다</span></div>
+          <div class="shelf-main"><section class="panel ops-card shelf-panel"><div class="section-heading"><h2>진열 상품</h2><span class="tag">누르면 아래 대화창에 문의가 채워집니다</span></div>
             <div id="shelf-grid" class="shelf-grid"><p class="empty">진열대를 불러오고 있습니다.</p></div>
             <div id="shelf-slots" class="shelf-slots"></div></section>
+            <section class="panel ops-card ask-panel" id="ask-panel"><div class="section-heading"><h2>가게에 물어보기</h2><span class="tag" id="ask-state">판매 에이전트</span></div>
+              <div id="ask-log" class="ask-log" role="log" aria-label="가게와 나눈 대화" aria-live="polite"><p class="empty">상품을 누르거나 궁금한 점을 적어 보세요. 판매 에이전트가 재고·가격·조건을 확인해 답합니다.</p></div>
+              <form id="ask-form" class="ask-form"><label class="sr-only" for="ask-text">가게에 보낼 메시지</label><textarea id="ask-text" rows="1" maxlength="2000" placeholder="예: 고구마스틱 얼마예요?" required></textarea><button class="primary" id="ask-send" type="submit">보내기</button></form>
+              <p id="ask-feedback" class="ask-feedback" role="status"></p></section></div>
           <aside class="shelf-side">
             <section class="panel ops-card window-card"><h2>도매 매입 창</h2><div class="window-row"><svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle class="ring-track" cx="32" cy="32" r="26"/><circle class="ring-value" id="ring-value" cx="32" cy="32" r="26"/></svg><div><strong id="window-clock">–:–</strong><p id="window-label">일정을 확인하고 있습니다.</p></div></div></section>
             <section class="panel ops-card crew-card"><div class="section-heading"><h2>일하는 에이전트</h2><span class="tag" id="crew-count">–</span></div><div id="crew" class="crew"></div></section>
           </aside>
         </div>
+        <section class="panel ops-card journal" id="journal">
+          <div class="section-heading journal-head"><div><h2>가게 일지</h2><p class="muted" id="journal-note">회계 대조가 끝나면 지갑의 움직임을 그립니다.</p></div>
+            <div class="seg" role="group" aria-label="기간 선택"><button type="button" data-range="day" aria-pressed="true">오늘</button><button type="button" data-range="all" aria-pressed="false">전체</button></div></div>
+          <dl class="journal-tiles" id="journal-tiles"></dl>
+          <div class="chart-legend" aria-hidden="true"><span><i class="key key-line"></i>지갑 잔액</span><span><i class="key key-buy"></i>매입</span><span><i class="key key-sell"></i>판매</span></div>
+          <div class="chart" id="journal-chart" tabindex="0" role="img" aria-label="지갑 잔액 추이. 좌우 화살표로 거래를 하나씩 읽을 수 있습니다."></div>
+          <details class="journal-table"><summary>표로 보기</summary><div id="journal-table"></div></details>
+        </section>
       </section>
       <section id="overview" class="ops-tab" hidden>
         <div class="ops-heading"><div><span class="eyebrow">SHOP OVERVIEW</span><h1>가게의 지금을 한눈에.</h1><p id="observed-at">서버 기록을 불러오고 있습니다.</p></div><button id="refresh-ops" class="secondary">새로 확인</button></div>

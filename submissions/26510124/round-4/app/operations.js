@@ -26,6 +26,7 @@
   function draw(d) {
     lastData=d;
     if(window.ShopShelf)window.ShopShelf.draw(d);
+    if(window.ShopJournal)window.ShopJournal.draw(d);
     $('observed-at').textContent=(d.fresh?'최근 관측':'마지막 저장 기록')+' · '+date(d.observed_at)+' (서버 시각)';
     rows('ops-alerts',d.alerts,a=>el('p',a,'notice warning'));
     if(!d.alerts?.length)$('ops-alerts').replaceChildren();

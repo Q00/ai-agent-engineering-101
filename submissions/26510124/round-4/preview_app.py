@@ -43,10 +43,24 @@ def unit(n, sku, name, grade, cost, price, kind, supplied, expires, available=Tr
             'pricing':{'opening_price':price,'price_floor':price}}
 
 
+def fixture_journal(now):
+    """Invented wallet path for the screen preview only."""
+    steps = [(-150000,'buy','쌀 2kg',-5882),(-140000,'buy','크리넥스 24롤',-12728),(-120000,'sell','크리넥스 24롤',18367),
+             (-90000,'buy','고구마스틱',-2138),(-60000,'sell','쌀 2kg',6088),(-30000,'buy','고구마스틱',-2138),
+             (-21000,'buy','세탁세제 3L',-7100),(-9000,'buy','우유 900ml',-1900),(-7000,'buy','크리넥스 24롤',-12728),
+             (-4000,'sell','크리넥스 24롤',18367),(-2500,'buy','쌀 2kg',-5882)]
+    balance, events = 5000000, []
+    for offset, kind, name, amount in steps:
+        fees = 247 if kind == 'buy' else 0
+        balance += amount-fees
+        events.append({'at':now+offset,'kind':kind,'name':name+' · 화면 예시','units':1,'amount':amount,'fees':fees,'balance':balance})
+    return {'capital':5000000,'balance':balance,'other_credits':247*8,'events':events}
+
+
 def preview_snapshot(root, mind):
     from operations_view import snapshot
     now=time.time();data=snapshot(root)
-    data.update(at=now,observed_at=now-15,fresh=True,balance_credits=4988869,alerts=['로컬 예시 데이터입니다. 실제 시장 상태가 아닙니다.'],
+    data.update(at=now,observed_at=now-15,fresh=True,balance_credits=fixture_journal(now)['balance'],alerts=['로컬 예시 데이터입니다. 실제 시장 상태가 아닙니다.'],
         inventory=[unit(1,'rice','쌀 2kg · 화면 예시','C',5882,6362,'food',now-9000,now+500000),
                    unit(2,'snack','고구마스틱 · 화면 예시','B',2138,2580,'food',now-30000,now+90000),
                    unit(3,'snack','고구마스틱 · 화면 예시','B',2138,2580,'food',now-30000,now+90000),
@@ -62,13 +76,18 @@ def preview_snapshot(root, mind):
                 'net_profit':5200,'at':now-4000}],
         replies=[{'at':now-40,'text':'고구마스틱 B등급 2,580크레딧에 2개 있습니다. (예시)','state':'completed'}],
         flow={'last':{'tool':'shop_evidence','at':now-200}},
+        journal=fixture_journal(now),
         plan={'valid':True,'at':now-500,'next_at':now+3100,'expires':now+6700,'budget':41980,'baseline_spent':8020,
               'targets':[{'sku':'fixture-eggs','name':'달걀 10구 · 화면 예시','qty':1,'max_total_credits':4500,
                           'reason':'서로 다른 손님 두 명의 재고 문의. 1개만 시험 매입합니다.',
                           'sources':[{'id':'fixture-inquiry-1','excerpt':'달걀 10개짜리 있나요?'}]}],
               'remaining_targets':[{'sku':'fixture-eggs'}]},
         marketing={'posts':[{'sku':'fixture-snack','status':'posted','post_id':123,'at':now-180}]},
-        activity=[{'role':'analyst','action':'analyst_cycle','thought':'반복 문의 품목을 소량 후보로 선택했습니다. (예시)','ts':now-500}],
+        activity=[{'role':'analyst','action':'analyst_cycle','thought':'반복 문의 품목을 소량 후보로 선택했습니다. (예시)','ts':now-500},
+                  {'role':'inventory','action':'shop_supply_quote','thought':'손님 문의가 반복된 쌀의 견적만 받습니다. (예시)','ts':now-1300},
+                  {'role':'inventory','action':'shop_quote_evaluate','thought':'[harness] evaluate','ts':now-1290},
+                  {'role':'inventory','action':'shop_purchase','thought':'예상 이익이 기준을 넘어 1개를 결제합니다. (예시)','ts':now-1270},
+                  {'role':'shop','action':'reply','thought':'재고에 있는 고구마스틱의 등급과 가격을 안내합니다. (예시)','ts':now-40}],
         debugger_enabled=True)
     for role in data['roles']:
         role.update(connected=True,model='Claude Opus' if role['role'] in ('analyst','debugger') else '교수님 Terra')

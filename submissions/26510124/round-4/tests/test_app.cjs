@@ -59,6 +59,23 @@ test('shelf groups units into product cards and never invents a price or an expi
   assert.ok(!source.includes('.innerHTML'), 'product names and agent text use textContent');
   assert.ok(!/fetch\(|miniapp\.chat/.test(source), 'the shelf only draws; it sends nothing on its own');
 });
+test('journal series opens at the balance before the range and closes at the observed balance', () => {
+  global.window = global.window || {}; global.document = {getElementById: () => null};
+  require('../app/journal.js');
+  const {series, ticks} = global.window.ShopJournal;
+  const noon = new Date(2026, 11, 1, 12).getTime() / 1000, yesterday = noon - 86400;
+  const journal = {capital: 5000000, balance: 5003000, other_credits: 500, events: [
+    {at: yesterday, kind: 'buy', name: '쌀', amount: -9000, fees: 250, balance: 4990750},
+    {at: noon - 7200, kind: 'sell', name: '쌀', amount: 11500, balance: 5002250},
+    {at: noon - 3600, kind: 'buy', name: '과자', amount: -2000, fees: 250, balance: 5000000},
+    {at: noon - 600, kind: 'sell', name: '과자', amount: 3000, balance: 5003000}]};
+  const today = series(journal, noon, 'day');
+  assert.deepEqual([today.opening, today.closing, today.buys, today.sells, today.bought, today.sold, today.change], [4990750, 5003000, 1, 2, 2000, 14500, 12250]);
+  const all = series(journal, noon, 'all');
+  assert.deepEqual([all.opening, all.events.length, all.change], [5000000, 4, 3000]);
+  assert.equal(series({...journal, events: []}, noon, 'day').opening, 5003000);   // No trades: a flat line at the balance.
+  assert.deepEqual(ticks(4980000, 5010000, 3), [4980000, 4990000, 5000000, 5010000]);
+});
 test('page keeps required SDK and mobile install metadata', () => {
   const root = path.resolve(__dirname, '..');
   const html = fs.readFileSync(path.join(root, 'app/index.html'), 'utf8');
