@@ -14,6 +14,10 @@ What the page does:
   - the agent may speak first: app_say puts a message in the chat that nobody asked for (an offer, a warning, news
     from the market), at most once every SPEAK_GAP seconds; logs/app.jsonl keeps what it said unprompted,
   - the page offers the agent tools that run in the page (window.miniapp.offer(name, description, handler)),
+  - the chat survives a restart of the kit: it is kept in .kit/chat.jsonl (outside git, like the rest of .kit/),
+  - app/icon.svg, app/icon-192.png, app/icon-512.png and app/apple-touch-icon.png replace the kit's icon when present,
+  - the page can keep its own records: miniapp.save(name, data) writes app-data/<name>.json in the agent's folder,
+    where the agent's tools can read it, and miniapp.load(name) reads it back,
   - MeshKit: every capability of the MeshKit mini apps listed in meshkit.json becomes a tool for the agent
     (mesh_<capability>). A call is signed with the app's MeshKit identity and waits for a person to approve it on
     the page when the capability asks for consent; the result comes back only with a verified, target-signed receipt.
@@ -25,12 +29,13 @@ meshkit.json (optional; needs pip install "git+https://github.com/Q00/meshkit.gi
 The MeshKit identity is an Ed25519 key of the app, separate from the agent's Maroo wallets.
 """
 import asyncio
+import re
+import subprocess
+import sys
 import functools
 import json
 import secrets
 import struct
-import subprocess
-import sys
 import threading
 import time
 import urllib.parse
@@ -47,6 +52,9 @@ CHAT_WAIT = 120
 CALL_WAIT = 90
 CONSENT_WAIT = 180
 SPEAK_GAP = 60                                      # seconds between two messages the agent sends without being asked
+CHAT_KEEP = 200                                     # messages the page shows and .kit/chat.jsonl keeps
+SAVE_MAX = 65536                                    # bytes of one app-data record
+SAVE_NAME = re.compile(r"[a-z0-9_-]{1,40}")
 COOKIE = "miniapp_access"
 PUBLIC_PATHS = {"/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"}
 
@@ -207,27 +215,30 @@ def app(root, mind, toolbox, Event, name="agent", key=None):
                                                     # tools can reach 127.0.0.1, so these POSTs need what only the page has
     page_seen = threading.Event()                  # the page has offered its tools: the agent's first run can start
     chat, chat_lock = [], threading.Lock()         # what the page shows: [{who, text, ts}]
-    # thisjonghoon 11/26: keep the chat across kit restarts (it lived only in memory, so every restart emptied the
-    # app). .kit/ is git-ignored, so the chat stays on this Mac and out of commits.
-    chat_file = root / ".kit" / "chat.jsonl"
+    chat_file = root / ".kit" / "chat.jsonl"       # the chat outlives a restart of the kit
     try:
-        for line in chat_file.read_text(encoding="utf-8").splitlines()[-200:]:
+        for line in chat_file.read_text(encoding="utf-8").splitlines()[-CHAT_KEEP:]:
             try:
-                chat.append(json.loads(line))
+                m = json.loads(line)
             except ValueError:
-                pass
+                continue
+            if isinstance(m, dict) and "who" in m and "text" in m:
+                chat.append(m)
     except OSError:
         pass
 
     def say(who, text, first=False):
+        m = dict({"who": who, "text": text, "ts": int(time.time())}, **({"first": True} if first else {}))
         with chat_lock:
-            m = dict({"who": who, "text": text, "ts": int(time.time())}, **({"first": True} if first else {}))
             chat.append(m)
-            del chat[:-200]
+            del chat[:-CHAT_KEEP]
             try:
                 chat_file.parent.mkdir(exist_ok=True)
                 with open(chat_file, "a", encoding="utf-8") as f:
                     f.write(json.dumps(m, ensure_ascii=False) + "\n")
+                if chat_file.stat().st_size > 1_000_000:  # keep the file small: only the last messages matter
+                    keep = chat_file.read_text(encoding="utf-8").splitlines()[-CHAT_KEEP:]
+                    chat_file.write_text("\n".join(keep) + "\n", encoding="utf-8")
             except OSError:
                 pass
 
@@ -367,36 +378,59 @@ def app(root, mind, toolbox, Event, name="agent", key=None):
         return JSONResponse({"ok": p.returncode == 0, "out": (p.stdout or p.stderr).strip()[:400]},
                             status_code=200 if p.returncode == 0 else 409)
 
+    data_dir = root / "app-data"                       # the page's own records; the agent's tools can read them
+
+    async def post_save(req: Request):
+        if not from_page(req):
+            return JSONResponse({"error": "only the app's page may save"}, status_code=403)
+        b = await req.json()
+        rec = str(b.get("name") or "")
+        if not SAVE_NAME.fullmatch(rec):
+            return JSONResponse({"error": "name: 1 to 40 of a-z, 0-9, _ and -"}, status_code=400)
+        body = json.dumps(b.get("data"), ensure_ascii=False, indent=1)
+        if len(body.encode("utf-8")) > SAVE_MAX:
+            return JSONResponse({"error": f"data is over {SAVE_MAX} bytes"}, status_code=413)
+        data_dir.mkdir(exist_ok=True)
+        (data_dir / f"{rec}.json").write_text(body + "\n", encoding="utf-8")
+        return JSONResponse({"saved": f"app-data/{rec}.json"})
+
+    async def get_load(req: Request):
+        rec = req.query_params.get("name", "")
+        if not SAVE_NAME.fullmatch(rec):
+            return JSONResponse({"error": "name: 1 to 40 of a-z, 0-9, _ and -"}, status_code=400)
+        try:
+            return JSONResponse({"data": json.loads((data_dir / f"{rec}.json").read_text(encoding="utf-8"))})
+        except (OSError, ValueError):
+            return JSONResponse({"data": None})
+
     async def manifest(_req):
         return JSONResponse({"name": name, "short_name": name[:12], "start_url": "/", "scope": "/", "display": "standalone",
-                             "background_color": "#0a0a0a", "theme_color": "#0a0a0a" if not own("icon.svg") else "#f37021",
+                             "background_color": "#0a0a0a", "theme_color": "#f37021" if own_icon("icon.svg") else "#0a0a0a",   # thisjonghoon 11/26
                              "icons": [{"src": "/icon-192.png?v=2", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
                                        {"src": "/icon-512.png?v=2", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"},
                                        {"src": "/icon.svg?v=2", "sizes": "any", "type": "image/svg+xml"}]},
                             media_type="application/manifest+json")
 
-    # an app/ that brings its own icons (icon.svg, icon-192.png, icon-512.png, apple-touch-icon.png) is served those
-    # instead of the kit's drawn bubble (11/26, the shop's logo); without them nothing changes
-    def own(file):
+    def own_icon(file):                                # app/<file> replaces the kit's icon when it is there
         f = custom / file
-        return f.read_bytes() if custom.is_dir() and f.is_file() else None
+        return f.read_bytes() if f.is_file() else None
 
-    def png(size):
-        async def route(req):
-            data = own(req.url.path.lstrip("/")) or icon_png(size)
-            return Response(data, media_type="image/png", headers={"cache-control": "public, max-age=86400"})
+    def png(size, file):
+        async def route(_req):
+            return Response(own_icon(file) or icon_png(size), media_type="image/png", headers={"cache-control": "public, max-age=3600"})
         return route
 
     async def svg(_req):
-        return Response(own("icon.svg") or ICON_SVG, media_type="image/svg+xml", headers={"cache-control": "public, max-age=86400"})
+        return Response(own_icon("icon.svg") or ICON_SVG, media_type="image/svg+xml", headers={"cache-control": "public, max-age=3600"})
 
     web = Starlette(routes=[Route("/miniapp.js", sdk), Route("/api/chat", post_chat, methods=["POST"]),
                             Route("/api/state", get_state), Route("/api/offer", post_offer, methods=["POST"]),
                             Route("/api/answer", post_answer, methods=["POST"]),
+                            Route("/api/save", post_save, methods=["POST"]), Route("/api/load", get_load),
                             Route("/api/board", post_board, methods=["POST"]),
                             Route("/manifest.webmanifest", manifest), Route("/icon.svg", svg),
-                            Route("/icon-192.png", png(192)), Route("/icon-512.png", png(512)),
-                            Route("/apple-touch-icon.png", png(180)),
+                            Route("/icon-192.png", png(192, "icon-192.png")), Route("/icon-512.png", png(512, "icon-512.png")),
+                            Route("/apple-touch-icon.png", png(180, "apple-touch-icon.png")),
                             Route("/", index), Route("/{path:path}", index)])
     web.state.page_seen = page_seen
     web.state.page_token = page_token
@@ -451,6 +485,8 @@ SDK = """// miniapp.js: the mini app's link to its agent. Load it with <script s
 //   miniapp.offer(name, description, fn)     -> gives the agent a tool app_<name>; fn(args) runs here and returns its result
 //   miniapp.onState(fn)                      -> fn({agent, chat, consents, moves, app_tools, forged}) every 1.5 s
 //   miniapp.consent(id, approved)            -> answer a MeshKit call the agent wants to make
+//   miniapp.save(name, data)                 -> keeps data as app-data/<name>.json in the agent's folder
+//   miniapp.load(name)                       -> Promise of what save kept under that name (null if nothing)
 //   miniapp.board(id, approved)              -> answer an approve card on the shop's 보드 (11/27, thisjonghoon)
 (() => {
   const H = {'content-type': 'application/json', 'x-page-token': '__PAGE_TOKEN__'};
@@ -477,6 +513,8 @@ SDK = """// miniapp.js: the mini app's link to its agent. Load it with <script s
     offer(name, description, fn) { handlers['app_' + name] = fn; return post('/api/offer', {tools: [{name, description}]}); },
     onState(fn) { listeners.push(fn); },
     consent(id, approved) { answered.add(id); return post('/api/answer', {id, result: {approved: !!approved}}); },
+    save: async (name, data) => (await post('/api/save', {name, data})).json(),
+    load: async (name) => (await (await fetch('/api/load?name=' + encodeURIComponent(name))).json()).data,
     board(id, answer) { return post('/api/board', {id, answer: answer ? 'yes' : 'no'}).then(r => r.json()); },   // 11/27: 보드 승인
   };
   poll();

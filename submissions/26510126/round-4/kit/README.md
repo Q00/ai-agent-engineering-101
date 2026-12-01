@@ -3,8 +3,9 @@
 `scripts/` is read-only in this repository (AGENTS.md), so the kit runs from here (11/27, the owner's decision).
 `run_r4.sh` starts `kit/agent_kit.py`.
 
-Copied from `scripts/round4/` at upstream `df59456` (kit v5.2): agent_kit.py, miniapp.py, maroo.py, forge_runner.py,
-market_kit.py, cli_model.py, LICENSE. `miniapp.py` and `agent_kit.py` differ from upstream; the rest are the same.
+Copied from `scripts/round4/` at upstream `6741d859` (kit v5.3, 12/01; v5.2 `df59456` before): agent_kit.py, miniapp.py,
+maroo.py, forge_runner.py, market_kit.py, cli_model.py, LICENSE. `miniapp.py` and `agent_kit.py` differ from upstream; the
+rest are the same. The course allows changing the kit as a copy inside the submission (upstream `72665071`, our issue #428).
 
 **Keep `WORLD` in agent_kit.py identical to upstream.** The market's model desk serves a call only when the first system
 message starts with the kit's `WORLD` (`market/llm_gateway.py`, `not_the_kit` otherwise). FORMAT and the context may change.
@@ -26,11 +27,7 @@ agent_kit.py (owner's decisions, each with a fresh reading):
 - 12/01 `.kit/notice.md`, if present, is shown once in the next run's context (a fresh start from the owner's setup) and
   renamed `notice.shown-<ts>.md`.
 
-miniapp.py (every change is marked `thisjonghoon`):
-- 11/26 the chat is kept in `.kit/chat.jsonl` across kit restarts
-- 11/26 an `app/` with its own icons is served those (the shop's logo), and the icon links carry `?v=2`
+miniapp.py (every change is marked `thisjonghoon`; v5.3 took in our chat file and own icons, so those are upstream's now):
 - 11/27 the app's own files are sent with `cache-control: no-cache` (Cloudflare had kept an old ui.css for hours)
 - 11/27 `/api/board` and `miniapp.board(id, approved)`: the 보드 tab's 허용/거절, written by `board_r4.py answer`
-
-When the course updates the kit: diff `scripts/round4/` against the upstream commit above, bring the changes in here,
-and keep the marked parts.
+- 11/26 the manifest's icons carry `?v=2` and the theme colour is the shop's orange when app/ brings its own icon
