@@ -323,4 +323,19 @@ def test(run, kit):
     rk3 = run({"text": "원두커피 있나요?", "_sim": sk, "_now": now}, kit)
     assert rk3.get("data"), rk3
     pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    bk = {"손님P1": {"prefs": ["no_c"], "declined": ["국내산 부추 1kg"], "favorites": [{"sku": "S2", "name": "한계란 유정란 20구"}]}}
+    sp = {"units": [{"unit": "p1", "sku": "N", "name": "국내산 부추 1kg", "cost": 4000, "grade": "B", "expires_at": now + 30 * 3600},
+                    {"unit": "p2", "sku": "Q", "name": "국내산 시금치 1kg", "cost": 5000, "grade": "C", "expires_at": now + 30 * 3600},
+                    {"unit": "p3", "sku": "S2", "name": "한계란 유정란 20구", "cost": 7000, "grade": "A", "expires_at": now + 90 * 3600}],
+          "catalog": {"N": 9000, "Q": 10900, "S2": 12900}, "book": bk}
+    rp1 = run({"text": "나물 해 먹을 채소 있나요?", "claimed_from": "손님P1", "_sim": sp, "_now": now}, kit)
+    assert not rp1.get("data") or rp1["data"]["sku"] not in ("N", "Q"), rp1          # declined 부추 and a C 시금치 are not offered
+    rp2 = run({"text": "부추 있나요?", "claimed_from": "손님P1", "_sim": sp, "_now": now}, kit)
+    assert rp2.get("data") and rp2["data"]["sku"] == "N", rp2                         # named again: offered
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True)
+    rp3 = run({"text": "망고 있나요?", "claimed_from": "손님P1", "_sim": sp, "_now": now}, kit)
+    assert "지난번에 사신" in rp3["reply"] and "한계란" in rp3["reply"], rp3            # favourites first when we lack the item
+    rp4 = run({"text": "시금치 있나요?", "claimed_from": "손님P2", "_sim": dict(sp, book={}), "_now": now}, kit)
+    assert rp4.get("data") and rp4["data"]["sku"] == "Q", rp4                         # no book: as before
+    pathlib.Path("state/reserved.json").unlink(missing_ok=True); pathlib.Path("state/last_offer_test.json").unlink(missing_ok=True)
     return {"tonight": r["reply"][:80], "weekend_price": r2["data"]["price"]}

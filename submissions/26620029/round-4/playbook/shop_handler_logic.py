@@ -267,8 +267,15 @@ def _run(args, kit):
     others = {u for u, v in hold.items() if not who or v[1] != who}     # a unit held for this customer is theirs to buy
     need = need_hours(text) or need_hours(hist)
     if "하루" in text and need is None: need = 24
+    # 12-01 user: personalise from state/customers.json (built from purchases, chats and forum posts by playbook/build_customers.py)
+    try: book = (sim.get("book") if sim and sim.get("book") is not None else json.loads(pathlib.Path("state/customers.json").read_text(encoding="utf-8")).get("customers", {})).get(who) or {}
+    except Exception: book = {}
+    said = set(w for w in words(text) if len(w) >= 2)
+    for dn in book.get("declined", []):      # turned down in the last 24 h: not offered again unless named again now
+        if not any(w in dn for w in said): units = [u for u in units if not u.get("name", "").startswith(dn[:12])]
     noc = bool(re.search(r"C\s*등급", text) and re.search(r"(안|않|말|빼|제외|싫)", text))
-    if noc: units = [u for u in units if str(u.get("grade")).upper() != "C"]
+    if noc or ("no_c" in book.get("prefs", []) and not re.search(r"(싼|저렴|할인|떨이|C\s*등급)", text)):   # 12-01: a customer who said no to C before
+        units = [u for u in units if str(u.get("grade")).upper() != "C"]
     cheap = bool(re.search(r"(싼|저렴|할인|떨이)", text) or (re.search(r"C\s*등급", text) and not re.search(r"(안|않|말|빼|제외|싫)", text)))
     k = bought_before(kit, who, sim.get("bought") if sim else None) + 1       # this would be purchase number k here
     found = pick(units, words(text) or words(hist), need, now, others, cheap, text, first=(k == 1))
@@ -371,6 +378,9 @@ def _run(args, kit):
             if u["unit"] in others or not u.get("expires_at") or (float(u["expires_at"]) - now) / 3600 < 6: continue
             avail.setdefault(u["sku"], u)
         names = [" ".join(u.get("name", "").replace("[", " ").replace("]", " ").split()[:3]) for u in list(avail.values())[:6]]
+        favs = [f["sku"] for f in book.get("favorites", []) if f.get("sku") in avail]   # 12-01: what this customer bought before comes first
+        if favs:
+            names = ["(지난번에 사신) " + " ".join(avail[s].get("name", "").replace("[", " ").replace("]", " ").split()[:3]) for s in favs] + [n for s, n in zip(avail, names) if s not in favs][:4]
         # 12-01 07:45: two buyers asking for a computer / a washing machine posted that we offered 멸치 and 생수 as "alternatives";
         # for clearly non-food asks we say we do not carry it, without a food list
         nonfood = bool(re.search(r"(컴퓨터|노트북|스마트폰|휴대폰|휴대전화|세제|세탁|치약|칫솔|샴푸|셔틀콕|라켓|장갑|전구|이불|운동화|신발|문구|볼펜|형광펜|메모지|연습장|책상|의자|냄비|프라이팬|사료|배변|화초|원예|분재|세탁기|냉장고|TV|티비|담배|복합기|프린터)", text))
