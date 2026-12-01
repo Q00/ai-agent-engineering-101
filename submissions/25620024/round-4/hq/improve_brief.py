@@ -57,7 +57,8 @@ def top_unplanned(skus, plan, top=10, shallow=()):
     best = sorted(((int(v.get("sold_6h") or 0), k) for k, v in skus.items() if v.get("kind") == "food"), reverse=True)[:top]
     sk = plan.get("skipped") or {}
     return [{"sku": k, "name": str(skus[k].get("name") or k)[:14], "sold_6h": n, "why": str(sk.get(k) or "계획에 없음")[:60]}
-            for n, k in best if n and k not in lines and "no_buy" not in str(sk.get(k)) and "not a focus SKU" not in str(sk.get(k)) and k not in shallow]
+            for n, k in best if n and k not in lines and "no_buy" not in str(sk.get(k)) and "not a focus SKU" not in str(sk.get(k)) and k not in shallow
+            and not any(w in str(sk.get(k)) for w in ("covers the target", "judgment:", "시험 총액"))]   # 18:33: the plan's own choice (shelf covers it, not selling, trial done), not a gap
 
 
 assert top_unplanned({"G1": {"kind": "food", "sold_6h": 106, "name": "새청무 쌀 5kg"}, "G2": {"kind": "food", "sold_6h": 50, "name": "계란"}},
@@ -65,6 +66,8 @@ assert top_unplanned({"G1": {"kind": "food", "sold_6h": 106, "name": "새청무 
     {"sku": "G1", "name": "새청무 쌀 5kg", "sold_6h": 106, "why": "boost off: past its hours"}]
 assert top_unplanned({"G3": {"kind": "food", "sold_6h": 21, "name": "부추"}, "G4": {"kind": "food", "sold_6h": 25, "name": "고등어"}},
                      {"items": [], "skipped": {"G3": "부추: not a focus SKU: the shelf is sold", "G4": "focus: over this window's limit"}}, shallow={"G4"}) == []
+assert top_unplanned({"G5": {"kind": "food", "sold_6h": 24, "name": "김치"}, "G6": {"kind": "food", "sold_6h": 30, "name": "계란"}},
+                     {"items": [], "skipped": {"G5": "focus: 2 A/B on the shelf covers the target 2", "G6": "focus: over this window's limit (1 + 2 x 2 > 3)"}})[0]["sku"] == "G6"
 
 
 def board(root, now=None):
