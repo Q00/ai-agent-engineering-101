@@ -1945,6 +1945,51 @@ def window_bell(w):
     threading.Thread(target=run, daemon=True, name="window-bell").start()
 
 
+def task_bell(w):
+    """A thread that hands the agent the owner's next tool task right after a restock window closes (12-01 19:55).
+    With the heavy model off (params.escalation.heavy_off) the agent does tool work itself, but a reminder that came a few
+    minutes before a window was answered "the window first" and then lost: after the window the agent went back to
+    pulse / restock / sleep (#443 sat 3 h, #444 was acknowledged twice and never started). Right after a close there
+    are 12-22 minutes until the next opening, the longest free stretch there is. One task at a time (ops/tasks.py
+    next_tool_task), told again after every window until its check passes."""
+    import threading
+
+    def run():
+        told = 0.0
+        while True:
+            try:
+                _, r, _ = S.fetch(f"{w.cfg['market']}/api/restock", timeout=10)
+                now = time.time()
+                if not isinstance(r, dict) or not r.get("opens_at"):
+                    time.sleep(30)
+                    continue
+                opens, closes = float(r["opens_at"]), float(r.get("closes_at") or 0)
+                if now < opens:                           # closed: wait for the opening
+                    time.sleep(max(5, min(60, opens - now + 2)))
+                    continue
+                time.sleep(max(1, closes - time.time() + 25))   # open: wait until the agent's restock call has returned
+                if closes == told or w.dry or (w.sd / "hold").exists():
+                    continue
+                told = closes
+                params = S.read_json(Path(__file__).resolve().parent / "params.json", {}) or {}
+                if not (params.get("escalation") or {}).get("heavy_off"):
+                    continue                              # with the heavy model on, the work slot hands tool tasks out
+                import tasks
+                t = tasks.next_tool_task(w.cfg)
+                if not t:
+                    continue
+                _, r2, _ = S.fetch(f"{w.cfg['market']}/api/restock", timeout=10)
+                left = int((float((r2 or {}).get("opens_at") or 0) - time.time()) / 60) if isinstance(r2, dict) else 0
+                w.tell_agent(tasks.task_message(t, again=bool(t.get("tells")))
+                             + f" [지금 할 일] 입고 창이 방금 닫혔고 다음 창까지 약 {max(left, 0)}분 있습니다. 지금은 잠들지 말고(sleep 하지 말고) "
+                               "바로 이 과제를 하세요: 도구를 읽고, 고치고, 시험하세요. 다음 창이 열리기 1분 전에 멈춰 restock 을 부르고, "
+                               "창이 끝나면 이어서 합니다. 다른 과제는 이 과제가 끝난 뒤에 합니다.")
+                tasks.mark_told(w.cfg, t["id"])
+            except Exception:
+                time.sleep(30)
+    threading.Thread(target=run, daemon=True, name="task-bell").start()
+
+
 def forum_bell(w):
     """11-27 (owner: "5분에 한번씩 올라가는거 맞지?"): the sign goes out when a message reaches our handler 5 min after
     the last post; with the round every 60 s it came 5.5-5.6 min apart. This thread looks every 10 s and sends the
@@ -1992,6 +2037,7 @@ def main():
     if a.cmd == "loop":
         window_bell(w)
         forum_bell(w)
+        task_bell(w)
     while True:
         t0 = time.time()
         try:
