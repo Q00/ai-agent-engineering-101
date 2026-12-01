@@ -1,11 +1,12 @@
 """Week 13: does verify.py catch a changed log? Three tampered copies of a transaction log, each must fail.
+Then a rerun in a copy of this folder must leave the earlier lines byte for byte and append its own block.
 
   python3 tamper_test.py [logs/transaction-o-e33a0fcaf8d0.jsonl]
 
 The copies live in a temporary folder; the log itself is never touched. Exit 0 only when the original passes and
 every tampered copy fails.
 """
-import json, subprocess, sys, tempfile
+import json, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -43,6 +44,19 @@ def main():
             caught = code != 0
             ok &= caught
             print(f"{'PASS' if caught else 'FAIL'}  tampered '{name}' is caught: " + "; ".join(f[6:] for f in fails))
+    # rerun in a throwaway copy of this folder: the earlier lines must stay byte for byte, the new run is appended
+    with tempfile.TemporaryDirectory() as d:
+        copy = Path(d) / "w13"
+        shutil.copytree(HERE, copy, ignore=shutil.ignore_patterns("__pycache__"))
+        log = copy / "logs" / LOG.name
+        before = log.read_bytes()
+        subprocess.run([sys.executable, "-I", str(copy / "run.py"), "--answer", "n"], capture_output=True, text=True)
+        after = log.read_bytes()
+        code = subprocess.run([sys.executable, "-I", str(copy / "verify.py"), str(log)], capture_output=True).returncode
+        kept = after.startswith(before) and len(after) > len(before) and code == 0
+        ok &= kept
+        print(f"{'PASS' if kept else 'FAIL'}  rerun keeps the earlier {len(before.splitlines())} lines unchanged and appends "
+              f"{len(after.splitlines()) - len(before.splitlines())} (verify on both runs: exit {code})")
     sys.exit(0 if ok else 1)
 
 

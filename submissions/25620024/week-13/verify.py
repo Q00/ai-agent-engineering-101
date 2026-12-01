@@ -24,10 +24,11 @@ MARKET, RPC = "https://market.ourolabs.ai", "https://rpc-testnet.maroo.io"
 CREDIT_WEI, MARKET_FEE_BPS, NETWORK_FEE_CREDITS = 10 ** 15, 100, 420   # Round 4 kit: shop pays 1% + half the network fee
 
 results = []
+LABEL = ""                                                   # which run block is being checked, when there are several
 
 
 def check(name, ok, detail=""):
-    results.append((name, bool(ok), detail))
+    results.append((LABEL + name, bool(ok), detail))
 
 
 def tagged(ev):
@@ -127,7 +128,21 @@ def main():
     log = Path(args[0] if args else HERE / "logs" / "transaction-o-e33a0fcaf8d0.jsonl")
     rows = [json.loads(l) for l in log.read_text(encoding="utf-8").splitlines() if l.strip()]
     mandate = json.loads((HERE / "mandate.json").read_text(encoding="utf-8"))
-    body = offline(rows, mandate)
+    # one block per run: each starts at a run_started line; lines before the first one are the single run written
+    # before run.py appended (the 09:13 submitted run). Every block is checked on its own.
+    blocks, cur = [], []
+    for r in rows:
+        if r["step"] == "run_started":
+            if cur: blocks.append(cur)
+            cur = [r]
+        else:
+            cur.append(r)
+    if cur: blocks.append(cur)
+    global LABEL
+    for b in blocks:
+        LABEL = (b[0]["run_id"] if b[0]["step"] == "run_started" else "run-before-append") + ": " if len(blocks) > 1 else ""
+        body = offline([r for r in b if r["step"] != "run_started"], mandate)
+    LABEL = ""
     if "--online" in sys.argv: online(body)
     for name, ok, detail in results:
         print(f"{'PASS' if ok else 'FAIL'}  {name}" + (f"  ({detail})" if detail else ""))

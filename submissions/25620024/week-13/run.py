@@ -8,7 +8,8 @@
                                                    without them it asks on the console, so a grader replays there
   python3 run.py --note "asked the LLM to ..."     one line in logs/recorder.jsonl, nothing else runs
 
-The steps, each one line in logs/transaction-<order>.jsonl, in this order:
+Each run appends one block to logs/transaction-<order>.jsonl (a run_started line, then its steps); earlier blocks
+are never rewritten. The steps of a block, one line each, in this order:
   negotiated -> contracted -> routed (mandate checks inside) -> settled -> refund_requested -> refunded -> refund_check
 plus two routing-only demos on copies of the contract (over the auto limit -> confirm with a typed y/n; a blocked
 seller -> reject), so the gate's three branches all show. mock_payment.py is the lecture's file, unchanged: the extra
@@ -194,11 +195,16 @@ def main():
     except Exception as e:                                   # a failed attempt is kept, never hidden
         rows.append({"step": "failed", "error": f"{type(e).__name__}: {e}"})
         result = "failed"
-    out.write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in rows), encoding="utf-8")
+    # append-only: a rerun adds its own block after the earlier runs and never rewrites them. Until 12-01 09:20 this
+    # was write_text(), so each rerun replaced the file (the 08:44 and 08:51 runs survive only in git, 04930c6 / b0bff79).
+    run_id = f"run-{int(t0 * 1000)}"
+    with out.open("a", encoding="utf-8") as f:
+        for x in [{"step": "run_started", "run_id": run_id, "at": t0}] + rows:
+            f.write(json.dumps(x, ensure_ascii=False) + "\n")
     human = [x["human"] for x in rows if x.get("human")]
     record({"kind": "attempt", "started": t0, "ended": time.time(), "elapsed_s": round(time.time() - t0, 3),
-            "source": Path(a.source).name, "log": out.name, "result": result, "steps": [x["step"] for x in rows],
-            "human": human})
+            "source": Path(a.source).name, "log": out.name, "run_id": run_id, "result": result,
+            "steps": [x["step"] for x in rows], "human": human})
     print(f"{result}: {len(rows)} lines -> {out.relative_to(HERE)}")
     sys.exit(0 if result == "ok" else 1)
 
