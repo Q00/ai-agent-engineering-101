@@ -143,14 +143,22 @@
   function scan(root = document) {
     mascots(root);
     for (const el of root.querySelectorAll(SEL)) { frame(el); if (!watched.has(el)) { watched.add(el); ro.observe(el); } }
+    for (const m of root.querySelectorAll('.say .mascot[data-mood=worry]')) {
+      if (m.querySelector(':scope>svg.sk-blob')) continue;
+      const w = m.offsetWidth + 20; if (w < 21) continue;
+      const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'sk-blob'); svg.setAttribute('aria-hidden', 'true');
+      svg.setAttribute('width', w); svg.setAttribute('height', w); svg.setAttribute('viewBox', `0 0 ${w} ${w}`);
+      svg.append(R.svg(svg).ellipse(w / 2, w / 2, w - 6, w - 10, { seed: 23, stroke: 'none', fill: v('--pa-red'), fillStyle: 'hachure', hachureGap: 5, fillWeight: 1.4, hachureAngle: -41, roughness: 1.4 }));
+      m.prepend(svg);
+    }
     for (const b of root.querySelectorAll('.chartbox')) { chart(b); if (!watched.has(b)) { watched.add(b); ro.observe(b); } }
   }
   let queued = false;
   new MutationObserver(ms => {
-    if (queued || ms.every(m => [...m.addedNodes].every(n => n.nodeType !== 1 || n.matches?.('svg.sk, svg.sk-chart') || n.closest?.('svg')))) return;
+    if (queued || ms.every(m => [...m.addedNodes].every(n => n.nodeType !== 1 || n.matches?.('svg.sk, svg.sk-chart, svg.sk-blob') || n.closest?.('svg')))) return;
     queued = true; requestAnimationFrame(() => { queued = false; scan(); });
   }).observe(document.body, { childList: true, subtree: true });
-  const redraw = () => { document.querySelectorAll('svg.sk, svg.sk-chart').forEach(s => s.remove()); scan(); };
+  const redraw = () => { document.querySelectorAll('svg.sk, svg.sk-chart, svg.sk-blob').forEach(s => s.remove()); scan(); };
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw);
   new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   const go = () => { scan(); setTimeout(() => { firstPass = false; }, 2600); };

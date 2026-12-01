@@ -112,7 +112,7 @@ svg.sk{position:absolute;left:-5px;top:-5px;z-index:-1;pointer-events:none;overf
 .tag,.tchip,.chip,.colchips button,.stock-sec .chips button{border-radius:var(--wob-pill);border:1.4px solid var(--ink)}
 .tag{background:var(--surface);color:var(--text);padding:1px 9px;font-weight:700}
 .tag.ok,.tag.neutral{background:var(--surface);color:var(--text-soft)}
-.tag.alert{background:var(--pa-amber);color:var(--text)}
+.tag.alert{background:var(--surface);color:var(--in-red);border-color:var(--in-red);border-width:1.8px}
 .tag.stop{background:var(--in-red);color:var(--on-danger);border-color:var(--in-red)}
 .tchip{background:var(--surface);color:var(--text)}
 .tchip.bad{background:var(--pa-red);color:var(--text)}
@@ -201,3 +201,7 @@ svg.sk{position:absolute;left:-5px;top:-5px;z-index:-1;pointer-events:none;overf
 /* the alert panel heading: the worried shopkeeper beside it */
 .g-al h2{display:flex;align-items:center;gap:8px}
 .g-al h2 .mascot{width:34px;height:34px}
+
+/* the alert banner: rough.js hachure in a loose circle behind the worried mascot (sketch.js), never a band along the frame */
+.say .mascot{position:relative;z-index:0;overflow:visible}
+.say .mascot svg.sk-blob{position:absolute;left:-10px;top:-10px;width:calc(100% + 20px);height:calc(100% + 20px);z-index:-1;pointer-events:none}

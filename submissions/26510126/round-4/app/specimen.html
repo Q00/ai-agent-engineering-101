@@ -24,7 +24,7 @@
 .intro p{margin:4px 0 0;color:var(--text-soft);font-size:14px}
 .theme{display:flex;gap:8px;flex-wrap:wrap}
 .theme button{min-height:44px;padding:0 14px}
-.theme button[aria-pressed=true]{background:var(--pa-orange)}
+.theme button[aria-pressed=true]{background:var(--pa-violet)}
 .row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .moods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -97,7 +97,7 @@
   </article>
 
   <h2>표시 칩</h2>
-  <p>상태는 Excalidraw 파스텔로만 구분해요. 빨강은 손실과 STOP에만 써요.</p>
+  <p>상태는 Excalidraw 파스텔로만 구분해요. 노랑은 내 차례·견적, 빨강은 경보(테두리)와 손실·STOP, 보라는 선택된 것이에요.</p>
   <div class="panel" data-sk="chips">
     <div class="chips">
       <span class="tag alert">경보</span><span class="tag stop">STOP</span><span class="tag">대기</span>
@@ -111,7 +111,7 @@
 
   <h2>재고 줄</h2>
   <p>목록은 Excalidraw의 점선으로 나눠요. 이름은 두 줄까지 보여요.</p>
-  <section class="panel" data-sk="shelf"><div class="split"><h2>선반</h2><div class="chips"><span class="tag res-quote">전체 <span class="num">105</span></span><span class="tag">잠금 <span class="num">1</span></span></div></div>
+  <section class="panel" data-sk="shelf"><div class="split"><h2>선반</h2><div class="chips"><span class="tag" style="background:var(--pa-violet)">전체 <span class="num">105</span></span><span class="tag">잠금 <span class="num">1</span></span></div></div>
     <ul class="rows shop-list" id="shelf"></ul></section>
 
   <h2>장부 일계표</h2>
@@ -138,7 +138,7 @@
     <div class="panel" data-sk="m3"><span class="mascot" data-mood="worry"></span><b>경보</b><small>판매가 43시간째 멈췄어요</small></div>
     <div class="panel" data-sk="m4"><span class="mascot" data-mood="empty"></span><b>비었음</b><small>이날 영수증이 없어요</small></div>
   </div>
-  <section class="panel" data-sk="alert" data-sk-fill="--pa-red" data-sk-band="78">
+  <section class="panel" data-sk="alert">
     <div class="say"><span class="mascot" data-mood="worry" style="width:60px;height:60px"></span>
       <p>판매가 43시간째 멈췄어요<small>마지막 판매 11/29 22:42 · 시장은 1시간에 100건이 오가고 있어요. 티켓 #47에서 방향을 정해 주세요.</small></p></div>
   </section>
@@ -205,7 +205,7 @@ function spark(points, start, w = 320, h = 72) {
   document.getElementById('shelf').innerHTML = (Array.isArray(items) ? items.slice(0, 3) : []).map(u => {
     const left = u.expires_at ? Math.max(0, u.expires_at - now) : null;
     const lh = left == null ? '' : `${Math.floor(left / 3600)}시간 ${Math.floor(left % 3600 / 60)}분 남음`;
-    return `<li><div class="top"><span class="tag res-quote">${esc(u.grade || 'C')}등급</span><strong>${esc(u.name || u.title || u.sku)}</strong><span class="note" style="${left != null && left < 10800 ? 'color:var(--in-red);font-weight:700' : ''}">${lh}</span></div>`
+    return `<li><div class="top"><span class="tag">${esc(u.grade || 'C')}등급</span><strong>${esc(u.name || u.title || u.sku)}</strong><span class="note" style="${left != null && left < 10800 ? 'color:var(--in-red);font-weight:700' : ''}">${lh}</span></div>`
       + `<p class="meta">원가 <span class="num">${money(u.cost)}</span> · 하한 <span class="num">${money(u.floor)}</span> · <span class="num">${esc(u.unit || '')}</span></p></li>`;
   }).join('') || '<li class="say"><span class="mascot" data-mood="empty" style="width:56px;height:56px"></span><p>선반이 비었어요</p></li>';
   const d = ledger && ledger.days && ledger.days[0];
