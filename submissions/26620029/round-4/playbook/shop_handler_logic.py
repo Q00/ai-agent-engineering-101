@@ -340,6 +340,12 @@ def _run(args, kit):
     if not found and who and last.get(who) and now - float(last[who]["ts"]) < 1200 and re.search(r"(다시|살게|사겠|살래|결제서|그걸로|그것으로|이걸로|싼 ?것|싼 ?걸)", text):
         if re.search(r"싼", text): cheap = True
         found = pick(units, words(last[who]["name"]), need, now, others, cheap, text, first=(k == 1))
+    # 12-02 00:11: "결제서가 가게 지갑 서명과 맞지 않아 … 같은 상품·A등급·19,345원으로 새 결제서" got "we have none" (the first
+    # checkout came through the agent, so no last offer was kept for this buyer); he bought the Kleenex at another shop.
+    # A reissue ask that names no product takes it from this customer's own messages of the last 30 minutes.
+    if not found and re.search(r"(서명|결제되지|결제가 안|새 결제서|다시 보내|같은 상품)", text):
+        rec = " ".join(r.get("said", "") for r in (book.get("recent") or [])[-3:] if now - float(r.get("ts") or 0) < 1800)
+        if rec: found = pick(units, words(rec), need, now, others, cheap, text, first=(k == 1))
     # 11-30 17:55: "구워 먹을 ... 노르웨이산 자반고등어" with every 고등어 on another customer's checkout matched '구워' in
     # "두번구워 ... 귀리깨강정"; the buyer got two wrong checkouts. A product the customer named that is only on hold wins:
     # say it is being paid for, instead of offering a weaker match.
