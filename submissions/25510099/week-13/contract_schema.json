@@ -1,0 +1,31 @@
+{
+  "schema": "meshkit.transaction-contract/v1",
+  "wrapper": {
+    "body": "계약 본문 (아래 body 필드). 한 번 만들면 바꾸지 않는다.",
+    "hash": "sha256(canonical(body)) — canonical은 키 정렬, 공백 없는 JSON, UTF-8",
+    "auth_tags": {
+      "buyer": "HMAC-SHA256(buyer 데모 키, canonical(body))",
+      "seller": "HMAC-SHA256(seller 데모 키, canonical(body))"
+    }
+  },
+  "body": {
+    "schema": "string, 항상 meshkit.transaction-contract/v1",
+    "contract_id": "string, 거래 ID. 장부의 txn_id로도 쓴다",
+    "parties": {"buyer": "string", "seller": "string"},
+    "item": {"name": "string", "grade": "string", "qty": "int", "unit": "string"},
+    "offer": {"unit_price": "int (원)", "qty": "int", "total": "int (원) = unit_price * qty", "currency": "KRW"},
+    "terms": {"refund": "string, 환불 조건"},
+    "negotiation_ref": "string, 협상 기록(합의문)의 sha256",
+    "created_at": "string, ISO 8601"
+  },
+  "event": {
+    "schema": "meshkit.transaction-event/v1",
+    "event": "settled | refunded",
+    "contract_id": "계약 body.contract_id",
+    "contract_hash": "계약 wrapper.hash",
+    "amount": "int", "fee": "int",
+    "refund_of": "refunded일 때만: 원 settled 이벤트의 platform_auth_tag",
+    "platform_auth_tag": "HMAC-SHA256(PLATFORM_SECRET, canonical(event에서 이 필드를 뺀 것))"
+  },
+  "demo_keys_note": "buyer·seller·platform 키는 모두 데모용 공개 값이다. 제3자가 로그만으로 태그를 다시 계산할 수 있게 하려고 일부러 공개했다. 실서비스라면 각 당사자만 키를 갖고, 부인 방지가 필요하면 공개키 서명으로 바꿔야 한다."
+}
