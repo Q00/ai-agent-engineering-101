@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Automatic refunds of customer payments that never became a sale (user 11-26 18:45 KST: "저런 금액은 그냥 자동으로 돌려줘").
+"""Automatic refunds of customer payments that never became a sale (user 11-26 18:45 KST: "저런 금액은 그냥 자동으로 돌려줘";
+12-01 owner "환불에 대해 자동으로 수행되도록 해줘": watch now sends due refunds itself, no approval step).
 
     .venv/bin/python ops/autorefund.py --scan [--hours 12]   scan the chain for unmatched payments into our shop wallet
     .venv/bin/python ops/autorefund.py --list                what is pending, refunded or held for the owner
@@ -29,8 +30,9 @@ import status as S  # noqa: E402
 
 ME = "0xab33840ee021b48202f8c24ac9b12d67422836f5"
 GRACE = 30 * 60
-PER_TX_MAX = 100_000
-DAY_MAX = 300_000
+PER_TX_MAX = 700_000            # 12-01 owner "환불에 대해 자동으로": covers one appliance checkout (fridge ~540k)
+DAY_MAX = 1_500_000
+RETRY = 2 * 3600                # an asked refund with no refunds.jsonl record after this is asked again
 KST = 9 * 3600
 
 
@@ -113,7 +115,7 @@ def classify(cfg, st, now=None):
     spent = sum(v["credits"] for v in st.get("tx", {}).values()
                 if v.get("status") in ("asked", "refunded") and time.strftime("%Y-%m-%d", time.gmtime(v.get("asked_at", 0) + KST)) == day)
     for h, v in st.get("tx", {}).items():
-        if v["status"] in ("refunded", "sale", "not_customer", "held"):
+        if v["status"] in ("refunded", "sale", "not_customer"):
             continue
         if h.lower() in settled:
             v["status"] = "sale"
@@ -123,7 +125,7 @@ def classify(cfg, st, now=None):
             v["status"] = "not_customer"
         elif now - v["t"] < GRACE:
             v["status"] = "waiting"
-        elif v["status"] == "asked":
+        elif v["status"] == "asked" and now - v.get("asked_at", 0) < RETRY:
             continue
         elif sealed_unknown:
             v["status"] = "sealed_wait"                   # re-checked every scan; becomes "sale" once the row is filled
