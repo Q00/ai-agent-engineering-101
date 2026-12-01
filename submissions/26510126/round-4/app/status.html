@@ -14,7 +14,7 @@
 <meta name="description" content="thisjonghoon 가게의 지갑, 순위, 감시 경보와 에이전트 활동">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="/ui.css?v=42">
+<link rel="stylesheet" href="/ui.css?v=44">
 </head>
 <body class="screen">
 <header class="wide app-head" data-page="status"></header>
@@ -214,7 +214,7 @@ function gate(d) {
     + `<div class="ops-strip" aria-hidden="true">${o.gate.map(cell).join('')}</div>`
     + '<div class="ops-legend" aria-hidden="true"><span><span class="ops-cell hr"></span>정시</span><span><span class="ops-cell on"></span>게이트가 깨움</span><span><span class="ops-cell off"></span>건너뜀</span><span>왼쪽이 오래된 회차</span></div>'
     + '<h3 class="stock-sec">깨운 이유 <span class="num">정시 빼고, 한 회차에 여럿</span></h3>' + why
-    + `<h3 class="stock-sec">회차 <span class="num">${o.gate.length}</span></h3>` + more('gate', rows, 5) + '</details></section>';
+    + `<h3 class="stock-sec">회차 <span class="num">${o.gate.length}</span></h3>` + more('gate', rows, matchMedia('(min-width:900px)').matches ? 10 : 5) + '</details></section>';
 }
 
 let data = null, lastAt = 0;

@@ -580,7 +580,8 @@ html.js .role-cap{max-height:300px;overflow:hidden;-webkit-mask-image:linear-gra
 .ops-pair{display:grid;gap:12px;margin-top:12px;min-width:0}
 .ops-pair>*{min-width:0}
 .ops-pair:empty{display:none}
-@media (min-width:900px){.ops-pair{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}}  /* same split as .lower so the columns line up */
+@media (min-width:900px){.ops-pair{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:stretch}
+  .ops-pair:has(>section>details[open]):has(>section>details:not([open])){align-items:start}}  /* equal height when both are open or both folded; one open grows alone (as 재고) */  /* same split as .lower so the columns line up */
 /* 12/01 다듬기: 돌아가는 것 in the 재고·장부 parts. A day-row meter sits after the date; gate rows put the compact row inside details.move */
 .g-ops .day-tiles,.g-gate .day-tiles{margin-top:12px}
 .g-ops .stock-sec,.g-gate .stock-sec{margin:16px 0 0}
