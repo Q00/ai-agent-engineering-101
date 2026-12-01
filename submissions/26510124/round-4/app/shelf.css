@@ -67,10 +67,10 @@ nav button:hover:not([aria-current]){background:var(--soft);color:var(--ink)}
 .window-card.open .ring{animation:pulse 1.6s ease-in-out infinite}
 
 .crew{display:flex;flex-direction:column;gap:14px}
-.mate{display:grid;grid-template-columns:62px minmax(0,1fr);gap:12px;align-items:start;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.mate{display:grid;grid-template-columns:66px minmax(0,1fr);gap:12px;align-items:start;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .mate-who{display:flex;flex-direction:column;align-items:center;gap:2px}
 .mate-who strong{font-size:.72rem;color:var(--muted)}
-.avatar{position:relative;display:block;width:52px;height:50px}.bot{width:50px;height:50px;opacity:.82;transition:opacity .3s;overflow:visible}
+.avatar{position:relative;display:block;width:58px;height:52px}.bot{width:58px;height:51px;opacity:.9;transition:opacity .3s;overflow:visible}
 .bot .ear{transform-box:fill-box}.bot .ear-l{transform-origin:80% 80%}.bot .ear-r{transform-origin:20% 80%}
 .mate:hover .ear-l,.mate.busy .ear-l{animation:earl 1.6s ease-in-out infinite}.mate:hover .ear-r,.mate.busy .ear-r{animation:earr 1.6s ease-in-out infinite}
 .bot .tassel{transform-box:fill-box;transform-origin:top;animation:swing 3s ease-in-out infinite}
@@ -159,11 +159,11 @@ nav button:hover:not([aria-current]){background:var(--soft);color:var(--ink)}
 .journal-table th{color:var(--muted);font-weight:600}.journal-table td:nth-child(n+4),.journal-table th:nth-child(n+4){text-align:right;white-space:nowrap}
 
 .shelf-panel{position:relative}
-.mascots{position:absolute;right:26px;top:-47px;display:flex;align-items:flex-end;pointer-events:none}
-.mascot{width:46px;height:53px;overflow:visible;filter:drop-shadow(0 3px 2px #3a2a2122);transform-origin:50% 100%;animation:sway 3.6s ease-in-out infinite}
-.mascot-b{width:40px;height:46px;margin-left:-9px;animation-delay:-1.3s;animation-duration:4.2s}
+.mascots{position:absolute;right:26px;top:-58px;display:flex;align-items:flex-end;pointer-events:none}
+.mascot{width:56px;height:64px;overflow:visible;filter:drop-shadow(0 3px 2px #3a2a2122);transform-origin:50% 100%;animation:sway 3.6s ease-in-out infinite}
+.mascot-b{width:46px;height:53px;margin-left:-10px;animation-delay:-1.3s;animation-duration:4.2s}
 .shelf-panel:hover .mascot-a{animation:hop .6s ease-out 2}
-.keeper{width:34px;height:39px;margin-left:4px;align-self:flex-end;overflow:visible;transform-origin:50% 100%;animation:sway 4s ease-in-out infinite}
+.keeper{width:38px;height:44px;margin-left:4px;align-self:flex-end;overflow:visible;transform-origin:50% 100%;animation:sway 4s ease-in-out infinite}
 @keyframes sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
 @keyframes hop{0%,100%{transform:translateY(0)}45%{transform:translateY(-12px) scaleY(1.05)}70%{transform:translateY(0) scaleY(.94)}}
 @keyframes earl{0%,100%{transform:rotate(0)}50%{transform:rotate(-9deg)}}
@@ -190,5 +190,5 @@ nav button:hover:not([aria-current]){background:var(--soft);color:var(--ink)}
   .shelf-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 10px}.product{padding:10px 10px 12px}.product-top{height:86px}.product-art{width:62px;height:62px}.storefront-copy .eyebrow{padding-right:90px}
   .topbar nav{-webkit-mask-image:linear-gradient(90deg,#000 86%,#0000);mask-image:linear-gradient(90deg,#000 86%,#0000);padding-right:26px}}
 @media(max-width:720px){.journal-tiles{gap:6px}.journal-tiles div{padding:10px}.journal-tiles dd{font-size:1.05rem}.journal-head{flex-wrap:wrap}.line{max-width:94%}.journal-table th:nth-child(1),.journal-table td:nth-child(1){display:none}}
-@media(max-width:720px){.mascots{right:14px;top:-40px}.mascot{width:38px;height:44px}.mascot-b{width:33px;height:38px}}
+@media(max-width:720px){.mascots{right:14px;top:-46px}.mascot{width:44px;height:51px}.mascot-b{width:37px;height:43px}}
 @media(prefers-reduced-motion:reduce){.mascot,.keeper,.bot .ear,.bot .tassel,.tool,.tool *,.step,.line,.typing i,.wallet-line,.label{animation:none!important}.awning,.hang-sign,.product.arrive,.life i,.bot,.bot .eye,.mate.busy .bot,.mate.busy .mate-who strong::after,.window-card.open .ring,.toast,.toast-mark,.store-stats .bump{animation:none}.product,.product-art,.ring-value,.product-cta::after{transition:none}}
