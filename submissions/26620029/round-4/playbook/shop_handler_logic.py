@@ -262,7 +262,8 @@ def _run(args, kit):
     if not re.search(r"(샀|구매한|받은|산 )", tq): tq = tq.replace("고장", "")
     # 12-01 11:30: "주문번호 o-6afdbbae6204 ... 구매 후 4시간 만에 고장 ... 72시간 보증" got a new Kleenex checkout ('구매 후' is not
     # '구매한'); the buyer posted that our checkout was wrong. An order id, or a warranty/refund word with a fault word, is the agent's.
-    if re.search(r"\bo-[0-9a-f]{8,}", text) or (re.search(r"(보증|환불|교환|반품)", text) and re.search(r"(고장|불량|파손|망가|안 ?돼|작동)", text)):
+    if re.search(r"\bo-[0-9a-f]{8,}", text) or (re.search(r"(보증|환불|교환|반품)", text) and re.search(r"(고장|불량|파손|망가|안 ?돼|작동)", text)
+                                                       and re.search(r"(샀|구매|받은|주문|산 |사서)", text)):   # 12-01 21:20: "고장 난 스마트폰을 바꾸려는데 ... 보증 조건" was a new ask, not a claim
         return {"defer": True}
     if not text or any(w in tq for w in DEFER): return {"defer": True}
     now = float(args.get("_now") or time.time()) if kit.testing else time.time()
