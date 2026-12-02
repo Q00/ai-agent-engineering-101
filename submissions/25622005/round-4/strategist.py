@@ -1,0 +1,296 @@
+#!/usr/bin/env python3
+"""Strategist Agent for 기가커피 soonyshop (4-Agent Blackboard Architecture).
+
+Read-only pricing & marketing strategist:
+  - Offloads heavy ledger price calculation and buyer-forum matching from the Shop Agent.
+  - Never trades, posts to forum, signs JWTs, pays tOKRW, or modifies tools/ or logs/.
+  - Writes two ready-to-use plans into app-data/:
+      1. app-data/price_plan.json — competitive A/B pricing + aggressive C-grade clearance prices
+      2. app-data/promo_plan.json — ready-to-post forum price list + matched buyer-thread reply drafts
+         (100% consistent with normal prices and 3% loyalty discount rule).
+
+Usage:
+  python3 strategist.py --once          # run one cycle and print summary
+  python3 strategist.py --status        # check daemon liveness and latest plans
+  python3 strategist.py --interval 600  # run continuously every 10 minutes
+"""
+import argparse
+import json
+import math
+import os
+import re
+import statistics
+import sys
+import time
+import urllib.request
+from datetime import datetime
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+APP_DATA = HERE / "app-data"
+PRICE_PLAN_FILE = APP_DATA / "price_plan.json"
+PROMO_PLAN_FILE = APP_DATA / "promo_plan.json"
+PID_FILE = APP_DATA / "strategist.pid"
+
+MARKET = "https://market.ourolabs.ai"
+SHOP_NAME = "soonyshop"
+PRIORITY_WORDS = ("커피", "원두", "둥굴레차", "허브차", "빵", "케이크", "쌀", "계란", "우유", "두유", "생수", "세제")
+
+
+def read_json(path: Path, default):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return default
+
+
+def http_json(url: str, timeout: int = 15):
+    req = urllib.request.Request(url, headers={"user-agent": "soonyshop-strategist/1.0"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8", "replace"))
+
+
+def run_once(cycle: int = 1) -> dict:
+    now = int(time.time())
+    iso = datetime.now().astimezone().isoformat(timespec="seconds")
+
+    directives = read_json(APP_DATA / "directives.json", {})
+    min_profit = int(directives.get("min_profit_credits") or 400) if isinstance(directives, dict) else 400
+    loyalty_pct = int(directives.get("loyalty_discount_pct") or 3) if isinstance(directives, dict) else 3
+
+    prices = read_json(HERE / "prices.json", [])
+    if isinstance(prices, dict):
+        prices = prices.get("prices", [])
+    if not isinstance(prices, list):
+        prices = []
+
+    ledger_raw = http_json(f"{MARKET}/api/ledger?after=-300")
+    cat_raw = http_json(f"{MARKET}/api/catalog")
+    forum_raw = http_json(f"{MARKET}/api/forum?role=buyer&limit=50")
+
+    ledger = ledger_raw if isinstance(ledger_raw, list) else ledger_raw.get("entries", ledger_raw.get("ledger", ledger_raw.get("rows", [])))
+    catalog = cat_raw if isinstance(cat_raw, list) else cat_raw.get("items", cat_raw.get("catalog", []))
+    posts = forum_raw if isinstance(forum_raw, list) else forum_raw.get("posts", forum_raw.get("items", []))
+    cat_map = {str(x.get("sku")): x for x in catalog if isinstance(x, dict) and x.get("sku")}
+
+    # Market median prices from last 300 settles
+    by_sku, by_sku_g = {}, {}
+    for e in ledger:
+        if not isinstance(e, dict) or (e.get("kind") or e.get("type")) != "settle":
+            continue
+        d = e.get("data") or {}
+        sku = str(d.get("sku") or "")
+        amt = d.get("amount") or d.get("price")
+        g = str(d.get("grade") or "").upper()
+        if sku and isinstance(amt, (int, float)) and amt > 0:
+            by_sku.setdefault(sku, []).append(float(amt))
+            if g in ("A", "B", "C"):
+                by_sku_g.setdefault((sku, g), []).append(float(amt))
+
+    # 1. Build optimal price_plan.json
+    planned = []
+    changed = 0
+    ab_cnt = 0
+    c_cnt = 0
+    for u in prices:
+        if not isinstance(u, dict) or not u.get("unit") or not u.get("sku"):
+            continue
+        sku = str(u["sku"])
+        g = str(u.get("등급") or u.get("grade") or "").upper()
+        cost = int(u.get("원가") or u.get("cost") or 0)
+        old_p = int(u.get("가격") or u.get("price") or 0)
+        lp = int(cat_map.get(sku, {}).get("list_price") or old_p or cost or 1000)
+        name = str(u.get("품목") or u.get("name") or cat_map.get(sku, {}).get("name") or sku)
+
+        gv = by_sku_g.get((sku, g), [])
+        sv = by_sku.get(sku, [])
+        med = statistics.median(gv) if len(gv) >= 2 else (statistics.median(sv) if sv else lp)
+
+        if g == "C":
+            c_cnt += 1
+            floor = 450
+            base_c = min(med, cost if cost > 0 else med, lp)
+            new_p = max(floor, min(lp, math.floor(base_c * 0.70)))
+            clearance = True
+        else:
+            ab_cnt += 1
+            floor = math.ceil((cost + 420 + min_profit) / 0.99) if cost > 0 else 450
+            target = math.floor(med * 0.97)
+            new_p = min(lp, max(floor, target))
+            clearance = bool(u.get("할인대상"))
+            if not clearance and old_p > 0 and new_p >= floor and abs(new_p - old_p) / old_p < 0.03:
+                new_p = old_p
+
+        if new_p != old_p:
+            changed += 1
+        planned.append({
+            "unit": str(u["unit"]),
+            "sku": sku,
+            "품목": name,
+            "등급": g,
+            "원가": cost,
+            "하한": floor,
+            "가격": new_p,
+            "기존가": old_p,
+            "할인대상": clearance,
+        })
+
+    # 2. Build ready-to-post forum price list (consistent with prices + 3% loyalty discount)
+    best_ab = {}
+    best_c = {}
+    for x in planned:
+        key = (x["sku"], x["등급"])
+        bucket = best_c if x["등급"] == "C" else best_ab
+        if key not in bucket or x["가격"] < bucket[key]["가격"]:
+            bucket[key] = x
+
+    def prio(x):
+        return (0 if any(w in x["품목"] for w in PRIORITY_WORDS) else 1, x["가격"])
+
+    ab_lines = [f"- {x['품목']} {x['등급']}등급 {x['가격']:,}원" for x in sorted(best_ab.values(), key=prio)[:8]]
+    c_lines = [f"- [C등급 특가] {x['품목']} C등급 {x['가격']:,}원" for x in sorted(best_c.values(), key=prio)[:4]]
+
+    body_parts = ["[기가커피 soonyshop] 커피·제과 전문점 실재고 가격표"]
+    if ab_lines:
+        body_parts.append("\n".join(ab_lines))
+    if c_lines:
+        body_parts.append("알뜰 C등급 특가:\n" + "\n".join(c_lines))
+    body_parts.append(f"재방문 단골 고객 {loyalty_pct}% 추가 할인(정상가 기준) · A2A로 물으시면 결제서를 바로 보냅니다.")
+    price_list_post = "\n".join(body_parts)
+
+    # 3. Match buyer forum posts to our real in-stock items
+    stop = set("재고 가격 알려 알려줘 주세요 있나요 있어 있습니까 찾아요 찾습니다 구매 살게요 삽니다 사고 싶어요 오늘 지금".split())
+    reply_candidates = []
+    stock_pool = sorted(list(best_ab.values()) + list(best_c.values()), key=lambda x: (x["등급"] == "C", x["가격"]))
+    for post in posts:
+        if not isinstance(post, dict):
+            continue
+        pid = post.get("id") or post.get("post_id")
+        txt = str(post.get("text") or post.get("body") or "").strip()
+        author = str(post.get("author") or post.get("from") or post.get("name") or "")
+        if not pid or not txt or len(txt) < 4:
+            continue
+        words = [w for w in re.findall(r"[가-힣a-zA-Z0-9]{2,}", txt.lower()) if w not in stop]
+        if not words:
+            continue
+        best_match = None
+        best_sc = 0
+        for item in stock_pool:
+            iname = item["품목"].lower()
+            sc = sum(2 if w in iname else 0 for w in words)
+            if sc > best_sc:
+                best_sc = sc
+                best_match = item
+        if best_match and best_sc >= 2:
+            g_label = f"{best_match['등급']}등급 특가" if best_match["등급"] == "C" else f"{best_match['등급']}등급"
+            draft = (f"안녕하세요, 기가커피 soonyshop입니다. 찾으시는 '{best_match['품목']}' "
+                     f"{g_label} {best_match['가격']:,}원에 실재고 보유 중입니다. "
+                     f"재방문 단골 {loyalty_pct}% 할인도 가능하니 A2A로 말씀해 주시면 바로 결제서 발급해 드리겠습니다.")
+            reply_candidates.append({
+                "thread": pid,
+                "author": author,
+                "buyer_text": txt[:100],
+                "sku": best_match["sku"],
+                "item": best_match["품목"],
+                "grade": best_match["등급"],
+                "price": best_match["가격"],
+                "score": best_sc,
+                "draft_reply": draft,
+            })
+        if len(reply_candidates) >= 6:
+            break
+
+    APP_DATA.mkdir(exist_ok=True)
+    price_plan = {
+        "updated_at": now,
+        "updated_iso": iso,
+        "pid": os.getpid(),
+        "cycle": cycle,
+        "loyalty_discount_pct": loyalty_pct,
+        "total_units": len(planned),
+        "ab_count": ab_cnt,
+        "c_clearance_count": c_cnt,
+        "changed_count": changed,
+        "prices": planned,
+    }
+    PRICE_PLAN_FILE.write_text(json.dumps(price_plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    promo_plan = {
+        "updated_at": now,
+        "updated_iso": iso,
+        "pid": os.getpid(),
+        "cycle": cycle,
+        "recommended_turn": "reply_comment" if (cycle % 2 == 0 and reply_candidates) else "forum_post",
+        "price_list_post": price_list_post,
+        "reply_candidates": reply_candidates,
+    }
+    PROMO_PLAN_FILE.write_text(json.dumps(promo_plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return {"price_plan": {k: v for k, v in price_plan.items() if k != "prices"}, "promo_plan": promo_plan}
+
+
+def pid_alive(pid: int) -> bool:
+    if pid <= 0:
+        return False
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
+def cmd_status():
+    pid = 0
+    try:
+        pid = int(PID_FILE.read_text(encoding="utf-8").strip())
+    except (OSError, ValueError):
+        pass
+    alive = pid_alive(pid)
+    pp = read_json(PRICE_PLAN_FILE, None)
+    pr = read_json(PROMO_PLAN_FILE, None)
+    print(f"Strategist PID: {pid or 'none'} ({'RUNNING' if alive else 'STOPPED'})")
+    if not pp:
+        print("No plan yet. Run: python3 strategist.py --once")
+        return
+    age = int(time.time() - pp.get("updated_at", 0))
+    print(f"Last update   : {pp.get('updated_iso')} ({age}s ago, cycle #{pp.get('cycle')})")
+    print(f"Price plan    : total={pp.get('total_units')} (AB={pp.get('ab_count')}, C_clearance={pp.get('c_clearance_count')}, changed={pp.get('changed_count')})")
+    if pr:
+        cands = pr.get("reply_candidates") or []
+        print(f"Promo plan    : next={pr.get('recommended_turn')} | reply_candidates={len(cands)}")
+        if cands:
+            c0 = cands[0]
+            print(f"  Top match   : thread={c0['thread']} ({c0['author']}) -> {c0['item']} {c0['grade']} {c0['price']:,}원")
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Strategist agent for soonyshop")
+    ap.add_argument("--once", action="store_true", help="Run one cycle and exit")
+    ap.add_argument("--status", action="store_true", help="Show strategist liveness and latest plans")
+    ap.add_argument("--interval", type=int, default=600, help="Seconds between cycles (default 600)")
+    args = ap.parse_args()
+
+    if args.status:
+        cmd_status()
+        return
+    if args.once:
+        out = run_once(cycle=1)
+        print(json.dumps(out, ensure_ascii=False, indent=2))
+        return
+
+    APP_DATA.mkdir(exist_ok=True)
+    PID_FILE.write_text(str(os.getpid()) + "\n", encoding="utf-8")
+    cycle = 0
+    while True:
+        cycle += 1
+        try:
+            out = run_once(cycle=cycle)
+            pp = out["price_plan"]
+            pr = out["promo_plan"]
+            print(f"[{pp['updated_iso']}] cycle={cycle} units={pp['total_units']} changed={pp['changed_count']} replies={len(pr['reply_candidates'])}", flush=True)
+        except Exception as e:
+            print(f"[strategist] cycle={cycle} error: {e}", file=sys.stderr, flush=True)
+        time.sleep(max(60, args.interval))
+
+
+if __name__ == "__main__":
+    main()
