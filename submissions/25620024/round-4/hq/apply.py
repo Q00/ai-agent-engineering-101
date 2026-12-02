@@ -119,6 +119,13 @@ def main():
                         f.write(json.dumps({"ts": int(now), "id": pid, "what": pr.get("proposal"), "problem": pr.get("problem"),
                                             "evidence": pr.get("evidence"), "done": False}, ensure_ascii=False) + "\n")
 
+    # 12-02: the owner's decision on a proposal (hq/proposal_decisions.json {id: {"event": "rejected", "why": ...}}) closes it once
+    try: decided = json.loads((root / "hq" / "proposal_decisions.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError): decided = {}
+    for pid, dcs in decided.items():
+        if pid in state and state[pid].get("event") in ("open_tool", "to_hq"):
+            emit(pid, str(dcs.get("event") or "rejected"), why=str(dcs.get("why") or "")[:200])
+
     # 2. judge what is open
     for pid, s in list(state.items()):
         ev, age = s.get("event"), now - s.get("made", now)
