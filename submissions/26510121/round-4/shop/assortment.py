@@ -26,6 +26,12 @@ FAMILIES = (
 OWN_REPLENISH_LOOKBACK = 8 * 3600
 MIN_RESTOCK_SHELF_SECONDS = 6 * 3600
 FAST_MOVER_SALES = 8             # market-wide settlements in the demand window that make a SKU a fast mover
+# The shop bought 2.4x what it sold on 12/1-12/2: one-offs nobody buys (0-7 market sales a day) and 24 h food it had
+# never sold. A new SKU now needs real market velocity, short-lived food needs our own sales, and stock has a ceiling.
+NEW_SKU_MIN_SALES = 2            # rival settlements of the SKU in the last hour (about 48 a day) before we try it
+SHORT_SHELF_HOURS = 48           # food that lives less than this is only restocked after we sold it ourselves
+STOCK_SOFT_CAP = 24              # above this many units on hand, only replenish what we sold in the last 8 h
+STOCK_HARD_CAP = 40              # at or above this, buy nothing until stock sells down
 LIST_FLOOR_BPS = 7_000           # a lot is worth buying if it pays when sold at 0.70 of list
 LIST_CAP_BPS = 7_800             # and never if it needs more than 0.78 of list
 
@@ -114,6 +120,10 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
     own_stock = own.get("stock", {})
     if not isinstance(own_stock, dict):
         return []
+    held_total = sum(value for value in own_stock.values() if type(value) is int and value > 0)
+    if held_total >= STOCK_HARD_CAP:
+        return []
+    shelf_hours = {row.get("sku"): row.get("shelf_hours") for row in catalog if isinstance(row, dict)}
     ledger = recent_trade_history(ledger, own_shop, now)
     own_aliases = {own_shop, str(own.get("url") or "").rstrip("/")}
     sold_recently = {
@@ -152,6 +162,12 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
         else:
             target = 1
         held = own_stock.get(sku, 0)
+        if sku not in sold_recently:
+            hours = shelf_hours.get(sku)
+            if (held_total >= STOCK_SOFT_CAP
+                    or type(hours) in (int, float) and hours < SHORT_SHELF_HOURS
+                    or len(events) < NEW_SKU_MIN_SALES and not private[sku]):
+                continue                 # a customer who asked us directly still counts, if the item keeps
         if (type(held) is not int or held >= 3
                 or (sellers < 2 or len(events) < 3) and not (private[sku] or public[sku] or requests)):
             continue

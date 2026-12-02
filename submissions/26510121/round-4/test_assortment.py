@@ -22,6 +22,26 @@ class AssortmentTests(unittest.TestCase):
         self.assertEqual(choice["direct_requests"], 1)
         self.assertEqual(assortment_plan(**dict(params, now=7200), inquiries=[signal]), [])
 
+    def test_new_skus_need_velocity_and_shelf_life_and_stock_has_a_ceiling(self):
+        skus = {"G00000011": ("계란 20구", 96), "G00000012": ("손질 가자미", 24), "G00000013": ("두유 190ml", 96)}
+        catalog = [{"sku": sku, "name": name, "kind": "food", "list_price": 9000, "shelf_hours": hours}
+                   for sku, (name, hours) in skus.items()]
+        shops = [{"name": n, "url": f"https://{n}.invalid", "stock": {}} for n in ("own", "east", "west")]
+        sales = {"G00000011": 4, "G00000012": 4, "G00000013": 1}      # last-hour rival sales
+        ledger = [{"seq": 100 * index + i, "ts": 990, "round": 4, "kind": "settle",
+                   "data": {"sku": sku, "shop": ("east", "west")[i % 2], "grade": "B", "amount": 6500}}
+                  for index, (sku, count) in enumerate(sales.items(), 1) for i in range(max(3, count))
+                  if i < count or count >= 3]
+        args = dict(catalog=catalog, ledger=ledger, posts=[], own_shop="own", now=1000)
+        chosen = {row["sku"] for row in assortment_plan(shops=shops, **args)}
+        self.assertIn("G00000011", chosen)          # moves and keeps
+        self.assertNotIn("G00000012", chosen)       # 24 h food we never sold
+        self.assertNotIn("G00000013", chosen)       # one sale an hour is not enough for a new SKU
+        full = [dict(shops[0], stock={"G99999999": 24}), *shops[1:]]
+        self.assertEqual(assortment_plan(shops=full, **args), [])   # soft cap: nothing new
+        packed = [dict(shops[0], stock={"G99999999": 40}), *shops[1:]]
+        self.assertEqual(assortment_plan(shops=packed, **args), [])  # hard cap
+
     def test_surge_reorders_comparable_candidates_before_requesting_a_quote(self):
         skus = ("G00000001", "G00000002")
         catalog = [{"sku": sku, "name": name, "kind": "food", "list_price": 9000}
