@@ -82,7 +82,7 @@ class PromotionWatchTests(unittest.TestCase):
         self.assertEqual(priority, (eggs, rice))
         self.assertEqual(promote, (rice,))
         self.assertIn(rice, operator_text(12, focus=promote))
-        self.assertIn("첫 160자", operator_text(12, focus=promote))
+        self.assertIn("op=price_list", operator_text(12, focus=promote))   # 12/2: one verified price list per post
 
     def test_next_slot_retries_the_original_discount_until_publicly_confirmed(self):
         sku = "G3314c8d9"

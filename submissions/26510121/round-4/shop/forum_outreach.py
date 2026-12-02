@@ -12,7 +12,9 @@ from .presence import forum_request_status
 
 REQUEST_AGE = 30 * 60
 MENTION_AGE = 60 * 60
-BROADCAST_GAP = 30 * 60
+# 12/2: leaders post a root price list every 5-7 min (30-66 a shop in 6 h) and the market carries ~190 shop roots an
+# hour, so a post every 30 min with one item was off the page customers read within minutes. 6 min like them.
+BROADCAST_GAP = 6 * 60
 INELIGIBLE_REPLY_RECHECK = 5 * 60
 NEEDS = re.compile(r"찾았는데|없(?:어서|더라|네요)|찾고\s*있|필요(?:하|한데|합니)|구하고\s*(?:있|싶)|사고\s*싶|살\s*곳|구할\s*(?:곳|수)|재고.{0,9}(?:있|알려)|파는\s*곳")
 DECLINED = re.compile(r"안\s*샀|사지\s*않|안\s*사기로|구매를?\s*미뤘")
@@ -23,8 +25,24 @@ FORUM_ATTRIBUTION = FORUM_REFERENCE
 DISPLAY_PRICE = re.compile(r"(?<![\d,])([0-9][0-9,]*)\s*(?:credits|크레딧)(?![A-Za-z])", re.IGNORECASE)
 
 
+def list_pairs(content):
+    """[(sku, price)] for a price-list post: each SKU with the first displayed price after it, before the next SKU."""
+    marks = [(m.start(), m.group(0)) for m in SKU_PATTERN.finditer(content)]
+    pairs = []
+    for index, (start, sku) in enumerate(marks):
+        end = marks[index + 1][0] if index + 1 < len(marks) else len(content)
+        price = DISPLAY_PRICE.search(content, start + len(sku), end)
+        pairs.append((sku, int(price.group(1).replace(",", "")) if price else None))
+    return pairs
+
+
 def new_notice_offer(store, content, now):
-    """Require one current verified price on a generic public notice."""
+    """Require current verified prices on a generic public notice: one SKU and price in the opening, or a price
+    list where every SKU carries a price that public_offer returned in the last 2 minutes."""
+    pairs = list_pairs(content)
+    if len({sku.casefold() for sku, _ in pairs}) >= 2:
+        return all(price is not None and store.memory("4", f"public_offer:{sku.casefold()}:{price}", now, 120, limit=1)
+                   for sku, price in pairs)
     opening = content[:160]
     skus = {sku.casefold() for sku in SKU_PATTERN.findall(opening)}
     prices = {amount.replace(",", "") for amount in DISPLAY_PRICE.findall(opening)}

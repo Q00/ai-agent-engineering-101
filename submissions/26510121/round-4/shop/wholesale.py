@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import re
 import sqlite3
 import time
 
@@ -9,7 +10,7 @@ import httpx
 
 from .assortment import assortment_plan, fill_open_window
 from .competition import RETAIL_SNAPSHOT_SECONDS, current_retail_prices
-from .direct_checkout import sellable_prices
+from .direct_checkout import LOYAL_BPS, sellable_prices
 from .negotiation_bridge import local_direct_market, prepare_store
 from .opportunity import recent_unfilled_requests
 from .policy import Market
@@ -135,6 +136,39 @@ class WholesaleMarket:
                           now, now, {"grade": unit["grade"]})
         return offer
 
+    def price_list(self, args, store, *, limit=8):
+        """A ready-to-post root notice listing up to 8 in-stock items, each at the price public_offer returns now
+        (which records it, so forum_ops accepts the list). Requested SKUs first, then the rest of the shelf."""
+        wanted = [sku for sku in args.get("skus") or () if isinstance(sku, str) and sku.isalnum()]
+        inventory = self.inventory()
+        held = []
+        for row in inventory.get("units", []) if isinstance(inventory, dict) else ():
+            if isinstance(row, dict) and isinstance(row.get("sku"), str) and row["sku"] not in held:
+                held.append(row["sku"])
+        order = [sku for sku in dict.fromkeys([*wanted, *held]) if sku in held]
+        items = []
+        for sku in order:
+            if len(items) >= limit:
+                break
+            offer = self.public_offer({"sku": sku}, store)
+            if offer.get("action") == "quote_available":
+                items.append(offer)
+        if len(items) < 2:
+            return {"action": "too_few_items", "items": len(items)}
+        now = int(time.time())
+        parts = []
+        for offer in items:
+            name = re.sub(r"\[[^\]]*\]|\([^)]*\)", " ", offer["name"])
+            name = " ".join(re.sub(r"[/|]", " ", name).split()[:4])
+            left = offer.get("expires_at")
+            hours = (left - now) / 3600 if type(left) in (int, float) else None
+            due = f" {hours:.0f}시간 남음" if hours is not None and hours < 48 else ""
+            parts.append(f"{name} {offer['sku']} {offer['grade']}등급{due} {offer['price']:,} credits")
+        text = (f"[{self.kit.name}] 지금 재고: " + " · ".join(parts)
+                + f". 상품명으로 {self.kit.name}에 물어보시면 첫 답에 결제서를 드립니다(가격은 조회 시점)."
+                + f" 다시 오시면 {LOYAL_BPS // 100}% 더 깎아 드립니다.")
+        return {"action": "ready", "text": text[:2000], "items": len(items)}
+
     def confirm(self, store, operation, confirmation):
         response = self.request("/api/supply", payload=confirmation, authenticated=True, timeout=20)
         body = response.get("body")
@@ -210,6 +244,8 @@ def run(args, kit):
             return market.plan(prepare_store())
         if operation == "public_offer":
             return market.public_offer(args, prepare_store())
+        if operation == "price_list":
+            return market.price_list(args, prepare_store())
         if operation == "quote":
             return market.quote(args.get("sku"), args.get("qty"))
         if operation == "pay":

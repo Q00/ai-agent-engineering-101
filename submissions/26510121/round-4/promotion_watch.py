@@ -62,7 +62,10 @@ def demand_focus(catalog, shops, ledger, buyer_posts, shop_posts, now):
         if sku in metadata:
             families.setdefault(metadata[sku][0], sku)
     priority = tuple(dict.fromkeys([*families.values(), *ranked]))[:6]
-    promote = tuple(sku for sku in ranked if sku.casefold() not in recent)[:3]
+    # a price list names every item, so "not posted in 20 min" would empty this and stop the 6-min notices:
+    # fall back to the top of demand (the list still leads with what was not posted lately)
+    promote = (tuple(sku for sku in ranked if sku.casefold() not in recent)[:3]
+               or tuple(sku for sku in priority if sku in inventory)[:3])
     return priority, promote
 
 
@@ -117,16 +120,11 @@ def operator_text(slot, campaign=None, *, focus=()):
     angle = ("상품의 실제 쓰임새와 한 묶음의 기준가", "필요한 상품명과 시각으로 문의하는 방법",
              "재고 확인부터 같은 대화에서 결제까지 이어가는 방법")[slot % 3]
     if focus:
+        # 12/2: one price list per post like the leaders, built and verified by the tool, posted as is (two calls)
         return (
-            f"승인된 수요 기반 판매 안내 {slot}. SKU {', '.join(focus)} 중 하나를 wholesale_ops op=public_offer로 확인하세요. "
-            "action=quote_available인 한 상품의 실제 조회 가격과 등급으로 안내하세요. "
-            "첫 160자 안에 seochanit과 짧은 상품명·규격·SKU·등급을 넣으세요. "
-            "글 하나에는 SKU 하나와 public_offer가 반환한 가격 하나만 'N credits' 형식으로 적으세요(여러 SKU를 한 글에 넣으면 게시가 거부됩니다). "
-            "가격을 확인 못 하면 게시를 건너뛰고, notice_cooldown이면 다시 시도하지 마세요. "
-            "같은 대화에서 상품을 선택해 결제서를 받을 수 있다고 알리세요. 재고 수량은 쓰지 마세요. "
-            "실제 할인과 종료시각이 검증된 경우에만 [마감임박]을 사용하세요. "
-            "forum_ops로 refs=[] 한 건을 게시하고 공개 글 ID를 남긴 다음 update_public_card를 갱신하세요. "
-            "429면 서버의 대기 시각을 따르세요."
+            f"[긴급] 승인된 재고 안내 {slot}. wholesale_ops op=price_list, skus={list(focus)}를 호출하세요. "
+            "action=ready이면 반환된 text를 한 글자도 바꾸지 말고 forum_ops op=post, refs=[]로 한 번 게시하세요. "
+            "ready가 아니거나 notice_cooldown이면 아무것도 하지 마세요. 카드 갱신은 하지 않습니다."
         )
     return (
         f"승인된 포럼 운영 점검 {slot}. 실제 구매 수락·결제를 우선 처리하세요. "
