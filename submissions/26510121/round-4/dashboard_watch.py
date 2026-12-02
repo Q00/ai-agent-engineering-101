@@ -1040,6 +1040,34 @@ MARKET_MODEL_GAP = 300
 MARKET_PRICE_WINDOW = 6 * 3600
 
 
+def shop_prices(now):
+    """{sku: {shop: median price}} at other shops over the last 6 h (any grade)."""
+    db = store()
+    mine = market_store.own_urls(db)
+    names = market_store.shop_names(db)
+    seen = collections.defaultdict(lambda: collections.defaultdict(list))
+    for (raw,) in db.execute("select data from events where kind='settle' and ts>=?", (now - MARKET_PRICE_WINDOW,)):
+        d = json.loads(raw)
+        if d.get("shop") in mine or not isinstance(d.get("sku"), str) or type(d.get("amount")) is not int:
+            continue
+        seen[d["sku"]][names.get(market_store.norm(d.get("shop")), d.get("shop"))].append(d["amount"])
+    return {sku: {shop: sorted(v)[len(v) // 2] for shop, v in shops.items()} for sku, shops in seen.items()}
+
+
+def customer_signals(data):
+    """{buyer: {"cats": {category: {"shop", "price", "sku", "p"}}, "sensitive", "ratio", "needs"}} for the sale path:
+    where each household buys each kind of goods and at what price (household model), and its profile."""
+    out = {}
+    for row in (data.get("market_model") or {}).get("by_buyer_rows") or []:
+        entry = out.setdefault(row["buyer"], {"cats": {}})
+        entry["cats"][row["category"]] = {k: row.get(k) for k in ("shop", "price", "sku", "p")}
+    for profile in (data.get("customers") or {}).get("profiles") or []:
+        entry = out.setdefault(profile["name"], {"cats": {}})
+        entry.update(sensitive="가격 민감" in str(profile.get("segment") or ""), ratio=profile.get("price_ratio"),
+                     needs=list(profile.get("needs") or [])[:5])
+    return out
+
+
 def market_prices(now):
     """{sku: {grade: {"median", "n"}}} from other shops' settlements in the last 6 h."""
     db = store()
@@ -1133,6 +1161,7 @@ def market_model(state, catalog, now):
         "due": dict(list(homes["due"].items())[:12]),
         "due_lift": lift,
         "people": homes["people"][:40],
+        "by_buyer_rows": [{k: p[k] for k in ("buyer", "category", "shop", "price", "sku", "p")} for p in homes["people"]],
         "households": len({p["buyer"] for p in homes["people"]}),
         "gap_h": homes["gap_h"],
         "accuracy": {"mae": round(model_mae, 3) if model_mae is not None else None,
@@ -1368,10 +1397,15 @@ def close_loop(state, data, now):
                "sku_demand": (data.get("market_model") or {}).get("sku_demand") or {},
                # same-grade median prices at other shops (6 h), read by the sale price (shop/direct_checkout.py)
                "market_prices": market_prices(now),
+               # where each household buys and at what price, and its profile: the sale path prices a known
+               # customer just under the shop it would otherwise buy from (shop/negotiation_bridge.personal_cap)
+               "shop_prices": shop_prices(now),
+               "customers": customer_signals(data),
                "due_lift": (data.get("market_model") or {}).get("due_lift") or {}}
     atomic_json(SIGNALS, signals)
     data["signals"] = {k: v for k, v in signals.items()
-                       if k not in ("needs", "demand_lift", "sku_demand", "market_prices")} | {
+                       if k not in ("needs", "demand_lift", "sku_demand", "market_prices", "shop_prices",
+                                    "customers")} | {
         "needs": {k: v["weight"] for k, v in sorted(needs.items(), key=lambda kv: -kv[1]["weight"])}}
 
     # 5. alerts for the mini app (the page shows them as toasts and, if allowed, desktop notifications)

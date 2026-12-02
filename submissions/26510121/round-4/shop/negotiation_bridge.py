@@ -881,10 +881,16 @@ def _local_stock_a2a(request, sign):
     goodwill = goodwill or reviewed
     # A first-time customer sent by a neighbour or a forum post gets the same 3% as a regular: word of mouth pays.
     referred = not loyal and isinstance(text, str) and bool(REFERRAL.search(text))
-    proposal = local_direct_offer(dict(packet, sku=sku, grade=grade, budget=budget, forum_thread=forum_thread,
-                                       loyal=(loyal or referred) and not goodwill, goodwill=goodwill,
-                                       min_expires_at=conditions.get("min_expires_at"),
-                                       grades=conditions.get("grades")))
+    offer_args = dict(packet, sku=sku, grade=grade, budget=budget, forum_thread=forum_thread,
+                      loyal=(loyal or referred) and not goodwill, goodwill=goodwill,
+                      min_expires_at=conditions.get("min_expires_at"), grades=conditions.get("grades"))
+    cap, rival = personal_cap(customer, sku, request["shop"])
+    proposal = {}
+    if cap is not None and (budget is None or cap < budget):
+        # a known household: price it just under the shop it would otherwise buy from, if that still pays
+        proposal = local_direct_offer(dict(offer_args, budget=cap))
+    if not proposal.get("data"):
+        proposal, rival = local_direct_offer(offer_args), None
     if not proposal.get("data") and conditions:
         record_unfilled_request(prepare_store(), epoch="4", session=session, sku=sku, units=1,
                                 total_budget=UNKNOWN_BUDGET, need_by=request["now"] + 3 * 3600, now=request["now"])
@@ -918,6 +924,8 @@ def _local_stock_a2a(request, sign):
         return dict(result, reply=note + result["reply"]) if note else result
     one_shot = _quote_with_checkout(packet, request, offer, sign)
     result = one_shot or proposal
+    if rival and offer and offer["price"] < rival and isinstance(result.get("reply"), str):
+        result = dict(result, reply=result["reply"] + f" 평소 이용하시는 가게보다 {rival - offer['price']:,} credits 저렴합니다.")
     if reviewed and isinstance(result.get("reply"), str) and (result.get("data") or {}).get("checkout_jwt"):
         result = dict(result, reply=result["reply"].replace("지난번에 불편을 드려 죄송합니다. 이번에는 5% 더 할인해 드렸습니다.",
                                                             "포럼에 후기를 남겨 주셔서 감사합니다. 약속드린 5% 할인을 적용했습니다."))
@@ -931,7 +939,8 @@ def _local_stock_a2a(request, sign):
     if note and isinstance(result.get("reply"), str):
         result = dict(result, reply=note + result["reply"])
     if isinstance(result.get("reply"), str) and isinstance(units, list) and isinstance(match_text, str):
-        extra = companion_note(packet, match_text, units, sku, request["now"], customer, said=result["reply"])
+        extra = companion_note(packet, match_text, units, sku, request["now"], customer, said=result["reply"],
+                               needs=live.customer(customer).get("needs") or ())
         if extra:
             result = dict(result, reply=result["reply"] + " " + extra)
     return result
@@ -966,6 +975,41 @@ def with_synonyms(text):
     return text
 
 
+_CATEGORY_CACHE = {}
+
+
+def _category_of_sku(sku):
+    if not _CATEGORY_CACHE:
+        try:
+            rows = json.loads((Path(".runtime") / "catalog-live.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        from .demand import category_of
+        _CATEGORY_CACHE.update((row["sku"], category_of(row)) for row in rows
+                               if isinstance(row, dict) and isinstance(row.get("sku"), str))
+    return _CATEGORY_CACHE.get(sku)
+
+
+PERSONAL_UNDERCUT_BPS = 200            # under the shop this household would otherwise buy from
+SENSITIVE_UNDERCUT_BPS = 400           # ... for a price-sensitive household
+
+
+def personal_cap(customer, sku, own_shop):
+    """(price cap, rival price) for a known household: a little under what the shop it buys this kind of goods from
+    charges for this SKU now (or, failing that, what it paid for this SKU), else (None, None). 12/2."""
+    info = live.customer(customer)
+    entry = (info.get("cats") or {}).get(_category_of_sku(sku)) or {}
+    rival = None
+    if entry.get("shop") and entry["shop"] != own_shop:
+        rival = live.shop_price(sku, entry["shop"])
+    if rival is None and entry.get("sku") == sku and type(entry.get("price")) is int:
+        rival = entry["price"]
+    if not rival:
+        return None, None
+    bps = SENSITIVE_UNDERCUT_BPS if info.get("sensitive") else PERSONAL_UNDERCUT_BPS
+    return rival - max(50, rival * bps // 10_000), rival
+
+
 def _catalog_sku_for(word):
     """The catalog SKU a missing product word most likely means: the best-selling one whose name holds it."""
     try:
@@ -987,7 +1031,7 @@ def topic(word):
 DISHES = ("비빔밥",)            # a meal the customer is cooking, not a product to stock
 
 
-def companion_note(packet, text, units, chosen, now, customer, said=""):
+def companion_note(packet, text, units, chosen, now, customer, said="", needs=()):
     """The other products the same message asked for: price what we hold, promise what we do not (and record the
     promise, so restock buys it and the customer hears first). 12/2: 김동규 asked for 상추·취나물·계란 and heard only
     about 취나물."""
@@ -1012,6 +1056,12 @@ def companion_note(packet, text, units, chosen, now, customer, said=""):
             if sku:
                 live.remember_preorder(sku, now)
                 remember_promise(customer, sku, now)
+    # one thing this household has been needing that we hold, if not already in the answer (customer profile)
+    wanted = [sku for sku in stocked_matches(" ".join(str(n) for n in needs), units)
+              if sku != chosen and sku not in said and sku not in held]
+    need_line = price_lines(packet, units, wanted, now, limit=1)
+    if need_line:
+        parts.append(f"요즘 찾으시던 상품도 있습니다: {need_line[0]}.")
     return " ".join(parts)
 
 
@@ -1416,10 +1466,15 @@ def _quote_with_checkout(packet, request, offer, sign):
                   else " C등급은 소비기한이 짧게 남은 상품이라는 뜻이고, 그만큼 값을 낮췄습니다.")
     step = json.dumps({"agent": request["shop"]}, ensure_ascii=False, separators=(",", ":"))
     certificate = certificate_note(decision["checkout_jwt"])
+    # what the village worries about most shapes the closing lines (live concerns: suspicion, confusion, ...)
+    worry = max(live.concerns().items(), key=lambda kv: kv[1], default=(None, 0))[0]
+    trust = (" 결제는 시장이 직접 처리하며, 첨부된 시장 인증서로 입고 시각과 등급을 확인하실 수 있습니다."
+             if worry == "suspicion" else "")
+    how = (f"결제하시려면 buy에 {step}만 넣으세요. " if worry == "confusion"
+           else f"buy에 {step}만 넣으시면 됩니다(결제서를 옮겨 적으면 글자가 바뀌어 서명 확인에 실패합니다). ")
     reply = (f"{offer['name']} ({offer['sku']}) {offer['grade']}등급 {offer['price']:,} credits입니다.{expiry_note}"
-             f"{saving}{loyal}{certificate} 바로 결제되는 결제서를 첨부했습니다. "
-             f"buy에 {step}만 넣으시면 됩니다(결제서를 옮겨 적으면 글자가 바뀌어 서명 확인에 실패합니다). "
-             "다른 상품도 같은 대화에서 말씀해 주세요.")
+             f"{saving}{loyal}{certificate}{trust} 바로 결제되는 결제서를 첨부했습니다. "
+             f"{how}다른 상품도 같은 대화에서 말씀해 주세요.")
     token = decision["checkout_jwt"]
     live.record_decision({
         "ts": data["now"], "kind": "checkout", "session": data["session"], "customer": request["args"].get("claimed_from"),

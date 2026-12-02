@@ -18,6 +18,7 @@ from rank_watch import RUNTIME, get
 from objective_watch import worker_lock
 from shop import live
 from shop.assortment import FAST_MOVER_SALES, market_demand, promise_allowed
+from shop.demand import category_of
 from shop.campaign import FORUM_GAP, campaign_terms
 from shop.forum_outreach import (
     BROADCAST_GAP, INELIGIBLE_REPLY_RECHECK, MENTION_AGE, discovery_metrics,
@@ -51,10 +52,13 @@ def demand_focus(catalog, shops, ledger, buyer_posts, shop_posts, now):
     # demand model v2: asks nobody served (6 h worth) and the market's recency-weighted pace join the ranking
     model = live.sku_demand()
 
+    due = live.due_lift()                       # households due to buy a category in 2 h vs usual (model v2)
+    category = {row.get("sku"): category_of(row) for row in catalog if isinstance(row, dict)}
+
     def weight(sku):
         row = model.get(sku) if isinstance(model.get(sku), dict) else {}
-        return (4 * wanted.get(sku, 0) + 2 * max(len(sales.get(sku, ())), row.get("sales_h") or 0)
-                + 3 * 6 * (row.get("unmet_h") or 0))
+        return ((4 * wanted.get(sku, 0) + 2 * max(len(sales.get(sku, ())), row.get("sales_h") or 0)
+                 + 3 * 6 * (row.get("unmet_h") or 0)) * due.get(category.get(sku), 1.0))
     ranked = sorted(inventory, key=lambda sku: (-weight(sku), sku))
     # Take the highest-demand SKU from each household use first, then fill unused slots.
     families = {}

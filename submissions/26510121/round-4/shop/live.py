@@ -150,6 +150,24 @@ def market_price(sku, grade):
     return row["median"] if isinstance(row, dict) and type(row.get("median")) is int and row.get("n", 0) >= 3 else None
 
 
+def customer(name):
+    """What we know of a household: where it buys each category and at what price, price sensitivity, needs."""
+    found = (signals().get("customers") or {}).get(name) if isinstance(name, str) else None
+    return found if isinstance(found, dict) else {}
+
+
+def shop_price(sku, shop):
+    """Median price of the SKU at that shop over the last 6 h, or None."""
+    found = ((signals().get("shop_prices") or {}).get(sku) or {}).get(shop)
+    return found if type(found) is int and found > 0 else None
+
+
+def concerns():
+    """{concern: count} the village voiced about shops lately (suspicion, confusion, grade, price)."""
+    found = signals().get("concerns")
+    return found if isinstance(found, dict) else {}
+
+
 def own_sold():
     """{sku: our settlements in the last 24 h}, whatever URL the shop had when it sold them."""
     found = signals().get("own_sold")

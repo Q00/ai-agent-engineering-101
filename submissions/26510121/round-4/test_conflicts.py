@@ -127,3 +127,22 @@ class WrongProductGuardTests(unittest.TestCase):
         self.assertIn("G159be1f8", veg)                            # 취나물 is a vegetable like 시금치
         self.assertNotIn("Ge7c7a1f6", veg)                         # tissues are not
         self.assertNotIn("Ge7c7a1f6", nothing)
+
+
+class PersonalPriceTests(unittest.TestCase):
+    def cap(self, info, shop_price=None):
+        with patch.object(nb.live, "customer", return_value=info), \
+                patch.object(nb.live, "shop_price", return_value=shop_price), \
+                patch.object(nb, "_category_of_sku", return_value="식품>두부"):
+            return nb.personal_cap("이난임", "G5c96ee78", "seochanit")
+
+    def test_a_known_household_is_priced_under_its_usual_shop(self):
+        info = {"cats": {"식품>두부": {"shop": "lee-sungsoo", "price": 3200, "sku": "G5c96ee78"}}}
+        self.assertEqual(self.cap(info, shop_price=3000), (2940, 3000))               # 2% under that shop now
+        self.assertEqual(self.cap(dict(info, sensitive=True), shop_price=3000), (2880, 3000))   # 4% if sensitive
+        self.assertEqual(self.cap(info), (3136, 3200))                                # else what it paid for it
+
+    def test_unknown_households_and_our_own_shop_get_no_cap(self):
+        self.assertEqual(self.cap({}), (None, None))
+        mine = {"cats": {"식품>두부": {"shop": "seochanit", "price": None, "sku": "Gother"}}}
+        self.assertEqual(self.cap(mine, shop_price=3000), (None, None))
