@@ -134,6 +134,12 @@ class PurchasedTests(unittest.TestCase):
         with (self.root/'logs/react.jsonl').open('a') as stream:
             stream.write('{"action": "stock_cycle", {"action": "shop_purchase", "args": {}}\n')
         self.assertNotIn('purchase_reconciliation',self.result())
+        from strategy.purchased import last_stop
+        why=last_stop[str(self.root.resolve())]
+        self.assertIn('financial_names',why['check']); self.assertIsInstance(why['line'],int)
+        (self.root/'logs/react.jsonl').write_bytes(baseline)
+        self.assertIn('purchase_reconciliation',self.result())
+        self.assertNotIn(str(self.root.resolve()),last_stop)
 
     def test_wrong_role_and_unknown_cycle_still_require_reconciliation(self):
         baseline=(self.root/'logs/react.jsonl').read_bytes()

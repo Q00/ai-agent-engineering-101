@@ -1,5 +1,6 @@
 """Bounded, read-only operator projections. Never expose raw wallet/checkouts."""
 import json
+import shutil
 import re
 import time
 from pathlib import Path
@@ -170,6 +171,31 @@ def market_view(root, now, catalog, names):
             'decided_at': decided.get('at'), 'talk': talk}
 
 
+DISK_LOW = 20*1024**3     # the shared server disk filled on 2026-12-02 and cut log lines short
+STALL_SECONDS = 600       # refresh normally succeeds every 30-40 s
+
+
+def health_alerts(root, now, usage=None):
+    """Owner-facing warnings about the machine and a stalled refresh. Reads only; never blocks a trade."""
+    alerts = []
+    try:
+        disk = usage or shutil.disk_usage(root)
+        if disk.free < DISK_LOW:
+            alerts.append('조치 필요: 서버 디스크 여유 공간이 %.1fGB(%d%% 사용)뿐입니다. 가득 차면 기록이 깨져 가게가 멈춥니다. '
+                          '서버 관리자에게 알리거나 파일을 정리하세요.' % (disk.free/1024**3, round(100*disk.used/disk.total)))
+    except (OSError, ValueError, ZeroDivisionError, AttributeError): pass
+    state = read(root, '.local/observation-refresh.json', {}) or {}
+    at, ok = state.get('at'), state.get('last_success')
+    if state.get('status') == 'failed' and type(at) in (int, float) and now-at < 900 and (
+            type(ok) not in (int, float) or now-ok >= STALL_SECONDS):
+        text = '조치 필요: 관측 갱신이 '+('%d분째' % ((now-ok)//60) if type(ok) in (int, float) else '시작 이후 계속')+' 실패 중이라 매입·판매가 멈춰 있습니다.'
+        why = state.get('reconciliation_stop') if isinstance(state.get('reconciliation_stop'), dict) else {}
+        reason = why.get('error') or why.get('check') or state.get('detail')
+        if isinstance(reason, str) and reason: text += ' 사유: '+clean(reason)[:160]
+        alerts.append(text)
+    return alerts
+
+
 def snapshot(root, owner=None, now=None):
     from strategy.runtime import role_context, read_evidence
     from strategy.buy_plan import valid_plan, remaining_targets
@@ -184,6 +210,7 @@ def snapshot(root, owner=None, now=None):
         alerts.append('운영 정책 계산 확인 필요: '+type(error).__name__)
     observed = data.get('observed_at')
     if not fresh: alerts.append('관측이 없거나 오래됐습니다. 아래 재고·잔액은 마지막 저장 기록입니다.')
+    alerts.extend(health_alerts(root, now))
     units = []
     terms = context.get('calculated_terms', [])
     terms = {r['unit_id']: r for r in terms if isinstance(r, dict) and 'unit_id' in r} if isinstance(terms, list) else {}

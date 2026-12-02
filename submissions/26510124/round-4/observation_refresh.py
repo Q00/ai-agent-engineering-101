@@ -153,7 +153,13 @@ class ObservationRefresh:
                           else 'not_newer' if not after or after.get('observed_at', -1) <= previous
                           else 'observation_errors: '+'; '.join(str(e)[:160] for e in (after.get('errors') or [])[:4])
                           if after.get('errors') != [] else 'older_than_60s')
-                return self.failed('reader_did_not_confirm_fresh_observations', detail=detail)
+                extra = {'detail': detail}
+                try:   # Which accounting check stopped, when the reader itself was fine.
+                    from strategy.purchased import last_stop
+                    if after and after.get('errors') and last_stop.get(str(self.root.resolve())):
+                        extra['reconciliation_stop'] = last_stop[str(self.root.resolve())]
+                except Exception: pass
+                return self.failed('reader_did_not_confirm_fresh_observations', **extra)
             self.failures = 0
             self.last_success = self.clock()
             self.next_attempt = self.monotonic()+5
