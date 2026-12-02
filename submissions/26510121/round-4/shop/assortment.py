@@ -27,6 +27,10 @@ FAMILIES = (
 )
 OWN_REPLENISH_LOOKBACK = 8 * 3600
 MIN_RESTOCK_SHELF_SECONDS = 6 * 3600
+# Demand model v2 (shop/buyer_model.py): a SKU households keep failing to find anywhere (forum "없다네요" posts)
+UNMET_MIN_H = 0.1                # unmet asks per hour (2.4 a day) that make a SKU a candidate on their own
+UNMET_MIN_SALES = 3              # ...if it is a real seller somewhere (24 h market sales), not a name match only
+UNMET_CAPTURE = 0.2              # share of those unserved asks we expect to win when we hold the SKU
 FAST_MOVER_SALES = 4             # market-wide settlements in the last hour that make a SKU a fast mover
 # Stock is judged in days of cover (stock cost / our net sales per day), not units: leaders run 20-27 units across
 # 8-12 SKUs with a day or less of cover, or 50-160 units across 21-69 SKUs that turn just as fast. A unit ceiling
@@ -199,6 +203,10 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
     for request in open_product_requests(posts, catalog, now=now):
         public[request.sku].append(request)
     promised = live.preorders(now)                 # SKUs we publicly promised to stock next window
+    model = live.sku_demand()
+    due = live.due_lift()
+    unmet = {sku for sku, row in model.items() if isinstance(row, dict)
+             and (row.get("unmet_h") or 0) >= UNMET_MIN_H and (row.get("sales_24h") or 0) >= UNMET_MIN_SALES}
     private = defaultdict(list)
     for request in inquiries:
         if request.active and now < min(request.need_by, request.valid_until):
@@ -209,13 +217,18 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
                and 1 <= row["factor"] <= 10}
     candidates = []
     for sku in (by_sku.keys() | (private.keys() & metadata.keys()) | (public.keys() & metadata.keys())
-                | (promised.keys() & metadata.keys())):
+                | (promised.keys() & metadata.keys()) | (unmet & metadata.keys())):
         events = by_sku.get(sku, [])
         family, name, regular = metadata[sku]
         sellers = len({event.shop for event in events})
         requests = max(hints[sku], len(public[sku]))
-        # Units to hold = our expected sales of it over the next 12 h (market pace x our share), 1 to 3.
-        expected = len(events) * 12 * share + (1 if sku in sold_recently else 0)
+        # Units to hold = our expected sales of it over the next 12 h (market pace x our share), 1 to 3. The market
+        # pace is the larger of the last hour and model v2's recency-weighted day; asks nobody served add a share.
+        row_v2 = model.get(sku) if isinstance(model.get(sku), dict) else {}
+        unmet_h = row_v2.get("unmet_h") or 0
+        pace = max(len(events), row_v2.get("sales_h") or 0)
+        expected = pace * 12 * share + unmet_h * 12 * UNMET_CAPTURE + (1 if sku in sold_recently else 0)
+        strong = sku in unmet
         if len(events) >= FAST_MOVER_SALES or sku in sold_recently and (len(events) >= 4 or requests >= 2):
             target = 3 if expected >= 2 else 2
         else:
@@ -229,13 +242,13 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
         if sku not in sold_recently and sku not in promised:
             # What a quarter of the village is thinking of buying (생활용품 23% on 12/2) may pass the soft ceiling,
             # never the hard one: it is long-lived and it is demand we do not serve at all yet.
-            if (new_blocked or over_soft and not needed
+            if (new_blocked or over_soft and not (needed or strong)
                     or type(hours) in (int, float) and hours < SHORT_SHELF_HOURS
-                    or len(events) < NEW_SKU_MIN_SALES and not private[sku] and not needed):
+                    or len(events) < NEW_SKU_MIN_SALES and not private[sku] and not (needed or strong)):
                 continue                 # a customer who asked us directly still counts, if the item keeps
         if (type(held) is not int or held >= 3
                 or (sellers < 2 or len(events) < 3)
-                and not (private[sku] or public[sku] or requests or needed or sku in promised)):
+                and not (private[sku] or public[sku] or requests or needed or strong or sku in promised)):
             continue
         comparisons = {grade: values for grade, values in comparable_prices(ledger, shops, own_shop, now, sku).items()
                        if grade in ("A", "B")}
@@ -261,13 +274,15 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
         if usable >= target:
             continue
         peer = peer_units.get(sku, 0)
-        demand = max(1, len(events))
+        demand = max(1, len(events)) + unmet_h * 6       # + asks nobody served over 6 h
         factor = factors.get(sku, 1)
         # What the village is thinking of buying right now lifts a SKU in its category (at most doubling it).
         score = ((demand + 2 * requests) * (target - usable) / ((1 + peer / demand) * factor)
                  * (1 + min(1.0, village_need.get(sku, 0) * VILLAGE_NEED_GAIN))
                  # the forecaster's view of this hour (time of day, weekday, weather, payday, market day)
-                 * min(2.0, max(0.5, lift.get(category_of(catalog_rows.get(sku)), 1.0))))
+                 * min(2.0, max(0.5, lift.get(category_of(catalog_rows.get(sku)), 1.0)))
+                 # households due to buy this category in the next 2 h vs usual (v2; empty until it beats naive)
+                 * due.get(category_of(catalog_rows.get(sku)), 1.0))
         candidates.append((score, {"sku": sku, "name": name, "family": family, "quantity": 1,
                                    "stock_target": target, "public_on_hand": held,
                                    "target_price": benchmark, "comparisons": comparisons,
@@ -275,7 +290,8 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
                                    "forum_requests": requests, "peer_units": peer, "priority": priority,
                                    "direct_requests": len(private[sku]), "request_price_ceiling": ceilings,
                                    "grade_prices": grade_prices, "request_grades": requested_grades,
-                                   "supply_surge": factor, "proven": sku in sold_recently}))
+                                   "supply_surge": factor, "proven": sku in sold_recently,
+                                   "unmet_h": unmet_h, "due_lift": due.get(category_of(catalog_rows.get(sku)))}))
     candidates.sort(key=lambda item: (-item[1]["priority"], -item[0], item[1]["sku"]))
     chosen, families = [], set()
     for _, row in candidates:

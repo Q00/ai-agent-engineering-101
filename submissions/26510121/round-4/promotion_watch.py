@@ -48,7 +48,14 @@ def demand_focus(catalog, shops, ledger, buyer_posts, shop_posts, now):
               and post.get("role") == "shop" and post.get("round") == 4
               and type(post.get("ts")) in (int, float) and 0 <= now - post["ts"] < ROTATION_GAP
               for sku in re.findall(r"\bG[0-9a-f]{8}\b", post.get("text") or "", re.IGNORECASE)}
-    ranked = sorted(inventory, key=lambda sku: (-(4 * wanted.get(sku, 0) + 2 * len(sales.get(sku, ()))), sku))
+    # demand model v2: asks nobody served (6 h worth) and the market's recency-weighted pace join the ranking
+    model = live.sku_demand()
+
+    def weight(sku):
+        row = model.get(sku) if isinstance(model.get(sku), dict) else {}
+        return (4 * wanted.get(sku, 0) + 2 * max(len(sales.get(sku, ())), row.get("sales_h") or 0)
+                + 3 * 6 * (row.get("unmet_h") or 0))
+    ranked = sorted(inventory, key=lambda sku: (-weight(sku), sku))
     # Take the highest-demand SKU from each household use first, then fill unused slots.
     families = {}
     for sku in ranked:
@@ -184,6 +191,14 @@ def choose_publication(catalog, buyers, posts, own, now, store, campaign, focus,
         seen = [row["body"]["thread"] for row in store.memory("4", "forum_reply_confirmed", now, MENTION_AGE)]
         seen.extend(row["body"]["thread"] for row in store.memory("4", "forum_offer_rejected", now, INELIGIBLE_REPLY_RECHECK))
     reply = select_forum_reply(buyers, posts, catalog, own["stock"], shop=name, now=now, seen=seen, movers=movers)
+    slot = now // FORUM_GAP
+    recent_root = any(post.get("round") == 4 and post.get("role") == "shop" and post.get("author") == name
+                      and post.get("thread") is None and type(post.get("ts")) in (int, float)
+                      and 0 <= now - post["ts"] < BROADCAST_GAP for post in posts)
+    # 12/2: 25 replies under customers' posts brought 0 contacts in 24 h. A reply to someone who did not address us
+    # no longer takes the slot from a due root post (the market's front page) on our top-demand stock.
+    if focus and not recent_root and not campaign and not (reply and reply.directed):
+        return "announcement", operator_text(slot, focus=focus)
     if reply:
         if reply.kind == "preorder":
             # Record the unmet demand and the promise: restock treats the SKU like a forum request, and the
