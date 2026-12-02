@@ -281,7 +281,9 @@ def check(cfg, t, ws, now):
             return None
         return sum(1 for o in rows if o.get("mem")) / len(rows) >= float(a.get("min", 0.95))
     if c == "window_quotes":                     # 12-02: after a new restock version, a window got args.min+ quotes (it had 9-12 of 16)
-        tf = _forge_mtime(cfg, "restock")
+        # any tool forged after the task counts (the agent changed restock through a patch tool, patch_window, and the
+        # task stayed open with 15 quotes a window)
+        tf = max((p_.stat().st_mtime for p_ in (cfg["dir"] / "tools").glob("*/forge.json") if p_.stat().st_mtime > t0), default=0)
         if tf <= t0:
             return None
         wins = {}
