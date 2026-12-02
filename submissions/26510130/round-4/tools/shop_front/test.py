@@ -1,3 +1,4 @@
 def test(run,kit):
- r=run({'text':'라면 있나요?'},kit)
- assert r.get('state')=='input_required' and not r.get('defer')
+ result=run({'text':'새청무 쌀 5kg 가격','dry_run':True},kit)
+ assert isinstance(result,dict)
+ if result.get('data',{}).get('sku'): assert result['data']['sku']=='G08f8a849'

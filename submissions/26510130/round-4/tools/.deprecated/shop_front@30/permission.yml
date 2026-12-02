@@ -1,0 +1,13 @@
+name: shop_front
+description: 재고와 시세를 확인하고 예약 결제서 및 구매자 총 이체액을 안내합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json, shop_front_reservations.json, shop_front.lock, buyers.json, shop_front_cache.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 30
+replaces: shop_front@29
