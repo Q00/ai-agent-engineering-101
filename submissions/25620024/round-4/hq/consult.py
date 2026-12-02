@@ -80,12 +80,26 @@ def ask_codex(text):
         return json.loads(out.read_text(encoding="utf-8"))
 
 
+def cap_gate(sent_ages, owner):
+    """-> (run, note). sent_ages: seconds since each sent diagnosis. Automatic: 12 in 24 h with 2 in the last 6 stops it.
+    12-03 (owner '내가 진단을 누르면 예외적으로 실행해'): the owner's press is counted but never stopped; at 12 a day it warns."""
+    day, six = sum(1 for x in sent_ages if x < 86400), sum(1 for x in sent_ages if x < 6 * 3600)
+    if owner: return True, (f"[consult] 사장님 버튼: 오늘 {day + 1}번째, 상한(12) 초과" if day >= 12 else "")
+    if day >= 12 and six >= 2: return False, "[consult] 12 diagnoses in 24 hours and 2 in the last 6 already: skipped"
+    return True, ""
+
+
+assert cap_gate([100] * 12, False)[0] is False and cap_gate([100] * 12, True) == (True, "[consult] 사장님 버튼: 오늘 13번째, 상한(12) 초과")
+assert cap_gate([100, 200], True) == (True, "") and cap_gate([100, 200], False) == (True, "")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", required=True)
     ap.add_argument("--app", default="http://127.0.0.1:8800")
     ap.add_argument("--reason", default="every 3 hours")
     ap.add_argument("--dry", action="store_true")
+    ap.add_argument("--owner", action="store_true", help="the owner pressed the button: caps warn, never stop (12-03)")
     ap.add_argument("--prompt-only", action="store_true", help="print the prompt and stop (no model call)")
     a = ap.parse_args()
     root = Path(a.dir)
@@ -96,8 +110,9 @@ def main():
     if not a.dry:                                         # cost rules: at most 12 diagnoses a day, none while the market stands still
         sent = [time.time() - c["ts"] for c in jl(root / "hq" / "consults.jsonl", 60) if c.get("sent")]
         # 11-27: a burst of 20 by 03:41 shut the diagnosis until 19:28, through a change of strategy. Two in six hours always pass.
-        if sum(1 for x in sent if x < 86400) >= 12 and sum(1 for x in sent if x < 6 * 3600) >= 2:
-            raise SystemExit("[consult] 12 diagnoses in 24 hours and 2 in the last 6 already: skipped")
+        ok, note = cap_gate(sent, a.owner)
+        if note: print(note)
+        if not ok: raise SystemExit(note)
         if (last.get("h1") or {}).get("market_sales") == 0 and (last.get("h1") or {}).get("sales") == 0:
             raise SystemExit("[consult] no sale on the whole market in the last hour: skipped")
     visits = [v for v in jl(root / "data" / "visits.jsonl", 400)
