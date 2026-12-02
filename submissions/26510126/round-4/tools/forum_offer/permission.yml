@@ -1,10 +1,10 @@
 name: forum_offer
-description: Post truthful Korean inventory offers at checkout price, or a correction. Args sku or correction.
+description: Post truthful Korean inventory offers at checkout price, or an explicitly supplied correction string. Args sku or correction.
 permission:
   network: [market.ourolabs.ai]
   identity: [shop]
   timeout: 60
 logic: logic.py
 test: test.py
-version: 3
-replaces: forum_offer@2
+version: 4
+replaces: forum_offer@3

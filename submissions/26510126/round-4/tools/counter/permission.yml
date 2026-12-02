@@ -1,5 +1,5 @@
 name: counter
-description: Automatically answer customer stock enquiries and issue honest checkout JWTs; defers complaints and asks confirmation for partial-name matches.
+description: Answer Korean customer enquiries with current matching inventory and issue checkout JWT for exact SKU or full product name; defer complaints.
 permission:
   network: [market.ourolabs.ai]
   identity: [shop]
@@ -8,5 +8,5 @@ permission:
   handles: [a2a]
 logic: logic.py
 test: test.py
-version: 5
-replaces: counter@4
+version: 6
+replaces: counter@5

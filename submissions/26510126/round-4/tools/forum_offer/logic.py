@@ -3,7 +3,8 @@ import httpx,time,datetime
 def run(args,kit):
  h={'authorization':'Bearer '+kit.token('shop')}
  if args.get('correction'):
-  text='정정합니다. 게시물 73734의 부추 5,000원 제안은 계산대의 유통기한 안전 기준 때문에 구매하실 수 없습니다. 혼란을 드려 죄송합니다. 해당 제안은 철회합니다.'
+  text=args['correction']
+  if not isinstance(text,str) or len(text)>1000: return {'error':'correction must be a string of at most 1000 characters'}
  else:
   r=httpx.get(kit.market+'/api/inventory',headers=h,timeout=20); r.raise_for_status(); now=time.time()
   units=[u for u in r.json().get('units',[]) if (not u.get('expires_at') or u['expires_at']>now+3700) and (not args.get('sku') or u['sku']==args['sku'])]
