@@ -26,7 +26,7 @@ def get(url):
         return json.load(r)
 
 
-INV_CAP = 150000   # 12-01 18:4x (diagnosis): 220,000 -> 150,000 so the shelf stops growing (148,221 then; rank fell 1 -> 3 as cash went into stock)
+INV_CAP = 100000   # 12-02 15:4x (diagnosis): 150,000 -> 100,000; under 150k the shelf's growth was taken off and the mixed-grade supply bought 167,303 in two hours
 
 
 def adj_ratio(bought, revenue, inv_now, inv_6h, cap=INV_CAP):
@@ -50,8 +50,8 @@ def metric_rows(root):
     except (OSError, ValueError): return []
 
 
-assert round(adj_ratio(346041, 354317, 135805, 90406), 2) == 0.85                  # 16:20: 1.08 plain, 0.85 less the shelf's growth
-assert round(adj_ratio(346041, 339000, 160000, 90406), 2) == 1.02                  # over 150,000: the plain ratio
+assert round(adj_ratio(346041, 354317, 95805, 50406), 2) == 0.85                   # under 100,000: the shelf's growth (45,399) is taken off
+assert round(adj_ratio(346041, 339000, 144347, 90406), 2) == 1.02                  # over 100,000 (15:37: 144,347): the plain ratio
 assert adj_ratio(346041, 339000, 135805, None) == 346041 / 339000                  # no snapshot six hours ago: the plain ratio
 
 
