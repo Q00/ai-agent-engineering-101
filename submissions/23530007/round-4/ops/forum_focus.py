@@ -299,6 +299,33 @@ def build(cfg, now=None):
                 arrive_text = str(fa.get("text") or "").replace("{items}", "·".join(short_.get(s_) or short_name(names.get(s_) or ps[s_].get("name") or "") for s_ in got))[:LIMIT]
     except Exception as e:  # noqa: BLE001
         print("forum arrive", e, flush=True)
+    # 12-02 19:20 owner ("부정적인 인식으로 남은 손님을 ... 포럼에 올려서 유도해줘"): a win-back sign for customers whose last
+    # feeling about us is bad (promises.json "sad"), naming the items they asked for that now have a fresh A/B unit. It
+    # takes the arrival sign's slot. It says "3% more off for those who were let down", so it goes out only while the
+    # handler really gives that to a "sad" customer (an offer with prm for a name in "sad" in the last 6 h, agent task #465).
+    try:
+        fw = P.get("forum_winback") or {}
+        if fw.get("approved"):
+            pj = S.read_json(cfg["dir"] / "state" / "promises.json", {}) or {}
+            sad = (pj.get("sad") or {}) if now - float(pj.get("built_at") or 0) < 1800 else {}
+            fresh_ = Counter(u.get("sku") for u in inv if str(u.get("grade") or "")[:1] in ("A", "B"))
+            live = False
+            for line in (cfg["dir"] / "state" / "offers.jsonl").read_text(encoding="utf-8", errors="replace").splitlines()[-3000:]:
+                if '"prm"' in line:
+                    try:
+                        o_ = json.loads(line)
+                    except ValueError:
+                        continue
+                    if o_.get("prm") and o_.get("who") in sad and (o_.get("t") or 0) > now - 6 * 3600:
+                        live = True
+                        break
+            want = Counter(v.get("sku") for v in sad.values() if v.get("sku") and not v.get("probe"))
+            got = [s_ for s_, _ in want.most_common() if fresh_[s_] > 0][:int(fw.get("max_items", 4))]
+            if live and len(got) >= int(fw.get("min_items", 2)):
+                short_ = (P.get("forum_leaders") or {}).get("short") or {}
+                arrive_text = str(fw.get("text") or "").replace("{items}", "·".join(short_.get(s_) or short_name(names.get(s_) or "") for s_ in got))[:LIMIT]
+    except Exception as e:  # noqa: BLE001
+        print("forum winback", e, flush=True)
     out = {"built_at": int(now), "in_town": len(town), "due_in_town": sum(1 for n in town if due.get(n)),
            "text": text, "ab_text": abtext, "ab_mix": mix, "core_draft": core_draft, "core_text": core_text,
            "member_text": member_text, "arrive_text": arrive_text,

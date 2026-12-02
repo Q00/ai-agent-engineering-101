@@ -194,7 +194,8 @@ def flow_targets(c, new, params, now=None):
 
     def promise_floor(s):
         n = int((prom.get(s) or {}).get("n") or 0)
-        return 0 if n <= 0 else 1 if n < 4 else 2
+        # 12-02 19:20 owner ("단계적으로 추가 매입"): 10+ waiting (eggs ~20 with the bad-feeling customers) hold 3
+        return 0 if n <= 0 else 1 if n < 4 else 2 if n < 10 else 3
 
     out = {}
     for s in new:

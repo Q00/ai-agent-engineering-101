@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 2165,
+  "version": 2166,
   "price": {
     "long_life": {
       "d14": 0.931,
@@ -4679,5 +4679,12 @@
     "max_items": 4,
     "text": "[yms979] 기다리게 해서 죄송합니다. 약속드린 {items} 들어왔어요(A·B급). 기다리신 분은 3% 더 깎아 드려요.",
     "why": "owner 12-02 12:10 '응 포럼 글 올리고' to this text ({items} = promised SKUs with a fresh unit on the shelf). ops/forum_focus.py posts it only while the handler really gives the 3% (an offer with prm in the last 6 h, agent task #457) and a promised item is on the shelf."
+  },
+  "forum_winback": {
+    "approved": false,
+    "max_items": 4,
+    "min_items": 2,
+    "text": "[yms979] 지난번 찾으시던 물건을 못 드려 죄송했어요. {items} 새로 들여왔어요(A·B급). 그때 아쉬우셨던 분은 3% 더 깎아 드려요.",
+    "why": "owner 12-02 19:20: win back customers whose last feeling about us is bad; text waits for the owner's yes (confirm before posting); goes out only once the handler gives those customers the 3% (task #465)"
   }
 }
