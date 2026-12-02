@@ -66,7 +66,9 @@ class StallTests(unittest.TestCase):
 class AlternationTests(unittest.TestCase):
     CATALOG = [{"sku": "G08f8a849", "name": "청산 햅쌀 5kg"}]
     OWN = {"name": "seochanit", "stock": {"G08f8a849": 1}}
-    BUYER = {"id": 12, "text": "쌀 5kg 구해요", "author": "손님", "role": "buyer", "round": 4, "ts": 990, "thread": None}
+    # a customer who quoted a rival price (replies go only to those or to customers who address us)
+    BUYER = {"id": 12, "text": "다른 가게 쌀 5kg 15,000크레딧이래요. 구해요", "author": "손님", "role": "buyer", "round": 4,
+             "ts": 990, "thread": None}
 
     def shop_post(self, ts, thread=None):
         return {"id": ts, "text": "x", "author": "seochanit", "role": "shop", "round": 4, "ts": ts, "thread": thread}

@@ -196,6 +196,12 @@ def choose_publication(catalog, buyers, posts, own, now, store, campaign, focus,
     # 12/2: 25 replies under customers' posts brought 0 contacts in 24 h. A reply to someone who did not address us
     # no longer takes the slot from a due root post (the market's front page) on our top-demand stock, but notices
     # and replies alternate: right after a notice of ours, a waiting customer request gets the next slot.
+    # 12/2 evening: 28 replies to customers who had not addressed us drew 0 conversations (16 bought elsewhere),
+    # while notices brought customers within minutes. Replies now go only to customers who addressed us or quoted
+    # a rival price we undercut; those still alternate with notices. Every other slot is a notice (6 min, like
+    # the leaders).
+    if reply and not (reply.directed or reply.competitor):
+        reply = None
     own = [post for post in posts if post.get("round") == 4 and post.get("role") == "shop"
            and post.get("author") == name and type(post.get("ts")) in (int, float)]
     last_was_root = bool(own) and max(own, key=lambda post: post["ts"]).get("thread") is None

@@ -23,7 +23,8 @@ class ForumOutreachTests(unittest.TestCase):
         buyer = post(12, "쌀 5kg 구해요. B등급 13,000 credits 이하")
         selected = select_forum_reply([buyer], [], CATALOG, OWN["stock"], shop="seochanit", now=1000)
         self.assertEqual((selected.thread, selected.sku, selected.grade, selected.budget), (12, SKU, "B", 13000))
-        choice = choose_publication(CATALOG, [buyer], [], OWN, 1000, None, (SKU, "competitive"), (SKU,))
+        addressed = dict(buyer, text="seochanit " + buyer["text"])        # replies go to those who address us
+        choice = choose_publication(CATALOG, [addressed], [], OWN, 1000, None, (SKU, "competitive"), (SKU,))
         self.assertEqual(choice[0], "reply:12")
         self.assertIn("thread=12, refs=[]", choice[1])
         self.assertNotIn(buyer["text"], choice[1])
@@ -75,7 +76,7 @@ class ForumOutreachTests(unittest.TestCase):
             endpoints = {"/api/restock": {"round": 4},
                          "/api/forum?role=shop&limit=100": [post(5, "쌀 안내", author="seochanit", role="shop", ts=680)],
                          "/api/catalog": CATALOG, "/api/shops": {"shops": [OWN]}, "/api/ledger?after=-500": [],
-                         "/api/forum?role=buyer&limit=100": [post(12, "쌀 5kg 구해요")]}
+                         "/api/forum?role=buyer&limit=100": [post(12, "seochanit 쌀 5kg 구해요")]}
             with patch("promotion_watch.RUNTIME", runtime), patch("promotion_watch.STATE", checkpoint), patch(
                 "promotion_watch.checkpoint", side_effect=lambda value: checkpoint.write_text(f'{{"last_signal":{value}}}')
             ), patch("sys.argv", ["promotion_watch.py", "--once"]), patch("promotion_watch.time.time", return_value=1000), patch(
