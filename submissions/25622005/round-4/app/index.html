@@ -229,6 +229,7 @@ textarea#t{flex:1;min-width:0;border:0;outline:0;resize:none;background:transpar
       <div class="kpi"><small>활성 도구 수</small><b id="k_tools">-</b></div>
     </div>
     <div class="sec">감독관 최근 점검 이력</div><div id="d_sup_hist"></div>
+    <div class="sec">분석가 (Analyst) 예상 매입 타겟 TOP 10</div><div id="d_forecast"></div>
     <div class="sec">단골 고객 TOP 10</div><div id="d_regulars"></div>
     <div class="sec">최근 고객 응대 (logs/talk.jsonl)</div><div id="d_talks"></div>
     <div class="sec">현재 가격표 미리보기 (prices.json)</div><div id="d_prices"></div>
@@ -424,6 +425,15 @@ async function loadDashboard() {
       `#${x.cycle} [${String(x.status || '').toUpperCase()}] ${x.iso || ''}`,
       `순위 ${x.rank ?? '-'} · 정산 ${x.settles_300 ?? 0}건 · 이슈 ${x.issues ?? 0}건 · 지시추가 ${x.directives_added ?? 0}건`
     ]));
+    const an = d.analyst;
+    if (an && Array.isArray(an.target_restock)) {
+      renderList($('d_forecast'), an.target_restock.slice(0, 10).map(x => [
+        `${x.name} (${x.sku}) · 필요 ${x.need_qty}개`,
+        `A·B ${x.ab_stock}개 / C ${x.c_stock}개 · 시장판매 ${x.market_sales_300} · 타겟히트 ${x.target_hits} · 경쟁 ${x.competitor_shops}곳 [${x.reason}]`
+      ]));
+    } else {
+      $('d_forecast').innerHTML = '<div class="none">분석가 리포트 대기 중 (analyst.py)</div>';
+    }
     $('k_inv').textContent = d.inventory_count ?? 0;
     $('k_prof').textContent = d.customer_profiles_count ?? 0;
     $('k_think').textContent = d.village_thinking_count ?? 0;

@@ -78,9 +78,19 @@ ensure_supervisor() {
   PYTHONUNBUFFERED=1 "$REPO/.venv/bin/python" "$HERE/supervisor.py" &
 }
 
+ensure_analyst() {
+  local pidfile="$HERE/app-data/analyst.pid"
+  if [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile" 2>/dev/null)" 2>/dev/null; then
+    return 0
+  fi
+  say "starting analyst.py (interval 600 s)"
+  PYTHONUNBUFFERED=1 "$REPO/.venv/bin/python" "$HERE/analyst.py" --interval 600 &
+}
+
 for i in $(seq 1 $RETRIES); do
   ensure_proxy
   ensure_supervisor
+  ensure_analyst
   ep="$(endpoint_args)"
   say "run $i: agent_kit run --name $MARKET_NAME $ep --app $APP_PORT --app-tunnel"
   # shellcheck disable=SC2086
