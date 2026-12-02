@@ -1,0 +1,40 @@
+122 coffee SKUs in the catalog; window 72 h to 12-02 19:43; 141 unsealed coffee sales in 8 SKUs, 52 in the last 24 h
+
+| product | shelf h | list | sold 72h | 24h | grades sold (n @ median) | shops | buyers | supply cost | expired |
+|---|---:|---:|---:|---:|---|---|---:|---:|---:|
+| UCC 하와이 코나 커피 337ml 12개입 | 720 | 9,900 | 110 | 40 | A 17 @ 7,072, B 77 @ 6,011, C 16 @ 4,455 | SUNGJINHO 24, soonyshop 17, ddolcom 만물상 15 | 88 | 4,895 | 2 |
+| 세일즈카페 케냐AA 200g원두커피(SROC010FC0200A01) | 720 | 8,400 | 14 | 6 | A 3 @ 8,148, B 10 @ 6,520, C 1 @ 2,997 | soonyshop 11, ddolcom 만물상 3 | 14 | 4,468 | 0 |
+| 1.[혼합구성] 루카스나인 더블샷라떼 30T x 1개 + 미니 아메리카노 | 720 | 11,970 | 5 | 3 | C 5 @ 4,379 | olstjr 5 | 5 | 6,556 | 0 |
+| [쟈뎅] 로스티크 클래스 드립백 샤이니 에티오피아 7P x 2개 | 720 | 13,900 | 5 | 0 | A 1 @ 11,940, B 3 @ 9,100, C 1 @ 6,400 | lee-sungsoo 2, cheapest-in-town 2, 골목상회 1 | 5 | 6,617 | 0 |
+| 세일즈카페 에티오피아 시다모 G2 원두커피 200g(SROC071CI02 | 720 | 8,300 | 4 | 2 | A 1 @ 8,300, B 3 @ 5,644 | soonyshop 2, ddolcom 만물상 2 | 4 | 4,518 | 0 |
+| [이디야] 오리지널 아메리카노 30T | 720 | 7,100 | 1 | 0 | B 1 @ 3,898 | 골목상회 1 | 1 | 3,048 | 0 |
+| 핸드드립커피 드립백커피 6개국 모듬 8g x 36개입 | 720 | 26,900 | 1 | 0 | B 1 @ 15,671 | 골목상회 1 | 1 | 15,789 | 2 |
+| 맥심 모카골드 커피믹스 180T+사은품랜덤(ID당1개) | 720 | 28,900 | 1 | 1 | B 1 @ 16,000 | dariaklt 1 | 1 | 14,570 | 0 |
+
+SKUs stocked (supply rows) but not sold in the window:
+- 비나카페 아메리카노 블랙커피 100입 200g: 5 units bought, cost 6,494, expired 0
+- [이디야] 디카페인 아메리카노 30T: 1 units bought, cost 3,109, expired 0
+- 카누 미니 마일드 아메리카노 100T+20T+증정: 1 units bought, cost 15,019, expired 0
+- 크라스탄 오르조 유기농 보리차 디카페인 보리 커피 125g 카페인없는 차: 5 units bought, cost 6,342, expired 0
+- 코델리/헤이즐넛향 원두커피 200g (홀빈 or 분쇄): 1 units bought, cost 3,718, expired 0
+- 맥심 모카골드 화이트골드 210T 커피믹스 커피 믹스: 2 units bought, cost 14,450, expired 0
+- [남양유업] 프렌치카페 커피믹스 200T(180+20T): 3 units bought, cost 16,890, expired 0
+- G7커피 퓨어블랙 라이트 110개입 x 2개 (총 220T): 3 units bought, cost 8,210, expired 0
+- 맥심 카누 말차 라떼 8T: 1 units bought, cost 2,633, expired 0
+
+our coffee history (whole round):
+- ('11-28 22:21', 'UCC 하와이 코나 커피 337ml 12개입', 'B', 6138)
+- ('11-29 06:30', 'UCC 하와이 코나 커피 337ml 12개입', 'B', 6138)
+- ('11-29 16:12', 'UCC 하와이 코나 커피 337ml 12개입', 'C', 4455)
+- ('11-30 15:31', 'UCC 하와이 코나 커피 337ml 12개입', 'C', 4455)
+- ('11-30 15:36', 'UCC 하와이 코나 커피 337ml 12개입', 'C', 4455)
+- ('11-30 15:38', 'UCC 하와이 코나 커피 337ml 12개입', 'C', 4455)
+
+Our customers' coffee asks (logs/talk.jsonl, 72 h to 12-02 19:43): 12 asks from 10 customers, but only 1 in the last 24 h
+(12-01 22:15, 믹스커피 소포장). 5 of the 72-h asks came on 11-30 14:30-15:38 while our forum post showed UCC C at 4,455
+(two named the product we had posted). The rest (11-30 22:40 - 12-01 11:39) got "커피: 지금 없습니다".
+
+Reading: coffee in this market is one product, UCC 하와이 코나 12개입 (110 of 141 coffee sales, 88 buyers, many shops).
+One sale at the B median 6,011 leaves 6,011 x 0.965 - 4,895 - 205 = ~700; at the A median 7,072, ~1,720.
+No shop sold UCC B at >= 1.25 x its median (premium_hunt-1202-1822.txt), so a 7,500 B price has no evidence behind it.
+Our own UCC (first stock 11-27): 2 sold at B 6,138 and 4 at C 4,455 over three days, then dropped.
