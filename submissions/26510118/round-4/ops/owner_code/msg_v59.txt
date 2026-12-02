@@ -1,0 +1,5 @@
+spec.md v5.9입니다(주인 결정 16:45, 0.1의 10). 입고 도구 v8을 다시 등록해 주세요. 이번에는 등록용 시험을 짧게 줄였습니다.
+1) data/owner_code의 shop_supply.logic.py(9,572자, 지문 4140ceb6)를 owner_code로 next offset까지 이어 읽고, shop_supply.test.py(1,191자, 지문 534e3aea)·shop_supply.permission.yml과 함께 한 글자도 바꾸지 말고 shop_supply로 forge_tool 해 주세요. 코드는 16:12에 읽으신 것과 같고 시험만 짧아졌습니다.
+2) 등록·시험이 통과하면 shop_policy change로 stock_cost_cap만 8000000으로 올려 주세요. reason: "spec v5.9: shop_supply v8 등록, 상한 800만".
+3) 등록이 또 실패하면 다시 시도하지 말고 상한 700만을 그대로 둔 채 알려 주세요.
+끝나면 shop_supply logic 지문 앞 8자리와 stock_cost_cap을 한 줄로 알려 주세요.
