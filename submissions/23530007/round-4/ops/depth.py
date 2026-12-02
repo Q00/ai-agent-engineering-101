@@ -358,6 +358,31 @@ def flow_targets(c, new, params, now=None):
     return out
 
 
+def write_draw_order(cfg, c, targets_, skip=()):
+    """state/draw_order.json: the order restock should draw in, and how many of each it may still buy (12-02, agent task
+    #450). Appliances and furniture first (one quote each, the profit), then food and small goods by the MARKET's sales
+    in 24 h, best seller first. 12-02 11:24: with one quote per SKU in shelf-ratio order the window ended ("rest: time")
+    before 새청무 and 둥굴레차 were reached; the market's four best sellers got 3 of 11 quotes."""
+    now = time.time()
+    inv = ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
+    held = Counter(u.get("sku") for u in inv)
+    md = Counter(c.sku(d) for ts, w, d in c.settles if ts >= now - 86400 and c.sku(d))
+    rows = []
+    for s, t in (targets_ or {}).items():
+        need = int(t) - held[s]
+        if need <= 0 or s in set(skip):
+            continue
+        lp = (c.cat.get(s) or (None,) * 5)[2] or 0
+        rows.append((0 if lp >= 30000 else 1, -md[s], s, need))
+    rows.sort()
+    out = {"built_at": int(now), "order": [{"sku": s, "need": n, "mkt24": -m, "name": str(c.name(s))[:24]} for g, m, s, n in rows]}
+    q = cfg["dir"] / "state" / "draw_order.json"
+    tmp = q.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(out, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp.replace(q)
+    return out
+
+
 def ramp_scale(cfg, params, now=None):
     """User 11-27 13:45: "사람들이 많이 오잖아. 조금씩 매입하는 양을 늘리고 A,B 비율을 최대로". Once an hour the flow
     rate multiplier (depth.flow.scale, 0.8-1.6) moves one step of 0.1:
@@ -581,6 +606,11 @@ def update(cfg, ctx=None, dry=False):
         nb_new = [x for x in nb_new if x not in keep_orders]        # an ordered item is never held back as slow
     # 11-28 14:00: a big-ticket line moves on any change (the owner cut the fridge to 3 at 12:50, the stored target stayed
     # 5 because the change was under 3 units, and restock kept buying 400k fridges)
+    if not dry:
+        try:
+            write_draw_order(cfg, c, new, set(nb_new) | set(owner_nb))
+        except Exception as e:  # noqa: BLE001
+            print("depth draw_order", e)
     big_ = {k for k in (((dp.get("flow") or {}).get("big")) or {}) if not str(k).startswith("_")}
     moved = set(new) != set(old) or nb_new != sorted(dp.get("no_buy") or []) or any(abs(new[s] - old.get(s, 0)) >= 3 for s in new) \
         or any(new.get(s, 0) != old.get(s, 0) for s in big_ if s in new or s in old)
