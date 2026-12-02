@@ -46,8 +46,7 @@ class StallTests(unittest.TestCase):
             lines = [f"{clock(60 * (i + 1))} [mind] reply | 목록은 운영 기준에 맞지 않아 게시하지 않습니다." for i in range(refusals)]
             (root / "logs" / "agent-kit.log").write_text("\n".join(lines) + "\n", encoding="utf-8")
             (root / "logs" / "a2a-errors.jsonl").write_text(
-                json.dumps({"ts": NOW - 60, "error": "TypeError: x"}) + "
-" if fault else "", encoding="utf-8")
+                json.dumps({"ts": NOW - 60, "error": "TypeError: x"}) + "\n" if fault else "", encoding="utf-8")
             talks = [{"ts": NOW - talk_age, "from": "x"}] if talk_age is not None else []
             (root / "logs" / "talk.jsonl").write_text("".join(json.dumps(t) + "\n" for t in talks), encoding="utf-8")
             with patch.object(dashboard_watch, "RUNTIME", runtime), patch.object(dashboard_watch, "ROOT", root), \
