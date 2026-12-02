@@ -336,6 +336,10 @@ def _inventory(inventory, observed_at, now, sku):
 # market median both ways (down when we are dearer, up when we are leaving money), within the list cap and above
 # cost, fees and margin.
 MARKET_UNDERCUT_BPS = 200
+# Price kinds that are not a registered campaign. 12/2 22:13-23:00: the new "market" kind was read as a campaign
+# (prepare_offer looked up a campaign end, process_accepted_offer re-priced the unit) and every checkout of a SKU
+# with a market price failed. Every comparison of kinds uses this one set.
+EVERYDAY_KINDS = ("list", "market", "clearance")
 C_GRADE_BPS = 6_400              # C grade: food with little shelf life left
 STALE_AFTER = 24 * 3600          # in stock a day without selling: 0.62 of list
 STALE_BPS = 6_200
@@ -465,7 +469,7 @@ def prepare_offer(store, market, *, inventory, observed_at, now, session, sku, g
     if not candidates:
         return None
     price, first, promotion, _ = min(candidates, key=lambda candidate: candidate[0])
-    campaign_end = (campaign["valid_until"] if promotion not in (None, "retail", "list", "clearance")
+    campaign_end = (campaign["valid_until"] if promotion not in (None, "retail", *EVERYDAY_KINDS)
                     else market.closes_at)
     deadline = min(now + OFFER_SECONDS, market.closes_at, campaign_end)
     expiry = first.get("expires_at")
@@ -512,7 +516,7 @@ def process_accepted_offer(store, market, *, inventory, observed_at, now, sessio
             if cost_at_quote is None:
                 continue
             price, promotion, cost = offer["price"], "retail", max(row["cost"], cost_at_quote)
-        elif offer["promotion"] in ("list", "clearance"):
+        elif offer["promotion"] in EVERYDAY_KINDS:
             price, promotion, cost = offer["price"], offer["promotion"], row["cost"]
         else:
             price, promotion, cost = stock_price(row, period, {})

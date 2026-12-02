@@ -5,6 +5,8 @@ from dataclasses import asdict, fields, replace
 from datetime import datetime
 from hashlib import sha256
 import json
+import os
+import time
 import re
 from pathlib import Path
 import sqlite3
@@ -644,7 +646,52 @@ def _retry_checkout_reply(packet, *, request, text, data, history):
     return {"reply": messages[action], "state": "input_required"}
 
 
+A2A_ERRORS = Path("logs") / "a2a-errors.jsonl"
+
+
+def _log_a2a_error(request, error):
+    import traceback
+    try:
+        A2A_ERRORS.parent.mkdir(parents=True, exist_ok=True)
+        with open(A2A_ERRORS, "a", encoding="utf-8") as out:
+            out.write(json.dumps({"ts": int(time.time()), "customer": (request.get("args") or {}).get("claimed_from"),
+                                  "text": str((request.get("args") or {}).get("text"))[:300],
+                                  "error": f"{type(error).__name__}: {error}",
+                                  "trace": traceback.format_exc()[-1500:]}, ensure_ascii=False) + "\n")
+    except OSError:
+        pass
+
+
+def _optional(feature, default, *args, **kwargs):
+    """Run an optional refinement (personal price, extra lines, wording); on any error log it and use the default,
+    so a fault in one feature never changes or stops the sale itself."""
+    try:
+        return feature(*args, **kwargs)
+    except Exception as error:                      # noqa: BLE001 - logged and replaced by the default
+        _log_a2a_error({"args": {"text": getattr(feature, "__name__", "feature")}}, error)
+        return default
+
+
 def local_stock_a2a(request, sign):
+    """The A2A sale path with a safety net: if anything in it raises, the error is logged (logs/a2a-errors.jsonl,
+    raised as a stall in the mini app) and the message is answered again with the live signals off, i.e. the plain
+    list-price path, so a fault in a newer feature never costs the sale. Only a second failure reaches the model."""
+    try:
+        return _local_stock_a2a_entry(request, sign)
+    except Exception as error:                      # noqa: BLE001 - logged, then the plain path answers
+        _log_a2a_error(request, error)
+        previous = os.environ.get("SHOP_LIVE_SIGNALS")
+        os.environ["SHOP_LIVE_SIGNALS"] = "0"
+        try:
+            return _local_stock_a2a_entry(request, sign)
+        finally:
+            if previous is None:
+                os.environ.pop("SHOP_LIVE_SIGNALS", None)
+            else:
+                os.environ["SHOP_LIVE_SIGNALS"] = previous
+
+
+def _local_stock_a2a_entry(request, sign):
     """Keep text quotes out of the checkout artifact stream used by households."""
     args = request["args"]
     history = args.get("history")
@@ -792,7 +839,10 @@ def _local_stock_a2a(request, sign):
                     "다른 상품은 상품명을 말씀하시면 같은 대화에서 바로 드립니다. ") if lines else ""
         elif matches:
             sku = matches[0]
-            if PACK_SPEC.search(text) or UNIT_SPEC.search(text):
+            chosen = next((row.get("name") or "" for row in units if isinstance(row, dict) and row.get("sku") == sku), "")
+            asked = [m.group(0) for spec in (PACK_SPEC, UNIT_SPEC) for m in spec.finditer(text)]
+            # only when a size they asked for is really not this product's ("60g" in both is the same size)
+            if asked and not all(lexicon.flat(a) in lexicon.flat(chosen) for a in asked):
                 note = "말씀하신 규격과 똑같은 상품은 없어 가장 가까운 재고로 안내드립니다. "
         elif missing:
             record_unfilled_request(prepare_store(), epoch="4", session=session, sku=missing, units=1,
@@ -884,7 +934,7 @@ def _local_stock_a2a(request, sign):
     offer_args = dict(packet, sku=sku, grade=grade, budget=budget, forum_thread=forum_thread,
                       loyal=(loyal or referred) and not goodwill, goodwill=goodwill,
                       min_expires_at=conditions.get("min_expires_at"), grades=conditions.get("grades"))
-    cap, rival = personal_cap(customer, sku, request["shop"])
+    cap, rival = _optional(personal_cap, (None, None), customer, sku, request["shop"])
     proposal = {}
     if cap is not None and (budget is None or cap < budget):
         # a known household: price it just under the shop it would otherwise buy from, if that still pays
@@ -939,8 +989,8 @@ def _local_stock_a2a(request, sign):
     if note and isinstance(result.get("reply"), str):
         result = dict(result, reply=note + result["reply"])
     if isinstance(result.get("reply"), str) and isinstance(units, list) and isinstance(match_text, str):
-        extra = companion_note(packet, match_text, units, sku, request["now"], customer, said=result["reply"],
-                               needs=live.customer(customer).get("needs") or ())
+        extra = _optional(companion_note, "", packet, match_text, units, sku, request["now"], customer,
+                          said=result["reply"], needs=_optional(lambda: live.customer(customer).get("needs"), ()) or ())
         if extra:
             result = dict(result, reply=result["reply"] + " " + extra)
     return result
@@ -1028,7 +1078,10 @@ def topic(word):
     return "은" if "가" <= last <= "힣" and (ord(last) - 0xAC00) % 28 else "는"
 
 
-DISHES = ("비빔밥",)            # a meal the customer is cooking, not a product to stock
+DISHES = ("비빔밥",)
+# product words customers ask for that the lexicon may not hold (prepared food, snacks): answered, not matched
+from .buyer_model import ITEM_WORDS as _ITEM_WORDS
+ASK_WORDS = (*_ITEM_WORDS, "김밥", "만두", "어묵", "순대", "떡", "튀김", "샌드위치", "도시락")            # a meal the customer is cooking, not a product to stock
 
 
 def companion_note(packet, text, units, chosen, now, customer, said="", needs=()):
@@ -1040,18 +1093,21 @@ def companion_note(packet, text, units, chosen, now, customer, said="", needs=()
     held = [sku for sku in stocked_matches(text, units) if sku != chosen and sku not in said]
     lines = price_lines(packet, units, held, now, limit=3)
     names = [row.get("name") or "" for row in units if isinstance(row, dict)]
-    asked = lexicon.terms_in(text, extra=PRODUCT_ALIASES)
+    # every product word asked about gets an answer (12/2 22:38: "김밥이나 떡볶이는?" got none); only some can be
+    # promised for the next window
+    asked = lexicon.terms_in(text, extra=(*PRODUCT_ALIASES, *ASK_WORDS))
     missing = [alias for alias in asked if alias not in DISHES and alias not in said
-               and not any(lexicon.names_product(name, alias) for name in names)
-               and alias in lexicon.PROMISABLE]
+               and not any(lexicon.names_product(name, alias) for name in names)]
+    promised = [alias for alias in missing if alias in lexicon.PROMISABLE or alias in PRODUCT_ALIASES]
     parts = []
     if lines:
         parts.append("함께 찾으신 상품 중 지금 있는 것: " + "; ".join(lines) + ". 상품명을 말씀하시면 결제서를 드립니다.")
-    if missing and not promise_allowed():
-        parts.append(f"{'·'.join(missing[:3])}{topic(missing[:3][-1])} 지금 없습니다.")
-    elif missing:
-        parts.append(f"{'·'.join(missing[:3])}{topic(missing[:3][-1])} 지금 없어 다음 도매 입고 때 들여놓겠습니다. 다시 찾아 주시면 먼저 안내드립니다.")
-        for word in missing[:3]:
+    if missing:
+        parts.append(f"{'·'.join(missing[:4])}{topic(missing[:4][-1])} 지금 없습니다.")
+    if promised and promise_allowed():
+        parts.append(f"{'·'.join(promised[:3])}{topic(promised[:3][-1])} 다음 도매 입고 때 들여놓겠습니다. "
+                     "다시 찾아 주시면 먼저 안내드립니다.")
+        for word in promised[:3]:
             sku = _catalog_sku_for(word)
             if sku:
                 live.remember_preorder(sku, now)
@@ -1140,8 +1196,10 @@ def category_listing(packet, text, units, now):
     lines = price_lines(packet, units, skus, now)
     if not lines:
         promise = " 다음 도매 창에서 들여놓겠습니다." if promise_allowed() else ""
-        return {"reply": "찾으시는 종류는 지금 재고가 없습니다." + promise + " " + stock_summary(packet, units, now, text),
-                "state": "input_required"}
+        named = [t for t in lexicon.terms_in(text, extra=PRODUCT_ALIASES) if t not in DISHES]
+        lead = (f"말씀하신 {'·'.join(named[:3])}{topic(named[:3][-1])} 지금 재고가 없습니다." if named
+                else "찾으시는 종류는 지금 재고가 없습니다.")
+        return {"reply": lead + promise + " " + stock_summary(packet, units, now, text), "state": "input_required"}
     return {"reply": "지금 있는 상품입니다: " + "; ".join(lines) + ". 원하시는 상품명을 말씀하시면 등급·소비기한과 함께 "
                      "바로 결제되는 결제서를 드립니다.", "state": "input_required"}
 
@@ -1187,15 +1245,32 @@ def name_overlap(text, name):
     return sum(len(word) for word in re.findall(r"[가-힣A-Za-z0-9]{2,}", name or "") if word in flat)
 
 
+FORM_REACH = 12
+
+
+def forms_for(text, alias):
+    """Form words that qualify this product: within a few characters after it ("떡볶이는 완제품" binds 떡볶이, not the
+    둥굴레차 named earlier in the same message; 12/2 22:38 a tea buyer got a category list instead of a checkout)."""
+    flat = lexicon.flat(text)
+    words = lexicon.GROUPS.get(alias, (alias,))
+    ends = [flat.find(word) + len(word) for word in words if flat.find(word) >= 0]
+    out = []
+    for form in FORM_WORDS:
+        at = flat.find(form.strip())
+        if at >= 0 and any(0 <= at - end <= FORM_REACH for end in ends):
+            out.append(form)
+    return out
+
+
 def stocked_matches(text, units):
     """Every distinct in-stock SKU the text names by product word, in the order the customer named them."""
     if any(word in text for word in EXCLUSION):
         return []
     brands = [brand for brand in PRODUCT_BRANDS if brand in text]
-    forms = [word for word in FORM_WORDS if word in text]
     found = []
     # the shop's product lexicon (shop/lexicon.py): customer words from 5,629 SKUs and the village's own posts
     for alias in lexicon.terms_in(text, extra=PRODUCT_ALIASES):
+        forms = forms_for(text, alias)
         rows = [row for row in units if isinstance(row, dict) and isinstance(row.get("sku"), str)
                 and isinstance(row.get("name"), str) and lexicon.names_product(row["name"], alias)
                 and all(brand in row["name"] for brand in brands) and all(word in row["name"] for word in forms)]
@@ -1467,7 +1542,7 @@ def _quote_with_checkout(packet, request, offer, sign):
     step = json.dumps({"agent": request["shop"]}, ensure_ascii=False, separators=(",", ":"))
     certificate = certificate_note(decision["checkout_jwt"])
     # what the village worries about most shapes the closing lines (live concerns: suspicion, confusion, ...)
-    worry = max(live.concerns().items(), key=lambda kv: kv[1], default=(None, 0))[0]
+    worry = _optional(lambda: max(live.concerns().items(), key=lambda kv: kv[1], default=(None, 0))[0], None)
     trust = (" 결제는 시장이 직접 처리하며, 첨부된 시장 인증서로 입고 시각과 등급을 확인하실 수 있습니다."
              if worry == "suspicion" else "")
     how = (f"결제하시려면 buy에 {step}만 넣으세요. " if worry == "confusion"
