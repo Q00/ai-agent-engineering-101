@@ -750,16 +750,22 @@ class Watch:
     def check_prices(self):
         """Every 10 minutes the price controller (ops/pricer.py): group adjustments and the price level, from live data."""
         pc = self.ws.setdefault("pricer", {})
+        # 12-02 11:50: the shelf targets and state/draw_order.json every 2 minutes (they ran with the pricer, every 10:
+        # with at most 2 units a SKU a window a target was up to 10 minutes behind the shelf, and the new restock reads
+        # the draw order at each window)
+        if time.time() - pc.get("depth_at", 0) >= 120:
+            pc["depth_at"] = time.time()
+            try:                                         # best sellers' depth targets (ops/depth.py)
+                import depth
+                pc["depth"] = depth.update(self.cfg, dry=self.dry)
+                pc.pop("depth_error", None)
+            except Exception as e:  # noqa: BLE001
+                pc["depth_error"] = f"{type(e).__name__}: {e}"[:160]
         if time.time() - pc.get("at", 0) < 600:
             return
         pc["at"] = time.time()
         import pricer
         out = pricer.run(self.cfg, self.dry)
-        try:                                             # best sellers' depth targets (ops/depth.py)
-            import depth
-            pc["depth"] = depth.update(self.cfg, dry=self.dry)
-        except Exception as e:  # noqa: BLE001
-            pc["depth_error"] = f"{type(e).__name__}: {e}"[:160]
         if out["changes"]:
             pc["last"] = [f"{c['path']} {c['old']}→{c['new']}" for c in out["changes"]][:6]
 
