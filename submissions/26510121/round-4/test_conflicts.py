@@ -60,11 +60,11 @@ class RejudgeConflictTests(unittest.TestCase):
             {"at": 10, "source": "승인", "title": "정산 39%", "values": {"list_target_bps": 7000}},
             {"at": 20, "source": "재판", "title": "재판정: 정산 39%", "values": {"list_target_bps": 7200}}]}
         cut = [{"title": "[재판] 재판정: 정산 39%: {'list_target_bps': 7200}", "verdict": "pending",
-                "window_h": 1.1, "confounded": True}]
+                "window_h": 1.1, "changed_at": 20, "confounded": False}]             # cut by a later change
         self.assertTrue(d.abandon_cut_rejudge(policy, cut, 30_000, {}))
         self.assertEqual(policy["values"]["list_target_bps"], 7000)
         self.assertFalse(d.abandon_cut_rejudge(policy, cut, 31_000, {}))       # once
-        running = [dict(cut[0], confounded=False, window_h=1.0)]              # still inside its own window
+        running = [dict(cut[0], changed_at=30_000 - 3600, window_h=1.0)]      # still growing inside its window
         self.assertFalse(d.abandon_cut_rejudge({**policy, "rolled_back": []}, running, 30_000, {}))
 
 

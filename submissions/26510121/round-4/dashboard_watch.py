@@ -1272,8 +1272,10 @@ def abandon_cut_rejudge(policy, results, now, strategy):
     price change cut the 0.72 re-judgement at 1.1 h, leaving the approved 0.70 overridden). Restore what it tested."""
     for result in results:
         title = str(result.get("title") or "")
-        if (not title.startswith("[재판]") or result.get("verdict") != "pending" or not result.get("confounded")
-                or result.get("window_h", 0) * 3600 >= MIN_WINDOW or title in policy.setdefault("rolled_back", [])):
+        window = result.get("window_h", 0) * 3600
+        stopped = now - result.get("changed_at", now) - window > 600          # a later change fixed the window
+        if (not title.startswith("[재판]") or result.get("verdict") != "pending" or not stopped
+                or window >= MIN_WINDOW or title in policy.setdefault("rolled_back", [])):
             continue
         entry = next((h for h in reversed(policy["history"]) if h["source"] == "재판" and h["title"] in title), None)
         if not entry:
