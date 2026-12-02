@@ -678,6 +678,9 @@ def _follow_up(request, units, session, history, text, sign):
         return None
     kind = followup.classify(text)
     name = item["name"]
+    turned_down = followup.held_declined(text, name, item.get("sku"))
+    if turned_down and not kind["decline"]:
+        kind = dict(kind, decline=True, declined=turned_down)
     if kind["decline"]:
         if item.get("checkout") and item.get("operation"):
             try:
@@ -1039,6 +1042,10 @@ def _local_stock_a2a(request, sign):
             # 12/2: "업무용 노트북 있나요?" was asked for a SKU twice; say plainly that we do not have it
             return {"reply": f"말씀하신 {'·'.join(unknown[:3])}{topic(unknown[:3][-1])} 지금 저희 가게에 재고가 없습니다. "
                              + stock_summary(packet, units, request["now"], text), "state": "input_required"}
+        if request.get("fresh"):
+            # a new request inside a follow-up that names nothing we hold
+            return {"reply": "말씀하신 상품은 지금 저희 가게에 재고가 없습니다. 다른 상품이 필요하시면 상품명을 알려 주세요.",
+                    "state": "input_required"}
         if wants_checkout and isinstance(history, list):
             return {"reply": "결제서를 드리려면 구매하실 상품명이나 SKU, 원하시는 등급과 동의하신 가격을 알려 주세요.",
                     "state": "input_required"}
@@ -1083,6 +1090,15 @@ def _local_stock_a2a(request, sign):
         proposal = local_direct_offer(dict(offer_args, budget=cap))
     if not proposal.get("data"):
         proposal, rival = local_direct_offer(offer_args), None
+    if not proposal.get("data") and isinstance(units, list) and isinstance(match_text, str):
+        # 12/3: "쌀 5kg, 콩나물, 두부… C등급은 피하려고" stopped at the first product (only C on hand) and said nothing
+        # was available; the B-grade rice was there
+        for other in stocked_matches(match_text, units):
+            if other != sku:
+                trial = local_direct_offer(dict(offer_args, sku=other))
+                if trial.get("data"):
+                    proposal, rival, sku = trial, None, other
+                    break
     if not proposal.get("data") and conditions:
         record_unfilled_request(prepare_store(), epoch="4", session=session, sku=sku, units=1,
                                 total_budget=UNKNOWN_BUDGET, need_by=request["now"] + 3 * 3600, now=request["now"])
@@ -1423,7 +1439,8 @@ def forms_for(text, alias):
 
 
 SUPPORT_WORDS = ("환불", "파손", "반품")
-NOT_THIS = re.compile(r"([가-힣A-Za-z0-9]{1,12})\s*(?:은|는|이|가)?\s*(?:말고|빼고|제외)")
+NOT_THIS = re.compile(r"([가-힣A-Za-z0-9]{1,12})\s*(?:은|는|이|가)?\s*(?:방금\s*)?(?:[0-9.]+\s*(?:kg|g|구|개)\s*)?"
+                      r"(?:말고|빼고|제외|샀으니|샀어요|샀습니다|샀고|샀는데|구매했|확인했|받았|필요\s*없)")
 
 
 def excluded_terms(text):
@@ -1516,7 +1533,8 @@ PAID_WORDS = re.compile(r"송금|입금|이미\s*(?:결제|냈|보냈)|거래\s*
 MIN_HOURS = re.compile(r"(\d{1,3})\s*시간\s*이상")
 MIN_DAYS = re.compile(r"(?:기한|유통|소비).{0,12}?(\d{1,2})\s*일\s*이상|(\d{1,2})\s*일\s*이상\s*남")
 MIN_GRADE = re.compile(r"([AB])\s*등급\s*이상")
-NO_C = re.compile(r"C\s*등급\s*(?:은|는)?\s*(?:말고|제외|빼고|싫|안\s*돼|원하지)")
+NO_C = re.compile(r"C\s*등급\s*(?:은|는|이나|나)?\s*(?:말고|제외|빼고|싫|안\s*돼|원하지)"
+                  r"|C\s*등급[^.?!]{0,16}(?:피하|피할|안\s*살|안\s*사|원하지\s*않)")
 
 
 NAMED_PRICE = re.compile(r"(\d{1,3}(?:,\d{3})+|\d{3,7})\s*(?:원|credits?|크레딧)", re.IGNORECASE)

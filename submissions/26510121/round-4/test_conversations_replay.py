@@ -37,6 +37,9 @@ SHELF = [
     ("G42d033fd", "국내산 부추 1kg/ 아삭한 식감 신선한 향긋함", "C", 9000, 3500),
     ("G0746760c", "동서 둥굴레차 50T 60g", "C", 4580, 1500),
     ("Gca5eec8c", "신발 bb화 하이탑운동화 농구화 면신발 패션운동", "A", 48000, 20000),
+    ("G3c4127d8", "2026년 햅쌀 국산 백미 쌀 2kg 소포장 상등급", "B", 7700, 3000),
+    ("G7debc60c", "천연암반수로 키운 꼬불이 콩나물 1kg", "B", 4900, 2000),
+    ("G5c96ee78", "정식수입 사토노유키 실큰두부 300g 1팩 상온보관 멸균두부", "C", 5000, 1800),
 ]
 
 
@@ -196,6 +199,32 @@ class ReplayTests(unittest.TestCase):
                                      "가게 지갑 기준 서명 결제서 부탁합니다.")
         self.assertNotIn("지갑", first["reply"].split("결제서를 첨부했습니다")[-1])
         self.assertNotIn("기준은 지금", first["reply"])
+
+    def test_bought_items_are_set_aside_and_conditional_endings_are_not_declines(self):   # 우진수 12/3 00:27
+        first, second, third = self.talk("bought",
+            "쌀이 떨어져서 왔습니다. 쌀 5kg 재고가 지금도 있습니까? 등급과 가격 확인해 주시고, 괜찮으면 결제서 부탁합니다.",
+            "구강위생용품이랑 세탁·청소용품 중에 지금 실제 판매 가능한 게 있습니까? 상품명, 가격을 알려주이소. 쌀은 샀으니 다른 상품만 문의합니다.",
+            "쌀은 방금 5kg 샀으니 2kg은 필요 없습니다. 제가 문의한 구강위생용품이나 세탁·청소용품 재고가 실제로 있으면 그 상품명과 가격을 알려주이소. 없으면 오늘은 더 안 사겠습니다.")
+        for out in (second, third):
+            self.assertNotIn("쌀 2kg", out["reply"])
+            self.assertNotIn("G3c4127d8", out["reply"])
+
+    def test_checked_item_then_another_product_with_an_if_not_ending(self):                # 김효신 12/3 00:32
+        first, second = self.talk("bread",
+            "찌개·나물용 신선 채소 콩나물 1kg이 있는지 궁금합니다. 등급, 남은 소비기한, 가격 알려 주시고 결제서도 부탁드려요.",
+            "콩나물은 확인했어요. 천연 발효종 빵이나 토종효모로 만든 빵도 지금 실제 재고가 있나요? 있으면 가격, 등급, 소비기한과 결제서를 알려 주세요. 없으면 오늘은 구매하지 않을게요.")
+        self.assertTrue(self.jwt(first))
+        self.assertIn("빵", second["reply"])
+        self.assertNotIn("콩나물 1kg (G7debc60c)", second["reply"])
+        self.assertNotIn("거둬들였", second["reply"])                   # "없으면 … 않을게요" depends on our answer
+
+    def test_the_next_product_is_offered_when_the_first_fails_the_customers_grade(self):   # 김경윤 12/3 00:27
+        first, = self.talk("grades",
+            "가족이 먹을 두부와 쌀 5kg, 콩나물이 필요해요. 지금 실제 재고 있는 상품의 용량·등급·기한·가격을 알려주시겠어요? "
+            "식품은 C등급이나 기한 임박은 피하려고 합니다. 조건 괜찮은 상품은 결제서도 부탁드려요.")
+        self.assertNotIn("요청하신 등급과 예산에 맞는 판매 가능 재고를 확인하지 못했습니다", first["reply"])
+        self.assertTrue(self.jwt(first))
+        self.assertNotIn("C등급", first["reply"].split("결제서를 첨부했습니다")[0])
 
 
 if __name__ == "__main__":

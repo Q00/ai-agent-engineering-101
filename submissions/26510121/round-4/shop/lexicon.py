@@ -40,7 +40,9 @@ MARKET_WORDS = {"지갑", "기준", "결제", "결제서", "서명", "등급", "
                 "용량", "중량", "보관", "원산지", "품목", "목록", "주문", "구매", "할인", "단골", "장보기", "물건"}
 
 
-ASKED_ITEM = re.compile(r"([가-힣A-Za-z]{2,10})\s*(?:은|는|도|이|가)?\s*(?:실제\s*)?(?:재고(?:가|도|는)?\s*(?:있|되)|있나요|있습니까|있으면|취급)")
+ASKED_ITEM = re.compile(r"([가-힣A-Za-z]{1,10})\s*(?:은|는|도|이|가)?\s*(?:(?:지금|오늘|현재|혹시)\s*)?(?:실제\s*)?(?:재고(?:가|도|는)?\s*(?:실제로\s*)?(?:있|되)"
+                        r"|있나요|있습니까|있으면|취급)")
+SINGLE_GOODS = {"빵", "쌀", "떡", "무", "배", "귤", "파", "김", "차", "굴", "밤", "감", "잣", "콩"}   # one-syllable goods
 NOT_ITEM = {"오늘", "지금", "현재", "실제", "혹시", "그리고", "혼자", "판매", "같이", "함께", "가능", "구매", "남은", "아직",
             "정말", "정도", "조건", "실재고", "재고", "그것", "그거", "이것", "저것", "가게", "여기", "거기", "있는",
             "완제품", "즉석", "건면", "상품명", "제품", "물건", "소량", "대용량"}       # forms and sizes, not goods
@@ -52,7 +54,7 @@ def asked_items(text):
     out = []
     for match in ASKED_ITEM.finditer(text or ""):
         word = re.sub(r"(?:은|는|도|이|가|을|를)$", "", match.group(1))
-        if len(word) >= 2 and word not in NOT_ITEM and word not in MARKET_WORDS and word not in out:
+        if (len(word) >= 2 or word in SINGLE_GOODS) and word not in NOT_ITEM and word not in MARKET_WORDS and word not in out:
             out.append(word)
     return out
 

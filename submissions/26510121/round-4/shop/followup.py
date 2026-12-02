@@ -19,6 +19,7 @@ KST = timezone(timedelta(hours=9))
 DECLINE = re.compile(r"안\s*(?:사겠|살게|살래|사요|사려|살\s*거|살\s*게)|사지\s*않|구매(?:하지|는)\s*(?:않|안)|구입하지\s*않"
                      r"|보류(?:하겠|할게|할래|합니다)|이번엔?\s*(?:패스|생략)|다음에\s*(?:살|사|구매)|안\s*살")
 CONDITIONAL = re.compile(r"(?:되기|하기|확인)\s*전(?:에는|엔|까지)|(?:않|없|아니)(?:는|으)?다면|(?:지\s*않|안\s*되)으면|확인되면|맞으면"
+                         r"|없으면|있으면|없다면|있다면"
                          r"|조건이?\s*(?:맞|확인)|라면\s|이면\s|(?:동의하|괜찮으|좋으|마음에\s*들)면|확인하고\s*(?:살지|구매할지)")
 QUESTION = re.compile(r"\?|알려|확인해|인가요|나요|인지|언제|몇\s|어떻게|있습니까|입니까|되어\s*있|돼\s*있|표시")
 BUY = re.compile(r"살게요|사겠습니다|구매하겠|구매할게|주문하겠|주문할게|결제하겠|결제할게|동의합니다|이\s*(?:가격|조건)으로"
@@ -39,6 +40,16 @@ ASKS = {
 SENTENCE = re.compile(r"(?<=[.!?。])\s+|\n+")
 CHECKOUT_HOLD = re.compile(r"결제서(?:는|도|를)?\s*(?:아직\s*)?(?:보류|나중에|필요\s*없|안\s*받)")
 QUOTED_PRICE = re.compile(r"(\d{1,3}(?:,\d{3})+|\d{3,7})\s*(?:원|크레딧|credits)", re.I)
+
+
+NOT_NEEDED = re.compile(r"필요\s*없|안\s*사|안\s*살|됐습니다|그만")
+
+
+def held_declined(text, item_name, sku=None):
+    """Sentences that turn down the held item by naming it ("2kg은 필요 없습니다" for a 2 kg rice)."""
+    return [s for s in SENTENCE.split(text or "") if NOT_NEEDED.search(s) and not CONDITIONAL.search(s)
+            and (names_item(s, item_name, sku) or _size(item_name) and any(
+                size in lexicon.flat(s) for size in _size(item_name).split(", ")))]
 
 
 def classify(text):
@@ -149,7 +160,8 @@ def asks_for_more(text, item_name):
         stripped = stripped.replace(word, " ")
     terms = [t for t in lexicon.goods([*lexicon.terms_in(stripped), *lexicon.asked_items(stripped)])
              if not lexicon.names_product(item_name or "", t)]
-    categories = re.search(r"채소|야채|과일|우유|두유|빵|반찬|생선|고기|음료|간식|과자|생활용품|세제|휴지", stripped)
+    categories = re.search(r"채소|야채|과일|우유|두유|빵|반찬|생선|고기|음료|간식|과자|생활용품|세제|휴지|구강|위생용품|세탁|청소"
+                           r"|용품", stripped)
     return bool(terms) or bool(categories)
 
 
