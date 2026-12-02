@@ -8,7 +8,9 @@ Every 30 s it writes, whole or not at all, into app/:
   menu.json     the ⋯ menu (model, watch, consolidation, plan usage)
 
 It only reads. Sources (all in the shop folder):
-  kit/metrics.py --json (every 5 min, its own ledger cache)   numbers, C2, goal
+  kit/metrics.py --json (every 5 min; ledger cache .kit/metrics-ledger.jsonl shared with Hermes' metrics, #70)
+  .kit/metrics-ledger.jsonl   the market ledger (incremental; sealed sales counted by the shop's join URLs)
+  GET /api/catalog (public, once a day → .kit/app-catalog.json)   item names
   .kit/sign-check.jsonl   the kit's four fact checks          .kit/holds.json   live holds
   lessons.md + .kit/lessons.ko.json (consolidate.py)          .kit/consolidate.jsonl   last rounds
   digests/YYYY-MM-DD.md + .kit/digest-ko/YYYY-MM-DD.json      notes-summary.md, notes.md, tools/, agent.json
@@ -38,7 +40,8 @@ from pathlib import Path
 
 HERE = Path(os.environ.get("APP_GEN3_SHOP") or Path(__file__).resolve().parent)   # the shop folder
 KIT = HERE / ".kit"
-STATE = KIT                       # this script's own files (app-gen3.json, app-lessons-21.json, its ledger cache); --state
+STATE = KIT                       # this script's own files (app-gen3.json, app-lessons-21.json, app-catalog.json); --state
+LEDGER_CACHE = KIT / "metrics-ledger.jsonl"   # the market ledger cache shared with Hermes' metrics (#70); --state moves it
 LOGS = HERE / "logs"
 MARKET = os.environ.get("MARKET", "https://market.ourolabs.ai")
 NAME = os.environ.get("AGENT_NAME", "thisjonghoon")
@@ -49,6 +52,7 @@ SUMMARY_LIMIT = 2500
 ACTIVE_TOOLS_LIMIT = 20
 CONSOLIDATE_HOURS = float(os.environ.get("AGENT_KIT_CONSOLIDATE_HOURS", "2.5"))
 METRICS_EVERY = 300
+CATALOG_EVERY = 86400             # the public catalog (names) is fetched once a day; no token
 SELF_STOP_H = 12                  # hours without a checkout that 현황 reads as the shop stopping itself (C2)
 
 # ---------- what never changes (GEN3.md decisions, 12/02) ----------
@@ -182,7 +186,7 @@ def _run_metrics(timeout):
     script = Path(os.environ.get("APP_GEN3_METRICS") or HERE / "kit" / "metrics.py")
     try:
         out = subprocess.run([sys.executable, "-I", str(script), "--shop", str(HERE), "--json",
-                              "--cache", str(STATE / "app-ledger-cache.jsonl")],
+                              "--cache", str(LEDGER_CACHE)],   # shared with Hermes' metrics (#70)
                              capture_output=True, text=True, timeout=timeout)
         if out.returncode == 0:
             _metrics["data"], _metrics["error"] = json.loads(out.stdout), None
@@ -212,13 +216,48 @@ def sale_fee(amount):
     return round(amount * 0.01 + 210, 2)
 
 
+_ledger = {"pos": 0, "path": None, "seqs": set(), "rows": []}
+
+
+def market_rows():
+    """The market ledger as the shared metrics cache has it (.kit/metrics-ledger.jsonl, #70), read incrementally and
+    deduplicated by seq (two readers may append the same page). Without the cache: the watch's logs/ledger.jsonl."""
+    path = LEDGER_CACHE
+    if not path.exists():
+        return all_jsonl(LOGS / "ledger.jsonl")
+    if _ledger["path"] != path:
+        _ledger.update(pos=0, path=path, seqs=set(), rows=[])
+    with open(path, "rb") as f:
+        f.seek(_ledger["pos"])
+        chunk = f.read()
+    end = chunk.rfind(b"\n") + 1                        # a half-written last line waits for the next round
+    _ledger["pos"] += end
+    for line in chunk[:end].split(b"\n"):
+        try:
+            r = json.loads(line)
+        except (ValueError, UnicodeError):
+            continue
+        d = r.get("data") or {}
+        keep = r.get("kind") in ("join", "settle") or d.get("shop") == NAME or d.get("name") == NAME
+        if keep and r.get("seq") not in _ledger["seqs"]:
+            _ledger["seqs"].add(r.get("seq"))
+            _ledger["rows"].append(r)
+    _ledger["rows"].sort(key=lambda r: r.get("seq") or 0)
+    return _ledger["rows"]
+
+
 def ledger_data(now, names):
-    """gen2's ledger_data, kept: receipts and days of this shop from logs/ledger.jsonl."""
-    rows = all_jsonl(LOGS / "ledger.jsonl")
+    """gen2's ledger_data, kept, plus sealed sales: receipts and days of this shop. A row is this shop's when its
+    data.shop is the name or any URL the shop joined with (as metrics.py counts). A sealed settle ("private": true)
+    carries only order, shop URL and a hash: it is listed as 봉인 판매 with no amount."""
+    rows = market_rows()
+    keys = {NAME} | {(r.get("data") or {}).get("url") for r in rows
+                     if r.get("kind") == "join" and (r.get("data") or {}).get("name") == NAME}
+    keys.discard(None)
     owned, costs = set(), {}
     for row in rows:
         d = row.get("data") or {}
-        if row.get("kind") in ("supply", "restock") and d.get("shop") == NAME:
+        if row.get("kind") in ("supply", "restock") and d.get("shop") in keys:
             units = d.get("units") or []
             for u in units:
                 uid = u["unit"] if isinstance(u, dict) else u
@@ -228,8 +267,17 @@ def ledger_data(now, names):
     receipts, days = [], {}
     for row in rows:
         kind, d = row.get("kind"), row.get("data") or {}
-        mine = d.get("shop") == NAME
+        mine = d.get("shop") in keys
         unit = d.get("unit")
+        if kind == "settle" and mine and d.get("sealed"):
+            date = kst(row["ts"]).date().isoformat()
+            receipts.append({"kind": "settle", "sealed": True, "seq": row.get("seq"), "hash": str(row.get("hash", ""))[:8],
+                             "ts": row["ts"], "date": date, "sku": None, "name": "봉인 판매", "units": [],
+                             "buyer": None, "amount": None, "fee": None, "cost": None, "profit": None})
+            day = days.setdefault(date, {"date": date, "settle": 0, "restock": 0, "expire": 0, "profit": 0,
+                                         "profit_missing": 0, "amount_missing": {}})
+            day["sealed"] = day.get("sealed", 0) + 1
+            continue
         if kind == "settle" and not mine and unit not in owned:
             continue
         if kind != "settle" and not (mine and kind in ("supply", "restock", "expire")):
@@ -495,7 +543,7 @@ def status_data(now, ledger, live_units, wait=False):
     start = started()
     m = metrics(now, wait)
     c2, goal, last24 = dict(m.get("c2") or {}), m.get("goal") or {}, m.get("last24h") or {}
-    since_h = round((now - start) / 3600, 1)
+    since_h = max(0.0, round((now - start) / 3600, 1))
     if c2.get("no_checkout_h") is not None and (c2.get("last_checkout") or 0) < start:
         c2["no_checkout_h"] = min(c2["no_checkout_h"], since_h)      # gen 2's pause is not gen 3's
     if c2.get("hold_source") != ".kit/holds.json":
@@ -639,9 +687,33 @@ def menu_data(now):
     return {"at": kst(now).strftime("%H:%M"), "warn": bool(c_err) or w_age >= 180, "rows": rows}
 
 
+_catalog = {"at": 0, "names": None}
+
+
+def catalog_names(now):
+    """sku -> name from the market's public catalog (GET /api/catalog, no token), kept a day in .kit/app-catalog.json.
+    Gen 3 archives the shop's own catalog.json; it is read only as a last fallback."""
+    p = STATE / "app-catalog.json"
+    if _catalog["names"] is None:
+        cached = read_json(p, {}) or {}
+        _catalog.update(at=cached.get("at", 0), names=cached.get("names"))
+    if now - _catalog["at"] >= CATALOG_EVERY or not _catalog["names"]:
+        try:
+            with urllib.request.urlopen(MARKET + "/api/catalog", timeout=20) as r:
+                names = {x["sku"]: x.get("name") for x in json.load(r) if isinstance(x, dict) and x.get("sku")}
+            if names:
+                _catalog.update(at=now, names=names)
+                write_json(p, {"at": int(now), "names": names})
+        except (OSError, ValueError):
+            _catalog["at"] = now - CATALOG_EVERY + 600     # try again in 10 minutes
+    if _catalog["names"]:
+        return _catalog["names"]
+    return {x["sku"]: x.get("name") for x in (read_json(HERE / "catalog.json", []) or []) if isinstance(x, dict)}
+
+
 def write_all(out, wait=False):
     now = time.time()
-    names = {x["sku"]: x.get("name") for x in (read_json(HERE / "catalog.json", []) or []) if isinstance(x, dict)}
+    names = catalog_names(now)
     ledger, costs, live = ledger_data(now, names)
     for name, data in (("ledger", ledger), ("shelf", shelf_data(now, names, costs, live)),
                        ("buy", buy_data(now, names, ledger)), ("status", status_data(now, ledger, live, wait)),
@@ -655,9 +727,9 @@ def main():
     ap.add_argument("--out", type=Path, default=HERE / "app", help="where to write (default: app/)")
     ap.add_argument("--state", type=Path, help="where this script keeps its own files (default: .kit/)")
     a = ap.parse_args()
-    global STATE
-    if a.state:
-        STATE = a.state
+    global STATE, LEDGER_CACHE
+    if a.state:                                       # a check: nothing is written into the shop's .kit/
+        STATE, LEDGER_CACHE = a.state, a.state / "metrics-ledger.jsonl"
     if a.once:
         write_all(a.out, wait=True)
         return

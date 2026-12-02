@@ -53,7 +53,7 @@
     if (ls) {
       const t = new Date(ls.at);
       settleRow = `<span class="big num">${t.getMonth() + 1}/${t.getDate()} ${hhmm(t)}</span>
-        <div class="sub">${num(ls.hours_ago)}시간 전, ${num(ls.credits)} credits, ${esc(ls.item)}</div>`;
+        <div class="sub">${num(ls.hours_ago)}시간 전, ${ls.credits == null ? "봉인 판매(금액 비공개)" : `${num(ls.credits)} credits, ${esc(ls.item)}`}</div>`;
     }
     const wal = p.wallet, rk = p.rank;
     $("pulse").innerHTML = `

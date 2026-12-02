@@ -138,7 +138,8 @@
     const seq = '#' + (r.seq ?? '—');
     const rows = [['거래번호', seq], ['해시', r.hash || '미확인'], ['시각', stampSec(r.ts)], ['품목', r.name || '미확인'],
                   ['단위', r.units.filter(Boolean).join(', ') || '미확인']];
-    if (r.kind === 'settle') rows.push(['손님',r.buyer || '미확인'],['판매가',money(r.amount)],['수수료',money(r.fee)],
+    if (r.sealed) rows.push(['봉인', '금액·품목·손님은 원장에 해시로만 남아요(비공개 결제)']);   // gen3: "private": true
+    else if (r.kind === 'settle') rows.push(['손님',r.buyer || '미확인'],['판매가',money(r.amount)],['수수료',money(r.fee)],
                                      ['원가',money(r.cost)],['순이익',money(r.profit)]);
     else rows.push([r.kind === 'expire' ? '원가 손실' : '원가',money(r.cost)]);
     return rows;
@@ -149,10 +150,10 @@
     const sign = r.kind === 'expire' ? '−' : r.kind === 'settle' ? '+' : '';
     return `<li class="buy-row compact"><div class="row-top"><span class="row-tags"><span class="tag ${KIND_TAG[r.kind]}">${kinds[r.kind]}</span></span>
         <strong class="one-line" title="${esc(r.name)}">${esc(r.name || '품목 미확인')}</strong>
-        <span class="amt${r.kind === 'expire' ? ' down' : ''}">${amount == null ? '미확인' : sign + money(amount)}</span>
+        <span class="amt${r.kind === 'expire' ? ' down' : ''}">${r.sealed ? '비공개' : amount == null ? '미확인' : sign + money(amount)}</span>
         ${exportButton('receipt-' + r.seq, title, receiptRows(r), '영수증 PNG 저장', seq, 'receipt')}</div>
       <p class="shop-meta"><time class="time">${stamp(r.ts)}</time><span class="num">${esc(seq)}</span><span class="num">${esc(r.hash || '')}</span>
-        ${r.kind === 'settle' ? `<span>${esc(r.buyer || '손님 미확인')}</span><span>순이익 <b class="num">${money(r.profit)}</b></span>` : ''}</p></li>`;
+        ${r.sealed ? '<span>손님·금액 비공개(봉인)</span>' : r.kind === 'settle' ? `<span>${esc(r.buyer || '손님 미확인')}</span><span>순이익 <b class="num">${money(r.profit)}</b></span>` : ''}</p></li>`;
   }
   function ledger(d) {
     exports = new Map();
@@ -164,7 +165,7 @@
     return days.map(r => {
       const missing = r.amount_missing || {};
       const subtotal = key => money(r[key]) + (missing[key] ? ` (미확인 ${missing[key]}건 제외)` : '');
-      const rows = [['날짜',r.date],['판매',subtotal('settle')],['매입',subtotal('restock')],['폐기',subtotal('expire')],
+      const rows = [['날짜',r.date],['판매',subtotal('settle') + (r.sealed ? `, 봉인 판매 ${r.sealed}건(금액 비공개)` : '')],['매입',subtotal('restock')],['폐기',subtotal('expire')],
                     ['순이익',money(r.profit) + (r.profit_missing ? ` (원가·금액 미확인 ${r.profit_missing}건 제외)` : '')]];
       // a divider per day (11/30, owner): in 전체 the receipts of one day ran straight into the next day's 일계표
       const [y, m, dd] = r.date.split('-').map(Number);
@@ -177,7 +178,7 @@
         <time datetime="${r.date}">${m}월 ${dd}일 (${weekday})</time><span>거래 ${count}건</span></h3>
         <div class="panel day-total"><div class="split"><h3>일계표</h3>
         ${exportButton('daily-' + r.date, '일계표', rows, '일계표 PNG 저장', r.date, 'sheet')}</div>
-        <dl class="day-tiles">${tile('판매', money(r.settle), missing.settle && `미확인 ${missing.settle}건 제외`)}${tile('매입', money(r.restock), missing.restock && `미확인 ${missing.restock}건 제외`)}${tile('폐기', money(r.expire), missing.expire && `미확인 ${missing.expire}건 제외`)}${tile('순이익', money(r.profit), r.profit_missing && `미확인 ${r.profit_missing}건 제외`, (r.profit || 0) < 0)}</dl>
+        <dl class="day-tiles">${tile('판매', money(r.settle), [missing.settle && `미확인 ${missing.settle}건 제외`, r.sealed && `봉인 판매 ${r.sealed}건(금액 비공개)`].filter(Boolean).join(', '))}${tile('매입', money(r.restock), missing.restock && `미확인 ${missing.restock}건 제외`)}${tile('폐기', money(r.expire), missing.expire && `미확인 ${missing.expire}건 제외`)}${tile('순이익', money(r.profit), r.profit_missing && `미확인 ${r.profit_missing}건 제외`, (r.profit || 0) < 0)}</dl>
         <p class="day-note">순이익 = 판매 이익 − 폐기 원가. 매입은 재고로 잡혀 순이익에 들어가지 않습니다.</p></div>
         <section class="panel"><div class="split panel-head"><h3>영수증 <span class="num">${count}건</span></h3>
           ${list.length > SHOW_RECEIPTS ? foldToggle('day-' + r.date, list.length) : ''}</div>

@@ -104,3 +104,15 @@
 - 허락 카드는 대화 위가 아니라 보내기 칸 위에 붙는다(스크롤해도 늘 보이고 엄지가 닿는 자리).
 
 못 본 것: 실제 키트(`/miniapp.js`, Gate 403)와 붙인 확인, 스크린리더 실기, 3세대 자료(교훈·검사 발동·digest)가 실제로 생긴 상태. 이 셋은 전환 뒤 첫 시간 확인 항목이다.
+
+# Fable 5.2 점검 반영 (12/02, #71 몫)
+
+| # | 지적 | 고친 것 | 시험 |
+|---|---|---|---|
+| 2 | `app_gen3.py`가 봉인 settle(`"private": true`, data는 order·shop URL·해시뿐)을 건너뜀 | 이 가게의 행을 metrics.py처럼 이름 + 가입한 URL로 알아봄. 봉인 판매는 영수증 "봉인 판매 · 비공개", 일계표 "봉인 판매 N건(금액 비공개)", 현황 마지막 정산 "봉인 판매(금액 비공개)" | 원장 캐시에 우리 join URL의 봉인 settle 1줄을 두 번 덧붙인 시험 가게: 봉인 1건, 날짜 칸 `sealed: 1`(중복 제거), 실제 정산 33건 그대로 |
+| 10 | `catalog.json`을 보관하면 품목 이름이 사라짐 | 시장 공개 카탈로그(`GET /api/catalog`, 토큰 없음)를 하루 한 번 받아 `.kit/app-catalog.json`에 둔다. 실패하면 남은 캐시, 그다음 `catalog.json` | `catalog.json`이 없는 시험 가게에서 영수증 365건 모두 이름이 나옴(카탈로그 5,629개) |
+| 캐시 | 원장 캐시 공유(#70 제안) | metrics.py `--cache`와 장부 읽기 모두 `.kit/metrics-ledger.jsonl`. 장부는 새 줄만 읽고 seq로 중복을 뺀다. `--state` 시험 때는 캐시도 그 폴더로 가서 가게 `.kit/`에 쓰지 않는다 | 실제 가게 자료로 `--once` 4.7초, `metrics_error` 없음, 가게 `.kit/` 파일 목록과 git 상태 그대로 |
+| run_r4.sh | 전환 때 sed 대신 미리 반영 | `kit-gen3/run_r4.sh` 156행 한 줄만: `dashboard_r4.py --no-serve` → `app_gen3.py`(로그 `.kit/app-terminal.log`). APPLY 3단계는 확인만 | `bash -n` 통과, B3 시험(`research/gen3-ops-tests/test_b3.sh`) PASS(대기 30 120 300 300 300 30 30 120), APPLY의 되돌리기 sed가 2세대 줄을 글자 그대로 되돌림 |
+| 보관처 | 2세대 보관물을 가게 밖으로 | APPLY.md의 보관처를 CUTOVER와 같은 `~/Developer/r4-rebuild/archive-gen2/$D`(`$A`)로, 판 변수는 `$R`로 바꿈 | — |
+
+kwcag: 봉인 판매가 든 장부·현황, 데스크톱·모바일 위반 0, Tab 초점 표시 모두 보임.
