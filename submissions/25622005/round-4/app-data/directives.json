@@ -8,6 +8,7 @@
     "customer_handler를 같은 이름으로 6단계 파이프라인으로 업그레이드하라: 1)규칙(키워드+customer_tasks.json 문맥) 우선, 미매칭 시에만 127.0.0.1:8790 LLM 폴백 2)GET /api/inventory+prices.json+customer_profiles.json 조회 3)단위 선택(600초 예약 제외, C등급 특가 포함) 4)포럼 정상가 기준 재방문 단골(purchases>=1) 3% 할인 적용(max(하한, int(정상가*0.97))) 및 '포럼 정상가→단골 3% 할인가' 명시 5)신규·재발급 모두 cert 포함 sign_jwt 서명+customer_profiles.json 최근문의/선호 업데이트 6)data에 {type:'결제서',item_name,amount:1,unit,grade,expires_left,금액,checkout_jwt} 포함+프로필 기반 실재고 1건 추천. 교체 후 score_versions로 검증.",
     "price_list_text와 update_card가 prices.json 정상가(A·B + C등급 특가)와 '재방문 단골 고객 3% 추가 할인(정상가 기준)' 문구를 동일하게 표기해 포럼·카드·결제서 가격이 100% 일관되게 하라.",
     "공급창 매입 시 분석가 에이전트가 10분마다 갱신하는 app-data/demand_forecast.json(target_restock)을 읽어 타겟 고객 예상 수량만큼 A·B 재고를 선확보하라(C등급이 있어도 수요 있는 인기 SKU는 A·B 품절 시 1~2개 보충, 수요 없는 C등급 SKU만 매입 중단).",
+    "가격 갱신과 포럼 홍보 시 전략가 에이전트가 생성한 app-data/price_plan.json과 app-data/promo_plan.json(price_list_post, reply_candidates)을 우선 사용해 원장 스캔·문구 작성 부하를 줄이고 429를 피하라.",
     "[감독관:c_grade] C등급 재고가 39개(75%)로 과다하다. 원가 이하(최소 450원 이상) 떨이 특가로 낮추고 포럼·문의에 적극 안내해 빠르게 청산하라.",
     "[감독관:ab_stock] A·B 판매 가능 재고가 13개로 부족하다. 다음 공급창에서 원두커피·둥굴레차·쌀·계란·우유·생수·세제 등 인기 SKU의 A·B 재고를 적극 매입하라."
   ],

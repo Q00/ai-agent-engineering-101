@@ -87,10 +87,20 @@ ensure_analyst() {
   PYTHONUNBUFFERED=1 "$REPO/.venv/bin/python" "$HERE/analyst.py" --interval 600 &
 }
 
+ensure_strategist() {
+  local pidfile="$HERE/app-data/strategist.pid"
+  if [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile" 2>/dev/null)" 2>/dev/null; then
+    return 0
+  fi
+  say "starting strategist.py (interval 600 s)"
+  PYTHONUNBUFFERED=1 "$REPO/.venv/bin/python" "$HERE/strategist.py" --interval 600 &
+}
+
 for i in $(seq 1 $RETRIES); do
   ensure_proxy
   ensure_supervisor
   ensure_analyst
+  ensure_strategist
   ep="$(endpoint_args)"
   say "run $i: agent_kit run --name $MARKET_NAME $ep --app $APP_PORT --app-tunnel"
   # shellcheck disable=SC2086
