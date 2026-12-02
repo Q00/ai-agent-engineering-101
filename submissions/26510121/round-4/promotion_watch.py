@@ -194,8 +194,13 @@ def choose_publication(catalog, buyers, posts, own, now, store, campaign, focus,
                       and post.get("thread") is None and type(post.get("ts")) in (int, float)
                       and 0 <= now - post["ts"] < BROADCAST_GAP for post in posts)
     # 12/2: 25 replies under customers' posts brought 0 contacts in 24 h. A reply to someone who did not address us
-    # no longer takes the slot from a due root post (the market's front page) on our top-demand stock.
-    if focus and not recent_root and not campaign and not (reply and reply.directed):
+    # no longer takes the slot from a due root post (the market's front page) on our top-demand stock, but notices
+    # and replies alternate: right after a notice of ours, a waiting customer request gets the next slot.
+    own = [post for post in posts if post.get("round") == 4 and post.get("role") == "shop"
+           and post.get("author") == name and type(post.get("ts")) in (int, float)]
+    last_was_root = bool(own) and max(own, key=lambda post: post["ts"]).get("thread") is None
+    if (focus and not recent_root and not campaign and not (reply and reply.directed)
+            and not (reply and last_was_root)):
         return "announcement", operator_text(slot, focus=focus)
     if reply:
         if reply.kind == "preorder":
