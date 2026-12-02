@@ -377,6 +377,7 @@ def snapshot(state, catalog):
     except OSError:
         pass
     data["_own_settles"] = own["settles"]
+    data["_own_supplies"] = own["supplies"]
     data["decisions"] = decisions(now)
     last_buy = {}
     for ts, shop_name, _, _, buyer in state["market"]:
@@ -403,6 +404,8 @@ def snapshot(state, catalog):
     data["insights"] = insights(data)            # again, now with the current policy for the proposals
     close_loop(state, data, now)
     data.pop("_own_settles", None)
+    data.pop("_own_supplies", None)
+    nudge_stale_card(state, data, now)
     data["experiments"] = experiments(data["strategy"], own["settles"], now, own["supplies"])
     return data
 
@@ -778,6 +781,7 @@ def failure_patterns(talks_all, now, settles, ledger_buyers):
     return patterns
 
 
+DEFAULT_POLICY = {"list_target_bps": 7200, "clearance_bps": 6000, "stock_soft_cap": 24, "stock_hard_cap": 40}
 AUTO_GAP = 6 * 3600
 POLICY_FILE = RUNTIME / "negotiation" / "policy.json"
 APPROVAL_FILE = ROOT / "app-data" / "policy-approval.json"
@@ -818,6 +822,19 @@ def close_loop(state, data, now):
         policy["approved"] = (policy["approved"] + [approval["id"]])[-200:]
         changed |= apply_policy(policy, approval.get("param") or {}, str(approval.get("title") or "승인"), now,
                                 strategy, "승인")
+    # 4c. the meta-harness acts: an automatic change judged worse on the objective is rolled back once
+    for result in experiments(strategy, data.get("_own_settles") or [], now, data.get("_own_supplies") or []):
+        title = str(result.get("title") or "")
+        if title.startswith("[자동]") and result["verdict"] == "worse" and title not in policy.setdefault("rolled_back", []):
+            entry = next((h for h in reversed(policy["history"]) if h["source"] == "자동" and h["title"] in title), None)
+            previous = next((h for h in reversed(policy["history"]) if entry and h["at"] < entry["at"]), None)
+            restore = {name: (previous or {}).get("values", {}).get(name, DEFAULT_POLICY[name])
+                       for name in (entry or {}).get("values", {})}
+            if restore and apply_policy(policy, restore, f"되돌림: {title[5:60]} (목적함수 {result['objective_delta']})",
+                                        now, strategy, "되돌림"):
+                policy["rolled_back"].append(title)
+                policy["auto_at"][",".join(sorted(restore))] = int(now)
+                changed = True
     # 4b. the bounded autopilot for safe proposals
     for item in data["insights"]:
         if item.get("auto") and item.get("param"):
@@ -858,6 +875,8 @@ def close_loop(state, data, now):
                                                                                  "market_day", "payday", "wanting")},
                "needs": needs, "unhappy": unhappy, "concerns": dict(concerns), "policy": policy["values"],
                "reviewers": reviewers(data, now),
+               "own_sold": dict(collections.Counter(x["sku"] for x in data.get("_own_settles") or []
+                                                    if now - x["ts"] <= DAY and x.get("sku"))),
                "demand_lift": (data.get("demand") or {}).get("lift") or {}}
     atomic_json(SIGNALS, signals)
     data["signals"] = {k: v for k, v in signals.items() if k not in ("needs", "demand_lift")} | {
@@ -909,6 +928,33 @@ def reviewers(data, now):
     return sorted({post["author"] for post in data.get("voice") or []
                    if post.get("author") in first_buy and post.get("ts", 0) >= first_buy[post["author"]]
                    and now - post.get("ts", 0) <= 3 * DAY})
+
+
+APP = "http://127.0.0.1:8800"
+CARD_NUDGE_GAP = 30 * 60
+
+
+def nudge_stale_card(state, data, now):
+    """The public card listed an expired, sold-out item for hours while the agent slept. When the card names SKUs we
+    no longer hold, ask the agent (through the mini app chat, as the watchers do) to rewrite it, at most every 30 min."""
+    card = read_json(ROOT / "card.json", {})
+    text = str(card.get("description") or "")
+    held = {row["sku"] for row in data.get("stock") or []}
+    named = set(re.findall(r"\bG[0-9a-f]{8}\b", text))
+    gone = sorted(named - held)
+    data["card_stale"] = gone
+    if not gone or now - state.get("card_nudged", 0) < CARD_NUDGE_GAP:
+        return
+    body = json.dumps({"user": "operator", "text": (f"운영자 요청: 공개 카드에 지금 재고에 없는 상품({', '.join(gone[:4])})이 올라 있습니다. "
+                                                     "update_public_card를 한 번 실행해 현재 재고와 가격으로 카드를 갱신하세요.")},
+                      ensure_ascii=False).encode("utf-8")
+    try:
+        req = urllib.request.Request(APP + "/api/chat", data=body, method="POST",
+                                     headers={"content-type": "application/json; charset=utf-8"})
+        urllib.request.urlopen(req, timeout=5).read()
+    except Exception:
+        pass                                        # the agent may be busy; the next cycle tries again after the gap
+    state["card_nudged"] = now
 
 
 def fmt_credits(value):
