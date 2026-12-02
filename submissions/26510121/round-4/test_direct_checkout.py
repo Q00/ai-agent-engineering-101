@@ -445,6 +445,19 @@ class DirectCheckoutTests(unittest.TestCase):
         self.assertEqual(sign.call_args.args[0]["price"], PRICE - PRICE * 3 // 100)
         self.assertIn("소개로 찾아 주셔서", reply["reply"])
 
+    def test_forum_review_of_any_tone_earns_one_five_percent_thank_you(self):
+        options = {"inventory": self.stock, "chain": {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420},
+                   "observed_at": 100, "now": 100, "shop": "fixture", "shop_url": "https://example.invalid"}
+        sign = Mock(return_value="jwt")
+        ask = lambda task: local_stock_a2a(dict(options, args={"task_id": task, "history": [], "claimed_from": "후기-0001",
+                                                               "text": f"{self.sku} 있나요?"}), sign)
+        with patch("shop.negotiation_bridge.live.reviewer", side_effect=lambda name: name == "후기-0001"):
+            first = ask("r1")
+            self.assertEqual(sign.call_args.args[0]["price"], PRICE - PRICE * 5 // 100)
+            self.assertIn("후기를 남겨 주셔서 감사합니다", first["reply"])
+            ask("r2")                                     # paid once only
+            self.assertEqual(sign.call_args.args[0]["price"], PRICE)
+
     def test_customer_who_left_unhappy_gets_an_apology_and_five_percent_off(self):
         options = {"inventory": self.stock, "chain": {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420},
                    "observed_at": 100, "now": 100, "shop": "fixture", "shop_url": "https://example.invalid"}

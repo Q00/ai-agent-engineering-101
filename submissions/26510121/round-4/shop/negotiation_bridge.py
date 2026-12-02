@@ -746,7 +746,8 @@ def _local_stock_a2a(request, sign):
         if receipt:
             feedback = review_draft(store, epoch="4", receipt=receipt, now=request["now"], fulfilled=True)
             return {"reply": (feedback or "잘 받으셨다니 다행입니다. 감사합니다.")
-                     + " 마음에 드셨다면 이웃분들께도 seochanit을 알려 주세요. 다음에 다시 오시면 단골 할인 3%를 드립니다.",
+                     + " 포럼에 솔직한 후기를 남겨 주시면(좋은 점이든 아쉬운 점이든 그대로) 다음 구매 때 5% 할인해 드립니다."
+                     " 후기가 없어도 다시 오시면 단골 할인 3%를 드립니다.",
                     "state": "input_required"}
     customer = args.get("claimed_from")
     promised = promised_arrival(customer, units, request["now"]) if isinstance(units, list) else None
@@ -846,6 +847,9 @@ def _local_stock_a2a(request, sign):
         return reused
     loyal = regular_customer(customer)
     goodwill = live.unhappy(customer)                      # their last feeling about us in the village was bad
+    # One 5% thank-you for a forum review of any tone; the reward never depends on what the review says.
+    reviewed = not goodwill and live.reviewer(customer) and not review_rewarded(customer)
+    goodwill = goodwill or reviewed
     # A first-time customer sent by a neighbour or a forum post gets the same 3% as a regular: word of mouth pays.
     referred = not loyal and isinstance(text, str) and bool(REFERRAL.search(text))
     proposal = local_direct_offer(dict(packet, sku=sku, grade=grade, budget=budget, forum_thread=forum_thread,
@@ -879,6 +883,10 @@ def _local_stock_a2a(request, sign):
         return dict(result, reply=note + result["reply"]) if note else result
     one_shot = _quote_with_checkout(packet, request, offer, sign)
     result = one_shot or proposal
+    if reviewed and isinstance(result.get("reply"), str) and (result.get("data") or {}).get("checkout_jwt"):
+        result = dict(result, reply=result["reply"].replace("지난번에 불편을 드려 죄송합니다. 이번에는 5% 더 할인해 드렸습니다.",
+                                                            "포럼에 후기를 남겨 주셔서 감사합니다. 약속드린 5% 할인을 적용했습니다."))
+        mark_review_rewarded(customer, request["now"])
     if referred and isinstance(result.get("reply"), str):
         result = dict(result, reply=result["reply"].replace("다시 찾아 주셔서 단골 할인 3%를 적용했습니다.",
                                                             "소개로 찾아 주셔서 첫 구매 3% 할인을 적용했습니다."))
@@ -1174,6 +1182,20 @@ def reissue_session_checkout(request, session, sign):
 
 REFERRAL = re.compile(r"이웃.{0,12}(?:추천|소개|말|들었|샀다)|소개(?:로|받)|추천(?:받|해\s*줘서|으로)|포럼에서\s*(?:보고|봤)|입소문")
 PROMISE_DAYS = 2
+
+
+def review_rewarded(customer):
+    try:
+        return bool(prepare_store().memory("4", f"review_reward:{customer}", 4_102_444_800, 4_102_444_800, limit=1))
+    except (OSError, sqlite3.OperationalError):
+        return True                                  # unsure: do not pay twice
+
+
+def mark_review_rewarded(customer, now):
+    try:
+        prepare_store().observe("4", f"review_reward:{customer}", str(now), now, now, {"at": now})
+    except (Conflict, OSError, ValueError, sqlite3.OperationalError):
+        pass
 
 
 def remember_promise(customer, sku, now):

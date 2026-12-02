@@ -376,6 +376,7 @@ def snapshot(state, catalog):
         atomic_json(RUNTIME / "negotiation" / "regulars.json", regulars)   # read by the A2A sale path for 3% off
     except OSError:
         pass
+    data["_own_settles"] = own["settles"]
     data["decisions"] = decisions(now)
     last_buy = {}
     for ts, shop_name, _, _, buyer in state["market"]:
@@ -401,6 +402,7 @@ def snapshot(state, catalog):
     data["policy"] = (read_json(POLICY_FILE, None) or {}).get("values") or {}
     data["insights"] = insights(data)            # again, now with the current policy for the proposals
     close_loop(state, data, now)
+    data.pop("_own_settles", None)
     data["experiments"] = experiments(data["strategy"], own["settles"], now, own["supplies"])
     return data
 
@@ -855,6 +857,7 @@ def close_loop(state, data, now):
     signals = {"observed_at": int(now), "village": {k: village.get(k) for k in ("weekday", "part", "weather",
                                                                                  "market_day", "payday", "wanting")},
                "needs": needs, "unhappy": unhappy, "concerns": dict(concerns), "policy": policy["values"],
+               "reviewers": reviewers(data, now),
                "demand_lift": (data.get("demand") or {}).get("lift") or {}}
     atomic_json(SIGNALS, signals)
     data["signals"] = {k: v for k, v in signals.items() if k not in ("needs", "demand_lift")} | {
@@ -895,6 +898,17 @@ def close_loop(state, data, now):
     state["alert_marks"] = {k: v for k, v in seen.items() if not k.startswith("sale:") or k in
                             {f"sale:{s.get('ts')}" for s in data["sales"].get("recent") or []}}
     data["alerts"] = state["alerts"][::-1]
+
+
+def reviewers(data, now):
+    """Our buyers who wrote a forum post naming this shop after their purchase here (last 3 days), whatever its tone."""
+    first_buy = {}
+    for sale in data.get("_own_settles") or []:
+        if sale.get("buyer"):
+            first_buy[sale["buyer"]] = min(first_buy.get(sale["buyer"], sale["ts"]), sale["ts"])
+    return sorted({post["author"] for post in data.get("voice") or []
+                   if post.get("author") in first_buy and post.get("ts", 0) >= first_buy[post["author"]]
+                   and now - post.get("ts", 0) <= 3 * DAY})
 
 
 def fmt_credits(value):

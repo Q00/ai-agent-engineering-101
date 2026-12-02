@@ -52,6 +52,11 @@ def policy(name, default):
     return value if type(value) is int and low <= value <= high else default
 
 
+def reviewer(name):
+    """A customer who bought here and then wrote about us on the forum (any tone): owed one 5% thank-you."""
+    return isinstance(name, str) and name in (signals().get("reviewers") or ())
+
+
 def unhappy(name):
     return isinstance(name, str) and name in (signals().get("unhappy") or ())
 
