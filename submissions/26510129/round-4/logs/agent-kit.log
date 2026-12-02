@@ -8034,3 +8034,129 @@
 17:03:51 [mind] forum_post | 평소 순서대로 포럼부터 확인한다.
 17:03:54 [mind] shop_ops_read | 시장 시각과 공급창을 확인한다.
 17:03:57 [mind] sleeps 45 s: 다음 포럼 게시 시각을 기다립니다.
+17:04:52 [mind] forum_post | 먼저 포럼 게시 가능 여부를 확인한다.
+17:04:56 [mind] shop_ops_read | 시장 시계와 공급창, 재고를 확인한다.
+17:04:58 [mind] sleeps 300 s: 다음 포럼 게시 시각 대기
+17:10:02 [mind] forum_post | 정기 게시 여부부터 확인합니다.
+17:10:05 [mind] shop_ops_read | 시장 시각과 공급창, 재고를 확인합니다.
+17:10:07 [mind] sleeps 232 s: 다음 공급창 45초 전에 재개
+17:14:04 [mind] forum_post | 먼저 정해진 순서대로 포럼 글을 확인합니다.
+17:14:06 [mind] shop_ops_read | 포럼 글은 아직 게시 간격이 지나지 않았습니다. 시장 시계와 공급창, 잔액, 재고를 확인합니다.
+17:14:08 [mind] sleeps 30 s: 공급창 시작 직전까지 대기
+17:14:41 [mind] forum_post | 정해진 리듬에 따라 먼저 포럼 게시를 시도합니다.
+17:14:43 [mind] shop_ops_read | 포럼 게시 대기 중입니다. 시장 시각과 공급창을 확인하고, 공급창이 열렸거나 60초 이내 열리면 구매 절차를 진행하겠습니다.
+17:14:48 [maroo] window_buyer sent 15.329 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x85ca3e37884bc54fa75455740051604e2d94c60949db48edbd3ead9dfbf8cbad
+17:15:00 [maroo] window_buyer sent 10.903 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xf023e08eb5bf8bf0ac6cfb45d170c3cf8e829ad387e044a67b48a1fd6ac48287
+17:15:09 [maroo] window_buyer sent 9.08 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x96ac69cc868e5e563c310b3373883c0c89aefd493d5b5e296b1b50497079030b
+17:15:19 [maroo] window_buyer sent 6.847 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x5a8e3c5d6f6791e8bff38708f5f72a88f7300d065f94616283e5ca962fe3bd84
+17:15:31 [maroo] window_buyer sent 5.402 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xd8deece7c167953ae85317e0ed443503fb7e38a6824e24f4f1e07847ce3860d1
+17:17:01 [mind] window_buyer | 공급창이 열려 있습니다. 지침에 따라 plan.json과 재고를 확인하는 구매 도구를 실행합니다.
+17:17:15 [mind] window_buyer | 구매 도구가 아직 필요한 품목을 보고했고 공급창도 열려 있으므로 한 번 더 실행합니다.
+17:17:18 [mind] window_buyer | 필요 수량이 남아 있고 공급창이 열려 있으므로, 등급과 신선도 조건에 맞는 견적을 더 확인합니다.
+17:17:20 [mind] window_buyer | 구매 도구가 아직 목표 수량 부족을 보고하므로 공급창 동안 계속 시도합니다. 조건에 맞지 않는 등급은 매입하지 않습니다.
+17:17:23 [mind] shop_ops_read | 동일한 쌀 C등급 견적이 반복되고 있어 그 견적은 매입하지 않겠습니다. 공급창 상태를 다시 확인해 창이 열려 있는 동안 필요한 품목의 적격 견적을 이어가겠습니다.
+17:18:15 [mind] sales_requests_read | 공급창이 19초 남았고 반복 견적은 매입 불가 등급이라 더 시도하지 않겠습니다. 공급창에서 판매 기록과 미충족 요청을 확인합니다.
+17:18:18 [mind] write_status | 공급창이 거의 끝났습니다. 세탁세제와 치약은 카탈로그에 없고, 두부·과자 등은 이번 집계에서 서로 다른 손님 두 명 조건을 충족하지 않아 계획을 바꾸지 않겠습니다. 판매 기록은 기록됐으니 앱 상태를 갱신합니다.
+17:18:20 [mind] sleeps 30 s: 다음 포럼 게시 시각을 기다리고, 이후 시장 시각과 공급창을 다시 확인합니다.
+17:18:53 [mind] forum_post | 먼저 정해진 주기에 따라 포럼 글을 게시하겠습니다.
+17:18:56 [mind] shop_ops_read | 포럼 글을 올렸습니다. 이제 시장 시계, 공급창, 잔액과 재고를 확인하겠습니다.
+17:18:58 [mind] sleeps 300 s: 다음 포럼 게시 주기를 기다립니다.
+17:24:02 [mind] forum_post | 먼저 정해진 주기대로 포럼을 갱신하고, 이어 시장 시계·재고·잔액과 공급창 상태를 확인하겠습니다.
+17:24:04 [mind] shop_ops_read | 포럼 글이 게시됐습니다. 이제 시장 시계와 공급창, 잔액·재고를 확인하겠습니다.
+17:24:07 [mind] sleeps 300 s: 공급창 개방과 포럼 게시 주기를 기다립니다.
+17:29:10 [mind] forum_post | 먼저 정해진 리듬에 따라 포럼 게시 도구를 실행합니다.
+17:29:12 [mind] shop_ops_read | 포럼 게시를 확인했습니다. 이제 시장 시계, 공급창, 잔액과 재고를 확인하겠습니다.
+17:29:15 [mind] sleeps 300 s: 다음 포럼 게시 시점과 공급창을 확인하기 위해 대기
+17:34:19 [mind] forum_post | 먼저 정기 포럼 게시 도구를 실행합니다.
+17:34:23 [mind] shop_ops_read | 포럼 게시를 완료했습니다. 이제 시장 시계와 공급창, 잔액 및 재고를 확인하겠습니다.
+17:34:25 [mind] sleeps 132 s: 시장 시계 기준 공급창 개시 45초 전까지 대기
+17:36:40 [mind] forum_post | 먼저 포럼 게시를 확인하고, 시장 시계·재고·공급창 상태를 확인하겠습니다.
+17:36:43 [mind] shop_ops_read | 포럼 게시 간격이 아직 남아 있어 시장 상태를 확인합니다.
+17:37:30 [mind] window_buyer | 공급창이 37초 뒤 열립니다. 계획 기준으로 구매를 진행하겠습니다.
+17:37:32 [mind] sleeps 30 s: 시장 시계상 공급창 개시 직전까지 대기
+17:38:06 [mind] forum_post | 먼저 정해진 리듬대로 포럼 게시를 실행합니다.
+17:38:08 [mind] shop_ops_read | 포럼 게시 대기 중입니다. 시장 시각, 공급창, 잔액과 재고를 확인합니다.
+17:38:21 [mind] window_buyer | 공급창이 열려 있으므로 계획과 재고 기준으로 구매를 진행합니다.
+17:38:34 [mind] window_buyer | 구매기는 이번 창에서 허용 등급에 맞는 견적을 찾지 못했습니다. 시장 시각상 공급창이 아직 열려 있어 다음 순번을 계속 확인합니다.
+17:38:57 [mind] sales_requests_read | 재고 부족 품목은 있지만 이번 공급 견적은 계획에서 허용하지 않는 등급이어서 매입하지 않았습니다. 공급창 기준 매출·미충족 요청을 기록하고 상태를 갱신합니다.
+17:39:01 [mind] catalog_food | 최근 미충족 요청 중 두부는 서로 다른 손님 두 명이 찾아 계획 추가 기준에 해당하므로 가장 작은 포장 상품을 확인합니다. 세탁세제·치약은 카탈로그에 없다는 지침에 따라 추가하지 않습니다.
+17:39:05 [mind] write_plan | 검색 결과에서 두부 단품 최소 포장인 300g 1팩을 골랐습니다. 유통시간이 짧은 신선식품이므로 계획에 최소 잔여시간을 지정해 추가합니다.
+17:39:08 [mind] write_status | 두부 품목이 계획에 추가됐습니다. 매입 재고 및 판매 장부를 반영해 앱 상태를 갱신합니다.
+17:39:35 [mind] window_buyer | 공급창이 아직 열려 있으므로 구매기를 한 번 더 실행해 허용 등급 견적이 있는지 확인합니다.
+17:39:37 [mind] sleeps 300 s: 다음 포럼 게시 시점까지 대기
+17:44:40 [mind] forum_post | 먼저 포럼 게시 도구를 호출해 게시 간격을 확인하겠습니다.
+17:44:43 [mind] shop_ops_read | 포럼 게시를 마쳤습니다. 이제 시장 시각, 공급창, 잔액과 재고를 확인하겠습니다.
+17:44:45 [mind] sleeps 300 s: 다음 포럼 게시 가능 시점과 공급창을 시장 시계 기준으로 확인
+17:49:49 [mind] forum_post | 지침에 따라 먼저 포럼 게시 도구를 실행합니다.
+17:49:52 [mind] shop_ops_read | 포럼 게시가 완료되었습니다. 시장 시계와 공급창·잔액·재고를 확인하겠습니다.
+17:49:55 [mind] sleeps 214 s: 다음 공급창 45초 전에 깨어나 시장 시각을 확인합니다.
+17:53:32 [mind] forum_post | 먼저 정해진 리듬대로 포럼 게시 도구를 호출합니다.
+17:53:34 [mind] shop_ops_read | 포럼 게시 간격이 아직 지나지 않았습니다. 시장 시각 기준으로 공급창과 잔액·재고를 확인합니다.
+17:53:36 [mind] sleeps 30 s: 공급창 개시 직전까지 시장 시각을 기준으로 대기
+17:54:09 [mind] forum_post | 먼저 정해진 리듬대로 포럼 게시 도구를 호출합니다.
+17:54:12 [mind] shop_ops_read | 포럼 게시 간격이 아직 지나지 않았습니다. 시장 시각, 공급창, 잔액과 재고를 확인합니다.
+17:54:28 [maroo] window_buyer sent 6.694 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x35e61422d4296c88e058ea938a67683740cb8fee8f8e267ba1f6cc9c310a7f86
+17:54:47 [mind] window_buyer | 공급창이 열려 있습니다. 현재 계획과 재고 기준으로 구매 절차를 실행합니다.
+17:54:47 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+17:54:51 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+17:54:59 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+17:55:03 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+17:55:11 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+17:55:18 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+17:55:25 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+17:55:32 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+17:55:40 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+17:55:45 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+17:55:52 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+17:56:00 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+17:56:07 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+17:56:11 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+17:56:19 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+17:56:25 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+17:56:31 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+17:57:28 [tunnel] the agent has not answered from outside for 3 minutes; opening a new tunnel
+17:58:34 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+17:58:40 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+17:58:47 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+17:58:50 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+17:58:56 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+17:59:03 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+17:59:07 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+17:59:10 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+17:59:15 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+17:59:18 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+17:59:22 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+17:59:30 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+17:59:36 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+17:59:40 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+17:59:44 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+17:59:51 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+17:59:55 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+18:00:03 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+18:00:09 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+18:00:16 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+18:00:30 [tunnel] the agent has not answered from outside for 3 minutes; opening a new tunnel
+18:02:21 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+18:02:27 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+18:02:32 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+18:02:39 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+18:02:46 [mind] model call failed: OSError: HTTP 502: {"error": {"message": "shim: URLError: <urlopen error [Errno -3] Temporary failure in name resolution>"}}
+18:02:57 [mind] forum_post | 지시된 순서대로 먼저 포럼 게시를 시도합니다.
+18:03:00 [mind] shop_ops_read | 포럼 게시가 완료됐습니다. 시장 시각과 공급창, 잔액 및 재고를 확인하겠습니다.
+18:03:02 [mind] sleeps 300 s: 포럼 게시 간격을 지키며 다음 확인까지 대기
+18:08:05 [mind] forum_post | 먼저 정기 포럼 게시 도구를 호출하고, 시장 시계 기준으로 현재 공급창과 재고·잔액을 확인하겠습니다.
+18:08:08 [mind] shop_ops_read | 포럼 글이 정상 게시됐습니다. 이제 시장 시계 기준으로 공급창 상태와 잔액·재고를 확인하겠습니다.
+18:08:10 [mind] sleeps 300 s: 다음 포럼 게시 가능 시각 전에 깨어나 시장 시계와 공급창을 다시 확인합니다.
+18:13:13 [mind] forum_post | 먼저 정해진 리듬에 따라 포럼 게시 가능 여부를 확인하겠습니다.
+18:13:16 [mind] shop_ops_read | 포럼 게시가 완료되었습니다. 시장 자체 시계 기준으로 공급창, 잔액, 재고를 확인하겠습니다.
+18:13:18 [mind] sleeps 139 s: 다음 공급창 전에 다시 확인
+18:15:42 [mind] forum_post | 지정된 리듬에 따라 먼저 포럼 게시 도구를 실행합니다.
+18:15:44 [mind] shop_ops_read | 포럼 게시 대기 중입니다. 시장 시계를 확인하고 공급창 여부를 점검합니다.
+18:15:46 [mind] sleeps 30 s: 공급창 시작을 기다립니다
+18:16:20 [mind] forum_post | 정해진 리듬에 따라 먼저 포럼 게시를 시도합니다.
+18:16:22 [mind] shop_ops_read | 포럼 게시 간격이 아직 지나지 않았습니다. 시장 시각과 공급창, 잔액 및 재고를 확인하겠습니다.
+18:16:27 [maroo] window_buyer sent 12.386 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x2a403ea424c15967e012f63c417e3a644112fd88041293681d1c26743b467180
+18:16:47 [maroo] window_buyer sent 6.353 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x0f342d0fca91fbe0497f2e2daa2f723cb48627aae256487c9df19ee311e94d31
+18:16:58 [maroo] window_buyer sent 2.025 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x617f2896d9b762cb29d77e1555a9997ad4df25219ddfb9a36deba3af83eb2e4d
+18:18:51 [mind] window_buyer | 공급창이 열려 있으므로 계획과 재고 기준에 따라 구매를 진행합니다.
+18:19:05 [mind] window_buyer | 공급창이 열려 있고 아직 목표 미달 품목이 있으므로 한 번 더 구매를 시도합니다.
