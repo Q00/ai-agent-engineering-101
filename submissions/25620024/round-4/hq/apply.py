@@ -130,6 +130,7 @@ def main():
     # 2. judge what is open
     for pid, s in list(state.items()):
         ev, age = s.get("event"), now - s.get("made", now)
+        if ev in ("open_tool", "to_hq") and pid in decided: continue   # the owner's decision stands; no closing by tool name
         if ev in ("open_tool", "to_hq"):
             by = tool_done(pid, s, forged, applied)
             if by: emit(pid, "executed", by=by)
