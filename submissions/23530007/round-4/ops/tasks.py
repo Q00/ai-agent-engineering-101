@@ -327,7 +327,10 @@ def check(cfg, t, ws, now):
         return "죄송" in said and any(o.get("who") == promises.PROBE and o.get("prm") and o.get("t", 0) >= now - 5
                                       for o in market_db.jsonl(cfg["dir"] / "state" / "offers.jsonl")[-400:])
     if c == "code_has":                          # 12-02: the tool or a state library changed after the task and holds this text
-        files = [cfg["dir"] / "tools" / a.get("tool", "shop_a2a") / "logic.py"] + list((cfg["dir"] / "state").glob("*.py"))
+        # 12-02 #456: the agent put the fix in restock_draw (the tool the windows run), not restock, and the check
+        # stayed open 8 tells with must buys happening; any tool whose name starts with the named one counts
+        files = (list((cfg["dir"] / "tools").glob(a.get("tool", "shop_a2a") + "*/logic.py"))
+                 + list((cfg["dir"] / "state").glob("*.py")))
         return any(f.exists() and f.stat().st_mtime > t0 and a.get("text", "\0") in f.read_text(encoding="utf-8", errors="replace")
                    for f in files)
     if c == "mem_cover":                         # 12-02: offers to customers who bought before (ledger), with room over cost,
