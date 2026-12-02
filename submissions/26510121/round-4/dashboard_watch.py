@@ -1267,6 +1267,30 @@ def schedule_rejudge(policy, results, now, strategy):
     return False
 
 
+def abandon_cut_rejudge(policy, results, now, strategy):
+    """A switchback whose window another change cut below MIN_WINDOW can never be judged (12/2 22:13: the market
+    price change cut the 0.72 re-judgement at 1.1 h, leaving the approved 0.70 overridden). Restore what it tested."""
+    for result in results:
+        title = str(result.get("title") or "")
+        if (not title.startswith("[재판]") or result.get("verdict") != "pending" or not result.get("confounded")
+                or result.get("window_h", 0) * 3600 >= MIN_WINDOW or title in policy.setdefault("rolled_back", [])):
+            continue
+        entry = next((h for h in reversed(policy["history"]) if h["source"] == "재판" and h["title"] in title), None)
+        if not entry:
+            continue
+        restore = {}
+        for name in entry["values"]:
+            before = next((h["values"][name] for h in reversed(policy["history"])
+                           if h["at"] < entry["at"] and name in h.get("values", {})), None)
+            if before is not None:
+                restore[name] = before
+        if restore and apply_policy(policy, restore, f"재판정 중단(다른 변경으로 구간 끊김): {title[5:50]}", now,
+                                    strategy, "되돌림"):
+            policy["rolled_back"].append(title)
+            return True
+    return False
+
+
 def close_loop(state, data, now):
     """Feed what the dashboard sees back to the shop: write the live signals the sale and restock code read,
     apply approved or safe policy changes, and raise alerts for the mini app."""
@@ -1285,6 +1309,7 @@ def close_loop(state, data, now):
     # 4c. the meta-harness acts on its verdicts
     results = experiments(strategy, data.get("_own_settles") or [], now, data.get("_own_supplies") or [])
     changed |= rollback_worse(policy, results, now, strategy)
+    changed |= abandon_cut_rejudge(policy, results, now, strategy)
     changed |= schedule_rejudge(policy, results, now, strategy)
     # 4b. the bounded autopilot for safe proposals, one change at a time: nothing new while the last change
     # (of any source) is younger than the window the meta-harness needs to judge it.
