@@ -336,6 +336,58 @@ def current_restock_round(window):
     return window["round"] == 4
 
 
+MAROO_RPC = "https://rpc-testnet.maroo.io"
+SUPPLY_TX = re.compile(r"supply-tx:(0x[0-9a-f]{64})$")
+
+
+def _rpc(method, *params):
+    request = Request(MAROO_RPC, data=json.dumps({"jsonrpc": "2.0", "id": 1, "method": method,
+                                                 "params": list(params)}).encode(),
+                      headers={"content-type": "application/json", "user-agent": "shop-watch/1.0"})   # 403 without
+    with urlopen(request, timeout=15) as response:
+        body = json.load(response)
+    if body.get("error") or body.get("result") is None:
+        raise RuntimeError(f"rpc {method}: {body.get('error')}")
+    return body["result"]
+
+
+def release_unsent_supply(store, operation, now):
+    """Release a pending supply transfer whose wallet call failed before broadcast. Proof: the quote expired, and the
+    shop wallet has sent nothing since the last confirmed supply transfer before it (its nonce is that one's + 1, and
+    nothing is queued). Anything less certain stays pending for a person."""
+    quote = store.observation("4", "supply_quote", operation, now)
+    error = store.observation("4", "supply_wallet_error", operation, now)
+    if not quote or not error:
+        return False
+    try:
+        expires = quote["observed_at"] + quote["body"]["expires_in"]
+    except (KeyError, TypeError):
+        return False
+    if now < expires + 300:
+        return False
+    with store.connection() as db:                       # closed on exit (a bare sqlite3 "with" leaves it open)
+        row = db.execute("""SELECT s.receipt_id FROM settlement s JOIN operation o ON o.id=s.operation_id
+                            WHERE o.kind='supply' AND o.scope=? AND s.receipt_id LIKE 'supply-tx:%'
+                            ORDER BY s.confirmed_at DESC LIMIT 1""", (SHOP,)).fetchone()
+    found = SUPPLY_TX.match(row[0].casefold()) if row else None
+    if not found:
+        return False
+    try:
+        last = _rpc("eth_getTransactionByHash", found[1])
+        wallet, used = last["from"], int(last["nonce"], 16)
+        latest = int(_rpc("eth_getTransactionCount", wallet, "latest"), 16)
+        queued = int(_rpc("eth_getTransactionCount", wallet, "pending"), 16)
+    except (OSError, ValueError, KeyError, TypeError, RuntimeError):
+        return False
+    if latest != used + 1 or queued != latest:
+        return False                       # the wallet sent something since: a person has to look
+    released = store.release(operation, remote_terminal=True)
+    store.observe("4", "supply_released_unsent", operation, now, now,
+                  {"wallet_nonce": latest, "last_supply_tx": found[1]})
+    print(f"[restock] released {operation}: wallet nonce {latest} unchanged since {found[1][:12]}…", flush=True)
+    return released
+
+
 def dispatch_restock(window):
     text = restock_prompt(window, 0)
     now, opened = window.get("now"), window.get("opens_at")
@@ -349,9 +401,16 @@ def dispatch_restock(window):
     if not store.path.is_file() or not store.initialized():
         store.initialize()
     pending = store.pending_supply_operation("4", SHOP)
-    if pending:
-        if not store.observation("4", "supply_transfer", pending, now):
+    if pending and not store.observation("4", "supply_transfer", pending, now):
+        # 12/3: a wallet RuntimeError at 03:42 left q-0753… pending with no hash; every restock window stopped for
+        # 4h45m although the chain showed nothing was ever sent
+        if release_unsent_supply(store, pending, int(time.time())):
+            pending = None
+            if not text:
+                return "released_unsent_supply"
+        else:
             return "transfer_hash_unknown"
+    if pending:
         if store.observation("4", "supply_confirmation_terminal", pending, now):
             return "awaiting_ledger"
         text = ("운영자 입고 확인 요청입니다. wholesale_ops에 op=reconcile_supply만 전달하세요. "

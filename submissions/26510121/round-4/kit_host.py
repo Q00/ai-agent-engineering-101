@@ -26,7 +26,37 @@ class CapturedProcesses:
         return result
 
 
+DATA_ARTIFACT = "shop-data"
+
+
+def single_data_artifact():
+    """One data artifact per A2A task: each new answer's data replaces the previous one.
+
+    The official household buyer pays the FIRST checkout_jwt among all of a task's artifacts, and the kit adds a new
+    artifact for every answer. So a customer who declined the first item and accepted a second one paid the first
+    (12/3: 서선아 paid the egg instead of the vegetables, 최옥숙 the tofu twice instead of the tea), and no second
+    checkout in a conversation was ever paid in 24 h (0 of 17). With a fixed artifact id the a2a task store replaces
+    the artifact, so the task only ever carries the latest checkout (or the withdrawal note after a decline)."""
+    try:
+        from a2a.server.tasks.task_updater import TaskUpdater
+    except ImportError:
+        return False
+    original = TaskUpdater.add_artifact
+    if getattr(original, "_single_data", False):
+        return True
+
+    async def add_artifact(self, parts, artifact_id=None, name=None, *args, **kwargs):
+        if artifact_id is None and name == "data":
+            artifact_id = DATA_ARTIFACT
+        return await original(self, parts, artifact_id, name, *args, **kwargs)
+
+    add_artifact._single_data = True
+    TaskUpdater.add_artifact = add_artifact
+    return True
+
+
 def main():
+    single_data_artifact()
     kit = Path(sys.argv[1]).resolve()
     sys.argv = [str(kit), *sys.argv[2:]]
     spec = importlib.util.spec_from_file_location("_round4_official_kit", kit)

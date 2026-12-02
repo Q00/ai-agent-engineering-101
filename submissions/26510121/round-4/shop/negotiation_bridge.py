@@ -666,6 +666,16 @@ SHOP_DECLINE = re.compile(r"(?:이\s*가게|여기|저희|이곳)(?:에서|선|�
                           r"|오늘은\s*(?:아무것도|더는|그만)|더\s*(?:이상\s*)?(?:구매하지|사지)\s*않")
 
 
+def withdrawn(result, item):
+    """A decline answer replaces the conversation's checkout artifact: with the new checkout if this answer carries
+    one, else with a note that holds none, so the household's buy cannot pay the turned-down item (kit_host keeps
+    one data artifact per task; the buyer pays the first checkout_jwt it finds there)."""
+    if not item.get("checkout") or (result.get("data") or {}).get("checkout_jwt"):
+        return result
+    return dict(result, data={"type": "checkout_withdrawn", "sku": item.get("sku"),
+                              "note": "turned down; this conversation holds no checkout now"})
+
+
 def _follow_up(request, units, session, history, text, sign):
     """A later turn about the item this conversation holds: decline, question, decline plus a new request, or a
     plain acceptance with questions (shop/followup.py). None leaves the message to the usual path."""
@@ -697,15 +707,15 @@ def _follow_up(request, units, session, history, text, sign):
         rest = followup.remainder(text, kind["declined"])
         if SHOP_DECLINE.search(text):
             # 12/3 06:14: "오늘은 이 가게에서 구매하지 않겠습니다" got a 시금치 checkout from the rest of the message
-            return {"reply": ack + " 오늘 문의 감사합니다. 다음에 필요하실 때 다시 찾아 주세요.", "state": "completed"}
+            return withdrawn({"reply": ack + " 오늘 문의 감사합니다. 다음에 필요하실 때 다시 찾아 주세요.", "state": "completed"}, item)
         if rest and followup.asks_for_more(rest, name):
             # the item they just turned down is not on the shelf for this answer (12/3: the same egg came back)
             shelf = [row for row in units if not (isinstance(row, dict) and row.get("sku") == item.get("sku"))]
             inner = _local_stock_a2a(dict(request, fresh=True, inventory=dict(request["inventory"], units=shelf),
                                           args=dict(request["args"], text=rest, history=[])), sign)
             if isinstance(inner.get("reply"), str) and not inner.get("defer"):
-                return dict(inner, reply=ack + " " + inner["reply"])
-        return {"reply": ack + " 다른 상품이 필요하시면 말씀해 주세요.", "state": "input_required"}
+                return withdrawn(dict(inner, reply=ack + " " + inner["reply"]), item)
+        return withdrawn({"reply": ack + " 다른 상품이 필요하시면 말씀해 주세요.", "state": "input_required"}, item)
     item["text"] = text
     if re.fullmatch(r"\s*(?:네[,.]?\s*)?(?:감사합니다|고맙습니다|감사해요|고마워요|알겠습니다|잘\s*알겠습니다)[.!~ ]*", text):
         # a plain thank-you after our answer: close politely instead of handing it to the model
