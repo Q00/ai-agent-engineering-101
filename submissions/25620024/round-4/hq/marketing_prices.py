@@ -959,6 +959,10 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
                 if now - cs0["ts"] >= 3600:
                     cs0["cap"], cs0["ts"] = cap_formula(med24.get((sku, g)), tier, n24.get((sku, g), 0), cs0["cap"], cs0["base"]), now
                 caps[g] = int(cs0["cap"])
+            # 12-03 08:2x: the 24-hour formula replaced the owner's stockout break-even cap (11-29) for tiered SKUs; kimchi B at
+            # 8,359 (break-even 8,569) was refused against 7,908 with none on the shelf. Out of stock, the larger of the two.
+            if out_of_stock and st.get("stockout_cap_share_b"):
+                caps["B"] = max(caps["B"], int(float(st["stockout_cap_share_b"]) * bnet - GAS_SHARE))
         tr = (st.get("cap_trial") or {}).get(sku)
         if tr:
             got = 0
