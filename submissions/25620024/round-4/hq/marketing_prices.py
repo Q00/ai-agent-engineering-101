@@ -1059,13 +1059,25 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         # diagnosis 16:1x: more than 2 flips in 3 hours -> release only under 120,000
         fz = stock_freeze(inv_fz, was_fz, lo=120000 if len(flips) > 2 else 130000)
         if fz != was_fz: flips.append(int(now))
-        if fz != was_fz or not fz_p.exists(): fz_p.write_text(json.dumps({"on": fz, "inv": inv_fz, "ts": int(now), "flips": flips, "lo": 120000 if len(flips) > 2 else 130000}), encoding="utf-8")
+        exc_since = fzs.get("exc_since") or int(now)
+        st_fz = {"on": fz, "inv": inv_fz, "ts": int(now), "flips": flips, "lo": 120000 if len(flips) > 2 else 130000, "exc_since": exc_since}
         if fz:
             a_t = tiers.get("A") or {}
             floors = {k: int((a_t.get("floor_low") or {}).get(k, tier_floor(tiers, k))) for k in a_t.get("skus", [])}
             have_ab = {k: int((judgment.get(k) or {}).get("ab_on_shelf") or 0) for k in floors}
+            pre = kept
             kept = freeze_lines(kept, have_ab, floors)
+            # diagnosis 19:5x: the official rank fell 2 -> 5 with cash at its best while eggs, 취나물 and kimchi stood empty under
+            # the freeze. Those three get one unit each, only at no A/B on the shelf, at the B cap, at most 30,000 in six hours.
+            exc = ("Gab7c8b3d", "G159be1f8", "G02f9f99c")
+            room = 30000 - expansion_spent(root, {"base": {k: 0 for k in exc}, "since": max(now - 6 * 3600, exc_since)})
+            for i in pre:
+                cb = int((i.get("caps") or {}).get("B") or 0)
+                if i["sku"] in exc and int((judgment.get(i["sku"]) or {}).get("ab_on_shelf") or 0) == 0 and 0 < cb <= room and all(k["sku"] != i["sku"] for k in kept):
+                    kept.append(dict(i, qty=1, want=1, caps={"A": cb, "B": cb}, max_unit_cost=cb, freeze_exception=True)); room -= cb
+            st_fz["exc_room"] = int(room)
             cash_why = cash_why or f"재고 원가 {inv_fz} > 140,000: A단 바닥만"
+        fz_p.write_text(json.dumps(st_fz), encoding="utf-8")   # 19:5x: written every run, with the inv_cost the decision used
     except (OSError, ValueError, IndexError):
         pass
     kept_skus = {i["sku"] for i in kept}
