@@ -146,3 +146,13 @@ class PersonalPriceTests(unittest.TestCase):
         self.assertEqual(self.cap({}), (None, None))
         mine = {"cats": {"식품>두부": {"shop": "seochanit", "price": None, "sku": "Gother"}}}
         self.assertEqual(self.cap(mine, shop_price=3000), (None, None))
+
+
+class SourceHygieneTests(unittest.TestCase):
+    def test_no_control_characters_in_code(self):
+        # 12/2: a patch wrote a backspace (\x08) into a regex, silently dropping every size from the forum notices
+        import pathlib
+        import re
+        for path in [*pathlib.Path("shop").glob("*.py"), *pathlib.Path(".").glob("*.py")]:
+            text = path.read_text(encoding="utf-8")
+            self.assertIsNone(re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", text), str(path))

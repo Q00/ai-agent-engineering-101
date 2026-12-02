@@ -37,10 +37,12 @@ class PriceListTests(unittest.TestCase):
         result = self.make(offers).price_list({"skus": ["G159be1f8"]}, None)
         self.assertEqual((result["action"], result["items"]), ("ready", 2))
         text = result["text"]
-        self.assertTrue(text.startswith("[seochanit] 지금 재고: 취나물 G159be1f8 B등급 2,497 credits"))
-        self.assertIn("독도사랑 새청무 쌀 5kg G08f8a849 B등급 11,305 credits", text)
-        self.assertNotIn("G0746760c", text)                      # no verified price, not listed
-        self.assertEqual(list_pairs(text), [("G159be1f8", 2497), ("G08f8a849", 11305)])
+        visible = text[:160]                                   # what the household's forum view shows (house/customer.py)
+        self.assertTrue(visible.startswith("[seochanit] 지금 재고: 취나물 B 2,497원 · 쌀 5kg B 11,305원"))
+        self.assertIn("첫 답에 결제서", visible)
+        self.assertNotIn("G159be1f8", visible)                 # codes stay out of the visible part
+        self.assertNotIn("G0746760c", text)                    # no verified price, not listed
+        self.assertEqual(list_pairs(text), [("G159be1f8", 2497), ("G08f8a849", 11305)])   # forum_ops check
 
     def test_the_rest_follows_market_pace_and_skips_what_nobody_buys(self):
         from unittest.mock import patch

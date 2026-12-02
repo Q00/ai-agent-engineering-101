@@ -25,6 +25,22 @@ READ_PATHS = {"catalog": "/api/catalog", "demand": "/api/demand", "restock": "/a
 PLANNING_PATHS = ("/api/catalog", "/api/shops", "/api/ledger?after=-500", "/api/forum?role=buyer&limit=100")
 
 
+VISIBLE_CHARS = 160
+CLOSING = " · 물어보면 첫 답에 결제서"
+
+
+def short_label(name):
+    """"한계란 난각번호 1번 계란 무항생제 유정란 20구" -> "계란 20구": the product word customers use and its size."""
+    from . import lexicon
+    from .direct_checkout import PRODUCT_ALIASES
+    clean = re.sub(r"\[[^\]]*\]|\([^)]*\)", " ", name or "")
+    terms = lexicon.terms_in(clean)
+    preferred = [t for t in terms if t in lexicon.PROMISABLE or t in PRODUCT_ALIASES]
+    word = (preferred or sorted(terms, key=len, reverse=True) or [" ".join(clean.split()[:2])])[0]
+    size = re.search(r"(\d+(?:\.\d+)?\s*(?:kg|g|ml|l|구|롤|개입|T))(?![a-z])", clean, re.I)
+    return f"{word} {size.group(1).replace(' ', '')}" if size else word
+
+
 NOTICE_MODES = {"stock": "지금 재고", "new": "새로 들어온 것", "deal": "기한 임박 특가", "popular": "요즘 잘 나가는 것"}
 
 
@@ -192,18 +208,22 @@ class WholesaleMarket:
                 items.append(offer)
         if len(items) < 2:
             return {"action": "too_few_items", "items": len(items)}
-        parts = []
+        # 12/2: the official household reads the 10 newest shop posts and only their first 160 characters
+        # (house/customer.py pile("shop", 10, 160)). The head is for people: short names, grade, price, as many
+        # items as fit. The SKU codes with the same prices follow after 160 characters, where only forum_ops'
+        # price check reads them.
+        head = f"[{self.kit.name}] {NOTICE_MODES[mode]}: "
+        shown = []
         for offer in items:
-            name = re.sub(r"\[[^\]]*\]|\([^)]*\)", " ", offer["name"])
-            name = " ".join(re.sub(r"[/|]", " ", name).split()[:4])
-            left = offer.get("expires_at")
-            hours = (left - now) / 3600 if type(left) in (int, float) else None
-            due = f" {hours:.0f}시간 남음" if hours is not None and hours < 48 else ""
-            parts.append(f"{name} {offer['sku']} {offer['grade']}등급{due} {offer['price']:,} credits")
-        text = (f"[{self.kit.name}] {NOTICE_MODES[mode]}: " + " · ".join(parts)
-                + f". 상품명으로 {self.kit.name}에 물어보시면 첫 답에 결제서를 드립니다(가격은 조회 시점)."
-                + f" 다시 오시면 {LOYAL_BPS // 100}% 더 깎아 드립니다.")
-        return {"action": "ready", "text": text[:2000], "items": len(items), "mode": mode}
+            piece = f"{short_label(offer['name'])} {offer['grade']} {offer['price']:,}원"
+            if len(head) + len(" · ".join([*shown, piece])) > VISIBLE_CHARS - len(CLOSING):
+                break
+            shown.append(piece)
+        listed = items[:len(shown)]
+        visible = head + " · ".join(shown) + CLOSING
+        codes = " ".join(f"{offer['sku']} {offer['price']:,} credits" for offer in listed)
+        text = visible + " " * max(1, VISIBLE_CHARS - len(visible) + 1) + f"(확인코드 {codes}. 가격은 조회 시점.)"
+        return {"action": "ready", "text": text[:2000], "items": len(listed), "mode": mode}
 
     def confirm(self, store, operation, confirmation):
         response = self.request("/api/supply", payload=confirmation, authenticated=True, timeout=20)
