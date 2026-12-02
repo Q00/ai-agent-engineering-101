@@ -425,13 +425,30 @@ def app(root, mind, toolbox, Event, name="agent", key=None):
                             prefs = list(prefs.keys())[:5]
                     top_regulars.append({"name": cname, "visits": visits, "prefs": prefs})
             top_regulars.sort(key=lambda x: -x["visits"])
+        def pid_alive(name):
+            try:
+                pid = int((root / "app-data" / f"{name}.pid").read_text(encoding="utf-8").strip())
+                os.kill(pid, 0)
+                return {"alive": True, "pid": pid}
+            except (OSError, ValueError):
+                return {"alive": False, "pid": None}
+
+        pp = read_json("app-data/price_plan.json", None)
+        pp_summary = {k: v for k, v in pp.items() if k != "prices"} if isinstance(pp, dict) else None
         return JSONResponse({
             "owner_policy": read_json("owner_policy.json", []),
             "agent_policy": read_json("agent_policy.json", {}),
             "directives": read_json("app-data/directives.json", None),
+            "agents_alive": {
+                "supervisor": pid_alive("supervisor"),
+                "analyst": pid_alive("analyst"),
+                "strategist": pid_alive("strategist"),
+            },
             "supervisor": read_json("app-data/supervisor_report.json", None),
             "supervisor_history": tail_jsonl("app-data/supervisor.jsonl", 8),
             "analyst": read_json("app-data/demand_forecast.json", None),
+            "strategist_price": pp_summary,
+            "strategist_promo": read_json("app-data/promo_plan.json", None),
             "inventory_count": len(prices) if isinstance(prices, list) else 0,
             "prices_preview": prices[:25] if isinstance(prices, list) else [],
             "customer_profiles_count": len(profiles) if isinstance(profiles, dict) else 0,

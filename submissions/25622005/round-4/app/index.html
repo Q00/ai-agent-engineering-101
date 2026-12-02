@@ -214,13 +214,44 @@ textarea#t{flex:1;min-width:0;border:0;outline:0;resize:none;background:transpar
       <button type="button" class="yes" id="s_save">감독관 지침 저장</button>
     </div>
     <div class="toast" id="s_toast"></div>
+
+    <div class="sec" style="margin-top:26px;padding-top:16px;border-top:1px solid var(--line)">분석가 (Analyst) 지침 (app-data/analyst_policy.json)</div>
+    <div class="grid2">
+      <label class="field"><span>분석 주기 (초)</span><input id="a_interval" type="number" inputmode="numeric" min="60" step="60"></label>
+      <label class="field"><span>SKU당 목표 A·B 상한</span><input id="a_maxsku" type="number" inputmode="numeric" min="1" max="20" step="1"></label>
+    </div>
+    <label class="field"><span>핵심 브랜드 키워드 (쉼표 구분)</span><input id="a_kws" type="text"></label>
+    <label class="field"><span>C등급 보유 인기 SKU 처리</span>
+      <select id="a_cmode" style="width:100%;border:1px solid var(--line-strong);border-radius:10px;background:var(--bg);color:var(--text);font:inherit;padding:9px 12px">
+        <option value="halve">목표 수량 절반 감축 (A·B 품절 시 1~2개 보충 허용)</option>
+        <option value="block">C등급 보유 시 매입 전면 중단</option>
+      </select>
+    </label>
+    <div class="save-bar"><button type="button" class="yes" id="a_save">분석가 지침 저장</button></div>
+    <div class="toast" id="a_toast"></div>
+
+    <div class="sec" style="margin-top:26px;padding-top:16px;border-top:1px solid var(--line)">전략가 (Strategist) 지침 (app-data/strategist_policy.json)</div>
+    <div class="grid2">
+      <label class="field"><span>전략 갱신 주기 (초)</span><input id="g_interval" type="number" inputmode="numeric" min="60" step="60"></label>
+      <label class="field"><span>A·B 시세 대비 할인 (%)</span><input id="g_undercut" type="number" inputmode="numeric" min="0" max="15" step="1"></label>
+    </div>
+    <div class="grid2">
+      <label class="field"><span>C등급 떨이 배수 (0.3~0.95)</span><input id="g_cratio" type="number" step="0.05" min="0.3" max="0.95"></label>
+      <label class="field"><span>C등급 최저가 하한 (credits)</span><input id="g_cfloor" type="number" inputmode="numeric" min="430" step="10"></label>
+    </div>
+    <label class="field"><span>C등급 특가 고지 문구 (포럼·댓글 일관)</span><input id="g_cnotice" type="text"></label>
+    <label class="field"><span>단골 할인·A2A 안내 문구 (포럼·카드·댓글 일관)</span><input id="g_lnotice" type="text"></label>
+    <div class="save-bar"><button type="button" class="yes" id="g_save">전략가 지침 저장</button></div>
+    <div class="toast" id="g_toast"></div>
   </div>
 
   <div class="pane" id="pane-dash" hidden>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-      <div class="sec" style="margin:0">감독관 (Supervisor) 상태</div>
+      <div class="sec" style="margin:0">멀티에이전트 상태 (감독관 · 분석가 · 전략가)</div>
       <button class="btn" id="d_refresh" type="button">새로고침</button>
     </div>
+    <div id="d_agents" class="list" style="margin-bottom:12px"><div class="item"><small>에이전트 상태를 불러오는 중...</small></div></div>
+    <div class="sec">감독관 (Supervisor) 진단</div>
     <div id="d_sup" class="list" style="margin-bottom:14px"><div class="item"><small>감독관 리포트를 불러오는 중...</small></div></div>
     <div class="grid2" style="margin-bottom:12px">
       <div class="kpi"><small>판매 등록 재고</small><b id="k_inv">-</b></div>
@@ -230,6 +261,7 @@ textarea#t{flex:1;min-width:0;border:0;outline:0;resize:none;background:transpar
     </div>
     <div class="sec">감독관 최근 점검 이력</div><div id="d_sup_hist"></div>
     <div class="sec">분석가 (Analyst) 예상 매입 타겟 TOP 10</div><div id="d_forecast"></div>
+    <div class="sec">전략가 (Strategist) 가격·홍보 계획</div><div id="d_strategist"></div>
     <div class="sec">단골 고객 TOP 10</div><div id="d_regulars"></div>
     <div class="sec">최근 고객 응대 (logs/talk.jsonl)</div><div id="d_talks"></div>
     <div class="sec">현재 가격표 미리보기 (prices.json)</div><div id="d_prices"></div>
@@ -347,7 +379,7 @@ function switchTab(name) {
   ['chat', 'harness', 'dash'].forEach(t => $('pane-' + t).hidden = (t !== name));
   $('composer').hidden = (name !== 'chat');
   if (name === 'dash') loadDashboard();
-  if (name === 'harness') { loadDirectives(); loadSupPolicy(); }
+  if (name === 'harness') { loadDirectives(); loadSupPolicy(); loadAnalystPolicy(); loadStrategistPolicy(); }
 }
 
 const DEFAULT_SUP_POLICY = {
@@ -383,6 +415,52 @@ $('s_save').onclick = async () => {
   await miniapp.save('supervisor_policy', sp);
   $('s_toast').textContent = 'app-data/supervisor_policy.json에 저장되었습니다 (' + new Date().toLocaleTimeString() + ')';
 };
+
+async function loadAnalystPolicy() {
+  let ap = {interval_sec: 600, max_target_per_sku: 8, core_keywords: '커피,원두,둥굴레차,허브차,빵,케이크,쌀,계란,우유,두유,생수,세제', c_grade_active_mode: 'halve'};
+  try { const s = await miniapp.load('analyst_policy'); if (s && typeof s === 'object') ap = {...ap, ...s}; } catch (e) {}
+  $('a_interval').value = ap.interval_sec;
+  $('a_maxsku').value = ap.max_target_per_sku;
+  $('a_kws').value = ap.core_keywords || '';
+  $('a_cmode').value = ap.c_grade_active_mode || 'halve';
+}
+$('a_save').onclick = async () => {
+  const num = (id, d, mn) => { const n = Math.floor(Number($(id).value)); return Number.isFinite(n) && n >= mn ? n : d; };
+  const ap = {
+    interval_sec: num('a_interval', 600, 60),
+    max_target_per_sku: num('a_maxsku', 8, 1),
+    core_keywords: $('a_kws').value.trim().slice(0, 300),
+    c_grade_active_mode: $('a_cmode').value || 'halve',
+    updated: new Date().toISOString()
+  };
+  await miniapp.save('analyst_policy', ap);
+  $('a_toast').textContent = 'app-data/analyst_policy.json에 저장되었습니다 (' + new Date().toLocaleTimeString() + ')';
+};
+
+async function loadStrategistPolicy() {
+  let gp = {interval_sec: 600, ab_undercut_pct: 3, c_clearance_ratio: 0.7, c_floor_credits: 450, c_notice: 'C등급 특가(보증 없음)', loyalty_notice: '재방문 단골 고객 3% 추가 할인(정상가 기준) · A2A로 물으시면 결제서를 바로 보냅니다.'};
+  try { const s = await miniapp.load('strategist_policy'); if (s && typeof s === 'object') gp = {...gp, ...s}; } catch (e) {}
+  $('g_interval').value = gp.interval_sec;
+  $('g_undercut').value = gp.ab_undercut_pct;
+  $('g_cratio').value = gp.c_clearance_ratio;
+  $('g_cfloor').value = gp.c_floor_credits;
+  $('g_cnotice').value = gp.c_notice || '';
+  $('g_lnotice').value = gp.loyalty_notice || '';
+}
+$('g_save').onclick = async () => {
+  const num = (id, d, mn) => { const n = Number($(id).value); return Number.isFinite(n) && n >= mn ? n : d; };
+  const gp = {
+    interval_sec: Math.floor(num('g_interval', 600, 60)),
+    ab_undercut_pct: Math.min(15, Math.max(0, num('g_undercut', 3, 0))),
+    c_clearance_ratio: Math.min(0.95, Math.max(0.3, num('g_cratio', 0.7, 0.3))),
+    c_floor_credits: Math.floor(num('g_cfloor', 450, 430)),
+    c_notice: $('g_cnotice').value.trim().slice(0, 120),
+    loyalty_notice: $('g_lnotice').value.trim().slice(0, 240),
+    updated: new Date().toISOString()
+  };
+  await miniapp.save('strategist_policy', gp);
+  $('g_toast').textContent = 'app-data/strategist_policy.json에 저장되었습니다 (' + new Date().toLocaleTimeString() + ')';
+};
 document.querySelectorAll('.tab').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
 
 document.querySelectorAll('.preset').forEach(b => b.onclick = async () => {
@@ -407,7 +485,15 @@ async function loadDashboard() {
     const r = await fetch('/api/dashboard');
     if (!r.ok) return;
     const d = await r.json();
-    const sup = d.supervisor;
+    const alive = d.agents_alive || {};
+    const fmtAge = ts => ts ? Math.max(0, Math.floor((Date.now() / 1000 - ts) / 60)) + '분 전' : '-';
+    const sup = d.supervisor, an = d.analyst, sp = d.strategist_price, spr = d.strategist_promo;
+    const agentRows = [
+      ['감독관 (Supervisor)', `${alive.supervisor?.alive ? '🟢 가동 중' : '🔴 중지'} · PID ${alive.supervisor?.pid ?? '-'} · 최근 ${fmtAge(sup?.checked_at)} · 상태 ${String(sup?.status || '-').toUpperCase()}`],
+      ['분석가 (Analyst)', `${alive.analyst?.alive ? '🟢 가동 중' : '🔴 중지'} · PID ${alive.analyst?.pid ?? '-'} · 최근 ${fmtAge(an?.updated_at)} · 프로필 ${an?.total_profiles ?? 0}명 · 광장 ${an?.village?.in_town_count ?? 0}명`],
+      ['전략가 (Strategist)', `${alive.strategist?.alive ? '🟢 가동 중' : '🔴 중지'} · PID ${alive.strategist?.pid ?? '-'} · 최근 ${fmtAge(sp?.updated_at)} · C떨이 ${sp?.c_clearance_count ?? 0}개 · 댓글후보 ${(spr?.reply_candidates || []).length}건`]
+    ];
+    renderList($('d_agents'), agentRows);
     if (sup) {
       const ageMin = Math.max(0, Math.floor((Date.now() / 1000 - (sup.checked_at || 0)) / 60));
       const stale = ageMin > 30;
@@ -425,7 +511,6 @@ async function loadDashboard() {
       `#${x.cycle} [${String(x.status || '').toUpperCase()}] ${x.iso || ''}`,
       `순위 ${x.rank ?? '-'} · 정산 ${x.settles_300 ?? 0}건 · 이슈 ${x.issues ?? 0}건 · 지시추가 ${x.directives_added ?? 0}건`
     ]));
-    const an = d.analyst;
     if (an && Array.isArray(an.target_restock)) {
       renderList($('d_forecast'), an.target_restock.slice(0, 10).map(x => [
         `${x.name} (${x.sku}) · 필요 ${x.need_qty}개`,
@@ -433,6 +518,16 @@ async function loadDashboard() {
       ]));
     } else {
       $('d_forecast').innerHTML = '<div class="none">분석가 리포트 대기 중 (analyst.py)</div>';
+    }
+    if (sp || spr) {
+      const srows = [];
+      if (sp) srows.push([`가격 계획 (총 ${sp.total_units ?? 0}개 · 변경 ${sp.changed_count ?? 0}개)`, `A·B ${sp.ab_count ?? 0}개 · C등급 떨이 ${sp.c_clearance_count ?? 0}개 · 단골할인 ${sp.loyalty_discount_pct ?? 3}% · 다음 홍보: ${spr?.recommended_turn || '-'}`]);
+      for (const c of (spr?.reply_candidates || []).slice(0, 5)) {
+        srows.push([`댓글 후보 #${c.thread} (${c.author || '손님'}) → ${c.item}`, `${c.grade}등급 ${Number(c.price || 0).toLocaleString()}원 · 문의: ${c.buyer_text || ''}`]);
+      }
+      renderList($('d_strategist'), srows);
+    } else {
+      $('d_strategist').innerHTML = '<div class="none">전략가 리포트 대기 중 (strategist.py)</div>';
     }
     $('k_inv').textContent = d.inventory_count ?? 0;
     $('k_prof').textContent = d.customer_profiles_count ?? 0;

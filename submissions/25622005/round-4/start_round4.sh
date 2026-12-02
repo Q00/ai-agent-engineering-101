@@ -83,8 +83,8 @@ ensure_analyst() {
   if [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile" 2>/dev/null)" 2>/dev/null; then
     return 0
   fi
-  say "starting analyst.py (interval 600 s)"
-  PYTHONUNBUFFERED=1 "$REPO/.venv/bin/python" "$HERE/analyst.py" --interval 600 &
+  say "starting analyst.py (policy: app-data/analyst_policy.json)"
+  PYTHONUNBUFFERED=1 "$REPO/.venv/bin/python" "$HERE/analyst.py" &
 }
 
 ensure_strategist() {
@@ -92,8 +92,8 @@ ensure_strategist() {
   if [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile" 2>/dev/null)" 2>/dev/null; then
     return 0
   fi
-  say "starting strategist.py (interval 600 s)"
-  PYTHONUNBUFFERED=1 "$REPO/.venv/bin/python" "$HERE/strategist.py" --interval 600 &
+  say "starting strategist.py (policy: app-data/strategist_policy.json)"
+  PYTHONUNBUFFERED=1 "$REPO/.venv/bin/python" "$HERE/strategist.py" &
 }
 
 for i in $(seq 1 $RETRIES); do
