@@ -91,6 +91,30 @@ class AssortmentTests(unittest.TestCase):
         self.assertEqual(plan[0]["sku"], skus[1])
         self.assertEqual(plan[0]["priority"], 1)
 
+    def test_an_a_grade_draw_of_a_best_seller_is_bought_on_the_b_price(self):
+        # 12/2: eggs were out 10 h; every fresh (A) draw was refused for lacking an A-grade comparable, and C draws
+        # for lacking a forum-requested grade
+        from shop.assortment import assortment_quote_terms
+        now = 10_000
+        candidate = {"sku": "Gab7c8b3d", "quantity": 1, "observed_at": now, "target_price": 8385, "stock_target": 3,
+                     "priority": 1, "direct_requests": 0, "proven": True, "request_grades": ("B",),
+                     "request_price_ceiling": {"B": 8385}, "grade_prices": {"B": 7965},
+                     "comparisons": {"B": {"grade": "B", "lowest": 7592, "median": 8385}}}
+        chain = {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 0}
+        for grade in ("A", "C"):
+            quote = {"status": 402, "observed_at": now, "body": {"total": 6430, "goods": 6430, "units": [
+                {"sku": "Gab7c8b3d", "unit": "u1", "grade": grade, "cost": 6430, "list_price": 12900,
+                 "expires_at": now + 90 * 3600}]}}
+            terms = assortment_quote_terms(candidate, quote, inventory={"round": 4, "balance": 5_000_000, "units": []},
+                                           chain=chain, now=now)
+            self.assertIsNotNone(terms, grade)
+        direct = dict(candidate, direct_requests=1)                  # a customer asked us for B directly: keep it
+        quote["body"]["units"][0]["grade"] = "C"
+        diagnostic = {}
+        self.assertIsNone(assortment_quote_terms(direct, quote, inventory={"round": 4, "balance": 5_000_000, "units": []},
+                                                 chain=chain, now=now, diagnostic=diagnostic))
+        self.assertEqual(diagnostic["reason"], "no_request_for_grade")
+
     def test_village_calendar_moves_the_stock_caps(self):
         from shop import assortment
         with patch("shop.assortment.live.calendar", return_value={"payday": True}):

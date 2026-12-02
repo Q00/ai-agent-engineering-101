@@ -353,6 +353,10 @@ def assortment_quote_terms(candidate, envelope, *, inventory, chain, now, previo
         return reject("stock_target_met")
     comparison = candidate.get("comparisons", {}).get(grade)
     regular = unit.get("list_price")
+    # 12/2: eggs, our best seller, were out 10 h: fresh draws come A grade, recent sales showed only B prices, and
+    # every A draw was refused for "no comparable". An A unit sells at least at the B price.
+    if comparison is None and grade == "A":
+        comparison = candidate.get("comparisons", {}).get("B")
     if comparison is None and c_ok and type(regular) is int:
         comparison = {"grade": "C", "lowest": regular * C_LIST_BPS // 10_000, "median": regular * C_LIST_BPS // 10_000,
                       "sample": 0, "sellers": 0, "refs": [], "source": "list_price"}
@@ -360,7 +364,8 @@ def assortment_quote_terms(candidate, envelope, *, inventory, chain, now, previo
         return reject("no_same_grade_comparable")
     grade_prices = candidate.get("grade_prices", {})
     ceiling = candidate.get("request_price_ceiling", {}).get(grade)
-    if candidate.get("priority") and ceiling is None:
+    # a grade a customer asked us for directly is a condition; forum asks and our own promises are not
+    if candidate.get("direct_requests") and ceiling is None:
         return reject("no_request_for_grade")
     # The supplier quote excludes the shop's own chain gas. Reserve a single-transfer fee
     # allowance using half of the published two-transfer standard.
