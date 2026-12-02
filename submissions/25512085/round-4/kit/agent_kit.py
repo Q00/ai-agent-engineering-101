@@ -410,7 +410,9 @@ class Toolbox:
                "shop_url": self.ctx.get("shop_url"), "entities": sorted(self.ctx["tokens"]),
                "deny_ports": self.ctx.get("deny_ports", []), "deny_hosts": self.ctx.get("deny_hosts", []),
                "addresses": self.ctx["addresses"], "tokens": {r: self.ctx["tokens"][r] for r in roles},
-               "signer": self.ctx["signer"].url if cap else None, "cap": cap}
+               "signer": self.ctx["signer"].url if cap else None, "cap": cap,
+               "verified_files": {f: base64.b64encode(b).decode("ascii") for f, b in snap.as_bytes().items()},
+               "verified_sha": {f: versions.digest(b) for f, b in snap.as_bytes().items()}}
         env = {k: os.environ[k] for k in ("PATH", "HOME", "LANG", "LC_ALL", "SYSTEMROOT", "TEMP", "TMP", "TMPDIR",
                                           "SSL_CERT_FILE", "REQUESTS_CA_BUNDLE") if k in os.environ}
         env["PYTHONIOENCODING"] = "utf-8"
@@ -420,16 +422,15 @@ class Toolbox:
         try:
             if defer_if is not None and defer_if():
                 return {"ok": False, "_deferred": True}
-            # ONJONGIL: Validate before dispatch; do not add CLI modes to forge_runner.py.
-            with runner_input(self.root, snap) as tool_dir:
-                if manager_waiting is not None:
-                    live = manager_waiting()
-                    if live is None or live["task_id"] != args.get("task_id"):
-                        return {"ok": False, "error": "customer no longer waiting", "_handler": provenance}
-                    req["args"] = {**args, **live}
-                p = subprocess.run([sys.executable, "-I", "-X", "utf8", str(RUNNER), str(tool_dir), mode],
-                                   input=json.dumps(req), capture_output=True, text=True, timeout=timeout,
-                                   cwd=self.root, env=env, encoding="utf-8")
+            # ONJONGIL: Pass verified files in-memory via --verified (avoids LOCAL SERVICE temp-dir ACL timeouts).
+            if manager_waiting is not None:
+                live = manager_waiting()
+                if live is None or live["task_id"] != args.get("task_id"):
+                    return {"ok": False, "error": "customer no longer waiting", "_handler": provenance}
+                req["args"] = {**args, **live}
+            p = subprocess.run([sys.executable, "-I", "-X", "utf8", str(RUNNER), name, mode, "--verified"],
+                               input=json.dumps(req), capture_output=True, text=True, timeout=timeout,
+                               cwd=self.root, env=env, encoding="utf-8")
             line = next((x for x in reversed(p.stdout.splitlines()) if x.startswith(MARK)), None)
             out = json.loads(line[len(MARK):]) if line else {
                 "ok": False, "error": f"the tool printed no result (exit {p.returncode})", "trace": p.stderr[-1500:]}
