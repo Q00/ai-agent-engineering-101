@@ -44,6 +44,18 @@ class AssortmentTests(unittest.TestCase):
         packed = [dict(shops[0], stock={"G99999999": 40}), *shops[1:]]
         self.assertEqual(assortment_plan(shops=packed, **args), [])  # hard cap
 
+    def test_a_c_grade_draw_of_a_proven_seller_with_a_day_left_is_bought(self):
+        candidate = {"sku": "G000a", "quantity": 1, "observed_at": 1000, "target_price": 3500, "proven": True,
+                     "comparisons": {"B": {"grade": "B", "lowest": 3301, "median": 3500, "sample": 3, "sellers": 2}}}
+        unit = {"sku": "G000a", "unit": "unit-a", "grade": "C", "list_price": 5500, "cost": 2000}
+        calc = {"inventory": {"round": 4, "balance": 4_000_000, "units": []}, "now": 1020,
+                "chain": {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420}}
+        quote = lambda expires: {"status": 402, "observed_at": 1010,
+                                 "body": {"total": 2100, "goods": 2000, "units": [dict(unit, expires_at=expires)]}}
+        self.assertIsNotNone(assortment_quote_terms(candidate, quote(1020 + 30 * 3600), **calc))
+        self.assertIsNone(assortment_quote_terms(candidate, quote(1020 + 10 * 3600), **calc))       # too little left
+        self.assertIsNone(assortment_quote_terms(dict(candidate, proven=False), quote(1020 + 30 * 3600), **calc))
+
     def test_proven_sellers_are_replenished_even_at_the_stock_ceiling(self):
         sku = "G00000031"
         catalog = [{"sku": sku, "name": "한계란 20구", "kind": "food", "list_price": 12900, "shelf_hours": 96}]

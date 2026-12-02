@@ -331,6 +331,7 @@ def _inventory(inventory, observed_at, now, sku):
     return tuple(sorted(rows.values(), key=lambda row: (row.get("expires_at") is None, row.get("expires_at") or 0, row["unit"])))
 
 
+C_GRADE_BPS = 6_400              # C grade: food with little shelf life left
 STALE_AFTER = 24 * 3600          # in stock a day without selling: 0.62 of list
 STALE_BPS = 6_200
 LIQUIDATE_AFTER = 48 * 3600      # two days: 0.52 of list, below cost if need be. The purchase is spent either way;
@@ -360,6 +361,8 @@ def list_anchor_price(row, cost, market, now, *, competitive=None, loyal=False, 
         bps = live.policy("clearance_bps", CLEARANCE_BPS)
     elif age >= STALE_AFTER:
         bps = STALE_BPS
+    elif row.get("grade") == "C":
+        bps = min(live.policy("list_target_bps", LIST_TARGET_BPS), C_GRADE_BPS)   # less time left, lower price
     else:
         bps = live.policy("list_target_bps", LIST_TARGET_BPS)
     target = regular * bps // 10_000

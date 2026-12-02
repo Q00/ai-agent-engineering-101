@@ -38,6 +38,8 @@ LIST_FLOOR_BPS = 7_000           # a lot is worth buying if it pays when sold at
 LIST_CAP_BPS = 7_800             # and never if it needs more than 0.78 of list
 
 
+C_MIN_SHELF_SECONDS = 24 * 3600
+C_LIST_BPS = 6_400
 VILLAGE_NEED_MIN = 0.08         # share of current village thinking a category needs before an untried SKU qualifies
 VILLAGE_NEED_GAIN = 4            # score multiplier slope per unit of need share
 PAYDAY_CAP_GAIN = 1.5            # payday and market day bring more households to town: allow more stock
@@ -255,7 +257,7 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
                                    "forum_requests": requests, "peer_units": peer, "priority": priority,
                                    "direct_requests": len(private[sku]), "request_price_ceiling": ceilings,
                                    "grade_prices": grade_prices, "request_grades": requested_grades,
-                                   "supply_surge": factor}))
+                                   "supply_surge": factor, "proven": sku in sold_recently}))
     candidates.sort(key=lambda item: (-item[1]["priority"], -item[0], item[1]["sku"]))
     chosen, families = [], set()
     for _, row in candidates:
@@ -295,7 +297,11 @@ def assortment_quote_terms(candidate, envelope, *, inventory, chain, now, previo
         return reject("quote_stock_mismatch")
     unit = units[0]
     grade, expires = unit.get("grade"), unit.get("expires_at")
-    if grade not in ("A", "B"):
+    # The wholesale draws the unit. A C-grade draw of a SKU we sell every day, with a day or more left, still sells
+    # (priced at 0.64 of list); 34 refused draws on 12/1-12/2 were mostly our best sellers, out of stock meanwhile.
+    c_ok = (grade == "C" and candidate.get("proven") and isinstance(expires, (int, float))
+            and expires - now >= C_MIN_SHELF_SECONDS)
+    if grade not in ("A", "B") and not c_ok:
         return reject("drawn_grade")
     if expires is not None and (type(expires) not in (int, float) or expires - now < MIN_RESTOCK_SHELF_SECONDS):
         return reject("short_shelf_life")
@@ -313,6 +319,9 @@ def assortment_quote_terms(candidate, envelope, *, inventory, chain, now, previo
         return reject("stock_target_met")
     comparison = candidate.get("comparisons", {}).get(grade)
     regular = unit.get("list_price")
+    if comparison is None and c_ok and type(regular) is int:
+        comparison = {"grade": "C", "lowest": regular * C_LIST_BPS // 10_000, "median": regular * C_LIST_BPS // 10_000,
+                      "sample": 0, "sellers": 0, "refs": [], "source": "list_price"}
     if not isinstance(comparison, dict) or type(regular) is not int or not isinstance(unit.get("unit"), str):
         return reject("no_same_grade_comparable")
     grade_prices = candidate.get("grade_prices", {})
