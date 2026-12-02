@@ -688,7 +688,8 @@ def _follow_up(request, units, session, history, text, sign):
             except (Conflict, OSError, sqlite3.OperationalError):
                 pass
         ack = (f"알겠습니다. {name}{topic(name)} 구매하지 않으셔도 됩니다"
-               + (". 드린 결제서는 거둬들였습니다." if item.get("checkout") else "."))
+               + (". 앞서 드린 그 상품의 결제서로는 결제하지 마세요(결제하지 않으면 청구되지 않습니다)."
+                  if item.get("checkout") else "."))
         rest = followup.remainder(text, kind["declined"])
         if rest and followup.asks_for_more(rest, name):
             # the item they just turned down is not on the shelf for this answer (12/3: the same egg came back)
@@ -893,15 +894,77 @@ def save_unfilled_purchase(packet, data):
                                    units=quantity, total_budget=budget, need_by=need_by, now=packet["now"])
 
 
+def also_missing(text, units, said):
+    """'빵도 지금 없습니다. ' for the other things asked about that we do not hold (12/3: "커피랑 먹을 빵" got an answer
+    about coffee only)."""
+    names = [row.get("name") or "" for row in units or () if isinstance(row, dict)]
+    asked = lexicon.goods(lexicon.asked_items(text))
+    rest = [a for a in asked if a not in said and a not in DISHES and a not in excluded_terms(text)
+            and not any(a in s or s in a for s in said) and not any(lexicon.names_product(n, a) for n in names)]
+    return f"{'·'.join(rest[:3])}도 지금 없습니다. " if rest else ""
+
+
+TX_HASH = re.compile(r"0x[0-9a-fA-F]{64}")
+REFUND_REQUESTS = Path(".runtime") / "negotiation" / "refund-requests.jsonl"   # inside the tool's permission.write
+
+
+def session_payments(session, units):
+    """What this conversation actually paid us: (name, price, cash received) per settled sale, read from the
+    signed checkout the settlement reconciled to."""
+    if not isinstance(session, str) or not session:
+        return []
+    with prepare_store().connection() as db:
+        rows = db.execute(
+            """SELECT c.jwt, s.cash_delta FROM operation o JOIN settlement s ON s.operation_id=o.id
+               JOIN checkout_delivery c ON c.operation_id=o.id
+               WHERE o.epoch='4' AND o.scope=? AND o.kind='sale' AND o.state='settled'
+               ORDER BY s.confirmed_at""", (session,)).fetchall()
+    out = []
+    for jwt, cash in rows:
+        claims = _claims(jwt) or {}
+        sku = claims.get("item")
+        name = next((row.get("name") for row in units or () if isinstance(row, dict) and row.get("sku") == sku), None)
+        out.append((name or sku or "상품", claims.get("price"), cash))
+    return out
+
+
+def refund_reply(request, session, text):
+    """12/3: two customers sent the payment hash and were asked for it again, twice. Say what this conversation
+    paid for, record the request for the operator, and never promise a refund the tool cannot send."""
+    paid = session_payments(session, (request.get("inventory") or {}).get("units"))
+    found = TX_HASH.search(text)
+    if not paid and not found:
+        return None                                            # nothing to look up yet: ask for the hash once
+    try:
+        REFUND_REQUESTS.parent.mkdir(parents=True, exist_ok=True)
+        with REFUND_REQUESTS.open("a", encoding="utf-8") as out:
+            out.write(json.dumps({"at": request.get("now"), "session": session, "from": request["args"].get("claimed_from"),
+                                  "tx": found.group(0) if found else None, "paid": paid,
+                                  "text": text[:400]}, ensure_ascii=False) + "\n")
+    except OSError:
+        pass
+    if paid:
+        lines = "; ".join(f"{name} {price:,} credits(수수료 뒤 가게 입금 {cash:,})" if type(price) is int
+                          else f"{name} (가게 입금 {cash:,})" for name, price, cash in paid)
+        facts = f"이 대화에서 결제가 완료된 건은 {lines}입니다. 그 밖에 드린 결제서는 결제되지 않아 청구되지 않았습니다."
+    else:
+        facts = "이 대화에서는 저희 가게로 결제가 완료된 건이 확인되지 않습니다."
+    return {"reply": facts + " 환불 요청은 기록해 두었고, 가게 운영자가 시장 장부에서 직접 확인한 뒤 처리 여부를 정합니다. "
+                     "같은 내용을 다시 보내지 않으셔도 됩니다.", "state": "input_required"}
+
+
 def _local_stock_a2a(request, sign):
     """Route live stock requests and acceptance through one checked signing path."""
     args = request["args"]
     text, data = args.get("text"), args.get("data")
+    session, history = args.get("task_id"), args.get("history")
     if isinstance(text, str) and any(word in text.casefold() for word in
                                      ("환불", "파손", "깨짐", "반품", "refund", "damage", "broken")):
+        answered = _optional(refund_reply, None, request, session, text)
+        if answered:
+            return answered
         return {"reply": "파손·환불 확인을 위해 원래 주문 번호와 결제 거래 해시를 보내 주세요.",
                 "state": "input_required"}
-    session, history = args.get("task_id"), args.get("history")
     if not isinstance(session, str) or not session:
         return {"defer": True}
     contact = None
@@ -1021,7 +1084,8 @@ def _local_stock_a2a(request, sign):
             structured = isinstance(data, dict) and isinstance(data.get("sku"), str)   # keeps its own budget path
             if named and not structured and not any(word in text for word in SUPPORT_WORDS) and not promise_allowed():
                 return {"reply": f"말씀하신 {'·'.join(named[:3])}{topic(named[:3][-1])} 지금 재고가 없습니다. "
-                                 + stock_summary(packet, units, request["now"], text), "state": "input_required"}
+                                 + also_missing(text, units, named) + stock_summary(packet, units, request["now"], text),
+                        "state": "input_required"}
             if named and not structured and not any(word in text for word in SUPPORT_WORDS):
                 # the promise is recorded, not only said: restock buys it and the customer hears first (12/2)
                 for word in named[:3]:
@@ -1030,7 +1094,7 @@ def _local_stock_a2a(request, sign):
                         live.remember_preorder(target, request["now"])
                         remember_promise(customer, target, request["now"])
                 return {"reply": f"말씀하신 {'·'.join(named[:3])}{topic(named[:3][-1])} 지금 재고가 없습니다. 다음 도매 창에서 들여놓고, "
-                                 "다시 찾아 주시면 먼저 안내드리겠습니다. "
+                                 "다시 찾아 주시면 먼저 안내드리겠습니다. " + also_missing(text, units, named)
                                  + stock_summary(packet, units, request["now"], text), "state": "input_required"}
     mismatch = offered_mismatch(match_text, units, sku)
     if mismatch:
@@ -1141,7 +1205,9 @@ def _local_stock_a2a(request, sign):
         return {"reply": "요청하신 등급과 예산에 맞는 판매 가능 재고를 확인하지 못했습니다.",
                 "state": "input_required"}
     if not offer:
-        return {"reply": "이 상품은 지금 결제 가능한 가격을 확인하지 못했습니다. 다른 상품이나 등급을 확인해 드릴 수 있습니다.",
+        # 12/3 03:59: the last rice lots were sold or held by another customer's pending checkout
+        return {"reply": "이 상품은 방금 판매됐거나 다른 손님의 결제 대기 중이라 지금 결제서를 드릴 수 있는 재고가 없습니다. "
+                         + stock_summary(packet, units if isinstance(units, list) else [], request["now"], text),
                 "state": "input_required"}
     if prior is None and offer and explicitly_buys_at_price(text, offer):
         checkout = local_direct_accept(dict(packet, data=None, text=text, prior_offer_id=offer["offer_id"],
@@ -1497,7 +1563,7 @@ def forms_for(text, alias):
 
 
 SUPPORT_WORDS = ("환불", "파손", "반품")
-NOT_THIS = re.compile(r"([가-힣A-Za-z0-9]{1,12})\s*(?:은|는|이|가)?\s*(?:방금\s*)?(?:[0-9.]+\s*(?:kg|g|구|개)\s*)?"
+NOT_THIS = re.compile(r"([가-힣A-Za-z0-9]{1,12})\s*(?:은|는|이|가)?\s*(?:(?:방금|이미|벌써|잘)\s*)?(?:[0-9.]+\s*(?:kg|g|구|개)\s*)?"
                       r"(?:말고|빼고|제외|샀으니|샀어요|샀습니다|샀고|샀는데|구매했|확인했|받았|필요\s*없|안\s*(?:삽|사|살))")
 
 

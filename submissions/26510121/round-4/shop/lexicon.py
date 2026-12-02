@@ -41,7 +41,7 @@ MARKET_WORDS = {"지갑", "기준", "결제", "결제서", "서명", "등급", "
 
 
 ASKED_ITEM = re.compile(r"([가-힣A-Za-z]{1,10})\s*(?:은|는|도|이|가)?\s*(?:(?:지금|오늘|현재|혹시)\s*)?(?:실제\s*)?(?:재고(?:가|도|는)?\s*(?:실제로\s*)?(?:있|되|없)"
-                        r"|있나요|있습니까|있으면|취급)")
+                        r"|있나요|있습니까|있으면|취급|찾는|찾습|찾고|찾아요)")
 SINGLE_GOODS = {"빵", "쌀", "떡", "무", "배", "귤", "파", "김", "차", "굴", "밤", "감", "잣", "콩", "흙"}   # one-syllable goods
 NOT_ITEM = {"오늘", "지금", "현재", "실제", "혹시", "그리고", "혼자", "판매", "같이", "함께", "가능", "구매", "남은", "아직",
             "정말", "정도", "조건", "실재고", "재고", "그것", "그거", "이것", "저것", "가게", "여기", "거기", "있는",
@@ -49,7 +49,8 @@ NOT_ITEM = {"오늘", "지금", "현재", "실제", "혹시", "그리고", "혼�
 
 
 CONJUNCT = re.compile(r"(?<![가-힣A-Za-z])([가-힣A-Za-z]{2,10}?)(?:이나|나|이랑|랑|하고)\s+(?:[가-힣]{1,6}\s+)?$")
-GOODS_END = re.compile(r"(?:용품|세제|류|제품)$")
+PEOPLE = {"남편", "아내", "아이", "아이들", "애들", "가족", "부모", "부모님", "엄마", "아빠", "손님", "친구", "동생", "형님",
+          "언니", "누나", "오빠", "할머니", "할아버지", "손주", "자녀", "식구", "이웃", "점심", "저녁", "아침", "간식용"}
 
 
 def asked_items(text):
@@ -62,9 +63,12 @@ def asked_items(text):
         # 12/3: "세면용품이나 화초 흙도 재고 있으면" - the first of two joined goods went unanswered; only a goods
         # word is taken this way, never "남편이나"
         joined = CONJUNCT.search(text[max(0, match.start() - 24):match.start()])
-        if joined and (joined.group(1) in TERMS or joined.group(1) in VARIANT or GOODS_END.search(joined.group(1))):
+        if joined and joined.group(1) not in PEOPLE and joined.group(1) not in NOT_ITEM:
             words.insert(0, joined.group(1))
         for word in words:
+            before = re.search(r"([가-힣A-Za-z]{2,10})\s+" + re.escape(word), text)
+            if before and (before.group(1) in TERMS or before.group(1) in VARIANT or before.group(1) in out):
+                continue                                # "노트북 본체", "총각김치 2kg": part of the product before it
             if (len(word) >= 2 or word in SINGLE_GOODS) and word not in NOT_ITEM and word not in MARKET_WORDS \
                     and word not in out:
                 out.append(word)
@@ -121,6 +125,9 @@ def terms_in(text, extra=()):
         at = body.find(word)
         if at >= 0 and len(word) == 1 and not re.search(r"(?<![가-힣])" + re.escape(word), text or ""):
             at = -1                                     # "보리쌀", "흰쌀은" for 쌀: not a bare 쌀 (spaces kept)
+        if (at >= 0 and len(word) >= 2 and " " not in word and word not in (text or "")
+                and re.search(re.escape(word[0]) + r"\s+" + re.escape(word[1:]), text or "")):
+            at = -1                                     # 12/3: "게시글의 자반고등어" read as 의자 (chair)
         if at >= 0:
             found[word] = at
     kept = {w: at for w, at in found.items()
