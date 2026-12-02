@@ -44,6 +44,19 @@ class AssortmentTests(unittest.TestCase):
         packed = [dict(shops[0], stock={"G99999999": 40}), *shops[1:]]
         self.assertEqual(assortment_plan(shops=packed, **args), [])  # hard cap
 
+    def test_proven_sellers_are_replenished_even_at_the_stock_ceiling(self):
+        sku = "G00000031"
+        catalog = [{"sku": sku, "name": "한계란 20구", "kind": "food", "list_price": 12900, "shelf_hours": 96}]
+        shops = [{"name": "own", "url": "https://now.invalid", "stock": {"G99999999": 45}},
+                 *({"name": n, "url": f"https://{n}.invalid", "stock": {}} for n in ("east", "west"))]
+        ledger = [{"seq": i, "ts": 990, "round": 4, "kind": "settle",
+                   "data": {"sku": sku, "shop": ("east", "west")[i % 2], "grade": "B", "amount": 9000}} for i in range(1, 5)]
+        args = dict(catalog=catalog, shops=shops, ledger=ledger, posts=[], own_shop="own", now=1000)
+        self.assertEqual(assortment_plan(**args), [])               # at the ceiling, an unproven SKU waits
+        # we sold it today under an earlier tunnel URL: the dashboard's record by name makes it a proven seller
+        with patch("shop.assortment.live.own_sold", return_value={sku: 5}):
+            self.assertEqual([row["sku"] for row in assortment_plan(**args)], [sku])
+
     def test_village_calendar_moves_the_stock_caps(self):
         from shop import assortment
         with patch("shop.assortment.live.calendar", return_value={"payday": True}):

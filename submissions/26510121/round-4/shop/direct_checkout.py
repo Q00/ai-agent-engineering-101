@@ -331,6 +331,20 @@ def _inventory(inventory, observed_at, now, sku):
     return tuple(sorted(rows.values(), key=lambda row: (row.get("expires_at") is None, row.get("expires_at") or 0, row["unit"])))
 
 
+STALE_AFTER = 24 * 3600          # in stock a day without selling: 0.62 of list
+STALE_BPS = 6_200
+LIQUIDATE_AFTER = 48 * 3600      # two days: 0.52 of list, below cost if need be. The purchase is spent either way;
+LIQUIDATE_BPS = 5_200            # storage (0.5%/h) and grade decay only make waiting cost more.
+
+
+def unit_age(row, now):
+    """Seconds since the market supplied this unit, from its certificate."""
+    cert = row.get("cert")
+    inner = cert.get("cert") if isinstance(cert, dict) and isinstance(cert.get("cert"), dict) else cert
+    supplied = inner.get("supplied_at") if isinstance(inner, dict) else row.get("supplied_at")
+    return now - supplied if type(supplied) in (int, float) and supplied <= now else 0
+
+
 def list_anchor_price(row, cost, market, now, *, competitive=None, loyal=False, goodwill=False):
     """Price a unit from its list price: 0.72 of list normally, 0.55 near food expiry, 3% less for a regular.
 
@@ -338,9 +352,17 @@ def list_anchor_price(row, cost, market, now, *, competitive=None, loyal=False, 
     small margin need, and never above 0.80 of list. Returns (price, kind) or (None, None) when no price pays."""
     regular = row["list_price"]
     expiry = row.get("expires_at")
-    clearance = expiry is not None and expiry - now < CLEARANCE_SECONDS
-    target = regular * (live.policy("clearance_bps", CLEARANCE_BPS) if clearance
-                        else live.policy("list_target_bps", LIST_TARGET_BPS)) // 10_000
+    age = unit_age(row, now)
+    clearance = (expiry is not None and expiry - now < CLEARANCE_SECONDS) or age >= LIQUIDATE_AFTER
+    if age >= LIQUIDATE_AFTER:
+        bps = LIQUIDATE_BPS
+    elif clearance:
+        bps = live.policy("clearance_bps", CLEARANCE_BPS)
+    elif age >= STALE_AFTER:
+        bps = STALE_BPS
+    else:
+        bps = live.policy("list_target_bps", LIST_TARGET_BPS)
+    target = regular * bps // 10_000
     if type(competitive) is int and 0 < competitive < target:
         target = competitive
     if loyal or goodwill:

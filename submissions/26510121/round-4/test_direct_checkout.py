@@ -407,6 +407,18 @@ class DirectCheckoutTests(unittest.TestCase):
         self.assertIn("지금 바로 드릴 수 있는 상품", gone["reply"])
         self.assertNotIn("SKU", gone["reply"].split("상품:")[0])
 
+    def test_stock_that_does_not_sell_is_marked_down_then_liquidated(self):
+        from shop.direct_checkout import list_anchor_price
+        market = Market(**self.market)
+        row = dict(self.stock["units"][0], cert={"cert": {"supplied_at": 0}})
+        hour = 3600
+        fresh, _ = list_anchor_price(row, 3000, market, 10 * hour)
+        stale, _ = list_anchor_price(row, 3000, market, 30 * hour)
+        gone, kind = list_anchor_price(dict(row, expires_at=None), 3000, market, 50 * hour)
+        self.assertEqual(fresh, PRICE)
+        self.assertEqual(stale, max(5700 * 62 // 100, stale))      # 0.62 of list, raised only to cover cost
+        self.assertEqual((gone, kind), (5700 * 52 // 100, "clearance"))   # below cost: cash beats waste
+
     def test_customer_conditions_are_kept_or_the_shop_says_it_cannot(self):
         options = {"inventory": self.stock, "chain": {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420},
                    "observed_at": 100, "now": 100, "shop": "fixture", "shop_url": "https://example.invalid"}

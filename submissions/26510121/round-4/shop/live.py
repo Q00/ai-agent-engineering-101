@@ -52,6 +52,12 @@ def policy(name, default):
     return value if type(value) is int and low <= value <= high else default
 
 
+def own_sold():
+    """{sku: our settlements in the last 24 h}, whatever URL the shop had when it sold them."""
+    found = signals().get("own_sold")
+    return found if isinstance(found, dict) else {}
+
+
 def reviewer(name):
     """A customer who bought here and then wrote about us on the forum (any tone): owed one 5% thank-you."""
     return isinstance(name, str) and name in (signals().get("reviewers") or ())

@@ -158,8 +158,9 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
         return []
     held_total = sum(value for value in own_stock.values() if type(value) is int and value > 0)
     soft_cap, hard_cap = stock_caps()
-    if held_total >= hard_cap:
-        return []
+    # 12/2: the ceiling blocked every purchase for 7.5 h while slow stock filled it, and eggs and spinach (our two
+    # best sellers) ran out. Ceilings now only stop new SKUs; what we sold in the last 24 h is always replenished.
+    new_blocked = held_total >= hard_cap
     village_need = need_weights(catalog)
     lift = live.demand_lift()
     catalog_rows = {row.get("sku"): row for row in catalog if isinstance(row, dict)}
@@ -175,6 +176,8 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
         and isinstance(row["data"].get("shop"), str) and row["data"]["shop"]
         and row["data"]["shop"].rstrip("/") in own_aliases
     }
+    # Our sales under earlier tunnel URLs do not match own_aliases; the dashboard's 24 h record by name does.
+    sold_recently |= set(live.own_sold())
     metadata, by_sku, peer_stock, hints = market_demand(catalog=catalog, shops=shops, ledger=ledger, posts=posts,
                                                      own_shop=own_shop, now=now)
     public = defaultdict(list)
@@ -205,7 +208,7 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
         hours = shelf_hours.get(sku)
         needed = village_need.get(sku, 0) >= VILLAGE_NEED_MIN and (hours is None or hours >= 168)
         if sku not in sold_recently:
-            if (held_total >= soft_cap
+            if (new_blocked or held_total >= soft_cap
                     or type(hours) in (int, float) and hours < SHORT_SHELF_HOURS
                     or len(events) < NEW_SKU_MIN_SALES and not private[sku] and not needed):
                 continue                 # a customer who asked us directly still counts, if the item keeps
