@@ -21,6 +21,8 @@ import math
 BUCKET = 600
 DIMENSIONS = ("part", "weekday", "weather", "payday", "market_day")
 K = 6.0          # pseudo-buckets: prior strength toward the average rate and toward factor 1
+K_CATEGORY = 30.0  # pseudo-buckets pulling a category's own factor toward the shared one (backtest 12/2: 6 overfit)
+CATEGORY_DIMENSIONS = ("part", "weather")   # per-category; the rest stay shared (all five overfit a day of data)
 ROUNDS = 4       # alternating base/factor updates; the fit settles within a few rounds on this data
 Z80 = 1.2816
 
@@ -68,17 +70,36 @@ def fit(buckets):
                                                    for key in observed})
             exposure = [math.prod(factors[x][context_key(b["context"], x)] for x in DIMENSIONS) for b in buckets]
     shape = {c: sum(b["sales"].get(c, 0) for b in buckets) + K * mean_rate for c in categories}
+    # v2 (12/2): each category gets its own context factors, shrunk toward the shared ones with K pseudo-buckets of
+    # the category's own expected sales. With shared factors only, every category had the same lift (1.105 for all),
+    # so the forecast could not reorder anything.
+    by_category = {}
+    for c in categories:
+        own = {}
+        for d in CATEGORY_DIMENSIONS:
+            observed, expected = defaultdict(float), defaultdict(float)
+            for b in buckets:
+                key = context_key(b["context"], d)
+                rest = math.prod(factors[x][context_key(b["context"], x)] for x in DIMENSIONS if x != d)
+                observed[key] += b["sales"].get(c, 0)
+                expected[key] += base[c] * rest
+            own[d] = {key: (observed[key] + K_CATEGORY * base[c] * factors[d][key]) / (expected[key] + K_CATEGORY * base[c])
+                      for key in observed}
+        by_category[c] = own
     return {"buckets": n, "base": base, "shape": shape,
-            "factors": {d: dict(f) for d, f in factors.items()}}
+            "factors": {d: dict(f) for d, f in factors.items()}, "category_factors": by_category}
 
 
-def predict(model, context, categories=None):
+def predict(model, context, categories=None, shared_only=False):
     """{category: {"rate": expected sales per bucket, "low": 80% low, "high": 80% high, "lift": vs base}}"""
-    lift = math.prod(model["factors"].get(d, {}).get(context_key(context, d), 1.0) for d in DIMENSIONS)
+    shared = {d: model["factors"].get(d, {}).get(context_key(context, d), 1.0) for d in DIMENSIONS}
+    own_factors = {} if shared_only else model.get("category_factors") or {}
     out = {}
     for c, rate in model["base"].items():
         if categories is not None and c not in categories:
             continue
+        mine = own_factors.get(c) or {}
+        lift = math.prod(mine.get(d, {}).get(context_key(context, d), shared[d]) for d in DIMENSIONS)
         mean = rate * lift
         alpha = max(model["shape"].get(c, 1.0), 1e-6)
         spread = math.sqrt(mean + mean * mean / alpha)          # negative binomial predictive sd
