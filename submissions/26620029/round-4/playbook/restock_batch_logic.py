@@ -139,7 +139,7 @@ def run(args, kit):
             # no more than we sold in the last 12 h (at least 1): 13 units expired, eggs were kept at 5 while we sold 1 in 12 h
             # 12-02 18:14: a kept best seller (2+) that sold out has no sales in 12 h exactly because it is out; 실큰두부 and 두유
             # were never bought again for 3 h. One unit comes back for those, so they can sell (and earn their target) again.
-            tgt = min(tgt, max(sold12.get(sku, 0), 1 if (own.get(sku, 0) >= 2 and not have.get(sku) and mkt3.get(sku, 0) >= 1) else 0))   # and the market still sells it (1+ in 3 h; 12-02 18:50 tofu had 1 while 6 asked us in an hour)   # no sale in 12 h, no refill (11-27 08:10: the minimum of 1 fed 14 expiries in 19 h)
+            tgt = min(tgt, max(sold12.get(sku, 0), 1 if (own.get(sku, 0) >= 2 and not have.get(sku) and (mkt3.get(sku, 0) >= 1 or sku in (cj.get("comeback") or args.get("comeback") or []))) else 0))   # 12-02 19:14: tofu sold 1 in the whole market since 12:43 but 6 asked us an hour: playbook comeback list   # and the market still sells it (1+ in 3 h; 12-02 18:50 tofu had 1 while 6 asked us in an hour)   # no sale in 12 h, no refill (11-27 08:10: the minimum of 1 fed 14 expiries in 19 h)
             if have.get(sku, 0) >= tgt: continue
         qty = min(tgt - have.get(sku, 0) if sku in keep else 1, r_here)   # one of each new kind (11-27 09:00)
         if not sim: time.sleep(max(0.0, 10.5 - (time.monotonic() - last)))
