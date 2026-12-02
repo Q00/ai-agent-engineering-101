@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 2008,
+  "version": 2010,
   "price": {
     "long_life": {
       "d14": 0.931,
@@ -55,21 +55,12 @@
     },
     "match": {
       "G08f8a849": {
-        "A": 0.745,
-        "*": 0.691,
-        "n": 43,
-        "by": "lee-sungsoo",
         "B": 0.503,
-        "C": 0.598,
-        "A_by": "market median A, 24 h, n 76",
-        "cheap_off": 0.03
-      },
-      "G159be1f8": {
-        "A": 0.71,
-        "*": 0.624,
-        "n": 37,
+        "*": 0.691,
+        "n": 39,
         "by": "lee-sungsoo",
-        "C": 0.489,
+        "A": 0.745,
+        "A_by": "market median A, 24 h, n 76",
         "cheap_off": 0.03
       },
       "Gab7c8b3d": {
@@ -88,15 +79,6 @@
         "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)",
         "cheap_off": 0.03
       },
-      "G42d033fd": {
-        "B": 0.508,
-        "*": 0.528,
-        "n": 12,
-        "by": "ddolcom 만물상",
-        "A": 0.636,
-        "A_by": "market median A, 24 h, n 15",
-        "cheap_off": 0.03
-      },
       "G02f9f99c": {
         "B": 0.532,
         "*": 0.532,
@@ -106,12 +88,21 @@
         "A_by": "market median A, 24 h, n 21",
         "cheap_off": 0.03
       },
-      "G045659e8": {
-        "B": 0.774,
-        "*": 0.774,
+      "G42d033fd": {
+        "B": 0.5,
+        "*": 0.528,
+        "n": 11,
+        "by": "ddolcom 만물상",
+        "A": 0.636,
+        "A_by": "market median A, 24 h, n 15",
+        "cheap_off": 0.03
+      },
+      "G82c2dc86": {
+        "B": 0.554,
+        "*": 0.571,
         "n": 9,
-        "by": "SUNGJINHO",
-        "A": 0.792,
+        "by": "ddolcom 만물상",
+        "A": 0.653,
         "cheap_off": 0.03
       },
       "G35745411": {
@@ -130,12 +121,12 @@
         "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05",
         "cheap_off": 0.03
       },
-      "G82c2dc86": {
-        "B": 0.571,
-        "*": 0.583,
+      "G045659e8": {
+        "B": 0.774,
+        "*": 0.774,
         "n": 8,
         "by": "SUNGJINHO",
-        "A": 0.653,
+        "A": 0.792,
         "cheap_off": 0.03
       },
       "G0467ce40": {
@@ -146,22 +137,13 @@
         "by": "review 11-27 23:40: 씻어나온쌀 5kg sold A 19,467-20,610 and B 14,198-17,630 market-wide in 14 h; the forum-price ratchet had it at 13,620 (cost + 8%). A cap 0.84 = 19,240, B cap 0.72 = 16,490",
         "cheap_off": 0.03
       },
-      "G36ca7485": {
-        "B": 0.565,
-        "*": 0.565,
+      "G3c4127d8": {
+        "B": 0.598,
+        "*": 0.598,
         "n": 5,
-        "by": "ddolcom 만물상",
-        "A": 0.684,
-        "A_by": "market median A, 24 h, n 9",
-        "cheap_off": 0.03
-      },
-      "G1f5bc355": {
-        "B": 0.549,
-        "*": 0.549,
-        "n": 5,
-        "by": "ddolcom 만물상",
-        "A": 0.679,
-        "A_by": "market median A, 24 h, n 10",
+        "by": "아마-ZONE",
+        "A": 0.676,
+        "A_by": "market median A, 24 h, n 7",
         "cheap_off": 0.03
       },
       "Ge7c7a1f6": {
@@ -171,29 +153,21 @@
         "by": "jiseokkk",
         "cheap_off": 0.03
       },
-      "G3c4127d8": {
-        "B": 0.598,
-        "*": 0.598,
-        "n": 4,
-        "by": "아마-ZONE",
-        "A": 0.676,
-        "A_by": "market median A, 24 h, n 7",
-        "cheap_off": 0.03
-      },
-      "G180066f2": {
-        "*": 0.829,
-        "n": 4,
-        "by": "정직한 Daintlab마트",
-        "A": 0.829,
-        "A_by": "market median A, 24 h, n 9",
-        "cheap_off": 0.03
-      },
       "G010b96aa": {
         "A": 0.689,
         "B": 0.592,
         "*": 0.592,
         "n": 0,
         "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)",
+        "cheap_off": 0.03
+      },
+      "G36ca7485": {
+        "B": 0.56,
+        "*": 0.56,
+        "n": 4,
+        "by": "ddolcom 만물상",
+        "A": 0.684,
+        "A_by": "market median A, 24 h, n 9",
         "cheap_off": 0.03
       },
       "G7debc60c": {
@@ -205,6 +179,15 @@
         "A_by": "B match + 0.12",
         "cheap_off": 0.03
       },
+      "G1f5bc355": {
+        "B": 0.549,
+        "*": 0.549,
+        "n": 3,
+        "by": "ddolcom 만물상",
+        "A": 0.679,
+        "A_by": "market median A, 24 h, n 10",
+        "cheap_off": 0.03
+      },
       "Gee21123c": {
         "A": 0.708,
         "B": 0.611,
@@ -213,13 +196,16 @@
         "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)",
         "cheap_off": 0.03
       },
-      "G00b8acf0": {
-        "B": 0.718,
-        "*": 0.718,
-        "n": 2,
-        "by": "골목상회",
-        "A": 0.834,
-        "A_by": "B match + 0.12",
+      "G180066f2": {
+        "*": 0.829,
+        "n": 3,
+        "by": "정직한 Daintlab마트",
+        "A": 0.829,
+        "A_by": "market median A, 24 h, n 9",
+        "cheap_off": 0.03
+      },
+      "G159be1f8": {
+        "A": 0.71,
         "cheap_off": 0.03
       },
       "G3314c8d9": {
@@ -642,77 +628,69 @@
     "match_gap": 0.0,
     "match_min_margin": 1.15,
     "market_avg": {
-      "G36ca7485": {
-        "avg": 5020,
-        "n": 7
-      },
-      "G08f8a849": {
-        "avg": 13520,
-        "n": 57
-      },
-      "G1f5bc355": {
-        "avg": 5870,
-        "n": 5
-      },
-      "G180066f2": {
-        "avg": 6340,
-        "n": 5
-      },
-      "G159be1f8": {
-        "avg": 2540,
-        "n": 39
-      },
-      "G0746760c": {
-        "avg": 2690,
-        "n": 30
-      },
-      "Gab7c8b3d": {
-        "avg": 7280,
-        "n": 32
-      },
-      "G045659e8": {
-        "avg": 9150,
-        "n": 9
-      },
-      "G3c4127d8": {
-        "avg": 4580,
-        "n": 5
-      },
-      "G42d033fd": {
-        "avg": 5240,
-        "n": 12
-      },
-      "G02f9f99c": {
-        "avg": 8910,
-        "n": 13
-      },
       "G5c96ee78": {
         "avg": 3400,
         "n": 9
+      },
+      "G08f8a849": {
+        "avg": 13580,
+        "n": 50
+      },
+      "G02f9f99c": {
+        "avg": 9060,
+        "n": 12
       },
       "G35745411": {
         "avg": 6450,
         "n": 10
       },
+      "G045659e8": {
+        "avg": 9140,
+        "n": 8
+      },
+      "G0746760c": {
+        "avg": 2660,
+        "n": 28
+      },
+      "G159be1f8": {
+        "avg": 2560,
+        "n": 36
+      },
       "G010b96aa": {
         "avg": 4020,
         "n": 5
       },
+      "G36ca7485": {
+        "avg": 5120,
+        "n": 7
+      },
       "G82c2dc86": {
-        "avg": 5930,
-        "n": 9
+        "avg": 5830,
+        "n": 10
+      },
+      "Gab7c8b3d": {
+        "avg": 7330,
+        "n": 33
       },
       "G0467ce40": {
-        "avg": 11210,
-        "n": 8
+        "avg": 11100,
+        "n": 9
+      },
+      "G3c4127d8": {
+        "avg": 4640,
+        "n": 6
+      },
+      "G42d033fd": {
+        "avg": 5000,
+        "n": 12
       },
       "Ge7c7a1f6": {
         "avg": 19020,
         "n": 5
       },
       "Gee21123c": {
-        "avg": 8070,
-        "n": 5
+        "avg": 8230,
+        "n": 6
       }
     },
     "match_over": 0.0,
@@ -1246,7 +1224,7 @@
     "popular_sales_3h": 2,
     "top_sales_3h": 4,
     "max_lines": 40,
-    "min_lot_gain": 600,
+    "min_lot_gain": 300,
     "max_list_price": 300000,
     "goods": false,
     "market_depth": 0.7,
@@ -1285,7 +1263,8 @@
     "buy_grades_goods": [
       "A"
     ],
-    "buy_grades_goods_why": "12-01 20:45 review (owner asked what else to do): appliances and furniture sold in 7 days - B 27 units, 2 broke (7.4%); A 68 units, 1 broke (1.5%); the market's defect chance is A 3%, B 12%, C 35% (market/server.py GOODS_GRADES) and a warranty refund is the whole price (257k-461k each). Read by the restock tool once the agent adds it (task #444 item 6); until then only C is refused. ['A','B'] restores the old rule."
+    "buy_grades_goods_why": "12-01 20:45 review (owner asked what else to do): appliances and furniture sold in 7 days - B 27 units, 2 broke (7.4%); A 68 units, 1 broke (1.5%); the market's defect chance is A 3%, B 12%, C 35% (market/server.py GOODS_GRADES) and a warranty refund is the whole price (257k-461k each). Read by the restock tool once the agent adds it (task #444 item 6); until then only C is refused. ['A','B'] restores the old rule.",
+    "min_lot_gain_why_1202": "12-02 11:05: 600 -> 300. In 24 h 32 single-unit quotes were refused for 'gain' (median 454, none under 150) while the shelf had 0-2 fresh units of the market's four best sellers; with one-unit draws (task #450) a per-lot 600 would refuse most cheap staples (tea 561, greens ~300). Gas 210 is already inside the gain formula."
   },
   "quote": {
     "fresh48_min_hours": 8,
@@ -1297,7 +1276,7 @@
     "stale_c_mode": "optin"
   },
   "forum_minutes": 5,
-  "updated": "2026-12-02T10:48:40+09:00",
+  "updated": "2026-12-02T10:59:14+09:00",
   "updated_by": "pricer",
   "shelf": {
     "min_units": 80,

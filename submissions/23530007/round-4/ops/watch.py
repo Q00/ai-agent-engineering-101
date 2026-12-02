@@ -1982,6 +1982,27 @@ def task_bell(w):
                 left = int((float((r2 or {}).get("opens_at") or 0) - time.time()) / 60) if isinstance(r2, dict) else 0
                 w.tell_agent(tasks.task_message(t, again=bool(t.get("tells")), lead=tasks.BELL_LEAD.format(left=max(left, 0))))
                 tasks.mark_told(w.cfg, t["id"])
+                # 12-02 11:00: one tell gives one run of about 20 steps (35 s): for #449 the agent read 16 code slices, wrote
+                # a note ("Run is ending") and slept 10 min until the next window. While the gap lasts, each time it goes
+                # to sleep with the task still open it is told to go on from its note (at most BELL_MORE times a gap).
+                more, since = 0, time.time()
+                nxt = float((r2 or {}).get("opens_at") or 0) if isinstance(r2, dict) else 0
+                while more < tasks.BELL_MORE and time.time() < nxt - 240:
+                    time.sleep(15)
+                    if not any(x["id"] == t["id"] and x["status"] == "open" for x in tasks.load(w.cfg)):
+                        break
+                    try:
+                        with open(w.dir / "logs" / "react.jsonl", "rb") as fh:
+                            fh.seek(0, 2)
+                            fh.seek(max(0, fh.tell() - 200000))
+                            last = json.loads(fh.read().decode("utf-8", "replace").strip().splitlines()[-1])
+                    except Exception:
+                        continue
+                    if last.get("action") == "sleep" and float(last.get("ts") or 0) > since:
+                        left = int((nxt - time.time()) / 60)
+                        w.tell_agent(f"[사장 과제 #{t['id']} 이어서] 다음 입고 창까지 약 {left}분 남았습니다. 잠들지 말고(sleep 하지 말고) 방금 노트에 "
+                                     "적은 곳부터 이어서 고치고 시험하세요. 읽기는 충분하면 멈추고 고치기로 넘어갑니다. 창 1분 전에만 멈춥니다.")
+                        more, since = more + 1, time.time()
             except Exception:
                 time.sleep(30)
     threading.Thread(target=run, daemon=True, name="task-bell").start()

@@ -75,6 +75,7 @@ def owner_tool_task(t):
 # message cannot fit is never told (the operator must split it), and a task told TOOL_MAX_TELLS times steps behind the
 # others and is then told at most once an hour.
 MSG_MAX = 1500
+BELL_MORE = 5                                         # go-on reminders inside one gap between windows (ops/watch.py task_bell)
 BELL_LEAD = ("[지금 할 일] 입고 창이 방금 닫혔고 다음 창까지 약 {left}분 있습니다. 잠들지 말고(sleep 하지 말고) 바로 이 과제를 "
              "하세요: 도구를 읽고, 고치고, 시험합니다. 다음 창 1분 전에 멈춰 restock 을 부르고 창이 끝나면 이어서 합니다. ")
 
