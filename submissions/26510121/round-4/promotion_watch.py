@@ -16,7 +16,8 @@ from urllib.request import Request, urlopen
 
 from rank_watch import RUNTIME, get
 from objective_watch import worker_lock
-from shop.assortment import market_demand
+from shop import live
+from shop.assortment import COVER_HARD_DAYS, FAST_MOVER_SALES, market_demand
 from shop.campaign import FORUM_GAP, campaign_terms
 from shop.forum_outreach import (
     BROADCAST_GAP, INELIGIBLE_REPLY_RECHECK, MENTION_AGE, discovery_metrics,
@@ -158,15 +159,42 @@ def record_public_replies(store, posts, name, now):
                            posted_at=post["ts"], now=now)
 
 
-def choose_publication(catalog, buyers, posts, own, now, store, campaign, focus):
+MOVER_WINDOW = 3 * 3600
+
+
+def market_movers(ledger, own, now):
+    """SKUs with at least FAST_MOVER_SALES market settlements in the last 3 h that we do not hold, while the restock
+    rules would still let a new SKU in (cover below the hard limit)."""
+    cover = live.cover_days()
+    if cover is not None and cover >= COVER_HARD_DAYS:
+        return set()
+    sales = Counter(r["data"].get("sku", r["data"].get("item")) for r in ledger or ()
+                    if isinstance(r, dict) and r.get("round") == 4 and r.get("kind") == "settle"
+                    and type(r.get("ts")) in (int, float) and 0 <= now - r["ts"] <= MOVER_WINDOW
+                    and isinstance(r.get("data"), dict))
+    held = own.get("stock") or {}
+    return {sku for sku, n in sales.items() if isinstance(sku, str) and n >= FAST_MOVER_SALES and not held.get(sku)}
+
+
+def choose_publication(catalog, buyers, posts, own, now, store, campaign, focus, movers=()):
     name = own["name"]
     seen = []
     if store:
         record_public_replies(store, posts, name, now)
         seen = [row["body"]["thread"] for row in store.memory("4", "forum_reply_confirmed", now, MENTION_AGE)]
         seen.extend(row["body"]["thread"] for row in store.memory("4", "forum_offer_rejected", now, INELIGIBLE_REPLY_RECHECK))
-    reply = select_forum_reply(buyers, posts, catalog, own["stock"], shop=name, now=now, seen=seen)
+    reply = select_forum_reply(buyers, posts, catalog, own["stock"], shop=name, now=now, seen=seen, movers=movers)
     if reply:
+        if reply.kind == "preorder":
+            # Record the unmet demand and the promise: restock treats the SKU like a forum request, and the
+            # customer's next visit hears first when it arrives (negotiation_bridge.promised_arrival).
+            live.remember_preorder(reply.sku, now)
+            if store and reply.author:
+                try:
+                    store.observe("4", f"promise:{reply.author}", f"{reply.sku}:{reply.thread}", now, now,
+                                  {"sku": reply.sku, "at": now, "thread": reply.thread})
+                except Exception:
+                    pass
         return f"reply:{reply.thread}", forum_reply_prompt(reply, name)
     slot = now // FORUM_GAP
     if campaign:
@@ -458,7 +486,8 @@ def watch_market(args, state):
                     focus_ref = f"{now}:{':'.join(priority)}"
                     store.observe("4", "public_demand_focus", focus_ref, now, now, {"skus": priority})
                 campaign = campaign_waiting(posts, args.sale_campaign, now, db)
-                publication = choose_publication(catalog, buyers, posts, own, now, store, campaign, focus)
+                publication = choose_publication(catalog, buyers, posts, own, now, store, campaign, focus,
+                                                 market_movers(ledger, own, now))
                 # Recheck the actual feed after pagination. A reply may have arrived during discovery.
                 ready = due_at(posts, now, last_signal)
                 if publication and (not args.reply_once or publication[0].startswith("reply:")) and ready is not None and now >= ready and (

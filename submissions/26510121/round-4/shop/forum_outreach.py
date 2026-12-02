@@ -42,6 +42,7 @@ class ForumReply:
     sku: str | None = None
     grade: str | None = None
     budget: int | None = None
+    author: str | None = None
 
 
 def _shop_mention(text, shop):
@@ -79,8 +80,11 @@ def open_product_requests(buyers, catalog, *, now):
     return tuple(latest.values())
 
 
-def select_forum_reply(buyers, posts, catalog, stock, *, shop, now, seen=()):
-    """Prioritize recent service issues, specific open demand, then feedback."""
+def select_forum_reply(buyers, posts, catalog, stock, *, shop, now, seen=(), movers=()):
+    """Prioritize recent service issues, specific open demand, then feedback.
+
+    movers: SKUs selling fast in the market that we do not hold; an open request for one gets a promise to stock it
+    in the next wholesale window (a lead we would otherwise hand to a competitor)."""
     shop_posts = _posts(posts, "shop", now, 24 * 3600)
     own = [row for row in shop_posts if row["author"] == shop]
     own_roots = {row["id"] for row in own if row.get("thread") is None}
@@ -125,6 +129,13 @@ def select_forum_reply(buyers, posts, catalog, stock, *, shop, now, seen=()):
                     if grade == "conflict":
                         continue
                     rank, reply = (1 if directed else 2), ForumReply(ident, ident, "offer", sku, grade, budget)
+                elif sku and sku in movers and not stock.get(sku):
+                    if (author, sku) in contacted and not directed:
+                        continue
+                    grade, budget = requested_constraints(text, {})
+                    if grade == "conflict":
+                        continue
+                    rank, reply = 2.5, ForumReply(ident, ident, "preorder", sku, grade, budget, author)
                 elif directed and (sku or not codes):
                     rank, reply = 3, ForumReply(ident, ident, "clarify", sku)
                 else:
@@ -150,6 +161,11 @@ def forum_reply_prompt(reply, shop):
                   f"'{shop} {{상품명}} {reply.sku} {{등급}}등급 {{가격}} credits(조회 시점). "
                   f"‘#{reply.thread} {reply.sku}’로 문의하시면 첫 답에 결제서를 드립니다.' "
                   "quote_available이 아니면 게시하지 마세요.")
+    elif reply.kind == "preorder":
+        # A fixed template too: no price, grade or time we cannot keep; the restock code honours the promise.
+        action = ("다음 문장을 그대로 올리세요(다른 내용 추가 금지): "
+                  f"'{shop}입니다. {reply.sku} 지금은 없지만 다음 도매 입고(약 20분 간격)에 들여놓겠습니다. "
+                  f"입고되면 ‘#{reply.thread} {reply.sku}’로 문의하시면 첫 답에 결제서를 드립니다.'")
     elif reply.kind == "support":
         action = (f"불편을 알린 점에 답하고 {shop}에 같은 거래를 확인할 직접 메시지를 안내하세요. "
                   "주문 정보와 지급 정보는 공개하지 않으며, 할인·재구매 권유 및 미확인 환불 약속을 넣지 마세요.")

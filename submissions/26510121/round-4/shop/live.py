@@ -100,6 +100,37 @@ def market_share():
     return value if isinstance(value, (int, float)) and 0 <= value <= 1 else 0.0
 
 
+PREORDERS = Path(".runtime") / "negotiation" / "preorders.json"
+PREORDER_HOURS = 6
+
+
+def preorders(now=None):
+    """{sku: when we publicly promised to stock it next window} for the last 6 h (written by promotion_watch)."""
+    if os.environ.get("SHOP_LIVE_SIGNALS", "1") == "0":
+        return {}
+    try:
+        body = json.loads(PREORDERS.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    now = time.time() if now is None else now
+    return {sku: at for sku, at in body.items() if isinstance(sku, str) and type(at) in (int, float)
+            and 0 <= now - at <= PREORDER_HOURS * 3600} if isinstance(body, dict) else {}
+
+
+def remember_preorder(sku, now):
+    if os.environ.get("SHOP_LIVE_SIGNALS", "1") == "0":
+        return
+    found = preorders(now)
+    found[sku] = int(now)
+    try:
+        PREORDERS.parent.mkdir(parents=True, exist_ok=True)
+        tmp = PREORDERS.with_suffix(".tmp")
+        tmp.write_text(json.dumps(found), encoding="utf-8")
+        tmp.replace(PREORDERS)
+    except OSError:
+        pass
+
+
 def own_sold():
     """{sku: our settlements in the last 24 h}, whatever URL the shop had when it sold them."""
     found = signals().get("own_sold")

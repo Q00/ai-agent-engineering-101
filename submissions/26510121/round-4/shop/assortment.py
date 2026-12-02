@@ -198,6 +198,7 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
     public = defaultdict(list)
     for request in open_product_requests(posts, catalog, now=now):
         public[request.sku].append(request)
+    promised = live.preorders(now)                 # SKUs we publicly promised to stock next window
     private = defaultdict(list)
     for request in inquiries:
         if request.active and now < min(request.need_by, request.valid_until):
@@ -207,7 +208,8 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
                and isinstance(row.get("sku"), str) and type(row.get("factor")) in (int, float)
                and 1 <= row["factor"] <= 10}
     candidates = []
-    for sku in by_sku.keys() | (private.keys() & metadata.keys()) | (public.keys() & metadata.keys()):
+    for sku in (by_sku.keys() | (private.keys() & metadata.keys()) | (public.keys() & metadata.keys())
+                | (promised.keys() & metadata.keys())):
         events = by_sku.get(sku, [])
         family, name, regular = metadata[sku]
         sellers = len({event.shop for event in events})
@@ -224,7 +226,7 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
         if (expected < MIN_EXPECTED_12H and sku not in sold_recently
                 and not (private[sku] or public[sku] or needed)):
             continue
-        if sku not in sold_recently:
+        if sku not in sold_recently and sku not in promised:
             # What a quarter of the village is thinking of buying (생활용품 23% on 12/2) may pass the soft ceiling,
             # never the hard one: it is long-lived and it is demand we do not serve at all yet.
             if (new_blocked or over_soft and not needed
@@ -232,7 +234,8 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
                     or len(events) < NEW_SKU_MIN_SALES and not private[sku] and not needed):
                 continue                 # a customer who asked us directly still counts, if the item keeps
         if (type(held) is not int or held >= 3
-                or (sellers < 2 or len(events) < 3) and not (private[sku] or public[sku] or requests or needed)):
+                or (sellers < 2 or len(events) < 3)
+                and not (private[sku] or public[sku] or requests or needed or sku in promised)):
             continue
         comparisons = {grade: values for grade, values in comparable_prices(ledger, shops, own_shop, now, sku).items()
                        if grade in ("A", "B")}
@@ -250,7 +253,7 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
                 ceilings[grade] = min(regular - 1, comparisons[grade]["median"], max(budgets))
         if benchmark < 500:
             continue
-        priority = 2 if private[sku] else 1 if public[sku] else 0
+        priority = 2 if private[sku] else 1 if public[sku] or sku in promised else 0
         requested_grades = tuple(ceilings) if priority else ()
         usable = held
         if requested_grades and sellable_units is not None:

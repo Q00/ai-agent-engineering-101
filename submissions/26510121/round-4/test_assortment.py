@@ -84,6 +84,12 @@ class AssortmentTests(unittest.TestCase):
         with patch("shop.assortment.live.cover_days", return_value=2.0), \
                 patch("shop.assortment.live.own_sold", return_value={skus[0]: 3}):
             self.assertEqual([r["sku"] for r in assortment_plan(**args)], [skus[0]])   # only what we sell
+        # 12/2: a SKU we publicly promised a forum customer for the next window is bought like a request
+        with patch("shop.assortment.live.cover_days", return_value=1.2), \
+                patch("shop.assortment.live.preorders", return_value={skus[1]: 990}):
+            plan = assortment_plan(**args)
+        self.assertEqual(plan[0]["sku"], skus[1])
+        self.assertEqual(plan[0]["priority"], 1)
 
     def test_village_calendar_moves_the_stock_caps(self):
         from shop import assortment
