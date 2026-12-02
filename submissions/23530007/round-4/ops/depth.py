@@ -159,6 +159,34 @@ def flow_targets(c, new, params, now=None):
                     ask6.setdefault(s_, set()).add(x.get("who"))
     except Exception:  # noqa: BLE001
         pass
+    # 12-02 11:25 owner ("가구로 이득을 많이 봤잖아. 이제 A,B 급의 재고도 늘리고 많이 팔도록 해봐"). That morning the market's
+    # four best sellers (새청무 389, 취나물 296, 계란 255, 둥굴레차 232 sold in 24 h: half of all deals) had 0-2 fresh units
+    # on our shelf; lee-sungsoo bought 495 units and sold 496, 87% of them those four. Every rule above sizes stock from
+    # OUR sales or a 1-hour base stock, so a line we are out of stays small. flow.lead is a floor like flow.core, sized
+    # from the market: fresh floor = ceil(market units per hour over 24 h x share x hours), for food and small goods the
+    # market buys min_mkt24+ a day. Long-life lines (168 h or more, and goods) take hours_long and at most max_long;
+    # shorter food only if it keeps 96 h or is on perish_off.allow, hours_perish and at most max_perish; the owner's
+    # 12-01 expiry rule lines (replace_only: eggs, kimchi) at most max_replace_only. Still at most qty_max a window, and
+    # the restock gates (A/B only, fresh bar, margin) still judge every lot.
+    ld = fl.get("lead") or {}
+    mkt_day = Counter(c.sku(d) for ts, w, d in c.settles if ts >= now - 86400 and c.sku(d)) if ld.get("on") else Counter()
+    nb_owner = set((params.get("depth") or {}).get("no_buy_owner") or [])
+    po_allow = set((fl.get("perish_off") or {}).get("allow") or [])
+    ro_set = set(fl.get("replace_only") or [])
+
+    def lead_floor(s, hrs, lp):
+        if not ld.get("on") or s in nb_owner or lp >= 30000 or mkt_day[s] < int(ld.get("min_mkt24", 40)):
+            return 0
+        long_ = (not hrs) or hrs >= 700                   # goods and month-long food (rice, tea): no expiry risk in hours
+        if not long_ and hrs < 96 and s not in po_allow:
+            return 0
+        n = math.ceil(mkt_day[s] / 24 * float(ld.get("share", 0.25)) * float(ld.get("hours_long", 3) if long_ else ld.get("hours_perish", 2)))
+        # food that keeps a week (168 h: 취나물, kimchi) turns C 8-59 h after a buy at 50-80% of its life: max_week
+        n = min(n, int(ld.get("max_long", 12) if long_ else ld.get("max_week", 6) if hrs >= 168 else ld.get("max_perish", 3)))
+        if s in ro_set:
+            n = min(n, int(ld.get("max_replace_only", 2)))
+        return max(0, n)
+
     out = {}
     for s in new:
         hrs = (c.cat.get(s) or (None,) * 5)[4]
@@ -285,15 +313,16 @@ def flow_targets(c, new, params, now=None):
             if not fresh[s] and s in staples_:
                 cap_ro = max(cap_ro, 1)
             short = min(short, cap_ro)
-        if s in core:                         # the owner's profit lines: never fewer fresh units than this
-            short = max(short, int(core[s]) - fresh[s])
+        floor_s = max(int(core.get(s, 0) or 0), lead_floor(s, hrs, lp_))   # the owner's profit lines and the market's best
+        if floor_s:                                                        # sellers: never fewer fresh units than this
+            short = max(short, floor_s - fresh[s])
         out[s] = held[s] + min(qmax, short, int((fl.get("lot_max") or {}).get(s, qmax)))   # 11-28 owner: small lots per window for SKUs in flow.lot_max
         # 11-27 (user: "채움용 생수 매입 상한"): goods that keep a month (water, snacks) were bought on 0.35 x the MARKET
         # rate: water held 22 while we sold 5 in 48 h (23 bought), 600k+ of slow cost. Hold at most x times our own 48 h
         # sales (at least `min`); above that buy nothing. The owner's depth.extra still sets a floor after this.
         cap = (params.get("depth") or {}).get("longlife_cap") or {}
         if hrs and hrs >= float(cap.get("shelf_hours_min", 700)) and cap.get("on", True):
-            lim = max(int(cap.get("min", 1)), math.ceil(float(cap.get("x", 2)) * ours48[s] * pm_))
+            lim = max(int(cap.get("min", 1)), math.ceil(float(cap.get("x", 2)) * ours48[s] * pm_), floor_s)
             if s in (fl.get("expand") or []):
                 lim = max(lim, int(fl.get("expand_min", 3)))
             # 11-29 19:40 owner "C는 없는걸로": the cap counts A/B only (41 C teas held it at 0 buys)
@@ -324,8 +353,8 @@ def flow_targets(c, new, params, now=None):
             out[s] = min(out[s], held[s] + max(0, bs_cap(r_bs) - fresh[s]))
             # 12-01 owner ("쌀 늘리기"): the owner's core count is a floor the base-stock ceiling does not cut (rice keeps
             # 720 h, 85 새청무 sold in 48 h for ~274k, yet the ceiling held it at 4 fresh)
-            if int(core.get(s, 0)) > fresh[s]:
-                out[s] = max(out[s], held[s] + min(qmax, int(core[s]) - fresh[s]))
+            if floor_s > fresh[s]:
+                out[s] = max(out[s], held[s] + min(qmax, floor_s - fresh[s]))
     return out
 
 
