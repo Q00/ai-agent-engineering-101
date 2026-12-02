@@ -39,6 +39,9 @@ OLD_LINE = re.compile(r"아쉽게도 (.+?)[은는] 지금 없어요\. 약 (\d+)�
 STOP = {"주시고", "사장님", "먹을", "방금", "다시", "것만", "지금", "공용", "있는", "없는", "그럼", "혹시", "오늘", "내일", "이번", "가게", "물건", "상품", "가격"}
 
 
+PROBE = "운영점검-약속"                                   # ops/tasks.py promise_probe asks the live handler under this name
+
+
 def sku_for(word, names, sales):
     """The catalog SKU a customer most likely meant by this word: the one with the word in its name that the market
     buys most (3+ sales in 72 h); None for a word that is no product here."""
@@ -98,6 +101,19 @@ def build(cfg, now=None):
     out = {"built_at": int(now), "hours": HOURS,
            "customers": {w: sorted(v.values(), key=lambda p: -p["t"])[:4] for w, v in cust.items()},
            "skus": {s: {"n": e["n"], "last": e["last"], "name": str(cat[s][0])[:28]} for s, e in skus.items()}}
+    # 12-02 15:15: the apology line went out without the discount (the handler's cost lookup failed on a bad byte in
+    # offers.jsonl) and nothing showed it, because the check waited for a real waiting customer. A probe customer who
+    # always "waits" for a fresh grade A food unit with room over its cost lets ops/tasks.py promise_probe ask at any time.
+    try:
+        inv = ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
+        ok = [u for u in inv if u.get("kind") == "food" and str(u.get("grade") or "")[:1] == "A" and u.get("cost")
+              and 0 < int(u.get("list_price") or 0) < 30000 and float(u.get("expires_at") or 0) > now + 48 * 3600]
+        if ok:
+            u = min(ok, key=lambda u: u["cost"] / u["list_price"])
+            out["customers"][PROBE] = [{"word": str(u.get("name") or "")[:14].strip(), "sku": u["sku"], "name": str(u.get("name") or "")[:28],
+                                        "t": int(now) - 3600, "can": True, "probe": True}]
+    except Exception:  # noqa: BLE001
+        pass
     q = cfg["dir"] / "state" / "promises.json"
     tmp = q.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(out, ensure_ascii=False) + "\n", encoding="utf-8")

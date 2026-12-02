@@ -130,7 +130,9 @@ def task_message(t, again=False, lead=""):
     return head + lead + t["text"] + tail
 
 
-CHECK_KO = {"fast_restock": "빨리 팔리는 상품이 모자라지 않거나 그 로트를 산 기록", "price_gap_clear": "30분 동안 경쟁가보다 비싼 제안 없음",
+CHECK_KO = {"row_expiry": "한 품목이 두 등급으로 나갈 때 줄마다 그 줄 물건의 기한이 맞음",
+            "promise_probe": "기다린 시험 손님(운영점검-약속)에게 사과 줄과 실제로 깎인 값(prm 기록)이 나감",
+            "fast_restock": "빨리 팔리는 상품이 모자라지 않거나 그 로트를 산 기록", "price_gap_clear": "30분 동안 경쟁가보다 비싼 제안 없음",
             "complaints_drop": "2시간 동안 결제 거절 불만 없음", "orders_pass": "새 판의 여러 품목 주문 시험 통과",
             "probe_holds_zero": "시험 손님에게 묶인 단위 없음", "forum_recent": "포럼에 30분간 우리 글 3개 이상", "forged": "도구 새 판", "checkout_short": "새 응대 도구가 준 결제서가 가게 지갑으로 검증되고 400자 미만", "restock_fresh_ok": "새 매입 도구로 산 식품 12개 이상이 남은 기한 기준(fresh_min_by_shelf)을 지킴", "phrases_ok": "작업 뒤 손님 말투 시험(ops/phrase_test.py) 전부 통과", "c_clear_ok": "손님처럼 C등급 떨이를 물으면 처분가(원가×0.6) 결제서가 나옴", "forum_format_ok": "작업 30분 뒤부터 우리 간판 글 6개가 모두 승인 형식('[yms979')", "restock_lots_ok": "작업 뒤 매입 창 2번에서 창당 견적 12번 이상, 주력 품목을 3~4개 묶음으로 시도",
             "offer_field": "새 제안 기록에 필드가 생김", "window_quotes": "새 매입 도구가 한 창에서 견적을 14번 이상 받음", "mem_cover": "산 적 있는 손님에게 나간 새 제안의 95% 이상에 단골 할인이 붙음", "code_has": "새로 고친 도구 코드가 정한 설정이나 파일을 읽음", "reply_says": "운영이 손님처럼 물었을 때 새 응대 도구의 답에 금지한 말이 없고 정한 말이 있음", "manual": "진단 역할이 확인",
@@ -171,6 +173,41 @@ def reply_probe(cfg, text, who="운영점검-응대"):
         return str(said) if said else None
     except Exception:  # noqa: BLE001
         return None
+
+
+ROW_EXP = re.compile(r"([ABC])등급 · 기한 (\d+)월 (\d+)일 (\d+)시")
+
+
+def row_expiry_probe(cfg, now, limit=2):
+    """12-02 15:01: '백미 2kg 있어요?' answered 'A등급 · 기한 12월 30일 17시' and 'B등급 · 기한 12월 30일 17시' while the B unit
+    expires 12-20 11:05 - the second row of a SKU showed the first row's unit. Ask for SKUs we hold in two grades whose
+    units expire on different days and compare each row's date with the units of ITS grade.
+    Returns (rows checked, rows wrong, what was said)."""
+    inv = ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
+    by, name = {}, {}
+    for u in inv:
+        e, g = float(u.get("expires_at") or 0), str(u.get("grade") or "")[:1]
+        if u.get("kind") != "food" or g not in ("A", "B", "C") or e <= now + 3600:
+            continue
+        d = time.gmtime(e + 9 * 3600)
+        by.setdefault(u.get("sku"), {}).setdefault(g, set()).add((d.tm_mon, d.tm_mday))
+        name[u.get("sku")] = str(u.get("name") or "")
+    cand = [s for s, gs in by.items() if len(gs) >= 2 and name.get(s)
+            and not any(gs[x] & gs[y] for x in gs for y in gs if x < y)]            # a mix-up must be visible
+    n = bad = 0
+    said = []
+    for sku in sorted(cand, key=lambda s: -len(by[s]))[:limit]:
+        r = reply_probe(cfg, f"{name[sku]} 있어요?")
+        if not r:
+            continue
+        said.append(str(r)[:200])
+        for line in re.split(r"\n|(?=\d\) )", str(r)):
+            m = ROW_EXP.search(line)
+            if not m or name[sku][:14] not in line or m.group(1) not in by[sku]:
+                continue
+            n += 1
+            bad += (int(m.group(2)), int(m.group(3))) not in by[sku][m.group(1)]
+    return n, bad, said
 
 
 def fresh_bar(params, shelf_hours):
@@ -264,6 +301,31 @@ def check(cfg, t, ws, now):
             return None
         want = a.get("want") or []
         return all(not any(b in x for b in a.get("ban") or []) and (not want or any(w in x for w in want)) for x in said)
+    if c == "row_expiry":                        # 12-02: each row of a SKU held in two grades shows the date of a unit of its grade
+        newest = max((p_.stat().st_mtime for p_ in list((cfg["dir"] / "tools").glob("*/forge.json"))
+                      + list((cfg["dir"] / "state").glob("*.py"))), default=0)
+        if newest <= t0 or now - (t.get("probed_at") or 0) < 600:
+            return None
+        t["probed_at"] = int(now)
+        n, bad, said = row_expiry_probe(cfg, now)
+        t["probe_said"] = said
+        return None if n < 2 else bad == 0
+    if c == "promise_probe":                     # 12-02: the probe customer who "waits" (ops/promises.py PROBE) gets the apology
+        import promises                          # AND a price cut: a new offers row with prm under its name
+        newest = max((p_.stat().st_mtime for p_ in list((cfg["dir"] / "tools").glob("*/forge.json"))
+                      + list((cfg["dir"] / "state").glob("*.py"))), default=0)
+        if newest <= max(t0, t.get("probe_after") or 0) or now - (t.get("probed_at") or 0) < 600:
+            return None
+        ent = ((S.read_json(cfg["dir"] / "state" / "promises.json", {}) or {}).get("customers") or {}).get(promises.PROBE) or []
+        if not ent:
+            return None
+        t["probed_at"] = int(now)
+        said = reply_probe(cfg, f"{ent[0].get('word')} 있어요?", who=promises.PROBE)
+        t["probe_said"] = [str(said)[:200]]
+        if not said:
+            return None
+        return "죄송" in said and any(o.get("who") == promises.PROBE and o.get("prm") and o.get("t", 0) >= now - 5
+                                      for o in market_db.jsonl(cfg["dir"] / "state" / "offers.jsonl")[-400:])
     if c == "code_has":                          # 12-02: the tool or a state library changed after the task and holds this text
         files = [cfg["dir"] / "tools" / a.get("tool", "shop_a2a") / "logic.py"] + list((cfg["dir"] / "state").glob("*.py"))
         return any(f.exists() and f.stat().st_mtime > t0 and a.get("text", "\0") in f.read_text(encoding="utf-8", errors="replace")
