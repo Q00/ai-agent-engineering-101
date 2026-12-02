@@ -30,7 +30,23 @@ HERE = Path(__file__).resolve().parent
 APP_DATA = HERE / "app-data"
 MEMORY_FILE = APP_DATA / "customer_memory.json"
 FORECAST_FILE = APP_DATA / "demand_forecast.json"
+POLICY_FILE = APP_DATA / "analyst_policy.json"
 PID_FILE = APP_DATA / "analyst.pid"
+
+DEFAULT_POLICY = {
+    "interval_sec": 600,
+    "max_target_per_sku": 8,
+    "core_keywords": "커피,원두,둥굴레차,허브차,빵,케이크,쌀,계란,우유,두유,생수,세제",
+    "c_grade_active_mode": "halve",
+}
+
+
+def load_policy() -> dict:
+    raw = read_json(POLICY_FILE, {})
+    pol = dict(DEFAULT_POLICY)
+    if isinstance(raw, dict):
+        pol.update(raw)
+    return pol
 
 MARKET = "https://market.ourolabs.ai"
 SHOP_NAME = "soonyshop"
@@ -213,6 +229,11 @@ def run_once(cycle: int = 1) -> dict:
             c["is_regular"] = int(c.get("visits") or 0) >= 1
 
     # 3. Target-customer demand forecast & refined C-grade restock calculation
+    pol = load_policy()
+    max_per_sku = max(1, int(pol.get("max_target_per_sku") or 8))
+    core_kws = tuple(w.strip() for w in str(pol.get("core_keywords") or "").split(",") if w.strip()) or CORE_KEYWORDS
+    c_mode = str(pol.get("c_grade_active_mode") or "halve")
+
     target_restock = []
     for sku, item in cat_map.items():
         name = str(item.get("name") or "")
@@ -223,7 +244,7 @@ def run_once(cycle: int = 1) -> dict:
 
         # Match target customers' current thinking keywords
         t_hits = sum(cnt for kw, cnt in kw_counts.items() if kw in text)
-        is_core = any(ck in text for ck in CORE_KEYWORDS)
+        is_core = any(ck in text for ck in core_kws)
         if m_sales == 0 and t_hits == 0 and o_sales == 0:
             continue
 
@@ -233,20 +254,20 @@ def run_once(cycle: int = 1) -> dict:
         surged = sku in surged_skus
 
         # Compute base target A/B stock from market velocity + in-town target hits
-        desired_ab = min(8, max(1, m_sales // 2 + (1 if t_hits >= 2 else 0) + (1 if is_core else 0)))
+        desired_ab = min(max_per_sku, max(1, m_sales // 2 + (1 if t_hits >= 2 else 0) + (1 if is_core else 0)))
 
         # Refined C-grade penalty (user-approved):
         # - Unsold SKU with C stock -> block restock (0)
-        # - Active/popular SKU with C stock -> halve desired_ab (min 1 so A/B buyers aren't starved)
+        # - Active/popular SKU with C stock -> halve desired_ab (or block if c_mode == 'block')
         reason = []
         if surged:
             need_qty = 0
             reason.append("surged_skip")
-        elif cur_c > 0 and m_sales == 0 and o_sales == 0 and t_hits == 0:
+        elif cur_c > 0 and ((m_sales == 0 and o_sales == 0 and t_hits == 0) or c_mode == "block"):
             need_qty = 0
-            reason.append("c_grade_unsold_block")
+            reason.append("c_grade_block")
         else:
-            if cur_c > 0:
+            if cur_c > 0 and c_mode == "halve":
                 desired_ab = max(1, desired_ab // 2)
                 reason.append("c_grade_halved")
             need_qty = max(0, desired_ab - cur_ab)
@@ -348,7 +369,7 @@ def main():
     ap = argparse.ArgumentParser(description="Analyst agent for soonyshop")
     ap.add_argument("--once", action="store_true", help="Run one analysis cycle and exit")
     ap.add_argument("--status", action="store_true", help="Show analyst liveness and latest forecast")
-    ap.add_argument("--interval", type=int, default=600, help="Seconds between cycles (default 600)")
+    ap.add_argument("--interval", type=int, default=0, help="Override seconds between cycles (default: from app-data/analyst_policy.json)")
     args = ap.parse_args()
 
     if args.status:
@@ -369,7 +390,9 @@ def main():
             print(f"[{out['updated_iso']}] cycle={cycle} profiles={out['total_profiles']} in_town={out['village']['in_town_count']} targets={len(out['target_restock'])}", flush=True)
         except Exception as e:
             print(f"[analyst] cycle={cycle} error: {e}", file=sys.stderr, flush=True)
-        time.sleep(max(60, args.interval))
+        pol = load_policy()
+        sleep_s = args.interval if args.interval > 0 else int(pol.get("interval_sec") or 600)
+        time.sleep(max(60, sleep_s))
 
 
 if __name__ == "__main__":

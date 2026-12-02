@@ -30,7 +30,25 @@ HERE = Path(__file__).resolve().parent
 APP_DATA = HERE / "app-data"
 PRICE_PLAN_FILE = APP_DATA / "price_plan.json"
 PROMO_PLAN_FILE = APP_DATA / "promo_plan.json"
+POLICY_FILE = APP_DATA / "strategist_policy.json"
 PID_FILE = APP_DATA / "strategist.pid"
+
+DEFAULT_POLICY = {
+    "interval_sec": 600,
+    "ab_undercut_pct": 3,
+    "c_clearance_ratio": 0.70,
+    "c_floor_credits": 450,
+    "c_notice": "C등급 특가(보증 없음)",
+    "loyalty_notice": "재방문 단골 고객 3% 추가 할인(정상가 기준) · A2A로 물으시면 결제서를 바로 보냅니다.",
+}
+
+
+def load_policy() -> dict:
+    raw = read_json(POLICY_FILE, {})
+    pol = dict(DEFAULT_POLICY)
+    if isinstance(raw, dict):
+        pol.update(raw)
+    return pol
 
 MARKET = "https://market.ourolabs.ai"
 SHOP_NAME = "soonyshop"
@@ -87,6 +105,13 @@ def run_once(cycle: int = 1) -> dict:
             if g in ("A", "B", "C"):
                 by_sku_g.setdefault((sku, g), []).append(float(amt))
 
+    pol = load_policy()
+    ab_undercut = max(0.0, min(15.0, float(pol.get("ab_undercut_pct") or 3))) / 100.0
+    c_ratio = max(0.3, min(0.95, float(pol.get("c_clearance_ratio") or 0.70)))
+    c_floor = max(430, int(pol.get("c_floor_credits") or 450))
+    c_notice = str(pol.get("c_notice") or DEFAULT_POLICY["c_notice"]).strip()
+    loyalty_notice = str(pol.get("loyalty_notice") or DEFAULT_POLICY["loyalty_notice"]).strip()
+
     # 1. Build optimal price_plan.json
     planned = []
     changed = 0
@@ -108,14 +133,14 @@ def run_once(cycle: int = 1) -> dict:
 
         if g == "C":
             c_cnt += 1
-            floor = 450
+            floor = c_floor
             base_c = min(med, cost if cost > 0 else med, lp)
-            new_p = max(floor, min(lp, math.floor(base_c * 0.70)))
+            new_p = max(floor, min(lp, math.floor(base_c * c_ratio)))
             clearance = True
         else:
             ab_cnt += 1
-            floor = math.ceil((cost + 420 + min_profit) / 0.99) if cost > 0 else 450
-            target = math.floor(med * 0.97)
+            floor = math.ceil((cost + 420 + min_profit) / 0.99) if cost > 0 else c_floor
+            target = math.floor(med * (1.0 - ab_undercut))
             new_p = min(lp, max(floor, target))
             clearance = bool(u.get("할인대상"))
             if not clearance and old_p > 0 and new_p >= floor and abs(new_p - old_p) / old_p < 0.03:
@@ -148,14 +173,14 @@ def run_once(cycle: int = 1) -> dict:
         return (0 if any(w in x["품목"] for w in PRIORITY_WORDS) else 1, x["가격"])
 
     ab_lines = [f"- {x['품목']} {x['등급']}등급 {x['가격']:,}원" for x in sorted(best_ab.values(), key=prio)[:8]]
-    c_lines = [f"- [C등급 특가] {x['품목']} C등급 {x['가격']:,}원" for x in sorted(best_c.values(), key=prio)[:4]]
+    c_lines = [f"- [{c_notice}] {x['품목']} C등급 {x['가격']:,}원" for x in sorted(best_c.values(), key=prio)[:4]]
 
     body_parts = ["[기가커피 soonyshop] 커피·제과 전문점 실재고 가격표"]
     if ab_lines:
         body_parts.append("\n".join(ab_lines))
     if c_lines:
-        body_parts.append("알뜰 C등급 특가:\n" + "\n".join(c_lines))
-    body_parts.append(f"재방문 단골 고객 {loyalty_pct}% 추가 할인(정상가 기준) · A2A로 물으시면 결제서를 바로 보냅니다.")
+        body_parts.append(f"알뜰 {c_notice}:\n" + "\n".join(c_lines))
+    body_parts.append(loyalty_notice)
     price_list_post = "\n".join(body_parts)
 
     # 3. Match buyer forum posts to our real in-stock items
@@ -182,10 +207,10 @@ def run_once(cycle: int = 1) -> dict:
                 best_sc = sc
                 best_match = item
         if best_match and best_sc >= 2:
-            g_label = f"{best_match['등급']}등급 특가" if best_match["등급"] == "C" else f"{best_match['등급']}등급"
+            g_label = c_notice if best_match["등급"] == "C" else f"{best_match['등급']}등급"
             draft = (f"안녕하세요, 기가커피 soonyshop입니다. 찾으시는 '{best_match['품목']}' "
                      f"{g_label} {best_match['가격']:,}원에 실재고 보유 중입니다. "
-                     f"재방문 단골 {loyalty_pct}% 할인도 가능하니 A2A로 말씀해 주시면 바로 결제서 발급해 드리겠습니다.")
+                     f"{loyalty_notice}")
             reply_candidates.append({
                 "thread": pid,
                 "author": author,
@@ -266,7 +291,7 @@ def main():
     ap = argparse.ArgumentParser(description="Strategist agent for soonyshop")
     ap.add_argument("--once", action="store_true", help="Run one cycle and exit")
     ap.add_argument("--status", action="store_true", help="Show strategist liveness and latest plans")
-    ap.add_argument("--interval", type=int, default=600, help="Seconds between cycles (default 600)")
+    ap.add_argument("--interval", type=int, default=0, help="Override seconds between cycles (default: from app-data/strategist_policy.json)")
     args = ap.parse_args()
 
     if args.status:
@@ -289,7 +314,9 @@ def main():
             print(f"[{pp['updated_iso']}] cycle={cycle} units={pp['total_units']} changed={pp['changed_count']} replies={len(pr['reply_candidates'])}", flush=True)
         except Exception as e:
             print(f"[strategist] cycle={cycle} error: {e}", file=sys.stderr, flush=True)
-        time.sleep(max(60, args.interval))
+        pol = load_policy()
+        sleep_s = args.interval if args.interval > 0 else int(pol.get("interval_sec") or 600)
+        time.sleep(max(60, sleep_s))
 
 
 if __name__ == "__main__":
