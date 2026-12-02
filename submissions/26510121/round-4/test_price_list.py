@@ -42,6 +42,18 @@ class PriceListTests(unittest.TestCase):
         self.assertNotIn("G0746760c", text)                      # no verified price, not listed
         self.assertEqual(list_pairs(text), [("G159be1f8", 2497), ("G08f8a849", 11305)])
 
+    def test_the_rest_follows_market_pace_and_skips_what_nobody_buys(self):
+        from unittest.mock import patch
+        def offer(sku):
+            return {"action": "quote_available", "sku": sku, "grade": "B", "price": 1000, "name": "상품 " + sku[-1], "expires_at": None}
+        offers = {sku: offer(sku) for sku in ("G0000000a", "G0000000b", "G0000000c", "G0000000d")}
+        demand = {"G0000000a": {"sales_h": 0.5, "sales_24h": 9}, "G0000000b": {"sales_h": 3.0, "sales_24h": 60},
+                  "G0000000c": {"sales_h": 0.0, "sales_24h": 0}, "G0000000d": {"sales_h": 1.0, "sales_24h": 20}}
+        with patch("shop.wholesale.live.sku_demand", return_value=demand):
+            text = self.make(offers).price_list({"skus": ["G0000000a"]}, None)["text"]
+        order = [sku for sku, _ in list_pairs(text)]
+        self.assertEqual(order, ["G0000000a", "G0000000b", "G0000000d"])      # requested, then by pace; c dropped
+
     def test_one_item_is_not_a_list(self):
         offers = {"G08f8a849": {"action": "quote_available", "sku": "G08f8a849", "grade": "B", "price": 11305,
                                 "name": "쌀 5kg", "expires_at": None}}

@@ -10,6 +10,7 @@ import httpx
 
 from .assortment import assortment_plan, fill_open_window
 from .competition import RETAIL_SNAPSHOT_SECONDS, current_retail_prices
+from . import live
 from .direct_checkout import LOYAL_BPS, sellable_prices
 from .negotiation_bridge import local_direct_market, prepare_store
 from .opportunity import recent_unfilled_requests
@@ -145,7 +146,13 @@ class WholesaleMarket:
         for row in inventory.get("units", []) if isinstance(inventory, dict) else ():
             if isinstance(row, dict) and isinstance(row.get("sku"), str) and row["sku"] not in held:
                 held.append(row["sku"])
-        order = [sku for sku in dict.fromkeys([*wanted, *held]) if sku in held]
+        # after the requested items, the shelf by the market's pace (demand model v2); stock nobody in the market
+        # bought in 24 h (12/2: a 33,596-credit pair of sneakers) does not take a list slot
+        demand = live.sku_demand()
+        pace = lambda sku: (demand.get(sku) or {}).get("sales_h") or 0
+        rest = sorted((sku for sku in held if sku not in wanted
+                       and (not demand or (demand.get(sku) or {}).get("sales_24h"))), key=lambda sku: -pace(sku))
+        order = [sku for sku in dict.fromkeys([*wanted, *rest]) if sku in held]
         items = []
         for sku in order:
             if len(items) >= limit:
