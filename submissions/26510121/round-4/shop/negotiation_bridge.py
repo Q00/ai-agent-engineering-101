@@ -767,12 +767,14 @@ def _local_stock_a2a(request, sign):
                 return refreshed
         return {"reply": "현재 결제 가능한 제안을 확인하지 못했습니다. 구매하실 상품명이나 SKU를 다시 알려 주세요.",
                 "state": "input_required"}
-    sku = requested_stock_sku(text, data, units) if isinstance(units, list) else None
+    # "C등급은 말고" is a grade condition, not "a different product": take it out before product matching.
+    match_text = NO_C.sub(" ", text) if isinstance(text, str) else text
+    sku = requested_stock_sku(match_text, data, units) if isinstance(units, list) else None
     note = ""
     if sku is None and isinstance(units, list) and isinstance(text, str):
         # Lost customers were told "tell me the SKU" again after they had named it: the product was sold out, or
         # the pack size differed ("10~15구" vs our 20구). Answer with the nearest stock, or say it is sold out.
-        matches = stocked_matches(text, units)
+        matches = stocked_matches(match_text, units)
         missing = None if matches else named_missing_sku(text, units)
         if len(matches) >= 2:
             # "쌀하고 둥굴레차 각각": price every item asked for, and hand over the first checkout now.
@@ -820,7 +822,8 @@ def _local_stock_a2a(request, sign):
                              "입고가 필요하시면 같은 대화에서 상품명 또는 SKU와 필요한 수량·총예산·시각을 알려 주세요.",
                     "state": "input_required"}
         return {"defer": True}
-    grade, budget = requested_constraints(text, data)
+    # "B등급 이상" and "C등급은 말고" are ranges handled by customer_conditions, not one exact grade.
+    grade, budget = requested_constraints(MIN_GRADE.sub(" ", match_text) if isinstance(match_text, str) else text, data)
     if isinstance(data, dict) and data.get("type") == "purchase_request":
         total, quantity = data.get("total_budget"), data.get("quantity")
         if quantity == 1 and type(quantity) is int and type(total) is int and total > 0:
