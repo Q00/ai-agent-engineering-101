@@ -1085,6 +1085,30 @@ def apply_policy(policy, change, title, now, strategy, source):
     return True
 
 
+def rollback_worse(policy, results, now, strategy):
+    """An automatic or approved policy change judged worse on the objective is rolled back once, each value to what
+    it was before that change (an approval is a hypothesis, not a verdict). Returns True when anything changed."""
+    changed = False
+    for result in results:
+        title = str(result.get("title") or "")
+        source = title[1:3]
+        if (source in ("자동", "승인") and title.startswith(f"[{source}]") and result.get("verdict") == "worse"
+                and title not in policy.setdefault("rolled_back", [])):
+            entry = next((h for h in reversed(policy["history"]) if h["source"] == source and h["title"] in title), None)
+            restore = {}
+            for name in (entry or {}).get("values", {}):
+                before = next((h["values"][name] for h in reversed(policy["history"])
+                               if h["at"] < entry["at"] and name in h.get("values", {})), DEFAULT_POLICY.get(name))
+                if before is not None:
+                    restore[name] = before
+            if restore and apply_policy(policy, restore, f"되돌림: {title[5:60]} (목적함수 {result['objective_delta']})",
+                                        now, strategy, "되돌림"):
+                policy["rolled_back"].append(title)
+                policy.setdefault("auto_at", {})[",".join(sorted(restore))] = int(now)
+                changed = True
+    return changed
+
+
 def close_loop(state, data, now):
     """Feed what the dashboard sees back to the shop: write the live signals the sale and restock code read,
     apply approved or safe policy changes, and raise alerts for the mini app."""
@@ -1100,19 +1124,9 @@ def close_loop(state, data, now):
         policy["approved"] = (policy["approved"] + [approval["id"]])[-200:]
         changed |= apply_policy(policy, approval.get("param") or {}, str(approval.get("title") or "승인"), now,
                                 strategy, "승인")
-    # 4c. the meta-harness acts: an automatic change judged worse on the objective is rolled back once
-    for result in experiments(strategy, data.get("_own_settles") or [], now, data.get("_own_supplies") or []):
-        title = str(result.get("title") or "")
-        if title.startswith("[자동]") and result["verdict"] == "worse" and title not in policy.setdefault("rolled_back", []):
-            entry = next((h for h in reversed(policy["history"]) if h["source"] == "자동" and h["title"] in title), None)
-            previous = next((h for h in reversed(policy["history"]) if entry and h["at"] < entry["at"]), None)
-            restore = {name: (previous or {}).get("values", {}).get(name, DEFAULT_POLICY[name])
-                       for name in (entry or {}).get("values", {})}
-            if restore and apply_policy(policy, restore, f"되돌림: {title[5:60]} (목적함수 {result['objective_delta']})",
-                                        now, strategy, "되돌림"):
-                policy["rolled_back"].append(title)
-                policy["auto_at"][",".join(sorted(restore))] = int(now)
-                changed = True
+    # 4c. the meta-harness acts on its verdicts
+    results = experiments(strategy, data.get("_own_settles") or [], now, data.get("_own_supplies") or [])
+    changed |= rollback_worse(policy, results, now, strategy)
     # 4b. the bounded autopilot for safe proposals, one change at a time: nothing new while the last change
     # (of any source) is younger than the window the meta-harness needs to judge it.
     last_change = max([x.get("changed_at") or 0 for x in strategy.get("actions") or []], default=0)
@@ -1205,9 +1219,42 @@ def close_loop(state, data, now):
     data["alerts"] = state["alerts"][::-1]
 
 
+LIQUIDATION_AGE = 48 * 3600
+
+
+def own_units(now):
+    """{unit: (supplied ts, unit cost, sku)} still on our shelf, rebuilt from the event store (supply minus settle
+    and expire, under every URL we have had)."""
+    db = store()
+    mine = market_store.own_urls(db)
+    live = {}
+    for ts, kind, raw in db.execute("select ts, kind, data from events where kind in ('supply','settle','expire') "
+                                    "and ts<=? order by seq", (now,)):
+        d = json.loads(raw)
+        if d.get("shop") not in mine:
+            continue
+        if kind == "supply":
+            units = d.get("units") or []
+            per = (d.get("total") or 0) // max(1, d.get("qty") or len(units) or 1)
+            live.update((u, (ts, per, d.get("sku"))) for u in units)
+        elif kind == "settle":
+            live.pop(d.get("unit"), None)
+        else:
+            for u in d.get("units") or []:
+                live.pop(u, None)
+    return live
+
+
 def cover_days(data, now):
-    """Days of stock at the current pace: stock cost / our net receipts over the last 24 h."""
+    """Days of stock at the current pace: cost of stock younger than 48 h / our net receipts over the last 24 h.
+    Units 48 h or older are being liquidated at 0.52 of list; counting them would block new products indefinitely."""
     stock = (data.get("me") or {}).get("stock_cost") or 0
+    try:
+        units = own_units(now)
+        if units:
+            stock = sum(cost for ts, cost, _ in units.values() if now - ts < LIQUIDATION_AGE)
+    except (sqlite3.Error, ValueError):
+        pass
     net = sum(x["amount"] - x["amount"] // 100 - 210 for x in data.get("_own_settles") or []
               if now - x["ts"] <= DAY and isinstance(x.get("amount"), int))
     return round(stock / net, 2) if net > 0 else (9.9 if stock else 0.0)
