@@ -406,6 +406,7 @@ def snapshot(state, catalog):
     data.pop("_own_settles", None)
     data.pop("_own_supplies", None)
     nudge_stale_card(state, data, now)
+    nudge_tool_gap(state, data, now)
     data["experiments"] = experiments(data["strategy"], own["settles"], now, own["supplies"])
     return data
 
@@ -774,7 +775,7 @@ def failure_patterns(talks_all, now, settles, ledger_buyers):
                      "pillar": "list-price", "mechanism": "기본 판매가 인하(승인)",
                      "status": "approve" if len(elsewhere) >= 3 else ("active" if elsewhere else "ok"),
                      "param": None})
-    unknown = [t for t in talks if t.get("by") == "mind"]
+    unknown = [t for t in talks if t.get("by") == "mind" and t.get("from")]   # no sender: a test fixture
     patterns.append({"label": "판매 도구가 못 받아 모델로 넘긴 문의", "count": len(unknown),
                      "examples": [str(t.get("text"))[:60] for t in unknown[-2:]], "pillar": "one-shot",
                      "mechanism": "없음", "status": "needs-dev" if unknown else "ok"})
@@ -955,6 +956,33 @@ def nudge_stale_card(state, data, now):
     except Exception:
         pass                                        # the agent may be busy; the next cycle tries again after the gap
     state["card_nudged"] = now
+
+
+TOOL_GAP_MIN = 3                 # customer messages in 6 h that the sale tool handed to the model
+TOOL_GAP_GAP = 3 * 3600
+
+
+def nudge_tool_gap(state, data, now):
+    """When the sale tool keeps handing the same kind of customer message to the slow model, ask the agent to forge
+    a narrow tool for it (its own forge_tool, with a test). It must not rewrite availability_a2a: the sale path that
+    signs checkouts stays as it is, and the new tool serves the model's answers to those messages."""
+    gap = next((p for p in data.get("failure_patterns") or [] if p["status"] == "needs-dev"), None)
+    if not gap or gap["count"] < TOOL_GAP_MIN or now - state.get("tool_gap_nudged", 0) < TOOL_GAP_GAP:
+        return
+    examples = " / ".join(gap["examples"])
+    text = (f"운영자 요청: 최근 6시간 동안 판매 도구가 처리하지 못해 모델로 넘어온 손님 문의가 {gap['count']}건입니다 "
+            f"(예: {examples}). 이런 문의에 빠르고 정확하게 답할 좁은 도구 하나를 forge_tool로 만들고 test.py로 검증하세요. "
+            "availability_a2a와 결제서 서명 경로는 수정하지 마세요. 만든 도구 이름과 처리 범위를 note로 남기세요.")
+    try:
+        body = json.dumps({"user": "operator", "text": text}, ensure_ascii=False).encode("utf-8")
+        req = urllib.request.Request(APP + "/api/chat", data=body, method="POST",
+                                     headers={"content-type": "application/json; charset=utf-8"})
+        urllib.request.urlopen(req, timeout=5).read()
+    except Exception:
+        pass
+    state["tool_gap_nudged"] = now
+    state.setdefault("alerts", []).append({"id": f"toolgap:{int(now)}", "ts": int(now), "kind": "system",
+                                           "text": f"도구 공백 {gap['count']}건: 에이전트에게 새 도구 제작 요청"})
 
 
 def fmt_credits(value):

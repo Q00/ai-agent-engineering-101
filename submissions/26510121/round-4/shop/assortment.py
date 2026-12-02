@@ -208,7 +208,9 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
         hours = shelf_hours.get(sku)
         needed = village_need.get(sku, 0) >= VILLAGE_NEED_MIN and (hours is None or hours >= 168)
         if sku not in sold_recently:
-            if (new_blocked or held_total >= soft_cap
+            # What a quarter of the village is thinking of buying (생활용품 23% on 12/2) may pass the soft ceiling,
+            # never the hard one: it is long-lived and it is demand we do not serve at all yet.
+            if (new_blocked or held_total >= soft_cap and not needed
                     or type(hours) in (int, float) and hours < SHORT_SHELF_HOURS
                     or len(events) < NEW_SKU_MIN_SALES and not private[sku] and not needed):
                 continue                 # a customer who asked us directly still counts, if the item keeps
