@@ -1065,18 +1065,19 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
             a_t = tiers.get("A") or {}
             floors = {k: int((a_t.get("floor_low") or {}).get(k, tier_floor(tiers, k))) for k in a_t.get("skus", [])}
             have_ab = {k: int((judgment.get(k) or {}).get("ab_on_shelf") or 0) for k in floors}
-            pre = kept
             kept = freeze_lines(kept, have_ab, floors)
-            # diagnosis 19:5x: the official rank fell 2 -> 5 with cash at its best while eggs, 취나물 and kimchi stood empty under
-            # the freeze. Those three get one unit each, only at no A/B on the shelf, at the B cap, at most 30,000 in six hours.
-            exc = ("Gab7c8b3d", "G159be1f8", "G02f9f99c")
-            room = 30000 - expansion_spent(root, {"base": {k: 0 for k in exc}, "since": max(now - 6 * 3600, exc_since)})
-            for i in pre:
+            cash_why = cash_why or f"재고 원가 {inv_fz} > 140,000: A단 바닥만"
+        # 19:5x (diagnosis) and 20:0x (owner '네, 지시해'): the official rank fell 2 -> 5 with cash at its best while eggs, 취나물 and
+        # kimchi stood empty, cut by the freeze or by the ratio guard. Those three get one unit each, only at no A/B on the shelf,
+        # at the B cap, at most 30,000 in six hours; money_stop still stops everything, supply still holds the window's 75,000.
+        exc = ("Gab7c8b3d", "G159be1f8", "G02f9f99c")
+        room = 30000 - expansion_spent(root, {"base": {k: 0 for k in exc}, "since": max(now - 6 * 3600, exc_since)})
+        if not str(cash_why).startswith("cash_round"):
+            for i in items:
                 cb = int((i.get("caps") or {}).get("B") or 0)
                 if i["sku"] in exc and int((judgment.get(i["sku"]) or {}).get("ab_on_shelf") or 0) == 0 and 0 < cb <= room and all(k["sku"] != i["sku"] for k in kept):
-                    kept.append(dict(i, qty=1, want=1, caps={"A": cb, "B": cb}, max_unit_cost=cb, freeze_exception=True)); room -= cb
-            st_fz["exc_room"] = int(room)
-            cash_why = cash_why or f"재고 원가 {inv_fz} > 140,000: A단 바닥만"
+                    kept.append(dict(i, qty=1, want=1, caps={"A": cb, "B": cb}, max_unit_cost=cb, stockout_exception=True)); room -= cb
+        st_fz["exc_room"] = int(room)
         fz_p.write_text(json.dumps(st_fz), encoding="utf-8")   # 19:5x: written every run, with the inv_cost the decision used
     except (OSError, ValueError, IndexError):
         pass
