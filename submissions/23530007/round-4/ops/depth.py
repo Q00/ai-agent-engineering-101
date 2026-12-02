@@ -187,6 +187,15 @@ def flow_targets(c, new, params, now=None):
             n = min(n, int(ld.get("max_replace_only", 2)))
         return max(0, n)
 
+    # 12-02 11:55 owner ("몇 분 뒤에 구매 가능하다고 했으면 꼭 그걸 지켜줘. A나 B로"): a SKU a customer was promised
+    # (state/promises.json, ops/promises.py) holds at least 1 fresh unit, 2 when 4+ customers wait for it
+    prom = (S.read_json(c.cfg["dir"] / "state" / "promises.json", {}) or {})
+    prom = prom.get("skus") or {} if now - float(prom.get("built_at") or 0) < 1800 else {}
+
+    def promise_floor(s):
+        n = int((prom.get(s) or {}).get("n") or 0)
+        return 0 if n <= 0 else 1 if n < 4 else 2
+
     out = {}
     for s in new:
         hrs = (c.cat.get(s) or (None,) * 5)[4]
@@ -313,7 +322,7 @@ def flow_targets(c, new, params, now=None):
             if not fresh[s] and s in staples_:
                 cap_ro = max(cap_ro, 1)
             short = min(short, cap_ro)
-        floor_s = max(int(core.get(s, 0) or 0), lead_floor(s, hrs, lp_))   # the owner's profit lines and the market's best
+        floor_s = max(int(core.get(s, 0) or 0), lead_floor(s, hrs, lp_), promise_floor(s))   # profit lines, best sellers, promises
         if floor_s:                                                        # sellers: never fewer fresh units than this
             short = max(short, floor_s - fresh[s])
         out[s] = held[s] + min(qmax, short, int((fl.get("lot_max") or {}).get(s, qmax)))   # 11-28 owner: small lots per window for SKUs in flow.lot_max
@@ -367,15 +376,20 @@ def write_draw_order(cfg, c, targets_, skip=()):
     inv = ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
     held = Counter(u.get("sku") for u in inv)
     md = Counter(c.sku(d) for ts, w, d in c.settles if ts >= now - 86400 and c.sku(d))
+    pj = S.read_json(cfg["dir"] / "state" / "promises.json", {}) or {}
+    prom = (pj.get("skus") or {}) if now - float(pj.get("built_at") or 0) < 1800 else {}
+    fresh = Counter(u.get("sku") for u in inv if str(u.get("grade") or "")[:1] in ("A", "B"))
     rows = []
     for s, t in (targets_ or {}).items():
         need = int(t) - held[s]
         if need <= 0 or s in set(skip):
             continue
         lp = (c.cat.get(s) or (None,) * 5)[2] or 0
-        rows.append((0 if lp >= 30000 else 1, -md[s], s, need))
+        must = s in prom and not fresh[s]          # a customer was promised it and no A/B unit is on the shelf
+        rows.append((0 if must else 1 if lp >= 30000 else 2, -(int((prom.get(s) or {}).get("n") or 0) if must else md[s]), s, need, must))
     rows.sort()
-    out = {"built_at": int(now), "order": [{"sku": s, "need": n, "mkt24": -m, "name": str(c.name(s))[:24]} for g, m, s, n in rows]}
+    out = {"built_at": int(now), "order": [dict({"sku": s, "need": n, "mkt24": md[s], "name": str(c.name(s))[:24]}, **({"must": True} if must else {}))
+                                           for g, m, s, n, must in rows]}
     q = cfg["dir"] / "state" / "draw_order.json"
     tmp = q.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(out, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -591,6 +605,14 @@ def update(cfg, ctx=None, dry=False):
             if s_ in c.cat:
                 new.setdefault(s_, 0)
                 keep_orders.add(s_)
+        try:                                                         # 12-02: so are the SKUs customers were promised
+            pj_ = S.read_json(cfg["dir"] / "state" / "promises.json", {}) or {}
+            for s_ in (pj_.get("skus") or {}) if time.time() - float(pj_.get("built_at") or 0) < 1800 else []:
+                if s_ in c.cat:
+                    new.setdefault(s_, 0)
+                    keep_orders.add(s_)
+        except Exception as e:  # noqa: BLE001
+            print("depth promises", e)
         new = flow_targets(c, new, params)
         # 11-29 02:00: flow_targets re-sizes every SKU from sales, which dropped the owner's fixed extras (asked-for
         # tofu, milk, apple, bread held 0); depth.extra keeps that many FRESH (A/B) units after it

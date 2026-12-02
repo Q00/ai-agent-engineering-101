@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Promises to customers: "it will be here in N minutes" must come true (owner 12-02 11:55 KST).
+
+Owner: "사람들한테 몇 분 뒤에 구매 가능하다고 했으면 꼭 그걸 지켜줘. A나 B로. 그리고 미안하다고 조금 더 깎아줘."
+
+Until 12-02 11:05 the handler answered every missing word with "아쉽게도 ○○는 지금 없어요. 약 N분 뒤 입고되면 신선한 걸로
+챙겨 드릴게요": 678 times to 254 customers in 48 h, for anything (soy milk 36, yogurt 21, eggs 21, flounder 20, milk 18, but
+also detergent, which the market does not carry, and words that are no product at all). Nothing was bought because of it;
+32% of those customers came back within 3 h. Task #449 removed the line. This file makes a promise something the shop
+does:
+
+  state/promises.json   {"built_at", "customers": {name: [{"word", "sku", "name", "t", "can"}]}, "skus": {sku: {"n", "last"}}}
+     who is waiting for what (last HOURS hours), from the old promise line in state/replies.jsonl and from
+     state/promise_log.jsonl ({"t", "who", "sku"}; the handler writes it when it makes a promise, agent task). A word is
+     tied to the catalog SKU with that word in its name that the market buys most (3+ sales in 72 h); "can" is false when
+     there is no such SKU or the owner does not buy it (depth.no_buy_owner, food that keeps under 48 h and is not on
+     perish_off.allow): those customers get the apology and the discount, not the item. A promise ends when the
+     customer bought that SKU from us or after HOURS.
+  ops/depth.py reads "skus": a promised SKU we can buy holds at least 1 fresh (A/B) unit (2 when 4+ customers wait) and
+  comes first in state/draw_order.json with "must": true (restock buys the first A/B unit that is fresh enough).
+  The handler reads "customers": a waiting customer is greeted with an apology and params.promise.discount more off.
+
+    .venv/bin/python ops/promises.py      build and print
+"""
+import json
+import re
+import sys
+import time
+from collections import Counter, defaultdict
+from pathlib import Path
+
+OPS = Path(__file__).resolve().parent
+sys.path.insert(0, str(OPS))
+import market_db  # noqa: E402
+import status as S  # noqa: E402
+
+HOURS = 24
+OLD_LINE = re.compile(r"아쉽게도 (.+?)[은는] 지금 없어요\. 약 (\d+)분 뒤 입고")
+STOP = {"주시고", "사장님", "먹을", "방금", "다시", "것만", "지금", "공용", "있는", "없는", "그럼", "혹시", "오늘", "내일", "이번", "가게", "물건", "상품", "가격"}
+
+
+def sku_for(word, names, sales):
+    """The catalog SKU a customer most likely meant by this word: the one with the word in its name that the market
+    buys most (3+ sales in 72 h); None for a word that is no product here."""
+    best = None
+    for w in [x for x in re.split(r"[·/,\s]+", word) if len(x) >= 2 and x not in STOP]:
+        for sku, name in names.items():
+            if w in name and sales[sku] >= 3 and (best is None or sales[sku] > sales[best]):
+                best = sku
+    return best
+
+
+def build(cfg, now=None):
+    now = now or time.time()
+    params = S.read_json(OPS / "params.json", {}) or {}
+    dp = params.get("depth") or {}
+    nb = set(dp.get("no_buy_owner") or [])
+    allow = set(((dp.get("flow") or {}).get("perish_off") or {}).get("allow") or [])
+    db = market_db.connect(cfg)
+    try:
+        cat = market_db.catalog(cfg, db)
+        ours = {u for (u,) in db.execute("select url from shops where name=?", (cfg["name"],))} | {cfg["name"]}
+        sales, bought = Counter(), defaultdict(list)
+        for r in db.execute("select ts, data from ledger where kind='settle' and ts>=?", (now - 72 * 3600,)):
+            d = json.loads(r["data"] or "null") or {}
+            sku = d.get("sku") or d.get("item")
+            if not sku or market_db.is_probe(d.get("buyer")):
+                continue
+            sales[sku] += 1
+            if d.get("shop") in ours:
+                bought[d.get("buyer")].append((r["ts"], sku))
+    finally:
+        db.close()
+    names = {s: str(v[0]) for s, v in cat.items() if (v[3] == "food" or (v[2] or 0) < 30000)}
+    rows = []                                                      # (t, who, word, sku)
+    for x in market_db.jsonl(cfg["dir"] / "state" / "replies.jsonl")[-12000:]:
+        t, who = x.get("t") or 0, x.get("who")
+        if t < now - HOURS * 3600 or not who or market_db.is_probe(who):
+            continue
+        for m in OLD_LINE.finditer(str(x.get("a") or "")):
+            rows.append((t, who, m.group(1).strip(), None))
+    for x in market_db.jsonl(cfg["dir"] / "state" / "promise_log.jsonl")[-4000:]:
+        if (x.get("t") or 0) >= now - HOURS * 3600 and x.get("who") and x.get("sku") in cat:
+            rows.append((x["t"], x["who"], str(cat[x["sku"]][0])[:20], x["sku"]))
+    cust, skus = defaultdict(dict), {}
+    for t, who, word, sku in sorted(rows):
+        sku = sku or sku_for(word, names, sales)
+        if sku and any(ts > t and s == sku for ts, s in bought.get(who, [])):
+            continue                                               # kept: the customer bought it from us afterwards
+        hrs = (cat.get(sku) or (None,) * 5)[4] if sku else None
+        can = bool(sku) and sku not in nb and not (hrs and hrs < 48 and sku not in allow)
+        cust[who][sku or word] = {"word": word, "sku": sku, "name": str(cat[sku][0])[:28] if sku else None, "t": int(t), "can": can}
+        if can:
+            e = skus.setdefault(sku, {"n": 0, "last": 0, "who": []})
+            if who not in e["who"]:
+                e["who"].append(who)
+            e["n"], e["last"] = len(e["who"]), max(e["last"], int(t))
+    out = {"built_at": int(now), "hours": HOURS,
+           "customers": {w: sorted(v.values(), key=lambda p: -p["t"])[:4] for w, v in cust.items()},
+           "skus": {s: {"n": e["n"], "last": e["last"], "name": str(cat[s][0])[:28]} for s, e in skus.items()}}
+    q = cfg["dir"] / "state" / "promises.json"
+    tmp = q.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(out, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp.replace(q)
+    return out
+
+
+if __name__ == "__main__":
+    o = build(S.config())
+    n_can = sum(1 for v in o["customers"].values() if any(p["can"] for p in v))
+    print(f"waiting customers {len(o['customers'])} (item we can bring: {n_can}) · promised SKUs {len(o['skus'])}")
+    for s, e in sorted(o["skus"].items(), key=lambda kv: -kv[1]["n"])[:20]:
+        print(f"  {e['n']:3d} waiting · {e['name']}")
+    cannot = Counter(p["word"] for v in o["customers"].values() for p in v if not p["can"])
+    print("cannot bring (no such product, or the owner does not buy it):", cannot.most_common(14))

@@ -755,6 +755,11 @@ class Watch:
         # the draw order at each window)
         if time.time() - pc.get("depth_at", 0) >= 120:
             pc["depth_at"] = time.time()
+            try:                                         # 12-02: who was promised what (ops/promises.py), read by depth
+                import promises
+                promises.build(self.cfg)
+            except Exception as e:  # noqa: BLE001
+                pc["promises_error"] = f"{type(e).__name__}: {e}"[:160]
             try:                                         # best sellers' depth targets (ops/depth.py)
                 import depth
                 pc["depth"] = depth.update(self.cfg, dry=self.dry)
