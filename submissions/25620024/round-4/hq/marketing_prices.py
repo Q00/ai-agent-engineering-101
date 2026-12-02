@@ -502,14 +502,50 @@ def stock_freeze(inv, was, hi=140000, lo=130000):
 assert stock_freeze(158096, False) and stock_freeze(135000, True) and not stock_freeze(129000, True) and not stock_freeze(135000, False)
 
 
-def replenish_cap(inv, sold_cost_60m, base=75000, line=100000):
-    """12-02 21:5x (diagnosis): at or over 100,000 of stock at cost a window may only put back what sold in the last hour (at
-    our cost) plus 10,000; under it the usual 75,000. Three swings 100k -> 140k today came from buying ahead of sales."""
+def replenish_cap(inv, sold_cost_hour, base=75000, line=100000, top=40000):
+    """12-02 21:5x (diagnosis): at or over 100,000 of stock at cost a window may only put back what sold in an hour (at our
+    cost) plus 10,000; under it the usual 75,000. 22:5x (diagnosis): the hour is the three-hour average, and 40,000 at most
+    (22:24 102,593 -> 22:48 145k, the fourth swing: one busy hour's 97k opened the whole 75,000)."""
     if inv is None or inv < line: return base
-    return int(min(base, sold_cost_60m + 10000))
+    return int(min(base, sold_cost_hour + 10000, top))
 
 
-assert replenish_cap(120000, 30000) == 40000 and replenish_cap(90000, 30000) == 75000
+assert replenish_cap(120000, 30000) == 40000 and replenish_cap(90000, 30000) == 75000 and replenish_cap(110000, 50000) == 40000
+assert replenish_cap(110000, 20000) == 30000
+
+CORE6 = ("Gab7c8b3d", "G5c96ee78", "G159be1f8", "G02f9f99c", "G08f8a849", "G3c4127d8")   # 계란 두부 취나물 김치 새청무 쌀2kg
+
+
+def core_min(sold24):
+    """13주차 1): the least A/B units a core SKU keeps: two hours of its 24-hour sales speed, never under 1."""
+    return max(1, -(-int(sold24) * 2 // 24))
+
+
+def core_lines(items, kept, have, mins, room, line_max=2):
+    """13주차 1) (owner '6개 모두 수행'): the stockout rule, which replaces the 19:5x exception for eggs, 취나물 and kimchi. A core
+    SKU under its minimum gets a line for what it lacks (at most line_max units), at the B cap, paid from 30,000 in six hours
+    (room), ahead of everything but the A floor; a line already kept for it is raised, not doubled. Returns (kept, room, planned)."""
+    kept, planned = list(kept), 0
+    for i in items:
+        sku = i["sku"]
+        if sku not in mins: continue
+        lack = min(line_max, int(mins[sku]) - int(have.get(sku, 0)))
+        cb = int((i.get("caps") or {}).get("B") or 0)
+        old = next((k for k in kept if k["sku"] == sku), None)
+        if lack <= 0 or cb <= 0 or (old and int(old["qty"]) >= lack): continue
+        n = min(lack, int(room // cb))
+        if n <= 0: continue
+        kept = [k for k in kept if k["sku"] != sku] + [dict(i, qty=n, want=n, caps={"A": cb, "B": cb}, max_unit_cost=cb, stockout_exception=True, rank=0.5)]
+        room -= n * cb; planned += n * cb
+    return kept, room, planned
+
+
+_it = [{"sku": "egg", "qty": 3, "caps": {"B": 6000}}, {"sku": "rice", "qty": 2, "caps": {"B": 9000}}, {"sku": "x", "qty": 1, "caps": {"B": 1000}}]
+_k, _r, _p = core_lines(_it, [], {"egg": 0, "rice": 5}, {"egg": 2, "rice": 3}, 30000)
+assert [(k["sku"], k["qty"]) for k in _k] == [("egg", 2)] and _r == 18000 and _p == 12000          # an empty core SKU gets a line, a full one none
+_k, _r, _p = core_lines(_it, [], {"egg": 0}, {"egg": 2}, 7000)
+assert [(k["sku"], k["qty"]) for k in _k] == [("egg", 1)] and _r == 1000                           # the 30,000 in six hours is the stop
+assert core_lines(_it, [], {"egg": 0}, {"egg": 2}, 5000)[0] == []
 
 
 FLAG_SAFE = {"mixed_quote_sum": False, "freeze": True, "stockout_exception": False, "bulk_confirm_first": True}
@@ -771,12 +807,13 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         ex_live = set(ex.get("base") or {})
     ex_room, ex_planned, ex_line = float(ex.get("budget", 0)) - ex_spent, 0, int(ex.get("line_max", 3))
     if focus: cap_window = int(st.get("max_per_window", 100000))
+    base_cap = cap_window
     try:                                                  # 21:5x: over 100k of stock, put back only what sold in the hour
         inv_rc = (json.loads((root / "hq" / "metrics.jsonl").read_text(encoding="utf-8").splitlines()[-1]).get("h6") or {}).get("inv_cost")
-        sold60 = [x for x in json.loads((root / "hq" / "cash_state.json").read_text(encoding="utf-8")).get("sold", []) if x[0] > now - 3600]
-        sold_cost = sum(exp_cost(x[1], ((catalog or {}).get(x[1]) or {}).get("list_price") or 0) for x in sold60)
+        sold3h = [x for x in json.loads((root / "hq" / "cash_state.json").read_text(encoding="utf-8")).get("sold", []) if x[0] > now - 3 * 3600]
+        sold_cost = sum(exp_cost(x[1], ((catalog or {}).get(x[1]) or {}).get("list_price") or 0) for x in sold3h) / 3   # an hour, over three
         cap_window = replenish_cap(inv_rc, sold_cost, base=cap_window)
-        replenish = {"inv": inv_rc, "sold_60m": len(sold60), "sold_cost_60m": int(sold_cost), "cap": cap_window}
+        replenish = {"inv": inv_rc, "sold_3h": len(sold3h), "sold_cost_hour_3h": int(sold_cost), "cap": cap_window}
     except (OSError, ValueError, IndexError, KeyError):
         replenish = None
     # 11-30 09:54: 새청무 5kg (the market's best seller) got no line, 'over this window's limit': the window's money went down the
@@ -1083,6 +1120,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     kept = cash_cut(items, ratio6, tiers)
     cash_why = boost_off(root, {"stop_spend_ratio": 1e9, "revert_cash": float(tiers.get("stop_cash", -50000))}, now) if tiers else ""
     kept = money_stop(kept, cash_why)
+    exc_planned = 0
     try:                                                  # 15:5x: stock over 140,000 -> the A floor only (back under 130,000)
         fz_p = root / "hq" / "freeze_state.json"
         fzs = json.loads(fz_p.read_text(encoding="utf-8")) if fz_p.exists() else {}
@@ -1103,16 +1141,19 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         # 19:5x (diagnosis) and 20:0x (owner '네, 지시해'): the official rank fell 2 -> 5 with cash at its best while eggs, 취나물 and
         # kimchi stood empty, cut by the freeze or by the ratio guard. Those three get one unit each, only at no A/B on the shelf,
         # at the B cap, at most 30,000 in six hours; money_stop still stops everything, supply still holds the window's 75,000.
-        exc = ("Gab7c8b3d", "G159be1f8", "G02f9f99c") if flags["stockout_exception"] else ()
+        # 13주차 1): the exception is now the stockout rule over the six core SKUs (core_lines); the flag still switches it
+        exc = CORE6 if flags["stockout_exception"] else ()
         # 21:5x (diagnosis): only what exception lines bought counts (supply logs exc on them), not every buy of the three SKUs
         try: room = 30000 - sum(float(r.get("credits") or 0) for r in map(json.loads, (root / "data" / "book.jsonl").read_text(encoding="utf-8").splitlines()[-4000:])
                                 if r.get("type") == "supply" and r.get("status") == "bought" and r.get("exc") and r.get("ts", 0) > now - 6 * 3600)
         except (OSError, ValueError): room = 0
-        if not str(cash_why).startswith("cash_round"):
-            for i in items:
-                cb = int((i.get("caps") or {}).get("B") or 0)
-                if i["sku"] in exc and int((judgment.get(i["sku"]) or {}).get("ab_on_shelf") or 0) == 0 and 0 < cb <= room and all(k["sku"] != i["sku"] for k in kept):
-                    kept.append(dict(i, qty=1, want=1, caps={"A": cb, "B": cb}, max_unit_cost=cb, stockout_exception=True, rank=0.5)); room -= cb
+        if not str(cash_why).startswith("cash_round") and exc:
+            sold24 = {}
+            for x in json.loads((root / "hq" / "cash_state.json").read_text(encoding="utf-8")).get("sold", []): sold24[x[1]] = sold24.get(x[1], 0) + (x[0] > now - 86400)
+            mins = {k: core_min(sold24.get(k, 0)) for k in exc if k in judgment}   # no judgment: the shelf count is unknown, no line
+            kept, room, exc_planned = core_lines(items, kept, {k: int((judgment.get(k) or {}).get("ab_on_shelf") or 0) for k in mins}, mins, room)
+            st_fz["core_min"] = mins
+            if room < 3000: st_fz["core_stop"] = "품절 방지 30,000/6시간 소진: 보고 대상"
         kept.sort(key=lambda i: i.get("rank", 2))         # A floor, then the exception, then the rest: the window's money in that order
         st_fz["exc_room"] = int(room)
         fz_p.write_text(json.dumps(st_fz), encoding="utf-8")   # 19:5x: written every run, with the inv_cost the decision used
@@ -1137,7 +1178,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     return {"generated_at": int(now), "valid_seconds": 2400, "by": "HQ marketing rule (no model)",
             "focus": focus, "judgment": judgment, "skipped": {**{k: f'{str((catalog or {}).get(k, {}).get("name"))[:18]}: ' + ("not a focus SKU: the shelf is sold, nothing new is bought" if focus else "not in the six-hour market sales sheet") for k in (sold_out | set(selling))
                              if k not in skipped and all(i["sku"] != k for i in items)}, **{k: v for k, v in skipped.items() if all(i["sku"] != k for i in items)}},
-            "max_total_credits": cap_window + int(ex_planned), "max_window_credits": cap_window, "replenish": replenish, "mixed_quote_sum": load_flags(root / "hq" / "flags.json")["mixed_quote_sum"], "stock20_planned": int(ex_planned), "revenue_6h": int(rev6), "bought_6h": int(bought6), "spend_ratio": spend_ratio, "cash_round": int(cash_round),
+            "max_total_credits": cap_window + int(ex_planned) + int(exc_planned), "max_window_credits": min(int(base_cap), cap_window + int(exc_planned)), "replenish": replenish, "mixed_quote_sum": load_flags(root / "hq" / "flags.json")["mixed_quote_sum"], "stock20_planned": int(ex_planned), "revenue_6h": int(rev6), "bought_6h": int(bought6), "spend_ratio": spend_ratio, "cash_round": int(cash_round),
             "core": sorted(core), "projection": {"market_trend": round(trend, 2), "demand_in_6h": int(potential), "may_spend_6h": int(spend_ratio * potential),
                            "already_spent_6h": int(bought6), "this_plan": int(total), "shelf_can_bring_6h": int(servable), "cash_round_in_6h": int(cash_round + servable - total)}, "max_stock_cost": int(st.get("max_stock_cost", 600000)),
             "gap_seconds": 11, "held_by_ledger": sorted(held), "event_within_2h": bool(event), "depth": depth, "event_extra": extra,
