@@ -237,58 +237,64 @@
  "lessons": [
   {
    "id": "L-04",
-   "text": "손님 메시지에 구매 뜻이 보이면 답장 본문에 결제서를 같이 실어야 사 간다.",
    "belief": 0.81,
    "prev": 0.7,
    "ev": 6,
    "state": "굳어짐",
-   "orig": "When a message shows intent to buy, put the checkout in the reply itself; customers leave without it."
+   "en": "When a message shows intent to buy, put the checkout in the reply itself; customers leave without it.",
+   "ko": "손님 메시지에 구매 뜻이 보이면 답장 본문에 결제서를 같이 실어야 사 간다.",
+   "ko_by": "model"
   },
   {
    "id": "L-07",
-   "text": "손님이 '원'이라고 말해도 값은 credits로 읽는다.",
    "belief": 0.62,
    "prev": null,
    "ev": 2,
    "state": "새로",
-   "orig": "A customer's '원' means credits."
+   "en": "A customer's '원' means credits.",
+   "ko": "손님이 '원'이라고 말해도 값은 credits로 읽는다.",
+   "ko_by": "model"
   },
   {
    "id": "L-01",
-   "text": "도매는 429 응답이 알려 준 opens_at~closes_at 창에서만 산다. 창 밖 시도는 실패한다.",
    "belief": 0.88,
    "prev": 0.84,
    "ev": 9,
    "state": "굳어짐",
-   "orig": "Buy wholesale only inside the opens_at–closes_at window the 429 reply gave; outside it the buy fails."
+   "en": "Buy wholesale only inside the opens_at–closes_at window the 429 reply gave; outside it the buy fails.",
+   "ko": "도매는 429 응답이 알려 준 opens_at~closes_at 창에서만 산다. 창 밖 시도는 실패한다.",
+   "ko_by": "model"
   },
   {
    "id": "L-03",
-   "text": "task id가 다르면 같은 손님이라도 이전 조건을 적용하지 않는다.",
    "belief": 0.66,
    "prev": 0.66,
    "ev": 3,
    "state": "그대로",
-   "orig": "A different task id means old terms do not apply, even for the same customer."
+   "en": "A different task id means old terms do not apply, even for the same customer.",
+   "ko": null,
+   "ko_by": null
   },
   {
    "id": "L-05",
-   "text": "만료 48시간 전 급매는 한 번만 건다.",
    "belief": 0.44,
    "prev": 0.55,
    "ev": 2,
    "state": "옅어짐",
-   "orig": "Put a near-expiry discount on a unit only once, 48 h before it expires."
+   "en": "Put a near-expiry discount on a unit only once, 48 h before it expires.",
+   "ko": "만료 48시간 전 급매는 한 번만 건다.",
+   "ko_by": "model"
   },
   {
    "id": "L-02",
-   "text": "냉장 육류 1kg 묶음은 들여오자마자 팔린다.",
    "belief": 0.18,
    "prev": 0.41,
    "ev": 4,
    "state": "빠짐",
    "why": "만료 기록 3건과 어긋남",
-   "orig": "Chilled 1 kg pork packs sell as soon as they arrive."
+   "en": "Chilled 1 kg pork packs sell as soon as they arrive.",
+   "ko": "냉장 육류 1kg 묶음은 들여오자마자 팔린다.",
+   "ko_by": "model"
   }
  ],
  "metrics_source": "metrics.py (GEN3 8절)",
@@ -508,6 +514,48 @@
   ],
   "source": "r4-rebuild/research/memory-baseline.md"
  },
- "lessons_note": "교훈 파일은 영어로 쓰여요(GEN3 1절). 화면은 한국어로 옮겨 보이고 원문을 아래에 둬요.",
- "metrics_days_gen3": []
+ "metrics_days_gen3": [],
+ "summary_slots": [
+  {
+   "kind": "window",
+   "ko_kind": "도매 창",
+   "en": "next window 15:24–15:27 KST, closed now",
+   "ko": "다음 도매 창 15:24~15:27, 지금 닫힘",
+   "ko_by": "dict",
+   "ev": "wallet.jsonl 429 opens_at"
+  },
+  {
+   "kind": "hold",
+   "ko_kind": "홀딩",
+   "en": "u-4dee728d1131 held for task t-31 until 12:48",
+   "ko": "u-4dee728d1131, 손님 작업 t-31에 12:48까지 묶임",
+   "ko_by": "dict",
+   "ev": ".kit/holds.json"
+  },
+  {
+   "kind": "plan",
+   "ko_kind": "다음에 해 볼 것",
+   "en": "stock one kind of namul at a time; two kinds expired together on 12/02",
+   "ko": "나물은 한 종류씩 들인다. 12/02에 두 종류가 같이 만료됐다",
+   "ko_by": "model",
+   "ev": "ledger seq 58790, 58792"
+  },
+  {
+   "kind": "customer",
+   "ko_kind": "기다리는 손님",
+   "en": "none waiting",
+   "ko": "기다리는 손님 없음",
+   "ko_by": "dict",
+   "ev": "talk.jsonl"
+  },
+  {
+   "kind": "note",
+   "ko_kind": "메모",
+   "en": "20-egg pack is large for one-person homes; try a lower price before it expires",
+   "ko": null,
+   "ko_by": null,
+   "ev": "talk.jsonl 11/26"
+  }
+ ],
+ "translate_note": "에이전트 파일은 영어예요. 화면은 사전(칸 이름·상태어)과 모델(문장)로 옮겨 보이고, 못 옮긴 줄은 원문 그대로 보여요."
 }

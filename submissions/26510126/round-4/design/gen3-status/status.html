@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f37021">
+<meta name="description" content="골목 가게 현황: 가게가 무엇을 지키고, 어떤 구조로, 잘 배우고 있는지 함께 읽는 화면 (3세대 프로토타입)">
+<title>현황 · 골목 가게 (3세대 프로토타입)</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poor+Story&display=swap">
+<link rel="stylesheet" href="gen3.css">
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="app-head">
+  <div class="ident">
+    <img src="icon.svg" alt="">
+    <div><b>골목 가게</b><br><span class="state"><span class="dot" aria-hidden="true"></span> <span id="hstate">불러오는 중</span></span></div>
+  </div>
+  <nav class="tabs" aria-label="가게 화면">
+    <a href="status.html" aria-current="page">현황</a>
+    <a href="index.html">채팅<span class="badge" id="chatbadge" hidden></span></a>
+    <a href="stock.html">가게</a>
+  </nav>
+  <span class="head-end" aria-hidden="true"></span>
+</header>
+
+<main id="main" tabindex="-1">
+  <h1 class="sr-only">현황: 우리 가게가 무엇을 지키고, 어떤 구조로, 잘 배우고 있는가</h1>
+  <p class="sample" id="sample" hidden><b>표본</b><span id="sampletext"></span></p>
+  <p class="failed" id="failed" role="alert" hidden></p>
+
+  <section class="q first" id="now" aria-labelledby="h-now">
+    <div class="qhead"><h2 id="h-now">지금</h2><span class="asof" id="asof"></span></div>
+    <div class="panel"><dl class="pulse" id="pulse"></dl>
+      <a class="since-link" id="since-link" href="#learn"></a>
+    </div>
+  </section>
+
+  <ul class="toc" aria-label="이 화면의 질문">
+    <li><a href="#keep">무엇을 지키나</a></li>
+    <li><a href="#how">어떤 구조로</a></li>
+    <li><a href="#fixes">무엇이 바뀌었나</a></li>
+    <li><a href="#learn">잘 배우고 있나</a></li>
+  </ul>
+
+  <section class="q" id="keep" aria-labelledby="h-keep">
+    <div class="qhead"><h2 id="h-keep">무엇을 지키나</h2></div>
+    <div class="panel">
+      <p class="purpose" id="purpose"></p>
+      <ol class="principles" id="principles"></ol>
+      <div class="never"><h3 id="h-never">하지 않는 것 셋</h3><ul id="never" aria-labelledby="h-never"></ul></div>
+      <p class="goalline" id="goalline"></p>
+    </div>
+  </section>
+
+  <section class="q" id="how" aria-labelledby="h-how">
+    <div class="qhead"><h2 id="h-how">어떤 구조로</h2></div>
+    <p class="lede">사실·배관·측정은 환경이, 전략은 에이전트가. 위에서 아래로 기억이 흐르고, 바깥에서 키트와 감독이 지켜봐요. 줄을 누르면 펼쳐져요.</p>
+
+    <div class="sk-frame fold-wrap" data-sk="fold-mem"><details class="fold" id="fold-mem">
+      <summary><span class="ft">메모리 네 층</span><span class="fs" id="sum-mem"></span></summary>
+      <ol class="layers" id="layers"></ol>
+    </details></div>
+    <div class="sk-frame fold-wrap" data-sk="fold-cycle"><details class="fold" id="fold-cycle">
+      <summary><span class="ft">고정화 주기</span><span class="fs" id="sum-cycle"></span></summary>
+      <ol class="cycle" id="cycle"></ol>
+    </details></div>
+    <div class="sk-frame fold-wrap" data-sk="fold-checks"><details class="fold" id="fold-checks">
+      <summary><span class="ft">키트 사실 검사 넷</span><span class="fs" id="sum-checks"></span></summary>
+      <div class="checks" id="checks"></div>
+      <p class="howto">이유는 도구 결과로 에이전트에게 돌아가요. 한 번도 안 걸리는 검사는 지울 후보, 자주 걸리면 에이전트가 아직 못 배운다는 신호로 함께 읽어요. 검사는 넷까지만 둬요.</p>
+    </details></div>
+    <div class="sk-frame fold-wrap" data-sk="fold-sup"><details class="fold" id="fold-sup">
+      <summary><span class="ft">감독: 감시만</span><span class="fs" id="sum-sup"></span></summary>
+      <dl class="kvs" id="sup"></dl>
+      <p class="was" id="sup-gen2"></p>
+    </details></div>
+  </section>
+
+  <section class="q" id="fixes" aria-labelledby="h-fix">
+    <div class="qhead"><h2 id="h-fix">무엇이 바뀌었나</h2></div>
+    <p class="lede">2세대의 실수 다섯을 3세대의 어느 장치가 받는지, 그 장치가 3세대에서 몇 번 일했는지 봐요.</p>
+    <div class="panel"><ul class="fixes" id="fixlist"></ul></div>
+  </section>
+
+  <section class="q" id="learn" aria-labelledby="h-learn">
+    <div class="qhead"><h2 id="h-learn">잘 배우고 있나</h2></div>
+    <p class="lede">점수판이 아니에요. 21시에 함께 읽는 자리라 합격선은 두지 않아요.</p>
+
+    <h3 id="h-lessons">에이전트가 쓴 교훈 <small>근거와 믿음 값</small></h3>
+    <div class="panel">
+      <p class="since" id="since"></p>
+      <ul class="lessons" id="lessons" aria-labelledby="h-lessons"></ul>
+      <p class="legend" aria-hidden="true"><span class="key-bar"></span> 지금 믿음 <span class="key-tick"></span> 지난 읽기 때</p>
+    </div>
+
+    <h3>숫자의 흐름 <small>보는 이유와 함께</small></h3>
+    <p class="legend" id="mlegend" aria-hidden="true"><span class="key-dash"></span> 2세대</p>
+    <div class="panel"><div class="metrics" id="metrics"></div></div>
+
+    <h3 id="v2">V2 질문 10개 <small>기억이 상태를 따라가는가</small></h3>
+    <div class="panel"><table class="v2" id="v2table"></table>
+      <p class="legend" aria-hidden="true"><span>● 기억함</span><span>◐ 일부</span><span>○ 놓침</span><span>· 아직 안 잼</span></p>
+    </div>
+
+    <div class="talk panel">
+      <p>이상한 게 보이면 지시 대신 말로 전해요. 받을지는 에이전트가 정해요.</p>
+      <a class="btn" href="index.html">앱 채팅에서 말하기</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="sk-frame fold-wrap sources" data-sk="sources"><details class="fold">
+    <summary><span class="ft">자료 출처</span><span class="fs" id="sum-src"></span></summary>
+    <table id="sources"><caption class="sr-only">칸별 자료 출처</caption></table>
+  </details></div>
+</footer>
+
+<noscript><p class="failed">이 화면은 자바스크립트로 자료를 읽어 그려요.</p></noscript>
+<script src="shell.js"></script>
+<script src="gen3.js"></script>
+<script src="vendor/rough.js"></script>
+<script src="sketch.js"></script>
+</body>
+</html>

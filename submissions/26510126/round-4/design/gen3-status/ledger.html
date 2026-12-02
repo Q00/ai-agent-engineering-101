@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f37021">
+<meta name="description" content="골목 가게 장부: 일계표와 영수증">
+<title>가게 · 장부 · 골목 가게 (3세대 프로토타입)</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poor+Story&display=swap">
+<link rel="stylesheet" href="gen3.css">
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="app-head">
+  <div class="ident">
+    <img src="icon.svg" alt="">
+    <div><b>골목 가게</b><br><span class="state"><span class="dot" aria-hidden="true"></span> <span id="hstate">불러오는 중</span></span></div>
+  </div>
+  <nav class="tabs" aria-label="가게 화면">
+    <a href="status.html">현황</a>
+    <a href="index.html">채팅<span class="badge" id="chatbadge" hidden></span></a>
+    <a href="stock.html" aria-current="page">가게</a>
+  </nav>
+  <span class="head-end" aria-hidden="true"></span>
+</header>
+<main id="main" tabindex="-1">
+  <h1 class="sr-only">가게: 장부</h1>
+  <p class="sample" id="sample" hidden><b>표본</b><span id="sampletext"></span></p>
+  <nav class="seg" aria-label="가게 보기">
+    <a href="stock.html">재고</a>
+    <a href="ledger.html" aria-current="page">장부</a>
+  </nav>
+  <p class="lede">판매는 원장에 정산이 찍혀야 끝나요. 숫자는 공개 원장 그대로예요.</p>
+  <h2 class="h2s" id="dayh"></h2>
+  <dl class="tiles" id="tiles"></dl>
+  <h2 class="h2s">날마다</h2>
+  <div class="panel"><table class="days" id="days"></table></div>
+  <h2 class="h2s">영수증</h2>
+  <div class="panel"><ul class="rows" id="receipts"></ul></div>
+</main>
+<script src="shell.js"></script>
+<script src="shop.js"></script>
+<script src="vendor/rough.js"></script>
+<script src="sketch.js"></script>
+</body>
+</html>

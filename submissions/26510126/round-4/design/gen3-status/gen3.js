@@ -7,13 +7,18 @@
   const num = (n) => `<span class="num">${fmt(n)}</span>`;
   const withUnit = (n, u) => (n == null ? '<span class="num">—</span>' : `${num(n)}${u}`);
   const SRC = new URLSearchParams(location.search).get("src") || "status-gen3.sample.json";
+  // 에이전트 파일은 영어. 한국어가 있으면 먼저, 원문은 접어서. 못 옮긴 줄은 원문 그대로(지어낸 번역 없음).
+  const bi = (x, cls = "") => {
+    const by = x.ko_by === "model" ? '<span class="tr">옮김</span>' : "";
+    if (x.ko) return `<p class="${cls}">${esc(x.ko)}${by}</p><details class="orig"><summary>영어 원문</summary><p lang="en">${esc(x.en)}</p></details>`;
+    return `<p class="${cls}" lang="en">${esc(x.en)}</p><p class="tr-wait">아직 옮기지 못해 원문 그대로 보여요</p>`;
+  };
   const hhmm = (t) => `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
 
   fetch(SRC, { cache: "no-store" })
     .then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
     .then(render)
     .catch((e) => {
-      $("hstate").textContent = "자료를 읽지 못했어요";
       $("failed").hidden = false;
       $("failed").textContent = `현황 자료를 읽지 못했어요 (${e.message}). 가게는 이 화면과 상관없이 돌아가요. 잠시 뒤 새로 고쳐 보세요.`;
       document.querySelectorAll("main > section, main > .toc").forEach((s) => (s.hidden = true));
@@ -26,8 +31,6 @@
 
     // 지금
     const p = d.pulse, ls = p.last_settle, t = new Date(ls.at);
-    $("hstate").textContent = p.can_sell ? "팔 수 있어요" : "지금은 팔지 못해요";
-    document.body.classList.toggle("stopped", !p.can_sell);
     $("pulse").innerHTML = `
       <div class="row"><dt>판매</dt><dd><span class="big">${p.can_sell ? "팔 수 있어요" : "지금은 팔지 못해요"}</span>
         ${p.can_sell ? "" : ' <span class="tag stop">판매 멈춤</span>'}<div class="sub">${esc(p.can_sell_why)}</div></dd></div>
@@ -58,6 +61,11 @@
       </li>`;
     }).join("");
     const w = d.memory.find((m) => m.id === "working"), pr = d.memory.find((m) => m.id === "procedural");
+    if (d.summary_slots) {
+      const host = document.querySelector("#mem-working .meta");
+      host.insertAdjacentHTML("afterend", `<div class="slots"><p class="slots-h">지금 쓰는 기억의 칸</p><ul>${d.summary_slots.map((s) =>
+        `<li><span class="sk-kind">${esc(s.ko_kind)}</span>${bi(s, "slot-v")}<span class="ev">근거 <code>${esc(s.ev)}</code></span></li>`).join("")}</ul></div>`);
+    }
     $("sum-mem").innerHTML = `요약 ${num(w.size)} / ${fmt(w.limit)}자, 활성 도구 ${num(pr.size)} / ${fmt(pr.limit)}`;
 
     $("cycle").innerHTML = d.cycles.map((c) => `<li>
@@ -120,7 +128,7 @@
       const delta = l.prev == null ? "새로 생김" : l.prev === l.belief ? "그대로" : `지난 읽기 ${l.prev.toFixed(2)}`;
       return `<li class="lesson ${l.state === "빠짐" ? "gone" : ""}">
         <div class="top"><span class="id">${esc(l.id)}</span><span class="st ${stc[l.state] ?? ""}">${esc(l.state)}</span></div>
-        <p>${esc(l.text)}</p>${l.orig ? `<details class="orig"><summary>영어 원문</summary><p lang="en">${esc(l.orig)}</p></details>` : ""}
+        ${bi(l)}
         <div class="belief"><span class="bar" aria-hidden="true"><i style="width:${wv}%"></i>${pw == null ? "" : `<b style="left:calc(${pw}% - 1px)"></b>`}</span>
           <span>믿음 ${num(l.belief.toFixed(2))} (${delta}), 근거 ${num(l.ev)}건${l.why ? `, ${esc(l.why)}` : ""}</span></div>
       </li>`;
@@ -175,6 +183,8 @@
       ${bodies}
       <tfoot><tr><th scope="row">기억한 질문</th><td class="m num">${fmt(sum(2))}</td><td class="m num">${any ? fmt(sum(3)) : "—"}</td></tr></tfoot>`;
 
+    const h = location.hash.slice(1); if (/^fold-/.test(h) && $(h)) { $(h).open = true; $(h).scrollIntoView(); }
+
     // 출처
     const rows = [
       ["지금", p.source, d.sample ? "표본" : "실제"],
@@ -186,6 +196,7 @@
     $("sources").insertAdjacentHTML("beforeend", `<thead><tr><th scope="col">칸</th><th scope="col">자료</th><th scope="col">지금 값</th></tr></thead><tbody>` +
       rows.map((r) => `<tr><td>${esc(r[0])}</td><td><code>${esc(r[1])}</code></td><td>${esc(r[2])}</td></tr>`).join("") + "</tbody>");
     $("sum-src").textContent = d.sample ? "표본이 섞여 있어요" : "모두 실제 값";
+    if (d.translate_note) $("sources").insertAdjacentHTML("afterend", `<p class="was">${esc(d.translate_note)}</p>`);
     if (d.lessons_note) $("sources").insertAdjacentHTML("afterend", `<p class="was">${esc(d.lessons_note)}</p>`);
   }
 })();

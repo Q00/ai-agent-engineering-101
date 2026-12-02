@@ -1,0 +1,168 @@
+{
+ "sample": true,
+ "sample_note": "표본입니다. 재고·장부는 12/02 12시 shelf.json·ledger.json에서 뽑았고(원가·바닥가 뺌, 손님 이름 가림), 대화는 3세대 화면을 보이려고 지어 둔 예입니다.",
+ "generated_at": "2026-12-02T12:00:00+09:00",
+ "consents": [
+  {
+   "id": "c-1",
+   "who": "에이전트",
+   "what": "MeshKit '동네 장보기 목록' 앱의 품목 목록을 읽어도 될까요?",
+   "why": "다음 도매 때 무엇을 들일지 정하려고요.",
+   "at": "11:52"
+  }
+ ],
+ "chat": [
+  {
+   "who": "claude",
+   "at": "21:00",
+   "day": "어제",
+   "text": "21시 함께 읽기: 새 교훈 1개, 굳어진 것 2개예요. '원이라고 말해도 credits'는 근거가 2건이라 아직 믿음 0.62예요.",
+   "by": "Claude"
+  },
+  {
+   "who": "agent",
+   "at": "09:05",
+   "day": "오늘",
+   "text": "오늘 아침 만료가 3건 나왔어요. 취나물 2팩, 가자미 1팩이에요. 다음 도매 때는 나물 종류를 하나만 들여 볼게요."
+  },
+  {
+   "who": "owner",
+   "at": "09:20",
+   "text": "알겠어요. 계란 20구는 혼자 사는 손님한테 크다는 말이 있었죠? 기록 있으면 봐 줘요."
+  },
+  {
+   "who": "agent",
+   "at": "09:24",
+   "text": "네, 11/26 고형준 님이 \"혼자 먹기엔 많다\"며 두고 가셨어요(talk.jsonl). 지금 선반에 20구 한 판이 19시간 남았어요. 10구로 나눠 팔 수는 없어서 가격을 조금 낮춰 둘게요."
+  }
+ ],
+ "shelf_summary": {
+  "units": 90,
+  "expiring_12h": 4,
+  "held": 1,
+  "next_window": "15:24~15:27"
+ },
+ "shelf": [
+  {
+   "name": "국내산 부추 1kg",
+   "grade": "C",
+   "left_h": 4.7,
+   "price": null,
+   "held": false
+  },
+  {
+   "name": "식사대용 치아바타 6종 2개",
+   "grade": "C",
+   "left_h": 5.4,
+   "price": null,
+   "held": false
+  },
+  {
+   "name": "제철과일 사과 가정용 2kg",
+   "grade": "C",
+   "left_h": 8.0,
+   "price": null,
+   "held": false
+  },
+  {
+   "name": "전라도 포기김치 2kg",
+   "grade": "C",
+   "left_h": 10.6,
+   "price": null,
+   "held": false
+  },
+  {
+   "name": "반찬천국 취나물",
+   "grade": "C",
+   "left_h": 13.5,
+   "price": null,
+   "held": false
+  },
+  {
+   "name": "무항생제 유정란 20구",
+   "grade": "C",
+   "left_h": 19.0,
+   "price": null,
+   "held": true
+  },
+  {
+   "name": "GAP인증 쌈채소 모듬 1kg",
+   "grade": "B",
+   "left_h": 24.0,
+   "price": null,
+   "held": false
+  }
+ ],
+ "days": [
+  {
+   "date": "12/02",
+   "settle": 0,
+   "restock": 0,
+   "expire": 75511,
+   "profit": -75511
+  },
+  {
+   "date": "12/01",
+   "settle": 0,
+   "restock": 128274,
+   "expire": 105544,
+   "profit": -105544
+  },
+  {
+   "date": "11/30",
+   "settle": 0,
+   "restock": 132888,
+   "expire": 173371,
+   "profit": -173371
+  },
+  {
+   "date": "11/29",
+   "settle": 10814,
+   "restock": 199740,
+   "expire": 201272,
+   "profit": -199787
+  }
+ ],
+ "receipts": [
+  {
+   "kind": "expire",
+   "at": "12/02 10:29",
+   "name": "노르웨이산 자반고등어 800g",
+   "amount": 4380
+  },
+  {
+   "kind": "expire",
+   "at": "12/02 08:37",
+   "name": "사토노유키 실큰두부 300g",
+   "amount": 2367
+  },
+  {
+   "kind": "expire",
+   "at": "12/02 08:15",
+   "name": "반찬천국 취나물",
+   "amount": 2205
+  },
+  {
+   "kind": "expire",
+   "at": "12/02 08:14",
+   "name": "손질 가자미 특대 1.4kg",
+   "amount": 4761
+  },
+  {
+   "kind": "settle",
+   "at": "11/29 22:42",
+   "name": "한돈 찌개용 돼지고기 1kg",
+   "amount": 10814,
+   "fee": 318,
+   "buyer": "손님 남○○"
+  },
+  {
+   "kind": "settle",
+   "at": "11/28 14:57",
+   "name": "크리넥스 3겹 35m×24롤",
+   "amount": 15776,
+   "fee": 368,
+   "buyer": "손님 공○○"
+  }
+ ]
+}
