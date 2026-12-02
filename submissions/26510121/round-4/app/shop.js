@@ -327,8 +327,12 @@ function renderDecisions(d) {
   fillTable("t-experiments", d.experiments || [], [[(r) => r.title, "name"],
     [(r) => new Date(r.changed_at * 1000).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })],
     [(r) => `${r.window_h}h`, "num"], [(r) => r.before_per_h, "num"], [(r) => r.after_per_h, "num"],
-    [(r) => `${fmt(r.before_cash)} → ${fmt(r.after_cash)}`, "num"], [(r) => VERDICT[r.verdict] ?? r.verdict,
-      ""]], "적용 시각(changed_at)이 기록된 전략 변경이 아직 없습니다.");
+    [(r) => `${fmt(r.before_cash)} → ${fmt(r.after_cash)}`, "num"],
+    [(r) => (typeof r.objective_delta === "number" ? (r.objective_delta > 0 ? "+" : "") + r.objective_delta.toFixed(3) : "—"), "num"],
+    [(r) => VERDICT[r.verdict] ?? r.verdict, ""]], "적용 시각(changed_at)이 기록된 전략 변경이 아직 없습니다.");
+  const STATUS = { active: "작동 중", "needs-dev": "개발 필요", approve: "승인 필요", ok: "문제 없음" };
+  fillTable("t-patterns", d.failure_patterns || [], [[(r) => r.label], [(r) => fmt(r.count), "num"], [(r) => r.mechanism, "name"],
+    [(r) => STATUS[r.status] ?? r.status], [(r) => (r.examples || []).join(" / "), "name"]], "데이터 없음");
 
   const tr = d.trace || [];
   once("trace", tr, () => {

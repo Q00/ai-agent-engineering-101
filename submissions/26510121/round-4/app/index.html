@@ -224,6 +224,10 @@
           <h2>분석에서 나온 전략 변경 제안 <span id="ins-count" class="muted"></span></h2>
           <div id="insights" class="insights"></div>
         </article>
+        <article class="card">
+          <h2>결제서가 판매로 이어지지 않은 이유 <span class="muted small">(최근 6시간 대화·원장, 원인별 담당 장치)</span></h2>
+          <table><thead><tr><th>유형</th><th class="num">건수</th><th>담당 장치</th><th>상태</th><th>예시</th></tr></thead><tbody id="t-patterns"></tbody></table>
+        </article>
         <div class="grid two">
           <article class="card">
             <h2>현재 정책 <span class="muted small">(판매·입고 코드가 1분마다 읽는 값)</span></h2>
@@ -237,8 +241,8 @@
           </article>
         </div>
         <article class="card">
-          <h2>전략 변경 효과 <span class="muted small">(meta-harness: 변경 전후 같은 길이의 정산 비교)</span></h2>
-          <table><thead><tr><th>변경</th><th>적용 시각</th><th class="num">비교 창</th><th class="num">전 /h</th><th class="num">후 /h</th><th class="num">전 → 후 순수취</th><th>판정</th></tr></thead><tbody id="t-experiments"></tbody></table>
+          <h2>전략 변경 효과 <span class="muted small">(meta-harness: 변경 전후 같은 길이, 목적함수 = 0.73·현금/h + 0.22·정산/h)</span></h2>
+          <table><thead><tr><th>변경</th><th>적용 시각</th><th class="num">비교 창</th><th class="num">전 /h</th><th class="num">후 /h</th><th class="num">현금/h 전 → 후</th><th class="num">목적함수 Δ</th><th>판정</th></tr></thead><tbody id="t-experiments"></tbody></table>
         </article>
         <article class="card">
           <h2>전략 → 실행 추적</h2>

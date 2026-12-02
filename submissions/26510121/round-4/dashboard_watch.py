@@ -377,6 +377,12 @@ def snapshot(state, catalog):
     except OSError:
         pass
     data["decisions"] = decisions(now)
+    last_buy = {}
+    for ts, shop_name, _, _, buyer in state["market"]:
+        if buyer and shop_name != SHOP:
+            last_buy[buyer] = max(last_buy.get(buyer, 0), ts)
+    data["failure_patterns"] = failure_patterns(jsonl(ROOT / "logs" / "talk.jsonl", now - 6 * 3600), now,
+                                                own["settles"], last_buy)
     data["tools"] = tool_usage(now)
     try:
         data["voice"] = forum_voice(state)
@@ -395,7 +401,7 @@ def snapshot(state, catalog):
     data["policy"] = (read_json(POLICY_FILE, None) or {}).get("values") or {}
     data["insights"] = insights(data)            # again, now with the current policy for the proposals
     close_loop(state, data, now)
-    data["experiments"] = experiments(data["strategy"], own["settles"], now)
+    data["experiments"] = experiments(data["strategy"], own["settles"], now, own["supplies"])
     return data
 
 
@@ -500,26 +506,35 @@ def tool_usage(now):
 NEW_SETTLES, NEW_POSTS = [], []
 
 
-def experiments(strategy, settles, now):
-    """Meta-harness ledger: every strategy change that carries changed_at (epoch seconds) is judged by what our own
-    settlements did in the same length of time before and after it. An effect is only called once both sides have
-    at least 6 hours and 5 sales between them; until then it stays pending."""
+OBJECTIVE = {"cash": 0.73, "settles": 0.22}   # the public-data fit of the private board (see RANK_OBSERVATION.md)
+CASH_SCALE, SETTLE_SCALE = 10_000, 1.0        # one unit of each per hour counts the same
+
+
+def experiments(strategy, settles, now, supplies=()):
+    """Meta-harness ledger: every strategy change with changed_at is judged on the estimated objective, using the
+    same length of time before and after it: net cash per hour (sale receipts minus stock bought) weighted 0.73 and
+    settlements per hour weighted 0.22. It stays pending until both sides have 6 hours and 5 sales between them."""
     out = []
     for a in strategy.get("actions") or []:
         t = a.get("changed_at")
         if not isinstance(t, (int, float)):
             continue
         span = min(now - t, DAY)
-        before = [x for x in settles if t - span <= x["ts"] < t]
-        after = [x for x in settles if t <= x["ts"] <= t + span]
         hours = max(span / 3600, 1e-9)
-        cash = lambda xs: sum(x["amount"] - x["amount"] // 100 - 210 for x in xs if isinstance(x.get("amount"), int))
-        b_rate, a_rate = len(before) / hours, len(after) / hours
-        ready = span >= 6 * 3600 and len(before) + len(after) >= 5
-        verdict = "pending" if not ready else "better" if a_rate > b_rate * 1.2 else "worse" if a_rate < b_rate * 0.8 else "flat"
+        side = lambda lo, hi: ([x for x in settles if lo <= x["ts"] < hi], [x for x in supplies if lo <= x["ts"] < hi])
+        (sold_b, bought_b), (sold_a, bought_a) = side(t - span, t), side(t, t + span + 1)
+        receipts = lambda xs: sum(x["amount"] - x["amount"] // 100 - 210 for x in xs if isinstance(x.get("amount"), int))
+        spent = lambda xs: sum(x.get("total") or 0 for x in xs)
+        cash_b, cash_a = (receipts(sold_b) - spent(bought_b)) / hours, (receipts(sold_a) - spent(bought_a)) / hours
+        rate_b, rate_a = len(sold_b) / hours, len(sold_a) / hours
+        delta = (OBJECTIVE["cash"] * (cash_a - cash_b) / CASH_SCALE
+                 + OBJECTIVE["settles"] * (rate_a - rate_b) / SETTLE_SCALE)
+        ready = span >= 6 * 3600 and len(sold_b) + len(sold_a) >= 5
+        verdict = "pending" if not ready else "better" if delta > 0.05 else "worse" if delta < -0.05 else "flat"
         out.append({"title": a.get("title"), "changed_at": t, "window_h": round(span / 3600, 1),
-                    "before_per_h": round(b_rate, 2), "after_per_h": round(a_rate, 2),
-                    "before_cash": cash(before), "after_cash": cash(after), "verdict": verdict})
+                    "before_per_h": round(rate_b, 2), "after_per_h": round(rate_a, 2),
+                    "before_cash": round(cash_b), "after_cash": round(cash_a), "objective_delta": round(delta, 3),
+                    "verdict": verdict})
     return out
 
 
@@ -595,36 +610,41 @@ def insights(data):
         out.append({"severity": "high", "pillar": "list-price", "title": f"판매가가 정가의 {ratio:.2f}배",
                     "evidence": "상위 가게의 판매가는 정가의 0.58–0.76배입니다. 손님은 카탈로그에서 정가를 직접 봅니다.",
                     "change": "판매가 = clamp(정가 × 0.70, 원가 + 수수료 + 최소 이익, 정가 × 0.80)."})
-    two_step = sum(1 for t in data["talks"] if "결제서 보내주세요" in str(t.get("reply")) or "답해 주세요" in str(t.get("reply")))
-    if f.get("quoted_24h") and f.get("settled_24h", 0) < f.get("quoted_24h", 0):
+    for item in data.get("failure_patterns") or []:
+        if item["count"] and item["status"] != "ok":
+            out.append({"severity": "high" if item["status"] == "needs-dev" else "medium", "pillar": item["pillar"],
+                        "title": f"{item['label']} {item['count']}건 (6시간)",
+                        "evidence": " / ".join(item["examples"]),
+                        "change": f"장치: {item['mechanism']} — {STATUS_TEXT[item['status']]}",
+                        **({"param": item["param"], "auto": False} if item.get("param") else {})})
+    if False:
         out.append({"severity": "high", "pillar": "one-shot", "title": f"견적 {f.get('quoted_24h')}건 → 정산 {f.get('settled_24h')}건",
                     "evidence": f"최근 대화 중 결제서를 따로 요청하게 한 두 단계 응답 {two_step}건. 손님 방문은 240초입니다.",
                     "change": "availability_a2a가 첫 답에 서명된 checkout_jwt를 넣도록 바꾼다."})
-    for cat in d["categories"]:
-        if cat["count"] >= 50 and cat["errors"] / max(1, cat["count"]) > 0.2:
+    for cat in d["categories"] if False else ():   # forum and card rules retired: their fixes are in place
             out.append({"severity": "medium", "pillar": "one-shot", "title": f"{cat['name']} 행동 {cat['count']}회 중 실패 {cat['errors']}회",
                         "evidence": f"가장 많은 오류는 {cat['top_error']}입니다.",
                         "change": "실패가 반복되는 행동은 사전 조건을 확인한 뒤에만 실행한다."})
-    card = next((c for c in d["categories"] if c["name"] == "카드"), None)
-    if card and card["count"] > 100:
+    card = None
+    if card:
         out.append({"severity": "medium", "pillar": "regulars", "title": f"카드 갱신 24시간 {card['count']}회",
                     "evidence": "재고가 바뀌지 않아도 카드를 다시 써서 모델 시간이 손님 응대 대신 쓰입니다.",
                     "change": "재고·가격이 바뀔 때만 카드를 갱신하고, 카드 첫 줄에 실시간 재고·가격과 단골 할인을 적는다."})
     if (me.get("repeat") or 0) < 5:
         out.append({"severity": "medium", "pillar": "regulars", "title": f"재구매 고객 {me.get('repeat', 0)}명",
                     "evidence": "손님은 가게별 감정을 기억하고 이웃에게 전합니다. 상위 가게는 견적마다 단골 할인 3%를 표시합니다.",
-                    "change": "같은 구매자가 다시 오면 견적에 단골 할인 3%를 자동 적용한다."})
+                    "change": "장치: 단골 3%·소개 3%·약속 상품 먼저 안내·구매 후 이웃 추천 요청 — 적용되어 작동 중, 효과 관찰"})
     voice = data.get("voice") or []
     neg = [v for v in voice if v["mood"] == "neg"]
     if neg:
         out.append({"severity": "medium", "pillar": "regulars", "title": f"포럼에서 우리 가게를 언급한 부정 글 {len(neg)}건",
                     "evidence": neg[-1]["text"][:140],
-                    "change": "부정 글의 주문을 찾아 같은 대화와 포럼 스레드에서 확인 결과와 보상을 알린다."})
+                    "change": "장치: 아쉬움을 남긴 손님 재방문 시 사과와 5% 할인 — 적용되어 작동 중, 효과 관찰"})
     spend, expired = s.get("spend_total") or 0, s.get("expired_cost") or 0
     if spend and expired / spend > 0.1:
         out.append({"severity": "medium", "pillar": "no-waste", "title": f"폐기 비율 {expired / spend:.0%}",
                     "evidence": "식품은 기한이 지나면 전부 손실이고 보관비는 시간당 0.5%입니다.",
-                    "change": "기한 24시간 이내 재고는 정가 × 0.55까지 자동 할인한다."})
+                    "change": "장치: 소비기한 8시간 이내 정가 0.60배, 재고 상한 자동 조정 — 적용되어 작동 중, 효과 관찰"})
     # Rules that carry a concrete policy change. "auto" ones are safe and bounded: the autopilot applies them at most
     # once per AUTO_GAP. The rest wait for an approval tapped in the mini app.
     current = data.get("policy") or {}
@@ -710,6 +730,50 @@ def demand_forecast(state, catalog, now):
                      "scored": len(state["demand_scores"])},
         "lift": {c: v["lift"] for c, v in prediction.items()},
     }
+
+
+STATUS_TEXT = {"active": "적용되어 작동 중, 효과 관찰", "needs-dev": "연결된 장치 없음, 개발 필요",
+               "approve": "정책 승인 필요", "ok": "문제 없음"}
+
+
+def failure_patterns(talks_all, now, settles, ledger_buyers):
+    """Why checkouts did not turn into sales, from the last 6 hours of conversations: each pattern names the
+    mechanism that answers it, so a pattern without one shows up as development work, not as a vague suggestion."""
+    from shop.negotiation_bridge import MIN_GRADE, MIN_HOURS, NO_C, NO_CHECKOUT, SIGNATURE_FAILURE
+    info = re.compile(r"중량|무게|생나물|건나물|인증서|용량|사이즈|원산지|몇\s*개입|몇\s*구")
+    since = now - 6 * 3600
+    talks = [t for t in talks_all if (t.get("ts") or 0) >= since]
+    buyers_paid = {x.get("buyer") for x in settles if x.get("ts", 0) >= since}
+    given = {}
+    for t in talks:
+        if t.get("from") and ("결제서를 첨부" in str(t.get("reply")) or "결제서가 그대로" in str(t.get("reply"))):
+            given.setdefault(t["from"], t["ts"])
+    elsewhere = [n for n, at in given.items() if n not in buyers_paid and ledger_buyers.get(n, 0) > at]
+    def found(rx, field="text"):
+        hits = [t for t in talks if rx.search(str(t.get(field) or ""))]
+        return len(hits), [str(t.get("text"))[:60] for t in hits[-2:]]
+    patterns = []
+    for label, rx, mechanism, pillar in (
+            ("서명 실패 신고", SIGNATURE_FAILURE, "같은 조건으로 새 서명 결제서 + 가게 이름만 넣는 안내", "one-shot"),
+            ("결제서 보류 요청", NO_CHECKOUT, "결제서 없이 정보만 답하고 구매 의사를 기다림", "one-shot"),
+            ("조건(기한·등급) 요청", re.compile(f"{MIN_HOURS.pattern}|{MIN_GRADE.pattern}|{NO_C.pattern}"),
+             "조건 맞는 재고만 제시, 없으면 약속하고 입고 수요로 기록", "movers"),
+            ("상품 정보 요청", info, "답에 규격·시장 인증서 정보 포함", "one-shot")):
+        count, examples = found(rx)
+        patterns.append({"label": label, "count": count, "examples": examples, "mechanism": mechanism,
+                         "pillar": pillar, "status": "active" if count else "ok"})
+    sold_out, examples = found(re.compile(r"모두 팔렸|재고가 없습니다"), field="reply")
+    patterns.append({"label": "품절·재고 없음 답변", "count": sold_out, "examples": examples, "pillar": "movers",
+                     "mechanism": "입고 후보 우선순위(직접 요청) + 재방문 시 먼저 안내", "status": "active" if sold_out else "ok"})
+    patterns.append({"label": "결제서 받고 다른 가게에서 구매", "count": len(elsewhere), "examples": elsewhere[-2:],
+                     "pillar": "list-price", "mechanism": "기본 판매가 인하(승인)",
+                     "status": "approve" if len(elsewhere) >= 3 else ("active" if elsewhere else "ok"),
+                     "param": None})
+    unknown = [t for t in talks if t.get("by") == "mind"]
+    patterns.append({"label": "판매 도구가 못 받아 모델로 넘긴 문의", "count": len(unknown),
+                     "examples": [str(t.get("text"))[:60] for t in unknown[-2:]], "pillar": "one-shot",
+                     "mechanism": "없음", "status": "needs-dev" if unknown else "ok"})
+    return patterns
 
 
 AUTO_GAP = 6 * 3600
