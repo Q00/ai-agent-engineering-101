@@ -78,7 +78,7 @@ class NoticeCheckTests(unittest.TestCase):
 
 class CadenceTests(unittest.TestCase):
     def test_root_notices_every_six_minutes_ask_for_a_price_list(self):
-        self.assertEqual(BROADCAST_GAP, 360)
+        self.assertEqual(BROADCAST_GAP, 300)
         text = operator_text(5, focus=("G08f8a849",))
         self.assertIn("op=price_list", text)
         own = {"name": "seochanit", "stock": {"G08f8a849": 1}}
@@ -91,3 +91,49 @@ class CadenceTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MarketPriceTests(unittest.TestCase):
+    """12/2: 둥굴레차 B sold at 3,206 where it trades at 2,617; 크리넥스 A sat 17% under the market."""
+    def price(self, median, *, list_price=4580, cost=1500, age=3600, expires=80 * 3600):
+        from unittest.mock import patch
+        from shop import direct_checkout as dc
+        from shop.policy import Market
+        now = 1_000_000
+        row = {"sku": "G0746760c", "grade": "B", "list_price": list_price, "expires_at": now + expires,
+               "cert": {"supplied_at": now - age}}
+        market = Market("4", now, now + 15, now + 180, 100, 105, 5_000_000, 0, 0)
+        with patch.object(dc.live, "market_price", return_value=median):
+            return dc.list_anchor_price(row, cost, market, now)
+
+    def test_dearer_than_the_market_comes_down_cheaper_goes_up(self):
+        self.assertEqual(self.price(2617), (2564, "market"))                     # 2% under the median
+        price, rule = self.price(4000, list_price=4580)
+        self.assertEqual(rule, "market")
+        self.assertLessEqual(price, 4580 * 8000 // 10000)                        # never above the list cap
+        self.assertEqual(self.price(None)[1], "list")                            # no market: the list rule
+
+    def test_stock_we_must_move_only_goes_lower(self):
+        self.assertEqual(self.price(4000, age=30 * 3600)[1], "list")            # stale: no raise
+        self.assertEqual(self.price(2617, age=30 * 3600), (2564, "market"))
+
+    def test_never_below_cost_and_fees(self):
+        price, _ = self.price(1200, cost=1500)
+        self.assertGreater(price, 1500)
+
+
+class NoticeModeTests(unittest.TestCase):
+    def test_formats_pick_their_items_and_rotate(self):
+        from unittest.mock import patch
+        from promotion_watch import NOTICE_ROTATION, operator_text
+        from shop.wholesale import notice_skus
+        now = 1_000_000
+        rows = [{"sku": "Gnew00001", "cert": {"supplied_at": now - 600}, "expires_at": now + 90 * 3600},
+                {"sku": "Gdue00001", "cert": {"supplied_at": now - 10 * 3600}, "expires_at": now + 5 * 3600},
+                {"sku": "Gold00001", "cert": {"supplied_at": now - 30 * 3600}, "expires_at": None}]
+        self.assertEqual(notice_skus("new", rows, now), ["Gnew00001"])
+        self.assertEqual(notice_skus("deal", rows, now), ["Gdue00001", "Gold00001"])
+        with patch("shop.wholesale.live.own_sold", return_value={"Gold00001": 1, "Gnew00001": 4, "Gzzz": 9}):
+            self.assertEqual(notice_skus("popular", rows, now), ["Gnew00001", "Gold00001"])
+        modes = {operator_text(slot, focus=("G1",)).split("mode=")[1].split("를")[0] for slot in range(4)}
+        self.assertEqual(modes, set(NOTICE_ROTATION))

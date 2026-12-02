@@ -143,6 +143,13 @@ def due_lift():
     return found if isinstance(found, dict) else {}
 
 
+def market_price(sku, grade):
+    """Median settled price of this SKU and grade at other shops over the last 6 h, or None (fewer than 3 sales)."""
+    found = (signals().get("market_prices") or {}).get(sku) or {}
+    row = found.get(grade) if isinstance(found, dict) else None
+    return row["median"] if isinstance(row, dict) and type(row.get("median")) is int and row.get("n", 0) >= 3 else None
+
+
 def own_sold():
     """{sku: our settlements in the last 24 h}, whatever URL the shop had when it sold them."""
     found = signals().get("own_sold")

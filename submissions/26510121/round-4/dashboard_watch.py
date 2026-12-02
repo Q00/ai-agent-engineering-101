@@ -1037,6 +1037,23 @@ def demand_forecast(state, catalog, now):
 
 
 MARKET_MODEL_GAP = 300
+MARKET_PRICE_WINDOW = 6 * 3600
+
+
+def market_prices(now):
+    """{sku: {grade: {"median", "n"}}} from other shops' settlements in the last 6 h."""
+    db = store()
+    mine = market_store.own_urls(db)
+    seen = collections.defaultdict(lambda: collections.defaultdict(list))
+    for (raw,) in db.execute("select data from events where kind='settle' and ts>=?", (now - MARKET_PRICE_WINDOW,)):
+        d = json.loads(raw)
+        if (d.get("shop") not in mine and isinstance(d.get("sku"), str) and d.get("grade") in ("A", "B", "C")
+                and type(d.get("amount")) is int and d["amount"] > 0):
+            seen[d["sku"]][d["grade"]].append(d["amount"])
+    out = {}
+    for sku, grades in seen.items():
+        out[sku] = {g: {"median": sorted(v)[len(v) // 2], "n": len(v)} for g, v in grades.items()}
+    return out
 FUNNEL_FOLLOW = 6 * 3600
 
 
@@ -1322,9 +1339,12 @@ def close_loop(state, data, now):
                "demand_lift": (data.get("demand") or {}).get("lift") or {},
                # demand model v2: read by restock (shop/assortment.py) and the forum/card focus (promotion_watch.py)
                "sku_demand": (data.get("market_model") or {}).get("sku_demand") or {},
+               # same-grade median prices at other shops (6 h), read by the sale price (shop/direct_checkout.py)
+               "market_prices": market_prices(now),
                "due_lift": (data.get("market_model") or {}).get("due_lift") or {}}
     atomic_json(SIGNALS, signals)
-    data["signals"] = {k: v for k, v in signals.items() if k not in ("needs", "demand_lift", "sku_demand")} | {
+    data["signals"] = {k: v for k, v in signals.items()
+                       if k not in ("needs", "demand_lift", "sku_demand", "market_prices")} | {
         "needs": {k: v["weight"] for k, v in sorted(needs.items(), key=lambda kv: -kv[1]["weight"])}}
 
     # 5. alerts for the mini app (the page shows them as toasts and, if allowed, desktop notifications)

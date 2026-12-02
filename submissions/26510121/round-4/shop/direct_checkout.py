@@ -331,6 +331,11 @@ def _inventory(inventory, observed_at, now, sku):
     return tuple(sorted(rows.values(), key=lambda row: (row.get("expires_at") is None, row.get("expires_at") or 0, row["unit"])))
 
 
+# 12/2: list-anchored prices ignored the market: 둥굴레차 B at 3,206 where it trades at 2,617 (+22%), 총각김치 C at
+# 9,280 against 6,400 (+45%), while 크리넥스 A sat 17% under the market. The price now aims 2% under the same-grade
+# market median both ways (down when we are dearer, up when we are leaving money), within the list cap and above
+# cost, fees and margin.
+MARKET_UNDERCUT_BPS = 200
 C_GRADE_BPS = 6_400              # C grade: food with little shelf life left
 STALE_AFTER = 24 * 3600          # in stock a day without selling: 0.62 of list
 STALE_BPS = 6_200
@@ -366,6 +371,15 @@ def list_anchor_price(row, cost, market, now, *, competitive=None, loyal=False, 
     else:
         bps = live.policy("list_target_bps", LIST_TARGET_BPS)
     target = regular * bps // 10_000
+    rule = "list"
+    median = live.market_price(row.get("sku"), row.get("grade"))
+    if type(median) is int and median > 0:
+        aim = median * (10_000 - MARKET_UNDERCUT_BPS) // 10_000
+        if clearance or age >= STALE_AFTER:
+            if aim < target:                     # stock we must move only ever goes lower
+                target, rule = aim, "market"
+        elif aim != target:
+            target, rule = min(aim, regular * LIST_CAP_BPS // 10_000), "market"
     if type(competitive) is int and 0 < competitive < target:
         target = competitive
     if loyal or goodwill:
@@ -376,7 +390,7 @@ def list_anchor_price(row, cost, market, now, *, competitive=None, loyal=False, 
     price = profitable_price(market, floor, max(1, target), cap)
     if price is None:
         return None, None
-    return price, "clearance" if clearance else "list"
+    return price, "clearance" if clearance else rule
 
 
 def stock_price(row, campaign, retail, market=None, now=None, loyal=False, goodwill=False):
