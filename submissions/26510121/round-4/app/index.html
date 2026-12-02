@@ -224,6 +224,16 @@
           <h2>분석에서 나온 전략 변경 제안 <span id="ins-count" class="muted"></span></h2>
           <div id="insights" class="insights"></div>
         </article>
+        <div class="grid two">
+          <article class="card">
+            <h2>판매 결정 기록 <span class="muted small">(정책 버전·가격 규칙별 결제서 → 정산, 24시간)</span></h2>
+            <ul id="decision-stats" class="rows"></ul>
+          </article>
+          <article class="card">
+            <h2>순위 산식 재추정 <span class="muted small">(30분마다, 상위 15곳 순서 포함)</span></h2>
+            <ul id="rank-fit" class="rows"></ul>
+          </article>
+        </div>
         <article class="card">
           <h2>결제서가 판매로 이어지지 않은 이유 <span class="muted small">(최근 6시간 대화·원장, 원인별 담당 장치)</span></h2>
           <table><thead><tr><th>유형</th><th class="num">건수</th><th>담당 장치</th><th>상태</th><th>예시</th></tr></thead><tbody id="t-patterns"></tbody></table>

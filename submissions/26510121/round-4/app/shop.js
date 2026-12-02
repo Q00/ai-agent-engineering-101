@@ -330,6 +330,24 @@ function renderDecisions(d) {
     [(r) => `${fmt(r.before_cash)} → ${fmt(r.after_cash)}`, "num"],
     [(r) => (typeof r.objective_delta === "number" ? (r.objective_delta > 0 ? "+" : "") + r.objective_delta.toFixed(3) : "—"), "num"],
     [(r) => VERDICT[r.verdict] ?? r.verdict, ""]], "적용 시각(changed_at)이 기록된 전략 변경이 아직 없습니다.");
+  const ds = d.decision_stats || {};
+  const dsRows = [["기록된 결제서", `${fmt(ds.checkouts || 0)}건`]];
+  for (const [label, key] of [["정책 버전", "by_policy"], ["가격 규칙", "by_rule"]]) {
+    for (const [k, v] of Object.entries(ds[key] || {})) dsRows.push([`${label} ${k}`, `${v.settled}/${v.checkouts} 정산 (${pct(v.conversion)})`]);
+  }
+  once("decision-stats", dsRows, () => $("decision-stats").replaceChildren(...dsRows.map(([k, v]) => {
+    const li = el("li"); li.append(el("span", k), el("b", v)); return li;
+  })));
+  const rf = d.rank_fit || {};
+  const w = (x) => Object.entries(x || {}).map(([k, v]) => `${k} ${v}`).join(" · ");
+  const rfRows = rf.current ? [["현재 산식", w(rf.current.weights)], ["현재 정확도 (전체 / 상위 15)", `${pct(rf.current.all)} / ${pct(rf.current.top)}`],
+    ["최선 후보", w(rf.best.weights)], ["후보 정확도 (전체 / 상위 15)", `${pct(rf.best.all)} / ${pct(rf.best.top)}`],
+    ["채택", rf.adopt ? "채택 (메타 하네스 가중치 갱신)" : "보류 (상위권 +10%p 미만)"],
+    ["메타 하네스 가중치", w(d.objective_weights)]] : [["상태", "데이터 수집 중"]];
+  if (d.autopilot_wait) rfRows.push(["자동 조정 대기", `직전 변경 판정까지 ${Math.ceil(d.autopilot_wait / 60)}분`]);
+  once("rank-fit", rfRows, () => $("rank-fit").replaceChildren(...rfRows.map(([k, v]) => {
+    const li = el("li"); li.append(el("span", k), el("b", v)); return li;
+  })));
   const STATUS = { active: "작동 중", "needs-dev": "개발 필요", approve: "승인 필요", ok: "문제 없음" };
   fillTable("t-patterns", d.failure_patterns || [], [[(r) => r.label], [(r) => fmt(r.count), "num"], [(r) => r.mechanism, "name"],
     [(r) => STATUS[r.status] ?? r.status], [(r) => (r.examples || []).join(" / "), "name"]], "데이터 없음");

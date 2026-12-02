@@ -20,6 +20,7 @@ import urllib.request
 from pathlib import Path
 
 import customer_memory
+import rank_model
 import market_store
 
 ROOT = Path(__file__).resolve().parent
@@ -183,6 +184,83 @@ def store():
     return _STORE[0]
 
 
+RANK_FIT_GAP = 30 * 60
+
+
+def cash_a_day_ago(now):
+    """{shop: cash} from the board snapshot closest to 24 h ago: event store first, then the old full captures."""
+    target = now - DAY
+    try:
+        rows = market_store.history(store(), "board3", target - 3 * 3600)
+        rows = [r for r in rows if abs(r[0] - target) <= 3 * 3600]
+    except sqlite3.Error:
+        rows = []
+    if rows:
+        _, body = min(rows, key=lambda r: abs(r[0] - target))
+        return {s["name"]: s.get("profit") for s in body.get("shops") or []}
+    best = None
+    for path in RUNTIME.glob("score-capture-*.json"):
+        try:
+            at = int(path.stem.rsplit("-", 1)[1])
+        except ValueError:
+            continue
+        if abs(at - target) <= 6 * 3600 and (best is None or abs(at - target) < abs(best[0] - target)):
+            best = (at, path)
+    if not best:
+        return {}
+    snap = read_json(best[1], {})
+    return {s["name"]: s.get("profit") for s in snap.get("ranks") or []}
+
+
+def rank_refit(state, rows, shops_body, now):
+    """Refit the board model every 30 min, top of board weighted in (rank_model.py)."""
+    cached = state.get("rank_fit")
+    if cached and now - cached.get("at", 0) < RANK_FIT_GAP:
+        return cached
+    before = cash_a_day_ago(now)
+    stock_of = {s["name"]: s.get("stock") or {} for s in (shops_body or {}).get("shops") or []}
+    buyers = collections.defaultdict(set)
+    for m in state["market"]:
+        buyers[m[1]].add(m[4])
+    feats = []
+    for r in rows:
+        st = stock_of.get(r["name"], {})
+        feats.append({"rank": r["rank"], "name": r["name"], "cash": r["cash"], "book": r["book"],
+                      "cash_24h": r["cash"] - before[r["name"]] if isinstance(before.get(r["name"]), (int, float)) else 0,
+                      "settles": r["settles"], "settles_24h": r["settles_24h"], "buyers_24h": len(buyers.get(r["name"], ())),
+                      "repeat": r["repeat"], "skus": len(st), "stock_units": sum(v for v in st.values() if type(v) is int)})
+    result = rank_model.fit(feats, {"cash": 0.73, "settles": 0.22, "repeat": 0.05}, trials=1500)
+    if result:
+        result["at"] = int(now)
+        result["cash_history"] = bool(before)
+        state["rank_fit"] = result
+    return result
+
+
+def decision_stats(now):
+    """Checkouts and their settlements by policy version and by price rule (from shop/live.py's decision record)."""
+    path = RUNTIME / "negotiation" / "decisions.jsonl"
+    rows = [r for r in jsonl(path, now - DAY) if r.get("kind") == "checkout"]
+    if not rows:
+        return {"checkouts": 0}
+    try:
+        paid = {json.loads(d).get("checkout_hash") for (d,) in store().execute(
+            "select data from events where kind='settle' and ts>=?", (now - DAY - 3600,))}
+    except sqlite3.Error:
+        paid = set()
+    def group(key):
+        out = collections.defaultdict(lambda: {"checkouts": 0, "settled": 0, "revenue": 0})
+        for r in rows:
+            g = out[str(r.get(key))]
+            g["checkouts"] += 1
+            if r.get("checkout_hash") in paid:
+                g["settled"] += 1
+                g["revenue"] += r.get("price") or 0
+        return {k: dict(v, conversion=round(v["settled"] / v["checkouts"], 3)) for k, v in out.items()}
+    return {"checkouts": len(rows), "by_policy": group("policy_version"), "by_rule": group("price_rule"),
+            "by_discount": group("goodwill") if any(r.get("goodwill") for r in rows) else {}}
+
+
 def reconcile_local():
     """Mark our signed checkouts and paid stock deliveries settled once the market's ledger shows them (formerly
     rank_watch's job), reading the shared event store instead of paging the ledger again."""
@@ -307,6 +385,17 @@ def snapshot(state, catalog):
     own = state["own"]
     estimate(rows)
     rows.sort(key=lambda r: r["rank"])
+    try:
+        fit_result = rank_refit(state, rows, shops, now)
+    except Exception as error:                      # the refit is advisory; it never stops the dashboard
+        fit_result = {"error": f"{type(error).__name__}: {error}"}
+    if fit_result and fit_result.get("adopt"):
+        weights = fit_result["best"]["weights"]
+        cash_w = sum(v for k, v in weights.items() if k in ("cash", "cash_24h", "book"))
+        volume_w = sum(v for k, v in weights.items() if k in ("settles", "settles_24h", "buyers_24h", "repeat"))
+        if cash_w + volume_w > 0:
+            OBJECTIVE.update(cash=round(cash_w / (cash_w + volume_w) * 0.95, 3),
+                             settles=round(volume_w / (cash_w + volume_w) * 0.95, 3))
     me = next((r for r in rows if r["name"] == SHOP), None)
 
     # what the model says it takes to move up: cash needed at today's sales, and sales needed at today's cash
@@ -469,6 +558,9 @@ def snapshot(state, catalog):
     nudge_stale_card(state, data, now)
     nudge_tool_gap(state, data, now)
     data["experiments"] = experiments(data["strategy"], own["settles"], now, own["supplies"])
+    data["rank_fit"] = {k: v for k, v in (state.get("rank_fit") or {}).items()} or None
+    data["objective_weights"] = dict(OBJECTIVE)
+    data["decision_stats"] = decision_stats(now)
     return data
 
 
@@ -577,31 +669,59 @@ OBJECTIVE = {"cash": 0.73, "settles": 0.22}   # the public-data fit of the priva
 CASH_SCALE, SETTLE_SCALE = 10_000, 1.0        # one unit of each per hour counts the same
 
 
-def experiments(strategy, settles, now, supplies=()):
-    """Meta-harness ledger: every strategy change with changed_at is judged on the estimated objective, using the
-    same length of time before and after it: net cash per hour (sale receipts minus stock bought) weighted 0.73 and
-    settlements per hour weighted 0.22. It stays pending until both sides have 6 hours and 5 sales between them."""
+MIN_WINDOW = 2 * 3600            # a change is judged once 2 h on each side are available
+MIN_SALES = 3
+
+
+def market_counter():
+    """settlements in [lo, hi) across the whole market, from the event store (for share-based judging)."""
+    def count(lo, hi):
+        try:
+            return store().execute("select count(*) from events where kind='settle' and ts>=? and ts<?",
+                                   (lo, hi)).fetchone()[0]
+        except sqlite3.Error:
+            return 0
+    return count
+
+
+def experiments(strategy, settles, now, supplies=(), market_count=None):
+    """Meta-harness ledger, one change at a time and net of the market's own swings.
+
+    Each change is judged on the window between the change before it and the change after it (never across another
+    change), the same length on both sides. Our sales are read as a share of the market's, so a busy or quiet village
+    hour does not pass for an effect: after-side sales and receipts are rescaled to the before-side market volume.
+    Objective delta = 0.73 x change in net cash per hour / 10,000 + 0.22 x change in sales per hour."""
+    market_count = market_count or market_counter()
+    times = sorted({a["changed_at"] for a in strategy.get("actions") or [] if isinstance(a.get("changed_at"), (int, float))})
     out = []
     for a in strategy.get("actions") or []:
         t = a.get("changed_at")
         if not isinstance(t, (int, float)):
             continue
-        span = min(now - t, DAY)
+        prev_t = max([x for x in times if x < t], default=t - DAY)
+        next_t = min([x for x in times if x > t], default=now)
+        span = max(0.0, min(t - prev_t, next_t - t, DAY))
         hours = max(span / 3600, 1e-9)
         side = lambda lo, hi: ([x for x in settles if lo <= x["ts"] < hi], [x for x in supplies if lo <= x["ts"] < hi])
-        (sold_b, bought_b), (sold_a, bought_a) = side(t - span, t), side(t, t + span + 1)
+        (sold_b, bought_b), (sold_a, bought_a) = side(t - span, t), side(t, t + span)
+        market_b, market_a = market_count(t - span, t), market_count(t, t + span)
+        scale = market_b / market_a if market_a else 1.0             # put the after side on the before side's market
         receipts = lambda xs: sum(x["amount"] - x["amount"] // 100 - 210 for x in xs if isinstance(x.get("amount"), int))
         spent = lambda xs: sum(x.get("total") or 0 for x in xs)
-        cash_b, cash_a = (receipts(sold_b) - spent(bought_b)) / hours, (receipts(sold_a) - spent(bought_a)) / hours
-        rate_b, rate_a = len(sold_b) / hours, len(sold_a) / hours
+        cash_b = (receipts(sold_b) - spent(bought_b)) / hours
+        cash_a = (receipts(sold_a) * scale - spent(bought_a)) / hours
+        rate_b, rate_a = len(sold_b) / hours, len(sold_a) * scale / hours
+        share_b = len(sold_b) / market_b if market_b else 0.0
+        share_a = len(sold_a) / market_a if market_a else 0.0
         delta = (OBJECTIVE["cash"] * (cash_a - cash_b) / CASH_SCALE
                  + OBJECTIVE["settles"] * (rate_a - rate_b) / SETTLE_SCALE)
-        ready = span >= 6 * 3600 and len(sold_b) + len(sold_a) >= 5
-        verdict = "pending" if not ready else "better" if delta > 0.05 else "worse" if delta < -0.05 else "flat"
+        ready = span >= MIN_WINDOW and len(sold_b) + len(sold_a) >= MIN_SALES
+        verdict = ("pending" if not ready else "better" if delta > 0.05 else "worse" if delta < -0.05 else "flat")
         out.append({"title": a.get("title"), "changed_at": t, "window_h": round(span / 3600, 1),
                     "before_per_h": round(rate_b, 2), "after_per_h": round(rate_a, 2),
+                    "share_before": round(share_b, 4), "share_after": round(share_a, 4),
                     "before_cash": round(cash_b), "after_cash": round(cash_a), "objective_delta": round(delta, 3),
-                    "verdict": verdict})
+                    "verdict": verdict, "confounded": span < min(next_t - t, DAY) - 1})
     return out
 
 
@@ -913,7 +1033,12 @@ def close_loop(state, data, now):
                 policy["rolled_back"].append(title)
                 policy["auto_at"][",".join(sorted(restore))] = int(now)
                 changed = True
-    # 4b. the bounded autopilot for safe proposals
+    # 4b. the bounded autopilot for safe proposals, one change at a time: nothing new while the last change
+    # (of any source) is younger than the window the meta-harness needs to judge it.
+    last_change = max([x.get("changed_at") or 0 for x in strategy.get("actions") or []], default=0)
+    if now - last_change < MIN_WINDOW:
+        data["autopilot_wait"] = int(MIN_WINDOW - (now - last_change))
+        data["insights"] = [dict(i, auto=False) if i.get("auto") else i for i in data["insights"]]
     for item in data["insights"]:
         if item.get("auto") and item.get("param"):
             key = ",".join(sorted(item["param"]))
