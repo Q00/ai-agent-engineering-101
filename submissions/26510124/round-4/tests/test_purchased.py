@@ -125,6 +125,16 @@ class PurchasedTests(unittest.TestCase):
                                     'request_id':'unknown','at':20000})+'\n')
         self.assertNotIn('purchase_reconciliation',self.result())
 
+    def test_torn_log_line_is_passed_over_unless_it_names_a_wallet_tool(self):
+        baseline=(self.root/'logs/react.jsonl').read_bytes()
+        with (self.root/'logs/react.jsonl').open('a') as stream:
+            stream.write('{"thought": "[harness] bounded customer{"action": "preparation_status", "state": {"checked_tools": {"shop_purchase": "purchase"}}, "role": "shop"}\n')
+        self.assertIn('purchase_reconciliation',self.result())
+        (self.root/'logs/react.jsonl').write_bytes(baseline)
+        with (self.root/'logs/react.jsonl').open('a') as stream:
+            stream.write('{"action": "stock_cycle", {"action": "shop_purchase", "args": {}}\n')
+        self.assertNotIn('purchase_reconciliation',self.result())
+
     def test_wrong_role_and_unknown_cycle_still_require_reconciliation(self):
         baseline=(self.root/'logs/react.jsonl').read_bytes()
         for row in ({'role':'shop','action':'analyst_cycle'},

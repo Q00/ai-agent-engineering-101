@@ -4,6 +4,7 @@ No API calls, forged tool bodies, or edits to source observations. This bounded
 Unknown incoming transfers, refunds and incomplete histories still require general reconciliation.
 """
 import json
+import re
 from pathlib import Path
 
 from strategy.bootstrap import read_json
@@ -157,7 +158,15 @@ def purchased_only(root, saved, data):
             if folder.name not in financial_names and (not wallet or wallet == ['[]']): allowed.add(folder.name)
         actions, checkout_actions = [], []
         for line in (root / 'logs/react.jsonl').read_text().splitlines():
-            row = json.loads(line)
+            try: row = json.loads(line)
+            except ValueError:
+                # 2026-12-02 12:28: the server disk filled and two appends were cut short; one unreadable line
+                # then stopped every reconciliation for ten hours. A torn line is passed over only when no part of
+                # it is a wallet tool's action (a status row may list the tool names); the journal counts below
+                # still fail closed if a wallet action went missing.
+                if any(re.search(r'"action"\s*:\s*"'+re.escape(name)+'"', line) for name in financial_names): return None
+                continue
+            if not isinstance(row, dict): return None
             # The tool-free analyst emits this harness event, not a market action.
             # Keep the role binding and all independent wallet/receipt counts below.
             if row.get('role') == 'analyst' and row.get('action') == 'analyst_cycle': continue
