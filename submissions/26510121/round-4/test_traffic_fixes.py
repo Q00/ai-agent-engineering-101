@@ -104,6 +104,29 @@ class NamedProductTests(unittest.TestCase):
         self.assertEqual(stocked_matches("쌀 5kg 있나요", units), ["G0467ce40"])   # no name named: turn over first
 
 
+class CompanionTests(unittest.TestCase):
+    """12/2: 김동규 asked for 잎채소·상추, 취나물 and 계란 and heard only about 취나물."""
+    UNITS = [{"sku": "G159be1f8", "name": "[반찬천국] 취나물"},
+             {"sku": "G1f5bc355", "name": "당일수확 GAP인증 쌈채소 모듬 4종 1kg"}]
+    TEXT = "집에서 비빔밥 해 먹을 신선한 잎채소나 상추가 있는지, 나물 반찬으로 취나물이 있는지요. 계란도 있으면 알려주세요."
+
+    def test_synonyms_reach_our_stock(self):
+        from shop.negotiation_bridge import stocked_matches, with_synonyms
+        self.assertEqual(set(stocked_matches(with_synonyms(self.TEXT), self.UNITS)), {"G159be1f8", "G1f5bc355"})
+        self.assertNotIn("생수", with_synonyms("나물 반찬"))
+
+    def test_other_items_are_priced_or_promised_and_recorded(self):
+        from shop import negotiation_bridge as nb
+        with patch.object(nb, "price_lines", lambda p, u, skus, now, limit=6: [f"{s} 5,940 credits" for s in skus]),                 patch.object(nb, "_catalog_sku_for", return_value="Gab7c8b3d"),                 patch.object(nb.live, "remember_preorder") as preorder, patch.object(nb, "remember_promise") as promise:
+            note = nb.companion_note({}, nb.with_synonyms(self.TEXT), self.UNITS, "G159be1f8", 1000, "김동규",
+                                     said="취나물 (G159be1f8)")
+        self.assertIn("G1f5bc355 5,940 credits", note)
+        self.assertIn("계란은 지금 없어 다음 도매 입고 때 들여놓겠습니다", note)
+        self.assertNotIn("비빔밥", note)                                     # a dish, not a product to stock
+        preorder.assert_called_once_with("Gab7c8b3d", 1000)
+        promise.assert_called_once_with("김동규", "Gab7c8b3d", 1000)
+
+
 class CoverTests(unittest.TestCase):
     def test_units_older_than_48_hours_do_not_count_as_cover(self):
         with TemporaryDirectory() as folder:

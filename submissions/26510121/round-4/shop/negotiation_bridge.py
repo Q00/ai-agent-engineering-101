@@ -773,7 +773,7 @@ def _local_stock_a2a(request, sign):
         return {"reply": "현재 결제 가능한 제안을 확인하지 못했습니다. 구매하실 상품명이나 SKU를 다시 알려 주세요.",
                 "state": "input_required"}
     # "C등급은 말고" is a grade condition, not "a different product": take it out before product matching.
-    match_text = NO_C.sub(" ", text) if isinstance(text, str) else text
+    match_text = with_synonyms(NO_C.sub(" ", text)) if isinstance(text, str) else text
     sku = requested_stock_sku(match_text, data, units) if isinstance(units, list) else None
     if sku is None and promised and not stocked_matches(match_text or "", units):
         sku = promised                                   # nothing else asked for: offer what we promised them
@@ -901,6 +901,10 @@ def _local_stock_a2a(request, sign):
         forget_promise(customer)
     if note and isinstance(result.get("reply"), str):
         result = dict(result, reply=note + result["reply"])
+    if isinstance(result.get("reply"), str) and isinstance(units, list) and isinstance(match_text, str):
+        extra = companion_note(packet, match_text, units, sku, request["now"], customer, said=result["reply"])
+        if extra:
+            result = dict(result, reply=result["reply"] + " " + extra)
     return result
 
 
@@ -922,6 +926,62 @@ CATEGORIES = {
     "과자": ("과자", "스틱", "빵"),
     "생활용품": ("화장지", "티슈", "크리넥스", "세제", "치약"),
 }
+
+
+# 12/2: "잎채소나 상추" missed our 쌈채소 because only the catalog word matched.
+SYNONYMS = {"상추": "쌈채소", "잎채소": "쌈채소", "쌈 채소": "쌈채소", "쌈야채": "쌈채소", "달걀": "계란",
+            "특란": "계란", "연두부": "두부", "순두부": "두부", "흰쌀": "쌀", "백미": "쌀"}
+
+
+def with_synonyms(text):
+    """The text with each synonym followed by its catalog word, in place, so matching keeps the asked order."""
+    for word, canonical in SYNONYMS.items():
+        if word in text and canonical.strip() not in text:
+            text = text.replace(word, f"{word} {canonical.strip()}", 1)
+    return text
+
+
+def _catalog_sku_for(word):
+    """The catalog SKU a missing product word most likely means: the best-selling one whose name holds it."""
+    try:
+        rows = json.loads((Path(".runtime") / "catalog-live.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    demand = live.sku_demand()
+    named = [row["sku"] for row in rows if isinstance(row, dict) and isinstance(row.get("sku"), str)
+             and word in str(row.get("name") or "")]
+    return max(named, key=lambda sku: (demand.get(sku) or {}).get("sales_24h") or 0, default=None)
+
+
+DISHES = ("비빔밥",)            # a meal the customer is cooking, not a product to stock
+
+
+def companion_note(packet, text, units, chosen, now, customer, said=""):
+    """The other products the same message asked for: price what we hold, promise what we do not (and record the
+    promise, so restock buys it and the customer hears first). 12/2: 김동규 asked for 상추·취나물·계란 and heard only
+    about 취나물."""
+    if any(word in text for word in EXCLUSION):
+        return ""
+    held = [sku for sku in stocked_matches(text, units) if sku != chosen and sku not in said]
+    lines = price_lines(packet, units, held, now, limit=3)
+    names = [row.get("name") or "" for row in units if isinstance(row, dict)]
+    asked = sorted({alias for alias in PRODUCT_ALIASES if alias in text}, key=text.find)
+    missing = [alias for alias in asked if alias not in DISHES and alias not in said
+               and not any(alias in name for name in names)
+               and not any(alias in other and alias != other for other in asked)]
+    parts = []
+    if lines:
+        parts.append("함께 찾으신 상품 중 지금 있는 것: " + "; ".join(lines) + ". 상품명을 말씀하시면 결제서를 드립니다.")
+    if missing:
+        last = missing[:3][-1][-1]
+        topic = "은" if "가" <= last <= "힣" and (ord(last) - 0xAC00) % 28 else "는"
+        parts.append(f"{'·'.join(missing[:3])}{topic} 지금 없어 다음 도매 입고 때 들여놓겠습니다. 다시 찾아 주시면 먼저 안내드립니다.")
+        for word in missing[:3]:
+            sku = _catalog_sku_for(word)
+            if sku:
+                live.remember_preorder(sku, now)
+                remember_promise(customer, sku, now)
+    return " ".join(parts)
 
 
 def _sellable_rows(units, sku):
@@ -1282,7 +1342,12 @@ def _quote_with_checkout(packet, request, offer, sign):
              else " 다시 찾아 주셔서 단골 할인 3%를 적용했습니다." if offer.get("loyal") else "")
     if offer.get("grade") == "C":
         # "등급이 걸리네": say plainly what grade C means for food and that the price already reflects it.
-        loyal += " C등급은 소비기한이 짧게 남은 상품이라는 뜻이고, 그만큼 값을 낮췄습니다."
+        # 12/2: "짧게 남은" read as "tonight" for a unit with three days left; say how long is left.
+        left = (expiry - data["now"]) if type(expiry) in (int, float) else None
+        span = (f"약 {left / 86400:.0f}일" if left is not None and left >= 86400
+                else f"약 {max(1, left // 3600):.0f}시간" if left is not None else None)
+        loyal += (f" C등급은 남은 소비기한이 {span}이라 값을 낮춘 상품입니다." if span
+                  else " C등급은 소비기한이 짧게 남은 상품이라는 뜻이고, 그만큼 값을 낮췄습니다.")
     step = json.dumps({"agent": request["shop"]}, ensure_ascii=False, separators=(",", ":"))
     certificate = certificate_note(decision["checkout_jwt"])
     reply = (f"{offer['name']} ({offer['sku']}) {offer['grade']}등급 {offer['price']:,} credits입니다.{expiry_note}"
