@@ -5,6 +5,7 @@ import json, pathlib, time, httpx
 # MAX_UNITS 150 until 11-27 08:10: 19 h of selling lost 7.6만 (expiry 6.7만 > gross 4.0만)
 # 11-27 09:00 user: fewer units per item, more items. MAX_NEW 8 -> 12 kinds a window, at most PER_SKU units of a kind
 MAX_UNITS, SOFT, CORE, MAX_NEW, REC = 90, 70, 20, 12, "state/restock_batch.json"   # 11-30 23:00 user: at most 90 units;   # 90 until 11-28 21:50 (user: balance best sellers and one of each other kind; above 90 allowed)
+NEW_CAP = 85
 PER_SKU, CEILING = 6, 95   # 11-30 23:35 user: the kept best sellers are refilled even at the 90 cap, up to 95; 110 until 11-30 23:00 (user: hard cap 90, no over-cap refills);   # 2 until 11-27 17:25 (tofu), 3 until 11-28 04:00 (eggs)
 
 def run(args, kit):
@@ -38,6 +39,10 @@ def run(args, kit):
     # (kept at 3, market 50 a day) was not bought in 3 windows and 5 tofu asks found none. The user's rule (11-30 23:35)
     # is that kept kinds are refilled up to CEILING; that holds under the cap as well as over it.
     keep_room = room if over else CEILING - len(units)
+    # 12-02 17:14: at 93-95 units the kept kinds had 0-2 places a window; 실큰두부 (keep 3) and 두유 (keep 2) were out for
+    # hours and 6 tofu/soy asks in an hour found none, while ~60 one-unit kinds that sell slowly held the rest. New kinds
+    # stop at NEW_CAP so the best sellers always have room (total still under CEILING, the user's 90-95 level).
+    if not over and not on: room = min(room, NEW_CAP - len(units))
     s = json.loads(pathlib.Path("playbook/safety.json").read_text(encoding="utf-8"))
     floor = max(s["cash_floor_min"], int(s["cash_floor_ratio"] * (s.get("start_credits") or bal)))
     cj = {} if args.get("candidates") else json.loads(pathlib.Path("playbook/r4_candidates.json").read_text(encoding="utf-8"))
