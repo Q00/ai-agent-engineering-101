@@ -34,6 +34,34 @@ GROUPS = {
 VARIANT = {variant: head for head, variants in GROUPS.items() for variant in variants}
 
 
+# words customers use about the purchase itself, never goods to stock or to report missing ("가게 지갑 기준 서명")
+MARKET_WORDS = {"지갑", "기준", "결제", "결제서", "서명", "등급", "가게", "보증", "인증서", "소비기한", "기한", "재고", "가격",
+                "포장", "상품", "총액", "수수료", "확인", "조건", "대체품", "포럼", "게시글", "게시판", "크레딧", "사이즈", "수량",
+                "용량", "중량", "보관", "원산지", "품목", "목록", "주문", "구매", "할인", "단골", "장보기", "물건"}
+
+
+ASKED_ITEM = re.compile(r"([가-힣A-Za-z]{2,10})\s*(?:은|는|도|이|가)?\s*(?:실제\s*)?(?:재고(?:가|도|는)?\s*(?:있|되)|있나요|있습니까|있으면|취급)")
+NOT_ITEM = {"오늘", "지금", "현재", "실제", "혹시", "그리고", "혼자", "판매", "같이", "함께", "가능", "구매", "남은", "아직",
+            "정말", "정도", "조건", "실재고", "재고", "그것", "그거", "이것", "저것", "가게", "여기", "거기", "있는",
+            "완제품", "즉석", "건면", "상품명", "제품", "물건", "소량", "대용량"}       # forms and sizes, not goods
+
+
+def asked_items(text):
+    """Things asked about by the question's shape ("셔틀콕은 재고가 있나요", "노트북 있으면", "현미 취급"), including
+    words the lexicon does not know; purchase vocabulary and fillers are dropped."""
+    out = []
+    for match in ASKED_ITEM.finditer(text or ""):
+        word = re.sub(r"(?:은|는|도|이|가|을|를)$", "", match.group(1))
+        if len(word) >= 2 and word not in NOT_ITEM and word not in MARKET_WORDS and word not in out:
+            out.append(word)
+    return out
+
+
+def goods(terms):
+    """Product words only: purchase vocabulary is dropped."""
+    return [t for t in terms if t not in MARKET_WORDS]
+
+
 def flat(text):
     return re.sub(r"\s+", "", text or "")
 

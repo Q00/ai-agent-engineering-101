@@ -662,6 +662,91 @@ def _log_a2a_error(request, error):
         pass
 
 
+def _follow_up(request, units, session, history, text, sign):
+    """A later turn about the item this conversation holds: decline, question, decline plus a new request, or a
+    plain acceptance with questions (shop/followup.py). None leaves the message to the usual path."""
+    from . import followup
+    if not isinstance(history, list) or not history:
+        return None
+    # reissues, signature failures and payments have their own checked paths
+    if (SIGNATURE_FAILURE.search(text) or REISSUE.search(text) or PAID_WORDS.search(text)
+            or checkout_retry_requested(text)):
+        return None
+    store = prepare_store()
+    item = followup.held(store, session, history, units, _claims)
+    if not item or not item.get("name"):
+        return None
+    kind = followup.classify(text)
+    name = item["name"]
+    if kind["decline"]:
+        if item.get("checkout") and item.get("operation"):
+            try:
+                store.release(item["operation"], remote_terminal=True)   # they said no: the unit goes back on sale
+            except (Conflict, OSError, sqlite3.OperationalError):
+                pass
+        ack = (f"알겠습니다. {name}{topic(name)} 구매하지 않으셔도 됩니다"
+               + (". 드린 결제서는 거둬들였습니다." if item.get("checkout") else "."))
+        rest = followup.remainder(text, kind["declined"])
+        if rest and followup.asks_for_more(rest, name):
+            inner = _local_stock_a2a(dict(request, fresh=True, args=dict(request["args"], text=rest, history=[])), sign)
+            if isinstance(inner.get("reply"), str) and not inner.get("defer"):
+                return dict(inner, reply=ack + " " + inner["reply"])
+        return {"reply": ack + " 다른 상품이 필요하시면 말씀해 주세요.", "state": "input_required"}
+    item["text"] = text
+    if re.fullmatch(r"\s*(?:네[,.]?\s*)?(?:감사합니다|고맙습니다|감사해요|고마워요|알겠습니다|잘\s*알겠습니다)[.!~ ]*", text):
+        # a plain thank-you after our answer: close politely instead of handing it to the model
+        return {"reply": ("감사합니다. " + ("드린 결제서는 그대로 유효합니다. " if item.get("checkout") else
+                                         "사시겠다고 하시면 이 대화에서 바로 결제서를 드립니다. ")
+                          + "다른 상품도 필요하시면 말씀해 주세요."), "state": "input_required"}
+    if followup.asks_for_more(text, name):
+        # a new product in this turn: answer what they ask about the held item (only if they name it), then the rest
+        about, other = followup.split_about(text, name, item.get("sku"))
+        asks = followup.classify(about)["asks"] if about else []
+        answer = (followup.facts(item, asks, request["now"], _optional(_category_of_sku, None, item.get("sku")))
+                  if asks else "")
+        if other:
+            inner = _local_stock_a2a(dict(request, fresh=True, args=dict(request["args"], text=other, history=[])), sign)
+            if isinstance(inner.get("reply"), str) and not inner.get("defer"):
+                return dict(inner, reply=(answer + " " + inner["reply"]).strip())
+        return {"reply": answer, "state": "input_required"} if answer else None
+    if kind["asks"]:
+        answer = followup.facts(item, kind["asks"], request["now"], _optional(_category_of_sku, None, item.get("sku")))
+        if kind["buy"] and item.get("checkout"):
+            return {"reply": answer + " 결제서를 다시 첨부했습니다. buy에 "
+                    + json.dumps({"agent": request["shop"]}, ensure_ascii=False, separators=(",", ":"))
+                    + "만 넣으시면 됩니다.", "data": {"checkout_jwt": item["token"]}, "state": "input_required"}
+        if kind["buy"]:
+            return None                                # an offer accepted: the usual path signs it
+        tail = (" 드린 결제서는 그대로 유효합니다. 사시겠다고 하시면 바로 다시 첨부해 드립니다." if item.get("checkout")
+                else " 사시겠다고 하시면 이 대화에서 바로 결제서를 드립니다.")
+        return {"reply": answer + tail, "state": "input_required"}
+    if followup.CONDITIONAL.search(text) or "확인" in text:
+        # "확인되기 전에는 구매하지 않을게요": restate the facts they can check and ask what else to confirm
+        answer = followup.facts(item, ["expiry", "grade", "price"], request["now"],
+                                _optional(_category_of_sku, None, item.get("sku")))
+        return {"reply": answer + " 더 확인하실 내용(중량·보관·원산지 등)을 말씀해 주시면 바로 답드리겠습니다.",
+                "state": "input_required"}
+    return None
+
+
+DETAIL_ASKS = ("checkout_grade", "weight", "fresh", "storage", "origin", "size", "pack")
+
+
+def _offer_details(text, offer, now):
+    """Answers to the product questions an offer line does not cover (weight, fresh or dried, storage, origin, size,
+    pack, the grade on the checkout), asked together with the first request (12/2: 석주영 asked 중량 and 생/건 in the
+    first message, 강원영 asked 보관; both got only the price line)."""
+    from . import followup
+    if not isinstance(offer, dict) or not offer.get("name"):
+        return ""
+    asks = [a for a in followup.classify(text)["asks"] if a in DETAIL_ASKS]
+    if not asks:
+        return ""
+    item = dict(offer, checkout=False, text=text)
+    lines = followup.facts(item, asks, now, _optional(_category_of_sku, None, offer.get("sku")))
+    return lines.split("기준으로 답드립니다. ", 1)[-1]
+
+
 def _optional(feature, default, *args, **kwargs):
     """Run an optional refinement (personal price, extra lines, wording); on any error log it and use the default,
     so a fault in one feature never changes or stops the sale itself."""
@@ -694,12 +779,34 @@ def _shadow(request, result, complete):
     understanding.log_shadow(text, presented, missing, reading, (request.get("args") or {}).get("claimed_from"))
 
 
+def _held_item_fallback(request, result):
+    """Never leave a customer of an ongoing conversation to the slow model: if the usual path deferred and this
+    conversation holds an item, answer with that item's facts and ask what they need (12/2: bare statements such as
+    "대체품은 필요 없습니다" or "확인되기 전에는 구매하지 않을게요" were handed to the model)."""
+    from . import followup
+    if not (isinstance(result, dict) and result.get("defer")):
+        return result
+    args = request.get("args") or {}
+    history, session = args.get("history"), args.get("task_id")
+    units = (request.get("inventory") or {}).get("units")
+    if not isinstance(history, list) or not history or not isinstance(session, str) or not isinstance(units, list):
+        return result
+    item = followup.held(prepare_store(), session, history, units, _claims)
+    if not item or type(item.get("price")) is not int:
+        return result
+    answer = followup.facts(item, ["expiry", "grade", "price"], request["now"],
+                            _optional(_category_of_sku, None, item.get("sku")))
+    tail = (" 드린 결제서는 그대로 유효합니다." if item.get("checkout") else " 사시겠다고 하시면 바로 결제서를 드립니다.")
+    return {"reply": "말씀 감사합니다. " + answer + tail + " 다른 상품이나 더 궁금하신 점은 말씀해 주세요.",
+            "state": "input_required"}
+
+
 def _local_stock_a2a_safe(request, sign):
     """The A2A sale path with a safety net: if anything in it raises, the error is logged (logs/a2a-errors.jsonl,
     raised as a stall in the mini app) and the message is answered again with the live signals off, i.e. the plain
     list-price path, so a fault in a newer feature never costs the sale. Only a second failure reaches the model."""
     try:
-        return _local_stock_a2a_entry(request, sign)
+        return _optional(_held_item_fallback, None, request, _local_stock_a2a_entry(request, sign)) or {"defer": True}
     except Exception as error:                      # noqa: BLE001 - logged, then the plain path answers
         _log_a2a_error(request, error)
         previous = os.environ.get("SHOP_LIVE_SIGNALS")
@@ -797,6 +904,10 @@ def _local_stock_a2a(request, sign):
         fresh = reissue_session_checkout(request, session, sign)
         if fresh:
             return fresh
+    if isinstance(text, str) and isinstance(units, list):
+        handled = _optional(_follow_up, None, request, units, session, history, text, sign)
+        if handled:
+            return handled
     if isinstance(text, str) and REISSUE.search(text) and not PAID_WORDS.search(text) and not same_terms(text, session):
         held = held_price(session)
         if held:
@@ -874,19 +985,20 @@ def _local_stock_a2a(request, sign):
                              "다시 찾아 주시면 가장 먼저 안내드리겠습니다. "
                              + stock_summary(packet, units, request["now"], text), "state": "input_required"}
         else:
-            restated = restate_session_checkout(request, units, session, hold=wants_no_checkout(text))
+            restated = (None if request.get("fresh") else
+                        restate_session_checkout(request, units, session, hold=wants_no_checkout(text)))
             if restated:
                 return restated
             listing = category_listing(packet, text, units, request["now"])
             if listing:
                 return listing
-            named = [alias for alias in lexicon.terms_in(text, extra=PRODUCT_ALIASES) if alias in lexicon.PROMISABLE
-                     or alias in PRODUCT_ALIASES]
+            named = [alias for alias in lexicon.terms_in(text, extra=PRODUCT_ALIASES)
+                     if (alias in lexicon.PROMISABLE or alias in PRODUCT_ALIASES) and alias not in excluded_terms(text)]
             structured = isinstance(data, dict) and isinstance(data.get("sku"), str)   # keeps its own budget path
-            if named and not structured and not any(word in text for word in EXCLUSION) and not promise_allowed():
+            if named and not structured and not any(word in text for word in SUPPORT_WORDS) and not promise_allowed():
                 return {"reply": f"말씀하신 {'·'.join(named[:3])}{topic(named[:3][-1])} 지금 재고가 없습니다. "
                                  + stock_summary(packet, units, request["now"], text), "state": "input_required"}
-            if named and not structured and not any(word in text for word in EXCLUSION):
+            if named and not structured and not any(word in text for word in SUPPORT_WORDS):
                 # the promise is recorded, not only said: restock buys it and the customer hears first (12/2)
                 for word in named[:3]:
                     target = _catalog_sku_for(word)
@@ -903,7 +1015,7 @@ def _local_stock_a2a(request, sign):
         live.record_decision({"ts": request["now"], "kind": "mismatch_blocked", "session": session, "customer": customer,
                               "sku": sku, "asked": mismatch, "policy_version": live.policy_version()})
         promise = ""
-        if promise_allowed() and not any(word in match_text for word in EXCLUSION):
+        if promise_allowed() and not any(word in match_text for word in SUPPORT_WORDS):
             promise = " 다음 도매 창에서 들여놓고, 다시 찾아 주시면 먼저 안내드리겠습니다."
             for word in mismatch[:3]:
                 target = _catalog_sku_for(word)
@@ -919,6 +1031,14 @@ def _local_stock_a2a(request, sign):
         ) and save_unfilled_purchase(packet, data):
             return {"reply": "요청하신 상품의 조건을 기록했습니다. 현재 판매 가능한 재고와 가격은 확인되지 않았습니다.",
                     "state": "input_required"}
+        unknown = ([t for t in lexicon.goods(list(dict.fromkeys([*lexicon.terms_in(text or ""),
+                                                                 *lexicon.asked_items(text or "")]))) if t not in DISHES]
+                   if isinstance(text, str) else [])
+        if unknown and isinstance(units, list) and not any(
+                lexicon.names_product(row.get("name") or "", t) for t in unknown for row in units if isinstance(row, dict)):
+            # 12/2: "업무용 노트북 있나요?" was asked for a SKU twice; say plainly that we do not have it
+            return {"reply": f"말씀하신 {'·'.join(unknown[:3])}{topic(unknown[:3][-1])} 지금 저희 가게에 재고가 없습니다. "
+                             + stock_summary(packet, units, request["now"], text), "state": "input_required"}
         if wants_checkout and isinstance(history, list):
             return {"reply": "결제서를 드리려면 구매하실 상품명이나 SKU, 원하시는 등급과 동의하신 가격을 알려 주세요.",
                     "state": "input_required"}
@@ -991,8 +1111,9 @@ def _local_stock_a2a(request, sign):
                               "referred": referred, "reviewed": bool(reviewed), "policy_version": live.policy_version()})
     if hold:
         # "결제서는 아직 발급하지 말아 주세요": give the facts and wait for the word to buy.
-        result = dict(proposal, reply=offer_facts(offer) + " 말씀하신 대로 결제서는 아직 드리지 않았습니다. "
-                      "사시겠다고 하시면 이 대화에서 바로 드립니다.")
+        detail = _optional(_offer_details, "", text, offer, request["now"])
+        result = dict(proposal, reply=offer_facts(offer) + (" " + detail if detail else "")
+                      + " 말씀하신 대로 결제서는 아직 드리지 않았습니다. 사시겠다고 하시면 이 대화에서 바로 드립니다.")
         return dict(result, reply=note + result["reply"]) if note else result
     one_shot = _quote_with_checkout(packet, request, offer, sign)
     result = one_shot or proposal
@@ -1011,6 +1132,9 @@ def _local_stock_a2a(request, sign):
     if note and isinstance(result.get("reply"), str):
         result = dict(result, reply=note + result["reply"])
     if isinstance(result.get("reply"), str) and isinstance(units, list) and isinstance(match_text, str):
+        detail = _optional(_offer_details, "", text, offer, request["now"])
+        if detail:
+            result = dict(result, reply=result["reply"] + " " + detail)
         extra = _optional(companion_note, "", packet, match_text, units, sku, request["now"], customer,
                           said=result["reply"], needs=_optional(lambda: live.customer(customer).get("needs"), ()) or ())
         if extra:
@@ -1110,15 +1234,18 @@ def companion_note(packet, text, units, chosen, now, customer, said="", needs=()
     """The other products the same message asked for: price what we hold, promise what we do not (and record the
     promise, so restock buys it and the customer hears first). 12/2: 김동규 asked for 상추·취나물·계란 and heard only
     about 취나물."""
-    if any(word in text for word in EXCLUSION):
+    if any(word in text for word in SUPPORT_WORDS):
         return ""
     held = [sku for sku in stocked_matches(text, units) if sku != chosen and sku not in said]
     lines = price_lines(packet, units, held, now, limit=3)
     names = [row.get("name") or "" for row in units if isinstance(row, dict)]
     # every product word asked about gets an answer (12/2 22:38: "김밥이나 떡볶이는?" got none); only some can be
     # promised for the next window
-    asked = lexicon.terms_in(text, extra=(*PRODUCT_ALIASES, *ASK_WORDS))
+    asked = lexicon.goods(list(dict.fromkeys([*lexicon.terms_in(text, extra=(*PRODUCT_ALIASES, *ASK_WORDS)),
+                                              *lexicon.asked_items(text)])))
+    asked = [a for a in asked if not any(a != b and a in b for b in asked)]       # "셔틀콕" over "배드민턴 셔틀콕"
     missing = [alias for alias in asked if alias not in DISHES and alias not in said
+               and alias not in excluded_terms(text)
                and not any(lexicon.names_product(name, alias) for name in names)]
     promised = [alias for alias in missing if alias in lexicon.PROMISABLE or alias in PRODUCT_ALIASES]
     parts = []
@@ -1180,11 +1307,19 @@ def offered_mismatch(text, units, sku):
     return asked
 
 
+def category_word_in(word, name):
+    """A category word with a trailing space is a whole word: "배 " is in "배 3입", not in "배추"; "감 " not in "식감"."""
+    if word.endswith(" "):
+        return re.search(r"(?<![가-힣])" + re.escape(word.strip()) + r"(?![가-힣])", name) is not None
+    return word in name
+
+
 def related_words(text):
     """The words of every category the text belongs to ("시금치" -> all 채소 words)."""
     text = text or ""
-    return {word.strip() for category, keys in CATEGORIES.items()
-            if category in text or any(key.strip() and key.strip() in text for key in keys) for word in keys if word.strip()}
+    return {word for category, keys in CATEGORIES.items()
+            if category in text or any(key.strip() and category_word_in(key, text) for key in keys) for word in keys
+            if word.strip()}
 
 
 def stock_summary(packet, units, now, text=""):
@@ -1195,7 +1330,10 @@ def stock_summary(packet, units, now, text=""):
             and isinstance(row.get("name"), str)]
     words = related_words(text)
     if words:
-        rows = [row for row in rows if any(word in row["name"] for word in words)]
+        rows = [row for row in rows if any(category_word_in(word, row["name"]) for word in words)]
+    elif text:
+        # asked for something we have nothing like (셔틀콕, 노트북): no unrelated list, customers dislike the push
+        return "다른 상품이 필요하시면 상품명을 알려 주세요."
     demand = live.sku_demand()
     pace = lambda sku: (demand.get(sku) or {}).get("sales_h") or 0
     skus = sorted(dict.fromkeys(row["sku"] for row in rows), key=lambda sku: -pace(sku))
@@ -1211,14 +1349,14 @@ def stock_summary(packet, units, now, text=""):
 def category_listing(packet, text, units, now):
     """'신선한 채소 있나요?': list what we hold in that category with prices instead of asking for a SKU."""
     words = [word for category, keys in CATEGORIES.items() if category in text for word in keys]
-    if not words or any(word in text for word in EXCLUSION):
+    if not words or any(word in text for word in SUPPORT_WORDS):
         return None
     skus = list(dict.fromkeys(row["sku"] for row in units if isinstance(row, dict) and isinstance(row.get("name"), str)
-                              and isinstance(row.get("sku"), str) and any(word.strip() in row["name"] for word in words)))
+                              and isinstance(row.get("sku"), str) and any(category_word_in(word, row["name"]) for word in words)))
     lines = price_lines(packet, units, skus, now)
     if not lines:
         promise = " 다음 도매 창에서 들여놓겠습니다." if promise_allowed() else ""
-        named = [t for t in lexicon.terms_in(text, extra=PRODUCT_ALIASES) if t not in DISHES]
+        named = [t for t in lexicon.goods(lexicon.terms_in(text, extra=PRODUCT_ALIASES)) if t not in DISHES]
         lead = (f"말씀하신 {'·'.join(named[:3])}{topic(named[:3][-1])} 지금 재고가 없습니다." if named
                 else "찾으시는 종류는 지금 재고가 없습니다.")
         return {"reply": lead + promise + " " + stock_summary(packet, units, now, text), "state": "input_required"}
@@ -1284,14 +1422,29 @@ def forms_for(text, alias):
     return out
 
 
+SUPPORT_WORDS = ("환불", "파손", "반품")
+NOT_THIS = re.compile(r"([가-힣A-Za-z0-9]{1,12})\s*(?:은|는|이|가)?\s*(?:말고|빼고|제외)")
+
+
+def excluded_terms(text):
+    """Product words the customer set aside ("24개 대용량 말고", "계란 말고 두부"): only those, not the whole message."""
+    out = set()
+    for match in NOT_THIS.finditer(text or ""):
+        out.update(lexicon.terms_in(match.group(1)))
+    return out
+
+
 def stocked_matches(text, units):
     """Every distinct in-stock SKU the text names by product word, in the order the customer named them."""
-    if any(word in text for word in EXCLUSION):
+    if any(word in text for word in SUPPORT_WORDS):
         return []
+    excluded = excluded_terms(text)
     brands = [brand for brand in PRODUCT_BRANDS if brand in text]
     found = []
     # the shop's product lexicon (shop/lexicon.py): customer words from 5,629 SKUs and the village's own posts
     for alias in lexicon.terms_in(text, extra=PRODUCT_ALIASES):
+        if alias in excluded:
+            continue
         forms = forms_for(text, alias)
         rows = [row for row in units if isinstance(row, dict) and isinstance(row.get("sku"), str)
                 and isinstance(row.get("name"), str) and lexicon.names_product(row["name"], alias)
@@ -1309,9 +1462,9 @@ def loose_stock_sku(text, units):
 
     Only product words both in the text and in a stocked name count. Several stocked SKUs for the same word go to
     the one expiring first, so the shelf turns over."""
-    if any(word in text for word in EXCLUSION):
+    if any(word in text for word in SUPPORT_WORDS):
         return None
-    words = lexicon.terms_in(text, extra=PRODUCT_ALIASES)
+    words = [w for w in lexicon.terms_in(text, extra=PRODUCT_ALIASES) if w not in excluded_terms(text)]
     if not words:
         return None
     brands = [brand for brand in PRODUCT_BRANDS if brand in text]
@@ -1353,7 +1506,10 @@ def _reuse_session_checkout(shop, inventory, session, sku):
 
 SIGNATURE_FAILURE = re.compile(r"서명.{0,16}(?:맞지\s*않|아니|틀리|거절|거부|오류|실패|확인\s*(?:안|불가))|not signed|signature",
                                re.IGNORECASE)
-NO_CHECKOUT = re.compile(r"결제서.{0,8}(?:발급|보내|만들|주).{0,6}(?:하지\s*말|말고|마세요|말아|않아도)|결제서는\s*(?:아직\s*)?(?:보류|필요\s*없)"
+NO_CHECKOUT = re.compile(r"결제서.{0,8}(?:발급|보내|만들|주|내|발행|드리).{0,6}(?:하지\s*말|말고|마세요|말아|않아도|마시오|마십시오)"
+                         r"|결제서는\s*(?:아직\s*)?(?:보류|필요\s*없)|결제서(?:나|는)?[^.?!]{0,12}(?:하지\s*않겠|안\s*받겠)"
+                         r"|(?:발급|발행)\s*(?:은|는)?\s*하지\s*말|(?:발급|발행)(?:은|는)?\s*(?:마시오|마세요|말아)"
+                         r"|확인하고\s*(?:살지|구매할지)\s*결정|정한\s*게\s*아니|구매\s*결정은\s*안"
                          r"|확인\s*(?:전에는|하기\s*전엔?)\s*결제서|결제서\s*없이")
 REISSUE = re.compile(r"(?:다시|재)\s*발급|다시\s*보내|새로\s*발급")
 PAID_WORDS = re.compile(r"송금|입금|이미\s*(?:결제|냈|보냈)|거래\s*해시|tx")
