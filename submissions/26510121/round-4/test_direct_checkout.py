@@ -422,6 +422,29 @@ class DirectCheckoutTests(unittest.TestCase):
         no_c = ask("noc", f"{self.sku} C등급은 말고 B등급 이상으로 주세요.")
         self.assertEqual(no_c["data"], {"checkout_jwt": "jwt"})       # stock is B: kept
 
+    def test_promised_item_is_offered_first_when_that_customer_returns(self):
+        options = {"chain": {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420},
+                   "shop": "fixture", "shop_url": "https://example.invalid"}
+        sign = Mock(return_value="jwt")
+        empty = local_stock_a2a(dict(options, inventory={"round": 4, "units": []}, observed_at=100, now=100,
+                                     args={"task_id": "t1", "history": [], "claimed_from": "단골후보-0001",
+                                           "text": f"{self.sku} 있나요? 결제서 주세요."}), sign)
+        self.assertIn("가장 먼저 안내", empty["reply"])
+        back = local_stock_a2a(dict(options, inventory=self.stock, observed_at=500, now=500,
+                                    args={"task_id": "t2", "history": [], "claimed_from": "단골후보-0001",
+                                          "text": "안녕하세요, 오늘 뭐 있나요?"}), sign)
+        self.assertIn("지난번 찾으셨던 상품이 들어왔습니다", back["reply"])
+        self.assertEqual(back["data"], {"checkout_jwt": "jwt"})
+
+    def test_first_time_customer_sent_by_a_neighbour_gets_a_welcome_discount(self):
+        options = {"inventory": self.stock, "chain": {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420},
+                   "observed_at": 100, "now": 100, "shop": "fixture", "shop_url": "https://example.invalid"}
+        sign = Mock(return_value="jwt")
+        reply = local_stock_a2a(dict(options, args={"task_id": "ref", "history": [], "claimed_from": "새손님-0001",
+                                                    "text": f"이웃이 추천해서 왔어요. {self.sku} 있나요?"}), sign)
+        self.assertEqual(sign.call_args.args[0]["price"], PRICE - PRICE * 3 // 100)
+        self.assertIn("소개로 찾아 주셔서", reply["reply"])
+
     def test_customer_who_left_unhappy_gets_an_apology_and_five_percent_off(self):
         options = {"inventory": self.stock, "chain": {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420},
                    "observed_at": 100, "now": 100, "shop": "fixture", "shop_url": "https://example.invalid"}

@@ -745,7 +745,11 @@ def _local_stock_a2a(request, sign):
         receipt = store.settled_stock_receipt("4", session)
         if receipt:
             feedback = review_draft(store, epoch="4", receipt=receipt, now=request["now"], fulfilled=True)
-            return {"reply": feedback or "잘 받으셨다니 다행입니다. 감사합니다.", "state": "input_required"}
+            return {"reply": (feedback or "잘 받으셨다니 다행입니다. 감사합니다.")
+                     + " 마음에 드셨다면 이웃분들께도 seochanit을 알려 주세요. 다음에 다시 오시면 단골 할인 3%를 드립니다.",
+                    "state": "input_required"}
+    customer = args.get("claimed_from")
+    promised = promised_arrival(customer, units, request["now"]) if isinstance(units, list) else None
     prior = prior_shop_offer(history)
     wants_checkout = mentions_acceptance(text, data)
     if prior is None and wants_checkout and isinstance(history, list) and isinstance(units, list):
@@ -770,6 +774,8 @@ def _local_stock_a2a(request, sign):
     # "C등급은 말고" is a grade condition, not "a different product": take it out before product matching.
     match_text = NO_C.sub(" ", text) if isinstance(text, str) else text
     sku = requested_stock_sku(match_text, data, units) if isinstance(units, list) else None
+    if sku is None and promised and not stocked_matches(match_text or "", units):
+        sku = promised                                   # nothing else asked for: offer what we promised them
     note = ""
     if sku is None and isinstance(units, list) and isinstance(text, str):
         # Lost customers were told "tell me the SKU" again after they had named it: the product was sold out, or
@@ -789,7 +795,9 @@ def _local_stock_a2a(request, sign):
         elif missing:
             record_unfilled_request(prepare_store(), epoch="4", session=session, sku=missing, units=1,
                                     total_budget=UNKNOWN_BUDGET, need_by=request["now"] + 3 * 3600, now=request["now"])
-            return {"reply": f"말씀하신 상품({missing})은 방금 모두 팔렸습니다. 다음 도매 창에서 우선 들여놓겠습니다. "
+            remember_promise(customer, missing, request["now"])
+            return {"reply": f"말씀하신 상품({missing})은 방금 모두 팔렸습니다. 다음 도매 창에서 우선 들여놓고, "
+                             "다시 찾아 주시면 가장 먼저 안내드리겠습니다. "
                              + stock_summary(packet, units, request["now"]), "state": "input_required"}
         else:
             restated = restate_session_checkout(request, units, session, hold=wants_no_checkout(text))
@@ -836,17 +844,20 @@ def _local_stock_a2a(request, sign):
     reused = _reuse_session_checkout(request["shop"], inventory, session, sku)
     if reused:
         return reused
-    loyal = regular_customer(args.get("claimed_from"))
-    goodwill = live.unhappy(args.get("claimed_from"))      # their last feeling about us in the village was bad
+    loyal = regular_customer(customer)
+    goodwill = live.unhappy(customer)                      # their last feeling about us in the village was bad
+    # A first-time customer sent by a neighbour or a forum post gets the same 3% as a regular: word of mouth pays.
+    referred = not loyal and isinstance(text, str) and bool(REFERRAL.search(text))
     proposal = local_direct_offer(dict(packet, sku=sku, grade=grade, budget=budget, forum_thread=forum_thread,
-                                       loyal=loyal and not goodwill, goodwill=goodwill,
+                                       loyal=(loyal or referred) and not goodwill, goodwill=goodwill,
                                        min_expires_at=conditions.get("min_expires_at"),
                                        grades=conditions.get("grades")))
     if not proposal.get("data") and conditions:
         record_unfilled_request(prepare_store(), epoch="4", session=session, sku=sku, units=1,
                                 total_budget=UNKNOWN_BUDGET, need_by=request["now"] + 3 * 3600, now=request["now"])
+        remember_promise(customer, sku, request["now"])
         return {"reply": f"말씀하신 조건({conditions['label']})에 맞는 재고가 지금 없습니다. 조건을 지키지 못하는 상품은 "
-                         "권하지 않겠습니다. 다음 도매 창에서 맞는 상품을 찾아 들여놓겠습니다. "
+                         "권하지 않겠습니다. 다음 도매 창에서 맞는 상품을 찾아 들여놓고, 다시 찾아 주시면 가장 먼저 안내드리겠습니다. "
                          + stock_summary(packet, units, request["now"]), "state": "input_required"}
     offer = proposal.get("data")
     if not offer and (grade is not None or budget is not None):
@@ -868,6 +879,12 @@ def _local_stock_a2a(request, sign):
         return dict(result, reply=note + result["reply"]) if note else result
     one_shot = _quote_with_checkout(packet, request, offer, sign)
     result = one_shot or proposal
+    if referred and isinstance(result.get("reply"), str):
+        result = dict(result, reply=result["reply"].replace("다시 찾아 주셔서 단골 할인 3%를 적용했습니다.",
+                                                            "소개로 찾아 주셔서 첫 구매 3% 할인을 적용했습니다."))
+    if promised == sku and isinstance(result.get("reply"), str):
+        note = "지난번 찾으셨던 상품이 들어왔습니다. " + note
+        forget_promise(customer)
     if note and isinstance(result.get("reply"), str):
         result = dict(result, reply=note + result["reply"])
     return result
@@ -1153,6 +1170,40 @@ def reissue_session_checkout(request, session, sign):
                       f"새로 서명한 결제서를 첨부했습니다. buy에는 결제서를 직접 옮겨 적지 말고 {step}만 넣어 주세요. "
                       "긴 결제서를 옮겨 적으면 글자가 바뀌어 서명 확인에 실패합니다."),
             "data": {"checkout_jwt": fresh}, "state": "input_required"}
+
+
+REFERRAL = re.compile(r"이웃.{0,12}(?:추천|소개|말|들었|샀다)|소개(?:로|받)|추천(?:받|해\s*줘서|으로)|포럼에서\s*(?:보고|봤)|입소문")
+PROMISE_DAYS = 2
+
+
+def remember_promise(customer, sku, now):
+    """We told this customer we would stock this SKU; keep it so their next visit hears first when it arrives."""
+    if not isinstance(customer, str) or not customer or not isinstance(sku, str):
+        return
+    try:
+        prepare_store().observe("4", f"promise:{customer}", f"{sku}:{now}", now, now, {"sku": sku, "at": now})
+    except (Conflict, OSError, ValueError, sqlite3.OperationalError):
+        pass
+
+
+def forget_promise(customer):
+    try:
+        with prepare_store().connection(write=True) as db:
+            db.execute("DELETE FROM observation WHERE epoch='4' AND source=?", (f"promise:{customer}",))
+    except (OSError, sqlite3.OperationalError):
+        pass
+
+
+def promised_arrival(customer, units, now):
+    """The SKU we promised this customer, if it is on our shelf now."""
+    if not isinstance(customer, str) or not customer:
+        return None
+    try:
+        rows = prepare_store().memory("4", f"promise:{customer}", now, PROMISE_DAYS * 86400, limit=5)
+    except (OSError, sqlite3.OperationalError):
+        return None
+    held = {row.get("sku") for row in units if isinstance(row, dict)}
+    return next((row["body"]["sku"] for row in rows if row["body"].get("sku") in held), None)
 
 
 def regular_customer(name):
