@@ -1020,7 +1020,7 @@ def reviewers(data, now):
 
 
 APP = "http://127.0.0.1:8800"
-CARD_NUDGE_GAP = 30 * 60
+CARD_NUDGE_GAP = 15 * 60
 
 
 def nudge_stale_card(state, data, now):
@@ -1031,10 +1031,13 @@ def nudge_stale_card(state, data, now):
     held = {row["sku"] for row in data.get("stock") or []}
     named = set(re.findall(r"\bG[0-9a-f]{8}\b", text))
     gone = sorted(named - held)
+    missing = sorted(held - named)             # arrivals the card does not show yet
     data["card_stale"] = gone
-    if not gone or now - state.get("card_nudged", 0) < CARD_NUDGE_GAP:
+    if not (gone or len(missing) >= 3) or now - state.get("card_nudged", 0) < CARD_NUDGE_GAP:
         return
-    body = json.dumps({"user": "operator", "text": (f"운영자 요청: 공개 카드에 지금 재고에 없는 상품({', '.join(gone[:4])})이 올라 있습니다. "
+    reason = (f"지금 재고에 없는 상품({', '.join(gone[:4])})이 올라 있습니다" if gone
+              else f"새로 들어온 상품 {len(missing)}종이 빠져 있습니다")
+    body = json.dumps({"user": "operator", "text": (f"운영자 요청: 공개 카드에 {reason}. "
                                                      "update_public_card를 한 번 실행해 현재 재고와 가격으로 카드를 갱신하세요.")},
                       ensure_ascii=False).encode("utf-8")
     try:

@@ -143,10 +143,13 @@ def forum_reply_prompt(reply, shop):
         terms = f", grade={reply.grade}" if reply.grade else ""
         if reply.budget is not None:
             terms += f", budget={reply.budget}"
-        action = (f"wholesale_ops op=public_offer, sku={reply.sku}, thread={reply.thread}{terms}를 먼저 호출하세요. "
-                  "action=quote_available일 때 반환된 상품명·규격·SKU·등급·가격·식품 소비기한을 사용하세요. "
-                  f"첫 160자 안에 {shop}·상품·등급·확인된 가격과 ‘#{reply.thread} {reply.sku}’로 직접 문의하는 방법을 넣으세요. "
-                  "재고와 가격은 조회 시점 기준임을 짧게 밝히고, 판매 가능 조건을 확인하지 못했으면 게시하지 마세요.")
+        # A fixed template: the model fills four values from public_offer instead of composing, so the reply goes
+        # out in one step while the customer is still in town.
+        action = (f"[긴급] wholesale_ops op=public_offer, sku={reply.sku}, thread={reply.thread}{terms}를 호출하고, "
+                  "action=quote_available이면 다음 문장의 {상품명}{등급}{가격}만 결과 값으로 채워 그대로 올리세요: "
+                  f"'{shop} {{상품명}} {reply.sku} {{등급}}등급 {{가격}} credits(조회 시점). "
+                  f"‘#{reply.thread} {reply.sku}’로 문의하시면 첫 답에 결제서를 드립니다.' "
+                  "quote_available이 아니면 게시하지 마세요.")
     elif reply.kind == "support":
         action = (f"불편을 알린 점에 답하고 {shop}에 같은 거래를 확인할 직접 메시지를 안내하세요. "
                   "주문 정보와 지급 정보는 공개하지 않으며, 할인·재구매 권유 및 미확인 환불 약속을 넣지 마세요.")
