@@ -1,0 +1,119 @@
+import os
+os.environ.setdefault("SHOP_LIVE_SIGNALS", "0")  # the live signals file must not change expected results
+import json
+from pathlib import Path
+import sqlite3
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+import dashboard_watch
+from promotion_watch import choose_publication, market_movers
+from shop.forum_outreach import forum_reply_prompt, select_forum_reply
+from shop.presence import village_first
+
+SKU, MOVER = "G08f8a849", "G0aaaaaaa"
+CATALOG = [{"sku": SKU, "name": "청산 햅쌀 5kg"}, {"sku": MOVER, "name": "친환경 두부 300g"}]
+OWN = {"name": "seochanit", "stock": {SKU: 1}}
+
+
+def post(ident, text, *, author="customer", ts=990):
+    return {"id": ident, "text": text, "author": author, "role": "buyer", "round": 4, "ts": ts, "thread": None}
+
+
+def settle(sku, ts):
+    return {"round": 4, "kind": "settle", "ts": ts, "data": {"sku": sku, "shop": "peer"}}
+
+
+class PreorderReplyTests(unittest.TestCase):
+    def test_request_for_a_fast_mover_we_lack_gets_a_next_window_promise(self):
+        buyer = post(21, "두부 300g 구해요", author="민지")
+        self.assertIsNone(select_forum_reply([buyer], [], CATALOG, OWN["stock"], shop="seochanit", now=1000))
+        reply = select_forum_reply([buyer], [], CATALOG, OWN["stock"], shop="seochanit", now=1000, movers={MOVER})
+        self.assertEqual((reply.kind, reply.sku, reply.thread, reply.author), ("preorder", MOVER, 21, "민지"))
+        prompt = forum_reply_prompt(reply, "seochanit")
+        self.assertIn("다음 도매 입고", prompt)
+        self.assertIn(f"#21 {MOVER}", prompt)
+        self.assertNotIn(buyer["text"], prompt)
+
+    def test_stock_on_hand_still_wins_over_a_promise(self):
+        posts = [post(21, "두부 300g 구해요", ts=995), post(22, "쌀 5kg 구해요", ts=990)]
+        reply = select_forum_reply(posts, [], CATALOG, OWN["stock"], shop="seochanit", now=1000, movers={MOVER})
+        self.assertEqual((reply.kind, reply.sku), ("offer", SKU))
+
+    def test_movers_need_four_market_sales_in_three_hours_and_no_stock(self):
+        now = 20_000
+        ledger = [settle(MOVER, now - 60 * i) for i in range(4)] + [settle(SKU, now - 60 * i) for i in range(5)]
+        ledger += [settle("G0bbbbbbb", now - 60 * i) for i in range(3)]
+        ledger += [settle("G0ccccccc", now - 4 * 3600) for _ in range(6)]
+        with patch("shop.live.cover_days", return_value=0.8):
+            self.assertEqual(market_movers(ledger, OWN, now), {MOVER})
+        with patch("shop.live.cover_days", return_value=1.6):    # restock would refuse a new SKU: promise nothing
+            self.assertEqual(market_movers(ledger, OWN, now), set())
+
+    def test_choosing_a_promise_records_it_for_restock(self):
+        buyer = post(21, "두부 300g 구해요", author="민지")
+        with patch("shop.live.remember_preorder") as remember:
+            kind, _ = choose_publication(CATALOG, [buyer], [], OWN, 1000, None, None, (), movers={MOVER})
+        self.assertEqual(kind, "reply:21")
+        remember.assert_called_once_with(MOVER, 1000)
+
+
+class Item:
+    def __init__(self, sku, name):
+        self.sku, self.name = sku, name
+
+
+class VillageCardTests(unittest.TestCase):
+    def test_top_village_needs_lead_the_card(self):
+        items = [Item("A1", "청산 햅쌀 5kg"), Item("B2", "푸른 샴푸 500ml"), Item("C3", "시금치 한단")]
+        needs = {"생활용품": {"weight": 0.17, "words": ["샴푸", "치약"]},
+                 "채소": {"weight": 0.10, "words": ["시금치", "알 "]},
+                 "쌀": {"weight": 0.03, "words": ["쌀"]}}
+        self.assertEqual(village_first(items, needs), ("B2", "C3"))
+        self.assertEqual(village_first(items, {}), ())
+
+
+class RollbackTests(unittest.TestCase):
+    def test_an_approved_price_cut_judged_worse_reverts_to_the_earlier_value(self):
+        policy = {"values": {"list_target_bps": 7000, "stock_soft_cap": 24}, "approved": [], "auto_at": {},
+                  "history": [{"at": 10, "source": "자동", "title": "재고 줄이기", "values": {"stock_soft_cap": 24}},
+                              {"at": 20, "source": "승인", "title": "정가 대비 39%", "values": {"list_target_bps": 7000}}]}
+        strategy = {}
+        results = [{"title": "[승인] 정가 대비 39%: {'list_target_bps': 7000}", "verdict": "worse", "objective_delta": -0.3}]
+        self.assertTrue(dashboard_watch.rollback_worse(policy, results, 100, strategy))
+        self.assertEqual(policy["values"]["list_target_bps"], 7200)            # nothing earlier: the default
+        self.assertEqual(policy["history"][-1]["source"], "되돌림")
+        self.assertFalse(dashboard_watch.rollback_worse(policy, results, 200, strategy))   # once only
+
+    def test_flat_or_manual_changes_stay(self):
+        policy = {"values": {"list_target_bps": 7000}, "history": [], "approved": [], "auto_at": {}}
+        results = [{"title": "[승인] x", "verdict": "flat", "objective_delta": 0},
+                   {"title": "[되돌림] y", "verdict": "worse", "objective_delta": -1}]
+        self.assertFalse(dashboard_watch.rollback_worse(policy, results, 100, {}))
+
+
+class CoverTests(unittest.TestCase):
+    def test_units_older_than_48_hours_do_not_count_as_cover(self):
+        with TemporaryDirectory() as folder:
+            db = sqlite3.connect(Path(folder) / "m.sqlite")
+            db.execute("create table events (seq integer primary key, ts real, round int, kind text, data text)")
+            db.execute("create table shop_urls (url text unique, name text)")
+            now = 300_000
+            rows = [(now - 50 * 3600, "supply", {"shop": "seochanit", "qty": 2, "total": 20000, "units": ["old1", "old2"]}),
+                    (now - 3600, "supply", {"shop": "seochanit", "qty": 1, "total": 6000, "units": ["new1"]}),
+                    (now - 1800, "supply", {"shop": "peer", "qty": 1, "total": 9999, "units": ["p1"]}),
+                    (now - 600, "settle", {"shop": "seochanit", "unit": "old2", "amount": 11000})]
+            db.executemany("insert into events (ts, round, kind, data) values (?, 4, ?, ?)",
+                           [(ts, kind, json.dumps(d)) for ts, kind, d in rows])
+            db.commit()
+            data = {"me": {"stock_cost": 16000}, "_own_settles": [{"ts": now - 600, "amount": 11000}]}
+            with patch.object(dashboard_watch, "store", return_value=db):
+                self.assertEqual(set(dashboard_watch.own_units(now)), {"old1", "new1"})
+                net = 11000 - 110 - 210
+                self.assertEqual(dashboard_watch.cover_days(data, now), round(6000 / net, 2))
+            db.close()
+
+
+if __name__ == "__main__":
+    unittest.main()

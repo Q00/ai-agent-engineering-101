@@ -112,7 +112,28 @@ def _labels(items):
     return [f'{" ".join(row.name.split())[:100]} ({row.sku})' for row in items]
 
 
-def card_description(items, now, *, active_prices=(), demand_skus=None):
+VILLAGE_TOP = 3
+VILLAGE_MIN_WEIGHT = 0.08
+
+
+def village_first(items, needs=None):
+    """SKUs we hold whose names match what the village is thinking of buying most right now (the dashboard's needs
+    signal, heaviest category first), so the card's first line answers the commonest current want."""
+    if needs is None:
+        from . import live
+        needs = live.needs()
+    ranked = sorted(((row.get("weight") or 0, row.get("words") or ()) for row in needs.values() if isinstance(row, dict)),
+                    key=lambda pair: -pair[0])
+    out = []
+    for weight, words in ranked[:VILLAGE_TOP]:
+        if weight < VILLAGE_MIN_WEIGHT:
+            break
+        words = [w.strip() for w in words if isinstance(w, str) and len(w.strip()) >= 2]
+        out.extend(item.sku for item in items if any(w in item.name for w in words))
+    return tuple(dict.fromkeys(out))
+
+
+def card_description(items, now, *, active_prices=(), demand_skus=None, needs=None):
     items = tuple(items)
     active_prices = tuple(offer for offer in active_prices if type(offer["price"]) is int and offer["price"] > 0
                           and offer["grade"] in ("A", "B", "C") and now < offer["valid_until"] < 4_102_444_800)
@@ -125,7 +146,7 @@ def card_description(items, now, *, active_prices=(), demand_skus=None):
                     demand_skus = (*rows[0]["body"].get("skus", ()), *demand_skus)
             except (OSError, sqlite3.OperationalError):
                 pass
-    priority = dict.fromkeys([*(offer["sku"] for offer in active_prices), *demand_skus])
+    priority = dict.fromkeys([*village_first(items, needs), *(offer["sku"] for offer in active_prices), *demand_skus])
     order = {sku: index for index, sku in enumerate(priority)}
     valid = current_items(items, now, priority_skus=priority, limit=max(6, len(priority)))
     items = tuple(sorted(valid, key=lambda item: order.get(item.sku, len(order)))[:6])
