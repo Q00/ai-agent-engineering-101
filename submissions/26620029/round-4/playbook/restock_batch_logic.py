@@ -53,6 +53,7 @@ def run(args, kit):
     cands = [c for c in cands if (c.get("shelf_hours") or 999) > 48 or c["sku"] in fresh or c in prem]
     keep = {} if args.get("candidates") else cj.get("keep", {})
     if args.get("keep"): keep = args["keep"]
+    own = {k: int(v) for k, v in keep.items()}   # the kept kinds the person and I chose (the market top list is added to keep later)
     first = [c for c in base if c["sku"] in keep]                            # the best sellers are topped up first
     cands = first + [c for c in cands if c["sku"] not in keep]
     core = {c["sku"] for c in base[:CORE]} | {c["sku"] for c in prem} | set(keep)
@@ -96,6 +97,10 @@ def run(args, kit):
         except Exception: pass
     first = [s for s in (cj.get("first") or []) if s in keep]   # the person's one-off tests go before the market list (11-26 16:55)
     if first: cands = [c for c in cands if c["sku"] in first] + [c for c in cands if c["sku"] not in first]
+    # 12-02 17:44: the 30 market best sellers went before our own kept kinds; 실큰두부 and 두유 (keep 3 and 2, sold out)
+    # were not reached in 5 windows. Our kept kinds of 2+ come first: sold-out ones, then the fastest sellers.
+    pri = sorted([c for c in cands if own.get(c["sku"], 0) >= 2], key=lambda c: (have.get(c["sku"], 0) > 0, -sold12.get(c["sku"], 0)))
+    cands = pri + [c for c in cands if own.get(c["sku"], 0) < 2]
     if over:   # only sold-out kinds we sold in the last 12 h, one each
         # 10:25: eggs (13 a day) sold out again between windows with one unit: a kind sold 4+ in 12 h keeps 2
         # 17:25: tofu (8+ in 12 h) was on someone's checkout whenever the next customer asked: 3 of those
@@ -119,7 +124,7 @@ def run(args, kit):
     out, t0, last, waited = [], time.monotonic(), 0.0, False
     for c in cands:
         if len([o for o in out if o["status"] == "bought"]) >= MAX_NEW or (room <= 0 and keep_room <= 0): break
-        r_here = keep_room if c["sku"] in keep else room
+        r_here = keep_room if c["sku"] in own else room   # market top-list kinds use the new-kind room (85)
         if r_here <= 0: continue
         if time.monotonic() - t0 > 150: out.append({"status": "budget", "why": "150 s used: rest next window"}); break
         sku = c["sku"]
