@@ -8,6 +8,7 @@ class R:
  def raise_for_status(self):assert self.status_code==200
 def test(run,kit):
  g=run.__globals__;assert run({},N(testing=True))['error']=='use_isolated_test'
+ assert '컴퓨터/비디오게임>컴퓨터/비디오게임>컴퓨터'.startswith(g['C']) and not '식품>과자'.startswith(g['C']) and '컴퓨터>' not in g['C']
  def scene(*,cost=400000,extra=130000,retail=808200,expected=558140,cap=6000000,existing=0,latest=None,balance=5000000,grade='A',open_=True,ttl=120,bad=False,pending=False,manual=False,review=False,multi=False,guard=None):
   t=[101.];w=dict(open=open_,opens_at=100,closes_at=280);units=[dict(sku='G00000000',cost=existing)] if existing else [];reads=[0];pays=[];quotes=[];confirm=[];pending_units={};f=io.StringIO()
   v=dict(required_grade='A',minimum_cash=1000000,fee_pct=1,fee_flat=210,wholesale_gap_seconds=10,quote_valid_seconds=120,review_buy_cost=500000,first_markdown_pct_of_retail=90);v.update(guard or {})
@@ -50,9 +51,9 @@ def test(run,kit):
  check('cash_floor',balance=1529999)
  r,_=check('cash_floor',latest={'balance':1529999});assert r['rechecked']
  f,p,_,_,_=scene(balance=1530000);assert result(f())['ok'] and p
- for x in (True,6000000.0,1999999,7000001):
+ for x in (True,6000000.0,1999999,10000001):
   _,q=check('supply_policy_guard',cap=x);assert not q
- for x in (2000000,7000000):
+ for x in (2000000,8000000,10000000):
   f,p,_,_,_=scene(cap=x);assert result(f())['ok'] and p
  _,q=check('supply_policy_guard',guard={'minimum_cash':999999});assert not q
  f,p,_,_,_=scene(cost=522349,review=True);r=result(f());assert r['ok'] and r['max_goods']==522349 and r['total']>r['max_goods'] and len(p)==1,r

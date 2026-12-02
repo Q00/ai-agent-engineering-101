@@ -3,7 +3,7 @@ from pathlib import Path
 import httpx
 BASE='https://market.ourolabs.ai/api/'
 LOG=Path('data/supply.jsonl'); JOURNAL=Path('data/journal.jsonl')
-C=('가구/침구>','생활가전>','음향/영상/카메라>','컴퓨터>','냉방/난방>')
+C=('가구/침구>','생활가전>','음향/영상/카메라>','컴퓨터/비디오게임>','냉방/난방>')
 SKU=re.compile(r'G[0-9a-f]{8}'); MANUAL_TRANSFER=1500000; BATCH=3500000; FIRST='G4e4eabdb'
 def fail(s,**k):return dict(ok=False,error=s,**k)
 def policy():return json.loads(Path('data/policy.json').read_text())
@@ -105,7 +105,7 @@ def main(a,k,c,f):
  if op=='resume':return confirm(last) if last.get('state')=='sent' else fail('no_saved_transfer')
  if op=='status':return dict(ok=True,restock=get('restock'),latest=last)
  p=policy();v=p['fixed'];adj=p['adjustable'];targets=adj.get('restock_targets',{});stock_cap=adj['stock_cost_cap']
- if (v['required_grade'],v['minimum_cash'],v['fee_pct'],v['fee_flat'],v['wholesale_gap_seconds'],v['quote_valid_seconds'],v['review_buy_cost'],v['first_markdown_pct_of_retail'])!=('A',1000000,1,210,10,120,500000,90) or type(stock_cap) is not int or not 2000000<=stock_cap<=7000000:return fail('supply_policy_guard')
+ if (v['required_grade'],v['minimum_cash'],v['fee_pct'],v['fee_flat'],v['wholesale_gap_seconds'],v['quote_valid_seconds'],v['review_buy_cost'],v['first_markdown_pct_of_retail'])!=('A',1000000,1,210,10,120,500000,90) or type(stock_cap) is not int or not 2000000<=stock_cap<=10000000:return fail('supply_policy_guard')
  if not isinstance(targets,dict) or any(not isinstance(s,str) or not SKU.fullmatch(s) or not isinstance(t,dict) or set(t)!={'target','expected_price'} or type(t['target']) is not int or not 1<=t['target']<=3 or type(t['expected_price']) is not int or t['expected_price']<=0 for s,t in targets.items()):return fail('invalid_targets')
  if op=='buy':
   sku=a.get('sku','');qty=a.get('qty',1)
