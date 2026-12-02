@@ -58,7 +58,7 @@ def top_unplanned(skus, plan, top=10, shallow=()):
     sk = plan.get("skipped") or {}
     return [{"sku": k, "name": str(skus[k].get("name") or k)[:14], "sold_6h": n, "why": str(sk.get(k) or "계획에 없음")[:60]}
             for n, k in best if n and k not in lines and "no_buy" not in str(sk.get(k)) and "not a focus SKU" not in str(sk.get(k)) and k not in shallow
-            and not any(w in str(sk.get(k)) for w in ("covers the target", "judgment:", "시험 총액"))]   # 18:33: the plan's own choice (shelf covers it, not selling, trial done), not a gap
+            and not any(w in str(sk.get(k)) for w in ("covers the target", "judgment:", "시험 총액", "단 없음 줄을 먼저 끊음"))]   # 18:33: the plan's own choice (shelf covers it, not selling, trial done), not a gap
 
 
 assert top_unplanned({"G1": {"kind": "food", "sold_6h": 106, "name": "새청무 쌀 5kg"}, "G2": {"kind": "food", "sold_6h": 50, "name": "계란"}},
