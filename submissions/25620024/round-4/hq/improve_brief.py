@@ -8,7 +8,7 @@ with the number that should move. An hour later this board measures that number 
   python3 improve_brief.py --dir <round-4>            print the board (JSON)
   python3 improve_brief.py --dir <round-4> --log '{"problem": "...", "change": "...", "metric": "<key>", "commit": "..."}'
 """
-import argparse, collections, json, statistics, time, urllib.request
+import argparse, collections, json, re, statistics, time, urllib.request
 from pathlib import Path
 
 FOCUS = {"Gab7c8b3d": "계란", "G02f9f99c": "김치", "G159be1f8": "취나물", "G0467ce40": "쌀"}
@@ -70,6 +70,36 @@ assert top_unplanned({"G5": {"kind": "food", "sold_6h": 24, "name": "김치"}, "
                      {"items": [], "skipped": {"G5": "focus: 2 A/B on the shelf covers the target 2", "G6": "focus: over this window's limit (1 + 2 x 2 > 3)"}})[0]["sku"] == "G6"
 
 
+# 13주차 2) (owner '6개 모두 수행'): goods customers asked for that the catalog lacked. A new catalog entry of the product itself
+# goes on the board; holders, cases and cleaners for it do not (12-01: no look-alike product). Board only: a trial (exact spec,
+# 2-3 units, about 10,000) is a decision for the loop, and not while stock at cost is over 100,000 (no new buy lines then).
+WATCH = {"세탁세제": re.compile(r"세탁\s*세제|(액체|가루|캡슐|드럼|일반)\s*세제"), "치약": re.compile(r"치약"), "칫솔": re.compile(r"칫솔")}
+WATCH_NOT = re.compile(r"꽂이|거치대|걸이|케이스|살균기|홀더|교정|세척\s*전용|디스펜서|짜개|주방\s*세제|식기")
+
+
+def watch_hits(names):
+    return [(k, n) for n in names for k, rx in WATCH.items() if rx.search(n) and not WATCH_NOT.search(n)]
+
+
+assert watch_hits(["티드클린 얼라인 교정장치 세척전용 버블치약 100ml", "레토 무타공 칫솔꽂이 칫솔거치대 5구 칫솔걸이 치약 면도기"]) == []
+assert watch_hits(["페리오 토탈7 치약 120g x 3개", "퍼실 드럼용 액체세제 2.7L", "참그린 주방세제 1L"]) == [("치약", "페리오 토탈7 치약 120g x 3개"), ("세탁세제", "퍼실 드럼용 액체세제 2.7L")]
+
+
+def catalog_watch(root, now):
+    """New WATCH entries since the last board, with when each was first seen (hq/catalog_watch.json)."""
+    p = root / "hq" / "catalog_watch.json"
+    try: seen = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError): seen = {}
+    try: c = json.loads((root / "data" / "catalog_names.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError): return [], seen
+    names = [x.strip() for k in ("food", "goods") for x in str(c.get(k) or "").split(" | ") if x.strip()]
+    hits = watch_hits(names)
+    for k, n in hits: seen.setdefault(n, {"kind": k, "first": int(now)})
+    try: p.write_text(json.dumps(seen, ensure_ascii=False), encoding="utf-8")
+    except OSError: pass
+    return [(k, n, seen[n]["first"]) for k, n in hits], seen
+
+
 def board(root, now=None):
     root, now = Path(root), now or time.time()
     cur, prev = measure(root, now - 3600, now), measure(root, now - 7200, now - 3600)
@@ -125,6 +155,10 @@ def board(root, now=None):
     except (OSError, ValueError):
         pass
     if cur["incidents"]: problems.append((100, "incidents", f'사건 {cur["incidents"]}건'))
+    hits, _ = catalog_watch(root, now)
+    cur["catalog_watch"] = [f"{k}: {n[:40]}" for k, n, _ in hits]
+    if hits: problems.append((85, "catalog_watch", "손님이 찾던 생활용품 카탈로그 등장: " + "; ".join(f'{k} {n[:30]}({time.strftime("%m-%d %H:%M", time.gmtime(t + 9 * 3600))}부터)' for k, n, t in hits[:3])
+                              + " · 시험 매입은 정확한 규격만 2~3개 약 10,000, 재고 원가 100k 아래일 때"))
     # 12-01 (diagnosis): a tool proposal the manager did not forge in 2 hours (hq/apply.py to_hq) is this loop's to make as cand_
     st = {}
     for e in jl(root / "hq" / "changes.jsonl"):
