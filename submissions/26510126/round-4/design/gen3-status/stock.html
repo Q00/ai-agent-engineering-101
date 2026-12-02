@@ -28,8 +28,14 @@
     <a href="index.html">채팅<span class="badge" id="chatbadge" hidden></span></a>
     <a href="stock.html" aria-current="page">가게</a>
   </nav>
-  <span class="head-end" aria-hidden="true"></span>
+  <div class="head-end"><button type="button" class="morebtn" id="morebtn" aria-haspopup="dialog" aria-controls="menu" aria-label="가게 정보와 설정"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg></button></div>
 </header>
+<dialog class="menu" id="menu" aria-labelledby="menu-h"><div class="menu-in">
+  <div class="menu-head"><h2 id="menu-h">가게 정보</h2><button type="button" class="x" id="menuclose" aria-label="닫기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <dl class="menu-rows" id="menurows"></dl>
+  <button type="button" class="ghost wide" id="copyurl">앱 주소 복사</button>
+  <p class="was" id="copied" role="status"></p>
+</div></dialog>
 <main id="main" tabindex="-1">
   <h1 class="sr-only">가게: 재고</h1>
   <p class="sample" id="sample" hidden><b>표본</b><span id="sampletext"></span></p>

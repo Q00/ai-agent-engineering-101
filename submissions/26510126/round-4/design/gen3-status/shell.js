@@ -2,6 +2,21 @@
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
+  const ally = new URLSearchParams(location.search).get("view") === "ally";
+  if (ally) {
+    document.body.classList.add("ally");
+    document.querySelectorAll(".tabs a, .seg a").forEach((a) => { const u = new URL(a.href); u.searchParams.set("view", "ally"); a.href = u.pathname.split("/").pop() + u.search + u.hash; });
+  }
+  const menu = $("menu");
+  if (menu) {
+    $("morebtn").addEventListener("click", () => menu.showModal());
+    $("menuclose").addEventListener("click", () => menu.close());
+    menu.addEventListener("click", (e) => { if (e.target === menu) menu.close(); });
+    $("copyurl").addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(location.origin + "/"); $("copied").textContent = "복사했어요. 접속 코드는 따로 전해 주세요."; }
+      catch (err) { $("copied").textContent = "복사하지 못했어요. 주소: " + location.origin + "/"; }
+    });
+  }
   const get = (u) => fetch(u, { cache: "no-store" }).then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
   get("status-gen3.sample.json").then((d) => {
     const p = d.pulse;
@@ -10,7 +25,8 @@
   }).catch(() => { $("hstate").textContent = "상태를 읽지 못했어요"; });
   get("shop.sample.json").then((d) => {
     const n = (d.consents || []).length, b = $("chatbadge");
-    if (b && n) { b.hidden = false; b.innerHTML = `<span aria-hidden="true">${n}</span><span class="sr-only">, 기다리는 허락 ${n}건</span>`; }
+    if (b && n && !ally) { b.hidden = false; b.innerHTML = `<span aria-hidden="true">${n}</span><span class="sr-only">, 기다리는 허락 ${n}건</span>`; }
+    if ($("menurows") && d.menu) $("menurows").innerHTML = d.menu.map((r) => `<div><dt>${r.k}</dt><dd><b>${r.v}</b><span>${r.sub}</span></dd></div>`).join("");
     window.shopData = d;
     document.dispatchEvent(new CustomEvent("shopdata", { detail: d }));
   }).catch(() => document.dispatchEvent(new CustomEvent("shopdata", { detail: null })));

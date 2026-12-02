@@ -16,15 +16,22 @@
       $("consents").hidden = false;
       $("consents").insertAdjacentHTML("beforeend", cs.map((c) => `<div class="consent panel" data-id="${esc(c.id)}">
           <p class="c-lab">허락을 기다려요 <span class="num">${esc(c.at)}</span></p>
-          <p class="c-what">${esc(c.what)}</p><p class="c-why">${esc(c.why)}</p>
+          <p class="c-what">${esc(c.what)}</p><p class="c-why">${esc(c.why)}</p>${c.scope ? `<p class="c-scope">범위: ${esc(c.scope)}</p>` : ""}
           ${ally ? '<p class="c-why">동맹 보기에서는 답할 수 없어요.</p>' : `<div class="c-act"><button type="button" class="ghost" data-a="no">거절</button><button type="button" class="btn" data-a="yes">허용</button></div>`}
         </div>`).join(""));
       $("consents").addEventListener("click", (ev) => {
         const b = ev.target.closest("button[data-a]"); if (!b) return;
-        const card = b.closest(".consent");
-        window.miniapp?.consent(card.dataset.id, b.dataset.a === "yes");
-        card.innerHTML = `<p class="c-lab" role="status">${b.dataset.a === "yes" ? "허용했어요" : "거절했어요"}. 에이전트에게 전했어요.</p>`;
-        const badge = $("chatbadge"); if (badge) badge.hidden = true;
+        const card = b.closest(".consent"), yes = b.dataset.a === "yes", keep = card.innerHTML;
+        let t = 5;
+        card.innerHTML = `<p class="c-lab" role="status">${yes ? "허용" : "거절"}을 <span class="num" id="cd">${t}</span>초 뒤에 전해요</p><div class="c-act"><button type="button" class="ghost" data-undo>되돌리기</button></div>`;
+        card.querySelector("[data-undo]").focus();
+        const iv = setInterval(() => {
+          t -= 1; const cd = card.querySelector("#cd"); if (cd) cd.textContent = t;
+          if (t <= 0) { clearInterval(iv); window.miniapp?.consent(card.dataset.id, yes);
+            card.innerHTML = `<p class="c-lab" role="status">${yes ? "허용했어요" : "거절했어요"}. 에이전트에게 전했어요.</p>`;
+            const badge = $("chatbadge"); if (badge) badge.hidden = true; }
+        }, 1000);
+        card.querySelector("[data-undo]").addEventListener("click", () => { clearInterval(iv); card.innerHTML = keep; card.querySelector("button[data-a]")?.focus(); });
       });
     }
 

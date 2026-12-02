@@ -9,7 +9,7 @@
   const SRC = new URLSearchParams(location.search).get("src") || "status-gen3.sample.json";
   // 에이전트 파일은 영어. 한국어가 있으면 먼저, 원문은 접어서. 못 옮긴 줄은 원문 그대로(지어낸 번역 없음).
   const bi = (x, cls = "") => {
-    const by = x.ko_by === "model" ? '<span class="tr">옮김</span>' : "";
+    const by = x.ko_by === "model" ? '<span class="tr" title="모델이 옮긴 문장">옮김</span>' : "";
     if (x.ko) return `<p class="${cls}">${esc(x.ko)}${by}</p><details class="orig"><summary>영어 원문</summary><p lang="en">${esc(x.en)}</p></details>`;
     return `<p class="${cls}" lang="en">${esc(x.en)}</p><p class="tr-wait">아직 옮기지 못해 원문 그대로 보여요</p>`;
   };
@@ -36,6 +36,8 @@
         ${p.can_sell ? "" : ' <span class="tag stop">판매 멈춤</span>'}<div class="sub">${esc(p.can_sell_why)}</div></dd></div>
       <div class="row"><dt>마지막 정산</dt><dd><span class="big num">${t.getMonth() + 1}/${t.getDate()} ${hhmm(t)}</span>
         <div class="sub">${num(ls.hours_ago)}시간 전, ${num(ls.credits)} credits, ${esc(ls.item)}</div></dd></div>
+      ${p.wallet ? `<div class="row"><dt>지갑과 순위</dt><dd><span class="big"><span class="num">${p.wallet.tokrw.toLocaleString("ko-KR")}</span> tOKRW</span>
+        <div class="sub">시작 ${fmt(p.wallet.start)}에서 <span class="num">${(p.wallet.tokrw - p.wallet.start < 0 ? "−" : "+") + Math.abs(p.wallet.tokrw - p.wallet.start).toLocaleString("ko-KR")}</span>. 순위 ${num(p.rank.rank)} / ${fmt(p.rank.of)}</div></dd></div>` : ""}
       <div class="row"><dt>스스로 멈춤</dt><dd><span class="big">결제서 0장 ${num(p.no_checkout_hours)}시간</span>
         <div class="sub">가장 오래 묶인 유닛 ${num(p.longest_hold_hours)}시간. 주인에게만 알리고 에이전트에게는 넛지하지 않아요</div></dd></div>`;
 
@@ -63,7 +65,7 @@
     const w = d.memory.find((m) => m.id === "working"), pr = d.memory.find((m) => m.id === "procedural");
     if (d.summary_slots) {
       const host = document.querySelector("#mem-working .meta");
-      host.insertAdjacentHTML("afterend", `<div class="slots"><p class="slots-h">지금 쓰는 기억의 칸</p><ul>${d.summary_slots.map((s) =>
+      host.insertAdjacentHTML("afterend", `<div class="slots"><p class="slots-h">지금 쓰는 기억의 칸 <button type="button" class="orig-all" aria-pressed="false">영어 원문 모두 보기</button></p><ul>${d.summary_slots.map((s) =>
         `<li><span class="sk-kind">${esc(s.ko_kind)}</span>${bi(s, "slot-v")}<span class="ev">근거 <code>${esc(s.ev)}</code></span></li>`).join("")}</ul></div>`);
     }
     $("sum-mem").innerHTML = `요약 ${num(w.size)} / ${fmt(w.limit)}자, 활성 도구 ${num(pr.size)} / ${fmt(pr.limit)}`;
@@ -105,7 +107,7 @@
     $("fixlist").innerHTML = d.fixes.map((f) => `<li class="fix">
         <p class="g3">${esc(f.gen3)}</p>
         <p class="g2"><span class="lab">2세대</span> ${esc(f.gen2)}. ${esc(f.gen2_why)}</p>
-        <div class="now"><span>${esc(f.now_label)}: ${f.now == null ? '<b>3세대 측정 전</b>' : `<span class="num big">${esc(f.now)}</span>`}
+        <div class="now"><span>${esc(f.now_label)}: ${f.now == null ? '<span class="num">—</span>' : `<span class="num big">${esc(f.now)}</span>`}
           <span class="was">(2세대 ${esc(f.gen2_value)})</span></span>
           <a href="#${esc(target[f.link] || f.link)}" data-open="${esc(fold[f.link] || "")}">${esc(linkName[f.link])} 보기</a></div>
       </li>`).join("");
@@ -134,6 +136,12 @@
       </li>`;
     }).join("");
 
+    document.querySelectorAll(".orig-all").forEach((b) => b.addEventListener("click", () => {
+      const scope = b.closest(".panel, .fold-wrap"), open = b.getAttribute("aria-pressed") !== "true";
+      scope.querySelectorAll("details.orig").forEach((x) => (x.open = open));
+      b.setAttribute("aria-pressed", String(open)); b.textContent = open ? "영어 원문 모두 접기" : "영어 원문 모두 보기";
+    }));
+
     // 숫자의 흐름: 2세대 점선, 3세대 실선
     const days = d.metrics_days;
     if (d.metrics.some((m) => (m.gen3 || []).some((x) => x != null))) $("mlegend").insertAdjacentHTML("beforeend", ' <span class="key-solid"></span> 3세대');
@@ -152,11 +160,11 @@
         const label = `${m.name}, 2세대 ${days[pts[0][0]]}부터 ${days[last[0]]}까지: ` + pts.map(([i, v]) => `${days[i]} ${fmt(v)}`).join(", ") + ` ${m.unit}`;
         chart = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(label)}">
             <line x1="${pad}" x2="${W - pad}" y1="${H - pad}" y2="${H - pad}" stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke"/>
-            <path d="${path}" fill="none" stroke="var(--chart)" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+            <path d="${path}" fill="none" stroke="var(--text-mute)" stroke-width="1.6" stroke-dasharray="5 4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
           </svg>
           <div class="axis" aria-hidden="true"><span>${days[pts[0][0]]}</span><span>최고 ${fmt(max)}</span><span>${days[last[0]]}</span></div>`;
       }
-      const now = g3.length ? `${num(g3[g3.length - 1])} ${esc(m.unit)}` : `<span class="pending">3세대 측정 전</span>`;
+      const now = g3.length ? `${num(g3[g3.length - 1])} ${esc(m.unit)}` : `<span class="pending">3세대 —</span>`;
       return `<div class="metric">
           <div class="hd"><span class="nm">${esc(m.name)}</span><span class="last">${now}</span></div>
           ${chart}
