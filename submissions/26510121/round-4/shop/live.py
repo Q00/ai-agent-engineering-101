@@ -1,0 +1,66 @@
+"""Live signals for the sale and restock paths, written by dashboard_watch.py every minute.
+
+They close the loop between what the dashboard observes and what the shop does:
+  - village: the village calendar (weekday, payday, market day, weather, how many households want to come)
+  - needs: what customers in town are thinking of buying, by category, with the words that name it
+  - unhappy: customers whose latest feeling about this shop was bad (they get an apology and 5% off)
+  - concerns: why customers felt bad about us (grade, suspicion, price, confusion)
+  - policy: the approved policy values (approved in the mini app, or applied by the bounded autopilot)
+
+Missing, unreadable or stale signals fall back to the coded defaults, so a dashboard outage never stops a sale.
+Tests set SHOP_LIVE_SIGNALS=0 so the live file cannot change their expected prices.
+"""
+import json
+import os
+from pathlib import Path
+import time
+
+SIGNALS = Path(".runtime") / "negotiation" / "signals.json"
+MAX_AGE = 15 * 60
+# Every policy value an approval or the autopilot may set, with the range it must stay inside.
+BOUNDS = {
+    "list_target_bps": (6_200, 7_800),
+    "clearance_bps": (5_000, 7_000),
+    "stock_soft_cap": (8, 48),
+    "stock_hard_cap": (16, 80),
+}
+_cache = {}
+
+
+def signals(now=None):
+    if os.environ.get("SHOP_LIVE_SIGNALS", "1") == "0":
+        return {}
+    try:
+        stamp = SIGNALS.stat().st_mtime
+    except OSError:
+        return {}
+    if _cache.get("mtime") != stamp:
+        try:
+            _cache.update(mtime=stamp, body=json.loads(SIGNALS.read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            return {}
+    body = _cache.get("body")
+    now = time.time() if now is None else now
+    if not isinstance(body, dict) or not 0 <= now - (body.get("observed_at") or 0) <= MAX_AGE:
+        return {}
+    return body
+
+
+def policy(name, default):
+    low, high = BOUNDS[name]
+    value = (signals().get("policy") or {}).get(name)
+    return value if type(value) is int and low <= value <= high else default
+
+
+def unhappy(name):
+    return isinstance(name, str) and name in (signals().get("unhappy") or ())
+
+
+def calendar():
+    return signals().get("village") or {}
+
+
+def needs():
+    """{category: {"weight": share of current thinking, "words": [...]}}"""
+    found = signals().get("needs")
+    return found if isinstance(found, dict) else {}

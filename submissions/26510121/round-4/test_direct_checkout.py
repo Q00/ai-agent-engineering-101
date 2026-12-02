@@ -1,3 +1,5 @@
+import os
+os.environ.setdefault("SHOP_LIVE_SIGNALS", "0")  # the live signals file must not change expected prices
 from concurrent.futures import ThreadPoolExecutor
 from base64 import urlsafe_b64encode
 from dataclasses import asdict
@@ -401,6 +403,17 @@ class DirectCheckoutTests(unittest.TestCase):
         self.assertIn("재고가 없습니다", gone["reply"])
         self.assertIn("지금 바로 드릴 수 있는 상품", gone["reply"])
         self.assertNotIn("SKU", gone["reply"].split("상품:")[0])
+
+    def test_customer_who_left_unhappy_gets_an_apology_and_five_percent_off(self):
+        options = {"inventory": self.stock, "chain": {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420},
+                   "observed_at": 100, "now": 100, "shop": "fixture", "shop_url": "https://example.invalid"}
+        sign = Mock(return_value="jwt")
+        with patch("shop.negotiation_bridge.live.unhappy", side_effect=lambda name: name == "아쉬운-0001"), \
+                patch("shop.negotiation_bridge.regular_customer", return_value=True):
+            reply = local_stock_a2a(dict(options, args={"task_id": "sorry", "history": [], "claimed_from": "아쉬운-0001",
+                                                        "text": f"{self.sku} 있나요?"}), sign)
+        self.assertEqual(sign.call_args.args[0]["price"], PRICE - PRICE * 5 // 100)   # 5%, not 3% on top
+        self.assertIn("죄송합니다", reply["reply"])
 
     def test_regular_customer_gets_three_percent_off_in_the_first_answer(self):
         options = {"inventory": self.stock, "chain": {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420},

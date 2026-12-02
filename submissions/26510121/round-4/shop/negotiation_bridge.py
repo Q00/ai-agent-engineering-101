@@ -16,6 +16,7 @@ from .direct_checkout import (
     persisted_offer, prepare_offer, prior_shop_offer, process_accepted_offer, requested_constraints,
     pays, requested_stock_sku, retry_stock_checkout, stock_price,
 )
+from . import live
 from .forum_outreach import verified_forum_contact
 from .negotiation import Stock, Turn, negotiate
 from .opportunity import REQUEST_TTL, Shelf, public_opportunity_inputs, record_unfilled_request, shortlist, unfilled_requests
@@ -633,7 +634,9 @@ def _retry_checkout_reply(packet, *, request, text, data, history):
         "already_settled": "이 대화의 원래 주문은 이미 정산됐습니다.",
         "confirm_payment_stage": "송금 전에 서명 오류가 난 경우 그 내용을 알려 주세요. 이미 송금하셨다면 거래 해시로 기존 결제를 확인하겠습니다.",
         "terms_changed": "원래 결제서의 상품·등급·가격과 다른 조건이 확인됩니다. 이 대화에서 원래 조건을 먼저 확인해 주세요.",
-        "original_task_required": "기존 결제서를 받은 대화에서 다시 요청해 주세요. 송금하신 경우에는 원래 거래 해시를 알려 주세요.",
+        # This wording ("기존 결제서를 받은 대화에서…") left a customer "당황스럽네"; say what to do instead.
+        "original_task_required": "이 대화에는 아직 결제서가 없습니다. 원하시는 상품명을 말씀하시면 바로 결제서를 드립니다. "
+                                  "이미 송금하셨다면 거래 해시를 알려 주세요.",
         "reconcile": "기존 결제서의 재고와 정산 상태를 확인 중입니다. 결제하셨다면 거래 해시를 알려 주세요.",
     }
     return {"reply": messages[action], "state": "input_required"}
@@ -813,8 +816,9 @@ def _local_stock_a2a(request, sign):
     if reused:
         return reused
     loyal = regular_customer(args.get("claimed_from"))
+    goodwill = live.unhappy(args.get("claimed_from"))      # their last feeling about us in the village was bad
     proposal = local_direct_offer(dict(packet, sku=sku, grade=grade, budget=budget, forum_thread=forum_thread,
-                                       loyal=loyal))
+                                       loyal=loyal and not goodwill, goodwill=goodwill))
     offer = proposal.get("data")
     if not offer and (grade is not None or budget is not None):
         save_unfilled_purchase(packet, data)
@@ -1029,7 +1033,11 @@ def _quote_with_checkout(packet, request, offer, sign):
     regular = offer.get("list_price")
     saving = (f" 정가 {regular:,}보다 {100 - offer['price'] * 100 // regular}% 저렴합니다."
               if type(regular) is int and regular > offer["price"] else "")
-    loyal = " 다시 찾아 주셔서 단골 할인 3%를 적용했습니다." if offer.get("loyal") else ""
+    loyal = (" 지난번에 불편을 드려 죄송합니다. 이번에는 5% 더 할인해 드렸습니다." if offer.get("goodwill")
+             else " 다시 찾아 주셔서 단골 할인 3%를 적용했습니다." if offer.get("loyal") else "")
+    if offer.get("grade") == "C":
+        # "등급이 걸리네": say plainly what grade C means for food and that the price already reflects it.
+        loyal += " C등급은 소비기한이 짧게 남은 상품이라는 뜻이고, 그만큼 값을 낮췄습니다."
     step = json.dumps({"agent": request["shop"]}, ensure_ascii=False, separators=(",", ":"))
     reply = (f"{offer['name']} ({offer['sku']}) {offer['grade']}등급 {offer['price']:,} credits입니다.{expiry_note}"
              f"{saving}{loyal} 등급은 시장 인증서 그대로입니다. 바로 결제되는 결제서를 첨부했습니다. "

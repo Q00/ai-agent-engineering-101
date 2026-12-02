@@ -7,6 +7,7 @@ import sqlite3
 from unicodedata import normalize
 
 from .campaign import campaign_terms
+from . import live
 from .competition import current_retail_prices, profitable_price
 from .settlement import stored_stock_claims
 from .store import Conflict, busy_error, json_text
@@ -19,6 +20,7 @@ LIST_CAP_BPS = 8_000             # never ask more than this to cover costs; skip
 CLEARANCE_BPS = 6_000            # food within CLEARANCE_SECONDS of expiry: recover cash before it is a total loss
 CLEARANCE_SECONDS = 8 * 3600
 LOYAL_BPS = 300                  # 3% off for a customer who bought here before
+GOODWILL_BPS = 500               # 5% off, with an apology, for a customer whose last feeling about us was bad
 MIN_MARGIN = 200                 # credits kept after fees on a normal sale
 # A checkout signed in the first answer that nobody paid frees its unit after this long. A customer's visit is
 # 240 s; 30 minutes leaves room for a slow payment while stopping unpaid quotes from emptying the shelf.
@@ -329,7 +331,7 @@ def _inventory(inventory, observed_at, now, sku):
     return tuple(sorted(rows.values(), key=lambda row: (row.get("expires_at") is None, row.get("expires_at") or 0, row["unit"])))
 
 
-def list_anchor_price(row, cost, market, now, *, competitive=None, loyal=False):
+def list_anchor_price(row, cost, market, now, *, competitive=None, loyal=False, goodwill=False):
     """Price a unit from its list price: 0.72 of list normally, 0.55 near food expiry, 3% less for a regular.
 
     A lower competitive market price wins when it still pays. The price is raised only as far as costs, fees and a
@@ -337,11 +339,13 @@ def list_anchor_price(row, cost, market, now, *, competitive=None, loyal=False):
     regular = row["list_price"]
     expiry = row.get("expires_at")
     clearance = expiry is not None and expiry - now < CLEARANCE_SECONDS
-    target = regular * (CLEARANCE_BPS if clearance else LIST_TARGET_BPS) // 10_000
+    target = regular * (live.policy("clearance_bps", CLEARANCE_BPS) if clearance
+                        else live.policy("list_target_bps", LIST_TARGET_BPS)) // 10_000
     if type(competitive) is int and 0 < competitive < target:
         target = competitive
-    if loyal:
-        target -= target * LOYAL_BPS // 10_000
+    if loyal or goodwill:
+        # A customer who left unhappy last time gets 5% instead of the 3% regular discount, never both.
+        target -= target * (GOODWILL_BPS if goodwill else LOYAL_BPS) // 10_000
     cap = max(target, regular * LIST_CAP_BPS // 10_000)
     floor = 0 if clearance else cost + max(MIN_MARGIN, cost // 20)
     price = profitable_price(market, floor, max(1, target), cap)
@@ -350,14 +354,14 @@ def list_anchor_price(row, cost, market, now, *, competitive=None, loyal=False):
     return price, "clearance" if clearance else "list"
 
 
-def stock_price(row, campaign, retail, market=None, now=None, loyal=False):
+def stock_price(row, campaign, retail, market=None, now=None, loyal=False, goodwill=False):
     """Use a price only for the certified unit and grade to which it applies."""
     if (campaign and row["unit"] in campaign.get("unit_ids", ())
             and (not campaign.get("comparison") or row["grade"] == campaign["comparison"]["grade"])):
         cost = max(row["cost"], campaign.get("unit_costs", {}).get(row["unit"], row["cost"]))
         if market is not None and type(now) is int:
             # An advertised campaign never charges more than the everyday list-anchored price.
-            anchored, kind = list_anchor_price(row, cost, market, now, loyal=loyal)
+            anchored, kind = list_anchor_price(row, cost, market, now, loyal=loyal, goodwill=goodwill)
             if anchored is not None and anchored < campaign["price"]:
                 return anchored, kind, cost
         return campaign["price"], campaign["event_ref"], cost
@@ -366,7 +370,8 @@ def stock_price(row, campaign, retail, market=None, now=None, loyal=False):
     if market is not None and type(now) is int:
         cost = max(row["cost"], terms["cost"]) if matched else row["cost"]
         competitive = terms["price"] if matched else None
-        price, kind = list_anchor_price(row, cost, market, now, competitive=competitive, loyal=loyal)
+        price, kind = list_anchor_price(row, cost, market, now, competitive=competitive, loyal=loyal,
+                                        goodwill=goodwill)
         return price, kind or "list", cost
     if matched:
         price = terms["price"]
@@ -380,7 +385,8 @@ def pays(market, price, cost, promotion):
     return market.net_sale(price) > (0 if promotion == "clearance" else cost)
 
 
-def sellable_prices(store, market, *, inventory, observed_at, now, sku, grade=None, budget=None, loyal=False):
+def sellable_prices(store, market, *, inventory, observed_at, now, sku, grade=None, budget=None, loyal=False,
+                    goodwill=False):
     if not market.current(now) or not isinstance(sku, str) or not sku.isalnum() or grade not in {None, "A", "B", "C"}:
         return [], None
     rows = _inventory(inventory, observed_at, now, sku)
@@ -389,7 +395,8 @@ def sellable_prices(store, market, *, inventory, observed_at, now, sku, grade=No
     retail = current_retail_prices(store, market.epoch, now, market=market, rows=rows)
     candidates = []
     for row in rows:
-        price, promotion, cost = stock_price(row, campaign, retail, market=market, now=now, loyal=loyal)
+        price, promotion, cost = stock_price(row, campaign, retail, market=market, now=now, loyal=loyal,
+                                             goodwill=goodwill)
         if price is None and promotion == "retail" and type(budget) is int:
             ceiling = retail.get(row["unit"], {}).get("at_market_ceiling")
             high = min(row["list_price"], budget)
@@ -403,13 +410,13 @@ def sellable_prices(store, market, *, inventory, observed_at, now, sku, grade=No
 
 
 def prepare_offer(store, market, *, inventory, observed_at, now, session, sku, grade=None, budget=None,
-                  forum_thread=None, loyal=False):
+                  forum_thread=None, loyal=False, goodwill=False):
     if not isinstance(session, str) or not 1 <= len(session) <= 240:
         return None
     store.expire_unsigned(now)
     store.release_stale_sales(now, STALE_CHECKOUT_SECONDS)
     candidates, campaign = sellable_prices(store, market, inventory=inventory, observed_at=observed_at, now=now,
-                                           sku=sku, grade=grade, budget=budget, loyal=loyal)
+                                           sku=sku, grade=grade, budget=budget, loyal=loyal, goodwill=goodwill)
     if not candidates:
         return None
     price, first, promotion, _ = min(candidates, key=lambda candidate: candidate[0])
@@ -423,7 +430,7 @@ def prepare_offer(store, market, *, inventory, observed_at, now, session, sku, g
         return None
     offer = {"session": session, "sku": sku, "name": first.get("name") or sku, "price": price,
              "grade": first["grade"], "valid_until": deadline,
-             "expires_at": expiry, "promotion": promotion, "loyal": bool(loyal),
+             "expires_at": expiry, "promotion": promotion, "loyal": bool(loyal), "goodwill": bool(goodwill),
              "list_price": first.get("list_price")}
     if promotion == "retail":
         offer["retail_costs"] = {row["unit"]: cost for quoted, row, kind, cost in candidates
@@ -435,7 +442,7 @@ def prepare_offer(store, market, *, inventory, observed_at, now, session, sku, g
     return {"type": "shop_offer", "offer_id": key, "sku": sku, "name": first.get("name") or sku,
             "price": price, "currency": "credits", "quantity": 1, "grade": first["grade"],
             "valid_until": deadline, "expires_at": expiry, "list_price": first.get("list_price"),
-            "loyal": bool(loyal), "promotion": promotion}
+            "loyal": bool(loyal), "goodwill": bool(goodwill), "promotion": promotion}
 
 
 def process_accepted_offer(store, market, *, inventory, observed_at, now, session, offer_id, shop, shop_url, sign, build_claims):
