@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 2018,
+  "version": 2024,
   "price": {
     "long_life": {
       "d14": 0.931,
@@ -55,28 +55,20 @@
     },
     "match": {
       "G159be1f8": {
-        "B": 0.599,
+        "B": 0.63,
         "*": 0.55,
-        "n": 38,
+        "n": 39,
         "by": "lee-sungsoo",
         "A": 0.71,
         "cheap_off": 0.03
       },
       "G08f8a849": {
-        "B": 0.503,
-        "*": 0.666,
+        "B": 0.508,
+        "*": 0.575,
         "n": 35,
         "by": "lee-sungsoo",
-        "A": 0.745,
-        "A_by": "market median A, 24 h, n 75",
-        "cheap_off": 0.03
-      },
-      "Gab7c8b3d": {
-        "A": 0.679,
-        "B": 0.563,
-        "*": 0.563,
-        "n": 0,
-        "by": "owner 11-28 11:30 '계란 가격은 낮춰줘': ours sold at 0.69 vs market 0.62 (골목상회 ~0.55); B 0.56, A 0.68 after the gap, floor = break-even",
+        "A": 0.746,
+        "A_by": "market median A, 24 h, n 74",
         "cheap_off": 0.03
       },
       "G0746760c": {
@@ -85,6 +77,14 @@
         "*": 0.621,
         "n": 0,
         "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)",
+        "cheap_off": 0.03
+      },
+      "G35745411": {
+        "B": 0.514,
+        "*": 0.514,
+        "n": 12,
+        "by": "ddolcom 만물상",
+        "A": 0.692,
         "cheap_off": 0.03
       },
       "G42d033fd": {
@@ -97,26 +97,11 @@
       },
       "G82c2dc86": {
         "B": 0.545,
-        "*": 0.547,
-        "n": 11,
+        "*": 0.545,
+        "n": 9,
         "by": "ddolcom 만물상",
-        "A": 0.663,
-        "cheap_off": 0.03
-      },
-      "G35745411": {
-        "B": 0.514,
-        "*": 0.526,
-        "n": 11,
-        "by": "ddolcom 만물상",
-        "A": 0.692,
-        "cheap_off": 0.03
-      },
-      "G045659e8": {
-        "B": 0.774,
-        "*": 0.774,
-        "n": 8,
-        "by": "SUNGJINHO",
-        "A": 0.792,
+        "A": 0.641,
+        "A_by": "market median A, 24 h, n 22",
         "cheap_off": 0.03
       },
       "G0467ce40": {
@@ -127,6 +112,23 @@
         "by": "review 11-27 23:40: 씻어나온쌀 5kg sold A 19,467-20,610 and B 14,198-17,630 market-wide in 14 h; the forum-price ratchet had it at 13,620 (cost + 8%). A cap 0.84 = 19,240, B cap 0.72 = 16,490",
         "cheap_off": 0.03
       },
+      "G045659e8": {
+        "B": 0.774,
+        "*": 0.774,
+        "n": 7,
+        "by": "SUNGJINHO",
+        "A": 0.792,
+        "cheap_off": 0.03
+      },
+      "G3c4127d8": {
+        "B": 0.562,
+        "*": 0.562,
+        "n": 7,
+        "by": "lee-sungsoo",
+        "A": 0.682,
+        "A_by": "market median A, 24 h, n 8",
+        "cheap_off": 0.03
+      },
       "G5c96ee78": {
         "A": 0.66,
         "B": 0.582,
@@ -135,11 +137,22 @@
         "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05",
         "cheap_off": 0.03
       },
-      "Ge7c7a1f6": {
-        "A": 0.728,
-        "*": 0.728,
+      "G00c60e91": {
+        "B": 0.575,
+        "*": 0.575,
         "n": 5,
-        "by": "jiseokkk",
+        "by": "SUNGJINHO",
+        "A": 0.693,
+        "A_by": "market median A, 24 h, n 6",
+        "cheap_off": 0.03
+      },
+      "G36ca7485": {
+        "B": 0.56,
+        "*": 0.56,
+        "n": 5,
+        "by": "ddolcom 만물상",
+        "A": 0.686,
+        "A_by": "market median A, 24 h, n 8",
         "cheap_off": 0.03
       },
       "G7debc60c": {
@@ -151,39 +164,21 @@
         "A_by": "B match + 0.12",
         "cheap_off": 0.03
       },
-      "G00c60e91": {
-        "B": 0.575,
-        "*": 0.575,
-        "n": 4,
-        "by": "SUNGJINHO",
-        "A": 0.693,
-        "A_by": "market median A, 24 h, n 5",
-        "cheap_off": 0.03
-      },
-      "G36ca7485": {
-        "B": 0.56,
-        "*": 0.56,
-        "n": 4,
-        "by": "ddolcom 만물상",
-        "A": 0.686,
-        "A_by": "market median A, 24 h, n 8",
-        "cheap_off": 0.03
-      },
-      "G3c4127d8": {
-        "B": 0.598,
-        "*": 0.598,
-        "n": 4,
-        "by": "아마-ZONE",
-        "A": 0.676,
-        "A_by": "market median A, 24 h, n 7",
-        "cheap_off": 0.03
-      },
       "G51044bd3": {
         "*": 0.663,
-        "n": 3,
+        "n": 4,
         "by": "아마-ZONE",
+        "B": 0.672,
         "A": 0.8,
         "A_by": "market median A, 24 h, n 6",
+        "cheap_off": 0.03
+      },
+      "G180066f2": {
+        "*": 0.829,
+        "n": 4,
+        "by": "정직한 Daintlab마트",
+        "A": 0.829,
+        "A_by": "market median A, 24 h, n 9",
         "cheap_off": 0.03
       },
       "G1f5bc355": {
@@ -192,7 +187,7 @@
         "n": 3,
         "by": "ddolcom 만물상",
         "A": 0.679,
-        "A_by": "market median A, 24 h, n 10",
+        "A_by": "market median A, 24 h, n 9",
         "cheap_off": 0.03
       },
       "G010b96aa": {
@@ -211,18 +206,18 @@
         "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)",
         "cheap_off": 0.03
       },
-      "G180066f2": {
-        "*": 0.829,
-        "n": 3,
-        "by": "정직한 Daintlab마트",
-        "A": 0.829,
-        "A_by": "market median A, 24 h, n 9",
-        "cheap_off": 0.03
-      },
       "G02f9f99c": {
         "B": 0.548,
         "A": 0.736,
-        "A_by": "market median A, 24 h, n 20",
+        "A_by": "market median A, 24 h, n 21",
+        "cheap_off": 0.03
+      },
+      "Gab7c8b3d": {
+        "A": 0.679,
+        "B": 0.563,
+        "*": 0.563,
+        "n": 0,
+        "by": "owner 11-28 11:30 '계란 가격은 낮춰줘': ours sold at 0.69 vs market 0.62 (골목상회 ~0.55); B 0.56, A 0.68 after the gap, floor = break-even",
         "cheap_off": 0.03
       },
       "G3314c8d9": {
@@ -643,71 +638,67 @@
       }
     },
     "match_gap": 0.0,
-    "match_min_margin": 1.15,
+    "match_min_margin": 1.05,
     "market_avg": {
-      "G42d033fd": {
-        "avg": 5100,
-        "n": 13
-      },
-      "G0746760c": {
-        "avg": 2700,
-        "n": 27
-      },
       "G08f8a849": {
-        "avg": 13710,
+        "avg": 13570,
         "n": 45
       },
+      "G159be1f8": {
+        "avg": 2540,
+        "n": 41
+      },
+      "G0746760c": {
+        "avg": 2630,
+        "n": 23
+      },
+      "G5c96ee78": {
+        "avg": 3300,
+        "n": 6
+      },
+      "G02f9f99c": {
+        "avg": 9300,
+        "n": 9
+      },
+      "G35745411": {
+        "avg": 6230,
+        "n": 13
+      },
       "Gab7c8b3d": {
-        "avg": 7620,
+        "avg": 7690,
         "n": 34
       },
       "G045659e8": {
         "avg": 9140,
-        "n": 8
-      },
-      "G82c2dc86": {
-        "avg": 5710,
-        "n": 12
-      },
-      "G02f9f99c": {
-        "avg": 9110,
-        "n": 9
-      },
-      "G159be1f8": {
-        "avg": 2540,
-        "n": 39
-      },
-      "G7debc60c": {
-        "avg": 3140,
-        "n": 5
-      },
-      "G5c96ee78": {
-        "avg": 3330,
         "n": 7
       },
-      "Ge7c7a1f6": {
-        "avg": 19020,
-        "n": 5
-      },
-      "G35745411": {
-        "avg": 6350,
-        "n": 11
-      },
       "G0467ce40": {
-        "avg": 10170,
-        "n": 8
+        "avg": 11580,
+        "n": 10
+      },
+      "G42d033fd": {
+        "avg": 5100,
+        "n": 13
       },
       "Gee21123c": {
         "avg": 8230,
         "n": 6
       },
+      "G82c2dc86": {
+        "avg": 5680,
+        "n": 10
+      },
       "G3c4127d8": {
-        "avg": 4530,
-        "n": 5
+        "avg": 4660,
+        "n": 8
+      },
+      "G00c60e91": {
+        "avg": 5900,
+        "n": 6
       },
       "G36ca7485": {
-        "avg": 5170,
-        "n": 6
+        "avg": 5120,
+        "n": 8
       }
     },
     "match_over": 0.0,
@@ -1198,7 +1189,24 @@
         }
       },
       "evidence": "72 h, 3,094 food A/B offers: bought within 15 min 23.3% at the market price (+-3%), 24.5% at 3-10% under, 29.0% at 10%+ under, 22.6% at 3-10% over; within the same SKU and grade the dearer half sold 25.9% vs 22.5%. At equal volume a 3% step costs ~45k credits a day (food gain 486k); food volume has to rise ~10% to pay for it, ~20% with the returning discount on top. Judge after 24 h against baseline_24h."
-    }
+    },
+    "market": {
+      "on": true,
+      "under": 0.03,
+      "max_list": 30000,
+      "raise": true,
+      "why": "owner 12-02 11:35 '시장가격을 분석해서 그거보다 조금 더 싼 정도로 팔아줘': per SKU and grade, the median of other shops' sales (24 h, 5+; else 72 h) x 0.97 (ops/pricer.py market_side). raise=true lets a number that was more than 3% under the median come up to the line (10+ sales in 24 h only); false = lower only.",
+      "baseline_12h": {
+        "at": 1796179305,
+        "offers_ab": 734,
+        "comparable": 343,
+        "ours_over_market_median": 1.032,
+        "share_above_market": 0.72,
+        "share_3pct_under": 0.23,
+        "simulated": "243 offers down (avg -11.3%), 53 up (avg +5.2%), 47 same; 391 without a market price unchanged"
+      }
+    },
+    "match_min_margin_why_1202": "12-02 11:42: 1.15 -> 1.05 for SKUs with a match. The restock gate buys a unit when it nets 5% at the match price, but the sell floor asked 15% over cost: Kleenex A, 새청무 A, 취나물 sat on the floor above the market (64-100% of their offers) and aged to C."
   },
   "hold_seconds": 240,
   "stock": {
@@ -1209,7 +1217,7 @@
     "floor": 400000,
     "ceiling": 1200000,
     "wallet_reserve": 1500000,
-    "fast_budget": 620000,
+    "fast_budget": 690000,
     "fast_top": 0,
     "fast_cover_hours": 2,
     "fast_share": 0.33,
@@ -1260,7 +1268,14 @@
       "G4426cc8a": 0.08,
       "Gab7c8b3d": 0.02,
       "Ge0830546": 0.02,
-      "G36ca7485": 0.02
+      "G36ca7485": 0.02,
+      "G08f8a849": 0.02,
+      "G159be1f8": 0.02,
+      "G0746760c": 0.02,
+      "Ge7c7a1f6": 0.02,
+      "G02f9f99c": 0.02,
+      "G3c4127d8": 0.02,
+      "G35745411": 0.02
     },
     "min_unit_margin_why": "review 11-27 23:40: staples were exempt (0.0) and lots came in at 0.59-0.71 of list (kimchi B 8,583, egg B 7,493, egg A 9,192); their cost floors put them above the market's B price and they sit until grade C. All SKUs use min_unit_margin 0.06 again | owner 11-28 11:30: food lots may come in at 2% (prices now near break-even); appliances keep 8%",
     "min_unit_margin_why2": "owner 11-29 06:30 '1번 4번 먼저' (rank vs 24 h margin rate rho -0.71, n=7; Daintlab #1 at 35%, us 22.9%): buy only lots that can sell 15% over cost",
@@ -1283,7 +1298,8 @@
     ],
     "buy_grades_goods_why": "owner 12-02 11:25 'A,B 급의 재고도 늘리고': appliances and furniture are bought in A and B (C refused, as the tool does today). My A-only setting of 12-01 (B broke 2 of 27, A 1 of 68 in 7 days) is withdrawn with its agent task #453.",
     "min_lot_gain_why_1202": "12-02 11:05: 600 -> 300. In 24 h 32 single-unit quotes were refused for 'gain' (median 454, none under 150) while the shelf had 0-2 fresh units of the market's four best sellers; with one-unit draws (task #450) a per-lot 600 would refuse most cheap staples (tea 561, greens ~300). Gas 210 is already inside the gain formula.",
-    "qty_max_why_1202": "12-02 11:18: 8 -> 2, the owner's 11-29 16:35 order restored (a stale selfcheck pin had reverted it within 8 minutes). A/B-only lots: 6 units pass 10%, 2 units 46%, 1 unit 68%; the 11:02 window bought 1 unit with 9 quotes."
+    "qty_max_why_1202": "12-02 11:18: 8 -> 2, the owner's 11-29 16:35 order restored (a stale selfcheck pin had reverted it within 8 minutes). A/B-only lots: 6 units pass 10%, 2 units 46%, 1 unit 68%; the 11:02 window bought 1 unit with 9 quotes.",
+    "min_unit_margin_sku_why_1202": "12-02 11:42: the lead lines (새청무, 취나물, 둥굴레차, Kleenex, 총각김치, 백미 2kg, 시금치) buy at 2% net like eggs: their match is now the market median x 0.97, and at 5% the gate took 45% of 새청무 B draws (53% at 2%)"
   },
   "quote": {
     "fresh48_min_hours": 8,
@@ -1295,7 +1311,7 @@
     "stale_c_mode": "optin"
   },
   "forum_minutes": 5,
-  "updated": "2026-12-02T11:19:27+09:00",
+  "updated": "2026-12-02T11:41:03+09:00",
   "updated_by": "pricer",
   "shelf": {
     "min_units": 80,
@@ -1601,13 +1617,13 @@
     "no_buy_owner_why_1201": "owner 12-01 16:45 '전체적으로 검토하고 개선': 48 h losers stopped - tofu G5c96ee78 (11 bought, 2 sold, 6 expired, NET -14.2k), 연두부 Gd0204ca5 (NET -1.8k, lots arriving C), 오징어두루치기 Gb5f1ef48 (3 of 5 expired, NET -5.8k); tofu and mackerel off perish_off.allow, tofu margin exception removed",
     "targets": {
       "G08f8a849": 10,
-      "G159be1f8": 4,
+      "G159be1f8": 3,
       "Gab7c8b3d": 3,
       "G0746760c": 41,
-      "G42d033fd": 0,
       "G35745411": 1,
-      "G02f9f99c": 3,
+      "G42d033fd": 0,
       "G0467ce40": 11,
+      "G02f9f99c": 3,
       "G5e1cf31d": 2,
       "G36ca7485": 2,
       "G78043c87": 2,
@@ -1629,8 +1645,8 @@
       "Gfd644e44": 0,
       "G1ba9b0de": 1,
       "Gca37a3a4": 2,
-      "G00c60e91": 4,
       "Ge7c7a1f6": 1,
+      "G00c60e91": 4,
       "Gdd48d3dc": 3,
       "G3c4127d8": 5,
       "G711ab88a": 1,
@@ -1640,7 +1656,7 @@
       "G0458707b": 1,
       "G00b8acf0": 11,
       "G31c40343": 2,
-      "G4e4eabdb": 1,
+      "G4e4eabdb": 2,
       "G59e3e5ff": 0,
       "G82f7c287": 0,
       "G7f82f04e": 0,
@@ -3195,7 +3211,7 @@
       "G81fa6027": "none sold 48h, held 3, asked 0/24h",
       "G9a4c5419": "none sold 48h, held 1, asked 0/24h",
       "Gaca696c2": "none sold 48h, held 3, asked 0/24h",
-      "G512d2147": "slow 3/48h, held 3",
+      "G512d2147": "slow 4/48h, held 2",
       "Gca37a3a4": "none sold 48h, held 2, asked 0/24h",
       "G0e7161d7": "none sold 48h, held 1, asked 0/24h",
       "Gb55ae7dc": "none sold 48h, held 3, asked 0/24h",
@@ -3214,7 +3230,6 @@
       "G1d457486": "none sold 48h, held 3, asked 0/24h",
       "Gd0204ca5": "none sold 48h, held 4, asked 0/24h",
       "Gf23d2f3d": "none sold 48h, held 2, asked 0/24h",
-      "G3314c8d9": "slow 1/48h, held 2",
       "G8764390a": "none sold 48h, held 3, asked 0/24h",
       "Gd52abbb0": "none sold 48h, held 1, asked 0/24h",
       "G11a4a7fe": "none sold 48h, held 4, asked 0/24h",
@@ -3241,7 +3256,7 @@
       "Gdd48d3dc": "slow 1/48h, held 3",
       "Gbc787d0d": "none sold 48h, held 3, asked 0/24h"
     },
-    "at": 1796177968,
+    "at": 1796178635,
     "_doc": "ops/depth.py: hold more of the best sellers than any rival; extra = the owner's fixed small holdings; no_buy = slow lines held back (slow) + the owner's (no_buy_owner); other keys (e.g. extra_paused) are kept"
   },
   "experiments": {},
@@ -3250,7 +3265,7 @@
     "share": 1.0,
     "min_purchases": 1,
     "within_hours": 0,
-    "floor_margin": 1.08,
+    "floor_margin": 1.02,
     "max_list": 30000,
     "reserve": false,
     "_doc": "owner 12-01 19:45 '재방문시 조금 더 싸게 팔자. 3%정도', 20:17 '응 전원 기준으로 바꿔줘': every customer who has bought from us before (within_hours 0 = ever; 468 of the 500 villagers, 96% of our offers) gets loyal_discount off every A/B food or small-goods offer (non-food listed at max_list+ and grade C excluded), never under cost x floor_margin + fees, and is told so in one warm line on every quote, as the top shops do (lee-sungsoo: '단골 할인 3% 적용' on each quote; week-14 lecture). Customers keep a feeling per shop that fades ~30% a real day unless it is confirmed, so the line is said every visit. The handler applies it once the agent wires it in (task #445); offers then carry mem and price0. It was within_hours 24 for 45 minutes on my reading of the cost (51% of offers instead of 96%).",

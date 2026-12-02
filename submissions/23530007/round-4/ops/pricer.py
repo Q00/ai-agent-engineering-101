@@ -225,6 +225,79 @@ def cheap_side(cfg, now, rows):
     return rows
 
 
+MARKET_MIN, MARKET_MIN_UP = 5, 10
+
+
+def market_side(cfg, now, rows):
+    """owner 12-02 11:35 "시장가격을 분석해서 그거보다 조금 더 싼 정도로 팔아줘". The market price of a SKU in a grade is the
+    median of what OTHER shops sold it for in that grade over 24 h (MARKET_MIN+ sales; else 72 h); our match for that
+    grade becomes that x (1 - price.market.under). Measured the same hour on 12 h of our A/B offers: the "3% cheaper"
+    rule of 12-01 had us 3.2% ABOVE the market's median at the middle, 72% of comparable offers over it. Two causes:
+    (1) the match table only held SKUs rivals sold in the last 3 h plus owner rows of 11-27/28, so everything else sat on
+    the base levels (.74-.93 of list: 커피 B .858 vs the market's .589, 다담 된장 .871 vs .693, 현미 B .991 vs .618) and
+    did not sell; (2) units bought dear sat on the floor (cost x 1.15) above the market (Kleenex A, 새청무 A, 취나물).
+    So: a row for every SKU we hold that the market sells, and the floor for matched SKUs goes to cost x 1.05 (params
+    price.match_min_margin). The cheapest-credible-seller number is replaced where the market has a median: it put 새청무
+    B at .503 against a median of .550, 8.5% under, and the restock margin gate (which reads this table) then refused
+    every B draw costing over .46 of list. A number moves UP to the line only on MARKET_MIN_UP+ sales in 24 h and only
+    while price.market.raise is true; down on any median. Non-food listed at price.market.max_list or more is left out
+    (fridge, mattress, dryer: we are the only seller). Rows keep "mkt": {grade: [median, sales, hours]}."""
+    params = S.read_json(PARAMS, {}) or {}
+    mk = (params.get("price") or {}).get("market") or {}
+    if not mk.get("on"):
+        return rows
+    under, max_list, raise_ok = float(mk.get("under", 0.03)), float(mk.get("max_list", 30000)), bool(mk.get("raise", True))
+    db = market_db.connect(cfg)
+    try:
+        cat = market_db.catalog(cfg, db)
+        kind = {r["sku"]: r["kind"] for r in db.execute("select sku, kind from catalog")}
+        mine = set(S.read_json(cfg["state_dir"] / "status_state.json", {}).get("my_urls") or [])
+        d1, d3 = defaultdict(list), defaultdict(list)
+        for r in db.execute("select ts, data from ledger where kind='settle' and round>=4 and ts>=?", (now - 72 * 3600,)):
+            d = json.loads(r["data"] or "null") or {}
+            g = d.get("grade")
+            if g not in ("A", "B") or not d.get("amount") or S.norm_url(d.get("shop")) in mine or market_db.is_probe(d.get("buyer")):
+                continue
+            sku = d.get("sku") or d.get("item")
+            lp = (cat.get(sku) or (None, None, 0))[2] or 0
+            if not lp or (kind.get(sku) != "food" and lp >= max_list):
+                continue
+            d3[(sku, g)].append(int(d["amount"]) / lp)
+            if r["ts"] >= now - 24 * 3600:
+                d1[(sku, g)].append(int(d["amount"]) / lp)
+    finally:
+        db.close()
+    inv = ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
+    held = {u.get("sku") for u in inv}
+    num = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool)
+    touched = set()
+    for (sku, g), v3 in d3.items():
+        if sku not in rows and sku not in held:
+            continue
+        v1 = d1.get((sku, g)) or []
+        v, hrs = (sorted(v1), 24) if len(v1) >= MARKET_MIN else (sorted(v3), 72)
+        if len(v) < MARKET_MIN:
+            continue
+        med = v[len(v) // 2]
+        tgt = round(med * (1 - under), 3)
+        row = rows.get(sku)
+        cur = None if row is None else row.get(g) if num(row.get(g)) else row.get("*") if num(row.get("*")) else None
+        if cur is not None and tgt > cur and not (raise_ok and hrs == 24 and len(v) >= MARKET_MIN_UP):
+            continue
+        row = rows.setdefault(sku, {"n": 0, "by": "market median"})
+        row[g] = tgt
+        row.setdefault("mkt", {})[g] = [round(med, 3), len(v), hrs]
+        touched.add(sku)
+    for sku in touched:
+        row = rows[sku]
+        if num(row.get("B")):
+            row["*"] = row["B"]                    # units whose grade has no row of its own take the B price
+        if num(row.get("A")) and num(row.get("B")) and row["A"] < row["B"]:
+            row["A"] = row["B"]                    # A is never matched under B
+        row["under"] = under
+    return rows
+
+
 def market_avg(cfg, now, hours=3, min_n=5):
     """Per SKU, the average price (won) of every settled sale in the market in the last `hours` (all shops, from the
     public ledger), for SKUs with min_n+ sales: the handler tells a customer when our offer is under it (user 11-25 21:00:
@@ -313,6 +386,7 @@ def run(cfg, dry=False):
             if isinstance(row_, dict):
                 new_match[s_] = dict(row_)
         new_match = cheap_side(cfg, now, new_match)      # owner 12-01: a little under the market, owner rows included
+        new_match = market_side(cfg, now, new_match)     # owner 12-02: the market's median per SKU and grade, a little under it
         old_match = price.get("match") or {}
         moved = [s for s in set(new_match) | set(old_match)
                  if abs(float((new_match.get(s) or {}).get("*") or 0) - float((old_match.get(s) or {}).get("*") or 0)) >= 0.02
