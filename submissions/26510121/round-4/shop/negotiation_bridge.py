@@ -800,7 +800,7 @@ def _local_stock_a2a(request, sign):
             remember_promise(customer, missing, request["now"])
             return {"reply": f"말씀하신 상품({missing})은 방금 모두 팔렸습니다. 다음 도매 창에서 우선 들여놓고, "
                              "다시 찾아 주시면 가장 먼저 안내드리겠습니다. "
-                             + stock_summary(packet, units, request["now"]), "state": "input_required"}
+                             + stock_summary(packet, units, request["now"], text), "state": "input_required"}
         else:
             restated = restate_session_checkout(request, units, session, hold=wants_no_checkout(text))
             if restated:
@@ -813,7 +813,7 @@ def _local_stock_a2a(request, sign):
             structured = isinstance(data, dict) and isinstance(data.get("sku"), str)   # keeps its own budget path
             if named and not structured and not any(word in text for word in EXCLUSION) and not promise_allowed():
                 return {"reply": f"말씀하신 {'·'.join(named[:3])}{topic(named[:3][-1])} 지금 재고가 없습니다. "
-                                 + stock_summary(packet, units, request["now"]), "state": "input_required"}
+                                 + stock_summary(packet, units, request["now"], text), "state": "input_required"}
             if named and not structured and not any(word in text for word in EXCLUSION):
                 # the promise is recorded, not only said: restock buys it and the customer hears first (12/2)
                 for word in named[:3]:
@@ -823,7 +823,23 @@ def _local_stock_a2a(request, sign):
                         remember_promise(customer, target, request["now"])
                 return {"reply": f"말씀하신 {'·'.join(named[:3])}{topic(named[:3][-1])} 지금 재고가 없습니다. 다음 도매 창에서 들여놓고, "
                                  "다시 찾아 주시면 먼저 안내드리겠습니다. "
-                                 + stock_summary(packet, units, request["now"]), "state": "input_required"}
+                                 + stock_summary(packet, units, request["now"], text), "state": "input_required"}
+    mismatch = offered_mismatch(match_text, units, sku)
+    if mismatch:
+        # 12/2: a mackerel customer got a 취나물 checkout, a spinach one tissues; whatever path chose the SKU, a
+        # product the customer did not name is never handed over as the answer to the one they did
+        live.record_decision({"ts": request["now"], "kind": "mismatch_blocked", "session": session, "customer": customer,
+                              "sku": sku, "asked": mismatch, "policy_version": live.policy_version()})
+        promise = ""
+        if promise_allowed() and not any(word in match_text for word in EXCLUSION):
+            promise = " 다음 도매 창에서 들여놓고, 다시 찾아 주시면 먼저 안내드리겠습니다."
+            for word in mismatch[:3]:
+                target = _catalog_sku_for(word)
+                if target:
+                    live.remember_preorder(target, request["now"])
+                    remember_promise(customer, target, request["now"])
+        return {"reply": f"말씀하신 {'·'.join(mismatch[:3])}{topic(mismatch[:3][-1])} 지금 재고가 없습니다.{promise} "
+                         + stock_summary(packet, units, request["now"], text), "state": "input_required"}
     if sku is None:
         if isinstance(units, list) and isinstance(data, dict) and not any(
             isinstance(row, dict) and str(row.get("sku", "")).casefold() == str(data.get("sku", "")).casefold()
@@ -875,7 +891,7 @@ def _local_stock_a2a(request, sign):
         remember_promise(customer, sku, request["now"])
         return {"reply": f"말씀하신 조건({conditions['label']})에 맞는 재고가 지금 없습니다. 조건을 지키지 못하는 상품은 "
                          "권하지 않겠습니다. 다음 도매 창에서 맞는 상품을 찾아 들여놓고, 다시 찾아 주시면 가장 먼저 안내드리겠습니다. "
-                         + stock_summary(packet, units, request["now"]), "state": "input_required"}
+                         + stock_summary(packet, units, request["now"], text), "state": "input_required"}
     offer = proposal.get("data")
     if not offer and (grade is not None or budget is not None):
         save_unfilled_purchase(packet, data)
@@ -1024,11 +1040,44 @@ def price_lines(packet, units, skus, now, limit=6):
     return lines
 
 
-def stock_summary(packet, units, now):
-    skus = list(dict.fromkeys(row.get("sku") for row in units if isinstance(row, dict) and isinstance(row.get("sku"), str)))
-    lines = price_lines(packet, units, skus, now, limit=5)
-    return ("지금 바로 드릴 수 있는 상품: " + "; ".join(lines) + ". 상품명을 말씀하시면 결제서를 함께 드립니다."
-            if lines else "지금 있는 다른 상품이 필요하시면 상품명을 알려 주세요.")
+def offered_mismatch(text, units, sku):
+    """The products the customer named when the chosen SKU is none of them (and they did not give its code), else
+    an empty list. Nothing named, or the code given, is never a mismatch."""
+    if sku is None or not isinstance(text, str) or not isinstance(units, list) or sku.casefold() in text.casefold():
+        return []
+    asked = [term for term in lexicon.terms_in(text, extra=PRODUCT_ALIASES) if term not in DISHES]
+    name = next((row.get("name") or "" for row in units if isinstance(row, dict) and row.get("sku") == sku), "")
+    if not asked or not name or any(lexicon.names_product(name, term) for term in asked):
+        return []
+    return asked
+
+
+def related_words(text):
+    """The words of every category the text belongs to ("시금치" -> all 채소 words)."""
+    text = text or ""
+    return {word.strip() for category, keys in CATEGORIES.items()
+            if category in text or any(key.strip() and key.strip() in text for key in keys) for word in keys if word.strip()}
+
+
+def stock_summary(packet, units, now, text=""):
+    """Alternatives after a "we do not have it": only stock of the same kind as what was asked, best market sellers
+    first, at most 3. 12/2: a spinach customer was offered tissues and a pair of sneakers; customers praise shops that
+    "do not push something else" (억지로 권하지 않고). With no clue to the kind, the 3 best sellers we hold."""
+    rows = [row for row in units if isinstance(row, dict) and isinstance(row.get("sku"), str)
+            and isinstance(row.get("name"), str)]
+    words = related_words(text)
+    if words:
+        rows = [row for row in rows if any(word in row["name"] for word in words)]
+    demand = live.sku_demand()
+    pace = lambda sku: (demand.get(sku) or {}).get("sales_h") or 0
+    skus = sorted(dict.fromkeys(row["sku"] for row in rows), key=lambda sku: -pace(sku))
+    if demand:
+        skus = [sku for sku in skus if (demand.get(sku) or {}).get("sales_24h")]
+    lines = price_lines(packet, units, skus, now, limit=3)
+    if lines:
+        lead = "비슷한 상품으로는 " if words else "지금 잘 나가는 상품은 "
+        return lead + "; ".join(lines) + "이 있습니다. 상품명을 말씀하시면 결제서를 함께 드립니다."
+    return "다른 상품이 필요하시면 상품명을 알려 주세요."
 
 
 def category_listing(packet, text, units, now):
@@ -1040,7 +1089,8 @@ def category_listing(packet, text, units, now):
                               and isinstance(row.get("sku"), str) and any(word.strip() in row["name"] for word in words)))
     lines = price_lines(packet, units, skus, now)
     if not lines:
-        return {"reply": "찾으시는 종류는 지금 재고가 없습니다. 다음 도매 창에서 들여놓겠습니다. " + stock_summary(packet, units, now),
+        promise = " 다음 도매 창에서 들여놓겠습니다." if promise_allowed() else ""
+        return {"reply": "찾으시는 종류는 지금 재고가 없습니다." + promise + " " + stock_summary(packet, units, now, text),
                 "state": "input_required"}
     return {"reply": "지금 있는 상품입니다: " + "; ".join(lines) + ". 원하시는 상품명을 말씀하시면 등급·소비기한과 함께 "
                      "바로 결제되는 결제서를 드립니다.", "state": "input_required"}

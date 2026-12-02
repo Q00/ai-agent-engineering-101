@@ -97,3 +97,33 @@ class PriceCompositionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WrongProductGuardTests(unittest.TestCase):
+    """Whatever path picks the SKU, a product the customer did not name is never the answer to one they did."""
+    UNITS = [{"sku": "G159be1f8", "name": "[반찬천국] 취나물"},
+             {"sku": "Ge7c7a1f6", "name": "크리넥스 3겹 데코&소프트 와이드 35mX24롤"},
+             {"sku": "G0467ce40", "name": "2026년 햅쌀 씻어나온쌀 5kg 상등급"},
+             {"sku": "G82c2dc86", "name": "Fresh 노르웨이산 자반고등어 /1손 (2미) / 대 / 800g 내외"}]
+
+    def test_todays_wrong_answers_are_blocked(self):
+        cases = [("노르웨이산 자반고등어나 집 반찬으로 먹을 생선 있나요?", "G159be1f8"),   # 22:04
+                 ("혼자 먹을 시금치가 필요해요. 결제서 부탁해요.", "Ge7c7a1f6"),             # 12:33
+                 ("독도사랑 새청무 쌀 5kg 재고가 아직 있나요?", "G0467ce40")]               # 10:00 (other 5 kg rice)
+        for text, wrong in cases:
+            self.assertTrue(nb.offered_mismatch(text, self.UNITS, wrong), text)
+
+    def test_right_answers_pass(self):
+        self.assertEqual(nb.offered_mismatch("자반고등어 2미 소비기한 알려주세요", self.UNITS, "G82c2dc86"), [])
+        self.assertEqual(nb.offered_mismatch("취나물 있나요", self.UNITS, "G159be1f8"), [])
+        self.assertEqual(nb.offered_mismatch("G0467ce40 주세요", self.UNITS, "G0467ce40"), [])     # code given
+        self.assertEqual(nb.offered_mismatch("지난번 그거 들어왔나요?", self.UNITS, "G159be1f8"), [])  # nothing named
+        self.assertEqual(nb.offered_mismatch("햅쌀 5kg 있나요", self.UNITS, "G0467ce40"), [])
+
+    def test_alternatives_are_only_of_the_same_kind(self):
+        with patch.object(nb, "price_lines", lambda p, u, skus, now, limit=6: [s for s in skus[:limit]]):
+            veg = nb.stock_summary({}, self.UNITS, 0, "시금치 있나요")
+            nothing = nb.stock_summary({}, self.UNITS, 0, "가자미 있나요")
+        self.assertIn("G159be1f8", veg)                            # 취나물 is a vegetable like 시금치
+        self.assertNotIn("Ge7c7a1f6", veg)                         # tissues are not
+        self.assertNotIn("Ge7c7a1f6", nothing)

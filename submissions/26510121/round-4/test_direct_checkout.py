@@ -401,11 +401,16 @@ class DirectCheckoutTests(unittest.TestCase):
         again = ask("both", "소비기한이 정확히 몇 시간 남았는지 확인해 주세요.")
         self.assertEqual(again["data"], {"checkout_jwt": first})
         self.assertEqual(sign.call_count, 1)
-        # A product named by name that we do not hold: say so and show what we have.
+        # A product named by name that we do not hold: say so honestly; no unrelated stock is pushed (12/2: a spinach
+        # customer was offered tissues and sneakers). Same-kind stock is offered when we have it.
         gone = ask("gone", "고등어 지금 살 수 있나요? 결제서 주세요.")
-        self.assertIn("재고가 없습니다", gone["reply"])
-        self.assertIn("지금 바로 드릴 수 있는 상품", gone["reply"])
-        self.assertNotIn("SKU", gone["reply"].split("상품:")[0])
+        self.assertIn("고등어는 지금 재고가 없습니다", gone["reply"])
+        self.assertNotIn("시금치", gone["reply"])
+        self.assertNotIn("data", gone)
+        veg_gone = ask("veg-gone", "부추 있나요? 결제서 주세요.")
+        self.assertIn("부추는 지금 재고가 없습니다", veg_gone["reply"])
+        self.assertIn("비슷한 상품으로는", veg_gone["reply"])
+        self.assertIn("시금치", veg_gone["reply"])
 
     def test_stock_that_does_not_sell_is_marked_down_then_liquidated(self):
         from shop.direct_checkout import list_anchor_price
