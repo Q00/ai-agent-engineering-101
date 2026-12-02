@@ -662,6 +662,10 @@ def _log_a2a_error(request, error):
         pass
 
 
+SHOP_DECLINE = re.compile(r"(?:이\s*가게|여기|저희|이곳)(?:에서|선|는)?\s*(?:오늘은?\s*)?(?:구매하지|사지|안\s*사)"
+                          r"|오늘은\s*(?:아무것도|더는|그만)|더\s*(?:이상\s*)?(?:구매하지|사지)\s*않")
+
+
 def _follow_up(request, units, session, history, text, sign):
     """A later turn about the item this conversation holds: decline, question, decline plus a new request, or a
     plain acceptance with questions (shop/followup.py). None leaves the message to the usual path."""
@@ -691,6 +695,9 @@ def _follow_up(request, units, session, history, text, sign):
                + (". 앞서 드린 그 상품의 결제서로는 결제하지 마세요(결제하지 않으면 청구되지 않습니다)."
                   if item.get("checkout") else "."))
         rest = followup.remainder(text, kind["declined"])
+        if SHOP_DECLINE.search(text):
+            # 12/3 06:14: "오늘은 이 가게에서 구매하지 않겠습니다" got a 시금치 checkout from the rest of the message
+            return {"reply": ack + " 오늘 문의 감사합니다. 다음에 필요하실 때 다시 찾아 주세요.", "state": "completed"}
         if rest and followup.asks_for_more(rest, name):
             # the item they just turned down is not on the shelf for this answer (12/3: the same egg came back)
             shelf = [row for row in units if not (isinstance(row, dict) and row.get("sku") == item.get("sku"))]
@@ -755,6 +762,21 @@ def _offer_details(text, offer, now):
 
 
 CHOSEN = re.compile(r"([ABC])\s*등급\s*(?:으로|짜리로|로|짜리|이면|을|를)?\s*(?:하겠|하지|할게|사겠|살게|구매|주이소|주세요|결제)")
+
+
+def grade_near(text, units, sku):
+    """The grade written right after the chosen product's own word ("계란 20구 C등급, 휴지 24롤 A등급" -> C for eggs)."""
+    name = next((row.get("name") or "" for row in units or () if isinstance(row, dict) and row.get("sku") == sku), "")
+    for term in lexicon.terms_in(text or ""):
+        if not lexicon.names_product(name, term):
+            continue
+        for word in lexicon.GROUPS.get(term, (term,)):
+            at = (text or "").find(word)
+            if at >= 0:
+                found = re.match(r"[^.?!,]{0,20}?([ABC])\s*등급", text[at + len(word):])
+                if found:
+                    return found.group(1)
+    return None
 
 
 def chosen_grade(text):
@@ -1064,7 +1086,7 @@ def _local_stock_a2a(request, sign):
         missing = None if matches else named_missing_sku(text, units)
         if len(matches) >= 2:
             # "쌀하고 둥굴레차 각각": price every item asked for, and hand over the first checkout now.
-            lines = price_lines(packet, units, matches, request["now"])
+            lines = price_lines(packet, units, matches, request["now"], text=text)
             sku = matches[0]
             note = (f"찾으시는 상품 중 지금 있는 것은 {'; '.join(lines)}입니다. 먼저 첫 상품의 결제서를 드리고, "
                     "다른 상품은 상품명을 말씀하시면 같은 대화에서 바로 드립니다. ") if lines else ""
@@ -1165,11 +1187,15 @@ def _local_stock_a2a(request, sign):
     if grade == "conflict":
         grade = chosen_grade(text)                    # 12/3: "C등급 말고 B등급으로 사겠소" was asked to pick a grade twice
     if grade == "conflict":
+        grade = grade_near(text, units, sku) or "conflict"   # 12/3 06:24: 계란 C등급, 휴지 A등급 in one message
+    if grade == "conflict":
         return {"reply": "원하시는 등급 한 가지를 알려 주세요.", "state": "input_required"}
     hold = wants_no_checkout(text)
     conditions = customer_conditions(text, request["now"])
     forum_thread = contact[0] if contact and contact[1].casefold() == sku.casefold() else None
-    reused = _reuse_session_checkout(request["shop"], inventory, session, sku)
+    # a fresh request inside a follow-up never hands back the checkout this conversation already holds (12/3 06:25:
+    # "계란은 샀고, 이제 휴지 결제서도 부탁드려요" got the egg checkout again)
+    reused = None if request.get("fresh") else _reuse_session_checkout(request["shop"], inventory, session, sku)
     if reused:
         return reused
     loyal = regular_customer(customer)
@@ -1434,7 +1460,11 @@ def price_lines(packet, units, skus, now, limit=6, text=""):
         row = pick_row(rows, wanted)
         price, kind, cost = stock_price(row, None, {}, market=market, now=now)
         if type(price) is int and pays(market, price, cost, kind):
-            lines.append(f"{row['name'][:26]} ({sku}) {row['grade']}등급 {price:,} credits")
+            expiry = row.get("expires_at")
+            # 12/3 06:14: "콩나물과 시금치의 소비기한" got the date of the first only
+            date = (f" (소비기한 {datetime.fromtimestamp(expiry, KST):%m-%d %H:%M})"
+                    if type(expiry) in (int, float) and re.search(r"기한|유통|언제까지", text or "") else "")
+            lines.append(f"{row['name'][:26]} ({sku}) {row['grade']}등급 {price:,} credits{date}")
     return lines
 
 
@@ -1610,10 +1640,20 @@ def excluded_terms(text):
         out.update(lexicon.terms_in(match.group(1)))
     # 12/3 05:26: "두유 24개는 혼자 먹기 많으니 오늘은 사지 않겠소" arrived as a new task and got a 두유 checkout
     from . import followup
-    for sentence in followup.SENTENCE.split(text or ""):
-        if followup.DECLINE.search(sentence) and not followup.CONDITIONAL.search(sentence):
-            out.update(lexicon.terms_in(sentence))
-    return out
+    declining = [sentence for sentence in followup.SENTENCE.split(text or "")
+                 if followup.DECLINE.search(sentence) and not followup.CONDITIONAL.search(sentence)]
+    for sentence in declining:
+        out.update(lexicon.terms_in(sentence))
+    # 12/3 06:04: "휴지 24롤 A등급 … 티슈 말고 치약" set 휴지 aside (티슈 is 휴지) and offered 두부
+    # only when the other mention is a different word of the group: "계란은 샀고" stays set aside even if an earlier
+    # turn in the same text asked for 계란
+    refused = " ".join([m.group(1) for m in NOT_THIS.finditer(text or "")] + declining)
+    rest = NOT_THIS.sub(" ", text or "")
+    for sentence in declining:
+        rest = rest.replace(sentence, " ")
+    keep = {term for term in lexicon.terms_in(rest)
+            if not any(word in refused for word in lexicon.GROUPS.get(term, (term,)) if word in rest)}
+    return {term for term in out if term not in keep}
 
 
 def stocked_matches(text, units):
@@ -1694,7 +1734,8 @@ NO_CHECKOUT = re.compile(r"결제서.{0,8}(?:발급|보내|만들|주|내|발행
                          r"|결제서는\s*(?:아직\s*)?(?:보류|필요\s*없)|결제서(?:나|는)?[^.?!]{0,12}(?:하지\s*않겠|안\s*받겠)"
                          r"|(?:발급|발행)\s*(?:은|는)?\s*하지\s*말|(?:발급|발행)(?:은|는)?\s*(?:마시오|마세요|말아)"
                          r"|확인하고\s*(?:살지|구매할지)\s*결정|정한\s*게\s*아니|구매\s*결정은\s*안"
-                         r"|확인\s*(?:전에는|하기\s*전엔?)\s*결제서|결제서\s*없이")
+                         r"|확인\s*(?:전에는|하기\s*전엔?)\s*결제서|결제서\s*없이"
+                         r"|전(?:에는|엔)\s*(?:사지|구매하지)\s*않")
 REISSUE = re.compile(r"(?:다시|재)\s*발급|다시\s*보내|새로\s*발급")
 PAID_WORDS = re.compile(r"송금|입금|이미\s*(?:결제|냈|보냈)|거래\s*해시|tx")
 MIN_HOURS = re.compile(r"(\d{1,3})\s*시간\s*이상")

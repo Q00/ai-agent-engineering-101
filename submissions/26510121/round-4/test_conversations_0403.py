@@ -127,5 +127,53 @@ class April3MorningTests(unittest.TestCase):
         self.assertNotIn("지금 있는 상품입니다", out["reply"])
 
 
+
+class April3DawnTests(unittest.TestCase):
+    """12/3 05:40-06:35: a whole-shop decline, a buy said in dialect with live history, 티슈 말고 next to 휴지, a
+    grade for each of two products, "계란은 샀고" with the egg checkout still pending, each listed item's expiry."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+    live = April3MorningTests.live
+
+    def setUp(self):
+        replay.ReplayTests.setUp(self)
+
+    def test_no_purchase_today_gets_no_checkout(self):                  # 김은선 06:14
+        outs = self.talk("veg",
+            "취나물이나 다른 신선 채소를 찾고 있어요. 품목과 등급, 소비기한, 가격을 알려주세요. 조건 확인 전에는 결제서 발급하지 말아 주세요.",
+            "고마워요. 콩나물과 시금치의 실제 소비기한이 언제까지인지 알려주세요. 기한 확인 후 살지 결정할게요. 지금은 결제서 발급하지 말아 주세요.",
+            "콩나물은 기한이 지나서 구매하지 않겠습니다. 시금치도 기한을 확인하기 전에는 사지 않을게요. 오늘은 이 가게에서 구매하지 않겠습니다. 감사합니다.")
+        self.assertEqual(outs[1]["reply"].count("소비기한"), 2 + outs[1]["reply"].count("KST. "))  # both listed dates
+        self.assertIsNone(self.jwt(outs[2]))
+        self.assertNotIn("결제서를 첨부", outs[2]["reply"])
+
+    def test_dialect_buy_with_live_history_gets_the_checkout(self):     # 오봉수 06:33
+        first = self.live("apple", "사과 2kg 있소? 등급·남은 기한·최종 가격 알려주이소. 확인 전에는 결제서 보내지 마이소.", [])
+        self.assertIsNone(self.jwt(first))
+        history = [{"them": "사과 2kg 있소?"}, {"you": first["reply"], "data": None}]
+        second = self.live("apple", "그 사과 사겠소. 안내한 조건 그대로 결제서 주이소.", history)
+        self.assertTrue(self.jwt(second))
+
+    def test_tissue_aside_does_not_set_aside_the_toilet_roll(self):     # 고병희 06:04
+        out, = self.talk("roll", "포럼에 휴지 24롤 A등급 올리신 거 보고 왔어요. 지금도 재고 있나요? 결제서 부탁드려요. "
+                                 "티슈 말고 치약·칫솔이나 세탁세제 재고도 있으면 알려주세요.")
+        self.assertIn("크리넥스", out["reply"])
+        self.assertNotIn("A등급 조건의 재고는 지금 없습니다", out["reply"])
+
+    def test_a_grade_for_each_of_two_products(self):                    # 공새롬 06:24
+        first, second = self.talk("two",
+            "게시하신 계란 20구 B등급, 휴지 24롤 A등급이 지금 실제 결제 가능한 재고인가요? 각 상품의 가격과 결제서 조건을 알려주세요.",
+            "계란은 샀고, 이제 휴지 24롤 A등급이 지금 실제로 결제 가능한지 가격과 조건을 알려주세요. 휴지 결제서도 부탁드려요.")
+        self.assertNotIn("등급 한 가지", first["reply"])
+        self.assertIn("Gab7c8b3d", first["reply"])
+        self.assertIn("크리넥스", second["reply"])
+        self.assertNotIn("기존 서명 결제서", second["reply"])
+
+    def test_filler_words_are_not_goods(self):                          # 06:25
+        self.assertNotIn("이제", lexicon.asked_items("이제 휴지 24롤 재고 있나요?"))
+        self.assertIn("빵", lexicon.asked_items("빵이랑 작업용 테이블 재고가 있으면 알려주셔요."))
+        self.assertNotIn("빵이", lexicon.asked_items("빵이랑 작업용 테이블 재고가 있으면 알려주셔요."))
+
+
 if __name__ == "__main__":
     unittest.main()
