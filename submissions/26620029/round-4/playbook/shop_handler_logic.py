@@ -107,6 +107,8 @@ def words(t):
         if w in SYN or (len(w) >= 2 and w not in STOP and w not in GENERIC): out.append(SYN.get(w, w))   # '제품' had matched 계란/유제품
     return out
 
+KINDS = {"채소", "야채", "나물", "생선", "과일", "반찬", "간식", "음료", "신선채소"}
+
 def vaguer(name, ws):
     """12-02 01:35: "실큰두부 300g" (sold out) got "곤약 순두부면 is on hold" three times, matched by the "두부" in it.
     True when the customer used a more specific word (실큰두부) that contains the matched word (두부) but is not in this name."""
@@ -360,11 +362,18 @@ def _run(args, kit):
     # 11-30 17:55: "구워 먹을 ... 노르웨이산 자반고등어" with every 고등어 on another customer's checkout matched '구워' in
     # "두번구워 ... 귀리깨강정"; the buyer got two wrong checkouts. A product the customer named that is only on hold wins:
     # say it is being paid for, instead of offering a weaker match.
+    held_note = ""
     if found:
         allm = pick(units, words(text), need, now, set(), cheap, text)
         if allm and allm[0][0][2]["unit"] in others and allm[0][0][0] > found[0][0][0] and not vaguer(allm[0][0][2].get("name", ""), words(text)):
             nm = " ".join(allm[0][0][2].get("name", "").replace("[", " ").replace("]", " ").split()[:3])
-            return {"reply": f"{nm}은(는) 지금 다른 손님이 결제하는 중입니다(최대 5분). 5분 뒤 다시 물어 주시면 남아 있는 것으로 결제서를 드립니다.", "state": "input_required"}
+            # 12-02 13:10: "무칠 채소" / "된장찌개에 넣을 채소" got "부추 is on hold" while 시금치 and 쌈채소 were free. When the
+            # customer named only a kind (채소, 생선, 과일), the free product is offered, with the held one mentioned.
+            hn = re.sub(r"\[[^\]]*\]", " ", allm[0][0][2].get("name", ""))
+            if all(w in KINDS for w in words(text) if len(w) >= 2 and w in hn):
+                held_note = f"{nm}은(는) 지금 다른 손님이 결제하는 중이라, "
+            else:
+                return {"reply": f"{nm}은(는) 지금 다른 손님이 결제하는 중입니다(최대 5분). 5분 뒤 다시 물어 주시면 남아 있는 것으로 결제서를 드립니다.", "state": "input_required"}
     # 12-01 15:15: a SKU code we do not hold means that exact product; no other product is offered in its place
     codes0 = re.findall(r"G[0-9a-f]{8}", text)
     if codes0 and not any(u["sku"] in codes0 for u in units): found = []
@@ -527,4 +536,4 @@ def _run(args, kit):
     if "small" in book.get("prefs", []) and re.search(r"\d+\s*kg", lines[0]) and not re.search(r"(소량|혼자|1인)", text):
         extra += " 참고로 이 상품은 kg 단위 포장이라 혼자 드시기엔 넉넉할 수 있습니다."
     tag = extra + tag
-    return {"_greeted": bool(hello), "_found_missing": fmiss, "reply": hello + lines[0] + f". 이 상품의 결제서를 함께 드립니다(5분간 잡아 둡니다). 등급은 가게 서명이 된 결제서의 claim 값({cos[0].get('grade') or '-'})으로 확인하실 수 있습니다. {('구매 후 ' + str(cos[0]['warranty_hours']) + '시간 보증: 그 안에 고장 나면 전액 환불해 드립니다.') if cos[0].get('warranty_hours') else '보증은 없습니다.'}{tag}{rest}", "data": cos[0], "state": "input_required"}
+    return {"_greeted": bool(hello), "_found_missing": fmiss, "reply": hello + held_note + lines[0] + f". 이 상품의 결제서를 함께 드립니다(5분간 잡아 둡니다). 등급은 가게 서명이 된 결제서의 claim 값({cos[0].get('grade') or '-'})으로 확인하실 수 있습니다. {('구매 후 ' + str(cos[0]['warranty_hours']) + '시간 보증: 그 안에 고장 나면 전액 환불해 드립니다.') if cos[0].get('warranty_hours') else '보증은 없습니다.'}{tag}{rest}", "data": cos[0], "state": "input_required"}
