@@ -614,7 +614,11 @@ def update(cfg, ctx=None, dry=False):
     big_ = {k for k in (((dp.get("flow") or {}).get("big")) or {}) if not str(k).startswith("_")}
     moved = set(new) != set(old) or nb_new != sorted(dp.get("no_buy") or []) or any(abs(new[s] - old.get(s, 0)) >= 3 for s in new) \
         or any(new.get(s, 0) != old.get(s, 0) for s in big_ if s in new or s in old)
-    if moved and not dry:
+    # 12-02 11:45: with at most plan.qty_max (2) a window, a target moves by 1-2 and was never "moved" (3+): the stored
+    # targets went 12 minutes without a refresh and a SKU stopped being bought once it reached its stale number. Any change
+    # is written now; only the larger moves go to logs/params.jsonl (the whole table is one line).
+    small = (not moved) and any(new[s] != old.get(s, 0) for s in new)
+    if (moved or small) and not dry:
         keep = {k: v for k, v in dp.items() if k not in ("targets", "extra", "no_buy", "no_buy_owner", "slow", "at", "_doc")}
         params["depth"] = {**keep, "targets": new, "extra": extra, "no_buy": nb_new, "no_buy_owner": owner_nb, "slow": slow, "at": int(time.time()),
                            "_doc": "ops/depth.py: hold more of the best sellers than any rival; extra = the owner's fixed small holdings; no_buy = slow lines held back (slow) + the owner's (no_buy_owner); other keys (e.g. extra_paused) are kept"}
@@ -622,7 +626,8 @@ def update(cfg, ctx=None, dry=False):
         tmp = PARAMS.with_name(".params.json.tmp")
         tmp.write_text(json.dumps(params, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         tmp.replace(PARAMS)
-        with open(cfg["dir"] / "logs" / "params.jsonl", "a", encoding="utf-8") as f:
+        if moved:
+          with open(cfg["dir"] / "logs" / "params.jsonl", "a", encoding="utf-8") as f:
             f.write(json.dumps({"path": "depth.targets", "old": old, "new": new, "role": "depth", "ts": int(time.time()),
                                 "why": "best sellers: hold more than the largest rival (x1.1 + 2)"}, ensure_ascii=False) + "\n")
     have = c.shelf_now.get(c.me, {})

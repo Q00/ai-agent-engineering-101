@@ -225,7 +225,7 @@ def cheap_side(cfg, now, rows):
     return rows
 
 
-MARKET_MIN, MARKET_MIN_UP = 5, 10
+MARKET_MIN, MARKET_MIN_UP, MARKET_MIN_LEAF = 5, 10, 30
 
 
 def market_side(cfg, now, rows):
@@ -253,6 +253,7 @@ def market_side(cfg, now, rows):
         kind = {r["sku"]: r["kind"] for r in db.execute("select sku, kind from catalog")}
         mine = set(S.read_json(cfg["state_dir"] / "status_state.json", {}).get("my_urls") or [])
         d1, d3 = defaultdict(list), defaultdict(list)
+        leaf3, all3 = defaultdict(list), defaultdict(list)          # (category, grade) and grade: every rival sale, 72 h
         for r in db.execute("select ts, data from ledger where kind='settle' and round>=4 and ts>=?", (now - 72 * 3600,)):
             d = json.loads(r["data"] or "null") or {}
             g = d.get("grade")
@@ -263,6 +264,8 @@ def market_side(cfg, now, rows):
             if not lp or (kind.get(sku) != "food" and lp >= max_list):
                 continue
             d3[(sku, g)].append(int(d["amount"]) / lp)
+            leaf3[((cat.get(sku) or (None, None))[1], g)].append(int(d["amount"]) / lp)
+            all3[g].append(int(d["amount"]) / lp)
             if r["ts"] >= now - 24 * 3600:
                 d1[(sku, g)].append(int(d["amount"]) / lp)
     finally:
@@ -287,6 +290,29 @@ def market_side(cfg, now, rows):
         row = rows.setdefault(sku, {"n": 0, "by": "market median"})
         row[g] = tgt
         row.setdefault("mkt", {})[g] = [round(med, 3), len(v), hrs]
+        touched.add(sku)
+    # 12-02 11:45: 69 of our 81 fresh units were SKUs the market sold fewer than 5 times in the grade (held 40-60 h at .65
+    # of list at the middle, grains B at .79 against the market's .59 for grains, coffee/tea A at .91 against .75). With no
+    # median of their own they take the market's level for the grade in their category (MARKET_MIN_LEAF+ rival sales in
+    # 72 h), else in all food and small goods, x (1 - under). A cap only: it never lifts a price.
+    for u in inv:
+        sku, g = u.get("sku"), str(u.get("grade") or "")[:1]
+        lp = int(u.get("list_price") or 0)
+        if g not in ("A", "B") or not lp or (kind.get(sku) != "food" and lp >= max_list) or g in ((rows.get(sku) or {}).get("mkt") or {}):
+            continue
+        lf = (cat.get(sku) or (None, None))[1]
+        ref, src = (sorted(leaf3[(lf, g)]), "category") if len(leaf3.get((lf, g)) or []) >= MARKET_MIN_LEAF else (sorted(all3[g]), "all")
+        if len(ref) < MARKET_MIN_LEAF:
+            continue
+        med = ref[len(ref) // 2]
+        tgt = round(med * (1 - under), 3)
+        row = rows.get(sku)
+        cur = None if row is None else row.get(g) if num(row.get(g)) else row.get("*") if num(row.get("*")) else None
+        if cur is not None and tgt >= cur:
+            continue
+        row = rows.setdefault(sku, {"n": 0, "by": "market level"})
+        row[g] = tgt
+        row.setdefault("mkt", {})[g] = [round(med, 3), len(ref), src]
         touched.add(sku)
     for sku in touched:
         row = rows[sku]
