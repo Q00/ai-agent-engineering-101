@@ -933,7 +933,8 @@ def also_missing(text, units, said):
     names = [row.get("name") or "" for row in units or () if isinstance(row, dict)]
     asked = lexicon.goods(lexicon.asked_items(text))
     rest = [a for a in asked if a not in said and a not in DISHES and a not in excluded_terms(text)
-            and not any(a in s or s in a for s in said) and not any(lexicon.names_product(n, a) for n in names)]
+            and not any(a in s or s in a for s in said)
+            and not any(lexicon.names_product(n, lexicon.VARIANT.get(a, a)) for n in names)]
     return f"{'·'.join(rest[:3])}도 지금 없습니다. " if rest else ""
 
 
@@ -1373,7 +1374,7 @@ def topic(word):
     return "은" if "가" <= last <= "힣" and (ord(last) - 0xAC00) % 28 else "는"
 
 
-DISHES = ("비빔밥",)
+DISHES = ("비빔밥", "찌개", "국", "반찬", "조림", "볶음")   # 12/3: "찌개용 냉장 두부" answered "찌개는 지금 없습니다"
 # product words customers ask for that the lexicon may not hold (prepared food, snacks): answered, not matched
 from .buyer_model import ITEM_WORDS as _ITEM_WORDS
 ASK_WORDS = (*_ITEM_WORDS, "김밥", "만두", "어묵", "순대", "떡", "튀김", "샌드위치", "도시락")            # a meal the customer is cooking, not a product to stock
@@ -1395,7 +1396,7 @@ def companion_note(packet, text, units, chosen, now, customer, said="", needs=()
     asked = [a for a in asked if not any(a != b and a in b for b in asked)]       # "셔틀콕" over "배드민턴 셔틀콕"
     missing = [alias for alias in asked if alias not in DISHES and alias not in said
                and alias not in excluded_terms(text)
-               and not any(lexicon.names_product(name, alias) for name in names)]
+               and not any(lexicon.names_product(name, lexicon.VARIANT.get(alias, alias)) for name in names)]
     promised = [alias for alias in missing if alias in lexicon.PROMISABLE or alias in PRODUCT_ALIASES]
     parts = []
     if lines:
@@ -1445,6 +1446,17 @@ def pick_row(rows, wanted=()):
     return next((row for row in rows if row.get("grade") in wanted), rows[0]) if wanted else rows[0]
 
 
+def reserved_units(units):
+    """Units on the shelf that a pending checkout holds right now."""
+    ids = [row.get("unit") for row in units or () if isinstance(row, dict) and isinstance(row.get("unit"), str)]
+    store = prepare_store()
+    with store.connection() as db:
+        held = set()
+        for at in range(0, len(ids), 400):
+            held.update(store._reserved_units(db, ids[at:at + 400]))
+    return held
+
+
 def price_lines(packet, units, skus, now, limit=6, text=""):
     """'name (SKU) B등급 4,104 credits' for each SKU, at the same list-anchored price a checkout would carry."""
     try:
@@ -1453,8 +1465,10 @@ def price_lines(packet, units, skus, now, limit=6, text=""):
         return []
     lines = []
     wanted = wanted_grades(text)
+    held = _optional(reserved_units, set(), units)
     for sku in skus[:limit]:
-        rows = _sellable_rows(units, sku)
+        # 12/3 07:07: the 둥굴레차 held by another customer's checkout was listed as "similar", then refused
+        rows = [row for row in _sellable_rows(units, sku) if row.get("unit") not in held]
         if not rows:
             continue
         row = pick_row(rows, wanted)
@@ -1626,11 +1640,29 @@ def refused_words(text):
     return {re.sub(r"(?:으로|로|와|과|이나|나)$", "", w) for w in words}    # "연두부로는" -> 연두부
 
 
+MODIFIERS = ("상온", "냉동", "냉장", "수입", "국산", "국내산", "유기농", "무농약", "대용량", "소용량", "멸균", "건조", "생물")
+
+
+def declined_modifiers(text):
+    """Kinds the customer turned down in a declining sentence ("상온 두부나 다른 대체품은 사지 않을게요" -> 상온)."""
+    from . import followup
+    return [word for sentence in followup.SENTENCE.split(text or "")
+            if followup.DECLINE.search(sentence) and not followup.CONDITIONAL.search(sentence)
+            for word in MODIFIERS if re.search(word + r"\s*[가-힣]*\s*(?:이나|나|은|는|도|말고)", sentence)]
+
+
 def offerable(row, text):
     """False for a shelf row whose name carries a word the customer refused."""
     name = lexicon.flat((row or {}).get("name"))
+    if any(word in name for word in declined_modifiers(text)):
+        return False                                  # 12/3 06:48: "상온 두부 … 사지 않을게요" got 상온보관 두부
+    if "냉장" in (text or "") and "상온" in name and "상온" not in (text or ""):
+        return False                                  # "찌개용 일반 냉장 두부" is not a shelf-stable one
     return not any(lexicon.flat(word) in name or lexicon.VARIANT.get(word) == "쌀" and "백미" in name
                    for word in refused_words(text) if len(word) >= 2)
+
+
+WITH_FOOD = re.compile(r"([가-힣A-Za-z]{1,10}?)(?:이랑|랑|하고|와|과)\s+(?:같이\s+|함께\s+)?(?:먹을|마실|곁들일|먹는|마시는)")
 
 
 def excluded_terms(text):
@@ -1642,8 +1674,9 @@ def excluded_terms(text):
     from . import followup
     declining = [sentence for sentence in followup.SENTENCE.split(text or "")
                  if followup.DECLINE.search(sentence) and not followup.CONDITIONAL.search(sentence)]
+    others = lexicon.terms_in(" ".join(s for s in followup.SENTENCE.split(text or "") if s not in declining))
     for sentence in declining:
-        out.update(lexicon.terms_in(sentence))
+        out.update(t for t in lexicon.terms_in(sentence) if t not in others)
     # 12/3 06:04: "휴지 24롤 A등급 … 티슈 말고 치약" set 휴지 aside (티슈 is 휴지) and offered 두부
     # only when the other mention is a different word of the group: "계란은 샀고" stays set aside even if an earlier
     # turn in the same text asked for 계란
@@ -1653,7 +1686,10 @@ def excluded_terms(text):
         rest = rest.replace(sentence, " ")
     keep = {term for term in lexicon.terms_in(rest)
             if not any(word in refused for word in lexicon.GROUPS.get(term, (term,)) if word in rest)}
-    return {term for term in out if term not in keep}
+    out = {term for term in out if term not in keep}
+    for match in WITH_FOOD.finditer(text or ""):
+        out.update(lexicon.terms_in(match.group(1)))   # 12/3 07:30: "커피랑 먹을 빵" got a coffee checkout
+    return out
 
 
 def stocked_matches(text, units):

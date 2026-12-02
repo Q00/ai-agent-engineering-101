@@ -59,6 +59,10 @@ def asked_items(text):
     out = []
     for match in ASKED_ITEM.finditer(text or ""):
         word = re.sub(r"(?:은|는|도|이|가|을|를)$", "", match.group(1))
+        if match.start(1) > 0 and text[match.start(1) - 1].isdigit():
+            continue                                    # 12/3: "80g 16입만 찾고" answered as "입만은 없습니다"
+        if len(word) >= 3 and word.endswith("용") and word not in TERMS:
+            continue                                    # "찌개용", "간식용": what it is for
         words = [word]
         # 12/3: "세면용품이나 화초 흙도 재고 있으면" - the first of two joined goods went unanswered; only a goods
         # word is taken this way, never "남편이나"
@@ -124,6 +128,8 @@ def terms_in(text, extra=()):
     body = flat(text)
     found = {}
     for word in {*TERMS, *VARIANT, *extra} - GENERIC:
+        if len(word) >= 3 and word.endswith("용"):
+            continue                                    # learned "찌개용": what a product is for, not a product
         at = body.find(word)
         if at >= 0 and len(word) == 1 and not re.search(r"(?<![가-힣])" + re.escape(word), text or ""):
             at = -1                                     # "보리쌀", "흰쌀은" for 쌀: not a bare 쌀 (spaces kept)

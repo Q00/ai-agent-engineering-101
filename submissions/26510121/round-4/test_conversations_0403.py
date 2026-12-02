@@ -175,5 +175,46 @@ class April3DawnTests(unittest.TestCase):
         self.assertNotIn("빵이", lexicon.asked_items("빵이랑 작업용 테이블 재고가 있으면 알려주셔요."))
 
 
+
+class April3MorningSevenTests(unittest.TestCase):
+    """12/3 06:45-07:35: a lot held by another checkout is not listed, 상온 두부 turned down, "커피랑 먹을 빵",
+    티슈 answered by its group, "16입만" and "찌개용" are no products."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+
+    def setUp(self):
+        replay.ReplayTests.setUp(self)
+
+    def test_a_held_lot_is_not_listed_as_available(self):              # 김순임 07:07
+        held, = self.talk("first", "동서 둥굴레차 50T 있나요? 결제서 주세요.")
+        self.assertTrue(self.jwt(held))
+        out, = self.talk("second", "동서 둥굴레차 50T 찾네. 지금 실제 재고 있나? 괜찮으면 가게 서명 결제서 부탁혀.")
+        self.assertIsNone(self.jwt(out))
+        self.assertNotIn("G0746760c", out["reply"])
+
+    def test_a_turned_down_kind_is_not_offered(self):                   # 김명희 06:48
+        first, second = self.talk("tofu",
+            "냉장 두부 한 모와 계란 20구, 실제 재고가 있는지 확인 부탁드려요. 결제서도 주세요. 상온 두부나 다른 대체품은 사지 않을게요.",
+            "계란은 알겠습니다. 그럼 찌개용 일반 냉장 두부 한 모는 실제 재고가 있나요? 결제서를 부탁드려요. 없으면 오늘은 안 사겠습니다.")
+        self.assertNotIn("G5c96ee78", first["reply"])              # 상온보관 실큰두부
+        self.assertNotIn("G5c96ee78", second["reply"])
+        self.assertNotIn("찌개", second["reply"])
+
+    def test_what_the_bread_goes_with_is_not_sold(self):                # 김영채 07:30
+        out, = self.talk("bread", "요거트는 이번엔 안 살게요. 혈당 측정용 개인보호용품은 재고가 있나요? 그리고 집에서 커피랑 먹을 빵도 "
+                                  "있으면 품목·가격·기한 부탁드려요.")
+        self.assertNotIn("커피", out["reply"])
+        self.assertIn("빵", out["reply"])
+
+    def test_tissue_is_not_called_missing_next_to_kleenex(self):        # 박상도 07:08
+        out, = self.talk("tissue", "집에서 쓸 티슈를 찾습니다. 휴지 24롤 A등급 재고가 지금 있는지, 가격을 알려주시고 결제서도 보내 주세요.")
+        self.assertIn("크리넥스", out["reply"])
+        self.assertNotIn("티슈는 지금 없습니다", out["reply"])
+
+    def test_number_glued_and_use_words_are_not_goods(self):            # 김보라 07:27
+        self.assertNotIn("입만", lexicon.asked_items("플레인 80g 16입만 찾고 있어요."))
+        self.assertNotIn("찌개용", lexicon.terms_in("찌개용 일반 냉장 두부 한 모"))
+
+
 if __name__ == "__main__":
     unittest.main()
