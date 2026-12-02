@@ -646,7 +646,7 @@ def _retry_checkout_reply(packet, *, request, text, data, history):
     return {"reply": messages[action], "state": "input_required"}
 
 
-A2A_ERRORS = Path("logs") / "a2a-errors.jsonl"
+A2A_ERRORS = Path(".runtime") / "negotiation" / "a2a-errors.jsonl"   # inside the tool's permission.write
 
 
 def _log_a2a_error(request, error):
@@ -672,7 +672,29 @@ def _optional(feature, default, *args, **kwargs):
         return default
 
 
-def local_stock_a2a(request, sign):
+def local_stock_a2a(request, sign, complete=None):
+    """Answer, then (when the tool passes the model desk as `complete`) log the model's reading of the same message
+    next to what we answered (shop/understanding.py, shadow mode)."""
+    result = _local_stock_a2a_safe(request, sign)
+    if complete is not None:
+        _optional(_shadow, None, request, result, complete)
+    return result
+
+
+def _shadow(request, result, complete):
+    from . import understanding
+    text = str((request.get("args") or {}).get("text") or "")
+    units = (request.get("inventory") or {}).get("units") or []
+    reply = str((result or {}).get("reply") or "")
+    presented = list(dict.fromkeys(re.findall(r"\((G[0-9a-f]{8})\)", reply)))
+    names = [row.get("name") or "" for row in units if isinstance(row, dict)]
+    missing = [t for t in lexicon.terms_in(text, extra=(*PRODUCT_ALIASES, *ASK_WORDS))
+               if not any(lexicon.names_product(name, t) for name in names)]
+    reading = understanding.understand(text, units, complete)
+    understanding.log_shadow(text, presented, missing, reading, (request.get("args") or {}).get("claimed_from"))
+
+
+def _local_stock_a2a_safe(request, sign):
     """The A2A sale path with a safety net: if anything in it raises, the error is logged (logs/a2a-errors.jsonl,
     raised as a stall in the mini app) and the message is answered again with the live signals off, i.e. the plain
     list-price path, so a fault in a newer feature never costs the sale. Only a second failure reaches the model."""

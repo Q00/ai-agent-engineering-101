@@ -105,6 +105,32 @@ class LiveSalePathTests(base.DirectCheckoutTests):
         self.assertIn("자반고등어는 지금 재고가 없습니다", out["reply"])
 
 
+def _shadow_test(self):
+    """The model's reading is logged next to the answer; the answer itself is exactly what the rules give."""
+    from shop import understanding
+    options = self.options()
+    text = "동서 둥굴레차 있나요? 김밥도 있으면 알려주세요. 결제서 주세요."
+    reading = json.dumps({"items": [{"phrase": "둥굴레차", "kind": "product", "stock": 3},
+                                    {"phrase": "김밥", "kind": "product", "stock": None}], "asks": []})
+    with self.live_on():
+        plain = self.ask(options, Mock(side_effect=token), "s1", text, [])
+    self.tearDown()
+    self.setUp()                                     # a fresh shelf: the first checkout reserved the only unit
+    options = self.options()
+    with TemporaryDirectory() as folder, self.live_on(),             patch.object(understanding, "SHADOW_LOG", Path(folder) / "shadow.jsonl"):
+        shadowed = local_stock_a2a(dict(options, args={"task_id": "s1", "history": [], "text": text,
+                                                        "claimed_from": "김기영-c77c"}),
+                                   Mock(side_effect=token), complete=lambda prompt: reading)
+        row = json.loads((Path(folder) / "shadow.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+    self.assertEqual(shadowed["reply"], plain["reply"])
+    self.assertEqual(row["rules"]["skus"], [TEA])
+    self.assertEqual([i["sku"] for i in row["model"]["items"]], [TEA, None])
+    self.assertTrue(row["diff"]["agree"])
+
+
+LiveSalePathTests.test_shadow_reading_never_changes_the_answer = _shadow_test
+
+
 for _name in [n for n in vars(base.DirectCheckoutTests) if n.startswith("test_")]:
     setattr(LiveSalePathTests, _name, None)          # inherited fixture tests are not repeated here
 

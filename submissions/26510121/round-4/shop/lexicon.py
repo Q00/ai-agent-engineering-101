@@ -12,6 +12,7 @@ from pathlib import Path
 import re
 
 HERE = Path(__file__).with_name("lexicon.json")
+LEARNED_FILE = Path(".runtime") / "wholesale_ops" / "lexicon-learned.json"   # written by the forged wholesale tool
 
 GROUPS = {
     "계란": ("달걀", "유정란", "특란", "왕란", "계란"),
@@ -42,7 +43,12 @@ def _load():
         body = json.loads(HERE.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return (), {}
-    learned = {word: row["head"] for word, row in (body.get("learned") or {}).items()
+    try:
+        extra = json.loads(LEARNED_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        extra = {}
+    rows = {**(body.get("learned") or {}), **(extra if isinstance(extra, dict) else {})}
+    learned = {word: row["head"] for word, row in rows.items()
                if isinstance(row, dict) and isinstance(row.get("head"), str)}
     return tuple(body.get("terms") or ()), learned
 

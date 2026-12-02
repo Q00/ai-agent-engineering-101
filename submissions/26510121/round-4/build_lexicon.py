@@ -69,7 +69,12 @@ def build(root=Path(".")):
     except (OSError, ValueError):
         previous = {}
     learned = previous.get("learned") or {}
-    unmatched = {word: n for word, n in unmatched.items() if word not in learned}
+    from shop.lexicon import LEARNED_FILE
+    try:
+        tool_learned = json.loads(LEARNED_FILE.read_text(encoding="utf-8"))   # written by wholesale_ops
+    except (OSError, ValueError):
+        tool_learned = {}
+    unmatched = {word: n for word, n in unmatched.items() if word not in learned and word not in tool_learned}
     body = {"catalog": len(names), "documents": documents, "min_uses": MIN_USES, "learned": learned,
             "learned_checked_at": previous.get("learned_checked_at"),
             "terms": sorted(terms, key=lambda w: -terms[w]["uses"]), "counts": terms,

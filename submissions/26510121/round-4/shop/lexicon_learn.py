@@ -36,7 +36,7 @@ def prompt_for(words, terms):
 def validate(proposals, body, stop):
     """Keep {word: head} pairs that map a Hangul customer word to a known product term."""
     heads = set(body.get("terms") or ()) | set(lexicon.GROUPS)
-    known = set(lexicon.VARIANT) | set(body.get("terms") or ()) | set((body.get("learned") or {}))
+    known = set(lexicon.VARIANT) | set(body.get("terms") or ()) | set(lexicon.LEARNED)
     kept = {}
     for word, head in (proposals or {}).items():
         if (isinstance(word, str) and isinstance(head, str) and re.fullmatch(r"[가-힣]{2,8}", word)
@@ -60,10 +60,13 @@ def refresh(kit, now=None):
     except ValueError:
         proposals = {}
     kept = validate(proposals, body, STOP)
-    learned = body.setdefault("learned", {})
+    try:
+        learned = json.loads(lexicon.LEARNED_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        learned = {}
     for word, head in kept.items():
         learned[word] = {"head": head, "at": now, "by": "market model desk"}
-    body["learned_checked_at"] = now
-    lexicon.HERE.write_text(json.dumps(body, ensure_ascii=False, indent=1), encoding="utf-8")
+    lexicon.LEARNED_FILE.parent.mkdir(parents=True, exist_ok=True)
+    lexicon.LEARNED_FILE.write_text(json.dumps(learned, ensure_ascii=False, indent=1), encoding="utf-8")
     return {"action": "learned", "proposed": len(proposals), "kept": kept,
             "rejected": sorted(set(proposals) - set(kept))[:20]}

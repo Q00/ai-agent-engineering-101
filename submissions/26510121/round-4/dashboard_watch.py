@@ -1498,7 +1498,7 @@ def stalls(now):
         out.append({"kind": "refusal", "since": int(now),
                     "text": f"에이전트가 게시 요청을 거부 중 (20분 {len(refusals)}건): {refusals[-1][9:90]}"})
     # the sale path logs every fault it recovered from (shop/negotiation_bridge._log_a2a_error)
-    faults = jsonl(ROOT / "logs" / "a2a-errors.jsonl", now - 1800)
+    faults = jsonl(RUNTIME / "negotiation" / "a2a-errors.jsonl", now - 1800)
     if faults:
         out.append({"kind": "sale_fault", "since": int(min(f["ts"] for f in faults)),
                     "text": f"판매 도구 오류 {len(faults)}건 (30분, 기본 경로로 응답함): {faults[-1].get('error', '')[:80]}"})
