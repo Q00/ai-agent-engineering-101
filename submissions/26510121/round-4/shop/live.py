@@ -64,3 +64,9 @@ def needs():
     """{category: {"weight": share of current thinking, "words": [...]}}"""
     found = signals().get("needs")
     return found if isinstance(found, dict) else {}
+
+
+def demand_lift():
+    """{category: forecast rate now / its average rate}, from the context-aware demand forecaster."""
+    found = signals().get("demand_lift")
+    return found if isinstance(found, dict) else {}

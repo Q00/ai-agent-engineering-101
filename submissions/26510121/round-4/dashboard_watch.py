@@ -388,6 +388,10 @@ def snapshot(state, catalog):
     data["insights"] = insights(data)
     data["trace"] = trace(data)
     data["customers"] = customers(state, catalog, now, talks)
+    try:
+        data["demand"] = demand_forecast(state, catalog, now)
+    except Exception as error:                     # the forecaster must never stop the dashboard
+        data["demand"] = {"error": f"{type(error).__name__}: {error}"}
     data["policy"] = (read_json(POLICY_FILE, None) or {}).get("values") or {}
     data["insights"] = insights(data)            # again, now with the current policy for the proposals
     close_loop(state, data, now)
@@ -649,6 +653,65 @@ def insights(data):
     return sorted(out, key=lambda x: order[x["severity"]])
 
 
+DEMAND_BUCKETS = RUNTIME / "demand-buckets.jsonl"
+
+
+def demand_forecast(state, catalog, now):
+    """Collect finished 10-minute buckets (village context at the start, market sales per category), refit the
+    forecaster, score the forecasts made for buckets that just finished, and forecast the current bucket."""
+    from shop import demand
+    category = {sku: demand.category_of(row) for sku, row in catalog.items()}
+    done = state.setdefault("demand_done", 0)
+    current = int(now // demand.BUCKET)
+    db = customer_memory.connect()
+    try:
+        samples = db.execute("select ts, weekday, part, weather, market_day, payday, wanting from village "
+                             "where ts>=? order by ts", ((done + 1) * demand.BUCKET if done else now - DAY,)).fetchall()
+        latest = db.execute("select weekday, part, weather, market_day, payday from village order by ts desc limit 1"
+                            ).fetchone()
+    finally:
+        db.close()
+    first = {}
+    for ts, weekday, part, weather, market_day, payday, wanting in samples:
+        first.setdefault(int(ts // demand.BUCKET), {"weekday": weekday, "part": part, "weather": weather,
+                                                     "market_day": bool(market_day), "payday": bool(payday)})
+    sales = collections.defaultdict(collections.Counter)
+    for ts, _, sku, _, _ in state["market"]:
+        sales[int(ts // demand.BUCKET)][category.get(sku, "기타")] += 1
+    scores = state.setdefault("demand_scores", [])
+    forecasts = state.setdefault("demand_forecasts", {})
+    with open(DEMAND_BUCKETS, "a", encoding="utf-8") as out:
+        for bucket in sorted(b for b in first if done < b < current):
+            out.write(json.dumps({"bucket": bucket, "context": first[bucket], "sales": dict(sales[bucket])},
+                                 ensure_ascii=False) + "\n")
+            made = forecasts.pop(str(bucket), None)
+            if made:
+                result = demand.score(made, dict(sales[bucket]))
+                if result:
+                    scores.append(dict(result, bucket=bucket))
+            state["demand_done"] = bucket
+    state["demand_scores"] = scores[-144:]
+    rows = [json.loads(line) for line in tail_lines(DEMAND_BUCKETS, 6_000_000) if line.strip()]
+    model = demand.fit(rows[-1008:])                     # one real week of 10-minute buckets at most
+    context = dict(zip(("weekday", "part", "weather", "market_day", "payday"), latest)) if latest else {}
+    context["market_day"], context["payday"] = bool(context.get("market_day")), bool(context.get("payday"))
+    prediction = demand.predict(model, context)
+    top = dict(sorted(prediction.items(), key=lambda kv: -kv[1]["rate"])[:40])
+    forecasts[str(current)] = top
+    state["demand_forecasts"] = dict(list(forecasts.items())[-6:])
+    recent = state["demand_scores"][-36:]
+    return {
+        "buckets": model["buckets"], "context": context,
+        "factors": {d: {k: round(v, 2) for k, v in sorted(f.items(), key=lambda kv: -kv[1])}
+                    for d, f in model["factors"].items()},
+        "next": {c: dict(v, hour=round(v["rate"] * 6, 1)) for c, v in list(top.items())[:12]},
+        "accuracy": {"mae": round(sum(s["mae"] for s in recent) / len(recent), 3) if recent else None,
+                     "coverage": round(sum(s["coverage"] for s in recent) / len(recent), 3) if recent else None,
+                     "scored": len(state["demand_scores"])},
+        "lift": {c: v["lift"] for c, v in prediction.items()},
+    }
+
+
 AUTO_GAP = 6 * 3600
 POLICY_FILE = RUNTIME / "negotiation" / "policy.json"
 APPROVAL_FILE = ROOT / "app-data" / "policy-approval.json"
@@ -727,9 +790,10 @@ def close_loop(state, data, now):
     village = (data.get("customers") or {}).get("village") or {}
     signals = {"observed_at": int(now), "village": {k: village.get(k) for k in ("weekday", "part", "weather",
                                                                                  "market_day", "payday", "wanting")},
-               "needs": needs, "unhappy": unhappy, "concerns": dict(concerns), "policy": policy["values"]}
+               "needs": needs, "unhappy": unhappy, "concerns": dict(concerns), "policy": policy["values"],
+               "demand_lift": (data.get("demand") or {}).get("lift") or {}}
     atomic_json(SIGNALS, signals)
-    data["signals"] = {k: v for k, v in signals.items() if k != "needs"} | {
+    data["signals"] = {k: v for k, v in signals.items() if k not in ("needs", "demand_lift")} | {
         "needs": {k: v["weight"] for k, v in sorted(needs.items(), key=lambda kv: -kv[1]["weight"])}}
 
     # 5. alerts for the mini app (the page shows them as toasts and, if allowed, desktop notifications)

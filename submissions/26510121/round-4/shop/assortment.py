@@ -6,6 +6,7 @@ from pathlib import Path
 import time
 
 from . import live
+from .demand import category_of
 from .campaign import campaign_terms, record_campaign_price
 from .competition import RETAIL_SNAPSHOT_SECONDS, comparable_prices, profitable_price
 from .forum_outreach import open_product_requests
@@ -160,6 +161,8 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
     if held_total >= hard_cap:
         return []
     village_need = need_weights(catalog)
+    lift = live.demand_lift()
+    catalog_rows = {row.get("sku"): row for row in catalog if isinstance(row, dict)}
     shelf_hours = {row.get("sku"): row.get("shelf_hours") for row in catalog if isinstance(row, dict)}
     ledger = recent_trade_history(ledger, own_shop, now)
     own_aliases = {own_shop, str(own.get("url") or "").rstrip("/")}
@@ -237,7 +240,9 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
         factor = factors.get(sku, 1)
         # What the village is thinking of buying right now lifts a SKU in its category (at most doubling it).
         score = ((demand + 2 * requests) * (target - usable) / ((1 + peer / demand) * factor)
-                 * (1 + min(1.0, village_need.get(sku, 0) * VILLAGE_NEED_GAIN)))
+                 * (1 + min(1.0, village_need.get(sku, 0) * VILLAGE_NEED_GAIN))
+                 # the forecaster's view of this hour (time of day, weekday, weather, payday, market day)
+                 * min(2.0, max(0.5, lift.get(category_of(catalog_rows.get(sku)), 1.0))))
         candidates.append((score, {"sku": sku, "name": name, "family": family, "quantity": 1,
                                    "stock_target": target, "public_on_hand": held,
                                    "target_price": benchmark, "comparisons": comparisons,

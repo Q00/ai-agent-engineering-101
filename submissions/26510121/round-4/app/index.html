@@ -197,6 +197,17 @@
             <ul id="c-timing" class="rows"></ul>
           </article>
         </div>
+        <div class="grid two">
+          <article class="card">
+            <h2>수요 예측 · 다음 1시간 <span id="f-meta" class="muted small"></span></h2>
+            <table><thead><tr><th>품목군</th><th class="num">예상 판매</th><th class="num">80% 구간</th><th class="num">평소 대비</th></tr></thead><tbody id="t-forecast"></tbody></table>
+            <p id="f-accuracy" class="muted small"></p>
+          </article>
+          <article class="card">
+            <h2>학습된 문맥 효과 <span class="muted small">(1.00 = 평소, 시장 전체 판매 기준)</span></h2>
+            <ul id="f-factors" class="rows"></ul>
+          </article>
+        </div>
         <article class="card">
           <div class="card-head"><h2>고객 프로필</h2>
             <select id="c-filter" aria-label="고객 범위"><option value="ours">우리와 접점 있는 고객</option><option value="all">구매 많은 고객 (상위 80)</option></select></div>

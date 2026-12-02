@@ -463,6 +463,30 @@ function renderCustomers(d) {
     return li;
   })));
   drawCustomers();
+  renderForecast(d.demand);
+}
+
+function renderForecast(f) {
+  if (!f || f.error) { setText("f-meta", f?.error ? `오류: ${f.error}` : ""); return; }
+  const ctx = f.context || {};
+  setText("f-meta", `${ctx.weekday ?? ""} ${ctx.part ?? ""} · ${ctx.weather ?? ""}${ctx.payday ? " · 급여일" : ""}${ctx.market_day ? " · 장날" : ""} · 학습 ${fmt(f.buckets)}구간(10분)`);
+  const rows = Object.entries(f.next || {}).map(([c, v]) => ({ c, ...v }));
+  fillTable("t-forecast", rows, [[(r) => r.c.replace("식품>", ""), "name"], [(r) => `${r.hour}건`, "num"],
+    [(r) => `${(r.low * 6).toFixed(0)}–${(r.high * 6).toFixed(0)}`, "num"], [(r) => `×${r.lift.toFixed(2)}`, "num"]], "학습 데이터 수집 중");
+  const a = f.accuracy || {};
+  setText("f-accuracy", a.scored ? `최근 예측 채점 ${a.scored}구간: 평균 절대 오차 ${a.mae}건/10분, 80% 구간 적중 ${pct(a.coverage)} (80%에 가까울수록 정직한 예측)`
+    : "예측 채점은 10분 구간이 끝날 때마다 쌓입니다.");
+  const NAMES = { part: "시간대", weekday: "요일", weather: "날씨", payday: "급여일", market_day: "장날" };
+  const lines = Object.entries(f.factors || {}).map(([dim, values]) => {
+    const parts = Object.entries(values).map(([k, v]) => `${k === "True" ? "예" : k === "False" ? "아니오" : k} ×${v.toFixed(2)}`);
+    return [NAMES[dim] || dim, parts.join(" · ") || "—"];
+  });
+  once("f-factors", lines, () => $("f-factors").replaceChildren(...lines.map(([k, v]) => {
+    const li = el("li");
+    li.style.display = "grid";
+    li.append(el("span", k, "muted small"), el("span", v));
+    return li;
+  })));
 }
 
 function drawCustomers() {
