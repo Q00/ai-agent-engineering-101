@@ -164,7 +164,7 @@ select { font: inherit; padding: 5px 8px; border-radius: 8px; border: 1px solid 
 @media (max-width: 900px) { .trace-row { grid-template-columns: 1fr; } .timeline li { grid-template-columns: 52px 1fr; } }
 
 h2.sub { margin-top: 16px; }
-.insight .action { display: flex; gap: 8px; align-items: center; margin-top: 6px; font-size: .8rem; }
+.insight .action { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; margin-top: 6px; font-size: .8rem; }
 .insight .action code { color: var(--ink); }
 .insight .action button { padding: 5px 12px; font-size: .8rem; }
 .tag-auto { padding: 2px 8px; border-radius: 6px; background: var(--surface); border: 1px solid var(--line); color: var(--good); }
