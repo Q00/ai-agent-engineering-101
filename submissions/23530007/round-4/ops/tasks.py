@@ -295,12 +295,19 @@ def check(cfg, t, ws, now):
         if now - (t.get("probed_at") or 0) < 600:
             return None
         t["probed_at"] = int(now)
-        said = [reply_probe(cfg, q) for q in a.get("asks") or []]
+        t_ask = time.time()
+        who_ = a.get("who") or "운영점검-응대"            # 12-02: a probe that waits (promises.json) can be asked as itself
+        said = [reply_probe(cfg, q, who_) for q in a.get("asks") or []]
         t["probe_said"] = [str(x)[:160] for x in said]
         if not said or any(x is None for x in said):
             return None
-        want = a.get("want") or []
-        return all(not any(b in x for b in a.get("ban") or []) and (not want or any(w in x for w in want)) for x in said)
+        want, want_all = a.get("want") or [], a.get("want_all") or []
+        ok = all(not any(b in x for b in a.get("ban") or []) and (not want or any(w in x for w in want))
+                 and all(w in x for w in want_all) for x in said)
+        if ok and a.get("prm"):                          # the extra discount really written (an offer row with prm)
+            ok = any(o.get("who") == who_ and o.get("prm") and (o.get("t") or 0) >= t_ask - 5
+                     for o in market_db.jsonl(cfg["dir"] / "state" / "offers.jsonl")[-400:])
+        return ok
     if c == "replies_rule":                      # 12-02: real customers' answers after a fix that contain args.if: none holds
         newest = max((p_.stat().st_mtime for p_ in list((cfg["dir"] / "tools").glob("*/forge.json"))   # args.ban, and at
                       + list((cfg["dir"] / "state").glob("*.py"))), default=0)                        # most args.max of

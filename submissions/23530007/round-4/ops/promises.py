@@ -39,7 +39,8 @@ OLD_LINE = re.compile(r"아쉽게도 (.+?)[은는] 지금 없어요\. 약 (\d+)�
 STOP = {"주시고", "사장님", "먹을", "방금", "다시", "것만", "지금", "공용", "있는", "없는", "그럼", "혹시", "오늘", "내일", "이번", "가게", "물건", "상품", "가격"}
 
 
-PROBE = "운영점검-약속"                                   # ops/tasks.py promise_probe asks the live handler under this name
+PROBE = "운영점검-약속"
+SAD_PROBE = "운영점검-아쉬움"                          # ops/tasks.py asks as a customer in "sad" (agent task)                                   # ops/tasks.py promise_probe asks the live handler under this name
 
 
 def sku_for(word, names, sales):
@@ -136,17 +137,23 @@ def build(cfg, now=None):
         for m in OLD_LINE.finditer(str(x.get("a") or "")):
             rows.append((t, who, m.group(1).strip(), None))
     for x in market_db.jsonl(cfg["dir"] / "state" / "promise_log.jsonl")[-4000:]:
-        if (x.get("t") or 0) >= now - HOURS * 3600 and x.get("who") and x.get("sku") in cat:
+        if (x.get("t") or 0) >= now - HOURS * 3600 and x.get("who") and x.get("sku") in cat and not market_db.is_probe(x["who"]):
             rows.append((x["t"], x["who"], str(cat[x["sku"]][0])[:20], x["sku"]))
-    rows += sad_rows(cfg, now, cat)
+    # 12-02 19:15: bad-feeling customers go to "skus" (bought first) and "sad", NOT to "customers": the handler answers a
+    # customer in "customers" with the promised SKU only, whatever they ask (tools/shop_a2a pm_run), so a returning
+    # customer who asked for tofu got only eggs (the phrase test fell 30 -> 13 of 33 when a probe landed there)
+    sad = sad_rows(cfg, now, cat)
+    sad_who = {r[1] for r in sad}
     cust, skus = defaultdict(dict), {}
-    for t, who, word, sku in sorted(rows):
+    for t, who, word, sku in sorted(rows) + [(r[0], r[1], r[2], r[3]) for r in sorted(sad)]:
+        is_sad = who in sad_who and (t, who, word, sku) in set(sad)
         sku = sku or sku_for(word, names, sales)
         if sku and any(ts > t and s == sku for ts, s in bought.get(who, [])):
             continue                                               # kept: the customer bought it from us afterwards
         hrs = (cat.get(sku) or (None,) * 5)[4] if sku else None
         can = bool(sku) and sku not in nb and not (hrs and hrs < 48 and sku not in allow)
-        cust[who][sku or word] = {"word": word, "sku": sku, "name": str(cat[sku][0])[:28] if sku else None, "t": int(t), "can": can}
+        if not is_sad:
+            cust[who][sku or word] = {"word": word, "sku": sku, "name": str(cat[sku][0])[:28] if sku else None, "t": int(t), "can": can}
         if can:
             e = skus.setdefault(sku, {"n": 0, "last": 0, "who": []})
             if who not in e["who"]:
@@ -154,7 +161,9 @@ def build(cfg, now=None):
             e["n"], e["last"] = len(e["who"]), max(e["last"], int(t))
     out = {"built_at": int(now), "hours": HOURS,
            "customers": {w: sorted(v.values(), key=lambda p: -p["t"])[:4] for w, v in cust.items()},
-           "skus": {s: {"n": e["n"], "last": e["last"], "name": str(cat[s][0])[:28]} for s, e in skus.items()}}
+           "skus": {s: {"n": e["n"], "last": e["last"], "name": str(cat[s][0])[:28]} for s, e in skus.items()},
+           # customers whose last feeling about us is bad (sad_rows): for the handler's apology line + discount (agent task)
+           "sad": {w: {"word": word, "sku": sku, "t": int(t)} for t, w, word, sku in sorted(sad)}}
     # 12-02 15:15: the apology line went out without the discount (the handler's cost lookup failed on a bad byte in
     # offers.jsonl) and nothing showed it, because the check waited for a real waiting customer. A probe customer who
     # always "waits" for a fresh grade A food unit with room over its cost lets ops/tasks.py promise_probe ask at any time.
@@ -164,6 +173,7 @@ def build(cfg, now=None):
               and 0 < int(u.get("list_price") or 0) < 30000 and float(u.get("expires_at") or 0) > now + 48 * 3600]
         if ok:
             u = min(ok, key=lambda u: u["cost"] / u["list_price"])
+            out["sad"][SAD_PROBE] = {"word": "지난 방문", "sku": None, "t": int(now) - 3600, "probe": True}
             out["customers"][PROBE] = [{"word": str(u.get("name") or "")[:14].strip(), "sku": u["sku"], "name": str(u.get("name") or "")[:28],
                                         "t": int(now) - 3600, "can": True, "probe": True}]
     except Exception:  # noqa: BLE001
