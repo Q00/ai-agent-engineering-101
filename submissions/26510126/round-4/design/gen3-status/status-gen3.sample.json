@@ -251,7 +251,8 @@
    "state": "굳어짐",
    "en": "When a message shows intent to buy, put the checkout in the reply itself; customers leave without it.",
    "ko": "손님 메시지에 구매 뜻이 보이면 답장 본문에 결제서를 같이 실어야 사 간다.",
-   "ko_by": "model"
+   "ko_by": "model",
+   "wait": false
   },
   {
    "id": "L-07",
@@ -261,7 +262,8 @@
    "state": "새로",
    "en": "A customer's '원' means credits.",
    "ko": "손님이 '원'이라고 말해도 값은 credits로 읽는다.",
-   "ko_by": "model"
+   "ko_by": "model",
+   "wait": false
   },
   {
    "id": "L-01",
@@ -271,7 +273,8 @@
    "state": "굳어짐",
    "en": "Buy wholesale only inside the opens_at–closes_at window the 429 reply gave; outside it the buy fails.",
    "ko": "도매는 429 응답이 알려 준 opens_at~closes_at 창에서만 산다. 창 밖 시도는 실패한다.",
-   "ko_by": "model"
+   "ko_by": "model",
+   "wait": false
   },
   {
    "id": "L-03",
@@ -281,7 +284,8 @@
    "state": "그대로",
    "en": "A different task id means old terms do not apply, even for the same customer.",
    "ko": null,
-   "ko_by": null
+   "ko_by": null,
+   "wait": true
   },
   {
    "id": "L-05",
@@ -291,7 +295,8 @@
    "state": "옅어짐",
    "en": "Put a near-expiry discount on a unit only once, 48 h before it expires.",
    "ko": "만료 48시간 전 급매는 한 번만 건다.",
-   "ko_by": "model"
+   "ko_by": "model",
+   "wait": false
   },
   {
    "id": "L-02",
@@ -302,7 +307,8 @@
    "why": "만료 기록 3건과 어긋남",
    "en": "Chilled 1 kg pork packs sell as soon as they arrive.",
    "ko": "냉장 육류 1kg 묶음은 들여오자마자 팔린다.",
-   "ko_by": "model"
+   "ko_by": "model",
+   "wait": false
   }
  ],
  "metrics_source": "metrics.py (GEN3 8절)",
@@ -529,7 +535,7 @@
    "ko_kind": "도매 창",
    "en": "next window 15:24–15:27 KST, closed now",
    "ko": "다음 도매 창 15:24~15:27, 지금 닫힘",
-   "ko_by": "dict",
+   "ko_by": "app",
    "ev": "wallet.jsonl 429 opens_at"
   },
   {
@@ -537,7 +543,7 @@
    "ko_kind": "홀딩",
    "en": "u-4dee728d1131 held for task t-31 until 12:48",
    "ko": "u-4dee728d1131, 손님 작업 t-31에 12:48까지 묶임",
-   "ko_by": "dict",
+   "ko_by": "app",
    "ev": ".kit/holds.json"
   },
   {
@@ -553,7 +559,7 @@
    "ko_kind": "기다리는 손님",
    "en": "none waiting",
    "ko": "기다리는 손님 없음",
-   "ko_by": "dict",
+   "ko_by": "app",
    "ev": "talk.jsonl"
   },
   {

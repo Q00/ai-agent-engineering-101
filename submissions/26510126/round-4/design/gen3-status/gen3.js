@@ -11,7 +11,7 @@
   const bi = (x, cls = "") => {
     const by = x.ko_by === "model" ? '<span class="tr" title="모델이 옮긴 문장">옮김</span>' : "";
     if (x.ko) return `<p class="${cls}">${esc(x.ko)}${by}</p><details class="orig"><summary>영어 원문</summary><p lang="en">${esc(x.en)}</p></details>`;
-    return `<p class="${cls}" lang="en">${esc(x.en)}</p><p class="tr-wait">아직 옮기지 못해 원문 그대로 보여요</p>`;
+    return `<p class="${cls}" lang="en">${esc(x.en)}</p>${x.wait ? '<p class="tr-wait">아직 옮기지 못해 원문 그대로 보여요</p>' : ""}`;
   };
   const hhmm = (t) => `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
 

@@ -344,7 +344,9 @@
             ? `<p class="sub odd-note">손님에게 결제서를 내면 그 단위를 다른 손님에게 겹쳐 팔지 않도록 잠급니다. 결제되면 판매로 빠지고, 결제가 안 되면 잠금이 풀릴 때까지 팔 수 없습니다. 지금은 잠금에 만료가 없어 미결제 결제서가 오래 남을 수 있습니다(티켓 #37).</p>`
               + (locked.length ? fold('more-locked', `전체 ${locked.length}개`, locked, SHOW_SHELF, lockedRows) : empty('잠긴 재고가 없습니다.'))
           : shelfTab === 'all'
-            ? (shelfData.units.length ? fold('more-shelf', `전체 재고 ${shelfData.units.length}개`, shelfData.units, SHOW_SHELF, shelfList) : empty('선반에 재고가 없습니다.'))
+            ? (shelfData.units.length ? fold('more-shelf', `전체 재고 ${shelfData.units.length}개`, shelfData.units, SHOW_SHELF, shelfList)
+               : shelfData.unread ? empty(`재고 세부를 읽지 못했어요. 원장으로 세면 살아 있는 유닛은 ${shelfData.unread.ledger_units}개예요.`)   // gen3: .kit/inventory.json
+               : empty('선반에 재고가 없습니다.'))
             : (odd.length ? `<p class="sub odd-note">가게 카드에 적힌 수량과 팔 수 있는 실제 재고(만료·잠금·보류 제외)가 다른 품목입니다. 카드는 마켓에 보이는 판매 목록이 됩니다.</p>`
                 + fold('more-odd', `전체 ${odd.length}종`, odd, SHOW_SHELF, oddRows) : empty('카드와 실제 재고가 모두 맞습니다.'))}</section>
         <section class="panel"><div class="split panel-head"><h3>매입</h3>

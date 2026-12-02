@@ -591,3 +591,13 @@ html.js .role-cap{max-height:300px;overflow:hidden;-webkit-mask-image:linear-gra
 .g-gate details.move .row-top .one-line{flex:1;min-width:0;font-size:14px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .g-gate details.move .row-top .time{flex:none;font-size:13px;color:var(--text)}
 .g-gate .shop-kv{margin-top:4px}
+
+/* gen3 (12/02): an ally's view-only code reads the chat but cannot speak (shell.js marks body.view-only) */
+.viewonly-note{display:none;margin:0;padding:12px 4px;font-size:13.5px;line-height:1.5;color:var(--text-soft)}
+body.view-only #f,body.view-only #replybar{display:none}
+body.view-only .viewonly-note{display:block}
+/* gen3 (12/02): 가게 tab = 재고 | 장부, two pages under one tab */
+.seg{display:inline-flex;border:1.6px solid var(--line-strong);border-radius:var(--wob-pill,999px);overflow:hidden}
+.seg a{display:flex;align-items:center;min-height:44px;padding:0 20px;font:400 18px/1 var(--hand,inherit);text-decoration:none;color:var(--text-mute)}
+.seg a[aria-current=page]{background:var(--pa-orange,var(--accent-soft));color:var(--text)}
+.seg a:focus-visible{outline-offset:-4px}

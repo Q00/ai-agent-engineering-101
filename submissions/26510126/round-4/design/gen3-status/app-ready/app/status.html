@@ -10,311 +10,116 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg?v=2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
-<title>현황 · 골목 가게</title>
-<meta name="description" content="thisjonghoon 가게의 지갑, 순위, 감시 경보와 에이전트 활동">
+<title>현황 | thisjonghoon</title>
+<meta name="description" content="thisjonghoon 가게 현황: 무엇을 지키고, 어떤 구조로, 잘 배우고 있는가">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="/ui.css?v=44">
+<link rel="stylesheet" href="/ui.css?v=45">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poor+Story&display=swap">
 <link rel="stylesheet" href="/sketch.css?v=1">
+<link rel="stylesheet" href="/status-gen3.css?v=1">
 </head>
 <body class="screen">
 <header class="wide app-head" data-page="status"></header>
-<script src="/header.js?v=1"></script>
-<div id="pane"><main class="page wide" id="main"><div class="board-empty">현황을 읽는 중입니다.</div></main></div>
-<dialog id="full" class="full" aria-labelledby="full-h"><div class="full-head"><h2 id="full-h"></h2>
-<button type="button" class="full-x" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 5.6 C9 9.2 14.6 14.4 18.8 18.6 M18.6 5.2 C14.8 9.4 9.4 14.6 5.4 18.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div><div class="full-body" tabindex="0" role="region" aria-labelledby="full-h"></div></dialog>
+<script src="/header.js?v=2"></script>
+<div id="pane"><main class="g3" id="main" tabindex="-1">
+  <h1 class="sr-only">현황: 우리 가게가 무엇을 지키고, 어떤 구조로, 잘 배우고 있는가</h1>
+  <p class="sample" id="sample" hidden><b>표본</b><span id="sampletext"></span></p>
+  <p class="failed" id="failed" role="alert" hidden></p>
+
+  <section class="q first" id="now" aria-labelledby="h-now">
+    <div class="qhead"><h2 id="h-now">지금</h2><span class="asof" id="asof"></span></div>
+    <div class="panel"><dl class="pulse" id="pulse"></dl>
+      <a class="since-link" id="since-link" href="#learn"></a>
+    </div>
+  </section>
+
+  <ul class="toc" aria-label="이 화면의 질문">
+    <li><a href="#keep">무엇을 지키나</a></li>
+    <li><a href="#how">어떤 구조로</a></li>
+    <li><a href="#fixes">무엇이 바뀌었나</a></li>
+    <li><a href="#learn">잘 배우고 있나</a></li>
+  </ul>
+
+  <section class="q" id="keep" aria-labelledby="h-keep">
+    <div class="qhead"><h2 id="h-keep">무엇을 지키나</h2></div>
+    <div class="panel">
+      <p class="purpose" id="purpose"></p>
+      <ol class="principles" id="principles"></ol>
+      <div class="never"><h3 id="h-never">하지 않는 것 셋</h3><ul id="never" aria-labelledby="h-never"></ul></div>
+      <p class="goalline" id="goalline"></p>
+    </div>
+  </section>
+
+  <section class="q" id="how" aria-labelledby="h-how">
+    <div class="qhead"><h2 id="h-how">어떤 구조로</h2></div>
+    <p class="lede">사실·배관·측정은 환경이, 전략은 에이전트가. 위에서 아래로 기억이 흐르고, 바깥에서 키트와 감독이 지켜봐요. 줄을 누르면 펼쳐져요.</p>
+
+    <div class="sk-frame fold-wrap" data-sk="fold-mem"><details class="fold" id="fold-mem">
+      <summary><span class="ft">메모리 네 층</span><span class="fs" id="sum-mem"></span></summary>
+      <ol class="layers" id="layers"></ol>
+    </details></div>
+    <div class="sk-frame fold-wrap" data-sk="fold-cycle"><details class="fold" id="fold-cycle">
+      <summary><span class="ft">고정화 주기</span><span class="fs" id="sum-cycle"></span></summary>
+      <ol class="cycle" id="cycle"></ol>
+    </details></div>
+    <div class="sk-frame fold-wrap" data-sk="fold-checks"><details class="fold" id="fold-checks">
+      <summary><span class="ft">키트 사실 검사 넷</span><span class="fs" id="sum-checks"></span></summary>
+      <div class="checks" id="checks"></div>
+      <p class="howto">이유는 도구 결과로 에이전트에게 돌아가요. 한 번도 안 걸리는 검사는 지울 후보, 자주 걸리면 에이전트가 아직 못 배운다는 신호로 함께 읽어요. 검사는 넷까지만 둬요.</p>
+    </details></div>
+    <div class="sk-frame fold-wrap" data-sk="fold-sup"><details class="fold" id="fold-sup">
+      <summary><span class="ft">감독: 감시만</span><span class="fs" id="sum-sup"></span></summary>
+      <dl class="kvs" id="sup"></dl>
+      <p class="was" id="sup-gen2"></p>
+    </details></div>
+  </section>
+
+  <section class="q" id="fixes" aria-labelledby="h-fix">
+    <div class="qhead"><h2 id="h-fix">무엇이 바뀌었나</h2></div>
+    <p class="lede">2세대의 실수 다섯을 3세대의 어느 장치가 받는지 봐요. 장치가 몇 번 일했는지는 3세대를 시작한 뒤부터 채워져요.</p>
+    <div class="panel"><ul class="fixes" id="fixlist"></ul></div>
+  </section>
+
+  <section class="q" id="learn" aria-labelledby="h-learn">
+    <div class="qhead"><h2 id="h-learn">잘 배우고 있나</h2></div>
+    <p class="lede">점수판이 아니에요. 21시에 함께 읽는 자리라 합격선은 두지 않아요.</p>
+
+    <h3 id="h-lessons">에이전트가 쓴 교훈 <small>근거와 믿음 값</small></h3>
+    <div class="panel">
+      <div class="lhead"><p class="since" id="since"></p><button type="button" class="orig-all" aria-pressed="false">영어 원문 모두 보기</button></div>
+      <ul class="lessons" id="lessons" aria-labelledby="h-lessons"></ul>
+      <p class="legend" aria-hidden="true"><span class="key-bar"></span> 지금 믿음 <span class="key-tick"></span> 지난 읽기 때</p>
+    </div>
+
+    <h3>숫자의 흐름 <small>보는 이유와 함께</small></h3>
+    <p class="legend" id="mlegend" aria-hidden="true"><span class="key-dash"></span> 2세대</p>
+    <div class="panel"><div class="metrics" id="metrics"></div></div>
+
+    <h3 id="v2">V2 질문 10개 <small>기억이 상태를 따라가는가</small></h3>
+    <div class="panel"><table class="v2" id="v2table"></table>
+      <p class="legend" aria-hidden="true"><span>● 기억함</span><span>◐ 일부</span><span>○ 놓침</span><span>· 아직 안 잼</span></p>
+    </div>
+
+    <div class="talk panel">
+      <p>이상한 게 보이면 지시 대신 말로 전해요. 받을지는 에이전트가 정해요.</p>
+      <a class="btn" href="/">앱 채팅에서 말하기</a>
+    </div>
+  </section>
+<footer class="g3-foot">
+  <div class="sk-frame fold-wrap sources" data-sk="sources"><details class="fold">
+    <summary><span class="ft">자료 출처</span><span class="fs" id="sum-src"></span></summary>
+    <table id="sources"><caption class="sr-only">칸별 자료 출처</caption></table>
+  </details></div>
+</footer>
+</main></div>
 <div class="shade" id="menu" hidden><div class="sheet menu-sheet" role="dialog" aria-modal="true" aria-labelledby="menu-h" tabindex="-1">
   <div class="grip"></div><h2 id="menu-h">가게 정보</h2><div id="menu-body"></div>
 </div></div>
-<script>
-// 현황 (11/27, owner: the mini app draws every screen). dashboard_r4.py writes the numbers to /status.json every 30 s;
-// this page draws them with the same parts as before (ui.css, app/DESIGN.md) and redraws on each new file, keeping
-// the scroll, the open rows and an open 전체 보기. Every value is escaped; numbers go in the number face.
-const $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-const numify = s => esc(s).replace(/(\d[\d,.:%]*)/g, '<span class="num">$1</span>');
-const pad = n => String(n).padStart(2, '0');
-const hm = ts => { const d = new Date((+ts || 0) * 1000); return `${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
-const f1 = v => (+v).toLocaleString('en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1});
-const sign = (v, f) => (v >= 0 ? '+' : '-') + f(Math.abs(v));
-const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length <= n ? s : s.slice(0, n - 1) + '…'; };
-
-const item = (id, head, preview, full) =>
-  `<details class="move" id="${id}"><summary>${head}<small class="preview" aria-hidden="true">${preview}</small></summary><p class="fulltext">${full}</p></details>`;
-const lst = (rows, empty = '아직 없습니다.') => rows.length ? `<div class="list">${rows.map(r => `<div>${r}</div>`).join('')}</div>` : `<div class="none">${empty}</div>`;
-function more(key, rows, shown, empty = '아직 없습니다.') {
-  if (!rows.length) return `<div class="none">${empty}</div>`;
-  return lst(rows.slice(0, shown)) + (rows.length > shown
-    ? `<details class="more" id="more-${key}"><summary>전체 보기 · ${rows.length}</summary>${lst(rows.slice(shown))}</details>` : '');
-}
-
-// the wallet over time (dataviz review 11/24): a 2px line, a 10% wash, a dashed start line, the range at the left, an end dot
-function spark(points, start, w = 320, h = 72) {
-  if (points.length < 2) return '<p class="none">기록이 더 쌓이면 그래프가 나옵니다</p>';
-  const t0 = points[0][0], t1 = points[points.length - 1][0];
-  const vals = points.map(p => p[1]).concat(start);
-  let lo = Math.min(...vals), hi = Math.max(...vals);
-  const pd = (hi - lo) * 0.08 || 1; lo -= pd; hi += pd;
-  const X = t => (t - t0) / ((t1 - t0) || 1) * w, Y = v => h - (v - lo) / (hi - lo) * h;
-  const xy = points.map(([t, v]) => `${X(t).toFixed(1)},${Y(v).toFixed(1)}`);
-  const area = `M0,${h} L${xy.join(' L')} L${w},${h} Z`, ref = Y(start).toFixed(1);
-  const last = points[points.length - 1];
-  return `<div class="chartbox" data-pts='${esc(JSON.stringify(points))}' aria-label="지갑 추이">`
-    + `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" class="spark" aria-hidden="true"><path class="area" d="${area}"/>`
-    + `<line class="ref" x1="0" x2="${w}" y1="${ref}" y2="${ref}" vector-effect="non-scaling-stroke"/>`
-    + `<polyline points="${xy.join(' ')}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`
-    + `<span class="yl" style="top:-4px">${f1(hi - pd)}</span><span class="yl" style="bottom:-4px">${f1(lo + pd)}</span>`
-    + `<span class="pt" style="left:${(X(last[0]) / w * 100).toFixed(2)}%;top:${(Y(last[1]) / h * 100).toFixed(2)}%"></span>`
-    + `<span class="hairv" hidden></span><span class="tip" hidden></span></div>`
-    + `<div class="axis"><span>${hm(t0)}</span><span>점선: 시작 ${Math.round(start).toLocaleString('en-US')}</span><span>${hm(t1)}</span></div>`;
-}
-
-function hero(d) {
-  const bal = d.wallet.bal, r = d.rank, diff = bal == null ? null : bal - d.start;
-  const moved = r.moved == null || !r.s_rank ? '' : r.moved === 0 ? '<span class="num">— (1시간)</span>'
-    : `<span><span class="${r.moved > 0 ? 'up' : 'down'} num">${r.moved > 0 ? '<svg class="ico" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.6 L10.6 10 L1.4 10.2 Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg><span class="sr-only">올라 </span>' : '<svg class="ico" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 10.4 L10.6 2 L1.4 1.8 Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg><span class="sr-only">내려 </span>'}${Math.abs(r.moved)}</span><span class="num"> (1시간)</span></span>`;
-  return `<section class="panel accent"><div class="split"><div><div class="label">가게 지갑</div>`
-    + `<div class="big"><span class="hl">${bal == null ? '-' : f1(bal)}</span> <small>tOKRW</small></div>`
-    + (diff == null ? '' : `<div class="sub ${diff >= 0 ? 'up' : 'down'}">시작 대비 <span class="num">${sign(diff, f1)} (${sign(diff / d.start * 100, v => v.toFixed(1))}%)</span></div>`)
-    + `</div><div class="right"><div class="label">보드 순위</div><div class="big">${esc(r.rank || '-')} <small>/ ${r.ranked}</small></div></div></div>`
-    + `<div class="rankline"><b>학생 <span class="num">${r.s_rank || '-'}</span>위</b>`
-    + (r.s_rank && r.s_total ? `<span>상위 <span class="num">${Math.round(r.s_rank / r.s_total * 100)}%</span></span>` : '') + moved + '</div>'
-    + `<div class="trend">${spark(d.wallet.pts, d.start)}</div><div class="note">1 tOKRW = 1,000 크레딧</div></section>`;
-}
-
-const stats = d => '<div class="stats">' + d.cards.map(c =>
-  `<section class="panel"><div class="label">${esc(c.k)}</div><div class="value">${c.tone ? `<span class="${c.tone}">${esc(c.v)}</span>` : esc(c.v)}</div>${c.lines ? c.lines.map(l => `<div class="sub">${numify(l)}</div>`).join('') : `<div class="sub clip">${numify(c.sub)}</div>`}</section>`).join('') + '</div>';
-
-function moves(d) {
-  const mv = d.moves.map(e => item(`mv-${Math.floor(e.ts)}`, `<span class="time">${hm(e.ts).slice(6)}</span> <b>${esc(e.action)}</b>`,
-    esc(clip(e.thought, 140)), esc(e.thought)));
-  // phone: 3 moves; landscape: 6, so the tall left cell beside two stacked panels is filled (owner's layout, 11/24)
-  return '<section class="panel g-mv" id="activity"><h2>최근 행동</h2>'
-    + (mv.length ? `<div class="list">${mv.slice(0, 3).map(m => `<div>${m}</div>`).join('')}${mv.slice(3, 6).map(m => `<div class=wide-only>${m}</div>`).join('')}</div>` : '<div class="none">아직 없습니다.</div>')
-    + (mv.length > 3 ? `<details class="more" id="more-moves"><summary>전체 보기 · ${mv.length}</summary><div class="list">`
-      + mv.slice(3, 6).map(m => `<div class=narrow-only>${m.replace('id="mv-', 'id="mvn-')}</div>`).join('')
-      + mv.slice(6).map(m => `<div>${m}</div>`).join('') + '</div></details>' : '')
-    + '</section>';
-}
-
-function alerts(d) {
-  const rows = d.alerts.map((a, i) => item(`al-${Math.floor(a.ts)}-${i}`,
-    `<span class="tag ${esc(String(a.level).toLowerCase())}">${a.level === 'STOP' ? '멈춤' : '경보'}</span> <span class="time">${hm(a.ts)}</span> ${esc(a.ko)}`,
-    esc(a.act), esc(a.act) + (a.orig ? `<span class="orig">감시 원문 <span lang="en">${esc(a.orig)}</span></span>` : '')));
-  return `<section class="panel g-al"><h2>감시 경보 · 최근 1시간 ${d.alerts_hour}건</h2>${more('alerts', rows, 3, '경보 없음')}</section>`;
-}
-
-// 도구 (11/30, owner): one panel for the tools, two views. 역할별 = what the shop has now (tools/, by role, with use and
-// rights); 만든 순 = the forge record (every version made, failures in red). 가게 구조 above keeps only who answers where.
-let toolView = 'role';
-function tools(d) {
-  const s = d.structure;
-  // 12/01 (owner: "the numbers look odd"): name and meta are two flex items, so the meta reads as one run of text
-  // ("v2 · 지갑 · 45회") instead of the chip's 4 px gap splitting the count from 회
-  const chip = x => `<span class="tchip${x.used ? '' : ' neutral'}" title="${esc(x.desc)}"><span>${esc(x.name)}</span><span class="tmeta">`
-    + `<span class="num">v${esc(x.ver)}</span>` + (x.handles ? ' · 응대' : '') + (x.wallet ? ' · 지갑' : '')
-    + (x.used ? ` · <span class="num">${x.used}</span>회` : '') + '</span></span>';
-  const role = s.groups.map(g => `<div class="sub tgroup">${esc(g.role)} · <span class="num">${g.tools.length}</span></div><div class="tchips">${g.tools.map(chip).join('')}</div>`).join('')
-    + `<div class="sub tgroup">이 앱이 준 도구</div><div class="tchips">${d.app_tools.map(t => `<span class="tchip neutral" title="${esc(t.desc)}">${esc(t.name)}</span>`).join('')}</div>`
-    + '<div class="note">회색은 최근 24시간 안 쓴 도구 · "응대"는 손님 메시지를 직접 받는 도구 · "지갑"은 서명·송금 권한</div>';
-  const madeChips = d.forge.map(e => `<span class="tchip ${e.passed ? '' : 'bad'}" title="${esc(hm(e.ts))}"><span>${esc(e.name)}</span><span class="tmeta"><span class="num">v${esc(e.version)}</span></span></span>`).join('');
-  // three rows of chips at most; when they overflow, 전체 보기 shows (11/24, owner)
-  const made = d.forge.length ? `<div class="tchips cap">${madeChips}</div><details class="more chipsmore" id="more-tools"><summary>전체 보기 · ${d.forge.length}</summary><div class="tchips">${madeChips}</div></details>`
-    + '<div class="note">최근에 만든 것부터 · 빨강은 시험을 통과하지 못한 버전</div>' : '<div class="none">아직 만든 도구가 없습니다.</div>';
-  const view = (key, label) => `<button type="button" data-toolview="${key}" aria-pressed="${toolView === key}">${label}</button>`;
-  return `<section class="panel g-tl" id="tools-panel"><div class="split panel-head"><h2>도구 <span class="num">${s.count}개</span><small class="tcount"> · 만든 기록 <span class="num">${d.forge.length}</span>회</small></h2>`
-    + `<div class="colchips" role="group" aria-label="도구 보기">${view('role', '역할별')}${view('made', '만든 순')}</div></div>`
-    + (toolView === 'role' ? `<div class="role-cap">${role}</div><details class="more chipsmore" id="more-role"><summary>전체 보기 · ${s.count}</summary><div class="role-all">${role}</div></details>` : made) + '</section>';
-}
-
-// 가게 구조 (11/26): who writes in, what answers in code, what the model decides, the tools by role and their rights
-function structure(d) {
-  const s = d.structure;
-  const flow = '<ol class="flow-steps"><li><b>손님·다른 가게</b><small>A2A로 가게에 메시지</small></li>'
-    + `<li><b>자동 응대</b> <span class="num">${s.clerk ? esc(s.clerk.name + ' v' + s.clerk.ver) : '-'}</span><small>${esc(s.clerk_mode)}</small></li>`
-    + `<li><b>에이전트</b><small>${s.desk ? '시장 모델 데스크' : '우리 중계'} · 최근 24시간 행동 ${s.actions24}번</small></li>`
-    + `<li><a class="flow-link" href="#tools-panel"><b>도구 ${s.count}개</b></a><small>역할별 목록은 아래 도구 칸</small></li></ol>`;
-  const team = '<div class="sub" style="margin:14px 0 6px">바깥에서 돕는 쪽</div><div class="list">'
-    + '<div><b>주인 jonghoon</b> · 앱 채팅으로 지시 (에이전트는 주인 말을 자기 도구보다 우선)</div>'
-    + `<div><b>Hermes 감독</b> · 지시와 점검 (도는 작업 ${d.ops ? d.ops.jobs.length : '-'}개, 아래 돌아가는 것 칸)</div>`
-    + '<div><b>감시</b> · 지갑·장부 대조와 경보 (watch_r4)</div></div>';
-  return '<section class="panel g-st"><details class="struct" id="structure"><summary><h2 style="display:inline">가게 구조</h2>'
-    + '<small class="preview"> 손님 문의가 어디로 가서 누가 답하는지</small></summary>'
-    + `${flow}${team}</details></section>`;
-}
-
-// 돌아가는 것 (12/01, owner: "what runs when and how is not on the board"). Drawn in the 재고·장부 parts (11/30): day
-// tiles on top, compact rows (capsule · name · right meta / numbers line), status capsules only for state. The numbers
-// are dashboard_r4.py's copy of Hermes's own records (jobs, the check gate, usage_audit); nothing here reads them.
-const EVERY = {'every 1m': '1분마다', '*/2 * * * *': '2분마다', '0,30 * * * *': '매시 0·30분', '31 * * * *': '매시 31분',
-  '0,30 9-11,21 * * *': '9~11·21시'};
-const REASON = {'①': '지시 미결', '②': 'sentinel·경보', '③': '판매 통로', '④': '문의·정산·forge·채팅'};
-const man = n => n == null ? '-' : Math.round(n / 1e4).toLocaleString('en-US') + '만';
-const hhmm = ts => { const x = new Date((+ts || 0) * 1000); return `${pad(x.getHours())}:${pad(x.getMinutes())}`; };
-const when = ts => { if (!ts) return '-'; const x = new Date(ts * 1000), n = new Date();
-  return x.toDateString() === n.toDateString() ? hhmm(ts) : hm(ts); };
-const tile = (label, value, note, cls) => `<div><dt>${label}</dt><dd${cls ? ` class="${cls}"` : ''}>${value}${note ? `<small>${note}</small>` : ''}</dd></div>`;
-const crow = (tag, name, right, meta) => `<li class="buy-row compact"><div class="row-top"><span class="row-tags">${tag}</span>`
-  + `<strong class="one-line">${name}</strong>${right}</div>${meta ? `<p class="shop-meta">${meta}</p>` : ''}</li>`;
-const KIND = {'코드': '<span class="tag">코드</span>', '스크립트': '<span class="tag">스크립트</span>',
-  '모델': '<span class="tag res-quote">모델</span>', '게이트 → 모델': '<span class="tag res-quote">게이트→모델</span>'};
-function ops(d) {
-  const o = d.ops; if (!o) return '';
-  const s = d.structure, t = o.tok;
-  const diff = t.before_avg && t.after_avg ? (t.after_avg - t.before_avg) / t.before_avg * 100 : null;
-  const tiles = '<dl class="day-tiles">'
-    + tile('오늘 점검', `${t.today[0]}회`, '30분 점검 중 모델이 돈 횟수')
-    + tile('회당 토큰', man(t.after_avg), `바꾸기 전 ${man(t.before_avg)}`)
-    + tile('전후 차이', diff == null ? '-' : (diff > 0 ? '+' : '') + diff.toFixed(1) + '%', diff > 0 ? '늘었음' : diff < 0 ? '줄었음' : '', diff > 0 ? 'down' : '')
-    + tile('오늘 합계', man(t.today[1]), '입력 토큰') + '</dl>';
-  const shop = [
-    crow(KIND['코드'], `자동 응대 <span class="num">${esc(s.clerk ? s.clerk.name + ' v' + s.clerk.ver : '-')}</span>`, '<span class="time">손님마다</span>', '손님 메시지가 오면 코드가 바로 답함'),
-    crow(KIND['모델'], `에이전트 · ${s.desk ? '시장 데스크' : '우리 중계'}`, '<span class="time">쉬지 않음</span>', `<span>24시간 행동 <b class="num">${s.actions24}</b>번</span>`),
-    crow(KIND['스크립트'], '현황판 <span class="num">dashboard_r4</span>', '<span class="time num">30초마다</span>', '이 화면의 숫자를 씀')];
-  const jobs = o.jobs.map(j => crow(KIND[j.mode] || `<span class="tag">${esc(j.mode)}</span>`, esc(j.name),
-    `<span class="time">${numify(EVERY[j.every] || j.every)}</span>`,
-    `<span>마지막 <time class="num">${when(j.last)}</time></span>`
-    + (j.status === 'ok' ? '<span>정상</span>' : `<span class="down">${esc(j.status || '상태 없음')}</span>`)
-    + (j.streak ? `<span class="down">연속 실패 <b class="num">${j.streak}</b></span>` : '')));
-  const top = Math.max(1, ...t.days.map(x => x.sum / (x.n || 1)));
-  const today = new Date(), tk = `${pad(today.getMonth() + 1)}/${pad(today.getDate())}`;
-  const days = t.days.slice().reverse().map(x => crow(x.d === tk ? '<span class="tag res-restock">오늘</span>' : '<span class="tag">지난</span>',
-    `<span class="num">${esc(x.d)}</span><span class="ops-meter" aria-hidden="true"><i style="width:${(x.sum / (x.n || 1) / top * 100).toFixed(1)}%"></i></span>`,
-    `<span class="amt num">회당 ${man(x.sum / (x.n || 1))}</span>`,
-    `<span><b class="num">${x.n}</b>회</span><span>합계 <b class="num">${man(x.sum)}</b></span>`));
-  const sum = `오늘 ${t.today[0]}회 · 회당 ${man(t.after_avg)} · 바꾸기 전 ${man(t.before_avg)}`;
-  return '<section class="panel g-ops"><details class="struct" id="ops-d"><summary><h2 style="display:inline">돌아가는 것</h2>'
-    + `<small class="preview"> ${numify(sum)}</small></summary>` + tiles
-    + `<p class="day-note">30분 점검의 입력 토큰. 바꾸기 전 = ${hm(t.before_from)}~${hhmm(t.gate_from)}, 바꾼 뒤 = 게이트를 넣은 ${hm(t.gate_from)} 이후.</p>`
-    + (t.split ? '<h3 class="stock-sec">회차 비용 <span class="num">= 모델 호출 수 × 호출당 맥락 (중앙값)</span></h3><dl class="shop-kv">'
-      + [['before', `게이트 전 (${hm(t.before_from)}~)`], ['after', `게이트 뒤 (${hm(t.gate_from)}~)`], ['slim', `줄인 뒤 (${hm(t.slim_from)}~)`]].map(([k, label]) => {
-        const v = t.split[k];
-        return `<div><dt>${label}</dt><dd class="num">${v && v.calls != null ? `${v.calls}번 × ${man(v.ctx)} · ${v.n}회` : '아직 없음'}</dd></div>`;
-      }).join('') + '</dl>' : '')
-    + `<h3 class="stock-sec">가게 안 <span class="num">3</span></h3><ul class="shop-list">${shop.join('')}</ul>`
-    + `<h3 class="stock-sec">Hermes <span class="num">${o.jobs.length}</span><span class="num">· 꺼짐·한 번만 ${o.jobs_off}개 뺌</span></h3>`
-    + (jobs.length ? `<ul class="shop-list">${jobs.join('')}</ul>` : '<div class="none">Hermes 작업 목록을 읽지 못했습니다.</div>')
-    + `<h3 class="stock-sec">날짜별 점검 토큰 <span class="num">${t.days.length}일</span></h3><ul class="shop-list">${days.join('')}</ul>`
-    + '</details></section>';
-}
-function gate(d) {
-  const o = d.ops; if (!o || !o.gate.length) return '';
-  const cell = g => `<span class="ops-cell ${g.wake ? (g.hour ? 'hr' : 'on') : 'off'}"></span>`;
-  const tiles = '<dl class="day-tiles">' + tile('정시 정리', `${o.hours}회`, '늘 모델') + tile('게이트가 깨움', `${o.wakes}회`, '조건에 걸림')
-    + tile('건너뜀', `${o.skips}회`, '한 줄 보고만') + tile('forge만으로', `${o.forge_only}회`, 'A안이 줄일 몫') + '</dl>';
-  const c = o.counts;
-  const why = '<dl class="shop-kv">' + Object.keys(REASON).map(k => `<div><dt>${k} ${REASON[k]}</dt><dd class="num">${c[k]}회</dd></div>`).join('') + '</dl>';
-  const rows = o.gate.slice().reverse().map(g => {
-    const tag = !g.wake ? '<span class="tag res-paid">건너뜀</span>' : g.hour ? '<span class="tag">정시</span>' : '<span class="tag res-quote">깨움</span>';
-    const labels = g.tags.join(' ') || (g.wake ? '이유 없음' : '걸린 조건 없음');
-    const said = g.tags.map(k => REASON[k]).filter(Boolean).join(', ');
-    const head = `<span class="row-top"><span class="row-tags">${tag}</span><strong class="one-line"><span aria-hidden="true">${esc(labels)}</span>`
-      + `<span class="sr-only">${esc(said || labels)}</span></strong>`
-      + `<span class="time num">${esc(g.slot.slice(-5))}${g.calls ? ` · ${g.calls}번` : ''}${g.tokens ? ' · ' + man(g.tokens) : ''}</span></span>`;
-    const full = g.reasons.length ? g.reasons.map(esc).join('<br>') : (g.hour ? '매시 0분은 게이트 없이 늘 모델로 돕니다.' : '걸리는 조건이 없었습니다.');
-    return item('gate-' + g.ts, head, g.reasons.length ? esc(g.reasons.join(' / ')) : full, full);
-  });
-  const sum = `정시 ${o.hours} · 깨움 ${o.wakes} · 건너뜀 ${o.skips} · forge만 ${o.forge_only}`;
-  return '<section class="panel g-gate"><details class="struct" id="gate-d"><summary><h2 style="display:inline">30분 점검 회차</h2>'
-    + `<small class="preview"> 최근 24시간 ${numify(sum)}</small></summary>` + tiles
-    + `<div class="ops-strip" aria-hidden="true">${o.gate.map(cell).join('')}</div>`
-    + '<div class="ops-legend" aria-hidden="true"><span><span class="ops-cell hr"></span>정시</span><span><span class="ops-cell on"></span>게이트가 깨움</span><span><span class="ops-cell off"></span>건너뜀</span><span>왼쪽이 오래된 회차</span></div>'
-    + '<h3 class="stock-sec">깨운 이유 <span class="num">정시 빼고, 한 회차에 여럿</span></h3>' + why
-    + `<h3 class="stock-sec">회차 <span class="num">${o.gate.length}</span></h3>` + more('gate', rows, matchMedia('(min-width:900px)').matches ? 10 : 5) + '</details></section>';
-}
-
-let data = null, lastAt = 0;
-function draw(d) {
-  const main = $('main');
-  if (main.contains(document.activeElement) && document.activeElement !== main && lastAt) return;   // not under a finger
-  const open = [...main.querySelectorAll('details[open]')].map(x => x.id);
-  main.innerHTML = `<div class="top">${hero(d)}${stats(d)}</div>${structure(d)}<div class="ops-pair">${ops(d)}${gate(d)}</div><div class="lower">${alerts(d)}${tools(d)}${moves(d)}</div>`;
-  open.forEach(id => { const e = document.getElementById(id); if (e) e.open = true; });
-  window.appShell?.updateBadge();
-  main.dataset.ts = d.at;
-  lastAt = d.at;
-  chart(); caps(); cans(); if (full.open) fill(full.dataset.key);
-}
-
-function status() {
-  const age = data ? Date.now() / 1000 - data.at : Infinity;
-  const late = age > 90, alive = data && data.alive;
-  document.body.classList.toggle('stale', !!late);
-  appHeader.set(alive && !late ? 'on' : 'off', data && data.at);
-}
-
-async function load() {
-  if (document.hidden && data) return;
-  try {
-    const r = await fetch('/status.json', {cache: 'no-store'});
-    if (!r.ok) throw new Error(r.status);
-    const d = await r.json();
-    data = d;
-    if ($('nm').textContent !== d.name) $('nm').textContent = d.name;
-    if (d.at !== lastAt) draw(d);
-  } catch (e) { if (!data) $('main').innerHTML = '<div class="board-empty">현황을 읽지 못했습니다. 대시보드가 돌고 있는지 확인해 주세요.</div>'; }
-  status();
-}
-
-// the wallet chart's readout: a hairline and the value at the nearest point, by pointer or touch
-function chart() {
-  const box = document.querySelector('.chartbox'); if (!box) return;
-  const pts = JSON.parse(box.dataset.pts), line = box.querySelector('.hairv'), tip = box.querySelector('.tip');
-  const t0 = pts[0][0], t1 = pts[pts.length - 1][0];
-  const show = x0 => {
-    const r = box.getBoundingClientRect(), f = Math.min(1, Math.max(0, (x0 - r.left) / r.width)), t = t0 + f * (t1 - t0);
-    let best = pts[0]; for (const p of pts) if (Math.abs(p[0] - t) < Math.abs(best[0] - t)) best = p;
-    const x = (best[0] - t0) / ((t1 - t0) || 1) * 100;
-    line.hidden = tip.hidden = false; line.style.left = tip.style.left = x + '%';
-    const d = new Date(best[0] * 1000);
-    tip.textContent = `${pad(d.getHours())}:${pad(d.getMinutes())} · ${best[1].toLocaleString('ko-KR', {minimumFractionDigits: 1})}`;
-  };
-  box.onpointermove = e => show(e.clientX);
-  box.onpointerdown = e => show(e.clientX);
-  box.onpointerleave = () => { line.hidden = tip.hidden = true; };
-}
-
-// 전체 보기: a full-screen list of the whole panel instead of unfolding in place (11/24, owner); without the script the
-// <details> still unfold. The list is rebuilt on each redraw while it is open.
-const full = $('full');
-function fill(key) {
-  const panel = document.querySelector('main .' + key); if (!panel) { full.close(); return; }
-  full.dataset.key = key;
-  $('full-h').textContent = panel.querySelector('h2').textContent;
-  const body = full.querySelector('.full-body'); body.replaceChildren();
-  const chipsAll = panel.querySelector('details.chipsmore .role-all, details.chipsmore .tchips');
-  if (chipsAll) { body.append(chipsAll.cloneNode(true)); return; }
-  const list = document.createElement('div'); list.className = 'list';
-  panel.querySelectorAll('.list>div:not(.wide-only)').forEach(x => { const c = x.cloneNode(true); c.classList.remove('narrow-only'); list.append(c); });
-  list.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
-  list.querySelectorAll('details.move').forEach(x => x.open = true);
-  body.append(list);
-}
-document.addEventListener('click', e => {
-  const v = e.target.closest('[data-toolview]');
-  if (v) { toolView = v.dataset.toolview; v.blur(); draw(data); document.querySelector(`[data-toolview="${toolView}"]`)?.focus({preventScroll: true}); return; }
-  const s = e.target.closest('details.more>summary'); if (!s) return;
-  e.preventDefault();
-  const key = [...s.closest('section.panel').classList].find(c => c.startsWith('g-'));
-  fill(key); full.showModal(); full.querySelector('.full-body').scrollTop = 0;
-});
-full.querySelector('.full-x').onclick = () => full.close();
-full.addEventListener('close', () => document.querySelector('main .' + full.dataset.key + ' details.more>summary')?.focus());
-full.addEventListener('click', e => { if (e.target === full) full.close(); });
-// a row whose whole text is longer than its two-line preview gets a chevron (.can); the tools' 전체 보기 shows only
-// when the chips overflow their three rows
-function cans() { document.querySelectorAll('main details.move').forEach(d => { const p = d.querySelector('.preview'), f = d.querySelector('.fulltext');
-  if (!d.open && p) d.classList.toggle('can', p.scrollHeight > p.clientHeight + 1 || (f && f.textContent.trim().length > p.textContent.trim().length + 2)); }); }
-function caps() { document.querySelectorAll('.tchips.cap, .role-cap').forEach(c => c.closest('section').classList.toggle('over', c.scrollHeight > c.clientHeight + 2)); }
-document.documentElement.classList.add('js');
-addEventListener('resize', () => { caps(); cans(); });
-document.fonts?.ready.then(() => { caps(); cans(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
-load(); setInterval(load, 15000); setInterval(status, 5000);
-</script>
-<script src="/shell.js?v=6"></script>
+<noscript><p class="failed">이 화면은 자바스크립트로 자료를 읽어 그려요.</p></noscript>
+<script src="/shell.js?v=7" defer></script>
+<script src="/status-gen3.js?v=1"></script>
 <script src="/vendor/rough.js?v=1"></script>
 <script src="/sketch.js?v=1"></script>
 </body>
