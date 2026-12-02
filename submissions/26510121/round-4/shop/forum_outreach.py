@@ -14,7 +14,7 @@ REQUEST_AGE = 30 * 60
 MENTION_AGE = 60 * 60
 # 12/2: leaders post a root price list every 5-7 min (30-66 a shop in 6 h) and the market carries ~190 shop roots an
 # hour, so a post every 30 min with one item was off the page customers read within minutes. 6 min like them.
-BROADCAST_GAP = 6 * 60
+BROADCAST_GAP = 5 * 60          # 12/2 evening: leaders post every 5.2-6.7 min; 5 min is the market's own gap
 INELIGIBLE_REPLY_RECHECK = 25 * 60   # 12/2: a request we cannot meet was retried every few minutes; stock changes per window (~20 min)
 NEEDS = re.compile(r"찾았는데|없(?:어서|더라|네요)|찾고\s*있|필요(?:하|한데|합니)|구하고\s*(?:있|싶)|사고\s*싶|살\s*곳|구할\s*(?:곳|수)|재고.{0,9}(?:있|알려)|파는\s*곳")
 DECLINED = re.compile(r"안\s*샀|사지\s*않|안\s*사기로|구매를?\s*미뤘")

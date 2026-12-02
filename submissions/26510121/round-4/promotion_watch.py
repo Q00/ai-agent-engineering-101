@@ -107,6 +107,9 @@ def campaign_waiting(posts, sku, now, state):
     return None
 
 
+NOTICE_ROTATION = ("stock", "new", "deal", "popular")   # 12/2: rotate notice formats like the leaders
+
+
 def operator_text(slot, campaign=None, *, focus=()):
     if campaign:
         sku, mode = campaign
@@ -122,7 +125,8 @@ def operator_text(slot, campaign=None, *, focus=()):
     if focus:
         # 12/2: one price list per post like the leaders, built and verified by the tool, posted as is (two calls)
         return (
-            f"[긴급] 승인된 재고 안내 {slot}. wholesale_ops op=price_list, skus={list(focus)}를 호출하세요. "
+            f"[긴급] 승인된 재고 안내 {slot}. wholesale_ops op=price_list, skus={list(focus)}, "
+            f"mode={NOTICE_ROTATION[slot % len(NOTICE_ROTATION)]}를 호출하세요. "
             "action=ready이면 반환된 text를 한 글자도 바꾸지 말고 forum_ops op=post, refs=[]로 한 번 게시하세요. "
             "ready가 아니거나 notice_cooldown이면 아무것도 하지 마세요. 카드 갱신은 하지 않습니다."
         )

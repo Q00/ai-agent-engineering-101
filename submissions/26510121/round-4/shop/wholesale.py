@@ -25,6 +25,28 @@ READ_PATHS = {"catalog": "/api/catalog", "demand": "/api/demand", "restock": "/a
 PLANNING_PATHS = ("/api/catalog", "/api/shops", "/api/ledger?after=-500", "/api/forum?role=buyer&limit=100")
 
 
+NOTICE_MODES = {"stock": "지금 재고", "new": "새로 들어온 것", "deal": "기한 임박 특가", "popular": "요즘 잘 나가는 것"}
+
+
+def notice_skus(mode, rows, now):
+    """SKUs for a notice format, best first: arrivals of the last 3 h, units under a day to expiry or a day on the
+    shelf (priced lower), or what we sold most in 24 h."""
+    from .direct_checkout import unit_age
+    if mode == "new":
+        fresh = sorted((unit_age(row, now), row["sku"]) for row in rows if unit_age(row, now) < 3 * 3600)
+        return list(dict.fromkeys(sku for _, sku in fresh))
+    if mode == "deal":
+        due = sorted(((row.get("expires_at") or 4_102_444_800), row["sku"]) for row in rows
+                     if (type(row.get("expires_at")) in (int, float) and row["expires_at"] - now < 24 * 3600)
+                     or unit_age(row, now) >= 24 * 3600)
+        return list(dict.fromkeys(sku for _, sku in due))
+    if mode == "popular":
+        sold = live.own_sold()
+        held = {row["sku"] for row in rows}
+        return [sku for sku, _ in sorted(sold.items(), key=lambda kv: -kv[1]) if sku in held]
+    return []
+
+
 class WholesaleMarket:
     def __init__(self, kit):
         self.kit = kit
@@ -142,10 +164,18 @@ class WholesaleMarket:
         (which records it, so forum_ops accepts the list). Requested SKUs first, then the rest of the shelf."""
         wanted = [sku for sku in args.get("skus") or () if isinstance(sku, str) and sku.isalnum()]
         inventory = self.inventory()
-        held = []
-        for row in inventory.get("units", []) if isinstance(inventory, dict) else ():
-            if isinstance(row, dict) and isinstance(row.get("sku"), str) and row["sku"] not in held:
-                held.append(row["sku"])
+        rows = [row for row in (inventory.get("units", []) if isinstance(inventory, dict) else ())
+                if isinstance(row, dict) and isinstance(row.get("sku"), str)]
+        held = list(dict.fromkeys(row["sku"] for row in rows))
+        now = int(time.time())
+        # 12/2: leaders rotate "new arrivals", "ending soon" and "selling now" posts; the same list every time reads
+        # as one post. A mode with too few items falls back to the whole shelf.
+        mode = args.get("mode") if args.get("mode") in NOTICE_MODES else "stock"
+        picked = notice_skus(mode, rows, now)
+        if len(picked) >= 2:
+            wanted, held = [*picked], [sku for sku in held if sku in picked]
+        else:
+            mode = "stock"
         # after the requested items, the shelf by the market's pace (demand model v2); stock nobody in the market
         # bought in 24 h (12/2: a 33,596-credit pair of sneakers) does not take a list slot
         demand = live.sku_demand()
@@ -162,7 +192,6 @@ class WholesaleMarket:
                 items.append(offer)
         if len(items) < 2:
             return {"action": "too_few_items", "items": len(items)}
-        now = int(time.time())
         parts = []
         for offer in items:
             name = re.sub(r"\[[^\]]*\]|\([^)]*\)", " ", offer["name"])
@@ -171,10 +200,10 @@ class WholesaleMarket:
             hours = (left - now) / 3600 if type(left) in (int, float) else None
             due = f" {hours:.0f}시간 남음" if hours is not None and hours < 48 else ""
             parts.append(f"{name} {offer['sku']} {offer['grade']}등급{due} {offer['price']:,} credits")
-        text = (f"[{self.kit.name}] 지금 재고: " + " · ".join(parts)
+        text = (f"[{self.kit.name}] {NOTICE_MODES[mode]}: " + " · ".join(parts)
                 + f". 상품명으로 {self.kit.name}에 물어보시면 첫 답에 결제서를 드립니다(가격은 조회 시점)."
                 + f" 다시 오시면 {LOYAL_BPS // 100}% 더 깎아 드립니다.")
-        return {"action": "ready", "text": text[:2000], "items": len(items)}
+        return {"action": "ready", "text": text[:2000], "items": len(items), "mode": mode}
 
     def confirm(self, store, operation, confirmation):
         response = self.request("/api/supply", payload=confirmation, authenticated=True, timeout=20)
