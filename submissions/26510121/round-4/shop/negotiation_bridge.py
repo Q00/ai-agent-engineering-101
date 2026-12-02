@@ -691,7 +691,10 @@ def _follow_up(request, units, session, history, text, sign):
                + (". 드린 결제서는 거둬들였습니다." if item.get("checkout") else "."))
         rest = followup.remainder(text, kind["declined"])
         if rest and followup.asks_for_more(rest, name):
-            inner = _local_stock_a2a(dict(request, fresh=True, args=dict(request["args"], text=rest, history=[])), sign)
+            # the item they just turned down is not on the shelf for this answer (12/3: the same egg came back)
+            shelf = [row for row in units if not (isinstance(row, dict) and row.get("sku") == item.get("sku"))]
+            inner = _local_stock_a2a(dict(request, fresh=True, inventory=dict(request["inventory"], units=shelf),
+                                          args=dict(request["args"], text=rest, history=[])), sign)
             if isinstance(inner.get("reply"), str) and not inner.get("defer"):
                 return dict(inner, reply=ack + " " + inner["reply"])
         return {"reply": ack + " 다른 상품이 필요하시면 말씀해 주세요.", "state": "input_required"}
@@ -748,6 +751,24 @@ def _offer_details(text, offer, now):
     item = dict(offer, checkout=False, text=text)
     lines = followup.facts(item, asks, now, _optional(_category_of_sku, None, offer.get("sku")))
     return lines.split("기준으로 답드립니다. ", 1)[-1]
+
+
+CHOSEN = re.compile(r"([ABC])\s*등급\s*(?:으로|짜리로|로|짜리|이면|을|를)?\s*(?:하겠|하지|할게|사겠|살게|구매|주이소|주세요|결제)")
+
+
+def chosen_grade(text):
+    """The grade the customer chose when the message names several: the one said with a buying verb, else the one
+    named outside a refusal ("C등급 … 아니오", "C등급 말고"). "conflict" when that cannot be told."""
+    picked = {m.group(1) for m in CHOSEN.finditer(text or "")}
+    if len(picked) == 1:
+        return picked.pop()
+    named = set()
+    for sentence in re.split(r"(?<=[.!?])\s+", text or ""):
+        refused = re.search(r"아니|말고|다른|않|싫|빼고", sentence)
+        for grade in re.findall(r"([ABC])\s*등급", sentence):
+            if not (refused and len(re.findall(r"[ABC]\s*등급", sentence)) == 1):
+                named.add(grade)
+    return named.pop() if len(named) == 1 else "conflict"
 
 
 def _optional(feature, default, *args, **kwargs):
@@ -1066,6 +1087,8 @@ def _local_stock_a2a(request, sign):
         if quantity == 1 and type(quantity) is int and type(total) is int and total > 0:
             budget = min(budget, total) if budget is not None else total
     if grade == "conflict":
+        grade = chosen_grade(text)                    # 12/3: "C등급 말고 B등급으로 사겠소" was asked to pick a grade twice
+    if grade == "conflict":
         return {"reply": "원하시는 등급 한 가지를 알려 주세요.", "state": "input_required"}
     hold = wants_no_checkout(text)
     conditions = customer_conditions(text, request["now"])
@@ -1109,6 +1132,12 @@ def _local_stock_a2a(request, sign):
     offer = proposal.get("data")
     if not offer and (grade is not None or budget is not None):
         save_unfilled_purchase(packet, data)
+        # 12/3: the B-grade egg had just been reserved by another customer; say what is on the shelf instead
+        other = local_direct_offer(dict(offer_args, grade=None, budget=None)).get("data")
+        if other:
+            wanted = f"{grade}등급" if grade else "말씀하신 예산"
+            return {"reply": f"{wanted} 조건의 재고는 지금 없습니다. 대신 {offer_facts(other)} "
+                             "이 조건으로 사시겠다고 하시면 바로 결제서를 드립니다.", "state": "input_required"}
         return {"reply": "요청하신 등급과 예산에 맞는 판매 가능 재고를 확인하지 못했습니다.",
                 "state": "input_required"}
     if not offer:
@@ -1453,14 +1482,15 @@ NOT_THIS = re.compile(r"([가-힣A-Za-z0-9]{1,12})\s*(?:은|는|이|가)?\s*(?:�
 
 
 REFUSED = re.compile(r"([가-힣A-Za-z0-9]{2,12})(?:은|는)\s[^.?!]{0,30}?(?:대체하지\s*않|대체\s*안|안\s*(?:삽|사|살)|원하지\s*않"
+                     r"|대체\s*하지\s*않"
                      r"|필요\s*없|괜찮(?:습니다|아요))")
 
 
 def refused_words(text):
     """The words a customer refused by name, kept as written ("연두부", "흰쌀"): rows carrying them are not offered,
     without ruling out the wider product the same message still asks for ("냉장 두부")."""
-    return {m.group(1) for m in REFUSED.finditer(text or "")} | {
-        m.group(1) for m in NOT_THIS.finditer(text or "")}
+    words = {m.group(1) for m in REFUSED.finditer(text or "")} | {m.group(1) for m in NOT_THIS.finditer(text or "")}
+    return {re.sub(r"(?:으로|로|와|과|이나|나)$", "", w) for w in words}    # "연두부로는" -> 연두부
 
 
 def offerable(row, text):

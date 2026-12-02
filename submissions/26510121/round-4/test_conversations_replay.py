@@ -255,6 +255,35 @@ class ReplayTests(unittest.TestCase):
         out, = self.talk("filler", "소금빵이나 크루아상 같은 빵, 작은 사탕이 실제로 있나요? 토마토 모종도 취급하면 같이 알려주세요.")
         self.assertNotIn("실제로", out["reply"])
 
+    def test_a_turned_down_item_is_not_offered_again(self):                     # 김명희 12/3 01:57
+        first, second = self.talk("eggs2",
+            "계란 20구랑 찌개용 일반 냉장 두부 한 모를 찾고 있어요. 실제 재고가 있는 품목만 등급, 소비기한, 가격 알려주시고 결제서 부탁드려요.",
+            "안내 감사합니다. 소비기한이 짧은 20구는 저희가 다 먹기 어려울 것 같아 오늘은 보류할게요. 혹시 소비기한이 더 넉넉한 계란 20구 재고가 따로 있나요? 없다면 구매하지 않겠습니다.")
+        self.assertTrue(self.jwt(first))
+        self.assertIsNone(self.jwt(second))
+        self.assertNotIn("(Gab7c8b3d)", second["reply"])
+
+    def test_a_refusal_with_a_particle_still_sets_the_word_aside(self):        # 김명희 12/3 02:18
+        out, = self.talk("tofu2", "찌개용 일반 냉장 두부 한 모 실제 재고 있나요? 있으면 등급·소비기한·가격 알려주시고 결제서도 부탁드려요. "
+                                  "상온이나 연두부로는 대체하지 않을게요.")
+        self.assertNotIn("연두부 300g", out["reply"])
+
+    def test_the_grade_chosen_among_two_named_is_used(self):                    # 오봉수 12/3 02:31
+        out, = self.talk("grade2", "자반고등어 800g 내외 B등급으로 사겠소. 처음 안내한 C등급 상품은 아니오. 그 상품만 결제서 주이소.")
+        self.assertNotIn("원하시는 등급 한 가지를 알려 주세요", out["reply"])
+        self.assertIn("자반고등어", out["reply"])
+
+    def test_a_missing_grade_is_answered_with_what_is_on_the_shelf(self):       # 김소심 12/3 02:33
+        out, = self.talk("gradeA", "계란 20구 A등급 재고 있나요? 상품명, 가격, 등급과 남은 기한 알려주세요.")
+        self.assertNotIn("요청하신 등급과 예산에 맞는 판매 가능 재고를 확인하지 못했습니다", out["reply"])
+        self.assertIn("A등급 조건의 재고는 지금 없습니다", out["reply"])
+        self.assertIn("계란", out["reply"])
+
+    def test_an_is_it_out_of_stock_question_is_answered(self):                 # 서재학 12/3 02:02
+        out, = self.talk("paper", "크리넥스 3겹 데코&소프트 와이드 35mX24롤 A등급으로 구매할게요. 결제서 발행해 주세요. 그리고 A4 프린터 용지는 재고가 없는 건가요?")
+        self.assertTrue(self.jwt(out))
+        self.assertIn("용지", out["reply"])
+
 
 if __name__ == "__main__":
     unittest.main()
