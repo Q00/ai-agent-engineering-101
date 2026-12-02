@@ -396,6 +396,9 @@ class DirectCheckoutTests(unittest.TestCase):
         # A follow-up question in the same conversation: answer from the checkout already given, same token.
         again = ask("both", "결제서는 아직 보류할게요. 소비기한이 정확히 몇 시간 남았는지 확인해 주세요.")
         self.assertIn("시간 남았습니다", again["reply"])
+        self.assertNotIn("data", again)                       # "결제서는 아직 보류": facts only, no token
+        self.assertIn("조건은 그대로입니다", again["reply"])
+        again = ask("both", "소비기한이 정확히 몇 시간 남았는지 확인해 주세요.")
         self.assertEqual(again["data"], {"checkout_jwt": first})
         self.assertEqual(sign.call_count, 1)
         # A product named by name that we do not hold: say so and show what we have.
@@ -403,6 +406,21 @@ class DirectCheckoutTests(unittest.TestCase):
         self.assertIn("재고가 없습니다", gone["reply"])
         self.assertIn("지금 바로 드릴 수 있는 상품", gone["reply"])
         self.assertNotIn("SKU", gone["reply"].split("상품:")[0])
+
+    def test_customer_conditions_are_kept_or_the_shop_says_it_cannot(self):
+        options = {"inventory": self.stock, "chain": {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420},
+                   "observed_at": 100, "now": 100, "shop": "fixture", "shop_url": "https://example.invalid"}
+        sign = Mock(return_value="jwt")
+        ask = lambda task, text: local_stock_a2a(dict(options, args={"task_id": task, "history": [], "text": text}), sign)
+        # units expire at 200,000 s: about 55 hours from now=100
+        long = ask("long", f"{self.sku} 기한이 72시간 이상 남은 상품이면 결제서 주세요.")
+        self.assertIn("조건(소비기한 72시간 이상)", long["reply"])
+        self.assertNotIn("data", long)
+        sign.assert_not_called()
+        short = ask("short", f"{self.sku} 기한 48시간 이상이면 살게요.")
+        self.assertEqual(short["data"], {"checkout_jwt": "jwt"})
+        no_c = ask("noc", f"{self.sku} C등급은 말고 B등급 이상으로 주세요.")
+        self.assertEqual(no_c["data"], {"checkout_jwt": "jwt"})       # stock is B: kept
 
     def test_customer_who_left_unhappy_gets_an_apology_and_five_percent_off(self):
         options = {"inventory": self.stock, "chain": {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420},

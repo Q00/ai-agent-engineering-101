@@ -386,7 +386,7 @@ def pays(market, price, cost, promotion):
 
 
 def sellable_prices(store, market, *, inventory, observed_at, now, sku, grade=None, budget=None, loyal=False,
-                    goodwill=False):
+                    goodwill=False, min_expires_at=None, grades=None):
     if not market.current(now) or not isinstance(sku, str) or not sku.isalnum() or grade not in {None, "A", "B", "C"}:
         return [], None
     rows = _inventory(inventory, observed_at, now, sku)
@@ -402,6 +402,11 @@ def sellable_prices(store, market, *, inventory, observed_at, now, sku, grade=No
             high = min(row["list_price"], budget)
             if type(ceiling) is int:
                 price = profitable_price(market, cost, max(1, ceiling + 1), high)
+        expiry = row.get("expires_at")
+        if min_expires_at is not None and expiry is not None and expiry < min_expires_at:
+            continue                                  # the customer asked for more time left than this unit has
+        if grades is not None and row["grade"] not in grades:
+            continue
         if (price is not None and row["unit"] not in reserved and grade in {None, row["grade"]}
                 and pays(market, price, cost, promotion)
                 and (budget is None or type(budget) is int and price <= budget)):
@@ -410,13 +415,14 @@ def sellable_prices(store, market, *, inventory, observed_at, now, sku, grade=No
 
 
 def prepare_offer(store, market, *, inventory, observed_at, now, session, sku, grade=None, budget=None,
-                  forum_thread=None, loyal=False, goodwill=False):
+                  forum_thread=None, loyal=False, goodwill=False, min_expires_at=None, grades=None):
     if not isinstance(session, str) or not 1 <= len(session) <= 240:
         return None
     store.expire_unsigned(now)
     store.release_stale_sales(now, STALE_CHECKOUT_SECONDS)
     candidates, campaign = sellable_prices(store, market, inventory=inventory, observed_at=observed_at, now=now,
-                                           sku=sku, grade=grade, budget=budget, loyal=loyal, goodwill=goodwill)
+                                           sku=sku, grade=grade, budget=budget, loyal=loyal, goodwill=goodwill,
+                                           min_expires_at=min_expires_at, grades=tuple(grades) if grades else None)
     if not candidates:
         return None
     price, first, promotion, _ = min(candidates, key=lambda candidate: candidate[0])

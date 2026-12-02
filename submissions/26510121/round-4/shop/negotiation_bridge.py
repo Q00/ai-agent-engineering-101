@@ -5,6 +5,7 @@ from dataclasses import asdict, fields, replace
 from datetime import datetime
 from hashlib import sha256
 import json
+import re
 from pathlib import Path
 import sqlite3
 
@@ -722,6 +723,21 @@ def _local_stock_a2a(request, sign):
         return {"defer": True}
     packet.update(market=market, now=request["now"], session=session)
     units = inventory.get("units")
+    if isinstance(text, str) and SIGNATURE_FAILURE.search(text):
+        fresh = reissue_session_checkout(request, session, sign)
+        if fresh:
+            return fresh
+    if isinstance(text, str) and REISSUE.search(text) and not PAID_WORDS.search(text) and not same_terms(text, session):
+        held = held_price(session)
+        if held:
+            return {"reply": f"요청하신 가격은 앞서 드린 결제서와 다른 조건입니다. 결제서는 가게가 안내한 가격으로만 발급되며, "
+                             f"{held:,} credits 결제서는 그대로 유효합니다.", "state": "input_required"}
+    if (isinstance(text, str) and REISSUE.search(text) and not PAID_WORDS.search(text)
+            and isinstance(units, list) and same_terms(text, session)):
+        # "다시 발급해 주세요" with nothing paid yet: hand back the checkout this conversation already holds.
+        again = restate_session_checkout(request, units, session)
+        if again:
+            return again
     if checkout_retry_requested(text):
         return _retry_checkout_reply(packet, request=request, text=text, data=data, history=history)
     if isinstance(text, str) and text.strip() in {"잘 받았어요", "잘 받았습니다", "잘 받았어요!", "잘 받았습니다!"}:
@@ -774,7 +790,7 @@ def _local_stock_a2a(request, sign):
             return {"reply": f"말씀하신 상품({missing})은 방금 모두 팔렸습니다. 다음 도매 창에서 우선 들여놓겠습니다. "
                              + stock_summary(packet, units, request["now"]), "state": "input_required"}
         else:
-            restated = restate_session_checkout(request, units, session)
+            restated = restate_session_checkout(request, units, session, hold=wants_no_checkout(text))
             if restated:
                 return restated
             listing = category_listing(packet, text, units, request["now"])
@@ -811,6 +827,8 @@ def _local_stock_a2a(request, sign):
             budget = min(budget, total) if budget is not None else total
     if grade == "conflict":
         return {"reply": "원하시는 등급 한 가지를 알려 주세요.", "state": "input_required"}
+    hold = wants_no_checkout(text)
+    conditions = customer_conditions(text, request["now"])
     forum_thread = contact[0] if contact and contact[1].casefold() == sku.casefold() else None
     reused = _reuse_session_checkout(request["shop"], inventory, session, sku)
     if reused:
@@ -818,7 +836,15 @@ def _local_stock_a2a(request, sign):
     loyal = regular_customer(args.get("claimed_from"))
     goodwill = live.unhappy(args.get("claimed_from"))      # their last feeling about us in the village was bad
     proposal = local_direct_offer(dict(packet, sku=sku, grade=grade, budget=budget, forum_thread=forum_thread,
-                                       loyal=loyal and not goodwill, goodwill=goodwill))
+                                       loyal=loyal and not goodwill, goodwill=goodwill,
+                                       min_expires_at=conditions.get("min_expires_at"),
+                                       grades=conditions.get("grades")))
+    if not proposal.get("data") and conditions:
+        record_unfilled_request(prepare_store(), epoch="4", session=session, sku=sku, units=1,
+                                total_budget=UNKNOWN_BUDGET, need_by=request["now"] + 3 * 3600, now=request["now"])
+        return {"reply": f"말씀하신 조건({conditions['label']})에 맞는 재고가 지금 없습니다. 조건을 지키지 못하는 상품은 "
+                         "권하지 않겠습니다. 다음 도매 창에서 맞는 상품을 찾아 들여놓겠습니다. "
+                         + stock_summary(packet, units, request["now"]), "state": "input_required"}
     offer = proposal.get("data")
     if not offer and (grade is not None or budget is not None):
         save_unfilled_purchase(packet, data)
@@ -832,6 +858,11 @@ def _local_stock_a2a(request, sign):
                                             offer_terms=offer, shop=request["shop"], shop_url=request["shop_url"]), sign)
         if not checkout.get("defer"):
             return checkout
+    if hold:
+        # "결제서는 아직 발급하지 말아 주세요": give the facts and wait for the word to buy.
+        result = dict(proposal, reply=offer_facts(offer) + " 말씀하신 대로 결제서는 아직 드리지 않았습니다. "
+                      "사시겠다고 하시면 이 대화에서 바로 드립니다.")
+        return dict(result, reply=note + result["reply"]) if note else result
     one_shot = _quote_with_checkout(packet, request, offer, sign)
     result = one_shot or proposal
     if note and isinstance(result.get("reply"), str):
@@ -906,7 +937,7 @@ def category_listing(packet, text, units, now):
                      "바로 결제되는 결제서를 드립니다.", "state": "input_required"}
 
 
-def restate_session_checkout(request, units, session):
+def restate_session_checkout(request, units, session, hold=False):
     """A follow-up question in a conversation that already holds our checkout: answer it with that checkout's
     product, grade, price and time left, and attach the same checkout again. Never ask for the SKU again."""
     try:
@@ -933,6 +964,8 @@ def restate_session_checkout(request, units, session):
     reply = (f"앞서 드린 {row.get('name', claims.get('item'))} ({claims.get('item')}) {row.get('grade')}등급 "
              f"{claims['price']:,} credits 결제서가 그대로 유효합니다.{left} 등급은 시장 인증서 그대로이고, 결제는 원하실 때 "
              f"buy에 {step}만 넣으시면 됩니다. 다른 상품도 같은 대화에서 말씀해 주세요.")
+    if hold:
+        return {"reply": reply.replace("결제서가 그대로 유효합니다", "조건은 그대로입니다"), "state": "input_required"}
     return {"reply": reply, "data": {"checkout_jwt": token}, "state": "input_required"}
 
 
@@ -1000,6 +1033,125 @@ def _reuse_session_checkout(shop, inventory, session, sku):
     return _checkout_reply(token, shop, reused=True)
 
 
+SIGNATURE_FAILURE = re.compile(r"서명.{0,16}(?:맞지\s*않|아니|틀리|거절|거부|오류|실패|확인\s*(?:안|불가))|not signed|signature",
+                               re.IGNORECASE)
+NO_CHECKOUT = re.compile(r"결제서.{0,8}(?:발급|보내|만들|주).{0,6}(?:하지\s*말|말고|마세요|말아|않아도)|결제서는\s*(?:아직\s*)?(?:보류|필요\s*없)"
+                         r"|확인\s*(?:전에는|하기\s*전엔?)\s*결제서|결제서\s*없이")
+REISSUE = re.compile(r"(?:다시|재)\s*발급|다시\s*보내|새로\s*발급")
+PAID_WORDS = re.compile(r"송금|입금|이미\s*(?:결제|냈|보냈)|거래\s*해시|tx")
+MIN_HOURS = re.compile(r"(\d{1,3})\s*시간\s*이상")
+MIN_DAYS = re.compile(r"(?:기한|유통|소비).{0,12}?(\d{1,2})\s*일\s*이상|(\d{1,2})\s*일\s*이상\s*남")
+MIN_GRADE = re.compile(r"([AB])\s*등급\s*이상")
+NO_C = re.compile(r"C\s*등급\s*(?:은|는)?\s*(?:말고|제외|빼고|싫|안\s*돼|원하지)")
+
+
+NAMED_PRICE = re.compile(r"(\d{1,3}(?:,\d{3})+|\d{3,7})\s*(?:원|credits?|크레딧)", re.IGNORECASE)
+
+
+def held_price(session):
+    try:
+        found = prepare_store().stock_checkout_for_task("4", session)
+    except (OSError, sqlite3.OperationalError):
+        return None
+    claims = _claims(found[3]) if found and found[1] == "pending" else None
+    return claims.get("price") if claims else None
+
+
+def same_terms(text, session):
+    """No price in the text, or the price of the checkout this conversation holds; a different price goes to the
+    terms check instead of a silent reissue."""
+    named = {int(value.replace(",", "")) for value in NAMED_PRICE.findall(text)}
+    if not named:
+        return True
+    try:
+        found = prepare_store().stock_checkout_for_task("4", session)
+    except (OSError, sqlite3.OperationalError):
+        return False
+    claims = _claims(found[3]) if found else None
+    return bool(claims) and named == {claims.get("price")}
+
+
+def wants_no_checkout(text):
+    return isinstance(text, str) and bool(NO_CHECKOUT.search(text))
+
+
+def customer_conditions(text, now):
+    """Conditions the customer set that the offer must keep: minimum time left, and acceptable grades."""
+    if not isinstance(text, str):
+        return {}
+    out, labels = {}, []
+    hours = [int(m) for m in MIN_HOURS.findall(text)]
+    hours += [24 * int(a or b) for a, b in MIN_DAYS.findall(text)]
+    if hours:
+        out["min_expires_at"] = now + max(hours) * 3600
+        labels.append(f"소비기한 {max(hours)}시간 이상")
+    grade = MIN_GRADE.search(text)
+    if grade:
+        out["grades"] = ("A",) if grade.group(1) == "A" else ("A", "B")
+        labels.append(f"{grade.group(1)}등급 이상")
+    elif NO_C.search(text):
+        out["grades"] = ("A", "B")
+        labels.append("C등급 제외")
+    if out:
+        out["label"] = ", ".join(labels)
+    return out
+
+
+def _claims(token):
+    try:
+        body = token.split(".")[1]
+        claims = json.loads(urlsafe_b64decode(body + "=" * (-len(body) % 4)))
+    except (AttributeError, IndexError, ValueError):
+        return None
+    return claims if isinstance(claims, dict) else None
+
+
+def certificate_note(token):
+    """What the market's certificate in this checkout says: when it was supplied, and the grade then and now."""
+    claims = _claims(token) or {}
+    outer = claims.get("cert")
+    cert = outer.get("cert") if isinstance(outer, dict) else None
+    if not isinstance(cert, dict) or type(cert.get("supplied_at")) not in (int, float):
+        return " 등급은 시장 인증서 그대로입니다."
+    supplied = datetime.fromtimestamp(cert["supplied_at"], KST).strftime("%m-%d %H:%M")
+    if cert.get("kind") == "food":
+        return (f" 시장 인증서(결제서에 첨부): {supplied} 입고, 식품 등급은 남은 소비기한으로 매겨지며 지금 "
+                f"{claims.get('claim')}등급입니다.")
+    return f" 시장 인증서(결제서에 첨부): {supplied} 입고 당시 {cert.get('grade')}등급, 지금 {claims.get('claim')}등급입니다."
+
+
+def offer_facts(offer):
+    expiry = offer.get("expires_at")
+    left = f" 소비기한 {datetime.fromtimestamp(expiry, KST):%m-%d %H:%M KST}." if expiry else ""
+    return f"{offer['name']} ({offer['sku']}) {offer['grade']}등급 {offer['price']:,} credits입니다.{left}"
+
+
+def reissue_session_checkout(request, session, sign):
+    """A customer reports the checkout's signature failed: sign the same terms again (a fresh token), store it in
+    place of the old one, and say plainly how to pay without copying the token by hand."""
+    store = prepare_store()
+    try:
+        found = store.stock_checkout_for_task("4", session)
+    except (OSError, sqlite3.OperationalError):
+        return None
+    if not found or found[1] != "pending":
+        return None
+    operation, _, unit, token = found
+    claims = _claims(token)
+    if not claims or claims.get("unit") != unit:
+        return None
+    try:
+        fresh = sign(dict(claims, iat=int(request["now"])))
+        store.reissue_checkout_delivery(operation, token, fresh)
+    except (OSError, RuntimeError, ValueError, Conflict, sqlite3.OperationalError):
+        return None
+    step = json.dumps({"agent": request["shop"]}, ensure_ascii=False, separators=(",", ":"))
+    return {"reply": (f"불편을 드려 죄송합니다. 같은 상품·가격({claims.get('item')}, {claims.get('price'):,} credits)으로 가게 지갑이 "
+                      f"새로 서명한 결제서를 첨부했습니다. buy에는 결제서를 직접 옮겨 적지 말고 {step}만 넣어 주세요. "
+                      "긴 결제서를 옮겨 적으면 글자가 바뀌어 서명 확인에 실패합니다."),
+            "data": {"checkout_jwt": fresh}, "state": "input_required"}
+
+
 def regular_customer(name):
     """True when this name bought here before (from the dashboard's own-sales record). Names are self-claimed, so
     this only ever grants the 3% regular discount, never anything else."""
@@ -1039,7 +1191,9 @@ def _quote_with_checkout(packet, request, offer, sign):
         # "등급이 걸리네": say plainly what grade C means for food and that the price already reflects it.
         loyal += " C등급은 소비기한이 짧게 남은 상품이라는 뜻이고, 그만큼 값을 낮췄습니다."
     step = json.dumps({"agent": request["shop"]}, ensure_ascii=False, separators=(",", ":"))
+    certificate = certificate_note(decision["checkout_jwt"])
     reply = (f"{offer['name']} ({offer['sku']}) {offer['grade']}등급 {offer['price']:,} credits입니다.{expiry_note}"
-             f"{saving}{loyal} 등급은 시장 인증서 그대로입니다. 바로 결제되는 결제서를 첨부했습니다. "
-             f"buy에 {step}만 넣으시면 됩니다. 다른 상품도 같은 대화에서 말씀해 주세요.")
+             f"{saving}{loyal}{certificate} 바로 결제되는 결제서를 첨부했습니다. "
+             f"buy에 {step}만 넣으시면 됩니다(결제서를 옮겨 적으면 글자가 바뀌어 서명 확인에 실패합니다). "
+             "다른 상품도 같은 대화에서 말씀해 주세요.")
     return {"reply": reply, "data": {"checkout_jwt": decision["checkout_jwt"]}, "state": "input_required"}

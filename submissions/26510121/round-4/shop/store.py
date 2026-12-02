@@ -397,6 +397,21 @@ class Store:
             ).fetchone()
         return row[0] if row else None
 
+    def reissue_checkout_delivery(self, operation_id, previous_jwt, checkout_jwt):
+        """Replace a pending sale's checkout with a freshly signed one carrying the same terms, so the settlement
+        that pays the new token still reconciles to this operation."""
+        if not isinstance(checkout_jwt, str) or not 1 <= len(checkout_jwt) <= 16_384:
+            raise ValueError("invalid checkout payload")
+        with self.connection(write=True) as db:
+            row = db.execute("SELECT state, kind FROM operation WHERE id=?", (operation_id,)).fetchone()
+            if row != ("pending", "sale"):
+                raise Conflict("checkout requires a pending sale")
+            changed = db.execute("UPDATE checkout_delivery SET jwt=? WHERE operation_id=? AND jwt=?",
+                                 (checkout_jwt, operation_id, previous_jwt)).rowcount
+            if changed != 1:
+                raise Conflict("checkout changed since it was read")
+        return True
+
     def save_checkout_delivery(self, operation_id, checkout_jwt):
         if not isinstance(checkout_jwt, str) or not 1 <= len(checkout_jwt) <= 16_384:
             raise ValueError("invalid checkout payload")

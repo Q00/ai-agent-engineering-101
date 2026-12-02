@@ -202,7 +202,11 @@ class KitTests(unittest.TestCase):
             self.assertEqual(len(set(tokens)), 1)
             token = tokens[0]
             self.assertIn({"checkout_jwt": token}, parts[:3])
-            self.assertEqual(issued, [token])
+            # A reported signature failure gets the same terms signed again; later requests reuse that fresh token.
+            self.assertEqual(issued[0], token)
+            self.assertEqual(len(issued), 2)
+            token = issued[-1]
+            self.assertIn("새로 서명한", resent["status"]["message"]["parts"][0]["text"])
             for retry in (resent, requested):
                 pieces = [p["data"] for a in retry["artifacts"] for p in a["parts"] if "data" in p]
                 self.assertTrue(pieces)
