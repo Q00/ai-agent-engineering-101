@@ -57,6 +57,13 @@ def snapshot():
             row['balance'][s['name']] = int(get(chain['rpc'], body)['result'], 16)//scale
         except Exception as error:
             row['errors'].append(s.get('name', '?')+': '+type(error).__name__)
+    try:   # residents in town now and how each feels about the shop they last visited: [good, bad] per shop
+        row['feelings'] = {}
+        for person in get(MARKET+'/api/village').get('in_town', []):
+            if isinstance(person, dict) and isinstance(person.get('feeling_about'), str):
+                row['feelings'].setdefault(person['feeling_about'], [0, 0])[0 if person.get('feeling_good') is True else 1] += 1
+    except Exception as error:
+        row['errors'].append('village: '+type(error).__name__)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     with OUT.open('a') as stream: stream.write(json.dumps(row, ensure_ascii=False)+'\n')
     return row
