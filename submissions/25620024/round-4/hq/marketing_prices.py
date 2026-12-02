@@ -502,6 +502,16 @@ def stock_freeze(inv, was, hi=140000, lo=130000):
 assert stock_freeze(158096, False) and stock_freeze(135000, True) and not stock_freeze(129000, True) and not stock_freeze(135000, False)
 
 
+def replenish_cap(inv, sold_cost_60m, base=75000, line=100000):
+    """12-02 21:5x (diagnosis): at or over 100,000 of stock at cost a window may only put back what sold in the last hour (at
+    our cost) plus 10,000; under it the usual 75,000. Three swings 100k -> 140k today came from buying ahead of sales."""
+    if inv is None or inv < line: return base
+    return int(min(base, sold_cost_60m + 10000))
+
+
+assert replenish_cap(120000, 30000) == 40000 and replenish_cap(90000, 30000) == 75000
+
+
 def money_stop(items, cash_why):
     """The round's cash under its line (median of 70 minutes, the boost guard's number) stops every line, the A floor too
     (diagnosis 12-01: the tiers' cut must not come before the cash stop). No metrics is not a stop: the window would starve."""
@@ -747,6 +757,14 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         ex_live = set(ex.get("base") or {})
     ex_room, ex_planned, ex_line = float(ex.get("budget", 0)) - ex_spent, 0, int(ex.get("line_max", 3))
     if focus: cap_window = int(st.get("max_per_window", 100000))
+    try:                                                  # 21:5x: over 100k of stock, put back only what sold in the hour
+        inv_rc = (json.loads((root / "hq" / "metrics.jsonl").read_text(encoding="utf-8").splitlines()[-1]).get("h6") or {}).get("inv_cost")
+        sold60 = [x for x in json.loads((root / "hq" / "cash_state.json").read_text(encoding="utf-8")).get("sold", []) if x[0] > now - 3600]
+        sold_cost = sum(exp_cost(x[1], ((catalog or {}).get(x[1]) or {}).get("list_price") or 0) for x in sold60)
+        cap_window = replenish_cap(inv_rc, sold_cost, base=cap_window)
+        replenish = {"inv": inv_rc, "sold_60m": len(sold60), "sold_cost_60m": int(sold_cost), "cap": cap_window}
+    except (OSError, ValueError, IndexError, KeyError):
+        replenish = None
     # 11-30 09:54: 새청무 5kg (the market's best seller) got no line, 'over this window's limit': the window's money went down the
     # policy's list order and ran out before it, and three earlier lines were cut by the quote limit anyway. The money goes to the
     # focus SKUs the market buys most first.
@@ -1071,12 +1089,16 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         # kimchi stood empty, cut by the freeze or by the ratio guard. Those three get one unit each, only at no A/B on the shelf,
         # at the B cap, at most 30,000 in six hours; money_stop still stops everything, supply still holds the window's 75,000.
         exc = ("Gab7c8b3d", "G159be1f8", "G02f9f99c")
-        room = 30000 - expansion_spent(root, {"base": {k: 0 for k in exc}, "since": max(now - 6 * 3600, exc_since)})
+        # 21:5x (diagnosis): only what exception lines bought counts (supply logs exc on them), not every buy of the three SKUs
+        try: room = 30000 - sum(float(r.get("credits") or 0) for r in map(json.loads, (root / "data" / "book.jsonl").read_text(encoding="utf-8").splitlines()[-4000:])
+                                if r.get("type") == "supply" and r.get("status") == "bought" and r.get("exc") and r.get("ts", 0) > now - 6 * 3600)
+        except (OSError, ValueError): room = 0
         if not str(cash_why).startswith("cash_round"):
             for i in items:
                 cb = int((i.get("caps") or {}).get("B") or 0)
                 if i["sku"] in exc and int((judgment.get(i["sku"]) or {}).get("ab_on_shelf") or 0) == 0 and 0 < cb <= room and all(k["sku"] != i["sku"] for k in kept):
-                    kept.append(dict(i, qty=1, want=1, caps={"A": cb, "B": cb}, max_unit_cost=cb, stockout_exception=True)); room -= cb
+                    kept.append(dict(i, qty=1, want=1, caps={"A": cb, "B": cb}, max_unit_cost=cb, stockout_exception=True, rank=0.5)); room -= cb
+        kept.sort(key=lambda i: i.get("rank", 2))         # A floor, then the exception, then the rest: the window's money in that order
         st_fz["exc_room"] = int(room)
         fz_p.write_text(json.dumps(st_fz), encoding="utf-8")   # 19:5x: written every run, with the inv_cost the decision used
     except (OSError, ValueError, IndexError):
@@ -1100,7 +1122,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     return {"generated_at": int(now), "valid_seconds": 2400, "by": "HQ marketing rule (no model)",
             "focus": focus, "judgment": judgment, "skipped": {**{k: f'{str((catalog or {}).get(k, {}).get("name"))[:18]}: ' + ("not a focus SKU: the shelf is sold, nothing new is bought" if focus else "not in the six-hour market sales sheet") for k in (sold_out | set(selling))
                              if k not in skipped and all(i["sku"] != k for i in items)}, **{k: v for k, v in skipped.items() if all(i["sku"] != k for i in items)}},
-            "max_total_credits": cap_window + int(ex_planned), "max_window_credits": cap_window, "stock20_planned": int(ex_planned), "revenue_6h": int(rev6), "bought_6h": int(bought6), "spend_ratio": spend_ratio, "cash_round": int(cash_round),
+            "max_total_credits": cap_window + int(ex_planned), "max_window_credits": cap_window, "replenish": replenish, "stock20_planned": int(ex_planned), "revenue_6h": int(rev6), "bought_6h": int(bought6), "spend_ratio": spend_ratio, "cash_round": int(cash_round),
             "core": sorted(core), "projection": {"market_trend": round(trend, 2), "demand_in_6h": int(potential), "may_spend_6h": int(spend_ratio * potential),
                            "already_spent_6h": int(bought6), "this_plan": int(total), "shelf_can_bring_6h": int(servable), "cash_round_in_6h": int(cash_round + servable - total)}, "max_stock_cost": int(st.get("max_stock_cost", 600000)),
             "gap_seconds": 11, "held_by_ledger": sorted(held), "event_within_2h": bool(event), "depth": depth, "event_extra": extra,
