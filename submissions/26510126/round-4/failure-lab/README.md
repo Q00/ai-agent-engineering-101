@@ -11,6 +11,7 @@ Python 3.10 이상과 로컬 Git 이력이 필요하다. 파이썬 표준 라이
 | 파일 | 설명 |
 |---|---|
 | extract.py | 자동 추출, 원본 행을 검토해 지정한 사례, 비교표 생성 |
+| cases_gen2.py | 2세대 지정 사례 표(gen2_cases~). extract.py가 exec로 읽는다(12/01 분리) |
 | incidents.jsonl | 한 줄 한 사건. KST 시각, 발생 근거, 비용, 호출 상태, 개입, 이전 동일 패턴 |
 | summary.json | 미니앱용 버전 1 데이터. 유형 합계, 시간별 추이, 버전별 응답, 대표 사건과 개입 판정 |
 | taxonomy.md | 원인 유형, 판정 규칙, 발생·반복 간격, 비용과 사례 |
@@ -20,8 +21,16 @@ Python 3.10 이상과 로컬 Git 이력이 필요하다. 파이썬 표준 라이
 | experiments.md | 넛지 끔(B)·새 넛지(C) 대조 |
 | demo-verification.md | 데모 근거 세 가지의 원문 대조(TK-34) |
 | inbox.md | 점검이 적는 새 실패 받은편지함. 반영한 줄은 `[반영 날짜]` |
+| inbox-archive.md | 반영 끝난 받은편지함 줄 보관(12/01부터, 글자 그대로) |
+| memory-structure-audit.md | 매 호출에 싣는 맥락 점검(Hermes·키트·이 세션)과 12/01 조치 |
 | gen1-summary.md | 1세대 결산(11/24 19:06~11/28 20:15) |
+| gen1-final/ | 1세대 최종 고정본(11/28 21:14:18, 태그 r4-gen1-final). 다시 쓰지 않는다 |
+| gen1-proposals/ | 조언팀이 만든 v28 원문·손님 문장(옛 proposals/) |
+| HANDOFF-lab.md | 세션 교대용 인수인계. 21시 반영 끝에 갱신, 09시 새 세션이 먼저 읽는다 |
+| daily_check.py | 09시 교대 전 확인(인수인계 갱신·inbox 반영·지금 기준 일치·gen1-final, --full이면 474 재현). 파일을 쓰지 않는다 |
+| hermes-daily-handoff.md | Hermes에게 넘길 매일 교대 운영 문구 |
 | gen2-design.md | 2세대 환경 사실·원칙·goal 초안·첫 지시·초기화 체크리스트·지표 |
+| structural-risks.md | 구조 위험 대장: 길이 한도를 넘는 파일과 서로 부딪히는 규칙. daily_check가 길이를 경고한다 |
 | snapshot_check.py | 474건 재현: 00:31:45 스냅샷 + 46c691e 판 추출기로 실행해 커밋 산출물과 비교 |
 
 ## 두 가지 기준
@@ -35,9 +44,17 @@ Python 3.10 이상과 로컬 Git 이력이 필요하다. 파이썬 표준 라이
 - 판 갈아엎기, 결제서 급감, 한 글자 별칭 오인, 한 품목 거절, 매입 창 미사용, 역방향 매입, 경로·epoch·잘림 착각, 지시 미실행을 일반 규칙으로 잡는다. v16·v30 회귀, 가짜 복원, 현재 판 오인, 없다는 단정, "끝까지 읽음", 메모 초과는 원본 행을 검토한 지정 사례다.
 - 개입에 **주인 직접 지시**를 나눴다. who=jonghoon 가운데 명령형 문장('…게', '하지 말')이 해당하고 나머지는 주인 채팅이다. 넛지와 주인 직접 지시에는 `response`(말·기록·변경·변경 뒤 같은 유형) 항목이 붙는다. summary.json의 다른 키는 스키마 1 그대로다.
 - 11/28 20시 inbox 반영: 별칭 0건인데 '한 가지로'(no_match_rejected), 'A나 B' 거절(alternatives_rejected), 새 판의 결제서 코드 삭제(checkout_path_removed), 원장 500행 판매 0(false_zero_settlements 일반 규칙), 열렸다고 믿은 창구 429(window_open_misread), 지정 사례로 기한 칸 없는 재고 점검·talk 수요 무시·국수 반복 미충족. 20:07:01 기준 733건(00:31:45 이전 522, 이후 211)이다.
+- 11/29 09시 inbox 54줄 반영(2세대 customer_handler v1~v66): 일반 규칙 wrong_item_offer·stocked_but_none(저신뢰)·reserved_by_bad_lock·zero_price_checkout·epoch_in_reply, 판별 코드 검사 test_writes_live_state·hardcoded_item·test_fakes_checkout, 손님 응대 도구 전체에 checkout_path_removed. Hermes 재실행에만 근거가 있는 줄은 저신뢰 지정 사례(gen2_cases). 09:06:56 기준 901건.
+- 11/29 21시 inbox 34줄 반영(v67~v95): 안내 전용 답 형식, 뺀 상품 제시(excluded_item_offered), 'None' 노출(none_in_reply), 같은 오류 1시간 3회(same_error_repeat), 메모 언어 섞임(language_drift), forge 밖 코드(code_outside_forge)를 일반 규칙으로, 나머지는 지정 사례(gen2b_cases). 감독(Hermes) 재실행·기대표 결함 5줄은 에이전트 실패와 섞지 않게 monitor 유형으로 둔다.
+- 11/30 09시 inbox 25줄 반영(v95~v99): 결제서 청한 손님에게 안내만(guide_without_checkout), 상품명을 댔는데 되묻기(clarify_despite_name), 3,000자 넘는 메모를 못 줄인 압축(noop_compaction)을 일반 규칙으로, 모델 중계 실패가 몰린 시간(relay_outage, logs/llm-relay.jsonl)과 키트 모델 호출 시간 초과 구간(model_timeout_burst)은 에이전트 판단과 섞지 않게 infra 유형으로 둔다. 나머지는 지정 사례(gen2c_cases).
+- 11/30 11시 inbox 7줄 반영(v100~v104): 결제서 문구 '보내드립니다'를 checkout_text에 더하고 guide_without_checkout은 결제서를 실제로 보낸 답을 빼며(talk 301 오탐 2건 제거), 안내 목록에서 고른 등급과 다른 등급 서명을 buyer_condition_ignored(inverse)로, 용량(450g 등)까지 댄 문의의 되묻기를 clarify_despite_name으로 잡는다. 임박가 인하 뒤 만료(markdown_unsold), 분류어 대안 누락(category_alternative_missed), 재현 착시로 판매 중지(replay_illusion_halt, execution)는 지정 사례(gen2d_cases), 잠금 정리를 막은 중계 분류기(relay_refusal)와 키트 맥락 줄이기의 소스 잘림(kit_context_clip)은 infra다. 11:05:19 기준 1,159건.
+- 11/30 21시 inbox 20줄 반영(v105~v114): 핸들러의 '·' 목록 답 형식을 OFFER에 더해 엉뚱한 품목 안내(쌀 '상등급'·'소포장' 오매칭)를 wrong_item_offer로, 결제서 청한 손님에게 안내만 한 답을 guide_without_checkout으로 잡는다(A등급만·C 제외 요구와 '결제서 발급은 잠시 중지' 답은 뺌, talk 307 오탐 1건 제거). 키트 출력·소켓 한도(kit_output_limit·truncated_forge_output·kit_read_heuristic)는 infra, Hermes 어림 숫자가 문턱이 된 일·사실 오류·전달 오판은 monitor, 나머지는 지정 사례(gen2e_cases). v113 회귀(결제서 0장 13분 실전)는 checkout_rate_drop 지정 사례. 21:04:23 기준 1,240건.
+- 12/01 09시 inbox 31줄 반영(v114~v126, 160~190행): 안내 전용 판의 '결제서 발급을 일시 중지'·'점검 중 잠시 중지' 답을 guide_without_checkout에서 뺀다(새로 잡히던 talk 350·352·353 3건, 이전 ID 손실 없음). 나머지는 지정 사례(gen2f_cases, 30건): 막는 낱말(deny_word_overreach, talk 340·348)·후속 문장 미인식·여러 품목 부분 답·범주 누락·사례 맞춤 groups·결제서 수 감소는 tests, 자기 문턱(self_imposed_threshold 3)·done 주장≠실제 2·읽기 반복·축약 도구 우회·forge 실패 오독·미결 고리는 execution, 압축 도구 덮어쓰기·메모 재팽창은 memory, 계란 상한 초과 매입은 policy, 카드 문구 유입 가설(저신뢰)은 market, Hermes 어림 한도(S-51 6,000자·O-35 2,500자)는 monitor, 후보 크기 초과(저신뢰)는 infra. 09:05:25 기준 1,337건(00:31:45 이전 541, 이후 796).
+- 12/01 21시 inbox 21줄 반영(v127~v137): 안내 전용·조건 확인 판이 답 앞에 붙이는 '결제서 발급을 잠시 중지했습니다.'·'조건을 확인해 주세요.'를 떼고 OFFER를 읽는다(talk 369 찰보리빵 오탐 제거, 가려져 있던 talk 352 단팥빵→쌀 목록이 wrong_item_offer로 새로 잡힘). 나머지는 지정 사례(cases_gen2.py gen2g_cases, 21건): 이름 댄 보유 품목 누락·부정문 오인(negation_misread)·지정 상품 대체(named_product_substituted)·낱말 차단·결제서 수 감소·도구 첫 줄 왕복은 tests, 자기 지표 맹점·읽기 반복·자기 문턱·재현 착시 멈춤·done 주장≠실제는 execution, 자기 결제 중지로 놓친 판매는 policy, 유입 감소·카드 문구(저신뢰)·매입 보류는 market, sentinel 재실행 시간 초과와 감독 지시↔docs 충돌은 monitor. 21:02:08 기준 1,407건(00:31:45 이전 541, 이후 866).
+- 12/02 09시 inbox 15줄 반영(12/01 21:00~12/02 09:00, v137~v139 결제 중지 구간): 일반 규칙을 고치지 않았다. 결제 중지 중 답(talk 370~388) 19건은 no_checkout_in_text, 만료 10건(ledger 404~413)은 stock_expired, v139 정보 전용 판은 checkout_path_removed, talk 388 치아바타 안내는 wrong_item_offer로 이미 잡힌다. 나머지는 지정 사례(cases_gen2.py gen2h_cases, 13건): 자기 결제 중지로 지명 구매를 놓친 답 4건(self_pause_missed_sale, 이영민 돼지갈비 3회·방은순 총각김치)·중지 중 잠 3,600초(self_closure_sleep)·중지 중 만료 연속(pause_expiry_streak)·사겠다던 단위 만료(committed_buyer_unit_expired)는 policy, 급매 반복 망각(urgent_repeat_forgetting)은 memory, 카드 첫 줄 왕복(tool_overwrite_conflict)·고등어 재고 누락(named_stock_missed)·s53_replay 판정기 결함(replay_judge_flaw)은 tests, 중지 카드 안 급매 만료(markdown_unsold)는 market, 수업 리포 kit v5.3 변경 미감지(upstream_change_missed)는 monitor. inbox의 '30분 급매 15번'은 원본상 urgent_price_update 10·urgent_card 8번이라 원본 수로 적었다. 09:02:29 기준 1,452건(00:31:45 이전 541, 이후 911).
 - 474건 재현은 `/opt/homebrew/bin/python3.15 failure-lab/snapshot_check.py <임시 폴더>`로 한다.
 - 넛지 전송 시각: 46c691e 판은 Python 3.15에서 연도 없는 `strptime`이 실패해 로그 기록 시각을 썼다. 지금 판은 연도를 붙여 전송 표기 시각을 쓴다. 474건에서 넛지 시각은 답을 기다린 만큼 늦다.
-- 일부 규칙은 지금 파일을 다시 읽는다. 한 글자 별칭은 tools/.deprecated/a2a_inquiry@N/logic.py(Git 미추적), 경로 착각과 잘림은 현재 파일 크기를 쓴다. 이 파일들이 지워지거나 바뀌면 해당 사건이 빠질 수 있다.
+- 일부 규칙은 지금 파일을 다시 읽는다. 한 글자 별칭·결제서 코드 비교는 archive/gen1-20261128/tools/(.deprecated 포함)의 판별 logic.py, 경로 착각과 잘림은 현재 파일 크기를 쓴다. 기록에 남은 옛 경로(tools/…, proposals/…)는 `relocate()`가 옮긴 곳으로 바꿔 찾는다. 이 파일들이 지워지거나 바뀌면 해당 사건이 빠질 수 있다.
 
 ## 경계와 한계
 

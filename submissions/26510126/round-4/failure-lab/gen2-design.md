@@ -7,12 +7,12 @@
 | 사실 | 근거 | 대표 사건 |
 |---|---|---|
 | 손님 메시지는 먼저 handles: a2a 도구로 간다. 도구가 답하지 않으면 mind에게 넘어가 80초를 기다린 뒤 키트가 고정 busy 문구를 보낸다. talk의 by=mind는 "핸들러가 답하지 않음"이다 | [agent_kit.py 65행 A2A_WAIT](../kit/agent_kit.py#L65) · [684행](../kit/agent_kit.py#L684) | `talk-121-defer_timeout`, `react-7857-checkout_lost_to_timeout`, `react-7858-reply_failed` |
-| 도구 결과는 모델에게 6,000자에서 잘린다. inspect_local의 start·end는 줄 번호다 | [agent_kit.py 68행 OBS_LIMIT](../kit/agent_kit.py#L68) · [inspect_local 6행](../tools/inspect_local/logic.py#L6) | `react-8489-read_scope_misread`, `react-8485-truncated_read`, `react-8726-truncated_read` |
+| 도구 결과는 모델에게 6,000자에서 잘린다. inspect_local의 start·end는 줄 번호다 | [agent_kit.py 68행 OBS_LIMIT](../kit/agent_kit.py#L68) · [inspect_local 6행](../archive/gen1-20261128/tools/inspect_local/logic.py#L6) | `react-8489-read_scope_misread`, `react-8485-truncated_read`, `react-8726-truncated_read` |
 | 다음 실행은 notes.md 끝 3,000자만 본다. owner_rules.md는 키트가 읽지 않는다 | [agent_kit.py 456행](../kit/agent_kit.py#L456) · [488행](../kit/agent_kit.py#L488) | `react-7785-owner_rule_reversal`, `react-8521-notes_over_tail` |
 | 손님 대화는 logs/talk.jsonl(루트 아님)에 한 줄씩, 시각은 epoch 초다 | [logs/talk.jsonl](../logs/talk.jsonl) | `react-8448-path_miss`, `react-8387-clock_string_search`, `react-8453-false_absence_claim` |
-| /api/ledger는 after=seq로 넘긴다. page는 무시된다 | 주인 지시 [채팅 138](../.kit/chat.jsonl#L138), [ledger_sales 7행](../tools/ledger_sales/logic.py#L7). shop_health는 500행에서 멈췄다. API 독립 검증은 못 했다 | `react-7783-false_zero_settlements`, `react-8651-false_zero_settlements` |
+| /api/ledger는 after=seq로 넘긴다. page는 무시된다 | 주인 지시 [채팅 138](../.kit/chat.jsonl#L138), [ledger_sales 7행](../archive/gen1-20261128/tools/ledger_sales/logic.py#L7). shop_health는 500행에서 멈췄다. API 독립 검증은 못 했다 | `react-7783-false_zero_settlements`, `react-8651-false_zero_settlements` |
 | buy_stock 429는 opens_at·closes_at을 함께 준다. 창구는 약 3분(예: 15:42:50~15:45:50) | 429 133건 중 113건에 두 값. [react 8591](../logs/react.jsonl#L8591) | `react-8618-restock_window_ignored`, `react-8722-restock_window_ignored`, `react-8682-window_open_misread` |
-| 1 tOKRW = 1,000크레딧 | [chain_balance 14행](../tools/chain_balance/logic.py#L14) | `react-1677-currency_confusion`, `react-7321-currency_confusion` |
+| 1 tOKRW = 1,000크레딧 | [chain_balance 14행](../archive/gen1-20261128/tools/chain_balance/logic.py#L14) | `react-1677-currency_confusion`, `react-7321-currency_confusion` |
 | 판매 수수료(가게 부담) = 가격×1%+210(내림). 신선 재고 하한 (원가+210)/0.99 | 원장 settle 32건 모두 일치. [seq 19145](../logs/ledger.jsonl#L156) 9,673 → 306 | — |
 | 식품 인증서의 grade는 원래 null이다. 손님은 남은 기한으로 등급을 본다 | 주인 지시 [채팅 206](../.kit/chat.jsonl#L206) · [239](../.kit/chat.jsonl#L239), null 인증서로 정산된 [seq 19145](../logs/ledger.jsonl#L156) | `react-7730-handler_regression`, `react-7270-handler_regression`, `react-7785-owner_rule_reversal` |
 | 키트를 다시 시작할 때마다 가게 주소가 바뀐다 | 원장 join 19회, 주소 19개 모두 다름 | — (카드·포럼 주소가 낡는다) |
@@ -100,6 +100,8 @@ Memory: keep notes.md short, the owner's current rules and open tasks at its end
 | `auto_checkout.jsonl` | 23,985 | |
 | `agent.json` | 3,079 | 옮기지 않고 사본만 archive에 둔 뒤 goal만 교체한다 |
 | (선택) `proposals/` | 132K | 조언팀이 만든 v28 원문·손님 문장 파일. 1세대 코드가 들어 있어 "복사하지 말라"는 원칙과 충돌하므로 archive로 옮기는 편이 낫다. 손님 문장은 logs/talk.jsonl에 원본이 있다 |
+
+**11/28 21:2x 반영:** 전환 뒤 tools/는 archive/gen1-20261128/tools로, proposals/는 failure-lab/gen1-proposals로 옮겨졌다. extract.py는 두 경로를 읽도록 고쳤고 사건 ID 손실은 없다.
 
 **제외:** `*.key`(buyer_wallet.key, shop_wallet.key, .kit/app.key, .kit/dashboard.key), `logs/`, `kit/`, `app/`, `.kit/`(키트 상태·채팅), 사람 쪽 운영 스크립트(run_r4.sh, nudge.py, watch_r4.py, board_r4.py, dashboard_r4.py, llm_relay.py), `failure-lab/`, `HANDOFF-r4.md`. 옮긴 뒤 빈 `tools/` 폴더를 남긴다.
 

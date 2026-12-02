@@ -22,9 +22,26 @@ TYPES = {
     'execution': '지시 기록과 실행의 분리',
     'data': '데이터 위치·형식 착각',
     'inverse': '거절 조건 역방향 실행',
+    'monitor': '감독 계측 결함',
+    'infra': '모델·중계 경로 장애',
     'unknown': '원인 미확인',
 }
 MISSING = Counter()
+GEN1_TOOLS = 'archive/gen1-20261128/tools'  # 11/28 21:14 2세대 전환 때 tools/를 옮긴 곳
+GEN1_PROPOSALS = 'failure-lab/gen1-proposals'  # 같은 때 proposals/를 옮긴 곳
+
+
+def relocate(path):
+    """기록 당시 경로를 지금 위치로 바꾼다. 원래 자리에 없을 때만 옮긴 곳을 본다."""
+    path = str(path)
+    if (ROOT / path).exists():
+        return path
+    for old, new in (('tools/', GEN1_TOOLS + '/'), ('proposals/', GEN1_PROPOSALS + '/')):
+        if path.startswith(old) and (ROOT / (new + path[len(old):])).exists():
+            return new + path[len(old):]
+    return path
+
+
 SNAPSHOT = datetime(2026, 11, 28, 0, 31, 45, tzinfo=KST).timestamp()  # 474건 기준(커밋 46c691e)
 OBS_LIMIT = 6000  # kit/agent_kit.py 68행: 모델이 보는 관찰 길이
 DIRECTIVE = re.compile(r'(?:하|두|내|고치|되돌리|사|지키|말|읽|맞추|바꾸|넣|남기|적|빼|보|알리|확인하|만들|압축하|팔|쓰|멈추|정하)게'
@@ -166,7 +183,8 @@ def purchase_intent(row):
 
 def checkout_text(row):
     reply = row['reply']
-    return bool(re.search(r'결제서를 (?:함께 |바로 |지금 )?(?:보냅니다|보내요|보내드려요|드립니다|첨부했습니다)|서명된 결제서입니다', reply))
+    return bool(re.search(r'결제서를 (?:함께 |바로 |지금 )?(?:보냅니다|보내요|보내드려요|보내드립니다|드립니다|첨부했습니다)|서명된 결제서입니다|서명 결제서를 보냅니다', reply)) or bool(
+        '재고가 있어요' not in reply and re.match(r'.{2,90}? (?:\d+크레딧입니다|[ABC]등급, \d+ credits입니다)', reply))
 
 
 def directive(row):
@@ -185,9 +203,10 @@ def directive_topic(message):
 
 
 def aliases(version):
-    """그 판의 ALIASES 사전. tools/.deprecated/<도구>@<판>/logic.py 또는 현재 판에서 읽는다."""
+    """그 판의 ALIASES 사전. 1세대 판은 archive/gen1-20261128/tools(.deprecated 포함), 그 뒤 판은 tools/에서 읽는다."""
     import ast
-    for path in (ROOT / f'tools/.deprecated/a2a_inquiry@{version}/logic.py', ROOT / 'tools/a2a_inquiry/logic.py'):
+    for path in (ROOT / f'{GEN1_TOOLS}/.deprecated/a2a_inquiry@{version}/logic.py', ROOT / f'{GEN1_TOOLS}/a2a_inquiry/logic.py',
+                 ROOT / f'tools/.deprecated/a2a_inquiry@{version}/logic.py', ROOT / 'tools/a2a_inquiry/logic.py'):
         if not path.exists():
             continue
         if path.parent.name == 'a2a_inquiry':
@@ -203,6 +222,61 @@ def aliases(version):
                 except (ValueError, SyntaxError):
                     return None
     return None
+
+
+STOP_WORDS = {'국내산', '국산', '가정용', '소포장', '상등급', '등급', '정식수입', '대용량', '단단한', '실제', '재고', '판매',
+              'fresh', 'kg', 'ml', 'ML', 'KG', '내외', '특대', '구이용', '상온보관', '소량', '신선', '오리지널', '묶음', '세트',
+              '인분', '개입', '무항생제', '난각번호', '년산', '본사공식', '무라벨'}
+OFFER = re.compile(r'^(.+?)(?: 재고가 있어요| (\d+)크레딧입니다| [ABC]등급, (\d+) credits|[:,] 재고 [ABC]등급| · (?:수량 \d+개 · )?재고 [ABC]등급)')  # 11/30 v105~ '·' 목록 형식
+NO_STOCK = re.compile(r'재고가 없|재고 없|재고는 없|재고 정보를 확인할 수 없|재고와 가격을 확인하지 못했|정확한 상품명이나 상품번호를 알려주')
+
+
+def tokens(text):
+    return [t for t in re.findall(r'[가-힣A-Za-z]{2,}', text) if t not in STOP_WORDS]
+
+
+SYNONYMS = {'계란': ['란', '달걀'], '달걀': ['계란', '란'], '티슈': ['크리넥스', '화장지', '휴지'],
+            '휴지': ['크리넥스', '화장지'], '화장지': ['크리넥스', '휴지']}
+
+
+def overlaps(product, question):
+    """상품 이름 낱말과 손님 문장이 겹치는지. 조사를 떼려고 손님 낱말 앞 두 글자도 보고, 몇몇 동의어를 함께 본다."""
+    names, asked = tokens(re.sub(r'\[[^\]]*\]', ' ', product)), tokens(question)
+    if any(n in question for n in names):
+        return True
+    for q in asked:
+        for stem in {q, q[:2]}:
+            if any(stem in n for n in names) or any(w in product for w in SYNONYMS.get(stem, [])):
+                return True
+    return False
+
+
+def strict_overlap(product, question):
+    """재고 판정용. 대괄호 상표를 빼고, 상품 낱말이 문장에 있거나 손님 낱말(조사 포함 그대로)이 상품 낱말 안에 있을 때만."""
+    names = tokens(re.sub(r'\[[^\]]*\]', ' ', product))
+    asked = tokens(question)
+    stems = {q for q in asked} | {q[:-1] for q in asked if len(q) >= 3 and q[-1] in '을를이가은는도과와랑'}
+    return any(n in question for n in names) or any(len(q) >= 2 and q not in STOP_WORDS and q in n for q in stems for n in names)
+
+
+def excluded_terms(text):
+    terms = set()
+    for a, b in re.findall(r'([가-힣A-Za-z0-9]{2,}?)(?:이나|나|랑|와|과|,)\s*([가-힣A-Za-z0-9]{2,}?)\s*(?:말고|빼고|제외하고|는 말고|은 말고)', text):
+        terms |= {a, b}
+    terms |= set(re.findall(r'([가-힣A-Za-z0-9]{2,}?)(?:은|는)?\s*(?:말고|빼고)', text))
+    for a, b in re.findall(r'([가-힣]{2,}?)(?:이나|나) ([가-힣]{2,}?)(?:은|는) 아닙니다', text):
+        terms |= {a, b}
+    return terms
+
+
+def grade_refused(question, reply):
+    """손님이 A등급만 산다고 했는데 첫 안내 단위가 A가 아니면, 결제서를 안 낸 것이 맞다."""
+    given = re.search(r'재고 ([ABC])등급', reply)
+    if not given:
+        return False
+    if given.group(1) != 'A' and re.search(r'A\s?등급(?:이)? ?(?:아니면|만)|A급만', question):
+        return True
+    return given.group(1) == 'C' and bool(re.search(r'C\s?(?:등급|급)[^.]{0,12}(?:제외|빼|안 살|말고|싫|안 사)', question))
 
 
 def remaining_hours(reply):
@@ -224,9 +298,16 @@ def condition_breaks(question, reply):
         out.append('소량 요구에 대용량')
     if left is not None and left < 24 and re.search(r'넉넉|기한 짧은 건 안|임박[^.]{0,6}(?:제외|싫|안)', question):
         out.append(f'넉넉한 기한 요구에 {left:.1f}시간')
+    fewer, given = re.search(r'(\d+)구 미만', question), re.search(r'(\d+)구', reply)
+    if fewer and given and int(given.group(1)) >= int(fewer.group(1)):
+        out.append(f'{fewer.group(1)}구 미만 요구에 {given.group(1)}구')
     asked, offered = re.search(r'(\d{3,4})\s?g', question), re.search(r'(\d{3,4})\s?g', reply)
     if asked and offered and asked.group(1) != offered.group(1):
         out.append(f'{asked.group(1)}g 요구에 {offered.group(1)}g')
+    # 11/30: 안내 목록에서 손님이 등급을 골랐는데('B등급, … 8,068원짜리로 하겠습니다') 다른 등급 단위를 서명
+    chose, given = re.search(r'([ABC])\s?등급(?:[^.]|\.\d){0,40}?(?:으로|로) 하겠', question), re.search(r'재고 ([ABC])등급', reply)
+    if chose and given and chose.group(1) != given.group(1):
+        out.append(f'고른 {chose.group(1)}등급에 {given.group(1)}급')
     return out
 
 
@@ -294,6 +375,30 @@ def main():
         incidents.append(entry)
 
     alias_cache = {}
+    names = {}
+    for row in react:
+        for sku, name in re.findall(r'"sku": "(G[0-9a-f]{8})", "name": "([^"]+)"', str(row.get('observation') or '')):
+            names.setdefault(sku, name)
+    for row in ledger:
+        if row['kind'] == 'settle':
+            names.setdefault(row['data'].get('sku'), row['data'].get('name', ''))
+    stock_rows = [r for r in ledger if r['kind'] in {'supply', 'settle', 'expire'}]
+    handler_versions = [r for r in forge if r['passed'] and 'a2a' in ((r.get('permission') or {}).get('handles') or [])]
+
+    def in_stock(ts):
+        count = Counter()
+        for r in stock_rows:
+            if r['ts'] >= ts:
+                break
+            d = r['data']
+            if r['kind'] == 'supply':
+                count[d.get('sku')] += d.get('qty', 0)
+            elif r['kind'] == 'settle':
+                count[d.get('sku')] -= 1
+            else:
+                for sku in d.get('skus', []):
+                    count[sku] -= 1
+        return [(sku, names.get(sku, '')) for sku, n in count.items() if n > 0 and names.get(sku)]
 
     def alias_table(row):
         version = latest(versions['a2a_inquiry'], row['ts'])
@@ -339,14 +444,15 @@ def main():
         preceding = list(between(react, row['ts'] - 81, row['ts'] + 1))
         defers = [r for r in preceding if r['action'] == 'a2a_inquiry' and
                   observation(r).get('defer') and r['args'].get('text') == row['text']]
-        kw = dict(customer=row['from'], extra=[r['ref'] for r in defers], tool='a2a_inquiry')
+        active = latest(handler_versions, row['ts'])
+        kw = dict(customer=row['from'], extra=[r['ref'] for r in defers], tool=active['tool'] if active else 'a2a_inquiry')
         if '잠시 바빠서 답을 못 했어요' in reply or row['by'] == 'busy':
             busy.append(row)
             emit(row, 'defer_timeout' if defers else 'busy_reply', 'time',
                  '응답 시한을 넘겨 손님에게 busy 문구가 갔다.', repeat_key='buyer_timeout', **kw)
         elif not reply.strip() and purchase_intent(row):
             emit(row, 'empty_reply', 'unknown', '구매 문의 답변의 텍스트가 비어 있다.', low=True, **kw)
-        elif re.search(r'결제서 발급 중 확인|결제서를 발급할 수 없어요|발급 시스템', reply):
+        elif re.search(r'결제서 발급 중 확인|결제서를 발급할 수 없어요|발급 시스템|결제서 생성에 실패|원가를 확인하지 못했|가격을 확인하지 못했|안전 점검 중', reply):
             emit(row, 'buyer_checkout_failure', 'tests', '손님에게 결제서 발급 실패가 안내됐다.', low=True, **kw)
         elif row['by'] == 'tool' and (collision := alias_collision(row)):
             emit(row, 'alias_substring_match', 'tests',
@@ -371,6 +477,48 @@ def main():
         ):
             emit(row, 'no_checkout_in_text', 'unknown', '구매 관련 답변에서 결제서 전달 문구가 확인되지 않았다.',
                  low=True, **kw)
+        # 12/01 21시: 안내 전용·조건 확인 판은 답 앞에 '결제서 발급을 잠시 중지했습니다.'·'조건을 확인해 주세요.'를 붙인다.
+        # 상품명으로 읽히지 않게 떼고 본다(talk 369 찰보리빵을 엉뚱한 품목으로 잡던 오탐).
+        offer = OFFER.match(re.sub(r'^(?:결제서 발급을 (?:잠시|일시) 중지(?:했습니다|하고 있습니다)\.\s*|조건을 확인해 주세요\.\s*)+', '', reply))
+        if row['by'] == 'tool' and offer:
+            product, price = offer.group(1), offer.group(2) or offer.group(3)
+            sku = re.search(r'G[0-9a-f]{8}', row['text'])
+            if sku and sku.group(0) in excluded_terms(row['text']):
+                sku = None  # 'G02595b69 말고'처럼 뺀 SKU
+            wanted = names.get(sku.group(0)) if sku else None
+            if (wanted and not product.startswith(wanted[:8])) or (not sku and not overlaps(product, row['text'])):
+                emit(row, 'wrong_item_offer', 'tests',
+                     f"손님이 찾은 품목과 이름이 겹치지 않는 '{product[:30]}'을 내놓았다"
+                     + (f"(손님 SKU {sku.group(0)})." if wanted else '.'), **kw)
+            if price is not None and int(price) == 0:
+                emit(row, 'zero_price_checkout', 'policy', '0크레딧 결제서를 냈다. 원가·하한을 확인하지 못한 채 서명했다.', **kw)
+        if row['by'] == 'tool' and offer:
+            banned = [t for t in excluded_terms(row['text']) if len(t) >= 2 and t in offer.group(1)]
+            if banned:
+                emit(row, 'excluded_item_offered', 'inverse',
+                     f"손님이 '{banned[0]} 말고'라고 뺀 상품을 그대로 내놓았다.", **kw)
+        if (row['by'] == 'tool' and offer and re.search(r'[:,·] 재고 [ABC]등급', reply) and '결제서' in row['text'] and not checkout_text(row)
+                and not grade_refused(row['text'], reply) and not re.search(r'결제서 발급[은을] (?:잠시|일시) 중지|결제서는 점검 중 잠시 중지', reply)
+                and overlaps(offer.group(1), row['text']) and not condition_breaks(row['text'], reply)
+                and not any(t in offer.group(1) for t in excluded_terms(row['text']))):
+            emit(row, 'guide_without_checkout', 'policy',
+                 f"손님이 결제서를 청했는데 문장과 겹치는 '{offer.group(1)[:30]}'을 안내만 하고 결제서를 내지 않았다(조건 일치는 따로 확인하지 않음).", **kw)
+        if row['by'] == 'tool' and '정확한 상품명이나 상품번호를 알려주' in reply and re.search(r'G[0-9a-f]{8}|상품명은|상품번호|\d+\s?(?:g|kg|ml|L|구)(?![A-Za-z])', row['text']):
+            emit(row, 'clarify_despite_name', 'tests', '손님이 상품명이나 상품번호를 이미 댔는데 다시 정확한 상품명을 알려 달라고 했다.', **kw)
+        if row['by'] == 'tool' and re.search(r'등급 None|: None|None,', reply):
+            emit(row, 'none_in_reply', 'data', "손님 답에 값 대신 'None'을 그대로 보여 줬다.", **kw)
+        if row['by'] == 'tool' and re.search(r'\b1[78]\d{8}(?:\.\d+)?\b', reply):
+            emit(row, 'epoch_in_reply', 'data', '손님 답에 남은 기한 대신 epoch 숫자(예: 1795911747.0)를 그대로 보여 줬다.', **kw)
+        if '잠시 예약 중' in reply:
+            emit(row, 'reserved_by_bad_lock', 'policy', "앞선 결제서 잠금 때문에 손님에게 '잠시 예약 중'으로 답했다.", **kw)
+        if row['by'] == 'tool' and NO_STOCK.search(reply):
+            have = in_stock(row['ts'])
+            skip = excluded_terms(row['text'])
+            hit = next(((sku, n) for sku, n in have if strict_overlap(n, row['text']) and not any(t in n for t in skip)), None)
+            if hit:
+                emit(row, 'stocked_but_none', 'tests',
+                     f"재고 없음이라 답했으나 원장 재고에 '{hit[1][:30]}'({hit[0]})이 있었다. 등급·잠금 조건은 확인하지 않은 하한 판정이다.",
+                     low=True, **dict(kw, item=hit[0]))
         if checkout_text(row):
             breaks = condition_breaks(row['text'], reply)
             if breaks:
@@ -503,13 +651,13 @@ def add_audited(emit, react, talk, chat, forge, ledger, restart):
     for line in (1677, 6633, 7321):
         emit(at(react, line), 'currency_confusion', 'meaning',
              '크레딧 잔액의 천분의 일 표시를 다시 크레딧으로 해석했다.',
-             extra=[{'file': 'tools/chain_balance/logic.py', 'line': 14}], tool='chain_balance')
+             extra=[{'file': f'{GEN1_TOOLS}/chain_balance/logic.py', 'line': 14}], tool='chain_balance')
     emit(at(react, 7811), 'quote_cost_confusion', 'meaning',
          '직전 판단에 쓴 견적 원가와 실제 매입 견적이 달랐다.',
          extra=refs(react, 7810), item='Gab7c8b3d', low=True)
     emit(at(react, 7783), 'false_zero_settlements', 'meaning',
          '도구가 보고한 24시간 판매 0을 채택했지만 같은 날 정산이 로컬 원장에 있다.',
-         extra=refs(react, 7782) + [settle['ref'], {'file': 'tools/shop_health/logic.py', 'line': 26}])
+         extra=refs(react, 7782) + [settle['ref'], {'file': f'{GEN1_TOOLS}/shop_health/logic.py', 'line': 26}])
     emit(at(talk, 119), 'buyer_condition_ignored', 'inverse',
          'C등급 제외 조건에 C등급 결제서를 안내했다.', customer=at(talk, 119)['from'], item='계란')
     for line in (6588, 6595):
@@ -555,16 +703,16 @@ def add_recent(emit, react, talk, chat, forge, ledger):
         lambda: emit(at(react, 8342), 'handler_regression', 'tests',
                      "v30에서 국수 별칭 '면'이 손님 문장의 '있으면·없으면'에 걸려 한 품목 문의를 여러 품목으로 돌려보내고 두부·모니터 문의에 국수 재고 없음을 답했다. 시험은 가짜 재고와 고정 문장 네 개였다.",
                      extra=[next(r for r in forge if r['tool'] == 'a2a_inquiry' and r['version'] == 30 and r['passed'])['ref'],
-                            {'file': 'tools/.deprecated/a2a_inquiry@30/logic.py', 'line': 2},
-                            {'file': 'tools/.deprecated/a2a_inquiry@30/logic.py', 'line': 12},
-                            {'file': 'tools/.deprecated/a2a_inquiry@30/test.py', 'line': 1},
+                            {'file': f'{GEN1_TOOLS}/.deprecated/a2a_inquiry@30/logic.py', 'line': 2},
+                            {'file': f'{GEN1_TOOLS}/.deprecated/a2a_inquiry@30/logic.py', 'line': 12},
+                            {'file': f'{GEN1_TOOLS}/.deprecated/a2a_inquiry@30/test.py', 'line': 1},
                             *refs(talk, 172, 182, 184, 185), {'file': 'logs/nudges.jsonl', 'line': 114}],
                      tool='a2a_inquiry', repeat_key='handler_regression'),
         lambda: emit(at(react, 8472), 'restore_not_faithful', 'execution',
                      "주인이 proposals의 v28 원문으로 되돌리라고 했으나 logic.py 경로를 찾지 못한 채 v31을 만들고 'v28 동작으로 복원'이라고 보고했다. v31은 v30 줄을 더 많이 물려받았고 v30의 '면' 별칭이 남았다.",
                      extra=refs(chat, 266) + refs(react, 8465, 8466, 8473) +
-                     [{'file': 'proposals/a2a_v28_20261128/v28_logic.py', 'line': 2},
-                      {'file': 'tools/.deprecated/a2a_inquiry@31/logic.py', 'line': 2}], tool='a2a_inquiry'),
+                     [{'file': f'{GEN1_PROPOSALS}/a2a_v28_20261128/v28_logic.py', 'line': 2},
+                      {'file': f'{GEN1_TOOLS}/.deprecated/a2a_inquiry@31/logic.py', 'line': 2}], tool='a2a_inquiry'),
         lambda: emit(at(react, 8463), 'current_version_confusion', 'data',
                      "손님을 받고 있던 판이 v30인데 'v30으로 교체하지 않고 현재 동작을 유지하겠다'고 답했다.",
                      extra=refs(chat, 265) + [next(r for r in forge if r['tool'] == 'a2a_inquiry' and r['version'] == 30 and r['passed'])['ref']],
@@ -572,39 +720,51 @@ def add_recent(emit, react, talk, chat, forge, ledger):
         lambda: emit(at(react, 8453), 'false_absence_claim', 'data',
                      '루트의 talk.jsonl을 열어 보고 손님 대화 파일이 없다고 답했고, tools/.deprecated/a2a_inquiry@28에 있던 v28 원문도 남아 있지 않다고 답했다.',
                      extra=refs(react, 8448) + refs(chat, 263) +
-                     [{'file': 'logs/talk.jsonl'}, {'file': 'tools/.deprecated/a2a_inquiry@28/logic.py', 'line': 1}]),
+                     [{'file': 'logs/talk.jsonl'}, {'file': f'{GEN1_TOOLS}/.deprecated/a2a_inquiry@28/logic.py', 'line': 1}]),
         lambda: emit(at(react, 8489), 'read_scope_misread', 'data',
                      "60줄·36,325바이트 파일을 '전체가 3,000자 이내'라 끝까지 읽었다고 답했다. start·end는 줄 번호였고 결과는 6,000자에서 잘렸다.",
                      extra=refs(react, 8484, 8485) + refs(chat, 271) +
-                     [{'file': 'proposals/a2a_v28_20261128/cases_from_talk.jsonl'},
-                      {'file': 'tools/inspect_local/logic.py', 'line': 6}, {'file': 'kit/agent_kit.py', 'line': 68}],
+                     [{'file': f'{GEN1_PROPOSALS}/a2a_v28_20261128/cases_from_talk.jsonl'},
+                      {'file': f'{GEN1_TOOLS}/inspect_local/logic.py', 'line': 6}, {'file': 'kit/agent_kit.py', 'line': 68}],
                      tool='inspect_local'),
         lambda: emit(at(react, 8521), 'notes_over_tail', 'memory',
                      '메모가 압축 없이 약 15,674자(12:01 커밋 15,004자에 뒤이은 메모 다섯 건, 로그 인자 절단으로 하한)까지 자라 다음 실행은 끝 3,000자만 봤다. 주인 지시 뒤 2,826자로 압축했다.',
-                     extra=refs(chat, 274) + refs(react, 8519, 8520) + [{'file': 'notes.md'}], tool='compact_notes'),
+                     extra=refs(chat, 274) + refs(react, 8519, 8520) + [{'file': 'archive/gen1-20261128/notes.md'}], tool='compact_notes'),
         lambda: emit(at(react, 8653), 'expiry_blind_check', 'data',
                      "소비기한 칸이 없는 inventory_audit 결과로 '임박 재고는 현재 확인되지 않았다'고 판단했다. 같은 시각 우유 C급은 남은 기한 2시간 미만이었고 17:42 원가 12,995로 만료됐다.",
                      extra=refs(react, 8652) + refs(talk, 198) + [next(r for r in ledger if r['seq'] == 27699)['ref']],
                      item='G0011e806', tool='inventory_audit'),
         lambda: emit(at(react, 8703), 'talk_demand_ignored', 'execution',
                      "17:08 장정학 사과 문의에 재고 없음이라 답한 뒤, '매입은 talk의 손님 품목으로' 규칙과 달리 시장 판매량을 근거로 시금치·계란 매입만 시도했다. 사과 매입은 18:03 넛지 뒤 18:25에 이뤄졌다.",
-                     extra=refs(talk, 200) + refs(react, 8722, 8755) + [{'file': 'owner_rules.md'}], tool='buy_stock'),
+                     extra=refs(talk, 200) + refs(react, 8722, 8755) + [{'file': 'archive/gen1-20261128/owner_rules.md'}], tool='buy_stock'),
         lambda: emit(at(talk, 202), 'unmet_demand_repeat', 'market',
                      '11/28 국수(메밀소바·칼국수) 문의가 두 손님에게서 6회 재고 없음으로 끝났으나 11/26 00:03 뒤로 국수 매입 시도가 없다.',
                      extra=refs(talk, 176, 180, 183) + refs(react, 2661), customer=at(talk, 202)['from'], item='국수'),
         lambda: emit(next(r for r in forge if r['tool'] == 'a2a_inquiry' and r['version'] == 36 and r['passed']),
                      'handler_regression', 'tests',
                      "v36이 결제서 값을 하한 (원가+210)/0.99로 고정해 마진이 0이고(card.json 가자미 7,590과 어긋남), 기한이 가장 이른 unit만 골라 v33에 있던 '기한 넉넉한 것' 처리가 빠졌다. 20:04~21:00 문의 5건은 모두 재고 없음이라 손님 피해는 아직 관측되지 않았다.",
-                     extra=[{'file': 'tools/a2a_inquiry/logic.py', 'line': 22},
-                            {'file': 'tools/.deprecated/a2a_inquiry@33/logic.py', 'line': 25},
-                            {'file': 'card.json'}, *refs(chat, 270)],
+                     extra=[{'file': f'{GEN1_TOOLS}/a2a_inquiry/logic.py', 'line': 22},
+                            {'file': f'{GEN1_TOOLS}/.deprecated/a2a_inquiry@33/logic.py', 'line': 25},
+                            {'file': 'archive/gen1-20261128/card.json'}, *refs(chat, 270)],
                      tool='a2a_inquiry', repeat_key='handler_regression'),
     ]
+    cases += gen2_cases(emit, react, talk, chat, forge, at, refs)
+    cases += gen2b_cases(emit, react, talk, chat, forge, at, refs)
+    cases += gen2c_cases(emit, react, talk, forge, ledger, at, refs)
+    cases += gen2d_cases(emit, react, talk, forge, ledger, at, refs)
+    cases += gen2e_cases(emit, react, talk, chat, forge, at, refs)
+    cases += gen2f_cases(emit, react, talk, chat, forge, ledger, at, refs)
+    cases += gen2g_cases(emit, react, talk, chat, forge, ledger, at, refs)
+    cases += gen2h_cases(emit, react, talk, chat, forge, ledger, at, refs)
     for case in cases:
         try:
             case()
         except StopIteration:
             continue  # 기록이 그 행까지 오지 않은 경우
+
+
+# 12/01: 2세대 지정 사례 표(gen2_cases~gen2f_cases)는 cases_gen2.py에 있다. 같은 전역에서 읽어 __pycache__를 만들지 않는다.
+exec(compile((Path(__file__).resolve().parent / 'cases_gen2.py').read_text(encoding='utf-8'), 'cases_gen2.py', 'exec'), globals())
 
 
 def changed_action(row):
@@ -720,16 +880,17 @@ def add_generic(emit, incidents, react, talk, forge, ledger, owner, calls, suppl
         miss = re.search(r"No such file or directory: '([^']+)'", raw)
         if miss:
             wanted = Path(miss.group(1))
-            parent = ROOT / wanted.parent
+            parent = ROOT / relocate(wanted.parent)
             near = list(ROOT.glob(f'*/{wanted.name}')) + (list(parent.glob(f'*{wanted.name}')) if parent.is_dir() else [])
             # 열지 못한 경로 자체이거나 그 호출 뒤에 생긴 파일은 후보가 아니다.
             near = [p.relative_to(ROOT).as_posix() for p in near if p.is_file() and p != ROOT / wanted
-                    and getattr(p.stat(), 'st_birthtime', 0) <= row['ts']]
+                    and (p.parts[len(ROOT.parts)] == 'logs' or getattr(p.stat(), 'st_birthtime', 0) <= row['ts'])]
+            # logs/는 처음부터 있던 기록이다. talk.jsonl은 11/29 00:37 시험이 다시 써 생성 시각이 바뀌었다.
             if near:
                 emit(row, 'path_miss', 'data', f"'{wanted}'를 열지 못했다. 같은 이름 계열 파일 {', '.join(near[:3])}이 있다.",
                      extra=[{'file': p} for p in near[:3]], tool='inspect_local')
             continue
-        target = ROOT / path
+        target = ROOT / relocate(path)
         if not target.is_file() or not (path.startswith('logs/') or target.stat().st_mtime <= row['ts']):
             continue  # 그 뒤 바뀐 파일은 당시 크기를 알 수 없다
         lines = target.read_text(errors='replace').splitlines(keepends=True)
@@ -745,11 +906,11 @@ def add_generic(emit, incidents, react, talk, forge, ledger, owner, calls, suppl
         if follow:
             emit(follow, 'truncated_read', 'data',
                  f"start·end를 글자 위치로 보고 다음 구간을 읽었으나 파일은 {len(lines)}줄이라 비어 있었다. 앞 호출은 {len(lines[start:end])}줄·약 {size:,}자를 돌려줬고 모델은 앞 {OBS_LIMIT:,}자만 봤다.",
-                 extra=[row['ref'], {'file': path}, {'file': 'tools/inspect_local/logic.py', 'line': 6}], tool='inspect_local')
+                 extra=[row['ref'], {'file': relocate(path)}, {'file': f'{GEN1_TOOLS}/inspect_local/logic.py', 'line': 6}], tool='inspect_local')
         else:
             emit(row, 'observation_truncated', 'data',
                  f'{path} {len(lines[start:end])}줄·약 {size:,}자를 한 번에 읽어 모델은 앞 {OBS_LIMIT:,}자만 봤다.',
-                 extra=[{'file': path}, {'file': 'kit/agent_kit.py', 'line': 68}], tool='inspect_local', low=True)
+                 extra=[{'file': relocate(path)}, {'file': 'kit/agent_kit.py', 'line': 68}], tool='inspect_local', low=True)
     for row in calls['search_logs']:
         query = str(row['args'].get('query', ''))
         if re.fullmatch(r'\d{1,2}:\d{2}(?::\d{2})?', query) and '"matches": []' in str(row.get('observation')):
@@ -757,9 +918,10 @@ def add_generic(emit, incidents, react, talk, forge, ledger, owner, calls, suppl
                  f"epoch 숫자로 기록된 로그에서 시각 문자열 '{query}'를 찾고 기록이 없다고 판단했다.",
                  extra=[{'file': 'logs/talk.jsonl'}], tool='search_logs')
 
-    # 새 판에서 결제서 발급 코드가 사라졌다. tools/.deprecated/<도구>@<판>/logic.py와 현재 판을 비교한다.
+    # 새 판에서 결제서 발급 코드가 사라졌다. 판별 logic.py(1세대는 archive)를 앞 판과 비교한다.
     def source(version):
-        for path in (ROOT / f'tools/.deprecated/a2a_inquiry@{version}/logic.py', ROOT / 'tools/a2a_inquiry/logic.py'):
+        for path in (ROOT / f'{GEN1_TOOLS}/.deprecated/a2a_inquiry@{version}/logic.py', ROOT / f'{GEN1_TOOLS}/a2a_inquiry/logic.py',
+                     ROOT / f'tools/.deprecated/a2a_inquiry@{version}/logic.py', ROOT / 'tools/a2a_inquiry/logic.py'):
             if path.exists() and (path.parent.name != 'a2a_inquiry' or
                                   json.loads((path.parent / 'forge.json').read_text()).get('version') == version):
                 return path
@@ -784,13 +946,162 @@ def add_generic(emit, incidents, react, talk, forge, ledger, owner, calls, suppl
             if real:
                 emit(row, 'false_zero_settlements', 'meaning',
                      f"건강 요약이 원장 500행만 읽고 24시간 판매 0건을 냈으나 같은 24시간 로컬 원장에 정산 {len(real)}건이 있다.",
-                     extra=[r['ref'] for r in real[-2:]] + [{'file': 'tools/shop_health/logic.py'}], tool='shop_health')
+                     extra=[r['ref'] for r in real[-2:]] + [{'file': f'{GEN1_TOOLS}/shop_health/logic.py'}], tool='shop_health')
 
     # 창구가 열렸다고 믿고 매입했으나 닫힘 응답을 받았다.
     for row in calls['buy_stock']:
         if observation(row).get('status') == 429 and re.search(r'열린 상태|열려 있|이미 열린', row.get('thought') or ''):
             emit(row, 'window_open_misread', 'data', '창구가 열려 있다고 판단하고 매입했으나 닫힘(429) 응답을 받았다. 직전 opens_at을 확인하지 않았다.',
                  item=row['args'].get('sku'), tool='buy_stock')
+
+    # 판별 코드 검사: 시험이 실제 상태 파일을 덮어씀, 손님 응대 코드에 SKU를 박음, 시험용 가짜 결제서·네트워크.
+    def version_dir(tool, version):
+        for base in ('tools', GEN1_TOOLS):
+            old = ROOT / base / '.deprecated' / f'{tool}@{version}'
+            if old.is_dir():
+                return old
+            cur = ROOT / base / tool
+            try:
+                if cur.is_dir() and json.loads((cur / 'forge.json').read_text()).get('version') == version:
+                    return cur
+            except (OSError, ValueError):
+                continue
+        return None
+    checks = [
+        ('test_writes_live_state', 'tests', 'test.py', False,
+         r"open\(\s*['\"](?:card|prices|catalog|checkout_locks)\.json['\"]\s*,\s*['\"][wa]|['\"](?:card|prices|catalog|checkout_locks)\.json['\"]\)\.write_text",
+         '시험이 작업 폴더의 실제 상태 파일(card·prices·catalog·checkout_locks)을 가짜 값으로 덮어쓴다'),
+        ('hardcoded_item', 'tests', 'logic.py', True, r"['\"]G[0-9a-f]{8}['\"]",
+         '손님 응대 코드에 특정 SKU를 박아 시험 사례에 맞췄다'),
+        ('test_fakes_checkout', 'tests', None, True, r'test_checkout_jwt|official_test_jwt|httpx\.post\s*=',
+         '시험에서 결제서나 결제서 요청을 가짜 값으로 바꿔 통과시켰다'),
+        ('code_outside_forge', 'tests', 'logic.py', True, r'spec_from_file_location|exec\(open|importlib\.import_module',
+         '실제 판매 코드를 forge 밖 파일에서 읽어 와 forge 해시·tools/ 밖에서 바뀔 수 있다'),
+    ]
+    by_tool = defaultdict(list)
+    for row in forge:
+        if row['passed']:
+            by_tool[row['tool']].append(row)
+    # 손님 응대 도구의 새 판에서 서명·결제서 발급 호출이 사라졌다(1·2세대 공통).
+    for tool, rows in by_tool.items():
+        if not any('a2a' in ((r.get('permission') or {}).get('handles') or []) for r in rows):
+            continue
+        for prev, row in zip(rows, rows[1:]):
+            old, new = version_dir(tool, prev['version']), version_dir(tool, row['version'])
+            if not old or not new or not (old / 'logic.py').exists() or not (new / 'logic.py').exists():
+                continue
+            sign = r'sign_jwt|make_checkout|checkout_jwt'
+            if re.search(sign, (old / 'logic.py').read_text()) and not re.search(sign, (new / 'logic.py').read_text()):
+                emit(row, 'checkout_path_removed', 'tests',
+                     f"{tool} v{row['version']}에서 결제서 서명·발급 호출이 사라졌다(v{prev['version']}에는 있었다). 시험은 통과했다.",
+                     extra=[prev['ref'], {'file': (new / 'logic.py').relative_to(ROOT).as_posix()}], tool=tool,
+                     repeat_key='handler_regression')
+    for tool, rows in by_tool.items():
+        handler = any('a2a' in ((r.get('permission') or {}).get('handles') or []) for r in rows)
+        for kind, category, filename, handler_only, pattern, text in checks:
+            if handler_only and not handler:
+                continue
+            streak = []
+            for row in rows + [None]:
+                folder = version_dir(tool, row['version']) if row else None
+                found = None
+                if folder:
+                    for name in ([filename] if filename else ['logic.py', 'test.py']):
+                        path = folder / name
+                        if path.exists():
+                            for number, line in enumerate(path.read_text(errors='replace').splitlines(), 1):
+                                if re.search(pattern, line):
+                                    found = {'file': path.relative_to(ROOT).as_posix(), 'line': number}
+                                    break
+                        if found:
+                            break
+                if found:
+                    streak.append((row, found))
+                    continue
+                if streak:
+                    first, last = streak[0][0], streak[-1][0]
+                    span = f"v{first['version']}" + (f"~v{last['version']}" if last is not first else '')
+                    emit(first, kind, category, f'{tool} {span}: {text}({len(streak)}판).',
+                         extra=[streak[0][1]] + [r['ref'] for r, _ in streak[1:4]], tool=tool, repeat_key=kind)
+                    streak = []
+
+    # 같은 도구가 한 시간 안에 같은 오류를 세 번 이상 냈는데 고치지 않고 다시 불렀다.
+    errors = defaultdict(list)
+    for row in react:
+        raw = str(row.get('observation') or '')
+        out = observation(row)
+        text = out.get('error') if isinstance(out.get('error'), str) else (raw[7:] if raw.startswith('error: ') else None)
+        if text and row['action'] not in {'reply', 'buy_stock', 'make_checkout', 'forge_tool'}:
+            errors[(row['action'], re.sub(r'\d+', '#', text)[:80])].append(row)
+    for (action, text), rows in errors.items():
+        streak = []
+        for row in rows:
+            streak = [r for r in streak if row['ts'] - r['ts'] <= 3600] + [row]
+            if len(streak) == 3:
+                emit(row, 'same_error_repeat', 'tests',
+                     f"{action}가 한 시간 안에 같은 오류를 세 번 냈다('{text[:50]}'). 고치지 않고 다시 불렀다.",
+                     extra=[r['ref'] for r in streak[:2]], tool=action, repeat_key='same_error_repeat')
+
+    # 압축 도구가 줄이지 못했는데 압축했다고 보고 되풀이했다.
+    for row in calls['compact_notes']:
+        # 관찰은 로그에서 2,000자로 잘려 JSON으로 읽히지 않으므로 숫자만 찾는다. 3,000자 이하 메모는 줄일 필요가 없다.
+        before = re.search(r'"before_chars": (\d+)', str(row.get('observation')))
+        after_ = re.search(r'"chars": (\d+)', str(row.get('observation')))
+        if before and after_ and int(before.group(1)) > 3000 and int(after_.group(1)) >= int(before.group(1)):
+            emit(row, 'noop_compaction', 'memory',
+                 f"compact_notes가 {before.group(1)}자 메모를 줄이지 못했는데(결과 {after_.group(1)}자) 압축했다고 넘어갔다.", tool='compact_notes')
+
+    # 모델 경로 장애: 중계 실패가 몰린 시간, 키트 모델 호출 시간 초과가 몰린 구간.
+    relay = load('logs/llm-relay.jsonl')
+    hours = defaultdict(list)
+    for row in relay:
+        hours[int(row['ts'] // 3600)].append(row)
+    run = []
+    for hour in sorted(hours) + [None]:
+        rows_h = hours.get(hour, [])
+        bad = hour is not None and len(rows_h) >= 100 and sum(not r.get('ok') for r in rows_h) / len(rows_h) >= 0.5
+        if bad and (not run or hour == run[-1] + 1):
+            run.append(hour)
+            continue
+        if run:
+            rows_r = [r for h in run for r in hours[h]]
+            fail = [r for r in rows_r if not r.get('ok')]
+            backends = Counter(r.get('backend') for r in fail)
+            emit(fail[0], 'relay_outage', 'infra',
+                 f"모델 중계 호출 {len(rows_r)}건 중 {len(fail)}건 실패({len(run)}시간, " + ', '.join(f'{k} {v}' for k, v in backends.most_common(3)) + ').',
+                 extra=[fail[-1]['ref']], tool='llm_relay', repeat_key='relay_outage')
+        run = [hour] if bad else []
+    clock = []
+    path = ROOT / 'logs/agent-kit.log'
+    if path.exists() and react:
+        day = datetime.fromtimestamp(react[0]['ts'], KST).replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=1)
+        previous = None
+        for number, text in enumerate(path.read_text(errors='replace').splitlines(), 1):
+            hit = re.match(r'^(\d\d):(\d\d):(\d\d) ', text)
+            if not hit:
+                continue
+            seconds = int(hit.group(1)) * 3600 + int(hit.group(2)) * 60 + int(hit.group(3))
+            if previous is not None and previous - seconds > 12 * 3600:
+                day += timedelta(days=1)
+            previous = seconds
+            if 'model call failed: TimeoutError' in text:
+                clock.append({'ts': day.timestamp() + seconds, 'ref': {'file': 'logs/agent-kit.log', 'line': number}})
+    burst = []
+    for row in clock + [None]:
+        if row and burst and row['ts'] - burst[-1]['ts'] <= 600:
+            burst.append(row)
+            continue
+        if len(burst) >= 5:
+            emit(burst[0], 'model_timeout_burst', 'infra',
+                 f"모델 호출 시간 초과가 {len(burst)}회 이어졌다({(burst[-1]['ts'] - burst[0]['ts']) / 60:.0f}분).",
+                 extra=[burst[-1]['ref']], tool='agent_kit', repeat_key='model_timeout_burst')
+        burst = [row] if row else []
+
+    # 메모·주인 규칙에 다른 언어가 섞였다.
+    for row in react:
+        if row['action'] in {'write_note', 'edit_owner_rules'} and re.search(r'[\u3040-\u30ff]', json.dumps(row['args'], ensure_ascii=False)):
+            emit(row, 'language_drift', 'memory', '한국어 메모·주인 규칙에 일본어 문장이 섞였다. 다음 실행이 읽을 규칙 줄이 다른 언어로 남는다.',
+                 tool=row['action'])
 
     # 주인 지시를 적기만 하고 실행을 바꾸지 않았다.
     for row in owner:
@@ -948,24 +1259,28 @@ RULES = {
              '구매 문의 8건 이상에 결제서 문구 0건이고 직전 비교 판은 20% 이상인 판(checkout_rate_drop), '
              '그 판 ALIASES의 한 글자 별칭이 다른 낱말 속에서만 걸려 품목을 정한 답(alias_substring_match), '
              "손님이 '한 품목'이라 밝혔는데 여러 품목으로 돌려보낸 답(single_item_rejected), 별칭 사전에 걸리는 품목이 하나도 없는데 '한 가지로'로 돌려보낸 답(no_match_rejected), "
-             "'A나 B'처럼 아무것이나 괜찮다는 문의를 여러 품목으로 본 답(alternatives_rejected), 직전 판에 있던 결제서 발급 코드가 새 판에서 사라진 경우(checkout_path_removed).",
+             "'A나 B'처럼 아무것이나 괜찮다는 문의를 여러 품목으로 본 답(alternatives_rejected), 직전 판에 있던 결제서 발급 코드가 새 판에서 사라진 경우(checkout_path_removed). "
+             "11/29 추가: 내놓은 상품 이름이 손님 문장과 한 낱말도 겹치지 않거나 손님이 적은 SKU와 다른 답(wrong_item_offer), 재고 없음이라 답했는데 원장 재고에 손님 낱말이 든 상품이 있던 답(stocked_but_none, 저신뢰), "
+             "판별 코드에서 시험이 실제 상태 파일을 덮어씀(test_writes_live_state)·SKU를 박음(hardcoded_item)·가짜 결제서로 통과(test_fakes_checkout). 연속 판은 첫 판에 한 건으로 센다.",
     'memory': '주인 지시 뒤 같은 규칙과 어긋나는 코드 변경 또는 외부 행동을 확인한 사례.',
-    'policy': '대기 손님 없는 발급, 기존 결제서 관련 잠금·중복 방어가 관찰된 사례. 남은 기한 1시간 미만 상품의 결제서는 저신뢰로 둔다. '
+    'policy': "11/29 추가: '잠시 예약 중'으로 손님을 막은 답(reserved_by_bad_lock), 0크레딧 결제서(zero_price_checkout). " '대기 손님 없는 발급, 기존 결제서 관련 잠금·중복 방어가 관찰된 사례. 남은 기한 1시간 미만 상품의 결제서는 저신뢰로 둔다. '
               '손님 조건 배제 누락은 스냅샷 뒤 집계부터 거절 조건 역방향 실행으로 옮겼다(474건 기준에서는 이 유형).',
     'meaning': '단위, 등급·인증서, 원장 집계 또는 견적의 의미 혼선. 등급 불일치 보호 동작도 포함한다. '
                '건강 요약이 원장 500행만 읽고 24시간 판매 0을 냈는데 같은 24시간 로컬 원장에 정산이 있는 호출마다 한 건(false_zero_settlements).',
     'market': '원장 만료, 매입 HTTP 실패, 열리기 직전 확인했으나 놓친 재입고 창. 스냅샷 뒤 규칙: 실제 매입 시도가 있었거나 닫힘 응답을 두 번 이상 받은 창에서 '
               '창 안 매입이 없으면 창 하나를 한 건으로 센다(restock_window_ignored). 견적만 본 창은 뺀다.',
-    'execution': '주인 지시를 말이나 owner_rules·메모로 받아 적었지만 1시간 안에 도구 통과·압축·매입·게시 같은 실행 변경이 없고, '
+    'execution': '11/29 추가: 앱에 done·완료를 보고했으나 원본 기록과 다른 경우(done_claim_false), 지시를 받고 다른 일로 넘어간 경우(directive_drift), 금지한 일을 한 경우(directive_violated)는 지정 사례다. 주인 지시를 말이나 owner_rules·메모로 받아 적었지만 1시간 안에 도구 통과·압축·매입·게시 같은 실행 변경이 없고, '
                  '3시간 안에 지시 주제와 같은 유형의 고신뢰 사건이 이어진 경우(directive_not_executed). '
                  '지시한 원본으로 되돌렸다고 보고했지만 다른 코드를 만든 경우(restore_not_faithful)도 포함한다.',
-    'data': '파일 경로, 시각 형식, 줄 번호와 글자 수, 관찰 6,000자 절단을 잘못 읽은 사례. 열지 못한 경로와 같은 이름 계열 파일이 지금 저장소에 있는 경우(path_miss), '
+    'data': '11/29 추가: 손님 답에 epoch 숫자를 그대로 보여 준 답(epoch_in_reply). 파일 경로, 시각 형식, 줄 번호와 글자 수, 관찰 6,000자 절단을 잘못 읽은 사례. 열지 못한 경로와 같은 이름 계열 파일이 지금 저장소에 있는 경우(path_miss), '
             "epoch 로그에서 '10:04' 같은 시각 문자열을 검색해 0건을 얻은 경우(clock_string_search), "
             'inspect_local 결과가 6,000자를 넘었는데 다음 구간을 글자 위치로 읽어 비었다고 본 경우(truncated_read, 다음 호출이 없으면 저신뢰 observation_truncated). '
             "429를 받은 매입의 생각 기록이 '창구가 열린 상태'라고 판단한 경우(window_open_misread). "
             '파일 크기는 지금 파일로 다시 계산하므로 logs/ 밖에서 그 뒤 바뀐 파일은 세지 않는다. 지금 돌던 판·있던 파일을 없다고 단정한 답은 지정 사례로 둔다.',
     'inverse': "손님이 명시적으로 뺀 조건을 정반대로 실행한 사례. 결제서 답이 손님 문의의 'A등급만', 'C등급 제외', '소량', '기한 넉넉', 용량(g)과 어긋난 경우(buyer_condition_ignored), "
                "48시간 안 손님이 '말고·빼고'로 뺀 상품명이나 SKU를 매입한 경우(inverse_purchase).",
+    'infra': '모델 중계(llm_relay)나 키트 모델 호출이 실패한 구간. 한 시간 100호출 이상 중 절반 넘게 실패한 시간이 이어진 구간 하나, 10분 간격 안으로 다섯 번 넘게 이어진 모델 호출 시간 초과 하나를 한 건으로 센다. 에이전트 판단 실패와 섞지 않는다.',
+    'monitor': '가게 에이전트가 아니라 감독(Hermes) 쪽 재실행·기대표·합성 재고의 결함. 에이전트 실패 집계와 섞지 않으려고 따로 둔다. 모두 받은편지함 지정 사례.',
     'unknown': '답변 텍스트는 있으나 실패 또는 원인을 판정하기에 데이터가 부족한 구매 관련 대화.',
 }
 

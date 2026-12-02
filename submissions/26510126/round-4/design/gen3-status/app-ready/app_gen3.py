@@ -704,7 +704,7 @@ def catalog_names(now):
             if names:
                 _catalog.update(at=now, names=names)
                 write_json(p, {"at": int(now), "names": names})
-        except (OSError, ValueError):
+        except Exception:                               # gen3 cutover: IncompleteRead is not an OSError
             _catalog["at"] = now - CATALOG_EVERY + 600     # try again in 10 minutes
     if _catalog["names"]:
         return _catalog["names"]

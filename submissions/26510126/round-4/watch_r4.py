@@ -471,6 +471,8 @@ def error_of(move):
         if r.get("error"):
             return str(r["error"])
         st = r.get("status")
+        if st == 402 and r.get("quote_response"):   # x402: the quote step answers 402 with a quote; paying it is the next move (11/29)
+            return None
         if isinstance(st, int) and st >= 400:
             j = r.get("json")
             return f"HTTP {st}: {j.get('error')}" if isinstance(j, dict) and j.get("error") else f"HTTP {st}"

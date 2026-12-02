@@ -1,3 +1,5 @@
+> **11/28 21:25 갱신:** 최종 숫자는 [gen1-final/gen1-summary.md](gen1-final/gen1-summary.md)(고정 시각 21:14:18)를 따른다. 이 파일은 20:15 기준 중간본이다. 미결: 원장 seq 28792(계란 40구 만료, 원가 13,068)는 ts 21:14:17로 고정 1초 전이지만 seq 28641 뒤에 파일에 붙었다. 최종본은 이를 2세대 기간으로 셌다(만료 64단위·378,447, 재고 116). 시각 기준으로 1세대에 넣으면 만료 65단위·391,515(매입액의 31.7%), 재고 115다. **11/30 결정(종훈 님 승인): 시각 기준으로 1세대에 넣는다. gen1-final을 65단위·391,515·재고 115로 고쳤다.**
+
 # 1세대 결산 (11/24 19:06 개장 ~ 11/28 20:15)
 
 11/28 20:15 KST에 원본 기록을 읽어 셌다. 근거는 로컬 원장 [logs/ledger.jsonl](../logs/ledger.jsonl)(11/24 19:06:20 ~ 11/28 19:05:44, 232행), 지갑 기록 [logs/wallet.jsonl](../logs/wallet.jsonl)(1분 간격 tOKRW), [logs/forge.jsonl](../logs/forge.jsonl), [logs/talk.jsonl](../logs/talk.jsonl)(11/26 19:42부터), [.kit/chat.jsonl](../.kit/chat.jsonl), [logs/nudges.jsonl](../logs/nudges.jsonl), 실패 사건은 [incidents.jsonl](incidents.jsonl)(지금 기준 through 20:07:01)이다. 금액 단위는 크레딧이다(1 tOKRW = 1,000크레딧).
