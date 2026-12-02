@@ -17,7 +17,7 @@ from .direct_checkout import (
     persisted_offer, prepare_offer, prior_shop_offer, process_accepted_offer, requested_constraints,
     pays, requested_stock_sku, retry_stock_checkout, stock_price,
 )
-from . import live
+from . import lexicon, live
 from .forum_outreach import verified_forum_contact
 from .negotiation import Stock, Turn, negotiate
 from .opportunity import REQUEST_TTL, Shelf, public_opportunity_inputs, record_unfilled_request, shortlist, unfilled_requests
@@ -929,15 +929,11 @@ CATEGORIES = {
 
 
 # 12/2: "잎채소나 상추" missed our 쌈채소 because only the catalog word matched.
-SYNONYMS = {"상추": "쌈채소", "잎채소": "쌈채소", "쌈 채소": "쌈채소", "쌈야채": "쌈채소", "달걀": "계란",
-            "특란": "계란", "연두부": "두부", "순두부": "두부", "흰쌀": "쌀", "백미": "쌀"}
-
-
 def with_synonyms(text):
-    """The text with each synonym followed by its catalog word, in place, so matching keeps the asked order."""
-    for word, canonical in SYNONYMS.items():
-        if word in text and canonical.strip() not in text:
-            text = text.replace(word, f"{word} {canonical.strip()}", 1)
+    """The text with each synonym followed by its head word (lexicon groups), in place, so the asked order holds."""
+    for word, head in lexicon.VARIANT.items():
+        if word != head and word in text and head not in text:
+            text = text.replace(word, f"{word} {head}", 1)
     return text
 
 
@@ -965,10 +961,10 @@ def companion_note(packet, text, units, chosen, now, customer, said=""):
     held = [sku for sku in stocked_matches(text, units) if sku != chosen and sku not in said]
     lines = price_lines(packet, units, held, now, limit=3)
     names = [row.get("name") or "" for row in units if isinstance(row, dict)]
-    asked = sorted({alias for alias in PRODUCT_ALIASES if alias in text}, key=text.find)
+    asked = lexicon.terms_in(text, extra=PRODUCT_ALIASES)
     missing = [alias for alias in asked if alias not in DISHES and alias not in said
-               and not any(alias in name for name in names)
-               and not any(alias in other and alias != other for other in asked)]
+               and not any(lexicon.names_product(name, alias) for name in names)
+               and alias in lexicon.PROMISABLE]
     parts = []
     if lines:
         parts.append("함께 찾으신 상품 중 지금 있는 것: " + "; ".join(lines) + ". 상품명을 말씀하시면 결제서를 드립니다.")
@@ -1079,9 +1075,10 @@ def stocked_matches(text, units):
     brands = [brand for brand in PRODUCT_BRANDS if brand in text]
     forms = [word for word in FORM_WORDS if word in text]
     found = []
-    for alias in sorted((a for a in PRODUCT_ALIASES if a in text), key=text.find):
+    # the shop's product lexicon (shop/lexicon.py): customer words from 5,629 SKUs and the village's own posts
+    for alias in lexicon.terms_in(text, extra=PRODUCT_ALIASES):
         rows = [row for row in units if isinstance(row, dict) and isinstance(row.get("sku"), str)
-                and isinstance(row.get("name"), str) and alias in row["name"]
+                and isinstance(row.get("name"), str) and lexicon.names_product(row["name"], alias)
                 and all(brand in row["name"] for brand in brands) and all(word in row["name"] for word in forms)]
         if rows:
             sku = min(rows, key=lambda row: (-name_overlap(text, row["name"]),
@@ -1098,19 +1095,19 @@ def loose_stock_sku(text, units):
     the one expiring first, so the shelf turns over."""
     if any(word in text for word in EXCLUSION):
         return None
-    words = [alias for alias in PRODUCT_ALIASES if alias in text]
+    words = lexicon.terms_in(text, extra=PRODUCT_ALIASES)
     if not words:
         return None
     brands = [brand for brand in PRODUCT_BRANDS if brand in text]
     forms = [word for word in FORM_WORDS if word in text]
     rows = [row for row in units if isinstance(row, dict) and isinstance(row.get("sku"), str)
-            and isinstance(row.get("name"), str) and any(alias in row["name"] for alias in words)
+            and isinstance(row.get("name"), str) and any(lexicon.names_product(row["name"], a) for a in words)
             # Never swap a named brand or product form (sauce is not pasta).
             and all(brand in row["name"] for brand in brands) and all(word in row["name"] for word in forms)]
     if not rows:
         return None
     first = min(rows, key=lambda row: (-name_overlap(text, row["name"]),
-                                        text.find(next(a for a in words if a in row["name"])),
+                                        next(i for i, a in enumerate(words) if lexicon.names_product(row["name"], a)),
                                         row.get("expires_at") or 4_102_444_800))
     return first["sku"]
 

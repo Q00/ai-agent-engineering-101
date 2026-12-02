@@ -28,7 +28,7 @@ class UnmetTests(unittest.TestCase):
                  post(4, "세탁세제 없다네요", now - H, thread=1),                 # a reply: counted with its root only
                  post(5, "세탁세제 없다네요", now - 30 * H)]                      # too old
         words, skus = buyer_model.unmet_asks(posts, CATALOG, {"G3": 3, "G4": 0}, now)
-        self.assertEqual(words, {"세탁세제": 1, "칫솔": 1, "두부": 1})
+        self.assertEqual(words, {"세제": 1, "칫솔": 1, "두부": 1})        # 세탁세제 counts as its group head
         self.assertEqual(skus["G1"], 1)
         self.assertNotIn("G2", skus)                                           # a toothbrush holder is not a toothbrush
         self.assertAlmostEqual(skus["G3"], 4 / 5)                              # weights: sales + 1

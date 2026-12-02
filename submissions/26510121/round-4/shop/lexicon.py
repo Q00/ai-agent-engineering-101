@@ -1,0 +1,79 @@
+"""Product vocabulary: the words customers use for our goods, their synonyms, and space-insensitive matching.
+
+Built from the whole catalog (5,629 SKUs) and the village's own words (buyer forum posts and our A2A talks) by
+build_lexicon.py into lexicon.json. Customers wrote 새청무쌀 for "새청무 쌀", 상추/잎채소 for 쌈채소, 달걀 for 계란, and
+세탁세제 91 times for a product the catalog only calls 세제; a fixed list of 23 product words matched none of these.
+
+GROUPS are hand-checked: every variant names the same kind of product as its head word. The head word is what
+we search shelves and the catalog with; every variant in a group also counts as that product.
+"""
+import json
+from pathlib import Path
+import re
+
+HERE = Path(__file__).with_name("lexicon.json")
+
+GROUPS = {
+    "계란": ("달걀", "유정란", "특란", "왕란", "계란"),
+    "쌈채소": ("상추", "잎채소", "쌈야채", "쌈채소"),
+    "두부": ("연두부", "순두부", "실큰두부", "두부"),
+    "소고기": ("쇠고기", "한우", "소고기"),
+    "돼지고기": ("삼겹살", "목살", "돼지고기"),
+    "우유": ("흰우유", "우유"),
+    "요거트": ("요구르트", "그릭요거트", "요거트"),
+    "귤": ("감귤", "밀감", "귤"),
+    "생수": ("샘물", "먹는물", "생수"),
+    "휴지": ("화장지", "두루마리", "크리넥스", "휴지"),
+    "키친타올": ("키친타월", "키친타올"),
+    "세제": ("세탁세제", "액체세제", "가루세제", "세제"),
+    "스파게티": ("파스타", "스파게티"),
+    "소면": ("국수면", "소면"),
+    "쌀": ("백미", "흰쌀", "햅쌀", "쌀"),
+}
+VARIANT = {variant: head for head, variants in GROUPS.items() for variant in variants}
+
+
+def flat(text):
+    return re.sub(r"\s+", "", text or "")
+
+
+def _load():
+    try:
+        body = json.loads(HERE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ()
+    return tuple(body.get("terms") or ())
+
+
+TERMS = _load()
+# words that name one kind of product we could stock (not a brand alone, a shop or a broad category such as 채소):
+# only these get a "we will stock it next window" promise when we lack them
+PROMISABLE = {head for head in GROUPS} | {"취나물", "시금치", "콩나물", "부추", "총각김치", "포기김치", "배추김치", "깍두기",
+              "고등어", "자반고등어", "가자미", "오징어", "연어", "멸치", "지리멸치", "두유", "커피", "둥굴레차", "보리차",
+              "단팥빵", "고구마스틱", "라면", "칼국수", "된장", "청국장", "사과", "양파", "양배추", "닭가슴살", "치약",
+              "칫솔", "청소포", "현미", "찹쌀", "그릭요거트", "참깨"}
+
+
+def terms_in(text, extra=()):
+    """Product words in the text (spaces ignored), heads for variants, longest first and without words that are only
+    part of a longer one found ("총각김치" drops "김치"), in the order they appear."""
+    body = flat(text)
+    found = {}
+    for word in {*TERMS, *VARIANT, *extra}:
+        at = body.find(word)
+        if at >= 0:
+            found[word] = at
+    kept = {w: at for w, at in found.items()
+            if not any(w != other and w in other and found[other] <= at < found[other] + len(other) for other in found)}
+    out = []
+    for word, _ in sorted(kept.items(), key=lambda kv: kv[1]):
+        head = VARIANT.get(word, word)
+        if head not in out:
+            out.append(head)
+    return out
+
+
+def names_product(name, term):
+    """True when a product name carries the term or any word of its group (spaces ignored)."""
+    body = flat(name)
+    return any(word in body for word in GROUPS.get(term, (term,)))

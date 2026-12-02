@@ -27,6 +27,7 @@ import math
 import re
 import statistics
 
+from . import lexicon
 from .demand import category_of
 
 HOUR = 3600
@@ -61,8 +62,11 @@ def unmet_asks(posts, catalog, sales_by_sku, now, *, window=24 * HOUR):
     names = {row["sku"]: row.get("name") or "" for row in catalog
              if isinstance(row, dict) and isinstance(row.get("sku"), str)}
     # the word must end a word of the name: "햅쌀" holds 쌀, "칫솔꽂이" (a holder) does not hold 칫솔
-    patterns = {word: re.compile(re.escape(word) + r"(?![가-힣])") for word in ITEM_WORDS}
-    holders = {word: [sku for sku, name in names.items() if patterns[word].search(name)] for word in ITEM_WORDS}
+    vocabulary = {*ITEM_WORDS, *lexicon.GROUPS}
+    # a head word is held by a name carrying any word of its group ("쌈채소" by 상추 too)
+    patterns = {word: re.compile("(?:" + "|".join(map(re.escape, lexicon.GROUPS.get(word, (word,)))) + r")(?![가-힣])")
+                for word in vocabulary}
+    holders = {word: [sku for sku, name in names.items() if patterns[word].search(name)] for word in vocabulary}
     words, skus = defaultdict(int), defaultdict(float)
     for post in posts:
         text = post.get("text") if isinstance(post, dict) else None
@@ -71,7 +75,8 @@ def unmet_asks(posts, catalog, sales_by_sku, now, *, window=24 * HOUR):
                 or not NOT_FOUND.search(text)):
             continue
         flat = re.sub(r"\s+", "", text[:2000])
-        found = {word for word in ITEM_WORDS if word in flat}
+        # synonyms count as their product ("달걀" asks for 계란, "상추" for 쌈채소)
+        found = {lexicon.VARIANT.get(word, word) for word in (*ITEM_WORDS, *lexicon.VARIANT) if word in flat}
         # "총각김치" also contains "김치": keep only the most specific words
         found = {w for w in found if not any(w != other and w in other for other in found)}
         for word in found:
