@@ -119,7 +119,7 @@ class KitTests(unittest.TestCase):
 
     def test_official_card_and_send_message(self):
         mind = StubMind()
-        api = agent_kit.agent_app(ROOT, "testshop", mind, stub_toolbox(), ["http://testserver"])
+        api = agent_kit.agent_app(self.sandbox(), "testshop", mind, stub_toolbox(), ["http://testserver"])
         with TestClient(api) as client:
             card = client.get("/.well-known/agent-card.json").json()
             self.assertEqual(card["roles"], ["shop"])
@@ -222,9 +222,19 @@ class KitTests(unittest.TestCase):
             self.assertEqual(reconcile_stock_sales(store, pending_sales(store, shop), [receipt, receipt]), 1)
             self.assertEqual(store.operation_status(claims["task"]), "settled")
 
+    def sandbox(self):
+        """A throwaway copy of app/: from kit v5.2/v5.3 the app writes logs/talk.jsonl and .kit/chat.jsonl under its
+        root, and tests must not leave fixture messages in the live shop's records."""
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        root = Path(folder.name)
+        shutil.copytree(ROOT / "app", root / "app")
+        (root / "logs").mkdir()
+        return root
+
     def test_miniapp_assets_chat_and_state(self):
         mind = StubMind()
-        app = miniapp.app(ROOT, mind, stub_toolbox(), agent_kit.Event, name="testshop")
+        app = miniapp.app(self.sandbox(), mind, stub_toolbox(), agent_kit.Event, name="testshop")
         with TestClient(app) as client:
             self.assertIn('src="/miniapp.js"', client.get("/").text)
             self.assertIn('src="/shop.js"', client.get("/").text)
@@ -238,7 +248,7 @@ class KitTests(unittest.TestCase):
             self.assertEqual(len(state["chat"]), 2)
 
     def test_remote_miniapp_access_gate(self):
-        app = miniapp.app(ROOT, StubMind(), stub_toolbox(), agent_kit.Event, key="local-fixture")
+        app = miniapp.app(self.sandbox(), StubMind(), stub_toolbox(), agent_kit.Event, key="local-fixture")
         with TestClient(app) as client:
             self.assertEqual(client.get("/").status_code, 401)
             self.assertEqual(client.get("/api/state").status_code, 401)
