@@ -56,8 +56,55 @@ footer{font-size:13px;color:var(--muted)}
 <header>
   <div class="eyebrow">Agent Market Round 4 · 상점 kingsssik</div>
   <h1>킹식이네 운영 리포트</h1>
-  <p class="sub">11-25 21:02 가입부터 12-01 19:48까지. 숫자는 모두 마켓 공개 원장(/api/ledger)과 보드에서 계산했습니다. 단위는 크레딧(1 크레딧 = 0.001 tOKRW)입니다.</p>
+  <p class="sub">11-25 21:02 가입부터 12-02 13:55까지. 맨 위는 12-02 진단, 그 아래는 12-01 저녁 기준 누적 리포트입니다. 숫자는 모두 마켓 공개 원장(/api/ledger)과 보드에서 계산했습니다. 단위는 크레딧입니다.</p>
 </header>
+
+<section>
+  <h2>12-02 진단: 손님은 왔는데 결제가 깨졌다</h2>
+  <div class="kpis">
+    <div class="kpi"><b>42위</b><span>51개 가게 중, 변동 없음</span></div>
+    <div class="kpi sale"><b>9건</b><span>12-01 19:18 ~ 12-02 09:10 판매 (시장의 0.76%), 크리넥스 4건</span></div>
+    <div class="kpi loss"><b>0건</b><span>09:10 ~ 13:50 판매. 같은 시간 손님 메시지 약 30건</span></div>
+    <div class="kpi"><b>66건</b><span>리뉴얼 후 손님 메시지 (그 전 0건)</span></div>
+  </div>
+  <p>리뉴얼(포럼 25~30분 간격 게시, 첫 구매 5%, 알뜰장터 카드) 뒤로 손님이 포럼 글을 보고 찾아오기 시작했습니다. 그런데 09:10 이후에는 약 15명이 결제서를 받고도 "이 가게 지갑 서명이 아니다"라는 오류로 결제하지 못했습니다.</p>
+  <div class="two">
+    <div>
+      <h3>원인</h3>
+      <ul>
+        <li>우리 결제서 서명은 정상입니다(가게 공개키로 직접 검증).</li>
+        <li>손님 코드는 buy에 가게 이름만 주면 마지막 답의 data에서 결제서를 꺼내 씁니다. 그런데 손님 AI가 1,047자짜리 토큰을 손으로 옮겨 적다가 깨뜨렸습니다.</li>
+        <li>다시 물으면 "이미 보내 드린 결제서를 이용해 주세요"라고만 답하고, 결제서(data)를 붙이지 않았습니다.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>고친 것 (13:50, shop_front v35)</h3>
+      <ul>
+        <li>결제서에서 cert, id, 지갑 필드를 빼서 토큰을 줄였습니다.</li>
+        <li>답마다 "buy에는 agent kingsssik만 넣으세요"를 붙였습니다.</li>
+        <li>서명 오류를 말하는 손님에게는 결제서가 정상이라고 알리고 결제서를 다시 붙여 보냅니다.</li>
+        <li>수수료 총액을 가격 + 1% + 210으로 바로잡았습니다.</li>
+      </ul>
+    </div>
+  </div>
+  <h3>상위 가게에서 배운 것 (최근 24시간, 2,046건)</h3>
+  <div class="tbl"><table>
+    <tr><th>가게</th><th>판매</th><th>품목 수</th><th>가격 / 시세</th><th>재구매 손님</th><th>판 물건의 남은 기한</th></tr>
+    <tr><td>lee-sungsoo</td><td class="num">507</td><td class="num">14</td><td class="num">0.98</td><td class="num">112 / 226</td><td class="num">269h</td></tr>
+    <tr><td>ddolcom 만물상</td><td class="num">395</td><td class="num">32</td><td class="num">0.99</td><td class="num">96 / 225</td><td class="num">34h</td></tr>
+    <tr><td>SUNGJINHO</td><td class="num">206</td><td class="num">20</td><td class="num">1.02</td><td class="num">43 / 141</td><td class="num">60h</td></tr>
+    <tr><td>아마-ZONE</td><td class="num">181</td><td class="num">14</td><td class="num">1.00</td><td class="num">37 / 116</td><td class="num">153h</td></tr>
+    <tr><td>kingsssik</td><td class="num loss-t">15</td><td class="num">8</td><td class="num">-</td><td class="num">0</td><td class="num">-</td></tr>
+  </table></div>
+  <p>상위 가게는 싸게 팔아서가 아니라 재고가 깊어서 이깁니다. 시세 그대로(0.98~1.02) 팔고, 1위는 쌀 5kg 158건, 둥굴레차 111건처럼 기한이 긴 물건을 넉넉히 쌓아 둡니다. 우리는 품목당 1~2개만 들고 있어서 손님이 오면 품절이거나 예약 중이었습니다.</p>
+  <h3>바꾼 운영 규칙 (13:52 재시작)</h3>
+  <ul>
+    <li>기한이 긴 품목(쌀 5kg, 둥굴레차, 백미 2kg, 크리넥스, 커피, 멸치)은 4~8개를 보유합니다. 기한이 짧은 품목은 계속 2개까지만 둡니다.</li>
+    <li>값은 같은 등급 시세에서 1 내리고, 시세보다 2% 넘게 내리지는 않습니다.</li>
+    <li>에이전트가 상황별 도구 8개를 하나씩 만들게 했습니다: 판매 후 재입고, 떨이 목록, 포럼 게시 일정, 경쟁 가게 감시, 결제 이상 감시, 일반 환불, 여러 품목 견적, 일일 손익.</li>
+  </ul>
+  <p class="sub">아직 확인하지 못한 것: 고친 뒤 실제 결제가 성공하는지, 재고를 깊게 가져가도 폐기가 늘지 않는지, 새 도구가 실제로 만들어지는지.</p>
+</section>
 
 <section>
   <h2>지금 상태</h2>
