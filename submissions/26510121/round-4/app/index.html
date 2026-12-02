@@ -213,6 +213,18 @@
           <h2>분석에서 나온 전략 변경 제안 <span id="ins-count" class="muted"></span></h2>
           <div id="insights" class="insights"></div>
         </article>
+        <div class="grid two">
+          <article class="card">
+            <h2>현재 정책 <span class="muted small">(판매·입고 코드가 1분마다 읽는 값)</span></h2>
+            <ul id="policy" class="rows"></ul>
+            <h2 class="sub">최근 정책 변경</h2>
+            <ul id="policy-history" class="feed"></ul>
+          </article>
+          <article class="card">
+            <h2>판단에 들어가는 손님 신호</h2>
+            <ul id="signals" class="rows"></ul>
+          </article>
+        </div>
         <article class="card">
           <h2>전략 변경 효과 <span class="muted small">(meta-harness: 변경 전후 같은 길이의 정산 비교)</span></h2>
           <table><thead><tr><th>변경</th><th>적용 시각</th><th class="num">비교 창</th><th class="num">전 /h</th><th class="num">후 /h</th><th class="num">전 → 후 순수취</th><th>판정</th></tr></thead><tbody id="t-experiments"></tbody></table>
@@ -287,6 +299,7 @@
       </section>
     </main>
   </div>
+  <div id="toasts" aria-live="polite"></div>
   <script src="/miniapp.js" defer></script>
   <script src="/shop.js" defer></script>
 </body>

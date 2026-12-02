@@ -388,6 +388,9 @@ def snapshot(state, catalog):
     data["insights"] = insights(data)
     data["trace"] = trace(data)
     data["customers"] = customers(state, catalog, now, talks)
+    data["policy"] = (read_json(POLICY_FILE, None) or {}).get("values") or {}
+    data["insights"] = insights(data)            # again, now with the current policy for the proposals
+    close_loop(state, data, now)
     data["experiments"] = experiments(data["strategy"], own["settles"], now)
     return data
 
@@ -618,8 +621,156 @@ def insights(data):
         out.append({"severity": "medium", "pillar": "no-waste", "title": f"폐기 비율 {expired / spend:.0%}",
                     "evidence": "식품은 기한이 지나면 전부 손실이고 보관비는 시간당 0.5%입니다.",
                     "change": "기한 24시간 이내 재고는 정가 × 0.55까지 자동 할인한다."})
+    # Rules that carry a concrete policy change. "auto" ones are safe and bounded: the autopilot applies them at most
+    # once per AUTO_GAP. The rest wait for an approval tapped in the mini app.
+    current = data.get("policy") or {}
+    held, sold = me.get("stock_units") or 0, me.get("settles_24h") or 0
+    soft = current.get("stock_soft_cap", 24)
+    if held > max(12, 2 * sold) and soft > max(8, sold):
+        new = max(8, sold)
+        out.append({"severity": "high", "pillar": "no-waste", "title": f"재고 {held}개가 24시간 판매 {sold}개의 2배를 넘음",
+                    "evidence": "재고가 판매보다 빨리 늘면 현금이 묶이고 보관비·폐기가 쌓입니다.",
+                    "change": f"재고 상한을 {soft}→{new}개(최대 {new + 16}개)로 낮춘다.",
+                    "param": {"stock_soft_cap": new, "stock_hard_cap": new + 16}, "auto": True})
+    elif held < sold // 2 and soft < 40:
+        new = min(40, soft + 8)
+        out.append({"severity": "medium", "pillar": "movers", "title": f"재고 {held}개로 24시간 판매 {sold}개를 못 따라감",
+                    "evidence": "품절이면 손님이 다른 가게로 갑니다.",
+                    "change": f"재고 상한을 {soft}→{new}개로 올린다.",
+                    "param": {"stock_soft_cap": new, "stock_hard_cap": new + 16}, "auto": True})
+    target = current.get("list_target_bps", 7200)
+    quoted, settled = f.get("quoted_24h") or 0, f.get("settled_24h") or 0
+    if quoted >= 10 and settled / quoted < 0.4 and target > 6600:
+        out.append({"severity": "medium", "pillar": "list-price", "title": f"견적 대비 정산 {settled / quoted:.0%}",
+                    "evidence": "결제서를 받고도 사지 않는 손님이 많습니다. 가격이 원인이면 2%p 인하가 전환을 올립니다.",
+                    "change": f"기본 판매가를 정가의 {target / 100:.0f}%→{(target - 200) / 100:.0f}%로 낮춘다.",
+                    "param": {"list_target_bps": target - 200}, "auto": False})
     order = {"high": 0, "medium": 1, "low": 2}
     return sorted(out, key=lambda x: order[x["severity"]])
+
+
+AUTO_GAP = 6 * 3600
+POLICY_FILE = RUNTIME / "negotiation" / "policy.json"
+APPROVAL_FILE = ROOT / "app-data" / "policy-approval.json"
+CONCERNS = {"grade": ("등급",), "suspicion": ("수상", "찜찜", "의심"), "price": ("부담", "비싸", "아깝"),
+            "confusion": ("당황", "귀찮", "번거", "답답", "헷갈")}
+
+
+def apply_policy(policy, change, title, now, strategy, source):
+    """Set bounded policy values and log the change as a strategy action the meta-harness will judge."""
+    from shop.live import BOUNDS
+    applied = {}
+    for name, value in change.items():
+        low, high = BOUNDS.get(name, (None, None))
+        if low is not None and type(value) is int and low <= value <= high and policy["values"].get(name) != value:
+            policy["values"][name] = value
+            applied[name] = value
+    if not applied:
+        return False
+    policy["history"].append({"at": int(now), "source": source, "title": title, "values": applied})
+    policy["history"] = policy["history"][-100:]
+    strategy.setdefault("actions", []).insert(0, {"title": f"[{source}] {title}: {applied}", "status": "done",
+                                                  "changed_at": int(now)})
+    return True
+
+
+def close_loop(state, data, now):
+    """Feed what the dashboard sees back to the shop: write the live signals the sale and restock code read,
+    apply approved or safe policy changes, and raise alerts for the mini app."""
+    from shop.live import SIGNALS
+    policy = read_json(POLICY_FILE, None) or {"values": {"list_target_bps": 7200, "clearance_bps": 6000,
+                                                        "stock_soft_cap": 24, "stock_hard_cap": 40},
+                                             "history": [], "approved": [], "auto_at": {}}
+    strategy = read_json(STRATEGY, {})
+    changed = False
+    # 4a. approvals tapped in the mini app (miniapp.save -> app-data/policy-approval.json)
+    approval = read_json(APPROVAL_FILE, None)
+    if isinstance(approval, dict) and approval.get("id") and approval["id"] not in policy["approved"]:
+        policy["approved"] = (policy["approved"] + [approval["id"]])[-200:]
+        changed |= apply_policy(policy, approval.get("param") or {}, str(approval.get("title") or "승인"), now,
+                                strategy, "승인")
+    # 4b. the bounded autopilot for safe proposals
+    for item in data["insights"]:
+        if item.get("auto") and item.get("param"):
+            key = ",".join(sorted(item["param"]))
+            if now - policy["auto_at"].get(key, 0) >= AUTO_GAP:
+                if apply_policy(policy, item["param"], item["title"], now, strategy, "자동"):
+                    policy["auto_at"][key] = int(now)
+                    changed = True
+    if changed:
+        atomic_json(POLICY_FILE, policy)
+        STRATEGY.write_text(json.dumps(strategy, ensure_ascii=False, indent=2), encoding="utf-8")
+        data["strategy"] = strategy
+    data["policy"] = policy["values"]
+    data["policy_history"] = policy["history"][-10:][::-1]
+
+    # 1-3. live signals for the shop
+    db = customer_memory.connect()
+    try:
+        since = now - 3600
+        total = db.execute("select count(*) from events where kind='thinking' and ts>=?", (since,)).fetchone()[0] or 0
+        counts = collections.Counter()
+        for (text,) in db.execute("select text from events where kind='thinking' and ts>=?", (since,)):
+            counts.update(set(customer_memory.needs_of(text)))
+        needs = {cat: {"weight": round(n / total, 4), "words": list(customer_memory.NEEDS[cat])}
+                 for cat, n in counts.items() if total}
+        latest = {}
+        for name, ts, text, good in db.execute(
+                "select name, ts, text, good from events where kind='feeling' and shop=? and ts>=? order by ts",
+                (SHOP, now - 2 * DAY)):
+            latest[name] = (good, text)
+        unhappy = sorted(name for name, (good, _) in latest.items() if not good)
+        concerns = collections.Counter(key for good, text in latest.values() if not good
+                                       for key, words in CONCERNS.items() if any(w in text for w in words))
+    finally:
+        db.close()
+    village = (data.get("customers") or {}).get("village") or {}
+    signals = {"observed_at": int(now), "village": {k: village.get(k) for k in ("weekday", "part", "weather",
+                                                                                 "market_day", "payday", "wanting")},
+               "needs": needs, "unhappy": unhappy, "concerns": dict(concerns), "policy": policy["values"]}
+    atomic_json(SIGNALS, signals)
+    data["signals"] = {k: v for k, v in signals.items() if k != "needs"} | {
+        "needs": {k: v["weight"] for k, v in sorted(needs.items(), key=lambda kv: -kv[1]["weight"])}}
+
+    # 5. alerts for the mini app (the page shows them as toasts and, if allowed, desktop notifications)
+    alerts = state.setdefault("alerts", [])
+    seen = state.setdefault("alert_marks", {})
+    me = data.get("me") or {}
+    for sale in (data["sales"].get("recent") or [])[:5]:
+        key = f"sale:{sale.get('ts')}"
+        if sale.get("ts") and sale["ts"] > seen.get("sale", now - 600) and key not in seen:
+            seen[key] = 1
+            alerts.append({"id": key, "ts": int(sale["ts"]), "kind": "sale",
+                           "text": f"판매: {(sale.get('name') or '봉인 거래')[:24]} {fmt_credits(sale.get('amount'))}"})
+    seen["sale"] = max([seen.get("sale", 0)] + [s.get("ts") or 0 for s in data["sales"].get("recent") or []])
+    if me.get("rank") and seen.get("rank") and me["rank"] != seen["rank"]:
+        alerts.append({"id": f"rank:{int(now)}", "ts": int(now), "kind": "rank",
+                       "text": f"순위 {seen['rank']}위 → {me['rank']}위"})
+    if me.get("rank"):
+        seen["rank"] = me["rank"]
+    expired = data["sales"].get("expired_cost") or 0
+    if seen.get("expired") is not None and expired > seen["expired"]:
+        alerts.append({"id": f"expire:{int(now)}", "ts": int(now), "kind": "waste",
+                       "text": f"폐기 발생: {expired - seen['expired']:,} credits"})
+    seen["expired"] = expired
+    for w in data.get("watchers") or []:
+        if w.get("restarted"):
+            alerts.append({"id": f"watch:{w['name']}:{int(now)}", "ts": int(now), "kind": "system",
+                           "text": f"감시기 {w['name']} 재시작"})
+    for entry in policy["history"][-3:]:
+        key = f"policy:{entry['at']}"
+        if key not in seen and now - entry["at"] < 300:
+            seen[key] = 1
+            alerts.append({"id": key, "ts": entry["at"], "kind": "policy",
+                           "text": f"정책 변경({entry['source']}): {entry['title']}"})
+    state["alerts"] = alerts[-30:]
+    state["alert_marks"] = {k: v for k, v in seen.items() if not k.startswith("sale:") or k in
+                            {f"sale:{s.get('ts')}" for s in data["sales"].get("recent") or []}}
+    data["alerts"] = state["alerts"][::-1]
+
+
+def fmt_credits(value):
+    return f"{value:,} credits" if isinstance(value, int) else ""
 
 
 def trace(data):

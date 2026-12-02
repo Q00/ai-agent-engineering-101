@@ -279,8 +279,49 @@ function renderDecisions(d) {
     const box = el("div", null, `insight ${i.severity}`);
     box.append(el("span", i.severity === "high" ? "높음" : "중간", "sev"), el("b", i.title),
       el("span", i.evidence, "muted small"), el("span", i.change, "change"));
+    if (i.param) {
+      const row = el("div", null, "action");
+      row.append(el("code", Object.entries(i.param).map(([k, v]) => `${k}=${v}`).join(", ")));
+      if (i.auto) {
+        row.append(el("span", "자동 적용 대상(6시간에 한 번)", "tag-auto"));
+      } else {
+        const go = el("button", "승인하고 적용");
+        go.addEventListener("click", () => approve(i, go));
+        row.append(go);
+      }
+      box.append(row);
+    }
     return box;
   }) : [el("p", "지금은 바꿀 것이 없습니다.", "muted")])));
+
+  const NAMES = { list_target_bps: ["기본 판매가", (v) => `정가의 ${(v / 100).toFixed(0)}%`],
+    clearance_bps: ["기한 임박 판매가", (v) => `정가의 ${(v / 100).toFixed(0)}%`],
+    stock_soft_cap: ["재고 상한(새 품목 중단)", (v) => `${v}개`], stock_hard_cap: ["재고 상한(입고 중단)", (v) => `${v}개`] };
+  const pol = d.policy || {};
+  once("policy", pol, () => $("policy").replaceChildren(...Object.entries(pol).map(([k, v]) => {
+    const li = el("li");
+    li.append(el("span", (NAMES[k] || [k])[0]), el("b", NAMES[k] ? NAMES[k][1](v) : String(v)));
+    return li;
+  })));
+  once("policy-history", d.policy_history, () => $("policy-history").replaceChildren(...((d.policy_history || []).length
+    ? d.policy_history.map((h) => {
+      const li = el("li");
+      li.append(el("small", `${time(h.at)} · ${h.source}`), el("span", `${h.title} → ${JSON.stringify(h.values)}`));
+      return li;
+    }) : [el("li", "아직 변경이 없습니다.", "muted")])));
+  const sig = d.signals || {};
+  const v = sig.village || {};
+  const needs = Object.entries(sig.needs || {}).slice(0, 5).map(([k, w]) => `${k} ${pct(w)}`).join(" · ");
+  const concerns = Object.entries(sig.concerns || {}).map(([k, n]) =>
+    `${({ grade: "등급", suspicion: "의심", price: "가격", confusion: "혼란" })[k] || k} ${n}`).join(" · ");
+  const rows = [["마을 지금", `${v.weekday ?? ""} ${v.part ?? ""} · ${v.weather ?? ""}${v.payday ? " · 급여일" : ""}${v.market_day ? " · 장날" : ""}`],
+    ["지금 많이 찾는 것 (1시간)", needs || "—"], ["아쉬움을 남긴 손님 (5% 사과 할인 대상)", `${(sig.unhappy || []).length}명`],
+    ["아쉬움 원인", concerns || "—"]];
+  once("signals", rows, () => $("signals").replaceChildren(...rows.map(([k, val]) => {
+    const li = el("li");
+    li.append(el("span", k), el("b", val));
+    return li;
+  })));
 
   const VERDICT = { pending: "표본 수집 중", better: "개선", worse: "악화", flat: "변화 없음" };
   fillTable("t-experiments", d.experiments || [], [[(r) => r.title, "name"],
@@ -437,12 +478,53 @@ function drawCustomers() {
 }
 $("c-filter").addEventListener("change", drawCustomers);
 
+async function approve(insight, button) {
+  if (!window.miniapp?.save) { setText("feedback", "이 키트는 승인 저장을 지원하지 않습니다(v5.3 필요)."); return; }
+  button.disabled = true;
+  button.textContent = "적용 대기";
+  try {
+    await miniapp.save("policy-approval", { id: `${Date.now()}`, title: insight.title, param: insight.param });
+    button.textContent = "승인됨 · 1분 안에 적용";
+  } catch {
+    button.disabled = false;
+    button.textContent = "다시 시도";
+  }
+}
+
+let alertMark = 0;
+try { alertMark = Number(localStorage.getItem("alert-mark") || 0); } catch {}
+function showAlerts(alerts) {
+  const fresh = (alerts || []).filter((a) => a.ts > alertMark).sort((a, b) => a.ts - b.ts);
+  if (!fresh.length) return;
+  if (alertMark) {
+    for (const a of fresh.slice(-4)) {
+      const t = el("div", a.text, `toast ${a.kind}`);
+      $("toasts").append(t);
+      setTimeout(() => t.remove(), 9000);
+      if (document.hidden && window.Notification?.permission === "granted") new Notification("seochanit", { body: a.text });
+    }
+  }
+  alertMark = fresh[fresh.length - 1].ts;
+  try { localStorage.setItem("alert-mark", String(alertMark)); } catch {}
+}
+document.addEventListener("click", () => {
+  if (window.Notification && Notification.permission === "default") Notification.requestPermission();
+}, { once: true });
+
+if (window.miniapp?.offer) {
+  // A page tool the agent can call: the operator's brief, so its answers match what the dashboard shows.
+  miniapp.offer("shop_brief", "the operator dashboard's summary: rank, cash, sales, stock, current policy, customer signals and open proposals; args {}",
+    () => dash ? { observed_at: dash.observed_at, me: dash.me, sales_24h: dash.sales?.last_24h, policy: dash.policy,
+      signals: dash.signals, proposals: (dash.insights || []).filter((i) => i.param).map((i) => ({ title: i.title, param: i.param, auto: i.auto })) }
+      : "dashboard not loaded yet");
+}
+
 async function refreshDashboard() {
   try {
     const r = await fetch("/dashboard.json", { cache: "no-store" });
     if (r.ok) {
       const d = await r.json();
-      if (d?.type === "dashboard_v1") { render(d); renderDecisions(d); renderCustomers(d); }
+      if (d?.type === "dashboard_v1") { render(d); renderDecisions(d); renderCustomers(d); showAlerts(d.alerts); }
     }
   } catch {
     // keep the last good data on screen

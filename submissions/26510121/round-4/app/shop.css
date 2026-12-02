@@ -163,6 +163,18 @@ select { font: inherit; padding: 5px 8px; border-radius: 8px; border: 1px solid 
 .timeline .okr { color: var(--good); font-size: .75rem; }
 @media (max-width: 900px) { .trace-row { grid-template-columns: 1fr; } .timeline li { grid-template-columns: 52px 1fr; } }
 
+h2.sub { margin-top: 16px; }
+.insight .action { display: flex; gap: 8px; align-items: center; margin-top: 6px; font-size: .8rem; }
+.insight .action code { color: var(--ink); }
+.insight .action button { padding: 5px 12px; font-size: .8rem; }
+.tag-auto { padding: 2px 8px; border-radius: 6px; background: var(--surface); border: 1px solid var(--line); color: var(--good); }
+#toasts { position: fixed; right: 20px; bottom: 20px; display: grid; gap: 8px; z-index: 10; max-width: 360px; }
+.toast { background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 10px;
+  padding: 10px 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, .18); font-size: .86rem; animation: rise .25s ease-out; }
+.toast.sale { border-left-color: var(--good); }
+.toast.waste, .toast.rank-down { border-left-color: var(--bad); }
+@keyframes rise { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+
 .chat-card { display: grid; gap: 12px; }
 #chat { height: 52vh; min-height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 4px; }
 .msg { max-width: 82%; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); white-space: pre-wrap; word-break: break-word; }
