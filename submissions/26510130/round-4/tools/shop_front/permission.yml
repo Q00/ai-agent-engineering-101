@@ -1,5 +1,5 @@
 name: shop_front
-description: 6시간 시세와 신선도·고객 할인에 따른 예약 및 서명 결제서 발급
+description: 재고와 시세를 확인하고 예약 결제서 및 구매자 총 이체액을 안내합니다.
 permission:
   network: [market.ourolabs.ai]
   write: [card.json, shop_front_reservations.json, shop_front.lock, buyers.json, shop_front_cache.json]
@@ -9,5 +9,5 @@ permission:
   handles: [a2a]
 logic: logic.py
 test: test.py
-version: 21
-replaces: shop_front@20
+version: 30
+replaces: shop_front@29

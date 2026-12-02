@@ -1,0 +1,13 @@
+name: shop_front
+description: 6시간 시세와 원가 바닥을 반영하고 떨이 선택지 및 예약 결제서를 발급합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json, shop_front_reservations.json, shop_front.lock, buyers.json, shop_front_cache.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 26
+replaces: shop_front@25

@@ -43,8 +43,9 @@ def run(args,kit):
   for u in units:
    grade=u.get('grade');same=[e for e in rows if e['data'].get('grade')==grade];sample=same if len(same)>=3 else rows
    hs=[(e['data']['expires_at']-e['ts'])/3600 for e in sample if isinstance(e['data'].get('expires_at'),(int,float))]
-   if grade not in ('A','B') or not sample or not hs or not isinstance(u.get('cost'),(int,float)):return {'error':'등급 또는 기한 통계 부족','quote':q}
-   H=statistics.median(hs);hours=(u['expires_at']-now)/3600 if u.get('expires_at') is not None else float('inf');P=statistics.median(e['data']['amount'] for e in sample);T=min(P,L)-1;T*=1-min(.15,max(0,H-hours)*.004);floor=math.ceil(u['cost']*1.01+210);checks.append({'grade':grade,'P':P,'H':H,'L':L,'T':T,'hours':hours,'floor':floor})
+   nonexpiring=u.get('kind')=='goods' and u.get('expires_at') is None
+   if grade not in ('A','B') or not sample or (not hs and not nonexpiring) or not isinstance(u.get('cost'),(int,float)):return {'error':'등급 또는 기한 통계 부족','quote':q}
+   H=statistics.median(hs) if hs else 0;hours=(u['expires_at']-now)/3600 if u.get('expires_at') is not None else float('inf');P=statistics.median(e['data']['amount'] for e in sample);T=min(P,L)-1;T*=1-min(.15,max(0,H-hours)*.004);floor=math.ceil(u['cost']*1.01+210);checks.append({'grade':grade,'P':P,'H':H,'L':L,'T':T,'hours':None if nonexpiring else hours,'floor':floor})
    if hours<max(24,H) or floor>0.92*T:return {'error':'매입 조건 불충족','checks':checks,'quote':q}
   p=q['pay'];tx=kit.pay(p['to'],int(p['wei']),p['data'],role='shop')
   for i in range(5):

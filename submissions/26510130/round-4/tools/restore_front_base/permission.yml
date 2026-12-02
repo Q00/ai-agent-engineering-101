@@ -1,0 +1,9 @@
+name: restore_front_base
+description: 창구 v20 원본 백업을 복구합니다.
+permission:
+  write: [shop_front_v20_backup.py]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 2
+replaces: restore_front_base@1

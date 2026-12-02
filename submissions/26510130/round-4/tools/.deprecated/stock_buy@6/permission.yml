@@ -1,0 +1,13 @@
+name: stock_buy
+description: 6시간 공유 원장과 신선도·수익성 조건을 검증해 단품 도매 견적 및 매입. args sku, max_total, fresh_budget, quote_only
+permission:
+  network: [market.ourolabs.ai]
+  write: [shop_front_cache.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 1000000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 6
+replaces: stock_buy@5
