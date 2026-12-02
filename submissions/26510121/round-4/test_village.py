@@ -1,3 +1,5 @@
+import os
+os.environ.setdefault("SHOP_LIVE_SIGNALS", "0")  # the live signals file must not change expected prices
 """Round 4 regression coverage for contextual demand and public references."""
 
 from dataclasses import asdict, replace

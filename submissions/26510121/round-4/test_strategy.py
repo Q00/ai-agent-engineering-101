@@ -1,3 +1,5 @@
+import os
+os.environ.setdefault("SHOP_LIVE_SIGNALS", "0")  # the live signals file must not change expected prices
 """Window, market-opportunity and tool-contract regression checks."""
 
 from dataclasses import asdict, replace

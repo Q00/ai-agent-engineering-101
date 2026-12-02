@@ -1,3 +1,5 @@
+import os
+os.environ.setdefault("SHOP_LIVE_SIGNALS", "0")  # the live signals file must not change expected prices
 """Offline regression checks. No market, wallet or model calls."""
 
 import concurrent.futures

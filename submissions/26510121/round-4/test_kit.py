@@ -1,3 +1,5 @@
+import os
+os.environ.setdefault("SHOP_LIVE_SIGNALS", "0")  # the live signals file must not change expected prices
 """Exercise the official A2A and mini-app routes in-process, with a fake agent."""
 
 from hashlib import sha256
