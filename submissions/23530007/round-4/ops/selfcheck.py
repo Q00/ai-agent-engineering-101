@@ -32,7 +32,12 @@ PINNED = {
     "forum_minutes": (5, "사용자 11-25: 포럼은 허용되는 만큼 최대로 올림 (시장 제한 5분)"),
     "stale.h24": (-0.3, "사용자 11-26 재고 털기: 24시간 넘은 재고 −30% (21:00의 −35%는 22:20 되돌림: C는 값을 내려도 안 팔림)"),
     "stale.h48": (-0.45, "사용자 11-26 재고 털기: 48시간 넘은 재고 −45%"),
-    "plan.qty_max": (8, "사용자 11-27: '적게 자주'는 남지 않게 사라는 뜻(적게 사라는 뜻 아님); A·B가 모자라 팍팍 구매, 품목당 한 번에 8개까지"),
+    # 12-02: this pin was 8 (owner 11-27) and on 11-29 16:32 it reverted the owner's NEWER order of 16:24 (commit 589d775,
+    # "at most 2 units a lot, like SUNGJINHO") eight minutes after it was applied; nobody saw it for 2.7 days. With A/B-only
+    # buying (owner 12-01) a lot passes only if every unit is A/B and fresh: 6 units 10%, 5 units 14%, 2 units 46%, 1 unit
+    # 68%. 24 h to 12-02 11:00: 새청무 quotes 112, bought 16 (72 of 96 refusals were multi-unit lots with a C in them); the
+    # 11:02 window bought 1 unit with 9 quotes. lee-sungsoo: 360 lots a day, median 1 unit, 495 units.
+    "plan.qty_max": (2, "사용자 11-29 16:35: SUNGJINHO처럼 한 번에 2개 이하로 작게, 판 만큼 자주 (11-27의 8은 이 지시로 바뀜; A·B만 사는 규칙에서는 큰 묶음이 거의 통과하지 못함)"),
     "stock.fast_cover_hours": (2, "사용자 11-26 19:00: 잘 팔리는 품목은 2시간 판매분만"),
     "clear.hours": (36, "사용자 11-26 재고 털기: 36시간 안에 상할 재고는 원가 75%까지 정리 (21:00의 48시간·60%는 22:20 되돌림: 신선한 시금치까지 원가 아래로 팔림)"),
     "clear.cost_ratio": (0.40, "사용자 11-27 C등급 정리: 팔리기 전에 상할 단위는 원가 40%까지 (C 202개 원가 72만, 그대로면 0원)"),
