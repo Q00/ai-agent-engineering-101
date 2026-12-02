@@ -312,6 +312,7 @@ function showConsent() {
   $('no').onclick = () => answer(false);
 }
 
+document.addEventListener('viewonly', () => { $('consent').hidden = true; });   // an ally's code: no answers (gen3)
 miniapp.onState(s => {
   seen = Date.now();
   view = s;

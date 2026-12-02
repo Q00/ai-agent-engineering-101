@@ -550,18 +550,18 @@ def status_data(now, ledger, live_units, wait=False):
     g3 = lambda key: [days[k].get(key) for k in gen3_days][-8:]
     metrics_rows = [
         {"id": "settle", "name": "정산", "unit": "건/일", "why": "순위와 가장 가까운 숫자 (상관 0.93)",
-         "gen2": GEN2["settle"], "gen3": g3("settles"), "note": f"지난 24시간 시간당 {last24.get('settles_per_h', '—')}"},
+         "gen2": GEN2["settle"], "gen3": g3("settles"), "note": (f"지난 24시간 시간당 {last24['settles_per_h']}" if last24.get("settles_per_h") is not None else None)},
         {"id": "uptime", "name": "판매 가능한 시간", "unit": "%", "why": "멈추면 아무것도 팔지 못해요 (상관 0.89)",
          "gen2": GEN2["uptime"], "gen3": g3("sellable_pct")},
         {"id": "expire", "name": "만료 원가", "unit": "credits/일", "why": "들여온 것과 팔린 것의 어긋남",
          "gen2": GEN2["expire"], "gen3": g3("expired_cost")},
         {"id": "forge", "name": "새 도구", "unit": "개/일", "why": "탐색인가, 증식인가",
          "gen2": GEN2["forge"], "gen3": g3("forge_rows"),
-         "note": f"지난 24시간 검색 : forge = {last24.get('search', '—')} : {last24.get('forge', '—')}"},
+         "note": (f"지난 24시간 검색 : forge = {last24['search']} : {last24['forge']}" if "search" in last24 else None)},
         {"id": "nudge", "name": "넛지", "unit": "회/일", "why": "감독에 얼마나 기대는가", "gen2": GEN2["nudge"],
          "gen3": g3("nudges")},
         {"id": "goal", "name": "goal 글자 수", "unit": "자", "why": "덧대기의 신호", "gen2": GEN2["goal"],
-         "gen3": [goal_chars] if goal_chars else [], "note": f"최근 7일 개정 {goal.get('goal_revisions_7d', '—')}회"},
+         "gen3": [goal_chars] if goal_chars else [], "note": (f"최근 7일 개정 {goal['goal_revisions_7d']}회" if goal.get("goal_revisions_7d") is not None else None)},
     ]
     v2_now = read_json(KIT / "v2-remeasure.json", {}) or {}
     scores = v2_now.get("scores") or {}

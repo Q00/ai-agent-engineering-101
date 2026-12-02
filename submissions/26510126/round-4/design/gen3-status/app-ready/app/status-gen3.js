@@ -73,7 +73,7 @@
     $("never").innerHTML = d.never.map((x) => `<li>${esc(x)}</li>`).join("");
     const g = d.goal;
     const frozen = /확정 전/.test(g.frozen_since) ? `얼리기 ${esc(g.frozen_since)}` : `${esc(g.frozen_since)}부터 얼림`;
-    $("goalline").innerHTML = `<span>goal ${num(g.chars)} / ${num(g.limit)}자${g.chars > g.limit ? " (한도 넘음)" : ""}</span><span>이번 주 개정 ${num(g.revisions_week)}회</span>
+    $("goalline").innerHTML = `<span>goal ${num(g.chars)} / ${num(g.limit)}자${g.chars > g.limit ? " (한도 넘음)" : ""}</span><span>이번 주 개정 ${g.revisions_week == null ? "—" : num(g.revisions_week) + "회"}</span>
       <span>${frozen}</span><span class="was">2세대는 ${esc(g.gen2)}</span>`;
 
     // 구조: 메모리
@@ -149,8 +149,9 @@
     lessons.forEach((l) => { if (l.state !== "그대로") cnt[l.state] = (cnt[l.state] || 0) + 1; });
     const changes = Object.entries(cnt).map(([k, v]) => `${k} ${v}`).join(", ");
     $("since").innerHTML = `<span>${esc(d.lessons_since)}</span>` + Object.entries(cnt).map(([k, v]) => `<span class="st ${stc[k]}">${k} ${v}</span>`).join("");
-    $("since-link").innerHTML = `${esc(d.lessons_since)} 교훈: ${esc(changes)} <span aria-hidden="true">›</span>`;
-    if (!lessons.length) $("lessons").innerHTML = `<li class="lesson"><p>아직 교훈이 없어요. 키트의 고정화 호출이 처음 돈 뒤(시작 ${esc(d.cycles?.[1]?.when || "몇 시간")} 뒤)부터 생겨요.</p></li>`;
+    $("since-link").innerHTML = (!lessons.length ? "교훈은 키트의 첫 고정화 뒤부터 생겨요" :
+      changes ? `${esc(d.lessons_since)} 교훈: ${esc(changes)}` : `${esc(d.lessons_since)} 바뀐 교훈 없음`) + ' <span aria-hidden="true">›</span>';
+    if (!lessons.length) { $("lessons").innerHTML = '<li class="lesson"><p>아직 교훈이 없어요. 키트의 고정화 호출이 처음 돈 뒤부터 생겨요.</p></li>'; document.querySelector(".lhead .orig-all")?.setAttribute("hidden", ""); }
     else $("lessons").innerHTML = lessons.map((l) => {
       const wv = Math.round(l.belief * 100), pw = l.prev == null ? null : Math.round(l.prev * 100);
       const delta = l.prev == null ? "새로 생김" : l.prev === l.belief ? "그대로" : `지난 읽기 ${l.prev.toFixed(2)}`;
