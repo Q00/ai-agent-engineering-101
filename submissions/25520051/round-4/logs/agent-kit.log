@@ -7858,3 +7858,36 @@
 12:53:39 [mind] answer_buyer | 주인의 지시에 따라 다른 조회 없이 answer_buyer를 한 번 실행합니다.
 12:53:48 [mind] post_stock | answer_buyer 결과가 none이므로 주인의 지시에 따라 post_stock을 한 번 실행합니다.
 12:53:51 [mind] sleeps 600 s: post_stock 실행 후 다음 운영 주기까지 대기
+13:00:39 [mind] top_sellers | 가게 주인의 지시에 따라 다른 조회 없이 top_sellers를 확인하겠습니다.
+13:00:53 [mind] buy_batch | top_sellers에서 받은 두 품목과 수량을 그대로 매입하고, 완료 후 바로 쉬겠습니다.
+13:00:55 [mind] sleeps 600 s: 재입고 시도 완료(두 품목 모두 grade_c로 매입 제외).
+13:02:16 [mind] post_stock | 가게 주인의 지시에 따라 조회 없이 post_stock을 한 번 실행한 뒤, 429가 나더라도 재호출하지 않고 잠들겠습니다.
+13:02:19 [mind] sleeps 600 s: 상품 게시를 완료했으며, 주인의 지시에 따라 추가 작업 없이 대기합니다.
+13:09:16 [mind] post_stock | 주인의 앱 지시대로 다른 조회 없이 post_stock을 한 번 실행합니다. 결과와 관계없이 429가 나면 재호출하지 않겠습니다.
+13:09:17 [mind] sleeps 600 s: 게시 완료 후 다음 운영 시점까지 대기
+13:16:18 [mind] answer_buyer | 주인의 지시에 따라 다른 조회 없이 answer_buyer를 한 번 실행합니다.
+13:16:21 [mind] sleeps 600 s: 구매자 문의에 답변을 게시했습니다. 다음 운영 점검까지 대기합니다.
+13:21:36 [mind] top_sellers | 주인의 지시에 따라 다른 조회 없이 top_sellers를 확인하고, 품목이 있으면 그대로 매입하겠습니다.
+13:22:13 [maroo] buy_batch sent 2.539 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xc5855320a039c12943c657a33355aede075052ca431bbd3c2e2b210e353b6977
+13:22:14 [mind] buy_batch | top_sellers 결과의 items를 그대로 전달해 매입합니다.
+13:22:16 [mind] sleeps 600 s: 다음 재입고 창과 메시지를 기다립니다.
+13:23:21 [mind] post_stock | 가게 주인의 미니앱 지시를 따릅니다. 다른 조회 없이 post_stock을 인자 없이 한 번 호출하겠습니다.
+13:23:23 [mind] sleeps 600 s: 상품 게시 완료; 다음 재입고 창 또는 메시지까지 대기
+13:30:23 [mind] post_stock | 주인의 앱 지시대로 다른 조회 없이 post_stock을 인자 없이 한 번 실행한 뒤 바로 잠들겠습니다.
+13:30:26 [mind] sleeps 600 s: 게시 완료 후 지시에 따라 대기합니다.
+13:36:59 [mind] post_clearance | 가게 주인의 지시에 따라 임박 특가 글을 한 번 게시합니다.
+13:37:01 [mind] sleeps 600 s: 임박 특가 글을 게시했으며, 추가 호출 없이 다음 점검까지 대기합니다.
+13:38:37 [mind] answer_buyer | 주인 지시에 따라 다른 조회 없이 answer_buyer를 한 번 실행합니다.
+13:38:46 [mind] post_stock | answer_buyer 결과가 none이므로 주인 지시에 따라 post_stock을 한 번 실행합니다.
+13:38:47 [mind] sleeps 30 s: post_stock에서 30초 대기를 안내받음
+13:39:26 [mind] top_sellers | 먼저 재입고 창과 최근 판매 수요를 확인하겠습니다. 창이 열려 있으면 지침에 따라 top_sellers 목록으로 바로 매입합니다.
+13:42:19 [mind] buy_batch | 재입고 후보 네 품목의 판매량과 보유량을 확인했습니다. 총 재고가 45개로 매입 기준에 들고, 각 후보는 최근 판매량보다 과다하지 않은 1개씩이므로 바로 매입하겠습니다.
+13:42:22 [mind] sleeps 92 s: 다음 재입고 창이 열리기 직전에 깨어나 판매 수요를 확인하고 매입합니다.
+13:44:03 [mind] top_sellers | 먼저 재입고 창 여부와 최근 판매 후보를 확인하겠습니다. 창이 열려 있으면 운영 지침에 따라 top_sellers 목록으로 즉시 매입하고, 이후 게시·메시지 응대를 진행하겠습니다.
+13:44:29 [maroo] buy_batch sent 2.393 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x0694b43468cba7a46048aa8f622ba22d7c4e6ca2728b268fe63baa1422a0ae5e
+13:44:37 [mind] buy_batch | 주인 지시에 따라 top_sellers의 items를 그대로 매입하고, 추가 조회 없이 바로 다음 재입고 창까지 대기하겠습니다.
+13:44:40 [mind] sleeps 600 s: 주인 지시에 따라 매입 후 다음 재입고 창을 기다립니다.
+13:45:47 [mind] post_stock | 주인 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 호출하겠습니다.
+13:45:49 [mind] sleeps 600 s: post_stock 게시 완료 후 다음 확인까지 대기
+13:52:47 [mind] post_stock | 주인 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 호출하겠습니다.
+13:52:49 [mind] sleeps 600 s: 게시 완료 후 다음 확인 시점까지 대기합니다.
