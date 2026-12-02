@@ -907,6 +907,11 @@ class Watch:
                 forum_focus.build(self.cfg)
             except Exception as e:  # noqa: BLE001
                 print("forum_focus", e, flush=True)
+            try:                                         # 12-02: every customer who ever bought from us, for the regulars' discount
+                import market_db
+                market_db.past_buyers(self.cfg)
+            except Exception as e:  # noqa: BLE001
+                print("past_buyers", e, flush=True)
         if not port or time.time() - ft.get("at", 0) < 30:
             return
         ft["at"] = time.time()

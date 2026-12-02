@@ -199,6 +199,27 @@ def feeling_view(cfg, hours=24.0, min_n=5):
                          bad_from=sorted((by.get(me) or {"bad_from": []})["bad_from"], reverse=True)[:12])}
 
 
+def past_buyers(cfg):
+    """Write state/past_buyers.json {"built_at", "n", "names"}: every customer who ever bought from our shop, from the
+    market ledger. 12-02: the handler knows a regular from state/a2a_buyers.json, built from its own private sales log
+    that starts 11-28 (422 names); 20 of 179 returning customers never got the regulars' 3% (이학수-8640 bought 7 times
+    since 11-25) while the forum sign says everyone who bought once gets it. The handler reads this file as well
+    (agent task)."""
+    db = connect(cfg)
+    ours = {u for (u,) in db.execute("select url from shops where name=?", (cfg["name"],))} | {cfg["name"]}
+    names = set()
+    for (x,) in db.execute("select data from ledger where kind='settle'"):
+        d = json.loads(x)
+        if d.get("shop") in ours and d.get("buyer") and not is_probe(d["buyer"]):
+            names.add(d["buyer"])
+    db.close()
+    q = Path(cfg["dir"]) / "state" / "past_buyers.json"
+    tmp = q.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps({"built_at": int(time.time()), "n": len(names), "names": sorted(names)}, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp.replace(q)
+    return len(names)
+
+
 def is_probe(who):
     return str(who or "").startswith(PROBE)
 
