@@ -646,6 +646,53 @@ class RoleToolbox:
         return "\n".join(f"- {n}: {t['description']}" for n, t in self.tools.items()) or "(none yet)"
 
 
+INHERITED_MARK = "\nLocal inherited policy and deterministic analysis:\n"
+# The class model desk refuses a request whose messages total more than 120,000 characters (http 413).
+# On 2026-12-02 the shop's repair prompt crossed it: the policy JSON is sent twice (once in the run's first
+# message, once fresh in the last) and listed every unit ever sold, so the self-check never reached the model.
+PROMPT_LIMIT = 110_000
+
+
+def model_view(text):
+    """The policy JSON as the model reads it: finished sales are counted, not listed. Code keeps the full JSON."""
+    try:
+        data = json.loads(text)
+        life = data.get('reservation_lifecycle')
+        if isinstance(life, dict) and isinstance(life.get('units'), list):
+            sold = sum(1 for u in life['units'] if isinstance(u, dict) and u.get('state') == 'sold')
+            if sold:
+                data['reservation_lifecycle'] = dict(life, units=[u for u in life['units'] if not (isinstance(u, dict) and u.get('state') == 'sold')],
+                                                     sold_units_not_listed=sold)
+        held = data.get('reservations')
+        if isinstance(held, list):
+            done = sum(1 for r in held if isinstance(r, dict) and r.get('status') == 'settled')
+            if done:
+                data['reservations'] = [r for r in held if not (isinstance(r, dict) and r.get('status') == 'settled')]
+                data['settled_reservations_not_listed'] = done
+        return json.dumps(data, ensure_ascii=False)
+    except (ValueError, TypeError, AttributeError):
+        return text
+
+
+def fit(messages, limit=PROMPT_LIMIT):
+    """Keep one request under the desk's size limit. The system text and the last (current) message are never cut."""
+    size = lambda: sum(len(m['content']) for m in messages)
+    if size() <= limit: return messages
+    messages = [dict(m) for m in messages]
+    # 1. The run's first message repeats the policy JSON that the last message carries fresh.
+    if len(messages) > 2 and INHERITED_MARK in messages[1]['content']:
+        messages[1]['content'] = messages[1]['content'].split(INHERITED_MARK)[0] + INHERITED_MARK + '(see the current message below)'
+    # 2. Oldest steps of this run; they stay in logs/react.jsonl.
+    while size() > limit and len(messages) > 5: del messages[2:4]
+    # 3. Whatever is still too long in the middle keeps its head and tail.
+    for message in sorted(messages[1:-1], key=lambda m: -len(m['content'])):
+        over = size()-limit
+        if over <= 0: break
+        text = message['content']; keep = max(2000, len(text)-over-200)
+        if keep < len(text): message['content'] = text[:keep*2//3] + '\n...(cut to fit the model desk limit)...\n' + text[-keep//3:]
+    return messages
+
+
 class OperationsModel:
     """Persist call limits across restarts; store no credentials."""
     def __init__(self, model, root):
@@ -698,7 +745,7 @@ class PolicyModel:
                 state['model_health'] = getattr(self.model, 'health', {'state': 'unknown'})
                 state['repair_budget'] = self.toolbox.shared.repair_budget.status()
                 reader_report = self.toolbox.shared.evidence_guard.installed(self.toolbox.tools.get('shop_evidence'))
-        current = {"role": "user", "content": "Current local policy/observations (not payment authority):\n" + context}
+        current = {"role": "user", "content": "Current local policy/observations (not payment authority):\n" + model_view(context)}
         if guarded:
             if reader_report and not reader_report['passed']:
                 state.update(stage='repair_evidence',new_trades_allowed=False,
@@ -780,7 +827,7 @@ class PolicyModel:
             if self.role == 'shop' and self.toolbox is not None and state['stage']=='ready' and not self.has_pending():
                 return PurchaseRepair.sleep(30, 'Sales desk ready; inventory has a separate executor')
         try:
-            raw = self.model.complete([*messages, current], **kwargs)
+            raw = self.model.complete(fit([*messages, current]), **kwargs)
         finally:
             if self.role == 'shop' and self.toolbox is not None and self.notify:
                 state['model_health'] = getattr(self.model, 'health', {'state': 'unknown'})
@@ -965,7 +1012,7 @@ class RoleMind(BaseMind):
         reply_guide = ("\nReply routing: args.to MUST be the exact message id, never its from/name/task_id. "
                        + "Current message ids: " + json.dumps(reply_ids))
         return (super().context(events) + reply_guide + "\n\n" + EVIDENCE_CONTRACT
-                + "\nLocal inherited policy and deterministic analysis:\n" + role_context(self.root, self.role))
+                + INHERITED_MARK + model_view(role_context(self.root, self.role)))
 
     def step_log(self, entry):
         with self.owner.log_lock:

@@ -104,6 +104,20 @@ class MarketModelTests(unittest.TestCase):
             self.model.complete_customer(self.messages)
         self.assertEqual(self.model.health['failures'],0)
 
+    def test_customer_turn_passes_a_size_cooldown_but_the_agent_still_waits(self):
+        ok={'model':'m','choices':[{'finish_reason':'stop','message':{'content':json.dumps({'thought':'t','action':'sleep','args':{'seconds':30}})}}]}
+        with patch('market_model.time.time',return_value=1000), \
+                patch.object(self.model,'request',side_effect=DeskError('http_413')):
+            for _ in range(3):
+                try: self.model.complete(self.messages)
+                except ValueError: pass
+        self.assertEqual(self.model.health['state'],'backoff'); self.assertEqual(self.model.health['retry_after'],1300)
+        with patch('market_model.time.time',return_value=1010), patch.object(self.model,'request',return_value=ok) as request:
+            self.model.complete(self.messages); request.assert_not_called()          # agent: still cooling down
+            self.model.complete_customer(self.messages); request.assert_called_once()  # customer: served
+            self.assertEqual(request.call_args.args[0],self.messages)                  # without the agent's feedback
+            self.assertEqual(self.model.health['retry_after'],1300)
+
     def test_customer_path_keeps_rate_limit_refusal_and_auth_backoff(self):
         for reason in ('http_401','http_403','http_429','http_503','model_refusal'):
             model=MarketModel(self.agent,MARKET,self.ctx,root=self.root)

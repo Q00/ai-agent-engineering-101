@@ -92,9 +92,12 @@ class MarketModel:
                 or not isinstance(m.get('content'), str) for m in messages)
                 or messages[0]['role'] != 'system' or not messages[0]['content'].startswith(WORLD)):
             raise ValueError('Market desk only serves the kit loop with the original WORLD system text')
-        if time.time() < self.health['retry_after']:
+        # A request that was too large (413) says nothing about the desk: on 2026-12-02 the agent's oversized
+        # repair prompt put every customer turn on the canned fallback for five minutes at a time.
+        bypass = customer_turn and self.health.get('reason') == 'http_413' and time.time() < self.health['retry_after']
+        if time.time() < self.health['retry_after'] and not bypass:
             return self.sleep()
-        if self.feedback:
+        if self.feedback and not bypass:
             messages = [*messages, {'role': 'user', 'content': self.feedback}]
         logs = self.root / 'logs/model'
         logs.mkdir(parents=True, exist_ok=True)
@@ -125,12 +128,14 @@ class MarketModel:
                 action = single_action(content)
             except ValueError:
                 raise DeskError('invalid_decision') from None
-            self.health = {'state': 'ok', 'failures': 0, 'reason': None, 'retry_after': 0}
-            self.feedback = None
+            if not bypass:   # the agent's own cooldown stays until it ends
+                self.health = {'state': 'ok', 'failures': 0, 'reason': None, 'retry_after': 0}
+                self.feedback = None
             record['status'] = 'accepted'
             return json.dumps(action, ensure_ascii=False)
         except DeskError as error:
             reason = str(error)
+            if bypass: raise ValueError('Market model ' + reason + '; see ' + str(path.relative_to(self.root))) from None
             count = self.health['failures'] + 1
             cooldown = count >= 3 or reason in ('model_refusal', 'http_401', 'http_403', 'http_429', 'http_503', 'timeout')
             # A bounded customer deadline is not a desk refusal/rate limit. Do
