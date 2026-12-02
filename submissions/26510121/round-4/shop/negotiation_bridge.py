@@ -1282,7 +1282,7 @@ def companion_note(packet, text, units, chosen, now, customer, said="", needs=()
     if any(word in text for word in SUPPORT_WORDS):
         return ""
     held = [sku for sku in stocked_matches(text, units) if sku != chosen and sku not in said]
-    lines = price_lines(packet, units, held, now, limit=3)
+    lines = price_lines(packet, units, held, now, limit=3, text=text)
     names = [row.get("name") or "" for row in units if isinstance(row, dict)]
     # every product word asked about gets an answer (12/2 22:38: "김밥이나 떡볶이는?" got none); only some can be
     # promised for the next window
@@ -1322,18 +1322,38 @@ def _sellable_rows(units, sku):
     return sorted(rows, key=lambda row: row.get("expires_at") or 4_102_444_800)
 
 
-def price_lines(packet, units, skus, now, limit=6):
+WANTED_GRADES = re.compile(r"((?:[ABC]\s*(?:나|이나|또는|,|/|와|과)?\s*)+)등급")
+
+
+def wanted_grades(text):
+    """The grades a listing should show first ("A나 B등급에 기한 넉넉한 것"), leaving out grades turned down."""
+    out = set()
+    for sentence in re.split(r"(?<=[.!?])\s+", text or ""):
+        for match in WANTED_GRADES.finditer(sentence):
+            if not re.match(r"\s*(?:은|는|이|가)?\s*(?:말고|빼고|제외|피하|싫|안\s|아니)", sentence[match.end():]):
+                out.update(re.findall(r"[ABC]", match.group(1)))
+    return out
+
+
+def pick_row(rows, wanted=()):
+    """The lot a listing shows: the soonest to expire, or the soonest of the grades the customer asked for.
+    12/3 황창숙: asked for A or B and the list showed the C lot of a SKU that also had a B lot."""
+    return next((row for row in rows if row.get("grade") in wanted), rows[0]) if wanted else rows[0]
+
+
+def price_lines(packet, units, skus, now, limit=6, text=""):
     """'name (SKU) B등급 4,104 credits' for each SKU, at the same list-anchored price a checkout would carry."""
     try:
         market = Market(**packet["market"])
     except (KeyError, TypeError):
         return []
     lines = []
+    wanted = wanted_grades(text)
     for sku in skus[:limit]:
         rows = _sellable_rows(units, sku)
         if not rows:
             continue
-        row = rows[0]
+        row = pick_row(rows, wanted)
         price, kind, cost = stock_price(row, None, {}, market=market, now=now)
         if type(price) is int and pays(market, price, cost, kind):
             lines.append(f"{row['name'][:26]} ({sku}) {row['grade']}등급 {price:,} credits")
@@ -1388,7 +1408,7 @@ def stock_summary(packet, units, now, text=""):
     skus = sorted(dict.fromkeys(row["sku"] for row in rows), key=lambda sku: -pace(sku))
     if demand:
         skus = [sku for sku in skus if (demand.get(sku) or {}).get("sales_24h")]
-    lines = price_lines(packet, units, skus, now, limit=3)
+    lines = price_lines(packet, units, skus, now, limit=3, text=text)
     if lines:
         lead = "비슷한 상품으로는 " if words else "지금 잘 나가는 상품은 "
         return lead + "; ".join(lines) + "이 있습니다. 상품명을 말씀하시면 결제서를 함께 드립니다."
@@ -1407,7 +1427,7 @@ def category_listing(packet, text, units, now):
                               and not any(lexicon.names_product(row["name"], t) for t in excluded)))
     if not skus and excluded:
         return None                                   # only what they set aside: the named-product answer follows
-    lines = price_lines(packet, units, skus, now)
+    lines = price_lines(packet, units, skus, now, text=text)
     if not lines:
         promise = " 다음 도매 창에서 들여놓겠습니다." if promise_allowed() else ""
         named = [t for t in lexicon.goods(lexicon.terms_in(text, extra=PRODUCT_ALIASES)) if t not in DISHES]

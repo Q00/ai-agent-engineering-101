@@ -121,7 +121,7 @@ class WrongProductGuardTests(unittest.TestCase):
         self.assertEqual(nb.offered_mismatch("햅쌀 5kg 있나요", self.UNITS, "G0467ce40"), [])
 
     def test_alternatives_are_only_of_the_same_kind(self):
-        with patch.object(nb, "price_lines", lambda p, u, skus, now, limit=6: [s for s in skus[:limit]]):
+        with patch.object(nb, "price_lines", lambda p, u, skus, now, limit=6, text="": [s for s in skus[:limit]]):
             veg = nb.stock_summary({}, self.UNITS, 0, "시금치 있나요")
             nothing = nb.stock_summary({}, self.UNITS, 0, "가자미 있나요")
         self.assertIn("G159be1f8", veg)                            # 취나물 is a vegetable like 시금치

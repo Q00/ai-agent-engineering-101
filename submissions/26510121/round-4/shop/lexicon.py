@@ -42,10 +42,14 @@ MARKET_WORDS = {"지갑", "기준", "결제", "결제서", "서명", "등급", "
 
 ASKED_ITEM = re.compile(r"([가-힣A-Za-z]{1,10})\s*(?:은|는|도|이|가)?\s*(?:(?:지금|오늘|현재|혹시)\s*)?(?:실제\s*)?(?:재고(?:가|도|는)?\s*(?:실제로\s*)?(?:있|되|없)"
                         r"|있나요|있습니까|있으면|취급)")
-SINGLE_GOODS = {"빵", "쌀", "떡", "무", "배", "귤", "파", "김", "차", "굴", "밤", "감", "잣", "콩"}   # one-syllable goods
+SINGLE_GOODS = {"빵", "쌀", "떡", "무", "배", "귤", "파", "김", "차", "굴", "밤", "감", "잣", "콩", "흙"}   # one-syllable goods
 NOT_ITEM = {"오늘", "지금", "현재", "실제", "혹시", "그리고", "혼자", "판매", "같이", "함께", "가능", "구매", "남은", "아직",
             "정말", "정도", "조건", "실재고", "재고", "그것", "그거", "이것", "저것", "가게", "여기", "거기", "있는",
             "완제품", "즉석", "건면", "상품명", "제품", "물건", "소량", "대용량", "실제로", "모두", "전부"}       # forms and sizes, not goods
+
+
+CONJUNCT = re.compile(r"(?<![가-힣A-Za-z])([가-힣A-Za-z]{2,10}?)(?:이나|나|이랑|랑|하고)\s+(?:[가-힣]{1,6}\s+)?$")
+GOODS_END = re.compile(r"(?:용품|세제|류|제품)$")
 
 
 def asked_items(text):
@@ -54,8 +58,16 @@ def asked_items(text):
     out = []
     for match in ASKED_ITEM.finditer(text or ""):
         word = re.sub(r"(?:은|는|도|이|가|을|를)$", "", match.group(1))
-        if (len(word) >= 2 or word in SINGLE_GOODS) and word not in NOT_ITEM and word not in MARKET_WORDS and word not in out:
-            out.append(word)
+        words = [word]
+        # 12/3: "세면용품이나 화초 흙도 재고 있으면" - the first of two joined goods went unanswered; only a goods
+        # word is taken this way, never "남편이나"
+        joined = CONJUNCT.search(text[max(0, match.start() - 24):match.start()])
+        if joined and (joined.group(1) in TERMS or joined.group(1) in VARIANT or GOODS_END.search(joined.group(1))):
+            words.insert(0, joined.group(1))
+        for word in words:
+            if (len(word) >= 2 or word in SINGLE_GOODS) and word not in NOT_ITEM and word not in MARKET_WORDS \
+                    and word not in out:
+                out.append(word)
     return out
 
 

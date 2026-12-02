@@ -162,7 +162,7 @@ class CompanionTests(unittest.TestCase):
 
     def test_other_items_are_priced_or_promised_and_recorded(self):
         from shop import negotiation_bridge as nb
-        with patch.object(nb, "price_lines", lambda p, u, skus, now, limit=6: [f"{s} 5,940 credits" for s in skus]),                 patch.object(nb, "_catalog_sku_for", return_value="Gab7c8b3d"),                 patch.object(nb.live, "remember_preorder") as preorder, patch.object(nb, "remember_promise") as promise:
+        with patch.object(nb, "price_lines", lambda p, u, skus, now, limit=6, text="": [f"{s} 5,940 credits" for s in skus]),                 patch.object(nb, "_catalog_sku_for", return_value="Gab7c8b3d"),                 patch.object(nb.live, "remember_preorder") as preorder, patch.object(nb, "remember_promise") as promise:
             note = nb.companion_note({}, nb.with_synonyms(self.TEXT), self.UNITS, "G159be1f8", 1000, "김동규",
                                      said="취나물 (G159be1f8)")
         self.assertIn("G1f5bc355 5,940 credits", note)
