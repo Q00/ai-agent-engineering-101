@@ -19,7 +19,7 @@ def clock(seconds_ago):
 
 
 class StallTests(unittest.TestCase):
-    def run_stalls(self, *, pending_age=None, restock_age=None, root_age=None, refusals=0, talk_age=None):
+    def run_stalls(self, *, pending_age=None, restock_age=None, root_age=None, refusals=0, talk_age=None, fault=False):
         with TemporaryDirectory() as folder:
             root = Path(folder)
             runtime = root / ".runtime"
@@ -45,6 +45,9 @@ class StallTests(unittest.TestCase):
                 market.execute("insert into forum values (1, ?, 4, 'shop', 'seochanit', null, 'x')", (NOW - root_age,))
             lines = [f"{clock(60 * (i + 1))} [mind] reply | 목록은 운영 기준에 맞지 않아 게시하지 않습니다." for i in range(refusals)]
             (root / "logs" / "agent-kit.log").write_text("\n".join(lines) + "\n", encoding="utf-8")
+            (root / "logs" / "a2a-errors.jsonl").write_text(
+                json.dumps({"ts": NOW - 60, "error": "TypeError: x"}) + "
+" if fault else "", encoding="utf-8")
             talks = [{"ts": NOW - talk_age, "from": "x"}] if talk_age is not None else []
             (root / "logs" / "talk.jsonl").write_text("".join(json.dumps(t) + "\n" for t in talks), encoding="utf-8")
             with patch.object(dashboard_watch, "RUNTIME", runtime), patch.object(dashboard_watch, "ROOT", root), \
@@ -55,8 +58,8 @@ class StallTests(unittest.TestCase):
 
     def test_each_stopped_step_is_raised(self):
         self.assertEqual(self.run_stalls(pending_age=11 * 60, restock_age=51 * 60, root_age=19 * 60, refusals=2,
-                                         talk_age=91 * 60),
-                         {"restock_payment", "restock", "notice", "refusal", "talks"})
+                                         talk_age=91 * 60, fault=True),
+                         {"restock_payment", "restock", "notice", "refusal", "talks", "sale_fault"})
 
     def test_a_correct_skip_is_not_a_refusal(self):
         import dashboard_watch as d
