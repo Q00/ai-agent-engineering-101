@@ -32,6 +32,7 @@ import asyncio
 import re
 import functools
 import json
+import os  # [custom] for PID liveness check in /api/dashboard
 import secrets
 import struct
 import threading
