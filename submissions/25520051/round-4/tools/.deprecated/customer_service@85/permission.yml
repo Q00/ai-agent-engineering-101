@@ -1,0 +1,14 @@
+name: customer_service
+description: 기존 customer_service 로직을 유지하며, 요청된 실제 특별 할인과 결제서·답장 표기를 적용합니다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [inquiries.jsonl, offers.json, buyers.json, refund_notice_80e5.done]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 85
+replaces: customer_service@84
