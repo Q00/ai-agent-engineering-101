@@ -131,6 +131,18 @@ def remember_preorder(sku, now):
         pass
 
 
+def sku_demand():
+    """{sku: {"sales_h", "unmet_h", "sales_24h"}} from demand model v2 (all shops' sales and unmet forum asks)."""
+    found = signals().get("sku_demand")
+    return found if isinstance(found, dict) else {}
+
+
+def due_lift():
+    """{category: households due to buy it in the next 2 h / usual}, from demand model v2's household model."""
+    found = signals().get("due_lift")
+    return found if isinstance(found, dict) else {}
+
+
 def own_sold():
     """{sku: our settlements in the last 24 h}, whatever URL the shop had when it sold them."""
     found = signals().get("own_sold")

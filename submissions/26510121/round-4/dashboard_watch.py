@@ -626,6 +626,14 @@ def snapshot(state, catalog):
         data["demand"] = demand_forecast(state, catalog, now)
     except Exception as error:                     # the forecaster must never stop the dashboard
         data["demand"] = {"error": f"{type(error).__name__}: {error}"}
+    try:
+        data["forum_funnel"] = forum_funnel(now)
+    except Exception as error:
+        data["forum_funnel"] = {"error": f"{type(error).__name__}: {error}"}
+    try:
+        data["market_model"] = market_model(state, catalog, now)
+    except Exception as error:                     # the model must never stop the dashboard
+        data["market_model"] = {"error": f"{type(error).__name__}: {error}"}
     data["policy"] = (read_json(POLICY_FILE, None) or {}).get("values") or {}
     data["insights"] = insights(data)            # again, now with the current policy for the proposals
     close_loop(state, data, now)
@@ -987,9 +995,12 @@ def demand_forecast(state, catalog, now):
                                  ensure_ascii=False) + "\n")
             made = forecasts.pop(str(bucket), None)
             if made:
-                result = demand.score(made, dict(sales[bucket]))
+                own_made = {c: v for c, v in made.items() if not c.startswith("~")}
+                shared_made = {c[1:]: v for c, v in made.items() if c.startswith("~")}
+                result = demand.score(own_made, dict(sales[bucket]))
+                shared = demand.score(shared_made, dict(sales[bucket])) if shared_made else None
                 if result:
-                    scores.append(dict(result, bucket=bucket))
+                    scores.append(dict(result, bucket=bucket, shared_mae=(shared or {}).get("mae")))
             state["demand_done"] = bucket
     state["demand_scores"] = scores[-144:]
     rows = [json.loads(line) for line in tail_lines(DEMAND_BUCKETS, 6_000_000) if line.strip()]
@@ -997,8 +1008,9 @@ def demand_forecast(state, catalog, now):
     context = dict(zip(("weekday", "part", "weather", "market_day", "payday"), latest)) if latest else {}
     context["market_day"], context["payday"] = bool(context.get("market_day")), bool(context.get("payday"))
     prediction = demand.predict(model, context)
+    shared_prediction = demand.predict(model, context, shared_only=True)
     top = dict(sorted(prediction.items(), key=lambda kv: -kv[1]["rate"])[:40])
-    forecasts[str(current)] = top
+    forecasts[str(current)] = top | {f"~{c}": shared_prediction[c] for c in top if c in shared_prediction}
     state["demand_forecasts"] = dict(list(forecasts.items())[-6:])
     recent = state["demand_scores"][-36:]
     return {
@@ -1007,10 +1019,103 @@ def demand_forecast(state, catalog, now):
                     for d, f in model["factors"].items()},
         "next": {c: dict(v, hour=round(v["rate"] * 6, 1)) for c, v in list(top.items())[:12]},
         "accuracy": {"mae": round(sum(s["mae"] for s in recent) / len(recent), 3) if recent else None,
+                     "shared_mae": (round(sum(s["shared_mae"] for s in paired) / len(paired), 3)
+                                    if (paired := [s for s in recent if s.get("shared_mae") is not None]) else None),
+                     "own_mae_paired": (round(sum(s["mae"] for s in paired) / len(paired), 3) if paired else None),
                      "coverage": round(sum(s["coverage"] for s in recent) / len(recent), 3) if recent else None,
                      "scored": len(state["demand_scores"])},
         "lift": {c: v["lift"] for c, v in prediction.items()},
     }
+
+
+MARKET_MODEL_GAP = 300
+FUNNEL_FOLLOW = 6 * 3600
+
+
+def forum_funnel(now):
+    """What our forum posts led to over the last 24 h. Replies: did the customer we answered talk to us, buy from us,
+    or buy elsewhere within 6 h. Root posts: our conversations in the 2 h after each against the 2 h before."""
+    db = store()
+    mine = market_store.own_urls(db)
+    ours = db.execute("select f.id, f.ts, f.thread, f.text, b.author from forum f left join forum b on b.id=f.thread "
+                      "where f.author=? and f.round=4 and f.ts>=?", (market_store.SHOP, now - DAY)).fetchall()
+    talks = jsonl(ROOT / "logs" / "talk.jsonl", now - DAY - FUNNEL_FOLLOW)
+    buys = market_store.settles(db, now - DAY)
+    replies = {"posted": 0, "talked": 0, "bought_here": 0, "bought_elsewhere": 0, "undercut": 0}
+    roots = {"posted": 0, "talks_after": 0, "talks_before": 0}
+    for _, ts, thread, text, author in ours:
+        if thread is None:
+            roots["posted"] += 1
+            roots["talks_after"] += sum(1 for t in talks if ts <= t["ts"] < ts + 7200)
+            roots["talks_before"] += sum(1 for t in talks if ts - 7200 <= t["ts"] < ts)
+            continue
+        if not author or "credits" not in (text or ""):
+            continue                                       # thanks and support replies are not offers
+        replies["posted"] += 1
+        replies["undercut"] += "보다 저렴하게" in (text or "")
+        replies["talked"] += any(t.get("from") == author and ts <= t["ts"] <= ts + FUNNEL_FOLLOW for t in talks)
+        bought = [row[1] for row in buys if row[4] == author and ts <= row[0] <= ts + FUNNEL_FOLLOW]
+        replies["bought_here"] += any(shop in mine for shop in bought)
+        replies["bought_elsewhere"] += any(shop not in mine for shop in bought)
+    return {"replies": replies, "roots": roots}
+
+
+def market_model(state, catalog, now):
+    """Demand model v2 over every shop's customers (shop/buyer_model.py): unmet asks from the buyer forum, SKU
+    sales rates, and each household's chance of buying a category in the next 2 h, scored against a naive baseline."""
+    from shop import buyer_model
+    cached = state.get("market_model")
+    if cached and now - cached.get("at", 0) < MARKET_MODEL_GAP:
+        return cached
+    rows = list(catalog.values())
+    db = store()
+    settles = market_store.settles(db, now - 3 * DAY)
+    posts = [p for p in market_store.forum_since(db, now - DAY) if p.get("round") == 4]
+    sales_24h = collections.Counter(r[2] for r in settles if now - r[0] <= DAY)
+    words, unmet = buyer_model.unmet_asks(posts, rows, sales_24h, now)
+    rates = buyer_model.sku_rates(settles, unmet, now)
+    homes = buyer_model.households(settles, rows, now)
+    # score the forecasts made 2 h ago against who actually bought, next to "the last 2 h again"
+    pending = state.setdefault("hh_forecasts", {})
+    scores = state.setdefault("hh_scores", [])
+    for made_at in sorted(pending):
+        if now - int(made_at) >= buyer_model.HORIZON:
+            made = pending.pop(made_at)
+            actual = buyer_model.category_buyers(settles, rows, int(made_at), int(made_at) + buyer_model.HORIZON)
+            result = buyer_model.score_households(made["due"], made["baseline"], actual)
+            if result:
+                scores.append(dict(result, at=int(made_at)))
+    if not pending or now - max(int(k) for k in pending) >= 1800:
+        pending[str(int(now))] = {"due": homes["due"],
+                                  "baseline": buyer_model.category_buyers(settles, rows, now - buyer_model.HORIZON, now)}
+    state["hh_scores"] = scores[-48:]
+    history = state.setdefault("due_hist", [])
+    history.append(homes["due"])
+    state["due_hist"] = history[-72:]
+    recent = state["hh_scores"][-12:]
+    model_mae = sum(x["mae"] for x in recent) / len(recent) if recent else None
+    naive_mae = sum(x["naive_mae"] for x in recent) / len(recent) if recent else None
+    # households steer restock only once they predict at least as well as the naive baseline (or before any score)
+    trusted = model_mae is None or model_mae <= naive_mae
+    lift = buyer_model.relative_lift(homes["due"], state["due_hist"][:-1]) if trusted else {}
+    names = {sku: (row.get("name") or sku) for sku, row in catalog.items()}
+    result = {
+        "at": int(now),
+        "unmet_words": dict(sorted(words.items(), key=lambda kv: -kv[1])[:20]),
+        "unmet_skus": [{"sku": k, "name": names.get(k, k)[:40], "asks": round(v, 2), **rates.get(k, {})}
+                       for k, v in sorted(unmet.items(), key=lambda kv: -kv[1])[:15]],
+        "sku_demand": {k: v for k, v in sorted(rates.items(), key=lambda kv: -(kv[1]["sales_h"] + kv[1]["unmet_h"]))[:300]},
+        "due": dict(list(homes["due"].items())[:12]),
+        "due_lift": lift,
+        "people": homes["people"][:40],
+        "households": len({p["buyer"] for p in homes["people"]}),
+        "gap_h": homes["gap_h"],
+        "accuracy": {"mae": round(model_mae, 3) if model_mae is not None else None,
+                     "naive_mae": round(naive_mae, 3) if naive_mae is not None else None,
+                     "scored": len(state["hh_scores"]), "trusted": trusted},
+    }
+    state["market_model"] = result
+    return result
 
 
 STATUS_TEXT = {"active": "적용되어 작동 중, 효과 관찰", "needs-dev": "연결된 장치 없음, 개발 필요",
@@ -1177,9 +1282,12 @@ def close_loop(state, data, now):
                                      / max(1, (data.get("market") or {}).get("settles_24h", 1)), 4),
                "own_sold": dict(collections.Counter(x["sku"] for x in data.get("_own_settles") or []
                                                     if now - x["ts"] <= DAY and x.get("sku"))),
-               "demand_lift": (data.get("demand") or {}).get("lift") or {}}
+               "demand_lift": (data.get("demand") or {}).get("lift") or {},
+               # demand model v2: read by restock (shop/assortment.py) and the forum/card focus (promotion_watch.py)
+               "sku_demand": (data.get("market_model") or {}).get("sku_demand") or {},
+               "due_lift": (data.get("market_model") or {}).get("due_lift") or {}}
     atomic_json(SIGNALS, signals)
-    data["signals"] = {k: v for k, v in signals.items() if k not in ("needs", "demand_lift")} | {
+    data["signals"] = {k: v for k, v in signals.items() if k not in ("needs", "demand_lift", "sku_demand")} | {
         "needs": {k: v["weight"] for k, v in sorted(needs.items(), key=lambda kv: -kv[1]["weight"])}}
 
     # 5. alerts for the mini app (the page shows them as toasts and, if allowed, desktop notifications)
