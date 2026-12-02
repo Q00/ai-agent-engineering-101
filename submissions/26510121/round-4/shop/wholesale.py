@@ -246,6 +246,10 @@ def run(args, kit):
             return market.public_offer(args, prepare_store())
         if operation == "price_list":
             return market.price_list(args, prepare_store())
+        if operation == "lexicon_refresh":
+            # product-vocabulary upkeep: the model desk proposes synonyms, lexicon_learn keeps the valid ones
+            from .lexicon_learn import refresh
+            return refresh(kit)
         if operation == "quote":
             return market.quote(args.get("sku"), args.get("qty"))
         if operation == "pay":

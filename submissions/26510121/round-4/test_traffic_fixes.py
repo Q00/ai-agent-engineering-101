@@ -52,7 +52,7 @@ class PreorderReplyTests(unittest.TestCase):
             self.assertEqual(market_movers(ledger, OWN, now), set())
 
     def test_choosing_a_promise_records_it_for_restock(self):
-        buyer = post(21, "두부 300g 구해요", author="민지")
+        buyer = post(21, "seochanit 두부 300g 구해요", author="민지")      # replies go to those who address us
         with patch("shop.live.remember_preorder") as remember:
             kind, _ = choose_publication(CATALOG, [buyer], [], OWN, 1000, None, None, (), movers={MOVER})
         self.assertEqual(kind, "reply:21")
@@ -91,6 +91,51 @@ class RollbackTests(unittest.TestCase):
         results = [{"title": "[승인] x", "verdict": "flat", "objective_delta": 0},
                    {"title": "[되돌림] y", "verdict": "worse", "objective_delta": -1}]
         self.assertFalse(dashboard_watch.rollback_worse(policy, results, 100, {}))
+
+
+class RejudgeTests(unittest.TestCase):
+    """12/2: the approved 0.70 price was judged on 0.6 h (a rollback came 0.65 h before it), so never judged."""
+    def policy(self):
+        return {"values": {"list_target_bps": 7000, "stock_soft_cap": 24}, "approved": [], "auto_at": {},
+                "history": [{"at": 10, "source": "되돌림", "title": "되돌림: 상한", "values": {"stock_soft_cap": 24}},
+                            {"at": 20, "source": "승인", "title": "견적 대비 정산 39%", "values": {"list_target_bps": 7000}}]}
+
+    def test_a_cut_short_change_is_switched_back_then_restored_if_that_is_worse(self):
+        import dashboard_watch as d
+        policy, strategy = self.policy(), {}
+        cut = [{"title": "[승인] 견적 대비 정산 39%: {'list_target_bps': 7000}", "verdict": "pending",
+                "window_h": 0.6, "changed_at": 20, "objective_delta": 1.5}]
+        self.assertFalse(d.schedule_rejudge(policy, cut, 20 + d.MIN_WINDOW - 1, strategy))   # not old enough yet
+        self.assertTrue(d.schedule_rejudge(policy, cut, 20 + d.MIN_WINDOW, strategy))
+        self.assertEqual(policy["values"]["list_target_bps"], 7200)                          # the earlier value
+        self.assertFalse(d.schedule_rejudge(policy, cut, 20 + 2 * d.MIN_WINDOW, strategy))   # once only
+        title = strategy["actions"][0]["title"]
+        self.assertTrue(title.startswith("[재판]"))
+        verdict = [{"title": title, "verdict": "worse", "objective_delta": -0.4}]
+        self.assertTrue(d.rollback_worse(policy, verdict, 30_000, strategy))
+        self.assertEqual(policy["values"]["list_target_bps"], 7000)                          # the change was better
+
+
+class ReplyFilterTests(unittest.TestCase):
+    def test_unaddressed_replies_give_way_to_notices(self):
+        from promotion_watch import choose_publication
+        catalog = [{"sku": "G08f8a849", "name": "청산 햅쌀 5kg"}]
+        own = {"name": "seochanit", "stock": {"G08f8a849": 1}}
+        buyer = {"id": 12, "text": "쌀 5kg 구해요", "author": "손님", "role": "buyer", "round": 4, "ts": 990, "thread": None}
+        notice = {"id": 5, "text": "x", "author": "seochanit", "role": "shop", "round": 4, "ts": 500, "thread": None}
+        kind, _ = choose_publication(catalog, [buyer], [notice], own, 1000, None, None, ("G08f8a849",))
+        self.assertEqual(kind, "announcement")                         # no reply to an unaddressed request
+        rival = dict(buyer, text="다른 가게에서 쌀 5kg 15,000크레딧이래요. 구해요")
+        kind, _ = choose_publication(catalog, [rival], [notice], own, 1000, None, None, ("G08f8a849",))
+        self.assertEqual(kind, "reply:12")                             # a quoted rival price we undercut
+
+
+class LearnTests(unittest.TestCase):
+    def test_only_valid_model_proposals_are_kept(self):
+        from shop.lexicon_learn import validate
+        body = {"terms": ["계란", "세제", "쌈채소"], "learned": {}}
+        proposals = {"세탁세재": "세제", "샀어": "계란", "잎야채": "쌈채소", "냉장고": "가전제품", "abc": "계란"}
+        self.assertEqual(validate(proposals, body, {"샀어"}), {"세탁세재": "세제", "잎야채": "쌈채소"})
 
 
 class NamedProductTests(unittest.TestCase):

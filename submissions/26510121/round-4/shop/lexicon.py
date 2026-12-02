@@ -41,11 +41,15 @@ def _load():
     try:
         body = json.loads(HERE.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return ()
-    return tuple(body.get("terms") or ())
+        return (), {}
+    learned = {word: row["head"] for word, row in (body.get("learned") or {}).items()
+               if isinstance(row, dict) and isinstance(row.get("head"), str)}
+    return tuple(body.get("terms") or ()), learned
 
 
-TERMS = _load()
+TERMS, LEARNED = _load()
+# synonyms the model desk proposed and lexicon_learn.validate kept (hand-checked groups win on a clash)
+VARIANT = {**LEARNED, **VARIANT}
 # words that name one kind of product we could stock (not a brand alone, a shop or a broad category such as 채소):
 # only these get a "we will stock it next window" promise when we lack them
 PROMISABLE = {head for head in GROUPS} | {"취나물", "시금치", "콩나물", "부추", "총각김치", "포기김치", "배추김치", "깍두기",

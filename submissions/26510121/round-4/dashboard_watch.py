@@ -652,6 +652,7 @@ def snapshot(state, catalog):
     data.pop("_own_supplies", None)
     nudge_stale_card(state, data, now)
     nudge_tool_gap(state, data, now)
+    refresh_lexicon(state, now)
     data["experiments"] = experiments(data["strategy"], own["settles"], now, own["supplies"])
     data["rank_fit"] = {k: v for k, v in (state.get("rank_fit") or {}).items()} or None
     data["objective_weights"] = dict(OBJECTIVE)
@@ -1203,8 +1204,9 @@ def rollback_worse(policy, results, now, strategy):
     changed = False
     for result in results:
         title = str(result.get("title") or "")
-        source = title[1:3]
-        if (source in ("자동", "승인") and title.startswith(f"[{source}]") and result.get("verdict") == "worse"
+        source = title[1:title.find("]")] if title.startswith("[") else ""
+        # "재판" is a switchback re-judgement (schedule_rejudge): worse means the change it tested was better
+        if (source in ("자동", "승인", "재판") and result.get("verdict") == "worse"
                 and title not in policy.setdefault("rolled_back", [])):
             entry = next((h for h in reversed(policy["history"]) if h["source"] == source and h["title"] in title), None)
             restore = {}
@@ -1219,6 +1221,33 @@ def rollback_worse(policy, results, now, strategy):
                 policy.setdefault("auto_at", {})[",".join(sorted(restore))] = int(now)
                 changed = True
     return changed
+
+
+def schedule_rejudge(policy, results, now, strategy):
+    """A change judged on a window shorter than MIN_WINDOW because another change came just before it can never be
+    judged (12/2: the approved 0.70 price had 0.6 h, forever). Switch back to the earlier values for MIN_WINDOW: the
+    re-judgement compares that window with the one before it under the change. Worse -> rollback_worse restores the
+    change; better or flat -> the earlier values stay. Once per change, only while it is still in force."""
+    for result in results:
+        title = str(result.get("title") or "")
+        source = title[1:title.find("]")] if title.startswith("[") else ""
+        if (source not in ("자동", "승인") or result.get("verdict") != "pending"
+                or result.get("window_h", 0) * 3600 >= MIN_WINDOW or now - result["changed_at"] < MIN_WINDOW
+                or title in policy.setdefault("rejudged", [])):
+            continue
+        entry = next((h for h in reversed(policy["history"]) if h["source"] == source and h["title"] in title), None)
+        if not entry or any(policy["values"].get(k) != v for k, v in entry["values"].items()):
+            continue
+        earlier = {}
+        for name in entry["values"]:
+            value = next((h["values"][name] for h in reversed(policy["history"])
+                          if h["at"] < entry["at"] and name in h.get("values", {})), DEFAULT_POLICY.get(name))
+            if value is not None:
+                earlier[name] = value
+        if earlier and apply_policy(policy, earlier, f"재판정: {title[5:50]}을 2시간 이전 값과 비교", now, strategy, "재판"):
+            policy["rejudged"].append(title)
+            return True
+    return False
 
 
 def close_loop(state, data, now):
@@ -1239,6 +1268,7 @@ def close_loop(state, data, now):
     # 4c. the meta-harness acts on its verdicts
     results = experiments(strategy, data.get("_own_settles") or [], now, data.get("_own_supplies") or [])
     changed |= rollback_worse(policy, results, now, strategy)
+    changed |= schedule_rejudge(policy, results, now, strategy)
     # 4b. the bounded autopilot for safe proposals, one change at a time: nothing new while the last change
     # (of any source) is younger than the window the meta-harness needs to judge it.
     last_change = max([x.get("changed_at") or 0 for x in strategy.get("actions") or []], default=0)
@@ -1470,6 +1500,32 @@ def nudge_stale_card(state, data, now):
     except Exception:
         pass                                        # the agent may be busy; the next cycle tries again after the gap
     state["card_nudged"] = now
+
+
+LEXICON_GAP = 3600
+
+
+def refresh_lexicon(state, now):
+    """Rebuild shop/lexicon.json from the newest customer posts every hour, then ask the agent to let the model desk
+    propose synonyms for the customer words the catalog lacks (wholesale_ops op=lexicon_refresh)."""
+    if now - state.get("lexicon_at", 0) < LEXICON_GAP:
+        return
+    state["lexicon_at"] = now
+    try:
+        import build_lexicon
+        build_lexicon.build(ROOT)
+    except Exception as error:                     # the old lexicon stays in use
+        print(f"[dashboard] lexicon rebuild delayed: {type(error).__name__}: {error}", flush=True)
+        return
+    body = json.dumps({"user": "operator", "text": "운영자 요청: 상품 사전 정리. wholesale_ops op=lexicon_refresh를 한 번 "
+                                                   "실행하고 kept 수만 짧게 보고하세요. 다른 작업은 하지 마세요."},
+                      ensure_ascii=False).encode("utf-8")
+    try:
+        req = urllib.request.Request(APP + "/api/chat", data=body, method="POST",
+                                     headers={"content-type": "application/json; charset=utf-8"})
+        urllib.request.urlopen(req, timeout=5).read()
+    except Exception:
+        pass
 
 
 TOOL_GAP_MIN = 3                 # customer messages in 6 h that the sale tool handed to the model

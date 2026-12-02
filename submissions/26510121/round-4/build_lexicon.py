@@ -64,7 +64,14 @@ def build(root=Path(".")):
         for word in variants:
             if word in blob:
                 terms.setdefault(word, {"uses": uses.get(word, 0), "skus": sum(1 for name in names if word in name)})
-    body = {"catalog": len(names), "documents": documents, "min_uses": MIN_USES,
+    try:
+        previous = json.loads(HERE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        previous = {}
+    learned = previous.get("learned") or {}
+    unmatched = {word: n for word, n in unmatched.items() if word not in learned}
+    body = {"catalog": len(names), "documents": documents, "min_uses": MIN_USES, "learned": learned,
+            "learned_checked_at": previous.get("learned_checked_at"),
             "terms": sorted(terms, key=lambda w: -terms[w]["uses"]), "counts": terms,
             "unmatched_customer_words": dict(list(unmatched.items())[:80])}
     HERE.write_text(json.dumps(body, ensure_ascii=False, indent=1), encoding="utf-8")
