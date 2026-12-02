@@ -61,7 +61,7 @@
 | 추적 안 됐고 무시도 안 된 파일 × 비밀값 | 0 |
 | `git check-ignore` | `*.key`, `.kit/`, `app/{ledger,shelf,buy,board,status,menu}.json`, `app/dashboard.html`, `meshkit.json`, `.env` 모두 무시됨. `.kit/guest.key.off-20261202`도 무시됨 |
 | 미니앱, 코드 없음 | 아이콘·manifest만 열림(설계대로) |
-| 미니앱, 손님 코드 | 12/02 11:07부터 401(파일 이름 바꿈). 패치 적용 뒤에는 재고 화면과 cost·floor를 뺀 shelf만 열림 |
+| 미니앱, 손님 코드 | 12/02 11:07부터 401(파일 이름 바꿈). 11:10에 r4.jghn.dev로 `/shelf.json`·`/api/state`가 401인 것을 실제로 확인했다. 패치 적용 뒤에는 재고 화면과 cost·floor를 뺀 shelf만 열림 |
 | 미니앱, 주인 코드 | 전부 열림(설계대로) |
 | A2A 엔드포인트 | 카드와 JSON-RPC뿐이고 파일 경로 없음. 답 필터는 패치 적용 뒤 |
 | GitHub 원격 | `round-4` 브랜치 없음. 11/30 SHA는 **아직 공개 조회됨** |
@@ -69,4 +69,4 @@
 
 ## 5. 작업 중 본 것(이 일과 별개)
 
-- 12/02 11:04~11:06 키트가 `cloudflared did not print a trycloudflare URL within 60 s`로 재시작 루프에 있었다(로그에 같은 오류 50번). 손님 코드를 추가하려고 재시작한 직후부터다. 이 시각 `r4.jghn.dev`는 502를 냈다. run_r4.sh가 30초마다 다시 띄우므로 스스로 돌아올 수 있지만, 계속되면 퀵 터널(`--tunnel`) 쪽을 확인해야 한다.
+- 12/02 11:04~11:06 키트가 `cloudflared did not print a trycloudflare URL within 60 s`로 재시작 루프에 있었다(로그에 같은 오류 50번). 손님 코드를 추가하려고 재시작한 직후부터다. 이 시각 `r4.jghn.dev`는 502를 냈다. run_r4.sh가 30초마다 다시 띄우므로 스스로 돌아올 수 있지만, 실제로 11:09에 스스로 다시 떴다.
