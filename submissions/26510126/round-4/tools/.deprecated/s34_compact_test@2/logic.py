@@ -1,3 +1,0 @@
-from pathlib import Path
-def run(args,kit):
- s=Path('test_handler_choice_test.py').read_text(); s=s.replace(" if i==62: valid=valid and '배추김치' in u.get('name','') and '총각김치' not in u.get('name','') and '2kg' in u.get('name','')\n",'').replace(" if i==99: valid=valid and '907g' in u.get('name','') and '1통' in u.get('name','')\n",'').replace(" if i==114: valid=valid and '찌개용' in u.get('name','') and '돼지고기' in u.get('name','') and '1kg' in u.get('name','') and '튀김소보로' in out.get('reply','')\n"," if i==114: valid=valid and '튀김소보로' in out.get('reply','')\n"); Path('test_handler_choice_test.py').write_text(s); return {'length':len(s)}

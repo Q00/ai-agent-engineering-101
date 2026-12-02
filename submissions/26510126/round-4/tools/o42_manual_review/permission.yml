@@ -1,9 +1,0 @@
-name: o42_manual_review
-description: 동결 고객 행별 수기 라벨 기록과 누락 조회. index, decision, skus, reason.
-permission:
-  write: [test_o42_manual.json, test_o42_manual_fixture.json]
-  timeout: 10
-logic: logic.py
-test: test.py
-version: 3
-replaces: o42_manual_review@2

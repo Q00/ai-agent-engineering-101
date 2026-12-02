@@ -1,9 +1,0 @@
-name: o18_candidate
-description: 격리 재고에서 명시 SKU 또는 고유 상품명 토큰의 결제 후보를 시험한다. 실서명과 실예약은 하지 않는다.
-permission:
-  write: [test_o18_candidate_locks.json]
-  timeout: 20
-logic: logic.py
-test: test.py
-version: 18
-replaces: o18_candidate@17

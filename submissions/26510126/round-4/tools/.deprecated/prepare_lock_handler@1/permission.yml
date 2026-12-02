@@ -1,8 +1,0 @@
-name: prepare_lock_handler
-description: 현행 핸들러에 3시간 만료 잠금의 원장·지갑 안전 검증을 추가한 격리 후보를 생성한다.
-permission:
-  write: [test_handler_choice_logic.py, test_handler_choice_test.py]
-  timeout: 20
-logic: logic.py
-test: test.py
-version: 1

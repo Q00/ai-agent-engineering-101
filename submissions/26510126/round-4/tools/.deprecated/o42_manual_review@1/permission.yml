@@ -1,8 +1,0 @@
-name: o42_manual_review
-description: O-42 개별 행의 수기 판단과 조건·근거를 독립 시험 파일에 기록하거나 조회한다. index, decision(buy/no-checkout), skus, reason을 받는다.
-permission:
-  write: [test_o42_manual.json, test_o42_manual_fixture.json]
-  timeout: 10
-logic: logic.py
-test: test.py
-version: 1

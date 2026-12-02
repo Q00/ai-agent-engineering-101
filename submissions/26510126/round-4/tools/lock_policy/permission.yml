@@ -1,9 +1,0 @@
-name: lock_policy
-description: 3시간 경과 예약을 공개 원장 전체 및 지갑 관측과 대조하여 안전한 경우만 경합 보호 아래 해제한다. 관측 불충분이나 상승은 보류한다.
-permission:
-  network: [market.ourolabs.ai]
-  write: [checkout_locks.json, test_policy_locks.json, test_policy_wallet.jsonl]
-  timeout: 180
-logic: logic.py
-test: test.py
-version: 1

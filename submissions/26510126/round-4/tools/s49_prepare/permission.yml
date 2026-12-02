@@ -1,9 +1,0 @@
-name: s49_prepare
-description: 기존 격리 후보 데이터에서 범주 선택 위임 가드를 좁게 수정한다.
-permission:
-  write: [test_handler_choice_logic.py, test_s49_sample.txt]
-  timeout: 20
-logic: logic.py
-test: test.py
-version: 2
-replaces: s49_prepare@1

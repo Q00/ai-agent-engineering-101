@@ -1,9 +1,0 @@
-name: o18_candidate
-description: 격리 재고에서 요청과 조건을 검사하여 결제 후보만 시험한다. 실제 서명과 예약은 하지 않는다.
-permission:
-  write: [test_o18_candidate_locks.json]
-  timeout: 20
-logic: logic.py
-test: test.py
-version: 21
-replaces: o18_candidate@20

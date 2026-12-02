@@ -1,3 +1,0 @@
-from pathlib import Path
-def run(args,kit):
- p=Path('test_handler_choice_logic.py');s=p.read_text();old="u.get('name') and u['name'] in t and info(u)";new="u.get('name') and (u['name'] in t or (all(x in t and x in u['name'] for x in ('찌개용','돼지고기','1kg')) and all(x in t and x in u['name'] for x in ('국내산','냉장')))) and info(u)";assert old in s;s=s.replace(old,new);compile(s,str(p),'exec');p.write_text(s);return {'length':len(s)}

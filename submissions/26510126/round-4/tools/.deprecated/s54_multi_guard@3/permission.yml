@@ -1,9 +1,0 @@
-name: s54_multi_guard
-description: 격리 후보의 제외 품목을 명시 상품 매칭에서 배제한다.
-permission:
-  write: [test_handler_choice_logic.py, test_s54_multi_guard.py]
-  timeout: 20
-logic: logic.py
-test: test.py
-version: 3
-replaces: s54_multi_guard@2

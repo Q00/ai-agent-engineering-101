@@ -1,8 +1,0 @@
-name: release_apple_hold
-description: 3시간 이상 무정산된 사과 단위의 낡은 cutover 보류만 제거하고 결과를 확인한다.
-permission:
-  write: [archive/gen1-20261128/cutover.json, test_cutover.json]
-  timeout: 30
-logic: logic.py
-test: test.py
-version: 1

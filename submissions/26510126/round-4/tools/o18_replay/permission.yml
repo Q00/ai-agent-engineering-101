@@ -1,9 +1,0 @@
-name: o18_replay
-description: 보존 v74 재현 결과를 기록하거나 저장 결과의 간결한 품목·결제 요약을 조회한다. args summary=true면 조회만 한다.
-permission:
-  write: [test_checkout_locks.json, test_o18_replay.json, test_inventory_debug.json]
-  timeout: 60
-logic: logic.py
-test: test.py
-version: 3
-replaces: o18_replay@2

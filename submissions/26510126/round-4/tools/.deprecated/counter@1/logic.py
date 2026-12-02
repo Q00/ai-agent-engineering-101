@@ -1,0 +1,16 @@
+import httpx,time,uuid,json,re
+def run(args,kit):
+ text=str(args.get('text') or '')
+ if any(x in text for x in ['환불','고장','불량','refund','broken','complaint']): return {'defer':True}
+ r=httpx.get(kit.market+'/api/inventory',headers={'authorization':'Bearer '+kit.token('shop')},timeout=20); r.raise_for_status(); units=r.json().get('units',[]); now=time.time(); units=[u for u in units if not u.get('expires_at') or u['expires_at']>now+300]
+ d=args.get('data') or {}; d=d if isinstance(d,dict) else {}; possible=d.get('acceptable') or d.get('skus') or []; possible=possible if isinstance(possible,list) else []; sku=d.get('sku') or d.get('item'); textall=text+' '+json.dumps(d,ensure_ascii=False)
+ matches=[u for u in units if u['sku'] in possible or u['sku']==sku or u['sku'] in textall]
+ if not matches:
+  matches=[u for u in units if len(u.get('name',''))>=4 and u['name'] in textall]
+ if not matches:
+  items=[{'sku':u['sku'],'name':u['name'],'grade':u['grade'],'expires_at':u.get('expires_at'),'price':u['list_price']} for u in units[:40]]
+  return {'reply':'어서 오세요. 찾으시는 상품의 SKU나 상품명을 알려주세요. 아래는 현재 재고 일부입니다. 상태는 별도 실물 확인하지 않았습니다.','data':{'items':items},'state':'input_required'}
+ u=sorted(matches,key=lambda x:x.get('expires_at') or 99999999999)[0]; price=int(u['list_price']); task=str(uuid.uuid4()); payload={'id':str(uuid.uuid4()),'shop':kit.name,'shop_url':kit.shop_url,'item':u['sku'],'price':price,'task':task,'currency':'credits','iat':int(now),'unit':u['unit'],'cert':u['cert'],'claim':u['grade'],'warranty_hours':0}
+ try: jwt=kit.sign_jwt(payload,'shop')
+ except Exception: return {'reply':'죄송해요. 해당 재고가 예약 중이거나 방금 변경됐습니다. 다시 문의해 주세요.','state':'input_required'}
+ return {'reply':f"{u['name']} {price}원입니다. 현재 재고 등급은 {u['grade']}이며 실물 상태는 별도 확인하지 않았어요. 보증기간은 없습니다. 유통기한: {u.get('expires_at') or '해당 없음'} (유닉스 시각). 결제서는 1시간 보관됩니다.",'data':{'checkout_jwt':jwt,'sku':u['sku'],'price':price,'grade':u['grade'],'expires_at':u.get('expires_at')},'state':'completed'}

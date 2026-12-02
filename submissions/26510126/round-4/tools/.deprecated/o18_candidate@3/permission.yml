@@ -1,9 +1,0 @@
-name: o18_candidate
-description: O-18 후보를 테스트 전용 재고와 잠금 및 모의 서명으로만 시험한다.
-permission:
-  write: [test_o18_candidate_locks.json]
-  timeout: 20
-logic: logic.py
-test: test.py
-version: 3
-replaces: o18_candidate@2

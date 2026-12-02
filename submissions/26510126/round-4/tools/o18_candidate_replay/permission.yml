@@ -1,8 +1,0 @@
-name: o18_candidate_replay
-description: O-18 후보와 보존 v74를 고객 원문에서 모의 실행해 각 결제서 후보를 기록한다. 정오 평가는 하지 않는다.
-permission:
-  write: [test_o18_candidate_replay.json, test_o18_candidate_locks.json]
-  timeout: 60
-logic: logic.py
-test: test.py
-version: 1

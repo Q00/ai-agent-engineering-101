@@ -1,9 +1,0 @@
-name: card_price_warning
-description: 카드에서 검증 후 더 이상 사실이 아닌 할인 불일치 경고를 제거한다.
-permission:
-  write: [card.json, test_card_warning.json]
-  timeout: 10
-logic: logic.py
-test: test.py
-version: 2
-replaces: card_price_warning@1

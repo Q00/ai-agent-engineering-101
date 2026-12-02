@@ -1,9 +1,0 @@
-name: o18_candidate
-description: 격리 재고에서 명시 상품과 조건을 확인해 서명 없는 결제 후보를 시험한다.
-permission:
-  write: [test_o18_candidate_locks.json]
-  timeout: 20
-logic: logic.py
-test: test.py
-version: 24
-replaces: o18_candidate@23

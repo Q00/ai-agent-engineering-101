@@ -1,9 +1,0 @@
-name: prepare_markdown
-description: 현행 핸들러의 저장된 임박 할인 적용 구간을 12시간으로 늘리는 격리 재현 파일을 준비한다. 인자 없음.
-permission:
-  write: [test_handler_choice_logic.py, test_handler_choice_test.py]
-  timeout: 20
-logic: logic.py
-test: test.py
-version: 6
-replaces: prepare_markdown@5

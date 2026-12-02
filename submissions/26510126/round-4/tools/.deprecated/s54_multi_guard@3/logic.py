@@ -1,4 +1,0 @@
-from pathlib import Path
-import ast
-def run(args,kit):
- p=Path('test_handler_choice_logic.py');s=p.read_text();a=s.index('   def named(u):');b=s.index('   if len({u.get(\'sku\') for u in matches})',a);block=s[a:b];block=block.replace("u.get('sku') in t", "u.get('sku') in clean").replace("re.search(r'생계란|계란|달걀',t)","re.search(r'생계란|계란|달걀',clean)").replace('name in t','name in clean').replace('w in t for w in words','w in clean for w in words').replace(" in t for i in range(len(words))", " in clean for i in range(len(words))");block=block.replace('not re.search(r"말고|제외|빼고|아닌",t) and (named(u) or u in generic_match and len({v.get(\'sku\') for v in generic_match})==1)', 'named(u)');s=s[:a]+block+s[b:];ast.parse(s);Path('test_s54_multi_guard.py' if kit.testing else str(p)).write_text(s);return {'ok':True}

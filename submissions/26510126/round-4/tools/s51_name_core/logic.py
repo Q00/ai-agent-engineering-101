@@ -1,3 +1,0 @@
-from pathlib import Path
-def run(args,kit):
- p=Path('test_s51_name_copy.py' if kit.testing else 'test_handler_choice_logic.py');s=p.read_text();old="return bool(name and (name in t or len(words)>=2 and all(w in t for w in words)))";new="return bool(name and (name in t or len(words)>=2 and all(w in t for w in words) or any(len(' '.join(words[i:j]))>=12 and ' '.join(words[i:j]) in t for i in range(len(words)) for j in range(i+3,len(words)+1))))";assert old in s;s=s.replace(old,new);p.write_text(s);return {'length':len(s)}

@@ -1,0 +1,8 @@
+name: market_read
+description: Read market documentation, entity cards, or other market URLs. Args: urls list.
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

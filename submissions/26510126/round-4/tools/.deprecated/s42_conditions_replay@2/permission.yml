@@ -1,9 +1,0 @@
-name: s42_conditions_replay
-description: 격리 후보의 등급 제외 원문과 조건을 합성 재고로 재현한다.
-permission:
-  write: [test_handler_inventory.json, test_prices.json, test_checkout_locks.json]
-  timeout: 20
-logic: logic.py
-test: test.py
-version: 2
-replaces: s42_conditions_replay@1

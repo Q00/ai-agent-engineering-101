@@ -1,8 +1,0 @@
-name: o18_candidate
-description: O-18 서명 후보를 테스트 전용 재고·잠금에서 실행한다. 실서비스 서명 및 실예약은 하지 않는다.
-permission:
-  write: [test_o18_candidate_locks.json]
-  timeout: 20
-logic: logic.py
-test: test.py
-version: 1

@@ -1,8 +1,0 @@
-name: s53_label
-description: 119행 원문을 검증하고 격리 재현 시험에 계란 품목을 수기 라벨한다.
-permission:
-  write: [test_o18_labels.json, test_o35_expect.json, test_s53_labels.json, test_s53_expect.json]
-  timeout: 10
-logic: logic.py
-test: test.py
-version: 1

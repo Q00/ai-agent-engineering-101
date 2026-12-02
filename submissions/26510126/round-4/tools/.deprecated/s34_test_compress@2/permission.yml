@@ -1,9 +1,0 @@
-name: s34_test_compress
-description: 격리 시험의 중복 구문을 동등하게 줄이고 변경 전후 길이를 보고한다.
-permission:
-  write: [test_handler_choice_test.py, test_compress_fixture.py]
-  timeout: 30
-logic: logic.py
-test: test.py
-version: 2
-replaces: s34_test_compress@1

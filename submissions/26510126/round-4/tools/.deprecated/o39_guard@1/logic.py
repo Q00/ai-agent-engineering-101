@@ -1,4 +1,0 @@
-from pathlib import Path
-import ast
-def run(args,kit):
- p=Path('test_handler_choice_logic.py');s=p.read_text();a='generic_match=[]';b="generic_match=[]\n  uncertain_order=bool(re.search(r'\\d[\\d,]*\\s*(?:천\\s*)?(?:원|크레딧)\\s*안팎|다른\\s*(?:낱개|간식)|포장\\s*(?:수량|상태)|보관.{0,6}상태|괜찮으면',t))";assert a in s;s=s.replace(a,b,1);s=s.replace('named(u) or u in generic_match','named(u) or (not uncertain_order and u in generic_match)',1);s=s.replace('if not unsafe and re.search(r"결제서",t) and re.search(r"보내|발급|부탁",t)', 'if not unsafe and not uncertain_order and re.search(r"결제서",t) and re.search(r"보내|발급|부탁",t)',1);ast.parse(s);p.write_text(s);return {'length':len(s)}

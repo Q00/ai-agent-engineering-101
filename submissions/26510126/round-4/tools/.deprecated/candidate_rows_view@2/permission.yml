@@ -1,8 +1,0 @@
-name: candidate_rows_view
-description: 격리 재현에서 결제서가 나온 행을 조회한다. source=compare면 최신 비교 결과, 기본값은 O-18 결과다. offset, limit 지정 가능.
-permission:
-  timeout: 10
-logic: logic.py
-test: test.py
-version: 2
-replaces: candidate_rows_view@1

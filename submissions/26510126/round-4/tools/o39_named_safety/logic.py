@@ -1,4 +1,0 @@
-from pathlib import Path
-import re
-def run(args,kit):
- p=Path('test_handler_choice_logic.py'); s=p.read_text(); old="matches=[u for u in units if (named(u) or (not uncertain_order and u in generic_match))"; new="matches=[u for u in units if ((named(u) and all(w in u.get('name','') for w in re.findall(r'냉장|냉동|찌개용|구이용|볶음용|국거리|국내산|무항생제',t)) and (not re.findall(r'\\d+(?:\\.\\d+)?\\s*(?:kg|g|구)',t,re.I) or all(re.sub(r'\\s+','',w).lower() in re.sub(r'\\s+','',u.get('name','')).lower() for w in re.findall(r'\\d+(?:\\.\\d+)?\\s*(?:kg|g|구)',t,re.I)))) or (not uncertain_order and u in generic_match))"; assert old in s; s=s.replace(old,new,1); compile(s,str(p),'exec'); p.write_text(s); return {'ok':True,'length':len(s)}
