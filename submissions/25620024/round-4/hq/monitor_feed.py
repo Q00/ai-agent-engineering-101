@@ -10,7 +10,7 @@ Run buttons: the page sends a chat line through miniapp.chat. "[진단 실행]" 
 here (at most once in 30 minutes; the owner's Codex plan pays for it). "[운영 실행]" needs nothing here: the
 chat line itself wakes the branch manager. hq/monitor_state.json remembers the last handled button.
 """
-import argparse, json, subprocess, sys, time, urllib.request
+import argparse, json, re, subprocess, sys, time, urllib.request
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -152,18 +152,30 @@ def buttons(root, app, now, dry):
                 continue
             st["diag_at"], st["diag_note"] = now, "본사 진단 시작"
             if not dry:
-                subprocess.Popen([sys.executable, str(root / "hq/consult.py"), "--dir", str(root), "--reason", "사장님 버튼 by=owner", "--owner"],
-                                 stdout=open(root / "hq/consult_button.log", "a"), stderr=subprocess.STDOUT,
-                                 start_new_session=True)
+                # 12-03: this feed runs as market, which cannot run codex under /root; root's 5-minute hq/consult_runner.py takes the request
+                (root / "hq/consult_request.json").write_text(json.dumps({"by": "owner", "at": int(now)}), encoding="utf-8")
     if not dry:
         (root / "hq/monitor_state.json").write_text(json.dumps(st, ensure_ascii=False), encoding="utf-8")
     return st
 
 
-CONSULT_SAYS = [("12 diagnoses", "진단 건너뜀: 본사 진단 한도(24시간 12회·6시간 2회)에 걸림"),
+CONSULT_SAYS = [("Permission denied", "진단 실패: 본사 진단 프로그램을 실행할 권한이 없음(운영 확인 필요)"),
+                ("12 diagnoses", "진단 건너뜀: 본사 진단 한도(24시간 12회·6시간 2회)에 걸림"),
                 ("no sale on the whole market", "진단 건너뜀: 최근 1시간 시장 전체 판매 없음"),
                 ("kept, not sent", "진단 끝: 결과 보관(지점장에게는 안 보냄)"),
                 ("[consult] sent", "진단 끝: 지점장에게 보냄"), ("branch manager:", "진단 끝: 지점장에게 보냄")]
+
+
+OVER_CAP = "상한(12) 초과"   # consult.py --owner: the owner's press past 12 a day runs anyway and logs this warning first
+
+
+def line_note(line):
+    for key, note in CONSULT_SAYS:
+        if key in line:
+            return note
+    if re.match(r"\w+(Error|Exception)\b", line):   # the last line of a traceback
+        return "진단 실패: 오류로 멈춤(운영 확인 필요)"
+    return None
 
 
 def diag_result(root, st):
@@ -172,13 +184,20 @@ def diag_result(root, st):
     try:
         if log.stat().st_mtime < int(st.get("diag_at") or 0):   # nothing written since this press yet
             return st.get("diag_note")
-        lines = log.read_text(encoding="utf-8").strip().splitlines()
+        lines = log.read_text(encoding="utf-8").strip().splitlines()[-20:]
     except OSError:
         return st.get("diag_note")
-    for line in reversed(lines[-20:]):
-        for key, note in CONSULT_SAYS:
-            if key in line:
-                return note
+    for i in range(len(lines) - 1, -1, -1):
+        note = line_note(lines[i])
+        if note:   # this run's over-cap warning sits between the previous run's result and this one
+            j = i - 1
+            while j >= 0 and not line_note(lines[j]):
+                if OVER_CAP in lines[j]:
+                    return note + " · 오늘 12회 상한을 넘긴 사장님 실행"
+                j -= 1
+            return note
+        if OVER_CAP in lines[i]:
+            return "진단 실행 중 · 오늘 12회 상한을 넘긴 사장님 실행"
     return st.get("diag_note")
 
 
@@ -249,6 +268,15 @@ def selftest():
         assert buy_hold(r) is None
         (r / "hq/buy_hold.json").write_text('{"ts": 1, "why": "매입 대사 불일치: x", "detail": {}}', encoding="utf-8")
         assert buy_hold(r) == {"why": "매입 대사 불일치: x", "ts": 1}
+        log = r / "hq/consult_button.log"
+        log.write_text("[consult] sent\n[consult] 사장님 버튼: 오늘 13번째, 상한(12) 초과\n")
+        assert diag_result(r, st) == "진단 실행 중 · 오늘 12회 상한을 넘긴 사장님 실행"
+        log.write_text(log.read_text() + "[consult] sent\n")
+        assert diag_result(r, st) == "진단 끝: 지점장에게 보냄 · 오늘 12회 상한을 넘긴 사장님 실행"
+        log.write_text(log.read_text() + "Traceback (most recent call last):\n  File x\nPermissionError: [Errno 13] Permission denied: 'codex'\n")
+        assert diag_result(r, st).startswith("진단 실패: 본사 진단 프로그램을 실행할 권한")   # the earlier warning was the previous run's
+        log.write_text("Traceback (most recent call last):\nValueError: x\n")
+        assert diag_result(r, st) == "진단 실패: 오류로 멈춤(운영 확인 필요)"
         st["diag_at"] = time.time() + 60   # a newer press the log has not answered yet
         assert diag_result(r, st) == "본사 진단 시작"
     print("selftest ok")
