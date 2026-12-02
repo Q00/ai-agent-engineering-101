@@ -271,9 +271,37 @@ def build(cfg, now=None):
     # discount is on (params.member.loyal_discount); its slot is "member_text" in the rotation. No prices: nothing to lock.
     fm = P.get("forum_member") or {}
     member_text = str(fm.get("text") or "")[:LIMIT] if fm.get("approved") and float((P.get("member") or {}).get("loyal_discount") or 0) > 0 else ""
+    # 12-02 12:10 (owner "응 포럼 글 올리고"): the arrival sign for customers who were promised an item. Exact approved text,
+    # the names filled with promised SKUs that have a fresh A/B unit on the shelf and a customer still waiting
+    # (state/promises.json). It says "3% more off for those who waited", so it goes out only once the handler really
+    # gives that (an offer with prm in state/offers.jsonl in the last 6 h, agent task #457): a sign must not promise
+    # what the shop does not do yet.
+    arrive_text = ""
+    fa = P.get("forum_arrive") or {}
+    try:
+        if fa.get("approved"):
+            pj = S.read_json(cfg["dir"] / "state" / "promises.json", {}) or {}
+            ps = (pj.get("skus") or {}) if now - float(pj.get("built_at") or 0) < 1800 else {}
+            fresh_ = Counter(u.get("sku") for u in inv if str(u.get("grade") or "")[:1] in ("A", "B"))
+            live = False
+            for line in (cfg["dir"] / "state" / "offers.jsonl").read_text(encoding="utf-8", errors="replace").splitlines()[-3000:]:
+                if '"prm"' in line:
+                    try:
+                        o_ = json.loads(line)
+                    except ValueError:
+                        continue
+                    if o_.get("prm") and (o_.get("t") or 0) > now - 6 * 3600:
+                        live = True
+                        break
+            got = sorted((s_ for s_ in ps if fresh_[s_] > 0), key=lambda s_: -int(ps[s_].get("n") or 0))[:int(fa.get("max_items", 4))]
+            if live and got:
+                short_ = (P.get("forum_leaders") or {}).get("short") or {}
+                arrive_text = str(fa.get("text") or "").replace("{items}", "·".join(short_.get(s_) or short_name(names.get(s_) or ps[s_].get("name") or "") for s_ in got))[:LIMIT]
+    except Exception as e:  # noqa: BLE001
+        print("forum arrive", e, flush=True)
     out = {"built_at": int(now), "in_town": len(town), "due_in_town": sum(1 for n in town if due.get(n)),
            "text": text, "ab_text": abtext, "ab_mix": mix, "core_draft": core_draft, "core_text": core_text,
-           "member_text": member_text,
+           "member_text": member_text, "arrive_text": arrive_text,
            # retired keys stay empty so the sign tool's rotation skips them
            "clear_text": "", "leader_text": "", "combo_text": "", "new_text": "", "dispose_text": "", "fresh_draft": "",
            # sku -> A/B price each text prints; the sign tool saves the posted map and the handler holds quotes at or
