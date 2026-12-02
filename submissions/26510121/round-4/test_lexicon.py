@@ -23,6 +23,15 @@ class LexiconTests(unittest.TestCase):
         self.assertEqual(lexicon.terms_in("총각김치랑 두부", extra=("김치", "총각김치", "두부")), ["총각김치", "두부"])
         self.assertEqual(lexicon.terms_in("달걀이랑 상추"), ["계란", "쌈채소"])
 
+    def test_a_category_word_never_picks_a_product_through_its_brand(self):
+        # 12/2 22:04: "자반고등어나 집 반찬으로 먹을 생선" got a [반찬천국] 취나물 checkout
+        units = [{"sku": "G159be1f8", "name": "[반찬천국] 취나물"}]
+        text = "노르웨이산 자반고등어나 집 반찬으로 먹을 생선 실제 재고 있나요?"
+        self.assertEqual(stocked_matches(text, units), [])
+        self.assertIsNone(loose_stock_sku(text, units))
+        self.assertIn("자반고등어", lexicon.terms_in(text))
+        self.assertEqual(stocked_matches("반찬천국 취나물 있나요", units), ["G159be1f8"])   # the brand itself still works
+
     def test_the_built_lexicon_holds_customer_vocabulary(self):
         for word in ("취나물", "계란", "새청무", "둥굴레차", "두부", "총각김치"):
             self.assertIn(word, lexicon.TERMS)

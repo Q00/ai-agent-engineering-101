@@ -807,9 +807,18 @@ def _local_stock_a2a(request, sign):
             listing = category_listing(packet, text, units, request["now"])
             if listing:
                 return listing
-            named = [alias for alias in PRODUCT_ALIASES if alias in text]
-            if named and not any(word in text for word in EXCLUSION):
-                return {"reply": "말씀하신 상품은 지금 재고가 없습니다. 다음 도매 창에서 들여놓겠습니다. "
+            named = [alias for alias in lexicon.terms_in(text, extra=PRODUCT_ALIASES) if alias in lexicon.PROMISABLE
+                     or alias in PRODUCT_ALIASES]
+            structured = isinstance(data, dict) and isinstance(data.get("sku"), str)   # keeps its own budget path
+            if named and not structured and not any(word in text for word in EXCLUSION):
+                # the promise is recorded, not only said: restock buys it and the customer hears first (12/2)
+                for word in named[:3]:
+                    target = _catalog_sku_for(word)
+                    if target:
+                        live.remember_preorder(target, request["now"])
+                        remember_promise(customer, target, request["now"])
+                return {"reply": f"말씀하신 {'·'.join(named[:3])}{topic(named[:3][-1])} 지금 재고가 없습니다. 다음 도매 창에서 들여놓고, "
+                                 "다시 찾아 주시면 먼저 안내드리겠습니다. "
                                  + stock_summary(packet, units, request["now"]), "state": "input_required"}
     if sku is None:
         if isinstance(units, list) and isinstance(data, dict) and not any(
@@ -949,6 +958,12 @@ def _catalog_sku_for(word):
     return max(named, key=lambda sku: (demand.get(sku) or {}).get("sales_24h") or 0, default=None)
 
 
+def topic(word):
+    """은 after a final consonant, 는 otherwise."""
+    last = word[-1] if word else ""
+    return "은" if "가" <= last <= "힣" and (ord(last) - 0xAC00) % 28 else "는"
+
+
 DISHES = ("비빔밥",)            # a meal the customer is cooking, not a product to stock
 
 
@@ -969,9 +984,7 @@ def companion_note(packet, text, units, chosen, now, customer, said=""):
     if lines:
         parts.append("함께 찾으신 상품 중 지금 있는 것: " + "; ".join(lines) + ". 상품명을 말씀하시면 결제서를 드립니다.")
     if missing:
-        last = missing[:3][-1][-1]
-        topic = "은" if "가" <= last <= "힣" and (ord(last) - 0xAC00) % 28 else "는"
-        parts.append(f"{'·'.join(missing[:3])}{topic} 지금 없어 다음 도매 입고 때 들여놓겠습니다. 다시 찾아 주시면 먼저 안내드립니다.")
+        parts.append(f"{'·'.join(missing[:3])}{topic(missing[:3][-1])} 지금 없어 다음 도매 입고 때 들여놓겠습니다. 다시 찾아 주시면 먼저 안내드립니다.")
         for word in missing[:3]:
             sku = _catalog_sku_for(word)
             if sku:
