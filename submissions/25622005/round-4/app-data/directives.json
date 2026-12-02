@@ -3,12 +3,11 @@
   "loyalty_discount_pct": 3,
   "max_24h_qty": 120,
   "max_24h_budget": 2200000,
-  "focus": "기가커피 soonyshop (커피·차·제과 전문 + 인기 생필품 쌀·계란·우유·생수)",
+  "focus": "기가커피 soonyshop (커피·차·제과 전문 + 인기 생필품 쌀·계란·우유·생수·세제)",
   "queue": [
-    "app-data/market_apis.json을 참고해 모든 원장 조회를 /api/ledger?after=-300 등 고속 API로 전환하고, /api/supply-prices(서지 회피)·/api/chain(정확한 수수료)·/api/talks(경쟁사 트래픽)·/api/shop-reviews(리뷰)를 활용하라.",
-    "500가구 고객 메모리 도구(customer_memory, 40줄 이하)를 만들어 /api/ledger?after=-300·logs/talk.jsonl·/api/village·/api/talks를 합쳐 customer_profiles.json을 갱신하라.",
-    "고객 응대(customer_handler)를 정비해 1) 직전 턴 상품 문맥 유지, 2) /api/chain 기준 수수료 포함 최종가 안내, 3) cert 등급 일치 확인, 4) 재방문 단골 3% 할인 적용 및 Agent Card 명시를 완료하라.",
-    "타깃 판촉 도구(promo_target, 40줄 이하)를 만들어 마을 in_town 생각과 /api/forum?role=buyer 구매글을 실재고와 매칭해 맞춤 댓글·포럼 홍보를 수행하라."
+    "C등급 재고 40개 보관료(0.5%/h) 누수를 막기 위해 price_book에서 C등급을 원가 이하(최소 450원 이상) 파격 떨이가로 낮추고, 포럼에 C등급 특가 안내를 포함해 빠르게 청산하라.",
+    "현재 A·B 재고가 16개뿐이고 주력 커피가 품절이다. 다음 공급창에서 최근 시장 인기 상위 SKU(원두커피·둥굴레차·쌀·계란·우유·생수·세제) 중 재고 0인 A·B 품목을 적극 매입하라.",
+    "포럼 300초 쿨다운(429) 충돌을 피하기 위해 한 턴에는 가격표 게시(forum_post) 또는 구매글 댓글(promo_target 1건) 중 하나만 실행하라."
   ],
-  "updated": "2026-12-02T01:40:00+09:00"
+  "updated": "2026-12-02T22:09:00+09:00"
 }
