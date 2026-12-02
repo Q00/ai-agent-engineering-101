@@ -8,8 +8,18 @@ missed several while it slept or was writing a post (11-25: 14:03, 19:44 nearly;
 next opening on the public /api/restock, then sends one chat message through the mini app, the owner's door. One
 ring per window (hq/bell_state.json). It buys nothing itself: the manager runs the supply tool.
 """
-import argparse, json, time, urllib.request
+import argparse, json, os, sys, time, urllib.request
 from pathlib import Path
+
+LIVE = "/home/market/ai-agent-engineering-101/submissions/25620024/round-4"
+
+
+def is_live(d):
+    """23:4x (diagnosis): a dry run on a copy (/tmp/mp, 23:1x) started a bell for the copy. Only the shop's own folder rings."""
+    return os.path.realpath(str(d)) == os.path.realpath(LIVE)
+
+
+assert not is_live("/tmp/mp") and not is_live("/tmp/g4") and is_live(LIVE + "/")
 
 
 def main():
@@ -18,6 +28,8 @@ def main():
     ap.add_argument("--market", default="https://market.ourolabs.ai")
     ap.add_argument("--app", default="http://127.0.0.1:8800")
     a = ap.parse_args()
+    if not is_live(a.dir):
+        print(f"[supply_bell] {a.dir} is not the shop's folder: no bell, nothing bought"); sys.exit(3)
     root = Path(a.dir)
     plan = json.loads((root / "data" / "buy_plan.json").read_text(encoding="utf-8"))
     # One line a window, also when nothing is planned (diagnosis 11-27): windows = lines shows the judgment ran every time.

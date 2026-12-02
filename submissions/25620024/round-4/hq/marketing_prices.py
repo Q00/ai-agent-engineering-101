@@ -12,7 +12,7 @@ products); the review team studies people (review_team.py). From the public ledg
   <dir>/data/sellers.json       what other shops advertise on the forum (posts, promotions, prices by product family)
 It sets no price and buys nothing. The same run starts the other HQ jobs (app status, review team, supply bell).
 """
-import math, argparse, subprocess, sys
+import math, argparse, os, subprocess, sys
 import json
 import statistics
 import time
@@ -252,8 +252,9 @@ def main():
     try:                                                  # the mini app's top bar (app/status.json), same run, no model
         # 11-30: metrics (it feeds the boost guard and the alarms) and the wholesale bell run first; the slow ones after them
         _sub([sys.executable, str(Path(__file__).with_name("metrics.py")), "--dir", str(root)], timeout=120, capture_output=True)
-        subprocess.Popen([sys.executable, str(Path(__file__).with_name("supply_bell.py")), "--dir", str(root), "--market", a.market],
-                         start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if os.path.realpath(str(root)) == os.path.realpath("/home/market/ai-agent-engineering-101/submissions/25620024/round-4"):   # 23:4x: no bell for a copy (dry runs, tests)
+            subprocess.Popen([sys.executable, str(Path(__file__).with_name("supply_bell.py")), "--dir", str(root), "--market", a.market],
+                             start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         _sub([sys.executable, str(Path(__file__).with_name("app_status.py")), "--dir", str(root), "--market", a.market,
                         "--name", a.name], timeout=240, capture_output=True)   # 12-01: it passed 120 s; it runs after metrics and the bell
         # The other HQ teams share this 20-minute run (one scheduler, separate scripts and outputs):
@@ -554,7 +555,7 @@ def core_min(sold24):
     return max(1, -(-int(sold24) * 2 // 24))
 
 
-def core_lines(items, kept, have, mins, room, line_max=2):
+def core_lines(items, kept, have, mins, room, line_max=2, blocked=None):
     """13주차 1) (owner '6개 모두 수행'): the stockout rule, which replaces the 19:5x exception for eggs, 취나물 and kimchi. A core
     SKU under its minimum gets a line for what it lacks (at most line_max units), at the B cap, paid from 30,000 in six hours
     (room), ahead of everything but the A floor; a line already kept for it is raised, not doubled. Returns (kept, room, planned)."""
@@ -567,7 +568,9 @@ def core_lines(items, kept, have, mins, room, line_max=2):
         old = next((k for k in kept if k["sku"] == sku), None)
         if lack <= 0 or cb <= 0 or (old and int(old["qty"]) >= lack): continue
         n = min(lack, int(room // cb))
-        if n <= 0: continue
+        if n <= 0:
+            if blocked is not None and sku not in blocked: blocked.append(sku)   # 23:4x: stopped by the 30,000 in six hours
+            continue
         kept = [k for k in kept if k["sku"] != sku] + [dict(i, qty=n, want=n, caps={"A": cb, "B": cb}, max_unit_cost=cb, stockout_exception=True, rank=0.5)]
         room -= n * cb; planned += n * cb
     return kept, room, planned
@@ -582,7 +585,8 @@ _k, _r, _p = core_lines([core_line("tofu", "두부", 5200, {"B": {"cap": 2585}})
 assert [(k["sku"], k["qty"]) for k in _k] == [("tofu", 1)]                                      # tofu at 0, no judgment
 _k, _r, _p = core_lines(_it, [], {"egg": 0}, {"egg": 2}, 7000)
 assert [(k["sku"], k["qty"]) for k in _k] == [("egg", 1)] and _r == 1000                           # the 30,000 in six hours is the stop
-assert core_lines(_it, [], {"egg": 0}, {"egg": 2}, 5000)[0] == []
+_b = []
+assert core_lines(_it, [], {"egg": 0}, {"egg": 2}, 5000, blocked=_b)[0] == [] and _b == ["egg"]
 
 
 FLAG_SAFE = {"mixed_quote_sum": False, "freeze": True, "stockout_exception": False, "bulk_confirm_first": True}
@@ -1194,7 +1198,11 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
             # 23:1x: the shelf count is have (the public shelf less C units), so tofu without a judgment is counted too
             mins = {k: core_min(sold24.get(k, 0)) for k in picks.values()}
             extra = [core_line(k, names.get(k), ((catalog or {}).get(k) or {}).get("list_price"), cstate.get(k)) for k in mins if all(i["sku"] != k for i in items)]
-            kept, room, exc_planned = core_lines(items + [x for x in extra if x], kept, {k: int(have.get(k, 0)) for k in mins}, mins, room)
+            blocked = []
+            kept, room, exc_planned = core_lines(items + [x for x in extra if x], kept, {k: int(have.get(k, 0)) for k in mins}, mins, room, blocked=blocked)
+            if blocked:                                   # 23:4x (diagnosis): how often the six-hour limit stops a core SKU, for the 02:10 verdict
+                with open(root / "hq" / "core_blocked.jsonl", "a", encoding="utf-8") as f:
+                    f.write(json.dumps({"ts": int(now), "skus": blocked, "room": int(room), "need": {k: [mins[k], int(have.get(k, 0))] for k in blocked}}) + "\n")
             st_fz["core_min"] = {k: [mins[k], int(have.get(k, 0))] for k in mins}
             if room < 3000: st_fz["core_stop"] = "품절 방지 30,000/6시간 소진: 보고 대상"
         kept.sort(key=lambda i: i.get("rank", 2))         # A floor, then the exception, then the rest: the window's money in that order
