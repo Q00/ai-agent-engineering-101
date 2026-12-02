@@ -123,8 +123,9 @@ def main():
     try: decided = json.loads((root / "hq" / "proposal_decisions.json").read_text(encoding="utf-8"))
     except (OSError, ValueError): decided = {}
     for pid, dcs in decided.items():
-        if pid in state and state[pid].get("event") in ("open_tool", "to_hq"):
-            emit(pid, str(dcs.get("event") or "rejected"), why=str(dcs.get("why") or "")[:200])
+        ev_d = str(dcs.get("event") or "rejected")
+        if pid in state and state[pid].get("event") != ev_d and (state[pid].get("event") in ("open_tool", "to_hq") or dcs.get("correct")):
+            emit(pid, ev_d, why=str(dcs.get("why") or "")[:200])   # correct: true also fixes a wrong close (12-02 #1796174437-0)
 
     # 2. judge what is open
     for pid, s in list(state.items()):
