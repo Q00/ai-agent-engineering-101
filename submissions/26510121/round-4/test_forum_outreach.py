@@ -70,7 +70,9 @@ class ForumOutreachTests(unittest.TestCase):
             database = runtime / "negotiation" / "state.sqlite3"
             Store(database).initialize()
             checkpoint = runtime / "promotion-watch-state.json"
-            endpoints = {"/api/restock": {"round": 4}, "/api/forum?role=shop&limit=100": [],
+            # our own root post 400 s ago: no announcement is due, so the customer's request takes the slot
+            endpoints = {"/api/restock": {"round": 4},
+                         "/api/forum?role=shop&limit=100": [post(5, "쌀 안내", author="seochanit", role="shop", ts=600)],
                          "/api/catalog": CATALOG, "/api/shops": {"shops": [OWN]}, "/api/ledger?after=-500": [],
                          "/api/forum?role=buyer&limit=100": [post(12, "쌀 5kg 구해요")]}
             with patch("promotion_watch.RUNTIME", runtime), patch("promotion_watch.STATE", checkpoint), patch(

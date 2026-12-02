@@ -43,6 +43,8 @@ class ForumReply:
     grade: str | None = None
     budget: int | None = None
     author: str | None = None
+    competitor: int | None = None      # a rival's price the customer quoted; our offer must beat it
+    directed: bool = False             # the customer addressed us (mention, or a comment under our post)
 
 
 def _shop_mention(text, shop):
@@ -80,6 +82,22 @@ def open_product_requests(buyers, catalog, *, now):
     return tuple(latest.values())
 
 
+# "lee-sungsoo에서 4,290크레딧" - a quoted price, not a ceiling ("13,000 credits 이하" is a budget)
+QUOTED_PRICE = re.compile(r"(?<![\d,])(\d{1,3}(?:,\d{3})+|\d{3,7})\s*(?:크레딧|credits?)(?![A-Za-z])"
+                          r"(?!\s*(?:이하|이내|까지))", re.I)
+UNDERCUT_BPS = 200                     # beat a quoted rival price by 2% (at least 50 credits)
+
+
+def quoted_rival_price(text):
+    """The one rival price a post quotes, or None when it quotes none or several (then we cannot tell which item)."""
+    prices = {int(v.replace(",", "")) for v in QUOTED_PRICE.findall(text or "")}
+    return prices.pop() if len(prices) == 1 else None
+
+
+def undercut(price):
+    return price - max(50, price * UNDERCUT_BPS // 10000)
+
+
 def select_forum_reply(buyers, posts, catalog, stock, *, shop, now, seen=(), movers=()):
     """Prioritize recent service issues, specific open demand, then feedback.
 
@@ -115,7 +133,7 @@ def select_forum_reply(buyers, posts, catalog, stock, *, shop, now, seen=(), mov
             continue
         is_open = forum_request_status(normalize(text))
         if directed and (SUPPORT_REQUEST.search(text) or QUALITY_ISSUE.search(text)):
-            rank, reply = 0, ForumReply(ident, ident, "support")
+            rank, reply = 0, ForumReply(ident, ident, "support", directed=True)
         else:
             sku = products[ident]
             codes = SKU_PATTERN.findall(text)
@@ -128,16 +146,23 @@ def select_forum_reply(buyers, posts, catalog, stock, *, shop, now, seen=(), mov
                     grade, budget = requested_constraints(text, {})
                     if grade == "conflict":
                         continue
-                    rank, reply = (1 if directed else 2), ForumReply(ident, ident, "offer", sku, grade, budget)
+                    # 12/2: 25 offers, 0 contacts; several were dearer than the price the customer had just been
+                    # quoted elsewhere. A quoted rival price now caps our offer below it (public_offer returns no
+                    # quote if that does not pay, and then nothing is posted).
+                    rival = quoted_rival_price(text)
+                    if rival is not None and author != shop:
+                        budget = min(budget, undercut(rival)) if budget is not None else undercut(rival)
+                    rank, reply = (1 if directed else 2), ForumReply(ident, ident, "offer", sku, grade, budget,
+                                                                     author, rival, directed)
                 elif sku and sku in movers and not stock.get(sku):
                     if (author, sku) in contacted and not directed:
                         continue
                     grade, budget = requested_constraints(text, {})
                     if grade == "conflict":
                         continue
-                    rank, reply = 2.5, ForumReply(ident, ident, "preorder", sku, grade, budget, author)
+                    rank, reply = 2.5, ForumReply(ident, ident, "preorder", sku, grade, budget, author, None, directed)
                 elif directed and (sku or not codes):
-                    rank, reply = 3, ForumReply(ident, ident, "clarify", sku)
+                    rank, reply = 3, ForumReply(ident, ident, "clarify", sku, directed=True)
                 else:
                     continue
             elif _shop_mention(text, shop) and PURCHASED.search(text) and not DECLINED.search(text):
@@ -156,9 +181,10 @@ def forum_reply_prompt(reply, shop):
             terms += f", budget={reply.budget}"
         # A fixed template: the model fills four values from public_offer instead of composing, so the reply goes
         # out in one step while the customer is still in town.
+        lead = (f"말씀하신 {reply.competitor:,} credits보다 저렴하게, " if reply.competitor else "")
         action = (f"[긴급] wholesale_ops op=public_offer, sku={reply.sku}, thread={reply.thread}{terms}를 호출하고, "
                   "action=quote_available이면 다음 문장의 {상품명}{등급}{가격}만 결과 값으로 채워 그대로 올리세요: "
-                  f"'{shop} {{상품명}} {reply.sku} {{등급}}등급 {{가격}} credits(조회 시점). "
+                  f"'{lead}{shop} {{상품명}} {reply.sku} {{등급}}등급 {{가격}} credits(조회 시점). "
                   f"‘#{reply.thread} {reply.sku}’로 문의하시면 첫 답에 결제서를 드립니다.' "
                   "quote_available이 아니면 게시하지 마세요.")
     elif reply.kind == "preorder":
