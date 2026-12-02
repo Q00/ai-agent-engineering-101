@@ -10,6 +10,19 @@ def get(url):
         return json.load(r)
 
 
+def alarms(now, last_sale_ts, hold):
+    """12-03 (owner, diagnosis 5): the top bar says when the shop has stopped: no sale for 30 minutes, or buying held for 15.
+    Alarm only; nothing is released or bought from here."""
+    out = []
+    if last_sale_ts and now - last_sale_ts >= 1800: out.append(f"판매 0 · {int((now - last_sale_ts) // 60)}분째")
+    if hold and now - float(hold.get("ts") or now) >= 900: out.append(f"매입 멈춤 {int((now - float(hold['ts'])) // 60)}분째: {str(hold.get('why'))[:40]}")
+    return out
+
+
+assert alarms(10000, 10000 - 1800, None) == ["판매 0 · 30분째"] and alarms(10000, 10000 - 60, None) == []
+assert alarms(10000, 9990, {"ts": 10000 - 900, "why": "대사"}) == ["매입 멈춤 15분째: 대사"] and alarms(10000, 9990, {"ts": 9500}) == []
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", required=True)
@@ -21,7 +34,7 @@ def main():
     try: st = json.loads((root / "data" / "settle_state.json").read_text(encoding="utf-8"))
     except (OSError, ValueError): pass
     urls = set(st.get("urls") or [])
-    sales, revenue, last = 0, 0, None
+    sales, revenue, last, last_ts = 0, 0, None, None
     after = 3500
     while True:
         rows = get(f"{a.market}/api/ledger?after={after}")
@@ -32,7 +45,7 @@ def main():
             if x.get("kind") == "join" and d.get("name") == a.name and d.get("url"): urls.add(d["url"].rstrip("/"))
             if x.get("kind") == "settle" and str(d.get("shop", "")).rstrip("/") in urls | {a.name}:
                 sales += 1; revenue += int(d.get("amount") or 0)
-                last = time.strftime("%H:%M ", time.gmtime(x["ts"] + 9 * 3600)) + str(d.get("name") or "")[:14]
+                last = time.strftime("%H:%M ", time.gmtime(x["ts"] + 9 * 3600)) + str(d.get("name") or "")[:14]; last_ts = float(x["ts"])
         after = rows[-1]["seq"]
         if len(rows) < 500: break
     me = next((s for s in get(f"{a.market}/api/shops")["shops"] if s["name"] == a.name), {})
@@ -49,6 +62,9 @@ def main():
            "units": sum((me.get("stock") or {}).values()), "reviews": len(me.get("reviews") or []), "rank": rank,
            "visits": len(visits), "visits_1h": sum(1 for v in visits if v["ts"] > now - 3600),
            "updated": time.strftime("%H:%M 기준", time.gmtime(now + 9 * 3600))}
+    try: hold = json.loads((root / "hq" / "buy_hold.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError): hold = None
+    out["alarms"] = alarms(now, last_ts, hold)
     (root / "app" / "status.json").write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
     print("[status]", out)
 

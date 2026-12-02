@@ -514,6 +514,14 @@ def replenish_cap(inv, sold_cost_hour, base=75000, line=100000, top=40000):
 assert replenish_cap(120000, 30000) == 40000 and replenish_cap(90000, 30000) == 75000 and replenish_cap(110000, 50000) == 40000
 assert replenish_cap(110000, 20000) == 30000
 
+
+def core_room(now, until=1796288400):
+    """12-03 owner ('일시적으로만'): the stockout lines' six hours are 50,000 until 12-03 18:00 KST, then 30,000 again."""
+    return 50000 if now < until else 30000
+
+
+assert core_room(1796288399) == 50000 and core_room(1796288400) == 30000
+
 CORE6 = ("Gab7c8b3d", "G5c96ee78", "G159be1f8", "G02f9f99c", "G08f8a849", "G3c4127d8")   # 계란 두부 취나물 김치 새청무 쌀2kg
 # 23:1x (diagnosis): a core item is a group; its SKU is the A/B one we sold most in 24 h, else the one we bought last, else the
 # default. Only SKUs we already sold or bought are candidates (no new or look-alike product: 12-01 milk 24-pack).
@@ -1185,7 +1193,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         # 13주차 1): the exception is now the stockout rule over the six core SKUs (core_lines); the flag still switches it
         exc = CORE6 if flags["stockout_exception"] else ()
         # 21:5x (diagnosis): only what exception lines bought counts (supply logs exc on them), not every buy of the three SKUs
-        try: room = 30000 - sum(float(r.get("credits") or 0) for r in map(json.loads, (root / "data" / "book.jsonl").read_text(encoding="utf-8").splitlines()[-4000:])
+        try: room = core_room(now) - sum(float(r.get("credits") or 0) for r in map(json.loads, (root / "data" / "book.jsonl").read_text(encoding="utf-8").splitlines()[-4000:])
                                 if r.get("type") == "supply" and r.get("status") == "bought" and r.get("exc") and r.get("ts", 0) > now - 6 * 3600)
         except (OSError, ValueError): room = 0
         if not str(cash_why).startswith("cash_round") and exc:
@@ -1204,7 +1212,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
                 with open(root / "hq" / "core_blocked.jsonl", "a", encoding="utf-8") as f:
                     f.write(json.dumps({"ts": int(now), "skus": blocked, "room": int(room), "need": {k: [mins[k], int(have.get(k, 0))] for k in blocked}}) + "\n")
             st_fz["core_min"] = {k: [mins[k], int(have.get(k, 0))] for k in mins}
-            if room < 3000: st_fz["core_stop"] = "품절 방지 30,000/6시간 소진: 보고 대상"
+            if room < 3000: st_fz["core_stop"] = f"품절 방지 {core_room(now):,}/6시간 소진: 보고 대상"
         kept.sort(key=lambda i: i.get("rank", 2))         # A floor, then the exception, then the rest: the window's money in that order
         st_fz["exc_room"] = int(room)
         fz_p.write_text(json.dumps(st_fz), encoding="utf-8")   # 19:5x: written every run, with the inv_cost the decision used

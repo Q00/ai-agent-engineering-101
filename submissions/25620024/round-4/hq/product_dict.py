@@ -38,6 +38,22 @@ def get(url):
     with urllib.request.urlopen(urllib.request.Request(url, headers={"user-agent": "amazone-hq-dict"}), timeout=40) as r: return json.load(r)
 
 
+# 12-03 (owner '상품 사전 업데이트해서 방지해'): the forum post's rice filter named two SKUs in code and judged every other rice
+# sentence by A/B stock, so the C clearance 씻어나온쌀 5kg line was cut at 05:52. The post's short names and the staple rice
+# SKUs live here; forumpost reads them from data/product_dict.json. The 쌀 family (147: 송편, 떡, 누룽지) is too wide for this.
+POST_ALIAS = {"새청무 쌀 5kg": "G08f8a849", "새청무": "G08f8a849", "쌀 2kg": "G3c4127d8", "백미 2kg": "G3c4127d8", "쌀2kg": "G3c4127d8",
+              "씻어나온쌀 5kg": "G0467ce40", "씻어나온쌀": "G0467ce40", "쌀5kg": "G0467ce40"}
+STAPLE_RICE = ["G08f8a849", "G3c4127d8", "G0467ce40"]
+NOT_RICE = re.compile(r"떡|누룽지|송편|과자|강정|미숫|쌀국수|떡국|식혜|막걸리|라이스|쌀가루|약과|한과|조청|튀밥")
+
+
+def staple(name):
+    return bool(re.search(r"쌀", name) and re.search(r"\d+\s?kg", name, re.I) and not NOT_RICE.search(name))
+
+
+assert staple("2026년 햅쌀 씻어나온쌀 5kg 상등급") and not staple("영광 냉동 모시송편(통동부) 25개입 1.3kg") and not staple("쌀과자 1kg")
+
+
 def build(root, market="https://market.ourolabs.ai", catalog=None):
     catalog = catalog or get(f"{market}/api/catalog")
     alias = dict(ALIAS)
@@ -71,6 +87,11 @@ def build(root, market="https://market.ourolabs.ai", catalog=None):
            "groups": {g: len(v) for g, v in groups.items()},
            # every word of every product name with its kind, for a word that is in no family list (햇반, 원두, 드립백, 종합비타민)
            "name_words": {w: v["kind"] for v in skus.values() for w in re.findall(r"[가-힣A-Za-z]{2,}", v["name"])}, "alias": alias, "known": sorted(set(fams) | set(alias)), "skus": skus}
+    try: ours = json.loads((Path(root) / "hq" / "market_state.json").read_text(encoding="utf-8")).get("ours") or {}
+    except (OSError, ValueError): ours = {}
+    mine = [k for k in ours if k in skus]                 # what we sold or bought: their full names are post names too
+    out["post_alias"] = dict(POST_ALIAS, **{skus[k]["name"]: k for k in mine})
+    out["staple_rice"] = sorted(set(STAPLE_RICE) | {k for k in mine if staple(skus[k]["name"])})
     (Path(root) / "data" / "product_dict.json").write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
     return out
 
