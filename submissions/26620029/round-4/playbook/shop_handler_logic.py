@@ -101,7 +101,8 @@ def words(t):
     out = []
     for w in re.findall(r"[가-힣A-Za-z0-9]+", t):
         w = re.sub(r"(이나|이랑|하고|으로|에서|은|는|이|가|을|를|도|만|요|랑|로|좀|에)$", "", w)   # not 와/과: "사과" lost its 과
-        if len(w) >= 3: w = re.sub(r"나$", "", w)   # "커피나", "두부나" (11-27 11:25: both answered "we have none")
+        if len(w) >= 3: w = re.sub(r"나$", "", w)
+        w = re.sub(r"^(신선|싱싱한|국산|국내산)(?=[가-힣]{2})", "", w)   # 12-02 11:40: "신선채소" matched nothing while 쌈채소·시금치 were in stock   # "커피나", "두부나" (11-27 11:25: both answered "we have none")
         if re.search(r"\d", w): continue                    # "2kg", "300g", "20구" match too many names
         if w in SYN or (len(w) >= 2 and w not in STOP and w not in GENERIC): out.append(SYN.get(w, w))   # '제품' had matched 계란/유제품
     return out
