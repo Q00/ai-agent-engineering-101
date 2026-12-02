@@ -53,6 +53,59 @@ def sku_for(word, names, sales):
     return best
 
 
+SAD_HOURS = 48
+
+
+def sad_rows(cfg, now, cat):
+    """Owner 12-02 18:30 "1번 진행해줘": customers whose LAST feeling about our shop (/api/village, feelings table) is
+    bad wait like a promised customer - the item they asked us for last is bought first (A/B) and when they come back
+    they get the apology and the extra discount. 100 of 248 customers left with a bad feeling; of 88 returns after a bad
+    feeling 47 turned good, and buyers leave a good feeling 66-83% of the time. The item is the catalog SKU named in
+    their last question to us before that feeling (sku_for on its words); with none, an entry that cannot be brought
+    (apology and discount only). Ends with a later good feeling, a purchase of that SKU, or after SAD_HOURS."""
+    db = market_db.connect(cfg)
+    try:
+        last = {}
+        for name, at, good in db.execute("select name, feeling_at, good from feelings where shop=? and feeling_at>=? "
+                                          "order by feeling_at", (cfg["name"], now - SAD_HOURS * 3600)):
+            last[name] = (at, good)
+        sales = Counter()
+        for r in db.execute("select data from ledger where kind='settle' and ts>=?", (now - 72 * 3600,)):
+            d = json.loads(r["data"] or "null") or {}
+            if (d.get("sku") or d.get("item")) and not market_db.is_probe(d.get("buyer")):
+                sales[d.get("sku") or d.get("item")] += 1
+    finally:
+        db.close()
+    sad = {n: at for n, (at, good) in last.items() if not good and not market_db.is_probe(n)}
+    if not sad:
+        return []
+    names = {s: str(v[0]) for s, v in cat.items() if (v[3] == "food" or (v[2] or 0) < 30000)}
+    asked = {}
+    for x in market_db.jsonl(cfg["dir"] / "state" / "replies.jsonl")[-12000:]:
+        who = x.get("who")
+        if who in sad and (x.get("t") or 0) <= sad[who] + 60:
+            asked[who] = (x.get("t") or 0, str(x.get("q") or ""))
+    nw = {s: [w for w in re.split(r"[^가-힣A-Za-z0-9]+", n) if len(w) >= 2] for s, n in names.items() if sales[s] >= 3}
+    out = []
+    for who, at in sad.items():
+        t, q = asked.get(who, (at, ""))
+        sku = None                                                 # the first asked word that is a whole word of a
+        for w in re.split(r"[^가-힣A-Za-z0-9]+", q):               # product name (particle cut); the best seller of those
+            w = PART.sub("", w)
+            if len(w) < 2 or w in STOP or w in SAD_STOP:
+                continue
+            hit = [s for s, ws in nw.items() if w in ws]
+            if hit:
+                sku = max(hit, key=lambda s: sales[s])
+                break
+        out.append((at, who, str(cat[sku][0])[:20] if sku else "지난 방문", sku))
+    return out
+
+
+SAD_STOP = {"냉장", "냉동", "국내산", "국산", "신선", "무가당", "대용량", "가정용", "제철과일", "당일수확", "무료배송"}
+PART = re.compile(r"(으로|이나|에서|하고|이랑|까지|부터|처럼|만큼|을|를|이|가|은|는|도|랑|나|과|와|의|로|에|만)$")
+
+
 def build(cfg, now=None):
     now = now or time.time()
     params = S.read_json(OPS / "params.json", {}) or {}
@@ -85,6 +138,7 @@ def build(cfg, now=None):
     for x in market_db.jsonl(cfg["dir"] / "state" / "promise_log.jsonl")[-4000:]:
         if (x.get("t") or 0) >= now - HOURS * 3600 and x.get("who") and x.get("sku") in cat:
             rows.append((x["t"], x["who"], str(cat[x["sku"]][0])[:20], x["sku"]))
+    rows += sad_rows(cfg, now, cat)
     cust, skus = defaultdict(dict), {}
     for t, who, word, sku in sorted(rows):
         sku = sku or sku_for(word, names, sales)
