@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e0f10" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg?v=2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+<title>재고 | thisjonghoon</title>
+<meta name="description" content="thisjonghoon 가게 재고: 선반과 매입">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="/ui.css?v=44">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poor+Story&display=swap">
+<link rel="stylesheet" href="/sketch.css?v=1">
+</head>
+<body class="screen">
+<header class="wide app-head" data-page="stock"></header>
+<script src="/header.js?v=1"></script>
+<div id="pane"><main class="page wide shop-page">
+  <div class="shop-heading"><h2>재고</h2></div>
+  <p class="sub shop-units">금액 단위 <span lang="en">credits</span></p>
+  <div id="main" data-view="stock"><p class="panel" role="status">재고 데이터를 읽는 중입니다.</p></div>
+</main></div>
+<div class="shade" id="menu" hidden><div class="sheet menu-sheet" role="dialog" aria-modal="true" aria-labelledby="menu-h" tabindex="-1">
+  <div class="grip"></div><h2 id="menu-h">가게 정보</h2><div id="menu-body"></div>
+</div></div>
+<script src="/shell.js?v=6" defer></script>
+<script src="/shop-tabs.js?v=19" defer></script>
+<script src="/vendor/rough.js?v=1"></script>
+<script src="/sketch.js?v=1"></script>
+</body>
+</html>

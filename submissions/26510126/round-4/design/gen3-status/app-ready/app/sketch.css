@@ -1,0 +1,224 @@
+/* 골목 가게 sketch v2 (12/01, owner: "Excalidraw 스럽고 좀 더 귀엽고 다정한 디자인").
+   Loads after ui.css and keeps every class contract; only the look changes. Frames are drawn by hand (sketch.js +
+   rough.js); text and numbers stay clean: Poor Story for titles, labels and tabs, Pretendard for reading, D2Coding for numbers.
+   Hermes orange is a highlighter, not chrome. State colours are Excalidraw's pastels. */
+
+:root{
+  --hand:"D2 coding","Poor Story","Pretendard Variable",Pretendard,"Apple SD Gothic Neo",system-ui,sans-serif;
+  /* canvas and ink (Excalidraw) */
+  --bg:#ffffff;--paper:#ffffff;--surface:#ffffff;--ink:#1e1e1e;--ink-soft:#4a4a4a;
+  --grid:#dcdcdc;
+  --text:#1e1e1e;--text-soft:#363636;--text-mute:#5c5c5c;
+  --card:#f6f6f4;--raised:#ffffff;--hover:#f1f0ec;
+  --line:#c8c8c8;--line-strong:#1e1e1e;
+  /* pastels (fills) and their inks (text and strokes on white) */
+  --hover-amber:#ffe066;--pa-orange:#ffd8a8;--pa-amber:#ffec99;--pa-blue:#a5d8ff;--pa-green:#b2f2bb;--pa-red:#ffc9c9;--pa-violet:#d0bfff;--pa-pink:#fcc2d7;
+  --in-orange:#a8440b;--in-amber:#8a5a00;--in-blue:#1864ab;--in-green:#1c6526;--in-red:#c92a2a;--in-violet:#5f3dc4;
+  /* Hermes orange, used as a highlighter swipe and on the few solid "act now" marks */
+  --primary:#f37021;--primary-ink:#1e1e1e;--hl:rgb(243 112 33 / .38);
+  --accent-ink:var(--in-orange);--accent-soft:var(--pa-orange);
+  --danger:var(--in-red);--danger-soft:var(--pa-red);--on-danger:#fff;
+  --ok:#2f9e44;--warn:#e8590c;--fail:#e03131;
+  --chart:#e8590c;--sel:#6965db;--focus:#6965db;
+  --bubble-strong:var(--pa-violet);--bubble-strong-ink:var(--text);
+  --shadow-2:none;--shadow-3:0 18px 48px -16px rgb(0 0 0/.28);--scrim:rgb(30 30 30/.36);
+  --wob:14px 18px 13px 17px / 17px 13px 18px 14px;
+  --wob-s:10px 12px 9px 13px / 12px 9px 13px 10px;
+  --wob-pill:999px 960px 999px 940px / 960px 999px 940px 999px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#121212;--paper:#121212;--surface:#1a1a1c;--ink:#dedee3;--ink-soft:#a9a9b0;--grid:#2c2c30;
+  --text:#ececf0;--text-soft:#cfcfd6;--text-mute:#a2a2aa;--card:#1f1f22;--raised:#1a1a1c;--hover:#26262a;
+  --line:#3a3a40;--line-strong:#dedee3;
+  --hover-amber:#5a4a14;--pa-orange:#4a2c16;--pa-amber:#463a10;--pa-blue:#15324a;--pa-green:#193a20;--pa-red:#4a1d1d;--pa-violet:#2e2650;--pa-pink:#47202f;
+  --in-orange:#ffa96b;--in-amber:#ffd43b;--in-blue:#74c0fc;--in-green:#8ce99a;--in-red:#ff8787;--in-violet:#b197fc;
+  --hl:rgb(243 112 33 / .5);--on-danger:#121212;--ok:#51cf66;--warn:#ff922b;--fail:#ff6b6b;
+  --chart:#ff922b;--sel:#a8a5ff;--focus:#a8a5ff;--scrim:rgb(0 0 0/.6);color-scheme:dark}}
+:root[data-theme=dark]{
+  --bg:#121212;--paper:#121212;--surface:#1a1a1c;--ink:#dedee3;--ink-soft:#a9a9b0;--grid:#2c2c30;
+  --text:#ececf0;--text-soft:#cfcfd6;--text-mute:#a2a2aa;--card:#1f1f22;--raised:#1a1a1c;--hover:#26262a;
+  --line:#3a3a40;--line-strong:#dedee3;
+  --hover-amber:#5a4a14;--pa-orange:#4a2c16;--pa-amber:#463a10;--pa-blue:#15324a;--pa-green:#193a20;--pa-red:#4a1d1d;--pa-violet:#2e2650;--pa-pink:#47202f;
+  --in-orange:#ffa96b;--in-amber:#ffd43b;--in-blue:#74c0fc;--in-green:#8ce99a;--in-red:#ff8787;--in-violet:#b197fc;
+  --hl:rgb(243 112 33 / .5);--on-danger:#121212;--ok:#51cf66;--warn:#ff922b;--fail:#ff6b6b;
+  --chart:#ff922b;--sel:#a8a5ff;--focus:#a8a5ff;--scrim:rgb(0 0 0/.6);color-scheme:dark}
+
+/* the hand font is for short words only (titles, tabs, labels, pills); its loose Hangul never sets a sentence */
+.who h1,.who b,.tabs a,.panel h2,.panel h3,.panel-head h3,.day-total h3,.label,dt,.rankline b,.day,.say p,.big small,.moods b{font-weight:400!important;font-synthesis:none;letter-spacing:-.01em}
+
+/* the canvas: Excalidraw's dotted grid behind everything, panels are paper on top of it */
+body{background-color:var(--bg);color:var(--text);caret-color:var(--primary)}
+.screen,body.screen{background:var(--bg) radial-gradient(circle,var(--grid) 1.1px,transparent 1.4px) 0 0/22px 22px fixed}
+::selection{background:var(--hl);color:inherit}
+:focus-visible{outline:1.5px dashed var(--sel);outline-offset:4px;border-radius:4px}
+a{text-underline-offset:3px;text-decoration-thickness:1.5px}
+
+/* header: the shop's face (the mascot), name in the hand, five tabs, a hand-drawn rule under it all */
+header,header.app-head{background:var(--bg);border-bottom:0;position:relative}
+header::after,.full-head::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='6' viewBox='0 0 240 6'%3E%3Cpath d='M0 3.2 C20 1.6 38 4.4 60 3 S100 1.8 122 3.4 S168 4.6 190 2.8 S226 2 240 3.2' fill='none' stroke='%231e1e1e' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x 0 0/240px 6px}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) header::after,:root:not([data-theme=light]) .full-head::after{filter:invert(.87)}}
+:root[data-theme=dark] header::after,:root[data-theme=dark] .full-head::after{filter:invert(.87)}
+.avatar{background:transparent;border-radius:0;width:40px;height:40px;overflow:visible}
+.avatar img{display:none}
+.avatar .mascot{width:40px;height:40px}
+.who h1,.who b{font-family:var(--hand);font-size:21px;font-weight:700;letter-spacing:0;line-height:1.05}
+.status{font-size:12px}
+.status.on .dot{background:var(--ok)}
+.tabs a{font-family:var(--hand);font-size:18px;letter-spacing:0;position:relative}
+.tabs a,.tabs a[aria-current]{border-bottom:0;margin-bottom:0;font-weight:400}
+.tabs a[aria-current="page"]{color:var(--text)}
+.tabs a[aria-current="page"]::after{content:"";position:absolute;left:50%;bottom:4px;width:min(64px,80%);height:10px;
+  transform:translateX(-50%);border:0;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='10' viewBox='0 0 64 10'%3E%3Cpath d='M3 6.5 C14 3.2 28 4 40 4.6 S56 5.6 61 3.4 M8 8 C22 6.4 38 6.8 55 6.2' fill='none' stroke='%23f37021' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat center/100% 100%;
+  animation:sk-draw-x .45s var(--ease) both}
+.full-head,body.typing header.app-head{border-bottom:0!important}
+.full-head{position:relative}
+.morebtn{border-radius:var(--wob-s)!important;border:1.6px solid var(--ink)!important;background:var(--surface)!important}
+.badge{font-family:var(--mono);background:var(--pa-amber)!important;color:var(--text)!important;border:1.4px solid var(--ink);border-radius:var(--wob-pill)!important}
+
+/* panels: paper with a drawn frame. Without the script the frame is a wobbly CSS edge; with it, rough.js strokes */
+.panel,.bcard,.sk-frame{background:var(--surface);border:1.6px solid var(--ink);border-radius:var(--wob);position:relative;isolation:isolate}
+.panel.sk-on,.bcard.sk-on,.sk-frame.sk-on{border-color:transparent}
+.panel.accent{border-color:var(--ink)}
+.panel.accent.sk-on{border-color:transparent}
+svg.sk{position:absolute;left:-5px;top:-5px;z-index:-1;pointer-events:none;overflow:visible}
+.panel h2,.panel h3,.panel-head h3,.day-total h3{font-family:var(--hand);font-size:21px;font-weight:700;letter-spacing:0;line-height:1.15;color:var(--text)}
+.label,.stats .label,dt,.day-tiles dt{font-family:var(--hand);font-size:16px;font-weight:700;color:var(--text-soft);letter-spacing:0;line-height:1.2}
+.sub,.note{color:var(--text-mute)}
+.big{letter-spacing:-.02em}
+.big small{font-family:var(--hand);font-size:17px;font-weight:700;color:var(--text-soft)}
+.value{font-size:17px}
+
+/* the signature: one highlighter swipe per screen on the number that matters */
+.hl{position:relative;display:inline-block;z-index:0}
+.hl::before{content:"";position:absolute;z-index:-1;left:-6px;right:-4px;top:46%;bottom:-2px;
+  background:var(--hl);border-radius:40% 55% 45% 60% / 55% 45% 60% 40%;transform:rotate(-1.2deg) skewX(-8deg);
+  transform-origin:left center;animation:sk-swipe .55s .35s var(--ease) both}
+@keyframes sk-swipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes sk-draw-x{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+
+.up{color:var(--in-green)}.down{color:var(--in-red)}
+.rankline{background:transparent;color:var(--text);border:0;border-radius:0;padding:4px 0 0}
+.rankline b{font-family:var(--hand);font-size:18px}
+.rankline>span:not(:first-child)::before{color:var(--ink)}
+
+/* lists and tables: dashed rules, like Excalidraw's dashed stroke */
+.list,.kv{background:transparent;border-radius:0}
+.list>div+div,.kv div+div,.shop-list>li+li{border-top:1.4px dashed var(--line)}
+.kv span:first-child{color:var(--text-mute)}
+
+/* chips, tags and capsules: pastel fill, ink edge, wobbly pill */
+.tag,.tchip,.chip,.colchips button,.stock-sec .chips button{border-radius:var(--wob-pill);border:1.4px solid var(--ink)}
+.tag{background:var(--surface);color:var(--text);padding:1px 9px;font-weight:700}
+.tag.ok,.tag.neutral{background:var(--surface);color:var(--text-soft)}
+.tag.alert{background:var(--surface);color:var(--in-red);border-color:var(--in-red);border-width:1.8px}
+.tag.stop{background:var(--in-red);color:var(--on-danger);border-color:var(--in-red)}
+.tchip{background:var(--surface);color:var(--text)}
+.tchip.bad{background:var(--pa-red);color:var(--text)}
+.tchip.neutral{background:var(--surface);color:var(--text-soft)}
+.res-quote{background:var(--pa-amber)!important;color:var(--text)!important}
+.res-restock{background:var(--pa-blue)!important;color:var(--text)!important}
+.res-paid{background:var(--pa-green)!important;color:var(--text)!important}
+.res-closed{background:var(--pa-red)!important;color:var(--text)!important}
+
+/* buttons: paper with an ink edge; the one "do it" button is solid orange with ink text */
+.btn,.actions button,.mbtn{border:1.6px solid var(--ink);border-radius:var(--wob-s);background:var(--surface);color:var(--text);font-weight:700;
+  transition:transform .12s var(--ease),background-color .12s}
+.btn:hover,.actions button:hover{background:var(--hover)}
+.btn:active,.actions button:active{transform:translate(1px,1.5px) rotate(-.4deg)}
+.bcard .actions .yes,.actions button.yes,.btn.primary{background:var(--pa-amber);color:var(--text);border-color:var(--ink);border-width:2.2px}
+.bcard .actions .yes:hover,.actions button.yes:hover,.btn.primary:hover{background:var(--hover-amber)}
+.actions button:disabled{opacity:.45;cursor:not-allowed}
+
+/* ticket cards */
+.bcard.mine{border-color:var(--ink)}
+.bcard .id{font-family:var(--mono)}
+.bcard .bh b{font-size:16px;line-height:1.35}
+.draft{background:var(--pa-amber);border:1.4px solid var(--ink);border-radius:var(--wob-s);color:var(--text)}
+
+/* 장부 day tiles */
+.day-tiles{gap:0!important}
+.day-tiles>div{background:none;border:0;border-radius:0;padding:10px 12px}
+.day-tiles>div:nth-child(even){border-left:1.4px dashed var(--line)}
+.day-tiles>div:nth-child(n+3){border-top:1.4px dashed var(--line)}
+@media (min-width:760px){.day-tiles>div:nth-child(n+2){border-left:1.4px dashed var(--line)}.day-tiles>div:nth-child(n+3){border-top:0}}
+.day-tiles dd.down{color:var(--in-red)}
+.day-divider{font-family:var(--font);font-weight:700;font-size:15px}
+
+/* chat: bubbles keep their roles, drawn edges */
+.bubble{border:1.4px solid var(--ink);box-shadow:none!important}
+.me .bubble{background:var(--pa-orange);color:var(--text);border-radius:18px 20px 6px 19px / 19px 18px 6px 20px}
+.agent .bubble{background:var(--surface);color:var(--text);border-radius:20px 18px 19px 6px / 18px 20px 19px 6px}
+.other .bubble{background:var(--pa-violet);color:var(--text);border-color:var(--ink);border-radius:18px 20px 6px 19px / 19px 18px 6px 20px}
+.day span,.day{font-family:var(--hand)}
+.sys{color:var(--text-mute)}
+
+/* mascot (sketch.js draws it into .mascot) */
+.mascot{display:inline-block;width:72px;height:72px;flex:none;color:var(--ink)}
+.mascot svg{width:100%;height:100%;overflow:visible;display:block}
+.mascot .m-body{fill:var(--surface)}
+.mascot .m-cap{fill:var(--primary)}
+.mascot .m-stripe{stroke:var(--ink);opacity:.55}
+.mascot .m-cheek{fill:var(--pa-red)}
+.mascot .m-apron{fill:var(--pa-orange)}
+.mascot .m-drop{fill:var(--pa-blue)}
+.mascot .m-basket{fill:var(--pa-amber)}
+.mascot .m-eyes{animation:sk-blink 6s 3;transform-origin:center 36px;transform-box:view-box}
+@keyframes sk-blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.mascot[data-mood=wait] .m-eyes{animation:none}
+.mascot[data-mood=wait] .m-z{animation:sk-z 2.4s cubic-bezier(.22,1,.36,1) 3}
+@keyframes sk-z{0%,100%{opacity:.25;transform:translateY(2px)}50%{opacity:1;transform:translateY(-2px)}}
+/* every mascot motion stops by itself within ~20 s (KWCAG 2.2.2: nothing keeps moving without a pause) */
+.mascot[data-mood=worry]{animation:sk-sway 2.4s cubic-bezier(.22,1,.36,1) 2;transform-origin:50% 90%}
+@keyframes sk-sway{0%,100%{transform:rotate(0)}50%{transform:rotate(-3deg)}}
+
+/* empty, loading and alert states: the shopkeeper speaks */
+.say{display:flex;align-items:center;gap:12px;padding:6px 0}
+.say p{margin:0;font-family:var(--hand);font-size:18px;line-height:1.35;color:var(--text-soft)}
+.say small{display:block;font-family:var(--font);font-size:13px;color:var(--text-mute);margin-top:2px}
+
+@media (prefers-reduced-motion:reduce){.hl::before,.tabs a::after{animation:none!important;clip-path:none!important}}
+
+/* frames drawn: the rough fill replaces the CSS box so the paper follows the wobbly edge */
+.panel.sk-on,.bcard.sk-on,.sk-frame.sk-on{background:transparent}
+/* chart: the pencil layer sits over the original svg, which stays for size and the hover readout */
+.chartbox svg.sk-chart{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.chartbox.sk-on .spark .area,.chartbox.sk-on .spark polyline{opacity:0}
+.chartbox .ref{stroke:var(--ink-soft);stroke-dasharray:5 5;opacity:.7}
+.chartbox .pt{width:11px;height:11px;margin:-5.5px 0 0 -5.5px;background:var(--primary);box-shadow:none;border:1.8px solid var(--ink)}
+.yl{text-shadow:0 0 3px var(--surface),0 0 3px var(--surface),0 0 6px var(--surface)}
+.tip{background:var(--ink);color:var(--bg);border-radius:var(--wob-s)}
+
+/* the highlighter is a chisel marker: a flat band over the lower half of the numerals, ending at the number */
+.hl::before{left:-4px;right:-3px;top:50%;bottom:4%;border-radius:2px 5px 3px 6px;transform:rotate(-1deg) skewX(-14deg)}
+/* chart labels sit on paper so the hachure never strikes them */
+.yl{background:var(--surface);padding:0 5px 0 0;border-radius:3px;text-shadow:none}
+/* drawn arrows (no unicode glyphs) */
+.ico{width:.8em;height:.8em;vertical-align:-.05em;display:inline-block}
+.sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.full-x svg{width:18px;height:18px}
+/* the alert panel heading: the worried shopkeeper beside it */
+.g-al h2{display:flex;align-items:center;gap:8px}
+.g-al h2 .mascot{width:34px;height:34px}
+
+/* the alert banner: rough.js hachure in a loose circle behind the worried mascot (sketch.js), never a band along the frame */
+.say .mascot{position:relative;z-index:0;overflow:visible}
+.say .mascot svg.sk-blob{position:absolute;left:-10px;top:-10px;width:calc(100% + 20px);height:calc(100% + 20px);z-index:-1;pointer-events:none}
+
+/* selection is Excalidraw violet: the chosen chip in every chip row (ui.css used ink fill) */
+.colchips button[aria-selected="true"],.colchips button[aria-pressed="true"],.shop-heading [aria-pressed="true"]{
+  background:var(--pa-violet)!important;color:var(--text)!important;border-color:var(--ink)!important}
+.colchips button,.shop-heading .periods button{border-radius:var(--wob-pill)}
+/* page titles and empty states speak in the hand */
+.shop-heading h2,.empty h2,.sheet h2,.full-head h2{font-family:var(--hand);font-weight:400!important;font-synthesis:none;letter-spacing:-.01em}
+.shop-heading h2{font-size:30px}
+.empty h2{font-size:26px}
+.sheet h2,.full-head h2{font-size:21px}
+.empty .avatar{width:84px;height:84px;box-shadow:none;border-radius:0}
+.empty .avatar .mascot{width:84px;height:84px}
+/* the chat composer: paper with a drawn edge */
+form{background:var(--surface)!important;border:1.6px solid var(--ink)!important;border-radius:22px 26px 21px 25px / 25px 21px 26px 22px!important}
+form:focus-within{border-color:var(--sel)!important}
+/* ticket rows: the same drawn paper as the panels (CSS-wobbled: a board can hold dozens) */
+.cards details.move{background:var(--surface);border:1.6px solid var(--ink);border-radius:var(--wob)}
