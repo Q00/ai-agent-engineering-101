@@ -28,16 +28,22 @@ def get(url):
         return json.load(r)
 
 
-def about_us(text, name):
-    """The sentences of a post that are about our shop (a post often covers several shops)."""
+def about_us(text, name, others=()):
+    """The sentences of a post that are about our shop (a post often covers several shops). others: the market's shop names
+    (12-02 22:2x: '온종일마트 연어도 … 비싸게', '11im 고구마스틱은 … 찜찜' were read as complaints about us)."""
     parts = re.split(r"(?<=[.!?요다])\s+", text)
     keep, on = [], False
     for s in parts:
-        other = re.search(r"[A-Za-z가-힣0-9_\-]+(?:에서는|은|는|에는|에)\s", s) and name not in s and re.search(r"(yms979|SUNGJINHO|choo-chu|soonyshop|dariaklt|골목상회|만물상|마트|상회|샵|shop|Shop)", s)
+        other = name not in s and ((re.search(r"[A-Za-z가-힣0-9_\-]+(?:에서는|은|는|에는|에)\s", s) and re.search(r"(yms979|SUNGJINHO|choo-chu|soonyshop|dariaklt|골목상회|만물상|마트|상회|샵|shop|Shop)", s))
+                                    or any(o and o != name and o in s for o in others))
         if name in s: on = True
         elif other: on = False
         if on: keep.append(s)
     return " ".join(keep)[:400] or text[:400]
+
+
+_P = "오늘 아마-ZONE에서 새청무 쌀 5kg 11,267크레딧에 샀어요. 잘 샀네 싶습니다. 11im 고구마스틱은 처음엔 7,008이라더니 나중엔 4,600이라고 해서 결국 안 샀어요. 가격 안내가 자꾸 달라 좀 찜찜하더라고요."
+assert "찜찜" not in about_us(_P, "아마-ZONE", others=("11im", "온종일마트")) and "새청무" in about_us(_P, "아마-ZONE", others=("11im",))
 
 
 FAMILIES = ("계란", "달걀", "김치", "시금치", "쌈채소", "상추", "콩나물", "부추", "가자미", "고등어", "생선", "사과", "두부", "취나물", "나물",

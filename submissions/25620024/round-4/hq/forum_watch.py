@@ -75,6 +75,8 @@ def run(root, market="https://market.ourolabs.ai", now=None):
     have = {(l.get("id"), l.get("family")) for l in ld.get("leads", [])}
     ours, rows_out, new_leads, alerted = our_prices(root), [], 0, st.setdefault("alerted", {})
     since = st["since"]
+    try: others = tuple(v for v in json.loads((root / "hq" / "market_state.json").read_text(encoding="utf-8")).get("shops", {}).values() if v and v != NAME)
+    except (OSError, ValueError): others = ()
     for _ in range(5):
         rows = get(f"{market}/api/forum?since={since}&limit=100") or []
         for p in rows:
@@ -85,7 +87,7 @@ def run(root, market="https://market.ourolabs.ai", now=None):
                         ld.setdefault("leads", []).append({"id": p["id"], "ts": p["ts"], "who": who, "family": fam, "said": sent, "by": "forum_watch"})
                         have.add((p["id"], fam)); new_leads += 1
                 if NAME in text:                                        # 2. about us, and unhappy
-                    said = review_team.about_us(text, NAME)
+                    said = review_team.about_us(text, NAME, others)
                     if BAD.search(said):
                         line = f'[게시판 불만] {str(who).split("-")[0]}님 #{p["id"]}: "{said[:110]}"'
                         rows_out.append({"ts": int(now), "kind": "complaint", "post": p["id"], "who": who, "said": said[:300]}); tell(root, line)
