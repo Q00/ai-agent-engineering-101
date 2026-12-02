@@ -57,6 +57,13 @@ PAYDAY_CAP_GAIN = 1.5            # payday and market day bring more households t
 BAD_WEATHER_CAP = 0.75           # rain or snow keeps far-off households home
 
 
+def promise_allowed():
+    """Whether a "we will stock it next window" promise can be kept: restock takes no new SKU at or above the hard
+    days-of-cover limit, so no promise is made then (the ask is still recorded as demand)."""
+    cover = live.cover_days()
+    return cover is None or cover < COVER_HARD_DAYS
+
+
 def stock_caps():
     """Stock ceilings from the approved policy, raised on payday or market day and lowered in bad weather."""
     soft = live.policy("stock_soft_cap", STOCK_SOFT_CAP)
@@ -239,12 +246,15 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
         if (expected < MIN_EXPECTED_12H and sku not in sold_recently
                 and not (private[sku] or public[sku] or needed)):
             continue
-        if sku not in sold_recently and sku not in promised:
+        if sku not in sold_recently:
             # What a quarter of the village is thinking of buying (생활용품 23% on 12/2) may pass the soft ceiling,
-            # never the hard one: it is long-lived and it is demand we do not serve at all yet.
-            if (new_blocked or over_soft and not (needed or strong)
+            # never the hard one: it is long-lived and it is demand we do not serve at all yet. A promise to a
+            # customer counts the same way (12/2 night: promises skipped the cash guard too, so they are only made
+            # while new_blocked is off; see promise_allowed).
+            keen = needed or strong or sku in promised
+            if (new_blocked or over_soft and not keen
                     or type(hours) in (int, float) and hours < SHORT_SHELF_HOURS
-                    or len(events) < NEW_SKU_MIN_SALES and not private[sku] and not (needed or strong)):
+                    or len(events) < NEW_SKU_MIN_SALES and not private[sku] and not keen):
                 continue                 # a customer who asked us directly still counts, if the item keeps
         if (type(held) is not int or held >= 3
                 or (sellers < 2 or len(events) < 3)

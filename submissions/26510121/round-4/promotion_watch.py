@@ -17,7 +17,7 @@ from urllib.request import Request, urlopen
 from rank_watch import RUNTIME, get
 from objective_watch import worker_lock
 from shop import live
-from shop.assortment import COVER_HARD_DAYS, FAST_MOVER_SALES, market_demand
+from shop.assortment import FAST_MOVER_SALES, market_demand, promise_allowed
 from shop.campaign import FORUM_GAP, campaign_terms
 from shop.forum_outreach import (
     BROADCAST_GAP, INELIGIBLE_REPLY_RECHECK, MENTION_AGE, discovery_metrics,
@@ -174,8 +174,7 @@ MOVER_WINDOW = 3 * 3600
 def market_movers(ledger, own, now):
     """SKUs with at least FAST_MOVER_SALES market settlements in the last 3 h that we do not hold, while the restock
     rules would still let a new SKU in (cover below the hard limit)."""
-    cover = live.cover_days()
-    if cover is not None and cover >= COVER_HARD_DAYS:
+    if not promise_allowed():
         return set()
     sales = Counter(r["data"].get("sku", r["data"].get("item")) for r in ledger or ()
                     if isinstance(r, dict) and r.get("round") == 4 and r.get("kind") == "settle"

@@ -18,6 +18,7 @@ from .direct_checkout import (
     pays, requested_stock_sku, retry_stock_checkout, stock_price,
 )
 from . import lexicon, live
+from .assortment import promise_allowed
 from .forum_outreach import verified_forum_contact
 from .negotiation import Stock, Turn, negotiate
 from .opportunity import REQUEST_TTL, Shelf, public_opportunity_inputs, record_unfilled_request, shortlist, unfilled_requests
@@ -810,6 +811,9 @@ def _local_stock_a2a(request, sign):
             named = [alias for alias in lexicon.terms_in(text, extra=PRODUCT_ALIASES) if alias in lexicon.PROMISABLE
                      or alias in PRODUCT_ALIASES]
             structured = isinstance(data, dict) and isinstance(data.get("sku"), str)   # keeps its own budget path
+            if named and not structured and not any(word in text for word in EXCLUSION) and not promise_allowed():
+                return {"reply": f"말씀하신 {'·'.join(named[:3])}{topic(named[:3][-1])} 지금 재고가 없습니다. "
+                                 + stock_summary(packet, units, request["now"]), "state": "input_required"}
             if named and not structured and not any(word in text for word in EXCLUSION):
                 # the promise is recorded, not only said: restock buys it and the customer hears first (12/2)
                 for word in named[:3]:
@@ -983,7 +987,9 @@ def companion_note(packet, text, units, chosen, now, customer, said=""):
     parts = []
     if lines:
         parts.append("함께 찾으신 상품 중 지금 있는 것: " + "; ".join(lines) + ". 상품명을 말씀하시면 결제서를 드립니다.")
-    if missing:
+    if missing and not promise_allowed():
+        parts.append(f"{'·'.join(missing[:3])}{topic(missing[:3][-1])} 지금 없습니다.")
+    elif missing:
         parts.append(f"{'·'.join(missing[:3])}{topic(missing[:3][-1])} 지금 없어 다음 도매 입고 때 들여놓겠습니다. 다시 찾아 주시면 먼저 안내드립니다.")
         for word in missing[:3]:
             sku = _catalog_sku_for(word)
