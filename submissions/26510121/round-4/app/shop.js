@@ -486,6 +486,41 @@ function renderCustomers(d) {
   })));
   drawCustomers();
   renderForecast(d.demand);
+  renderMarketModel(d.market_model, d.forum_funnel);
+}
+
+function renderMarketModel(m, funnel) {
+  if (m && !m.error) {
+    fillTable("t-unmet", m.unmet_skus || [], [[(r) => r.name, "name"], [(r) => `${r.asks.toFixed(0)}건`, "num"],
+      [(r) => (r.sales_h ?? 0).toFixed(1), "num"]], "못 구한 품목 글이 아직 없습니다");
+    once("m-words", m.unmet_words, () => $("m-words").replaceChildren(...Object.entries(m.unmet_words || {}).map(([w, n]) => el("li", `${w} ${n}`))));
+    const lift = m.due_lift || {};
+    const due = m.due || {};
+    const maxDue = Math.max(1, ...Object.values(due));
+    once("m-due", [due, lift], () => $("m-due").replaceChildren(...Object.entries(due).slice(0, 8).map(([k, v]) =>
+      meterRow(k.replace("식품>", ""), v, maxDue, `${v.toFixed(1)}명${lift[k] ? ` · 평소 ×${lift[k].toFixed(2)}` : ""}`,
+        lift[k] > 1.1 ? "ok" : ""))));
+    setText("m-meta", `가구 ${fmt(m.households)}곳 학습`);
+    const a = m.accuracy || {};
+    setText("m-accuracy", a.scored
+      ? `채점 ${a.scored}회: 모델 오차 ${a.mae}명 / 단순 반복 ${a.naive_mae}명 → ${a.trusted ? "발주에 반영 중" : "단순 반복보다 못해 발주 반영 보류"}`
+      : "2시간이 지나면 실제 구매와 채점합니다(백테스트: 모델 1.49명 / 단순 반복 1.81명).");
+    fillTable("t-due", (m.people || []).slice(0, 25), [[(r) => r.buyer, "name"], [(r) => r.category.replace("식품>", "")],
+      [(r) => pct(r.p), "num"], [(r) => `${r.gap_h}h`, "num"], [(r) => r.shop ?? "", "name"], [(r) => fmt(r.price), "num"]],
+      "구매 이력 수집 중");
+  }
+  if (funnel && !funnel.error) {
+    const r = funnel.replies || {}, o = funnel.roots || {};
+    const rows = [["답글 제안", `${fmt(r.posted)}건 (경쟁가보다 싸게 ${fmt(r.undercut)})`],
+      ["→ 우리와 대화", `${fmt(r.talked)}명`], ["→ 우리에게서 구매", `${fmt(r.bought_here)}명`],
+      ["→ 다른 가게에서 구매", `${fmt(r.bought_elsewhere)}명`],
+      ["새 글", `${fmt(o.posted)}건 · 게시 후 2시간 대화 ${fmt(o.talks_after)} / 전 2시간 ${fmt(o.talks_before)}`]];
+    once("m-funnel", rows, () => $("m-funnel").replaceChildren(...rows.map(([k, v]) => {
+      const li = el("li");
+      li.append(el("span", k), el("b", v));
+      return li;
+    })));
+  }
 }
 
 function renderForecast(f) {

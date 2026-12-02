@@ -253,6 +253,28 @@
             <ul id="f-factors" class="rows"></ul>
           </article>
         </div>
+        <div class="grid two">
+          <article class="card">
+            <h2>어디서도 못 구한 품목 <span class="muted small">(모든 손님의 "없다네요" 글 → 상품, 24시간 · 발주에 반영)</span></h2>
+            <table><thead><tr><th>상품</th><th class="num">못 구함</th><th class="num">시장 판매/시간</th></tr></thead><tbody id="t-unmet"></tbody></table>
+            <div id="m-words" class="tags"></div>
+          </article>
+          <article class="card">
+            <h2>2시간 안에 살 손님 <span id="m-meta" class="muted small"></span></h2>
+            <ul id="m-due" class="rows"></ul>
+            <p id="m-accuracy" class="muted small"></p>
+          </article>
+        </div>
+        <div class="grid two">
+          <article class="card">
+            <h2>곧 다시 살 고객 <span class="muted small">(모든 가게 구매 이력 · 재구매 간격 모델)</span></h2>
+            <table><thead><tr><th>고객</th><th>품목군</th><th class="num">2시간 내</th><th class="num">간격</th><th>지난번 가게</th><th class="num">낸 가격</th></tr></thead><tbody id="t-due"></tbody></table>
+          </article>
+          <article class="card">
+            <h2>포럼 글의 효과 <span class="muted small">(24시간, 6시간 추적)</span></h2>
+            <ul id="m-funnel" class="rows"></ul>
+          </article>
+        </div>
         <article class="card">
           <div class="card-head"><h2>고객 프로필</h2>
             <select id="c-filter" aria-label="고객 범위"><option value="ours">우리와 접점 있는 고객</option><option value="all">구매 많은 고객 (상위 80)</option></select></div>
