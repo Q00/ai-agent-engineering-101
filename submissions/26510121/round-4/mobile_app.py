@@ -34,10 +34,12 @@ PRIVATE = RUNTIME / "mobile"
 ASSETS = RUNTIME.parent / "mobile"
 COOKIE = "round4_operator"
 UPSTREAM = "http://127.0.0.1:8800"
-READ = {"", "miniapp.js", "shop.js", "shop.css", "objective-status.json", "api/state", "icon-192.png",
-        "icon-512.png", "apple-touch-icon.png", "favicon.ico"}
+# The phone reads exactly what the desktop page reads. dashboard.json (and the live/overview scripts) were missing,
+# so the iPhone app showed the new screens with no data; api/save and api/load carry approvals (kit v5.3).
+READ = {"", "miniapp.js", "shop.js", "shop.css", "live.js", "objective-status.json", "dashboard.json", "strategy.json",
+        "api/state", "api/load", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "favicon.ico"}
 ICONS = {"apple-touch-icon.png", "icon-192.png", "icon-512.png", "favicon.ico"}
-WRITE = {"api/chat", "api/offer", "api/answer"}
+WRITE = {"api/chat", "api/offer", "api/answer", "api/save"}
 NO_CACHE = {"Cache-Control": "no-store", "Referrer-Policy": "same-origin", "X-Content-Type-Options": "nosniff",
             "X-Frame-Options": "DENY"}
 
@@ -252,7 +254,8 @@ def create_app(private, origin, *, watch=True, upstream_transport=None):
         headers = {key: request.headers[key] for key in ("content-type", "x-page-token") if key in request.headers}
         try:
             content = await limited_body(request) if is_post else None
-            upstream = await request.app.state.upstream.request(request.method, "/" + path, headers=headers,
+            query = ("?" + request.url.query) if path == "api/load" and request.url.query else ""
+            upstream = await request.app.state.upstream.request(request.method, "/" + path + query, headers=headers,
                                                                content=content)
         except ValueError:
             return Response(status_code=413)

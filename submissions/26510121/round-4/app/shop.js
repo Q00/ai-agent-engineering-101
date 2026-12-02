@@ -62,7 +62,7 @@ tabs.forEach((b) => b.addEventListener("click", () => show(b.dataset.tab)));
   let saved = null;
   try { saved = localStorage.getItem("tab"); } catch {}
   const known = (t) => tabs.some((b) => b.dataset.tab === t);
-  show(known(wanted) ? wanted : known(saved) ? saved : "overview");
+  show(known(wanted) ? wanted : known(saved) ? saved : "live");
 }
 
 function applyTheme(t) { if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; }

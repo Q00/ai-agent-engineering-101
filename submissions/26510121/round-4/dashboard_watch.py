@@ -261,6 +261,82 @@ def decision_stats(now):
             "by_discount": group("goodwill") if any(r.get("goodwill") for r in rows) else {}}
 
 
+def live_view(state, data, own, now):
+    """Everything the live overview shows at a glance: headline numbers with their 24 h change, the village-to-sale
+    funnel, the latest conversations with what came of each, our sales per 10 minutes, and the restock countdown."""
+    me = data.get("me") or {}
+    history = data.get("history") or []
+    day_ago = min(history, key=lambda h: abs(h["ts"] - (now - DAY))) if history else {}
+    settles = own["settles"]
+    today = [x for x in settles if now - x["ts"] <= DAY]
+    talks_all = jsonl(ROOT / "logs" / "talk.jsonl", now - DAY)
+    talkers = {t.get("from") for t in talks_all if t.get("from")}
+    given = {t.get("from") for t in talks_all if t.get("from") and "결제서를 첨부" in str(t.get("reply"))}
+    paid_after = collections.defaultdict(list)
+    for x in settles:
+        if x.get("buyer"):
+            paid_after[x["buyer"]].append(x["ts"])
+    village = (data.get("customers") or {}).get("village") or {}
+    profiles = {p["name"]: p for p in (data.get("customers") or {}).get("profiles") or []}
+    convo = []
+    for t in talks_all[-40:]:
+        who, reply = t.get("from"), str(t.get("reply") or "")
+        if not who:
+            continue
+        bought = any(t["ts"] <= ts <= t["ts"] + 1800 for ts in paid_after.get(who, []))
+        outcome = ("paid" if bought else "checkout" if "결제서를 첨부" in reply or "결제서가 그대로" in reply
+                   else "soldout" if ("팔렸" in reply or "재고가 없" in reply) else "hold" if "아직 드리지 않았" in reply
+                   else "answered")
+        prof = profiles.get(who) or {}
+        convo.append({"ts": int(t["ts"]), "who": who, "area": prof.get("lives_in"), "segment": prof.get("segment"),
+                      "ask": str(t.get("text") or "")[:140], "reply": reply[:160], "outcome": outcome,
+                      "mood": t.get("mood")})
+    buckets = 12
+    start = now - buckets * 600
+    ours = [0] * buckets
+    for x in settles:
+        if x["ts"] >= start:
+            ours[min(buckets - 1, int((x["ts"] - start) // 600))] += 1
+    market = [0] * buckets
+    for m in state["market"]:
+        if m[0] >= start:
+            market[min(buckets - 1, int((m[0] - start) // 600))] += 1
+    restock = state.get("restock_window") or {}
+    if now - state.get("restock_checked", 0) > 60:
+        try:
+            restock = get("/api/restock", timeout=10)
+            state["restock_window"], state["restock_checked"] = restock, now
+        except Exception:
+            pass
+    needs = (data.get("signals") or {}).get("needs") or {}
+    attention = []
+    pending = [i for i in data.get("insights") or [] if i.get("param") and not i.get("auto")]
+    if pending:
+        attention.append({"kind": "approve", "text": f"승인 대기 정책 {len(pending)}건", "tab": "decisions"})
+    if data.get("card_stale"):
+        attention.append({"kind": "card", "text": "카드에 없는 재고가 표시됨 (갱신 요청됨)", "tab": "agent"})
+    dead = [w["name"] for w in data.get("watchers") or [] if w.get("alive") is False]
+    if dead:
+        attention.append({"kind": "system", "text": f"멈춘 감시기: {', '.join(dead)}", "tab": "agent"})
+    if (data.get("wallets") or {}).get("buyer", {}).get("credits") == 0:
+        attention.append({"kind": "wallet", "text": "Buyer 지갑 0 (다른 가게 구매 불가)", "tab": "wallet"})
+    return {
+        "headline": {"rank": me.get("rank"), "rank_24h": day_ago.get("rank"), "cash": me.get("cash"),
+                     "cash_24h": day_ago.get("cash"), "sales_24h": len(today),
+                     "revenue_24h": sum(x["amount"] for x in today if isinstance(x.get("amount"), int)),
+                     "conversion": round(len([w for w in given if w in paid_after]) / len(given), 3) if given else None},
+        "flow": {"households": 500, "in_town": village.get("in_town"), "wanting": village.get("wanting"),
+                 "talked": len(talkers), "checkout": len(given), "paid": len({x.get("buyer") for x in today if x.get("buyer")}),
+                 "repeat": me.get("repeat")},
+        "conversations": convo[-12:][::-1],
+        "pulse": {"ours": ours, "market": market, "start": int(start), "bucket": 600},
+        "restock": {k: restock.get(k) for k in ("open", "opens_at", "closes_at", "now")},
+        "needs": dict(list(needs.items())[:6]),
+        "village": {k: village.get(k) for k in ("weekday", "part", "weather", "payday", "market_day")},
+        "attention": attention,
+    }
+
+
 def reconcile_local():
     """Mark our signed checkouts and paid stock deliveries settled once the market's ledger shows them (formerly
     rank_watch's job), reading the shared event store instead of paging the ledger again."""
@@ -553,6 +629,10 @@ def snapshot(state, catalog):
     data["policy"] = (read_json(POLICY_FILE, None) or {}).get("values") or {}
     data["insights"] = insights(data)            # again, now with the current policy for the proposals
     close_loop(state, data, now)
+    try:
+        data["live"] = live_view(state, data, own, now)
+    except Exception as error:                      # the live overview is display-only
+        data["live"] = {"error": f"{type(error).__name__}: {error}"}
     data.pop("_own_settles", None)
     data.pop("_own_supplies", None)
     nudge_stale_card(state, data, now)

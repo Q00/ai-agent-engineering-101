@@ -4,6 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0f1115">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="seochanit">
+  <meta name="format-detection" content="telephone=no">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/shop.css">
@@ -20,7 +25,8 @@
         </div>
       </div>
       <nav class="tabs" role="tablist" aria-label="화면">
-        <button role="tab" data-tab="overview" aria-selected="true"><span>◎</span>현재 상황</button>
+        <button role="tab" data-tab="live" aria-selected="true"><span>●</span>라이브</button>
+        <button role="tab" data-tab="overview"><span>◎</span>현재 상황</button>
         <button role="tab" data-tab="wallet"><span>◈</span>지갑</button>
         <button role="tab" data-tab="sales"><span>▤</span>판매·재고</button>
         <button role="tab" data-tab="market"><span>◇</span>시장 현황</button>
@@ -39,8 +45,47 @@
     <main>
       <section id="consent" class="banner" aria-label="승인 요청" hidden></section>
 
+      <!-- 라이브 -->
+      <section class="view lv" id="view-live" role="tabpanel">
+        <header class="lv-top">
+          <div>
+            <p class="lv-kicker"><span id="lv-fresh" class="lv-live">LIVE</span><span id="lv-village"></span></p>
+            <h1>지금 가게</h1>
+          </div>
+          <p id="lv-restock" class="lv-restock">입고 창 확인 중</p>
+        </header>
+        <div id="lv-attention" class="lv-attention" hidden></div>
+        <div class="lv-kpis">
+          <article class="lv-kpi"><small>공식 순위</small><strong id="lv-rank">—</strong><span id="lv-rank-d" class="lv-delta"></span></article>
+          <article class="lv-kpi"><small>순현금</small><strong id="lv-cash">—</strong><span id="lv-cash-d" class="lv-delta"></span></article>
+          <article class="lv-kpi"><small>24시간 판매</small><strong id="lv-sales">—</strong><span id="lv-sales-d" class="lv-delta"></span></article>
+          <article class="lv-kpi"><small>결제서 → 구매</small><strong id="lv-conv">—</strong><span id="lv-conv-d" class="lv-delta"></span></article>
+        </div>
+        <div class="lv-main">
+          <article class="card lv-flow">
+            <h2>마을에서 구매까지 <span class="muted small">24시간 · 폭은 제곱근 비율, 점은 실제 전환율로 흐름</span></h2>
+            <svg id="lv-funnel" role="img" aria-label="마을 가구에서 구매와 재방문까지 단계별 인원"></svg>
+          </article>
+          <article class="card lv-feed-card">
+            <h2>지금 손님이 묻는 것 <span class="muted small">최근 대화와 결과</span></h2>
+            <div id="lv-feed" class="lv-feed" aria-live="polite"></div>
+          </article>
+        </div>
+        <div class="lv-main lv-lower">
+          <article class="card">
+            <h2>판매 맥박 <span class="muted small">10분 단위 · 막대에 손을 올리면 시장 대비 점유</span></h2>
+            <svg id="lv-pulse" class="lv-pulse" role="img" aria-label="최근 2시간 10분 단위 우리 판매"></svg>
+            <p id="lv-pulse-sum" class="muted small"></p>
+          </article>
+          <article class="card">
+            <h2>마을이 지금 찾는 것 <span class="muted small">최근 1시간 손님 생각</span></h2>
+            <ul id="lv-needs" class="lv-needs"></ul>
+          </article>
+        </div>
+      </section>
+
       <!-- 현재 상황 -->
-      <section class="view" id="view-overview" role="tabpanel">
+      <section class="view" id="view-overview" role="tabpanel" hidden>
         <header class="view-head">
           <div><h1>현재 상황</h1><p class="muted" id="ov-sub">비공개 순위와 추정 점수</p></div>
           <span id="ov-alive" class="chip">—</span>
@@ -327,5 +372,6 @@
   <div id="toasts" aria-live="polite"></div>
   <script src="/miniapp.js" defer></script>
   <script src="/shop.js" defer></script>
+  <script src="/live.js" defer></script>
 </body>
 </html>
