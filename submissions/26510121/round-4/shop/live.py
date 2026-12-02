@@ -88,6 +88,18 @@ def record_decision(event):
         pass
 
 
+def cover_days():
+    """Stock cost / our net sales per day (24 h). None when the dashboard has no reading."""
+    value = signals().get("cover_days")
+    return value if isinstance(value, (int, float)) and value >= 0 else None
+
+
+def market_share():
+    """Our share of all market settlements over 24 h."""
+    value = signals().get("market_share")
+    return value if isinstance(value, (int, float)) and 0 <= value <= 1 else 0.0
+
+
 def own_sold():
     """{sku: our settlements in the last 24 h}, whatever URL the shop had when it sold them."""
     found = signals().get("own_sold")

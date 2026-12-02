@@ -69,6 +69,22 @@ class AssortmentTests(unittest.TestCase):
         with patch("shop.assortment.live.own_sold", return_value={sku: 5}):
             self.assertEqual([row["sku"] for row in assortment_plan(**args)], [sku])
 
+    def test_days_of_cover_gate_new_skus_not_proven_sellers(self):
+        skus = ("G00000041", "G00000042")
+        catalog = [{"sku": s, "name": n, "kind": "food", "list_price": 9000, "shelf_hours": 96}
+                   for s, n in zip(skus, ("계란 20구", "총각김치 2kg"))]
+        shops = [{"name": n, "url": f"https://{n}.invalid", "stock": {}} for n in ("own", "east", "west")]
+        ledger = [{"seq": 10 * k + i, "ts": 990, "round": 4, "kind": "settle",
+                   "data": {"sku": s, "shop": ("east", "west")[i % 2], "grade": "B", "amount": 6500}}
+                  for k, s in enumerate(skus, 1) for i in range(1, 6)]
+        args = dict(catalog=catalog, shops=shops, ledger=ledger, posts=[], own_shop="own", now=1000)
+        with patch("shop.assortment.live.cover_days", return_value=0.4), \
+                patch("shop.assortment.live.market_share", return_value=0.05):
+            self.assertEqual({r["sku"] for r in assortment_plan(**args)}, set(skus))
+        with patch("shop.assortment.live.cover_days", return_value=2.0), \
+                patch("shop.assortment.live.own_sold", return_value={skus[0]: 3}):
+            self.assertEqual([r["sku"] for r in assortment_plan(**args)], [skus[0]])   # only what we sell
+
     def test_village_calendar_moves_the_stock_caps(self):
         from shop import assortment
         with patch("shop.assortment.live.calendar", return_value={"payday": True}):
@@ -174,7 +190,8 @@ class AssortmentTests(unittest.TestCase):
         refilled = assortment_plan(catalog=catalog, shops=shops, ledger=latest, posts=[wanted],
                                    own_shop="own", now=1000)
         vegetables = next(row for row in refilled if row["sku"] == "G000d")
-        self.assertEqual((vegetables["public_on_hand"], vegetables["stock_target"], vegetables["quantity"]), (1, 3, 1))
+        # Our expected 12 h sales (4 market sales/h x 2% share x 12 + 1 for our own sale) is under 2: hold 2, not 3.
+        self.assertEqual((vegetables["public_on_hand"], vegetables["stock_target"], vegetables["quantity"]), (1, 2, 1))
 
     def test_window_dispatch_requires_fresh_open_and_one_signal_per_window(self):
         window = {"round": 4, "now": 101, "opens_at": 100, "closes_at": 280, "open": True}

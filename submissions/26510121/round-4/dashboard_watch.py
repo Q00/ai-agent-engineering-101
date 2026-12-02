@@ -953,6 +953,9 @@ def close_loop(state, data, now):
                                                                                  "market_day", "payday", "wanting")},
                "needs": needs, "unhappy": unhappy, "concerns": dict(concerns),
                "reviewers": reviewers(data, now),
+               "cover_days": cover_days(data, now),
+               "market_share": round((data.get("me") or {}).get("settles_24h", 0)
+                                     / max(1, (data.get("market") or {}).get("settles_24h", 1)), 4),
                "own_sold": dict(collections.Counter(x["sku"] for x in data.get("_own_settles") or []
                                                     if now - x["ts"] <= DAY and x.get("sku"))),
                "demand_lift": (data.get("demand") or {}).get("lift") or {}}
@@ -995,6 +998,14 @@ def close_loop(state, data, now):
     state["alert_marks"] = {k: v for k, v in seen.items() if not k.startswith("sale:") or k in
                             {f"sale:{s.get('ts')}" for s in data["sales"].get("recent") or []}}
     data["alerts"] = state["alerts"][::-1]
+
+
+def cover_days(data, now):
+    """Days of stock at the current pace: stock cost / our net receipts over the last 24 h."""
+    stock = (data.get("me") or {}).get("stock_cost") or 0
+    net = sum(x["amount"] - x["amount"] // 100 - 210 for x in data.get("_own_settles") or []
+              if now - x["ts"] <= DAY and isinstance(x.get("amount"), int))
+    return round(stock / net, 2) if net > 0 else (9.9 if stock else 0.0)
 
 
 def reviewers(data, now):

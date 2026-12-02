@@ -27,7 +27,14 @@ FAMILIES = (
 )
 OWN_REPLENISH_LOOKBACK = 8 * 3600
 MIN_RESTOCK_SHELF_SECONDS = 6 * 3600
-FAST_MOVER_SALES = 8             # market-wide settlements in the demand window that make a SKU a fast mover
+FAST_MOVER_SALES = 4             # market-wide settlements in the last hour that make a SKU a fast mover
+# Stock is judged in days of cover (stock cost / our net sales per day), not units: leaders run 20-27 units across
+# 8-12 SKUs with a day or less of cover, or 50-160 units across 21-69 SKUs that turn just as fast. A unit ceiling
+# both starved best sellers and let slow ones pile up.
+COVER_SOFT_DAYS = 1.0            # above this, no new SKUs unless the village is asking for them
+COVER_HARD_DAYS = 1.5            # above this, only SKUs we sold in the last 24 h
+MIN_EXPECTED_12H = 0.3           # expected sales of ours in 12 h below this: not worth a unit unless asked for
+MIN_SHARE = 0.02                 # floor on our share of the market's sales of a SKU when estimating ours
 # The shop bought 2.4x what it sold on 12/1-12/2: one-offs nobody buys (0-7 market sales a day) and 24 h food it had
 # never sold. A new SKU now needs real market velocity, short-lived food needs our own sales, and stock has a ceiling.
 NEW_SKU_MIN_SALES = 2            # rival settlements of the SKU in the last hour (about 48 a day) before we try it
@@ -162,7 +169,13 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
     soft_cap, hard_cap = stock_caps()
     # 12/2: the ceiling blocked every purchase for 7.5 h while slow stock filled it, and eggs and spinach (our two
     # best sellers) ran out. Ceilings now only stop new SKUs; what we sold in the last 24 h is always replenished.
-    new_blocked = held_total >= hard_cap
+    cover = live.cover_days()
+    if cover is not None:
+        new_blocked = cover >= COVER_HARD_DAYS or held_total >= hard_cap * 2   # unit cap is only a far backstop now
+        over_soft = cover >= COVER_SOFT_DAYS
+    else:
+        new_blocked, over_soft = held_total >= hard_cap, held_total >= soft_cap
+    share = max(MIN_SHARE, live.market_share())
     village_need = need_weights(catalog)
     lift = live.demand_lift()
     catalog_rows = {row.get("sku"): row for row in catalog if isinstance(row, dict)}
@@ -199,20 +212,22 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
         family, name, regular = metadata[sku]
         sellers = len({event.shop for event in events})
         requests = max(hints[sku], len(public[sku]))
-        # Fast movers market-wide earn a deeper shelf without waiting for our own sales history.
+        # Units to hold = our expected sales of it over the next 12 h (market pace x our share), 1 to 3.
+        expected = len(events) * 12 * share + (1 if sku in sold_recently else 0)
         if len(events) >= FAST_MOVER_SALES or sku in sold_recently and (len(events) >= 4 or requests >= 2):
-            target = 3
-        elif len(events) >= 4:
-            target = 2
+            target = 3 if expected >= 2 else 2
         else:
-            target = 1
+            target = max(1, min(2, round(expected)))
         held = own_stock.get(sku, 0)
         hours = shelf_hours.get(sku)
         needed = village_need.get(sku, 0) >= VILLAGE_NEED_MIN and (hours is None or hours >= 168)
+        if (expected < MIN_EXPECTED_12H and sku not in sold_recently
+                and not (private[sku] or public[sku] or needed)):
+            continue
         if sku not in sold_recently:
             # What a quarter of the village is thinking of buying (생활용품 23% on 12/2) may pass the soft ceiling,
             # never the hard one: it is long-lived and it is demand we do not serve at all yet.
-            if (new_blocked or held_total >= soft_cap and not needed
+            if (new_blocked or over_soft and not needed
                     or type(hours) in (int, float) and hours < SHORT_SHELF_HOURS
                     or len(events) < NEW_SKU_MIN_SALES and not private[sku] and not needed):
                 continue                 # a customer who asked us directly still counts, if the item keeps
