@@ -1,6 +1,6 @@
 """JSON boundary for shop-owned negotiation state inside a forged adapter."""
 
-from base64 import urlsafe_b64decode
+from base64 import urlsafe_b64decode, urlsafe_b64encode
 from dataclasses import asdict, fields, replace
 from datetime import datetime
 from hashlib import sha256
@@ -876,6 +876,12 @@ def _local_stock_a2a(request, sign):
                                             offer_terms=offer, shop=request["shop"], shop_url=request["shop_url"]), sign)
         if not checkout.get("defer"):
             return checkout
+    if offer:
+        live.record_decision({"ts": request["now"], "kind": "hold" if hold else "offer", "session": session,
+                              "customer": customer, "sku": offer["sku"], "grade": offer.get("grade"),
+                              "price": offer["price"], "list_price": offer.get("list_price"),
+                              "price_rule": offer.get("promotion"), "conditions": conditions.get("label"),
+                              "referred": referred, "reviewed": bool(reviewed), "policy_version": live.policy_version()})
     if hold:
         # "결제서는 아직 발급하지 말아 주세요": give the facts and wait for the word to buy.
         result = dict(proposal, reply=offer_facts(offer) + " 말씀하신 대로 결제서는 아직 드리지 않았습니다. "
@@ -1272,4 +1278,12 @@ def _quote_with_checkout(packet, request, offer, sign):
              f"{saving}{loyal}{certificate} 바로 결제되는 결제서를 첨부했습니다. "
              f"buy에 {step}만 넣으시면 됩니다(결제서를 옮겨 적으면 글자가 바뀌어 서명 확인에 실패합니다). "
              "다른 상품도 같은 대화에서 말씀해 주세요.")
-    return {"reply": reply, "data": {"checkout_jwt": decision["checkout_jwt"]}, "state": "input_required"}
+    token = decision["checkout_jwt"]
+    live.record_decision({
+        "ts": data["now"], "kind": "checkout", "session": data["session"], "customer": request["args"].get("claimed_from"),
+        "sku": offer["sku"], "grade": offer.get("grade"), "price": offer["price"], "list_price": offer.get("list_price"),
+        "price_rule": offer.get("promotion"), "loyal": offer.get("loyal"), "goodwill": offer.get("goodwill"),
+        "policy_version": live.policy_version(),
+        "checkout_hash": urlsafe_b64encode(sha256(token.encode()).digest()).rstrip(b"=").decode(),
+    })
+    return {"reply": reply, "data": {"checkout_jwt": token}, "state": "input_required"}

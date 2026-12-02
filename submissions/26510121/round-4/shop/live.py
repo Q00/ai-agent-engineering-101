@@ -16,6 +16,8 @@ from pathlib import Path
 import time
 
 SIGNALS = Path(".runtime") / "negotiation" / "signals.json"
+POLICY = Path(".runtime") / "negotiation" / "policy.json"     # control values, versioned, kept apart from observations
+DECISIONS = Path(".runtime") / "negotiation" / "decisions.jsonl"
 MAX_AGE = 15 * 60
 # Every policy value an approval or the autopilot may set, with the range it must stay inside.
 BOUNDS = {
@@ -46,10 +48,44 @@ def signals(now=None):
     return body
 
 
+def _policy_file():
+    if os.environ.get("SHOP_LIVE_SIGNALS", "1") == "0":
+        return {}
+    try:
+        stamp = POLICY.stat().st_mtime
+    except OSError:
+        return {}
+    if _cache.get("policy_mtime") != stamp:
+        try:
+            _cache.update(policy_mtime=stamp, policy_body=json.loads(POLICY.read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            return {}
+    body = _cache.get("policy_body")
+    return body if isinstance(body, dict) else {}
+
+
 def policy(name, default):
     low, high = BOUNDS[name]
-    value = (signals().get("policy") or {}).get(name)
+    value = (_policy_file().get("values") or {}).get(name)
     return value if type(value) is int and low <= value <= high else default
+
+
+def policy_version():
+    """The version of the policy in force: every sale decision records it, so outcomes can be compared by version."""
+    version = _policy_file().get("version")
+    return version if type(version) is int else 0
+
+
+def record_decision(event):
+    """Append one sale decision (offer, checkout or hold) for the meta-harness. Never blocks a sale."""
+    if os.environ.get("SHOP_LIVE_SIGNALS", "1") == "0":
+        return                                         # tests must not write into the live decision record
+    try:
+        DECISIONS.parent.mkdir(parents=True, exist_ok=True)
+        with open(DECISIONS, "a", encoding="utf-8") as f:
+            f.write(json.dumps(event, ensure_ascii=False, separators=(",", ":")) + "\n")
+    except OSError:
+        pass
 
 
 def own_sold():

@@ -13,12 +13,14 @@ import collections
 import json
 import os
 import re
+import sqlite3
 import subprocess
 import time
 import urllib.request
 from pathlib import Path
 
 import customer_memory
+import market_store
 
 ROOT = Path(__file__).resolve().parent
 RUNTIME = ROOT / ".runtime"
@@ -32,14 +34,15 @@ SHOP = os.environ.get("SHOP_NAME", "seochanit")
 DAY = 86400
 # Public-data fit of the private board (2026-12-01): pair accuracy ~91%. See RANK_OBSERVATION.md.
 WEIGHTS = {"cash": 0.73, "settles": 0.22, "repeat": 0.05}
-WATCHERS = ("market-operation", "retail-watch", "rank-watch", "objective-watch")
+WATCHERS = ("market-store", "market-operation", "retail-watch")
 # The market-operation worker (promotion_watch.py --watch) dispatches every restock window and forum reply; when
 # it was down, about 60 of 70 daily windows went unattempted. One copy only: two copies double every nudge.
+# rank_watch (45 s board polling, 668 MB of snapshots) and objective_watch duplicated what the collector and this
+# dashboard now do; their one essential job, reconciling our signed sales and stock deliveries, runs here.
 SUPERVISED = {
+    "market-store": ["market_store.py", "--watch"],
     "market-operation": ["promotion_watch.py", "--watch"],
     "retail-watch": ["-u", "retail_watch.py", "--watch"],
-    "rank-watch": ["rank_watch.py", "--watch"],
-    "objective-watch": ["objective_watch.py", "--watch"],
 }
 RESTART_GAP = 300
 
@@ -171,7 +174,57 @@ def apply(state, rows, catalog):
     state["market"] = [m for m in state["market"] if m[0] >= cutoff]
 
 
+_STORE = []
+
+
+def store():
+    if not _STORE:
+        _STORE.append(market_store.connect())
+    return _STORE[0]
+
+
+def reconcile_local():
+    """Mark our signed checkouts and paid stock deliveries settled once the market's ledger shows them (formerly
+    rank_watch's job), reading the shared event store instead of paging the ledger again."""
+    from shop.store import Store
+    from shop.settlement import pending_sales, reconcile_stock_sales
+    from shop.supply_payment import pending_deliveries, reconcile_deliveries
+    path = RUNTIME / "negotiation" / "state.sqlite3"
+    if not path.is_file():
+        return 0
+    local = Store(path)
+    sales, supplies = pending_sales(local, SHOP), pending_deliveries(local, SHOP)
+    sent = [row["iat"] for _, row in sales.values()] + [at for _, _, at in supplies.values()]
+    if not sent:
+        return 0
+    rows = [{"seq": seq, "ts": ts, "round": rnd, "kind": kind, "data": json.loads(data)}
+            for seq, ts, rnd, kind, data in store().execute(
+                "select seq, ts, round, kind, data from events where ts>=? and kind in ('settle','supply') order by seq",
+                (min(sent) - 60,))]
+    return reconcile_stock_sales(local, sales, rows) + reconcile_deliveries(local, SHOP, supplies, rows)
+
+
+def fresh(kind, path, max_age):
+    """A snapshot from the shared event store when the collector has one young enough; the API otherwise."""
+    try:
+        body = market_store.latest(store(), kind, max_age)
+    except sqlite3.Error:
+        body = None
+    return body if body is not None else get(path)
+
+
 def advance(state, catalog):
+    """New ledger rows after our cursor: from the shared event store, falling back to the API when it lags."""
+    try:
+        rows = [{"seq": seq, "ts": ts, "round": rnd, "kind": kind, "data": json.loads(data)}
+                for seq, ts, rnd, kind, data in store().execute(
+                    "select seq, ts, round, kind, data from events where seq>? order by seq", (state["cursor"],))]
+    except sqlite3.Error:
+        rows = []
+    if rows:
+        apply(state, rows, catalog)
+        state["cursor"] = rows[-1]["seq"]
+        return
     for _ in range(40):
         page = get(f"/api/ledger?after={state['cursor']}")
         rows = page.get("entries", page) if isinstance(page, dict) else page
@@ -225,8 +278,16 @@ def kit_status():
 
 def snapshot(state, catalog):
     now = time.time()
-    board4, board3, shops = get("/api/board?round=4"), get("/api/board?round=3"), get("/api/shops")
+    board4 = fresh("board4", "/api/board?round=4", 330)
+    board3 = fresh("board3", "/api/board?round=3", 330)
+    shops = fresh("shops", "/api/shops", 90)
     advance(state, catalog)
+    try:
+        reconciled = reconcile_local()
+        if reconciled:
+            print(f"[dashboard] reconciled {reconciled} local sale/supply records", flush=True)
+    except Exception as error:                     # reconciliation retries next cycle; it must not stop the dashboard
+        print(f"[dashboard] reconcile delayed: {type(error).__name__}: {error}", flush=True)
     legacy = {s["name"]: s for s in board3["shops"]}
     stock_of = {s["name"]: s.get("stock") or {} for s in shops["shops"]}
     market = state["market"]
@@ -567,7 +628,7 @@ def customers(state, catalog, now, talks):
         customer_memory.ingest_talks(db, talks, SHOP)
         hour = sum(1 for m in state["market"] if m[0] >= now - 3600)
         try:
-            customer_memory.ingest_village(db, get("/api/village"), hour)
+            customer_memory.ingest_village(db, fresh("village", "/api/village", 90), hour)
         except Exception:
             pass
         db.commit()
@@ -581,6 +642,20 @@ def customers(state, catalog, now, talks):
 def forum_voice(state):
     """Customers' forum posts that name this shop: what the village says about us."""
     seen = state.setdefault("forum", {"since": 0, "posts": []})
+    try:
+        stored = [p for p in market_store.forum_since(store(), 0) if p["id"] > seen["since"]] if seen["since"] else []
+    except sqlite3.Error:
+        stored = []
+    if stored:
+        for p in stored:
+            if p.get("role") == "buyer":
+                NEW_POSTS.append(p)
+            if p.get("role") == "buyer" and SHOP in str(p.get("text") or ""):
+                seen["posts"].append({"ts": p.get("ts"), "author": p.get("author"), "text": str(p.get("text"))[:240],
+                                      "mood": sentiment(p.get("text"))})
+        seen["since"] = stored[-1]["id"]
+        seen["posts"] = seen["posts"][-60:]
+        return seen["posts"]
     if not seen["since"]:
         latest = get("/api/forum?limit=100")
         seen["since"] = max([p["id"] for p in latest] or [1]) - 2000
@@ -801,7 +876,9 @@ def apply_policy(policy, change, title, now, strategy, source):
             applied[name] = value
     if not applied:
         return False
-    policy["history"].append({"at": int(now), "source": source, "title": title, "values": applied})
+    policy["version"] = int(policy.get("version") or 0) + 1
+    policy["history"].append({"at": int(now), "source": source, "title": title, "values": applied,
+                              "version": policy["version"]})
     policy["history"] = policy["history"][-100:]
     strategy.setdefault("actions", []).insert(0, {"title": f"[{source}] {title}: {applied}", "status": "done",
                                                   "changed_at": int(now)})
@@ -874,7 +951,7 @@ def close_loop(state, data, now):
     village = (data.get("customers") or {}).get("village") or {}
     signals = {"observed_at": int(now), "village": {k: village.get(k) for k in ("weekday", "part", "weather",
                                                                                  "market_day", "payday", "wanting")},
-               "needs": needs, "unhappy": unhappy, "concerns": dict(concerns), "policy": policy["values"],
+               "needs": needs, "unhappy": unhappy, "concerns": dict(concerns),
                "reviewers": reviewers(data, now),
                "own_sold": dict(collections.Counter(x["sku"] for x in data.get("_own_settles") or []
                                                     if now - x["ts"] <= DAY and x.get("sku"))),
