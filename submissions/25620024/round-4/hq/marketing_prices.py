@@ -480,6 +480,28 @@ def low_floors(inv, was_low, hi=150000, lo=140000):
 assert low_floors(161892, False) and low_floors(145000, True) and not low_floors(139000, True) and not low_floors(145000, False)
 
 
+def freeze_lines(items, have, floors):
+    """12-02 15:5x (diagnosis): while stock at cost is over 140,000 only the A floor is bought, at the reduced floors, and no more
+    than the floor lacks; every other line goes."""
+    out = []
+    for i in items:
+        lack = int(floors.get(i["sku"], 0)) - int(have.get(i["sku"], 0))
+        if i.get("tier") == "A" and lack > 0: out.append(dict(i, qty=min(int(i["qty"]), lack), want=min(int(i.get("want") or i["qty"]), lack)))
+    return out
+
+
+assert [(i["sku"], i["qty"]) for i in freeze_lines([{"sku": "rice5", "tier": "A", "qty": 2}, {"sku": "egg", "tier": "B", "qty": 1}, {"sku": "rice2", "tier": "A", "qty": 2}],
+                                                   {"rice5": 3, "rice2": 3}, {"rice5": 4, "rice2": 3})] == [("rice5", 1)]
+
+
+def stock_freeze(inv, was, hi=140000, lo=130000):
+    if inv is None: return was
+    return True if inv > hi else False if inv < lo else was
+
+
+assert stock_freeze(158096, False) and stock_freeze(135000, True) and not stock_freeze(129000, True) and not stock_freeze(135000, False)
+
+
 def money_stop(items, cash_why):
     """The round's cash under its line (median of 70 minutes, the boost guard's number) stops every line, the A floor too
     (diagnosis 12-01: the tiers' cut must not come before the cash stop). No metrics is not a stop: the window would starve."""
@@ -1029,8 +1051,24 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     kept = cash_cut(items, ratio6, tiers)
     cash_why = boost_off(root, {"stop_spend_ratio": 1e9, "revert_cash": float(tiers.get("stop_cash", -50000))}, now) if tiers else ""
     kept = money_stop(kept, cash_why)
+    try:                                                  # 15:5x: stock over 140,000 -> the A floor only (back under 130,000)
+        fz_p = root / "hq" / "freeze_state.json"
+        was_fz = json.loads(fz_p.read_text(encoding="utf-8")).get("on", False) if fz_p.exists() else False
+        inv_fz = (json.loads((root / "hq" / "metrics.jsonl").read_text(encoding="utf-8").splitlines()[-1]).get("h6") or {}).get("inv_cost")
+        fz = stock_freeze(inv_fz, was_fz)
+        if fz != was_fz or not fz_p.exists(): fz_p.write_text(json.dumps({"on": fz, "inv": inv_fz, "ts": int(now)}), encoding="utf-8")
+        if fz:
+            a_t = tiers.get("A") or {}
+            floors = {k: int((a_t.get("floor_low") or {}).get(k, tier_floor(tiers, k))) for k in a_t.get("skus", [])}
+            have_ab = {k: int((judgment.get(k) or {}).get("ab_on_shelf") or 0) for k in floors}
+            kept = freeze_lines(kept, have_ab, floors)
+            cash_why = cash_why or f"재고 원가 {inv_fz} > 140,000: A단 바닥만"
+    except (OSError, ValueError, IndexError):
+        pass
+    kept_skus = {i["sku"] for i in kept}
     for i in items:
-        if i not in kept: skipped.setdefault(i["sku"], f"현금 멈춤: {cash_why}" if cash_why.startswith("cash_round") else f"현금: 6시간 매입/매출 {ratio6:.2f}, 단 {i.get('tier') or '없음'} 줄을 먼저 끊음")
+        if i["sku"] not in kept_skus:
+            skipped.setdefault(i["sku"], f"현금 멈춤: {cash_why}" if cash_why.startswith(("cash_round", "재고 원가")) else f"현금: 6시간 매입/매출 {ratio6:.2f}, 단 {i.get('tier') or '없음'} 줄을 먼저 끊음")
     items = kept
     items = round_robin(items)                            # 11-30 14:25: one quote for every SKU before a second for any (kimchi and
                                                           # mackerel, market top sellers, got none while eggs and 취나물 took 4 each)
