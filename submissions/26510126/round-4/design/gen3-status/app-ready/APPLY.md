@@ -12,17 +12,17 @@
 
 2세대 app/과 바뀐 곳(커밋 `10182d3e`가 2세대 사본, 그 뒤 커밋들이 3세대 변경):
 - **탭 셋**: `header.js`가 현황 · 채팅 · 가게를 그린다. 재고·장부 페이지는 가게 탭 아래 두 쪽이고(`.seg`), 주소는 그대로다. 채팅 머리말의 시계 버튼("지시와 보낸 메시지")은 없앴다.
-- **현황**: `status.html` + `status-gen3.js` + `status-gen3.css`(ui.css·sketch.css 다음에 읽고 `main.g3` 안에만 듣는다). 30초마다 `/status.json`을 다시 읽어 그리고, 열어 둔 접기는 그대로 둔다.
-- **채팅**: `chat-context.js`와 `#12` 보드 링크를 뺐다. 배지는 채팅 탭에 붙고, 기다리는 허락(consent)만 센다. 동맹 보기 코드면 보내기 칸 대신 안내문이 나오고, 허락 시트를 띄우지 않는다(`shell.js`가 `/api/answer`에 없는 id를 한 번 보내 403 `view-only guest code`로 알아챔. 주인에게는 아무 일도 일어나지 않는다).
+- **현황**: 결제서가 12시간 넘게 없으면(`SELF_STOP_H`) "지금은 팔지 못해요 · 스스로 멈춤"으로 읽는다(C2). 3세대 숫자는 전환 뒤에 시작한 날부터 센다(전환한 날은 "3세대 —"). `status.html` + `status-gen3.js` + `status-gen3.css`(ui.css·sketch.css 다음에 읽고 `main.g3` 안에만 듣는다). 30초마다 `/status.json`을 다시 읽어 그리고, 열어 둔 접기는 그대로 둔다.
+- **채팅**: `chat-context.js`와 `#12` 보드 링크를 뺐다. 기다리는 허락은 보내기 칸 바로 위의 한 줄 카드(`#cbar`)로 뜨고, 시트는 "보기"를 눌러야 열린다(대화를 가리지 않음). 배지는 채팅 탭에 붙고, 기다리는 허락(consent)만 센다. 동맹 보기 코드면 보내기 칸 대신 안내문이 나오고, 허락 시트를 띄우지 않는다(`shell.js`가 `/api/answer`에 없는 id를 한 번 보내 403 `view-only guest code`로 알아챔. 주인에게는 아무 일도 일어나지 않는다).
 - **넘김**: `board.html` → `/`(채팅), `dashboard.html` → `/status.html`. `shelf.html`·`buy.html`은 원래대로 → `/stock.html`.
 - **뺀 것**: `specimen.html`(디자인 견본, design/로), `chat-context.js`(2세대 지시 목록).
-- **캐시**: Cloudflare가 .css/.js를 캐시하므로 `ui.css?v=45`, `header.js?v=2`, `shell.js?v=7`, `shop-tabs.js?v=20`, `status-gen3.*?v=1`로 올렸다.
+- **캐시**: Cloudflare가 .css/.js를 캐시하므로 `ui.css?v=46`, `header.js?v=2`, `shell.js?v=7`, `shop-tabs.js?v=21`, `status-gen3.css?v=3`, `status-gen3.js?v=2`로 올렸다.
 
 ## 적용 전에 있어야 하는 것
 
 - `kit/metrics.py`(#68 적용 명령 3단계가 kit-gen3에서 복사한다). 없으면 현황의 숫자 칸이 비고 "숫자 계산이 실패" 줄이 뜬다. 다른 칸은 그대로 나온다.
 - 3세대 키트(#68)가 쓰는 `.kit/sign-check.jsonl`, `.kit/holds.json`, `lessons.md`, `.kit/lessons.ko.json`, `.kit/consolidate.jsonl`, `digests/`. 없으면 해당 칸이 "아직 없음"으로 나온다.
-- 선택: `.kit/inventory.json`(research/gen3-kit.md 5.3 요청 2). 없으면 재고 탭이 "재고 세부를 읽지 못했어요. 원장으로 세면 살아 있는 유닛은 N개예요."라고 보인다.
+- **권장(전환 전에)**: `.kit/inventory.json`(research/gen3-kit.md 5.3 요청 2). 동맹에게 보여 줄 가게 탭이 첫날 비지 않으려면 필요하다. 없으면 재고 탭이 "재고 세부를 읽지 못했어요. 원장으로 세면 살아 있는 유닛은 N개예요."라고 보인다.
 
 ## 적용 (전환 절차 7절의 재시작 직전, 키트를 멈춘 상태에서)
 

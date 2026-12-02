@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="/ui.css?v=45">
+<link rel="stylesheet" href="/ui.css?v=46">
 <style>
 /* chat-only parts; the shared look is in /ui.css (see app/DESIGN.md) */
 .app{height:var(--app-h,100dvh);display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:minmax(0,1fr);background:var(--bg)}
@@ -127,6 +127,7 @@ body{overscroll-behavior:none}
   <header class="wide app-head" data-page="chat"></header>
 <script src="/header.js?v=2"></script>
   <div class="chat-body">
+    <aside class="cbar" id="cbar" aria-label="기다리는 허락" hidden><p><b>허락을 기다려요</b> <span id="cbar-what"></span></p><button type="button" id="cbar-open" aria-haspopup="dialog">보기</button></aside>
     <div id="scroll" role="main"><div class="daytip" id="daytip" aria-hidden="true"><span></span></div><div id="log"></div></div>
   </div>
   <footer>
@@ -143,7 +144,7 @@ body{overscroll-behavior:none}
 </div>
 <div class="shade" id="consent" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="consent-h">
   <div class="grip"></div>
-  <h2 id="consent-h">에이전트가 허락을 구합니다</h2>
+  <h2 id="consent-h">에이전트가 허락을 기다려요</h2>
   <p class="sub" id="cname"></p>
   <div class="kv" id="cargs"></div>
   <div class="actions"><button type="button" id="no">거절</button><button type="button" class="yes" id="yes">허용</button></div>
@@ -297,20 +298,27 @@ function list(el, rows) {
                              : '<div class="none">아직 없습니다.</div>';
 }
 
-function showConsent() {
+function showConsent(open) {
+  // gen3 (12/02): a waiting consent is a card above the talk; the sheet opens on 보기, so the chat is never covered
   const c = document.body.classList.contains('view-only') ? null : view.consents.find(c => !handled.has(c.id));
-  $('consent').hidden = !c;
-  if (!c) return;
-  if ($('consent').dataset.id === c.id) return;
+  $('cbar').hidden = !c;
+  if (!c) { $('consent').hidden = true; return; }
+  $('cbar-what').textContent = Object.keys(c.args || {}).length ? `(내용 ${Object.keys(c.args).length}가지)` : '';
+  if (!open) return;
+  $('consent').hidden = false;
   $('consent').dataset.id = c.id;
-  $('cname').innerHTML = `<span class="mono">${esc(c.name)}</span> 실행을 요청했습니다. 허용하면 이 내용 그대로 실행합니다.`;
+  $('cname').innerHTML = `허용하면 아래 내용 그대로 실행해요. <span class="mono note">${esc(c.name)}</span>`;
   const args = Object.entries(c.args || {});
   $('cargs').innerHTML = args.length ? args.map(([k, v]) => `<div><span>${esc(k)}</span><span>${esc(typeof v === 'string' ? v : JSON.stringify(v))}</span></div>`).join('')
-                                     : '<div><span>인자</span><span>없음</span></div>';
-  const answer = ok => { handled.add(c.id); miniapp.consent(c.id, ok); $('consent').hidden = true; $('consent').dataset.id = ''; };
+                                     : '<div><span>내용</span><span>없음</span></div>';
+  const answer = ok => { handled.add(c.id); miniapp.consent(c.id, ok); $('consent').hidden = true; $('consent').dataset.id = ''; showConsent(); $('cbar-open').focus(); };
   $('yes').onclick = () => answer(true);
   $('no').onclick = () => answer(false);
+  $('yes').focus();
 }
+$('cbar-open').onclick = () => showConsent(true);
+$('consent').addEventListener('click', e => { if (e.target === $('consent')) { $('consent').hidden = true; $('cbar-open').focus(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('consent').hidden) { $('consent').hidden = true; $('cbar-open').focus(); } });
 
 document.addEventListener('viewonly', () => { $('consent').hidden = true; });   // an ally's code: no answers (gen3)
 miniapp.onState(s => {

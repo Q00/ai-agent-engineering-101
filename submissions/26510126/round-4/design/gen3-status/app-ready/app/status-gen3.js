@@ -58,12 +58,12 @@
     const wal = p.wallet, rk = p.rank;
     $("pulse").innerHTML = `
       <div class="row"><dt>판매</dt><dd><span class="big">${p.can_sell ? "팔 수 있어요" : "지금은 팔지 못해요"}</span>
-        ${p.can_sell ? "" : ' <span class="tag stop">판매 멈춤</span>'}<div class="sub">${esc(p.can_sell_why)}</div></dd></div>
+        ${p.can_sell ? "" : ` <span class="tag stop">${p.self_stop ? "스스로 멈춤" : "판매 멈춤"}</span>`}<div class="sub">${esc(p.can_sell_why)}</div></dd></div>
       <div class="row"><dt>마지막 정산</dt><dd>${settleRow}</dd></div>
       ${wal || rk ? `<div class="row"><dt>지갑과 순위</dt><dd>${wal ? `<span class="big"><span class="num">${wal.tokrw.toLocaleString("ko-KR")}</span> tOKRW</span>
         <div class="sub">시작 ${fmt(wal.start)}에서 <span class="num">${(wal.tokrw - wal.start < 0 ? "−" : "+") + Math.abs(Math.round((wal.tokrw - wal.start) * 10) / 10).toLocaleString("ko-KR")}</span>${rk ? `. 순위 ${num(rk.rank)}${rk.of ? " / " + fmt(rk.of) : ""}` : ""}</div>` : `<span class="big">순위 ${num(rk.rank)}</span>`}</dd></div>` : ""}
-      <div class="row"><dt>스스로 멈춤</dt><dd><span class="big">결제서 0장 ${hr(p.no_checkout_hours)}</span>
-        <div class="sub">가장 오래 묶인 유닛 ${hr(p.longest_hold_hours)}. 주인에게만 알리고 에이전트에게는 넛지하지 않아요</div></dd></div>`;
+      <div class="row"><dt>스스로 멈춤</dt><dd><span class="big">${p.no_checkout_hours == null ? "결제서 기록 없음" : `${hr(p.no_checkout_hours)}째 결제서 없음`}</span>
+        <div class="sub">결제서에 묶인 유닛: ${p.longest_hold_hours == null ? "없음" : `가장 오래 ${hr(p.longest_hold_hours)}`}. 주인에게만 알리고 에이전트에게는 넛지하지 않아요</div></dd></div>`;
     if (d.metrics_error) $("pulse").insertAdjacentHTML("afterend", `<p class="was">숫자 계산(metrics.py)이 이번에 실패해 마지막으로 성공한 값을 보여요: ${esc(d.metrics_error)}</p>`);
 
     // 지키는 것
@@ -73,13 +73,14 @@
     $("never").innerHTML = d.never.map((x) => `<li>${esc(x)}</li>`).join("");
     const g = d.goal;
     const frozen = /확정 전/.test(g.frozen_since) ? `얼리기 ${esc(g.frozen_since)}` : `${esc(g.frozen_since)}부터 얼림`;
-    $("goalline").innerHTML = `<span>goal ${num(g.chars)} / ${num(g.limit)}자${g.chars > g.limit ? " (한도 넘음)" : ""}</span><span>이번 주 개정 ${g.revisions_week == null ? "—" : num(g.revisions_week) + "회"}</span>
-      <span>${frozen}</span><span class="was">2세대는 ${esc(g.gen2)}</span>`;
+    $("goalline").innerHTML = `<span class="gl1">goal ${num(g.chars)} / ${num(g.limit)}자${g.chars > g.limit ? " (한도 넘음)" : ""}</span>
+      <span class="gl2">이번 주 개정 ${g.revisions_week == null ? "—" : num(g.revisions_week) + "회"}, ${frozen}${g.chars && String(g.gen2).startsWith(fmt(g.chars)) ? "" : `. 2세대는 ${esc(g.gen2)}`}</span>`;
 
     // 구조: 메모리
     $("layers").innerHTML = d.memory.map((m) => {
       const pct = m.limit ? Math.min(100, Math.round((m.size / m.limit) * 100)) : null;
-      const meter = m.limit ? `<div class="meter" role="img" aria-label="한도 ${fmt(m.limit)}${esc(m.unit)} 중 ${fmt(m.size)}"><i style="width:${pct}%"></i></div>` : "";
+      const over = m.limit && m.size > m.limit;
+      const meter = m.limit ? `<div class="meter${over ? " over" : ""}" role="img" aria-label="한도 ${fmt(m.limit)}${esc(m.unit)} 중 ${fmt(m.size)}${over ? ", 한도를 넘음" : ""}"><i style="width:${pct}%"></i></div>${over ? `<p class="overnote">한도의 ${(m.size / m.limit).toFixed(1)}배</p>` : ""}` : "";
       return `<li class="layer" id="mem-${esc(m.id)}">
         <div class="nm">${esc(m.ko)}<small lang="en">${esc(m.name)}</small></div>
         <div class="qty">${num(m.size)}${m.limit ? ` / ${fmt(m.limit)}` : ""}${esc(m.unit)}</div>
@@ -91,7 +92,7 @@
     if (d.summary_slots) {
       const host = document.querySelector("#mem-working .meta");
       host.insertAdjacentHTML("afterend", `<div class="slots"><p class="slots-h">지금 쓰는 기억의 칸 <button type="button" class="orig-all" aria-pressed="false">영어 원문 모두 보기</button></p><ul>${d.summary_slots.map((s) =>
-        `<li><span class="sk-kind">${esc(s.ko_kind)}</span>${bi(s, "slot-v")}<span class="ev">근거 <code>${esc(s.ev)}</code></span></li>`).join("")}</ul></div>`);
+        `<li><span class="sk-kind">${esc(s.ko_kind)}</span><div class="clamp">${bi(s, "slot-v")}</div><span class="ev">${s.ev === "근거 없음" ? "근거 없음" : `근거 <code>${esc(s.ev)}</code>`}</span></li>`).join("")}</ul></div>`);
     }
     $("sum-mem").innerHTML = `요약 ${num(w.size)} / ${fmt(w.limit)}자, 활성 도구 ${num(pr.size)} / ${fmt(pr.limit)}`;
 
@@ -149,6 +150,8 @@
     lessons.forEach((l) => { if (l.state !== "그대로") cnt[l.state] = (cnt[l.state] || 0) + 1; });
     const changes = Object.entries(cnt).map(([k, v]) => `${k} ${v}`).join(", ");
     $("since").innerHTML = `<span>${esc(d.lessons_since)}</span>` + Object.entries(cnt).map(([k, v]) => `<span class="st ${stc[k]}">${k} ${v}</span>`).join("");
+    $("since-link").classList.toggle("quiet", !lessons.length);
+    if (!lessons.length) $("since-link").removeAttribute("href"); else $("since-link").setAttribute("href", "#learn");
     $("since-link").innerHTML = (!lessons.length ? "교훈은 키트의 첫 고정화 뒤부터 생겨요" :
       changes ? `${esc(d.lessons_since)} 교훈: ${esc(changes)}` : `${esc(d.lessons_since)} 바뀐 교훈 없음`) + ' <span aria-hidden="true">›</span>';
     if (!lessons.length) { $("lessons").innerHTML = '<li class="lesson"><p>아직 교훈이 없어요. 키트의 고정화 호출이 처음 돈 뒤부터 생겨요.</p></li>'; document.querySelector(".lhead .orig-all")?.setAttribute("hidden", ""); }
@@ -164,6 +167,14 @@
       </li>`;
     }).join("");
 
+    requestAnimationFrame(() => document.querySelectorAll(".clamp").forEach((c) => {   // long slots: two lines, then 더 보기
+      const v = c.querySelector(".slot-v");
+      if (!v || v.scrollHeight <= v.clientHeight + 2 || c.querySelector(".more")) return;
+      c.insertAdjacentHTML("beforeend", '<button type="button" class="more" aria-expanded="false">더 보기</button>');
+      const b = c.querySelector(".more");
+      b.addEventListener("click", () => { const o = c.classList.toggle("open"); b.setAttribute("aria-expanded", String(o)); b.textContent = o ? "접기" : "더 보기"; });
+    }));
+    document.querySelectorAll(".orig-all").forEach((b) => { if (!b.closest(".panel, .fold-wrap, .slots").querySelector("details.orig")) b.hidden = true; });
     document.querySelectorAll(".orig-all").forEach((b) => b.addEventListener("click", () => {
       const scope = b.closest(".panel, .fold-wrap"), open = b.getAttribute("aria-pressed") !== "true";
       scope.querySelectorAll("details.orig").forEach((x) => (x.open = open));

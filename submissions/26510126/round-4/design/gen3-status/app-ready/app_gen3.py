@@ -49,6 +49,7 @@ SUMMARY_LIMIT = 2500
 ACTIVE_TOOLS_LIMIT = 20
 CONSOLIDATE_HOURS = float(os.environ.get("AGENT_KIT_CONSOLIDATE_HOURS", "2.5"))
 METRICS_EVERY = 300
+SELF_STOP_H = 12                  # hours without a checkout that 현황 reads as the shop stopping itself (C2)
 
 # ---------- what never changes (GEN3.md decisions, 12/02) ----------
 PURPOSE = "다시 찾는 가게, 그리고 쓰러져도 끝까지 완주하는 가게."
@@ -282,7 +283,7 @@ def shelf_data(now, names, costs, ledger_live):
                      "market_pct": None})
     rows.sort(key=lambda r: (r["expires_at"] is None, r["expires_at"] or 0, r["sku"] or "", r["unit"] or ""))
     out = {"at": int(now), "units": rows, "unmatched": [], "mismatch": [],
-           "expiring": sum(now < (r["expires_at"] or 0) < now + 10800 for r in rows)}
+           "expiring": sum(now < (r["expires_at"] or 0) < now + 10800 for r in rows) if fresh else None}
     if not fresh:
         out["unread"] = {"ledger_units": len(ledger_live),
                          "why": "키트의 재고 사본(.kit/inventory.json)이 없거나 10분 넘게 낡았어요"}
@@ -493,17 +494,24 @@ def git_goal_last():
 def status_data(now, ledger, live_units, wait=False):
     start = started()
     m = metrics(now, wait)
-    c2, goal, last24 = m.get("c2") or {}, m.get("goal") or {}, m.get("last24h") or {}
+    c2, goal, last24 = dict(m.get("c2") or {}), m.get("goal") or {}, m.get("last24h") or {}
+    since_h = round((now - start) / 3600, 1)
+    if c2.get("no_checkout_h") is not None and (c2.get("last_checkout") or 0) < start:
+        c2["no_checkout_h"] = min(c2["no_checkout_h"], since_h)      # gen 2's pause is not gen 3's
+    if c2.get("hold_source") != ".kit/holds.json":
+        c2["hold_max_h"] = None                                     # only the gen 3 kit's holds count
     agent = read_json(HERE / "agent.json", {}) or {}
     goal_chars = len(agent.get("goal") or "") or goal.get("goal_chars")
     last_run = last_react(now)
     up = last_run is not None and now - last_run < 1800
     stock = bool(c2.get("live_units") if c2 else live_units)
+    quiet = c2.get("no_checkout_h")
+    self_stop = quiet is not None and quiet >= SELF_STOP_H    # C2: the shop stopped itself (gen 3 has no pause rule)
     why = ("키트가 30분 넘게 움직이지 않았어요" if not up else "선반에 팔 유닛이 없어요" if not stock else
-           "키트가 돌고, 선반에 유닛이 있어요")
+           f"키트는 돌지만 {quiet:g}시간째 결제서를 내지 않았어요" if self_stop else "키트가 돌고, 선반에 유닛이 있어요")
     settle = next((r for r in ledger["receipts"] if r["kind"] == "settle"), None)
     wallet, rank = wallet_rank(now)
-    pulse = {"can_sell": bool(up and stock), "can_sell_why": why,
+    pulse = {"can_sell": bool(up and stock and not self_stop), "self_stop": self_stop, "can_sell_why": why,
              "last_settle": ({"at": kst(settle["ts"]).isoformat(), "credits": settle["amount"],
                               "item": (settle["name"] or "")[:30], "hours_ago": round((now - settle["ts"]) / 3600)}
                              if settle else None),
@@ -546,7 +554,8 @@ def status_data(now, ledger, live_units, wait=False):
     checks = sign_checks(start)
     nudges = [r for r in tail_jsonl(LOGS / "nudges.jsonl", 2_000_000) if float(r.get("ts") or 0) >= start]
     days = m.get("days") or {}
-    gen3_days = [k for k in sorted(days, key=lambda k: days[k].get("from", 0)) if days[k].get("to", 0) > start]
+    # a day counts for gen 3 only when it began after gen 3 did: the switch day mixes both generations
+    gen3_days = [k for k in sorted(days, key=lambda k: days[k].get("from", 0)) if days[k].get("from", 0) >= start]
     g3 = lambda key: [days[k].get(key) for k in gen3_days][-8:]
     metrics_rows = [
         {"id": "settle", "name": "정산", "unit": "건/일", "why": "순위와 가장 가까운 숫자 (상관 0.93)",

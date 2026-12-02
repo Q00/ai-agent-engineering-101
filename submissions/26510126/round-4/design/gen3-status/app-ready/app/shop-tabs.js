@@ -40,7 +40,7 @@
     }
     // 만료 summary from the data, not the rows on screen (the 비정상 chip or a fold hides rows)
     const units = (data.shelf || data).units;
-    if (units && document.getElementById('expiry-count')) {
+    if (units && document.getElementById('expiry-count') && !(data.shelf || data).unread) {
       const live = units.filter(u => u.expires_at && u.expires_at > current).sort((a, b) => a.expires_at - b.expires_at);
       const within = h => live.filter(u => u.expires_at - current < h * 3600).length;
       document.getElementById('expiry-count').textContent = number.format(within(3));
@@ -61,7 +61,7 @@
 
   // 만료 임박 (11/30, owner): the same volume as 다음 도매 창 — a headline count, then two lines under it
   const expiryPanel = d => `<section class="panel expiry-panel" aria-label="만료 요약"><h3>만료 임박</h3>
-      <p class="shop-countdown">3시간 안 <span class="num" id="expiry-count">${d.expiring}</span>개</p>
+      ${d.unread ? '<p class="shop-countdown unread">재고 세부 없음</p>' : `<p class="shop-countdown">3시간 안 <span class="num" id="expiry-count">${d.expiring}</span>개</p>`}
       <dl class="shop-kv"><div><dt>12시간 안</dt><dd id="expiry-12h"></dd></div><div><dt>가장 빠른 만료</dt><dd id="expiry-next" class="one-line"></dd></div></dl></section>`;
   function shelf(d) {
     return expiryPanel(d) + shelfUnits(d);
@@ -335,7 +335,7 @@
       u.name || u.sku,
       `<span class="num">${esc(u.checkout || '결제서 미확인')}</span><span>원가 <b class="num">${money(u.cost)}</b></span>`
         + (u.expires_at ? `<span>만료 <b class="num time" data-expiry="${esc(u.expires_at)}"></b></span>` : ''))).join('')}</ul>`;
-    const shelfChip = (key, label, n) => `<button type="button" data-shelftab="${key}" aria-pressed="${shelfTab === key}">${label} <span class="num">${n}</span></button>`;
+    const shelfChip = (key, label, n) => `<button type="button" data-shelftab="${key}" aria-pressed="${shelfTab === key}">${label} <span class="num">${shelfData.unread ? '—' : n}</span></button>`;   // gen3: unread is not zero
     return `<div class="shop-grid stock-top">${expiryPanel(shelfData)}${windowPanel(buyData)}</div>
       <div class="shop-grid buy-columns stock-columns">
         <section class="panel"><div class="split panel-head"><h3>선반</h3>

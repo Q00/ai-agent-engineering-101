@@ -1,8 +1,6 @@
 /* 3세대 현황(12/02): status.html의 본문. ui.css와 sketch.css 다음에 읽고 main.g3 안에만 듣는다.
    design/gen3-status/gen3.css(프로토타입)에서 머리말·채팅·가게 규칙을 빼고 범위를 좁혀 만들었다. */
-main.g3{--on-primary:#1e1e1e;--chart:#d9480f;max-width:760px;margin:0 auto;padding:12px 16px 24px;word-break:keep-all;overflow-wrap:anywhere;font-size:15px;line-height:1.6}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) main.g3{--chart:#ff922b}}
-:root[data-theme=dark] main.g3{--chart:#ff922b}
+main.g3{--on-primary:var(--text);max-width:760px;margin:0 auto;padding:12px 16px 24px;word-break:keep-all;overflow-wrap:anywhere;font-size:15px;line-height:1.6}
 main.g3 .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
 main.g3 .sample{display:flex;gap:10px;align-items:flex-start;margin:6px 0 4px;padding:10px 12px;border:1.5px dashed var(--in-amber);border-radius:var(--wob-s);background:var(--surface);font-size:13px;line-height:1.5;color:var(--text-soft)}
 main.g3 .sample b{font:400 14px/1.3 var(--hand);color:var(--in-amber);flex:none;padding-top:1px}
@@ -14,7 +12,7 @@ main.g3 .toc a:hover{border-color:var(--ink);color:var(--text)}
 main.g3 section.q{margin-top:36px;scroll-margin-top:110px}
 main.g3 .qhead{display:flex;align-items:baseline;gap:10px;margin:0 0 4px}
 main.g3 .qhead .n{font:400 15px/1 var(--hand);color:var(--text-mute)}
-main.g3 h2{font:400 25px/1.25 var(--hand);margin:0;letter-spacing:-.01em;text-wrap:balance;overflow-wrap:break-word;min-width:0}
+main.g3 h2{font:400 28px/1.25 var(--hand);margin:0;letter-spacing:-.01em;text-wrap:balance;overflow-wrap:break-word;min-width:0}
 main.g3 .lede{margin:2px 0 12px;color:var(--text-mute);font-size:13.5px}
 main.g3 h3{font:400 18px/1.3 var(--hand);margin:22px 0 8px}
 main.g3 h3 small{font:400 12.5px/1.4 var(--font);color:var(--text-mute);margin-left:6px}
@@ -50,7 +48,7 @@ main.g3 .goalline .was{color:var(--text-mute);font-size:12.5px}
 main.g3 .layers{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 main.g3 .layer{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:12px 14px;border:1.5px solid var(--line-strong);border-radius:var(--wob-s);background:var(--surface);scroll-margin-top:110px}
 main.g3 .layer .nm{font:400 17px/1.3 var(--hand)}
-main.g3 .layer .nm small{font:12px/1 var(--mono);color:var(--text-mute);margin-left:6px}
+main.g3 .layer .nm small{font:12px/1 var(--font);color:var(--text-mute);margin-left:6px}
 main.g3 .layer .meta{grid-column:1/-1;font-size:13px;color:var(--text-mute);line-height:1.5}
 main.g3 .layer .meta b{color:var(--text-soft);font-weight:600}
 main.g3 .layer .qty{text-align:right;font-size:13px;color:var(--text-mute)}
@@ -248,3 +246,14 @@ main.g3 .cw{position:relative}
 main.g3 .digest{margin:0 12px;font-size:14px;line-height:1.6}
 main.g3 .digest p{margin:4px 0}
 main.g3 .dg-h{font:400 16px/1.4 var(--hand);color:var(--text-soft);margin-top:10px!important}
+main.g3 .goalline{display:grid;gap:2px}
+main.g3 .goalline .gl2{color:var(--text-mute);font-size:13px}
+main.g3 .clamp>.slot-v{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+main.g3 .clamp:has(details.orig[open])>.slot-v,main.g3 .clamp.open>.slot-v{display:block}
+main.g3 .meter.over{background:repeating-linear-gradient(-45deg,var(--card) 0 4px,var(--line) 4px 6px)}
+main.g3 .meter.over i{opacity:.55}
+main.g3 .overnote{grid-column:1/-1;margin:0;font-size:12.5px;color:var(--text-soft)}
+main.g3 .since-link.quiet{pointer-events:none;color:var(--text-mute)}
+main.g3 .since-link.quiet span{display:none}
+body.view-only main.g3 .talk .btn{display:none}
+main.g3 .clamp .more{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;border:0;background:none;color:var(--text-soft);font:13px/1 var(--font);text-decoration:underline;text-underline-offset:3px;cursor:pointer}

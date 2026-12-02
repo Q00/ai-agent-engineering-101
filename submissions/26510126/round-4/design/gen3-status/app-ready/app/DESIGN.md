@@ -26,6 +26,8 @@ This section overrides the older bullets below where they disagree (the 티켓 b
   consolidation call, `.kit/lessons.ko.json`, `ko_by: "model"`) carries a dotted-underlined "옮김"; the kit's and the
   app's own dictionary lines (`"kit"`, `"app"`) carry nothing; an untranslated lesson shows its English and
   "아직 옮기지 못해 원문 그대로 보여요". Nothing is translated by guess.
+- **Consents** wait as a one-line card right above the message box (`#cbar`, amber button 보기); the sheet opens only on
+  보기, so the talk is never covered. The sheet speaks 해요체 and shows the tool name small after the sentence.
 - **An ally's view-only code** (GET only) sees every tab. `shell.js` learns it once per session (a POST that changes
   nothing returns 403 "view-only guest code") and marks `body.view-only`: the chat's form becomes a one-line notice,
   no consent sheet, no badge.
