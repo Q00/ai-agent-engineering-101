@@ -93,6 +93,17 @@ class RollbackTests(unittest.TestCase):
         self.assertFalse(dashboard_watch.rollback_worse(policy, results, 100, {}))
 
 
+class NamedProductTests(unittest.TestCase):
+    def test_the_product_the_customer_named_beats_one_expiring_sooner(self):
+        from shop.negotiation_bridge import loose_stock_sku, stocked_matches
+        units = [{"sku": "G0467ce40", "name": "2026년 햅쌀 씻어나온쌀 5kg 상등급", "expires_at": 100},
+                 {"sku": "G08f8a849", "name": "독도사랑 새청무 쌀 5kg / 26년산 햅쌀 / 상등급", "expires_at": 200}]
+        text = "집에서 먹을 쌀을 사려고요. 독도사랑 새청무쌀 5kg B등급 재고가 있나요?"
+        self.assertEqual(stocked_matches(text, units), ["G08f8a849"])
+        self.assertEqual(loose_stock_sku(text, units), "G08f8a849")
+        self.assertEqual(stocked_matches("쌀 5kg 있나요", units), ["G0467ce40"])   # no name named: turn over first
+
+
 class CoverTests(unittest.TestCase):
     def test_units_older_than_48_hours_do_not_count_as_cover(self):
         with TemporaryDirectory() as folder:

@@ -1003,6 +1003,15 @@ def restate_session_checkout(request, units, session, hold=False):
     return {"reply": reply, "data": {"checkout_jwt": token}, "state": "input_required"}
 
 
+def name_overlap(text, name):
+    """Characters of the product name's words (2+ letters, spaces ignored) that the customer's text contains.
+
+    12/2: "독도사랑 새청무쌀 5kg B등급" went to a different 5 kg rice expiring sooner, because both names hold 쌀;
+    the asked-for one shares 독도사랑 and 새청무 with the text."""
+    flat = re.sub(r"\s+", "", text or "")
+    return sum(len(word) for word in re.findall(r"[가-힣A-Za-z0-9]{2,}", name or "") if word in flat)
+
+
 def stocked_matches(text, units):
     """Every distinct in-stock SKU the text names by product word, in the order the customer named them."""
     if any(word in text for word in EXCLUSION):
@@ -1015,7 +1024,8 @@ def stocked_matches(text, units):
                 and isinstance(row.get("name"), str) and alias in row["name"]
                 and all(brand in row["name"] for brand in brands) and all(word in row["name"] for word in forms)]
         if rows:
-            sku = min(rows, key=lambda row: row.get("expires_at") or 4_102_444_800)["sku"]
+            sku = min(rows, key=lambda row: (-name_overlap(text, row["name"]),
+                                             row.get("expires_at") or 4_102_444_800))["sku"]
             if sku not in found:
                 found.append(sku)
     return found
@@ -1039,7 +1049,8 @@ def loose_stock_sku(text, units):
             and all(brand in row["name"] for brand in brands) and all(word in row["name"] for word in forms)]
     if not rows:
         return None
-    first = min(rows, key=lambda row: (text.find(next(a for a in words if a in row["name"])),
+    first = min(rows, key=lambda row: (-name_overlap(text, row["name"]),
+                                        text.find(next(a for a in words if a in row["name"])),
                                         row.get("expires_at") or 4_102_444_800))
     return first["sku"]
 
