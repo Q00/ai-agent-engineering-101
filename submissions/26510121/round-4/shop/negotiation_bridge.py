@@ -1327,7 +1327,8 @@ def category_word_in(word, name):
     """A category word with a trailing space is a whole word: "배 " is in "배 3입", not in "배추"; "감 " not in "식감"."""
     if word.endswith(" "):
         return re.search(r"(?<![가-힣])" + re.escape(word.strip()) + r"(?![가-힣])", name) is not None
-    return word in name
+    # the word ends a word of the name: "세제" is not in "입냄세제거" (12/3: breath candy offered for detergent)
+    return re.search(re.escape(word) + r"(?![가-힣])", name) is not None
 
 
 def related_words(text):
@@ -1345,6 +1346,9 @@ def stock_summary(packet, units, now, text=""):
     rows = [row for row in units if isinstance(row, dict) and isinstance(row.get("sku"), str)
             and isinstance(row.get("name"), str)]
     words = related_words(text)
+    excluded = excluded_terms(text)
+    rows = [row for row in rows if offerable(row, text)
+            and not any(lexicon.names_product(row["name"], t) for t in excluded)]     # never what they set aside
     if words:
         rows = [row for row in rows if any(category_word_in(word, row["name"]) for word in words)]
     elif text:
@@ -1367,8 +1371,13 @@ def category_listing(packet, text, units, now):
     words = [word for category, keys in CATEGORIES.items() if category in text for word in keys]
     if not words or any(word in text for word in SUPPORT_WORDS):
         return None
+    excluded = excluded_terms(text)
     skus = list(dict.fromkeys(row["sku"] for row in units if isinstance(row, dict) and isinstance(row.get("name"), str)
-                              and isinstance(row.get("sku"), str) and any(category_word_in(word, row["name"]) for word in words)))
+                              and isinstance(row.get("sku"), str) and any(category_word_in(word, row["name"]) for word in words)
+                              and offerable(row, text)
+                              and not any(lexicon.names_product(row["name"], t) for t in excluded)))
+    if not skus and excluded:
+        return None                                   # only what they set aside: the named-product answer follows
     lines = price_lines(packet, units, skus, now)
     if not lines:
         promise = " 다음 도매 창에서 들여놓겠습니다." if promise_allowed() else ""
@@ -1440,7 +1449,25 @@ def forms_for(text, alias):
 
 SUPPORT_WORDS = ("환불", "파손", "반품")
 NOT_THIS = re.compile(r"([가-힣A-Za-z0-9]{1,12})\s*(?:은|는|이|가)?\s*(?:방금\s*)?(?:[0-9.]+\s*(?:kg|g|구|개)\s*)?"
-                      r"(?:말고|빼고|제외|샀으니|샀어요|샀습니다|샀고|샀는데|구매했|확인했|받았|필요\s*없)")
+                      r"(?:말고|빼고|제외|샀으니|샀어요|샀습니다|샀고|샀는데|구매했|확인했|받았|필요\s*없|안\s*(?:삽|사|살))")
+
+
+REFUSED = re.compile(r"([가-힣A-Za-z0-9]{2,12})(?:은|는)\s[^.?!]{0,30}?(?:대체하지\s*않|대체\s*안|안\s*(?:삽|사|살)|원하지\s*않"
+                     r"|필요\s*없|괜찮(?:습니다|아요))")
+
+
+def refused_words(text):
+    """The words a customer refused by name, kept as written ("연두부", "흰쌀"): rows carrying them are not offered,
+    without ruling out the wider product the same message still asks for ("냉장 두부")."""
+    return {m.group(1) for m in REFUSED.finditer(text or "")} | {
+        m.group(1) for m in NOT_THIS.finditer(text or "")}
+
+
+def offerable(row, text):
+    """False for a shelf row whose name carries a word the customer refused."""
+    name = lexicon.flat((row or {}).get("name"))
+    return not any(lexicon.flat(word) in name or lexicon.VARIANT.get(word) == "쌀" and "백미" in name
+                   for word in refused_words(text) if len(word) >= 2)
 
 
 def excluded_terms(text):
@@ -1465,6 +1492,7 @@ def stocked_matches(text, units):
         forms = forms_for(text, alias)
         rows = [row for row in units if isinstance(row, dict) and isinstance(row.get("sku"), str)
                 and isinstance(row.get("name"), str) and lexicon.names_product(row["name"], alias)
+                and offerable(row, text)
                 and all(brand in row["name"] for brand in brands) and all(word in row["name"] for word in forms)]
         if rows:
             sku = min(rows, key=lambda row: (-name_overlap(text, row["name"]),
@@ -1488,6 +1516,7 @@ def loose_stock_sku(text, units):
     forms = [word for word in FORM_WORDS if word in text]
     rows = [row for row in units if isinstance(row, dict) and isinstance(row.get("sku"), str)
             and isinstance(row.get("name"), str) and any(lexicon.names_product(row["name"], a) for a in words)
+            and offerable(row, text)
             # Never swap a named brand or product form (sauce is not pasta).
             and all(brand in row["name"] for brand in brands) and all(word in row["name"] for word in forms)]
     if not rows:

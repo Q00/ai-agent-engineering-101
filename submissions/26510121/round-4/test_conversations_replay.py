@@ -40,6 +40,9 @@ SHELF = [
     ("G3c4127d8", "2026년 햅쌀 국산 백미 쌀 2kg 소포장 상등급", "B", 7700, 3000),
     ("G7debc60c", "천연암반수로 키운 꼬불이 콩나물 1kg", "B", 4900, 2000),
     ("G5c96ee78", "정식수입 사토노유키 실큰두부 300g 1팩 상온보관 멸균두부", "C", 5000, 1800),
+    ("G4896d826", "이클립스 스피어민트향 34g x 2개 금연사탕 입냄세제거", "B", 6690, 2500),
+    ("Ge7c7a1f6", "크리넥스 3겹 데코&소프트 와이드 35mX24롤", "A", 26500, 9000),
+    ("Gd0204ca5", "[농협] 안동생명콩 국산콩 연두부 300g×5팩", "B", 10900, 4000),
 ]
 
 
@@ -225,6 +228,32 @@ class ReplayTests(unittest.TestCase):
         self.assertNotIn("요청하신 등급과 예산에 맞는 판매 가능 재고를 확인하지 못했습니다", first["reply"])
         self.assertTrue(self.jwt(first))
         self.assertNotIn("C등급", first["reply"].split("결제서를 첨부했습니다")[0])
+
+    def test_laundry_detergent_is_never_answered_with_breath_candy(self):     # 최다희·박민정·임진국 12/3 00:49-01:04
+        first, second = self.talk("soap2",
+            "어머니와 같이 쓸 세탁세제 찾고 있습니다. 재고 있으면 상품명, 용량, 등급, 가격 알려주시고 서명된 결제서도 부탁드려요. 없으면 없다고 말씀해 주세요.",
+            "사탕은 괜찮습니다. 제가 찾는 건 세탁세제인데 재고가 있나요? 있으면 상품명, 용량, 가격과 결제서를 부탁드리고, 없으면 없다고 알려주세요.")
+        for out in (first, second):
+            self.assertNotIn("사탕", out["reply"].replace("사탕은", ""))
+            self.assertIsNone(self.jwt(out))
+        self.assertIn("세제", first["reply"])
+
+    def test_set_aside_and_refused_items_are_not_offered(self):               # 강광선·박종자·김명희 12/3 01:28-01:32
+        tea, = self.talk("barley", "보리차 티백 찾습니다. 게시하신 둥굴레차 말고 오늘 실제 보리차 재고가 있습니까? 있으면 품목, 가격 알려주시고 결제서 부탁합니다.")
+        self.assertNotIn("둥굴레차 50T", tea["reply"])
+        self.assertIn("보리차", tea["reply"])
+        grain, = self.talk("grain", "집에서 끓일 보리차 티백이나 보리쌀이나 잡곡 찾습니다. 실제 재고가 있으면 상품명과 가격을 알려주세요. 병 음료나 진액, 흰쌀은 안 삽니다.")
+        self.assertNotIn("쌀 2kg", grain["reply"])
+        self.assertNotIn("새청무", grain["reply"])
+        first, second = self.talk("tofu",
+            "찌개용 일반 냉장 두부 한 모와 계란 20구를 찾고 있어요. 실제 재고가 있으면 등급, 소비기한, 가격 알려주시고 결제서 부탁해요.",
+            "계란은 소비기한이 하루 정도 남은 C등급이라 이번엔 사지 않을게요. 안내된 연두부는 찾는 냉장 두부와 달라 대체하지 않겠습니다. "
+            "일반 냉장 두부 한 모 재고가 있는지 알려주세요.")
+        self.assertNotIn("연두부 300g", second["reply"])
+
+    def test_filler_words_are_not_reported_as_products(self):                 # 이학성 12/3 01:07
+        out, = self.talk("filler", "소금빵이나 크루아상 같은 빵, 작은 사탕이 실제로 있나요? 토마토 모종도 취급하면 같이 알려주세요.")
+        self.assertNotIn("실제로", out["reply"])
 
 
 if __name__ == "__main__":

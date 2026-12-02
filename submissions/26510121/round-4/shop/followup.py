@@ -42,7 +42,7 @@ CHECKOUT_HOLD = re.compile(r"결제서(?:는|도|를)?\s*(?:아직\s*)?(?:보류
 QUOTED_PRICE = re.compile(r"(\d{1,3}(?:,\d{3})+|\d{3,7})\s*(?:원|크레딧|credits)", re.I)
 
 
-NOT_NEEDED = re.compile(r"필요\s*없|안\s*사|안\s*살|됐습니다|그만")
+NOT_NEEDED = re.compile(r"필요\s*없|안\s*사|안\s*살|됐습니다|그만|괜찮(?:습니다|아요)|대체하지\s*않")
 
 
 def held_declined(text, item_name, sku=None):

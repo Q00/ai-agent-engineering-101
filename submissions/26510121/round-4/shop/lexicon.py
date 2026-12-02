@@ -45,7 +45,7 @@ ASKED_ITEM = re.compile(r"([가-힣A-Za-z]{1,10})\s*(?:은|는|도|이|가)?\s*(
 SINGLE_GOODS = {"빵", "쌀", "떡", "무", "배", "귤", "파", "김", "차", "굴", "밤", "감", "잣", "콩"}   # one-syllable goods
 NOT_ITEM = {"오늘", "지금", "현재", "실제", "혹시", "그리고", "혼자", "판매", "같이", "함께", "가능", "구매", "남은", "아직",
             "정말", "정도", "조건", "실재고", "재고", "그것", "그거", "이것", "저것", "가게", "여기", "거기", "있는",
-            "완제품", "즉석", "건면", "상품명", "제품", "물건", "소량", "대용량"}       # forms and sizes, not goods
+            "완제품", "즉석", "건면", "상품명", "제품", "물건", "소량", "대용량", "실제로", "모두", "전부"}       # forms and sizes, not goods
 
 
 def asked_items(text):
@@ -107,6 +107,8 @@ def terms_in(text, extra=()):
     found = {}
     for word in {*TERMS, *VARIANT, *extra} - GENERIC:
         at = body.find(word)
+        if at >= 0 and len(word) == 1 and not re.search(r"(?<![가-힣])" + re.escape(word), text or ""):
+            at = -1                                     # "보리쌀", "흰쌀은" for 쌀: not a bare 쌀 (spaces kept)
         if at >= 0:
             found[word] = at
     kept = {w: at for w, at in found.items()
@@ -120,6 +122,9 @@ def terms_in(text, extra=()):
 
 
 def names_product(name, term):
-    """True when a product name carries the term or any word of its group (spaces ignored)."""
-    body = flat(name)
-    return any(word in body for word in GROUPS.get(term, (term,)))
+    """True when a product name carries the term or any word of its group, the word ending a word of the name.
+    12/3: laundry detergent ("세제") matched "이클립스 … 입냄세제거" (breath candy) for three customers."""
+    text = name or ""
+    joined = flat(text)                               # customers write "새청무쌀" for "새청무 쌀"
+    return any(re.search(re.escape(w) + r"(?![가-힣])", text) or re.search(re.escape(flat(w)) + r"(?![가-힣])", joined)
+               for w in GROUPS.get(term, (term,)))
