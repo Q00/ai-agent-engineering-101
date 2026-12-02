@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import time
 
+from . import live
 from .campaign import campaign_terms, record_campaign_price
 from .competition import RETAIL_SNAPSHOT_SECONDS, comparable_prices, profitable_price
 from .forum_outreach import open_product_requests
@@ -34,6 +35,40 @@ STOCK_SOFT_CAP = 24              # above this many units on hand, only replenish
 STOCK_HARD_CAP = 40              # at or above this, buy nothing until stock sells down
 LIST_FLOOR_BPS = 7_000           # a lot is worth buying if it pays when sold at 0.70 of list
 LIST_CAP_BPS = 7_800             # and never if it needs more than 0.78 of list
+
+
+VILLAGE_NEED_MIN = 0.08         # share of current village thinking a category needs before an untried SKU qualifies
+VILLAGE_NEED_GAIN = 4            # score multiplier slope per unit of need share
+PAYDAY_CAP_GAIN = 1.5            # payday and market day bring more households to town: allow more stock
+BAD_WEATHER_CAP = 0.75           # rain or snow keeps far-off households home
+
+
+def stock_caps():
+    """Stock ceilings from the approved policy, raised on payday or market day and lowered in bad weather."""
+    soft = live.policy("stock_soft_cap", STOCK_SOFT_CAP)
+    hard = live.policy("stock_hard_cap", STOCK_HARD_CAP)
+    day = live.calendar()
+    gain = PAYDAY_CAP_GAIN if day.get("payday") or day.get("market_day") else 1.0
+    if any(word in str(day.get("weather") or "") for word in ("비", "눈", "폭우", "태풍")):
+        gain *= BAD_WEATHER_CAP
+    return int(soft * gain), int(hard * gain)
+
+
+def need_weights(catalog):
+    """{sku: share of current village thinking for the SKU's category}, from the live needs signal."""
+    needs = live.needs()
+    if not needs:
+        return {}
+    weights = {}
+    for row in catalog:
+        if not isinstance(row, dict) or not isinstance(row.get("sku"), str):
+            continue
+        text = f"{row.get('name') or ''} {row.get('category') or ''}"
+        share = max((float(need.get("weight") or 0) for need in needs.values() if isinstance(need, dict)
+                     and any(word.strip() and word.strip() in text for word in need.get("words") or ())), default=0)
+        if share:
+            weights[row["sku"]] = share
+    return weights
 
 
 def list_price_comparisons(regular):
@@ -121,8 +156,10 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
     if not isinstance(own_stock, dict):
         return []
     held_total = sum(value for value in own_stock.values() if type(value) is int and value > 0)
-    if held_total >= STOCK_HARD_CAP:
+    soft_cap, hard_cap = stock_caps()
+    if held_total >= hard_cap:
         return []
+    village_need = need_weights(catalog)
     shelf_hours = {row.get("sku"): row.get("shelf_hours") for row in catalog if isinstance(row, dict)}
     ledger = recent_trade_history(ledger, own_shop, now)
     own_aliases = {own_shop, str(own.get("url") or "").rstrip("/")}
@@ -162,14 +199,15 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
         else:
             target = 1
         held = own_stock.get(sku, 0)
+        hours = shelf_hours.get(sku)
+        needed = village_need.get(sku, 0) >= VILLAGE_NEED_MIN and (hours is None or hours >= 168)
         if sku not in sold_recently:
-            hours = shelf_hours.get(sku)
-            if (held_total >= STOCK_SOFT_CAP
+            if (held_total >= soft_cap
                     or type(hours) in (int, float) and hours < SHORT_SHELF_HOURS
-                    or len(events) < NEW_SKU_MIN_SALES and not private[sku]):
+                    or len(events) < NEW_SKU_MIN_SALES and not private[sku] and not needed):
                 continue                 # a customer who asked us directly still counts, if the item keeps
         if (type(held) is not int or held >= 3
-                or (sellers < 2 or len(events) < 3) and not (private[sku] or public[sku] or requests)):
+                or (sellers < 2 or len(events) < 3) and not (private[sku] or public[sku] or requests or needed)):
             continue
         comparisons = {grade: values for grade, values in comparable_prices(ledger, shops, own_shop, now, sku).items()
                        if grade in ("A", "B")}
@@ -197,7 +235,9 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
         peer = peer_units.get(sku, 0)
         demand = max(1, len(events))
         factor = factors.get(sku, 1)
-        score = (demand + 2 * requests) * (target - usable) / ((1 + peer / demand) * factor)
+        # What the village is thinking of buying right now lifts a SKU in its category (at most doubling it).
+        score = ((demand + 2 * requests) * (target - usable) / ((1 + peer / demand) * factor)
+                 * (1 + min(1.0, village_need.get(sku, 0) * VILLAGE_NEED_GAIN)))
         candidates.append((score, {"sku": sku, "name": name, "family": family, "quantity": 1,
                                    "stock_target": target, "public_on_hand": held,
                                    "target_price": benchmark, "comparisons": comparisons,

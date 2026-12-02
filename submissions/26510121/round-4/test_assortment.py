@@ -1,3 +1,5 @@
+import os
+os.environ.setdefault("SHOP_LIVE_SIGNALS", "0")  # the live signals file must not change expected prices
 import unittest
 from unittest.mock import Mock, patch
 
@@ -41,6 +43,29 @@ class AssortmentTests(unittest.TestCase):
         self.assertEqual(assortment_plan(shops=full, **args), [])   # soft cap: nothing new
         packed = [dict(shops[0], stock={"G99999999": 40}), *shops[1:]]
         self.assertEqual(assortment_plan(shops=packed, **args), [])  # hard cap
+
+    def test_village_calendar_moves_the_stock_caps(self):
+        from shop import assortment
+        with patch("shop.assortment.live.calendar", return_value={"payday": True}):
+            self.assertEqual(assortment.stock_caps(), (36, 60))
+        with patch("shop.assortment.live.calendar", return_value={"weather": "비"}):
+            self.assertEqual(assortment.stock_caps(), (18, 30))
+        with patch("shop.assortment.live.calendar", return_value={}):
+            self.assertEqual(assortment.stock_caps(), (24, 40))
+
+    def test_village_need_lets_a_long_lived_untried_sku_in(self):
+        catalog = [{"sku": "G00000021", "name": "크리넥스 화장지 24롤", "kind": "goods", "list_price": 20000,
+                    "shelf_hours": None, "category": "생활용품"}]
+        shops = [{"name": n, "url": f"https://{n}.invalid", "stock": {}} for n in ("own", "east", "west")]
+        ledger = [{"seq": i, "ts": 990, "round": 4, "kind": "settle",
+                   "data": {"sku": "G00000021", "shop": ("east", "west")[i % 2], "grade": "A", "amount": 15000}}
+                  for i in range(1, 2)]                       # one sale in the hour: too few on its own
+        args = dict(catalog=catalog, shops=shops, ledger=ledger, posts=[], own_shop="own", now=1000)
+        self.assertEqual(assortment_plan(**args), [])
+        needs = {"생활용품": {"weight": 0.3, "words": ["화장지", "휴지", "세제"]}}
+        with patch("shop.assortment.live.needs", return_value=needs):
+            plan = assortment_plan(**args)
+        self.assertEqual([row["sku"] for row in plan], ["G00000021"])
 
     def test_surge_reorders_comparable_candidates_before_requesting_a_quote(self):
         skus = ("G00000001", "G00000002")
