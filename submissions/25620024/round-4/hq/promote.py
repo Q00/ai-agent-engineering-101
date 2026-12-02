@@ -43,6 +43,20 @@ def check(root, cand):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+# 13주차 5) (owner '6개 모두 수행'): a change says how it will be judged before it goes live: the number it moves, that number in
+# the three hours before, the value that means it worked, the value that stops it, and when the verdict is read. A candidate
+# carries them in tools/cand_X/judge.json (or --judge for --apply); without them promote rejects it before the golden test.
+JUDGE_KEYS = ("metric", "baseline", "success", "stop", "verdict_at")
+
+
+def judge_missing(j):
+    return [k for k in JUDGE_KEYS if not isinstance(j, dict) or j.get(k) in (None, "")]
+
+
+assert judge_missing({"metric": "quote_rate", "baseline": 0.55, "success": ">=0.5", "stop": "<0.3", "verdict_at": "02:10"}) == []
+assert judge_missing({"metric": "quote_rate", "baseline": 0}) == ["success", "stop", "verdict_at"] and judge_missing(None) == list(JUDGE_KEYS)
+
+
 def scan(root, now=None):
     now = now or time.time()
     st_p = root / "hq" / "candidates.json"
@@ -54,9 +68,12 @@ def scan(root, now=None):
         if n not in ok or not (d / "logic.py").exists(): continue
         h = hashlib.sha256((d / "logic.py").read_bytes()).hexdigest()
         if st.get(d.name, {}).get("sha") == h: continue   # this very file was judged already
-        bad = check(root, d.name)
+        try: judge = json.loads((d / "judge.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError): judge = None
+        miss = judge_missing(judge)
+        bad = [f"판정 항목 없음(judge.json: {', '.join(miss)})"] if miss else check(root, d.name)
         at = time.strftime("%m-%d %H:%M", time.gmtime(now + 9 * 3600))
-        st[d.name] = {"ts": int(now), "at": at, "tool": n, "sha": h, "result": "rejected" if bad else "passed", "why": bad[:3]}
+        st[d.name] = {"ts": int(now), "at": at, "tool": n, "sha": h, "result": "rejected" if bad else "passed", "why": bad[:3], "judge": judge}
         row = {"ts": int(now), "at": at, "id": f"cand-{int(now)}-{n}", "event": "candidate", "kind": "tool", "tool": n,
                "result": st[d.name]["result"], "what": (f"{d.name}: golden fails: {'; '.join(bad[:2])}" if bad else f"{d.name}: every golden case passes; "
                + ("사장님 승인 필요(돈·가격 규칙·공개 게시)" if n in NEEDS_OWNER else "installed now (owner 12-01)"))[:300]}
@@ -136,8 +153,10 @@ def put_back(root, n, before):
     subprocess.run([sys.executable, str(root / "hq" / "install_tool.py"), str(root), n, f"promote: 30-minute check off, back to {before}"], check=True, timeout=60)
 
 
-def apply(root, cand, what="", auto=False):
+def apply(root, cand, what="", auto=False, judge=None):
     st_p = root / "hq" / "candidates.json"; st = json.loads(st_p.read_text(encoding="utf-8")); c = st.get(cand) or {}
+    judge = judge or c.get("judge")
+    assert not judge_missing(judge), f"{cand}: 판정 항목 없음 {judge_missing(judge)} (--judge '{{\"metric\":..,\"baseline\":..,\"success\":..,\"stop\":..,\"verdict_at\":..}}')"
     src = root / "tools" / cand / "logic.py"
     assert c.get("result") == "passed" and hashlib.sha256(src.read_bytes()).hexdigest() == c["sha"], f"{cand} is not a candidate that passed as it is now"
     n, stage = cand[5:], root / "tools" / f".hq-{cand[5:]}"
@@ -154,12 +173,13 @@ def apply(root, cand, what="", auto=False):
     try: ver = json.loads((root / "tools" / n / "forge.json").read_text(encoding="utf-8")).get("version")
     except (OSError, ValueError): ver = None
     res = golden.run(root)
-    log_apply(root, {"event": "applied", "tool": n, "version": ver, "what": what, "golden": f'{sum(x["ok"] for x in res)}/{len(res)}', "auto": auto, "before": before,
+    log_apply(root, {"event": "applied", "tool": n, "version": ver, "what": what, "judge": judge, "golden": f'{sum(x["ok"] for x in res)}/{len(res)}', "auto": auto, "before": before,
                      "line": f'[반영] {n}@{ver} · {what or cand} · golden {sum(x["ok"] for x in res)}/{len(res)} · 30분 뒤 점검 결과를 한 줄 더 올립니다'})
     c["result"], c["applied"] = "applied", int(time.time()); st_p.write_text(json.dumps(st, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("--dir", required=True); ap.add_argument("--apply"); ap.add_argument("--what", default="")
+    ap.add_argument("--judge", help="JSON: metric, baseline, success, stop, verdict_at (13주차 5)")
     a = ap.parse_args()
-    apply(Path(a.dir), a.apply, a.what) if a.apply else scan(Path(a.dir))
+    apply(Path(a.dir), a.apply, a.what, judge=json.loads(a.judge) if a.judge else None) if a.apply else scan(Path(a.dir))

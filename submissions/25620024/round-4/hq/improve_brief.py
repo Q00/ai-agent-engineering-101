@@ -170,6 +170,11 @@ def board(root, now=None):
         v = "no number" if before is None or after is None else ("kept: moved the right way" if (after > before if good_up else after < before) else "no effect" if after == before else "worse")
         verdicts.append({"ref": r["ts"], "problem": r.get("problem"), "metric": k, "before": before, "after": after, "verdict": v})
     working = {r.get("metric") for r in open_ if now - r["ts"] < 3600}
+    # 13주차 5): the share of the last day's verdicts that could not say (no number), and human changes logged with no judge
+    v24 = [x for x in log if x.get("event") == "verdict" and x.get("ts", 0) > now - 86400]
+    h24 = [e for e in jl(root / "hq" / "changes.jsonl") if e.get("event") == "human" and e.get("ts", 0) > now - 86400]
+    cur["verdict_unclear"] = {"rate": round(sum(x.get("verdict") == "no number" for x in v24) / len(v24), 2) if v24 else None, "of": len(v24),
+                              "changes_without_judge": sum(not e.get("judge") for e in h24), "changes_24h": len(h24)}
     todo = [p for p in sorted(problems, reverse=True) if p[1] not in working]
     return {"at": time.strftime("%m-%d %H:%M", time.gmtime(now + 9 * 3600)), "now": cur, "hour_before": prev, "focus_out_of_stock": empty,
             "problems": [{"weight": w, "metric": k, "what": t} for w, k, t in sorted(problems, reverse=True)],
@@ -177,9 +182,12 @@ def board(root, now=None):
 
 
 def log_change(root, row):
+    """13주차 5): a change names its success value, stop value and verdict time, or it is not logged (baseline: measured here)."""
+    miss = [k for k in ("metric", "success", "stop", "verdict_at") if row.get(k) in (None, "")]
+    if miss: raise SystemExit(f"판정 항목 없음: {', '.join(miss)}")
     root, now = Path(root), time.time()
     row = dict(row, event="change", ts=int(now), at=time.strftime("%m-%d %H:%M", time.gmtime(now + 9 * 3600)),
-               baseline=measure(root, now - 3600, now).get(row.get("metric")))
+               baseline=measure(root, now - 3600, now).get(row.get("metric")), baseline_3h=measure(root, now - 3 * 3600, now).get(row.get("metric")))
     with open(root / "hq" / "improve_log.jsonl", "a", encoding="utf-8") as f: f.write(json.dumps(row, ensure_ascii=False) + "\n")
     return row
 

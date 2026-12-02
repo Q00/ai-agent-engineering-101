@@ -14,10 +14,13 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--dir", required=True); ap.add_argument("--source", required=True, choices=["owner", "diagnosis"])
 ap.add_argument("--kind", required=True, choices=["policy", "tool", "hq_code"]); ap.add_argument("--what", required=True)
 ap.add_argument("--ref", default=""); ap.add_argument("--ts", type=int, default=0)
+# 13주차 5): how the change is judged, required (the metric, its value in the three hours before, success, stop, verdict time)
+for k in ("--metric", "--baseline", "--success", "--stop", "--verdict-at"): ap.add_argument(k, required=True)
 a = ap.parse_args()
 ts = a.ts or int(time.time())
 e = {"ts": ts, "at": time.strftime("%m-%d %H:%M", time.gmtime(ts + 9 * 3600)), "id": f"human-{ts}-{abs(hash(a.what)) % 1000}", "event": "human",
-     "source": a.source, "kind": a.kind, "what": a.what[:240], "ref": a.ref[:120]}
+     "source": a.source, "kind": a.kind, "what": a.what[:240], "ref": a.ref[:120],
+     "judge": {"metric": a.metric, "baseline": a.baseline, "success": a.success, "stop": a.stop, "verdict_at": a.verdict_at}}
 with (Path(a.dir) / "hq" / "changes.jsonl").open("a", encoding="utf-8") as f:
     f.write(json.dumps(e, ensure_ascii=False) + "\n")
 print(e["id"], e["at"], e["source"], e["kind"])
