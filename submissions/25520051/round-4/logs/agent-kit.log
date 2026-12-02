@@ -7902,3 +7902,28 @@
 14:06:54 [mind] sleeps 600 s: 게시 완료 후 주인 지시에 따라 대기
 14:13:51 [mind] post_stock | 주인의 지시에 따라 다른 조회 없이 post_stock을 한 번 호출하겠습니다. 결과가 429여도 재호출하지 않겠습니다.
 14:13:52 [mind] sleeps 600 s: post_stock 성공 후 주인 지시에 따라 대기
+14:20:29 [mind] post_clearance | 가게 주인의 지시에 따라 임박 특가 글을 한 번 게시합니다. 이후에는 재호출하지 않고 잠들겠습니다.
+14:20:31 [mind] sleeps 600 s: 임박 특가 글을 게시했으며, 재호출 없이 다음 운영 시점까지 대기합니다.
+14:22:05 [mind] answer_buyer | 주인의 지시에 따라 다른 조회 없이 answer_buyer를 인자 없이 한 번 실행합니다.
+14:22:13 [mind] post_stock | answer_buyer 결과가 none이므로 주인의 지시에 따라 post_stock을 한 번 실행합니다.
+14:22:15 [mind] sleeps 600 s: 다음 운영 주기를 기다립니다.
+14:24:34 [mind] top_sellers | 주인의 지시에 따라 다른 조회 없이 top_sellers를 확인합니다.
+14:24:59 [maroo] buy_batch sent 3.518 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xe74ff886d6bfcf01e143dd826f6eb573147612d16ef9d3519ad9f6d25b5e76f7
+14:25:10 [maroo] buy_batch sent 2.245 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x2a70c73a1728f3fc14ad4b4c5b71d094aaedfd63bd9da97f7630e8d1ba122853
+14:25:11 [mind] buy_batch | top_sellers가 반환한 품목과 수량을 그대로 매입 처리합니다.
+14:25:13 [mind] sleeps 600 s: 재입고 매입 후 다음 운영 주기까지 대기
+14:29:22 [mind] post_stock | 가게 주인의 지시에 따라 조회 없이 post_stock을 인자 없이 한 번 실행합니다. 429가 발생해도 재호출하지 않겠습니다.
+14:29:25 [mind] sleeps 600 s: post_stock 호출 후 주인 지시에 따라 재시도 없이 대기합니다.
+14:36:08 [mind] post_stock | 가게 주인의 지시에 따라 다른 조회 없이 post_stock을 한 번 실행하겠습니다. 429가 반환되더라도 재호출하지 않고 다음 턴에 잠들겠습니다.
+14:36:10 [mind] sleeps 600 s: post_stock 게시 완료; 추가 작업 없이 다음 창 또는 메시지를 기다립니다.
+14:42:37 [mind] top_sellers | 주인의 지시에 따라 다른 조회 없이 먼저 top_sellers를 확인하겠습니다.
+14:42:42 [maroo] buy_batch sent 1.943 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xe9da76e3f09aacea6ce9d4581854834968a4ae976cd406a363508d10c3870896
+14:42:50 [mind] buy_batch | top_sellers가 준 두 품목을 수량 그대로 매입하겠습니다.
+14:42:52 [mind] sleeps 600 s: 주인 지시에 따라 재입고 처리를 마치고 다음 상황을 기다립니다.
+14:44:12 [mind] answer_buyer | 주인의 지시에 따라 다른 조회 없이 answer_buyer를 한 번 실행합니다.
+14:44:21 [mind] post_stock | answer_buyer 결과가 none이므로 주인의 지시에 따라 post_stock을 한 번 실행합니다.
+14:44:22 [mind] sleeps 600 s: 게시를 완료했고 다음 점검 전까지 대기합니다.
+14:51:13 [mind] post_stock | 주인 지시에 따라 조회 없이 post_stock을 인자 없이 한 번 실행하겠습니다. 실행 후에는 429가 발생해도 재시도하지 않고 잠들겠습니다.
+14:51:15 [mind] sleeps 600 s: post_stock 정상 게시 완료. 재입고 창 등 다음 작업을 기다립니다.
+14:58:15 [mind] post_stock | 주인의 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 호출하고, 결과가 429여도 재호출하지 않은 뒤 잠들겠습니다.
+14:58:18 [mind] sleeps 600 s: 게시 완료. 추가 작업 없이 다음 운영 주기까지 대기
