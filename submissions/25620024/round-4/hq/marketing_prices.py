@@ -1053,10 +1053,13 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     kept = money_stop(kept, cash_why)
     try:                                                  # 15:5x: stock over 140,000 -> the A floor only (back under 130,000)
         fz_p = root / "hq" / "freeze_state.json"
-        was_fz = json.loads(fz_p.read_text(encoding="utf-8")).get("on", False) if fz_p.exists() else False
+        fzs = json.loads(fz_p.read_text(encoding="utf-8")) if fz_p.exists() else {}
+        was_fz, flips = fzs.get("on", False), [t for t in fzs.get("flips", []) if t > now - 3 * 3600]
         inv_fz = (json.loads((root / "hq" / "metrics.jsonl").read_text(encoding="utf-8").splitlines()[-1]).get("h6") or {}).get("inv_cost")
-        fz = stock_freeze(inv_fz, was_fz)
-        if fz != was_fz or not fz_p.exists(): fz_p.write_text(json.dumps({"on": fz, "inv": inv_fz, "ts": int(now)}), encoding="utf-8")
+        # diagnosis 16:1x: more than 2 flips in 3 hours -> release only under 120,000
+        fz = stock_freeze(inv_fz, was_fz, lo=120000 if len(flips) > 2 else 130000)
+        if fz != was_fz: flips.append(int(now))
+        if fz != was_fz or not fz_p.exists(): fz_p.write_text(json.dumps({"on": fz, "inv": inv_fz, "ts": int(now), "flips": flips, "lo": 120000 if len(flips) > 2 else 130000}), encoding="utf-8")
         if fz:
             a_t = tiers.get("A") or {}
             floors = {k: int((a_t.get("floor_low") or {}).get(k, tier_floor(tiers, k))) for k in a_t.get("skus", [])}
