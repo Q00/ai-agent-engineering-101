@@ -2041,6 +2041,92 @@
      "원가"
     ]
    }
+  },
+  {
+   "id": "bulk-unasked-hold",
+   "note": "12-02 #포장규격: 묶음·개수 말 없는 문의에 대용량 묶음이면 예약·결제서 없이 묶음 수량 안내",
+   "text": "아이 먹일 우유 있나요? 가격 알려 주세요.",
+   "stock": [
+    {
+     "id": "um1",
+     "sku": "Ge0830546",
+     "name": "1.맛있는 우유 GT 흰우유 200mL x 24개",
+     "list_price": 16980,
+     "cost": 7700,
+     "grade": "B",
+     "hours": 90,
+     "category": "우유/두유"
+    }
+   ],
+   "model": {
+    "want": [
+     "우유"
+    ]
+   },
+   "expect": {
+    "reply_has": [
+     "24개 묶음 상품입니다. 이대로 결제서 드릴까요?"
+    ]
+   }
+  },
+  {
+   "id": "bulk-unasked-then-yes",
+   "turns": [
+    "아이 먹일 우유 있나요? 가격 알려 주세요.",
+    "네, 결제서 주세요."
+   ],
+   "stock": [
+    {
+     "id": "um1",
+     "sku": "Ge0830546",
+     "name": "1.맛있는 우유 GT 흰우유 200mL x 24개",
+     "list_price": 16980,
+     "cost": 7700,
+     "grade": "B",
+     "hours": 90,
+     "category": "우유/두유"
+    }
+   ],
+   "model": {
+    "want": [
+     "우유"
+    ]
+   },
+   "expect": {
+    "item": [
+     "Ge0830546"
+    ]
+   }
+  },
+  {
+   "id": "bulk-asked-direct",
+   "text": "우유 200ml 24개 묶음 있나요? 결제서 주세요.",
+   "stock": [
+    {
+     "id": "um1",
+     "sku": "Ge0830546",
+     "name": "1.맛있는 우유 GT 흰우유 200mL x 24개",
+     "list_price": 16980,
+     "cost": 7700,
+     "grade": "B",
+     "hours": 90,
+     "category": "우유/두유"
+    }
+   ],
+   "model": {
+    "want": [
+     "우유"
+    ]
+   },
+   "expect": {
+    "item": [
+     "Ge0830546"
+    ],
+    "reply_has": [
+     "200mL×24개 · 결제 단위 1묶음"
+    ]
+   },
+   "note": "수량을 말한 문의는 바로 발급, 묶음 결제 단위 표기(replyform v24)도 확인"
   }
  ],
  "seed": {
