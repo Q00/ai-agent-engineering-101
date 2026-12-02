@@ -218,7 +218,8 @@ class DirectCheckoutTests(unittest.TestCase):
         sign.assert_called_once()
         for text in ("소면 있나요?", "스테인리스 냄비 있나요?", "스파게티 소스 있나요?"):
             missing = local_stock_a2a(dict(options, args=dict(args, text=text)), sign)
-            self.assertIn("총예산", missing["reply"])
+            # Named products we do not hold say so (with what we do have); unknown items ask for restock terms.
+            self.assertTrue("재고가 없습니다" in missing["reply"] or "총예산" in missing["reply"], missing["reply"])
             self.assertNotIn("data", missing)
         # A quantity question no longer waits on the slow model: the same conversation gets its checkout back.
         several = local_stock_a2a(dict(options, args=dict(args, text="스파게티 두 개 있나요?")), sign)
@@ -365,6 +366,41 @@ class DirectCheckoutTests(unittest.TestCase):
         self.assertIn("모두 팔렸습니다", reply["reply"])
         signal, = recent_unfilled_requests(self.store, "4", 101)
         self.assertEqual(signal.sku, "G5c96ee78")
+
+    def lost_customer_options(self):
+        units = [dict(row, name="국내산 시금치 1kg", sku="G00000a01", unit="sp-0") for row in self.stock["units"][:1]]
+        units += [dict(row, name="독도사랑 새청무 쌀 5kg", sku="G00000a02", unit="rc-0") for row in self.stock["units"][:1]]
+        units += [dict(row, name="동서 둥굴레차 50T 60g", sku="G00000a03", unit="tea-0") for row in self.stock["units"][:1]]
+        return {"inventory": {"round": 4, "units": units},
+                "chain": {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420},
+                "observed_at": 100, "now": 100, "shop": "fixture", "shop_url": "https://example.invalid"}
+
+    def test_lost_customer_messages_now_get_stock_prices_and_checkouts(self):
+        options = self.lost_customer_options()
+        token = lambda claims: "h." + urlsafe_b64encode(json.dumps(claims).encode()).decode().rstrip("=") + ".s"
+        sign = Mock(side_effect=token)
+        ask = lambda task, text, **extra: local_stock_a2a(dict(options, **extra, args={"task_id": task, "history": [],
+                                                                                       "text": text}), sign)
+        # A category, with no product named: list what we have and the price.
+        veg = ask("veg", "아내랑 국이나 나물 해 먹을 신선한 채소를 찾소. 상품명·등급·가격·남은 기한을 알려주시오.")
+        self.assertIn("국내산 시금치 1kg", veg["reply"])
+        self.assertIn("credits", veg["reply"])
+        # Two products in one message: price both, checkout for the first.
+        both = ask("both", "집에서 먹을 쌀하고 둥굴레차를 찾습니다. 각각 등급, 소비기한, 가격을 알려주세요.")
+        self.assertIn("새청무 쌀", both["reply"])
+        self.assertIn("둥굴레차", both["reply"])
+        first = both["data"]["checkout_jwt"]
+        self.assertEqual(sign.call_args.args[0]["unit"], "rc-0")
+        # A follow-up question in the same conversation: answer from the checkout already given, same token.
+        again = ask("both", "결제서는 아직 보류할게요. 소비기한이 정확히 몇 시간 남았는지 확인해 주세요.")
+        self.assertIn("시간 남았습니다", again["reply"])
+        self.assertEqual(again["data"], {"checkout_jwt": first})
+        self.assertEqual(sign.call_count, 1)
+        # A product named by name that we do not hold: say so and show what we have.
+        gone = ask("gone", "고등어 지금 살 수 있나요? 결제서 주세요.")
+        self.assertIn("재고가 없습니다", gone["reply"])
+        self.assertIn("지금 바로 드릴 수 있는 상품", gone["reply"])
+        self.assertNotIn("SKU", gone["reply"].split("상품:")[0])
 
     def test_regular_customer_gets_three_percent_off_in_the_first_answer(self):
         options = {"inventory": self.stock, "chain": {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420},
