@@ -7819,3 +7819,15 @@
 11:48:15 [mind] sleeps 600 s: 게시를 완료했고 600초를 넘겨 자지 않도록 대기합니다.
 11:55:05 [mind] post_stock | 주인의 지시에 따라 다른 조회 없이 post_stock을 인자 없이 한 번 호출합니다.
 11:55:07 [mind] sleeps 600 s: 상품글 게시 완료. 재입고 창 확인 시점 또는 새 메시지까지 대기
+12:02:05 [mind] post_stock | 주인님의 지시에 따라 다른 조회 없이 post_stock을 한 번 호출하고, 결과와 관계없이 재시도하지 않겠습니다.
+12:02:07 [mind] sleeps 600 s: 주인님 지시에 따라 post_stock 완료 후 바로 대기합니다.
+12:03:40 [mind] top_sellers | 주인 지시에 따라 다른 조회 없이 top_sellers를 호출하겠습니다.
+12:03:45 [maroo] buy_batch sent 5.275 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x5d730d3f976bd456dc7fa8ae3c67fb52a9b50ede5659e0e2bf64643370295785
+12:03:55 [maroo] buy_batch sent 11.464 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xcc5eb6ff85805b63e97239163b139b0ea1000eec21a27adeff641e210be4001e
+12:04:03 [mind] buy_batch | 주인 지시대로 top_sellers의 items를 그대로 매입하고, 완료 후 바로 잠들겠습니다.
+12:04:05 [mind] sleeps 600 s: top_sellers 품목 매입 후 다음 운영 시점까지 대기
+12:08:47 [mind] post_clearance | 주인의 지시에 따라 임박 특가 글을 한 번만 게시하고, 이후 바로 잠들겠습니다.
+12:08:49 [mind] sleeps 600 s: 임박 특가 게시 완료. 주인 지시에 따라 재호출 없이 대기합니다.
+12:10:22 [mind] answer_buyer | 주인의 지시에 따라 조회 없이 answer_buyer를 한 번 실행합니다.
+12:10:24 [mind] sleeps 206 s: answer_buyer가 대기 시간을 반환했습니다. 재호출하지 않고 다음 메시지나 작업을 기다립니다.
+12:14:00 [mind] top_sellers | 먼저 재입고 창과 최근 판매 품목을 확인하겠습니다. 창이 열려 있으면 지침에 따라 top_sellers 품목을 바로 매입합니다.
