@@ -512,6 +512,20 @@ def replenish_cap(inv, sold_cost_60m, base=75000, line=100000):
 assert replenish_cap(120000, 30000) == 40000 and replenish_cap(90000, 30000) == 75000
 
 
+FLAG_SAFE = {"mixed_quote_sum": False, "freeze": True, "stockout_exception": False, "bulk_confirm_first": True}
+
+
+def load_flags(path):
+    """hq/flags.json (13주차, owner '6개 모두 수행하되 …'): on/off without a reinstall. Missing, broken or an unknown value ->
+    the safe side: the freeze on, the mixed-grade sum and the stockout exception off, confirm-first as it was (on)."""
+    try: f = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError): f = {}
+    return {k: (f[k] if isinstance(f, dict) and isinstance(f.get(k), bool) else v) for k, v in FLAG_SAFE.items()}
+
+
+assert load_flags("/nonexistent/flags.json") == FLAG_SAFE
+
+
 def money_stop(items, cash_why):
     """The round's cash under its line (median of 70 minutes, the boost guard's number) stops every line, the A floor too
     (diagnosis 12-01: the tiers' cut must not come before the cash stop). No metrics is not a stop: the window would starve."""
@@ -1079,7 +1093,8 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         if fz != was_fz: flips.append(int(now))
         exc_since = fzs.get("exc_since") or int(now)
         st_fz = {"on": fz, "inv": inv_fz, "ts": int(now), "flips": flips, "lo": 120000 if len(flips) > 2 else 130000, "exc_since": exc_since}
-        if fz:
+        flags = load_flags(root / "hq" / "flags.json")
+        if fz and flags["freeze"]:
             a_t = tiers.get("A") or {}
             floors = {k: int((a_t.get("floor_low") or {}).get(k, tier_floor(tiers, k))) for k in a_t.get("skus", [])}
             have_ab = {k: int((judgment.get(k) or {}).get("ab_on_shelf") or 0) for k in floors}
@@ -1088,7 +1103,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         # 19:5x (diagnosis) and 20:0x (owner '네, 지시해'): the official rank fell 2 -> 5 with cash at its best while eggs, 취나물 and
         # kimchi stood empty, cut by the freeze or by the ratio guard. Those three get one unit each, only at no A/B on the shelf,
         # at the B cap, at most 30,000 in six hours; money_stop still stops everything, supply still holds the window's 75,000.
-        exc = ("Gab7c8b3d", "G159be1f8", "G02f9f99c")
+        exc = ("Gab7c8b3d", "G159be1f8", "G02f9f99c") if flags["stockout_exception"] else ()
         # 21:5x (diagnosis): only what exception lines bought counts (supply logs exc on them), not every buy of the three SKUs
         try: room = 30000 - sum(float(r.get("credits") or 0) for r in map(json.loads, (root / "data" / "book.jsonl").read_text(encoding="utf-8").splitlines()[-4000:])
                                 if r.get("type") == "supply" and r.get("status") == "bought" and r.get("exc") and r.get("ts", 0) > now - 6 * 3600)
@@ -1122,7 +1137,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     return {"generated_at": int(now), "valid_seconds": 2400, "by": "HQ marketing rule (no model)",
             "focus": focus, "judgment": judgment, "skipped": {**{k: f'{str((catalog or {}).get(k, {}).get("name"))[:18]}: ' + ("not a focus SKU: the shelf is sold, nothing new is bought" if focus else "not in the six-hour market sales sheet") for k in (sold_out | set(selling))
                              if k not in skipped and all(i["sku"] != k for i in items)}, **{k: v for k, v in skipped.items() if all(i["sku"] != k for i in items)}},
-            "max_total_credits": cap_window + int(ex_planned), "max_window_credits": cap_window, "replenish": replenish, "stock20_planned": int(ex_planned), "revenue_6h": int(rev6), "bought_6h": int(bought6), "spend_ratio": spend_ratio, "cash_round": int(cash_round),
+            "max_total_credits": cap_window + int(ex_planned), "max_window_credits": cap_window, "replenish": replenish, "mixed_quote_sum": load_flags(root / "hq" / "flags.json")["mixed_quote_sum"], "stock20_planned": int(ex_planned), "revenue_6h": int(rev6), "bought_6h": int(bought6), "spend_ratio": spend_ratio, "cash_round": int(cash_round),
             "core": sorted(core), "projection": {"market_trend": round(trend, 2), "demand_in_6h": int(potential), "may_spend_6h": int(spend_ratio * potential),
                            "already_spent_6h": int(bought6), "this_plan": int(total), "shelf_can_bring_6h": int(servable), "cash_round_in_6h": int(cash_round + servable - total)}, "max_stock_cost": int(st.get("max_stock_cost", 600000)),
             "gap_seconds": 11, "held_by_ledger": sorted(held), "event_within_2h": bool(event), "depth": depth, "event_extra": extra,
