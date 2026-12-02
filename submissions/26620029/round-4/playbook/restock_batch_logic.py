@@ -137,7 +137,9 @@ def run(args, kit):
         if sku in keep and (c.get("shelf_hours") or 999) <= 96:
             tgt = min(tgt, have.get(sku, 0) + 2)   # perishables: at most 2 a lot, fresher units
             # no more than we sold in the last 12 h (at least 1): 13 units expired, eggs were kept at 5 while we sold 1 in 12 h
-            tgt = min(tgt, sold12.get(sku, 0))   # no sale in 12 h, no refill (11-27 08:10: the minimum of 1 fed 14 expiries in 19 h)
+            # 12-02 18:14: a kept best seller (2+) that sold out has no sales in 12 h exactly because it is out; 실큰두부 and 두유
+            # were never bought again for 3 h. One unit comes back for those, so they can sell (and earn their target) again.
+            tgt = min(tgt, max(sold12.get(sku, 0), 1 if (own.get(sku, 0) >= 2 and not have.get(sku) and mkt3.get(sku, 0) >= 2) else 0))   # and the market still sells it (2+ in 3 h)   # no sale in 12 h, no refill (11-27 08:10: the minimum of 1 fed 14 expiries in 19 h)
             if have.get(sku, 0) >= tgt: continue
         qty = min(tgt - have.get(sku, 0) if sku in keep else 1, r_here)   # one of each new kind (11-27 09:00)
         if not sim: time.sleep(max(0.0, 10.5 - (time.monotonic() - last)))
