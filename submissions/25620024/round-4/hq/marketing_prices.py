@@ -558,6 +558,31 @@ assert core_line("t", "두부", 5200, {"B": {"cap": 2585}, "A": {"cap": 3176}})[
 assert core_line("t", "두부", 5200, {}) is None
 
 
+def quote_limit(root, now, base=8, more=10):
+    """12-03 (owner via diagnosis '신청을 더 많이 하는 방향'): 10 quotes a window; a 429 in the last 24 hours (supply logs
+    '견적 429') puts it back to the policy's 8 (11-30: 9 of 17 tries were 429 at 17 a window)."""
+    try:
+        for l in reversed((Path(root) / "data" / "book.jsonl").read_text(encoding="utf-8").splitlines()[-4000:]):
+            if '견적 429' in l and now - float(json.loads(l).get("ts") or 0) < 86400: return base
+    except (OSError, ValueError): pass
+    return more
+
+
+def one_unit_core(items, core=None, n_max=2):
+    """A core-six line of n units becomes up to n_max one-unit lines (want kept): with C at about half the draws, a pair is
+    refused whole three times in four. The market repeats a quote for the same SKU and qty for 120 s, so the second line
+    gets a new draw only after the first is bought."""
+    core, out = set(core or CORE6), []
+    for i in items:
+        if i["sku"] in core and int(i.get("qty") or 1) > 1:
+            out += [dict(i, qty=1) for _ in range(min(n_max, int(i["qty"])))]
+        else: out.append(i)
+    return out
+
+
+assert [(x["sku"], x["qty"]) for x in one_unit_core([{"sku": "r", "qty": 2, "want": 2}, {"sku": "w", "qty": 2}], core={"r"})] == [("r", 1), ("r", 1), ("w", 2)]
+
+
 def core_min(sold24):
     """13주차 1): the least A/B units a core SKU keeps: two hours of its 24-hour sales speed, never under 1."""
     return max(1, -(-int(sold24) * 2 // 24))
@@ -1161,7 +1186,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         why = json.loads(hold_p.read_text(encoding="utf-8")).get("why", "buy_hold")
         for i in items: skipped.setdefault(i["sku"], f"buy hold: {why}")
         items = []
-    qmax = int(st.get("max_quotes_per_window", 11))
+    qmax = quote_limit(root, now, int(st.get("max_quotes_per_window", 8)))
     # 12-01 09:30: eggs and kimchi, our two best sellers, had no line behind the empty-shelf lines and the 8 quotes. 10:20 (tiers):
     # A under its floor, then B and the rest of A, then C and untiered lines, then STOCK-20; inside a rank, what we sold most
     # in six hours, then an empty shelf. Above 0.9 of six-hour sales spent, rank 2-3 lines go; above 1.0, all but rank 0.
@@ -1227,6 +1252,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         if i["sku"] not in kept_skus:
             skipped.setdefault(i["sku"], f"현금 멈춤: {cash_why}" if cash_why.startswith(("cash_round", "재고 원가")) else f"현금: 6시간 매입/매출 {ratio6:.2f}, 단 {i.get('tier') or '없음'} 줄을 먼저 끊음")
     items = kept
+    items = one_unit_core(items)                          # 12-03: core six as one-unit quotes (a C in a pair refuses both)
     items = round_robin(items)                            # 11-30 14:25: one quote for every SKU before a second for any (kimchi and
                                                           # mackerel, market top sellers, got none while eggs and 취나물 took 4 each)
     for i in items[qmax:]: skipped.setdefault(i["sku"], f"quote limit: {qmax} quotes a window (the market answers 429 after about 11)")
