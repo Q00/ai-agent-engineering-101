@@ -267,8 +267,13 @@ def build(cfg, now=None):
             if not ft:
                 ft, fpm = fhead.rstrip(" · ") + ftail, {}
             core_text, pm_core = ft, dict(fpm, **{h[0]: h[2] for h in heads})
+    # 12-02 (owner "응 올려줘"): the regulars' 3% sign, the exact approved text (params.forum_member.text), posted only while the
+    # discount is on (params.member.loyal_discount); its slot is "member_text" in the rotation. No prices: nothing to lock.
+    fm = P.get("forum_member") or {}
+    member_text = str(fm.get("text") or "")[:LIMIT] if fm.get("approved") and float((P.get("member") or {}).get("loyal_discount") or 0) > 0 else ""
     out = {"built_at": int(now), "in_town": len(town), "due_in_town": sum(1 for n in town if due.get(n)),
            "text": text, "ab_text": abtext, "ab_mix": mix, "core_draft": core_draft, "core_text": core_text,
+           "member_text": member_text,
            # retired keys stay empty so the sign tool's rotation skips them
            "clear_text": "", "leader_text": "", "combo_text": "", "new_text": "", "dispose_text": "", "fresh_draft": "",
            # sku -> A/B price each text prints; the sign tool saves the posted map and the handler holds quotes at or
