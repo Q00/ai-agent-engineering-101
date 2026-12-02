@@ -514,6 +514,39 @@ assert replenish_cap(120000, 30000) == 40000 and replenish_cap(90000, 30000) == 
 assert replenish_cap(110000, 20000) == 30000
 
 CORE6 = ("Gab7c8b3d", "G5c96ee78", "G159be1f8", "G02f9f99c", "G08f8a849", "G3c4127d8")   # 계란 두부 취나물 김치 새청무 쌀2kg
+# 23:1x (diagnosis): a core item is a group; its SKU is the A/B one we sold most in 24 h, else the one we bought last, else the
+# default. Only SKUs we already sold or bought are candidates (no new or look-alike product: 12-01 milk 24-pack).
+CORE_GROUPS = {"Gab7c8b3d": lambda n: "계란" in n or "달걀" in n, "G5c96ee78": lambda n: "두부" in n, "G159be1f8": lambda n: "취나물" in n,
+               "G02f9f99c": lambda n: "김치" in n, "G08f8a849": lambda n: "새청무" in n, "G3c4127d8": lambda n: "쌀" in n and "2kg" in n.lower()}
+
+
+def core_pick(default, match, names, sold, ours, now):
+    """sold: cash_state rows [ts, sku, grade, net]; ours: market_state ours {sku: {last_buy}}; names: {sku: name}."""
+    n = {}
+    for ts, sku, grade, *_ in sold:
+        if ts > now - 86400 and grade in ("A", "B") and match(str(names.get(sku, ""))): n[sku] = n.get(sku, 0) + 1
+    if n: return max(n, key=lambda k: (n[k], k == default))
+    last = [(o.get("last_buy") or 0, k) for k, o in ours.items() if match(str(names.get(k, ""))) and o.get("last_buy")]
+    return max(last)[1] if last else default
+
+
+_nm = {"e1": "특란 30구", "e2": "계란 10구", "e3": "달걀 15구", "t": "부침두부"}
+assert core_pick("e2", CORE_GROUPS["Gab7c8b3d"], _nm, [[99, "e3", "B", 1], [99, "e3", "A", 1], [99, "e2", "B", 1], [99, "e2", "C", 1]], {}, 100) == "e3"
+assert core_pick("e2", CORE_GROUPS["Gab7c8b3d"], _nm, [], {"e3": {"last_buy": 5}, "e2": {"last_buy": 9}, "t": {"last_buy": 99}}, 100) == "e2"
+assert core_pick("t", CORE_GROUPS["G5c96ee78"], _nm, [], {}, 100) == "t"
+
+
+def core_line(sku, name, list_price, cap_state):
+    """A line for a core SKU that has no candidate line this window (or no judgment, like tofu): its caps from caps_state (the
+    24-hour formula), the B band up to the B cap. None when there is no cap to buy by."""
+    c = {g: int(((cap_state or {}).get(g) or {}).get("cap") or 0) for g in ("A", "B")}
+    if c["B"] <= 0 or not list_price or int(list_price * C_UNDER) >= c["B"]: return None
+    return {"sku": sku, "name": name, "qty": 1, "want": 1, "tier": None, "bands": [[int(list_price * C_UNDER), c["B"]]] + ([[c["B"] + 1, c["A"]]] if c["A"] > c["B"] else []),
+            "caps": c, "max_unit_cost": max(c.values()), "min_b_hours": 2, "no_hold": True, "top_up": True, "why": "13주차 1) 품절 방지: 후보 줄 없음"}
+
+
+assert core_line("t", "두부", 5200, {"B": {"cap": 2585}, "A": {"cap": 3176}})["bands"] == [[2314, 2585], [2586, 3176]]
+assert core_line("t", "두부", 5200, {}) is None
 
 
 def core_min(sold24):
@@ -543,6 +576,10 @@ def core_lines(items, kept, have, mins, room, line_max=2):
 _it = [{"sku": "egg", "qty": 3, "caps": {"B": 6000}}, {"sku": "rice", "qty": 2, "caps": {"B": 9000}}, {"sku": "x", "qty": 1, "caps": {"B": 1000}}]
 _k, _r, _p = core_lines(_it, [], {"egg": 0, "rice": 5}, {"egg": 2, "rice": 3}, 30000)
 assert [(k["sku"], k["qty"]) for k in _k] == [("egg", 2)] and _r == 18000 and _p == 12000          # an empty core SKU gets a line, a full one none
+_k, _r, _p = core_lines(_it + [core_line("chwi", "취나물", 4500, {"B": {"cap": 2004}})], [], {"chwi": 1}, {"chwi": 2}, 30000)
+assert [(k["sku"], k["qty"]) for k in _k] == [("chwi", 1)]                                      # 23:1x: 1 on the shelf, min 2, no candidate line
+_k, _r, _p = core_lines([core_line("tofu", "두부", 5200, {"B": {"cap": 2585}})], [], {}, {"tofu": 1}, 30000)
+assert [(k["sku"], k["qty"]) for k in _k] == [("tofu", 1)]                                      # tofu at 0, no judgment
 _k, _r, _p = core_lines(_it, [], {"egg": 0}, {"egg": 2}, 7000)
 assert [(k["sku"], k["qty"]) for k in _k] == [("egg", 1)] and _r == 1000                           # the 30,000 in six hours is the stop
 assert core_lines(_it, [], {"egg": 0}, {"egg": 2}, 5000)[0] == []
@@ -1148,11 +1185,17 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
                                 if r.get("type") == "supply" and r.get("status") == "bought" and r.get("exc") and r.get("ts", 0) > now - 6 * 3600)
         except (OSError, ValueError): room = 0
         if not str(cash_why).startswith("cash_round") and exc:
+            sold_rows = json.loads((root / "hq" / "cash_state.json").read_text(encoding="utf-8")).get("sold", [])
+            names = {k: (v or {}).get("name") for k, v in (catalog or {}).items()}
+            picks = {d: core_pick(d, CORE_GROUPS[d], names, sold_rows, ours, now) for d in exc}
             sold24 = {}
-            for x in json.loads((root / "hq" / "cash_state.json").read_text(encoding="utf-8")).get("sold", []): sold24[x[1]] = sold24.get(x[1], 0) + (x[0] > now - 86400)
-            mins = {k: core_min(sold24.get(k, 0)) for k in exc if k in judgment}   # no judgment: the shelf count is unknown, no line
-            kept, room, exc_planned = core_lines(items, kept, {k: int((judgment.get(k) or {}).get("ab_on_shelf") or 0) for k in mins}, mins, room)
-            st_fz["core_min"] = mins
+            for x in sold_rows:
+                if x[0] > now - 86400 and x[2] in ("A", "B"): sold24[x[1]] = sold24.get(x[1], 0) + 1
+            # 23:1x: the shelf count is have (the public shelf less C units), so tofu without a judgment is counted too
+            mins = {k: core_min(sold24.get(k, 0)) for k in picks.values()}
+            extra = [core_line(k, names.get(k), ((catalog or {}).get(k) or {}).get("list_price"), cstate.get(k)) for k in mins if all(i["sku"] != k for i in items)]
+            kept, room, exc_planned = core_lines(items + [x for x in extra if x], kept, {k: int(have.get(k, 0)) for k in mins}, mins, room)
+            st_fz["core_min"] = {k: [mins[k], int(have.get(k, 0))] for k in mins}
             if room < 3000: st_fz["core_stop"] = "품절 방지 30,000/6시간 소진: 보고 대상"
         kept.sort(key=lambda i: i.get("rank", 2))         # A floor, then the exception, then the rest: the window's money in that order
         st_fz["exc_room"] = int(room)
