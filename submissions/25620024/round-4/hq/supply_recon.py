@@ -26,8 +26,13 @@ def compare(ledger, book, ours, t0, t1):
                 if r.get("kind") == "supply" and (r.get("data") or {}).get("shop") in ours and t0 <= float(r.get("ts") or 0) < t1)
     b = Counter(str(x.get("tx_hash") or "").lower() for x in book
                 if x.get("type") == "supply" and x.get("status") == "bought" and t0 <= float(x.get("ts") or 0) < t1)
+    # 12-03 00:20 false hold (the 09:55 kind again): 0xf0e2... was in our book at 1796196222 (whole seconds) and the stretch began
+    # at 1796196222.x. A hash in the stretch on one side is matched against every row read on the other side, not only the
+    # stretch: a payment with no record anywhere still holds buying.
+    all_m = {str((r.get("data") or {}).get("tx_hash") or "").lower() for r in ledger if r.get("kind") == "supply" and (r.get("data") or {}).get("shop") in ours}
+    all_b = {str(x.get("tx_hash") or "").lower() for x in book if x.get("type") == "supply" and x.get("status") == "bought"}
     return {"market": sum(m.values()), "book": sum(b.values()),
-            "book_only": sorted(h for h in b if h and h not in m), "market_only": sorted(h for h in m if h and h not in b),
+            "book_only": sorted(h for h in b if h and h not in all_m), "market_only": sorted(h for h in m if h and h not in all_b),
             "duplicates": sorted(h for h, n in (m + b).items() if h and (m[h] > 1 or b[h] > 1)),
             "no_hash": b.get("", 0) + m.get("", 0)}
 
@@ -96,8 +101,9 @@ def selftest():
     assert compare(L, [], {"아마-ZONE"}, 0, 15)["market_only"] == ["0xa"]       # the market took money our book does not know
     assert compare(L, B, {"아마-ZONE"}, 0, 5) == {"market": 0, "book": 0, "book_only": [], "market_only": [], "duplicates": [], "no_hash": 0}
     edge = [{"kind": "supply", "ts": 100.9, "data": {"shop": "아마-ZONE", "tx_hash": "0xE"}}]
-    assert compare(edge, [{"type": "supply", "status": "bought", "ts": 100.1, "tx_hash": "0xE"}], {"아마-ZONE"}, 100.9, 999)["market_only"] == ["0xe"]   # the 09:55 case
+    assert compare(edge, [{"type": "supply", "status": "bought", "ts": 100.1, "tx_hash": "0xE"}], {"아마-ZONE"}, 100.9, 999)["market_only"] == []   # the 09:55 and 12-03 00:20 case
     assert compare(edge, [{"type": "supply", "status": "bought", "ts": 100.1, "tx_hash": "0xE"}], {"아마-ZONE"}, 100.9 + 120, 999)["market_only"] == []   # trimmed
+    assert compare(edge, [{"type": "supply", "status": "paid_unconfirmed", "ts": 100.1, "tx_hash": "0xE"}], {"아마-ZONE"}, 100.9, 999)["market_only"] == ["0xe"]   # no 'bought' row anywhere: still held
     print("selftest ok")
 
 
