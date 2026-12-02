@@ -139,6 +139,10 @@ def run(root, tools=None):
         (tmp / "data" / "leads.json").write_text(json.dumps({"leads": [dict(l, ts=now - 60) for l in seed.get("leads", [])]}, ensure_ascii=False), encoding="utf-8")
         (tmp / "data" / "book.jsonl").write_text("".join(json.dumps({"type": "forum_post", "ts": now - 600, "key": f"seed{i}", "text": t}, ensure_ascii=False) + "\n"
                                                          for i, t in enumerate(seed.get("lead_posts", []))), encoding="utf-8")
+        try:                                              # 13주차 6): refund lines, so a refund answer can name its order and tx
+            with open(tmp / "data" / "book.jsonl", "a", encoding="utf-8") as f:
+                f.writelines(l for l in open(root / "data" / "book.jsonl", encoding="utf-8") if '"type": "refund"' in l)
+        except OSError: pass
         if seed.get("customers"): (tmp / "data" / "customers.json").write_text(json.dumps(seed["customers"], ensure_ascii=False), encoding="utf-8")
         if seed.get("products"):                          # the product dictionary of the test's own little market
             sys.path.insert(0, str(Path(__file__).parent)); import product_dict
