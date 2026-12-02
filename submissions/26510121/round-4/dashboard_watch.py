@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import contextlib
 import json
 import os
 import re
@@ -318,6 +319,8 @@ def live_view(state, data, own, now):
     dead = [w["name"] for w in data.get("watchers") or [] if w.get("alive") is False]
     if dead:
         attention.append({"kind": "system", "text": f"멈춘 감시기: {', '.join(dead)}", "tab": "agent"})
+    for stall in data.get("stalls") or []:
+        attention.insert(0, {"kind": "stall", "text": stall["text"], "tab": "agent"})
     if (data.get("wallets") or {}).get("buyer", {}).get("credits") == 0:
         attention.append({"kind": "wallet", "text": "Buyer 지갑 0 (다른 가게 구매 불가)", "tab": "wallet"})
     return {
@@ -637,6 +640,10 @@ def snapshot(state, catalog):
     data["policy"] = (read_json(POLICY_FILE, None) or {}).get("values") or {}
     data["insights"] = insights(data)            # again, now with the current policy for the proposals
     close_loop(state, data, now)
+    try:
+        data["stalls"] = stalls(now)
+    except Exception as error:                      # the check is advisory; it never stops the dashboard
+        data["stalls"] = [{"kind": "check", "since": int(now), "text": f"정지 점검 오류: {type(error).__name__}"}]
     try:
         data["live"] = live_view(state, data, own, now)
     except Exception as error:                      # the live overview is display-only
@@ -1321,6 +1328,11 @@ def close_loop(state, data, now):
             seen[key] = 1
             alerts.append({"id": key, "ts": entry["at"], "kind": "policy",
                            "text": f"정책 변경({entry['source']}): {entry['title']}"})
+    for stall in data.get("stalls") or []:
+        key = f"stall:{stall['kind']}:{stall['since']}"
+        if key not in seen:
+            seen[key] = 1
+            alerts.append({"id": key, "ts": int(now), "kind": "system", "text": f"멈춤: {stall['text']}"})
     state["alerts"] = alerts[-30:]
     state["alert_marks"] = {k: v for k, v in seen.items() if not k.startswith("sale:") or k in
                             {f"sale:{s.get('ts')}" for s in data["sales"].get("recent") or []}}
@@ -1328,6 +1340,57 @@ def close_loop(state, data, now):
 
 
 LIQUIDATION_AGE = 48 * 3600
+# 12/2: a supply payment stuck "pending" blocked every restock window for 1 h 40 min, and the agent refused 18
+# notice requests in 85 min; both were found by hand over an hour late. These checks raise them within a cycle.
+STALL_PENDING_SUPPLY = 10 * 60
+STALL_RESTOCK = 50 * 60          # about two and a half wholesale windows without a processed window
+STALL_NOTICE = 18 * 60           # three notice gaps without a root post of ours
+STALL_REFUSALS = 2               # agent replies refusing a post in the last 20 min
+STALL_TALKS = 90 * 60
+REFUSAL = re.compile(r"\[mind\] reply \|.*(?:게시하지 않|게시를 건너|위배|어긋나|맞지 않)")
+
+
+def stalls(now):
+    """[{kind, text, since}] for the pipeline steps that stopped: restock payment, restock windows, notices,
+    agent refusals and customer conversations."""
+    out = []
+    path = RUNTIME / "negotiation" / "state.sqlite3"
+    if path.is_file():
+        with contextlib.closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
+            for op, in db.execute("select id from operation where epoch='4' and kind='supply' and state='pending' "
+                                  "and scope=?", (SHOP,)):
+                row = db.execute("select observed_at from observation where epoch='4' and source='supply_quote' "
+                                 "and ref=?", (op,)).fetchone()
+                since = row[0] if row else now
+                if now - since >= STALL_PENDING_SUPPLY:
+                    out.append({"kind": "restock_payment", "since": int(since),
+                                "text": f"재입고 결제 보류 {int((now - since) // 60)}분: 모든 입고 창이 멈춤 "
+                                        f"({op}, 체인에서 송금 여부 확인 후 해제)"})
+            last = db.execute("select max(observed_at) from observation where epoch='4' and source='restock_outcome' "
+                              "and json_extract(body, '$.action')='checked'").fetchone()[0]
+            if last and now - last >= STALL_RESTOCK:
+                out.append({"kind": "restock", "since": int(last),
+                            "text": f"입고 창 처리 {int((now - last) // 60)}분 없음"})
+    try:
+        roots = [ts for ts, in store().execute("select max(ts) from forum where author=? and round=4 and thread is null",
+                                               (SHOP,)) if ts]
+    except sqlite3.Error:
+        roots = []
+    if roots and now - roots[0] >= STALL_NOTICE:
+        out.append({"kind": "notice", "since": int(roots[0]), "text": f"새 글 {int((now - roots[0]) // 60)}분 없음"})
+    clock = time.strftime("%H:%M:%S", time.localtime(now - 20 * 60))
+    today = time.strftime("%H:%M:%S", time.localtime(now))
+    refusals = [line for line in tail_lines(ROOT / "logs" / "agent-kit.log", 200_000)[-400:]
+                if clock <= line[:8] <= today and REFUSAL.search(line)] if clock < today else []
+    if len(refusals) >= STALL_REFUSALS:
+        out.append({"kind": "refusal", "since": int(now),
+                    "text": f"에이전트가 게시 요청을 거부 중 (20분 {len(refusals)}건): {refusals[-1][9:90]}"})
+    talks = jsonl(ROOT / "logs" / "talk.jsonl", now - DAY)
+    last_talk = max((t["ts"] for t in talks), default=None)
+    if last_talk and now - last_talk >= STALL_TALKS:
+        out.append({"kind": "talks", "since": int(last_talk),
+                    "text": f"손님 대화 {int((now - last_talk) // 60)}분 없음"})
+    return out
 
 
 def own_units(now):
