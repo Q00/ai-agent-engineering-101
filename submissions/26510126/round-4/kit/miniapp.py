@@ -56,6 +56,7 @@ CHAT_KEEP = 200                                     # messages the page shows an
 SAVE_MAX = 65536                                    # bytes of one app-data record
 SAVE_NAME = re.compile(r"[a-z0-9_-]{1,40}")
 COOKIE = "miniapp_access"
+GUEST_COOKIE = "miniapp_guest"                      # thisjonghoon 12/02: view-only code, see Gate
 PUBLIC_PATHS = {"/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"}
 
 
@@ -161,8 +162,16 @@ class Gate:
     """Every request needs the access code: from the cookie, or once from ?k= (which sets the cookie and is then
     dropped from the address). The manifest and icons stay open so a phone can install the app."""
 
-    def __init__(self, inner, key):
-        self.inner, self.key = inner, key
+    def __init__(self, inner, key, guest_file=None):
+        self.inner, self.key, self.guest_file = inner, key, guest_file
+
+    def guest_key(self):
+        # thisjonghoon 12/02: a view-only code for showing the shop to someone. Read on every request from
+        # .kit/guest.key, so moving that file away revokes it at once without a restart. Guests may only GET.
+        try:
+            return self.guest_file.read_text(encoding="utf-8").strip() if self.guest_file else ""
+        except OSError:
+            return ""
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http" or scope["path"] in PUBLIC_PATHS:
@@ -171,10 +180,20 @@ class Gate:
         if secrets.compare_digest(req.cookies.get(COOKIE, ""), self.key):
             return await self.inner(scope, receive, send)
         given = req.query_params.get("k", "")
+        rest = urllib.parse.urlencode([(k, v) for k, v in req.query_params.multi_items() if k != "k"])
         if given and secrets.compare_digest(given, self.key):
-            rest = urllib.parse.urlencode([(k, v) for k, v in req.query_params.multi_items() if k != "k"])
             resp = RedirectResponse(scope["path"] + ("?" + rest if rest else ""), status_code=303)
             resp.set_cookie(COOKIE, self.key, max_age=400 * 86400, httponly=True, samesite="lax")
+            return await resp(scope, receive, send)
+        guest = self.guest_key()
+        if guest and given and secrets.compare_digest(given, guest):
+            resp = RedirectResponse(scope["path"] + ("?" + rest if rest else ""), status_code=303)
+            resp.set_cookie(GUEST_COOKIE, guest, max_age=7 * 86400, httponly=True, samesite="lax")
+            return await resp(scope, receive, send)
+        if guest and secrets.compare_digest(req.cookies.get(GUEST_COOKIE, ""), guest):
+            if scope["method"] in ("GET", "HEAD"):
+                return await self.inner(scope, receive, send)
+            resp = JSONResponse({"error": "view-only guest code"}, status_code=403)
             return await resp(scope, receive, send)
         if scope["path"].startswith("/api/") or scope["path"].endswith(".js"):
             resp = JSONResponse({"error": "this app needs its access code"}, status_code=401)
@@ -435,7 +454,7 @@ def app(root, mind, toolbox, Event, name="agent", key=None):
     web.state.page_seen = page_seen
     web.state.page_token = page_token
     if key:
-        gated = Gate(web, key)
+        gated = Gate(web, key, guest_file=root / ".kit" / "guest.key")
         gated.state = web.state
         return gated
     return web
