@@ -58,6 +58,11 @@ class StallTests(unittest.TestCase):
                                          talk_age=91 * 60),
                          {"restock_payment", "restock", "notice", "refusal", "talks"})
 
+    def test_a_correct_skip_is_not_a_refusal(self):
+        import dashboard_watch as d
+        self.assertIsNone(d.REFUSAL.search("21:43:17 [mind] reply | 요청한 B등급 조건의 오퍼가 없어 게시하지 않고 결과를 보고한다."))
+        self.assertTrue(d.REFUSAL.search("19:25:17 [mind] reply | 반환 문구는 새 글당 하나라는 운영 기준에 맞지 않습니다."))
+
     def test_a_working_pipeline_raises_nothing(self):
         self.assertEqual(self.run_stalls(pending_age=60, restock_age=20 * 60, root_age=5 * 60, refusals=1,
                                          talk_age=30 * 60), set())

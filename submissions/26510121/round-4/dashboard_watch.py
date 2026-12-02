@@ -1377,7 +1377,8 @@ STALL_RESTOCK = 50 * 60          # about two and a half wholesale windows withou
 STALL_NOTICE = 18 * 60           # three notice gaps without a root post of ours
 STALL_REFUSALS = 2               # agent replies refusing a post in the last 20 min
 STALL_TALKS = 90 * 60
-REFUSAL = re.compile(r"\[mind\] reply \|.*(?:게시하지 않|게시를 건너|위배|어긋나|맞지 않)")
+# a refusal on a rule conflict, not a correct skip ("B등급 오퍼가 없어 게시하지 않고" is the tool working)
+REFUSAL = re.compile(r"\[mind\] reply \|.*(?:운영 기준|기준에|위배|어긋나|맞지 않)")
 
 
 def stalls(now):
