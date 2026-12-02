@@ -79,5 +79,53 @@ class April3Tests(unittest.TestCase):
         self.assertNotIn("남편", lexicon.asked_items("남편이나 아이 간식 찾는데요"))
 
 
+
+class April3MorningTests(unittest.TestCase):
+    """12/3 04:40-05:30: a decline arriving without our earlier offer in the history, live-format history (our text
+    only), 티슈 for 크리넥스, "판매 가능한 재고" is not a product, a named product over a category listing."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+
+    def setUp(self):
+        replay.ReplayTests.setUp(self)
+
+    def live(self, task, text, history):
+        return nb.local_stock_a2a(dict(self.options, args={"task_id": task, "history": history, "text": text,
+                                                           "claimed_from": "손님"}), self.sign)
+
+    def test_a_decline_in_a_new_task_gets_no_checkout_for_it(self):      # 허규수 05:26
+        out, = self.talk("soy", "두유 24개는 혼자 먹기 많으니 오늘은 사지 않겠소. 티슈 24롤이 실제로 있는지 등급과 최종 가격, "
+                                "그리고 생국화 한 송이 재고가 있는지 답해 주시오. 없으면 없다고 말씀해 주시면 되오.")
+        self.assertNotIn("G53c53244", out["reply"])
+        self.assertIn("크리넥스", out["reply"])                           # 티슈 is 크리넥스
+
+    def test_live_history_without_data_still_holds_the_offer(self):     # live history: {"you": text, "data": None}
+        first = self.live("soy2", "두유 작은 묶음 있소? 상품명, 등급, 소비기한과 가격 부탁하오. 확인 전에는 결제서 내지 마시오.", [])
+        self.assertIsNone(self.jwt(first))
+        history = [{"them": "두유 작은 묶음 있소?"}, {"you": first["reply"], "data": None}]
+        second = self.live("soy2", "두유 24개는 혼자 먹기 많으니 오늘은 사지 않겠소.", history)
+        self.assertIsNone(self.jwt(second))
+        self.assertIn("구매하지 않으셔도 됩니다", second["reply"])
+
+    def test_stock_questions_are_not_asked_for_a_sku(self):            # 이용열, 윤재형 05:08
+        self.assertNotIn("가능한", lexicon.asked_items("판매 가능한 재고가 있습니까?"))
+        for text in ("즉석조리식품과 철골 현장 작업용 장갑·개인보호용품은 판매 가능한 재고가 있습니까? 조건 맞으면 결제서 부탁합니다.",
+                     "가공·조리 육류 중 지금 판매 가능한 실제 재고가 있는지부터 알려주세요. 있으면 상품명, 가격을 안내해 주세요."):
+            out, = self.talk("ask", text)
+            self.assertNotIn("상품명이나 SKU", out["reply"])
+            self.assertNotIn("문의 조건과 일치하는", out["reply"])
+            self.assertNotIn("가능한", out["reply"])
+
+    def test_turned_down_goods_are_not_listed_as_missing(self):        # 이용열 05:08
+        out, = self.talk("milk", "알겠습니다, 우유는 안 사겠습니다. 그럼 즉석조리식품은 판매 가능한 재고가 있습니까?")
+        self.assertNotIn("우유", out["reply"])
+
+    def test_a_named_product_beats_a_category_listing(self):            # 박진호 04:41
+        out, = self.talk("fish", "안녕하세요. 생선 반찬으로 자반고등어를 찾습니다. 지금 실제 재고가 있으면 등급, 남은 소비기한, "
+                                 "가격을 알려주시고, 살 수 있으면 서명된 결제서 부탁드립니다.")
+        self.assertIn("자반고등어", out["reply"])
+        self.assertNotIn("지금 있는 상품입니다", out["reply"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -845,6 +845,10 @@ def _local_stock_a2a_safe(request, sign):
                 os.environ["SHOP_LIVE_SIGNALS"] = previous
 
 
+GENERIC_REPLIES = ("결제서를 드리려면 구매하실 상품명이나 SKU", "문의 조건과 일치하는 상품을 현재 재고에서")
+STOCK_QUESTION = re.compile(r"재고|있습니까|있나요|있는지|있소|있어요\?|취급")
+
+
 def _local_stock_a2a_entry(request, sign):
     """Keep text quotes out of the checkout artifact stream used by households."""
     args = request["args"]
@@ -852,6 +856,13 @@ def _local_stock_a2a_entry(request, sign):
     native_text = (isinstance(history, list) and "data" in args and args["data"] is None
                    and isinstance(args.get("context_id"), str) and bool(args["context_id"]))
     result = _local_stock_a2a(request, sign)
+    text = args.get("text")
+    if (isinstance(result.get("reply"), str) and result["reply"].startswith(GENERIC_REPLIES)
+            and not (result.get("data") or {}).get("checkout_jwt") and isinstance(text, str) and STOCK_QUESTION.search(text)):
+        # 12/3 05:08: "즉석조리식품과 작업용 장갑은 판매 가능한 재고가 있습니까?" was asked for a SKU; a stock question
+        # that matched nothing we hold is answered as that
+        result = {"reply": "찾으시는 상품은 지금 저희 가게에 재고가 없습니다. 다른 상품이 필요하시면 상품명을 알려 주세요.",
+                  "state": "input_required"}
     data = result.get("data")
     unpayable_quote = isinstance(data, dict) and data.get("type") == "shop_offer"
     if native_text:
@@ -1120,7 +1131,8 @@ def _local_stock_a2a(request, sign):
             return {"reply": "요청하신 상품의 조건을 기록했습니다. 현재 판매 가능한 재고와 가격은 확인되지 않았습니다.",
                     "state": "input_required"}
         unknown = ([t for t in lexicon.goods(list(dict.fromkeys([*lexicon.terms_in(text or ""),
-                                                                 *lexicon.asked_items(text or "")]))) if t not in DISHES]
+                                                                 *lexicon.asked_items(text or "")])))
+                    if t not in DISHES and t not in excluded_terms(text)]
                    if isinstance(text, str) else [])
         if unknown and isinstance(units, list) and not any(
                 lexicon.names_product(row.get("name") or "", t) for t in unknown for row in units if isinstance(row, dict)):
@@ -1486,6 +1498,11 @@ def category_listing(packet, text, units, now):
     words = [word for category, keys in CATEGORIES.items() if category in text for word in keys]
     if not words or any(word in text for word in SUPPORT_WORDS):
         return None
+    named = [t for t in lexicon.goods(lexicon.terms_in(text, extra=PRODUCT_ALIASES))
+             if t not in DISHES and t not in excluded_terms(text) and t not in CATEGORIES]
+    if named and not any(lexicon.names_product(row.get("name") or "", t) for t in named
+                         for row in units if isinstance(row, dict)):
+        return None                                   # 12/3 04:41: 자반고등어 (sold out) was answered with 반찬
     excluded = excluded_terms(text)
     skus = list(dict.fromkeys(row["sku"] for row in units if isinstance(row, dict) and isinstance(row.get("name"), str)
                               and isinstance(row.get("sku"), str) and any(category_word_in(word, row["name"]) for word in words)
@@ -1591,6 +1608,11 @@ def excluded_terms(text):
     out = set()
     for match in NOT_THIS.finditer(text or ""):
         out.update(lexicon.terms_in(match.group(1)))
+    # 12/3 05:26: "두유 24개는 혼자 먹기 많으니 오늘은 사지 않겠소" arrived as a new task and got a 두유 checkout
+    from . import followup
+    for sentence in followup.SENTENCE.split(text or ""):
+        if followup.DECLINE.search(sentence) and not followup.CONDITIONAL.search(sentence):
+            out.update(lexicon.terms_in(sentence))
     return out
 
 

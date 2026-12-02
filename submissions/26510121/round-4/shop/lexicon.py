@@ -24,7 +24,7 @@ GROUPS = {
     "요거트": ("요구르트", "그릭요거트", "요거트"),
     "귤": ("감귤", "밀감", "귤"),
     "생수": ("샘물", "먹는물", "생수"),
-    "휴지": ("화장지", "두루마리", "크리넥스", "휴지"),
+    "휴지": ("화장지", "두루마리", "크리넥스", "티슈", "휴지"),
     "키친타올": ("키친타월", "키친타올"),
     "세제": ("세탁세제", "액체세제", "가루세제", "세제"),
     "스파게티": ("파스타", "스파게티"),
@@ -45,7 +45,7 @@ ASKED_ITEM = re.compile(r"([가-힣A-Za-z]{1,10})\s*(?:은|는|도|이|가)?\s*(
 SINGLE_GOODS = {"빵", "쌀", "떡", "무", "배", "귤", "파", "김", "차", "굴", "밤", "감", "잣", "콩", "흙"}   # one-syllable goods
 NOT_ITEM = {"오늘", "지금", "현재", "실제", "혹시", "그리고", "혼자", "판매", "같이", "함께", "가능", "구매", "남은", "아직",
             "정말", "정도", "조건", "실재고", "재고", "그것", "그거", "이것", "저것", "가게", "여기", "거기", "있는",
-            "완제품", "즉석", "건면", "상품명", "제품", "물건", "소량", "대용량", "실제로", "모두", "전부"}       # forms and sizes, not goods
+            "완제품", "즉석", "건면", "상품명", "제품", "물건", "소량", "대용량", "실제로", "모두", "전부", "낱개", "소포장", "묶음", "송이"}       # forms and sizes, not goods
 
 
 CONJUNCT = re.compile(r"(?<![가-힣A-Za-z])([가-힣A-Za-z]{2,10}?)(?:이나|나|이랑|랑|하고)\s+(?:[가-힣]{1,6}\s+)?$")
@@ -69,6 +69,8 @@ def asked_items(text):
             before = re.search(r"([가-힣A-Za-z]{2,10})\s+" + re.escape(word), text)
             if before and (before.group(1) in TERMS or before.group(1) in VARIANT or before.group(1) in out):
                 continue                                # "노트북 본체", "총각김치 2kg": part of the product before it
+            if re.search(r"(?:한|할|된|있는|없는|좋은|맞는)$", word) and word not in TERMS:
+                continue                                # 12/3: "판매 가능한 재고" answered as "가능한은 없습니다"
             if (len(word) >= 2 or word in SINGLE_GOODS) and word not in NOT_ITEM and word not in MARKET_WORDS \
                     and word not in out:
                 out.append(word)

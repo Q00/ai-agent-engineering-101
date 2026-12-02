@@ -79,7 +79,23 @@ def held(store, session, history, units, claims_of):
         if isinstance(data, dict) and data.get("type") == "shop_offer":
             return {"sku": data.get("sku"), "name": data.get("name"), "price": data.get("price"),
                     "grade": data.get("grade"), "expires_at": data.get("expires_at"), "checkout": False}
+    for turn in reversed(history if isinstance(history, list) else []):
+        said = turn.get("you") if isinstance(turn, dict) else None
+        if not isinstance(said, str):
+            continue
+        # 12/3 05:26: live history has our text only; "두유 … (G53c53244) B등급 6,203 credits입니다" is the offer
+        found = OFFER_TEXT.match(said)
+        if not found:
+            return None
+        sku, grade, price = found.group(1), found.group(2), int(found.group(3).replace(",", ""))
+        rows = [r for r in units or () if isinstance(r, dict) and r.get("sku") == sku]
+        row = next((r for r in rows if r.get("grade") == grade), rows[0] if rows else {})
+        return {"sku": sku, "name": row.get("name") or sku, "price": price, "grade": grade,
+                "expires_at": row.get("expires_at"), "checkout": False}
     return None
+
+
+OFFER_TEXT = re.compile(r"[^;:]{2,120}?\((G[0-9a-f]{8})\) ([ABC])등급 ([\d,]+) credits입니다")
 
 
 def _size(name):
