@@ -201,6 +201,23 @@ def check_talks_and_tools() -> dict:
         if isinstance(v, dict) and int(v.get("fails", 0)) >= 3
     ]
 
+    inv_cnt = len(prices) if isinstance(prices, list) else 0
+    ab_cnt = max(0, inv_cnt - c_grade)
+    c_ratio = round(c_grade / inv_cnt, 3) if inv_cnt > 0 else 0.0
+
+    # Inspect recent agent-kit.log for 429 collisions and repetitive fetch_url spinning
+    forum_429 = 0
+    fetch_spins = 0
+    try:
+        recent_log = (HERE / "logs" / "agent-kit.log").read_text(encoding="utf-8", errors="replace").splitlines()[-40:]
+        for ln in recent_log:
+            if "429" in ln:
+                forum_429 += 1
+            if "[mind] fetch_url" in ln:
+                fetch_spins += 1
+    except OSError:
+        pass
+
     return {
         "talks_checked": len(talks),
         "checkouts_issued": issued,
@@ -208,17 +225,21 @@ def check_talks_and_tools() -> dict:
         "cert_misses": cert_misses,
         "context_misses": ctx_misses,
         "handler_errors": errors,
-        "inventory_count": len(prices) if isinstance(prices, list) else 0,
+        "inventory_count": inv_cnt,
+        "ab_stock_count": ab_cnt,
         "clearance_count": clearance,
         "c_grade_count": c_grade,
+        "c_grade_ratio": c_ratio,
+        "forum_429_recent": forum_429,
+        "fetch_spins_recent": fetch_spins,
         "customer_profiles_count": len(profiles) if isinstance(profiles, dict) else 0,
         "failing_tools": sorted(failing_tools, key=lambda x: -x["fails"])[:5],
     }
 
 
-def diagnose_issues(health: dict, market: dict, ops: dict, pol: dict) -> tuple[list[dict], list[str]]:
+def diagnose_issues(health: dict, market: dict, ops: dict, pol: dict) -> tuple[list[dict], dict[str, str]]:
     issues = []
-    suggested_directives = []
+    tagged_directives: dict[str, str] = {}
     stale_limit = int(pol.get("stale_log_sec") or 900)
     err_limit = float(pol.get("proxy_err_threshold") or 0.2)
 
@@ -233,22 +254,44 @@ def diagnose_issues(health: dict, market: dict, ops: dict, pol: dict) -> tuple[l
 
     if market.get("broken_300", 0) > 0:
         issues.append({"level": "warn", "code": "broken_sales", "msg": f"최근 원장 300건 내 고장(broken) 판매 {market['broken_300']}건 발견 — 보증 환불 확인 필요"})
-        suggested_directives.append("최근 원장(/api/ledger?after=-300)에서 내 가게 broken 판매를 확인하고 보증 기간 내면 원송금인 검증 후 환불하라.")
+        tagged_directives["broken"] = "최근 원장(/api/ledger?after=-300)에서 내 가게 broken 판매를 확인하고 보증 기간 내면 원송금인 검증 후 환불하라."
+
+    if ops["c_grade_count"] >= 15 or ops["c_grade_ratio"] >= 0.40:
+        issues.append({
+            "level": "warn", "code": "c_grade_bloat",
+            "msg": f"C등급 재고 과다 ({ops['c_grade_count']}/{ops['inventory_count']}개, {ops['c_grade_ratio']*100:.0f}%) — 시간당 0.5% 보관료 누수, 떨이 청산 필요"
+        })
+        tagged_directives["c_grade"] = f"C등급 재고가 {ops['c_grade_count']}개({ops['c_grade_ratio']*100:.0f}%)로 과다하다. 원가 이하(최소 450원 이상) 떨이 특가로 낮추고 포럼·문의에 적극 안내해 빠르게 청산하라."
+
+    if ops["ab_stock_count"] < 20:
+        issues.append({
+            "level": "warn", "code": "low_ab_stock",
+            "msg": f"A·B 판매 가능 재고 부족 ({ops['ab_stock_count']}개) — 주력 커피·인기 생필품 A·B 재입고 필요"
+        })
+        tagged_directives["ab_stock"] = f"A·B 판매 가능 재고가 {ops['ab_stock_count']}개로 부족하다. 다음 공급창에서 원두커피·둥굴레차·쌀·계란·우유·생수·세제 등 인기 SKU의 A·B 재고를 적극 매입하라."
+
+    if ops["forum_429_recent"] >= 4:
+        issues.append({
+            "level": "warn", "code": "forum_429_collision",
+            "msg": f"최근 로그에서 포럼 429 쿨다운 충돌 {ops['forum_429_recent']}회 감지 — 가격표 게시와 댓글 번갈아 실행 필요"
+        })
+        tagged_directives["forum_429"] = "포럼 300초 쿨다운 충돌(429)이 반복되고 있다. 한 턴에는 가격표 게시(forum_post) 또는 구매글 댓글(promo_target 1건) 중 하나만 실행하라."
 
     if ops["fee_misses"] > 0 or ops["cert_misses"] > 0 or ops["context_misses"] > 0:
         issues.append({
             "level": "warn", "code": "talk_dropoffs",
             "msg": f"최근 고객 응대 이탈 패턴 감지 (수수료미안내 {ops['fee_misses']}, 인증서미안내 {ops['cert_misses']}, 문맥상실 {ops['context_misses']})"
         })
-        suggested_directives.append("customer_handler를 수정해 수수료 포함 최종가(/api/chain 기준), cert 등급 일치 여부, 직전 턴 상품 문맥 유지를 보장하라.")
+        tagged_directives["dropoff"] = "customer_handler를 수정해 수수료 포함 최종가(/api/chain 기준), cert 등급 일치 여부, 직전 턴 상품 문맥 유지를 보장하라."
 
     if ops["customer_profiles_count"] == 0:
         issues.append({"level": "info", "code": "no_customer_memory", "msg": "customer_profiles.json이 아직 생성되지 않음 (500가구 고객 메모리 미구축)"})
 
     if market.get("ok") and market.get("recent_settles_300", 0) == 0:
         issues.append({"level": "warn", "code": "zero_recent_sales", "msg": "최근 시장 거래 300건 중 우리 가게 정산 0건 — 가격·포럼 홍보·단골 할인 점검 필요"})
+        tagged_directives["sales"] = "최근 시장 300건 중 정산이 0건이다. 가격표(price_book) 경쟁력과 A·B 인기 품목 재고·포럼 홍보를 즉시 점검하라."
 
-    return issues, suggested_directives
+    return issues, tagged_directives
 
 
 def llm_brief(health: dict, market: dict, ops: dict, issues: list, pol: dict) -> str:
@@ -279,9 +322,8 @@ def llm_brief(health: dict, market: dict, ops: dict, issues: list, pol: dict) ->
         return ""
 
 
-def push_directives(new_items: list[str]) -> int:
-    if not new_items:
-        return 0
+def sync_directives(active_tagged: dict[str, str]) -> tuple[int, int]:
+    """Closed-loop Meta-Harness queue sync: keeps human items, updates/adds active [감독관:code] items, prunes resolved ones."""
     APP_DATA.mkdir(exist_ok=True)
     cur = read_json(DIRECTIVES_FILE, {})
     if not isinstance(cur, dict):
@@ -289,17 +331,20 @@ def push_directives(new_items: list[str]) -> int:
     q = cur.get("queue")
     if not isinstance(q, list):
         q = []
-    added = 0
-    for item in new_items:
-        tag = f"[감독관] {item}"
-        if tag not in q and item not in q:
-            q.append(tag)
-            added += 1
-    if added:
-        cur["queue"] = q[:10]
+
+    human_items = [x for x in q if not (isinstance(x, str) and x.startswith("[감독관"))]
+    prev_sup = [x for x in q if isinstance(x, str) and x.startswith("[감독관")]
+    new_sup = [f"[감독관:{code}] {msg}" for code, msg in active_tagged.items()]
+
+    added = sum(1 for x in new_sup if x not in prev_sup)
+    removed = sum(1 for x in prev_sup if x not in new_sup)
+    merged = (human_items + new_sup)[:10]
+
+    if merged != q:
+        cur["queue"] = merged
         cur["updated"] = datetime.now().astimezone().isoformat(timespec="seconds")
         DIRECTIVES_FILE.write_text(json.dumps(cur, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    return added
+    return added, removed
 
 
 def run_once(use_llm: bool = True, auto_direct: bool = True, cycle: int = 1) -> dict:
@@ -308,10 +353,10 @@ def run_once(use_llm: bool = True, auto_direct: bool = True, cycle: int = 1) -> 
     health = check_health(now)
     market = check_market()
     ops = check_talks_and_tools()
-    issues, suggested = diagnose_issues(health, market, ops, pol)
+    issues, active_tagged = diagnose_issues(health, market, ops, pol)
     eff_direct = auto_direct and bool(pol.get("auto_direct", True))
     eff_llm = use_llm and bool(pol.get("use_llm", True))
-    added = push_directives(suggested) if eff_direct else 0
+    added, removed = sync_directives(active_tagged) if eff_direct else (0, 0)
     summary = llm_brief(health, market, ops, issues, pol) if eff_llm else ""
 
     severity = "critical" if any(i["level"] == "critical" for i in issues) else ("warn" if any(i["level"] == "warn" for i in issues) else "ok")
