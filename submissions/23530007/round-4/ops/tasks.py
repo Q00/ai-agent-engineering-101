@@ -68,10 +68,31 @@ def owner_tool_task(t):
             and bool(TOOL_RE.search(str(t.get("text") or ""))))
 
 
-def next_tool_task(cfg):
+# 12-02: the kit shows the agent only the first 1,500 characters of a message (scripts/round4/agent_kit.py:430,
+# self.text[:1500]). #447 was 2,191 characters with head and tail, and the bell's "do it now, do not sleep" note came after
+# that: the agent saw a text cut inside item (8), asked for the full text once, acknowledged 40 reminders in 13.5 h and
+# forged nothing, while #444 (prio 3, also cut) never got a turn. So: the "now" note goes in FRONT (lead), a task whose
+# message cannot fit is never told (the operator must split it), and a task told TOOL_MAX_TELLS times steps behind the
+# others and is then told at most once an hour.
+MSG_MAX = 1500
+BELL_LEAD = ("[지금 할 일] 입고 창이 방금 닫혔고 다음 창까지 약 {left}분 있습니다. 잠들지 말고(sleep 하지 말고) 바로 이 과제를 "
+             "하세요: 도구를 읽고, 고치고, 시험합니다. 다음 창 1분 전에 멈춰 restock 을 부르고 창이 끝나면 이어서 합니다. ")
+
+
+def fits(t):
+    """The longest message this task can produce (a late reminder with the bell's lead) fits what the agent is shown."""
+    return len(task_message(dict(t, tells=99), again=True, lead=BELL_LEAD.format(left=22))) <= MSG_MAX
+
+
+def next_tool_task(cfg, now=None):
     """The one owner tool task the agent should be working on now, or None."""
-    cand = [t for t in load(cfg) if owner_tool_task(t)]
-    return min(cand, key=lambda t: (t.get("prio", 5), t["id"])) if cand else None
+    now = now or time.time()
+    cand = [t for t in load(cfg) if owner_tool_task(t) and fits(t)]
+    fresh = [t for t in cand if int(t.get("tells") or 0) < TOOL_MAX_TELLS]
+    if fresh:
+        return min(fresh, key=lambda t: (t.get("prio", 5), t["id"]))
+    late = [t for t in cand if now - (t.get("told_at") or 0) >= RETELL]
+    return min(late, key=lambda t: (t.get("told_at") or 0)) if late else None
 
 
 def mark_told(cfg, tid, now=None):
@@ -102,17 +123,16 @@ def add(cfg, text, check="manual", args=None, by="operator", tell=None):
     return t
 
 
-def task_message(t, again=False):
+def task_message(t, again=False, lead=""):
     head = f"[사장 과제 #{t['id']}" + (f", {t['tells'] + 1}번째 알림: 아직 확인되지 않았습니다" if again else "") + "] "
-    tail = (f" (완료 확인 방법: {CHECK_KO.get(t['check'], t['check'])}. 판매와 입고 창이 먼저이고, 그다음 바로 하세요. "
-            "이 과제는 시간이 지나도 만료되지 않습니다.)")
-    return head + t["text"] + tail
+    tail = f" (완료 확인: {CHECK_KO.get(t['check'], t['check'])}. 판매와 입고 창이 먼저이고, 그다음 바로 하세요.)"
+    return head + lead + t["text"] + tail
 
 
 CHECK_KO = {"fast_restock": "빨리 팔리는 상품이 모자라지 않거나 그 로트를 산 기록", "price_gap_clear": "30분 동안 경쟁가보다 비싼 제안 없음",
             "complaints_drop": "2시간 동안 결제 거절 불만 없음", "orders_pass": "새 판의 여러 품목 주문 시험 통과",
             "probe_holds_zero": "시험 손님에게 묶인 단위 없음", "forum_recent": "포럼에 30분간 우리 글 3개 이상", "forged": "도구 새 판", "checkout_short": "새 응대 도구가 준 결제서가 가게 지갑으로 검증되고 400자 미만", "restock_fresh_ok": "새 매입 도구로 산 식품 12개 이상이 남은 기한 기준(fresh_min_by_shelf)을 지킴", "phrases_ok": "작업 뒤 손님 말투 시험(ops/phrase_test.py) 전부 통과", "c_clear_ok": "손님처럼 C등급 떨이를 물으면 처분가(원가×0.6) 결제서가 나옴", "forum_format_ok": "작업 30분 뒤부터 우리 간판 글 6개가 모두 승인 형식('[yms979')", "restock_lots_ok": "작업 뒤 매입 창 2번에서 창당 견적 12번 이상, 주력 품목을 3~4개 묶음으로 시도",
-            "offer_field": "새 제안 기록에 필드가 생김", "manual": "진단 역할이 확인",
+            "offer_field": "새 제안 기록에 필드가 생김", "code_has": "새로 고친 도구 코드가 정한 설정이나 파일을 읽음", "reply_says": "운영이 손님처럼 물었을 때 새 응대 도구의 답에 금지한 말이 없고 정한 말이 있음", "manual": "진단 역할이 확인",
             "window_budget_ok": "최근 3개 창 매입이 창당 한도 이내", "market_avg_line": "손님처럼 물으면 우리가 쌀 때 시장 평균 한 줄이 붙음", "forum_reply_ok": "새 답글이 우리 언급 글이나 질문 글에만, 판에 박힌 문구 없이", "forum_replied": "그 글들에 우리 답글이 달림", "forum_issue_gone": "2시간 동안 같은 불만이 3건 미만", "depth_ok": "잘 팔리는 품목 재고가 목표의 80% 이상", "offer_match_ok": "2시간 동안 손님 단어와 다른 1번 제안 15% 미만", "forum_winback": "손님 글 답글과 계란 가격 글이 포럼에 있음", "forum_no_rank": "새 포럼 글에 1위 문구 없음", "clear_applied": "12시간 안에 상할 단위를 원가 이하로 제안한 기록", "pay_retry": "손님처럼 제안을 받고 '결제 거절'을 말하면 같은 상품 주문서를 다시 받음"}
 
 
@@ -137,6 +157,17 @@ def checkout_probe(cfg, text="둥굴레차 있어요?"):
         claims = json.loads(base64.urlsafe_b64decode(pad(b)))
         return {"chars": len(jwt), "valid": bool(pub and maroo.verify_bytes(pub, base64.urlsafe_b64decode(pad(sig)), f"{h}.{b}".encode())),
                 "keys": sorted(claims)}
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def reply_probe(cfg, text, who="운영점검-응대"):
+    """What our live handler says to the probe customer: the reply text, or None."""
+    try:
+        from ask_shop import ask
+        run = S.read_json(cfg["state_dir"] / "run.json", {}) or {}
+        took, state, said, data = ask(run.get("port") or 8810, text, who, 60)
+        return str(said) if said else None
     except Exception:  # noqa: BLE001
         return None
 
@@ -218,6 +249,24 @@ def check(cfg, t, ws, now):
         if not rows:
             return None
         return rows[-1].get("passed") == rows[-1].get("total")
+    if c == "reply_says":                        # 12-02: the live handler's answers to probe questions (args.asks) hold none of
+        newest = max((p_.stat().st_mtime for p_ in list((cfg["dir"] / "tools").glob("*/forge.json"))   # args.ban and one of args.want
+                      + list((cfg["dir"] / "state").glob("*.py"))), default=0)
+        if newest <= t0:                         # nothing forged or patched since the task: not asked yet (probes cost nothing
+            return None                          # but each one is a customer turn in the logs)
+        if now - (t.get("probed_at") or 0) < 600:
+            return None
+        t["probed_at"] = int(now)
+        said = [reply_probe(cfg, q) for q in a.get("asks") or []]
+        t["probe_said"] = [str(x)[:160] for x in said]
+        if not said or any(x is None for x in said):
+            return None
+        want = a.get("want") or []
+        return all(not any(b in x for b in a.get("ban") or []) and (not want or any(w in x for w in want)) for x in said)
+    if c == "code_has":                          # 12-02: the tool or a state library changed after the task and holds this text
+        files = [cfg["dir"] / "tools" / a.get("tool", "shop_a2a") / "logic.py"] + list((cfg["dir"] / "state").glob("*.py"))
+        return any(f.exists() and f.stat().st_mtime > t0 and a.get("text", "\0") in f.read_text(encoding="utf-8", errors="replace")
+                   for f in files)
     if c == "checkout_short":                    # 12-01: a checkout from the live handler verifies and is short enough to copy
         newest = max((p_.stat().st_mtime for p_ in (cfg["dir"] / "tools").glob("*/forge.json")
                       if p_.parent.name not in ("restock", "pulse", "refund", "a2a_forum")), default=0)
@@ -478,6 +527,9 @@ if __name__ == "__main__":
     cfg = S.config()
     if a.cmd == "add":
         import subprocess
+        if not fits({"id": 9999, "text": a.text, "check": a.check, "tells": 0}):
+            n = len(task_message({"id": 9999, "text": a.text, "check": a.check, "tells": 99}, True, BELL_LEAD.format(left=22)))
+            sys.exit(f"too long: the message would be {n} characters and the agent is shown {MSG_MAX}; split the task")
         teller = None if a.no_tell else (lambda m: subprocess.run([sys.executable, str(OPS / "tell.py"), "--routine", "--timeout", "20", m],
                                                                  check=False, capture_output=True))
         print(json.dumps(add(cfg, a.text, a.check, json.loads(a.args), "operator", teller), ensure_ascii=False))

@@ -1980,10 +1980,7 @@ def task_bell(w):
                     continue
                 _, r2, _ = S.fetch(f"{w.cfg['market']}/api/restock", timeout=10)
                 left = int((float((r2 or {}).get("opens_at") or 0) - time.time()) / 60) if isinstance(r2, dict) else 0
-                w.tell_agent(tasks.task_message(t, again=bool(t.get("tells")))
-                             + f" [지금 할 일] 입고 창이 방금 닫혔고 다음 창까지 약 {max(left, 0)}분 있습니다. 지금은 잠들지 말고(sleep 하지 말고) "
-                               "바로 이 과제를 하세요: 도구를 읽고, 고치고, 시험하세요. 다음 창이 열리기 1분 전에 멈춰 restock 을 부르고, "
-                               "창이 끝나면 이어서 합니다. 다른 과제는 이 과제가 끝난 뒤에 합니다.")
+                w.tell_agent(tasks.task_message(t, again=bool(t.get("tells")), lead=tasks.BELL_LEAD.format(left=max(left, 0))))
                 tasks.mark_told(w.cfg, t["id"])
             except Exception:
                 time.sleep(30)
