@@ -339,11 +339,77 @@ def remaining_targets(root, plan, data=None, batch=None):
     return [t for t in plan['targets'] if (repeat or t['sku'] not in consumed) and eligible(batch,t['sku'])]
 
 
+def ladder_rule(data):
+    """The owner's price ladder when it is in force for this data (strategy/price_ladder.py), else None."""
+    if not isinstance((data or {}).get('price_ladder'),dict):return None
+    from strategy.price_ladder import rule
+    from strategy.runtime import policy
+    return rule(policy()['shop'])
+
+
+def lifted(target, product, data, grade=None, reference=None):
+    """A target priced at what the shelf will really ask, when that is above the analyst's cautious estimate.
+
+    2026-12-03, owner's decision. In twelve hours 34 of 53 supply quotes were refused as over the cap while every
+    unit we did buy sold in a median of 36 minutes. The cap came from an estimate set "below the lowest recent
+    sale" (eggs 7,200) although the shelf now opens B-grade food at the ladder level (eggs 7,998). Thirteen of the
+    refused lots were A grade, judged by the B-grade estimate.
+    - a B-grade food target: at least list price x the product's ladder level;
+    - a lot quoted at A grade: at least what A-grade units of it recently sold for (reference).
+    Never above list price. Targets resting on town scarcity keep their own 60% rule.
+    """
+    row=ladder_rule(data);listing=product.get('list_price');pricing=target['pricing'];price=pricing['expected_sale_price']
+    if row is None or type(listing)!=int or listing<=0 or 'scarcity' in target:return target
+    new=price;why=None
+    if grade=='A' and target.get('min_grade') in ('B','C') and type(reference)==int and reference>0:
+        new=max(price,min(reference,listing));why='recent A-grade sales'
+    elif grade in (None,'B') and target.get('min_grade')=='B' and 'B' in row['grades'] and product.get('kind') in row['kinds']:
+        percent=(data['price_ladder'].get(target['sku']+':B') or {}).get('percent',row['base_percent'])
+        if type(percent)!=int:percent=row['base_percent']
+        percent=max(row['min_percent'],min(row['top_percent'],percent))
+        new=max(price,min(listing,(listing*percent+99)//100));why='price ladder %d%%'%percent
+    if new==price:return target
+    return dict(target,pricing=dict(pricing,expected_sale_price=new,analyst_expected_sale_price=pricing.get('analyst_expected_sale_price',price),lifted_by=why))
+
+
+def products_of(plan):
+    return {c['sku']:c for r in plan['inputs'] for c in r['candidates']}
+
+
 def effective_targets(plan,data):
-    """Reprice existing advice, never change the analyst's revenue/demand/grade."""
+    """Reprice existing advice with live costs; lift a B-grade food estimate to the owner's shelf price."""
     if data and data.get('validation_batch',{}).get('enabled') and plan.get('schema')==2:
-        return price_targets(plan['targets'],plan['inputs'],pricing_context(data))
+        costs=pricing_context(data);products=products_of(plan);result=[]
+        for target in price_targets(plan['targets'],plan['inputs'],costs):
+            new=lifted(target,products.get(target['sku'],{}),data)
+            if new is not target:new['max_total_credits']=pricing_cap(new['pricing'],costs)
+            result.append(new)
+        return result
     return plan['targets']
+
+
+def quote_targets(root, plan, data, quote, now):
+    """effective_targets, and the quoted SKU priced by its quoted grade when the lot is A grade.
+
+    The grade is known only once a lot is quoted. Used by the model context (constrain) and by the independent
+    check of the evaluator's basis (shop_flow), so both judge the same lot by the same numbers.
+    """
+    targets=effective_targets(plan,data)
+    try:
+        if ladder_rule(data) is None or not data.get('validation_batch',{}).get('enabled') or plan.get('schema')!=2:return targets
+        units=quote['response']['units']
+        if len(units)!=1 or units[0].get('grade')!='A' or units[0].get('sku')!=quote['sku']:return targets
+        from strategy.sale_reference import recent_reference
+        reference=recent_reference(read(Path(root)/'state/shop/evidence_raw.json'),quote['sku'],'A',now)['actual_sale_price']
+        costs=pricing_context(data);products=products_of(plan);result=[]
+        for target in targets:
+            if target['sku']==quote['sku']:
+                new=lifted(target,products.get(target['sku'],{}),data,'A',reference)
+                if new is not target:new['max_total_credits']=pricing_cap(new['pricing'],costs);target=new
+            result.append(target)
+        return result
+    except (KeyError,TypeError,ValueError,AttributeError,IndexError,OSError):
+        return targets
 
 
 def constrain(root, context, data, now):
@@ -358,7 +424,7 @@ def constrain(root, context, data, now):
     if plan:
         import copy
         try:
-            live_targets=effective_targets(plan,data)
+            live_targets=quote_targets(root,plan,data,context.get('purchase_handoff',{}).get('quote') or {},now)
             if batch['enabled']:context['execution_pricing']=pricing_context(data)
         except (KeyError,TypeError,ValueError,AttributeError,ZeroDivisionError):
             live_targets=plan['targets']  # Missing cost proof cannot enlarge caps.

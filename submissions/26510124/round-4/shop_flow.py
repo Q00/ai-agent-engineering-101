@@ -174,17 +174,19 @@ def preserve_quote_estimate(root, before, evidence, raw, now):
             if recent['sale_seqs']!=basis.get('sale_seqs'):return False
             plan=valid_plan(root,now)
             if not plan or plan['id']!=basis.get('plan_id'):return False
-            planned=next((t for t in plan['targets'] if t['sku']==sku),None)
+            # The same targets the evaluator was given: lifted to the owner's shelf price, and by the lot's grade.
+            from strategy.buy_plan import quote_targets
+            planned=next((t for t in quote_targets(root,plan,normalized,quote,now) if t['sku']==sku),None)
             if not planned:return False
             if basis.get('source')=='recent_public_sales':
                 if recent['sale_seq']!=basis['sale_seq'] or recent['actual_sale_price']!=basis['actual_sale_price']:return False
                 listing=next(r['list_price'] for r in raw['raw']['catalog'] if r.get('sku')==sku)
                 if basis['reference_price']!=min(recent['actual_sale_price'],planned['pricing']['expected_sale_price'],listing):return False
         if basis.get('source')=='repeated_direct_demand':
-            from strategy.buy_plan import valid_plan,effective_targets
+            from strategy.buy_plan import valid_plan,quote_targets
             plan=valid_plan(root,now)
             if not plan or plan['id']!=basis.get('plan_id'):return False
-            target=next((t for t in effective_targets(plan,normalized) if t['sku']==sku),None)
+            target=next((t for t in quote_targets(root,plan,normalized,quote,now) if t['sku']==sku),None)
             if not target or target.get('pricing',{}).get('expected_sale_price')!=basis['reference_price']:return False
             from strategy.buy_plan import demand_count
             if demand_count(plan,target,now)<2 or response['total']>target['max_total_credits']:return False
