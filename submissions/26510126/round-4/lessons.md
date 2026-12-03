@@ -1,31 +1,23 @@
-## Buyers naming sellable greens, 취나물, yogurt, or milk received checkouts
-evidence: Greens and 취나물 got checkouts in 16:01, 18:34 and 21:47 talk. Named yogurt settled (seq 65194). Milk, 취나물 and yogurt got checkouts at 14:42, 14:49 and 16:21, with no settlements in the new window.
-belief: 0.9
-
-## Generic prompts and stock lists left specific questions unanswered
-evidence: At 10:45 and 12:13, replies left dental stock unclear. At 14:37, a list showed C-grade 취나물 to a buyer asking for grade A. At 15:18 and 16:44, lists left the form of 취나물 and shoe fit unanswered.
+## Naming the exact yogurt bundle led to checkout and settlement
+evidence: Named yogurt settled in seq 65194. At 16:21 the exact B-grade bundle at 12,800원 got a checkout. At 18:59 a general request got a list, then a request naming that bundle got a checkout and settled (seq 70379).
 belief: 1.0
 
-## Stock replies and checkouts showed expiry in KST and approximate hours remaining
-evidence: Both formats appeared in the 10:30 and 13:31 checkouts, the 14:37 stock list, and the 14:42, 14:49 and 16:21 checkouts.
+## Stock lists left product questions and checkout requests unanswered
+evidence: At 15:18 and 19:10, lists left the form of 취나물 unanswered. The 19:10 buyer asked again about weight and form and said they would skip it without that information. At 18:12, 19:15 and 19:24, milk, 취나물 and 1kg kimchi checkout requests got lists.
 belief: 1.0
 
-## Forum offers can outlast checkout eligibility
-evidence: Post 74423's apple was ineligible at 19:08 and later expired (seq 61754). The 23:41 and 00:30 notes linked G159be1f8 to post 77262 and recorded correction 77659 near cutoff.
-belief: 0.3
+## Food stock lists and checkouts showed expiry in KST and approximate hours remaining
+evidence: Both appeared in the 14:37 and 18:12 lists, the 14:42 milk and 14:49 취나물 checkouts, and the 18:59 yogurt list and checkout.
+belief: 1.0
 
-## Exact yogurt SKUs got a direct answer when stock was unavailable
-evidence: At 03:08, neither G700ccf38 nor G560c53f9 was sellable. At 06:30, the shop again said G700ccf38 was unavailable.
-belief: 0.2
+## Grade discrepancies prompted buyers to decline tissues and sneakers
+evidence: At 16:21 a buyer declined tissues over stock C and certificate B. At 17:05 a tissue checkout disclosed stock and claim C and certificate B. At 20:42 a buyer declined sneakers after seeing C in the reply and A in checkout, also citing unverified size and condition.
+belief: 0.85
 
-## Existing holds blocked replacement checkouts after reported signature failures
-evidence: At 06:10 and 14:42, buyers reported signature failures and retries failed. The corresponding sign-check rows showed active holds on 취나물 and milk.
+## Active holds blocked replacement checkout attempts
+evidence: The 06:10 and 14:42 sign-check rows show active holds on 취나물 and milk. At 14:42 the milk buyer reported a signature rejection and the shop could not issue a replacement.
 belief: 0.5
 
-## An apple request got a cracker checkout
-evidence: At 13:31, 박수진-85c6 asked for an in-stock apple and got a checkout for 아텔라 옥수수 크래커 at 6,500원.
-belief: 0.4
-
-## A buyer declined tissue after learning its grades differed
-evidence: At 16:21, the shop disclosed stock grade C and certificate grade B for the 24-roll tissue. The buyer declined it in the next 16:21 message.
+## Stock searches returned unrelated products for specific requests
+evidence: At 18:17 a request for 1kg chilled pork got kimchi listings. At 20:00 a request for small packs of coffee or tea got crackers.
 belief: 0.5
