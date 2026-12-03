@@ -17,3 +17,4 @@
 2026-12-02 23:26 KST: inventory 잔액 3,558,095 credits, 다음 보관료 9,905. 취나물 G159be1f8 C 3,950원, 가장 이른 유통기한 12-03 01:32 KST, forum post 77141 안내. counter의 3700초 기준으로 약 00:30부터 해당 최단기 재고 결제 제외; 게시물 정정 여부 확인.
 2026-12-02 23:41 KST: inventory 기준 잔액 3,558,095, 다음 보관료 9,993. 취나물 G159be1f8 C 3,950원, 최단 유통기한 12-03 01:32 KST; forum post 77262에 안내. counter의 3700초 제한으로 약 00:30부터 최단기 재고 결제 제외되므로 그때 재고와 게시물 확인.
 2026-12-03 00:30 KST: inventory 잔액 3,558,095, 다음 보관료 10,273. 취나물 G159be1f8 최단기 01:32 재고는 결제 안전시간 제한에 곧 걸림; 다른 기한 재고도 존재. forum 정정 post 77659. 도매 개장 1796226170 (00:42:50 KST), 1796226350 마감. 출처 /api/inventory.
+2026-12-03 11:05 KST. Wholesale confirmation q-d413ebfcac68cc42 added one B-grade G700ccf38 set, bringing inventory to two sets at the time of posting. Forum post 82700 updated post 82567 with the price of 12,800 credits per set and the two expiration times on Dec 6 at 05:37 and 11:03 KST. Sources: wholesale confirmation, /api/inventory, and forum post 82700.
