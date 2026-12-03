@@ -569,6 +569,23 @@ _mt, _mc = market_targets({"fish": {"B": {"median": 5582, "n": 23}}, "apple": {"
 assert _mt == {"fish": 2, "kal": 1} and _mc["fish"]["B"]["cap"] == int(5582 * REF * 0.99 - 210 - GAS_SHARE)   # n 23 our 0 -> 2; 사과, no_buy, n 3 -> none
 
 
+def reserve_new(items, qmax, now, k=3):
+    """12-03 15:4x (diagnosis): the 8 quotes went to core and older lines and the range_expand SKUs (칼국수, 연두부, 부추, 콩나물,
+    고등어) never got one. Up to k of the first qmax places go to `range` lines, a different few each window (round robin by
+    window); core SKUs at zero keep the front."""
+    new = [i for i in items if i.get("range")]
+    if not new or qmax <= 0: return items
+    skus = list(dict.fromkeys(i["sku"] for i in new))
+    w = int(now // 1200) % len(skus)
+    pick = (skus[w:] + skus[:w])[:k]
+    chosen = [next(i for i in new if i["sku"] == s) for s in pick]
+    rest = [i for i in items if not any(i is c for c in chosen)]
+    head = [i for i in rest[:qmax] if (i["sku"] in CORE6 and i.get("zero"))][: max(0, qmax - len(chosen))]
+    others = [i for i in rest if not any(i is h for h in head)]
+    return head + chosen + others
+
+
+
 def target_lacks(targets, have):
     """-> [(sku, lack, zero, ratio)] for every SKU under its target: none on the shelf first, then the biggest share missing."""
     out = [(k, t - int(have.get(k, 0)), int(have.get(k, 0)) <= 0, (t - int(have.get(k, 0))) / t) for k, t in targets.items() if t > int(have.get(k, 0))]
@@ -599,6 +616,10 @@ def core_room(now, until=1796288400):
 assert core_room(1796288399) == 50000 and core_room(1796288400) == 30000
 
 CORE6 = ("Gab7c8b3d", "G5c96ee78", "G159be1f8", "G02f9f99c", "G08f8a849", "G3c4127d8")   # 계란 두부 취나물 김치 새청무 쌀2kg
+_ri = [{"sku": s, "zero": True} for s in ("Gab7c8b3d", "G159be1f8", "x1", "x2", "x3", "x4", "x5", "x6")] + [{"sku": s, "range": True} for s in ("n1", "n2", "n3", "n4")]
+_ro = reserve_new(_ri, 8, 0)
+assert [i["sku"] for i in _ro[:8]].count("n1") == 1 and sum(1 for i in _ro[:8] if i.get("range")) == 3 and [i["sku"] for i in _ro[:2]] == ["Gab7c8b3d", "G159be1f8"]
+assert [i["sku"] for i in reserve_new(_ri, 8, 1200)[:8] if i.get("range")] == ["n2", "n3", "n4"]       # next window, the next three
 # 23:1x (diagnosis): a core item is a group; its SKU is the A/B one we sold most in 24 h, else the one we bought last, else the
 # default. Only SKUs we already sold or bought are candidates (no new or look-alike product: 12-01 milk 24-pack).
 CORE_GROUPS = {"Gab7c8b3d": lambda n: "계란" in n or "달걀" in n, "G5c96ee78": lambda n: "두부" in n, "G159be1f8": lambda n: "취나물" in n,
@@ -1378,7 +1399,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
                 o = ours.get(k) or {}
                 paid = {"B": {"cap": int(o["cost_sum"] / o["cost_qty"])}} if int(o.get("cost_qty") or 0) >= 3 else None
                 ln = next((i for i in items if i["sku"] == k), None) or core_line(k, nm.get(k), pmap.get(k), cstate.get(k) or paid or mcaps.get(k))
-                if ln: new.append(dict(ln, qty=min(2, lack), want=lack, tier=tier_of(tiers, k, expired6), zero=zero, lack_ratio=round(ratio, 2), rank=0 if zero and k in CORE6 else 0.4 if zero else 1, no_hold=zero))
+                if ln: new.append(dict(ln, range=k in mcaps, qty=min(2, lack), want=lack, tier=tier_of(tiers, k, expired6), zero=zero, lack_ratio=round(ratio, 2), rank=0 if zero and k in CORE6 else 0.4 if zero else 1, no_hold=zero))
             # rank 0: a core SKU at zero passes the ratio guard, as the stockout exception did (owner 12-02 20:0x '네, 지시해')
             kept = cash_cut(new, ratio6, tiers)             # the ratio guard stays above the targets
             st_fz.update(targets=tg, target_line=tgt_hi)
@@ -1428,7 +1449,9 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     items, dropped = quote_order(items, quote_rows(root, now), have, now, lead=set(leads_now))
     for k in dropped: skipped.setdefault(k, "견적 낭비: 최근 3번 연속 단가 상한 초과, 1시간 견적 쉼")
     items = one_unit_core(items)                          # 12-03: core six as one-unit quotes (a C in a pair refuses both)
-    items = round_robin(items)                            # 11-30 14:25: one quote for every SKU before a second for any (kimchi and
+    items = round_robin(items)
+    items = reserve_new(items, qmax, now)                 # 12-03 15:4x: three of the window's quotes for the new SKUs, in turn
+                              # 11-30 14:25: one quote for every SKU before a second for any (kimchi and
                                                           # mackerel, market top sellers, got none while eggs and 취나물 took 4 each)
     for i in items[qmax:]: skipped.setdefault(i["sku"], f"quote limit: {qmax} quotes a window (the market answers 429 after about 11)")
     items = items[:qmax]
