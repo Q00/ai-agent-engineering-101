@@ -25,6 +25,33 @@ FOCUS = {"계란": ("계란", "20구"), "총각김치": ("김치", "2kg"), "취�
 PRICE = r"(\d{1,3}(?:,\d{3})+|\d{4,6})(?![\d,]|\s*(?:분|시간|개|g|kg|구|ml|L|일|%))\s*(?:원|크레딧|credits|cr)?"   # not 8114분, 1개
 
 
+NOUN_NONE = re.compile(r"([가-힣A-Za-z]{2,})(?:은|는|이|가|도)?\s*(?:재고가?\s*)?없")
+
+
+def missing_only(said, our_words):
+    """12-03 22:3x (diagnosis): '셔틀콕은 재고가 없다 해서 못 샀습니다' and '봉지라면은 … 못 샀는데' were counted as complaints. When
+    the only bad word is 못 샀 and the thing missing is nothing we have ever sold, it is a missing item, not a complaint."""
+    bad = {m.group(0) for m in BAD.finditer(said)}
+    if bad != {"못 샀"}: return False
+    nouns = [m.group(1) for m in NOUN_NONE.finditer(said)]
+    return bool(nouns) and not any(any(w in n or n in w for w in our_words) for n in nouns)
+
+
+_OW = {"새청무", "계란", "두부", "김치", "취나물", "요거트"}
+assert missing_only("아마-ZONE에도 셔틀콕은 재고가 없다 해서 못 샀습니다.", _OW)
+assert missing_only("봉지라면은 재고가 없다 해서 못 샀는데, 없는 건 없다고 해주긴 하더라고요.", _OW)
+assert not missing_only("계란은 재고가 없다 해서 못 샀어요", _OW) and not missing_only("결제 오류로 못 샀어요", _OW)
+
+
+def our_words(root):
+    """Words of the names of everything we have sold or bought (market_state ours x product_dict)."""
+    try:
+        ours = json.loads((Path(root) / "hq" / "market_state.json").read_text(encoding="utf-8")).get("ours") or {}
+        sk = json.loads((Path(root) / "data" / "product_dict.json").read_text(encoding="utf-8")).get("skus") or {}
+    except (OSError, ValueError): return set()
+    return {w for k in ours for w in re.findall(r"[가-힣]{2,}", str((sk.get(k) or {}).get("name") or ""))}
+
+
 def get(url):
     with urllib.request.urlopen(urllib.request.Request(url, headers={"user-agent": "amazone-hq-forum"}), timeout=20) as r: return json.load(r)
 
@@ -63,6 +90,7 @@ def their_price(text, item):
 
 def run(root, market="https://market.ourolabs.ai", now=None):
     root, now = Path(root), now or time.time()
+    ow = our_words(root)
     sp = root / "hq" / "forum_watch_state.json"
     try: st = json.loads(sp.read_text(encoding="utf-8"))
     except (OSError, ValueError): st = {}
@@ -88,7 +116,9 @@ def run(root, market="https://market.ourolabs.ai", now=None):
                         have.add((p["id"], fam)); new_leads += 1
                 if NAME in text:                                        # 2. about us, and unhappy
                     said = review_team.about_us(text, NAME, others)
-                    if BAD.search(said):
+                    if BAD.search(said) and missing_only(said, ow):
+                        rows_out.append({"ts": int(now), "kind": "missing_item", "post": p["id"], "who": who, "said": said[:300]})
+                    elif BAD.search(said):
                         line = f'[게시판 불만] {str(who).split("-")[0]}님 #{p["id"]}: "{said[:110]}"'
                         rows_out.append({"ts": int(now), "kind": "complaint", "post": p["id"], "who": who, "said": said[:300]}); tell(root, line)
             elif p.get("role") == "shop" and who != NAME:               # 3. another shop under our price
