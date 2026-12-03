@@ -1184,6 +1184,8 @@ def market_model(state, catalog, now):
     words, unmet = buyer_model.unmet_asks(posts, rows, sales_24h, now)
     rates = buyer_model.sku_rates(settles, unmet, now)
     homes = buyer_model.households(settles, rows, now)
+    own_urls = market_store.own_urls(db) | {SHOP}
+    forecast = buyer_model.sku_forecast(settles, rows, now, own_urls)
     # score the forecasts made 2 h ago against who actually bought, next to "the last 2 h again"
     pending = state.setdefault("hh_forecasts", {})
     scores = state.setdefault("hh_scores", [])
@@ -1214,6 +1216,10 @@ def market_model(state, catalog, now):
         "unmet_skus": [{"sku": k, "name": names.get(k, k)[:40], "asks": round(v, 2), **rates.get(k, {})}
                        for k, v in sorted(unmet.items(), key=lambda kv: -kv[1])[:15]],
         "sku_demand": {k: v for k, v in sorted(rates.items(), key=lambda kv: -(kv[1]["sales_h"] + kv[1]["unmet_h"]))[:300]},
+        # per-household forecast of who buys each SKU from us in 12 h: lets restock bring back a slow SKU only when
+        # a likely buyer is coming (shop/assortment.py)
+        "sku_forecast": {k: v for k, v in sorted(forecast.items(), key=lambda kv: -kv[1]["expected"])[:300]},
+        "forecast_rebuys": forecast_rebuy_hits(settles, own_urls, now),
         "due": dict(list(homes["due"].items())[:12]),
         "due_lift": lift,
         "people": homes["people"][:40],
@@ -1284,7 +1290,8 @@ KNOBS = {"stock_hold_min": (30, {"settles": 1, "stock": 1, "cash": -0.5}),
          "stale_after_h": (2, {"stock": 1, "cash": -0.5, "settles": -0.5}),
          "liquidate_after_h": (6, {"stock": 1, "cash": -0.5}),
          "usual_edge_bps": (50, {"cash": -1, "settles": 0.5}),
-         "bundle_bps": (250, {"settles": 1, "cash": -0.5})}
+         "bundle_bps": (250, {"settles": 1, "cash": -0.5}),
+         "slow_rebuy_x100": (20, {"stock": -1, "cash": 0.5, "settles": -0.5})}
 TUNE_REST = 4 * 3600                     # a knob just moved waits this long before it is moved again
 
 
@@ -1513,6 +1520,7 @@ def close_loop(state, data, now):
                "demand_lift": (data.get("demand") or {}).get("lift") or {},
                # demand model v2: read by restock (shop/assortment.py) and the forum/card focus (promotion_watch.py)
                "sku_demand": (data.get("market_model") or {}).get("sku_demand") or {},
+               "sku_forecast": (data.get("market_model") or {}).get("sku_forecast") or {},
                # same-grade median prices at other shops (6 h), read by the sale price (shop/direct_checkout.py)
                "market_prices": market_prices(now),
                # where each household buys and at what price, and its profile: the sale path prices a known
@@ -1649,6 +1657,16 @@ def own_units(now):
             for u in d.get("units") or []:
                 live.pop(u, None)
     return live
+
+
+def forecast_rebuy_hits(settles, own_urls, now):
+    """How the forecast-driven rebuys of slow SKUs turned out: sold by us within 12 h of the decision, or not.
+    The knob tuner moves the confidence bar (slow_rebuy_x100) on the objective; this shows the hit rate."""
+    rows = [r for r in jsonl(RUNTIME / "negotiation" / "decisions.jsonl", now - 3 * DAY)
+            if r.get("kind") == "forecast_rebuy" and now - r.get("ts", now) >= 12 * 3600]
+    hits = sum(1 for r in rows if any(s[2] == r.get("sku") and s[1] in own_urls and r["ts"] <= s[0] <= r["ts"] + 12 * 3600
+                                      for s in settles))
+    return {"decided": len(rows), "sold_within_12h": hits, "hit_rate": round(hits / len(rows), 2) if rows else None}
 
 
 def slow_skus(now, window=3 * DAY):

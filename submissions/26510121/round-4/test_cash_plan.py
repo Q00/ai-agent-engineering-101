@@ -112,5 +112,37 @@ class RebalanceTests(unittest.TestCase):
         self.assertEqual(plan["G000a"]["stock_target"], 3)
 
 
+
+class ForecastRebuyTests(unittest.TestCase):
+    """A slow SKU has no standing intent to buy; the household forecast brings it back when a buyer is likely."""
+    plan = RebalanceTests.plan
+
+    def run_plan(self, forecast):
+        with patch.object(assortment.live, "sku_forecast", side_effect=lambda sku: forecast.get(sku, {})):
+            return self.plan({"G000a": 6, "G000b": 1}, ["G000b"])
+
+    def test_no_forecast_no_rebuy(self):
+        self.assertNotIn("G000b", self.run_plan({}))
+
+    def test_a_likely_named_household_brings_it_back(self):
+        plan = self.run_plan({"G000b": {"expected": 0.3, "confident": 0.3, "top": [["손님", 0.3]]}})
+        self.assertIn("G000b", plan)
+        self.assertEqual(plan["G000b"]["stock_target"], 1)
+        self.assertTrue(plan["G000b"]["forecast_rebuy"])
+
+    def test_enough_expected_buyers_bring_it_back(self):
+        self.assertIn("G000b", self.run_plan({"G000b": {"expected": 0.9, "confident": 0.1, "top": []}}))
+        self.assertNotIn("G000b", self.run_plan({"G000b": {"expected": 0.2, "confident": 0.1, "top": []}}))
+
+    def test_sku_forecast_names_households(self):
+        from shop import buyer_model
+        catalog = [{"sku": "G1", "name": "부추 1kg", "category": "식품>채소"}, {"sku": "G2", "name": "시금치", "category": "식품>채소"}]
+        settles = [(t * 3600, "ours" if i % 2 else "other", "G1", 5000, "손님A") for i, t in enumerate(range(0, 40, 8))]
+        out = buyer_model.sku_forecast(settles, catalog, 41 * 3600, {"ours"})
+        self.assertIn("G1", out)
+        self.assertEqual(out["G1"]["top"][0][0], "손님A")
+        self.assertGreater(out["G1"]["expected"], 0)
+
+
 if __name__ == "__main__":
     unittest.main()

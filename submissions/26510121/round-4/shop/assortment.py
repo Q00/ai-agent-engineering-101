@@ -54,6 +54,7 @@ LIST_CAP_BPS = 7_800             # and never if it needs more than 0.78 of list
 # stock target = our expected sales over live.knob("stock_hold_min"); a unit must leave live.knob("min_unit_profit")
 FAST_DAY = 15                    # our own sales a day that make a SKU a staple: hold live.knob("fast_hold_units")
 STEADY_DAY = 5                   # a steady seller (5+ a day) always keeps 2 on the shelf
+SURE_BUYER = 0.25                # one household this likely to buy a slow SKU from us in 12 h brings it back
 C_MIN_SHELF_SECONDS = 24 * 3600
 C_LIST_BPS = 6_400
 VILLAGE_NEED_MIN = 0.08         # share of current village thinking a category needs before an untried SKU qualifies
@@ -252,8 +253,16 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
             target = max(target, live.knob("fast_hold_units"))
         elif sold_day >= STEADY_DAY:
             target = max(target, 2)
+        forecast_rebuy = None
         if sku in slow and sold_day < STEADY_DAY and not (private[sku] or public[sku] or sku in promised):
-            continue                    # 12/3: it sat a day or more unsold last time; only a customer's ask brings it back
+            # 12/3: it sat a day or more unsold last time. No standing intent to buy it; it comes back only when the
+            # household forecast says so: one named household is likely to buy it from us within 12 h (p >= 0.25),
+            # or the households together are expected to buy enough of it (slow_rebuy_x100, tuned on the objective)
+            fc = live.sku_forecast(sku)
+            if ((fc.get("expected") or 0) * 100 < live.knob("slow_rebuy_x100")
+                    and (fc.get("confident") or 0) < SURE_BUYER):
+                continue
+            target, forecast_rebuy = 1, fc
         held = own_stock.get(sku, 0)
         hours = shelf_hours.get(sku)
         needed = village_need.get(sku, 0) >= VILLAGE_NEED_MIN and (hours is None or hours >= 168)
@@ -315,7 +324,8 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
                                    "direct_requests": len(private[sku]), "request_price_ceiling": ceilings,
                                    "grade_prices": grade_prices, "request_grades": requested_grades,
                                    "supply_surge": factor, "proven": sku in sold_recently,
-                                   "unmet_h": unmet_h, "due_lift": due.get(category_of(catalog_rows.get(sku)))}))
+                                   "unmet_h": unmet_h, "due_lift": due.get(category_of(catalog_rows.get(sku))),
+                                   "forecast_rebuy": forecast_rebuy}))
     candidates.sort(key=lambda item: (-item[1]["priority"], -item[0], item[1]["sku"]))
     chosen, families = [], set()
     for _, row in candidates:
@@ -561,6 +571,12 @@ def fill_open_window(candidates, store, *, shop, window, quote, pay, inventory, 
                                                 chain=fee, now=int(time.time()))
         arrivals.append({"sku": sku, "name": candidate["name"], "grade": terms["comparison"]["grade"],
                          "price": terms["price"] if registered else None, "cost": terms["total"]})
+        if candidate.get("forecast_rebuy"):
+            # scored 12 h later by dashboard_watch.forecast_rebuy_hits (sold by us or not)
+            fc = candidate["forecast_rebuy"]
+            live.record_decision({"ts": int(time.time()), "kind": "forecast_rebuy", "sku": sku,
+                                  "expected": fc.get("expected"), "confident": fc.get("confident"),
+                                  "buyers": [b for b, _ in (fc.get("top") or [])[:3]]})
     if interrupted and not arrivals:
         store.finish_work("4", "restock", slot, lease, int(time.time()))
         return {"action": interrupted, "arrivals": arrivals, "checked": checked}

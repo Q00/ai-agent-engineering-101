@@ -34,9 +34,11 @@ BOUNDS = {
     "usual_edge_bps": (50, 800),        # how far under a household's usual shop we price
     "bundle_bps": (0, 1_500),           # second product in the same conversation
     "checkout_hold_s": (120, 1_800),    # an unpaid checkout holds its unit this long
+    "slow_rebuy_x100": (10, 300),       # expected buyers (x100) from us in 12 h that bring a slow SKU back
 }
 KNOB_DEFAULTS = {"stock_hold_min": 120, "fast_hold_units": 3, "min_unit_profit": 500, "stale_after_h": 12,
-                 "liquidate_after_h": 30, "usual_edge_bps": 200, "bundle_bps": 500, "checkout_hold_s": 300}
+                 "liquidate_after_h": 30, "usual_edge_bps": 200, "bundle_bps": 500, "checkout_hold_s": 300,
+                 "slow_rebuy_x100": 60}
 
 
 def knob(name):
@@ -194,6 +196,12 @@ def slow_skus():
     """SKUs whose units sat a day or more unsold (dashboard_watch.slow_skus): not bought again unless asked for."""
     found = signals().get("slow_skus")
     return set(found) if isinstance(found, list) else set()
+
+
+def sku_forecast(sku):
+    """{"expected", "top", "confident"}: households likely to buy this SKU from us in 12 h (buyer_model)."""
+    found = (signals().get("sku_forecast") or {}).get(sku)
+    return found if isinstance(found, dict) else {}
 
 
 def reviewer(name):

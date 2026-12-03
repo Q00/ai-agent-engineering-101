@@ -150,6 +150,62 @@ def households(settles, catalog, now, *, horizon=HORIZON):
             "people": people, "gap_h": {c: round(g / HOUR, 1) for c, g in typical.items()}}
 
 
+def sku_forecast(settles, catalog, now, our_shops, *, horizon=12 * HOUR):
+    """Who is likely to buy each SKU from us within the horizon, household by household.
+
+    For every buyer and category: P(buys the category within the horizon) from the same steady-rate-with-dropout
+    model as households(), times the share of that buyer's purchases in the category that were this SKU (one
+    pseudo-purchase spread by the SKU's market share, so a buyer who never tried it still counts a little), times
+    the chance the purchase is made with us (the buyer's own share of purchases with us, shrunk toward our market
+    share). Returns {sku: {"expected": buyers from us, "top": [[buyer, p], ...], "confident": p of the likeliest}}."""
+    rows = {row["sku"]: row for row in catalog if isinstance(row, dict) and isinstance(row.get("sku"), str)}
+    trips, market = defaultdict(list), defaultdict(lambda: defaultdict(int))
+    ours_total = all_total = 0
+    for ts, shop, sku, amount, buyer, *_ in sorted(settles, key=lambda r: r[0]):
+        if not isinstance(buyer, str) or not buyer or ts > now or sku not in rows:
+            continue
+        category = category_of(rows[sku])
+        market[category][sku] += 1
+        all_total += 1
+        ours_total += shop in our_shops
+        key = (buyer, category)
+        if trips[key] and ts - trips[key][-1]["ts"] < SESSION:
+            continue
+        trips[key].append({"ts": ts, "sku": sku, "ours": shop in our_shops})
+    our_share = ours_total / all_total if all_total else 0.0
+    gaps = defaultdict(list)
+    for (_, category), seen in trips.items():
+        gaps[category].extend(b["ts"] - a["ts"] for a, b in zip(seen, seen[1:]))
+    typical = {c: min(MAX_GAP, max(MIN_GAP, statistics.median(g))) for c, g in gaps.items() if len(g) >= 3}
+    out = defaultdict(lambda: {"expected": 0.0, "top": []})
+    for (buyer, category), seen in trips.items():
+        own = [b["ts"] - a["ts"] for a, b in zip(seen, seen[1:])]
+        gap = min(MAX_GAP, max(MIN_GAP, (sum(own) + typical.get(category, DEFAULT_GAP)) / (len(own) + 1)))
+        p_cat = _probability(max(0.0, now - seen[-1]["ts"]), gap, horizon)
+        if p_cat < 0.01:
+            continue
+        sold = market[category]
+        total = sum(sold.values()) or 1
+        mine = defaultdict(int)
+        for trip in seen:
+            mine[trip["sku"]] += 1
+        with_us = (sum(t["ours"] for t in seen) + our_share) / (len(seen) + 1)
+        for sku in set(mine) | {s for s, n in sold.items() if n / total >= 0.05}:
+            share = (mine.get(sku, 0) + sold.get(sku, 0) / total) / (len(seen) + 1)
+            p = p_cat * share * with_us
+            if p < 0.005:
+                continue
+            entry = out[sku]
+            entry["expected"] += p
+            entry["top"].append([buyer, round(p, 3)])
+    result = {}
+    for sku, entry in out.items():
+        entry["top"].sort(key=lambda x: -x[1])
+        result[sku] = {"expected": round(entry["expected"], 3), "top": entry["top"][:5],
+                       "confident": entry["top"][0][1] if entry["top"] else 0.0}
+    return result
+
+
 def category_buyers(settles, catalog, start, end):
     """{category: distinct buyers who bought it in [start, end)}: what a households forecast is scored against."""
     rows = {row["sku"]: row for row in catalog if isinstance(row, dict) and isinstance(row.get("sku"), str)}
