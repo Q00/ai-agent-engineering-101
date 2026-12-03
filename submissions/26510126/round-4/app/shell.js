@@ -1,8 +1,7 @@
-// The app's frame on every screen (11/27, owner): the ⋯ menu, the 티켓 보드 badge, and the tabs folding away while
-// the chat's keyboard is up on a phone. Each page carries the same header markup (see app/DESIGN.md); this only fills it.
-//   /menu.json   written every 30 s by dashboard_r4.py (model, advice team, watch); missing is fine
-//   /board.json  written by board_r4.py; the badge counts the cards in 내 차례 that are not sent yet,
-//                plus the agent's MeshKit consents waiting in /api/state
+// The app's frame on every screen (11/27, owner; gen3 12/02): the ⋯ menu, the 채팅 tab's badge, and the tabs folding
+// away while the chat's keyboard is up on a phone. Each page carries the same header markup (see app/DESIGN.md).
+//   /menu.json   written every 30 s by app_gen3.py (model, watch, usage); missing is fine
+//   the badge counts the agent's MeshKit consents waiting in /api/state (gen3 has no ticket board: no directives)
 (() => {
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -17,7 +16,7 @@
     $('menu-body').innerHTML = (rows.length
       ? `<div class="kv">${rows.map(r => `<div${r.pct != null ? ' class="use"' : ''}><span>${esc(r.k)}</span><span>${esc(r.v)}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span>`
         + (r.pct != null ? `<i class="meter${r.pct >= 90 ? ' hot' : ''}" aria-hidden="true"><b style="width:${Math.min(100, +r.pct)}%"></b></i>` : '') + '</div>').join('')}</div>`
-      : '<p class="sub">현황이 아직 쓰이지 않았습니다.</p>')
+      : '<p class="sub">가게 정보가 아직 쓰이지 않았습니다.</p>')
       + `<button type="button" class="mbtn" id="copylink">앱 주소 복사</button>`
       + (menu && menu.at ? `<p class="note" style="margin:10px 0 0">기준 <span class="num">${esc(menu.at)}</span></p>` : '')
       + `<p class="note credit">미니앱 키트는 <a href="https://github.com/Q00/meshkit" target="_blank" rel="noopener">MeshKit</a>과 <a href="https://github.com/Q00/ouroboros" target="_blank" rel="noopener">Ouroboros</a>에서 영감을 받았습니다</p>`;
@@ -39,32 +38,41 @@
     if (shade && !shade.hidden) drawMenu();
   }
 
-  // the 티켓 보드 badge: what waits for the owner
-  let board = null, consents = 0;
-  window.appShell = {board: () => board, me};
+  // the 채팅 tab's badge: consents that wait for the owner (an ally's view-only code sees none: it cannot answer)
+  let consents = 0;
+  window.appShell = {me};
+  const ally = () => { try { return sessionStorage.getItem('view-only') === '1'; } catch (e) { return false; } };
   function badge() {
-    const el = $('boardbadge');
+    const el = $('chatbadge');
     if (!el) return;
-    const chat = window.appShell.chat || [];
-    const waiting = ((board && board.cards) || []).filter(c => c.status === 'owner' && !window.appShell.isSent?.(c, chat)).length + consents;
+    const waiting = ally() ? 0 : consents;
     el.hidden = !waiting;
     el.textContent = waiting;
-    el.setAttribute('aria-label', `내 차례 ${waiting}건`);
+    el.setAttribute('aria-label', `기다리는 허락 ${waiting}건`);
   }
   window.appShell.updateBadge = badge;
-  async function refreshBoard() {
-    board = await get('/board.json');
-    if (!window.miniapp) {                       // 현황 has no miniapp.js: ask the state ourselves for the consents
-      const s = await get('/api/state');
-      if (s) { consents = (s.calls || []).filter(c => c.kind === 'consent').length; window.appShell.chat = s.chat || []; }
-    }
+  async function refreshConsents() {
+    if (window.miniapp) return;                  // the chat page hears them through miniapp.onState below
+    const st = await get('/api/state');
+    if (st) consents = (st.calls || []).filter(c => c.kind === 'consent').length;
     badge();
-    document.dispatchEvent(new CustomEvent('board', {detail: board}));
   }
-  if (window.miniapp) window.miniapp.onState(s => { consents = (s.consents || []).length; window.appShell.chat = s.chat || []; badge(); });
-  window.appShell.isSent = (c, chat) => c.kind === 'order' && c.draft &&
-    (chat || []).some(m => m.who === me && m.ts >= (c.at || 0) - 5 && m.text.trim() === c.draft.trim());
-  window.appShell.refresh = refreshBoard;
+  if (window.miniapp) window.miniapp.onState(st => { consents = (st.consents || []).length; badge(); });
+
+  // An ally's view-only code (kit Gate, 12/02) lets GET through and answers every POST with 403 "view-only guest code".
+  // The cookie is httponly, so the page asks once: an answer to a consent id that does not exist changes nothing for
+  // the owner ({"ok": false} or "only the app's page") and tells the view-only code apart. Kept for the session.
+  function markViewOnly() {
+    document.body.classList.add('view-only');
+    badge();
+    document.dispatchEvent(new CustomEvent('viewonly'));
+  }
+  window.appShell.viewOnly = () => ally();
+  if (ally()) markViewOnly();
+  else fetch('/api/answer', {method: 'POST', headers: {'content-type': 'application/json'}, body: '{"id": "view-check"}'})
+    .then(r => r.status === 403 ? r.json() : null)
+    .then(j => { if (j && j.error === 'view-only guest code') { try { sessionStorage.setItem('view-only', '1'); } catch (e) {} markViewOnly(); } })
+    .catch(() => {});
 
   // the chat's keyboard: fold the tabs while the message box has focus on a phone (ui.css body.typing)
   const field = $('t');
@@ -73,7 +81,7 @@
     field.addEventListener('blur', () => document.body.classList.remove('typing'));
   }
 
-  refreshMenu(); refreshBoard();
+  refreshMenu(); refreshConsents();
   setInterval(refreshMenu, 30000);
-  setInterval(refreshBoard, 10000);
+  setInterval(refreshConsents, 10000);
 })();

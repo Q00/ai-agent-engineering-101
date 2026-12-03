@@ -591,3 +591,21 @@ html.js .role-cap{max-height:300px;overflow:hidden;-webkit-mask-image:linear-gra
 .g-gate details.move .row-top .one-line{flex:1;min-width:0;font-size:14px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .g-gate details.move .row-top .time{flex:none;font-size:13px;color:var(--text)}
 .g-gate .shop-kv{margin-top:4px}
+
+/* gen3 (12/02): an ally's view-only code reads the chat but cannot speak (shell.js marks body.view-only) */
+.viewonly-note{display:none;margin:0;padding:12px 4px;font-size:13.5px;line-height:1.5;color:var(--text-soft)}
+body.view-only #f,body.view-only #replybar{display:none}
+body.view-only .viewonly-note{display:block}
+/* gen3 (12/02): 가게 tab = 재고 | 장부, two pages under one tab */
+.seg{display:inline-flex;border:1.6px solid var(--line-strong);border-radius:var(--wob-pill,999px);overflow:hidden}
+.seg a{display:flex;align-items:center;min-height:44px;padding:0 20px;font:400 18px/1 var(--hand,inherit);text-decoration:none;color:var(--text-mute)}
+.seg a[aria-current=page]{background:var(--pa-violet,var(--accent-soft));color:var(--text)}
+.seg a:focus-visible{outline-offset:-4px}
+.shop-countdown.unread{color:var(--text-mute)!important}
+/* gen3: a waiting consent is a card above the talk; the sheet opens only when the owner taps it */
+.cbar{display:flex;align-items:center;gap:10px;margin:8px 12px 0;padding:10px 12px;border:1.6px solid var(--line-strong);border-radius:var(--wob-s,12px);background:var(--surface,var(--bg));font-size:14px;line-height:1.45}
+.cbar[hidden]{display:none}
+.cbar p{margin:0;flex:1}
+.cbar b{font-family:var(--hand,inherit);font-weight:400;color:var(--in-amber,var(--text))}
+.cbar button{flex:none;min-height:44px;padding:0 16px;border:1.6px solid var(--ink,var(--text));border-radius:999px;background:var(--pa-amber,var(--accent-soft));color:var(--text);font:inherit;cursor:pointer}
+body.view-only .cbar{display:none}

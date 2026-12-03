@@ -1,9 +1,36 @@
 # The shop's screens: one look
 
-Every screen of the shop (현황, 티켓, 채팅, 재고, 장부) uses `app/ui.css`. Since 11/27 every screen is a
+Every screen of the shop (현황, 채팅, 가게 = 재고 · 장부) uses `app/ui.css`. Since 11/27 every screen is a
 static page in `app/` that reads its data as JSON: 현황 is `app/status.html` over `app/status.json` (dashboard_r4.py writes
 it every 30 s; `/dashboard.html` forwards there), 보드 is `app/board.html` over `app/board.json`.
 The look is webtoon-review-board's design system with Hermes orange as its one accent; the frame is the mini app's.
+
+## Gen 3 (12/02, owner): three tabs, read together
+
+This section overrides the older bullets below where they disagree (the 티켓 board, the five tabs, the 지시 sheet).
+
+- **Tabs: 가게 · 채팅 · 설계** (`header.js`; 12/03 reorder, 설계 was 현황). 가게 is two pages under one tab, `/stock.html` (재고) and `/ledger.html`
+  (장부), switched by `nav.seg` at the top of the page; their addresses did not change. `/` is still the chat.
+  The 채팅 tab carries the `.badge` with consents that wait for the owner (`shell.js`); there is no ticket board and
+  no 지시 sheet (gen 3 has no directives). `/board.html` forwards to `/`, `/dashboard.html` to `/status.html`.
+- **현황 is a reading screen, not a scoreboard** (`status.html` + `status-gen3.js` + `status-gen3.css`, the last scoped
+  to `main.g3`). Order: 지금 (can it sell, last settlement, wallet and rank, self-stop hours) · 무엇을 지키나 (purpose,
+  three principles, three nevers, goal length) · 어떤 구조로 (four folds: memory layers with the summary's slots,
+  consolidation cycle, the kit's four fact checks with their counts, watch-only supervision) · 무엇이 바뀌었나 (gen 2's
+  five mistakes, the gen 3 device that catches each, its count now) · 잘 배우고 있나 (lessons with belief and the
+  21:00 reading's value, the day's digest, numbers with gen 2 dashed and gen 3 solid on a days-since-start axis, the
+  V2 questions as ● ◐ ○) · one action, "앱 채팅에서 말하기". No pass marks, no target lines; red only for 판매 멈춤
+  (and losses in 장부). Data: `/status.json` from `app_gen3.py` (shape: `design/gen3-status/status-gen3.sample.json`).
+- **English files, Korean screen.** Gen 3 agent files are English. The screen shows Korean first and the English
+  original folded under "영어 원문" (one "모두 보기" toggle per group). A line the model translated (the kit's
+  consolidation call, `.kit/lessons.ko.json`, `ko_by: "model"`) carries a dotted-underlined "옮김"; the kit's and the
+  app's own dictionary lines (`"kit"`, `"app"`) carry nothing; an untranslated lesson shows its English and
+  "아직 옮기지 못해 원문 그대로 보여요". Nothing is translated by guess.
+- **Consents** wait as a one-line card right above the message box (`#cbar`, amber button 보기); the sheet opens only on
+  보기, so the talk is never covered. The sheet speaks 해요체 and shows the tool name small after the sentence.
+- **An ally's view-only code** (GET only) sees every tab. `shell.js` learns it once per session (a POST that changes
+  nothing returns 403 "view-only guest code") and marks `body.view-only`: the chat's form becomes a one-line notice,
+  no consent sheet, no badge.
 
 ## Rules
 - **One accent.** Hermes orange `#F37021` with black text on it (white on orange is 2.9:1). Orange text on white is

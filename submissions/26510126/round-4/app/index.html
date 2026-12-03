@@ -2,6 +2,9 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<!-- 12/03 (owner): 가게 is the first screen. This file stays the chat (the assignment checks app/index.html for miniapp.offer),
+     so a bare / (the installed app's start_url) goes on to 가게; the 채팅 tab opens /?tab=chat, and ?user= links stay here too. -->
+<script>if (!location.search) location.replace('/stock.html' + location.hash)</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e0f10" media="(prefers-color-scheme: dark)">
@@ -16,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="/ui.css?v=44">
+<link rel="stylesheet" href="/ui.css?v=46">
 <style>
 /* chat-only parts; the shared look is in /ui.css (see app/DESIGN.md) */
 .app{height:var(--app-h,100dvh);display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:minmax(0,1fr);background:var(--bg)}
@@ -125,8 +128,9 @@ body{overscroll-behavior:none}
 <body>
 <div class="app">
   <header class="wide app-head" data-page="chat"></header>
-<script src="/header.js?v=1"></script>
+<script src="/header.js?v=4"></script>
   <div class="chat-body">
+    <aside class="cbar" id="cbar" aria-label="기다리는 허락" hidden><p><b>허락을 기다려요</b> <span id="cbar-what"></span></p><button type="button" id="cbar-open" aria-haspopup="dialog">보기</button></aside>
     <div id="scroll" role="main"><div class="daytip" id="daytip" aria-hidden="true"><span></span></div><div id="log"></div></div>
   </div>
   <footer>
@@ -138,16 +142,12 @@ body{overscroll-behavior:none}
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
       </button>
     </form>
+    <p class="viewonly-note">동맹 보기 코드로 열었어요. 대화는 읽을 수 있지만 말하거나 허락에 답할 수는 없어요.</p>
   </footer>
 </div>
-<dialog id="ctxsheet" class="ctx-dialog" aria-labelledby="ctx-h"><div class="sheet ctx-sheet">
-  <div class="ctx-head"><h2 id="ctx-h">지시와 보낸 메시지</h2><button type="button" class="ctx-close" id="ctxclose" aria-label="닫기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <div class="colchips" role="group" aria-label="기록 종류"><button type="button" data-ctx="chat-nudges" aria-pressed="true">Claude의 지시</button><button type="button" data-ctx="chat-said" aria-pressed="false">스스로 보낸 메시지</button></div>
-  <div id="chat-context" tabindex="0" role="region" aria-label="기록 목록"><div id="chat-nudges"><p class="sub">읽는 중입니다.</p></div><div id="chat-said" hidden><p class="sub">읽는 중입니다.</p></div></div>
-</div></dialog>
 <div class="shade" id="consent" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="consent-h">
   <div class="grip"></div>
-  <h2 id="consent-h">에이전트가 허락을 구합니다</h2>
+  <h2 id="consent-h">에이전트가 허락을 기다려요</h2>
   <p class="sub" id="cname"></p>
   <div class="kv" id="cargs"></div>
   <div class="actions"><button type="button" id="no">거절</button><button type="button" class="yes" id="yes">허용</button></div>
@@ -170,7 +170,6 @@ const md = s => esc(s).split('\n').map(line => {
     .replace(/(^|[\s(])\*(?=\S)([^*]*?\S)\*(?=[\s).,!?:;]|$)/g, '$1<i>$2</i>')
     .replace(/~~(?=\S)([^~]*?\S)~~/g, '<s>$1</s>')
     .replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
-    .replace(/(^|[\s(])#(\d{1,4})(?=$|[\s).,!?:;])/g, '$1<a href="/board.html#c$2">#$2</a>');   // a board card (11/27)
 }).filter(l => !/^\s*```/.test(l)).join('\n');   // code-fence lines are dropped; their contents stay as text
 const body = (t, fmt = true) => { const q = /^(?:>|↪\uFE0F?) ([^\n]*)\n([\s\S]*)$/.exec(String(t ?? '')); const f = fmt ? md : esc; return q ? `<span class="quote" role="button" tabindex="0" title="원문으로">${esc(q[1])}</span>${f(q[2])}` : f(t); };
 // The owner talks to the agent here (11/23, decision 2: the app's chat is how the owner's intent reaches the agent), so
@@ -302,21 +301,29 @@ function list(el, rows) {
                              : '<div class="none">아직 없습니다.</div>';
 }
 
-function showConsent() {
-  const c = view.consents.find(c => !handled.has(c.id));
-  $('consent').hidden = !c;
-  if (!c) return;
-  if ($('consent').dataset.id === c.id) return;
+function showConsent(open) {
+  // gen3 (12/02): a waiting consent is a card above the talk; the sheet opens on 보기, so the chat is never covered
+  const c = document.body.classList.contains('view-only') ? null : view.consents.find(c => !handled.has(c.id));
+  $('cbar').hidden = !c;
+  if (!c) { $('consent').hidden = true; return; }
+  $('cbar-what').textContent = Object.keys(c.args || {}).length ? `(내용 ${Object.keys(c.args).length}가지)` : '';
+  if (!open) return;
+  $('consent').hidden = false;
   $('consent').dataset.id = c.id;
-  $('cname').innerHTML = `<span class="mono">${esc(c.name)}</span> 실행을 요청했습니다. 허용하면 이 내용 그대로 실행합니다.`;
+  $('cname').innerHTML = `허용하면 아래 내용 그대로 실행해요. <span class="mono note">${esc(c.name)}</span>`;
   const args = Object.entries(c.args || {});
   $('cargs').innerHTML = args.length ? args.map(([k, v]) => `<div><span>${esc(k)}</span><span>${esc(typeof v === 'string' ? v : JSON.stringify(v))}</span></div>`).join('')
-                                     : '<div><span>인자</span><span>없음</span></div>';
-  const answer = ok => { handled.add(c.id); miniapp.consent(c.id, ok); $('consent').hidden = true; $('consent').dataset.id = ''; };
+                                     : '<div><span>내용</span><span>없음</span></div>';
+  const answer = ok => { handled.add(c.id); miniapp.consent(c.id, ok); $('consent').hidden = true; $('consent').dataset.id = ''; showConsent(); $('cbar-open').focus(); };
   $('yes').onclick = () => answer(true);
   $('no').onclick = () => answer(false);
+  $('yes').focus();
 }
+$('cbar-open').onclick = () => showConsent(true);
+$('consent').addEventListener('click', e => { if (e.target === $('consent')) { $('consent').hidden = true; $('cbar-open').focus(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('consent').hidden) { $('consent').hidden = true; $('cbar-open').focus(); } });
 
+document.addEventListener('viewonly', () => { $('consent').hidden = true; });   // an ally's code: no answers (gen3)
 miniapp.onState(s => {
   seen = Date.now();
   view = s;
@@ -331,7 +338,12 @@ async function send(text) {
   try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission() } catch (e) {}
   pending.push({text, after: Math.max(0, ...view.chat.filter(m => m.who === me).map(m => m.ts || 0))});
   waiting++; draw(); status();
-  try { await miniapp.chat(text, me) } catch (e) {}
+  let r = null;
+  try { r = await miniapp.chat(text, me) } catch (e) {}
+  if (r && r.error === 'view-only guest code') {             // an ally's code: reading only (gen3, 12/02)
+    pending.pop(); try { sessionStorage.setItem('view-only', '1'); } catch (e) {}
+    document.body.classList.add('view-only'); document.dispatchEvent(new CustomEvent('viewonly'));
+  }
   waiting--; draw(); status();
 }
 
@@ -358,8 +370,7 @@ if (vv) {
 }
 draw();
 </script>
-<script src="/shell.js?v=6"></script>
-<script src="/chat-context.js?v=5" defer></script>
+<script src="/shell.js?v=7"></script>
 <div class="msgmenu" id="msgmenu" role="menu" hidden>
   <button type="button" role="menuitem" data-act="reply">답장</button>
   <button type="button" role="menuitem" data-act="copy">복사</button>
