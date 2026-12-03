@@ -418,7 +418,7 @@ class DirectCheckoutTests(unittest.TestCase):
         row = dict(self.stock["units"][0], cert={"cert": {"supplied_at": 0}})
         hour = 3600
         fresh, _ = list_anchor_price(row, 3000, market, 10 * hour)
-        stale, _ = list_anchor_price(row, 3000, market, 30 * hour)
+        stale, _ = list_anchor_price(row, 3000, market, 20 * hour)      # stale from 12 h, liquidated from 30 h (12/3)
         gone, kind = list_anchor_price(dict(row, expires_at=None), 3000, market, 50 * hour)
         self.assertEqual(fresh, PRICE)
         self.assertEqual(stale, max(5700 * 62 // 100, stale))      # 0.62 of list, raised only to cover cost

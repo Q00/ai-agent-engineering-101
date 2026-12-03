@@ -49,6 +49,13 @@ LIST_FLOOR_BPS = 7_000           # a lot is worth buying if it pays when sold at
 LIST_CAP_BPS = 7_800             # and never if it needs more than 0.78 of list
 
 
+# Cash plan (12/3): storage costs 0.5% of cost an hour, about our whole margin in a day, and a wholesale window opens
+# every ~20 minutes. Hold what sells before the next windows, not 12 hours of it; never buy a unit that earns little.
+LEAN_HOURS = 2                   # stock target = our expected sales over this many hours (+ the unit selling now)
+MIN_UNIT_PROFIT = 500            # credits a unit must leave after fees at its planned price (취나물 left ~240)
+# Round 4 closes Tuesday 12/8 (user, 12/3; hour unknown). Stock left at the close is lost cash.
+NO_NEW_SKU_AFTER = 1796612400    # Mon 12/7 12:00 KST: only what we already sell
+NO_RESTOCK_AFTER = 1796648400    # Mon 12/7 22:00 KST: buy nothing
 C_MIN_SHELF_SECONDS = 24 * 3600
 C_LIST_BPS = 6_400
 VILLAGE_NEED_MIN = 0.08         # share of current village thinking a category needs before an untried SKU qualifies
@@ -168,6 +175,8 @@ def recent_trade_history(ledger, shop, now):
 def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, inquiries=(), sellable_units=None,
                     surge=()):
     """Replenish thin fast-selling lines and add verified gaps in assortment."""
+    if now >= NO_RESTOCK_AFTER:
+        return []                                     # wind-down before the round closes: sell what is on the shelf
     if isinstance(shops, dict):
         shops = shops.get("shops")
     if not all(isinstance(rows, list) for rows in (catalog, shops, ledger, posts)):
@@ -183,6 +192,7 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
     cover = live.cover_days()
     if cover is not None:
         new_blocked = cover >= COVER_HARD_DAYS or held_total >= hard_cap * 2   # unit cap is only a far backstop now
+        new_blocked = new_blocked or now >= NO_NEW_SKU_AFTER
         over_soft = cover >= COVER_SOFT_DAYS
     else:
         new_blocked, over_soft = held_total >= hard_cap, held_total >= soft_cap
@@ -236,10 +246,9 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
         pace = max(len(events), row_v2.get("sales_h") or 0)
         expected = pace * 12 * share + unmet_h * 12 * UNMET_CAPTURE + (1 if sku in sold_recently else 0)
         strong = sku in unmet
-        if len(events) >= FAST_MOVER_SALES or sku in sold_recently and (len(events) >= 4 or requests >= 2):
-            target = 3 if expected >= 2 else 2
-        else:
-            target = max(1, min(2, round(expected)))
+        # how many to hold: what we expect to sell before the next couple of windows, not over 12 h
+        lean = pace * LEAN_HOURS * share + unmet_h * LEAN_HOURS * UNMET_CAPTURE
+        target = 2 if lean >= 1 and (len(events) >= FAST_MOVER_SALES or sku in sold_recently) else 1
         held = own_stock.get(sku, 0)
         hours = shelf_hours.get(sku)
         needed = village_need.get(sku, 0) >= VILLAGE_NEED_MIN and (hours is None or hours >= 168)
@@ -398,6 +407,10 @@ def assortment_quote_terms(candidate, envelope, *, inventory, chain, now, previo
         if diagnostic is not None:
             diagnostic.update({"grade": grade, "landed": landed, "price_ceiling": maximum})
         return reject("no_margin_at_market_price")
+    if basis.net_sale(price) - landed < MIN_UNIT_PROFIT:
+        if diagnostic is not None:
+            diagnostic.update({"grade": grade, "landed": landed, "price": price})
+        return reject("thin_unit_profit")          # cash tied up and storage paid for a few hundred credits
     until = min(now + 3600, int(unit["expires_at"])) if unit.get("expires_at") else now + 3600
     return {"sku": unit["sku"], "unit": unit["unit"], "price": price, "total": total, "landed": landed,
             "comparison": comparison, "regular": regular, "valid_until": until}

@@ -116,8 +116,8 @@ class MarketPriceTests(unittest.TestCase):
         self.assertEqual(self.price(None)[1], "list")                            # no market: the list rule
 
     def test_stock_we_must_move_only_goes_lower(self):
-        self.assertEqual(self.price(4000, age=30 * 3600)[1], "list")            # stale: no raise
-        self.assertEqual(self.price(2617, age=30 * 3600), (2564, "market"))
+        self.assertEqual(self.price(4000, age=20 * 3600)[1], "list")            # stale (12-30 h): no raise
+        self.assertEqual(self.price(2617, age=20 * 3600), (2564, "market"))
 
     def test_never_below_cost_and_fees(self):
         price, _ = self.price(1200, cost=1500)

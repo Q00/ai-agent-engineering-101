@@ -1450,7 +1450,7 @@ def close_loop(state, data, now):
     data["alerts"] = state["alerts"][::-1]
 
 
-LIQUIDATION_AGE = 48 * 3600
+LIQUIDATION_AGE = 30 * 3600          # matches direct_checkout.LIQUIDATE_AFTER (12/3)
 # 12/2: a supply payment stuck "pending" blocked every restock window for 1 h 40 min, and the agent refused 18
 # notice requests in 85 min; both were found by hand over an hour late. These checks raise them within a cycle.
 STALL_PENDING_SUPPLY = 10 * 60

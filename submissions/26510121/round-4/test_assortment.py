@@ -179,7 +179,8 @@ class AssortmentTests(unittest.TestCase):
         quote = {"status": 402, "observed_at": 1010, "body": {"total": 2950, "goods": 2850, "units": [unit]}}
         order = {"inventory": {"round": 4, "balance": 4_000_000, "units": []}, "now": 1020,
                  "chain": {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420}}
-        terms = assortment_quote_terms(candidate, quote, **order)
+        with patch("shop.assortment.MIN_UNIT_PROFIT", 0):           # this test is about the price, not the profit floor
+            terms = assortment_quote_terms(candidate, quote, **order)
         self.assertGreater(terms["price"], candidate["grade_prices"]["B"])
         self.assertLessEqual(terms["price"], max(candidate["comparisons"]["B"]["median"], 5500 * 70 // 100))
         store = Mock()
@@ -213,15 +214,15 @@ class AssortmentTests(unittest.TestCase):
                            "data": {"sku": "G000d", "shop": "south", "grade": "B", "amount": 3300}}]
         rival_only = assortment_plan(catalog=catalog, shops=shops, ledger=latest, posts=[wanted],
                                       own_shop="own", now=1000)
-        # Four market sales make G000d a mover: it earns a second unit even though only rivals sold it.
-        self.assertEqual(next(row for row in rival_only if row["sku"] == "G000d")["stock_target"], 2)
+        # 12/3 cash plan: a mover is held at what sells before the next windows (2 h); rivals' four sales an hour at
+        # our share is well under one unit, and the one we hold covers it (was: a second unit)
+        self.assertNotIn("G000d", [row["sku"] for row in rival_only])
         latest.append({"seq": 21, "ts": 999, "round": 4, "kind": "settle",
                        "data": {"sku": "G000d", "shop": "https://own.invalid/", "grade": "B", "amount": 3300}})
         refilled = assortment_plan(catalog=catalog, shops=shops, ledger=latest, posts=[wanted],
                                    own_shop="own", now=1000)
-        vegetables = next(row for row in refilled if row["sku"] == "G000d")
-        # Our expected 12 h sales (4 market sales/h x 2% share x 12 + 1 for our own sale) is under 2: hold 2, not 3.
-        self.assertEqual((vegetables["public_on_hand"], vegetables["stock_target"], vegetables["quantity"]), (1, 2, 1))
+        # one on hand already covers the next two hours: no second unit (was 2 under the 12 h target)
+        self.assertNotIn("G000d", [row["sku"] for row in refilled])
 
     def test_window_dispatch_requires_fresh_open_and_one_signal_per_window(self):
         window = {"round": 4, "now": 101, "opens_at": 100, "closes_at": 280, "open": True}
