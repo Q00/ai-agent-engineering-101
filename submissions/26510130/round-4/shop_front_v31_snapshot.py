@@ -54,7 +54,7 @@ def run(args,kit):
  assert old2 in s;s=s.replace(old2,new2)
  s=s.replace("msg+' 서명 결제서를 함께 드립니다. 수수료는 별도입니다.'","msg+' 서명 결제서를 함께 드립니다. 구매자 총액은 상품가 %s + 수수료 %s = %s크레딧입니다 (가스 별도). 결제는 buy에 agent kingsssik만 넣으시면 방금 data로 보낸 결제서가 자동으로 쓰입니다. 토큰을 옮겨 적으면 서명이 깨져 거절됩니다.'%(format(price,','),format(price//100+210,','),format(price+price//100+210,','))")
  s=s.replace("'state':'input_required' if haggle else 'completed'","'state':'input_required'")
- s=s.replace("reservations[str(u['unit'])]={'until':now+600,'task_id':task_id,'offer':result};save('shop_front_reservations.json',reservations);return result","\n   if not args.get('dry_run'):\n    reservations[str(u['unit'])]={'until':now+600,'task_id':task_id,'buyer':str(args.get('claimed_from') or ''),'offer':result};save('shop_front_reservations.json',reservations)\n   return result")
+ s=s.replace("reservations[str(u['unit'])]={'until':now+600,'task_id':task_id,'offer':result};save('shop_front_reservations.json',reservations);return result","\n   if not args.get('dry_run') and args.get('context_id'):\n    reservations[str(u['unit'])]={'until':now+600,'task_id':task_id,'buyer':str(args.get('claimed_from') or ''),'offer':result};save('shop_front_reservations.json',reservations)\n   return result")
  ns={};exec(compile(s,'shop_front_v20_patched.py','exec'),ns);r=ns['run'](args,kit)
  t=str(text_of(args))
  if isinstance(r,dict) and any(w in t for w in ['서명이 아니','서명과 일치','서명이 맞지','서명으로 확인되지','거절','거부']):
