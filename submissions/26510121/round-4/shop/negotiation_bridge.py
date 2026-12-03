@@ -780,6 +780,7 @@ def _follow_up(request, units, session, history, text, sign):
     return None
 
 
+REMAINING = re.compile(r"남은\s*(?:소비|유통)?\s*기한[^.?!]{0,15}(?:얼마|며칠|몇)|며칠\s*남|몇\s*시간\s*남|얼마나\s*남")
 DETAIL_ASKS = ("checkout_grade", "weight", "fresh", "storage", "origin", "size", "pack")
 
 
@@ -791,6 +792,10 @@ def _offer_details(text, offer, now):
     if not isinstance(offer, dict) or not offer.get("name"):
         return ""
     asks = [a for a in followup.classify(text)["asks"] if a in DETAIL_ASKS]
+    if REMAINING.search(text or ""):
+        # 12/4 07:20: "12월 5일 18:44까지면 남은 소비기한이 얼마나 되나요?" got the date and a pack size ("얼마나 되" read
+        # as weight); the time left is what was asked
+        asks = ["expiry"] + [a for a in asks if a != "weight" or re.search(r"중량|무게|용량|양이", text)]
     if not asks:
         return ""
     item = dict(offer, checkout=False, text=text)

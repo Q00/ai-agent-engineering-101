@@ -869,5 +869,21 @@ class April4SixAmTests(unittest.TestCase):
         self.assertIn("G0746760c", out["reply"])
 
 
+class April4SevenAmTests(unittest.TestCase):
+    """12/4 07:20: "12월 5일 18:44까지면 지금 기준으로 남은 소비기한이 얼마나 되나요?" got the date and the pack size."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+
+    def setUp(self):
+        replay.ReplayTests.setUp(self)
+
+    def test_time_left_is_answered(self):                               # 김현근 07:20
+        out, = self.talk("greens", "콩나물 1kg B등급이라고 하셨는데, 지금 기준으로 남은 소비기한이 얼마나 되나요? 실제 결제 가능한 "
+                                   "재고인지도 확인 부탁드려요. 조건 맞으면 그 품목만 결제서 주세요.")
+        self.assertTrue(self.jwt(out))
+        self.assertIn("남았습니다", out["reply"])
+        self.assertNotIn("포장 규격", out["reply"])
+
+
 if __name__ == "__main__":
     unittest.main()
