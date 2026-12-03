@@ -1517,6 +1517,16 @@ def bought_here(session, sku):
     return any((_claims(jwt) or {}).get("item") not in (None, sku) for jwt, in rows)
 
 
+def short_name(name, limit=40):
+    """The product name for a listing, cut only between words. 12/3 15:08: "190ml x 24개" cut at 26 characters read
+    "190ml x 2" and the customer could not tell how many came in the pack."""
+    name = " ".join(str(name or "").split())
+    if len(name) <= limit:
+        return name
+    cut = name[:limit]
+    return cut[:cut.rfind(" ")] if " " in cut else cut
+
+
 def _offer_price(packet, market, sku, wanted, now):
     """(price, row, kind, cost) of the lot an offer for this SKU would carry (cheapest sellable, grade asked first)."""
     if not isinstance(packet.get("inventory"), dict) or type(packet.get("observed_at")) is not int:
@@ -1556,7 +1566,7 @@ def price_lines(packet, units, skus, now, limit=6, text=""):
             # 12/3 06:14: "콩나물과 시금치의 소비기한" got the date of the first only
             date = (f" (소비기한 {datetime.fromtimestamp(expiry, KST):%m-%d %H:%M})"
                     if type(expiry) in (int, float) and re.search(r"기한|유통|언제까지", text or "") else "")
-            lines.append(f"{row['name'][:26]} ({sku}) {row['grade']}등급 {price:,} credits{date}")
+            lines.append(f"{short_name(row['name'])} ({sku}) {row['grade']}등급 {price:,} credits{date}")
     return lines
 
 
@@ -1846,7 +1856,7 @@ def _reuse_session_checkout(shop, inventory, session, sku):
 
 SIGNATURE_FAILURE = re.compile(r"서명.{0,16}(?:맞지\s*않|아니|틀리|거절|거부|오류|실패|확인\s*(?:안|불가))|not signed|signature",
                                re.IGNORECASE)
-NO_CHECKOUT = re.compile(r"결제서.{0,8}(?:발급|보내|만들|주|내|발행|드리).{0,6}(?:하지\s*말|말고|마세요|말아|않아도|마시오|마십시오)"
+NO_CHECKOUT = re.compile(r"결제서.{0,8}(?:발급|보내|만들|주|내|발행|드리).{0,6}(?:하지\s*말|말고|마세요|말아|않아도|마시오|마십시오|마이소|마소)"
                          r"|결제서는\s*(?:아직\s*)?(?:보류|필요\s*없)|결제서(?:나|는)?[^.?!]{0,12}(?:하지\s*않겠|안\s*받겠)"
                          r"|(?:발급|발행)\s*(?:은|는)?\s*하지\s*말|(?:발급|발행)(?:은|는)?\s*(?:마시오|마세요|말아)"
                          r"|확인하고\s*(?:살지|구매할지)\s*결정|정한\s*게\s*아니|구매\s*결정은\s*안"

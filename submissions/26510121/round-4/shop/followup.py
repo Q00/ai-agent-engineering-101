@@ -46,7 +46,8 @@ ASKS = {
     "pack": re.compile(r"\d+\s*[~∼-]\s*\d+\s*(?:구|개|g|kg)|소량|작은\s*(?:팩|묶음|포장|단위)|몇\s*(?:구|개입)|낱개"),
 }
 SENTENCE = re.compile(r"(?<=[.!?。])\s+|\n+")
-CHECKOUT_HOLD = re.compile(r"결제서(?:는|도|를)?\s*(?:아직\s*)?(?:보류|나중에|필요\s*없|안\s*받)")
+CHECKOUT_HOLD = re.compile(r"결제서(?:는|도|를)?\s*(?:아직\s*)?(?:보류|나중에|필요\s*없|안\s*받)"
+                           r"|(?:확인될|확인할|알\s*수\s*있을)\s*때까지|결제(?:는|도)?\s*(?:잠시\s*|일단\s*)?보류")   # 12/3 15:08
 QUOTED_PRICE = re.compile(r"(\d{1,3}(?:,\d{3})+|\d{3,7})\s*(?:원|크레딧|credits)", re.I)
 
 

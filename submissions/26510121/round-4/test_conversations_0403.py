@@ -440,5 +440,36 @@ class April3LateAfternoonTests(unittest.TestCase):
         self.assertNotIn("제품", lexicon.asked_items("치약은 교정용 말고 일반 제품으로 찾고 있어요."))
 
 
+
+class April3EveningTests(unittest.TestCase):
+    """12/3 14:36-15:36: a listing cut "190ml x 24개" to "190ml x 2"; "확인될 때까지 결제는 보류할게요" released the
+    checkout as a decline; "결제서 보내지 마이소" still got one."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+    EXTRA = [("G51044bd3", "하우스 감귤 500g (로얄과/S-M) 청정 제주가 품은 신선함 그대로 고당도 감귤", "C", 7300, 2500)]
+
+    def setUp(self):
+        with patch.object(replay, "SHELF", replay.SHELF + self.EXTRA):
+            replay.ReplayTests.setUp(self)
+
+    def test_a_listing_never_cuts_a_pack_size(self):
+        self.assertEqual(nb.short_name("1.맛있는 두유 GT 담백한맛 190ml x 24개"), "1.맛있는 두유 GT 담백한맛 190ml x 24개")
+        long = "하우스 감귤 500g (로얄과/S-M) 청정 제주가 품은 신선함 그대로 고당도 감귤"
+        cut = nb.short_name(long)
+        self.assertTrue(long.startswith(cut) and long[len(cut)] == " ")         # cut between words only
+
+    def test_holding_payment_until_checked_is_not_a_decline(self):     # 정은영 15:08
+        first, second = self.talk("soy", "두유 있나요? 결제서 주세요.",
+            "두유 수량이 안내와 결제서 설명이 달라서 헷갈립니다. 결제서가 실제로 어느 수량인지 확인해 주시겠어요? "
+            "확인될 때까지 결제는 보류할게요.")
+        self.assertTrue(self.jwt(first))
+        self.assertNotIn("구매하지 않으셔도 됩니다", second["reply"])
+        self.assertIn("24", second["reply"])
+
+    def test_dialect_no_checkout(self):                                 # 오봉수 15:10
+        out, = self.talk("gyul", "하우스 감귤 500g 있소? 등급, 남은 기한, 최종 가격을 먼저 알려주이소. 확인 전엔 결제서 보내지 마이소.")
+        self.assertIsNone(self.jwt(out))
+
+
 if __name__ == "__main__":
     unittest.main()
