@@ -49,5 +49,38 @@ class CashPlanTests(unittest.TestCase):
         self.assertLess(after[0], before[0])
 
 
+
+class BundleTests(unittest.TestCase):
+    """The second product paid in the same conversation is 5% cheaper (10% for stock on the shelf 12 h or more)."""
+    def test_bundle_lowers_the_price_more_for_slow_stock(self):
+        market = Market("4", 0, 0, 10 ** 10, 100, 210, 4_000_000, 0, 0)
+        row = {"sku": "G000a", "unit": "u", "grade": "B", "list_price": 10000, "cost": 4000, "expires_at": None,
+               "cert": {"cert": {"supplied_at": 0}}}
+        with patch.object(direct_checkout.live, "market_price", return_value=None):
+            plain = list_anchor_price(row, 4000, market, 3600)[0]
+            fresh = list_anchor_price(row, 4000, market, 3600, bundle=True)[0]
+            slow_plain = list_anchor_price(row, 4000, market, 13 * 3600)[0]
+            slow = list_anchor_price(row, 4000, market, 13 * 3600, bundle=True)[0]
+        self.assertEqual(fresh, plain - plain * 500 // 10_000)
+        self.assertEqual(slow, slow_plain - slow_plain * 1000 // 10_000)
+
+    def test_bundle_applies_only_after_a_different_product_was_paid_here(self):
+        import test_conversations_replay as replay
+        from shop import negotiation_bridge as nb
+        case = replay.ReplayTests("test_fruit_is_not_answered_with_kimchi")
+        case.setUp()
+        try:
+            first, = case.talk("b", "동서 둥굴레차 50T 결제서 주세요.")
+            self.assertFalse(nb.bought_here("b", "G08f8a849"))
+            operation = case.store.stock_checkout_for_task("4", "b")[0]
+            case.store.complete(operation, "market-ledger:9", 2000, replay.NOW + 1)
+            self.assertTrue(nb.bought_here("b", "G08f8a849"))
+            self.assertFalse(nb.bought_here("b", "G0746760c"))          # the same product again: no bundle
+            second, = case.talk("b", "독도사랑 새청무 쌀 5kg도 결제서 주세요.")
+            self.assertIn("함께 구매 할인", second["reply"])
+        finally:
+            case.doCleanups()
+
+
 if __name__ == "__main__":
     unittest.main()

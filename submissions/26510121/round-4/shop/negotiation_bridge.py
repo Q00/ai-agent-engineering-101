@@ -1231,7 +1231,8 @@ def _local_stock_a2a(request, sign):
     goodwill = goodwill or reviewed
     # A first-time customer sent by a neighbour or a forum post gets the same 3% as a regular: word of mouth pays.
     referred = not loyal and isinstance(text, str) and bool(REFERRAL.search(text))
-    offer_args = dict(packet, sku=sku, grade=grade, budget=budget, forum_thread=forum_thread,
+    bundle = bool(_optional(bought_here, None, session, sku))
+    offer_args = dict(packet, sku=sku, grade=grade, budget=budget, forum_thread=forum_thread, bundle=bundle,
                       loyal=(loyal or referred) and not goodwill, goodwill=goodwill,
                       min_expires_at=conditions.get("min_expires_at"), grades=conditions.get("grades"))
     cap, rival = _optional(personal_cap, (None, None), customer, sku, request["shop"])
@@ -1439,7 +1440,8 @@ def companion_note(packet, text, units, chosen, now, customer, said="", needs=()
     promised = [alias for alias in missing if alias in lexicon.PROMISABLE or alias in PRODUCT_ALIASES]
     parts = []
     if lines:
-        parts.append("함께 찾으신 상품 중 지금 있는 것: " + "; ".join(lines) + ". 상품명을 말씀하시면 결제서를 드립니다.")
+        parts.append("함께 찾으신 상품 중 지금 있는 것: " + "; ".join(lines) + ". 상품명을 말씀하시면 결제서를 드립니다. "
+                     "지금 상품을 결제하신 뒤 같은 대화에서 말씀하시면 함께 구매 할인(5%, 오래 둔 재고는 10%)을 더 해 드립니다.")
     if missing:
         parts.append(f"{'·'.join(missing[:4])}{topic(missing[:4][-1])} 지금 없습니다.")
     if promised and promise_allowed():
@@ -1494,6 +1496,18 @@ def reserved_units(units):
         for at in range(0, len(ids), 400):
             held.update(store._reserved_units(db, ids[at:at + 400]))
     return held
+
+
+def bought_here(session, sku):
+    """True when this conversation already paid for a different product: the next one gets the bundle discount."""
+    if not isinstance(session, str) or not session:
+        return False
+    with prepare_store().connection() as db:
+        rows = db.execute("""SELECT c.jwt FROM operation o JOIN settlement s ON s.operation_id=o.id
+                             JOIN checkout_delivery c ON c.operation_id=o.id
+                             WHERE o.epoch='4' AND o.scope=? AND o.kind='sale' AND o.state='settled'""",
+                          (session,)).fetchall()
+    return any((_claims(jwt) or {}).get("item") not in (None, sku) for jwt, in rows)
 
 
 def _offer_price(packet, market, sku, wanted, now):
@@ -2031,6 +2045,8 @@ def _quote_with_checkout(packet, request, offer, sign):
               if type(regular) is int and regular > offer["price"] else "")
     loyal = (" 지난번에 불편을 드려 죄송합니다. 이번에는 5% 더 할인해 드렸습니다." if offer.get("goodwill")
              else " 다시 찾아 주셔서 단골 할인 3%를 적용했습니다." if offer.get("loyal") else "")
+    if offer.get("bundle"):
+        loyal += " 이 대화에서 두 번째로 사시는 상품이라 함께 구매 할인을 더 적용했습니다."
     if offer.get("grade") == "C":
         # "등급이 걸리네": say plainly what grade C means for food and that the price already reflects it.
         # 12/2: "짧게 남은" read as "tonight" for a unit with three days left; say how long is left.

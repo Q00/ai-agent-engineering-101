@@ -50,16 +50,28 @@ def build(root=Path(".")):
     blob = "\n".join(names)
     uses, documents = customer_words(root)
     terms, unmatched = {}, {}
+    try:
+        active = set(json.loads(HERE.read_text(encoding="utf-8")).get("terms") or ())
+    except (OSError, ValueError):
+        active = set()
+    candidates = {}
     for word, n in uses.most_common():
         if n < MIN_USES:
             break
         if word in STOP:
             continue
         hits = sum(1 for name in names if word in name)
-        if hits:
+        if hits and (word in active or not active):
             terms[word] = {"uses": n, "skus": hits}
+        elif hits:
+            # 12/3: with 6,000 texts the rule let ~250 everyday words in ("가능", "주문", "상황", "하고") and replies
+            # read "말씀하신 가능은 지금 없습니다". New words wait here for review; the active set stays as checked.
+            candidates[word] = n
         else:
             unmatched[word] = n
+    for word in active - set(terms):
+        if any(word in name for name in names) and word not in STOP:
+            terms[word] = {"uses": uses.get(word, 0), "skus": sum(1 for name in names if word in name)}
     for head, variants in GROUPS.items():
         for word in variants:
             if word in blob:
@@ -78,6 +90,7 @@ def build(root=Path(".")):
     body = {"catalog": len(names), "documents": documents, "min_uses": MIN_USES, "learned": learned,
             "learned_checked_at": previous.get("learned_checked_at"),
             "terms": sorted(terms, key=lambda w: -terms[w]["uses"]), "counts": terms,
+            "candidates": dict(sorted(candidates.items(), key=lambda kv: -kv[1])[:300]),
             "unmatched_customer_words": dict(list(unmatched.items())[:80])}
     HERE.write_text(json.dumps(body, ensure_ascii=False, indent=1), encoding="utf-8")
     return body
