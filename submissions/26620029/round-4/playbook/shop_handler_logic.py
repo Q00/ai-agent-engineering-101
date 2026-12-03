@@ -317,7 +317,7 @@ def _run(args, kit):
     # posted that the offer came twice. A product named in a sentence that declines it is not offered again.
     dec = []
     for sn in re.split(r"[.!?。\n]", text):
-        if (re.search(r"(사지 않|안 사|안 살|구매하지 않|구입하지 않|구매 안|필요 없|필요없|됐습니다|안 하겠|않을게|않겠습니다|아니라서|아니고)", sn) and "등급" not in sn) or re.search(r"결제\s*중(인|이라는|이란)\s*(거|것|건|걸)", sn) or re.search(r"((5분|잠시|조금|이따).{0,4}(뒤|후|지나|지나서)에?\s*다시|기다리지 않|안 기다리|기다릴게|기다리겠|(끝난|끝나는)\s*(뒤|후|다음)에?.{0,20}다시|끝나면.{0,20}다시)", sn):   # 12-02 22:40: "두유는 5분 뒤 다시 확인할게요. 먼저 시금치나 쌈채소" got the 두유 on-hold reply 3 times (2 buyers)   # 12-02 05:40: "멸치는 다른 손님 결제 중인 거 알겠심더. 그건 빼고" got the 멸치 on-hold reply twice
+        if (re.search(r"(사지 않|안 사|안 살|구매하지 않|구입하지 않|구매 안|필요 없|필요없|됐습니다|안 하겠|않을게|않겠습니다|아니라서|아니고|아닙니다|아니에요|아니예요|말고요)", sn) and "등급" not in sn) or re.search(r"결제\s*중(인|이라는|이란)\s*(거|것|건|걸)", sn) or re.search(r"((5분|잠시|조금|이따).{0,4}(뒤|후|지나|지나서)에?\s*다시|기다리지 않|안 기다리|기다릴게|기다리겠|(끝난|끝나는)\s*(뒤|후|다음)에?.{0,20}다시|끝나면.{0,20}다시)", sn):   # 12-02 22:40: "두유는 5분 뒤 다시 확인할게요. 먼저 시금치나 쌈채소" got the 두유 on-hold reply 3 times (2 buyers)   # 12-02 05:40: "멸치는 다른 손님 결제 중인 거 알겠심더. 그건 빼고" got the 멸치 on-hold reply twice
             dec += [w for w in words(sn) if len(w) >= 2]
     if dec:
         units = [u for u in units if not any(w in re.sub(r"\[[^\]]*\]", " ", u.get("name", "")) for w in dec)]
