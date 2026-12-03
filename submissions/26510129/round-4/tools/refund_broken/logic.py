@@ -1,6 +1,15 @@
 import json, os, time, fcntl, httpx
 from eth_utils import to_checksum_address
 
+def parse_refunds(raw):
+    dec=json.JSONDecoder(); pos=0; out=[]
+    while True:
+        while pos<len(raw) and raw[pos].isspace(): pos+=1
+        if pos==len(raw): return out
+        value,pos=dec.raw_decode(raw,pos)
+        if not isinstance(value,list) or any(not isinstance(x,dict) for x in value): raise ValueError('invalid refunds file')
+        out.extend(value)
+
 def decide(order, settle, broken, our_urls, refunded):
     if not settle or settle.get('order') != order: return False, 'settle not found'
     if settle.get('shop','').rstrip('/') not in {u.rstrip('/') for u in our_urls}: return False, 'other shop'
@@ -12,23 +21,17 @@ def decide(order, settle, broken, our_urls, refunded):
     if any(x.get('order') == order for x in refunded): return False, 'already refunded'
     return True, 'eligible'
 
-def checksum(address, digest):
-    a=address.lower().removeprefix('0x')
-    if len(a)!=40 or any(x not in '0123456789abcdef' for x in a): raise ValueError('invalid address')
-    h=digest.removeprefix('0x')
-    if len(h)!=64 or any(x not in '0123456789abcdef' for x in h): raise ValueError('invalid hash')
-    return '0x'+''.join(c.upper() if int(h[i],16)>=8 else c for i,c in enumerate(a))
-
 def run(args, kit):
     order=args['order']
-    with open('refunds.json','a+',encoding='utf-8') as f:
+    fd=os.open('refunds.json',os.O_RDWR|os.O_CREAT,0o600)
+    with os.fdopen(fd,'r+',encoding='utf-8') as f:
         fcntl.flock(f,fcntl.LOCK_EX)
-        f.seek(0); raw=f.read()
-        refunds=json.loads(raw) if raw.strip() else []
-        if not isinstance(refunds,list): return {'refunded':False,'why':'invalid refunds file'}
+        f.seek(0)
+        try: refunds=parse_refunds(f.read())
+        except (ValueError,json.JSONDecodeError): return {'refunded':False,'why':'invalid refunds file'}
         if any(x.get('order')==order for x in refunds): return {'refunded':False,'why':'already refunded'}
         with httpx.Client(timeout=12,headers={'authorization':'Bearer '+kit.token('shop')}) as c:
-            after=0; settle=None; broken=None; urls=set()
+            after=0; settle=None; broken=None; urls={kit.shop_url.rstrip('/')}
             for _ in range(1000):
                 r=c.get(kit.market+'/api/ledger',params={'after':after}); r.raise_for_status(); entries=r.json()
                 if not isinstance(entries,list): return {'refunded':False,'why':'invalid ledger'}
