@@ -60,6 +60,19 @@ assert mixed_only("요거트 2개 샀는데 결제서가 같아서 괜찮았어�
 assert not mixed_only("기한이 너무 짧아 찜찜하고 실망입니다") and not mixed_only("괜찮았는데 결제 오류가 났어요")
 
 
+DECLINED = re.compile(r"안\s*샀|사지\s*않|안\s*사고|패스")
+HONEST = re.compile(r"등급|기한|C등급|떨이")
+STRONG = re.compile(r"사기|오류|실망|환불|불친절|잘못|틀렸|엉뚱|안 왔|못 받")
+
+
+def declined_only(said):
+    """12-04 08:2x (diagnosis): '씻어나온쌀 C·26시간 안내 받고 안 샀다' is the honest notice working, not a complaint."""
+    return bool(DECLINED.search(said) and HONEST.search(said) and not STRONG.search(said))
+
+
+assert declined_only("씻어나온쌀 C등급 기한 26시간이라고 해서 안 샀어요, 비싸네") and not declined_only("C등급이라더니 다른 상품이 와서 실망, 안 샀어요")
+
+
 def our_words(root):
     """Words of the names of everything we have sold or bought (market_state ours x product_dict)."""
     try:
@@ -133,7 +146,9 @@ def run(root, market="https://market.ourolabs.ai", now=None):
                         have.add((p["id"], fam)); new_leads += 1
                 if NAME in text:                                        # 2. about us, and unhappy
                     said = review_team.about_us(text, NAME, others)
-                    if BAD.search(said) and mixed_only(said):
+                    if BAD.search(said) and declined_only(said):
+                        rows_out.append({"ts": int(now), "kind": "declined", "post": p["id"], "who": who, "said": said[:300]})
+                    elif BAD.search(said) and mixed_only(said):
                         rows_out.append({"ts": int(now), "kind": "mixed", "post": p["id"], "who": who, "said": said[:300]})
                     elif BAD.search(said) and missing_only(said, ow):
                         rows_out.append({"ts": int(now), "kind": "missing_item", "post": p["id"], "who": who, "said": said[:300]})
