@@ -781,8 +781,8 @@ def grade_near(text, units, sku):
         if not lexicon.names_product(name, term):
             continue
         for word in lexicon.GROUPS.get(term, (term,)):
-            at = (text or "").find(word)
-            if at >= 0:
+            for at in (m.start() for m in re.finditer(re.escape(word), text or "")):
+                # every mention: "치약과 칫솔 … 치약 100ml A등급" carries the grade at the second
                 found = re.match(r"[^.?!,]{0,20}?([ABC])\s*등급", text[at + len(word):])
                 if found:
                     return found.group(1)
@@ -1087,6 +1087,12 @@ def _local_stock_a2a(request, sign):
     # "C등급은 말고" is a grade condition, not "a different product": take it out before product matching.
     match_text = with_synonyms(NO_C.sub(" ", text)) if isinstance(text, str) else text
     sku = requested_stock_sku(match_text, data, units) if isinstance(units, list) else None
+    if sku and isinstance(units, list) and isinstance(match_text, str):
+        # 12/3 09:20: "총각김치는 필요 없소" got a 총각김치 checkout from the name match that ignores refusals
+        row = next((r for r in units if isinstance(r, dict) and r.get("sku") == sku), {})
+        if not offerable(row, match_text) or any(lexicon.names_product(row.get("name") or "", t)
+                                                 for t in excluded_terms(match_text)):
+            sku = None
     if sku is None and promised and not stocked_matches(match_text or "", units):
         sku = promised                                   # nothing else asked for: offer what we promised them
     note = ""
@@ -1206,7 +1212,7 @@ def _local_stock_a2a(request, sign):
     forum_thread = contact[0] if contact and contact[1].casefold() == sku.casefold() else None
     # a fresh request inside a follow-up never hands back the checkout this conversation already holds (12/3 06:25:
     # "계란은 샀고, 이제 휴지 결제서도 부탁드려요" got the egg checkout again)
-    reused = None if request.get("fresh") else _reuse_session_checkout(request["shop"], inventory, session, sku)
+    reused = _reuse_session_checkout(request["shop"], inventory, session, sku)   # the sku is never a set-aside one
     if reused:
         return reused
     loyal = regular_customer(customer)
@@ -1244,6 +1250,10 @@ def _local_stock_a2a(request, sign):
                          + stock_summary(packet, units, request["now"], text), "state": "input_required"}
     offer = proposal.get("data")
     if not offer and (grade is not None or budget is not None):
+        # 12/3 09:30: "치약은 A등급, 칫솔은 B등급으로" — the A-grade lot is held by this conversation's own checkout
+        reused = _reuse_session_checkout(request["shop"], inventory, session, sku)
+        if reused:
+            return reused
         save_unfilled_purchase(packet, data)
         # 12/3: the B-grade egg had just been reserved by another customer; say what is on the shelf instead
         other = local_direct_offer(dict(offer_args, grade=None, budget=None)).get("data")
@@ -1554,9 +1564,8 @@ def category_listing(packet, text, units, now):
         return None
     named = [t for t in lexicon.goods(lexicon.terms_in(text, extra=PRODUCT_ALIASES))
              if t not in DISHES and t not in excluded_terms(text) and t not in CATEGORIES]
-    if named and not any(lexicon.names_product(row.get("name") or "", t) for t in named
-                         for row in units if isinstance(row, dict)):
-        return None                                   # 12/3 04:41: 자반고등어 (sold out) was answered with 반찬
+    if named:
+        return None                                   # 12/3: 자반고등어 (sold out), 한계란 (stocked) got a 반찬 list
     excluded = excluded_terms(text)
     skus = list(dict.fromkeys(row["sku"] for row in units if isinstance(row, dict) and isinstance(row.get("name"), str)
                               and isinstance(row.get("sku"), str) and any(category_word_in(word, row["name"]) for word in words)

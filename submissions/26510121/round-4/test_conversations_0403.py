@@ -216,5 +216,50 @@ class April3MorningSevenTests(unittest.TestCase):
         self.assertNotIn("찌개용", lexicon.terms_in("찌개용 일반 냉장 두부 한 모"))
 
 
+
+class April3NineTests(unittest.TestCase):
+    """12/3 08:40-09:35: "총각김치는 필요 없소" got that kimchi's checkout, a toothbrush holder sold as 치약/칫솔, a grade
+    per product named twice, "배정품" read as 배, "재고에는" as a product, a named product under a 반찬 listing."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+    EXTRA = [("G02f9f99c", "한상궁김치 총각김치 2kg/단단한 알타리 무김치", "C", 14500, 5000),
+             ("Gb61fc4ea", "레토 무타공 칫솔꽂이 칫솔거치대 5구 칫솔걸이 치약 면도기", "A", 7900, 3000),
+             ("G9cb0dff4", "티드클린 얼라인 교정장치 세척전용 버블치약 100ml", "A", 15500, 6000)]
+
+    def setUp(self):
+        with patch.object(replay, "SHELF", replay.SHELF + self.EXTRA):
+            replay.ReplayTests.setUp(self)
+
+    def test_not_needed_by_name_gets_no_checkout(self):                 # 허규수 09:20
+        first, second = self.talk("flower",
+            "아내 사진 앞에 둘 생국화 한 송이와 혼자 먹을 생선 반찬을 찾소. 확인 전에는 결제서를 내지 마시오.",
+            "총각김치는 필요 없소. 제가 찾는 생국화 한 송이나 생선 반찬은 오늘 재고가 없다는 말씀이오?")
+        self.assertIsNone(self.jwt(second))
+        self.assertNotIn("G02f9f99c", second["reply"])
+
+    def test_a_holder_is_not_toothpaste_or_a_toothbrush(self):          # 김현주, 최근효 09:30
+        self.assertFalse(lexicon.names_product("레토 무타공 칫솔꽂이 칫솔거치대 5구 칫솔걸이 치약 면도기", "치약"))
+        self.assertFalse(lexicon.names_product("레토 무타공 칫솔꽂이 칫솔거치대 5구 칫솔걸이 치약 면도기", "칫솔"))
+        first, second = self.talk("paste",
+            "가족이 쓸 치약과 칫솔을 찾고 있어요. 게시글에 나온 치약 100ml A등급 10,850원, 칫솔 5구 B등급 5,530원이 아직 재고 "
+            "있는지 확인해 주세요. 조건에 맞는 물건은 서명된 결제서를 부탁드려요.",
+            "치약은 A등급, 칫솔은 B등급으로 각각 확인해 주세요. 두 품목 재고와 가격, 결제서 조건을 부탁드려요.")
+        self.assertNotIn("등급 한 가지", first["reply"])
+        self.assertIn("G9cb0dff4", first["reply"])
+        self.assertNotIn("Gb61fc4ea", first["reply"] + second["reply"])
+        self.assertTrue(self.jwt(second))                            # the same toothpaste checkout, still held
+
+    def test_word_pieces_are_not_goods(self):                           # 이종길, 조인숙
+        self.assertNotIn("배", lexicon.terms_in("실제 재고가 있으면 배정품 등급, 소비기한, 가격을 알려 주세요."))
+        self.assertIn("빵", lexicon.asked_items("다른 빵도 있나요?"))
+        self.assertNotIn("재고", lexicon.asked_items("고구마스틱 500g이 실제 재고에 있나요?"))
+
+    def test_a_named_product_is_offered_not_a_side_dish_list(self):     # 이종길 09:09
+        out, = self.talk("egg", "한계란 유정란 20구를 찾습니다. 실제 재고가 있으면 등급, 소비기한, 가격을 알려 주세요. "
+                                "총각김치 2kg나 집에서 먹을 나물 반찬도 재고·등급·기한·가격 확인 부탁합니다.")
+        self.assertIn("Gab7c8b3d", out["reply"])
+        self.assertNotIn("지금 있는 상품입니다", out["reply"])
+
+
 if __name__ == "__main__":
     unittest.main()

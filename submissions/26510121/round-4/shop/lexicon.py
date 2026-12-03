@@ -59,6 +59,7 @@ def asked_items(text):
     out = []
     for match in ASKED_ITEM.finditer(text or ""):
         word = re.sub(r"(?:은|는|도|이|가|을|를)$", "", match.group(1))
+        word = re.sub(r"(?:에는|에도|에서|에)$", "", word)      # "재고에는", "재고에도"
         if match.start(1) > 0 and text[match.start(1) - 1].isdigit():
             continue                                    # 12/3: "80g 16입만 찾고" answered as "입만은 없습니다"
         if len(word) >= 3 and word.endswith("용") and word not in TERMS:
@@ -131,7 +132,8 @@ def terms_in(text, extra=()):
         if len(word) >= 3 and word.endswith("용"):
             continue                                    # learned "찌개용": what a product is for, not a product
         at = body.find(word)
-        if at >= 0 and len(word) == 1 and not re.search(r"(?<![가-힣])" + re.escape(word), text or ""):
+        if at >= 0 and len(word) == 1 and not re.search(
+                r"(?<![가-힣])" + re.escape(word) + r"(?:[은는이가도를을와과만나]|이나|이랑|랑|하고)?(?![가-힣])", text or ""):
             at = -1                                     # "보리쌀", "흰쌀은" for 쌀: not a bare 쌀 (spaces kept)
         if (at >= 0 and len(word) >= 2 and " " not in word and word not in (text or "")
                 and re.search(re.escape(word[0]) + r"\s+" + re.escape(word[1:]), text or "")):
@@ -148,10 +150,15 @@ def terms_in(text, extra=()):
     return out
 
 
+ACCESSORY = re.compile(r"꽂이|거치대|걸이|홀더|정리대|보관함|디스펜서|케이스")
+
+
 def names_product(name, term):
     """True when a product name carries the term or any word of its group, the word ending a word of the name.
     12/3: laundry detergent ("세제") matched "이클립스 … 입냄세제거" (breath candy) for three customers."""
     text = name or ""
+    if ACCESSORY.search(text) and not ACCESSORY.search(term):
+        return False                                  # 12/3: a 칫솔꽂이 "… 칫솔걸이 치약 면도기" sold as 치약 and 칫솔
     joined = flat(text)                               # customers write "새청무쌀" for "새청무 쌀"
     return any(re.search(re.escape(w) + r"(?![가-힣])", text) or re.search(re.escape(flat(w)) + r"(?![가-힣])", joined)
                for w in GROUPS.get(term, (term,)))
