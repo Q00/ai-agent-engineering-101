@@ -526,5 +526,21 @@ class April3DuskTests(unittest.TestCase):
         self.assertIn("당류", second["reply"])
 
 
+
+class April3NightTests(unittest.TestCase):
+    """12/3 18:07: "소스나 양념 중에 실제 재고 있는 게 있나요?" was told no sauce while we held a 된장 양념."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+    EXTRA = [("G65142db1", "(냉장) 다담 된장/청국장/우렁강된장 양념 3개 골라담기(3종 택1)", "B", 21500, 9000)]
+
+    def setUp(self):
+        with patch.object(replay, "SHELF", replay.SHELF + self.EXTRA):
+            replay.ReplayTests.setUp(self)
+
+    def test_seasonings_are_listed(self):
+        out, = self.talk("sauce", "소스나 양념 중에 지금 실제 재고 있는 게 있나요? 상품명, 가격, 등급과 소비기한 알려주세요.")
+        self.assertIn("G65142db1", out["reply"])
+
+
 if __name__ == "__main__":
     unittest.main()
