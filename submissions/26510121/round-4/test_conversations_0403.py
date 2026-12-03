@@ -746,5 +746,25 @@ class April4OneAmTests(unittest.TestCase):
         self.assertIn("쌈채소", out["reply"])
 
 
+class April4TwoAmTests(unittest.TestCase):
+    """12/4 01:50: two nut packs named by SKU, neither on our shelf, got a 현미 2kg checkout from the word 현미 in
+    "현미 콕콕 바사삭아몬드"."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+    EXTRA = [("G2b27288a", "더알찬곡물 국산 현미 2kg 1봉 26년산 잡곡", "B", 8900, 3000)]
+
+    def setUp(self):
+        with patch.object(replay, "SHELF", replay.SHELF + self.EXTRA):
+            replay.ReplayTests.setUp(self)
+
+    def test_named_codes_not_stocked_get_no_other_product(self):       # 장준호 01:50
+        out, = self.talk("nuts", "안녕하세요. 현장에 들고 다닐 소포장 조리·가공 견과류가 필요해서요. 목록에 있는 [산과들에] 하루견과 "
+                                 "20봉(G02345ec1)이나 현미 콕콕 바사삭아몬드 20봉(G03846d6f) 중 실제 재고가 있나요? 있는 상품만 "
+                                 "정확한 가격, 등급, 소비기한 알려주시고 해당 상품 결제서 부탁드립니다. 없으면 없다고 말씀해 주세요.")
+        self.assertIsNone(self.jwt(out))
+        self.assertNotIn("G2b27288a", out["reply"])
+        self.assertIn("G02345ec1", out["reply"])
+
+
 if __name__ == "__main__":
     unittest.main()

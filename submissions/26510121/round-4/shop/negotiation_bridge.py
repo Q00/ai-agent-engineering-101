@@ -1206,10 +1206,13 @@ def _stock_a2a(request, sign):
         live.record_decision({"ts": request["now"], "kind": "mismatch_blocked", "session": session, "customer": customer,
                               "sku": sku, "asked": mismatch, "policy_version": live.policy_version()})
         promise = ""
-        if promise_allowed() and not any(word in match_text for word in SUPPORT_WORDS):
+        if (promise_allowed() and not any(word in match_text for word in SUPPORT_WORDS)
+                and not SKU_PATTERN.fullmatch(mismatch[0])):
             promise = " " + promise_line(mismatch[:3], customer, request["now"]).strip()
-        return {"reply": f"말씀하신 {'·'.join(mismatch[:3])}{topic(mismatch[:3][-1])} 지금 재고가 없습니다.{promise} "
-                         + stock_summary(packet, units, request["now"], text), "state": "input_required"}
+        tail = ("다른 상품이 필요하시면 상품명을 알려 주세요." if SKU_PATTERN.fullmatch(mismatch[0])   # words of other
+                else stock_summary(packet, units, request["now"], text))           # shops' titles are no clue to the kind
+        return {"reply": f"말씀하신 {'·'.join(mismatch[:3])}{topic(mismatch[:3][-1])} 지금 재고가 없습니다.{promise} " + tail,
+                "state": "input_required"}
     if sku is None:
         if isinstance(units, list) and isinstance(data, dict) and not any(
             isinstance(row, dict) and str(row.get("sku", "")).casefold() == str(data.get("sku", "")).casefold()
@@ -1657,6 +1660,11 @@ def offered_mismatch(text, units, sku):
     an empty list. Nothing named, or the code given, is never a mismatch."""
     if sku is None or not isinstance(text, str) or not isinstance(units, list) or sku.casefold() in text.casefold():
         return []
+    codes = list(dict.fromkeys(code[0].upper() + code[1:].lower() for code in SKU_PATTERN.findall(text)))
+    if codes:
+        # 12/4 01:50: "하루견과(G02345ec1)이나 현미 콕콕 바사삭아몬드(G03846d6f)" got a 현미 2kg checkout from a word of
+        # the named product's title; the codes they gave are what they asked for
+        return codes
     asked = [term for term in lexicon.terms_in(text, extra=PRODUCT_ALIASES) if term not in DISHES
              and term not in excluded_terms(text)]           # "두유는 잘 샀어요" is not asked for again
     name = next((row.get("name") or "" for row in units if isinstance(row, dict) and row.get("sku") == sku), "")
