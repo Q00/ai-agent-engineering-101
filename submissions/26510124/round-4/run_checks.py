@@ -21,6 +21,7 @@ def main():
                 ["node", "--check", "app/app.js"],
                 ["node", "--check", "app/operations.js"],
                 ["node", "--check", "app/shelf.js"],
+                ["node", "--check", "app/stage.js"],
                 ["node", "--check", "app/journal.js"],
                 ["node", "--check", "app/plan.js"],
                 [sys.executable, "run_local.py", "demo"]]

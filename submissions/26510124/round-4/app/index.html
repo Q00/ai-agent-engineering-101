@@ -17,6 +17,7 @@
   <script src="/updates.js" defer></script>
   <script src="/app.js" defer></script>
   <script src="/shelf.js" defer></script>
+  <script src="/stage.js" defer></script>
   <script src="/journal.js" defer></script>
   <script src="/plan.js" defer></script>
   <script src="/operations.js" defer></script>
@@ -65,7 +66,8 @@
           </div>
         </div>
         <div class="shelf-layout">
-          <div class="shelf-main"><section class="panel ops-card shelf-panel"><div class="section-heading"><h2>진열 상품</h2><span class="tag">누르면 아래 대화창에 문의가 채워집니다</span></div>
+          <div class="shelf-main"><section class="panel ops-card shelf-panel"><div class="section-heading"><h2>진열 상품</h2><span class="tag">누르면 아래 대화창에 문의가 채워집니다</span><button type="button" class="stage-switch" id="stage-toggle" aria-pressed="false"><i aria-hidden="true"></i><span>가게 풍경 보기</span></button></div>
+            <div class="stage-box" id="stage-box" hidden><canvas id="stage-canvas" aria-label="위에서 비스듬히 내려다본 가게 마당 그림. 진열대마다 상품이 놓여 있고 로봇 점원이 사이를 걸어 다닙니다. 같은 상품이 아래 목록에 있습니다."></canvas></div>
             <div id="shelf-grid" class="shelf-grid"><p class="empty">진열대를 불러오고 있습니다.</p></div>
             <div id="shelf-slots" class="shelf-slots"></div></section>
             <section class="panel ops-card ask-panel" id="ask-panel"><div class="section-heading"><h2>가게에 물어보기</h2><span class="tag" id="ask-state">판매 에이전트</span></div>

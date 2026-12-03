@@ -295,6 +295,7 @@
         slots.append(row, el('p', 'muted', `빈 자리 ${cap - units}칸 · 손님이 찾는 품목을 다음 매입 창에서 채웁니다.`));
       }
     }
+    if (window.ShopStage) window.ShopStage.feed(list, {fresh: Boolean(d.fresh), sold: Boolean(justSold), replies: ((d.replies || []).slice(-1)[0] || {}).at || 0});
     if (!first && d.fresh) for (const g of list) if (!known.has(g.key)) toast('stock', '새 상품이 진열됐어요', g.name);
     if (d.fresh || first) known = counts;
     $('shelf-status').textContent = (list.length ? `지금 ${list.length}가지 상품을 팔고 있어요` : '진열대를 채우는 중이에요') + (d.fresh ? ' · 방금 확인' : ' · 마지막 저장 기록');

@@ -228,3 +228,16 @@ nav button:hover:not([aria-current]){background:var(--soft);color:var(--ink)}
 .role-grid{grid-template-columns:repeat(7,minmax(0,1fr))}
 @media(max-width:1100px){.role-grid{grid-template-columns:repeat(4,1fr)}}
 @media(max-width:720px){.role-grid{grid-template-columns:1fr 1fr}}
+/* 가게 풍경 보기: a switch in the shelf heading and the picture it unfolds above the product cards */
+.stage-switch{display:inline-flex;align-items:center;gap:8px;margin-left:auto;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:6px 14px 6px 8px;border-radius:999px;font-weight:700;font-size:.85rem;cursor:pointer;min-height:36px;white-space:nowrap}
+.stage-switch i{width:34px;height:20px;border-radius:999px;background:var(--line);position:relative;flex:none;transition:background .2s}
+.stage-switch i::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--paper);transition:transform .2s}
+.stage-switch[aria-pressed="true"] i{background:var(--accent)}
+.stage-switch[aria-pressed="true"] i::after{transform:translateX(14px)}
+.shelf-panel .section-heading{flex-wrap:wrap}
+.stage-box{border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#dde4b9;aspect-ratio:16/10;margin:4px 0 16px;touch-action:pan-y}
+.stage-box[hidden]{display:none}
+.stage-box canvas{display:block;width:100%;height:100%;cursor:pointer}
+.stage-box .empty{display:grid;place-items:center;height:100%;margin:0;padding:24px;text-align:center}
+@media(max-width:640px){.stage-box{aspect-ratio:1/1}}
+@media(prefers-reduced-motion:reduce){.stage-switch i,.stage-switch i::after{transition:none}}

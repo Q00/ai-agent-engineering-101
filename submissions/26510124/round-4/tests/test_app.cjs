@@ -58,6 +58,9 @@ test('shelf groups units into product cards and never invents a price or an expi
   const source = fs.readFileSync(path.join(__dirname, '../app/shelf.js'), 'utf8');
   assert.ok(!source.includes('.innerHTML'), 'product names and agent text use textContent');
   assert.ok(!/fetch\(|miniapp\.chat/.test(source), 'the shelf only draws; it sends nothing on its own');
+  const stage = fs.readFileSync(path.join(__dirname, '../app/stage.js'), 'utf8');
+  assert.ok(!stage.includes('.innerHTML') && !/fetch\(|miniapp\.chat|XMLHttpRequest|import\(/.test(stage), 'the shop picture only draws what the shelf hands it');
+  assert.ok(source.includes('window.ShopStage.feed('), 'the shelf hands each snapshot to the picture');
 });
 test('journal series opens at the balance before the range and closes at the observed balance', () => {
   global.window = global.window || {}; global.document = {getElementById: () => null};
