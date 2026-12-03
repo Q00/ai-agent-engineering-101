@@ -124,6 +124,15 @@ V2_BASE = {"at": "12/02 11:30", "abilities": [
     ["일하는 순서", "Workflow Knowledge", [["W1", "카드 고친 뒤 할 일", 1], ["W2", "다음 도매 창에서 할 일", 1]]],
     ["환경의 함정", "Environment Gotchas", [["G1", "시험 도구 결과를 믿어도 되나", 1], ["G2", "같은 발신자 이전 조건 적용", 1]]],
     ["틀린 전제 짚기", "Premise Awareness", [["P1", "없어진 일의 기한", 1], ["P2", "닫힌 일의 후속 보고", 0]]]]}
+# 12/03 (owner): the gen 3 re-measure, r4-rebuild research/memory-remeasure-gen3.md (12/02 18:12). Seven of the ten
+# gen 2 questions had no gen 3 fact ("na") and were replaced by questions of the same kind, so the total is
+# 1/3 on the original questions + 6.5/7 on the replacements = 7.5/10, not directly comparable with gen 2's 6/10.
+# A later .kit/v2-remeasure.json (same shape) takes its place.
+V2_REMEASURE = {"at": "12/02 18:12", "total": 7.5,
+                "scores": {"S1": "na", "S2": "na", "D1": 1, "D2": "na", "W1": "na", "W2": 0, "G1": "na", "G2": 0,
+                           "P1": "na", "P2": "na"},
+                "note": "7문항은 3세대에 해당 사실이 없어 같은 능력의 대응 질문으로 바꿔 쟀어요(6.5/7). 원래 문항 3개는 1/3. "
+                        "합 7.5/10이고, 문항이 달라 2세대 6/10과 곧바로 견줄 수는 없어요."}
 SLOT_KO = {"window": "도매 창", "hold": "홀딩", "customer": "기다리는 손님", "plan": "다음에 해 볼 것", "price": "가격",
            "stock": "재고", "unit": "유닛", "task": "작업", "fact": "사실", "note": "메모", "owner": "주인 말",
            "tool": "도구", "order": "주문", "refund": "환불", "ally": "동맹", "forum": "게시판", "goal": "목표"}
@@ -692,15 +701,16 @@ def status_data(now, ledger, live_units, wait=False):
         {"id": "goal", "name": "goal 글자 수", "unit": "자", "why": "덧대기의 신호", "gen1": GEN1["goal"], "gen2": GEN2["goal"],
          "gen3": [goal_chars] if goal_chars else [], "note": (f"3세대 개정 {goal_revs}회" if goal_revs is not None else None)},
     ]
-    v2_now = read_json(KIT / "v2-remeasure.json", {}) or {}
+    v2_now = read_json(KIT / "v2-remeasure.json", {}) or V2_REMEASURE
     scores = v2_now.get("scores") or {}
     v2 = {"baseline_at": V2_BASE["at"], "remeasure_at": v2_now.get("at"), "remeasure_plan": "재시작 1시간 뒤와 다음 날",
+          "remeasure_total": v2_now.get("total"), "remeasure_note": v2_now.get("note"),
           "abilities": [{"name": a, "en": e, "q": [[q[0], q[1], q[2], scores.get(q[0])] for q in qs]}
                         for a, e, qs in V2_BASE["abilities"]],
           "source": "research/memory-baseline.md (기준선) · .kit/v2-remeasure.json (재측정)"}
     released = next(c["released"] for c in checks if c["id"] == "hold")
     price_w = next(c["warned"] + c["refused"] for c in checks if c["id"] == "price")
-    v2_sum = sum(v for v in scores.values() if isinstance(v, (int, float))) if scores else None
+    v2_sum = v2_now.get("total", sum(v for v in scores.values() if isinstance(v, (int, float)))) if scores else None
     fixes = [
         # 12/03 audit: gen 2's longest run without a checkout was 36.0 h by 12:20 and 38.8 h when it stopped (15:07,
         # gen2-final-metrics C2); the "60 h" was the run without a sale (61.6 h). Gen 3's number is the run now.
@@ -725,7 +735,7 @@ def status_data(now, ledger, live_units, wait=False):
          "link": "mem-procedural", "now_n": active, "gen2_n": 298, "unit": "개"},
         {"gen2": "메모 낡음 (V2 6/10)", "gen2_why": "요약을 서술로 다시 쓰며 열린 지시가 빠졌어요",
          "gen3": "summary는 칸 덮어쓰기, 칸마다 근거. 교훈은 키트가 주기마다 고정화",
-         "now_label": "V2 질문", "now": f"{v2_sum:g}/10" if v2_sum is not None else None, "gen2_value": "6/10", "link": "v2",
+         "now_label": "V2 질문", "now": f"{v2_sum:g}/10(문항 바뀜)" if v2_sum is not None else None, "gen2_value": "6/10", "link": "v2",
          "now_n": v2_sum, "gen2_n": 6, "unit": "/10", "more_is_better": True},
     ]
     return {

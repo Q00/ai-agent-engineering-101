@@ -241,8 +241,8 @@
 
     // V2: 능력마다 tbody
     const v = d.v2;
-    const mark = (x) => (x == null ? ["·", "아직 안 잼"] : x === 1 ? ["●", "기억함"] : x === 0.5 ? ["◐", "일부"] : ["○", "놓침"]);
-    const sum = (k) => v.abilities.reduce((a, ab) => a + ab.q.reduce((b, q) => b + (q[k] ?? 0), 0), 0);
+    const mark = (x) => (x == null ? ["·", "아직 안 잼"] : x === "na" ? ["–", "해당 없음"] : x === 1 ? ["●", "기억함"] : x === 0.5 ? ["◐", "일부"] : ["○", "놓침"]);
+    const sum = (k) => v.abilities.reduce((a, ab) => a + ab.q.reduce((b, q) => b + (typeof q[k] === "number" ? q[k] : 0), 0), 0);
     const any = v.abilities.some((ab) => ab.q.some((q) => q[3] != null));
     const bodies = v.abilities.map((ab) => `<tbody>
         <tr class="ab-row"><th scope="rowgroup" colspan="3"><span class="ab">${esc(ab.name)}</span> <span class="en" lang="en">${esc(ab.en)}</span></th></tr>
@@ -255,7 +255,8 @@
     $("v2table").innerHTML = `<caption>기준선 ${esc(v.baseline_at)}. 재측정 ${v.remeasure_at ? esc(v.remeasure_at) : "예정: " + esc(v.remeasure_plan)}</caption>
       <thead><tr><th scope="col">질문</th><th scope="col" class="m">기준선</th><th scope="col" class="m">재측정</th></tr></thead>
       ${bodies}
-      <tfoot><tr><th scope="row">기억한 질문</th><td class="m num">${fmt(sum(2))}</td><td class="m num">${any ? fmt(sum(3)) : "—"}</td></tr></tfoot>`;
+      <tfoot><tr><th scope="row">기억한 질문</th><td class="m num">${fmt(sum(2))}</td><td class="m num">${v.remeasure_total != null ? fmt(v.remeasure_total) : any ? fmt(sum(3)) : "—"}</td></tr></tfoot>`;
+    if (v.remeasure_note) $("v2table").insertAdjacentHTML("afterend", `<p class="was">${esc(v.remeasure_note)}</p>`);   // 12/03: questions changed
 
     const h = location.hash.slice(1); if (!window.g3Drawn && /^fold-/.test(h) && $(h)) { $(h).open = true; $(h).scrollIntoView(); }
     window.g3Drawn = true;
