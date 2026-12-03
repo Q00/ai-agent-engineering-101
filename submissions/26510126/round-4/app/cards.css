@@ -155,3 +155,29 @@
 .vwin button:hover,.vmore:hover{background:var(--hover)}
 .vwin button[aria-pressed=true]:hover{background:var(--pa-violet)}
 .vwin button:active,.vmore:active{transform:translateY(1px)}
+/* 가게 간판 (12/03, owner): the shop's state on top of every 가게 view. The mascot talks; three small tiles below.
+   Two short rows on a phone so the lists below stay on the first screen */
+.vbare{padding:12px 14px}
+.vsign{display:grid;gap:10px}
+.vs-say{display:flex;align-items:center;gap:10px}
+.vs-say .mascot{flex:none;width:52px;height:52px}
+.vs-bubble{position:relative;margin:0;padding:8px 12px;border:1.4px solid var(--line-strong);border-radius:14px 14px 14px 4px;
+  background:var(--surface);font-size:14.5px;line-height:1.5;color:var(--text)}
+.vs-bubble b{font-weight:700}
+.vs-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
+.vs-tiles>div{min-width:0;padding:8px 10px;border:1.2px dashed var(--line);border-radius:10px}
+.vs-tiles dt{font:400 14px/1.2 var(--hand);color:var(--text-mute)}
+.vs-tiles dd{margin:2px 0 0}
+.vs-v{margin:0;font-size:17px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vs-v small{font-size:11px;font-weight:400;color:var(--text-mute)}
+.vs-s{margin:2px 0 0;font-size:11.5px;color:var(--text-mute)}
+.vs-gauge{display:block;height:6px;margin-top:5px;border-radius:3px;background:var(--line)}
+.vs-gauge i{display:block;height:100%;border-radius:inherit;background:var(--chart)}
+.vs-gauge.mid i{background:var(--in-amber,#8a5a00)}
+.vs-gauge.over i{background:var(--danger)}
+.vs-spark{display:block;width:100%;max-width:140px;height:30px;margin-top:3px}
+.vs-spark path{fill:none;stroke:var(--chart);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.vs-spark .cap{stroke:var(--text-mute);stroke-width:1;stroke-dasharray:3 3}
+.vs-spark circle{fill:var(--chart)}
+[data-zone="shop.sign"]{margin-bottom:12px}
+@media (min-width:760px){.vsign{grid-template-columns:minmax(0,1.1fr) minmax(0,1.4fr);align-items:center}.vs-say .mascot{width:64px;height:64px}}

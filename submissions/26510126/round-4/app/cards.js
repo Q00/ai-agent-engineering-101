@@ -28,6 +28,8 @@
     sec.className = 'vcard panel';
     sec.id = 'card-' + id;
     sec.dataset.card = id;
+    // 12/03: a bare card (the shop sign) has no heading row and no table; its title becomes the section's label
+    if (spec.bare) { sec.classList.add('vbare'); sec.setAttribute('aria-label', spec.title); sec.innerHTML = '<div class="vbody"></div>'; return sec; }
     sec.setAttribute('aria-labelledby', `card-${id}-h`);
     sec.innerHTML = `<div class="vhead"><h${h} id="card-${id}-h">${esc(spec.title)}</h${h}><p class="vq">${esc(spec.question)}</p></div>
       <div class="vbody"></div>
@@ -49,7 +51,7 @@
       if (preview && z !== zones[0]) ids = [];
       want.set(z, ids.filter(id => !String(id).startsWith('-') && REG[id]));
     }
-    const srcs = new Set([...want.values()].flat().map(id => REG[id].src));
+    const srcs = new Set([...want.values()].flat().flatMap(id => [REG[id].src, ...(REG[id].also || [])]));
     const data = {};
     await Promise.all([...srcs].map(async s => {
       try { data[s] = await (await fetch(SRC[s], { cache: 'no-store' })).json(); } catch { data[s] = null; }
@@ -67,10 +69,11 @@
         if (z.children[i] !== sec) z.insertBefore(sec, z.children[i] || null);
         const src = data[spec.src];
         const d = src == null ? null : spec.key ? src[spec.key] : src;
-        const sig = JSON.stringify(d) + (sec.dataset.state || '');
+        const also = Object.fromEntries((spec.also || []).map(s => [s, data[s]]));
+        const sig = JSON.stringify(d) + (spec.also ? JSON.stringify(also) + JSON.stringify(src) : '') + (sec.dataset.state || '');
         if (last[id] === sig) return;
         last[id] = sig;
-        draw(sec, spec, d, src);
+        draw(sec, spec, d, src, also);
       });
       z.hidden = !ids.length;
     }
@@ -78,14 +81,15 @@
     if (document.querySelector('header[data-page=guests]') && window.appHeader) window.appHeader.set(data.viz ? 'on' : 'off', data.viz && data.viz.at);
   }
 
-  function draw(sec, spec, d, src) {
+  function draw(sec, spec, d, src, also = {}) {
     const body = sec.querySelector('.vbody'), table = sec.querySelector('.vtable'), tin = sec.querySelector('.vtable-in');
     if (!d || d.error) {
       body.innerHTML = thin('자료를 읽지 못했어요', d && d.error ? '이 카드의 자료가 이번 회차에 만들어지지 않았어요. 30초 뒤에 다시 읽어요.' : '자료 파일이 아직 없어요. 30초 뒤에 다시 읽어요.', 'worry');
-      table.hidden = true;
+      if (table) table.hidden = true;
       return;
     }
-    const out = spec.render(body, d, { sec, src, rerender: () => { last[spec.id] = null; delete last[sec.dataset.card]; draw(sec, spec, d, src); } }) || {};
+    const out = spec.render(body, d, { sec, src, also, rerender: () => { last[spec.id] = null; delete last[sec.dataset.card]; draw(sec, spec, d, src, also); } }) || {};
+    if (!table) return;
     table.hidden = !out.table;
     if (out.table) tin.innerHTML = out.table;
   }
@@ -317,6 +321,56 @@
   // =================================================================================================================
   // wallet: 지갑 흐름 — gen 2 had this on 현황; gen 3 kept only the number
   // =================================================================================================================
+  // =================================================================================================================
+  // sign: 가게 간판 (12/03, owner) — the top of every 가게 view. Is the agent at work: can the shop sell, when did it last
+  // sell, how long since a checkout, when did the agent last run, and the wallet as a small line. No rank (owner: the
+  // agent working well matters, not the scoreboard). 설계 › 지금 points here.
+  // =================================================================================================================
+  const STOP_H = 12;   // app_gen3.py SELF_STOP_H: hours without a checkout read as the shop stopping itself
+  Cards.register('sign', {
+    src: 'status', key: 'pulse', also: ['viz'], bare: true, title: '가게 간판',
+    render(el, p, ctx) {
+      if (!p) { el.innerHTML = thin('가게 상태를 아직 못 읽었어요', '30초 뒤에 다시 읽어요.', 'worry'); return {}; }
+      const ls = p.last_settle, quiet = p.no_checkout_hours;
+      const mood = !p.can_sell ? (p.self_stop ? 'worry' : 'empty') : quiet != null && quiet >= STOP_H / 2 ? 'wait' : 'happy';
+      const ago = h => h == null ? '' : h < 1 ? '방금' : `${Math.round(h)}시간 전에`;
+      const item = ls && ls.item ? ls.item.replace(/^\[[^\]]*\]\s*/, '').split(/\s+/).slice(0, 3).join(' ') : '';
+      const say = !p.can_sell ? esc(p.can_sell_why)
+        : ls ? `가게 열려 있어요. ${ago(ls.hours_ago)} <b>${esc(item || '물건')}</b>${ls.credits == null ? '이 팔렸어요' : `이 <span class="num">${fmt(ls.credits)}</span> credits에 팔렸어요`}.`
+        : '가게 열려 있어요. 아직 정산은 없어요.';
+      const run = ((ctx.src && ctx.src.cycles) || [])[0];
+      // 결제서 공백: a gauge up to the self-stop line
+      const q = quiet == null ? null : Math.min(1, quiet / STOP_H);
+      const gauge = q == null ? '<p class="vs-v">기록 없음</p>'
+        : `<p class="vs-v"><span class="num">${fmt(Math.round(quiet * 10) / 10)}</span>시간</p>
+           <span class="vs-gauge${q >= 1 ? ' over' : q >= .5 ? ' mid' : ''}" role="img" aria-label="결제서 없이 ${fmt(quiet)}시간, ${STOP_H}시간이면 스스로 멈춤으로 봐요"><i style="width:${Math.max(3, q * 100)}%"></i></span>
+           <p class="vs-s">${STOP_H}시간이면 멈춤</p>`;
+      // 지갑: the last 4 days as a small line, the start capital dashed
+      const w = (ctx.also.viz && ctx.also.viz.wallet) || {}, pts = w.pts || [], wal = p.wallet;
+      let spark = '';
+      if (pts.length > 1) {
+        const W = 120, H = 34, t0 = pts[0][0], t1 = pts[pts.length - 1][0], cap = w.capital ?? (wal && wal.start);
+        const vals = pts.map(x => x[1]).concat(cap != null ? [cap] : []);
+        const lo = Math.min(...vals), hi = Math.max(...vals) || 1;
+        const X = t => 2 + (t - t0) / (t1 - t0 || 1) * (W - 6), Y = v => 3 + (hi - v) / (hi - lo || 1) * (H - 6);
+        spark = `<svg class="vs-spark" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">
+          ${cap != null ? `<line x1="2" x2="${W - 2}" y1="${Y(cap)}" y2="${Y(cap)}" class="cap"/>` : ''}
+          <path d="${pts.map((x, i) => `${i ? 'L' : 'M'}${X(x[0]).toFixed(1)},${Y(x[1]).toFixed(1)}`).join('')}"/>
+          <circle cx="${X(t1)}" cy="${Y(pts[pts.length - 1][1])}" r="2.6"/></svg>`;
+      }
+      const delta = wal ? wal.tokrw - wal.start : null;
+      el.innerHTML = `<div class="vsign">
+          <div class="vs-say">${mascot(mood)}<p class="vs-bubble" role="status">${say}</p></div>
+          <dl class="vs-tiles">
+            <div><dt>결제서 없이</dt><dd>${gauge}</dd></div>
+            <div><dt>에이전트</dt><dd><p class="vs-v">${run && run.last ? esc(run.last) : '—'}</p><p class="vs-s">마지막 실행</p></dd></div>
+            <div><dt>지갑</dt><dd><p class="vs-v">${wal ? `<span class="num">${fmt(Math.round(wal.tokrw))}</span> <small>tOKRW</small>` : '—'}</p>
+              ${spark}${delta != null ? `<p class="vs-s">시작보다 <span class="num">${delta < 0 ? '−' : '+'}${fmt(Math.abs(Math.round(delta)))}</span></p>` : ''}</dd></div>
+          </dl></div>`;
+      return {};
+    },
+  });
+
   Cards.register('wallet', {
     src: 'viz', key: 'wallet', title: '지갑 흐름', question: '지갑이 어떻게 움직여 왔나 (최근 4일)',
     render(el, d, ctx) {

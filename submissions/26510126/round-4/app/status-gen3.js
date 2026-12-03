@@ -47,23 +47,14 @@
     $("asof").innerHTML = `<span class="num">${at.getMonth() + 1}/${at.getDate()} ${hhmm(at)}</span> 기준`;
 
     // 지금
-    const p = d.pulse, ls = p.last_settle;
+    const p = d.pulse;
     const hr = (v) => (v == null ? '<span class="num">—</span>' : `${num(v)}시간`);
-    let settleRow = '<span class="big">아직 없어요</span>';
-    if (ls) {
-      const t = new Date(ls.at);
-      settleRow = `<span class="big num">${t.getMonth() + 1}/${t.getDate()} ${hhmm(t)}</span>
-        <div class="sub">${num(ls.hours_ago)}시간 전, ${ls.credits == null ? "봉인 판매(금액 비공개)" : `${num(ls.credits)} credits, ${esc(ls.item)}`}</div>`;
-    }
-    const wal = p.wallet, rk = p.rank;
-    $("pulse").innerHTML = `
-      <div class="row"><dt>판매</dt><dd><span class="big">${p.can_sell ? "팔 수 있어요" : "지금은 팔지 못해요"}</span>
-        ${p.can_sell ? "" : ` <span class="tag stop">${p.self_stop ? "스스로 멈춤" : "판매 멈춤"}</span>`}<div class="sub">${esc(p.can_sell_why)}</div></dd></div>
-      <div class="row"><dt>마지막 정산</dt><dd>${settleRow}</dd></div>
-      ${wal || rk ? `<div class="row"><dt>지갑과 순위</dt><dd>${wal ? `<span class="big"><span class="num">${wal.tokrw.toLocaleString("ko-KR")}</span> tOKRW</span>
-        <div class="sub">시작 ${fmt(wal.start)}에서 <span class="num">${(wal.tokrw - wal.start < 0 ? "−" : "+") + Math.abs(Math.round((wal.tokrw - wal.start) * 10) / 10).toLocaleString("ko-KR")}</span>${rk ? `. 순위 ${num(rk.rank)}${rk.of ? " / " + fmt(rk.of) : ""}` : ""}</div>` : `<span class="big">순위 ${num(rk.rank)}</span>`}</dd></div>` : ""}
-      <div class="row"><dt>스스로 멈춤</dt><dd><span class="big">${p.no_checkout_hours == null ? "결제서 기록 없음" : `${hr(p.no_checkout_hours)}째 결제서 없음`}</span>
-        <div class="sub">결제서에 묶인 유닛: ${p.longest_hold_hours == null ? "없음" : `가장 오래 ${hr(p.longest_hold_hours)}`}. 주인에게만 알리고 에이전트에게는 넛지하지 않아요</div></dd></div>`;
+    // 12/03 (owner): the full 지금 moved to the 가게 tab's sign (cards.js 'sign'); here one line stays, with the rank
+    const rk = p.rank, quiet = p.no_checkout_hours;
+    $("pulse").innerHTML = `<span class="mascot" data-mood="${!p.can_sell ? (p.self_stop ? "worry" : "empty") : quiet != null && quiet >= 6 ? "wait" : "happy"}" aria-hidden="true"></span>
+      <span><b>${p.can_sell ? "팔 수 있어요" : "지금은 팔지 못해요"}</b>${p.can_sell ? "" : ` <span class="tag stop">${p.self_stop ? "스스로 멈춤" : "판매 멈춤"}</span>`}
+      · 결제서 없이 ${quiet == null ? "기록 없음" : hr(quiet)}${p.longest_hold_hours != null ? ` · 묶인 유닛 최장 ${hr(p.longest_hold_hours)}` : ""}${rk ? ` · 순위 ${num(rk.rank)}${rk.of ? " / " + fmt(rk.of) : ""}` : ""}
+      <a class="to-sign" href="/stock.html">가게 간판에서 자세히</a></span>`;
     if (d.metrics_error) $("pulse").insertAdjacentHTML("afterend", `<p class="was">숫자 계산이 이번에 실패해 마지막으로 성공한 값을 보여요: ${esc(d.metrics_error)}</p>`);
 
     // 지키는 것
