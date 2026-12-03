@@ -471,5 +471,29 @@ class April3EveningTests(unittest.TestCase):
         self.assertIsNone(self.jwt(out))
 
 
+
+class April3LateTests(unittest.TestCase):
+    """12/3 15:36-16:36: "봉지 인스턴트커피 … 병커피나 차 말고" got the bottled coffee; "된장 한 통만 따로" got the
+    3-pack's checkout again."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+    EXTRA = [("G00c60e91", "UCC 하와이 코나 커피 337ml 12개입", "A", 9900, 4000),
+             ("G65142db1", "(냉장) 다담 된장/청국장/우렁강된장 양념 3개 골라담기(3종 택1)", "B", 21500, 9000)]
+
+    def setUp(self):
+        with patch.object(replay, "SHELF", replay.SHELF + self.EXTRA):
+            replay.ReplayTests.setUp(self)
+
+    def test_a_kind_asked_for_is_not_another_kind(self):                # 조봉주 16:32
+        out, = self.talk("coffee", "집에서 타 먹을 봉지 인스턴트커피 찾습니다. 병커피나 차 말고 봉지커피로요. 있으면 결제서 부탁합니다.")
+        self.assertFalse(out["reply"].startswith("UCC"))            # not offered as the answer (it may be listed)
+        self.assertIsNone(self.jwt(out))
+
+    def test_one_from_a_multipack_is_not_sold_as_the_pack(self):        # 최희옥 16:08
+        out, = self.talk("doenjang", "된장 한 통만 따로 살 수 있는 상품은 없나요? 있으면 용량, 등급, 소비기한, 가격 알려 주세요.")
+        self.assertIsNone(self.jwt(out))
+        self.assertIn("묶음 상품", out["reply"])
+
+
 if __name__ == "__main__":
     unittest.main()

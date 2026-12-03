@@ -1099,7 +1099,7 @@ def _local_stock_a2a(request, sign):
     if sku and isinstance(units, list) and isinstance(match_text, str):
         # 12/3 09:20: "총각김치는 필요 없소" got a 총각김치 checkout from the name match that ignores refusals
         row = next((r for r in units if isinstance(r, dict) and r.get("sku") == sku), {})
-        if not offerable(row, match_text) or any(lexicon.names_product(row.get("name") or "", t)
+        if not offerable(row, match_text) or not kind_ok(row, match_text) or any(lexicon.names_product(row.get("name") or "", t)
                                                  for t in excluded_terms(match_text)):
             sku = None
     if sku is None and promised and not stocked_matches(match_text or "", units):
@@ -1207,6 +1207,11 @@ def _local_stock_a2a(request, sign):
     if grade == "conflict":
         return {"reply": "원하시는 등급 한 가지를 알려 주세요.", "state": "input_required"}
     hold = wants_no_checkout(text)
+    chosen_name = next((r.get("name") or "" for r in units or () if isinstance(r, dict) and r.get("sku") == sku), "")
+    if isinstance(text, str) and SINGLE_ASK.search(text) and MULTI_PACK.search(chosen_name):
+        # 12/3 16:08: "된장 한 통만 따로 살 수 있는 상품은 없나요?" got the 3-pack's checkout again
+        hold = True
+        note = f"지금 있는 건 묶음 상품({short_name(chosen_name)})뿐이라 하나만 따로는 팔 수 없습니다. " + note
     conditions = customer_conditions(text, request["now"])
     forum_thread = contact[0] if contact and contact[1].casefold() == sku.casefold() else None
     # a fresh request inside a follow-up never hands back the checkout this conversation already holds (12/3 06:25:
@@ -1721,10 +1726,39 @@ REFUSED = re.compile(r"([가-힣A-Za-z0-9]{2,12})(?:은|는)\s[^.?!]{0,30}?(?:�
                      r"|필요\s*없|괜찮(?:습니다|아요))")
 
 
+# "병커피나 차 말고": the first of two joined items is set aside too (12/3 16:32 got the bottled coffee)
+NOT_EITHER = re.compile(r"([가-힣A-Za-z0-9]{2,12}?)(?:이나|나|랑|이랑)\s+[가-힣A-Za-z0-9]{1,12}\s*(?:은|는|이|가)?\s*(?:말고|빼고|제외)")
+# a kind of the product the customer asked for: rows without it are not that product ("봉지 인스턴트커피" is not a
+# bottled coffee). Checked within a few characters before the product word.
+KIND_WORDS = ("봉지", "스틱", "믹스", "인스턴트", "드립백", "원두", "캡슐", "티백", "생수", "탄산")
+
+
+SINGLE_ASK = re.compile(r"한\s*(?:통|개|팩|봉|병|모|캔)만|하나만|낱개|따로\s*(?:살|사|파)|단품")
+MULTI_PACK = re.compile(r"\d+\s*(?:개입|개|팩|종|입|병|캔|봉)(?![가-힣])|[x×]\s*\d+")
+
+
+def kind_ok(row, text):
+    """False when the customer asked for a kind of a product this row is not ("봉지 커피" vs a bottled coffee)."""
+    name = (row or {}).get("name") or ""
+    for term in lexicon.terms_in(text or ""):
+        kinds = kinds_for(text, term)
+        if kinds and lexicon.names_product(name, term) and not any(kind in name for kind in kinds):
+            return False
+    return True
+
+
+def kinds_for(text, alias):
+    flat = lexicon.flat(text)
+    starts = [flat.find(word) for word in lexicon.GROUPS.get(alias, (alias,)) if flat.find(word) >= 0]
+    return [kind for kind in KIND_WORDS if any(0 <= start - (flat.find(kind) + len(kind)) <= 6
+                                                for start in starts if flat.find(kind) >= 0)]
+
+
 def refused_words(text):
     """The words a customer refused by name, kept as written ("연두부", "흰쌀"): rows carrying them are not offered,
     without ruling out the wider product the same message still asks for ("냉장 두부")."""
-    words = {m.group(1) for m in REFUSED.finditer(text or "")} | {m.group(1) for m in NOT_THIS.finditer(text or "")}
+    words = ({m.group(1) for m in REFUSED.finditer(text or "")} | {m.group(1) for m in NOT_THIS.finditer(text or "")}
+             | {m.group(1) for m in NOT_EITHER.finditer(text or "")})
     return {re.sub(r"(?:으로|로|와|과|이나|나)$", "", w) for w in words}    # "연두부로는" -> 연두부
 
 
@@ -1758,7 +1792,7 @@ WITH_FOOD = re.compile(r"([가-힣A-Za-z]{1,10}?)(?:이랑|랑|하고|와|과)\s
 def excluded_terms(text):
     """Product words the customer set aside ("24개 대용량 말고", "계란 말고 두부"): only those, not the whole message."""
     out = set()
-    for match in NOT_THIS.finditer(text or ""):
+    for match in [*NOT_THIS.finditer(text or ""), *NOT_EITHER.finditer(text or "")]:
         out.update(lexicon.terms_in(match.group(1)))
     # 12/3 05:26: "두유 24개는 혼자 먹기 많으니 오늘은 사지 않겠소" arrived as a new task and got a 두유 checkout
     from . import followup
@@ -1794,7 +1828,9 @@ def stocked_matches(text, units):
         if alias in excluded:
             continue
         forms = forms_for(text, alias)
+        kinds = kinds_for(text, alias)
         rows = [row for row in units if isinstance(row, dict) and isinstance(row.get("sku"), str)
+                and (not kinds or any(kind in row.get("name", "") for kind in kinds))
                 and isinstance(row.get("name"), str) and lexicon.names_product(row["name"], alias)
                 and offerable(row, text)
                 and all(brand in row["name"] for brand in brands) and all(word in row["name"] for word in forms)]
