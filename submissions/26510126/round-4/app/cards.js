@@ -374,12 +374,12 @@
         <ul class="vpair">${rows.map(f => {
           const max = Math.max(f.gen2_n, f.now_n || 0) || 1;
           const now = f.now_n == null ? null : f.now_n;
-          return `<li><span class="vp-k">${esc(f.now_label)}</span>
+          return `<li><span class="vp-k">${esc(f.now_label)}${f.from ? ` <small>(${esc(f.from)})</small>` : ''}</span>
             <span class="vp-track" aria-hidden="true"><span class="vp-g2" style="width:${f.gen2_n / max * 100}%"></span>${now == null ? '' : `<span class="vp-g3${now / max < .02 ? ' tick' : ''}" style="width:${now / max < .02 ? 0 : now / max * 100}%"></span>`}</span>
-            <span class="vp-v"><span class="sr-only">2세대 </span><span class="num was">${fmt(f.gen2_n)}${f.unit === '/10' ? '/10' : ''}</span> → <span class="sr-only">3세대 </span><span class="num">${now == null ? '아직 안 잼' : fmt(now)}</span>${now == null ? '' : `<small>${esc(f.unit || '')}</small>`}</span></li>`;
+            <span class="vp-v"><span class="sr-only">${esc(f.from || '2세대')} </span><span class="num was">${fmt(f.gen2_n)}${f.unit === '/10' ? '/10' : ''}</span> → <span class="sr-only">3세대 </span><span class="num">${now == null ? '아직 안 잼' : fmt(now)}</span>${now == null ? '' : `<small>${esc(f.unit || '')}</small>`}</span></li>`;
         }).join('')}</ul>
         <p class="vnote">줄마다 단위가 달라서 길이는 같은 줄 안에서만 견줘요. 합격선이 아니라, 2세대에서 무엇이 얼마나 컸는지 옆에 두고 읽는 자리예요.</p>`;
-      return { table: tableHTML('2세대와 3세대 숫자', ['장치', '2세대', '3세대 지금'], rows.map(f => [f.now_label, `${fmt(f.gen2_n)}${f.unit || ''}`, f.now_n == null ? '아직 안 잼' : `${fmt(f.now_n)}${f.unit || ''}`])), source: 'status.json(무엇이 바뀌었나)' };
+      return { table: tableHTML('2세대와 3세대 숫자', ['장치', '2세대', '3세대 지금'], rows.map(f => [f.now_label + (f.from ? ` (${f.from})` : ''), `${fmt(f.gen2_n)}${f.unit || ''}`, f.now_n == null ? '아직 안 잼' : `${fmt(f.now_n)}${f.unit || ''}`])), source: 'status.json(무엇이 바뀌었나)' };
     },
   });
 

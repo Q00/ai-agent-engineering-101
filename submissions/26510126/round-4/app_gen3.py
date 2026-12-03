@@ -686,7 +686,8 @@ def status_data(now, ledger, live_units, wait=False):
          "gen3": "결제서마다 풀리는 시각이 붙어요. 1시간이 지나면 키트가 유닛을 풀어요",
          "now_label": "자동 해제", "now": f"{released}회", "gen2_value": "2회", "link": "check-hold",
          "now_n": released, "gen2_n": 2, "unit": "회"},
-        {"gen2": "단위 혼동 87건", "gen2_why": "크레딧·tOKRW·원이 섞였어요",
+        # 12/03 (owner): the 87 is gen 1's count (gen1-final: 단위와 데이터 의미 87), so this row is labelled 1세대
+        {"gen2": "단위 혼동 87건", "gen2_why": "크레딧·tOKRW·원이 섞였어요", "from": "1세대",
          "gen3": "키트가 돌려주는 돈은 모두 credits 하나로. 가격 검사가 1,000배 차이를 막아요",
          "now_label": "가격 경고·거부", "now": f"{price_w}회", "gen2_value": "87회", "link": "check-price",
          "now_n": price_w, "gen2_n": 87, "unit": "회"},

@@ -140,9 +140,9 @@
     const fold = { "check-hold": "fold-checks", "check-price": "fold-checks", "mem-procedural": "fold-mem" };
     $("fixlist").innerHTML = d.fixes.map((f) => `<li class="fix">
         <p class="g3">${esc(f.gen3)}</p>
-        <p class="g2"><span class="lab">2세대</span> ${esc(f.gen2)}. ${esc(f.gen2_why)}</p>
+        <p class="g2"><span class="lab">${esc(f.from || "2세대")}</span> ${esc(f.gen2)}. ${esc(f.gen2_why)}</p>
         <div class="now"><span>${esc(f.now_label)}: ${f.now == null ? '<span class="num">—</span>' : `<span class="num big">${esc(f.now)}</span>`}
-          <span class="was">(2세대 ${esc(f.gen2_value)})</span></span>
+          <span class="was">(${esc(f.from || "2세대")} ${esc(f.gen2_value)})</span></span>
           <a href="#${esc(target[f.link] || f.link)}" data-open="${esc(fold[f.link] || "")}">${esc(linkName[f.link])} 보기</a></div>
       </li>`).join("");
     $("fixlist").addEventListener("click", (e) => {
