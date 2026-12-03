@@ -1147,13 +1147,8 @@ def _local_stock_a2a(request, sign):
                         "state": "input_required"}
             if named and not structured and not any(word in text for word in SUPPORT_WORDS):
                 # the promise is recorded, not only said: restock buys it and the customer hears first (12/2)
-                for word in named[:3]:
-                    target = _catalog_sku_for(word)
-                    if target:
-                        live.remember_preorder(target, request["now"])
-                        remember_promise(customer, target, request["now"])
-                return {"reply": f"말씀하신 {'·'.join(named[:3])}{topic(named[:3][-1])} 지금 재고가 없습니다. 다음 도매 창에서 들여놓고, "
-                                 "다시 찾아 주시면 먼저 안내드리겠습니다. " + also_missing(text, units, named)
+                return {"reply": f"말씀하신 {'·'.join(named[:3])}{topic(named[:3][-1])} 지금 재고가 없습니다. "
+                                 + promise_line(named[:3], customer, request["now"]) + also_missing(text, units, named)
                                  + stock_summary(packet, units, request["now"], text), "state": "input_required"}
     mismatch = offered_mismatch(match_text, units, sku)
     if mismatch:
@@ -1163,12 +1158,7 @@ def _local_stock_a2a(request, sign):
                               "sku": sku, "asked": mismatch, "policy_version": live.policy_version()})
         promise = ""
         if promise_allowed() and not any(word in match_text for word in SUPPORT_WORDS):
-            promise = " 다음 도매 창에서 들여놓고, 다시 찾아 주시면 먼저 안내드리겠습니다."
-            for word in mismatch[:3]:
-                target = _catalog_sku_for(word)
-                if target:
-                    live.remember_preorder(target, request["now"])
-                    remember_promise(customer, target, request["now"])
+            promise = " " + promise_line(mismatch[:3], customer, request["now"]).strip()
         return {"reply": f"말씀하신 {'·'.join(mismatch[:3])}{topic(mismatch[:3][-1])} 지금 재고가 없습니다.{promise} "
                          + stock_summary(packet, units, request["now"], text), "state": "input_required"}
     if sku is None:
@@ -1238,8 +1228,9 @@ def _local_stock_a2a(request, sign):
     cap, rival = _optional(personal_cap, (None, None), customer, sku, request["shop"])
     proposal = {}
     if cap is not None and (budget is None or cap < budget):
-        # a known household: price it just under the shop it would otherwise buy from, if that still pays
-        proposal = local_direct_offer(dict(offer_args, budget=cap))
+        # a known household: price it just under the shop it would otherwise buy from (up to it, not only down to
+        # it: 12/3 we sold a median 728 credits under the price they pay there), if that still pays
+        proposal = local_direct_offer(dict(offer_args, budget=cap, usual=cap))
     if not proposal.get("data"):
         proposal, rival = local_direct_offer(offer_args), None
     if not proposal.get("data") and isinstance(units, list) and isinstance(match_text, str):
@@ -1374,6 +1365,27 @@ PERSONAL_UNDERCUT_BPS = 200            # under the shop this household would oth
 SENSITIVE_UNDERCUT_BPS = 400           # ... for a price-sensitive household
 
 
+def promise_line(words, customer, now):
+    """'X는 다음 도매 창에서 들여놓겠습니다' only for what the wholesale catalog carries (and the promise is recorded so
+    restock buys it); 'Y는 시장 도매에도 아직 없는 상품입니다' for the rest. 12/3: 세탁세제 (12 asks a day), 치약 and
+    칫솔 are in none of the 5,629 catalog SKUs and were promised anyway."""
+    stocked, absent = [], []
+    for word in words:
+        target = _catalog_sku_for(word)
+        if target:
+            stocked.append(word)
+            live.remember_preorder(target, now)
+            remember_promise(customer, target, now)
+        else:
+            absent.append(word)
+    out = ""
+    if stocked:
+        out += f"{'·'.join(stocked)}{topic(stocked[-1])} 다음 도매 창에서 들여놓고, 다시 찾아 주시면 먼저 안내드리겠습니다. "
+    if absent:
+        out += f"{'·'.join(absent)}{topic(absent[-1])} 시장 도매에도 아직 없는 상품이라 지금은 들여놓을 수 없습니다. "
+    return out
+
+
 def personal_cap(customer, sku, own_shop):
     """(price cap, rival price) for a known household: a little under what the shop it buys this kind of goods from
     charges for this SKU now (or, failing that, what it paid for this SKU), else (None, None). 12/2."""
@@ -1446,13 +1458,7 @@ def companion_note(packet, text, units, chosen, now, customer, said="", needs=()
     if missing:
         parts.append(f"{'·'.join(missing[:4])}{topic(missing[:4][-1])} 지금 없습니다.")
     if promised and promise_allowed():
-        parts.append(f"{'·'.join(promised[:3])}{topic(promised[:3][-1])} 다음 도매 입고 때 들여놓겠습니다. "
-                     "다시 찾아 주시면 먼저 안내드립니다.")
-        for word in promised[:3]:
-            sku = _catalog_sku_for(word)
-            if sku:
-                live.remember_preorder(sku, now)
-                remember_promise(customer, sku, now)
+        parts.append(promise_line(promised[:3], customer, now).strip())
     # one thing this household has been needing that we hold, if not already in the answer (customer profile)
     wanted = [sku for sku in stocked_matches(" ".join(str(n) for n in needs), units)
               if sku != chosen and sku not in said and sku not in held]

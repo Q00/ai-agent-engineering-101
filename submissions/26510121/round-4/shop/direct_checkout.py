@@ -360,7 +360,8 @@ BUNDLE_BPS = 500                # second item bought in the same conversation: 5
 BUNDLE_SLOW_BPS = 1_000          # ...10% when that unit has been on the shelf STALE_AFTER or longer
 
 
-def list_anchor_price(row, cost, market, now, *, competitive=None, loyal=False, goodwill=False, bundle=False):
+def list_anchor_price(row, cost, market, now, *, competitive=None, loyal=False, goodwill=False, bundle=False,
+                      usual=None):
     """Price a unit from its list price: 0.72 of list normally, 0.55 near food expiry, 3% less for a regular.
 
     A lower competitive market price wins when it still pays. The price is raised only as far as costs, fees and a
@@ -391,6 +392,10 @@ def list_anchor_price(row, cost, market, now, *, competitive=None, loyal=False, 
             target, rule = min(aim, regular * LIST_CAP_BPS // 10_000), "market"
     if type(competitive) is int and 0 < competitive < target:
         target = competitive
+    if type(usual) is int and usual > target and not clearance and age < STALE_AFTER:
+        # 12/3: a household's usual shop charges this (minus our 2-4% edge); we were selling 728 credits (median)
+        # under it, 76k a day. It buys at that price anyway; take it, never above list.
+        target = min(usual, regular - 1)
     if loyal or goodwill:
         # A customer who left unhappy last time gets 5% instead of the 3% regular discount, never both.
         target -= target * (GOODWILL_BPS if goodwill else LOYAL_BPS) // 10_000
@@ -404,7 +409,7 @@ def list_anchor_price(row, cost, market, now, *, competitive=None, loyal=False, 
     return price, "clearance" if clearance else rule
 
 
-def stock_price(row, campaign, retail, market=None, now=None, loyal=False, goodwill=False, bundle=False):
+def stock_price(row, campaign, retail, market=None, now=None, loyal=False, goodwill=False, bundle=False, usual=None):
     """Use a price only for the certified unit and grade to which it applies."""
     if (campaign and row["unit"] in campaign.get("unit_ids", ())
             and (not campaign.get("comparison") or row["grade"] == campaign["comparison"]["grade"])):
@@ -421,7 +426,7 @@ def stock_price(row, campaign, retail, market=None, now=None, loyal=False, goodw
         cost = max(row["cost"], terms["cost"]) if matched else row["cost"]
         competitive = terms["price"] if matched else None
         price, kind = list_anchor_price(row, cost, market, now, competitive=competitive, loyal=loyal,
-                                        goodwill=goodwill, bundle=bundle)
+                                        goodwill=goodwill, bundle=bundle, usual=usual)
         return price, kind or "list", cost
     if matched:
         price = terms["price"]
@@ -436,7 +441,7 @@ def pays(market, price, cost, promotion):
 
 
 def sellable_prices(store, market, *, inventory, observed_at, now, sku, grade=None, budget=None, loyal=False,
-                    goodwill=False, min_expires_at=None, grades=None, bundle=False):
+                    goodwill=False, min_expires_at=None, grades=None, bundle=False, usual=None):
     if not market.current(now) or not isinstance(sku, str) or not sku.isalnum() or grade not in {None, "A", "B", "C"}:
         return [], None
     rows = _inventory(inventory, observed_at, now, sku)
@@ -446,7 +451,7 @@ def sellable_prices(store, market, *, inventory, observed_at, now, sku, grade=No
     candidates = []
     for row in rows:
         price, promotion, cost = stock_price(row, campaign, retail, market=market, now=now, loyal=loyal,
-                                             goodwill=goodwill, bundle=bundle)
+                                             goodwill=goodwill, bundle=bundle, usual=usual)
         if price is None and promotion == "retail" and type(budget) is int:
             ceiling = retail.get(row["unit"], {}).get("at_market_ceiling")
             high = min(row["list_price"], budget)
@@ -465,7 +470,8 @@ def sellable_prices(store, market, *, inventory, observed_at, now, sku, grade=No
 
 
 def prepare_offer(store, market, *, inventory, observed_at, now, session, sku, grade=None, budget=None,
-                  forum_thread=None, loyal=False, goodwill=False, min_expires_at=None, grades=None, bundle=False):
+                  forum_thread=None, loyal=False, goodwill=False, min_expires_at=None, grades=None, bundle=False,
+                  usual=None):
     if not isinstance(session, str) or not 1 <= len(session) <= 240:
         return None
     store.expire_unsigned(now)
@@ -473,7 +479,7 @@ def prepare_offer(store, market, *, inventory, observed_at, now, session, sku, g
     candidates, campaign = sellable_prices(store, market, inventory=inventory, observed_at=observed_at, now=now,
                                            sku=sku, grade=grade, budget=budget, loyal=loyal, goodwill=goodwill,
                                            min_expires_at=min_expires_at, grades=tuple(grades) if grades else None,
-                                           bundle=bundle)
+                                           bundle=bundle, usual=usual)
     if not candidates:
         return None
     price, first, promotion, _ = min(candidates, key=lambda candidate: candidate[0])

@@ -167,7 +167,7 @@ class CompanionTests(unittest.TestCase):
                                      said="취나물 (G159be1f8)")
         self.assertIn("G1f5bc355 5,940 credits", note)
         self.assertIn("계란은 지금 없습니다", note)
-        self.assertIn("계란은 다음 도매 입고 때 들여놓겠습니다", note)
+        self.assertIn("계란은 다음 도매 창에서 들여놓고", note)
         self.assertNotIn("비빔밥", note)                                     # a dish, not a product to stock
         preorder.assert_called_once_with("Gab7c8b3d", 1000)
         promise.assert_called_once_with("김동규", "Gab7c8b3d", 1000)

@@ -32,12 +32,12 @@ class PromiseTests(unittest.TestCase):
     def test_no_promise_while_restock_cannot_keep_it(self):
         text, preorder, promise = self.note(1.6)
         self.assertIn("자반고등어는 지금 없습니다", text)
-        self.assertNotIn("들여놓겠습니다", text)
+        self.assertNotIn("들여놓", text)
         self.assertFalse(preorder or promise)
 
     def test_a_promise_while_restock_can_keep_it(self):
         text, preorder, promise = self.note(1.2)
-        self.assertIn("들여놓겠습니다", text)
+        self.assertIn("들여놓", text)
         self.assertTrue(preorder and promise)
 
     def test_restock_never_lets_a_promise_past_the_cash_guard(self):

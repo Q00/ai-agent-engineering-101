@@ -82,5 +82,31 @@ class BundleTests(unittest.TestCase):
             case.doCleanups()
 
 
+
+class UsualShopTests(unittest.TestCase):
+    """A household's usual shop price (minus our edge) is what we charge it, up to list, not the lower market price;
+    goods the wholesale catalog does not carry are never promised."""
+    def test_priced_up_to_the_usual_shop(self):
+        market = Market("4", 0, 0, 10 ** 10, 100, 210, 4_000_000, 0, 0)
+        row = {"sku": "G000a", "unit": "u", "grade": "B", "list_price": 10000, "cost": 4000, "expires_at": None,
+               "cert": {"cert": {"supplied_at": 0}}}
+        with patch.object(direct_checkout.live, "market_price", return_value=7000):
+            plain = list_anchor_price(row, 4000, market, 3600)[0]
+            usual = list_anchor_price(row, 4000, market, 3600, usual=8500)[0]
+            above_list = list_anchor_price(row, 4000, market, 3600, usual=12000)[0]
+            stale = list_anchor_price(row, 4000, market, 13 * 3600, usual=8500)[0]
+        self.assertLess(plain, 8500)
+        self.assertEqual(usual, 8500)
+        self.assertEqual(above_list, 9999)
+        self.assertLess(stale, 8500)                                # stock we must move is not raised
+
+    def test_goods_no_wholesaler_carries_are_not_promised(self):
+        from shop import negotiation_bridge as nb
+        with patch.object(nb, "_catalog_sku_for", side_effect=lambda w: "G1" if w == "계란" else None),                 patch.object(nb.live, "remember_preorder"), patch.object(nb, "remember_promise"):
+            line = nb.promise_line(["계란", "세제"], "손님", 100)
+        self.assertIn("계란은 다음 도매 창에서 들여놓고", line)
+        self.assertIn("세제는 시장 도매에도 아직 없는 상품", line)
+
+
 if __name__ == "__main__":
     unittest.main()
