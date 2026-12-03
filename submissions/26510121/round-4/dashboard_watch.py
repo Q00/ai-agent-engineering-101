@@ -23,6 +23,7 @@ from pathlib import Path
 import customer_memory
 import rank_model
 import market_store
+import objective_model
 
 ROOT = Path(__file__).resolve().parent
 RUNTIME = ROOT / ".runtime"
@@ -211,6 +212,31 @@ def cash_a_day_ago(now):
         return {}
     snap = read_json(best[1], {})
     return {s["name"]: s.get("profit") for s in snap.get("ranks") or []}
+
+
+OBJECTIVE_REFIT_GAP = 3600
+
+
+def objective_refit(state, now):
+    """Objective estimator v2 (objective_model.py), hourly: panel of the last 40 h, models fit on the earlier 70% and
+    judged on the later 30%. An adopted model's full weights go to policy.json["objective"], where experiments()
+    and tune_knobs() read them (and they survive a restart)."""
+    cached = state.get("objective_v2")
+    if cached and now - cached.get("at", 0) < OBJECTIVE_REFIT_GAP:
+        return cached
+    panel = objective_model.build_panel(store(), RUNTIME / "rank-snapshots.jsonl", now - 40 * 3600, now)
+    policy = read_json(POLICY_FILE, None) or {}
+    current = (policy.get("objective") or {}).get("weights") or {"cash": 0.73, "settles": 0.22}
+    result = objective_model.select(panel, current)
+    if not result:
+        return None
+    result["at"] = int(now)
+    state["objective_v2"] = result
+    if result["adopt"] and policy:
+        policy["objective"] = {"weights": result["weights"], "model": result["best"], "at": int(now),
+                               "held_out": {k: result["candidates"][result["best"]][k] for k in ("all", "top")}}
+        atomic_json(POLICY_FILE, policy)
+    return result
 
 
 def rank_refit(state, rows, shops_body, now):
@@ -468,6 +494,10 @@ def snapshot(state, catalog):
         fit_result = rank_refit(state, rows, shops, now)
     except Exception as error:                      # the refit is advisory; it never stops the dashboard
         fit_result = {"error": f"{type(error).__name__}: {error}"}
+    try:
+        objective_refit(state, now)
+    except Exception as error:                      # advisory as well
+        state["objective_v2_error"] = f"{type(error).__name__}: {error}"
     if fit_result and fit_result.get("adopt"):
         weights = fit_result["best"]["weights"]
         cash_w = sum(v for k, v in weights.items() if k in ("cash", "cash_24h", "book"))
@@ -763,6 +793,28 @@ NEW_SETTLES, NEW_POSTS = [], []
 
 OBJECTIVE = {"cash": 0.73, "settles": 0.22}   # the public-data fit of the private board (see RANK_OBSERVATION.md)
 CASH_SCALE, SETTLE_SCALE = 10_000, 1.0        # one unit of each per hour counts the same
+STOCK_SCALE = 1.0                              # one unit more held per hour
+# which own-window term each estimator feature moves (objective_model.FEATURES); products split evenly
+FEATURE_TERMS = {"cash": {"cash": 1}, "cash_24h": {"cash": 1}, "book": {"cash": 1}, "settles": {"settles": 1},
+                 "settles_24h": {"settles": 1}, "buyers_24h": {"buyers": 1}, "stock_units": {"stock": 1},
+                 "stock_cost": {"stock": 1}, "turnover": {"settles": 0.5, "stock": -0.5}}
+
+
+def term_weights():
+    """{cash, settles, buyers, stock}: the adopted objective (policy.json) folded onto what one shop's windows show."""
+    weights = ((read_json(POLICY_FILE, None) or {}).get("objective") or {}).get("weights") or dict(OBJECTIVE)
+    out = collections.Counter()
+    for feature, w in weights.items():
+        parts = feature.split("*")
+        for part in parts:
+            for term, share in FEATURE_TERMS.get(part, {}).items():
+                out[term] += w * share / len(parts)
+    return dict(out)
+
+
+def objective_delta(terms):
+    weights = term_weights()
+    return sum(weights.get(k, 0) * v for k, v in terms.items())
 
 
 MIN_WINDOW = 2 * 3600            # a change is judged once 2 h on each side are available
@@ -809,8 +861,12 @@ def experiments(strategy, settles, now, supplies=(), market_count=None):
         rate_b, rate_a = len(sold_b) / hours, len(sold_a) * scale / hours
         share_b = len(sold_b) / market_b if market_b else 0.0
         share_a = len(sold_a) / market_a if market_a else 0.0
-        delta = (OBJECTIVE["cash"] * (cash_a - cash_b) / CASH_SCALE
-                 + OBJECTIVE["settles"] * (rate_a - rate_b) / SETTLE_SCALE)
+        buyers = lambda xs: len({x.get("buyer") for x in xs if x.get("buyer")})
+        stock_units = lambda sold, bought: sum(x.get("qty") or 1 for x in bought) - len(sold)
+        terms = {"cash": (cash_a - cash_b) / CASH_SCALE, "settles": (rate_a - rate_b) / SETTLE_SCALE,
+                 "buyers": (buyers(sold_a) * scale - buyers(sold_b)) / hours / SETTLE_SCALE,
+                 "stock": (stock_units(sold_a, bought_a) - stock_units(sold_b, bought_b)) / hours / STOCK_SCALE}
+        delta = objective_delta(terms)
         ready = span >= MIN_WINDOW and len(sold_b) + len(sold_a) >= MIN_SALES
         verdict = ("pending" if not ready else "better" if delta > 0.05 else "worse" if delta < -0.05 else "flat")
         out.append({"title": a.get("title"), "changed_at": t, "window_h": round(span / 3600, 1),
@@ -1216,7 +1272,61 @@ def failure_patterns(talks_all, now, settles, ledger_buyers):
     return patterns
 
 
-DEFAULT_POLICY = {"list_target_bps": 7200, "clearance_bps": 6000, "stock_soft_cap": 24, "stock_hard_cap": 40}
+from shop.live import KNOB_DEFAULTS
+DEFAULT_POLICY = {"list_target_bps": 7200, "clearance_bps": 6000, "stock_soft_cap": 24, "stock_hard_cap": 40,
+                  **KNOB_DEFAULTS}
+# The knob tuner: each knob, the step it takes, and the sign it is expected to move each own-window term by when
+# stepped up. A step is proposed toward the adopted objective, judged by the meta-harness 2 h each side, and rolled
+# back when worse (rollback_worse); what each knob did is remembered in policy.json["tuning"] and steers the next.
+KNOBS = {"stock_hold_min": (30, {"settles": 1, "stock": 1, "cash": -0.5}),
+         "fast_hold_units": (1, {"settles": 1, "stock": 1}),
+         "min_unit_profit": (100, {"cash": 1, "settles": -0.5, "stock": -0.5}),
+         "stale_after_h": (2, {"stock": 1, "cash": -0.5, "settles": -0.5}),
+         "liquidate_after_h": (6, {"stock": 1, "cash": -0.5}),
+         "usual_edge_bps": (50, {"cash": -1, "settles": 0.5}),
+         "bundle_bps": (250, {"settles": 1, "cash": -0.5})}
+TUNE_REST = 4 * 3600                     # a knob just moved waits this long before it is moved again
+
+
+def tune_knobs(policy, results, now):
+    """One knob step toward the adopted objective, or None. Learns from the verdicts of its own earlier steps."""
+    from shop.live import BOUNDS
+    tuning = policy.setdefault("tuning", {})
+    for result in results:                  # fold in the verdicts of the tuner's own steps
+        title = str(result.get("title") or "")
+        if "[튜너]" not in title or result.get("verdict") in (None, "pending"):
+            continue
+        for name, entry in tuning.items():
+            if entry.get("title") and entry["title"] in title and entry.get("judged") != entry["title"]:
+                entry["judged"] = entry["title"]
+                verdict = result["verdict"]
+                entry["score"] = entry.get("score", 0) + {"better": 1, "worse": -1, "flat": -0.5}.get(verdict, 0)
+                if verdict == "worse":
+                    entry["dir"] = -entry.get("dir", 1)
+    weights = term_weights()
+    best = None
+    for name, (step, effect) in KNOBS.items():
+        entry = tuning.setdefault(name, {"dir": 0, "score": 0})
+        if now - entry.get("at", 0) < TUNE_REST:
+            continue
+        current = (policy.get("values") or {}).get(name, DEFAULT_POLICY[name])
+        low, high = BOUNDS[name]
+        for direction in (1, -1):
+            if entry.get("dir") and direction != entry["dir"] and entry.get("score", 0) >= 0:
+                continue                    # a direction that worked is kept
+            value = current + direction * step
+            if not low <= value <= high:
+                continue
+            gain = direction * sum(weights.get(term, 0) * sign for term, sign in effect.items())
+            score = gain + 0.2 * entry.get("score", 0)
+            if gain > 0 and (best is None or score > best[0]):
+                best = (score, name, value, direction)
+    if not best:
+        return None
+    _, name, value, direction = best
+    title = f"[튜너] {name} {(policy.get('values') or {}).get(name, DEFAULT_POLICY[name])}→{value}"
+    tuning[name].update(at=int(now), dir=direction, title=title)
+    return {"title": title, "param": {name: value}, "auto": True, "source": "tuner"}
 AUTO_GAP = 6 * 3600
 POLICY_FILE = RUNTIME / "negotiation" / "policy.json"
 APPROVAL_FILE = ROOT / "app-data" / "policy-approval.json"
@@ -1348,7 +1458,14 @@ def close_loop(state, data, now):
     if now - last_change < MIN_WINDOW:
         data["autopilot_wait"] = int(MIN_WINDOW - (now - last_change))
         data["insights"] = [dict(i, auto=False) if i.get("auto") else i for i in data["insights"]]
-    for item in data["insights"]:
+    proposals = list(data["insights"])
+    if now - last_change >= MIN_WINDOW:
+        step = tune_knobs(policy, results, now)
+        if step:
+            proposals.append(step)
+            data["insights"].append(step)
+            changed = True                  # the tuning memory is saved with the policy
+    for item in proposals:
         if item.get("auto") and item.get("param"):
             key = ",".join(sorted(item["param"]))
             if now - policy["auto_at"].get(key, 0) >= AUTO_GAP:

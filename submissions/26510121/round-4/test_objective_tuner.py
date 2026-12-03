@@ -1,0 +1,96 @@
+"""Objective estimator v2 and the knob tuner: models are judged on hours they never saw, an adopted objective is
+what strategy changes are judged on, and the tuner steps a knob toward it and learns from its own verdicts."""
+import json
+import os
+import random
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import dashboard_watch as dw
+import objective_model as om
+
+
+def synthetic_panel(hours=12, shops=30, seed=3):
+    """Ranks follow cash x turnover (cash alone mis-orders the shops that hoard stock)."""
+    rng = random.Random(seed)
+    base = [{"name": f"s{i}", "cash": rng.randint(-300_000, 2_000_000), "units": rng.randint(5, 60),
+             "sales": rng.randint(5, 120)} for i in range(shops)]
+    panel = []
+    for h in range(hours):
+        rows = []
+        for b in base:
+            cash = b["cash"] + h * rng.randint(-5_000, 20_000)
+            turnover = b["sales"] / (b["units"] + 1)
+            rows.append({"name": b["name"], "cash": cash, "book": cash, "stock_units": b["units"],
+                         "stock_cost": b["units"] * 5000, "cash_24h": 0, "settles": b["sales"] * 3,
+                         "settles_24h": b["sales"], "buyers_24h": b["sales"] // 2, "turnover": turnover,
+                         "_truth": om.percentiles([0])[0]})
+        cols = om.columns(rows)
+        truth = [c * t for c, t in zip(cols["cash"], cols["turnover"])]
+        order = sorted(range(len(rows)), key=lambda i: -truth[i])
+        for rank, i in enumerate(order, 1):
+            rows[i]["rank"] = rank
+        panel.append((h * 3600, rows))
+    return panel
+
+
+class EstimatorTests(unittest.TestCase):
+    def test_a_better_combination_is_found_and_adopted_on_held_out_hours(self):
+        result = om.select(synthetic_panel(), {"cash": 0.73, "settles": 0.22})
+        self.assertIsNotNone(result)
+        best = result["candidates"][result["best"]]
+        self.assertGreater(best["top"], result["candidates"]["current"]["top"])
+        self.assertTrue(result["adopt"])
+        self.assertTrue(any("turnover" in k for k in result["weights"]))
+
+    def test_nothing_is_adopted_without_a_clear_win(self):
+        panel = synthetic_panel()
+        truth_weights = {"cash*turnover": 1.0}
+        result = om.select(panel, truth_weights)
+        self.assertFalse(result["adopt"])                 # the weights in force are already right
+
+
+class TunerTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.policy_file = Path(folder.name) / "policy.json"
+        self.stack = [patch.object(dw, "POLICY_FILE", self.policy_file)]
+        for p in self.stack:
+            p.start()
+            self.addCleanup(p.stop)
+
+    def write_objective(self, weights):
+        self.policy_file.write_text(json.dumps({"values": {}, "objective": {"weights": weights}}), encoding="utf-8")
+
+    def test_term_weights_fold_features_and_products(self):
+        self.write_objective({"cash": 0.6, "cash*turnover": 0.4})
+        terms = dw.term_weights()
+        self.assertAlmostEqual(terms["cash"], 0.8)
+        self.assertAlmostEqual(terms["settles"], 0.1)
+        self.assertAlmostEqual(terms["stock"], -0.1)
+        self.assertGreater(dw.objective_delta({"cash": 1, "settles": 0, "stock": 0, "buyers": 0}), 0)
+
+    def test_a_step_goes_toward_the_objective_and_flips_after_a_worse_verdict(self):
+        self.write_objective({"cash": 1.0})
+        policy = {"values": {}, "history": []}
+        step = dw.tune_knobs(policy, [], 10_000_000)
+        self.assertIsNotNone(step)
+        name, value = next(iter(step["param"].items()))
+        self.assertEqual(name, "min_unit_profit")         # cash-only objective: raise the profit floor
+        self.assertGreater(value, dw.DEFAULT_POLICY[name])
+        verdict = [{"title": "[자동] " + step["title"], "verdict": "worse"}]
+        dw.tune_knobs(policy, verdict, 10_000_000 + 60)
+        self.assertEqual(policy["tuning"][name]["dir"], -1)
+        self.assertLess(policy["tuning"][name]["score"], 0)
+
+    def test_no_step_while_every_knob_rests(self):
+        self.write_objective({"cash": 1.0})
+        policy = {"values": {}, "history": [], "tuning": {k: {"at": 10_000_000} for k in dw.KNOBS}}
+        self.assertIsNone(dw.tune_knobs(policy, [], 10_000_000 + 60))
+
+
+if __name__ == "__main__":
+    unittest.main()
