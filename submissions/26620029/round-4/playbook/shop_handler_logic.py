@@ -387,6 +387,11 @@ def _run(args, kit):
         if med.get(u["sku"]):   # never above what this SKU sells for in the market right now, never under the cost floor
             cost0 = int(u.get("cost") or 0)
             price = max(min(price, int(med[u["sku"]] * 0.98)), min(price, cost0 + cost0 // 100 + 210))
+            # 12-03 23:14: a 24 h-shelf kind (손질 가자미) is always "under 24 h", so it sold at 0.60 of list (6,693) while
+            # the market sold it at 9,180 and a buyer bought it elsewhere at 9,380. A fresh A/B unit with 6-24 h left takes
+            # up to 0.97 of the market median, never above 0.82 of list.
+            if left is not None and 6 <= left < 24 and str(u.get("grade")).upper() in ("A", "B"):
+                price = max(price, min(int(med[u["sku"]] * 0.97), int(listed * 0.82)))
         price = aged(u, price, now)
         price = clearance(u, price, now, sim.get("clearance") if sim else None, listed, med.get(u["sku"]))
         if u["sku"] in tsale: price = min(price, int(tsale[u["sku"]]))      # time sale, below cost on purpose
