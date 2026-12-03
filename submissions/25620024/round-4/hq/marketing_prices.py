@@ -581,7 +581,7 @@ def reserve_new(items, qmax, now, k=3):
     pick = (skus[w:] + skus[:w])[:k]
     chosen = [next(i for i in new if i["sku"] == s) for s in pick]
     rest = [i for i in items if not any(i is c for c in chosen)]
-    head = [i for i in rest[:qmax] if i["sku"] in CORE6 and (i.get("zero") or int(i.get("want") or 0) > 0)][: max(0, qmax - len(chosen))]   # 20:1x: core under target too
+    head = [i for i in rest[:qmax] if (i["sku"] in CORE6 or i.get("tier") == "A") and (i.get("zero") or int(i.get("want") or 0) > 0)][: max(0, qmax - len(chosen))]   # 20:1x: core under target too
     others = [i for i in rest if not any(i is h for h in head)]
     return head + chosen + others
 
@@ -709,7 +709,8 @@ def quote_order(items, rows, have, now, core=None, gap=3600, lead=()):
     # 12-03 (owner '시험 후 켜'): core at zero, then the leads, then the A tier, then the rest by fill rate
     # 20:1x (diagnosis): eggs and rice 2kg (sold fastest, on the shelf but under target) lost the quote limit to new SKUs at zero.
     # core at zero, then core under target, then leads, then new SKUs, then the rest
-    keep.sort(key=lambda i: (0 if i["sku"] in core and int(have.get(i["sku"], 0)) <= 0 else 1 if i["sku"] in core and int(i.get("want") or 0) > 0
+    first = lambda i: i["sku"] in core or i.get("tier") == "A"     # 21:2x: A-tier SKUs (coffee, 삼겹살) at zero lost the limit to new SKUs
+    keep.sort(key=lambda i: (0 if first(i) and int(have.get(i["sku"], 0)) <= 0 else 1 if first(i) and int(i.get("want") or 0) > 0
                              else 2 if i["sku"] in lead else 3 if i.get("range") or i.get("zero") else 4,
                              0 if i["sku"] in core else 1, -int(i.get("want") or 0),   # 16:3x: among the empty, core first, the biggest shortfall first
                              -float(i.get("lack_ratio") or 0), 0 if i.get("tier") == "A" else 1, -rate.get(i["sku"], 0.5)))
