@@ -29,14 +29,35 @@ VISIBLE_CHARS = 160
 CLOSING = " · 물어보면 첫 답에 결제서"
 
 
+def special_use(text):
+    return re.search(r"교정장치|반려견|애견|유아용|업소용", text or "")
+
+
 def short_label(name):
     """"한계란 난각번호 1번 계란 무항생제 유정란 20구" -> "계란 20구": the product word customers use and its size."""
     from . import lexicon
     from .direct_checkout import PRODUCT_ALIASES
     clean = re.sub(r"\[[^\]]*\]|\([^)]*\)", " ", name or "")
-    terms = lexicon.terms_in(clean)
+    tokens = re.findall(r"[가-힣A-Za-z]+", clean)
+    # 12/3: a toothbrush holder ("칫솔꽂이 … 칫솔걸이 치약 면도기") was posted as "칫솔 5구"/"치약 5구" and a bin set
+    # ("휴지통세트 13L") as "휴지 13L"; customers came for toothbrushes, toothpaste and tissues. Only a word the name
+    # really names is a label; otherwise the product's own compound word is.
+    terms = [t for t in lexicon.terms_in(clean) if lexicon.names_product(clean, t)]
+    accessory = next((t for t in tokens if lexicon.ACCESSORY.search(t)), None)
     preferred = [t for t in terms if t in lexicon.PROMISABLE or t in PRODUCT_ALIASES]
-    word = (preferred or sorted(terms, key=len, reverse=True) or [" ".join(clean.split()[:2])])[0]
+    if accessory:
+        word = accessory
+    elif preferred or terms:
+        word = (preferred or sorted(terms, key=len, reverse=True))[0]
+        if not preferred or special_use(clean):
+            whole = next((t for t in tokens if word in t and t != word and len(t) <= len(word) + 4), None)
+            word = whole or word                               # "버블치약", not "치약"
+    else:
+        inside = [t for t in tokens if any(term in t for term in lexicon.terms_in(t))]
+        word = inside[0] if inside else " ".join(clean.split()[:2])        # "휴지통세트"
+    special = special_use(clean)
+    if special and special.group(0) not in word:
+        word = f"{special.group(0)}용 {word}"
     size = re.search(r"(\d+(?:\.\d+)?\s*(?:kg|g|ml|l|구|롤|개입|T))(?![a-z])", clean, re.I)
     return f"{word} {size.group(1).replace(' ', '')}" if size else word
 

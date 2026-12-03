@@ -91,6 +91,19 @@ class CadenceTests(unittest.TestCase):
         self.assertIsNone(choose_publication([], [], recent, own, 1000, None, None, ("G08f8a849",)))
 
 
+
+class LabelTests(unittest.TestCase):
+    """12/3: forum labels "칫솔 5구"/"치약 5구" for a toothbrush holder and "휴지 13L" for a bin set brought customers
+    looking for toothbrushes, toothpaste and tissues."""
+    def test_labels_name_what_the_product_is(self):
+        from shop.wholesale import short_label
+        self.assertEqual(short_label("레토 무타공 칫솔꽂이 칫솔거치대 5구 칫솔걸이 치약 면도기"), "칫솔꽂이 5구")
+        self.assertEqual(short_label("[모던하우스] WOW 원터치 플라스틱 휴지통세트 2P 13L + 8L"), "휴지통세트 13L")
+        self.assertEqual(short_label("티드클린 얼라인 교정장치 세척전용 버블치약 100ml"), "교정장치용 버블치약 100ml")
+        self.assertEqual(short_label("한계란 난각번호 1번 계란 무항생제 유정란 20구"), "계란 20구")
+        self.assertEqual(short_label("크리넥스 3겹 데코&소프트 와이드 35mX24롤"), "휴지 24롤")
+
+
 if __name__ == "__main__":
     unittest.main()
 
