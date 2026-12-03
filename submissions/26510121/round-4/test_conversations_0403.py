@@ -628,5 +628,27 @@ class April3LateNightTests(unittest.TestCase):
         self.assertNotIn("문의 조건과 일치하는", out["reply"])
 
 
+
+class April3MidnightTests(unittest.TestCase):
+    """12/3 21:36-22:40: "C등급은 사지 않을 생각입니다" got a C-grade checkout; a customer naming the 교정장치 버블치약
+    itself was told 치약 is not stocked anywhere."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+    EXTRA = [("G9cb0dff4", "티드클린 얼라인 교정장치 세척전용 버블치약 100ml", "A", 15500, 6000)]
+
+    def setUp(self):
+        with patch.object(replay, "SHELF", replay.SHELF + self.EXTRA):
+            replay.ReplayTests.setUp(self)
+
+    def test_no_c_grade_said_as_not_buying(self):                       # 장주영 22:33
+        self.assertTrue(nb.NO_C.search("등급이 C라고 되어 있던데, C등급은 사지 않을 생각입니다."))
+
+    def test_naming_the_special_product_gets_it(self):                  # 한인선 22:03
+        out, = self.talk("paste", "포럼에 올리신 교정장치용 버블치약 100ml A등급이 지금도 실제 재고 있습니까? 일반 양치용으로 "
+                                  "써도 되는 제품인지, 최종 가격 알려 주이소.")
+        self.assertIn("G9cb0dff4", out["reply"])
+        self.assertNotIn("시장 도매에도", out["reply"])
+
+
 if __name__ == "__main__":
     unittest.main()

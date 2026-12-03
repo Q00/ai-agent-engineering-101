@@ -1780,7 +1780,9 @@ def kind_ok(row, text):
     """False when the customer asked for a kind of a product this row is not ("봉지 커피" vs a bottled coffee, "일반
     치약" vs an orthodontic cleaner)."""
     name = (row or {}).get("name") or ""
-    if re.search(r"일반|가족용|성인용", text or "") and SPECIAL_USE.search(name):   # 18:48 "치약·칫솔도 일반 성인용"
+    special = SPECIAL_USE.search(name)
+    if (re.search(r"일반|가족용|성인용", text or "") and special
+            and special.group(0) not in (text or "")):   # 18:48 "일반 성인용"; 22:03 "교정장치용 버블치약 … 일반 양치용으로"
         return False
     for term in lexicon.terms_in(text or ""):
         kinds = kinds_for(text, term)
@@ -1954,7 +1956,7 @@ MIN_HOURS = re.compile(r"(\d{1,3})\s*시간\s*이상")
 MIN_DAYS = re.compile(r"(?:기한|유통|소비).{0,12}?(\d{1,2})\s*일\s*이상|(\d{1,2})\s*일\s*이상\s*남")
 MIN_GRADE = re.compile(r"([AB])\s*등급\s*이상")
 NO_C = re.compile(r"C\s*등급\s*(?:은|는|이나|나)?\s*(?:말고|제외|빼고|싫|안\s*돼|원하지)"
-                  r"|C\s*등급[^.?!]{0,16}(?:피하|피할|안\s*살|안\s*사|원하지\s*않)")
+                  r"|C\s*등급[^.?!]{0,16}(?:피하|피할|안\s*살|안\s*사|원하지\s*않|사지\s*않|구매하지\s*않|안\s*삽)")
 
 
 NAMED_PRICE = re.compile(r"(\d{1,3}(?:,\d{3})+|\d{3,7})\s*(?:원|credits?|크레딧)", re.IGNORECASE)
