@@ -568,6 +568,40 @@ def quote_limit(root, now, base=8, more=10):
     return more
 
 
+QUOTED = ("bought", "단가 상한 초과", "C 견적", "B 경계 견적")
+
+
+def quote_rows(root, now, hours=24):
+    """Our supply rows that answered a quote (bought, or refused on its price or grade), oldest first; 429 and holds are not quotes."""
+    out = []
+    try:
+        for l in (Path(root) / "data" / "book.jsonl").read_text(encoding="utf-8").splitlines()[-6000:]:
+            if '"supply"' not in l: continue
+            r = json.loads(l)
+            if r.get("type") == "supply" and now - float(r.get("ts") or 0) < hours * 3600 and (r.get("status") == "bought" or r.get("skipped") in QUOTED[1:]): out.append(r)
+    except (OSError, ValueError): pass
+    return out
+
+
+def quote_order(items, rows, have, now, core=None, gap=3600):
+    """12-03 (diagnosis, owner '늘려' only where it works): a non-core SKU whose last three quotes were all over its cap, the
+    last within the hour, gets no quote (씻어나온쌀 B at 10,890-13,703 against 6,023, every window); the rest go core SKUs
+    with none on the shelf first, then by our 24-hour fill rate (bought / quoted). -> (items, dropped skus)"""
+    core, by = set(core or CORE6), {}
+    for r in rows: by.setdefault(r["sku"], []).append(r)
+    drop = {k for k, v in by.items() if k not in core and len(v) >= 3 and all(x.get("skipped") == "단가 상한 초과" for x in v[-3:]) and now - float(v[-1].get("ts") or 0) < gap}
+    rate = {k: sum(x.get("status") == "bought" for x in v) / len(v) for k, v in by.items()}
+    keep = [i for i in items if i["sku"] not in drop]
+    keep.sort(key=lambda i: (0 if i["sku"] in core and int(have.get(i["sku"], 0)) <= 0 else 1, -rate.get(i["sku"], 0.5)))
+    return keep, sorted(drop)
+
+
+_R = [{"sku": "w", "skipped": "단가 상한 초과", "ts": 100}] * 3 + [{"sku": "k", "status": "bought", "ts": 100}, {"sku": "k", "skipped": "C 견적", "ts": 100}, {"sku": "y", "status": "bought", "ts": 100}]
+_o, _d = quote_order([{"sku": "w"}, {"sku": "y"}, {"sku": "k"}, {"sku": "egg"}], _R, {"egg": 0}, 200, core={"egg"})
+assert [i["sku"] for i in _o] == ["egg", "y", "k"] and _d == ["w"]          # core at 0 first, then 1.0 before 0.5; w dropped
+assert quote_order([{"sku": "w"}], _R, {}, 100 + 3601, core=set())[1] == []   # an hour on, w is quoted again
+
+
 def one_unit_core(items, core=None, n_max=2):
     """A core-six line of n units becomes up to n_max one-unit lines (want kept): with C at about half the draws, a pair is
     refused whole three times in four. The market repeats a quote for the same SKU and qty for 120 s, so the second line
@@ -1256,6 +1290,8 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         if i["sku"] not in kept_skus:
             skipped.setdefault(i["sku"], f"현금 멈춤: {cash_why}" if cash_why.startswith(("cash_round", "재고 원가")) else f"현금: 6시간 매입/매출 {ratio6:.2f}, 단 {i.get('tier') or '없음'} 줄을 먼저 끊음")
     items = kept
+    items, dropped = quote_order(items, quote_rows(root, now), have, now)
+    for k in dropped: skipped.setdefault(k, "견적 낭비: 최근 3번 연속 단가 상한 초과, 1시간 견적 쉼")
     items = one_unit_core(items)                          # 12-03: core six as one-unit quotes (a C in a pair refuses both)
     items = round_robin(items)                            # 11-30 14:25: one quote for every SKU before a second for any (kimchi and
                                                           # mackerel, market top sellers, got none while eggs and 취나물 took 4 each)
