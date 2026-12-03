@@ -595,5 +595,38 @@ class April3NightTwoTests(unittest.TestCase):
         self.assertNotIn("재고", lexicon.asked_items("둥굴레차가 지금 실제 재고로는 있나요?"))
 
 
+
+class April3LateNightTests(unittest.TestCase):
+    """12/3 20:36-21:36: "고등어 결제서부터 주이소. 귤은 아직 결제서 보내지 마이소" held the mackerel too; "고등어 그 조건대로
+    사겠소. 결제서 보내주이소. 두부는 재고 없으면 괜찮소" answered only the tofu; "문제집이나 필기구" got "문의 조건과
+    일치하는 상품을 … 확인하지 못했습니다"."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+    EXTRA = [("G51044bd3", "하우스 감귤 500g (로얄과/S-M) 청정 제주가 품은 신선함 그대로 고당도 감귤", "C", 7300, 2500),
+             ("G82c2dc86", "Fresh 노르웨이산 자반고등어 /1손 (2미) / 대 / 800g 내외", "B", 9900, 4000)]
+
+    def setUp(self):
+        with patch.object(replay, "SHELF", replay.SHELF + self.EXTRA):
+            replay.ReplayTests.setUp(self)
+
+    def test_a_hold_on_one_item_does_not_hold_another(self):           # 오봉수 21:32
+        first, second = self.talk("fish", "귤하고 고등어 찾소. 확인 전에는 결제서 보내지 마이소.",
+            "고등어는 그걸로 살 만하오. 우선 고등어 결제서부터 주이소. 귤은 아직 결제서 보내지 마이소.")
+        self.assertIsNone(self.jwt(first))
+        self.assertTrue(self.jwt(second))
+        self.assertIn("G82c2dc86", second["reply"])
+
+    def test_buying_the_held_item_beside_another_question(self):       # 오봉수 21:33
+        first, second = self.talk("fish2", "자반고등어 있소? 확인 전에는 결제서 보내지 마이소.",
+            "고등어 그 조건대로 사겠소. 결제서 보내주이소. 두부는 재고 없으면 괜찮소.")
+        self.assertIsNone(self.jwt(first))
+        self.assertTrue(self.jwt(second))
+
+    def test_unknown_goods_with_if_any_get_a_plain_no(self):           # 윤서현 20:43
+        out, = self.talk("books", "자격증 공부용 문제집이나 필기구를 보충하려고 해요. 지금 실제 판매 가능한 상품이 있으면 "
+                                  "정확한 상품명, 구성, 가격을 알려주세요.")
+        self.assertNotIn("문의 조건과 일치하는", out["reply"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -742,6 +742,19 @@ def _follow_up(request, units, session, history, text, sign):
         asks = followup.classify(about)["asks"] if about else []
         answer = (followup.facts(item, asks, request["now"], _optional(_category_of_sku, None, item.get("sku")))
                   if asks else "")
+        if about and followup.classify(about)["buy"] and not followup.classify(about)["decline"]:
+            # 12/3 21:33: "고등어 그 조건대로 사겠소. 결제서 보내주이소. 두부는 재고 없으면 괜찮소." answered only the tofu;
+            # the held item's checkout comes first, the rest is added as text
+            bought = _local_stock_a2a(dict(request, args=dict(request["args"], text=about + " " + name)), sign)
+            if (bought.get("data") or {}).get("checkout_jwt"):
+                extra = ""
+                if other:
+                    inner = _local_stock_a2a(dict(request, fresh=True, inventory=dict(request["inventory"], units=[
+                        row for row in units if not (isinstance(row, dict) and row.get("sku") == item.get("sku"))]),
+                        args=dict(request["args"], text=other, history=[])), sign)
+                    if isinstance(inner.get("reply"), str) and not inner.get("defer")                             and not (inner.get("data") or {}).get("checkout_jwt"):
+                        extra = " " + inner["reply"]
+                return dict(bought, reply=bought["reply"] + extra)
         if other:
             inner = _local_stock_a2a(dict(request, fresh=True, args=dict(request["args"], text=other, history=[])), sign)
             if isinstance(inner.get("reply"), str) and not inner.get("defer"):
@@ -892,7 +905,7 @@ def _local_stock_a2a_safe(request, sign):
 
 
 GENERIC_REPLIES = ("결제서를 드리려면 구매하실 상품명이나 SKU", "문의 조건과 일치하는 상품을 현재 재고에서")
-STOCK_QUESTION = re.compile(r"재고|있습니까|있나요|있는지|있소|있어요\?|취급")
+STOCK_QUESTION = re.compile(r"재고|있습니까|있나요|있는지|있소|있어요\?|취급|있으면|판매\s*가능|살\s*수\s*있")
 
 
 def _local_stock_a2a_entry(request, sign):
@@ -1213,7 +1226,7 @@ def _local_stock_a2a(request, sign):
         grade = grade_near(text, units, sku) or "conflict"   # 12/3 06:24: 계란 C등급, 휴지 A등급 in one message
     if grade == "conflict":
         return {"reply": "원하시는 등급 한 가지를 알려 주세요.", "state": "input_required"}
-    hold = wants_no_checkout(text)
+    hold = wants_no_checkout(text, units, sku)
     chosen_name = next((r.get("name") or "" for r in units or () if isinstance(r, dict) and r.get("sku") == sku), "")
     if isinstance(text, str) and SINGLE_ASK.search(text) and MULTI_PACK.search(chosen_name):
         # 12/3 16:08: "된장 한 통만 따로 살 수 있는 상품은 없나요?" got the 3-pack's checkout again
@@ -1969,8 +1982,20 @@ def same_terms(text, session):
     return bool(claims) and named == {claims.get("price")}
 
 
-def wants_no_checkout(text):
-    return isinstance(text, str) and bool(NO_CHECKOUT.search(text))
+def wants_no_checkout(text, units=None, sku=None):
+    """True when the customer asked not to get a checkout yet. A hold about another product ("귤은 아직 결제서 보내지
+    마이소" next to "고등어 결제서부터 주이소", 12/3 21:32) does not hold the one they ask for."""
+    if not isinstance(text, str) or not NO_CHECKOUT.search(text):
+        return False
+    if sku and units:
+        name = next((r.get("name") or "" for r in units if isinstance(r, dict) and r.get("sku") == sku), "")
+        holds = [s for s in re.split(r"(?<=[.!?])\s+", text) if NO_CHECKOUT.search(s)]
+        asks = [s for s in re.split(r"(?<=[.!?])\s+", text)
+                if re.search(r"결제서[^.?!]{0,10}(?:주|부탁|보내)", s) and not NO_CHECKOUT.search(s)]
+        names_it = lambda sentence: any(lexicon.names_product(name, t) for t in lexicon.terms_in(sentence))
+        if asks and any(names_it(s) for s in asks) and holds and not any(names_it(s) for s in holds):
+            return False
+    return True
 
 
 def customer_conditions(text, now):
