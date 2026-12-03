@@ -13,10 +13,12 @@ class FakeToolbox:
     def __init__(self):
         self.tools = {"tick": {"perm": {}}, "story_host": {"perm": {"handles": ["a2a"]}}}
         self.calls = []
+        self.stats = {}
 
     def call(self, name, args):
         self.calls.append((name, args))
         if args.get("fail"):
+            s = self.stats.setdefault(name, {}); s["streak"] = s.get("streak", 0) + 1
             return {"ok": False, "error": "boom"}
         return {"ok": True, "result": {"kpi": {"sales": 1}, "wake": args.get("wake", False), "why": "new sale"}}
 
@@ -45,7 +47,10 @@ assert "tick every 60 s" in v and "Woken by" in v and "new sale" in v, v
 assert "Woken by" not in s.view()                                  # alerts shown once
 s.run_one({"tool": "tick", "every": 60, "args": {"fail": True}})
 assert "FAILED" in s.view()
-assert (root / "logs" / "schedule.jsonl").read_text(encoding="utf-8").count("\n") == 2
+s.run_one({"tool": "tick", "every": 60, "args": {"fail": True}})            # second failure in a row wakes the mind
+assert "failed twice" in s.view() and mind.inbox.qsize() == 1, s.view()
+mind.inbox.get_nowait()
+assert (root / "logs" / "schedule.jsonl").read_text(encoding="utf-8").count("\n") == 3
 
 # loop runs due entries and respects the interval
 t = threading.Thread(target=s.loop, daemon=True); s.next_at = {}; tb.calls.clear(); t.start(); time.sleep(7)

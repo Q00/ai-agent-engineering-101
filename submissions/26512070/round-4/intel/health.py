@@ -1,0 +1,89 @@
+"""Health watch (operator side, every 15 min). Writes agent/ops/health.json, ops/HEALTH.md (short, shown to the
+agent every run by the kit copy) and appends ops/health_history.jsonl.
+
+    python -I -X utf8 health.py
+"""
+import hashlib, json, os, sys, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from ops_common import AGENT, OPS, ROUTINE, kit_alive, our_sales, read_json, tail_jsonl, talks, hm
+
+
+def main():
+    now = time.time()
+    issues = []                                         # (level, key, text)
+    alive = kit_alive()
+    if not alive:
+        issues.append(("critical", "dead", "에이전트 프로세스가 없다"))
+    steps = tail_jsonl(AGENT / "logs" / "react.jsonl", 300)
+    last_step = max((s.get("ts", 0) for s in steps), default=0)
+    if alive and now - last_step > 45 * 60:
+        issues.append(("critical", "stalled", f"생각 루프가 {int((now - last_step) / 60)}분째 움직이지 않는다"))
+
+    sales24, sales6 = our_sales(now - 86400), None
+    sales6 = [s for s in sales24 if s["ts"] >= now - 6 * 3600]
+    t24 = talks(now - 86400)
+    t6 = [t for t in t24 if t["ts"] >= now - 6 * 3600]
+    if len(t6) == 0:
+        issues.append(("warn", "no_inquiry", "6시간 동안 손님 문의가 0건이다: 카드와 재고 목록(/api/shops stock)을 의심한다"))
+    if len(t24) >= 3 and len(sales24) == 0:
+        issues.append(("warn", "no_conversion", f"24시간 문의 {len(t24)}건, 판매 0건: 첫 답과 영수증을 의심한다"))
+
+    card = read_json(AGENT / "card.json", {}) or {}
+    card_age = (now - os.path.getmtime(AGENT / "card.json")) / 60 if (AGENT / "card.json").exists() else 1e9
+    if card_age > 120:
+        issues.append(("warn", "card_stale", f"카드가 {int(card_age)}분째 그대로다"))
+    if not card.get("skills"):
+        issues.append(("warn", "card_skills", "카드에 skills가 없다(A2A 규격 필수 항목, 손님 키트가 거를 수 있다)"))
+
+    sched = read_json(AGENT / "schedule.json")
+    if not sched:
+        issues.append(("warn", "no_schedule", "schedule.json이 없다: 기록 작업이 생각 루프 단계를 먹는다"))
+    mem = AGENT / "memory.md"
+    if not mem.exists():
+        issues.append(("warn", "no_memory", "memory.md가 없다"))
+    elif now - mem.stat().st_mtime > 6 * 3600:
+        issues.append(("info", "memory_old", f"memory.md가 {int((now - mem.stat().st_mtime) / 3600)}시간째 그대로다"))
+    notes_kb = (AGENT / "notes.md").stat().st_size // 1024 if (AGENT / "notes.md").exists() else 0
+    if notes_kb > 150:
+        issues.append(("info", "notes_big", f"notes.md가 {notes_kb}KB다: 보관하고 줄인다"))
+
+    stats = read_json(AGENT / "tools" / "index.json", {}) or {}
+    for name, s in stats.items():
+        if s.get("streak", 0) >= 2:
+            issues.append(("warn", f"tool_fail_{name}", f"{name} 도구가 {s['streak']}번 연속 실패: {s.get('last_error', '')[:120]}"))
+    acts = [s.get("action") for s in steps[-100:]]
+    tool_calls = [a for a in acts if a not in ("sleep", "reply", "write_note", "forge_tool", "read_tool")]
+    routine = sum(1 for a in tool_calls if a in ROUTINE) / max(1, len(acts))
+    if len(acts) >= 30 and routine > 0.5:
+        issues.append(("warn", "routine", f"최근 {len(acts)}단계 중 {int(routine * 100)}%가 기록 작업이다: 스케줄로 옮긴다"))
+    cat = read_json(AGENT / "data" / "catalog.json", {}) or {}
+    data_warn = sum(len(i.get("hints") or []) for i in cat.get("items", []))
+    if data_warn:
+        issues.append(("info", "data", f"데이터 경고 {data_warn}건(data/CATALOG.md의 ⚠)"))
+
+    kpi = {"alive": alive, "last_step": hm(last_step), "inquiries_6h": len(t6), "inquiries_24h": len(t24),
+           "customers_24h": len({t.get("from") for t in t24}), "sales_6h": len(sales6), "sales_24h": len(sales24),
+           "revenue_24h": sum(s.get("amount") or 0 for s in sales24), "last_sale": hm(max((s["ts"] for s in sales24), default=0)),
+           "card_age_min": int(card_age), "routine_share": round(routine, 2), "notes_kb": notes_kb,
+           "tools": len([d for d in (AGENT / "tools").iterdir() if d.is_dir() and not d.name.startswith(".")]),
+           "failing_tools": [n for n, s in stats.items() if s.get("streak")]}
+    order = {"critical": 0, "warn": 1, "info": 2}
+    issues.sort(key=lambda i: order[i[0]])
+    status = "critical" if any(i[0] == "critical" for i in issues) else "warn" if any(i[0] == "warn" for i in issues) else "ok"
+    rec = {"ts": int(now), "status": status, "kpi": kpi, "issues": [{"level": l, "key": k, "text": t} for l, k, t in issues]}
+    (OPS / "health.json").write_text(json.dumps(rec, ensure_ascii=False, indent=1), encoding="utf-8")
+    with open(OPS / "health_history.jsonl", "a", encoding="utf-8") as f:
+        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    md = [f"[{time.strftime('%m-%d %H:%M')}] 상태 {status}. 문의 6h {kpi['inquiries_6h']}·24h {kpi['inquiries_24h']}"
+          f"(손님 {kpi['customers_24h']}), 판매 6h {kpi['sales_6h']}·24h {kpi['sales_24h']}(매출 {kpi['revenue_24h']}), "
+          f"마지막 판매 {kpi['last_sale']}, 카드 {kpi['card_age_min']}분 전, 기록 작업 비율 {int(routine * 100)}%."]
+    md += [f"- {'!!' if l == 'critical' else '!' if l == 'warn' else '·'} {t}" for l, k, t in issues]
+    exp = OPS / "EXPERIMENTS.md"
+    if exp.exists():
+        md.append("최근 실험과 효과: ops/EXPERIMENTS.md")
+    (OPS / "HEALTH.md").write_text("\n".join(md)[:1500] + "\n", encoding="utf-8")
+    print("\n".join(md))
+
+
+if __name__ == "__main__":
+    main()

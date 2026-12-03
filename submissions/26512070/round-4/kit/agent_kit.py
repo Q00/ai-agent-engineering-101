@@ -112,7 +112,7 @@ Fixed moves:
   and returns
   {reply, data (optional, sent as a data part), state: input_required|completed|rejected} or {defer: true} to hand
   the message to you.
-- read_tool: the files of one of your tools. args {name}
+- read_tool: the files of one of your tools. args {name, offset (optional: long files come in 12000-character pages)}
 - reply: answer a message waiting for you (another agent writing to your endpoint, or a person in your app). args {to, text,
   data (optional), state (optional: input_required, completed, rejected)}
 - write_note: remember something for later runs. args {text}
@@ -357,8 +357,10 @@ class Toolbox:
         for w in perm.get("write") or []:
             if Path(w).is_absolute() or ".." in Path(w).parts or str(w).endswith(".key") or str(w).startswith(("tools", ".kit")):
                 return f"error: write paths stay inside your directory, outside tools/ and .kit/, and are not keys: {w}"
-            if str(w).replace("\\", "/").lstrip("./").lower() in ("agents.md", "data/catalog.md", "data/catalog.json"):
-                # 26512070 change: the operator's knowledge file and the data catalog are read-only to tools
+            wn = str(w).replace("\\", "/").lstrip("./").lower()
+            if wn in ("agents.md", "data/catalog.md", "data/catalog.json") or wn == "ops" or wn.startswith("ops/"):
+                # 26512070 change: the operator's knowledge file, the data catalog and ops/ (health, experiments,
+                # reports, written by operator scripts) are read-only to tools
                 return f"error: {w} is kept by your operator; propose changes in memory.md instead"
         if not isinstance(perm.get("network", []), list) or any("/" in h or ":" in h for h in perm.get("network") or []):
             return "error: permission.network is a list of host names (no scheme, port or path)"
@@ -398,12 +400,21 @@ class Toolbox:
                     "printed": out.get("printed")}
 
     def call(self, name, args):
+        t0 = time.time()
         out = self.run(name, "call", args)
         with self.lock:                                 # 26512070 change: the scheduler thread also calls tools
             s = self.stats.setdefault(name, {"uses": 0, "fails": 0})
             s["uses"] += 1
             s["fails"] += 0 if out.get("ok") else 1
             s["last"] = int(time.time())
+            # 26512070 change: how long it takes, and whether it is failing now (shown in the tool list)
+            n = min(s["uses"], 20)
+            s["secs"] = round((s.get("secs", 0) * (n - 1) + (time.time() - t0)) / n, 1)
+            if out.get("ok"):
+                s["streak"] = 0
+            else:
+                s["streak"] = s.get("streak", 0) + 1
+                s["last_error"] = str(out.get("error"))[:160]
             mk.write_json(self.dir / "index.json", self.stats)
         return out
 
@@ -413,17 +424,55 @@ class Toolbox:
     def listing(self):
         if not self.tools:
             return "(none yet: forge the tools you need)"
-        rows = []
+        # 26512070 change: each tool's line also says when it was last used, how long it takes, whether the kit runs it
+        # on schedule, what it writes, and if it is failing now, so the agent sees its tools' state at a glance.
+        sched = mk_read(self.root / "schedule.json", {})
+        sched = sched.get("tools") if isinstance(sched, dict) else sched
+        every = {str(e.get("tool")): e.get("every") for e in (sched if isinstance(sched, list) else []) if isinstance(e, dict)}
+        now, rows = time.time(), []
         for n, t in self.tools.items():
             s = self.stats.get(n, {})
-            rows.append(f"- {n} (v{t['version']}, used {s.get('uses', 0)}, failed {s.get('fails', 0)}): {t['description']}")
+            bits = [f"v{t['version']}", f"used {s.get('uses', 0)}", f"failed {s.get('fails', 0)}"]
+            if s.get("last"):
+                bits.append(f"last {int((now - s['last']) // 60)} min ago")
+            if s.get("secs"):
+                bits.append(f"~{s['secs']} s")
+            if "a2a" in (t["perm"].get("handles") or []):
+                bits.append("answers a2a by itself")
+            if n in every:
+                bits.append(f"scheduled every {every[n]} s")
+            row = f"- {n} ({', '.join(bits)}): {t['description']}"
+            if t["perm"].get("write"):
+                row += f"\n    writes: {', '.join(map(str, t['perm']['write']))}"
+            if s.get("streak"):
+                row += f"\n    FAILING NOW ({s['streak']} in a row): {s.get('last_error')}"
+            rows.append(row)
         return "\n".join(rows)
 
-    def read(self, name):
+    def signature(self):
+        """26512070 change: what changes the tool list (versions, failing tools), to tell the mind within a run."""
+        return tuple(sorted((n, t["version"], bool(self.stats.get(n, {}).get("streak"))) for n, t in self.tools.items()))
+
+    def read(self, name, offset=0):
         t = self.tools.get(name)
         if t is None:
             return f"error: no tool {name!r}. Tools: {', '.join(self.tools) or 'none'}"
-        return {f: (t["dir"] / f).read_text(encoding="utf-8")[:12000] for f in ("permission.yml", "logic.py", "test.py")}
+        # 26512070 change: long tools are read in pages (args {name, offset}); each file says how long it is and
+        # where the next page starts, so the agent can read a whole tool before changing it
+        try:
+            offset = max(0, int(offset or 0))
+        except (TypeError, ValueError):
+            offset = 0
+        out = {}
+        for f in ("permission.yml", "logic.py", "test.py"):
+            text = (t["dir"] / f).read_text(encoding="utf-8")
+            page = text[offset:offset + 12000]
+            out[f] = page
+            if len(text) > 12000:
+                out[f + " (paging)"] = (f"{len(text)} characters; this page is {offset}-{offset + len(page)}"
+                                        + (f"; next page: read_tool {{name, offset: {offset + 12000}}}"
+                                           if offset + 12000 < len(text) else "; this is the end"))
+        return out
 
 
 def mk_read(path, default):
@@ -517,6 +566,9 @@ class Mind:
         mem = self.memory()
         parts.append("Your memory (memory.md, shown whole every run; a tool with permission.write [memory.md] keeps it):\n"
                      + (mem or "(no memory.md yet)"))
+        health = self.memory("ops/HEALTH.md", 1500)    # 26512070 change: the operator's health check, newest first
+        if health:
+            parts.append("Health check (ops/HEALTH.md, by your operator's script every 15 min):\n" + health)
         cat = self.memory("data/CATALOG.md", CATALOG_CHARS)
         if cat:
             parts.append("Your data (data/CATALOG.md: what is stored where, who writes and reads it, how to read it cheaply):\n" + cat)
@@ -551,6 +603,7 @@ class Mind:
         system = f"{WORLD}\n\n{FORMAT}"
         messages = [{"role": "system", "content": system}, {"role": "user", "content": self.context(events)}]
         nudged = False
+        tool_sig = self.toolbox.signature()             # 26512070 change: see the tool list again when it changes
         for n in range(steps):
             if time.time() > deadline:
                 break
@@ -587,7 +640,7 @@ class Mind:
             if name == "forge_tool":
                 out = self.toolbox.forge(args)
             elif name == "read_tool":
-                out = self.toolbox.read(str(args.get("name")))
+                out = self.toolbox.read(str(args.get("name")), args.get("offset"))   # 26512070 change: paging
             elif name == "reply":
                 out = self.reply(args)
             elif name == "write_note":
@@ -608,7 +661,9 @@ class Mind:
             new = self.fresh()
             if new:
                 text += "\n\nNew messages waiting for you (answer with reply):\n" + json.dumps([e.view() for e in new], ensure_ascii=False)[:3000]
-            if name == "forge_tool":
+            sig = self.toolbox.signature()            # 26512070 change: also when a tool starts or stops failing
+            if name == "forge_tool" or sig != tool_sig:
+                tool_sig = sig
                 text += "\n\nYour tools now:\n" + self.toolbox.listing()
             messages.append({"role": "user", "content": "Observation: " + text[:OBS_LIMIT]})
         self.wake_at = time.time() + 120
@@ -682,6 +737,13 @@ class Scheduler:
             pass
         if not out.get("ok"):
             log(f"[schedule] {e['tool']} failed: {str(out.get('error'))[:200]}")
+            if self.toolbox.stats.get(e["tool"], {}).get("streak") == 2:   # failing twice in a row wakes the mind once
+                with self.lock:
+                    self.alerts = (self.alerts + [{"at": int(time.time()), "tool": e["tool"],
+                                                   "why": "scheduled tool failed twice in a row: " + str(out.get("error"))[:300]}])[-5:]
+                ev = Event("schedule", e["tool"], "")
+                ev.done.set()
+                self.mind.inbox.put(ev)
         if out.get("ok") and isinstance(res, dict) and res.get("wake"):
             log(f"[schedule] {e['tool']} wakes the mind: {str(res.get('why'))[:200]}")
             ev = Event("schedule", e["tool"], "")
