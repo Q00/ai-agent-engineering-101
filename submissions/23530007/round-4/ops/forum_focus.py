@@ -370,8 +370,17 @@ def build(cfg, now=None):
         if cur:
             chunks.append(cur)
         if chunks:
-            rot_len = max(1, len(rotation_now(P, now)))
-            i = int(now // (float(P.get("forum_minutes") or 5) * 60 * rot_len)) % len(chunks)
+            # 12-03 18:00 (owner "3번도 해줘"): the chunk advances once per shelf post actually made (the sign tool's
+            # state/forum_posted.json), not by the clock - empty slots shortened the pass and 7/7 went out twice (17:21, 17:53)
+            ix = S.read_json(cfg["dir"] / "state" / "forum_shelf_ix.json", {}) or {}
+            posted = [x for x in (S.read_json(cfg["dir"] / "state" / "forum_posted.json", []) or [])
+                      if isinstance(x, dict) and x.get("key") == "shelf_text"]
+            last_t = max((int(x.get("t") or 0) for x in posted), default=0)
+            i_ = int(ix.get("i") or 0)
+            if last_t > int(ix.get("last_t") or 0):
+                i_ += 1
+                S.write_json_atomic(cfg["dir"] / "state" / "forum_shelf_ix.json", {"i": i_, "last_t": last_t})
+            i = i_ % len(chunks)
             ks = chunks[i]
             shelf_draft = (f"[yms979] 지금 있어요 ({i + 1}/{len(chunks)}): " + " · ".join(plain(ab[k_]) for k_ in ks)
                            + " — 말씀하시면 바로 결제서")[:LIMIT]

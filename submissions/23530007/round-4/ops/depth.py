@@ -96,6 +96,65 @@ def empty_share(c, now, hours=24):
     return out
 
 
+def window_fit(c, cfg, params, now=None):
+    """Owner 12-03 17:55: "버티면 안돼. 아주 조금 부족해야해" - the fresh (A/B) units a best seller holds at a window's open
+    are sized so the shelf runs out a little before the next window, never so it lasts.
+
+    lam = units we sell per window (~20 min) while an A/B unit is on the shelf (own A/B sales / in-stock time over 24 h,
+    empty_share; under 5 own sales: the market's 24 h sales x our food share). With n units and Poisson demand the shelf
+    is empty for f(n) = E[(1 - T_n)+] of the window (T_n = time of the n-th sale). Measured 12-03: lam 0.90 rice, 0.79
+    eggs / chwinamul / tea, 0.15-0.33 the rest - so 1 unit leaves rice empty 34% of a window and 2 units 9% (it lasts).
+    params depth.window_fit.empty: the target empty share (0.15); the level alternates between the two n around it by the
+    window number (golden-ratio sequence) so the average empty share is the target. Promised SKUs keep >= 1.
+    Food with market 24 h sales >= min_mkt24 only. Returns {sku: {"n", "lam", "lo", "p"}}."""
+    cfgw = ((params.get("depth") or {}).get("window_fit") or {})
+    if not cfgw.get("on"):
+        return {}
+    now = now or time.time()
+    import market_db
+    target = float(cfgw.get("empty", 0.15))
+    emp = empty_share(c, now)
+    mk = Counter(c.sku(d) for ts, w, d in c.settles if ts >= now - 86400 and c.sku(d))
+    ours = Counter(c.sku(d) for ts, w, d in c.settles if w == c.me and ts >= now - 86400 and c.sku(d)
+                   and str(d.get("grade") or "")[:1] in ("A", "B"))
+    food = lambda s: (c.cat.get(s) or (None,) * 5)[3] == "food"   # noqa: E731
+    share = sum(v for s, v in ours.items() if food(s)) / max(1, sum(v for s, v in mk.items() if food(s)))
+    wins = sorted({int(x["win"]) for x in market_db.jsonl(cfg["dir"] / "state" / "buys.jsonl")[-20000:]
+                   if str(x.get("win", "")).isdigit() and int(x["win"]) > now - 86400})
+    gaps = sorted(b - a for a, b in zip(wins, wins[1:]) if b > a)
+    W = gaps[len(gaps) // 2] if gaps else 1200
+    k = int(now // W)
+    pj = S.read_json(cfg["dir"] / "state" / "promises.json", {}) or {}
+    prom = set((pj.get("skus") or {}) if now - float(pj.get("built_at") or 0) < 1800 else {})
+
+    def f(n, lam):                                   # E[(1 - T_n)+], T_n ~ Erlang(n, lam), window = 1
+        if n <= 0:
+            return 1.0
+        out = 1.0
+        for j in range(n):                           # integral_0^1 P(N_t = j) dt = P(Gamma(j+1, lam) <= 1) / lam
+            cdf = 1.0 - math.exp(-lam) * sum(lam ** i / math.factorial(i) for i in range(j + 1))
+            out -= cdf / lam
+        return max(0.0, out)
+
+    rows = {}
+    for s, m in mk.items():
+        if not food(s) or m < int(cfgw.get("min_mkt24", 20)):
+            continue
+        inst = (1 - emp.get(s, 1.0)) * 86400
+        rate = ours[s] / inst if inst > 3600 and ours[s] >= 5 else m * share / 86400
+        lam = max(0.01, rate * W)
+        lo = 0
+        while f(lo + 1, lam) > target and lo < 8:
+            lo += 1                                  # f(lo) > target >= f(lo + 1)
+        p = (f(lo, lam) - target) / max(1e-9, f(lo, lam) - f(lo + 1, lam))
+        n = lo + (1 if (k * 0.6180339887) % 1 < p else 0)
+        if s in prom:
+            n = max(n, 1)
+        rows[s] = {"n": n, "lam": round(lam, 3), "lo": lo, "p": round(p, 2), "empty_lo": round(f(lo, lam), 2),
+                   "empty_hi": round(f(lo + 1, lam), 2), "name": str(c.name(s))[:20]}
+    return rows
+
+
 def flow_targets(c, new, params, now=None):
     """User 11-26 23:10 KST: "재고는 줄이면서 신선한 제품들이 계속 들어오면서 동시에 나가도록 최적의 밸런스" and "재고가
     약간 부족해도 돼". Flow mode (params depth.mode = "flow"): for every SKU in the targets, hold only the FRESH (grade A/B)
@@ -434,8 +493,13 @@ def write_draw_order(cfg, c, targets_, skip=()):
         rows.append((0 if must else 1 if lp >= 30000 else 2, -(int((prom.get(s) or {}).get("n") or 0) if must else md[s]), s, need, must))
     rows.sort()
     lifted = set((S.read_json(cfg["dir"] / "state" / "promise_lifted.json", {}) or {}).get("skus") or [])
+    # 12-03 18:00: the best sellers whose window level is 2 (window_fit lo >= 1) draw again when a quote comes back C or
+    # short-dated ("retry"), since a third of their windows bought nothing (rice 23 of 68, eggs 28 of 68)
+    wf_ = (S.read_json(cfg["dir"] / "state" / "window_fit.json", {}) or {}).get("rows") or {}
+    rt_ = {s_ for s_, r_ in wf_.items() if int(r_.get("lo") or 0) >= 1}
     out = {"built_at": int(now), "order": [dict({"sku": s, "need": min(n, 1) if s in lifted else n, "mkt24": md[s], "name": str(c.name(s))[:24]},
-                                                **({"must": True} if must else {}), **({"need_grade": "A"} if s in lifted else {}))
+                                                **({"must": True} if must else {}), **({"need_grade": "A"} if s in lifted else {}),
+                                                **({"retry": 2} if s in rt_ else {}))
                                            for g, m, s, n, must in rows]}
     q = cfg["dir"] / "state" / "draw_order.json"
     tmp = q.with_suffix(".json.tmp")
@@ -680,6 +744,17 @@ def update(cfg, ctx=None, dry=False):
                     keep_orders.add(s_)
         except Exception as e:  # noqa: BLE001
             print("depth extra", e)
+        try:                                                         # 12-03 18:00 owner: "버티면 안돼. 아주 조금 부족해야해"
+            wf = window_fit(c, cfg, params)
+            if wf:
+                inv_ = ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
+                h_, f_ = Counter(u.get("sku") for u in inv_), Counter(u.get("sku") for u in inv_ if str(u.get("grade") or "")[:1] in ("A", "B"))
+                for s_, r_ in wf.items():
+                    new[s_] = h_[s_] + max(0, r_["n"] - f_[s_])
+                    keep_orders.add(s_)
+                S.write_json_atomic(cfg["dir"] / "state" / "window_fit.json", {"at": int(time.time()), "rows": wf})
+        except Exception as e:  # noqa: BLE001
+            print("depth window_fit", e)
         nb_new = [x for x in nb_new if x not in keep_orders]        # an ordered item is never held back as slow
     # 11-28 14:00: a big-ticket line moves on any change (the owner cut the fridge to 3 at 12:50, the stored target stayed
     # 5 because the change was under 3 units, and restock kept buying 400k fridges)
