@@ -1427,7 +1427,8 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
                 o = ours.get(k) or {}
                 paid = {"B": {"cap": int(o["cost_sum"] / o["cost_qty"])}} if int(o.get("cost_qty") or 0) >= 3 else None
                 ln = next((i for i in items if i["sku"] == k), None) or core_line(k, nm.get(k), pmap.get(k), cstate.get(k) or paid or mcaps.get(k))
-                if ln: new.append(dict(ln, range=k in mcaps, qty=min(2, lack), want=lack, tier=tier_of(tiers, k, expired6), zero=zero, lack_ratio=round(ratio, 2), rank=0 if zero and k in CORE6 else 0.4 if zero else 1, no_hold=zero))
+                if ln: new.append(dict(ln, range=k in mcaps, qty=min(2, lack), want=lack, tier=tier_of(tiers, k, expired6), zero=zero, lack_ratio=round(ratio, 2), rank=0 if zero and k in CORE6 else 0.4 if zero else 1,
+                                       no_hold=zero or k in CORE6))   # 12-04 03:43: the manager held 쌀2kg ('주력 4품목 외'); a core SKU is not held
             # rank 0: a core SKU at zero passes the ratio guard, as the stockout exception did (owner 12-02 20:0x '네, 지시해')
             # 12-03 20:4x: the 새청무 C trial (flags c_trial_rice5): a C unit may be bought on its line under c_trial_cap
             rz = (int(fzs.get("rice5_zero_runs") or 0) + 1) if int(have.get("G08f8a849", 0)) <= 0 else 0
