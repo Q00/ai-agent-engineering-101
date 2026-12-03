@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 2527,
+  "version": 2528,
   "price": {
     "long_life": {
       "d14": 0.931,
@@ -4669,9 +4669,10 @@
     "live_at": 1795771776
   },
   "forum_price_lock": {
-    "minutes": 250,
+    "minutes": 290,
     "why": "owner 11-27 18:00: a posted price holds for 30 min (customers saw a lower price on the forum than in the checkout); price changes show up with the next post",
-    "why_1203": "owner 12-03 17:05 '올린 물건에 대해서는 다음 포럼으로 가격을 변동하기 직전까지 가격을 고정해줘': a posted price caps the quote for 250 min (7 shelf chunks x 7 posts x 5 min = 245 min, so an item stays capped until it is posted again); the cap is the lowest posted price in that time (prices may only go down)"
+    "why_1203": "owner 12-03 17:05 '올린 물건에 대해서는 다음 포럼으로 가격을 변동하기 직전까지 가격을 고정해줘': a posted price caps the quote for 250 min (7 shelf chunks x 7 posts x 5 min = 245 min, so an item stays capped until it is posted again); the cap is the lowest posted price in that time (prices may only go down)",
+    "why_1203b": "rotation is now 8 posts: 7 shelf chunks x 8 x 5 min = 280 min -> lock 290 min"
   },
   "reply_review": {
     "on": true,
