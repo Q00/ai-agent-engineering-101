@@ -190,6 +190,12 @@ def own_sold():
     return found if isinstance(found, dict) else {}
 
 
+def slow_skus():
+    """SKUs whose units sat a day or more unsold (dashboard_watch.slow_skus): not bought again unless asked for."""
+    found = signals().get("slow_skus")
+    return set(found) if isinstance(found, list) else set()
+
+
 def reviewer(name):
     """A customer who bought here and then wrote about us on the forum (any tone): owed one 5% thank-you."""
     return isinstance(name, str) and name in (signals().get("reviewers") or ())

@@ -1509,6 +1509,7 @@ def close_loop(state, data, now):
                                      / max(1, (data.get("market") or {}).get("settles_24h", 1)), 4),
                "own_sold": dict(collections.Counter(x["sku"] for x in data.get("_own_settles") or []
                                                     if now - x["ts"] <= DAY and x.get("sku"))),
+               "slow_skus": slow_skus(now),
                "demand_lift": (data.get("demand") or {}).get("lift") or {},
                # demand model v2: read by restock (shop/assortment.py) and the forum/card focus (promotion_watch.py)
                "sku_demand": (data.get("market_model") or {}).get("sku_demand") or {},
@@ -1648,6 +1649,36 @@ def own_units(now):
             for u in d.get("units") or []:
                 live.pop(u, None)
     return live
+
+
+def slow_skus(now, window=3 * DAY):
+    """SKUs most of whose units (half or more) sat a day or more before selling, expired unsold, or still sit after a
+    day, over the last 3 days (12/3: 153k of stock nobody bought in 24 h). Restock does not buy them again unless a
+    customer asks for them; one slow unit of a steady seller does not count."""
+    db = store()
+    mine = market_store.own_urls(db)
+    supplied = {}
+    slow, total = collections.Counter(), collections.Counter()
+    for ts, kind, raw in db.execute("select ts, kind, data from events where kind in ('supply','settle','expire') "
+                                    "and ts>=? order by seq", (now - window - 7 * DAY,)):
+        d = json.loads(raw)
+        if d.get("shop") not in mine:
+            continue
+        if kind == "supply":
+            for unit in d.get("units") or []:
+                supplied[unit] = (ts, d.get("sku"))
+            continue
+        for unit in ([d.get("unit")] if kind == "settle" else d.get("units") or []):
+            got = supplied.pop(unit, None)
+            if got and ts >= now - window:
+                total[got[1]] += 1
+                if kind == "expire" or ts - got[0] >= DAY:
+                    slow[got[1]] += 1
+    for unit, (ts, sku) in supplied.items():
+        if now - ts >= DAY:
+            total[sku] += 1
+            slow[sku] += 1
+    return sorted(sku for sku in slow if sku and slow[sku] * 2 >= total[sku])
 
 
 def cover_days(data, now):

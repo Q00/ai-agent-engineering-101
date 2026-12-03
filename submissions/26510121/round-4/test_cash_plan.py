@@ -87,5 +87,30 @@ class UsualShopTests(unittest.TestCase):
         self.assertIn("세제는 시장 도매에도 아직 없는 상품", line)
 
 
+
+class RebalanceTests(unittest.TestCase):
+    """12/3: stock that sat unsold is not bought again unless asked for; steady sellers (5+/day) keep 2."""
+    def plan(self, own_sold, slow):
+        catalog = [{"sku": "G000a", "name": "계란", "kind": "food", "list_price": 5500},
+                   {"sku": "G000b", "name": "스파게티", "kind": "food", "list_price": 5500}]
+        shops = [{"name": shop, "url": f"https://{shop}.invalid", "stock": {}} for shop in ("own", "east", "west")]
+        ledger = [{"seq": i + 1, "ts": 995, "round": 4, "kind": "settle",
+                   "data": {"sku": sku, "shop": shop, "grade": "B", "amount": 3300}}
+                  for i, (sku, shop) in enumerate([(s, sh) for s in ("G000a", "G000b")
+                                                   for sh in ("east", "west", "east", "west")])]
+        with patch.object(assortment.live, "own_sold", return_value=own_sold),                 patch.object(assortment.live, "slow_skus", return_value=set(slow)):
+            return {row["sku"]: row for row in assortment_plan(catalog=catalog, shops=shops, ledger=ledger, posts=[],
+                                                                own_shop="own", now=1000)}
+
+    def test_slow_stock_is_not_bought_again(self):
+        plan = self.plan({"G000a": 6, "G000b": 1}, ["G000b"])
+        self.assertNotIn("G000b", plan)
+        self.assertEqual(plan["G000a"]["stock_target"], 2)          # a steady seller keeps two
+
+    def test_a_staple_keeps_three(self):
+        plan = self.plan({"G000a": 20}, [])
+        self.assertEqual(plan["G000a"]["stock_target"], 3)
+
+
 if __name__ == "__main__":
     unittest.main()

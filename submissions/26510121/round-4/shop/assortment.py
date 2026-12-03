@@ -53,6 +53,7 @@ LIST_CAP_BPS = 7_800             # and never if it needs more than 0.78 of list
 # every ~20 minutes. Hold what sells before the next windows, not 12 hours of it; never buy a unit that earns little.
 # stock target = our expected sales over live.knob("stock_hold_min"); a unit must leave live.knob("min_unit_profit")
 FAST_DAY = 15                    # our own sales a day that make a SKU a staple: hold live.knob("fast_hold_units")
+STEADY_DAY = 5                   # a steady seller (5+ a day) always keeps 2 on the shelf
 C_MIN_SHELF_SECONDS = 24 * 3600
 C_LIST_BPS = 6_400
 VILLAGE_NEED_MIN = 0.08         # share of current village thinking a category needs before an untried SKU qualifies
@@ -216,6 +217,7 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
     promised = live.preorders(now)                 # SKUs we publicly promised to stock next window
     model = live.sku_demand()
     due = live.due_lift()
+    slow = live.slow_skus()
     unmet = {sku for sku, row in model.items() if isinstance(row, dict)
              and (row.get("unmet_h") or 0) >= UNMET_MIN_H and (row.get("sales_24h") or 0) >= UNMET_MIN_SALES}
     private = defaultdict(list)
@@ -245,8 +247,13 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
         lean = pace * hold_h * share + unmet_h * hold_h * UNMET_CAPTURE
         target = 2 if lean >= 1 and (len(events) >= FAST_MOVER_SALES or sku in sold_recently) else 1
         # 12/3: staples (시금치·쌀·계란 ~20 a day) ran out with 1-2 held while 153k sat in stock nobody bought
-        if (live.own_sold().get(sku) or 0) >= FAST_DAY:
+        sold_day = live.own_sold().get(sku) or 0
+        if sold_day >= FAST_DAY:
             target = max(target, live.knob("fast_hold_units"))
+        elif sold_day >= STEADY_DAY:
+            target = max(target, 2)
+        if sku in slow and sold_day < STEADY_DAY and not (private[sku] or public[sku] or sku in promised):
+            continue                    # 12/3: it sat a day or more unsold last time; only a customer's ask brings it back
         held = own_stock.get(sku, 0)
         hours = shelf_hours.get(sku)
         needed = village_need.get(sku, 0) >= VILLAGE_NEED_MIN and (hours is None or hours >= 168)
