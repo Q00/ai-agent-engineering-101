@@ -230,7 +230,8 @@ def _run_metrics(timeout):
     script = Path(os.environ.get("APP_GEN3_METRICS") or HERE / "kit" / "metrics.py")
     try:
         out = subprocess.run([sys.executable, "-I", str(script), "--shop", str(HERE), "--json",
-                              "--cache", str(LEDGER_CACHE)],   # shared with Hermes' metrics (#70)
+                              "--cache", str(LEDGER_CACHE),    # shared with Hermes' metrics (#70)
+                              "--gen-start", str(started())],  # 12/03 audit: gen 3's own days, the first from its start
                              capture_output=True, text=True, timeout=timeout)
         if out.returncode == 0:
             _metrics["data"], _metrics["error"] = json.loads(out.stdout), None
@@ -580,6 +581,23 @@ def wallet_rank(now):
             {"rank": rank.get("rank"), "of": of} if rank.get("rank") else None)
 
 
+def git_goal_revisions(since):
+    """12/03 audit: commits since gen 3's start that changed agent.json's goal (metrics.py's goal_revisions_7d counts
+    7 days back, which held gen 1's and gen 2's revisions)."""
+    def goal_at(ref):
+        p = subprocess.run(["git", "-C", str(HERE), "show", f"{ref}:./agent.json"], capture_output=True, text=True, timeout=10)
+        try:
+            return json.loads(p.stdout).get("goal")
+        except ValueError:
+            return None
+    try:
+        out = subprocess.run(["git", "-C", str(HERE), "log", f"--since={int(since)}", "--format=%H", "--", "agent.json"],
+                             capture_output=True, text=True, timeout=10)
+        return sum(1 for c in out.stdout.split() if goal_at(c) != goal_at(c + "^"))
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
 def git_goal_last():
     try:
         out = subprocess.run(["git", "-C", str(HERE), "log", "-1", "--format=%ct", "--", "agent.json"],
@@ -636,6 +654,9 @@ def status_data(now, ledger, live_units, wait=False):
     ]
     last_c, last_d, c_err, c_tail = consolidations()
     goal_last = git_goal_last()
+    if goal_last and goal_last < start:
+        goal_last = start          # 12/03 audit: gen 3's goal went in at the switch (not committed); not gen 2's v13 time
+    goal_revs = git_goal_revisions(start)
     cycles = [
         {"when": "실행 끝마다", "who": "에이전트", "what": "summary 칸 덮어쓰기, 상태가 바뀐 사건만 일지에", "approval": "없음",
          "last": when(last_run, now)},
@@ -651,10 +672,11 @@ def status_data(now, ledger, live_units, wait=False):
     ]
     checks = sign_checks(start)
     nudges = [r for r in tail_jsonl(LOGS / "nudges.jsonl", 2_000_000) if float(r.get("ts") or 0) >= start]
-    days = m.get("days") or {}
-    # a day counts for gen 3 only when it began after gen 3 did: the switch day mixes both generations
-    gen3_days = [k for k in sorted(days, key=lambda k: days[k].get("from", 0)) if days[k].get("from", 0) >= start]
-    g3 = lambda key: [days[k].get(key) for k in gen3_days][-8:]
+    # 12/03 audit: gen 3's days from metrics.py --gen-start; the first begins at gen 3's start (12/02 15:10), not at
+    # midnight, so its first sale is not dropped. The last one is today, still running.
+    days = m.get("gen_days") or {}
+    gen3_days = sorted(days, key=lambda k: days[k].get("from", 0))
+    g3 = lambda key: [days[k].get(key) for k in gen3_days][:8]
     metrics_rows = [
         {"id": "settle", "name": "정산", "unit": "건/일", "why": "순위와 가장 가까운 숫자 (상관 0.93)",
          "gen1": GEN1["settle"], "gen2": GEN2["settle"], "gen3": g3("settles"), "note": (f"지난 24시간 시간당 {last24['settles_per_h']}" if last24.get("settles_per_h") is not None else None)},
@@ -662,13 +684,13 @@ def status_data(now, ledger, live_units, wait=False):
          "gen1": GEN1["uptime"], "gen2": GEN2["uptime"], "gen3": g3("sellable_pct")},
         {"id": "expire", "name": "만료 원가", "unit": "credits/일", "why": "들여온 것과 팔린 것의 어긋남",
          "gen1": GEN1["expire"], "gen2": GEN2["expire"], "gen3": g3("expired_cost")},
-        {"id": "forge", "name": "새 도구", "unit": "개/일", "why": "탐색인가, 증식인가",
+        {"id": "forge", "name": "forge 시도", "unit": "행/일", "why": "탐색인가, 증식인가",
          "gen1": GEN1["forge"], "gen2": GEN2["forge"], "gen3": g3("forge_rows"),
          "note": (f"지난 24시간 검색 : forge = {last24['search']} : {last24['forge']}" if "search" in last24 else None)},
         {"id": "nudge", "name": "넛지", "unit": "회/일", "why": "감독에 얼마나 기대는가", "gen1": GEN1["nudge"], "gen2": GEN2["nudge"],
          "gen3": g3("nudges")},
         {"id": "goal", "name": "goal 글자 수", "unit": "자", "why": "덧대기의 신호", "gen1": GEN1["goal"], "gen2": GEN2["goal"],
-         "gen3": [goal_chars] if goal_chars else [], "note": (f"최근 7일 개정 {goal['goal_revisions_7d']}회" if goal.get("goal_revisions_7d") is not None else None)},
+         "gen3": [goal_chars] if goal_chars else [], "note": (f"3세대 개정 {goal_revs}회" if goal_revs is not None else None)},
     ]
     v2_now = read_json(KIT / "v2-remeasure.json", {}) or {}
     scores = v2_now.get("scores") or {}
@@ -706,7 +728,7 @@ def status_data(now, ledger, live_units, wait=False):
         "sample": False, "generated_at": kst(now).isoformat(timespec="seconds"), "gen3_started": start,
         "metrics_error": _metrics["error"], "pulse": pulse,
         "purpose": PURPOSE, "principles": PRINCIPLES, "never": NEVER,
-        "goal": {"chars": goal_chars, "limit": GOAL_LIMIT, "revisions_week": goal.get("goal_revisions_7d"),
+        "goal": {"chars": goal_chars, "limit": GOAL_LIMIT, "revisions_week": None, "revisions_gen3": goal_revs,
                  "frozen_since": when(goal_last, now) if goal_last else "기록 없음", "gen2": "4,496자 · 사흘에 9판"},
         "memory": memory, "summary_slots": summary_slots(), "cycles": cycles, "checks": checks,
         "checks_source": ".kit/sign-check.jsonl",
@@ -719,7 +741,10 @@ def status_data(now, ledger, live_units, wait=False):
         "fixes": fixes, "lessons": lessons, "lessons_since": since, "lessons_source": "lessons.md · .kit/lessons.ko.json",
         "digest": digest_today(now),
         "consolidate": c_tail, "metrics_days": [f"{i + 1}일째" for i in range(8)],
-        "metrics_axis_note": "가로축은 세대가 시작한 뒤 며칠째인지예요. 1세대는 11/24~11/28, 2세대는 11/29~12/01(12/02 반나절은 빠짐)",
+        "metrics_axis_note": "가로축은 세대가 시작한 날부터 며칠째인지예요. 첫날은 세대가 시작한 시각부터 세요. "
+                             "1세대는 11/24 19:06~11/28 21:14, 2세대는 11/29~12/01(11/28 밤과 12/02는 빠짐), "
+                             "3세대는 " + kst(start).strftime("%m/%d %H:%M").lstrip("0") + "부터, 마지막 날은 아직 진행 중이에요. "
+                             "forge 시도는 실패와 다시 만들기를 포함한 forge 기록 줄 수예요.",
         "metrics": metrics_rows, "metrics_source": "metrics.py (GEN3 8절)", "v2": v2,
         "translate_note": "에이전트 파일은 영어예요. 교훈은 키트의 고정화 호출이 같은 호출에서 옮긴 한국어를, "
                           "칸 이름과 상태어는 이 화면의 사전을 써요. 옮기지 않은 줄은 원문 그대로예요.",

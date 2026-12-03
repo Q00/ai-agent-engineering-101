@@ -74,7 +74,7 @@
     const g = d.goal;
     const frozen = /확정 전/.test(g.frozen_since) ? `얼리기 ${esc(g.frozen_since)}` : `${esc(g.frozen_since)}부터 얼림`;
     $("goalline").innerHTML = `<span class="gl1">goal ${num(g.chars)} / ${num(g.limit)}자${g.chars > g.limit ? " (한도 넘음)" : ""}</span>
-      <span class="gl2">이번 주 개정 ${g.revisions_week == null ? "—" : num(g.revisions_week) + "회"}, ${frozen}${g.chars && String(g.gen2).startsWith(fmt(g.chars)) ? "" : `. 2세대는 ${esc(g.gen2)}`}</span>`;
+      <span class="gl2">3세대 개정 ${g.revisions_gen3 == null ? "—" : num(g.revisions_gen3) + "회"}, ${frozen}${g.chars && String(g.gen2).startsWith(fmt(g.chars)) ? "" : `. 2세대는 ${esc(g.gen2)}`}</span>`;
 
     // 구조: 메모리
     $("layers").innerHTML = d.memory.map((m) => {
