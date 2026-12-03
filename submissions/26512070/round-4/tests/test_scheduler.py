@@ -56,5 +56,8 @@ m = ak.Mind.__new__(ak.Mind); m.root = root
 assert m.memory() is None
 (root / "memory.md").write_text("가" * 10, encoding="utf-8"); assert m.memory() == "가" * 10
 (root / "memory.md").write_text("x" * (ak.MEMORY_CHARS + 50), encoding="utf-8"); assert "cut here" in m.memory()
+(root / "data").mkdir(exist_ok=True); (root / "data" / "CATALOG.md").write_text("c" * (ak.CATALOG_CHARS + 10), encoding="utf-8")
+assert "data/CATALOG.md is cut here" in m.memory("data/CATALOG.md", ak.CATALOG_CHARS)
+(root / "AGENTS.md").write_text("지식", encoding="utf-8"); assert m.memory("AGENTS.md", ak.KNOWLEDGE_CHARS) == "지식"
 print("all scheduler and memory checks passed")
 print(v)

@@ -71,6 +71,9 @@ CONTEXT_CHARS = 90_000             # a run's messages beyond this drop their old
 # memory.md (written by the agent's own tools) is shown whole each run, up to MEMORY_CHARS, beside the notes tail.
 # schedule.json (written by the agent's own tools) lists its forged tools the kit runs on an interval without the mind.
 MEMORY_CHARS = 4000
+# 26512070 change: AGENTS.md (operator-kept knowledge, tools may not write it) and data/CATALOG.md (the data catalog an
+# operator script keeps) are shown every run too, so tools are built on what is already known and already stored.
+KNOWLEDGE_CHARS, CATALOG_CHARS = 6000, 3500
 SCHEDULE_MAX, SCHEDULE_MIN_EVERY, SCHEDULE_MAX_EVERY = 6, 60, 3600
 DEFAULT_PAY_LIMIT = 200_000        # credits one tool call may send, unless permission.pay_limit says otherwise
 FIXED = ("forge_tool", "read_tool", "reply", "write_note", "sleep")
@@ -354,6 +357,9 @@ class Toolbox:
         for w in perm.get("write") or []:
             if Path(w).is_absolute() or ".." in Path(w).parts or str(w).endswith(".key") or str(w).startswith(("tools", ".kit")):
                 return f"error: write paths stay inside your directory, outside tools/ and .kit/, and are not keys: {w}"
+            if str(w).replace("\\", "/").lstrip("./").lower() in ("agents.md", "data/catalog.md", "data/catalog.json"):
+                # 26512070 change: the operator's knowledge file and the data catalog are read-only to tools
+                return f"error: {w} is kept by your operator; propose changes in memory.md instead"
         if not isinstance(perm.get("network", []), list) or any("/" in h or ":" in h for h in perm.get("network") or []):
             return "error: permission.network is a list of host names (no scheme, port or path)"
         with self.lock:
@@ -454,13 +460,13 @@ class Mind:
         self.app_tools = {}                             # name -> (description, fn(args)): tools the mini app gives
         self.scheduler = None                           # 26512070 change: set when the kit starts the Scheduler
 
-    def memory(self):
-        """26512070 change: the agent's long-term memory, memory.md, shown whole (up to MEMORY_CHARS) every run."""
+    def memory(self, name="memory.md", limit=MEMORY_CHARS):
+        """26512070 change: a file shown whole (up to limit) every run: memory.md, AGENTS.md, data/CATALOG.md."""
         try:
-            text = (self.root / "memory.md").read_text(encoding="utf-8")
+            text = (self.root / name).read_text(encoding="utf-8")
         except OSError:
             return None
-        return text if len(text) <= MEMORY_CHARS else text[:MEMORY_CHARS] + "\n(memory.md is cut here: keep it shorter)"
+        return text if len(text) <= limit else text[:limit] + f"\n({name} is cut here: keep it shorter)"
 
     def deliver(self, ev):
         self.pending[ev.id] = ev
@@ -504,10 +510,16 @@ class Mind:
         if self.app_tools:
             parts.append("Tools your app gives you (they run in the app; you cannot change them):\n"
                          + "\n".join(f"- {n}: {d}" for n, (d, _) in self.app_tools.items()))
-        # 26512070 change: long-term memory and the schedule come before the notes tail
+        # 26512070 change: knowledge, long-term memory, the data catalog and the schedule come before the notes tail
+        know = self.memory("AGENTS.md", KNOWLEDGE_CHARS)
+        if know:
+            parts.append("What is known (AGENTS.md, kept by your operator; your tools cannot write it):\n" + know)
         mem = self.memory()
         parts.append("Your memory (memory.md, shown whole every run; a tool with permission.write [memory.md] keeps it):\n"
                      + (mem or "(no memory.md yet)"))
+        cat = self.memory("data/CATALOG.md", CATALOG_CHARS)
+        if cat:
+            parts.append("Your data (data/CATALOG.md: what is stored where, who writes and reads it, how to read it cheaply):\n" + cat)
         if self.scheduler:
             parts.append(self.scheduler.view())
         parts.append("Your notes (the last 3000 characters of notes.md):\n" + self.notes())
