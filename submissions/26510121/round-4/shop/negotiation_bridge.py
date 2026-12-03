@@ -1393,6 +1393,9 @@ CATEGORIES = {
     "음료": ("두유", "우유", "커피", "생수", "음료"),
     "차": ("차 ", "둥굴레차", "녹차"),
     "간편식": ("칼국수", "라면", "즉석", "간편", "밀키트"),
+    # 12/4 00:21: "즉석조리식품 재고 있나요?" was told nothing is stocked; the next turn's "간편식" found the 칼국수
+    "즉석식품": ("칼국수", "라면", "즉석", "간편", "밀키트"),
+    "즉석조리": ("칼국수", "라면", "즉석", "간편", "밀키트"),
     "과자": ("과자", "스틱", "빵"),
     "생활용품": ("화장지", "티슈", "크리넥스", "세제", "치약"),
 }
@@ -1790,6 +1793,8 @@ def forms_for(text, alias):
     out = []
     for form in FORM_WORDS:
         at = flat.find(form.strip())
+        if form == "즉석" and flat[at + 2:at + 4] in ("식품", "조리"):
+            continue                    # 12/4 00:23: "우유·두유 소량, 1~2회분 즉석식품" is a kind of goods, not 즉석 두유
         if at >= 0 and any(0 <= at - end <= FORM_REACH for end in ends):
             out.append(form)
     return out

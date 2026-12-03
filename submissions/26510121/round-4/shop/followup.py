@@ -195,7 +195,14 @@ def asks_for_more(text, item_name):
              if not lexicon.names_product(item_name or "", t)]
     categories = re.search(r"채소|야채|과일|우유|두유|빵|반찬|생선|고기|음료|간식|과자|생활용품|세제|휴지|구강|위생용품|세탁|청소"
                            r"|용품", stripped)
-    return bool(terms) or bool(categories)
+    # 12/4 00:11: "5kg는 부담스럽네요. 2kg 햅쌀 있으면 …" while holding the 5kg rice was answered about the 5kg; a
+    # weight or volume the held product is not is a request for another product
+    held_sizes = {s.casefold() for s in WEIGHT.findall(re.sub(r"\s+", "", item_name or ""))}
+    other_size = any(s.casefold() not in held_sizes for s in WEIGHT.findall(re.sub(r"\s+", "", stripped)))
+    return bool(terms) or bool(categories) or other_size
+
+
+WEIGHT = re.compile(r"\d+(?:\.\d+)?(?:kg|g|ml|l)(?![a-z])", re.I)
 
 
 def names_item(sentence, item_name, sku=None):

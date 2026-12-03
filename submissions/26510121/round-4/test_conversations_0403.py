@@ -676,5 +676,40 @@ class April3ElevenPmTests(unittest.TestCase):
         self.assertIn("지난번 찾으셨던", out["reply"])
 
 
+class April4MidnightTests(unittest.TestCase):
+    """12/4 00:11-00:23: "즉석조리식품" was told nothing is stocked (칼국수 was), "1~2회분 즉석식품" made 우유·두유 count as
+    "즉석 우유" and they were called out of stock, "2kg 햅쌀" while holding the 5kg rice was answered about the 5kg."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+    EXTRA = [("G180066f2", "[마녀바스켓] 군산 엄마손 칼국수 3인세트(면3팩+소스동봉)", "B", 8300, 3000),
+             ("Ge0830546", "1.맛있는 우유 GT 흰우유 200mL x 24개", "A", 15000, 6000)]
+
+    def setUp(self):
+        with patch.object(replay, "SHELF", replay.SHELF + self.EXTRA):
+            replay.ReplayTests.setUp(self)
+
+    def test_ready_meals_find_the_noodle_set(self):                     # 조민정 00:21
+        out, = self.talk("meal", "안녕하세요. 바쁜 날 저녁에 가족이 간단히 먹을 즉석조리식품 재고가 있나요? 실제 상품명, 수량, "
+                                 "가격, 등급과 남은 소비기한을 알려주세요. 조건이 맞으면 서명된 결제서도 부탁드립니다.")
+        self.assertIn("G180066f2", out["reply"])
+        self.assertNotIn("재고가 없습니다", out["reply"])
+
+    def test_instant_food_does_not_qualify_the_milk(self):              # 김희송 00:23
+        out, = self.talk("milk", "안녕하세요. 혼자 먹을 계란 작은 팩이나 우유·두유 소량, 1~2회분 즉석식품이 있나요? 게시글의 계란 "
+                                 "20구 말고 더 작은 포장도 있는지, 실제 재고·등급·소비기한·가격 알려주세요.")
+        self.assertNotIn("우유·두유는 지금 재고가 없습니다", out["reply"])
+        self.assertIn("G53c53244", out["reply"])
+        self.assertIn("G180066f2", out["reply"])
+
+    def test_another_size_is_a_new_request(self):                       # 박수영 00:11
+        first, second = self.talk("rice",
+            "안녕하세요. 집에서 먹을 햅쌀 5kg 찾고 있어요. 실제 재고 있는 상품의 등급과 가격 알려주시고, 가능하면 서명 결제서 부탁드려요.",
+            "5kg는 소비기한이 9일 남은 C등급이라 저희 집에선 부담스럽네요. 2kg 햅쌀 중 실제 재고 있는 상품이 있으면 등급, "
+            "소비기한과 가격, 결제 시 확보 여부를 알려주시고 유효한 서명 결제서를 부탁드려요.")
+        self.assertIn("G08f8a849", first["reply"])
+        self.assertIn("G3c4127d8", second["reply"])
+        self.assertTrue(self.jwt(second))
+
+
 if __name__ == "__main__":
     unittest.main()
