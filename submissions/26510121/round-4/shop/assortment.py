@@ -53,9 +53,6 @@ LIST_CAP_BPS = 7_800             # and never if it needs more than 0.78 of list
 # every ~20 minutes. Hold what sells before the next windows, not 12 hours of it; never buy a unit that earns little.
 LEAN_HOURS = 2                   # stock target = our expected sales over this many hours (+ the unit selling now)
 MIN_UNIT_PROFIT = 500            # credits a unit must leave after fees at its planned price (취나물 left ~240)
-# Round 4 closes Tuesday 12/8 (user, 12/3; hour unknown). Stock left at the close is lost cash.
-NO_NEW_SKU_AFTER = 1796612400    # Mon 12/7 12:00 KST: only what we already sell
-NO_RESTOCK_AFTER = 1796648400    # Mon 12/7 22:00 KST: buy nothing
 C_MIN_SHELF_SECONDS = 24 * 3600
 C_LIST_BPS = 6_400
 VILLAGE_NEED_MIN = 0.08         # share of current village thinking a category needs before an untried SKU qualifies
@@ -175,8 +172,6 @@ def recent_trade_history(ledger, shop, now):
 def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, inquiries=(), sellable_units=None,
                     surge=()):
     """Replenish thin fast-selling lines and add verified gaps in assortment."""
-    if now >= NO_RESTOCK_AFTER:
-        return []                                     # wind-down before the round closes: sell what is on the shelf
     if isinstance(shops, dict):
         shops = shops.get("shops")
     if not all(isinstance(rows, list) for rows in (catalog, shops, ledger, posts)):
@@ -192,7 +187,6 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
     cover = live.cover_days()
     if cover is not None:
         new_blocked = cover >= COVER_HARD_DAYS or held_total >= hard_cap * 2   # unit cap is only a far backstop now
-        new_blocked = new_blocked or now >= NO_NEW_SKU_AFTER
         over_soft = cover >= COVER_SOFT_DAYS
     else:
         new_blocked, over_soft = held_total >= hard_cap, held_total >= soft_cap

@@ -345,7 +345,6 @@ STALE_AFTER = 12 * 3600          # in stock half a day without selling: 0.62 of 
 STALE_BPS = 6_200
 LIQUIDATE_AFTER = 30 * 3600      # 30 h (was 48): 0.52 of list, below cost if need be. The purchase is spent either way;
 LIQUIDATE_BPS = 5_200            # storage (0.5%/h) and grade decay only make waiting cost more.
-CLOSE_OUT_AFTER = 1796655600     # Tue 12/8 00:00 KST (round closes that day): everything sells at clearance
 
 
 def unit_age(row, now):
@@ -369,7 +368,7 @@ def list_anchor_price(row, cost, market, now, *, competitive=None, loyal=False, 
     regular = row["list_price"]
     expiry = row.get("expires_at")
     age = unit_age(row, now)
-    clearance = (expiry is not None and expiry - now < CLEARANCE_SECONDS) or age >= LIQUIDATE_AFTER or now >= CLOSE_OUT_AFTER
+    clearance = (expiry is not None and expiry - now < CLEARANCE_SECONDS) or age >= LIQUIDATE_AFTER
     if age >= LIQUIDATE_AFTER:
         bps = LIQUIDATE_BPS
     elif clearance:
