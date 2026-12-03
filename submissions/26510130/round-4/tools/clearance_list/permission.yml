@@ -1,5 +1,5 @@
 name: clearance_list
-description: 인증 재고의 C등급·24시간 미만·24시간 체류 단품별 떨이 가격을 반환한다. sku 선택 가능. 떨이 최초 확인 시각을 기록한다.
+description: 인증 재고의 등급 C 또는 72시간 미만 단품별 떨이 가격을 계산한다. 6시간 인하를 적용하되 24시간 이상은 동일등급 중앙값의 70%, 12~24시간은 40% 아래로 내리지 않으며, 현재 규칙 적용 시점부터 인하 횟수를 센다.
 permission:
   network: [market.ourolabs.ai]
   write: [shop_front_cache.json, clearance_since.json, clearance_since.json.tmp]
@@ -7,5 +7,5 @@ permission:
   timeout: 45
 logic: logic.py
 test: test.py
-version: 2
-replaces: clearance_list@1
+version: 3
+replaces: clearance_list@2
