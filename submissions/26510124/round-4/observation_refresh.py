@@ -91,6 +91,7 @@ class ObservationRefresh:
         self.last_success = None
         self.last_attempt = None
         self.last_state = None
+        self.conflict = False
 
     def record(self, status, reason, **extra):
         row = dict(at=self.clock(), status=status, reason=reason,
@@ -160,7 +161,7 @@ class ObservationRefresh:
                         extra['reconciliation_stop'] = last_stop[str(self.root.resolve())]
                 except Exception: pass
                 return self.failed('reader_did_not_confirm_fresh_observations', **extra)
-            self.failures = 0
+            self.failures = 0; self.conflict = False
             self.last_success = self.clock()
             self.next_attempt = self.monotonic()+5
             row = self.record('refreshed', reason, observed_at=after['observed_at'])
@@ -194,6 +195,15 @@ class ObservationRefresh:
             shared.execution_lock.release()
 
     def failed(self, reason, **details):
+        # A snapshot that lost a race with our own purchase or checkout is not a broken reader. 2026-12-03: after
+        # 15 of 20 purchases the read already under way came back as a conflict and the next one waited 30 s, so
+        # the accounts were whole again a median 65 s after paying (29-43 s without the collision) and the
+        # three-minute supply window closed before a second lot could be bought. Read again at once, one time.
+        if details.get('detail') in ('observation_conflict_retry', 'observation_not_new') and not self.conflict:
+            self.conflict = True
+            self.next_attempt = self.monotonic()+3
+            return self.record('failed', reason, retry_after_seconds=3, **details)
+        self.conflict = False
         self.failures = min(self.failures+1, 3)
         delay = min(120, 30 * 2**(self.failures-1))
         self.next_attempt = self.monotonic()+delay

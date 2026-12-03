@@ -450,6 +450,10 @@ class ShopFlow:
         last_quote={}
         for q in attempts:
             if q.get('status')!='rate_limited':last_quote[q['sku']]=max(q['at'],last_quote.get(q['sku'],0))
+        # A lot we paid for is gone from the market's waiting quotes (market/server.py supply_paid pops it), so the
+        # same SKU can be drawn again at once. The plan still decides whether a second unit of it may be held.
+        bought=self.just_bought()
+        for sku in bought:last_quote.pop(sku,None)
         candidates = [c for c in context.get('quote_candidates', [])
                       if used.count(c['sku'])<sku_cap and now-last_quote.get(c['sku'],-1e9)>=QUOTE_TTL+5
                       and c['sku'] not in rejected and c['sku'] not in exclude]
@@ -465,8 +469,32 @@ class ShopFlow:
             # Within the window, SKUs drawn less often go first; a SKU is never re-quoted
             # back to back because the caller excludes the lot it has just rejected.
             candidates.sort(key=lambda item: (used.count(item['sku']),latest_attempt.get(item['sku'],0)))
+            # Owner, 2026-12-03: a product that sold within thirty minutes (its price level is above the base) and
+            # was just bought gets its second unit before other products take the rest of the window.
+            hot=self.hot(bought)
+            candidates.sort(key=lambda item: item['sku'] not in hot)
         return {'step': 'quote', 'action': 'shop_supply_quote', 'args': {'sku': candidates[0]['sku']},
                 'window': window, 'deadline':timing.get('closes_at_local', now+timing.get('seconds_until_close',180)), 'reason': 'Unpriced verified demand: get one no-payment quote despite zero pre-evaluation payable budget.'}
+
+    def just_bought(self):
+        """The SKU of the saved quote when that very quote was paid and confirmed, else nothing."""
+        try:
+            saved=read(self.root/'state/shop/supply_quote.json',{});paid=read(self.root/'state/shop/purchases.json',{})
+            row=paid.get('flow-'+saved['response']['quote'])
+            if isinstance(row,dict) and row.get('status')=='confirmed' and row.get('sku')==saved['sku']:return {saved['sku']}
+        except (KeyError,TypeError,AttributeError,ValueError,OSError):pass
+        return set()
+
+    def hot(self, skus):
+        try:
+            from strategy.price_ladder import levels,rule
+            from strategy.runtime import policy
+            row=rule(policy()['shop'])
+            if row is None:return set()
+            book=levels(self.root)
+            return {sku for sku in skus if type((book.get(sku+':B') or {}).get('percent')) is int
+                    and book[sku+':B']['percent']>row['base_percent']}
+        except (KeyError,TypeError,AttributeError,ValueError,OSError):return set()
 
     def complete(self, model, messages, toolbox, context, preparation, **kwargs):
         now = time.time(); state = self.state(now)

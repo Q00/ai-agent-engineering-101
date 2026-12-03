@@ -157,6 +157,17 @@ class FlowTests(unittest.TestCase):
         # While the earlier quote is still waiting the market would return the very same lot.
         self.assertIn('No untried',plan(state([('eggs','quoted'),('rice','quoted')],rejected,age=100))['reason'])
         self.assertEqual(plan(state([('eggs','quoted')],rejected,age=100))['args']['sku'],'rice')
+        # 2026-12-03: a lot that was paid for is no longer waiting at the market, so its SKU can be drawn again at once.
+        self.file('state/shop/supply_quote.json',{'sku':'eggs','response':{'quote':'q-1'}})
+        self.file('state/shop/purchases.json',{'flow-q-1':{'status':'paying','sku':'eggs','qty':1}})
+        self.assertIn('No untried',plan(state([('eggs','quoted'),('rice','quoted')],age=100))['reason'])
+        self.file('state/shop/purchases.json',{'flow-q-1':{'status':'confirmed','sku':'eggs','qty':1}})
+        self.assertEqual(plan(state([('eggs','quoted'),('rice','quoted')],age=100))['args']['sku'],'eggs')
+        # Another product not yet drawn in this window goes first, unless the bought one is selling fast.
+        self.assertEqual(plan(state([('eggs','quoted')],age=100))['args']['sku'],'rice')
+        self.file('.local/price-ladder.json',{'levels':{'eggs:B':{'percent':67}},'units':{},'history':[]})
+        self.assertEqual(plan(state([('eggs','quoted')],age=100))['args']['sku'],'eggs')
+        for name in ('state/shop/supply_quote.json','state/shop/purchases.json','.local/price-ladder.json'):(self.root/name).unlink()
         # Never the lot just rejected, back to back.
         self.assertEqual(plan(state([('eggs','quoted'),('rice','quoted')],rejected),exclude={'eggs'})['args']['sku'],'rice')
         # A rejection that is about the SKU itself still waits out the window.

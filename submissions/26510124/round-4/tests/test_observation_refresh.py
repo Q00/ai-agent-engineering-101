@@ -179,6 +179,16 @@ class RefreshTests(unittest.TestCase):
         self.assertIsNone(self.worker.last_success)
         self.owner.wake_role.assert_not_called()
 
+    def test_a_read_that_collided_with_our_own_purchase_is_repeated_at_once_but_only_once(self):
+        ok=self.invoke
+        self.invoke=lambda *a:{'ok':False,'error':'observation_conflict_retry'}
+        self.assertEqual(self.tick()['retry_after_seconds'],3)
+        self.mono+=2; self.assertIsNone(self.tick())
+        self.mono+=1; self.assertEqual(self.tick()['retry_after_seconds'],30,'a second conflict in a row backs off as before')
+        self.mono+=30; self.assertEqual(self.tick()['retry_after_seconds'],3,'the allowance returns after an ordinary failure')
+        self.invoke=ok; self.mono+=3; self.now+=40
+        self.assertEqual(self.tick()['status'],'refreshed'); self.assertFalse(self.worker.conflict)
+
     def test_slow_empty_scan_uses_final_inventory_get_without_retiming_accounting(self):
         data={'observed_at':self.now-90,'inventory_observed_at':self.now-3,'units':[],
               'purchase_reconciliation':{'checked_at':self.now-90},
