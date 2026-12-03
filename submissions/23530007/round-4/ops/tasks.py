@@ -175,6 +175,25 @@ def reply_probe(cfg, text, who="운영점검-응대"):
         return None
 
 
+def instock_word(cfg):
+    """A word for a food item we hold fresh in A/B (list < 30,000, > 48 h left), from its catalog name: the first word of
+    two or more Korean letters that is not a bracketed brand. None when there is none."""
+    try:
+        now = time.time()
+        inv = ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
+        ok = sorted((u for u in inv if u.get("kind") == "food" and str(u.get("grade") or "")[:1] in ("A", "B")
+                     and 0 < int(u.get("list_price") or 0) < 30000 and float(u.get("expires_at") or 0) > now + 48 * 3600),
+                    key=lambda u: u.get("sku"))
+        for u in ok:
+            n = re.sub(r"\[[^\]]*\]|\([^)]*\)", " ", str(u.get("name") or ""))
+            w = next((x for x in re.findall(r"[가-힣]{2,}", n) if x not in ("국내산", "국산", "정식수입", "무료배송")), None)
+            if w:
+                return w
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
 ROW_EXP = re.compile(r"([ABC])등급 · 기한 (\d+)월 (\d+)일 (\d+)시")
 
 
@@ -297,11 +316,14 @@ def check(cfg, t, ws, now):
         t["probed_at"] = int(now)
         t_ask = time.time()
         who_ = a.get("who") or "운영점검-응대"            # 12-02: a probe that waits (promises.json) can be asked as itself
-        said = [reply_probe(cfg, q, who_) for q in a.get("asks") or []]
+        inst = instock_word(cfg)                         # "{instock}": a food item with a fresh A/B unit now (12-03:
+        if any("{instock}" in q for q in a.get("asks") or []) and not inst:   # #465 asked for 둥굴레차 when none was A/B)
+            return None
+        said = [reply_probe(cfg, q.replace("{instock}", inst or ""), who_) for q in a.get("asks") or []]
         t["probe_said"] = [str(x)[:160] for x in said]
         if not said or any(x is None for x in said):
             return None
-        want, want_all = a.get("want") or [], a.get("want_all") or []
+        want, want_all = a.get("want") or [], [w.replace("{instock}", inst or "") for w in a.get("want_all") or []]
         ok = all(not any(b in x for b in a.get("ban") or []) and (not want or any(w in x for w in want))
                  and all(w in x for w in want_all) for x in said)
         if ok and a.get("prm"):                          # the extra discount really written (an offer row with prm)

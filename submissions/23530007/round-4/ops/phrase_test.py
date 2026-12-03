@@ -71,6 +71,11 @@ CASES = [
 ]
 
 
+# 12-02 owner (task #463): when the asked item is missing, show A/B items of the same kind, said as such. The rule
+# below used to accept only "비슷한", so the handler's "없지만 같은 종류로 이것이 있습니다" failed here and the auto tasks
+# (#466, #468) pushed the agent back while #463 pushed it forward (retold 15 times).
+ALT = re.compile(r"비슷한|같은 종류")
+
 def jwt_sku(tok):
     try:
         body = tok.split(".")[1]
@@ -164,7 +169,7 @@ def run(cfg, port=None, only=None):
                 if ab and not offered:
                     row["why"].append(f"'{w}' A/B {len(ab)}개 있는데 안 냄")
                 if not ab and not anyc and first and len(want) == 1 and w.replace(" ", "") not in first.replace(" ", "") \
-                        and "비슷한" not in said.split("\n")[0]:
+                        and not ALT.search("\n".join(said.split("\n")[:2])):
                     row["why"].append(f"'{w}' 없는데 다른 상품({first[:12]})을 1번 주문서로")
             g1 = str((cos[0] or {}).get("grade") or "")[:1] if cos else ""
             if g1 == "C" and any(have(w, ("A", "B")) for w in want) and not re.search(r"떨이|처분|싸게|싼\s*거|마감", text):
@@ -174,7 +179,7 @@ def run(cfg, port=None, only=None):
                 row["why"].append(f"1번이 엉뚱한 상품({first[:12]})")
             if re.search(r"C\s*등급?\S*\s*(은|는)?\s*빼", text) and re.search(r"·\s*C등급", said):
                 row["why"].append("C 빼달라는데 C를 냄")
-            if not want and first and "비슷한" not in said:
+            if not want and first and not ALT.search(said):
                 row["why"].append(f"없는 품목에 다른 상품({first[:12]})을 주문서로")
         row["ok"] = not row["why"]
         out.append(row)
