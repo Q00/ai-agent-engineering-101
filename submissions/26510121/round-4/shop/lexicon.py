@@ -59,7 +59,7 @@ def asked_items(text):
     out = []
     for match in ASKED_ITEM.finditer(text or ""):
         word = re.sub(r"(?:은|는|도|이|가|을|를)$", "", match.group(1))
-        word = re.sub(r"(?:에는|에도|에서|에)$", "", word)      # "재고에는", "재고에도"
+        word = re.sub(r"(?:에는|에도|에서|에|으로도|으로)$", "", word)   # "재고에는", "소량으로", "제품으로도"
         word = re.sub(r"짜리$", "", word)                         # "정도짜리", "한 개짜리"
         if match.start(1) > 0 and text[match.start(1) - 1].isdigit():
             continue                                    # 12/3: "80g 16입만 찾고" answered as "입만은 없습니다"
@@ -79,6 +79,8 @@ def asked_items(text):
                 continue                                # "노트북 본체", "총각김치 2kg": part of the product before it
             if re.search(r"(?:한|할|된|있는|없는|좋은|맞는)$", word) and word not in TERMS:
                 continue                                # 12/3: "판매 가능한 재고" answered as "가능한은 없습니다"
+            if any(word.endswith(g) for g in GENERIC):
+                continue                                # "신선야채", "제철채소": a kind of goods, answered as a category
             if (len(word) >= 2 or word in SINGLE_GOODS) and word not in NOT_ITEM and word not in MARKET_WORDS \
                     and word not in out:
                 out.append(word)

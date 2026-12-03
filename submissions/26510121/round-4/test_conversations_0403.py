@@ -419,5 +419,26 @@ class April3AfternoonTests(unittest.TestCase):
         self.assertNotEqual((second.get("data") or {}).get("type"), "checkout_withdrawn")
 
 
+
+class April3LateAfternoonTests(unittest.TestCase):
+    """12/3 13:36-14:36: "신선야채" was answered as an unknown product while we held vegetables; "소량으로",
+    "제품으로" were named as missing goods."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+
+    def setUp(self):
+        replay.ReplayTests.setUp(self)
+
+    def test_fresh_vegetables_list_the_vegetables(self):               # 신성용 14:31
+        out, = self.talk("veg", "주말에 집에서 먹을 신선야채 찾습니다. 오늘 실제 재고 있는 야채가 있으면 품목, 등급, 소비기한, "
+                                "가격을 알려주세요. 결제서도 부탁합니다.")
+        self.assertNotIn("재고가 없습니다", out["reply"])
+        self.assertIn("G35745411", out["reply"])
+
+    def test_case_endings_are_not_goods(self):                          # 이희정 14:08, 최수연 14:23
+        self.assertEqual(lexicon.asked_items("집에서 먹을 신선야채를 소량으로 찾고 있어요."), [])
+        self.assertNotIn("제품", lexicon.asked_items("치약은 교정용 말고 일반 제품으로 찾고 있어요."))
+
+
 if __name__ == "__main__":
     unittest.main()
