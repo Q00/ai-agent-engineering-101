@@ -372,5 +372,52 @@ class PromiseMappingTests(unittest.TestCase):
                 os.chdir(cwd)
 
 
+
+class April3AfternoonTests(unittest.TestCase):
+    """12/3 12:35-13:36: "둘 다 사지 않겠습니다" got the second item's checkout, "이번엔 결제하지 않겠습니다" got the
+    checkout re-attached, "…C등급이면 … 이번엔 사지 않을게요" was held, a 요거트 보류 released the held milk."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+    EXTRA = [("G00c60e91", "UCC 하와이 코나 커피 337ml 12개입", "A", 9900, 4000),
+             ("G9cb0dff4", "티드클린 얼라인 교정장치 세척전용 버블치약 100ml", "A", 15500, 6000),
+             ("Ge0830546", "1.맛있는 우유 GT 흰우유 200mL x 24개", "B", 16980, 9000),
+             ("G5e1cf31d", "후디스 고단백 무가당 그릭요거트 플레인 400g 2개", "C", 12800, 5000),
+             ("G1f5bc355", "당일수확 GAP인증 쌈채소 모듬 4종 1kg", "C", 9900, 3500)]
+
+    def setUp(self):
+        with patch.object(replay, "SHELF", replay.SHELF + self.EXTRA):
+            replay.ReplayTests.setUp(self)
+
+    def test_neither_means_no_checkout(self):                           # 송석재 13:11
+        first, second = self.talk("both", "커피와 치약 재고 있나요? 있으면 결제서 부탁합니다.",
+            "고맙습니다. 그런데 커피 12개입은 혼자 먹기엔 많고, 교정장치 세척용 치약은 제가 찾는 일반 치약이 아니네요. "
+            "이번엔 둘 다 사지 않겠습니다.")
+        self.assertIsNone(self.jwt(second))
+        self.assertEqual((second.get("data") or {}).get("type"), "checkout_withdrawn")
+
+    def test_not_paying_this_time_is_a_decline(self):                   # 김동규 13:18
+        first, second = self.talk("ssam", "당일수확 GAP 인증 모듬 쌈채소 재고 있나요? 결제서 부탁해요.",
+            "확인 감사합니다. 소비기한이 약 2시간 남은 C등급은 가져가서 쓰기 어려워 이번엔 결제하지 않겠습니다. "
+            "남은 소비기한이 더 넉넉한 재고가 따로 있나요?")
+        self.assertIsNone(self.jwt(second))
+        self.assertNotIn("기존 서명 결제서", second["reply"])
+        self.assertNotIn("따로", second["reply"])
+
+    def test_a_reason_with_if_does_not_soften_a_firm_no(self):         # 이성희 13:18
+        first, second = self.talk("yog", "요거트 재고 있으면 결제서 부탁드려요.",
+            "기한이 8시간 정도 남은 C등급이면 800g을 그 안에 먹기 어려워 이번엔 사지 않을게요. 소비기한이 더 넉넉한 요거트 "
+            "재고가 있는 경우에만 알려주세요.")
+        self.assertIn("구매하지 않으셔도 됩니다", second["reply"])
+        self.assertNotIn("그대로 유효합니다", second["reply"])
+
+    def test_holding_off_on_another_item_keeps_the_held_one(self):     # 송동진 13:14
+        first, second = self.talk("milk", "우유랑 요거트 찾습니다. 결제서 부탁드려요.",
+            "우유 결제서가 필요하긴 한데 실제 결제서에 적힌 상품명과 가격이 기준 맞죠? 그리고 과일 재고도 알려주세요. "
+            "요거트는 C등급이라 이번엔 보류할게요.")
+        self.assertTrue(self.jwt(first))
+        self.assertNotIn("구매하지 않으셔도 됩니다", second["reply"])
+        self.assertNotEqual((second.get("data") or {}).get("type"), "checkout_withdrawn")
+
+
 if __name__ == "__main__":
     unittest.main()

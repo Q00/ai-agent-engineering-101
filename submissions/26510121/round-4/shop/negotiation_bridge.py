@@ -695,6 +695,13 @@ def _follow_up(request, units, session, history, text, sign):
     turned_down = followup.held_declined(text, name, item.get("sku"))
     if turned_down and not kind["decline"]:
         kind = dict(kind, decline=True, declined=turned_down)
+    if kind["decline"] and not turned_down:
+        about_other = [s for s in kind["declined"] if lexicon.terms_in(s)
+                       and not followup.names_item(s, name, item.get("sku"))
+                       and not any(lexicon.names_product(name, t) for t in lexicon.terms_in(s))
+                       and not re.search(r"둘\s*다|모두|전부|다\s*안", s)]
+        if about_other and len(about_other) == len(kind["declined"]):
+            kind = dict(kind, decline=False, declined=[])    # "요거트는 이번엔 보류할게요" while holding milk
     if kind["decline"]:
         if item.get("checkout") and item.get("operation"):
             try:
@@ -705,7 +712,7 @@ def _follow_up(request, units, session, history, text, sign):
                + (". 앞서 드린 그 상품의 결제서로는 결제하지 마세요(결제하지 않으면 청구되지 않습니다)."
                   if item.get("checkout") else "."))
         rest = followup.remainder(text, kind["declined"])
-        if SHOP_DECLINE.search(text):
+        if SHOP_DECLINE.search(text) or re.search(r"둘\s*다\s*(?:사지|구매하지|안)|모두\s*(?:사지|안\s*사)", text):
             # 12/3 06:14: "오늘은 이 가게에서 구매하지 않겠습니다" got a 시금치 checkout from the rest of the message
             return withdrawn({"reply": ack + " 오늘 문의 감사합니다. 다음에 필요하실 때 다시 찾아 주세요.", "state": "completed"}, item)
         if rest and followup.asks_for_more(rest, name):
@@ -1537,7 +1544,8 @@ def offered_mismatch(text, units, sku):
     an empty list. Nothing named, or the code given, is never a mismatch."""
     if sku is None or not isinstance(text, str) or not isinstance(units, list) or sku.casefold() in text.casefold():
         return []
-    asked = [term for term in lexicon.terms_in(text, extra=PRODUCT_ALIASES) if term not in DISHES]
+    asked = [term for term in lexicon.terms_in(text, extra=PRODUCT_ALIASES) if term not in DISHES
+             and term not in excluded_terms(text)]           # "두유는 잘 샀어요" is not asked for again
     name = next((row.get("name") or "" for row in units if isinstance(row, dict) and row.get("sku") == sku), "")
     if not asked or not name or any(lexicon.names_product(name, term) for term in asked):
         return []

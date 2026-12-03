@@ -18,10 +18,16 @@ KST = timezone(timedelta(hours=9))
 
 DECLINE = re.compile(r"안\s*(?:사겠|살게|살래|사요|사려|살\s*거|살\s*게)|사지\s*않|구매(?:하지|는)\s*(?:않|안)|구입하지\s*않"
                      r"|포기(?:하겠|할게|합니다)|(?:이번엔?|이번에는|오늘은)\s*(?:넘길게|넘기겠|패스|건너뛸게)"
-                     r"|보류(?:하겠|할게|할래|합니다)|이번엔?\s*(?:패스|생략)|다음에\s*(?:살|사|구매)|안\s*살")
+                     r"|보류(?:하겠|할게|할래|합니다)|이번엔?\s*(?:패스|생략)|다음에\s*(?:살|사|구매)|안\s*살"
+                     r"|결제하지\s*않|결제는\s*안")
+# "이번엔 사지 않을게요" stays a decline even when the sentence gives a reason with "…이면" (12/3 13:18 요거트)
+FIRM = re.compile(r"(?:이번엔?|이번에는|오늘은)\s*(?:사지|구매하지|결제하지)\s*않|(?:이번엔?|오늘은)\s*안\s*(?:살|사)"
+                  r"|둘\s*다\s*(?:사지|구매하지|안)")
 CONDITIONAL = re.compile(r"(?:되기|하기|확인)\s*전(?:에는|엔|까지)|(?:않|없|아니)(?:는|으)?다면|(?:지\s*않|안\s*되)으면|확인되면|맞으면"
                          r"|없으면|있으면|없다면|있다면"
                          r"|조건이?\s*(?:맞|확인)|라면\s|이면\s|(?:동의하|괜찮으|좋으|마음에\s*들)면|확인하고\s*(?:살지|구매할지)")
+# conditions that make "오늘은 구매하지 않을게요" depend on our answer ("없으면 …"); "C등급이면" is only a reason
+REAL_CONDITION = re.compile(r"없으면|있으면|없다면|있다면|확인되면|맞으면|전(?:에는|엔|까지)|(?:않|없|아니)(?:는|으)?다면")
 QUESTION = re.compile(r"\?|알려|확인해|인가요|나요|인지|언제|몇\s|어떻게|있습니까|입니까|되어\s*있|돼\s*있|표시")
 BUY = re.compile(r"살게요|사겠습니다|사겠소|사겠어요|살게예|살랍니다|구매하겠|구매할게|주문하겠|주문할게|결제하겠|결제할게"
                  r"|동의합니다|이\s*(?:가격|조건)으로|결제서\s*(?:지금\s*)?(?:주이소|주시오|발급하이소|발급하시오|내주시오)"
@@ -60,7 +66,8 @@ def classify(text):
         asks.append("price")                          # "2,146크레딧으로" / "포럼엔 5,984원": say how ours compares
     if "checkout_grade" in asks and "grade" in asks:
         asks.remove("grade")
-    declined = [s for s in SENTENCE.split(text) if DECLINE.search(s) and not CONDITIONAL.search(s)
+    declined = [s for s in SENTENCE.split(text) if DECLINE.search(s)
+                and (not CONDITIONAL.search(s) or FIRM.search(s) and not REAL_CONDITION.search(s))
                 and not CHECKOUT_HOLD.search(s)]
     return {"decline": bool(declined), "declined": declined, "question": bool(QUESTION.search(text)) or bool(asks),
             "asks": asks, "buy": bool(BUY.search(text)) and not CONDITIONAL.search(text) and not declined}
