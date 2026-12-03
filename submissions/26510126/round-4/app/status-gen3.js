@@ -64,7 +64,7 @@
         <div class="sub">시작 ${fmt(wal.start)}에서 <span class="num">${(wal.tokrw - wal.start < 0 ? "−" : "+") + Math.abs(Math.round((wal.tokrw - wal.start) * 10) / 10).toLocaleString("ko-KR")}</span>${rk ? `. 순위 ${num(rk.rank)}${rk.of ? " / " + fmt(rk.of) : ""}` : ""}</div>` : `<span class="big">순위 ${num(rk.rank)}</span>`}</dd></div>` : ""}
       <div class="row"><dt>스스로 멈춤</dt><dd><span class="big">${p.no_checkout_hours == null ? "결제서 기록 없음" : `${hr(p.no_checkout_hours)}째 결제서 없음`}</span>
         <div class="sub">결제서에 묶인 유닛: ${p.longest_hold_hours == null ? "없음" : `가장 오래 ${hr(p.longest_hold_hours)}`}. 주인에게만 알리고 에이전트에게는 넛지하지 않아요</div></dd></div>`;
-    if (d.metrics_error) $("pulse").insertAdjacentHTML("afterend", `<p class="was">숫자 계산(metrics.py)이 이번에 실패해 마지막으로 성공한 값을 보여요: ${esc(d.metrics_error)}</p>`);
+    if (d.metrics_error) $("pulse").insertAdjacentHTML("afterend", `<p class="was">숫자 계산이 이번에 실패해 마지막으로 성공한 값을 보여요: ${esc(d.metrics_error)}</p>`);
 
     // 지키는 것
     $("purpose").innerHTML = esc(d.purpose).replace("다시 찾는 가게", "<mark>다시 찾는 가게</mark>").replace("끝까지 완주", "<mark>끝까지 완주</mark>");
@@ -126,6 +126,14 @@
     $("sup-gen2").textContent = "2세대는 " + s.gen2;
     $("sum-sup").innerHTML = `지시 ${num(s.directives)}건, 넛지 ${num(s.nudges)}회`;
 
+    // 1→2 (12/03, owner): 2세대가 바꾼 것이 제목, 1세대는 한 줄 이력, 그 뒤는 2세대에서 일어난 일
+    $("fixlist1").innerHTML = (d.fixes_gen1 || []).map((f) => `<li class="fix">
+        <p class="g3">${esc(f.gen2)}</p>
+        <p class="g2"><span class="lab">1세대</span> ${esc(f.gen1)}. ${esc(f.gen1_why)}</p>
+        <p class="g2 after"><span class="lab">그 뒤</span> ${esc(f.after)}</p>
+      </li>`).join("");
+    $("fixlist1").closest(".panel").hidden = $("h-fix12").hidden = !(d.fixes_gen1 || []).length;
+
     // 2→3: 장치가 제목, 2세대는 한 줄 이력
     const target = { pulse: "now" };
     const linkName = { pulse: "지금 칸", "check-hold": "홀딩 만료 검사", "check-price": "가격 단위 검사", "mem-procedural": "하는 법 층", v2: "V2 질문" };
@@ -181,27 +189,29 @@
       b.setAttribute("aria-pressed", String(open)); b.textContent = open ? "영어 원문 모두 접기" : "영어 원문 모두 보기";
     }));
 
-    // 숫자의 흐름: 2세대 점선, 3세대 실선
+    // 숫자의 흐름: 1세대 점, 2세대 점선, 3세대 실선 (12/03: 11/24~11/28은 1세대로 나눔)
     const days = d.metrics_days;
     if (d.metrics.some((m) => (m.gen3 || []).some((x) => x != null))) $("mlegend").insertAdjacentHTML("beforeend", ' <span class="key-solid"></span> 3세대');
     $("metrics").innerHTML = d.metrics.map((m) => {
+      const p1 = (m.gen1 || []).map((v, i) => [i, v]).filter(([, v]) => v != null);
       const pts = m.gen2.map((v, i) => [i, v]).filter(([, v]) => v != null);
       const p3 = (m.gen3 || []).map((v, i) => [i, v]).filter(([, v]) => v != null);
       const g3 = p3.map((q) => q[1]);
       const last = pts.length ? pts[pts.length - 1] : null;
-      const n = Math.max(days.length, m.gen2.length, (m.gen3 || []).length);
+      const n = Math.max(days.length, (m.gen1 || []).length, m.gen2.length, (m.gen3 || []).length);
       let chart;
-      if (pts.length < 2 && p3.length < 2) {
-        chart = `<div class="empty">${p3.length ? "3세대 한 번 잼" : pts.length ? "2세대 한 번 잼" : "2세대에는 재지 않았어요"}</div>`;
+      if (p1.length < 2 && pts.length < 2 && p3.length < 2) {
+        chart = `<div class="empty">${p3.length ? "3세대 한 번 잼" : pts.length ? "2세대 한 번 잼" : "앞 세대에는 재지 않았어요"}</div>`;
       } else {
-        const W = 300, H = 56, pad = 5, max = Math.max(...pts.map((q) => q[1]), ...p3.map((q) => q[1])) || 1;
+        const W = 300, H = 56, pad = 5, max = Math.max(...p1.map((q) => q[1]), ...pts.map((q) => q[1]), ...p3.map((q) => q[1])) || 1;
         const X = (i) => pad + (i * (W - 2 * pad)) / (n - 1);
         const Y = (v) => H - pad - (v / max) * (H - 2 * pad);
         const line = (ps) => ps.map(([i, v], k) => `${k ? "L" : "M"}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join(" ");
         const say = (ps, who) => ps.length ? `${who} ` + ps.map(([i, v]) => `${days[i] || i + 1 + "일째"} ${fmt(v)}`).join(", ") : "";
-        const label = `${m.name} (${m.unit}). ` + [say(pts, "2세대"), say(p3, "3세대")].filter(Boolean).join(". ");
+        const label = `${m.name} (${m.unit}). ` + [say(p1, "1세대"), say(pts, "2세대"), say(p3, "3세대")].filter(Boolean).join(". ");
         chart = `<div class="cw"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(label)}">
             <line x1="${pad}" x2="${W - pad}" y1="${H - pad}" y2="${H - pad}" stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke"/>
+            ${p1.length > 1 ? `<path d="${line(p1)}" fill="none" stroke="var(--text-mute)" stroke-width="1.6" stroke-dasharray="0.5 4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : ""}
             ${pts.length > 1 ? `<path d="${line(pts)}" fill="none" stroke="var(--text-mute)" stroke-width="1.6" stroke-dasharray="5 4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : ""}
             ${p3.length > 1 ? `<path d="${line(p3)}" fill="none" stroke="var(--chart)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : ""}
           </svg>
@@ -225,7 +235,7 @@
         return h ? `<p class="dg-h"${x.ko ? "" : ' lang="en"'}>${esc(t.replace(/^#+\s*/, ""))}</p>` : `<p${x.ko ? "" : ' lang="en"'}>${esc(t)}${x.ko_by === "model" ? '<span class="tr" title="모델이 옮긴 문장">옮김</span>' : ""}</p>`;
       }).join("");
       $("lessons").closest(".panel").insertAdjacentHTML("afterend", `<div class="sk-frame fold-wrap" data-sk="digest"><details class="fold" id="fold-digest">
-        <summary><span class="ft">21시 하루 정리</span><span class="fs">${esc(d.digest.day)}, 숫자는 키트가 metrics.py에서 옮김</span></summary>
+        <summary><span class="ft">21시 하루 정리</span><span class="fs">${esc(d.digest.day)}</span></summary>
         <div class="digest">${body}</div><details class="orig"><summary>영어 원문</summary>${d.digest.lines.map((x) => `<p lang="en">${esc(x.en)}</p>`).join("")}</details></details></div>`);
     }
 
@@ -250,18 +260,18 @@
     const h = location.hash.slice(1); if (!window.g3Drawn && /^fold-/.test(h) && $(h)) { $(h).open = true; $(h).scrollIntoView(); }
     window.g3Drawn = true;
 
-    // 출처
-    const rows = [
-      ["지금", p.source, d.sample ? "표본" : "실제"],
-      ["키트 검사", d.checks_source + " (" + d.checks.flatMap((c) => c.keys).join(", ") + ")", d.sample ? "표본, #68 형식" : "실제"],
-      ["숫자의 흐름", d.metrics_source, d.sample ? "2세대 값만, #70 전" : "실제"],
-      ["교훈", d.lessons_source, d.sample ? "표본, 형식 가정" : "실제"],
-      ["V2", v.source, "기준선 실제"],
-    ];
-    $("sources").insertAdjacentHTML("beforeend", `<thead><tr><th scope="col">칸</th><th scope="col">자료</th><th scope="col">지금 값</th></tr></thead><tbody>` +
-      rows.map((r) => `<tr><td>${esc(r[0])}</td><td><code>${esc(r[1])}</code></td><td>${esc(r[2])}</td></tr>`).join("") + "</tbody>");
-    $("sum-src").textContent = d.sample ? "표본이 섞여 있어요" : "모두 실제 값";
-    if (d.translate_note) $("sources").insertAdjacentHTML("afterend", `<p class="was">${esc(d.translate_note)}</p>`);
-    if (d.lessons_note) $("sources").insertAdjacentHTML("afterend", `<p class="was">${esc(d.lessons_note)}</p>`);
+    // 지나온 세대 (12/03, owner): 세대마다 기간, 한 줄, 대표 숫자, 어떻게 끝났나
+    const gens = d.generations || [];
+    $("gens").innerHTML = gens.map((g) => `<li class="gen">
+        <p class="gh"><span class="gn">${esc(g.name)}</span> <span class="num gs">${esc(g.span)}</span></p>
+        <p class="gl">${esc(g.line)}</p>
+        ${g.facts.length ? `<dl class="kvs">${g.facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : '<p class="was"><a href="#now">지금 칸 보기</a></p>'}
+        ${g.end ? `<p class="was">${esc(g.end)}</p>` : ""}
+      </li>`).join("");
+    $("sum-gens").textContent = gens.length ? gens.map((g) => g.name).join(" → ") : "";
+    $("fold-gens").closest(".fold-wrap").hidden = !gens.length;
+
+    // 12/03 (owner): no source-file lines on any page; the notes that sat under the old 자료 출처 table stay
+    $("foot-notes").innerHTML = [d.lessons_note, d.translate_note].filter(Boolean).map((t) => `<p class="was">${esc(t)}</p>`).join("");
   }
 })();

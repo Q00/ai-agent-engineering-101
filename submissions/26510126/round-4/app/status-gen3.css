@@ -257,3 +257,15 @@ main.g3 .since-link.quiet{pointer-events:none;color:var(--text-mute)}
 main.g3 .since-link.quiet span{display:none}
 body.view-only main.g3 .talk .btn{display:none}
 main.g3 .clamp .more{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;border:0;background:none;color:var(--text-soft);font:13px/1 var(--font);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+/* 12/03 (owner): 1세대 joins the page. Dotted key for the 1st-gen line; 1→2 rows add a "그 뒤" line; 지나온 세대 fold */
+main.g3 .key-dot{display:inline-block;vertical-align:middle;margin:0 2px 0 0;width:22px;border-top:2.5px dotted var(--text-mute)}
+main.g3 .fix .g2.after{margin-top:2px}
+main.g3 .gens{list-style:none;margin:6px 0 0;padding:0}
+main.g3 .gen{padding:14px 2px;border-top:1px dashed var(--line)}
+main.g3 .gen:first-child{border-top:0}
+main.g3 .gen .gh{margin:0 0 4px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+main.g3 .gen .gn{font:400 18px/1.3 var(--hand);color:var(--text)}
+main.g3 .gen .gs{font-size:13px;color:var(--text-mute)}
+main.g3 .gen .gl{margin:0 0 10px;line-height:1.55}
+main.g3 .gen .kvs dd{color:var(--text)}
+main.g3 .gen .was{margin:8px 0 0}

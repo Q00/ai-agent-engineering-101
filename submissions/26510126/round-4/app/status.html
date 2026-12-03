@@ -14,12 +14,12 @@
 <meta name="description" content="thisjonghoon 가게 설계: 무엇을 지키고, 어떤 구조로, 잘 배우고 있는가">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="/ui.css?v=46">
+<link rel="stylesheet" href="/ui.css?v=47">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poor+Story&display=swap">
 <link rel="stylesheet" href="/sketch.css?v=1">
-<link rel="stylesheet" href="/status-gen3.css?v=3">
-<link rel="stylesheet" href="/cards.css?v=1">
+<link rel="stylesheet" href="/status-gen3.css?v=4">
+<link rel="stylesheet" href="/cards.css?v=2">
 </head>
 <body class="screen">
 <header class="wide app-head" data-page="status"></header>
@@ -80,9 +80,12 @@
 
   <section class="q" id="fixes" aria-labelledby="h-fix">
     <div class="qhead"><h2 id="h-fix">무엇이 바뀌었나</h2></div>
-    <p class="lede">2세대의 실수 다섯을 3세대의 어느 장치가 받는지 봐요. 장치가 몇 번 일했는지는 3세대를 시작한 뒤부터 채워져요.</p>
+    <p class="lede">세대마다 앞 세대의 실수를 무엇으로 받았는지 봐요. 2세대가 1세대를 고친 방식이 다시 2세대의 실수가 됐어요.</p>
+    <h3 id="h-fix12">1세대 → 2세대 <small>무엇을 바꿨고, 그 뒤 어떻게 됐나</small></h3>
+    <div class="panel"><ul class="fixes" id="fixlist1" aria-labelledby="h-fix12"></ul></div>
+    <h3 id="h-fix23">2세대 → 3세대 <small>장치가 몇 번 일했는지는 3세대를 시작한 뒤부터 채워져요</small></h3>
     <div data-zone="status.fixes" data-h="3" hidden></div>
-    <div class="panel"><ul class="fixes" id="fixlist"></ul></div>
+    <div class="panel"><ul class="fixes" id="fixlist" aria-labelledby="h-fix23"></ul></div>
   </section>
 
   <section class="q" id="learn" aria-labelledby="h-learn">
@@ -97,7 +100,7 @@
     </div>
 
     <h3>숫자의 흐름 <small>보는 이유와 함께</small></h3>
-    <p class="legend" id="mlegend" aria-hidden="true"><span class="key-dash"></span> 2세대</p>
+    <p class="legend" id="mlegend" aria-hidden="true"><span class="key-dot"></span> 1세대 <span class="key-dash"></span> 2세대</p>
     <div class="panel"><div class="metrics" id="metrics"></div></div>
 
     <h3 id="v2">V2 질문 10개 <small>기억이 상태를 따라가는가</small></h3>
@@ -111,10 +114,11 @@
     </div>
   </section>
 <footer class="g3-foot">
-  <div class="sk-frame fold-wrap sources" data-sk="sources"><details class="fold">
-    <summary><span class="ft">자료 출처</span><span class="fs" id="sum-src"></span></summary>
-    <table id="sources"><caption class="sr-only">칸별 자료 출처</caption></table>
+  <div class="sk-frame fold-wrap" data-sk="gens"><details class="fold" id="fold-gens">
+    <summary><span class="ft">지나온 세대</span><span class="fs" id="sum-gens"></span></summary>
+    <ol class="gens" id="gens"></ol>
   </details></div>
+  <div id="foot-notes"></div>
 </footer>
 </main></div>
 <div class="shade" id="menu" hidden><div class="sheet menu-sheet" role="dialog" aria-modal="true" aria-labelledby="menu-h" tabindex="-1">
@@ -122,9 +126,9 @@
 </div></div>
 <noscript><p class="failed">이 화면은 자바스크립트로 자료를 읽어 그려요.</p></noscript>
 <script src="/shell.js?v=7" defer></script>
-<script src="/status-gen3.js?v=3"></script>
+<script src="/status-gen3.js?v=4"></script>
 <script src="/vendor/rough.js?v=1"></script>
-<script src="/cards.js?v=1" defer></script>
+<script src="/cards.js?v=2" defer></script>
 <script src="/sketch.js?v=1"></script>
 </body>
 </html>

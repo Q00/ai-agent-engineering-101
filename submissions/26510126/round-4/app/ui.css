@@ -609,3 +609,6 @@ body.view-only .viewonly-note{display:block}
 .cbar b{font-family:var(--hand,inherit);font-weight:400;color:var(--in-amber,var(--text))}
 .cbar button{flex:none;min-height:44px;padding:0 16px;border:1.6px solid var(--ink,var(--text));border-radius:999px;background:var(--pa-amber,var(--accent-soft));color:var(--text);font:inherit;cursor:pointer}
 body.view-only .cbar{display:none}
+/* 재고 (12/03, owner): while both lists are folded, 선반 and 매입 stand the same height side by side; once a "전체 …" list
+   opens, the 760 px rule above lets each panel take its own height again. The "전체 …" row still sits right under its list */
+@media (min-width:1000px){.shop-grid.stock-columns:not(:has(details[open])){align-items:stretch}}

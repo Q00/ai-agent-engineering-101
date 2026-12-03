@@ -32,7 +32,7 @@
     sec.innerHTML = `<div class="vhead"><h${h} id="card-${id}-h">${esc(spec.title)}</h${h}><p class="vq">${esc(spec.question)}</p></div>
       <div class="vbody"></div>
       <details class="vtable"><summary>표로 보기</summary><div class="vtable-in" tabindex="0" role="region" aria-label="${esc(spec.title)} 표"></div></details>
-      <p class="vsrc"></p>`;
+`;
     return sec;
   }
 
@@ -80,16 +80,14 @@
 
   function draw(sec, spec, d, src) {
     const body = sec.querySelector('.vbody'), table = sec.querySelector('.vtable'), tin = sec.querySelector('.vtable-in');
-    const srcLine = sec.querySelector('.vsrc');
     if (!d || d.error) {
       body.innerHTML = thin('자료를 읽지 못했어요', d && d.error ? '이 카드의 자료가 이번 회차에 만들어지지 않았어요. 30초 뒤에 다시 읽어요.' : '자료 파일이 아직 없어요. 30초 뒤에 다시 읽어요.', 'worry');
-      table.hidden = true; srcLine.textContent = '';
+      table.hidden = true;
       return;
     }
     const out = spec.render(body, d, { sec, src, rerender: () => { last[spec.id] = null; delete last[sec.dataset.card]; draw(sec, spec, d, src); } }) || {};
     table.hidden = !out.table;
     if (out.table) tin.innerHTML = out.table;
-    srcLine.innerHTML = out.source ? '자료: ' + out.source : '';
   }
 
   // ---------- shared small parts ----------
