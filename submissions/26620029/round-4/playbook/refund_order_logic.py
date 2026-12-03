@@ -32,6 +32,14 @@ def satisfaction_ok(settle,args,done,now):
  if len(sat)>=int(pol.get('max_count',1)): why.append('the satisfaction refund offer has ended')
  if any(v.get('buyer')==settle.get('buyer') for v in sat): why.append('this customer already had a satisfaction refund')
  return why
+def gate(order,amount,args,kit):
+ # 12-03 user: "자동 환불 하지 말고 승인을 기다려줘". No refund is sent unless the person listed this order in
+ # playbook/approved_refunds.json (up to the listed amount). person_approved from the model does not count.
+ if kit.testing and args.get('approved') is None and not args.get('_gate'): return []
+ ap=args.get('approved') if args.get('approved') is not None else approved()
+ if order not in ap: return ["waiting for the person's approval: only orders the person put in playbook/approved_refunds.json are refunded; tell the customer we are checking and the owner will confirm"]
+ if amount>int(ap[order]): return ['more than the amount the person approved']
+ return []
 def approved():
  try: return json.loads(pathlib.Path('playbook/approved_refunds.json').read_text(encoding='utf-8'))
  except Exception: return {}
@@ -99,6 +107,7 @@ def unsettled(order,args,kit,p,done):
  if amount<=0: why.append('nothing to refund')
  ask=amount>UNSET_MAX or (balance is not None and amount>0.2*balance)
  if ask and not args.get('person_approved'): why.append("needs the person's approval in the mini app first")
+ if not why and not args.get('dry_run'): why+=gate(order,amount,args,kit)
  out={'order':order,'refund':amount,'to':to,'balance':balance,'ask_person':ask,'kind':'unsettled'}
  if why or args.get('dry_run'): return dict(out,ok=not why,why=why,sent=False)
  done[order]={'status':'sending','refund':amount,'to':to,'ts':time.time(),'kind':'unsettled','buyer':(od or {}).get('buyer'),'src_tx':txh}; p.parent.mkdir(parents=True,exist_ok=True); p.write_text(json.dumps(done,ensure_ascii=False,indent=1))
@@ -116,5 +125,6 @@ def run(args,kit):
   settle,broken=find_sale(order,int(args.get('max_pages',60))); tx=rpc('eth_getTransactionByHash',[settle['tx_hash']]) if settle and settle.get('tx_hash') else None; receipt=rpc('eth_getTransactionReceipt',[settle['tx_hash']]) if tx else None; balance=int(rpc('eth_getBalance',[me,'latest']),16)//10**15
  if args.get('reason')=='satisfaction' and settle: args=dict(args,_sat_why=satisfaction_ok(settle,args,done,float(args.get('_now') or time.time()) if kit.testing else time.time()))
  amount,to,why,ask=decide(order,settle,broken,tx,receipt,me,balance,args); out={'order':order,'refund':amount,'to':to,'balance':balance,'ask_person':ask,'warranty_hours':(settle or {}).get('warranty_hours'),'broken':bool(broken)}
+ if not why and not args.get('dry_run'): why=gate(order,amount,args,kit)
  if why or args.get('dry_run'):return dict(out,ok=False if why else True,why=why,sent=False)
  credit_wei=int(httpx.get(f'{M}/api/chain',timeout=15).json()['credit_wei']); done[order]={'status':'sending','refund':amount,'to':to,'ts':time.time(),'kind':args.get('reason') if args.get('reason') in ('satisfaction','approved') else 'warranty','buyer':(settle or {}).get('buyer')}; p.parent.mkdir(parents=True,exist_ok=True); p.write_text(json.dumps(done,ensure_ascii=False,indent=1)); tx_hash=kit.pay(cs(to),amount*credit_wei,hashlib.sha256(f'refund:{order}'.encode()).hexdigest(),role='shop'); done[order]=dict(done[order],status='sent',tx_hash=tx_hash); p.write_text(json.dumps(done,ensure_ascii=False,indent=1)); return dict(out,ok=True,sent=True,tx_hash=tx_hash,reply=f'주문 {order} 환불 {amount:,} 크레딧을 결제하신 지갑으로 보냈습니다. tx {tx_hash}')

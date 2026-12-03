@@ -23,6 +23,8 @@ def test(run,kit):
  assert not run({'order':'o-u5','reason':'unsettled','tx_hash':h2,'simulate':dict(us,order=dict(od,order='o-u5'),tx=dict(utx,hash=h2,to='0x'+'ef'*20))},kit)['ok']     # not to us
  assert not run({'order':'o-u6','reason':'unsettled','tx_hash':h2,'simulate':dict(us,order=dict(od,order='o-u6'),tx=dict(utx,hash=h2),block_ts=5000+7200)},kit)['ok']  # far from the order
  assert not run({'order':'o-u7','reason':'unsettled','tx_hash':h2,'simulate':dict(us,order=None,tx=dict(utx,hash=h2))},kit)['ok']                 # no order row
+ g1=run({'order':'o-g1','simulate':dict(sim,settle=dict(settle,order='o-g1')),'_gate':True,'approved':{}},kit); assert not g1['ok'] and not g1['sent'] and 'approval' in g1['why'][0], g1   # 12-03: nothing goes out without the person's list
+ g2=run({'order':'o-g2','simulate':dict(sim,settle=dict(settle,order='o-g2')),'approved':{'o-g2':20900}},kit); assert g2['ok'] and g2['sent'], g2
  sa=dict(sim,settle=dict(settle,order='o-a1',amount=1657,warranty_hours=0),broken=None)
  a1=run({'order':'o-a1','reason':'approved','approved':{'o-a1':1657},'simulate':sa},kit); assert a1['ok'] and a1['sent'] and a1['refund']==1657, a1
  assert not run({'order':'o-a2','reason':'approved','approved':{'o-a1':1657},'simulate':dict(sa,settle=dict(sa['settle'],order='o-a2'))},kit)['ok']   # not on the list
