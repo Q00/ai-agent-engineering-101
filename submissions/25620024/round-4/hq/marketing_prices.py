@@ -575,13 +575,13 @@ def reserve_new(items, qmax, now, k=3):
     window); core SKUs at zero keep the front."""
     new = [i for i in items if i.get("range")]
     if not new or qmax <= 0: return items
-    if any(i["sku"] in CORE6 and i.get("zero") for i in items): k = min(k, 2)   # 16:3x: a core SKU short keeps the third quote
+    if any(i["sku"] in CORE6 and (i.get("zero") or int(i.get("want") or 0) > 0) for i in items): k = min(k, 2)   # 16:3x: a core SKU short keeps the third quote
     skus = list(dict.fromkeys(i["sku"] for i in new))
     w = int(now // 1200) % len(skus)
     pick = (skus[w:] + skus[:w])[:k]
     chosen = [next(i for i in new if i["sku"] == s) for s in pick]
     rest = [i for i in items if not any(i is c for c in chosen)]
-    head = [i for i in rest[:qmax] if (i["sku"] in CORE6 and i.get("zero"))][: max(0, qmax - len(chosen))]
+    head = [i for i in rest[:qmax] if i["sku"] in CORE6 and (i.get("zero") or int(i.get("want") or 0) > 0)][: max(0, qmax - len(chosen))]   # 20:1x: core under target too
     others = [i for i in rest if not any(i is h for h in head)]
     return head + chosen + others
 
@@ -694,7 +694,10 @@ def quote_order(items, rows, have, now, core=None, gap=3600, lead=()):
     rate = {k: sum(x.get("status") == "bought" for x in v) / len(v) for k, v in by.items()}
     keep = [i for i in items if i["sku"] not in drop]
     # 12-03 (owner '시험 후 켜'): core at zero, then the leads, then the A tier, then the rest by fill rate
-    keep.sort(key=lambda i: (0 if (i["sku"] in core or i.get("zero")) and int(have.get(i["sku"], 0)) <= 0 else 1 if i["sku"] in lead else 2,
+    # 20:1x (diagnosis): eggs and rice 2kg (sold fastest, on the shelf but under target) lost the quote limit to new SKUs at zero.
+    # core at zero, then core under target, then leads, then new SKUs, then the rest
+    keep.sort(key=lambda i: (0 if i["sku"] in core and int(have.get(i["sku"], 0)) <= 0 else 1 if i["sku"] in core and int(i.get("want") or 0) > 0
+                             else 2 if i["sku"] in lead else 3 if i.get("range") or i.get("zero") else 4,
                              0 if i["sku"] in core else 1, -int(i.get("want") or 0),   # 16:3x: among the empty, core first, the biggest shortfall first
                              -float(i.get("lack_ratio") or 0), 0 if i.get("tier") == "A" else 1, -rate.get(i["sku"], 0.5)))
     return keep, sorted(drop)

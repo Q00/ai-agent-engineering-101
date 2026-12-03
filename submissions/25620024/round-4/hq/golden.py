@@ -143,6 +143,12 @@ def run(root, tools=None):
             with open(tmp / "data" / "book.jsonl", "a", encoding="utf-8") as f:
                 f.writelines(l for l in open(root / "data" / "book.jsonl", encoding="utf-8") if '"type": "refund"' in l)
         except OSError: pass
+        if seed.get("care"):                              # 12-03 20:00: the live care note a case needs was trimmed; the case brings its own
+            cp = tmp / "data" / "care.json"
+            try: care = json.loads(cp.read_text(encoding="utf-8"))
+            except (OSError, ValueError): care = {}
+            for who, notes in seed["care"].items(): care[who] = list(care.get(who) or []) + notes
+            cp.write_text(json.dumps(care, ensure_ascii=False), encoding="utf-8")
         if seed.get("customers"): (tmp / "data" / "customers.json").write_text(json.dumps(seed["customers"], ensure_ascii=False), encoding="utf-8")
         if seed.get("products"):                          # the product dictionary of the test's own little market
             sys.path.insert(0, str(Path(__file__).parent)); import product_dict
