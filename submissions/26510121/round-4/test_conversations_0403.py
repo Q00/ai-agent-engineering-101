@@ -817,5 +817,30 @@ class April4FourAmTests(unittest.TestCase):
         self.assertIsNone(self.jwt(second))
 
 
+class April4FiveAmTests(unittest.TestCase):
+    """12/4 04:53: "총각김치 2kg 말고 소량 포장 … 즉석식품도 한두 끼 분량" got a 2kg 배추김치 checkout and "분량은 지금
+    없습니다"."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+    EXTRA = [("G0102056d", "김수미 김치 1949 엘레강스 총각김치 2kg", "C", 33000, 12000),
+             ("G5ee21124", "[호랑이김치] 국산100% 전라도 포기김치 김장 배추김치 2kg", "C", 13210, 5000),
+             ("G180066f2", "[마녀바스켓] 군산 엄마손 칼국수 3인세트(면3팩+소스동봉)", "B", 8300, 3000)]
+
+    def setUp(self):
+        with patch.object(replay, "SHELF", replay.SHELF + self.EXTRA):
+            replay.ReplayTests.setUp(self)
+
+    def test_the_refused_size_is_not_offered_for_a_small_pack(self):   # 김정욱 04:53
+        self.assertFalse(nb.offerable({"sku": "Gx", "name": "배추김치 2kg"}, "총각김치 2kg 말고 소량 포장 재고 있나요?"))
+        self.assertTrue(nb.offerable({"sku": "Gx", "name": "배추김치 2kg"}, "총각김치 말고 배추김치 2kg 있나요?"))
+        out, = self.talk("kimchi", "혼자 먹을 김치 찾는데, 총각김치 2kg 말고 소량 포장 재고 있나요? 있으면 실제 재고, 용량, 가격, "
+                                   "등급, 소비기한 알려주세요. 즉석식품도 한두 끼 분량 있으면 같이 알려주세요.")
+        self.assertNotIn("분량", out["reply"].replace("한두 끼 분량", ""))
+        self.assertNotIn("G0102056d", out["reply"])
+        self.assertNotIn("G5ee21124", out["reply"])
+        if self.jwt(out):
+            self.assertNotIn("2kg", out["reply"].split("credits입니다")[0])
+
+
 if __name__ == "__main__":
     unittest.main()

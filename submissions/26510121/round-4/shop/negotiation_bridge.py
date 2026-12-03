@@ -1886,11 +1886,15 @@ def offerable(row, text):
         return False                                  # 12/3 06:48: "상온 두부 … 사지 않을게요" got 상온보관 두부
     if "냉장" in (text or "") and "상온" in name and "상온" not in (text or ""):
         return False                                  # "찌개용 일반 냉장 두부" is not a shelf-stable one
+    if SMALLER.search(text or "") and any(lexicon.flat(size) in name for size in SIZE_NOT.findall(text or "")):
+        return False                                  # 12/4 04:53: "총각김치 2kg 말고 소량" got a 2kg 배추김치
     return not any(lexicon.flat(word) in name or lexicon.VARIANT.get(word) == "쌀" and "백미" in name
                    or len(word) >= 3 and word.endswith("용") and lexicon.flat(word[:-1]) in name   # 교정용 -> 교정장치
                    for word in refused_words(text) if len(word) >= 2)
 
 
+SIZE_NOT = re.compile(r"(\d+(?:\.\d+)?\s*(?:kg|g|ml|l|구|롤|개입))\s*(?:은|는)?\s*(?:말고|빼고|제외|많아|너무)", re.I)
+SMALLER = re.compile(r"소량|소포장|작은|적은|더\s*작|낱개|한두\s*(?:끼|개|번)")
 WITH_FOOD = re.compile(r"([가-힣A-Za-z]{1,10}?)(?:이랑|랑|하고|와|과)\s+(?:같이\s+|함께\s+)?(?:먹을|마실|곁들일|먹는|마시는)"
                        r"|([가-힣A-Za-z]{2,10}?)에\s+(?:넣을|넣어|쓸|곁들일)")
 
