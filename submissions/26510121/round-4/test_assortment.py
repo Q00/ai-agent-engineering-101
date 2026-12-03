@@ -179,7 +179,7 @@ class AssortmentTests(unittest.TestCase):
         quote = {"status": 402, "observed_at": 1010, "body": {"total": 2950, "goods": 2850, "units": [unit]}}
         order = {"inventory": {"round": 4, "balance": 4_000_000, "units": []}, "now": 1020,
                  "chain": {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420}}
-        with patch("shop.assortment.MIN_UNIT_PROFIT", 0):           # this test is about the price, not the profit floor
+        with patch.dict("shop.live.KNOB_DEFAULTS", {"min_unit_profit": 0}):   # about the price, not the profit floor
             terms = assortment_quote_terms(candidate, quote, **order)
         self.assertGreater(terms["price"], candidate["grade_prices"]["B"])
         self.assertLessEqual(terms["price"], max(candidate["comparisons"]["B"]["median"], 5500 * 70 // 100))

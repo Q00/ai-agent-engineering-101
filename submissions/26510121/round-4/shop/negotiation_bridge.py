@@ -1425,7 +1425,8 @@ def personal_cap(customer, sku, own_shop):
         rival = entry["price"]
     if not rival:
         return None, None
-    bps = SENSITIVE_UNDERCUT_BPS if info.get("sensitive") else PERSONAL_UNDERCUT_BPS
+    edge = live.knob("usual_edge_bps")
+    bps = edge * 2 if info.get("sensitive") else edge
     return rival - max(50, rival * bps // 10_000), rival
 
 

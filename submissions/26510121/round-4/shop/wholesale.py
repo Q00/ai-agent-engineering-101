@@ -81,8 +81,8 @@ def notice_skus(mode, rows, now):
     if mode == "clearance":
         # 12/3: ~140k of stock nobody asked for (sneakers 45 h, spaghetti 9 days, a bin set, a toothbrush holder) is
         # priced at liquidation only when someone asks; this list puts those prices where households read
-        from .direct_checkout import STALE_AFTER
-        old = sorted(((-unit_age(row, now), row["sku"]) for row in rows if unit_age(row, now) >= STALE_AFTER))
+        from .direct_checkout import stale_age
+        old = sorted(((-unit_age(row, now), row["sku"]) for row in rows if unit_age(row, now) >= stale_age()))
         return list(dict.fromkeys(sku for _, sku in old))
     if mode == "popular":
         sold = live.own_sold()

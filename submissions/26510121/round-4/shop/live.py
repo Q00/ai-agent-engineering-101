@@ -25,7 +25,23 @@ BOUNDS = {
     "clearance_bps": (5_000, 7_000),
     "stock_soft_cap": (8, 48),
     "stock_hard_cap": (16, 80),
+    # 12/3 knobs the objective tuner moves (dashboard_watch.tune_knobs); defaults are the hand-set 12/3 values
+    "stock_hold_min": (30, 480),        # stock target = our expected sales over this many minutes
+    "fast_hold_units": (1, 5),          # units always held of a SKU we sell FAST_DAY or more a day
+    "min_unit_profit": (0, 1_500),      # credits a bought unit must leave after fees
+    "stale_after_h": (4, 48),           # hours on the shelf before the 0.62-of-list markdown
+    "liquidate_after_h": (12, 72),      # hours before the 0.52-of-list liquidation
+    "usual_edge_bps": (50, 800),        # how far under a household's usual shop we price
+    "bundle_bps": (0, 1_500),           # second product in the same conversation
+    "checkout_hold_s": (120, 1_800),    # an unpaid checkout holds its unit this long
 }
+KNOB_DEFAULTS = {"stock_hold_min": 120, "fast_hold_units": 3, "min_unit_profit": 500, "stale_after_h": 12,
+                 "liquidate_after_h": 30, "usual_edge_bps": 200, "bundle_bps": 500, "checkout_hold_s": 300}
+
+
+def knob(name):
+    """The policy value of a tunable knob, or its 12/3 default."""
+    return policy(name, KNOB_DEFAULTS[name])
 _cache = {}
 
 

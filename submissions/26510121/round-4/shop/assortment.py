@@ -51,8 +51,8 @@ LIST_CAP_BPS = 7_800             # and never if it needs more than 0.78 of list
 
 # Cash plan (12/3): storage costs 0.5% of cost an hour, about our whole margin in a day, and a wholesale window opens
 # every ~20 minutes. Hold what sells before the next windows, not 12 hours of it; never buy a unit that earns little.
-LEAN_HOURS = 2                   # stock target = our expected sales over this many hours (+ the unit selling now)
-MIN_UNIT_PROFIT = 500            # credits a unit must leave after fees at its planned price (취나물 left ~240)
+# stock target = our expected sales over live.knob("stock_hold_min"); a unit must leave live.knob("min_unit_profit")
+FAST_DAY = 15                    # our own sales a day that make a SKU a staple: hold live.knob("fast_hold_units")
 C_MIN_SHELF_SECONDS = 24 * 3600
 C_LIST_BPS = 6_400
 VILLAGE_NEED_MIN = 0.08         # share of current village thinking a category needs before an untried SKU qualifies
@@ -241,8 +241,12 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
         expected = pace * 12 * share + unmet_h * 12 * UNMET_CAPTURE + (1 if sku in sold_recently else 0)
         strong = sku in unmet
         # how many to hold: what we expect to sell before the next couple of windows, not over 12 h
-        lean = pace * LEAN_HOURS * share + unmet_h * LEAN_HOURS * UNMET_CAPTURE
+        hold_h = live.knob("stock_hold_min") / 60
+        lean = pace * hold_h * share + unmet_h * hold_h * UNMET_CAPTURE
         target = 2 if lean >= 1 and (len(events) >= FAST_MOVER_SALES or sku in sold_recently) else 1
+        # 12/3: staples (시금치·쌀·계란 ~20 a day) ran out with 1-2 held while 153k sat in stock nobody bought
+        if (live.own_sold().get(sku) or 0) >= FAST_DAY:
+            target = max(target, live.knob("fast_hold_units"))
         held = own_stock.get(sku, 0)
         hours = shelf_hours.get(sku)
         needed = village_need.get(sku, 0) >= VILLAGE_NEED_MIN and (hours is None or hours >= 168)
@@ -401,7 +405,7 @@ def assortment_quote_terms(candidate, envelope, *, inventory, chain, now, previo
         if diagnostic is not None:
             diagnostic.update({"grade": grade, "landed": landed, "price_ceiling": maximum})
         return reject("no_margin_at_market_price")
-    if basis.net_sale(price) - landed < MIN_UNIT_PROFIT:
+    if basis.net_sale(price) - landed < live.knob("min_unit_profit"):
         if diagnostic is not None:
             diagnostic.update({"grade": grade, "landed": landed, "price": price})
         return reject("thin_unit_profit")          # cash tied up and storage paid for a few hundred credits

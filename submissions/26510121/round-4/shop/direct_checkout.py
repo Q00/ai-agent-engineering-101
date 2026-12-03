@@ -24,7 +24,9 @@ GOODWILL_BPS = 500               # 5% off, with an apology, for a customer whose
 MIN_MARGIN = 200                 # credits kept after fees on a normal sale
 # A checkout signed in the first answer that nobody paid frees its unit after this long. A customer's visit is
 # 240 s; 30 minutes leaves room for a slow payment while stopping unpaid quotes from emptying the shelf.
-STALE_CHECKOUT_SECONDS = 30 * 60
+# 12/3: of 287 checkouts, all 145 paid ones were paid within 78 s (median 9 s); the 142 unpaid ones held their
+# unit 30 minutes for nothing. live.knob("checkout_hold_s"), 300 s by default.
+STALE_CHECKOUT_SECONDS = 5 * 60
 ACCEPTANCE = re.compile(
     r"(?:(?:네|좋아요|좋습니다)[, ]+)?(?:(?:이|그|같은) (?:조건으로|가격에|가격으로|상품을?) )?"
     r"(?:구매하겠습니다|구매할게요?|살게요?|주문하겠습니다|주문할게요?|"
@@ -347,6 +349,14 @@ LIQUIDATE_AFTER = 30 * 3600      # 30 h (was 48): 0.52 of list, below cost if ne
 LIQUIDATE_BPS = 5_200            # storage (0.5%/h) and grade decay only make waiting cost more.
 
 
+def stale_age():
+    return live.knob("stale_after_h") * 3600
+
+
+def liquidate_age():
+    return live.knob("liquidate_after_h") * 3600
+
+
 def unit_age(row, now):
     """Seconds since the market supplied this unit, from its certificate."""
     cert = row.get("cert")
@@ -368,12 +378,13 @@ def list_anchor_price(row, cost, market, now, *, competitive=None, loyal=False, 
     regular = row["list_price"]
     expiry = row.get("expires_at")
     age = unit_age(row, now)
-    clearance = (expiry is not None and expiry - now < CLEARANCE_SECONDS) or age >= LIQUIDATE_AFTER
-    if age >= LIQUIDATE_AFTER:
+    stale_after, liquidate_after = stale_age(), liquidate_age()
+    clearance = (expiry is not None and expiry - now < CLEARANCE_SECONDS) or age >= liquidate_after
+    if age >= liquidate_after:
         bps = LIQUIDATE_BPS
     elif clearance:
         bps = live.policy("clearance_bps", CLEARANCE_BPS)
-    elif age >= STALE_AFTER:
+    elif age >= stale_after:
         bps = STALE_BPS
     elif row.get("grade") == "C":
         bps = min(live.policy("list_target_bps", LIST_TARGET_BPS), C_GRADE_BPS)   # less time left, lower price
@@ -384,14 +395,14 @@ def list_anchor_price(row, cost, market, now, *, competitive=None, loyal=False, 
     median = live.market_price(row.get("sku"), row.get("grade"))
     if type(median) is int and median > 0:
         aim = median * (10_000 - MARKET_UNDERCUT_BPS) // 10_000
-        if clearance or age >= STALE_AFTER:
+        if clearance or age >= stale_after:
             if aim < target:                     # stock we must move only ever goes lower
                 target, rule = aim, "market"
         elif aim != target:
             target, rule = min(aim, regular * LIST_CAP_BPS // 10_000), "market"
     if type(competitive) is int and 0 < competitive < target:
         target = competitive
-    if type(usual) is int and usual > target and not clearance and age < STALE_AFTER:
+    if type(usual) is int and usual > target and not clearance and age < stale_after:
         # 12/3: a household's usual shop charges this (minus our 2-4% edge); we were selling 728 credits (median)
         # under it, 76k a day. It buys at that price anyway; take it, never above list.
         target = min(usual, regular - 1)
@@ -399,7 +410,8 @@ def list_anchor_price(row, cost, market, now, *, competitive=None, loyal=False, 
         # A customer who left unhappy last time gets 5% instead of the 3% regular discount, never both.
         target -= target * (GOODWILL_BPS if goodwill else LOYAL_BPS) // 10_000
     if bundle:
-        target -= target * (BUNDLE_SLOW_BPS if age >= STALE_AFTER else BUNDLE_BPS) // 10_000
+        bundle_bps = live.knob("bundle_bps")
+        target -= target * (bundle_bps * 2 if age >= stale_after else bundle_bps) // 10_000
     cap = max(target, regular * LIST_CAP_BPS // 10_000)
     floor = 0 if clearance else cost + max(MIN_MARGIN, cost // 20)
     price = profitable_price(market, floor, max(1, target), cap)
@@ -474,7 +486,7 @@ def prepare_offer(store, market, *, inventory, observed_at, now, session, sku, g
     if not isinstance(session, str) or not 1 <= len(session) <= 240:
         return None
     store.expire_unsigned(now)
-    store.release_stale_sales(now, STALE_CHECKOUT_SECONDS)
+    store.release_stale_sales(now, live.knob("checkout_hold_s"))
     candidates, campaign = sellable_prices(store, market, inventory=inventory, observed_at=observed_at, now=now,
                                            sku=sku, grade=grade, budget=budget, loyal=loyal, goodwill=goodwill,
                                            min_expires_at=min_expires_at, grades=tuple(grades) if grades else None,
