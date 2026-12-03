@@ -74,7 +74,9 @@ def main():
         if e.get("id"): state.setdefault(e["id"], {}).update(e)   # lines without id are notes, not proposals
     metrics = jl(root / "hq" / "metrics.jsonl")[-1:]
     h6 = metrics[0].get("h6") if metrics else {}
-    forged = [f for f in jl(root / "logs" / "forge.jsonl") if f.get("passed")]
+    # 12-03 20:3x: a reinstall by lifeline (or an HQ install) raises the version but is not the manager's work; it closed two
+    # proposals as executed (1796270442-0, 1796248845-0). Only the manager's own forges count here.
+    forged = [f for f in jl(root / "logs" / "forge.jsonl") if f.get("passed") and not str(f.get("by") or "").startswith(("lifeline", "HQ"))]
     applied = [r for r in jl(root / "hq" / "apply_log.jsonl") if r.get("event") == "applied"]
     new = []
 
