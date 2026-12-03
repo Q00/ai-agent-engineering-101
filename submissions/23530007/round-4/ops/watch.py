@@ -756,8 +756,9 @@ class Watch:
         if time.time() - pc.get("depth_at", 0) >= 120:
             pc["depth_at"] = time.time()
             try:                                         # 12-02: who was promised what (ops/promises.py), read by depth
-                import promises
-                promises.build(self.cfg)
+                import importlib
+                import promises                          # 12-03: reloaded like aliases, so an ops/promises.py edit
+                importlib.reload(promises).build(self.cfg)   # applies without restarting watch
             except Exception as e:  # noqa: BLE001
                 pc["promises_error"] = f"{type(e).__name__}: {e}"[:160]
             try:                                         # best sellers' depth targets (ops/depth.py)
