@@ -168,8 +168,9 @@ def run(cfg, port=None, only=None):
                           [ln for ln in lines if any(a in ln.replace(" ", "") for a in alts)]
                 if ab and not offered:
                     row["why"].append(f"'{w}' A/B {len(ab)}개 있는데 안 냄")
-                if not ab and not anyc and first and len(want) == 1 and w.replace(" ", "") not in first.replace(" ", "") \
-                        and not ALT.search("\n".join(said.split("\n")[:2])):
+                # owner 12-03 13:50: a missing item gets a restock promise + 3%, never another product (task #472),
+                # so "비슷한"/"같은 종류" no longer excuses an offer of something else
+                if not ab and not anyc and first and len(want) == 1 and w.replace(" ", "") not in first.replace(" ", ""):
                     row["why"].append(f"'{w}' 없는데 다른 상품({first[:12]})을 1번 주문서로")
             g1 = str((cos[0] or {}).get("grade") or "")[:1] if cos else ""
             if g1 == "C" and any(have(w, ("A", "B")) for w in want) and not re.search(r"떨이|처분|싸게|싼\s*거|마감", text):
@@ -179,7 +180,7 @@ def run(cfg, port=None, only=None):
                 row["why"].append(f"1번이 엉뚱한 상품({first[:12]})")
             if re.search(r"C\s*등급?\S*\s*(은|는)?\s*빼", text) and re.search(r"·\s*C등급", said):
                 row["why"].append("C 빼달라는데 C를 냄")
-            if not want and first and not ALT.search(said):
+            if not want and first:
                 row["why"].append(f"없는 품목에 다른 상품({first[:12]})을 주문서로")
         row["ok"] = not row["why"]
         out.append(row)
