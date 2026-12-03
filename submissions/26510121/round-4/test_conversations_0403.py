@@ -347,5 +347,30 @@ class April3NoonTests(unittest.TestCase):
         self.assertIn("G08f8a849", second["reply"])
 
 
+
+class PromiseMappingTests(unittest.TestCase):
+    """12/3: promises for 휴지·치약·칫솔 mapped to a trash bin, a toothbrush holder and an orthodontic cleaner, and
+    restock bought them (41k credits of stock nobody asked for)."""
+    def test_a_promised_word_maps_to_the_product_itself(self):
+        import json, tempfile
+        from pathlib import Path
+        rows = [{"sku": "G15877e57", "name": "[모던하우스] WOW 원터치 플라스틱 휴지통세트 2P 13L + 8L"},
+                {"sku": "Gb61fc4ea", "name": "레토 무타공 칫솔꽂이 칫솔거치대 5구 칫솔걸이 치약 면도기"},
+                {"sku": "G9cb0dff4", "name": "티드클린 얼라인 교정장치 세척전용 버블치약 100ml"},
+                {"sku": "Ge7c7a1f6", "name": "크리넥스 3겹 데코&소프트 와이드 35mX24롤"}]
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / ".runtime").mkdir()
+            (Path(folder) / ".runtime" / "catalog-live.json").write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
+            cwd = os.getcwd()
+            os.chdir(folder)
+            try:
+                with patch.object(nb.live, "sku_demand", return_value={}):
+                    self.assertEqual(nb._catalog_sku_for("휴지"), "Ge7c7a1f6")
+                    self.assertIsNone(nb._catalog_sku_for("치약"))
+                    self.assertIsNone(nb._catalog_sku_for("칫솔"))
+            finally:
+                os.chdir(cwd)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1381,6 +1381,9 @@ def personal_cap(customer, sku, own_shop):
     return rival - max(50, rival * bps // 10_000), rival
 
 
+SPECIAL_USE = re.compile(r"교정장치|전용|애견|반려|강아지|고양이|유아용|업소용")    # not what a household means by the word
+
+
 def _catalog_sku_for(word):
     """The catalog SKU a missing product word most likely means: the best-selling one whose name holds it."""
     try:
@@ -1388,8 +1391,11 @@ def _catalog_sku_for(word):
     except (OSError, ValueError):
         return None
     demand = live.sku_demand()
+    # 12/3: a plain substring promised (and restock bought) 휴지통 for 휴지, a 칫솔꽂이 for 칫솔 and 치약, and an
+    # orthodontic cleaner for 치약; the lexicon's word-boundary and accessory rules decide what a word names
     named = [row["sku"] for row in rows if isinstance(row, dict) and isinstance(row.get("sku"), str)
-             and word in str(row.get("name") or "")]
+             and lexicon.names_product(str(row.get("name") or ""), lexicon.VARIANT.get(word, word))
+             and not SPECIAL_USE.search(str(row.get("name") or ""))]
     return max(named, key=lambda sku: (demand.get(sku) or {}).get("sales_24h") or 0, default=None)
 
 
