@@ -32,6 +32,9 @@ def satisfaction_ok(settle,args,done,now):
  if len(sat)>=int(pol.get('max_count',1)): why.append('the satisfaction refund offer has ended')
  if any(v.get('buyer')==settle.get('buyer') for v in sat): why.append('this customer already had a satisfaction refund')
  return why
+def approved():
+ try: return json.loads(pathlib.Path('playbook/approved_refunds.json').read_text(encoding='utf-8'))
+ except Exception: return {}
 def decide(order,settle,broken,tx,receipt,me,balance,args):
  why=[]
  if not settle:return 0,None,['no settlement for this order on the Round 4 ledger'],False
@@ -43,13 +46,19 @@ def decide(order,settle,broken,tx,receipt,me,balance,args):
  w=settle.get('warranty_hours') or 0
  if args.get('reason')=='satisfaction':
   why+=args.get('_sat_why',[])
+ elif args.get('reason')=='approved':
+  # 12-03 user ("환불해줘"): a refund the person approved for one order (a buyer paid an earlier checkout by mistake);
+  # only orders listed in playbook/approved_refunds.json, up to the listed amount, full settle amount, once
+  ap=args.get('approved') if args.get('approved') is not None else approved()
+  if order not in ap: why.append('this order is not on the approved refund list (ask the person)')
+  elif int(settle.get('amount') or 0)>int(ap[order]): why.append('more than the approved amount')
  elif not broken:why.append('the ledger has no broken record for this order (not a warranty case: ask the person)')
  elif w<=0 or (broken.get('hours_after_sale') or 0)>w:why.append(f"broke {broken.get('hours_after_sale')} h after sale, warranty {w} h (outside warranty: ask the person)")
  # 11-29 23:30: the receipt promises 전액 환불 within the goods warranty; the shop fee is ours to bear, not the customer's
- amount=int(settle.get('amount') or 0) if (w>0 and args.get('reason')!='satisfaction') else int(settle.get('amount') or 0)-int(settle.get('shop_fee') or 0)
+ amount=int(settle.get('amount') or 0) if ((w>0 or args.get('reason')=='approved') and args.get('reason')!='satisfaction') else int(settle.get('amount') or 0)-int(settle.get('shop_fee') or 0)
  if amount<=0:why.append('nothing to refund')
  if balance is not None and amount>balance-1000:why.append(f'balance {balance} is too small for {amount}')
- ask=amount>AUTO_MAX or (balance is not None and amount>0.2*balance)
+ ask=(amount>AUTO_MAX or (balance is not None and amount>0.2*balance)) and args.get('reason')!='approved'   # an approved refund is the person's approval
  if ask and not args.get('person_approved'):why.append("needs the person's approval in the mini app first (then call again with person_approved: true)")
  return amount,payer,why,ask
 UNSET_MAX=20000
@@ -108,4 +117,4 @@ def run(args,kit):
  if args.get('reason')=='satisfaction' and settle: args=dict(args,_sat_why=satisfaction_ok(settle,args,done,float(args.get('_now') or time.time()) if kit.testing else time.time()))
  amount,to,why,ask=decide(order,settle,broken,tx,receipt,me,balance,args); out={'order':order,'refund':amount,'to':to,'balance':balance,'ask_person':ask,'warranty_hours':(settle or {}).get('warranty_hours'),'broken':bool(broken)}
  if why or args.get('dry_run'):return dict(out,ok=False if why else True,why=why,sent=False)
- credit_wei=int(httpx.get(f'{M}/api/chain',timeout=15).json()['credit_wei']); done[order]={'status':'sending','refund':amount,'to':to,'ts':time.time(),'kind':'satisfaction' if args.get('reason')=='satisfaction' else 'warranty','buyer':(settle or {}).get('buyer')}; p.parent.mkdir(parents=True,exist_ok=True); p.write_text(json.dumps(done,ensure_ascii=False,indent=1)); tx_hash=kit.pay(cs(to),amount*credit_wei,hashlib.sha256(f'refund:{order}'.encode()).hexdigest(),role='shop'); done[order]=dict(done[order],status='sent',tx_hash=tx_hash); p.write_text(json.dumps(done,ensure_ascii=False,indent=1)); return dict(out,ok=True,sent=True,tx_hash=tx_hash,reply=f'주문 {order} 환불 {amount:,} 크레딧을 결제하신 지갑으로 보냈습니다. tx {tx_hash}')
+ credit_wei=int(httpx.get(f'{M}/api/chain',timeout=15).json()['credit_wei']); done[order]={'status':'sending','refund':amount,'to':to,'ts':time.time(),'kind':args.get('reason') if args.get('reason') in ('satisfaction','approved') else 'warranty','buyer':(settle or {}).get('buyer')}; p.parent.mkdir(parents=True,exist_ok=True); p.write_text(json.dumps(done,ensure_ascii=False,indent=1)); tx_hash=kit.pay(cs(to),amount*credit_wei,hashlib.sha256(f'refund:{order}'.encode()).hexdigest(),role='shop'); done[order]=dict(done[order],status='sent',tx_hash=tx_hash); p.write_text(json.dumps(done,ensure_ascii=False,indent=1)); return dict(out,ok=True,sent=True,tx_hash=tx_hash,reply=f'주문 {order} 환불 {amount:,} 크레딧을 결제하신 지갑으로 보냈습니다. tx {tx_hash}')

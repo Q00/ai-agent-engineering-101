@@ -23,4 +23,8 @@ def test(run,kit):
  assert not run({'order':'o-u5','reason':'unsettled','tx_hash':h2,'simulate':dict(us,order=dict(od,order='o-u5'),tx=dict(utx,hash=h2,to='0x'+'ef'*20))},kit)['ok']     # not to us
  assert not run({'order':'o-u6','reason':'unsettled','tx_hash':h2,'simulate':dict(us,order=dict(od,order='o-u6'),tx=dict(utx,hash=h2),block_ts=5000+7200)},kit)['ok']  # far from the order
  assert not run({'order':'o-u7','reason':'unsettled','tx_hash':h2,'simulate':dict(us,order=None,tx=dict(utx,hash=h2))},kit)['ok']                 # no order row
+ sa=dict(sim,settle=dict(settle,order='o-a1',amount=1657,warranty_hours=0),broken=None)
+ a1=run({'order':'o-a1','reason':'approved','approved':{'o-a1':1657},'simulate':sa},kit); assert a1['ok'] and a1['sent'] and a1['refund']==1657, a1
+ assert not run({'order':'o-a2','reason':'approved','approved':{'o-a1':1657},'simulate':dict(sa,settle=dict(sa['settle'],order='o-a2'))},kit)['ok']   # not on the list
+ assert not run({'order':'o-a3','reason':'approved','approved':{'o-a3':1000},'simulate':dict(sa,settle=dict(sa['settle'],order='o-a3'))},kit)['ok']   # over the approved amount
  s5=dict(sim,settle=dict(settle,amount=1500000,shop_fee=15210)); big=run({'order':'o-t5','simulate':s5},kit); assert not big['ok'] and big['ask_person']; assert run({'order':'o-t5','simulate':s5,'person_approved':True},kit)['ok']; pathlib.Path('state/refunds.test.json').unlink(missing_ok=True); return 'ok'
