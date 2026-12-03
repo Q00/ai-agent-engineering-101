@@ -326,14 +326,64 @@ def build(cfg, now=None):
                 arrive_text = str(fw.get("text") or "").replace("{items}", "·".join(short_.get(s_) or short_name(names.get(s_) or "") for s_ in got))[:LIMIT]
     except Exception as e:  # noqa: BLE001
         print("forum winback", e, flush=True)
+    # 12-03 16:50 owner ("포럼에 ... 새롭게 들어올 물품들에 대해서도 얘기해 유입이 되도록 ... 우리가 다루는 물품이 많으니까
+    # 한번에 못 올리잖아. 나눠서 올리는거야"): two drafts, posted only once approved (params.forum_shelf / forum_incoming
+    # .approved), then written as shelf_text / incoming_text for the rotation.
+    #   shelf: every A/B item we can quote, grouped by catalog category and cut into chunks that fit one post; each pass of
+    #          the rotation shows the next chunk, so the whole shelf is named over a few hours
+    #   incoming: what the next window buys first (state/draw_order.json: promised items, then lines with no A/B unit)
+    fsh, finc = P.get("forum_shelf") or {}, P.get("forum_incoming") or {}
+    shelf_draft, pm_shelf, incoming_draft = "", {}, ""
+    try:
+        db2 = sqlite3.connect(f"file:{cfg['state_dir']}/market.db?mode=ro", uri=True)
+        leafs = {r[0]: r[1] for r in db2.execute("select sku, leaf from catalog")}
+        food_leafs = {r[0] for r in db2.execute("select distinct leaf from catalog where kind='food'")}
+        db2.close()
+        cut = lambda t_: t_ if len(t_) <= 14 else t_[:13].rstrip() + "…"      # noqa: E731
+        plain = lambda it: f"{cut(it['name'])} {it['grade']} {it['price']:,}원"   # noqa: E731
+        groups = {}
+        for k in sorted(ab, key=lambda k_: (-sold24[k_], k_)):
+            groups.setdefault(leafs.get(k) or "기타", []).append(k)
+        chunks, cur, cur_l = [], [], None
+        for lf, ks in sorted(groups.items(), key=lambda kv: -sum(sold24[k_] for k_ in kv[1])):
+            for k in ks:
+                trial = cur + [k]
+                txt = "[yms979] 지금 있어요 (0/0): " + " · ".join(plain(ab[k_]) for k_ in trial) + " — 말씀하시면 바로 결제서"
+                if len(txt) > LIMIT and cur:
+                    chunks.append(cur)
+                    cur = [k]
+                else:
+                    cur = trial
+        if cur:
+            chunks.append(cur)
+        if chunks:
+            rot_len = max(1, len(rotation_now(P, now)))
+            i = int(now // (float(P.get("forum_minutes") or 5) * 60 * rot_len)) % len(chunks)
+            ks = chunks[i]
+            shelf_draft = (f"[yms979] 지금 있어요 ({i + 1}/{len(chunks)}): " + " · ".join(plain(ab[k_]) for k_ in ks)
+                           + " — 말씀하시면 바로 결제서")[:LIMIT]
+            pm_shelf = {k_: ab[k_]["price"] for k_ in ks}
+        do_ = (S.read_json(cfg["dir"] / "state" / "draw_order.json", {}) or {}).get("order") or []
+        fresh2 = Counter(u.get("sku") for u in inv if str(u.get("grade") or "")[:1] in ("A", "B"))
+        inc = [d for d in do_ if (d.get("must") or (fresh2[d.get("sku")] == 0 and (d.get("mkt24") or 0) >= 20))
+               and (leafs.get(d.get("sku")) in food_leafs)]
+        names_inc = list(dict.fromkeys(cut(nm(d["sku"])) for d in inc if names.get(d.get("sku"))))[:int(finc.get("max_items", 8))]
+        if names_inc:
+            incoming_draft = ("[yms979] 다음 입고 때 A·B로 들여오는 물건: " + " · ".join(names_inc)
+                              + " — 찾으시는 분은 물어봐 주세요, 들어오는 대로 바로 드려요")[:LIMIT]
+    except Exception as e:  # noqa: BLE001
+        print("forum shelf/incoming", e, flush=True)
+    shelf_text = shelf_draft if fsh.get("approved") else ""
+    incoming_text = incoming_draft if finc.get("approved") else ""
     out = {"built_at": int(now), "in_town": len(town), "due_in_town": sum(1 for n in town if due.get(n)),
            "text": text, "ab_text": abtext, "ab_mix": mix, "core_draft": core_draft, "core_text": core_text,
            "member_text": member_text, "arrive_text": arrive_text,
+           "shelf_draft": shelf_draft, "shelf_text": shelf_text, "incoming_draft": incoming_draft, "incoming_text": incoming_text,
            # retired keys stay empty so the sign tool's rotation skips them
            "clear_text": "", "leader_text": "", "combo_text": "", "new_text": "", "dispose_text": "", "fresh_draft": "",
            # sku -> A/B price each text prints; the sign tool saves the posted map and the handler holds quotes at or
            # under it for params.forum_price_lock minutes (C prices are not locked through an A/B post)
-           "price_map": {"text": pm_text, "ab_text": pm_ab, "ab_mix": pm_mix, "core_text": pm_core},
+           "price_map": {"text": pm_text, "ab_text": pm_ab, "ab_mix": pm_mix, "core_text": pm_core, "shelf_text": pm_shelf if shelf_text else {}},
            "rotation": rotation_now(P, now),
            "items": [{"sku": k, "name": names.get(k), "short": ab[k]["name"], "price": ab[k]["price"], "grade": ab[k]["grade"], "due": due_n[k]} for k in by_need[:8]],
            "payday": bool(vil.get("payday")), "market_day": bool(vil.get("market_day"))}
