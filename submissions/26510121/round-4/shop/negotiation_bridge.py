@@ -684,7 +684,7 @@ def _follow_up(request, units, session, history, text, sign):
         return None
     # reissues, signature failures and payments have their own checked paths
     if ((SIGNATURE_FAILURE.search(text) or REISSUE.search(text) or checkout_retry_requested(text))
-            and not GAVE_UP.search(text) or PAID_WORDS.search(text)):
+            and not gave_up(text) or PAID_WORDS.search(text)):
         return None
     store = prepare_store()
     item = followup.held(store, session, history, units, _claims)
@@ -1082,7 +1082,7 @@ def _stock_a2a(request, sign):
         return {"defer": True}
     packet.update(market=market, now=request["now"], session=session)
     units = inventory.get("units")
-    gave_up = isinstance(text, str) and GAVE_UP.search(text)   # "서명 오류가 나서 포기하겠소": not a reissue request
+    gave_up = isinstance(text, str) and _gave_up(text)   # "서명 오류가 나서 포기하겠소": not a reissue request
     if isinstance(text, str) and SIGNATURE_FAILURE.search(text) and not gave_up:
         fresh = reissue_session_checkout(request, session, sign)
         if fresh:
@@ -1822,7 +1822,7 @@ def forms_for(text, alias):
 SUPPORT_WORDS = ("환불", "파손", "반품")
 NOT_THIS = re.compile(r"([가-힣A-Za-z0-9]{1,12})\s*(?:은|는|이|가)?\s*(?:(?:방금|이미|벌써|잘)\s*)?(?:[0-9.]+\s*(?:kg|g|구|개)\s*)?"
                       r"(?:말고|빼고|제외|샀으니|샀어요|샀습니다|샀고|샀는데|구매했|확인했|받았|필요\s*없|안\s*(?:삽|사|살)"
-                      r"|알겠(?:습니다|어요|수다|소|네요))")            # 12/4 00:47: "세제는 알겠습니다" got 세제 again
+                      r"|알겠(?:습니다|어요|수다|소|네요|심더|십니다|구먼|어예|다))")            # 12/4 00:47: "세제는 알겠습니다" got 세제 again
 
 
 REFUSED = re.compile(r"([가-힣A-Za-z0-9]{2,12})(?:은|는)\s[^.?!]{0,30}?(?:대체하지\s*않|대체\s*안|안\s*(?:삽|사|살)|원하지\s*않"
@@ -2027,6 +2027,14 @@ NO_CHECKOUT = re.compile(r"결제서.{0,8}(?:발급|보내|만들|주|내|발행
                          r"|확인\s*(?:전에는|하기\s*전엔?)\s*결제서|결제서\s*없이"
                          r"|전(?:에는|엔)\s*(?:사지|구매하지)\s*않|(?:한|하고\s*난)\s*(?:뒤|후)에만")
 GAVE_UP = re.compile(r"포기(?:하겠|할게|합니다|했)|(?:결제|구매)(?:는|도)?\s*(?:그만|안\s*하겠|하지\s*않겠)")
+def gave_up(text):
+    """A sentence that gives up the purchase; "확인 전에는 결제하지 않겠습니다" is a condition, not giving up (12/4 08:02:
+    a signature-failure reissue request ending with it got no new checkout)."""
+    from .followup import CONDITIONAL, SENTENCE
+    return any(GAVE_UP.search(s) and not CONDITIONAL.search(s) for s in SENTENCE.split(text or ""))
+
+
+_gave_up = gave_up
 REISSUE = re.compile(r"(?:다시|재)\s*발급|다시\s*보내|새로\s*발급")
 PAID_WORDS = re.compile(r"송금|입금|이미\s*(?:결제|냈|보냈)|거래\s*해시|tx")
 MIN_HOURS = re.compile(r"(\d{1,3})\s*시간\s*이상")

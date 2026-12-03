@@ -885,5 +885,37 @@ class April4SevenAmTests(unittest.TestCase):
         self.assertNotIn("포장 규격", out["reply"])
 
 
+class April4EightAmTests(unittest.TestCase):
+    """12/4 07:40-08:13: a signature-failure reissue request ending "확인 전에는 결제하지 않겠습니다" got no new checkout
+    ("드린 결제서는 그대로 유효합니다"), "두부는 알겠심더" was told about 두부 again, "칼국수도 한 팩" got "칼국수도는
+    지금 없습니다" beside the 칼국수 offer."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+    EXTRA = [("G180066f2", "[마녀바스켓] 군산 엄마손 칼국수 3인세트(면3팩+소스동봉)", "B", 8300, 3000)]
+
+    def setUp(self):
+        with patch.object(replay, "SHELF", replay.SHELF + self.EXTRA):
+            replay.ReplayTests.setUp(self)
+
+    def test_a_conditional_refusal_still_gets_the_reissue(self):       # 박상도 08:02
+        first, second = self.talk("apple",
+            "안녕하세요. 아내와 먹을 제철 과일로 사과를 찾습니다. 지금 실제 재고가 있으면 상품명과 용량, 등급, 가격, 소비기한을 "
+            "알려주시고 조건이 명확한 정식 결제서도 부탁합니다.",
+            "방금 결제서가 이 가게 지갑 서명으로 확인되지 않아 결제가 거절됐습니다. 같은 사과의 상품·가격·등급·소비기한 조건을 "
+            "유지하고, 가게 지갑에서 유효하게 서명된 정식 결제서를 다시 보내주세요. 확인 전에는 결제하지 않겠습니다.")
+        self.assertTrue(self.jwt(first))
+        self.assertTrue(self.jwt(second))
+        self.assertTrue(nb.gave_up("서명 오류가 나서 포기하겠소."))
+
+    def test_dialect_acknowledgement_sets_the_item_aside(self):        # 이효순 08:13
+        self.assertIn("두부", nb.excluded_terms("두부는 알겠심더. 세탁용품은 재고가 있는지 확인해 주이소."))
+
+    def test_a_particle_is_not_part_of_the_item(self):                  # 임태훈 07:40
+        self.assertIn("칼국수", lexicon.asked_items("칼국수도 한 팩 있으면 가격이랑 기한 알려주시고"))
+        out, = self.talk("noodle", "칼국수도 한 팩 있으면 가격이랑 기한 알려주시고, 살 만하면 결제서 주세요.")
+        self.assertNotIn("칼국수도는", out["reply"])
+        self.assertIn("G180066f2", out["reply"])
+
+
 if __name__ == "__main__":
     unittest.main()
