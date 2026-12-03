@@ -24,8 +24,17 @@ assert tb.signature() != s1
 # long tools are read in pages
 d = root / "tools" / "big"; d.mkdir()
 (d / "permission.yml").write_text("name: big", encoding="utf-8"); (d / "test.py").write_text("x", encoding="utf-8")
-(d / "logic.py").write_text("a" * 12000 + "TAIL", encoding="utf-8")
+src = "".join(f'    x{i} = "{i}"\n' for i in range(1500)) + "TAIL"    # quotes and newlines grow when JSON-escaped
+(d / "logic.py").write_text(src, encoding="utf-8")
 tb.tools["big"] = {"version": 1, "description": "", "perm": {}, "dir": d}
-p1 = tb.read("big"); assert "offset: 12000" in p1["logic.py (paging)"] and "TAIL" not in p1["logic.py"]
-p2 = tb.read("big", 12000); assert p2["logic.py"] == "TAIL" and "end" in p2["logic.py (paging)"]
+seen, off, pages = "", 0, 0
+while True:   # every page fits the observation limit, and the pages together are the whole file
+    p = tb.read("big", off); pages += 1
+    assert len(json.dumps(p, ensure_ascii=False)) <= ak.OBS_LIMIT, len(json.dumps(p, ensure_ascii=False))
+    seen += p["logic.py"]
+    if "end of the file" in p["paging"]:
+        break
+    off = int(p["paging"].rsplit("offset: ", 1)[1].rstrip("}"))
+assert seen == src and pages > 1, pages
+assert tb.read("big", 0, "test.py")["test.py"] == "x"
 print("tool list and paging checks passed")

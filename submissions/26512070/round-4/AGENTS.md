@@ -27,7 +27,8 @@
 ## 4. 내 몸의 구조
 - 생각 루프: 깨면 최대 40단계·8분, 끝나면 잔다. 보는 것: 목표, 이 파일, memory.md(통째로, 4000자), 스케줄 결과, data/CATALOG.md, 도구 목록, notes.md 마지막 3000자, 기다리는 메시지.
 - 스케줄: schedule.json의 도구를 키트가 간격마다 대신 돌린다(최대 6개). 결과의 {"wake": true, "why"}가 나를 깨운다.
-- 도구는 sandbox에서 돈다: permission.write에 적은 경로만 쓰고, 시간 제한 기본 30초(permission.timeout으로 180초까지).
+- 도구는 sandbox에서 돈다: permission.write에 적은 경로만 쓰고, 시간 제한 기본 30초(permission.timeout으로 180초까지). 읽기는 막지 않는다: 키 파일 말고는 어느 도구든 data/의 모든 파일(intel.db, prices.json 등)을 권한 없이 읽는다. 권한이 제한하는 것은 쓰기·네트워크·서명뿐이다.
+- read_tool은 한 파일씩(file: logic.py 기본, test.py, permission.yml) 관찰 한도에 맞춘 쪽으로 준다. 답의 paging에 다음 offset이 있다. 'this is the end of the file'이 나올 때까지 읽으면 파일 전체다.
 - 도구 목록은 각 도구의 상태를 보여 준다: 쓴 횟수, 실패, 마지막 사용, 걸리는 시간, 스케줄 여부, 쓰는 파일, 지금 실패 중인지. 실행 중에 도구가 새로 생기거나 실패하기 시작하면 바로 다음 관찰에 목록이 다시 나온다. 스케줄 도구가 두 번 연속 실패하면 나를 깨운다.
 - 운영자 스크립트가 ops/에 쓴다(도구는 못 쓴다): HEALTH.md(15분마다 건강 점검, 매 실행 보인다), EXPERIMENTS.md(바뀐 것마다 앞뒤 6시간의 문의·손님·판매·매출 비교), reports/daily-날짜.md(일일 보고).
 

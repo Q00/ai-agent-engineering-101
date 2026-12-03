@@ -114,7 +114,7 @@ Fixed moves:
   and returns
   {reply, data (optional, sent as a data part), state: input_required|completed|rejected} or {defer: true} to hand
   the message to you.
-- read_tool: the files of one of your tools. args {name, offset (optional: long files come in 12000-character pages)}
+- read_tool: the files of one of your tools. args {name, file (optional: logic.py (default), test.py or permission.yml), offset (optional: long files come in pages; the answer says where the next page starts)}
 - reply: answer a message waiting for you (another agent writing to your endpoint, or a person in your app). args {to, text,
   data (optional), state (optional: input_required, completed, rejected)}
 - write_note: remember something for later runs. args {text}
@@ -478,26 +478,35 @@ class Toolbox:
         """26512070 change: what changes the tool list (versions, failing tools), to tell the mind within a run."""
         return tuple(sorted((n, t["version"], bool(self.stats.get(n, {}).get("streak"))) for n, t in self.tools.items()))
 
-    def read(self, name, offset=0):
+    def read(self, name, offset=0, file=None):
         t = self.tools.get(name)
         if t is None:
             return f"error: no tool {name!r}. Tools: {', '.join(self.tools) or 'none'}"
-        # 26512070 change: long tools are read in pages (args {name, offset}); each file says how long it is and
-        # where the next page starts, so the agent can read a whole tool before changing it
+        # 26512070 change: a tool is read one file at a time in pages (args {name, file, offset}). A page is cut so the
+        # whole observation fits in OBS_LIMIT after JSON escaping: before this, 12000-character pages were silently
+        # cut at 6000 by the observation limit, and the agent saw half a page and paged past the end of the file.
         try:
             offset = max(0, int(offset or 0))
         except (TypeError, ValueError):
             offset = 0
-        out = {}
-        for f in ("permission.yml", "logic.py", "test.py"):
-            text = (t["dir"] / f).read_text(encoding="utf-8")
-            page = text[offset:offset + 12000]
+        files = ("permission.yml", "logic.py", "test.py")
+        f = file if file in files else "logic.py"
+        texts = {g: (t["dir"] / g).read_text(encoding="utf-8") for g in files}
+        text = texts[f]
+        size = len(text) - offset
+        while True:
+            page = text[offset:offset + max(size, 0)]
+            end = offset + len(page)
+            out = {"file": f, "files": {g: f"{len(x)} characters" for g, x in texts.items()}}
+            if f != "permission.yml":
+                out["permission.yml"] = texts["permission.yml"][:800]
             out[f] = page
-            if len(text) > 12000:
-                out[f + " (paging)"] = (f"{len(text)} characters; this page is {offset}-{offset + len(page)}"
-                                        + (f"; next page: read_tool {{name, offset: {offset + 12000}}}"
-                                           if offset + 12000 < len(text) else "; this is the end"))
-        return out
+            out["paging"] = (f"this page is {offset}-{end} of {len(text)}"
+                             + (f"; next page: read_tool {{name, file: {f}, offset: {end}}}" if end < len(text)
+                                else "; this is the end of the file"))
+            if len(json.dumps(out, ensure_ascii=False)) <= OBS_LIMIT - 200 or size <= 500:
+                return out
+            size = int(size * 0.85)
 
 
 def mk_read(path, default):
@@ -665,7 +674,7 @@ class Mind:
             if name == "forge_tool":
                 out = self.toolbox.forge(args)
             elif name == "read_tool":
-                out = self.toolbox.read(str(args.get("name")), args.get("offset"))   # 26512070 change: paging
+                out = self.toolbox.read(str(args.get("name")), args.get("offset"), args.get("file"))   # 26512070 change: paging
             elif name == "reply":
                 out = self.reply(args)
             elif name == "write_note":
