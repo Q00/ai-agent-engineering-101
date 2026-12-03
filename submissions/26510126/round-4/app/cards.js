@@ -333,10 +333,9 @@
       if (!p) { el.innerHTML = thin('가게 상태를 아직 못 읽었어요', '30초 뒤에 다시 읽어요.', 'worry'); return {}; }
       const ls = p.last_settle, quiet = p.no_checkout_hours;
       const mood = !p.can_sell ? (p.self_stop ? 'worry' : 'empty') : quiet != null && quiet >= STOP_H / 2 ? 'wait' : 'happy';
-      const ago = h => h == null ? '' : h < 1 ? '방금' : `${Math.round(h)}시간 전에`;
       const item = ls && ls.item ? ls.item.replace(/^\[[^\]]*\]\s*/, '').split(/\s+/).slice(0, 3).join(' ') : '';
       const say = !p.can_sell ? esc(p.can_sell_why)
-        : ls ? `가게 열려 있어요. ${ago(ls.hours_ago)} <b>${esc(item || '물건')}</b>${ls.credits == null ? '이 팔렸어요' : `이 <span class="num">${fmt(ls.credits)}</span> credits에 팔렸어요`}.`
+        : ls ? `가게 열려 있어요. 마지막 정산은 ${ls.hours_ago < 1 ? '방금' : `<span class="num">${fmt(Math.round(ls.hours_ago))}</span>시간 전`}, <b>${esc(item || '품목 미확인')}</b>${ls.credits == null ? ' (금액 비공개)' : ` <span class="num">${fmt(ls.credits)}</span> credits`}.`
         : '가게 열려 있어요. 아직 정산은 없어요.';
       const run = ((ctx.src && ctx.src.cycles) || [])[0];
       // 결제서 공백: a gauge up to the self-stop line
