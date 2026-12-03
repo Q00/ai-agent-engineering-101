@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 2624,
+  "version": 2626,
   "price": {
     "long_life": {
       "d14": 0.931,
@@ -2415,7 +2415,8 @@
       "Gdd41552f": 0.0,
       "Gc456b95d": 0.0,
       "G180066f2": -0.1,
-      "G51044bd3": -0.1
+      "G51044bd3": -0.1,
+      "G09a52e88": 0.0
     },
     "min_unit_margin_why": "review 11-27 23:40: staples were exempt (0.0) and lots came in at 0.59-0.71 of list (kimchi B 8,583, egg B 7,493, egg A 9,192); their cost floors put them above the market's B price and they sit until grade C. All SKUs use min_unit_margin 0.06 again | owner 11-28 11:30: food lots may come in at 2% (prices now near break-even); appliances keep 8%",
     "min_unit_margin_why2": "owner 11-29 06:30 '1번 4번 먼저' (rank vs 24 h margin rate rho -0.71, n=7; Daintlab #1 at 35%, us 22.9%): buy only lots that can sell 15% over cost",
@@ -2610,10 +2611,10 @@
       "expand_why": "user 11-27: category leaders that keep 30 days (sweet-potato sticks, spaghetti, pork belly) always held, sized by sales",
       "ramp": {
         "on": true,
-        "at": 1796297365,
-        "near_c": 0.22,
-        "conv": 0.24,
-        "fresh_ab": 27,
+        "at": 1796301005,
+        "near_c": 0.21,
+        "conv": 0.44,
+        "fresh_ab": 29,
         "short_asks": 0
       },
       "scale": 1.6,
@@ -2851,10 +2852,10 @@
       "why_1203c": "owner 12-03 19:00 '5% 하지말고 딱 떨어지게 해봐 1%로': target empty 0.05 -> 0.01; feedback +0.5 when empty > 3% of 3 h (and sold), -0.5 when ~0 empty (<0.5%) with the full level still on the shelf"
     },
     "targets": {
-      "G08f8a849": 4,
-      "G159be1f8": 3,
-      "G0746760c": 38,
-      "Gab7c8b3d": 4,
+      "G08f8a849": 5,
+      "G159be1f8": 4,
+      "Gab7c8b3d": 5,
+      "G0746760c": 39,
       "G1f5bc355": 1,
       "G36ca7485": 3,
       "G42d033fd": 1,
@@ -2866,9 +2867,9 @@
       "Gc89e0a89": 1,
       "G31fa8ab6": 1,
       "Gee21123c": 1,
-      "G010b96aa": 1,
+      "G010b96aa": 2,
       "G3314c8d9": 1,
-      "G6e208aec": 9,
+      "G6e208aec": 10,
       "Gd0204ca5": 1,
       "G180066f2": 2,
       "G07add4b9": 2,
@@ -2882,7 +2883,7 @@
       "G1ba9b0de": 1,
       "Gca37a3a4": 1,
       "G82c2dc86": 2,
-      "G045659e8": 1,
+      "G045659e8": 2,
       "G00b8acf0": 12,
       "G2b27288a": 1,
       "Gdd48d3dc": 2,
@@ -2890,10 +2891,11 @@
       "Ge7c7a1f6": 2,
       "Gfb75cab6": 1,
       "G12dfb671": 1,
-      "G0467ce40": 4,
-      "G096c38d0": 1,
+      "G0467ce40": 5,
       "G711ab88a": 1,
+      "G096c38d0": 1,
       "Gc456b95d": 1,
+      "G068eeff2": 1,
       "Ge30dbaab": 3,
       "Gb61fc4ea": 1,
       "G31c40343": 2,
@@ -2912,12 +2914,11 @@
       "G0011e806": 1,
       "G7debc60c": 2,
       "G53c53244": 2,
-      "G02f9f99c": 3,
+      "G02f9f99c": 4,
       "G918fb858": 1,
       "G7e33da25": 1,
       "G0102056d": 2,
       "G00dbe580": 1,
-      "G068eeff2": 1,
       "G0ea39f51": 1,
       "G0e11c1b4": 1,
       "G0df4f56f": 1,
@@ -2932,13 +2933,14 @@
       "G0bb411dd": 1,
       "Ga723d200": 1,
       "G795be678": 1,
-      "G51044bd3": 1
+      "G51044bd3": 2
     },
     "extra": {
       "G5e1cf31d": 1,
       "G36ca7485": 2,
       "G78043c87": 1,
-      "_why_1201": "owner 12-01 '짧은 기한 식품도 줄여줘': floors removed where 48 h sell-through was poor - tofu 2 sold of 11 bought, milk 8 of 15, mackerel 2 of 9 (4 C now); they are bought only to replace sales (flow.replace) or on 2+ asks (24 h food); apple 33/41, bread 15/19, yogurt 11/13 keep their floors"
+      "_why_1201": "owner 12-01 '짧은 기한 식품도 줄여줘': floors removed where 48 h sell-through was poor - tofu 2 sold of 11 bought, milk 8 of 15, mackerel 2 of 9 (4 C now); they are bought only to replace sales (flow.replace) or on 2+ asks (24 h food); apple 33/41, bread 15/19, yogurt 11/13 keep their floors",
+      "G09a52e88": 1
     },
     "no_buy": [
       "G002c5cfb",
@@ -4440,8 +4442,10 @@
       "G0ea39f51": "none sold 48h, held 1, asked 0/24h",
       "G013cad55": "none sold 48h, held 1, asked 0/24h",
       "Gb61fc4ea": "none sold 48h, held 1, asked 4/24h",
+      "G8764390a": "none sold 48h, held 3, asked 0/24h",
       "G075ee598": "none sold 48h, held 1, asked 0/24h",
       "Gae4ac358": "none sold 48h, held 2, asked 0/24h",
+      "G00b9c4bb": "none sold 48h, held 1, asked 0/24h",
       "G85ed4809": "none sold 48h, held 1, asked 0/24h",
       "G068eeff2": "none sold 48h, held 1, asked 0/24h",
       "G09b4f5ce": "none sold 48h, held 1, asked 0/24h",
@@ -4490,7 +4494,7 @@
       "G0e7161d7": "none sold 48h, held 1, asked 0/24h",
       "G1c0f495a": "none sold 48h, held 2, asked 0/24h",
       "G006670f7": "none sold 48h, held 1, asked 0/24h",
-      "G8764390a": "none sold 48h, held 3, asked 0/24h",
+      "Gca5eec8c": "none sold 48h, held 1, asked 0/24h",
       "G81fa6027": "none sold 48h, held 3, asked 0/24h",
       "G5c96ee78": "slow 1/48h, held 2",
       "Gb55ae7dc": "slow 1/48h, held 2",
@@ -4500,8 +4504,9 @@
       "G13a3ae3b": "none sold 48h, held 2, asked 0/24h",
       "G84e88e11": "none sold 48h, held 1, asked 0/24h"
     },
-    "at": 1796300644,
-    "_doc": "ops/depth.py: hold more of the best sellers than any rival; extra = the owner's fixed small holdings; no_buy = slow lines held back (slow) + the owner's (no_buy_owner); other keys (e.g. extra_paused) are kept"
+    "at": 1796301005,
+    "_doc": "ops/depth.py: hold more of the best sellers than any rival; extra = the owner's fixed small holdings; no_buy = slow lines held back (slow) + the owner's (no_buy_owner); other keys (e.g. extra_paused) are kept",
+    "extra_why_1203": "owner 12-03 21:30 '김도 하나 들어가봐': 광천김 재래김 10봉 (G09a52e88, list 13,700, keeps 720 h) held 1 fresh; 5 of the 93 customers whose last feeling about us is bad asked for 김/해조류; the market sold 1 seaweed line in 72 h (nobody stocks it). Alias words in ops/aliases.py OWNER."
   },
   "experiments": {},
   "member": {
