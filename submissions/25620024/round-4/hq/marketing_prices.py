@@ -575,6 +575,7 @@ def reserve_new(items, qmax, now, k=3):
     window); core SKUs at zero keep the front."""
     new = [i for i in items if i.get("range")]
     if not new or qmax <= 0: return items
+    if any(i["sku"] in CORE6 and i.get("zero") for i in items): k = min(k, 2)   # 16:3x: a core SKU short keeps the third quote
     skus = list(dict.fromkeys(i["sku"] for i in new))
     w = int(now // 1200) % len(skus)
     pick = (skus[w:] + skus[:w])[:k]
@@ -618,8 +619,10 @@ assert core_room(1796288399) == 50000 and core_room(1796288400) == 30000
 CORE6 = ("Gab7c8b3d", "G5c96ee78", "G159be1f8", "G02f9f99c", "G08f8a849", "G3c4127d8")   # 계란 두부 취나물 김치 새청무 쌀2kg
 _ri = [{"sku": s, "zero": True} for s in ("Gab7c8b3d", "G159be1f8", "x1", "x2", "x3", "x4", "x5", "x6")] + [{"sku": s, "range": True} for s in ("n1", "n2", "n3", "n4")]
 _ro = reserve_new(_ri, 8, 0)
-assert [i["sku"] for i in _ro[:8]].count("n1") == 1 and sum(1 for i in _ro[:8] if i.get("range")) == 3 and [i["sku"] for i in _ro[:2]] == ["Gab7c8b3d", "G159be1f8"]
-assert [i["sku"] for i in reserve_new(_ri, 8, 1200)[:8] if i.get("range")] == ["n2", "n3", "n4"]       # next window, the next three
+assert [i["sku"] for i in _ro[:8]].count("n1") == 1 and sum(1 for i in _ro[:8] if i.get("range")) == 2 and [i["sku"] for i in _ro[:2]] == ["Gab7c8b3d", "G159be1f8"]   # core short: 2
+assert [i["sku"] for i in reserve_new(_ri, 8, 1200)[:8] if i.get("range")] == ["n2", "n3"]               # next window, the next ones
+_rf = [{"sku": s} for s in ("x1", "x2", "x3", "x4", "x5", "x6", "x7", "x8")] + [{"sku": s, "range": True} for s in ("n1", "n2", "n3", "n4")]
+assert sum(1 for i in reserve_new(_rf, 8, 0)[:8] if i.get("range")) == 3                                  # no core short: 3
 # 23:1x (diagnosis): a core item is a group; its SKU is the A/B one we sold most in 24 h, else the one we bought last, else the
 # default. Only SKUs we already sold or bought are candidates (no new or look-alike product: 12-01 milk 24-pack).
 CORE_GROUPS = {"Gab7c8b3d": lambda n: "계란" in n or "달걀" in n, "G5c96ee78": lambda n: "두부" in n, "G159be1f8": lambda n: "취나물" in n,
@@ -666,6 +669,7 @@ def quote_limit(root, now, base=8, more=10):
 
 
 QUOTED = ("bought", "단가 상한 초과", "C 견적", "B 경계 견적")
+QUOTE_KEEP = ("G0746760c",)   # 12-03 16:3x: 둥굴레 rested an hour while four customers asked for it; never rested
 
 
 def quote_rows(root, now, hours=24):
@@ -686,11 +690,12 @@ def quote_order(items, rows, have, now, core=None, gap=3600, lead=()):
     with none on the shelf first, then by our 24-hour fill rate (bought / quoted). -> (items, dropped skus)"""
     core, by = set(core or CORE6), {}
     for r in rows: by.setdefault(r["sku"], []).append(r)
-    drop = {k for k, v in by.items() if k not in core and len(v) >= 3 and all(x.get("skipped") == "단가 상한 초과" for x in v[-3:]) and now - float(v[-1].get("ts") or 0) < gap}
+    drop = {k for k, v in by.items() if k not in core and k not in QUOTE_KEEP and len(v) >= 3 and all(x.get("skipped") == "단가 상한 초과" for x in v[-3:]) and now - float(v[-1].get("ts") or 0) < gap}
     rate = {k: sum(x.get("status") == "bought" for x in v) / len(v) for k, v in by.items()}
     keep = [i for i in items if i["sku"] not in drop]
     # 12-03 (owner '시험 후 켜'): core at zero, then the leads, then the A tier, then the rest by fill rate
     keep.sort(key=lambda i: (0 if (i["sku"] in core or i.get("zero")) and int(have.get(i["sku"], 0)) <= 0 else 1 if i["sku"] in lead else 2,
+                             0 if i["sku"] in core else 1, -int(i.get("want") or 0),   # 16:3x: among the empty, core first, the biggest shortfall first
                              -float(i.get("lack_ratio") or 0), 0 if i.get("tier") == "A" else 1, -rate.get(i["sku"], 0.5)))
     return keep, sorted(drop)
 
@@ -1390,8 +1395,9 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
             tg = item_targets(rates, set(CORE6), pmap)
             mcaps = {}
             if flags.get("range_expand"):                   # market-sold SKUs we never carried (C quotes still refused, break-even caps)
+                # 16:5x: a SKU our own sales already judged slow and dear (씻어나온쌀) is not brought back by the market's count
                 try: mt, mcaps = market_targets(json.loads((root / "data" / "prices.json").read_text(encoding="utf-8")).get("skus"), catalog,
-                                                (st.get("no_buy") or []), tg)
+                                                list(st.get("no_buy") or []) + [k for k in rates if k not in tg], tg)
                 except (OSError, ValueError): mt = {}
                 tg.update(mt); st_fz["range_expand"] = mt
             new = []
@@ -1429,7 +1435,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
             vis = [json.loads(l) for l in (root / "data" / "visits.jsonl").read_text(encoding="utf-8").splitlines()[-3000:]]
             pdsk = json.loads((root / "data" / "product_dict.json").read_text(encoding="utf-8")).get("skus") or {}
             for k, who in (repeat_leads(vis, pdsk, ours, now) if not str(cash_why).startswith(("cash_round", "재고 원가")) else {}).items():   # money stop and freeze first
-                if k in CORE6 or len(leads_now) >= 2 or int(have.get(k, 0)) > 0 or any(x["sku"] == k for x in kept): continue   # two a window
+                if k in CORE6 or k in (st.get("no_buy") or []) or len(leads_now) >= 2 or int(have.get(k, 0)) > 0 or any(x["sku"] == k for x in kept): continue   # two a window; never a no_buy SKU (16:5x 쌈채소)
                 o = ours.get(k) or {}                     # no market price in 24 h (다담 된장): what we paid on average, 3+ buys
                 paid = {"B": {"cap": int(o["cost_sum"] / o["cost_qty"])}} if int(o.get("cost_qty") or 0) >= 3 else None
                 ln = next((i for i in items if i["sku"] == k), None) or core_line(k, (pdsk.get(k) or {}).get("name"), (pdsk.get(k) or {}).get("list_price"), cstate.get(k) or paid)
