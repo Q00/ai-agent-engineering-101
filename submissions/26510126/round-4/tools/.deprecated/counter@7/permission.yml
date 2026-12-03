@@ -1,0 +1,12 @@
+name: counter
+description: Answer Korean inventory inquiries and sign checkouts for exact SKUs or full names. Apply the same shop-set prices to availability replies and checkout JWTs. Defer complaints.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 7
+replaces: counter@6
