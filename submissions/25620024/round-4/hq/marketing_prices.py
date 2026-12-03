@@ -545,6 +545,30 @@ def item_targets(rates, core, price, slow=0.15, dear=22000, hours=3):
     return out
 
 
+def market_targets(prices, catalog, no_buy, have_targets, min_n=5, top=10, skip=("사과", "가자미")):
+    """12-03 (owner '물건 더 사', via diagnosis; behind flags range_expand): a SKU we have never sold still gets a target when
+    the market settled it min_n+ times in six hours: 1 unit (n 5-14) or 2 (15+), at most `top` new SKUs, most sold first.
+    Not on policy no_buy (쌈채소, 고구마스틱), not 사과 or 가자미 (owner). -> ({sku: target}, {sku: caps at break-even})"""
+    out, caps = [], {}
+    for k, g in (prices or {}).items():
+        c = (catalog or {}).get(k) or {}
+        n = sum(int((v or {}).get("n") or 0) for v in (g or {}).values())
+        if k in have_targets or k in no_buy or n < min_n or c.get("kind") not in ("food", "goods") or any(w in str(c.get("name")) for w in skip): continue
+        be = {gr: int(float(g[gr]["median"]) * REF * 0.99 - 210 - GAS_SHARE) for gr in ("A", "B") if (g.get(gr) or {}).get("median")}
+        if not be: continue
+        caps[k] = {gr: {"cap": v} for gr, v in be.items()}
+        out.append((n, k))
+    out = sorted(out, reverse=True)[:top]
+    return {k: (2 if n >= 15 else 1) for n, k in out}, {k: caps[k] for _, k in out}
+
+
+_mt, _mc = market_targets({"fish": {"B": {"median": 5582, "n": 23}}, "apple": {"B": {"median": 9000, "n": 30}}, "chip": {"B": {"median": 3795, "n": 8}},
+                           "kal": {"B": {"median": 6014, "n": 5}}, "rare": {"B": {"median": 9000, "n": 3}}},
+                          {"fish": {"kind": "food", "name": "자반고등어"}, "apple": {"kind": "food", "name": "부사 사과"}, "chip": {"kind": "food", "name": "고구마스틱"},
+                           "kal": {"kind": "food", "name": "칼국수"}, "rare": {"kind": "food", "name": "x"}}, ["chip"], {})
+assert _mt == {"fish": 2, "kal": 1} and _mc["fish"]["B"]["cap"] == int(5582 * REF * 0.99 - 210 - GAS_SHARE)   # n 23 our 0 -> 2; 사과, no_buy, n 3 -> none
+
+
 def target_lacks(targets, have):
     """-> [(sku, lack, zero, ratio)] for every SKU under its target: none on the shelf first, then the biggest share missing."""
     out = [(k, t - int(have.get(k, 0)), int(have.get(k, 0)) <= 0, (t - int(have.get(k, 0))) / t) for k, t in targets.items() if t > int(have.get(k, 0))]
@@ -733,7 +757,7 @@ _b = []
 assert core_lines(_it, [], {"egg": 0}, {"egg": 2}, 5000, blocked=_b)[0] == [] and _b == ["egg"]
 
 
-FLAG_SAFE = {"mixed_quote_sum": False, "freeze": True, "stockout_exception": False, "bulk_confirm_first": True, "inventory_target": False}
+FLAG_SAFE = {"mixed_quote_sum": False, "freeze": True, "stockout_exception": False, "bulk_confirm_first": True, "inventory_target": False, "range_expand": False}
 
 
 def load_flags(path):
@@ -1343,11 +1367,17 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
             pmap = {k: (v or {}).get("list_price") for k, v in (catalog or {}).items()}
             nm = {k: (v or {}).get("name") for k, v in (catalog or {}).items()}
             tg = item_targets(rates, set(CORE6), pmap)
+            mcaps = {}
+            if flags.get("range_expand"):                   # market-sold SKUs we never carried (C quotes still refused, break-even caps)
+                try: mt, mcaps = market_targets(json.loads((root / "data" / "prices.json").read_text(encoding="utf-8")).get("skus"), catalog,
+                                                (st.get("no_buy") or []), tg)
+                except (OSError, ValueError): mt = {}
+                tg.update(mt); st_fz["range_expand"] = mt
             new = []
             for k, lack, zero, ratio in target_lacks(tg, have):
                 o = ours.get(k) or {}
                 paid = {"B": {"cap": int(o["cost_sum"] / o["cost_qty"])}} if int(o.get("cost_qty") or 0) >= 3 else None
-                ln = next((i for i in items if i["sku"] == k), None) or core_line(k, nm.get(k), pmap.get(k), cstate.get(k) or paid)
+                ln = next((i for i in items if i["sku"] == k), None) or core_line(k, nm.get(k), pmap.get(k), cstate.get(k) or paid or mcaps.get(k))
                 if ln: new.append(dict(ln, qty=min(2, lack), want=lack, tier=tier_of(tiers, k, expired6), zero=zero, lack_ratio=round(ratio, 2), rank=0 if zero and k in CORE6 else 0.4 if zero else 1, no_hold=zero))
             # rank 0: a core SKU at zero passes the ratio guard, as the stockout exception did (owner 12-02 20:0x '네, 지시해')
             kept = cash_cut(new, ratio6, tiers)             # the ratio guard stays above the targets
