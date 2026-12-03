@@ -322,5 +322,30 @@ class April3ElevenTests(unittest.TestCase):
         self.assertNotEqual(out["reply"], "요청하신 등급과 예산에 맞는 판매 가능 재고를 확인하지 못했습니다.")
 
 
+
+class April3NoonTests(unittest.TestCase):
+    """12/3 11:35-12:35: a listed price differed from the offer for the same product (쌀 13,376 listed, 8,589
+    offered), "이번엔 넘길게요" was not read as a decline."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+
+    def setUp(self):
+        replay.ReplayTests.setUp(self)
+
+    def test_listed_and_offered_prices_agree(self):
+        import re
+        out, = self.talk("two", "독도사랑 새청무 쌀 5kg하고 계란 20구 재고 있나요? 각각 가격 알려주시고 결제서 부탁해요.")
+        listed = re.search(r"\(G08f8a849\) [ABC]등급 ([\d,]+) credits", out["reply"]).group(1)
+        offered = re.findall(r"\(G08f8a849\) [ABC]등급 ([\d,]+) credits입니다", out["reply"])
+        self.assertTrue(offered)
+        self.assertEqual(listed, offered[0])
+
+    def test_passing_this_time_is_a_decline(self):                      # 윤민수 12:25
+        first, second = self.talk("egg", "계란 20구 재고 있나요? 결제서도 부탁드려요.",
+                                  "계란은 소비기한이 짧아 이번엔 넘길게요. 독도사랑 새청무 쌀 5kg 가격과 결제서를 부탁드립니다.")
+        self.assertIn("구매하지 않으셔도 됩니다", second["reply"])
+        self.assertIn("G08f8a849", second["reply"])
+
+
 if __name__ == "__main__":
     unittest.main()

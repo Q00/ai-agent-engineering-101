@@ -17,7 +17,7 @@ from .competition import RETAIL_SNAPSHOT_SECONDS, comparable_prices, current_ret
 from .direct_checkout import (
     MULTI_ITEM, PACK_SPEC, PRODUCT_ALIASES, PRODUCT_BRANDS, SKU_PATTERN, UNIT_SPEC, accepted_offer_id, checkout_retry_requested, explicitly_buys_at_price, mentions_acceptance,
     persisted_offer, prepare_offer, prior_shop_offer, process_accepted_offer, requested_constraints,
-    pays, requested_stock_sku, retry_stock_checkout, stock_price,
+    pays, requested_stock_sku, retry_stock_checkout, sellable_prices, stock_price,
 )
 from . import lexicon, live
 from .assortment import promise_allowed
@@ -1483,6 +1483,19 @@ def reserved_units(units):
     return held
 
 
+def _offer_price(packet, market, sku, wanted, now):
+    """(price, row, kind, cost) of the lot an offer for this SKU would carry (cheapest sellable, grade asked first)."""
+    if not isinstance(packet.get("inventory"), dict) or type(packet.get("observed_at")) is not int:
+        return None
+    candidates, _ = sellable_prices(prepare_store(), market, inventory=packet["inventory"],
+                                    observed_at=packet["observed_at"], now=now, sku=sku)
+    preferred = [c for c in candidates if c[1].get("grade") in wanted] or candidates
+    if not preferred:
+        return None
+    price, row, kind, cost = min(preferred, key=lambda candidate: candidate[0])
+    return price, row, kind, cost
+
+
 def price_lines(packet, units, skus, now, limit=6, text=""):
     """'name (SKU) B등급 4,104 credits' for each SKU, at the same list-anchored price a checkout would carry."""
     try:
@@ -1499,6 +1512,11 @@ def price_lines(packet, units, skus, now, limit=6, text=""):
             continue
         row = pick_row(rows, wanted)
         price, kind, cost = stock_price(row, None, {}, market=market, now=now)
+        # 12/3 12:25: the list said 쌀 13,376 and the offer 8,589 (campaign/retail terms the list did not see):
+        # price the lot the offer would pick, with the same inputs
+        quoted = _optional(_offer_price, None, packet, market, sku, wanted, now)
+        if quoted:
+            price, row, kind, cost = quoted
         if type(price) is int and pays(market, price, cost, kind):
             expiry = row.get("expires_at")
             # 12/3 06:14: "콩나물과 시금치의 소비기한" got the date of the first only
