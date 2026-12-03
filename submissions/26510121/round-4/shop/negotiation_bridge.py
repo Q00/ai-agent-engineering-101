@@ -721,7 +721,14 @@ def _follow_up(request, units, session, history, text, sign):
             inner = _local_stock_a2a(dict(request, fresh=True, inventory=dict(request["inventory"], units=shelf),
                                           args=dict(request["args"], text=rest, history=[])), sign)
             if isinstance(inner.get("reply"), str) and not inner.get("defer"):
-                return withdrawn(dict(inner, reply=ack + " " + inner["reply"]), item)
+                # 12/3 20:24: "휴지는 집에 있어 안 살게요. 티슈·청소용품은?" was told "휴지는 재고가 없습니다 … 들여놓겠
+                # 습니다" (the declined item was off the shelf for this answer): drop what is said about it
+                declined_words = {w for t in lexicon.terms_in(rest) if lexicon.names_product(name, t)
+                                  for w in lexicon.GROUPS.get(t, (t,))}
+                kept = [sentence for sentence in re.split(r"(?<=[.!?])\s+", inner["reply"])
+                        if not (any(w in sentence for w in declined_words)
+                                and re.search(r"재고가 없습니다|들여놓|지금 없습니다|도매에도", sentence))]
+                return withdrawn(dict(inner, reply=ack + " " + " ".join(kept)), item)
         return withdrawn({"reply": ack + " 다른 상품이 필요하시면 말씀해 주세요.", "state": "input_required"}, item)
     item["text"] = text
     if re.fullmatch(r"\s*(?:네[,.]?\s*)?(?:감사합니다|고맙습니다|감사해요|고마워요|알겠습니다|잘\s*알겠습니다)[.!~ ]*", text):
@@ -1466,6 +1473,17 @@ def companion_note(packet, text, units, chosen, now, customer, said="", needs=()
         parts.append(f"{'·'.join(missing[:4])}{topic(missing[:4][-1])} 지금 없습니다.")
     if promised and promise_allowed():
         parts.append(promise_line(promised[:3], customer, now).strip())
+    # a kind of goods asked next to a named product ("두부나 된장 … 나물 해 먹을 채소"): list it too (12/3 20:08)
+    shown = {chosen, *held}
+    for category in [c for c in CATEGORIES if c in text and c not in lexicon.GENERIC_SKIP]:
+        skus = [row["sku"] for row in units if isinstance(row, dict) and isinstance(row.get("name"), str)
+                and row.get("sku") not in shown and row.get("sku") not in said and offerable(row, text)
+                and any(category_word_in(word, row["name"]) for word in CATEGORIES[category])]
+        lines_c = price_lines(packet, units, list(dict.fromkeys(skus)), now, limit=3, text=text)
+        if lines_c:
+            parts.append(f"찾으신 {category}{topic(category)} 지금 " + "; ".join(lines_c) + "이 있습니다.")
+            shown.update(skus)
+            break
     # one thing this household has been needing that we hold, if not already in the answer (customer profile)
     wanted = [sku for sku in stocked_matches(" ".join(str(n) for n in needs), units)
               if sku != chosen and sku not in said and sku not in held]

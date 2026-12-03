@@ -45,7 +45,7 @@ ASKED_ITEM = re.compile(r"([가-힣A-Za-z]{1,10})\s*(?:은|는|도|이|가)?\s*(
 SINGLE_GOODS = {"빵", "쌀", "떡", "무", "배", "귤", "파", "김", "차", "굴", "밤", "감", "잣", "콩", "흙"}   # one-syllable goods
 NOT_ITEM = {"오늘", "지금", "현재", "실제", "혹시", "그리고", "혼자", "판매", "같이", "함께", "가능", "구매", "남은", "아직",
             "정말", "정도", "조건", "실재고", "재고", "그것", "그거", "이것", "저것", "가게", "여기", "거기", "있는",
-            "완제품", "즉석", "건면", "상품명", "제품", "물건", "소량", "대용량", "실제로", "모두", "전부", "낱개", "소포장", "묶음", "송이", "이제", "그럼", "우선", "먼저", "다음", "따로", "또", "더", "별도", "안팎", "내외", "남짓"}       # forms and sizes, not goods
+            "완제품", "즉석", "건면", "상품명", "제품", "물건", "소량", "대용량", "실제로", "모두", "전부", "낱개", "소포장", "묶음", "송이", "이제", "그럼", "우선", "먼저", "다음", "따로", "또", "더", "별도", "안팎", "내외", "남짓", "재고로"}       # forms and sizes, not goods
 
 
 CONJUNCT = re.compile(r"(?<![가-힣A-Za-z])([가-힣A-Za-z]{1,10}?)(?:이나|나|이랑|랑|하고)\s+(?:[가-힣]{1,6}\s+)?$")
@@ -73,7 +73,7 @@ def asked_items(text):
             out.append(word)                            # "들기름 한 병 찾고 있어요" (12/3 19:32)
     for match in ASKED_ITEM.finditer(text or ""):
         word = re.sub(r"(?:은|는|도|이|가|을|를)$", "", match.group(1))
-        word = re.sub(r"(?:에는|에도|에서|에|으로도|으로|로도)$", "", word)   # "재고에는", "소량으로", "제품으로도"
+        word = re.sub(r"(?:에는|에도|에서|에|으로도|으로|로도|로는)$", "", word)   # "재고에는", "소량으로", "제품으로도"
         word = re.sub(r"(?<=[가-힣])만$", "", word)                 # "빵만" (only bread)
         word = re.sub(r"짜리$", "", word)                         # "정도짜리", "한 개짜리"
         if match.start(1) > 0 and text[match.start(1) - 1].isdigit():
@@ -139,6 +139,7 @@ PROMISABLE = {head for head in GROUPS} | {"취나물", "시금치", "콩나물",
 
 # 12/2: "집 반찬으로 먹을 생선" matched "[반찬천국] 취나물" through the brand and a mackerel customer got a 취나물
 # checkout. Category words name a kind of goods, not one product; category_listing answers them.
+GENERIC_SKIP = {"차"}            # category words too short to look for in a sentence ("차가 떨어져서")
 NOT_GOODS = {"들어오", "먹고"}    # 12/3: learned from chat ("소포장 들어오면 알려주세요" -> "들어오는 재고가 없습니다")
 GENERIC = {"반찬", "생선", "채소", "야채", "과일", "나물", "과자", "간식", "식품", "고기", "간편식", "양념", "살림",
            "청소용품", "음료", "제품", "상품", "식재료"}

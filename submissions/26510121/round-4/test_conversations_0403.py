@@ -567,5 +567,33 @@ class April3EveningTwoTests(unittest.TestCase):
         self.assertIn("들기름", out["reply"])
 
 
+
+class April3NightTwoTests(unittest.TestCase):
+    """12/3 19:36-20:36: a vegetable request next to "두부나 된장" got only the 된장; a declined 휴지 was answered "휴지는
+    재고가 없습니다 … 들여놓겠습니다"; "재고로는" was named as goods."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+    EXTRA = [("G65142db1", "(냉장) 다담 된장/청국장/우렁강된장 양념 3개 골라담기(3종 택1)", "B", 21500, 9000)]
+
+    def setUp(self):
+        with patch.object(replay, "SHELF", replay.SHELF + self.EXTRA):
+            replay.ReplayTests.setUp(self)
+
+    def test_a_category_beside_a_named_product_is_listed(self):        # 이수범 20:08
+        out, = self.talk("veg", "나물 해 먹을 채소를 필요한 만큼 살 수 있는 재고가 있습니까? 품목·양·등급·가격을 알려주세요. "
+                                "된장도 있으면 같은 조건으로 안내 부탁합니다.")
+        self.assertIn("G35745411", out["reply"])
+
+    def test_a_declined_item_is_not_called_missing(self):              # 백승룡 20:24
+        first, second = self.talk("tissue", "휴지 24롤 재고 있으면 결제서 주세요.",
+            "휴지는 집에 이미 있어서 이번엔 사지 않을게요. 대신 제철 과일이나 티슈·청소용품 중 실제 재고가 있는 게 있나요?")
+        self.assertTrue(self.jwt(first))
+        self.assertNotIn("휴지는 지금 재고가 없습니다", second["reply"])
+        self.assertNotIn("휴지는 다음 도매", second["reply"])
+
+    def test_ro_neun_is_not_goods(self):                                # 김슬예 20:15
+        self.assertNotIn("재고", lexicon.asked_items("둥굴레차가 지금 실제 재고로는 있나요?"))
+
+
 if __name__ == "__main__":
     unittest.main()
