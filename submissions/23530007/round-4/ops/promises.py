@@ -181,6 +181,13 @@ def build(cfg, now=None):
                                         "t": int(now) - 3600, "can": True, "probe": True}]
     except Exception:  # noqa: BLE001
         pass
+    try:                                           # 12-03: the C clearance ladder (ops/clear_ladder.py) on the same cadence
+        import clear_ladder
+        msg = clear_ladder.step(cfg, now)
+        if msg and not msg.startswith("waiting"):
+            print("clear_ladder", msg, flush=True)
+    except Exception as e:  # noqa: BLE001
+        print("clear_ladder", e)
     try:                                           # 12-03: household hints ride on the promises build (same cadence)
         import persona_hint
         persona_hint.build(cfg, now)
