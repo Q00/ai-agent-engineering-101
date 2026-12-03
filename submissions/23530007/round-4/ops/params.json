@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 2717,
+  "version": 2718,
   "price": {
     "long_life": {
       "d14": 0.931,
@@ -5018,9 +5018,10 @@
       "on": true,
       "share": 0.5,
       "since": 1796319311,
-      "rule": "plain no-offer answer (no checkout; text has '없' or '자주 찾는 물건이 아니'; none of 들여/매입/약속/결제/환불/보증/3%) -> customers with int(md5(who),16)%2==0 get an empty text, state completed; others the normal answer; names starting 운영점검/주문시험 or empty always answered",
+      "rule": "plain no-offer answer (no checkout; text has '없' or '들여오' or '자주 찾는 물건이 아니'; none of '들여 둘'/'들여 놓'/매입/약속/결제/환불/보증/3%) -> customers with int(md5(who),16)%2==0 get reply ' ' state completed; others the normal answer; names starting 운영점검/주문시험 or empty always answered, except 운영점검-침묵 (always silent)",
       "log": "state/silent_log.jsonl",
-      "why": "owner 12-04 02:50 '2번해줘': A/B test of no answer to customers asking for goods we do not have (72 h: plain '없어요' got 12% good of 147 feelings, a third of our bad feelings); promise replies keep going (owner '12명이라도 50%면 의미 있는거같은데, 이거 계속 해')"
+      "why": "owner 12-04 02:50 '2번해줘': A/B test of no answer to customers asking for goods we do not have (72 h: plain '없어요' got 12% good of 147 feelings, a third of our bad feelings); promise replies keep going (owner '12명이라도 50%면 의미 있는거같은데, 이거 계속 해')",
+      "fix": "12-04 task #490: the first rule (#489) banned '들여', which is also in the refusals '들여오기는 어려워요' / '들여오지 않는 물건이에요', so nobody was silenced"
     }
   },
   "_forum_rotation_why": "owner 11-28 14:45 '응 그 문안으로 번갈아 올려줘': the latest 25 forum posts turn over in 2.7 min, so each post reaches few customers; alternate the appliance sign (core_text) with the food sign (text, '[yms979] 장날 장보기: …') so different households see us | 17:00 owner '가전좀 더 잘 팔리게 해봐': appliance askers fell 25 -> 13 and fridge checkouts 14 -> 1 in 2 h after alternating; now appliance sign twice for each food sign",
