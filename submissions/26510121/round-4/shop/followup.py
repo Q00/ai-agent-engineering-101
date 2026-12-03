@@ -43,6 +43,7 @@ ASKS = {
     "price": re.compile(r"얼마|가격[^.?!]{0,10}(?:알려|확인|얼마|어떻게|같|맞)|금액(?:은|이)?\s*(?:알려|확인|얼마)"
                         r"|\d[\d,]*\s*(?:원|크레딧)[^.?!]{0,12}(?:맞|같)"),
     "size": re.compile(r"사이즈|치수|발\s*크기|몇\s*(?:mm|호)"),
+    "nutrition": re.compile(r"무가당|당류|당\s*함량|설탕|영양\s*(?:정보|성분)|칼로리|열량|저당"),
     "pack": re.compile(r"\d+\s*[~∼-]\s*\d+\s*(?:구|개|g|kg)|소량|작은\s*(?:팩|묶음|포장|단위)|몇\s*(?:구|개입)|낱개"),
 }
 SENTENCE = re.compile(r"(?<=[.!?。])\s+|\n+")
@@ -152,6 +153,12 @@ def facts(item, asks, now, category=None):
                 lines.append("생·건조 구분은 상품 정보에 없어 확인해 드릴 수 없습니다." + kind)
         elif ask == "storage":
             lines.append("보관 방법은 시장 상품 정보에 없습니다. 등급과 소비기한은 시장 인증서 기준입니다.")
+        elif ask == "nutrition":
+            # 12/3 17:30: "무가당인가요? 당류가 몇 g인가요?" got no answer at all
+            marked = re.search(r"무가당|무설탕|저당|제로", name or "")
+            lines.append(("상품명에 '" + marked.group(0) + "' 표기가 있습니다. " if marked
+                          else "상품명에 무가당 표기는 없습니다. ")
+                         + "당류·영양 성분은 시장 상품 정보에 없어 정확한 수치는 확인해 드릴 수 없습니다.")
         elif ask == "origin":
             origin = re.search(r"국산|국내산|[가-힣]{1,6}산(?![가-힣])", name or "")
             lines.append(f"원산지는 상품명 기준 '{origin.group(0)}'입니다." if origin

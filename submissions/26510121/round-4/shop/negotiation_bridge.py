@@ -1738,8 +1738,11 @@ MULTI_PACK = re.compile(r"\d+\s*(?:개입|개|팩|종|입|병|캔|봉)(?![가-�
 
 
 def kind_ok(row, text):
-    """False when the customer asked for a kind of a product this row is not ("봉지 커피" vs a bottled coffee)."""
+    """False when the customer asked for a kind of a product this row is not ("봉지 커피" vs a bottled coffee, "일반
+    치약" vs an orthodontic cleaner)."""
     name = (row or {}).get("name") or ""
+    if re.search(r"일반\s*(?:용|가정용)?\s*[가-힣]{0,4}(?:치약|샴푸|세제|칫솔)|일반용|가족용\s*일반", text or "")             and SPECIAL_USE.search(name):
+        return False
     for term in lexicon.terms_in(text or ""):
         kinds = kinds_for(text, term)
         if kinds and lexicon.names_product(name, term) and not any(kind in name for kind in kinds):
@@ -1776,6 +1779,8 @@ def declined_modifiers(text):
 def offerable(row, text):
     """False for a shelf row whose name carries a word the customer refused."""
     name = lexicon.flat((row or {}).get("name"))
+    if not kind_ok(row, text):
+        return False                                  # "일반 치약" / "봉지커피": not this special or other kind
     if any(word in name for word in declined_modifiers(text)):
         return False                                  # 12/3 06:48: "상온 두부 … 사지 않을게요" got 상온보관 두부
     if "냉장" in (text or "") and "상온" in name and "상온" not in (text or ""):
@@ -1787,6 +1792,9 @@ def offerable(row, text):
 
 WITH_FOOD = re.compile(r"([가-힣A-Za-z]{1,10}?)(?:이랑|랑|하고|와|과)\s+(?:같이\s+|함께\s+)?(?:먹을|마실|곁들일|먹는|마시는)"
                        r"|([가-힣A-Za-z]{2,10}?)에\s+(?:넣을|넣어|쓸|곁들일)")
+
+
+DISH_COMPOUND = re.compile(r"([가-힣]{2,6}?)(?:찌개|전골|국밥|탕|볶음밥|볶음|조림|무침)(?:랑|이랑|하고|에|와|과|용|거리|\s)")
 
 
 def excluded_terms(text):
@@ -1811,6 +1819,8 @@ def excluded_terms(text):
     keep = {term for term in lexicon.terms_in(rest)
             if not any(word in refused for word in lexicon.GROUPS.get(term, (term,)) if word in rest)}
     out = {term for term in out if term not in keep}
+    for match in DISH_COMPOUND.finditer(text or ""):
+        out.update(lexicon.terms_in(match.group(1)))   # 12/3 16:43: "된장찌개랑 … 채소" got a 된장 checkout
     for match in WITH_FOOD.finditer(text or ""):
         out.update(lexicon.terms_in(match.group(1) or match.group(2)))   # 12/3 07:30: "커피랑 먹을 빵" got a coffee checkout
     return out
@@ -1830,7 +1840,7 @@ def stocked_matches(text, units):
         forms = forms_for(text, alias)
         kinds = kinds_for(text, alias)
         rows = [row for row in units if isinstance(row, dict) and isinstance(row.get("sku"), str)
-                and (not kinds or any(kind in row.get("name", "") for kind in kinds))
+                and (not kinds or any(kind in row.get("name", "") for kind in kinds)) and kind_ok(row, text)
                 and isinstance(row.get("name"), str) and lexicon.names_product(row["name"], alias)
                 and offerable(row, text)
                 and all(brand in row["name"] for brand in brands) and all(word in row["name"] for word in forms)]

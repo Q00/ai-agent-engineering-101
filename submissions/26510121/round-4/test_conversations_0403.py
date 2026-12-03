@@ -495,5 +495,36 @@ class April3LateTests(unittest.TestCase):
         self.assertIn("묶음 상품", out["reply"])
 
 
+
+class April3DuskTests(unittest.TestCase):
+    """12/3 16:36-17:36: "일반 샴푸·치약" got the orthodontic cleaner; "된장찌개랑 나물 반찬에 쓸 채소" got the 된장
+    3-pack; "무가당인가요? 당류 몇 g?" was not answered; "2kg 안팎", "빵만" were named as goods."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+    EXTRA = [("G9cb0dff4", "티드클린 얼라인 교정장치 세척전용 버블치약 100ml", "A", 15500, 6000),
+             ("G65142db1", "(냉장) 다담 된장/청국장/우렁강된장 양념 3개 골라담기(3종 택1)", "B", 21500, 9000)]
+
+    def setUp(self):
+        with patch.object(replay, "SHELF", replay.SHELF + self.EXTRA):
+            replay.ReplayTests.setUp(self)
+
+    def test_ordinary_toothpaste_is_not_the_orthodontic_one(self):     # 이하나 16:42
+        out, = self.talk("paste", "가족이 같이 쓸 일반 샴푸·치약 같은 욕실용품이랑 제철 과일 2kg 안팎을 찾고 있어요. 결제서도 부탁드려요.")
+        self.assertNotIn("G9cb0dff4", out["reply"])
+        self.assertNotIn("안팎", out["reply"])
+
+    def test_a_dish_named_is_not_its_seasoning(self):                   # 김효신 16:43
+        out, = self.talk("soup", "된장찌개랑 나물 반찬에 쓸 신선 채소를 찾는데, 지금 실제 재고 있는 A나 B등급 품목이 있나요? "
+                                 "빵은 천연 발효종 빵만 찾고 있어요.")
+        self.assertNotIn("G65142db1", out["reply"])
+        self.assertNotIn("빵만", out["reply"])
+
+    def test_sugar_questions_are_answered(self):                       # 신미숙 17:30
+        first, second = self.talk("soy", "두유 있나요? 결제서도 부탁드려요.",
+            "안내하신 두유는 무가당인가요? 영양정보상 당류가 몇 g인지도 알려주세요. 확인되기 전에는 결제하지 않을게요.")
+        self.assertIn("무가당", second["reply"])
+        self.assertIn("당류", second["reply"])
+
+
 if __name__ == "__main__":
     unittest.main()
