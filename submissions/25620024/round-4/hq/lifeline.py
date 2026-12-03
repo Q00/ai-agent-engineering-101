@@ -291,6 +291,18 @@ def main():
         incident(kind, what, "golden run", "all pass: the tools answer" + (" (price or assortment: the consultant's)" if kind == "sales_zero" else " (the kit, the tunnel or the clerk models: the owner's)"))
         if extra: call_owner(kind, extra[1][:140])
         return
+    # 12-04 (owner '네, 반영'): golden alone failing while real customers got quotes and bought in the last hour is the test data,
+    # not the serving (12-03 20:00: refund-answer-evidence lost its care note; we had sold 3 that hour). An alarm, no safe mode.
+    q60 = 0
+    try:
+        for l in (root / "data" / "visits.jsonl").read_text(encoding="utf-8").splitlines()[-400:]:
+            v = json.loads(l)
+            if v.get("result") == "quoted" and now - float(v.get("ts") or 0) < 3600 and str(v.get("from")) not in ("운영자-점검", "test", "golden", "본사-게시"): q60 += 1
+    except (OSError, ValueError): pass
+    if not extra and serving_ok(q60, cnt(mine, 3600)):   # signature, tunnel, clerk and no-quote faults keep safe mode at once
+        incident("golden_only", f"{what}; golden: {bad[:2]}", f"no safe mode: {q60} quotes and {cnt(mine, 3600)} sales in 60 min", "fix the golden data; buying and serving go on")
+        call_owner("golden_only", f"골든만 실패(서빙 정상: 60분 견적 {q60}·판매 {cnt(mine, 3600)}): {bad[0][:80]}")
+        return
     # The tools are the LKG and golden fails. One step back before safe mode: the last official bundle, if it is another one.
     # 12-04 (owner 'Yes, change it'): 12-03 20:00 an official LKG (10:35) was stepped back to hq/lkg_prev (12-02 14:40) for a golden
     # case whose data had gone (refund-answer-evidence), and the HQ fixes after 12-02 14:40 were lost until 04:28. One step back only
@@ -308,6 +320,14 @@ def main():
         if bad2: safe_on(bad2[0])
     else:
         incident("serving_fault", f"{what}; golden: {bad[:2]}", f"safe mode (LKG {lk_status or 'unknown'}: no step back)", "owner called"); safe_on(bad[0])
+
+
+def serving_ok(quoted_60m, sold_60m):
+    """Real customers, the last hour: at least one quote given and one sale settled."""
+    return quoted_60m >= 1 and sold_60m >= 1
+
+
+assert serving_ok(3, 3) and not serving_ok(0, 3) and not serving_ok(3, 0)   # 12-03 20:00 (3 sales, quotes): no safe mode
 
 
 def step_back_ok(status):

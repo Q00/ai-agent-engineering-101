@@ -587,6 +587,19 @@ def reserve_new(items, qmax, now, k=3):
 
 
 
+APPLE = "G36ca7485"
+
+
+def apple_ok(have, last_buy, sold_after, now, stop_hours=12):
+    """12-04 (owner, via diagnosis: '이 제품이 팔리고 있다면 매입 검토해'; flag apple_trial): one 사과 2kg on the shelf at most; after a
+    buy that has not sold in 12 hours, no more. -> True when a line may be made this window."""
+    if int(have) > 0: return False
+    return not (last_buy and not sold_after and now - last_buy > stop_hours * 3600)
+
+
+assert apple_ok(0, None, False, 100) and not apple_ok(1, None, False, 100) and not apple_ok(0, 0.0 + 1, False, 1 + 13 * 3600) and apple_ok(0, 1, True, 1 + 13 * 3600)
+
+
 def c_trial_cap(zero_runs, c_on_shelf, c_spent6, c_median, budget=8000, runs=2):
     """12-03 (owner 'Yes, start it', the agreed 새청무 C trial): after 새청무 had no A/B unit for `runs` windows running, one C unit,
     none while a C unit is on the shelf, at most `budget` in six hours and under what a C unit nets at the market's C median.
@@ -805,7 +818,7 @@ assert core_lines(_it, [], {"egg": 0}, {"egg": 2}, 5000, blocked=_b)[0] == [] an
 
 
 FLAG_SAFE = {"mixed_quote_sum": False, "freeze": True, "stockout_exception": False, "bulk_confirm_first": True, "inventory_target": False, "range_expand": False,
-             "c_trial_rice5": False}
+             "c_trial_rice5": False, "apple_trial": False}
 
 
 def load_flags(path):
@@ -1442,6 +1455,16 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
                 ccap = c_trial_cap(rz, int(c_units.get("G08f8a849", 0)), cs6, cm)
                 st_fz["c_trial"] = {"zero_runs": rz, "c_on_shelf": int(c_units.get("G08f8a849", 0)), "c_spent6": int(cs6) if cs6 < 1e9 else None, "c_median": cm, "cap": ccap}
                 if ccap: new = [dict(x, c_ok=ccap) if x["sku"] == "G08f8a849" else x for x in new]
+            if flags.get("apple_trial"):                    # 12-04: the 사과 trial, one unit, B <= 4,300 / A <= 5,400, never C (supply refuses C)
+                try:
+                    bk = [json.loads(l) for l in (root / "data" / "book.jsonl").read_text(encoding="utf-8").splitlines()[-6000:] if APPLE in l]
+                    lb = max([float(r["ts"]) for r in bk if r.get("type") == "supply" and r.get("status") == "bought"] or [0]) or None
+                    sa = any(x[1] == APPLE and lb and x[0] > lb for x in sold_rows)
+                except (OSError, ValueError): lb, sa = None, False
+                ok = apple_ok(have.get(APPLE, 0), lb, sa, now)
+                st_fz["apple_trial"] = {"ok": ok, "last_buy": int(lb) if lb else None, "sold_after": sa}
+                ln = core_line(APPLE, nm.get(APPLE), pmap.get(APPLE), {"B": {"cap": 4300}, "A": {"cap": 5400}}) if ok else None
+                if ln: new.append(dict(ln, qty=1, want=1, range=True, rank=1, no_hold=False, why="12-04 사과 시험 1개"))
             kept = cash_cut(new, ratio6, tiers)             # the ratio guard stays above the targets
             st_fz.update(targets=tg, target_line=tgt_hi)
         # 21:5x (diagnosis): only what exception lines bought counts (supply logs exc on them), not every buy of the three SKUs
