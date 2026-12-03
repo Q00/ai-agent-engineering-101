@@ -285,7 +285,9 @@ def market_side(cfg, now, rows):
     # owner 12-03 14:40 "평균을 보면 안되 상위 상점들을 봐야지. 싸게사는사람보다 싸게 파는거야": the reference is the cheapest
     # of the top food shops (price.market.top_shops by 24 h food deals) that sold the SKU in the grade top_min+ times in
     # 24 h, not the market's median (which mixes in shops few customers use); the median stays the fallback
-    top = {sh for sh, _ in vol.most_common(int(mk.get("top_shops", 0) or 0))}
+    # 12-03 16:40 owner "가격은 제일 싼 가게보다 아주 조금 더 싸게야": top_shops "all" = every rival shop with top_min+ sales
+    top = set(vol) | {sh for k in bys for sh in bys[k]} if mk.get("top_shops") == "all" else \
+        {sh for sh, _ in vol.most_common(int(mk.get("top_shops", 0) or 0))}
     tmin = int(mk.get("top_min", 3))
     for (sku, g), v3 in d3.items():
         if sku not in rows and sku not in held:

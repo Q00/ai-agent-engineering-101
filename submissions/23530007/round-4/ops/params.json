@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 2497,
+  "version": 2499,
   "price": {
     "long_life": {
       "d14": 0.931,
@@ -2066,7 +2066,7 @@
     },
     "market": {
       "on": true,
-      "under": 0.03,
+      "under": 0.01,
       "max_list": 30000,
       "raise": true,
       "why": "owner 12-02 11:35 '시장가격을 분석해서 그거보다 조금 더 싼 정도로 팔아줘': per SKU and grade, the median of other shops' sales (24 h, 5+; else 72 h) x 0.97 (ops/pricer.py market_side). raise=true lets a number that was more than 3% under the median come up to the line (10+ sales in 24 h only); false = lower only.",
@@ -2080,12 +2080,12 @@
         "simulated": "243 offers down (avg -11.3%), 53 up (avg +5.2%), 47 same; 391 without a market price unchanged"
       },
       "under_sku": {
-        "G08f8a849": 0.06,
-        "G0467ce40": 0.06,
-        "G3c4127d8": 0.06,
-        "G2b27288a": 0.06,
-        "G0746760c": 0.06,
-        "G159be1f8": 0.06
+        "G08f8a849": 0.01,
+        "G0467ce40": 0.01,
+        "G3c4127d8": 0.01,
+        "G2b27288a": 0.01,
+        "G0746760c": 0.01,
+        "G159be1f8": 0.01
       },
       "under_sku_why": "owner 12-02 14:50 '쌀 가격을 조금 낮추자. 우리는 가구에서 이득을 많이 보니까 조금 낮춰도 될꺼야': the four rice lines sit 6% under the market's median per grade instead of 3% (새청무 B .540 -> .524, A .760 -> .737). So that the cut reaches every unit and does not shut the buying: sell floor for rice = break-even after fees (floor_margin_sku 1.0; at cost x 1.05 a B unit bought over .485 of list would have stayed above the new line) and the restock margin gate 0.02 -> 0.0 (the same draws pass: 새청무 B up to cost .509 of list, was .514). Checked first: A/B rice is not held back by price - 72 h purchase rate A 61%, B 51%, last 6 h 12 of 12 offers bought, 1 fresh A/B 새청무 on the shelf; the limit is supply (24 h: 112 quotes, 76 refused for a C unit, 18 for margin, 18 lots bought). Expected: about -330 a unit, ~-22k a day at equal volume, no more A/B deals from the price alone.",
       "rice_baseline_24h": {
@@ -2193,9 +2193,10 @@
         }
       },
       "under_sku_why_1202b": "owner 12-02 19:20 '1도 해줘': 둥굴레차 and 취나물 6% under the market median like rice; ddolcom sold 둥굴레차 B at .560 (ours .600) and 취나물 A at .682 (ours .749) in 24 h. Paired with floor_margin_sku 1.0 (break-even after fees): our B 둥굴레차 cost .51-.55 of list held it near .60.",
-      "top_shops": 4,
+      "top_shops": "all",
       "top_min": 3,
-      "top_why": "owner 12-03 14:40 '평균을 보면 안되 상위 상점들을 봐야지. 싸게사는사람보다 싸게 파는거야' + 14:55 '1~3번 바로' (3): the price reference per SKU and grade is the cheapest median among the 4 rival shops with the most food deals in 24 h (3+ sales of it in the grade), x (1 - under); the market median only when no top shop qualifies. At the start we were cheapest of the top shops on 10 of 14 best sellers; behind on chives (lee-sungsoo 4,970 vs 5,220), tofu (ddolcom 2,815 vs 3,220), kimchi, coffee."
+      "top_why": "owner 12-03 14:40 '평균을 보면 안되 상위 상점들을 봐야지. 싸게사는사람보다 싸게 파는거야' + 14:55 '1~3번 바로' (3): the price reference per SKU and grade is the cheapest median among the 4 rival shops with the most food deals in 24 h (3+ sales of it in the grade), x (1 - under); the market median only when no top shop qualifies. At the start we were cheapest of the top shops on 10 of 14 best sellers; behind on chives (lee-sungsoo 4,970 vs 5,220), tofu (ddolcom 2,815 vs 3,220), kimchi, coffee.",
+      "cheapest_why": "owner 12-03 16:40 '가격은 제일 싼 가게보다 아주 조금 더 싸게야': reference = the cheapest rival shop's 24 h median for the SKU and grade among shops with top_min (3)+ sales of it, x (1 - 0.01); rice's deeper 0.06 step (12-02) folded into the same rule. Floors (cost x match_min_margin + fees) still apply."
     },
     "match_min_margin_why_1202": "12-02 11:42: 1.15 -> 1.05 for SKUs with a match. The restock gate buys a unit when it nets 5% at the match price, but the sell floor asked 15% over cost: Kleenex A, 새청무 A, 취나물 sat on the floor above the market (64-100% of their offers) and aged to C.",
     "floor_margin_why_1202": "owner 12-02 11:35 '시장가격…그거보다 조금 더 싼 정도로': the handler takes the higher of this floor and the matched one, so the 1.15 of 11-29 (owner's margin package, set with the retired board model) kept units bought dear above the market: Kleenex A 19,290 vs market 18,760, 취나물 B 2,650 vs 2,390. 1.05 = never under cost + 5% + fees. Appliances and furniture keep 1.15 (floor_margin_sku).",
@@ -2675,9 +2676,9 @@
     "targets": {
       "G08f8a849": 4,
       "Gab7c8b3d": 2,
-      "G159be1f8": 3,
-      "G3c4127d8": 7,
+      "G159be1f8": 2,
       "G0746760c": 39,
+      "G3c4127d8": 7,
       "G02f9f99c": 3,
       "G1f5bc355": 2,
       "G35745411": 2,
@@ -2733,13 +2734,13 @@
       "G4426cc8a": 0,
       "G5c96ee78": 2,
       "G42d033fd": 3,
-      "G53c53244": 1,
       "Ge0830546": 3,
       "G0011e806": 1,
+      "G7debc60c": 2,
+      "G53c53244": 2,
       "G918fb858": 1,
       "G7e33da25": 1,
       "G00dbe580": 1,
-      "G3b644c78": 1,
       "G0ea39f51": 1,
       "Ga723d200": 2,
       "G795be678": 1,
@@ -3114,6 +3115,7 @@
       "G3ac3f712",
       "G3b1047ec",
       "G3b3ff412",
+      "G3b644c78",
       "G3b9d0205",
       "G3c312fd3",
       "G3c452b01",
@@ -4312,7 +4314,7 @@
       "Gae4ac358": "none sold 48h, held 2, asked 0/24h",
       "G6d1c997b": "slow 1/48h, held 2"
     },
-    "at": 1796279253,
+    "at": 1796279425,
     "_doc": "ops/depth.py: hold more of the best sellers than any rival; extra = the owner's fixed small holdings; no_buy = slow lines held back (slow) + the owner's (no_buy_owner); other keys (e.g. extra_paused) are kept"
   },
   "experiments": {},
