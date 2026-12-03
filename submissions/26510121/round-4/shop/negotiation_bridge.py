@@ -1638,7 +1638,8 @@ def category_listing(packet, text, units, now):
     words = [word for category, keys in CATEGORIES.items() if category in text for word in keys]
     if not words or any(word in text for word in SUPPORT_WORDS):
         return None
-    named = [t for t in lexicon.goods(lexicon.terms_in(text, extra=PRODUCT_ALIASES))
+    named = [t for t in lexicon.goods(list(dict.fromkeys([*lexicon.terms_in(text, extra=PRODUCT_ALIASES),
+                                                          *lexicon.COUNTED_ITEM_words(text)])))
              if t not in DISHES and t not in excluded_terms(text) and t not in CATEGORIES]
     if named:
         return None                                   # 12/3: 자반고등어 (sold out), 한계란 (stocked) got a 반찬 list
@@ -1651,11 +1652,15 @@ def category_listing(packet, text, units, now):
         return None                                   # only what they set aside: the named-product answer follows
     lines = price_lines(packet, units, skus, now, text=text)
     if not lines:
-        promise = " 다음 도매 창에서 들여놓겠습니다." if promise_allowed() else ""
-        named = [t for t in lexicon.goods(lexicon.terms_in(text, extra=PRODUCT_ALIASES)) if t not in DISHES]
-        lead = (f"말씀하신 {'·'.join(named[:3])}{topic(named[:3][-1])} 지금 재고가 없습니다." if named
-                else "찾으시는 종류는 지금 재고가 없습니다.")
-        return {"reply": lead + promise + " " + stock_summary(packet, units, now, text), "state": "input_required"}
+        # 12/3 19:32: "들기름 한 병" was told "찾으시는 종류는 … 들여놓겠습니다": name it, and promise only what the
+        # wholesale catalog carries
+        named = [t for t in lexicon.goods(list(dict.fromkeys([*lexicon.terms_in(text, extra=PRODUCT_ALIASES),
+                                                              *lexicon.asked_items(text)])))
+                 if t not in DISHES and t not in lexicon.GENERIC]
+        lead = (f"말씀하신 {'·'.join(named[:3])}{topic(named[:3][-1])} 지금 재고가 없습니다. " if named
+                else "찾으시는 종류는 지금 재고가 없습니다. ")
+        promise = promise_line(named[:3], None, now) if named and promise_allowed() else ""
+        return {"reply": lead + promise + stock_summary(packet, units, now, text), "state": "input_required"}
     return {"reply": "지금 있는 상품입니다: " + "; ".join(lines) + ". 원하시는 상품명을 말씀하시면 등급·소비기한과 함께 "
                      "바로 결제되는 결제서를 드립니다.", "state": "input_required"}
 
@@ -1743,7 +1748,7 @@ def kind_ok(row, text):
     """False when the customer asked for a kind of a product this row is not ("봉지 커피" vs a bottled coffee, "일반
     치약" vs an orthodontic cleaner)."""
     name = (row or {}).get("name") or ""
-    if re.search(r"일반\s*(?:용|가정용)?\s*[가-힣]{0,4}(?:치약|샴푸|세제|칫솔)|일반용|가족용\s*일반", text or "")             and SPECIAL_USE.search(name):
+    if re.search(r"일반|가족용|성인용", text or "") and SPECIAL_USE.search(name):   # 18:48 "치약·칫솔도 일반 성인용"
         return False
     for term in lexicon.terms_in(text or ""):
         kinds = kinds_for(text, term)

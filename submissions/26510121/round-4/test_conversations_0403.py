@@ -542,5 +542,30 @@ class April3NightTests(unittest.TestCase):
         self.assertIn("G65142db1", out["reply"])
 
 
+
+class April3EveningTwoTests(unittest.TestCase):
+    """12/3 18:36-19:36: "치약·칫솔도 일반 성인용" got the orthodontic cleaner; "재고로도" was named as goods; "들기름
+    한 병" was answered "찾으시는 종류는 … 들여놓겠습니다"."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+    EXTRA = [("G9cb0dff4", "티드클린 얼라인 교정장치 세척전용 버블치약 100ml", "A", 15500, 6000)]
+
+    def setUp(self):
+        with patch.object(replay, "SHELF", replay.SHELF + self.EXTRA):
+            replay.ReplayTests.setUp(self)
+
+    def test_ordinary_adult_toothpaste(self):                           # 정상돈 18:48
+        out, = self.talk("paste", "두 사람이 먹을 소량 신선 채소와 10구 안팎 계란을 찾습니다. 치약·칫솔도 일반 성인용 재고가 "
+                                  "있는지 구성과 가격 확인 부탁합니다.")
+        self.assertNotIn("G9cb0dff4", out["reply"])
+
+    def test_case_ending_ro_do(self):                                   # 김진원 19:11
+        self.assertNotIn("재고", lexicon.asked_items("콩나물 1kg A등급이 실제 재고로도 있나요?"))
+
+    def test_a_missing_item_in_a_category_is_named(self):              # 박경수 19:32
+        out, = self.talk("oil", "나물 무칠 들기름 한 병 찾고 있어요. 지금 실제 재고가 있나요? 상품명, 용량, 가격 알려주세요.")
+        self.assertIn("들기름", out["reply"])
+
+
 if __name__ == "__main__":
     unittest.main()

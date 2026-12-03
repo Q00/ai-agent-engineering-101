@@ -53,13 +53,27 @@ PEOPLE = {"남편", "아내", "아이", "아이들", "애들", "가족", "부모
           "언니", "누나", "오빠", "할머니", "할아버지", "손주", "자녀", "식구", "이웃", "점심", "저녁", "아침", "간식용"}
 
 
+COUNTED_ITEM = re.compile(r"(?<![가-힣])([가-힣]{2,10}?)(?:을|를)?\s+(?:한|두|세)\s*(?:병|통|개|팩|봉지|봉|상자|박스|단|묶음|포대)"
+                          r"(?:만|정도|짜리)?\s*(?:찾|사|구|필요|있)")
+
+
+def COUNTED_ITEM_words(text):
+    """Goods named with a count ("들기름 한 병"): a named product, not a category browse."""
+    return [m.group(1) for m in COUNTED_ITEM.finditer(text or "")
+            if m.group(1) not in NOT_ITEM and m.group(1) not in GENERIC and m.group(1) not in MARKET_WORDS]
+
+
 def asked_items(text):
     """Things asked about by the question's shape ("셔틀콕은 재고가 있나요", "노트북 있으면", "현미 취급"), including
     words the lexicon does not know; purchase vocabulary and fillers are dropped."""
     out = []
+    for match in COUNTED_ITEM.finditer(text or ""):
+        word = match.group(1)
+        if word not in NOT_ITEM and word not in MARKET_WORDS and word not in GENERIC and word not in out:
+            out.append(word)                            # "들기름 한 병 찾고 있어요" (12/3 19:32)
     for match in ASKED_ITEM.finditer(text or ""):
         word = re.sub(r"(?:은|는|도|이|가|을|를)$", "", match.group(1))
-        word = re.sub(r"(?:에는|에도|에서|에|으로도|으로)$", "", word)   # "재고에는", "소량으로", "제품으로도"
+        word = re.sub(r"(?:에는|에도|에서|에|으로도|으로|로도)$", "", word)   # "재고에는", "소량으로", "제품으로도"
         word = re.sub(r"(?<=[가-힣])만$", "", word)                 # "빵만" (only bread)
         word = re.sub(r"짜리$", "", word)                         # "정도짜리", "한 개짜리"
         if match.start(1) > 0 and text[match.start(1) - 1].isdigit():
