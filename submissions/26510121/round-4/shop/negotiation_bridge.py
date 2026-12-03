@@ -1146,9 +1146,13 @@ def _local_stock_a2a(request, sign):
         elif missing:
             record_unfilled_request(prepare_store(), epoch="4", session=session, sku=missing, units=1,
                                     total_budget=UNKNOWN_BUDGET, need_by=request["now"] + 3 * 3600, now=request["now"])
-            remember_promise(customer, missing, request["now"])
-            return {"reply": f"말씀하신 상품({missing})은 방금 모두 팔렸습니다. 다음 도매 창에서 우선 들여놓고, "
-                             "다시 찾아 주시면 가장 먼저 안내드리겠습니다. "
+            from .assortment import will_restock
+            again = will_restock(missing)
+            if again:
+                remember_promise(customer, missing, request["now"])
+            return {"reply": f"말씀하신 상품({missing})은 방금 모두 팔렸습니다. "
+                             + ("다음 도매 창에서 우선 들여놓고, 다시 찾아 주시면 가장 먼저 안내드리겠습니다. " if again
+                                else "지금은 다시 들여놓을 계획이 없습니다. ")
                              + stock_summary(packet, units, request["now"], text), "state": "input_required"}
         else:
             restated = (None if request.get("fresh") else
@@ -1270,9 +1274,14 @@ def _local_stock_a2a(request, sign):
     if not proposal.get("data") and conditions:
         record_unfilled_request(prepare_store(), epoch="4", session=session, sku=sku, units=1,
                                 total_budget=UNKNOWN_BUDGET, need_by=request["now"] + 3 * 3600, now=request["now"])
-        remember_promise(customer, sku, request["now"])
+        from .assortment import will_restock
+        again = will_restock(sku)
+        if again:
+            remember_promise(customer, sku, request["now"])
         return {"reply": f"말씀하신 조건({conditions['label']})에 맞는 재고가 지금 없습니다. 조건을 지키지 못하는 상품은 "
-                         "권하지 않겠습니다. 다음 도매 창에서 맞는 상품을 찾아 들여놓고, 다시 찾아 주시면 가장 먼저 안내드리겠습니다. "
+                         "권하지 않겠습니다. "
+                         + ("다음 도매 창에서 맞는 상품을 찾아 들여놓고, 다시 찾아 주시면 가장 먼저 안내드리겠습니다. " if again
+                            else "")
                          + stock_summary(packet, units, request["now"], text), "state": "input_required"}
     offer = proposal.get("data")
     if not offer and (grade is not None or budget is not None):
@@ -1396,18 +1405,24 @@ def promise_line(words, customer, now):
     """'X는 다음 도매 창에서 들여놓겠습니다' only for what the wholesale catalog carries (and the promise is recorded so
     restock buys it); 'Y는 시장 도매에도 아직 없는 상품입니다' for the rest. 12/3: 세탁세제 (12 asks a day), 치약 and
     칫솔 are in none of the 5,629 catalog SKUs and were promised anyway."""
-    stocked, absent = [], []
+    from .assortment import will_restock
+    stocked, unsure, absent = [], [], []
     for word in words:
         target = _catalog_sku_for(word)
-        if target:
+        if target and will_restock(target):
             stocked.append(word)
             live.remember_preorder(target, now)
             remember_promise(customer, target, now)
+        elif target:
+            unsure.append(word)                 # carried by the wholesale, but restock will not bring it in now
+            live.remember_preorder(target, now)  # a small nudge to the forecast, never a promise to the customer
         else:
             absent.append(word)
     out = ""
     if stocked:
         out += f"{'·'.join(stocked)}{topic(stocked[-1])} 다음 도매 창에서 들여놓고, 다시 찾아 주시면 먼저 안내드리겠습니다. "
+    if unsure:
+        out += f"{'·'.join(unsure)}{topic(unsure[-1])} 지금은 들여놓을 계획이 없습니다. "
     if absent:
         out += f"{'·'.join(absent)}{topic(absent[-1])} 시장 도매에도 아직 없는 상품이라 지금은 들여놓을 수 없습니다. "
     return out

@@ -38,7 +38,7 @@ BOUNDS = {
 }
 KNOB_DEFAULTS = {"stock_hold_min": 120, "fast_hold_units": 3, "min_unit_profit": 500, "stale_after_h": 12,
                  "liquidate_after_h": 30, "usual_edge_bps": 200, "bundle_bps": 500, "checkout_hold_s": 300,
-                 "slow_rebuy_x100": 60}
+                 "slow_rebuy_x100": 30}
 
 
 def knob(name):

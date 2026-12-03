@@ -55,6 +55,19 @@ LIST_CAP_BPS = 7_800             # and never if it needs more than 0.78 of list
 FAST_DAY = 15                    # our own sales a day that make a SKU a staple: hold live.knob("fast_hold_units")
 STEADY_DAY = 5                   # a steady seller (5+ a day) always keeps 2 on the shelf
 SURE_BUYER = 0.25                # one household this likely to buy a slow SKU from us in 12 h brings it back
+PROMISE_P = 0.05                 # what a promise adds to the forecast (0 of 88 promised customers came back for it)
+
+
+def will_restock(sku):
+    """Whether restock will in fact bring this SKU in: a steady seller of ours, or one the household forecast says
+    will sell from us. Only then may a customer be told "다음 도매 창에서 들여놓겠습니다" (12/3)."""
+    if not isinstance(sku, str):
+        return False
+    if (live.own_sold().get(sku) or 0) >= STEADY_DAY:
+        return True
+    fc = live.sku_forecast(sku)
+    return ((fc.get("expected") or 0) * 100 >= live.knob("slow_rebuy_x100")
+            or (fc.get("confident") or 0) >= SURE_BUYER)
 C_MIN_SHELF_SECONDS = 24 * 3600
 C_LIST_BPS = 6_400
 VILLAGE_NEED_MIN = 0.08         # share of current village thinking a category needs before an untried SKU qualifies
@@ -215,7 +228,9 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
     public = defaultdict(list)
     for request in open_product_requests(posts, catalog, now=now):
         public[request.sku].append(request)
-    promised = live.preorders(now)                 # SKUs we publicly promised to stock next window
+    # 12/3 audit: of 88 promises in 36 h, 0 promised customers came back and bought the item here. A promise adds
+    # PROMISE_P to the household forecast of that SKU; it no longer bypasses restock's gates.
+    promised = live.preorders(now)
     model = live.sku_demand()
     due = live.due_lift()
     slow = live.slow_skus()
@@ -231,7 +246,7 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
                and 1 <= row["factor"] <= 10}
     candidates = []
     for sku in (by_sku.keys() | (private.keys() & metadata.keys()) | (public.keys() & metadata.keys())
-                | (promised.keys() & metadata.keys()) | (unmet & metadata.keys())):
+                | (unmet & metadata.keys())):
         events = by_sku.get(sku, [])
         family, name, regular = metadata[sku]
         sellers = len({event.shop for event in events})
@@ -254,11 +269,12 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
         elif sold_day >= STEADY_DAY:
             target = max(target, 2)
         forecast_rebuy = None
-        if sku in slow and sold_day < STEADY_DAY and not (private[sku] or public[sku] or sku in promised):
+        if sku in slow and sold_day < STEADY_DAY and not (private[sku] or public[sku]):
             # 12/3: it sat a day or more unsold last time. No standing intent to buy it; it comes back only when the
             # household forecast says so: one named household is likely to buy it from us within 12 h (p >= 0.25),
             # or the households together are expected to buy enough of it (slow_rebuy_x100, tuned on the objective)
-            fc = live.sku_forecast(sku)
+            fc = dict(live.sku_forecast(sku))
+            fc["expected"] = (fc.get("expected") or 0) + (PROMISE_P if sku in promised else 0)
             if ((fc.get("expected") or 0) * 100 < live.knob("slow_rebuy_x100")
                     and (fc.get("confident") or 0) < SURE_BUYER):
                 continue
@@ -274,14 +290,14 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
             # never the hard one: it is long-lived and it is demand we do not serve at all yet. A promise to a
             # customer counts the same way (12/2 night: promises skipped the cash guard too, so they are only made
             # while new_blocked is off; see promise_allowed).
-            keen = needed or strong or sku in promised
+            keen = needed or strong
             if (new_blocked or over_soft and not keen
                     or type(hours) in (int, float) and hours < SHORT_SHELF_HOURS
                     or len(events) < NEW_SKU_MIN_SALES and not private[sku] and not keen):
                 continue                 # a customer who asked us directly still counts, if the item keeps
         if (type(held) is not int or held >= 3
                 or (sellers < 2 or len(events) < 3)
-                and not (private[sku] or public[sku] or requests or needed or strong or sku in promised)):
+                and not (private[sku] or public[sku] or requests or needed or strong)):
             continue
         comparisons = {grade: values for grade, values in comparable_prices(ledger, shops, own_shop, now, sku).items()
                        if grade in ("A", "B")}
@@ -299,7 +315,7 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
                 ceilings[grade] = min(regular - 1, comparisons[grade]["median"], max(budgets))
         if benchmark < 500:
             continue
-        priority = 2 if private[sku] else 1 if public[sku] or sku in promised else 0
+        priority = 2 if private[sku] else 1 if public[sku] else 0
         requested_grades = tuple(ceilings) if priority else ()
         usable = held
         if requested_grades and sellable_units is not None:

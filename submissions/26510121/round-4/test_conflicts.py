@@ -21,8 +21,9 @@ TEXT = "취나물 있나요? 자반고등어도 있으면 알려주세요."
 
 
 class PromiseTests(unittest.TestCase):
-    def note(self, cover):
+    def note(self, cover, restock=True):
         with patch("shop.assortment.live.cover_days", return_value=cover), \
+                patch("shop.assortment.will_restock", return_value=restock), \
                 patch.object(nb, "price_lines", lambda *a, **k: []), \
                 patch.object(nb, "_catalog_sku_for", return_value="G82c2dc86"), \
                 patch.object(nb.live, "remember_preorder") as preorder, patch.object(nb, "remember_promise") as promise:
@@ -37,8 +38,13 @@ class PromiseTests(unittest.TestCase):
 
     def test_a_promise_while_restock_can_keep_it(self):
         text, preorder, promise = self.note(1.2)
-        self.assertIn("들여놓", text)
+        self.assertIn("들여놓고", text)
         self.assertTrue(preorder and promise)
+
+    def test_no_promise_for_what_restock_will_not_bring(self):          # 12/3 audit: promises nobody came back for
+        text, preorder, promise = self.note(1.2, restock=False)
+        self.assertIn("들여놓을 계획이 없습니다", text)
+        self.assertFalse(promise)
 
     def test_restock_never_lets_a_promise_past_the_cash_guard(self):
         catalog = [{"sku": "G82c2dc86", "name": "자반고등어 800g", "kind": "food", "list_price": 9000, "shelf_hours": 96}]
@@ -50,8 +56,9 @@ class PromiseTests(unittest.TestCase):
         with patch("shop.assortment.live.preorders", return_value={"G82c2dc86": 990}):
             with patch("shop.assortment.live.cover_days", return_value=1.6):
                 self.assertEqual(assortment_plan(**args), [])
+            # 12/3: a promise alone no longer brings a SKU the market does not move fast enough for us
             with patch("shop.assortment.live.cover_days", return_value=1.2):
-                self.assertEqual([r["sku"] for r in assortment_plan(**args)], ["G82c2dc86"])
+                self.assertTrue(all(r["priority"] == 0 for r in assortment_plan(**args)))
 
 
 class RejudgeConflictTests(unittest.TestCase):

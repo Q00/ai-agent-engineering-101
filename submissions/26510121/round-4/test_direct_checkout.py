@@ -439,6 +439,7 @@ class DirectCheckoutTests(unittest.TestCase):
         no_c = ask("noc", f"{self.sku} C등급은 말고 B등급 이상으로 주세요.")
         self.assertEqual(no_c["data"], {"checkout_jwt": "jwt"})       # stock is B: kept
 
+    @patch("shop.assortment.will_restock", lambda sku: True)       # a SKU restock will bring back (a steady seller)
     def test_promised_item_is_offered_first_when_that_customer_returns(self):
         options = {"chain": {"from_round": 4, "market_fee_bps": 100, "network_fee_credits": 420},
                    "shop": "fixture", "shop_url": "https://example.invalid"}

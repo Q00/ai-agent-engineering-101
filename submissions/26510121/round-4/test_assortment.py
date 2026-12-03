@@ -84,12 +84,12 @@ class AssortmentTests(unittest.TestCase):
         with patch("shop.assortment.live.cover_days", return_value=2.0), \
                 patch("shop.assortment.live.own_sold", return_value={skus[0]: 3}):
             self.assertEqual([r["sku"] for r in assortment_plan(**args)], [skus[0]])   # only what we sell
-        # 12/2: a SKU we publicly promised a forum customer for the next window is bought like a request
+        # 12/3 audit (0 of 88 promised customers came back for the item): a promise is no longer bought like a
+        # request; it gets no priority over what the market says
         with patch("shop.assortment.live.cover_days", return_value=1.2), \
                 patch("shop.assortment.live.preorders", return_value={skus[1]: 990}):
             plan = assortment_plan(**args)
-        self.assertEqual(plan[0]["sku"], skus[1])
-        self.assertEqual(plan[0]["priority"], 1)
+        self.assertTrue(all(row["priority"] == 0 for row in plan))
 
     def test_an_a_grade_draw_of_a_best_seller_is_bought_on_the_b_price(self):
         # 12/2: eggs were out 10 h; every fresh (A) draw was refused for lacking an A-grade comparable, and C draws

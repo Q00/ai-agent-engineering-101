@@ -81,7 +81,7 @@ class UsualShopTests(unittest.TestCase):
 
     def test_goods_no_wholesaler_carries_are_not_promised(self):
         from shop import negotiation_bridge as nb
-        with patch.object(nb, "_catalog_sku_for", side_effect=lambda w: "G1" if w == "계란" else None),                 patch.object(nb.live, "remember_preorder"), patch.object(nb, "remember_promise"):
+        with patch.object(nb, "_catalog_sku_for", side_effect=lambda w: "G1" if w == "계란" else None), patch("shop.assortment.will_restock", return_value=True),                 patch.object(nb.live, "remember_preorder"), patch.object(nb, "remember_promise"):
             line = nb.promise_line(["계란", "세제"], "손님", 100)
         self.assertIn("계란은 다음 도매 창에서 들여놓고", line)
         self.assertIn("세제는 시장 도매에도 아직 없는 상품", line)
