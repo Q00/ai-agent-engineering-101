@@ -650,5 +650,31 @@ class April3MidnightTests(unittest.TestCase):
         self.assertNotIn("시장 도매에도", out["reply"])
 
 
+class April3ElevenPmTests(unittest.TestCase):
+    """12/3 22:39-23:36: "반품 조건 알려주시고" before buying was asked for an order number and hash, twice; a stale
+    promise (a breath candy) was pushed with a checkout right after a decline and a thank-you."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+
+    def setUp(self):
+        replay.ReplayTests.setUp(self)
+
+    def test_a_return_policy_question_is_not_a_refund_claim(self):     # 이원준 23:08
+        out, = self.talk("shoes", "하이탑 운동화 지금 재고 있나요? 등급, 가격, 반품 조건 알려주시고 조건 맞으면 결제서 부탁합니다.")
+        self.assertNotIn("주문 번호", out["reply"])
+        self.assertIn("Gca5eec8c", out["reply"])
+        self.assertIn("반품·교환 규정은 따로 없고", out["reply"])
+        self.assertTrue(nb.PAST_PROBLEM.search("어제 산 계란이 깨져 왔어요. 반품 가능한가요?"))
+
+    def test_a_promise_restock_will_not_keep_is_not_pushed(self):      # 정기수 23:21
+        nb.remember_promise("손님", "G4896d826", replay.NOW - 10)
+        with patch("shop.assortment.will_restock", return_value=False):
+            out, = self.talk("candy", "안녕하세요, 오늘 살 만한 거 있나요?")
+        self.assertNotIn("지난번 찾으셨던", out["reply"])
+        with patch("shop.assortment.will_restock", return_value=True):
+            out, = self.talk("candy2", "안녕하세요, 오늘 살 만한 거 있나요?")
+        self.assertIn("지난번 찾으셨던", out["reply"])
+
+
 if __name__ == "__main__":
     unittest.main()

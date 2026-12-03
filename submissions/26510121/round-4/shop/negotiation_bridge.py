@@ -1025,7 +1025,25 @@ def refund_reply(request, session, text):
                      "같은 내용을 다시 보내지 않으셔도 됩니다.", "state": "input_required"}
 
 
+POLICY_NOTE = (" 반품·교환 규정은 따로 없고, 결제 후 받으신 상품에 문제가 있으면 결제 거래 해시와 함께 "
+               "말씀해 주시면 확인해 드립니다.")
+
+
 def _local_stock_a2a(request, sign):
+    """12/3 23:08: "반품 조건 알려주시고 … 결제서 부탁합니다" before buying was asked for an order number twice.
+    A question about the return policy is answered, and the rest of the message handled as usual."""
+    text = (request.get("args") or {}).get("text")
+    if not (isinstance(text, str) and POLICY_ASK.search(text) and not PAST_PROBLEM.search(text)):
+        return _stock_a2a(request, sign)
+    rest = POLICY_ASK.sub(" ", text)
+    request = dict(request, args=dict(request["args"], text=rest))
+    out = _stock_a2a(request, sign)
+    if isinstance(out, dict) and isinstance(out.get("reply"), str):
+        out = dict(out, reply=out["reply"].rstrip() + POLICY_NOTE)
+    return out
+
+
+def _stock_a2a(request, sign):
     """Route live stock requests and acceptance through one checked signing path."""
     args = request["args"]
     text, data = args.get("text"), args.get("data")
@@ -1091,7 +1109,14 @@ def _local_stock_a2a(request, sign):
                      " 후기가 없어도 다시 오시면 단골 할인 3%를 드립니다.",
                     "state": "input_required"}
     customer = args.get("claimed_from")
-    promised = promised_arrival(customer, units, request["now"]) if isinstance(units, list) else None
+    # 12/3 23:21: after a decline and a thank-you, a stale promise (a breath candy once mapped from "세제") was pushed
+    # with a checkout; a promise is honoured only on a customer's own new visit and for a SKU restock stands behind
+    promised = (promised_arrival(customer, units, request["now"])
+                if isinstance(units, list) and not request.get("fresh") else None)
+    if promised:
+        from .assortment import will_restock
+        if not will_restock(promised):
+            promised = None
     prior = prior_shop_offer(history)
     wants_checkout = mentions_acceptance(text, data)
     if prior is None and wants_checkout and isinstance(history, list) and isinstance(units, list):
@@ -2127,6 +2152,11 @@ def forget_promise(customer):
             db.execute("DELETE FROM observation WHERE epoch='4' AND source=?", (f"promise:{customer}",))
     except (OSError, sqlite3.OperationalError):
         pass
+
+
+POLICY_ASK = re.compile(r"(?:반품|환불|교환)\s*(?:조건|규정|정책|기준|가능\s*(?:여부|한가요|한지)?|되나요|돼요|여부)[^.?!]{0,8}")
+PAST_PROBLEM = re.compile(r"(?:샀|산|구매했|구매한|결제했|결제한|받았|배송된|받은)[^.?!]{0,30}(?:파손|깨|상했|상한|불량|문제|환불|반품)"
+                          r"|(?:파손|깨졌|깨져|깨진|상했|상한|불량)|환불해\s*(?:주|달)|돌려\s*(?:주|받)|빠져나갔|거래\s*해시")
 
 
 def promised_arrival(customer, units, now):
