@@ -797,5 +797,25 @@ class April4ThreeAmTests(unittest.TestCase):
         self.assertIn("2,528 credits", out["reply"])
 
 
+class April4FourAmTests(unittest.TestCase):
+    """12/4 03:58: "생국화 한 송이를 찾소 … 두유도 파는지" answered only the soy milk; after declining it, "생국화 한 송이
+    재고와 상태, 가격은 있소? 없다면 없다고 알려 주시오" got no answer at all."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+
+    def setUp(self):
+        replay.ReplayTests.setUp(self)
+
+    def test_a_counted_unknown_item_is_answered_after_a_decline(self):  # 허규수 03:58
+        first, second = self.talk("flower",
+            "아내 사진 앞에 놓을 생국화 한 송이를 찾소. 오늘 실제 재고와 꽃 상태, 한 송이 최종 가격이 있으면 알려 주시오. "
+            "계란이나 소량 두유도 파는지 아시오?",
+            "두유는 24팩이라 혼자 먹기엔 많고 소비기한도 짧아 오늘은 사지 않겠소. 생국화 한 송이 재고와 상태, 가격은 있소? "
+            "없다면 없다고 알려 주시오.")
+        self.assertIn("생국화", first["reply"])
+        self.assertIn("생국화", second["reply"])
+        self.assertIsNone(self.jwt(second))
+
+
 if __name__ == "__main__":
     unittest.main()
