@@ -60,6 +60,7 @@ def asked_items(text):
     for match in ASKED_ITEM.finditer(text or ""):
         word = re.sub(r"(?:은|는|도|이|가|을|를)$", "", match.group(1))
         word = re.sub(r"(?:에는|에도|에서|에)$", "", word)      # "재고에는", "재고에도"
+        word = re.sub(r"짜리$", "", word)                         # "정도짜리", "한 개짜리"
         if match.start(1) > 0 and text[match.start(1) - 1].isdigit():
             continue                                    # 12/3: "80g 16입만 찾고" answered as "입만은 없습니다"
         if len(word) >= 3 and re.search(r"(?:서|고|며|니|라)$", word) and word not in TERMS:
@@ -121,6 +122,7 @@ PROMISABLE = {head for head in GROUPS} | {"취나물", "시금치", "콩나물",
 
 # 12/2: "집 반찬으로 먹을 생선" matched "[반찬천국] 취나물" through the brand and a mackerel customer got a 취나물
 # checkout. Category words name a kind of goods, not one product; category_listing answers them.
+NOT_GOODS = {"들어오", "먹고"}    # 12/3: learned from chat ("소포장 들어오면 알려주세요" -> "들어오는 재고가 없습니다")
 GENERIC = {"반찬", "생선", "채소", "야채", "과일", "나물", "과자", "간식", "식품", "고기", "간편식", "양념", "살림",
            "청소용품", "음료", "제품", "상품", "식재료"}
 
@@ -130,7 +132,7 @@ def terms_in(text, extra=()):
     part of a longer one found ("총각김치" drops "김치"), in the order they appear. Category words are left out."""
     body = flat(text)
     found = {}
-    for word in {*TERMS, *VARIANT, *extra} - GENERIC:
+    for word in {*TERMS, *VARIANT, *extra} - GENERIC - NOT_GOODS:
         if len(word) >= 3 and word.endswith("용"):
             continue                                    # learned "찌개용": what a product is for, not a product
         at = body.find(word)

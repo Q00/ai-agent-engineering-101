@@ -1263,7 +1263,10 @@ def _local_stock_a2a(request, sign):
             wanted = f"{grade}등급" if grade else "말씀하신 예산"
             return {"reply": f"{wanted} 조건의 재고는 지금 없습니다. 대신 {offer_facts(other)} "
                              "이 조건으로 사시겠다고 하시면 바로 결제서를 드립니다.", "state": "input_required"}
-        return {"reply": "요청하신 등급과 예산에 맞는 판매 가능 재고를 확인하지 못했습니다.",
+        wanted = f"{grade}등급" if grade else "말씀하신 예산"
+        return {"reply": f"{wanted} 조건으로 지금 결제서를 드릴 수 있는 재고가 없습니다(방금 판매됐거나 다른 손님 결제 대기 중). "
+                         + also_missing(text, units if isinstance(units, list) else [], [])
+                         + stock_summary(packet, units if isinstance(units, list) else [], request["now"], text),
                 "state": "input_required"}
     if not offer:
         # 12/3 03:59: the last rice lots were sold or held by another customer's pending checkout
@@ -1681,6 +1684,7 @@ def offerable(row, text):
     if "냉장" in (text or "") and "상온" in name and "상온" not in (text or ""):
         return False                                  # "찌개용 일반 냉장 두부" is not a shelf-stable one
     return not any(lexicon.flat(word) in name or lexicon.VARIANT.get(word) == "쌀" and "백미" in name
+                   or len(word) >= 3 and word.endswith("용") and lexicon.flat(word[:-1]) in name   # 교정용 -> 교정장치
                    for word in refused_words(text) if len(word) >= 2)
 
 

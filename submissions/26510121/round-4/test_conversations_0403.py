@@ -296,5 +296,31 @@ class April3TenTests(unittest.TestCase):
         self.assertNotIn("떨어져서", lexicon.asked_items("집에서 마실 차가 떨어져서 찾습니다. 둥굴레차 50T 재고 있나요?"))
 
 
+
+class April3ElevenTests(unittest.TestCase):
+    """12/3 10:35-11:35: "교정용 말고 일반용" got the orthodontic toothpaste, learned junk words ("들어오", "정도짜리")
+    answered as goods, an unfillable grade ended without any alternative."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+    EXTRA = [("G9cb0dff4", "티드클린 얼라인 교정장치 세척전용 버블치약 100ml", "A", 15500, 6000)]
+
+    def setUp(self):
+        with patch.object(replay, "SHELF", replay.SHELF + self.EXTRA):
+            replay.ReplayTests.setUp(self)
+
+    def test_a_use_refused_is_not_offered(self):                        # 정상돈 10:45
+        out, = self.talk("paste", "두 사람이 매일 쓸 일반 치약이랑 칫솔을 찾습니다. 교정용 말고 일반용으로요. 조건 맞으면 결제서 부탁합니다.")
+        self.assertNotIn("G9cb0dff4", out["reply"])
+        self.assertIsNone(self.jwt(out))
+
+    def test_learned_junk_is_not_goods(self):                           # 박하연 11:09, 전현민 11:12
+        self.assertNotIn("들어오", lexicon.terms_in("한 개짜리 소포장 들어오면 알려주세요."))
+        self.assertNotIn("정도짜리", lexicon.asked_items("190ml 낱개나 몇 팩 정도짜리 재고가 있나요?"))
+
+    def test_an_unfillable_grade_still_lists_what_there_is(self):       # 고병희 11:27
+        out, = self.talk("roll", "휴지 24롤 C등급 재고 있나요? 결제서 주세요.")
+        self.assertNotEqual(out["reply"], "요청하신 등급과 예산에 맞는 판매 가능 재고를 확인하지 못했습니다.")
+
+
 if __name__ == "__main__":
     unittest.main()
