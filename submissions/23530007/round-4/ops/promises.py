@@ -162,11 +162,30 @@ def build(cfg, now=None):
             if who not in e["who"]:
                 e["who"].append(who)
             e["n"], e["last"] = len(e["who"]), max(e["last"], int(t))
+    # 12-03 21:40 owner ("응 그렇게 해줘"): a one-off item we do not normally carry (we sold it < 2 times in 72 h) that is not
+    # food or lists over two_needed.list_max is bought only once 2+ different customers asked for it. 21:34: 18 such items
+    # were bought one each in 8 h (cost ~281k) and 4 sold; sneakers 33,791, vitamins 22,612, a phone stand, a humidifier.
+    # Those SKUs leave "skus" (nothing is bought) and go to "wait_two"; their askers are not promised (can False).
+    tw = (params.get("promise") or {}).get("two_needed") or {}
+    our_sold = Counter(sku_ for lst in bought.values() for ts_, sku_ in lst)
+    wait_two = {}
+    if tw.get("on"):
+        for s_ in list(skus):
+            v_ = cat.get(s_) or (None,) * 5
+            if our_sold[s_] >= 2 or skus[s_]["n"] >= int(tw.get("min_askers", 2)):
+                continue
+            if v_[3] != "food" or (v_[2] or 0) > int(tw.get("list_max", 15000)):
+                wait_two[s_] = skus.pop(s_)
+        for w_, ps_ in cust.items():
+            for p_ in ps_.values():
+                if p_.get("sku") in wait_two:
+                    p_["can"] = False
     out = {"built_at": int(now), "hours": HOURS,
            "customers": {w: sorted(v.values(), key=lambda p: -p["t"])[:4] for w, v in cust.items()},
            "skus": {s: {"n": e["n"], "last": e["last"], "name": str(cat[s][0])[:28]} for s, e in skus.items()},
            # customers whose last feeling about us is bad (sad_rows): for the handler's apology line + discount (agent task)
-           "sad": {w: {"word": word, "sku": sku, "t": int(t)} for t, w, word, sku in sorted(sad)}}
+           "sad": {w: {"word": word, "sku": sku, "t": int(t)} for t, w, word, sku in sorted(sad)},
+           "wait_two": {s: {"n": e["n"], "name": str(cat[s][0])[:28]} for s, e in wait_two.items()}}
     # 12-02 15:15: the apology line went out without the discount (the handler's cost lookup failed on a bad byte in
     # offers.jsonl) and nothing showed it, because the check waited for a real waiting customer. A probe customer who
     # always "waits" for a fresh grade A food unit with room over its cost lets ops/tasks.py promise_probe ask at any time.

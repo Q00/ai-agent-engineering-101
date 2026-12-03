@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 2626,
+  "version": 2628,
   "price": {
     "long_life": {
       "d14": 0.931,
@@ -2851,17 +2851,19 @@
       "why_1203b": "owner 12-03 18:50: target empty 0.15 -> 0.05 with an hourly feedback offset (replaces the 18:35 bump)",
       "why_1203c": "owner 12-03 19:00 '5% 하지말고 딱 떨어지게 해봐 1%로': target empty 0.05 -> 0.01; feedback +0.5 when empty > 3% of 3 h (and sold), -0.5 when ~0 empty (<0.5%) with the full level still on the shelf"
     },
+    "extra_why_1203": "owner 12-03 21:30 '김도 하나 들어가봐': 광천김 재래김 10봉 (G09a52e88, list 13,700, keeps 720 h) held 1 fresh; 5 of the 93 customers whose last feeling about us is bad asked for 김/해조류; the market sold 1 seaweed line in 72 h (nobody stocks it). Alias words in ops/aliases.py OWNER.",
     "targets": {
       "G08f8a849": 5,
       "G159be1f8": 4,
       "Gab7c8b3d": 5,
       "G0746760c": 39,
       "G1f5bc355": 1,
-      "G36ca7485": 3,
       "G42d033fd": 1,
+      "G36ca7485": 3,
       "G00c60e91": 6,
       "G5e1cf31d": 3,
       "G78043c87": 1,
+      "G09a52e88": 1,
       "G62e663e3": 0,
       "G0622f5a0": 3,
       "Gc89e0a89": 1,
@@ -4504,9 +4506,8 @@
       "G13a3ae3b": "none sold 48h, held 2, asked 0/24h",
       "G84e88e11": "none sold 48h, held 1, asked 0/24h"
     },
-    "at": 1796301005,
-    "_doc": "ops/depth.py: hold more of the best sellers than any rival; extra = the owner's fixed small holdings; no_buy = slow lines held back (slow) + the owner's (no_buy_owner); other keys (e.g. extra_paused) are kept",
-    "extra_why_1203": "owner 12-03 21:30 '김도 하나 들어가봐': 광천김 재래김 10봉 (G09a52e88, list 13,700, keeps 720 h) held 1 fresh; 5 of the 93 customers whose last feeling about us is bad asked for 김/해조류; the market sold 1 seaweed line in 72 h (nobody stocks it). Alias words in ops/aliases.py OWNER."
+    "at": 1796301186,
+    "_doc": "ops/depth.py: hold more of the best sellers than any rival; extra = the owner's fixed small holdings; no_buy = slow lines held back (slow) + the owner's (no_buy_owner); other keys (e.g. extra_paused) are kept"
   },
   "experiments": {},
   "member": {
@@ -4933,7 +4934,13 @@
     "hours": 24,
     "why": "owner 12-02 11:55 '사람들한테 몇 분 뒤에 구매 가능하다고 했으면 꼭 그걸 지켜줘. A나 B로. 그리고 미안하다고 조금 더 깎아줘': ops/promises.py keeps state/promises.json (who waits for what, 24 h); a promised SKU holds 1-2 fresh units and is drawn first (must) in state/draw_order.json; a waiting customer gets an apology and this much more off (after the regulars' 3%), never under cost x floor_margin + fees. At the start: 151 customers waiting, 49 for 13 SKUs we can bring (milk 11, eggs 10, soy milk 9, yogurt 8, kimchi 4, apple 4).",
     "any_catalog": true,
-    "any_catalog_why": "owner 12-03 14:00 '취급하지 않으면 들이면 되는거 아니야? 문제가 있나??': every catalog SKU a customer was promised is bought (1 fresh A/B unit, 2 when 4+ wait; ops/depth.py lifts it from depth.no_buy while promised). Perishables trial since 12-02 12:20 (mackerel 5 bought/4 sold, ssam 18/17, tofu 2/2, chives 8/7, 0 expired, net about break-even) showed the owner-blocked 24 h food sells. Only words with no catalog SKU (detergent, cigarettes, washing machines, wet tissue, beer) stay 'we do not carry it'."
+    "any_catalog_why": "owner 12-03 14:00 '취급하지 않으면 들이면 되는거 아니야? 문제가 있나??': every catalog SKU a customer was promised is bought (1 fresh A/B unit, 2 when 4+ wait; ops/depth.py lifts it from depth.no_buy while promised). Perishables trial since 12-02 12:20 (mackerel 5 bought/4 sold, ssam 18/17, tofu 2/2, chives 8/7, 0 expired, net about break-even) showed the owner-blocked 24 h food sells. Only words with no catalog SKU (detergent, cigarettes, washing machines, wet tissue, beer) stay 'we do not carry it'.",
+    "two_needed": {
+      "on": true,
+      "min_askers": 2,
+      "list_max": 15000,
+      "why": "owner 12-03 21:40: a one-off item we do not normally carry that is not food or lists over 15,000 is bought only when 2+ customers asked (ops/promises.py wait_two); food and cheaper items stay as before"
+    }
   },
   "forum_arrive": {
     "approved": false,
