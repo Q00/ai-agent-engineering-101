@@ -317,6 +317,12 @@ class ShopFlow:
             return {'wait':60,'reason':'Await a current nonempty validated Opus purchase plan'}
         analysis = context.get('inventory_analysis', {})
         quote = context.get('purchase_handoff', {}).get('quote')
+        if quote and quote.get('sku') in self.just_bought():
+            # 2026-12-03 16:15: forty seconds after paying, the paid quote was still read as a waiting one
+            # ("too close to expiry") and the rest of the supply window was spent waiting for it to lapse.
+            # A confirmed purchase ends its quote: go on to the next lot.
+            quote = None
+            context = dict(context, purchase_handoff=dict(context.get('purchase_handoff') or {}, quote=None))
         try:
             from quote_compare import review
             compared = review(self.root, context, now)

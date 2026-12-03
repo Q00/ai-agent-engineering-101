@@ -91,6 +91,19 @@ class FlowTests(unittest.TestCase):
         self.assertEqual(result['action'],'shop_purchase')
         self.assertEqual(result['args'],{'sku':'eggs','qty':1,'request_id':'flow-q-1'})
 
+    def test_a_paid_quote_is_finished_and_the_next_lot_is_drawn_in_the_same_window(self):
+        c=context(2000)
+        c['purchase_handoff']['quote']={'sku':'eggs','qty':1,'remaining_seconds':5,'evaluation_quote':'q-1',
+                                        'response':{'quote':'q-1','total':1000,'units':[{'sku':'eggs','grade':'B'}]}}
+        self.file('state/shop/supply_quote.json',{'status':'quoted','sku':'eggs','response':{'quote':'q-1'}})
+        self.file('state/shop/purchases.json',{'flow-q-1':{'status':'paying','sku':'eggs','qty':1}})
+        state=self.flow.state(2000)
+        self.assertIn('too close to expiry',self.flow.plan(c,self.prep,state,2000)['reason'],'an unconfirmed payment still waits')
+        self.file('state/shop/purchases.json',{'flow-q-1':{'status':'confirmed','sku':'eggs','qty':1}})
+        step=self.flow.plan(c,self.prep,state,2000)
+        self.assertEqual((step['action'],step['args']['sku']),('shop_supply_quote','eggs'))
+        self.assertEqual(c['purchase_handoff']['quote']['response']['quote'],'q-1','the caller context is not rewritten')
+
     def test_rejected_quote_not_replaced_and_uncertain_quote_not_retried(self):
         self.file('state/shop/supply_quote.json',{'qty':1,'response':{'quote':'q-1','units':[{'grade':'B','kind':'goods'}]}})
         self.flow.feedback('shop_quote_evaluate',{'ok':True,'result':{'status':'rejected','reason':'food_shelf'}})

@@ -30,6 +30,15 @@ class HandoffTests(unittest.TestCase):
         (self.state/'supply_quote.json').write_text(json.dumps(record))
         return record
 
+    def test_sixty_second_shelf_grade_rule_binds_selling_and_not_buying(self):
+        self.quote()
+        self.data['units']=[{'id':'u','sku':'a','available':True,'grade':'B','grade_observed_at':19960}]
+        self.write()
+        stale=lambda now,**kw:[i for i in evidence_diagnostics(self.root,'shop',now,**kw) if 'grade observation' in i]
+        self.assertEqual(stale(20040),[])                                  # 80 s old: the buyer goes on
+        self.assertEqual(len(stale(20040,purpose='sale')),1)               # the sales desk still refreshes first
+        self.assertEqual(stale(20261),['freshness: refresh inventory grade before quoting; grade observation exceeds 300s'])
+
     def test_normalized_handoff_retains_original_evidence_and_valid_quote_after_window(self):
         self.quote()
         original=(self.state/'evidence.json').read_bytes()

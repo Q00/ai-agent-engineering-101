@@ -189,8 +189,12 @@ def evidence_diagnostics(root, role, now, *, purpose=None):
             for unit in data.get('units', []):
                 if not isinstance(unit, dict) or unit.get('available') is not True: continue
                 grade_at = unit.get('grade_observed_at')
-                if type(grade_at) in (int, float) and math.isfinite(grade_at) and now - grade_at > 60:
-                    issues.append('freshness: refresh inventory grade before quoting; grade observation exceeds 60s')
+                # Sixty seconds is a selling rule: a customer is quoted the grade a unit has now. Buying stock does
+                # not depend on the shelf's grade, only on reconciled accounts no older than 300 s. 2026-12-03: a
+                # shelf grade 60-80 s old put the buyer back into "refreshing" inside the three-minute supply window.
+                limit = 60 if purpose == 'sale' else 300
+                if type(grade_at) in (int, float) and math.isfinite(grade_at) and now - grade_at > limit:
+                    issues.append('freshness: refresh inventory grade before quoting; grade observation exceeds %ds' % limit)
                     break
             if not issues and purpose == 'sale':
                 try:
