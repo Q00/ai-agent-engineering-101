@@ -111,7 +111,8 @@ def campaign_waiting(posts, sku, now, state):
     return None
 
 
-NOTICE_ROTATION = ("stock", "new", "deal", "popular")   # 12/2: rotate notice formats like the leaders
+# 12/2: rotate notice formats like the leaders; 12/3: a clearance list every third post moves stock nobody asks for
+NOTICE_ROTATION = ("stock", "clearance", "new", "popular", "clearance", "deal")
 
 
 def operator_text(slot, campaign=None, *, focus=()):

@@ -104,6 +104,19 @@ class LabelTests(unittest.TestCase):
         self.assertEqual(short_label("크리넥스 3겹 데코&소프트 와이드 35mX24롤"), "휴지 24롤")
 
 
+
+class ClearanceNoticeTests(unittest.TestCase):
+    """12/3: stock a day or more on the shelf is listed in a clearance notice, oldest first."""
+    def test_clearance_lists_old_stock_oldest_first(self):
+        from shop.wholesale import notice_skus, NOTICE_MODES
+        now = 1_000_000
+        rows = [{"sku": "Gold", "cert": {"supplied_at": now - 200 * 3600}},
+                {"sku": "Gmid", "cert": {"supplied_at": now - 40 * 3600}},
+                {"sku": "Gnew", "cert": {"supplied_at": now - 2 * 3600}}]
+        self.assertEqual(notice_skus("clearance", rows, now), ["Gold", "Gmid"])
+        self.assertIn("clearance", NOTICE_MODES)
+
+
 if __name__ == "__main__":
     unittest.main()
 
@@ -150,5 +163,5 @@ class NoticeModeTests(unittest.TestCase):
         self.assertEqual(notice_skus("deal", rows, now), ["Gdue00001", "Gold00001"])
         with patch("shop.wholesale.live.own_sold", return_value={"Gold00001": 1, "Gnew00001": 4, "Gzzz": 9}):
             self.assertEqual(notice_skus("popular", rows, now), ["Gnew00001", "Gold00001"])
-        modes = {operator_text(slot, focus=("G1",)).split("mode=")[1].split("를")[0] for slot in range(4)}
+        modes = {operator_text(slot, focus=("G1",)).split("mode=")[1].split("를")[0] for slot in range(len(NOTICE_ROTATION))}
         self.assertEqual(modes, set(NOTICE_ROTATION))

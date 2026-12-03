@@ -62,7 +62,8 @@ def short_label(name):
     return f"{word} {size.group(1).replace(' ', '')}" if size else word
 
 
-NOTICE_MODES = {"stock": "지금 재고", "new": "새로 들어온 것", "deal": "기한 임박 특가", "popular": "요즘 잘 나가는 것"}
+NOTICE_MODES = {"stock": "지금 재고", "new": "새로 들어온 것", "deal": "기한 임박 특가", "popular": "요즘 잘 나가는 것",
+                "clearance": "처분 특가(원가 이하)"}
 
 
 def notice_skus(mode, rows, now):
@@ -77,6 +78,12 @@ def notice_skus(mode, rows, now):
                      if (type(row.get("expires_at")) in (int, float) and row["expires_at"] - now < 24 * 3600)
                      or unit_age(row, now) >= 24 * 3600)
         return list(dict.fromkeys(sku for _, sku in due))
+    if mode == "clearance":
+        # 12/3: ~140k of stock nobody asked for (sneakers 45 h, spaghetti 9 days, a bin set, a toothbrush holder) is
+        # priced at liquidation only when someone asks; this list puts those prices where households read
+        from .direct_checkout import STALE_AFTER
+        old = sorted(((-unit_age(row, now), row["sku"]) for row in rows if unit_age(row, now) >= STALE_AFTER))
+        return list(dict.fromkeys(sku for _, sku in old))
     if mode == "popular":
         sold = live.own_sold()
         held = {row["sku"] for row in rows}
