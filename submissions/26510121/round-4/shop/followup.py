@@ -160,7 +160,8 @@ def facts(item, asks, now, category=None):
                           else "상품명에 무가당 표기는 없습니다. ")
                          + "당류·영양 성분은 시장 상품 정보에 없어 정확한 수치는 확인해 드릴 수 없습니다.")
         elif ask == "origin":
-            origin = re.search(r"국산|국내산|[가-힣]{1,6}산(?![가-힣])", name or "")
+            # 12/4 06:01: "26년산 햅쌀" was answered "원산지는 '년산'": a harvest year is not a place
+            origin = re.search(r"국산|국내산|(?<![\d가-힣])(?!년산)[가-힣]{1,6}산(?![가-힣])", name or "")
             lines.append(f"원산지는 상품명 기준 '{origin.group(0)}'입니다." if origin
                          else "원산지 표시는 상품 정보에 없습니다.")
         elif ask == "price" and type(price) is int:

@@ -842,5 +842,32 @@ class April4FiveAmTests(unittest.TestCase):
             self.assertNotIn("2kg", out["reply"].split("credits입니다")[0])
 
 
+class April4SixAmTests(unittest.TestCase):
+    """12/4 06:01-06:18: "26년산" was given as the rice's origin ('년산'), "2,431원이라고 봤는데" was answered
+    "봤는데는 지금 없습니다"."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+    EXTRA = [("G08f8a8aa", "독도사랑 새청무 쌀 5kg / 26년산 햅쌀 / 상등급 단일품종", "C", 20900, 7000)]
+
+    def setUp(self):
+        with patch.object(replay, "SHELF", replay.SHELF + self.EXTRA):
+            replay.ReplayTests.setUp(self)
+
+    def test_a_harvest_year_is_not_an_origin(self):                    # 서선아 06:01
+        from shop import followup
+        item = {"name": "독도사랑 새청무 쌀 5kg / 26년산 햅쌀 / 상등급 단일품종", "grade": "C", "price": 9566}
+        self.assertNotIn("'년산'", followup.facts(item, ["origin"], replay.NOW))
+        self.assertIn("'국내산'", followup.facts({"name": "국내산 부추 1kg", "grade": "C", "price": 1}, ["origin"], replay.NOW))
+        self.assertIn("'노르웨이산'", followup.facts({"name": "Fresh 노르웨이산 자반고등어", "grade": "B", "price": 1},
+                                                    ["origin"], replay.NOW))
+
+    def test_saw_it_is_not_goods(self):                                 # 강원영 06:18
+        self.assertNotIn("봤는데", lexicon.asked_items("동서 둥굴레차 50T C등급 2,431원이라고 봤는데 지금 실제 재고가 있나요?"))
+        out, = self.talk("tea", "안녕하세요. 집에서 마실 둥굴레차가 떨어져 가서요. 동서 둥굴레차 50T C등급 2,431원이라고 봤는데 지금 "
+                                "실제 재고가 있나요? 소비기한과 결제서 가격도 확인 부탁합니다.")
+        self.assertNotIn("봤는데", out["reply"])
+        self.assertIn("G0746760c", out["reply"])
+
+
 if __name__ == "__main__":
     unittest.main()

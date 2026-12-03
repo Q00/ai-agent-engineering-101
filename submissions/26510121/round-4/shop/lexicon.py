@@ -80,7 +80,7 @@ def asked_items(text):
         word = re.sub(r"짜리$", "", word)                         # "정도짜리", "한 개짜리"
         if match.start(1) > 0 and text[match.start(1) - 1].isdigit():
             continue                                    # 12/3: "80g 16입만 찾고" answered as "입만은 없습니다"
-        if len(word) >= 3 and re.search(r"(?:서|고|며|니|라)$", word) and word not in TERMS:
+        if len(word) >= 3 and re.search(r"(?:서|고|며|니|라|는데)$", word) and word not in TERMS:   # 12/4 "봤는데"
             continue                                    # "차가 떨어져서 찾습니다": a verb, not a product
         if len(word) >= 3 and word.endswith("용") and word not in TERMS:
             continue                                    # "찌개용", "간식용": what it is for
