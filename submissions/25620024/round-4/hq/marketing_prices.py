@@ -604,7 +604,9 @@ def core_lines(items, kept, have, mins, room, line_max=2, blocked=None):
         if n <= 0:
             if blocked is not None and sku not in blocked: blocked.append(sku)   # 23:4x: stopped by the 30,000 in six hours
             continue
-        kept = [k for k in kept if k["sku"] != sku] + [dict(i, qty=n, want=n, caps={"A": cb, "B": cb}, max_unit_cost=cb, stockout_exception=True, rank=0.5)]
+        # 12-03 09:2x: the line kept only the B cap for both grades; an A egg at 7,388 (A break-even 7,810) was refused against 6,878
+        ca = max(cb, int((i.get("caps") or {}).get("A") or 0))
+        kept = [k for k in kept if k["sku"] != sku] + [dict(i, qty=n, want=n, caps={"A": ca, "B": cb}, max_unit_cost=ca, stockout_exception=True, rank=0.5)]
         room -= n * cb; planned += n * cb
     return kept, room, planned
 
@@ -618,6 +620,8 @@ _k, _r, _p = core_lines([core_line("tofu", "두부", 5200, {"B": {"cap": 2585}})
 assert [(k["sku"], k["qty"]) for k in _k] == [("tofu", 1)]                                      # tofu at 0, no judgment
 _k, _r, _p = core_lines(_it, [], {"egg": 0}, {"egg": 2}, 7000)
 assert [(k["sku"], k["qty"]) for k in _k] == [("egg", 1)] and _r == 1000                           # the 30,000 in six hours is the stop
+_k, _r, _p = core_lines([{"sku": "egg", "qty": 1, "caps": {"B": 6878, "A": 8028}}], [], {"egg": 0}, {"egg": 1}, 30000)
+assert _k[0]["caps"] == {"A": 8028, "B": 6878} and _r == 30000 - 6878                           # the A cap stays; the room is spent at the B cap
 _b = []
 assert core_lines(_it, [], {"egg": 0}, {"egg": 2}, 5000, blocked=_b)[0] == [] and _b == ["egg"]
 
