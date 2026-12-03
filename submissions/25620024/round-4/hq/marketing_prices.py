@@ -532,6 +532,41 @@ assert target_freeze(143000) and not target_freeze(139000) and target_cap(None, 
 # 5: money_stop sits above it and stops every line (its own assert, under money_stop)
 
 
+def item_targets(rates, core, price, slow=0.15, dear=22000, hours=3):
+    """12-03 (owner '추세 검사 해보고 안전 구간 확보 되, 재고 조금 더 적극적으로'): units to keep of each SKU = three hours of
+    its 24-hour sales speed, at least 1; the core six always; a slow (< 0.15 an hour) dear (list >= 22,000) non-core SKU 0
+    (씻어나온쌀 5kg 22,900 at 0.12 an hour held 68k). shortcut: the dear line is a price, not a margin; revisit if 된장 (21,500) moves.
+    rates: {sku: units an hour}; price: {sku: list}."""
+    out = {}
+    for k in set(rates) | set(core):
+        r = float(rates.get(k, 0))
+        if k not in core and r < slow and float(price.get(k) or 0) >= dear: continue
+        out[k] = max(1, -(-int(round(r * hours * 100)) // 100))
+    return out
+
+
+def target_lacks(targets, have):
+    """-> [(sku, lack, zero, ratio)] for every SKU under its target: none on the shelf first, then the biggest share missing."""
+    out = [(k, t - int(have.get(k, 0)), int(have.get(k, 0)) <= 0, (t - int(have.get(k, 0))) / t) for k, t in targets.items() if t > int(have.get(k, 0))]
+    return sorted(out, key=lambda x: (not x[2], -x[3], -targets[x[0]], x[0]))   # ties: the faster seller first
+
+
+def target_line(inv, was, cash_round, hi=180000, lo_gap=15000, safe=300000, base=140000):
+    """Freeze over 180,000 (released under 165,000); round cash under +300,000 puts the line back to 140,000. -> (freeze, line)"""
+    line = hi if cash_round >= safe else base
+    if inv is None: return was, line
+    return (inv > line) or (was and inv > line - lo_gap), line
+
+
+_tg = item_targets({"rice5": 1.58, "egg": 0.83, "rice2": 0.75, "chwi": 0.71, "yog": 0.38, "wash5": 0.12, "doen": 0.12}, {"rice5", "egg", "rice2", "chwi", "tofu"},
+                   {"wash5": 22900, "doen": 21500})
+assert _tg == {"rice5": 5, "egg": 3, "rice2": 3, "chwi": 3, "yog": 2, "doen": 1, "tofu": 1}            # 씻어나온쌀 0, 된장 1, 두부 (core) 1
+_lk = target_lacks(_tg, {"rice5": 4, "rice2": 2, "wash5": 4})
+assert [x[0] for x in _lk][:5] == ["chwi", "egg", "yog", "doen", "tofu"] and dict((x[0], x[1]) for x in _lk)["rice5"] == 1 and "wash5" not in dict((x[0], x[1]) for x in _lk)
+assert target_line(170000, False, 676000) == (False, 180000) and target_line(181000, False, 676000)[0] and target_line(170000, True, 676000)[0] \
+    and not target_line(160000, True, 676000)[0] and target_line(150000, False, 250000) == (True, 140000)
+
+
 def core_room(now, until=1796288400):
     """12-03 owner ('일시적으로만'): the stockout lines' six hours are 50,000 until 12-03 18:00 KST, then 30,000 again."""
     return 50000 if now < until else 30000
@@ -610,7 +645,8 @@ def quote_order(items, rows, have, now, core=None, gap=3600, lead=()):
     rate = {k: sum(x.get("status") == "bought" for x in v) / len(v) for k, v in by.items()}
     keep = [i for i in items if i["sku"] not in drop]
     # 12-03 (owner '시험 후 켜'): core at zero, then the leads, then the A tier, then the rest by fill rate
-    keep.sort(key=lambda i: (0 if i["sku"] in core and int(have.get(i["sku"], 0)) <= 0 else 1 if i["sku"] in lead else 2 if i.get("tier") == "A" else 3, -rate.get(i["sku"], 0.5)))
+    keep.sort(key=lambda i: (0 if (i["sku"] in core or i.get("zero")) and int(have.get(i["sku"], 0)) <= 0 else 1 if i["sku"] in lead else 2,
+                             -float(i.get("lack_ratio") or 0), 0 if i.get("tier") == "A" else 1, -rate.get(i["sku"], 0.5)))
     return keep, sorted(drop)
 
 
@@ -961,8 +997,8 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         inv_rc = (json.loads((root / "hq" / "metrics.jsonl").read_text(encoding="utf-8").splitlines()[-1]).get("h6") or {}).get("inv_cost")
         sold3h = [x for x in json.loads((root / "hq" / "cash_state.json").read_text(encoding="utf-8")).get("sold", []) if x[0] > now - 3 * 3600]
         sold_cost = sum(exp_cost(x[1], ((catalog or {}).get(x[1]) or {}).get("list_price") or 0) for x in sold3h) / 3   # an hour, over three
-        cap_window = (target_cap(inv_rc, sold_cost, top=cap_window) if load_flags(root / "hq" / "flags.json")["inventory_target"]
-                      else replenish_cap(inv_rc, sold_cost, base=cap_window))
+        # 12-03 (owner '재고 조금 더 적극적으로'): with per-item targets the stock line (180k) governs and a window may spend its 75,000
+        cap_window = (cap_window if load_flags(root / "hq" / "flags.json")["inventory_target"] else replenish_cap(inv_rc, sold_cost, base=cap_window))
         replenish = {"inv": inv_rc, "sold_3h": len(sold3h), "sold_cost_hour_3h": int(sold_cost), "cap": cap_window}
     except (OSError, ValueError, IndexError, KeyError):
         replenish = None
@@ -1274,7 +1310,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     kept = cash_cut(items, ratio6, tiers)
     cash_why = boost_off(root, {"stop_spend_ratio": 1e9, "revert_cash": float(tiers.get("stop_cash", -50000))}, now) if tiers else ""
     kept = money_stop(kept, cash_why)
-    exc_planned, leads_now = 0, {}
+    exc_planned, leads_now, tgt_on, tgt_hi = 0, {}, False, 140000
     try:                                                  # 15:5x: stock over 140,000 -> the A floor only (back under 130,000)
         fz_p = root / "hq" / "freeze_state.json"
         fzs = json.loads(fz_p.read_text(encoding="utf-8")) if fz_p.exists() else {}
@@ -1282,7 +1318,8 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         inv_fz = (json.loads((root / "hq" / "metrics.jsonl").read_text(encoding="utf-8").splitlines()[-1]).get("h6") or {}).get("inv_cost")
         # diagnosis 16:1x: more than 2 flips in 3 hours -> release only under 120,000
         fz = stock_freeze(inv_fz, was_fz, lo=120000 if len(flips) > 2 else 130000)
-        if load_flags(root / "hq" / "flags.json")["inventory_target"]: fz = target_freeze(inv_fz)   # one target: 140k, no 130k/120k release
+        tgt_on = load_flags(root / "hq" / "flags.json")["inventory_target"]
+        if tgt_on: fz, tgt_hi = target_line(inv_fz, was_fz, cash_round)   # per-item targets: 180k (140k under +300k cash), release 165k
         if fz != was_fz: flips.append(int(now))
         exc_since = fzs.get("exc_since") or int(now)
         st_fz = {"on": fz, "inv": inv_fz, "ts": int(now), "flips": flips, "lo": 120000 if len(flips) > 2 else 130000, "exc_since": exc_since}
@@ -1292,12 +1329,29 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
             floors = {k: int((a_t.get("floor_low") or {}).get(k, tier_floor(tiers, k))) for k in a_t.get("skus", [])}
             have_ab = {k: int((judgment.get(k) or {}).get("ab_on_shelf") or 0) for k in floors}
             kept = freeze_lines(kept, have_ab, floors)
-            cash_why = cash_why or f"재고 원가 {inv_fz} > 140,000: A단 바닥만"
+            cash_why = cash_why or f"재고 원가 {inv_fz} > {tgt_hi if tgt_on else 140000:,}: A단 바닥만"
         # 19:5x (diagnosis) and 20:0x (owner '네, 지시해'): the official rank fell 2 -> 5 with cash at its best while eggs, 취나물 and
         # kimchi stood empty, cut by the freeze or by the ratio guard. Those three get one unit each, only at no A/B on the shelf,
         # at the B cap, at most 30,000 in six hours; money_stop still stops everything, supply still holds the window's 75,000.
         # 13주차 1): the exception is now the stockout rule over the six core SKUs (core_lines); the flag still switches it
-        exc = CORE6 if flags["stockout_exception"] else ()
+        exc = CORE6 if flags["stockout_exception"] and not tgt_on else ()   # per-item targets take the core six to target, no room
+        if tgt_on and not fz and not str(cash_why).startswith("cash_round"):
+            sold_rows = json.loads((root / "hq" / "cash_state.json").read_text(encoding="utf-8")).get("sold", [])
+            rates = {}
+            for x in sold_rows:
+                if x[0] > now - 86400: rates[x[1]] = rates.get(x[1], 0) + 1 / 24
+            pmap = {k: (v or {}).get("list_price") for k, v in (catalog or {}).items()}
+            nm = {k: (v or {}).get("name") for k, v in (catalog or {}).items()}
+            tg = item_targets(rates, set(CORE6), pmap)
+            new = []
+            for k, lack, zero, ratio in target_lacks(tg, have):
+                o = ours.get(k) or {}
+                paid = {"B": {"cap": int(o["cost_sum"] / o["cost_qty"])}} if int(o.get("cost_qty") or 0) >= 3 else None
+                ln = next((i for i in items if i["sku"] == k), None) or core_line(k, nm.get(k), pmap.get(k), cstate.get(k) or paid)
+                if ln: new.append(dict(ln, qty=min(2, lack), want=lack, tier=tier_of(tiers, k, expired6), zero=zero, lack_ratio=round(ratio, 2), rank=0 if zero and k in CORE6 else 0.4 if zero else 1, no_hold=zero))
+            # rank 0: a core SKU at zero passes the ratio guard, as the stockout exception did (owner 12-02 20:0x '네, 지시해')
+            kept = cash_cut(new, ratio6, tiers)             # the ratio guard stays above the targets
+            st_fz.update(targets=tg, target_line=tgt_hi)
         # 21:5x (diagnosis): only what exception lines bought counts (supply logs exc on them), not every buy of the three SKUs
         try: room = core_room(now) - sum(float(r.get("credits") or 0) for r in map(json.loads, (root / "data" / "book.jsonl").read_text(encoding="utf-8").splitlines()[-4000:])
                                 if r.get("type") == "supply" and r.get("status") == "bought" and r.get("exc") and r.get("ts", 0) > now - 6 * 3600)

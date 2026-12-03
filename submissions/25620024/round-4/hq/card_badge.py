@@ -64,7 +64,7 @@ def compute(root, market="https://market.ourolabs.ai", now=None):
     except (OSError, ValueError, KeyError): pd = {}
     label = lambda k: ((pd.get(k) or {}).get("family") or "") + ((" " + pd[k]["spec"]) if (pd.get(k) or {}).get("spec") and (pd.get(k) or {}).get("family") else "")
     top = [k for k, _ in sorted(mine.items(), key=lambda kv: -kv[1]) if label(k).strip()][:3]
-    top_line = ("이번 주 많이 팔린 것: " + " · ".join(label(k) for k in top) + ".") if top else ""
+    top_line = ("이번 주 히트상품: " + " · ".join(label(k) for k in top) + ".") if top else ""
     price_bits = []
     try:                                                  # ours on the shelf now against the market's median, same product and grade
         shelf = json.loads((root / "app" / "live.json").read_text(encoding="utf-8")).get("stock", [])
