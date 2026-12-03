@@ -96,7 +96,7 @@ def empty_share(c, now, hours=24):
     return out
 
 
-def window_fit(c, cfg, params, now=None):
+def window_fit(c, cfg, params, now=None, commit=False):
     """Owner 12-03 17:55: "버티면 안돼. 아주 조금 부족해야해" - the fresh (A/B) units a best seller holds at a window's open
     are sized so the shelf runs out a little before the next window, never so it lasts.
 
@@ -136,12 +136,21 @@ def window_fit(c, cfg, params, now=None):
             out -= cdf / lam
         return max(0.0, out)
 
-    # 12-03 18:35 owner "족족 팔리는거면 더 사": a line whose shelf was still empty a lot in the last bump.hours (it sells as
-    # fast as it arrives) holds +1 (empty >= at) or +2 (>= at2), up to bump.max; the Poisson level alone stays "slightly short"
-    bp = cfgw.get("bump") or {}
-    emp_r = empty_share(c, now, hours=float(bp.get("hours", 3))) if bp.get("on") else {}
-    ours_r = Counter(c.sku(d) for ts, w, d in c.settles if w == c.me and ts >= now - float(bp.get("hours", 3)) * 3600
+    # 12-03 18:50 owner "빈시간이 5%가 되도록 매입 수를 계속 조절해줘. 남으면 조금 적게 매입하고, 부족하면 조금 더 매입하고":
+    # a feedback offset per SKU on top of the Poisson level (state/window_fit_ctl.json). Every ctl.every_min, from the last
+    # ctl.hours: shelf empty more than band_hi of the time and it sold -> +step; empty under band_lo while A/B units are
+    # still held at that level (left over) -> -step. The level is fractional (base + offset); the window number alternates
+    # floor/ceil so the average matches. (Replaces the 18:35 bump.)
+    ct = cfgw.get("ctl") or {}
+    H_ = float(ct.get("hours", 3))
+    emp_r = empty_share(c, now, hours=H_) if ct.get("on") else {}
+    ours_r = Counter(c.sku(d) for ts, w, d in c.settles if w == c.me and ts >= now - H_ * 3600
                      and c.sku(d) and str(d.get("grade") or "")[:1] in ("A", "B"))
+    inv = ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
+    fresh = Counter(u.get("sku") for u in inv if str(u.get("grade") or "")[:1] in ("A", "B"))
+    cpath = cfg["dir"] / "state" / "window_fit_ctl.json"
+    ctl = S.read_json(cpath, {}) or {}
+    changed = False
     rows = {}
     for s, m in mk.items():
         if not food(s) or m < int(cfgw.get("min_mkt24", 20)):
@@ -153,17 +162,34 @@ def window_fit(c, cfg, params, now=None):
         while f(lo + 1, lam) > target and lo < 8:
             lo += 1                                  # f(lo) > target >= f(lo + 1)
         p = (f(lo, lam) - target) / max(1e-9, f(lo, lam) - f(lo + 1, lam))
-        n = lo + (1 if (k * 0.6180339887) % 1 < p else 0)
+        base = lo + min(1.0, max(0.0, p))
+        st_ = ctl.get(s) or {"off": 0.0, "t": 0}
+        off = float(st_.get("off") or 0)
+        er = emp_r.get(s)
+        why = None
+        if ct.get("on") and commit and now - float(st_.get("t") or 0) >= float(ct.get("every_min", 60)) * 60 and er is not None:
+            lvl = max(0.0, base + off)
+            if er > float(ct.get("band_hi", 0.10)) and ours_r[s] >= 1:
+                off, why = off + float(ct.get("step", 0.5)), f"short: empty {er:.0%} of {H_:g} h, sold {ours_r[s]}"
+            elif er < float(ct.get("band_lo", 0.02)) and fresh[s] >= max(1, round(lvl)):
+                off, why = off - float(ct.get("step", 0.5)), f"left: empty {er:.0%}, {fresh[s]} A/B still held"
+            off = min(float(ct.get("max_off", 4)), max(float(ct.get("min_off", -2)), off))
+            ctl[s] = {"off": off, "t": int(now), "why": why or f"hold: empty {er:.0%}", "name": str(c.name(s))[:20]}
+            changed = True
+        x = min(float(ct.get("max_n", 6)), max(0.0, base + off))
+        n = int(x) + (1 if (k * 0.6180339887) % 1 < x - int(x) else 0)
         if s in prom:
             n = max(n, 1)
-        er = emp_r.get(s)
-        bump = 0
-        if er is not None and n > 0 and ours_r[s] >= int(bp.get("min_sold", 3)):   # empty because it SOLD, not because
-                                                                                     # nothing was bought (fish 94% empty, 0-1 sold)
-            bump = 2 if er >= float(bp.get("at2", 0.6)) else 1 if er >= float(bp.get("at", 0.35)) else 0
-            n = min(n + bump, max(n, int(bp.get("max", 4))))
-        rows[s] = {"n": n, "bump": bump, "empty_recent": er, "lam": round(lam, 3), "lo": lo, "p": round(p, 2), "empty_lo": round(f(lo, lam), 2),
-                   "empty_hi": round(f(lo + 1, lam), 2), "name": str(c.name(s))[:20]}
+        rows[s] = {"n": n, "x": round(x, 2), "base": round(base, 2), "off": off, "empty_recent": er, "sold_recent": ours_r[s],
+                   "lam": round(lam, 3), "lo": lo, "p": round(p, 2), "name": str(c.name(s))[:20]}
+    if changed:
+        S.write_json_atomic(cpath, ctl)
+        try:
+            with open(cfg["dir"] / "logs" / "window_fit.jsonl", "a", encoding="utf-8") as f_:
+                f_.write(json.dumps({"t": int(now), "rows": {s_: [r_["x"], r_["off"], r_["empty_recent"], r_["sold_recent"]]
+                                                               for s_, r_ in rows.items()}}, ensure_ascii=False) + "\n")
+        except Exception:  # noqa: BLE001
+            pass
     return rows
 
 
@@ -757,7 +783,7 @@ def update(cfg, ctx=None, dry=False):
         except Exception as e:  # noqa: BLE001
             print("depth extra", e)
         try:                                                         # 12-03 18:00 owner: "버티면 안돼. 아주 조금 부족해야해"
-            wf = window_fit(c, cfg, params)
+            wf = window_fit(c, cfg, params, commit=not dry)
             if wf:
                 inv_ = ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
                 h_, f_ = Counter(u.get("sku") for u in inv_), Counter(u.get("sku") for u in inv_ if str(u.get("grade") or "")[:1] in ("A", "B"))
