@@ -515,6 +515,23 @@ assert replenish_cap(120000, 30000) == 40000 and replenish_cap(90000, 30000) == 
 assert replenish_cap(110000, 20000) == 30000
 
 
+def target_cap(inv, sold_cost_hour, target=115000, top=75000):
+    """12-03 (owner '시험 후 켜', via diagnosis): one stock target instead of freeze + replenish cap. A window may spend what
+    brings stock at cost back to 115,000 after the next hour's expected sales (the three-hour hourly average), 0 to 75,000;
+    over 140,000 only the A floor, the stockout lines and the leads (target_freeze). Behind flags inventory_target."""
+    if inv is None: return top
+    return int(max(0, min(top, target - inv + sold_cost_hour)))
+
+
+def target_freeze(inv, line=140000):
+    return inv is not None and inv > line
+
+
+assert target_cap(63000, 40000) == 75000 and target_cap(105000, 40000) == 50000 and target_cap(115000, 0) == 0   # 1, 2, 4
+assert target_freeze(143000) and not target_freeze(139000) and target_cap(None, 0) == 75000                       # 3
+# 5: money_stop sits above it and stops every line (its own assert, under money_stop)
+
+
 def core_room(now, until=1796288400):
     """12-03 owner ('일시적으로만'): the stockout lines' six hours are 50,000 until 12-03 18:00 KST, then 30,000 again."""
     return 50000 if now < until else 30000
@@ -592,7 +609,8 @@ def quote_order(items, rows, have, now, core=None, gap=3600, lead=()):
     drop = {k for k, v in by.items() if k not in core and len(v) >= 3 and all(x.get("skipped") == "단가 상한 초과" for x in v[-3:]) and now - float(v[-1].get("ts") or 0) < gap}
     rate = {k: sum(x.get("status") == "bought" for x in v) / len(v) for k, v in by.items()}
     keep = [i for i in items if i["sku"] not in drop]
-    keep.sort(key=lambda i: (0 if i["sku"] in core and int(have.get(i["sku"], 0)) <= 0 else 1 if i["sku"] in lead else 2, -rate.get(i["sku"], 0.5)))
+    # 12-03 (owner '시험 후 켜'): core at zero, then the leads, then the A tier, then the rest by fill rate
+    keep.sort(key=lambda i: (0 if i["sku"] in core and int(have.get(i["sku"], 0)) <= 0 else 1 if i["sku"] in lead else 2 if i.get("tier") == "A" else 3, -rate.get(i["sku"], 0.5)))
     return keep, sorted(drop)
 
 
@@ -679,7 +697,7 @@ _b = []
 assert core_lines(_it, [], {"egg": 0}, {"egg": 2}, 5000, blocked=_b)[0] == [] and _b == ["egg"]
 
 
-FLAG_SAFE = {"mixed_quote_sum": False, "freeze": True, "stockout_exception": False, "bulk_confirm_first": True}
+FLAG_SAFE = {"mixed_quote_sum": False, "freeze": True, "stockout_exception": False, "bulk_confirm_first": True, "inventory_target": False}
 
 
 def load_flags(path):
@@ -943,7 +961,8 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         inv_rc = (json.loads((root / "hq" / "metrics.jsonl").read_text(encoding="utf-8").splitlines()[-1]).get("h6") or {}).get("inv_cost")
         sold3h = [x for x in json.loads((root / "hq" / "cash_state.json").read_text(encoding="utf-8")).get("sold", []) if x[0] > now - 3 * 3600]
         sold_cost = sum(exp_cost(x[1], ((catalog or {}).get(x[1]) or {}).get("list_price") or 0) for x in sold3h) / 3   # an hour, over three
-        cap_window = replenish_cap(inv_rc, sold_cost, base=cap_window)
+        cap_window = (target_cap(inv_rc, sold_cost, top=cap_window) if load_flags(root / "hq" / "flags.json")["inventory_target"]
+                      else replenish_cap(inv_rc, sold_cost, base=cap_window))
         replenish = {"inv": inv_rc, "sold_3h": len(sold3h), "sold_cost_hour_3h": int(sold_cost), "cap": cap_window}
     except (OSError, ValueError, IndexError, KeyError):
         replenish = None
@@ -1263,6 +1282,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         inv_fz = (json.loads((root / "hq" / "metrics.jsonl").read_text(encoding="utf-8").splitlines()[-1]).get("h6") or {}).get("inv_cost")
         # diagnosis 16:1x: more than 2 flips in 3 hours -> release only under 120,000
         fz = stock_freeze(inv_fz, was_fz, lo=120000 if len(flips) > 2 else 130000)
+        if load_flags(root / "hq" / "flags.json")["inventory_target"]: fz = target_freeze(inv_fz)   # one target: 140k, no 130k/120k release
         if fz != was_fz: flips.append(int(now))
         exc_since = fzs.get("exc_since") or int(now)
         st_fz = {"on": fz, "inv": inv_fz, "ts": int(now), "flips": flips, "lo": 120000 if len(flips) > 2 else 130000, "exc_since": exc_since}
