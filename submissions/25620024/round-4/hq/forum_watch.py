@@ -43,6 +43,23 @@ assert missing_only("봉지라면은 재고가 없다 해서 못 샀는데, 없�
 assert not missing_only("계란은 재고가 없다 해서 못 샀어요", _OW) and not missing_only("결제 오류로 못 샀어요", _OW)
 
 
+POS = re.compile(r"괜찮|잘\s*샀|좋았|좋네|만족|같아서|맞았")
+WEAK = re.compile(r"(?:살짝|약간|조금|좀)\s*\S{0,3}\s*(?:찜찜|불편|아쉽)")
+
+
+def mixed_only(said):
+    """12-04 03:3x (diagnosis): '샀고 … 결제서가 같아서 괜찮았다 … 기한이 55시간이라 살짝 찜찜' was counted as a complaint. A post
+    that says the buy went fine and only a weak 'a little uneasy' is mixed, not a complaint."""
+    bad = {m.group(0) for m in BAD.finditer(said)}
+    if not bad or not POS.search(said): return False
+    weak = {w for m in WEAK.finditer(said) for w in bad if w in m.group(0)}
+    return bad <= weak
+
+
+assert mixed_only("요거트 2개 샀는데 결제서가 같아서 괜찮았어요. 기한이 55시간이라 살짝 찜찜하네요.")
+assert not mixed_only("기한이 너무 짧아 찜찜하고 실망입니다") and not mixed_only("괜찮았는데 결제 오류가 났어요")
+
+
 def our_words(root):
     """Words of the names of everything we have sold or bought (market_state ours x product_dict)."""
     try:
@@ -116,7 +133,9 @@ def run(root, market="https://market.ourolabs.ai", now=None):
                         have.add((p["id"], fam)); new_leads += 1
                 if NAME in text:                                        # 2. about us, and unhappy
                     said = review_team.about_us(text, NAME, others)
-                    if BAD.search(said) and missing_only(said, ow):
+                    if BAD.search(said) and mixed_only(said):
+                        rows_out.append({"ts": int(now), "kind": "mixed", "post": p["id"], "who": who, "said": said[:300]})
+                    elif BAD.search(said) and missing_only(said, ow):
                         rows_out.append({"ts": int(now), "kind": "missing_item", "post": p["id"], "who": who, "said": said[:300]})
                     elif BAD.search(said):
                         line = f'[게시판 불만] {str(who).split("-")[0]}님 #{p["id"]}: "{said[:110]}"'
