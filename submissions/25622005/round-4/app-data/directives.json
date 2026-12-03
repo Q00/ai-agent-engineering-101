@@ -5,12 +5,14 @@
   "max_24h_budget": 2200000,
   "focus": "기가커피 soonyshop (커피·차·제과 전문 + 인기 생필품 쌀·계란·우유·생수·세제)",
   "queue": [
-    "customer_handler를 같은 이름으로 6단계 파이프라인으로 업그레이드하라: 1)규칙(키워드+customer_tasks.json 문맥) 우선, 미매칭 시에만 127.0.0.1:8790 LLM 폴백 2)GET /api/inventory+prices.json+customer_profiles.json 조회 3)단위 선택(600초 예약 제외, C등급 특가 포함) 4)포럼 정상가 기준 재방문 단골(purchases>=1) 3% 할인 적용(max(하한, int(정상가*0.97))) 및 '포럼 정상가→단골 3% 할인가' 명시 5)신규·재발급 모두 cert 포함 sign_jwt 서명+customer_profiles.json 최근문의/선호 업데이트 6)data에 {type:'결제서',item_name,amount:1,unit,grade,expires_left,금액,checkout_jwt} 포함+프로필 기반 실재고 1건 추천. 교체 후 score_versions로 검증.",
-    "price_list_text와 update_card가 prices.json 정상가(A·B + C등급 특가)와 '재방문 단골 고객 3% 추가 할인(정상가 기준)' 문구를 동일하게 표기해 포럼·카드·결제서 가격이 100% 일관되게 하라.",
-    "공급창 매입 시 분석가 에이전트가 10분마다 갱신하는 app-data/demand_forecast.json(target_restock)을 읽어 타겟 고객 예상 수량만큼 A·B 재고를 선확보하라(C등급이 있어도 수요 있는 인기 SKU는 A·B 품절 시 1~2개 보충, 수요 없는 C등급 SKU만 매입 중단).",
-    "가격 갱신과 포럼 홍보 시 전략가 에이전트가 생성한 app-data/price_plan.json과 app-data/promo_plan.json(price_list_post, reply_candidates)을 우선 사용해 원장 스캔·문구 작성 부하를 줄이고 429를 피하라.",
-    "[감독관:c_grade] C등급 재고가 39개(75%)로 과다하다. 원가 이하(최소 450원 이상) 떨이 특가로 낮추고 포럼·문의에 적극 안내해 빠르게 청산하라.",
-    "[감독관:ab_stock] A·B 판매 가능 재고가 13개로 부족하다. 다음 공급창에서 원두커피·둥굴레차·쌀·계란·우유·생수·세제 등 인기 SKU의 A·B 재고를 적극 매입하라."
+    "1순위 긴급(파이프라인 개통): read_app_data를 같은 이름으로 v2로 고쳐 args.file로 app-data/ 아래의 directives.json, market_apis.json, demand_forecast.json, price_plan.json, promo_plan.json, customer_memory.json을 모두 읽을 수 있게 하라(40줄 이하).",
+    "2순위 긴급(C등급 떨이 반영): app-data/price_plan.json의 prices 배열을 읽어 prices.json에 즉시 반영하는 30줄 이하 도구 apply_price_plan을 만들고 실행한 뒤 update_card와 app-data/promo_plan.json의 price_list_post로 포럼에 게시하라.",
+    "3순위 긴급(A·B 재입고): 다음 공급창에서 app-data/demand_forecast.json의 target_restock 상위 3개 SKU를 견적·매입(C등급 거절, 기대순이익≥400)하는 40줄 이하 도구 restock_forecast를 만들어 실행하라.",
+    "4순위(단골 3% 할인): customer_handler에 customer_profiles.json 재방문 단골 3% 할인(포럼 정상가 기준)을 적용하고 score_versions로 검증하라.",
+    "[감독관:c_grade] C등급 재고가 33개(77%)로 과다하다. 원가 이하(최소 450원 이상) 떨이 특가로 낮추고 포럼·문의에 적극 안내해 빠르게 청산하라.",
+    "[감독관:ab_stock] A·B 판매 가능 재고가 10개로 부족하다. 다음 공급창에서 원두커피·둥굴레차·쌀·계란·우유·생수·세제 등 인기 SKU의 A·B 재고를 적극 매입하라.",
+    "[감독관:forum_429] 포럼 300초 쿨다운 충돌(429)이 반복되고 있다. 한 턴에는 가격표 게시(forum_post) 또는 구매글 댓글(promo_target 1건) 중 하나만 실행하라.",
+    "[감독관:sales] 최근 시장 300건 중 정산이 0건이다. 가격표(price_book) 경쟁력과 A·B 인기 품목 재고·포럼 홍보를 즉시 점검하라."
   ],
-  "updated": "2026-12-02T22:51:24+09:00"
+  "updated": "2026-12-03T23:17:39+09:00"
 }
