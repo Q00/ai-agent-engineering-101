@@ -96,7 +96,7 @@ def empty_share(c, now, hours=24):
     return out
 
 
-def window_fit(c, cfg, params, now=None, commit=False):
+def window_fit(c, cfg, params, now=None, commit=False, lines=None):
     """Owner 12-03 17:55: "버티면 안돼. 아주 조금 부족해야해" - the fresh (A/B) units a best seller holds at a window's open
     are sized so the shelf runs out a little before the next window, never so it lasts.
 
@@ -106,7 +106,8 @@ def window_fit(c, cfg, params, now=None, commit=False):
     eggs / chwinamul / tea, 0.15-0.33 the rest - so 1 unit leaves rice empty 34% of a window and 2 units 9% (it lasts).
     params depth.window_fit.empty: the target empty share (0.15); the level alternates between the two n around it by the
     window number (golden-ratio sequence) so the average empty share is the target. Promised SKUs keep >= 1.
-    Food with market 24 h sales >= min_mkt24 only. Returns {sku: {"n", "lam", "lo", "p"}}."""
+    Food with market 24 h sales >= min_mkt24, and (12-04 owner "모든 품목에 대해서", params window_fit.all_lines) every food
+    line we stock (lines: the targets before this step, minus the owner's no_buy). Returns {sku: {"n", "lam", "lo", "p"}}."""
     cfgw = ((params.get("depth") or {}).get("window_fit") or {})
     if not cfgw.get("on"):
         return {}
@@ -152,8 +153,10 @@ def window_fit(c, cfg, params, now=None, commit=False):
     ctl = S.read_json(cpath, {}) or {}
     changed = False
     rows = {}
-    for s, m in mk.items():
-        if not food(s) or m < int(cfgw.get("min_mkt24", 20)):
+    lines = set(lines or ()) if cfgw.get("all_lines") else set()
+    for s in sorted(set(mk) | lines):
+        m = mk.get(s, 0)
+        if not food(s) or (m < int(cfgw.get("min_mkt24", 20)) and s not in lines):
             continue
         inst = (1 - emp.get(s, 1.0)) * 86400
         rate = ours[s] / inst if inst > 3600 and ours[s] >= 5 else m * share / 86400
@@ -783,7 +786,7 @@ def update(cfg, ctx=None, dry=False):
         except Exception as e:  # noqa: BLE001
             print("depth extra", e)
         try:                                                         # 12-03 18:00 owner: "버티면 안돼. 아주 조금 부족해야해"
-            wf = window_fit(c, cfg, params, commit=not dry)
+            wf = window_fit(c, cfg, params, commit=not dry, lines=set(new) - set(owner_nb) - set(nb_new))
             if wf:
                 inv_ = ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
                 h_, f_ = Counter(u.get("sku") for u in inv_), Counter(u.get("sku") for u in inv_ if str(u.get("grade") or "")[:1] in ("A", "B"))

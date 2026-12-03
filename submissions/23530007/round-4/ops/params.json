@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 2722,
+  "version": 2724,
   "price": {
     "long_life": {
       "d14": 0.931,
@@ -2742,10 +2742,10 @@
       "expand_why": "user 11-27: category leaders that keep 30 days (sweet-potato sticks, spaghetti, pork belly) always held, sized by sales",
       "ramp": {
         "on": true,
-        "at": 1796316418,
-        "near_c": 0.24,
-        "conv": 0.29,
-        "fresh_ab": 38,
+        "at": 1796320175,
+        "near_c": 0.26,
+        "conv": 0.27,
+        "fresh_ab": 39,
         "short_asks": 0
       },
       "scale": 1.6,
@@ -2979,7 +2979,9 @@
         "why": "owner 12-03 18:50 '빈시간이 5%가 되도록 매입 수를 계속 조절해줘. 남으면 조금 적게, 부족하면 조금 더': Poisson base level for 5% empty, then every hour per SKU: empty > 10% of the last 3 h and it sold -> +0.5 unit; empty < 2% with A/B still held at the level -> -0.5; offset -2..+4, level <= 6 (state/window_fit_ctl.json, logs/window_fit.jsonl)"
       },
       "why_1203b": "owner 12-03 18:50: target empty 0.15 -> 0.05 with an hourly feedback offset (replaces the 18:35 bump)",
-      "why_1203c": "owner 12-03 19:00 '5% 하지말고 딱 떨어지게 해봐 1%로': target empty 0.05 -> 0.01; feedback +0.5 when empty > 3% of 3 h (and sold), -0.5 when ~0 empty (<0.5%) with the full level still on the shelf"
+      "why_1203c": "owner 12-03 19:00 '5% 하지말고 딱 떨어지게 해봐 1%로': target empty 0.05 -> 0.01; feedback +0.5 when empty > 3% of 3 h (and sold), -0.5 when ~0 empty (<0.5%) with the full level still on the shelf",
+      "all_lines": true,
+      "_all_lines_why": "owner 12-04 '다음 매입까지 걸리는 시간의 5%만 품절이 되도록 매입 수를 조절하라니까 모든 품목에 대해서': every food line we stock (targets minus owner no_buy and slow/perishable holds) gets a window level, not only market 24 h sales >= min_mkt24"
     },
     "extra_why_1203": "owner 12-03 21:30 '김도 하나 들어가봐': 광천김 재래김 10봉 (G09a52e88, list 13,700, keeps 720 h) held 1 fresh; 5 of the 93 customers whose last feeling about us is bad asked for 김/해조류; the market sold 1 seaweed line in 72 h (nobody stocks it). Alias words in ops/aliases.py OWNER.",
     "targets": {
@@ -2988,14 +2990,13 @@
       "Gab7c8b3d": 3,
       "G0746760c": 37,
       "Ge7c7a1f6": 2,
-      "G3c4127d8": 5,
       "G02f9f99c": 3,
-      "G1f5bc355": 1,
+      "G3c4127d8": 5,
+      "G1f5bc355": 0,
       "G5e1cf31d": 2,
       "G36ca7485": 2,
       "G78043c87": 1,
       "G09a52e88": 1,
-      "G42d033fd": 2,
       "G62e663e3": 1,
       "G31fa8ab6": 1,
       "Gc89e0a89": 1,
@@ -3019,7 +3020,7 @@
       "G045659e8": 2,
       "G00b8acf0": 12,
       "G00c60e91": 3,
-      "G0467ce40": 5,
+      "G0467ce40": 4,
       "Gfb75cab6": 1,
       "Gdd48d3dc": 2,
       "G2b27288a": 1,
@@ -3038,11 +3039,12 @@
       "G82f7c287": 0,
       "G7f82f04e": 0,
       "Gdd41552f": 2,
-      "G35745411": 3,
+      "G35745411": 2,
       "G0667d440": 1,
       "Ga1c3b24e": 0,
       "G4426cc8a": 0,
       "G5c96ee78": 3,
+      "G42d033fd": 1,
       "Ge0830546": 5,
       "G0011e806": 2,
       "G7debc60c": 1,
@@ -4653,7 +4655,7 @@
       "G0ea39f51": "none sold 48h, held 1, asked 0/24h",
       "G068eeff2": "none sold 48h, held 1, asked 0/24h"
     },
-    "at": 1796319755,
+    "at": 1796320175,
     "_doc": "ops/depth.py: hold more of the best sellers than any rival; extra = the owner's fixed small holdings; no_buy = slow lines held back (slow) + the owner's (no_buy_owner); other keys (e.g. extra_paused) are kept"
   },
   "experiments": {},
