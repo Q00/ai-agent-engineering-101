@@ -67,6 +67,11 @@ A2A_WAIT = 80                      # seconds a buyer's message waits for the age
 TOOL_TIMEOUT = 30                  # default seconds a tool may run; permission.timeout raises it up to 180
 OBS_LIMIT = 6000
 CONTEXT_CHARS = 90_000             # a run's messages beyond this drop their oldest steps
+# 26512070 change: two-tier memory and an agent-owned schedule.
+# memory.md (written by the agent's own tools) is shown whole each run, up to MEMORY_CHARS, beside the notes tail.
+# schedule.json (written by the agent's own tools) lists its forged tools the kit runs on an interval without the mind.
+MEMORY_CHARS = 4000
+SCHEDULE_MAX, SCHEDULE_MIN_EVERY, SCHEDULE_MAX_EVERY = 6, 60, 3600
 DEFAULT_PAY_LIMIT = 200_000        # credits one tool call may send, unless permission.pay_limit says otherwise
 FIXED = ("forge_tool", "read_tool", "reply", "write_note", "sleep")
 
@@ -388,11 +393,12 @@ class Toolbox:
 
     def call(self, name, args):
         out = self.run(name, "call", args)
-        s = self.stats.setdefault(name, {"uses": 0, "fails": 0})
-        s["uses"] += 1
-        s["fails"] += 0 if out.get("ok") else 1
-        s["last"] = int(time.time())
-        mk.write_json(self.dir / "index.json", self.stats)
+        with self.lock:                                 # 26512070 change: the scheduler thread also calls tools
+            s = self.stats.setdefault(name, {"uses": 0, "fails": 0})
+            s["uses"] += 1
+            s["fails"] += 0 if out.get("ok") else 1
+            s["last"] = int(time.time())
+            mk.write_json(self.dir / "index.json", self.stats)
         return out
 
     def handler(self, kind):
@@ -446,6 +452,15 @@ class Mind:
         self.inbox, self.pending = queue.Queue(), {}
         self.wake_at, self.directory = 0.0, None
         self.app_tools = {}                             # name -> (description, fn(args)): tools the mini app gives
+        self.scheduler = None                           # 26512070 change: set when the kit starts the Scheduler
+
+    def memory(self):
+        """26512070 change: the agent's long-term memory, memory.md, shown whole (up to MEMORY_CHARS) every run."""
+        try:
+            text = (self.root / "memory.md").read_text(encoding="utf-8")
+        except OSError:
+            return None
+        return text if len(text) <= MEMORY_CHARS else text[:MEMORY_CHARS] + "\n(memory.md is cut here: keep it shorter)"
 
     def deliver(self, ev):
         self.pending[ev.id] = ev
@@ -489,7 +504,13 @@ class Mind:
         if self.app_tools:
             parts.append("Tools your app gives you (they run in the app; you cannot change them):\n"
                          + "\n".join(f"- {n}: {d}" for n, (d, _) in self.app_tools.items()))
-        parts.append("Your notes:\n" + self.notes())
+        # 26512070 change: long-term memory and the schedule come before the notes tail
+        mem = self.memory()
+        parts.append("Your memory (memory.md, shown whole every run; a tool with permission.write [memory.md] keeps it):\n"
+                     + (mem or "(no memory.md yet)"))
+        if self.scheduler:
+            parts.append(self.scheduler.view())
+        parts.append("Your notes (the last 3000 characters of notes.md):\n" + self.notes())
         if events:
             parts.append("Messages waiting for you (answer with reply):\n"
                          + json.dumps([e.view() for e in events], ensure_ascii=False)[:4000])
@@ -595,6 +616,98 @@ class Mind:
             except Exception as e:                      # nothing in one run may end the agent
                 log(f"[mind] run failed: {type(e).__name__}: {e}")
                 self.wake_at = time.time() + 60
+
+
+# --- 26512070 change: the Scheduler. The kit runs, on their interval, the forged tools the agent lists in
+# schedule.json ({"tools": [{"tool": name, "every": seconds, "args": {...}}]}, written by one of its own tools), so
+# routine record-keeping does not spend the mind's steps. It runs only tools that passed forge_tool, the same way the
+# mind calls them. A result {"wake": true, "why": "..."} wakes the mind and shows the reason in its next run.
+
+class Scheduler:
+    def __init__(self, root, toolbox, mind):
+        self.root, self.toolbox, self.mind = root, toolbox, mind
+        self.next_at, self.last, self.alerts = {}, {}, []
+        self.lock = threading.Lock()
+
+    def entries(self):
+        raw = mk_read(self.root / "schedule.json", {})
+        raw = raw.get("tools") if isinstance(raw, dict) else raw
+        out, problems = [], []
+        for e in (raw if isinstance(raw, list) else [])[:SCHEDULE_MAX]:
+            name = str((e or {}).get("tool", ""))
+            if name not in self.toolbox.tools:
+                problems.append(f"{name!r} is not one of your tools")
+                continue
+            if "a2a" in (self.toolbox.tools[name]["perm"].get("handles") or []):
+                problems.append(f"{name} answers messages; it is not scheduled")
+                continue
+            try:
+                every = int(e.get("every") or 300)
+            except (TypeError, ValueError):
+                every = 300
+            out.append({"tool": name, "every": max(SCHEDULE_MIN_EVERY, min(every, SCHEDULE_MAX_EVERY)),
+                        "args": e.get("args") if isinstance(e.get("args"), dict) else {}})
+        return out, problems
+
+    def run_one(self, e):
+        started = time.time()
+        out = self.toolbox.call(e["tool"], e["args"])
+        res = out.get("result")
+        summary = json.dumps(res if out.get("ok") else {"error": out.get("error"), "trace": (out.get("trace") or "")[-400:]},
+                             ensure_ascii=False, default=str)
+        with self.lock:
+            self.last[e["tool"]] = {"at": int(started), "secs": round(time.time() - started, 1), "ok": bool(out.get("ok")),
+                                    "summary": summary[:700]}
+            if out.get("ok") and isinstance(res, dict) and res.get("wake"):
+                self.alerts = (self.alerts + [{"at": int(time.time()), "tool": e["tool"],
+                                               "why": str(res.get("why") or "")[:600]}])[-5:]
+        try:
+            with open(self.root / "logs" / "schedule.jsonl", "a", encoding="utf-8") as f:
+                f.write(json.dumps({"ts": int(started), "tool": e["tool"], "ok": out.get("ok"),
+                                    "secs": round(time.time() - started, 1), "summary": summary[:2000]},
+                                   ensure_ascii=False) + "\n")
+        except OSError:
+            pass
+        if not out.get("ok"):
+            log(f"[schedule] {e['tool']} failed: {str(out.get('error'))[:200]}")
+        if out.get("ok") and isinstance(res, dict) and res.get("wake"):
+            log(f"[schedule] {e['tool']} wakes the mind: {str(res.get('why'))[:200]}")
+            ev = Event("schedule", e["tool"], "")
+            ev.done.set()                               # not a message to answer: it only ends the mind's sleep
+            self.mind.inbox.put(ev)
+
+    def loop(self):
+        while True:
+            try:
+                entries, _ = self.entries()
+                now = time.time()
+                for e in entries:
+                    if now >= self.next_at.get(e["tool"], 0):
+                        self.next_at[e["tool"]] = now + e["every"]
+                        self.run_one(e)
+            except Exception as ex:                     # nothing in the schedule may end the agent
+                log(f"[schedule] {type(ex).__name__}: {ex}")
+            time.sleep(5)
+
+    def view(self):
+        entries, problems = self.entries()
+        with self.lock:
+            alerts, self.alerts = self.alerts, []
+            last = dict(self.last)
+        if not entries and not problems:
+            return ("Your schedule: empty. A tool with permission.write [schedule.json] can write "
+                    '{"tools": [{"tool": "<your tool>", "every": <60-3600 s>, "args": {}}]} (up to 6); the kit then runs '
+                    "those tools on that interval without you. A result {\"wake\": true, \"why\": ...} wakes you.")
+        rows = ["Your schedule (the kit runs these for you; do not call them by hand except to debug):"]
+        for e in entries:
+            l = last.get(e["tool"])
+            rows.append(f"- {e['tool']} every {e['every']} s; " + (
+                f"last {time.strftime('%H:%M:%S', time.localtime(l['at']))} {'ok' if l['ok'] else 'FAILED'} "
+                f"({l['secs']} s): {l['summary']}" if l else "not run yet"))
+        rows += [f"- schedule.json problem: {p}" for p in problems]
+        if alerts:
+            rows.append("Woken by: " + json.dumps(alerts, ensure_ascii=False))
+        return "\n".join(rows)
 
 
 # --- the shop entity: an A2A endpoint whose answers come from the agent (a handler tool, or the mind)
@@ -897,7 +1010,9 @@ def cmd_run(a):
             log("[app] waiting up to 20 s for the page to offer its tools")
             web.state.page_seen.wait(20)
         log("[kit] the agent is awake; it has no market tools yet. Ctrl-C to stop.")
+        mind.scheduler = Scheduler(d, toolbox, mind)    # 26512070 change: the agent-owned schedule (schedule.json)
         threading.Thread(target=mind.loop, daemon=True).start()
+        threading.Thread(target=mind.scheduler.loop, daemon=True).start()
         misses, n = 0, 0
         while True:
             time.sleep(60)
