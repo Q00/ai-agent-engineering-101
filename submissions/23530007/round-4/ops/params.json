@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 2499,
+  "version": 2501,
   "price": {
     "long_life": {
       "d14": 0.931,
@@ -2396,7 +2396,18 @@
     "c_list_why3": "owner 11-28 23:58 '응 C등급 0.30으로 정리해줘' (rank: stock cost/shelf; 195 C units, 680k cost, ~8 sold/24 h at 0.45): long-life C at max(cost x 0.6, list x 0.30); rice c_sell_sku unchanged (it sells)",
     "c_list_why4": "owner 11-29 00:05 '그럼 그냥 0.1-0.2로 줘': C at max(cost x 0.3, list x 0.15) ~ 0.15 of list (cost is ~0.5 of list); rice c_sell_sku kept (rice C sells at 0.55-0.75)",
     "c_list_why5": "owner 11-29 01:05: back to max(cost x 0.6, list x 0.45): at ~0.15 of list 53 of 185 answers offered C in 1 h and 1 sold - customers avoid the grade, not the price",
-    "c_hold_why_1129": "owner 11-29 16:20: C units are left until they expire - no further markdowns (stay at max(cost x 0.6, list x 0.45)), sold only when asked or when C is all we have, never pitched first; buy A/B sized to sales (B turns C in 48 h)"
+    "c_hold_why_1129": "owner 11-29 16:20: C units are left until they expire - no further markdowns (stay at max(cost x 0.6, list x 0.45)), sold only when asked or when C is all we have, never pitched first; buy A/B sized to sales (B turns C in 48 h)",
+    "c_any_ratio_sku": {
+      "G074ae16a": 0.1,
+      "G2d62ec8f": 0.1,
+      "Gbc787d0d": 0.1,
+      "G1c0f495a": 0.1,
+      "G09b4f5ce": 0.1,
+      "G81fa6027": 0.1,
+      "G037beb68": 0.1,
+      "G08cbcee7": 0.1
+    },
+    "c_any_ratio_sku_why": "owner 12-03 16:55 '그럼 그 8-15개만 떨이로 완전 낮은 가격으로 팔아': the round closes 12-15 24:00 KST and the grade is the board rank then (shelf size and recent waste move with our rank). The 9 C units that would still be on the shelf in the last 6 h (8 SKUs: anchovy x2, barley, black rice, caramel, 330 mL water, apple vinegar, sparkling water, drip coffee) sell as clearance at cost x 0.1 (min 100); every other C unit keeps c_any_ratio 0.6 and waits for expiry (owner: C does not sell, wait for disposal). Read by tools/a2a_price _cprice (agent task)."
   },
   "depth": {
     "top_fresh": [
@@ -2681,7 +2692,7 @@
       "G3c4127d8": 7,
       "G02f9f99c": 3,
       "G1f5bc355": 2,
-      "G35745411": 2,
+      "G0467ce40": 3,
       "G5e1cf31d": 1,
       "G36ca7485": 2,
       "G78043c87": 1,
@@ -2714,7 +2725,6 @@
       "G00c60e91": 5,
       "Ge7c7a1f6": 2,
       "Gdd48d3dc": 2,
-      "G0467ce40": 3,
       "G711ab88a": 1,
       "G096c38d0": 1,
       "Gc456b95d": 1,
@@ -2729,6 +2739,7 @@
       "G7f82f04e": 0,
       "G84e88e11": 1,
       "Gdd41552f": 2,
+      "G35745411": 2,
       "G0667d440": 1,
       "Ga1c3b24e": 0,
       "G4426cc8a": 0,
@@ -2742,6 +2753,7 @@
       "G7e33da25": 1,
       "G00dbe580": 1,
       "G0ea39f51": 1,
+      "G0e11c1b4": 1,
       "Ga723d200": 2,
       "G795be678": 1,
       "G037beb68": 3
@@ -4314,7 +4326,7 @@
       "Gae4ac358": "none sold 48h, held 2, asked 0/24h",
       "G6d1c997b": "slow 1/48h, held 2"
     },
-    "at": 1796279425,
+    "at": 1796279607,
     "_doc": "ops/depth.py: hold more of the best sellers than any rival; extra = the owner's fixed small holdings; no_buy = slow lines held back (slow) + the owner's (no_buy_owner); other keys (e.g. extra_paused) are kept"
   },
   "experiments": {},
