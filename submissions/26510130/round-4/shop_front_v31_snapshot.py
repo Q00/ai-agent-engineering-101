@@ -1,13 +1,26 @@
 def run(args,kit):
+ import re as _re
+ _t=str(args.get('text') or '')
+ _syn=[('나물','취나물'),('티슈','크리넥스'),('휴지','크리넥스'),('화장지','크리넥스'),('요거트','후디스'),('요구르트','후디스'),('보리차','둥굴레차'),('차 ','둥굴레차 '),('반찬','취나물')]
+ for _a,_b in _syn:
+  if _a in _t and _b not in _t:_t=_t+' '+_b
+ if _t!=str(args.get('text') or ''):args=dict(args);args['text']=_t
+ _no=['안 살','안살','안 사','안사','필요 없','필요없','많아서','말고','빼고']
+ if any(w in _t for w in _no):
+  _parts=[x for x in _re.split(r'(?<=[.?!요])\s+',_t) if x.strip()]
+  _keep=[x for x in _parts if not any(w in x for w in _no)]
+  if _keep:
+   args=dict(args);args['text']=' '.join(_keep)
+   if isinstance(args.get('data'),dict):args['data']={k:v for k,v in args['data'].items() if k not in('sku','item')}
  with open('shop_front_base.py',encoding='utf-8') as f:s=f.read()
  s=s.replace("'둥굴레차','삼겹살'", "'둥굴레차','삼겹살','요거트','그릭요거트','후디스','칼국수','군산','고구마스틱','지리멸치','멸치','화장지','크리넥스','커피','백미'")
  s=s.replace("if not (sku or acceptable or haggle or any(x in text for x in words+['재고','주문','구매','가격','살게','사겠','안녕'])):return {'defer':True}","if not (sku or acceptable or haggle or args.get('claimed_from') or any(x in text for x in words+['재고','주문','구매','가격','살게','사겠','안녕'])):return {'reply':'문의 감사합니다. 찾으시는 상품명이나 SKU를 알려 주세요.','state':'input_required'}")
  old="   if task_id:\n    for uid,z in reservations.items():\n     if z.get('task_id')==task_id:\n      if z.get('offer') and any(str(x['unit'])==uid for x in units):\n       result=z['offer'];result['state']='input_required';result['reply']+=' 이미 발급한 결제서는 10분 예약 동안 가격을 바꿀 수 없습니다. 만료 뒤 다시 흥정해 주세요.';return result\n      return {'reply':'기존 결제서의 예약이 끝날 때까지 새 결제서를 발급할 수 없습니다. 잠시 뒤 다시 문의해 주세요.','state':'input_required'}"
  new="""   import base64
    who=str(args.get('claimed_from') or '')
-   follow=any(w in text.lower() for w in ['checkout','결제서','서명','총액','수수료','얼마','결제','다시']) or not any(w in text for w in words)
+   follow=any(w in text.lower() for w in ['checkout','결제서','서명','총액','수수료','결제','다시 보내','다시 주']) and not any(w in text for w in ['안 살','안살','안 사','안사','필요 없','필요없','그만','다른','말고','대신'])
    for uid,z in reservations.items():
-    same_task=bool(task_id and z.get('task_id')==task_id)
+    same_task=bool(task_id and z.get('task_id')==task_id and follow)
     same_buyer=bool(who and z.get('buyer')==who and follow)
     if (same_task or same_buyer) and z.get('offer') and any(str(x['unit'])==uid for x in units):
      result=z['offer'];offer=result.get('data',{});token=offer.get('checkout_jwt','')
