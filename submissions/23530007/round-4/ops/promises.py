@@ -181,6 +181,11 @@ def build(cfg, now=None):
                                         "t": int(now) - 3600, "can": True, "probe": True}]
     except Exception:  # noqa: BLE001
         pass
+    try:                                           # 12-03: household hints ride on the promises build (same cadence)
+        import persona_hint
+        persona_hint.build(cfg, now)
+    except Exception as e:  # noqa: BLE001
+        print("persona_hint", e)
     q = cfg["dir"] / "state" / "promises.json"
     tmp = q.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(out, ensure_ascii=False) + "\n", encoding="utf-8")
