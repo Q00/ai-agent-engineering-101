@@ -704,6 +704,10 @@ def quote_order(items, rows, have, now, core=None, gap=3600, lead=()):
     core, by = set(core or CORE6), {}
     for r in rows: by.setdefault(r["sku"], []).append(r)
     drop = {k for k, v in by.items() if k not in core and k not in QUOTE_KEEP and len(v) >= 3 and all(x.get("skipped") == "단가 상한 초과" for x in v[-3:]) and now - float(v[-1].get("ts") or 0) < gap}
+    # 12-04 01:2x: 시금치 and 고등어 (range_expand) took 13-16 quotes in six hours and bought none, refused for C and for price in turn;
+    # a new SKU refused three times running, for any reason, rests an hour too, and its quotes go to the core
+    new_skus = {i["sku"] for i in items if i.get("range")}
+    drop |= {k for k, v in by.items() if k in new_skus and len(v) >= 3 and all(x.get("status") != "bought" for x in v[-3:]) and now - float(v[-1].get("ts") or 0) < gap}
     rate = {k: sum(x.get("status") == "bought" for x in v) / len(v) for k, v in by.items()}
     keep = [i for i in items if i["sku"] not in drop]
     # 12-03 (owner '시험 후 켜'): core at zero, then the leads, then the A tier, then the rest by fill rate
