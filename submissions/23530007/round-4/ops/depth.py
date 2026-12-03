@@ -136,6 +136,12 @@ def window_fit(c, cfg, params, now=None):
             out -= cdf / lam
         return max(0.0, out)
 
+    # 12-03 18:35 owner "족족 팔리는거면 더 사": a line whose shelf was still empty a lot in the last bump.hours (it sells as
+    # fast as it arrives) holds +1 (empty >= at) or +2 (>= at2), up to bump.max; the Poisson level alone stays "slightly short"
+    bp = cfgw.get("bump") or {}
+    emp_r = empty_share(c, now, hours=float(bp.get("hours", 3))) if bp.get("on") else {}
+    ours_r = Counter(c.sku(d) for ts, w, d in c.settles if w == c.me and ts >= now - float(bp.get("hours", 3)) * 3600
+                     and c.sku(d) and str(d.get("grade") or "")[:1] in ("A", "B"))
     rows = {}
     for s, m in mk.items():
         if not food(s) or m < int(cfgw.get("min_mkt24", 20)):
@@ -150,7 +156,13 @@ def window_fit(c, cfg, params, now=None):
         n = lo + (1 if (k * 0.6180339887) % 1 < p else 0)
         if s in prom:
             n = max(n, 1)
-        rows[s] = {"n": n, "lam": round(lam, 3), "lo": lo, "p": round(p, 2), "empty_lo": round(f(lo, lam), 2),
+        er = emp_r.get(s)
+        bump = 0
+        if er is not None and n > 0 and ours_r[s] >= int(bp.get("min_sold", 3)):   # empty because it SOLD, not because
+                                                                                     # nothing was bought (fish 94% empty, 0-1 sold)
+            bump = 2 if er >= float(bp.get("at2", 0.6)) else 1 if er >= float(bp.get("at", 0.35)) else 0
+            n = min(n + bump, max(n, int(bp.get("max", 4))))
+        rows[s] = {"n": n, "bump": bump, "empty_recent": er, "lam": round(lam, 3), "lo": lo, "p": round(p, 2), "empty_lo": round(f(lo, lam), 2),
                    "empty_hi": round(f(lo + 1, lam), 2), "name": str(c.name(s))[:20]}
     return rows
 
