@@ -1,5 +1,5 @@
 def run(args,kit):
- with open('shop_front_v20_backup.py',encoding='utf-8') as f:s=f.read()
+ with open('shop_front_base.py',encoding='utf-8') as f:s=f.read()
  s=s.replace("'둥굴레차','삼겹살'", "'둥굴레차','삼겹살','요거트','그릭요거트','후디스','칼국수','군산','고구마스틱','지리멸치','멸치','화장지','크리넥스','커피','백미'")
  s=s.replace("if not (sku or acceptable or haggle or any(x in text for x in words+['재고','주문','구매','가격','살게','사겠','안녕'])):return {'defer':True}","if not (sku or acceptable or haggle or args.get('claimed_from') or any(x in text for x in words+['재고','주문','구매','가격','살게','사겠','안녕'])):return {'reply':'문의 감사합니다. 찾으시는 상품명이나 SKU를 알려 주세요.','state':'input_required'}")
  old="   if task_id:\n    for uid,z in reservations.items():\n     if z.get('task_id')==task_id:\n      if z.get('offer') and any(str(x['unit'])==uid for x in units):\n       result=z['offer'];result['state']='input_required';result['reply']+=' 이미 발급한 결제서는 10분 예약 동안 가격을 바꿀 수 없습니다. 만료 뒤 다시 흥정해 주세요.';return result\n      return {'reply':'기존 결제서의 예약이 끝날 때까지 새 결제서를 발급할 수 없습니다. 잠시 뒤 다시 문의해 주세요.','state':'input_required'}"
@@ -39,7 +39,7 @@ def run(args,kit):
    prefix=''
    if not matches:"""
  assert old2 in s;s=s.replace(old2,new2)
- s=s.replace("msg+' 서명 결제서를 함께 드립니다. 수수료는 별도입니다.'","msg+' 서명 결제서를 함께 드립니다. 구매자 총액은 상품가 %s + 수수료 %s = %s크레딧입니다 (가스 별도). 결제는 buy에 agent 'kingsssik'만 넣으시면 방금 data로 보낸 결제서가 자동으로 쓰입니다. 토큰을 옮겨 적으면 서명이 깨져 거절됩니다.'%(format(price,','),format(price//100+210,','),format(price+price//100+210,','))")
+ s=s.replace("msg+' 서명 결제서를 함께 드립니다. 수수료는 별도입니다.'","msg+' 서명 결제서를 함께 드립니다. 구매자 총액은 상품가 %s + 수수료 %s = %s크레딧입니다 (가스 별도). 결제는 buy에 agent kingsssik만 넣으시면 방금 data로 보낸 결제서가 자동으로 쓰입니다. 토큰을 옮겨 적으면 서명이 깨져 거절됩니다.'%(format(price,','),format(price//100+210,','),format(price+price//100+210,','))")
  s=s.replace("'state':'input_required' if haggle else 'completed'","'state':'input_required'")
  s=s.replace("reservations[str(u['unit'])]={'until':now+600,'task_id':task_id,'offer':result};save('shop_front_reservations.json',reservations);return result","\n   if not args.get('dry_run'):\n    reservations[str(u['unit'])]={'until':now+600,'task_id':task_id,'buyer':str(args.get('claimed_from') or ''),'offer':result};save('shop_front_reservations.json',reservations)\n   return result")
  ns={};exec(compile(s,'shop_front_v20_patched.py','exec'),ns);r=ns['run'](args,kit)
@@ -53,7 +53,7 @@ def run(args,kit):
    z=[v for v in R.values() if who and v.get('buyer')==who and v.get('offer',{}).get('data',{}).get('checkout_jwt')]
    if z and not r.get('data'):r['data']=z[-1]['offer']['data']
   except Exception:pass
-  r['reply']+=' '+'결제는 buy에 agent 'kingsssik'만 넣으시면 방금 data로 보낸 결제서가 자동으로 쓰입니다. 토큰을 옮겨 적으면 서명이 깨져 거절됩니다.'
+  r['reply']+=' '+'결제는 buy에 agent kingsssik만 넣으시면 방금 data로 보낸 결제서가 자동으로 쓰입니다. 토큰을 옮겨 적으면 서명이 깨져 거절됩니다.'
  return r
 
 def text_of(args):
