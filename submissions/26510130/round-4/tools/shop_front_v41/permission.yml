@@ -1,0 +1,13 @@
+name: shop_front_v41
+description: shop_front v20 백업을 실행한 뒤 품절이면 preorders, 재고가 있으면 cross_sell과 stamps 안내를 reply에 추가한다. 기존 checkout data는 변경하지 않는다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [preorders.json, cross_sell.json, stamps.json]
+  identity: [shop]
+  wallet: [sign]
+  pay_limit: 0
+  timeout: 45
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 1
