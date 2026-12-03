@@ -202,7 +202,7 @@
       const b = d[st] || { n: 0, paths: [], kpi: {} };
       const g2 = d.gen2 && d.gen2.n ? d.gen2 : null;
       const n = b.n;
-      const toggle = `<div class="vwin" role="group" aria-label="볼 기간"><button type="button" data-win="gen3" aria-pressed="${st === 'gen3'}">3세대 <span class="num">${fmt(d.gen3 ? d.gen3.n : 0)}</span>명</button><button type="button" data-win="gen2" aria-pressed="${st === 'gen2'}">2세대 <span class="num">${fmt(g2 ? g2.n : 0)}</span>명</button></div>`;
+      const toggle = `<div class="vwin" role="group" aria-label="볼 기간"><button type="button" data-win="gen3" aria-pressed="${st === 'gen3'}">3세대 <span class="num">${fmt(d.gen3 ? d.gen3.n : 0)}</span>명</button><button type="button" data-win="gen2" aria-pressed="${st === 'gen2'}">2세대 <span class="num">${fmt(g2 ? g2.n : 0)}</span>명</button>${d.gen1 && d.gen1.n ? `<button type="button" data-win="gen1" aria-pressed="${st === 'gen1'}">1세대 <span class="num">${fmt(d.gen1.n)}</span>명</button>` : ''}</div>`;
       const hook = () => el.querySelectorAll('.vwin button').forEach(btn => btn.onclick = () => { ctx.sec.dataset.state = ctx.sec.dataset.win = btn.dataset.win; ctx.rerender(); ctx.sec.querySelector(`.vwin [data-win=${btn.dataset.win}]`).focus(); });
       if (!n) {
         el.innerHTML = toggle + thin('3세대 손님은 아직 0명', `3세대가 ${d.gen3 ? md(d.gen3.since) + ' ' + hm(d.gen3.since) : ''}에 시작했어요. 첫 손님이 물어보면 여기에 흐름이 그려져요. 그동안은 2세대 흐름을 볼 수 있어요.`);
@@ -222,6 +222,8 @@
       const ha = st === 'gen3' && d.hour_ago;
       const cmp = ha ? `<p class="vcmp">1시간 전과 비교하면 물어본 손님 <span class="num">${ha.visits} → ${k.visits}</span>, 우리 가게 <span class="num">${ha.ours} → ${k.ours}</span>, 다른 가게 <span class="num">${ha.other} → ${k.other}</span>명이에요.</p>`
         : st === 'gen3' ? '<p class="vcmp">1시간 전에는 아직 손님이 없었어요.</p>' : '';
+      // 12/03 (owner): 1세대 joins; its talk log only began 11/26 19:42, so the first two days have no visits to count
+      const g1note = st === 'gen1' ? `<p class="vcmp">1세대 손님 대화는 ${md(b.since)} ${hm(b.since)}부터 남아 있어요. 그 앞 이틀(11/24 19:06 개장부터)은 셀 수 없어요.</p>` : '';
       const few = n < 10 ? thin(`아직 ${n}명`, `손님이 적어서 비율 대신 사람 수로 보여요. 10명부터 비율과 2세대 값이 나와요${g2 ? `(2세대는 ${fmt(g2.n)}명 중 우리 가게 ${pct(g2.kpi.ours, g2.n)}, 다른 가게 ${pct(g2.kpi.other, g2.n)})` : ''}.`) : '';
       const W = Math.max(300, Math.round(el.clientWidth || ctx.sec.clientWidth - 32 || 340));
       const cols = W >= 620 && b.paths.some(p => p.d) ? ['a', 'b', 'c', 'd'] : ['a', 'b', 'c'];
@@ -239,8 +241,8 @@
         return `<li><span class="vs-name">${esc(s)}</span><span class="vs-bar" aria-hidden="true"><i style="width:${c / maxS * 100}%"></i></span><span class="num">${c}명</span>${tags ? `<span class="vs-tags">산 뒤 쓴 글: ${tags}</span>` : ''}</li>`;
       }).join('')}</ul>${shopRows.length > 8 ? `<p class="vnote">그 밖에 ${shopRows.length - 8}곳은 표로 보기에 있어요.</p>` : ''}
 ` : '';
-      const notes = `<p class="vnote vfoot">'못 보냄'의 이유와 2세대의 '결제서 보냄'은 답 글자에서 읽은 것이라 <b>추정</b>이에요. 어디서 샀는지와 그 품목이 우리 선반에 있었는지는 공개 원장으로 셌어요.${shopRows.length ? ` "산 뒤 쓴 글"은 손님이 그 가게 이름을 넣어 쓴 공개 글의 낱말(가격, 등급·신선, 기한, 재고)만 센 것이라 <b>추정</b>이에요.${fs ? ` 글은 ${md(fs)} ${hm(fs)}부터 모아요.` : ' 글은 아직 모은 것이 없어요.'}` : ''}</p>`;
-      el.innerHTML = toggle + few + T + cmp +
+      const notes = `<p class="vnote vfoot">'못 보냄'의 이유와 1·2세대의 '결제서 보냄'은 답 글자에서 읽은 것이라 <b>추정</b>이에요. 어디서 샀는지와 그 품목이 우리 선반에 있었는지는 공개 원장으로 셌어요.${shopRows.length ? ` "산 뒤 쓴 글"은 손님이 그 가게 이름을 넣어 쓴 공개 글의 낱말(가격, 등급·신선, 기한, 재고)만 센 것이라 <b>추정</b>이에요.${fs ? ` 글은 ${md(fs)} ${hm(fs)}부터 모아요.` : ' 글은 아직 모은 것이 없어요.'}` : ''}</p>`;
+      el.innerHTML = toggle + few + T + cmp + g1note +
         `<p class="vlegend" aria-hidden="true"><span class="vlg"><span class="vk t-sent"></span>결제서 보냄</span><span class="vlg"><span class="vk t-none"></span>못 보냄 · 안 삼</span><span class="vlg"><span class="vk t-ours"></span>우리 가게</span><span class="vlg"><span class="vk t-other"></span>다른 가게</span></p>
         <div class="vsk-wrap">${svg.replace('role="img"', `role="group" aria-label="${esc(flowAlt(b, n))}"`)}</div>
         <p class="vread" aria-live="polite">갈래를 누르면 그 손님들만 진하게 보여요.</p>` + shopList + notes;
