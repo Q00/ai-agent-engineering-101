@@ -766,5 +766,36 @@ class April4TwoAmTests(unittest.TestCase):
         self.assertIn("G02345ec1", out["reply"])
 
 
+class April4ThreeAmTests(unittest.TestCase):
+    """12/4 02:40-03:05: "때가 돼서" was answered "돼서는 지금 없습니다", "부추 1kg은 두 식구 먹기엔 많아서요 … 작은 양이
+    없으면 사지 않겠습니다" got the 1kg checkout again, "취나물 1,757원만 살게요" (our listed price) got a 2,604 checkout."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+
+    def setUp(self):
+        replay.ReplayTests.setUp(self)
+
+    def test_a_verb_is_not_goods(self):                                 # 박혜순 02:40
+        out, = self.talk("rice", "안녕하세요. 쌀이 떨어질 때가 돼서 찾고 있심더. 독도사랑 새청무 쌀 5kg 오늘 실제 재고 있습니까? "
+                                 "등급과 가격 알려주시고, 살 만하면 결제서 부탁드립니더.")
+        self.assertNotIn("돼서", out["reply"])
+        self.assertTrue(self.jwt(out))
+
+    def test_too_much_is_set_aside(self):                               # 장길자 03:05
+        _, second = self.talk("greens",
+            "안녕하세요. 두 식구 먹을 제철 나물이나 채소를 조금 사려고 합니다. 지금 실제 재고가 있으면 품목, 수량, 등급, 소비기한과 "
+            "가격을 알려주세요. 조건이 맞지 않으면 안 사겠습니다.",
+            "부추 1kg은 두 식구 먹기엔 많아서요. 더 작은 포장이나 다른 제철 나물이 있나요? 있으면 수량과 소비기한, 가격을 "
+            "알려주세요. 작은 양이 없으면 이번엔 사지 않겠습니다.")
+        self.assertIsNone(self.jwt(second))
+        self.assertNotIn("G42d033fd", second["reply"])
+
+    def test_a_quoted_price_is_not_raised_to_the_usual_shop(self):     # 박민재 02:45
+        with patch.object(nb, "personal_cap", return_value=(3_300, 3_400)):
+            out, = self.talk("namul", "[반찬천국] 취나물 C등급 2,528원에 살게요. 취나물만 담긴 서명된 결제서 부탁드려요.")
+        self.assertTrue(self.jwt(out))
+        self.assertIn("2,528 credits", out["reply"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1283,6 +1283,12 @@ def _stock_a2a(request, sign):
                       loyal=(loyal or referred) and not goodwill, goodwill=goodwill,
                       min_expires_at=conditions.get("min_expires_at"), grades=conditions.get("grades"))
     cap, rival = _optional(personal_cap, (None, None), customer, sku, request["shop"])
+    from .followup import QUOTED_PRICE
+    quoted = [int(q.replace(",", "")) for q in QUOTED_PRICE.findall(text or "")]
+    if cap is not None and quoted and min(quoted) < cap:
+        # 12/4 02:45: "취나물 C등급 1,757원만 살게요" (our own listed price) got a 2,604 checkout from the household's
+        # usual-shop price; a price we quoted and they accepted is not raised afterwards
+        cap, rival = None, None
     proposal = {}
     if cap is not None and (budget is None or cap < budget):
         # a known household: price it just under the shop it would otherwise buy from (up to it, not only down to
@@ -1889,6 +1895,8 @@ WITH_FOOD = re.compile(r"([가-힣A-Za-z]{1,10}?)(?:이랑|랑|하고|와|과)\s
                        r"|([가-힣A-Za-z]{2,10}?)에\s+(?:넣을|넣어|쓸|곁들일)")
 
 
+TOO_MUCH = re.compile(r"([가-힣A-Za-z]{1,12})\s*(?:[0-9.]+\s*(?:kg|g|ml|l|구|개|롤|팩|봉)\s*)?(?:은|는|이|가)\s"
+                      r"[^.?!]{0,20}?(?:많아|많습|많네|많고|너무\s*많|너무\s*커|양이\s*많|부담)")
 DISH_FOR = re.compile(r"([가-힣]{2,6})용(?![가-힣]*품)")
 DISH_COMPOUND = re.compile(r"([가-힣]{2,6}?)(?:찌개|전골|국밥|탕|볶음밥|볶음|조림|무침)(?:랑|이랑|하고|에|와|과|용|거리|\s)")
 
@@ -1915,6 +1923,8 @@ def excluded_terms(text):
     keep = {term for term in lexicon.terms_in(rest)
             if not any(word in refused for word in lexicon.GROUPS.get(term, (term,)) if word in rest)}
     out = {term for term in out if term not in keep}
+    for match in TOO_MUCH.finditer(text or ""):
+        out.update(lexicon.terms_in(match.group(1)))   # 12/4 03:05: "부추 1kg은 … 많아서요" got the 1kg checkout again
     for match in DISH_FOR.finditer(text or ""):
         if match.group(1) in DISHES:
             out.add(match.group(1))                    # 12/4 01:23: "비빔밥용 … 쌈채소" was told 비빔밥 is not stocked
