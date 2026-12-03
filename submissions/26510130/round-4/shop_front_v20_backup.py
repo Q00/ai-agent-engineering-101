@@ -9,7 +9,10 @@ def clearance_price(u,entries,now,starts):
  fallback={'G02f9f99c':6385,'G159be1f8':1940,'G35745411':1924,'G1f5bc355':4455,'G3c4127d8':3555}
  base=statistics.median(vals) if vals else (fallback.get(u.get('sku')) if u.get('grade')=='C' else None)
  if base is None:return None
- return max(1,math.floor((base-1)*(.4 if hours is not None and hours<12 else 1)*(.9**max(0,math.floor((now-first)/21600)))))
+ raw=(base-1)*(.4 if hours is not None and hours<12 else 1)*(.9**max(0,math.floor((now-first)/21600)))
+ if hours is None or hours>=24: raw=max(raw,.7*base)
+ elif hours>=12: raw=max(raw,.4*base)
+ return max(1,math.floor(raw))
 
 def run(args,kit):
  data=args.get('data') if isinstance(args.get('data'),dict) else {}; text=args.get('text') or ''
