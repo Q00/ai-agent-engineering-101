@@ -71,6 +71,33 @@ def unknown_stock(root):
             '가격·결제서를 확정해 드릴 수 없습니다.' + (' 이전 기록: ' + details + '. 현재 판매 가능 여부는 확인이 필요합니다.' if details else ''))
 
 
+AMOUNT = re.compile(r'(?<![\d.,])(\d{1,3}(?:,\d{3})+|\d{3,7})\s*(?:원|크레딧|credits?)', re.I)
+NOT_AN_OFFER = re.compile(r'예산|이내|이하|안쪽|안에서|넘지|까지|수수료|배송|설치')
+
+
+def named_price(text):
+    """The one price a customer names for the product, else None. A budget, a fee or two different amounts is not an offer."""
+    if not isinstance(text, str): return None
+    found = set()
+    for match in AMOUNT.finditer(text):
+        if NOT_AN_OFFER.search(text[max(0, match.start()-12):match.end()+8]): return None
+        found.add(int(match.group(1).replace(',', '')))
+    return found.pop() if len(found) == 1 else None
+
+
+def offered_price(text, args, terms, stock):
+    """Owner's rule (2026-12-03): a customer who names a price at or above the unit's cost floor gets a checkout
+    at that price at once; below the floor the desk's own price stands. Never above list price, never on clearance stock.
+    Customers name the price of our notice, so this mostly honours a notice posted before a price change."""
+    named = named_price(text)
+    term = next((t for t in terms or [] if t.get('unit_id') == args.get('unit_id')), {})
+    unit = next((u for u in stock if u.get('id') == args.get('unit_id')), {})
+    listing = (unit.get('product') or {}).get('list_price'); floor = term.get('price_floor')
+    if (named is None or type(floor) is not int or named < floor or 'clearance' in term
+            or type(listing) is not int or named > listing): return args.get('price')
+    return named
+
+
 class CustomerFlow:
     def __init__(self, root):
         self.root = root
@@ -217,6 +244,7 @@ Only the actual checkout tool result will be forwarded as a checkout. Keep the r
             else:
                 if args.get('order_id') != event.id: raise ValueError('checkout must correlate this request')
                 move['args'] = customer_checkout_args(args,terms,stock)
+                move['args']['price'] = offered_price(event.text, move['args'], terms, stock)
                 raw = json.dumps(move,ensure_ascii=False)
                 turn['checkout'] = True
                 turn['checkout_facts'] = [dict(f,price_credits=move['args']['price'],

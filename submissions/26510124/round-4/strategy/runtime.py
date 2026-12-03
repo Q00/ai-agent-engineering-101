@@ -232,6 +232,8 @@ def read_evidence(root, role, now):
             data['sale_price_reviews']=reviews if isinstance(reviews,dict) else {}
             from stock_agent import prices as decided_prices
             data['market_prices']=decided_prices(root,now)   # prices the stock analyst decided, bounded again where they are used
+            from strategy.price_ladder import levels
+            data['price_ladder']=levels(root)   # the owner's price level per product; absent in data means the ladder is not applied
         return data
     except (OSError, ValueError, TypeError, AttributeError):
         return None

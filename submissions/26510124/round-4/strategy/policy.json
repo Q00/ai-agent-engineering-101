@@ -10,7 +10,9 @@
     },
     "premium": {
       "enabled": true,
-      "name_words": ["쌀"],
+      "name_words": [
+        "쌀"
+      ],
       "min_sales": 3
     },
     "clearance": {
@@ -173,6 +175,21 @@
         "계란",
         "등급란",
         "유정란"
+      ]
+    },
+    "ladder": {
+      "enabled": true,
+      "base_percent": 62,
+      "step_percent": 5,
+      "top_percent": 75,
+      "min_percent": 50,
+      "quick_seconds": 1800,
+      "slow_seconds": 10800,
+      "grades": [
+        "B"
+      ],
+      "kinds": [
+        "food"
       ]
     }
   },

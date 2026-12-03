@@ -181,6 +181,8 @@ class ObservationRefresh:
             from strategy.sale_pricing import price_review
             from strategy.runtime import policy
             price_review(self.root, after, self.clock(), policy()['shop'])
+            from strategy.price_ladder import step as ladder_step
+            if ladder_step(self.root, after, self.clock(), policy()['shop']): self.owner.wake_role('marketing')   # the next notice carries the new price
             try: opened = supply_timing(after, self.clock()).get('open') is True
             except (KeyError, ValueError, TypeError): opened = False
             if opened: self.owner.wake_role('inventory')

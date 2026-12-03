@@ -91,6 +91,13 @@ def reviewed_terms(unit, data, terms, config, now):
     Advice never applies to clearance stock, never goes under the unit's cost floor and never above list price.
     """
     terms=ordinary_terms(unit,data,terms,config,now)
+    # Owner's ladder (strategy/price_ladder.py): B-grade food opens at the product's level, and the analyst's
+    # decision below may move it only one step either way.
+    from strategy.price_ladder import band
+    limits=band(unit,data,terms,config)
+    if limits:
+        terms=dict(terms,opening_price=limits[1],price_ladder={'percent':limits[3],'low':limits[0],'high':limits[2],
+                                                               'ordinary_price':terms.get('opening_price',terms['price_floor'])})
     row=(data.get('market_prices') or {}).get(unit['id'])
     if 'clearance' in terms or not isinstance(row,dict):return terms
     at,until,price=row.get('at'),row.get('expires'),row.get('price')
@@ -98,6 +105,7 @@ def reviewed_terms(unit, data, terms, config, now):
             or type(at) not in (int,float) or type(until) not in (int,float) or not at<=now<until):return terms
     floor=terms['price_floor'];listing=data.get('catalog',{}).get(unit['sku'],{}).get('list_price')
     price=max(floor,min(price,listing) if type(listing)==int and listing>0 else floor)
+    if limits:price=max(limits[0],min(price,limits[2]))
     return dict(terms,opening_price=price,market_price={'at':at,'reason':str(row.get('reason',''))[:300],
                                                         'ordinary_price':terms.get('opening_price',floor)})
 
