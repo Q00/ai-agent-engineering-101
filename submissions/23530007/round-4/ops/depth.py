@@ -544,6 +544,9 @@ def update(cfg, ctx=None, dry=False):
     po_ = ((dp.get("flow") or {}).get("perish_off") or {})
     if po_.get("on"):                                   # 11-28: no other restock path (pulse plan, fillers) buys them either
         nb_new = sorted(set(nb_new) | ({k for k, v in c.cat.items() if (v or (None,) * 5)[4] and float((v or (None,) * 5)[4]) < float(po_.get("below_h", 168))} - set(po_.get("allow") or [])))
+    if (params.get("promise") or {}).get("any_catalog"):   # owner 12-03 14:00: a promised SKU is bought even when the
+        prom_ = set(((S.read_json(cfg["dir"] / "state" / "promises.json", {}) or {}).get("skus") or {}))   # owner or the
+        nb_new = sorted(set(nb_new) - prom_)                # slow/perishable rules hold it back (1-2 fresh units, must)
     keep_orders = set()
     if (dp.get("mode") or "") == "flow":                  # user 11-26 23:10: fresh flow, lean stock (flow_targets)
         # 11-27 00:35 (user: "주말 품목도 넣어줘"): when the next hours include the game's weekend, the SKUs that sell

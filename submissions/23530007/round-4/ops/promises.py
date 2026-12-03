@@ -113,6 +113,7 @@ def build(cfg, now=None):
     dp = params.get("depth") or {}
     nb = set(dp.get("no_buy_owner") or [])
     allow = set(((dp.get("flow") or {}).get("perish_off") or {}).get("allow") or [])
+    anyc = bool((params.get("promise") or {}).get("any_catalog"))
     db = market_db.connect(cfg)
     try:
         cat = market_db.catalog(cfg, db)
@@ -151,7 +152,9 @@ def build(cfg, now=None):
         if sku and any(ts > t and s == sku for ts, s in bought.get(who, [])):
             continue                                               # kept: the customer bought it from us afterwards
         hrs = (cat.get(sku) or (None,) * 5)[4] if sku else None
-        can = bool(sku) and sku not in nb and not (hrs and hrs < 48 and sku not in allow)
+        # owner 12-03 14:00 "취급하지 않으면 들이면 되는거 아니야?": with params.promise.any_catalog every catalog SKU can be
+        # promised (ops/depth.py lifts it from depth.no_buy while promised); only words with no catalog SKU cannot
+        can = bool(sku) and (anyc or (sku not in nb and not (hrs and hrs < 48 and sku not in allow)))
         if not is_sad:
             cust[who][sku or word] = {"word": word, "sku": sku, "name": str(cat[sku][0])[:28] if sku else None, "t": int(t), "can": can}
         if can:
