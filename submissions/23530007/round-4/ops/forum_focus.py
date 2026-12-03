@@ -31,6 +31,19 @@ import status as S  # noqa: E402
 LIMIT = 240
 
 
+def market_db_jsonl(path, tail=20000):
+    out = []
+    try:
+        for line in Path(path).read_text(encoding="utf-8", errors="replace").splitlines()[-tail:]:
+            try:
+                out.append(json.loads(line))
+            except ValueError:
+                pass
+    except OSError:
+        pass
+    return out
+
+
 def short_name(n):
     n = re.sub(r"\[[^\]]*\]\s*", "", n or "")
     n = re.sub(r"\s*\(.*?\)|/.*$", "", n)
@@ -333,7 +346,7 @@ def build(cfg, now=None):
     #          the rotation shows the next chunk, so the whole shelf is named over a few hours
     #   incoming: what the next window buys first (state/draw_order.json: promised items, then lines with no A/B unit)
     fsh, finc = P.get("forum_shelf") or {}, P.get("forum_incoming") or {}
-    shelf_draft, pm_shelf, incoming_draft = "", {}, ""
+    shelf_draft, pm_shelf, incoming_draft, new_draft, pm_new = "", {}, "", "", {}
     try:
         db2 = sqlite3.connect(f"file:{cfg['state_dir']}/market.db?mode=ro", uri=True)
         leafs = {r[0]: r[1] for r in db2.execute("select sku, leaf from catalog")}
@@ -369,21 +382,38 @@ def build(cfg, now=None):
                and (leafs.get(d.get("sku")) in food_leafs)]
         names_inc = list(dict.fromkeys(cut(nm(d["sku"])) for d in inc if names.get(d.get("sku"))))[:int(finc.get("max_items", 8))]
         if names_inc:
-            incoming_draft = ("[yms979] 다음 입고 때 A·B로 들여오는 물건: " + " · ".join(names_inc)
-                              + " — 찾으시는 분은 물어봐 주세요, 들어오는 대로 바로 드려요")[:LIMIT]
+            incoming_draft = ("[yms979] 다음 입고 때 A·B로 들여오려는 물건: " + " · ".join(names_inc)     # owner-approved
+                              + " — 찾으시는 분은 물어봐 주세요, 들어오면 바로 챙겨 드려요")[:LIMIT]         # 12-03 wording
+        # 12-03 17:00 owner "새로운 물품을 들이게 되면 그것도 올려줘": A/B units bought in the last hour of SKUs we held no
+        # A/B unit of in the 24 h before (new lines and restocked gaps), at the price the sign locks. Draft until approved.
+        recent = {}
+        for x in market_db_jsonl(cfg["dir"] / "state" / "buys.jsonl"):
+            if x.get("took") and x.get("sku") and (x.get("t") or 0) >= now - 26 * 3600:
+                recent.setdefault(x["sku"], []).append(x["t"])
+        new_ks = [k for k, ts in recent.items() if max(ts) >= now - 3600 and not any(now - 25 * 3600 <= t_ < now - 3600 for t_ in ts)
+                  and k in ab and leafs.get(k) in food_leafs]
+        new_ks.sort(key=lambda k_: -sold24[k_])
+        if new_ks:
+            for i_ in range(len(new_ks), 0, -1):
+                t_ = "[yms979] 새로 들어왔어요(A·B): " + " · ".join(plain(ab[k_]) for k_ in new_ks[:i_]) + " — 말씀하시면 바로 결제서"
+                if len(t_) <= LIMIT:
+                    new_draft, pm_new = t_, {k_: ab[k_]["price"] for k_ in new_ks[:i_]}
+                    break
     except Exception as e:  # noqa: BLE001
         print("forum shelf/incoming", e, flush=True)
     shelf_text = shelf_draft if fsh.get("approved") else ""
     incoming_text = incoming_draft if finc.get("approved") else ""
+    newin_text = new_draft if (P.get("forum_newin") or {}).get("approved") else ""
     out = {"built_at": int(now), "in_town": len(town), "due_in_town": sum(1 for n in town if due.get(n)),
            "text": text, "ab_text": abtext, "ab_mix": mix, "core_draft": core_draft, "core_text": core_text,
            "member_text": member_text, "arrive_text": arrive_text,
            "shelf_draft": shelf_draft, "shelf_text": shelf_text, "incoming_draft": incoming_draft, "incoming_text": incoming_text,
+           "newin_draft": new_draft, "newin_text": newin_text,
            # retired keys stay empty so the sign tool's rotation skips them
            "clear_text": "", "leader_text": "", "combo_text": "", "new_text": "", "dispose_text": "", "fresh_draft": "",
            # sku -> A/B price each text prints; the sign tool saves the posted map and the handler holds quotes at or
            # under it for params.forum_price_lock minutes (C prices are not locked through an A/B post)
-           "price_map": {"text": pm_text, "ab_text": pm_ab, "ab_mix": pm_mix, "core_text": pm_core, "shelf_text": pm_shelf if shelf_text else {}},
+           "price_map": {"text": pm_text, "ab_text": pm_ab, "ab_mix": pm_mix, "core_text": pm_core, "shelf_text": pm_shelf if shelf_text else {}, "newin_text": pm_new if newin_text else {}},
            "rotation": rotation_now(P, now),
            "items": [{"sku": k, "name": names.get(k), "short": ab[k]["name"], "price": ab[k]["price"], "grade": ab[k]["grade"], "due": due_n[k]} for k in by_need[:8]],
            "payday": bool(vil.get("payday")), "market_day": bool(vil.get("market_day"))}
