@@ -67,14 +67,16 @@ NEVER = ["확인하지 않은 등급·상태를 말하지 않아요",
          "pay_limit을 넘겨 쓰지 않아요"]
 # The week before gen 3, measured 12/02 (metrics.py, research/memory-baseline.md). 12/03 (owner): split at the
 # 1st->2nd switch (11/28 21:14, r4-rebuild failure-lab/gen1-final/FROZEN.md); 11/24-11/28 was gen 1, not gen 2.
-# 11/28 counts as gen 1 (it ran until 21:14). Gen 1 is the dotted line, gen 2 the dashed one.
+# 12/03 audit (r4-rebuild research/plan-vs-data-audit-20261203.md): a generation's first and last day count only its
+# own hours, so 11/28 is gen 1's 00:00-21:14 (gen1-final daily table); gen 2's 21:14-24:00 (forge 43, nudge 8) is
+# left out like its 12/02 day. Gen 1 is the dotted line, gen 2 the dashed one.
 GEN1 = {
     "days": ["11/24", "11/25", "11/26", "11/27", "11/28"],
     "settle": [8, 9, 11, 1, 3],
-    "uptime": [None, 100, 96, 100, 92],
-    "expire": [0, 7029, 86395, 182493, 122042],
-    "forge": [13, 30, 28, 26, 66],
-    "nudge": [5, 25, 28, 48, 23],
+    "uptime": [None, 100, 96, 100, 91],
+    "expire": [0, 7029, 86395, 182493, 115598],
+    "forge": [13, 30, 28, 26, 23],
+    "nudge": [5, 25, 28, 48, 15],
     "goal": [None, None, None, None, None],
 }
 GEN2 = {
@@ -98,21 +100,21 @@ GEN1_FIXES = [
     {"gen1": "만료 65단위, 매입액의 31.7%", "gen1_why": "429가 알린 도매 창 91개 중 24개를 놓쳤어요",
      "gen2": "손님이 찾던 품목을 429가 알린 창에 맞춰 사고, 상할 재고는 값을 내려 팔게 했어요",
      "after": "만료 원가는 하루 10만~20만 credits로 이어졌어요"},
-    {"gen1": "넛지 120회, 주인 지시 35건", "gen1_why": "적어 둔 지시가 실행으로 이어지지 않은 일이 있었어요",
+    {"gen1": "넛지 121회, 주인 지시 35건", "gen1_why": "적어 둔 지시가 실행으로 이어지지 않은 일이 있었어요",
      "gen2": "지시는 도구나 행동으로 바꾼 뒤 기록에서 확인하게 했어요",
-     "after": "감독 지시가 101건으로 늘었고, 이행 확인은 32건이었어요"},
+     "after": "주인·감독 지시가 101건(주인 46, 감독 55)으로 늘었고, 이행 확인은 32건이었어요"},
 ]
 GENERATIONS = [
     {"name": "1세대", "span": "11/24 19:06 ~ 11/28 21:14",
      "line": "에이전트가 도구를 직접 짜며 팔았어요. 시장이 어떻게 도는지 모른 채 같은 실수를 되풀이했어요.",
      "facts": [["정산", "32건, 306,451 credits"], ["매입", "1,234,954 credits"], ["만료", "391,515 credits (매입액의 31.7%)"],
-               ["지갑", "5,000,000 → 4,024,327 (−19.5%)"], ["도구", "30개 (forge 통과 96판)"],
-               ["개입", "넛지 120회, 주인 지시 35건, goal 변경 15회"]],
+               ["지갑", "5,000 → 4,024.3 tOKRW (−19.5%)"], ["도구", "30개 (forge 통과 96판)"],
+               ["개입", "넛지 121회, 주인 지시 35건, goal 변경 15회"]],
      "end": "같은 가게와 지갑으로, 도구와 메모만 비우고 다시 시작했어요."},
-    {"name": "2세대", "span": "11/28 21:14 ~ 12/02 12:20",
+    {"name": "2세대", "span": "11/28 21:14 ~ 12/02 15:08",
      "line": "시장 사실을 goal에 담고 감독이 지시로 이끌었어요. 사건마다 규칙과 도구가 덧대져 고리에 갇혔어요.",
      "facts": [["정산", "11/29~12/01 사흘 1건"], ["goal", "4,496자, 사흘에 9판"], ["도구", "298개, 한도 없음"],
-               ["결제 중지", "최장 60시간"], ["개입", "지시 101건, 넛지 231회"]],
+               ["결제서 0장", "최장 38.8시간(정산 0건은 61.6시간)"], ["개입", "지시 101건, 넛지 110회"]],
      "end": "덧대기를 멈추고 구조부터 다시 짜기로 했어요."},
 ]
 
@@ -709,7 +711,7 @@ def status_data(now, ledger, live_units, wait=False):
         "memory": memory, "summary_slots": summary_slots(), "cycles": cycles, "checks": checks,
         "checks_source": ".kit/sign-check.jsonl",
         "supervisor": {"alert_paths": 1, "woke_new_kind": None, "directives": 0, "nudges": len(nudges),
-                       "gen2": "경보 4단, 80회 중 80회 깨움, 지시 101건, 넛지 231건"},
+                       "gen2": "경보 4단, 80회 중 80회 깨움, 지시 101건, 넛지 110회"},
         "fixes_gen1": GEN1_FIXES, "generations": GENERATIONS + [
             {"name": "3세대", "span": kst(start).strftime("%m/%d %H:%M").lstrip("0") + " ~ 지금",
              "line": "사실·배관·측정은 환경이, 전략은 에이전트가 맡아요. 사고는 규칙이 아니라 기록으로 남겨요.",
