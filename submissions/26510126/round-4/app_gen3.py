@@ -590,10 +590,14 @@ def wallet_rank(now):
             {"rank": rank.get("rank"), "of": of} if rank.get("rank") else None)
 
 
+GEN3_GOAL_SHA16 = "a7ac38336c76ef7f"   # goal v3 at the switch (r4-rebuild research/memory-remeasure-gen3.md, 2,041 chars)
+
+
 def git_goal_gen3(start):
     """12/03 audit + owner: gen 3's goal revisions and the time it has stood since, from git. Commits after gen 3's start
-    that changed agent.json's goal, oldest first; the first of them is the one that recorded the switch (its parent is
-    gen 2's goal), so it is the starting point, not a revision. Returns (revisions, frozen_since_ts)."""
+    that changed agent.json's goal, oldest first. The goal gen 3 started with went in at the switch uncommitted and was
+    committed on 12/03; that commit (goal sha256 GEN3_GOAL_SHA16) is the starting point, not a revision.
+    Returns (revisions, frozen_since_ts)."""
     def run(*a):
         return subprocess.run(["git", "-C", str(HERE), *a], capture_output=True, text=True, timeout=10).stdout
 
@@ -605,11 +609,8 @@ def git_goal_gen3(start):
     try:
         commits = run("log", "--reverse", f"--since={int(start)}", "--format=%H %ct", "--", "agent.json").split("\n")
         changed = [(c, int(t)) for c, t in (x.split() for x in commits if x.strip()) if goal_at(c) != goal_at(c + "^")]
-        if changed:
-            first, _ = changed[0]
-            parent_t = int(run("log", "-1", "--format=%ct", first + "^").strip() or 0)
-            if parent_t < start:                        # the switch commit (gen 3's goal went in at its start)
-                changed = changed[1:]
+        if changed and sha(goal_at(changed[0][0]) or "")[:16] == GEN3_GOAL_SHA16:
+            changed = changed[1:]                       # the commit that recorded the goal gen 3 started with
         return len(changed), (changed[-1][1] if changed else start)
     except (OSError, ValueError, subprocess.SubprocessError):
         return None, None
