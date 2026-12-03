@@ -590,30 +590,29 @@ def wallet_rank(now):
             {"rank": rank.get("rank"), "of": of} if rank.get("rank") else None)
 
 
-def git_goal_revisions(since):
-    """12/03 audit: commits since gen 3's start that changed agent.json's goal (metrics.py's goal_revisions_7d counts
-    7 days back, which held gen 1's and gen 2's revisions)."""
+def git_goal_gen3(start):
+    """12/03 audit + owner: gen 3's goal revisions and the time it has stood since, from git. Commits after gen 3's start
+    that changed agent.json's goal, oldest first; the first of them is the one that recorded the switch (its parent is
+    gen 2's goal), so it is the starting point, not a revision. Returns (revisions, frozen_since_ts)."""
+    def run(*a):
+        return subprocess.run(["git", "-C", str(HERE), *a], capture_output=True, text=True, timeout=10).stdout
+
     def goal_at(ref):
-        p = subprocess.run(["git", "-C", str(HERE), "show", f"{ref}:./agent.json"], capture_output=True, text=True, timeout=10)
         try:
-            return json.loads(p.stdout).get("goal")
+            return json.loads(run("show", f"{ref}:./agent.json")).get("goal")
         except ValueError:
             return None
     try:
-        out = subprocess.run(["git", "-C", str(HERE), "log", f"--since={int(since)}", "--format=%H", "--", "agent.json"],
-                             capture_output=True, text=True, timeout=10)
-        return sum(1 for c in out.stdout.split() if goal_at(c) != goal_at(c + "^"))
-    except (OSError, subprocess.SubprocessError):
-        return None
-
-
-def git_goal_last():
-    try:
-        out = subprocess.run(["git", "-C", str(HERE), "log", "-1", "--format=%ct", "--", "agent.json"],
-                             capture_output=True, text=True, timeout=10)
-        return int(out.stdout.strip() or 0) or None
-    except (OSError, ValueError, subprocess.TimeoutExpired):
-        return None
+        commits = run("log", "--reverse", f"--since={int(start)}", "--format=%H %ct", "--", "agent.json").split("\n")
+        changed = [(c, int(t)) for c, t in (x.split() for x in commits if x.strip()) if goal_at(c) != goal_at(c + "^")]
+        if changed:
+            first, _ = changed[0]
+            parent_t = int(run("log", "-1", "--format=%ct", first + "^").strip() or 0)
+            if parent_t < start:                        # the switch commit (gen 3's goal went in at its start)
+                changed = changed[1:]
+        return len(changed), (changed[-1][1] if changed else start)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None, None
 
 
 def status_data(now, ledger, live_units, wait=False):
@@ -662,10 +661,7 @@ def status_data(now, ledger, live_units, wait=False):
          "age": f"전체 {n_tools}개, 나머지는 검색으로만"},
     ]
     last_c, last_d, c_err, c_tail = consolidations()
-    goal_last = git_goal_last()
-    if goal_last and goal_last < start:
-        goal_last = start          # 12/03 audit: gen 3's goal went in at the switch (not committed); not gen 2's v13 time
-    goal_revs = git_goal_revisions(start)
+    goal_revs, goal_last = git_goal_gen3(start)   # 12/03: from gen 3's start, the switch commit not counted
     cycles = [
         {"when": "실행 끝마다", "who": "에이전트", "what": "summary 칸 덮어쓰기, 상태가 바뀐 사건만 일지에", "approval": "없음",
          "last": when(last_run, now)},
