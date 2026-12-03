@@ -192,8 +192,12 @@ def flow_targets(c, new, params, now=None):
     prom = (S.read_json(c.cfg["dir"] / "state" / "promises.json", {}) or {})
     prom = prom.get("skus") or {} if now - float(prom.get("built_at") or 0) < 1800 else {}
 
+    lifted = set((S.read_json(c.cfg["dir"] / "state" / "promise_lifted.json", {}) or {}).get("skus") or [])
+
     def promise_floor(s):
         n = int((prom.get(s) or {}).get("n") or 0)
+        if n > 0 and s in lifted:                   # owner 12-03: a normally-not-carried item, 1 unit (grade A)
+            return 1
         # 12-02 19:20 owner ("단계적으로 추가 매입"): 10+ waiting (eggs ~20 with the bad-feeling customers) hold 3
         return 0 if n <= 0 else 1 if n < 4 else 2 if n < 10 else 3
 
@@ -389,7 +393,9 @@ def write_draw_order(cfg, c, targets_, skip=()):
         must = s in prom and not fresh[s]          # a customer was promised it and no A/B unit is on the shelf
         rows.append((0 if must else 1 if lp >= 30000 else 2, -(int((prom.get(s) or {}).get("n") or 0) if must else md[s]), s, need, must))
     rows.sort()
-    out = {"built_at": int(now), "order": [dict({"sku": s, "need": n, "mkt24": md[s], "name": str(c.name(s))[:24]}, **({"must": True} if must else {}))
+    lifted = set((S.read_json(cfg["dir"] / "state" / "promise_lifted.json", {}) or {}).get("skus") or [])
+    out = {"built_at": int(now), "order": [dict({"sku": s, "need": min(n, 1) if s in lifted else n, "mkt24": md[s], "name": str(c.name(s))[:24]},
+                                                **({"must": True} if must else {}), **({"need_grade": "A"} if s in lifted else {}))
                                            for g, m, s, n, must in rows]}
     q = cfg["dir"] / "state" / "draw_order.json"
     tmp = q.with_suffix(".json.tmp")
@@ -546,6 +552,11 @@ def update(cfg, ctx=None, dry=False):
         nb_new = sorted(set(nb_new) | ({k for k, v in c.cat.items() if (v or (None,) * 5)[4] and float((v or (None,) * 5)[4]) < float(po_.get("below_h", 168))} - set(po_.get("allow") or [])))
     if (params.get("promise") or {}).get("any_catalog"):   # owner 12-03 14:00: a promised SKU is bought even when the
         prom_ = set(((S.read_json(cfg["dir"] / "state" / "promises.json", {}) or {}).get("skus") or {}))   # owner or the
+        lifted_ = sorted(prom_ & set(nb_new))               # owner 12-03 14:10 "그런게 있으면 1개씩 들여와, A급으로":
+        try:                                                # an item we do not normally carry: 1 unit, grade A only
+            S.write_json_atomic(cfg["dir"] / "state" / "promise_lifted.json", {"at": int(time.time()), "skus": lifted_})
+        except Exception as e:  # noqa: BLE001
+            print("depth lifted", e)
         nb_new = sorted(set(nb_new) - prom_)                # slow/perishable rules hold it back (1-2 fresh units, must)
     keep_orders = set()
     if (dp.get("mode") or "") == "flow":                  # user 11-26 23:10: fresh flow, lean stock (flow_targets)
