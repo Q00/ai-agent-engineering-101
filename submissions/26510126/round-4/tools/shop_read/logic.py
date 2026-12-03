@@ -1,9 +1,23 @@
 import httpx
+import unicodedata
+from urllib.parse import urlsplit
+
+
+def normalized(value):
+    return ''.join(unicodedata.normalize('NFKC', value).casefold().split())
+
+
+def matches(row, terms):
+    return any(term in normalized(row.get(field) or '') for field in ('name', 'category', 'sku') for term in terms)
 
 
 def run(args, kit):
     headers = {'authorization': 'Bearer ' + kit.token('shop')}
     skus = set(args.get('skus', []))
+    terms = [normalized(term) for term in args.get('terms', []) if term.strip()]
+    limit = int(args.get('limit', 10))
+    if not 1 <= limit <= 50:
+        raise ValueError('limit must be between 1 and 50')
     results = {}
     for path in args['paths']:
         if not path.startswith('/api/'):
@@ -13,7 +27,21 @@ def run(args, kit):
             data = response.json()
         except ValueError:
             data = response.text
-        if skus and path == '/api/inventory' and response.status_code == 200:
-            data['units'] = [unit for unit in data['units'] if unit['sku'] in skus]
+        endpoint = urlsplit(path).path
+        if response.status_code == 200 and endpoint == '/api/inventory':
+            if skus:
+                data['units'] = [unit for unit in data['units'] if unit['sku'] in skus]
+            if terms:
+                data['units'] = [unit for unit in data['units'] if matches(unit, terms)][:limit]
+        if response.status_code == 200 and endpoint == '/api/catalog' and terms:
+            if isinstance(data, list):
+                data = [row for row in data if matches(row, terms)][:limit]
+            elif isinstance(data, dict):
+                for key in ('items', 'catalog', 'skus', 'products', 'goods'):
+                    if isinstance(data.get(key), list):
+                        data = [row for row in data[key] if matches(row, terms)][:limit]
+                        break
+                else:
+                    raise ValueError('Unexpected catalog response structure')
         results[path] = {'status': response.status_code, 'data': data}
     return results
