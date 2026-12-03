@@ -43,6 +43,13 @@ def main():
         issues.append(("warn", "no_memory", "memory.md가 없다"))
     elif now - mem.stat().st_mtime > 6 * 3600:
         issues.append(("info", "memory_old", f"memory.md가 {int((now - mem.stat().st_mtime) / 3600)}시간째 그대로다"))
+    if mem.exists():
+        # memory.md wiped or shrunk sharply since the last check (12-03 19:01 the memory tool reset it to defaults)
+        size, prev_file = mem.stat().st_size, OPS / "memory_size.txt"
+        prev = int(prev_file.read_text() or 0) if prev_file.exists() else 0
+        if prev and size < prev * 0.5:
+            issues.append(("warn", "memory_shrunk", f"memory.md가 {prev}B에서 {size}B로 줄었다: 지워진 내용이 없는지 보고 memory 도구를 고친다"))
+        prev_file.write_text(str(size))
     notes_kb = (AGENT / "notes.md").stat().st_size // 1024 if (AGENT / "notes.md").exists() else 0
     if notes_kb > 150:
         issues.append(("info", "notes_big", f"notes.md가 {notes_kb}KB다: 보관하고 줄인다"))
