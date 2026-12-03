@@ -587,6 +587,19 @@ def reserve_new(items, qmax, now, k=3):
 
 
 
+def c_trial_cap(zero_runs, c_on_shelf, c_spent6, c_median, budget=8000, runs=2):
+    """12-03 (owner 'Yes, start it', the agreed 새청무 C trial): after 새청무 had no A/B unit for `runs` windows running, one C unit,
+    none while a C unit is on the shelf, at most `budget` in six hours and under what a C unit nets at the market's C median.
+    -> the most one C unit may cost, or 0 (no trial this window)."""
+    if zero_runs < runs or c_on_shelf >= 1 or not c_median: return 0
+    cap = min(budget - c_spent6, int(float(c_median) * REF * 0.99 - 210 - GAS_SHARE))
+    return int(cap) if cap > 0 else 0
+
+
+assert c_trial_cap(2, 0, 0, 12500) == 8000 and c_trial_cap(1, 0, 0, 12500) == 0 and c_trial_cap(3, 1, 0, 12500) == 0
+assert c_trial_cap(2, 0, 7181, 12500) == 819 and c_trial_cap(2, 0, 0, 5000) == int(5000 * REF * 0.99 - 210 - GAS_SHARE) and c_trial_cap(2, 0, 9000, 12500) == 0
+
+
 def target_lacks(targets, have):
     """-> [(sku, lack, zero, ratio)] for every SKU under its target: none on the shelf first, then the biggest share missing."""
     out = [(k, t - int(have.get(k, 0)), int(have.get(k, 0)) <= 0, (t - int(have.get(k, 0))) / t) for k, t in targets.items() if t > int(have.get(k, 0))]
@@ -786,7 +799,8 @@ _b = []
 assert core_lines(_it, [], {"egg": 0}, {"egg": 2}, 5000, blocked=_b)[0] == [] and _b == ["egg"]
 
 
-FLAG_SAFE = {"mixed_quote_sum": False, "freeze": True, "stockout_exception": False, "bulk_confirm_first": True, "inventory_target": False, "range_expand": False}
+FLAG_SAFE = {"mixed_quote_sum": False, "freeze": True, "stockout_exception": False, "bulk_confirm_first": True, "inventory_target": False, "range_expand": False,
+             "c_trial_rice5": False}
 
 
 def load_flags(path):
@@ -1410,6 +1424,18 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
                 ln = next((i for i in items if i["sku"] == k), None) or core_line(k, nm.get(k), pmap.get(k), cstate.get(k) or paid or mcaps.get(k))
                 if ln: new.append(dict(ln, range=k in mcaps, qty=min(2, lack), want=lack, tier=tier_of(tiers, k, expired6), zero=zero, lack_ratio=round(ratio, 2), rank=0 if zero and k in CORE6 else 0.4 if zero else 1, no_hold=zero))
             # rank 0: a core SKU at zero passes the ratio guard, as the stockout exception did (owner 12-02 20:0x '네, 지시해')
+            # 12-03 20:4x: the 새청무 C trial (flags c_trial_rice5): a C unit may be bought on its line under c_trial_cap
+            rz = (int(fzs.get("rice5_zero_runs") or 0) + 1) if int(have.get("G08f8a849", 0)) <= 0 else 0
+            st_fz["rice5_zero_runs"] = rz
+            if flags.get("c_trial_rice5"):
+                try:
+                    cs6 = sum(float(r.get("credits") or 0) for r in map(json.loads, (root / "data" / "book.jsonl").read_text(encoding="utf-8").splitlines()[-4000:])
+                              if r.get("type") == "supply" and r.get("status") == "bought" and r.get("sku") == "G08f8a849" and "C" in (r.get("grades") or []) and r.get("ts", 0) > now - 6 * 3600)
+                    cm = ((json.loads((root / "data" / "prices.json").read_text(encoding="utf-8")).get("skus") or {}).get("G08f8a849") or {}).get("C", {}).get("median")
+                except (OSError, ValueError): cs6, cm = 1e9, None
+                ccap = c_trial_cap(rz, int(c_units.get("G08f8a849", 0)), cs6, cm)
+                st_fz["c_trial"] = {"zero_runs": rz, "c_on_shelf": int(c_units.get("G08f8a849", 0)), "c_spent6": int(cs6) if cs6 < 1e9 else None, "c_median": cm, "cap": ccap}
+                if ccap: new = [dict(x, c_ok=ccap) if x["sku"] == "G08f8a849" else x for x in new]
             kept = cash_cut(new, ratio6, tiers)             # the ratio guard stays above the targets
             st_fz.update(targets=tg, target_line=tgt_hi)
         # 21:5x (diagnosis): only what exception lines bought counts (supply logs exc on them), not every buy of the three SKUs

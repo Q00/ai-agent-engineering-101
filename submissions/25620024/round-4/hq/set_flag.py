@@ -3,7 +3,7 @@
   python3 hq/set_flag.py --dir <round-4> --flag freeze --on|--off --why "..." """
 import argparse, json, subprocess, sys
 from pathlib import Path
-KNOWN = ("mixed_quote_sum", "freeze", "stockout_exception", "bulk_confirm_first", "inventory_target", "range_expand")
+KNOWN = ("mixed_quote_sum", "freeze", "stockout_exception", "bulk_confirm_first", "inventory_target", "range_expand", "c_trial_rice5")
 ap = argparse.ArgumentParser(); ap.add_argument("--dir", required=True); ap.add_argument("--flag", required=True, choices=KNOWN)
 g = ap.add_mutually_exclusive_group(required=True); g.add_argument("--on", action="store_true"); g.add_argument("--off", action="store_true")
 ap.add_argument("--why", required=True)
