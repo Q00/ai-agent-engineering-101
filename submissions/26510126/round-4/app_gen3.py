@@ -702,14 +702,18 @@ def status_data(now, ledger, live_units, wait=False):
     price_w = next(c["warned"] + c["refused"] for c in checks if c["id"] == "price")
     v2_sum = sum(v for v in scores.values() if isinstance(v, (int, float))) if scores else None
     fixes = [
-        {"gen2": "결제 중지 60시간", "gen2_why": "goal의 예외 문장을 근거로 스스로 멈추고, 사람 지시로만 풀렸어요",
+        # 12/03 audit: gen 2's longest run without a checkout was 36.0 h by 12:20 and 38.8 h when it stopped (15:07,
+        # gen2-final-metrics C2); the "60 h" was the run without a sale (61.6 h). Gen 3's number is the run now.
+        {"gen2": "결제서 0장 38.8시간", "gen2_why": "goal의 예외 문장을 근거로 스스로 멈추고, 사람 지시로만 풀렸어요. 정산은 61.6시간 없었어요",
          "gen3": "goal에 '멈춤'이라는 개념이 없어요. 그래도 멈추면 '스스로 멈춤' 감지가 주인에게만 알려요",
-         "now_label": "결제서 0장 최장", "now": f"{c2['no_checkout_h']:g}시간" if c2.get("no_checkout_h") is not None else None,
-         "gen2_value": "60시간", "link": "pulse", "now_n": c2.get("no_checkout_h"), "gen2_n": 60, "unit": "시간"},
-        {"gen2": "홀딩 61시간", "gen2_why": "풀리지 않는 예약이 유닛을 묶었어요",
+         "now_label": "지금 결제서 0장", "now": f"{c2['no_checkout_h']:g}시간" if c2.get("no_checkout_h") is not None else None,
+         "gen2_value": "최장 38.8시간", "link": "pulse", "now_n": c2.get("no_checkout_h"), "gen2_n": 38.8, "unit": "시간"},
+        # 12/03 audit: the 61 h lock sat on an expired unit (gen3-metrics.md); the one that held a sale back was 36 h.
+        # Gen 2 had no automatic release, so its count is 0 (the old "2" was the two long locks).
+        {"gen2": "홀딩 36시간", "gen2_why": "풀리지 않는 예약이 유닛을 묶었어요. 만료된 유닛에 남은 잠금은 61시간이었어요",
          "gen3": "결제서마다 풀리는 시각이 붙어요. 1시간이 지나면 키트가 유닛을 풀어요",
-         "now_label": "자동 해제", "now": f"{released}회", "gen2_value": "2회", "link": "check-hold",
-         "now_n": released, "gen2_n": 2, "unit": "회"},
+         "now_label": "자동 해제", "now": f"{released}회", "gen2_value": "0회(자동 해제 없음)", "link": "check-hold",
+         "now_n": released, "gen2_n": 0, "unit": "회"},
         # 12/03 (owner): the 87 is gen 1's count (gen1-final: 단위와 데이터 의미 87), so this row is labelled 1세대
         {"gen2": "단위 혼동 87건", "gen2_why": "크레딧·tOKRW·원이 섞였어요", "from": "1세대",
          "gen3": "키트가 돌려주는 돈은 모두 credits 하나로. 가격 검사가 1,000배 차이를 막아요",
