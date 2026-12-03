@@ -237,7 +237,50 @@ def check_talks_and_tools() -> dict:
     }
 
 
-def diagnose_issues(health: dict, market: dict, ops: dict, pol: dict) -> tuple[list[dict], dict[str, str]]:
+def audit_forged_tools() -> dict:
+    """Read-only code & outcome audit of the shop agent's forged tools (never modifies tools/)."""
+    out = {
+        "restock_empty_grade_bug": False,
+        "restock_missing_sleep_bug": False,
+        "c_price_drift_count": 0,
+        "c_price_total": 0,
+        "handler_has_loyalty": False,
+    }
+    # 1. Inspect restock_forecast logic & audit
+    rf_logic_p = HERE / "tools" / "restock_forecast" / "logic.py"
+    if rf_logic_p.exists():
+        src = rf_logic_p.read_text(encoding="utf-8", errors="replace")
+        if "/api/supply" in src and "sleep(" not in src:
+            out["restock_missing_sleep_bug"] = True
+        if "q.get('grade'" in src and "find_grade" not in src:
+            out["restock_empty_grade_bug"] = True
+    rf_audit = read_json(HERE / "restock_forecast_audit.json", [])
+    if isinstance(rf_audit, list) and rf_audit:
+        if any(isinstance(r, dict) and r.get("status") == "rejected" and not str(r.get("grade") or "").strip() for r in rf_audit):
+            out["restock_empty_grade_bug"] = True
+
+    # 2. Check prices.json vs strategist price_plan.json for C-grade drift
+    prices = read_json(HERE / "prices.json", [])
+    if isinstance(prices, dict):
+        prices = prices.get("prices", [])
+    plan = read_json(APP_DATA / "price_plan.json", {})
+    planned = plan.get("prices", []) if isinstance(plan, dict) else []
+    if isinstance(prices, list) and isinstance(planned, list) and planned:
+        pm = {str(x.get("unit")): int(x.get("가격") or x.get("price") or 0) for x in prices if isinstance(x, dict) and x.get("unit")}
+        c_rows = [x for x in planned if isinstance(x, dict) and str(x.get("등급") or "").upper() == "C" and x.get("unit")]
+        out["c_price_total"] = len(c_rows)
+        out["c_price_drift_count"] = sum(1 for x in c_rows if pm.get(str(x["unit"])) is not None and pm.get(str(x["unit"])) != int(x.get("가격") or 0))
+
+    # 3. Check if customer_handler actually reads customer_profiles.json for loyalty discount
+    ch_logic_p = HERE / "tools" / "customer_handler" / "logic.py"
+    if ch_logic_p.exists():
+        src = ch_logic_p.read_text(encoding="utf-8", errors="replace")
+        out["handler_has_loyalty"] = ("customer_profiles" in src or "customer_memory" in src)
+
+    return out
+
+
+def diagnose_issues(health: dict, market: dict, ops: dict, pol: dict, tool_audit: dict) -> tuple[list[dict], dict[str, str]]:
     issues = []
     tagged_directives: dict[str, str] = {}
     stale_limit = int(pol.get("stale_log_sec") or 900)
@@ -289,7 +332,23 @@ def diagnose_issues(health: dict, market: dict, ops: dict, pol: dict) -> tuple[l
 
     if market.get("ok") and market.get("recent_settles_300", 0) == 0:
         issues.append({"level": "warn", "code": "zero_recent_sales", "msg": "최근 시장 거래 300건 중 우리 가게 정산 0건 — 가격·포럼 홍보·단골 할인 점검 필요"})
-        tagged_directives["sales"] = "최근 시장 300건 중 정산이 0건이다. 가격표(price_book) 경쟁력과 A·B 인기 품목 재고·포럼 홍보를 즉시 점검하라."
+        tagged_directives["sales"] = "최근 시장 300건 중 정산이 0건이다. 가격표(apply_price_plan) 경쟁력과 A·B 인기 품목 재고·포럼 홍보를 즉시 점검하라."
+
+    if tool_audit.get("restock_empty_grade_bug") or tool_audit.get("restock_missing_sleep_bug"):
+        bugs = []
+        if tool_audit.get("restock_empty_grade_bug"):
+            bugs.append("중첩 grade 미파싱(빈 등급 거절)")
+        if tool_audit.get("restock_missing_sleep_bug"):
+            bugs.append("/api/supply 11초 sleep 누락")
+        issues.append({"level": "warn", "code": "tool_restock_bug", "msg": f"restock_forecast 코드 버그 감지: {', '.join(bugs)}"})
+        tagged_directives["tool_restock_bug"] = "restock_forecast를 수정하라: 402 견적 JSON의 중첩 grade를 재귀 find_grade(q)로 파싱하고 /api/supply 호출 사이에 time.sleep(11)을 추가하라."
+
+    if tool_audit.get("c_price_total", 0) > 0 and tool_audit.get("c_price_drift_count", 0) >= max(3, tool_audit["c_price_total"] // 3):
+        issues.append({"level": "warn", "code": "c_price_drift", "msg": f"C등급 {tool_audit['c_price_drift_count']}/{tool_audit['c_price_total']}개가 전략가 떨이가(price_plan.json)와 불일치 — apply_price_plan 재실행 필요"})
+        tagged_directives["c_price_drift"] = "prices.json의 C등급 가격이 app-data/price_plan.json과 어긋났다. price_book 대신 apply_price_plan을 실행하고 update_card로 동기화하라."
+
+    if not tool_audit.get("handler_has_loyalty"):
+        issues.append({"level": "info", "code": "handler_no_loyalty", "msg": "customer_handler에 customer_profiles 기반 단골 3% 할인 미구현"})
 
     return issues, tagged_directives
 
@@ -353,7 +412,9 @@ def run_once(use_llm: bool = True, auto_direct: bool = True, cycle: int = 1) -> 
     health = check_health(now)
     market = check_market()
     ops = check_talks_and_tools()
-    issues, active_tagged = diagnose_issues(health, market, ops, pol)
+    tool_audit = audit_forged_tools()
+    ops["tool_audit"] = tool_audit
+    issues, active_tagged = diagnose_issues(health, market, ops, pol, tool_audit)
     eff_direct = auto_direct and bool(pol.get("auto_direct", True))
     eff_llm = use_llm and bool(pol.get("use_llm", True))
     added, removed = sync_directives(active_tagged) if eff_direct else (0, 0)
