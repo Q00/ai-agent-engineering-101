@@ -261,5 +261,40 @@ class April3NineTests(unittest.TestCase):
         self.assertNotIn("지금 있는 상품입니다", out["reply"])
 
 
+
+class April3TenTests(unittest.TestCase):
+    """12/3 09:35-10:35: "서명 오류가 나서 포기하겠소" read as a reissue ("이 대화에는 아직 결제서가 없습니다") and the
+    price question left unanswered, "된장찌개에 넣을 채소" offered 된장, "떨어져서" and "채소" called missing."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+    EXTRA = [("G51044bd3", "하우스 감귤 500g (로얄과/S-M) 청정 제주가 품은 신선함 그대로 고당도 감귤", "C", 7300, 2500),
+             ("G65142db1", "(냉장) 다담 된장/청국장/우렁강된장 양념 3개", "A", 22000, 9000)]
+
+    def setUp(self):
+        with patch.object(replay, "SHELF", replay.SHELF + self.EXTRA):
+            replay.ReplayTests.setUp(self)
+
+    def test_giving_up_after_a_signature_error_is_a_decline(self):      # 오봉수 10:03
+        first, second = self.talk("gyul",
+            "계란 20구 결제서 보내주이소.",
+            "계란 결제는 서명 오류가 나서 포기하겠소. 귤 500g을 실제 결제 가능한 가격과 기한으로 다시 확인해 주이소. "
+            "결제서 발급 전에 최종 금액을 확실히 말해 주고, 내가 사겠다고 한 뒤에만 보내주이소.")
+        self.assertTrue(self.jwt(first))
+        self.assertIn("구매하지 않으셔도 됩니다", second["reply"])
+        self.assertNotIn("아직 결제서가 없습니다", second["reply"])
+        self.assertIn("G51044bd3", second["reply"])
+        self.assertIsNone(self.jwt(second))
+        self.assertEqual((second.get("data") or {}).get("type"), "checkout_withdrawn")
+
+    def test_the_dish_a_vegetable_goes_into_is_not_sold(self):          # 이희석 09:37
+        out, = self.talk("soup", "된장찌개에 넣을 신선한 채소 찾는데 시금치나 다른 채소 실제 재고 있나요? 품목, 가격 알려주시고 결제서도 부탁합니다.")
+        self.assertIn("G35745411", out["reply"])
+        self.assertNotIn("G65142db1", out["reply"])
+        self.assertNotIn("채소는 지금 없습니다", out["reply"])
+
+    def test_a_reason_is_not_a_product(self):                           # 박광수 09:37
+        self.assertNotIn("떨어져서", lexicon.asked_items("집에서 마실 차가 떨어져서 찾습니다. 둥굴레차 50T 재고 있나요?"))
+
+
 if __name__ == "__main__":
     unittest.main()

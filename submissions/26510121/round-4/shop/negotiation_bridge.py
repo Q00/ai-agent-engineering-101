@@ -683,8 +683,8 @@ def _follow_up(request, units, session, history, text, sign):
     if not isinstance(history, list) or not history:
         return None
     # reissues, signature failures and payments have their own checked paths
-    if (SIGNATURE_FAILURE.search(text) or REISSUE.search(text) or PAID_WORDS.search(text)
-            or checkout_retry_requested(text)):
+    if ((SIGNATURE_FAILURE.search(text) or REISSUE.search(text) or checkout_retry_requested(text))
+            and not GAVE_UP.search(text) or PAID_WORDS.search(text)):
         return None
     store = prepare_store()
     item = followup.held(store, session, history, units, _claims)
@@ -943,6 +943,7 @@ def also_missing(text, units, said):
     names = [row.get("name") or "" for row in units or () if isinstance(row, dict)]
     asked = lexicon.goods(lexicon.asked_items(text))
     rest = [a for a in asked if a not in said and a not in DISHES and a not in excluded_terms(text)
+            and a not in lexicon.GENERIC and a not in CATEGORIES                    # "채소는 지금 없습니다" after 시금치
             and not any(a in s or s in a for s in said)
             and not any(lexicon.names_product(n, lexicon.VARIANT.get(a, a)) for n in names)]
     return f"{'·'.join(rest[:3])}도 지금 없습니다. " if rest else ""
@@ -1031,7 +1032,8 @@ def _local_stock_a2a(request, sign):
         return {"defer": True}
     packet.update(market=market, now=request["now"], session=session)
     units = inventory.get("units")
-    if isinstance(text, str) and SIGNATURE_FAILURE.search(text):
+    gave_up = isinstance(text, str) and GAVE_UP.search(text)   # "서명 오류가 나서 포기하겠소": not a reissue request
+    if isinstance(text, str) and SIGNATURE_FAILURE.search(text) and not gave_up:
         fresh = reissue_session_checkout(request, session, sign)
         if fresh:
             return fresh
@@ -1050,7 +1052,7 @@ def _local_stock_a2a(request, sign):
         again = restate_session_checkout(request, units, session)
         if again:
             return again
-    if checkout_retry_requested(text):
+    if checkout_retry_requested(text) and not gave_up:
         return _retry_checkout_reply(packet, request=request, text=text, data=data, history=history)
     if isinstance(text, str) and text.strip() in {"잘 받았어요", "잘 받았습니다", "잘 받았어요!", "잘 받았습니다!"}:
         store = prepare_store()
@@ -1415,6 +1417,7 @@ def companion_note(packet, text, units, chosen, now, customer, said="", needs=()
                                               *lexicon.asked_items(text)])))
     asked = [a for a in asked if not any(a != b and a in b for b in asked)]       # "셔틀콕" over "배드민턴 셔틀콕"
     missing = [alias for alias in asked if alias not in DISHES and alias not in said
+               and alias not in lexicon.GENERIC and alias not in CATEGORIES
                and alias not in excluded_terms(text)
                and not any(lexicon.names_product(name, lexicon.VARIANT.get(alias, alias)) for name in names)]
     promised = [alias for alias in missing if alias in lexicon.PROMISABLE or alias in PRODUCT_ALIASES]
@@ -1681,7 +1684,8 @@ def offerable(row, text):
                    for word in refused_words(text) if len(word) >= 2)
 
 
-WITH_FOOD = re.compile(r"([가-힣A-Za-z]{1,10}?)(?:이랑|랑|하고|와|과)\s+(?:같이\s+|함께\s+)?(?:먹을|마실|곁들일|먹는|마시는)")
+WITH_FOOD = re.compile(r"([가-힣A-Za-z]{1,10}?)(?:이랑|랑|하고|와|과)\s+(?:같이\s+|함께\s+)?(?:먹을|마실|곁들일|먹는|마시는)"
+                       r"|([가-힣A-Za-z]{2,10}?)에\s+(?:넣을|넣어|쓸|곁들일)")
 
 
 def excluded_terms(text):
@@ -1707,7 +1711,7 @@ def excluded_terms(text):
             if not any(word in refused for word in lexicon.GROUPS.get(term, (term,)) if word in rest)}
     out = {term for term in out if term not in keep}
     for match in WITH_FOOD.finditer(text or ""):
-        out.update(lexicon.terms_in(match.group(1)))   # 12/3 07:30: "커피랑 먹을 빵" got a coffee checkout
+        out.update(lexicon.terms_in(match.group(1) or match.group(2)))   # 12/3 07:30: "커피랑 먹을 빵" got a coffee checkout
     return out
 
 
@@ -1790,7 +1794,8 @@ NO_CHECKOUT = re.compile(r"결제서.{0,8}(?:발급|보내|만들|주|내|발행
                          r"|(?:발급|발행)\s*(?:은|는)?\s*하지\s*말|(?:발급|발행)(?:은|는)?\s*(?:마시오|마세요|말아)"
                          r"|확인하고\s*(?:살지|구매할지)\s*결정|정한\s*게\s*아니|구매\s*결정은\s*안"
                          r"|확인\s*(?:전에는|하기\s*전엔?)\s*결제서|결제서\s*없이"
-                         r"|전(?:에는|엔)\s*(?:사지|구매하지)\s*않")
+                         r"|전(?:에는|엔)\s*(?:사지|구매하지)\s*않|(?:한|하고\s*난)\s*(?:뒤|후)에만")
+GAVE_UP = re.compile(r"포기(?:하겠|할게|합니다|했)|(?:결제|구매)(?:는|도)?\s*(?:그만|안\s*하겠|하지\s*않겠)")
 REISSUE = re.compile(r"(?:다시|재)\s*발급|다시\s*보내|새로\s*발급")
 PAID_WORDS = re.compile(r"송금|입금|이미\s*(?:결제|냈|보냈)|거래\s*해시|tx")
 MIN_HOURS = re.compile(r"(\d{1,3})\s*시간\s*이상")

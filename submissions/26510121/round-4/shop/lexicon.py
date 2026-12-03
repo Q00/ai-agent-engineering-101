@@ -62,6 +62,8 @@ def asked_items(text):
         word = re.sub(r"(?:에는|에도|에서|에)$", "", word)      # "재고에는", "재고에도"
         if match.start(1) > 0 and text[match.start(1) - 1].isdigit():
             continue                                    # 12/3: "80g 16입만 찾고" answered as "입만은 없습니다"
+        if len(word) >= 3 and re.search(r"(?:서|고|며|니|라)$", word) and word not in TERMS:
+            continue                                    # "차가 떨어져서 찾습니다": a verb, not a product
         if len(word) >= 3 and word.endswith("용") and word not in TERMS:
             continue                                    # "찌개용", "간식용": what it is for
         words = [word]
