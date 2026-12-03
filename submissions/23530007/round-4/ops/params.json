@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 2489,
+  "version": 2492,
   "price": {
     "long_life": {
       "d14": 0.931,
@@ -2160,7 +2160,10 @@
           "백미 2kg": 4
         }
       },
-      "under_sku_why_1202b": "owner 12-02 19:20 '1도 해줘': 둥굴레차 and 취나물 6% under the market median like rice; ddolcom sold 둥굴레차 B at .560 (ours .600) and 취나물 A at .682 (ours .749) in 24 h. Paired with floor_margin_sku 1.0 (break-even after fees): our B 둥굴레차 cost .51-.55 of list held it near .60."
+      "under_sku_why_1202b": "owner 12-02 19:20 '1도 해줘': 둥굴레차 and 취나물 6% under the market median like rice; ddolcom sold 둥굴레차 B at .560 (ours .600) and 취나물 A at .682 (ours .749) in 24 h. Paired with floor_margin_sku 1.0 (break-even after fees): our B 둥굴레차 cost .51-.55 of list held it near .60.",
+      "top_shops": 4,
+      "top_min": 3,
+      "top_why": "owner 12-03 14:40 '평균을 보면 안되 상위 상점들을 봐야지. 싸게사는사람보다 싸게 파는거야' + 14:55 '1~3번 바로' (3): the price reference per SKU and grade is the cheapest median among the 4 rival shops with the most food deals in 24 h (3+ sales of it in the grade), x (1 - under); the market median only when no top shop qualifies. At the start we were cheapest of the top shops on 10 of 14 best sellers; behind on chives (lee-sungsoo 4,970 vs 5,220), tofu (ddolcom 2,815 vs 3,220), kimchi, coffee."
     },
     "match_min_margin_why_1202": "12-02 11:42: 1.15 -> 1.05 for SKUs with a match. The restock gate buys a unit when it nets 5% at the match price, but the sell floor asked 15% over cost: Kleenex A, 새청무 A, 취나물 sat on the floor above the market (64-100% of their offers) and aged to C.",
     "floor_margin_why_1202": "owner 12-02 11:35 '시장가격…그거보다 조금 더 싼 정도로': the handler takes the higher of this floor and the matched one, so the 1.15 of 11-29 (owner's margin package, set with the retired board model) kept units bought dear above the market: Kleenex A 19,290 vs market 18,760, 취나물 B 2,650 vs 2,390. 1.05 = never under cost + 5% + fees. Appliances and furniture keep 1.15 (floor_margin_sku).",
@@ -2594,7 +2597,10 @@
         "max_week": 6,
         "max_perish": 3,
         "max_replace_only": 2,
-        "why": "owner 12-02 11:25 '가구로 이득을 많이 봤잖아. 이제 A,B 급의 재고도 늘리고 많이 팔도록 해봐': a fresh-stock floor from the MARKET's sales (ops/depth.py lead_floor), since every other rule sizes stock from our own sales and a line we are out of stays small. At the start: 새청무 12, 둥굴레차 8, 취나물 6, Kleenex 3, eggs 2, 총각김치 2, 시금치 2, 사과 2, 백미 2kg 2 (fresh target of the food shelf 54 -> 72 units; we held 0-2 fresh of the top four). Judge by fresh A/B held, units sold per hour of these lines, and A/B units that turn C (must stay near 0)."
+        "why": "owner 12-02 11:25 '가구로 이득을 많이 봤잖아. 이제 A,B 급의 재고도 늘리고 많이 팔도록 해봐': a fresh-stock floor from the MARKET's sales (ops/depth.py lead_floor), since every other rule sizes stock from our own sales and a line we are out of stays small. At the start: 새청무 12, 둥굴레차 8, 취나물 6, Kleenex 3, eggs 2, 총각김치 2, 시금치 2, 사과 2, 백미 2kg 2 (fresh target of the food shelf 54 -> 72 units; we held 0-2 fresh of the top four). Judge by fresh A/B held, units sold per hour of these lines, and A/B units that turn C (must stay near 0).",
+        "empty_boost": 2,
+        "empty_boost_at": 0.3,
+        "empty_boost_why": "owner 12-03 14:55 '1~3번 바로' (1): a best seller (lead line) whose A/B shelf was empty 30%+ of the last 24 h (ops/depth.py empty_share, rebuilt from buys and A/B sales, clamped at 0) holds 2 more fresh units, so the one-unit draws go to it first. At the start: rice 43%, chwinamul 40%, eggs 43%, tea 43%, spinach 42%, chives 49%, ssam 42%, tofu 74%, mackerel 64%; apple 21%, white rice 2 kg 2%, milk 5%."
       },
       "core_why_1202": "owner 12-02 11:25 (same message): fridge core 1 -> 2. 72 h: 19 fridges sold (all of the market's), 118k net each, sold 2.7 h after buying, shelf empty 14% of the time; mattress (18 sold, empty 4%) and dryer stay at 1. Goods lose a grade per 48 h in stock.",
       "perish_trial": {
@@ -2633,9 +2639,8 @@
       "G0746760c": 39,
       "G1f5bc355": 2,
       "G02f9f99c": 3,
-      "G35745411": 2,
-      "G5e1cf31d": 1,
       "G36ca7485": 2,
+      "G5e1cf31d": 1,
       "G78043c87": 1,
       "G62e663e3": 0,
       "Gc89e0a89": 1,
@@ -2658,6 +2663,8 @@
       "Gfd644e44": 0,
       "G1ba9b0de": 1,
       "Gca37a3a4": 1,
+      "G82c2dc86": 2,
+      "G045659e8": 2,
       "G00b8acf0": 10,
       "G2b27288a": 1,
       "Gfb75cab6": 1,
@@ -2679,10 +2686,10 @@
       "G7f82f04e": 0,
       "G84e88e11": 1,
       "Gdd41552f": 2,
+      "G35745411": 2,
       "G0667d440": 1,
       "Ga1c3b24e": 0,
       "G4426cc8a": 0,
-      "G82c2dc86": 2,
       "G5c96ee78": 1,
       "G42d033fd": 2,
       "G53c53244": 1,
@@ -2690,7 +2697,6 @@
       "G0011e806": 1,
       "G918fb858": 1,
       "G7e33da25": 1,
-      "G045659e8": 1,
       "G00dbe580": 1,
       "G3b644c78": 1,
       "G068eeff2": 1,
@@ -4262,7 +4268,7 @@
       "G0e7161d7": "none sold 48h, held 1, asked 0/24h",
       "Gd0204ca5": "none sold 48h, held 2, asked 0/24h"
     },
-    "at": 1796278648,
+    "at": 1796278783,
     "_doc": "ops/depth.py: hold more of the best sellers than any rival; extra = the owner's fixed small holdings; no_buy = slow lines held back (slow) + the owner's (no_buy_owner); other keys (e.g. extra_paused) are kept"
   },
   "experiments": {},

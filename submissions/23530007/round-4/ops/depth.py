@@ -19,7 +19,7 @@ import sqlite3
 import math
 import sys
 import time
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 
 OPS = Path(__file__).resolve().parent
@@ -59,6 +59,40 @@ def targets(ctx):
             ours6 = sum(1 for ts, w, d in ctx.settles if w == me and ts >= ctx.now - 6 * 3600 and ctx.sku(d) == sku)
             t = min(t, max(2, math.ceil(ours6 * (hrs / 2) / 6)))
         out[sku] = int(t)
+    return out
+
+
+def empty_share(c, now, hours=24):
+    """Owner 12-03 14:55 ("매입 창 사이에 재고가 떨어지는건 좋은거야 ... 근데 그게 어느정도인지가 중요해", then "1~3번 바로"):
+    the share of the last `hours` each food SKU had no A/B unit on our shelf, rebuilt backwards from the A/B held now,
+    our purchases (state/buys.jsonl; every unit bought since 12-01 is A/B) and our A/B sales. Expiry and grade drift
+    are not in it, so it is a lower bound of the empty time. Measured 12-03 14:40: 취나물 90%, 둥굴레차 86%, 두부 74%,
+    부추 54%, 고등어 50%, 쌈채소 46%, 쌀 44%, 계란 41%."""
+    t0 = now - hours * 3600
+    inv = ((S.read_json(c.cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
+    held = Counter(u.get("sku") for u in inv if str(u.get("grade") or "")[:1] in ("A", "B"))
+    ev = defaultdict(list)
+    try:
+        import market_db
+        for x in market_db.jsonl(c.cfg["dir"] / "state" / "buys.jsonl")[-20000:]:
+            if x.get("took") and (x.get("t") or 0) >= t0 and x.get("sku"):
+                ev[x["sku"]].append((x["t"], -int(x.get("qty") or 1)))
+    except Exception:  # noqa: BLE001
+        return {}
+    for ts, w, d in c.settles:
+        s = c.sku(d)
+        if w == c.me and ts >= t0 and s and str(d.get("grade") or "")[:1] in ("A", "B"):
+            ev[s].append((ts, 1))
+    out = {}
+    for s in set(ev) | set(held):
+        h, last, empty = held[s], now, 0.0
+        for t, dq in sorted(ev.get(s) or [], reverse=True):
+            if h <= 0:
+                empty += last - max(t, t0)
+            h, last = max(0, h + dq), t            # a unit that left A/B by turning C or expiring is not logged
+        if h <= 0:
+            empty += last - t0
+        out[s] = round(empty / (hours * 3600), 3)
     return out
 
 
@@ -174,9 +208,15 @@ def flow_targets(c, new, params, now=None):
     po_allow = set((fl.get("perish_off") or {}).get("allow") or [])
     ro_set = set(fl.get("replace_only") or [])
 
+    emp = empty_share(c, now) if ld.get("empty_boost") else {}
+
     def lead_floor(s, hrs, lp):
         if not ld.get("on") or s in nb_owner or lp >= 30000 or mkt_day[s] < int(ld.get("min_mkt24", 40)):
             return 0
+        n = lead_n(s, hrs)                         # owner 12-03: a best seller empty 30%+ of the day holds more
+        return n + int(ld.get("empty_boost", 0)) if n > 0 and emp.get(s, 0) >= float(ld.get("empty_boost_at", 0.3)) else n
+
+    def lead_n(s, hrs):
         long_ = (not hrs) or hrs >= 700                   # goods and month-long food (rice, tea): no expiry risk in hours
         if not long_ and hrs < 96 and s not in po_allow:
             return 0

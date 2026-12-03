@@ -27,7 +27,7 @@ import argparse
 import json
 import sys
 import time
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 OPS = Path(__file__).resolve().parent
@@ -257,6 +257,7 @@ def market_side(cfg, now, rows):
         mine = set(S.read_json(cfg["state_dir"] / "status_state.json", {}).get("my_urls") or [])
         d1, d3 = defaultdict(list), defaultdict(list)
         leaf3, all3 = defaultdict(list), defaultdict(list)          # (category, grade) and grade: every rival sale, 72 h
+        bys, vol = defaultdict(lambda: defaultdict(list)), Counter()   # 24 h per (sku, grade) per rival shop; rival food deals
         for r in db.execute("select ts, data from ledger where kind='settle' and round>=4 and ts>=?", (now - 72 * 3600,)):
             d = json.loads(r["data"] or "null") or {}
             g = d.get("grade")
@@ -271,12 +272,21 @@ def market_side(cfg, now, rows):
             all3[g].append(int(d["amount"]) / lp)
             if r["ts"] >= now - 24 * 3600:
                 d1[(sku, g)].append(int(d["amount"]) / lp)
+                sh = S.norm_url(d.get("shop"))
+                bys[(sku, g)][sh].append(int(d["amount"]) / lp)
+                if kind.get(sku) == "food":
+                    vol[sh] += 1
     finally:
         db.close()
     inv = ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
     held = {u.get("sku") for u in inv}
     num = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool)
     touched = set()
+    # owner 12-03 14:40 "평균을 보면 안되 상위 상점들을 봐야지. 싸게사는사람보다 싸게 파는거야": the reference is the cheapest
+    # of the top food shops (price.market.top_shops by 24 h food deals) that sold the SKU in the grade top_min+ times in
+    # 24 h, not the market's median (which mixes in shops few customers use); the median stays the fallback
+    top = {sh for sh, _ in vol.most_common(int(mk.get("top_shops", 0) or 0))}
+    tmin = int(mk.get("top_min", 3))
     for (sku, g), v3 in d3.items():
         if sku not in rows and sku not in held:
             continue
@@ -285,6 +295,10 @@ def market_side(cfg, now, rows):
         if len(v) < MARKET_MIN:
             continue
         med = v[len(v) // 2]
+        tops = sorted(sorted(x)[len(x) // 2] for sh, x in (bys.get((sku, g)) or {}).items() if sh in top and len(x) >= tmin)
+        src = hrs
+        if tops:
+            med, src = tops[0], "top"
         tgt = round(med * (1 - usku.get(sku, under)), 3)
         row = rows.get(sku)
         cur = None if row is None else row.get(g) if num(row.get(g)) else row.get("*") if num(row.get("*")) else None
@@ -292,7 +306,7 @@ def market_side(cfg, now, rows):
             continue
         row = rows.setdefault(sku, {"n": 0, "by": "market median"})
         row[g] = tgt
-        row.setdefault("mkt", {})[g] = [round(med, 3), len(v), hrs]
+        row.setdefault("mkt", {})[g] = [round(med, 3), len(v), src]
         touched.add(sku)
     # 12-02 11:45: 69 of our 81 fresh units were SKUs the market sold fewer than 5 times in the grade (held 40-60 h at .65
     # of list at the middle, grains B at .79 against the market's .59 for grains, coffee/tea A at .91 against .75). With no
