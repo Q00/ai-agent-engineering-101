@@ -292,14 +292,30 @@ def main():
         if extra: call_owner(kind, extra[1][:140])
         return
     # The tools are the LKG and golden fails. One step back before safe mode: the last official bundle, if it is another one.
-    back = [n for n in ns if (prev / n / "logic.py").exists() and hashlib.sha256((prev / n / "logic.py").read_bytes() + (prev / n / "permission.yml").read_bytes()).hexdigest() != cur[n]]
+    # 12-04 (owner 'Yes, change it'): 12-03 20:00 an official LKG (10:35) was stepped back to hq/lkg_prev (12-02 14:40) for a golden
+    # case whose data had gone (refund-answer-evidence), and the HQ fixes after 12-02 14:40 were lost until 04:28. One step back only
+    # from a provisional LKG; from an official one it is safe mode. A step back that does not make golden pass is undone.
+    try: lk_status = json.loads(lkg_p.read_text(encoding="utf-8")).get("status")
+    except (OSError, ValueError): lk_status = None
+    back = [n for n in ns if (prev / n / "logic.py").exists() and hashlib.sha256((prev / n / "logic.py").read_bytes() + (prev / n / "permission.yml").read_bytes()).hexdigest() != cur[n]] \
+        if step_back_ok(lk_status) else []
     if back:
         restore(back, f"no sale and golden fails with the provisional LKG: {bad[0][:100]}", prev)
         bad2 = failing()
-        incident("serving_fault", f"{what}; golden: {bad[:2]}", f"restored {back} from the last official LKG (hq/lkg_prev)", "golden passes again" if not bad2 else "still failing: safe mode, owner called")
+        if bad2: restore(back, f"step back undone: golden still fails ({bad2[0][:80]}), so not the tools", store)
+        incident("serving_fault", f"{what}; golden: {bad[:2]}", f"restored {back} from the last official LKG (hq/lkg_prev)",
+                 "golden passes again" if not bad2 else "still failing: step back undone (not the tools), safe mode, owner called")
         if bad2: safe_on(bad2[0])
     else:
-        incident("serving_fault", f"{what}; golden: {bad[:2]}", "safe mode (the tools are the LKG and there is no other official bundle)", "owner called"); safe_on(bad[0])
+        incident("serving_fault", f"{what}; golden: {bad[:2]}", f"safe mode (LKG {lk_status or 'unknown'}: no step back)", "owner called"); safe_on(bad[0])
+
+
+def step_back_ok(status):
+    """Only a provisional LKG may step back to hq/lkg_prev; an official one (or none) goes to safe mode with the files as they are."""
+    return status == "provisional"
+
+
+assert step_back_ok("provisional") and not step_back_ok("official") and not step_back_ok(None)
 
 
 if __name__ == "__main__":
