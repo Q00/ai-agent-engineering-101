@@ -66,6 +66,21 @@ class CustomerTests(unittest.TestCase):
             self.event.text=text;calls=len(self.model.contexts);move=self.call()
             self.assertEqual(move['action'],'reply');self.assertIn("'살림채움'",move['args']['text'])
             self.assertIsNone(move['args']['data']);self.assertEqual(len(self.model.contexts),calls)
+        # 2026-12-03: when the conversation's checkout is still on record, the same one is attached again.
+        self.event.task='conv-1';self.event.text='결제서가 가게 지갑 서명과 일치하지 않아 결제가 거절됐어요.'
+        (self.root/'state/shop').mkdir(parents=True,exist_ok=True)
+        (self.root/'.local/demand-inbox.json').write_text(json.dumps([{'id':'m-first','conversation':'conv-1'}]))
+        record={'state':'reserved','order_id':'m-first','sku':'a','price':150,'grade':'C','claim':'C','warranty_hours':0,'at':900,'checkout_jwt':'synthetic.jwt'}
+        (self.root/'state/shop/reservations.json').write_text(json.dumps({'u':record,'other':dict(record,order_id='m-else',checkout_jwt='no')}))
+        calls=len(self.model.contexts);move=self.call()
+        self.assertEqual(move['args']['data'],{'status':'ok','reused':True,'checkout_jwt':'synthetic.jwt','unit_id':'u','order_id':'m-first',
+                                               'sku':'a','price':150,'grade':'C','claim':'C','warranty_hours':0})
+        self.assertIn('다시 첨부',move['args']['text']);self.assertEqual(len(self.model.contexts),calls)
+        (self.root/'state/shop/reservations.json').write_text(json.dumps({'u':dict(record,at=300)}))
+        self.assertIsNone(self.call()['args']['data'],'a checkout older than ten minutes is not sent again')
+        log=[json.loads(line) for line in (self.root/'logs/checkout-customers.jsonl').read_text().splitlines()]
+        self.assertEqual([(r['what'],r['resent'],r['from']) for r in log[-2:]],[('signature_refused',True,'fixture-buyer'),('signature_refused',False,'fixture-buyer')])
+        self.event.task=None
         self.event.text='조건이 괜찮으면 서명된 결제서도 부탁드려요.'
         self.model.outputs=[decision('shop_checkout', order_id=self.event.id,unit_id='u',sku='a',price=150)]
         self.assertEqual(self.call()['action'],'shop_checkout','an ordinary request for a signed checkout is not a complaint')

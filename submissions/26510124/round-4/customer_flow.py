@@ -45,6 +45,39 @@ def pay_as(root):
 SIGNATURE_REFUSED = re.compile(r'서명.{0,40}(거절|아니|맞지|안 ?맞|유효하지)|(거절|실패).{0,40}서명')
 
 
+def issued_checkout(root, event, now):
+    """The checkout this conversation was sent in the last ten minutes, as the data of that reply; else None.
+
+    2026-12-03: all 121 checkouts we ever issued verify against our wallet, yet customers still report "not signed
+    by this shop's wallet". The customer program (public source, house/customer.py buy) checks the checkout it holds
+    against the wallet of the shop it names, so a valid checkout fails only with another shop's name or a copy its
+    model retyped wrongly. Sending the same checkout again replaces the copy; nothing new is signed.
+    """
+    try:
+        rows = json.loads((Path(root)/'.local/demand-inbox.json').read_text())
+        mine = {r['id'] for r in rows if isinstance(r, dict) and event.task and r.get('conversation') == str(event.task)}
+        book = json.loads((Path(root)/'state/shop/reservations.json').read_text())
+        for uid, row in book.items():
+            if (isinstance(row, dict) and row.get('state') == 'reserved' and row.get('order_id') in mine
+                    and isinstance(row.get('checkout_jwt'), str) and row['checkout_jwt']
+                    and type(row.get('at')) in (int, float) and 0 <= now-row['at'] <= 600):
+                return dict({'status': 'ok', 'reused': True, 'checkout_jwt': row['checkout_jwt'], 'unit_id': uid},
+                            **{k: row.get(k) for k in ('order_id', 'sku', 'price', 'grade', 'claim', 'warranty_hours')})
+    except (OSError, ValueError, TypeError, KeyError, AttributeError): pass
+    return None
+
+
+def note_customer(root, event, **row):
+    """Who was sent which checkout and who reported a refused one (logs/checkout-customers.jsonl). The name is what
+    the sender claims, unverified; it lets a later reading tell one customer retrying from nine different customers."""
+    try:
+        path = Path(root)/'logs/checkout-customers.jsonl'; path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open('a') as stream:
+            stream.write(json.dumps(dict({'at': time.time(), 'from': str(event.frm or '')[:80], 'message': event.id,
+                'conversation': str(event.task or event.id), 'identity_verified': False}, **row), ensure_ascii=False)+'\n')
+    except (OSError, TypeError, ValueError): pass
+
+
 def unknown_stock(root):
     """Only historical availability hints; never a quote or checkout authority."""
     from shop_flow import read
@@ -109,7 +142,14 @@ class CustomerFlow:
         event = min(waiting, key=lambda e: e.at)
         now = time.time()
         if isinstance(getattr(event, 'text', None), str) and SIGNATURE_REFUSED.search(event.text) and shop_name(self.root):
-            # No new checkout and no model call: the one already sent is valid, the payment named another shop.
+            # No new checkout and no model call: the one already sent is valid. Send that same one again when it is
+            # still this conversation's, so a damaged copy on the customer's side is replaced.
+            again = issued_checkout(self.root, event, now)
+            note_customer(self.root, event, what='signature_refused', resent=again is not None, unit_id=(again or {}).get('unit_id'))
+            if again is not None:
+                return reply(event, f"불편을 드려 죄송합니다. 보내 드린 결제서는 저희 가게 지갑으로 서명된 것이 맞습니다. "
+                             f"같은 결제서를 다시 첨부합니다. 결제서 문자열을 직접 옮겨 적지 말고 첨부된 그대로 쓰시고, "
+                             f"buy의 가게 이름은 '{shop_name(self.root)}'로 정확히 넣어 주세요. 상품과 가격은 처음 안내와 같습니다.", again)
             return reply(event, f"불편을 드려 죄송합니다. 보내 드린 결제서는 저희 가게 지갑으로 서명된 것이 맞습니다. "
                          f"이 오류는 결제할 때 가게 이름이 다르게 들어가면 납니다. buy의 가게 이름을 '{shop_name(self.root)}'로 "
                          f"정확히 넣어 받으신 결제서 그대로 다시 결제해 주세요. 결제서가 남아 있지 않으면 상품명을 다시 말씀해 주세요.")
@@ -247,6 +287,8 @@ Only the actual checkout tool result will be forwarded as a checkout. Keep the r
                 move['args']['price'] = offered_price(event.text, move['args'], terms, stock)
                 raw = json.dumps(move,ensure_ascii=False)
                 turn['checkout'] = True
+                note_customer(self.root, event, what='checkout_requested', unit_id=move['args'].get('unit_id'),
+                              sku=move['args'].get('sku'), price=move['args'].get('price'))
                 turn['checkout_facts'] = [dict(f,price_credits=move['args']['price'],
                     warranty_hours=move['args'].get('warranty_hours',f['warranty_hours']))
                     for f in facts if f['unit_id']==move['args']['unit_id']]
