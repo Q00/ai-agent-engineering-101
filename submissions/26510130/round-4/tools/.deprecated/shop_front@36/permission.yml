@@ -1,0 +1,13 @@
+name: shop_front
+description: 재고·시세 조회와 예약 결제서, 고객 후속 문의 및 정확한 구매 총액을 안내한다. dry_run은 예약하지 않는다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json, shop_front_reservations.json, shop_front.lock, buyers.json, shop_front_cache.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 36
+replaces: shop_front@35

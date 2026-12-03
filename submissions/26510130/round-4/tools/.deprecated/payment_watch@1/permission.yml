@@ -1,0 +1,9 @@
+name: payment_watch
+description: 최근 우리 정산의 단품 중복·단품 누락·불량과 환불 관련 포럼 글을 조사 대상으로 보고한다. hours 선택(기본 6). 자동 송금하지 않는다.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

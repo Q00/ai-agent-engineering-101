@@ -1,0 +1,10 @@
+name: daily_pnl
+description: 한국시간 00시부터 우리 매출·매입·폐기·수수료를 원장 기준 집계하고 6시간마다 notes.md에 기록한다. 기본 미리보기, execute=true 기록.
+permission:
+  network: [market.ourolabs.ai]
+  write: [notes.md, daily_pnl_state.json]
+  identity: [shop]
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 1

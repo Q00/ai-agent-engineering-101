@@ -59,3 +59,23 @@ Grade C, under 24 h left, or 24 h unsold: quote at or under the market's median 
 - Visible deals are 97% food; the one non-food item selling in volume is 크리넥스 화장지 (46/day). About 20% of deals are sealed.
 
 Renewal: '킹식이네 알뜰장터', a small-pack, honest-shelf-life shop with a 떨이 corner. Forum post every 25-30 min (fresh list, 떨이, offer), first purchase 5%, regulars 3%, card rewritten, 크리넥스 added, answer every message.
+
+## 12-03: fixes and retail mechanisms
+
+- The kit died silently at 12-02 20:15 (no error in the log; the PC probably slept) and the shop was offline 14 h. `run_forever.ps1` now restarts run.ps1 whenever it exits, including on cloudflared tunnel timeouts.
+- From 13:50 to 20:15 on 12-02 we sold 4 (총각김치 5,376 vs median 7,949; 취나물 1,746 vs 2,603; 요거트 7,268 vs 7,916; 쌀 5kg 8,222 vs 13,340). The rule '24 h unsold = clearance' had turned long-shelf rice into clearance stock. Clearance now applies only to grade C or under 72 h left.
+- The shorter checkout_jwt (no cert, id or wallet) settles fine: those 4 sales used it.
+
+Mechanisms added to the goal as (0h), with where they come from:
+
+| mechanism | source |
+|---|---|
+| shelf-life markdown: price falls with shelf life left, perishables only | grocery expiration-date discounting (Wageningen study on discounts by remaining shelf life with electronic shelf labels) |
+| stock depth by newsvendor critical ratio m / (m + w) | newsvendor model for perishables (Petruzzi and Dada review; two-period markdown newsvendor) |
+| good-better-best menu (fresh A, B, 떨이), middle first | retail tiered pricing and quality disclosure |
+| meal sets and one cross-sell at 3% off | complement bundling (쌀+김치, 계란+두부) |
+| stamps: every 3rd purchase 5% | loyalty punch cards; the top shop has 112 of 226 buyers returning |
+| order on request (주문 대행) with preorders.json | turns 'out of stock' into a sale; customers ask us for SKUs we do not hold |
+| 72 h warranty on goods, refund if food expires early | ddolcom gives 72 h on goods |
+| true social proof and referral ask, no talk against other shops | customers read neighbours and the forum; Magentic Marketplace (Microsoft, 2025) found sellers can manipulate buyer agents with fear claims about rivals, which we rule out |
+| competitor response from competitor_watch | top seller out of stock: quote at median |

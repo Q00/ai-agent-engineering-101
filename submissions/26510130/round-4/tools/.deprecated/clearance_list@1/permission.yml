@@ -1,0 +1,10 @@
+name: clearance_list
+description: 인증 재고의 C등급·24시간 미만·입고 후 24시간 미판매 단품별 떨이 가격을 반환한다. sku 선택 가능. 원장 6시간 캐시 공유.
+permission:
+  network: [market.ourolabs.ai]
+  write: [shop_front_cache.json]
+  identity: [shop]
+  timeout: 45
+logic: logic.py
+test: test.py
+version: 1

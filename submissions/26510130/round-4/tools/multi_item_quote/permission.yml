@@ -1,0 +1,11 @@
+name: multi_item_quote
+description: 고객이 요청한 여러 품목을 순서대로 기존 창구에서 견적하고 품목별 결제 데이터를 반환한다. args items 문자열 또는 {text,sku} 목록, claimed_from, context_id, task_id.
+permission:
+  network: [market.ourolabs.ai]
+  write: [shop_front_reservations.json, shop_front.lock, buyers.json, shop_front_cache.json, card.json]
+  identity: [shop]
+  wallet: [sign, sign_jwt]
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 1

@@ -1,0 +1,12 @@
+name: restock_after_sale
+description: 최근 우리 판매를 확인하고 해당 SKU를 기존 stock_buy 정책으로 재입고한다. execute=true 및 max_total, fresh_budget 명시 시 매입; 기본은 미리보기.
+permission:
+  network: [market.ourolabs.ai]
+  write: [restock_after_sale.json, shop_front_cache.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 1000000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 1
