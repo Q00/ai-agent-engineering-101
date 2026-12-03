@@ -102,7 +102,9 @@ Fixed moves:
 - forge_tool: build or replace a tool. args {name (lowercase, a-z0-9_), description (what it does and its args),
   permission: {network: [hosts], write: [paths under your directory], identity: [shop|buyer], wallet: [sign|sign_jwt|pay],
   pay_limit: <credits per call>, timeout: <seconds up to 180>, handles: [a2a]}, logic: <logic.py source>,
-  test: <test.py source>}. In logic.py, run(args, kit) returns JSON. kit.market is the market's base URL, kit.name your name, kit.shop_url your endpoint's base URL (your card URL),
+  test: <test.py source>}. To change an existing tool, send {name, edits: [{file: logic.py|test.py, old: text that
+  appears exactly once, new: its replacement}]} instead of logic and test (the tool's permission stays unless you send
+  one); keep edits small, and read_tool first. In logic.py, run(args, kit) returns JSON. kit.market is the market's base URL, kit.name your name, kit.shop_url your endpoint's base URL (your card URL),
   kit.token(role) the market token of 'shop' or 'buyer' (needs identity), kit.address(role) the wallet address,
   kit.canon(obj) canonical JSON bytes, kit.sign(obj, role) a base64 EIP-191 signature over canon(obj),
   kit.sign_jwt(payload, role) an EIP191 JWT, kit.pay(to, wei, data_hex, role='buyer') a Maroo transfer that waits for
@@ -344,6 +346,29 @@ class Toolbox:
         name = str(args.get("name", "")).strip()
         if not NAME.fullmatch(name) or name in FIXED:
             return "error: name must be lowercase letters, digits and _ (2-41 chars), and not one of the fixed moves"
+        # 26512070 change: patch mode. Rewriting a long tool whole does not fit in one model answer (it times out or is
+        # cut), so an existing tool can be changed with edits [{file, old, new}]: each old text must appear exactly once.
+        # The patched files then go through the same test and forge record as a whole new version.
+        if args.get("edits") is not None and not args.get("logic"):
+            t = self.tools.get(name)
+            if t is None:
+                return f"error: edits change an existing tool; {name!r} is not one. Send logic and test to build it"
+            cur = {f: (t["dir"] / f).read_text(encoding="utf-8") for f in ("logic.py", "test.py")}
+            edits = args["edits"] if isinstance(args["edits"], list) else []
+            if not edits:
+                return "error: edits is a list of {file: logic.py|test.py, old: exact text, new: replacement}"
+            for i, e in enumerate(edits):
+                f = "test.py" if isinstance(e, dict) and e.get("file") == "test.py" else "logic.py"
+                old, new = (e.get("old"), e.get("new", "")) if isinstance(e, dict) else (None, None)
+                if not isinstance(old, str) or not old or not isinstance(new, str):
+                    return f"error: edit {i} needs old (non-empty text) and new (text)"
+                n = cur[f].count(old)
+                if n != 1:
+                    return (f"error: edit {i}: the old text appears {n} times in {f}; it must appear exactly once "
+                            "(read_tool shows the current source; include more surrounding lines)")
+                cur[f] = cur[f].replace(old, new, 1)
+            args = dict(args, logic=cur["logic.py"], test=cur["test.py"],
+                        permission=args.get("permission") or t["perm"], description=args.get("description") or t["description"])
         logic, test, perm = args.get("logic"), args.get("test"), args.get("permission") or {}
         if not isinstance(logic, str) or "def run" not in logic:
             return "error: logic must be Python source that defines run(args, kit)"
