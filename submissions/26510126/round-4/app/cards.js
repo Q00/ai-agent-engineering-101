@@ -168,7 +168,7 @@
     const linkSVG = L.map(l => {
       const s = maps[l.ci - 1].get(l.from), t = maps[l.ci].get(l.to);
       const x0 = s.x + BW, x1 = t.x, mx = (x0 + x1) / 2;
-      return `<path class="vl t-${l.tone}" data-p="${l.paths.join(' ')}" data-r="${esc(`${FLOW[cols[l.ci - 1]].short[l.from] || l.from} → ${FLOW[cols[l.ci]].short[l.to] || l.to} · ${fmt(l.v)}명`)}" d="M${x0},${l.y0} C${mx},${l.y0} ${mx},${l.y1} ${x1},${l.y1}" stroke-width="${l.w}"/>`;
+      return `<path class="vl t-${l.tone}" data-p="${l.paths.join(' ')}" data-r="${esc(`${FLOW[cols[l.ci - 1]].short[l.from] || l.from} → ${FLOW[cols[l.ci]].short[l.to] || l.to} · ${fmt(l.v)}번`)}" d="M${x0},${l.y0} C${mx},${l.y0} ${mx},${l.y1} ${x1},${l.y1}" stroke-width="${l.w}"/>`;
     }).join('');
     const nodeSVG = colNodes.flat().map(nd => {
       const c = nd.col, last = nd.ci === cols.length - 1;
@@ -181,7 +181,7 @@
       while (label.length > 2 && wOf(label) > room) label = label.slice(0, -1);
       if (label !== label0) label = label.slice(0, -1) + '…';
       const tx = nd.x + BW + 6, ty = nd.y + Math.max(nd.h, two ? 30 : 14) / 2;
-      return `<g class="vn t-${tone(c, nd.name)}" tabindex="0" role="button" data-p="${nd.paths.join(' ')}" aria-label="${esc(`${label} ${show(nd.v)} · ${FLOW[c].head}, ${full}, ${fmt(nd.v)}명`)}" data-r="${esc(`${FLOW[c].head} · ${full} · ${fmt(nd.v)}명${n >= 10 ? ` (${pct(nd.v, n)})` : ''}`)}">
+      return `<g class="vn t-${tone(c, nd.name)}" tabindex="0" role="button" data-p="${nd.paths.join(' ')}" aria-label="${esc(`${label} ${show(nd.v)} · ${FLOW[c].head}, ${full}, ${fmt(nd.v)}번`)}" data-r="${esc(`${FLOW[c].head} · ${full} · ${fmt(nd.v)}번${n >= 10 ? ` (${pct(nd.v, n)})` : ''}`)}">
         <rect class="vn-hit" x="${nd.x - 4}" y="${nd.y - 4}" width="${BW + 14 + Math.min(LABW, 7.5 * (label.length + String(show(nd.v)).length) + 8)}" height="${Math.max(nd.h, 14) + 8}"/>
         <rect class="vn-bar" x="${nd.x}" y="${nd.y}" width="${BW}" height="${nd.h}" rx="2"/>
         ${two ? `<text x="${tx}" y="${ty - 8}" dominant-baseline="middle"><tspan class="vn-name">${esc(label)}</tspan><tspan class="vn-n" x="${tx}" dy="16"> ${show(nd.v)}</tspan></text>` : `<text x="${tx}" y="${ty}" dominant-baseline="middle"><tspan class="vn-name">${esc(label)}</tspan><tspan class="vn-n"> ${show(nd.v)}</tspan></text>`}</g>`;
@@ -192,7 +192,7 @@
 
   function flowAlt(b, n) {
     const k = b.kpi;
-    return `물어본 손님 ${n}명. 결제서를 받은 손님 ${k.checkout}명. 우리 가게에서 산 손님 ${k.ours}명, 다른 가게에서 산 손님 ${k.other}명, 사지 않은 손님 ${k.none}명${k.pending ? `, 아직 결과를 기다리는 손님 ${k.pending}명` : ''}. 자세한 갈래는 표로 보기에 있어요.`;
+    return `물어본 방문 ${n}번${b.people != null ? `(손님 ${b.people}명)` : ''}. 결제서를 받은 방문 ${k.checkout}번. 우리 가게에서 산 방문 ${k.ours}번, 다른 가게에서 산 방문 ${k.other}번, 사지 않은 방문 ${k.none}번${k.pending ? `, 아직 결과를 기다리는 방문 ${k.pending}번` : ''}. 자세한 갈래는 표로 보기에 있어요.`;
   }
 
   Cards.register('flow', {
@@ -202,7 +202,7 @@
       const b = d[st] || { n: 0, paths: [], kpi: {} };
       const g2 = d.gen2 && d.gen2.n ? d.gen2 : null;
       const n = b.n;
-      const toggle = `<div class="vwin" role="group" aria-label="볼 기간"><button type="button" data-win="gen3" aria-pressed="${st === 'gen3'}">3세대 <span class="num">${fmt(d.gen3 ? d.gen3.n : 0)}</span>명</button><button type="button" data-win="gen2" aria-pressed="${st === 'gen2'}">2세대 <span class="num">${fmt(g2 ? g2.n : 0)}</span>명</button>${d.gen1 && d.gen1.n ? `<button type="button" data-win="gen1" aria-pressed="${st === 'gen1'}">1세대 <span class="num">${fmt(d.gen1.n)}</span>명</button>` : ''}</div>`;
+      const toggle = `<div class="vwin" role="group" aria-label="볼 기간"><button type="button" data-win="gen3" aria-pressed="${st === 'gen3'}">3세대 <span class="num">${fmt(d.gen3 ? d.gen3.n : 0)}</span>번</button><button type="button" data-win="gen2" aria-pressed="${st === 'gen2'}">2세대 <span class="num">${fmt(g2 ? g2.n : 0)}</span>번</button>${d.gen1 && d.gen1.n ? `<button type="button" data-win="gen1" aria-pressed="${st === 'gen1'}">1세대 <span class="num">${fmt(d.gen1.n)}</span>번</button>` : ''}</div>`;
       const hook = () => el.querySelectorAll('.vwin button').forEach(btn => btn.onclick = () => { ctx.sec.dataset.state = ctx.sec.dataset.win = btn.dataset.win; ctx.rerender(); ctx.sec.querySelector(`.vwin [data-win=${btn.dataset.win}]`).focus(); });
       if (!n) {
         el.innerHTML = toggle + thin('3세대 손님은 아직 0명', `3세대가 ${d.gen3 ? md(d.gen3.since) + ' ' + hm(d.gen3.since) : ''}에 시작했어요. 첫 손님이 물어보면 여기에 흐름이 그려져요. 그동안은 2세대 흐름을 볼 수 있어요.`);
@@ -211,20 +211,20 @@
       }
       const k = b.kpi;
       const was = (key) => st === 'gen3' && g2 && n >= 10 ? `2세대 ${pct(g2.kpi[key], g2.n)}` : '';
-      const val = v => n >= 10 ? pct(v, n) : fmt(v) + '명';
+      const val = v => n >= 10 ? pct(v, n) : fmt(v) + '번';
       const T = tiles([
-        { k: '물어본 손님', v: fmt(n) + '명', s: st === 'gen3' ? `${md(b.since)} ${hm(b.since)}부터` : `${md(b.since)}~${md(b.until)}` },
+        { k: '물어본 방문', v: fmt(n) + '번' + (b.people != null ? ` · ${fmt(b.people)}명` : ''), s: st === 'gen3' ? `${md(b.since)} ${hm(b.since)}부터` : `${md(b.since)}~${md(b.until)}` },
         { k: '결제서 받음', v: val(k.checkout), was: was('checkout') },
         { k: '우리 가게에서 삼', v: val(k.ours), was: was('ours') },
         { k: '다른 가게에서 삼', v: val(k.other), was: was('other') },
-        { k: '안 삼', v: val(k.none), s: k.pending ? `기다리는 중 ${k.pending}명` : '', was: was('none') },
+        { k: '안 삼', v: val(k.none), s: k.pending ? `기다리는 중 ${k.pending}번` : '', was: was('none') },
       ]);
       const ha = st === 'gen3' && d.hour_ago;
-      const cmp = ha ? `<p class="vcmp">1시간 전과 비교하면 물어본 손님 <span class="num">${ha.visits} → ${k.visits}</span>, 우리 가게 <span class="num">${ha.ours} → ${k.ours}</span>, 다른 가게 <span class="num">${ha.other} → ${k.other}</span>명이에요.</p>`
+      const cmp = ha ? `<p class="vcmp">1시간 전과 비교하면 물어본 방문 <span class="num">${ha.visits} → ${k.visits}</span>, 우리 가게 <span class="num">${ha.ours} → ${k.ours}</span>, 다른 가게 <span class="num">${ha.other} → ${k.other}</span>번이에요.</p>`
         : st === 'gen3' ? '<p class="vcmp">1시간 전에는 아직 손님이 없었어요.</p>' : '';
       // 12/03 (owner): 1세대 joins; its talk log only began 11/26 19:42, so the first two days have no visits to count
       const g1note = st === 'gen1' ? `<p class="vcmp">1세대 손님 대화는 ${md(b.since)} ${hm(b.since)}부터 남아 있어요. 그 앞 이틀(11/24 19:06 개장부터)은 셀 수 없어요.</p>` : '';
-      const few = n < 10 ? thin(`아직 ${n}명`, `손님이 적어서 비율 대신 사람 수로 보여요. 10명부터 비율과 2세대 값이 나와요${g2 ? `(2세대는 ${fmt(g2.n)}명 중 우리 가게 ${pct(g2.kpi.ours, g2.n)}, 다른 가게 ${pct(g2.kpi.other, g2.n)})` : ''}.`) : '';
+      const few = n < 10 ? thin(`아직 ${n}번`, `방문이 적어서 비율 대신 횟수로 보여요. 10번부터 비율과 2세대 값이 나와요${g2 ? `(2세대는 ${fmt(g2.n)}번 중 우리 가게 ${pct(g2.kpi.ours, g2.n)}, 다른 가게 ${pct(g2.kpi.other, g2.n)})` : ''}.`) : '';
       const W = Math.max(300, Math.round(el.clientWidth || ctx.sec.clientWidth - 32 || 340));
       const cols = W >= 620 && b.paths.some(p => p.d) ? ['a', 'b', 'c', 'd'] : ['a', 'b', 'c'];
       const { svg } = sankeySVG(b.paths, cols, W, n);
@@ -238,10 +238,10 @@
       const wide = cols.length > 3;
       const shopList = shopRows.length ? `<h4 class="vsub-h">다른 가게로 간 손님 <small>원장 기준</small></h4><ul class="vshops${wide ? ' nobar' : ''}">${shopRows.slice(0, 8).map(([s, c]) => {
         const tags = sp[s] ? Object.entries(sp[s]).map(([t, x]) => `${esc(t)} ${x}`).join(' · ') : '';
-        return `<li><span class="vs-name">${esc(s)}</span><span class="vs-bar" aria-hidden="true"><i style="width:${c / maxS * 100}%"></i></span><span class="num">${c}명</span>${tags ? `<span class="vs-tags">산 뒤 쓴 글: ${tags}</span>` : ''}</li>`;
+        return `<li><span class="vs-name">${esc(s)}</span><span class="vs-bar" aria-hidden="true"><i style="width:${c / maxS * 100}%"></i></span><span class="num">${c}번</span>${tags ? `<span class="vs-tags">산 뒤 쓴 글: ${tags}</span>` : ''}</li>`;
       }).join('')}</ul>${shopRows.length > 8 ? `<p class="vnote">그 밖에 ${shopRows.length - 8}곳은 표로 보기에 있어요.</p>` : ''}
 ` : '';
-      const notes = `<p class="vnote vfoot">'못 보냄'의 이유와 1·2세대의 '결제서 보냄'은 답 글자에서 읽은 것이라 <b>추정</b>이에요. 어디서 샀는지와 그 품목이 우리 선반에 있었는지는 공개 원장으로 셌어요.${shopRows.length ? ` "산 뒤 쓴 글"은 손님이 그 가게 이름을 넣어 쓴 공개 글의 낱말(가격, 등급·신선, 기한, 재고)만 센 것이라 <b>추정</b>이에요.${fs ? ` 글은 ${md(fs)} ${hm(fs)}부터 모아요.` : ' 글은 아직 모은 것이 없어요.'}` : ''}</p>`;
+      const notes = `<p class="vnote vfoot">숫자는 방문(한 손님의 주문 하나) 수예요. '못 보냄'의 이유와 1·2세대의 '결제서 보냄'은 답 글자에서 읽은 것이라 <b>추정</b>이에요. 어디서 샀는지와 그 품목이 우리 선반에 있었는지는 공개 원장으로 셌어요.${shopRows.length ? ` "산 뒤 쓴 글"은 손님이 그 가게 이름을 넣어 쓴 공개 글의 낱말(가격, 등급·신선, 기한, 재고)만 센 것이라 <b>추정</b>이에요.${fs ? ` 글은 ${md(fs)} ${hm(fs)}부터 모아요.` : ' 글은 아직 모은 것이 없어요.'}` : ''}</p>`;
       el.innerHTML = toggle + few + T + cmp + g1note +
         `<p class="vlegend" aria-hidden="true"><span class="vlg"><span class="vk t-sent"></span>결제서 보냄</span><span class="vlg"><span class="vk t-none"></span>못 보냄 · 안 삼</span><span class="vlg"><span class="vk t-ours"></span>우리 가게</span><span class="vlg"><span class="vk t-other"></span>다른 가게</span></p>
         <div class="vsk-wrap">${svg.replace('role="img"', `role="group" aria-label="${esc(flowAlt(b, n))}"`)}</div>
@@ -265,7 +265,7 @@
       const short = (c, v) => v == null ? '—' : (FLOW[c].short[v] || v);
       return {
         table: tableHTML('손님 흐름 갈래', ['우리 답', '어디서 샀나', '다른 가게 이유', '간 가게', '손님'],
-          b.paths.map(p => [short('a', p.a), short('b', p.b), short('c', p.c), p.d || '—', fmt(p.n) + '명'])),
+          b.paths.map(p => [short('a', p.a), short('b', p.b), short('c', p.c), p.d || '—', fmt(p.n) + '번'])),
         source: 'logs/talk.jsonl(물음과 답, 키트의 checkout 칸) · 시장 원장(order·settle·supply) · 공개 포럼 손님 글',
       };
     },
@@ -302,7 +302,7 @@
       });
       const ticks = [0, 6, 12, 18, 23].map(hr => `<text class="vh-hr" x="${hr === 23 ? W : LX + hr * cw + cw / 2}" y="${top - 6}" text-anchor="${hr === 23 ? 'end' : 'middle'}">${hr}시</text>`).join('');
       const alt = `최근 ${days.length}일, 시간마다 손님 물음 수를 색 진하기로, 우리 정산이 있던 시간을 점으로 보여요. 7일 물음 ${d.n}건, 그중 3세대 ${d.n3}건, 우리 정산 ${d.settles}건. 숫자는 표로 보기에 있어요.`;
-      el.innerHTML = (d.n3 < 10 ? thin(`3세대 물음 아직 ${d.n3}번`, '굵은 테두리 칸부터가 3세대고, 그 앞은 2세대예요. 마을의 하루는 현실의 1시간이라 한 칸이 마을의 하루예요.') : `<p class="vcmp">마을의 하루는 현실의 1시간이라 한 칸이 마을의 하루예요. 3세대 물음은 <span class="num">${fmt(d.n3)}</span>번이에요.</p>`) + `
+      el.innerHTML = (d.n3 < 10 ? thin(`3세대 물음 아직 ${d.n3}번`, '굵은 테두리 칸부터가 3세대고, 그 앞은 앞 세대예요(11/28 21시까지 1세대, 그 뒤 12/02 15시까지 2세대). 마을의 하루는 현실의 1시간이라 한 칸이 마을의 하루예요.') : `<p class="vcmp">마을의 하루는 현실의 1시간이라 한 칸이 마을의 하루예요. 3세대 물음은 <span class="num">${fmt(d.n3)}</span>번이에요.</p>`) + `
         <div class="vsk-wrap"><svg class="vheat" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(alt)}">${ticks}${cells}</svg></div>
         <p class="vlegend" aria-hidden="true"><span class="vlg">물음 <span class="vk s1"></span>1 <span class="vk s2"></span>2–3 <span class="vk s3"></span>4–6 <span class="vk s4"></span>7+</span><span class="vlg"><span class="vk-dot"></span> 우리 정산</span><span class="vlg"><span class="vk-start"></span> 3세대 시작</span></p>
         <p class="vread" aria-live="polite">칸을 누르면 그 시간의 숫자가 나와요. 모든 숫자는 표로 보기에도 있어요.</p>`;

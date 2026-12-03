@@ -159,7 +159,8 @@ def flow_block(talk, rows, keys, names, posts, since, until, now, at=None):
     paths, pend = Counter(), 0
     words_steps = Counter()
     shop_posts = defaultdict(Counter)
-    for v in _visits(talk, orders):
+    visits = _visits(talk, orders)
+    for v in visits:
         a, a_by = _answer(v["rows"])
         if a_by == "words":
             words_steps["answer"] += 1
@@ -205,7 +206,8 @@ def flow_block(talk, rows, keys, names, posts, since, until, now, at=None):
         kpi[b] += k
         if a == "결제서 보냄":
             kpi["결제서 보냄"] += k
-    return {"n": n, "since": int(since), "until": int(min(until, at)),
+    # 12/03 audit: n counts visits (one buyer's one order), not people; "people" is the distinct buyers among them
+    return {"n": n, "people": len({v["who"] for v in visits}), "since": int(since), "until": int(min(until, at)),
             "paths": [{"a": a, "b": b, "c": c, "d": d_, "n": k} for (a, b, c, d_), k in paths.most_common()],
             "kpi": {"visits": n, "checkout": kpi["결제서 보냄"], "ours": kpi["우리 가게에서 삼"],
                     "other": kpi["다른 가게에서 삼"], "none": kpi["안 삼"], "pending": kpi["결과 기다림"]},
