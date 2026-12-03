@@ -583,7 +583,7 @@ def quote_rows(root, now, hours=24):
     return out
 
 
-def quote_order(items, rows, have, now, core=None, gap=3600):
+def quote_order(items, rows, have, now, core=None, gap=3600, lead=()):
     """12-03 (diagnosis, owner '늘려' only where it works): a non-core SKU whose last three quotes were all over its cap, the
     last within the hour, gets no quote (씻어나온쌀 B at 10,890-13,703 against 6,023, every window); the rest go core SKUs
     with none on the shelf first, then by our 24-hour fill rate (bought / quoted). -> (items, dropped skus)"""
@@ -592,7 +592,7 @@ def quote_order(items, rows, have, now, core=None, gap=3600):
     drop = {k for k, v in by.items() if k not in core and len(v) >= 3 and all(x.get("skipped") == "단가 상한 초과" for x in v[-3:]) and now - float(v[-1].get("ts") or 0) < gap}
     rate = {k: sum(x.get("status") == "bought" for x in v) / len(v) for k, v in by.items()}
     keep = [i for i in items if i["sku"] not in drop]
-    keep.sort(key=lambda i: (0 if i["sku"] in core and int(have.get(i["sku"], 0)) <= 0 else 1, -rate.get(i["sku"], 0.5)))
+    keep.sort(key=lambda i: (0 if i["sku"] in core and int(have.get(i["sku"], 0)) <= 0 else 1 if i["sku"] in lead else 2, -rate.get(i["sku"], 0.5)))
     return keep, sorted(drop)
 
 
@@ -600,6 +600,25 @@ _R = [{"sku": "w", "skipped": "단가 상한 초과", "ts": 100}] * 3 + [{"sku":
 _o, _d = quote_order([{"sku": "w"}, {"sku": "y"}, {"sku": "k"}, {"sku": "egg"}], _R, {"egg": 0}, 200, core={"egg"})
 assert [i["sku"] for i in _o] == ["egg", "y", "k"] and _d == ["w"]          # core at 0 first, then 1.0 before 0.5; w dropped
 assert quote_order([{"sku": "w"}], _R, {}, 100 + 3601, core=set())[1] == []   # an hour on, w is quoted again
+
+
+def repeat_leads(visits, skus, ours, now, min_sold=3, hours=24):
+    """12-03 (diagnosis, 박성환-3b2f asked for 다담 된장 at 07:51, 08:11 and 10:10 and was told '다음 도매 창에 들여오고'):
+    an SKU we have sold min_sold+ times whose family one customer named twice or more in a day. Only SKUs we already carry
+    (no look-alikes). visits: visit rows; skus: product_dict skus; ours: market_state ours. -> {sku: customer}"""
+    mine = {k: [f for f in (skus.get(k) or {}).get("families") or [] if len(f) >= 2] for k, o in ours.items() if int(o.get("sold") or 0) >= min_sold}
+    asks = {}
+    for v in visits:
+        if now - float(v.get("ts") or 0) > hours * 3600 or not v.get("from"): continue
+        t = str(v.get("text") or "")
+        for k, fams in mine.items():
+            if any(f in t for f in fams): asks.setdefault((k, v["from"]), set()).add(int(v["ts"]) // 600)   # one ask per 10 minutes
+    return {k: who for (k, who), n in asks.items() if len(n) >= 2}
+
+
+assert repeat_leads([{"from": "p", "ts": 100, "text": "된장 있나요"}, {"from": "p", "ts": 2000, "text": "다담 된장 찾소"}, {"from": "q", "ts": 100, "text": "된장"}],
+                    {"d": {"families": ["된장", "청국장"]}, "g": {"families": ["감귤"]}}, {"d": {"sold": 22}, "g": {"sold": 9}}, 3000) == {"d": "p"}
+assert repeat_leads([{"from": "p", "ts": 100, "text": "된장"}, {"from": "p", "ts": 200, "text": "된장"}], {"d": {"families": ["된장"]}}, {"d": {"sold": 22}}, 300) == {}   # same ten minutes: one ask
 
 
 def one_unit_core(items, core=None, n_max=2):
@@ -1236,7 +1255,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     kept = cash_cut(items, ratio6, tiers)
     cash_why = boost_off(root, {"stop_spend_ratio": 1e9, "revert_cash": float(tiers.get("stop_cash", -50000))}, now) if tiers else ""
     kept = money_stop(kept, cash_why)
-    exc_planned = 0
+    exc_planned, leads_now = 0, {}
     try:                                                  # 15:5x: stock over 140,000 -> the A floor only (back under 130,000)
         fz_p = root / "hq" / "freeze_state.json"
         fzs = json.loads(fz_p.read_text(encoding="utf-8")) if fz_p.exists() else {}
@@ -1280,6 +1299,18 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
                     f.write(json.dumps({"ts": int(now), "skus": blocked, "room": int(room), "need": {k: [mins[k], int(have.get(k, 0))] for k in blocked}}) + "\n")
             st_fz["core_min"] = {k: [mins[k], int(have.get(k, 0))] for k in mins}
             if room < 3000: st_fz["core_stop"] = f"품절 방지 {core_room(now):,}/6시간 소진: 보고 대상"
+        # 12-03 (diagnosis): a customer who asked twice for something we sell gets it on the next window, one unit, after the core
+        try:
+            vis = [json.loads(l) for l in (root / "data" / "visits.jsonl").read_text(encoding="utf-8").splitlines()[-3000:]]
+            pdsk = json.loads((root / "data" / "product_dict.json").read_text(encoding="utf-8")).get("skus") or {}
+            for k, who in (repeat_leads(vis, pdsk, ours, now) if not str(cash_why).startswith(("cash_round", "재고 원가")) else {}).items():   # money stop and freeze first
+                if k in CORE6 or len(leads_now) >= 2 or int(have.get(k, 0)) > 0 or any(x["sku"] == k for x in kept): continue   # two a window
+                o = ours.get(k) or {}                     # no market price in 24 h (다담 된장): what we paid on average, 3+ buys
+                paid = {"B": {"cap": int(o["cost_sum"] / o["cost_qty"])}} if int(o.get("cost_qty") or 0) >= 3 else None
+                ln = next((i for i in items if i["sku"] == k), None) or core_line(k, (pdsk.get(k) or {}).get("name"), (pdsk.get(k) or {}).get("list_price"), cstate.get(k) or paid)
+                if ln: kept.append(dict(ln, qty=1, want=1, rank=0.6, no_hold=True, lead_for=who)); leads_now[k] = who
+            st_fz["leads"] = leads_now
+        except (OSError, ValueError, KeyError): pass
         kept.sort(key=lambda i: i.get("rank", 2))         # A floor, then the exception, then the rest: the window's money in that order
         st_fz["exc_room"] = int(room)
         fz_p.write_text(json.dumps(st_fz), encoding="utf-8")   # 19:5x: written every run, with the inv_cost the decision used
@@ -1290,7 +1321,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         if i["sku"] not in kept_skus:
             skipped.setdefault(i["sku"], f"현금 멈춤: {cash_why}" if cash_why.startswith(("cash_round", "재고 원가")) else f"현금: 6시간 매입/매출 {ratio6:.2f}, 단 {i.get('tier') or '없음'} 줄을 먼저 끊음")
     items = kept
-    items, dropped = quote_order(items, quote_rows(root, now), have, now)
+    items, dropped = quote_order(items, quote_rows(root, now), have, now, lead=set(leads_now))
     for k in dropped: skipped.setdefault(k, "견적 낭비: 최근 3번 연속 단가 상한 초과, 1시간 견적 쉼")
     items = one_unit_core(items)                          # 12-03: core six as one-unit quotes (a C in a pair refuses both)
     items = round_robin(items)                            # 11-30 14:25: one quote for every SKU before a second for any (kimchi and
