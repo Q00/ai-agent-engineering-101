@@ -1802,7 +1802,8 @@ def forms_for(text, alias):
 
 SUPPORT_WORDS = ("환불", "파손", "반품")
 NOT_THIS = re.compile(r"([가-힣A-Za-z0-9]{1,12})\s*(?:은|는|이|가)?\s*(?:(?:방금|이미|벌써|잘)\s*)?(?:[0-9.]+\s*(?:kg|g|구|개)\s*)?"
-                      r"(?:말고|빼고|제외|샀으니|샀어요|샀습니다|샀고|샀는데|구매했|확인했|받았|필요\s*없|안\s*(?:삽|사|살))")
+                      r"(?:말고|빼고|제외|샀으니|샀어요|샀습니다|샀고|샀는데|구매했|확인했|받았|필요\s*없|안\s*(?:삽|사|살)"
+                      r"|알겠(?:습니다|어요|수다|소|네요))")            # 12/4 00:47: "세제는 알겠습니다" got 세제 again
 
 
 REFUSED = re.compile(r"([가-힣A-Za-z0-9]{2,12})(?:은|는)\s[^.?!]{0,30}?(?:대체하지\s*않|대체\s*안|안\s*(?:삽|사|살)|원하지\s*않"
@@ -1880,6 +1881,7 @@ WITH_FOOD = re.compile(r"([가-힣A-Za-z]{1,10}?)(?:이랑|랑|하고|와|과)\s
                        r"|([가-힣A-Za-z]{2,10}?)에\s+(?:넣을|넣어|쓸|곁들일)")
 
 
+DISH_FOR = re.compile(r"([가-힣]{2,6})용(?![가-힣]*품)")
 DISH_COMPOUND = re.compile(r"([가-힣]{2,6}?)(?:찌개|전골|국밥|탕|볶음밥|볶음|조림|무침)(?:랑|이랑|하고|에|와|과|용|거리|\s)")
 
 
@@ -1905,6 +1907,9 @@ def excluded_terms(text):
     keep = {term for term in lexicon.terms_in(rest)
             if not any(word in refused for word in lexicon.GROUPS.get(term, (term,)) if word in rest)}
     out = {term for term in out if term not in keep}
+    for match in DISH_FOR.finditer(text or ""):
+        if match.group(1) in DISHES:
+            out.add(match.group(1))                    # 12/4 01:23: "비빔밥용 … 쌈채소" was told 비빔밥 is not stocked
     for match in DISH_COMPOUND.finditer(text or ""):
         out.update(lexicon.terms_in(match.group(1)))   # 12/3 16:43: "된장찌개랑 … 채소" got a 된장 checkout
     for match in WITH_FOOD.finditer(text or ""):

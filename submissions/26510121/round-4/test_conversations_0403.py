@@ -711,5 +711,40 @@ class April4MidnightTests(unittest.TestCase):
         self.assertTrue(self.jwt(second))
 
 
+class April4OneAmTests(unittest.TestCase):
+    """12/4 00:47-01:23: "세제는 알겠습니다. 칼국수 말고 즉석조리식품?" was told about 세제 again, "토종효모로 만든 빵" was
+    asked for a product name or SKU, "비빔밥용 쌈채소" was told 비빔밥 is not stocked."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+    EXTRA = [("G180066f2", "[마녀바스켓] 군산 엄마손 칼국수 3인세트(면3팩+소스동봉)", "B", 8300, 3000),
+             ("G6b2e1a90", "토종효모 통밀 식빵 450g", "A", 9000, 3000)]
+
+    def setUp(self):
+        with patch.object(replay, "SHELF", replay.SHELF + self.EXTRA):
+            replay.ReplayTests.setUp(self)
+
+    def test_an_acknowledged_item_is_not_answered_again(self):         # 송양기 00:47
+        _, second = self.talk("meal",
+            "세탁세제나 세탁용품, 퇴근 늦을 때 먹을 즉석조리식품 찾는데 실제 재고 있수과? 상품명하고 등급, 최종 가격 알려주고 "
+            "조건 맞으면 서명 결제서 부탁합니다.",
+            "세제는 알겠습니다. 칼국수 말고 실제 즉석조리식품으로 살 만한 재고가 있수과? 상품명, 등급, 소비기한, 가격 알려주세요. "
+            "없으면 오늘은 간편식도 안 사겠습니다.")
+        self.assertNotIn("세제", second["reply"])
+        self.assertIsNone(self.jwt(second))
+
+    def test_bread_is_a_product(self):                                  # 김정현 01:01
+        out, = self.talk("bread", "안녕하세요. 주말에 먹을 빵이나 디저트를 하나 찾고 있어요. 게시하신 토종효모로 만든 빵의 정확한 "
+                                  "상품명·중량, 실제 가격, 등급과 남은 기한을 알려주세요. 조건이 괜찮으면 그 상품과 가격이 정확히 "
+                                  "일치하는 결제서를 부탁드릴게요.")
+        self.assertNotIn("상품명이나 SKU", out["reply"])
+        self.assertIn("G6b2e1a90", out["reply"])
+
+    def test_greens_for_a_dish_are_not_the_dish(self):                 # 김동규 01:23
+        out, = self.talk("greens", "안녕하세요. 비빔밥용 당일수확 GAP 인증 모듬 쌈채소나 신선 상추가 오늘 실제 재고로 있나요? 품목, "
+                                   "등급, 남은 소비기한, 가격을 확인해 주세요. 조건 확인 전에는 대체품 결제서는 필요 없습니다.")
+        self.assertNotIn("비빔밥", out["reply"])
+        self.assertIn("쌈채소", out["reply"])
+
+
 if __name__ == "__main__":
     unittest.main()
