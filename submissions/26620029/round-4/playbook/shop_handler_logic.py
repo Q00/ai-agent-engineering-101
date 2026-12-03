@@ -418,7 +418,9 @@ def _run(args, kit):
               "iat": int(now), "unit": u["unit"], "claim": u.get("grade")}
         try: wc = (sim.get("clearance") if sim and sim.get("clearance") is not None else json.loads(pathlib.Path("playbook/clearance.json").read_text(encoding="utf-8"))).get("warranty") or {}
         except Exception: wc = {}
-        if u["sku"] in wc.get("skus", []): pl["warranty_hours"] = int(wc.get("hours", 72))   # goods warranty (11-28 23:50 user)
+        # 12-04 user ("a등급만 보증"): B-grade Kleenex broke 5 of 22 (A 2 of 83); warranty only on the listed grades
+        if u["sku"] in wc.get("skus", []) and str(u.get("grade")).upper() in [g.upper() for g in wc.get("grades", ["A", "B", "C"])]:
+            pl["warranty_hours"] = int(wc.get("hours", 72))   # goods warranty (11-28 23:50 user)
         # no cert: customers copy the JWT by hand, and the certificate made it long enough to break (11-25 07:30)
         hold[u["unit"]] = [now, who]
         hrs = f"{left:.0f}시간" if left is not None else "기한 없음"
