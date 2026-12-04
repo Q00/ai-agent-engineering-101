@@ -6,7 +6,7 @@ def ts(x):
  except (ValueError,TypeError):
   try:return datetime.datetime.fromisoformat(x.replace('Z','+00:00')).timestamp()
   except Exception:return None
-def answer(text,who,plan,units,now,holds):
+def answer(text,who,plan,units,now,holds,regular=False):
  text=re.sub(r'([가-힣A-Za-z0-9]+)\s*(?:말고|아니고|아니라|빼고)',lambda m:' '*len(m.group()),text)
  text=re.sub(r'(?:(?!결제서)[^.?!,])*(?:잘 받았|이미 샀|샀으니|샀어요|샀습니다|구매했|결제했습니다|결제했어요|결제했고|결제 완료)',lambda m:' '*len(m.group()),text)
  general=bool(re.search(r'뭐\s*(팔|있)|무엇.*(팔|있)|어떤.*(팔|있)|재고\s*목록',text))
@@ -57,8 +57,8 @@ def answer(text,who,plan,units,now,holds):
    if not general:lines.append(name+': 다른 손님이 결제 중입니다. 5분 뒤 다시 물어봐 주세요')
    continue
   mine=[x for x in avail if str(x[0].get('unit')) in holds and holds[str(x[0].get('unit'))].get('who')==who]
-  u,ex,g,pr,clearance=(mine or avail)[0];hold=holds.get(str(u.get('unit')),{});pr=hold.get('price',pr);g=hold.get('grade',g)
-  hours=round((ex-now)/3600,1) if ex is not None else '미상';count=sum(1 for x in avail if x[2]==g and x[3]==pr)
+  u,ex,g,base,clearance=(mine or avail)[0];hold=holds.get(str(u.get('unit')),{});pr=hold.get('price',int(base*.97)//10*10 if regular else base);g=hold.get('grade',g)
+  hours=round((ex-now)/3600,1) if ex is not None else '미상';count=sum(1 for x in avail if x[2]==g and x[3]==base)
   if u.get('kind')=='goods':lines.append('%s%s / %s등급 / 보증 72시간 / %s크레딧 / %d개'%('알뜰: ' if clearance or g=='C' else '',name,g,pr,count))
   else:lines.append('%s%s / %s등급 / 남은 %s시간 / %s크레딧 / %d개'%('알뜰: ' if clearance or g=='C' else '',name,g,hours,pr,count))
   if not general and pick is None:pick={'unit':u.get('unit'),'sku':sku,'price':pr,'grade':g,'kind':u.get('kind')}
@@ -74,9 +74,10 @@ def answer(text,who,plan,units,now,holds):
  if not lines:
   lines=['말씀하신 품목은 지금 없습니다. 마을곳간(jiseokkk)은 쌀·현미·칼국수·멸치·휴지와 요거트·계란을 둡니다.']
   if not general:unmet.append(None)
- if pick and len(selected)>1:lines.append('다른 품목은 결제 후 다시 말씀해 주세요.')
+ if pick and len(selected)>1:lines.append('다른 품목은 결제 후 "다시 말씀해 주세요.')
  if pick:
   short=plan.get(pick['sku'],{}).get('short') or next((u.get('name',pick['sku']) for u in units if u.get('sku')==pick['sku']),pick['sku'])
+  lines.append('단골 3% 할인이 적용된 가격입니다.' if regular else '다음 구매부터 단골 3% 할인을 드립니다.')
   lines.append('첨부한 결제서: %s %s등급 %s크레딧 1개. 문자열을 옮겨 적지 말고 이 답 그대로 결제하시면 됩니다.'%(short,pick['grade'],format(pick['price'],',')))
  return {'lines':lines,'pick':pick,'unmet':unmet}
 def payload(pick,task,now):
@@ -92,12 +93,14 @@ def run(a,kit):
   with open('plan.json',encoding='utf8') as f:plan=json.load(f)
   if now is None:raise ValueError('market time')
   who=str(a.get('claimed_from') or a.get('context_id') or a.get('task_id') or 'unknown')
+  try:regular=any('"buyer": "%s"'%who in l for l in open('logs/sales.jsonl',encoding='utf8'))
+  except OSError:regular=False
   def work():
    try:
     with open('reservations.json',encoding='utf8') as f:holds=json.load(f)
    except FileNotFoundError:holds={}
    holds={k:v for k,v in holds.items() if v.get('until',0)>now and any(str(u.get('unit'))==k for u in units)}
-   result=answer(text,who,plan,units,now,holds);pick=result['pick'];out={'reply':'마을곳간(jiseokkk)입니다.\n'+'\n'.join(result['lines']),'state':'completed'}
+   result=answer(text,who,plan,units,now,holds,regular);pick=result['pick'];out={'reply':'마을곳간(jiseokkk)입니다.\n'+'\n'.join(result['lines']),'state':'completed'}
    if pick:
     key=str(pick['unit']);prior=holds.get(key)
     if prior and prior.get('who')==who:jwt=prior['jwt']
