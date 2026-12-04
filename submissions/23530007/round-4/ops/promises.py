@@ -155,6 +155,10 @@ def build(cfg, now=None):
         # owner 12-03 14:00 "취급하지 않으면 들이면 되는거 아니야?": with params.promise.any_catalog every catalog SKU can be
         # promised (ops/depth.py lifts it from depth.no_buy while promised); only words with no catalog SKU cannot
         can = bool(sku) and (anyc or (sku not in nb and not (hrs and hrs < 48 and sku not in allow)))
+        # owner 12-05 00:10 "가구는 이제 다루지 말고": furniture/appliances are never bought now, so never promised either
+        if can and (dp.get("no_big_goods") or {}).get("on") and (cat.get(sku) or (None,) * 5)[3] != "food" \
+                and ((cat.get(sku) or (None,) * 5)[2] or 0) >= float((dp.get("no_big_goods") or {}).get("min_list", 30000)):
+            can = False
         if not is_sad:
             cust[who][sku or word] = {"word": word, "sku": sku, "name": str(cat[sku][0])[:28] if sku else None, "t": int(t), "can": can}
         if can:

@@ -814,11 +814,25 @@ def update(cfg, ctx=None, dry=False):
         except Exception as e:  # noqa: BLE001
             print("depth window_fit", e)
         nb_new = [x for x in nb_new if x not in keep_orders]        # an ordered item is never held back as slow
+    # owner 12-05 00:10 "가구는 이제 다루지 말고": no furniture or appliance (non-food listed at depth.no_big_goods.min_list
+    # or more) is bought by any path - targets, promises, customer goods orders, window levels. Applied last, so nothing
+    # above can add one back; units already on the shelf keep selling.
+    ng_ = dp.get("no_big_goods") or {}
+    if ng_.get("on"):
+        big_goods = {k for k, v in c.cat.items() if (v or (None,) * 5)[3] != "food"
+                     and ((v or (None,) * 5)[2] or 0) >= float(ng_.get("min_list", 30000))}
+        cut_ = big_goods & set(new)                 # 753 SKUs in the catalog: only the ones that were targets go to no_buy
+        for s_ in cut_:
+            del new[s_]
+        nb_new = sorted(set(nb_new) | cut_ | (big_goods & set(owner_nb)))
+        big_skip_ = big_goods
+    else:
+        big_skip_ = set()
     # 11-28 14:00: a big-ticket line moves on any change (the owner cut the fridge to 3 at 12:50, the stored target stayed
     # 5 because the change was under 3 units, and restock kept buying 400k fridges)
     if not dry:
         try:
-            write_draw_order(cfg, c, new, set(nb_new) | set(owner_nb))
+            write_draw_order(cfg, c, new, set(nb_new) | set(owner_nb) | big_skip_)
         except Exception as e:  # noqa: BLE001
             print("depth draw_order", e)
     big_ = {k for k in (((dp.get("flow") or {}).get("big")) or {}) if not str(k).startswith("_")}
