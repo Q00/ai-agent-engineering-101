@@ -532,6 +532,10 @@ def write_draw_order(cfg, c, targets_, skip=()):
     top_n = int(((P_.get("depth") or {}).get("draw") or {}).get("top_first") or 0)
     food_md = [s for s, _ in md.most_common() if ((c.cat.get(s) or (None,) * 5)[2] or 0) < 30000 and s in (targets_ or {})]
     top_ = set(food_md[:top_n])
+    # 12-04 23:55 owner ("쌀 재견적 2번으로 줄여줘"): 씻어나온쌀 (market 44/day, 11th+ by market sales) sat 22nd behind 13
+    # promised one-offs and got no quote from 11:42 to 23:50; the owner's staples in depth.draw.retry_sku also draw first
+    # when they have no A/B unit on the shelf.
+    top_ |= {k for k in ((((P_.get("depth") or {}).get("draw") or {}).get("retry_sku")) or {}) if not str(k).startswith("_")}
     for s, t in (targets_ or {}).items():
         need = int(t) - held[s]
         if need <= 0 or s in set(skip):
