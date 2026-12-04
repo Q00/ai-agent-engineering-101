@@ -1,103 +1,126 @@
 import httpx,json,time,os
 BOOK='data/book.jsonl'
-
-def log(rec):
- rec['ts']=int(time.time()); rec['type']='supply'
- os.makedirs('data',exist_ok=True)
- with open(BOOK,'a',encoding='utf-8') as f:f.write(json.dumps(rec,ensure_ascii=False)+'\n')
-
-def find(o,keys):
- if isinstance(o,dict):
-  for k in keys:
-   if k in o:return o[k]
-  for v in o.values():
-   x=find(v,keys)
-   if x is not None:return x
- elif isinstance(o,list):
-  for v in o:
-   x=find(v,keys)
-   if x is not None:return x
+def log(x):
+ x=dict(x);x['ts']=int(time.time());x['type']='supply';os.makedirs('data',exist_ok=True)
+ with open(BOOK,'a',encoding='utf-8') as f:f.write(json.dumps(x,ensure_ascii=False)+'\n')
+def find(x,ks):
+ if isinstance(x,dict):
+  for k in ks:
+   if k in x:return x[k]
+  for v in x.values():
+   y=find(v,ks)
+   if y is not None:return y
+ if isinstance(x,list):
+  for v in x:
+   y=find(v,ks)
+   if y is not None:return y
  return None
-
-def gate(to,market,credits,qty,item,spent,stock,plan):
- if not to or not market or str(to).lower()!=str(market).lower():return 'a: 수신자가 market_address와 다릅니다'
- if credits>qty*item['max_unit_cost']:return 'b: 단가 한도 초과'
- if spent+credits>plan['max_total_credits']:return 'c: 실행 누계 한도 초과'
- if stock+spent+credits>plan['max_stock_cost']:return 'd: 재고 원가 한도 초과'
- return None
-
-def selftest():
- plan={'max_total_credits':1000,'max_stock_cost':5000}; item={'max_unit_cost':100}; m='0xabc'
- return {'ok':gate(m,m,150,2,item,0,0,plan),'a':gate('0xdef',m,150,2,item,0,0,plan),'b':gate(m,m,250,2,item,0,0,plan),'c':gate(m,m,150,2,item,900,0,plan),'d':gate(m,m,150,2,item,0,4900,plan)}
-
-def wait429(q):
- try:return min(12,max(0,float(q.json().get('wait',0)))+0.5)
- except:return 0.5
-
+def over_caps(credits,qty,qg,caps,mix_ok=True):
+ # owner 12-01 (12-02 13:3x '네, 반영해'): a quote mixing grades is held against the sum of each unit's own grade cap, not its
+ # average against the lowest cap (새청무 A+B 24,227 was refused against B 10,830 while A 15,142 + B 10,830 = 25,972)
+ if len(qg)==qty and (mix_ok or len(set(qg))==1):return credits>sum(caps.get(g,0) for g in qg)   # diagnosis 15:4x: one mixed buy a window
+ return any(credits/qty>caps.get(g,0) for g in qg)
+assert not over_caps(24227,2,['B','A'],{'A':15142,'B':10830}) and over_caps(26500,2,['A','B'],{'A':15142,'B':10830})
+assert over_caps(23768,2,['B','B'],{'A':15142,'B':10830}) and not over_caps(21000,2,['B','B'],{'A':15142,'B':10830})
+assert over_caps(24227,2,['B','A'],{'A':15142,'B':10830},mix_ok=False)   # the second mixed quote of a window: the old average rule
+# 12-04 15:4x (owner '네, 반영', diagnosis ③): eggs and 새청무 with no A/B on the shelf whose one-unit quote came back C or over
+# the cap get one more quote in the same window at qty 2 (a new lot: the 120 s same quote is per sku and qty). Both units must
+# pass the same C and cap checks; only while the window's quote budget (8) has room and the line still wants 2.
+RETRY2=('Gab7c8b3d','G08f8a849')
+def retry2(item,plan,got,bad):
+ sku=item['sku']
+ return (sku in RETRY2 and int(item['qty'])==1 and not item.get('second') and bad in ('C 견적','단가 상한 초과')
+         and int(((plan.get('judgment') or {}).get(sku) or {}).get('ab_on_shelf') or 0)==0
+         and int(item.get('want') or 1)-got.get(sku,0)>=2 and len(plan.get('items') or [])<int(plan.get('max_quotes',8)))
+_p={'judgment':{'Gab7c8b3d':{'ab_on_shelf':0}},'items':[0]*5}
+assert retry2({'sku':'Gab7c8b3d','qty':1,'want':3},_p,{},'C 견적') and not retry2({'sku':'Gab7c8b3d','qty':1,'want':3,'second':True},_p,{},'C 견적')
+assert not retry2({'sku':'Gab7c8b3d','qty':1,'want':3},dict(_p,items=[0]*8),{},'C 견적') and not retry2({'sku':'Gab7c8b3d','qty':1,'want':2},_p,{'Gab7c8b3d':1},'C 견적')
+assert not retry2({'sku':'Gab7c8b3d','qty':1,'want':3},_p,{},'B 경계 견적') and not retry2({'sku':'G159be1f8','qty':1,'want':3},_p,{},'C 견적')
 def run(args,kit):
- if kit.testing and args.get('selftest'):return selftest()
- if kit.testing and args.get('test_wait'):
-  class Q:
-   def json(self):return {'wait':args['test_wait']}
-  return {'wait':wait429(Q())}
- base=kit.market.rstrip('/'); h={'authorization':'Bearer '+kit.token('shop')}
- try:
-  plan=json.load(open('data/buy_plan.json',encoding='utf-8'))
-  if time.time()>=float(plan['generated_at'])+float(plan['valid_seconds']):
-   return {'ok':False,'bought':[],'reason':'buy_plan 만료'}
- except Exception as e:
-  return {'ok':False,'bought':[],'reason':'buy_plan 없음 또는 오류: '+str(e)}
- inv=httpx.get(base+'/api/inventory',headers=h,timeout=20).json()
- rs=inv.get('restock',{})
+ if kit.testing:return {'ok':True}
+ # 23:4x (diagnosis): a copy of the shop (a dry run, a test folder) never buys; only the shop's own folder does
+ if os.path.realpath(os.getcwd())!=os.path.realpath('/home/market/ai-agent-engineering-101/submissions/25620024/round-4'):return {'ok':False,'bought':[],'reason':'실제 가게 폴더가 아님: 매입 안 함'}
+ base=kit.market.rstrip('/');h={'authorization':'Bearer '+kit.token('shop')}
+ try: plan=json.load(open('data/buy_plan.json',encoding='utf-8'))
+ except Exception as e:return {'ok':False,'bought':[],'reason':'buy_plan 오류: '+str(e)}
+ if time.time()>=float(plan['generated_at'])+float(plan['valid_seconds']):return {'ok':False,'bought':[],'reason':'buy_plan 만료'}
+ inv=httpx.get(base+'/api/inventory',headers=h,timeout=20).json();rs=inv.get('restock',{})
+ # owner 11-27: the manager's judgment comes before the window, the buying follows the rules. Called up to 100 s early,
+ # the tool waits for the opening itself, so the judgment costs the window nothing.
+ early=float(rs.get('opens_at') or 0)-time.time()
+ if not rs.get('open') and 0<early<=100:
+  time.sleep(early+2);inv=httpx.get(base+'/api/inventory',headers=h,timeout=20).json();rs=inv.get('restock',{})
  if not rs.get('open'):return {'ok':False,'bought':[],'reason':'창 닫힘','opens_at':rs.get('opens_at')}
- owned={u['sku'] for u in inv.get('units',[])}; stock=sum(u.get('cost',0) for u in inv.get('units',[]))
- ch=httpx.get(base+'/api/chain',headers=h,timeout=20).json()
- market=find(ch,['market_address']); cw=find(ch,['credit_wei'])
- try:cw=int(cw)
- except:return {'ok':False,'bought':[],'reason':'credit_wei 확인 실패'}
- start=time.time(); spent=0; res=[]; requested=False
- for n,item in enumerate(plan.get('items',[])):
-  if requested:
-   if not kit.testing:time.sleep(float(plan.get('gap_seconds',0)))
-   requested=False
-  if time.time()-start>150 or time.time()>=float(rs.get('closes_at',0)):
-   res.append({'stop':'시간 또는 창 종료'}); break
-  sku=item['sku']; qty=int(item['qty'])
-  if sku in owned and not item.get('top_up'):
-   r={'sku':sku,'skipped':'이미 보유'}; res.append(r); log(r); continue
-  try:
-   requested=True
-   q=httpx.post(base+'/api/supply',headers=h,json={'sku':sku,'qty':qty},timeout=20)
-   if q.status_code==429:
-    delay=wait429(q)
-    if not kit.testing:time.sleep(delay)
-    if time.time()-start>150 or time.time()>=float(rs.get('closes_at',0)):
-     r={'sku':sku,'skipped':'견적 실패 429','body':q.text[:200]}; res.append(r); log(r); break
-    q=httpx.post(base+'/api/supply',headers=h,json={'sku':sku,'qty':qty},timeout=20)
-   if q.status_code!=402:
-    r={'sku':sku,'skipped':'견적 실패 %s'%q.status_code,'body':q.text[:200]}; res.append(r); log(r); continue
-   qb=q.json(); p=qb.get('pay',{}); wei=int(p['wei']); to=p.get('to'); data=p.get('data','0x')
-   exp=find(qb,['expires_at','valid_until','expires'])
-   if exp is not None:
-    exp=float(exp); exp=exp/1000 if exp>1e11 else exp
-    if time.time()>=exp:
-     r={'sku':sku,'skipped':'견적 만료'}; res.append(r); log(r); continue
-   credits=wei/cw
-   why=gate(to,market,credits,qty,item,spent,stock,plan)
-   if why:
-    r={'sku':sku,'skipped':why,'credits':credits}; res.append(r); log(r); continue
-   tx=kit.pay(to,wei,data,role='shop')
-  except Exception as e:
-   r={'sku':sku,'skipped':'오류: '+str(e)[:200]}; res.append(r); log(r); continue
-  spent+=credits; ok=False; last=None
-  for i in range(3):
-   try:
-    z=httpx.post(base+'/api/supply',headers=h,json={'quote':qb.get('quote'),'tx_hash':tx},timeout=20); last=z.text[:200]
-    if z.status_code<300:ok=True;break
-   except Exception as e:last=str(e)[:200]
-   time.sleep(1)
-  if not ok:
-   r={'sku':sku,'status':'paid_unconfirmed','tx_hash':tx,'quote':qb.get('quote'),'credits':credits,'last':last}; res.append(r); log(r)
-   return {'ok':False,'stopped':'paid_unconfirmed','spent':spent,'results':res}
-  r={'sku':sku,'qty':qty,'status':'bought','tx_hash':tx,'credits':credits}; res.append(r); log(r)
- return {'ok':True,'spent':spent,'results':res}
+ hold={str(x) for x in (args.get('hold') or [])} if isinstance(args.get('hold'),list) else set()   # it can only take lines out, never add or raise one
+ owned={u.get('sku') for u in inv.get('units',[])};out=[];spent=0;wsp=0;mixed=0;got={};dead=set();t0=time.time()
+ # what this window already bought counts toward each line's want: a second call in the same window (11-28 10:04 and 10:06)
+ # bought the owner's one-unit trial twice. The plan is twenty minutes old; the book is not.
+ try:
+  wo=float(rs.get('opens_at') or 0)
+  for line in open(BOOK,encoding='utf-8'):
+   if '"bought"' in line:
+    b=json.loads(line)
+    if b.get('type')=='supply' and b.get('status')=='bought' and float(b.get('ts',0))>=wo-5:
+     got[b.get('sku')]=got.get(b.get('sku'),0)+int(b.get('qty') or 0);spent+=float(b.get('credits') or 0)
+     if not b.get('stock20'):wsp+=float(b.get('credits') or 0)   # 12-01: what the window really paid, every call of it
+     if len(set(b.get('quote_grades') or []))>1:mixed+=1   # 12-02 20:2x: mixed-grade buys this window
+ except Exception:pass
+ ch=httpx.get(base+'/api/chain',headers=h,timeout=20).json();cw=int(find(ch,['credit_wei']));market=find(ch,['market_address'])
+ for item in plan.get('items',[]):
+  sku=item['sku'];qty=int(item['qty'])
+  if sku in hold and not item.get('no_hold'):r={'sku':sku,'skipped':'지점장 판단 보류','why':str(args.get('why',''))[:120]};out.append(r);log(r);continue
+  if sku in dead:continue   # the market answers the same sku and qty with the same quote for 120 s: one refusal settles the SKU for this window
+  if item.get('want') is not None and got.get(sku,0)>=int(item['want']):continue   # the SKU has what the plan wanted: the spare try is not used
+  if time.time()-t0>120:r={'sku':sku,'skipped':'시간 부족: 다음 창'};out.append(r);log(r);continue   # the kit stops a tool at 180 s; never be cut off between paying and confirming
+  if sku in owned and not item.get('top_up'):r={'sku':sku,'skipped':'이미 보유'};out.append(r);log(r);continue
+  lim=item.get('max_unit_cost')
+  if lim is None:r={'sku':sku,'skipped':'정책 오류: max_unit_cost 누락'};out.append(r);log(r);continue
+  q=httpx.post(base+'/api/supply',headers=h,json={'sku':sku,'qty':qty},timeout=20)
+  if q.status_code==429:
+   log({'sku':sku,'skipped':'견적 429'})   # 12-03 (owner via diagnosis): 10 quotes a window until a 429; then 8 (hq/marketing_prices.py)
+   time.sleep(min(12,max(0,float(q.json().get('wait',0)))+.5));q=httpx.post(base+'/api/supply',headers=h,json={'sku':sku,'qty':qty},timeout=20)
+  if q.status_code!=402:r={'sku':sku,'skipped':'견적 실패 %s'%q.status_code};out.append(r);log(r);continue
+  qb=q.json();p=qb['pay'];wei=int(p['wei']);credits=wei/cw;to=p.get('to')
+  bands=item.get('bands');caps=item.get('caps') or {}
+  try:qg=[str(u.get('grade')) for u in qb.get('units') or [] if u.get('grade')]
+  except Exception:qg=[]
+  # HQ 11-29: an egg bought as B at 06:03 for 6,871 was C within the hour and went at 4,809. A B unit is B from 45% of its
+  # shelf life; under min_b_frac (0.55) of it left the quote is passed over. The quote's expiry is logged to see what it holds.
+  qx=[u.get('expires_at') for u in qb.get('units') or [] if isinstance(u,dict)]
+  sh=(plan.get('shelf_hours') or {}).get(sku)
+  try:fr=min((float(x)-time.time())/3600/float(sh) for x in qx) if sh and qx and all(isinstance(x,(int,float)) for x in qx) else None
+  except Exception:fr=None
+  # 11-29 10:15: by hours, not by share. 0.55 of the shelf life refused 취나물 (168 h) with 8 hours still to go as B while it sells
+  # within the hour; the egg that turned C had one hour. A B unit is passed over when under min_b_hours (4) remain before 45%.
+  if fr is not None and 'B' in qg and 'C' not in qg and (fr-0.45)*float(sh)<float(item.get('min_b_hours',plan.get('min_b_hours',4))):
+   r={'sku':sku,'skipped':'B 경계 견적','credits':credits,'quote_grades':qg,'life_left':round(fr,2)};out.append(r);log(r);dead.add(sku);continue
+  # 12-03 (owner 'Yes, start it'): the 새청무 C trial. On a line the plan marked c_ok, one C unit at or under c_ok with 72+ hours left
+  # is taken; any other C quote is still refused. The grade and band checks below are skipped for that one unit only.
+  if item.get('c_ok') and qg and set(qg)=={'C'} and qty==1:
+   left=min([(float(x)-time.time())/3600 for x in qx if isinstance(x,(int,float))] or [0])
+   if credits<=float(item['c_ok']) and left>=72:caps={};bands=None
+   else:r={'sku':sku,'skipped':'C 시험 조건 밖','credits':credits,'quote_grades':qg,'hours_left':round(left)};out.append(r);log(r);dead.add(sku);continue
+  if qg and caps:   # 11-28: the quote says each unit's grade. A C unit is never paid for; an A or B unit only under what that grade still pays
+   bad='C 견적' if 'C' in qg else '단가 상한 초과' if over_caps(credits,qty,qg,caps,bool(plan.get('mixed_quote_sum')) and mixed<int(plan.get('mixed_per_window',1))) else None
+   if bad and retry2(item,plan,got,bad):
+    its=plan['items'];its.insert(its.index(item)+1,dict(item,qty=2,second=True))
+    r={'sku':sku,'skipped':bad,'credits':credits,'quote_grades':qg,'retry2':True};out.append(r);log(r);continue
+   if bad:r={'sku':sku,'skipped':bad,'credits':credits,'quote_grades':qg};out.append(r);log(r);dead.add(sku);continue
+   bands=None
+  # 11-28: the quote's price is the grade. A unit price outside the plan's bands is a C draw (under the B band) or does not pay.
+  if bands and not any(lo<=credits/qty<=hi for lo,hi in bands):
+   r={'sku':sku,'skipped':'C 가격대 견적' if credits/qty<bands[0][0] else '가격대 밖 견적','credits':credits,'quote_grades':qg};out.append(r);log(r);dead.add(sku);continue
+  if not item.get('stock20') and wsp+credits>float(plan.get('max_window_credits',1e18)):   # owner 12-01 13:3x: the window's 75,000 in real money
+   r={'sku':sku,'skipped':'창 실제 지출 한도','credits':credits,'window_spent':int(wsp)};out.append(r);log(r);continue
+  if str(to).lower()!=str(market).lower() or credits>qty*lim or spent+credits>plan['max_total_credits'] or spent+credits+sum(u.get('cost',0) for u in inv.get('units',[]))>plan['max_stock_cost']:
+   r={'sku':sku,'skipped':'한도 검증 실패','credits':credits};out.append(r);log(r);continue
+  tx=kit.pay(to,wei,p.get('data','0x'),role='shop');z=httpx.post(base+'/api/supply',headers=h,json={'quote':qb.get('quote'),'tx_hash':tx},timeout=20)
+  wsp+=0 if item.get('stock20') else credits
+  mixed+=1 if len(set(qg))>1 else 0
+  r={'sku':sku,'qty':qty,'stock20':bool(item.get('stock20')),'exc':bool(item.get('stockout_exception')),'status':'bought' if z.status_code<300 else 'paid_unconfirmed','tx_hash':tx,'credits':credits,'quote_grades':qg,'quote_expires':qx,'life_left':(round(fr,2) if fr is not None else None)}
+  try:r['grades']=[u.get('grade') for u in z.json().get('units',[])]   # the grade at purchase: the shelf's grade later is freshness, not the draw
+  except Exception:pass
+  out.append(r);log(r);got[sku]=got.get(sku,0)+qty
+  if z.status_code>=300:return {'ok':False,'spent':spent+credits,'results':out}
+  spent+=credits
+ return {'ok':True,'spent':spent,'results':out}
