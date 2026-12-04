@@ -26,16 +26,18 @@ assert over_caps(24227,2,['B','A'],{'A':15142,'B':10830},mix_ok=False)   # the s
 # 12-04 15:4x (owner '네, 반영', diagnosis ③): eggs and 새청무 with no A/B on the shelf whose one-unit quote came back C or over
 # the cap get one more quote in the same window at qty 2 (a new lot: the 120 s same quote is per sku and qty). Both units must
 # pass the same C and cap checks; only while the window's quote budget (8) has room and the line still wants 2.
-RETRY2=('Gab7c8b3d','G08f8a849')
+RETRY2=('Gab7c8b3d','G08f8a849','G159be1f8')   # 12-04 20:xx (owner via diagnosis '계란 취나물 품절 대책'): 취나물 added
 def retry2(item,plan,got,bad):
  sku=item['sku']
  return (sku in RETRY2 and int(item['qty'])==1 and not item.get('second') and bad in ('C 견적','단가 상한 초과')
          and int(((plan.get('judgment') or {}).get(sku) or {}).get('ab_on_shelf') or 0)==0
-         and int(item.get('want') or 1)-got.get(sku,0)>=2)
+         and max(int(item.get('want') or 1),2)-got.get(sku,0)>=2)   # empty shelf: want at least 2
 _p={'judgment':{'Gab7c8b3d':{'ab_on_shelf':0}}}
 assert retry2({'sku':'Gab7c8b3d','qty':1,'want':3},_p,{},'C 견적') and not retry2({'sku':'Gab7c8b3d','qty':1,'want':3,'second':True},_p,{},'C 견적')
 assert not retry2({'sku':'Gab7c8b3d','qty':1,'want':2},_p,{'Gab7c8b3d':1},'C 견적')
-assert not retry2({'sku':'Gab7c8b3d','qty':1,'want':3},_p,{},'B 경계 견적') and not retry2({'sku':'G159be1f8','qty':1,'want':3},_p,{},'C 견적')
+assert not retry2({'sku':'Gab7c8b3d','qty':1,'want':3},_p,{},'B 경계 견적') and not retry2({'sku':'G02f9f99c','qty':1,'want':3},_p,{},'C 견적')
+_p2={'judgment':{'G159be1f8':{'ab_on_shelf':0}}}
+assert retry2({'sku':'G159be1f8','qty':1,'want':1},_p2,{},'C 견적') and not retry2({'sku':'G159be1f8','qty':1,'want':1},_p2,{'G159be1f8':1},'C 견적')
 # 17:3x (diagnosis): the plan holds 8 lines = the window's 8 quotes, so v24 never had room. The second quote takes the place of a
 # later line not yet quoted: the same SKU's second line first, else the last non-core line; all core left -> no second quote.
 CORE6=('Gab7c8b3d','G5c96ee78','G159be1f8','G02f9f99c','G08f8a849','G3c4127d8')
@@ -48,6 +50,9 @@ def slot2(items,i,sku,maxq=8):
  return j is not None,j
 _it=[{'sku':s} for s in ('G08f8a849','Gab7c8b3d','G08f8a849','G3c4127d8','dc86','760c','G159be1f8','G02f9f99c')]
 assert slot2(_it,0,'G08f8a849')==(True,2) and slot2(_it,1,'Gab7c8b3d')==(True,5) and slot2(_it[:5],1,'x')==(True,None)
+_two=[{'sku':s} for s in ('Gab7c8b3d','G159be1f8','G08f8a849','G3c4127d8','G02f9f99c','G36ca7485','G00c60e91','G7debc60c')]
+_two.pop(slot2(_two,0,'Gab7c8b3d')[1]);_two.insert(1,{'sku':'Gab7c8b3d','second':True})
+assert slot2(_two,2,'G159be1f8')==(True,7) and _two[7]['sku']=='G00c60e91'   # eggs and 취나물 both empty: two non-core lines give way
 assert slot2([{'sku':s} for s in CORE6+('G08f8a849','Gab7c8b3d')],1,'Gab7c8b3d')==(True,7) and slot2([{'sku':s} for s in CORE6*2][:8],7,'Gab7c8b3d')==(False,None)
 def run(args,kit):
  if kit.testing:return {'ok':True}
