@@ -272,6 +272,7 @@ textarea#t{flex:1;min-width:0;border:0;outline:0;resize:none;background:transpar
       <div class="kpi"><small>활성 도구 수</small><b id="k_tools">-</b></div>
     </div>
     <div class="sec">감독관 최근 점검 이력</div><div id="d_sup_hist"></div>
+    <div class="sec">에이전트 간 소통 로그 (Agent Bus)</div><div id="d_bus"></div>
     <div class="sec">분석가 (Analyst) 예상 매입 타겟 TOP 10</div><div id="d_forecast"></div>
     <div class="sec">전략가 (Strategist) 가격·홍보 계획</div><div id="d_strategist"></div>
     <div class="sec">단골 고객 TOP 10</div><div id="d_regulars"></div>
@@ -547,6 +548,10 @@ async function loadDashboard() {
     renderList($('d_sup_hist'), (d.supervisor_history || []).slice().reverse().map(x => [
       `#${x.cycle} [${String(x.status || '').toUpperCase()}] ${x.iso || ''}`,
       `순위 ${x.rank ?? '-'} · 정산 ${x.settles_300 ?? 0}건 · 이슈 ${x.issues ?? 0}건 · 지시추가 ${x.directives_added ?? 0}건`
+    ]));
+    renderList($('d_bus'), (d.agent_bus || []).slice().reverse().map(x => [
+      `${x.from} → ${x.to} [${x.kind}] · ${(x.iso || '').slice(11, 19)}`,
+      x.msg || ''
     ]));
     if (an && Array.isArray(an.target_restock)) {
       renderList($('d_forecast'), an.target_restock.slice(0, 10).map(x => [

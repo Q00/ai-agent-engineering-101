@@ -452,6 +452,7 @@ def app(root, mind, toolbox, Event, name="agent", key=None):
             "strategist_price": pp_summary,
             "strategist_promo": read_json("app-data/promo_plan.json", None),
             "cfo": read_json("app-data/finance_plan.json", None),
+            "agent_bus": tail_jsonl("app-data/agent_bus.jsonl", 15),
             "inventory_count": len(prices) if isinstance(prices, list) else 0,
             "prices_preview": prices[:25] if isinstance(prices, list) else [],
             "customer_profiles_count": len(profiles) if isinstance(profiles, dict) else 0,
