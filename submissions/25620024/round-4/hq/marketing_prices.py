@@ -726,7 +726,7 @@ assert core_line("t", "두부", 5200, {"B": {"cap": 2585}, "A": {"cap": 3176}})[
 assert core_line("t", "두부", 5200, {}) is None
 
 
-def quote_limit(root, now, base=8, more=10):
+def quote_limit(root, now, base=8, more=12):   # 12-05 07:4x (diagnosis, owner standing '바로 시행'): 10 -> 12, ~90 s a window
     """12-03 (owner via diagnosis '신청을 더 많이 하는 방향'): 10 quotes a window; a 429 in the last 24 hours (supply logs
     '견적 429') puts it back to the policy's 8 (11-30: 9 of 17 tries were 429 at 17 a window)."""
     # 12-04 20:4x (owner '지시해', via diagnosis): every window's first try logs '견적 429' and the 10 s retry gets it, so that line
@@ -1578,6 +1578,8 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
                                                           # mackerel, market top sellers, got none while eggs and 취나물 took 4 each)
     nlines = qmax - retry_room(items[:qmax], judgment, qmax)   # 12-04 20:4x: room for supply's second quotes, total stays qmax
     for i in items[nlines:]: skipped.setdefault(i["sku"], f"quote limit: {qmax} quotes a window, {qmax - nlines} kept for second quotes")
+    # 12-05 07:4x (diagnosis): a place kept for a second quote went unused at 07:24; supply quotes these two in what is left
+    backup = [dict(i, backup=True) for i in items[nlines:nlines + 2]]
     items = items[:nlines]
     # 12-01 12:35 (diagnosis asked how 75,000 holds): the window's check above uses estimated costs, and the supply tool only
     # knows max_total_credits (window + STOCK-20 room, 85,044). At their caps the window's lines could take 78,563. So the
@@ -1586,14 +1588,14 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     # counts expected costs and the supply tool stops a window line once what the window really paid would pass max_window_credits.
     # 12-04 11:1x (diagnosis): a unit we buy must sell at the market median without going under our floor. Held for SKUs with
     # A/B on the shelf; an empty core SKU keeps the owner's stockout break-even cap (11-29 '품절 주력만 손익분기 상한').
-    for i in items:
+    for i in items + backup:
         if int(have.get(i["sku"], 0)) > 0 and i.get("caps") and not i.get("c_ok"):
             med = {g: ((price_sheet.get(i["sku"]) or {}).get(g) or {}).get("median") for g in ("A", "B")}
             i["caps"] = clamp_caps(i["caps"], {g: v for g, v in med.items() if v})
             i["max_unit_cost"] = max(i["caps"].values())
     try: caps_p.write_text(json.dumps(cstate, ensure_ascii=False), encoding="utf-8")
     except OSError: pass
-    return {"generated_at": int(now), "valid_seconds": 2400, "by": "HQ marketing rule (no model)", "max_quotes": qmax,
+    return {"generated_at": int(now), "valid_seconds": 2400, "by": "HQ marketing rule (no model)", "max_quotes": qmax, "backup": backup,
             "focus": focus, "judgment": judgment, "skipped": {**{k: f'{str((catalog or {}).get(k, {}).get("name"))[:18]}: ' + ("not a focus SKU: the shelf is sold, nothing new is bought" if focus else "not in the six-hour market sales sheet") for k in (sold_out | set(selling))
                              if k not in skipped and all(i["sku"] != k for i in items)}, **{k: v for k, v in skipped.items() if all(i["sku"] != k for i in items)}},
             "max_total_credits": cap_window + int(ex_planned) + int(exc_planned), "max_window_credits": min(int(base_cap), cap_window + int(exc_planned)), "replenish": replenish, "mixed_quote_sum": load_flags(root / "hq" / "flags.json")["mixed_quote_sum"], "stock20_planned": int(ex_planned), "revenue_6h": int(rev6), "bought_6h": int(bought6), "spend_ratio": spend_ratio, "cash_round": int(cash_round),
@@ -1601,7 +1603,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
                            "already_spent_6h": int(bought6), "this_plan": int(total), "shelf_can_bring_6h": int(servable), "cash_round_in_6h": int(cash_round + servable - total)}, "max_stock_cost": int(st.get("max_stock_cost", 600000)),
             "gap_seconds": 11, "held_by_ledger": sorted(held), "event_within_2h": bool(event), "depth": depth, "event_extra": extra,
             # safe mode (hq/lifeline.py): serving is broken and could not be put back; nothing is bought until it answers again
-            "shelf_hours": {i["sku"]: (catalog or {}).get(i["sku"], {}).get("shelf_hours") for i in items},   # supply: a B unit close to turning C is not bought
+            "shelf_hours": {i["sku"]: (catalog or {}).get(i["sku"], {}).get("shelf_hours") for i in items + backup},   # supply: a B unit close to turning C is not bought
             "min_b_frac": float(st.get("min_b_frac", 0.55)),
             "safe_mode": (root / "hq" / "safe_mode.json").exists(), "prebuy_on": bool(pb.get("on")), "prebuy_candidates": prebuy, "prebuy_day_spent": day_spent, "items": [] if (root / "hq" / "safe_mode.json").exists() else items}
 

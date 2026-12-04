@@ -54,6 +54,20 @@ _two=[{'sku':s} for s in ('Gab7c8b3d','G159be1f8','G08f8a849','G3c4127d8','G02f9
 _two.pop(slot2(_two,0,'Gab7c8b3d')[1]);_two.insert(1,{'sku':'Gab7c8b3d','second':True})
 assert slot2(_two,2,'G159be1f8')==(True,7) and _two[7]['sku']=='G00c60e91'   # eggs and 취나물 both empty: two non-core lines give way
 assert slot2([{'sku':s} for s in CORE6+('G08f8a849','Gab7c8b3d')],1,'Gab7c8b3d')==(True,7) and slot2([{'sku':s} for s in CORE6*2][:8],7,'Gab7c8b3d')==(False,None)
+# 12-05 07:4x (diagnosis): places kept for second quotes went unused; once the plan's lines (and second quotes) are done, the
+# plan's backup lines take what is left of max_quotes, under every check below. The list is walked by index: second quotes
+# inserted on the way are met in order.
+def lines(its,plan):
+ i=0;added=False
+ while True:
+  if i>=len(its):
+   if added:return
+   b=(plan.get('backup') or [])[:max(0,int(plan.get('max_quotes',8))-len(its))]
+   if not b:return
+   its.extend(b);added=True
+  yield its[i];i+=1
+_l=[{'sku':'a'}];assert [x['sku'] for x in lines(_l,{'max_quotes':3,'backup':[{'sku':'b'},{'sku':'c'},{'sku':'d'}]})]==['a','b','c']
+assert [x['sku'] for x in lines([{'sku':'a'}],{'max_quotes':1,'backup':[{'sku':'b'}]})]==['a']
 def run(args,kit):
  if kit.testing:return {'ok':True}
  # 23:4x (diagnosis): a copy of the shop (a dry run, a test folder) never buys; only the shop's own folder does
@@ -84,7 +98,8 @@ def run(args,kit):
      if len(set(b.get('quote_grades') or []))>1:mixed+=1   # 12-02 20:2x: mixed-grade buys this window
  except Exception:pass
  ch=httpx.get(base+'/api/chain',headers=h,timeout=20).json();cw=int(find(ch,['credit_wei']));market=find(ch,['market_address'])
- for item in plan.get('items',[]):
+ plan.setdefault('items',[])
+ for item in lines(plan['items'],plan):
   sku=item['sku'];qty=int(item['qty'])
   if sku in hold and not item.get('no_hold'):r={'sku':sku,'skipped':'지점장 판단 보류','why':str(args.get('why',''))[:120]};out.append(r);log(r);continue
   if sku in dead:continue   # the market answers the same sku and qty with the same quote for 120 s: one refusal settles the SKU for this window
