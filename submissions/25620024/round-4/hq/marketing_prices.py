@@ -50,6 +50,24 @@ def metric_rows(root):
     except (OSError, ValueError): return []
 
 
+def inv_live(rows, buys, now, max_age=2400):
+    """12-04 (diagnosis): the freeze read the 11:40 row (161,699) after 11:41 bought 27,632, so 189,331 passed a 180k line.
+    The last metrics row's inv_cost plus what supply bought after that row (sales not taken off); no row within 40 min -> None."""
+    if not rows or now - float(rows[-1].get("ts") or 0) > max_age: return None
+    v, t0 = (rows[-1].get("h6") or {}).get("inv_cost"), float(rows[-1].get("ts") or 0)
+    return None if v is None else int(v + sum(float(b.get("credits") or 0) for b in buys if float(b.get("ts") or 0) > t0))
+
+
+def bought_rows(root):
+    try: return [r for r in map(json.loads, (l for l in (Path(root) / "data" / "book.jsonl").read_text(encoding="utf-8").splitlines()[-4000:] if '"bought"' in l))
+                 if r.get("type") == "supply" and r.get("status") == "bought"]
+    except (OSError, ValueError): return []
+
+
+assert inv_live([{"ts": 100, "h6": {"inv_cost": 161699}}], [{"ts": 160, "credits": 27632}, {"ts": 90, "credits": 5}], 400) == 189331
+assert inv_live([{"ts": 0, "h6": {"inv_cost": 1}}], [], 3000) is None and inv_live([], [], 1) is None
+
+
 assert round(adj_ratio(346041, 354317, 95805, 50406), 2) == 0.85                   # under 100,000: the shelf's growth (45,399) is taken off
 assert round(adj_ratio(346041, 339000, 144347, 90406), 2) == 1.02                  # over 100,000 (15:37: 144,347): the plain ratio
 assert adj_ratio(346041, 339000, 135805, None) == 346041 / 339000                  # no snapshot six hours ago: the plain ratio
@@ -1407,7 +1425,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     ours6 = lambda k: int((judgment.get(k) or {}).get("sold_6h") or 0)
     items = sorted(items, key=lambda i: (i.get("rank", 2), -ours6(i["sku"]), i.get("min_b_hours", 4) != 2))
     mrows = metric_rows(root)
-    last_inv = ((mrows[-1].get("h6") or {}).get("inv_cost") if mrows and now - float(mrows[-1].get("ts") or 0) <= 2400 else None)
+    last_inv = inv_live(mrows, bought_rows(root), now)   # 12-04: plus what was bought after the row
     ratio6 = adj_ratio(bought6, rev6, last_inv, inv_at(mrows, now - 6 * 3600))   # 16:3x: less the shelf's growth
     kept = cash_cut(items, ratio6, tiers)
     cash_why = boost_off(root, {"stop_spend_ratio": 1e9, "revert_cash": float(tiers.get("stop_cash", -50000))}, now) if tiers else ""
@@ -1417,11 +1435,12 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         fz_p = root / "hq" / "freeze_state.json"
         fzs = json.loads(fz_p.read_text(encoding="utf-8")) if fz_p.exists() else {}
         was_fz, flips = fzs.get("on", False), [t for t in fzs.get("flips", []) if t > now - 3 * 3600]
-        inv_fz = (json.loads((root / "hq" / "metrics.jsonl").read_text(encoding="utf-8").splitlines()[-1]).get("h6") or {}).get("inv_cost")
+        inv_fz = last_inv
         # diagnosis 16:1x: more than 2 flips in 3 hours -> release only under 120,000
         fz = stock_freeze(inv_fz, was_fz, lo=120000 if len(flips) > 2 else 130000)
         tgt_on = load_flags(root / "hq" / "flags.json")["inventory_target"]
         if tgt_on: fz, tgt_hi = target_line(inv_fz, was_fz, cash_round)   # per-item targets: 180k (140k under +300k cash), release 165k
+        if inv_fz is None: fz = True                       # 12-04 (diagnosis): stock unknown (no metrics row in 40 min) -> frozen
         if fz != was_fz: flips.append(int(now))
         exc_since = fzs.get("exc_since") or int(now)
         st_fz = {"on": fz, "inv": inv_fz, "ts": int(now), "flips": flips, "lo": 120000 if len(flips) > 2 else 130000, "exc_since": exc_since}
