@@ -26,17 +26,18 @@ class QualityTests(unittest.TestCase):
             h=handoff();h['quote']['response']['units'][0].update(grade=grade,cert={'grade':None})
             self.assertEqual(check(h,10752)['status'],'accepted')
 
-    def test_second_unit_of_a_held_product_must_be_cheaper_and_no_worse_in_grade(self):
+    def test_second_unit_of_a_held_product_must_be_no_worse_in_grade_and_may_cost_more(self):
         def lot(grade,cost,held):
             h=handoff();h['quote']['response']['units'][0].update(grade=grade,cost=cost);h['held']=held;return check(h,10752)
         mine=[{'sku':'TEST','grade':'B','cost':9399},{'sku':'OTHER','grade':'A','cost':100}]
         self.assertEqual(lot('B',9034,mine)['status'],'accepted')          # 2026-12-01 rice: 9,399 then 9,034
         self.assertEqual(lot('A',9398,mine)['status'],'accepted')
-        self.assertEqual(lot('B',9399,mine)['reason'],'quality_rebuy_price','the same price is not cheaper')
-        self.assertEqual(lot('A',12000,mine)['reason'],'quality_rebuy_price','a better grade does not excuse a higher price')
+        # 2026-12-04: the price of a second unit is left to the purchase cap (eggs held at 5,886, quoted 6,680, selling at 9,030).
+        self.assertEqual(lot('B',9399,mine)['status'],'accepted')
+        self.assertEqual(lot('A',12000,mine)['status'],'accepted')
         both=mine+[{'sku':'TEST','grade':'A','cost':16470}]
         self.assertEqual(lot('B',9000,both)['reason'],'quality_rebuy_grade','an A is held: a B is a worse lot')
-        self.assertEqual(lot('A',9398,both)['status'],'accepted','cheaper than the cheapest held unit')
+        self.assertEqual(lot('A',99999,both)['status'],'accepted','as good as the best held unit')
         # Nothing of this product in stock, or a shop with no stock at all: the rule does not apply.
         self.assertEqual(lot('B',99999,[{'sku':'OTHER','grade':'A','cost':100}])['status'],'accepted')
         self.assertEqual(lot('B',99999,[])['status'],'accepted')

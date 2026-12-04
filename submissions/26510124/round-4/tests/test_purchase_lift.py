@@ -75,6 +75,21 @@ class PurchaseLiftTests(unittest.TestCase):
         self.sales('A', (9000, 9000, 9000))     # never above list price
         self.assertEqual(self.by_sku(quote_targets(self.root, self.plan, self.data, self.quote('A'), 2001))['x']['pricing']['expected_sale_price'], 5000)
 
+    def test_a_quoted_lot_is_capped_from_what_this_shop_itself_was_paid(self):
+        self.data['price_ladder'] = {}
+        def price(grade, sku='x'): return self.by_sku(quote_targets(self.root, self.plan, self.data, self.quote(grade, sku), 2001))[sku]['pricing']
+        self.sales('B', (3900, 3600, 3800, 4400))                       # s0 sold at 3,900 and 3,800; s1 at 3,600 and 4,400
+        self.assertEqual(price('B')['expected_sale_price'], 3100, 'no record of which addresses are ours: nothing changes')
+        save(self.root/'.local/ledger-archive.json', {'urls': ['s0']})
+        self.assertEqual(price('B')['expected_sale_price'], 3100, 'two own sales are not enough')
+        save(self.root/'.local/ledger-archive.json', {'urls': ['s0', 's1/']})
+        self.assertEqual(price('B')['expected_sale_price'], 3800, 'lower median of four own sales')
+        self.assertEqual(price('B')['lifted_by'], 'own sales at grade B')
+        self.assertEqual(price('A')['expected_sale_price'], 3100, 'B-grade sales say nothing about an A-grade lot')
+        self.sales('B', (2500, 2600, 2700)); self.assertEqual(price('B')['expected_sale_price'], 3100, 'own sales below the ladder never lower the cap')
+        self.sales('B', (9000, 9000, 9000)); self.assertEqual(price('B')['expected_sale_price'], 5000, 'never above list price')
+        self.assertEqual(self.plan['targets'][0]['pricing']['expected_sale_price'], 2300, 'the stored plan is never rewritten')
+
     def test_the_signer_budget_follows_the_lifted_cap_and_still_needs_five_percent_profit(self):
         self.data['price_ladder'] = {}
         def run(reference, total):

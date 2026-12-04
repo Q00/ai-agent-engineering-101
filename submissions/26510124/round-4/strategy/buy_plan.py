@@ -338,6 +338,8 @@ def remaining_targets(root, plan, data=None, batch=None):
     repeat=batch.get('enabled') and (batch.get('mode')=='held-skus' or batch.get('max_units_per_sku',1)>1)
     return [t for t in plan['targets'] if (repeat or t['sku'] not in consumed) and eligible(batch,t['sku'])]
 
+RANKS={'A':3,'B':2,'C':1}
+
 
 def ladder_rule(data):
     """The owner's price ladder when it is in force for this data (strategy/price_ladder.py), else None."""
@@ -347,7 +349,7 @@ def ladder_rule(data):
     return rule(policy()['shop'])
 
 
-def lifted(target, product, data, grade=None, reference=None):
+def lifted(target, product, data, grade=None, reference=None, own=None):
     """A target priced at what the shelf will really ask, when that is above the analyst's cautious estimate.
 
     2026-12-03, owner's decision. In twelve hours 34 of 53 supply quotes were refused as over the cap while every
@@ -356,6 +358,8 @@ def lifted(target, product, data, grade=None, reference=None):
     refused lots were A grade, judged by the B-grade estimate.
     - a B-grade food target: at least list price x the product's ladder level;
     - a lot quoted at A grade: at least what A-grade units of it recently sold for (reference).
+    - any quoted lot (2026-12-04): at least what this shop itself was paid for that product and grade (own,
+      the median of three or more of its sales in 48 hours; strategy/sale_reference.own_reference).
     Never above list price. Targets resting on town scarcity keep their own 60% rule.
     """
     row=ladder_rule(data);listing=product.get('list_price');pricing=target['pricing'];price=pricing['expected_sale_price']
@@ -368,6 +372,9 @@ def lifted(target, product, data, grade=None, reference=None):
         if type(percent)!=int:percent=row['base_percent']
         percent=max(row['min_percent'],min(row['top_percent'],percent))
         new=max(price,min(listing,(listing*percent+99)//100));why='price ladder %d%%'%percent
+    if (type(own)==int and own>0 and grade in RANKS and target.get('min_grade') in RANKS
+            and RANKS[grade]>=RANKS[target['min_grade']] and min(own,listing)>new):
+        new=min(own,listing);why='own sales at grade '+grade
     if new==price:return target
     return dict(target,pricing=dict(pricing,expected_sale_price=new,analyst_expected_sale_price=pricing.get('analyst_expected_sale_price',price),lifted_by=why))
 
@@ -389,7 +396,8 @@ def effective_targets(plan,data):
 
 
 def quote_targets(root, plan, data, quote, now):
-    """effective_targets, and the quoted SKU priced by its quoted grade when the lot is A grade.
+    """effective_targets, and the quoted SKU priced by its quoted grade: recent A-grade sales for an A lot,
+    and for any A or B lot what this shop itself was paid for that grade.
 
     The grade is known only once a lot is quoted. Used by the model context (constrain) and by the independent
     check of the evaluator's basis (shop_flow), so both judge the same lot by the same numbers.
@@ -397,14 +405,16 @@ def quote_targets(root, plan, data, quote, now):
     targets=effective_targets(plan,data)
     try:
         if ladder_rule(data) is None or not data.get('validation_batch',{}).get('enabled') or plan.get('schema')!=2:return targets
-        units=quote['response']['units']
-        if len(units)!=1 or units[0].get('grade')!='A' or units[0].get('sku')!=quote['sku']:return targets
-        from strategy.sale_reference import recent_reference
-        reference=recent_reference(read(Path(root)/'state/shop/evidence_raw.json'),quote['sku'],'A',now)['actual_sale_price']
+        units=quote['response']['units'];grade=units[0].get('grade')
+        if len(units)!=1 or grade not in ('A','B') or units[0].get('sku')!=quote['sku']:return targets
+        from strategy.sale_reference import recent_reference, own_reference
+        raw=read(Path(root)/'state/shop/evidence_raw.json')
+        reference=recent_reference(raw,quote['sku'],'A',now)['actual_sale_price'] if grade=='A' else None
+        own=own_reference(root,raw,quote['sku'],grade,now)
         costs=pricing_context(data);products=products_of(plan);result=[]
         for target in targets:
             if target['sku']==quote['sku']:
-                new=lifted(target,products.get(target['sku'],{}),data,'A',reference)
+                new=lifted(target,products.get(target['sku'],{}),data,grade,reference,own)
                 if new is not target:new['max_total_credits']=pricing_cap(new['pricing'],costs);target=new
             result.append(target)
         return result

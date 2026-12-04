@@ -36,9 +36,11 @@ def check(handoff, now):
                 remaining = expires - (market + now-local)
                 if remaining <= MIN_FOOD_SECONDS:
                     return {'status':'rejected','reason':'quality_food_48h','remaining_seconds':remaining}
-        # Owner's rule, 2026-12-01: a unit of a product the shop already holds is bought only when the new
-        # lot is at least as good a grade as every held unit of it and costs less than the cheapest of them.
-        # With none in stock the rule does not apply. Unknown holdings never pass as "none".
+        # Owner's rule, 2026-12-01, eased 2026-12-04: a unit of a product the shop already holds is bought only
+        # when the new lot is at least as good a grade as every held unit of it. It no longer has to cost less
+        # than the cheapest held unit: in 48 hours that test refused 19 lots, 6 of the 7 with a known selling
+        # price would have made about 1,560 each, and it was why no window ever saw a second purchase. The
+        # price is judged by the same cap as a first unit. Unknown holdings never pass as "none".
         held = handoff.get('held')
         if held is not None:
             for unit in units:
@@ -49,9 +51,6 @@ def check(handoff, now):
                     return {'status':'blocked','reason':'quality_rebuy_unverified'}
                 if RANK[unit['grade']] < max(RANK[h['grade']] for h in same):
                     return {'status':'rejected','reason':'quality_rebuy_grade'}
-                cheapest = min(h['cost'] for h in same)
-                if unit['cost'] >= cheapest:
-                    return {'status':'rejected','reason':'quality_rebuy_price','cost':unit['cost'],'held_cost':cheapest}
         return {'status':'accepted','reason':'quality_ab_food_over_48h'}
     except (KeyError, TypeError, AttributeError):
         return {'status':'blocked','reason':'quality_quote_unverified'}
