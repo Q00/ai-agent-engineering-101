@@ -546,9 +546,14 @@ def write_draw_order(cfg, c, targets_, skip=()):
     # short-dated ("retry"), since a third of their windows bought nothing (rice 23 of 68, eggs 28 of 68)
     wf_ = (S.read_json(cfg["dir"] / "state" / "window_fit.json", {}) or {}).get("rows") or {}
     rt_ = {s_ for s_, r_ in wf_.items() if int(r_.get("lo") or 0) >= 1}
+    # 12-04 11:00 owner ("응 그렇게 해줘"): the four fastest lines (rice 새청무 / 씻어나온쌀, 둥굴레차, eggs) sit at the
+    # window level cap (6) and are still empty ~50%: in 16 windows 새청무 got 17 quotes, 7 bought, 8 came back C. They
+    # may re-quote after a C / short-dated / margin refusal up to depth.draw.retry_sku[sku] times a window (default 2).
+    rsku_ = {k: int(v) for k, v in ((((P_.get("depth") or {}).get("draw") or {}).get("retry_sku")) or {}).items()
+             if not str(k).startswith("_")}
     out = {"built_at": int(now), "order": [dict({"sku": s, "need": min(n, 1) if s in lifted else n, "mkt24": md[s], "name": str(c.name(s))[:24]},
                                                 **({"must": True} if must else {}), **({"need_grade": "A"} if s in lifted else {}),
-                                                **({"retry": 2} if s in rt_ else {}))
+                                                **({"retry": rsku_.get(s, 2)} if (s in rt_ or s in rsku_) else {}))
                                            for g, m, s, n, must in rows]}
     q = cfg["dir"] / "state" / "draw_order.json"
     tmp = q.with_suffix(".json.tmp")
