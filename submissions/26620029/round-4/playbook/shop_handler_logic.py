@@ -286,6 +286,15 @@ def _run(args, kit):
     # 12-01 22:15: a warranty refund sent at 11:28 was never told to the buyer; she asked again five times over 11 hours.
     # An order we already refunded gets the answer at once; the rest of the message (e.g. "계란은 살게요") is still served.
     om = re.search(r"\bo-[0-9a-f]{8,}", text)
+    # 12-04 12:40: a buyer refunded at 07:50 asked again without the order id and waited on the slow model; a refund
+    # already sent to this buyer (last 48 h) answers a warranty/refund ask that names no order
+    if not om and not args.get("_refund_done") and re.search(r"(환불|보증|교환)", text) and re.search(r"(고장|불량|파손)", text):
+        try:
+            rf0 = (args["_sim"].get("refunds") if kit.testing and args.get("_sim") else None) or json.loads(pathlib.Path("state/refunds.json").read_text(encoding="utf-8"))
+            who0 = str(args.get("claimed_from") or "")
+            mine = [(k, v) for k, v in rf0.items() if who0 and v.get("buyer") == who0 and v.get("status") == "sent" and time.time() - float(v.get("ts") or 0) < 48 * 3600]
+            if mine: om = re.search(r"o-[0-9a-f]{8,}", mine[-1][0]); text = text + " " + mine[-1][0]
+        except Exception: pass
     if om and not args.get("_refund_done"):
         try: rf = (args["_sim"].get("refunds") if kit.testing and args.get("_sim") else None) or json.loads(pathlib.Path("state/refunds.json").read_text(encoding="utf-8"))
         except Exception: rf = {}
