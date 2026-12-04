@@ -8,6 +8,7 @@ def card():
  return {'name':NAME,'description':DESC,'version':'1.1.0','capabilities':{'streaming':False,'pushNotifications':False},'defaultInputModes':['text','data'],'defaultOutputModes':['text','data'],'skills':[{'id':'replacement','name':'가구·가전 교체 상담','description':'품목·예산에 맞는 실재고, 현재 등급, 가격, 72시간 보증을 안내합니다. 구매를 확정하면 재고 확인 후 결제서를 발행합니다.','tags':['가구','가전','72시간 보증'],'examples':['청소기가 고장 났어요. 예산은 25만 원입니다.'],'inputModes':['text','data'],'outputModes':['text','data']}]}
 def fail(s,**x):return dict(ok=False,error=s,**x)
 MAIN=frozenset(('G4e4eabdb','G84e88e11','G0667d440','G59e3e5ff'));CATS_FIX={'컴퓨터>':'컴퓨터/비디오게임>'}
+CAP={'G4e4eabdb':558140}
 CLEAR={('G9718023b',1681498):1600000}
 def first_price(u,p,t):
  f,a=p['fixed'],p['adjustable'];r,c,at=(u[k] for k in ('list_price','cost','supplied_at'));up=lambda x,y:(x+y-1)//y
@@ -16,11 +17,13 @@ def first_price(u,p,t):
  if x and x<=r:return x
  age=t-at;mid=age>=3600*a['first_markdown_hours'];pct=f['late_pct_of_retail'] if age>=3600*f['late_markdown_hours'] else f['first_markdown_pct_of_retail'] if mid else f['retail_cap_pct']
  base=0 if mid else up(r*a['haggle_pct'],100)
- if u.get('sku') in MAIN:floor=up(100*(1+c+f['fee_flat']+up(c*f['holding_bp_per_hour']*age,36000000)),100-f['fee_pct']-f['refund_risk_pct']);lo=max(floor,base);hi=min(r,max(lo,r*pct//100))
+ if u.get('sku') in MAIN:floor=up(100*(1+c+f['fee_flat']),100-f['fee_pct']-f['refund_risk_pct']);lo=max(floor,base);hi=min(r,max(lo,r*pct//100))
  else:
   floor=up(100*(1+c+f['fee_flat']),100-f['fee_pct']-f['refund_risk_pct']);e=((a.get('restock_targets') or {}).get(u.get('sku')) or {}).get('expected_price')
   lo=max(floor,min(base,e) if type(e) is int and e>0 else base);hi=min(r,max(lo,r*min(pct,90)//100))
   if type(e) is int and e>0:hi=max(lo,min(hi,e*105//100))
+ cap=CAP.get(u.get('sku'))
+ if cap:hi=max(lo,min(hi,cap))
  if lo<=hi:return hi
 
 def make(d,sku,p,categories,held,rows,t):

@@ -1,4 +1,4 @@
-from logic import BRAND,NAME,make,card,first_price,MAIN,CATS_FIX,CLEAR
+from logic import BRAND,NAME,make,card,first_price,MAIN,CATS_FIX,CLEAR,CAP
 
 def test(run,kit):
  t=1795785500;s='G59e3e5ff';u=dict(sku=s,name='LG 청소기',unit='u',category='가전/청소기',grade='A',kind='goods',list_price=195000,cost=95000,supplied_at=t-3600,expires_at=None)
@@ -11,6 +11,8 @@ def test(run,kit):
  assert first_price(dict(u,sku='G9718023b',list_price=2699000,cost=1681499),p2,t)==1984500
  assert first_price(dict(u,sku='G9c9f8f94',list_price=599000,cost=429323),p,t)==539100 and 'G59e3e5ff' in MAIN and CATS_FIX['컴퓨터>']=='컴퓨터/비디오게임>'
  assert first_price(dict(u,supplied_at=t-40*3600),p,t)==156000
+ assert first_price(dict(u,sku='G4e4eabdb',list_price=649000,cost=401327),p,t)==558140 and CAP=={'G4e4eabdb':558140}
+ assert first_price(dict(u,sku='G84e88e11',list_price=767250,cost=498405,supplied_at=t-113*3600),p,t)==613800
  for age in (48*3600-1,48*3600,48*3600+1):
   old=dict(u,supplied_at=t-age,grade='B');x=run_make(old);assert x['ok'] and '현재 B등급' in x['text'] and '156,000원' in x['text']
   assert not run_make(dict(old,expires_at=t))['ok']
