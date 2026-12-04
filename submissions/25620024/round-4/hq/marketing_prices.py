@@ -729,11 +729,27 @@ assert core_line("t", "두부", 5200, {}) is None
 def quote_limit(root, now, base=8, more=10):
     """12-03 (owner via diagnosis '신청을 더 많이 하는 방향'): 10 quotes a window; a 429 in the last 24 hours (supply logs
     '견적 429') puts it back to the policy's 8 (11-30: 9 of 17 tries were 429 at 17 a window)."""
+    # 12-04 20:4x (owner '지시해', via diagnosis): every window's first try logs '견적 429' and the 10 s retry gets it, so that line
+    # held the limit at 8 for good. Only a 429 that survived the retry ('견적 실패 429') puts it back to 8 for 24 hours.
     try:
         for l in reversed((Path(root) / "data" / "book.jsonl").read_text(encoding="utf-8").splitlines()[-4000:]):
-            if '견적 429' in l and now - float(json.loads(l).get("ts") or 0) < 86400: return base
+            if '견적 실패 429' in l and now - float(json.loads(l).get("ts") or 0) < 86400: return base
     except (OSError, ValueError): pass
     return more
+
+
+RETRY2 = ("Gab7c8b3d", "G08f8a849", "G159be1f8")   # supply v26/v27: eggs, 새청무, 취나물
+
+
+def retry_room(items, judgment, qmax, base=8):
+    """12-04 20:4x: the quotes over the base 8 are kept for supply's second quote of an empty egg, 새청무 or 취나물 line (A/B 0 on
+    the shelf), at most two; with none empty the plan uses them all. -> how many plan lines to hold back."""
+    empty = [i for i in items if i["sku"] in RETRY2 and int((judgment.get(i["sku"]) or {}).get("ab_on_shelf") or 0) == 0]
+    return min(max(0, qmax - base), len({i["sku"] for i in empty}))
+
+
+assert retry_room([{"sku": "Gab7c8b3d"}, {"sku": "G159be1f8"}, {"sku": "x"}], {}, 10) == 2 and retry_room([{"sku": "x"}], {}, 10) == 0
+assert retry_room([{"sku": "Gab7c8b3d"}], {"Gab7c8b3d": {"ab_on_shelf": 1}}, 10) == 0 and retry_room([{"sku": "Gab7c8b3d"}], {}, 8) == 0
 
 
 QUOTED = ("bought", "단가 상한 초과", "C 견적", "B 경계 견적")
@@ -1560,8 +1576,9 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     items = reserve_new(items, qmax, now)                 # 12-03 15:4x: three of the window's quotes for the new SKUs, in turn
                               # 11-30 14:25: one quote for every SKU before a second for any (kimchi and
                                                           # mackerel, market top sellers, got none while eggs and 취나물 took 4 each)
-    for i in items[qmax:]: skipped.setdefault(i["sku"], f"quote limit: {qmax} quotes a window (the market answers 429 after about 11)")
-    items = items[:qmax]
+    nlines = qmax - retry_room(items[:qmax], judgment, qmax)   # 12-04 20:4x: room for supply's second quotes, total stays qmax
+    for i in items[nlines:]: skipped.setdefault(i["sku"], f"quote limit: {qmax} quotes a window, {qmax - nlines} kept for second quotes")
+    items = items[:nlines]
     # 12-01 12:35 (diagnosis asked how 75,000 holds): the window's check above uses estimated costs, and the supply tool only
     # knows max_total_credits (window + STOCK-20 room, 85,044). At their caps the window's lines could take 78,563. So the
     # lines the window pays for are kept, in order, only while their caps add up to 75,000: a hard limit, not an estimate.
@@ -1576,7 +1593,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
             i["max_unit_cost"] = max(i["caps"].values())
     try: caps_p.write_text(json.dumps(cstate, ensure_ascii=False), encoding="utf-8")
     except OSError: pass
-    return {"generated_at": int(now), "valid_seconds": 2400, "by": "HQ marketing rule (no model)",
+    return {"generated_at": int(now), "valid_seconds": 2400, "by": "HQ marketing rule (no model)", "max_quotes": qmax,
             "focus": focus, "judgment": judgment, "skipped": {**{k: f'{str((catalog or {}).get(k, {}).get("name"))[:18]}: ' + ("not a focus SKU: the shelf is sold, nothing new is bought" if focus else "not in the six-hour market sales sheet") for k in (sold_out | set(selling))
                              if k not in skipped and all(i["sku"] != k for i in items)}, **{k: v for k, v in skipped.items() if all(i["sku"] != k for i in items)}},
             "max_total_credits": cap_window + int(ex_planned) + int(exc_planned), "max_window_credits": min(int(base_cap), cap_window + int(exc_planned)), "replenish": replenish, "mixed_quote_sum": load_flags(root / "hq" / "flags.json")["mixed_quote_sum"], "stock20_planned": int(ex_planned), "revenue_6h": int(rev6), "bought_6h": int(bought6), "spend_ratio": spend_ratio, "cash_round": int(cash_round),

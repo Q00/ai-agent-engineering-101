@@ -97,6 +97,8 @@ def run(args,kit):
   if q.status_code==429:
    log({'sku':sku,'skipped':'견적 429'})   # 12-03 (owner via diagnosis): 10 quotes a window until a 429; then 8 (hq/marketing_prices.py)
    time.sleep(min(12,max(0,float(q.json().get('wait',0)))+.5));q=httpx.post(base+'/api/supply',headers=h,json={'sku':sku,'qty':qty},timeout=20)
+  if q.status_code==429:   # 12-04 20:4x (owner '지시해', 10 quotes a window): a 429 that survived the retry stops the window's quotes
+   r={'sku':sku,'skipped':'견적 실패 429'};out.append(r);log(r);break
   if q.status_code!=402:r={'sku':sku,'skipped':'견적 실패 %s'%q.status_code};out.append(r);log(r);continue
   qb=q.json();p=qb['pay'];wei=int(p['wei']);credits=wei/cw;to=p.get('to')
   bands=item.get('bands');caps=item.get('caps') or {}
