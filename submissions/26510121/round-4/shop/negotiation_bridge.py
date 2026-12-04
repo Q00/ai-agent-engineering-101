@@ -715,9 +715,12 @@ def _follow_up(request, units, session, history, text, sign):
         if SHOP_DECLINE.search(text) or re.search(r"둘\s*다\s*(?:사지|구매하지|안)|모두\s*(?:사지|안\s*사)", text):
             # 12/3 06:14: "오늘은 이 가게에서 구매하지 않겠습니다" got a 시금치 checkout from the rest of the message
             return withdrawn({"reply": ack + " 오늘 문의 감사합니다. 다음에 필요하실 때 다시 찾아 주세요.", "state": "completed"}, item)
-        if rest and followup.asks_for_more(rest, name):
-            # the item they just turned down is not on the shelf for this answer (12/3: the same egg came back)
-            shelf = [row for row in units if not (isinstance(row, dict) and row.get("sku") == item.get("sku"))]
+        other_grade = bool(rest and re.search(r"[ABC]\s*등급|상등급", rest) and followup.QUESTION.search(rest))
+        if rest and (followup.asks_for_more(rest, name) or other_grade):
+            # the item they just turned down is not on the shelf for this answer (12/3: the same egg came back);
+            # 12/4 20:44 "C등급 … 안 살게요. B등급 쌀이 있으면 …" asks for the same product in another grade
+            shelf = [row for row in units if not (isinstance(row, dict) and row.get("sku") == item.get("sku")
+                                                  and (not other_grade or row.get("grade") == item.get("grade")))]
             inner = _local_stock_a2a(dict(request, fresh=True, inventory=dict(request["inventory"], units=shelf),
                                           args=dict(request["args"], text=rest, history=[])), sign)
             if isinstance(inner.get("reply"), str) and not inner.get("defer"):

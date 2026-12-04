@@ -1246,5 +1246,23 @@ class April4EightPmTests(unittest.TestCase):
         self.assertNotIn("재료", lexicon.asked_items("오늘 가족 먹을 찜 요리 재료를 찾고 있습니다."))
 
 
+class April4NinePmTests(unittest.TestCase):
+    """12/4 20:44: "C등급에 소비기한 5일이라 안 살게요. 상등급이나 B등급 쌀이 있으면 …" got only the decline note."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+
+    def setUp(self):
+        replay.ReplayTests.setUp(self)
+
+    def test_another_grade_of_the_declined_product_is_answered(self):   # 서송희 20:44
+        first, second = self.talk("rice",
+            "밥할 쌀이 필요해서요. 독도사랑 새청무 5kg 등급과 소비기한, 가격을 알려주시고 결제서도 부탁드려요.",
+            "고맙습니다. 이 등급에 소비기한이 짧아 이번에는 안 살게요. 상등급이나 A등급 쌀이 있으면 재고와 기한, 가격을 확인해 주세요.")
+        self.assertTrue(self.jwt(first))
+        self.assertIn("구매하지 않으셔도 됩니다", second["reply"])
+        self.assertNotEqual(second["reply"].split("구매하지 않으셔도 됩니다")[1].strip(" .").split(" 앞서")[0], "")
+        self.assertNotIn("다른 상품이 필요하시면 말씀해 주세요", second["reply"])
+
+
 if __name__ == "__main__":
     unittest.main()
