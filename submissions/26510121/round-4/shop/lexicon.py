@@ -78,6 +78,7 @@ def asked_items(text):
         word = re.sub(r"(?:에는|에도|에서|에|으로도|으로|로도|로는)$", "", word)   # "재고에는", "소량으로", "제품으로도"
         word = re.sub(r"(?<=[가-힣])만$", "", word)                 # "빵만" (only bread)
         word = re.sub(r"짜리$", "", word)                         # "정도짜리", "한 개짜리"
+        word = re.sub(r"(?<=[가-힣])씩$", "", word)                 # 12/4 14:15 "소량씩" -> 소량 (a size word)
         if match.start(1) > 0 and text[match.start(1) - 1].isdigit():
             continue                                    # 12/3: "80g 16입만 찾고" answered as "입만은 없습니다"
         if len(word) >= 3 and re.search(r"(?:서|고|며|니|라|는데|되어|하여)$", word) and word not in TERMS:   # 12/4 "봤는데"

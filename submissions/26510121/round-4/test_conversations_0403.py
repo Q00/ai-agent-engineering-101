@@ -1079,5 +1079,27 @@ class April4OnePmTests(unittest.TestCase):
         self.assertIn("수세미", out["reply"])
 
 
+class April4TwoPmTests(unittest.TestCase):
+    """12/4 13:43-14:15: "한두 팩만 … 큰 묶음은 사지 않겠소" got the 24-pack's checkout, "감자, 양파를 소량씩" was answered
+    "소량씩도 지금 없습니다"."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+    EXTRA = [("Ge0830546", "1.맛있는 우유 GT 흰우유 200mL x 24개", "B", 16980, 6000)]
+
+    def setUp(self):
+        with patch.object(replay, "SHELF", replay.SHELF + self.EXTRA):
+            replay.ReplayTests.setUp(self)
+
+    def test_a_carton_or_two_gets_no_bundle_checkout(self):           # 최휴전 13:43
+        out, = self.talk("milk", "혼자 아침에 마실 우유를 찾소. 게시글의 200mL 우유가 몇 팩 묶음인지, 실제 재고와 등급, 남은 "
+                                 "소비기한, 최종 가격이 얼마인지 알려주시오. 한두 팩만 살 수 있는지도 알려주고, 조건에 맞으면 결제서 "
+                                 "부탁하오. 큰 묶음은 사지 않겠소.")
+        self.assertIsNone(self.jwt(out))
+        self.assertIn("묶음 상품", out["reply"])
+
+    def test_by_small_amounts_is_not_goods(self):                       # 정상애 14:15
+        self.assertNotIn("소량씩", lexicon.asked_items("혼자 먹을 만큼 감자와 양파를 소량씩 찾고 있어요."))
+
+
 if __name__ == "__main__":
     unittest.main()
