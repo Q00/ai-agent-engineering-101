@@ -147,7 +147,7 @@ def run(root, tools=None):
             cp = tmp / "data" / "care.json"
             try: care = json.loads(cp.read_text(encoding="utf-8"))
             except (OSError, ValueError): care = {}
-            for who, notes in seed["care"].items(): care[who] = list(care.get(who) or []) + notes
+            for who, notes in seed["care"].items(): care[who] = list(care.get(who) or []) + [dict(n, ts=now) if n.get("ts") == 0 else n for n in notes]   # ts 0 = now
             cp.write_text(json.dumps(care, ensure_ascii=False), encoding="utf-8")
         if seed.get("customers"): (tmp / "data" / "customers.json").write_text(json.dumps(seed["customers"], ensure_ascii=False), encoding="utf-8")
         if seed.get("products"):                          # the product dictionary of the test's own little market

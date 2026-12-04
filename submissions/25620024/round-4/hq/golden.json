@@ -2224,6 +2224,35 @@
      "환불 거래 0xa9acc244"
     ]
    }
+  },
+  {
+   "id": "coupon-floor",
+   "note": "12-04 차액 쿠폰: 다른 상품 첫 품목에 적용, 손익분기(8,872) 아래로는 안 내림",
+   "from": "golden-coupon",
+   "text": "우유 200ml 24개 묶음 있나요? 결제서 주세요.",
+   "stock": [
+    {
+     "id": "um1",
+     "sku": "Ge0830546",
+     "name": "1.맛있는 우유 GT 흰우유 200mL x 24개",
+     "list_price": 16980,
+     "cost": 7700,
+     "grade": "B",
+     "hours": 90,
+     "category": "우유/두유"
+    }
+   ],
+   "model": {
+    "want": [
+     "우유"
+    ]
+   },
+   "expect": {
+    "item": [
+     "Ge0830546"
+    ],
+    "price_max": 8872
+   }
   }
  ],
  "seed": {
@@ -2403,6 +2432,15 @@
      "kind": "refunded",
      "amount": 4305,
      "tx_hash": "0xa9acc244d274036917113d529fc5c47136035d19c1762c4a440361b25ee6155e"
+    }
+   ],
+   "golden-coupon": [
+    {
+     "ts": 0,
+     "kind": "coupon",
+     "amount": 999999,
+     "from_sku": "Gzzzzzzzz",
+     "item": "된장"
     }
    ]
   }
