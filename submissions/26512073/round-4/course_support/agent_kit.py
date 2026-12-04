@@ -708,7 +708,9 @@ class Mind:
             self.pending.pop(ev.id, None)
             return "error: that message is no longer waiting (it was answered, or it waited too long and got a busy answer). Do not retry it; await a new customer event or use a verified callback."
         state = args.get("state") if args.get("state") in ("input_required", "completed", "rejected") else "input_required"
-        prepare = self.sourcing.quote_before_reply(ev.id) if state=='input_required' and not args.get('checkout_ref') else None
+        # Leave time to deliver a factual interim answer while the buyer is still waiting.
+        time_for_quote = time.time() - ev.at < A2A_WAIT / 2
+        prepare = self.sourcing.quote_before_reply(ev.id) if time_for_quote and state=='input_required' and not args.get('checkout_ref') else None
         if prepare:
             return ('error: customer requested offer terms and wholesale was observed open. Prepare a READ-ONLY '
                     f'wholesale_quote for sourcing request {prepare} before asking for purchase confirmation. '
@@ -743,6 +745,7 @@ class Mind:
         self.latest_stock_hash = snapshot_hash or self.latest_stock_hash
         offer_nudged = False
         identification_nudged = False
+        catalog_quote_context = None
         for n in range(steps):
             if time.time() > deadline:
                 break
@@ -756,8 +759,18 @@ class Mind:
                 else:
                     messages[2:4] = [{"role": "user", "content": "(Earlier steps of this run were dropped to save room; "
                                                                  "your tools and notes keep what they found.)"}]
+            waiting = sorted((ev for ev in self.pending.copy().values() if not ev.done.is_set()), key=lambda ev: ev.at)
+            call_messages = messages
+            if waiting:
+                ev = waiting[0]
+                priority = {"role":"user","content": "Waiting customer takes priority over forum, notes and sourcing. "
+                                 "Check owned inventory first. Reply promptly to the exact id with verified terms, "
+                                 "or ask for the one missing specification if you cannot verify a match. "
+                                 "Continue background research after replying. " + json.dumps(
+                                     self.checkout_delivery.for_model(ev.view(), strict=False), ensure_ascii=False)[:2000]}
+                call_messages = [messages[0], priority, *messages[1:]]
             try:
-                raw = self.model.complete(messages)
+                raw = self.model.complete(call_messages)
             except ModelUnavailable:
                 raise
             except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError, IndexError, TypeError) as e:
@@ -787,7 +800,15 @@ class Mind:
                 continue
             name = str(move.get("action"))
             args = move.get("args") if isinstance(move.get("args"), dict) else {}
+            # Carry only the immediately preceding, request-scoped exact-SKU lookup.
+            if (name == 'wholesale_quote' and catalog_quote_context and not args.get('source_request_id')
+                    and not args.get('purpose') and args.get('sku') == catalog_quote_context[0]):
+                args = dict(args, source_request_id=catalog_quote_context[1])
+            catalog_quote_context = None
             if name == "sleep":
+                if any(not ev.done.is_set() for ev in waiting):
+                    messages.append({"role":"user","content":"A customer is still waiting. Send reply to their pending message id now."})
+                    continue
                 preparations = self.sourcing.preparation_reminders()
                 if preparations and n < steps-2 and deadline-time.time()>30:
                     messages.append({'role':'user','content':'Observation: waiting for purchase approval must not block '
@@ -903,6 +924,12 @@ class Mind:
                                 tool_args['data'] = self.checkout_delivery.outgoing(args['data'], self.ctx.get('shop_url'))
                         tool_started_at = time.time()
                         out = self.toolbox.call(name, tool_args)
+                        if name == 'market_snapshot' and args.get('kind') == 'catalog' and args.get('source_request_id'):
+                            result = out.get('result') or {}
+                            rows = result.get('data')
+                            if (out.get('ok') and result.get('status') == 200 and isinstance(rows, list)
+                                    and len(rows) == 1 and rows[0].get('sku') == args.get('match')):
+                                catalog_quote_context = (rows[0]['sku'], args['source_request_id'])
                         if name=='wholesale_quote' and args.get('purpose')=='initial_stock':
                             self.initial_stock.quoted(tool_args,out,tool_started_at)
                             if out.get('ok') and (out.get('result') or {}).get('status') == 402:
@@ -955,6 +982,8 @@ class Mind:
             log(f"[mind] {name} | {str(move.get('thought'))[:240]}")
             new = self.fresh()
             if new:
+                if any(e not in events and e.kind != 'market_activity' for e in new):
+                    catalog_quote_context = None
                 latest_offer = next((e.data.get('stock_hash') for e in new if e.kind == 'market_activity'
                                      and isinstance(e.data, dict) and e.data.get('stock_offer_due')), None)
                 if latest_offer:

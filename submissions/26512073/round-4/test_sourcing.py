@@ -30,6 +30,12 @@ class SourcingTests(unittest.TestCase):
         self.queue.observed_tool('wholesale_quote',{'sku':'G12345678'}, {'ok':True,'result':{'status':402,'data':response}})
         return response
 
+    def test_shoe_size_is_checked_as_a_dimension(self):
+        request = {'original_request': '270mm 농구화를 원합니다'}
+        with self.assertRaisesRegex(ValueError, 'size in mm'):
+            validate_product_match(request, {'name': '농구화 275 mm'})
+        self.assertTrue(validate_product_match(request, {'name': '농구화 270 mm'}))
+
     def test_shoe_customer_cannot_be_bound_to_a_desktop_pc(self):
         original='야외 농구할 때 신을 쿠션 좋은 농구화를 찾고 있어요.'
         event=kit.Event('a2a','buyer',original,task='shoe-customer')
@@ -172,13 +178,15 @@ class SourcingTests(unittest.TestCase):
         moves=iter([{'action':'sleep','args':{}},
                     {'action':'market_snapshot','args':{'kind':'catalog','match':'milk','source_request_id':source_id}},
                     {'action':'market_snapshot','args':{'kind':'inventory'}},
+                    {'action':'reply','args':{'to':event.id,'text':'No verified milk with 48 hours left. Can you wait?','state':'input_required'}},
+                    {'action':'sleep','args':{}},
                     {'action':'sleep','args':{}}])
         def complete(messages):
             captured.append(messages[-1]['content'])
             return json.dumps(next(moves))
         mind.model=types.SimpleNamespace(complete=complete)
         with patch.object(kit,'log'):mind.run_once([event])
-        self.assertIn('named customer requests remain unidentified',captured[1])
+        self.assertIn('customer is still waiting',captured[1])
         inventory=json.loads(captured[3].removeprefix('Observation: '))['result']['data']
         self.assertEqual([u['unit'] for u in inventory['units']],['available'])
         self.assertEqual(inventory['excluded_unit_count'],2)
@@ -331,6 +339,15 @@ class SourcingTests(unittest.TestCase):
         self.assertEqual(mind.reply({'to':event.id,'text':'Conditional offer: 1500, B grade, no installation; accept only if these terms suit you. Stock not yet acquired.','state':'input_required'}),'sent')
         self.assertFalse(mind.sourcing.read()['requests'][rid]['quote_preparation_pending'])
 
+    def test_time_sensitive_reply_keeps_quote_followup(self):
+        import time
+        mind = self.mind()
+        event = mind.deliver(kit.Event('a2a', 'buyer', 'Quote G87654321 before I decide', task='urgent'))
+        mind.sourcing.inventory([], set(), {'open': True, 'closes_at': time.time()+180})
+        event.at -= kit.A2A_WAIT - 10
+        self.assertEqual(mind.reply({'to':event.id, 'text':'I am checking supply. No price confirmed yet.'}), 'sent')
+        self.assertTrue(mind.sourcing.read()['requests'][event.sourcing_request_ids[0]]['quote_preparation_pending'])
+
     def test_closed_window_preparation_wakes_once_without_spending_consent(self):
         self.queue.inventory([],set(),{'open':False,'opens_at':200})
         self.queue.customer_replied(self.event.id,'Window closed; I will prepare an offer when it opens.','input_required')
@@ -424,7 +441,9 @@ class SourcingTests(unittest.TestCase):
             # The customer asks for price BEFORE accepting a purchase. Quote first,
             # show actual conditional terms, and prove no simulated payment occurred.
             offer_request=mind.deliver(kit.Event('a2a','buyer','What grade and final price can you offer? I have not decided to buy.',task='flow-task'))
-            cycle([action('wholesale_quote',sku='G12345678',qty=1,source_request_id=source_id),
+            mind.sourcing.capture(kit.Event('a2a','another buyer','Need G12345678',task='another-task'))
+            cycle([action('market_snapshot',kind='catalog',match='G12345678',source_request_id=source_id),
+                   action('wholesale_quote',sku='G12345678',qty=1),
                    action('reply',to=offer_request.id,text='Conditional offer: B-grade Example refrigerator for 1500, no installation or warranty, subject to fresh supply. Not yet in stock. Do you accept?',state='input_required'),
                    action('sleep',seconds=60)],[offer_request])
             self.assertFalse(payments)
@@ -441,7 +460,7 @@ class SourcingTests(unittest.TestCase):
                    action('issue_checkout',source_request_id=source_id,unit='sourced-unit',sku='G12345678',price=1500,extra_cost=0,warranty_hours=0),
                    send_checkout,action('sleep',seconds=60)],[confirm])
             self.assertEqual(len(payments),1)
-            self.assertEqual(calls,['market_snapshot','market_snapshot','wholesale_quote','wholesale_buy','market_snapshot','issue_checkout'])
+            self.assertEqual(calls,['market_snapshot','market_snapshot','market_snapshot','wholesale_quote','wholesale_buy','market_snapshot','issue_checkout'])
             token=confirm.answer['data']['checkout_jwt']
             payload=kit.mk.jwt_payload(token,wallet.address)
             self.assertEqual((payload['item'],payload['unit'],payload['price'],payload['shop_url']),('G12345678','sourced-unit',1500,shop_url))

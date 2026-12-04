@@ -44,8 +44,11 @@ def validate_product_match(request, candidate):
     if 'monitor' in offered:offered.discard('computer')
     if requested and (len(requested)!=1 or offered!=requested):
         raise ValueError('Product mismatch or ambiguity: candidate type does not match the original customer request; ask the customer, do not bind or buy')
+    sizes = re.findall(r'(?<![a-z0-9.])(\d+(?:\.\d+)?)\s*mm(?![a-z0-9])', original.casefold())
+    if sizes and not set(sizes).issubset(re.findall(r'(?<![a-z0-9.])(\d+(?:\.\d+)?)\s*mm(?![a-z0-9])', name.casefold())):
+        raise ValueError('Requested size in mm is unverified. Ask for a size-confirmed listing before offering this item.')
     models=[m for m in re.findall(r'\b(?=[a-z0-9-]*[a-z])(?=[a-z0-9-]*\d)[a-z0-9-]{5,}\b',original.casefold())
-            if not re.fullmatch(r'\d+(?:ml|kg|gb|tb|hz|inch)',m)]
+            if not re.fullmatch(r'\d+(?:ml|mm|kg|gb|tb|hz|inch)',m)]
     name_tokens={compact(t) for t in re.findall(r'[a-z0-9-]+',name.casefold())}
     if models and not all(compact(m) in name_tokens for m in models):
         raise ValueError('Product mismatch: exact customer model number is absent from candidate')
@@ -390,6 +393,8 @@ class SourcingQueue:
                 r['notified_window'] = window
                 if prepare:r['preparation_notified_for']=r.get('last_event_id')
                 due.append({'id': r['id'], 'sku': r['sku'], 'customer': r.get('customer'),
+                            'original_request': (r.get('original_request') or r['messages'][0]['text'])[:400]
+                                                if r.get('original_request') or r.get('messages') else '',
                             'status': r['status'], 'requires_fresh_customer_confirmation': True,
                             'read_only_quote_before_confirmation':True,'next_action':self.next_action(r)})
             if due:
