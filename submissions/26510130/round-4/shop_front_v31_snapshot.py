@@ -5,7 +5,11 @@ def run(args,kit):
  for _a,_b in _syn:
   if _a in _t and _b not in _t:_t=_t+' '+_b
  if _t!=str(args.get('text') or ''):args=dict(args);args['text']=_t
- _no=['안 살','안살','안 사','안사','필요 없','필요없','많아서','말고','빼고','잘 샀','샀어요','샀습니다','구매했','잘 받았'] 
+ _t2=_re.sub(r'(\S+\s+)?\S+\s*(말고|빼고)','',_t)
+ if _t2!=_t:
+  _t=_t2;args=dict(args);args['text']=_t
+  if isinstance(args.get('data'),dict):args['data']={k:v for k,v in args['data'].items() if k not in('sku','item')}
+ _no=['안 살','안살','안 사','안사','필요 없','필요없','많아서','잘 샀','샀어요','샀습니다','구매했','잘 받았']
  if any(w in _t for w in _no):
   _parts=[x for x in _re.split(r'(?<=[.?!요])\s+',_t) if x.strip()]
   _keep=[x for x in _parts if not any(w in x for w in _no)]
