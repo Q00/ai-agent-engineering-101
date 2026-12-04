@@ -741,6 +741,25 @@ def quote_limit(root, now, base=8, more=12):   # 12-05 07:4x (diagnosis, owner s
 RETRY2 = ("Gab7c8b3d", "G08f8a849", "G159be1f8")   # supply v26/v27: eggs, 새청무, 취나물
 
 
+def hot_pair(items, judgment, sold_min=10, ab_max=1):
+    """12-05 08:1x (diagnosis, owner standing '바로 시행'): 20 sold an hour in the morning against 1-8 bought a window. A SKU that
+    sold 10+ in 6 h with at most one A/B on the shelf gets two lines from the start, qty 1 then qty 2 (a different qty is a new
+    draw), when it still wants 3; both are marked second so supply does not add its own second quote. Other lines move back."""
+    hot = {k for k, j in judgment.items() if int(j.get("sold_6h") or 0) >= sold_min and int(j.get("ab_on_shelf") or 0) <= ab_max}
+    out, done = [], set()
+    for i in items:
+        k = i["sku"]
+        if k not in hot or int(i.get("want") or 0) < 3: out.append(i); continue
+        if k in done: continue
+        out += [dict(i, qty=1, second=True), dict(i, qty=2, second=True, pair=True)]; done.add(k)
+    return out
+
+
+_hp = hot_pair([{"sku": "e", "qty": 1, "want": 4}, {"sku": "e", "qty": 1, "want": 4}, {"sku": "x", "qty": 1, "want": 4}, {"sku": "c", "qty": 1, "want": 2}],
+               {"e": {"sold_6h": 13, "ab_on_shelf": 0}, "x": {"sold_6h": 3}, "c": {"sold_6h": 12, "ab_on_shelf": 0}})
+assert [(i["sku"], i["qty"]) for i in _hp] == [("e", 1), ("e", 2), ("x", 1), ("c", 1)] and _hp[0]["second"] and "second" not in _hp[2]
+
+
 def retry_room(items, judgment, qmax, base=8):
     """12-04 20:4x: the quotes over the base 8 are kept for supply's second quote of an empty egg, 새청무 or 취나물 line (A/B 0 on
     the shelf), at most two; with none empty the plan uses them all. -> how many plan lines to hold back."""
@@ -1576,7 +1595,8 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     items = reserve_new(items, qmax, now)                 # 12-03 15:4x: three of the window's quotes for the new SKUs, in turn
                               # 11-30 14:25: one quote for every SKU before a second for any (kimchi and
                                                           # mackerel, market top sellers, got none while eggs and 취나물 took 4 each)
-    nlines = qmax - retry_room(items[:qmax], judgment, qmax)   # 12-04 20:4x: room for supply's second quotes, total stays qmax
+    items = hot_pair(items, judgment)                     # 12-05 08:1x: morning rush, two draws for the top sellers
+    nlines = qmax - retry_room([i for i in items[:qmax] if not i.get("second")], judgment, qmax)   # 12-04 20:4x: room for supply's second quotes, total stays qmax
     for i in items[nlines:]: skipped.setdefault(i["sku"], f"quote limit: {qmax} quotes a window, {qmax - nlines} kept for second quotes")
     # 12-05 07:4x (diagnosis): a place kept for a second quote went unused at 07:24; supply quotes these two in what is left
     backup = [dict(i, backup=True) for i in items[nlines:nlines + 2]]

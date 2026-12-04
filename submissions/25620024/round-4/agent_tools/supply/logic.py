@@ -102,7 +102,7 @@ def run(args,kit):
  for item in lines(plan['items'],plan):
   sku=item['sku'];qty=int(item['qty'])
   if sku in hold and not item.get('no_hold'):r={'sku':sku,'skipped':'지점장 판단 보류','why':str(args.get('why',''))[:120]};out.append(r);log(r);continue
-  if sku in dead:continue   # the market answers the same sku and qty with the same quote for 120 s: one refusal settles the SKU for this window
+  if (sku,qty) in dead:continue   # the market answers the same sku and qty with the same quote for 120 s; 12-05: a qty-2 line (hot_pair) is a new draw
   if item.get('want') is not None and got.get(sku,0)>=int(item['want']):continue   # the SKU has what the plan wanted: the spare try is not used
   if time.time()-t0>120:r={'sku':sku,'skipped':'시간 부족: 다음 창'};out.append(r);log(r);continue   # the kit stops a tool at 180 s; never be cut off between paying and confirming
   if sku in owned and not item.get('top_up'):r={'sku':sku,'skipped':'이미 보유'};out.append(r);log(r);continue
@@ -128,13 +128,13 @@ def run(args,kit):
   # 11-29 10:15: by hours, not by share. 0.55 of the shelf life refused 취나물 (168 h) with 8 hours still to go as B while it sells
   # within the hour; the egg that turned C had one hour. A B unit is passed over when under min_b_hours (4) remain before 45%.
   if fr is not None and 'B' in qg and 'C' not in qg and (fr-0.45)*float(sh)<float(item.get('min_b_hours',plan.get('min_b_hours',4))):
-   r={'sku':sku,'skipped':'B 경계 견적','credits':credits,'quote_grades':qg,'life_left':round(fr,2)};out.append(r);log(r);dead.add(sku);continue
+   r={'sku':sku,'skipped':'B 경계 견적','credits':credits,'quote_grades':qg,'life_left':round(fr,2)};out.append(r);log(r);dead.add((sku,qty));continue
   # 12-03 (owner 'Yes, start it'): the 새청무 C trial. On a line the plan marked c_ok, one C unit at or under c_ok with 72+ hours left
   # is taken; any other C quote is still refused. The grade and band checks below are skipped for that one unit only.
   if item.get('c_ok') and qg and set(qg)=={'C'} and qty==1:
    left=min([(float(x)-time.time())/3600 for x in qx if isinstance(x,(int,float))] or [0])
    if credits<=float(item['c_ok']) and left>=72:caps={};bands=None
-   else:r={'sku':sku,'skipped':'C 시험 조건 밖','credits':credits,'quote_grades':qg,'hours_left':round(left)};out.append(r);log(r);dead.add(sku);continue
+   else:r={'sku':sku,'skipped':'C 시험 조건 밖','credits':credits,'quote_grades':qg,'hours_left':round(left)};out.append(r);log(r);dead.add((sku,qty));continue
   if qg and caps:   # 11-28: the quote says each unit's grade. A C unit is never paid for; an A or B unit only under what that grade still pays
    bad='C 견적' if 'C' in qg else '단가 상한 초과' if over_caps(credits,qty,qg,caps,bool(plan.get('mixed_quote_sum')) and mixed<int(plan.get('mixed_per_window',1))) else None
    if bad and retry2(item,plan,got,bad):
@@ -145,11 +145,11 @@ def run(args,kit):
       if y['sku']!=sku:ry={'sku':y['sku'],'skipped':'두 번째 견적에 양보','for':sku};out.append(ry);log(ry)
      its.insert(i+1,dict(item,qty=2,second=True))
      r={'sku':sku,'skipped':bad,'credits':credits,'quote_grades':qg,'retry2':True};out.append(r);log(r);continue
-   if bad:r={'sku':sku,'skipped':bad,'credits':credits,'quote_grades':qg};out.append(r);log(r);dead.add(sku);continue
+   if bad:r={'sku':sku,'skipped':bad,'credits':credits,'quote_grades':qg};out.append(r);log(r);dead.add((sku,qty));continue
    bands=None
   # 11-28: the quote's price is the grade. A unit price outside the plan's bands is a C draw (under the B band) or does not pay.
   if bands and not any(lo<=credits/qty<=hi for lo,hi in bands):
-   r={'sku':sku,'skipped':'C 가격대 견적' if credits/qty<bands[0][0] else '가격대 밖 견적','credits':credits,'quote_grades':qg};out.append(r);log(r);dead.add(sku);continue
+   r={'sku':sku,'skipped':'C 가격대 견적' if credits/qty<bands[0][0] else '가격대 밖 견적','credits':credits,'quote_grades':qg};out.append(r);log(r);dead.add((sku,qty));continue
   if not item.get('stock20') and wsp+credits>float(plan.get('max_window_credits',1e18)):   # owner 12-01 13:3x: the window's 75,000 in real money
    r={'sku':sku,'skipped':'창 실제 지출 한도','credits':credits,'window_spent':int(wsp)};out.append(r);log(r);continue
   if str(to).lower()!=str(market).lower() or credits>qty*lim or spent+credits>plan['max_total_credits'] or spent+credits+sum(u.get('cost',0) for u in inv.get('units',[]))>plan['max_stock_cost']:
