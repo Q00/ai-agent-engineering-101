@@ -600,6 +600,23 @@ def apple_ok(have, last_buy, sold_after, now, stop_hours=12):
 assert apple_ok(0, None, False, 100) and not apple_ok(1, None, False, 100) and not apple_ok(0, 0.0 + 1, False, 1 + 13 * 3600) and apple_ok(0, 1, True, 1 + 13 * 3600)
 
 
+def margin_cap(median):
+    """12-04 11:1x (diagnosis): the dearest unit cost that still sells at the same grade's market median: our floor is
+    (cost x 1.10 + 210 + gas) / 0.99, so cost <= (median x 0.99 - 210 - gas) / 1.10. Eggs B bought at 7,085 made a floor of
+    ~8,084 against a B median of 7,619, and the quotes stopped selling."""
+    return int((float(median) * 0.99 - 210 - GAS_SHARE) / 1.10)
+
+
+def clamp_caps(caps, medians):
+    """caps {grade: cap} held under margin_cap of the same grade's median where there is one."""
+    return {g: (min(int(c), margin_cap(medians[g])) if medians.get(g) else int(c)) for g, c in caps.items()}
+
+
+assert clamp_caps({"A": 8027, "B": 7085}, {"B": 7619, "A": 8633}) == {"A": margin_cap(8633), "B": margin_cap(7619)} and margin_cap(7619) < 7085
+assert clamp_caps({"B": 5000}, {}) == {"B": 5000}
+assert (margin_cap(7619) * 1.10 + 210 + GAS_SHARE) / 0.99 <= 7619 + 1        # golden rule: the cap's floor is at or under the median
+
+
 def c_trial_cap(zero_runs, c_on_shelf, c_spent6, c_median, budget=8000, runs=2):
     """12-03 (owner 'Yes, start it', the agreed 새청무 C trial): after 새청무 had no A/B unit for `runs` windows running, one C unit,
     none while a C unit is on the shelf, at most `budget` in six hours and under what a C unit nets at the market's C median.
@@ -1524,6 +1541,13 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     # lines the window pays for are kept, in order, only while their caps add up to 75,000: a hard limit, not an estimate.
     # 13:3x (owner '네, 반영해'): the 12:35 cut at caps x qty kept 4 lines (새청무 3 at caps 39,501, really ~31,500). Now the plan
     # counts expected costs and the supply tool stops a window line once what the window really paid would pass max_window_credits.
+    # 12-04 11:1x (diagnosis): a unit we buy must sell at the market median without going under our floor. Held for SKUs with
+    # A/B on the shelf; an empty core SKU keeps the owner's stockout break-even cap (11-29 '품절 주력만 손익분기 상한').
+    for i in items:
+        if int(have.get(i["sku"], 0)) > 0 and i.get("caps") and not i.get("c_ok"):
+            med = {g: ((price_sheet.get(i["sku"]) or {}).get(g) or {}).get("median") for g in ("A", "B")}
+            i["caps"] = clamp_caps(i["caps"], {g: v for g, v in med.items() if v})
+            i["max_unit_cost"] = max(i["caps"].values())
     try: caps_p.write_text(json.dumps(cstate, ensure_ascii=False), encoding="utf-8")
     except OSError: pass
     return {"generated_at": int(now), "valid_seconds": 2400, "by": "HQ marketing rule (no model)",
