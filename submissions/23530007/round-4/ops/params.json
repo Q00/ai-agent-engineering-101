@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 3099,
+  "version": 3100,
   "price": {
     "long_life": {
       "d14": 0.931,
@@ -1872,11 +1872,11 @@
         "by": "owner 11-28 11:30 '계란 가격은 낮춰줘': ours sold at 0.69 vs market 0.62 (골목상회 ~0.55); B 0.56, A 0.68 after the gap, floor = break-even"
       },
       "G3314c8d9": {
-        "A": 0.76,
-        "B": 0.66,
-        "*": 0.66,
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
         "n": 0,
-        "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
       },
       "G010b96aa": {
         "A": 0.71,
@@ -1907,11 +1907,11 @@
         "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
       },
       "G62e663e3": {
-        "A": 0.86,
-        "B": 0.78,
-        "*": 0.78,
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
         "n": 0,
-        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
       },
       "G31c40343": {
         "A": 0.86,
@@ -1928,11 +1928,11 @@
         "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
       },
       "Gdd48d3dc": {
-        "A": 0.81,
-        "B": 0.73,
-        "*": 0.73,
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
         "n": 0,
-        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
       },
       "Ge6ac564b": {
         "A": 0.83,
@@ -1988,7 +1988,7 @@
         "B": 0.05,
         "*": 0.05,
         "n": 0,
-        "by": "owner 12-03 23:30 '가로 해줘': no A/B sale in 24 h -> do not rebuy, sell what is left at cost (shrink the shelf; rank test)"
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
       },
       "G72c7387e": {
         "A": 0.616,
@@ -1998,11 +1998,11 @@
         "by": "owner 11-28 11:00 'Kiro 이기기' 2번: no sale in 48 h, clear at cost x1.10 (floor) and stop rebuying"
       },
       "G6e208aec": {
-        "A": 0.68,
-        "B": 0.6,
-        "*": 0.6,
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
         "n": 0,
-        "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
       },
       "G0e7161d7": {
         "A": 0.81,
@@ -2058,7 +2058,7 @@
         "B": 0.05,
         "*": 0.05,
         "n": 0,
-        "by": "owner 12-03 23:30 '가로 해줘': no A/B sale in 24 h -> do not rebuy, sell what is left at cost (shrink the shelf; rank test)"
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
       },
       "G1ba9b0de": {
         "A": 0.85,
@@ -2310,14 +2310,14 @@
         "B": 0.05,
         "*": 0.05,
         "n": 0,
-        "by": "owner 12-03 23:30 '가로 해줘': no A/B sale in 24 h -> do not rebuy, sell what is left at cost (shrink the shelf; rank test)"
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
       },
       "G12dfb671": {
         "A": 0.05,
         "B": 0.05,
         "*": 0.05,
         "n": 0,
-        "by": "owner 12-03 23:30 '가로 해줘': no A/B sale in 24 h -> do not rebuy, sell what is left at cost (shrink the shelf; rank test)"
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
       },
       "G37bccafb": {
         "A": 0.05,
@@ -2331,28 +2331,266 @@
         "B": 0.05,
         "*": 0.05,
         "n": 0,
-        "by": "owner 12-03 23:30 '가로 해줘': no A/B sale in 24 h -> do not rebuy, sell what is left at cost (shrink the shelf; rank test)"
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
       },
       "G6c17800f": {
         "A": 0.05,
         "B": 0.05,
         "*": 0.05,
         "n": 0,
-        "by": "owner 12-03 23:30 '가로 해줘': no A/B sale in 24 h -> do not rebuy, sell what is left at cost (shrink the shelf; rank test)"
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
       },
       "G81fa6027": {
         "A": 0.05,
         "B": 0.05,
         "*": 0.05,
         "n": 0,
-        "by": "owner 12-03 23:30 '가로 해줘': no A/B sale in 24 h -> do not rebuy, sell what is left at cost (shrink the shelf; rank test)"
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
       },
       "G8764390a": {
         "A": 0.05,
         "B": 0.05,
         "*": 0.05,
         "n": 0,
-        "by": "owner 12-03 23:30 '가로 해줘': no A/B sale in 24 h -> do not rebuy, sell what is left at cost (shrink the shelf; rank test)"
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
+      },
+      "G0011e806": {
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
+        "n": 0,
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
+      },
+      "G005a5efb": {
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
+        "n": 0,
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
+      },
+      "G00a44d3b": {
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
+        "n": 0,
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
+      },
+      "G0213a185": {
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
+        "n": 0,
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
+      },
+      "G047a6f51": {
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
+        "n": 0,
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
+      },
+      "G0522439a": {
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
+        "n": 0,
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
+      },
+      "G05a64f22": {
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
+        "n": 0,
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
+      },
+      "G0622f5a0": {
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
+        "n": 0,
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
+      },
+      "G072229cb": {
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
+        "n": 0,
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
+      },
+      "G08405dbb": {
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
+        "n": 0,
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
+      },
+      "G088496b0": {
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
+        "n": 0,
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
+      },
+      "G0c032ec9": {
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
+        "n": 0,
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
+      },
+      "G0df4f56f": {
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
+        "n": 0,
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
+      },
+      "G0e11c1b4": {
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
+        "n": 0,
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
+      },
+      "G0ea39f51": {
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
+        "n": 0,
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
+      },
+      "G106d1f2c": {
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
+        "n": 0,
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
+      },
+      "G180066f2": {
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
+        "n": 0,
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
+      },
+      "G1e6600a6": {
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
+        "n": 0,
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
+      },
+      "G217f16ca": {
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
+        "n": 0,
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
+      },
+      "G41500ce3": {
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
+        "n": 0,
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
+      },
+      "G512d2147": {
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
+        "n": 0,
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
+      },
+      "G54a4944b": {
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
+        "n": 0,
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
+      },
+      "G78695098": {
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
+        "n": 0,
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
+      },
+      "G795be678": {
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
+        "n": 0,
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
+      },
+      "G7e33da25": {
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
+        "n": 0,
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
+      },
+      "G83aa97f8": {
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
+        "n": 0,
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
+      },
+      "G9075063d": {
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
+        "n": 0,
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
+      },
+      "Ga723d200": {
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
+        "n": 0,
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
+      },
+      "Ga8d81688": {
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
+        "n": 0,
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
+      },
+      "Gaca696c2": {
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
+        "n": 0,
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
+      },
+      "Gb55ae7dc": {
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
+        "n": 0,
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
+      },
+      "Gb61fc4ea": {
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
+        "n": 0,
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
+      },
+      "Gbc2bb5b9": {
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
+        "n": 0,
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
+      },
+      "Gc456b95d": {
+        "A": 0.05,
+        "B": 0.05,
+        "*": 0.05,
+        "n": 0,
+        "by": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+"
       }
     },
     "c_why": "owner 11-27 17:40: no C sold in 2 h at 0.45-0.50; long-life C (둥굴레 32, pork 7, water 9) 0.38 of list (about their cost), fresh C 0.40; the cost floor and clear rule still apply",
@@ -2411,7 +2649,43 @@
       "G81fa6027": 1.0,
       "G8764390a": 1.0,
       "Gae4ac358": 1.0,
-      "Gdfbdecc3": 1.0
+      "Gdfbdecc3": 1.0,
+      "G0011e806": 1.0,
+      "G005a5efb": 1.0,
+      "G00a44d3b": 1.0,
+      "G0213a185": 1.0,
+      "G047a6f51": 1.0,
+      "G0522439a": 1.0,
+      "G05a64f22": 1.0,
+      "G0622f5a0": 1.0,
+      "G072229cb": 1.0,
+      "G08405dbb": 1.0,
+      "G088496b0": 1.0,
+      "G0c032ec9": 1.0,
+      "G0df4f56f": 1.0,
+      "G0e11c1b4": 1.0,
+      "G0ea39f51": 1.0,
+      "G106d1f2c": 1.0,
+      "G1e6600a6": 1.0,
+      "G217f16ca": 1.0,
+      "G3314c8d9": 1.0,
+      "G41500ce3": 1.0,
+      "G512d2147": 1.0,
+      "G54a4944b": 1.0,
+      "G62e663e3": 1.0,
+      "G78695098": 1.0,
+      "G795be678": 1.0,
+      "G7e33da25": 1.0,
+      "G83aa97f8": 1.0,
+      "G9075063d": 1.0,
+      "Ga723d200": 1.0,
+      "Ga8d81688": 1.0,
+      "Gaca696c2": 1.0,
+      "Gb55ae7dc": 1.0,
+      "Gb61fc4ea": 1.0,
+      "Gbc2bb5b9": 1.0,
+      "Gc456b95d": 1.0,
+      "Gdd48d3dc": 1.0
     },
     "floor_margin_sku_why": "owner 11-29 13:55: clearance vacuum/microwave/C33 sell at cost (x1.02 covers the 1% fee + 210), global floor_margin 1.15 kept for the rest; unsold 7 h at x1.15",
     "_match_gap_why_1129": "owner 11-29 14:00 (3): sell at the matched price instead of 2% under it (was 0.02); floor stays cost x 1.15",
@@ -2987,7 +3261,356 @@
       "_why_1201": "owner 12-01 15:50 '다 고쳐': 12 C 새청무 unsold at 0.75 while lee-sungsoo sells C rice at 0.459 and B at 0.526; set to 0.52 (cost .444, floor cost x1.1+fee still applies), 씻어나온쌀 0.58 (cost .50)",
       "_why_1202": "owner 12-02 14:50 rice a little lower: grade C rice was the part priced over the market - 새청무 C .52 vs the market's C median .465 (32 sales in 24 h, lee-sungsoo 22 at .432), 0 of 14 offers bought in 6 h, 8 units held; 씻어나온쌀 C .58 vs .406 (n 6), 3 sold a day, 5 held; 백미 2kg C .55 vs .508 (n 4), 1 of 36 offers bought, 4 held. New .47 / .55 / .50; the tool's floor cost x 1.1 + fees still holds (units bought over ~.42 of list stay at .48-.67)."
     },
-    "c_sell_why_1204": "owner 12-04 12:30 'C는 안 파는데, 13일을 넘기는 애들은 예외로 파는거야': rice C no longer sold as normal offers (old map kept in c_sell_sku_off); only C that outlasts 12-13 (c_any_ratio_sku) is sold"
+    "c_sell_why_1204": "owner 12-04 12:30 'C는 안 파는데, 13일을 넘기는 애들은 예외로 파는거야': rice C no longer sold as normal offers (old map kept in c_sell_sku_off); only C that outlasts 12-13 (c_any_ratio_sku) is sold",
+    "ab_tail2": {
+      "skus": [
+        "G0011e806",
+        "G005a5efb",
+        "G00a44d3b",
+        "G0213a185",
+        "G047a6f51",
+        "G0522439a",
+        "G05a64f22",
+        "G0622f5a0",
+        "G072229cb",
+        "G074ae16a",
+        "G08405dbb",
+        "G088496b0",
+        "G0c032ec9",
+        "G0df4f56f",
+        "G0e11c1b4",
+        "G0ea39f51",
+        "G106d1f2c",
+        "G12dfb671",
+        "G180066f2",
+        "G1e6600a6",
+        "G217f16ca",
+        "G3314c8d9",
+        "G40318adc",
+        "G41500ce3",
+        "G512d2147",
+        "G54a4944b",
+        "G62e663e3",
+        "G6c17800f",
+        "G6e208aec",
+        "G78695098",
+        "G795be678",
+        "G7e33da25",
+        "G81fa6027",
+        "G83aa97f8",
+        "G8764390a",
+        "G9075063d",
+        "Ga723d200",
+        "Ga8d81688",
+        "Gaca696c2",
+        "Gae4ac358",
+        "Gb55ae7dc",
+        "Gb61fc4ea",
+        "Gbc2bb5b9",
+        "Gc456b95d",
+        "Gdd48d3dc",
+        "Gdfbdecc3"
+      ],
+      "new_no_buy": [
+        "G0011e806",
+        "G005a5efb",
+        "G00a44d3b",
+        "G0213a185",
+        "G047a6f51",
+        "G0522439a",
+        "G0622f5a0",
+        "G072229cb",
+        "G08405dbb",
+        "G088496b0",
+        "G0c032ec9",
+        "G0e11c1b4",
+        "G0ea39f51",
+        "G106d1f2c",
+        "G180066f2",
+        "G1e6600a6",
+        "G217f16ca",
+        "G3314c8d9",
+        "G41500ce3",
+        "G512d2147",
+        "G54a4944b",
+        "G62e663e3",
+        "G6e208aec",
+        "G78695098",
+        "G795be678",
+        "G7e33da25",
+        "G83aa97f8",
+        "G9075063d",
+        "Ga723d200",
+        "Ga8d81688",
+        "Gaca696c2",
+        "Gb55ae7dc",
+        "Gbc2bb5b9",
+        "Gc456b95d",
+        "Gdd48d3dc"
+      ],
+      "prev_price": {
+        "G0011e806": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G005a5efb": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G00a44d3b": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G0213a185": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G047a6f51": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G0522439a": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G05a64f22": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G0622f5a0": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G072229cb": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G074ae16a": {
+          "match_owner": {
+            "A": 0.05,
+            "B": 0.05,
+            "*": 0.05,
+            "n": 0,
+            "by": "owner 12-03 23:30 '가로 해줘': no A/B sale in 24 h -> do not rebuy, sell what is left at cost (shrink the shelf; rank test)"
+          },
+          "floor_margin_sku": 1.0
+        },
+        "G08405dbb": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G088496b0": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G0c032ec9": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G0df4f56f": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G0e11c1b4": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G0ea39f51": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G106d1f2c": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G12dfb671": {
+          "match_owner": {
+            "A": 0.05,
+            "B": 0.05,
+            "*": 0.05,
+            "n": 0,
+            "by": "owner 12-03 23:30 '가로 해줘': no A/B sale in 24 h -> do not rebuy, sell what is left at cost (shrink the shelf; rank test)"
+          },
+          "floor_margin_sku": 1.0
+        },
+        "G180066f2": {
+          "match_owner": null,
+          "floor_margin_sku": 1.0
+        },
+        "G1e6600a6": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G217f16ca": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G3314c8d9": {
+          "match_owner": {
+            "A": 0.76,
+            "B": 0.66,
+            "*": 0.66,
+            "n": 0,
+            "by": "owner 11-27 16:30 '다 팔아재껴': 2 points under the market median (A/B, 24 h)"
+          },
+          "floor_margin_sku": null
+        },
+        "G40318adc": {
+          "match_owner": {
+            "A": 0.05,
+            "B": 0.05,
+            "*": 0.05,
+            "n": 0,
+            "by": "owner 12-03 23:30 '가로 해줘': no A/B sale in 24 h -> do not rebuy, sell what is left at cost (shrink the shelf; rank test)"
+          },
+          "floor_margin_sku": 1.0
+        },
+        "G41500ce3": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G512d2147": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G54a4944b": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G62e663e3": {
+          "match_owner": {
+            "A": 0.86,
+            "B": 0.78,
+            "*": 0.78,
+            "n": 0,
+            "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
+          },
+          "floor_margin_sku": null
+        },
+        "G6c17800f": {
+          "match_owner": {
+            "A": 0.05,
+            "B": 0.05,
+            "*": 0.05,
+            "n": 0,
+            "by": "owner 12-03 23:30 '가로 해줘': no A/B sale in 24 h -> do not rebuy, sell what is left at cost (shrink the shelf; rank test)"
+          },
+          "floor_margin_sku": 1.0
+        },
+        "G6e208aec": {
+          "match_owner": {
+            "A": 0.68,
+            "B": 0.6,
+            "*": 0.6,
+            "n": 0,
+            "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
+          },
+          "floor_margin_sku": 1.0
+        },
+        "G78695098": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G795be678": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G7e33da25": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G81fa6027": {
+          "match_owner": {
+            "A": 0.05,
+            "B": 0.05,
+            "*": 0.05,
+            "n": 0,
+            "by": "owner 12-03 23:30 '가로 해줘': no A/B sale in 24 h -> do not rebuy, sell what is left at cost (shrink the shelf; rank test)"
+          },
+          "floor_margin_sku": 1.0
+        },
+        "G83aa97f8": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "G8764390a": {
+          "match_owner": {
+            "A": 0.05,
+            "B": 0.05,
+            "*": 0.05,
+            "n": 0,
+            "by": "owner 12-03 23:30 '가로 해줘': no A/B sale in 24 h -> do not rebuy, sell what is left at cost (shrink the shelf; rank test)"
+          },
+          "floor_margin_sku": 1.0
+        },
+        "G9075063d": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "Ga723d200": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "Ga8d81688": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "Gaca696c2": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "Gae4ac358": {
+          "match_owner": {
+            "A": 0.05,
+            "B": 0.05,
+            "*": 0.05,
+            "n": 0,
+            "by": "owner 12-03 23:30 '가로 해줘': no A/B sale in 24 h -> do not rebuy, sell what is left at cost (shrink the shelf; rank test)"
+          },
+          "floor_margin_sku": 1.0
+        },
+        "Gb55ae7dc": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "Gb61fc4ea": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "Gbc2bb5b9": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "Gc456b95d": {
+          "match_owner": null,
+          "floor_margin_sku": null
+        },
+        "Gdd48d3dc": {
+          "match_owner": {
+            "A": 0.81,
+            "B": 0.73,
+            "*": 0.73,
+            "n": 0,
+            "by": "owner 11-27 19:00 '싹다 팔아': AB held 6 h unsold; market median -0.05 (or ours -0.10), floor cost x1.05"
+          },
+          "floor_margin_sku": null
+        },
+        "Gdfbdecc3": {
+          "match_owner": {
+            "A": 0.05,
+            "B": 0.05,
+            "*": 0.05,
+            "n": 0,
+            "by": "owner 12-03 23:30 '가로 해줘': no A/B sale in 24 h -> do not rebuy, sell what is left at cost (shrink the shelf; rank test)"
+          },
+          "floor_margin_sku": 1.0
+        }
+      },
+      "at": 1796396244,
+      "ab_start": 94,
+      "tail_units": 58,
+      "why": "owner 12-05 00:05 '응 그 시험 지금 해보자': rank was better when we held fewer A/B units (79 h: 58-83 units -> mean rank 3.7, 84+ -> 5.0; staples empty made no difference). Lines that sold 0-1 in 24 h (not the four staples, list < 30k): no rebuy, sell what is left at cost. Goal A+B < 80 (94 at start). Baseline: post-update rank; judge after 12-24 h."
+    }
   },
   "depth": {
     "top_fresh": [
@@ -4917,7 +5540,42 @@
       "G0667d440",
       "G2a787318",
       "Gab622cab",
-      "Gfdd788e5"
+      "Gfdd788e5",
+      "G0011e806",
+      "G005a5efb",
+      "G00a44d3b",
+      "G0213a185",
+      "G047a6f51",
+      "G0522439a",
+      "G0622f5a0",
+      "G072229cb",
+      "G08405dbb",
+      "G088496b0",
+      "G0c032ec9",
+      "G0e11c1b4",
+      "G0ea39f51",
+      "G106d1f2c",
+      "G180066f2",
+      "G1e6600a6",
+      "G217f16ca",
+      "G3314c8d9",
+      "G41500ce3",
+      "G512d2147",
+      "G54a4944b",
+      "G62e663e3",
+      "G6e208aec",
+      "G78695098",
+      "G795be678",
+      "G7e33da25",
+      "G83aa97f8",
+      "G9075063d",
+      "Ga723d200",
+      "Ga8d81688",
+      "Gaca696c2",
+      "Gb55ae7dc",
+      "Gbc2bb5b9",
+      "Gc456b95d",
+      "Gdd48d3dc"
     ],
     "slow": {
       "G84e88e11": "none sold 48h, held 1, asked 0/24h",
