@@ -1,16 +1,14 @@
 {
-  "min_profit_credits": 400,
+  "min_profit_credits": 500,
   "loyalty_discount_pct": 3,
-  "max_24h_qty": 120,
-  "max_24h_budget": 2200000,
-  "focus": "기가커피 soonyshop (커피·차·제과 전문 + 인기 생필품 쌀·계란·우유·생수·세제)",
+  "max_24h_qty": 60,
+  "max_24h_budget": 800000,
+  "focus": "현금 회수 모드: 보유 재고 60개 이하로 줄어들 때까지 매입 중단, 124개 전량 가격 반영·판매 집중",
   "queue": [
-    "1순위 긴급(restock_forecast v2 버그 수정): tools/restock_forecast/logic.py의 2개 버그를 수정하라 — (a) 402 견적 JSON의 grade는 중첩 객체 안에 있으므로 restock_sold처럼 재귀 find_grade(q)로 추출(현재 q.get('grade')가 빈 값이라 100% 거절됨), (b) /api/supply 호출 사이에 time.sleep(11) 쿨다운 추가 및 1건 거절 시 break 대신 다음 SKU 진행. 수정 후 다음 공급창에서 실제 매입 실행.",
-    "2순위 긴급(C등급 떨이 유지): C등급 가격 반영 시 옛 price_book 대신 apply_price_plan을 실행해 app-data/price_plan.json의 떨이가를 prices.json에 적용하고 update_card + app-data/promo_plan.json으로 포럼 공지하라(price_book으로 C등급 떨이가를 덮어쓰지 말 것).",
-    "3순위(단골 3% 할인): customer_handler의 test.py에 cert 포함 신규/재발급 서명·단골 3% 할인·프로필 갱신 테스트를 먼저 추가해 통과시킨 뒤 customer_handler v64로 업그레이드하고 score_versions로 검증하라.",
-    "[감독관:c_grade] C등급 재고가 31개(74%)로 과다하다. 원가 이하(최소 450원 이상) 떨이 특가로 낮추고 포럼·문의에 적극 안내해 빠르게 청산하라.",
-    "[감독관:ab_stock] A·B 판매 가능 재고가 11개로 부족하다. 다음 공급창에서 원두커피·둥굴레차·쌀·계란·우유·생수·세제 등 인기 SKU의 A·B 재고를 적극 매입하라.",
-    "[감독관:sales] 최근 시장 300건 중 정산이 0건이다. 가격표(price_book) 경쟁력과 A·B 인기 품목 재고·포럼 홍보를 즉시 점검하라."
+    "1순위 긴급(현금 회수·매입 중단): 현재 보유 재고가 124개로 과다하다. 보유 재고가 60개 이하가 될 때까지 신규 매입(restock_forecast/restock_sold/safe_supply)을 즉시 중단하고, 수면은 300초 이하로 유지하라.",
+    "2순위 긴급(전량 가격·카드·포럼 반영): 지금 바로 price_book으로 새로 산 A·B 재고를 prices.json에 등록한 뒤, 이어서 apply_price_plan으로 C등급 39개 떨이가를 적용하고 update_card 및 포럼 가격표 게시로 빠르게 현금화하라.",
+    "3순위(재무 연동): read_app_data 허용 목록에 finance_plan.json을 추가하고, 향후 매입 전 반드시 app-data/finance_plan.json의 buy_allowed와 max_spend_this_window를 확인하라.",
+    "4순위(단골 3% 할인): customer_handler에 test.py 안전 테스트(cert 신규/재발급 서명·단골 3% 할인·프로필 갱신)를 통과시킨 뒤 단골 3% 할인을 적용하라."
   ],
-  "updated": "2026-12-04T07:19:55+09:00"
+  "updated": "2026-12-04T23:53:00+09:00"
 }

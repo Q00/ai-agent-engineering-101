@@ -243,6 +243,18 @@ textarea#t{flex:1;min-width:0;border:0;outline:0;resize:none;background:transpar
     <label class="field"><span>단골 할인·A2A 안내 문구 (포럼·카드·댓글 일관)</span><input id="g_lnotice" type="text"></label>
     <div class="save-bar"><button type="button" class="yes" id="g_save">전략가 지침 저장</button></div>
     <div class="toast" id="g_toast"></div>
+
+    <div class="sec" style="margin-top:26px;padding-top:16px;border-top:1px solid var(--line)">재무 (CFO) 지침 (app-data/cfo_policy.json)</div>
+    <div class="grid2">
+      <label class="field"><span>총 재고 상한 (초과 시 매입 중단)</span><input id="c_maxinv" type="number" inputmode="numeric" min="10" step="5"></label>
+      <label class="field"><span>최소 현금 유보금 (credits)</span><input id="c_mincash" type="number" inputmode="numeric" min="500000" step="100000"></label>
+    </div>
+    <div class="grid2">
+      <label class="field"><span>창당 최대 매입 예산 (credits)</span><input id="c_maxwin" type="number" inputmode="numeric" min="0" step="10000"></label>
+      <label class="field"><span>개당 최대 매입 원가 (credits)</span><input id="c_maxunit" type="number" inputmode="numeric" min="1000" step="1000"></label>
+    </div>
+    <div class="save-bar"><button type="button" class="yes" id="c_save">재무 지침 저장</button></div>
+    <div class="toast" id="c_toast"></div>
   </div>
 
   <div class="pane" id="pane-dash" hidden>
@@ -379,7 +391,7 @@ function switchTab(name) {
   ['chat', 'harness', 'dash'].forEach(t => $('pane-' + t).hidden = (t !== name));
   $('composer').hidden = (name !== 'chat');
   if (name === 'dash') loadDashboard();
-  if (name === 'harness') { loadDirectives(); loadSupPolicy(); loadAnalystPolicy(); loadStrategistPolicy(); }
+  if (name === 'harness') { loadDirectives(); loadSupPolicy(); loadAnalystPolicy(); loadStrategistPolicy(); loadCfoPolicy(); }
 }
 
 const DEFAULT_SUP_POLICY = {
@@ -461,6 +473,30 @@ $('g_save').onclick = async () => {
   await miniapp.save('strategist_policy', gp);
   $('g_toast').textContent = 'app-data/strategist_policy.json에 저장되었습니다 (' + new Date().toLocaleTimeString() + ')';
 };
+
+async function loadCfoPolicy() {
+  let cp = {interval_sec: 600, max_total_inventory: 60, min_cash_reserve_credits: 3500000, max_window_spend_credits: 80000, max_unit_cost_credits: 18000, min_expected_profit_credits: 500, high_burn_threshold_per_hour: 3000};
+  try { const s = await miniapp.load('cfo_policy'); if (s && typeof s === 'object') cp = {...cp, ...s}; } catch (e) {}
+  $('c_maxinv').value = cp.max_total_inventory;
+  $('c_mincash').value = cp.min_cash_reserve_credits;
+  $('c_maxwin').value = cp.max_window_spend_credits;
+  $('c_maxunit').value = cp.max_unit_cost_credits;
+}
+$('c_save').onclick = async () => {
+  const num = (id, d, mn) => { const n = Math.floor(Number($(id).value)); return Number.isFinite(n) && n >= mn ? n : d; };
+  const cp = {
+    interval_sec: 600,
+    max_total_inventory: num('c_maxinv', 60, 10),
+    min_cash_reserve_credits: num('c_mincash', 3500000, 500000),
+    max_window_spend_credits: num('c_maxwin', 80000, 0),
+    max_unit_cost_credits: num('c_maxunit', 18000, 1000),
+    min_expected_profit_credits: 500,
+    high_burn_threshold_per_hour: 3000,
+    updated: new Date().toISOString()
+  };
+  await miniapp.save('cfo_policy', cp);
+  $('c_toast').textContent = 'app-data/cfo_policy.json에 저장되었습니다 (' + new Date().toLocaleTimeString() + ')';
+};
 document.querySelectorAll('.tab').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
 
 document.querySelectorAll('.preset').forEach(b => b.onclick = async () => {
@@ -487,11 +523,12 @@ async function loadDashboard() {
     const d = await r.json();
     const alive = d.agents_alive || {};
     const fmtAge = ts => ts ? Math.max(0, Math.floor((Date.now() / 1000 - ts) / 60)) + '분 전' : '-';
-    const sup = d.supervisor, an = d.analyst, sp = d.strategist_price, spr = d.strategist_promo;
+    const sup = d.supervisor, an = d.analyst, sp = d.strategist_price, spr = d.strategist_promo, cfo = d.cfo;
     const agentRows = [
       ['감독관 (Supervisor)', `${alive.supervisor?.alive ? '🟢 가동 중' : '🔴 중지'} · PID ${alive.supervisor?.pid ?? '-'} · 최근 ${fmtAge(sup?.checked_at)} · 상태 ${String(sup?.status || '-').toUpperCase()}`],
-      ['분석가 (Analyst)', `${alive.analyst?.alive ? '🟢 가동 중' : '🔴 중지'} · PID ${alive.analyst?.pid ?? '-'} · 최근 ${fmtAge(an?.updated_at)} · 프로필 ${an?.total_profiles ?? 0}명 · 광장 ${an?.village?.in_town_count ?? 0}명`],
-      ['전략가 (Strategist)', `${alive.strategist?.alive ? '🟢 가동 중' : '🔴 중지'} · PID ${alive.strategist?.pid ?? '-'} · 최근 ${fmtAge(sp?.updated_at)} · C떨이 ${sp?.c_clearance_count ?? 0}개 · 댓글후보 ${(spr?.reply_candidates || []).length}건`]
+      ['분석가 (Analyst)', `${alive.analyst?.alive ? '🟢 가동 중' : '🔴 중지'} · PID ${alive.analyst?.pid ?? '-'} · 최근 ${fmtAge(an?.updated_at)} · 프로필 ${an?.total_profiles ?? 0}명 · 타겟 ${(an?.target_restock || []).length}개`],
+      ['전략가 (Strategist)', `${alive.strategist?.alive ? '🟢 가동 중' : '🔴 중지'} · PID ${alive.strategist?.pid ?? '-'} · 최근 ${fmtAge(sp?.updated_at)} · C떨이 ${sp?.c_clearance_count ?? 0}개 · 댓글후보 ${(spr?.reply_candidates || []).length}건`],
+      ['재무관 (CFO)', `${alive.cfo?.alive ? '🟢 가동 중' : '🔴 중지'} · PID ${alive.cfo?.pid ?? '-'} · 모드 ${cfo?.mode || '-'} · 현금 ${cfo?.cash_credits != null ? Number(cfo.cash_credits).toLocaleString() : '-'} · 보관료 ${Number(cfo?.hourly_storage_burn || 0).toLocaleString()}/h · 매입허용 ${cfo?.buy_allowed ? 'YES' : 'NO'}`]
     ];
     renderList($('d_agents'), agentRows);
     if (sup) {
