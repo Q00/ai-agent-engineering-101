@@ -27,7 +27,7 @@ import json
 import re
 import sys
 import time
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 
 OPS = Path(__file__).resolve().parent
@@ -137,7 +137,7 @@ CHECK_KO = {"row_expiry": "한 품목이 두 등급으로 나갈 때 줄마다 �
             "complaints_drop": "2시간 동안 결제 거절 불만 없음", "orders_pass": "새 판의 여러 품목 주문 시험 통과",
             "probe_holds_zero": "시험 손님에게 묶인 단위 없음", "forum_recent": "포럼에 30분간 우리 글 3개 이상", "forged": "도구 새 판", "checkout_short": "새 응대 도구가 준 결제서가 가게 지갑으로 검증되고 400자 미만", "restock_fresh_ok": "새 매입 도구로 산 식품 12개 이상이 남은 기한 기준(fresh_min_by_shelf)을 지킴", "phrases_ok": "작업 뒤 손님 말투 시험(ops/phrase_test.py) 전부 통과", "c_clear_ok": "손님처럼 C등급 떨이를 물으면 처분가(원가×0.6) 결제서가 나옴", "forum_format_ok": "작업 30분 뒤부터 우리 간판 글 6개가 모두 승인 형식('[yms979')", "restock_lots_ok": "작업 뒤 매입 창 2번에서 창당 견적 12번 이상, 주력 품목을 3~4개 묶음으로 시도",
             "offer_field": "새 제안 기록에 필드가 생김", "window_quotes": "새 매입 도구가 한 창에서 견적을 14번 이상 받음", "mem_cover": "산 적 있는 손님에게 나간 새 제안의 95% 이상에 단골 할인이 붙음", "code_has": "새로 고친 도구 코드가 정한 설정이나 파일을 읽음", "reply_says": "운영이 손님처럼 물었을 때 새 응대 도구의 답에 금지한 말이 없고 정한 말이 있음", "manual": "진단 역할이 확인",
-            "window_budget_ok": "최근 3개 창 매입이 창당 한도 이내", "market_avg_line": "손님처럼 물으면 우리가 쌀 때 시장 평균 한 줄이 붙음", "forum_reply_ok": "새 답글이 우리 언급 글이나 질문 글에만, 판에 박힌 문구 없이", "forum_replied": "그 글들에 우리 답글이 달림", "forum_issue_gone": "2시간 동안 같은 불만이 3건 미만", "depth_ok": "잘 팔리는 품목 재고가 목표의 80% 이상", "offer_match_ok": "2시간 동안 손님 단어와 다른 1번 제안 15% 미만", "forum_winback": "손님 글 답글과 계란 가격 글이 포럼에 있음", "forum_no_rank": "새 포럼 글에 1위 문구 없음", "clear_applied": "12시간 안에 상할 단위를 원가 이하로 제안한 기록", "replies_rule": "고친 뒤 실제 손님 답이 정한 규칙을 지킴", "c_clear_price": "떨이 대상 C 단위가 실제 제안에서 원가 x 비율로 나감", "before_c_price": "C가 되기 직전 A·B 단위가 실제 제안에서 원가 x 단계 비율 이하로 나감", "price_steady": "같은 손님이 같은 물건을 24시간 안에 다시 물으면 값이 오르지 않음", "pay_retry": "손님처럼 제안을 받고 '결제 거절'을 말하면 같은 상품 주문서를 다시 받음",
+            "window_budget_ok": "최근 3개 창 매입이 창당 한도 이내", "market_avg_line": "손님처럼 물으면 우리가 쌀 때 시장 평균 한 줄이 붙음", "forum_reply_ok": "새 답글이 우리 언급 글이나 질문 글에만, 판에 박힌 문구 없이", "forum_replied": "그 글들에 우리 답글이 달림", "forum_issue_gone": "2시간 동안 같은 불만이 3건 미만", "depth_ok": "잘 팔리는 품목 재고가 목표의 80% 이상", "offer_match_ok": "2시간 동안 손님 단어와 다른 1번 제안 15% 미만", "forum_winback": "손님 글 답글과 계란 가격 글이 포럼에 있음", "forum_no_rank": "새 포럼 글에 1위 문구 없음", "clear_applied": "12시간 안에 상할 단위를 원가 이하로 제안한 기록", "replies_rule": "고친 뒤 실제 손님 답이 정한 규칙을 지킴", "c_clear_price": "떨이 대상 C 단위가 실제 제안에서 원가 x 비율로 나감", "before_c_price": "C가 되기 직전 A·B 단위가 실제 제안에서 원가 x 단계 비율 이하로 나감", "fefo_order": "같은 품목·등급이면 C까지 가장 짧은 단위가 실제 제안에 먼저 나감", "price_steady": "같은 손님이 같은 물건을 24시간 안에 다시 물으면 값이 오르지 않음", "pay_retry": "손님처럼 제안을 받고 '결제 거절'을 말하면 같은 상품 주문서를 다시 받음",
             "repeat_quotes": "새 매입 도구가 한 창에서 같은 품목을 2번 이상 견적함"}
 
 
@@ -630,6 +630,52 @@ def check(cfg, t, ws, now):
             rows += 1
             ok += float(o.get("price") or 0) <= float(o["cost"]) * need + 100
         if rows < int(a.get("min", 5)):
+            return None
+        return ok / rows >= float(a.get("share", 0.9))
+    if c == "fefo_order":                        # 12-04 owner "B급을 판매할 때는 기간 낮은 거부터": an offered A/B food unit is the
+        newest = _first_change_after(cfg, t0)    # one of its SKU+grade with the fewest hours to C (0.5 h slack). Candidates are
+        if not newest:                           # units still on our shelf now that were supplied before the offer and were not
+            return None                          # held for another customer (offered to someone else within hold_seconds).
+        cache = S.read_json(cfg["state_dir"] / "unit_expiry.json", {}) or {}
+        inv = [u for u in ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
+               if u.get("kind") == "food" and u.get("expires_at") and str(u.get("grade") or "")[:1] in ("A", "B")]
+        hold_s = float((S.read_json(OPS / "params.json", {}) or {}).get("hold_seconds") or 240)
+        db = market_db.connect(cfg)
+        try:
+            shelf = {r["sku"]: float(r["shelf_hours"] or 0) for r in db.execute("select sku, shelf_hours from catalog")}
+        finally:
+            db.close()
+        offers = market_db.jsonl(cfg["dir"] / "state" / "offers.jsonl")[-6000:]
+        seen = defaultdict(list)                         # unit -> [(t, who)] offers, to tell a hold for someone else
+        for o in offers:
+            if o.get("unit"):
+                seen[o["unit"]].append((o.get("t") or 0, o.get("who") or ""))
+        rows = 0
+        ok = 0
+        for o in offers:
+            ts = o.get("t") or 0
+            who = o.get("who") or ""
+            x = cache.get(o.get("unit"))
+            if ts <= newest or not x or market_db.is_probe(who) or x[2] not in ("A", "B") or not shelf.get(x[0]):
+                continue
+            mine = (x[1] - ts) / 3600.0 - 0.45 * shelf[x[0]]
+            if mine <= 0:
+                continue
+            cands = []
+            for u in inv:
+                if u.get("sku") != x[0] or str(u.get("grade"))[:1] != x[2] or u.get("unit") == o.get("unit") \
+                        or float(u.get("supplied_at") or 0) > ts:
+                    continue
+                if any(w != who and ts - hold_s <= t < ts for t, w in seen.get(u.get("unit"), [])):
+                    continue
+                h = (float(u["expires_at"]) - ts) / 3600.0 - 0.45 * shelf[x[0]]
+                if h > 0:
+                    cands.append(h)
+            if not cands:
+                continue
+            rows += 1
+            ok += mine <= min(cands) + 0.5
+        if rows < int(a.get("min", 8)):
             return None
         return ok / rows >= float(a.get("share", 0.9))
     if c == "clear_applied":                      # an offer after the task for a unit expiring within 12 h asks <= cost x 1.0
