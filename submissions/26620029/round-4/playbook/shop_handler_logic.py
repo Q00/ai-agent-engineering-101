@@ -353,7 +353,8 @@ def _run(args, kit):
     lop = pathlib.Path("state/last_offer_test.json" if kit.testing else "state/last_offer.json")
     try: last = json.loads(lop.read_text(encoding="utf-8"))
     except Exception: last = {}
-    if not found and who and last.get(who) and now - float(last[who]["ts"]) < 1200 and re.search(r"(다시|살게|사겠|살래|결제서|그걸로|그것으로|이걸로|싼 ?것|싼 ?걸)", text):
+    if not found and who and last.get(who) and now - float(last[who]["ts"]) < 1200 and re.search(r"(다시|살게|사겠|살래|결제서|그걸로|그것으로|이걸로|싼 ?것|싼 ?걸)", text) \
+            and not re.search(r"(보내지|주지|발급하지|보내시지)\s*(말|마)|원하지 않|필요 없", text):   # 12-04 10:18: "확인 전에는 결제서 보내지 말아 주세요" reissued the last offer (김치) to a tofu ask
         if re.search(r"싼", text): cheap = True
         found = pick(units, words(last[who]["name"]), need, now, others, cheap, text, first=(k == 1))
     # 12-02 00:11: "결제서가 가게 지갑 서명과 맞지 않아 … 같은 상품·A등급·19,345원으로 새 결제서" got "we have none" (the first
