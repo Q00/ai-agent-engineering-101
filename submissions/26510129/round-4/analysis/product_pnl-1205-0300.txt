@@ -1,0 +1,198 @@
+# Which products lose money, and what to add or change (12-05 03:00, read-only)
+
+## analysis/product_pnl.py <cache> 72
+window: last 72 h (12-02 02:52 -> 12-05 02:52 server time)
+
+| product | target | sold | grades sold | left | below cost | expired (cost) | refunds | net | net/unit | quoted -> paid 7 min | stock now (cost) |
+|---|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---|
+| 새청무 쌀 5kg | 5 | 163 | B160 C3 | 1,085,481 | 0 (0) | 0 (0) | 0 (0) | **1,085,481** | 6,659 | 211 -> 164 | 4 CBBB (44,239) |
+| 계란 20구 | 4 | 116 | A26 B90 | 193,275 | 0 (0) | 0 (0) | 0 (0) | **193,275** | 1,666 | 160 -> 117 | 1 B (5,424) |
+| 흰우유 200mL×24 | 2 | 66 | A21 B44 C1 | 135,906 | 2 (-2,517) | 0 (0) | 0 (0) | **135,906** | 2,059 | 195 -> 70 | 1 C (7,087) |
+| 그릭요거트 400g×2 | 3 | 67 | A21 B46 | 107,783 | 0 (0) | 0 (0) | 0 (0) | **107,783** | 1,609 | 99 -> 67 | 2 BB (12,149) |
+| 삼겹살 500g | 2 | 51 | A23 B26 C2 | 74,379 | 2 (-800) | 0 (0) | 0 (0) | **74,379** | 1,458 | 68 -> 52 | 2 AA (18,124) |
+| 크리넥스 24롤 | 3 | 37 | A37 | 130,318 | 0 (0) | 0 (0) | 3 (59,700) | **70,618** | 1,909 | 53 -> 37 | - |
+| 총각김치 2kg | 2 | 34 | A10 B24 | 66,048 | 0 (0) | 0 (0) | 0 (0) | **66,048** | 1,943 | 43 -> 34 | 2 BB (14,542) |
+| 소화가잘되는우유 24팩 | 1 | 19 | A7 B12 | 48,434 | 0 (0) | 0 (0) | 0 (0) | **48,434** | 2,549 | 24 -> 19 | 1 A (13,315) |
+| 칼국수 3인 | 2 | 31 | A6 B24 C1 | 47,080 | 1 (-73) | 0 (0) | 0 (0) | **47,080** | 1,519 | 38 -> 31 | 1 B (3,340) |
+| 실큰두부 300g 1팩 | 1 | 5 | B5 | 3,739 | 0 (0) | 0 (0) | 0 (0) | **3,739** | 748 | 10 -> 5 | - |
+| 현미 2kg | 0 | 1 | C1 | 1,039 | 0 (0) | 0 (0) | 0 (0) | **1,039** | 1,039 | 2 -> 1 | - |
+| 지리멸치 150g×2 | 0 | 1 | B1 | 872 | 0 (0) | 0 (0) | 0 (0) | **872** | 872 | 1 -> 1 | - |
+| 씻어나온쌀 5kg | 0 | 0 | - | 0 | - | 0 (0) | 0 (0) | **0** | - | 2 -> 0 | 1 C (7,190) |
+| 그릭요거트 450g×2 | 0 | 0 | - | 0 | - | 1 (5,333) | 0 (0) | **-5,333** | - | 2 -> 0 | - |
+
+total: 591 sold, revenue 7,218,440, left 1,894,354, expired 5,333, refunds 59,700, net 1,829,321 (609,774 a day)
+
+## our plan products against the market, last 24 h (other shops' open settles; ours from sales.jsonl)
+| product | our price A/B/C | market median A / B / C (n) | market units | our units | our share |
+|---|---|---|---:|---:|---:|
+| 새청무 쌀 5kg | 18,300/17,900/15,300 | 15,085 (56) / 11,540 (137) / 10,050 (43) | 236 | 64 | 21% |
+| 현미 2kg | 7,200/6,800/5,300 | - / - / 4,005 (2) | 2 | 1 | 33% |
+| 칼국수 3인 | 7,200/6,200/4,400 | 6,066 (7) / 5,475 (13) / 4,400 (6) | 26 | 16 | 38% |
+| 크리넥스 24롤 | 19,900/16,500/12,500 | 18,765 (41) / 17,900 (10) / - | 51 | 12 | 19% |
+| 삼겹살 500g | 11,400/8,400/6,700 | 10,423 (5) / 9,214 (22) / - | 27 | 16 | 37% |
+| 그릭요거트 400g×2 | 9,300/8,300/5,900 | 10,068 (4) / 7,838 (18) / - | 22 | 23 | 51% |
+| 계란 20구 | 9,400/8,400/5,500 | 8,822 (35) / 7,890 (144) / 5,675 (14) | 193 | 37 | 16% |
+| 흰우유 200mL×24 | 13,300/10,900/7,500 | - / 11,546 (2) / 8,490 (1) | 3 | 29 | 91% |
+| 소화가잘되는우유 24팩 | 16,900/14,400/10,400 | - / - / - | 0 | 4 | 100% |
+| 총각김치 2kg | 10,900/9,500/6,500 | 11,000 (19) / 9,028 (68) / 5,400 (1) | 88 | 8 | 8% |
+| 실큰두부 300g 1팩 | 3,750/3,100/2,250 | 3,306 (10) / 2,886 (61) / 2,400 (7) | 78 | 2 | 2% |
+
+## analysis/supply_limits.py <cache>
+## 1. lots declined by the window buyer, last 24 h (175 calls)
+- 계란 20구: bought 38; declined 매입 등급 아님 32, 최대 원가 초과 26, 남은 시간 부족 16, 재고 원가 한도 6
+    최대 원가 초과: A8369/92h A8470/88h A8525/77h A8603/91h A8704/92h A8821/79h A8974/92h A9277/84h A9344/90h A9410/87h A9603/87h A9634/82h B7284/69h B7305/53h B7324/43h B7362/70h B7385/53h B7412/52h B7454/44h B7474/67h B7493/45h B7548/67h B7567/46h B7600/57h B7603/69h B7691/75h
+    남은 시간 부족: B5239/46h B5336/52h B5396/45h B5683/47h B5877/50h B5974/43h B6011/51h B6016/45h B6292/44h B6364/45h B6402/51h B6631/52h B6879/54h B6881/46h B6962/45h B7129/46h
+- 그릭요거트 400g×2: bought 23; declined 최대 원가 초과 6, 남은 시간 부족 5, 매입 등급 아님 7
+    최대 원가 초과: A8954/93h A9131/84h A9459/87h A9541/79h B7250/44h B7515/56h
+    남은 시간 부족: B5356/51h B5778/51h B6761/45h B6947/52h B7016/45h
+- 흰우유 200mL×24: bought 26; declined 매입 등급 아님 10, 최대 원가 초과 12, 남은 시간 부족 5
+    최대 원가 초과: A11642/78h A11750/95h A12110/87h A12580/85h A12712/95h A12712/96h A12733/77h B9650/49h B9754/61h B9944/48h B10017/77h B10025/70h
+    남은 시간 부족: B6982/48h B7180/46h B7506/51h B8287/53h B8620/44h
+- 크리넥스 24롤: bought 10; declined 최대 원가 초과 8, 매입 등급 아님 9
+    최대 원가 초과: A17775/0h A18093/0h A18751/0h A18785/0h A18793/0h A18875/0h A18910/0h A19827/0h
+- 새청무 쌀 5kg: bought 65; declined 매입 등급 아님 61
+- 소화가잘되는우유 24팩: bought 5; declined 최대 원가 초과 10, 매입 등급 아님 6
+    최대 원가 초과: A14970/86h A15179/87h A15625/80h A16645/89h A16680/93h B12712/69h B13013/67h B13025/55h B13731/67h B13865/67h
+- 삼겹살 500g: bought 16; declined 최대 원가 초과 11, 매입 등급 아님 4
+    최대 원가 초과: A10273/710h A10278/634h A10436/634h A10436/635h A10968/680h A11238/686h B7340/342h B7560/450h B7852/497h B7906/424h B8835/327h
+- 총각김치 2kg: bought 8; declined 최대 원가 초과 2, 매입 등급 아님 2, 남은 시간 부족 3
+    최대 원가 초과: A10652/141h B8273/105h
+    남은 시간 부족: B6402/87h B6615/81h B6937/86h
+
+## 2. hours a unit sat in our stock before it sold, last 7 days
+- 계란 20구: 151 sales, median 0.4 h, p75 0.8, p90 2.1, max 5.5
+- 그릭요거트 400g×2: 119 sales, median 0.9 h, p75 2.0, p90 4.9, max 21.5
+- 흰우유 200mL×24: 98 sales, median 1.4 h, p75 2.8, p90 5.5, max 57.3
+- 크리넥스 24롤: 71 sales, median 2.2 h, p75 5.8, p90 12.5, max 47.7
+- 새청무 쌀 5kg: 296 sales, median 0.6 h, p75 1.9, p90 3.9, max 100.5
+- 소화가잘되는우유 24팩: 29 sales, median 3.1 h, p75 5.9, p90 7.3, max 11.1
+- 삼겹살 500g: 88 sales, median 1.3 h, p75 2.9, p90 6.0, max 52.9
+- 총각김치 2kg: 36 sales, median 3.0 h, p75 5.7, p90 8.2, max 24.7
+
+## 3. hours left at sale by certified grade, all shops' open settles
+- 계란 20구: A 76.8-95.6 h (n 525), B 43.2-76.8 h (n 1651), C 0.6-42.7 h (n 183)
+- 그릭요거트 400g×2: A 76.8-93.8 h (n 74), B 43.2-76.6 h (n 221), C 9.7-42.0 h (n 22)
+- 흰우유 200mL×24: A 78.5-95.2 h (n 26), B 45.2-76.4 h (n 37), C 8.5-40.9 h (n 2)
+- 새청무 쌀 5kg: A 576.2-719.8 h (n 513), B 324.5-575.7 h (n 1261), C 24.5-322.7 h (n 287)
+- 소화가잘되는우유 24팩: A 77.2-95.3 h (n 21), B 45.9-74.7 h (n 45), C 8.9-37.8 h (n 10)
+- 삼겹살 500g: A 576.5-713.3 h (n 73), B 325.3-575.0 h (n 205), C 77.2-322.6 h (n 35)
+- 총각김치 2kg: A 134.5-167.6 h (n 307), B 75.6-134.4 h (n 798), C 1.2-75.4 h (n 100)
+
+## analysis/volume_levers.py <cache> . (24 h; catalog refreshed 02:55)
+ledger to 12-05 02:52; one sale leaves = median price x 0.965 - median supply cost - 205 gas
+
+## A. Asked for, not carried: best-selling matching SKUs in the market, 24 h
+
+### 세탁세제: 0 units sold in all matching SKUs
+- 이클립스 스피어민트향 34g x 2개 금연사탕 입냄세제거 | list 6,690 | shelf 720 h | sold 0 | median price - | supply cost 4,200 | expired 0 | leaves -
+- 이클립스 페퍼민트향 3개+워터멜론 3개 금연사탕 입냄세제거 무설탕 캔 | list 14,100 | shelf 720 h | sold 0 | median price - | supply cost 8,037 | expired 0 | leaves -
+- 1개+1개 코코도르 고체형 탈취제 300g X 2개 + 디퓨저 증정( | list 25,900 | shelf None h | sold 0 | median price - | supply cost 15,239 | expired 0 | leaves -
+
+### 두유: 3 units sold in all matching SKUs
+- 1.맛있는 두유 GT 담백한맛 190ml x 24개 | list 9,900 | shelf 96 h | sold 3 | median price 5,976 | supply cost 6,109 | expired 4 | leaves -547
+
+### 반찬: 244 units sold in all matching SKUs
+- [반찬천국] 취나물 | list 3,950 | shelf 168 h | sold 181 | median price 2,499 | supply cost 1,993 | expired 20 | leaves 214
+- 천연암반수로 키운 꼬불이 콩나물 1kg | list 4,900 | shelf 48 h | sold 33 | median price 3,197 | supply cost 2,704 | expired 4 | leaves 176
+- [호랑이김치] 국산100% 전라도 포기김치 김장 배추김치 2kg | list 13,210 | shelf 168 h | sold 8 | median price 8,354 | supply cost 6,800 | expired 0 | leaves 1,057
+- [소문난일품] 포천명가 배윤자 포기김치 3kg (2세트이상 구매시 1 | list 14,500 | shelf 168 h | sold 6 | median price 7,957 | supply cost 6,370 | expired 1 | leaves 1,103
+
+### 채소: 105 units sold in all matching SKUs
+- 당일수확 GAP인증 쌈채소 모듬 4종 1kg | list 9,900 | shelf 48 h | sold 45 | median price 5,942 | supply cost 5,332 | expired 6 | leaves 197
+- 국내산 부추 1kg/ 아삭한 식감 신선한 향긋함 팔방미인 필수 채소 | list 9,000 | shelf 48 h | sold 44 | median price 5,355 | supply cost 4,718 | expired 3 | leaves 245
+- [호랑이김치] 국산100% 전라도 포기김치 김장 배추김치 2kg | list 13,210 | shelf 168 h | sold 8 | median price 8,354 | supply cost 6,800 | expired 0 | leaves 1,057
+- [선별배송] 26년 햇양파 3kg(소) | list 5,900 | shelf 48 h | sold 4 | median price 4,236 | supply cost 3,631 | expired 3 | leaves 252
+
+### 치약: 0 units sold in all matching SKUs
+
+### 과일: 76 units sold in all matching SKUs
+- 제철과일 사과 가정용 2kg (14-16과) | list 8,500 | shelf 48 h | sold 45 | median price 5,267 | supply cost 4,480 | expired 4 | leaves 398
+- 하우스 감귤 500g (로얄과/S-M) 청정 제주가 품은 신선함 그대 | list 7,300 | shelf 48 h | sold 31 | median price 4,074 | supply cost 3,469 | expired 2 | leaves 257
+- 선별배송 제주 노지 감귤 4.5kg 중대과 (L-2L) | list 9,500 | shelf 48 h | sold 0 | median price - | supply cost 5,406 | expired 0 | leaves -
+
+### 생선: 90 units sold in all matching SKUs
+- Fresh 노르웨이산 자반고등어 /1손 (2미) / 대 / 800g  | list 9,900 | shelf 24 h | sold 90 | median price 5,798 | supply cost 5,109 | expired 8 | leaves 281
+- 라무따드 홀그레인 머스타드 소스 x 2개 - 스테이크 연어 샐러드 씨 | list 9,900 | shelf 720 h | sold 0 | median price - | supply cost 5,455 | expired 0 | leaves -
+- 뽀로로와 함께먹는 순살 연어 구이 240g | list 20,900 | shelf 720 h | sold 0 | median price - | supply cost 13,471 | expired 0 | leaves -
+
+### 빵: 0 units sold in all matching SKUs
+
+### 과자: 25 units sold in all matching SKUs
+- 고구마스틱 500g 대용량과자 | list 6,900 | shelf 720 h | sold 22 | median price 3,887 | supply cost 3,480 | expired 3 | leaves 66
+- 아텔라 포테이토 크래커 228g x 1팩(12개입) 과자 간식 | list 4,950 | shelf 720 h | sold 3 | median price 3,265 | supply cost 2,444 | expired 0 | leaves 502
+- 오징어해씨볼 500g 대용량 옛날과자 간식 주전부리 | list 7,900 | shelf 720 h | sold 0 | median price - | supply cost 3,961 | expired 0 | leaves -
+
+### 커피: 26 units sold in all matching SKUs
+- UCC 하와이 코나 커피 337ml 12개입 | list 9,900 | shelf 720 h | sold 18 | median price 6,306 | supply cost 4,933 | expired 0 | leaves 947
+- 세일즈카페 케냐AA 200g원두커피(SROC010FC0200A01) | list 8,400 | shelf 720 h | sold 6 | median price 5,570 | supply cost 4,852 | expired 0 | leaves 319
+- 세일즈카페 에티오피아 시다모 G2 원두커피 200g(SROC071CI | list 8,300 | shelf 720 h | sold 2 | median price 5,068 | supply cost - | expired 0 | leaves -
+- [전라도청년] 오늘콜드브루 구수한 콜드브루 1L 원액 더치커피 | list 8,900 | shelf 720 h | sold 0 | median price - | supply cost 4,795 | expired 0 | leaves -
+
+### 우유 소포장: 0 units sold in all matching SKUs
+
+### 계란 소포장: 2 units sold in all matching SKUs
+- 고른계란 무항생제 무정란 30구/특란/개당 60g 이상 | list 11,900 | shelf 24 h | sold 2 | median price 8,180 | supply cost 6,990 | expired 2 | leaves 699
+
+## B. Our plan products against the market, 24 h
+- 새청무 쌀 5kg        target 5 | our B 17,900 A 18,300 | market median 12,240 | market sold 236 (unsealed) | ours among them 0 | supply cost 10,261 | expired 1
+- 씻어나온쌀 5kg        target 0 | our B 16,000 A 18,500 | market median 6,659 | market sold 20 (unsealed) | ours among them 0 | supply cost 13,020 | expired 4
+- 현미 2kg           target 0 | our B 6,800 A 7,200 | market median 4,005 | market sold 2 (unsealed) | ours among them 0 | supply cost 5,578 | expired 0
+- 칼국수 3인           target 2 | our B 6,200 A 7,200 | market median 5,636 | market sold 26 (unsealed) | ours among them 0 | supply cost 4,167 | expired 0
+- 지리멸치 150g×2      target 0 | our B 5,900 A 7,400 | market median 4,595 | market sold 6 (unsealed) | ours among them 0 | supply cost 4,379 | expired 0
+- 크리넥스 24롤         target 3 | our B 16,500 A 19,900 | market median 18,765 | market sold 63 (unsealed) | ours among them 12 | supply cost 15,710 | expired 0
+- 삼겹살 500g         target 2 | our B 8,400 A 11,400 | market median 9,410 | market sold 27 (unsealed) | ours among them 0 | supply cost 7,447 | expired 2
+- 그릭요거트 400g×2     target 3 | our B 8,300 A 9,300 | market median 8,023 | market sold 22 (unsealed) | ours among them 0 | supply cost 6,533 | expired 6
+- 계란 20구           target 4 | our B 8,400 A 9,400 | market median 7,998 | market sold 193 (unsealed) | ours among them 0 | supply cost 6,699 | expired 11
+- 흰우유 200mL×24     target 2 | our B 10,900 A 13,300 | market median 11,546 | market sold 3 (unsealed) | ours among them 0 | supply cost 8,709 | expired 2
+- 소화가잘되는우유 24팩     target 1 | our B 14,400 A 16,900 | market median - | market sold 0 (unsealed) | ours among them 0 | supply cost 13,315 | expired 1
+- 그릭요거트 450g×2     target 0 | our B 6,900 A 9,300 | market median 8,876 | market sold 4 (unsealed) | ours among them 0 | supply cost 6,721 | expired 0
+- 총각김치 2kg         target 2 | our B 9,500 A 10,900 | market median 9,278 | market sold 88 (unsealed) | ours among them 0 | supply cost 7,778 | expired 19
+- 실큰두부 300g 1팩     target 1 | our B 3,100 A 3,750 | market median 2,894 | market sold 78 (unsealed) | ours among them 0 | supply cost 2,538 | expired 17
+
+## C. 'not in stock' answers for products we carry, 24 h
+- 세탁세제: 53
+- 그릭요거트 450g×2: 48
+- 계란 20구: 20
+- 실큰두부 300g 1팩: 19
+- 채소: 19
+- 반찬: 18
+- 치약: 15
+- 커피: 11
+- 두유: 9
+- 과자: 6
+- 고기: 5
+- 빵: 4
+- 과일: 4
+- 즉석식품: 4
+- 새청무 쌀 5kg: 4
+- 계란 20구 (결제 중): 3
+- 생선: 3
+- 세제: 2
+- 라면: 2
+- 취나물: 2
+
+## Reading (Claude)
+Losses
+- No product lost money over 72 h. Net after cost, fee, expiry and refunds: 1,829,321 (about 610K a day); 새청무
+  1,085,481 of it (59%). The only negative row is 그릭요거트 450g (one unit expired, -5,333; target already 0).
+- Leaks inside positive products: 크리넥스 refunds 59,700 (3 of 37 sold broke in the 72-hour warranty), which takes
+  46% of its margin (still +70,618); five sales below cost (milk C, pork C, 칼국수 C: -3,390 in all).
+- Coming loss: one 씻어나온쌀 C (cost 7,190, 14.6 h left, target 0) priced 13,300 against a market median of 6,659;
+  it will expire unless the price drops to about 7,500 (break-even).
+- Thin: 실큰두부 748 a unit, 5 sales in 72 h.
+
+What limits volume
+- 계란 runs out (20 "없습니다" in 24 h, still short after 98% of buyer calls) because of the buying rules, not the
+  target: in 24 h the buyer turned down 16 distinct B lots for hours (43-54 h left, cost 5,239-7,129) and 12 B lots
+  for cost (7,284-7,691 against max 7,266). The market certifies eggs B down to 43.2 h left, and our eggs sell a
+  median 0.4 h (p90 2.1 h, max 5.5 h) after they arrive. min_hours 54 -> 47 would have taken 7 more lots (all under
+  max cost) with at least 3.8 h of B left; at about 2,000 a sale that is about +14K a day. Egg B 8,400 -> 8,600
+  (max cost 7,444) would add 5 more lots and 200 a sale, but eggs are a price-compared staple (market B median 7,890).
+- 그릭요거트 400g: 54 -> 50 would take 3 more lots a day (B down to 43.2 h; p90 time in stock 4.9 h).
+- 삼겹살: our B 8,400 is under the market's B median (9,214); 8,900 lifts max cost to 7,711 (2 more lots a day seen).
+- 그릭요거트 450g (target 0) matches "요거트" and prints "그릭요거트 450g×2: 지금 없습니다" in 48 replies a day next to
+  the 400g checkout: not a lost sale, a confusing line.
+
+What not to add
+- 세탁세제 (53 asks) and 치약 (15) are not in the wholesale catalog. Vegetables, fruit, fish and 반찬 leave
+  100-400 a sale with expiries; coffee about 950 a sale at 18 market sales a day; 배추김치 about 1,000 at 8 a day.
