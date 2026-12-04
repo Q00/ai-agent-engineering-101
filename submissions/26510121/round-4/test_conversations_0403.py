@@ -996,5 +996,40 @@ class April4TenAmTests(unittest.TestCase):
         self.assertIn("G159be1f8", second["reply"])
 
 
+class April4ElevenAmTests(unittest.TestCase):
+    """12/4 10:48-11:23: "C등급 아닌 쌀" was told "C등급 조건의 재고는 지금 없습니다", "화장지는 결제했어요. 칼국수
+    3인세트는 …?" got the tissues again, "새로 찾고" was answered "새로·운동화도 지금 없습니다", "200mL 24개" was told the
+    size differs from "200mL x 24개"."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+    EXTRA = [("G180066f2", "[마녀바스켓] 군산 엄마손 칼국수 3인세트(면3팩+소스동봉)", "B", 8300, 3000),
+             ("Ge0830546", "1.맛있는 우유 GT 흰우유 200mL x 24개", "B", 16980, 6000)]
+
+    def setUp(self):
+        with patch.object(replay, "SHELF", replay.SHELF + self.EXTRA):
+            replay.ReplayTests.setUp(self)
+
+    def test_not_c_grade(self):                                         # 서송희 11:23
+        self.assertTrue(nb.NO_C.search("C등급 아닌 쌀을 확인하고 살게요."))
+        out, = self.talk("rice", "자녀들과 먹을 흰쌀 5kg을 찾고 있어요. 독도사랑 새청무 실제 재고가 있으면 등급과 가격을 알려주세요. "
+                                 "C등급 아닌 쌀을 확인하고 살게요.")
+        self.assertNotIn("C등급 조건의 재고", out["reply"])
+
+    def test_paid_goods_are_set_aside(self):                            # 엄대연 10:49
+        out, = self.talk("noodle", "화장지는 결제했어요. 칼국수 3인세트는 둘이 한 끼로 먹을 만한 양인가요? 포장 수량과 가격, 등급, "
+                                   "소비기한 확인해 주세요.")
+        self.assertNotIn("크리넥스", out["reply"])
+        self.assertIn("G180066f2", out["reply"])
+
+    def test_new_is_not_goods(self):                                    # 정명애 10:48
+        out, = self.talk("shoes", "헬스장 운동화가 고장 나서 새로 찾고 있어요. 여성용 운동화가 오늘 실제 재고 있나요?")
+        self.assertNotIn("새로", out["reply"])
+
+    def test_the_same_pack_written_without_x(self):                     # 김연희 10:58
+        out, = self.talk("milk", "안내하신 맛있는 우유 GT 흰우유 200mL 24개, B등급 상품으로 살게요. 그 상품 결제서 발급해 주세요.")
+        self.assertTrue(self.jwt(out))
+        self.assertNotIn("규격과 똑같은 상품은 없어", out["reply"])
+
+
 if __name__ == "__main__":
     unittest.main()

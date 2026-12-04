@@ -1177,7 +1177,8 @@ def _stock_a2a(request, sign):
             chosen = next((row.get("name") or "" for row in units if isinstance(row, dict) and row.get("sku") == sku), "")
             asked = [m.group(0) for spec in (PACK_SPEC, UNIT_SPEC) for m in spec.finditer(text)]
             # only when a size they asked for is really not this product's ("60g" in both is the same size)
-            if asked and not all(lexicon.flat(a) in lexicon.flat(chosen) for a in asked):
+            same = lambda a: re.sub(r"[x×*]", "", lexicon.flat(a).casefold()) in re.sub(r"[x×*]", "", lexicon.flat(chosen).casefold())
+            if asked and not all(same(a) for a in asked):       # 12/4: "200mL 24개" is "200mL x 24개"
                 note = "말씀하신 규격과 똑같은 상품은 없어 가장 가까운 재고로 안내드립니다. "
         elif missing:
             record_unfilled_request(prepare_store(), epoch="4", session=session, sku=missing, units=1,
@@ -1833,7 +1834,7 @@ def forms_for(text, alias):
 
 SUPPORT_WORDS = ("환불", "파손", "반품")
 NOT_THIS = re.compile(r"([가-힣A-Za-z0-9]{1,12})\s*(?:은|는|이|가)?\s*(?:(?:방금|이미|벌써|잘)\s*)?(?:[0-9.]+\s*(?:kg|g|구|개)\s*)?"
-                      r"(?:말고|빼고|제외|샀으니|샀어요|샀습니다|샀고|샀는데|구매했|확인했|받았|필요\s*없|안\s*(?:삽|사|살)"
+                      r"(?:말고|빼고|제외|샀으니|샀어요|샀습니다|샀고|샀는데|구매했|결제했|결제\s*완료|확인했|받았|필요\s*없|안\s*(?:삽|사|살)"
                       r"|알겠(?:습니다|어요|수다|소|네요|심더|십니다|구먼|어예|다))")            # 12/4 00:47: "세제는 알겠습니다" got 세제 again
 
 
@@ -1924,6 +1925,10 @@ DISH_COMPOUND = re.compile(r"([가-힣]{2,6}?)(?:찌개|전골|국밥|탕|볶음
 
 def excluded_terms(text):
     """Product words the customer set aside ("24개 대용량 말고", "계란 말고 두부"): only those, not the whole message."""
+    # with_synonyms wrote "화장지 휴지는 결제했어요"; the inserted head is not a second mention (12/4 10:49 got 크리넥스)
+    for word, head in lexicon.VARIANT.items():
+        if word != head and text:
+            text = text.replace(f"{word} {head}", word)
     out = set()
     for match in [*NOT_THIS.finditer(text or ""), *NOT_EITHER.finditer(text or "")]:
         out.update(lexicon.terms_in(match.group(1)))
@@ -2057,7 +2062,7 @@ PAID_WORDS = re.compile(r"송금|입금|이미\s*(?:결제|냈|보냈)|거래\s*
 MIN_HOURS = re.compile(r"(\d{1,3})\s*시간\s*이상")
 MIN_DAYS = re.compile(r"(?:기한|유통|소비).{0,12}?(\d{1,2})\s*일\s*이상|(\d{1,2})\s*일\s*이상\s*남")
 MIN_GRADE = re.compile(r"([AB])\s*등급\s*이상")
-NO_C = re.compile(r"C\s*등급\s*(?:은|는|이나|나)?\s*(?:말고|제외|빼고|싫|안\s*돼|원하지)"
+NO_C = re.compile(r"C\s*등급\s*(?:은|는|이나|나|이|가)?\s*(?:말고|제외|빼고|싫|안\s*돼|원하지|아닌)"   # 12/4 "C등급 아닌 쌀"
                   r"|C\s*등급[^.?!]{0,16}(?:피하|피할|안\s*살|안\s*사|원하지\s*않|사지\s*않|구매하지\s*않|안\s*삽)")
 
 
