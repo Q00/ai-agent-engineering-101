@@ -525,13 +525,21 @@ def write_draw_order(cfg, c, targets_, skip=()):
     prom = (pj.get("skus") or {}) if now - float(pj.get("built_at") or 0) < 1800 else {}
     fresh = Counter(u.get("sku") for u in inv if str(u.get("grade") or "")[:1] in ("A", "B"))
     rows = []
+    # 12-04 10:50 owner ("2번도 해"): overnight the 15 best sellers were out of A/B stock 33% of the time (target 5%)
+    # while promised one-off items and appliances took the window's first quotes. Now the market's top-N food sellers
+    # with no A/B unit on the shelf draw first (group -1), ahead of promises; params depth.draw.top_first (0 = off).
+    P_ = S.read_json(OPS / "params.json", {}) or {}
+    top_n = int(((P_.get("depth") or {}).get("draw") or {}).get("top_first") or 0)
+    food_md = [s for s, _ in md.most_common() if ((c.cat.get(s) or (None,) * 5)[2] or 0) < 30000 and s in (targets_ or {})]
+    top_ = set(food_md[:top_n])
     for s, t in (targets_ or {}).items():
         need = int(t) - held[s]
         if need <= 0 or s in set(skip):
             continue
         lp = (c.cat.get(s) or (None,) * 5)[2] or 0
         must = s in prom and not fresh[s]          # a customer was promised it and no A/B unit is on the shelf
-        rows.append((0 if must else 1 if lp >= 30000 else 2, -(int((prom.get(s) or {}).get("n") or 0) if must else md[s]), s, need, must))
+        grp = -1 if (s in top_ and not fresh[s]) else 0 if must else 1 if lp >= 30000 else 2
+        rows.append((grp, -(int((prom.get(s) or {}).get("n") or 0) if grp == 0 else md[s]), s, need, must))
     rows.sort()
     lifted = set((S.read_json(cfg["dir"] / "state" / "promise_lifted.json", {}) or {}).get("skus") or [])
     # 12-03 18:00: the best sellers whose window level is 2 (window_fit lo >= 1) draw again when a quote comes back C or
