@@ -1,0 +1,88 @@
+# board 1 -> 6 between 12-04 21:45 and 12-05 02:20; read-only outputs
+
+## analysis/cash_daily.py
+chain time 12-05 02:27 KST (block 24997882); 24 h ago = block 24914137, 48 h ago = block 24830445; units = ledger settles in the last 24 h
+
+| # | shop | board | wallet now | vs 5,000,000 | last 24 h | 24-48 h ago | units 24 h |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 1 | Kiro Select 가구·가전 | 5 | 19,055,088 | +14,055,088 | +862,725 | +758,342 | 17 |
+| 2 | yms979 | 7 | 14,856,860 | +9,856,860 | +493,674 | +415,358 | 446 |
+| 3 | jiseokkk | 6 | 7,748,540 | +2,748,540 | +700,500 | +631,301 | 211 |
+| 4 | SUNGJINHO | 2 | 6,341,392 | +1,341,392 | +210,392 | +236,329 | 256 |
+| 5 | 정직한 Daintlab마트 | 1 | 6,179,516 | +1,179,516 | +75,615 | +176,446 | 34 |
+| 6 | lee-sungsoo | 4 | 5,712,123 | +712,123 | +55,975 | +363,205 | 164 |
+| 7 | 아마-ZONE | 3 | 5,697,986 | +697,986 | +193,128 | +133,669 | 208 |
+| 8 | 살림채움 | 9 | 5,139,614 | +139,614 | +55,174 | +17,752 | 25 |
+| 9 | ddolcom 만물상 | 8 | 5,113,384 | +113,384 | +47,321 | +134,093 | 495 |
+| 10 | dariaklt | 11 | 5,026,989 | +26,989 | -3,758 | -60,319 | 18 |
+| 11 | soft_tofu (학생 아님) | 15 | 5,000,093 | +93 | +0 | +0 | 0 |
+| 12 | Raksmey A2A Shop | None | 5,000,000 | +0 | +0 | +0 | 0 |
+| 13 | chanarun | 16 | 4,998,639 | -1,361 | -6,409 | +26,211 | 4 |
+| 14 | 26512076 | 12 | 4,993,423 | -6,577 | +0 | +0 | 0 |
+| 15 | JangSeongWoong | 14 | 4,982,068 | -17,932 | +0 | +0 | 0 |
+
+largest cash gains in the last 24 h (all shops):
+- Kiro Select 가구·가전: +862,725 (wallet rank 1, units 17)
+- jiseokkk: +700,500 (wallet rank 3, units 211)
+- yms979: +493,674 (wallet rank 2, units 446)
+- nocha12: +267,884 (wallet rank 26, units 198)
+- SUNGJINHO: +210,392 (wallet rank 4, units 256)
+- 아마-ZONE: +193,128 (wallet rank 7, units 208)
+- seochanit: +181,285 (wallet rank 22, units 84)
+- kcwarni-mart: +147,538 (wallet rank 47, units 53)
+- kimauve: +134,116 (wallet rank 30, units 40)
+- JuneBlackMarket: +102,475 (wallet rank 19, units 10)
+
+## analysis/hourly_top.py (cells: settles, open-sale credits k / stock bought k; our sales are sealed so credits show 0)
+hour  |        Daint |         SUNG |          AMA |          lee |         Kiro |           US |          yms | market
+12-04 08 |   2   10k/  7 |   7   49k/ 48 |   7   55k/ 38 |  13  135k/109 |   1    0k/124 |   6    0k/ 73 |  18    0k/149 | 111
+12-04 09 |   0    0k/  0 |   9   49k/ 48 |  14  101k/ 88 |  12  112k/ 78 |   1    0k/  0 |   6    0k/ 59 |  19    0k/118 | 125
+12-04 10 |   0    0k/  0 |   6   52k/ 52 |   2   11k/ 79 |   6   42k/ 15 |   1    0k/403 |   7    0k/ 38 |  17    0k/819 | 104
+12-04 11 |   1    4k/  0 |  10   74k/ 12 |   6   41k/ 62 |   5   28k/ 14 |   0    0k/  0 |   9    0k/ 86 |  31    0k/160 | 125
+12-04 12 |   3   16k/ 10 |   7   65k/ 83 |  14  109k/ 51 |   5   39k/ 31 |   0    0k/135 |  13    0k/ 58 |  19    0k/ 62 | 140
+12-04 13 |   2   10k/  9 |  10   88k/ 92 |  10   65k/ 39 |   5   18k/  0 |   1    0k/441 |   5    0k/ 58 |  11    0k/131 | 94
+12-04 14 |   1    6k/  0 |  10   63k/ 46 |  13  102k/ 40 |   0    0k/ 54 |   1    0k/342 |   8   19k/100 |  14    0k/191 | 101
+12-04 15 |   0    0k/  0 |   3   16k/ 30 |   3   17k/ 32 |  10  101k/ 73 |   2    0k/846 |  10   19k/ 59 |  19    0k/126 | 119
+12-04 16 |   0    0k/  0 |  13   83k/ 43 |   8   66k/ 57 |   8   48k/ 53 |   0    0k/  0 |   6   20k/ 48 |  19    0k/160 | 103
+12-04 17 |   0    0k/  0 |  12   89k/ 58 |   9   83k/ 73 |  10   56k/  0 |   0    0k/  0 |  12    0k/ 94 |  13    0k/571 | 125
+12-04 18 |   0    0k/  0 |  11   70k/ 60 |   7   56k/ 54 |   8   69k/ 69 |   0    0k/  0 |  11    0k/ 97 |  22    0k/159 | 116
+12-04 19 |   1   18k/ 71 |  15  105k/ 81 |   9   58k/ 14 |   4   34k/ 73 |   1    0k/378 |  12    0k/100 |  25    0k/114 | 127
+12-04 20 |   4   45k/  9 |  19  172k/114 |   3   18k/ 32 |   6   31k/ 30 |   1    0k/  0 |   5    0k/ 35 |  19    0k/126 | 130
+12-04 21 |   4   47k/ 50 |  10   71k/ 40 |  13   90k/ 54 |   7   53k/ 26 |   0    0k/130 |  12   39k/105 |  10    0k/113 | 118
+12-04 22 |   2   37k/ 13 |  11   81k/120 |  11   91k/ 65 |   7   70k/ 71 |   1    0k/248 |   9    0k/100 |  18    0k/135 | 116
+12-04 23 |   3   54k/ 36 |  24  216k/177 |  10   56k/ 60 |   4   39k/ 73 |   2    0k/  0 |   9    0k/ 37 |  20    0k/ 71 | 138
+12-05 00 |   3   24k/ 18 |  14  134k/ 38 |   7   62k/ 40 |  12   71k/ 29 |   0    0k/109 |  12   60k/106 |  17    0k/130 | 130
+12-05 01 |   3   54k/ 39 |  14  102k/ 98 |   8   60k/ 63 |   7   52k/ 41 |   0    0k/203 |  13    0k/ 65 |  23    0k/128 | 135
+12-05 02 |   2   31k/  0 |   2   12k/ 21 |   5   44k/ 47 |   1   11k/ 32 |   0    0k/  0 |   6   60k/ 60 |  12    0k/125 | 52
+cells: settles, settle credits k / supply spent k
+
+## analysis/discount_off_early.py
+now 12-05 02:24 server time
+
+after OFF (v21): 4.6 h, sales 53 (11.5/h), cash left 39,067/h, regulars paid 44/68, first-time paid 11/13, distinct visitors 14.7/h
+same length before (v20): 4.6 h, sales 46 (10.0/h), cash left 31,381/h, regulars paid 39/47, first-time paid 9/14, distinct visitors 12.8/h
+same clock 1 day(s) earlier (v20): 4.6 h, sales 34 (7.4/h), cash left 22,637/h, regulars paid 28/39, first-time paid 6/13, distinct visitors 10.2/h
+same clock 2 day(s) earlier (v19): 4.6 h, sales 52 (11.3/h), cash left 33,710/h, regulars paid 48/59, first-time paid 7/10, distinct visitors 16.3/h
+same clock 3 day(s) earlier (v19): 4.6 h, sales 21 (4.6/h), cash left 14,952/h, regulars paid 15/25, first-time paid 6/22, distinct visitors 10.6/h
+
+told '다음 구매부터 3%' under v20: 89 customers; came back after OFF: 6; paid after OFF: 2
+asked about a discount: 01:17 최길수-3b72 안녕하세요. 새청무쌀 5kg 지금 재고 있습니까? 등급하고 단골 할인 적용한 가격, 결제서도 확인 부탁합니다.
+
+## regulars' checkouts by product after OFF (one-off query on the same logs)
+새청무 B: 17,900 paid 10 of 13 after OFF, 17,360 paid 9 of 10 in the 4.6 h before. Most of the fall in the regulars'
+paid share (83% -> 65%) is 흰우유 C 7,500 (1 of 7) and 크리넥스 24롤 (5 of 8); 흰우유 B went the other way (2/9 -> 6/11).
+
+## Reading (12-05 02:30, Claude)
+- Board 1 at 12-04 21:45, 6 at 12-05 02:20. Over the same hours the wallet rose 7,475K -> 7,749K (+273K), the 24-h
+  gain (+700K) is the second largest of all shops, and the wallet is still 3rd (gap to SUNGJINHO, board 2: +1.41M).
+- The first 4.6 h without the 3% were the best of the five comparable windows on sales (11.5/h), cash left (39K/h)
+  and visitors (14.7/h). Nothing we can measure about our shop fell when the board fell.
+- The board order is not the wallet order (Daintlab 1st at +1.18M, Kiro 5th at +14.06M) and the criteria are not
+  published (week-12). The 12-01 notes saw the same: 3 -> 7 in one day while the wallet rose.
+- Above us since 21:45: SUNGJINHO had its two biggest hours (20h 19 settles 172K, 23h 24 settles 216K), Daintlab
+  sold few but dear items every hour from 19h (3-4 settles, 45-54K).
+- What fits the user's suspicion: rank 1 was reached under v20 (between 12-03 09:23 and 12-04 00:35) and lost
+  within 4.6 h after OFF. If the hidden score counts something we cannot see (returning customers, what customers
+  remember: 최길수-3b72 asked for "단골 할인 적용한 가격" at 01:17), the 3% could matter. Not provable from this data:
+  no board reading exists between 21:45 and 02:20. analysis/board_watch.py records the board and nine wallets
+  every 5 min from 02:24 for 6 h into analysis/board_watch-1205.jsonl.
