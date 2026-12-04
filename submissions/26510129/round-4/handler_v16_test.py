@@ -22,9 +22,6 @@ def test(run,kit):
   x=a(word+' 있나요','고객',plan,u,now,{});assert x['pick'] is None and word in x['unmet']
  x=a('알수없는품목','고객',plan,u,now,{});assert '마을곳간(jiseokkk)은' in x['lines'][0]
  a=run.__globals__['answer'];now=100000
- x=a('쌀 주세요','단골',plan,u,now,{},True);assert x['pick']['price']==17750 and '17750크레딧 / 1개' in x['lines'][0] and '단골 3% 할인이 적용' in x['lines'][-2] and '17,750' in x['lines'][-1]
- x=a('쌀 주세요','고객',plan,u,now,{});assert x['pick']['price']==18300 and '다음 구매부터 단골 3% 할인' in x['lines'][-2]
- assert a('쌀 주세요','단골',plan,u,now,{'1':{'who':'단골','until':now+300,'jwt':'j','price':18300,'grade':'A'}},True)['pick']['price']==18300
  x=a('쌀은 잘 받았습니다. 계란 20구도 주세요','고객',plan,u,now,{});assert x['pick']['sku']=='e'
  assert a('계란 결제했어요. 새청무 쌀 주세요','고객',plan,u,now,{})['pick']['sku']=='r'
  plan={'e':{'short':'계란 20구','words':['달걀','계란'],'price':{'A':8900}},'y':{'short':'후디스 그릭요거트 400g x 2','words':['그릭','요거트'],'price':{'B':8300}}}

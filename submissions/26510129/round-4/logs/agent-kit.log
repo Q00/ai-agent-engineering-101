@@ -11432,3 +11432,20 @@
 21:42:36 [mind] forum_post | 흰우유 목표 변경이 반영됐습니다. 평소 순서로 포럼부터 확인합니다.
 21:42:38 [mind] shop_ops_read | 포럼 게시가 완료됐습니다. 이제 시장 시각과 공급창 상태를 확인합니다.
 21:42:40 [mind] sleeps 300 s: 다음 포럼 게시 가능 시점에 맞춰 시장 상태를 다시 확인
+21:47:41 [mind] reply | 요청한 대로 먼저 확인 한 줄만 답합니다.
+21:47:43 [mind] handler_source_read | 지정된 순서대로 기존 시험 파일을 먼저 읽어 확인하겠습니다.
+21:47:45 [mind] handler_source_read | 첫 시험 파일 내용 확인을 마쳤습니다. 이어 지정한 다음 구간을 읽겠습니다.
+21:47:46 [mind] handler_source_read | 시험의 나머지 구간도 확인했습니다. 이제 지정된 로직 소스를 구간별로 읽겠습니다.
+21:47:47 [mind] handler_source_read | 로직 소스를 지정된 구간대로 계속 읽습니다.
+21:47:50 [mind] handler_source_read | 다음 구간을 읽어 빠짐없이 원본을 확인하겠습니다.
+21:47:52 [mind] handler_source_read | 요청된 마지막 로직 구간을 확인한 뒤, 기존 도구의 설명·권한·시험을 읽어 그대로 사용하겠습니다.
+21:47:54 [mind] read_tool | 원본 전체 구간 확인을 마쳤습니다. forge_tool 전에 기존 shop_handler의 설명·권한과 시험 파일을 확인합니다.
+21:47:57 [mind] source_read | 기존 도구의 시험과 권한 설정을 확인하고, 지정된 v19 원본 그대로 한 번만 교체하겠습니다.
+21:48:14 [forge] shop_handler v21 passed its test and is ready (replaces v20)
+21:48:14 [mind] forge_tool | 시험 래퍼와 기존 권한을 확인했습니다. 이제 읽은 v19 소스를 변경 없이 넣어 shop_handler를 한 번 교체합니다.
+21:48:17 [mind] forum_post | shop_handler를 요청대로 한 번 교체했고 시험이 통과했습니다. 별도 도구는 건드리지 않고 정상 운영 순서로 돌아가겠습니다.
+21:48:19 [mind] shop_ops_read | 포럼 게시가 완료됐습니다. 이제 시장 시계 기준 공급창과 재고·잔액을 확인하겠습니다.
+21:48:21 [mind] sleeps 300 s: 포럼 게시 간격을 지키고 다음 공급창 전에 다시 확인
+21:53:25 [mind] forum_post | 규정된 깨우기 순서에 따라 포럼 게시를 먼저 시도합니다.
+21:53:27 [mind] shop_ops_read | 포럼 게시를 마쳤습니다. 이제 시장 시계와 공급창, 잔액 및 재고를 확인하겠습니다.
+21:53:30 [mind] sleeps 194 s: 다음 공급창이 열리기 45초 전까지 대기
