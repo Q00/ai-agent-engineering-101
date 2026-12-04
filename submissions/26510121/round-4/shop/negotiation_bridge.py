@@ -1382,6 +1382,10 @@ def _stock_a2a(request, sign):
         detail = _optional(_offer_details, "", text, offer, request["now"])
         result = dict(proposal, reply=offer_facts(offer) + (" " + detail if detail else "")
                       + " 말씀하신 대로 결제서는 아직 드리지 않았습니다. 사시겠다고 하시면 이 대화에서 바로 드립니다.")
+        if promised == sku and not note:
+            # 12/4 17:52: a promised item shown with no word of why read as the wrong product (생국화 asked, 계란 shown)
+            result = dict(result, reply="지난번 찾으셨던 상품이 들어왔습니다. " + result["reply"])
+            forget_promise(customer)
         if not note and isinstance(units, list) and isinstance(match_text, str):
             # 12/4 13:06: "시금치 … 주방세제와 수세미, 팩과 티슈도 … 확인 전에는 결제서 보내지 마세요" heard only about the
             # tissues; the other things asked are answered as on the checkout path
@@ -1867,7 +1871,9 @@ KIND_WORDS = ("봉지", "스틱", "믹스", "인스턴트", "드립백", "원두
 
 SINGLE_ASK = re.compile(r"한\s*(?:통|개|팩|봉|병|모|캔)만|하나만|낱개|따로\s*(?:살|사|파)|단품"
                         r"|한두\s*(?:통|개|팩|봉|병|캔)"                       # 12/4 13:43 "한두 팩만 … 큰 묶음은 사지 않겠소"
-                        r"|(?:큰|대용량)\s*묶음[^.?!]{0,8}(?:안\s*(?:사|살)|사지\s*않|말고|싫)")
+                        r"|(?:큰|대용량)\s*묶음[^.?!]{0,8}(?:안\s*(?:사|살)|사지\s*않|말고|싫)"
+                        # 12/4 17:52 "24팩 묶음이나 기한이 짧은 상품은 필요 없으니" got the 24-pack checkout
+                        r"|\d+\s*(?:팩|개|개입|입|병|캔)\s*묶음[^.?!]{0,24}(?:필요\s*없|안\s*(?:사|살)|사지\s*않|말고|싫)")
 MULTI_PACK = re.compile(r"\d+\s*(?:개입|개|팩|종|입|병|캔|봉)(?![가-힣])|[x×]\s*\d+")
 
 

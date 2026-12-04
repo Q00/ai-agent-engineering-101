@@ -1151,5 +1151,37 @@ class April4FivePmTests(unittest.TestCase):
         self.assertIn("생국화", lexicon.asked_items("아내 사진 앞에 둘 생국화 한 송이가 필요하오."))
 
 
+class April4SixPmTests(unittest.TestCase):
+    """12/4 17:52-18:08: "24팩 묶음이나 기한이 짧은 상품은 필요 없으니" got the 24-pack checkout; a promised egg shown to a
+    flower customer with no word of why; "한 상자", "단품", "신선육류" answered as missing goods."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+    EXTRA = [("G0011e806", "소화가잘되는우유 오리지널 190ML 24팩", "C", 23230, 8000)]
+
+    def setUp(self):
+        with patch.object(replay, "SHELF", replay.SHELF + self.EXTRA):
+            replay.ReplayTests.setUp(self)
+
+    def test_a_refused_bundle_gets_no_checkout(self):                   # 서다슬 17:52
+        out, = self.talk("milk", "집에서 먹을 소용량 우유를 찾고 있어요. 지금 실제 재고가 있으면 상품명, 용량, 등급, 남은 소비기한과 "
+                                 "가격을 알려주세요. 24팩 묶음이나 기한이 짧은 상품은 필요 없으니 조건에 맞는 게 없으면 없다고 "
+                                 "말씀해 주세요.")
+        self.assertIsNone(self.jwt(out))
+
+    def test_a_promised_item_says_why_when_held(self):                  # 허규수 17:52
+        nb.remember_promise("손님", "Gab7c8b3d", replay.NOW - 10)
+        with patch("shop.assortment.will_restock", return_value=True):
+            out, = self.talk("flower", "아내 사진 앞에 놓을 생국화 한 송이를 찾소. 꽃 상태와 한 송이 최종 가격도 알려 주시오. "
+                                       "확인되기 전에는 결제서 내지 마시오.")
+        if "Gab7c8b3d" in out["reply"]:
+            self.assertIn("지난번 찾으셨던", out["reply"])
+        self.assertIn("생국화", out["reply"])
+
+    def test_counters_and_categories_are_not_goods(self):              # 박진호, 김양진, 장주영 17:54-18:08
+        self.assertEqual(lexicon.asked_items("동서 둥굴레차 50T 한 상자 찾습니다."), [])
+        self.assertNotIn("단품", lexicon.asked_items("간장·된장·고춧가루 단품 재고 있으면 알려주이소."))
+        self.assertNotIn("신선육류", lexicon.asked_items("집에서 먹을 신선육류 찾습니다."))
+
+
 if __name__ == "__main__":
     unittest.main()
