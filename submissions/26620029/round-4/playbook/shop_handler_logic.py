@@ -332,6 +332,10 @@ def _run(args, kit):
     units = [dict(u, _cat=cats.get(u["sku"], "")) for u in units]
     excl = [re.sub(r"(은|는|이|가|을|를|도|만)$", "", w) for w, _ in re.findall(r"(\S+)\s*(말고|빼고|말구|제외하고)", text)]
     excl = [w for w in excl if len(w) >= 2 or w in SYN]
+    # 12-04 16:10: "텃밭 채소 말고 … 쌈채소를 찾습니다" dropped 쌈채소 (it contains 채소): an excluded word that is part of a
+    # word the customer does ask for is not excluded
+    pos = [w for w in words(text) if len(w) >= 2]
+    excl = [w for w in excl if not any(w in p and w != p for p in pos)]
     if excl: units = [u for u in units if not any(w in u.get("name", "") for w in excl)]   # "사과 말고": no apples at all
     # 12-01 05:45: "사과나 귤 같은 생과일" got 사과식초; a processed product (식초, 즙, 청, 잼, 칩) only when the customer names it
     for proc in ("식초", "즙", "잼", "칩"):
