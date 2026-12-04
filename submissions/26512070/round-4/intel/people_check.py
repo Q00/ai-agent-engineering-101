@@ -1,0 +1,94 @@
+"""Operator check of the agent's people.db (goal 12): are the inferences real, timed, scored and written up?
+Writes ops/people_check.json and ops/PEOPLE_CHECK.md; health.py shows the failing items to the agent.
+
+    python -I -X utf8 people_check.py
+"""
+import os, sys, json, sqlite3, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from ops_common import AGENT, OPS
+
+TALKED = ["최혜린-7c3f", "안월희-ed43", "최규숙-40b0", "공은정-6c74", "박민정-2f84", "김경천-019d", "김순자-ab0e",
+          "김옥선-50ee", "유효숙-6df5", "김기영-c77c", "김유민-8676", "김기성-2639", "김양진-2e73", "이계숙-615c"]
+PENALTY = {"유효숙-6df5": -15, "김유민-8676": -15, "김기영-c77c": -15, "최혜린-7c3f": -15, "김양진-2e73": -10}
+GENERIC = ("이어갈 가치", "우리 가게 관심")
+VILLAGE_KINDS = ("thinking", "생각", "feeling", "기분", "lives_in", "동네", "village")
+
+
+def cols(db, t):
+    return [r[1] for r in db.execute(f"PRAGMA table_info({t})")]
+
+
+def check():
+    p = AGENT / "data" / "people.db"
+    if not p.exists():
+        return [{"item": "people.db", "ok": False, "why": "data/people.db가 없다"}]
+    db = sqlite3.connect(f"file:{p}?mode=ro", uri=True)
+    tables = {r[0] for r in db.execute("select name from sqlite_master where type='table'")}
+    out, now = [], time.time()
+
+    # 1) traits carry content, not one generic sentence
+    if "traits" in tables:
+        rows = db.execute("select person, trait, value from traits").fetchall()
+        real = [r for r in rows if not any(g in f"{r[1]} {r[2]}" for g in GENERIC)]
+        per = {}
+        for r in real:
+            per.setdefault(r[0], set()).add(r[1])
+        rich = [x for x in TALKED if len(per.get(x, ())) >= 2]
+        out.append({"item": "추론", "ok": len(rich) >= 10,
+                    "why": f"대화한 14명 중 내용 있는 trait 2종 이상인 사람 {len(rich)}명 (전체 trait {len(rows)}줄, 일반 문장 아닌 것 {len(real)}줄)"})
+    else:
+        out.append({"item": "추론", "ok": False, "why": "traits 표가 없다"})
+
+    # 2) facts.ts is when it happened
+    if "facts" in tables:
+        c = cols(db, "facts")
+        rows = db.execute(f"select ts, kind, source from facts").fetchall()
+        bad = [r for r in rows if not isinstance(r[0], (int, float)) or r[0] < 1.79e9 or r[0] > now + 60]
+        saved = [r for r in rows if isinstance(r[0], (int, float)) and abs(r[0] - os.path.getmtime(p)) < 600]
+        out.append({"item": "시각", "ok": not bad and len(saved) <= len(rows) * 0.2,
+                    "why": f"facts {len(rows)}줄 중 시각이 범위 밖 {len(bad)}줄, 저장 시각과 같은 줄 {len(saved)}줄"})
+        kinds = {str(r[1]) for r in rows}
+        srcs = [str(r[2]) for r in rows]
+        other_buys = sum(1 for r in rows if "seq" in str(r[2]) and "54184" not in str(r[2]))
+        village = sum(1 for r in rows if any(k in f"{r[1]} {r[2]}" for k in VILLAGE_KINDS))
+        people = {r[0] for r in db.execute("select distinct person from facts")}
+        out.append({"item": "근거 폭", "ok": other_buys > 0 and village > 0,
+                    "why": f"사람 {len(people)}명, 종류 {sorted(kinds)[:8]}, 다른 가게 구매 근거 {other_buys}줄, 마을 관측 근거 {village}줄"})
+    else:
+        out += [{"item": "시각", "ok": False, "why": "facts 표가 없다"}, {"item": "근거 폭", "ok": False, "why": "facts 표가 없다"}]
+
+    # 3) penalties for the customers we confused / who could not pay
+    if "affinity_log" in tables:
+        miss = []
+        for person, delta in PENALTY.items():
+            got = db.execute("select count(*) from affinity_log where person=? and delta<0", (person,)).fetchone()[0]
+            if not got:
+                miss.append(f"{person}({delta})")
+        out.append({"item": "감점", "ok": not miss, "why": "빠진 감점: " + (", ".join(miss) if miss else "없음")})
+    else:
+        out.append({"item": "감점", "ok": False, "why": "affinity_log 표가 없다"})
+
+    # 4) portraits written by the mind
+    if "portraits" in tables:
+        have = {r[0] for r in db.execute("select distinct person from portraits")}
+        done = [x for x in TALKED if x in have]
+        out.append({"item": "인물 글", "ok": len(done) >= 14,
+                    "why": f"대화한 14명 중 인물 글 {len(done)}명 (전체 {len(have)}명)"})
+    else:
+        out.append({"item": "인물 글", "ok": False, "why": "portraits 표가 없다"})
+    return out
+
+
+def main():
+    res = check()
+    OPS.mkdir(parents=True, exist_ok=True)
+    (OPS / "people_check.json").write_text(json.dumps({"ts": int(time.time()), "checks": res}, ensure_ascii=False, indent=1),
+                                           encoding="utf-8")
+    lines = [f"# 도감 점검 (운영자, {time.strftime('%m-%d %H:%M')}): 목표 12가 실제로 되었는가"]
+    lines += [f"- {'통과' if r['ok'] else '미흡'} {r['item']}: {r['why']}" for r in res]
+    (OPS / "PEOPLE_CHECK.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("\n".join(lines))
+
+
+if __name__ == "__main__":
+    main()

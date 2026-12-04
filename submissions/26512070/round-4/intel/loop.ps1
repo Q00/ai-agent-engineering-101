@@ -5,6 +5,7 @@ param([int]$Hours = 24, [int]$TickMinutes = 15)
 $py = "$env:LOCALAPPDATA\Programs\Python\Python314\python.exe"
 $n = 0
 while ($true) {
+  & $py -I -X utf8 "$PSScriptRoot\people_check.py" | Out-Null
   & $py -I -X utf8 "$PSScriptRoot\health.py" | Out-Null
   & $py -I -X utf8 "$PSScriptRoot\experiments.py" | Out-Null
   if ($n % 4 -eq 0) {

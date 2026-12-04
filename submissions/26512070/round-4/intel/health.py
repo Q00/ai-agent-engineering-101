@@ -50,6 +50,14 @@ def main():
         if prev and size < prev * 0.5:
             issues.append(("warn", "memory_shrunk", f"memory.md가 {prev}B에서 {size}B로 줄었다: 지워진 내용이 없는지 보고 memory 도구를 고친다"))
         prev_file.write_text(str(size))
+    # goal 12 (people.db inference and affinity): failing items of ops/people_check.json, written by people_check.py
+    try:
+        pc = json.loads((OPS / "people_check.json").read_text(encoding="utf-8"))
+        for r in pc.get("checks", []):
+            if not r.get("ok"):
+                issues.append(("warn", "people_" + r["item"], f"도감 {r['item']} 미흡: {r['why']} (ops/PEOPLE_CHECK.md)"))
+    except (OSError, ValueError):
+        pass
     notes_kb = (AGENT / "notes.md").stat().st_size // 1024 if (AGENT / "notes.md").exists() else 0
     if notes_kb > 150:
         issues.append(("info", "notes_big", f"notes.md가 {notes_kb}KB다: 보관하고 줄인다"))
