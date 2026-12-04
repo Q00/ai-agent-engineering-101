@@ -35,7 +35,8 @@ PID_FILE = APP_DATA / "analyst.pid"
 
 DEFAULT_POLICY = {
     "interval_sec": 600,
-    "max_target_per_sku": 8,
+    "max_total_inventory": 60,
+    "max_target_per_sku": 4,
     "core_keywords": "커피,원두,둥굴레차,허브차,빵,케이크,쌀,계란,우유,두유,생수,세제",
     "c_grade_active_mode": "halve",
 }
@@ -230,12 +231,15 @@ def run_once(cycle: int = 1) -> dict:
 
     # 3. Target-customer demand forecast & refined C-grade restock calculation
     pol = load_policy()
-    max_per_sku = max(1, int(pol.get("max_target_per_sku") or 8))
+    max_total_inv = max(10, int(pol.get("max_total_inventory") or 60))
+    total_inv_now = sum(ab_stock.values()) + sum(c_stock.values())
+    max_per_sku = max(1, int(pol.get("max_target_per_sku") or 4))
     core_kws = tuple(w.strip() for w in str(pol.get("core_keywords") or "").split(",") if w.strip()) or CORE_KEYWORDS
     c_mode = str(pol.get("c_grade_active_mode") or "halve")
 
     target_restock = []
-    for sku, item in cat_map.items():
+    restock_paused = total_inv_now >= max_total_inv
+    for sku, item in ([] if restock_paused else cat_map.items()):
         name = str(item.get("name") or "")
         cat = str(item.get("category") or "")
         text = f"{name} {cat}"
