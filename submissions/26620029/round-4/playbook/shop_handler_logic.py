@@ -384,7 +384,10 @@ def _run(args, kit):
     # 12-02 00:11: "결제서가 가게 지갑 서명과 맞지 않아 … 같은 상품·A등급·19,345원으로 새 결제서" got "we have none" (the first
     # checkout came through the agent, so no last offer was kept for this buyer); he bought the Kleenex at another shop.
     # A reissue ask that names no product takes it from this customer's own messages of the last 30 minutes.
-    if not found and re.search(r"(서명|결제되지|결제가 안|새 결제서|다시 보내|같은 상품)", text):
+    # 12-04 18:22: "실큰두부 … 서명된 결제서를 부탁드립니다" (tofu sold out) reissued the 쌈채소 this buyer had just bought: the
+    # reissue needs a failure word, and no "필요 없/보내지 마"
+    if not found and re.search(r"(서명|결제|결제서).{0,20}(실패|안 맞|맞지 않|오류|거절|안 됐|되지 않|아니라는)|결제되지|결제가 안|새 결제서|다시 보내|같은 상품", text) \
+            and not re.search(r"(보내지|주지|발급하지)\s*(말|마)|원하지 않|필요 없", text):
         rec = " ".join(r.get("said", "") for r in (book.get("recent") or [])[-3:] if now - float(r.get("ts") or 0) < 1800)
         if rec: found = pick(units, words(rec), need, now, others, cheap, text, first=(k == 1))
     # 11-30 17:55: "구워 먹을 ... 노르웨이산 자반고등어" with every 고등어 on another customer's checkout matched '구워' in
