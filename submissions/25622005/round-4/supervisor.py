@@ -25,6 +25,8 @@ import urllib.request
 from datetime import datetime
 from pathlib import Path
 
+from agent_bus import post_bus
+
 HERE = Path(__file__).resolve().parent
 APP_DATA = HERE / "app-data"
 REPORT_FILE = APP_DATA / "supervisor_report.json"
@@ -350,7 +352,53 @@ def diagnose_issues(health: dict, market: dict, ops: dict, pol: dict, tool_audit
     if not tool_audit.get("handler_has_loyalty"):
         issues.append({"level": "info", "code": "handler_no_loyalty", "msg": "customer_handler에 customer_profiles 기반 단골 3% 할인 미구현"})
 
+    cfo = read_json(APP_DATA / "finance_plan.json", {})
+    if isinstance(cfo, dict) and (cfo.get("mode") == "CASH_RECOVERY" or ops["inventory_count"] >= 60 or int(cfo.get("hourly_storage_burn") or 0) >= 3000):
+        burn = int(cfo.get("hourly_storage_burn") or 0)
+        cash = cfo.get("cash_credits")
+        issues.append({
+            "level": "warn", "code": "overstock_cash_drain",
+            "msg": f"과매입·현금유출 경보: 재고 {ops['inventory_count']}개, 보관료 {burn:,}/h, 현금 {f'{cash:,}' if cash is not None else '-'} → 매입 중단 & 현금 회수 필요"
+        })
+        tagged_directives["cash_recovery"] = f"CFO 현금회수 모드: 재고 {ops['inventory_count']}개·보관료 {burn:,}/h. 재고 60개 이하까지 매입 중단하고 price_book→apply_price_plan→update_card→포럼 게시로 전량 판매에 집중하라(수면≤300초)."
+
     return issues, tagged_directives
+
+
+def maybe_wake_shop(health: dict, issues: list[dict], now: float) -> bool:
+    """Actively wake the Shop Agent via local /api/chat on urgent issues (30-min cooldown)."""
+    if not health.get("miniapp_up"):
+        return False
+    codes = {i.get("code") for i in issues}
+    urgent = ("log_stale" in codes) or ("overstock_cash_drain" in codes and "c_price_drift" in codes)
+    if not urgent:
+        return False
+    wake_file = APP_DATA / "supervisor_wake.json"
+    last = read_json(wake_file, {})
+    if now - float(last.get("ts") or 0) < 1800:
+        return False
+    key_p = HERE / ".kit" / "app.key"
+    if not key_p.exists():
+        return False
+    key = key_p.read_text(encoding="utf-8").strip()
+    msg = ("알프레도, [감독관 긴급 개입] "
+           + "; ".join(i["msg"] for i in issues if i.get("code") in ("log_stale", "overstock_cash_drain", "c_price_drift"))[:220]
+           + " — 지금 즉시 확인하고 조치해줘.")
+    try:
+        body = json.dumps({"user": "supervisor", "text": msg}, ensure_ascii=False).encode("utf-8")
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{APP_PORT}/api/chat",
+            data=body,
+            headers={"Cookie": f"miniapp_access={key}", "Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=30) as r:
+            if r.status == 200:
+                wake_file.write_text(json.dumps({"ts": int(now), "msg": msg}, ensure_ascii=False) + "\n", encoding="utf-8")
+                post_bus("supervisor", "shop", "active_wake", f"긴급 기상 개입 전송 완료 ({', '.join(sorted(codes))})")
+                return True
+    except Exception:
+        return False
+    return False
 
 
 def llm_brief(health: dict, market: dict, ops: dict, issues: list, pol: dict) -> str:
@@ -418,9 +466,12 @@ def run_once(use_llm: bool = True, auto_direct: bool = True, cycle: int = 1) -> 
     eff_direct = auto_direct and bool(pol.get("auto_direct", True))
     eff_llm = use_llm and bool(pol.get("use_llm", True))
     added, removed = sync_directives(active_tagged) if eff_direct else (0, 0)
+    woke = maybe_wake_shop(health, issues, now) if eff_direct else False
     summary = llm_brief(health, market, ops, issues, pol) if eff_llm else ""
 
     severity = "critical" if any(i["level"] == "critical" for i in issues) else ("warn" if any(i["level"] == "warn" for i in issues) else "ok")
+    post_bus("supervisor", "all", "audit",
+             f"점검 #{cycle} [{severity.upper()}] 순위 {market.get('rank')}/{market.get('total_shops')} · 재고 {ops['inventory_count']}개 · 이슈 {len(issues)}건" + (" · 샵 긴급 기상 개입" if woke else ""))
     report = {
         "checked_at": int(now),
         "checked_iso": datetime.now().astimezone().isoformat(timespec="seconds"),

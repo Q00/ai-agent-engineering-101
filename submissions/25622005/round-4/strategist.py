@@ -26,6 +26,8 @@ import urllib.request
 from datetime import datetime
 from pathlib import Path
 
+from agent_bus import post_bus
+
 HERE = Path(__file__).resolve().parent
 APP_DATA = HERE / "app-data"
 PRICE_PLAN_FILE = APP_DATA / "price_plan.json"
@@ -106,8 +108,13 @@ def run_once(cycle: int = 1) -> dict:
                 by_sku_g.setdefault((sku, g), []).append(float(amt))
 
     pol = load_policy()
+    cfo_plan = read_json(APP_DATA / "finance_plan.json", {})
     ab_undercut = max(0.0, min(15.0, float(pol.get("ab_undercut_pct") or 3))) / 100.0
     c_ratio = max(0.3, min(0.95, float(pol.get("c_clearance_ratio") or 0.70)))
+    cfo_override = False
+    if isinstance(cfo_plan, dict) and cfo_plan.get("clearance_urgency") == "HIGH" and cfo_plan.get("recommended_c_ratio"):
+        c_ratio = min(c_ratio, float(cfo_plan["recommended_c_ratio"]))
+        cfo_override = True
     c_floor = max(430, int(pol.get("c_floor_credits") or 450))
     c_notice = str(pol.get("c_notice") or DEFAULT_POLICY["c_notice"]).strip()
     loyalty_notice = str(pol.get("loyalty_notice") or DEFAULT_POLICY["loyalty_notice"]).strip()
@@ -250,6 +257,9 @@ def run_once(cycle: int = 1) -> dict:
         "reply_candidates": reply_candidates,
     }
     PROMO_PLAN_FILE.write_text(json.dumps(promo_plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    tag = f"CFO 긴급청산({c_ratio}x) 반영" if cfo_override else f"기본({c_ratio}x)"
+    post_bus("strategist", "cfo", "plan_synced",
+             f"{tag} · 총 {len(planned)}개(A·B {ab_cnt}, C떨이 {c_cnt}) 가격·홍보 갱신, 댓글후보 {len(reply_candidates)}건")
     return {"price_plan": {k: v for k, v in price_plan.items() if k != "prices"}, "promo_plan": promo_plan}
 
 

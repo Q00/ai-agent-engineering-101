@@ -26,6 +26,8 @@ import urllib.request
 from datetime import datetime
 from pathlib import Path
 
+from agent_bus import post_bus
+
 HERE = Path(__file__).resolve().parent
 APP_DATA = HERE / "app-data"
 MEMORY_FILE = APP_DATA / "customer_memory.json"
@@ -231,6 +233,8 @@ def run_once(cycle: int = 1) -> dict:
 
     # 3. Target-customer demand forecast & refined C-grade restock calculation
     pol = load_policy()
+    cfo_plan = read_json(APP_DATA / "finance_plan.json", {})
+    cfo_veto = isinstance(cfo_plan, dict) and cfo_plan.get("buy_allowed") is False
     max_total_inv = max(10, int(pol.get("max_total_inventory") or 60))
     total_inv_now = sum(ab_stock.values()) + sum(c_stock.values())
     max_per_sku = max(1, int(pol.get("max_target_per_sku") or 4))
@@ -238,7 +242,7 @@ def run_once(cycle: int = 1) -> dict:
     c_mode = str(pol.get("c_grade_active_mode") or "halve")
 
     target_restock = []
-    restock_paused = total_inv_now >= max_total_inv
+    restock_paused = (total_inv_now >= max_total_inv) or cfo_veto
     for sku, item in ([] if restock_paused else cat_map.items()):
         name = str(item.get("name") or "")
         cat = str(item.get("category") or "")
@@ -334,6 +338,12 @@ def run_once(cycle: int = 1) -> dict:
         "target_restock": target_restock[:15],
     }
     FORECAST_FILE.write_text(json.dumps(forecast_out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if restock_paused:
+        why = "CFO 매입 중단" if cfo_veto else f"재고 상한({total_inv_now}>={max_total_inv})"
+        post_bus("analyst", "cfo", "restock_paused", f"{why} 반영 → 매입 타겟 0개 유지 (광장 {len(in_town)}명, 프로필 {len(customers)}명)")
+    else:
+        top3 = ", ".join(x["name"][:14] for x in target_restock[:3])
+        post_bus("analyst", "shop", "forecast_ready", f"타겟 수요 {len(target_restock)}종 산출 (상위: {top3})")
     return forecast_out
 
 

@@ -27,6 +27,8 @@ import urllib.request
 from datetime import datetime
 from pathlib import Path
 
+from agent_bus import post_bus
+
 HERE = Path(__file__).resolve().parent
 APP_DATA = HERE / "app-data"
 PLAN_FILE = APP_DATA / "finance_plan.json"
@@ -208,6 +210,14 @@ def run_once(cycle: int = 1) -> dict:
     }
     APP_DATA.mkdir(exist_ok=True)
     PLAN_FILE.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if not buy_allowed:
+        post_bus("cfo", "all", "cash_recovery",
+                 f"현금 회수 모드 발동: 현금 {cash:,} / 재고 {total_units}개 / 보관료 {hourly_burn:,}/h → 매입 중단 & C등급 {c_ratio}x 떨이 요청",
+                 {"mode": mode, "cash": cash, "burn": hourly_burn, "c_ratio": c_ratio})
+    else:
+        post_bus("cfo", "analyst", "budget_open",
+                 f"매입 허용({mode}): 창당 예산 {window_budget:,} credits, 단가 상한 {max_unit:,}원, 기대순이익≥{min_profit}",
+                 {"window_budget": window_budget, "max_unit_cost": max_unit})
     return plan
 
 
