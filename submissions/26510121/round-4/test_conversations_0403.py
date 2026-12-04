@@ -1031,5 +1031,25 @@ class April4ElevenAmTests(unittest.TestCase):
         self.assertNotIn("규격과 똑같은 상품은 없어", out["reply"])
 
 
+class April4NoonTests(unittest.TestCase):
+    """12/4 12:06: "C등급이면 … 빠듯해서 이번엔 보류할게요. 생선 재고가 있으면 …" was answered with the rice's facts and the
+    rice stayed held."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+
+    def setUp(self):
+        replay.ReplayTests.setUp(self)
+
+    def test_this_time_on_hold_is_a_decline(self):                      # 김은결 12:06
+        first, second = self.talk("rice",
+            "집에서 먹을 쌀이 필요해서 왔어요. 독도사랑 새청무 쌀 상품명, 등급과 남은 소비기한, 가격을 알려주시겠어요?",
+            "쌀은 소비기한이 열이틀 남은 C등급이면 집에서 먹기에 좀 빠듯해서 이번엔 보류할게요. 생선 재고가 있으면 상품명, 등급, "
+            "가격, 남은 기한을 알려주세요.")
+        self.assertTrue(self.jwt(first))
+        self.assertIn("구매하지 않으셔도 됩니다", second["reply"])
+        self.assertNotIn("기준으로 답드립니다", second["reply"])
+        self.assertIsNone(self.store.stock_checkout_for_task("4", "rice"))
+
+
 if __name__ == "__main__":
     unittest.main()
