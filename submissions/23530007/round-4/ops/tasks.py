@@ -285,6 +285,16 @@ def _forge_mtime(cfg, tool):
         return 0
 
 
+def _first_change_after(cfg, t0):
+    """12-04 11:40: the first tool forge or state/*.py write after the task (0 if none). replies_rule and price_steady
+    counted answers only after the NEWEST change, and with ~48 forges/patches a day (last one minutes ago) they never
+    reached their minimum: #477 sat 'not judged' 20 h with 0 bad answers in 258 since 07:48. Every answer after the first
+    change after the task is judged now, so a later version that brings the fault back still fails the check."""
+    ms = [p_.stat().st_mtime for p_ in list((cfg["dir"] / "tools").glob("*/forge.json")) + list((cfg["dir"] / "state").glob("*.py"))]
+    after = [m for m in ms if m > t0]
+    return min(after) if after else 0
+
+
 def check(cfg, t, ws, now):
     """True when the task is done, False when not yet, None when it cannot be judged."""
     c, a, t0 = t["check"], t.get("args") or {}, t["created"]
@@ -333,9 +343,8 @@ def check(cfg, t, ws, now):
                      for o in market_db.jsonl(cfg["dir"] / "state" / "offers.jsonl")[-400:])
         return ok
     if c == "replies_rule":                      # 12-02: real customers' answers after a fix that contain args.if: none holds
-        newest = max((p_.stat().st_mtime for p_ in list((cfg["dir"] / "tools").glob("*/forge.json"))   # args.ban, and at
-                      + list((cfg["dir"] / "state").glob("*.py"))), default=0)                        # most args.max of
-        if newest <= t0:                                                                              # them miss args.need
+        newest = _first_change_after(cfg, t0)    # args.ban, and at most args.max of them miss args.need
+        if not newest:
             return None
         rows = [r for r in market_db.jsonl(cfg["dir"] / "state" / "replies.jsonl")[-3000:]
                 if (r.get("t") or 0) > newest and a.get("if", "") in (r.get("a") or "")
@@ -365,21 +374,35 @@ def check(cfg, t, ws, now):
             return None
         return all((o.get("price") or 0) <= float(o["cost"]) * float(rs[o["sku"]]) + 100 for o in rows)
     if c == "price_steady":                      # 12-03 owner: the same customer asking for the same item within 24 h is
-        newest = max((p_.stat().st_mtime for p_ in list((cfg["dir"] / "tools").glob("*/forge.json"))   # never quoted
-                      + list((cfg["dir"] / "state").glob("*.py"))), default=0)                        # higher than before
-        if newest <= t0:                                                                              # (13% of 802 pairs
-            return None                                                                               # rose on 12-03)
-        last, pairs, up = {}, 0, 0
+        newest = _first_change_after(cfg, t0)    # never quoted higher than before (13% of 802 pairs rose on 12-03)
+        if not newest:
+            return None
+        # 12-04 11:45: compared per REPLY (offer lines of one who+sku within 120 s, the cheapest line), with the price the
+        # customer saw ("price", after the returning-customer discount). Per line, the 2nd line of the same reply (another
+        # unit) counted as a "rise". Reply level, 24 h to 11:40: 522 repeat asks, 35% higher than the last reply.
+        burst, last, pairs, up = {}, {}, 0, 0
+
+        def close_(k, b):
+            nonlocal pairs, up
+            if k in last and b[2] > newest and b[2] - last[k][1] < 86400:
+                pairs += 1
+                up += b[0] > last[k][0] * 1.005
+            last[k] = (b[0], b[1])
         for o in market_db.jsonl(cfg["dir"] / "state" / "offers.jsonl")[-20000:]:
             who, sku, ts = o.get("who"), o.get("sku"), o.get("t") or 0
             if not who or not sku or market_db.is_probe(who) or str(who).startswith(("운영점검", "주문시험")):
                 continue
-            p_ = o.get("price0") or o.get("price") or 0
+            p_ = o.get("price") or o.get("price0") or 0
             k = (who, sku)
-            if k in last and ts > newest and ts - last[k][1] < 86400:
-                pairs += 1
-                up += p_ > last[k][0]
-            last[k] = (p_, ts)
+            b = burst.get(k)
+            if b and ts - b[1] <= 120:
+                b[0], b[1] = min(b[0], p_), ts
+                continue
+            if b:
+                close_(k, b)
+            burst[k] = [p_, ts, ts]
+        for k, b in burst.items():
+            close_(k, b)
         if pairs < int(a.get("min", 60)):
             return None
         return up / pairs <= float(a.get("max", 0.03))

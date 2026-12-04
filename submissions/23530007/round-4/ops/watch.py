@@ -817,6 +817,17 @@ class Watch:
                 ver = v
             if m > mt:
                 mt, tool = m, f"{name} v{v}"
+        # 12-04 11:50: the agent now changes the handler through patch_* tools that rewrite state/a2a_*.py (patch_494,
+        # patch_brand, patch_c6h); none of them is in libs, so the order test last ran 07:50 (8/18) and task #469 could
+        # never be judged. Those changes start the test too.
+        for f in list((self.dir / "tools").glob("patch_*/forge.json")) + [x for x in (self.dir / "state").glob("a2a_*.py")
+                                                                          if "_bak" not in x.name]:
+            try:
+                m = f.stat().st_mtime
+            except OSError:
+                continue
+            if m > mt:
+                mt, tool = m, (f.parent.name if f.name == "forge.json" else f.name)
         if not mt or mt <= oc.get("seen", 0) or time.time() - mt < 60:   # give the kit a minute to load the new version
             return
         if time.time() - oc.get("started", 0) < 480:

@@ -145,7 +145,17 @@ def run(cfg, port=None, only=None):
                 row["why"].append(f"'{w}' {n}개 중 A/B {len(ab_lines)}줄 (A/B {need}개 줄 수 있음, C로 채움)")
         elif isinstance(want, str) and want.startswith("clear:"):
             w = want.split(":", 1)[1]
-            if have(w, ("C",)) and not (data or {}).get("checkouts") and not (data or {}).get("checkout_jwt"):
+            # 12-04 owner: C is sold only when it outlasts 12-13 (params clear.c_any_ratio_sku); other C waits for disposal,
+            # so a C offer is expected only for a SKU on that list
+            try:
+                _cl = set(((json.loads((Path(__file__).resolve().parent / "params.json").read_text(encoding="utf-8"))
+                            .get("clear") or {}).get("c_any_ratio_sku") or {}))
+            except Exception:  # noqa: BLE001
+                _cl = set()
+            _skus = {u.get("sku") for u in have(w, ("C",))}
+            if _skus and not (_skus & _cl):
+                pass
+            elif have(w, ("C",)) and not (data or {}).get("checkouts") and not (data or {}).get("checkout_jwt"):
                 row["why"].append(f"'{w}' C 있는데 떨이 주문서 없음")
             elif have(w, ("C",)) and not re.search(r"·\s*C등급", said or ""):
                 row["why"].append(f"'{w}' C 있는데 떨이로 C를 안 냄")
