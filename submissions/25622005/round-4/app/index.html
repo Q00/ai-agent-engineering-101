@@ -259,7 +259,7 @@ textarea#t{flex:1;min-width:0;border:0;outline:0;resize:none;background:transpar
 
   <div class="pane" id="pane-dash" hidden>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-      <div class="sec" style="margin:0">멀티에이전트 상태 (감독관 · 분석가 · 전략가)</div>
+      <div class="sec" style="margin:0">멀티에이전트 상태 (감독관 · 재무관 · 분석가 · 전략가)</div>
       <button class="btn" id="d_refresh" type="button">새로고침</button>
     </div>
     <div id="d_agents" class="list" style="margin-bottom:12px"><div class="item"><small>에이전트 상태를 불러오는 중...</small></div></div>
@@ -524,14 +524,12 @@ async function loadDashboard() {
     const d = await r.json();
     const alive = d.agents_alive || {};
     const fmtAge = ts => ts ? Math.max(0, Math.floor((Date.now() / 1000 - ts) / 60)) + '분 전' : '-';
-    const sup = d.supervisor, an = d.analyst, sp = d.strategist_price, spr = d.strategist_promo, cfo = d.cfo, prm = d.promoter, crm = d.crm;
+    const sup = d.supervisor, an = d.analyst, sp = d.strategist_price, spr = d.strategist_promo, cfo = d.cfo;
     const agentRows = [
       ['감독관 (Supervisor)', `${alive.supervisor?.alive ? '🟢 가동 중' : '🔴 중지'} · PID ${alive.supervisor?.pid ?? '-'} · 최근 ${fmtAge(sup?.checked_at)} · 상태 ${String(sup?.status || '-').toUpperCase()}`],
       ['재무관 (CFO)', `${alive.cfo?.alive ? '🟢 가동 중' : '🔴 중지'} · PID ${alive.cfo?.pid ?? '-'} · 모드 ${cfo?.mode || '-'} · 현금 ${cfo?.cash_credits != null ? Number(cfo.cash_credits).toLocaleString() : '-'} · 보관료 ${Number(cfo?.hourly_storage_burn || 0).toLocaleString()}/h`],
-      ['분석가 (Analyst)', `${alive.analyst?.alive ? '🟢 가동 중' : '🔴 중지'} · PID ${alive.analyst?.pid ?? '-'} · 최근 ${fmtAge(an?.updated_at)} · 프로필 ${an?.total_profiles ?? 0}명 · 타겟 ${(an?.target_restock || []).length}개`],
-      ['전략가 (Strategist)', `${alive.strategist?.alive ? '🟢 가동 중' : '🔴 중지'} · PID ${alive.strategist?.pid ?? '-'} · 최근 ${fmtAge(sp?.updated_at)} · C떨이 ${sp?.c_clearance_count ?? 0}개 · 댓글후보 ${(spr?.reply_candidates || []).length}건`],
-      ['홍보관 (Promoter)', `${alive.promoter?.alive ? '🟢 가동 중' : '🔴 중지'} · PID ${alive.promoter?.pid ?? '-'} · 최근 ${fmtAge(prm?.updated_at)} · 언급 ${prm?.mentions_count ?? 0}건 · 구매매칭 ${prm?.buyer_matches_count ?? 0}건 · 다음 ${prm?.next_task?.action || '-'}`],
-      ['고객관리 (CRM)', `${alive.crm?.alive ? '🟢 가동 중' : '🔴 중지'} · PID ${alive.crm?.pid ?? '-'} · 최근 ${fmtAge(crm?.updated_at)} · VIP ${crm?.vip_count ?? 0}명 · 광장단골 ${crm?.in_town_regulars_count ?? 0}명 · 품절수요 ${(crm?.unmet_hot_keywords || []).slice(0,3).map(x=>x[0]).join(',') || '-'}`]
+      ['분석가·CRM (Analyst)', `${alive.analyst?.alive ? '🟢 가동 중' : '🔴 중지'} · PID ${alive.analyst?.pid ?? '-'} · 최근 ${fmtAge(an?.updated_at)} · VIP ${an?.vip_count ?? 0}명 · 품절수요 ${(an?.unmet_hot_keywords || []).slice(0,3).map(x=>x[0]).join(',') || '-'}`],
+      ['전략·홍보가 (Strategist)', `${alive.strategist?.alive ? '🟢 가동 중' : '🔴 중지'} · PID ${alive.strategist?.pid ?? '-'} · 최근 ${fmtAge(sp?.updated_at)} · C떨이 ${sp?.c_clearance_count ?? 0}개 · 언급 ${(spr?.mentions || []).length}건 · 댓글후보 ${(spr?.reply_candidates || []).length}건`]
     ];
     renderList($('d_agents'), agentRows);
     if (sup) {

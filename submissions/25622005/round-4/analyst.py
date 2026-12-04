@@ -222,22 +222,25 @@ def run_once(cycle: int = 1) -> dict:
                 if sname not in c["purchases"]:
                     c["purchases"].append(sname)
 
-    # Local talk.jsonl recent inquiries
-    for t in tail_jsonl(HERE / "logs" / "talk.jsonl", 100):
+    # Local talk.jsonl recent inquiries + CRM unmet demand capture
+    unmet_kw = {}
+    for t in tail_jsonl(HERE / "logs" / "talk.jsonl", 120):
         cname = str(t.get("from") or "").strip()
         txt = str(t.get("text") or "").strip()
+        rep = str(t.get("reply") or "")
         if cname and txt:
             c = customers.setdefault(cname, {"purchases": [], "visits": 0, "lives_in": "", "recent_thought": "", "in_town": False})
             c["last_inquiry"] = txt[:160]
             c["is_regular"] = int(c.get("visits") or 0) >= 1
+        if any(m in rep for m in ("없습니다", "확인되지 않", "재고에 없", "품절")):
+            for kw in KEYWORDS:
+                if kw in txt:
+                    unmet_kw[kw] = unmet_kw.get(kw, 0) + 1
+                    kw_counts[kw] = kw_counts.get(kw, 0) + 2  # unmet direct inquiry boost
 
     # 3. Target-customer demand forecast & refined C-grade restock calculation
     pol = load_policy()
     cfo_plan = read_json(APP_DATA / "finance_plan.json", {})
-    crm_sig = read_json(APP_DATA / "crm_signals.json", {})
-    crm_unmet = dict(crm_sig.get("unmet_hot_keywords", [])) if isinstance(crm_sig, dict) else {}
-    for kw, cnt in crm_unmet.items():
-        kw_counts[kw] = kw_counts.get(kw, 0) + int(cnt) * 2  # CRM direct unmet inquiry boost
     cfo_veto = isinstance(cfo_plan, dict) and cfo_plan.get("buy_allowed") is False
     max_total_inv = max(10, int(pol.get("max_total_inventory") or 60))
     total_inv_now = sum(ab_stock.values()) + sum(c_stock.values())
@@ -336,6 +339,8 @@ def run_once(cycle: int = 1) -> dict:
             "wanting_to_come": int(village.get("wanting_to_come") or 0),
         },
         "total_profiles": len(customers),
+        "vip_count": sum(1 for c in customers.values() if int(c.get("visits") or 0) >= 2),
+        "unmet_hot_keywords": sorted(unmet_kw.items(), key=lambda x: -x[1])[:10],
         "regulars_in_town": regulars_in_town[:15],
         "in_town_keywords": sorted(kw_counts.items(), key=lambda x: -x[1])[:12],
         "surged_skus": sorted(surged_skus),

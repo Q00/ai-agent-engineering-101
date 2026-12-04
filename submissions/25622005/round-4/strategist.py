@@ -86,7 +86,7 @@ def run_once(cycle: int = 1) -> dict:
 
     ledger_raw = http_json(f"{MARKET}/api/ledger?after=-300")
     cat_raw = http_json(f"{MARKET}/api/catalog")
-    forum_raw = http_json(f"{MARKET}/api/forum?role=buyer&limit=50")
+    forum_raw = http_json(f"{MARKET}/api/forum?limit=60")
 
     ledger = ledger_raw if isinstance(ledger_raw, list) else ledger_raw.get("entries", ledger_raw.get("ledger", ledger_raw.get("rows", [])))
     catalog = cat_raw if isinstance(cat_raw, list) else cat_raw.get("items", cat_raw.get("catalog", []))
@@ -190,17 +190,27 @@ def run_once(cycle: int = 1) -> dict:
     body_parts.append(loyalty_notice)
     price_list_post = "\n".join(body_parts)
 
-    # 3. Match buyer forum posts to our real in-stock items
+    # 3. Scan forum for direct shop mentions (highest priority) & buyer post matches
     stop = set("재고 가격 알려 알려줘 주세요 있나요 있어 있습니까 찾아요 찾습니다 구매 살게요 삽니다 사고 싶어요 오늘 지금".split())
+    mentions = []
     reply_candidates = []
-    stock_pool = sorted(list(best_ab.values()) + list(best_c.values()), key=lambda x: (x["등급"] == "C", x["가격"]))
+    stock_pool = sorted(list(best_ab.values()) + list(best_c.values()), key=lambda x: (0 if (cfo_override and x["등급"] == "C") else 1, x["가격"]))
     for post in posts:
         if not isinstance(post, dict):
             continue
         pid = post.get("id") or post.get("post_id")
         txt = str(post.get("text") or post.get("body") or "").strip()
         author = str(post.get("author") or post.get("from") or post.get("name") or "")
-        if not pid or not txt or len(txt) < 4:
+        role = str(post.get("role") or "").lower()
+        if not pid or not txt or len(txt) < 4 or author == SHOP_NAME:
+            continue
+        if any(a in txt.lower() for a in (SHOP_NAME, "기가커피")):
+            mentions.append({
+                "thread": pid, "author": author, "text": txt[:140],
+                "draft_reply": "안녕하세요, 기가커피 soonyshop입니다. 남겨주신 내용 확인했습니다. 정확한 실재고·등급·가격 확인이나 보증 문의는 A2A로 말씀해 주시면 즉시 정직하게 안내해 드리겠습니다.",
+            })
+            continue
+        if role and role != "buyer":
             continue
         words = [w for w in re.findall(r"[가-힣a-zA-Z0-9]{2,}", txt.lower()) if w not in stop]
         if not words:
@@ -229,7 +239,7 @@ def run_once(cycle: int = 1) -> dict:
                 "score": best_sc,
                 "draft_reply": draft,
             })
-        if len(reply_candidates) >= 6:
+        if len(reply_candidates) >= 8:
             break
 
     APP_DATA.mkdir(exist_ok=True)
@@ -247,19 +257,21 @@ def run_once(cycle: int = 1) -> dict:
     }
     PRICE_PLAN_FILE.write_text(json.dumps(price_plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
+    rec_turn = "reply_mention" if mentions else ("reply_comment" if (cycle % 2 == 0 and reply_candidates) else "forum_post")
     promo_plan = {
         "updated_at": now,
         "updated_iso": iso,
         "pid": os.getpid(),
         "cycle": cycle,
-        "recommended_turn": "reply_comment" if (cycle % 2 == 0 and reply_candidates) else "forum_post",
+        "recommended_turn": rec_turn,
+        "mentions": mentions[:5],
         "price_list_post": price_list_post,
         "reply_candidates": reply_candidates,
     }
     PROMO_PLAN_FILE.write_text(json.dumps(promo_plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     tag = f"CFO 긴급청산({c_ratio}x) 반영" if cfo_override else f"기본({c_ratio}x)"
     post_bus("strategist", "cfo", "plan_synced",
-             f"{tag} · 총 {len(planned)}개(A·B {ab_cnt}, C떨이 {c_cnt}) 가격·홍보 갱신, 댓글후보 {len(reply_candidates)}건")
+             f"{tag} · 총 {len(planned)}개(A·B {ab_cnt}, C떨이 {c_cnt}) · 언급 {len(mentions)}건 · 댓글후보 {len(reply_candidates)}건")
     return {"price_plan": {k: v for k, v in price_plan.items() if k != "prices"}, "promo_plan": promo_plan}
 
 
