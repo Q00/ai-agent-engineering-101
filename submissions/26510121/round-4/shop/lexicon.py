@@ -144,7 +144,7 @@ PROMISABLE = {head for head in GROUPS} | {"취나물", "시금치", "콩나물",
 # checkout. Category words name a kind of goods, not one product; category_listing answers them.
 GENERIC_SKIP = {"차"}            # category words too short to look for in a sentence ("차가 떨어져서")
 NOT_GOODS = {"들어오", "먹고"}    # 12/3: learned from chat ("소포장 들어오면 알려주세요" -> "들어오는 재고가 없습니다")
-GENERIC = {"반찬", "생선", "채소", "야채", "과일", "나물", "과자", "간식", "식품", "고기", "간편식", "양념", "살림", "장류", "육류",
+GENERIC = {"반찬", "생선", "채소", "야채", "과일", "나물", "과자", "간식", "식품", "고기", "간편식", "양념", "살림", "장류", "육류", "재료",
            "청소용품", "음료", "제품", "상품", "식재료"}
 
 

@@ -742,7 +742,12 @@ def _follow_up(request, units, session, history, text, sign):
         asks = followup.classify(about)["asks"] if about else []
         answer = (followup.facts(item, asks, request["now"], _optional(_category_of_sku, None, item.get("sku")))
                   if asks else "")
-        if about and followup.classify(about)["buy"] and not followup.classify(about)["decline"]:
+        if other:
+            # 12/4 20:33: "계란은 … 안 살게요. 크리넥스만 … 결제서" searched the declined egg sentence and said "재고가 없습니다"
+            other = followup.remainder(other, followup.classify(other)["declined"])
+        if (about and followup.classify(about)["buy"] and not followup.classify(about)["decline"]
+                and not re.search(r"(?:판단|확인|결정)(?:한|하고\s*난|해\s*본)\s*(?:뒤|후|다음)", about)):
+            # 12/4 20:33: "계란은 … 판단한 뒤 결제하겠습니다" is not buying it now
             # 12/3 21:33: "고등어 그 조건대로 사겠소. 결제서 보내주이소. 두부는 재고 없으면 괜찮소." answered only the tofu;
             # the held item's checkout comes first, the rest is added as text
             bought = _local_stock_a2a(dict(request, args=dict(request["args"], text=about + " " + name)), sign)

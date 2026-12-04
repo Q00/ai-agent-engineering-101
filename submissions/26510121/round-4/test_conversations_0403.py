@@ -1211,5 +1211,40 @@ class April4SevenPmTests(unittest.TestCase):
         self.assertIsNone(self.jwt(out))
 
 
+def _claims(token):
+    """The test token "h.<claims>.s" as text."""
+    import base64
+    body = token.split(".")[1]
+    return base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)).decode()
+
+
+class April4EightPmTests(unittest.TestCase):
+    """12/4 20:32-20:33: "크리넥스도 살게요 … 계란은 판단한 뒤 결제하겠습니다" got only the egg checkout back (the tissue checkout
+    made inside was dropped); "계란은 … 안 살게요. 크리넥스만 … 결제서" searched the declined egg sentence and said
+    "재고가 없습니다"; "찜 요리 재료" answered "재료는 지금 없습니다"."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+
+    def setUp(self):
+        replay.ReplayTests.setUp(self)
+
+    def test_the_second_item_bought_gets_its_checkout(self):            # 김동균 20:32-20:33
+        first, second, third = self.talk("two",
+            "안녕하세요. 계란이랑 티슈가 필요해서요. 지금 실제 재고 있는 상품명·가격·등급, 계란은 남은 소비기한을 알려주세요. "
+            "조건 맞으면 서명된 결제서 부탁드립니다.",
+            "크리넥스 3겹 데코&소프트 와이드 35m×24롤도 살게요. 두 품목 각각 서명된 결제서를 보내주세요. 우선 계란은 소비기한이 "
+            "혼자 먹기에 충분한지 판단한 뒤 결제하겠습니다.",
+            "계란은 20구를 소비기한 이틀 남짓 안에 혼자 먹기 어려워서 안 살게요. 크리넥스 24롤만 구매할 의향 있습니다. 티슈 단독 "
+            "가격과 서명된 결제서를 보내주세요.")
+        self.assertIn("Gab7c8b3d", first["reply"])
+        self.assertIn("Ge7c7a1f6", second["reply"])
+        self.assertIn('"item": "Ge7c7a1f6"', _claims(second["data"]["checkout_jwt"]))
+        self.assertNotIn("재고가 없습니다", third["reply"])
+        self.assertIn('"item": "Ge7c7a1f6"', _claims(third["data"]["checkout_jwt"]))
+
+    def test_ingredients_is_not_goods(self):                            # 김승욱 19:43
+        self.assertNotIn("재료", lexicon.asked_items("오늘 가족 먹을 찜 요리 재료를 찾고 있습니다."))
+
+
 if __name__ == "__main__":
     unittest.main()
