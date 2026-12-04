@@ -37,7 +37,7 @@ def allowed_source(name):
                           'miniapp.py', 'SOURCE.json', 'LICENSE'}
     if folder == 'strategy':
         return p.suffix == '.py' or p.name in STRATEGY_JSON
-    return ((folder == 'app' and p.suffix in {'.js', '.html', '.css'})
+    return ((folder == 'app' and p.suffix in {'.js', '.html', '.css', '.jpg', '.png', '.svg'})
             or (folder in {'tests', 'deploy'} and p.suffix in {'.py', '.cjs'}))
 
 

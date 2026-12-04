@@ -235,9 +235,9 @@ nav button:hover:not([aria-current]){background:var(--soft);color:var(--ink)}
 .stage-switch[aria-pressed="true"] i{background:var(--accent)}
 .stage-switch[aria-pressed="true"] i::after{transform:translateX(14px)}
 .shelf-panel .section-heading{flex-wrap:wrap}
-.stage-box{border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#dde4b9;aspect-ratio:16/10;margin:4px 0 16px;touch-action:pan-y}
+.stage-box{border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#c8da98;aspect-ratio:16/9;margin:4px 0 16px;touch-action:pan-y}
 .stage-box[hidden]{display:none}
 .stage-box canvas{display:block;width:100%;height:100%;cursor:pointer}
 .stage-box .empty{display:grid;place-items:center;height:100%;margin:0;padding:24px;text-align:center}
-@media(max-width:640px){.stage-box{aspect-ratio:1/1}}
+@media(max-width:640px){.stage-box{aspect-ratio:4/3}}
 @media(prefers-reduced-motion:reduce){.stage-switch i,.stage-switch i::after{transition:none}}

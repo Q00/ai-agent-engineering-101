@@ -1,32 +1,49 @@
-// Shop yard picture for the shelf tab (the '가게 풍경 보기' switch). The stage is one function: it takes a canvas, and
+// Shop picture for the shelf tab (the '가게 풍경 보기' switch). The stage is one function: it takes a canvas, and
 // the page tells it what is on the shelf (setProducts) and what just happened (event). It asks the server for nothing.
-// It is a flat picture on a plain 2D canvas (no 3D library): a small shop yard seen from above at an angle,
-// drawn back to front with one outline color, the way an illustrated town map is.
+// The static shop interior is drawn from /stage-bg.jpg; dynamic stands, products, the shop robot, guests and delivery
+// truck are projected onto the exact isometric floor tiles of that illustration.
 function ShelfStage(canvas, onFail) {
   'use strict';
   const ctx = canvas.getContext ? canvas.getContext('2d') : null;
   if (!ctx) { onFail('이 기기에서는 가게 그림을 그릴 수 없습니다.'); return null; }
-  const C = {grass: '#dde4b9', grass2: '#cfd9a6', road: '#efd9b8', floor: '#f9e3c8', tile: '#f2d5b3', cream: '#fff6e6', wall: '#fdeed8', wallDark: '#f3dcbd',
-    roof: '#d4734a', roofDark: '#b4502b', wood: '#d9ab7b', woodDark: '#c48f60', woodLight: '#edcba0', card: '#e4b686', cardDark: '#d19d6b', cardLight: '#f0cfa4',
-    line: '#5b3f30', ink: '#3a2a21', leaf: '#93b47c', leafLight: '#b0cb97', leafDark: '#789c66', honey: '#efbf5c', mint: '#a9d6c5', mintDark: '#7fbda8',
-    blush: '#f3a58c', screen: '#4b352b', white: '#fffaf2', red: '#dd6a48', sky: '#cfe6df', coffee: '#9a6646', shade: 'rgba(91,63,48,.16)'};
+  const C = {grass: '#c8da98', floor: '#f2bfa0', tile: '#f8d7bf', cream: '#fff7e8', wall: '#fdeed8', wallDark: '#f0d5b4',
+    roof: '#df7d5c', roofDark: '#b4502b', wood: '#dfa970', woodDark: '#c48d57', woodLight: '#f0cb96', card: '#e6b888', cardDark: '#cf9b68', cardLight: '#f3d4aa',
+    line: '#5b3f30', ink: '#3a2a21', leaf: '#8eb36e', leafLight: '#aecb8d', honey: '#f2c15d', mint: '#a8d5c2', mintDark: '#7bb8a2',
+    blush: '#f4a395', screen: '#4b352b', white: '#fffaf2', red: '#e06e50', sky: '#cfe6df', coffee: '#946243', shade: 'rgba(91,63,48,.16)'};
   const FONT = '-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif';
   const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let W = 0, H = 0, U = 20, LW = 1.5, ox = 0, oy = 0, dpr = 1, clock = 0;
+  const IMG_W = 1376, IMG_H = 768, IMG_RATIO = IMG_W / IMG_H;
+  // Exact four inner corners of the tiled floor in normalized image space (u, v):
+  // T=(0,0) back corner, R=(10,0) right corner, L=(0,10) left corner, B=(10,10) bottom corner.
+  const FLOOR = {Tu: .493, Tv: .174, Ru: .916, Rv: .542, Lu: .018, Lv: .600, Bu: .448, Bv: .992, Zv: .076};
+  let W = 0, H = 0, U = 20, LW = 1.5, ix = 0, iy = 0, iw = IMG_W, ih = IMG_H, dpr = 1, clock = 0;
 
-  // ---- drawing helpers: world (x, y on the ground, z up) to screen ----
-  const px = (x, y, z = 0) => [ox + (x - y) * U, oy + (x + y) * U * .5 - z * U];
+  const bg = typeof Image === 'function' ? new Image() : null;
+  let bgReady = false;
+  if (bg) {
+    bg.onload = () => { bgReady = bg.naturalWidth > 0; if (!running && W && H) draw(); };
+    bg.src = '/stage-bg.jpg';
+  }
+
+  // ---- drawing helpers: world (x, y on the shop floor 0..10, z up) to screen ----
+  const uv = (u, v) => [ix + u * iw, iy + v * ih];
+  function px(x, y, z = 0) {
+    const tx = x / 10, ty = y / 10, ax = 1 - tx, ay = 1 - ty;
+    const u = ax * ay * FLOOR.Tu + tx * ay * FLOOR.Ru + ax * ty * FLOOR.Lu + tx * ty * FLOOR.Bu;
+    const v = ax * ay * FLOOR.Tv + tx * ay * FLOOR.Rv + ax * ty * FLOOR.Lv + tx * ty * FLOOR.Bv - z * FLOOR.Zv;
+    return [ix + u * iw, iy + v * ih];
+  }
   function poly(points, fill, stroke) {
     ctx.beginPath(); points.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
     if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke !== false) ctx.stroke();
   }
   const flat = (x, y, w, d, fill, stroke, z = 0) => poly([px(x, y, z), px(x + w, y, z), px(x + w, y + d, z), px(x, y + d, z)], fill, stroke);
-  function box(x, y, z, w, d, h, top, left, right) {     // left = the face toward the lower left, right = toward the lower right
+  function box(x, y, z, w, d, h, top, left, right) {     // left = face toward lower-left (+y), right = face toward lower-right (+x)
     poly([px(x, y + d, z), px(x + w, y + d, z), px(x + w, y + d, z + h), px(x, y + d, z + h)], left);
     poly([px(x + w, y, z), px(x + w, y + d, z), px(x + w, y + d, z + h), px(x + w, y, z + h)], right);
     poly([px(x, y, z + h), px(x + w, y, z + h), px(x + w, y + d, z + h), px(x, y + d, z + h)], top);
   }
-  function sprite(x, y, z, size, draw, alpha, lift) {   // an upright drawing standing at a ground point; 1 unit = one floor tile
+  function sprite(x, y, z, size, draw, alpha, lift) {   // upright drawing standing at a ground point; 1 unit = one floor tile
     const [sx, sy] = px(x, y, z), s = U * size; ctx.save(); ctx.translate(sx, sy - (lift || 0) * U); ctx.scale(s, s); ctx.lineWidth = LW / s;
     if (alpha != null) ctx.globalAlpha = alpha; draw(); ctx.restore();
   }
@@ -37,32 +54,7 @@ function ShelfStage(canvas, onFail) {
   function ell(x, y, rx, ry, fill, stroke) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 7); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke !== false) ctx.stroke(); }
   const circ = (x, y, r, fill, stroke) => ell(x, y, r, r, fill, stroke);
   function seg(...p) { ctx.beginPath(); ctx.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) ctx.lineTo(p[i], p[i + 1]); ctx.stroke(); }
-  function face(x, y, z, side, draw) {       // draw on an upright wall in wall units: x along the wall, y down
-    const [sx, sy] = px(x, y, z); ctx.save(); ctx.translate(sx, sy); ctx.transform(U, (side === 'left' ? .5 : -.5) * U, 0, U, 0, 0); ctx.lineWidth = LW / U; draw(); ctx.restore();
-  }
   const shadow = (rx, ry) => ell(0, 0, rx, ry || rx * .42, C.shade, false);
-
-  // ---- things that stand around ----
-  function tree() {
-    shadow(.42); rr(-.08, -.34, .16, .36, .04, C.woodDark);
-    circ(0, -.86, .52, C.leaf); circ(-.3, -.6, .3, C.leaf); circ(.3, -.6, .3, C.leaf); circ(0, -.72, .44, C.leaf, false);
-    circ(-.14, -1, .2, C.leafLight, false); circ(.2, -.72, .1, C.leafLight, false);
-  }
-  function bush() { shadow(.42, .16); circ(-.22, -.2, .24, C.leaf); circ(.22, -.2, .24, C.leaf); circ(0, -.3, .3, C.leaf); ell(0, -.16, .34, .16, C.leaf, false); circ(-.06, -.38, .1, C.leafLight, false); }
-  function plant() {
-    shadow(.26); ctx.beginPath(); ctx.moveTo(-.2, -.34); ctx.lineTo(.2, -.34); ctx.lineTo(.15, 0); ctx.lineTo(-.15, 0); ctx.closePath(); ctx.fillStyle = C.roof; ctx.fill(); ctx.stroke();
-    ell(-.16, -.54, .12, .24, C.leaf); ell(.16, -.54, .12, .24, C.leaf); ell(0, -.66, .13, .3, C.leafLight);
-  }
-  function sack() { shadow(.4); rr(-.36, -.6, .72, .62, .22, C.cardLight); rr(-.12, -.74, .24, .16, .05, C.cardLight); seg(-.14, -.58, .14, -.58); seg(-.2, -.3, .2, -.3); seg(-.2, -.2, .2, -.2); }
-  function board() {    // a little standing sign by the door
-    shadow(.3, .1); seg(-.22, 0, -.16, -.62); seg(.22, 0, .16, -.62); rr(-.26, -.72, .52, .5, .06, C.screen); circ(0, -.47, .11, C.honey, false);
-    seg(-.12, -.33, .12, -.33);
-  }
-  const TREES = [[-2.6, -1, 1.2], [.8, -1.3, 1], [-1.2, .6, 1.1], [2, -3, 1.1], [3.3, -1.2, 1.15], [-3, 2, 1], [-1.4, 3.2, .95], [5.7, -1.4, .95], [6, -3.2, 1], [-3.2, 5, 1.05],
-    [-1.1, 5.6, 1.15], [8.2, -1.1, 1.1], [9.5, -3, 1.1], [-3, 8, 1.1], [-1.5, 8, 1], [10.6, -1.3, 1], [12.5, -2, 1], [-2.8, 11, 1], [-1.2, 10.4, .9]].sort((a, b) => a[0] + a[1] - b[0] - b[1]);
-  const FRONT = [[13, .5, 1, tree], [11.2, 2.5, .9, bush], [12.2, 4.3, 1, tree], [11.4, 6, .9, bush], [12.6, 8, 1.1, tree], [11, 9.3, .9, bush], [-1, 10.7, .8, bush]];
-  const BELOW = [[-2, 13.6, 1, tree], [2, 13.7, 1.1, tree], [6, 13.9, 1, tree], [9.5, 13.6, 1.1, tree], [13, 13.3, 1, tree], [16, 13.2, 1, tree], [4, 13.4, .9, bush], [11.4, 13.4, .9, bush]];
-  const TUFTS = [[-2, 2.5], [-2.2, 6.6], [4.5, -2.3], [7.6, -2.4], [11.8, 1], [12, 6.9], [-3.6, 9.6], [1, -2.4], [14, 3]];
 
   // ---- products: one small drawing per kind, chosen from the product name exactly as the 2D shelf does ----
   const ART = [[/쌀|현미|잡곡|찹쌀|귀리|보리/, 'rice'], [/과자|스틱|칩|쿠키|초콜|젤리|사탕|스낵|비스킷|크래커/, 'snack'],
@@ -84,8 +76,9 @@ function ShelfStage(canvas, onFail) {
     box() { rr(-.34, -.56, .68, .56, .05, C.card); rr(-.07, -.56, .14, .56, 0, C.cardLight); seg(-.34, -.4, .34, -.4); },
   };
 
-  // ---- the shop robot and a visitor ----
-  const bot = {x: 5.5, y: 2.5, path: [], steps: [], speed: 1.3, phase: 0, moving: false, carry: false, wave: 0, look: 0, pause: 1.5, text: '', until: 0};
+  // ---- the shop robot, a visitor, and the delivery truck on the front-right sidewalk ----
+  const HOME = [4.6, 2.7], DOOR = [9.1, 4.5];
+  const bot = {x: HOME[0], y: HOME[1], path: [], steps: [], speed: 1.3, phase: 0, moving: false, carry: false, wave: 0, look: 0, pause: 1.5, text: '', until: 0};
   function robot() {
     const step = bot.moving ? Math.sin(bot.phase * 11) : 0, bob = bot.moving ? Math.abs(Math.cos(bot.phase * 11)) * .04 : Math.sin(clock * 2.2) * .012;
     const waving = clock < bot.wave, look = bot.look * .045, blink = stalled || (clock % 3.6) > 3.45;
@@ -117,21 +110,28 @@ function ShelfStage(canvas, onFail) {
     circ(-.09, -.74, .03, C.ink, false); circ(.09, -.74, .03, C.ink, false); circ(-.16, -.68, .035, C.blush, false); circ(.16, -.68, .035, C.blush, false);
     rr(.16, -.4, .2, .22, .04, C.honey);
   }
-  const truck = {x: 18, state: 'none', hold: 0};
+  // Truck drives along the front-right sidewalk parallel to the entrance wall (t = 0 offscreen right -> 0.52 outside door -> 1.35 offscreen bottom).
+  const truck = {t: 0, state: 'none'};
   function lorry() {
-    const x = truck.x, y = 11.35;
-    flat(x - .1, y + .1, 2.7, 1, C.shade, false);
-    box(x + .85, y, .26, 1.6, .9, .95, C.cream, C.wall, C.wallDark);
-    face(x + .85, y + .9, .26, 'left', () => { rr(0, -.62, 1.6, .22, 0, C.roof); });
-    box(x, y + .04, .26, .8, .82, .7, C.roof, C.roof, C.roofDark);
-    face(x, y + .86, .26, 'left', () => { rr(.12, -.6, .46, .3, .05, C.sky); });
-    for (const wx of [.38, 1.95]) { const [sx, sy] = px(x + wx, y + .9, .2); ctx.save(); ctx.translate(sx, sy); ell(0, 0, U * .2, U * .23, C.screen); ell(0, 0, U * .08, U * .09, C.cream, false); ctx.restore(); }
+    const u0 = 1.08 - truck.t * .42, v0 = .74 + truck.t * .36;
+    const [sx, sy] = uv(u0, v0), s = U * .95;
+    ctx.save(); ctx.translate(sx, sy); ctx.scale(s, s); ctx.lineWidth = LW / s;
+    ell(0, .1, 1.05, .34, C.shade, false);
+    // Cargo box and cab facing down-left along the sidewalk
+    ctx.beginPath(); ctx.moveTo(-.15, -.78); ctx.lineTo(.92, -1.25); ctx.lineTo(.92, -.38); ctx.lineTo(-.15, .08); ctx.closePath(); ctx.fillStyle = C.cream; ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-.15, -.78); ctx.lineTo(.92, -1.25); ctx.lineTo(.42, -1.48); ctx.lineTo(-.65, -1.01); ctx.closePath(); ctx.fillStyle = C.white; ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-.15, -.38); ctx.lineTo(.92, -.85); ctx.lineTo(.92, -.66); ctx.lineTo(-.15, -.19); ctx.closePath(); ctx.fillStyle = C.roof; ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-.88, -.46); ctx.lineTo(-.15, -.78); ctx.lineTo(-.15, .08); ctx.lineTo(-.88, .4); ctx.closePath(); ctx.fillStyle = C.roof; ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-.88, -.46); ctx.lineTo(-.15, -.78); ctx.lineTo(-.52, -.94); ctx.lineTo(-1.12, -.66); ctx.closePath(); ctx.fillStyle = C.blush; ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-.78, -.36); ctx.lineTo(-.28, -.58); ctx.lineTo(-.28, -.28); ctx.lineTo(-.78, -.06); ctx.closePath(); ctx.fillStyle = C.sky; ctx.fill(); ctx.stroke();
+    for (const [wx, wy] of [[-.58, .32], [.52, -.16]]) { ell(wx, wy, .19, .22, C.screen); ell(wx, wy, .08, .09, C.cream, false); }
+    ctx.restore();
   }
 
-  // ---- the shelf: nine stands in the yard; each product keeps the stand it was first put on ----
-  const SLOTS = []; for (const y of [4, 6, 8]) for (const x of [3.6, 5.8, 8]) SLOTS.push([x, y]);
-  const FILL = [4, 3, 5, 1, 7, 0, 2, 6, 8], AISLES = [2.4, 4.7, 6.9, 9.2], HOME = [5.5, 2.5], DOOR = [4.7, 9.7];
-  const stand = slot => [SLOTS[slot][0], SLOTS[slot][1] + 1];
+  // ---- the shelf: nine wooden stands on the open center floor; each product keeps the stand it was first put on ----
+  const SLOTS = []; for (const y of [4.2, 6.2, 8.2]) for (const x of [2.3, 4.7, 7.1]) SLOTS.push([x, y]);
+  const FILL = [4, 3, 5, 1, 7, 0, 2, 6, 8], AISLES = [1.1, 3.5, 5.9, 8.3];
+  const stand = slot => [SLOTS[slot][0], SLOTS[slot][1] + .95];
   const shown = new Map(); let named = null, stalled = false, running = false, wanted = false, raf = 0, last = 0;
   const won = n => Number(n || 0).toLocaleString('ko-KR');
   const short = name => { const text = String(name || '').trim(); return text.length > 13 ? text.slice(0, 12) + '…' : text; };
@@ -151,8 +151,8 @@ function ShelfStage(canvas, onFail) {
   function say(text, seconds) { bot.text = text || ''; bot.until = seconds ? clock + seconds : Infinity; }
   function route(tx, ty) {       // walk along the aisles between the stands, never across one
     const points = []; let x = bot.x, y = bot.y;
-    if (y > 9.2) { points.push([4.7, 9]); x = 4.7; y = 9; }
-    const door = ty > 9.2, gx = door ? 4.7 : tx, gy = door ? 9 : ty;
+    if (x > 8.6) { points.push([8.3, y]); x = 8.3; }
+    const door = tx > 8.6, gx = door ? 8.3 : tx, gy = door ? DOOR[1] : ty;
     if (Math.abs(y - gy) > .05) { const mid = (x + gx) / 2, aisle = AISLES.reduce((best, a) => Math.abs(a - mid) < Math.abs(best - mid) ? a : best); points.push([aisle, y], [aisle, gy]); }
     points.push([gx, gy]); if (door) points.push([tx, ty]); return points;
   }
@@ -160,25 +160,25 @@ function ShelfStage(canvas, onFail) {
     if (kind === 'stall') { stalled = Boolean(payload); bot.steps = []; say(stalled ? '점검 중이에요' : '다시 영업합니다!', stalled ? 0 : 2.5); if (!stalled) bot.wave = clock + 2.5; return; }
     if (stalled) { if (kind === 'arrive' && payload) payload(); return; }
     if (kind === 'inquiry') {
-      guest = {x: 5.4, y: 11, tx: 5.4, ty: 9, state: 'in', until: 0, moving: true, color: [C.mint, C.honey, C.blush, C.leafLight][Math.floor(Math.random() * 4)]};
-      bot.speed = 2.6; bot.steps = [{go: [4.3, 9], speed: 2.6}, {fn() { say('어서 오세요!', 3); bot.wave = clock + 3; bot.look = 1; }}, {wait: 3}];
+      guest = {x: 9.7, y: 4.5, tx: 8.4, ty: 4.5, state: 'in', until: 0, moving: true, color: [C.mint, C.honey, C.blush, C.leafLight][Math.floor(Math.random() * 4)]};
+      bot.speed = 2.6; bot.steps = [{go: [7.5, 3.3], speed: 2.6}, {fn() { say('어서 오세요!', 3); bot.wave = clock + 3; bot.look = 1; }}, {wait: 3}];
     }
-    if (kind === 'sold') { say('감사합니다!', 2.8); bot.wave = clock + 2.8; if (guest && guest.state !== 'out') { guest.state = 'out'; guest.tx = 5.4; guest.ty = 11.2; } }
+    if (kind === 'sold') { say('감사합니다!', 2.8); bot.wave = clock + 2.8; if (guest && guest.state !== 'out') { guest.state = 'out'; guest.tx = 9.8; guest.ty = 4.5; } }
     if (kind === 'arrive') {
       const slot = freeSlot(); if (slot < 0) { if (payload) payload(); return; }
-      truck.state = 'in'; truck.x = 18; bot.speed = 2.6;
+      truck.state = 'in'; truck.t = -.15; bot.speed = 2.6;
       bot.steps = [{go: DOOR, speed: 2.6}, {until: () => truck.state === 'wait'}, {wait: .4}, {fn() { bot.carry = true; truck.state = 'out'; }}, {go: stand(slot), speed: 2},
         {wait: .25}, {fn() { bot.carry = false; if (payload) payload(); say('새 물건 들어왔어요', 2.6); bot.wave = clock + 1.6; }}, {wait: 1.6}];
     }
   }
   function update(dt) {
-    if (truck.state === 'in') { truck.x = Math.max(3.5, truck.x - dt * Math.max(2.5, (truck.x - 3.5) * 3.2)); if (truck.x <= 3.52) truck.state = 'wait'; }
-    else if (truck.state === 'out') { truck.x -= dt * Math.min(9, 2 + (3.5 - truck.x) * 4); if (truck.x < -12) truck.state = 'none'; }
+    if (truck.state === 'in') { truck.t = Math.min(.52, truck.t + dt * Math.max(.26, (.52 - truck.t) * 2.1)); if (truck.t >= .515) truck.state = 'wait'; }
+    else if (truck.state === 'out') { truck.t += dt * Math.min(1.1, .28 + (truck.t - .52) * 2.2); if (truck.t > 1.35) truck.state = 'none'; }
     if (guest) {
       const dx = guest.tx - guest.x, dy = guest.ty - guest.y, d = Math.hypot(dx, dy), go = dt * 1.9; guest.moving = d > .02;
       if (d <= go) { guest.x = guest.tx; guest.y = guest.ty; if (guest.state === 'in') { guest.state = 'stay'; guest.until = clock + 5; } else if (guest.state === 'out') guest = null; }
       else { guest.x += dx / d * go; guest.y += dy / d * go; }
-      if (guest && guest.state === 'stay' && clock > guest.until) { guest.state = 'out'; guest.ty = 11.2; }
+      if (guest && guest.state === 'stay' && clock > guest.until) { guest.state = 'out'; guest.tx = 9.8; guest.ty = 4.5; }
     }
     for (const [key, s] of shown) if (s.leaving && clock - s.leaving > .8) shown.delete(key);
     if (named && clock > named.until) named = null;
@@ -194,7 +194,7 @@ function ShelfStage(canvas, onFail) {
     if (!step) {
       if (reduced) return;
       bot.pause -= dt; if (bot.pause > 0) return;
-      const live = [...shown.values()].filter(s => !s.leaving), pick = Math.random() < .2 || !live.length ? HOME : stand(live[Math.floor(Math.random() * live.length)].slot);
+      const live = [...shown.values()].filter(s => !s.leaving), pick = Math.random() < .25 || !live.length ? HOME : stand(live[Math.floor(Math.random() * live.length)].slot);
       bot.pause = 1.8 + Math.random() * 3; if (Math.hypot(pick[0] - bot.x, pick[1] - bot.y) > .1) { bot.speed = 1.3; bot.path = route(pick[0], pick[1]); } else bot.look = 0;
     } else if (step.go) { bot.steps.shift(); bot.speed = step.speed || 2.2; bot.path = route(step.go[0], step.go[1]); }
     else if (step.wait != null) { step.wait -= dt; if (step.wait <= 0) bot.steps.shift(); }
@@ -204,7 +204,7 @@ function ShelfStage(canvas, onFail) {
 
   // ---- one frame, back to front ----
   function pill(sx, sy, lines, dark, tail) {
-    const size = Math.max(10, Math.min(15, U * .3)); ctx.save(); ctx.font = '700 ' + size + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const size = Math.max(10, Math.min(15, U * .28)); ctx.save(); ctx.font = '700 ' + size + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const w = Math.max(...lines.map(t => ctx.measureText(t).width)) + size * 1.3, h = lines.length * size * 1.35 + size * .55;
     const x = Math.max(4, Math.min(W - w - 4, sx - w / 2)), y = Math.max(4, sy - h); ctx.lineWidth = LW;
     if (tail) { ctx.beginPath(); ctx.moveTo(sx - size * .4, y + h - 1); ctx.lineTo(sx, y + h + size * .5); ctx.lineTo(sx + size * .4, y + h - 1); ctx.closePath(); ctx.fillStyle = dark ? C.ink : C.white; ctx.fill(); ctx.stroke(); }
@@ -215,77 +215,55 @@ function ShelfStage(canvas, onFail) {
   }
   function draw() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = C.line; ctx.lineWidth = LW; ctx.globalAlpha = 1;
-    ctx.fillStyle = C.grass; ctx.fillRect(0, 0, W, H);
-    for (const [x, y] of TUFTS) { const [sx, sy] = px(x, y); ell(sx, sy, U * .9, U * .34, C.grass2, false); }
-    flat(-12, 11.1, 36, 1.6, C.road); ctx.save(); ctx.setLineDash([U * .5, U * .45]); ctx.strokeStyle = C.white; ctx.lineWidth = LW * 1.4; seg(...px(-12, 11.9), ...px(24, 11.9)); ctx.restore();
-    flat(4.1, 10.25, 1.8, .85, C.tile);
-    for (const [x, y, s] of TREES) sprite(x, y, 0, s, tree);
-    // the yard floor, its tile lines and the dashed places where goods stand
-    flat(0, 0, 10, 10, C.floor); ctx.save(); ctx.strokeStyle = C.tile; ctx.lineWidth = LW * .8;
-    for (let i = 1; i < 10; i++) { seg(...px(i, 0), ...px(i, 10)); seg(...px(0, i), ...px(10, i)); } ctx.restore();
-    ctx.save(); ctx.setLineDash([U * .26, U * .24]); ctx.strokeStyle = C.white; ctx.lineWidth = LW * 1.5;
-    for (const [x, y] of SLOTS) flat(x - .9, y - .9, 1.8, 1.8, null); ctx.restore();
-    flat(4.2, 9.35, 1.6, .6, C.roof); flat(4.4, 9.5, 1.2, .3, C.honey, false);
-    // back walls and the little shop house in the corner
-    box(-.25, -.25, 0, 10.5, .25, .9, C.roof, C.wall, C.wallDark); box(-.25, 0, 0, .25, 10.25, .9, C.roof, C.wall, C.wallDark);
-    box(.3, .3, 0, 3, 2.2, 1.5, C.wall, C.cream, C.wallDark);
-    poly([px(3.3, .3, 1.5), px(3.3, 2.5, 1.5), px(3.3, 1.4, 2.5)], C.wallDark);
-    face(3.3, 2.5, 0, 'right', () => { rr(.75, -1.1, .7, .55, .06, C.sky); seg(1.1, -1.1, 1.1, -.55); });
-    face(.3, 2.5, 0, 'left', () => { rr(1.15, -.95, .7, .95, .08, C.wood); circ(1.7, -.45, .05, C.honey); rr(.25, -.85, .65, .5, .06, C.sky); rr(2.1, -.85, .65, .5, .06, C.sky); seg(.575, -.85, .575, -.35); seg(2.425, -.85, 2.425, -.35); });
-    poly([px(.12, 2.72, 1.38), px(3.48, 2.72, 1.38), px(3.48, 1.4, 2.5), px(.12, 1.4, 2.5)], C.roof);
-    ctx.save(); ctx.strokeStyle = C.roofDark; ctx.lineWidth = LW * .8; for (const t of [.34, .67]) seg(...px(.12, 2.72 - 1.32 * t, 1.38 + 1.12 * t), ...px(3.48, 2.72 - 1.32 * t, 1.38 + 1.12 * t)); ctx.restore();
-    { const [sx, sy] = px(.72, 2.74, 1.5), size = U * .34; ctx.save(); ctx.translate(sx, sy); ctx.transform(1, .5, 0, 1, 0, 0); ctx.lineWidth = LW; rr(0, -U * .3, U * 2.16, U * .56, U * .12, C.white);
-      ctx.font = '800 ' + size + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = C.roofDark; ctx.fillText('살림채움', U * 1.08, -U * .01); ctx.restore(); }
-    // everything standing in the yard, sorted so nearer things cover farther ones
+    if (bgReady) ctx.drawImage(bg, ix, iy, iw, ih);
+    else { ctx.fillStyle = C.grass; ctx.fillRect(0, 0, W, H); flat(0, 0, 10, 10, C.floor); }
+    // soft floor markers under each display stand
+    ctx.save(); ctx.setLineDash([U * .2, U * .2]); ctx.strokeStyle = 'rgba(255,248,236,.75)'; ctx.lineWidth = LW * 1.1;
+    for (const [x, y] of SLOTS) flat(x - .72, y - .72, 1.44, 1.44, null);
+    ctx.restore();
+    // everything standing inside the shop, sorted back-to-front by isometric depth (x + y)
     const things = [
-      [5.5 + 1.5, () => { box(4.4, 1.1, 0, 2.2, .8, .75, C.woodLight, C.wood, C.woodDark); box(4.65, 1.3, .75, .55, .42, .3, C.cream, C.wall, C.wallDark); sprite(6.25, 1.5, .75, .6, plant); }],
-      [8.4 + .75, () => { box(7.5, .5, 0, 1.8, .5, .38, C.woodLight, C.wood, C.woodDark); }], [9.4 + 1.6, () => sprite(9.3, 1.7, 0, .9, plant)],
-      [.85 + 4.05, () => box(.4, 3.6, 0, .9, .9, .7, C.cardLight, C.card, C.cardDark)],
-      [.85 + 5.15, () => { box(.4, 4.7, 0, .9, .9, .7, C.cardLight, C.card, C.cardDark); box(.5, 4.8, .7, .7, .7, .5, C.cream, C.wall, C.wallDark); }],
-      [.9 + 6.3, () => sprite(.9, 6.3, 0, 1.25, sack)], [1.5 + 6.9, () => sprite(1.5, 6.95, 0, 1.05, sack)], [.8 + 8.2, () => sprite(.8, 8.2, 0, 1, plant)],
-      [6.7 + 9.45, () => sprite(6.7, 9.45, 0, .9, board)], [9.3 + 9.3, () => sprite(9.3, 9.3, 0, 1, plant)],
       [bot.x + bot.y, () => sprite(bot.x, bot.y, 0, 1.08, robot)],
     ];
     if (guest) things.push([guest.x + guest.y, () => sprite(guest.x, guest.y, 0, 1, person)]);
     const goods = new Map(); for (const s of shown.values()) goods.set(s.slot, s);
     SLOTS.forEach(([x, y], slot) => things.push([x + y, () => {
-      box(x - .56, y - .56, 0, 1.12, 1.12, .26, C.woodLight, C.wood, C.woodDark);
-      ctx.save(); ctx.lineWidth = LW * .7; seg(...px(x - .19, y - .56, .26), ...px(x - .19, y + .56, .26)); seg(...px(x + .19, y - .56, .26), ...px(x + .19, y + .56, .26)); ctx.restore();
+      flat(x - .62, y - .56, 1.24, 1.2, C.shade, false, 0);
+      box(x - .58, y - .58, 0, 1.16, 1.16, .28, C.woodLight, C.wood, C.woodDark);
+      ctx.save(); ctx.lineWidth = LW * .65; seg(...px(x - .19, y - .58, .28), ...px(x - .19, y + .58, .28)); seg(...px(x + .19, y - .58, .28), ...px(x + .19, y + .58, .28)); ctx.restore();
       const s = goods.get(slot); if (!s) return;
       const age = (clock - s.born) / .45, pop = age >= 1 ? 1 : Math.max(.01, 1 + 2.7 * Math.pow(age - 1, 3) + 1.7 * Math.pow(age - 1, 2)), gone = s.leaving ? Math.min(1, (clock - s.leaving) / .8) : 0;
-      if (!gone) sprite(x, y, .26, 1.5, () => { ctx.translate(0, .12); shadow(.4, .15); });
-      sprite(x, y, .26, 1.5 * pop, () => { ctx.translate(0, .12); DRAW[s.kind](); }, 1 - gone, gone * .9);
+      if (!gone) sprite(x, y, .28, 1.48, () => { ctx.translate(0, .12); shadow(.4, .15); });
+      sprite(x, y, .28, 1.48 * pop, () => { ctx.translate(0, .12); DRAW[s.kind](); }, 1 - gone, gone * .9);
     }]));
     things.sort((a, b) => a[0] - b[0]); for (const [, paint] of things) paint();
-    // the low curb in front, things outside it, the delivery truck
-    box(10, -.25, 0, .25, 10.5, .2, C.roof, C.wall, C.wallDark); box(-.25, 10, 0, 4.35, .25, .2, C.roof, C.wall, C.wallDark); box(5.9, 10, 0, 4.1, .25, .2, C.roof, C.wall, C.wallDark);
-    for (const [x, y, s, paint] of FRONT) sprite(x, y, 0, s, paint);
     if (truck.state !== 'none') lorry();
-    for (const [x, y, s, paint] of BELOW) sprite(x, y, 0, s, paint);
     // price tags, the name of a tapped product, speech
     for (const s of shown.values()) {
-      const [x, y] = SLOTS[s.slot], [sx, sy] = px(x, y, .26);
-      if (s.leaving) { const t = Math.min(1, (clock - s.leaving) / .8); ctx.save(); ctx.globalAlpha = 1 - t; ctx.font = '800 ' + Math.max(12, U * .36) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.fillStyle = C.roofDark; ctx.fillText(s.price ? '+' + s.price : '', sx, sy - U * (1.3 + t * .9)); ctx.restore(); continue; }
+      const [x, y] = SLOTS[s.slot], [sx, sy] = px(x, y, .28);
+      if (s.leaving) { const t = Math.min(1, (clock - s.leaving) / .8); ctx.save(); ctx.globalAlpha = 1 - t; ctx.font = '800 ' + Math.max(12, U * .36) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.fillStyle = C.roofDark; ctx.fillText(s.price ? '+' + s.price : '', sx, sy - U * (1.28 + t * .9)); ctx.restore(); continue; }
       if (clock - s.born < .3) continue;
-      if (named === s) pill(sx, sy - U * 1.3, [s.label, s.price ? s.price + ' 크레딧' : '가격 문의'], true, true); else pill(sx, sy - U * 1.22, [s.price || '문의'], false, false);
+      if (named === s) pill(sx, sy - U * 1.28, [s.label, s.price ? s.price + ' 크레딧' : '가격 문의'], true, true); else pill(sx, sy - U * 1.2, [s.price || '문의'], false, false);
     }
-    if (guest && guest.state !== 'out') { const [sx, sy] = px(guest.x, guest.y); pill(sx, sy - U * 1.25, ['?'], false, true); }
-    if (bot.text) { const [sx, sy] = px(bot.x, bot.y); pill(sx, sy - U * 1.78, [bot.text], false, true); }
-    else if (stalled) { const [sx, sy] = px(bot.x, bot.y); pill(sx, sy - U * 1.78, ['z z z'], false, true); }
+    if (guest && guest.state !== 'out') { const [sx, sy] = px(guest.x, guest.y); pill(sx, sy - U * 1.22, ['?'], false, true); }
+    if (bot.text) { const [sx, sy] = px(bot.x, bot.y); pill(sx, sy - U * 1.75, [bot.text], false, true); }
+    else if (stalled) { const [sx, sy] = px(bot.x, bot.y); pill(sx, sy - U * 1.75, ['z z z'], false, true); }
   }
 
   // ---- size, taps, the loop ----
   function resize() {
     const r = canvas.getBoundingClientRect(); if (!r.width || !r.height) return;
     dpr = Math.min(2, window.devicePixelRatio || 1); W = r.width; H = r.height; canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-    U = Math.min(W / 15.5, H / 12); LW = Math.max(1.3, U * .055); ox = W / 2; oy = H / 2 - 3.7 * U;
+    if (W / H > IMG_RATIO) { iw = W; ih = W / IMG_RATIO; ix = 0; iy = (H - ih) / 2; }
+    else { ih = H; iw = H * IMG_RATIO; ix = (W - iw) * .52; iy = 0; }
+    U = iw * .044; LW = Math.max(1.3, U * .05);
   }
   let down = null;
   canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
   canvas.addEventListener('pointerup', e => {
     if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8) { down = null; return; }
     down = null; const r = canvas.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top; let best = null, near = U * 1.1;
-    for (const s of shown.values()) { if (s.leaving) continue; const [x, y] = SLOTS[s.slot], [sx, sy] = px(x, y, .26), d = Math.hypot(mx - sx, my - (sy - U * .55)); if (d < near) { near = d; best = s; } }
+    for (const s of shown.values()) { if (s.leaving) continue; const [x, y] = SLOTS[s.slot], [sx, sy] = px(x, y, .28), d = Math.hypot(mx - sx, my - (sy - U * .55)); if (d < near) { near = d; best = s; } }
     named = best && named !== best ? best : null; if (named) named.until = clock + 4; if (!running) draw();
   });
   if (window.ResizeObserver) new ResizeObserver(() => { resize(); if (!running) draw(); }).observe(canvas); else window.addEventListener('resize', resize);
@@ -319,7 +297,8 @@ function ShelfStage(canvas, onFail) {
     stage.start();
   }
   function feed(list, info) {
-    latest = list; const count = info.replies, asked = replies !== null && count !== replies && Boolean(count);   // count = time of the newest reply to a customer replies = count;
+    latest = list; const count = info.replies, asked = replies !== null && count !== replies && Boolean(count);   // count = time of the newest reply to a customer
+    replies = count;
     const wasStale = stale; stale = !info.fresh;
     if (!on || !stage) return;
     if (stale !== wasStale) stage.event('stall', stale);
