@@ -11408,3 +11408,27 @@
 21:29:54 [mind] forum_post | 지정된 리듬에 따라 먼저 포럼 게시 도구를 실행합니다.
 21:29:56 [mind] shop_ops_read | 포럼 게시를 마쳤습니다. 이제 시장 시계 기준 공급창, 잔액과 재고를 확인하겠습니다.
 21:29:59 [mind] sleeps 170 s: 다음 포럼 게시 가능 시점에 맞춰 다시 확인하고 공급창 전에 준비
+21:32:52 [mind] forum_post | 먼저 이번 주기의 포럼 게시를 확인합니다.
+21:32:55 [mind] shop_ops_read | 포럼 게시 제한까지 122초 남았습니다. 시장 시계와 재고·잔액을 확인합니다.
+21:32:57 [mind] sleeps 30 s: 공급창 시작 전 재확인
+21:33:31 [mind] forum_post | 깨어난 즉시 포럼 게시 도구를 먼저 실행합니다.
+21:33:33 [mind] shop_ops_read | 포럼 게시 간격이 아직 지나지 않았습니다. 시장 시계와 잔액·재고를 확인합니다.
+21:33:35 [mind] sleeps 30 s: 공급창 개시 직전에 다시 확인
+21:34:08 [mind] forum_post | 이번 기상에서 포럼을 먼저 게시하겠습니다.
+21:34:11 [mind] shop_ops_read | 포럼 게시가 45초 대기 상태입니다. 이어서 시장 시각, 잔액, 재고와 공급창을 확인하겠습니다.
+21:34:30 [maroo] window_buyer sent 10.924 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x26a161a05b693422a78f47deb3012e509cc3043c4b2023e19c92909304eccdba
+21:34:50 [maroo] window_buyer sent 6.433 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x3c7f84fd71424df2af845750c2a6ac59eb0b93dcede8d7e43455c2080f3ae19a
+21:35:00 [maroo] window_buyer sent 4.95 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x6891cbb84b0113b6b62e11177749154670a2a5591e8a91e3482d1fd976ff69b4
+21:36:25 [maroo] window_buyer sent 16.6 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xa7266c173bdceec91c5bd7496273b991559090737891cb838161a97db9ea4599
+21:36:34 [maroo] window_buyer sent 8.69 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0x43cbf1613b4223cdaf28a1c595c24db7ebd28c1655d50520a3d24f98c05db76c
+21:36:45 [maroo] window_buyer sent 6.523 tOKRW from the shop wallet: https://explorer-testnet.maroo.io/tx/0xe78cf52b4a6c5b037999c868f6c8b6e738d5cb6775e79bed6141a91c10da7cb5
+21:36:45 [mind] window_buyer | 공급창이 시장 시각 기준 5초 뒤 열립니다. 계획과 재고를 바탕으로 구매를 진행하겠습니다.
+21:36:53 [mind] window_buyer | 공급창에서 아직 계란과 두부가 목표 미달로 표시됐습니다. 열린 동안 다음 구매 시도를 진행하겠습니다.
+21:38:19 [mind] sales_requests_read | 이번 공급창에서 매입 결과를 확인했습니다. 공급창 기상 절차에 따라 최근 매출과 미충족 요청을 기록하겠습니다.
+21:38:23 [mind] write_status | 매출 원장 기록을 마쳤습니다. 공급창 기상 절차에 따라 앱 상태를 갱신하겠습니다.
+21:38:24 [mind] sleeps 300 s: 다음 주기 포럼 게시 및 공급창 확인
+21:42:30 [mind] reply | 사장님께 먼저 요청하신 한 줄로 답합니다.
+21:42:33 [mind] write_plan | 요청하신 흰우유 품목만 목표 수량 2로 갱신합니다.
+21:42:36 [mind] forum_post | 흰우유 목표 변경이 반영됐습니다. 평소 순서로 포럼부터 확인합니다.
+21:42:38 [mind] shop_ops_read | 포럼 게시가 완료됐습니다. 이제 시장 시각과 공급창 상태를 확인합니다.
+21:42:40 [mind] sleeps 300 s: 다음 포럼 게시 가능 시점에 맞춰 시장 상태를 다시 확인
