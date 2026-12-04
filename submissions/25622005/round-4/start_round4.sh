@@ -105,12 +105,32 @@ ensure_cfo() {
   PYTHONUNBUFFERED=1 "$REPO/.venv/bin/python" "$HERE/cfo.py" &
 }
 
+ensure_promoter() {
+  local pidfile="$HERE/app-data/promoter.pid"
+  if [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile" 2>/dev/null)" 2>/dev/null; then
+    return 0
+  fi
+  say "starting promoter.py (interval 360 s)"
+  PYTHONUNBUFFERED=1 "$REPO/.venv/bin/python" "$HERE/promoter.py" --interval 360 &
+}
+
+ensure_crm() {
+  local pidfile="$HERE/app-data/crm.pid"
+  if [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile" 2>/dev/null)" 2>/dev/null; then
+    return 0
+  fi
+  say "starting crm.py (interval 480 s)"
+  PYTHONUNBUFFERED=1 "$REPO/.venv/bin/python" "$HERE/crm.py" --interval 480 &
+}
+
 for i in $(seq 1 $RETRIES); do
   ensure_proxy
   ensure_supervisor
   ensure_analyst
   ensure_strategist
   ensure_cfo
+  ensure_promoter
+  ensure_crm
   ep="$(endpoint_args)"
   say "run $i: agent_kit run --name $MARKET_NAME $ep --app $APP_PORT --app-tunnel"
   # shellcheck disable=SC2086

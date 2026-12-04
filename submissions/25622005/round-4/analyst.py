@@ -234,6 +234,10 @@ def run_once(cycle: int = 1) -> dict:
     # 3. Target-customer demand forecast & refined C-grade restock calculation
     pol = load_policy()
     cfo_plan = read_json(APP_DATA / "finance_plan.json", {})
+    crm_sig = read_json(APP_DATA / "crm_signals.json", {})
+    crm_unmet = dict(crm_sig.get("unmet_hot_keywords", [])) if isinstance(crm_sig, dict) else {}
+    for kw, cnt in crm_unmet.items():
+        kw_counts[kw] = kw_counts.get(kw, 0) + int(cnt) * 2  # CRM direct unmet inquiry boost
     cfo_veto = isinstance(cfo_plan, dict) and cfo_plan.get("buy_allowed") is False
     max_total_inv = max(10, int(pol.get("max_total_inventory") or 60))
     total_inv_now = sum(ab_stock.values()) + sum(c_stock.values())
