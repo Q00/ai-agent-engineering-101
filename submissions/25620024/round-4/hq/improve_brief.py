@@ -27,7 +27,9 @@ def measure(root, t0, t1):
     sales = [s for s in json.loads((root / "data" / "settle_state.json").read_text(encoding="utf-8")).get("sales", []) if t0 <= float(s.get("ts") or 0) < t1]
     vis = [v for v in jl(root / "data" / "visits.jsonl", 2000) if t0 <= v.get("ts", 0) < t1 and v.get("from") not in ("운영자-점검", "test", "golden", "본사-게시") and not str(v.get("from")).startswith("수업-")]
     sh = [r for r in jl(root / "hq" / "dict_shadow.jsonl", 2000) if t0 <= r.get("ts", 0) < t1]
-    fw = [r for r in jl(root / "hq" / "forum_watch.jsonl", 500) if t0 <= r.get("ts", 0) < t1]
+    fw_all = jl(root / "hq" / "forum_watch.jsonl", 500)
+    recl = {r.get("post") for r in fw_all if r.get("kind") == "reclass"}   # 12-04: a later checked row moves a post out of complaints
+    fw = [r for r in fw_all if t0 <= r.get("ts", 0) < t1 and not (r.get("kind") == "complaint" and r.get("post") in recl)]
     inc = [r for r in jl(root / "hq" / "incidents.jsonl", 300) if t0 <= r.get("ts", 0) < t1 and r.get("kind") not in ("bundle_changed", "lkg_official", "lkg_first")]
     pt = [r for r in jl(root / "hq" / "post_timer.log", 300) if t0 <= r.get("ts", 0) < t1]
     m = {"sales": len(sales), "revenue": sum(int(s.get("amount") or 0) for s in sales), "visits": len(vis),
