@@ -1,0 +1,80 @@
+v20 live 12-03 00:26 -> now 12-04 21:44 = 45.3 h; BEFORE = 12-01 03:08 -> v20
+
+BEFORE: 272 sales, cash left 886,689, market settles 5,236, our share 5.2%, to regulars 72.1%
+AFTER : 374 sales, cash left 1,191,075, market settles 5,329, our share 7.0%, to regulars 84.0%
+
+## 1. checkouts paid within 7 min
+| | BEFORE | AFTER | change |
+|---|---:|---:|---:|
+| regulars (get 3% AFTER) | 215/302 (71.2%) | 331/453 (73.1%) | +1.9 pts |
+| first-time (no discount) | 77/170 (45.3%) | 61/139 (43.9%) | -1.4 pts |
+difference in differences: +3.3 pts -> +7.9 sales a day at 240 regular checkouts a day
+
+by product, regulars only (BEFORE -> AFTER paid share):
+- 새청무 쌀 5kg: 53/68 (77.9%) -> 101/123 (82.1%)
+- 칼국수 3인: 12/16 (75.0%) -> 22/25 (88.0%)
+- 크리넥스 24롤: 20/25 (80.0%) -> 12/20 (60.0%)
+- 삼겹살 500g: 21/23 (91.3%) -> 31/44 (70.5%)
+- 그릭요거트 400g×2: 35/40 (87.5%) -> 35/53 (66.0%)
+- 계란 20구: 20/31 (64.5%) -> 57/66 (86.4%)
+- 흰우유 200mL×24: 34/63 (54.0%) -> 44/82 (53.7%)
+- 소화가잘되는우유 24팩: 10/19 (52.6%) -> 8/8 (100.0%)
+- 총각김치 2kg: 10/11 (90.9%) -> 16/20 (80.0%)
+
+## 2. purchases followed by another purchase from us within 24 h
+- BEFORE cohort (48-24 h before v20): 51/114 (44.7%); after a first purchase 9/40 (22.5%); after a repeat purchase 42/74 (56.8%)
+- AFTER cohort (v20 until 24 h ago): 93/184 (50.5%); after a first purchase 6/29 (20.7%); after a repeat purchase 87/155 (56.1%)
+
+## 3. unpaid checkouts (no payment to us within 30 min) and the same SKU bought elsewhere within 60 min
+- BEFORE regulars: 85 unpaid; bought elsewhere 7 (cheaper by more than 3%: 5, within 3% or dearer: 2); median price there vs ours: 89%
+    within 3%: ours 7,500 there 7,528 at 아마-ZONE
+    within 3%: ours 8,400 there 8,400 at SUNGJINHO
+- BEFORE first-time: 93 unpaid; bought elsewhere 14 (cheaper by more than 3%: 9, within 3% or dearer: 5); median price there vs ours: 81%
+    within 3%: ours 8,900 there 10,187 at 아마-ZONE
+    within 3%: ours 7,500 there 8,900 at lee-sungsoo
+    within 3%: ours 8,400 there 12,100 at lee-sungsoo
+    within 3%: ours 8,400 there 12,100 at lee-sungsoo
+    within 3%: ours 8,400 there 8,400 at SUNGJINHO
+- AFTER regulars: 109 unpaid; bought elsewhere 13 (cheaper by more than 3%: 8, within 3% or dearer: 5); median price there vs ours: 89%
+    within 3%: ours 17,360 there 17,900 at 정직한 Daintlab마트
+    within 3%: ours 17,360 there 17,900 at 정직한 Daintlab마트
+    within 3%: ours 6,010 there 6,014 at SUNGJINHO
+    within 3%: ours 19,300 there 18,765 at ddolcom 만물상
+    within 3%: ours 19,300 there 18,765 at ddolcom 만물상
+- AFTER first-time: 78 unpaid; bought elsewhere 5 (cheaper by more than 3%: 3, within 3% or dearer: 2); median price there vs ours: 86%
+    within 3%: ours 8,400 there 9,119 at seochanit
+    within 3%: ours 8,400 there 9,119 at seochanit
+
+## 4. discount given AFTER (plan price of the grade - price, sales at int(p*.97)//10*10)
+total 116,640 over 45.3 h = 61,799 a day; cash left a sale 3,185 -> the 3% pays only if it brings 17.7 extra sales a day
+- 새청무 쌀 5kg: 52,680 (98 sales, 27,911 a day)
+- 계란 20구: 14,830 (56 sales, 7,857 a day)
+- 흰우유 200mL×24: 12,580 (36 sales, 6,665 a day)
+- 삼겹살 500g: 8,870 (30 sales, 4,700 a day)
+- 그릭요거트 400g×2: 8,490 (33 sales, 4,498 a day)
+- 크리넥스 24롤: 6,000 (10 sales, 3,179 a day)
+- 총각김치 2kg: 4,760 (16 sales, 2,522 a day)
+- 칼국수 3인: 4,280 (22 sales, 2,268 a day)
+- 소화가잘되는우유 24팩: 3,590 (8 sales, 1,902 a day)
+- 실큰두부 300g 1팩: 400 (4 sales, 212 a day)
+- 현미 2kg: 160 (1 sales, 85 a day)
+to 12-15 21:00 (11.0 days) at this rate: 677,879
+
+## Reading (12-04 21:45; nothing changed in the shop by this analysis)
+
+- Paid share: regulars +1.9 pts against first-timers -1.4 pts, a difference of +3.3 pts (standard error 6.6 pts),
+  about +8 sales a day. Paying for the discount needs +7.4 pts (17.7 sales a day). The best estimate covers less
+  than half the cost, and the noise allows anything from a loss of sales to a full payback.
+- Coming back: purchases followed by another within 24 h rose 44.7% -> 50.5%, but only because repeat purchases
+  are a larger part of the cohort (65% -> 84%). After a repeat purchase the rate is flat (56.8% -> 56.1%); after a
+  first purchase it fell (22.5% -> 20.7%) despite the "다음 구매부터 3%" line.
+- Unpaid regulars who bought the same SKU elsewhere: 13 of 109 after v20. Most paid more than 3% less there (median
+  89% of our price), which 3% cannot match. The five "within 3%" cases were not won either: two paid 17,900 at
+  Daintlab against our 17,360, two paid 18,765 against our 19,300.
+- Cost: 61,799 a day (116,640 in 45.3 h), 45% of it on rice, the premium product regulars already bought at 17,900;
+  about 678K to 12-15 21:00 at this rate.
+- Not measurable: the board formula is hidden (we went 5 -> 3 -> 2 before v20 and 1 during it).
+- Recommendation: turn it off (shop_handler back to v19 contents) and compare 24 h against the v20 days with this
+  script (paid share of regulars, return after a repeat purchase, sales against the market). Expected net if the
+  +8 a day estimate is right: +62K saved - ~28K of lost cash left = about +34K a day; if the effect is zero, +62K.
+  Undo if sales against the market fall by more than about 18 a day.
