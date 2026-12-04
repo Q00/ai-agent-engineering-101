@@ -1,0 +1,11 @@
+name: shop_checkout
+description: Create a shop-signed single-unit checkout only after explicit operator authorization; args: unit, sku, price, authorization='approved'. Rechecks authenticated stock; does not pay or settle.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_checkout@1

@@ -1,0 +1,8 @@
+name: exec_permission_inspect
+description: Read-only locate and inspect accessible installed agent_kit and forge_runner files for execution permission support.
+permission:
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: exec_permission_inspect@1

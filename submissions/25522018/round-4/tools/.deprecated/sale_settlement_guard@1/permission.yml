@@ -1,0 +1,10 @@
+name: sale_settlement_guard
+description: Operator-only guarded settlement for a checkout issued by sale_checkout_guard. Args operator_approval='approved', body={order,checkout_jwt,checkout_mandate,payment_mandate}. No transfers. All nonconfirmed outcomes stay locked; no automatic retry or reconciliation. Do not expose operator approval to customers.
+permission:
+  network: [market.ourolabs.ai]
+  write: [sale_reservations.sqlite, sale_reservations.sqlite-journal]
+  identity: [shop]
+  timeout: 35
+logic: logic.py
+test: test.py
+version: 1

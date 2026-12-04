@@ -1,0 +1,9 @@
+name: inventory_candidates
+description: Summarize recent public ledger orders and settlements, catalog matches and buyer forum posts without transactions; no purchases.
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: inventory_candidates@1

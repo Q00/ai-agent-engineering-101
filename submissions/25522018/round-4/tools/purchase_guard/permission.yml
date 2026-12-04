@@ -1,0 +1,9 @@
+name: purchase_guard
+description: Fail-closed durable SQLite purchase reservation and payment-attempt state development; status, reserve, mark_paying and mark_unknown. No initialization, payments, reconciliation or purchase authorization; uninitialized state blocks all reservations.
+permission:
+  write: [purchase_guard.db, purchase_guard.db-journal]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: purchase_guard@2

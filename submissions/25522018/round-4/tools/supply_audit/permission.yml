@@ -1,0 +1,9 @@
+name: supply_audit
+description: Read-only cursor audit of official ledger continuity and round 4 shop supply entries; does not exclude uncertain payments.
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 4
+replaces: supply_audit@3

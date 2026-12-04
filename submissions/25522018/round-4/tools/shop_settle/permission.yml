@@ -1,0 +1,9 @@
+name: shop_settle
+description: Submit buyer-provided settlement body to official clearing only after explicit operator approval; args: authorization='approved', body={order,checkout_jwt,checkout_mandate,payment_mandate}. No transfers. On 503 retry the identical body.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

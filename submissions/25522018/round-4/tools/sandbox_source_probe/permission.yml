@@ -1,0 +1,8 @@
+name: sandbox_source_probe
+description: Inspect tool source directory names and sandbox availability without network or writes.
+permission:
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: sandbox_source_probe@1

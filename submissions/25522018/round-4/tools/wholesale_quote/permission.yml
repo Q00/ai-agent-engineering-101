@@ -1,0 +1,9 @@
+name: wholesale_quote
+description: Check live wholesale window and request a non-purchasing quote for one SKU and 1–20 units; args sku, qty. Never transfers or submits a purchase.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

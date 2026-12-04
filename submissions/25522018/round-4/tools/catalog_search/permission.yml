@@ -1,0 +1,9 @@
+name: catalog_search
+description: Search official catalog names for terms; args terms list of substrings, limit optional. Read only.
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: catalog_search@1

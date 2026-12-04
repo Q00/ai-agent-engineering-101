@@ -1,0 +1,10 @@
+name: shop_inventory
+description: Read the shop's inventory and balance from wholesale.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_inventory@1

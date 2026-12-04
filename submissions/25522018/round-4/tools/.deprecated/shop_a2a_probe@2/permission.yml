@@ -1,0 +1,9 @@
+name: shop_a2a_probe
+description: Test the shop's public A2A 1.0 endpoint with a stock enquiry; no payments or writes. Args: none.
+permission:
+  network: [something-lloyd-covers-write.trycloudflare.com]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_a2a_probe@1

@@ -1,0 +1,12 @@
+name: shop_front
+description: Publish shop card and answer A2A stock enquiries using authenticated owned inventory, exact catalog matching, verified expiry, and no invented prices.
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 14
+replaces: shop_front@13

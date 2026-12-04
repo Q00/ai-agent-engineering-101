@@ -1,0 +1,8 @@
+name: exec_permission_inspect
+description: Read-only locate accessible agent_kit.py and forge_runner.py and inspect execution-permission code.
+permission:
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 3
+replaces: exec_permission_inspect@2

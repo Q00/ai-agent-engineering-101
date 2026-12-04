@@ -1,0 +1,9 @@
+name: wallet_chain_check
+description: Read-only official chain facts and shop wallet confirmed/pending transaction counts and balance; does not enumerate transaction history or authorize purchases.
+permission:
+  network: [market.ourolabs.ai, rpc-testnet.maroo.io]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

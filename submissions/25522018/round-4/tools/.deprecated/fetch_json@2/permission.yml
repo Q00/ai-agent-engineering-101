@@ -1,0 +1,10 @@
+name: fetch_json
+description: Fetch a JSON URL and return its contents as an ASCII-escaped JSON string; args: url.
+permission:
+  network: [market.ourolabs.ai, data-range-exact-eva.trycloudflare.com]
+  pay_limit: 0
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 2
+replaces: fetch_json@1

@@ -1,0 +1,7 @@
+name: autonomous_purchase
+description: Fail-closed development scaffold for autonomous purchasing. action=status or check_constraints; checks numerical operator limits using untrusted candidate data but never initializes state, requests quotes, pays, or authorizes purchases. Windows verification and official reconciliation remain mandatory.
+permission:
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

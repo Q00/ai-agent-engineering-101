@@ -1,0 +1,9 @@
+name: market_read
+description: Read public market documentation or JSON endpoints with ASCII-safe output; args: path.
+permission:
+  network: [market.ourolabs.ai]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 2
+replaces: market_read@1

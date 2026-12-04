@@ -1,0 +1,9 @@
+name: forum_post
+description: Post a Korean shop announcement to the market forum; args: text.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1

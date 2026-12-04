@@ -1,0 +1,7 @@
+name: sale_preflight
+description: Read-only preflight of a proposed settlement against a shop-issued checkout JWT and the official mandate bindings. Args: body, expected_checkout_jwt, shop_url. Does not verify cryptographic signatures or transactions, authorize a sale, submit settlement, or spend.
+permission:
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 1
