@@ -1151,6 +1151,14 @@ def _stock_a2a(request, sign):
                 "state": "input_required"}
     # "C등급은 말고" is a grade condition, not "a different product": take it out before product matching.
     match_text = with_synonyms(NO_C.sub(" ", text)) if isinstance(text, str) else text
+    if isinstance(match_text, str):
+        # a special-use product we already offered in this conversation was asked for by its use (kind_ok)
+        said = " ".join(t["you"] for t in (history if isinstance(history, list) else ())
+                        if isinstance(t, dict) and isinstance(t.get("you"), str))
+        held = _optional(lambda: prepare_store().stock_checkout_for_task("4", session), None) if session else None
+        if held and held[1] == "pending" and isinstance(units, list):     # follow-up routes pass no history
+            said += " " + next((r.get("name") or "" for r in units if isinstance(r, dict) and r.get("unit") == held[2]), "")
+        match_text += "".join(" " + w for w in dict.fromkeys(SPECIAL_USE.findall(said)) if w not in match_text)
     sku = requested_stock_sku(match_text, data, units) if isinstance(units, list) else None
     if sku and isinstance(units, list) and isinstance(match_text, str):
         # 12/3 09:20: "총각김치는 필요 없소" got a 총각김치 checkout from the name match that ignores refusals
@@ -1374,6 +1382,13 @@ def _stock_a2a(request, sign):
         detail = _optional(_offer_details, "", text, offer, request["now"])
         result = dict(proposal, reply=offer_facts(offer) + (" " + detail if detail else "")
                       + " 말씀하신 대로 결제서는 아직 드리지 않았습니다. 사시겠다고 하시면 이 대화에서 바로 드립니다.")
+        if not note and isinstance(units, list) and isinstance(match_text, str):
+            # 12/4 13:06: "시금치 … 주방세제와 수세미, 팩과 티슈도 … 확인 전에는 결제서 보내지 마세요" heard only about the
+            # tissues; the other things asked are answered as on the checkout path
+            extra = _optional(companion_note, "", packet, match_text, units, sku, request["now"], customer,
+                              said=result["reply"], needs=())
+            if extra:
+                result = dict(result, reply=result["reply"] + " " + extra)
         return dict(result, reply=note + result["reply"]) if note else result
     one_shot = _quote_with_checkout(packet, request, offer, sign)
     result = one_shot or proposal
@@ -1859,8 +1874,11 @@ def kind_ok(row, text):
     치약" vs an orthodontic cleaner)."""
     name = (row or {}).get("name") or ""
     special = SPECIAL_USE.search(name)
-    if (re.search(r"일반|가족용|성인용", text or "") and special
-            and special.group(0) not in (text or "")):   # 18:48 "일반 성인용"; 22:03 "교정장치용 버블치약 … 일반 양치용으로"
+    sizes = re.findall(r"\d+(?:\.\d+)?(?:ml|l|kg|g)", lexicon.flat(name).casefold())
+    if (special and special.group(0) not in (text or "")
+            and not any(size in lexicon.flat(text).casefold() for size in sizes)):   # "게시글의 치약 100ml" is this one
+        # 18:48 "일반 성인용"; 22:03 "교정장치용 버블치약 … 일반 양치용으로"; 12/4 13:16 a plain "치약이나 칫솔도" got the
+        # orthodontic cleaner as the main checkout: a special-use product only for a customer who names that use
         return False
     for term in lexicon.terms_in(text or ""):
         kinds = kinds_for(text, term)

@@ -1051,5 +1051,33 @@ class April4NoonTests(unittest.TestCase):
         self.assertIsNone(self.store.stock_checkout_for_task("4", "rice"))
 
 
+class April4OnePmTests(unittest.TestCase):
+    """12/4 13:06-13:16: a plain "치약이나 칫솔도" got the orthodontic cleaner as the main checkout; "시금치 … 주방세제와
+    수세미, 팩과 티슈도 … 확인 전에는 결제서 보내지 마세요" heard only about the tissues."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+    EXTRA = [("G9cb0dff4", "티드클린 얼라인 교정장치 세척전용 버블치약 100ml", "A", 15500, 6000)]
+
+    def setUp(self):
+        shelf = [r for r in replay.SHELF if r[0] != "G35745411"] + self.EXTRA        # no spinach, as live
+        with patch.object(replay, "SHELF", shelf):
+            replay.ReplayTests.setUp(self)
+
+    def test_a_plain_toothpaste_ask_gets_no_special_use_product(self):  # 송석재 13:16
+        out, = self.talk("fruit", "안녕하세요. 혼자 먹을 과일 1~2kg 정도 찾는데 지금 실제 재고가 있나요? 상품명, 용량, 등급, 남은 "
+                                  "소비기한, 가격 알려주시고 결제서에도 확인되게 부탁합니다. 치약이나 칫솔도 있으면 같이 알려주세요.")
+        self.assertNotIn("G9cb0dff4", out["reply"])
+        named, = self.talk("paste", "교정장치 세척용 버블치약 있나요? 가격 알려주세요.")
+        self.assertIn("G9cb0dff4", named["reply"])
+
+    def test_a_held_answer_still_covers_the_other_asks(self):         # 최경선 13:06
+        out, = self.talk("greens", "안녕하세요. 저녁 반찬으로 시금치 찾고 있어요. 지금 실제 재고가 있는 시금치의 정확한 상품명, 가격, "
+                                   "등급과 남은 유통기한을 알려주세요. 주방세제와 수세미, 티슈도 실제 재고가 있으면 상품명과 가격 "
+                                   "알려주시고, 확인 전에는 결제서 보내지 마세요.")
+        self.assertIsNone(self.jwt(out))
+        self.assertIn("시금치", out["reply"])
+        self.assertIn("수세미", out["reply"])
+
+
 if __name__ == "__main__":
     unittest.main()
