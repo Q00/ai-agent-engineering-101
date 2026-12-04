@@ -106,6 +106,34 @@ def test(run,kit):
    res.append('checkout_jwt' not in json.dumps(x,ensure_ascii=False) and '앱에서는 결제서를' in x['reply'] and 'UCC 하와이 코나' in x['reply'] and 'reserved.json' not in W and 'app:guest-1' in W.get('customers.json',{}))
   finally:
    G['_j'],G['_w']=oj,ow
+  # v64: a unit another customer is paying for is not offered; a changed quote is explained at checkout
+  oj2,ow2=G['_j'],G['_w'];F2={};W2={}
+  G['_j']=lambda p,d:F2[p] if p in F2 else oj2(p,d);G['_w']=lambda p,o:W2.__setitem__(p,json.loads(json.dumps(o)))
+  try:
+   cheap=U('Grice','독도사랑 새청무 쌀 5kg',cost=9000,h=500,unit='u-r1');dear=U('Grice','독도사랑 새청무 쌀 5kg',cost=14300,h=380,unit='u-r2')
+   G['httpx']=_H([cheap,dear]);fc,pc=G['fp'](cheap);fd,pd=G['fp'](dear)
+   F2[G['RES']]={'u-r1':[T-10,'오영훈-a1e1']};F2[G['CM']]={}
+   G['ask']=A({'sku':'Grice','buy':False,'offer':None,'say':'쌀 있습니다.','note':None})
+   run({'text':'쌀 있나요','claimed_from':'김연희-8d17','context_id':'k1'},kit)
+   res.append(pd!=pc and format(pd,',')+'크레딧' in seen[-1] and format(pc,',')+'크레딧' not in seen[-1] and '| 1개' in seen[-1])
+   qq=W2['customers.json']['김연희-8d17']['quote'];res.append(qq[0]=='Grice' and qq[1]=='u-r2' and qq[2]==pd)
+   G['ask']=A({'sku':'Grice','buy':True,'offer':None,'say':'','note':None})
+   x=run({'text':'그 쌀 살게요','claimed_from':'김연희-8d17','context_id':'k1'},kit)
+   res.append(x['data']['about']['unit']=='u-r2' and x['data']['about']['price']==pd and '먼저 안내드린' not in x['reply'])
+   F2[G['RES']]={};F2[G['CM']]={'김연희-8d17':{'quote':['Grice','u-r1',pc,cheap['expires_at'],int(T)]}}
+   F2[G['RES']]={'u-r1':[T-5,'오영훈-a1e1']}
+   x=run({'text':'그 쌀 살게요','claimed_from':'김연희-8d17','context_id':'k1'},kit)
+   res.append(x['data']['about']['unit']=='u-r2' and '먼저 안내드린 '+format(pc,',')+'크레딧' in x['reply'] and '다른 손님이' in x['reply'] and x['reply'].index('먼저 안내드린')<x['reply'].index('결제서를 함께'))
+   F2[G['RES']]={'u-r1':[T-5,'오영훈-a1e1'],'u-r2':[T-5,'서선아-f392']}
+   G['ask']=A({'sku':None,'buy':False,'offer':None,'say':'지금은 다른 손님이 결제 중입니다.','note':None})
+   run({'text':'쌀 있나요','claimed_from':'박-1'},kit)
+   res.append('Grice | 독도사랑 새청무 쌀 5kg | 다른 손님이 결제 중' in seen[-1] and '| 0개' in seen[-1])
+   F2[G['RES']]={'u-r1':[T-5,'김연희-8d17']};F2[G['CM']]={}
+   G['ask']=A({'sku':'Grice','buy':True,'offer':None,'say':'','note':None})
+   x=run({'text':'그 쌀 살게요','claimed_from':'김연희-8d17'},kit)
+   res.append(x['data']['about']['unit']=='u-r1')
+  finally:
+   G['_j'],G['_w']=oj2,ow2;G['httpx']=_H(inv)
  finally:
   G.update(keep)
  M={'sku':'G0667d440','name':'지누스 그린티 에어 하이브리드 스프링 매트리스 20cm','grade':'B','cost':210000,'kind':'goods','unit':'u-mat','list_price':347850}

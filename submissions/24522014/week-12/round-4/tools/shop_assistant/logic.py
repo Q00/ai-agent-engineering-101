@@ -130,7 +130,7 @@ def memo(who):
  if c.get('notes'):p.append('메모: '+'; '.join(c['notes'][-5:]))
  if c.get('asks'):p.append('최근 문의: '+' / '.join(str(x[1])[:40]+('(없었음)' if x[2]=='none' else '') for x in c['asks'][-3:]))
  return ' | '.join(p)[:700]
-def remember(who,ctx,t,sku,note,sold=None):
+def remember(who,ctx,t,sku,note,sold=None,quote=None):
  if not who:return
  try:
   d=_j(CM,{});n=int(time.time());c=d.setdefault(who,{'first':n,'visits':0,'msgs':0,'asks':[],'notes':[],'checkouts':[]})
@@ -138,6 +138,7 @@ def remember(who,ctx,t,sku,note,sold=None):
   c['msgs']=c.get('msgs',0)+1;c['last']=n;c['asks']=(c.get('asks') or [])[-4:]+[[n,t[:80],sku or 'none']]
   if isinstance(note,str) and note.strip() and note.strip()[:60] not in (c.get('notes') or []):c['notes']=(c.get('notes') or [])[-4:]+[note.strip()[:60]]
   if sold:c['checkouts']=(c.get('checkouts') or [])[-4:]+[sold]
+  if quote:c['quote']=quote   # v64: what this customer was last told for one item
   _w(CM,d)
  except Exception:pass
 def run(a,k):
@@ -155,6 +156,11 @@ def run(a,k):
  def lp(u):
   f_,p_=fp(u);return max(f_,math.ceil(p_*LD)) if LD<1 else p_
  us=[u for u in us if isinstance(u,dict) and str(u.get('grade','')).lower()!='expired' and (u.get('expires_at') is None or float(u['expires_at'])>now)]
+ rs={x:v for x,v in _j(RES,{}).items() if now-float(v[0])<150}
+ uid=lambda u:str(u.get('unit') or u.get('id'))
+ mine_=lambda u:who!='anon' and (rs.get(uid(u)) or [0,''])[1]==who
+ held={str(u.get('sku')):str(u.get('name'))[:40] for u in us if uid(u) in rs and not mine_(u)}
+ us=[u for u in us if uid(u) not in rs or mine_(u)]   # v64: a unit another customer is paying for is not offered, priced or counted
  by={}
  for u in sorted(us,key=lambda u:fp(u)[1]):by.setdefault(str(u.get('sku')),[]).append(u)
  lines=[]
@@ -163,6 +169,8 @@ def run(a,k):
  for s,v in sorted(by.items(),key=lambda kv:(rk.get(kv[0],999),fp(kv[1][0])[1])):
   u=v[0];e=u.get('expires_at')
   lines.append(s+' | '+str(u.get('name'))[:40]+' | 등급 '+str(u.get('grade','?'))+' | '+format(lp(u),',')+'크레딧 | '+('기한 없음' if e is None else '남은 기한 약 '+str(int((float(e)-now)//3600))+'시간('+kst(e)+'까지)')+' | '+str(len(v))+'개')
+ for s,n in held.items():
+  if s not in by:lines.append(s+' | '+n+' | 다른 손님이 결제 중(약 2분 뒤 다시 확인) | 0개')
  conv='\n'.join(('손님: '+str(h.get('them'))) if 'them' in h else ('가게: '+str(h.get('you'))) for h in (a.get('history') or [])[-6:] if isinstance(h,dict))[-2500:]
  user='재고 목록(SKU | 이름 | 등급 | 값 | 기한 | 수량):\n'+('\n'.join(lines) or '(재고 없음)')+'\n\n지난 대화:\n'+(conv or '(없음)')+'\n\n손님 기억:\n'+(memo(cust) or '(처음 온 손님이거나 이름을 밝히지 않음)')+('\n\n단골: 이 손님은 우리 가게에서 '+str(nb)+'번 산 단골이다. 목록의 값은 단골 할인 3%가 이미 들어간 값이다. 값을 말할 때 "단골 할인 3% 적용"이라고 한 번 말한다.' if nb>=1 else '')+'\n\n지금 손님 말: '+t
  nollm=False
@@ -175,8 +183,8 @@ def run(a,k):
  off=ans.get('offer');off=float(off) if isinstance(off,(int,float)) and not isinstance(off,bool) else None
  if sku not in by:sku=None
  _log(t,sku or ('defer' if nollm else 'none'));note=ans.get('note')
- done=lambda res,sold=None:(remember(cust,ctx,t,sku,note,sold),res)[1]
- if not sku or not buy:return done({'reply':say or '찾으시는 물건 이름을 한 번 더 말씀해 주세요.','state':'input_required'})
+ done=lambda res,sold=None,q=None:(remember(cust,ctx,t,sku,note,sold,q),res)[1]
+ if not sku or not buy:return done({'reply':say or '찾으시는 물건 이름을 한 번 더 말씀해 주세요.','state':'input_required'},None,([sku,uid(by[sku][0]),int(lp(by[sku][0])),by[sku][0].get('expires_at'),int(now)] if sku else None))
  rs={x:v for x,v in _j(RES,{}).items() if now-float(v[0])<150}
  uid=lambda u:str(u.get('unit') or u.get('id'))
  mine=[u for u in by[sku] if who!='anon' and (rs.get(uid(u)) or [0,''])[1]==who];free=[u for u in by[sku] if uid(u) not in rs]
@@ -187,6 +195,10 @@ def run(a,k):
  if off is not None and off<p:
   if off<f:return done({'reply':'말씀하신 '+format(int(off),',')+'크레딧은 어렵습니다. '+str(u.get('name'))+'은(는) '+format(max(f,math.ceil(p*0.97)),',')+'크레딧까지 가능합니다. 그 값이면 살게요라고 보내 주세요.','state':'input_required'})
   p=math.ceil(off)
+ q=(_j(CM,{}).get(cust) or {}).get('quote') if cust else None;chg=''
+ if off is None and isinstance(q,list) and len(q)>=5 and q[0]==sku and now-float(q[4])<900 and (int(q[2])!=int(p) or q[3]!=u.get('expires_at')):
+  why='그사이 다른 손님이 그 물건의 결제를 시작해서' if q[1]!=uid(u) else '그사이 값이 바뀌어서'
+  chg='먼저 안내드린 '+format(int(q[2]),',')+'크레딧'+(' ('+kst(q[3])+'까지)' if q[3] else '')+'과 다릅니다. '+why+' 지금 드릴 수 있는 조건은 아래와 같습니다. 이 조건이 마음에 안 드시면 결제하지 않으셔도 됩니다. '
  if a.get('channel')=='app':
   e=u.get('expires_at')
   return done({'reply':(say+' ' if say else '')+str(u.get('name'))+' '+format(int(p),',')+'크레딧'+LT+', 등급 '+str(u.get('grade'))+(', 유통기한 '+kst(e) if e else '')+'.'+terms(u)+' 앱에서는 결제서를 드리지 않습니다. 사시려면 시장의 손님 에이전트로 kcwarni-mart에 이 물건 이름을 보내 주세요.','state':'input_required'})
@@ -195,4 +207,4 @@ def run(a,k):
  if sku in WTY:pl['warranty_hours']=WTY[sku]
  tech=any(x in t for x in TECH)
  fact=str(u.get('name'))+' '+format(int(p),',')+'크레딧'+LT+', '+str(u.get('grade'))+'등급'+(', 유통기한 '+kst(e) if e else '')+'. 결제서를 함께 드립니다. 확인하시고 결제하시면 됩니다.'+(' (SKU '+sku+', 재고 번호 '+str(unit)+', 가게 kcwarni-mart. 결제서(checkout_jwt)에 이 물건, 값, 등급, 재고 번호가 가게 지갑으로 서명되어 있습니다.)' if tech else '')+terms(u)
- return done({'reply':(say+' ' if say else '')+fact,'state':'completed','data':{'checkout_jwt':k.sign_jwt(pl,'shop'),'about':{'shop':k.name,'sku':sku,'name':u.get('name'),'grade':u.get('grade'),'price':int(p),'unit':unit,'expires':kst(e) or None}}},[int(now),sku,int(p)])
+ return done({'reply':(say+' ' if say else '')+chg+fact,'state':'completed','data':{'checkout_jwt':k.sign_jwt(pl,'shop'),'about':{'shop':k.name,'sku':sku,'name':u.get('name'),'grade':u.get('grade'),'price':int(p),'unit':unit,'expires':kst(e) or None}}},[int(now),sku,int(p)])
