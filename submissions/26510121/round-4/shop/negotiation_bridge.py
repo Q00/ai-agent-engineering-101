@@ -1311,6 +1311,9 @@ def _stock_a2a(request, sign):
     quoted += [int(p.replace(",", "")) for turn in (history if isinstance(history, list) else ())
                if isinstance(turn, dict) and isinstance(turn.get("you"), str)
                for p in re.findall(r"\(" + re.escape(sku) + r"\) [ABC]등급 ([\d,]+) credits", turn["you"])]
+    # 12/4 19:05: the same reply listed 쌀 at 9,547 and attached a 12,948 checkout
+    quoted += [int(p.replace(",", "")) for p in
+               re.findall(r"\(" + re.escape(sku) + r"\) [ABC]등급 ([\d,]+) credits", note or "")]
     if cap is not None and quoted and min(quoted) < cap:
         # 12/4 02:45: "취나물 C등급 1,757원만 살게요" (our own listed price) got a 2,604 checkout from the household's
         # usual-shop price; a price we quoted and they accepted is not raised afterwards
@@ -1930,6 +1933,10 @@ def offerable(row, text):
         return False                                  # 12/3 06:48: "상온 두부 … 사지 않을게요" got 상온보관 두부
     if "냉장" in (text or "") and "상온" in name and "상온" not in (text or ""):
         return False                                  # "찌개용 일반 냉장 두부" is not a shelf-stable one
+    for count, unit in FEWER_THAN.findall(text or ""):
+        # 12/4 19:21: "20구보다 적은 소량 포장" got a 40구 checkout
+        if any(int(n) >= int(count) for n in re.findall(r"(\d+)" + unit, name)):
+            return False
     if SMALLER.search(text or "") and any(lexicon.flat(size) in name for size in SIZE_NOT.findall(text or "")):
         return False                                  # 12/4 04:53: "총각김치 2kg 말고 소량" got a 2kg 배추김치
     return not any(lexicon.flat(word) in name or lexicon.VARIANT.get(word) == "쌀" and "백미" in name
@@ -1938,6 +1945,7 @@ def offerable(row, text):
 
 
 SIZE_NOT = re.compile(r"(\d+(?:\.\d+)?\s*(?:kg|g|ml|l|구|롤|개입))\s*(?:은|는)?\s*(?:말고|빼고|제외|많아|너무)", re.I)
+FEWER_THAN = re.compile(r"(\d+)\s*(구|개|롤|팩|입|kg|g|ml|l)\s*(?:보다|미만)\s*(?:적|작|소량)?")
 SMALLER = re.compile(r"소량|소포장|작은|적은|더\s*작|낱개|한두\s*(?:끼|개|번)")
 WITH_FOOD = re.compile(r"([가-힣A-Za-z]{1,10}?)(?:이랑|랑|하고|와|과)\s+(?:같이\s+|함께\s+)?(?:먹을|마실|곁들일|먹는|마시는)"
                        r"|([가-힣A-Za-z]{2,10}?)에\s+(?:넣을|넣어|쓸|곁들일)")

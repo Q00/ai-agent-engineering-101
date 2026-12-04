@@ -1183,5 +1183,33 @@ class April4SixPmTests(unittest.TestCase):
         self.assertNotIn("신선육류", lexicon.asked_items("집에서 먹을 신선육류 찾습니다."))
 
 
+class April4SevenPmTests(unittest.TestCase):
+    """12/4 19:05-19:21: one reply listed 쌀 at 9,547 and attached a 12,948 checkout (usual-shop price); "20구보다 적은
+    소량 포장" got a 40구 checkout."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+    EXTRA = [("G02595b69", "Fresh 한끼해줘 1+등급란 40구 특란", "B", 20900, 8000)]
+
+    def setUp(self):
+        with patch.object(replay, "SHELF", replay.SHELF + self.EXTRA):
+            replay.ReplayTests.setUp(self)
+
+    def test_the_listed_price_is_the_checkout_price(self):              # 정대준 19:05
+        with patch.object(nb, "personal_cap", return_value=(19_000, 19_500)):
+            out, = self.talk("rice", "사장님, 쌀 5kg하고 계란 20구 실제 재고 있습니까? 등급이랑 가격 알려주시고, 있으면 결제서도 "
+                                     "부탁드립니다.")
+        listed = re.search(r"\(G08f8a849\) [ABC]등급 ([\d,]+) credits[;( ]", out["reply"])
+        offered = re.search(r"\(G08f8a849\) [ABC]등급 ([\d,]+) credits입니다", out["reply"])
+        self.assertTrue(listed and offered)
+        self.assertEqual(listed.group(1), offered.group(1))
+
+    def test_fewer_than_twenty_eggs(self):                              # 윤왕 19:21
+        self.assertFalse(nb.offerable({"sku": "Gx", "name": "특란 40구"}, "계란 20구보다 적은 소량 포장 있나요?"))
+        self.assertTrue(nb.offerable({"sku": "Gx", "name": "특란 10구"}, "계란 20구보다 적은 소량 포장 있나요?"))
+        out, = self.talk("eggs", "계란 사러 왔는데요. 20구보다 적은 소량 포장 재고가 있나요? 있으면 포장 수량, 가격, 등급, 소비기한 "
+                                 "남은 시간을 알려주세요.")
+        self.assertIsNone(self.jwt(out))
+
+
 if __name__ == "__main__":
     unittest.main()
