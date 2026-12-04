@@ -1,12 +1,9 @@
 name: write_card
-description: 시장 시각과 실제 재고에서 등급·가격별 수량과 구매 방법을 card.json에 기록한다.
+description: plan.json에서 목표 재고가 있는 품목 이름과 구매 방법·보증을 card.json에 쓴다(재고 수량·가격은 쓰지 않는다).
 permission:
-  network: [market.ourolabs.ai]
   write: [card.json]
-  identity: [shop]
-  pay_limit: 0
-  timeout: 30
+  timeout: 10
 logic: logic.py
 test: test.py
-version: 2
-replaces: write_card@1
+version: 3
+replaces: write_card@2
