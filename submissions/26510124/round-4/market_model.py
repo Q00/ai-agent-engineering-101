@@ -140,7 +140,11 @@ class MarketModel:
             cooldown = count >= 3 or reason in ('model_refusal', 'http_401', 'http_403', 'http_429', 'http_503', 'timeout')
             # A bounded customer deadline is not a desk refusal/rate limit. Do
             # not retry this request; allow the NEXT customer after a short pause.
-            delay = (30 * count if customer_turn and reason == 'timeout' and count < 3 else 300)
+            # 2026-12-04: one desk hiccup used to close the whole 3-minute supply window (five windows lost in
+            # 2.7 hours to a single 503 or timeout each, followed by a 300 s pause). The first two failures of
+            # that kind now pause 60 s and 120 s; a rate limit, a refusal or a third failure still pauses 300 s.
+            delay = (30 * count if customer_turn and reason == 'timeout' and count < 3 else
+                     60 * count if reason in ('timeout', 'http_503') and count < 3 else 300)
             self.health = {'state': 'backoff' if cooldown else 'error', 'failures': count,
                            'reason': reason, 'retry_after': time.time() + delay if cooldown else 0}
             self.feedback = ('Previous response was refused; do not bypass it. Explain the limitation with write_note or sleep.'

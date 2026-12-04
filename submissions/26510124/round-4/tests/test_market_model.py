@@ -124,11 +124,11 @@ class MarketModelTests(unittest.TestCase):
             with patch('market_model.time.time',return_value=1000), \
                     patch.object(model,'request',side_effect=DeskError(reason)) as request:
                 model.complete_customer(self.messages)
-                self.assertEqual(model.health['retry_after'],1300)
+                self.assertEqual(model.health['retry_after'],1060 if reason=='http_503' else 1300)   # 2026-12-04: a first 503 pauses 60 s
                 model.complete_customer(self.messages)
                 self.assertEqual(request.call_count,1)
 
-    def test_socket_timeout_is_classified_and_ordinary_agent_keeps_old_backoff(self):
+    def test_socket_timeout_is_classified_and_agent_failures_pause_60_120_then_300(self):
         with patch('market_model.time.time',return_value=1000), \
                 patch('market_model.urllib.request.urlopen',side_effect=TimeoutError):
             self.model.complete_customer(self.messages)
@@ -136,7 +136,10 @@ class MarketModelTests(unittest.TestCase):
             self.assertEqual(self.model.health['retry_after'],1030)
             self.model.health['retry_after']=0
             self.model.complete(self.messages)
-            self.assertEqual(self.model.health['retry_after'],1300)
+            self.assertEqual(self.model.health['retry_after'],1120,'second failure in a row: 120 s, the supply window is 180 s')
+            self.model.health['retry_after']=0
+            self.model.complete(self.messages)
+            self.assertEqual(self.model.health['retry_after'],1300,'third failure: the old five minutes')
 
     def test_hybrid_factory_preserves_market_context_and_isolates_cli(self):
         from claude_model import ClaudeModel

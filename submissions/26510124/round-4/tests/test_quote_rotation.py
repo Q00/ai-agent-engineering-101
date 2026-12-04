@@ -113,6 +113,18 @@ class RotationTests(unittest.TestCase):
                 self.assertEqual(json.loads((self.root/'state/shop/supply_quote.json').read_text()),q)
                 self.assertFalse((self.root/'.local/rejected-quotes').exists())
 
+    def test_a_paid_and_confirmed_quote_does_not_stand_in_the_way_of_the_next_lot(self):
+        # 2026-12-04 14:18: eggs paid at 14:17, the second quote of the window was refused as "preserve it".
+        original=self.write('state/shop/supply_quote.json',self.q).read_bytes()
+        self.write('state/shop/purchases.json',{'flow-q1':{'status':'confirmed','sku':'eggs','qty':1,'quote':'q1'}})
+        self.assertIsNone(prepare_replacement(self.root,self.c,'eggs',2000),'the same product again')
+        self.assertIsNone(prepare_replacement(self.root,self.c,'rice',2000))
+        self.assertEqual((self.root/'state/shop/supply_quote.json').read_bytes(),original,'the paid quote is not archived as rejected')
+        self.assertFalse((self.root/'.local/rejected-quotes').exists())
+        for row in ({'status':'paying','sku':'eggs','quote':'q1'},{'status':'confirmed','sku':'eggs','quote':'other'},{'status':'confirmed','sku':'rice','quote':'q1'}):
+            self.write('state/shop/purchases.json',{'r':row})
+            self.assertIsNotNone(prepare_replacement(self.root,self.c,'eggs',2000),row)
+
     def test_closed_window_same_sku_and_three_quote_limit_remain(self):
         self.assertIsNotNone(prepare_replacement(self.root,self.c,'eggs',2000))
         c=deepcopy(self.c);c['supply_timing']['open']=False

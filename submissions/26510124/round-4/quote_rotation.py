@@ -77,6 +77,15 @@ def prepare_replacement(root,context,next_sku,now):
     """Recheck immediately before executing the generated no-wallet quote tool."""
     root=Path(root);current=context.get('purchase_handoff',{}).get('quote')
     if not current:return None
+    # 2026-12-04 14:18: a second lot in the same window was refused here because the saved quote, already paid
+    # and confirmed, was "not a rejected unpaid quote". A confirmed purchase ends its quote (the market drops a
+    # paid quote), so there is nothing left to preserve.
+    try:
+        qid=current['response']['quote']
+        if any(isinstance(row,dict) and row.get('status')=='confirmed' and row.get('sku')==current['sku']
+               and (row.get('quote')==qid or (row.get('quote_response') or {}).get('quote')==qid)
+               for row in read(root/'state/shop/purchases.json').values()):return None
+    except (OSError,KeyError,TypeError,ValueError,AttributeError):pass
     record=replaceable(root,context,now)
     if not record or not isinstance(next_sku,str) or not next_sku or next_sku==current['sku']:
         return 'Existing quote is not a verified rejected unpaid quote; preserve it'
