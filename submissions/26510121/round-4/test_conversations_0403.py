@@ -1295,5 +1295,26 @@ class April4TenPmTests(unittest.TestCase):
         self.assertNotIn("G00c60e91", out["reply"].split("비슷한 상품")[0])
 
 
+class April4ElevenPmTests(unittest.TestCase):
+    """12/4 23:13: "쌀은 … 추가 구매하지 않겠습니다. 취나물도 기한이 짧아 이번엔 괜찮습니다. 다른 신선야채 …" got a 취나물
+    checkout."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+
+    def setUp(self):
+        replay.ReplayTests.setUp(self)
+
+    def test_this_time_fine_is_no_thanks(self):                         # 이동수 23:13
+        self.assertIn("취나물", nb.excluded_terms("취나물도 기한이 짧아 이번엔 괜찮습니다. 다른 신선야채가 있는지 알려주세요."))
+        first, second = self.talk("veg",
+            "집에서 먹을 쌀 5kg이 필요합니다. 독도사랑 새청무 등급, 남은 기한과 가격 알려주시고 결제서도 부탁합니다. 나물용 신선야채도 "
+            "있으면 상품명과 가격 알려주세요.",
+            "쌀은 최근에 사서 오늘은 추가 구매하지 않겠습니다. 취나물도 기한이 짧아 이번엔 괜찮습니다. 나물용으로 오늘 사기 괜찮은 "
+            "다른 신선야채가 실제 재고에 있는지, 등급·기한·가격 알려주세요. 없으면 없다고 해주세요.")
+        self.assertIn("구매하지 않으셔도 됩니다", second["reply"])
+        self.assertNotIn("(G159be1f8) C등급 2,528 credits입니다", second["reply"])
+        self.assertNotIn('"item": "G159be1f8"', _claims(self.jwt(second)) if self.jwt(second) else "")
+
+
 if __name__ == "__main__":
     unittest.main()
