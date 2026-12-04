@@ -1,0 +1,52 @@
+﻿python.exe : .......................................................................................E..E...............
+..........
+위치 줄:2 문자:132
++ ... mmss).log"; & "$d/.runtime/python312/python.exe" -m unittest discover ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (.................................:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+======================================================================
+ERROR: test_scripted_customer_flow_uses_real_tools_and_exact_signed_checkout (test_sourcing.SourcingTests.test_scripted
+_customer_flow_uses_real_tools_and_exact_signed_checkout)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\user\AgenticAI\ai-agent-engineering-101\submissions\26512073\round-4\test_sourcing.py", line 434, in t
+est_scripted_customer_flow_uses_real_tools_and_exact_signed_checkout
+    cycle([action('market_snapshot',kind='catalog',match='G12345678',source_request_id=source_id),
+  File "C:\Users\user\AgenticAI\ai-agent-engineering-101\submissions\26512073\round-4\test_sourcing.py", line 416, in c
+ycle
+    mind.run_once(events)
+  File "C:\Users\user\AgenticAI\ai-agent-engineering-101\submissions\26512073\round-4\course_support\agent_kit.py", lin
+e 772, in run_once
+    raw = self.model.complete(call_messages)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AgenticAI\ai-agent-engineering-101\submissions\26512073\round-4\test_sourcing.py", line 412, in c
+omplete
+    move=next(scripted)
+         ^^^^^^^^^^^^^^
+StopIteration
+
+======================================================================
+ERROR: test_sleep_gets_one_catalog_reminder_and_inventory_hides_held_stock (test_sourcing.SourcingTests.test_sleep_gets
+_one_catalog_reminder_and_inventory_hides_held_stock)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\user\AgenticAI\ai-agent-engineering-101\submissions\26512073\round-4\test_sourcing.py", line 186, in t
+est_sleep_gets_one_catalog_reminder_and_inventory_hides_held_stock
+    with patch.object(kit,'log'):mind.run_once([event])
+                                 ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AgenticAI\ai-agent-engineering-101\submissions\26512073\round-4\course_support\agent_kit.py", lin
+e 772, in run_once
+    raw = self.model.complete(call_messages)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AgenticAI\ai-agent-engineering-101\submissions\26512073\round-4\test_sourcing.py", line 184, in c
+omplete
+    return json.dumps(next(moves))
+                      ^^^^^^^^^^^
+StopIteration
+
+----------------------------------------------------------------------
+Ran 116 tests in 10.890s
+
+FAILED (errors=2)

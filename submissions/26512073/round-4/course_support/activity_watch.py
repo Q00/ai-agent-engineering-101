@@ -29,6 +29,8 @@ def candidates(posts, units, own_name, now, max_age, own_owner=''):
         if post['id'] in replied or not isinstance(post.get('ts'), (int, float)) or not 0 <= now-post['ts'] <= max_age:
             continue
         text = str(post.get('text') or '')
+        if post.get('role') == 'shop' and re.search(r'세일|떨이|판매|팝니다|못\s*삽니다|for sale', text, re.I):
+            continue
         if not BUY.search(text):
             continue
         if AD.search(text) and not STRONG_BUY.search(text):
