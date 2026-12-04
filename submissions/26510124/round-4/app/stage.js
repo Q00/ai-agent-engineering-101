@@ -24,6 +24,12 @@ function ShelfStage(canvas, onFail) {
     bg.onload = () => { bgReady = bg.naturalWidth > 0; if (!running && W && H) draw(); };
     bg.src = '/stage-bg.jpg';
   }
+  const chars = typeof Image === 'function' ? new Image() : null;
+  let charsReady = false;
+  if (chars) {
+    chars.onload = () => { charsReady = chars.naturalWidth > 0; if (!running && W && H) draw(); };
+    chars.src = '/stage-chars.png?v=3';
+  }
 
   // ---- drawing helpers: world (x, y on the shop floor 0..10, z up) to screen ----
   const uv = (u, v) => [ix + u * iw, iy + v * ih];
@@ -76,39 +82,51 @@ function ShelfStage(canvas, onFail) {
     box() { rr(-.34, -.56, .68, .56, .05, C.card); rr(-.07, -.56, .14, .56, 0, C.cardLight); seg(-.34, -.4, .34, -.4); },
   };
 
-  // ---- the shop robot, a visitor, and the delivery truck on the front-right sidewalk ----
+  // ---- the shop mouse keeper, a mouse visitor, and the delivery truck on the front-right sidewalk ----
   const HOME = [4.6, 2.7], DOOR = [9.1, 4.5];
   const bot = {x: HOME[0], y: HOME[1], path: [], steps: [], speed: 1.3, phase: 0, moving: false, carry: false, wave: 0, look: 0, pause: 1.5, text: '', until: 0};
+  function drawMouse(frame, flip, hop, tilt, sx, sy) {
+    ctx.save();
+    ctx.translate(0, -hop);
+    ctx.rotate(tilt);
+    ctx.scale((flip < 0 ? -1 : 1) * sx, sy);
+    ctx.drawImage(chars, frame * 256, 0, 256, 256, -.82, -1.56, 1.64, 1.64);
+    ctx.restore();
+  }
   function robot() {
+    const waving = clock < bot.wave;
+    if (charsReady) {
+      const frame = bot.carry ? 2 : waving ? 1 : 0;
+      const w = bot.moving ? bot.phase * 10 : 0;
+      const hop = bot.moving ? Math.abs(Math.sin(w)) * .09 : waving ? Math.abs(Math.sin(clock * 8)) * .07 : 0;
+      const tilt = bot.moving ? Math.sin(w) * .08 : waving ? Math.sin(clock * 8) * .05 : 0;
+      const breath = stalled ? Math.sin(clock * 1.6) * .02 : Math.sin(clock * 2.8) * .018;
+      const sx = bot.moving ? 1 - Math.abs(Math.sin(w)) * .04 : 1 + breath;
+      const sy = bot.moving ? 1 + Math.abs(Math.sin(w)) * .04 : 1 - breath;
+      shadow(.44 - hop * .45, .18);
+      drawMouse(frame, bot.look < 0 ? -1 : 1, hop, tilt, sx, sy);
+      return;
+    }
     const step = bot.moving ? Math.sin(bot.phase * 11) : 0, bob = bot.moving ? Math.abs(Math.cos(bot.phase * 11)) * .04 : Math.sin(clock * 2.2) * .012;
-    const waving = clock < bot.wave, look = bot.look * .045, blink = stalled || (clock % 3.6) > 3.45;
     shadow(.36);
-    rr(-.25, -.12 - Math.max(0, step) * .07, .2, .13, .06, C.mintDark); rr(.05, -.12 - Math.max(0, -step) * .07, .2, .13, .06, C.mintDark);
     ctx.translate(0, -bob);
-    rr(-.4, -.56, .13, .32, .065, C.cream);                                                       // left arm
-    if (!waving) rr(.27, -.56, .13, .32, .065, C.cream);
-    rr(-.28, -.62, .56, .52, .17, C.cream);                                                       // body
-    rr(-.2, -.5, .4, .38, .09, C.roof); seg(-.09, -.3, .09, -.3);                                 // apron and its pocket
-    if (bot.carry) { rr(-.27, -.6, .54, .36, .05, C.card); rr(-.05, -.6, .1, .36, 0, C.cardLight); rr(-.38, -.5, .16, .13, .06, C.cream); rr(.22, -.5, .16, .13, .06, C.cream); }
-    if (waving) { ctx.save(); ctx.translate(.31, -.52); ctx.rotate(-2.3 + Math.sin(clock * 12) * .35); rr(-.065, 0, .13, .34, .065, C.cream); ctx.restore(); }
-    circ(-.41, -.94, .1, C.mint); circ(.41, -.94, .1, C.mint);                                    // ears
-    seg(0, -1.24, 0, -1.4); circ(0, -1.44, .075, C.honey);                                        // antenna
-    rr(-.39, -1.26, .78, .64, .22, C.cream);                                                      // head
-    rr(-.29 + look, -1.15, .58, .42, .13, C.screen);
-    ctx.save(); ctx.strokeStyle = C.cream; ctx.lineWidth *= 1.25;
-    if (blink) { seg(-.19 + look, -.97, -.09 + look, -.97); seg(.09 + look, -.97, .19 + look, -.97); }
-    else { circ(-.14 + look, -.98, .055, C.cream, false); circ(.14 + look, -.98, .055, C.cream, false); }
-    ctx.beginPath(); ctx.arc(look, -.9, .07, .35, Math.PI - .35); ctx.stroke(); ctx.restore();
-    circ(-.23 + look, -.87, .04, C.blush, false); circ(.23 + look, -.87, .04, C.blush, false);
+    circ(-.28, -.95, .24, C.white); circ(.28, -.95, .24, C.white);
+    rr(-.28, -.6, .56, .52, .18, C.roof); circ(0, -.75, .36, C.white);
+    circ(-.12, -.75, .04, C.ink, false); circ(.12, -.75, .04, C.ink, false);
   }
   let guest = null;
   function person() {
-    const step = guest.moving ? Math.sin(clock * 12) : 0;
-    shadow(.28); rr(-.17, -.1 - Math.max(0, step) * .06, .14, .11, .05, C.screen); rr(.03, -.1 - Math.max(0, -step) * .06, .14, .11, .05, C.screen);
-    rr(-.22, -.56, .44, .48, .16, guest.color); circ(0, -.78, .26, '#ffe3c6');
-    ctx.beginPath(); ctx.arc(0, -.8, .27, Math.PI * 1.02, Math.PI * 1.98); ctx.closePath(); ctx.fillStyle = C.coffee; ctx.fill(); ctx.stroke();
-    circ(-.09, -.74, .03, C.ink, false); circ(.09, -.74, .03, C.ink, false); circ(-.16, -.68, .035, C.blush, false); circ(.16, -.68, .035, C.blush, false);
-    rr(.16, -.4, .2, .22, .04, C.honey);
+    if (charsReady) {
+      const w = guest.moving ? clock * 11 : 0;
+      const hop = guest.moving ? Math.abs(Math.sin(w)) * .08 : 0;
+      const tilt = guest.moving ? Math.sin(w) * .07 : 0;
+      const breath = Math.sin(clock * 2.6 + 1) * .018;
+      shadow(.4 - hop * .4, .17);
+      drawMouse(3, guest.look < 0 ? -1 : 1, hop, tilt, 1 + breath, 1 - breath);
+      return;
+    }
+    shadow(.28); circ(-.24, -.9, .2, C.white); circ(.24, -.9, .2, C.white);
+    rr(-.24, -.56, .48, .48, .16, C.sky); circ(0, -.72, .32, C.white);
   }
   // Truck drives along the front-right sidewalk parallel to the entrance wall (t = 0 offscreen right -> 0.52 outside door -> 1.35 offscreen bottom).
   const truck = {t: 0, state: 'none'};
@@ -160,10 +178,10 @@ function ShelfStage(canvas, onFail) {
     if (kind === 'stall') { stalled = Boolean(payload); bot.steps = []; say(stalled ? '점검 중이에요' : '다시 영업합니다!', stalled ? 0 : 2.5); if (!stalled) bot.wave = clock + 2.5; return; }
     if (stalled) { if (kind === 'arrive' && payload) payload(); return; }
     if (kind === 'inquiry') {
-      guest = {x: 9.7, y: 4.5, tx: 8.4, ty: 4.5, state: 'in', until: 0, moving: true, color: [C.mint, C.honey, C.blush, C.leafLight][Math.floor(Math.random() * 4)]};
+      guest = {x: 9.7, y: 4.5, tx: 8.4, ty: 4.5, state: 'in', until: 0, moving: true, look: -1, color: [C.mint, C.honey, C.blush, C.leafLight][Math.floor(Math.random() * 4)]};
       bot.speed = 2.6; bot.steps = [{go: [7.5, 3.3], speed: 2.6}, {fn() { say('어서 오세요!', 3); bot.wave = clock + 3; bot.look = 1; }}, {wait: 3}];
     }
-    if (kind === 'sold') { say('감사합니다!', 2.8); bot.wave = clock + 2.8; if (guest && guest.state !== 'out') { guest.state = 'out'; guest.tx = 9.8; guest.ty = 4.5; } }
+    if (kind === 'sold') { say('감사합니다!', 2.8); bot.wave = clock + 2.8; if (guest && guest.state !== 'out') { guest.state = 'out'; guest.tx = 9.8; guest.ty = 4.5; guest.look = 1; } }
     if (kind === 'arrive') {
       const slot = freeSlot(); if (slot < 0) { if (payload) payload(); return; }
       truck.state = 'in'; truck.t = -.15; bot.speed = 2.6;
@@ -176,9 +194,10 @@ function ShelfStage(canvas, onFail) {
     else if (truck.state === 'out') { truck.t += dt * Math.min(1.1, .28 + (truck.t - .52) * 2.2); if (truck.t > 1.35) truck.state = 'none'; }
     if (guest) {
       const dx = guest.tx - guest.x, dy = guest.ty - guest.y, d = Math.hypot(dx, dy), go = dt * 1.9; guest.moving = d > .02;
+      if (Math.abs(dx - dy) > .01) guest.look = dx - dy > 0 ? 1 : -1;
       if (d <= go) { guest.x = guest.tx; guest.y = guest.ty; if (guest.state === 'in') { guest.state = 'stay'; guest.until = clock + 5; } else if (guest.state === 'out') guest = null; }
       else { guest.x += dx / d * go; guest.y += dy / d * go; }
-      if (guest && guest.state === 'stay' && clock > guest.until) { guest.state = 'out'; guest.tx = 9.8; guest.ty = 4.5; }
+      if (guest && guest.state === 'stay' && clock > guest.until) { guest.state = 'out'; guest.tx = 9.8; guest.ty = 4.5; guest.look = 1; }
     }
     for (const [key, s] of shown) if (s.leaving && clock - s.leaving > .8) shown.delete(key);
     if (named && clock > named.until) named = null;
@@ -223,9 +242,9 @@ function ShelfStage(canvas, onFail) {
     ctx.restore();
     // everything standing inside the shop, sorted back-to-front by isometric depth (x + y)
     const things = [
-      [bot.x + bot.y, () => sprite(bot.x, bot.y, 0, 1.08, robot)],
+      [bot.x + bot.y, () => sprite(bot.x, bot.y, 0, 1.24, robot)],
     ];
-    if (guest) things.push([guest.x + guest.y, () => sprite(guest.x, guest.y, 0, 1, person)]);
+    if (guest) things.push([guest.x + guest.y, () => sprite(guest.x, guest.y, 0, 1.18, person)]);
     const goods = new Map(); for (const s of shown.values()) goods.set(s.slot, s);
     SLOTS.forEach(([x, y], slot) => things.push([x + y, () => {
       flat(x - .62, y - .56, 1.24, 1.2, C.shade, false, 0);
@@ -245,9 +264,9 @@ function ShelfStage(canvas, onFail) {
       if (clock - s.born < .3) continue;
       if (named === s) pill(sx, sy - U * 1.28, [s.label, s.price ? s.price + ' 크레딧' : '가격 문의'], true, true); else pill(sx, sy - U * 1.2, [s.price || '문의'], false, false);
     }
-    if (guest && guest.state !== 'out') { const [sx, sy] = px(guest.x, guest.y); pill(sx, sy - U * 1.22, ['?'], false, true); }
-    if (bot.text) { const [sx, sy] = px(bot.x, bot.y); pill(sx, sy - U * 1.75, [bot.text], false, true); }
-    else if (stalled) { const [sx, sy] = px(bot.x, bot.y); pill(sx, sy - U * 1.75, ['z z z'], false, true); }
+    if (guest && guest.state !== 'out') { const [sx, sy] = px(guest.x, guest.y); pill(sx, sy - U * 1.78, ['?'], false, true); }
+    if (bot.text) { const [sx, sy] = px(bot.x, bot.y); pill(sx, sy - U * 1.98, [bot.text], false, true); }
+    else if (stalled) { const [sx, sy] = px(bot.x, bot.y); pill(sx, sy - U * 1.98, ['z z z'], false, true); }
   }
 
   // ---- size, taps, the loop ----

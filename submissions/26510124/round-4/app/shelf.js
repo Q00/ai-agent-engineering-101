@@ -156,15 +156,12 @@
     market: [['circle', {cx: 10, cy: 10, r: 6, fill: 'none', stroke: 'currentColor', 'stroke-width': 2.5}], ['path', {class: 'wave', d: 'M15 15l5.5 5.5', stroke: 'currentColor', 'stroke-width': 3, 'stroke-linecap': 'round'}]],
     stock: [['path', {d: 'M12 3l8 4.5-8 4.5-8-4.5z', fill: 'currentColor'}], ['path', {d: 'M4 12l8 4.5 8-4.5M4 16.5l8 4.5 8-4.5', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linejoin': 'round'}]],
     debugger: [['rect', {x: 5, y: 4, width: 14, height: 17, rx: 2, fill: 'currentColor'}], ['rect', {x: 9, y: 2, width: 6, height: 4, rx: 1, fill: 'currentColor'}], ['path', {class: 'check', d: 'M8.5 13l2.5 2.5 4.5-5', fill: 'none', stroke: '#fff8ec', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}]]};
+  const ROLE_IDX = {shop: 0, analyst: 1, market: 2, stock: 3, inventory: 4, marketing: 5, debugger: 6};
   function face(role, color) {
-    const n = svg('svg', {class: 'bot', viewBox: '0 0 64 64', 'aria-hidden': 'true'}); n.style.color = color;
-    n.append(svg('path', {d: 'M32 5v9', stroke: 'currentColor', 'stroke-width': '3', 'stroke-linecap': 'round'}),
-      svg('circle', {cx: '32', cy: '6', r: '3.5', fill: 'currentColor'}),
-      svg('rect', {x: '9', y: '14', width: '46', height: '40', rx: '15', fill: 'currentColor'}),
-      svg('rect', {x: '16', y: '22', width: '32', height: '20', rx: '10', fill: '#fff8ec'}),
-      svg('circle', {class: 'eye', cx: '25', cy: '32', r: '3.2', fill: '#3a2a21'}),
-      svg('circle', {class: 'eye', cx: '39', cy: '32', r: '3.2', fill: '#3a2a21'}),
-      svg('path', {d: 'M27 47.5h10', stroke: '#fff8ec', 'stroke-width': '3', 'stroke-linecap': 'round'}));
+    const n = el('span', 'bot bot-mouse');
+    n.setAttribute('aria-hidden', 'true');
+    n.style.setProperty('--idx', String(ROLE_IDX[role] ?? 0));
+    n.style.setProperty('--role-tone', color);
     const tool = svg('svg', {class: 'tool tool-' + role, viewBox: '0 0 24 24', 'aria-hidden': 'true'}); tool.style.color = color;
     for (const [tag, attrs] of TOOL[role]) tool.append(svg(tag, attrs));
     const wrap = el('span', 'avatar'); wrap.append(n, tool); return wrap;
