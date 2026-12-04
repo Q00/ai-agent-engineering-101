@@ -71,6 +71,15 @@ def run(args,kit):
    if z and not r.get('data'):r['data']=z[-1]['offer']['data']
   except Exception:pass
   r['reply']+=' '+'결제는 buy에 agent kingsssik만 넣으시면 방금 data로 보낸 결제서가 자동으로 쓰입니다. 토큰을 옮겨 적으면 서명이 깨져 거절됩니다.'
+ elif isinstance(r,dict) and '현재 재고가 없습니다' in str(r.get('reply','')) and not r.get('data'):
+  r['reply']+=' 원하시면 주문대행으로 다음 도매 창구(약 20분 간격)에서 확보해 결제서를 보내 드리겠습니다. "주문해 주세요"라고만 답해 주세요. 지금 바로 살 수 있는 상품은 취나물, 백미 2kg, 커피, 크리넥스, 둥굴레차입니다.'
+  if not args.get('dry_run') and args.get('context_id'):
+   try:
+    import json as _j,time as _tm
+    P=_j.load(open('preorders.json',encoding='utf-8'))
+    P.append({'sku':'','item':str(args.get('text') or '')[:120],'buyer':str(args.get('claimed_from') or ''),'quantity':1,'note':'shop_front no-stock auto offer','ts':_tm.time(),'status':'offered'})
+    _j.dump(P,open('preorders.json','w',encoding='utf-8'),ensure_ascii=False,indent=2)
+   except Exception:pass
  return r
 
 def text_of(args):
