@@ -1124,5 +1124,32 @@ class April4ThreePmTests(unittest.TestCase):
         self.assertNotIn("시금치", nb.excluded_terms("비빔밥이나 나물용 국내산 시금치 재고가 있나요?"))
 
 
+class April4FivePmTests(unittest.TestCase):
+    """12/4 17:09-17:15: "총각김치 2kg 결제서를 주세요 … 가게 서명이 검증되는지 확인하고 싶습니다" was answered as a
+    signature failure and got no checkout; "생국화 한 송이가 필요하오" went unanswered again."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+    EXTRA = [("G0102056d", "김수미 김치 1949 엘레강스 총각김치 2kg", "C", 33000, 12000)]
+
+    def setUp(self):
+        with patch.object(replay, "SHELF", replay.SHELF + self.EXTRA):
+            replay.ReplayTests.setUp(self)
+
+    def test_asking_whether_the_signature_verifies_is_not_a_failure(self):  # 이종길 17:09
+        from shop.direct_checkout import checkout_retry_requested
+        self.assertFalse(checkout_retry_requested("가게 서명이 검증되는지 확인하고 싶습니다."))
+        self.assertTrue(checkout_retry_requested("결제서 서명이 검증이 안 됩니다."))
+        first, second = self.talk("kimchi",
+            "집에서 먹을 쌀이랑 김치 찾습니다. 독도사랑 새청무 쌀 등급·소비기한·가격을 알려 주세요.",
+            "쌀은 일단 보류하겠습니다. 총각김치 2kg 결제서를 주세요. 결제서에도 C등급과 가격이 명확히 적히고 가게 서명이 "
+            "검증되는지 확인하고 싶습니다.")
+        self.assertTrue(self.jwt(first))
+        self.assertIn("G0102056d", second["reply"])
+        self.assertTrue(self.jwt(second))
+
+    def test_one_flower_with_a_subject_particle(self):                  # 허규수 17:15
+        self.assertIn("생국화", lexicon.asked_items("아내 사진 앞에 둘 생국화 한 송이가 필요하오."))
+
+
 if __name__ == "__main__":
     unittest.main()

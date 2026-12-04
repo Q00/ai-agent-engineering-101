@@ -65,7 +65,9 @@ BUDGET_CEILING = re.compile(r"(\d{1,3}(?:,\d{3})+|\d{1,9})\s*(?:크레딧|credit
 BUY_INTENT = re.compile(r"수락|구매할|구매하겠|주문할|주문하겠|살게|결제할|결제하겠|checkout_jwt|결제 ?(?:링크|서)"
                         r"|i accept|i(?: will|'ll) (?:buy|take)", re.I)
 CHECKOUT_RETRY = re.compile(
-    r"서명[^.?!]{0,30}(?:맞지|실패|거부|오류|잘못|검증)|서명[^.?!]{0,20}확인[^.?!]{0,12}안"
+    # 12/4 17:09: "가게 서명이 검증되는지 확인하고 싶습니다" is a question, not a failed signature
+    r"서명[^.?!]{0,30}(?:맞지|실패|거부|오류|잘못|검증(?:이|에)?\s*(?:안|실패|불가|되지\s*않))"
+    r"|서명[^.?!]{0,20}확인[^.?!]{0,12}안"
     r"|(?:결제\s*서|체크아웃|checkout(?:_jwt)?)[^.?!]{0,26}(?:다시\s*(?:발급|전송|보내|줘)|재발급|재전송)"
     r"|(?:resend|reissue|invalid signature|signature (?:mismatch|failed))", re.I,
 )
