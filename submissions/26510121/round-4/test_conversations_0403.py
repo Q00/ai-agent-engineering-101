@@ -1101,5 +1101,28 @@ class April4TwoPmTests(unittest.TestCase):
         self.assertNotIn("소량씩", lexicon.asked_items("혼자 먹을 만큼 감자와 양파를 소량씩 찾고 있어요."))
 
 
+class April4ThreePmTests(unittest.TestCase):
+    """12/4 14:37-14:47: "김치 결제서는 조건 확인한 뒤에 부탁드립니다" got the kimchi checkout at once, "남아 있나요" was
+    answered "남아도 지금 없습니다", "비빔밥이나 나물용 시금치" was told 비빔밥 is not stocked."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+
+    def setUp(self):
+        replay.ReplayTests.setUp(self)
+
+    def test_checkout_after_checking_is_held(self):                    # 손혜진 14:38
+        out, = self.talk("kimchi", "김치도 필요합니다. 호랑이김치 포기김치 남은 소비기한과 등급, 최종 가격을 알려주세요. 기한이 "
+                                   "짧으면 안 살게요. 김치 결제서는 조건 확인한 뒤에 부탁드립니다.")
+        self.assertIsNone(self.jwt(out))
+        self.assertIn("Gee21123c", out["reply"])
+
+    def test_left_is_not_goods(self):                                   # 주미경 14:37
+        self.assertNotIn("남아", lexicon.asked_items("둥굴레차 50T 오늘 실제로 남아 있나요?"))
+
+    def test_a_dish_before_a_use_is_not_asked_for(self):               # 서다슬 14:47
+        self.assertIn("비빔밥", nb.excluded_terms("비빔밥이나 나물용 국내산 시금치 재고가 있나요?"))
+        self.assertNotIn("시금치", nb.excluded_terms("비빔밥이나 나물용 국내산 시금치 재고가 있나요?"))
+
+
 if __name__ == "__main__":
     unittest.main()
