@@ -1264,5 +1264,36 @@ class April4NinePmTests(unittest.TestCase):
         self.assertNotIn("다른 상품이 필요하시면 말씀해 주세요", second["reply"])
 
 
+class April4TenPmTests(unittest.TestCase):
+    """12/4 22:13-22:21: a trash bin listed as 과자 ("플라스틱" holds "스틱") for a customer who refused human snacks; "불량이나
+    문제 발생 시 환불·교환 같은 보증이 별도로 있나요?" asked for an order number and a hash; "핸드드립커피 드립백 … 대체품은
+    찾지 않습니다" got a canned coffee checkout."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+    EXTRA = [("G15877e57", "[모던하우스] WOW 원터치 플라스틱 휴지통세트 2P 13L + 8L", "A", 16000, 6000),
+             ("G00c60e91", "UCC 하와이 코나 커피 337ml 12개입", "C", 9900, 3000)]
+
+    def setUp(self):
+        with patch.object(replay, "SHELF", replay.SHELF + self.EXTRA):
+            replay.ReplayTests.setUp(self)
+
+    def test_plastic_is_not_a_snack(self):                              # 최영철 22:16
+        out, = self.talk("dog", "반려견 사료나 간식 실제 재고 있습니까? 사람 먹는 과자는 안 삽니다. 있으면 상품명, 용량, 가격, "
+                                "소비기한을 확인해주시고 결제서 부탁합니다.")
+        self.assertNotIn("G15877e57", out["reply"])
+
+    def test_a_guarantee_question_is_not_a_defect_claim(self):         # 김동균 22:21
+        out, = self.talk("tissue", "구매 전에 보증 여부만 확인 부탁드려요. 불량이나 문제 발생 시 환불·교환 같은 보증이 별도로 "
+                                   "있나요? 크리넥스 24롤 가격도 알려주세요.")
+        self.assertNotIn("주문 번호", out["reply"])
+        self.assertIn("반품·교환 규정은 따로 없고", out["reply"])
+
+    def test_drip_bags_are_not_canned_coffee(self):                    # 최명진 22:13
+        out, = self.talk("coffee", "집에서 마실 핸드드립커피 드립백 6개국 모듬 8g x 36개입이 실제로 있나요? 있으면 등급, 남은 "
+                                   "소비기한, 가격을 알려주시고 결제서 부탁합니다. 다른 커피 대체품은 찾지 않습니다.")
+        self.assertIsNone(self.jwt(out))
+        self.assertNotIn("G00c60e91", out["reply"].split("비슷한 상품")[0])
+
+
 if __name__ == "__main__":
     unittest.main()

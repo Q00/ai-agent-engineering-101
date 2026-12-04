@@ -1453,7 +1453,7 @@ CATEGORIES = {
     # 12/4 00:21: "즉석조리식품 재고 있나요?" was told nothing is stocked; the next turn's "간편식" found the 칼국수
     "즉석식품": ("칼국수", "라면", "즉석", "간편", "밀키트"),
     "즉석조리": ("칼국수", "라면", "즉석", "간편", "밀키트"),
-    "과자": ("과자", "스틱", "빵"),
+    "과자": ("과자", "고구마스틱", "빵"),            # 12/4 22:16: "스틱" matched "플라스틱" (a trash bin as 과자)
     "생활용품": ("화장지", "티슈", "크리넥스", "세제", "치약"),
 }
 
@@ -1589,7 +1589,8 @@ def companion_note(packet, text, units, chosen, now, customer, said="", needs=()
         parts.append(promise_line(promised[:3], customer, now).strip())
     # a kind of goods asked next to a named product ("두부나 된장 … 나물 해 먹을 채소"): list it too (12/3 20:08)
     shown = {chosen, *held}
-    for category in [c for c in CATEGORIES if c in text and c not in lexicon.GENERIC_SKIP]:
+    refused = refused_words(text)
+    for category in [c for c in CATEGORIES if c in text and c not in lexicon.GENERIC_SKIP and c not in refused]:
         skus = [row["sku"] for row in units if isinstance(row, dict) and isinstance(row.get("name"), str)
                 and row.get("sku") not in shown and row.get("sku") not in said and offerable(row, text)
                 and any(category_word_in(word, row["name"]) for word in CATEGORIES[category])]
@@ -1909,8 +1910,10 @@ def kind_ok(row, text):
 def kinds_for(text, alias):
     flat = lexicon.flat(text)
     starts = [flat.find(word) for word in lexicon.GROUPS.get(alias, (alias,)) if flat.find(word) >= 0]
-    return [kind for kind in KIND_WORDS if any(0 <= start - (flat.find(kind) + len(kind)) <= 6
-                                                for start in starts if flat.find(kind) >= 0)]
+    ends = [flat.find(word) + len(word) for word in lexicon.GROUPS.get(alias, (alias,)) if flat.find(word) >= 0]
+    return [kind for kind in KIND_WORDS if flat.find(kind) >= 0 and (
+        any(0 <= start - (flat.find(kind) + len(kind)) <= 6 for start in starts)
+        or any(0 <= flat.find(kind) - end <= 2 for end in ends))]     # 12/4 22:13 "핸드드립커피 드립백"
 
 
 def refused_words(text):
@@ -2265,9 +2268,11 @@ def forget_promise(customer):
         pass
 
 
-POLICY_ASK = re.compile(r"(?:반품|환불|교환)\s*(?:조건|규정|정책|기준|가능\s*(?:여부|한가요|한지)?|되나요|돼요|여부)[^.?!]{0,8}")
+POLICY_ASK = re.compile(r"(?:반품|환불|교환)\s*(?:조건|규정|정책|기준|가능\s*(?:여부|한가요|한지)?|되나요|돼요|여부)[^.?!]{0,8}"
+                        # 12/4 22:21: "불량이나 문제 발생 시 환불·교환 같은 보증이 별도로 있나요?"
+                        r"|[^.?!]{0,30}(?:환불|교환|반품)[^.?!]{0,12}보증[^.?!]{0,16}(?:있나요|있습니까|있는지|되나요)[?]?")
 PAST_PROBLEM = re.compile(r"(?:샀|산|구매했|구매한|결제했|결제한|받았|배송된|받은)[^.?!]{0,30}(?:파손|깨|상했|상한|불량|문제|환불|반품)"
-                          r"|(?:파손|깨졌|깨져|깨진|상했|상한|불량)|환불해\s*(?:주|달)|돌려\s*(?:주|받)|빠져나갔|거래\s*해시")
+                          r"|(?:파손|깨졌|깨져|깨진|상했|상한|불량)(?![^.?!]{0,10}(?:발생\s*시|시에|경우|나면|생기면))|환불해\s*(?:주|달)|돌려\s*(?:주|받)|빠져나갔|거래\s*해시")
 
 
 def promised_arrival(customer, units, now):
