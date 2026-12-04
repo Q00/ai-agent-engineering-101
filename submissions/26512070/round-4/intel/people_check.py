@@ -36,6 +36,15 @@ def check():
         rich = [x for x in TALKED if len(per.get(x, ())) >= 2]
         out.append({"item": "추론", "ok": len(rich) >= 10,
                     "why": f"대화한 14명 중 내용 있는 trait 2종 이상인 사람 {len(rich)}명 (전체 trait {len(rows)}줄, 일반 문장 아닌 것 {len(real)}줄)"})
+        # quality: a trait is a short conclusion with exact evidence ids, not a pasted post, JSON or SKU code list
+        full = db.execute("select person, trait, value, evidence from traits").fetchall()
+        raw = [r for r in full if len(str(r[2])) > 120 or str(r[2]).lstrip().startswith("{")]
+        codes = [r for r in full if sum(w.startswith("G") and len(w.strip(", ")) == 9 for w in str(r[2]).split()) >= 2]
+        vague = [r for r in full if not any(k in str(r[3]) for k in ("seq", "observed_at", "forum", "task"))
+                 or str(r[3]).strip() in ("conversation/forum/village",)]
+        out.append({"item": "추론 품질", "ok": not raw and not codes and len(vague) <= len(full) * 0.2,
+                    "why": f"trait {len(full)}줄 중 원문을 통째로 붙인 값 {len(raw)}줄, sku 코드 나열 {len(codes)}줄, "
+                           f"근거 번호(seq·observed_at·forum id·task) 없는 줄 {len(vague)}줄. trait 값은 짧은 결론, 원문 인용과 번호는 evidence에"})
     else:
         out.append({"item": "추론", "ok": False, "why": "traits 표가 없다"})
 
