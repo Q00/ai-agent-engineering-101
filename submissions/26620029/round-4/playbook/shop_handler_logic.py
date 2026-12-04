@@ -205,7 +205,10 @@ def pick(units, ws, need, now, hold, cheap=False, text="", first=False):
         nm = re.sub(r"\[[^\]]*\]", " ", nm)   # brand tags such as [반찬천국] are not product words (11-28 12:00: 취나물 asked, 장아찌 offered)
         # longer words count more; a word that names the category counts double ("마실 커피" is 커피/차, not 커피콩빵, 11-25 21:35)
         hit = lambda w, m: (w in m) if len(w) > 1 else bool(re.search(r"(^|[\s\[(/·])" + w + r"($|[\s\]),/·0-9])", m))   # '쌀' must not match '찹쌀'
-        s = sum(len(w) for w in ws if hit(w, nm)) + sum(2 * len(w) for w in ws if hit(w, ct))
+        # 12-04 09:10: "된장찌개에 넣을 두부" was offered 곤약 순두부'면': a word that only appears with more Hangul after it
+        # in the name (두부 in 순두부면, 두부과자) names another product (Korean names end with the head noun)
+        nhit = lambda w: hit(w, nm) and (len(w) < 2 or bool(re.search(re.escape(w) + r"(?![가-힣])", nm)))
+        s = sum(len(w) for w in ws if nhit(w)) + sum(2 * len(w) for w in ws if hit(w, ct))
         if u["sku"] in text: s += 50             # the customer named the SKU code
         left = (float(u["expires_at"]) - now) / 3600 if u.get("expires_at") else None
         if u["unit"] in hold or not s or (left is not None and left <= 0.5): continue
