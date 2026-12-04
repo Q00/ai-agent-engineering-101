@@ -6,6 +6,7 @@ os.environ.setdefault("SHOP_LIVE_SIGNALS", "0")
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+import re
 import unittest
 
 import test_conversations_replay as replay
@@ -915,6 +916,44 @@ class April4EightAmTests(unittest.TestCase):
         out, = self.talk("noodle", "칼국수도 한 팩 있으면 가격이랑 기한 알려주시고, 살 만하면 결제서 주세요.")
         self.assertNotIn("칼국수도는", out["reply"])
         self.assertIn("G180066f2", out["reply"])
+
+
+class April4NineAmTests(unittest.TestCase):
+    """12/4 08:46-08:49: "A나 B등급 … C등급이면 사지 않겠습니다" was asked to pick one grade, "된장찌개용 된장" was told
+    nothing is stocked, 쌈채소 listed at 5,828 in this conversation got a 5,970 checkout (usual-shop price)."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+    EXTRA = [("G65142db1", "(냉장) 다담 된장/청국장/우렁강된장 양념 3개 골라담기(3종 택1)", "B", 21500, 9000)]
+
+    def setUp(self):
+        with patch.object(replay, "SHELF", replay.SHELF + self.EXTRA):
+            replay.ReplayTests.setUp(self)
+
+    def test_either_of_two_grades_is_a_range(self):                    # 황영순 08:46
+        out, = self.talk("tea", "동서 둥굴레차 50T 60g을 찾습니다. 게시판에는 C등급 재고라고 봤는데, 혹시 A나 B등급 실제 재고도 "
+                                "있나요? 있으면 남은 기한과 가격을 알려주시고, 조건이 괜찮으면 서명된 결제서 부탁드려요. "
+                                "C등급이면 사지 않겠습니다.")
+        self.assertNotIn("등급 한 가지", out["reply"])
+        self.assertIsNone(self.jwt(out))                                 # we hold only a C-grade one
+
+    def test_the_paste_for_a_stew_is_the_paste(self):                  # 김종한 08:47
+        self.assertNotIn("된장", nb.excluded_terms("된장찌개용 된장 찾고 있어요."))
+        self.assertIn("된장", nb.excluded_terms("된장찌개랑 같이 먹을 채소 있나요?"))
+        out, = self.talk("paste", "부모님과 먹을 된장찌개용 된장 찾고 있어요. 정확한 상품명과 용량, 남은 기한을 알려주시고 지금 "
+                                  "실제 재고가 있으면 서명된 결제서 부탁드려요.")
+        self.assertIn("G65142db1", out["reply"])
+
+    def test_a_price_we_listed_is_not_raised(self):                    # 최혜린 08:49
+        first, = self.talk("sprouts", "채소 실제 재고 있나요? 가격 알려주세요.")
+        self.assertIsNone(self.jwt(first))
+        listed = re.search(r"\(G7debc60c\) [ABC]등급 ([\d,]+) credits", first["reply"])
+        self.assertTrue(listed)
+        history = [{"them": "채소 실제 재고 있나요? 가격 알려주세요."}, {"you": first["reply"], "data": None}]
+        with patch.object(nb, "personal_cap", return_value=(9_000, 9_100)):
+            out = nb.local_stock_a2a(dict(self.options, args={"task_id": "sprouts2", "history": history, "claimed_from": "손님",
+                                                                "text": "꼬불이 콩나물 1kg 그 상품 그대로 결제서 부탁드려요."}), self.sign)
+        self.assertTrue(self.jwt(out))
+        self.assertIn(listed.group(1) + " credits입니다", out["reply"])
 
 
 if __name__ == "__main__":

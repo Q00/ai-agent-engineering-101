@@ -780,6 +780,7 @@ def _follow_up(request, units, session, history, text, sign):
     return None
 
 
+ALT_GRADES = re.compile(r"[ABC]\s*(?:나|이나|또는|혹은|·|/|,)\s*[ABC]\s*등급")
 REMAINING = re.compile(r"남은\s*(?:소비|유통)?\s*기한[^.?!]{0,15}(?:얼마|며칠|몇)|며칠\s*남|몇\s*시간\s*남|얼마나\s*남")
 DETAIL_ASKS = ("checkout_grade", "weight", "fresh", "storage", "origin", "size", "pack")
 
@@ -1261,6 +1262,8 @@ def _stock_a2a(request, sign):
         grade = chosen_grade(text)                    # 12/3: "C등급 말고 B등급으로 사겠소" was asked to pick a grade twice
     if grade == "conflict":
         grade = grade_near(text, units, sku) or "conflict"   # 12/3 06:24: 계란 C등급, 휴지 A등급 in one message
+    if grade == "conflict" and ALT_GRADES.search(text or ""):
+        grade = None                                  # 12/4 08:46: "A나 B등급 … C등급이면 사지 않겠습니다" is a range
     if grade == "conflict":
         return {"reply": "원하시는 등급 한 가지를 알려 주세요.", "state": "input_required"}
     hold = wants_no_checkout(text, units, sku)
@@ -1290,6 +1293,10 @@ def _stock_a2a(request, sign):
     cap, rival = _optional(personal_cap, (None, None), customer, sku, request["shop"])
     from .followup import QUOTED_PRICE
     quoted = [int(q.replace(",", "")) for q in QUOTED_PRICE.findall(text or "")]
+    # 12/4 08:49: 쌈채소 listed at 5,828 in this conversation got a 5,970 checkout; what we said holds
+    quoted += [int(p.replace(",", "")) for turn in (history if isinstance(history, list) else ())
+               if isinstance(turn, dict) and isinstance(turn.get("you"), str)
+               for p in re.findall(r"\(" + re.escape(sku) + r"\) [ABC]등급 ([\d,]+) credits", turn["you"])]
     if cap is not None and quoted and min(quoted) < cap:
         # 12/4 02:45: "취나물 C등급 1,757원만 살게요" (our own listed price) got a 2,604 checkout from the household's
         # usual-shop price; a price we quoted and they accepted is not raised afterwards
@@ -1938,6 +1945,8 @@ def excluded_terms(text):
         if match.group(1) in DISHES:
             out.add(match.group(1))                    # 12/4 01:23: "비빔밥용 … 쌈채소" was told 비빔밥 is not stocked
     for match in DISH_COMPOUND.finditer(text or ""):
+        if (text or "").count(match.group(1)) > 1:
+            continue                                   # 12/4 08:47: "된장찌개용 된장" asks for 된장 itself
         out.update(lexicon.terms_in(match.group(1)))   # 12/3 16:43: "된장찌개랑 … 채소" got a 된장 checkout
     for match in WITH_FOOD.finditer(text or ""):
         out.update(lexicon.terms_in(match.group(1) or match.group(2)))   # 12/3 07:30: "커피랑 먹을 빵" got a coffee checkout
