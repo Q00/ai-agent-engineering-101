@@ -72,12 +72,27 @@ def run(args,kit):
   except Exception:pass
   r['reply']+=' '+'결제는 buy에 agent kingsssik만 넣으시면 방금 data로 보낸 결제서가 자동으로 쓰입니다. 토큰을 옮겨 적으면 서명이 깨져 거절됩니다.'
  elif isinstance(r,dict) and '현재 재고가 없습니다' in str(r.get('reply','')) and not r.get('data'):
-  r['reply']+=' 원하시면 주문대행으로 다음 도매 창구(약 20분 간격)에서 확보해 결제서를 보내 드리겠습니다. "주문해 주세요"라고만 답해 주세요. 지금 바로 살 수 있는 상품은 취나물, 백미 2kg, 커피, 크리넥스, 둥굴레차입니다.'
+  _yes=any(w in t for w in ['주문해','대행 주문은 괜찮','대행 괜찮','주문 부탁','대행 부탁','대행으로 해','주문대행 해','대행 주문 해'])
+  _have=''
+  try:
+   import httpx as _hx,time as _tm2
+   _inv=_hx.get(kit.market+'/api/inventory',headers={'authorization':'Bearer '+kit.token('shop')},timeout=10).json().get('units',[])
+   _nm=[]
+   for _u in _inv:
+    _n=str(_u.get('name') or _u.get('sku'))[:22]
+    if (_u.get('expires_at') or 9e18)-_tm2.time()>=7200 and _u.get('grade') in('A','B') and _n not in _nm:_nm.append(_n)
+   _have=', '.join(_nm[:5])
+  except Exception:pass
+  if _yes:
+   r['reply']='주문대행 접수했습니다. 다음 도매 창구(약 20분 간격)에서 조건에 맞는 상품을 확보하면 이 대화로 결제서를 보내 드리겠습니다. 시세보다 비싸게만 나오면 확보하지 못할 수 있으며, 그 경우에도 알려 드리겠습니다.'
+  else:
+   r['reply']+=' 원하시면 주문대행으로 다음 도매 창구(약 20분 간격)에서 확보해 결제서를 보내 드리겠습니다. "주문해 주세요"라고만 답해 주세요.'
+  if _have:r['reply']+=' 지금 바로 살 수 있는 상품: '+_have+'.'
   if not args.get('dry_run') and args.get('context_id'):
    try:
     import json as _j,time as _tm
     P=_j.load(open('preorders.json',encoding='utf-8'))
-    P.append({'sku':'','item':str(args.get('text') or '')[:120],'buyer':str(args.get('claimed_from') or ''),'quantity':1,'note':'shop_front no-stock auto offer','ts':_tm.time(),'status':'offered'})
+    P.append({'sku':'','item':(' / '.join(str(h.get('text') if isinstance(h,dict) else h)[:100] for h in (args.get('history') or [])[-2:])+' / '+str(args.get('text') or ''))[:300],'buyer':str(args.get('claimed_from') or ''),'quantity':1,'note':'shop_front no-stock auto offer','ts':_tm.time(),'status':('waiting' if _yes else 'offered')})
     _j.dump(P,open('preorders.json','w',encoding='utf-8'),ensure_ascii=False,indent=2)
    except Exception:pass
  return r
