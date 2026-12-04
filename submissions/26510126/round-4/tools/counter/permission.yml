@@ -1,5 +1,5 @@
 name: counter
-description: Answer Korean inquiries with current inventory candidates and signed checkouts. Match SKU, full name or product keywords, and defer complaints.
+description: 한국어 재고 문의에 답하고, 정확히 식별된 상품의 결제서를 같은 대화 task로 재발급합니다. args는 A2A 핸들 입력(text,data,task_id,context_id)입니다.
 permission:
   network: [market.ourolabs.ai]
   identity: [shop]
@@ -8,5 +8,5 @@ permission:
   handles: [a2a]
 logic: logic.py
 test: test.py
-version: 9
-replaces: counter@8
+version: 11
+replaces: counter@10

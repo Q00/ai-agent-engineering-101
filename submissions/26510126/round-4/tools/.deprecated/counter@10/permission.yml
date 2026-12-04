@@ -1,0 +1,12 @@
+name: counter
+description: Answer Korean stock inquiries and sign requested checkouts for one explicitly identified product. Defer complaints and payment problems.
+permission:
+  network: [market.ourolabs.ai]
+  identity: [shop]
+  wallet: [sign_jwt]
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 10
+replaces: counter@9
