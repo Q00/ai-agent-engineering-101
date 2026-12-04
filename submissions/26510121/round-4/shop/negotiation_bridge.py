@@ -1104,7 +1104,12 @@ def _stock_a2a(request, sign):
         if again:
             return again
     if checkout_retry_requested(text) and not gave_up:
-        return _retry_checkout_reply(packet, request=request, text=text, data=data, history=history)
+        retried = _retry_checkout_reply(packet, request=request, text=text, data=data, history=history)
+        # 12/4 10:14: "다담 된장/청국장 … 결제서 다시 보내주세요" in a new conversation was told it holds no checkout; a
+        # product named and on the shelf is simply sold here
+        if not (retried.get("reply", "").startswith("이 대화에는 아직 결제서가 없습니다") and isinstance(units, list)
+                and stocked_matches(with_synonyms(text), units)):
+            return retried
     if isinstance(text, str) and text.strip() in {"잘 받았어요", "잘 받았습니다", "잘 받았어요!", "잘 받았습니다!"}:
         store = prepare_store()
         receipt = store.settled_stock_receipt("4", session)
@@ -1941,6 +1946,9 @@ def excluded_terms(text):
     out = {term for term in out if term not in keep}
     for match in TOO_MUCH.finditer(text or ""):
         out.update(lexicon.terms_in(match.group(1)))   # 12/4 03:05: "부추 1kg은 … 많아서요" got the 1kg checkout again
+    for match in REFUSED.finditer(text or ""):
+        if "괜찮" not in match.group(0):
+            out.update(lexicon.terms_in(match.group(1)))   # 12/4 09:42: "티슈는 아직 있어서 필요 없고" got 크리넥스
     for match in DISH_FOR.finditer(text or ""):
         if match.group(1) in DISHES:
             out.add(match.group(1))                    # 12/4 01:23: "비빔밥용 … 쌈채소" was told 비빔밥 is not stocked

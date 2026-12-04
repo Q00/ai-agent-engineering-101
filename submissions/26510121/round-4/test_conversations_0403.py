@@ -956,5 +956,45 @@ class April4NineAmTests(unittest.TestCase):
         self.assertIn(listed.group(1) + " credits입니다", out["reply"])
 
 
+class April4TenAmTests(unittest.TestCase):
+    """12/4 09:42-10:28: "티슈는 아직 있어서 필요 없고" got a 크리넥스 checkout and "된장·청국장 양념도 원하지 않아요" was
+    told 된장 is out of stock beside a 된장 listing; the 다담 양념 named in a new conversation for a reissue got "no checkout
+    here"; a 취나물 question was answered first with the held 쌈채소's facts."""
+    talk = replay.ReplayTests.talk
+    jwt = staticmethod(replay.ReplayTests.jwt)
+    EXTRA = [("G65142db1", "(냉장) 다담 된장/청국장/우렁강된장 양념 3개 골라담기(3종 택1)", "A", 21500, 9000),
+             ("G1f5bc355", "당일수확 GAP인증 쌈채소 모듬 4종 1kg", "A", 9900, 4000)]
+
+    def setUp(self):
+        with patch.object(replay, "SHELF", replay.SHELF + self.EXTRA):
+            replay.ReplayTests.setUp(self)
+
+    def test_not_needed_goods_are_not_offered(self):                    # 나복희 09:42
+        first, second = self.talk("clean",
+            "안녕하세요. 집에서 쓸 청소용품이랑 마라탕 재료·소스, 쌀국수나 팟타이용 면과 향신료를 찾고 있어요. 지금 실제 재고 중에 "
+            "용도와 품목이 맞는 것만 수량, 등급, 소비기한, 가격을 알려주세요. 티슈는 아직 있어서 필요 없고, 대체품도 원하지 않아요.",
+            "안내 고맙습니다. 된장·청국장 양념도 마라탕 소스와는 달라서 원하지 않아요. 마라탕에 쓸 실제 소스나 재료 재고가 있나요? "
+            "없으면 오늘은 안 사겠습니다.")
+        self.assertNotIn("Ge7c7a1f6", first["reply"])
+        self.assertNotIn("된장", second["reply"])
+        self.assertIsNone(self.jwt(second))
+        self.assertIn("두부", nb.excluded_terms("두부는 집에 있어서 필요 없고, 콩나물 있나요?"))
+        self.assertNotIn("두부", nb.excluded_terms("두부는 C등급도 괜찮아요."))
+
+    def test_a_named_product_is_sold_in_a_new_conversation(self):      # 차경국 10:14
+        out, = self.talk("paste", "아까 말씀하신 다담 된장/청국장/우렁강된장 3개 골라담기, A등급 조건으로 아직 실제 재고 있으면 서명된 "
+                                  "결제서 다시 보내주세요. 괜찮으면 그걸로 살게요.")
+        self.assertTrue(self.jwt(out))
+        self.assertIn("G65142db1", out["reply"])
+
+    def test_a_question_about_another_product_keeps_its_subject(self):  # 김동규 10:28
+        _, second = self.talk("greens",
+            "안녕하세요. 비빔밥용 신선 상추나 잎채소 실제 재고 있나요? 품목·등급·남은 기한·가격을 알려주세요.",
+            "고맙습니다. 말씀하신 취나물 C등급 2,528원은 실제 재고와 소비기한이 아직 맞나요? 등급·기한·가격이 결제서에도 정확히 "
+            "표시되는지, 보증 조건은 무엇인지 확인해 주세요. 조건 확인 후 결정하겠습니다.")
+        self.assertNotIn("기준으로 답드립니다", second["reply"])
+        self.assertIn("G159be1f8", second["reply"])
+
+
 if __name__ == "__main__":
     unittest.main()

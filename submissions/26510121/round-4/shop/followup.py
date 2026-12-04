@@ -19,7 +19,7 @@ KST = timezone(timedelta(hours=9))
 DECLINE = re.compile(r"안\s*(?:사겠|살게|살래|사요|사려|살\s*거|살\s*게)|사지\s*않|구매(?:하지|는)\s*(?:않|안)|구입하지\s*않"
                      r"|포기(?:하겠|할게|합니다)|(?:이번엔?|이번에는|오늘은)\s*(?:넘길게|넘기겠|패스|건너뛸게)"
                      r"|보류(?:하겠|할게|할래|합니다)|이번엔?\s*(?:패스|생략)|다음에\s*(?:살|사|구매)|안\s*살"
-                     r"|결제하지\s*않|결제는\s*안")
+                     r"|결제하지\s*않|결제는\s*안|원하지\s*않")
 # "이번엔 사지 않을게요" stays a decline even when the sentence gives a reason with "…이면" (12/3 13:18 요거트)
 FIRM = re.compile(r"(?:이번엔?|이번에는|오늘은)\s*(?:사지|구매하지|결제하지)\s*않|(?:이번엔?|오늘은)\s*안\s*(?:살|사)"
                   r"|둘\s*다\s*(?:사지|구매하지|안)")
@@ -221,7 +221,11 @@ def split_about(text, item_name, sku=None):
     보류할게요. 소비기한이 몇 시간 남았나요? 셔틀콕도 있나요?" asks about the held item, then about 셔틀콕)."""
     mine, other, subject = [], [], "held"
     for sentence in filter(None, (s.strip() for s in SENTENCE.split(text or ""))):
-        if names_item(sentence, item_name, sku) and not asks_for_more(sentence, item_name):
+        strict = (sku and sku.casefold() in sentence.casefold()) or any(
+            lexicon.names_product(item_name or "", t) for t in lexicon.goods(lexicon.terms_in(sentence)))
+        if subject == "other" and not strict and not asks_for_more(sentence, item_name):
+            pass        # 12/4 10:28: "등급·기한·가격이 결제서에도 표시되는지" right after 취나물 is about 취나물
+        elif names_item(sentence, item_name, sku) and not asks_for_more(sentence, item_name):
             subject = "held"
         elif asks_for_more(sentence, item_name):
             subject = "other"
