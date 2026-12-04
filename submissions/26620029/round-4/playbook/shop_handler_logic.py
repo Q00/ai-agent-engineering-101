@@ -109,6 +109,17 @@ def words(t):
 
 KINDS = {"채소", "야채", "나물", "생선", "과일", "반찬", "간식", "음료", "신선채소"}
 
+def other_brand(text, name, units):
+    """12-04 15:40: "한상궁 총각김치" got "김수미 김치 1949 (총각김치) is on hold": a word right before the matched word that no
+    unit in stock has (a brand or maker we do not carry) means the customer wants another product."""
+    nm = re.sub(r"\[[^\]]*\]", " ", name)
+    allnames = " ".join(re.sub(r"\[[^\]]*\]", " ", u.get("name", "")) for u in units)
+    for m in re.finditer(r"([가-힣A-Za-z]{2,})(김치|\s+)?\s*([가-힣]{2,})", text):
+        brand, item = m.group(1), m.group(3)
+        if brand in GENERIC or brand in STOP or len(brand) < 2 or brand[-1] in "을를는은이가에의로할한운린인던요도만랑과와고서게" or brand.endswith(("먹을", "구워", "넣을", "쓸")): continue   # "먹을 고등어" is a use, not a brand
+        if item in nm and brand not in nm and brand not in allnames: return True
+    return False
+
 def vaguer(name, ws):
     """12-02 01:35: "실큰두부 300g" (sold out) got "곤약 순두부면 is on hold" three times, matched by the "두부" in it.
     True when the customer used a more specific word (실큰두부) that contains the matched word (두부) but is not in this name."""
@@ -378,7 +389,7 @@ def _run(args, kit):
     held_note = ""
     if found:
         allm = pick(units, words(text), need, now, set(), cheap, text)
-        if allm and allm[0][0][2]["unit"] in others and allm[0][0][0] > found[0][0][0] and not vaguer(allm[0][0][2].get("name", ""), words(text)):
+        if allm and allm[0][0][2]["unit"] in others and allm[0][0][0] > found[0][0][0] and not vaguer(allm[0][0][2].get("name", ""), words(text)) and not other_brand(text, allm[0][0][2].get("name", ""), units):
             nm = " ".join(allm[0][0][2].get("name", "").replace("[", " ").replace("]", " ").split()[:3])
             # 12-02 13:10: "무칠 채소" / "된장찌개에 넣을 채소" got "부추 is on hold" while 시금치 and 쌈채소 were free. When the
             # customer named only a kind (채소, 생선, 과일), the free product is offered, with the held one mentioned.
@@ -469,6 +480,7 @@ def _run(args, kit):
         # and got "반찬천국 취나물 is on hold")
         held = [x for x in held if any(len(w) >= 2 and w in re.sub(r"\[[^\]]*\]", " ", x[0][2].get("name", "")) for w in words(text))]   # brand tags like [반찬천국] do not count
         held = [x for x in held if not vaguer(x[0][2].get("name", ""), words(text))]
+        held = [x for x in held if not other_brand(text, x[0][2].get("name", ""), units)]
         if held and all(x[0][2]["unit"] in others for x in held):   # 11-27 02:20: the fish was on another customer's checkout
             nm = " ".join(held[0][0][2].get("name", "").replace("[", " ").replace("]", " ").split()[:3])
             return {"reply": f"{nm}은(는) 지금 다른 손님이 결제하는 중입니다(최대 5분). 5분 뒤 다시 물어 주시면 남아 있는 것으로 결제서를 드립니다.", "state": "input_required"}
