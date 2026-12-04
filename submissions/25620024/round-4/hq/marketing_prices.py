@@ -267,6 +267,13 @@ def main():
     except Exception as e:
         print(f"[marketing] seller watch failed: {type(e).__name__}: {e}")
     (data / "buy_plan.json").write_text(json.dumps(plan, ensure_ascii=False, indent=1), encoding="utf-8")
+    try:                                                  # 12-04 (diagnosis): buy_plan.json is overwritten; one line a plan keeps each window's caps
+        jd = plan.get("judgment") or {}
+        with open(root / "hq" / "plan_log.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps({"ts": int(now), "lines": [{"sku": i["sku"], "qty": i["qty"], "caps": i.get("caps"), "rank": i.get("rank"),
+                                "ab_on_shelf": (jd.get(i["sku"]) or {}).get("ab_on_shelf")} for i in plan.get("items", [])]}, ensure_ascii=False) + "\n")
+    except OSError:
+        pass
     try:                                                  # the mini app's top bar (app/status.json), same run, no model
         # 11-30: metrics (it feeds the boost guard and the alarms) and the wholesale bell run first; the slow ones after them
         _sub([sys.executable, str(Path(__file__).with_name("metrics.py")), "--dir", str(root)], timeout=120, capture_output=True)

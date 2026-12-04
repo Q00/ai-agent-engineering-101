@@ -31,11 +31,24 @@ def retry2(item,plan,got,bad):
  sku=item['sku']
  return (sku in RETRY2 and int(item['qty'])==1 and not item.get('second') and bad in ('C 견적','단가 상한 초과')
          and int(((plan.get('judgment') or {}).get(sku) or {}).get('ab_on_shelf') or 0)==0
-         and int(item.get('want') or 1)-got.get(sku,0)>=2 and len(plan.get('items') or [])<int(plan.get('max_quotes',8)))
-_p={'judgment':{'Gab7c8b3d':{'ab_on_shelf':0}},'items':[0]*5}
+         and int(item.get('want') or 1)-got.get(sku,0)>=2)
+_p={'judgment':{'Gab7c8b3d':{'ab_on_shelf':0}}}
 assert retry2({'sku':'Gab7c8b3d','qty':1,'want':3},_p,{},'C 견적') and not retry2({'sku':'Gab7c8b3d','qty':1,'want':3,'second':True},_p,{},'C 견적')
-assert not retry2({'sku':'Gab7c8b3d','qty':1,'want':3},dict(_p,items=[0]*8),{},'C 견적') and not retry2({'sku':'Gab7c8b3d','qty':1,'want':2},_p,{'Gab7c8b3d':1},'C 견적')
+assert not retry2({'sku':'Gab7c8b3d','qty':1,'want':2},_p,{'Gab7c8b3d':1},'C 견적')
 assert not retry2({'sku':'Gab7c8b3d','qty':1,'want':3},_p,{},'B 경계 견적') and not retry2({'sku':'G159be1f8','qty':1,'want':3},_p,{},'C 견적')
+# 17:3x (diagnosis): the plan holds 8 lines = the window's 8 quotes, so v24 never had room. The second quote takes the place of a
+# later line not yet quoted: the same SKU's second line first, else the last non-core line; all core left -> no second quote.
+CORE6=('Gab7c8b3d','G5c96ee78','G159be1f8','G02f9f99c','G08f8a849','G3c4127d8')
+def slot2(items,i,sku,maxq=8):
+ """-> (ok, j): j is the later line given up, None when the quote budget still has room."""
+ if len(items)<maxq:return True,None
+ later=range(i+1,len(items))
+ j=next((k for k in later if items[k]['sku']==sku),None)
+ if j is None:j=next((k for k in reversed(later) if items[k]['sku'] not in CORE6),None)
+ return j is not None,j
+_it=[{'sku':s} for s in ('G08f8a849','Gab7c8b3d','G08f8a849','G3c4127d8','dc86','760c','G159be1f8','G02f9f99c')]
+assert slot2(_it,0,'G08f8a849')==(True,2) and slot2(_it,1,'Gab7c8b3d')==(True,5) and slot2(_it[:5],1,'x')==(True,None)
+assert slot2([{'sku':s} for s in CORE6+('G08f8a849','Gab7c8b3d')],1,'Gab7c8b3d')==(True,7) and slot2([{'sku':s} for s in CORE6*2][:8],7,'Gab7c8b3d')==(False,None)
 def run(args,kit):
  if kit.testing:return {'ok':True}
  # 23:4x (diagnosis): a copy of the shop (a dry run, a test folder) never buys; only the shop's own folder does
@@ -103,8 +116,13 @@ def run(args,kit):
   if qg and caps:   # 11-28: the quote says each unit's grade. A C unit is never paid for; an A or B unit only under what that grade still pays
    bad='C 견적' if 'C' in qg else '단가 상한 초과' if over_caps(credits,qty,qg,caps,bool(plan.get('mixed_quote_sum')) and mixed<int(plan.get('mixed_per_window',1))) else None
    if bad and retry2(item,plan,got,bad):
-    its=plan['items'];its.insert(its.index(item)+1,dict(item,qty=2,second=True))
-    r={'sku':sku,'skipped':bad,'credits':credits,'quote_grades':qg,'retry2':True};out.append(r);log(r);continue
+    its=plan['items'];i=next(k for k,x in enumerate(its) if x is item);ok,j=slot2(its,i,sku,int(plan.get('max_quotes',8)))
+    if ok:
+     if j is not None:
+      y=its.pop(j)
+      if y['sku']!=sku:ry={'sku':y['sku'],'skipped':'두 번째 견적에 양보','for':sku};out.append(ry);log(ry)
+     its.insert(i+1,dict(item,qty=2,second=True))
+     r={'sku':sku,'skipped':bad,'credits':credits,'quote_grades':qg,'retry2':True};out.append(r);log(r);continue
    if bad:r={'sku':sku,'skipped':bad,'credits':credits,'quote_grades':qg};out.append(r);log(r);dead.add(sku);continue
    bands=None
   # 11-28: the quote's price is the grade. A unit price outside the plan's bands is a C draw (under the B band) or does not pay.
