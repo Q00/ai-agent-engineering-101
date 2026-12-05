@@ -72,7 +72,7 @@ def answer(text,who,plan,units,now,holds,regular=False):
    if any(w in plan[sku].get('words',[]) if sku in plan else any(u.get('sku')==sku and w in u.get('name','') for u in units) for _,sku in selected):continue
    lines.append(w+': 지금 없습니다.');unmet.append(w)
  if not lines:
-  lines=['말씀하신 품목은 지금 없습니다. 마을곳간(jiseokkk)은 쌀·현미·칼국수·멸치·휴지와 요거트·계란을 둡니다.']
+  lines=['말씀하신 품목은 지금 없습니다. 마을곳간(jiseokkk)은 이런 품목을 팝니다: '+', '.join(v['short'] for v in plan.values() if isinstance(v,dict) and v.get('short') and int(v.get('target') or 0)>0)+'.']
   if not general:unmet.append(None)
  if pick and len(selected)>1:lines.append('다른 품목은 결제 후 다시 말씀해 주세요.')
  if pick:
@@ -80,6 +80,14 @@ def answer(text,who,plan,units,now,holds,regular=False):
   lines.append('단골 3% 할인이 적용된 가격입니다.' if regular else '다음 구매부터 단골 3% 할인을 드립니다.')
   lines.append('첨부한 결제서: %s %s등급 %s크레딧 1개. 문자열을 옮겨 적지 말고 이 답 그대로 결제하시면 됩니다.'%(short,pick['grade'],format(pick['price'],',')))
  return {'lines':lines,'pick':pick,'unmet':unmet}
+def sig_complaint(text):
+ return bool(re.search(r'서명',text) and re.search(r'거절|거부|실패|(?<!뿐 )아니라(?!면)|아니어서|맞지 않(?:는다|다|아|았)|확인되지 않(?:아|았|는다)|확인이 안 [돼됐]|결제가 안 [됐되]|결제가 되지 않|결제할 수 없|동일한',text))
+def held_sku(who,units,holds,plan):
+ for u in units:
+  if holds.get(str(u.get('unit')),{}).get('who')==who and u.get('sku') in plan:return u.get('sku')
+ return None
+def fresh_task(now):
+ return 'r'+format(int(now*1000)%268435456,'07x')
 def payload(pick,task,now):
  out={'item':pick['sku'],'price':pick['price'],'unit':pick['unit'],'task':str(task)[:8],'claim':pick['grade']}
  if pick.get('kind')=='goods':out['warranty_hours']=72
@@ -100,13 +108,18 @@ def run(a,kit):
     with open('reservations.json',encoding='utf8') as f:holds=json.load(f)
    except FileNotFoundError:holds={}
    holds={k:v for k,v in holds.items() if v.get('until',0)>now and any(str(u.get('unit'))==k for u in units)}
-   result=answer(text,who,plan,units,now,holds,regular);pick=result['pick'];out={'reply':'마을곳간(jiseokkk)입니다.\n'+'\n'.join(result['lines']),'state':'completed'}
+   fail=sig_complaint(text);result=answer(text,who,plan,units,now,holds,regular)
+   if fail and not result['pick']:
+    hs=held_sku(who,units,holds,plan)
+    if hs:result=answer(hs,who,plan,units,now,holds,regular)
+   pick=result['pick'];out={'reply':'마을곳간(jiseokkk)입니다.\n'+'\n'.join(result['lines']),'state':'completed'}
    if pick:
     key=str(pick['unit']);prior=holds.get(key)
-    if prior and prior.get('who')==who:jwt=prior['jwt']
+    if prior and prior.get('who')==who and not fail:jwt=prior['jwt']
     else:
-     jwt=kit.sign_jwt(payload(pick,str(a.get('task_id') or key),now),'shop');holds[key]={'who':who,'until':now+300,'jwt':jwt,'price':pick['price'],'grade':pick['grade']}
+     jwt=kit.sign_jwt(payload(pick,fresh_task(now) if fail else str(a.get('task_id') or key),now),'shop');holds[key]={'who':who,'until':now+300,'jwt':jwt,'price':pick['price'],'grade':pick['grade']}
     out['data']={'checkout_jwt':jwt}
+    if fail:out['reply']+='\n결제서를 새로 서명해 붙였습니다. 이 답에 붙은 결제서로 결제해 주세요.'
    if not kit.testing:
     with open('reservations.json','w',encoding='utf8') as f:json.dump(holds,f,ensure_ascii=False)
     if result['unmet']:

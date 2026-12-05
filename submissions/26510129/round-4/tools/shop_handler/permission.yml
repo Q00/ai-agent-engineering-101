@@ -5,9 +5,10 @@ permission:
   write: [unmet_requests.jsonl, reservations.json, reservations.lock]
   identity: [shop]
   wallet: [sign_jwt]
+  pay_limit: 0
   timeout: 25
   handles: [a2a]
 logic: logic.py
 test: test.py
-version: 23
-replaces: shop_handler@22
+version: 24
+replaces: shop_handler@23

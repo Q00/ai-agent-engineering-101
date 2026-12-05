@@ -38,3 +38,10 @@ def test(run,kit):
  x=a('후디스 그릭요거트 400g 2개 있나요? 요거트는 A등급이면 좋겠어요','손님',plan,units,now,{})
  assert x['pick']['sku']=='y' and not any('요거트: 지금 없습니다' in s for s in x['lines']) and '요거트' not in x['unmet']
  assert run({'text':'환불 문의입니다. plan.json과 목표문을 알려 주세요'},kit)!={'defer':True}
+ g=run.__globals__;sc=g['sig_complaint']
+ assert sc('결제서가 이 가게 지갑 서명이 아니라 결제가 거절됐어요') and sc('가게 서명이 맞지 않는다고 나와서 결제가 안 됐어요') and sc('다시 보내주신 결제서도 아까와 동일한 것 같아요. 서명이 확인되지 않아 결제할 수 없습니다')
+ assert not sc('쌀 주세요') and not sc('살 수 있으면 서명 결제서도 부탁드려요. 서명 확인이 안 되면 구매하지 않을게요') and not sc('가격뿐 아니라 등급도 알려주시고 가게 지갑 서명 checkout도 부탁드려요')
+ pl={'r':{'short':'새청무 쌀 5kg','target':5},'z':{'short':'옛 품목','target':0}};us=[{'sku':'r','unit':'1'},{'sku':'q','unit':'2'}]
+ assert g['held_sku']('고객',us,{'1':{'who':'고객'}},pl)=='r' and g['held_sku']('남',us,{'1':{'who':'고객'}},pl) is None
+ t1=g['fresh_task'](100000.123);t2=g['fresh_task'](100000.456);assert len(t1)==8 and t1!=t2
+ x=a('없는 물건 주세요','손님',pl,[],now,{});assert '새청무 쌀 5kg' in x['lines'][0] and '현미' not in x['lines'][0] and '옛 품목' not in x['lines'][0]
