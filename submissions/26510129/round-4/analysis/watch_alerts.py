@@ -14,7 +14,9 @@ Alerts (thresholds from the 72 h before 12-05 21:40):
 - plan.json changed: every sku/field that differs
 - any tools/*/logic.py changed, or a tool added or removed
 - no sale for 90 min (longest gap in 72 h: 45 min)
-- 3+ checkout signature complaints in 2 h (0 in the 3 h after shop_handler v24 at 18:19; 4 in the 3 h before)
+- 3+ checkout signature complaints in 2 h whose reply lacks the re-signed checkout ("새로 서명해 붙였습니다").
+  12-06 00:42 change: complaints that were re-signed no longer count, because 2 of 2 traced re-signed complainers
+  paid within 15 s (23:48, 00:27). Before v24, 19 of 20 left
 - shop wallet down 300K+ from its 2 h high (analysis/board_watch-1205.jsonl; one supply window spends 50-80K)
 - the board recorder (analysis/board_watch.py) stopped before 12-06 10:00
 Made 12-05 21:50 after the user asked to keep monitoring overnight.
@@ -103,12 +105,13 @@ while True:
             except ValueError:
                 continue
             text = str(x.get("text"))
-            if "owner" not in str(x.get("from")) and "서명" in text and SIG.search(text):
+            if ("owner" not in str(x.get("from")) and "서명" in text and SIG.search(text)
+                    and "새로 서명해 붙였습니다" not in str(x.get("reply"))):
                 st["sig"].append([x["ts"], str(x.get("from"))[:12], text[:70]])
         st["talk_off"] = f.tell()
     st["sig"] = [s for s in st["sig"] if s[0] > now - 7200]
     if len(st["sig"]) >= 3:
-        alerts.append(f"{len(st['sig'])} signature complaints in 2 h: " + " | ".join(f"{hm(s[0])} {s[1]}: {s[2]}" for s in st["sig"]))
+        alerts.append(f"{len(st['sig'])} signature complaints without a re-signed checkout in 2 h: " + " | ".join(f"{hm(s[0])} {s[1]}: {s[2]}" for s in st["sig"]))
         st["sig"] = []
 
     rows = []
