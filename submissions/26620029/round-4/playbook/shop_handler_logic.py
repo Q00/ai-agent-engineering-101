@@ -225,6 +225,7 @@ def pick(units, ws, need, now, hold, cheap=False, text="", first=False):
         # says 야채 (신선야채), the customer says 채소
         if "야채" in ct and any(w in ("채소", "야채", "신선채소", "잎채소", "녹색채소", "푸성귀", "채소류") for w in ws): s += 4   # 12-05 17:40: "잎채소" got none
         # 12-05 23:40: "집밥에 곁들일 반찬을 찾습니다" got none with 취나물 and 3 김치 in stock ('반찬' is not a product word)
+        if "생선" in ws and re.search(r"(해산물|생선|수산)", ct): s += 1   # 12-06 02:39: "생선" found no 고등어/가자미 (category 해산물)
         if re.search(r"반찬(?!거리)", text) and re.search(r"(반찬|김치)", ct) and not re.search(r"(생선|고기)\s*반찬", text): s += 1   # weakest: any named product wins
         if u["sku"] in text: s += 50             # the customer named the SKU code
         left = (float(u["expires_at"]) - now) / 3600 if u.get("expires_at") else None
@@ -399,7 +400,8 @@ def _run(args, kit):
     try: last = json.loads(lop.read_text(encoding="utf-8"))
     except Exception: last = {}
     if not found and who and last.get(who) and now - float(last[who]["ts"]) < 1200 and re.search(r"(다시|살게|사겠|살래|결제서|그걸로|그것으로|이걸로|싼 ?것|싼 ?걸)", text) \
-            and not re.search(r"(보내지|주지|발급하지|보내시지)\s*(말|마)|원하지 않|필요 없", text):   # 12-04 10:18: "확인 전에는 결제서 보내지 말아 주세요" reissued the last offer (김치) to a tofu ask
+            and not re.search(r"(보내지|주지|발급하지|보내시지)\s*(말|마)|원하지 않|필요 없", text) \
+            and not any(k in text for k in KINDS if k not in last[who]["name"]):   # 12-06 02:39: "생선 반찬 … 결제서도 부탁해요" reissued the earlier 부추   # 12-04 10:18: "확인 전에는 결제서 보내지 말아 주세요" reissued the last offer (김치) to a tofu ask
         if re.search(r"싼", text): cheap = True
         found = pick(units, words(last[who]["name"]), need, now, others, cheap, text, first=(k == 1))
     # 12-02 00:11: "결제서가 가게 지갑 서명과 맞지 않아 … 같은 상품·A등급·19,345원으로 새 결제서" got "we have none" (the first
