@@ -165,11 +165,24 @@ def named_lines(c):
     return [x for x in named if x.get('units')][:3]
 
 
-def one_letter_foods(t, foods='쌀떡빵꿀콩'):
+def one_letter_foods(t, foods=None):
+    # 12-05 19:5x (owner '상품 사전 … 업데이트 해'): the words come from the product dictionary (data/product_dict.json one_letter,
+    # written by hq/product_dict.py: one-letter families holding a food, less 김 and 밤); the old five when it is not there
+    if foods is None:
+        pd = globals().get('pdict')
+        d = pd() if pd else None
+        if d is None:
+            try: d = json.load(open('data/product_dict.json', encoding='utf-8'))
+            except Exception: d = {}
+        foods = ''.join(d.get('one_letter') or []) or '쌀떡빵꿀콩'
     return [ch for ch in foods if re.search(ch + r'(?:이랑|랑|하고|과|와|이|은|는|을|를|도|만|\s|[,.?!]|$)', t) and not re.search(r'[가-힣]' + ch, t)]
 
 
-assert one_letter_foods('오늘 먹을 쌀이랑 세탁세제') == ['쌀'] and one_letter_foods('찹쌀떡 주세요') == [] and one_letter_foods('씻어나온쌀 5kg') == []
+assert one_letter_foods('오늘 먹을 쌀이랑 세탁세제', '쌀떡빵꿀콩') == ['쌀'] and one_letter_foods('찹쌀떡 주세요', '쌀떡빵꿀콩') == [] and one_letter_foods('씻어나온쌀 5kg', '쌀떡빵꿀콩') == []
+_F = '귤쌀감무배꿀'
+assert sorted(one_letter_foods('귤이랑 쌀', _F)) == ['귤', '쌀'] and one_letter_foods('감사합니다', _F) == [] and one_letter_foods('무항생제 계란', _F) == []
+assert one_letter_foods('김순례님 쌀', _F + '김') == ['쌀'] if False else one_letter_foods('김순례님 쌀', _F) == ['쌀']
+assert one_letter_foods('밤 9시에 쌀', _F) == ['쌀'] and one_letter_foods('배송 빨리 해 주세요', _F) == []
 
 
 NO_SUB = ('대체품', '대신 권하지', '권하지 않으셔도', '대체는 안', '다른 상품은')

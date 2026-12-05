@@ -54,6 +54,19 @@ def staple(name):
 assert staple("2026년 햅쌀 씻어나온쌀 5kg 상등급") and not staple("영광 냉동 모시송편(통동부) 25개입 1.3kg") and not staple("쌀과자 1kg")
 
 
+ONE_LETTER_SKIP = ("김", "밤")
+
+
+def one_letter(by_fam, alias, skus):
+    """One-letter family or alias words whose family holds at least one food SKU, less ONE_LETTER_SKIP."""
+    food = lambda f: any((skus.get(s) or {}).get("kind") == "food" for s in by_fam.get(f, []))
+    to = lambda w: alias.get(w) if isinstance(alias.get(w), list) else [alias.get(w)] if alias.get(w) else []
+    return sorted(w for w in set(by_fam) | set(alias) if len(w) == 1 and w not in ONE_LETTER_SKIP and (food(w) or any(food(x) for x in to(w))))
+
+
+assert one_letter({"쌀": ["a"], "김": ["a"], "빵": ["b", "a"], "녹차": ["a"], "커": ["b"]}, {"차": ["녹차"]}, {"a": {"kind": "food"}, "b": {"kind": "goods"}}) == ["빵", "쌀", "차"]
+
+
 def build(root, market="https://market.ourolabs.ai", catalog=None):
     catalog = catalog or get(f"{market}/api/catalog")
     alias = dict(ALIAS)
@@ -92,6 +105,9 @@ def build(root, market="https://market.ourolabs.ai", catalog=None):
     mine = [k for k in ours if k in skus]                 # what we sold or bought: their full names are post names too
     out["post_alias"] = dict(POST_ALIAS, **{skus[k]["name"]: k for k in mine})
     out["staple_rice"] = sorted(set(STAPLE_RICE) | {k for k in mine if staple(skus[k]["name"])})
+    # 12-05 19:5x (owner '상품 사전 … 이거 업데이트 해', via diagnosis): one-letter food words for replyform's one_letter_foods
+    # (match_lines keeps 2+ letters, so '귤이랑' or '무 하나' was never found). 김 (a family name) and 밤 (night) are left out.
+    out["one_letter"] = one_letter(by_fam, alias, skus)
     (Path(root) / "data" / "product_dict.json").write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
     return out
 
