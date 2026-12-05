@@ -75,10 +75,10 @@ def pair_sum_ok(sku,qty,qg):return sku in PAIR_SUM and int(qty)==2 and sorted(qg
 assert pair_sum_ok('G08f8a849',2,['B','A']) and not pair_sum_ok('G08f8a849',2,['B','C']) and pair_sum_ok('Gab7c8b3d',2,['B','A']) and not pair_sum_ok('G159be1f8',2,['B','A'])
 assert not over_caps(24643,2,['B','A'],{'B':11864,'A':15836},pair_sum_ok('G08f8a849',2,['B','A'])) and over_caps(24643,2,['B','A'],{'B':11864,'A':15836},False)
 # 12-05 13:4x (diagnosis): when does a restock window close? The market's restock block is logged at the start and right after
-# the run (hq/restock_log.jsonl), three windows at least, to see whether a second call could still fit inside the same window.
+# the run (data/book.jsonl, type restock), three windows at least, to see whether a second call could still fit inside the same window.
 def rlog(at,rs):
  try:
-  with open('hq/restock_log.jsonl','a',encoding='utf-8') as f:f.write(json.dumps({'ts':round(time.time(),1),'at':at,'restock':rs},ensure_ascii=False)+'\n')
+  with open(BOOK,'a',encoding='utf-8') as f:f.write(json.dumps({'type':'restock','ts':round(time.time(),1),'at':at,'restock':rs},ensure_ascii=False)+'\n')   # 14:4x: the tool may write data/book.jsonl only
  except Exception:pass
 def run(args,kit):
  if kit.testing:return {'ok':True}
