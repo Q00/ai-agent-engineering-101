@@ -122,6 +122,16 @@ def main():
         except (OSError, ValueError): pass
         call_owner("serving_down", "응대 고장: 자동 복구 실패, 매입 정지. " + why[:120])
 
+    def serving_now(counts=False):                        # quotes to real customers and our sales in the last 60 minutes
+        q = n = 0
+        try:
+            for l in (root / "data" / "visits.jsonl").read_text(encoding="utf-8").splitlines()[-400:]:
+                v = json.loads(l)
+                if v.get("result") == "quoted" and now - float(v.get("ts") or 0) < 3600 and str(v.get("from")) not in ("운영자-점검", "test", "golden", "본사-게시"): q += 1
+            n = sum(1 for x in json.loads((hq / "cash_state.json").read_text(encoding="utf-8")).get("sold", []) if now - float(x[0]) < 3600)
+        except (OSError, ValueError, IndexError, TypeError): pass
+        return (q, n) if counts else serving_ok(q, n)
+
     def replan():                                         # 12-05 16:3x (diagnosis): safe mode emptied buy_plan at 16:10 and the 16:20 window read
         try:                                              # the empty plan after safe mode ended at 16:15; a fresh plan is made at once, in the background
             subprocess.Popen([sys.executable, str(hq / "marketing_prices.py"), "--dir", str(root)], stdout=open(hq / "marketing.log", "a"),
@@ -267,7 +277,11 @@ def main():
             restore(changed, f"golden failed after {what}: {bad[0][:120]}")
             bad2 = failing()
             incident("bundle_broken", f"{what}; golden: {bad[:3]}", f"restored {changed} from hq/lkg", "golden passes again" if not bad2 else f"still failing: safe mode, owner called ({bad2[:2]})")
-            if bad2: safe_on(bad2[0])
+            if bad2 and serving_now():                      # 12-05 16:4x (owner '네, 알림만'): real customers got quotes and bought in 60 min
+                q, n = serving_now(counts=True)
+                incident("golden_only", f"{what}; golden: {bad2[:2]}", f"no safe mode: {q} quotes and {n} sales in 60 min", "fix the golden case or the tool; buying and serving go on")
+                call_owner("golden_only", f"골든만 실패(서빙 정상: 60분 견적 {q}·판매 {n}): {bad2[0][:80]}")
+            elif bad2: safe_on(bad2[0])
             else: save_lkg(ns); safe_p.unlink(missing_ok=True)   # same files under a new version number: the LKG follows it
         return
     if safe_p.exists():
