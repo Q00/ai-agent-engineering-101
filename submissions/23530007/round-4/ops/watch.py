@@ -809,6 +809,7 @@ class Watch:
         if oc.get("done"):                                # the thread finished: report it here, in the main loop
             r = oc.pop("done")
             bad = [x for x in r["rows"] if not x["ok"]]
+            before = (oc.get("last") or {}).get("passed")     # the run before this tool version
             oc["last"] = {"ts": r["ts"], "version": r["version"], "tool": r.get("tool"), "passed": len(r["rows"]) - len(bad), "total": len(r["rows"]),
                           "failed": [f"{x['label']} {x['msg'][:30]!r}: {'; '.join(x['problems'])[:120]}" for x in bad][:10]}
             prev = oc.get("best", 0)
@@ -816,7 +817,11 @@ class Watch:
                 self.alert("orders", "warn", f"여러 품목 주문 시험이 나빠짐: {r.get('tool') or 'shop_a2a v%s' % r['version']} {len(r['rows']) - len(bad)}/{len(r['rows'])} "
                            f"(이전 최고 {prev}) → 에이전트에게 알림, 계속 나쁘면 직전 판으로")
             oc["best"] = max(prev, len(r["rows"]) - len(bad))
-            if bad and not self.dry:
+            # 12-06 00:10: patch_514 (the owner's task, one early return in _prom) was followed by this message with the 12
+            # sentences that had already failed before it (3/18 on 12-04, 6/18 with the patch, the same 6/18 after the
+            # rollback at 00:18): the agent blamed the patch and rolled it back. A run that is no worse than the run
+            # before the new version is not that version's fault: nothing is sent (the open orders_pass task follows it).
+            if bad and not self.dry and (before is None or len(r["rows"]) - len(bad) < int(before)):
                 lines = "\n".join(f"- {x['msg']!r} → {'; '.join(x['problems'])[:160]} (답: {x['said'][:120]!r})" for x in bad[:8])
                 tl = r.get("tool") or f"shop_a2a v{r['version']}"
                 self.tell_agent(text=f"[운영 감시] {tl} 뒤 손님 주문 시험 {len(r['rows']) - len(bad)}/{len(r['rows'])} 통과. "
