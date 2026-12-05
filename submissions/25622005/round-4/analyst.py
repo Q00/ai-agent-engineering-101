@@ -239,11 +239,10 @@ def run_once(cycle: int = 1) -> dict:
         if c["is_regular"]:
             regulars_in_town.append({"name": cname, "visits": c["visits"], "thinking": th[:120]})
 
-    # Market ledger recent 1500 entries -> market velocity + customer lifecycle consumption cycles
+    # Market ledger settles -> market velocity + persistent customer lifecycle purchase history
     market_sales = {}
     our_sales = {}
-    buyer_sku_ts = {}   # (buyer, sku) -> [ts, ...]
-    buyer_cat_ts = {}   # (buyer, cat) -> [ts, ...]
+    cutoff_ts = now - 14 * 86400  # retain 14 days of purchase timestamps per customer
     for e in ledger:
         if not isinstance(e, dict) or (e.get("kind") or e.get("type")) != "settle":
             continue
@@ -257,10 +256,19 @@ def run_once(cycle: int = 1) -> dict:
         shop_str = str(d.get("shop") or "")
         buyer = str(d.get("buyer") or d.get("customer") or "").strip()
         sname = cat_map.get(sku, {}).get("name") or sku
-        lcat = classify_lifecycle_cat(sname)
-        if buyer and ts_sec > 0:
-            buyer_sku_ts.setdefault((buyer, sku), []).append(ts_sec)
-            buyer_cat_ts.setdefault((buyer, lcat), []).append(ts_sec)
+        if buyer and ts_sec >= cutoff_ts:
+            c = customers.setdefault(buyer, {"purchases": [], "visits": 0, "lives_in": "", "recent_thought": "", "in_town": False})
+            sku_ts = c.setdefault("sku_ts", {})
+            if not isinstance(sku_ts, dict):
+                sku_ts = {}
+                c["sku_ts"] = sku_ts
+            t_int = int(ts_sec)
+            arr = sku_ts.setdefault(sku, [])
+            if not any(abs(t_int - old_t) <= 10 for old_t in arr):
+                arr.append(t_int)
+                arr.sort()
+                if len(arr) > 12:
+                    sku_ts[sku] = arr[-12:]
         if SHOP_NAME in shop_str or "etc-journey-holding-numeric" in shop_str:
             our_sales[sku] = our_sales.get(sku, 0) + 1
             if buyer:
@@ -269,6 +277,30 @@ def run_once(cycle: int = 1) -> dict:
                 c["is_regular"] = True
                 if sname not in c["purchases"]:
                     c["purchases"].append(sname)
+
+    # Rebuild full cumulative buyer_sku_ts & buyer_cat_ts from persistent customer_memory
+    buyer_sku_ts = {}   # (buyer, sku) -> [ts, ...]
+    buyer_cat_ts = {}   # (buyer, cat) -> [ts, ...]
+    for buyer, c in customers.items():
+        sku_ts = c.get("sku_ts")
+        if not isinstance(sku_ts, dict):
+            continue
+        cleaned = {}
+        for sku, arr in sku_ts.items():
+            if not isinstance(arr, list):
+                continue
+            valid = sorted({int(t) for t in arr if isinstance(t, (int, float)) and t >= cutoff_ts})[-12:]
+            if not valid:
+                continue
+            cleaned[sku] = valid
+            buyer_sku_ts[(buyer, sku)] = [float(t) for t in valid]
+            sname = cat_map.get(sku, {}).get("name") or sku
+            lcat = classify_lifecycle_cat(sname)
+            buyer_cat_ts.setdefault((buyer, lcat), []).extend(float(t) for t in valid)
+        if cleaned:
+            c["sku_ts"] = cleaned
+        else:
+            c.pop("sku_ts", None)
 
     # Compute empirical median consumption cycles (hours) per SKU and per category
     sku_intervals = {}
