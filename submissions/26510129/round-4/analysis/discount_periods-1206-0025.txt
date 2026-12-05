@@ -1,0 +1,48 @@
+ledger to 12-05 23:45
+
+## 1-2. per period, whole and by time of day
+
+| period | part | hours | units | units/h | cash left/h | market units/h | our share | regular / first-timer units/h | regulars buying/h | regulars' checkouts paid | first-timers' paid | discount/day |
+|---|---|---:|---:|---:|---:|---:|---:|---|---:|---|---|---:|
+| PRE | all | 35.1 | 216 | 6.2 | 20,164 | 115 | 5.35% | 4.6 / 1.6 | 2.4 | 170/238 71% | 55/119 46% | 9,980 |
+| PRE | night | 13.3 | 83 | 6.2 | 19,534 | 119 | 5.24% | 5.1 / 1.1 | 3.6 | 71/92 77% | 15/44 34% | 11,685 |
+| PRE | day | 21.8 | 133 | 6.1 | 20,547 | 113 | 5.42% | 4.3 / 1.8 | 2.7 | 99/146 68% | 40/75 53% | 8,931 |
+| ON1 | all | 45.4 | 375 | 8.3 | 26,274 | 118 | 7.03% | 6.9 / 1.3 | 3.4 | 316/454 70% | 61/139 44% | 73,532 |
+| ON1 | night | 18.8 | 157 | 8.4 | 26,860 | 116 | 7.22% | 7.2 / 1.2 | 4.6 | 135/195 69% | 22/52 42% | 77,320 |
+| ON1 | day | 26.6 | 218 | 8.2 | 25,849 | 119 | 6.90% | 6.8 / 1.4 | 4.3 | 181/259 70% | 39/87 45% | 70,827 |
+| OFF | all | 10.7 | 101 | 9.4 | 34,506 | 123 | 7.67% | 8.1 / 1.3 | 6.1 | 87/138 63% | 14/30 47% | 12,336 |
+| OFF | night | 10.7 | 101 | 9.4 | 34,508 | 123 | 7.67% | 8.1 / 1.3 | 6.1 | 87/138 63% | 14/30 47% | 12,336 |
+| ON2 | all | 15.3 | 127 | 8.3 | 27,066 | 129 | 6.46% | 7.5 / 0.9 | 5.3 | 114/158 72% | 13/33 39% | 77,338 |
+| ON2 | night | 2.0 | 13 | 6.6 | 29,187 | 125 | 5.31% | 6.6 / 0.0 | 4.6 | 13/18 72% | 0/3 0% | 68,583 |
+| ON2 | day | 13.3 | 114 | 8.6 | 26,736 | 129 | 6.62% | 7.6 / 1.0 | 5.7 | 101/140 72% | 13/30 43% | 78,586 |
+
+## 3. paid share, difference in differences (regulars' change minus first-timers' change), points
+- ON1 vs PRE (all): regulars -1.8, first-timers -2.3, DiD +0.5 (SE 7.2)
+- ON1 vs OFF (night): regulars +6.2, first-timers -4.4, DiD +10.5 (SE 12.6)
+- ON2 vs OFF (all): regulars +9.1, first-timers -7.3, DiD +16.4 (SE 13.6)
+- ON1 vs OFF (all): regulars +6.6, first-timers -2.8, DiD +9.3 (SE 11.1)
+- ON2 vs PRE (all): regulars +0.7, first-timers -6.8, DiD +7.5 (SE 10.7)
+- pooled ON1+ON2 vs PRE+OFF: regulars 70.3% vs 68.4%, first-timers 43.0% vs 46.3%, DiD +5.2 (SE 6.3)
+  regulars' checkouts a day (ON2): 249; DiD of +5.2 pts = 13 extra sales a day
+
+## Reading (12-06 00:25; nothing changed in the shop by this analysis)
+- Sales rose when the discount came in: 6.2 -> 8.3 units an hour, share of market units 5.35% -> 7.03%. They did not
+  fall when it went out: OFF was the best period, 9.4 units and 34.5K cash left an hour, 7.67% share. Against the
+  same night hours in ON1: 8.4 units and 26.9K an hour.
+  - So the PRE -> ON1 rise is better explained by what changed with it: egg/milk targets up at 12-02 20:48 (more
+    stock), and a regular pool that grows every day.
+- Regulars coming back: distinct regulars buying an hour were PRE 2.4, ON1 3.4, OFF 6.1, ON2 5.3. OFF is the highest,
+  even though the pool keeps growing, so the 3% did not bring more regulars back.
+- Regulars' checkout paid share: PRE 71%, ON1 70%, OFF 63%, ON2 72%.
+  - Pooled difference in differences ON vs no-discount: +5.2 pts (SE 6.3), about 13 extra sales a day, worth about
+    44K at 3,400 a sale.
+  - The discount costs about 62-67K a day: ON1 61.8K (regular_discount_decision-1204-2144), ON2 36.3K in 13.1 h.
+  - The "discount/day" column above uses today's plan prices, so it carries about 10K a day of later price changes
+    even in PRE/OFF.
+  - The OFF dip was mostly milk C and Kleenex (12-05 analysis), not price.
+- Net at the point estimate: about -20K a day. The noise (plus or minus 16 sales a day) allows anything from -75K to
+  +35K. There is no sign of a volume gain: units an hour and share were highest without it.
+- Limits:
+  - OFF was one 10.7 h night. Night/day mix is shown separately.
+  - Other changes overlap: eggs min_hours 12-05 03:01, the stray-quote bug 08:30-16:43 in ON2, the signature fix
+    18:19.
