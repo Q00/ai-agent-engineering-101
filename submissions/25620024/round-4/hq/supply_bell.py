@@ -78,6 +78,44 @@ def main():
                                  headers={"content-type": "application/json", "cookie": f"miniapp_access={key}"})
     try: urllib.request.urlopen(req, timeout=100).read()
     except Exception as e: print(f"[supply_bell] chat to the branch manager failed: {type(e).__name__}: {str(e)[:120]}")   # 11-30: never silent
+    nudge(root, a.app, key, opens, state_p)
+
+
+def started(book_lines, opens):
+    """True when the supply tool logged a restock start for this window (supply v32+ writes one in data/book.jsonl)."""
+    for l in reversed(book_lines):
+        if '"restock"' not in l: continue
+        try: r = json.loads(l)
+        except ValueError: continue
+        if r.get("type") == "restock" and r.get("at") == "start" and float(r.get("ts") or 0) >= opens - 120: return True
+    return False
+
+
+assert started(['{"type": "restock", "at": "start", "ts": 1000}'], 1050) and not started(['{"type": "restock", "at": "start", "ts": 700}'], 1050) and not started([], 1)
+
+
+def nudge(root, app, key, opens, state_p):
+    """12-05 21:3x (diagnosis): at 21:00 the manager wrote it would buy and never called supply; the window was lost and 새청무
+    and 쌀2kg stood empty. 25 s after the opening, with no restock start in the book, one more message asks for the call itself.
+    Once a window (bell_state fallback_rung). The shop tool that answers A2A has no payment right, so HQ cannot buy by itself."""
+    wait = opens + 25 - time.time()
+    if wait > 0: time.sleep(min(wait, 200))
+    try: st = json.loads(state_p.read_text(encoding="utf-8"))
+    except (OSError, ValueError): st = {}
+    if st.get("fallback_rung") == opens: return
+    try: lines = (root / "data" / "book.jsonl").read_text(encoding="utf-8").splitlines()[-400:]
+    except OSError: lines = []
+    if started(lines, opens): return
+    st["fallback_rung"] = opens; state_p.write_text(json.dumps(st), encoding="utf-8")
+    text = ("[본사 알림 · 재요청] 도매 창이 열렸는데 supply 호출 기록이 없습니다. 글로 답하지 말고 지금 supply {} 도구를 실제로 호출해 주세요. "
+            "보류할 품목이 있으면 supply {\"hold\":[\"SKU\"],\"why\":\"한 줄\"}. 창은 3분입니다.")
+    for i in range(4):                                    # the manager may be busy; a few tries inside the window
+        req = urllib.request.Request(app + "/api/chat", data=json.dumps({"user": "본사-SCM", "text": text}).encode(),
+                                     headers={"content-type": "application/json", "cookie": f"miniapp_access={key}"})
+        try: body = urllib.request.urlopen(req, timeout=100).read().decode()[:300]
+        except Exception as e: print(f"[supply_bell] nudge failed: {type(e).__name__}: {str(e)[:120]}"); return
+        if "busy" not in body: print(f"[supply_bell] nudge sent for the window at {int(opens)}"); return
+        time.sleep(15)
 
 
 if __name__ == "__main__":
