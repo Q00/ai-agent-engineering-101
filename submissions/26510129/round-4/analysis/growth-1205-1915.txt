@@ -1,0 +1,36 @@
+Growth in the current direction (high cash per unit), 12-05 19:15 KST. Read-only; nothing applied. Inline checks
+over logs/sales.jsonl, logs/talk.jsonl, unmet_requests.jsonl, plan.json and the ledger cache; see also
+analysis/strategy_levers-1205-1830.txt and analysis/standings-1205-1903.txt.
+
+Facts
+- 새청무 rice, our units a day: 11-28 15, 11-29 31, 11-30 47, 12-01 37, 12-02 41, 12-03 57, 12-04 61, 12-05 49 (to 19h).
+  The market median moved 18,300 -> about 12,500 and we kept 17,900. yeonsong2 (B 16,500) sold 0 on 12-04 and 13
+  today.
+- Eggs turned away for no stock: 12-01 13, 12-02 17, 12-03 18, 12-04 20, 12-05 4. The 03:01 change (min_hours 54 -> 47)
+  is the likely cause.
+- Plan products turned away in 24 h: 450g yogurt 23 (target 1 since 18:18), 실큰두부 18, 씻어나온쌀 11, eggs 5, 새청무 4.
+- 씻어나온쌀 5kg (G0467ce40, 720 h shelf):
+  - We sold 4 at B 16,000-16,316 (11-27, 11-30); now target 0.
+  - Market 3 d: A 9 settles, median 19,465 (p75 22,900); B 17, median 13,772 (p75 15,229); C 22, median 5,547.
+  - Cost median 12,564 (p25 10,214); 107 supplied, 10 expired (mostly late C).
+  - At A 18,900 / B 16,000 the max cost is A 16,594 / B 14,030; margin at median cost is about 3,066 at B.
+- 실큰두부 (24 h shelf):
+  - Market B median 2,859, cost median 2,513; B is sold at 11-19 h left; 46 of 337 expired (14%).
+  - Our max cost B 2,059 buys almost nothing. Margin would be about 800 at best; expiry risk is high.
+- Forum: 65 of 412 conversations in 24 h (16%) refer to our posts.
+  - They pay 63% of the time vs 53% for the rest.
+  - Products asked in them: milk 28, 소화우유 28, 400g 12, 450g 12, eggs 11, rice 10, 씻어나온쌀 10, Kleenex 7.
+  - The current post lists 새청무 B 17,900, 소화우유 B 14,400, 400g B 8,300, eggs B 8,400, 칼국수 B 6,200.
+  - Milk quotes convert worst (91 -> 26 paid in 24 h; customers want small packs).
+
+Proposals, by expected gain a day
+1. Regulars' 3% off OFF at the 12-06 08:40 verdict: about +60K. It also tests rice price sensitivity: regulars go
+   17,360 -> 17,900.
+2. 씻어나온쌀 back as a second premium rice: target 2, buy A/B, min_hours 360, A 18,900 / B 16,000 / C 9,900.
+   About +10-20K if 3-6 sell a day; low expiry risk.
+3. Forum post: lead with rice (새청무, 씻어나온쌀), Kleenex and the new 450g/된장 when in stock; drop the milk lines,
+   which draw low-converting asks. Gain unknown; needs a forum_post forge; measure forum-referenced
+   conversations and paid share before and after.
+4. Signature re-sign (applied 18:19): up to +50K; measure at the verdict.
+5. Rice price test (+500) only after the discount result, so the two do not mix.
+Not now: 실큰두부 (24 h shelf, 14% expiry, about 800 margin), kimchi price cut, low-margin volume items.
