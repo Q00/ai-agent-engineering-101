@@ -822,6 +822,17 @@ _q2 = qty2_default([{"sku": "e", "qty": 1, "want": 9}, {"sku": "e", "qty": 2, "p
 assert [(i["sku"], i["qty"]) for i in _q2] == [("e", 2), ("x", 1), (APPLE, 1)]
 
 
+def line_room(line, inv, floor=15000):
+    """12-06 04:3x: 03:44 bought 9 units (47,635) at ~166k of stock and the shelf stood at 213,662, 33k over the 180k line; a
+    window could still spend 75,000 right under the line. A window now spends at most what is left to the line, never under
+    15,000 (the A floor lines the freeze keeps); with no line or no stock count, no limit from here."""
+    if line is None or inv is None: return 10 ** 9
+    return int(max(floor, line - inv))
+
+
+assert line_room(180000, 166000) == 15000 and line_room(180000, 120000) == 60000 and line_room(180000, 213662) == 15000 and line_room(None, 1) == 10 ** 9
+
+
 def low_yield(rows, judgment, core=CORE6):
     """12-05 13:3x (owner '재고 확보 방안 마련해', via diagnosis): 6 h of quotes on a non-core line that bought 2 or fewer units and
     was refused (over cap or C) at least three times and twice as often as it bought. Its quote goes to lines that do buy.
@@ -1739,7 +1750,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     return {"generated_at": int(now), "valid_seconds": 2400, "by": "HQ marketing rule (no model)", "max_quotes": qmax, "backup": backup,
             "focus": focus, "judgment": judgment, "skipped": {**{k: f'{str((catalog or {}).get(k, {}).get("name"))[:18]}: ' + ("not a focus SKU: the shelf is sold, nothing new is bought" if focus else "not in the six-hour market sales sheet") for k in (sold_out | set(selling))
                              if k not in skipped and all(i["sku"] != k for i in items)}, **{k: v for k, v in skipped.items() if all(i["sku"] != k for i in items)}},
-            "max_total_credits": cap_window + int(ex_planned) + int(exc_planned), "max_window_credits": min(int(base_cap), cap_window + int(exc_planned)), "replenish": replenish, "mixed_quote_sum": load_flags(root / "hq" / "flags.json")["mixed_quote_sum"], "stock20_planned": int(ex_planned), "revenue_6h": int(rev6), "bought_6h": int(bought6), "spend_ratio": spend_ratio, "cash_round": int(cash_round),
+            "max_total_credits": cap_window + int(ex_planned) + int(exc_planned), "max_window_credits": min(int(base_cap), cap_window + int(exc_planned), line_room(tgt_hi if tgt_on else None, last_inv)), "replenish": replenish, "mixed_quote_sum": load_flags(root / "hq" / "flags.json")["mixed_quote_sum"], "stock20_planned": int(ex_planned), "revenue_6h": int(rev6), "bought_6h": int(bought6), "spend_ratio": spend_ratio, "cash_round": int(cash_round),
             "core": sorted(core), "projection": {"market_trend": round(trend, 2), "demand_in_6h": int(potential), "may_spend_6h": int(spend_ratio * potential),
                            "already_spent_6h": int(bought6), "this_plan": int(total), "shelf_can_bring_6h": int(servable), "cash_round_in_6h": int(cash_round + servable - total)}, "max_stock_cost": int(st.get("max_stock_cost", 600000)),
             "gap_seconds": 11, "held_by_ledger": sorted(held), "event_within_2h": bool(event), "depth": depth, "event_extra": extra,
