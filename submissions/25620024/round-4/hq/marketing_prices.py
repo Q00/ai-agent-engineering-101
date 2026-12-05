@@ -741,6 +741,23 @@ def quote_limit(root, now, base=8, more=12):   # 12-05 07:4x (diagnosis, owner s
 RETRY2 = ("Gab7c8b3d", "G08f8a849", "G159be1f8")   # supply v26/v27: eggs, 새청무, 취나물
 
 
+def low_yield(rows, judgment, core=CORE6):
+    """12-05 13:3x (owner '재고 확보 방안 마련해', via diagnosis): 6 h of quotes on a non-core line that bought 2 or fewer units and
+    was refused (over cap or C) at least three times and twice as often as it bought. Its quote goes to lines that do buy.
+    A line with nothing on the shelf that sold 3+ in 6 h stays. rows: quote_rows(root, now, 6)."""
+    b, n = {}, {}
+    for r in rows:
+        k = r.get("sku")
+        if r.get("status") == "bought": b[k] = b.get(k, 0) + int(r.get("qty") or 1)
+        elif r.get("skipped") in ("단가 상한 초과", "C 견적"): n[k] = n.get(k, 0) + 1
+    keep = lambda k: int((judgment.get(k) or {}).get("ab_on_shelf") or 0) == 0 and int((judgment.get(k) or {}).get("sold_6h") or 0) >= 3
+    return {k for k, x in n.items() if k not in core and b.get(k, 0) <= 2 and x >= 3 and x >= 2 * b.get(k, 0) and not keep(k)}
+
+
+_ly = [{"sku": "w", "skipped": "단가 상한 초과"}] * 3 + [{"sku": "y", "skipped": "C 견적"}] * 4 + [{"sku": "y", "status": "bought", "qty": 2}] + [{"sku": "s", "skipped": "C 견적"}] * 3
+assert low_yield(_ly, {"s": {"ab_on_shelf": 0, "sold_6h": 4}}) == {"w", "y"}
+
+
 def hot_pair(items, judgment, sold_min=10, ab_max=1):
     """12-05 08:1x (diagnosis, owner standing '바로 시행'): 20 sold an hour in the morning against 1-8 bought a window. A SKU that
     sold 10+ in 6 h with at most one A/B on the shelf gets two lines from the start, qty 1 then qty 2 (a different qty is a new
@@ -1595,6 +1612,10 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     items = reserve_new(items, qmax, now)                 # 12-03 15:4x: three of the window's quotes for the new SKUs, in turn
                               # 11-30 14:25: one quote for every SKU before a second for any (kimchi and
                                                           # mackerel, market top sellers, got none while eggs and 취나물 took 4 each)
+    ly = low_yield(quote_rows(root, now, 6), judgment)   # 12-05 13:3x: lines that only draw C or over-cap give their quote away
+    for i in items:
+        if i["sku"] in ly: skipped.setdefault(i["sku"], "6시간 수율 낮음: 상한 초과·C만, 견적을 잘 사는 품목에 넘김")
+    items = [i for i in items if i["sku"] not in ly]
     items = hot_pair(items, judgment)                     # 12-05 08:1x: morning rush, two draws for the top sellers
     nlines = qmax - retry_room([i for i in items[:qmax] if not i.get("second")], judgment, qmax)   # 12-04 20:4x: room for supply's second quotes, total stays qmax
     for i in items[nlines:]: skipped.setdefault(i["sku"], f"quote limit: {qmax} quotes a window, {qmax - nlines} kept for second quotes")

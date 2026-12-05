@@ -70,9 +70,9 @@ _l=[{'sku':'a'}];assert [x['sku'] for x in lines(_l,{'max_quotes':3,'backup':[{'
 assert [x['sku'] for x in lines([{'sku':'a'}],{'max_quotes':1,'backup':[{'sku':'b'}]})]==['a']
 # 12-05 08:5x (owner '허용해', via diagnosis): a 새청무 qty-2 pair of exactly one A and one B is held against B cap + A cap (08:21
 # B+A 24,643 and 08:43 25,584 were refused by the average rule under B 11,864 + A 15,836). Other SKUs and the flag stay as they were.
-PAIR_SUM=('G08f8a849',)
+PAIR_SUM=('G08f8a849','Gab7c8b3d','G3c4127d8')   # 12-05 13:3x (owner '재고 확보 방안', via diagnosis): eggs and 쌀2kg too
 def pair_sum_ok(sku,qty,qg):return sku in PAIR_SUM and int(qty)==2 and sorted(qg)==['A','B']
-assert pair_sum_ok('G08f8a849',2,['B','A']) and not pair_sum_ok('G08f8a849',2,['B','C']) and not pair_sum_ok('Gab7c8b3d',2,['B','A'])
+assert pair_sum_ok('G08f8a849',2,['B','A']) and not pair_sum_ok('G08f8a849',2,['B','C']) and pair_sum_ok('Gab7c8b3d',2,['B','A']) and not pair_sum_ok('G159be1f8',2,['B','A'])
 assert not over_caps(24643,2,['B','A'],{'B':11864,'A':15836},pair_sum_ok('G08f8a849',2,['B','A'])) and over_caps(24643,2,['B','A'],{'B':11864,'A':15836},False)
 def run(args,kit):
  if kit.testing:return {'ok':True}
