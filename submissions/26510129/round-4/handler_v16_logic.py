@@ -22,6 +22,11 @@ def answer(text,who,plan,units,now,holds):
   if sku in plan or not sku:continue
   for w in [sku]+[w for w in WORDS if w in name]:
    if w in text:hits.append((text.find(w),-len(w),sku,w))
+ cnt={}
+ for p in plan.values():
+  for w in set(p.get('words',[])):cnt[w]=cnt.get(w,0)+1
+ own={sku for pos,neg,sku,w in hits if sku in plan and cnt.get(w,0)<=1 and any(u.get('sku')==sku for u in units)}
+ hits=[h for h in hits if not(cnt.get(h[3],0)>1 and h[2] not in own and any(h[3] in plan[s].get('words',[]) for s in own))]
  selected=[];covered=[];seen=set()
  for pos,neg,sku,w in sorted(hits,key=lambda h:(h[0],h[1])):
   if sku in seen or any(pos<end and pos-neg>start for start,end in covered):continue

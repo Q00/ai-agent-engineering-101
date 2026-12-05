@@ -45,3 +45,9 @@ def test(run,kit):
  assert g['held_sku']('고객',us,{'1':{'who':'고객'}},pl)=='r' and g['held_sku']('남',us,{'1':{'who':'고객'}},pl) is None
  t1=g['fresh_task'](100000.123);t2=g['fresh_task'](100000.456);assert len(t1)==8 and t1!=t2
  x=a('없는 물건 주세요','손님',pl,[],now,{});assert '새청무 쌀 5kg' in x['lines'][0] and '현미' not in x['lines'][0] and '옛 품목' not in x['lines'][0]
+ mp={'w':{'short':'흰우유 200mL×24','words':['우유'],'price':{'B':10900}},'s':{'short':'소화가잘되는우유 24팩','words':['소화가잘되는우유','소화','우유'],'price':{'B':15400}}}
+ mu=[{'sku':'w','unit':'5','name':'흰우유 200mL×24','grade':'B','expires_at':now+360000,'kind':'food'},{'sku':'s','unit':'6','name':'소화가잘되는우유 24팩','grade':'B','expires_at':now+360000,'kind':'food'}]
+ x=a('가족이 마실 우유가 필요해서요. 소화가잘되는우유 24팩 있나요?','손님',mp,mu,now,{});assert x['pick']['sku']=='s' and not any('흰우유' in s for s in x['lines']) and '15,400' in x['lines'][-1] and not x['unmet']
+ assert a('아이가 마실 우유 찾아요. 소화가 잘되는 우유면 좋겠어요','손님',mp,mu,now,{})['pick']['sku']=='s'
+ assert a('우유 주세요','손님',mp,mu,now,{})['pick']['sku']=='w' and a('흰우유 24팩 주세요','손님',mp,mu,now,{})['pick']['sku']=='w'
+ x=a('우유가 필요해요. 소화가잘되는우유 있나요?','손님',mp,[mu[0]],now,{});assert x['pick']['sku']=='w' and any('소화가잘되는우유 24팩: 지금 없습니다' in s for s in x['lines'])
