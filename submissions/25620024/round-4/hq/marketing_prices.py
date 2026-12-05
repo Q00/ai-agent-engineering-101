@@ -285,8 +285,11 @@ def main():
     try:                                                  # 12-04 (diagnosis): buy_plan.json is overwritten; one line a plan keeps each window's caps
         jd = plan.get("judgment") or {}
         with open(root / "hq" / "plan_log.jsonl", "a", encoding="utf-8") as f:
+            # 12-06 (diagnosis): 23:00 had 0 lines and the reason was gone with the overwritten plan; the top three skip reasons stay here
+            import collections, re
+            why = collections.Counter(re.sub(r"[0-9,]+", "#", str(v))[:40] for v in (plan.get("skipped") or {}).values()).most_common(3)
             f.write(json.dumps({"ts": int(now), "lines": [{"sku": i["sku"], "qty": i["qty"], "caps": i.get("caps"), "rank": i.get("rank"),
-                                "ab_on_shelf": (jd.get(i["sku"]) or {}).get("ab_on_shelf")} for i in plan.get("items", [])]}, ensure_ascii=False) + "\n")
+                                "ab_on_shelf": (jd.get(i["sku"]) or {}).get("ab_on_shelf")} for i in plan.get("items", [])], "why_not": why}, ensure_ascii=False) + "\n")
     except OSError:
         pass
     try:                                                  # the mini app's top bar (app/status.json), same run, no model
@@ -829,7 +832,8 @@ def low_yield(rows, judgment, core=CORE6):
         if r.get("status") == "bought": b[k] = b.get(k, 0) + int(r.get("qty") or 1)
         elif r.get("skipped") in ("단가 상한 초과", "C 견적"): n[k] = n.get(k, 0) + 1
     keep = lambda k: int((judgment.get(k) or {}).get("ab_on_shelf") or 0) == 0 and int((judgment.get(k) or {}).get("sold_6h") or 0) >= 3
-    return {k for k, x in n.items() if k not in core and b.get(k, 0) <= 2 and x >= 3 and x >= 2 * b.get(k, 0) and not keep(k)}
+    # 12-06 01:1x: 둥굴레차 (market 50 sales in 6 h) was dropped here; QUOTE_KEEP (12-03: never rested) holds for this rule too
+    return {k for k, x in n.items() if k not in core and k not in globals().get("QUOTE_KEEP", ()) and b.get(k, 0) <= 2 and x >= 3 and x >= 2 * b.get(k, 0) and not keep(k)}
 
 
 _ly = [{"sku": "w", "skipped": "단가 상한 초과"}] * 3 + [{"sku": "y", "skipped": "C 견적"}] * 4 + [{"sku": "y", "status": "bought", "qty": 2}] + [{"sku": "s", "skipped": "C 견적"}] * 3
