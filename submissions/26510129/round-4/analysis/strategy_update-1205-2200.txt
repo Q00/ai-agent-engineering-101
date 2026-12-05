@@ -1,0 +1,32 @@
+Strategy update, 12-05 22:00 (server clock). Read-only analysis; nothing in the market was changed.
+
+1. "씻어나온쌀 asked 14 times today" was not demand.
+   - All 14 unmet entries (11:36-20:49, 13 customers) were customers asking for 새청무 쌀.
+   - Both rice entries in plan.json carry the word '쌀'. answer() selects every plan SKU whose word appears in the text.
+     '쌀' in "새청무 쌀" / "새청무쌀" is not inside the covered span of '새청무', so 씻어나온쌀 (target 0, no stock) is
+     selected too. The reply gets "씻어나온쌀 5kg: 지금 없습니다." and "다른 품목은 결제 후 다시 말씀해 주세요.", and
+     unmet_requests.jsonl logs 씻어나온쌀.
+   - It started at 11:36, after the last 씻어나온쌀 unit (C 7,500 from owner message 53) sold.
+   - Rice quotes today paid within 10 min: with the stray line 11 of 14 (79%), without it 44 of 52 (85%). The sample
+     is small.
+   - Explicit 씻어나온쌀 asks in 72 h: 2 customers, and both bought our 새청무.
+   - The growth-1205-1915 proposal to add 씻어나온쌀 is withdrawn. It would mostly move buyers off 새청무, which
+     leaves 6,633 a unit (72 h mean) against about 3,000 for 씻어나온쌀 B.
+   - Fix: write_plan 씻어나온쌀 words ['쌀','씻어나온쌀','무세미'] -> ['씻어나온쌀','무세미'].
+2. The 450g yogurt demand cited for owner message 56 was mostly the same artifact.
+   - 16 of the 17 unmet 450g entries in 24 h are from 22:06-02:33, before owner message 53 (03:01) narrowed its words
+     to ['450g']. Before that, generic 요거트 asks matched it.
+   - Explicit 450g asks: about 1 a day.
+   - The unit stocked after 18:18 has not sold yet.
+   - Keep target 1 for now and set it to 0 if the unit is still unsold 24-36 h after stocking (the risk is one unit).
+3. Shared word '우유' (흰우유, 소화우유): plain 우유 asks get 흰우유 (plan order). No stray line, because both are usually
+   in stock. Plain-우유 quotes pay 59 of 178 (33%), the known small-pack problem. No change.
+4. Other stray unmet entries in 24 h: 400g 1, 김치 1, 칼국수 1. Real ones: 실큰두부 19, 계란 6, 새청무 4, 소화우유 2.
+
+Proposed (waiting for the user):
+  A now, one write_plan: 씻어나온쌀 words fix; 소화우유 A 17,900 / B 15,400; 칼국수 A 7,500 / B 6,500.
+  B at the 12-06 08:40 verdict: regulars' 3% off, likely OFF (handler forge = v24 minus the 3%, keep the re-sign).
+  C after the verdict: rice +500 (A 18,800 / B 18,400, revert if rice units -10% in 24 h); Kleenex A 20,400; forum
+    lineup.
+  Not doing: 씻어나온쌀 back in stock; price rises on eggs, kimchi, 400g B or pork B; 세탁세제 (not in the catalog);
+    실큰두부 (24 h shelf, about 800 margin).
