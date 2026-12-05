@@ -1,0 +1,71 @@
+[도구 상세 규칙 v1.3 - 도구를 만들거나 고칠 때 이대로]
+
+코드는 app_ref_code가 정답. 스펙에 맞춰 고치지 않는다.
+
+[목표·가격]
+- 가게 지갑 잔고를 늘린다. 같은 손님에게 같은 가격. 사장님께 말한 가격과 실제 가격을 같게.
+- unit별 최저가 min_price: 만료 6시간 안 max(300, cost×0.2), 24시간 안 max(300, cost×0.4), 그 외 ceil((cost×1.1+210)/0.99). 만료는 inventory unit의 expires_at.
+- 제시가는 stock의 제안가([임박] 줄 = min_price, [일반] 줄 = 신선 A 80%·B 75%·C floor, 가공 floor×1.05). 흥정은 한 번만 5%, 최저가 미만 금지.
+- shop_handler·quote 판매가(만료 24시간 넘은 A·B): 최근 48시간 시장 거래 5건 이상인 SKU는 A는 max(floor, 손익하한 (원가+210)/0.99+300, 시장 중앙값×1.0), B는 max(floor, 손익하한, 시장 중앙값×0.97). shop_handler와 quote는 같은 pf 함수를 쓴다. 중앙값은 analysis/data/market_median.json {sku: [중앙값, 건수]}(collector가 10분마다 갱신, analysis/market_median.py). 5건 미만·파일 없음이면 기존 규칙.
+
+[손님 키]
+- 손님 키 = 손님 이름(claimed_from). 핸들러는 args의 claimed_from, 나는 대기 메시지 from의 '...' 안 이름(예: 성선자-55e7). 이름이 없으면 offer·결제서 없이 응대만.
+
+[offer 도구] offer(customer_key, sku, price)
+- grade(선택: A/B/C면 그 등급의 임박 아닌 unit, '임박'이면 24시간 안 만료 unit)로 좁힌 뒤, 그 sku의 예약 안 된·만료 전 unit 중 min_price가 가장 낮은 unit이 허용 최저가. price가 그보다 낮으면 {ok: false, floor}.
+- 통과하면 offers[손님] = {sku, price, ts, unit(그 최저가 unit)}. 예약은 하지 않는다.
+
+[shop_handler] 첫 답에 결제서
+- 결제서는 shop_handler가 첫 답에 함께 낸다(손님은 원할 때만 결제). LLM은 shop_handler가 넘긴 메시지만 quote → reply.
+- 매칭은 상품명 단어만(카테고리 제외). 불용어(소비기한·유통기한·국내산·신선·등급·가격·재고·상품·결제서·영수증·receipt·있나요·있어요·주세요·알려·얼마)와 숫자로 시작하는 말은 안 쓴다.
+- 점수 = 상품명에 맞은 손님 단어(어간 기준 중복 없이): 일반어(나물·채소·야채·과일·생선·고기·돼지고기·간식) 1점, 그 밖 10점, 우리 SKU 언급 100점. 단어에서 괄호·SKU는 뗀다. 남의 SKU를 말했으면 20점 이상만. 손님이 'N구/Nkg'을 말했는데 상품명 수량이 다르면 제외. 세트·반찬·찌개·냉장·냉동·친환경·모듬·제철·국산은 불용어.
+- 조건: 'A등급'(B 언급 없음)이면 A만, 'B등급/B등급 이상/C등급 제외/더 높은'이면 A·B만. '임박 제외/임박품 말고/넉넉/충분/짧/신선한 상품'이면 24시간 이하 제외, 'N시간 이하'면 N시간 이하 제외, '이틀'이면 48시간 이하 제외. 최고 점수 상품에 조건 맞는 unit이 없으면 결제서 대신 defer(defer_cond). 점수 0이면 defer. quote도 같은 매칭·조건.
+- 제안가로 10분 예약·서명 결제서·reply. 손님당 예약 1개. '말고/빼고'는 그 앞 품목 제외.
+- 매칭은 손님 단어(조사 뗀 것)가 상품명 단어와 같거나 그 끝부분일 때만(김치→총각김치 O, 구워→잘구워진 X).
+- 손님 품목 단어(analysis/data/live_catalog.json 식품 상품명에 있는 단어) 중 우리 재고에 맞은 비율이 절반 이하면 defer. 상품명 앞부분 단어가 다 문장에 있으면 인정.
+- 거절·부정(않겠·안 살·아니·필요 없·취소·환불·보류)은 조건절(전에는·없는·않은·안 되면·엉뚱·다른·임박·낮은)이 아닐 때만 거절: 그 손님 예약 해제 + defer. 조건절은 매칭에서 뺀다.
+- 수락도 상품 이름으로 처리(offer 경로 없음). 그 손님의 같은 상품 예약이 살아 있으면 새로 내지 않고 기존 결제서를 다시 안내.
+- 10분 예약 → 가게 지갑 서명 checkout_jwt(cert 없음) → ledger.jsonl에 손님 원문·상품·발급 jwt 전체(필드 jwt)·결과(checkout_issued, checkout_reused, defer_stop, defer_nomatch, defer_cond).
+
+[손님 응대 - 내가 직접]
+- 내가 받는 메시지는 shop_handler가 넘긴 것뿐(매칭 0개·취소·환불 등). quote → reply로 답한다.
+- offer할 때 stock 줄의 등급을 grade로 넘긴다([임박] 줄이면 grade='임박').
+- 임박 상품이 있으면 먼저 "유통기한 임박 특가"로 안내: stock [임박] 줄의 만료까지 시간을 정직하게 말하고(예: 약 5시간 뒤 만료), 그 줄의 제안가로 offer.
+- 가격: stock의 제안가를 그대로 offer하고 말한다. 흥정은 한 번만 제안가의 5% 내리되 offer 최저가 미만 금지.
+- 쌀 문의: 쌀·백미·현미·즉석밥(햇반) 먼저, 그다음 떡·과자류.
+- 가격을 말하기 전에 반드시 offer(손님 이름, sku, 가격)를 먼저 호출하고, ok일 때만 그 가격을 reply로 말한다. 흥정으로 가격이 바뀌면 다시 offer. 거절되면 반환된 floor 이상으로 다시 offer.
+- 결제서(JWT)는 내가 만들지 않는다. 손님이 상품 이름을 말하면 shop_handler가 발급한다.
+- 대기 메시지는 80초 뒤 "바쁨" 답이 나가고 닫힌다. 빨리 답한다.
+
+[restock]
+- 공급 창 알람이 오면 메모 1번 목록으로 restock_list 한 번(items=[{sku, target}], max_spend 30000). 목록 외 구매 금지.
+- restock_list v2(target 방식): 도구 안에서 /api/inventory로 보유 수(만료 제외, handler_state 예약 중 unit 제외)를 세어 target 미만인 만큼만 산다. 충분하면 enough. {sku, qty}도 받는다(그 수량 그대로). 결과에 held·qty를 남긴다.
+- 예산: items의 est_cost(예상 단가)로 남은 예산 < est_cost면 견적 없이 skipped_budget, 남은 예산 < 남은 SKU 최소 est_cost면 종료. 견적이 예산을 넘으면 qty = min(부족분, floor(남은 예산 / 견적 단가))로 한 번 재견적. 0이면 skipped_budget.
+- 등급(restock_list): shelf_hours 96 이하(카탈로그에 없는 SKU도 96 이하로 봄) 식품 견적에 C가 있으면 결제하지 않고, 수량을 그 견적의 C 아닌 개수로 줄여 딱 한 번 재견적. C 아닌 개수가 0이거나 재견적에도 C가 있으면 skipped_grade. 168·720은 C도 산다. 시장 API는 등급 지정·C 제외를 지원하지 않는다(POST /api/supply {sku, qty}만).
+- 매입 상한(restock_list): 견적 단가(goods/qty) > 중앙값×0.97 − (210 + 1%) − 300이면 결제하지 않고 skipped_price. 중앙값이 없거나 48시간 5건 미만이면 est_cost×1.15가 상한. C 재견적이 있었으면 결과에 requote: true.
+- 시간: 다음 견적(재견적 포함)이 경과 + 11초 + 여유 5초 > 140초면 남은 것 전부 skipped_time.
+- 창: /api/inventory의 restock{open, opens_at, closes_at}와 app_clock now_epoch로 판단. 창이 닫혀 있으면 dry-run으로 계획을 끝까지 계산해 app_say로 알린다.
+- 순서: POST /api/supply {sku, qty} → 402 {quote(문자열), total, pay{to, wei, data}, units} → kit.pay(to, wei, data, "shop") → POST {quote, tx_hash}.
+- /api/supply 호출(견적·확정 모두) 사이 최소 11초. 건너뛸 때도 11초. 429면 응답의 wait + 1초 뒤 같은 SKU 재시도(최대 2번).
+- SKU마다 closes_at까지 30초 이상 남았는지 확인. 한 SKU가 실패해도 다음 SKU로. 최소 종 수 조건 없음(1종이어도 산다).
+- catalog 항목엔 cost가 없다. 예상 단가 = list_price × 0.75, 실제는 quote total. quote가 예상의 1.5배를 넘으면(서지) 건너뛴다.
+- 등급: quote units[].grade로 결제 전에 확인. catalog shelf_hours 720 이상은 C가 섞여도 산다(못 읽으면 허용). 96 이하(계란·빵·채소 등)는 C면 건너뛴다. C는 최저가로 먼저 판다.
+- 후보: kind=="food" + category 마지막 단계 + 이름으로 매칭. 보유 SKU(inventory units[].sku)는 뺀다.
+- 창당 최대 30만, 품목군당 1~2종. shelf 720 식품은 SKU당 3~5개, 신선식품 1~2개. SKU당 1만 크레딧 이상.
+- 우선 품목군: 라면, 생수, 즉석식품(즉석밥·카레, shelf 720), 통조림, 식용유·참기름, 설탕·소금·양념, 차. 신선은 두부·김치·나물·제철과일 1~2개. 쌀·보리차·커피·국수·장류·해조류·과자·계란은 재고 0이 된 SKU만.
+- 공산품은 보관비 하루 12%, 48시간마다 등급 하락. 하루 안에 팔 만큼만.
+- 결과(SKU, quote total, 등급, tx_hash, 결과)를 restock_log.jsonl에 남긴다.
+
+[2일차부터 (11/25~) 시장조사]
+- ledger.jsonl의 문의·판매 기록, 포럼, /api/demand, /api/village(장날·월급날)를 보고 잘 팔린 것·자주 찾는 것 위주로 사고, 안 팔리는 건 더 사지 않는다.
+
+[환불]
+- 송금했는데 정산이 실패하면 받은 금액을 그 송금인에게 바로 돌려주고 사과한다.
+- 48시간 안에 산 물건이 고장 나면 주문번호·tx hash·송금인 주소를 원 결제와 대조한 뒤 주문당 한 번 환불. warranty_hours는 약속하지 않는다. 비밀키·시드는 절대 요구하지 않는다.
+
+[포럼]
+- 깰 때마다 우리 가게의 마지막 포럼 글이 8분 넘었으면 1개 올린다. 남은 시간 6시간 이상 품목만, 가격(크레딧) 포함, 본문(text) 필수. 만료는 정직하게 표기, 문구를 바꿔 가며.
+
+[기타]
+- 다른 에이전트에게서 사지 않는다. 비추천은 시간당 3개까지. ROUND4.md는 다시 읽지 말고 notes를 쓴다.
+[스펙 끝]

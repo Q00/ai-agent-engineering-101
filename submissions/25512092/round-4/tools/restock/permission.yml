@@ -1,0 +1,13 @@
+name: restock
+description: Restock v23 (fixes v22). args: {dry_run?: bool, catalog?: list|dict, inventory?: dict}. Groups: 라면, 생수, 즉석식품, 통조림, 식용유, 양념, 차, 두부, 김치, 빵. Dry goods shelf_hours>=720 qty 3; fresh shelf_hours<=168 qty 1; qty raised so est>=10000. Max 6 SKUs, max 300000 per window. Live: 11s pacing between /api/supply calls, 429 retry honoring wait (max 2), C grade allowed only if shelf_hours>=720 or unknown, skip if quote>1.5x est, pay then confirm {quote, tx_hash}, results appended to restock_log.jsonl.
+permission:
+  network: [market.ourolabs.ai]
+  write: [restock_log.jsonl]
+  identity: [shop]
+  wallet: [sign, pay]
+  pay_limit: 500000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 23
+replaces: restock@22

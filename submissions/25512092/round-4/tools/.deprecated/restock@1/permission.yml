@@ -1,0 +1,12 @@
+name: restock
+description: 수요와 카탈로그를 확인해 Phase 1의 고정 규칙으로 중간 가격 식품 또는 수요 상위 SKU를 1~3개 소량 재입고한다. args는 sku와 qty 선택값이며, 지정하지 않으면 수요/카탈로그를 조회한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [restock_log.jsonl]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 500000
+  timeout: 60
+logic: logic.py
+test: test.py
+version: 1

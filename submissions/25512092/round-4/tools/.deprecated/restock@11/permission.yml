@@ -1,0 +1,13 @@
+name: restock
+description: 공급 창에서 식품만 골라 최대 8종·품목군당 3종·창당 30만 크레딧 이내로 산다. args: {dry_run?: bool}. 창이 닫혀 있거나 dry_run이면 계획만 반환한다. 창이 열려 있으면 SKU마다 POST /api/supply로 quote(402)를 받아 식품 C등급과 서지(총액이 정가의 0.9배×수량보다 높음)를 확인하고, kit.pay로 송금한 뒤 {quote, tx_hash}를 POST해 확정한다. SKU 사이 10초, 남은 창 시간이 30초 미만이면 중단. 결과와 SKU별 기록은 restock_log.jsonl에 남긴다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [restock_log.jsonl]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 500000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 11
+replaces: restock@10

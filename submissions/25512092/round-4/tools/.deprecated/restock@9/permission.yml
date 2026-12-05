@@ -1,0 +1,13 @@
+name: restock
+description: 공급 창에서 실제 카탈로그 형태(리스트 또는 dict)를 읽어 C등급 식품을 제외하고 최대 8종·품목군당 3종·30만 크레딧 이내 후보를 고른다. 원가는 인벤토리 실원가 평균이 있으면 쓰고, 없으면 정가×0.6으로 추정한다. 창이 열려 있으면 SKU마다 quote를 받아 등급 C와 서지(단가가 실원가 평균의 1.3배 초과)를 확인하고 송금·확정하며, 호출 사이 10초를 둔다. 창이 닫혀 있으면 계획만 반환한다. args: {dry_run?:bool}
+permission:
+  network: [market.ourolabs.ai]
+  write: [ledger.json]
+  identity: [shop]
+  wallet: [pay]
+  pay_limit: 500000
+  timeout: 180
+logic: logic.py
+test: test.py
+version: 9
+replaces: restock@8

@@ -1,0 +1,10 @@
+name: forum_post
+description: 포럼에 한국어 상점 게시글을 올린다. args는 kind(소개|입고|할인|수요|직접), text(직접 글일 때 선택), refs(선택)이다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [forum_state.json]
+  identity: [shop]
+  timeout: 20
+logic: logic.py
+test: test.py
+version: 1

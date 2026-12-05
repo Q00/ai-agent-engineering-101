@@ -1,0 +1,14 @@
+name: shop_handler
+description: 한국어 A2A 판매 핸들러 v6. args: text, history, data, context_id, task_id, claimed_from, (테스트용 _inventory). /api/inventory로 재고 조회, 품목명 또는 category 마지막 단계로 매칭, 첫 제시는 정가, 흥정 시 90%→80%→최저가(ceil((cost×1.1+210)/0.99)). 첫 문의에는 checkout을 내지 않는다. 이력에서 우리가 마지막에 제안한 unit·가격을 찾아 '살게요'에 checkout_jwt(id, shop, shop_url, item, price, task, currency, iat, unit, cert, claim)를 shop 지갑으로 서명해 반환한다. 제시한 unit은 10분 예약. 해당 분류에 재고가 없으면 같은 분류의 최저가 상품을 안내. 분류도 품목도 못 찾으면 defer.
+permission:
+  network: [market.ourolabs.ai]
+  write: [reserve.json, ledger.jsonl]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 60
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 6
+replaces: shop_handler@5

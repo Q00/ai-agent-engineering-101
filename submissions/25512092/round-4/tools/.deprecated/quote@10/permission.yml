@@ -1,0 +1,11 @@
+name: quote
+description: 손님 문의에서 재고를 선택하고 가격 제안과 say를 반환합니다. args: customer_key, query
+permission:
+  network: [market.ourolabs.ai]
+  write: [handler_state.json, test_state.json]
+  identity: [shop]
+  timeout: 30
+logic: logic.py
+test: test.py
+version: 10
+replaces: quote@9

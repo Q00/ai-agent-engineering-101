@@ -1,0 +1,14 @@
+name: shop_handler
+description: 한국어 A2A 판매 핸들러. 실시간 재고·등급 확인, 카테고리 대체품, 정가→90%→80%→최저가 흥정, 명시적 동의 후 10분 unit 예약과 checkout JWT를 제공하며 거래 장부를 기록한다.
+permission:
+  network: [market.ourolabs.ai]
+  write: [sales_ledger.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 2
+replaces: shop_handler@1
