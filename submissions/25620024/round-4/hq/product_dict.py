@@ -55,6 +55,14 @@ assert staple("2026년 햅쌀 씻어나온쌀 5kg 상등급") and not staple("�
 
 
 ONE_LETTER_SKIP = ("김", "밤")
+HONEST_NO = ("세탁세제", "세제", "세탁", "섬유유연제", "유연제", "치약", "칫솔", "구강위생")   # 12-05: not in the wholesale catalog
+PARTNER_GROUPS = {                                         # word -> Kiro Select category words (words' partner line)
+    "가구": (("가구", "침대", "매트리스", "소파", "의자", "수납장", "책상", "식탁", "옷장"), ("가구",)),
+    "침구": (("침구", "이불", "베개", "토퍼"), ("침구",)),
+    "가전": (("가전", "냉장고", "세탁기", "건조기", "청소기", "전자레인지", "오븐", "에어컨", "밥솥", "에어프라이어"), ("생활가전",)),
+    "TV": (("TV", "티비", "텔레비전"), ("TV",)),
+    "모니터": (("모니터",), ("모니터", "PC소품")),
+}
 
 
 def one_letter(by_fam, alias, skus):
@@ -108,6 +116,8 @@ def build(root, market="https://market.ourolabs.ai", catalog=None):
     # 12-05 19:5x (owner '상품 사전 … 이거 업데이트 해', via diagnosis): one-letter food words for replyform's one_letter_foods
     # (match_lines keeps 2+ letters, so '귤이랑' or '무 하나' was never found). 김 (a family name) and 밤 (night) are left out.
     out["one_letter"] = one_letter(by_fam, alias, skus)
+    # 12-05 20:1x (owner: 오인식은 상품 사전으로): what words says honestly we cannot bring in, and the kinds it sends to Kiro Select
+    out["honest_no"], out["partner_groups"] = list(HONEST_NO), {g: [list(ws), list(cs)] for g, (ws, cs) in PARTNER_GROUPS.items()}
     (Path(root) / "data" / "product_dict.json").write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
     return out
 

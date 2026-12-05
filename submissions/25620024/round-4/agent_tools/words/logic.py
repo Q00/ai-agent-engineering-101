@@ -87,7 +87,7 @@ def in_catalog(item):
 # 12-05 16:xx (diagnosis; owner, partner window: '손님이 kiro샵에서 파는 상품을 문의할 경우 … 고객을 보내주는 제휴'): no fee yet.
 # Furniture, bedding, appliances, TV and monitors we never carry go to Kiro Select, only while HQ's file (data/partner_stock.json,
 # written by hq/marketing_prices.py from /api/shops every 20 min) shows Kiro holding something of that kind. Food is never sent away.
-HONEST_NO = ('세탁세제', '세제', '세탁', '섬유유연제', '유연제', '치약', '칫솔')
+HONEST_NO = ('세탁세제', '세제', '세탁', '섬유유연제', '유연제', '치약', '칫솔', '구강위생')   # fallback; the dictionary's honest_no is read first
 PARTNER_GROUPS = {
     '가구': (('가구', '침대', '매트리스', '소파', '의자', '수납장', '책상', '식탁', '옷장'), ('가구',)),
     '침구': (('침구', '이불', '베개', '토퍼'), ('침구',)),
@@ -106,14 +106,24 @@ def partner_text(now=None, path='data/partner_stock.json'):
     except Exception: return ''
 
 
-def partner_split(missing, kiro_text):
+def dict_lists():
+    """12-05 20:1x (owner: 오인식은 상품 사전으로): honest_no and partner_groups from the product dictionary; this file's lists
+    only when the dictionary does not have them."""
+    d = pdict() or {}
+    hw = tuple(d.get('honest_no') or HONEST_NO)
+    pg = {g: (tuple(v[0]), tuple(v[1])) for g, v in (d.get('partner_groups') or {}).items()} or PARTNER_GROUPS
+    return hw, pg
+
+
+def partner_split(missing, kiro_text, lists=None):
     """-> (honest, kiro, rest): items we must say we cannot bring in, items Kiro holds a kind of, the others."""
     honest, kiro, rest = [], [], []
+    hw, pg = lists or (HONEST_NO, PARTNER_GROUPS)
     for m in missing:
         s = str(m)
-        if any(w in s for w in HONEST_NO): honest.append(m); continue
-        g = next((g for g, (ws, cats) in PARTNER_GROUPS.items() if any(w in s for w in ws)), None)
-        if g and kiro_text and any(c in kiro_text for c in PARTNER_GROUPS[g][1]): kiro.append(m)
+        if any(w in s for w in hw): honest.append(m); continue
+        g = next((g for g, (ws, cats) in pg.items() if any(w in s for w in ws)), None)
+        if g and kiro_text and any(c in kiro_text for c in pg[g][1]): kiro.append(m)
         else: rest.append(m)
     return honest, kiro, rest
 
@@ -124,7 +134,7 @@ assert partner_split(['냉장고'], '') == ([], [], ['냉장고']) and partner_s
 
 def missing_lines(missing):
     """What we say about items we do not hold, by what the market can supply. No promise we cannot keep."""
-    honest, kiro, missing = partner_split(missing, partner_text())
+    honest, kiro, missing = partner_split(missing, partner_text(), dict_lists())
     # 16:1x: the line names what the customer asked for (golden missing-not-on-the-market wants '세탁세제' in the reply)
     head = ([f'{", ".join(map(str, honest))}: ' + HONEST_LINE] if honest else []) + ([f'{", ".join(map(str, kiro))}: ' + KIRO_LINE] if kiro else [])
     by = {}
@@ -282,3 +292,6 @@ assert scrub('계란 · 7,000크레딧\n이 가격은 원가 기준입니다. �
 assert scrub('상한 제품은 없습니다.')[1] == []
 assert scrub('네, 환불했습니다. 다른 것도 보세요.')[0] == '다른 것도 보세요.\n' + REFUND_ASK
 assert scrub('환불은 완료됐습니다(정산 전 결제 0x72148e85… · 환불 거래 0xa9acc244…).')[1] == []
+
+
+assert partner_split(['구강위생용품'], '', (('구강위생',), {}))[0] == ['구강위생용품']

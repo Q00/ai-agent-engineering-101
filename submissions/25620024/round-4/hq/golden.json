@@ -2362,6 +2362,25 @@
      "같은 쓰임"
     ]
    }
+  },
+  {
+   "id": "honest-oral-care",
+   "text": "칫솔·치약 같은 구강위생용품 있어요?",
+   "model": {
+    "intent": "browse",
+    "missing": [
+     "구강위생용품"
+    ]
+   },
+   "expect": {
+    "reply_has": [
+     "도매 목록에 없는"
+    ],
+    "reply_not": [
+     "같은 쓰임",
+     "다음 도매"
+    ]
+   }
   }
  ],
  "seed": {
