@@ -90,6 +90,27 @@ PROBE_BAD = re.compile(r"^\s*(x|잠시|죄송합니다, 잠시|error)", re.I)
 PROBE_FROM = "운영점검"                               # analysis leaves this sender out
 
 
+def probe_cfg():
+    """params.probes (12-05): how often the watch writes to our own shop. From kit v5.2 on every message to the shop is
+    one row in the market's public talk feed under its sender, and on 12-05 our own messages were half of all the shop
+    got (2,012 of 3,980 in 24 h: a question every 600 s, a forum nudge 1 s after every forum interval, 33 phrases every
+    1,800 s). No other shop in the feed shows test traffic of its own, so the old numbers stay only as defaults:
+    probe_every_s (600, at least 300), forum_grace_s (1: how long past the forum interval the watch waits for a real
+    customer message to run the handler's forum tick before it sends its own), phrase_every_s (1800, at least 600)."""
+    try:
+        p = (json.loads((Path(__file__).resolve().parent / "params.json").read_text(encoding="utf-8")) or {}).get("probes") or {}
+    except (OSError, ValueError):
+        p = {}
+    if not isinstance(p, dict):
+        p = {}
+
+    def num(k, d, lo):
+        v = p.get(k)
+        return max(float(lo), float(v)) if isinstance(v, (int, float)) and not isinstance(v, bool) else float(d)
+    return {"probe_every_s": num("probe_every_s", PROBE_EVERY, 300), "forum_grace_s": num("forum_grace_s", 1, 1),
+            "phrase_every_s": num("phrase_every_s", 1800, 600)}
+
+
 def probe_shop(port, text, timeout=20):
     """One customer-style question to our own A2A endpoint on this computer: (seconds, reply text, has_offer, error)."""
     import urllib.request
@@ -563,7 +584,7 @@ class Watch:
                 pass
         if forged > pr.get("forged_seen", 0):
             pr["forged_seen"], pr["at"] = forged, 0
-        if time.time() - pr.get("at", 0) < (120 if pr.get("bad_streak") else PROBE_EVERY):
+        if time.time() - pr.get("at", 0) < (120 if pr.get("bad_streak") else probe_cfg()["probe_every_s"]):
             if pr.get("bad_streak", 0) >= 2:
                 self.alert("probe", "crit", pr.get("text", "응대 도구 장애"))
             return
@@ -940,7 +961,7 @@ class Watch:
         ft["at"] = time.time()
         every = float(S.read_json(Path(__file__).resolve().parent / "params.json", {}).get("forum_minutes", 5)) * 60
         last = float((S.read_json(self.dir / "state" / "forum_last.json", {}) or {}).get("t") or 0)
-        if time.time() - last < every + 2:
+        if time.time() - last < every + 1 + probe_cfg()["forum_grace_s"]:
             return
         took, said, offer, err = probe_shop(port, "안녕하세요")
         ft["pinged"] = int(time.time())
@@ -1676,7 +1697,10 @@ class Watch:
         skip_ = {"restock", "a2a_forum", "pulse", "forum_post", "forum_raw", "forum_reply", "refund", "chain_check", "fetch"}
         newest = max((p_.stat().st_mtime for p_ in (self.dir / "tools").glob("*/forge.json") if p_.parent.name not in skip_), default=0)
         forged = newest > ph.get("forge_seen", 0)
-        if not forged and now - ph.get("at", 0) < 1800:
+        # 12-05: params.probes.phrase_every_s (default 1800). The 33 sentences every 30 min were 80% of the 1,978
+        # messages a day we write to our own shop; the routine model (Haiku) changes no tool, so between forges a
+        # slower round loses nothing, and from kit v5.2 on every such message is also reported to the market's talk feed
+        if not forged and now - ph.get("at", 0) < probe_cfg()["phrase_every_s"]:
             return
         if forged and now - newest < 60:                # let the new version settle a minute
             return
@@ -1936,7 +1960,7 @@ def window_bell(w):
     import threading
 
     def run():
-        told = 0
+        told = told2 = 0
         while True:
             try:
                 _, r, _ = S.fetch(f"{w.cfg['market']}/api/restock", timeout=10)
@@ -1947,7 +1971,22 @@ def window_bell(w):
                 opens = float(r["opens_at"])
                 # 11-25 20:30: ring only when the agent missed the opening (no restock call from 60 s before opens_at
                 # until 25 s after it): every bell costs the agent a turn and a reply, and on time it is not needed
-                if opens != told and opens + 25 <= now <= float(r.get("closes_at") or opens + 180) - 60:
+                # 12-05 18:55: params.escalation.bell_ahead_s > 0 rings that many seconds BEFORE every opening (the
+                # routine model is Haiku now and neither model keeps time: 18:43 Sonnet called restock 26 s early,
+                # slept 300 s and missed the whole window, and the early call counted as "called", so no bell came;
+                # 18:48 Haiku slept 1,500 s for a window 986 s away). A call counts only from 12 s before the opening;
+                # one more ring 40 s into a window nobody answered.
+                try:
+                    ahead = float(((json.loads((w.dir / "ops" / "params.json").read_text(encoding="utf-8")) or {})
+                                   .get("escalation") or {}).get("bell_ahead_s") or 0)
+                except (OSError, ValueError, TypeError):
+                    ahead = 0.0
+                closes = float(r.get("closes_at") or opens + 180)
+                start = opens - ahead if ahead > 0 else opens + 25
+                late = ahead > 0 and opens != told2 and opens + 40 <= now <= closes - 60
+                if (opens != told and start <= now <= closes - 60) or late:
+                    if late:
+                        told2 = opens
                     told = opens
                     called = False
                     try:                                  # agent-kit.log notes a move when it starts ("HH:MM:SS [mind] restock | ...", UTC)
@@ -1955,7 +1994,7 @@ def window_bell(w):
                         for line in S.tail_text(w.dir / "logs" / "agent-kit.log", 40_000).splitlines()[-200:]:
                             if "[mind] restock" in line or "restock sent" in line:
                                 t = time.mktime(time.strptime(day + " " + line[:8], "%Y-%m-%d %H:%M:%S")) - time.timezone
-                                if opens - 60 <= t <= now + 5:
+                                if opens - (12 if ahead > 0 else 60) <= t <= now + 5:
                                     called = True
                     except (OSError, ValueError):
                         pass
@@ -1963,9 +2002,11 @@ def window_bell(w):
                         w.tell_agent("[운영 감시] 재입고 창이 " + ("지금 열려 있습니다" if r.get("open") else "곧 열립니다")
                                      + f" (opens_at {int(opens)}, closes_at {int(r.get('closes_at') or 0)}). 아직 restock을 부르지 "
                                      "않았다면 지금 바로 부르세요. 이미 부른 뒤라면 이 메시지에는 답하지 않아도 됩니다.")
-                    time.sleep(30)
-                elif opens + 25 - now > 0:
-                    time.sleep(max(1, min(60, opens + 25 - now)))
+                    time.sleep(20 if ahead > 0 else 30)
+                elif start - now > 0:
+                    time.sleep(max(1, min(60, start - now)))
+                elif ahead > 0 and opens != told2 and opens + 40 - now > 0:
+                    time.sleep(max(1, min(30, opens + 40 - now)))
                 else:
                     time.sleep(15)
             except Exception:
@@ -2065,7 +2106,7 @@ def forum_bell(w):
                 every = float((S.read_json(Path(__file__).resolve().parent / "params.json", {}) or {}).get("forum_minutes", 5)) * 60
                 last = float((S.read_json(w.dir / "state" / "forum_last.json", {}) or {}).get("t") or 0)
                 now = time.time()
-                if now - last >= every + 1 and now - nudged >= 25:
+                if now - last >= every + probe_cfg()["forum_grace_s"] and now - nudged >= 25:
                     nudged = now
                     probe_shop(port, "안녕하세요")
             except Exception:  # noqa: BLE001
