@@ -370,6 +370,13 @@ def _run(args, kit):
     except Exception: book = {}
     book = dict(book, declined=list(book.get("declined", [])) + list((book.get("declined_live") or {}).keys()))
     said = set(w for w in words(text) if len(w) >= 2)
+    # 12-05 18:27: "더 싼 것으로 살게요" right after a 고등어 offer got "none": 고등어 was declined at 14:12, and the follow-up
+    # names no product. A follow-up to the offer of the last 20 minutes names that offer.
+    try:
+        lo0 = json.loads(pathlib.Path("state/last_offer_test.json" if kit.testing else "state/last_offer.json").read_text(encoding="utf-8")).get(who) if who else None
+        if lo0 and now - float(lo0["ts"]) < 1200 and re.search(r"(다시|살게|사겠|살래|결제서|그걸로|그것으로|이걸로|싼 ?것|싼 ?걸)", text):
+            said |= set(w for w in words(lo0["name"]) if len(w) >= 2)
+    except Exception: pass
     for dn in book.get("declined", []):      # turned down in the last 24 h: not offered again unless named again now
         if not any(w in dn for w in said): units = [u for u in units if not u.get("name", "").startswith(dn[:12])]
     noc = bool(re.search(r"C\s*등급", text) and re.search(r"(안|않|말|빼|제외|싫)", text))
