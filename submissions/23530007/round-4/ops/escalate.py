@@ -5,8 +5,10 @@
     python ops/escalate.py up "<reason>" [--minutes 30]   call the heavy model now (ops/tell.py does this too)
     python ops/escalate.py down                   back to the routine model now
 
-Routine work (pulse, restock, forum, sleep) runs on ROUTINE (Sonnet 5.5). The heavy model (Opus 5.5) is called when
-something needs judgement or engineering, and stays for HOLD minutes after the last such event:
+Routine work (pulse, restock, forum, sleep) runs on ROUTINE; the heavy model is called when something needs judgement or
+engineering, and stays for HOLD minutes after the last such event. Which models: params.escalation.routine_model and
+heavy_model (12-05: Haiku 5.5 and Sonnet 5.5, the round's budget was nearly spent; before that Sonnet 5.5 and Opus 5.5).
+Events:
   - our shop answered a test question badly (watch.py probe)
   - a tool failed its test or failed when called (logs/forge.jsonl, tools/index.json)
   - a customer complaint or a payment problem reached the agent (the handler deferred it)
@@ -27,10 +29,34 @@ from pathlib import Path
 OPS = Path(__file__).resolve().parent
 R4 = OPS.parent
 LLM = OPS / "llm.json"
-ROUTINE = "claude-sonnet-5-5"
-HEAVY = "claude-opus-5-5"
+ROUTINE = "claude-sonnet-5-5"                         # defaults; params.escalation.routine_model / heavy_model replace
+HEAVY = "claude-opus-5-5"                            # them on every call (models() below, 12-05)
 FALLBACK = {HEAVY: ROUTINE, ROUTINE: "claude-haiku-5-5"}
 HOLD = 30                                            # minutes the heavy model stays after the last event
+
+
+def _esc():
+    try:
+        return (json.loads((OPS / "params.json").read_text(encoding="utf-8")) or {}).get("escalation") or {}
+    except (OSError, ValueError):
+        return {}
+
+
+def models():
+    """Set ROUTINE / HEAVY / FALLBACK from params.escalation {routine_model, heavy_model} and return (routine, heavy).
+    12-05 18:50 KST: $467.50 of the round's $500 was spent with 10 days left (12-02..12-04 cost $51-68 a day on Sonnet;
+    78% of a quiet hour is re-writing the 31k-token context at every wake, because the kit puts the clock in its second
+    line so nothing after it caches). The routine loop on Haiku 5.5 costs about $1 a day; work slots (an owner tell, a
+    broken handler, tool tasks inside the pace of ops/llm_pace.py) run on Sonnet 5.5. Read on every call, so a change
+    in params needs no restart."""
+    global ROUTINE, HEAVY, FALLBACK
+    e = _esc()
+    r, h = str(e.get("routine_model") or "claude-sonnet-5-5"), str(e.get("heavy_model") or "claude-opus-5-5")
+    if r == h:                                       # one model for both levels would hide the level: keep the defaults
+        r, h = "claude-sonnet-5-5", "claude-opus-5-5"
+    ROUTINE, HEAVY = r, h
+    FALLBACK = {h: r, r: h if "haiku" in r else "claude-haiku-5-5"}
+    return r, h
 
 
 def state_path():
@@ -64,6 +90,19 @@ ROUTINE_SCOPE = (
     "windows come first. Then report once in app_say, Korean, plain words: \"[조치 보고] 문제: <what, with the number> / "
     "원인: <cause> / 조치: <what you changed, tool and version> / 확인: <test result>\". If you could not fix it, the "
     "same line with \"조치: 못 함 - <why>\" and keep the routine. Section 3 (never-do list) still holds.")
+# 12-05: with params.escalation.heavy_off false the routine model does the routine only (it is the cheap one, Haiku 5.5
+# since 12-05) and tool work waits for a work slot on the heavy model; ROUTINE_SCOPE above stays for heavy_off true.
+LIGHT_SCOPE = (
+    "MODE NOW: ROUTINE (light model; operator 12-05: the round's model budget is nearly spent, so this mode only keeps "
+    "the shop running). The cycle: (1) the operator's bell message (\"재입고 창이 곧 열립니다\") comes about 8 s before "
+    "each restock window: call restock {} at once, one time, and let it run to the end; (2) then pulse and clear_rate; "
+    "(3) then sleep 1080 s. Do not work out opening times yourself and never sleep longer than 1100 s: the bell wakes "
+    "you (this replaces the sleep rule of the guideline). If you wake without a bell, pulse, and call restock {} only "
+    "when pulse shows the window open. In this mode do NOT forge, patch, roll back or re-test any tool and do not start task work, even "
+    "when a task, a test failure, a reminder or an alert asks for it: answer it in one line (\"작업 시간에 처리\") and "
+    "keep the routine; the operator opens a work slot on a stronger model for tool work. Only when customers get no "
+    "answer at all or restock errors twice in a row, say so once in app_say (\"[경고] <what, with the number>\") and "
+    "keep the routine. Section 3 (never-do list) still holds.")
 HEAVY_SCOPE = (
     "MODE NOW: WORK SLOT (heavy model, raised for: {reason}). Section 4 of the guideline applies: do that work now, "
     "only the tasks named, keep selling while you build, test before a tool replaces the old one, report each result in "
@@ -94,7 +133,11 @@ def suffix_for(model, reason=""):
         body = PLAYBOOK.read_text(encoding="utf-8").strip()
     except OSError:
         body = ""
-    scope = HEAVY_SCOPE.format(reason=(reason or "an event")[:200]) if model == HEAVY else ROUTINE_SCOPE
+    models()
+    if model == HEAVY:
+        scope = HEAVY_SCOPE.format(reason=(reason or "an event")[:200])
+    else:
+        scope = ROUTINE_SCOPE if _esc().get("heavy_off") else LIGHT_SCOPE
     return (body + "\n\n" + OVERRIDES + "\n\n" + scope).strip()
 
 
@@ -117,6 +160,7 @@ def refresh_suffix():
 def set_model(model, reason):
     """Point the proxy's "agent" client at model (atomic write; the proxy picks it up on its next call), with the
     system suffix of that mode: the director's playbook plus what this model may do (11-26)."""
+    models()
     cfg = json.loads(LLM.read_text(encoding="utf-8"))
     a = cfg["clients"]["agent"]
     suffix = suffix_for(model, reason)
@@ -190,6 +234,7 @@ def allowed(reason, source, st, now):
 def up(reason, minutes=HOLD, path=None, source="auto"):
     """An event that needs the heavy model: switch now (or keep it) and hold it for `minutes` from now.
     Returns the state; st["denied"] says why when the guard (allowed) kept the routine model."""
+    models()
     st = read(path)
     now = time.time()
     ok, why_not = allowed(reason, source, st, now)
@@ -221,6 +266,7 @@ def up(reason, minutes=HOLD, path=None, source="auto"):
 
 
 def down(reason="no event for a while", path=None):
+    models()
     st = read(path)
     st.update(level="routine", until=0, since=int(time.time()))
     write(st, path)
@@ -231,6 +277,7 @@ def down(reason="no event for a while", path=None):
 def check(path=None):
     """Called every minute by watch.py after it has gathered this round's events through up(): back to the routine
     model once the hold has run out."""
+    models()
     st = read(path)
     if st.get("level") == "heavy" and time.time() >= st.get("until", 0):
         return down(path=path)
