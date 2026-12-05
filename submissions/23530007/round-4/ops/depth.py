@@ -828,6 +828,53 @@ def update(cfg, ctx=None, dry=False):
         big_skip_ = big_goods
     else:
         big_skip_ = set()
+    # owner 12-05 ~23:00 "2번 적용해주고" (2 = stop buying the food that does not sell): depth.no_tail_food. A food SKU is
+    # in our RANGE when it is among our top_n (50) food sellers of the last `hours` (72) or the market sold it min_mkt24
+    # (20)+ times in 24 h; every other food SKU is not bought by any path (applied last, like no_big_goods). 72 h a day:
+    # the top 50 made 395 sales and +110k, the other 78 SKUs 20 sales and -55k (expiry 54k; a unit took 15 h to sell
+    # at the middle), yet 44 of their units were bought in the last 24 h. The board's top 3 carry 6-25 SKUs.
+    # keep_promised: SKUs a customer was promised stay buyable (owner 12-02: a promise must come true) until the handler
+    # stops promising SKUs outside the range (agent task); state/carry.json holds the range for it.
+    nt_ = dp.get("no_tail_food") or {}
+    if nt_.get("on"):
+        try:
+            isfood_ = lambda s__: (c.cat.get(s__) or (None,) * 5)[3] == "food"
+            mine_ = Counter()                              # our own record: the ledger shows our sales sealed, 24 h only
+            t0_ = c.now - float(nt_.get("hours", 72)) * 3600
+            with open(cfg["dir"] / "state" / "sales_private.jsonl", encoding="utf-8") as f_:
+                for ln_ in f_:
+                    if '"settle"' not in ln_:
+                        continue
+                    try:
+                        r_ = json.loads(ln_)
+                    except ValueError:
+                        continue
+                    if r_.get("kind") != "settle" or (r_.get("ts") or 0) < t0_:
+                        continue
+                    for raw_ in (r_.get("data") or {}).get("raw") or []:
+                        s__ = (raw_.get("data") or {}).get("sku")
+                        if s__ and isfood_(s__) and "amount" in (raw_.get("data") or {}):
+                            mine_[s__] += 1
+            mkt_ = Counter(c.sku(d) for ts, w, d in c.settles if ts >= c.now - 86400 and c.sku(d))
+            rng_ = {s__ for s__, _n in mine_.most_common(int(nt_.get("top_n", 50)))} \
+                | {s__ for s__, n__ in mkt_.items() if n__ >= int(nt_.get("min_mkt24", 20)) and isfood_(s__)} \
+                | {s__ for s__ in (nt_.get("keep") or []) if isinstance(s__, str)}
+            prom__ = set()
+            if nt_.get("keep_promised", True):
+                prom__ = set(((S.read_json(cfg["dir"] / "state" / "promises.json", {}) or {}).get("skus") or {}))
+            if len(mine_) >= 20:                           # no sales record (a broken read) must not empty the shelf plan
+                tail_ = {s__ for s__ in new if isfood_(s__) and s__ not in rng_ and s__ not in prom__}
+                for s__ in tail_:
+                    del new[s__]
+                nb_new = sorted(set(nb_new) | tail_)
+                if not dry:
+                    S.write_json_atomic(cfg["dir"] / "state" / "carry.json", {
+                        "at": int(time.time()), "skus": sorted(rng_), "cut": sorted(tail_), "promised_kept": sorted(
+                            s__ for s__ in new if isfood_(s__) and s__ not in rng_ and s__ in prom__),
+                        "rule": f"food in our top {int(nt_.get('top_n', 50))} sellers of {float(nt_.get('hours', 72)):g} h, or "
+                                f"{int(nt_.get('min_mkt24', 20))}+ market sales in 24 h"})
+        except Exception as e:  # noqa: BLE001
+            print("depth no_tail_food", e)
     # 11-28 14:00: a big-ticket line moves on any change (the owner cut the fridge to 3 at 12:50, the stored target stayed
     # 5 because the change was under 3 units, and restock kept buying 400k fridges)
     if not dry:

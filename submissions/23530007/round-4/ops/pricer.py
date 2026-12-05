@@ -357,6 +357,87 @@ def market_side(cfg, now, rows):
     return rows
 
 
+def c_side(cfg, now, params):
+    """owner 12-05 ~23:00 "3번은 기간이 긴거부터 수행해줘. 어느 기간부터 안팔리는 C는 그냥 폐기 시키는 방향으로 가줘": grade C
+    food with params.clear.c_market.min_left_h (48) or more hours left is offered as a normal line at what the market
+    pays for grade C; C under that waits for disposal. Market-wide 96 h (676 C food sales): 24 h+ left sold at .45-.50 of
+    list, 12-24 h .35, 6-12 h .32; food that keeps a month sold as C with 191 h left at the middle (3% under 48 h).
+    The reference is the SKU's own C median when other shops sold it MIN+ times as C in c_market.hours (sales with
+    min_left_h+ left only), else the median of its shelf-life class (kept a week or less / longer), for every food SKU
+    we hold in grade C that keeps more than min_left_h.
+    Two paths of the agent's price tool carry it (tools/a2a_price _cprice; no tool is changed):
+      sell  -> params.clear.c_sell_sku {sku: share of list, "min_left_h"}: the unit is a normal offer at
+               max(list x share, cost x 1.1 + fee). Used when that cost floor is within 5% of the market price.
+      ratio -> where the floor is above the market's C price (49 of 70 units on 12-05: bought as B at .52-.60 of list,
+               the market pays .48 for C) the SKU is listed in c_sell_sku with share 0: the handler still keeps the unit
+               as an offer (it checks the SKU and the hours left), the price tool finds no valid share and prices it by
+               clear.c_any_ratio_sku = market price / our middle unit cost (cost x ratio, no floor). Under cost, but an
+               expired unit returns nothing.
+    Returns {"sell": map, "ratio": map} or None (leave the stored maps alone)."""
+    cm = (params.get("clear") or {}).get("c_market") or {}
+    if not cm.get("on"):
+        return None
+    mh, hours, mn = float(cm.get("min_left_h", 48)), float(cm.get("hours", 96)), int(cm.get("min_n", 5))
+    inv = ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
+    mine = set(S.read_json(cfg["state_dir"] / "status_state.json", {}).get("my_urls") or [])
+    db = market_db.connect(cfg)
+    try:
+        cat = market_db.catalog(cfg, db)
+        by, cls = defaultdict(list), defaultdict(list)
+        for r in db.execute("select ts, data from ledger where kind='settle' and round>=4 and ts>=?", (now - hours * 3600,)):
+            d = json.loads(r["data"] or "null") or {}
+            sku = d.get("sku") or d.get("item")
+            v = cat.get(sku) or (None,) * 5
+            if d.get("grade") != "C" or not d.get("amount") or not v[2] or v[3] != "food" or not v[4] or not d.get("expires_at") \
+                    or S.norm_url(d.get("shop")) in mine or market_db.is_probe(d.get("buyer")):
+                continue
+            if (float(d["expires_at"]) - r["ts"]) / 3600.0 < mh:          # clearance sales of nearly dead units are no price
+                continue
+            by[sku].append(int(d["amount"]) / v[2])
+            cls["week" if v[4] <= 168 else "long"].append(int(d["amount"]) / v[2])
+    finally:
+        db.close()
+    med = lambda x: sorted(x)[len(x) // 2]
+    costs = defaultdict(list)
+    for u in inv:
+        sku = u.get("sku")
+        v = cat.get(sku) or (None,) * 5
+        if str(u.get("grade") or "")[:1] != "C" or v[3] != "food" or not v[4] or v[4] <= mh or not u.get("expires_at") \
+                or (float(u["expires_at"]) - now) / 3600.0 < mh or not u.get("cost"):
+            continue
+        costs[sku].append(float(u["cost"]))
+    # Both paths price per SKU while our units of one SKU cost differently (a lot's cost is shared by its units).
+    # Share path (every unit at the market price or its own cost floor) when the floor of at least half of the units
+    # is within 5% of the market price: 15 of 21 tea units on 12-05, the dearer 6 stay at their floor. Else the ratio
+    # path, r tried at market / each unit's cost and kept where the units priced within 5% of the market bring most.
+    sell, ratio = {}, {}
+    for sku, cs in costs.items():
+        v = cat[sku]
+        kls = cls.get("week" if v[4] <= 168 else "long") or []
+        ref = by.get(sku) if len(by.get(sku) or []) >= mn else kls
+        if not ref or len(ref) < mn:
+            continue
+        share = med(ref)
+        if len(kls) >= mn:                              # one shop dumping a SKU (rice 5kg C at .277 on 12-05) is no price
+            share = max(share, 0.85 * med(kls))
+        share = round(min(1.0, max(0.2, share)), 3)
+        tgt = v[2] * share
+        if 2 * sum(1 for c_ in cs if (c_ * 1.1 + 210) / 0.99 <= tgt * 1.05) >= len(cs):
+            sell[sku] = share
+            continue
+        best = (0.0, None)
+        for c0 in sorted(set(cs)):
+            r_ = round(min(1.5, max(0.3, tgt / c0)), 2)
+            got = sum(c_ * r_ for c_ in cs if c_ * r_ <= tgt * 1.05)
+            if got > best[0]:
+                best = (got, r_)
+        if best[1] is not None:
+            sell[sku] = 0
+            ratio[sku] = best[1]
+    sell["min_left_h"] = mh
+    return {"sell": sell, "ratio": ratio}
+
+
 def market_avg(cfg, now, hours=3, min_n=5):
     """Per SKU, the average price (won) of every settled sale in the market in the last `hours` (all shops, from the
     public ledger), for SKUs with min_n+ sales: the handler tells a customer when our offer is under it (user 11-25 21:00:
@@ -459,6 +540,33 @@ def run(cfg, dry=False):
             changes.append({"path": "price.match", "old": len(old_match), "new": len(new_match),
                             "why": f"rival prices (cheapest credible seller, 3 h): {len(new_match)} SKUs, {len(moved)} moved; "
                                    + ", ".join(f"{s} {new_match[s].get('*')}" for s in list(new_match)[:6] if new_match[s].get('*'))})
+    try:                                               # owner 12-05: grade C with time left at the market's C price
+        cm_ = c_side(cfg, now, params)
+        if cm_ is not None:
+            cl_ = params.setdefault("clear", {})
+            old_c, old_r = cl_.get("c_sell_sku") or {}, cl_.get("c_any_ratio_sku") or {}
+            base_r = cl_.setdefault("c_any_ratio_sku_owner", dict(old_r))   # the owner's 12-03 clearance list, kept as it was
+            new_c, new_r = cm_["sell"], dict(old_r)    # rows other code adds (ops/clear_ladder.py) stay
+            for k in cl_.get("c_market_ratio_skus") or []:   # rows this rule set before and no longer needs: as they were
+                if k not in cm_["ratio"]:
+                    new_r.pop(k, None)
+                    if k in base_r:
+                        new_r[k] = base_r[k]
+            new_r.update(cm_["ratio"])
+            cl_["c_market_ratio_skus"] = sorted(cm_["ratio"])
+            far = lambda a_, b_: set(a_) != set(b_) or any(abs(float(a_[k]) - float(b_.get(k) or 0)) >= 0.02 for k in a_)
+            if far(new_c, old_c) or far(new_r, old_r):
+                cl_["c_sell_sku"], cl_["c_any_ratio_sku"] = new_c, new_r
+                n_mkt = sum(1 for k, v in new_c.items() if k != "min_left_h" and v)
+                changes.append({"path": "clear.c_sell_sku", "old": len(old_c), "new": new_c,
+                                "why": f"grade C food with {new_c.get('min_left_h'):g} h+ left is a normal offer at the market's "
+                                       f"C price: {n_mkt} SKUs by share of list, {len(cm_['ratio'])} SKUs by cost ratio "
+                                       f"(their cost x 1.1 floor is over the market price)"})
+                changes.append({"path": "clear.c_any_ratio_sku", "old": len(old_r), "new": new_r,
+                                "why": "market C price / our middle unit cost for the SKUs priced by cost ratio; the other "
+                                       "rows are clear.c_any_ratio_sku_owner (owner 12-03 clearance) unchanged"})
+    except Exception as e:  # noqa: BLE001
+        print("pricer c_side", e)
     avg = market_avg(cfg, now)
     old_avg = price.get("market_avg") or {}
     if set(avg) != set(old_avg) or any(abs(avg[k]["avg"] - (old_avg.get(k) or {}).get("avg", 0)) >= 100 for k in avg):
