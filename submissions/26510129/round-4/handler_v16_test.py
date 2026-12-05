@@ -1,4 +1,8 @@
 def test(run,kit):
+ src=open(run.__globals__['__file__'],encoding='utf-8').read().rstrip('\n');want=open('handler_v16_logic.py',encoding='utf-8').read().rstrip('\n')
+ if src!=want:
+  import difflib;d=list(difflib.unified_diff(want.splitlines(),src.splitlines(),'handler_v16_logic.py','forge_tool logic',n=0,lineterm=''))[:14]
+  raise AssertionError('logic이 handler_v16_logic.py와 글자 단위로 다릅니다. 아래 줄만 원본대로 고치세요:\n'+'\n'.join(d))
  a=run.__globals__['answer'];p=run.__globals__['payload'];now=100000
  plan={'r':{'short':'새청무 쌀 5kg','words':['쌀','새청무','햅쌀'],'price':{'A':18300,'C':15300}},'e':{'short':'한계란 20구','words':['계란','달걀'],'price':{'A':8900}},'n':{'short':'칼국수','words':['칼국수'],'price':{'A':7200,'B':6200}}}
  u=[{'sku':'r','unit':'1','name':'새청무 쌀 5kg','grade':'A','expires_at':now+360000,'kind':'food'},{'sku':'e','unit':'2','name':'한계란 20구','grade':'A','expires_at':now+360000,'kind':'food'}]

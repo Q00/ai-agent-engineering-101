@@ -74,7 +74,7 @@ def answer(text,who,plan,units,now,holds,regular=False):
  if not lines:
   lines=['말씀하신 품목은 지금 없습니다. 마을곳간(jiseokkk)은 쌀·현미·칼국수·멸치·휴지와 요거트·계란을 둡니다.']
   if not general:unmet.append(None)
- if pick and len(selected)>1:lines.append('다른 품목은 결제 후 "다시 말씀해 주세요.')
+ if pick and len(selected)>1:lines.append('다른 품목은 결제 후 다시 말씀해 주세요.')
  if pick:
   short=plan.get(pick['sku'],{}).get('short') or next((u.get('name',pick['sku']) for u in units if u.get('sku')==pick['sku']),pick['sku'])
   lines.append('단골 3% 할인이 적용된 가격입니다.' if regular else '다음 구매부터 단골 3% 할인을 드립니다.')
