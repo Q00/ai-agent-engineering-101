@@ -74,6 +74,12 @@ PAIR_SUM=('G08f8a849','Gab7c8b3d','G3c4127d8')   # 12-05 13:3x (owner '재고 �
 def pair_sum_ok(sku,qty,qg):return sku in PAIR_SUM and int(qty)==2 and sorted(qg)==['A','B']
 assert pair_sum_ok('G08f8a849',2,['B','A']) and not pair_sum_ok('G08f8a849',2,['B','C']) and pair_sum_ok('Gab7c8b3d',2,['B','A']) and not pair_sum_ok('G159be1f8',2,['B','A'])
 assert not over_caps(24643,2,['B','A'],{'B':11864,'A':15836},pair_sum_ok('G08f8a849',2,['B','A'])) and over_caps(24643,2,['B','A'],{'B':11864,'A':15836},False)
+# 12-05 13:4x (diagnosis): when does a restock window close? The market's restock block is logged at the start and right after
+# the run (hq/restock_log.jsonl), three windows at least, to see whether a second call could still fit inside the same window.
+def rlog(at,rs):
+ try:
+  with open('hq/restock_log.jsonl','a',encoding='utf-8') as f:f.write(json.dumps({'ts':round(time.time(),1),'at':at,'restock':rs},ensure_ascii=False)+'\n')
+ except Exception:pass
 def run(args,kit):
  if kit.testing:return {'ok':True}
  # 23:4x (diagnosis): a copy of the shop (a dry run, a test folder) never buys; only the shop's own folder does
@@ -89,6 +95,7 @@ def run(args,kit):
  if not rs.get('open') and 0<early<=100:
   time.sleep(early+2);inv=httpx.get(base+'/api/inventory',headers=h,timeout=20).json();rs=inv.get('restock',{})
  if not rs.get('open'):return {'ok':False,'bought':[],'reason':'창 닫힘','opens_at':rs.get('opens_at')}
+ rlog('start',rs)
  hold={str(x) for x in (args.get('hold') or [])} if isinstance(args.get('hold'),list) else set()   # it can only take lines out, never add or raise one
  owned={u.get('sku') for u in inv.get('units',[])};out=[];spent=0;wsp=0;mixed=0;got={};dead=set();t0=time.time()
  # what this window already bought counts toward each line's want: a second call in the same window (11-28 10:04 and 10:06)
@@ -169,4 +176,6 @@ def run(args,kit):
   out.append(r);log(r);got[sku]=got.get(sku,0)+qty
   if z.status_code>=300:return {'ok':False,'spent':spent+credits,'results':out}
   spent+=credits
+ try:rlog('end',httpx.get(base+'/api/inventory',headers=h,timeout=20).json().get('restock',{}))
+ except Exception:pass
  return {'ok':True,'spent':spent,'results':out}
