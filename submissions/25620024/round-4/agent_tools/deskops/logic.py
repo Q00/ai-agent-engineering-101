@@ -70,6 +70,25 @@ def restock_line(lines, now, pre, label):
     return '', []
 
 
+HEAD_CORE = ('G08f8a849', 'Gab7c8b3d', 'G3c4127d8', 'G159be1f8')   # 새청무, 계란, 쌀2kg, 취나물
+
+
+def head_order(top, c=None):
+    """12-05 17:4x (diagnosis): from 16:50 the post opened with 총각김치, 쌀2kg and a C clearance while 새청무 B and 계란 B, the lots
+    that brought customers, were gone; our sales fell 16 -> 5 an hour while the market's did not. The core foods on the shelf go
+    first (1-3), the clearance lot after them."""
+    core = [ln for k in HEAD_CORE for ln in top if ln['sku'] == k and ln is not c][:3]
+    rest = [ln for ln in top if ln not in core and ln is not c]
+    out = core + rest
+    if c is not None: out.insert(min(max(3, len(core)), len(out)), c)
+    return out
+
+
+_t = [{'sku': 'kim'}, {'sku': 'G3c4127d8'}, {'sku': 'clr'}, {'sku': 'G08f8a849'}, {'sku': 'x'}]
+assert [x['sku'] for x in head_order(_t, _t[2])] == ['G08f8a849', 'G3c4127d8', 'kim', 'clr', 'x']
+assert [x['sku'] for x in head_order(_t[:3], _t[2])] == ['G3c4127d8', 'kim', 'clr']
+
+
 def shelf_post(lines, now, ep, en):
     """The shop's forum post (owner 11-29). A customer sees the ten newest shop posts and of each the first 160 characters,
     nothing more; a post stays in view for under three minutes. So the first 160 characters are the whole advertisement:
@@ -105,7 +124,7 @@ def shelf_post(lines, now, ep, en):
         c = max(cl, key=lambda x: (len(x['units']) * (x['units'][0].get('price') or 0), -(x['units'][0].get('hours') or 0)))
         n_asked = sum(1 for ln in top if asked(ln)[0])
         top = top[:max(n_asked, min(2, len(top)))] + [c] + top[max(n_asked, min(2, len(top))):]
-    top = top[:6]
+    top = head_order(top, c)[:6]                         # 12-05: core foods first, the clearance never in 1-3
     if not top: return ''
     def item(i, ln):
         u = ln['units'][0]; h = u.get('hours')
