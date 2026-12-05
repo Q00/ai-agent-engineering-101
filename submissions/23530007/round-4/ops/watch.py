@@ -768,8 +768,35 @@ class Watch:
             b["auditor_wake"] = why
             S.write_json_atomic(bs, b)
 
+    def check_strategy(self):
+        """owner 12-06 02:30: observe -> analyse -> decide -> execute (ops/strategy_loop.py), every params.strategy.every_h
+        hours (2), not in the 3 minutes before a restock window. No model call. The report is state/strategy_report.md."""
+        sc = self.ws.setdefault("strategy", {})
+        try:                                                  # 12-06 03:00: the rank A/B test switches its arm on time
+            if not self.dry:
+                import strategy_loop as _sl
+                note = _sl.ab_step(self.cfg)
+                if note:
+                    sc["ab_note"] = note
+                    print("strategy", note, flush=True)
+        except Exception as e:  # noqa: BLE001
+            sc["ab_error"] = f"{type(e).__name__}: {e}"[:200]
+        try:
+            cf = (json.loads((self.dir / "ops" / "params.json").read_text(encoding="utf-8")) or {}).get("strategy") or {}
+            if cf.get("on") is False or self.dry or time.time() - sc.get("at", 0) < float(cf.get("every_h", 2)) * 3600:
+                return
+            sc["at"] = time.time()
+            import importlib
+            import strategy_loop
+            out = importlib.reload(strategy_loop).cycle(self.cfg, run=True)
+            sc["last"] = {"ts": int(time.time()), "executed": out["executed"], "actions": [a["path"] for a in out["actions"]][:8]}
+            sc.pop("error", None)
+        except Exception as e:  # noqa: BLE001
+            sc["error"] = f"{type(e).__name__}: {e}"[:200]
+
     def check_prices(self):
         """Every 10 minutes the price controller (ops/pricer.py): group adjustments and the price level, from live data."""
+        self.check_strategy()
         pc = self.ws.setdefault("pricer", {})
         # 12-02 11:50: the shelf targets and state/draw_order.json every 2 minutes (they ran with the pricer, every 10:
         # with at most 2 units a SKU a window a target was up to 10 minutes behind the shelf, and the new restock reads

@@ -828,6 +828,14 @@ def update(cfg, ctx=None, dry=False):
         big_skip_ = big_goods
     else:
         big_skip_ = set()
+    # owner 12-06 02:30 (observe -> analyse -> decide -> execute, ops/strategy_loop.py): depth.top_lines {sku: units} are
+    # trial lines of food the board's top shops sell and we did not carry. They join the targets after every other rule
+    # (slow, perishable, tail); the owner's no-buy list still wins. The loop drops a line that does not sell.
+    tl_ = {s__: int(q__) for s__, q__ in (dp.get("top_lines") or {}).items()
+           if isinstance(q__, (int, float)) and not isinstance(q__, bool) and 0 < q__ <= 6 and s__ in c.cat and s__ not in set(owner_nb)}
+    for s__, q__ in tl_.items():
+        new[s__] = max(int(new.get(s__, 0)), q__)
+    nb_new = [x for x in nb_new if x not in tl_]
     # owner 12-05 ~23:00 "2번 적용해주고" (2 = stop buying the food that does not sell): depth.no_tail_food. A food SKU is
     # in our RANGE when it is among our top_n (50) food sellers of the last `hours` (72) or the market sold it min_mkt24
     # (20)+ times in 24 h; every other food SKU is not bought by any path (applied last, like no_big_goods). 72 h a day:
@@ -858,7 +866,7 @@ def update(cfg, ctx=None, dry=False):
             mkt_ = Counter(c.sku(d) for ts, w, d in c.settles if ts >= c.now - 86400 and c.sku(d))
             rng_ = {s__ for s__, _n in mine_.most_common(int(nt_.get("top_n", 50)))} \
                 | {s__ for s__, n__ in mkt_.items() if n__ >= int(nt_.get("min_mkt24", 20)) and isfood_(s__)} \
-                | {s__ for s__ in (nt_.get("keep") or []) if isinstance(s__, str)}
+                | {s__ for s__ in (nt_.get("keep") or []) if isinstance(s__, str)} | set(tl_)
             prom__ = set()
             if nt_.get("keep_promised", True):
                 prom__ = set(((S.read_json(cfg["dir"] / "state" / "promises.json", {}) or {}).get("skus") or {}))

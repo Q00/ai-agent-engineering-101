@@ -230,10 +230,14 @@ MARKET_MIN, MARKET_MIN_UP, MARKET_MIN_LEAF = 5, 10, 30
 
 def board_top(cfg, db, now, tb):
     """(shop URLs, names) of the board's top tb.n student shops by mean rank over tb.hours (logs/board.jsonl; ours left
-    out; a shop needs half of the snapshots). Empty sets when tb.on is false or the board log is too thin."""
+    out; a shop needs half of the snapshots). Empty when tb.on is false or the board log is too thin.
+    owner 12-06 02:30 "여기서 kiro는 빼자. 거기는 가구만 팔잖아": a shop is a price reference for food only when it sells
+    food - names in tb.exclude and shops with under tb.min_food24 (10) food sales in 24 h are passed over and the next
+    shop on the board takes the place."""
     if not tb.get("on"):
         return set(), []
     n, hours = int(tb.get("n", 6)), float(tb.get("hours", 24))
+    skip, min_food = set(tb.get("exclude") or []), int(tb.get("min_food24", 10))
     rk, snaps = defaultdict(list), 0
     try:
         with open(cfg["dir"] / "logs" / "board.jsonl", encoding="utf-8") as f:
@@ -252,13 +256,25 @@ def board_top(cfg, db, now, tb):
         return set(), []
     if snaps < 6:
         return set(), []
-    names = [k for k, _ in sorted(((k, sum(v) / len(v)) for k, v in rk.items() if len(v) >= snaps / 2), key=lambda kv: kv[1])[:n]]
-    urls = set()
+    by_name = defaultdict(set)
     for r in db.execute("select data from ledger where kind='join'"):
         d = json.loads(r["data"] or "null") or {}
-        if d.get("role") == "shop" and d.get("url") and d.get("name") in names:
-            urls.add(S.norm_url(d["url"]))
-    return urls, names
+        if d.get("role") == "shop" and d.get("url") and d.get("name"):
+            by_name[d["name"]].add(S.norm_url(d["url"]))
+    food = {r["sku"] for r in db.execute("select sku from catalog where kind='food'")}
+    sold = Counter()
+    for r in db.execute("select data from ledger where kind='settle' and round>=4 and ts>=?", (now - 86400,)):
+        d = json.loads(r["data"] or "null") or {}
+        if (d.get("sku") or d.get("item")) in food:
+            sold[S.norm_url(d.get("shop"))] += 1
+    names = []
+    for k, _ in sorted(((k, sum(v) / len(v)) for k, v in rk.items() if len(v) >= snaps / 2), key=lambda kv: kv[1]):
+        if k in skip or sum(sold[u] for u in by_name.get(k, ())) < min_food:
+            continue
+        names.append(k)
+        if len(names) >= n:
+            break
+    return {u for k in names for u in by_name.get(k, ())}, names
 
 
 def market_side(cfg, now, rows):
