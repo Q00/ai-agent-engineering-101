@@ -222,7 +222,7 @@ def pick(units, ws, need, now, hold, cheap=False, text="", first=False):
         s = sum(len(w) for w in ws if nhit(w)) + sum(2 * len(w) for w in ws if hit(w, ct))
         # 12-05 10:05: "신선한 채소를 조금만 … 부추 말고도" got "none" with 시금치·쌈채소·콩나물 in stock: the category leaf
         # says 야채 (신선야채), the customer says 채소
-        if "야채" in ct and any(w in ("채소", "야채", "신선채소") for w in ws): s += 4
+        if "야채" in ct and any(w in ("채소", "야채", "신선채소", "잎채소", "녹색채소", "푸성귀", "채소류") for w in ws): s += 4   # 12-05 17:40: "잎채소" got none
         if u["sku"] in text: s += 50             # the customer named the SKU code
         left = (float(u["expires_at"]) - now) / 3600 if u.get("expires_at") else None
         if u["unit"] in hold or not s or (left is not None and left <= 0.5): continue
