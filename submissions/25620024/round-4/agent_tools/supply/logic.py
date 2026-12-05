@@ -71,8 +71,8 @@ assert [x['sku'] for x in lines([{'sku':'a'}],{'max_quotes':1,'backup':[{'sku':'
 # 12-05 08:5x (owner '허용해', via diagnosis): a 새청무 qty-2 pair of exactly one A and one B is held against B cap + A cap (08:21
 # B+A 24,643 and 08:43 25,584 were refused by the average rule under B 11,864 + A 15,836). Other SKUs and the flag stay as they were.
 PAIR_SUM=('G08f8a849','Gab7c8b3d','G3c4127d8')   # 12-05 13:3x (owner '재고 확보 방안', via diagnosis): eggs and 쌀2kg too
-def pair_sum_ok(sku,qty,qg):return sku in PAIR_SUM and int(qty)>=2 and len(qg)==int(qty) and set(qg)=={'A','B'}   # 12-05 17:0x: bundles of 3-4 too
-assert pair_sum_ok('G08f8a849',3,['B','A','B']) and not pair_sum_ok('G08f8a849',3,['B','A']) and pair_sum_ok('G08f8a849',2,['B','A']) and not pair_sum_ok('G08f8a849',2,['B','C']) and pair_sum_ok('Gab7c8b3d',2,['B','A']) and not pair_sum_ok('G159be1f8',2,['B','A'])
+def pair_sum_ok(sku,qty,qg):return int(qty)>=2 and len(qg)==int(qty) and set(qg)=={'A','B'}   # 12-05 18:3x (owner '네, 허용' in the ops window): every SKU, bundles of 2-4; C still refuses all
+assert pair_sum_ok('G08f8a849',3,['B','A','B']) and not pair_sum_ok('G08f8a849',3,['B','A']) and pair_sum_ok('G08f8a849',2,['B','A']) and not pair_sum_ok('G08f8a849',2,['B','C']) and pair_sum_ok('Gab7c8b3d',2,['B','A']) and pair_sum_ok('G159be1f8',2,['B','A'])
 assert not over_caps(24643,2,['B','A'],{'B':11864,'A':15836},pair_sum_ok('G08f8a849',2,['B','A'])) and over_caps(24643,2,['B','A'],{'B':11864,'A':15836},False)
 # 12-05 13:4x (diagnosis): when does a restock window close? The market's restock block is logged at the start and right after
 # the run (data/book.jsonl, type restock), three windows at least, to see whether a second call could still fit inside the same window.
@@ -190,3 +190,6 @@ def run(args,kit):
  try:rlog('end',httpx.get(base+'/api/inventory',headers=h,timeout=20).json().get('restock',{}))
  except Exception:pass
  return {'ok':True,'spent':spent,'results':out}
+
+assert pair_sum_ok('G5c96ee78',3,['A','B','B']) and not over_caps(7000,3,['A','B','B'],{'A':2800,'B':2200},pair_sum_ok('G5c96ee78',3,['A','B','B']))
+assert not pair_sum_ok('G5c96ee78',3,['A','B','C']) and over_caps(7300,3,['A','B','B'],{'A':2800,'B':2200},True)
