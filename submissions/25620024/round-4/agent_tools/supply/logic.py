@@ -173,6 +173,8 @@ def run(args,kit):
   r={'sku':sku,'qty':qty,'stock20':bool(item.get('stock20')),'exc':bool(item.get('stockout_exception')),'status':'bought' if z.status_code<300 else 'paid_unconfirmed','tx_hash':tx,'credits':credits,'quote_grades':qg,'quote_expires':qx,'life_left':(round(fr,2) if fr is not None else None)}
   try:r['grades']=[u.get('grade') for u in z.json().get('units',[])]   # the grade at purchase: the shelf's grade later is freshness, not the draw
   except Exception:pass
+  # 12-05 15:4x (owner '네, 시작'): a buy over the old cap under the step test is marked, so its sale is followed and its extra counted
+  if item.get('old_caps') and qg and over_caps(credits,qty,qg,item['old_caps'],pair_sum_ok(sku,qty,qg)):r['cap_step']=item.get('cap_step');r['old_caps']=item['old_caps']
   out.append(r);log(r);got[sku]=got.get(sku,0)+qty
   if z.status_code>=300:return {'ok':False,'spent':spent+credits,'results':out}
   spent+=credits

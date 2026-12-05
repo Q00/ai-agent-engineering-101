@@ -741,6 +741,37 @@ def quote_limit(root, now, base=8, more=12):   # 12-05 07:4x (diagnosis, owner s
 RETRY2 = ("Gab7c8b3d", "G08f8a849", "G159be1f8")   # supply v26/v27: eggs, 새청무, 취나물
 
 
+STEP_SKUS = ("G08f8a849", "Gab7c8b3d", "G3c4127d8", "G159be1f8", "G02f9f99c", "G5c96ee78")
+
+
+def step_extra(rows, step, since):
+    """What the step's marked buys paid over the old caps (supply v34 marks them with cap_step and old_caps)."""
+    x = 0.0
+    for r in rows:
+        if r.get("status") == "bought" and r.get("cap_step") == step and float(r.get("ts") or 0) >= since and r.get("old_caps"):
+            gs = r.get("grades") or r.get("quote_grades") or []
+            old = sum(float(r["old_caps"].get(g, 0)) for g in gs) if len(gs) == int(r.get("qty") or 1) else max(r["old_caps"].values()) * int(r.get("qty") or 1)
+            x += max(0.0, float(r.get("credits") or 0) - old)
+    return x
+
+
+def cap_factor(state, rows, frozen):
+    """12-05 15:4x (owner '네, 시작', diagnosis's step test): the six SKUs' buy caps x1.03, x1.06, x1.10, six windows a step.
+    hq/cap_step.json {step, factor, since, budget}; the factor drops to 1.0 when the stock freeze is on or the step's marked buys
+    paid 10,000 over the old caps. Steps move by hand (the hourly loop) after their checks. -> (step, factor, extra)"""
+    if not state or not state.get("step"): return 0, 1.0, 0
+    n, f, since = int(state["step"]), float(state.get("factor") or 1.0), float(state.get("since") or 0)
+    extra = step_extra(rows, n, since)
+    if frozen or extra >= float(state.get("budget") or 10000): return n, 1.0, int(extra)
+    return n, f, int(extra)
+
+
+_rows = [{"status": "bought", "cap_step": 1, "ts": 5, "old_caps": {"B": 7305, "A": 8000}, "grades": ["B"], "qty": 1, "credits": 7500},
+         {"status": "bought", "cap_step": 1, "ts": 5, "old_caps": {"B": 100}, "grades": ["B", "B"], "qty": 2, "credits": 10300}]
+assert step_extra(_rows, 1, 0) == 195 + 10100 and cap_factor({"step": 1, "factor": 1.03, "since": 0}, _rows[:1], False) == (1, 1.03, 195)
+assert cap_factor({"step": 1, "factor": 1.03, "since": 0}, _rows, False)[1] == 1.0 and cap_factor({"step": 1, "factor": 1.03}, [], True)[1] == 1.0
+
+
 def low_yield(rows, judgment, core=CORE6):
     """12-05 13:3x (owner '재고 확보 방안 마련해', via diagnosis): 6 h of quotes on a non-core line that bought 2 or fewer units and
     was refused (over cap or C) at least three times and twice as often as it bought. Its quote goes to lines that do buy.
@@ -1634,6 +1665,19 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
             med = {g: ((price_sheet.get(i["sku"]) or {}).get(g) or {}).get("median") for g in ("A", "B")}
             i["caps"] = clamp_caps(i["caps"], {g: v for g, v in med.items() if v})
             i["max_unit_cost"] = max(i["caps"].values())
+    try:                                                  # 12-05 15:4x: the cap step test (owner '네, 시작')
+        cs_st = json.loads((root / "hq" / "cap_step.json").read_text(encoding="utf-8"))
+        frz = bool(json.loads((root / "hq" / "freeze_state.json").read_text(encoding="utf-8")).get("on"))
+        brows = [json.loads(l) for l in (root / "data" / "book.jsonl").read_text(encoding="utf-8").splitlines()[-6000:] if '"cap_step"' in l]
+        step_n, step_f, step_x = cap_factor(cs_st, brows, frz)
+        for i in items + backup:
+            if step_f > 1 and i["sku"] in STEP_SKUS and i.get("caps") and not i.get("c_ok"):
+                i["old_caps"], i["cap_step"] = dict(i["caps"]), step_n
+                i["caps"] = {g: int(c * step_f) for g, c in i["caps"].items()}
+                i["max_unit_cost"] = max(i["caps"].values())
+        cs_st.update(last={"ts": int(now), "factor_used": step_f, "extra": step_x, "frozen": frz})
+        (root / "hq" / "cap_step.json").write_text(json.dumps(cs_st, ensure_ascii=False), encoding="utf-8")
+    except (OSError, ValueError): pass
     try: caps_p.write_text(json.dumps(cstate, ensure_ascii=False), encoding="utf-8")
     except OSError: pass
     return {"generated_at": int(now), "valid_seconds": 2400, "by": "HQ marketing rule (no model)", "max_quotes": qmax, "backup": backup,
