@@ -228,6 +228,39 @@ def cheap_side(cfg, now, rows):
 MARKET_MIN, MARKET_MIN_UP, MARKET_MIN_LEAF = 5, 10, 30
 
 
+def board_top(cfg, db, now, tb):
+    """(shop URLs, names) of the board's top tb.n student shops by mean rank over tb.hours (logs/board.jsonl; ours left
+    out; a shop needs half of the snapshots). Empty sets when tb.on is false or the board log is too thin."""
+    if not tb.get("on"):
+        return set(), []
+    n, hours = int(tb.get("n", 6)), float(tb.get("hours", 24))
+    rk, snaps = defaultdict(list), 0
+    try:
+        with open(cfg["dir"] / "logs" / "board.jsonl", encoding="utf-8") as f:
+            for line in f:
+                try:
+                    r = json.loads(line)
+                except ValueError:
+                    continue
+                if float(r.get("ts") or 0) < now - hours * 3600:
+                    continue
+                snaps += 1
+                for x in r.get("shops") or []:
+                    if isinstance(x.get("rank"), int) and x.get("student") and x.get("name") != cfg["name"]:
+                        rk[x["name"]].append(x["rank"])
+    except OSError:
+        return set(), []
+    if snaps < 6:
+        return set(), []
+    names = [k for k, _ in sorted(((k, sum(v) / len(v)) for k, v in rk.items() if len(v) >= snaps / 2), key=lambda kv: kv[1])[:n]]
+    urls = set()
+    for r in db.execute("select data from ledger where kind='join'"):
+        d = json.loads(r["data"] or "null") or {}
+        if d.get("role") == "shop" and d.get("url") and d.get("name") in names:
+            urls.add(S.norm_url(d["url"]))
+    return urls, names
+
+
 def market_side(cfg, now, rows):
     """owner 12-02 11:35 "시장가격을 분석해서 그거보다 조금 더 싼 정도로 팔아줘". The market price of a SKU in a grade is the
     median of what OTHER shops sold it for in that grade over 24 h (MARKET_MIN+ sales; else 72 h); our match for that
@@ -265,6 +298,8 @@ def market_side(cfg, now, rows):
         d1, d3 = defaultdict(list), defaultdict(list)
         leaf3, all3 = defaultdict(list), defaultdict(list)          # (category, grade) and grade: every rival sale, 72 h
         bys, vol = defaultdict(lambda: defaultdict(list)), Counter()   # 24 h per (sku, grade) per rival shop; rival food deals
+        bys3 = defaultdict(lambda: defaultdict(list))               # the same over 72 h
+        tb_urls, tb_names = board_top(cfg, db, now, mk.get("top_board") or {})
         for r in db.execute("select ts, data from ledger where kind='settle' and round>=4 and ts>=?", (now - 72 * 3600,)):
             d = json.loads(r["data"] or "null") or {}
             g = d.get("grade")
@@ -275,6 +310,7 @@ def market_side(cfg, now, rows):
             if not lp or (kind.get(sku) != "food" and lp >= max_list):
                 continue
             d3[(sku, g)].append(int(d["amount"]) / lp)
+            bys3[(sku, g)][S.norm_url(d.get("shop"))].append(int(d["amount"]) / lp)
             leaf3[((cat.get(sku) or (None, None))[1], g)].append(int(d["amount"]) / lp)
             all3[g].append(int(d["amount"]) / lp)
             if r["ts"] >= now - 24 * 3600:
@@ -315,7 +351,22 @@ def market_side(cfg, now, rows):
         src = hrs
         if tops:
             med, src = tops[0], "top"
-        tgt = round(med * (1 - step(sku, g)), 3)
+        st_ = step(sku, g)
+        # owner 12-06 ~02:00 "가격 책정은 평균으로 보지마 상위 6명만을 봐": price.market.top_board {on, n 6, hours 24}. The
+        # reference is the median of what the board's top n student shops (mean rank over `hours`, ours left out) sold the
+        # SKU for in the grade: 24 h when they sold it MARKET_MIN+ times, else 72 h; with fewer the market's median
+        # above stays. Our price is that x (1 - top_board.step[grade], default 0 = at their level; the +5% for B was
+        # set against the whole market's median, which the top shops already sell above). A single-SKU row in
+        # under_sku still wins.
+        if tb_urls:
+            t1 = sorted(x for sh, xs in (bys.get((sku, g)) or {}).items() if sh in tb_urls for x in xs)
+            t3 = sorted(x for sh, xs in (bys3.get((sku, g)) or {}).items() if sh in tb_urls for x in xs)
+            tv, th = (t1, 24) if len(t1) >= MARKET_MIN else (t3, 72)
+            if len(tv) >= MARKET_MIN:
+                med, src, v, hrs = tv[len(tv) // 2], "top%d" % len(tb_names), tv, th
+                if sku not in usku:
+                    st_ = float(((mk.get("top_board") or {}).get("step") or {}).get(g, 0.0))
+        tgt = round(med * (1 - st_), 3)
         row = rows.get(sku)
         cur = None if row is None else row.get(g) if num(row.get(g)) else row.get("*") if num(row.get("*")) else None
         if cur is not None and tgt > cur and not (raise_ok and hrs == 24 and len(v) >= MARKET_MIN_UP):
