@@ -245,9 +245,12 @@ def main():
     except Exception:
         stock, shops_all = None, []
     try:                                                  # 12-05 16:xx: what Kiro Select holds, by category, for words' partner line
-        kiro = next((x.get("stock") or {} for x in shops_all if str(x.get("name", "")).startswith("Kiro Select")), {})
-        (data / "partner_stock.json").write_text(json.dumps({"Kiro Select": {"ts": int(now), "n": sum(1 for v in kiro.values() if v),
-            "text": " | ".join(f'{(catalog.get(k) or {}).get("category")} {(catalog.get(k) or {}).get("name")}' for k, v in kiro.items() if v)}}, ensure_ascii=False), encoding="utf-8")
+        ps = {}
+        for p_name in ("Kiro Select", "SUNGJINHO"):           # 12-05 20:2x (AMA-ALLY): SUNGJINHO's shelf too, by SKU
+            st_p = next((x.get("stock") or {} for x in shops_all if str(x.get("name", "")).startswith(p_name)), {})
+            ps[p_name] = {"ts": int(now), "n": sum(1 for v in st_p.values() if v), "skus": {k: v for k, v in st_p.items() if v},
+                          "text": " | ".join(f'{(catalog.get(k) or {}).get("category")} {(catalog.get(k) or {}).get("name")}' for k, v in st_p.items() if v)}
+        (data / "partner_stock.json").write_text(json.dumps(ps, ensure_ascii=False), encoding="utf-8")
     except (OSError, ValueError, TypeError): pass
     oth = [s["ts"] for s in state["sales"] if state["shops"].get(s["shop"]) != a.name]
     late, early = sum(1 for t in oth if t > now - 2 * 3600) / 2, sum(1 for t in oth if now - 6 * 3600 < t <= now - 2 * 3600) / 4
@@ -273,6 +276,12 @@ def main():
     except Exception as e:
         print(f"[marketing] seller watch failed: {type(e).__name__}: {e}")
     (data / "buy_plan.json").write_text(json.dumps(plan, ensure_ascii=False, indent=1), encoding="utf-8")
+    try:                                                  # 12-05 20:2x (AMA-ALLY): the four-hour referral count, read only, no money moves
+        import referral_settle
+        rs = referral_settle.run(root, now)
+        if rs: print(f"[marketing] referral settle {rs['slot']}: {rs['by_shop']}")
+    except Exception as e:
+        print(f"[marketing] referral settle failed: {type(e).__name__}: {e}")
     try:                                                  # 12-04 (diagnosis): buy_plan.json is overwritten; one line a plan keeps each window's caps
         jd = plan.get("judgment") or {}
         with open(root / "hq" / "plan_log.jsonl", "a", encoding="utf-8") as f:

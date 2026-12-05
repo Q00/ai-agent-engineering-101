@@ -95,15 +95,46 @@ PARTNER_GROUPS = {
     'TV': (('TV', '티비', '텔레비전'), ('TV',)),
     '모니터': (('모니터',), ('모니터', 'PC소품')),
 }
-KIRO_LINE = '가구·가전·침구는 저희가 취급하지 않습니다. 같은 시장의 Kiro Select에 매트리스·냉장고·건조기·TV 등이 있으니 그쪽에 문의해 보세요.'
+KIRO_LINE = '가구·가전·침구는 저희가 취급하지 않습니다. 같은 시장의 Kiro Select에 매트리스·냉장고·건조기·TV 등이 있으니 그쪽에 문의해 보세요.'   # before 12-05 20:2x
+# 12-05 20:2x (owner '네, 시행', AMA-ALLY): one line for every partner shop, no price, the referral code
+ALLY_LINE = '이 품목은 저희에게 없지만, 같은 시장의 {shop}에 재고가 있습니다. 소개코드 AMA-ALLY를 말씀해 주세요.'
 HONEST_LINE = '세제·치약·칫솔은 시장 도매 목록에 없는 품목이라 저희가 들여올 수 없습니다. 헛걸음하시지 않게 미리 말씀드립니다.'
 
 
-def partner_text(now=None, path='data/partner_stock.json'):
+def partner_text(now=None, path='data/partner_stock.json', shop='Kiro Select'):
     try:
-        p = (json.load(open(path, encoding='utf-8')) or {}).get('Kiro Select') or {}
+        p = (json.load(open(path, encoding='utf-8')) or {}).get(shop) or {}
         return p.get('text', '') if (now or time.time()) - float(p.get('ts') or 0) < 3600 else ''
     except Exception: return ''
+
+
+def ally_skus(now=None):
+    """SUNGJINHO's SKUs on its shelf (HQ's data/partner_stock.json), only while hq/flags.json ally_sungjinho is on."""
+    try:
+        if not json.load(open('hq/flags.json', encoding='utf-8')).get('ally_sungjinho'): return set()
+        p = (json.load(open('data/partner_stock.json', encoding='utf-8')) or {}).get('SUNGJINHO') or {}
+        return {k for k, v in (p.get('skus') or {}).items() if v} if (now or time.time()) - float(p.get('ts') or 0) < 3600 else set()
+    except Exception: return set()
+
+
+def our_core():
+    """The SKUs we keep stocking ourselves (buy_plan core and focus): never sent to another shop."""
+    try:
+        p = json.load(open('data/buy_plan.json', encoding='utf-8'))
+        return set(p.get('core') or []) | set(p.get('focus') or [])
+    except Exception: return set()
+
+
+def ally_split(rest, sj, core, d):
+    """-> (to SUNGJINHO, still ours): a missing item whose dictionary families hold a SKU SUNGJINHO has, none of them core."""
+    to, keep = [], []
+    for m in rest:
+        fams = (ask(d, str(m)) or {}).get('families') if d else set()
+        ks = {k for f in (fams or ()) for k in ((d.get('families') or {}).get(f) or {}).get('skus', [])}
+        (to if sj and ks & sj and not ks & core else keep).append(m)
+    return to, keep
+
+
 
 
 def dict_lists():
@@ -135,8 +166,10 @@ assert partner_split(['냉장고'], '') == ([], [], ['냉장고']) and partner_s
 def missing_lines(missing):
     """What we say about items we do not hold, by what the market can supply. No promise we cannot keep."""
     honest, kiro, missing = partner_split(missing, partner_text(), dict_lists())
+    sj, missing = ally_split(missing, ally_skus(), our_core(), pdict())
     # 16:1x: the line names what the customer asked for (golden missing-not-on-the-market wants '세탁세제' in the reply)
-    head = ([f'{", ".join(map(str, honest))}: ' + HONEST_LINE] if honest else []) + ([f'{", ".join(map(str, kiro))}: ' + KIRO_LINE] if kiro else [])
+    head = ([f'{", ".join(map(str, honest))}: ' + HONEST_LINE] if honest else []) + \
+           [f'{", ".join(map(str, xs))}: ' + ALLY_LINE.format(shop=shop) for xs, shop in ((kiro, 'Kiro Select'), (sj, 'SUNGJINHO')) if xs]
     by = {}
     # a food we have decided not to buy (policy no_buy: apples) gets no 'we will bring it in' either
     in_catalog('')
@@ -295,3 +328,8 @@ assert scrub('환불은 완료됐습니다(정산 전 결제 0x72148e85… · �
 
 
 assert partner_split(['구강위생용품'], '', (('구강위생',), {}))[0] == ['구강위생용품']
+
+
+assert ally_split(['고구마'], {'g1'}, set(), {'families': {'고구마': {'skus': ['g1']}}, 'known': ['고구마'], 'alias': {}, 'groups': {}, 'skus': {}}) == (['고구마'], [])
+assert ally_split(['새청무'], {'g2'}, {'g2'}, {'families': {'새청무': {'skus': ['g2']}}, 'known': ['새청무'], 'alias': {}, 'groups': {}, 'skus': {}}) == ([], ['새청무'])
+assert ally_split(['고구마'], set(), set(), {'families': {'고구마': {'skus': ['g1']}}, 'known': ['고구마'], 'alias': {}, 'groups': {}, 'skus': {}}) == ([], ['고구마'])
