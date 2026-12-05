@@ -68,6 +68,12 @@ def lines(its,plan):
   yield its[i];i+=1
 _l=[{'sku':'a'}];assert [x['sku'] for x in lines(_l,{'max_quotes':3,'backup':[{'sku':'b'},{'sku':'c'},{'sku':'d'}]})]==['a','b','c']
 assert [x['sku'] for x in lines([{'sku':'a'}],{'max_quotes':1,'backup':[{'sku':'b'}]})]==['a']
+# 12-05 08:5x (owner '허용해', via diagnosis): a 새청무 qty-2 pair of exactly one A and one B is held against B cap + A cap (08:21
+# B+A 24,643 and 08:43 25,584 were refused by the average rule under B 11,864 + A 15,836). Other SKUs and the flag stay as they were.
+PAIR_SUM=('G08f8a849',)
+def pair_sum_ok(sku,qty,qg):return sku in PAIR_SUM and int(qty)==2 and sorted(qg)==['A','B']
+assert pair_sum_ok('G08f8a849',2,['B','A']) and not pair_sum_ok('G08f8a849',2,['B','C']) and not pair_sum_ok('Gab7c8b3d',2,['B','A'])
+assert not over_caps(24643,2,['B','A'],{'B':11864,'A':15836},pair_sum_ok('G08f8a849',2,['B','A'])) and over_caps(24643,2,['B','A'],{'B':11864,'A':15836},False)
 def run(args,kit):
  if kit.testing:return {'ok':True}
  # 23:4x (diagnosis): a copy of the shop (a dry run, a test folder) never buys; only the shop's own folder does
@@ -136,7 +142,7 @@ def run(args,kit):
    if credits<=float(item['c_ok']) and left>=72:caps={};bands=None
    else:r={'sku':sku,'skipped':'C 시험 조건 밖','credits':credits,'quote_grades':qg,'hours_left':round(left)};out.append(r);log(r);dead.add((sku,qty));continue
   if qg and caps:   # 11-28: the quote says each unit's grade. A C unit is never paid for; an A or B unit only under what that grade still pays
-   bad='C 견적' if 'C' in qg else '단가 상한 초과' if over_caps(credits,qty,qg,caps,bool(plan.get('mixed_quote_sum')) and mixed<int(plan.get('mixed_per_window',1))) else None
+   bad='C 견적' if 'C' in qg else '단가 상한 초과' if over_caps(credits,qty,qg,caps,(bool(plan.get('mixed_quote_sum')) and mixed<int(plan.get('mixed_per_window',1))) or pair_sum_ok(sku,qty,qg)) else None
    if bad and retry2(item,plan,got,bad):
     its=plan['items'];i=next(k for k,x in enumerate(its) if x is item);ok,j=slot2(its,i,sku,int(plan.get('max_quotes',8)))
     if ok:
