@@ -136,9 +136,11 @@ def run_once(cycle: int = 1) -> dict:
             mkt_prices.setdefault(sku, []).append(float(amt))
 
     max_inv = int(pol.get("max_total_inventory") or 60)
+    max_ab_inv = int(pol.get("max_ab_inventory") or 45)
     min_cash = int(pol.get("min_cash_reserve_credits") or 3500000)
     max_win = int(pol.get("max_window_spend_credits") or 80000)
-    max_unit = int(pol.get("max_unit_cost_credits") or 18000)
+    sel_win = int(pol.get("selective_window_spend_credits") or 35000)
+    max_unit = int(pol.get("max_unit_cost_credits") or 9000)
     min_profit = int(pol.get("min_expected_profit_credits") or 500)
     high_burn = int(pol.get("high_burn_threshold_per_hour") or 3000)
 
@@ -149,18 +151,27 @@ def run_once(cycle: int = 1) -> dict:
     if cash is not None and cash < min_cash:
         reasons.append(f"low_cash({cash}<{min_cash})")
 
-    if reasons:
-        buy_allowed = False
-        mode = "CASH_RECOVERY"
-        window_budget = 0
-    else:
+    cash_ok = (cash is None) or (cash >= min_cash)
+    if not reasons:
         buy_allowed = True
         mode = "GROWTH"
         free_cash = max(0, (cash - min_cash)) if cash is not None else max_win
         window_budget = min(max_win, int(free_cash * 0.15))
+    elif cash_ok and len(ab_units) <= max_ab_inv:
+        # C-grade dead stock inflates total_units, but A/B shelf is lean -> allow small selective restock of fast low-cost items
+        buy_allowed = True
+        mode = "SELECTIVE_RECOVERY"
+        window_budget = sel_win
+    else:
+        buy_allowed = False
+        mode = "CASH_RECOVERY"
+        window_budget = 0
 
-    # Dynamic clearance aggressiveness based on hourly storage burn
-    if hourly_burn >= high_burn or len(c_units) >= 20:
+    # Dynamic clearance aggressiveness based on hourly storage burn & C-grade bloat
+    if len(c_units) >= 30:
+        c_ratio = 0.35
+        clearance_urgency = "HIGH"
+    elif hourly_burn >= high_burn or len(c_units) >= 20:
         c_ratio = 0.50
         clearance_urgency = "HIGH"
     else:
@@ -171,14 +182,16 @@ def run_once(cycle: int = 1) -> dict:
     forecast = read_json(APP_DATA / "demand_forecast.json", {})
     targets = forecast.get("target_restock", []) if isinstance(forecast, dict) else []
     sku_roi = []
-    for t in targets[:8]:
+    for t in targets[:10]:
         sku = str(t.get("sku") or "")
         vals = mkt_prices.get(sku, [])
-        med = round(statistics.median(vals)) if vals else 0
+        lp = int(t.get("list_price") or 0)
+        med = round(statistics.median(vals)) if vals else (round(lp * 0.85) if lp > 0 else 0)
         max_buy_cost = max(0, int(med * 0.99 - 420 - min_profit)) if med > 0 else 0
         sku_roi.append({
             "sku": sku,
             "name": t.get("name", ""),
+            "bucket": t.get("bucket", "market"),
             "market_median": med,
             "max_buy_cost": min(max_unit, max_buy_cost),
             "approved": bool(buy_allowed and max_buy_cost >= 500),

@@ -3,13 +3,13 @@
   "loyalty_discount_pct": 3,
   "max_24h_qty": 60,
   "max_24h_budget": 800000,
-  "focus": "현금 회수 모드: 보유 재고 60개 이하까지 매입 중단, 팔린 재고 즉시 정리(prune_prices→apply_price_plan→update_card) 및 포럼 30~60분 1회 홍보",
+  "focus": "선별 회복 모드: C등급 47개는 0.35x 초특가 청산, 매입은 finance_plan.json(buy_allowed·창당 예산·단가≤9,000원) 한도 내에서만 demand_forecast.json(컨셉 50~70% + 시장수요·소비주기 예측) 상위 품목 소량 매입",
   "queue": [
-    "1순위(재고·가격 동기화 & 포럼 절제): apply_price_plan v3(A·B·C 전 등급) 수정은 완료됐다. 앞으로는 팔린 재고가 생길 때마다 prune_prices(또는 price_book→apply_price_plan) → update_card로 실재고를 동기화하고, 포럼 가격표 게시는 30~60분 간격으로 1회만 실행하라(한 턴에 포럼 쓰기 1건 이하, 429 방지).",
+    "1순위(재무 연동 선별 매입 & 가격·카드 동기화): app-data/finance_plan.json의 buy_allowed가 true이면 max_spend_this_window(≤35,000원)와 max_unit_cost(≤9,000원) 한도 내에서만 demand_forecast.json의 target_restock(컨셉 50~70% + 소비주기 도래 품목)을 소량(품목당 1~2개) 매입하라. 이후 prune_prices→price_book→apply_price_plan→update_card를 실행하고, 포럼 가격표 게시는 30~60분 간격 1회만 실행하라(429 방지).",
     "2순위(단골 3% 할인): customer_handler에 test.py 안전 테스트(cert 신규/재발급 서명·단골 3% 할인·프로필 갱신)를 통과시킨 뒤 단골 3% 할인을 적용하라.",
-    "[감독관:c_grade] C등급 재고가 42개(38%)로 과다하다. 원가 이하(최소 450원 이상) 떨이 특가로 낮추고 포럼·문의에 적극 안내해 빠르게 청산하라.",
-    "[감독관:forum_429] 포럼 300초 쿨다운 충돌(429)이 반복되고 있다. 한 턴에는 가격표 게시(forum_post) 또는 구매글 댓글(promo_target 1건) 중 하나만 실행하라.",
-    "[감독관:cash_recovery] CFO 현금회수 모드: 재고 110개·보관료 6,326/h. 재고 60개 이하까지 매입 중단하고 price_book→apply_price_plan→update_card→포럼 게시로 전량 판매에 집중하라(수면≤300초)."
+    "[감독관:c_grade] C등급 재고가 47개(53%)로 과다하다. 원가 이하(최소 450원 이상) 떨이 특가로 낮추고 포럼·문의에 적극 안내해 빠르게 청산하라.",
+    "[감독관:sales] 최근 시장 300건 중 정산이 0건이다. 가격표(apply_price_plan) 경쟁력과 A·B 인기 품목 재고·포럼 홍보를 즉시 점검하라.",
+    "[감독관:cash_recovery] CFO 현금회수 모드: 재고 89개·보관료 5,369/h. 재고 60개 이하까지 매입 중단하고 price_book→apply_price_plan→update_card→포럼 게시로 전량 판매에 집중하라(수면≤300초)."
   ],
-  "updated": "2026-12-05T11:46:03+09:00"
+  "updated": "2026-12-06T02:09:38+09:00"
 }
