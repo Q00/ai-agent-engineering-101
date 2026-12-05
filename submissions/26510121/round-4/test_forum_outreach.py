@@ -27,6 +27,7 @@ class ForumOutreachTests(unittest.TestCase):
         choice = choose_publication(CATALOG, [addressed], [], OWN, 1000, None, (SKU, "competitive"), (SKU,))
         self.assertEqual(choice[0], "reply:12")
         self.assertIn("thread=12, refs=[]", choice[1])
+        self.assertIn('"thread": 12,', choice[1])                # a bare integer: forum_ops rejects "12"
         self.assertNotIn(buyer["text"], choice[1])
         wrong_pack = post(12, "쌀 2kg 구해요")
         self.assertIsNone(select_forum_reply([wrong_pack], [], CATALOG, OWN["stock"], shop="seochanit", now=1000))
