@@ -741,7 +741,9 @@ class PolicyModel:
             context = role_context(self.root, self.role)
             if guarded:
                 state = self.toolbox.shared.safety.status(self.toolbox.shared.tools,purpose='sale' if self.role=='shop' else None)
-                state['failed_tool'] = self.toolbox.shared.safety_failure
+                # A rejected rewrite leaves the approved old tool in place: only report a tool that has no approval now.
+                failed = self.toolbox.shared.safety_failure
+                state['failed_tool'] = failed if failed and failed not in state.get('checked_tools', {}) else None
                 state['model_health'] = getattr(self.model, 'health', {'state': 'unknown'})
                 state['repair_budget'] = self.toolbox.shared.repair_budget.status()
                 reader_report = self.toolbox.shared.evidence_guard.installed(self.toolbox.tools.get('shop_evidence'))

@@ -169,5 +169,19 @@ class CheckoutRepairTests(unittest.TestCase):
         self.assertIn('OLD FALSE CLAIM', str(model.calls))
         self.assertIn('MUST also include forge_tool args.safety', str(model.calls))
 
+    def test_rejected_rewrite_of_an_approved_tool_is_not_reported_as_failed(self):
+        seen = []
+        state = {'missing': [], 'stage': 'ready', 'checked_tools': {'shop_checkout': 'checkout'}}
+        self.box.shared.tools = self.box.tools
+        self.box.shared.execution_lock = threading.RLock()
+        self.box.shared.safety = SimpleNamespace(status=lambda tools,**kwargs: dict(state))
+        self.box.shared.safety_failure = 'shop_checkout'
+        self.box.shared.evidence_guard = SimpleNamespace(installed=lambda tool:None)
+        policy = PolicyModel(Model('reply'), self.root, 'shop', self.box); policy.has_pending = lambda: True
+        policy.notify = seen.append
+        with patch('role_runtime.role_context', return_value='{}'):
+            policy.complete(self.messages)
+        self.assertIsNone(seen[-1]['failed_tool'])
+
 
 if __name__ == '__main__': unittest.main()
