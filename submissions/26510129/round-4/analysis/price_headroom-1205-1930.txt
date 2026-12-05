@@ -1,0 +1,53 @@
+Price headroom, 12-05 19:30 KST. Read-only. Command: python analysis/price_headroom.py <cache> 72 (output below).
+Market medians are from analysis/product_pnl.py at 18:01 (analysis/strategy_levers-1205-1830.txt part A).
+
+READING
+- No customer complained about price after our checkout in 72 h (0 of all unpaid). Price shoppers just leave; some
+  buy the same SKU elsewhere within 30 min.
+- Regulars (3% off since 08:30) vs first-timers (full price). Loyalty is mixed into this, so it is a hint only:
+  - 새청무 B: first-timers at 17,900 pay 83% (53/64), regulars at 17,360 pay 81% (120/149). No sign of price
+    sensitivity at 47% over the market B median (12,150). 11 unpaid in 72 h bought rice elsewhere, at a median
+    11,160 (lee-sungsoo, Daintlab): the price shoppers.
+  - 크리넥스 A: full price 19,900 pays 72% (23/32), 19,300 pays 59%. No sign of sensitivity.
+  - 소화가잘되는우유: we are the only seller in the market (100% of 24 h units). It pays 77% overall (B 13,960:
+    10/11; A 16,900: 5/8).
+  - 칼국수 B pays 84% at 6,010-6,200 against a market B median of 5,286.
+  - Price-sensitive: eggs (B 8,140: 84% vs 8,400: 70%; 15 unpaid bought eggs elsewhere at about 7,750), kimchi
+    (B 9,210: 88% vs 9,500: 65%; 3 bought elsewhere at about 7,017), 400g yogurt B (8,050: 73% vs 8,300: 46%).
+  - Milk 200 mL x 24: low conversion at any price (customers want small packs); price is not the issue.
+- Candidates for a higher price, by expected gain a day if conversion holds:
+  1. 새청무 +500 (A 18,800 / B 18,400): about +27K at about 55 a day. Break-even if we lose 3.7 a day (about 7%).
+     Test it only after the discount verdict, which already raises regulars 17,360 -> 17,900.
+  2. 크리넥스 A 19,900 -> 20,400: about +9K at 18 a day; ddolcom sells A at 18,765, which caught 2 of ours.
+  3. 소화가잘되는우유 A 16,900 -> 17,900, B 14,400 -> 15,400: about +6K at 6 a day; no competitor.
+  4. 칼국수 B 6,200 -> 6,500 (A 7,200 -> 7,500): about +4K at about 15 a day.
+  Do not raise: eggs, kimchi, 400g yogurt B, pork B (losses to cheaper shops or a clear drop at the higher price).
+
+==================== price_headroom.py ====================
+last 72 h: quotes -> paid in 7 min | unpaid who bought the same SKU elsewhere within 30 min | price complaints
+- 새청무 쌀 5kg: 225 -> 177 (79%) | lost to others 11 (their median 11,160; [('lee-sungsoo', 6), ('정직한 Daintlab마트', 3), ('yeonsong2', 1)]) | price complaints 0
+     paid/quoted by price: B17,360: 120/149, B17,900: 53/64, C15,300: 1/6, C14,840: 3/6
+- 흰우유 200mL×24: 221 -> 70 (32%) | lost to others 0 | price complaints 0
+     paid/quoted by price: B10,570: 33/80, B10,900: 12/68, A13,300: 10/37, A12,900: 13/24, C7,500: 2/11, C7,270: 0/1
+- 계란 20구: 167 -> 123 (74%) | lost to others 15 (their median 7,750; [('아마-ZONE', 5), ('SUNGJINHO', 4), ('ddolcom 만물상', 4)]) | price complaints 0
+     paid/quoted by price: B8,140: 57/68, B8,400: 38/54, A9,400: 15/26, A9,110: 13/19
+- 그릭요거트 400g×2: 100 -> 64 (64%) | lost to others 1 (their median 8,443; [('ddolcom 만물상', 1)]) | price complaints 0
+     paid/quoted by price: B8,050: 32/44, B8,300: 12/26, A9,020: 12/22, A9,300: 8/8
+- 삼겹살 500g: 63 -> 45 (71%) | lost to others 0 | price complaints 0
+     paid/quoted by price: A11,050: 15/22, B8,140: 15/19, A11,400: 4/7, B8,400: 6/7, C6,490: 3/5, B8,630: 2/3
+- 크리넥스 24롤: 54 -> 36 (67%) | lost to others 2 (their median 18,765; [('ddolcom 만물상', 2)]) | price complaints 0
+     paid/quoted by price: A19,900: 23/32, A19,300: 13/22
+- 칼국수 3인: 45 -> 38 (84%) | lost to others 1 (their median 6,014; [('SUNGJINHO', 1)]) | price complaints 0
+     paid/quoted by price: B6,010: 19/22, B6,200: 9/12, A6,980: 9/9, A7,200: 0/1, C4,260: 1/1
+- 총각김치 2kg: 44 -> 34 (77%) | lost to others 3 (their median 7,017; [('골목상회', 2), ('아마-ZONE', 1)]) | price complaints 0
+     paid/quoted by price: B9,500: 11/17, B9,210: 14/16, A10,570: 5/7, A10,900: 4/4
+- 소화가잘되는우유 24팩: 22 -> 17 (77%) | lost to others 0 | price complaints 0
+     paid/quoted by price: B13,960: 10/11, A16,900: 5/8, A16,390: 1/2, B14,400: 1/1
+- 실큰두부 300g 1팩: 9 -> 5 (56%) | lost to others 0 | price complaints 0
+     paid/quoted by price: B3,000: 4/8, B3,100: 1/1
+- 씻어나온쌀 5kg: 3 -> 1 (33%) | lost to others 0 | price complaints 0
+     paid/quoted by price: C12,900: 0/2, C7,500: 1/1
+- 그릭요거트 450g×2: 1 -> 0 (0%) | lost to others 0 | price complaints 0
+     paid/quoted by price: C5,720: 0/1
+- 현미 2kg: 1 -> 1 (100%) | lost to others 0 | price complaints 0
+     paid/quoted by price: C5,140: 1/1
