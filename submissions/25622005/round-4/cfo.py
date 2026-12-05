@@ -161,7 +161,7 @@ def run_once(cycle: int = 1) -> dict:
 
     # Dynamic clearance aggressiveness based on hourly storage burn
     if hourly_burn >= high_burn or len(c_units) >= 20:
-        c_ratio = 0.65
+        c_ratio = 0.50
         clearance_urgency = "HIGH"
     else:
         c_ratio = 0.72
