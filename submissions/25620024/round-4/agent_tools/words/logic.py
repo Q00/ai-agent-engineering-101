@@ -54,7 +54,7 @@ def run(args, kit):
 _CAT = {}
 def in_catalog(item):
     d0 = pdict()                                          # 12-05 20:4x: a word no wholesale product carries (dictionary not_carried) is None
-    if d0 and any(w in str(item) for w in (d0.get('not_carried') or ())): return None
+    if d0 and nc_hit(item, d0.get('not_carried') or (), d0): return None
     """'food' / 'goods' when the wholesale catalog carries something by that name, None when nothing in it is even close,
     'unknown' in between or when HQ's list is not there (data/catalog_names.json, every 20 minutes from /api/catalog).
     A name counts when one of the catalog's words is it or ends with it (총각김치 for 김치, 자반고등어 for 고등어). A bare
@@ -89,7 +89,7 @@ def in_catalog(item):
 # 12-05 16:xx (diagnosis; owner, partner window: '손님이 kiro샵에서 파는 상품을 문의할 경우 … 고객을 보내주는 제휴'): no fee yet.
 # Furniture, bedding, appliances, TV and monitors we never carry go to Kiro Select, only while HQ's file (data/partner_stock.json,
 # written by hq/marketing_prices.py from /api/shops every 20 min) shows Kiro holding something of that kind. Food is never sent away.
-HONEST_NO = ('세탁세제', '세제', '세탁', '섬유유연제', '유연제', '치약', '칫솔', '구강위생')   # fallback; the dictionary's honest_no is read first
+HONEST_NO = ('세탁세제', '세제', '세탁용품', '섬유유연제', '유연제', '치약', '칫솔', '구강위생')   # fallback; the dictionary's honest_no is read first
 PARTNER_GROUPS = {
     '가구': (('가구', '침대', '매트리스', '소파', '의자', '수납장', '책상', '식탁', '옷장'), ('가구',)),
     '침구': (('침구', '이불', '베개', '토퍼'), ('침구',)),
@@ -139,6 +139,20 @@ def ally_split(rest, sj, core, d):
 
 
 
+def nc_hit(m, words, d=None):
+    """12-05 20:5x (diagnosis): a not-carried word inside a longer word the catalog does carry is not that word (세탁망, 칫솔꽂이,
+    버블치약 are products): a token only counts when it is the word itself or a longer word the dictionary does not know."""
+    d = d if d is not None else (((globals().get('pdict') or (lambda: None))()) or {})   # pdict is defined further down the file
+    known = set(d.get('name_words') or {}) | set(d.get('families') or {})
+    for tok in re.findall(r'[가-힣A-Za-z]{2,}', str(m)) or [str(m)]:
+        for w in words:
+            if w in tok and (tok == w or tok not in known): return True
+    return False
+
+
+assert nc_hit('세탁세제 2L', ('세탁세제',), {}) and not nc_hit('세탁망', ('세탁',), {'name_words': {'세탁망': 'goods'}}) and nc_hit('일반 치약', ('치약',), {'name_words': {'버블치약': 'goods'}})
+
+
 def dict_lists():
     """12-05 20:1x (owner: 오인식은 상품 사전으로): honest_no and partner_groups from the product dictionary; this file's lists
     only when the dictionary does not have them."""
@@ -154,7 +168,7 @@ def partner_split(missing, kiro_text, lists=None):
     hw, pg = lists or (HONEST_NO, PARTNER_GROUPS)
     for m in missing:
         s = str(m)
-        if any(w in s for w in hw): honest.append(m); continue
+        if nc_hit(s, hw): honest.append(m); continue
         g = next((g for g, (ws, cats) in pg.items() if any(w in s for w in ws)), None)
         if g and kiro_text and any(c in kiro_text for c in pg[g][1]): kiro.append(m)
         else: rest.append(m)

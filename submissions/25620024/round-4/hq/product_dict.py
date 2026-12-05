@@ -56,7 +56,7 @@ assert staple("2026년 햅쌀 씻어나온쌀 5kg 상등급") and not staple("�
 
 ONE_LETTER_SKIP = ("김", "밤")
 NOT_CARRIED = ("세탁세제", "섬유유연제", "주방세제", "셔틀콕", "배드민턴")   # 12-05 daily missing-top-20 check
-HONEST_NO = ("세탁세제", "세제", "세탁", "섬유유연제", "유연제", "치약", "칫솔", "구강위생")   # 12-05: not in the wholesale catalog
+HONEST_NO = ("세탁세제", "세제", "세탁용품", "섬유유연제", "유연제", "치약", "칫솔", "구강위생")   # 12-05 20:5x: 세탁 -> 세탁용품 (세탁망 is carried)   # 12-05: not in the wholesale catalog
 PARTNER_GROUPS = {                                         # word -> Kiro Select category words (words' partner line)
     "가구": (("가구", "침대", "매트리스", "소파", "의자", "수납장", "책상", "식탁", "옷장"), ("가구",)),
     "침구": (("침구", "이불", "베개", "토퍼"), ("침구",)),
