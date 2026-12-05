@@ -1,43 +1,43 @@
 ## Generic or category purchase requests usually got a no-stock reply and no checkout
-evidence: 12-04 eight categories; 12-05 chicken, toothpaste, bedding, detergent, washer no-stock; 14:18 청소포 no-stock.
+evidence: 12-04 eight categories; 12-05 detergent, 청소포 no-stock; 16:41 dog food, pads twice; 17:01 bread.
 belief: 0.99
 
-## A buyer who confirmed an in-stock item three times got only the stock list back, no checkout
-evidence: 12-05 13:10 김대일-f4ef chose 새청무 쌀 G08f8a849 B등급 20,900 three times; same list each reply.
-belief: 0.5
-
 ## Naming the exact product often found stock, but no checkout from it settled
-evidence: 12-05 03:09 bb화, 13:10 새청무 found, no checkout; 13:12 bb화 checkout sent, released; 11:47 ids no-stock.
-belief: 0.55
+evidence: 13:10 새청무, 13:12 bb화 checkout released; 16:58 bb화 found; metrics 14:34-17:05: 2 intent, 0 checkouts.
+belief: 0.6
 
-## Forum posts drew buyers who cited them, but no checkout from them settled
-evidence: 12-04 17:49 unit_not_held; 12-05 10:47 bb화 no-stock; 13:12 박현욱-8b2e checkout, late_payment warning, released.
+## Buyers asking bb화 fit, size or condition got only the stock line; one declined
+evidence: 13:25, 13:58 hiking; 14:36 men's, size unconfirmed; 16:58 윤서현-939e size, returns unanswered, declined.
 belief: 0.5
 
-## A buyer asking if bb화 suits hiking got only the stock list, twice
-evidence: 12-05 13:25, 13:58 엄종오-d611 asked sole, waterproofing; replies listed Gca5eec8c 46,860; no checkout.
-belief: 0.35
-
-## Units of G159be1f8 kept expiring unsold
-evidence: 12-04 ten expiries seq 73848-79572; seq 81077; seq 82790 (12-05 03:04); none since.
-belief: 0.48
-
-## Returning customers mostly still found no stock
-evidence: 12-05 06:03, 06:08, 11:47 re-asked, no-stock; 13:10 김대일-f4ef returned, rice in stock, no checkout.
+## A request for an exact SKU was answered with a different product
+evidence: 16:18 황기헌-6ab7 asked Gc8e4e488 and a checkout; reply listed G136b2537 crackers.
 belief: 0.4
 
-## Expired units outnumbered settlements
-evidence: metrics 12-04: 16 expired, 1 settled; 12-05 to 04:32: 4 expired, 0 settled.
-belief: 0.38
+## Non-product messages got the generic no-stock reply
+evidence: 16:02 아마-ZONE partnership inquiry; 16:58 윤서현-939e declining.
+belief: 0.45
 
-## bb화 was reported missing to one buyer, then in stock an hour later
-evidence: 12-05 10:47 not found; 11:48 in stock 46,860; in stock 13:12-13:58.
-belief: 0.35
+## Returning customers got no checkout, whether or not stock was found
+evidence: 06:03, 11:47 no-stock; 13:10 김대일-f4ef rice, 16:58 윤서현-939e bb화 in stock, no checkout.
+belief: 0.45
+
+## A buyer who confirmed an in-stock item three times got only the stock list back
+evidence: 13:10 김대일-f4ef chose G08f8a849 three times; same list each reply.
+belief: 0.4
+
+## Forum posts drew buyers who cited them, but no checkout from them settled
+evidence: 12-04 17:49 unit_not_held; 13:12 박현욱-8b2e checkout released.
+belief: 0.4
 
 ## Toothpaste and toothbrush requests recurred and none were in stock
-evidence: 12-04 no-stock; 12-05 01:23-06:08 five asks, all no-stock.
-belief: 0.3
+evidence: 01:23-06:08 five asks; 14:36 김정호-adc5, no-stock.
+belief: 0.4
 
-## A restock window named by a 429 went unused
-evidence: metrics 09:33-12:03: 1 named, 0 used.
-belief: 0.3
+## Units of G159be1f8 kept expiring unsold
+evidence: 12-04 ten expiries seq 73848-79572; seq 82790 (03:04); none since.
+belief: 0.38
+
+## Expired units outnumbered settlements
+evidence: 12-04: 16 expired, 1 settled; 12-05 to 04:32: 4 expired, 0 settled.
+belief: 0.28
