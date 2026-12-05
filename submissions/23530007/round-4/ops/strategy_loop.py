@@ -153,6 +153,9 @@ def observe(cfg, params, now):
         if e["t"] >= now - 72 * 3600:
             net72[e["sku"]] -= e["cost"]
     inv = ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
+    us["shelf_parts"] = dict(Counter(("food " if u.get("kind") == "food" else "goods ") + ("C" if str(u.get("grade") or "")[:1] == "C" else "A/B")
+                                     for u in inv))
+    us["lines_ab_food"] = len({u.get("sku") for u in inv if u.get("kind") == "food" and str(u.get("grade") or "")[:1] in ("A", "B")})
     held_ab = Counter(u.get("sku") for u in inv if str(u.get("grade") or "")[:1] in ("A", "B"))
     held_c = Counter(u.get("sku") for u in inv if str(u.get("grade") or "")[:1] == "C")
     wf = (S.read_json(cfg["dir"] / "state" / "window_fit.json", {}) or {}).get("rows") or {}
@@ -251,7 +254,9 @@ def decide(an, params, state, cf, now):
                             f"(we sold {r['ours24']}): {st['retry']} quotes a window (was {cur})"})
     g = an["gaps"]
     if g["shelf"]["top"] and g["shelf"]["ours"] and g["shelf"]["ours"] > 3 * g["shelf"]["top"]:
-        notes.append(f"진열: 우리 {g['shelf']['ours']:.0f}개, 상위 가게 중간 {g['shelf']['top']:.0f}개")
+        sp_ = an.get("_us", {}).get("shelf_parts") or {}
+        notes.append(f"진열: 우리 {g['shelf']['ours']:.0f}개 (A·B 식품 {sp_.get('food A/B', 0)}개 {an.get('_us', {}).get('lines_ab_food')}품목, "
+                     f"C 식품 {sp_.get('food C', 0)}개, 가구·잡화 {sp_.get('goods A/B', 0) + sp_.get('goods C', 0)}개), 상위 가게 중간 {g['shelf']['top']:.0f}개")
     if g["lot"]["top"] and g["lot"]["ours"] and g["lot"]["top"] > g["lot"]["ours"]:
         notes.append(f"한 번 매입 수량: 우리 {g['lot']['ours']}개, 상위 가게 중간 {g['lot']['top']}개")
     return acts, notes, {"lines": trial, "dropped": dropped, "retry": auto}
@@ -466,7 +471,7 @@ def cycle(cfg, run=False, now=None):
     state = S.read_json(sp, {}) or {}
     ob = observe(cfg, params, now)
     an = analyse(ob, cf)
-    an["_sku"] = ob["sku"]
+    an["_sku"], an["_us"] = ob["sku"], ob["us"]
     acts, notes, new_state = decide(an, params, state, cf, now)
     do = bool(run and cf["on"] and cf["execute"] and acts)
     if do:

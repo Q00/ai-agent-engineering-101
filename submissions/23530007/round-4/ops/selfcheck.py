@@ -41,7 +41,10 @@ PINNED = {
     "stock.fast_cover_hours": (2, "사용자 11-26 19:00: 잘 팔리는 품목은 2시간 판매분만"),
     "clear.hours": (36, "사용자 11-26 재고 털기: 36시간 안에 상할 재고는 원가 75%까지 정리 (21:00의 48시간·60%는 22:20 되돌림: 신선한 시금치까지 원가 아래로 팔림)"),
     "clear.cost_ratio": (0.40, "사용자 11-27 C등급 정리: 팔리기 전에 상할 단위는 원가 40%까지 (C 202개 원가 72만, 그대로면 0원)"),
-    "shelf.min_units": (80, "사용자 12-01 16:20: 재고 원가보다 회전율 — 진열은 팔리는 만큼만 (경쟁 가게 진열 따라가기와 채우기 매입 끔)"),
+    # 12-06: was 80 (owner 12-01 16:20 "재고 원가보다 회전율 — 진열은 팔리는 만큼만"). The owner's newer order of 12-06 ~02:20
+    # "진열 수도 상위 가게처럼 줄여줘": the board's top food shops hold 16-116 units (middle 25), we held 218. Under
+    # min_units x 0.85 ops/watch.py tells the agent to fill the shelf, which would undo the cut.
+    "shelf.min_units": (25, "사용자 12-06: 진열 수도 상위 가게처럼 줄여줘 (상위 식품 가게 진열 16~116개, 중간 25개; 그 전 값 80은 12-01 지시)"),
 }
 # goal -> (settings that move it, True if raising the setting makes the goal worse)
 HARMS = {
