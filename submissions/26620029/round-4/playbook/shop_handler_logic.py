@@ -417,6 +417,13 @@ def _run(args, kit):
     # 11-30 17:55: "구워 먹을 ... 노르웨이산 자반고등어" with every 고등어 on another customer's checkout matched '구워' in
     # "두번구워 ... 귀리깨강정"; the buyer got two wrong checkouts. A product the customer named that is only on hold wins:
     # say it is being paid for, instead of offering a weaker match.
+    # 12-06 05:02: "게시글에 손질 가자미 특대 A등급 … 기한이 14시간 이상일 때만 살게요" got the B unit with 12 h left while
+    # the A unit (21 h) was free; the buyer left. A grade the customer names is preferred when that grade is free.
+    gm = re.search(r"([AB])\s*등급", text)
+    if found and gm and not re.search(gm.group(1) + r"\s*등급.{0,6}(아니|말고|빼|싫|제외)", text) \
+            and str(found[0][0][2].get("grade")).upper() != gm.group(1):
+        alt = pick([u for u in units if str(u.get("grade")).upper() == gm.group(1)], words(text), need, now, others, False, text, first=(k == 1))
+        if alt and alt[0][0][2]["sku"] == found[0][0][2]["sku"]: found = alt
     held_note = ""
     if found:
         allm = pick(units, words(text), need, now, set(), cheap, text)
