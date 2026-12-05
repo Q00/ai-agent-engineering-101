@@ -73,6 +73,7 @@ class TunerTests(unittest.TestCase):
         self.assertAlmostEqual(terms["stock"], -0.1)
         self.assertGreater(dw.objective_delta({"cash": 1, "settles": 0, "stock": 0, "buyers": 0}), 0)
 
+    @patch.object(dw, "PINNED_KNOBS", set())
     def test_a_step_goes_toward_the_objective_and_flips_after_a_worse_verdict(self):
         self.write_objective({"cash": 1.0})
         policy = {"values": {}, "history": []}
@@ -90,6 +91,18 @@ class TunerTests(unittest.TestCase):
         self.write_objective({"cash": 1.0})
         policy = {"values": {}, "history": [], "tuning": {k: {"at": 10_000_000} for k in dw.KNOBS}}
         self.assertIsNone(dw.tune_knobs(policy, [], 10_000_000 + 60))
+
+    def test_a_pinned_knob_moves_only_on_an_operator_approval(self):
+        self.write_objective({"cash": 1.0})                 # the objective that pushed min_unit_profit up
+        policy = {"values": {"min_unit_profit": 250}, "history": []}
+        step = dw.tune_knobs(policy, [], 10_000_000)
+        self.assertTrue(step is None or "min_unit_profit" not in step["param"])
+        strategy = {}
+        for source in ("자동", "되돌림", "재판"):
+            self.assertFalse(dw.apply_policy(policy, {"min_unit_profit": 800}, "t", 1, strategy, source))
+        self.assertEqual(policy["values"]["min_unit_profit"], 250)
+        self.assertTrue(dw.apply_policy(policy, {"min_unit_profit": 300}, "t", 1, strategy, "승인"))
+        self.assertEqual(policy["values"]["min_unit_profit"], 300)
 
 
 if __name__ == "__main__":

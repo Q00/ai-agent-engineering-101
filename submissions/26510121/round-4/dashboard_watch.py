@@ -1293,6 +1293,10 @@ KNOBS = {"stock_hold_min": (30, {"settles": 1, "stock": 1, "cash": -0.5}),
          "bundle_bps": (250, {"settles": 1, "cash": -0.5}),
          "slow_rebuy_x100": (20, {"stock": -1, "cash": 0.5, "settles": -0.5})}
 TUNE_REST = 4 * 3600                     # a knob just moved waits this long before it is moved again
+# Knobs only an operator approval ("승인") may change: the tuner skips them and rollbacks/re-judgements leave them.
+# 12/5: the tuner raised min_unit_profit 700->800 at 15:41, judging a window that held the 6 h reboot outage; at 800
+# every fast cheap SKU (취나물, 둥굴레차, 칼국수: ~250 a unit) was rejected and only 15k tissue rolls were bought.
+PINNED_KNOBS = {"min_unit_profit"}
 
 
 def tune_knobs(policy, results, now):
@@ -1313,6 +1317,8 @@ def tune_knobs(policy, results, now):
     weights = term_weights()
     best = None
     for name, (step, effect) in KNOBS.items():
+        if name in PINNED_KNOBS:
+            continue
         entry = tuning.setdefault(name, {"dir": 0, "score": 0})
         if now - entry.get("at", 0) < TUNE_REST:
             continue
@@ -1346,6 +1352,8 @@ def apply_policy(policy, change, title, now, strategy, source):
     from shop.live import BOUNDS
     applied = {}
     for name, value in change.items():
+        if name in PINNED_KNOBS and source != "승인":
+            continue
         low, high = BOUNDS.get(name, (None, None))
         if low is not None and type(value) is int and low <= value <= high and policy["values"].get(name) != value:
             policy["values"][name] = value
