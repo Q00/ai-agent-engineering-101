@@ -35,8 +35,14 @@ def main():
     except (OSError, ValueError): pass
     urls = set(st.get("urls") or [])
     sales, revenue, last, last_ts = 0, 0, None, None
-    after = 3500
-    while True:
+    after, pages = 3500, 40                               # 12-05 20:3x (diagnosis): from seq 3500 every time was 170+ pages (240 s timeout from 19:24)
+    if st.get("after") and st.get("count") is not None:  # settle_state.json already counts our settles; only what came after it is read
+        sales, revenue, after, pages = int(st["count"]), int(st.get("revenue") or 0), int(st["after"]), 400
+        if st.get("sales"):
+            z = st["sales"][-1]; last_ts = float(z.get("ts") or 0)
+            last = time.strftime("%H:%M ", time.gmtime(last_ts + 9 * 3600)) + str(z.get("name") or "")[:14]
+    while pages > 0:
+        pages -= 1
         rows = get(f"{a.market}/api/ledger?after={after}")
         rows = rows if isinstance(rows, list) else rows.get("entries", [])
         if not rows: break
