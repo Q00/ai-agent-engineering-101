@@ -1,6 +1,6 @@
 {
   "_doc": "The numbers the shop's tools work with. The owner's side (ops/brain.py, or a person) changes them here; the agent's tools read this file on every call and fall back to their built-in defaults for a missing key. The agent cannot write it (ops/ is read-only inside its sandbox). Every change is logged in logs/params.jsonl.",
-  "version": 3492,
+  "version": 3495,
   "price": {
     "long_life": {
       "d14": 0.931,
@@ -1899,60 +1899,60 @@
     "match_min_margin": 1.05,
     "market_avg": {
       "G08f8a849": {
-        "avg": 13730,
-        "n": 40
-      },
-      "G159be1f8": {
-        "avg": 2780,
-        "n": 28
-      },
-      "Gab7c8b3d": {
-        "avg": 8320,
-        "n": 34
-      },
-      "G02f9f99c": {
-        "avg": 8020,
-        "n": 15
-      },
-      "G82c2dc86": {
-        "avg": 5780,
-        "n": 13
-      },
-      "G0746760c": {
-        "avg": 2660,
-        "n": 27
-      },
-      "G00c60e91": {
-        "avg": 5640,
-        "n": 8
-      },
-      "G1f5bc355": {
-        "avg": 5020,
-        "n": 7
-      },
-      "G045659e8": {
-        "avg": 8010,
-        "n": 9
+        "avg": 13920,
+        "n": 42
       },
       "G5c96ee78": {
         "avg": 3020,
-        "n": 18
+        "n": 19
       },
       "G36ca7485": {
-        "avg": 4780,
-        "n": 8
+        "avg": 4680,
+        "n": 11
+      },
+      "G02f9f99c": {
+        "avg": 8010,
+        "n": 15
+      },
+      "G045659e8": {
+        "avg": 7800,
+        "n": 7
+      },
+      "G1f5bc355": {
+        "avg": 5650,
+        "n": 6
+      },
+      "G159be1f8": {
+        "avg": 2800,
+        "n": 28
+      },
+      "G0746760c": {
+        "avg": 2730,
+        "n": 29
       },
       "G35745411": {
-        "avg": 6320,
-        "n": 8
+        "avg": 6370,
+        "n": 11
+      },
+      "Gab7c8b3d": {
+        "avg": 8200,
+        "n": 33
       },
       "G3c4127d8": {
-        "avg": 4560,
-        "n": 11
+        "avg": 4510,
+        "n": 12
+      },
+      "G00c60e91": {
+        "avg": 5590,
+        "n": 6
       },
       "G010b96aa": {
         "avg": 4460,
         "n": 7
+      },
+      "G82c2dc86": {
+        "avg": 5880,
+        "n": 15
       }
     },
     "match_over": 0.0,
@@ -2730,7 +2730,7 @@
     "stale_c_mode": "optin"
   },
   "forum_minutes": 5,
-  "updated": "2026-12-05T22:34:07+09:00",
+  "updated": "2026-12-05T22:43:00+09:00",
   "updated_by": "operator",
   "shelf": {
     "min_units": 80,
@@ -3726,24 +3726,25 @@
       "G1ba9b0de": 1,
       "Gca37a3a4": 1,
       "G0467ce40": 6,
-      "G00c60e91": 6,
       "G31fa8ab6": 1,
+      "G00c60e91": 6,
       "Gb61fc4ea": 1,
-      "Ge7c7a1f6": 2,
       "G047a6f51": 1,
+      "Ge7c7a1f6": 2,
       "G2b27288a": 4,
       "Gfb75cab6": 2,
       "G096c38d0": 5,
-      "Gdd48d3dc": 2,
       "G02b99b0c": 1,
       "G068eeff2": 1,
+      "Gdd48d3dc": 2,
       "G12dfb671": 1,
+      "G4896d826": 1,
+      "Gc456b95d": 1,
       "Gb09cd76b": 1,
       "Gae4ac358": 2,
       "G08405dbb": 0,
       "G0ea39f51": 1,
       "Gbc787d0d": 2,
-      "G4896d826": 1,
       "G31c40343": 2,
       "G4e4eabdb": 2,
       "G59e3e5ff": 0,
@@ -3756,7 +3757,6 @@
       "G82c2dc86": 4,
       "G5c96ee78": 1,
       "G42d033fd": 5,
-      "Gc456b95d": 1,
       "G045659e8": 2,
       "G2c80e492": 2,
       "Ge0830546": 4,
@@ -3769,6 +3769,7 @@
       "G0033fd0a": 1,
       "G53c53244": 6,
       "G1e6de766": 1,
+      "G51cdde1a": 1,
       "G0439d6b5": 1,
       "G21ab6d3a": 1,
       "G2be2b4f9": 1,
@@ -5397,7 +5398,7 @@
       "G1e6600a6": "none sold 48h, held 3, asked 6/24h",
       "G8764390a": "none sold 48h, held 3, asked 0/24h"
     },
-    "at": 1796477669,
+    "at": 1796478168,
     "_doc": "ops/depth.py: hold more of the best sellers than any rival; extra = the owner's fixed small holdings; no_buy = slow lines held back (slow) + the owner's (no_buy_owner); other keys (e.g. extra_paused) are kept"
   },
   "experiments": {},
@@ -5795,10 +5796,11 @@
     "live_at": 1795771776
   },
   "forum_price_lock": {
-    "minutes": 290,
+    "minutes": 60,
     "why": "owner 11-27 18:00: a posted price holds for 30 min (customers saw a lower price on the forum than in the checkout); price changes show up with the next post",
     "why_1203": "owner 12-03 17:05 '올린 물건에 대해서는 다음 포럼으로 가격을 변동하기 직전까지 가격을 고정해줘': a posted price caps the quote for 250 min (7 shelf chunks x 7 posts x 5 min = 245 min, so an item stays capped until it is posted again); the cap is the lowest posted price in that time (prices may only go down)",
-    "why_1203b": "rotation is now 8 posts: 7 shelf chunks x 8 x 5 min = 280 min -> lock 290 min"
+    "why_1203b": "rotation is now 8 posts: 7 shelf chunks x 8 x 5 min = 280 min -> lock 290 min",
+    "why_1205": "owner 12-05 22:43 '응 1번으로 바꿔줘': 60 min (one village day). 290 delayed every price rise ~5 h because the cap is the lowest posted price in the window; the exact rule 'the latest post's price' would need a tool change (agent task, not done)."
   },
   "reply_review": {
     "on": true,
