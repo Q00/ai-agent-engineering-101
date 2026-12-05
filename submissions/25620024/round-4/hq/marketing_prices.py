@@ -240,9 +240,15 @@ def main():
          "top": rows}, ensure_ascii=False, indent=1), encoding="utf-8")
     stock = {}                                            # what is really on our shelf now, by SKU (public list)
     try:
-        stock = next((x.get("stock") or {} for x in get(f"{a.market}/api/shops")["shops"] if x["name"] == a.name), {})
+        shops_all = get(f"{a.market}/api/shops")["shops"]
+        stock = next((x.get("stock") or {} for x in shops_all if x["name"] == a.name), {})
     except Exception:
-        stock = None
+        stock, shops_all = None, []
+    try:                                                  # 12-05 16:xx: what Kiro Select holds, by category, for words' partner line
+        kiro = next((x.get("stock") or {} for x in shops_all if str(x.get("name", "")).startswith("Kiro Select")), {})
+        (data / "partner_stock.json").write_text(json.dumps({"Kiro Select": {"ts": int(now), "n": sum(1 for v in kiro.values() if v),
+            "text": " | ".join(f'{(catalog.get(k) or {}).get("category")} {(catalog.get(k) or {}).get("name")}' for k, v in kiro.items() if v)}}, ensure_ascii=False), encoding="utf-8")
+    except (OSError, ValueError, TypeError): pass
     oth = [s["ts"] for s in state["sales"] if state["shops"].get(s["shop"]) != a.name]
     late, early = sum(1 for t in oth if t > now - 2 * 3600) / 2, sum(1 for t in oth if now - 6 * 3600 < t <= now - 2 * 3600) / 4
     trend = min(1.2, max(0.5, late / early)) if early else 1.0           # the whole market, last 2 h against the 4 h before
@@ -1634,7 +1640,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     kept_skus = {i["sku"] for i in kept}
     for i in items:
         if i["sku"] not in kept_skus:
-            skipped.setdefault(i["sku"], f"현금 멈춤: {cash_why}" if cash_why.startswith(("cash_round", "재고 원가")) else f"현금: 6시간 매입/매출 {ratio6:.2f}, 단 {i.get('tier') or '없음'} 줄을 먼저 끊음")
+            skipped.setdefault(i["sku"], f"현금 멈춤: {cash_why}" if cash_why.startswith(("cash_round", "재고 원가")) else (f"현금: 6시간 매입/매출 {ratio6:.2f}, 단 {i.get('tier') or '없음'} 줄을 먼저 끊음" if ratio6 > float((tiers or {}).get("cut_c_ratio", 0.9)) else "목표 수량 밖: 진열이 목표를 채웠거나 24시간 판매로 잡힌 목표가 0"))   # 12-05: the cash label showed even under 0.9
     items = kept
     items, dropped = quote_order(items, quote_rows(root, now), have, now, lead=set(leads_now))
     for k in dropped: skipped.setdefault(k, "견적 낭비: 최근 3번 연속 단가 상한 초과, 1시간 견적 쉼")
@@ -1648,6 +1654,10 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         if i["sku"] in ly: skipped.setdefault(i["sku"], "6시간 수율 낮음: 상한 초과·C만, 견적을 잘 사는 품목에 넘김")
     items = [i for i in items if i["sku"] not in ly]
     items = hot_pair(items, judgment)                     # 12-05 08:1x: morning rush, two draws for the top sellers
+    # 12-05 16:2x (owner '물건이 없다. 확보해', via diagnosis): a hot SKU's second (qty-2) line pushed the first line of empty SKUs
+    # (연두부, 된장, 생수) out of the 12 quotes. Empty SKUs' first lines now come before any second line.
+    empty_first = lambda i: not i.get("pair") and int((judgment.get(i["sku"]) or {}).get("ab_on_shelf") or 0) == 0
+    items = [i for i in items if empty_first(i)] + [i for i in items if not empty_first(i)]   # the rest keep their order (a pair after its first)
     nlines = qmax - retry_room([i for i in items[:qmax] if not i.get("second")], judgment, qmax)   # 12-04 20:4x: room for supply's second quotes, total stays qmax
     for i in items[nlines:]: skipped.setdefault(i["sku"], f"quote limit: {qmax} quotes a window, {qmax - nlines} kept for second quotes")
     # 12-05 07:4x (diagnosis): a place kept for a second quote went unused at 07:24; supply quotes these two in what is left

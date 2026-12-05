@@ -155,6 +155,8 @@ def run(root, tools=None):
             product_dict.build(tmp, catalog=seed["products"] + [{"sku": u["sku"], "name": u["name"], "kind": "food", "category": u.get("category", "식품"), "list_price": u["list_price"], "shelf_hours": 96}
                                                                for u in json.loads((root / "hq" / "golden.json").read_text(encoding="utf-8"))["stock"]])
         (tmp / "data" / "catalog_names.json").write_text(json.dumps(seed.get("catalog") or {}, ensure_ascii=False), encoding="utf-8")
+        if seed.get("partner_text"):                      # 12-05: Kiro's stock as HQ writes it, fresh for the test
+            (tmp / "data" / "partner_stock.json").write_text(json.dumps({"Kiro Select": {"ts": int(now), "n": 1, "text": seed["partner_text"]}}, ensure_ascii=False), encoding="utf-8")
         (tmp / "tools" / "shopagent").mkdir(exist_ok=True)
         (tmp / "tools" / "shopagent" / "test.py").write_text(
             HARNESS.replace("@@GOLDEN@@", repr((root / "hq" / "golden.json").read_text(encoding="utf-8"))), encoding="utf-8")

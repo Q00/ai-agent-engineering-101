@@ -237,6 +237,9 @@
     "reply_has": [
      "두부",
      "재고에 없습니다"
+    ],
+    "reply_not": [
+     "Kiro"
     ]
    }
   },
@@ -2253,6 +2256,60 @@
     ],
     "price_max": 8872
    }
+  },
+  {
+   "id": "partner-fridge",
+   "text": "냉장고 하나 사려고 하는데 있나요?",
+   "model": {
+    "intent": "browse",
+    "missing": [
+     "냉장고"
+    ]
+   },
+   "expect": {
+    "reply_has": [
+     "Kiro Select"
+    ]
+   }
+  },
+  {
+   "id": "honest-toothpaste",
+   "text": "치약 있어요?",
+   "model": {
+    "intent": "browse",
+    "missing": [
+     "치약"
+    ]
+   },
+   "expect": {
+    "reply_has": [
+     "도매 목록에 없는",
+     "헛걸음"
+    ],
+    "reply_not": [
+     "다음 도매"
+    ]
+   }
+  },
+  {
+   "id": "partner-not-for-stock",
+   "text": "안녕하세요. 어머니와 둘이 먹을 김치를 찾습니다. 총각김치 2kg의 현재 실재고·등급·남은 소비기한·최종 가격을 알려주세요. 등급이 낮거나 기한이 얼마 안 남은 건 사지 않으려고 합니다.",
+   "model": {
+    "want": [
+     "김치"
+    ]
+   },
+   "expect": {
+    "item": [
+     "G02f9f99c"
+    ],
+    "grade": [
+     "A"
+    ],
+    "reply_not": [
+     "Kiro"
+    ]
+   }
   }
  ],
  "seed": {
@@ -2443,6 +2500,7 @@
      "item": "된장"
     }
    ]
-  }
+  },
+  "partner_text": "생활가전>생활가전-대형>냉장/냉동고 [삼성무료설치] 일반형 냉장고"
  }
 }

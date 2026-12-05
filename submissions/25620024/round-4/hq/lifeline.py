@@ -122,6 +122,12 @@ def main():
         except (OSError, ValueError): pass
         call_owner("serving_down", "응대 고장: 자동 복구 실패, 매입 정지. " + why[:120])
 
+    def replan():                                         # 12-05 16:3x (diagnosis): safe mode emptied buy_plan at 16:10 and the 16:20 window read
+        try:                                              # the empty plan after safe mode ended at 16:15; a fresh plan is made at once, in the background
+            subprocess.Popen([sys.executable, str(hq / "marketing_prices.py"), "--dir", str(root)], stdout=open(hq / "marketing.log", "a"),
+                             stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
+        except OSError: pass
+
     def call_owner(kind, why):                            # the owner's one line, in the mini app (metrics.py rewrites the file every 20 min)
         try:
             mp = root / "app" / "metrics.json"; m = json.loads(mp.read_text(encoding="utf-8"))
@@ -253,7 +259,8 @@ def main():
         what = ", ".join(f"{n} v{lkg['tools'][n]['version']}→v{version(tools, n)}" for n in changed)
         bad = failing()
         if not bad:
-            save_lkg(names(tools)); safe_p.unlink(missing_ok=True)
+            was_safe = safe_p.exists(); save_lkg(names(tools)); safe_p.unlink(missing_ok=True)
+            if was_safe: replan()
             incident("bundle_changed", what, "golden run", "all pass: recorded as the new LKG")
         elif safe_p.exists(): return                     # already restored once and still failing: the owner was called, do not loop
         else:
@@ -267,7 +274,7 @@ def main():
         try: held = json.loads(safe_p.read_text(encoding="utf-8")).get("hold")
         except (OSError, ValueError): held = False
         if not held and not failing():
-            safe_p.unlink(); incident("recovered", "golden passes with the LKG bundle", "safe mode off", "buying resumes with the next plan")
+            safe_p.unlink(); replan(); incident("recovered", "golden passes with the LKG bundle", "safe mode off", "a new plan is made now")
         return
     # b/d. the market sells, we hold stock, we sell nothing. b: 40+ market sales in an hour and none of ours. d: our share of
     # the last six hours says 3 or more sales were due in the last 30 minutes and none came (the sheet is 20 minutes old at worst).
