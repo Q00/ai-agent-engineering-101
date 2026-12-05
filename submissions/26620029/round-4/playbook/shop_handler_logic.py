@@ -220,6 +220,9 @@ def pick(units, ws, need, now, hold, cheap=False, text="", first=False):
         # in the name (두부 in 순두부면, 두부과자) names another product (Korean names end with the head noun)
         nhit = lambda w: hit(w, nm) and (len(w) < 2 or bool(re.search(re.escape(w) + r"(?![가-힣])", nm)))
         s = sum(len(w) for w in ws if nhit(w)) + sum(2 * len(w) for w in ws if hit(w, ct))
+        # 12-05 10:05: "신선한 채소를 조금만 … 부추 말고도" got "none" with 시금치·쌈채소·콩나물 in stock: the category leaf
+        # says 야채 (신선야채), the customer says 채소
+        if "야채" in ct and any(w in ("채소", "야채", "신선채소") for w in ws): s += 4
         if u["sku"] in text: s += 50             # the customer named the SKU code
         left = (float(u["expires_at"]) - now) / 3600 if u.get("expires_at") else None
         if u["unit"] in hold or not s or (left is not None and left <= 0.5): continue
