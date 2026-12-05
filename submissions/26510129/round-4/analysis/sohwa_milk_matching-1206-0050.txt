@@ -1,0 +1,21 @@
+소화가잘되는우유 asks quoted as 흰우유, 12-06 00:50 (talk.jsonl and sales.jsonl over 72 h; the 72 h ledger for supply)
+
+- 70 customer messages named 소화가잘되는우유 in 72 h. 18 got a 소화우유 checkout and 48 got 흰우유.
+- Of the 48, 46 had 소화우유 in stock. The reply listed both, but the checkout was 흰우유. Cause: the generic word '우유'
+  earlier in the text ("가족이 마실 우유가 필요해서요 ... 소화가잘되는우유 24팩 있나요?"). answer() picks the
+  earliest match, both SKUs carry the word '우유', and 흰우유 comes first in plan order.
+  - Outcome of the 46 (paid within 15 min): bought 흰우유 21, bought nothing 17, bought 소화우유 after asking again 7,
+    rice 1.
+- The other 2: 소화우유 was out or held, and they bought nothing.
+- Supply 72 h: 29 units in 29 lots (about 10 a day), median cost 11,719.
+  - We bought 14 at target 1, yms979 8 (all its sales are sealed), seochanit 4, nocha12 3.
+  - Other shops settled 2 open sales. 6 expired, none of them ours.
+- Demand: about 23 named asks a day against about 5 of our sales a day (target 1, one unit at a time).
+- Margin per unit: 소화우유 B at 15,400 (since 22:02) leaves about 3,700 at median cost; 흰우유 B about 2,000-2,300.
+- Fix options:
+  - (a) handler v26: when a word is shared by several plan SKUs ('우유', '쌀'), and one of those SKUs also matched by
+    its own specific word ('소화가잘되는우유'), drop the shared-word matches of the others. A plain "우유" ask keeps
+    getting 흰우유.
+  - (b) write_plan 소화우유 target 1 -> 2, so that a second unit is there when the first is held or sold.
+  - Rough gain: +3-5 소화우유 sales a day plus fewer downgrades, about +15-25K a day. The supply of about 10 a day caps
+    it.
