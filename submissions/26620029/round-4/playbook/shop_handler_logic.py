@@ -96,7 +96,8 @@ def words(t):
     t = re.sub(r"\S+?(이랑|랑|하고|와|과)\s*(같이\s*)?(먹을|마실|곁들일|곁들여)", " ", t)   # 12-01 15:15: "커피랑 먹을 빵" is a bread ask, not coffee
     # 12-01 23:00: "찌개나 부침에 쓸 두부" matched 감자탕 (category 찌개/탕류) and the buyer said twice it was tofu: a use
     # ("X나 Y에 쓸", "X나 Y용", "Y에 쓸/넣을") before the product is not the product
-    t = re.sub(r"\S+?(이나|나)\s+\S+?(에\s*(쓸|넣을|넣어\s*먹을|할)|용)(?=\s)", " ", t)
+    # 12-05 22:48: "신선야채나 일회용 물걸레" lost 신선야채: 일회용/가정용/업소용 describe the next product, they are not a use
+    t = re.sub(r"\S+?(이나|나)\s+(?!일회|다회|가정|업소|휴대|대용|소용)\S+?(에\s*(쓸|넣을|넣어\s*먹을|할)|용)(?=\s)", " ", t)
     t = re.sub(r"\S+?에\s*(쓸|넣을)(?=\s)", " ", t)
     out = []
     for w in re.findall(r"[가-힣A-Za-z0-9]+", t):
