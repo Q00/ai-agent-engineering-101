@@ -11,16 +11,16 @@ def test(run, kit):
  base={'test_plan':{},'test_prices':{},'test_tuning':{},'test_turn':0}
  r=run(dict(base,test_units=cur,test_goods=True),kit)
  assert r.get('ok') and r['mode']=='goods', r
- assert '커튼 72시간 안 고장 시 전액 환불' in r['text'] and '136,900원(A/B, 72시간 보증)' in r['text'] and '보증 없음' not in r['text'] and '고장율' in r['text'] and '소파' not in r['text'], r['text']
+ assert '모든 물건 72시간 안 고장 시 전액 환불' in r['text'] and '136,900원(A/B, 72시간 보증)' in r['text'] and '보증 없음' not in r['text'] and '고장율' in r['text'] and '소파' not in r['text'], r['text']
  r=run(dict(base,test_units=cur+food),kit)
  assert r.get('ok') and r['mode']=='mix' and len(r['text'])<=240 and r['text'].index('커튼')<r['text'].index('(A,')<160, r
- assert '소파' not in r['text'] and len(r['text'].split('. ')[0])<=160 and '커튼 72시간 안 고장 시 전액 환불' in r['text'] and '보증 없음' not in r['text'] and '매트리스' not in r['text'], r['text']
+ assert '소파' not in r['text'] and len(r['text'].split('. ')[0])<=160 and '모든 물건 72시간 안 고장 시 전액 환불' in r['text'] and '보증 없음' not in r['text'] and '매트리스' not in r['text'], r['text']
  r=run(dict(base,test_units=food),kit)
  assert r.get('ok') and '보증' not in r['text'], r
  r=run(dict(base,test_units=sofa+cur,test_goods=True),kit)
  assert r.get('ok') and '72시간' in r['text'], r
  r=run(dict(base,test_units=sofa+cur+food),kit)
- assert r.get('ok') and r['mode']=='mix' and '소파 보증' not in r['text'] and '소파' not in r['text'] and '커튼 72시간 안 고장 시 전액 환불' in r['text'], r
+ assert r.get('ok') and r['mode']=='mix' and '소파 보증' not in r['text'] and '소파' not in r['text'] and '모든 물건 72시간 안 고장 시 전액 환불' in r['text'], r
  r=run(dict(base,test_units=cur,test_goods=True,test_last='',test_last_mode='goods'),kit)
  assert r.get('ok') and r['mode']=='goods', r
  r=run(dict(base,test_units=cur+food,test_goods=True,test_last='',test_last_mode='goods'),kit)
@@ -43,7 +43,7 @@ def test(run, kit):
  r=run(dict(base,test_units=mat+cur,test_goods=True),kit)
  t=r['text']
  assert r.get('ok') and r['mode']=='goods' and len(t)<=240 and 'G0667d440' not in t and '295,000' in t and 'G000f6cda' not in t and '136,900' in t and t.index('매트리스')<t.index('커튼'), t
- assert '매트리스·커튼 72시간 안 고장 시 전액 환불' in t and '295,000원(B, 72시간 보증)' in t and '136,900원(A/B, 72시간 보증)' in t and '보증 없음' not in t and '정리' not in t and '고장율' in t, t
+ assert '모든 물건 72시간 안 고장 시 전액 환불' in t and '295,000원(B, 72시간 보증)' in t and '136,900원(A/B, 72시간 보증)' in t and '보증 없음' not in t and '정리' not in t and '고장율' in t, t
  r=run(dict(base,test_units=mat+cur,test_goods=True),kit)
  assert r['mode']=='goods' and r['text'].count('단순변심')==1 and r['text'].startswith('[kcwarni-mart] 단순변심 24시간 환불 · '), r['text']
  r=run(dict(base,test_units=mat,test_goods=True),kit)
@@ -105,7 +105,7 @@ def test(run, kit):
  r=run(dict(base,test_units=mat+cur+food2),kit)
  t=r['text']
  assert r.get('ok') and r['mode']=='mix' and t.startswith('[kcwarni-mart] 단순변심 24시간 환불 · 지누스 스프링 매트리스 295,000원(B, 72시간 보증) · 지나송 암막커튼 136,900원(A/B, 72시간 보증) · 쌀 ') and r['skus']==['Grice'], r
- assert len(t.split('. ')[0])<=160 and len(t)<=240 and '매트리스·커튼 72시간 안 고장 시 전액 환불, 고장율' in t and t.count('단순변심')==1 and '반품 없음' not in t and '보증 없음' not in t and t.endswith('물건 이름만 보내세요'), t
+ assert len(t.split('. ')[0])<=160 and len(t)<=240 and '모든 물건 72시간 안 고장 시 전액 환불, 고장율' in t and t.count('단순변심')==1 and '반품 없음' not in t and '보증 없음' not in t and t.endswith('물건 이름만 보내세요'), t
  many=[]
  for i,s in enumerate(['Gab7c8b3d','G02f9f99c','G0011e806','G35745411','Gdd41552f','G1f5bc355']): many+=fu(s,'아주 긴 이름의 식품 상품 '+str(i),'A',1000,3000,1)
  r=run(dict(base,test_units=mat+cur+many,test_plan={s:9 for s in ['Gab7c8b3d','G02f9f99c','G0011e806','G35745411','Gdd41552f','G1f5bc355']}),kit)
@@ -119,4 +119,10 @@ def test(run, kit):
  assert r['mode']=='goods', r
  r=run(dict(base,test_units=kim+chw+mat+cur,test_customers=cu,test_pairs={'a0':'G02f9f99c'}),kit)
  assert r['mode']=='food' and '찾으시던' in r['text'] and '커튼' not in r['text'], r
+ # v45 (owner 2026-12-05 '모든 물건 안내'): goods with only the Kleenex still carry the 72 h note (v44: none), food-only posts none
+ kx=[{'sku':'Ge7c7a1f6','kind':'goods','name':'크리넥스 3겹 데코&소프트 와이드 35mX24롤','grade':'B'}]
+ r=run(dict(base,test_units=kx,test_goods=True),kit)
+ assert r.get('ok') and '모든 물건 72시간 안 고장 시 전액 환불' in r['text'] and '. ,' not in r['text'], r
+ r=run(dict(base,test_units=food),kit)
+ assert r.get('ok') and '보증' not in r['text'] and '고장 시' not in r['text'], r
  return True

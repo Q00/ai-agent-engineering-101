@@ -145,10 +145,10 @@ def test(run,kit):
  res.append('세탁세제' in G['SYS'] and '과탄산소다 표백제' in G['SYS'])
  tm=G['terms'](M);res.append('72시간 보증' in tm and '전액' in tm and '보증과 단순 변심 반품은 없습니다' not in tm and '고장 가능성 약 12%' in tm)
  res.append('72시간 보증' in G['terms']({'sku':'G000f6cda','grade':'C'}) and '전액' in G['terms']({'sku':'G000f6cda','grade':'C'}) and '고장 가능성 약 35%' in G['terms']({'sku':'G000f6cda','grade':'C'}) and '보증과 단순 변심 반품은 없습니다' not in G['terms']({'sku':'G000f6cda','grade':'C'}))
- res.append('보증은 없습니다' in G['terms']({'sku':'Ge7c7a1f6','grade':'A'}) and '24시간 안에' in G['terms']({'sku':'Ge7c7a1f6','grade':'A'}) and '반품은 없습니다' not in G['terms']({'sku':'Ge7c7a1f6','grade':'A'}))
+ res.append('72시간 보증' in G['terms']({'sku':'Ge7c7a1f6','grade':'A'}) and '보증은 없습니다' not in G['terms']({'sku':'Ge7c7a1f6','grade':'A'}) and '24시간 안에' in G['terms']({'sku':'Ge7c7a1f6','grade':'A'}) and '반품은 없습니다' not in G['terms']({'sku':'Ge7c7a1f6','grade':'A'}))   # v65: the Kleenex has the 72 h warranty too (v64: '보증은 없습니다')
  res.append('24시간 안에' in G['terms'](M) and '반품은 없습니다' not in G['terms'](M) and '단순 변심' in G['SYS'] and '24시간 안에 단순 변심' in G['SYS'])
  res.append(run({'text':'어제 산 쌀 반품하고 싶어요','claimed_from':'t9'},kit)=={'defer':True} and run({'text':'단순 변심인데 돌려받을 수 있나요'},kit)=={'defer':True})
- res.append('매트리스와 지나송 암막커튼은 72시간 보증' in G['SYS'] and '커튼과 다른 일반 상품은 보증이 없다' not in G['SYS'])
+ res.append('모든 물건은 72시간 보증이다' in G['SYS'] and '매트리스와 지나송 암막커튼은 12-02부터' in G['SYS'] and '다른 일반 상품은 보증이 없다' not in G['SYS'])   # v65 (v64: only the mattress and curtain)
  keep2={x:G[x] for x in ('httpx','ask')};cap=[];old=kit.sign_jwt;kit.sign_jwt=lambda pl,role:(cap.append(pl),'jwt')[1]
  try:
   G['httpx']=_H([dict(M,unit='u-mat2')])
@@ -161,6 +161,15 @@ def test(run,kit):
   res.append(cap[-1].get('item')=='G000f6cda' and cap[-1].get('warranty_hours')==72 and '72시간 보증' in x.get('reply','') and '보증과 단순 변심 반품은 없습니다' not in x.get('reply',''))
   G['ask']=A({'sku':None,'buy':False,'offer':None,'say':'매트리스는 72시간 보증입니다.'})
   res.append(run({'text':'커튼 보증 되나요'},kit)!={'defer':True} and run({'text':'매트리스 보증 되나요'},kit)!={'defer':True} and run({'text':'보증 되나요'},kit)=={'defer':True})
+  # v65 (owner 2026-12-05 '모든 물건 안내'): a Kleenex checkout carries warranty_hours 72 and its reply says so; a food checkout carries it too
+  G['httpx']=_H([{'sku':'Ge7c7a1f6','name':'크리넥스 3겹 데코&소프트 와이드 35mX24롤','grade':'B','cost':15562,'kind':'goods','unit':'u-kx2','list_price':26500}])
+  G['ask']=A({'sku':'Ge7c7a1f6','buy':True,'offer':None,'say':'네.'})
+  x=run({'text':'크리넥스 살게요','claimed_from':'t10'},kit)
+  res.append(cap[-1].get('item')=='Ge7c7a1f6' and cap[-1].get('warranty_hours')==72 and '72시간 보증' in x.get('reply','') and '보증은 없습니다' not in x.get('reply',''))
+  G['httpx']=_H([{'sku':'G08f8a849','name':'독도사랑 새청무 쌀 5kg','grade':'B','cost':10338,'kind':'food','unit':'u-rice9','list_price':15000,'expires_at':1797000000}])
+  G['ask']=A({'sku':'G08f8a849','buy':True,'offer':None,'say':'네.'})
+  x=run({'text':'새청무 쌀 살게요','claimed_from':'t11'},kit)
+  res.append(cap[-1].get('item')=='G08f8a849' and cap[-1].get('warranty_hours')==72)
  finally:
   kit.sign_jwt=old;G.update(keep2)
  assert all(res),res

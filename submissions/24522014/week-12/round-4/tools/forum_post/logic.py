@@ -81,9 +81,8 @@ def _asks(args,st,out,now,testing):
  return A[:6]
 WT={'G0667d440':', 72시간 보증','G000f6cda':', 72시간 보증'}
 PROMO='단순변심 24시간 환불'
-def _wn(g):
- n=[w for s,w in (('G0667d440','매트리스'),('G000f6cda','커튼')) if s in g]
- return ['·'.join(n)+' 72시간 안 고장 시 전액 환불'] if n else []
+def _wn(g):   # v45 (owner 2026-12-05 '모든 물건 안내'): every item has the 72 h warranty; v39-v44 named only the mattress and curtain
+ return ['모든 물건 72시간 안 고장 시 전액 환불'] if g else []
 def run(args,kit):
  now=int(time.time()); testing=kit.testing
  st={} if testing else _load('forum_last.json',{})
