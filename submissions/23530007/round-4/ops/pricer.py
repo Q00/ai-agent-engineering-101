@@ -250,6 +250,13 @@ def market_side(cfg, now, rows):
     # owner 12-02 14:50 "쌀 가격을 조금 낮추자. 가구에서 이득을 많이 보니까": price.market.under_sku holds a deeper step for
     # single SKUs (the rice lines 0.06); every other SKU keeps price.market.under.
     usku = {k: float(v) for k, v in (mk.get("under_sku") or {}).items() if isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v < 0.5}
+    # owner 12-05 ~22:25 "응 그렇게 진행해줘 사람들이 우리 가게에 많이 오니까 괜찮을것 같고": price.market.under_grade_food holds the
+    # step per grade for food ({"B": -0.05, "A": 0.0} = B 5% OVER the market's median, A on it). The three shops that
+    # hold the board's top 3 sell at 1.01-1.17 x the median (SUNGJINHO B eggs .651 of list, 80 sold in 48 h, ours .547,
+    # 56 sold); our B staple quotes 3-8% over the item's median were bought 28% of the time against 26% around it.
+    # A single-SKU row in under_sku still wins; non-food keeps price.market.under.
+    ugf = {k: float(v) for k, v in (mk.get("under_grade_food") or {}).items()
+           if k in ("A", "B") and isinstance(v, (int, float)) and not isinstance(v, bool) and -0.3 <= v < 0.5}
     db = market_db.connect(cfg)
     try:
         cat = market_db.catalog(cfg, db)
@@ -281,6 +288,13 @@ def market_side(cfg, now, rows):
     inv = ((S.read_json(cfg["dir"] / "state" / "a2a_inv.json", {}) or {}).get("inv") or {}).get("units") or []
     held = {u.get("sku") for u in inv}
     num = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool)
+
+    def step(sku, g):
+        if sku in usku:
+            return usku[sku]
+        if kind.get(sku) == "food" and g in ugf:
+            return ugf[g]
+        return under
     touched = set()
     # owner 12-03 14:40 "평균을 보면 안되 상위 상점들을 봐야지. 싸게사는사람보다 싸게 파는거야": the reference is the cheapest
     # of the top food shops (price.market.top_shops by 24 h food deals) that sold the SKU in the grade top_min+ times in
@@ -301,7 +315,7 @@ def market_side(cfg, now, rows):
         src = hrs
         if tops:
             med, src = tops[0], "top"
-        tgt = round(med * (1 - usku.get(sku, under)), 3)
+        tgt = round(med * (1 - step(sku, g)), 3)
         row = rows.get(sku)
         cur = None if row is None else row.get(g) if num(row.get(g)) else row.get("*") if num(row.get("*")) else None
         if cur is not None and tgt > cur and not (raise_ok and hrs == 24 and len(v) >= MARKET_MIN_UP):
@@ -324,7 +338,7 @@ def market_side(cfg, now, rows):
         if len(ref) < MARKET_MIN_LEAF:
             continue
         med = ref[len(ref) // 2]
-        tgt = round(med * (1 - usku.get(sku, under)), 3)
+        tgt = round(med * (1 - step(sku, g)), 3)
         row = rows.get(sku)
         cur = None if row is None else row.get(g) if num(row.get(g)) else row.get("*") if num(row.get("*")) else None
         if cur is not None and tgt >= cur:
@@ -339,7 +353,7 @@ def market_side(cfg, now, rows):
             row["*"] = row["B"]                    # units whose grade has no row of its own take the B price
         if num(row.get("A")) and num(row.get("B")) and row["A"] < row["B"]:
             row["A"] = row["B"]                    # A is never matched under B
-        row["under"] = usku.get(sku, under)
+        row["under"] = step(sku, "B")
     return rows
 
 
