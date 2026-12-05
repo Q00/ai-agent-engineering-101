@@ -129,6 +129,15 @@ class ReservationTests(unittest.TestCase):
         self.assertEqual(book['events'][-1]['balance'],book['balance'])
         self.assertEqual(book['capital']-200-book['events'][0]['fees']+285,book['balance'])
         self.assertEqual(book['other_credits'],book['events'][0]['fees'])
+        # With more than 200 events the page must still receive the newest ones.
+        from operations_view import journal, clean
+        import operations_view
+        many={str(i):{'status':'confirmed','sku':'a','quote_response':{'total':10},
+                      'result':{'units':[{'supplied_at':1000+i,'name':'a'}]}} for i in range(260)}
+        with patch.object(operations_view,'read',return_value=many):
+            long=clean(journal(self.root,{'purchase_reconciliation':{'ok':True},'launch':{'capital_credits':5000},'sales':[]},5000-2600))
+        self.assertEqual(len(long['events']),200)
+        self.assertEqual(long['events'][-1]['at'],1259);self.assertEqual(long['events'][-1]['balance'],long['balance'])
         self.assertEqual(evidence_diagnostics(self.root,'shop',20010),[])
         self.assertIsNotNone(checkout_lock_problem(self.root,{'unit_id':'u1','order_id':'another'}))
 

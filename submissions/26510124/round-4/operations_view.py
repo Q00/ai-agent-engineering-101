@@ -112,7 +112,9 @@ def journal(root, data, balance):
         for event in events:
             running += event['amount']-event.get('fees', 0); event['balance'] = running
         if events and running != balance or not buys and other: return None
-        return {'capital': capital, 'balance': balance, 'other_credits': other, 'events': events[-400:]}
+        # clean() keeps the FIRST 200 items of any list, so hand over the newest 200 only (2026-12-05: with 400
+        # the page lost every event after the 200th and 'today' showed no trades).
+        return {'capital': capital, 'balance': balance, 'other_credits': other, 'events': events[-200:]}
     except (KeyError, TypeError, ValueError, AttributeError):
         return None
 
