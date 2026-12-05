@@ -71,8 +71,8 @@ assert [x['sku'] for x in lines([{'sku':'a'}],{'max_quotes':1,'backup':[{'sku':'
 # 12-05 08:5x (owner '허용해', via diagnosis): a 새청무 qty-2 pair of exactly one A and one B is held against B cap + A cap (08:21
 # B+A 24,643 and 08:43 25,584 were refused by the average rule under B 11,864 + A 15,836). Other SKUs and the flag stay as they were.
 PAIR_SUM=('G08f8a849','Gab7c8b3d','G3c4127d8')   # 12-05 13:3x (owner '재고 확보 방안', via diagnosis): eggs and 쌀2kg too
-def pair_sum_ok(sku,qty,qg):return sku in PAIR_SUM and int(qty)==2 and sorted(qg)==['A','B']
-assert pair_sum_ok('G08f8a849',2,['B','A']) and not pair_sum_ok('G08f8a849',2,['B','C']) and pair_sum_ok('Gab7c8b3d',2,['B','A']) and not pair_sum_ok('G159be1f8',2,['B','A'])
+def pair_sum_ok(sku,qty,qg):return sku in PAIR_SUM and int(qty)>=2 and len(qg)==int(qty) and set(qg)=={'A','B'}   # 12-05 17:0x: bundles of 3-4 too
+assert pair_sum_ok('G08f8a849',3,['B','A','B']) and not pair_sum_ok('G08f8a849',3,['B','A']) and pair_sum_ok('G08f8a849',2,['B','A']) and not pair_sum_ok('G08f8a849',2,['B','C']) and pair_sum_ok('Gab7c8b3d',2,['B','A']) and not pair_sum_ok('G159be1f8',2,['B','A'])
 assert not over_caps(24643,2,['B','A'],{'B':11864,'A':15836},pair_sum_ok('G08f8a849',2,['B','A'])) and over_caps(24643,2,['B','A'],{'B':11864,'A':15836},False)
 # 12-05 13:4x (diagnosis): when does a restock window close? The market's restock block is logged at the start and right after
 # the run (data/book.jsonl, type restock), three windows at least, to see whether a second call could still fit inside the same window.
@@ -80,6 +80,14 @@ def rlog(at,rs):
  try:
   with open(BOOK,'a',encoding='utf-8') as f:f.write(json.dumps({'type':'restock','ts':round(time.time(),1),'at':at,'restock':rs},ensure_ascii=False)+'\n')   # 14:4x: the tool may write data/book.jsonl only
  except Exception:pass
+# 12-05 16:5x (owner '재고 음따', via diagnosis): a window is open 180 s (opens_at..closes_at); new lines stopped at 120 s and left
+# 50-60 s unused. A new quote may start until min(t0 + 150, closes_at - 15); no payment starts after t0 + 165 (the kit stops at 180).
+PAY_BY=165
+def quote_until(t0,rs):
+ try:c=float(rs.get('closes_at') or 0)
+ except Exception:c=0
+ return min(t0+150,c-15) if c>0 else t0+150
+assert quote_until(1000,{'closes_at':1180})==1150 and quote_until(1000,{'closes_at':1100})==1085 and quote_until(1000,{})==1150
 def run(args,kit):
  if kit.testing:return {'ok':True}
  # 23:4x (diagnosis): a copy of the shop (a dry run, a test folder) never buys; only the shop's own folder does
@@ -117,7 +125,7 @@ def run(args,kit):
   if sku in hold and not item.get('no_hold'):r={'sku':sku,'skipped':'지점장 판단 보류','why':str(args.get('why',''))[:120]};out.append(r);log(r);continue
   if (sku,qty) in dead:continue   # the market answers the same sku and qty with the same quote for 120 s; 12-05: a qty-2 line (hot_pair) is a new draw
   if item.get('want') is not None and got.get(sku,0)>=int(item['want']):continue   # the SKU has what the plan wanted: the spare try is not used
-  if time.time()-t0>120:r={'sku':sku,'skipped':'시간 부족: 다음 창'};out.append(r);log(r);continue   # the kit stops a tool at 180 s; never be cut off between paying and confirming
+  if time.time()>quote_until(t0,rs):r={'sku':sku,'skipped':'시간 부족: 다음 창'};out.append(r);log(r);continue   # 12-05: 150 s or the window's close - 15 s (was 120 s); the kit stops a tool at 180 s
   if sku in owned and not item.get('top_up'):r={'sku':sku,'skipped':'이미 보유'};out.append(r);log(r);continue
   lim=item.get('max_unit_cost')
   if lim is None:r={'sku':sku,'skipped':'정책 오류: max_unit_cost 누락'};out.append(r);log(r);continue
@@ -149,7 +157,7 @@ def run(args,kit):
    if credits<=float(item['c_ok']) and left>=72:caps={};bands=None
    else:r={'sku':sku,'skipped':'C 시험 조건 밖','credits':credits,'quote_grades':qg,'hours_left':round(left)};out.append(r);log(r);dead.add((sku,qty));continue
   if qg and caps:   # 11-28: the quote says each unit's grade. A C unit is never paid for; an A or B unit only under what that grade still pays
-   bad='C 견적' if 'C' in qg else '단가 상한 초과' if over_caps(credits,qty,qg,caps,(bool(plan.get('mixed_quote_sum')) and mixed<int(plan.get('mixed_per_window',1))) or pair_sum_ok(sku,qty,qg)) else None
+   bad='C 견적' if 'C' in qg else '혼합 등급 견적' if len(set(qg))>1 and not pair_sum_ok(sku,qty,qg) and not plan.get('mixed_quote_sum') else '단가 상한 초과' if over_caps(credits,qty,qg,caps,(bool(plan.get('mixed_quote_sum')) and mixed<int(plan.get('mixed_per_window',1))) or pair_sum_ok(sku,qty,qg)) else None
    if bad and retry2(item,plan,got,bad):
     its=plan['items'];i=next(k for k,x in enumerate(its) if x is item);ok,j=slot2(its,i,sku,int(plan.get('max_quotes',8)))
     if ok:
@@ -167,6 +175,7 @@ def run(args,kit):
    r={'sku':sku,'skipped':'창 실제 지출 한도','credits':credits,'window_spent':int(wsp)};out.append(r);log(r);continue
   if str(to).lower()!=str(market).lower() or credits>qty*lim or spent+credits>plan['max_total_credits'] or spent+credits+sum(u.get('cost',0) for u in inv.get('units',[]))>plan['max_stock_cost']:
    r={'sku':sku,'skipped':'한도 검증 실패','credits':credits};out.append(r);log(r);continue
+  if time.time()-t0>PAY_BY:r={'sku':sku,'skipped':'시간 부족: 결제 안 함','credits':credits};out.append(r);log(r);continue   # never cut off between paying and confirming
   tx=kit.pay(to,wei,p.get('data','0x'),role='shop');z=httpx.post(base+'/api/supply',headers=h,json={'quote':qb.get('quote'),'tx_hash':tx},timeout=20)
   wsp+=0 if item.get('stock20') else credits
   mixed+=1 if len(set(qg))>1 else 0

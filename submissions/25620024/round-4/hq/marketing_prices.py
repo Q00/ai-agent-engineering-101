@@ -778,6 +778,38 @@ assert step_extra(_rows, 1, 0) == 195 + 10100 and cap_factor({"step": 1, "factor
 assert cap_factor({"step": 1, "factor": 1.03, "since": 0}, _rows, False)[1] == 1.0 and cap_factor({"step": 1, "factor": 1.03}, [], True)[1] == 1.0
 
 
+def bundle_size(sold6, want, inv, big_inv=160000):
+    """12-05 17:0x (owner '잘 팔리는 물건은 3개나, 4개씩 물어', via diagnosis): 6 h sales 8+ -> 4, 5-7 -> 3, 2-4 -> 2, else 1; one step
+    smaller while the bundle passes the target by more than 2; over 160,000 of stock, 2 at most."""
+    n = 4 if sold6 >= 8 else 3 if sold6 >= 5 else 2 if sold6 >= 2 else 1
+    if inv is not None and inv > big_inv: n = min(n, 2)
+    while n > 2 and want is not None and n - int(want) > 2: n -= 1
+    return n
+
+
+assert [bundle_size(s, 9, 100000) for s in (10, 6, 3, 1)] == [4, 3, 2, 1] and bundle_size(10, 1, 100000) == 3 and bundle_size(10, 9, 170000) == 2
+
+
+def qty2_default(items, judgment, sold_min=2, inv=None):
+    """12-05 16:5x (owner '재고 음따', via diagnosis): in 10 h a qty-1 quote bought 0.36 units, a qty-2 quote 0.80. A SKU that sold
+    2+ in 6 h gets one bundle line (bundle_size: 2-4) instead of its qty-1 / qty-2 lines; trials (apple, c_ok, why ...시험) keep
+    qty 1. The caps and the C refusal are the supply tool's as before."""
+    out, done = [], set()
+    for i in items:
+        k = i["sku"]
+        trial = i.get("c_ok") or "시험" in str(i.get("why") or "") or k == APPLE
+        s6 = int((judgment.get(k) or {}).get("sold_6h") or 0)
+        if trial or s6 < sold_min: out.append(i); continue
+        if k in done: continue
+        out.append(dict(i, qty=bundle_size(s6, i.get("want"), inv), second=True)); done.add(k)
+    return out
+
+
+_q2 = qty2_default([{"sku": "e", "qty": 1, "want": 9}, {"sku": "e", "qty": 2, "pair": True}, {"sku": "x", "qty": 1}, {"sku": APPLE, "qty": 1}],
+                   {"e": {"sold_6h": 3}, "x": {"sold_6h": 1}, APPLE: {"sold_6h": 5}})
+assert [(i["sku"], i["qty"]) for i in _q2] == [("e", 2), ("x", 1), (APPLE, 1)]
+
+
 def low_yield(rows, judgment, core=CORE6):
     """12-05 13:3x (owner '재고 확보 방안 마련해', via diagnosis): 6 h of quotes on a non-core line that bought 2 or fewer units and
     was refused (over cap or C) at least three times and twice as often as it bought. Its quote goes to lines that do buy.
@@ -1654,6 +1686,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
         if i["sku"] in ly: skipped.setdefault(i["sku"], "6시간 수율 낮음: 상한 초과·C만, 견적을 잘 사는 품목에 넘김")
     items = [i for i in items if i["sku"] not in ly]
     items = hot_pair(items, judgment)                     # 12-05 08:1x: morning rush, two draws for the top sellers
+    items = qty2_default(items, judgment, inv=last_inv)  # 12-05 16:5x/17:0x: 2+ sold in 6 h -> one bundle line (2-4)
     # 12-05 16:2x (owner '물건이 없다. 확보해', via diagnosis): a hot SKU's second (qty-2) line pushed the first line of empty SKUs
     # (연두부, 된장, 생수) out of the 12 quotes. Empty SKUs' first lines now come before any second line.
     empty_first = lambda i: not i.get("pair") and int((judgment.get(i["sku"]) or {}).get("ab_on_shelf") or 0) == 0
