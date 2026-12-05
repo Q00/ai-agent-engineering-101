@@ -3,7 +3,15 @@ import os
 import re
 
 KST_NOTE = ''
-WTY = {'G0667d440': 72, 'G000f6cda': 72}   # warranty items (v4): their broken sales are refunded by warranty_refund
+WTY = {'G0667d440': 72, 'G000f6cda': 72}   # warranty items (v4-v6): their broken sales are refunded by warranty_refund
+WINDOW = 72   # v7 (owner 2026-12-05 '다른 것들도 자동 환불 되게 고쳐줘'): any of our sales that broke within 72 h is due
+
+
+def _hours(b):
+    try:
+        return float(b.get('hours_after_sale'))
+    except (TypeError, ValueError):
+        return 1e9
 
 def _load(path):
     if os.path.exists(path):
@@ -134,7 +142,7 @@ def run(args, kit):
             sold[v['order']] = v
     done = ((args.get('test_refunded', {}) if testing else (_load('warranty_refund.json') or {})).get('done') or {})
     cdone = ((args.get('test_crefunded', {}) if testing else (_load('change_refund.json') or {})).get('done') or {})
-    due = [b['order'] for b in allb if b['order'] not in done and b['order'] not in cdone and (sold.get(b['order']) or {}).get('sku') in WTY]
+    due = [b['order'] for b in allb if b['order'] not in done and b['order'] not in cdone and sold.get(b['order']) and _hours(b) <= WINDOW]
     if not testing:
         if broken:
             with open('our_broken.json', 'w', encoding='utf-8') as f:

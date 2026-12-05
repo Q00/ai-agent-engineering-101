@@ -22,4 +22,13 @@ def test(run, kit):
     assert o['broken'] == ['o1', 'o3'] and o['warranty_due'] == ['o1', 'o3'], o
     o = run({'test_rows': B, 'test_sealed': M, 'test_our_sealed': M2, 'test_crefunded': {'done': {'o1': {'status': 'sent'}}}}, kit)
     assert o['warranty_due'] == ['o3'], o
+    # v7 (owner 2026-12-05 '다른 것들도 자동 환불 되게 고쳐줘'): a broken Kleenex (no warranty_hours) is due too; a break
+    # recorded more than 72 h after the sale is not
+    M3 = dict(M, **{'8': {'order': 'o3', 'shop': w, 'unit': 'u3', 'sku': 'Ge7c7a1f6', 'amount': 17363, 'buyer': '엄손님-d1bd'}})
+    o = run({'test_rows': B, 'test_sealed': M, 'test_our_sealed': M3}, kit)
+    assert o['broken'] == ['o1', 'o3'] and o['warranty_due'] == ['o1', 'o3'], o
+    o = run({'test_rows': R, 'test_our_sealed': M3, 'test_broken_rec': [{'order': 'o3', 'hours_after_sale': 1.73}, {'order': 'o1', 'hours_after_sale': 80}]}, kit)
+    assert o['warranty_due'] == ['o3'], o
+    o = run({'test_rows': R, 'test_our_sealed': M3, 'test_broken_rec': [{'order': 'o3', 'hours_after_sale': 1.73}], 'test_crefunded': {'done': {'o3': {'status': 'sent'}}}}, kit)
+    assert o['warranty_due'] == [], o
     return True

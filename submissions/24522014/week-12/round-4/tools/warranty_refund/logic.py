@@ -5,12 +5,16 @@ import httpx, json, time
 # In Round 4 the market records a broken unit but refunds nothing ("the customer comes back and asks, and the shop pays
 # it back, or does not"), so this tool pays it back. It pays only when all of these hold:
 #  - a 'broken' ledger row for our shop (our_sales collects them in our_broken.json) names the order;
-#  - our own sale record of that order (our_sealed.json, opened by our_sales) is a warranty item (WTY) whose checkout
-#    carried warranty_hours, and the unit broke within those hours;
+#  - our own sale record of that order (our_sealed.json, opened by our_sales) exists, and the unit broke within WINDOW
+#    hours of the sale (v1-v3: only warranty items whose checkout carried warranty_hours);
 #  - the order was never refunded before (warranty_refund.json), and the amount is the sale price, at most MAX_REFUND;
 #  - the customer's payment transaction for the order went to our shop wallet; the refund goes back to its sender.
 # One refund per call. If a payment fails after it was started, the tool stops for good (no second try).
-WTY = {'G0667d440': 72, 'G000f6cda': 72}          # sku -> warranty hours we promise
+# v4 (owner 2026-12-05 '다른 것들도 자동 환불 되게 고쳐줘', after a Kleenex sold 12-04 16:00 broke 1.73 h later and was not
+# covered): every item we sold is refunded the same way, not only the mattress and the curtain, and the checkout no longer
+# needs warranty_hours. In the ledger's last 48 h only goods broke (food 0 of 3,407 public sales; goods A 2%, B 10%, C 17%),
+# all within 4.7 h of the sale, so WINDOW = 72 h (the mattress term) covers every break.
+WINDOW = 72                                       # hours after the sale in which a break is refunded
 MAX_REFUND = 300000
 REC = 'warranty_refund.json'
 RPC = 'https://rpc-testnet.maroo.io'
@@ -59,11 +63,9 @@ def run(args, kit):
         if not s: skipped[o] = 'not_our_recorded_sale'; continue
         if (cdone.get(o) or {}).get('status') in ('sent', 'sending'): skipped[o] = 'change_refunded'; continue
         sku = s.get('sku') or s.get('item')
-        if sku not in WTY: skipped[o] = 'no_warranty_item'; continue
-        w = min(float(s.get('warranty_hours') or 0), WTY[sku])
         try: h = float(b.get('hours_after_sale'))
         except (TypeError, ValueError): h = 1e9
-        if w <= 0 or h > w: skipped[o] = 'outside_warranty'; continue
+        if h > WINDOW: skipped[o] = 'outside_warranty'; continue
         amt = int(s.get('amount') or 0)
         if amt <= 0 or amt > MAX_REFUND: skipped[o] = 'amount %d' % amt; continue
         if not str(s.get('tx_hash') or '').startswith('0x'): skipped[o] = 'no_payment_tx'; continue
