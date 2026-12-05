@@ -55,6 +55,9 @@ assert staple("2026년 햅쌀 씻어나온쌀 5kg 상등급") and not staple("�
 
 
 ONE_LETTER_SKIP = ("김", "밤")
+# 12-05 20:3x (daily missing-top-20 check): asked words no product of the wholesale catalog carries. Known, with no family, so
+# carried() answers None ('we cannot bring it in') instead of 'unknown'
+NOT_CARRIED = ("세탁세제", "섬유유연제", "주방세제", "셔틀콕", "배드민턴")
 HONEST_NO = ("세탁세제", "세제", "세탁", "섬유유연제", "유연제", "치약", "칫솔", "구강위생")   # 12-05: not in the wholesale catalog
 PARTNER_GROUPS = {                                         # word -> Kiro Select category words (words' partner line)
     "가구": (("가구", "침대", "매트리스", "소파", "의자", "수납장", "책상", "식탁", "옷장"), ("가구",)),
@@ -107,7 +110,7 @@ def build(root, market="https://market.ourolabs.ai", catalog=None):
            "families": {f: {"kind": skus[v[0]]["kind"], "n": len(v), "skus": v[:12]} for f, v in by_fam.items()},
            "groups": {g: len(v) for g, v in groups.items()},
            # every word of every product name with its kind, for a word that is in no family list (햇반, 원두, 드립백, 종합비타민)
-           "name_words": {w: v["kind"] for v in skus.values() for w in re.findall(r"[가-힣A-Za-z]{2,}", v["name"])}, "alias": alias, "known": sorted(set(fams) | set(alias)), "skus": skus}
+           "name_words": {w: v["kind"] for v in skus.values() for w in re.findall(r"[가-힣A-Za-z]{2,}", v["name"])}, "alias": alias, "known": sorted(set(fams) | set(alias) | set(NOT_CARRIED)), "not_carried": list(NOT_CARRIED), "skus": skus}
     try: ours = json.loads((Path(root) / "hq" / "market_state.json").read_text(encoding="utf-8")).get("ours") or {}
     except (OSError, ValueError): ours = {}
     mine = [k for k in ours if k in skus]                 # what we sold or bought: their full names are post names too
