@@ -842,7 +842,34 @@ def update(cfg, ctx=None, dry=False):
     # targets went 12 minutes without a refresh and a SKU stopped being bought once it reached its stale number. Any change
     # is written now; only the larger moves go to logs/params.jsonl (the whole table is one line).
     small = (not moved) and any(new[s] != old.get(s, 0) for s in new)
-    if (moved or small) and not dry:
+    # 12-05: no food unit is bought inside the before-C mark-down window (clear.before_c: under 12 h to grade C a unit is
+    # offered at cost, under 6 h at 0.8, under 3 h at 0.5). The B bars of 12-04 (.46-.50, set from hours to sell one unit)
+    # let units in that were 2-12 h from C: of 412 food units bought 12-04 13:00 - 12-05 13:00, 41 such units (cost 222k)
+    # ended at -56.6k (sold at 0.5-0.9 of cost or expired) while the other 371 earned +106k; a 15 h margin would refuse 13
+    # more units that earned +3.7k. So every food line we buy keeps bar >= .45 + fresh_min_h_to_c / shelf hours (at most
+    # .80), except the lines in fresh_min_keep (owner 12-03 16:35 "고등어 두부 손해 보고도 사줘"). Bars only go up here.
+    bars = False
+    try:
+        rl_ = params.setdefault("restock_lots", {})
+        hh_ = rl_.get("fresh_min_h_to_c")
+        if isinstance(hh_, (int, float)) and not isinstance(hh_, bool) and hh_ > 0:
+            fm_ = rl_.setdefault("fresh_min", {})
+            keep_ = set(rl_.get("fresh_min_keep") or [])
+            dflt_ = rl_.get("fresh_min_default")
+            dflt_ = float(dflt_) if isinstance(dflt_, (int, float)) and not isinstance(dflt_, bool) else 0.5
+            for s_ in new:
+                v_ = c.cat.get(s_) or (None,) * 5
+                if v_[3] != "food" or not v_[4] or s_ in keep_:
+                    continue
+                need_ = round(min(0.80, 0.45 + float(hh_) / float(v_[4])), 3)
+                cur_ = fm_.get(s_)
+                cur_ = float(cur_) if isinstance(cur_, (int, float)) and not isinstance(cur_, bool) else dflt_
+                if cur_ < need_ - 1e-9:
+                    fm_[s_] = need_
+                    bars = True
+    except Exception as e:  # noqa: BLE001
+        print("depth fresh bars", e)
+    if (moved or small or bars) and not dry:
         keep = {k: v for k, v in dp.items() if k not in ("targets", "extra", "no_buy", "no_buy_owner", "slow", "at", "_doc")}
         params["depth"] = {**keep, "targets": new, "extra": extra, "no_buy": nb_new, "no_buy_owner": owner_nb, "slow": slow, "at": int(time.time()),
                            "_doc": "ops/depth.py: hold more of the best sellers than any rival; extra = the owner's fixed small holdings; no_buy = slow lines held back (slow) + the owner's (no_buy_owner); other keys (e.g. extra_paused) are kept"}
