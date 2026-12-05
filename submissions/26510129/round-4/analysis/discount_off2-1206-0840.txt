@@ -1,0 +1,71 @@
+The regulars' 3% turned off (OFF2, 12-06 00:06:16 v25 -> ledger end 08:40): did sales or regulars drop? 12-06 08:50.
+Made by `python analysis/discount_periods.py <cache>` (OFF2 period added) and `python analysis/regulars_elsewhere.py <cache>`.
+
+Summary
+- OFF2 is 8.6 h, almost all night, so compare it with the other nights. Units an hour: OFF2 8.5, ON1 night 8.4,
+  OFF night (12-04/05) 9.4, PRE night 6.2.
+  - Cash left an hour: OFF2 31,300, ON1 night 26,860, OFF 34,508.
+  - Our share of market units: OFF2 6.56%, ON1 night 7.22%, OFF 7.67%. The market grew to 129 units an hour, from
+    116-123.
+- Regulars did not leave.
+  - Paid share of regulars' checkouts: OFF2 70%, ON1 night 69%, ON2 73%, OFF 63%.
+  - Regulars buying an hour: OFF2 6.2, ON1 night 4.6, ON2 5.6, OFF 6.1.
+  - Regulars' purchases of our SKUs (open sales only; sealed ones hide the buyer): our share was 21.3% with the 3%
+    (ON2) and 21.4% without it (OFF2). It was 24.8% in ON1 and 24.8% in OFF.
+- The same clock hours, 00:00-08:40:
+  - 12-03: 88 sales, 274.8K left (ON1 from 00:26).
+  - 12-04: 62 sales, 198.7K (ON1).
+  - 12-05: 81 sales, 302.9K (OFF).
+  - 12-06: 73 sales, 265.4K (OFF2).
+- Pooled ON1+ON2 vs PRE+OFF+OFF2: DiD in paid share +6.0 points (SE 6.1). That is about 15 extra sales a day, or about
+  50K left at about 3,400 a unit. The discount itself cost 62-67K a day. (The discount/day column below prices at
+  today's plan, so it overstates ON by about 10K.)
+- Verdict: keep the discount off.
+- Caveats:
+  - OFF2 is short.
+  - Other changes also fall inside it: message 58 prices since 22:02 (소화우유 B 15,400, 칼국수 B 6,500), and from
+    06:48 소화우유 target 2 with the word '소화'.
+  - "ON2 vs OFF2 (night)" below rests on 3 first-timer checkouts in ON2's 2.3 night hours. Ignore it.
+
+ledger to 12-06 08:40
+
+## 1-2. per period, whole and by time of day
+
+| period | part | hours | units | units/h | cash left/h | market units/h | our share | regular / first-timer units/h | regulars buying/h | regulars' checkouts paid | first-timers' paid | discount/day |
+|---|---|---:|---:|---:|---:|---:|---:|---|---:|---|---|---:|
+| PRE | all | 35.1 | 216 | 6.2 | 20,164 | 115 | 5.35% | 4.6 / 1.6 | 2.4 | 170/238 71% | 55/119 46% | 9,980 |
+| PRE | night | 13.3 | 83 | 6.2 | 19,534 | 119 | 5.24% | 5.1 / 1.1 | 3.6 | 71/92 77% | 15/44 34% | 11,685 |
+| PRE | day | 21.8 | 133 | 6.1 | 20,547 | 113 | 5.42% | 4.3 / 1.8 | 2.7 | 99/146 68% | 40/75 53% | 8,931 |
+| ON1 | all | 45.4 | 375 | 8.3 | 26,274 | 118 | 7.03% | 6.9 / 1.3 | 3.4 | 316/454 70% | 61/139 44% | 73,532 |
+| ON1 | night | 18.8 | 157 | 8.4 | 26,860 | 116 | 7.22% | 7.2 / 1.2 | 4.6 | 135/195 69% | 22/52 42% | 77,320 |
+| ON1 | day | 26.6 | 218 | 8.2 | 25,849 | 119 | 6.90% | 6.8 / 1.4 | 4.3 | 181/259 70% | 39/87 45% | 70,827 |
+| OFF | all | 10.7 | 101 | 9.4 | 34,506 | 123 | 7.67% | 8.1 / 1.3 | 6.1 | 87/138 63% | 14/30 47% | 12,336 |
+| OFF | night | 10.7 | 101 | 9.4 | 34,508 | 123 | 7.67% | 8.1 / 1.3 | 6.1 | 87/138 63% | 14/30 47% | 12,336 |
+| ON2 | all | 15.6 | 132 | 8.5 | 26,953 | 129 | 6.54% | 7.6 / 0.8 | 5.4 | 121/165 73% | 13/33 39% | 77,565 |
+| ON2 | night | 2.3 | 18 | 7.8 | 28,048 | 128 | 6.08% | 7.8 / 0.0 | 5.6 | 20/25 80% | 0/3 0% | 71,275 |
+| ON2 | day | 13.3 | 114 | 8.6 | 26,736 | 129 | 6.62% | 7.6 / 1.0 | 5.7 | 101/140 72% | 13/30 43% | 78,586 |
+| OFF2 | all | 8.6 | 71 | 8.3 | 30,691 | 129 | 6.42% | 7.2 / 1.1 | 6.1 | 66/95 69% | 9/17 53% | 560 |
+| OFF2 | night | 8.4 | 71 | 8.5 | 31,300 | 129 | 6.56% | 7.4 / 1.1 | 6.2 | 66/94 70% | 9/17 53% | 571 |
+
+## 3. paid share, difference in differences (regulars' change minus first-timers' change), points
+- ON1 vs PRE (all): regulars -1.8, first-timers -2.3, DiD +0.5 (SE 7.2)
+- ON1 vs OFF (night): regulars +6.2, first-timers -4.4, DiD +10.5 (SE 12.6)
+- ON2 vs OFF (all): regulars +10.3, first-timers -7.3, DiD +17.6 (SE 13.6)
+- ON1 vs OFF (all): regulars +6.6, first-timers -2.8, DiD +9.3 (SE 11.1)
+- ON2 vs PRE (all): regulars +1.9, first-timers -6.8, DiD +8.7 (SE 10.7)
+- ON1 vs OFF2 (night): regulars -1.0, first-timers -10.6, DiD +9.7 (SE 15.1)
+- ON2 vs OFF2 (night): regulars +9.8, first-timers -52.9, DiD +62.7 (SE 15.3)
+- ON2 vs OFF2 (all): regulars +3.9, first-timers -13.5, DiD +17.4 (SE 15.9)
+- pooled ON1+ON2 vs PRE+OFF+OFF2: regulars 70.6% vs 68.6%, first-timers 43.0% vs 47.0%, DiD +6.0 (SE 6.1)
+  regulars' checkouts a day (ON2): 254; DiD of +6.0 pts = 15 extra sales a day
+
+## regulars elsewhere (analysis/regulars_elsewhere.py)
+
+ledger to 12-06 08:40
+
+| period | hours | regulars known | their buys from us /h | their open buys elsewhere /h | of our SKUs /h | our share of their buys of our SKUs |
+|---|---:|---:|---:|---:|---:|---:|
+| ON1 | 45.4 | 242 | 6.5 | 41.9 | 19.6 | 24.8% |
+| OFF | 10.7 | 302 | 7.9 | 50.4 | 24.1 | 24.8% |
+| ON2 | 15.6 | 316 | 7.6 | 57.5 | 27.9 | 21.3% |
+| OFF2 | 8.6 | 329 | 7.1 | 58.1 | 26.1 | 21.4% |

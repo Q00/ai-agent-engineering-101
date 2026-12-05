@@ -7,7 +7,8 @@ Periods (server clock, KST):
   PRE  12-01 13:20 -> 12-03 00:26:42   no discount (after the 12-01 13:18 rice B-only / target 5 change)
   ON1  12-03 00:26:42 -> 12-04 21:48   shop_handler v20, regulars' 3% (owner message 49)
   OFF  12-04 21:48 -> 12-05 08:30:02   v21 = v19 contents (owner message 51)
-  ON2  12-05 08:30:02 -> ledger end    v20 contents again (owner message 54), then v23/v24 with the same 3%
+  ON2  12-05 08:30:02 -> 12-06 00:06:16   v20 contents again (owner message 54), then v23/v24 with the same 3%
+  OFF2 12-06 00:06:16 -> ledger end    v25, no discount (owner message 59)
 A regular is a customer who had bought from us before the moment in question (the handler's own rule).
 1. Per period: our units and cash left per hour, market units per hour (every settle in the public ledger, sealed
    ones included) and our share of them, units from regulars vs first-timers, distinct regulars buying per hour.
@@ -17,7 +18,7 @@ A regular is a customer who had bought from us before the moment in question (th
 4. Discount given per day (plan price of the grade minus the price paid, regulars only).
 Other changes inside the periods also move the numbers: egg/milk targets 12-02 20:48, eggs min_hours 03:01 12-05,
 signature re-sign 18:19 12-05, 450g/된장 18:18 12-05, the stray-quote bug 08:30-16:43 12-05.
-Made 12-06 00:20.
+Made 12-06 00:20. OFF2 added 12-06 08:40 (also the pooled comparison and the OFF2 rows in part 3).
 """
 import collections, json, math, re, sys, time
 
@@ -28,7 +29,8 @@ ts = lambda s: time.mktime(time.strptime(s, "%Y-%m-%d %H:%M:%S"))
 L = [e for e in json.load(open(C + "/ledger.json", encoding="utf-8")) if e.get("round") == 4]
 END = L[-1]["ts"] - SKEW
 P = [("PRE", ts("2026-12-01 13:20:00"), ts("2026-12-03 00:26:42")), ("ON1", ts("2026-12-03 00:26:42"), ts("2026-12-04 21:48:00")),
-     ("OFF", ts("2026-12-04 21:48:00"), ts("2026-12-05 08:30:02")), ("ON2", ts("2026-12-05 08:30:02"), END)]
+     ("OFF", ts("2026-12-04 21:48:00"), ts("2026-12-05 08:30:02")), ("ON2", ts("2026-12-05 08:30:02"), ts("2026-12-06 00:06:16")),
+     ("OFF2", ts("2026-12-06 00:06:16"), END)]
 RX = re.compile(r"첨부한 결제서: (.+?) ([ABC])등급 ([\d,]+)크레딧")
 
 
@@ -123,13 +125,13 @@ def did(on, off):
 
 print("\n## 3. paid share, difference in differences (regulars' change minus first-timers' change), points")
 for on, off, part in [("ON1", "PRE", "all"), ("ON1", "OFF", "night"), ("ON2", "OFF", "all"), ("ON1", "OFF", "all"),
-                      ("ON2", "PRE", "all")]:
+                      ("ON2", "PRE", "all"), ("ON1", "OFF2", "night"), ("ON2", "OFF2", "night"), ("ON2", "OFF2", "all")]:
     d, se, rr, ff = did(R[(on, part)], R[(off, part)])
     print(f"- {on} vs {off} ({part}): regulars {rr:+.1f}, first-timers {ff:+.1f}, DiD {d:+.1f} (SE {se:.1f})")
 pool = lambda names: {k: sum(R[(n, "all")][k] for n in names) for k in ("rq", "rp", "fq", "fp")}
-d, se, rr, ff = did(pool(["ON1", "ON2"]), pool(["PRE", "OFF"]))
-on, off = pool(["ON1", "ON2"]), pool(["PRE", "OFF"])
-print(f"- pooled ON1+ON2 vs PRE+OFF: regulars {100 * on['rp'] / on['rq']:.1f}% vs {100 * off['rp'] / off['rq']:.1f}%, "
+d, se, rr, ff = did(pool(["ON1", "ON2"]), pool(["PRE", "OFF", "OFF2"]))
+on, off = pool(["ON1", "ON2"]), pool(["PRE", "OFF", "OFF2"])
+print(f"- pooled ON1+ON2 vs PRE+OFF+OFF2: regulars {100 * on['rp'] / on['rq']:.1f}% vs {100 * off['rp'] / off['rq']:.1f}%, "
       f"first-timers {100 * on['fp'] / on['fq']:.1f}% vs {100 * off['fp'] / off['fq']:.1f}%, DiD {d:+.1f} (SE {se:.1f})")
 rq_day = R[("ON2", "all")]["rq"] / R[("ON2", "all")]["h"] * 24
 print(f"  regulars' checkouts a day (ON2): {rq_day:.0f}; DiD of +{d:.1f} pts = {rq_day * d / 100:.0f} extra sales a day")
