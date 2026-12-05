@@ -147,10 +147,15 @@ def run_once(cycle: int = 1) -> dict:
         else:
             ab_cnt += 1
             floor = math.ceil((cost + 420 + min_profit) / 0.99) if cost > 0 else c_floor
-            target = math.floor(med * (1.0 - ab_undercut))
+            eff_undercut = max(ab_undercut, 0.06) if cfo_override else ab_undercut
+            target = math.floor(med * (1.0 - eff_undercut))
+            # In CASH_RECOVERY mode, cap A/B markup so stock turns into cash before decaying to C-grade
+            if cfo_override and cost > 0:
+                fast_cap = math.ceil(floor * 1.08)
+                target = min(target, fast_cap)
             new_p = min(lp, max(floor, target))
             clearance = bool(u.get("할인대상"))
-            if not clearance and old_p > 0 and new_p >= floor and abs(new_p - old_p) / old_p < 0.03:
+            if not clearance and not cfo_override and old_p > 0 and new_p >= floor and abs(new_p - old_p) / old_p < 0.03:
                 new_p = old_p
 
         if new_p != old_p:
@@ -211,6 +216,11 @@ def run_once(cycle: int = 1) -> dict:
             })
             continue
         if role and role != "buyer":
+            continue
+        # Skip completed-purchase reviews unless the buyer explicitly mentions an unmet need
+        bought_markers = ("샀어요", "샀습니다", "잘 샀", "구입했", "구매했", "가져와 보니")
+        unmet_markers = ("없어서", "품절", "찾는데", "구해요", "있나요", "있을까요", "어디", "추천", "알려")
+        if any(m in txt for m in bought_markers) and not any(m in txt for m in unmet_markers):
             continue
         words = [w for w in re.findall(r"[가-힣a-zA-Z0-9]{2,}", txt.lower()) if w not in stop]
         if not words:
