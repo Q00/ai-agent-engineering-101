@@ -1723,9 +1723,19 @@ def offered_mismatch(text, units, sku):
     asked = [term for term in lexicon.terms_in(text, extra=PRODUCT_ALIASES) if term not in DISHES
              and term not in excluded_terms(text)]           # "두유는 잘 샀어요" is not asked for again
     name = next((row.get("name") or "" for row in units if isinstance(row, dict) and row.get("sku") == sku), "")
-    if not asked or not name or any(lexicon.names_product(name, term) for term in asked):
+    if not asked or not name or any(lexicon.names_product(name, term) or written_as_name(text, name, term)
+                                    for term in asked):
         return []
     return asked
+
+
+def written_as_name(text, name, term):
+    """The customer wrote the term as part of a longer word that the product name also carries. 12/5 15:33:
+    "오징어해씨볼 … B등급 4,108원으로 주세요" was told "오징어는 지금 재고가 없습니다": names_product wants the term to end
+    a word (so "세제" is not "입냄세제거"), and "오징어" does not end "오징어해씨볼". A customer asking for 세제 does not
+    write "세제거", so the whole written word must be in the name."""
+    joined = lexicon.flat(name)
+    return any(lexicon.flat(word) in joined for word in re.findall(re.escape(term) + r"[가-힣]+", text or ""))
 
 
 def category_word_in(word, name):
