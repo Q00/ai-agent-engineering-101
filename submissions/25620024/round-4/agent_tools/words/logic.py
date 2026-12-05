@@ -53,6 +53,8 @@ def run(args, kit):
 
 _CAT = {}
 def in_catalog(item):
+    d0 = pdict()                                          # 12-05 20:4x: a word no wholesale product carries (dictionary not_carried) is None
+    if d0 and any(w in str(item) for w in (d0.get('not_carried') or ())): return None
     """'food' / 'goods' when the wholesale catalog carries something by that name, None when nothing in it is even close,
     'unknown' in between or when HQ's list is not there (data/catalog_names.json, every 20 minutes from /api/catalog).
     A name counts when one of the catalog's words is it or ends with it (총각김치 for 김치, 자반고등어 for 고등어). A bare
@@ -141,7 +143,7 @@ def dict_lists():
     """12-05 20:1x (owner: 오인식은 상품 사전으로): honest_no and partner_groups from the product dictionary; this file's lists
     only when the dictionary does not have them."""
     d = pdict() or {}
-    hw = tuple(d.get('honest_no') or HONEST_NO)
+    hw = tuple(d.get('not_carried') or d.get('honest_no') or HONEST_NO)   # 12-05 20:4x: not_carried (honest_no + 세탁세제·섬유유연제·주방세제·셔틀콕·배드민턴)
     pg = {g: (tuple(v[0]), tuple(v[1])) for g, v in (d.get('partner_groups') or {}).items()} or PARTNER_GROUPS
     return hw, pg
 
