@@ -1,0 +1,14 @@
+name: customer_reply
+description: 요청 상품의 최신 재고·등급·기한을 정확히 조회하고, 일치하는 경우에만 원문 인증서가 포함된 서명 결제서를 발급한다. args: {text,history?}
+permission:
+  network: [market.ourolabs.ai]
+  write: [card.json]
+  identity: [shop]
+  wallet: [sign_jwt]
+  pay_limit: 0
+  timeout: 30
+  handles: [a2a]
+logic: logic.py
+test: test.py
+version: 53
+replaces: customer_reply@52
