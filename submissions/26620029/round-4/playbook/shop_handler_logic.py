@@ -333,7 +333,10 @@ def _run(args, kit):
     med = sim.get("market", {}) if sim else market_prices(kit)
     tsale = timesale(now, sim.get("timesale") if sim else None)
     units = [dict(u, _cat=cats.get(u["sku"], "")) for u in units]
-    excl = [re.sub(r"(은|는|이|가|을|를|도|만)$", "", w) for w, _ in re.findall(r"(\S+)\s*(말고|빼고|말구|제외하고)", text)]
+    # 12-05 19:24: "계란 말고 … 구강위생용품이나 전구도 … 같이 안내" means "besides eggs, also …": it dropped the eggs (3 in
+    # stock). "X 말고도" and "X 말고 … Y도/같이/함께" add, they do not exclude.
+    excl = [re.sub(r"(은|는|이|가|을|를|도|만)$", "", m.group(1)) for m in re.finditer(r"(\S+)\s*(말고|빼고|말구|제외하고)(?!도)([^.?!\n]*)", text)
+            if not re.search(r"(\S도\s|같이|함께|추가로|더 )", m.group(3))]
     excl = [w for w in excl if len(w) >= 2 or w in SYN]
     # 12-04 16:10: "텃밭 채소 말고 … 쌈채소를 찾습니다" dropped 쌈채소 (it contains 채소): an excluded word that is part of a
     # word the customer does ask for is not excluded
