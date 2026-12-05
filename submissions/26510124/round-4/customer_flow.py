@@ -78,6 +78,21 @@ def note_customer(root, event, **row):
     except (OSError, TypeError, ValueError): pass
 
 
+def note_failure(root, event, error, started, timeout):
+    """Why a customer got the fixed 'could not issue a checkout' reply (logs/customer-failures.jsonl).
+
+    2026-12-05: a third of customer replies were this fixed text and the cause was swallowed with the exception.
+    Only the error type, our own short message and timings are kept; the customer's words are not written here.
+    """
+    try:
+        now = time.time(); path = Path(root)/'logs/customer-failures.jsonl'; path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open('a') as stream:
+            stream.write(json.dumps({'at': now, 'message': event.id, 'error': type(error).__name__, 'detail': str(error)[:120],
+                'model_seconds': round(now-started, 1), 'timeout_seconds': timeout,
+                'waited_seconds': round(now-event.at, 1)}, ensure_ascii=False)+'\n')
+    except (OSError, TypeError, ValueError, AttributeError): pass
+
+
 def unknown_stock(root):
     """Only historical availability hints; never a quote or checkout authority."""
     from shop_flow import read
@@ -262,6 +277,7 @@ Only the actual checkout tool result will be forwarded as a checkout. Keep the r
             # old 10s cap repeatedly cut off otherwise healthy desk responses.
             reserve = 20 if allowed - {'reply'} else 5
             opts = dict(kwargs, timeout=min(30, max(1, int(remaining)-reserve)), max_tokens=1200)
+            started = time.time()
             complete = getattr(model, 'complete_customer', model.complete)
             raw = complete([messages[0], {'role': 'user', 'content': instruction + '\n' +
                                   json.dumps(body, ensure_ascii=False)}], **opts)
@@ -293,6 +309,7 @@ Only the actual checkout tool result will be forwarded as a checkout. Keep the r
                     warranty_hours=move['args'].get('warranty_hours',f['warranty_hours']))
                     for f in facts if f['unit_id']==move['args']['unit_id']]
             return raw  # The ordinary RoleToolbox still checks approval, freshness, price and reservations.
-        except (OSError, ValueError, TypeError, KeyError):
+        except (OSError, ValueError, TypeError, KeyError) as error:
+            note_failure(self.root, event, error, locals().get('started', time.time()), locals().get('opts', {}).get('timeout'))
             return reply(event, '문의 내용을 받았습니다. 지금 확인된 조건으로 결제서를 제공하지 못해 '
                          '재고와 거래 상태를 확인하겠습니다.')

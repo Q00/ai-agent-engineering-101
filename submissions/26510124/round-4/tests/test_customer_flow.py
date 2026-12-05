@@ -266,6 +266,14 @@ class CustomerTests(unittest.TestCase):
         text=self.call()['args']['text']
         self.assertIn('가격 재확인 중',text);self.assertNotIn('100 크레딧',text)
 
+    def test_fixed_fallback_reply_records_why_without_the_customer_text(self):
+        self.model.outputs=['not json']
+        move=self.call()
+        self.assertIn('결제서를 제공하지 못해',move['args']['text'])
+        row=json.loads((self.root/'logs/customer-failures.jsonl').read_text().splitlines()[-1])
+        self.assertEqual(row['message'],self.event.id);self.assertEqual(row['error'],'JSONDecodeError')
+        self.assertIn('timeout_seconds',row);self.assertNotIn('과자',json.dumps(row,ensure_ascii=False))
+
     def test_real_kit_loop_runs_gated_checkout_and_replies_to_exact_customer(self):
         agent=json.loads((ROOT/'agent.json').read_text());agent['max_steps']=3
         ctx=offline_context();ctx['addresses']={'shop':'fixture'}
