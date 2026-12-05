@@ -42,7 +42,7 @@ def run(args,kit):
     top=sellers.most_common(1)[0][0];lp=[e['data']['amount'] for e in rows if str(e['data'].get('shop','')).rstrip('/')==top];target=min(target,max(statistics.median(lp),.95*target))
    sample=[e for e in rows if e['data'].get('grade')==u['grade']];sample=sample if len(sample)>=3 else rows
    hs=[(e['data']['expires_at']-e['ts'])/3600 for e in sample if isinstance(e['data'].get('expires_at'),(int,float))]
-   if hs and not math.isinf(hours):target=(target-1)*(1-min(.15,max(0,statistics.median(hs)-hours)*.004))+1
+   if hs and not math.isinf(hours) and hours<72:target=(target-1)*(1-min(.15,max(0,statistics.median(hs)-hours)*.004))+1
    historical={'G02f9f99c':6385,'G159be1f8':1940,'G35745411':1924,'G1f5bc355':4455,'G3c4127d8':3555}
    clearbase=statistics.median(gradeprices) if gradeprices else (historical.get(u['sku']) if u['grade']=='C' else (statistics.median(chosen) if chosen else target))
    if clearbase is None:clearbase=statistics.median(chosen) if chosen else target
