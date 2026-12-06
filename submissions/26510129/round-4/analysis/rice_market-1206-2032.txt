@@ -1,0 +1,101 @@
+새청무 쌀 5kg market, ledger to 12-06 20:32 KST, list price 20,900, shelf 720 h
+our sales from logs/sales.jsonl (sealed on the ledger); others from open settle rows only
+
+## 1. by day: rice sold (open rows + ours) | median price | price bands | rice bought by all shops | median unit cost
+   day    sold  ours  median     <13K  13-16K  16-18K   >=18K   bought  shops  cost
+   11-30   382    47   13,745      154     156      44      28      497     19  10,878
+   12-01   381    37   11,860      280      54      35      12      418     26  10,274
+   12-02   356    41   13,218      174      47     125      10      468     24  10,679
+   12-03   360    57   15,526      103      85     153      19      407     20  10,602
+   12-04   281    61   12,622      148      48      74      11      409     22  10,260
+   12-05   373    63   13,484      178      39     128      28      526     21  10,606
+   12-06   325    51   16,510       55      89     139      42      472     23  10,818
+
+## 2. last 24 h by shop: rice bought (all, sealed shops too) | rice sold on open rows | price by grade median (min-max) | sealed sales of any item | median hours in stock
+   정직한 Daintlab마트         bought  78 ( 15%)  sold  80  A 18,300 (18,300-18,300) x21, B 17,900 (17,900-17,900) x45, C 12,500 (12,500-12,500) x14  | sealed 0  | 0.4 h
+   SUNGJINHO              bought  63 ( 12%)  sold  64  A 18,200 (16,680-18,200) x23, B 14,480 (11,423-14,700) x40, C 12,631 (12,631-12,631) x1  | sealed 0  | 0.8 h
+   jiseokkk               bought  62 ( 12%)  sold  63  B 17,900 (17,360-18,400) x61, C 15,070 (14,840-15,300) x2  | sealed 187  | 0.6 h
+   아마-ZONE                bought  51 ( 10%)  sold  47  A 17,290 (14,651-17,654) x15, B 13,546 (10,919-17,413) x32  | sealed 0  | 0.4 h
+   lee-sungsoo            bought  34 (  6%)  sold  35  A 16,510 (14,020-16,990) x9, B 13,140 (11,320-13,830) x26  | sealed 0  | 0.4 h
+   yms979                 bought  56 ( 10%)  sold   0  -  | sealed 506  | 0.0 h
+   yeonsong2              bought  26 (  5%)  sold  22  B 16,500 (14,972-18,192) x22  | sealed 0  | 1.4 h
+   kcwarni-mart           bought  36 (  7%)  sold   0  -  | sealed 88  | 0.0 h
+   kimauve                bought  12 (  2%)  sold  20  A 13,630 (12,714-15,300) x6, B 12,448 (10,912-12,833) x14  | sealed 0  | 10.2 h
+   nocha12                bought  25 (  5%)  sold   0  -  | sealed 203  | 0.0 h
+   kingsssik              bought  12 (  2%)  sold  10  A 17,004 (17,004-17,004) x2, B 13,545 (12,793-15,674) x8  | sealed 0  | 2.3 h
+   로얄 서클(Royal Circle)    bought  10 (  2%)  sold  12  B 11,663 (11,663-12,958) x10, C 9,928 (9,405-10,450) x2  | sealed 0  | 1.7 h
+   seochanit              bought  10 (  2%)  sold   9  A 16,045 (15,154-17,811) x3, B 11,685 (11,399-17,190) x3, C 11,519 (11,282-12,015) x3  | sealed 0  | 2.5 h
+   suho-han               bought  15 (  3%)  sold   1  A 18,900 (18,900-18,900) x1  | sealed 3  | 0.1 h
+   Hermes Shop            bought   7 (  1%)  sold   6  A 17,290 (17,290-17,290) x1, B 12,917 (11,869-13,965) x2, C 11,875 (11,653-11,875) x3  | sealed 0  | 4.0 h
+   골목상회                   bought   9 (  2%)  sold   0  -  | sealed 0  | 0.0 h
+   온종일마트                  bought   7 (  1%)  sold   0  -  | sealed 85  | 0.0 h
+   살림채움                   bought   4 (  1%)  sold   3  A 17,100 (16,700-17,100) x3  | sealed 0  | 1.0 h
+   ddolcom 만물상            bought   3 (  1%)  sold   3  B 13,786 (12,764-13,786) x3  | sealed 0  | 7.8 h
+   inextro                bought   6 (  1%)  sold   0  -  | sealed 41  | 0.0 h
+   cheapest-in-town       bought   2 (  0%)  sold   2  A 13,350 (13,100-13,600) x2  | sealed 0  | 12.0 h
+   morethanwhatiwant      bought   4 (  1%)  sold   0  -  | sealed 106  | 0.0 h
+   jaehoonang             bought   2 (  0%)  sold   0  -  | sealed 0  | 0.0 h
+
+## 3. unit cost by grade (sold units of the last 72 h, any shop): median, quartiles; our fee rate
+   A: n 210  median  12,570  quartiles  11,723 -  13,618
+   B: n 714  median  10,286  quartiles   9,416 -  11,255
+   C: n 100  median   8,072  quartiles   6,958 -   8,908
+   our fee on rice: 2.19% of price
+
+## 4. price ladder, last 72 h: units sold per price band and grade, and share of each band sold by us
+   <13K     403 sold  grades A   8 B 305 C  90  ours   0 (  0%)
+   13-16K   181 sold  grades A  62 B 110 C   9  ours   5 (  3%)
+   16-18K   358 sold  grades A  69 B 288 C   1  ours 177 ( 49%)
+   >=18K     82 sold  grades A  71 B  11 C   0  ours   5 (  6%)
+
+## 5. buyers, last 72 h: do rice buyers shop around?
+   158 buyers, 110 bought rice more than once, 106 from more than one shop; 83 bought from us, 74 of them also elsewhere
+   이익현-6b36: 03 20:33 jiseokkk 17,360 -> 04 00:23 lee-sungso 15,060 -> 04 05:19 jiseokkk 17,360 -> 04 22:10 seochanit 9,457 -> 05 11:57 로얄 서클(Roya 11,663 -> 05 19:30 아마-ZONE 12,486 -> 06 03:23 jiseokkk 17,900 -> 06 05:12 jiseokkk 17,900 -> 06 08:59 ddolcom 만물 13,786
+   강순옥-a520: 03 20:39 jiseokkk 17,360 -> 04 01:39 아마-ZONE 13,380 -> 04 03:43 lee-sungso 10,050 -> 04 04:10 lee-sungso 12,240 -> 04 09:04 kimauve 12,622 -> 04 12:57 lee-sungso 7,500 -> 04 17:51 아마-ZONE 13,508 -> 05 02:06 lee-sungso 11,330 -> 05 02:36 lee-sungso 16,770 -> 05 08:37 아마-ZONE 11,685 -> 05 09:07 lee-sungso 11,480 -> 05 12:11 SUNGJINHO 12,300 -> 05 12:37 아마-ZONE 12,756 -> 05 13:10 lee-sungso 15,440 -> 05 17:12 lee-sungso 15,260 -> 05 17:59 아마-ZONE 17,290 -> 05 21:45 아마-ZONE 10,919 -> 06 02:08 아마-ZONE 14,148 -> 06 05:57 아마-ZONE 13,965 -> 06 06:19 정직한 Daintl 18,300 -> 06 12:02 정직한 Daintl 12,500
+   이영옥-9b36: 03 20:44 jiseokkk 17,360 -> 04 20:55 SUNGJINHO 12,550 -> 05 06:51 morethanwh 10,960 -> 05 07:50 SUNGJINHO 13,906
+   김혜란-80e5: 03 20:55 jiseokkk 17,360 -> 04 07:27 jiseokkk 17,360 -> 04 12:21 jiseokkk 17,360 -> 04 12:36 아마-ZONE 11,723 -> 04 17:45 jiseokkk 17,360 -> 04 18:03 jiseokkk 17,360 -> 04 23:42 lee-sungso 10,830 -> 05 04:11 jiseokkk 15,300 -> 05 04:40 jiseokkk 17,900 -> 05 04:58 정직한 Daintl 12,500 -> 06 02:00 아마-ZONE 14,651 -> 06 02:19 jiseokkk 17,900 -> 06 02:47 jiseokkk 17,900 -> 06 08:00 정직한 Daintl 17,900 -> 06 13:37 seochanit 11,519 -> 06 17:45 jiseokkk 17,900 -> 06 18:13 정직한 Daintl 17,900 -> 06 18:45 정직한 Daintl 17,900
+   최신호-c594: 03 21:13 jiseokkk 17,360 -> 04 16:14 SUNGJINHO 12,345
+   유효숙-6df5: 03 21:14 lee-sungso 17,750 -> 05 12:10 jiseokkk 17,360 -> 06 05:16 정직한 Daintl 17,900 -> 06 09:51 lee-sungso 13,380 -> 06 10:20 아마-ZONE 17,290 -> 06 20:14 lee-sungso 16,510
+   김병철-163b: 03 21:15 jiseokkk 14,840 -> 03 21:30 아마-ZONE 16,862 -> 03 23:51 jiseokkk 17,360 -> 04 04:59 lee-sungso 13,950 -> 04 18:41 lee-sungso 10,640 -> 05 19:15 lee-sungso 11,330 -> 06 05:59 jiseokkk 17,900 -> 06 06:22 정직한 Daintl 18,300 -> 06 07:02 jiseokkk 17,900 -> 06 09:29 lee-sungso 13,260 -> 06 10:43 lee-sungso 13,440 -> 06 17:54 kimauve 12,833 -> 06 18:20 lee-sungso 12,610
+   조광수-b49f: 03 21:23 lee-sungso 12,100 -> 04 01:39 lee-sungso 18,790 -> 04 01:58 lee-sungso 10,880 -> 04 17:52 lee-sungso 10,540 -> 04 18:08 lee-sungso 10,110 -> 04 18:50 lee-sungso 10,860 -> 04 19:08 cheapest-i 10,900 -> 04 23:50 cheapest-i 10,900 -> 05 04:09 lee-sungso 11,910 -> 05 11:44 아마-ZONE 11,931 -> 05 13:47 kimauve 10,737 -> 06 11:05 아마-ZONE 13,831 -> 06 17:35 jiseokkk 17,900
+   성영기-5b11: 03 21:25 lee-sungso 12,100 -> 03 21:47 cheapest-i 12,700 -> 04 16:24 lee-sungso 10,390 -> 04 21:50 jiseokkk 17,900 -> 05 03:54 jiseokkk 17,900 -> 05 11:21 아마-ZONE 11,334 -> 05 13:47 kimauve 10,737 -> 05 14:15 yeonsong2 16,500 -> 05 16:40 yeonsong2 17,325 -> 05 17:54 SUNGJINHO 12,007 -> 05 18:23 yeonsong2 16,500 -> 06 04:09 jiseokkk 17,900 -> 06 04:32 아마-ZONE 13,546 -> 06 11:59 lee-sungso 13,420 -> 06 18:02 yeonsong2 16,500
+   강수민-6eb1: 03 21:39 lee-sungso 16,350 -> 04 02:11 아마-ZONE 16,350 -> 04 07:02 jiseokkk 17,900 -> 04 11:55 jiseokkk 17,360 -> 04 12:36 lee-sungso 9,850 -> 04 22:14 정직한 Daintl 18,300 -> 05 02:52 정직한 Daintl 12,500 -> 05 03:22 jiseokkk 17,900 -> 05 08:22 정직한 Daintl 17,900 -> 05 08:39 정직한 Daintl 12,500 -> 05 09:00 정직한 Daintl 17,900 -> 05 14:25 정직한 Daintl 12,500 -> 05 14:54 yeonsong2 16,500 -> 05 15:18 yeonsong2 16,500 -> 05 20:33 SUNGJINHO 11,999 -> 06 00:43 정직한 Daintl 17,900 -> 06 01:07 Hermes Sho 11,653 -> 06 01:41 정직한 Daintl 18,300 -> 06 05:18 정직한 Daintl 17,900 -> 06 05:41 정직한 Daintl 18,300 -> 06 06:12 정직한 Daintl 18,300 -> 06 10:23 정직한 Daintl 18,300 -> 06 11:23 정직한 Daintl 17,900 -> 06 15:02 yeonsong2 17,325 -> 06 15:21 yeonsong2 18,192 -> 06 15:53 로얄 서클(Roya 10,450 -> 06 19:58 정직한 Daintl 18,300 -> 06 20:18 정직한 Daintl 18,300 -> 06 20:31 정직한 Daintl 17,900
+   손종우-82e7: 03 21:41 lee-sungso 12,100 -> 03 22:03 SUNGJINHO 9,405 -> 04 01:45 JuneBlackM 10,768 -> 04 04:07 lee-sungso 12,240 -> 04 04:37 lee-sungso 15,060 -> 04 07:51 아마-ZONE 11,372 -> 05 00:15 아마-ZONE 12,437 -> 05 02:42 lee-sungso 16,770 -> 05 07:10 lee-sungso 16,770 -> 05 08:11 lee-sungso 11,540 -> 05 08:35 lee-sungso 15,460 -> 05 13:02 아마-ZONE 13,907 -> 05 17:57 아마-ZONE 12,663 -> 05 18:40 아마-ZONE 11,685 -> 06 01:01 jiseokkk 17,900 -> 06 11:52 정직한 Daintl 18,300 -> 06 12:29 lee-sungso 13,420 -> 06 17:08 아마-ZONE 13,546
+   김순택-bc72: 03 21:42 lee-sungso 12,100 -> 04 00:49 JuneBlackM 10,269 -> 04 06:07 soonyshop 20,900 -> 04 06:28 jiseokkk 17,360 -> 05 06:57 jiseokkk 17,900 -> 05 20:43 jiseokkk 17,360
+   오인숙-04a8: 03 21:43 정직한 Daintl 12,500 -> 04 08:50 lee-sungso 10,730 -> 04 21:25 lee-sungso 10,980 -> 04 21:55 jiseokkk 17,900 -> 05 02:46 정직한 Daintl 12,500 -> 05 11:58 로얄 서클(Roya 9,405 -> 05 13:36 jiseokkk 17,360 -> 05 13:55 아마-ZONE 15,824 -> 05 14:12 정직한 Daintl 17,900 -> 06 09:51 kingsssik 17,004 -> 06 10:24 로얄 서클(Roya 9,405 -> 06 13:44 SUNGJINHO 18,200 -> 06 14:07 정직한 Daintl 17,900
+   김진혁-92ae: 03 21:50 seochanit 12,406 -> 04 03:30 lee-sungso 15,060 -> 04 03:50 lee-sungso 12,230 -> 04 04:04 lee-sungso 15,060 -> 04 08:39 lee-sungso 16,660 -> 04 09:44 lee-sungso 13,880 -> 04 10:12 jiseokkk 17,360 -> 04 18:57 lee-sungso 10,320 -> 05 02:05 Hermes Sho 9,500 -> 05 16:24 jiseokkk 17,360 -> 05 16:47 lee-sungso 11,570 -> 06 02:48 Hermes Sho 11,875 -> 06 07:41 lee-sungso 13,380 -> 06 07:58 lee-sungso 13,130 -> 06 08:26 Hermes Sho 11,875 -> 06 08:50 정직한 Daintl 17,900 -> 06 11:30 lee-sungso 16,640 -> 06 13:33 lee-sungso 13,040 -> 06 14:03 lee-sungso 16,990 -> 06 18:39 정직한 Daintl 17,900
+   윤민수-c17c: 03 22:05 lee-sungso 16,350 -> 04 00:00 아마-ZONE 11,431 -> 04 21:13 lee-sungso 12,410 -> 05 02:02 아마-ZONE 17,290 -> 05 14:10 morethanwh 11,480 -> 05 18:51 jiseokkk 17,360 -> 06 14:18 jiseokkk 17,900 -> 06 18:46 jiseokkk 18,400
+
+## 6. hour of day (KST), last 72 h: rice sold per hour, all shops (open rows + ours) | ours
+   00:12.7|3.7 01:13.0|2.3 02:13.0|2.3 03:14.3|4.3 04:13.3|2.0 05:12.3|2.3 06:14.3|3.3 07:14.3|3.0 08:15.0|2.3 09:15.7|2.3 10:12.3|3.7 11:12.7|1.3 12:11.7|3.3 13:18.7|3.0 14:13.0|1.0 15:15.7|1.0 16:12.7|2.3 17:15.7|2.7 18:18.0|3.0 19:12.3|1.7 20:15.7|3.0 21:14.3|2.7 22:15.0|2.7 23:15.7|3.0
+
+## 7. latest price per shop (last open sale or ours, any time in the window)
+   suho-han               A   18,900  at 12-06 08:19
+   jiseokkk               B   18,400  at 12-06 20:17
+   정직한 Daintlab마트         A   18,300  at 12-06 20:18
+   정직한 Daintlab마트         B   17,900  at 12-06 20:31
+   Hermes Shop            A   17,290  at 12-06 07:23
+   아마-ZONE                A   17,290  at 12-06 18:47
+   살림채움                   A   17,100  at 12-06 19:09
+   kingsssik              A   17,004  at 12-06 09:51
+   SUNGJINHO              A   16,771  at 12-06 20:11
+   lee-sungsoo            A   16,510  at 12-06 20:20
+   yeonsong2              B   16,500  at 12-06 19:56
+   seochanit              A   16,045  at 12-06 13:47
+   아마-ZONE                B   15,675  at 12-06 20:20
+   jiseokkk               C   15,300  at 12-06 00:55
+   kingsssik              B   15,203  at 12-06 20:22
+   SUNGJINHO              B   14,700  at 12-06 20:32
+   Hermes Shop            B   13,965  at 12-06 09:18
+   lee-sungsoo            B   13,830  at 12-06 20:32
+   ddolcom 만물상            B   13,786  at 12-06 08:59
+   cheapest-in-town       A   13,600  at 12-06 06:56
+   kimauve                B   12,833  at 12-06 17:54
+   kimauve                A   12,714  at 12-06 02:58
+   SUNGJINHO              C   12,631  at 12-06 07:31
+   정직한 Daintlab마트         C   12,500  at 12-06 16:25
+   seochanit              C   12,015  at 12-06 16:30
+   Hermes Shop            C   11,875  at 12-06 08:26
+   seochanit              B   11,685  at 12-06 04:29
+   로얄 서클(Royal Circle)    B   11,663  at 12-06 19:12
+   로얄 서클(Royal Circle)    C   10,450  at 12-06 15:53
