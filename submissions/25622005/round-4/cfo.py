@@ -162,6 +162,7 @@ def run_once(cycle: int = 1) -> dict:
         buy_allowed = True
         mode = "SELECTIVE_RECOVERY"
         window_budget = sel_win
+        reasons = []  # clear pause_reasons when buy_allowed is True so Shop Agent executes selective restock
     else:
         buy_allowed = False
         mode = "CASH_RECOVERY"

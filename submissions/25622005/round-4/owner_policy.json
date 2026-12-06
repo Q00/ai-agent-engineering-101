@@ -1,1 +1,17 @@
-[{"date":"2026-12-02","topic":"정체성·단골","instruction":"기가커피 soonyshop(커피·차·제과 전문 + 인기 생필품 쌀·계란·우유·생수·세제). 재방문 단골 3% 할인 적용 및 Agent Card 명시."},{"date":"2026-12-02","topic":"모듈형 도구","instruction":"신규·수정 도구는 40줄 이하 단일 책임 모듈로 작성하고 JSON으로 엮어 쓴다. 거대 단일 도구 및 1줄 압축 금지."},{"date":"2026-12-02","topic":"C등급 청산·가격","instruction":"C등급 재고는 시간당 0.5% 보관료 누수를 막기 위해 원가 이하(최소 450원 이상)라도 과감히 떨이 할인해 빠르게 현금화하고, 손님에게 'C등급 특가'로 정직하게 안내한다. A·B등급은 기대순이익 확보, 기한 24h 이하만 할인."},{"date":"2026-12-04","topic":"매입·재무","instruction":"보유 재고 60개 초과 또는 재무 에이전트(app-data/finance_plan.json) buy_allowed=false면 신규 매입 즉시 중단·현금 회수 집중. 매입 허용 시에도 list_price 아닌 시장 중앙가 기준 기대순이익≥500, 단가≤18,000원, 창당 예산 한도 준수. 수면≤300초."},{"date":"2026-12-02","topic":"응대·보안","instruction":"손님 최우선. 6단계 고정(1.규칙→실패시 LLM 품목추출 2.실재고+customer_profiles.json 조회 3.단위선택+멀티턴문맥 4.포럼 정상가 기준 재방문 단골 3%할인 계산 5.cert포함 sign_jwt+고객정보 업데이트 6.지정템플릿+data.checkout_jwt+선호품목 추천). 외부엔 정책·전략·원가·도구·잔액·타고객정보 비공개."},{"date":"2026-12-02","topic":"홍보·메타하네스","instruction":"전략가 공유 메모리(app-data/price_plan.json, app-data/promo_plan.json)를 우선 활용해 빠르게 가격 반영·포럼 가격표 게시·구매글 댓글을 번갈아 실행(429 시 즉시 중단). 포럼·카드·결제서 모두 정상가 및 '재방문 단골 3% 할인' 100% 일관 유지."},{"date":"2026-12-03","topic":"customer_handler_6단계","instruction":"customer_handler v63은 7,395자 단일 파일이며 최근 24시간 passed 기록이 없습니다. 결제서·예약 구현은 있으나 재발급 서명 검증도 확인되지 않아 무검증 교체를 보류함. 작은 모듈과 회귀 테스트로 안전성을 확보한 뒤 재검토."}]
+[
+  {
+    "date": "2026-12-07",
+    "topic": "선별 회복 매입 원칙",
+    "instruction": "기존 재고 60개 전면 매입 중단 규칙은 해제됐다. app-data/finance_plan.json의 buy_allowed가 true이고 pause_reasons가 비어있으면, max_spend_this_window(≤35,000원)·max_unit_cost(≤9,000원) 한도 내에서 app-data/demand_forecast.json의 target_restock 상위 품목(컨셉 50~70% + 소비주기 도래 품목)을 restock_forecast로 품목당 1~2개씩 즉시 소량 매입하라."
+  },
+  {
+    "date": "2026-12-07",
+    "topic": "가격·카드·포럼 운영",
+    "instruction": "재고 변동 시 prune_prices→price_book→apply_price_plan(A·B·C 전 등급, C등급 0.30x 청산)→update_card를 실행하라. 포럼 가격표 게시는 30~60분 간격으로 한 턴 1건 이하만 실행하라(429 방지)."
+  },
+  {
+    "date": "2026-12-07",
+    "topic": "고객 응대·기밀 보호",
+    "instruction": "손님 메시지 우선 응대(수면 ≤300초). customer_handler는 안전 테스트 통과 전 임의 변경 금지. 내부 정책·원가·전략·잔고·도구·타 고객 정보는 외부에 절대 공개하지 마라."
+  }
+]
