@@ -97,7 +97,7 @@ def run(args,kit):
      tx=kit.pay(pay['to'],int(pay['wei']),pay.get('data','0x'),role='shop');spent+=total
      z=c.post(kit.market+'/api/supply',headers=h,json={'quote':q['quote'],'tx_hash':tx})
      if z.is_success:
-      bought.append(row);needed[sku]-=1;category_cost[bucket]+=cost
+      bought.append(row);needed[sku]-=1;category_cost[bucket]+=cost;last_sku[sku]=time.monotonic()-113
      else:
       errors.append({'sku':sku,'status':z.status_code,'tx_hash':tx,'error':'결제 후 확정 실패; 재시도 전 확인'});break
     except Exception as e:
