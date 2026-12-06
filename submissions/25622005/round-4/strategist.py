@@ -149,13 +149,15 @@ def run_once(cycle: int = 1) -> dict:
             floor = math.ceil((cost + 420 + min_profit) / 0.99) if cost > 0 else c_floor
             eff_undercut = max(ab_undercut, 0.06) if cfo_override else ab_undercut
             target = math.floor(med * (1.0 - eff_undercut))
-            # In CASH_RECOVERY mode, cap A/B markup so stock turns into cash before decaying to C-grade
-            if cfo_override and cost > 0:
-                fast_cap = math.ceil(floor * 1.08)
+            # In CASH_RECOVERY / C-grade > 15% mode, sell B-grade fast (near floor) BEFORE it degrades into C-grade
+            c_over = isinstance(cfo_plan, dict) and bool(cfo_plan.get("c_ratio_over_limit"))
+            if (cfo_override or c_over) and cost > 0:
+                fast_mult = 1.03 if (g == "B" and c_over) else 1.08
+                fast_cap = math.ceil(floor * fast_mult)
                 target = min(target, fast_cap)
             new_p = min(lp, max(floor, target))
             clearance = bool(u.get("할인대상"))
-            if not clearance and not cfo_override and old_p > 0 and new_p >= floor and abs(new_p - old_p) / old_p < 0.03:
+            if not clearance and not cfo_override and not c_over and old_p > 0 and new_p >= floor and abs(new_p - old_p) / old_p < 0.03:
                 new_p = old_p
 
         if new_p != old_p:

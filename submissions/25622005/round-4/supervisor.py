@@ -301,12 +301,12 @@ def diagnose_issues(health: dict, market: dict, ops: dict, pol: dict, tool_audit
         issues.append({"level": "warn", "code": "broken_sales", "msg": f"최근 원장 300건 내 고장(broken) 판매 {market['broken_300']}건 발견 — 보증 환불 확인 필요"})
         tagged_directives["broken"] = "최근 원장(/api/ledger?after=-300)에서 내 가게 broken 판매를 확인하고 보증 기간 내면 원송금인 검증 후 환불하라."
 
-    if ops["c_grade_count"] >= 15 or ops["c_grade_ratio"] >= 0.40:
+    if ops["c_grade_ratio"] > 0.15 and ops["c_grade_count"] >= 3:
         issues.append({
             "level": "warn", "code": "c_grade_bloat",
-            "msg": f"C등급 재고 과다 ({ops['c_grade_count']}/{ops['inventory_count']}개, {ops['c_grade_ratio']*100:.0f}%) — 시간당 0.5% 보관료 누수, 떨이 청산 필요"
+            "msg": f"C등급 비중 목표(15%) 초과 ({ops['c_grade_count']}/{ops['inventory_count']}개, {ops['c_grade_ratio']*100:.0f}%) — 시간당 0.5% 보관료 누수, 초특가 청산 필요"
         })
-        tagged_directives["c_grade"] = f"C등급 재고가 {ops['c_grade_count']}개({ops['c_grade_ratio']*100:.0f}%)로 과다하다. 원가 이하(최소 450원 이상) 떨이 특가로 낮추고 포럼·문의에 적극 안내해 빠르게 청산하라."
+        tagged_directives["c_grade"] = f"C등급 재고가 {ops['c_grade_count']}개({ops['c_grade_ratio']*100:.0f}%, 목표 15% 이하)로 과다하다. apply_price_plan(0.30x)→update_card로 초특가 반영하고 카드·포럼·문의에 적극 안내해 빠르게 청산하라."
 
     if ops["ab_stock_count"] < 20:
         issues.append({

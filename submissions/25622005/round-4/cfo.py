@@ -167,15 +167,18 @@ def run_once(cycle: int = 1) -> dict:
         mode = "CASH_RECOVERY"
         window_budget = 0
 
-    # Dynamic clearance aggressiveness based on hourly storage burn & C-grade bloat
-    if len(c_units) >= 30:
-        c_ratio = 0.35
+    # Dynamic clearance aggressiveness based on C-grade share (target <= 15%) & hourly storage burn
+    max_c_share = float(pol.get("max_c_grade_ratio") or 0.15)
+    c_share = round(len(c_units) / total_units, 3) if total_units > 0 else 0.0
+    c_over_limit = c_share > max_c_share
+    if c_share > 0.30 or len(c_units) >= 30:
+        c_ratio = 0.30
         clearance_urgency = "HIGH"
-    elif hourly_burn >= high_burn or len(c_units) >= 20:
-        c_ratio = 0.50
+    elif c_over_limit or hourly_burn >= high_burn:
+        c_ratio = 0.45
         clearance_urgency = "HIGH"
     else:
-        c_ratio = 0.72
+        c_ratio = 0.70
         clearance_urgency = "NORMAL"
 
     # Evaluate true market-median ROI for analyst's top SKUs
@@ -208,6 +211,9 @@ def run_once(cycle: int = 1) -> dict:
         "inventory_units": total_units,
         "ab_units": len(ab_units),
         "c_units": len(c_units),
+        "c_grade_ratio": c_share,
+        "max_c_grade_ratio": max_c_share,
+        "c_ratio_over_limit": c_over_limit,
         "inventory_cost_credits": inv_cost,
         "c_grade_cost_credits": c_cost,
         "hourly_storage_burn": hourly_burn,

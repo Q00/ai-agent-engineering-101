@@ -376,6 +376,10 @@ def run_once(cycle: int = 1) -> dict:
     concept_kws = tuple(w.strip() for w in str(pol.get("concept_keywords") or DEFAULT_POLICY["concept_keywords"]).split(",") if w.strip())
     core_kws = tuple(w.strip() for w in str(pol.get("core_keywords") or "").split(",") if w.strip()) or CORE_KEYWORDS
     c_mode = str(pol.get("c_grade_active_mode") or "halve")
+    c_over_limit = isinstance(cfo_plan, dict) and bool(cfo_plan.get("c_ratio_over_limit"))
+    if c_over_limit:
+        c_mode = "block"  # never restock any SKU that already has C-grade units while C > 15%
+        max_per_sku = min(max_per_sku, 2)  # keep lot size small so stock sells before aging to C
 
     # Dynamic concept ratio (50% -> up to 70% as concept items sell more)
     tot_our = sum(our_sales.values())
