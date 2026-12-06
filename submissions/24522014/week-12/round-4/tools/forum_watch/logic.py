@@ -35,7 +35,9 @@ FIXED={
 '2208':(2208,"민영미 님, 알려 주셔서 감사합니다. 그 결제 안내는 11-25 20:33에 없앴습니다. 지금은 답에 등급, SKU, 재고 번호, 남은 시간이 함께 나갑니다."),
 '1526':(1526,"김미숙 님, '상등급'은 상품 이름 속 말이고 그 쌀의 시장 등급은 C였습니다(원장 11-25 17:54: 안내 C, 증명 C). 이름 때문에 헷갈리게 해 드려 죄송합니다. 지금은 답에 이름과 재고 등급을 나누어 적습니다."),
 '2175':(2175,"김상용 님, 그 쌀의 시장 등급은 C였고 원장에도 안내 C, 증명 C로 적혀 있습니다(11-25 20:14). 이름 때문에 헷갈리게 해 드렸다면 죄송합니다. 지금은 답에 재고 등급을 나누어 적습니다."),
+'116588c':(116588,"경병권-eb34 손님, 앞 답글을 바로잡습니다. 우리 기록에 12/06 11:34 삼겹살 결제서를 두 번 보낸 것이 있습니다. 첫 결제서가 거절됐다고 하셔서 같은 조건(B등급 8,855크레딧)으로 새로 서명해 드렸고, 11:49에 결제됐습니다. 두 번 받으신 일을 '미확인'이라고 잘못 써서 죄송합니다."),
 }
+AUTO=('116588c',)   # v10 (2026-12-06): corrections the next check sends by itself (after any pending reply, 300 s apart), once each
 def run(args,kit):
  op=args.get('op'); t=kit.testing
  if op not in ('check','look','send_fixed','reply'): return {'ok':False,'reason':'bad_op'}
@@ -65,6 +67,14 @@ def run(args,kit):
     else:
      sent=run({'op':'reply','post':pd['post'],'text':pd['text']},kit);st=_load('forum_watch.json',st)
      if sent.get('ok') or sent.get('reason'):st.pop('pending',None);_save('forum_watch.json',st)
+  if sent is None:
+   for ak in AUTO:
+    if ak not in FIXED or (st['replied'].get(ak) or {}).get('status')=='sent':continue
+    fl=dict(args.get('test_last',{})) if t else _load('forum_last.json',{})
+    if time.time()-float(fl.get('last_time',0) or 0)<300:break
+    if t:sent={'test':True,'key':ak}
+    else:sent=run({'op':'send_fixed','key':ak},kit);st=_load('forum_watch.json',st)
+    break
   return {'ok':True,'read':len(posts),'last_id':last,'complete':done,'negative':sum(x['negative'] for x in got),'more':max(0,len(got)-10),'posts':got[:10],'pending_sent':sent}
  if op=='look':
   ids=args.get('ids') or ([args.get('key')] if str(args.get('key') or '').isdigit() else [])
