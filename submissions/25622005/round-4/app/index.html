@@ -70,8 +70,10 @@ header{display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-are
 .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px}
 .chip{border:1px solid var(--line-strong);background:var(--bg);border-radius:999px;padding:7px 14px;font-size:13px;color:var(--text-soft)}
 .chip:active{background:var(--hover)}
-.row{display:flex;margin:3px 0}
+.row{display:flex;align-items:flex-end;gap:6px;margin:3px 0}
 .row.me{justify-content:flex-end}
+.time{font-size:11px;color:var(--text-mute);white-space:nowrap;flex-shrink:0;padding-bottom:2px}
+.day-sep{text-align:center;color:var(--text-mute);font-size:11px;margin:14px 0 8px}
 .bubble{max-width:82%;padding:9px 14px;border-radius:18px;white-space:pre-wrap;overflow-wrap:anywhere;animation:in .2s var(--ease)}
 .me .bubble{background:var(--primary);color:var(--primary-ink);border-bottom-right-radius:6px}
 .me.pending .bubble{opacity:.5}
@@ -584,6 +586,19 @@ async function loadDashboard() {
 }
 $('d_refresh').onclick = loadDashboard;
 
+function fmtChatTime(ts) {
+  if (!ts) return '';
+  const d = new Date(ts > 1e12 ? ts : ts * 1000);
+  if (isNaN(d.getTime())) return '';
+  return d.toLocaleTimeString('ko-KR', {hour: '2-digit', minute: '2-digit', hour12: false});
+}
+function fmtChatDay(ts) {
+  if (!ts) return '';
+  const d = new Date(ts > 1e12 ? ts : ts * 1000);
+  if (isNaN(d.getTime())) return '';
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 function draw() {
   const items = view.chat.concat(cards).sort((a, b) => a.ts - b.ts);
   const mine = view.chat.filter(m => m.who === me).length;
@@ -600,26 +615,32 @@ function draw() {
     $('log').querySelectorAll('.chip').forEach(b => b.onclick = () => send(b.textContent));
     return;
   }
-  let html = '', last = '';
+  let html = '', last = '', lastDay = '';
   for (const m of items) {
+    const day = fmtChatDay(m.ts), tm = fmtChatTime(m.ts);
+    if (day && day !== lastDay) { html += `<div class="day-sep">${day}</div>`; lastDay = day; }
+    const tmHtml = tm ? `<span class="time">${tm}</span>` : '';
     if (m.who === 'ask') {
-      html += `<div class="card"><div class="k">${esc(name)}</div><b>${esc(m.title)}</b><div>${esc(m.text)}</div>`
+      html += `<div class="card"><div class="k">${esc(name)}${tm ? ' · ' + tm : ''}</div><b>${esc(m.title)}</b><div>${esc(m.text)}</div>`
         + (m.picked === null ? `<div class="opts">${m.options.map((o, i) => `<button type="button" data-ask="${esc(m.id)}" data-i="${i}">${esc(o)}</button>`).join('')}</div>`
                              : `<div class="picked">내 결정: ${esc(m.picked)}</div>`) + '</div>';
     } else if (m.who === 'card') {
-      html += `<div class="card"><div class="k">${esc(name)}</div><b>${esc(m.title)}</b><div>${esc(m.text)}</div></div>`;
+      html += `<div class="card"><div class="k">${esc(name)}${tm ? ' · ' + tm : ''}</div><b>${esc(m.title)}</b><div>${esc(m.text)}</div></div>`;
     } else if (m.who === 'kit') {
-      html += `<div class="sys">${esc(m.text)}</div>`;
+      html += `<div class="sys">${esc(m.text)}${tm ? ' · ' + tm : ''}</div>`;
     } else if (m.who === me) {
-      html += `<div class="row me"><div class="bubble">${esc(m.text)}</div></div>`;
+      html += `<div class="row me">${tmHtml}<div class="bubble">${esc(m.text)}</div></div>`;
     } else {
       const cls = m.who === 'agent' ? 'agent' : 'other';
       if (cls === 'other' && last !== m.who) html += `<div class="name">${esc(m.who)}</div>`;
-      html += `<div class="row ${cls}"><div class="bubble">${esc(m.text)}</div></div>`;
+      html += `<div class="row ${cls}"><div class="bubble">${esc(m.text)}</div>${tmHtml}</div>`;
     }
     last = m.who;
   }
-  for (const p of pending) html += `<div class="row me pending"><div class="bubble">${esc(p.text)}</div></div>`;
+  for (const p of pending) {
+    const ptm = fmtChatTime(p.ts);
+    html += `<div class="row me pending">${ptm ? `<span class="time">${ptm}</span>` : ''}<div class="bubble">${esc(p.text)}</div></div>`;
+  }
   if (waiting) html += `<div class="row agent typing"><div class="bubble"><i></i><i></i><i></i></div></div>`;
   $('log').innerHTML = html;
   if (atEnd || pending.length) sc.scrollTop = sc.scrollHeight;
@@ -675,7 +696,7 @@ $('log').addEventListener('click', e => {
 async function send(text) {
   text = text.trim();
   if (!text) return;
-  pending.push({text, base: view.chat.filter(m => m.who === me).length + pending.length});
+  pending.push({text, ts: Date.now() / 1000, base: view.chat.filter(m => m.who === me).length + pending.length});
   waiting++; draw(); status();
   try { await miniapp.chat(text, me); } catch (e) {}
   waiting--; draw(); status();
