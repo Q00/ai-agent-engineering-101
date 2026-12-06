@@ -86,7 +86,10 @@ case "${1:-status}" in
         n=$((n + 1)); w=$(( 30 * n )); [ $w -gt 300 ] && w=300
         sleep $w
       done' "$PY" "$REPO/scripts/round4/agent_kit.py" run --dir "$HERE" --market https://market.ourolabs.ai \
-      --name jiseokkk --tunnel --app 8800 --app-tunnel >> "$OUT" 2>&1 < /dev/null &
+      --name jiseokkk --tunnel --app 8800 $([ -n "${NO_APP_TUNNEL:-}" ] || echo --app-tunnel) >> "$OUT" 2>&1 < /dev/null &
+    # NO_APP_TUNNEL=1 ./run.sh start: the app stays on 127.0.0.1:8800 only (owner/owner_say.py uses that). Added 12-06
+    # 22:27 after a reboot: restarts asked Cloudflare for two quick tunnels each time, it answered 429, and the second
+    # (app) tunnel kept timing out, which ends the kit.
     echo $! > "$PIDF"
     chmod 600 "$OUT" 2>/dev/null || true
     echo "started under a supervisor (pid $(cat "$PIDF")); app links with the access code: grep 'app] open' $OUT | tail -2"
