@@ -35,8 +35,13 @@ No model call: every step is code, so it costs nothing and each decision can be 
                       (never under `floor`). Guard: when the 24-h mean rank is guard_rank+ places worse than at the
                       first step, the last step is undone and the rule pauses pause_h.
             Never rested: the owner's lines (restock_lots.fresh_min_keep, depth.flow staples/core/h24_allow, depth.extra),
-            re-quote lines, trial lines, and lines the top shops sell that we run out of (starved). Held C and leftovers
-            are not sold down here (the price tool never goes under cost for A/B; the owner left C as it is): reported.
+            re-quote lines, trial lines, and lines the top shops sell that we run out of (starved).
+              leftover (owner 12-06 13:40 "두개 다 하면 되는거 아닌가": cut to the top shops' level AND sell the leftovers
+                      under cost) A/B food units of lines we no longer buy that sold max_sold72 or fewer in 72 h and are
+                      promised to nobody go into clear.ab_out_sku {sku: ratio}: the price tool offers them at cost x
+                      ratio (agent task, check ab_out_price in ops/tasks.py; no effect until that patch is forged).
+                      A line leaves the map when its A/B units are gone or it is bought again.
+            Held C is not sold down here (the owner left C as it is): reported.
   execute   ops/params.json (updated_by strategist, logged in logs/params.jsonl), state/strategy_report.md (Korean, for
             the owner), logs/strategy.jsonl (every cycle: observation summary, findings, actions, and the baseline -
             mean rank 24 h, sales and net a day - that the next cycles are judged against).
@@ -76,7 +81,8 @@ DEF = {"on": True, "execute": True, "every_h": 2,
        "starved": {"min_top24": 20, "empty": 0.5, "calm": 0.3, "max": 4, "retry": 3, "max_loss72": 30000},
        "shelf": {"on": True,
                  "waste": {"min_units": 2, "min_share": 0.2, "min_loss72": 5000, "rest_h": 72, "max": 3},
-                 "range": {"min_sold72": 12, "step": 4, "step_h": 12, "floor": 12, "guard_rank": 1.0, "pause_h": 24, "rest_h": 240}},
+                 "range": {"min_sold72": 12, "step": 4, "step_h": 12, "floor": 12, "guard_rank": 1.0, "pause_h": 24, "rest_h": 240},
+                 "leftover": {"on": False, "ratio": 0.6, "max_sold72": 1}},
        "ab": {"on": True, "block_h": 3, "skip_h": 1, "days": 2, "min_diff": 1.0, "max_loss_day": 100000, "queue": []}}
 PATTERN = "ABBABAABBAABABBA"                                   # 16 blocks of 3 h = 2 days
 
@@ -193,6 +199,13 @@ def observe(cfg, params, now):
     us["left_ab"] = sum(1 for u in inv if u.get("kind") == "food" and str(u.get("grade") or "")[:1] in ("A", "B") and not tg_.get(u.get("sku")))
     us["left_ab_lines"] = len({u.get("sku") for u in inv if u.get("kind") == "food" and str(u.get("grade") or "")[:1] in ("A", "B")
                                and not tg_.get(u.get("sku"))})
+    us["left"] = {}                                             # A/B food of lines we no longer buy: sku -> units, cost, sales
+    for u in inv:
+        s_ = u.get("sku")
+        if u.get("kind") == "food" and str(u.get("grade") or "")[:1] in ("A", "B") and not tg_.get(s_):
+            r_ = us["left"].setdefault(s_, {"n": 0, "cost": 0, "name": str(u.get("name") or "")[:26], "promised": s_ in prom})
+            r_["n"] += 1
+            r_["cost"] += int(u.get("cost") or 0)
     us["c_gone72"] = sum(1 for u in inv if u.get("kind") == "food" and str(u.get("grade") or "")[:1] == "C"
                          and u.get("expires_at") and u["expires_at"] - now <= 72 * 3600)
     sku = {}
@@ -206,6 +219,8 @@ def observe(cfg, params, now):
                 if g in ("A", "B"):
                     r[g].append(p)
     mine24, mine72 = Counter(x[1] for x in mine if x[0] >= now - 86400), Counter(x[1] for x in mine)
+    for s_, r_ in us["left"].items():
+        r_["sold72"] = mine72[s_]
     for s in set(sku) | {t for t in (dp.get("targets") or {}) if isfood(t)}:
         r = sku.setdefault(s, {"u24": 0, "u72": 0, "shops": set(), "A": [], "B": []})
         r.update(name=str((cat.get(s) or ("?",))[0])[:26], list=(cat.get(s) or (0, 0, 0))[2], shelf_h=(cat.get(s) or (0,) * 5)[4],
@@ -352,6 +367,19 @@ def decide(an, params, state, cf, now):
                     rest[s] = now + float(rg["rest_h"]) * 3600
                 steps.append([int(now), [s for s, _ in cand]])
         shelf_st["steps"] = steps[-12:]
+        lo = sh.get("leftover") or {}
+        if lo.get("on"):                                         # leftovers under cost (clear.ab_out_sku, read by the price tool)
+            cur = {k: v for k, v in ((params.get("clear") or {}).get("ab_out_sku") or {}).items()
+                   if isinstance(v, (int, float)) and not isinstance(v, bool)}
+            left_ = (an.get("_us") or {}).get("left") or {}
+            for s in cur:
+                if s not in left_:
+                    acts.append({"path": f"clear.ab_out_sku.{s}", "__del__": True, "why": f"leftover {s}: no A/B unit left, or bought again"})
+            for s, r in left_.items():
+                if s not in cur and r.get("sold72", 0) <= int(lo.get("max_sold72", 1)) and not r.get("promised") and s not in keep:
+                    acts.append({"path": f"clear.ab_out_sku.{s}", "value": float(lo.get("ratio", 0.6)),
+                                 "why": f"leftover {r['name']}: {r['n']} A/B unit(s) (cost {r['cost']:,}), not bought any more, "
+                                        f"sold {r.get('sold72', 0)} in 72 h: offered at cost x {lo.get('ratio', 0.6)}"})
     us_ = an.get("_us", {})
     sp_ = us_.get("shelf_parts") or {}
     if g["shelf"]["top"] and us_.get("shelf_now") and us_["shelf_now"] > 3 * g["shelf"]["top"]:
