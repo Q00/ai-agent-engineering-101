@@ -7,9 +7,9 @@ def ts(x):
   try:return datetime.datetime.fromisoformat(x.replace('Z','+00:00')).timestamp()
   except Exception:return None
 def answer(text,who,plan,units,now,holds):
- text=re.sub(r'([가-힣A-Za-z0-9]+)\s*(?:말고|아니고|아니라|빼고)',lambda m:' '*len(m.group()),text)
+ text=re.sub(r'([가-힣A-Za-z0-9]+) *(?:말고|아니고|아니라|빼고)',lambda m:' '*len(m.group()),text)
  text=re.sub(r'(?:(?!결제서)[^.?!,])*(?:잘 받았|이미 샀|샀으니|샀어요|샀습니다|구매했|결제했습니다|결제했어요|결제했고|결제 완료)',lambda m:' '*len(m.group()),text)
- general=bool(re.search(r'뭐\s*(팔|있)|무엇.*(팔|있)|어떤.*(팔|있)|재고\s*목록',text))
+ general=bool(re.search(r'뭐 *(팔|있)|무엇.*(팔|있)|어떤.*(팔|있)|재고 *목록',text))
  excluded=[]
  for w in EXCLUDED:
   if w in text:excluded.append(w);text=text.replace(w,' '*len(w))
@@ -33,9 +33,9 @@ def answer(text,who,plan,units,now,holds):
   selected.append((pos,sku));seen.add(sku);covered.append((pos,pos-neg))
  if general:selected=[(0,sku) for sku in dict.fromkeys([u.get('sku') for u in units if u.get('sku')])]
  lines=[];pick=None;unmet=[]
- reject_c=bool(re.search(r'(?:C등급|C급|C\s*등급|씨등급).{0,25}(?:싫|제외|말고|안|않|없|빼)|(?:싫|제외|말고|안|않).{0,15}C등급',text,re.I))
+ reject_c=bool(re.search(r'(?:C등급|C급|C *등급|씨등급).{0,25}(?:싫|제외|말고|안|않|없|빼)|(?:싫|제외|말고|안|않).{0,15}C등급',text,re.I))
  reject_short=bool(re.search(r'(?:짧|임박|촉박|얼마 안 남|기한이 얼마).{0,25}(?:싫|제외|말고|안|않|없|빼)|(?:유통기한|기한).{0,15}(?:넉넉|긴|충분)',text))
- reject_bulk=bool(re.search(r'(?:대용량|큰\s*팩|묶음|30개|40구|80팩).{0,20}(?:싫|제외|말고|안|않|빼)',text))
+ reject_bulk=bool(re.search(r'(?:대용량|큰 *팩|묶음|30개|40구|80팩).{0,20}(?:싫|제외|말고|안|않|빼)',text))
  for pos,sku in selected:
   sample=next((u for u in units if u.get('sku')==sku),{});p=plan.get(sku,{'short':sample.get('name',sku),'price':{},'old':True});name=p.get('short',sku);arr=[];all_live=[]
   for u in units:
@@ -50,7 +50,7 @@ def answer(text,who,plan,units,now,holds):
    if kind!='goods' and (hours is None or hours<2):continue
    if reject_c and g=='C':continue
    if reject_short and hours is not None and hours<max(24,float(p.get('min_hours',0))):continue
-   if reject_bulk and re.search(r'(?:30\s*(?:개|구|입|팩)|40\s*구|80\s*(?:팩|입))',u.get('name','')):continue
+   if reject_bulk and re.search(r'(?:30 *(?:개|구|입|팩)|40 *구|80 *(?:팩|입))',u.get('name','')):continue
    arr.append((u,ex,g,pr,clearance))
   arr.sort(key=lambda x:({'A':0,'B':1,'C':2}[x[2]],str(x[0].get('unit'))))
   if not arr:
