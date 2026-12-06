@@ -98,4 +98,4 @@ def run(a,k):
         json.dump(st,open(fs[0],'w'))
         log(unit=u['unit'],price=pr,jwt=jwt,result='checkout_issued')
         say=f"{u['grade']}등급({round(h) or 1}시간 뒤 만료) {pr:,}크레딧, 결제서 보내요.{tip}"
-    return {'reply':f"{u['name']} {say}",'data':{'checkout_jwt':jwt},'state':'input_required'}
+    return {'reply':f"{u['name']} {say} 결제는 buy에 choo-chu만 넣으세요(결제서를 옮겨 적지 마세요).",'data':{'checkout_jwt':jwt},'state':'input_required'}
