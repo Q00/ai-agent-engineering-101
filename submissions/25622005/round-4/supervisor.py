@@ -353,9 +353,19 @@ def diagnose_issues(health: dict, market: dict, ops: dict, pol: dict, tool_audit
         issues.append({"level": "info", "code": "handler_no_loyalty", "msg": "customer_handler에 customer_profiles 기반 단골 3% 할인 미구현"})
 
     cfo = read_json(APP_DATA / "finance_plan.json", {})
-    if isinstance(cfo, dict) and (cfo.get("mode") == "CASH_RECOVERY" or ops["inventory_count"] >= 60 or int(cfo.get("hourly_storage_burn") or 0) >= 3000):
-        burn = int(cfo.get("hourly_storage_burn") or 0)
-        cash = cfo.get("cash_credits")
+    cfo_mode = str(cfo.get("mode") or "") if isinstance(cfo, dict) else ""
+    cfo_buy_ok = isinstance(cfo, dict) and cfo.get("buy_allowed") is True
+    burn = int(cfo.get("hourly_storage_burn") or 0) if isinstance(cfo, dict) else 0
+    cash = cfo.get("cash_credits") if isinstance(cfo, dict) else None
+    if cfo_mode == "SELECTIVE_RECOVERY" and cfo_buy_ok:
+        win_b = int(cfo.get("max_spend_this_window") or 35000)
+        max_u = int(cfo.get("max_unit_cost") or 9000)
+        issues.append({
+            "level": "info", "code": "selective_recovery",
+            "msg": f"선별 회복 모드: A·B {ops['ab_stock_count']}개 / C {ops['c_grade_count']}개, 보관료 {burn:,}/h → 한도 내({win_b:,}원·단가≤{max_u:,}원) 소량 매입 & C등급 청산 병행"
+        })
+        tagged_directives["cash_recovery"] = f"CFO 선별 회복 모드: finance_plan.json 한도(창당 {win_b:,}원·단가≤{max_u:,}원) 내에서만 demand_forecast.json 상위 품목(컨셉 50~70%·소비주기 도래)을 소량 매입하고, C등급 {ops['c_grade_count']}개는 apply_price_plan(0.35x)→update_card로 청산하라(수면≤300초)."
+    elif isinstance(cfo, dict) and (cfo_mode == "CASH_RECOVERY" or (not cfo_buy_ok and (ops["inventory_count"] >= 60 or burn >= 3000))):
         issues.append({
             "level": "warn", "code": "overstock_cash_drain",
             "msg": f"과매입·현금유출 경보: 재고 {ops['inventory_count']}개, 보관료 {burn:,}/h, 현금 {f'{cash:,}' if cash is not None else '-'} → 매입 중단 & 현금 회수 필요"
