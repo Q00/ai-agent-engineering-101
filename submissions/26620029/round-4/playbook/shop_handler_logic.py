@@ -1,5 +1,5 @@
 import hashlib, json, pathlib, re, time, uuid, httpx
-RES, CAT, HOLD = "state/reserved.json", "state/catalog_cache.json", 300   # 900 until 11-26 02:55: 9 of 10 checkouts went unpaid and held the stock, a customer was told we had no eggs while we held 5
+RES, CAT, HOLD = "state/reserved.json", "state/catalog_cache.json", 180   # 12-07 07:50: 138 paid checkouts in 6 h all paid within 180 s (135 within 120 s) while 44% never paid and held stock 5 min; buyers posted "결제 중이라 못 샀다"   # 900 until 11-26 02:55: 9 of 10 checkouts went unpaid and held the stock, a customer was told we had no eggs while we held 5
 DEFER = ("환불", "고장", "불량", "상했", "썩", "불만", "항의", "돌려", "취소")
 SYN = {"고기": "삼겹살", "생고기": "삼겹살", "돼지고기": "삼겹살", "티슈": "크리넥스", "휴지": "크리넥스", "화장지": "크리넥스", "두루마리": "크리넥스", "달걀": "계란", "에그": "계란", "물": "생수", "알타리": "총각김치", "요구르트": "요거트", "쌀": "쌀", "빵": "빵", "떡": "떡", "귤": "감귤", "밥": "밥", "차": "차", "콩": "콩", "김": "김"}   # one-syllable foods
 STOP = set("있어요 있나요 있어 얼마 얼마예요 가격 재고 살게요 주세요 구매 결제 오늘 내일 저녁 아침 점심 정도 혹시 그리고 하나 필요 필요해요 있으면 사장님 안녕하세요 감사합니다 등급 유통기한 남은 언제까지 먹을 거예요".split())
@@ -440,7 +440,7 @@ def _run(args, kit):
             if all(w in KINDS for w in words(text) if len(w) >= 2 and w in hn):
                 held_note = f"{nm}은(는) 지금 다른 손님이 결제하는 중이라, "
             else:
-                return {"reply": f"{nm}은(는) 지금 다른 손님이 결제하는 중입니다(최대 5분). 그 손님이 사면 품절되고, 결제하지 않으면 5분 뒤 다시 드릴 수 있습니다. 남을지는 약속드리기 어려워, 급하시면 다른 상품도 함께 봐 주세요.", "state": "input_required"}
+                return {"reply": f"{nm}은(는) 지금 다른 손님이 결제하는 중입니다(최대 3분). 그 손님이 사면 품절되고, 결제하지 않으면 3분 뒤 다시 드릴 수 있습니다. 남을지는 약속드리기 어려워, 급하시면 다른 상품도 함께 봐 주세요.", "state": "input_required"}
     # 12-01 15:15: a SKU code we do not hold means that exact product; no other product is offered in its place
     codes0 = re.findall(r"G[0-9a-f]{8}", text)
     if codes0 and not any(u["sku"] in codes0 for u in units): found = []
@@ -526,7 +526,7 @@ def _run(args, kit):
         held = [x for x in held if not other_brand(text, x[0][2].get("name", ""), units)]
         if held and all(x[0][2]["unit"] in others for x in held):   # 11-27 02:20: the fish was on another customer's checkout
             nm = " ".join(held[0][0][2].get("name", "").replace("[", " ").replace("]", " ").split()[:3])
-            return {"reply": f"{nm}은(는) 지금 다른 손님이 결제하는 중입니다(최대 5분). 그 손님이 사면 품절되고, 결제하지 않으면 5분 뒤 다시 드릴 수 있습니다. 남을지는 약속드리기 어려워, 급하시면 다른 상품도 함께 봐 주세요.", "state": "input_required"}
+            return {"reply": f"{nm}은(는) 지금 다른 손님이 결제하는 중입니다(최대 3분). 그 손님이 사면 품절되고, 결제하지 않으면 3분 뒤 다시 드릴 수 있습니다. 남을지는 약속드리기 어려워, 급하시면 다른 상품도 함께 봐 주세요.", "state": "input_required"}
         avail = {}
         for u in units:
             if u["unit"] in others or not u.get("expires_at") or (float(u["expires_at"]) - now) / 3600 < 6: continue
@@ -611,4 +611,4 @@ def _run(args, kit):
     if "small" in book.get("prefs", []) and re.search(r"\d+\s*kg", lines[0]) and not re.search(r"(소량|혼자|1인)", text):
         extra += " 참고로 이 상품은 kg 단위 포장이라 혼자 드시기엔 넉넉할 수 있습니다."
     tag = extra + tag
-    return {"_greeted": bool(hello), "_found_missing": fmiss, "reply": hello + held_note + lines[0] + f". 이 상품의 결제서를 함께 드립니다(5분간 잡아 둡니다). 등급은 가게 서명이 된 결제서의 claim 값({cos[0].get('grade') or '-'})으로 확인하실 수 있습니다. {('구매 후 ' + str(cos[0]['warranty_hours']) + '시간 보증: 그 안에 고장 나면 전액 환불해 드립니다.') if cos[0].get('warranty_hours') else '보증은 없습니다.'}{tag}{rest}", "data": cos[0], "state": "input_required"}
+    return {"_greeted": bool(hello), "_found_missing": fmiss, "reply": hello + held_note + lines[0] + f". 이 상품의 결제서를 함께 드립니다(3분간 잡아 둡니다). 등급은 가게 서명이 된 결제서의 claim 값({cos[0].get('grade') or '-'})으로 확인하실 수 있습니다. {('구매 후 ' + str(cos[0]['warranty_hours']) + '시간 보증: 그 안에 고장 나면 전액 환불해 드립니다.') if cos[0].get('warranty_hours') else '보증은 없습니다.'}{tag}{rest}", "data": cos[0], "state": "input_required"}
