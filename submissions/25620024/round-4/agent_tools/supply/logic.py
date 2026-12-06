@@ -88,6 +88,13 @@ def quote_until(t0,rs):
  except Exception:c=0
  return min(t0+150,c-15) if c>0 else t0+150
 assert quote_until(1000,{'closes_at':1180})==1150 and quote_until(1000,{'closes_at':1100})==1085 and quote_until(1000,{})==1150
+# 12-06 09:5x (diagnosis): the window could spend line_room (~34k this morning), so a 새청무 qty-4 bundle (~58k at the B cap) never
+# fitted and was refused four times while 새청무 stood empty. Before the quote the bundle shrinks to what the window has left at the
+# unit cap, at least 1. Caps, the C refusal and the stock line are unchanged.
+def fit_qty(qty,lim,room,stock20=False):
+ if stock20 or qty<=1 or not lim:return qty
+ return max(1,min(int(qty),int(room//float(lim))))
+assert fit_qty(4,14631,34000)==2 and fit_qty(4,14631,1e18)==4 and fit_qty(3,5000,2000)==1 and fit_qty(1,9,0)==1
 def run(args,kit):
  if kit.testing:return {'ok':True}
  # 23:4x (diagnosis): a copy of the shop (a dry run, a test folder) never buys; only the shop's own folder does
@@ -129,6 +136,7 @@ def run(args,kit):
   if sku in owned and not item.get('top_up'):r={'sku':sku,'skipped':'이미 보유'};out.append(r);log(r);continue
   lim=item.get('max_unit_cost')
   if lim is None:r={'sku':sku,'skipped':'정책 오류: max_unit_cost 누락'};out.append(r);log(r);continue
+  qty=fit_qty(qty,lim,float(plan.get('max_window_credits',1e18))-wsp,item.get('stock20'))   # 12-06: the window's money left decides the bundle size
   q=httpx.post(base+'/api/supply',headers=h,json={'sku':sku,'qty':qty},timeout=20)
   if q.status_code==429:
    log({'sku':sku,'skipped':'견적 429'})   # 12-03 (owner via diagnosis): 10 quotes a window until a 429; then 8 (hq/marketing_prices.py)

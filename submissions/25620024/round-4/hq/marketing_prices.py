@@ -1714,7 +1714,8 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     # 12-05 16:2x (owner '물건이 없다. 확보해', via diagnosis): a hot SKU's second (qty-2) line pushed the first line of empty SKUs
     # (연두부, 된장, 생수) out of the 12 quotes. Empty SKUs' first lines now come before any second line.
     empty_first = lambda i: not i.get("pair") and int((judgment.get(i["sku"]) or {}).get("ab_on_shelf") or 0) == 0
-    items = [i for i in items if empty_first(i)] + [i for i in items if not empty_first(i)]   # the rest keep their order (a pair after its first)
+    # 12-06 09:5x (diagnosis): the window's money goes in this order; an empty core SKU (새청무) comes before an empty other one
+    items = [i for i in items if empty_first(i) and i["sku"] in CORE6] + [i for i in items if empty_first(i) and i["sku"] not in CORE6] + [i for i in items if not empty_first(i)]   # the rest keep their order
     nlines = qmax - retry_room([i for i in items[:qmax] if not i.get("second")], judgment, qmax)   # 12-04 20:4x: room for supply's second quotes, total stays qmax
     for i in items[nlines:]: skipped.setdefault(i["sku"], f"quote limit: {qmax} quotes a window, {qmax - nlines} kept for second quotes")
     # 12-05 07:4x (diagnosis): a place kept for a second quote went unused at 07:24; supply quotes these two in what is left

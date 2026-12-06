@@ -122,6 +122,7 @@ def build(root, market="https://market.ourolabs.ai", catalog=None):
     # 12-05 20:4x: what no wholesale product carries, a key of its own (not known, not a family: pd_fits and match_lines never read
     # it; a known 세탁세제 made '쌀이랑 세탁세제' read as detergent only and dropped the rice). words and in_catalog read it.
     out["not_carried"] = sorted(set(NOT_CARRIED) | set(HONEST_NO))
+    out["grade_like_words"] = ["최상급", "특등급", "상등급", "1+등급", "1등급", "특품"]   # 12-06 (114882): name words read as the market grade
     (Path(root) / "data" / "product_dict.json").write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
     return out
 

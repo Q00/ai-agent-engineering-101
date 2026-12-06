@@ -198,6 +198,21 @@ def sub_ok(c, missing):
     return not (missing and all(gone(m) for m in missing))
 
 
+GRADE_LIKE = ('최상급', '특등급', '상등급', '1+등급', '1등급', '특품')
+
+
+def name_note(name, grade):
+    """12-06 (114882: '상품명은 상등급, 인증서는 B등급'): a product name that carries a grade-like word (dictionary grade_like_words)
+    gets '(상품명 표기이며, 시장 인증 등급은 X입니다)' after it. The name itself is unchanged: it must match the checkout."""
+    pd = globals().get('pdict'); d = (pd() if pd else None) or {}
+    words = d.get('grade_like_words') or GRADE_LIKE
+    n = str(name or '')
+    return n + (f' (상품명 표기이며, 시장 인증 등급은 {grade}입니다)' if grade and any(w in n for w in words) else '')
+
+
+assert name_note('2026년 햅쌀 국산 백미 쌀 2kg 소포장 상등급', 'B').endswith('(상품명 표기이며, 시장 인증 등급은 B입니다)') and name_note('취나물', 'B') == '취나물'
+
+
 def compose(c):
     a = c.get('args') or {}; options = list(c.get('options') or [])
     eligible = [o for o in options if _grade_ok(o, a) and _same_product(o, a)]
@@ -218,7 +233,7 @@ def compose(c):
         out = missing_lines(missing)
         named = named_lines(c)                            # 12-05 19:3x: what they named and we hold comes as theirs, not as 'the same use'
         if named:
-            return '\n'.join(([cond] if cond else []) + out + ['말씀하신 품목의 지금 재고입니다:'] + [f"- {x['name']} · 인증 등급 {x['grade']} · 남은 기한 약 {x['units'][0]['hours']}시간 · {int(x['units'][0]['price']):,}크레딧 · 재고 {len(x['units'])}개" for x in named] + ['사실 품목을 말씀해 주시면 결제서를 바로 드립니다.'])
+            return '\n'.join(([cond] if cond else []) + out + ['말씀하신 품목의 지금 재고입니다:'] + [f"- {name_note(x['name'], x['grade'])} · 인증 등급 {x['grade']} · 남은 기한 약 {x['units'][0]['hours']}시간 · {int(x['units'][0]['price']):,}크레딧 · 재고 {len(x['units'])}개" for x in named] + ['사실 품목을 말씀해 주시면 결제서를 바로 드립니다.'])
         x = same_use(c, missing) if sub_ok(c, missing) else None
         if x:
             u = x['units'][0]
@@ -232,7 +247,7 @@ def compose(c):
         # the dictionary (owner 11-29): what is listed as 'the item you named' must be what they named (asked for fish, shown kimchi)
         named = named_lines(c)                             # intake v10: what the customer ruled out is not listed either (연두부 말고)
         if named:
-            return '\n'.join(['말씀하신 품목의 지금 재고입니다:'] + [f"- {x['name']} · 인증 등급 {x['grade']} · 남은 기한 약 {x['units'][0]['hours']}시간 · {int(x['units'][0]['price']):,}크레딧 · 재고 {len(x['units'])}개" for x in named if x.get('units')] + ['사실 품목을 말씀해 주시면 결제서를 바로 드립니다.'])
+            return '\n'.join(['말씀하신 품목의 지금 재고입니다:'] + [f"- {name_note(x['name'], x['grade'])} · 인증 등급 {x['grade']} · 남은 기한 약 {x['units'][0]['hours']}시간 · {int(x['units'][0]['price']):,}크레딧 · 재고 {len(x['units'])}개" for x in named if x.get('units')] + ['사실 품목을 말씀해 주시면 결제서를 바로 드립니다.'])
         if (c.get('d') or {}).get('intent') in ('buy', 'browse') and t:
             x = same_use(c, []) if sub_ok(c, []) else None
             return '찾으시는 품목은 지금 진열에 없습니다.' + (f"\n같은 쓰임으로는 {x.get('name')} 하나가 있습니다 · 인증 등급 {x.get('grade')} · 남은 기한 약 {x['units'][0].get('hours')}시간 · {int(x['units'][0].get('price') or 0):,}크레딧. 원하시면 말씀해 주세요. 필요 없으시면 권하지 않겠습니다." if x else '')
@@ -241,8 +256,9 @@ def compose(c):
     o = eligible[0]
     hold = bool(c.get('hold_checkout'))
     if hold: body = [b.replace(' · 결제서 드립니다', '').replace(' · 5분간 잡아 두었습니다', '') for b in body]
-    reply = (f"{o.get('name')} · 가격 {o.get('price')}크레딧 · 인증 등급 {o.get('claim',o.get('grade',''))} · 남은 기한 약 {o.get('hours_left')}시간\n" + (f"{c.get('hold_bulk')}개 묶음 상품입니다. 이대로 결제서 드릴까요?\n" if c.get('hold_bulk') else "확인하실 수 있게 조건만 먼저 알려 드립니다. 예약과 결제서는 아직 만들지 않았습니다.\n") if hold else
-             f"{o.get('name')} · 최종가 {o.get('price')}크레딧{_pack_detail(o)} · 인증 등급 {o.get('claim',o.get('grade',''))} · 남은 기한 약 {o.get('hours_left')}시간 · 예약 수량 1개\n결제는 buy(agent='아마-ZONE')만 부르시면 이 답장의 결제서가 자동으로 쓰입니다. checkout_jwt 값을 옮겨 적지 마세요.\n" + (ONE_ONLY.format(str(o.get('name'))[:24]) + '\n' if len(eligible) > 1 else '')) + ('다시 찾아 주셔서 감사합니다. 단골 할인 '+str(c['rpct'])+'%를 넣었습니다.\n' if c.get('rpct') else (FIRST + '\n' if first_visit(c) else '')) + '\n'.join(body)
+    nm = name_note(o.get('name'), o.get('claim', o.get('grade', '')))   # 12-06 (114882): '상등급' in a name read as the grade
+    reply = (f"{nm} · 가격 {o.get('price')}크레딧 · 인증 등급 {o.get('claim',o.get('grade',''))} · 남은 기한 약 {o.get('hours_left')}시간\n" + (f"{c.get('hold_bulk')}개 묶음 상품입니다. 이대로 결제서 드릴까요?\n" if c.get('hold_bulk') else "확인하실 수 있게 조건만 먼저 알려 드립니다. 예약과 결제서는 아직 만들지 않았습니다.\n") if hold else
+             f"{nm} · 최종가 {o.get('price')}크레딧{_pack_detail(o)} · 인증 등급 {o.get('claim',o.get('grade',''))} · 남은 기한 약 {o.get('hours_left')}시간 · 예약 수량 1개\n결제는 buy(agent='아마-ZONE')만 부르시면 이 답장의 결제서가 자동으로 쓰입니다. checkout_jwt 값을 옮겨 적지 마세요.\n" + (ONE_ONLY.format(str(o.get('name'))[:24]) + '\n' if len(eligible) > 1 else '')) + ('다시 찾아 주셔서 감사합니다. 단골 할인 '+str(c['rpct'])+'%를 넣었습니다.\n' if c.get('rpct') else (FIRST + '\n' if first_visit(c) else '')) + '\n'.join(body)
     reply += f"\n등급 {o.get('claim',o.get('grade',''))}은 결제서에 적혀 있고, 시장이 정산할 때 맞는지 확인해 기록합니다. {warranty_line(o)}\n견적은 5분간 잡아 둡니다."
     if hold: reply = reply.replace('\n견적은 5분간 잡아 둡니다.', '') + "\n조건이 괜찮으시면 '결제서 주세요'라고 말씀해 주세요. 바로 드립니다."
     if str(o.get('claim', o.get('grade', ''))).upper() == 'C' and isinstance(o.get('hours_left'), (int, float)) and o['hours_left'] < 48:
