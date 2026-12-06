@@ -66,7 +66,7 @@ def run(args,kit):
     if needed[sku]<=0:continue
     p=plan[sku];bucket='fresh' if fresh(p) else 'keep';cap=100000 if bucket=='fresh' else 250000
     if category_cost[bucket]>=cap:continue
-    delay=max(0,10-(time.monotonic()-last_request) if last_request is not None else 0,12-(time.monotonic()-last_sku.get(sku,-1e9)))
+    delay=max(0,10-(time.monotonic()-last_request) if last_request is not None else 0,125-(time.monotonic()-last_sku.get(sku,-1e9)))
     if delay>=remaining():continue
     if delay:time.sleep(delay)
     if remaining()<=0:break
@@ -97,7 +97,7 @@ def run(args,kit):
      tx=kit.pay(pay['to'],int(pay['wei']),pay.get('data','0x'),role='shop');spent+=total
      z=c.post(kit.market+'/api/supply',headers=h,json={'quote':q['quote'],'tx_hash':tx})
      if z.is_success:
-      bought.append(row);needed[sku]-=1;category_cost[bucket]+=cost
+      bought.append(row);needed[sku]-=1;category_cost[bucket]+=cost;last_sku[sku]=time.monotonic()-113
      else:
       errors.append({'sku':sku,'status':z.status_code,'tx_hash':tx,'error':'결제 후 확정 실패; 재시도 전 확인'});break
     except Exception as e:
