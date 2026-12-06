@@ -228,6 +228,16 @@ assert spec_line({'t': '포장 중량이 몇 g이고 상태는요?'}, {'item': '
 assert spec_line({'t': '취나물 있나요'}, {'item': 'Gx'}) == ''
 
 
+def repriced_line(o):
+    """12-06 (diagnosis): the posted unit went to another customer's hold and the next one costs more: said first, no promise."""
+    rp = o.get('repriced')
+    return f"게시글 가격({int(rp):,}크레딧) 단위는 방금 다른 손님 예약으로 나가, 남은 단위는 {int(o.get('price') or 0):,}크레딧입니다." if rp and int(o.get('price') or 0) > int(rp) else ''
+
+
+assert repriced_line({'repriced': 3027, 'price': 3157}) == '게시글 가격(3,027크레딧) 단위는 방금 다른 손님 예약으로 나가, 남은 단위는 3,157크레딧입니다.'
+assert repriced_line({'price': 3157}) == '' and repriced_line({'repriced': None, 'price': 3157}) == ''
+
+
 def compose(c):
     a = c.get('args') or {}; options = list(c.get('options') or [])
     eligible = [o for o in options if _grade_ok(o, a) and _same_product(o, a)]
@@ -287,7 +297,8 @@ def compose(c):
     if cond: reply += '\n' + cond
     reply += bundle_line(c, o)
     sl = spec_line(c, o)               # 12-06 19:45 윤다빈-00e7: asked the pack weight twice, got the same quote twice
-    return (sl + '\n' + reply) if sl else reply
+    head = '\n'.join(x for x in (repriced_line(o), sl) if x)
+    return (head + '\n' + reply) if head else reply
 
 def run(args, kit): return {'ok':True,'tool':'replyform','has':['compose']}
 # v18 candidate: first-visit tool line (golden first-visit-tool-line, second-turn-no-tool-line)

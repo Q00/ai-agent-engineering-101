@@ -49,7 +49,7 @@ def quote(c):
             keep, used = [], set()
             for ln, u in c['picks']:
                 if str(u['unit']) in taken or str(u['unit']) in used:
-                    u = next((x for x in ln['units'] if str(x['unit']) not in taken and str(x['unit']) not in used), None)
+                    u = swapped(ln['units'][0], next((x for x in ln['units'] if str(x['unit']) not in taken and str(x['unit']) not in used), None))
                     if u is None:
                         c['missing'] = list(c.get('missing') or []) + [str(ln['name'])[:30]]
                         continue
@@ -58,6 +58,16 @@ def quote(c):
             return _quote(c)
         finally:
             fcntl.flock(lk, fcntl.LOCK_UN)
+
+
+def swapped(first, new):
+    """12-06 19:32 (신진영-41e8): the posted unit (the line's first, the shelf post's price) was held by another customer, the
+    next unit cost more. The replacement carries the posted price so the answer can say why."""
+    return dict(new, repriced=int(first['price'])) if new is not None and int(new['price']) > int(first['price']) else new
+
+
+assert swapped({'price': 3027}, {'price': 3157, 'unit': 'b'})['repriced'] == 3027 and 'repriced' not in swapped({'price': 3027}, {'price': 3027, 'unit': 'b'})
+assert swapped({'price': 3027}, None) is None
 
 
 def hold_units(c):
@@ -75,7 +85,7 @@ def hold_units(c):
             keep = []
             for ln, u in c['picks']:
                 if str(u['unit']) in taken:
-                    u = next((x for x in ln['units'] if str(x['unit']) not in taken), None)
+                    u = swapped(ln['units'][0], next((x for x in ln['units'] if str(x['unit']) not in taken), None))
                     if u is None:
                         c['missing'] = list(c.get('missing') or []) + [str(ln['name'])[:30]]; continue
                 keep.append((ln, u))
@@ -108,7 +118,7 @@ def _quote(c):
             # 11-29: the checkout as issued, so HQ can verify its signature against the shop's wallet (hq/lifeline.py b)
             if jwt and not dry: w({'type': 'jwt', 'quote_id': q, 'ts': now, 'jwt': jwt})
             options.append({'checkout_jwt': jwt, 'quote_id': q, 'item': ln['sku'], 'name': ln['name'], 'unit': u['unit'], 'price': price,
-                            'claim': ln['grade'], 'hours_left': u['hours'], 'expires_at': now + 300, 'promo': took['promo'], 'regular': took['regular'],
+                            'claim': ln['grade'], 'hours_left': u['hours'], 'expires_at': now + 300, 'promo': took['promo'], 'regular': took['regular'], 'repriced': u.get('repriced'),
                             'warranty_hours': warranty(u), 'grade_note': '등급은 결제서(claim)에 적혀 있고 시장이 정산할 때 확인해 기록합니다.'})
             body.append('- ' + quote_line(c, k, ln, u, price, took))
             if took['event']: any_event.append(1)
