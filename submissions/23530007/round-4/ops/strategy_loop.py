@@ -22,7 +22,21 @@ No model call: every step is code, so it costs nothing and each decision can be 
               starved -> `retry` quotes a window (depth.draw.retry_sku), at most `max` SKUs; back when no longer starved
               a trial line that sold under min_sold in trial_h is dropped and not tried again for 72 h
             Prices follow the top shops through ops/pricer.py (top_board); idle lines through depth.no_tail_food.
-            Shelf size, lot size and anything the owner fixed are reported, never changed here.
+            Lot size and anything the owner fixed are reported, never changed here.
+  shelf     (owner 12-06 12:00: "응 진열이랑 C 비중도 스스로 줄이게 넓혀줘") the loop rests lines through
+            depth.loop_no_buy {sku: until ts} (ops/depth.py: out of the range, not bought, not promised; a line already
+            promised is still bought). Measured 12-06 12:00: shelf 189 = 85 C food + 34 A/B units of 27 lines we no
+            longer buy + 48 A/B units of 35 lines we buy + 22 goods; top shops hold 27 units of 14 items. The shelf is
+            wide, not deep (one unit a line), and C comes from short-lived lines and leftovers, so the two rules are:
+              waste   a line whose purchases of 72 h ended as C or expired (min_units+, min_share+ of what was bought)
+                      and that lost min_loss72+ over 72 h: rested rest_h (72 h), at most `max` a cycle
+              range   lines in the range that we sold under min_sold72 (12 = 4 a day) in 72 h: the `step` worst (by 72-h
+                      net) are rested every step_h, until the lines we buy are down to the top shops' median item count
+                      (never under `floor`). Guard: when the 24-h mean rank is guard_rank+ places worse than at the
+                      first step, the last step is undone and the rule pauses pause_h.
+            Never rested: the owner's lines (restock_lots.fresh_min_keep, depth.flow staples/core/h24_allow, depth.extra),
+            re-quote lines, trial lines, and lines the top shops sell that we run out of (starved). Held C and leftovers
+            are not sold down here (the price tool never goes under cost for A/B; the owner left C as it is): reported.
   execute   ops/params.json (updated_by strategist, logged in logs/params.jsonl), state/strategy_report.md (Korean, for
             the owner), logs/strategy.jsonl (every cycle: observation summary, findings, actions, and the baseline -
             mean rank 24 h, sales and net a day - that the next cycles are judged against).
@@ -60,6 +74,9 @@ DEF = {"on": True, "execute": True, "every_h": 2,
        "missing": {"min_units24": 12, "min_shops": 2, "max_new": 3, "max_lines": 10, "units": 2, "max_list": 30000,
                    "trial_h": 36, "min_sold": 2, "retry_after_h": 72},
        "starved": {"min_top24": 20, "empty": 0.5, "calm": 0.3, "max": 4, "retry": 3, "max_loss72": 30000},
+       "shelf": {"on": True,
+                 "waste": {"min_units": 2, "min_share": 0.2, "min_loss72": 5000, "rest_h": 72, "max": 3},
+                 "range": {"min_sold72": 12, "step": 4, "step_h": 12, "floor": 12, "guard_rank": 1.0, "pause_h": 24, "rest_h": 240}},
        "ab": {"on": True, "block_h": 3, "skip_h": 1, "days": 2, "min_diff": 1.0, "max_loss_day": 100000, "queue": []}}
 PATTERN = "ABBABAABBAABABBA"                                   # 16 blocks of 3 h = 2 days
 
@@ -160,6 +177,24 @@ def observe(cfg, params, now):
     held_c = Counter(u.get("sku") for u in inv if str(u.get("grade") or "")[:1] == "C")
     wf = (S.read_json(cfg["dir"] / "state" / "window_fit.json", {}) or {}).get("rows") or {}
     dp = params.get("depth") or {}
+    grade_now = {u.get("unit"): str(u.get("grade") or "")[:1] for u in inv}
+    b72, w72 = Counter(), Counter()                             # food units bought in 72 h; of them: sold as C, expired,
+    for uid, u in d["unit"].items():                            # or grade C on the shelf now
+        if u["bought"] < now - 72 * 3600 or not isfood(u["sku"]):
+            continue
+        b72[u["sku"]] += 1
+        o = u["out"]
+        if (o and (o[0] != "sold" or o[4] == "C")) or (not o and grade_now.get(uid) == "C"):
+            w72[u["sku"]] += 1
+    rng = set((S.read_json(cfg["dir"] / "state" / "carry.json", {}) or {}).get("skus") or [])
+    prom = set((S.read_json(cfg["dir"] / "state" / "promises.json", {}) or {}).get("skus") or {})
+    tg_ = dp.get("targets") or {}
+    us["shelf_now"] = len(inv)
+    us["left_ab"] = sum(1 for u in inv if u.get("kind") == "food" and str(u.get("grade") or "")[:1] in ("A", "B") and not tg_.get(u.get("sku")))
+    us["left_ab_lines"] = len({u.get("sku") for u in inv if u.get("kind") == "food" and str(u.get("grade") or "")[:1] in ("A", "B")
+                               and not tg_.get(u.get("sku"))})
+    us["c_gone72"] = sum(1 for u in inv if u.get("kind") == "food" and str(u.get("grade") or "")[:1] == "C"
+                         and u.get("expires_at") and u["expires_at"] - now <= 72 * 3600)
     sku = {}
     for k in names:
         for ts, s, g, p in sold[k]:
@@ -177,7 +212,8 @@ def observe(cfg, params, now):
                  shops=sorted(r["shops"]), A=round(med(r["A"]), 3) if r["A"] else None, B=round(med(r["B"]), 3) if r["B"] else None,
                  ours24=mine24[s], ours72=mine72[s], held_ab=held_ab[s], held_c=held_c[s], target=(dp.get("targets") or {}).get(s, 0),
                  no_buy=s in set(dp.get("no_buy") or []), owner_no=s in set(dp.get("no_buy_owner") or []),
-                 empty=(wf.get(s) or {}).get("empty_recent"), net72=round(net72[s]))
+                 empty=(wf.get(s) or {}).get("empty_recent"), net72=round(net72[s]), b72=b72[s], w72=w72[s],
+                 in_range=(s in rng) if rng else True, promised=s in prom)
     return {"at": int(now), "top": names, "shops": shops, "us": us, "sku": sku}
 
 
@@ -193,11 +229,18 @@ def analyse(ob, cf):
                      key=lambda x: -x[1]["u24"])
     idle = sorted(([s, r] for s, r in sk.items() if r["target"] and not r["no_buy"] and not r["u72"] and r["ours72"] <= 1),
                   key=lambda x: x[1]["name"])
+    w, rg = cf["shelf"]["waste"], cf["shelf"]["range"]
+    bought = [[s, r] for s, r in sk.items() if r["target"] and not r["no_buy"] and not r["owner_no"]]   # food lines we buy
+    waste = sorted(([s, r] for s, r in bought if r["w72"] >= w["min_units"] and r["w72"] >= w["min_share"] * max(1, r["b72"])
+                    and r["net72"] <= -w["min_loss72"]), key=lambda x: x[1]["net72"])
+    slow = sorted(([s, r] for s, r in bought if r["in_range"] and r["ours72"] < rg["min_sold72"]),
+                  key=lambda x: (x[1]["net72"], x[1]["ours72"]))
     tops = ob["shops"]
     mid = lambda k: med([x[k] for x in tops if x.get(k) is not None])
     gaps = {k: {"top": mid(k), "ours": ob["us"].get(k)} for k in
             ("rank24", "shelf", "food_sales24", "items24", "price_AB", "c_share", "bought_day", "lot", "cost", "expired_share")}
-    return {"missing": missing, "starved": starved, "idle": idle, "gaps": gaps}
+    return {"missing": missing, "starved": starved, "idle": idle, "gaps": gaps, "waste": waste, "slow": slow,
+            "lines_bought": sum(1 for s, r in bought if r["in_range"]), "min_sold72": rg["min_sold72"]}
 
 
 def decide(an, params, state, cf, now):
@@ -253,13 +296,72 @@ def decide(an, params, state, cf, now):
                      "why": f"{r['name']}: top shops sold {r['u24']} in 24 h, we had no A/B unit {r['empty']:.0%} of the time "
                             f"(we sold {r['ours24']}): {st['retry']} quotes a window (was {cur})"})
     g = an["gaps"]
-    if g["shelf"]["top"] and g["shelf"]["ours"] and g["shelf"]["ours"] > 3 * g["shelf"]["top"]:
-        sp_ = an.get("_us", {}).get("shelf_parts") or {}
-        notes.append(f"진열: 우리 {g['shelf']['ours']:.0f}개 (A·B 식품 {sp_.get('food A/B', 0)}개 {an.get('_us', {}).get('lines_ab_food')}품목, "
-                     f"C 식품 {sp_.get('food C', 0)}개, 가구·잡화 {sp_.get('goods A/B', 0) + sp_.get('goods C', 0)}개), 상위 가게 중간 {g['shelf']['top']:.0f}개")
+    # shelf (owner 12-06 12:00): rest the lines that make C or expiry at a loss, and the slowest lines of the range
+    sh = cf["shelf"]
+    shelf_st = dict(state.get("shelf") or {})
+    if sh.get("on"):
+        w, rg = sh["waste"], sh["range"]
+        fl = dp.get("flow") or {}
+        keep = set((params.get("restock_lots") or {}).get("fresh_min_keep") or []) | set(fl.get("staples") or []) \
+            | {k for k in (fl.get("core") or {}) if not str(k).startswith("_")} | set(fl.get("h24_allow") or {}) \
+            | {k for k, v in (dp.get("extra") or {}).items() if isinstance(v, int) and v > 0} | set(lines) \
+            | {k for k in retry if not str(k).startswith("_")} | {s for s, _ in an["starved"]}
+        rest = {s: t for s, t in (dp.get("loop_no_buy") or {}).items() if isinstance(t, (int, float)) and not isinstance(t, bool)}
+        steps = [x for x in (shelf_st.get("steps") or []) if isinstance(x, list) and len(x) == 2]
+        for s, t in list(rest.items()):                          # the rest is over: the line is bought and judged again
+            if t <= now:
+                acts.append({"path": f"depth.loop_no_buy.{s}", "__del__": True,
+                             "why": f"{(sk.get(s) or {}).get('name') or s}: rest over, bought again and judged on its next 72 h"})
+                rest.pop(s)
+        n = 0
+        for s, r in an["waste"]:
+            if s in keep:
+                notes.append(f"{r['name']}: 72시간 매입 {r['b72']}개 중 {r['w72']}개가 C·폐기, 손익 {r['net72']:,}원 (사장 지시로 계속 사는 품목이라 쉬게 하지 않음)")
+                continue
+            if s in rest or n >= int(w["max"]):
+                continue
+            acts.append({"path": f"depth.loop_no_buy.{s}", "value": int(now + float(w["rest_h"]) * 3600),
+                         "why": f"waste line {r['name']}: {r['w72']} of {r['b72']} units bought in 72 h ended as C or expired, "
+                                f"72-h net {r['net72']:,} (sold {r['ours72']}): not bought for {w['rest_h']} h"})
+            rest[s] = now + float(w["rest_h"]) * 3600
+            n += 1
+        rank, goal = g["rank24"]["ours"], max(int(rg["floor"]), int(round(g["items24"]["top"] or 0)))
+        left = an["lines_bought"] - sum(1 for s in rest if (sk.get(s) or {}).get("in_range") and (sk.get(s) or {}).get("target")
+                                        and not (sk.get(s) or {}).get("no_buy"))
+        last = float(steps[-1][0]) if steps else 0.0
+        waited = now - last >= float(rg["step_h"]) * 3600 and now >= float(shelf_st.get("pause_until") or 0)
+        if steps and rank and shelf_st.get("base_rank") and rank >= float(shelf_st["base_rank"]) + float(rg["guard_rank"]) and waited:
+            for s in steps[-1][1]:                               # the rank got worse after the cuts: the last step back
+                if s in rest:
+                    acts.append({"path": f"depth.loop_no_buy.{s}", "__del__": True,
+                                 "why": f"range guard: 24-h mean rank {rank} against {shelf_st['base_rank']} at the first cut "
+                                        f"({rg['guard_rank']}+ places worse): {(sk.get(s) or {}).get('name') or s} bought again, cuts paused {rg['pause_h']} h"})
+                    rest.pop(s)
+            steps.pop()
+            shelf_st["pause_until"] = int(now + float(rg["pause_h"]) * 3600)
+            notes.append(f"품목 줄이기 멈춤: 24시간 평균 순위 {rank} (처음 줄일 때 {shelf_st['base_rank']}), 마지막에 쉬게 한 품목을 되돌리고 {rg['pause_h']}시간 쉼")
+        elif left > goal and waited:
+            cand = [[s, r] for s, r in an["slow"] if s not in keep and s not in rest][: max(0, min(int(rg["step"]), left - goal))]
+            if cand:
+                if not steps and rank:
+                    shelf_st.update(base_rank=rank, base_at=int(now))
+                for s, r in cand:
+                    acts.append({"path": f"depth.loop_no_buy.{s}", "value": int(now + float(rg["rest_h"]) * 3600),
+                                 "why": f"range: we buy {left} food lines, top shops sell {goal}; {r['name']} sold {r['ours72']} in 72 h "
+                                        f"(under {rg['min_sold72']}), 72-h net {r['net72']:,}: not bought for {rg['rest_h']} h"})
+                    rest[s] = now + float(rg["rest_h"]) * 3600
+                steps.append([int(now), [s for s, _ in cand]])
+        shelf_st["steps"] = steps[-12:]
+    us_ = an.get("_us", {})
+    sp_ = us_.get("shelf_parts") or {}
+    if g["shelf"]["top"] and us_.get("shelf_now") and us_["shelf_now"] > 3 * g["shelf"]["top"]:
+        notes.append(f"진열: 지금 {us_['shelf_now']}개 (사는 품목의 A·B 식품 {sp_.get('food A/B', 0) - us_.get('left_ab', 0)}개, "
+                     f"이제 안 사는 품목의 남은 A·B {us_.get('left_ab', 0)}개 {us_.get('left_ab_lines', 0)}품목, C 식품 {sp_.get('food C', 0)}개, "
+                     f"가구·잡화 {sp_.get('goods A/B', 0) + sp_.get('goods C', 0)}개), 상위 가게 중간 {g['shelf']['top']:.0f}개. "
+                     f"C 중 {us_.get('c_gone72', 0)}개는 72시간 안에 기한이 끝남; 남은 재고와 C는 팔리거나 기한이 끝나야 줄어듦")
     if g["lot"]["top"] and g["lot"]["ours"] and g["lot"]["top"] > g["lot"]["ours"]:
         notes.append(f"한 번 매입 수량: 우리 {g['lot']['ours']}개, 상위 가게 중간 {g['lot']['top']}개")
-    return acts, notes, {"lines": trial, "dropped": dropped, "retry": auto}
+    return acts, notes, {"lines": trial, "dropped": dropped, "retry": auto, "shelf": shelf_st}
 
 
 def apply(cfg, acts, role="strategist"):
@@ -432,6 +534,10 @@ def report(ob, an, acts, notes, executed):
         f"{r['name']} (품절 {r['empty']:.0%}, 상위 {r['u24']}개/일, 우리 {r['ours24']}개)" for s, r in an["starved"][:6])))
     L.append(f"- 상위 가게는 72시간 동안 안 팔았고 우리도 1개 이하로 판 매입 품목: {len(an['idle'])}개" + ("" if not an["idle"] else " — " + ", ".join(
         r["name"] for s, r in an["idle"][:8])))
+    L.append(f"- 최근 72시간 매입분이 C·폐기로 끝나며 손해인 매입 품목: {len(an['waste'])}개" + ("" if not an["waste"] else " — " + ", ".join(
+        f"{r['name']} ({r['b72']}개 중 {r['w72']}개, {r['net72']:,}원)" for s, r in an["waste"][:6])))
+    L.append(f"- 지금 사는 식품 {an['lines_bought']}품목 (상위 가게 중간 {an['gaps']['items24']['top']:g}품목) 중 72시간에 {an['min_sold72']}개 미만 팔린 품목: "
+             f"{len(an['slow'])}개" + ("" if not an["slow"] else " — " + ", ".join(f"{r['name']} ({r['ours72']}개, {r['net72']:,}원)" for s, r in an["slow"][:8])))
     L += ["", f"## 판단과 실행 ({'적용함' if executed else '적용 안 함: 모의 실행'})", ""]
     L += [f"- {a['path']} → {'삭제' if a.get('__del__') else a['value']}: {a['why']}" for a in acts] or ["- 바꿀 것 없음"]
     L += ["", "## 사장님 판단이 필요한 차이", ""] + ([f"- {n}" for n in notes] or ["- 없음"])
@@ -489,7 +595,11 @@ def cycle(cfg, run=False, now=None):
             f.write(json.dumps({"ts": int(now), "top": ob["top"], "shops": ob["shops"], "us": ob["us"], "gaps": an["gaps"],
                                 "missing": [[s, r["name"], r["u24"], len(r["shops"])] for s, r in an["missing"][:15]],
                                 "starved": [[s, r["name"], r["u24"], r["empty"], r["ours24"]] for s, r in an["starved"][:15]],
-                                "idle": [s for s, r in an["idle"]], "actions": acts, "notes": notes, "executed": do,
+                                "idle": [s for s, r in an["idle"]],
+                                "waste": [[s, r["name"], r["b72"], r["w72"], r["net72"]] for s, r in an["waste"][:15]],
+                                "slow": [[s, r["name"], r["ours72"], r["net72"]] for s, r in an["slow"][:25]],
+                                "shelf": {k: ob["us"].get(k) for k in ("shelf_now", "shelf_parts", "left_ab", "left_ab_lines", "c_gone72")},
+                                "lines_bought": an["lines_bought"], "actions": acts, "notes": notes, "executed": do,
                                 "baseline": {"rank24": ob["us"]["rank24"], "food_sales24": ob["us"]["food_sales24"],
                                              "net24": ob["us"].get("net24")}}, ensure_ascii=False) + "\n")
     return {"report": text, "actions": acts, "executed": do}

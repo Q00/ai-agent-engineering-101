@@ -843,6 +843,13 @@ def update(cfg, ctx=None, dry=False):
     # at the middle), yet 44 of their units were bought in the last 24 h. The board's top 3 carry 6-25 SKUs.
     # keep_promised: SKUs a customer was promised stay buyable (owner 12-02: a promise must come true) until the handler
     # stops promising SKUs outside the range (agent task); state/carry.json holds the range for it.
+    # owner 12-06 12:00 "응 진열이랑 C 비중도 스스로 줄이게 넓혀줘": depth.loop_no_buy {sku: until ts} are the lines the
+    # strategy loop rests (ops/strategy_loop.py: lines whose purchases ended as C or expired at a loss, and the slowest
+    # lines of the range, a few at a time with a rank guard). A rested line leaves the range (state/carry.json, so the
+    # handler does not promise it) and is not bought by any path until the time passes; a line already promised to a
+    # customer is still bought (owner 12-02: a promise must come true).
+    rest_ = {s__ for s__, t__ in (dp.get("loop_no_buy") or {}).items()
+             if isinstance(t__, (int, float)) and not isinstance(t__, bool) and t__ > time.time()}
     nt_ = dp.get("no_tail_food") or {}
     if nt_.get("on"):
         try:
@@ -867,6 +874,7 @@ def update(cfg, ctx=None, dry=False):
             rng_ = {s__ for s__, _n in mine_.most_common(int(nt_.get("top_n", 50)))} \
                 | {s__ for s__, n__ in mkt_.items() if n__ >= int(nt_.get("min_mkt24", 20)) and isfood_(s__)} \
                 | {s__ for s__ in (nt_.get("keep") or []) if isinstance(s__, str)} | set(tl_)
+            rng_ -= rest_
             prom__ = set()
             if nt_.get("keep_promised", True):
                 prom__ = set(((S.read_json(cfg["dir"] / "state" / "promises.json", {}) or {}).get("skus") or {}))
@@ -883,6 +891,15 @@ def update(cfg, ctx=None, dry=False):
                                 f"{int(nt_.get('min_mkt24', 20))}+ market sales in 24 h"})
         except Exception as e:  # noqa: BLE001
             print("depth no_tail_food", e)
+    if rest_:                                              # also when the tail rule is off or could not read the sales
+        try:
+            prom_r_ = set(((S.read_json(cfg["dir"] / "state" / "promises.json", {}) or {}).get("skus") or {}))
+            cut_r_ = {s__ for s__ in rest_ if s__ in new and s__ not in prom_r_}
+            for s__ in cut_r_:
+                del new[s__]
+            nb_new = sorted((set(nb_new) | (rest_ - prom_r_)))
+        except Exception as e:  # noqa: BLE001
+            print("depth loop_no_buy", e)
     # 11-28 14:00: a big-ticket line moves on any change (the owner cut the fridge to 3 at 12:50, the stored target stayed
     # 5 because the change was under 3 units, and restock kept buying 400k fridges)
     if not dry:
