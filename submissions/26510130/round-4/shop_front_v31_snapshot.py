@@ -112,6 +112,9 @@ def run(args,kit):
     P.append({'sku':'','item':(' / '.join(str(h.get('text') if isinstance(h,dict) else h)[:100] for h in (args.get('history') or [])[-2:])+' / '+str(args.get('text') or ''))[:300],'buyer':str(args.get('claimed_from') or ''),'quantity':1,'note':'shop_front no-stock auto offer','ts':_tm.time(),'status':('waiting' if _yes else 'offered')})
     _j.dump(P,open('preorders.json','w',encoding='utf-8'),ensure_ascii=False,indent=2)
    except Exception:pass
+ if isinstance(r,dict) and '상등급' in str(r.get('reply','')) and any(('현재 %s등급'%g) in str(r.get('reply','')) for g in 'BC'):
+  _g='C' if '현재 C등급' in str(r.get('reply','')) else 'B'
+  r['reply']=str(r['reply']).replace('보증 24시간입니다.',"보증 24시간입니다. 상품명의 '상등급'은 생산자 표기이고, 시장 품질 등급은 결제서와 같은 %s등급입니다."%_g,1)
  return r
 
 def text_of(args):
