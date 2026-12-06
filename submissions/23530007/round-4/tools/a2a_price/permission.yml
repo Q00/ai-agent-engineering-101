@@ -1,9 +1,8 @@
 name: a2a_price
-description: Library for shop_a2a (exec after a2a_state). v17: v16 plus owner 02:25 rice rule: a grade C unit whose sku is in params.clear.c_sell_sku with >= c_sell_sku.min_left_h (120) hours left (deadline min(expires_at, endgame.close_ts)) is a normal offer at list x ratio (0.75), never under the price where P - P//100 - 210 >= cost x 1.1, never above list; q gets rice_c=True, clear/cheap False. Other C units unchanged.
+description: Library for shop_a2a (exec). v20 (#520): v19 (state/a2a_price_v19.py) plus clear.ab_out_sku: A/B food unit whose sku is in the dict is priced max(round(cost*ratio/10)*10,100), capped at list, when cheaper than the quote (below cost allowed).
 permission:
-  pay_limit: 0
-  timeout: 15
+  timeout: 30
 logic: logic.py
 test: test.py
-version: 17
-replaces: a2a_price@16
+version: 20
+replaces: a2a_price@19
