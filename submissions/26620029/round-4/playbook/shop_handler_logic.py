@@ -228,7 +228,7 @@ def pick(units, ws, need, now, hold, cheap=False, text="", first=False):
         if "야채" in ct and any(w in ("채소", "야채", "신선채소", "잎채소", "녹색채소", "푸성귀", "채소류") for w in ws): s += 4   # 12-05 17:40: "잎채소" got none
         # 12-05 23:40: "집밥에 곁들일 반찬을 찾습니다" got none with 취나물 and 3 김치 in stock ('반찬' is not a product word)
         if "생선" in ws and re.search(r"(해산물|생선|수산)", ct): s += 1   # 12-06 02:39: "생선" found no 고등어/가자미 (category 해산물)
-        if re.search(r"반찬(?!거리)", text) and re.search(r"(반찬|김치)", ct) and not re.search(r"(생선|고기)\s*반찬", text): s += 1   # weakest: any named product wins
+        if re.search(r"반찬(?!거리|천국)", re.sub(r"\[[^\]]*\]", " ", text)) and re.search(r"(반찬|김치)", ct) and not re.search(r"(생선|고기)\s*반찬", text): s += 1   # weakest: any named product wins
         if u["sku"] in text: s += 50             # the customer named the SKU code
         left = (float(u["expires_at"]) - now) / 3600 if u.get("expires_at") else None
         if u["unit"] in hold or not s or (left is not None and left <= 0.5): continue
