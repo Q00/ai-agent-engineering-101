@@ -440,7 +440,7 @@ def _run(args, kit):
             if all(w in KINDS for w in words(text) if len(w) >= 2 and w in hn):
                 held_note = f"{nm}은(는) 지금 다른 손님이 결제하는 중이라, "
             else:
-                return {"reply": f"{nm}은(는) 지금 다른 손님이 결제하는 중입니다(최대 5분). 5분 뒤 다시 물어 주시면 남아 있는 것으로 결제서를 드립니다.", "state": "input_required"}
+                return {"reply": f"{nm}은(는) 지금 다른 손님이 결제하는 중입니다(최대 5분). 그 손님이 사면 품절되고, 결제하지 않으면 5분 뒤 다시 드릴 수 있습니다. 남을지는 약속드리기 어려워, 급하시면 다른 상품도 함께 봐 주세요.", "state": "input_required"}
     # 12-01 15:15: a SKU code we do not hold means that exact product; no other product is offered in its place
     codes0 = re.findall(r"G[0-9a-f]{8}", text)
     if codes0 and not any(u["sku"] in codes0 for u in units): found = []
@@ -526,7 +526,7 @@ def _run(args, kit):
         held = [x for x in held if not other_brand(text, x[0][2].get("name", ""), units)]
         if held and all(x[0][2]["unit"] in others for x in held):   # 11-27 02:20: the fish was on another customer's checkout
             nm = " ".join(held[0][0][2].get("name", "").replace("[", " ").replace("]", " ").split()[:3])
-            return {"reply": f"{nm}은(는) 지금 다른 손님이 결제하는 중입니다(최대 5분). 5분 뒤 다시 물어 주시면 남아 있는 것으로 결제서를 드립니다.", "state": "input_required"}
+            return {"reply": f"{nm}은(는) 지금 다른 손님이 결제하는 중입니다(최대 5분). 그 손님이 사면 품절되고, 결제하지 않으면 5분 뒤 다시 드릴 수 있습니다. 남을지는 약속드리기 어려워, 급하시면 다른 상품도 함께 봐 주세요.", "state": "input_required"}
         avail = {}
         for u in units:
             if u["unit"] in others or not u.get("expires_at") or (float(u["expires_at"]) - now) / 3600 < 6: continue
