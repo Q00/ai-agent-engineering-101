@@ -8,7 +8,7 @@ the file. Only the stretch the ledger was read over counts, and the last 5 minut
   python3 supply_recon.py --dir <round-4>        one check, prints the result
   python3 supply_recon.py --selftest
 """
-import json, sys, time, urllib.request
+import json, re, sys, time, urllib.request
 from collections import Counter
 from pathlib import Path
 
@@ -65,7 +65,11 @@ def run(root, now=None, market="https://market.ourolabs.ai"):
         ours = set(st.get("urls") or []) | {"아마-ZONE"}
         # shortcut: the book's last 6,000 lines (about 113 h on 11-30) against a ledger stretch of about 12 h; if the book grows
         # much faster, 'market only' could show up falsely: read by time then
-        book = [json.loads(l) for l in (root / "data" / "book.jsonl").read_text(encoding="utf-8").splitlines()[-6000:] if '"supply"' in l]
+        text = (root / "data" / "book.jsonl").read_text(encoding="utf-8")
+        book = [json.loads(l) for l in text.splitlines()[-6000:] if '"supply"' in l]
+        # 12-06 17:20 false hold: a 12-04 payment (0x8a59...) still in react.jsonl's last 3000 lines had left the book's last
+        # 6000; a payment is 'recorded' if its hash is anywhere in the book
+        every = {h.lower() for h in re.findall(r"0x[0-9a-fA-F]{64}", text)}
     except Exception as e:                                  # cannot read: say so, hold nothing (the plan has its own guards)
         return {"ok": None, "why": f"{type(e).__name__}: {str(e)[:100]}"}
     if not rows: return {"ok": None, "why": "no ledger rows"}
@@ -76,7 +80,7 @@ def run(root, now=None, market="https://market.ourolabs.ai"):
     # A payment the kit sent before a tool was killed (forge_runner's 180 s limit; 11-30 00:05, 8 payments) may be written
     # nowhere else: its 'payments_sent' list in logs/react.jsonl must each be in our book or in the ledger.
     led = {str((r.get("data") or {}).get("tx_hash") or "").lower() for r in rows if r.get("kind") == "supply"}
-    res["unrecorded_payments"] = unrecorded(root, {str(x.get("tx_hash") or "").lower() for x in book} | led)
+    res["unrecorded_payments"] = unrecorded(root, every | led)
     res["ok"] = not (res["book_only"] or res["market_only"] or res["duplicates"] or res["unrecorded_payments"])
     if not res["ok"]:
         why = (f'매입 대사 불일치: 장부만 {len(res["book_only"])}, 원장만 {len(res["market_only"])}, 중복 {len(res["duplicates"])}, '
@@ -104,6 +108,11 @@ def selftest():
     assert compare(edge, [{"type": "supply", "status": "bought", "ts": 100.1, "tx_hash": "0xE"}], {"아마-ZONE"}, 100.9, 999)["market_only"] == []   # the 09:55 and 12-03 00:20 case
     assert compare(edge, [{"type": "supply", "status": "bought", "ts": 100.1, "tx_hash": "0xE"}], {"아마-ZONE"}, 100.9 + 120, 999)["market_only"] == []   # trimmed
     assert compare(edge, [{"type": "supply", "status": "paid_unconfirmed", "ts": 100.1, "tx_hash": "0xE"}], {"아마-ZONE"}, 100.9, 999)["market_only"] == ["0xe"]   # no 'bought' row anywhere: still held
+    import tempfile
+    with tempfile.TemporaryDirectory() as td:
+        (Path(td) / "logs").mkdir()
+        (Path(td) / "logs" / "react.jsonl").write_text(json.dumps({"observation": json.dumps({"payments_sent": [{"tx_hash": "0x" + "a" * 64}, {"tx_hash": "0x" + "b" * 64}]})}) + "\n")
+        assert unrecorded(td, {"0x" + "a" * 64}) == ["0x" + "b" * 64]
     print("selftest ok")
 
 
