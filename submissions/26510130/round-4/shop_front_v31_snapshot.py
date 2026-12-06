@@ -39,7 +39,7 @@ def run(args,kit):
    from collections import Counter
    sellers=Counter(str(e['data'].get('shop','')).rstrip('/') for e in rows)
    if sellers:
-    top=sellers.most_common(1)[0][0];lp=[e['data']['amount'] for e in rows if str(e['data'].get('shop','')).rstrip('/')==top];target=min(target,max(statistics.median(lp),.95*target))
+    top=sellers.most_common(1)[0][0];lp=[e['data']['amount'] for e in rows if str(e['data'].get('shop','')).rstrip('/')==top];target=min(target,max(statistics.median(lp),.98*target))
    sample=[e for e in rows if e['data'].get('grade')==u['grade']];sample=sample if len(sample)>=3 else rows
    hs=[(e['data']['expires_at']-e['ts'])/3600 for e in sample if isinstance(e['data'].get('expires_at'),(int,float))]
    if hs and not math.isinf(hours) and hours<72:target=(target-1)*(1-min(.15,max(0,statistics.median(hs)-hours)*.004))+1
