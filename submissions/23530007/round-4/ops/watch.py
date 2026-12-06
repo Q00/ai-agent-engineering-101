@@ -1710,7 +1710,10 @@ class Watch:
             tk["slot_at"] = now
             pick = tool[:2]
             ids = ", ".join(f"#{t['id']}" for t in pick)
-            if escalate.up(f"도구 과제 작업 시간 (40분): {ids}. 순서대로, 테스트 후 적용", minutes=40, source="slot").get("denied"):
+            # 12-06 owner "2번도 해버려" (run task #520 today, over the day's pace): a slot opened by the owner's grant
+            # (params.escalation.grant_now) is the owner's spend, so it is not held back by the budget pace
+            src_ = "owner" if (tk.get("esc_last") or {}).get("why") == "사장 승인" and (tk.get("esc_last") or {}).get("ts", 0) >= int(now) - 5 else "slot"
+            if escalate.up(f"도구 과제 작업 시간 (40분): {ids}. 순서대로, 테스트 후 적용", minutes=40, source=src_).get("denied"):
                 return                                       # no heavy model (budget pace): the tasks wait, nothing is sent
             full = {t["id"]: t for t in tasks.load(self.cfg)}
             body = "\n\n".join(tasks.task_message(full.get(t["id"], t)) for t in pick)
