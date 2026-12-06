@@ -20,6 +20,9 @@ UNITS = [{"sku": "G159be1f8", "name": "[반찬천국] 취나물"}]
 TEXT = "취나물 있나요? 자반고등어도 있으면 알려주세요."
 
 
+# Promises are a pre-close behaviour: the 12/8 wind-down (shop.assortment) stops them, so these run before it.
+@patch("shop.assortment.NO_NEW_SKU_AFTER", 10 ** 12)
+@patch("shop.assortment.NO_RESTOCK_AFTER", 10 ** 12)
 class PromiseTests(unittest.TestCase):
     def note(self, cover, restock=True):
         with patch("shop.assortment.live.cover_days", return_value=cover), \

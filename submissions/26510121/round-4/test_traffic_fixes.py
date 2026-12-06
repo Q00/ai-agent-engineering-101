@@ -25,6 +25,9 @@ def settle(sku, ts):
     return {"round": 4, "kind": "settle", "ts": ts, "data": {"sku": sku, "shop": "peer"}}
 
 
+# Promises are a pre-close behaviour: the 12/8 wind-down (shop.assortment) stops them, so these run before it.
+@patch("shop.assortment.NO_NEW_SKU_AFTER", 10 ** 12)
+@patch("shop.assortment.NO_RESTOCK_AFTER", 10 ** 12)
 class PreorderReplyTests(unittest.TestCase):
     def test_request_for_a_fast_mover_we_lack_gets_a_next_window_promise(self):
         buyer = post(21, "두부 300g 구해요", author="민지")
@@ -149,6 +152,9 @@ class NamedProductTests(unittest.TestCase):
         self.assertEqual(stocked_matches("쌀 5kg 있나요", units), ["G0467ce40"])   # no name named: turn over first
 
 
+# Promises are a pre-close behaviour: the 12/8 wind-down (shop.assortment) stops them, so these run before it.
+@patch("shop.assortment.NO_NEW_SKU_AFTER", 10 ** 12)
+@patch("shop.assortment.NO_RESTOCK_AFTER", 10 ** 12)
 class CompanionTests(unittest.TestCase):
     """12/2: 김동규 asked for 잎채소·상추, 취나물 and 계란 and heard only about 취나물."""
     UNITS = [{"sku": "G159be1f8", "name": "[반찬천국] 취나물"},

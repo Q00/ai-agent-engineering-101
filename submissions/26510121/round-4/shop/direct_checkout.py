@@ -349,6 +349,10 @@ STALE_AFTER = 12 * 3600          # in stock half a day without selling: 0.62 of 
 STALE_BPS = 6_200
 LIQUIDATE_AFTER = 30 * 3600      # 30 h (was 48): 0.52 of list, below cost if need be. The purchase is spent either way;
 LIQUIDATE_BPS = 5_200            # storage (0.5%/h) and grade decay only make waiting cost more.
+# Round 4 closes Tue 12/8, 19:00 or 24:00 KST (planned for 19:00; see assortment.NO_RESTOCK_AFTER, which stops buying at
+# 11:00). Stock left at the close is lost cash, so the shelf is marked down in two steps before it.
+CLOSE_MARKDOWN_AFTER = 1796695200   # Tue 12/8 11:00 KST: every unit at the stale price (0.62 of list, still above cost)
+CLOSE_OUT_AFTER = 1796709600        # Tue 12/8 15:00 KST: every unit at liquidation (0.52 of list, below cost if need be)
 
 
 def stale_age():
@@ -381,6 +385,10 @@ def list_anchor_price(row, cost, market, now, *, competitive=None, loyal=False, 
     expiry = row.get("expires_at")
     age = unit_age(row, now)
     stale_after, liquidate_after = stale_age(), liquidate_age()
+    if now >= CLOSE_OUT_AFTER:
+        age = max(age, liquidate_after)               # the close: a unit is worth only what it sells for today
+    elif now >= CLOSE_MARKDOWN_AFTER:
+        age = max(age, stale_after)
     clearance = (expiry is not None and expiry - now < CLEARANCE_SECONDS) or age >= liquidate_after
     if age >= liquidate_after:
         bps = LIQUIDATE_BPS

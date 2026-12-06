@@ -28,6 +28,44 @@ class CashPlanTests(unittest.TestCase):
                                        **order)
         self.assertIsNotNone(terms)
 
+    @staticmethod
+    def plan_at(now, ours=False):
+        """A fast SKU at rival shops (test_assortment's days-of-cover fixture); with ours, we sold it 10 s ago."""
+        sku = "G00000041"
+        catalog = [{"sku": sku, "name": "계란 20구", "kind": "food", "list_price": 9000, "shelf_hours": 96}]
+        shops = [{"name": n, "url": f"https://{n}.invalid", "stock": {}} for n in ("own", "east", "west")]
+        ledger = [{"seq": i, "ts": now - 10, "round": 4, "kind": "settle",
+                   "data": {"sku": sku, "shop": ("east", "west")[i % 2], "grade": "B", "amount": 6500}}
+                  for i in range(1, 6)]
+        if ours:
+            ledger.append({"seq": 9, "ts": now - 10, "round": 4, "kind": "settle",
+                           "data": {"sku": sku, "shop": "https://own.invalid", "grade": "B", "amount": 6500}})
+        with patch("shop.assortment.live.cover_days", return_value=0.4), \
+                patch("shop.assortment.live.market_share", return_value=0.05):
+            return assortment_plan(catalog=catalog, shops=shops, ledger=ledger, posts=[], own_shop="own", now=now)
+
+    def test_after_the_new_sku_cutoff_only_what_we_sold_in_8h_is_bought(self):
+        before = assortment.NO_NEW_SKU_AFTER - 60
+        self.assertTrue(self.plan_at(before))                           # a new SKU still qualifies before 19:00
+        self.assertEqual(self.plan_at(assortment.NO_NEW_SKU_AFTER), [])
+        self.assertTrue(self.plan_at(assortment.NO_NEW_SKU_AFTER, ours=True))
+
+    def test_nothing_is_bought_in_the_wind_down(self):
+        self.assertEqual(self.plan_at(assortment.NO_RESTOCK_AFTER, ours=True), [])
+
+    def test_the_shelf_is_marked_down_in_two_steps_before_the_close(self):
+        market = Market("4", 0, 0, 10 ** 10, 100, 210, 4_000_000, 0, 0)
+        row = {"sku": "G000a", "unit": "u", "grade": "B", "list_price": 10000, "cost": 4000, "expires_at": None,
+               "cert": {"cert": {"supplied_at": direct_checkout.CLOSE_MARKDOWN_AFTER - 3600}}}
+        with patch.object(direct_checkout.live, "market_price", return_value=None):
+            normal = list_anchor_price(row, 4000, market, direct_checkout.CLOSE_MARKDOWN_AFTER - 60)
+            marked = list_anchor_price(row, 4000, market, direct_checkout.CLOSE_MARKDOWN_AFTER)
+            out = list_anchor_price(row, 4000, market, direct_checkout.CLOSE_OUT_AFTER)
+        self.assertLess(marked[0], normal[0])
+        self.assertNotEqual(marked[1], "clearance")
+        self.assertEqual(out[1], "clearance")
+        self.assertLess(out[0], marked[0])
+
 
 class BundleTests(unittest.TestCase):
     """The second product paid in the same conversation is 5% cheaper (10% for stock on the shelf 12 h or more)."""

@@ -26,6 +26,12 @@ FAMILIES = (
     ("household", ("세탁세제", "주방세제", "키친타올", "화장지")),
 )
 OWN_REPLENISH_LOOKBACK = 8 * 3600
+# Round 4 closes Tuesday 12/8, 19:00 or 24:00 KST (user, 12/6); planned for 19:00, since stock left at the close is lost
+# cash and the course grades credits at the close. Cutoffs from our own units 12/2-12/6 (228 with a known outcome): a
+# restock of a SKU we sold in the prior 8 h sold within 12 h 88% / 6 h 80%, a new or slow SKU within 48 h 82%; a unit
+# pays when P(sold) beats cost / (cost + margin) ~ 0.82, so new SKUs stop ~48 h before and restocks ~8 h before.
+NO_NEW_SKU_AFTER = 1796551200    # Sun 12/6 19:00 KST: only SKUs we sold in the last 8 h
+NO_RESTOCK_AFTER = 1796695200    # Tue 12/8 11:00 KST: buy nothing
 MIN_RESTOCK_SHELF_SECONDS = 6 * 3600
 # Demand model v2 (shop/buyer_model.py): a SKU households keep failing to find anywhere (forum "없다네요" posts)
 UNMET_MIN_H = 0.1                # unmet asks per hour (2.4 a day) that make a SKU a candidate on their own
@@ -61,10 +67,12 @@ PROMISE_P = 0.05                 # what a promise adds to the forecast (0 of 88 
 def will_restock(sku):
     """Whether restock will in fact bring this SKU in: a steady seller of ours, or one the household forecast says
     will sell from us. Only then may a customer be told "다음 도매 창에서 들여놓겠습니다" (12/3)."""
-    if not isinstance(sku, str):
+    if not isinstance(sku, str) or time.time() >= NO_RESTOCK_AFTER:
         return False
     if (live.own_sold().get(sku) or 0) >= STEADY_DAY:
         return True
+    if time.time() >= NO_NEW_SKU_AFTER:
+        return False                                  # wind-down: only what we already sell comes back
     fc = live.sku_forecast(sku)
     return ((fc.get("expected") or 0) * 100 >= live.knob("slow_rebuy_x100")
             or (fc.get("confident") or 0) >= SURE_BUYER)
@@ -79,6 +87,8 @@ BAD_WEATHER_CAP = 0.75           # rain or snow keeps far-off households home
 def promise_allowed():
     """Whether a "we will stock it next window" promise can be kept: restock takes no new SKU at or above the hard
     days-of-cover limit, so no promise is made then (the ask is still recorded as demand)."""
+    if time.time() >= NO_NEW_SKU_AFTER:
+        return False                                  # wind-down: no new SKU comes in, so none is promised
     cover = live.cover_days()
     return cover is None or cover < COVER_HARD_DAYS
 
@@ -187,6 +197,8 @@ def recent_trade_history(ledger, shop, now):
 def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, inquiries=(), sellable_units=None,
                     surge=()):
     """Replenish thin fast-selling lines and add verified gaps in assortment."""
+    if now >= NO_RESTOCK_AFTER:
+        return []                                     # wind-down before the round closes: sell what is on the shelf
     if isinstance(shops, dict):
         shops = shops.get("shops")
     if not all(isinstance(rows, list) for rows in (catalog, shops, ledger, posts)):
@@ -221,6 +233,7 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
         and isinstance(row["data"].get("shop"), str) and row["data"]["shop"]
         and row["data"]["shop"].rstrip("/") in own_aliases
     }
+    sold_8h = set(sold_recently)                      # the wind-down keeps only these (own_sold below spans 24 h)
     # Our sales under earlier tunnel URLs do not match own_aliases; the dashboard's 24 h record by name does.
     sold_recently |= set(live.own_sold())
     metadata, by_sku, peer_stock, hints = market_demand(catalog=catalog, shops=shops, ledger=ledger, posts=posts,
@@ -247,6 +260,8 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
     candidates = []
     for sku in (by_sku.keys() | (private.keys() & metadata.keys()) | (public.keys() & metadata.keys())
                 | (unmet & metadata.keys())):
+        if now >= NO_NEW_SKU_AFTER and sku not in sold_8h:
+            continue
         events = by_sku.get(sku, [])
         family, name, regular = metadata[sku]
         sellers = len({event.shop for event in events})
