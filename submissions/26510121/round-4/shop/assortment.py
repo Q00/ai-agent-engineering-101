@@ -30,7 +30,11 @@ OWN_REPLENISH_LOOKBACK = 8 * 3600
 # cash and the course grades credits at the close. Cutoffs from our own units 12/2-12/6 (228 with a known outcome): a
 # restock of a SKU we sold in the prior 8 h sold within 12 h 88% / 6 h 80%, a new or slow SKU within 48 h 82%; a unit
 # pays when P(sold) beats cost / (cost + margin) ~ 0.82, so new SKUs stop ~48 h before and restocks ~8 h before.
-NO_NEW_SKU_AFTER = 1796551200    # Sun 12/6 19:00 KST: only SKUs we sold in the last 8 h
+NO_NEW_SKU_AFTER = 1796551200    # Sun 12/6 19:00 KST: only SKUs we sold in the last 8 h, or twice in 24 h
+# 12/6: the 8 h window drops steady sellers after a quiet night (07-09 h: 8 SKUs left of 19 sold in 24 h), and a SKU
+# out of stock can never sell again to come back. Units of a SKU sold twice in 24 h but not in 8 h sold like the 8 h
+# ones (10 units: 89% within 6 h, median 1.6 h, +616 a unit at 12 h left), so they stay in the wind-down too.
+WIND_DOWN_SALES_24H = 2
 NO_RESTOCK_AFTER = 1796695200    # Tue 12/8 11:00 KST: buy nothing
 MIN_RESTOCK_SHELF_SECONDS = 6 * 3600
 # Demand model v2 (shop/buyer_model.py): a SKU households keep failing to find anywhere (forum "없다네요" posts)
@@ -233,7 +237,9 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
         and isinstance(row["data"].get("shop"), str) and row["data"]["shop"]
         and row["data"]["shop"].rstrip("/") in own_aliases
     }
-    sold_8h = set(sold_recently)                      # the wind-down keeps only these (own_sold below spans 24 h)
+    # the wind-down keeps only these: sold in 8 h (ledger), or WIND_DOWN_SALES_24H times in 24 h (own_sold, by name)
+    wind_down_kept = set(sold_recently) | {s for s, n in live.own_sold().items()
+                                    if type(n) is int and n >= WIND_DOWN_SALES_24H}
     # Our sales under earlier tunnel URLs do not match own_aliases; the dashboard's 24 h record by name does.
     sold_recently |= set(live.own_sold())
     metadata, by_sku, peer_stock, hints = market_demand(catalog=catalog, shops=shops, ledger=ledger, posts=posts,
@@ -260,7 +266,7 @@ def assortment_plan(*, catalog, shops, ledger, posts, own_shop, now, limit=5, in
     candidates = []
     for sku in (by_sku.keys() | (private.keys() & metadata.keys()) | (public.keys() & metadata.keys())
                 | (unmet & metadata.keys())):
-        if now >= NO_NEW_SKU_AFTER and sku not in sold_8h:
+        if now >= NO_NEW_SKU_AFTER and sku not in wind_down_kept:
             continue
         events = by_sku.get(sku, [])
         family, name, regular = metadata[sku]

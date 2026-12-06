@@ -50,6 +50,13 @@ class CashPlanTests(unittest.TestCase):
         self.assertEqual(self.plan_at(assortment.NO_NEW_SKU_AFTER), [])
         self.assertTrue(self.plan_at(assortment.NO_NEW_SKU_AFTER, ours=True))
 
+    def test_a_sku_we_sold_twice_in_24h_stays_in_the_wind_down(self):
+        cutoff = assortment.NO_NEW_SKU_AFTER                            # not sold in 8 h: only the 24 h count decides
+        with patch("shop.assortment.live.own_sold", return_value={"G00000041": 2}):
+            self.assertTrue(self.plan_at(cutoff))
+        with patch("shop.assortment.live.own_sold", return_value={"G00000041": 1}):
+            self.assertEqual(self.plan_at(cutoff), [])
+
     def test_nothing_is_bought_in_the_wind_down(self):
         self.assertEqual(self.plan_at(assortment.NO_RESTOCK_AFTER, ours=True), [])
 
