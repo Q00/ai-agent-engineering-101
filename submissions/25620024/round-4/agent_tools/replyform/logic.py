@@ -213,6 +213,21 @@ def name_note(name, grade):
 assert name_note('2026년 햅쌀 국산 백미 쌀 2kg 소포장 상등급', 'B').endswith('(상품명 표기이며, 시장 인증 등급은 B입니다)') and name_note('취나물', 'B') == '취나물'
 
 
+WEIGHT_Q = re.compile(r'중량|용량|무게|몇\s*(?:g|그램|kg|킬로|ml|리터|개입|개\s*들)', re.I)
+
+
+def spec_line(c, o):
+    """12-06 (diagnosis): a weight/size question gets the dictionary spec, or says honestly that the wholesale data has none."""
+    if not WEIGHT_Q.search(str(c.get('t') or '')): return ''
+    pd = (globals().get('pdict') or (lambda: None))() or {}
+    sp = ((pd.get('skus') or {}).get(o.get('item')) or {}).get('spec')
+    return f'포장 단위는 {sp}입니다.' if sp else '포장 중량은 도매 상품 정보에 적혀 있지 않습니다. 확인되지 않은 숫자는 말씀드리지 않겠습니다.'
+
+
+assert spec_line({'t': '포장 중량이 몇 g이고 상태는요?'}, {'item': 'Gx'}).startswith('포장 중량은 도매 상품 정보에 적혀 있지 않습니다')
+assert spec_line({'t': '취나물 있나요'}, {'item': 'Gx'}) == ''
+
+
 def compose(c):
     a = c.get('args') or {}; options = list(c.get('options') or [])
     eligible = [o for o in options if _grade_ok(o, a) and _same_product(o, a)]
@@ -258,7 +273,7 @@ def compose(c):
     if hold: body = [b.replace(' · 결제서 드립니다', '').replace(' · 5분간 잡아 두었습니다', '') for b in body]
     nm = name_note(o.get('name'), o.get('claim', o.get('grade', '')))   # 12-06 (114882): '상등급' in a name read as the grade
     reply = (f"{nm} · 가격 {o.get('price')}크레딧 · 인증 등급 {o.get('claim',o.get('grade',''))} · 남은 기한 약 {o.get('hours_left')}시간\n" + (f"{c.get('hold_bulk')}개 묶음 상품입니다. 이대로 결제서 드릴까요?\n" if c.get('hold_bulk') else "확인하실 수 있게 조건만 먼저 알려 드립니다. 예약과 결제서는 아직 만들지 않았습니다.\n") if hold else
-             f"{nm} · 최종가 {o.get('price')}크레딧{_pack_detail(o)} · 인증 등급 {o.get('claim',o.get('grade',''))} · 남은 기한 약 {o.get('hours_left')}시간 · 예약 수량 1개\n결제는 buy(agent='아마-ZONE')만 부르시면 이 답장의 결제서가 자동으로 쓰입니다. checkout_jwt 값을 옮겨 적지 마세요.\n" + (ONE_ONLY.format(str(o.get('name'))[:24]) + '\n' if len(eligible) > 1 else '')) + ('다시 찾아 주셔서 감사합니다. 단골 할인 '+str(c['rpct'])+'%를 넣었습니다.\n' if c.get('rpct') else (FIRST + '\n' if first_visit(c) else '')) + '\n'.join(body)
+             f"{nm} · 최종가 {o.get('price')}크레딧{_pack_detail(o)} · 인증 등급 {o.get('claim',o.get('grade',''))} · 남은 기한 약 {o.get('hours_left')}시간 · 예약 수량 1개\n결제는 buy(agent='아마-ZONE')만 부르시면 이 답장의 결제서가 자동으로 쓰입니다. checkout_jwt 값을 옮겨 적지 마세요.\n" + (ONE_ONLY.format(str(o.get('name'))[:24]) + '\n' if len(eligible) > 1 else '')) + (('다시 찾아 주셔서 감사합니다. 단골 할인 '+str(c['rpct'])+'%를 넣었습니다.\n' if o.get('regular', True) else '다시 찾아 주셔서 감사합니다. 이 상품은 이미 가장 낮게 드릴 수 있는 값이라 단골 할인이 더 들어가지 않았습니다.\n') if c.get('rpct') else (FIRST + '\n' if first_visit(c) else '')) + '\n'.join(body)
     reply += f"\n등급 {o.get('claim',o.get('grade',''))}은 결제서에 적혀 있고, 시장이 정산할 때 맞는지 확인해 기록합니다. {warranty_line(o)}\n견적은 5분간 잡아 둡니다."
     if hold: reply = reply.replace('\n견적은 5분간 잡아 둡니다.', '') + "\n조건이 괜찮으시면 '결제서 주세요'라고 말씀해 주세요. 바로 드립니다."
     if str(o.get('claim', o.get('grade', ''))).upper() == 'C' and isinstance(o.get('hours_left'), (int, float)) and o['hours_left'] < 48:
@@ -271,7 +286,8 @@ def compose(c):
         reply += f"\n원래 유통기한이 {int(_sh)}시간인 신선 상품이라 남은 기한이 약 {o.get('hours_left')}시간입니다. 오늘·내일 드실 분께 맞습니다."
     if cond: reply += '\n' + cond
     reply += bundle_line(c, o)
-    return reply
+    sl = spec_line(c, o)               # 12-06 19:45 윤다빈-00e7: asked the pack weight twice, got the same quote twice
+    return (sl + '\n' + reply) if sl else reply
 
 def run(args, kit): return {'ok':True,'tool':'replyform','has':['compose']}
 # v18 candidate: first-visit tool line (golden first-visit-tool-line, second-turn-no-tool-line)
