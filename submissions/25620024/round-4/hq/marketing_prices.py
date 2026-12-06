@@ -1583,6 +1583,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     cash_why = boost_off(root, {"stop_spend_ratio": 1e9, "revert_cash": float(tiers.get("stop_cash", -50000))}, now) if tiers else ""
     kept = money_stop(kept, cash_why)
     exc_planned, leads_now, tgt_on, tgt_hi = 0, {}, False, 140000
+    st_fz = {}                                            # 12-07: the skip label below reads its targets even when the block fails
     try:                                                  # 15:5x: stock over 140,000 -> the A floor only (back under 130,000)
         fz_p = root / "hq" / "freeze_state.json"
         fzs = json.loads(fz_p.read_text(encoding="utf-8")) if fz_p.exists() else {}
@@ -1696,7 +1697,7 @@ def buy_plan(root, top, ours, now, stock=None, catalog=None, trend=1.0, basket=N
     kept_skus = {i["sku"] for i in kept}
     for i in items:
         if i["sku"] not in kept_skus:
-            skipped.setdefault(i["sku"], f"현금 멈춤: {cash_why}" if cash_why.startswith(("cash_round", "재고 원가")) else (f"현금: 6시간 매입/매출 {ratio6:.2f}, 단 {i.get('tier') or '없음'} 줄을 먼저 끊음" if ratio6 > float((tiers or {}).get("cut_c_ratio", 0.9)) else "목표 수량 밖: 진열이 목표를 채웠거나 24시간 판매로 잡힌 목표가 0"))   # 12-05: the cash label showed even under 0.9
+            skipped.setdefault(i["sku"], f"현금 멈춤: {cash_why}" if cash_why.startswith(("cash_round", "재고 원가")) else (f"현금: 6시간 매입/매출 {ratio6:.2f}, 단 {i.get('tier') or '없음'} 줄을 먼저 끊음" if ratio6 > float((tiers or {}).get("cut_c_ratio", 0.9)) else (f"목표 채움: 진열 {int(have.get(i['sku'], 0))}/{int((st_fz.get('targets') or {})[i['sku']])}" if int((st_fz.get('targets') or {}).get(i['sku'], 0) or 0) and int(have.get(i['sku'], 0)) >= int((st_fz.get('targets') or {})[i['sku']]) else "목표 수량 밖: 24시간 판매로 잡힌 목표가 0")))   # 12-07 02:3x: 쌀2kg at 3/3 read as a gap on the board   # 12-05: the cash label showed even under 0.9
     items = kept
     items, dropped = quote_order(items, quote_rows(root, now), have, now, lead=set(leads_now))
     for k in dropped: skipped.setdefault(k, "견적 낭비: 최근 3번 연속 단가 상한 초과, 1시간 견적 쉼")

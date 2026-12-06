@@ -60,7 +60,7 @@ def top_unplanned(skus, plan, top=10, shallow=()):
     sk = plan.get("skipped") or {}
     return [{"sku": k, "name": str(skus[k].get("name") or k)[:14], "sold_6h": n, "why": str(sk.get(k) or "계획에 없음")[:60]}
             for n, k in best if n and k not in lines and "no_buy" not in str(sk.get(k)) and "not a focus SKU" not in str(sk.get(k)) and k not in shallow
-            and not any(w in str(sk.get(k)) for w in ("covers the target", "judgment:", "시험 총액", "단 없음 줄을 먼저 끊음", "수율 낮음", "견적 낭비"))]   # 18:33: the plan's own choice (shelf covers it, not selling, trial done), not a gap; 12-06 18:4x: also quotes over the owner's cap (시금치 4 h on top)
+            and not any(w in str(sk.get(k)) for w in ("covers the target", "judgment:", "시험 총액", "단 없음 줄을 먼저 끊음", "수율 낮음", "견적 낭비", "목표 채움"))]   # 18:33: the plan's own choice (shelf covers it, not selling, trial done), not a gap; 12-06 18:4x: also quotes over the owner's cap (시금치 4 h on top)
 
 
 assert top_unplanned({"G1": {"kind": "food", "sold_6h": 106, "name": "새청무 쌀 5kg"}, "G2": {"kind": "food", "sold_6h": 50, "name": "계란"}},
@@ -72,6 +72,7 @@ assert top_unplanned({"G5": {"kind": "food", "sold_6h": 24, "name": "김치"}, "
                      {"items": [], "skipped": {"G5": "focus: 2 A/B on the shelf covers the target 2", "G6": "focus: over this window's limit (1 + 2 x 2 > 3)"}})[0]["sku"] == "G6"
 
 
+assert top_unplanned({"G8": {"kind": "food", "sold_6h": 13, "name": "쌀2kg"}}, {"items": [], "skipped": {"G8": "목표 채움: 진열 3/3"}}) == []
 assert top_unplanned({"G7": {"kind": "food", "sold_6h": 18, "name": "시금치"}}, {"items": [], "skipped": {"G7": "6시간 수율 낮음: 상한 초과·C만, 견적을 잘 사는 품목에 넘김"}}) == []
 
 
