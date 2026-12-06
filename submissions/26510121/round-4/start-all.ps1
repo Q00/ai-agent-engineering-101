@@ -1,5 +1,5 @@
 # Bring the whole Round 4 shop back after a reboot: kit, dashboard (which supervises market-store,
-# market-operation and retail-watch), restock watcher and the mobile gateway. Anything already running is left alone,
+# market-operation and retail-watch), restock watcher, rank watcher and the mobile gateway. Anything already running is left alone,
 # so running this twice never starts a second copy.
 #
 #   powershell -ExecutionPolicy Bypass -File submissions\26510121\round-4\start-all.ps1
@@ -78,6 +78,14 @@ if ((Test-Recorded 'restock-watch') -or (Test-Script '*promotion_watch.py*--rest
     Write-Host '[start] restock watcher already running'
 } else {
     $null = Start-Hidden 'restock-watch' @('-B', 'promotion_watch.py', '--restock-watch') $round4
+}
+
+# 3b. Board snapshots: objective_model v2 (the dashboard's objective estimator) learns only from rank-snapshots.jsonl,
+#     which nothing else writes; after the 12/5 reboot it went without data for 37 h because this was left off.
+if ((Test-Recorded 'rank-watch') -or (Test-Script '*rank_watch.py*--watch*')) {
+    Write-Host '[start] rank watcher already running'
+} else {
+    $null = Start-Hidden 'rank-watch' @('-B', '-u', 'rank_watch.py', '--watch') $round4
 }
 
 # 4. Mobile gateway and its tunnel; prints the phone URL (new after every restart, so the phone pairs again).
