@@ -57,6 +57,13 @@ assert slot2([{'sku':s} for s in CORE6+('G08f8a849','Gab7c8b3d')],1,'Gab7c8b3d')
 # 12-05 07:4x (diagnosis): places kept for second quotes went unused; once the plan's lines (and second quotes) are done, the
 # plan's backup lines take what is left of max_quotes, under every check below. The list is walked by index: second quotes
 # inserted on the way are met in order.
+# 12-06 12:3x (loop): eggs empty, the 12:22 qty-4 quote came back B,B,B,C and all four were refused. A C in a bundle quote gets
+# one more quote at the number of non-C units (every check below still applies; the C unit is never paid for).
+def shrink_qty(item,qg,bad):
+ n=sum(1 for g in qg if g!='C')
+ return n if bad=='C 견적' and int(item['qty'])>=2 and not item.get('shrunk') and 1<=n<int(item['qty']) else None
+assert shrink_qty({'qty':4},['B','B','B','C'],'C 견적')==3 and shrink_qty({'qty':4,'shrunk':True},['B','B','B','C'],'C 견적') is None
+assert shrink_qty({'qty':2},['C','C'],'C 견적') is None and shrink_qty({'qty':3},['B','A','B'],'단가 상한 초과') is None
 def lines(its,plan):
  i=0;added=False
  while True:
@@ -174,6 +181,16 @@ def run(args,kit):
       if y['sku']!=sku:ry={'sku':y['sku'],'skipped':'두 번째 견적에 양보','for':sku};out.append(ry);log(ry)
      its.insert(i+1,dict(item,qty=2,second=True))
      r={'sku':sku,'skipped':bad,'credits':credits,'quote_grades':qg,'retry2':True};out.append(r);log(r);continue
+   n=shrink_qty(item,qg,bad) if bad else None
+   if n:
+    its=plan['items'];i=next((k for k,x in enumerate(its) if x is item),None)
+    ok,j=slot2(its,i,sku,int(plan.get('max_quotes',8))) if i is not None else (False,None)
+    if ok:
+     if j is not None:
+      y=its.pop(j)
+      if y['sku']!=sku:ry={'sku':y['sku'],'skipped':'줄인 견적에 양보','for':sku};out.append(ry);log(ry)
+     its.insert(i+1,dict(item,qty=n,shrunk=True))
+     r={'sku':sku,'skipped':bad,'credits':credits,'quote_grades':qg,'shrink_to':n};out.append(r);log(r);dead.add((sku,qty));continue
    if bad:r={'sku':sku,'skipped':bad,'credits':credits,'quote_grades':qg};out.append(r);log(r);dead.add((sku,qty));continue
    bands=None
   # 11-28: the quote's price is the grade. A unit price outside the plan's bands is a C draw (under the B band) or does not pay.
