@@ -37,10 +37,11 @@ def _same_product(o, a):
     return True
 
 USES = [(('나물', '무쳐', '무침', '채소', '시금치', '쌈'), ('나물', '시금치', '콩나물')), (('반찬', '김치'), ('김치', '나물')),
-        (('한 끼', '한끼', '밥', '쌀', '라면', '식사'), ('쌀', '계란')), (('과일', '감귤', '귤', '사과'), ('사과',)),
+        (('밥', '쌀'), ('쌀',)), (('한 끼', '한끼', '라면', '식사'), ('쌀', '계란')), (('과일', '감귤', '귤', '사과'), ('사과',)),
         (('생선', '고등어', '가자미'), ('고등어', '가자미')), (('차', '커피', '음료'), ('차', '커피'))]
 
 def same_use(c, missing):
+    # 12-07 (125602: asked 새청무 쌀 5kg while rice was out, got 계란 as 'the same use'): rice is answered with rice only
     """One A/B line on the shelf that does the same job as what the customer could not get (11-27: 35% of visits ended
     'missing', answered with six unpriced lines and not a word that the item was out). One, never a list: customers
     write that they do not buy what is pushed on them."""
