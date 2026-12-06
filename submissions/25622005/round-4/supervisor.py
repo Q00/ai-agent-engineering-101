@@ -282,6 +282,87 @@ def audit_forged_tools() -> dict:
     return out
 
 
+def audit_policy_conflicts(ops: dict) -> list[dict]:
+    """Cross-agent invariant & action-stall auditor.
+    Detects contradictions across finance_plan, directives, owner_policy, card.json, and agent-kit.log.
+    """
+    findings = []
+    cfo = read_json(APP_DATA / "finance_plan.json", {})
+    df = read_json(APP_DATA / "demand_forecast.json", {})
+    dirs = read_json(APP_DATA / "directives.json", {})
+    op_raw = read_json(HERE / "owner_policy.json", [])
+    card = read_json(HERE / "card.json", {})
+
+    buy_ok = isinstance(cfo, dict) and cfo.get("buy_allowed") is True
+    pause_reasons = cfo.get("pause_reasons") or [] if isinstance(cfo, dict) else []
+
+    # 1. CFO internal contradiction: buy_allowed=True but pause_reasons non-empty
+    if buy_ok and pause_reasons:
+        findings.append({
+            "level": "warn", "code": "policy_conflict",
+            "msg": f"CFO 내부 모순: buy_allowed=True인데 pause_reasons={pause_reasons}가 남아있음 → Shop Agent 매입 교착 위험",
+        })
+
+    # 2. Stale buy-ban text in owner_policy.json or directives.json when buy_allowed=True
+    if buy_ok:
+        ban_markers = ("매입 금지", "매입 중단", "60개 이하가 될 때까지")
+        if isinstance(op_raw, list):
+            stale_op = [
+                x for x in op_raw if isinstance(x, dict)
+                and any(m in str(x.get("instruction", "")) for m in ban_markers)
+                and "해제됐다" not in str(x.get("instruction", ""))
+            ]
+            if stale_op:
+                findings.append({
+                    "level": "warn", "code": "policy_conflict",
+                    "msg": f"owner_policy.json에 구버전 매입 금지 문구 {len(stale_op)}건 잔존 (CFO buy_allowed=True와 충돌)",
+                })
+        q = dirs.get("queue", []) if isinstance(dirs, dict) else []
+        stale_dq = [
+            s for s in q if isinstance(s, str)
+            and any(m in s for m in ban_markers)
+            and "해제됐다" not in s
+        ]
+        if stale_dq:
+            findings.append({
+                "level": "warn", "code": "policy_conflict",
+                "msg": f"directives.json에 구버전 매입 금지 문구 {len(stale_dq)}건 잔존 (CFO buy_allowed=True와 충돌)",
+            })
+
+    # 3. owner_policy.json diary bloat guard (> 8 entries)
+    if isinstance(op_raw, list) and len(op_raw) > 8:
+        findings.append({
+            "level": "info", "code": "owner_policy_bloat",
+            "msg": f"owner_policy.json 항목 {len(op_raw)}건 비대화 — 작업 일기는 notes.md로 분리 권장",
+        })
+
+    # 4. Action-stall detection: buy_allowed=True + targets>0, yet 0 restock calls & >=3 '보류' in recent 60 log lines
+    targets = df.get("target_restock", []) if isinstance(df, dict) else []
+    if buy_ok and targets:
+        log_p = HERE / "logs" / "agent-kit.log"
+        if log_p.exists():
+            recent = log_p.read_text(encoding="utf-8", errors="replace").splitlines()[-60:]
+            restock_calls = sum(1 for l in recent if any(t in l for t in ("[mind] restock_forecast", "[mind] safe_supply", "[mind] restock_sold")))
+            hold_mentions = sum(1 for l in recent if any(m in l for m in ("매입 보류", "매입은 보류", "매입하지 않")))
+            if restock_calls == 0 and hold_mentions >= 3:
+                findings.append({
+                    "level": "warn", "code": "action_stall",
+                    "msg": f"매입 교착(action_stall) 감지: CFO buy_allowed=True·타겟 {len(targets)}종인데 최근 로그에서 매입 실행 0회 / 보류 {hold_mentions}회 반복",
+                })
+
+    # 5. Agent Card truncation / empty skills guard
+    if isinstance(card, dict) and ops.get("inventory_count", 0) >= 15:
+        skills = card.get("skills") or []
+        desc = str(card.get("description") or "")
+        if not skills or len(desc) < 60:
+            findings.append({
+                "level": "warn", "code": "card_degraded",
+                "msg": f"Agent Card 품질 저하: skills={len(skills)}개, desc={len(desc)}자 — update_card 점검 필요",
+            })
+
+    return findings
+
+
 def diagnose_issues(health: dict, market: dict, ops: dict, pol: dict, tool_audit: dict) -> tuple[list[dict], dict[str, str]]:
     issues = []
     tagged_directives: dict[str, str] = {}
@@ -360,17 +441,24 @@ def diagnose_issues(health: dict, market: dict, ops: dict, pol: dict, tool_audit
     if cfo_mode == "SELECTIVE_RECOVERY" and cfo_buy_ok:
         win_b = int(cfo.get("max_spend_this_window") or 35000)
         max_u = int(cfo.get("max_unit_cost") or 9000)
+        c_rat = float(cfo.get("recommended_c_ratio") or 0.30)
         issues.append({
             "level": "info", "code": "selective_recovery",
             "msg": f"선별 회복 모드: A·B {ops['ab_stock_count']}개 / C {ops['c_grade_count']}개, 보관료 {burn:,}/h → 한도 내({win_b:,}원·단가≤{max_u:,}원) 소량 매입 & C등급 청산 병행"
         })
-        tagged_directives["cash_recovery"] = f"CFO 선별 회복 모드: finance_plan.json 한도(창당 {win_b:,}원·단가≤{max_u:,}원) 내에서만 demand_forecast.json 상위 품목(컨셉 50~70%·소비주기 도래)을 소량 매입하고, C등급 {ops['c_grade_count']}개는 apply_price_plan(0.35x)→update_card로 청산하라(수면≤300초)."
+        tagged_directives["cash_recovery"] = f"CFO 선별 회복 모드: finance_plan.json 한도(창당 {win_b:,}원·단가≤{max_u:,}원) 내에서만 demand_forecast.json 상위 품목(컨셉 50~70%·소비주기 도래)을 소량 매입하고, C등급 {ops['c_grade_count']}개는 apply_price_plan({c_rat:.2f}x)→update_card로 청산하라(수면≤300초)."
     elif isinstance(cfo, dict) and (cfo_mode == "CASH_RECOVERY" or (not cfo_buy_ok and (ops["inventory_count"] >= 60 or burn >= 3000))):
         issues.append({
             "level": "warn", "code": "overstock_cash_drain",
             "msg": f"과매입·현금유출 경보: 재고 {ops['inventory_count']}개, 보관료 {burn:,}/h, 현금 {f'{cash:,}' if cash is not None else '-'} → 매입 중단 & 현금 회수 필요"
         })
         tagged_directives["cash_recovery"] = f"CFO 현금회수 모드: 재고 {ops['inventory_count']}개·보관료 {burn:,}/h. 재고 60개 이하까지 매입 중단하고 price_book→apply_price_plan→update_card→포럼 게시로 전량 판매에 집중하라(수면≤300초)."
+
+    # Cross-agent policy conflict & action-stall invariants
+    for cf in audit_policy_conflicts(ops):
+        issues.append(cf)
+        if cf.get("code") == "action_stall":
+            tagged_directives["stall"] = "매입 교착 감지: finance_plan.json의 buy_allowed=true이고 pause_reasons가 비어있으므로, 한도 내(max_spend_this_window·max_unit_cost)에서 demand_forecast.json 상위 품목 소량 매입을 즉시 실행하라."
 
     return issues, tagged_directives
 
