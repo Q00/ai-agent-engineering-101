@@ -478,7 +478,12 @@ def cycle(cfg, run=False, now=None):
         apply(cfg, acts)
     text = report(ob, an, acts, notes, do or (run and not acts)) + ab_report(cfg, now)
     if run:
-        S.write_json_atomic(sp, dict(new_state if do or not acts else state, at=int(now)))
+        out_ = dict(new_state if do or not acts else state, at=int(now))
+        keep_ = S.read_json(sp, {}) or {}               # 12-06 11:30: decide() returns only its own keys, so every cycle
+        for k_ in ("ab", "ab_done"):                    # wiped the running rank test and ab_step started it again at the
+            if k_ in keep_:                             # next :25 (02:25, 04:25, ... 10:25: arm A all night, B never ran)
+                out_[k_] = keep_[k_]
+        S.write_json_atomic(sp, out_)
         (cfg["dir"] / "state" / "strategy_report.md").write_text(text, encoding="utf-8")
         with open(cfg["dir"] / "logs" / "strategy.jsonl", "a", encoding="utf-8") as f:
             f.write(json.dumps({"ts": int(now), "top": ob["top"], "shops": ob["shops"], "us": ob["us"], "gaps": an["gaps"],
