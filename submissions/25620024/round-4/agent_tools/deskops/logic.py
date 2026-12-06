@@ -73,13 +73,15 @@ def restock_line(lines, now, pre, label):
 HEAD_CORE = ('G08f8a849', 'Gab7c8b3d', 'G3c4127d8', 'G159be1f8')   # 새청무, 계란, 쌀2kg, 취나물
 
 
-def head_order(top, c=None):
+def head_order(top, c=None, dear=()):
     """12-05 17:4x (diagnosis): from 16:50 the post opened with 총각김치, 쌀2kg and a C clearance while 새청무 B and 계란 B, the lots
     that brought customers, were gone; our sales fell 16 -> 5 an hour while the market's did not. The core foods on the shelf go
     first (1-3), the clearance lot after them."""
-    core = [ln for k in HEAD_CORE for ln in top if ln['sku'] == k and ln is not c][:3]
-    rest = [ln for ln in top if ln not in core and ln is not c]
-    out = core + rest
+    # 12-06 10:3x (diagnosis): the head showed 계란 A 9,000 and 쌀2kg A 6,118 (A median 5,553) and visits fell; an A lot priced
+    # above the market's A median (dear) never takes 1-3, it goes after the other lots
+    core = [ln for k in HEAD_CORE for ln in top if ln['sku'] == k and ln is not c and ln['sku'] not in dear][:3]
+    rest = [ln for ln in top if ln not in core and ln is not c and ln['sku'] not in dear]
+    out = core + rest + [ln for ln in top if ln['sku'] in dear and ln is not c]
     if c is not None: out.insert(min(max(3, len(core)), len(out)), c)
     return out
 
@@ -87,6 +89,28 @@ def head_order(top, c=None):
 _t = [{'sku': 'kim'}, {'sku': 'G3c4127d8'}, {'sku': 'clr'}, {'sku': 'G08f8a849'}, {'sku': 'x'}]
 assert [x['sku'] for x in head_order(_t, _t[2])] == ['G08f8a849', 'G3c4127d8', 'kim', 'clr', 'x']
 assert [x['sku'] for x in head_order(_t[:3], _t[2])] == ['G3c4127d8', 'kim', 'clr']
+assert [x['sku'] for x in head_order(_t, _t[2], {'G3c4127d8'})] == ['G08f8a849', 'kim', 'x', 'clr', 'G3c4127d8']
+
+
+def b_first(lines):
+    """One line per SKU, the B line when the SKU has one (12-06: a B lot in the head, not the dearer A of the same food)."""
+    seen, out = {}, []
+    for ln in lines:
+        k = ln['sku']
+        if k not in seen: seen[k] = len(out); out.append(ln)
+        elif ln['grade'] == 'B' and out[seen[k]]['grade'] != 'B': out[seen[k]] = ln
+    return out
+
+
+assert [(x['sku'], x['grade']) for x in b_first([{'sku': 'e', 'grade': 'A'}, {'sku': 'k', 'grade': 'A'}, {'sku': 'e', 'grade': 'B'}])] == [('e', 'B'), ('k', 'A')]
+
+
+def dear_skus(lines):
+    """SKUs whose shown line is A and priced above the market's A median (data/prices.json, 6 h of other shops' settles)."""
+    try: med = json.load(open('data/prices.json', encoding='utf-8')).get('skus', {})
+    except Exception: med = {}
+    return {ln['sku'] for ln in lines if ln['grade'] == 'A' and ln['units'] and (med.get(ln['sku'], {}).get('A') or {}).get('median')
+            and ln['units'][0]['price'] > med[ln['sku']]['A']['median']}
 
 
 def shelf_post(lines, now, ep, en):
@@ -113,9 +137,7 @@ def shelf_post(lines, now, ep, en):
     asked = lambda ln: (len(set(who(ln))), max([f.get('people_now') or 0 for f in town if f.get('family') and f['family'] in ln['name']] or [0]),
                         max([f.get('people_6h') or 0 for f in rad if f.get('family') and f['family'] in ln['name']] or [0]))
     ab = [ln for ln in lines if ln['grade'] in ('A', 'B') and ln['units'] and not ln['units'][0].get('clear')]
-    seen, top = set(), []
-    for ln in sorted(ab, key=lambda ln: tuple(-x for x in asked(ln)) + (ln['units'][0]['hours'] or 0,)):
-        if ln['sku'] not in seen: seen.add(ln['sku']); top.append(ln)
+    top = b_first(sorted(ab, key=lambda ln: tuple(-x for x in asked(ln)) + (ln['units'][0]['hours'] or 0,)))
     cl = [ln for ln in lines if ln['units'] and (ln['units'][0].get('clear') or (ln['grade'] == 'C' and (ln['units'][0].get('hours') or 99) < 24))]
     c = None
     if cl:                                               # one clearance lot, after the lots customers asked for
@@ -124,7 +146,7 @@ def shelf_post(lines, now, ep, en):
         c = max(cl, key=lambda x: (len(x['units']) * (x['units'][0].get('price') or 0), -(x['units'][0].get('hours') or 0)))
         n_asked = sum(1 for ln in top if asked(ln)[0])
         top = top[:max(n_asked, min(2, len(top)))] + [c] + top[max(n_asked, min(2, len(top))):]
-    top = head_order(top, c)[:6]                         # 12-05: core foods first, the clearance never in 1-3
+    top = head_order(top, c, dear_skus(top))[:6]                         # 12-05: core foods first, the clearance never in 1-3
     if not top: return ''
     def item(i, ln):
         u = ln['units'][0]; h = u.get('hours')
