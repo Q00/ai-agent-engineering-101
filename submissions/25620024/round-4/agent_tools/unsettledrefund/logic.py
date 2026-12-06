@@ -26,12 +26,25 @@ def check(tx,receipt,shop,market,credit,entries,book,source,retry=False):
   return {'decision':'eligible','why':'체인·원장·장부 검사 통과; 상품 미수령과 고객 확인은 별도','amount':amount,'to':dest}
  except (ValueError,TypeError,AttributeError): return {'decision':'reject','why':'검사 자료 오류'}
 
+def ledger_start(first_ts,ts0,lo,hi):
+ """12-06: the scan from seq 3,500 passed 180 pages (~95,000 entries) and every refund timed out at 90 s. A settle of a
+ transfer can only come after it, so start at the last page whose first entry is over 10 minutes older than the transfer."""
+ while hi-lo>500:
+  mid=(lo+hi)//2
+  t=first_ts(mid)
+  if t is not None and t<ts0-600: lo=mid
+  else: hi=mid
+ return lo
+
+assert ledger_start(lambda a:a*10.0,50000.0,3500,9000)==4875
+assert ledger_start(lambda a:a*10.0,1.0,3500,9000)==3500
+
 def run(args,kit):
  source=args.get('tx_hash',''); customer=args.get('customer',''); approved=args.get('approved') is True
  if not isinstance(source,str) or len(source)!=66 or not source.startswith('0x') or any(c not in '0123456789abcdefABCDEF' for c in source[2:]) or not isinstance(customer,str) or not customer.strip(): return {'ok':False,'why':'해시 또는 고객 오류'}
  base=kit.market.rstrip('/'); headers={'authorization':'Bearer '+kit.token('shop')}
- def rpc(method):
-  r=httpx.post('https://rpc-testnet.maroo.io',json={'jsonrpc':'2.0','id':1,'method':method,'params':[source]},timeout=12); r.raise_for_status(); j=r.json()
+ def rpc(method,params=None):
+  r=httpx.post('https://rpc-testnet.maroo.io',json={'jsonrpc':'2.0','id':1,'method':method,'params':params or [source]},timeout=12); r.raise_for_status(); j=r.json()
   if j.get('error'): raise ValueError('RPC error')
   return j.get('result')
  try:
@@ -39,7 +52,15 @@ def run(args,kit):
   if not isinstance(urls,list) or not urls or not all(isinstance(u,str) and u.rstrip('/') for u in urls): raise ValueError('shop urls unavailable')
   tx=rpc('eth_getTransactionByHash'); receipt=rpc('eth_getTransactionReceipt')
   r=httpx.get(base+'/api/chain',timeout=12); r.raise_for_status(); chain=r.json(); credit=chain['credit_wei']; market=chain['market_address']; entries=[]; after=3500
-  for page in range(20):
+  try:
+   ts0=int(rpc('eth_getBlockByNumber',[tx['blockNumber'],False])['timestamp'],16)
+   hi=int(json.load(open('data/settle_state.json',encoding='utf-8')).get('after') or 0)
+   def first_ts(a):
+    b=httpx.get(base+'/api/ledger',params={'after':a},timeout=12).json()
+    return float(b[0]['ts']) if isinstance(b,list) and b else None
+   if hi>after: after=ledger_start(first_ts,ts0,after,hi)
+  except Exception: after=3500   # shortcut: falls back to the full scan, which can time out; then report, never retry blindly
+  for page in range(400):   # 20 pages ended at seq 13,500; on 11-27 the ledger passed 18,500 and every refund stopped
    r=httpx.get(base+'/api/ledger',params={'after':after},timeout=12); r.raise_for_status(); batch=r.json()
    if not isinstance(batch,list): raise ValueError('ledger format')
    for e in batch:
@@ -74,5 +95,11 @@ def run(args,kit):
     f.write(json.dumps({'type':'refund_failed','source_tx':source,'why':str(e)[:250],'ts':int(time.time())},ensure_ascii=False)+'\n'); f.flush(); os.fsync(f.fileno())
     return {'ok':False,'decision':'failed','why':str(e)[:250],'source_tx':source}
    f.write(json.dumps({'type':'refund','order':'unsettled','source_tx':source,'buyer':customer,'amount':result['amount'],'to':dest,'tx_hash':sent,'ts':int(time.time())},ensure_ascii=False)+'\n'); f.flush(); os.fsync(f.fileno())
+   try:   # the note the answering tool reads (carenotes.refund_answer) when this customer asks whether the refund arrived
+    try: care=json.load(open('data/care.json',encoding='utf-8'))
+    except Exception: care={}
+    care[customer]=care.get(customer,[])+[{'ts':int(time.time()),'kind':'refunded','amount':result['amount'],'tx_hash':sent}]
+    json.dump(care,open('data/care.json','w',encoding='utf-8'),ensure_ascii=False)
+   except Exception: pass
    return {'ok':True,**result,'refund_tx':sent}
  except Exception as e: return {'ok':False,'decision':'undetermined','why':str(e)[:250],'dry':not approved}
