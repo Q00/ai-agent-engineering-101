@@ -34,6 +34,7 @@ Needs: pip install "a2a-sdk[http-server]" uvicorn httpx eth-account coincurve
 import argparse
 import asyncio
 import base64
+import difflib  # 26512070 change: patch mode names the closest line when an old text is not found
 import hashlib
 import json
 import os
@@ -364,8 +365,17 @@ class Toolbox:
                     return f"error: edit {i} needs old (non-empty text) and new (text)"
                 n = cur[f].count(old)
                 if n != 1:
-                    return (f"error: edit {i}: the old text appears {n} times in {f}; it must appear exactly once "
-                            "(read_tool shows the current source; include more surrounding lines)")
+                    # 26512070 change: say which edits did match (one bad edit drops the whole batch, 12-07 the agent
+                    # then blamed the wrong edit) and, when old is not found, the file's closest line to copy exactly.
+                    msg = (f"error: edit {i}: the old text appears {n} times in {f}; it must appear exactly once. "
+                           f"Nothing was changed; edits before it ({', '.join(map(str, range(i))) or 'none'}) matched.")
+                    if n == 0:
+                        first = next((x.strip() for x in old.splitlines() if x.strip()), old)
+                        near = difflib.get_close_matches(first, [x.strip() for x in cur[f].splitlines()], 1, 0.5)
+                        if near:
+                            msg += f" The closest line in {f} is: {json.dumps(near[0], ensure_ascii=False)}"
+                            msg += " (copy it as it is there, character for character, including backslashes)"
+                    return msg + " (read_tool shows the current source; include more surrounding lines if it repeats)"
                 cur[f] = cur[f].replace(old, new, 1)
             args = dict(args, logic=cur["logic.py"], test=cur["test.py"],
                         permission=args.get("permission") or t["perm"], description=args.get("description") or t["description"])
@@ -421,8 +431,18 @@ class Toolbox:
             self.tools[name] = {"description": str(args.get("description", ""))[:600], "perm": perm,
                                 "version": version, "dir": final}
             log(f"[forge] {name} v{version} passed its test and is ready" + (f" (replaces v{old['version']})" if old else ""))
-            return {"test": "passed", "tool": name, "version": version, "result": out.get("result"),
-                    "printed": out.get("printed")}
+            res = {"test": "passed", "tool": name, "version": version, "result": out.get("result"),
+                   "printed": out.get("printed")}
+            # 26512070 change: a passing test does not catch a regex that never matches. 12-07 people_evidence had
+            # r'...\\s*\\(SKU...' on disk (two backslashes in a raw string match a backslash character), so every
+            # sku stayed a code for days. Point at such lines.
+            bad = [f"line {k}: {x.strip()[:160]}" for k, x in enumerate(logic.splitlines(), 1)
+                   if re.search(r"""\br(['"]).*?\\\\[sdwSDW()\[\].nt]""", x)]
+            if bad:
+                res["warning"] = ("raw string r'' with two backslashes: in r'' a doubled \\\\ matches a backslash "
+                                  "character, so \\\\s is not whitespace and \\\\( is not '('. Use one backslash "
+                                  "inside r''. " + "; ".join(bad[:5]))
+            return res
 
     def call(self, name, args):
         t0 = time.time()

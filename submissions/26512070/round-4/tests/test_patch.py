@@ -33,4 +33,16 @@ assert "appears 0 times" in tb.forge({"name": "pricing", "edits": [{"old": "nope
 assert "appears 3 times" in tb.forge({"name": "pricing", "edits": [{"old": "price", "new": "x"}]})   # 'price' is in 3 places
 assert "not one" in tb.forge({"name": "other", "edits": [{"old": "a", "new": "b"}]})
 assert tb.tools["pricing"]["version"] == 2                                            # failed edits change nothing
+# a failed edit says which edits before it matched, and shows the file's closest line to copy
+r = tb.forge({"name": "pricing", "edits": [{"old": "price = 90", "new": "price = 80"}, {"old": "return {'prise': price}", "new": "x"}]})
+assert "edit 1" in r and "(0) matched" in r and "return {'price': price}" in r, r
+assert tb.tools["pricing"]["version"] == 2
+# a raw string with doubled backslashes (12-07 people_evidence) gets a warning; one backslash does not
+bad = "import re\ndef run(args, kit):\n    return re.findall(r'(\\\\w+)\\\\s*\\\\(SKU', 'a (SKU')\n"
+good = "import re\ndef run(args, kit):\n    return re.findall(r'(\\w+)\\s*\\(SKU', 'a (SKU')\n"
+r = tb.forge({"name": "names", "description": "", "permission": {}, "logic": bad, "test": "def test(run, kit):\n    pass\n"})
+assert "two backslashes" in r.get("warning", "") and "line 3" in r["warning"], r
+r = tb.forge({"name": "names", "edits": [{"old": "r'(\\\\w+)\\\\s*\\\\(SKU'", "new": "r'(\\w+)\\s*\\(SKU'"}]})
+assert r.get("test") == "passed" and "warning" not in r, r
+assert (tb.tools["names"]["dir"] / "logic.py").read_text(encoding="utf-8") == good
 print("patch mode checks passed")
